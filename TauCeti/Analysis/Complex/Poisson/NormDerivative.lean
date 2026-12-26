@@ -20,9 +20,10 @@ whose symbol is `|n|`, its derivative at `t` is
 
 This identifies the two terms needed to combine logarithmic Sobolev and Markov
 form inequalities along the exponent path `q(t) = 1 + (p - 1) exp(2t)`.
-The exponent may be any differentiable positive function. Positivity is required
-only at the evaluation time; positive initial data satisfy this condition because
-the Poisson operator preserves strict positivity.
+The exponent only has to be positive at the evaluation time and differentiable there within
+nonnegative times. Positivity of the polynomial is likewise required only at the evaluation
+time; positive initial data satisfy this condition because the Poisson operator preserves
+strict positivity.
 
 The proof uses the entropy differentiation formula
 `MeasureTheory.hasDerivAt_log_lpNorm_of_continuousOn` and the finite Fourier
@@ -48,10 +49,11 @@ trigonometric polynomial `f`, expressed through the entropy of `u_t^q(t)`, where
 `u_t = P_exp(-t) f`, and the pairing of `u_t^(q(t)-1)` with the positive generator,
 normalized by `∫ u_t^q(t)`. The positive generator, with symbol `|n|`, is applied to the
 initial polynomial before Poisson dilation. Positivity is needed only at the evaluation
-time. The derivative within nonnegative times includes the right derivative at zero. -/
+time. At time zero, both the assumption on `q` and the conclusion are right derivatives. -/
 theorem hasDerivWithinAt_log_lpNorm_poissonDilation_re_sum_fourier
     (s : Finset ℤ) (a : ℤ → ℂ)
-    {q : ℝ → ℝ} {q' t : ℝ} (hq : HasDerivAt q q' t) (hqt : 0 < q t) (ht : 0 ≤ t)
+    {q : ℝ → ℝ} {q' t : ℝ} (hq : HasDerivWithinAt q q' (Set.Ici 0) t) (hqt : 0 < q t)
+    (ht : 0 ≤ t)
     (hpos : ∀ x : UnitAddCircle, 0 < poissonDilation (Real.exp (-t))
       (fun y : UnitAddCircle ↦ (∑ n ∈ s, a n * AddCircle.fourier n y).re) x) :
     let f := fun x : UnitAddCircle ↦ (∑ n ∈ s, a n * AddCircle.fourier n x).re
@@ -84,9 +86,17 @@ theorem hasDerivWithinAt_log_lpNorm_poissonDilation_re_sum_fourier
     simp only [g', ← Finset.sum_neg_distrib, neg_mul, mul_assoc]
   have hgp (x : UnitAddCircle) : 0 < g (t, x) := by
     simpa only [g, ← heq a t ht x] using hpos x
+  -- The entropy formula needs a two-sided derivative, so extend `q` affinely to negative times.
+  let Q : ℝ → ℝ := (Set.Ici 0).piecewise q fun r ↦ q t + q' * (r - t)
+  have hQt : Q t = q t := Set.piecewise_eq_of_mem _ _ _ ht
+  have hQ : HasDerivAt Q q' t := by
+    rw [← hasDerivWithinAt_univ, ← Set.union_compl_self (Set.Ici 0)]
+    refine (hq.congr (Set.piecewise_eqOn _ _ _) hQt).union
+      (HasDerivWithinAt.congr ?_ (Set.piecewise_eqOn_compl _ _ _) (hQt.trans (by simp)))
+    simpa using ((((hasDerivAt_id t).sub_const t).const_mul q').const_add (q t)).hasDerivWithinAt
   have hd := hasDerivAt_log_lpNorm_of_continuousOn (μ := AddCircle.haarAddCircle)
     (U := Set.univ) (g := g) (g' := g') (by simp)
-    (by fun_prop) (by fun_prop) (fun r _ x ↦ hdg r x) hq hgp hqt
+    (by fun_prop) (by fun_prop) (fun r _ x ↦ hdg r x) hQ hgp (hQt.symm ▸ hqt)
   have hgen (x : UnitAddCircle) : g' (t, x) =
       -poissonDilation (Real.exp (-t))
         (fun y : UnitAddCircle ↦
@@ -99,9 +109,8 @@ theorem hasDerivWithinAt_log_lpNorm_poissonDilation_re_sum_fourier
   have hval (x : UnitAddCircle) : g (t, x) = poissonDilation (Real.exp (-t))
       (fun y : UnitAddCircle ↦ (∑ n ∈ s, a n * AddCircle.fourier n y).re) x :=
     (heq a t ht x).symm
-  simp only [hval, hgen, mul_neg, integral_neg, ← sub_eq_add_neg] at hd
-  exact hd.hasDerivWithinAt.congr_of_mem (fun r hr ↦ congrArg
-    (fun f ↦ Real.log (lpNorm f (.ofReal (q r)) AddCircle.haarAddCircle))
-      (funext (heq a r hr))) ht
+  simp only [hQt, hval, hgen, mul_neg, integral_neg, ← sub_eq_add_neg] at hd
+  refine hd.hasDerivWithinAt.congr_of_mem (fun r hr ↦ ?_) ht
+  simp only [Q, Set.piecewise_eq_of_mem _ _ _ hr, g, funext (heq a r hr)]
 
 end Finset
