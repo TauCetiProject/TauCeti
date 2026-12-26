@@ -277,7 +277,8 @@ theorem isZero_singularHomology_sphereFibration_of_lt {m : ℕ} (hm : m < n) :
     IsZero ((TopPair.ofSubset (p ⁻¹' {spherePolePoint h})).singularHomology
       (ModuleCat.of R R) m) := by
   let _ := sphereRelCWComplex h
-  refine (isZero_singularHomology_preimageSkeletonPair_of_lt (C := univ) hp R hm).of_iso ?_
+  refine (isZero_singularHomology_preimageSkeletonPair_of_lt (C := univ) hp
+    (ModuleCat.of R R) hm).of_iso ?_
   exact (TopPair.singularHomologyMapIso (ModuleCat.of R R)
     (spherePreimageSkeletonPairIso h (by omega)) m).symm
 

@@ -154,7 +154,8 @@ theorem isZero_homology_cubicalChainComplex_ofSubset_sigmaCellMap {n p : ℕ} (h
       (MoorePathPullback.proj (sigmaCellMap C n) b ⁻¹' {q | ‖(q.2 : Fin n → ℝ)‖ = 1})
         ).cubicalChainComplex R).homology p) := by
   have hser := pathFromEndpoint_mem_serreFibrations (B := B) (b := b)
-  have h₁ := TopCat.isZero_singularHomology_preimageSkeletonPair_of_lt hser R (C := C) hp
+  have h₁ := TopCat.isZero_singularHomology_preimageSkeletonPair_of_lt hser
+    (ModuleCat.of R R) (C := C) hp
   have h₂ : IsZero (((TopCat.preimageSkeletonPair (pathFromEndpoint B b) C n).cubicalChainComplex
       R).homology p) :=
     h₁.of_iso (TopPair.singularCubicalHomologyIso R _ p).symm

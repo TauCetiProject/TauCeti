@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Category.ModuleCat.Finrank
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Basic
 public import TauCeti.AlgebraicTopology.Cellular.Comparison
 public import TauCeti.AlgebraicTopology.Singular.Empty
@@ -14,9 +15,9 @@ public import TauCeti.AlgebraicTopology.Singular.Empty
 
 The cellular--singular comparison transfers finite generation and Euler--Poincaré from
 cellular chains to relative singular homology. For a finite relative CW complex `(C, D)`
-and a finite-dimensional coefficient module `M` over a division ring `k`, the alternating
-sum of the dimensions of `Hₙ(C, D; M)` is `dim M` times the alternating count of relative
-cells. The singular homology groups are finite-dimensional and vanish in all sufficiently
+and a finitely generated coefficient module `M` over a ring `k` satisfying the strong rank
+condition and rank–nullity, the alternating sum of the ranks of `Hₙ(C, D; M)` is the rank of
+`M` times the alternating count of relative cells. The homology groups vanish in sufficiently
 large degrees, so the sum has finite support.
 
 Finite generation over a noetherian ring needs only finitely many cells in the degree in
@@ -102,21 +103,29 @@ theorem sum_range_finrank_singularHomology_complexBasePair [StrongRankCondition 
 
 end Ring
 
-section DivisionRing
+section RankNullity
 
-variable {k : Type w} [DivisionRing k] (M : ModuleCat.{w} k) [Module.Finite k M]
+variable {k : Type w} [Ring k] [StrongRankCondition k] [HasRankNullity.{w} k]
+  (M : ModuleCat.{w} k) [Module.Finite k M]
 
 /-- **Euler--Poincaré for relative singular homology.** For a finite relative CW complex,
-the alternating sum of the dimensions of relative singular homology is the coefficient
-dimension times the alternating count of relative cells. Both sums have finite support. -/
+the alternating sum of the ranks of relative singular homology is the coefficient
+rank times the alternating count of relative cells. Both sums have finite support. -/
 theorem finsum_finrank_singularHomology_complexBasePair [RelCWComplex.Finite C] :
     ∑ᶠ i : ℕ, (-1 : ℤ) ^ i * finrank k ((complexBasePair C).singularHomology M i : ModuleCat k) =
       finrank k M * cwEulerChar C := by
-  simp_rw [← (cellularSingularHomologyIso C M _).toLinearEquiv.finrank_eq]
-  rw [← ChainComplex.homologyEulerChar_eq_finsum_finrank]
-  exact homologyEulerChar_cellularChainComplex C M
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.1
+    (FiniteDimensional.eventually_isEmpty_cell (C := C) (D := D))
+  have hz (i : ℕ) (hi : N + 1 ≤ i) : IsZero ((complexBasePair C).singularHomology M i) := by
+    have := hN i (by lia)
+    exact isZero_singularHomology_complexBasePair_of_isEmpty_cell C M i
+  rw [ModuleCat.finsum_neg_one_pow_finrank_eq_sum_range hz,
+    cwEulerChar_eq_sum_range C (N := N + 1) (fun i hi ↦ hN i (by lia))]
+  exact sum_range_finrank_singularHomology_complexBasePair C M
+    (fun i _ ↦ FiniteType.finite_cell i) (hN _ (by lia))
 
-end DivisionRing
+
+end RankNullity
 
 end Relative
 
@@ -164,11 +173,13 @@ theorem finrank_singularHomology_eq_complexBasePair (i : ℕ) :
 
 end Ring
 
-variable {k : Type w} [DivisionRing k] (M : ModuleCat.{w} k) [Module.Finite k M]
+variable {k : Type w} [Ring k] [StrongRankCondition k] [HasRankNullity.{w} k]
+  (M : ModuleCat.{w} k) [Module.Finite k M]
 
 /-- **Euler--Poincaré for ordinary singular homology.** For a finite CW complex with
-finite-dimensional coefficients over a division ring, the alternating homology dimensions
-equal the coefficient dimension times the alternating cell count. -/
+finitely generated coefficients over a ring with strong rank condition and rank–nullity,
+the alternating homology ranks
+equal the coefficient rank times the alternating cell count. -/
 theorem finsum_finrank_singularHomology_of_finite_cwComplex [RelCWComplex.Finite C] :
     ∑ᶠ i : ℕ, (-1 : ℤ) ^ i * finrank k
         (((AlgebraicTopology.singularHomologyFunctor.{w} (ModuleCat.{w} k) i).obj M).obj

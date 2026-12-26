@@ -107,7 +107,8 @@ theorem isZero_singularHomology_preimageSkeleton_succ (i : ℤ) (n : ℕ) (hn : 
   refine (TopPair.isZero_singularHomology_ofInclusion_congr _ _
     (preimage_mono (f := p) (skeletonLT_mono (C := C) (by norm_cast; lia :
       ((m + 1 : ℕ) : ℕ∞) ≤ ((m + 2 : ℕ) : ℕ∞)))) ?_ ?_ n).2
-    (isZero_singularHomology_preimage_skeletonLT hp R (i := m) (by norm_cast; lia) (by lia))
+    (isZero_singularHomology_preimage_skeletonLT hp (ModuleCat.of R R) (i := m)
+      (by norm_cast; lia) (by lia))
   · rw [preimageSkeleton_def, show ((m : ℤ) + 1 + 1).toNat = m + 2 by lia]
   · rw [preimageSkeleton_def, show ((m : ℤ) + 1).toNat = m + 1 by lia]
 

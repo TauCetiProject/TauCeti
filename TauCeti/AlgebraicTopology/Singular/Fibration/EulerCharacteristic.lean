@@ -114,7 +114,8 @@ theorem finite_singularHomology_preimageSkeletonPair (n : ℕ) [_root_.Finite (c
     Module.Finite k ((preimageSkeletonPair p C n).singularHomology (ModuleCat.of k k) i :
       ModuleCat k) := by
   rcases lt_or_ge i n with hi | hi
-  · exact ModuleCat.finite_of_isZero (isZero_singularHomology_preimageSkeletonPair_of_lt hp k hi)
+  · exact ModuleCat.finite_of_isZero
+      (isZero_singularHomology_preimageSkeletonPair_of_lt hp (ModuleCat.of k k) hi)
   · obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_le' hi
     have := fun j ↦ hfin j q rfl
     exact ModuleCat.finite_of_iso_sigma (preimageSkeletonPairSingularHomologyIsoSigma C hp _ n q)
@@ -172,7 +173,8 @@ theorem finsum_finrank_singularHomology_preimageSkeletonPair [StrongRankConditio
       ((preimageSkeletonPair p C n).singularHomology (ModuleCat.of k k) i : ModuleCat k) = 0 :=
     Finset.sum_eq_zero fun i hi ↦ by
       simp [ModuleCat.finrank_eq_zero_of_isZero
-        (isZero_singularHomology_preimageSkeletonPair_of_lt hp k (Finset.mem_range.1 hi))]
+        (isZero_singularHomology_preimageSkeletonPair_of_lt hp (ModuleCat.of k k)
+          (Finset.mem_range.1 hi))]
   rw [ModuleCat.finsum_neg_one_pow_finrank_eq_sum_range (N := n + Q)
     fun i hi ↦ (hQ i (by lia)).2, Finset.sum_range_add, hlow, zero_add]
   simp_rw [hfiber, finsum_eq_sum_of_fintype, hrank, pow_add, Nat.cast_sum, Finset.mul_sum,
@@ -459,25 +461,6 @@ theorem finsum_finrank_singularHomology_of_mem_serreFibrations_of_pathConnectedS
     (fun b' ↦ hzero.mono fun q hq ↦ hq.of_iso (e b' q))
     fun b' ↦ finsum_congr fun q ↦ by rw [(e b' q).toLinearEquiv.finrank_eq]
 
-omit hp in
-/-- Apply the fibration formula to the identity, whose fibres have Euler characteristic one. -/
-private theorem eulerChar_eq_finsum_rank (X : Type u) [TopologicalSpace X] [FiniteCWType X]
-    (k : Type u) [Ring k] [IsNoetherianRing k] [HasRankNullity.{u} k] :
-    eulerChar X = ∑ᶠ q : ℕ, (-1 : ℤ) ^ q * finrank k
-      (((singularHomologyFunctor (ModuleCat.{u} k) q).obj (ModuleCat.of k k)).obj
-        (_root_.TopCat.of X)) := by
-  let B := _root_.TopCat.of X
-  have (b : B) : Unique (_root_.TopCat.Hom.fiber (𝟙 B) b) :=
-    ⟨⟨⟨b, rfl⟩⟩, fun x ↦ Subtype.ext x.property⟩
-  symm
-  rw [← mul_one (eulerChar X)]
-  refine finsum_finrank_singularHomology_of_mem_serreFibrations (k := k)
-    (MorphismProperty.id_mem _ B) (fun b q ↦ by infer_instance) (fun b ↦ ?_) (fun b ↦ ?_)
-  · filter_upwards [Filter.eventually_gt_atTop 0] with q hq
-    exact isZero_singularHomologyFunctor_of_contractibleSpace _ _ hq.ne'
-  · rw [finsum_eq_single _ 0 (fun q hq ↦ by simp [hq])]
-    simp
-
 /-- **The Euler characteristic of a Serre fibration with a fibre of finite CW type.** Let
 `p : E ⟶ B` be a Serre fibration over a path-connected base of finite CW type, and let the fibre
 over some point `b` have finite CW type. The alternating sum of the ranks of the homology of
@@ -489,7 +472,7 @@ theorem finsum_finrank_singularHomology_of_mem_serreFibrations_of_finiteCWType_f
     ∑ᶠ i : ℕ, (-1 : ℤ) ^ i * finrank k
         (((singularHomologyFunctor (ModuleCat.{u} k) i).obj (ModuleCat.of k k)).obj E) =
       eulerChar B * eulerChar (p.fiber b) := by
-  rw [eulerChar_eq_finsum_rank (p.fiber b) k]
+  rw [eulerChar_eq_finsum_finrank_singularHomology (p.fiber b) k]
   exact finsum_finrank_singularHomology_of_mem_serreFibrations_of_pathConnectedSpace hp b
     (finite_singularHomology_of_finiteCWType (p.fiber b) (ModuleCat.of k k))
     (eventually_isZero_singularHomology_of_finiteCWType (p.fiber b) (ModuleCat.of k k))
@@ -566,7 +549,7 @@ theorem finsum_finrank_singularHomology_fiberBundle (k : Type u) [Ring k]
     (fun b ↦ (eventually_isZero_singularHomology_of_finiteCWType F (ModuleCat.of k k)).mono
       fun q hq ↦ hq.of_iso (singularHomologyFiberBundleFiberIso E k b q))
     fun b ↦ by
-      rw [TopCat.eulerChar_eq_finsum_rank F k]
+      rw [eulerChar_eq_finsum_finrank_singularHomology F k]
       exact finsum_congr fun q ↦ by
         rw [(singularHomologyFiberBundleFiberIso E k b q).toLinearEquiv.finrank_eq]
 

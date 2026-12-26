@@ -164,7 +164,7 @@ lemma isoModSerre_singularHomologyMap_preimagePairMap (hQP : Q ≤ P)
   · -- Below the dimension of the cells, both relative homology groups vanish.
     have hz {X : _root_.TopCat.{u}} {r : X ⟶ B} (hr : serreFibrations r) :
         IsZero ((preimageSkeletonPair r C n).singularHomology (ModuleCat.of R R) m) :=
-      isZero_singularHomology_preimageSkeletonPair_of_lt hr R hm
+      isZero_singularHomology_preimageSkeletonPair_of_lt hr (ModuleCat.of R R) hm
     have := (hz hp).isIso (hz hp') (TopPair.singularHomologyMap (TopCat.Hom.preimagePairMap f hf
       (skeletonLT_subset_skeletonLT_succ C n)) (ModuleCat.of R R) m)
     exact P.isomorphisms_le_isoModSerre _ this
@@ -281,8 +281,9 @@ private theorem isoModSerre_singularHomologyMap_preimage_of_commSq (k : ℕ)
   have hST := skeletonLT_mono (C := C) (le_top : ((k + 1 : ℕ) : ℕ∞) + 1 ≤ ⊤)
   have hrel (m : ℕ) (hm : m ≤ k + 1) : P.isoModSerre (TopPair.singularHomologyMap
       (TopCat.Hom.preimagePairMap f hf hST) (ModuleCat.of R R) m) := by
-    have := (isZero_singularHomology_preimage_skeletonLT hp R le_top (by lia)).isIso
-      (isZero_singularHomology_preimage_skeletonLT hp' R le_top (by lia))
+    have := (isZero_singularHomology_preimage_skeletonLT hp (ModuleCat.of R R)
+      le_top (by lia)).isIso
+      (isZero_singularHomology_preimage_skeletonLT hp' (ModuleCat.of R R) le_top (by lia))
       (TopPair.singularHomologyMap (TopCat.Hom.preimagePairMap f hf hST) (ModuleCat.of R R) m)
     exact P.isomorphisms_le_isoModSerre _ this
   have hsnd (m : ℕ) (hm : m ≤ k) : P.isoModSerre (SSet.homologyMap (_root_.TopCat.toSSet.map
