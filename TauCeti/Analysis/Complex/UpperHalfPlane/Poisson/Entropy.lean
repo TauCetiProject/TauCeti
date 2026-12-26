@@ -9,6 +9,7 @@ public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import TauCeti.Analysis.Complex.Pick.Nevanlinna
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.CircleMeasure
 public import TauCeti.MeasureTheory.Group.Circle
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Cayley
@@ -46,6 +47,9 @@ The map `C` is injective and misses the point `1`, so the atom and the image of 
 * `TauCeti.klDiv_normalizedCircleArcLength_cayleyCircleMeasure`: the entropy formula.
 * `TauCeti.klDiv_normalizedCircleArcLength_cayleyCircleMeasure_eq_top_iff`: when the divergence is
   infinite.
+* `TauCeti.IsPoissonFinite.coe_toCircle_eq_cayleyCircleMeasure`: `ν` is the finite measure
+  `TauCeti.IsPoissonFinite.toCircle`; `TauCeti.klDiv_normalizedCircleArcLength_toCircle` and
+  `TauCeti.klDiv_normalizedCircleArcLength_toCircle_eq_top_iff` state the entropy formula for it.
 
 ## References
 
@@ -56,7 +60,7 @@ The map `C` is injective and misses the point `1`, so the atom and the image of 
 public section
 
 open Complex Filter InformationTheory MeasureTheory ProbabilityTheory Set
-open scoped ENNReal Real
+open scoped ENNReal NNReal Real
 
 namespace TauCeti
 
@@ -243,5 +247,45 @@ theorem klDiv_normalizedCircleArcLength_cayleyCircleMeasure_eq_top_iff (hμ : Is
   have := isFiniteMeasure_cayleyCircleMeasure hμ hβ
   obtain ⟨h1, h2, -⟩ := ae_iff_and_integrable_iff hμ hβ
   rw [klDiv_eq_top_iff_reverse_rnDeriv, h1, h2]
+
+/-! ### The entropy formula for `TauCeti.IsPoissonFinite.toCircle` -/
+
+/-- The finite measure `TauCeti.IsPoissonFinite.toCircle` of `(β, μ)` is
+`MeasureTheory.Measure.cayleyCircleMeasure μ β`. -/
+theorem IsPoissonFinite.coe_toCircle_eq_cayleyCircleMeasure (hμ : IsPoissonFinite μ) (β : ℝ≥0) :
+    (hμ.toCircle β : Measure Circle) = μ.cayleyCircleMeasure β := by
+  rw [hμ.coe_toCircle, Measure.cayleyCircleMeasure_def]
+  congr 3
+  ext x
+  simp [cauchyPDF_def, cauchyPDFReal_def, mul_comm, add_comm]
+
+/-- **The entropy formula** for the circle measure `ν` of `(β, μ)`, in terms of its total mass: if
+the density `w` of `μ` is positive almost everywhere and `log w` is integrable against
+`dΠ = dx / (1 + x²)`, the divergence of normalised arc length from `ν` is
+`ν(X) - 1 - (1/π) ∫ log w dΠ`. -/
+theorem klDiv_normalizedCircleArcLength_toCircle (hμ : IsPoissonFinite μ) (β : ℝ≥0)
+    (hpos : ∀ᵐ x, 0 < (μ.rnDeriv volume x).toReal)
+    (hlog : Integrable (fun x ↦ Real.log (μ.rnDeriv volume x).toReal)
+      upperHalfPlanePoissonMeasure) :
+    klDiv normalizedCircleArcLength (hμ.toCircle β : Measure Circle) =
+      ENNReal.ofReal ((hμ.toCircle β).mass - 1 -
+        π⁻¹ * ∫ x, Real.log (μ.rnDeriv volume x).toReal ∂upperHalfPlanePoissonMeasure) := by
+  have hmass : ((hμ.toCircle β).mass : ℝ) = (μ.cayleyCircleMeasure β).real univ := by
+    rw [← hμ.coe_toCircle_eq_cayleyCircleMeasure, measureReal_def, ← FiniteMeasure.ennreal_mass,
+      ENNReal.coe_toReal]
+  rw [hmass, measureReal_univ_cayleyCircleMeasure hμ ENNReal.coe_ne_top,
+    hμ.coe_toCircle_eq_cayleyCircleMeasure,
+    klDiv_normalizedCircleArcLength_cayleyCircleMeasure hμ ENNReal.coe_ne_top hpos hlog]
+
+/-- The divergence of normalised arc length from the circle measure of `(β, μ)` is infinite exactly
+when the density `w` of `μ` fails to be positive almost everywhere, or `log w` fails to be
+integrable against `dx / (1 + x²)`. -/
+theorem klDiv_normalizedCircleArcLength_toCircle_eq_top_iff (hμ : IsPoissonFinite μ) (β : ℝ≥0) :
+    klDiv normalizedCircleArcLength (hμ.toCircle β : Measure Circle) = ∞ ↔
+      ¬ ((∀ᵐ x, 0 < (μ.rnDeriv volume x).toReal) ∧
+        Integrable (fun x ↦ Real.log (μ.rnDeriv volume x).toReal)
+          upperHalfPlanePoissonMeasure) := by
+  rw [hμ.coe_toCircle_eq_cayleyCircleMeasure,
+    klDiv_normalizedCircleArcLength_cayleyCircleMeasure_eq_top_iff hμ ENNReal.coe_ne_top]
 
 end TauCeti

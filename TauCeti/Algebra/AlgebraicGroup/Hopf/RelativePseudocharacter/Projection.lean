@@ -150,12 +150,11 @@ theorem hasProjection_ofHom_iff {ρ : Γ →* WithConv (C →ₐ[O] A)} :
         ((AlgHom.mapValue (Algebra.ofId O A)).comp (ConstantGroup.toPoints O Q)).comp η := by
   refine ⟨fun h ↦ MonoidHom.ext fun γ ↦ WithConv.ofConv_injective <| AlgHom.ext fun x ↦ ?_,
     fun h ↦ hasProjection_iff.mpr fun γ ↦ ?_⟩
-  · have := Fintype.ofFinite Q
-    have hδ (a : Q) :
-        (ρ γ).ofConv (p (ConstantGroup.delta O Q a)) = if η γ = a then 1 else 0 := by
-      simpa [funext_iff] using h 1 (fun _ ↦ a) fun _ ↦ γ
-    conv_lhs => rw [ConstantGroup.eq_sum_smul_delta O Q x]
-    simp [hδ, Algebra.ofId_apply, Algebra.algebraMap_eq_smul_one]
+  · have h₁ : ((ρ γ).ofConv.comp (p : ConstantGroup.coordinateRing O Q →ₐ[O] C)).toRingHom
+        (ConstantGroup.delta O Q (η γ)) = 1 := by
+      simpa using hasProjection_iff.mp h γ
+    simpa [Algebra.ofId_apply] using
+      DFunLike.congr_fun (ConstantGroup.ringHom_eq_of_map_delta_eq_one h₁) x
   · have hγ := congrArg (fun y ↦ y.ofConv (ConstantGroup.delta O Q (η γ))) (DFunLike.congr_fun h γ)
     simpa using hγ
 
