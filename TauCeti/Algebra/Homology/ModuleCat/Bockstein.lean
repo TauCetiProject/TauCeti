@@ -54,24 +54,13 @@ variable {R : Type u} [CommRing R] {ι : Type*} {c : ComplexShape ι}
 
 local notation "σ" => (OrderHom.mk Nat.succ (@Nat.succ_le_succ))
 
-private theorem pow_smul_top_le_ker_homologyMap_cokernel_π (r : R) (i : ι) (n : ℕ) :
-    Ideal.span {r} ^ (n + 1) • (⊤ : Submodule R (K.homology i)) ≤
-      LinearMap.ker (homologyMap (cokernel.π (r ^ (n + 1) • 𝟙 K)) i).hom := by
-  rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul,
-    Submodule.pointwise_smul_def, Submodule.map_top, LinearMap.range_le_ker_iff]
-  have hz := congrArg (fun f ↦ homologyMap f i) (cokernel.condition (r ^ (n + 1) • 𝟙 K))
-  simp only [homologyMap_comp, homologyMap_smul, homologyMap_id, homologyMap_zero] at hz
-  have hsmul (a : R) : DistribSMul.toLinearMap R (K.homology i) a = a • LinearMap.id := by
-    ext x
-    simp
-  simpa only [hsmul, ModuleCat.hom_comp, ModuleCat.hom_smul, ModuleCat.hom_id, ModuleCat.hom_zero]
-    using congrArg ModuleCat.Hom.hom hz
-
 private def reductionToHomologyReductionApp (r : R) (i : ι) (n : ℕ) :
     (reduction (Ideal.span {r}) (K.homology i)).obj (op n) →ₗ[R]
       (K.homologyReductionTower r i).obj (op (n + 1)) :=
   quotientsLift _ _ n (homologyMap (cokernel.π (r ^ (n + 1) • 𝟙 K)) i).hom
-    (K.pow_smul_top_le_ker_homologyMap_cokernel_π r i n)
+    (by
+      rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul]
+      exact K.smul_top_le_ker_homologyMap_cokernel_π_smul_id (r ^ (n + 1)) i)
 
 private theorem reductionToHomologyReductionApp_apply (r : R) (i : ι) (n : ℕ) (x : K.homology i) :
     K.reductionToHomologyReductionApp r i n (reductionπ (Ideal.span {r}) _ n x) =
@@ -194,7 +183,7 @@ theorem exact_reductionToHomologyReduction_homologyReductionBockstein (n : ℕ) 
     exact ⟨z, (K.reductionToHomologyReduction_app_reductionπ r i n z).symm⟩
 
 /-- The short exact Bockstein sequence of towers, indexed by positive exponents. -/
-theorem bocksteinTower_shortExact :
+theorem shortExact_reductionToHomologyReduction_homologyReductionBockstein :
     (ShortComplex.mk (K.reductionToHomologyReduction r i)
       (Functor.whiskerLeft (σ).monotone.functor.op (K.homologyReductionBockstein h hij))
       (ModuleTower.comp_eq_zero_of_exact

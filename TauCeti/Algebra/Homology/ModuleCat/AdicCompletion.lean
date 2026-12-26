@@ -138,6 +138,18 @@ theorem coe_homologyToLimReduction_apply (i : ι) (x : K.homology i) (n : ℕ) :
       (homologyMap (cokernel.π (r ^ n • 𝟙 K)) i).hom x :=
   (K.homologyReductionTower r i).coe_limLift_apply _ _ x n
 
+/-- Reduction modulo any scalar `r` kills the multiples of `r` in homology. -/
+theorem smul_top_le_ker_homologyMap_cokernel_π_smul_id (i : ι) :
+    r • (⊤ : Submodule R (K.homology i)) ≤ (homologyMap (cokernel.π (r • 𝟙 K)) i).hom.ker := by
+  rw [Submodule.pointwise_smul_def, Submodule.map_top, LinearMap.range_le_ker_iff]
+  have hz := congrArg (fun f ↦ homologyMap f i) (cokernel.condition (r • 𝟙 K))
+  simp only [homologyMap_comp, homologyMap_smul, homologyMap_id, homologyMap_zero] at hz
+  have hsmul (a : R) : DistribSMul.toLinearMap R (K.homology i) a = a • LinearMap.id := by
+    ext x
+    simp
+  simpa only [hsmul, ModuleCat.hom_comp, ModuleCat.hom_smul, ModuleCat.hom_id, ModuleCat.hom_zero]
+    using congrArg ModuleCat.Hom.hom hz
+
 variable {r} (h : ∀ i, IsSMulRegular (K.X i) r)
 
 include h in
