@@ -479,17 +479,10 @@ theorem _root_.PowerSeries.IsRestricted.order_taylor_eq_count_zeroMultiset [Deci
   · -- The disc is the point `0`, whose multiplicity is the order of `f`.
     obtain rfl := le_antisymm hr ((norm_nonneg x).trans hx)
     obtain rfl := norm_le_zero_iff.mp hx
-    have hf : _root_.PowerSeries.map (algebraMap K L) f ≠ 0 :=
-      (_root_.PowerSeries.map_eq_zero f (algebraMap K L)).not.mpr hf0
-    set n := (_root_.PowerSeries.map (algebraMap K L) f).order.toNat
-    have h0 :
-        (_root_.PowerSeries.taylor (0 : L) (_root_.PowerSeries.map (algebraMap K L) f)).order =
-          (Multiset.replicate n (0 : L)).count 0 := by
-      rw [Multiset.count_replicate_self, _root_.PowerSeries.taylor_zero,
-        _root_.PowerSeries.coe_toNat_order hf]
-    rw [_root_.PowerSeries.zeroMultiset_eq_of_order_taylor_eq (Z := Multiset.replicate n 0)
-      (fun z hz ↦ by simp [Multiset.eq_of_mem_replicate hz])
-      fun x hx ↦ by rwa [norm_le_zero_iff.mp hx], h0]
+    rw [_root_.PowerSeries.zeroMultiset_zero_right, Multiset.count_replicate_self,
+      _root_.PowerSeries.taylor_zero,
+      _root_.PowerSeries.order_map_of_injective (algebraMap K L).injective,
+      _root_.PowerSeries.coe_toNat_order hf0]
   have : IsUltrametricDist L := .of_normedAlgebra K
   obtain ⟨d, hd⟩ := exists_isDistinguished hr hfr hf0
   obtain ⟨e, P, he, hP, hf⟩ := hd.exists_isUnit_isMonicOfDegree_mul_eq_map (L := L) hr hfr
