@@ -169,7 +169,7 @@ private theorem exists_levyMeasure_real_rowTriplet_abs_gt_le {c₁ c₂ : ℝ} (
 
 section PowerTails
 
-variable {c₁ c₂ : ℝ} {ν₀ : Measure ℝ} [IsProbabilityMeasure ν₀] {T₀ : LevyTriplet}
+variable {c₁ c₂ : ℝ} {ν₀ : Measure ℝ} {T₀ : LevyTriplet}
   (hα : α ∈ Ioo 0 2) (hT₀ : HasLevyTriplet ν₀ T₀) (hg : T₀.gaussVar = 0)
   (hR : ∀ x > 0, T₀.levyMeasure.real (Ioi x) = c₁ * x ^ (-α))
   (hL : ∀ x > 0, T₀.levyMeasure.real (Iio (-x)) = c₂ * x ^ (-α))
@@ -186,6 +186,7 @@ private theorem tendsto_exp_exponent_rowTriplet
       atTop (𝓝 T₀.drift)) (t : ℝ) :
     Tendsto (fun n : ℕ ↦ Complex.exp ((rowTriplet μ n ((n : ℝ) ^ α⁻¹) (b n)).exponent t)) atTop
       (𝓝 (charFun ν₀ t)) := by
+  have := hT₀.isProbabilityMeasure
   choose κ _ hκ using
     fun n : ℕ ↦ (rowTriplet μ n ((n : ℝ) ^ α⁻¹) (b n)).exists_hasLevyTriplet
   have hκp (n : ℕ) : IsProbabilityMeasure (κ n) := (hκ n).isProbabilityMeasure
@@ -238,9 +239,9 @@ private theorem tendsto_charFun_pow_of_tendsto_tails
   simp [Complex.norm_exp]
 
 /-- The convergence theorem for random variables, with the limit given by its triplet. -/
-private theorem tendstoInDistribution_of_tendsto_tails {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ} (hindep : iIndepFun X P)
-    (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+private theorem tendstoInDistribution_of_tendsto_tails [IsProbabilityMeasure ν₀] {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ}
+    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
     (hright : Tendsto (fun x : ℝ ↦ x ^ α * P.real {ω | x < X 0 ω}) atTop (𝓝 c₁))
     (hleft : Tendsto (fun x : ℝ ↦ x ^ α * P.real {ω | X 0 ω < -x}) atTop (𝓝 c₂)) {b : ℕ → ℝ}
     (hb : Tendsto (fun n : ℕ ↦ (n * ∫ ω, truncate ((n : ℝ) ^ α⁻¹) (X 0 ω) ∂P - b n) /
@@ -300,9 +301,13 @@ theorem iIndepFun.tendstoInDistribution_stableMeasure_of_tendsto_tails
     (by rw [LevyTriplet.mapAffine_gaussVar, stableLevyTriplet_gaussVar, mul_zero])
     (fun x hx ↦ ?_) (fun x hx ↦ ?_) hindep hident hright hleft hb
   · rw [LevyTriplet.mapAffine_levyMeasure, stableLevyTriplet_levyMeasure,
-      measureReal_map_mul_stableLevyMeasure_Ioi hα hβ hs' hx]
+      map_const_mul_stableLevyMeasure α β hs', measureReal_ennreal_smul_apply,
+      measureReal_stableLevyMeasure_Ioi hα hβ hx, ENNReal.toReal_ofReal (by positivity)]
+    ring
   · rw [LevyTriplet.mapAffine_levyMeasure, stableLevyTriplet_levyMeasure,
-      measureReal_map_mul_stableLevyMeasure_Iio hα hβ hs' hx]
+      map_const_mul_stableLevyMeasure α β hs', measureReal_ennreal_smul_apply,
+      measureReal_stableLevyMeasure_Iio hα hβ hx, ENNReal.toReal_ofReal (by positivity)]
+    ring
 
 /-- **Domains of attraction at index one.** Let `X 0, X 1, …` be independent identically distributed
 real random variables with `x P(X 0 > x) → s (1 + β) / π` and `x P(X 0 < -x) → s (1 - β) / π` as

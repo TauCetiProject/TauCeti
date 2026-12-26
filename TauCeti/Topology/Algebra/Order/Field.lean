@@ -144,14 +144,14 @@ theorem tendsto_mul_const_nhdsGT_zero {𝕜 : Type*} [MulZeroClass 𝕜] [Preord
 
 /-- If two eventually nonnegative functions tend to `K (1 + β)` and `K (1 - β)`, with `K > 0`, then
 `|β| ≤ 1`. -/
-theorem abs_le_one_of_tendsto_mul_one_add_of_tendsto_mul_one_sub {𝕜 α : Type*} [Field 𝕜]
+theorem abs_le_one_of_tendsto_mul_one_add_of_tendsto_mul_one_sub {𝕜 α : Type*} [Ring 𝕜]
     [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [ClosedIciTopology 𝕜]
     {l : Filter α} [l.NeBot] {f g : α → 𝕜} {K β : 𝕜} (hK : 0 < K) (hf : ∀ᶠ x in l, 0 ≤ f x)
     (hg : ∀ᶠ x in l, 0 ≤ g x) (hf' : Tendsto f l (𝓝 (K * (1 + β))))
     (hg' : Tendsto g l (𝓝 (K * (1 - β)))) : |β| ≤ 1 := by
   have h1 := nonneg_of_mul_nonneg_right (ge_of_tendsto hf' hf) hK
   have h2 := nonneg_of_mul_nonneg_right (ge_of_tendsto hg' hg) hK
-  exact abs_le.2 ⟨by linarith, by linarith⟩
+  exact abs_le.2 ⟨neg_le_iff_add_nonneg'.2 h1, sub_nonneg.1 h2⟩
 
 section InvPow
 

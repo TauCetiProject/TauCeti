@@ -25,8 +25,7 @@ and
 `Gamma α * sin (π * α / 2) / π * (1 - β)`.
 
 The constant `Gamma α * sin (π * α / 2) / π` is `TauCeti.Probability.stableTailConstant α`, and is
-`1 / π` for `α = 1`. For the image of the intensity under `x ↦ s x`, `s > 0`, both tail masses are
-multiplied by `s ^ α`.
+`1 / π` for `α = 1`.
 
 These constants determine the range of the skewness: if `x ^ α P(A x)` and `x ^ α P(B x)` tend to
 `stableTailConstant α * s ^ α * (1 + β)` and `stableTailConstant α * s ^ α * (1 - β)`, with `s > 0`,
@@ -129,24 +128,6 @@ theorem measureReal_stableLevyMeasure_Iio (hα : α ∈ Ioo 0 2) (hβ : |β| ≤
     (stableLevyMeasure α β).real (Iio (-x)) = stableTailConstant α * (1 - β) * x ^ (-α) := by
   rw [measureReal_def, ← rpow_mul_toReal_stableLevyMeasure_Iio hα hβ hx, rpow_neg hx.le]
   field_simp
-
-/-- The right tail of the image of a stable Lévy measure under the dilation `x ↦ s x`, `s > 0`. -/
-theorem measureReal_map_mul_stableLevyMeasure_Ioi (hα : α ∈ Ioo 0 2) (hβ : |β| ≤ 1) {s x : ℝ}
-    (hs : 0 < s) (hx : 0 < x) :
-    ((stableLevyMeasure α β).map (s * ·)).real (Ioi x) =
-      stableTailConstant α * s ^ α * (1 + β) * x ^ (-α) := by
-  rw [map_const_mul_stableLevyMeasure α β hs, measureReal_ennreal_smul_apply,
-    measureReal_stableLevyMeasure_Ioi hα hβ hx, ENNReal.toReal_ofReal (by positivity)]
-  ring
-
-/-- The left tail of the image of a stable Lévy measure under the dilation `x ↦ s x`, `s > 0`. -/
-theorem measureReal_map_mul_stableLevyMeasure_Iio (hα : α ∈ Ioo 0 2) (hβ : |β| ≤ 1) {s x : ℝ}
-    (hs : 0 < s) (hx : 0 < x) :
-    ((stableLevyMeasure α β).map (s * ·)).real (Iio (-x)) =
-      stableTailConstant α * s ^ α * (1 - β) * x ^ (-α) := by
-  rw [map_const_mul_stableLevyMeasure α β hs, measureReal_ennreal_smul_apply,
-    measureReal_stableLevyMeasure_Iio hα hβ hx, ENNReal.toReal_ofReal (by positivity)]
-  ring
 
 /-- The right tail of a stable Lévy measure has its stable power-law constant at infinity. -/
 theorem tendsto_rpow_mul_toReal_stableLevyMeasure_Ioi (hα : α ∈ Ioo 0 2)
