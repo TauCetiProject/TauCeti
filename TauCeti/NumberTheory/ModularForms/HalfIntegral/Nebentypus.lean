@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.HalfIntegral.CuspForm
+public import TauCeti.NumberTheory.ModularForms.HalfIntegral.CuspForm.Basic
 public import TauCeti.NumberTheory.ModularForms.HalfIntegral.MulModularForm
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 

@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Complex.HolomorphicFunctions.Basic
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.Germ
 public import TauCeti.Analysis.Contour.Cycle.Grid
 public import TauCeti.Analysis.Contour.Cycle.Residue
-import TauCeti.Analysis.Convex.Segment
+import TauCeti.Analysis.Convex.Segment.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!

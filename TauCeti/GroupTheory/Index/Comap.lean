@@ -19,7 +19,8 @@ the same relative index counts how much the image of a subgroup `L ≤ G'` enlar
 subgroup `H` (`Subgroup.natCard_sup_map`). The preimage of `H` has `#ker f · #(range f ⊓ H)`
 elements (`Subgroup.natCard_comap`): `f` maps it onto `range f ⊓ H` with fibres the cosets of the
 kernel. In particular it has `#ker f · #H` elements when `H` lies in the range of `f`
-(`Subgroup.natCard_comap_of_le_range`).
+(`Subgroup.natCard_comap_of_le_range`); so the preimage in `G` of a subgroup `K` of a quotient
+`G ⧸ H` has `#H · #K` elements (`Subgroup.natCard_comap_mk'`).
 
 ## Main results
 
@@ -29,6 +30,8 @@ kernel. In particular it has `#ker f · #H` elements when `H` lies in the range 
 * `Subgroup.natCard_sup_map`: for `H` normal, `#(H ⊔ f(L)) = [L : f⁻¹(H) ⊓ L] · #H`.
 * `Subgroup.natCard_comap`: `#f⁻¹(H) = #ker f · #(f.range ⊓ H)`.
 * `Subgroup.natCard_comap_of_le_range`: for `H ≤ f.range`, `#f⁻¹(H) = #ker f · #H`.
+* `Subgroup.natCard_comap_mk'`: for `H` normal and `K ≤ G ⧸ H`, the preimage of `K` in `G` has
+  `#H · #K` elements.
 -/
 
 public section
@@ -82,5 +85,14 @@ theorem natCard_comap : Nat.card (H.comap f) = Nat.card f.ker * Nat.card (f.rang
 theorem natCard_comap_of_le_range (hH : H ≤ f.range) :
     Nat.card (H.comap f) = Nat.card f.ker * Nat.card H := by
   rw [natCard_comap, inf_eq_right.2 hH]
+
+/-- The preimage in `G` of a subgroup `K` of the quotient `G ⧸ H` by a normal subgroup has
+`#H · #K` elements. -/
+@[to_additive /-- The preimage in `G` of a subgroup `K` of the quotient `G ⧸ H` by a normal
+subgroup has `#H · #K` elements. -/]
+theorem natCard_comap_mk' [H.Normal] (K : Subgroup (G ⧸ H)) :
+    Nat.card (K.comap (QuotientGroup.mk' H)) = Nat.card H * Nat.card K := by
+  rw [natCard_comap_of_le_range, QuotientGroup.ker_mk']
+  exact le_top.trans_eq (QuotientGroup.range_mk' H).symm
 
 end Subgroup
