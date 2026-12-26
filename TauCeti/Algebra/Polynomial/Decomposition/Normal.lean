@@ -25,8 +25,8 @@ with constant coefficient `1`, and `g` is read off from the digits of `f` with r
 The hypothesis on `r` is needed: over `𝔽₂`,
 `X ^ 2 ∘ (X ^ 2 + X) = (X ^ 2 + X) ∘ X ^ 2`.
 
-In characteristic `0`, `Polynomial.eq_of_comp_eq_comp_of_monic` gives the uniqueness of `h` over
-a domain.
+Over a domain in which `r` is nonzero, `Polynomial.eq_of_comp_eq_comp_of_monic` gives the
+uniqueness of `h`.
 
 ## Main definitions
 
@@ -156,8 +156,10 @@ theorem X_pow_dvd_reverse_pow_sub_reverse (H : IsNormalDecomposition f r g h) :
       rw [← Nat.succ_mul, Nat.succ_eq_add_one, Nat.sub_add_cancel hr]
     omega
   have hle : d ≤ r * h.natDegree := hd.le.trans (Nat.le_mul_of_pos_left _ hr)
-  rw [reverse, ← reflect_pow h le_rfl, reverse, H.natDegree_eq, ← reflect_sub, coeff_reflect,
-    revAt_le hle, coeff_sub, hf, coeff_add, coeff_eq_zero_of_natDegree_lt hlow, add_zero, sub_self]
+  have hrev : h.reverse ^ r - f.reverse = reflect (r * h.natDegree) (h ^ r - f) := by
+    rw [reflect_sub, reflect_pow h le_rfl, ← H.natDegree_eq, reverse, reverse]
+  rw [hrev, coeff_reflect, revAt_le hle]
+  simp [hf, coeff_eq_zero_of_natDegree_lt hlow]
 
 end Ring
 

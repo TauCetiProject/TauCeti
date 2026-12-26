@@ -37,6 +37,9 @@ at a time.
 
 * J. von zur Gathen and J. Gerhard, *Modern Computer Algebra*, 3rd ed., Cambridge University
   Press, 2013, Exercise 20.3 and Algorithm 20.4, pp. 581–582.
+* B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>, commit `41d413c`), file
+  `POLY/Composition/PowerSeriesRoot.lean`, is a prior formalization of the Newton approximation
+  and its correctness. The proofs here are independent of it.
 -/
 
 public section
@@ -52,10 +55,13 @@ theorem X_pow_dvd_pow_sub_pow_iff (hr : IsUnit (r : R)) {p q : R[X]} (hp : IsUni
     (hpq : p.coeff 0 = q.coeff 0) {n : ℕ} : X ^ n ∣ p ^ r - q ^ r ↔ X ^ n ∣ p - q := by
   refine ⟨fun H ↦ ?_, fun H ↦ H.trans (sub_dvd_pow_sub_pow p q r)⟩
   rw [← geom_sum₂_mul] at H
-  refine IsCoprime.dvd_of_dvd_mul_left (.pow_left ?_) H
-  rw [← sub_zero (X : R[X]), ← C_0, isCoprime_X_sub_C_iff_isUnit_eval]
-  simp only [eval_finsetSum, eval_mul, eval_pow, ← coeff_zero_eq_eval_zero, ← hpq, geom_sum₂_self]
-  exact hr.mul (hp.pow _)
+  have hunit : IsUnit ((∑ i ∈ Finset.range r, p ^ i * q ^ (r - 1 - i)).eval 0) := by
+    simp only [eval_finsetSum, eval_mul, eval_pow, ← coeff_zero_eq_eval_zero, ← hpq,
+      geom_sum₂_self]
+    exact hr.mul (hp.pow _)
+  have hcop : IsCoprime X (∑ i ∈ Finset.range r, p ^ i * q ^ (r - 1 - i)) := by
+    simpa only [map_zero, sub_zero] using (isCoprime_X_sub_C_iff_isUnit_eval _ (a := 0)).2 hunit
+  exact hcop.pow_left.dvd_of_dvd_mul_left H
 
 /-- The **Newton approximation of the `r`-th root** of `u`, computed one coefficient at a time from
 the constant polynomial `1`. When `u(0) = 1` and `r` is a unit, it is an `r`-th root of `u` modulo

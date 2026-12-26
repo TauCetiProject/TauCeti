@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Polynomial.AdicDigit
 public import TauCeti.Algebra.Polynomial.Decomposition.Normal
-import TauCeti.Algebra.Polynomial.AdicDigit
-import TauCeti.Algebra.Polynomial.XPow.PowRoot
+public import TauCeti.Algebra.Polynomial.XPow.PowRoot
 
 /-!
 # The Kozen–Landau decomposition procedure
@@ -57,6 +57,16 @@ noncomputable def kozenLandau (f : R[X]) (r : ℕ) : Option (R[X] × R[X]) :=
   let h := (powRootApprox f.reverse r (s - 1)).reflect s
   let g := ∑ i ∈ Finset.range (r + 1), C ((adicDigit h f i).coeff 0) * X ^ i
   if IsNormalDecomposition f r g h then some (g, h) else none
+
+open Classical in
+/-- The Kozen–Landau procedure, unfolded. This describes its answer also when `r` is not a unit. -/
+theorem kozenLandau_def (f : R[X]) (r : ℕ) :
+    kozenLandau f r =
+      let s := f.natDegree / r
+      let h := (powRootApprox f.reverse r (s - 1)).reflect s
+      let g := ∑ i ∈ Finset.range (r + 1), C ((adicDigit h f i).coeff 0) * X ^ i
+      if IsNormalDecomposition f r g h then some (g, h) else none :=
+  (rfl)
 
 /-- Every answer of the Kozen–Landau procedure is a normal decomposition, whether or not `r` is a
 unit. -/

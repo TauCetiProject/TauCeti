@@ -127,7 +127,7 @@ example (i : ℕ) : adicDigit (X ^ 3) (X ^ 6 : ℚ[X]) i = C ((X ^ 2 : ℚ[X]).c
 in `X²`. -/
 example : adicDigit (X ^ 2) (X ^ 3 : ℚ[X]) 1 = X := by
   have hX : (X ^ 3 : ℚ[X]) = ∑ j ∈ Finset.range 2, (if j = 1 then X else 0) * (X ^ 2) ^ j := by
-    simp
+    rw [Finset.sum_range_succ, Finset.sum_range_one, ite_eq_right zero_ne_one, ite_eq_left rfl]
     ring
   rw [hX, (monic_X_pow 2).adicDigit_sum_mul_pow fun j _ ↦ ?_]
   · simp

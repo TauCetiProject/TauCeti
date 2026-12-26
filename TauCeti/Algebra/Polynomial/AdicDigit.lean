@@ -44,6 +44,9 @@ polynomial `g`.
   Press, 2013, §20.1 and Exercise 20.3, pp. 576 and 581.
 * J. Guàrdia, J. Montes and E. Nart, *Newton polygons of higher order in algebraic number
   theory*, arXiv:0807.2620v2, §1.2, Definition 1.6, p. 7.
+* B. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>, commit `41d413c`), file
+  `POLY/Composition/Decomposition.lean`, is a prior formalization of the digits and of the
+  criterion for `f = g ∘ h`. The proofs here are independent of it.
 -/
 
 public section
