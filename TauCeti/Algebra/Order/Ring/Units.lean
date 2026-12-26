@@ -31,6 +31,7 @@ Being of index `2`, the quotient `Rˣ ⧸ Units.posSubgroup R` is *the* two-elem
   off the sign of a unit.
 * `Units.signAddHom`: the same sign written additively, `Additive Rˣ →+ ZMod 2`, sending negative
   units to `1` and positive units to `0` (`Units.signAddHom_ofMul`).
+* `Units.map_lt_zero_iff`: a monotone homomorphism preserves and reflects negativity of units.
 * `Units.square_le_posSubgroup`: in a commutative linearly ordered ring, squares of units are
   positive.
 * `Units.squareClassSign`: the sign of a square class, `Rˣ ⧸ (Rˣ)² →* ℤˣ`, through which every
@@ -104,6 +105,13 @@ noncomputable def signAddHom : Additive Rˣ →+ ZMod 2 :=
 theorem signAddHom_ofMul (u : Rˣ) :
     signAddHom R (Additive.ofMul u) = if (u : R) < 0 then 1 else 0 := by
   rcases lt_or_gt_of_ne u.ne_zero with hu | hu <;> simp [signAddHom, hu, hu.not_gt]
+
+/-- A monotone homomorphism preserves and reflects negativity of units. -/
+theorem map_lt_zero_iff {M N F : Type*} [MonoidWithZero M] [LinearOrder M] [MonoidWithZero N]
+    [Nontrivial N] [PartialOrder N] [FunLike F M N] [MonoidWithZeroHomClass F M N] {f : F}
+    (hf : Monotone f) (a : Mˣ) : f a < 0 ↔ (a : M) < 0 := by
+  rw [← map_zero f]
+  exact ⟨hf.reflect_lt, fun h ↦ (hf h.le).lt_of_ne (by simpa using (a.isUnit.map f).ne_zero)⟩
 
 section SquareClass
 

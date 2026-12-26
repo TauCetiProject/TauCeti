@@ -69,6 +69,9 @@ critical point `p` is the centre of the chart.
   time-`T` map of the flow is a slice chart for every flow-invariant set it flattens, used for the
   stable manifolds in `TauCeti.Geometry.Manifold.Morse.Bott.StableManifold` and
   `TauCeti.Geometry.Manifold.Morse.Stable.Manifold`.
+* `TauCeti.IsBottAdaptedPseudoGradient.apply_le_of_mem_stableSet`,
+  `TauCeti.IsBottAdaptedPseudoGradient.apply_le_of_mem_unstableSet`: a point of `W^s(z)` lies at or
+  above the level of `z`, and a point of `W^u(z)` at or below it.
 * `TauCeti.IsBottAdaptedPseudoGradient.flow_toChart_symm_of_forall_mem_uIcc`: in a Morse–Bott
   chart the flow is the linear flow while the linear orbit stays in the chart.
 * `TauCeti.IsBottAdaptedPseudoGradient.tendsto_flow_of_forall_coord_eq_zero`: points of the stable
@@ -220,6 +223,16 @@ theorem exists_isSliceChart_of_flow_mem {e : OpenPartialHomeomorph M E}
 /-- `f` is antitone along every orbit of the flow. -/
 theorem antitone_flow (y : M) : Antitone fun t ↦ f (hX.flow t y) :=
   hX.antitone_comp (hX.isMIntegralCurve_flow y)
+
+/-- A point of the stable set `W^s(z)` lies at or above the level of `z`, since `f` decreases along
+its orbit, which converges to `z`. -/
+theorem apply_le_of_mem_stableSet {y z : M} (hy : y ∈ hX.flow.stableSet z) : f z ≤ f y :=
+  Flow.le_of_mem_stableSet_of_antitone hy (hX.mdifferentiable z).continuousAt (hX.antitone_flow y)
+
+/-- A point of the unstable set `W^u(z)` lies at or below the level of `z`, since `f` decreases
+along its orbit, which converges to `z` backward in time. -/
+theorem apply_le_of_mem_unstableSet {y z : M} (hy : y ∈ hX.flow.unstableSet z) : f y ≤ f z :=
+  Flow.le_of_mem_unstableSet_of_antitone hy (hX.mdifferentiable z).continuousAt (hX.antitone_flow y)
 
 /-- Critical points of `f` are rest points of the flow. -/
 theorem flow_apply_of_mfderiv_eq_zero {p : M} (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0) (t : ℝ) :
@@ -510,8 +523,7 @@ theorem exists_forall_mem_stableSet_iff (φ : MorseBottChart E f x)
     -- energy barrier: the coordinates of negative weight vanish.
     have hu := hX.forall_coord_eq_zero_of_forall_le_apply_flow φ hφ hrT hy hyε fun T ↦ by
       rw [← φ.apply_eq_of_mfderiv_eq_zero hp hcrit]
-      exact Flow.le_of_mem_stableSet_of_antitone (Flow.isInvariant_stableSet _ _ T hs)
-        (hX.mdifferentiable p).continuousAt (hX.antitone_flow _)
+      exact hX.apply_le_of_mem_stableSet (Flow.isInvariant_stableSet _ _ T hs)
     -- The orbit then converges to the projection of `y`, which is therefore `p`.
     have hlim := tendsto_nhds_unique (hX.tendsto_flow_of_forall_coord_eq_zero φ hφ hrT hy hyr hu)
       (Flow.mem_stableSet.1 hs)
@@ -675,16 +687,12 @@ theorem mem_biUnion_unstableSet_iff {S : Set M} {y : M} :
 /-- `f` at the forward endpoint of `y` is at most `f y`, since `f` does not increase along
 orbits. -/
 theorem apply_stableEndpoint_le (y : M) : f (hX.stableEndpoint y) ≤ f y :=
-  le_of_tendsto (hX.mdifferentiable.continuous.tendsto _ |>.comp
-    (hX.tendsto_flow_stableEndpoint y)) <| (eventually_ge_atTop 0).mono fun t ht ↦ by
-      simpa using hX.antitone_flow y ht
+  hX.apply_le_of_mem_stableSet (hX.stableEndpoint_eq_iff_mem_stableSet.1 rfl)
 
 /-- `f` at the backward endpoint of `y` is at least `f y`, since `f` does not increase along
 orbits. -/
 theorem le_apply_unstableEndpoint (y : M) : f y ≤ f (hX.unstableEndpoint y) :=
-  ge_of_tendsto (hX.mdifferentiable.continuous.tendsto _ |>.comp
-    (hX.tendsto_flow_unstableEndpoint y)) <| (eventually_le_atBot 0).mono fun t ht ↦ by
-      simpa using hX.antitone_flow y ht
+  hX.apply_le_of_mem_unstableSet (hX.unstableEndpoint_eq_iff_mem_unstableSet.1 rfl)
 
 /-- **`f` drops along a trajectory leaving a critical point.** A point `z ≠ x` of the unstable set
 of `x` lies strictly below `x`. -/
@@ -694,9 +702,7 @@ theorem apply_lt_of_mem_unstableSet_of_ne {z : M} (hz : z ∈ hX.flow.unstableSe
   have hcrit : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f z ≠ 0 := fun h ↦
     hzx (Flow.eq_of_mem_unstableSet (hX.flow_apply_of_mfderiv_eq_zero h) hz)
   have hanti := hX.strictAnti_flow_of_mfderiv_ne_zero hcrit (neg_lt_zero.2 one_pos)
-  have hle := Flow.le_of_mem_unstableSet_of_antitone
-    (Flow.isInvariant_unstableSet _ _ (-1) hz) (hX.mdifferentiable x).continuousAt
-    (hX.antitone_flow _)
+  have hle := hX.apply_le_of_mem_unstableSet (Flow.isInvariant_unstableSet _ _ (-1) hz)
   simp only [Flow.map_zero_apply] at hanti
   exact hanti.trans_le hle
 
