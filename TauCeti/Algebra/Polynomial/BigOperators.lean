@@ -61,7 +61,9 @@ points of `D` by `-a` or multiplying them by `u` translates or scales this produ
 Without zero divisors, a nonzero constant multiple of `∏_{i ∈ s} (X - r i)` has exactly the
 roots `r i` with `i ∈ s` (`TauCeti.isRoot_C_mul_prod_X_sub_C_iff`). Over any commutative ring,
 every `a ∈ s` is a root of `∏_{a ∈ s} (X - a)`, and a ring homomorphism maps this product to the
-product over the images (`Polynomial.map_multiset_prod_X_sub_C`). Along a homomorphism `f` into a
+product over the images (`Polynomial.map_multiset_prod_X_sub_C`). An automorphism `σ` of an
+algebra `L` over `K` sends `∏_{y ∈ s} (X - y)` to the product over `σ • s`
+(`Finset.map_prod_X_sub_C_smul`). Along a homomorphism `f` into a
 domain, every root has the image of some `a ∈ s`
 (`Polynomial.exists_mem_map_eq_of_isRoot_multiset_prod_X_sub_C`).
 
@@ -186,6 +188,17 @@ theorem map_multiset_prod_X_sub_C {S : Type*} [CommRing S] (f : R →+* S) (s : 
     ((s.map fun a ↦ X - C a).prod).map f = ((s.map f).map fun a ↦ X - C a).prod := by
   rw [Polynomial.map_multiset_prod, Multiset.map_map, Multiset.map_map]
   exact congrArg Multiset.prod (Multiset.map_congr rfl fun a _ ↦ by simp)
+
+open scoped Pointwise in
+-- Not `@[simp]`: `Polynomial.map_prod` rewrites the left side first.
+/-- An automorphism `σ` of an algebra `L` over `K` sends the product of `X - y` over a finite set
+`s` to the product of `X - y` over `σ • s`. -/
+theorem _root_.Finset.map_prod_X_sub_C_smul {K L : Type*} [CommSemiring K] [CommRing L]
+    [Algebra K L] [DecidableEq L] (s : Finset L) (σ : L ≃ₐ[K] L) :
+    (∏ y ∈ s, (X - C y)).map (σ : L →+* L) = ∏ y ∈ σ • s, (X - C y) := by
+  rw [Finset.smul_finset_def, Finset.prod_image fun x _ y _ h ↦ MulAction.injective σ h,
+    Polynomial.map_prod]
+  simp [AlgEquiv.smul_def]
 
 /-- Every element of `s` is a root of `∏_{a ∈ s} (X - a)`, over any commutative ring. -/
 theorem isRoot_multiset_prod_X_sub_C_of_mem {s : Multiset R} {b : R} (hb : b ∈ s) :
