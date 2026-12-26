@@ -18,10 +18,10 @@ finite families of objects of `C` and whose morphisms are matrices of morphisms 
 preadditive structure only. This file shows that an `R`-linear structure on `C` also passes to
 `Mat_ C`, with scalars acting entrywise on matrices.
 
-The embedding `Mat_.embedding C` is then `R`-linear, and so are the functor
-`F.mapMat_ : Mat_ C ⥤ Mat_ D` and, when `D` has finite biproducts, the extensions
-`Mat_.lift F : Mat_ C ⥤ D` and `F.liftToBiproducts : Mat_ C ⥤ D` of an `R`-linear functor
-`F : C ⥤ D`.
+The embedding `Mat_.embedding C` is then `R`-linear, and so are the functors
+`F.mapMat_ : Mat_ C ⥤ Mat_ D` and `F.mapMatOfUniverse : Mat_ C ⥤ Mat_ D` and, when `D` has finite
+biproducts, the extensions `Mat_.lift F : Mat_ C ⥤ D` and `F.liftToBiproducts : Mat_ C ⥤ D` of an
+`R`-linear functor `F : C ⥤ D`.
 
 Together with the linear structure on `Karoubi C` (`TauCeti/CategoryTheory/Linear/Karoubi.lean`),
 this makes the additive and idempotent envelope `Karoubi (Mat_ C)` of an `R`-linear category
@@ -37,8 +37,9 @@ For an algebra `A` over a commutative semiring `S`, the endomorphism algebra of 
   linear in their entry (`CategoryTheory.Mat_.single_smul`).
 * The instance `CategoryTheory.Linear R (Mat_ C)`.
 * The instance `Module.Finite R (M ⟶ N)` in `Mat_ C` when the Hom modules of `C` are finite.
-* The instances `(Mat_.embedding C).Linear R`, `F.mapMat_.Linear R`, `(Mat_.lift F).Linear R`
-  and `F.liftToBiproducts.Linear R` for an `R`-linear functor `F`.
+* The instances `(Mat_.embedding C).Linear R`, `F.mapMat_.Linear R`,
+  `F.mapMatOfUniverse.Linear R`, `(Mat_.lift F).Linear R` and `F.liftToBiproducts.Linear R` for an
+  `R`-linear functor `F`.
 * `CategoryTheory.Mat_.singleObjEndAlgEquiv : End X ≃ₐ[S] Matrix X.ι X.ι A` for an object `X` of
   `Mat_ (SingleObj A)`.
 -/
@@ -134,6 +135,20 @@ instance liftToBiproducts_linear (F : C ⥤ E) [F.Additive] [F.Linear R] :
     simp only [Category.assoc, Linear.comp_smul, Linear.smul_comp, liftToBiproducts_map,
       Mat_.smul_apply, F.map_smul]
     exact biproduct.matrix_smul r _
+
+variable {D : Type*} [Category* D] [Preadditive D] [CategoryTheory.Linear R D]
+
+/-- The functor `F.mapMatOfUniverse : Mat_ C ⥤ Mat_ D` induced by an `R`-linear functor `F`, which
+allows independent morphism universes for `C` and `D`, is `R`-linear. -/
+instance mapMatOfUniverse_linear (F : C ⥤ D) [F.Additive] [F.Linear R] :
+    F.mapMatOfUniverse.Linear R where
+  map_smul f r := by
+    ext i j
+    -- `F.mapMatOfUniverse` applies `F.map` entrywise (`Functor.mapMatOfUniverse_map`), and scalars
+    -- act entrywise (`Mat_.smul_apply`). Neither lemma rewrites here, since the types of `i` and
+    -- `j` mention `F.mapMatOfUniverse.obj`, so the goal is closed up to these two definitional
+    -- unfoldings.
+    exact (F.map_smul r (f i j) :)
 
 end CategoryTheory.Functor
 

@@ -671,11 +671,19 @@ is an isomorphism of the matrix category exactly when it is an isomorphism betwe
 biproducts. -/
 theorem isIso_mapMatOfUniverse_map_iff (F : C ⥤ E) [F.Additive] {X Y : Mat_ C} (f : X ⟶ Y) :
     IsIso (F.mapMatOfUniverse.map f) ↔ IsIso (biproduct.matrix fun i j ↦ F.map (f i j)) := by
-  -- The extension of the identity functor of `E` to matrices is fully faithful, and sends a matrix
-  -- to the corresponding morphism of biproducts.
+  -- The extension of the identity functor of `E` to matrices is fully faithful, so it reflects
+  -- isomorphisms; up to the isomorphisms `liftToBiproductsObjIso`, it sends a matrix to the
+  -- corresponding morphism of biproducts (`liftToBiproducts_map`).
   have := (FullyFaithful.id E).liftToBiproducts.full
   have := (FullyFaithful.id E).liftToBiproducts.faithful
-  exact (isIso_iff_of_reflects_iso (F.mapMatOfUniverse.map f) (𝟭 E).liftToBiproducts).symm
+  rw [← isIso_iff_of_reflects_iso (F.mapMatOfUniverse.map f) (𝟭 E).liftToBiproducts,
+    ← isIso_comp_left_iff ((𝟭 E).liftToBiproductsObjIso _).inv,
+    ← isIso_comp_right_iff _ ((𝟭 E).liftToBiproductsObjIso _).hom, Category.assoc,
+    liftToBiproducts_map]
+  simp only [Functor.id_map]
+  -- The entries agree by `mapMatOfUniverse_map`, which cannot rewrite under the binder since the
+  -- index types mention `F.mapMatOfUniverse.obj`.
+  exact Iff.rfl
 
 /-- A transformation from the restriction of an additive functor induces a transformation
 to the biproduct lift by applying its components to each summand. -/

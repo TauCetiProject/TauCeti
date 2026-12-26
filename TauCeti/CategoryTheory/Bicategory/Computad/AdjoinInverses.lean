@@ -199,7 +199,10 @@ of adjoined generators to the matrix of their images. -/
 theorem mapMat_map_inverse (I : (S.adjoinInverses D).Interpretation C) (t : D.Index) :
     ((I.linearLift R).toPrelaxFunctor.mapMat_ _ _).map (D.inverse t) = I.inverseMatrix t := by
   ext j i
-  exact (Linearization.lift_map₂_embedding_map₂ I.lift _).trans (lift_map₂_cell I _)
+  -- The entries of the image are the images of the entries (`Functor.mapMatOfUniverse_map`).
+  exact (congrArg (I.linearLift R).map₂ (D.inverse_apply t j i)).trans <|
+    (Linearization.lift_map₂_embedding_map₂ I.lift _).trans <|
+      (lift_map₂_cell I _).trans (I.inverseMatrix_apply t j i).symm
 
 /-- An interpretation of `S.adjoinInverses D` satisfies the relations
 `adjoinInversesRelations rels D` exactly when its restriction to `S` satisfies `rels` and the
@@ -365,13 +368,7 @@ theorem mapMat_map_adjoinInverses_comp_inverse (t : D.Index) :
       ((quotientFunctor (adjoinInversesRelations rels D)).toPrelaxFunctor.mapMat_ _ _).map
         (D.inverse t) = 𝟙 _ := by
   rw [← CategoryTheory.Functor.map_comp, ← CategoryTheory.Functor.map_id]
-  ext i i'
-  -- The relation is an entry of a difference of matrices, hence a difference of entries.
-  have h := Mat_.sub_apply
-    (((addCells.linearInclusion D.InverseCell R).toPrelaxFunctor.mapMat_ _ _).map
-      (D.mat t) ≫ D.inverse t) (𝟙 _) i i'
-  exact map₂_eq (Set.mem_of_eq_of_mem h.symm
-    (mem_adjoinInversesRelations_iff.2 (.hom_inv t i i')))
+  exact mapMat_map_eq fun i i' ↦ mem_adjoinInversesRelations_iff.2 (.hom_inv t i i')
 
 /-- In the `2`-category presented by `S.adjoinInverses D` and `adjoinInversesRelations rels D`, the
 matrix of adjoined generators is a left inverse of the image of the matrix of `D`. -/
@@ -383,13 +380,7 @@ theorem mapMat_map_inverse_comp_adjoinInverses (t : D.Index) :
         (((addCells.linearInclusion D.InverseCell R).toPrelaxFunctor.mapMat_ _ _).map
           (D.mat t)) = 𝟙 _ := by
   rw [← CategoryTheory.Functor.map_comp, ← CategoryTheory.Functor.map_id]
-  ext j j'
-  -- The relation is an entry of a difference of matrices, hence a difference of entries.
-  have h := Mat_.sub_apply
-    (D.inverse t ≫ ((addCells.linearInclusion D.InverseCell R).toPrelaxFunctor.mapMat_ _ _).map
-      (D.mat t)) (𝟙 _) j j'
-  exact map₂_eq (Set.mem_of_eq_of_mem h.symm
-    (mem_adjoinInversesRelations_iff.2 (.inv_hom t j j')))
+  exact mapMat_map_eq fun j j' ↦ mem_adjoinInversesRelations_iff.2 (.inv_hom t j j')
 
 /-- In the `2`-category presented by `S.adjoinInverses D` and `adjoinInversesRelations rels D`, each
 matrix of `D` becomes an isomorphism. -/
