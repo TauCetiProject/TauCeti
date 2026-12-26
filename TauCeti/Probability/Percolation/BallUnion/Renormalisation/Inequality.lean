@@ -35,8 +35,8 @@ scale `α`. So once `π` is small on one decade of scales it decays, at a rate g
 the second bound the cluster of the origin is then bounded. This is how a subcritical phase is
 obtained for unbounded radii.
 
-The constant `3381 = 21 * 161` counts pairs of points in two nets, one of the sphere of radius `10`
-and one of the sphere of radius `80`, each at scale `1`.
+The factor `3381 ^ d = 21 ^ d * 161 ^ d` bounds the number of pairs of points in two nets, one of
+the sphere of radius `10` and one of the sphere of radius `80`, each at scale `1`.
 
 ## Main definitions
 
@@ -48,10 +48,12 @@ and one of the sphere of radius `80`, each at scale `1`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.measure_renormEvent`: the renormalisation event has
   probability `π(α)` at every point, for every Poisson random measure with the given intensity.
 * `MeasureTheory.Measure.renormProb_ten_mul_le`: the renormalisation inequality.
+* `TauCeti.Probability.IsPoissonRandomMeasure.measure_far_ball_ne_zero_le`: the bound on the
+  probability that a ball centred outside `B(x, 10 α)` meets `B(x, 9 α)`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.measure_le_clusterDiam_le`: the bound on the diameter.
 * `MeasureTheory.Measure.renormProb_le`: the bound at a fixed scale.
 * `MeasureTheory.Measure.renormProb_volume_ten_mul_le`,
-  `TauCeti.Probability.IsPoissonRandomMeasure.measure_le_clusterDiam_le_volume`,
+  `TauCeti.Probability.IsPoissonRandomMeasure.measure_le_clusterDiam_volume_le`,
   `MeasureTheory.Measure.renormProb_volume_le`: the three bounds for Lebesgue measure on a
   Euclidean space, with the single constant `3381 ^ d`.
 
@@ -79,7 +81,7 @@ theorem radiusTail_def (ν : Measure ℝ) (d : ℕ) (α : ℝ) :
     ν.radiusTail d α = ∫⁻ ρ in Ici α, ENNReal.ofReal ρ ^ d ∂ν := (rfl)
 
 /-- The tail moment decreases with the threshold. -/
-theorem antitone_radiusTail (ν : Measure ℝ) (d : ℕ) : Antitone (ν.radiusTail d) :=
+theorem radiusTail_antitone (ν : Measure ℝ) (d : ℕ) : Antitone (ν.radiusTail d) :=
   fun _ _ h ↦ lintegral_mono_set (Ici_subset_Ici.2 h)
 
 /-! ### The probability of the renormalisation event -/
@@ -98,44 +100,34 @@ noncomputable def renormProb (m : Measure E) [SigmaFinite m] (γ : ℝ≥0) (ν 
 theorem renormProb_def (m : Measure E) [SigmaFinite m] (γ : ℝ≥0) (ν : Measure ℝ) [SigmaFinite ν]
     (α : ℝ) : m.renormProb γ ν α = (γ • m.prod ν).poissonLaw {μ | μ.RenormEvent 0 α} := (rfl)
 
+/-- The renormalisation probability is at most `1`. -/
+theorem renormProb_le_one (m : Measure E) [SigmaFinite m] (γ : ℝ≥0) (ν : Measure ℝ) [SigmaFinite ν]
+    (α : ℝ) : m.renormProb γ ν α ≤ 1 :=
+  have := (isPoissonRandomMeasure_poissonLaw (γ • m.prod ν)).isProbabilityMeasure
+  prob_le_one
+
+/-- The renormalisation probability is finite. -/
+theorem renormProb_ne_top (m : Measure E) [SigmaFinite m] (γ : ℝ≥0) (ν : Measure ℝ) [SigmaFinite ν]
+    (α : ℝ) : m.renormProb γ ν α ≠ ∞ :=
+  ne_top_of_le_ne_top ENNReal.one_ne_top (renormProb_le_one m γ ν α)
+
 /-- **The bound at a fixed scale.** The probability `π(α)` is at most the mean number of balls of
 positive radius centred in `ball 0 (10 * α)`. For a probability measure `ν` this is at most
 `γ * m (ball 0 (10 * α))`. -/
-theorem renormProb_le [OpensMeasurableSpace E] (m : Measure E) [SigmaFinite m] (γ : ℝ≥0)
+theorem renormProb_le (m : Measure E) [SigmaFinite m] (γ : ℝ≥0)
     (ν : Measure ℝ) [SigmaFinite ν] (α : ℝ) :
     m.renormProb γ ν α ≤ γ * m (ball 0 (10 * α)) * ν (Ioi 0) := by
   calc m.renormProb γ ν α
       ≤ (γ • m.prod ν).poissonLaw {μ | μ (ball 0 (10 * α) ×ˢ Ioi 0) ≠ 0} :=
         measure_mono fun μ hμ h0 ↦ not_renormEvent_of_measure_eq_zero h0 hμ
     _ ≤ (γ • m.prod ν) (ball 0 (10 * α) ×ˢ Ioi 0) :=
-        (isPoissonRandomMeasure_poissonLaw _).measure_apply_ne_zero_le
-          (isOpen_ball.measurableSet.prod measurableSet_Ioi)
+        (isPoissonRandomMeasure_poissonLaw _).measure_apply_ne_zero_le _
     _ = γ * m (ball 0 (10 * α)) * ν (Ioi 0) := by
         rw [smul_apply, prod_prod, ENNReal.smul_def, smul_eq_mul, mul_assoc]
 
 end Prob
 
 /-! ### The renormalisation inequality -/
-
-/-- The sphere of radius `c * α` has a net at the scale `α` of at most `(2 * c + 1) ^ d` points. -/
-private theorem exists_finset_net_sphere {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] {α : ℝ} (hα : 0 < α) (c : ℕ) :
-    ∃ K : Finset E, (K : Set E) ⊆ sphere 0 (c * α) ∧
-      (∀ z ∈ sphere (0 : E) (c * α), ∃ k ∈ (K : Set E), dist z k ≤ α) ∧
-        K.card ≤ (2 * c + 1) ^ finrank ℝ E := by
-  lift α to ℝ≥0 using hα.le
-  have hα0 : α ≠ 0 := by simpa using hα.ne'
-  obtain ⟨K, hKs, hK, hcard⟩ := TauCeti.exists_finset_isCover_of_subset_closedBall (ε := α)
-    (r := c * α) (A := sphere (0 : E) (c * α)) (x := 0) hα0
-    (by simpa using sphere_subset_closedBall)
-  refine ⟨K, hKs, fun z hz ↦ ?_, ?_⟩
-  · simpa using hK.subset_iUnion_closedBall hz
-  · have hc : (1 + 2 * ((c * α : ℝ≥0) : ℝ) / α : ℝ) = 2 * c + 1 := by
-      push_cast
-      field_simp
-      ring
-    rw [hc] at hcard
-    exact_mod_cast hcard
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {m : Measure E} [m.IsAddHaarMeasure] {γ : ℝ≥0}
@@ -144,17 +136,21 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 /-- A set of balls of radius `ρ ≥ α` centred in `ball 0 (R * ρ)` has mass at most `m (ball 0 R)`
 times the tail moment of `ν`. -/
 private theorem prod_le_mul_radiusTail (hα : 0 < α) {R : ℝ} {s : Set (E × ℝ)}
-    (hs : MeasurableSet s) (h : ∀ p ∈ s, α ≤ p.2 ∧ ‖p.1‖ < p.2 * R) :
+    (h : ∀ p ∈ s, α ≤ p.2 ∧ ‖p.1‖ < p.2 * R) :
     m.prod ν s ≤ m (ball 0 R) * ν.radiusTail (finrank ℝ E) α := by
-  rw [prod_apply_symm hs, radiusTail_def, ← lintegral_const_mul _ (by fun_prop),
+  have ht : MeasurableSet {p : E × ℝ | α ≤ p.2 ∧ ‖p.1‖ < p.2 * R} :=
+    (measurableSet_le measurable_const measurable_snd).inter
+      (measurableSet_lt measurable_fst.norm (measurable_snd.mul_const R))
+  refine (measure_mono (t := {p : E × ℝ | α ≤ p.2 ∧ ‖p.1‖ < p.2 * R}) h).trans ?_
+  rw [prod_apply_symm ht, radiusTail_def, ← lintegral_const_mul _ (by fun_prop),
     ← lintegral_indicator measurableSet_Ici]
   refine lintegral_mono fun ρ ↦ ?_
   by_cases hρ : α ≤ ρ
   · rw [indicator_of_mem (mem_Ici.2 hρ), ← ENNReal.ofReal_pow (hα.le.trans hρ), mul_comm,
       ← addHaar_ball_mul_of_pos m 0 (hα.trans_le hρ)]
-    exact measure_mono fun c hc ↦ mem_ball_zero_iff.2 (h _ hc).2
+    exact measure_mono fun c hc ↦ mem_ball_zero_iff.2 hc.2
   · rw [indicator_of_notMem (by simpa using hρ), nonpos_iff_eq_zero]
-    exact measure_mono_null (fun c hc ↦ hρ (h _ hc).1) measure_empty
+    exact measure_mono_null (fun c hc ↦ hρ hc.1) measure_empty
 
 end MeasureTheory.Measure
 
@@ -185,31 +181,51 @@ theorem IsPoissonRandomMeasure.measure_renormEvent {E : Type*} [SeminormedAddCom
   have h0 : e x = 0 := sub_self x
   rw [mem_preimage, mem_ofPred_eq, mem_ofPred_eq, ← h0, renormEvent_map_prodMap_isometryEquiv_iff]
 
-/-- **A large cluster is unlikely.** In a Poisson Boolean model the cluster of the origin has
-diameter at least `18 * α` with probability at most `π(α) + γ m(B(0, 10)) ε(α)`. -/
+/-- **A far ball is unlikely to come close.** In a Poisson Boolean model, for `α > 0`, some ball
+centred at distance at least `10 * α` from `x` meets `ball x (9 * α)` with probability at most
+`γ m(B(0, 10)) ε(α)`. -/
+theorem IsPoissonRandomMeasure.measure_far_ball_ne_zero_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {m : Measure E}
+    [m.IsAddHaarMeasure] {α : ℝ} {N : Ω → Measure (E × ℝ)}
+    (h : IsPoissonRandomMeasure P N (γ • m.prod ν)) (hα : 0 < α) (x : E) :
+    P {ω | N ω {p | 10 * α ≤ dist p.1 x ∧ dist p.1 x < 9 * α + p.2} ≠ 0} ≤
+      γ * m (ball 0 10) * ν.radiusTail (finrank ℝ E) α := by
+  let s (y : E) : Set (E × ℝ) := {p | 10 * α ≤ dist p.1 y ∧ dist p.1 y < 9 * α + p.2}
+  -- Translating every centre by `-x` preserves the intensity and reduces to `x = 0`.
+  have hmp : MeasurePreserving (Prod.map (· - x) id : E × ℝ → E × ℝ) (m.prod ν) (m.prod ν) :=
+    (measurePreserving_sub_right m x).prod (.id ν)
+  have hs : MeasurableSet (s 0) :=
+    (measurableSet_le measurable_const (measurable_fst.dist measurable_const)).inter
+      (measurableSet_lt (measurable_fst.dist measurable_const) (measurable_snd.const_add _))
+  have hsx : s x = Prod.map (· - x) id ⁻¹' s 0 := by
+    ext p
+    simp [s, dist_eq_norm]
+  refine (h.measure_apply_ne_zero_le (s x)).trans ?_
+  rw [smul_apply, ENNReal.smul_def, smul_eq_mul, mul_assoc, hsx,
+    hmp.measure_preimage hs.nullMeasurableSet]
+  gcongr
+  refine prod_le_mul_radiusTail hα fun p hp ↦ ?_
+  obtain ⟨h1, h2⟩ := hp
+  rw [dist_zero_right] at h1 h2
+  have : α ≤ p.2 := by linarith
+  exact ⟨this, by linarith⟩
+
+/-- **A large cluster is unlikely.** In a Poisson Boolean model, for `α > 0`, the cluster of
+the origin has diameter at least `18 * α` with probability at most
+`π(α) + γ m(B(0, 10)) ε(α)`. -/
 theorem IsPoissonRandomMeasure.measure_le_clusterDiam_le {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {m : Measure E}
     [m.IsAddHaarMeasure] {α : ℝ} {N : Ω → Measure (E × ℝ)}
     (h : IsPoissonRandomMeasure P N (γ • m.prod ν)) (hα : 0 < α) :
     P {ω | ENNReal.ofReal (18 * α) ≤ (N ω).clusterDiam} ≤
       m.renormProb γ ν α + γ * m (ball 0 10) * ν.radiusTail (finrank ℝ E) α := by
-  have hs : MeasurableSet {p : E × ℝ | 10 * α ≤ ‖p.1‖ ∧ ‖p.1‖ < 9 * α + p.2} :=
-    (measurableSet_le measurable_const measurable_fst.norm).inter
-      (measurableSet_lt measurable_fst.norm (measurable_snd.const_add _))
   calc P {ω | ENNReal.ofReal (18 * α) ≤ (N ω).clusterDiam}
       ≤ P ({ω | (N ω).RenormEvent 0 α} ∪
           {ω | N ω {p | 10 * α ≤ ‖p.1‖ ∧ ‖p.1‖ < 9 * α + p.2} ≠ 0}) := by
         refine measure_mono fun ω hω ↦ or_iff_not_imp_right.2 fun h0 ↦ ?_
         exact renormEvent_zero_of_le_clusterDiam hα hω (not_not.1 h0)
-    _ ≤ m.renormProb γ ν α + (γ • m.prod ν) {p | 10 * α ≤ ‖p.1‖ ∧ ‖p.1‖ < 9 * α + p.2} :=
-        (measure_union_le _ _).trans
-          (add_le_add (h.measure_renormEvent 0 α).le (h.measure_apply_ne_zero_le hs))
-    _ ≤ _ := by
-        rw [smul_apply, ENNReal.smul_def, smul_eq_mul, mul_assoc]
-        gcongr
-        refine prod_le_mul_radiusTail hα hs fun p hp ↦ ?_
-        have : α ≤ p.2 := by linarith [hp.1, hp.2]
-        exact ⟨this, by linarith [hp.2]⟩
+    _ ≤ _ := (measure_union_le _ _).trans <| add_le_add (h.measure_renormEvent 0 α).le <| by
+        simpa only [dist_zero_right] using h.measure_far_ball_ne_zero_le hα 0
 
 end TauCeti.Probability
 
@@ -272,30 +288,28 @@ theorem renormProb_ten_mul_le (m : Measure E) [m.IsAddHaarMeasure] (γ : ℝ≥0
   · rw [renormProb_def, measure_mono_null (t := ∅)
       (fun μ hμ ↦ by linarith [RenormEvent.pos hμ]) measure_empty]
     exact zero_le
-  obtain ⟨K₁, hK₁s, hK₁, hcard₁⟩ := exists_finset_net_sphere (E := E) hα 10
-  obtain ⟨K₂, hK₂s, hK₂, hcard₂⟩ := exists_finset_net_sphere (E := E) hα 80
+  obtain ⟨K₁, hK₁s, hK₁, hcard₁⟩ := TauCeti.exists_finset_subset_sphere_forall_dist_le (0 : E) hα 10
+  obtain ⟨K₂, hK₂s, hK₂, hcard₂⟩ := TauCeti.exists_finset_subset_sphere_forall_dist_le (0 : E) hα 80
   push_cast at hK₁s hK₁ hK₂s hK₂
-  have hball : MeasurableSet (ball (0 : E) (100 * α) ×ˢ Ici α) :=
-    isOpen_ball.measurableSet.prod measurableSet_Ici
   calc m.renormProb γ ν (10 * α)
       ≤ (γ • m.prod ν).poissonLaw (((⋃ k ∈ K₁, {μ | μ.RenormEvent k α}) ∩
           ⋃ k ∈ K₂, {μ | μ.RenormEvent k α}) ∪ {μ | μ (ball 0 (100 * α) ×ˢ Ici α) ≠ 0}) := by
         refine measure_mono fun μ hμ ↦ or_iff_not_imp_right.2 fun h0 ↦ ?_
         exact ⟨mem_iUnion₂.2 (by
-            simpa using RenormEvent.exists_mem_of_sphere_ten hμ (not_not.1 h0) hK₁s hK₁),
+            simpa using RenormEvent.exists_mem_of_sphere_ten hμ (not_not.1 h0) (N := K₁) hK₁),
           mem_iUnion₂.2 (by
-            simpa using RenormEvent.exists_mem_of_sphere_eighty hμ (not_not.1 h0) hK₂s hK₂)⟩
+            simpa using RenormEvent.exists_mem_of_sphere_eighty hμ (not_not.1 h0) (N := K₂) hK₂)⟩
     _ ≤ K₁.card * m.renormProb γ ν α * (K₂.card * m.renormProb γ ν α) +
           (γ • m.prod ν) (ball 0 (100 * α) ×ˢ Ici α) :=
         (measure_union_le _ _).trans
           (add_le_add (poissonLaw_inter_biUnion_renormEvent_le m γ ν hK₁s hK₂s)
-            ((isPoissonRandomMeasure_poissonLaw _).measure_apply_ne_zero_le hball))
+            ((isPoissonRandomMeasure_poissonLaw _).measure_apply_ne_zero_le _))
     _ ≤ ((2 * 10 + 1) ^ finrank ℝ E : ℕ) * m.renormProb γ ν α *
           (((2 * 80 + 1) ^ finrank ℝ E : ℕ) * m.renormProb γ ν α) +
           γ * m (ball 0 100) * ν.radiusTail (finrank ℝ E) α := by
         rw [smul_apply, ENNReal.smul_def, smul_eq_mul, mul_assoc (γ : ℝ≥0∞)]
         gcongr
-        refine prod_le_mul_radiusTail hα hball fun p hp ↦ ⟨hp.2, ?_⟩
+        refine prod_le_mul_radiusTail hα fun p hp ↦ ⟨hp.2, ?_⟩
         have h1 := mem_ball_zero_iff.1 hp.1
         have h2 := mem_Ici.1 hp.2
         linarith
@@ -316,12 +330,15 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E]
 
 /-- The volume of a ball, bounded by a power of an upper bound for its diameter. -/
-private theorem volume_ball_le_pow {r : ℝ} (hr : 0 ≤ r) {c : ℝ≥0∞}
-    (hc : ENNReal.ofReal (2 * r) ≤ c) : volume (ball (0 : E) r) ≤ c ^ finrank ℝ E :=
-  (measure_mono ball_subset_closedBall).trans <|
-    (TauCeti.volume_closedBall_le_ofReal_two_mul_pow 0 hr).trans <| by
-      rw [ENNReal.ofReal_pow (by positivity)]
-      gcongr
+private theorem volume_ball_le_pow {r : ℝ} {c : ℝ≥0∞}
+    (hc : ENNReal.ofReal (2 * r) ≤ c) : volume (ball (0 : E) r) ≤ c ^ finrank ℝ E := by
+  rcases le_or_gt r 0 with hr | hr
+  · rw [ball_eq_empty.2 hr, measure_empty]
+    exact zero_le
+  refine (measure_mono ball_subset_closedBall).trans <|
+    (TauCeti.volume_closedBall_le_ofReal_two_mul_pow 0 r).trans ?_
+  rw [ENNReal.ofReal_pow (by positivity)]
+  gcongr
 
 /-- The renormalisation inequality for Lebesgue measure on a Euclidean space, with the single
 constant `3381 ^ d`. -/
@@ -333,11 +350,11 @@ theorem MeasureTheory.Measure.renormProb_volume_ten_mul_le (γ : ℝ≥0) (ν : 
   refine (renormProb_ten_mul_le volume γ ν α).trans ?_
   rw [mul_add, mul_left_comm (_ ^ _), ← mul_assoc]
   gcongr
-  exact volume_ball_le_pow (by norm_num) (by norm_num)
+  exact volume_ball_le_pow (by norm_num)
 
-/-- The bound on the diameter of the cluster of the origin for Lebesgue measure on a Euclidean
-space, with the single constant `3381 ^ d`. -/
-theorem TauCeti.Probability.IsPoissonRandomMeasure.measure_le_clusterDiam_le_volume {γ : ℝ≥0}
+/-- The bound on the diameter of the cluster of the origin, for `α > 0` and Lebesgue measure on a
+Euclidean space, with the single constant `3381 ^ d`. -/
+theorem TauCeti.Probability.IsPoissonRandomMeasure.measure_le_clusterDiam_volume_le {γ : ℝ≥0}
     {ν : Measure ℝ} [SigmaFinite ν] {α : ℝ} {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {N : Ω → Measure (E × ℝ)}
     (h : IsPoissonRandomMeasure P N (γ • (volume : Measure E).prod ν)) (hα : 0 < α) :
@@ -346,7 +363,7 @@ theorem TauCeti.Probability.IsPoissonRandomMeasure.measure_le_clusterDiam_le_vol
         γ * 3381 ^ finrank ℝ E * ν.radiusTail (finrank ℝ E) α := by
   refine (h.measure_le_clusterDiam_le hα).trans ?_
   gcongr
-  exact volume_ball_le_pow (by norm_num) (by norm_num)
+  exact volume_ball_le_pow (by norm_num)
 
 /-- The bound at a fixed scale for Lebesgue measure on a Euclidean space, with the single
 constant `3381 ^ d`. -/
@@ -355,12 +372,9 @@ theorem MeasureTheory.Measure.renormProb_volume_le (γ : ℝ≥0) (ν : Measure 
     (volume : Measure E).renormProb γ ν α ≤
       γ * 3381 ^ finrank ℝ E * ENNReal.ofReal α ^ finrank ℝ E * ν (Ioi 0) := by
   refine (renormProb_le volume γ ν α).trans ?_
-  rcases le_or_gt α 0 with hα | hα
-  · rw [ball_eq_empty.2 (by linarith), measure_empty, mul_zero, zero_mul]
-    exact zero_le
   rw [mul_assoc (γ : ℝ≥0∞) (3381 ^ _), ← mul_pow]
   gcongr
-  refine volume_ball_le_pow (by positivity) ?_
+  refine volume_ball_le_pow ?_
   rw [← mul_assoc, ENNReal.ofReal_mul (by norm_num)]
   gcongr
   norm_num

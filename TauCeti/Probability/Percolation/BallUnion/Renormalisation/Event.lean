@@ -21,13 +21,14 @@ the union of `ball x α` with the balls centred in `ball x (10 * α)` is not con
 configuration the events at two points at distance at least `20 * α` are independent.
 
 This file proves the two inclusions between events from which Gouéré's renormalisation inequality
-follows by taking probabilities. Both hold for every configuration.
+follows by taking probabilities. Both hold for every configuration and every `α > 0`.
 
 * If the cluster of the origin has diameter at least `18 * α`, then either `μ.RenormEvent 0 α`
   holds, or some ball centred outside `ball 0 (10 * α)` meets `ball 0 (9 * α)`.
 * If `μ.RenormEvent x (10 * α)` holds, then either some ball centred in `ball x (100 * α)` has
   radius at least `α`, or, for each of the two spheres around `x` of radii `10 * α` and `80 * α`
-  and each `α`-net of it, the event `μ.RenormEvent k α` holds at some point `k` of the net.
+  and each set of points whose closed `α`-neighbourhood contains it, the event `μ.RenormEvent k α`
+  holds at some point `k` of the set.
 
 Both rest on a criterion for the event (`MeasureTheory.Measure.renormEvent_of_isPreconnected`): it
 holds as soon as some preconnected set starts within distance `α` of `x`, leaves `ball x (8 * α)`,
@@ -102,6 +103,11 @@ theorem not_renormEvent_of_measure_eq_zero (h : μ (ball x (10 * α) ×ˢ Ioi 0)
   have := pos_of_mem_ball hy
   exact ball_subset_ball (by linarith) hy
 
+/-- The renormalisation event fails for the configuration without balls. -/
+@[simp]
+theorem not_renormEvent_zero : ¬ (0 : Measure (E × ℝ)).RenormEvent x α :=
+  not_renormEvent_of_measure_eq_zero rfl
+
 /-- The renormalisation event fails at a scale `α ≤ 0`. -/
 theorem RenormEvent.pos (h : μ.RenormEvent x α) : 0 < α := by
   by_contra! hα
@@ -115,6 +121,7 @@ theorem renormEvent_restrict_iff {s : Set (E × ℝ)} (hs : ball x (10 * α) ×�
   rw [renormEvent_iff, renormEvent_iff, restrict_restrict_of_subset hs]
 
 /-- Moving the centres of the balls by an isometry moves the renormalisation event. -/
+@[simp]
 theorem renormEvent_map_prodMap_isometryEquiv_iff {F : Type*} [PseudoMetricSpace F]
     [MeasurableSpace F] [BorelSpace E] [BorelSpace F] (e : E ≃ᵢ F) :
     (μ.map (Prod.map e id)).RenormEvent (e x) α ↔ μ.RenormEvent x α := by
@@ -126,13 +133,17 @@ theorem renormEvent_map_prodMap_isometryEquiv_iff {F : Type*} [PseudoMetricSpace
       ball x (10 * α) ×ˢ univ := by
     rw [← e.isometry.preimage_ball x (10 * α)]
     exact prod_preimage_left.symm
-  have hx : x ∈ (μ.restrict (ball x (10 * α) ×ˢ univ)).ballUnion ∪ ball x α :=
-    .inr (mem_ball_self hα)
-  rw [renormEvent_iff, renormEvent_iff,
-    restrict_map hm (isOpen_ball.measurableSet.prod .univ), hpre,
-    ballUnion_map_prodMap_isometryEquiv, ← e.image_ball x α, ← image_union,
-    ← e.coe_toHomeomorph, ← e.toHomeomorph.image_connectedComponentIn hx, e.coe_toHomeomorph,
-    ← e.image_ball x (8 * α), image_subset_image_iff e.injective]
+  set V := (μ.restrict (ball x (10 * α) ×ˢ univ)).ballUnion ∪ ball x α with hV
+  -- The set whose component is taken moves with `e`, and so does the component.
+  have hVe : ((μ.map (Prod.map e id)).restrict (ball (e x) (10 * α) ×ˢ univ)).ballUnion ∪
+      ball (e x) α = e '' V := by
+    rw [restrict_map hm (isOpen_ball.measurableSet.prod .univ), hpre,
+      ballUnion_map_prodMap_isometryEquiv, hV, image_union, e.image_ball]
+  have hx : x ∈ V := .inr (mem_ball_self hα)
+  have hC : connectedComponentIn (e '' V) (e x) = e '' connectedComponentIn V x :=
+    (e.toHomeomorph.image_connectedComponentIn hx).symm
+  rw [renormEvent_iff, renormEvent_iff, hVe, hC, ← e.image_ball,
+    image_subset_image_iff e.injective]
 
 /-- **The renormalisation event is measurable.** -/
 theorem measurableSet_setOf_renormEvent [LocallyConnectedSpace E] [SecondCountableTopology E]
@@ -152,10 +163,10 @@ section Normed
 
 variable [SeminormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure (E × ℝ)} {x : E} {α : ℝ}
 
-/-- **A criterion for the renormalisation event.** Let `P` be a preconnected set which contains a
-point at distance at most `α` from `x` and is not contained in `ball x (8 * α)`. If the points of
-`P` in `closedBall x (8 * α)` are covered by the balls centred in `ball x (10 * α)`, then
-`μ.RenormEvent x α` holds. -/
+/-- **A criterion for the renormalisation event.** Let `α > 0` and let `P` be a preconnected
+set which contains a point at distance at most `α` from `x` and is not contained in
+`ball x (8 * α)`. If the points of `P` in `closedBall x (8 * α)` are covered by the balls centred in
+`ball x (10 * α)`, then `μ.RenormEvent x α` holds. -/
 theorem renormEvent_of_isPreconnected (hα : 0 < α) {P : Set E} (hP : IsPreconnected P)
     (hPx : (P ∩ closedBall x α).Nonempty) (hP8 : ¬ P ⊆ ball x (8 * α))
     (hcover : P ∩ closedBall x (8 * α) ⊆ (μ.restrict (ball x (10 * α) ×ˢ univ)).ballUnion) :
@@ -178,9 +189,9 @@ theorem renormEvent_of_isPreconnected (hα : 0 < α) {P : Set E} (hP : IsPreconn
     ((isOpen_ballUnion _).union isOpen_ball) hzP hzV fun p hp ↦ .inl (hcover ⟨hp.1, ?_⟩)
   exact closure_ball_subset_closedBall (closure_mono hC hp.2)
 
-/-- **A large cluster forces a renormalisation event.** If the cluster of the origin has diameter
-at least `18 * α`, and no ball centred outside `ball 0 (10 * α)` meets `ball 0 (9 * α)`, then
-`μ.RenormEvent 0 α` holds. -/
+/-- **A large cluster forces a renormalisation event.** Let `α > 0`. If the cluster of the
+origin has diameter at least `18 * α`, and no ball centred outside `ball 0 (10 * α)` meets
+`ball 0 (9 * α)`, then `μ.RenormEvent 0 α` holds. -/
 theorem renormEvent_zero_of_le_clusterDiam (hα : 0 < α)
     (hD : ENNReal.ofReal (18 * α) ≤ μ.clusterDiam)
     (hfar : μ {p | 10 * α ≤ ‖p.1‖ ∧ ‖p.1‖ < 9 * α + p.2} = 0) : μ.RenormEvent 0 α := by
@@ -233,9 +244,9 @@ private theorem renormEvent_of_isPreconnected_of_small {k : E} (hα : 0 < α)
 /-- **The second inclusion, on the inner sphere.** Suppose that `μ.RenormEvent x (10 * α)` holds
 and that no ball centred in `ball x (100 * α)` has radius at least `α`. If every point of the
 sphere of radius `10 * α` around `x` is within distance `α` of a point of `N`, then
-`μ.RenormEvent k α` holds for some `k ∈ N`. -/
+`μ.RenormEvent k α` holds for some `k ∈ N`. The points of `N` need not lie on the sphere. -/
 theorem RenormEvent.exists_mem_of_sphere_ten (h : μ.RenormEvent x (10 * α))
-    (hsmall : μ (ball x (100 * α) ×ˢ Ici α) = 0) {N : Set E} (hNx : N ⊆ sphere x (10 * α))
+    (hsmall : μ (ball x (100 * α) ×ˢ Ici α) = 0) {N : Set E}
     (hN : ∀ z ∈ sphere x (10 * α), ∃ k ∈ N, dist z k ≤ α) : ∃ k ∈ N, μ.RenormEvent k α := by
   have hα : 0 < α := by linarith [h.pos]
   rw [renormEvent_iff, not_subset] at h
@@ -264,7 +275,7 @@ theorem RenormEvent.exists_mem_of_sphere_ten (h : μ.RenormEvent x (10 * α))
     rw [mem_closedBall, not_le] at this
     exact this.le
   obtain ⟨k, hkN, hpk⟩ := hN p (le_antisymm hpx hpge)
-  have hkx : dist k x = 10 * α := hNx hkN
+  have hkx : dist k x ≤ 11 * α := by linarith [dist_triangle_left k x p, mem_closedBall.1 hpx]
   refine ⟨k, hkN, renormEvent_of_isPreconnected_of_small (P := insert p U) hα hsmall
     (isPreconnected_connectedComponentIn.subset_closure (subset_insert _ _)
       (insert_subset hp subset_closure)) ⟨p, mem_insert _ _, hpk⟩ (fun hsub ↦ ?_) ?_⟩
@@ -278,9 +289,9 @@ theorem RenormEvent.exists_mem_of_sphere_ten (h : μ.RenormEvent x (10 * α))
 /-- **The second inclusion, on the outer sphere.** Suppose that `μ.RenormEvent x (10 * α)` holds
 and that no ball centred in `ball x (100 * α)` has radius at least `α`. If every point of the
 sphere of radius `80 * α` around `x` is within distance `α` of a point of `N`, then
-`μ.RenormEvent k α` holds for some `k ∈ N`. -/
+`μ.RenormEvent k α` holds for some `k ∈ N`. The points of `N` need not lie on the sphere. -/
 theorem RenormEvent.exists_mem_of_sphere_eighty (h : μ.RenormEvent x (10 * α))
-    (hsmall : μ (ball x (100 * α) ×ˢ Ici α) = 0) {N : Set E} (hNx : N ⊆ sphere x (80 * α))
+    (hsmall : μ (ball x (100 * α) ×ˢ Ici α) = 0) {N : Set E}
     (hN : ∀ z ∈ sphere x (80 * α), ∃ k ∈ N, dist z k ≤ α) : ∃ k ∈ N, μ.RenormEvent k α := by
   have hα : 0 < α := by linarith [h.pos]
   rw [renormEvent_iff, not_subset] at h
@@ -293,7 +304,7 @@ theorem RenormEvent.exists_mem_of_sphere_eighty (h : μ.RenormEvent x (10 * α))
     (continuous_id.dist continuous_const).continuousOn (f := fun q ↦ dist q x)
     ⟨by simp only [dist_self]; linarith, (by linarith : 80 * α ≤ dist y x)⟩
   obtain ⟨k, hkN, hzk⟩ := hN z hz
-  have hkx : dist k x = 80 * α := hNx hkN
+  have hkx : 79 * α ≤ dist k x := by linarith [dist_triangle z k x, mem_sphere.1 hz]
   refine ⟨k, hkN, renormEvent_of_isPreconnected_of_small hα hsmall
     isPreconnected_connectedComponentIn ⟨z, hzC, hzk⟩ (fun hsub ↦ ?_) fun q hq ↦ ?_⟩
   · have := mem_ball'.1 (hsub hxC)

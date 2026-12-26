@@ -58,6 +58,8 @@ of finite rank whose logarithmic height is a seminorm of its logarithms.
   radii, stated with distances.
 * `TauCeti.exists_finset_isCover_sphere`: the unit sphere has an `η`-net consisting of at most
   `(1 + 2 / η) ^ n` of its points.
+* `TauCeti.exists_finset_subset_sphere_forall_dist_le`: a sphere of radius `c * α`, for a natural
+  number `c`, has an `α`-net consisting of at most `(2 c + 1) ^ n` of its points.
 * `Finset.card_le_mul_card_filter_norm_le_of_subset_closedBall`: the pigeonhole principle for
   differences in finite dimension. A finite set `A` in a closed ball of radius `R` has at most
   `(1 + 2 R / r) ^ n` times as many elements as `A - A` has elements of norm at most `2 r`. In the
@@ -328,6 +330,26 @@ theorem exists_finset_isCover_sphere {η : ℝ≥0} (hη : η ≠ 0) :
       (N.card : ℝ) ≤ (1 + 2 / η) ^ finrank ℝ E := by
   simpa using exists_finset_isCover_of_subset_closedBall (r := 1) hη
     (sphere_subset_closedBall (x := (0 : E)))
+
+/-- For `α > 0` and a natural number `c`, the sphere of radius `c * α` around `x` in a
+finite-dimensional real seminormed space `E` contains at most `(2 * c + 1) ^ dim E` points such that
+every point of the sphere lies within distance `α` of one of them. -/
+theorem exists_finset_subset_sphere_forall_dist_le (x : E) {α : ℝ} (hα : 0 < α) (c : ℕ) :
+    ∃ N : Finset E, (N : Set E) ⊆ sphere x (c * α) ∧
+      (∀ z ∈ sphere x (c * α), ∃ k ∈ N, dist z k ≤ α) ∧
+        N.card ≤ (2 * c + 1) ^ finrank ℝ E := by
+  lift α to ℝ≥0 using hα.le
+  have hα0 : α ≠ 0 := by simpa using hα.ne'
+  obtain ⟨N, hNs, hN, hcard⟩ := exists_finset_isCover_of_subset_closedBall (ε := α)
+    (r := c * α) (A := sphere x (c * α)) (x := x) hα0 (by simpa using sphere_subset_closedBall)
+  refine ⟨N, hNs, fun z hz ↦ ?_, ?_⟩
+  · simpa using hN.subset_iUnion_closedBall hz
+  · have hc : (1 + 2 * ((c * α : ℝ≥0) : ℝ) / α : ℝ) = 2 * c + 1 := by
+      push_cast
+      field_simp
+      ring
+    rw [hc] at hcard
+    exact_mod_cast hcard
 
 /-- The unit sphere of a finite-dimensional real seminormed space `E` has a finite `η`-net, for
 `η > 0`, consisting of points of the sphere and closed under negation. Over a symmetric net,

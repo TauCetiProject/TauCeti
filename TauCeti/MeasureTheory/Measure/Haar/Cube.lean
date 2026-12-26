@@ -155,13 +155,16 @@ theorem ofReal_two_mul_div_sqrt_finrank_pow_le_volume_closedBall {E : Type*}
   · simp [h, hr]
   · rw [mul_div_cancel₀ _ h]
 
-/-- A closed ball of radius `r ≥ 0` in a real inner product space of dimension `d` has volume at
-most `(2 r) ^ d`: it lies in every closed cube of half-side `r` with the same centre. In dimension
-one this is an equality. -/
+/-- A closed ball of radius `r` in a real inner product space of dimension `d` has volume at most
+`(2 r) ^ d`: it lies in every closed cube of half-side `r` with the same centre. In dimension one
+and for `r ≥ 0` this is an equality. For `r < 0` the ball is empty. -/
 theorem volume_closedBall_le_ofReal_two_mul_pow {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (x : E)
-    {r : ℝ} (hr : 0 ≤ r) :
+    (r : ℝ) :
     volume (closedBall x r) ≤ ENNReal.ofReal ((2 * r) ^ finrank ℝ E) := by
+  rcases lt_or_ge r 0 with hr | hr
+  · rw [closedBall_eq_empty.2 hr, measure_empty]
+    exact zero_le
   let b := stdOrthonormalBasis ℝ E
   rw [← b.volume_setOf_forall_abs_inner_sub_le x hr]
   refine measure_mono fun z hz i ↦ (abs_real_inner_le_norm _ _).trans ?_

@@ -141,6 +141,7 @@ theorem mem_ballUnion_restrict_of_measure_sdiff_eq_zero {s : Set (E × ℝ)} (hx
   exact nonpos_iff_eq_zero.1 ((le_restrict_apply s _).trans h0.le)
 
 /-- Moving the centres of the balls by an isometry moves the ball union. -/
+@[simp]
 theorem ballUnion_map_prodMap_isometryEquiv {F : Type*} [PseudoMetricSpace F] [MeasurableSpace F]
     [BorelSpace E] [BorelSpace F] (e : E ≃ᵢ F) (μ : Measure (E × ℝ)) :
     (μ.map (Prod.map e id)).ballUnion = e '' μ.ballUnion := by
