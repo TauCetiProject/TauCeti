@@ -7,6 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 public import TauCeti.AlgebraicGeometry.ModularCurve.Ell
+import Mathlib.CategoryTheory.RepresentedBy
+import TauCeti.CategoryTheory.Yoneda
 
 /-!
 # Moduli problems over `Ell/B`
@@ -43,6 +45,13 @@ identity fixes a level structure on `E/S` (`ModuliProblem.IsRigid`). Rigidity pa
 problem with a morphism to a rigid one (`IsRigid.of_hom`), in particular to simultaneous problems,
 and every problem representable by an object of `Ell/B` is rigid (`isRigid_of_representableBy`).
 
+An action of a group `H` on `𝒫` is **free** (`ModuliProblem.ActsFreely`) when a `𝒫`-structure on an
+elliptic curve over a nonempty base is fixed only by the identity of `H`. The restriction to
+nonempty bases is necessary: over the empty base a moduli problem such as the full level problem
+`[Γ(N)]` has exactly one structure, which every element fixes. Freeness passes to the restriction
+along an injective homomorphism (`ActsFreely.comp`), and to every problem with an equivariant
+morphism to one on which `H` acts freely (`ActsFreely.of_hom`).
+
 ## Main definitions
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem B`: moduli problems over `Ell/B`.
@@ -51,9 +60,16 @@ and every problem representable by an object of `Ell/B` is rigid (`isRigid_of_re
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData`: relative-representability data.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.universal`: the universal level structure
   over the representing scheme `𝒫_{E/S}`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.repBaseChange`: the morphism of representing
+  schemes `𝒫_{E'/S'} ⟶ 𝒫_{E/S}` induced by an arrow `(E'/S') ⟶ (E/S)` of `Ell/B`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.HasProperty`: a property of morphisms of
   schemes holds for every representing morphism.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.representableByBaseChange`: a criterion for a problem
+  with a morphism to a representable problem to be represented by a base change of the representing
+  object.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.IsRigid`: rigidity.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.ActsFreely ρ`: the action `ρ` of a group on a moduli
+  problem is free.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.isoTensorUnitOfUnique`: a moduli problem with exactly
   one level structure on every object is the trivial problem `[Γ(1)]`.
 
@@ -98,6 +114,41 @@ variable {B : Scheme.{u}} (P Q : ModuliProblem B) {X Y : EllObj B}
 @[expose, simps!]
 noncomputable def fibre (X : EllObj B) : (Over X.base)ᵒᵖ ⥤ Type (u + 1) :=
   X.baseChangeFunctor.op ⋙ P
+
+section FibreMap
+
+variable {P Q} {R : ModuliProblem B}
+
+/-- The morphism of fibres over `X = (E/S)` induced by a morphism `φ : 𝒫 ⟶ 𝒬` of moduli problems. On
+`𝒫(E_T/T)` it is `φ`. -/
+-- This is `Functor.whiskerLeft`, but with the fibres as source and target. The two agree only by
+-- unfolding `fibre`, so lemmas on representations of the fibres do not rewrite with the latter.
+noncomputable def fibreMap (φ : P ⟶ Q) (X : EllObj B) : P.fibre X ⟶ Q.fibre X :=
+  Functor.whiskerLeft X.baseChangeFunctor.op φ
+
+@[simp]
+theorem fibreMap_app (φ : P ⟶ Q) (X : EllObj B) (T : Over X.base) :
+    (fibreMap φ X).app (op T) = φ.app (op (X.baseChangeFunctor.obj T)) :=
+  (rfl)
+
+/-- On a structure `α ∈ 𝒫(E_T/T)`, the morphism of fibres induced by `φ` is `φ`. -/
+theorem fibreMap_app_apply (φ : P ⟶ Q) (X : EllObj B) (T : Over X.base)
+    (α : P.obj (op (X.baseChangeFunctor.obj T))) :
+    (fibreMap φ X).app (op T) α = φ.app (op (X.baseChangeFunctor.obj T)) α :=
+  (rfl)
+
+/-- The identity induces the identity of the fibres. -/
+@[simp]
+theorem fibreMap_id (X : EllObj B) : fibreMap (𝟙 P) X = 𝟙 (P.fibre X) :=
+  (rfl)
+
+/-- The morphism of fibres induced by a composite is the composite. -/
+@[simp, reassoc]
+theorem fibreMap_comp (φ : P ⟶ Q) (ψ : Q ⟶ R) (X : EllObj B) :
+    fibreMap (φ ≫ ψ) X = fibreMap φ X ≫ fibreMap ψ X :=
+  (rfl)
+
+end FibreMap
 
 /-- **Base change of fibres along an arrow of `Ell/B`.** For an arrow `f : X ⟶ Y` of `Ell/B`
 over `f.base : S' ⟶ S`, the fibre of `𝒫` over `X` is the fibre of `𝒫` over `Y` restricted to
@@ -147,6 +198,15 @@ theorem representableBy_homEquiv_id (X : EllObj B) :
     (D.representableBy X).homEquiv (𝟙 (D.rep X)) = D.universal X :=
   (rfl)
 
+/-- Base change along `t : T ⟶ D.rep X` pulls the universal structure back to the structure
+classified by `t`. -/
+theorem map_baseChangeFunctor_map_universal {T : Over X.base} (t : T ⟶ D.rep X) :
+    P.map (X.baseChangeFunctor.map t).op (D.universal X) = (D.representableBy X).homEquiv t := by
+  rw [(D.representableBy X).homEquiv_eq, representableBy_homEquiv_id, fibre_map]
+  -- both sides are now the same, up to the types of values of the fibre, which are those of the
+  -- moduli problem by definition of `fibre`
+  rfl
+
 /-- Along an arrow `f : X ⟶ Y` of `Ell/B`, the base change of the representing scheme over `Y`
 along `f.base` represents the fibre of the problem over `X`. -/
 noncomputable def representableByPullback (f : X ⟶ Y) :
@@ -158,22 +218,55 @@ noncomputable def representableByPullback (f : X ⟶ Y) :
         simp [Adjunction.homEquiv_naturality_left_symm, (D.representableBy Y).homEquiv_comp] }
     (P.fibreIso f).symm
 
+/-- The level structure classified by a morphism `t` to the base change of the representing scheme
+over `Y` along `f.base`: it is the level structure classified by the morphism to the representing
+scheme over `Y` adjoint to `t`, transported along `EllObj.baseChangeFunctorIso f`. -/
+theorem representableByPullback_homEquiv (f : X ⟶ Y) {T : Over X.base}
+    (t : T ⟶ (Over.pullback f.base).obj (D.rep Y)) :
+    (D.representableByPullback f).homEquiv t =
+      P.map ((EllObj.baseChangeFunctorIso f).hom.app T).op
+        ((D.representableBy Y).homEquiv (((Over.mapPullbackAdj f.base).homEquiv _ _).symm t)) :=
+  (rfl)
+
 /-- **Representing schemes commute with base change.** For an arrow `f : X ⟶ Y` of `Ell/B`, the
 representing scheme over `X` is the base change of the representing scheme over `Y` along
 `f.base`. -/
 noncomputable def repIsoPullback (f : X ⟶ Y) : D.rep X ≅ (Over.pullback f.base).obj (D.rep Y) :=
   (D.representableBy X).uniqueUpToIso (D.representableByPullback f)
 
+/-- The identification of the representing scheme over `X` with the base change of the one over `Y`
+classifies the universal level structure over `X`. -/
+theorem representableByPullback_homEquiv_repIsoPullback_hom (f : X ⟶ Y) :
+    (D.representableByPullback f).homEquiv (D.repIsoPullback f).hom = D.universal X :=
+  (D.representableBy X).homEquiv_uniqueUpToIso_hom (D.representableByPullback f)
+
+/-- The morphism of representing schemes `𝒫_{E'/S'} ⟶ 𝒫_{E/S}` induced by an arrow
+`f : (E'/S') ⟶ (E/S)` of `Ell/B`: the projection of the base change of `𝒫_{E/S}` along `f.base`. -/
+noncomputable def repBaseChange (f : X ⟶ Y) : (D.rep X).left ⟶ (D.rep Y).left :=
+  (D.repIsoPullback f).hom.left ≫ pullback.fst (D.rep Y).hom f.base
+
+/-- The morphism `repBaseChange f` is the identification `repIsoPullback f` with the base change
+along `f.base`, followed by the projection. -/
+theorem repBaseChange_def (f : X ⟶ Y) :
+    D.repBaseChange f = (D.repIsoPullback f).hom.left ≫ pullback.fst (D.rep Y).hom f.base :=
+  (rfl)
+
 /-- **Representing schemes commute with base change**, as a pullback square: for an arrow
 `f : (E'/S') ⟶ (E/S)` of `Ell/B`, the square formed by `𝒫_{E'/S'} ⟶ 𝒫_{E/S}`, the two representing
 morphisms and `f.base : S' ⟶ S` is cartesian. -/
 theorem isPullback (f : X ⟶ Y) :
-    IsPullback ((D.repIsoPullback f).hom.left ≫ pullback.fst (D.rep Y).hom f.base)
-      (D.rep X).hom (D.rep Y).hom f.base := by
+    IsPullback (D.repBaseChange f) (D.rep X).hom (D.rep Y).hom f.base := by
   have h : (D.repIsoPullback f).hom.left ≫ pullback.snd (D.rep Y).hom f.base = (D.rep X).hom :=
     Over.w (D.repIsoPullback f).hom
   refine .of_iso_pullback ⟨?_⟩ ((Over.forget _).mapIso (D.repIsoPullback f)) rfl h
-  rw [Category.assoc, pullback.condition, ← h, Category.assoc]
+  rw [repBaseChange_def, Category.assoc, pullback.condition, ← h, Category.assoc]
+
+/-- The morphism of representing schemes induced by an arrow `f` of `Ell/B` lies over the morphism
+of bases of `f`. -/
+@[reassoc (attr := simp)]
+theorem repBaseChange_comp_hom (f : X ⟶ Y) :
+    D.repBaseChange f ≫ (D.rep Y).hom = (D.rep X).hom ≫ f.base :=
+  (D.isPullback f).w
 
 /-- A property of morphisms of schemes which is stable under base change propagates from the
 representing morphism over `Y` to the representing morphism over `X`, along any arrow
@@ -276,6 +369,72 @@ theorem HasProperty.tensor {D : P.RelRepData} {D' : Q.RelRepData} {W : MorphismP
 
 end RelRepData
 
+/-! ### Representability by a base change of a representing object -/
+
+section BaseChange
+
+variable {P Q} {U : EllObj B} {Z : Over U.base}
+
+private theorem isRepresentedBy_of_existsUnique (φ : P ⟶ Q) (R : Q.RepresentableBy U)
+    (ξ : P.obj (op (U.baseChangeFunctor.obj Z)))
+    (hξ : φ.app _ ξ = R.homEquiv (U.baseChangeFunctorHom Z))
+    (h : ∀ (T : Over U.base) (α : P.obj (op (U.baseChangeFunctor.obj T))),
+      φ.app _ α = R.homEquiv (U.baseChangeFunctorHom T) →
+        ∃! k : T ⟶ Z, P.map (U.baseChangeFunctor.map k).op ξ = α) :
+    P.IsRepresentedBy ξ := by
+  have hφ {Y : EllObj B} (f : Y ⟶ U.baseChangeFunctor.obj Z) :
+      φ.app _ (P.map f.op ξ) = R.homEquiv (f ≫ U.baseChangeFunctorHom Z) := by
+    rw [NatTrans.naturality_apply, hξ, R.homEquiv_comp]
+  refine ⟨fun {X} ↦ ⟨fun f f' hf ↦ ?_, fun α ↦ ?_⟩⟩
+  · -- `f` and `f'` lie over the same arrow to `U`, so they are given by morphisms `k` and `k'` over
+    -- the base of `U`, which pull `ξ` back to the same structure
+    have hg : f' ≫ U.baseChangeFunctorHom Z = f ≫ U.baseChangeFunctorHom Z :=
+      R.homEquiv.injective <| (hφ f').symm.trans <| (congrArg (φ.app _) hf.symm).trans (hφ f)
+    rw [← EllObj.isoBaseChange_hom_comp_baseChangeFunctor_map f rfl,
+      ← EllObj.isoBaseChange_hom_comp_baseChangeFunctor_map f' hg] at hf ⊢
+    simp only [op_comp, Functor.map_comp_apply] at hf
+    rw [(h _ _ (by rw [hφ, EllObj.baseChangeFunctor_map_baseChangeFunctorHom])).unique rfl
+      ((P.mapIso (EllObj.isoBaseChange _).op).toEquiv.injective hf).symm]
+  · let g := R.homEquiv.symm (φ.app _ α)
+    obtain ⟨k, hk, -⟩ := h (Over.mk g.base) (P.map (EllObj.isoBaseChange g).inv.op α) (by
+      rw [NatTrans.naturality_apply, ← EllObj.isoBaseChange_inv_comp, R.homEquiv_comp,
+        Equiv.apply_symm_apply])
+    refine ⟨(EllObj.isoBaseChange g).hom ≫ U.baseChangeFunctor.map k, ?_⟩
+    dsimp only
+    rw [op_comp, Functor.map_comp_apply, hk, ← Functor.map_comp_apply, ← op_comp,
+      Iso.hom_inv_id, op_id, Functor.map_id_apply]
+
+/-- **Representability by a base change of a representing object.** Let `φ : 𝒫 ⟶ 𝒬` be a morphism
+of moduli problems, let `𝒬` be represented by an object `U` of `Ell/B`, and let `Z` be a scheme over
+the base of `U`. A `𝒫`-structure `ξ` on the base change `U_Z`, lying over the pull-back of the
+universal `𝒬`-structure, exhibits `U_Z` as an object representing `𝒫` as soon as it is universal on
+the base changes of `U`: every `𝒫`-structure on some `U_T` lying over the pull-back of the universal
+`𝒬`-structure is the pull-back of `ξ` along a unique morphism `T ⟶ Z` over the base of `U`. This
+suffices because every arrow to `U` exhibits its source as a base change of `U`. -/
+noncomputable def representableByBaseChange (φ : P ⟶ Q) (R : Q.RepresentableBy U)
+    (ξ : P.obj (op (U.baseChangeFunctor.obj Z)))
+    (hξ : φ.app _ ξ = R.homEquiv (U.baseChangeFunctorHom Z))
+    (h : ∀ (T : Over U.base) (α : P.obj (op (U.baseChangeFunctor.obj T))),
+      φ.app _ α = R.homEquiv (U.baseChangeFunctorHom T) →
+        ∃! k : T ⟶ Z, P.map (U.baseChangeFunctor.map k).op ξ = α) :
+    P.RepresentableBy (U.baseChangeFunctor.obj Z) :=
+  (isRepresentedBy_of_existsUnique φ R ξ hξ h).representableBy
+
+/-- The bijection of `representableByBaseChange` sends an arrow to the pull-back of `ξ` along
+it. -/
+@[simp]
+theorem representableByBaseChange_homEquiv (φ : P ⟶ Q) (R : Q.RepresentableBy U)
+    (ξ : P.obj (op (U.baseChangeFunctor.obj Z)))
+    (hξ : φ.app _ ξ = R.homEquiv (U.baseChangeFunctorHom Z))
+    (h : ∀ (T : Over U.base) (α : P.obj (op (U.baseChangeFunctor.obj T))),
+      φ.app _ α = R.homEquiv (U.baseChangeFunctorHom T) →
+        ∃! k : T ⟶ Z, P.map (U.baseChangeFunctor.map k).op ξ = α)
+    {X : EllObj B} (f : X ⟶ U.baseChangeFunctor.obj Z) :
+    (representableByBaseChange φ R ξ hξ h).homEquiv f = P.map f.op ξ :=
+  Functor.IsRepresentedBy.representableBy_homEquiv_apply _ f
+
+end BaseChange
+
 /-- A moduli problem `𝒫` is **rigid** when, for every elliptic curve `E/S`, the automorphism group
 of `E/S` acts freely on `𝒫(E/S)`: an arrow `σ : X ⟶ X` of `Ell/B` over the identity of the base
 (such an arrow is an automorphism, by `EllObj.isIso_iff_isIso_base`) which fixes some level
@@ -292,20 +451,48 @@ theorem isRigid_iff : P.IsRigid ↔ ∀ ⦃X : EllObj B⦄ (σ : X ⟶ X), σ.ba
 
 variable {P Q}
 
+section ActsFreely
+
+variable {H : Type*} [Monoid H]
+
+/-- An action of a group `H` on a moduli problem `𝒫` is **free** when a `𝒫`-structure on an object
+of `Ell/B` with nonempty base is fixed only by the identity of `H`. -/
+def ActsFreely (ρ : H →* Aut P) : Prop :=
+  ∀ ⦃X : EllObj B⦄, Nonempty X.base → ∀ (h : H) (α : P.obj (op X)),
+    (ρ h).asIso.hom.app (op X) α = α → h = 1
+
+/-- The defining condition of `ActsFreely`. -/
+theorem actsFreely_iff {ρ : H →* Aut P} : ActsFreely ρ ↔ ∀ ⦃X : EllObj B⦄, Nonempty X.base →
+    ∀ (h : H) (α : P.obj (op X)), (ρ h).asIso.hom.app (op X) α = α → h = 1 :=
+  Iff.rfl
+
+/-- The restriction of a free action along an injective homomorphism, for instance to a subgroup, is
+free. -/
+theorem ActsFreely.comp {ρ : H →* Aut P} (hρ : ActsFreely ρ) {K : Type*} [Monoid K]
+    {f : K →* H} (hf : Function.Injective f) : ActsFreely (ρ.comp f) :=
+  fun _ hX k α hk ↦ hf ((hρ hX (f k) α hk).trans (map_one f).symm)
+
+/-- An action on a moduli problem with an equivariant morphism to a problem on which the group acts
+freely is free. -/
+theorem ActsFreely.of_hom {ρ : H →* Aut P} {τ : H →* Aut Q} (φ : P ⟶ Q)
+    (hφ : ∀ h, (ρ h).asIso.hom ≫ φ = φ ≫ (τ h).asIso.hom) (hτ : ActsFreely τ) : ActsFreely ρ :=
+  fun X hX h α hα ↦ hτ hX h (φ.app _ α) (by
+    rw [← NatTrans.comp_app_apply, ← hφ, NatTrans.comp_app_apply, hα])
+
+end ActsFreely
+
 /-- A moduli problem with a morphism to a rigid moduli problem is rigid. -/
 theorem IsRigid.of_hom (φ : P ⟶ Q) (hQ : Q.IsRigid) : P.IsRigid :=
   fun _ σ hσ α hα ↦ hQ σ hσ (φ.app _ α) (by rw [← NatTrans.naturality_apply, hα])
 
-/-- For a rigid `𝒫`, two arrows `σ τ : X ⟶ Y` of `Ell/B` with the same morphism of bases, with
-`τ` an isomorphism, which pull back some level structure `α ∈ 𝒫(Y)` to the same element, are
-equal: the automorphism `σ ≫ τ⁻¹` of `X` lies over the identity and fixes `τ^* α`. -/
-theorem IsRigid.eq_of_base_eq_of_map_eq (hP : P.IsRigid) (σ τ : X ⟶ Y) [IsIso τ]
-    (hb : σ.base = τ.base) (α : P.obj (op Y)) (h : P.map σ.op α = P.map τ.op α) : σ = τ := by
-  rw [← comp_inv_eq_id τ]
-  refine P.isRigid_iff.1 hP _ (by simp [hb]) (P.map τ.op α) ?_
-  have hinv : P.map (inv τ).op (P.map τ.op α) = α := by
-    rw [← Functor.map_comp_apply, ← op_comp, IsIso.inv_hom_id, op_id, Functor.map_id_apply]
-  rw [op_comp, Functor.map_comp_apply, hinv, h]
+/-- For a rigid `𝒫`, two arrows `σ τ : X ⟶ Y` of `Ell/B` with the same morphism of bases which pull
+back some level structure `α ∈ 𝒫(Y)` to the same element are equal: the endomorphism of `X` over the
+identity whose composite with `τ` is `σ` fixes `τ^* α`. -/
+theorem IsRigid.eq_of_base_eq_of_map_eq (hP : P.IsRigid) (σ τ : X ⟶ Y) (hb : σ.base = τ.base)
+    (α : P.obj (op Y)) (h : P.map σ.op α = P.map τ.op α) : σ = τ := by
+  have hρ := EllObj.Hom.lift_comp τ σ (𝟙 X.base) (by simp [hb])
+  rw [← hρ, hP _ (EllObj.Hom.lift_base _ _ _ _) (P.map τ.op α) (by
+    rw [← Functor.map_comp_apply, ← op_comp, hρ, h]), Category.id_comp]
 
 /-- The simultaneous problem `(𝒫, 𝒬)` is rigid when `𝒫` is. -/
 theorem IsRigid.tensor_left (hP : P.IsRigid) : (P ⊗ Q).IsRigid :=

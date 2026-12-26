@@ -18,6 +18,7 @@ import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.LocalRing.Module
+import TauCeti.Algebra.Module.Projective.Reduction.Basic
 import TauCeti.RingTheory.Flat.Pi
 import TauCeti.RingTheory.Flat.TensorProduct
 import TauCeti.RingTheory.Ideal.Pure
@@ -57,6 +58,9 @@ inverting a single non-zero-divisor: its basis over the total ring of fractions 
 
 * `Module.exists_finset_span_eq_top_free_tensor_away`: a finitely presented flat module is free
   after inverting any one of finitely many elements generating the unit ideal.
+* `Module.exists_finset_span_eq_top_free_tensorProduct_of_ker_le_jacobson`: for an
+  algebra `R` over a ring `B`, a finite projective `B`-module becomes free, locally on `Spec R`,
+  over `B`-algebras that surject onto the localizations of `R` with kernel in the Jacobson radical.
 * `Module.exists_forall_isUnit_nonempty_basis_tensorProduct`: around a field-valued point, a finite
   projective module is free of rank the dimension of its fibre there.
 * `Module.mem_freeLocus_of_mem_minimalPrimes`: over a reduced ring, every module is free at the
@@ -66,6 +70,8 @@ inverting a single non-zero-divisor: its basis over the total ring of fractions 
 * `Module.mem_freeLocus_of_surjective_of_ker_le_torsion`: if a surjection has torsion kernel, the
   free locus of its source is contained in the free locus of its target.
 * `Module.rankAtStalk_fin_fun`: the free module `R^k` has rank `k` at every prime.
+* `Module.rankAtStalk_eq_finrank_of_isDomain`: over a domain, the rank of a module at every prime
+  is its rank over the domain.
 * `Module.rankAtStalk_prod_of_subsingleton`: adding a module that vanishes at `p` does not change
   the rank at `p`.
 * `Module.exists_isIdempotentElem_basicOpen_eq_rankAtStalk_preimage`: the locus where the rank of
@@ -173,6 +179,27 @@ theorem exists_finset_span_eq_top_free_tensor_away (M : Type*) [AddCommGroup M] 
   refine ⟨s, hs', fun r hr ↦ ?_⟩
   obtain ⟨p, rfl⟩ := hs hr
   exact hfree p
+
+/-- **Local freeness lifts along radical quotients.** Let `R` be an algebra over a commutative ring
+`B`, and for every `f : R` let `C f → R_f` be a surjection of `B`-algebras whose kernel lies in the
+Jacobson radical. For a finite projective `B`-module `P` there are finitely many `f` generating the
+unit ideal of `R` such that `C f ⊗[B] P` is free over `C f`. For instance, `B` and `C f` can be
+power series or Witt vectors over `R` and `R_f`. -/
+theorem exists_finset_span_eq_top_free_tensorProduct_of_ker_le_jacobson {B : Type*} [CommRing B]
+    [Algebra B R] (C : R → Type*) [∀ f, CommRing (C f)] [∀ f, Algebra B (C f)]
+    [∀ f, Algebra (C f) (Localization.Away f)] [∀ f, IsScalarTower B (C f) (Localization.Away f)]
+    (hC : ∀ f, Function.Surjective (algebraMap (C f) (Localization.Away f)))
+    (hker : ∀ f, RingHom.ker (algebraMap (C f) (Localization.Away f)) ≤ Ring.jacobson (C f))
+    (P : Type*) [AddCommGroup P] [Module B P] [Module.Finite B P] [Module.Projective B P] :
+    ∃ s : Finset R, Ideal.span (s : Set R) = ⊤ ∧ ∀ f ∈ s, Module.Free (C f) (C f ⊗[B] P) := by
+  have := Module.finitePresentation_of_projective R (R ⊗[B] P)
+  obtain ⟨s, hs, hfree⟩ := exists_finset_span_eq_top_free_tensor_away (R := R) (R ⊗[B] P)
+  refine ⟨s, hs, fun f hf ↦ ?_⟩
+  have := hfree f hf
+  -- The base change of `P` to `R_f` is the localization of its base change to `R`.
+  have : Module.Free (Localization.Away f) (Localization.Away f ⊗[B] P) :=
+    .of_equiv (TensorProduct.AlgebraTensorModule.cancelBaseChange B R _ (Localization.Away f) P)
+  exact free_tensorProduct_of_ker_le_jacobson (hC f) (hker f)
 
 /-- **A finite projective module is free around a field-valued point**, of rank the dimension of its
 fibre there: some `f : R` which is nonzero at the point `R → K` works for every `R`-algebra `L` in
@@ -400,6 +427,14 @@ theorem exists_rankAtStalk_prod_quotient_eq_max {R : Type*} (M : Type*) [CommRin
   · have := hM.not.mpr hp
     omega
 
+/-- Over a domain `R`, the rank of a module `M` at every prime is `finrank R M`. -/
+@[simp]
+theorem rankAtStalk_eq_finrank_of_isDomain {R : Type*} (M : Type*) [CommRing R] [IsDomain R]
+    [AddCommGroup M] [Module R M] (p : PrimeSpectrum R) : rankAtStalk M p = finrank R M :=
+  (IsLocalization.finrank_eq _ p.asIdeal.primeCompl p.asIdeal.primeCompl_le_nonZeroDivisors).trans
+    (IsLocalizedModule.finrank_eq p.asIdeal.primeCompl
+      (LocalizedModule.mkLinearMap p.asIdeal.primeCompl M) p.asIdeal.primeCompl_le_nonZeroDivisors)
+
 open scoped TensorProduct in
 /-- The rank of a finite flat module at a maximal ideal `P` is the dimension of its reduction
 modulo `P` over the field `R ⧸ P`. -/
@@ -425,8 +460,8 @@ dimension `finrank R M` over `R ⧸ P`. -/
 theorem finrank_quotient_tensorProduct_eq_finrank {R : Type*} (M : Type*) [CommRing R] [IsDomain R]
     [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Flat R M] (P : Ideal R)
     [hP : P.IsMaximal] : finrank (R ⧸ P) ((R ⧸ P) ⊗[R] M) = finrank R M :=
-  (finrank_quotient_tensorProduct_eq_rankAtStalk M ⟨P, hP⟩).trans <| by
-    rw [rankAtStalk_eq, Ideal.finrank_fiber_eq_finrank]
+  (finrank_quotient_tensorProduct_eq_rankAtStalk M ⟨P, hP⟩).trans
+    (rankAtStalk_eq_finrank_of_isDomain M _)
 
 end Module
 

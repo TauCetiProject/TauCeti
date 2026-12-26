@@ -7,10 +7,8 @@ module
 
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-import Mathlib.MeasureTheory.Integral.Asymptotics
 import TauCeti.Algebra.Order.Archimedean.Dilation
-import TauCeti.MeasureTheory.Integral.LayerCake
+import TauCeti.Probability.Moments.PowerTail
 
 /-!
 # A tail recursion gives all moments
@@ -126,23 +124,16 @@ theorem memLp_of_tail_le_mul (hX : AEMeasurable X μ)
   have habs : AEMeasurable (fun ω ↦ |X ω|) μ := continuous_abs.measurable.comp_aemeasurable hX
   have hint : ∀ r : ℝ, 0 < r → Integrable (fun ω ↦ |X ω| ^ r) μ := by
     intro r hr
-    rw [integrable_rpow_iff_integrableAtFilter_weighted_tail habs
-      (ae_of_all _ fun ω ↦ abs_nonneg (X ω)) hr]
     have hstrict : (fun t : ℝ ↦ μ.real {ω | t < |X ω|}) =O[atTop]
         fun t ↦ μ.real {ω | t ≤ |X ω|} :=
       IsBigO.of_bound 1 (Eventually.of_forall fun t ↦ by
         rw [one_mul, norm_of_nonneg measureReal_nonneg, norm_of_nonneg measureReal_nonneg]
         exact measureReal_mono fun ω (hω : t < |X ω|) ↦ hω.le)
-    have hpow : (fun t : ℝ ↦ t ^ (-(r + 1)) * t ^ (r - 1)) =ᶠ[atTop]
-        fun t ↦ t ^ (-(2 : ℝ)) := by
-      filter_upwards [eventually_gt_atTop 0] with t ht
-      rw [← rpow_add ht]
-      ring_nf
-    have hO := ((hstrict.trans (isBigO_measureReal_le_abs_of_tail_le_mul h (r + 1))).mul
-      (isBigO_refl (fun t : ℝ ↦ t ^ (r - 1)) atTop)).trans_eventuallyEq hpow
-    exact hO.integrableAtFilter
-      (measurable_weighted_tail _ r).aestronglyMeasurable.stronglyMeasurableAtFilter
-      (integrableAtFilter_rpow_atTop_iff.mpr (by norm_num))
+    refine habs.integrable_rpow_of_isBigO_weighted_tail (ae_of_all _ fun ω ↦ abs_nonneg (X ω)) hr.le
+      (lt_add_one r) (((isBigO_refl (fun t : ℝ ↦ t ^ (r + 1)) atTop).mul (hstrict.trans
+        (isBigO_measureReal_le_abs_of_tail_le_mul h (r + 1)))).trans_eventuallyEq ?_)
+    filter_upwards [eventually_gt_atTop 0] with t ht
+    rw [← rpow_add ht, add_neg_cancel, rpow_zero]
   intro p hp
   set n : ℕ := ⌈p.toReal⌉₊ + 1 with hn
   have hnpos : (0 : ℝ) < n := by positivity

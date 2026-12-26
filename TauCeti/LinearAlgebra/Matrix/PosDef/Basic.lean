@@ -109,6 +109,8 @@ The file also records structural criteria for `Matrix.PosDef`:
   with `Tr M = Tr M⁻¹` are equal.
 * `Matrix.PosDef.dotProduct_mulVec_eq_zero_iff`: the quadratic form of a positive definite matrix
   vanishes only at `0`.
+* `Matrix.PosDef.sum_dotProduct_mulVec_eq_zero_iff`: a finite sum of quadratic forms of positive
+  definite matrices vanishes only when all the vectors do.
 * `Matrix.PosDef.mul_mul_conjTranspose_same_eq_zero_iff`: for positive definite `S`, the
   congruence `M S Mᴴ` vanishes exactly when `M` does.
 * `Matrix.PosDef.inv_add_conjTranspose_mul_inv_mul`: for positive definite `P` and positive
@@ -424,7 +426,7 @@ theorem posDef_iff_forall_fiber {R m ι : Type*} [Ring R] [PartialOrder R]
     (hM : ∀ i j, b i ≠ b j → M i j = 0) :
     M.PosDef ↔ ∀ c, (M.submatrix (Subtype.val : {i // b i = c} → m) Subtype.val).PosDef := by
   classical
-  conv_lhs => rw [← reindex_blockDiagonal'_toSquareBlock M hM, reindex_apply]
+  conv_lhs => rw [← reindex_blockDiagonal'_toBlock_eq_iff.2 hM, reindex_apply]
   rw [posDef_submatrix_equiv, posDef_blockDiagonal'_iff]
 
 end Block
@@ -733,6 +735,16 @@ theorem dotProduct_mulVec_eq_zero_iff {S : Matrix n n R} (hS : S.PosDef) {w : n 
     star w ⬝ᵥ S *ᵥ w = 0 ↔ w = 0 := by
   refine ⟨fun h ↦ by_contra fun hw ↦ ?_, fun h ↦ by simp [h]⟩
   exact (hS.dotProduct_mulVec_pos hw).ne' h
+
+/-- A finite sum of quadratic forms `star (w j) ⬝ᵥ C j *ᵥ w j` of positive definite matrices, of
+possibly varying sizes, vanishes only when every vector `w j` does. -/
+theorem sum_dotProduct_mulVec_eq_zero_iff {κ : Type*} {ι : κ → Type*} [∀ j, Fintype (ι j)]
+    [AddLeftMono R] {s : Finset κ} {C : ∀ j, Matrix (ι j) (ι j) R} (hC : ∀ j ∈ s, (C j).PosDef)
+    {w : ∀ j, ι j → R} : ∑ j ∈ s, star (w j) ⬝ᵥ C j *ᵥ w j = 0 ↔ ∀ j ∈ s, w j = 0 := by
+  have := IsOrderedAddMonoid.of_addLeftMono (α := R)
+  rw [Finset.sum_eq_zero_iff_of_nonneg fun j hj ↦
+    (hC j hj).posSemidef.dotProduct_mulVec_nonneg (w j)]
+  exact forall₂_congr fun j hj ↦ (hC j hj).dotProduct_mulVec_eq_zero_iff
 
 /-- A congruence `M S Mᴴ` of a positive definite matrix `S` vanishes only when `M` does: the
 diagonal entry in row `i` is the quadratic form of `S` at the conjugate of the `i`-th row. -/
