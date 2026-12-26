@@ -175,7 +175,8 @@ theorem dennisSteinSubgroup_le_center (hι : 3 ≤ ENat.card ι) :
 /-- The Dennis–Stein subgroup lies in the kernel of `St_ι(R) → GL ι R`. -/
 theorem dennisSteinSubgroup_le_ker_toGL [Fintype ι] [DecidableEq ι] :
     dennisSteinSubgroup ι I ≤ (toGL (ι := ι) (R := R)).ker :=
-  dennisSteinSubgroup_le_iff.2 fun _ _ hij _ _ hrs hu _ ↦ toGL_dennisStein hij hrs hu
+  dennisSteinSubgroup_le_iff.2 fun _ _ hij _ _ hrs hu _ ↦
+    MonoidHom.mem_ker.2 (toGL_dennisStein hij hrs hu)
 
 end Subgroup
 
@@ -239,7 +240,7 @@ private theorem exists_mul_x_mul_inv_of_mem_torusSubgroup (hι : 3 ≤ Fintype.c
   rw [mul_assoc g p, hpc, mul_inv_rev, ← mul_assoc, ← mul_assoc, mul_inv_cancel_right,
     mul_x_mul_inv_of_toGL_eq hι (diagonalSubgroup_le_monomialSubgroup hg) (σ := 1)
       (by simpa using hδ) hkl c]
-  exact x_congr (Equiv.Perm.one_apply k) (Equiv.Perm.one_apply l) rfl
+  simp only [Equiv.Perm.one_apply]
 
 private theorem torusSubgroup_le_normalizer_rootClosure (hι : 3 ≤ Fintype.card ι)
     (s : ι → ι → Prop) :
@@ -275,7 +276,8 @@ private theorem exists_toGL_eq_diagonal_of_mem_torusSubgroup [DecidableEq ι]
     ∃ δ : ι → Rˣ, toGL d = Matrix.GeneralLinearGroup.diagonal δ := by
   have hle : torusSubgroup ι I ≤ (Matrix.GeneralLinearGroup.diagonal.range).comap toGL := by
     exact sup_le (diagonalSubgroup_le_iff.2 fun i j hij u _ ↦ ⟨_, (toGL_h hij u).symm⟩)
-      fun p hp ↦ ⟨1, by rw [map_one, dennisSteinSubgroup_le_ker_toGL hp]⟩
+      fun p hp ↦ ⟨1, by
+        rw [map_one, MonoidHom.mem_ker.1 (dennisSteinSubgroup_le_ker_toGL hp)]⟩
   obtain ⟨δ, hδ⟩ := hle hd
   exact ⟨δ, hδ.symm⟩
 
@@ -415,7 +417,7 @@ private theorem mem_dennisSteinSubgroup_of_mem_torusSubgroup [DecidableEq ι]
     (hι : 3 ≤ Fintype.card ι) {d : IndexedSteinbergGroup ι R} (hd : d ∈ torusSubgroup ι I)
     (h : toGL d = 1) : d ∈ dennisSteinSubgroup ι I := by
   obtain ⟨g, hg, p, hp, rfl⟩ := exists_mul_eq_of_mem_torusSubgroup hι hd
-  have hp₁ : toGL p = 1 := dennisSteinSubgroup_le_ker_toGL hp
+  have hp₁ : toGL p = 1 := MonoidHom.mem_ker.1 (dennisSteinSubgroup_le_ker_toGL hp)
   have := Subgroup.normal_of_le_center
     (dennisSteinSubgroup_le_center (I := I) (ENat.natCast_le_card_iff.2 hι))
   have hle : symbolNormalClosure ι I.principalUnitGroup ≤ dennisSteinSubgroup (R := R) ι I := by
@@ -450,7 +452,9 @@ theorem rootNormalClosure_inf_ker_toGL_eq_dennisSteinSubgroup [Fintype ι] [Deci
     (hι : 3 ≤ Fintype.card ι) (hI : I ≤ Ring.jacobson R) :
     rootNormalClosure ι (I : Set R) ⊓ (toGL (ι := ι) (R := R)).ker = dennisSteinSubgroup ι I := by
   refine le_antisymm ?_ (le_inf ?_ dennisSteinSubgroup_le_ker_toGL)
-  · rintro z ⟨hz, hz₁⟩
+  · intro z hz
+    rw [Subgroup.mem_inf, MonoidHom.mem_ker] at hz
+    obtain ⟨hz, hz₁⟩ := hz
     let _ : LinearOrder ι := LinearOrder.lift' (Fintype.equivFin ι) (Fintype.equivFin ι).injective
     obtain rfl : ‹DecidableEq ι› = LinearOrder.toDecidableEq := Subsingleton.elim _ _
     obtain ⟨l, hl, d, hd, u, hu, rfl⟩ := isLDU_of_mem_rootNormalClosure hι hI hz
@@ -484,7 +488,8 @@ theorem ker_map_eq_closure_dennisSteinSymbol {R S : Type*} [CommRing R] [Ring S]
       f s = 0 ∧ dennisSteinSymbol r s (.all r s) hu = z} := by
   refine le_antisymm (fun z hz ↦ ?_) ((Subgroup.closure_le _).2 ?_)
   · have hz' : (z : SteinbergGroup R) ∈ rootNormalClosure ℕ (RingHom.ker f : Set R) := by
-      rw [← ker_map_of_surjective hf, MonoidHom.mem_ker, ← coe_map_apply, hz, OneMemClass.coe_one]
+      rw [← ker_map_of_surjective hf, MonoidHom.mem_ker, ← coe_map_apply,
+        MonoidHom.mem_ker.1 hz, OneMemClass.coe_one]
     obtain ⟨n, hn, g, hg, hgz⟩ := SteinbergGroup.exists_ofFin_of_mem_rootNormalClosure 3 hz'
     have hg₁ : toGL g = 1 := StableGeneralLinearGroup.of_injective n (by
       rw [← SteinbergGroup.toStableGL_ofFin, hgz, toStableGL_coe, map_one])
@@ -495,11 +500,12 @@ theorem ker_map_eq_closure_dennisSteinSymbol {R S : Type*} [CommRing R] [Ring S]
       dennisSteinSubgroup_le_iff.2 fun i j hij r s _ hu hs ↦
         ⟨_, Subgroup.subset_closure ⟨r, s, hu, hs, rfl⟩, by
           rw [Subgroup.subtype_apply, coe_dennisSteinSymbol _ _ hij]⟩
-    have hmem : g ∈ rootNormalClosure (Fin n) (RingHom.ker f : Set R) ⊓ toGL.ker := ⟨hg, hg₁⟩
+    have hmem : g ∈ rootNormalClosure (Fin n) (RingHom.ker f : Set R) ⊓ toGL.ker :=
+      Subgroup.mem_inf.2 ⟨hg, MonoidHom.mem_ker.2 hg₁⟩
     rw [rootNormalClosure_inf_ker_toGL_eq_dennisSteinSubgroup (by rwa [Fintype.card_fin])
       hker] at hmem
     obtain ⟨y, hy, hyz⟩ := hle (map_mapIndex_dennisSteinSubgroup_le Fin.valEmbedding ⟨g, hmem, rfl⟩)
-    rw [← SteinbergGroup.ofFin_eq_mapIndex, hgz] at hyz
+    rw [← SteinbergGroup.ofFin_eq_mapIndex, hgz, Subgroup.subtype_apply] at hyz
     rwa [← Subtype.ext hyz]
   · rintro _ ⟨r, s, hu, hs, rfl⟩
     rw [SetLike.mem_coe, MonoidHom.mem_ker, map_dennisSteinSymbol]
@@ -542,6 +548,7 @@ theorem toIdealAlgebraicK2_surjective (hI : I ≤ Ring.jacobson R) :
   intro z
   obtain ⟨y, hy⟩ := idealAlgebraicK2.ofKerFst_surjective J z.toMul
   obtain ⟨y', hy', hyy'⟩ := hle (idealAlgebraicK2.mem_kerFst_iff.1 y.property)
+  rw [Subgroup.subtype_apply] at hyy'
   obtain rfl : y' = y := Subtype.ext hyy'
   rwa [SetLike.mem_coe, Subgroup.mem_comap, hy, hK, ofMul_toMul] at hy'
 
@@ -571,7 +578,7 @@ theorem toAlgebraicK2_surjective_of_ker_le_jacobson {S : Type*} [CommRing S] {f 
     refine Subgroup.closure_mono ?_ hz
     rintro _ ⟨r, s, hu, -, rfl⟩
     exact ⟨r, s, hu, rfl⟩
-  exact ⟨w + x, by rw [map_add, hw]; exact sub_add_cancel z _⟩
+  exact ⟨w + x, by rw [map_add, hw, sub_add_cancel]⟩
 
 /-- **Dennis–Stein symbols generate `K₂` of a local ring** (Dennis–Stein): the generator map
 `D(R) →+ K₂(R)` of a commutative local ring `R` is surjective, as it is for its residue field. -/

@@ -125,11 +125,15 @@ theorem mapIndex_mem_center (e : κ ↪ ι) (he : ¬ Function.Surjective e)
   refine mem_center_iff_forall_commute_x.2 fun p q hpq b ↦ ?_
   -- Work in the Steinberg group on the finite set of indices `range e ∪ {t, p, q}`.
   let F : Finset ι := Finset.univ.map e ∪ {t, p, q}
-  let e' : κ ↪ F := ⟨fun k ↦ ⟨e k, by simp [F]⟩, fun _ _ h ↦ e.injective (congrArg Subtype.val h)⟩
-  have hcomp : e'.trans (Function.Embedding.subtype (· ∈ F)) = e := rfl
+  let e' : κ ↪ F := ⟨fun k ↦ ⟨e k, by simp [F]⟩, fun _ _ h ↦ e.injective (Subtype.mk.inj h)⟩
+  -- By the definition of the local embedding `e'`.
+  have he' (k : κ) : (e' k : ι) = e k := rfl
+  have hcomp : e'.trans (Function.Embedding.subtype (· ∈ F)) = e := by
+    ext k
+    rw [Function.Embedding.trans_apply, Function.Embedding.subtype_apply, he']
   have hcenter := mapIndex_mem_center_of_finite e' (t := ⟨t, by simp [F]⟩)
-    (fun ⟨k, hk⟩ ↦ ht ⟨k, congrArg Subtype.val hk⟩) hu
-  have hpq' : (⟨p, by simp [F]⟩ : F) ≠ ⟨q, by simp [F]⟩ := fun h ↦ hpq (congrArg Subtype.val h)
+    (fun ⟨k, hk⟩ ↦ ht ⟨k, by rw [← he', hk]⟩) hu
+  have hpq' : (⟨p, by simp [F]⟩ : F) ≠ ⟨q, by simp [F]⟩ := fun h ↦ hpq (Subtype.mk.inj h)
   have := (mem_center_iff_forall_commute_x.1 hcenter hpq' b).map
     (mapIndex (Function.Embedding.subtype (· ∈ F)))
   rwa [mapIndex_mapIndex, hcomp, mapIndex_x] at this

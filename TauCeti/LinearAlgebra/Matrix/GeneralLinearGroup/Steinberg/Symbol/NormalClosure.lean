@@ -317,7 +317,7 @@ theorem symbolNormalClosure_le_ker_toGL [IsMulCommutative V] :
     symbolNormalClosure ι V ≤ (toGL (ι := ι) (R := R)).ker :=
   symbolNormalClosure_le_iff.2 fun _ _ _ hij hik _ u hu v hv ↦ MonoidHom.mem_ker.2 <|
     toGL_commutatorElement_h_h hij hik <|
-      congrArg Subtype.val (mul_comm' (⟨u, hu⟩ : V) ⟨v, hv⟩)
+      Submonoid.commute_coe_coe.2 (mul_comm' (⟨u, hu⟩ : V) ⟨v, hv⟩)
 
 /-- Let `x ∈ St_ι(R)`, for a finite index type `ι`, lie in the diagonal subgroup of a subgroup `V`
 of units. Then `toGL x = diag(d)` for a family `d` of units in `V`, and modulo the symbol

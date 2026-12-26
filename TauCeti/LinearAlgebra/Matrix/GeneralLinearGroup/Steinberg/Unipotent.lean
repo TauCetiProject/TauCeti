@@ -555,8 +555,8 @@ theorem eq_one_and_eq_one_of_toGL_mul_mul_eq_one {I : Ideal R} {l d u : IndexedS
   have hu' : u ∈ upperUnipotentSubgroup ι R :=
     rootClosure_le_iff.2 (fun _ _ _ hkl q _ ↦ x_mem_upperUnipotentSubgroup hkl q) hu
   have hl' : transposeOp l ∈ upperUnipotentSubgroup ι Rᵐᵒᵖ := by
-    refine rootClosure_le_iff (H := (upperUnipotentSubgroup ι Rᵐᵒᵖ).comap
-      transposeOp.toMonoidHom).2 (fun _ _ hkl hlk q _ ↦ ?_) hl
+    rw [← MulEquiv.coe_toMonoidHom, ← Subgroup.mem_comap]
+    refine rootClosure_le_iff.2 (fun _ _ hkl hlk q _ ↦ ?_) hl
     rw [Subgroup.mem_comap, MulEquiv.coe_toMonoidHom, transposeOp_x]
     exact x_mem_upperUnipotentSubgroup hlk _
   have hU := UpperUnitriangularGroup.mem_iff.1 (toGL_mem_upperUnitriangularGroup hu')

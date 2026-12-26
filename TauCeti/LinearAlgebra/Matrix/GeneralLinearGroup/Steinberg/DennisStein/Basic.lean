@@ -262,7 +262,7 @@ theorem dennisStein_mem_center (hι : 3 ≤ ENat.card ι) {i j : ι} (hij : i �
   obtain ⟨k, hki, hkj⟩ := ENat.exists_ne_ne_of_three_le hι i j
   let e : ({i, j} : Finset ι) ↪ ι := Function.Embedding.subtype _
   have hij' : (⟨i, by simp⟩ : ({i, j} : Finset ι)) ≠ ⟨j, by simp⟩ :=
-    fun h ↦ hij (congrArg Subtype.val h)
+    fun h ↦ hij (Subtype.mk.inj h)
   have he : ¬ Function.Surjective e := fun h ↦ by
     obtain ⟨⟨m, hm⟩, rfl⟩ := h k
     simp only [Finset.mem_insert, Finset.mem_singleton] at hm
