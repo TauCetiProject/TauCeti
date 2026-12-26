@@ -19,10 +19,11 @@ import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 For a discrete index type `ι`, the space `C₀(ι, 𝕜)` is the supremum-norm space of scalar
 families vanishing at infinity. The second-moment family bound of its weighted coordinate
 functionals is the extended Euclidean norm of the weights, for uniform signs or phases.
-In particular the bound is finite exactly when the weights are square summable, and all
-unweighted coordinate functionals on an infinite index set form an unbounded family. For every
-centered law with finite second moment, such as a Gaussian law, the extended Euclidean norm of the
-weights is still an upper bound, on any topological index space.
+In particular the bound is finite exactly when the weights are square summable. The unweighted
+coordinate functionals on an infinite index set each have operator norm one, but their family bound
+is infinite, so they are not R-bounded. For every centered law with finite second moment, such as a
+Gaussian law, the extended Euclidean norm of the weights is still an upper bound, on any topological
+index space.
 
 Restriction to finitely many coordinates and extension by zero are contractions, so the finite
 families have the bounds of the coordinate functionals on finite supremum spaces. Taking the
