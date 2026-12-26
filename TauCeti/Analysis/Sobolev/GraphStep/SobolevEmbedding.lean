@@ -64,8 +64,7 @@ theorem eLpNorm_prev_le_sobolevConst_mul_enorm_weakFDeriv (hpstar : pstar ≠ �
     (u : WeakDerivStep volume ⊤ p
       (ContinuousLinearMap.id ℝ (Lp F p ((volume : Measure E).restrict (⊤ : Opens E))))) :
     eLpNorm ⇑(prev _ u) pstar volume ≤ sobolevConst (finrank ℝ E) p.toReal * ‖weakFDeriv _ u‖ₑ := by
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne'
-  have hp : p ≠ ∞ := ne_top_of_inv_add_inv_eq_inv hexp
+  have hp : p ≠ ∞ := ENNReal.ne_top_of_inv_add_inv_eq_inv (ENNReal.natCast_ne_top _) hexp
   rw [← eLpNorm_restrict_coe_opens_top]
   refine induction_on_contDiff_hasCompactSupport hp (P := fun u ↦ eLpNorm ⇑(prev _ u) pstar
     (volume.restrict (⊤ : Opens E)) ≤ sobolevConst (finrank ℝ E) p.toReal * ‖weakFDeriv _ u‖ₑ) u
@@ -87,15 +86,8 @@ theorem eLpNorm_prev_le_sobolevConst_mul_enorm_weakFDeriv (hpstar : pstar ≠ �
     have hφ₁ : ContDiff ℝ 1 φ := hφ.of_le (by exact_mod_cast le_top)
     have hD : ⇑(weakFDeriv _ v) =ᵐ[volume.restrict (⊤ : Opens E)] fderiv ℝ φ :=
       ((hasWeakFDerivOn_base_prev _ v).congr_ae hv).ae_eq hφ₁.contDiffOn.hasWeakFDerivOn_fderiv
-    have hreal := toReal_inv_add_inv_eq_inv hp0 hexp
-    have h := eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv (p := p.toNNReal)
-      (p' := pstar.toNNReal) hφ₁ hφc
-      (by rw [← ENNReal.coe_le_coe, ENNReal.coe_one, ENNReal.coe_toNNReal hp]; exact Fact.out)
-      (Nat.pos_of_ne_zero (ne_zero_of_inv_add_inv_eq_inv hp0 hexp))
-      (by rw [NNReal.coe_inv, ENNReal.coe_toNNReal_eq_toReal, ENNReal.coe_toNNReal_eq_toReal]
-          linarith)
-    rw [ENNReal.coe_toNNReal hpstar, ENNReal.coe_toNNReal hp,
-      ENNReal.coe_toNNReal_eq_toReal] at h
+    have h := eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv_of_inv_add_inv_eq_inv hφ₁ hφc
+      Fact.out hpstar hexp
     rwa [eLpNorm_congr_ae hv, Lp.eNorm_def, eLpNorm_congr_ae hD, eLpNorm_restrict_coe_opens_top,
       eLpNorm_restrict_coe_opens_top]
 
