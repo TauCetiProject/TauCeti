@@ -85,6 +85,8 @@ theorem mkNatIso_coherence {X : Type u₄} [Category.{v₄} X] (J K : X ⥤ F �
   ext x
   simp only [NatTrans.comp_app, Functor.whiskerRight_app, Functor.associator_hom_app,
     Functor.whiskerLeft_app, catCommSq_iso_hom_app, Functor.associator_inv_app, Category.id_comp]
+  -- The remaining identity lives over `G.obj ((π₂ F G).obj (K.obj x))`, which is
+  -- `G.obj (K.obj x).snd` only by definition, so `simp` cannot remove it.
   exact (congrArg (_ ≫ ·) (Category.comp_id _)).trans (h x)
 
 variable {F G} {D : Type u₄} [Category.{v₄} D] {P : D ⥤ A} {Q : D ⥤ C}

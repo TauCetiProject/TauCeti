@@ -150,7 +150,8 @@ private theorem compIso_comp_whiskerRight_idIso {A Q : Type u} [Ring A] [Ring Q]
             (RingHom.ext fun _ ↦ rfl)).hom ≫
         (CatCommSq.vId (RingHom.op π).finiteProjectiveModulesExtendScalars).iso.hom := by
   refine NatTrans.ext (funext fun P ↦ ?_)
-  rw [NatTrans.comp_app, NatTrans.comp_app, CatCommSq.vId_iso_hom_app]
+  rw [NatTrans.comp_app, NatTrans.comp_app, CatCommSq.vId_iso_hom_app, Functor.whiskerRight_app,
+    Functor.whiskerLeft_app]
   exact (finiteProjectiveModulesExtendScalarsCompIso_hom_app_comp_map_idIso _ _ _ _ P).trans
     (Category.comp_id _).symm
 
@@ -174,7 +175,8 @@ private theorem compIso_comp_whiskerRight_ofCompIso {A Q A' Q' A'' Q'' : Type u}
           ⟨finiteProjectiveModulesExtendScalarsCompIso _ _ _ _
             (op_comp_op_eq_op_comp_op h'.symm)⟩).iso.hom := by
   refine NatTrans.ext (funext fun P ↦ ?_)
-  rw [NatTrans.comp_app, NatTrans.comp_app, CatCommSq.vComp_iso_hom_app]
+  rw [NatTrans.comp_app, NatTrans.comp_app, CatCommSq.vComp_iso_hom_app, Functor.whiskerRight_app,
+    Functor.whiskerLeft_app]
   exact finiteProjectiveModulesExtendScalarsCompIso_paste _ _ _ _ _ P
 
 section Identity

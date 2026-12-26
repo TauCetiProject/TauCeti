@@ -291,9 +291,10 @@ theorem mem_range_map_iff {i₁ : P₁ →ₗ[A₁] P₁'} {i₂ : P₂ →ₗ[A
     (h₁ : ∀ x, i₁ (r₁ (i₁ x)) = i₁ x) (h₂ : ∀ x, i₂ (r₂ (i₂ x)) = i₂ x)
     {x : PatchedModule h α'} :
     x ∈ (map (h := h) i₁ i₂ hi).range ↔ i₁ (r₁ x.fst) = x.fst ∧ i₂ (r₂ x.snd) = x.snd := by
-  refine ⟨?_, fun hx ↦ ⟨map r₁ r₂ hr x, PatchedModule.ext hx.1 hx.2⟩⟩
+  refine ⟨?_, fun hx ↦ ⟨map r₁ r₂ hr x, PatchedModule.ext (by simpa using hx.1)
+    (by simpa using hx.2)⟩⟩
   rintro ⟨y, rfl⟩
-  exact ⟨h₁ y.fst, h₂ y.snd⟩
+  simp [h₁, h₂]
 
 end Map
 

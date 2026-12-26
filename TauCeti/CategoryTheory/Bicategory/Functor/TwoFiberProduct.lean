@@ -17,6 +17,7 @@ public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Pasting
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Symmetry
 
 import TauCeti.CategoryTheory.Bicategory.Functor.Cat
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Map
 
 /-!
 # The 2-fiber product of pseudofunctors
@@ -138,22 +139,31 @@ lemma mapIso_hom_comp_mapIso_inv {X Y : Cᵒᵖ} (f : X ⟶ Y) {x x' : F.obj (.m
           (α.naturality f.toLoc).inv.toNatTrans.app x' := by
   simp [mapIso]
 
-/-- The pullback functor of the 2-fiber product along `f : X ⟶ Y` in `Cᵒᵖ`. -/
+/-- The pullback functor of the 2-fiber product along `f : X ⟶ Y` in `Cᵒᵖ`. It agrees with
+`CategoryTheory.Limits.CategoricalPullback.map` of the transformation of cospans given by the
+pullback functors of `F`, `H` and `G` along `f` and the naturality squares of `α` and `β`. -/
+-- The object map is written out, because later proofs use that the comparison is `mapIso α β f x`
+-- by definition, while that of `CategoricalPullback.map` is equal to it only propositionally.
 @[simps]
 def map {X Y : Cᵒᵖ} (f : X ⟶ Y) : Fiber α β X ⥤ Fiber α β Y where
   obj x := ⟨(F.map f.toLoc).toFunctor.obj x.fst, (G.map f.toLoc).toFunctor.obj x.snd,
     mapIso α β f x⟩
-  map φ :=
+  map {x y} φ :=
     { fst := (F.map f.toLoc).toFunctor.map φ.fst
       snd := (G.map f.toLoc).toFunctor.map φ.snd
       w := by
-        have h₁ := (α.naturality f.toLoc).hom.toNatTrans.naturality φ.fst
-        have h₂ := (β.naturality f.toLoc).inv.toNatTrans.naturality φ.snd
-        simp only [Cat.Hom.comp_toFunctor, CategoryTheory.Functor.comp_map,
-          CategoryTheory.Functor.comp_obj] at h₁ h₂
-        simp only [mapIso_hom, Category.assoc]
-        rw [reassoc_of% h₁, ← CategoryTheory.Functor.map_comp_assoc, φ.w,
-          CategoryTheory.Functor.map_comp_assoc, h₂] }
+        let ψ : CatCospanTransform (α.app (.mk X)).toFunctor (β.app (.mk X)).toFunctor
+            (α.app (.mk Y)).toFunctor (β.app (.mk Y)).toFunctor :=
+          { left := (F.map f.toLoc).toFunctor
+            base := (H.map f.toLoc).toFunctor
+            right := (G.map f.toLoc).toFunctor
+            squareLeft := ⟨(Cat.Hom.toNatIso (α.naturality f.toLoc)).symm⟩
+            squareRight := ⟨(Cat.Hom.toNatIso (β.naturality f.toLoc)).symm⟩ }
+        have h (z : Fiber α β X) :
+            ((CategoricalPullback.map ψ).obj z).iso.hom = (mapIso α β f z).hom :=
+          CategoricalPullback.map_obj_iso_hom ψ z
+        exact congr(_ ≫ $(h y)).symm.trans
+          (((CategoricalPullback.map ψ).map φ).w.trans congr($(h x) ≫ _)) }
   map_id x := by ext <;> simp
   map_comp φ ψ := by ext <;> simp
 
