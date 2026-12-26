@@ -162,7 +162,7 @@ theorem Scheme.Hom.flat_pullback_fromSpecStalk_of_flat_pullback_fiberι
     exact congrArg g (Scheme.fromSpecStalk_closedPoint (x := y))
   have ht : Flat (pullback.snd f (g.fiberι (t (p c)))) := by rw [hz]; exact h
   unfold Scheme.Hom.fiberι at ht ⊢
-  have hb := MorphismProperty.pullback_snd_pullback_fst_of_baseChange
+  have hb := MorphismProperty.pullback_snd_pullback_snd_pullback_fst
     (P := @Flat) f g v _ ht
   rw [← he] at hb
   refine MorphismProperty.pullback_snd_of_comp_eq (P := @Flat) _ _ (pullback.lift

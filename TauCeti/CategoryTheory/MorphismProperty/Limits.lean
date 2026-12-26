@@ -55,7 +55,7 @@ functors preserving the relevant pushouts or pullbacks.
   `P (pullback.snd (pullback.snd f v) a)` whenever `a ≫ v` factors through `k`.
 * `CategoryTheory.MorphismProperty.pullback_snd_pullback_fst_of_isPullback`: transfer a
   property from a map between chosen pullbacks to any further base change.
-* `CategoryTheory.MorphismProperty.pullback_snd_pullback_fst_of_baseChange`: a property on
+* `CategoryTheory.MorphismProperty.pullback_snd_pullback_snd_pullback_fst`: a property on
   the base change along `Y ×_S T ⟶ Y` persists after replacing `Y` by any `V ⟶ Y`.
 * `CategoryTheory.MorphismProperty.pullback_snd_comp_of_iterated_pullback`: a property invariant
   under isomorphism passes from an iterated pullback to the pullback along the composite.
@@ -384,7 +384,7 @@ theorem pullback_snd_pullback_fst_of_isPullback {S T T' X' Y' : C}
 
 /-- If the base change of `f` along `Y ×_S T ⟶ Y` has `P`, the corresponding base change
 after restriction along any `v : V ⟶ Y` has `P` as well. -/
-theorem pullback_snd_pullback_fst_of_baseChange {S T V : C} (f : X ⟶ Y) (g : Y ⟶ S)
+theorem pullback_snd_pullback_snd_pullback_fst {S T V : C} (f : X ⟶ Y) (g : Y ⟶ S)
     (v : V ⟶ Y) (s : T ⟶ S) [HasPullback g s] [HasPullback (v ≫ g) s] [HasPullback f v]
     [HasPullback f (pullback.fst g s)] [HasPullback (pullback.snd f v) (pullback.fst (v ≫ g) s)]
     (h : P (pullback.snd f (pullback.fst g s))) :
