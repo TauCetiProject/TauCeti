@@ -105,15 +105,8 @@ section PatchingFunctor
 is determined by its pullbacks to the two sides. -/
 theorem faithful_patchingFunctor_of_isPushout (sq : IsPushout m g i j) :
     (CategoricalPullback.patchingFunctor
-      (pullbackFunctorCompIsoOfCommSq 𝕜 sq.toCommSq.hom_comp_eq)).Faithful where
-  map_injective {D D' u v} huv := by
-    have hi := congrArg CategoricalPullback.Hom.fst huv
-    have hj := congrArg CategoricalPullback.Hom.snd huv
-    rw [CategoricalPullback.patchingFunctor_map_fst, CategoricalPullback.patchingFunctor_map_fst,
-      pullbackFunctor_map, pullbackFunctor_map] at hi
-    rw [CategoricalPullback.patchingFunctor_map_snd, CategoricalPullback.patchingFunctor_map_snd,
-      pullbackFunctor_map, pullbackFunctor_map] at hj
-    exact hom_ext_of_pullbackMap_eq (TopCat.range_union_range_of_isPushout sq) hi hj
+      (pullbackFunctorCompIsoOfCommSq 𝕜 sq.toCommSq.hom_comp_eq)).Faithful :=
+  faithful_patchingFunctor_of_range_union_range _ (TopCat.range_union_range_of_isPushout sq)
 
 /-- **The functor to clutching data is full**: morphisms of the clutching data of two bundles over
 the corner of a pushout square come from bundle maps. -/

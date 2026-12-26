@@ -317,8 +317,10 @@ embedding, `A` is normal and paracompact and `B` is regular. Then real or comple
 are equivalent to clutching data: triples of a bundle over `A`, a bundle over `B` and an isomorphism
 of their pullbacks to `S`. The inverse functor sends a clutching datum to the clutched bundle, whose
 pullbacks to `A` and `B` are identified with the given ones by `clutchingInverseCompPatchingIso`. -/
-noncomputable def clutchingEquivalence [NormalSpace A] [ParacompactSpace A] [RegularSpace B]
-    (sq : IsPushout m g i j) (hm : IsClosedEmbedding m) :
+-- Expose the body, so that the functor is the patching functor by definition. The types in
+-- `clutchingInverseCompPatchingIso_hom_app` and `clutchingInverseCompPatchingIso_inv_app` need this.
+@[expose] noncomputable def clutchingEquivalence [NormalSpace A] [ParacompactSpace A]
+    [RegularSpace B] (sq : IsPushout m g i j) (hm : IsClosedEmbedding m) :
     FiniteRankAtlas 𝕜 X ≌ (pullbackFunctor 𝕜 m.hom) ⊡ (pullbackFunctor 𝕜 g.hom) :=
   have : (CategoricalPullback.patchingFunctor
       (pullbackFunctorCompIsoOfCommSq 𝕜 sq.toCommSq.hom_comp_eq)).IsEquivalence :=
@@ -340,13 +342,27 @@ variable (𝕜) in
 assigns to a clutching datum `(E, F, φ)` has pullbacks to the two sides that are isomorphic to `E`
 and `F`, compatibly with `φ` over the attaching space and naturally in the datum. This is the counit
 of `clutchingEquivalence`. -/
--- Expose the body, which relates this isomorphism to the counit in other modules.
-@[expose] noncomputable def clutchingInverseCompPatchingIso [NormalSpace A] [ParacompactSpace A]
+noncomputable def clutchingInverseCompPatchingIso [NormalSpace A] [ParacompactSpace A]
     [RegularSpace B] (sq : IsPushout m g i j) (hm : IsClosedEmbedding m) :
     (clutchingEquivalence 𝕜 sq hm).inverse ⋙ CategoricalPullback.patchingFunctor
       (pullbackFunctorCompIsoOfCommSq 𝕜 sq.toCommSq.hom_comp_eq) ≅ 𝟭 _ :=
-  Functor.isoWhiskerLeft _ (eqToIso (clutchingEquivalence_functor sq hm).symm) ≪≫
-    (clutchingEquivalence 𝕜 sq hm).counitIso
+  (clutchingEquivalence 𝕜 sq hm).counitIso
+
+/-- The components of `clutchingInverseCompPatchingIso` are those of the counit of
+`clutchingEquivalence`. -/
+theorem clutchingInverseCompPatchingIso_hom_app [NormalSpace A] [ParacompactSpace A]
+    [RegularSpace B] (sq : IsPushout m g i j) (hm : IsClosedEmbedding m)
+    (P : (pullbackFunctor 𝕜 m.hom) ⊡ (pullbackFunctor 𝕜 g.hom)) :
+    (clutchingInverseCompPatchingIso 𝕜 sq hm).hom.app P =
+      (clutchingEquivalence 𝕜 sq hm).counit.app P := (rfl)
+
+/-- The components of the inverse of `clutchingInverseCompPatchingIso` are those of the inverse of
+the counit of `clutchingEquivalence`. -/
+theorem clutchingInverseCompPatchingIso_inv_app [NormalSpace A] [ParacompactSpace A]
+    [RegularSpace B] (sq : IsPushout m g i j) (hm : IsClosedEmbedding m)
+    (P : (pullbackFunctor 𝕜 m.hom) ⊡ (pullbackFunctor 𝕜 g.hom)) :
+    (clutchingInverseCompPatchingIso 𝕜 sq hm).inv.app P =
+      (clutchingEquivalence 𝕜 sq hm).counitInv.app P := (rfl)
 
 end RCLike
 

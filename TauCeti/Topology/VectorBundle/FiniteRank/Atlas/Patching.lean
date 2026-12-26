@@ -41,6 +41,8 @@ functions on open subsets of `B`, and there it is the universal property of the 
   quotient maps are.
 * `TauCeti.FiniteRankAtlas.exists_hom_pullbackMap_eq_of_bijOn`: morphisms patch along a relative
   homeomorphism.
+* `TauCeti.FiniteRankAtlas.faithful_patchingFunctor_of_range_union_range`: the functor to patching
+  data is faithful for any two maps that jointly cover the base.
 * `TauCeti.FiniteRankAtlas.full_patchingFunctor`, `TauCeti.FiniteRankAtlas.faithful_patchingFunctor`
   and `TauCeti.FiniteRankAtlas.fullyFaithfulPatchingFunctor`: the functor to patching data is fully
   faithful.
@@ -216,24 +218,32 @@ theorem hom_ext_of_pullbackMap_eq {W : Type w'} [TopologicalSpace W] {A D : Fini
   obtain ⟨x, rfl⟩ | ⟨w, rfl⟩ := h.symm ▸ Set.mem_univ b
   exacts [fiberMap_eq_of_pullbackMap_eq f hf x, fiberMap_eq_of_pullbackMap_eq g hg w]
 
+/-- **Patching functors are faithful.** Let `e` compare the pullbacks along the two ways round a
+square with sides `f` and `g` into `B`. If `f` and `g` jointly cover `B`, then a morphism over `B`
+is determined by the morphism of patching data given by its pullbacks along `f` and `g`. -/
+theorem faithful_patchingFunctor_of_range_union_range {W : Type w'} [TopologicalSpace W]
+    {S : Type*} [TopologicalSpace S] {f : C(X, B)} {g : C(W, B)} {p : C(S, X)} {q : C(S, W)}
+    (e : pullbackFunctor 𝕜 f ⋙ pullbackFunctor 𝕜 p ≅ pullbackFunctor 𝕜 g ⋙ pullbackFunctor 𝕜 q)
+    (h : Set.range f ∪ Set.range g = Set.univ) :
+    (CategoricalPullback.patchingFunctor e).Faithful where
+  map_injective {A D w₁ w₂} hw := by
+    have hf := congrArg CategoricalPullback.Hom.fst hw
+    have hg := congrArg CategoricalPullback.Hom.snd hw
+    rw [CategoricalPullback.patchingFunctor_map_fst, CategoricalPullback.patchingFunctor_map_fst,
+      pullbackFunctor_map, pullbackFunctor_map] at hf
+    rw [CategoricalPullback.patchingFunctor_map_snd, CategoricalPullback.patchingFunctor_map_snd,
+      pullbackFunctor_map, pullbackFunctor_map] at hg
+    exact hom_ext_of_pullbackMap_eq h hf hg
+
 /-- **The functor to patching data is faithful**, for a map of pairs `f : (X, Y) → (B, Y')` whose
 image covers `B ∖ Y'`: a morphism over `B` is determined by its pullback to `X` and its restriction
 to `Y'`. -/
 theorem faithful_patchingFunctor (f : C(X, B)) (hf : Set.MapsTo f Y Y')
     (h : Y'ᶜ ⊆ Set.range f) :
-    (CategoricalPullback.patchingFunctor (restrictFunctorCompPullbackIso 𝕜 f hf)).Faithful where
-  map_injective {A D w₁ w₂} hw := by
-    have hu : (pullbackFunctor 𝕜 f).map w₁ = (pullbackFunctor 𝕜 f).map w₂ :=
-      (CategoricalPullback.patchingFunctor_map_snd _ w₁).symm.trans <|
-        (congrArg CategoricalPullback.Hom.snd hw).trans <|
-          CategoricalPullback.patchingFunctor_map_snd _ w₂
-    have hv : (restrictFunctor 𝕜 B Y').map w₁ = (restrictFunctor 𝕜 B Y').map w₂ :=
-      (CategoricalPullback.patchingFunctor_map_fst _ w₁).symm.trans <|
-        (congrArg CategoricalPullback.Hom.fst hw).trans <|
-          CategoricalPullback.patchingFunctor_map_fst _ w₂
-    rw [pullbackFunctor_map, pullbackFunctor_map] at hu hv
-    have hY' : Set.range (ContinuousMap.subtypeVal Y') = Y' := Subtype.range_coe
-    exact hom_ext_of_pullbackMap_eq (by rw [hY', Set.compl_subset_iff_union.1 h]) hv hu
+    (CategoricalPullback.patchingFunctor (restrictFunctorCompPullbackIso 𝕜 f hf)).Faithful := by
+  have hY' : Set.range (ContinuousMap.subtypeVal Y') = Y' := Subtype.range_coe
+  exact faithful_patchingFunctor_of_range_union_range _
+    (by rw [hY', Set.compl_subset_iff_union.1 h])
 
 /-- **The functor to patching data is full**, for a map of pairs `f : (X, Y) → (B, Y')` that is a
 bijection from `X ∖ Y` onto `B ∖ Y'`, where `B` has the quotient topology from `X` and `Y'`. -/
