@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
 import TauCeti.Topology.VectorBundle.Hom
-import TauCeti.Topology.VectorBundle.IsNormableSpace
+import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
 # Extending a bilinear bundle map to homomorphisms in the first variable

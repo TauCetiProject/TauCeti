@@ -24,9 +24,11 @@ that `S' ∘ S` is Fredholm of index zero. The algebraic consequences, the compl
 `Z = range (S' ∘ S) ⊕ ι (ker S)`, the solvability criterion and the algebraic splitting
 `Y = range S ⊕ ker S'`, are `LinearMap.isCompl_range_comp_map_ker_of_index_eq_zero`,
 `LinearMap.mem_range_comp_iff_of_index_eq_zero` and
-`LinearMap.isCompl_range_ker_of_index_eq_zero`. If moreover `Y` is a Banach space and `βY` is
-continuous, then `Y = range S ⊕ ker S'` as a topological direct sum
-(`ContinuousLinearMap.isTopCompl_range_ker_of_index_eq_zero`).
+`LinearMap.isCompl_range_ker_of_index_eq_zero`. For continuous `S` and `S'` with `S' ∘ S` Fredholm
+of index zero the solvability criterion is
+`ContinuousLinearMap.mem_range_comp_iff_of_index_eq_zero`.
+If moreover `Y` is a Banach space and `βY` is continuous, then `Y = range S ⊕ ker S'` as a
+topological direct sum (`ContinuousLinearMap.isTopCompl_range_ker_of_index_eq_zero`).
 
 No regularity theory for `S' ∘ S` is used, so the statement applies to operators with rough
 coefficients.
@@ -42,6 +44,31 @@ variable {𝕜 X Y Z : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
   [NormedAddCommGroup Z] [NormedSpace 𝕜 Z] {S : X →L[𝕜] Y} {S' : Y →L[𝕜] Z}
 
+/-- If `S' ∘ S` is Fredholm of index zero, the composite of the underlying linear maps has
+finite-dimensional cokernel and index zero. -/
+private theorem finiteDimensional_coker_and_index_toLinearMap_comp (hF : (S'.comp S).IsFredholm)
+    (hi : (S'.comp S).index = 0) :
+    FiniteDimensional 𝕜 (Z ⧸ LinearMap.range ((S' : Y →ₗ[𝕜] Z) ∘ₗ (S : X →ₗ[𝕜] Y))) ∧
+      ((S' : Y →ₗ[𝕜] Z) ∘ₗ (S : X →ₗ[𝕜] Y)).index = 0 := by
+  have := hF.finite_coker
+  have hfin : FiniteDimensional 𝕜 (Z ⧸ (S'.comp S).range) := inferInstance
+  rw [toLinearMap_comp] at hfin
+  rw [index_def, toLinearMap_comp] at hi
+  exact ⟨hfin, hi⟩
+
+/-- **The solvability criterion.** Let `S : X → Y` and `S' : Y → Z` be adjoint for a pairing `βZ`
+and an anisotropic pairing `βY`, and let `ι : X → Z` satisfy `βZ (ι x) x ≠ 0` for `x ≠ 0`. If
+`S' ∘ S` is Fredholm of index zero, the equation `S' (S u) = z` has a solution exactly when `z`
+pairs to zero with the kernel of `S`. -/
+theorem mem_range_comp_iff_of_index_eq_zero {βY : Y →ₗ[𝕜] Y →ₗ[𝕜] 𝕜}
+    {βZ : Z →ₗ[𝕜] X →ₗ[𝕜] 𝕜} {ι : X →ₗ[𝕜] Z} (hadj : ∀ y x, βZ (S' y) x = βY y (S x))
+    (hY : ∀ y, βY y y = 0 → y = 0) (hι : ∀ x, βZ (ι x) x = 0 → x = 0)
+    (hF : (S'.comp S).IsFredholm) (hi : (S'.comp S).index = 0) {z : Z} :
+    z ∈ (S'.comp S).range ↔ ∀ x ∈ S.ker, βZ z x = 0 := by
+  obtain ⟨_, hi⟩ := finiteDimensional_coker_and_index_toLinearMap_comp hF hi
+  rw [toLinearMap_comp]
+  exact LinearMap.mem_range_comp_iff_of_index_eq_zero hadj hY hι hi
+
 /-- **The splitting `Y = range S ⊕ ker S'`.** Let `S : X → Y` and `S' : Y → Z` be adjoint for a
 pairing `βZ` and a continuous anisotropic pairing `βY` of the Banach space `Y`, and let `ι : X → Z`
 satisfy `βZ (ι x) x ≠ 0` for `x ≠ 0`. If `S' ∘ S` is Fredholm of index zero, then `Y` is the
@@ -51,11 +78,7 @@ theorem isTopCompl_range_ker_of_index_eq_zero [CompleteSpace Y] {βY : Y →L[�
     (hY : ∀ y, βY y y = 0 → y = 0) (hι : ∀ x, βZ (ι x) x = 0 → x = 0)
     (hF : (S'.comp S).IsFredholm) (hi : (S'.comp S).index = 0) : S.range.IsTopCompl S'.ker := by
   have hadj' (y : Y) (x : X) : βZ (S' y) x = βY.toLinearMap₁₂ y (S x) := hadj y x
-  -- Pass to the underlying linear maps.
-  have := hF.finite_coker
-  have hfin : FiniteDimensional 𝕜 (Z ⧸ (S'.comp S).range) := inferInstance
-  rw [toLinearMap_comp] at hfin
-  rw [index_def, toLinearMap_comp] at hi
+  obtain ⟨_, hi⟩ := finiteDimensional_coker_and_index_toLinearMap_comp hF hi
   -- `S' w = 0` makes `w` pair to zero with `S x`.
   have horth (x : X) {w : Y} (hw : w ∈ S'.ker) : βY w (S x) = 0 := by
     rw [← hadj, ← coe_coe S', LinearMap.mem_ker.1 hw, map_zero, LinearMap.zero_apply]

@@ -10,35 +10,30 @@ public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 /-!
 # Compact perturbations of a composite
 
-Let `T' = T + P L J` and `S' = S + J' L' P'` be perturbations of continuous linear maps `T` and `S`
-by maps that factor through compact operators `J` and `J'`. Then the composite `S' T'` differs
-from `S T` by a compact operator (`ContinuousLinearMap.isCompactOperator_comp_sub_comp`). The model
-is a differential operator with a zeroth-order term of low regularity and its formal adjoint, where
-`J` and `J'` are compact inclusions of Sobolev spaces given by Rellich's theorem.
+Let `T + K` and `S + K'` be perturbations of continuous linear maps `T` and `S` by compact operators
+`K` and `K'`. Then the composite `(S + K') (T + K)` differs from `S T` by a compact operator
+(`ContinuousLinearMap.isCompactOperator_comp_sub_comp`). The model is a differential operator with
+a zeroth-order term of low regularity and its formal adjoint, where the zeroth-order terms factor
+through compact inclusions of Sobolev spaces given by Rellich's theorem.
 -/
 
 public section
 
 namespace ContinuousLinearMap
 
-variable {R : Type*} [Ring R] {X X' Y Y' Y'' Z Z' : Type*} [TopologicalSpace X] [AddCommGroup X]
-  [Module R X] [TopologicalSpace X'] [AddCommGroup X'] [Module R X'] [TopologicalSpace Y]
-  [AddCommGroup Y] [IsTopologicalAddGroup Y] [Module R Y] [TopologicalSpace Y'] [AddCommGroup Y']
-  [Module R Y'] [TopologicalSpace Y''] [AddCommGroup Y''] [Module R Y''] [TopologicalSpace Z]
-  [AddCommGroup Z] [IsTopologicalAddGroup Z] [Module R Z] [TopologicalSpace Z'] [AddCommGroup Z']
-  [Module R Z']
+variable {R : Type*} [Ring R] {X Y Z : Type*} [TopologicalSpace X] [AddCommGroup X] [Module R X]
+  [TopologicalSpace Y] [AddCommGroup Y] [ContinuousAdd Y] [Module R Y] [TopologicalSpace Z]
+  [AddCommGroup Z] [IsTopologicalAddGroup Z] [Module R Z]
 
-/-- **Compact perturbations of a composite.** If `T' = T + P L J` and `S' = S + J' L' P'` with `J`
-and `J'` compact, then `S' T'` differs from `S T` by a compact operator. -/
-theorem isCompactOperator_comp_sub_comp (T : X →L[R] Y) (P : Y' →L[R] Y) (L : X' →L[R] Y')
-    {J : X →L[R] X'} (S : Y →L[R] Z) {J' : Z' →L[R] Z} (L' : Y'' →L[R] Z') (P' : Y →L[R] Y'')
-    (hJ : IsCompactOperator J) (hJ' : IsCompactOperator J') :
-    IsCompactOperator ((S + J' ∘L L' ∘L P') ∘L (T + P ∘L L ∘L J) - S ∘L T) := by
-  have heq : (S + J' ∘L L' ∘L P') ∘L (T + P ∘L L ∘L J) - S ∘L T =
-      (S ∘L P ∘L L) ∘L J + J' ∘L (L' ∘L P' ∘L (T + P ∘L L ∘L J)) := by
+/-- **Compact perturbations of a composite.** If `K` and `K'` are compact, then `(S + K') (T + K)`
+differs from `S T` by a compact operator. -/
+theorem isCompactOperator_comp_sub_comp (S : Y →L[R] Z) (T : X →L[R] Y) {K : X →L[R] Y}
+    {K' : Y →L[R] Z} (hK : IsCompactOperator K) (hK' : IsCompactOperator K') :
+    IsCompactOperator ((S + K') ∘L (T + K) - S ∘L T) := by
+  have heq : (S + K') ∘L (T + K) - S ∘L T = S ∘L K + K' ∘L (T + K) := by
     ext x
     simp [add_comm, add_left_comm]
   rw [heq]
-  exact (hJ.clm_comp (S ∘L P ∘L L)).add (hJ'.comp_clm (L' ∘L P' ∘L (T + P ∘L L ∘L J)))
+  exact (hK.clm_comp S).add (hK'.comp_clm (T + K))
 
 end ContinuousLinearMap

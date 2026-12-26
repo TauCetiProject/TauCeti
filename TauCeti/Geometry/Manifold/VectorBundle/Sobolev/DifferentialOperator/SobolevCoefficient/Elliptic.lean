@@ -46,7 +46,7 @@ solvability criterion and the splitting, use the fibre inner products of `V`.
 * `TauCeti.SquareChartPartition.isCompactOperator_comp_sobolevDifferentialOperatorAddCLM_sub`: the
   compact comparison with `D' ∘ D`.
 * `TauCeti.IsSectionElliptic.isFredholm_comp_sobolevDifferentialOperatorAddCLM`,
-  `TauCeti.IsSectionElliptic.index_comp_sobolevDifferentialOperatorAddCLM`: the Laplacian is
+  `TauCeti.IsSectionElliptic.index_comp_sobolevDifferentialOperatorAddCLM_eq_zero`: the Laplacian is
   Fredholm of index zero.
 * `TauCeti.SquareChartPartition.ker_comp_sobolevDifferentialOperatorAddCLM`,
   `TauCeti.IsSectionElliptic.mem_range_comp_sobolevDifferentialOperatorAddCLM_iff`: its kernel and
@@ -126,8 +126,30 @@ theorem SquareChartPartition.isCompactOperator_comp_sobolevDifferentialOperatorA
         B.sobolevDifferentialOperatorCLM A hD' ht ∘L A.sobolevDifferentialOperatorCLM B hD hr) := by
   rw [SquareChartPartition.sobolevDifferentialOperatorAddCLM_def,
     SquareChartPartition.sobolevDifferentialOperatorAddCLM_def]
-  exact ContinuousLinearMap.isCompactOperator_comp_sub_comp _ _ _ _ _ _
-    (A.isCompactOperator_inclusion hsr) (A.isCompactOperator_inclusion hts)
+  exact ContinuousLinearMap.isCompactOperator_comp_sub_comp _ _
+    (((A.isCompactOperator_inclusion hsr).clm_comp _).clm_comp _)
+    ((A.isCompactOperator_inclusion hts).comp_clm _)
+
+/-- The order `s` of the coefficient lies strictly below the order `s + m` for `0 < m`. -/
+private theorem lt_of_add_eq_of_pos {s r : ℝ} (hr : s + m = r) (hm : 0 < m) : s < r :=
+  hr ▸ lt_add_of_pos_right s (Nat.cast_pos.2 hm)
+
+/-- The compact comparison of `(D' + Q'(a, ·)) ∘ (D + Q(a, ·)) : H^(s + m)(V) → H^(s - m)(V)` with
+`D' ∘ D`, taken as one differential operator of order `m + m`. -/
+private theorem exists_isCompactOperator_comp_sobolevDifferentialOperatorAddCLM_sub
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (hr : s + m = r) (ht : t + m = s) (hm : 0 < m)
+    (a : C.sobolevSpace s) :
+    ∃ h : t + ((m + m : ℕ) : ℝ) = r, IsCompactOperator
+      (B.sobolevDifferentialOperatorAddCLM A C Q' hD' ht.le hs le_rfl
+          ((le_add_of_nonneg_right m.cast_nonneg).trans ht.le) a ∘L
+        A.sobolevDifferentialOperatorAddCLM B C Q hD hr.le hs
+          ((le_add_of_nonneg_right m.cast_nonneg).trans hr.le) le_rfl a -
+        A.sobolevDifferentialOperatorCLM A hL h.le) := by
+  have h : t + ((m + m : ℕ) : ℝ) = r := by push_cast; linarith
+  refine ⟨h, ?_⟩
+  rw [← A.sobolevDifferentialOperatorCLM_comp B A hD' hD hL ht.le hr.le h.le]
+  exact A.isCompactOperator_comp_sobolevDifferentialOperatorAddCLM_sub B C Q Q' hD hD' hs hr.le
+    ht.le (lt_of_add_eq_of_pos hr hm) (lt_of_add_eq_of_pos ht hm) a
 
 include hD hD' in
 /-- **The Fredholm property of the Laplacian with coefficients of class `H^s`.** Let `D` be a
@@ -142,15 +164,9 @@ theorem IsSectionElliptic.isFredholm_comp_sobolevDifferentialOperatorAddCLM
         ((le_add_of_nonneg_right m.cast_nonneg).trans ht.le) a ∘L
       A.sobolevDifferentialOperatorAddCLM B C Q hD hr.le hs
         ((le_add_of_nonneg_right m.cast_nonneg).trans hr.le) le_rfl a).IsFredholm := by
-  have hsr : s < r := hr ▸ lt_add_of_pos_right s (Nat.cast_pos.2 hm)
-  have hts : t < s := ht ▸ lt_add_of_pos_right t (Nat.cast_pos.2 hm)
-  have h : t + ((m + m : ℕ) : ℝ) = r := by push_cast; linarith
-  refine .of_isCompactOperator_sub (T := B.sobolevDifferentialOperatorCLM A hD' ht.le ∘L
-    A.sobolevDifferentialOperatorCLM B hD hr.le) ?_
-    (A.isCompactOperator_comp_sobolevDifferentialOperatorAddCLM_sub B C Q Q' hD hD' hs hr.le ht.le
-      hsr hts a)
-  rw [A.sobolevDifferentialOperatorCLM_comp B A hD' hD hL ht.le hr.le h.le]
-  exact hLe.isFredholm_sobolevDifferentialOperatorCLM A A h
+  obtain ⟨h, hK⟩ := exists_isCompactOperator_comp_sobolevDifferentialOperatorAddCLM_sub A B C Q Q'
+    hD hD' hs hr ht hm a
+  exact .of_isCompactOperator_sub (hLe.isFredholm_sobolevDifferentialOperatorCLM A A h) hK
 
 section Kernel
 
@@ -247,8 +263,6 @@ local instance instIsContinuousRiemannianBundleTangentSpaceSobolevCoefficientEll
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
     (n := ∞) (F := CoordinateSpace n) (V := fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)
 
-local notation "g₁" => ContMDiffRiemannianMetric.ofInnerProductSpace 𝓘(ℝ, CoordinateSpace n) ∞ F V
-
 namespace IsSectionElliptic
 
 omit [T2Space M] [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V I₀]
@@ -274,7 +288,7 @@ include hD hD' in
 operator of order at most `m > 0` with formal adjoint `D'` such that `D' ∘ D` is elliptic, `Q`, `Q'`
 any smooth fibrewise bilinear maps and `a ∈ H^s(U)` with `n < 2 s`. Then
 `(D' + Q'(a, ·)) ∘ (D + Q(a, ·)) : H^(s + m)(V) → H^(s - m)(V)` has index zero. -/
-theorem index_comp_sobolevDifferentialOperatorAddCLM (hLe : IsSectionElliptic ⟨D' ∘ₗ D, hL⟩)
+theorem index_comp_sobolevDifferentialOperatorAddCLM_eq_zero (hLe : IsSectionElliptic ⟨D' ∘ₗ D, hL⟩)
     (hDD' : ∀ σ τ, ∫ x, g₂.inner x (τ x) (D σ x) ∂riemannianVolume I₀ M =
       ∫ x, inner ℝ (D' τ x) (σ x) ∂riemannianVolume I₀ M)
     (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (hr : s + m = r) (ht : t + m = s) (hm : 0 < m)
@@ -283,16 +297,11 @@ theorem index_comp_sobolevDifferentialOperatorAddCLM (hLe : IsSectionElliptic �
         ((le_add_of_nonneg_right m.cast_nonneg).trans ht.le) a ∘L
       A.sobolevDifferentialOperatorAddCLM B C Q hD hr.le hs
         ((le_add_of_nonneg_right m.cast_nonneg).trans hr.le) le_rfl a).index = 0 := by
-  have hsr : s < r := hr ▸ lt_add_of_pos_right s (Nat.cast_pos.2 hm)
-  have hts : t < s := ht ▸ lt_add_of_pos_right t (Nat.cast_pos.2 hm)
   -- It is a compact perturbation of the formally self-adjoint elliptic operator `D' ∘ D`.
-  have h : t + ((m + m : ℕ) : ℝ) = r := by push_cast; linarith
-  have hcomp := A.sobolevDifferentialOperatorCLM_comp B A hD' hD hL ht.le hr.le h.le
-  have hF := hLe.isFredholm_sobolevDifferentialOperatorCLM A A h
-  have hK := A.isCompactOperator_comp_sobolevDifferentialOperatorAddCLM_sub B C Q Q' hD hD' hs
-    hr.le ht.le hsr hts a
-  rw [hcomp] at hK
-  have hindex := ContinuousLinearMap.index_add_of_isCompactOperator hF hK
+  obtain ⟨h, hK⟩ := exists_isCompactOperator_comp_sobolevDifferentialOperatorAddCLM_sub A B C Q Q'
+    hD hD' hs hr ht hm a
+  have hindex := ContinuousLinearMap.index_add_of_isCompactOperator
+    (hLe.isFredholm_sobolevDifferentialOperatorCLM A A h) hK
   rw [add_sub_cancel] at hindex
   rw [hindex, hLe.index_sobolevDifferentialOperatorCLM A A hasSmoothPositiveDensity_riemannianVolume
     (isFormalAdjoint_comp_self hDD') h, sub_self]
@@ -318,32 +327,29 @@ theorem mem_range_comp_sobolevDifferentialOperatorAddCLM_iff
     (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
     (hr : s + m = r) (ht : t + m = s) (hm : 0 < m) (h₁ : 0 ≤ t + r)
     (a : C.sobolevSpace s) {f : A.sobolevSpace t} :
-    f ∈ (B.sobolevDifferentialOperatorAddCLM A C ((g₁).adjointSection g₂ Q) hD' ht.le hs le_rfl
-        ((le_add_of_nonneg_right m.cast_nonneg).trans ht.le) a ∘L
+    f ∈ (B.sobolevDifferentialOperatorAddCLM A C
+        ((ContMDiffRiemannianMetric.ofInnerProductSpace I₀ ∞ F V).adjointSection g₂ Q) hD' ht.le hs
+        le_rfl ((le_add_of_nonneg_right m.cast_nonneg).trans ht.le) a ∘L
       A.sobolevDifferentialOperatorAddCLM B C Q hD hr.le hs
         ((le_add_of_nonneg_right m.cast_nonneg).trans hr.le) le_rfl a).range ↔
       ∀ v ∈ (A.sobolevDifferentialOperatorAddCLM B C Q hD hr.le hs
           ((le_add_of_nonneg_right m.cast_nonneg).trans hr.le) le_rfl a).ker,
-        A.sobolevMetricPairing A g₁ h₁ f v = 0 := by
-  have hsr : s < r := hr ▸ lt_add_of_pos_right s (Nat.cast_pos.2 hm)
-  have hts : t < s := ht ▸ lt_add_of_pos_right t (Nat.cast_pos.2 hm)
+        A.sobolevMetricPairing A (ContMDiffRiemannianMetric.ofInnerProductSpace I₀ ∞ F V) h₁ f v =
+          0 := by
+  have hsr := lt_of_add_eq_of_pos hr hm
+  have hts := lt_of_add_eq_of_pos ht hm
   have hs0 : 0 ≤ s + s := by linarith
-  have hF := hLe.isFredholm_comp_sobolevDifferentialOperatorAddCLM A B C Q
-    ((g₁).adjointSection g₂ Q) hD hD' hs hr ht hm a
-  have hi := hLe.index_comp_sobolevDifferentialOperatorAddCLM A B C Q
-    ((g₁).adjointSection g₂ Q) hD hD' hDD' hs hr ht hm a
-  -- Pass to the underlying linear maps.
-  have := hF.finite_coker
-  rw [ContinuousLinearMap.index_def, ContinuousLinearMap.toLinearMap_comp] at hi
-  rw [ContinuousLinearMap.toLinearMap_comp] at this ⊢
-  exact LinearMap.mem_range_comp_iff_of_index_eq_zero
+  exact ContinuousLinearMap.mem_range_comp_iff_of_index_eq_zero
     (βY := (B.sobolevMetricPairing B g₂ hs0).toLinearMap₁₂)
-    (βZ := (A.sobolevMetricPairing A g₁ h₁).toLinearMap₁₂)
+    (βZ := (A.sobolevMetricPairing A (ContMDiffRiemannianMetric.ofInnerProductSpace I₀ ∞ F V)
+      h₁).toLinearMap₁₂)
     (ι := (A.inclusion (hts.trans hsr).le).toLinearMap)
     (A.sobolevMetricPairing_sobolevDifferentialOperatorAddCLM B C Q hD hD'
       (fun σ τ ↦ by simpa using hDD' σ τ) hs hr.le hsr.le le_rfl ht.le le_rfl hts.le h₁ hs0 a)
     (fun _ ↦ (B.sobolevMetricPairing_self_eq_zero_iff g₂ hs0).1)
-    (eq_zero_of_sobolevMetricPairing_inclusion_self A _ h₁ (hts.trans hsr).le) hi
+    (eq_zero_of_sobolevMetricPairing_inclusion_self A _ h₁ (hts.trans hsr).le)
+    (hLe.isFredholm_comp_sobolevDifferentialOperatorAddCLM A B C Q _ hD hD' hs hr ht hm a)
+    (hLe.index_comp_sobolevDifferentialOperatorAddCLM_eq_zero A B C Q _ hD hD' hDD' hs hr ht hm a)
 
 /-- **The splitting `H^s(W) = D_a H^(s + m)(V) ⊕ ker D_a'` for coefficients of class `H^s`.** Let
 `D : Γ(V) → Γ(W)` be a differential operator of order at most `m > 0` over a compact Riemannian
@@ -359,22 +365,24 @@ theorem isTopCompl_range_ker_sobolevDifferentialOperatorAddCLM
     (hr : s + m = r) (ht : t + m = s) (hm : 0 < m) (a : C.sobolevSpace s) :
     (A.sobolevDifferentialOperatorAddCLM B C Q hD hr.le hs
         ((le_add_of_nonneg_right m.cast_nonneg).trans hr.le) le_rfl a).range.IsTopCompl
-      (B.sobolevDifferentialOperatorAddCLM A C ((g₁).adjointSection g₂ Q) hD' ht.le hs le_rfl
-        ((le_add_of_nonneg_right m.cast_nonneg).trans ht.le) a).ker := by
-  have hsr : s < r := hr ▸ lt_add_of_pos_right s (Nat.cast_pos.2 hm)
-  have hts : t < s := ht ▸ lt_add_of_pos_right t (Nat.cast_pos.2 hm)
+      (B.sobolevDifferentialOperatorAddCLM A C
+        ((ContMDiffRiemannianMetric.ofInnerProductSpace I₀ ∞ F V).adjointSection g₂ Q) hD' ht.le hs
+        le_rfl ((le_add_of_nonneg_right m.cast_nonneg).trans ht.le) a).ker := by
+  have hsr := lt_of_add_eq_of_pos hr hm
+  have hts := lt_of_add_eq_of_pos ht hm
   have hs0 : 0 ≤ s + s := by linarith [(Nat.cast_nonneg (α := ℝ) (finrank ℝ (CoordinateSpace n)))]
   have h₁ : 0 ≤ t + r := by linarith
   exact ContinuousLinearMap.isTopCompl_range_ker_of_index_eq_zero
     (βY := B.sobolevMetricPairing B g₂ hs0)
-    (βZ := (A.sobolevMetricPairing A g₁ h₁).toLinearMap₁₂)
+    (βZ := (A.sobolevMetricPairing A (ContMDiffRiemannianMetric.ofInnerProductSpace I₀ ∞ F V)
+      h₁).toLinearMap₁₂)
     (ι := (A.inclusion (hts.trans hsr).le).toLinearMap)
     (A.sobolevMetricPairing_sobolevDifferentialOperatorAddCLM B C Q hD hD'
       (fun σ τ ↦ by simpa using hDD' σ τ) hs hr.le hsr.le le_rfl ht.le le_rfl hts.le h₁ hs0 a)
     (fun _ ↦ (B.sobolevMetricPairing_self_eq_zero_iff g₂ hs0).1)
     (eq_zero_of_sobolevMetricPairing_inclusion_self A _ h₁ (hts.trans hsr).le)
     (hLe.isFredholm_comp_sobolevDifferentialOperatorAddCLM A B C Q _ hD hD' hs hr ht hm a)
-    (hLe.index_comp_sobolevDifferentialOperatorAddCLM A B C Q _ hD hD' hDD' hs hr ht hm a)
+    (hLe.index_comp_sobolevDifferentialOperatorAddCLM_eq_zero A B C Q _ hD hD' hDD' hs hr ht hm a)
 
 end IsSectionElliptic
 

@@ -24,7 +24,7 @@ covariant derivative on `P ×_G F` induced by `Θ + a` is
 where `a · u` is the infinitesimal action of the adjoint bundle on `P ×_G F`
 (`TauCeti.AssociatedBundle.oneFormAction`). For smooth `a` this is the covariant derivative induced
 by the connection form with difference `a` from `Θ`
-(`TauCeti.AssociatedBundle.sobolevCovariantDerivativeAddCLM_ofContMDiffSection_eq`). By
+(`AssociatedBundle.sobolevCovariantDerivativeAddCLM_ofContMDiffSection_eq_covariantDerivative`). By
 `CovariantDerivative.IsMetricCompatible.isTopCompl_range_ker_sobolevCovariantDerivativeAddCLM`,
 
 `H^s(T*M ⊗ P ×_G F) = d_{Θ + a} H^(s + 1)(P ×_G F) ⊕ ker d_{Θ + a}*`
@@ -38,8 +38,9 @@ affine Coulomb slice at `Θ + a`.
 
 ## Main results
 
-* `TauCeti.AssociatedBundle.sobolevCovariantDerivativeAddCLM_ofContMDiffSection_eq`: for a smooth
-  coefficient the operator is the covariant derivative induced by a smooth connection form.
+* `AssociatedBundle.sobolevCovariantDerivativeAddCLM_ofContMDiffSection_eq_covariantDerivative`:
+  for a smooth coefficient the operator is the covariant derivative induced by a smooth connection
+  form.
 * `TauCeti.AssociatedBundle.isTopCompl_range_ker_sobolevCovariantDerivativeAddCLM`: the splitting
   at a connection of class `H^s`.
 
@@ -110,21 +111,22 @@ variable {ι κ η : Type*} [Fintype ι] [Fintype κ] [Fintype η] [T2Space M] [
 /-- **Smooth coefficients.** Let `Θ` and `Θ'` be connection forms on `P` and `a` the smooth one-form
 with values in `ad P` given by the tensorial form `Θ' - Θ`. On smooth sections, the operator
 `d_Θ + a · ` is the covariant derivative induced by `Θ'`, for every finite-dimensional smooth
-representation `F` of `G`. -/
-theorem sobolevCovariantDerivativeAddCLM_ofContMDiffSection_eq
+representation `F` of `G` and all Sobolev orders. -/
+theorem sobolevCovariantDerivativeAddCLM_ofContMDiffSection_eq_covariantDerivative
     (hΘ : PrincipalBundle.IsConnectionForm Θ)
     {Θ' : SmoothForm (𝓘(ℝ, E).prod IG) (ManifoldTotalSpace G P) EG 1}
     (hΘ' : PrincipalBundle.IsConnectionForm Θ')
     (a : Cₛ^∞⟮𝓘(ℝ, E); E →L[ℝ] AdjointModule IG G,
       fun x : M ↦ TangentSpace 𝓘(ℝ, E) x →L[ℝ] AdjointBundle IG G P x⟯)
     (ha : ∀ x X, a x X = PrincipalBundle.adjointBundleForm 𝓘(ℝ, E) (Θ' - Θ) x ![X])
-    (hs : finrank ℝ E < 2 * s) (σ : Cₛ^∞⟮𝓘(ℝ, E); F, AssociatedBundle G P F⟯) :
+    {r t : ℝ} (h : t + 1 ≤ r) (hs : finrank ℝ E < 2 * s) (hsr : s ≤ r) (hts : t ≤ s)
+    (σ : Cₛ^∞⟮𝓘(ℝ, E); F, AssociatedBundle G P F⟯) :
     haveI := contMDiffCovariantDerivative_covariantDerivative (F := F) hΘ ⊤
     haveI := contMDiffCovariantDerivative_covariantDerivative (F := F) hΘ' ⊤
     (covariantDerivative (F := F) Θ).sobolevCovariantDerivativeAddCLM A B C
-        (oneFormAction 𝓘(ℝ, E) IG P F) (le_refl (s + 1)) hs (lt_add_one s).le le_rfl
-        (C.ofContMDiffSection s a) (A.ofContMDiffSection (s + 1) σ) =
-      B.ofContMDiffSection s ((covariantDerivative (F := F) Θ').smoothCovariantDerivative σ) := by
+        (oneFormAction 𝓘(ℝ, E) IG P F) h hs hsr hts (C.ofContMDiffSection s a)
+        (A.ofContMDiffSection r σ) =
+      B.ofContMDiffSection t ((covariantDerivative (F := F) Θ').smoothCovariantDerivative σ) := by
   have := contMDiffCovariantDerivative_covariantDerivative (F := F) hΘ ⊤
   have := contMDiffCovariantDerivative_covariantDerivative (F := F) hΘ' ⊤
   rw [CovariantDerivative.sobolevCovariantDerivativeAddCLM_ofContMDiffSection]

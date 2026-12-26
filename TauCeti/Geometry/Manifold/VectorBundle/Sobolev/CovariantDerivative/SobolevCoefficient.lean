@@ -43,8 +43,8 @@ is Fredholm. If `∇` is a metric connection, the index is zero and the `V`-valu
 * `CovariantDerivative.isCompactOperator_sobolevFormalAdjointAddCLM_comp_sub`: the compact
   comparison of `∇_a* ∇_a` with `∇* ∇`.
 * `CovariantDerivative.isFredholm_sobolevFormalAdjointAddCLM_comp`,
-  `CovariantDerivative.IsMetricCompatible.index_sobolevFormalAdjointAddCLM_comp`: the connection
-  Laplacian is Fredholm, of index zero for a metric connection.
+  `CovariantDerivative.IsMetricCompatible.index_sobolevFormalAdjointAddCLM_comp_eq_zero`: the
+  connection Laplacian is Fredholm, of index zero for a metric connection.
 * `CovariantDerivative.IsMetricCompatible.sobolevMetricPairing_sobolevFormalAdjointAddCLM`: the
   adjointness of `∇_a` and `∇_a*` for a metric connection.
 * `CovariantDerivative.IsMetricCompatible.ker_sobolevFormalAdjointAddCLM_comp`,
@@ -382,14 +382,14 @@ variable (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (a : C.sobolevSpace s)
 
 /-- **The connection Laplacian with coefficients of class `H^s` has index zero**, as an operator
 `∇_a* ∇_a : H^(s + 1)(V) → H^(s - 1)(V)`, for a smooth metric connection `∇` and `dim M < 2 s`. -/
-theorem index_sobolevFormalAdjointAddCLM_comp (hcov : cov.IsMetricCompatible) :
+theorem index_sobolevFormalAdjointAddCLM_comp_eq_zero (hcov : cov.IsMetricCompatible) :
     (cov.sobolevFormalAdjointAddCLM A B C Q (sub_add_cancel s 1).le hs le_rfl (sub_one_lt s).le a ∘L
       cov.sobolevCovariantDerivativeAddCLM A B C Q (le_refl (s + 1)) hs (lt_add_one s).le le_rfl
         a).index = 0 := by
   let : MeasurableSpace M := borel M
   have : BorelSpace M := ⟨rfl⟩
   obtain ⟨hL, hLe⟩ := cov.exists_isSectionElliptic_comp
-  exact hLe.index_comp_sobolevDifferentialOperatorAddCLM A B C Q _ _ _
+  exact hLe.index_comp_sobolevDifferentialOperatorAddCLM_eq_zero A B C Q _ _ _
     hcov.integral_hilbertSchmidt_inner_smoothCovariantDerivative hs (by simp) (by simp)
     one_pos a
 
