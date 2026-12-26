@@ -22,7 +22,8 @@ a unit. In particular a parameter `q` in `B` can terminate the negative tail eve
 the individual shifted factorial `(q; q)_{-1}` has a pole. The adjacent-coefficient law
 `List.qPochhammerRatio_add_one_mul` also applies at a terminating factor. Over a field, at an
 `n`-th root of unity `q`, every integer index is admissible when no parameter has `n`-th power `1`
-(`List.mem_qPochhammerRatioDomain_of_pow_ne_one`).
+(`List.mem_qPochhammerRatioDomain_of_pow_ne_one`). Ring homomorphisms, applied to every parameter
+and to the base, commute with the regular quotient (`List.map_qPochhammerRatio`).
 
 ## References
 
@@ -259,6 +260,40 @@ theorem qPochhammerRatio_neg_natCast_eq_zero_of_pow_mem {n k : ℕ} (hk : 0 < k)
   refine mem_map.mpr ⟨_, hB, qPochhammer_eq_zero_of_mul_pow_eq_one (i := n - k) (by omega) ?_⟩
   have hexp : (k : ℤ) + -n + (n - k : ℕ) = 0 := by omega
   simpa [zpow_add] using congrArg (fun i : ℤ ↦ (q ^ i).val) hexp
+
+section Map
+
+variable {S F : Type*} [CommRing S] [FunLike F R S] [RingHomClass F R S]
+
+/-- Ring homomorphisms commute with the finite numerator. -/
+private theorem map_ratioNumerator (f : F) (A B : List R) (q : Rˣ) (j : ℤ) :
+    f (ratioNumerator A B q j) =
+      ratioNumerator (A.map f) (B.map f) (Units.map (f : R →* S) q) j := by
+  unfold ratioNumerator
+  split_ifs <;> simp [map_list_prod, Function.comp_def, ← map_zpow]
+
+/-- A ring homomorphism `f` maps admissible indices of the regular quotient for `A`, `B` and `q`
+to admissible indices for the image lists and the unit `f q`. -/
+theorem map_mem_qPochhammerRatioDomain (f : F) {j : ℤ} (h : j ∈ A.qPochhammerRatioDomain B q) :
+    j ∈ (A.map f).qPochhammerRatioDomain (B.map f) (Units.map (f : R →* S) q) := by
+  have hu : IsUnit (ratioNumerator B A q j) := h
+  simpa only [qPochhammerRatioDomain, Set.mem_ofPred_eq, map_ratioNumerator] using hu.map f
+
+/-- The regular quotient commutes with ring homomorphisms, applied to every parameter and to the
+base. -/
+@[simp]
+theorem map_qPochhammerRatio (f : F) {j : ℤ} (h : j ∈ A.qPochhammerRatioDomain B q) :
+    f (A.qPochhammerRatio B q j h) =
+      (A.map f).qPochhammerRatio (B.map f) (Units.map (f : R →* S) q) j
+        (map_mem_qPochhammerRatioDomain f h) := by
+  -- Both sides are left inverses of the unit denominator of the image.
+  have h' : IsUnit (ratioNumerator (B.map f) (A.map f) (Units.map (f : R →* S) q) j) :=
+    map_mem_qPochhammerRatioDomain f h
+  refine h'.mul_left_inj.mp ?_
+  rw [ratio_mul_denominator, ← map_ratioNumerator, ← map_ratioNumerator, ← map_mul,
+    ratio_mul_denominator]
+
+end Map
 
 section Field
 

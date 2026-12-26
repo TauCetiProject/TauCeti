@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tree.Plane.DepthFirstWalk
+public import TauCeti.Combinatorics.Tree.Plane.Mirror
 public import TauCeti.Data.List.AddressDist
 public import TauCeti.Topology.MetricSpace.CodedTree
 import TauCeti.Topology.UnitInterval
@@ -30,10 +31,15 @@ from the time of a step.
 
 * `TauCeti.PlaneTree.contourFunction_contourTime`: the contour function has the value `C_k` at the
   time of the step `k`; both are `0` for a step `k` past the end of the walk.
+* `TauCeti.PlaneTree.norm_contourFunction`: the largest value of the contour function is the height
+  of the tree.
+* `TauCeti.PlaneTree.contourFunction_mirror`: the contour function of the mirror image of a tree is
+  the contour function run backwards.
 * `TauCeti.PlaneTree.codingMin_contourFunction`, `TauCeti.PlaneTree.codingDist_contourFunction`:
   the minimum of the contour function between the times of two steps, and their distance.
-* `TauCeti.PlaneTree.exists_codingDist_contourFunction_le_one`: every time is at distance at most
-  `1` from the time of a step.
+* `TauCeti.PlaneTree.codingDist_contourFunction_le_one_of_mem_Icc`,
+  `TauCeti.PlaneTree.exists_codingDist_contourFunction_le_one`: two times in the same step are at
+  distance at most `1`, and every time is at distance at most `1` from the time of a step.
 
 ## References
 
@@ -45,7 +51,9 @@ from the time of a step.
   modules `BGW.Tree.ContourInterpolation` and `BGW.ContinuumTrees.ContourCoding`: an earlier
   formalization of the contour function, of the times of its steps and of its pseudometric at the
   times of first visits. Here the pseudometric is computed at any two steps of the walk, from
-  minima of general piecewise linear functions.
+  minima of general piecewise linear functions. The module `BGW.StableTrees.ExactContourMirror`
+  has an earlier formalization of the effect of the mirror image, `contourLin_mirror`, on the
+  contour in its integer clock.
 -/
 
 public noncomputable section
@@ -153,6 +161,27 @@ theorem contourFunction_leaf (a : α) : (leaf a).contourFunction = 0 := by
   rw [contourFunction_eq_interpolate, interpolate_apply_of_mul_eq (k := 0) _ (by simp)]
   simp
 
+/-- The largest value of the contour function is the height of the tree. -/
+@[simp]
+theorem norm_contourFunction (t : PlaneTree α) : ‖t.contourFunction‖ = t.height := by
+  refine le_antisymm (norm_interpolate_le fun k _ ↦ ?_) ?_
+  · rw [Nat.abs_cast, contour_getD]
+    exact_mod_cast length_le_height (t.contourAddresses_getD_mem_vertices k)
+  · obtain ⟨u, hu, hlen⟩ := t.exists_mem_vertices_length_eq_height
+    have h := t.contourFunction.norm_coe_le_norm (t.contourTime (t.contourAddresses.idxOf u))
+    rwa [contourFunction_contourTime, contour_getD_idxOf hu, hlen, Real.norm_natCast] at h
+
+/-- **The contour function of the mirror image** of a tree is its contour function run
+backwards. -/
+theorem contourFunction_mirror (t : PlaneTree α) :
+    t.mirror.contourFunction = t.contourFunction.comp ⟨σ, continuous_symm⟩ := by
+  rw [contourFunction_eq_interpolate, contourFunction_eq_interpolate, interpolate_comp_symm,
+    size_mirror]
+  refine interpolate_congr fun k hk ↦ ?_
+  have ht := t.size_pos
+  rw [contour_mirror, List.getD_reverse _ (by rw [length_contour]; omega), length_contour,
+    show 2 * t.size - 1 - 1 - k = 2 * (t.size - 1) - k by omega]
+
 /-- If the walk visits `u` at the step `j` and `v` at the step `k`, the minimum of the contour
 function between the times of these steps is the length of the longest common prefix of `u` and `v`,
 the depth of their most recent common ancestor. -/
@@ -178,6 +207,18 @@ theorem codingDist_contourFunction (t : PlaneTree α) (j k : ℕ) :
     contourFunction_contourTime, contour_getD, contour_getD, sub_eq_iff_eq_add]
   exact_mod_cast (List.addressDist_add_two_mul_commonPrefixLength _ _).symm
 
+/-- Two times in the same step of the walk are at distance at most `1` for the pseudometric coded by
+the contour function: between them the walk moves along at most one edge. -/
+theorem codingDist_contourFunction_le_one_of_mem_Icc (t : PlaneTree α) {k : ℕ} {s r : I}
+    (hs : ((2 * (t.size - 1) : ℕ) : ℝ) * s ∈ Icc (k : ℝ) (k + 1))
+    (hr : ((2 * (t.size - 1) : ℕ) : ℝ) * r ∈ Icc (k : ℝ) (k + 1)) :
+    codingDist t.contourFunction s r ≤ 1 := by
+  rw [contourFunction_eq_interpolate, codingDist_interpolate_of_mem_Icc _ hs hr]
+  have h : |((2 * (t.size - 1) : ℕ) : ℝ) * s - (2 * (t.size - 1) : ℕ) * r| ≤ 1 :=
+    abs_le.2 ⟨by linarith [hs.1, hr.2], by linarith [hs.2, hr.1]⟩
+  exact (mul_le_of_le_one_left (abs_nonneg _) h).trans
+    (by exact_mod_cast t.abs_contour_getD_succ_sub_le_one k)
+
 /-- Every time is at distance at most `1` from the time of a step of the walk, for the pseudometric
 coded by the contour function. -/
 theorem exists_codingDist_contourFunction_le_one (t : PlaneTree α) (s : I) :
@@ -186,11 +227,8 @@ theorem exists_codingDist_contourFunction_le_one (t : PlaneTree α) (s : I) :
   have hk : ⌊(N : ℝ) * s⌋₊ ≤ N := Nat.floor_le_of_le
     (mul_le_of_le_one_right N.cast_nonneg s.property.2)
   obtain ⟨hle, hlt⟩ := natCast_mul_mem_Ico_floor N s
-  refine ⟨_, hk, ?_⟩
-  rw [contourFunction_eq_interpolate, codingDist_interpolate_of_mem_Icc _ ⟨hle, hlt.le⟩
-    (by rw [mul_contourTime hk]; exact ⟨le_rfl, by linarith⟩), mul_contourTime hk]
-  refine (mul_le_of_le_one_left (abs_nonneg _) (abs_le.2 ⟨by linarith, by linarith⟩)).trans ?_
-  exact_mod_cast t.abs_contour_getD_succ_sub_le_one _
+  exact ⟨_, hk, t.codingDist_contourFunction_le_one_of_mem_Icc ⟨hle, hlt.le⟩
+    (by rw [mul_contourTime hk]; simp)⟩
 
 end PlaneTree
 

@@ -64,16 +64,8 @@ theorem exists_comp_eq_comp_of_forall_isOfFinOrder {G H : Grp (Over (Spec (.of V
     ⦃T : Over (Spec (.of V))⦄ (z : T ⟶ G.X) (hz : z ≫ f.hom.hom = 1) :
     ∃ l : T.left ⟶ Z, l ≫ j = z.left ≫ r := by
   -- The kernel is `Spec S` for a finite flat `V`-algebra `S`.
-  obtain ⟨S, φ, e, he, hfin, hflat⟩ := (kernel f).X.hom.exists_iso_Spec_of_isFinite
-  let := φ.hom.toAlgebra
-  have : Module.Finite V S := RingHom.finite_algebraMap.mp hfin
-  have : Module.Flat V S := RingHom.flat_algebraMap_iff.mp (hflat inferInstance)
-  have hS : Spec.algebraMap V S = Spec.map φ := by
-    rw [Spec.algebraMap, RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]
-  let eS : Over.mk (Spec.algebraMap V S) ≅ (kernel f).X :=
-    Over.isoMk e.symm (by
-      rw [Iso.symm_hom, Iso.inv_comp_eq]
-      exact he.symm.trans (congrArg (e.hom ≫ ·) hS.symm))
+  obtain ⟨S, _, _, eS, hfin, hflat⟩ := exists_overIso_Spec_of_isFinite (kernel f).X
+  have : Module.Flat V S := hflat inferInstance
   -- `i` presents the kernel; its points are the points of `G` killed by `f`.
   let i : Over.mk (Spec.algebraMap V S) ⟶ G.X := eS.hom ≫ (kernel.ι f).hom.hom
   have hker ⦃T : Over (Spec (.of V))⦄ (x : T ⟶ G.X) (hx : x ≫ f.hom.hom = 1) :

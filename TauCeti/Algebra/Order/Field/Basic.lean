@@ -94,8 +94,11 @@ For `0 < ε` and a natural number `n` there is a radius `0 < r ≤ ε` with `n r
 `r = ε / (n + 1)`; with `n` the dimension, this picks a cube of side `2 r` inside a ball of
 radius `ε`.
 
+An entrywise bound `|A| ≤ C` gives the weighted Young bound `|A * u * v| ≤ C / 2 * (u² + v²)`.
+
 ## Main results
 
+* `TauCeti.abs_mul_mul_le_half_mul_add_sq_of_abs_le`: weighted Young's inequality.
 * `TauCeti.mul_le_iff_bounds`: characterize `a * t ≤ b` by the lower or upper bound on `t`
   determined by the sign of `a`, including the zero-coefficient case.
 * `TauCeti.le_of_forall_mem_Ioc_mul_le`: if `a ≤ m + ε * C` for every `ε ∈ (0, δ₀]`, then
@@ -173,12 +176,28 @@ radius `ε`.
   natural number `n`.
 
 It records that if `P * q` is a positive natural number, then `1 / P ≤ q`
-(`TauCeti.one_div_le_of_pos_of_mul_eq_natCast`).
+(`TauCeti.one_div_le_of_pos_of_mul_eq_natCast`), and that `|a| ≤ b` gives `|a / b| ≤ 1`
+(`TauCeti.abs_div_le_one_of_abs_le`).
 -/
 
 public section
 
 namespace TauCeti
+
+/-- A bound on a coefficient gives a quadratic bound on the absolute value of its product
+with two scalars. -/
+theorem abs_mul_mul_le_half_mul_add_sq_of_abs_le {R : Type*} [Field R] [LinearOrder R]
+    [IsStrictOrderedRing R] {A C : R} (u v : R) (hA : |A| ≤ C) :
+    |A * u * v| ≤ C / 2 * (u ^ 2 + v ^ 2) := by
+  have hquad : |u * v| ≤ (u ^ 2 + v ^ 2) / 2 := by
+    rw [abs_mul]
+    linarith only [two_mul_le_add_sq |u| |v|, sq_abs u, sq_abs v]
+  calc
+    _ = |A| * |u * v| := by rw [mul_assoc, abs_mul]
+    _ ≤ C * |u * v| := mul_le_mul_of_nonneg_right hA (abs_nonneg _)
+    _ ≤ C * ((u ^ 2 + v ^ 2) / 2) :=
+      mul_le_mul_of_nonneg_left hquad ((abs_nonneg A).trans hA)
+    _ = _ := by ring
 
 /-- For `0 < p ≤ q` and `2 ≤ q²`, the ratio `q / (q² - 1)` is at most `2 / p`. -/
 theorem div_sq_sub_one_le_two_div {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
@@ -803,6 +822,13 @@ theorem one_div_le_of_pos_of_mul_eq_natCast {K : Type*} [Field K] [LinearOrder K
       exact_mod_cast left_ne_zero_of_mul (h ▸ Nat.cast_ne_zero.2 ht.ne' : (P : K) * q ≠ 0)
   rw [one_div, inv_le_iff_one_le_mul₀' hP, h]
   exact Nat.one_le_cast.2 ht
+
+/-- If `|a| ≤ b` in an ordered field, then `|a / b| ≤ 1`. For `b = 0` this is `|0| ≤ 1`. -/
+theorem abs_div_le_one_of_abs_le {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {a b : K} (h : |a| ≤ b) : |a / b| ≤ 1 := by
+  have hb : 0 ≤ b := (abs_nonneg a).trans h
+  rw [abs_div, abs_of_nonneg hb]
+  exact div_le_one_of_le₀ h hb
 
 end TauCeti
 

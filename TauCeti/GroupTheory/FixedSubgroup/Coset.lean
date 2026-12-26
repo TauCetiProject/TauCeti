@@ -135,6 +135,14 @@ theorem cosetMap_smul (hJ : J ≤ J.comap σ) (g : H) (q : H ⧸ J) :
   induction q using QuotientGroup.induction_on with
   | H h => simp [MulAction.Quotient.smul_mk]
 
+variable {σ} in
+/-- An involutive endomorphism `σ` induces an involution on the left cosets of a subgroup that it
+maps into itself. -/
+theorem cosetMap_involutive (hσ : Involutive σ) (hJ : J ≤ J.comap σ) :
+    Involutive (σ.cosetMap hJ) := fun q ↦ by
+  induction q using QuotientGroup.induction_on with
+  | H h => rw [cosetMap_mk, cosetMap_mk, hσ h]
+
 /-- The left coset `hJ` is fixed by the map induced by `σ`, that is `σ(h) ∈ hJ`, exactly when
 the Lang value `h⁻¹ * σ h` lies in `J`. -/
 theorem mk_mem_fixedPoints_cosetMap_iff (hJ : J ≤ J.comap σ) {h : H} :

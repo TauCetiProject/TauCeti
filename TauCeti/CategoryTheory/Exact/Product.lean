@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Exact.Equivalence
 public import TauCeti.CategoryTheory.Exact.Frobenius
 public import TauCeti.CategoryTheory.Products.Preadditive
 
@@ -25,6 +26,7 @@ This also supplies the exact structure used to compare stable categories with th
 ## Main definitions
 
 * `TauCeti.ExactStructure.prod`: the componentwise exact structure on a product category.
+* `TauCeti.ExactEquiv.prod`: the product of two exact equivalences.
 
 ## Main results
 
@@ -32,6 +34,8 @@ This also supplies the exact structure used to compare stable categories with th
   kernel–cokernel pairs is a kernel–cokernel pair.
 * `TauCeti.ExactStructure.prod_conflation_iff`: a short complex in the product is a conflation
   exactly when both projected short complexes are conflations.
+* `TauCeti.ExactStructure.split_prod_split`: the product of the split exact structures is the split
+  one.
 * `TauCeti.ExactStructure.prod_isInflation_iff` and
   `TauCeti.ExactStructure.prod_isDeflation_iff`: inflations and deflations are characterized
   componentwise.
@@ -42,6 +46,8 @@ This also supplies the exact structure used to compare stable categories with th
   conflations.
 * `TauCeti.ExactStructure.IsConflationExact.prod`: the product of two conflation-exact functors
   is conflation-exact for the product structures.
+* `TauCeti.ExactStructure.IsConflationExact.prod'`: a functor into a product category with two
+  conflation-exact components is conflation-exact.
 * `TauCeti.ExactStructure.prod_isProjective_iff` and `.prod_isInjective_iff`: relative
   projectivity and injectivity are componentwise.
 * `TauCeti.ExactStructure.IsFrobenius.prod`: a product of Frobenius exact categories is Frobenius.
@@ -293,9 +299,42 @@ theorem prod (hF : E₁.IsConflationExact E₂ F) (hG : E₁'.IsConflationExact 
   · have h := hG.map_conflation ((prod_conflation_iff E₁ E₁' S).1 hS |>.2)
     simpa [ShortComplex.map, CategoryTheory.Functor.prod, CategoryTheory.Prod.snd] using h
 
+/-- A functor into a product category whose two components are conflation-exact is conflation-exact
+for the componentwise exact structure. -/
+theorem prod' {F : C₁ ⥤ C₂} {G : C₁ ⥤ D₂} [F.Additive] [G.Additive]
+    (hF : E₁.IsConflationExact E₂ F) (hG : E₁.IsConflationExact E₂' G) :
+    E₁.IsConflationExact (E₂.prod E₂') (F.prod' G) :=
+  -- The composites of `F.prod' G` with the two projections are `F` and `G` by definition.
+  ⟨fun hS ↦ (prod_conflation_iff E₂ E₂' _).2 ⟨hF.map_conflation hS, hG.map_conflation hS⟩⟩
+
 end IsConflationExact
 
+/-- The product of two exact equivalences is an exact equivalence for the componentwise exact
+structures. -/
+@[expose, simps equiv]
+protected def _root_.TauCeti.ExactEquiv.prod (h : ExactEquiv E₁ E₂) (h' : ExactEquiv E₁' E₂') :
+    ExactEquiv (E₁.prod E₁') (E₂.prod E₂') where
+  equiv := h.equiv.prod h'.equiv
+  -- By definition of `Equivalence.prod`, the functor and the inverse are the products
+  -- `Functor.prod` of the functors and of the inverses.
+  functor_additive := inferInstanceAs (h.equiv.functor.prod h'.equiv.functor).Additive
+  isConflationExact := h.isConflationExact.prod h'.isConflationExact
+  inverse_isConflationExact := h.inverse_isConflationExact.prod h'.inverse_isConflationExact
+
 end Functor
+
+variable (C D) in
+/-- **The product of the split exact structures is the split one**: a short complex in a product
+category splits exactly when both of its projections split. -/
+@[simp]
+theorem split_prod_split : (split C).prod (split D) = split (C × D) := by
+  refine ExactStructure.ext _ _ fun S ↦ ?_
+  rw [prod_conflation_iff, split_conflation, split_conflation, split_conflation]
+  refine ⟨fun ⟨⟨s⟩, ⟨t⟩⟩ ↦ ⟨⟨(s.r, t.r), (s.s, t.s), ?_, ?_, ?_⟩⟩, fun ⟨s⟩ ↦
+    ⟨⟨s.map (CategoryTheory.Prod.fst C D)⟩, ⟨s.map (CategoryTheory.Prod.snd C D)⟩⟩⟩
+  · exact Prod.ext s.f_r t.f_r
+  · exact Prod.ext s.s_g t.s_g
+  · exact Prod.ext s.id t.id
 
 /-- Relative projectivity for the product exact structure is componentwise. -/
 @[simp]

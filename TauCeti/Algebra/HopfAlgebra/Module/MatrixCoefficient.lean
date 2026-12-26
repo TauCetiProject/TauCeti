@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Bialgebra.Module.MatrixCoefficient
-public import TauCeti.Algebra.HopfAlgebra.Module.Dual
+public import TauCeti.Algebra.HopfAlgebra.Module.Dual.Basic
 
 /-!
 # Matrix coefficients composed with the antipode

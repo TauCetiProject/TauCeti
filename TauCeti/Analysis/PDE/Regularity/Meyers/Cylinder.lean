@@ -8,11 +8,12 @@ module
 public import TauCeti.Analysis.PDE.Regularity.Meyers.Example
 import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.InnerProductSpace.Euclidean.CoordProj
 import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.Sobolev.WeakDeriv.LinearSurjection
 import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
 import TauCeti.Analysis.Sobolev.WeakDeriv.NormRpow
-import TauCeti.MeasureTheory.Integral.NormRpow
+import TauCeti.MeasureTheory.Integral.NormRpow.CompSurjective
 
 /-!
 # Meyers' example along a codimension-two subspace
@@ -75,7 +76,7 @@ exhibits `a ∇u` as `μ` times the rotated gradient of the stream function `R_{
 `∫ ⟨a ∇u, ∇φ⟩` vanishes because the mixed derivatives of the test function `φ` commute.
 Integrability near the singular subspace is transferred to and from the plane along `P`
 (`MeasureTheory.LocallyIntegrableOn.comp_surjective`,
-`MeasureTheory.IntegrableOn.exists_mem_nhds_integrableOn_of_comp_surjective`), where `‖y‖ ^ s` is
+`MeasureTheory.IntegrableOn.neg_finrank_lt_of_norm_rpow_comp_surjective`), where `‖y‖ ^ s` is
 integrable near the origin exactly for `s > -2` (`TauCeti.integrableOn_norm_rpow_ball_iff`).
 
 ## References
@@ -101,18 +102,13 @@ variable {n : ℕ} {μ : ℝ}
 /-! ### The first two coordinates -/
 
 /-- The projection `x ↦ (x₀, x₁)` onto the plane of the first two coordinates. -/
-private def proj (n : ℕ) : EuclideanSpace ℝ (Fin (n + 2)) →L[ℝ] EuclideanSpace ℝ (Fin 2) :=
-  LinearMap.toContinuousLinearMap
-    { toFun := fun x => !₂[x 0, x 1]
-      map_add' := fun x y => by
-        ext i
-        fin_cases i <;> simp
-      map_smul' := fun c x => by
-        ext i
-        fin_cases i <;> simp }
+private abbrev proj (n : ℕ) : EuclideanSpace ℝ (Fin (n + 2)) →L[ℝ] EuclideanSpace ℝ (Fin 2) :=
+  coordProj (Fin.castLEEmb (Nat.le_add_left 2 n))
 
-private theorem proj_apply (x : EuclideanSpace ℝ (Fin (n + 2))) : proj n x = !₂[x 0, x 1] :=
-  rfl
+private theorem proj_apply (x : EuclideanSpace ℝ (Fin (n + 2))) : proj n x = !₂[x 0, x 1] := by
+  have h1 : Fin.castLE (Nat.le_add_left 2 n) 1 = 1 := by ext; simp
+  ext i
+  fin_cases i <;> simp [coordProj_apply, h1]
 
 /-- The map `x ↦ (x₀, x₁, 0, …, 0)`. -/
 private def lift (n : ℕ) : EuclideanSpace ℝ (Fin (n + 2)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 2)) :=
@@ -131,11 +127,6 @@ private def lift (n : ℕ) : EuclideanSpace ℝ (Fin (n + 2)) →L[ℝ] Euclidea
 private theorem lift_apply (x : EuclideanSpace ℝ (Fin (n + 2))) :
     lift n x = EuclideanSpace.single 0 (x 0) + EuclideanSpace.single 1 (x 1) :=
   rfl
-
-private theorem proj_surjective : Function.Surjective (proj n) := fun y =>
-  ⟨EuclideanSpace.single 0 (y 0) + EuclideanSpace.single 1 (y 1), by
-    ext i
-    fin_cases i <;> simp [proj_apply]⟩
 
 private theorem inner_proj (x w : EuclideanSpace ℝ (Fin (n + 2))) :
     ⟪proj n x, proj n w⟫_ℝ = x 0 * w 0 + x 1 * w 1 := by
@@ -196,7 +187,8 @@ private theorem ae_proj_ne_zero :
     ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin (n + 2)))), proj n x ≠ 0 := by
   have h := (ae_comp_linearMap_mem_iff
     ((proj n : EuclideanSpace ℝ (Fin (n + 2)) →L[ℝ] EuclideanSpace ℝ (Fin 2)) :
-      EuclideanSpace ℝ (Fin (n + 2)) →ₗ[ℝ] EuclideanSpace ℝ (Fin 2)) volume volume proj_surjective
+      EuclideanSpace ℝ (Fin (n + 2)) →ₗ[ℝ] EuclideanSpace ℝ (Fin 2)) volume volume
+    (coordProj_surjective _)
     (measurableSet_singleton (0 : EuclideanSpace ℝ (Fin 2))).compl).2
       (compl_mem_ae_iff.2 (measure_singleton _))
   simpa using h
@@ -306,7 +298,7 @@ private theorem hasWeakFDerivOn_cylCoord (hμ0 : 0 < μ) (v : EuclideanSpace ℝ
     HasWeakFDerivOn volume Ω (cylCoord μ v) (cylCoordDeriv μ v) := by
   have h := (hasWeakFDerivOn_norm_rpow_mul_inner (μ := volume) (s := μ - 1)
     (by rw [finrank_euclideanSpace_fin]; push_cast; linarith) v ⊤).comp_surjective
-    (μ := volume) (proj_surjective (n := n))
+    (μ := volume) (coordProj_surjective _ : Function.Surjective (proj n))
   exact h.mono fun x _ => trivial
 
 /-- The candidate gradient `‖P x‖ ^ (μ - 1) e₀ + (μ - 1) ‖P x‖ ^ (μ - 3) x₀ (x₀, x₁, 0, …, 0)`. -/
@@ -601,7 +593,7 @@ theorem exists_w1p_value_ae_eq_cylindricalMeyersSolution (hμ0 : 0 < μ) {p : �
       (by fun_prop : Measurable fun y : EuclideanSpace ℝ (Fin 2) =>
         ‖y‖ ^ (p.toReal * (μ - 1))).aestronglyMeasurable
   have hlocP := (hloc.locallyIntegrableOn univ).comp_surjective isOpen_univ
-    (proj_surjective (n := n)) (μ := volume)
+    (coordProj_surjective _ : Function.Surjective (proj n)) (μ := volume)
   rw [preimage_univ, locallyIntegrableOn_univ] at hlocP
   have hker : IntegrableOn (fun x => ‖proj n x‖ ^ (p.toReal * (μ - 1)))
       (Ω : Set (EuclideanSpace ℝ (Fin (n + 2)))) :=
@@ -660,11 +652,8 @@ theorem toReal_mul_one_sub_lt_two_of_memLp_gradient_cylindricalMeyersSolution (h
     rw [norm_cylGrad hx]
     exact Real.rpow_le_rpow (by positivity) (mul_rpow_le_norm_gradient_meyersSolution hμ0 hμ1.le hx)
       hpr.le
-  obtain ⟨t, ht, hgt⟩ := hpow.exists_mem_nhds_integrableOn_of_comp_surjective (ν := volume) hs'
-    proj_surjective
-  rw [map_zero] at ht
-  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 ht
-  have := (integrableOn_norm_rpow_ball_iff hr).1 (hgt.mono_set hball)
+  have := hpow.neg_finrank_lt_of_norm_rpow_comp_surjective hs'
+    (coordProj_surjective _) (map_zero _)
   rw [finrank_euclideanSpace_fin] at this
   push_cast at this
   nlinarith

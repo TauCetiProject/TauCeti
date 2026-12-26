@@ -8,10 +8,15 @@ module
 public import TauCeti.Combinatorics.Tree.Plane.Weight
 public import TauCeti.Probability.GaltonWatson.Kernel
 public import TauCeti.Probability.GaltonWatson.Tree
+public import TauCeti.Topology.Instances.CantorSpace
 public import Mathlib.Algebra.Order.Antidiag.Pi
 public import Mathlib.Probability.Distributions.Geometric
+public import Mathlib.Probability.Distributions.Poisson.Basic
 import TauCeti.Probability.Distributions.Geometric.Basic
-import TauCeti.Probability.Independence.ConvolutionPower
+import TauCeti.Probability.GaltonWatson.Forest
+import TauCeti.Probability.GaltonWatson.GenerationSize
+import TauCeti.Probability.GaltonWatson.TotalProgeny
+import TauCeti.Probability.ProductMeasure
 
 /-!
 # The number of vertices of a Bienaymé–Galton–Watson tree
@@ -30,15 +35,28 @@ and when `ν {0} ≠ 0` all large `n ≡ 1 (mod d)` occur.
 * `MeasureTheory.Measure.natCast_mul_bgwLaw_vertexCount`: **Kemperman's formula**
   `n P(|T| = n) = P(ξ₁ + ⋯ + ξₙ = n - 1)` for `n ≥ 1` and independent `ξᵢ` of law `ν`;
   `MeasureTheory.Measure.natCast_mul_bgwLaw_vertexCount_eq_sum` writes the right side as a finite
-  sum.
+  sum, and `MeasureTheory.Measure.natCast_mul_measureReal_bgwLaw_vertexCount` is the formula for
+  real-valued probabilities.
+* `MeasureTheory.Measure.natCast_mul_cond_wordCylinder`: the probability that `n` independent
+  offspring numbers conditioned on adding up to `n - 1` start with a given word, in terms of the
+  partition function.
 * `MeasureTheory.Measure.bgwLaw_vertexCount_of_forall_two_le`: `P(|T| = n) = ν {0} ν {1}ⁿ⁻¹` for
   `n ≥ 1` when `ν` charges no `k ≥ 2`.
 * `MeasureTheory.Measure.bgwLaw_geometricMeasure_vertexCount`: with geometric offspring of
   parameter `p ≠ 0`, `P(|T| = n) = catalan (n - 1) (1 - p)^(n - 1) p^n` for `n ≥ 1`.
+* `MeasureTheory.Measure.bgwLaw_poissonMeasure_vertexCount`: **Borel's law**: with Poisson offspring
+  of mean `c`, `P(|T| = n) = e^{-cn} (cn)^(n - 1) / n!` for `n ≥ 1`.
 * `MeasureTheory.Measure.bgwLaw_vertexCount_ne_zero_iff`: `P(|T| = n) ≠ 0` exactly when there
-  are `n` values charged by `ν` whose sum plus one is `n`.
+  are `n` values charged by `ν` whose sum plus one is `n`. In particular
+  `MeasureTheory.Measure.bgwLaw_vertexCount_eq_zero_of_apply_zero`: `P(|T| = n) = 0` for every `n`
+  if `ν {0} = 0`.
 * `MeasureTheory.Measure.modEq_offspringSpan_of_bgwLaw_vertexCount_ne_zero` and
   `MeasureTheory.Measure.eventually_bgwLaw_vertexCount_ne_zero`: the span condition.
+* `MeasureTheory.Measure.nhds_top_inf_principal_bgwLaw_vertexCount_ne_zero_le_map`: a property of
+  the sizes `d j + 1` with `j` large holds for all large sizes of positive probability, if the tree
+  is almost surely finite.
+* `MeasureTheory.Measure.bgwLaw_setOf_le_vertexCount_ne_zero`: `P(|T| ≥ n) ≠ 0` for every `n` if the
+  offspring mean is not zero.
 
 ## References
 
@@ -49,19 +67,25 @@ and when `ν {0} ≠ 0` all large `n ≡ 1 (mod d)` occur.
   (6.14), p. 128.
 * R. Abraham, J.-F. Delmas, *An introduction to Galton–Watson trees and their local limits*,
   arXiv:1506.05571, Lemma 3.22, p. 24, and (35), p. 23.
+* R. van der Hofstad, *Random Graphs and Complex Networks, Volume 1*, Cambridge University Press
+  (2017), Theorem 3.13, the law of the total progeny, of which Borel's law is the Poisson case.
 * I. Kortchemski, *random-trees-lean* v1.0.1, github.com/igor-kortchemski/random-trees-lean: an
   earlier Lean formalization, in the modules `BGW.LocallyFinite.SizeConditioning` (theorems
   `bienaymeLaw_sizeEvent`, the counterpart of `bgwLaw_vertexCount`, and
   `bienaymeLaw_sizeEvent_ne_zero_iff`, where the sizes of positive probability are those of the
   trees of nonzero weight) and `BGW.LocallyFinite.WalkLaw` (theorem
   `natCast_mul_bienaymeLaw_sizeEvent_eq_pi`, Kemperman's formula with the product measure, as in
-  `natCast_mul_partitionFunction_eq_pi`).
+  `natCast_mul_partitionFunction_eq_pi`). In v1.1.3, the module `BGW.Spine.SizeLocalLimit` (theorem
+  `bienaymeLaw_poisson_one_sizeEvent_toReal`) proves Borel's law for Poisson offspring of mean `1`,
+  and the module `BGW.LocallyFinite.SizeTailConditioning` (theorem
+  `bienaymeLaw_sizeGeEvent_ne_zero_of_exists_pos_degree`) proves `P(|T| ≥ n) ≠ 0` when `ν {0} ≠ 0`
+  and `ν` charges some `k ≥ 1`, through complete trees. The proof here uses generation sizes.
 -/
 
 public section
 
 open MeasureTheory ProbabilityTheory TauCeti
-open scoped ENNReal
+open scoped ENNReal NNReal Topology
 
 namespace MeasureTheory.Measure
 
@@ -113,6 +137,45 @@ theorem natCast_mul_partitionFunction_eq_pi (ν : Measure ℕ) [SigmaFinite ν] 
   -- The two sums range over the subtype and over the corresponding set of words.
   rfl
 
+/-- The form of `MeasureTheory.Measure.natCast_mul_partitionFunction_eq_pi` for an infinite sequence
+of independent numbers of law `ν`. -/
+theorem natCast_mul_partitionFunction_eq_infinitePi (ν : Measure ℕ) [IsProbabilityMeasure ν]
+    (n : ℕ) :
+    (n : ℝ≥0∞) * PlaneTree.partitionFunction (fun k ↦ ν {k}) n =
+      infinitePi (fun _ : ℕ ↦ ν) {x : ℕ → ℕ | ∑ i ∈ Finset.range n, x i + 1 = n} := by
+  rw [PlaneTree.mul_partitionFunction_eq_tsum_prod, infinitePi_setOf_sum_range_add_eq]
+
+/-- Let `x 0, x 1, …` be independent numbers of law `ν`, let `d` be a word and `n = d.length + m`.
+The probability that the sequence starts with `d`, given that the first `n` numbers add up to
+`n - 1`, multiplied by `n`, is the product of the masses of the letters of `d`, times the
+probability that the next `m` numbers complete the sum, divided by the partition function at size
+`n`. When the conditioning event has probability zero, both sides are zero, and so they are when `ν`
+is not a probability measure, by the convention for infinite products. -/
+theorem natCast_mul_cond_wordCylinder (ν : Measure ℕ) (d : List ℕ) (m : ℕ) :
+    ((d.length + m : ℕ) : ℝ≥0∞) * (infinitePi fun _ : ℕ ↦ ν)[|{x : ℕ → ℕ |
+        ∑ i ∈ Finset.range (d.length + m), x i + 1 = d.length + m}] (PiNat.wordCylinder d) =
+      (d.map fun k ↦ ν {k}).prod *
+          infinitePi (fun _ : ℕ ↦ ν)
+            {x : ℕ → ℕ | ∑ i ∈ Finset.range m, x i + (d.sum + 1) = d.length + m} /
+        PlaneTree.partitionFunction (fun k ↦ ν {k}) (d.length + m) := by
+  by_cases hν : IsProbabilityMeasure ν
+  swap
+  · -- the infinite product of measures that are not probability measures is zero by convention
+    simp [ProbabilityTheory.cond,
+      TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+        (μ := fun _ : ℕ ↦ ν) fun h ↦ hν (h 0)]
+  have hmeas : MeasurableSet {x : ℕ → ℕ |
+      ∑ i ∈ Finset.range (d.length + m), x i + 1 = d.length + m} :=
+    measurableSet_eq_fun (by fun_prop) measurable_const
+  rw [cond_apply hmeas, Set.inter_comm, infinitePi_wordCylinder_inter_setOf_sum_range_add_eq,
+    ← natCast_mul_partitionFunction_eq_infinitePi]
+  obtain hn | hn := eq_or_ne (d.length + m) 0
+  · obtain rfl : m = 0 := by omega
+    simp [hn]
+  · have hn' : ((d.length + m : ℕ) : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.2 hn
+    rw [ENNReal.mul_inv (.inl hn') (.inl (ENNReal.natCast_ne_top _)), mul_assoc,
+      ENNReal.mul_inv_cancel_left hn' (ENNReal.natCast_ne_top _), ENNReal.div_eq_inv_mul]
+
 /-- **Kemperman's formula.** For `n ≥ 1`, `n` times the probability that the BGW tree has `n`
 vertices is the probability that `n` independent offspring numbers add up to `n - 1`. The
 hypothesis excludes `n = 0`, where the left side is `0` and the right side is `1`. -/
@@ -120,13 +183,17 @@ theorem natCast_mul_bgwLaw_vertexCount (ν : Measure ℕ) [IsProbabilityMeasure 
     (hn : 1 ≤ n) :
     (n : ℝ≥0∞) * bgwLaw ν {T : LocallyFiniteTree | T.vertexCount = n} =
       ν.convolutionPower n {n - 1} := by
-  rw [bgwLaw_vertexCount, natCast_mul_partitionFunction_eq_pi,
-    ← (hasLaw_sum_pi_convolutionPower ν n).map_eq,
-    map_apply (Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i) (measurableSet_singleton _)]
-  congr 1
-  ext x
-  simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_singleton_iff]
-  omega
+  rw [← bgwForestLaw_one_preimage]
+  simpa using natCast_mul_bgwForestLaw_sum_vertexCount ν hn
+
+/-- **Kemperman's formula**, for real-valued probabilities: for `n ≥ 1`, `n P(|T| = n)` is the
+probability that `n` independent offspring numbers add up to `n - 1`. -/
+theorem natCast_mul_measureReal_bgwLaw_vertexCount (ν : Measure ℕ) [IsProbabilityMeasure ν] {n : ℕ}
+    (hn : 1 ≤ n) :
+    n * (bgwLaw ν).real {T : LocallyFiniteTree | T.vertexCount = n} =
+      (ν.convolutionPower n).real {n - 1} := by
+  rw [measureReal_def, measureReal_def, ← natCast_mul_bgwLaw_vertexCount ν hn, ENNReal.toReal_mul,
+    ENNReal.toReal_natCast]
 
 /-- **Kemperman's formula**, as a finite sum: for `n ≥ 1`, `n` times the probability that the BGW
 tree has `n` vertices is the sum of `∏ i, ν {x i}` over the words `x` of `n` numbers adding up to
@@ -199,6 +266,18 @@ theorem bgwLaw_geometricMeasure_vertexCount {p : unitInterval} (hp : p ≠ 0) {n
     PlaneTree.partitionFunction_one hn]
   ring
 
+/-- **Borel's law.** With Poisson offspring of mean `c`, the BGW tree has `n ≥ 1` vertices with
+probability `e^{-cn} (cn)^(n - 1) / n!`. The hypothesis excludes `n = 0`, where the left side is `0`
+and the right side is `1`. For `c = 0` the tree has one vertex: the right side is `1` at `n = 1` and
+`0` for `n ≥ 2`. -/
+theorem bgwLaw_poissonMeasure_vertexCount (c : ℝ≥0) {n : ℕ} (hn : 1 ≤ n) :
+    bgwLaw (poissonMeasure c) {T : LocallyFiniteTree | T.vertexCount = n} =
+      ENNReal.ofReal (Real.exp (-(n * c)) * (n * c) ^ (n - 1) / n.factorial) := by
+  -- the number of vertices is the total progeny of the process of generation sizes
+  have h := isGaltonWatson_generationSize (poissonMeasure c)
+  simpa only [Probability.totalProgeny_def, ← LocallyFiniteTree.vertexCount_eq_tsum_generationSize]
+    using h.measure_totalProgeny_eq_of_poissonMeasure hn
+
 /-- The BGW tree has `n` vertices with positive probability exactly when there are `n` values
 charged by `ν` whose sum plus one is `n`. For `n = 0` both sides are false. -/
 theorem bgwLaw_vertexCount_ne_zero_iff (ν : Measure ℕ) [IsProbabilityMeasure ν] {n : ℕ} :
@@ -213,16 +292,29 @@ theorem bgwLaw_vertexCount_ne_zero_iff (ν : Measure ℕ) [IsProbabilityMeasure 
     tsum_eq_zero_iff]
   simp [Finset.prod_eq_zero_iff]
 
+/-- A finite tree has a leaf, so the BGW tree has `n` vertices with probability `0` when the
+offspring law does not charge `0`. -/
+theorem bgwLaw_vertexCount_eq_zero_of_apply_zero {ν : Measure ℕ} [IsProbabilityMeasure ν]
+    (h0 : ν {0} = 0) (n : ℕ) :
+    bgwLaw ν {T : LocallyFiniteTree | T.vertexCount = n} = 0 := by
+  by_contra h
+  obtain ⟨x, hx, hxν⟩ := (bgwLaw_vertexCount_ne_zero_iff ν).1 h
+  have hle : ∑ _i : Fin n, 1 ≤ ∑ i, x i :=
+    Finset.sum_le_sum fun i _ ↦ Nat.one_le_iff_ne_zero.2 fun hi ↦ hxν i (hi ▸ h0)
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_one] at hle
+  omega
+
 /-- **The span condition, necessity.** If the BGW tree has `n` vertices with positive probability,
-then `n ≡ 1` modulo the span of the offspring law (Janson, Corollary 14.6). -/
-theorem modEq_offspringSpan_of_bgwLaw_vertexCount_ne_zero {ν : Measure ℕ}
-    [IsProbabilityMeasure ν] {n : ℕ}
+then `n ≡ 1` modulo the span of the offspring law (Janson, Corollary 14.6). When `ν` is not a
+probability measure, `bgwLaw ν` is the zero measure and the hypothesis fails. -/
+theorem modEq_offspringSpan_of_bgwLaw_vertexCount_ne_zero {ν : Measure ℕ} {n : ℕ}
     (h : bgwLaw ν {T : LocallyFiniteTree | T.vertexCount = n} ≠ 0) :
     n ≡ 1 [MOD ν.offspringSpan] := by
-  obtain ⟨x, hx, hν⟩ := (bgwLaw_vertexCount_ne_zero_iff ν).1 h
-  have hdvd : ν.offspringSpan ∣ ∑ i, x i := Finset.dvd_sum fun i _ ↦ offspringSpan_dvd (hν i)
-  rw [← hx]
-  simpa using (Nat.modEq_zero_iff_dvd.2 hdvd).add_right 1
+  have : IsProbabilityMeasure ν := by
+    by_contra hν
+    simp [bgwLaw_of_not_isProbabilityMeasure hν] at h
+  rw [bgwLaw_vertexCount] at h
+  exact PlaneTree.modEq_one_of_partitionFunction_ne_zero (fun _ hk ↦ offspringSpan_dvd hk) h
 
 /-- **The span condition, sufficiency.** If `ν {0} ≠ 0`, then the BGW tree has `d * j + 1` vertices
 with positive probability for all large `j`, where `d` is the span of the offspring law `ν`
@@ -240,5 +332,40 @@ theorem eventually_bgwLaw_vertexCount_ne_zero {ν : Measure ℕ} [IsProbabilityM
   rw [h, mul_zero, Nat.add_sub_cancel] at hK
   rw [convolutionPower_one, add_zero, ← hK] at hle
   exact mul_ne_zero hj h0 (nonpos_iff_eq_zero.1 hle)
+
+/-- When the BGW tree is almost surely finite, its large sizes of positive probability are among the
+numbers `d * j + 1` with `j` large, where `d` is the span of the offspring law `ν`. So a limit along
+`j ↦ d * j + 1` is a limit along all sizes of positive probability. The tree has to be finite: an
+infinite size of positive probability is not of this form. -/
+theorem nhds_top_inf_principal_bgwLaw_vertexCount_ne_zero_le_map {ν : Measure ℕ}
+    (hfin : ∀ᵐ T ∂bgwLaw ν, T.IsFinite) :
+    𝓝 (⊤ : ℕ∞) ⊓ Filter.principal {n | bgwLaw ν {T : LocallyFiniteTree | T.vertexCount = n} ≠ 0} ≤
+      Filter.map (fun j : ℕ ↦ ((ν.offspringSpan * j + 1 : ℕ) : ℕ∞)) Filter.atTop := by
+  by_cases hν : IsProbabilityMeasure ν
+  swap
+  · simp [bgwLaw_of_not_isProbabilityMeasure hν]
+  intro S hS
+  obtain ⟨J, hJ⟩ := Filter.mem_atTop_sets.1 (Filter.mem_map.1 hS)
+  rw [Filter.mem_inf_principal]
+  filter_upwards [lt_mem_nhds (ENat.natCast_lt_top (ν.offspringSpan * J + 1))] with n hn hn0
+  induction n with
+  | top =>
+    refine absurd ?_ hn0
+    simpa [← LocallyFiniteTree.vertexCount_ne_top_iff, ae_iff] using hfin
+  | coe n =>
+    have hlt := Nat.cast_lt.1 hn
+    obtain ⟨j, hj⟩ := (Nat.modEq_iff_dvd' (by omega)).1
+      (modEq_offspringSpan_of_bgwLaw_vertexCount_ne_zero hn0).symm
+    obtain rfl : n = ν.offspringSpan * j + 1 := by omega
+    exact hJ j (Nat.lt_of_mul_lt_mul_left (Nat.lt_of_add_lt_add_right hlt)).le
+
+/-- If the offspring mean is not zero, then the BGW tree has at least `n` vertices with positive
+probability, for every `n`. The mean may be infinite. For the point mass at `0` the tree has one
+vertex. -/
+theorem bgwLaw_setOf_le_vertexCount_ne_zero {ν : Measure ℕ} [IsProbabilityMeasure ν]
+    (hm : ν.offspringMean ≠ 0) (n : ℕ) :
+    bgwLaw ν {T : LocallyFiniteTree | (n : ℕ∞) ≤ T.vertexCount} ≠ 0 := fun h ↦
+  hm (bgwLaw_setOf_generationSize_ne_zero_eq_zero_iff.1 (measure_mono_null (fun _ hT ↦
+    (LocallyFiniteTree.lt_vertexCount_of_generationSize_ne_zero hT).le) h)).2
 
 end MeasureTheory.Measure
