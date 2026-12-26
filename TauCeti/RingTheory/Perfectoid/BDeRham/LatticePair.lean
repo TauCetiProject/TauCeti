@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.LatticePair.Dual
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Ainf
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 /-!
 # Étale and de Rham lattice pairs
