@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Calculus.FDeriv.Prod
-import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
@@ -241,13 +241,8 @@ theorem eulerLagrange_deriv_iff_of_comp [CompleteSpace E] (hq : ∀ᶠ s in 𝓝
         (fderiv ℝ (fun y ↦ L t (y, deriv q t)) (q t)) t ↔
       HasDerivAt (fun s ↦ fderiv ℝ (fun u ↦ L' s (φ (q s), u)) (deriv (fun r ↦ φ (q r)) s))
         (fderiv ℝ (fun y ↦ L' t (y, deriv (fun r ↦ φ (q r)) t)) (φ (q t))) t := by
-  -- Near `t`, the velocity of `φ ∘ q` is `Dφ_q q'`.
-  have hφq : ∀ᶠ s in 𝓝 t, DifferentiableAt ℝ φ (q s) :=
-    hq.self_of_nhds.continuousAt.eventually
-      ((hφ.eventually (by simp)).mono fun _ h ↦ h.differentiableAt (by norm_num))
-  have hvel : ∀ᶠ s in 𝓝 t, deriv (fun r ↦ φ (q r)) s = fderiv ℝ φ (q s) (deriv q s) := by
-    filter_upwards [hq, hφq] with s hs hs'
-    exact (hs'.hasFDerivAt.comp_hasDerivAt s hs.hasDerivAt).deriv
+  have hvel : ∀ᶠ s in 𝓝 t, deriv (fun r ↦ φ (q r)) s = fderiv ℝ φ (q s) (deriv q s) :=
+    (hφ.of_le one_le_two).eventually_deriv_comp_eq_fderiv hq
   have hmom : (fun s ↦ fderiv ℝ (fun u ↦ L' s (φ (q s), u)) (deriv (fun r ↦ φ (q r)) s)) =ᶠ[𝓝 t]
       fun s ↦ fderiv ℝ (fun u ↦ L' s (φ (q s), u)) (fderiv ℝ φ (q s) (deriv q s)) :=
     hvel.mono fun s hs ↦ congrArg (fderiv ℝ fun u ↦ L' s (φ (q s), u)) hs

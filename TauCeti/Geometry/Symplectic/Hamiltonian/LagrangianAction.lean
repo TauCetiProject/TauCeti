@@ -82,6 +82,8 @@ regularity of the curve as a field, follows the Riemannian first variation of en
 
 ## Main results
 
+* `TauCeti.contDiffAt_jointMomentum`: joint regularity of the momentum in time, position and
+  velocity from one additional derivative of the Lagrangian.
 * `TauCeti.contDiffAt_momentum`, `TauCeti.continuousAt_force`: regularity of the momentum along a
   `C²` curve and of the force along a `C¹` curve.
 * `TauCeti.hasDerivAt_lagrangian_variation`: the derivative of the action density at one time
@@ -148,14 +150,23 @@ section Curve
 
 variable {L : ℝ → E × E → ℝ} {q : ℝ → E} {t : ℝ}
 
+/-- If `L` is jointly `Cⁿ` at a point and `m + 1 ≤ n`, its momentum is `Cᵐ` there
+in time, position and velocity together. -/
+theorem contDiffAt_jointMomentum {x v : E} {m n : WithTop ℕ∞}
+    (hL : ContDiffAt ℝ n (uncurry L) (t, x, v)) (hmn : m + 1 ≤ n) :
+    ContDiffAt ℝ m (fun z : ℝ × E × E ↦ fderiv ℝ (fun u ↦ L z.1 (z.2.1, u)) z.2.2)
+      (t, x, v) :=
+  ContDiffAt.fderiv (f := fun z u ↦ L z.1 (z.2.1, u))
+    (hL.comp ((t, x, v), v)
+      (contDiffAt_fst.fst.prodMk (contDiffAt_fst.snd.fst.prodMk contDiffAt_snd)))
+    contDiffAt_snd.snd hmn
+
 /-- Along a `C²` curve, where `L` is `C²`, the momentum `t ↦ ∂_v L(t, q, q')` is `C¹`. -/
 theorem contDiffAt_momentum (hq : ContDiffAt ℝ 2 q t)
     (hL : ContDiffAt ℝ 2 (uncurry L) (t, (q t, deriv q t))) :
-    ContDiffAt ℝ 1 (fun r ↦ fderiv ℝ (fun u ↦ L r (q r, u)) (deriv q r)) t := by
-  refine ContDiffAt.fderiv (f := fun r u ↦ L r (q r, u)) ?_
-    (hq.derivWithin le_rfl) le_rfl
-  exact hL.comp (t, deriv q t)
-    (contDiffAt_fst.prodMk ((hq.comp _ contDiffAt_fst).prodMk contDiffAt_snd))
+    ContDiffAt ℝ 1 (fun r ↦ fderiv ℝ (fun u ↦ L r (q r, u)) (deriv q r)) t :=
+  (contDiffAt_jointMomentum hL le_rfl).comp (f := fun r ↦ (r, q r, deriv q r)) t
+    (contDiffAt_id.prodMk ((hq.of_le one_le_two).prodMk (hq.derivWithin le_rfl)))
 
 /-- Along a `C¹` curve, where `L` is `C¹`, the force `t ↦ ∂_q L(t, q, q')` is continuous. -/
 theorem continuousAt_force (hq : ContDiffAt ℝ 1 q t)

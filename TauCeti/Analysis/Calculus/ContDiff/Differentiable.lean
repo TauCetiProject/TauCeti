@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
+import Mathlib.Analysis.Calculus.Deriv.Comp
 
 /-!
 # Differentiability of `C^n` maps
@@ -30,6 +31,8 @@ notions agree.
   `DifferentiableWithinAt` eventually in `𝓝[insert x s] x`.
 * `ContDiffAt.eventually_differentiableAt`: `C^n` at `x` (`1 ≤ n`) implies `DifferentiableAt`
   eventually in `𝓝 x`.
+* `ContDiffAt.eventually_deriv_comp_eq_fderiv`: near `t`, the velocity of a composed curve
+  is the differential of the outer map applied to the velocity of the inner curve.
 * `ContDiffAt.differentiableAt_deriv_two`: the derivative of a function of one variable that is
   `C²` at `x` is differentiable at `x`.
 * `ContDiffAt.continuousAt_deriv`: the derivative of a function of one variable that is `C^n` at
@@ -66,6 +69,16 @@ theorem ContDiffWithinAt.eventually_differentiableWithinAt
 theorem ContDiffAt.eventually_differentiableAt (hf : ContDiffAt 𝕜 n f x) (hn : 1 ≤ n) :
     ∀ᶠ y in 𝓝 x, DifferentiableAt 𝕜 f y :=
   ((hf.of_le hn).eventually (by simp)).mono fun _ hy ↦ hy.differentiableAt_one
+
+/-- If `f` is `C¹` at `q t` and `q` is differentiable near `t`, then near `t` the
+derivative of `f ∘ q` is the differential of `f` applied to the derivative of `q`. -/
+theorem ContDiffAt.eventually_deriv_comp_eq_fderiv {q : 𝕜 → E} {t : 𝕜}
+    (hf : ContDiffAt 𝕜 1 f (q t)) (hq : ∀ᶠ s in 𝓝 t, DifferentiableAt 𝕜 q s) :
+    deriv (f ∘ q) =ᶠ[𝓝 t] fun s ↦ fderiv 𝕜 f (q s) (deriv q s) := by
+  have hfq : ∀ᶠ s in 𝓝 t, DifferentiableAt 𝕜 f (q s) :=
+    hq.self_of_nhds.continuousAt.eventually (hf.eventually_differentiableAt le_rfl)
+  filter_upwards [hq, hfq] with s hs hs'
+  exact fderiv_comp_deriv s hs' hs
 
 /-- The derivative of a function of one variable that is `C²` at `x` is differentiable at `x`. -/
 theorem ContDiffAt.differentiableAt_deriv_two {f : 𝕜 → F} {x : 𝕜} (hf : ContDiffAt 𝕜 2 f x) :
