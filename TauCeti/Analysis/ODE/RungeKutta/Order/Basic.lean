@@ -36,7 +36,9 @@ scalar equations some order conditions coincide, from order four on for autonomo
 The two notions are related through the row-sum condition `c i = ∑ j, A i j`: under it, a
 non-autonomous equation `y' = f(t, y)` becomes the autonomous system `(t, y)' = (1, f(t, y))`,
 whose Runge–Kutta step reproduces the non-autonomous one, so the local and the autonomous orders
-coincide.
+coincide. The stages of the autonomous system are described by
+`TauCeti.ButcherTableau.isStage_autonomous_iff` and its solutions by
+`TauCeti.eventually_hasDerivAt_autonomous`.
 
 ## Main declarations
 
@@ -54,9 +56,6 @@ coincide.
   space, not only on `ℝ^d`.
 * `TauCeti.ButcherTableau.HasLocalOrder.hasAutonomousOrder`: local order implies autonomous
   order.
-* `TauCeti.ButcherTableau.isStage_autonomous_iff`: under `c i = ∑ j, A i j`, the stages of the
-  autonomous system `(t, y)' = (1, f(t, y))`. Its solutions are described by
-  `TauCeti.eventually_hasDerivAt_autonomous`.
 * `TauCeti.ButcherTableau.hasLocalOrder_iff_hasAutonomousOrder`: under `c i = ∑ j, A i j` the
   local and the autonomous order coincide.
 * `TauCeti.ButcherTableau.hasLocalOrder_one_iff`,
@@ -206,18 +205,6 @@ theorem HasAutonomousOrder.isBigO {p : ℕ} (hT : T.HasAutonomousOrder p) {F : T
     ContinuousLinearEquiv.symm_apply_apply]
 
 /-! ### Local and autonomous order -/
-
-/-- **The stages of the autonomous form.** Under the row-sum condition `c i = ∑ j, A i j`, the
-vectors `(1, k i)` solve the stage equations of the autonomous system `(t, y)' = (1, f(t, y))` from
-`(t, y)` exactly when the `k i` solve those of `y' = f(t, y)`. -/
-theorem isStage_autonomous_iff {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (hc : ∀ i, T.c i = ∑ j, T.A i j) {f : ℝ → E → E} {t t' h : ℝ} {y : E} {k : Fin s → E} :
-    T.IsStage (fun _ z ↦ ((1 : ℝ), uncurry f z)) t' (t, y) h (fun i ↦ ((1 : ℝ), k i)) ↔
-      T.IsStage f t y h k := by
-  have hz (i : Fin s) : (t, y) + h • ∑ j, T.A i j • ((1 : ℝ), k j) =
-      (t + T.c i * h, y + h • ∑ j, T.A i j • k j) := by
-    ext <;> simp [Prod.fst_sum, Prod.snd_sum, hc i, mul_comm]
-  simp only [isStage_iff, hz, uncurry_apply_pair, Prod.mk.injEq, true_and]
 
 /-- **Autonomous order implies local order under the row-sum condition.** If `c i = ∑ j, A i j`
 for every stage, the non-autonomous equation `y' = f(t, y)` becomes the autonomous system
