@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Hom
 public import Mathlib.Algebra.Group.Finsupp
 public import Mathlib.Algebra.GroupWithZero.Regular
+public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.GroupTheory.Index
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
@@ -70,6 +71,8 @@ difference in a domain is replaced by cancellation of a regular difference.
   `TauCeti.bijective_of_injective_to_monoidHom`: a finite monoid `G` has finitely many
   homomorphisms into a domain `M`, at most `#G` of them, and any injective map from `G` into
   `G →* N` for a monoid `N` embedding multiplicatively into `M` is bijective.
+* `MonoidAlgebra.eq_of_forall_lift_flip_eq`: for a pairing `P : G →* X →* A` into a domain with
+  `P` injective, an element `∑ a_g g` of `R[G]` is determined by the sums `∑ a_g P(g, x)`.
 * `MonoidHom.index_ker_le_index`: for a pairing `A →* (B →* Mˣ)` into the units of a domain whose
   characters are all trivial on a normal subgroup `K` of the finite group `B`, the kernel has index
   at most `[B : K]`.
@@ -183,6 +186,20 @@ theorem bijective_of_injective_to_monoidHom {G N M : Type*} [MulOneClass G] [Fin
     ((Nat.card_le_card_of_injective _ hpost).trans (natCard_monoidHom_le G M))
 
 end TauCeti
+
+/-- **A separating pairing determines the elements of a monoid algebra.** Let `P : G →* X →* A` be
+a pairing with values in a domain `A`, such that distinct elements of `G` give distinct
+homomorphisms `X →* A`. An element `∑ a_g g` of `R[G]` is determined by the sums `∑ a_g P(g, x)`
+for `x` in `X`. -/
+theorem MonoidAlgebra.eq_of_forall_lift_flip_eq {R A G X : Type*} [CommRing R] [CommRing A]
+    [IsDomain A] [Algebra R A] [FaithfulSMul R A] [Monoid G] [MulOneClass X] {P : G →* X →* A}
+    (hP : Function.Injective P) {a b : MonoidAlgebra R G}
+    (h : ∀ x, MonoidAlgebra.lift R A G (P.flip x) a = MonoidAlgebra.lift R A G (P.flip x) b) :
+    a = b := by
+  have hli : LinearIndependent R fun g ↦ (P g : X → A) :=
+    ((linearIndependent_monoidHom X A).comp P hP).restrict_scalars' R
+  refine MonoidAlgebra.coeff_injective (hli (funext fun x ↦ ?_))
+  simpa [MonoidAlgebra.lift_apply, Finsupp.linearCombination_apply, Finsupp.sum] using h x
 
 namespace MonoidHom
 
