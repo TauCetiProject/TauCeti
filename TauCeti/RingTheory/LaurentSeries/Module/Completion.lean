@@ -283,15 +283,6 @@ theorem projection_baseChange_jetLimitπ (a : ℤ) {m n : ℕ} (hmn : m ≤ n)
   rw [jetLimitπ_eq_limπ, jetLimitπ_eq_limπ]
   exact h
 
-/-- A lift into the limit has the prescribed tensor components. -/
-@[simp]
-theorem jetLimitπ_limLift (a : ℤ) {P : Type*} [AddCommGroup P] [Module A P]
-    (f : ∀ n : ℕ, P →ₗ[A] (baseChangeJetTower R V A a).obj (op n))
-    (hf : ∀ n, (baseChangeJetTower R V A a).transition n ∘ₗ f (n + 1) = f n)
-    (x : P) (n : ℕ) :
-    jetLimitπ R V A a n ((baseChangeJetTower R V A a).limLift f hf x) = f n x :=
-  (jetLimitπ_apply R V A a n _).trans ((baseChangeJetTower R V A a).coe_limLift_apply f hf x n)
-
 /-- Assemble a compatible family of maps into the finite tensor products. -/
 noncomputable def jetLimitLift (a : ℤ) {P : Type*} [AddCommGroup P] [Module A P]
     (f : ∀ n : ℕ, P →ₗ[A] A ⊗[R] latticeQuotient R V a (a + n))
@@ -306,7 +297,7 @@ theorem jetLimitπ_jetLimitLift (a : ℤ) {P : Type*} [AddCommGroup P] [Module A
     (hf : ∀ n, (baseChangeJetTower R V A a).transition n ∘ₗ f (n + 1) = f n)
     (x : P) (n : ℕ) :
     jetLimitπ R V A a n (jetLimitLift R V A a f hf x) = f n x :=
-  jetLimitπ_limLift R V A a f hf x n
+  (jetLimitπ_apply R V A a n _).trans ((baseChangeJetTower R V A a).coe_limLift_apply f hf x n)
 
 private theorem projection_baseChange_jet (a : ℤ) (n : ℕ)
     (x : powerSeriesLattice A (A ⊗[R] V) a) :
