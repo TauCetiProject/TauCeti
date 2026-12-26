@@ -71,16 +71,6 @@ theorem rank_hadamard_le (A B : Matrix m n K) : (A ⊙ B).rank ≤ A.rank * B.ra
   refine (rank_mul_le_left _ _).trans ((rank_le_card_width _).trans ?_)
   simp
 
-/-- There are `r (r + 1) / 2` pairs `(a, b)` in `Fin r` with `a ≤ b`: the `r` diagonal pairs and
-the pairs with `a < b`. -/
-private theorem two_mul_card_fin_sum_lt (r : ℕ) :
-    2 * Fintype.card (Fin r ⊕ {p : Fin r × Fin r // p.1 < p.2}) = r * (r + 1) := by
-  have hcard : Fintype.card (Fin r ⊕ {p : Fin r × Fin r // p.1 < p.2}) = (r + 1).choose 2 := by
-    rw [Fintype.card_sum, Fintype.card_subtype, Fintype.card_product_filter_lt, Fintype.card_fin,
-      Nat.choose_succ_succ, Nat.choose_one_right]
-  rw [hcard, Nat.choose_two_right, Nat.add_sub_cancel, mul_comm (r + 1),
-    Nat.mul_div_cancel' (Nat.even_mul_succ_self r).two_dvd]
-
 /-- **The rank of an entrywise square.** Over a field, for a matrix with finitely many columns,
 `2 rk (A ⊙ A) ≤ rk A (rk A + 1)`. -/
 theorem two_mul_rank_hadamard_self_le (A : Matrix m n K) :
@@ -101,7 +91,7 @@ theorem two_mul_rank_hadamard_self_le (A : Matrix m n K) :
   calc 2 * (A ⊙ A).rank ≤ 2 * Fintype.card S := by
         rw [h]
         exact Nat.mul_le_mul_left _ ((rank_mul_le_left _ _).trans (rank_le_card_width _))
-    _ = A.rank * (A.rank + 1) := two_mul_card_fin_sum_lt A.rank
+    _ = A.rank * (A.rank + 1) := TauCeti.two_mul_card_fin_sum_finStrictUpper A.rank
 
 /-- **The absolute bound.** If a square matrix of rank at most `d` has an invertible entrywise
 square, then it has at most `(d + 1).choose 2` rows. This is the step of the absolute bound of
@@ -203,7 +193,7 @@ theorem two_mul_card_le_rank_mul_of_mul_diagonal_mul_transpose (A : Matrix m n K
   have hle := rank_le_card_height M
   rw [(rank_eq_card_iff_mulVec_injective M).2 hinj] at hle
   calc 2 * Fintype.card n ≤ 2 * Fintype.card S := Nat.mul_le_mul_left _ hle
-    _ = A.rank * (A.rank + 1) := two_mul_card_fin_sum_lt A.rank
+    _ = A.rank * (A.rank + 1) := TauCeti.two_mul_card_fin_sum_finStrictUpper A.rank
 
 end Injective
 

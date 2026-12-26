@@ -178,24 +178,24 @@ theorem closure_openChamber [TopologicalSpace V] [ContinuousAdd V] [ContinuousSM
   exact mem_closure_of_tendsto h (eventually_nhdsWithin_of_forall fun t ht ↦
     add_smul_mem_openChamber hx hx₀ ht)
 
-/-- **The points of a convex set off its walls are dense in it.** Let `K` be a convex subset of
-the closed chamber of `x₀`, and let `s` be a set of indices `i` such that `α i` vanishes neither at
-`x₀` nor on all of `K`. Then the points of `K` in the open chamber of `x₀` for the forms `α i`,
-`i ∈ s`, are dense in `K`. -/
-theorem _root_.Convex.subset_closure_inter_openChamber [Finite ι] [TopologicalSpace V]
-    [ContinuousAdd V] [ContinuousSMul ℝ V] {K : Set V} (hK : Convex ℝ K)
-    (hKC : K ⊆ closedChamber α x₀) {s : Set ι} (hs : ∀ i ∈ s, (∃ q ∈ K, α i q ≠ 0) ∧ α i x₀ ≠ 0) :
+/-- **The points of a convex set off its walls are dense in it.** Let `s` be a finite set of
+indices, let `K` be a convex subset of the closed chamber of `x₀` for the forms `α i`, `i ∈ s`,
+and suppose that for each `i ∈ s` the form `α i` vanishes neither at `x₀` nor on all of `K`. Then
+the points of `K` in the open chamber of `x₀` for these forms are dense in `K`. -/
+theorem _root_.Convex.subset_closure_inter_openChamber [TopologicalSpace V] [ContinuousAdd V]
+    [ContinuousSMul ℝ V] {K : Set V} (hK : Convex ℝ K) {s : Set ι} [Finite s]
+    (hKC : K ⊆ closedChamber (fun i : s ↦ α i) x₀)
+    (hs : ∀ i ∈ s, (∃ q ∈ K, α i q ≠ 0) ∧ α i x₀ ≠ 0) :
     K ⊆ closure (K ∩ openChamber (fun i : s ↦ α i) x₀) := by
   intro k hk
   -- A point `c` of `K` off every wall `ker α i`, `i ∈ s`, lies in the open chamber.
   obtain ⟨c, hcK, hc₀⟩ := hK.exists_mem_zero_iff_forall ⟨k, hk⟩
-    (fun i : s ↦ (-(α i x₀ • α i)).toAffineMap) fun i x hx ↦ by
-      simpa [mul_comm] using mem_closedChamber.1 (hKC hx) i
+    (fun i : s ↦ (α i).toAffineMap)
   have hc (i : s) : 0 < α i c * α i x₀ := by
     obtain ⟨q, hqK, hq⟩ := (hs i i.property).1
-    refine (mem_closedChamber.1 (hKC hcK) i).lt_of_ne fun h ↦
-      mul_ne_zero (hs i i.property).2 hq ?_
-    simpa using (hc₀ i).1 (by simpa [mul_comm] using h.symm) q hqK
+    refine (mem_closedChamber.1 (hKC hcK) i).lt_of_ne' (mul_ne_zero (fun h ↦ hq ?_)
+      (hs i i.property).2)
+    simpa using (hc₀ i).1 (by simpa using h) q hqK
   -- The open segment from `k` to `c` lies in `K` and in the open chamber, and accumulates at `k`.
   refine closure_mono ?_ (segment_subset_closure_openSegment (left_mem_segment ℝ k c))
   rintro _ ⟨a, b, ha, hb, hab, rfl⟩

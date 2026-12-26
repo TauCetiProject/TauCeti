@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.DotAction
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Dot.Action
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType.Weyl
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction.Lattice
 

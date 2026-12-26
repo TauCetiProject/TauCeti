@@ -426,12 +426,25 @@ theorem ricciTensor_def (x : M) :
       (CovariantDerivative.leviCivitaConnection I M).ricciTensor x :=
   (rfl)
 
+variable {g} in
+/-- A metric of constant curvature `k` has Ricci tensor `(dim - 1) k` times its inner product. -/
+theorem IsConstantCurvatureTensor.ricciTensor_eq_smul_inner {k : ℝ}
+    (hk : g.IsConstantCurvatureTensor k) (x : M) :
+    letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+    (CovariantDerivative.leviCivitaConnection I M).ricciTensor x =
+      (((Module.finrank ℝ E : ℝ) - 1) * k) • innerₗ (TangentSpace I x) := by
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  rw [CovariantDerivative.ricciTensor_eq_of_curvatureTensor_eq_smul_inner_sub
+    (CovariantDerivative.leviCivitaConnection I M) x k (hk.curvatureTensor_eq g k x),
+    TauCeti.finrank_tangentSpace]
+
 /-- The Ricci tensor of a smooth metric as a smooth bilinear section. -/
 def ricciBilinearSection :
     TauCeti.Manifold.BilinearSection I E (TangentSpace I : M → Type _) ℝ ∞ := by
   letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
   refine ⟨fun x ↦ (g.ricciTensor x).toContinuousBilinearMap, ?_⟩
-  simpa only [ricciTensor_def] using (leviCivitaConnection I M).contMDiff_ricciTensor
+  simpa only [ricciTensor_def] using
+    (CovariantDerivative.leviCivitaConnection I M).contMDiff_ricciTensor
 
 /-- Evaluating the smooth Ricci section gives the Ricci tensor on the fibre. -/
 @[simp]
@@ -444,7 +457,7 @@ theorem ricciBilinearSection_comm (x : M) (u v : TangentSpace I x) :
     g.ricciBilinearSection x u v = g.ricciBilinearSection x v u := by
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
   simp only [ricciBilinearSection_apply, ricciTensor_def]
-  exact IsMetricCompatible.ricciTensor_comm (cov := leviCivitaConnection I M)
+  exact IsMetricCompatible.ricciTensor_comm (cov := CovariantDerivative.leviCivitaConnection I M)
     (isMetricCompatible_leviCivitaConnection I)
     (torsion_leviCivitaConnection_eq_zero I) x u v
 

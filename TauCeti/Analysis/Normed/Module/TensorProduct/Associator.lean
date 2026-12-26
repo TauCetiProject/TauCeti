@@ -345,37 +345,35 @@ private theorem apply_contractStrongDual_assocAux
 
 /-- The norm of `v ∈ (E ⊗ε F) ⊗ε G` is at most `C` iff all pairings of `v` with functionals of
 norm at most one on the three factors are bounded by `C`. -/
-private theorem norm_le_iff_forall_left {v : InjectiveTensor 𝕜 (InjectiveTensor 𝕜 E F) G} {C : ℝ}
-    (hC : 0 ≤ C) :
+private theorem norm_le_iff_forall_left {v : InjectiveTensor 𝕜 (InjectiveTensor 𝕜 E F) G} {C : ℝ} :
     ‖v‖ ≤ C ↔ ∀ (f : StrongDual 𝕜 E) (g : StrongDual 𝕜 F) (h : StrongDual 𝕜 G),
       ‖f‖ ≤ 1 → ‖g‖ ≤ 1 → ‖h‖ ≤ 1 →
         ‖g (TensorProduct.contractStrongDual 𝕜 E F (TensorProduct.contractStrongDual 𝕜 G _
           (TensorProduct.comm 𝕜 _ G v.toTensorProduct) h).toTensorProduct f)‖ ≤ C := by
   rw [norm_def, ← TensorProduct.injectiveSeminorm_comm,
-    TensorProduct.injectiveSeminorm_le_iff_forall_norm_contractStrongDual_le hC]
-  simp only [norm_def, TensorProduct.injectiveSeminorm_le_iff_forall_norm_le_one hC]
+    TensorProduct.injectiveSeminorm_le_iff_forall_norm_contractStrongDual_le]
+  simp only [norm_def, TensorProduct.injectiveSeminorm_le_iff_forall_norm_le_one]
   exact ⟨fun H f g h hf hg hh ↦ H h hh f g hf hg, fun H h hh f g hf hg ↦ H f g h hf hg hh⟩
 
 /-- The norm of `w ∈ E ⊗ε (F ⊗ε G)` is at most `C` iff all pairings of `w` with functionals of
 norm at most one on the three factors are bounded by `C`. -/
-private theorem norm_le_iff_forall_right {w : InjectiveTensor 𝕜 E (InjectiveTensor 𝕜 F G)} {C : ℝ}
-    (hC : 0 ≤ C) :
+private theorem norm_le_iff_forall_right {w : InjectiveTensor 𝕜 E (InjectiveTensor 𝕜 F G)} {C : ℝ} :
     ‖w‖ ≤ C ↔ ∀ (f : StrongDual 𝕜 E) (g : StrongDual 𝕜 F) (h : StrongDual 𝕜 G),
       ‖f‖ ≤ 1 → ‖g‖ ≤ 1 → ‖h‖ ≤ 1 →
         ‖h (TensorProduct.contractStrongDual 𝕜 F G (TensorProduct.contractStrongDual 𝕜 E _
           w.toTensorProduct f).toTensorProduct g)‖ ≤ C := by
-  rw [norm_def, TensorProduct.injectiveSeminorm_le_iff_forall_norm_contractStrongDual_le hC]
-  simp only [norm_def, TensorProduct.injectiveSeminorm_le_iff_forall_norm_le_one hC]
+  rw [norm_def, TensorProduct.injectiveSeminorm_le_iff_forall_norm_contractStrongDual_le]
+  simp only [norm_def, TensorProduct.injectiveSeminorm_le_iff_forall_norm_le_one]
   exact ⟨fun H f g h hf hg hh ↦ H f hf g h hg hh, fun H f hf g h hg hh ↦ H f g h hf hg hh⟩
 
 private theorem norm_assocAux (v : InjectiveTensor 𝕜 (InjectiveTensor 𝕜 E F) G) :
     ‖assocAux v‖ = ‖v‖ := by
-  refine le_antisymm ((norm_le_iff_forall_right (norm_nonneg v)).2 fun f g h hf hg hh ↦ ?_)
-    ((norm_le_iff_forall_left (norm_nonneg _)).2 fun f g h hf hg hh ↦ ?_)
+  refine le_antisymm (norm_le_iff_forall_right.2 fun f g h hf hg hh ↦ ?_)
+    (norm_le_iff_forall_left.2 fun f g h hf hg hh ↦ ?_)
   · rw [← apply_contractStrongDual_assocAux]
-    exact (norm_le_iff_forall_left (norm_nonneg v)).1 le_rfl f g h hf hg hh
+    exact norm_le_iff_forall_left.1 le_rfl f g h hf hg hh
   · rw [apply_contractStrongDual_assocAux]
-    exact (norm_le_iff_forall_right (norm_nonneg _)).1 le_rfl f g h hf hg hh
+    exact norm_le_iff_forall_right.1 le_rfl f g h hf hg hh
 
 variable (𝕜 E F G) in
 /-- Over `ℝ` and `ℂ`, the associativity isometry `(x ⊗ₜ y) ⊗ₜ z ↦ x ⊗ₜ (y ⊗ₜ z)` of iterated

@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import Mathlib.RingTheory.SimpleModule.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 import TauCeti.RingTheory.Length
-import TauCeti.RingTheory.OrderOfVanishing
+import TauCeti.RingTheory.OrderOfVanishing.Basic
 
 /-!
 # Orders of rational functions at codimension-one points

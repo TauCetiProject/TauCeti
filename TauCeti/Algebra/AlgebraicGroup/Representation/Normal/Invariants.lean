@@ -295,15 +295,9 @@ endomorphism. -/
 theorem endOfPoint_le_comap_basePointFixedSubmodule_baseChange (hI : I.IsNormal)
     (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
     (I.basePointFixedSubmodule M).baseChange R ≤
-      ((I.basePointFixedSubmodule M).baseChange R).comap (Comodule.endOfPoint M g.ofConv) := by
-  rw [Submodule.baseChange_eq_span]
-  refine Submodule.span_le.2 ?_
-  rintro _ ⟨m, hm, rfl⟩
-  rw [SetLike.mem_coe, Submodule.mem_comap, TensorProduct.mk_apply]
-  rw [Comodule.endOfPoint_tmul, one_smul,
-    Comodule.endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation]
-  exact Submodule.subset_span
-    ⟨_, basePointsRepresentation_mem_basePointFixedSubmodule hI g hm, rfl⟩
+      ((I.basePointFixedSubmodule M).baseChange R).comap (Comodule.endOfPoint M g.ofConv) :=
+  fun _ hx ↦ (Comodule.mapsTo_endOfPoint_baseChange_iff_basePointsRepresentation g _).mpr
+    (fun _ hm ↦ basePointsRepresentation_mem_basePointFixedSubmodule hI g hm) hx
 
 /-- Scalar-extension form of the stability of normal-subgroup fixed vectors. This is the shape
 needed by geometric point-separation criteria for promoting a submodule to a subcomodule. -/

@@ -35,6 +35,7 @@ four-point condition satisfied by real trees.
 * `Isometry.dist_apply_of_apply_zero` and `Isometry.range_subset_treeSegment`: in every metric
   space, an isometry `f : [0, d(a, b)] → T` from `a` to `b` sends `s` to the point of
   `treeSegment a b` at distance `s` from `a`.
+* `Real.treeSegment_eq_uIcc`: the segments of `ℝ` are the closed intervals.
 * `TauCeti.IsRealTree.range_eq_treeSegment`: the range of the isometry from `a` to `b` is
   `treeSegment a b`.
 * `TauCeti.IsRealTree.exists_path_injective_range_eq` and
@@ -178,6 +179,12 @@ theorem treeSegment_self (a : T) : treeSegment a a = {a} := by
     exact dist_eq_zero.1 (by linarith [dist_nonneg (x := a) (y := x), dist_comm a x])
   · rintro rfl
     simp
+
+/-- The segments of the real line are the closed intervals. -/
+@[simp]
+theorem _root_.Real.treeSegment_eq_uIcc (a b : ℝ) : treeSegment a b = uIcc a b := by
+  ext x
+  rw [mem_treeSegment, dist_add_dist_eq_iff, ← mem_segment_iff_wbtw, segment_eq_uIcc]
 
 /-- A point of `[[a, b]]` lies at distance at most `d(a, b)` from `a`. -/
 theorem dist_le_of_mem_treeSegment {a b x : T} (hx : x ∈ treeSegment a b) :

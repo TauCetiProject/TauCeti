@@ -40,6 +40,7 @@ the corresponding constructions on the rings themselves.
 ## Main definitions
 
 * `ModP.map p f : ModP A p →+* ModP B p`: reduction modulo `p` of a ring homomorphism.
+* `ModP.mapAddMonoidHom p f : ModP A p →+ ModP B p`: reduction modulo `p` of an additive map.
 * `PreTilt.map p f : PreTilt A p →+* PreTilt B p`: the induced homomorphism of tilts.
 * `PreTilt.mapEquiv p e : PreTilt A p ≃+* PreTilt B p`: the induced isomorphism of tilts, for a
   ring isomorphism `e`.
@@ -102,6 +103,39 @@ theorem map_id : map p (RingHom.id A) = RingHom.id (ModP A p) :=
 
 theorem map_comp (g : B →+* C) (f : A →+* B) : map p (g.comp f) = (map p g).comp (map p f) :=
   Ideal.Quotient.ringHom_ext <| RingHom.ext fun a ↦ by simp
+
+/-- The reduction modulo `p` of a surjective ring homomorphism is surjective. -/
+theorem map_surjective {f : A →+* B} (hf : Function.Surjective f) :
+    Function.Surjective (map p f) :=
+  quotientMap_surjective hf
+
+/-- The reduction modulo `p` of an additive map `f : A →+ B`, as an additive map
+`A ⧸ p → B ⧸ p`; it is well defined because `f (p a) = p (f a)`. -/
+noncomputable def mapAddMonoidHom (f : A →+ B) : ModP A p →+ ModP B p :=
+  QuotientAddGroup.map (span {(p : A)}).toAddSubgroup (span {(p : B)}).toAddSubgroup f <| by
+    intro x hx
+    obtain ⟨a, rfl⟩ := mem_span_singleton'.mp hx
+    rw [AddSubgroup.mem_comap, mul_comm, ← nsmul_eq_mul, map_nsmul, nsmul_eq_mul]
+    exact mul_mem_right _ _ (mem_span_singleton_self _)
+
+@[simp]
+theorem mapAddMonoidHom_mk (f : A →+ B) (a : A) :
+    mapAddMonoidHom p f (Ideal.Quotient.mk _ a) = Ideal.Quotient.mk _ (f a) :=
+  -- `Ideal.Quotient.mk` is the quotient map of the underlying additive groups
+  (rfl)
+
+@[simp]
+theorem mapAddMonoidHom_id :
+    mapAddMonoidHom p (AddMonoidHom.id A) = AddMonoidHom.id (ModP A p) :=
+  AddMonoidHom.ext fun x ↦ by
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+    simp
+
+theorem mapAddMonoidHom_comp (g : B →+ C) (f : A →+ B) :
+    mapAddMonoidHom p (g.comp f) = (mapAddMonoidHom p g).comp (mapAddMonoidHom p f) :=
+  AddMonoidHom.ext fun x ↦ by
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+    simp
 
 end ModP
 

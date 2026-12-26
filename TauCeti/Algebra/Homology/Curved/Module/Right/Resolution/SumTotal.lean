@@ -9,8 +9,7 @@ public import TauCeti.Algebra.Category.GradedModuleCat.Coproducts.Basic
 public import TauCeti.Algebra.Homology.Curved.Module.Right.Coproduct
 public import TauCeti.Algebra.Homology.Curved.Module.Right.Resolution.Right
 
-import TauCeti.Algebra.Category.ModuleCat.Colimits
-import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
+import TauCeti.Algebra.Homology.Curved.Module.Right.Sequential
 
 /-!
 # Direct-sum totalizations of right resolutions of curved right modules
@@ -31,12 +30,8 @@ totalizations of left resolutions: `C` is the increasing union of its *smart tru
 closed curved submodule, the kernel of a closed map out of `C`. The truncation `F_0` is
 isomorphic to `cone(K_0 ⟶ ker π_0)`, and `F_{k+1} / F_k` to `cone(K_{k+1} ⟶ ker π_{k+1})` up to
 shift; both maps are isomorphisms by exactness, so these cones are contractible and every `F_k` is
-coacyclic by induction on `k`. The telescope sequence
-`0 ⟶ ⨁ₖ F_k ⟶ ⨁ₖ F_k ⟶ C ⟶ 0`, whose first map sends `x ∈ F_k` to `x` minus its image in
-`F_{k+1}`, is short exact in the closed abelian category: on underlying modules it is, after
-reindexing, the telescope sequence of the sequential colimit `F_0 ⊆ F_1 ⊆ ⋯ ⊆ C`
-(`ModuleCat.shortExact_telescopeShortComplex`). So `C` is coacyclic by closure of `coacyclic`
-under coproducts and cokernels of monomorphisms.
+coacyclic by induction on `k`. So their union `C` is coacyclic, by the telescope argument of
+`TauCeti.CurvedDGRightModuleCat.prop_of_sequentialColimit`.
 
 Combined with a graded-injective right resolution (`RightResolution.ofGradedInjective`), this
 replaces an arbitrary curved module, up to a coacyclic cone, by a direct sum of shifted
@@ -71,9 +66,6 @@ coderived category.
   correspondence*, Mem. Amer. Math. Soc. **212** (2011), no. 996, Chapter 3.
 * L. Positselski, *Differential graded Koszul duality: an introductory survey*, Bull. Lond. Math.
   Soc. **55** (2023), 1553–1640, Section 7.9, Theorem 7.9(a).
-* J. Milnor, *On axiomatic homology theory*, Pacific J. Math. **12** (1962), 337–341, for the
-  telescope sequence; its version for sequential colimits of modules,
-  `ModuleCat.shortExact_telescopeShortComplex`, is applied here.
 * The Tau Ceti contributors, `TauCeti.Algebra.Homology.Curved.Module.Right.Resolution.ProdTotal`:
   the product totalization of left resolutions, dual to this file.
 -/
@@ -762,132 +754,6 @@ private theorem closedHom_kernelι_truncIncl_apply (k : ℕ) (c : r.truncObj k) 
       closedHom (kernelι (r.truncMap k)) c :=
   closedHom_kernelι_kernelLift_apply _ _ _ c
 
-/-- The direct sum `⨁ₖ F_k` of all smart truncations, the middle and first term of the telescope
-sequence. -/
-private noncomputable abbrev telescope : CurvedDGRightModuleCat.{u, u, u} h :=
-  directSum fun k : ULift.{u} ℕ ↦ r.truncObj k.down
-
-/-- The `k`-th summand inclusion `F_k →ₗ[Aᵐᵒᵖ] ⨁ₖ F_k`. -/
-private noncomputable abbrev telLof (k : ℕ) : r.truncObj k →ₗ[Aᵐᵒᵖ] r.telescope :=
-  lof Aᵐᵒᵖ (ULift.{u} ℕ) (fun k : ULift.{u} ℕ ↦ r.truncObj k.down) ⟨k⟩
-
-/-- The difference map `x_k ↦ x_k - ι_k(x_k)` of the telescope `⨁ₖ F_k ⟶ ⨁ₖ F_k`. -/
-private noncomputable def telDiff :
-    ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) r.telescope ⟶
-      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) r.telescope :=
-  closedDirectSumDesc fun k : ULift.{u} ℕ ↦
-    closedDirectSumι (fun k : ULift.{u} ℕ ↦ r.truncObj k.down) k -
-      r.truncIncl k.down ≫ closedDirectSumι (fun k : ULift.{u} ℕ ↦ r.truncObj k.down) ⟨k.down + 1⟩
-
-/-- The sum map `⨁ₖ F_k ⟶ cone(K_0 ⟶ Tot^⊕(r))` of the inclusions of the smart truncations. -/
-private noncomputable def telSum :
-    ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) r.telescope ⟶
-      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) (cone r.sumTotalCoaugZero) :=
-  closedDirectSumDesc fun k : ULift.{u} ℕ ↦ kernelι (r.truncMap k.down)
-
-private theorem closedHom_telDiff_telLof (k : ℕ) (c : r.truncObj k) :
-    closedHom r.telDiff (r.telLof k c) =
-      r.telLof k c - r.telLof (k + 1) (closedHom (r.truncIncl k) c) := by
-  rw [telDiff, closedHom_closedDirectSumDesc, toModule_lof, closedHom_sub, LinearMap.sub_apply,
-    closedHom_comp, LinearMap.comp_apply, closedHom_closedDirectSumι,
-    closedHom_closedDirectSumι]
-
-private theorem closedHom_telSum_telLof (k : ℕ) (c : r.truncObj k) :
-    closedHom r.telSum (r.telLof k c) = closedHom (kernelι (r.truncMap k)) c := by
-  rw [telSum, closedHom_closedDirectSumDesc, toModule_lof]
-
-private theorem telDiff_comp_telSum : r.telDiff ≫ r.telSum = 0 := by
-  refine closedDirectSum_hom_ext _ fun k ↦ ?_
-  rw [telDiff, closedDirectSumι_desc_assoc, Preadditive.sub_comp, Category.assoc, telSum,
-    closedDirectSumι_desc, closedDirectSumι_desc, truncIncl_comp_kernelι, sub_self,
-    Limits.comp_zero]
-
-/-- The sequence `F_0 ⟶ F_1 ⟶ ⋯` of smart truncations, as a sequence of `Aᵐᵒᵖ`-modules. -/
-private noncomputable abbrev truncSeq : ℕ ⥤ ModuleCat.{u} Aᵐᵒᵖ :=
-  Functor.ofSequence (X := fun k ↦ ModuleCat.of Aᵐᵒᵖ (r.truncObj k))
-    fun k ↦ ModuleCat.ofHom (closedHom (r.truncIncl k))
-
-/-- The cocone of the inclusions `F_k ⊆ cone(K_0 ⟶ Tot^⊕(r))` of `Aᵐᵒᵖ`-modules. -/
-private noncomputable def truncCocone : Cocone r.truncSeq where
-  pt := ModuleCat.of Aᵐᵒᵖ (cone r.sumTotalCoaugZero)
-  ι := NatTrans.ofSequence (fun k ↦ ModuleCat.ofHom (closedHom (kernelι (r.truncMap k))))
-    fun k ↦ by
-      rw [Functor.ofSequence_map_homOfLE_succ, Functor.const_obj_map]
-      ext c
-      exact r.closedHom_kernelι_truncIncl_apply k c
-
-/-- The legs of `truncCocone` are the kernel inclusions `F_k ⊆ cone(K_0 ⟶ Tot^⊕(r))`. -/
-private theorem truncCocone_ι_app_hom_apply (k : ℕ) (c : r.truncObj k) :
-    (r.truncCocone.ι.app k).hom c = closedHom (kernelι (r.truncMap k)) c :=
-  -- This holds by definition of `truncCocone`. Rewriting with `NatTrans.ofSequence_app` and
-  -- `ModuleCat.hom_ofHom` reaches the same two sides, but leaves the equality typed in the
-  -- `(Functor.const ℕ).obj` view of the apex, so it closes by `rfl` in any case.
-  rfl
-
-/-- The reindexing `⨁_{k : ULift ℕ} F_k ≃ ⨁_{k : ℕ} F_k` of the telescope. -/
-private noncomputable abbrev telEquiv : r.telescope ≃ₗ[Aᵐᵒᵖ] ⨁ k, r.truncSeq.obj k :=
-  lequivCongrLeft Aᵐᵒᵖ Equiv.ulift
-
-private theorem telEquiv_telLof (k : ℕ) (c : r.truncObj k) :
-    r.telEquiv (r.telLof k c) = lof Aᵐᵒᵖ ℕ (fun k ↦ r.truncSeq.obj k) k c :=
-  lequivCongrLeft_lof _ rfl _ _ rfl
-
-/-- Under the reindexing, `telDiff` is the telescope difference map of the sequence of smart
-truncations. -/
-private theorem telescopeDiff_comp_telEquiv :
-    ModuleCat.telescopeDiff r.truncSeq ∘ₗ r.telEquiv.toLinearMap =
-      r.telEquiv.toLinearMap ∘ₗ closedHom r.telDiff := by
-  refine DirectSum.linearMap_ext _ fun ⟨k⟩ ↦ LinearMap.ext fun c ↦ ?_
-  -- The summand inclusions of `r.telescope` are `telLof`, up to the coercion of the summands.
-  change ModuleCat.telescopeDiff _ (r.telEquiv (r.telLof k c)) =
-    r.telEquiv (closedHom r.telDiff (r.telLof k c))
-  rw [telEquiv_telLof, ModuleCat.telescopeDiff_lof, closedHom_telDiff_telLof, map_sub,
-    telEquiv_telLof, telEquiv_telLof, Functor.ofSequence_map_homOfLE_succ, ModuleCat.ofHom_apply]
-
-/-- Under the reindexing, `telSum` is the map induced by the legs of `truncCocone`. -/
-private theorem toModule_truncCocone_comp_telEquiv :
-    toModule Aᵐᵒᵖ ℕ r.truncCocone.pt (fun k ↦ (r.truncCocone.ι.app k).hom) ∘ₗ
-        r.telEquiv.toLinearMap =
-      (LinearEquiv.refl Aᵐᵒᵖ (cone r.sumTotalCoaugZero)).toLinearMap ∘ₗ closedHom r.telSum := by
-  refine DirectSum.linearMap_ext _ fun ⟨k⟩ ↦ LinearMap.ext fun c ↦ ?_
-  -- The summand inclusions of `r.telescope` are `telLof`, up to the coercion of the summands.
-  change toModule Aᵐᵒᵖ ℕ r.truncCocone.pt (fun k ↦ (r.truncCocone.ι.app k).hom)
-    (r.telEquiv (r.telLof k c)) = closedHom r.telSum (r.telLof k c)
-  rw [telEquiv_telLof, toModule_lof, closedHom_telSum_telLof, truncCocone_ι_app_hom_apply]
-
-/-- `truncCocone` is a colimit cocone: the truncations exhaust the cone and include into it. -/
-private noncomputable def truncCoconeIsColimit : IsColimit r.truncCocone :=
-  TauCeti.ModuleCat.isColimitOfJointlySurjectiveOfMapEqZero _
-    (fun u ↦ by
-      obtain ⟨k, hk⟩ := r.exists_truncMap_eq_zero u
-      exact ⟨k, r.truncMk k u hk, by
-        rw [truncCocone_ι_app_hom_apply]; exact r.closedHom_kernelι_truncMk k u hk⟩)
-    fun k c hc ↦ by
-      rw [truncCocone_ι_app_hom_apply] at hc
-      obtain rfl : c = 0 := closedHom_kernelι_injective _ (hc.trans (map_zero _).symm)
-      exact ⟨k, le_rfl, map_zero _⟩
-
-/-- The telescope sequence `0 ⟶ ⨁ₖ F_k ⟶ ⨁ₖ F_k ⟶ cone(K_0 ⟶ Tot^⊕(r)) ⟶ 0` is short exact in
-the closed abelian category of curved right modules: up to reindexing, it is the telescope
-sequence of the sequential colimit `truncCocone`, short exact by
-`ModuleCat.shortExact_telescopeShortComplex` (through `ModuleCat.telescopeDiff_injective` and
-`ModuleCat.exact_telescopeDiff`). -/
-private theorem telescope_shortExact :
-    (ShortComplex.mk r.telDiff r.telSum r.telDiff_comp_telSum).ShortExact := by
-  refine shortExact_iff.2 ⟨?_, ?_, ?_⟩
-  · refine Function.Injective.of_comp (f := r.telEquiv) ?_
-    rw [← LinearEquiv.coe_toLinearMap, ← LinearMap.coe_comp, ← r.telescopeDiff_comp_telEquiv,
-      LinearMap.coe_comp]
-    exact (ModuleCat.telescopeDiff_injective _).comp r.telEquiv.injective
-  · intro u
-    obtain ⟨k, hk⟩ := r.exists_truncMap_eq_zero u
-    exact ⟨r.telLof k (r.truncMk k u hk), by
-      rw [closedHom_telSum_telLof, closedHom_kernelι_truncMk]⟩
-  · exact (Function.Exact.iff_of_ladder_linearEquiv r.telescopeDiff_comp_telEquiv
-      r.toModule_truncCocone_comp_telEquiv).1
-      (ModuleCat.exact_telescopeDiff r.truncSeq r.truncCoconeIsColimit)
-
-
 /-- The corestriction `K_k ⟶ ker π_k` of `ι_k`, an isomorphism by exactness. -/
 private noncomputable def cosyzygyToKernel (k : ℕ) :
     ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) (r.cosyzygy k) ⟶
@@ -1171,12 +1037,12 @@ private theorem coacyclic_truncObj (k : ℕ) :
 /-- The mapping cone of `sumTotalCoaugZero : K_0 ⟶ r.sumTotal` is coacyclic. -/
 private theorem coacyclic_cone_sumTotalCoaugZero :
     coacyclic R h (DGHomotopyCategory.of R (cone r.sumTotalCoaugZero)) := by
-  have hT : coacyclic R h (DGHomotopyCategory.of R r.telescope) :=
-    (coacyclic R h).prop_of_isColimit
-      (homotopyDirectSumCofanIsColimit (fun k : ULift.{u} ℕ ↦ r.truncObj k.down))
-      (fun ⟨k⟩ ↦ r.coacyclic_truncObj k.down)
-  exact prop_X₃_of_shortExact (coacyclic R h) (totalizations_le_coacyclic R h)
-    r.telescope_shortExact hT hT
+  refine prop_of_sequentialColimit (X := r.truncObj) (t := r.truncIncl)
+    (i := fun k ↦ kernelι (r.truncMap k)) (coacyclic R h) (totalizations_le_coacyclic R h)
+    r.truncIncl_comp_kernelι (fun k ↦ closedHom_kernelι_injective _) (fun u ↦ ?_)
+    r.coacyclic_truncObj
+  obtain ⟨k, hk⟩ := r.exists_truncMap_eq_zero u
+  exact ⟨k, r.truncMk k u hk, r.closedHom_kernelι_truncMk k u hk⟩
 
 end Telescope
 

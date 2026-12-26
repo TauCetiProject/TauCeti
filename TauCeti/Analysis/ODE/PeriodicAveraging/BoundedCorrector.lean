@@ -195,8 +195,9 @@ theorem norm_sub_le_mul_add_gronwallBound_of_corrector {f U : ℝ → E → E} {
       ‖x t - z t‖ ≤ ε * K + gronwallBound δ L (ε * (L * K + J * M)) t := by
   set y := correctedTrajectory U ε z with hy_def
   have hy : ContinuousOn y (Icc 0 T) := continuousOn_correctedTrajectory
-    (continuous_uncurry_of_hasDerivAt_of_hasFDerivAt (hf.sub (hF.comp continuous_snd)) hDU hUt
-      hUx) ε hz
+    (continuous_uncurry_of_hasDerivAt
+      (fun τ ↦ continuous_iff_continuousAt.2 fun x ↦ (hUx τ x).continuousAt) hUt
+      (hf.sub (hF.comp continuous_snd))) ε hz
   have hy' : ∀ t ∈ Ico 0 T, HasDerivWithinAt y
       (f (t / ε) (z t) + ε • DU (t / ε) (z t) (F (z t))) (Ici t) t := fun t ht ↦
     hasDerivWithinAt_correctedTrajectory hf hF hDU hUt hUx hε.ne' (hz' t ht)
