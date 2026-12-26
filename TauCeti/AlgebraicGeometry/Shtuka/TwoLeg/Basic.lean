@@ -39,9 +39,9 @@ We write the product as `S × X`, following `TauCeti.AlgebraicGeometry.graphSect
 * `TauCeti.AlgebraicGeometry.TwoLegShtuka.isoMk`: isomorphisms of shtukas from compatible
   isomorphisms of the three bundles.
 * `TauCeti.AlgebraicGeometry.TwoLegShtuka.π₀`, `π₁`, `π₂`: the bundles of a shtuka.
-* `TauCeti.AlgebraicGeometry.TwoLegShtuka.ofModifications`: a vector bundle `V` on `X` and two
-  elementary modifications, with the same target, of its pullback to `S × X` along the graphs of
-  `x` and `y` give a shtuka with pole `x` and zero `y`.
+* `TauCeti.AlgebraicGeometry.TwoLegShtuka.ofModifications`: a vector bundle `V` of rank `r` on
+  `X` and two elementary modifications, with the same target of rank `r`, of its pullback to `S × X`
+  along the graphs of `x` and `y` give a shtuka with pole `x` and zero `y`.
 
 ## References
 
@@ -250,13 +250,12 @@ def isoMk {E F : TwoLegShtuka ha pole zero r} (e₀ : E.E₀ ≅ F.E₀) (e₁ :
         rw [← Functor.mapIso_inv, Iso.eq_inv_comp, Functor.mapIso_hom, ← reassoc_of% hσ,
           e₂.hom_inv_id, Category.comp_id] }
 
-/-- A morphism of shtukas is an isomorphism exactly when it is one on the bundles `E₁`. It is then
-one on `E₀`, since `E₀ ⟶ E₁` is a modification along an immersion, and on `E₂` by the Frobenius
-isomorphisms. -/
+/-- A morphism of shtukas is an isomorphism exactly when it is one on the bundles `E₁`. -/
 theorem isIso_iff {E F : TwoLegShtuka ha pole zero r} (φ : E ⟶ F) :
     IsIso φ ↔ IsIso φ.hom₁ := by
   refine ⟨fun _ ↦ inferInstance, fun _ ↦ ?_⟩
   have := (graphSection pole).isImmersion_of_comp_eq_id (graphSection_fst pole)
+  -- `E₀ ⟶ E₁` is a modification along an immersion, and `E₂` is the Frobenius twist of `E₀`.
   have : IsIso φ.hom₀.hom := E.isElementaryModification_map₀₁.isIso_of_isIso
     F.isElementaryModification_map₀₁ ((ObjectProperty.ι _).congr_map φ.map₀₁_comm)
   have : IsIso φ.hom₀ := (ObjectProperty.isIso_hom_iff _).mp this
@@ -268,9 +267,10 @@ theorem isIso_iff {E F : TwoLegShtuka ha pole zero r} (φ : E ⟶ F) :
     φ.frobeniusIso_comm).isIso_hom
 
 /-- **Shtukas from a bundle on `X`.** Let `V` be a vector bundle of rank `r` on `X` with pullback
-`V_S` to `S × X`, and let `j t : V_S ⟶ E₁` be elementary modifications along the graphs of
-`x : S ⟶ X` and `y : S ⟶ X`. As `V_S` is its own Frobenius twist, `j` and `t` form a two-leg shtuka
-`V_S ⟶ E₁ ⟵ V_S` with pole `x` and zero `y`. Taking `t = j` gives a shtuka whose legs coincide. -/
+`V_S` to `S × X`, let `E₁` be a vector bundle of rank `r` on `S × X`, and let `j t : V_S ⟶ E₁` be
+elementary modifications along the graphs of `x : S ⟶ X` and `y : S ⟶ X`. As `V_S` is its own
+Frobenius twist, `j` and `t` form a two-leg shtuka `V_S ⟶ E₁ ⟵ V_S` with pole `x` and zero `y`.
+Taking `t = j` gives a shtuka whose legs coincide. -/
 @[expose, simps]
 def ofModifications (ha : Nat.card k = p ^ a) (x y : S ⟶ Over.mk f) (V : FiniteLocallyFreeSheaf X)
     (hV : ∀ z, V.rank z = r) (E₁ : FiniteLocallyFreeSheaf (pullback S.hom f))

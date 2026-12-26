@@ -124,11 +124,12 @@ variable (pole zero) in
 def baseChangeId : baseChange (𝟙 S) (Category.id_comp pole) (Category.id_comp zero) ≅
     𝟭 (TwoLegShtuka ha pole zero r) :=
   NatIso.ofComponents (fun E ↦ isoMk ((pullbackIsoIdOfEq (baseChangeMap_id f S)).app E.E₀)
-      ((pullbackIsoIdOfEq (baseChangeMap_id f S)).app E.E₁) ((pullbackIsoIdOfEq (baseChangeMap_id f S)).app E.E₂)
+      ((pullbackIsoIdOfEq (baseChangeMap_id f S)).app E.E₁)
+      ((pullbackIsoIdOfEq (baseChangeMap_id f S)).app E.E₂)
       ((pullbackIsoIdOfEq (baseChangeMap_id f S)).hom.naturality E.map₀₁)
       ((pullbackIsoIdOfEq (baseChangeMap_id f S)).hom.naturality E.map₂₁)
-      -- `exact` unfolds `baseChange` on objects: they occur in the types of the morphisms, where the
-      -- lemmas `baseChange_obj_E₀`, ... cannot rewrite them.
+      -- `exact` unfolds `baseChange` on objects. They occur in the types of the morphisms, where
+      -- the lemmas `baseChange_obj_E₀`, ... cannot rewrite them.
       (by exact baseChangeId_frobeniusIso_comm E))
     fun φ ↦ hom_ext ((pullbackIsoIdOfEq (baseChangeMap_id f S)).hom.naturality φ.hom₀)
       ((pullbackIsoIdOfEq (baseChangeMap_id f S)).hom.naturality φ.hom₁)
@@ -138,32 +139,38 @@ def baseChangeId : baseChange (𝟙 S) (Category.id_comp pole) (Category.id_comp
 
 @[simp]
 theorem baseChangeId_hom_app_hom₀ (E : TwoLegShtuka ha pole zero r) :
-    ((baseChangeId pole zero).hom.app E).hom₀ = (pullbackIsoIdOfEq (baseChangeMap_id f S)).hom.app E.E₀ :=
+    ((baseChangeId pole zero).hom.app E).hom₀ =
+      (pullbackIsoIdOfEq (baseChangeMap_id f S)).hom.app E.E₀ :=
   (rfl)
 
 @[simp]
 theorem baseChangeId_hom_app_hom₁ (E : TwoLegShtuka ha pole zero r) :
-    ((baseChangeId pole zero).hom.app E).hom₁ = (pullbackIsoIdOfEq (baseChangeMap_id f S)).hom.app E.E₁ :=
+    ((baseChangeId pole zero).hom.app E).hom₁ =
+      (pullbackIsoIdOfEq (baseChangeMap_id f S)).hom.app E.E₁ :=
   (rfl)
 
 @[simp]
 theorem baseChangeId_hom_app_hom₂ (E : TwoLegShtuka ha pole zero r) :
-    ((baseChangeId pole zero).hom.app E).hom₂ = (pullbackIsoIdOfEq (baseChangeMap_id f S)).hom.app E.E₂ :=
+    ((baseChangeId pole zero).hom.app E).hom₂ =
+      (pullbackIsoIdOfEq (baseChangeMap_id f S)).hom.app E.E₂ :=
   (rfl)
 
 @[simp]
 theorem baseChangeId_inv_app_hom₀ (E : TwoLegShtuka ha pole zero r) :
-    ((baseChangeId pole zero).inv.app E).hom₀ = (pullbackIsoIdOfEq (baseChangeMap_id f S)).inv.app E.E₀ :=
+    ((baseChangeId pole zero).inv.app E).hom₀ =
+      (pullbackIsoIdOfEq (baseChangeMap_id f S)).inv.app E.E₀ :=
   (rfl)
 
 @[simp]
 theorem baseChangeId_inv_app_hom₁ (E : TwoLegShtuka ha pole zero r) :
-    ((baseChangeId pole zero).inv.app E).hom₁ = (pullbackIsoIdOfEq (baseChangeMap_id f S)).inv.app E.E₁ :=
+    ((baseChangeId pole zero).inv.app E).hom₁ =
+      (pullbackIsoIdOfEq (baseChangeMap_id f S)).inv.app E.E₁ :=
   (rfl)
 
 @[simp]
 theorem baseChangeId_inv_app_hom₂ (E : TwoLegShtuka ha pole zero r) :
-    ((baseChangeId pole zero).inv.app E).hom₂ = (pullbackIsoIdOfEq (baseChangeMap_id f S)).inv.app E.E₂ :=
+    ((baseChangeId pole zero).inv.app E).hom₂ =
+      (pullbackIsoIdOfEq (baseChangeMap_id f S)).inv.app E.E₂ :=
   (rfl)
 
 /-- Base change along `φ` and then along `ψ` is isomorphic to base change along `ψ ≫ φ`. -/
@@ -177,8 +184,8 @@ def baseChangeComp (ψ : S'' ⟶ S') (φ : S' ⟶ S) (hp : φ ≫ pole = pole') 
       ((pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).app E.E₂)
       ((pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.naturality E.map₀₁)
       ((pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.naturality E.map₂₁)
-      -- `exact` unfolds `baseChange` on objects: they occur in the types of the morphisms, where the
-      -- lemmas `baseChange_obj_E₀`, ... cannot rewrite them.
+      -- `exact` unfolds `baseChange` on objects. They occur in the types of the morphisms, where
+      -- the lemmas `baseChange_obj_E₀`, ... cannot rewrite them.
       (by exact baseChangeComp_frobeniusIso_comm ψ φ E))
     fun η ↦ hom_ext ((pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.naturality η.hom₀)
       ((pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.naturality η.hom₁)

@@ -13,11 +13,11 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 import Mathlib.CategoryTheory.Abelian.DiagramLemmas.Four
 import TauCeti.AlgebraicGeometry.LineBundle.Epimorphism
+import TauCeti.AlgebraicGeometry.LineBundle.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat.Exact
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
-import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 
 /-!
 # Elementary modifications along a morphism
@@ -106,8 +106,7 @@ theorem Hom.isElementaryModification_iff_of_iso {M' N' : Z.Modules} {f' : M' ⟶
 
 /-- Let `f : M ⟶ N` and `f' : M' ⟶ N'` be elementary modifications along a preimmersion. A map
 from `f` to `f'` that is an isomorphism `N ≅ N'` on the targets is an isomorphism `M ≅ M'` on the
-sources: it induces an epimorphism of the cokernels, which is an isomorphism because these are
-direct images of line bundles. -/
+sources. -/
 theorem Hom.IsElementaryModification.isIso_of_isIso [IsPreimmersion γ] {M' N' : Z.Modules}
     {f' : M' ⟶ N'} (hf : f.IsElementaryModification γ) (hf' : f'.IsElementaryModification γ)
     {a : M ⟶ M'} {b : N ⟶ N'} [IsIso b] (w : f ≫ b = a ≫ f') : IsIso a := by
@@ -116,6 +115,7 @@ theorem Hom.IsElementaryModification.isIso_of_isIso [IsPreimmersion γ] {M' N' :
   have := hS.mono_f
   have := hS.epi_g
   have := hS'.epi_g
+  -- The map `c` of the cokernels is an epimorphism between direct images of line bundles.
   let c : (pushforward γ).obj L ⟶ (pushforward γ).obj L' :=
     hS.exact.desc (b ≫ q') (by rw [reassoc_of% w, hq', comp_zero])
   have hc : q ≫ c = b ≫ q' := hS.exact.g_desc _ _
@@ -141,10 +141,7 @@ theorem Hom.IsElementaryModification.pullback {Y Y' : Scheme.{u}} {γ : Y ⟶ Z}
   obtain ⟨L, hL, q, hq, hS⟩ := Hom.isElementaryModification_iff_exists_shortExact.mp hf
   have : M.IsQuasicoherent :=
     (isQuasicoherent Z).prop_of_isLimit_kernelFork hS.fIsKernel inferInstance inferInstance
-  have hL' : L.IsFlatOver (γ ≫ π) := .of_flat _ fun V ↦
-    have := (L.isFiniteLocallyFree_iff_forall_isAffineOpen.mp ⟨inferInstance, inferInstance⟩ _
-      V.property).2
-    inferInstance
+  have hL' : L.IsFlatOver (γ ≫ π) := .of_flat _
   have hS' := shortExact_map_pullback_of_isPullback_of_isFlatOver_X₃ H hS hL'.pushforward
   -- As `γ` is affine, `g'^* γ_* L ≅ γ'_* h^* L`.
   have := isIso_pushforwardBaseChange_app_of_isAffineHom Hγ L

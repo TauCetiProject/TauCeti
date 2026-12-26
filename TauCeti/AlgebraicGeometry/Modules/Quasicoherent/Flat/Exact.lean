@@ -27,7 +27,7 @@ affine morphisms (`AlgebraicGeometry.Scheme.Modules.flat_stalk_pushforward_of_is
 follow from the corresponding statements for sections over affine opens.
 
 Over an arbitrary base `S`, the direct image along an affine morphism `γ : Y ⟶ Z` over `S` of a
-module sheaf on `Y` flat over `S` is flat over `S`
+quasi-coherent sheaf on `Y` flat over `S` is flat over `S`
 (`AlgebraicGeometry.Scheme.Modules.IsFlatOver.pushforward`).
 
 Over such a base, a short exact sequence of quasi-coherent sheaves on `X` whose last term is flat
@@ -70,30 +70,17 @@ theorem flat_stalk_left_of_shortExact {S : ShortComplex X.Modules} (hS : S.Short
     (by simpa only [LinearMap.coe_restrictScalars, Hom.coe_appₗ] using hg)
   exact flat_stalk_of_flat_sections R _ hU ⟨x, hxU⟩
 
-/-- The pushforward along an affine morphism over `R` of a quasi-coherent sheaf with stalks flat
-over `R` has stalks flat over `R`. -/
-theorem flat_stalk_pushforward_of_isAffineHom {Y : Scheme.{u}} [Y.Over (Spec (.of R))] (f : X ⟶ Y)
-    [f.IsOver (Spec (.of R))] [IsAffineHom f] (M : X.Modules) [M.IsQuasicoherent]
-    (hM : ∀ x : X, Module.Flat R (M.presheaf.stalk x)) (y : Y) :
-    Module.Flat R (((pushforward f).obj M).presheaf.stalk y) := by
-  obtain ⟨U, hU, hyU, -⟩ := exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top y)
-  let := sectionsBaseModule R M (f ⁻¹ᵁ U)
-  let := sectionsBaseModule R ((pushforward f).obj M) U
-  have := flat_sections_of_flat_stalk R M (hU.preimage f) fun x ↦ hM x.val
-  have := Module.Flat.of_linearEquiv (pushforwardSectionsBaseLinearEquiv R f M U)
-  exact flat_stalk_of_flat_sections R _ hU ⟨y, hyU⟩
-
-/-- The direct image along an affine morphism `γ : Y ⟶ Z` over `S` of a module sheaf flat over `S`
-is flat over `S`. -/
+/-- The direct image along an affine morphism `γ : Y ⟶ Z` over `S` of a quasi-coherent sheaf flat
+over `S` is flat over `S`. -/
 theorem IsFlatOver.pushforward {Y Z S : Scheme.{u}} {γ : Y ⟶ Z} [IsAffineHom γ] {π : Z ⟶ S}
-    {L : Y.Modules} (hL : L.IsFlatOver (γ ≫ π)) :
+    {L : Y.Modules} [L.IsQuasicoherent] (hL : L.IsFlatOver (γ ≫ π)) :
     ((Scheme.Modules.pushforward γ).obj L).IsFlatOver π := by
-  refine isFlatOver_iff.mpr fun W U e ↦ ?_
+  refine isFlatOver_iff_flat_sections.mpr fun W U e ↦ ?_
   have hVW : γ ⁻¹ᵁ U.val ≤ (γ ≫ π) ⁻¹ᵁ W.val := γ.preimage_mono e
   let : Module Γ(S, W.val) Γ((Scheme.Modules.pushforward γ).obj L, U.val) :=
     Module.compHom _ (π.appLE W U e).hom
   let : Module Γ(S, W.val) Γ(L, γ ⁻¹ᵁ U.val) := Module.compHom _ ((γ ≫ π).appLE W _ hVW).hom
-  have := isFlatOver_iff.mp hL W ⟨_, U.property.preimage γ⟩ hVW
+  have := isFlatOver_iff_flat_sections.mp hL W ⟨_, U.property.preimage γ⟩ hVW
   have h : (γ ≫ π).appLE W _ hVW = π.appLE W U e ≫ γ.app U := by
     rw [γ.app_eq_appLE, Scheme.Hom.appLE_comp_appLE]
   -- `Γ(S, W)` acts on `Γ(γ_* L, U) = Γ(L, γ⁻¹ U)` by restriction of functions to `γ⁻¹ U`.
@@ -105,6 +92,16 @@ theorem IsFlatOver.pushforward {Y Z S : Scheme.{u}} {γ : Y ⟶ Z} [IsAffineHom 
         exact (TauCeti.AlgebraicGeometry.pushforward_obj_smul γ L _ m).trans
           (congrArg (fun t : Γ(Y, γ ⁻¹ᵁ U.val) ↦ t • (show Γ(L, γ ⁻¹ᵁ U.val) from m)) hr) }
   exact .of_linearEquiv i
+
+/-- The pushforward along an affine morphism over `R` of a quasi-coherent sheaf with stalks flat
+over `R` has stalks flat over `R`. -/
+theorem flat_stalk_pushforward_of_isAffineHom {Y : Scheme.{u}} [Y.Over (Spec (.of R))] (f : X ⟶ Y)
+    [f.IsOver (Spec (.of R))] [IsAffineHom f] (M : X.Modules) [M.IsQuasicoherent]
+    (hM : ∀ x : X, Module.Flat R (M.presheaf.stalk x)) (y : Y) :
+    Module.Flat R (((pushforward f).obj M).presheaf.stalk y) := by
+  refine (isFlatOver_over_iff R _).mp (IsFlatOver.pushforward ?_) y
+  rw [comp_over f (Spec (.of R))]
+  exact (isFlatOver_over_iff R M).mpr hM
 
 section BaseChange
 
@@ -120,7 +117,7 @@ private theorem injective_pullback_map_app_of_isFlatOver (H : IsPullback g' f' f
     (h₃ : T.X₃.IsFlatOver f) :
     Function.Injective (((pullback g').map T.f).app (g' ⁻¹ᵁ U.val ⊓ f' ⁻¹ᵁ W'.val)) := by
   have : T.X₂.IsQuasicoherent := (isQuasicoherent X).prop_X₂_of_shortExact hT ‹_› ‹_›
-  have := isFlatOver_iff.mp h₃ W U hUW
+  have := isFlatOver_iff_flat_sections.mp h₃ W U hUW
   let V := g' ⁻¹ᵁ U.val ⊓ f' ⁻¹ᵁ W'.val
   let : Algebra Γ(S, W.val) Γ(S', W'.val) := (g.appLE W W' hWW').hom.toAlgebra
   let : Algebra Γ(S, W.val) Γ(X, U.val) := (f.appLE W U hUW).hom.toAlgebra
