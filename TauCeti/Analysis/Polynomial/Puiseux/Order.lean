@@ -37,26 +37,32 @@ namespace MvPolynomial
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {ι : Type*} [Fintype ι]
 
-/-- The leading factor `u` of an analytic Puiseux splitting is analytic at `0`: near `0` it is the
-quotient of the values of `p` at a point `z` that is not a root over `0` by the product of the root
-factors at `z`. -/
+/-- The leading factor `u` of a Puiseux splitting is analytic at `0`, whether or not the roots are:
+near `0` it is the coefficient of `z ^ card ι` in `p (a 0 + t ^ N, z)`, a polynomial in `t`. -/
 private theorem analyticAt_of_eval_eq_mul_prod (p : MvPolynomial (Fin 2) 𝕜) (a : Fin 2 → 𝕜)
-    {N : ℕ} {r : ι → 𝕜 → 𝕜} {u : 𝕜 → 𝕜} (hr : ∀ i, AnalyticAt 𝕜 (r i) 0)
+    {N : ℕ} {r : ι → 𝕜 → 𝕜} {u : 𝕜 → 𝕜}
     (hsplit : ∀ᶠ t in 𝓝 (0 : 𝕜), ∀ z : 𝕜,
-      eval ![a 0 + t ^ N, z] p = u t * ∏ i, (z - r i t))
-    {z : 𝕜} (hprod : ∏ i, (z - r i 0) ≠ 0) : AnalyticAt 𝕜 u 0 := by
-  have hcoord (i : Fin 2) : AnalyticAt 𝕜 (fun t : 𝕜 ↦ ![a 0 + t ^ N, z] i) 0 := by
-    fin_cases i
-    · exact analyticAt_const.add (analyticAt_id.pow N)
-    · exact analyticAt_const
-  have hnum : AnalyticAt 𝕜 (fun t : 𝕜 ↦ eval ![a 0 + t ^ N, z] p) 0 := by
-    simpa only [aeval_eq_eval] using AnalyticAt.aeval_mvPolynomial hcoord p
-  have hden : AnalyticAt 𝕜 (fun t : 𝕜 ↦ ∏ i, (z - r i t)) 0 := by
-    simpa only [Finset.prod_fn, Pi.sub_def, id_eq] using
-      Finset.analyticAt_prod Finset.univ (fun i _ ↦ analyticAt_const.sub (hr i))
-  refine (hnum.div hden hprod).congr ?_
-  filter_upwards [hsplit, hden.continuousAt.eventually_ne hprod] with t ht hd
-  simp only [Pi.div_apply, ht z, mul_div_cancel_right₀ _ hd]
+      eval ![a 0 + t ^ N, z] p = u t * ∏ i, (z - r i t)) : AnalyticAt 𝕜 u 0 := by
+  let P : Polynomial (Polynomial 𝕜) :=
+    aeval ![Polynomial.C (Polynomial.C (a 0) + Polynomial.X ^ N), Polynomial.X] p
+  have hP (t z : 𝕜) : (P.map (Polynomial.evalRingHom t)).eval z = eval ![a 0 + t ^ N, z] p := by
+    clear hsplit
+    induction p using MvPolynomial.induction_on with
+    | C c => simp [P, Polynomial.algebraMap_apply]
+    | add p q hp hq => simp_all [P]
+    | mul_X p i hp => fin_cases i <;> simp_all [P]
+  refine (analyticAt_id.aeval_polynomial (P.coeff (Fintype.card ι))).congr ?_
+  filter_upwards [hsplit] with t ht
+  have hmap : P.map (Polynomial.evalRingHom t) =
+      Polynomial.C (u t) * ∏ i, (Polynomial.X - Polynomial.C (r i t)) :=
+    Polynomial.funext fun z ↦ by simp [hP, ht, Polynomial.eval_prod]
+  have hlead : (∏ i, (Polynomial.X - Polynomial.C (r i t))).coeff (Fintype.card ι) = 1 := by
+    have h := (Polynomial.monic_prod_X_sub_C (r · t) Finset.univ).coeff_natDegree
+    rwa [Polynomial.natDegree_prod_of_monic _ _ fun i _ ↦ Polynomial.monic_X_sub_C (r i t),
+      Finset.sum_congr rfl fun i _ ↦ Polynomial.natDegree_X_sub_C (r i t), Finset.sum_const,
+      Finset.card_univ, smul_eq_mul, mul_one] at h
+  have hcoeff := congrArg (fun q : Polynomial 𝕜 ↦ q.coeff (Fintype.card ι)) hmap
+  simpa [Polynomial.coeff_C_mul, hlead, Polynomial.aeval_def] using hcoeff
 
 /-- An analytic Puiseux splitting computes the ambient order of a plane polynomial
 from the contact orders of all root labels with the second coordinate of the point.
@@ -71,16 +77,16 @@ theorem orderAt_mul_eq_sum_min_of_puiseux (p : MvPolynomial (Fin 2) 𝕜) (a : F
   classical
   rcases N.eq_zero_or_pos with rfl | hN
   · simp
-  -- A point `z` of the fiber over `0` that is not a root.
-  obtain ⟨z, hz⟩ := Infinite.exists_notMem_finset
-    (Finset.univ.image fun i ↦ r i 0)
-  have hprod : ∏ i, (z - r i 0) ≠ 0 := Finset.prod_ne_zero_iff.2 fun i _ ↦ by
-    apply sub_ne_zero.2
-    intro heq
-    exact hz (Finset.mem_image.2 ⟨i, Finset.mem_univ _, heq.symm⟩)
-  have hu : AnalyticAt 𝕜 u 0 := analyticAt_of_eval_eq_mul_prod p a hr hsplit hprod
+  have hu : AnalyticAt 𝕜 u 0 := analyticAt_of_eval_eq_mul_prod p a hsplit
   have hp : p ≠ 0 := by
     intro hp
+    -- A point `z` of the fiber over `0` that is not a root.
+    obtain ⟨z, hz⟩ := Infinite.exists_notMem_finset
+      (Finset.univ.image fun i ↦ r i 0)
+    have hprod : ∏ i, (z - r i 0) ≠ 0 := Finset.prod_ne_zero_iff.2 fun i _ ↦ by
+      apply sub_ne_zero.2
+      intro heq
+      exact hz (Finset.mem_image.2 ⟨i, Finset.mem_univ _, heq.symm⟩)
     have := hsplit.self_of_nhds z
     simp only [hp, map_zero, zero_pow hN.ne'] at this
     exact mul_ne_zero hu0 hprod this.symm
@@ -103,10 +109,9 @@ theorem orderAt_mul_eq_sum_min_of_puiseux (p : MvPolynomial (Fin 2) 𝕜) (a : F
         (fun t ↦ u t * ∏ i, (c * t ^ N - (r i t - a 1))) :=
       hsplit.mono fun t ht ↦ by
         simpa only [sub_sub_eq_add_sub, add_comm] using ht (a 1 + c * t ^ N)
-    have hprodA : AnalyticAt 𝕜 (fun t : 𝕜 ↦ ∏ i, (c * t ^ N - (r i t - a 1))) 0 := by
-      simpa only [Finset.prod_fn, Pi.sub_def, Pi.mul_def, Pi.pow_def, id_eq] using
-        Finset.analyticAt_prod Finset.univ (fun i _ ↦
-          (analyticAt_const.mul (analyticAt_id.pow N)).sub ((hr i).sub analyticAt_const))
+    have hprodA : AnalyticAt 𝕜 (fun t : 𝕜 ↦ ∏ i, (c * t ^ N - (r i t - a 1))) 0 :=
+      Finset.analyticAt_fun_prod Finset.univ fun i _ ↦
+        (analyticAt_const.mul (analyticAt_id.pow N)).sub ((hr i).sub analyticAt_const)
     have hmul := analyticOrderAt_mul hu hprodA
     simp only [Pi.mul_def] at hmul
     rw [analyticOrderAt_congr heq, hmul, hu.analyticOrderAt_eq_zero.2 hu0, zero_add]
