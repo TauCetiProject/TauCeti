@@ -119,6 +119,35 @@ theorem localLimit_bgwForestLaw_sum_vertexCount_of_localLimit {a b : ℕ → ℝ
   have h := hn r (by simpa [← sub_eq_add_neg] using Nat.modEq_iff_dvd.1 hr)
   rwa [measureReal_def, bgwForestLaw_sum_vertexCount_eq_firstHit, ← measureReal_def]
 
+variable {ν} in
+omit [IsProbabilityMeasure ν] in
+/-- If the offspring law `ν` does not charge `0`, a random variable of law `ν` is almost surely at
+least `1`. -/
+theorem _root_.ProbabilityTheory.HasLaw.ae_one_le_of_apply_zero {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {X : Ω → ℕ} (hX : HasLaw X ν P) (h0 : ν {0} = 0) : ∀ᵐ ω ∂P, 1 ≤ X ω :=
+  (hX.ae_iff .of_discrete).2 (by simpa [ae_iff] using h0)
+
+variable {ν} in
+omit [IsProbabilityMeasure ν] in
+/-- When `ν` does not charge `0`, trees are infinite, so for `n ≠ 0` the event `|F_r| = n` has
+probability `0`. The estimate `|A · P(|F_r| = n) - r z| ≤ ε r` of the local limit theorems for
+`|F_r|` then holds for every factor `A` as soon as the limit term satisfies `|z| ≤ ε`. -/
+theorem abs_mul_bgwForestLaw_real_sum_vertexCount_sub_le_of_apply_zero (h0 : ν {0} = 0) {n : ℕ}
+    (hn : n ≠ 0) (r : ℕ) (A : ℝ) {z ε : ℝ} (hz : |z| ≤ ε) :
+    |A * (bgwForestLaw ν r).real {F | ∑ i, (F i).vertexCount = n} - r * z| ≤ ε * r := by
+  have hzero : bgwForestLaw ν r {F | ∑ i, (F i).vertexCount = n} = 0 := by
+    by_cases hν : IsProbabilityMeasure ν
+    · exact bgwForestLaw_sum_vertexCount_eq_zero_of_apply_zero_of_ne_zero h0 r hn
+    -- Otherwise `bgwLaw ν = 0` by convention, and the forest of no tree has `0` vertices.
+    rcases eq_or_ne r 0 with rfl | hr
+    · simp [eq_comm (a := (0 : ℕ∞)), hn]
+    · refine measure_mono_null (Set.subset_univ _) ?_
+      rw [bgwForestLaw_def, bgwLaw_of_not_isProbabilityMeasure hν, pi_univ]
+      simp [hr]
+  rw [measureReal_def, hzero, ENNReal.toReal_zero, mul_zero, zero_sub, abs_neg, abs_mul,
+    Nat.abs_cast, mul_comm ε]
+  gcongr
+
 /-- When `ν` does not charge `0`, trees are infinite, and the limit term is small too: either the
 variance is `0`, or the central limit theorem holds for sums which are at least `n`. -/
 private theorem eventually_gaussianPDFReal_le_of_apply_zero (h0 : ν {0} = 0) :
@@ -138,9 +167,8 @@ private theorem eventually_gaussianPDFReal_le_of_apply_zero (h0 : ν {0} = 0) :
       (hvar.trans_ne hv)) hcast.iIndepFun fun i ↦ hcast.identDistrib i 0
   simp only [integral_natCast_eval_infinitePi, hvar, ← div_eq_inv_mul] at hclt
   rw [← charFunDensity_gaussianReal]
-  have hone (i : ℕ) : ∀ᵐ x ∂infinitePi fun _ : ℕ ↦ ν, (1 : ℝ) ≤ x i :=
-    ((hiid.hasLaw i).ae_iff (p := fun k ↦ (1 : ℝ) ≤ k) .of_discrete).2 (by simpa [ae_iff] using h0)
-  filter_upwards [hclt.eventually_forall_le_sub_div_charFunDensity_le hone
+  filter_upwards [hclt.eventually_forall_le_sub_div_charFunDensity_le
+    (fun i ↦ ((hiid.hasLaw i).ae_one_le_of_apply_zero h0).mono fun _ ↦ Nat.one_le_cast.2)
     ((eventually_gt_atTop 0).mono fun n hn ↦ by positivity) hε] with n hn r
   exact hn _ (by gcongr; simp)
 
@@ -160,11 +188,8 @@ theorem localLimit_bgwForestLaw_sum_vertexCount :
   by_cases h0 : ν {0} = 0
   · filter_upwards [eventually_gaussianPDFReal_le_of_apply_zero ν h0 ε hε, eventually_ne_atTop 0]
       with n hn hn0 r _
-    rw [measureReal_def, bgwForestLaw_sum_vertexCount_eq_zero_of_apply_zero_of_ne_zero h0 r hn0,
-      ENNReal.toReal_zero, mul_zero, zero_sub, abs_neg,
-      abs_of_nonneg (mul_nonneg r.cast_nonneg (gaussianPDFReal_nonneg _ _ _)), mul_comm ε]
-    gcongr
-    exact hn r
+    exact abs_mul_bgwForestLaw_real_sum_vertexCount_sub_le_of_apply_zero h0 hn0 r _
+      ((abs_of_nonneg (gaussianPDFReal_nonneg _ _ _)).trans_le (hn r))
   rcases eq_or_ne ν.offspringSpan 0 with hd | hd
   · have hae : (fun k : ℕ ↦ (k : ℝ)) =ᵐ[ν] 0 := ae_iff_of_countable.2 fun k hk ↦ by
       simpa using offspringSpan_eq_zero_iff.1 hd k hk

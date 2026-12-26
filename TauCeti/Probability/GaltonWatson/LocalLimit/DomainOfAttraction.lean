@@ -17,6 +17,7 @@ import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
 import TauCeti.Probability.GaltonWatson.SeveralAncestors
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Norming
+import TauCeti.Probability.LocalLimit.FirstHit
 import TauCeti.Probability.LocalLimit.Stable.Lattice
 
 /-!
@@ -162,15 +163,11 @@ theorem localLimit_bgwForestLaw_sum_vertexCount_of_tendstoInDistribution (hindep
   intro ε hε
   by_cases h0 : ν {0} = 0
   · -- The trees are infinite, and the limit term is small.
-    have hone (i : ℕ) : ∀ᵐ ω ∂P, (1 : ℝ) ≤ ξ i ω :=
-      ((hlaw i).ae_iff (p := fun k ↦ (1 : ℝ) ≤ k) .of_discrete).2 (by simpa [ae_iff] using h0)
-    filter_upwards [hconv.eventually_forall_le_sub_div_charFunDensity_le hone ha hε,
+    filter_upwards [hconv.eventually_forall_le_sub_div_charFunDensity_le
+      (fun i ↦ ((hlaw i).ae_one_le_of_apply_zero h0).mono fun _ ↦ Nat.one_le_cast.2) ha hε,
       ha, eventually_ne_atTop 0] with n hn han hn0 r _
-    rw [measureReal_def, bgwForestLaw_sum_vertexCount_eq_zero_of_apply_zero_of_ne_zero h0 r hn0,
-      ENNReal.toReal_zero, mul_zero, zero_sub, abs_neg,
-      abs_of_nonneg (mul_nonneg r.cast_nonneg (charFunDensity_nonneg _)), mul_comm ε]
-    gcongr
-    exact hn _ (by gcongr; simp)
+    exact abs_mul_bgwForestLaw_real_sum_vertexCount_sub_le_of_apply_zero h0 hn0 r _
+      ((abs_of_nonneg (charFunDensity_nonneg _)).trans_le (hn _ (by gcongr; simp)))
   have hiid := (ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)).comp
     (f := fun k : ℕ ↦ (k : ℤ) - 1) .of_discrete
   have hloc := hiid.iIndepFun.localLimit_stable_lattice (fun i ↦ hiid.identDistrib i 0)
@@ -204,25 +201,11 @@ theorem tendsto_mul_bgwForestLaw_sum_vertexCount_of_tendstoInDistribution (hinde
     have := (hb.add (haTop.const_div_atTop (r : ℝ))).neg
     rw [add_zero] at this
     exact this.congr fun n ↦ by ring
-  -- For fixed `r` the error in the uniform estimate tends to `0`.
-  have hsub : Tendsto (fun n : ℕ ↦ a n / ν.offspringSpan * n *
-      (bgwForestLaw ν r).real {F | ∑ i, (F i).vertexCount = n} -
-        r * μ.charFunDensity ((n - r - b n) / a n))
-      (atTop ⊓ 𝓟 {n | n ≡ r [MOD ν.offspringSpan]}) (𝓝 0) := by
-    refine Metric.tendsto_nhds.2 fun ε hε ↦ eventually_inf_principal.2 ?_
-    filter_upwards [hindep.localLimit_bgwForestLaw_sum_vertexCount_of_tendstoInDistribution hlaw ha
-      hμ hconv (ε / (r + 1)) (by positivity)] with n hn hnr
-    rw [Real.dist_0_eq_abs]
-    refine (hn r hnr).trans_lt ?_
-    rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
-    linarith
-  have hg : Tendsto (fun n : ℕ ↦ r * μ.charFunDensity ((n - r - b n) / a n)) atTop
-      (𝓝 (r * μ.charFunDensity (-y))) :=
-    ((continuous_charFunDensity.tendsto _).comp hx).const_mul _
-  have h := (hsub.add (hg.mono_left inf_le_left)).const_mul (ν.offspringSpan : ℝ)
-  simp only [sub_add_cancel, zero_add, ← mul_assoc] at h
-  refine h.congr fun n ↦ ?_
-  field_simp
+  exact (((continuous_charFunDensity.tendsto _).comp hx).mono_left inf_le_left)
+    |>.natCast_mul_mul_of_abs_sub_le (Nat.cast_ne_zero.2 hd) fun ε hε ↦
+      eventually_inf_principal.2 <|
+        (hindep.localLimit_bgwForestLaw_sum_vertexCount_of_tendstoInDistribution hlaw ha hμ hconv
+          ε hε).mono fun _ hn ↦ hn r
 
 /-! ### One tree -/
 
