@@ -300,8 +300,8 @@ variable {FA : A → A → Type*} {CA : A → Type max w v'} [∀ X Y, FunLike (
 
 /-- The elementwise form of `cechComplexFunctor_map_f_comp_cechXIso_hom_π`. -/
 @[simp]
-lemma cechComplexFunctor_map_f_π_apply {Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) (n : ℕ) (a : Fin (n + 1) → ι)
-    (x : ToType (((cechComplexFunctor U).obj P).X n)) :
+lemma cechComplexFunctor_map_f_comp_cechXIso_hom_π_apply {Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) (n : ℕ)
+    (a : Fin (n + 1) → ι) (x : ToType (((cechComplexFunctor U).obj P).X n)) :
     Pi.π (fun a : Fin (n + 1) → ι ↦ Q.obj (op (∏ᶜ fun j ↦ U (a j)))) a
         ((cechXIso U Q n).hom (((cechComplexFunctor U).map α).f n x)) =
       α.app _ (Pi.π (fun a : Fin (n + 1) → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j)))) a
@@ -328,7 +328,7 @@ lemma exists_cechComplexFunctor_map_f_eq {Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) (n :
   refine ⟨(cechXIso U P n).inv z, cechComplexFunctor_obj_X_ext U Q fun a ↦ ?_⟩
   have hz : (cechXIso U P n).hom ((cechXIso U P n).inv z) = z := by
     rw [← ConcreteCategory.comp_apply, Iso.inv_hom_id, ConcreteCategory.id_apply]
-  rw [cechComplexFunctor_map_f_π_apply, hz]
+  rw [cechComplexFunctor_map_f_comp_cechXIso_hom_π_apply, hz]
   exact (congrArg _ (Concrete.productEquiv_symm_apply_π _ t a)).trans (ht a)
 
 end Elements
@@ -915,9 +915,10 @@ lemma cechAugmentation₀_comp_π (a : Fin 1 → ι) :
   (Category.assoc _ _ _).trans <| (_ ≫= cechAugmentation_f_zero_comp_π U hT P a).trans
     (Category.id_comp _)
 
-/-- The elementwise form of `cechAugmentation₀_comp_π`. -/
+/-- In the product coordinates given by `cechXIso`, the degree-zero augmentation of a section is its
+restriction to each Čech factor. -/
 @[simp]
-lemma cechAugmentation₀_comp_π_apply {FA : A → A → Type*} {CA : A → Type*}
+lemma cechAugmentation₀_comp_cechXIso_hom_π_apply {FA : A → A → Type*} {CA : A → Type*}
     [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory A FA] (a : Fin 1 → ι)
     (x : ToType (P.obj (op T))) :
     Pi.π (fun a : Fin 1 → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j)))) a

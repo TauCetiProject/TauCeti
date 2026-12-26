@@ -214,7 +214,7 @@ private lemma exists_app_eq_of_cover {F : Sheaf (Opens.grothendieckTopology X) A
   obtain ⟨c₀, hc₀⟩ := exists_cechOn_map_f_eq π U Y 0 y fun a ↦ by
     let r : Y ⨯ (∏ᶜ fun j ↦ U (a j)) ⟶ U (a 0) := prod.snd ≫ Pi.π _ 0
     refine ⟨(Injective.under F).obj.map r.op (t (a 0)), ?_⟩
-    refine Eq.trans ?_ (cechAugmentation₀_comp_π_apply U isTerminalTop
+    refine Eq.trans ?_ (cechAugmentation₀_comp_cechXIso_hom_π_apply U isTerminalTop
       ((prod.functor.obj Y).op ⋙ (cokernel (Injective.ι F)).obj) a s').symm
     dsimp only [s']
     rw [NatTrans.naturality_apply, ht]
@@ -309,8 +309,8 @@ private lemma homologyMap_cechOn_comp_eq_zero
           (op (Y ⨯ ∏ᶜ fun j ↦ U (a j)))) a
             ((cechXIso U ((prod.functor.obj Y).op ⋙ (injectiveCokernelSequence F).X₃.obj)
               (m + 1)).hom z))
-      exact ⟨t, ht.trans (cechComplexFunctor_map_f_π_apply U _ (Functor.whiskerLeft
-        (prod.functor.obj Y).op τ₂.τ₃.hom) (m + 1) a z).symm⟩
+      exact ⟨t, ht.trans (cechComplexFunctor_map_f_comp_cechXIso_hom_π_apply U _
+        (Functor.whiskerLeft (prod.functor.obj Y).op τ₂.τ₃.hom) (m + 1) a z).symm⟩
   obtain ⟨w, hdw, hw⟩ := exists_cechOn_d_eq_zero τ₁ U Y (m + 1) hτ₁ c (by
     rw [hc, HomologicalComplex.Hom.comm_apply, hz, map_zero])
   have : TopCat.Presheaf.IsFlasque (TopCat.Sheaf.presheaf (Injective.under F)) :=

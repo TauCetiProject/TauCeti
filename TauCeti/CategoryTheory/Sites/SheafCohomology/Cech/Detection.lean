@@ -77,7 +77,7 @@ private theorem exists_local_cech_primitive
       R.ι_f_zero_comp_complex_d R.exact₀ R.cocomplex_exactAt_succ V (hA V) _ _).mp ex
   exact exists_cechComplexFunctor_map_f_eq U I₀.obj d.hom 0 (cechAugmentation₀ U hT I₁.obj s)
     fun a ↦ (hlocal a).imp fun b hb ↦
-      hb.trans (cechAugmentation₀_comp_π_apply U hT I₁.obj a s).symm
+      hb.trans (cechAugmentation₀_comp_cechXIso_hom_π_apply U hT I₁.obj a s).symm
 
 /-- If the first Čech cohomology vanishes, restrictions to a covering family
 detect zero in degree-one sheaf cohomology. -/
