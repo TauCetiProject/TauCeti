@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Cartesian
+public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Cartesian.Transpose
 public import Mathlib.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Inner.PushoutProduct
 public import Mathlib.AlgebraicTopology.SimplicialSet.HomotopyCat
 import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Precomposition
@@ -18,6 +18,8 @@ If every first-direction map is allowed and all second-direction maps are monomo
 then the diagonal restriction of cartesian grids admits a section. Its composite with the
 restriction is homotopic to the identity by a zigzag of two homotopies fixing all vertices.
 Both homotopies start with the grid obtained by replacing `(i, j)` with `(i, min i j)`.
+Transposing the grids gives the corresponding gluing theorem with the two directions
+interchanged.
 -/
 
 open CategoryTheory Opposite Simplicial SSet MonoidalCategory
@@ -136,5 +138,20 @@ public theorem cartesianNerveToNerve_isEquivalence_hoFunctor_of_monomorphisms
     (fun x ↦ ?_) (fun x ↦ ?_) Q
   · exact Homotopy.isIso_homMk_component_of_verticalEdge _ x (deform_verticalEdge hE true x)
   · exact Homotopy.isIso_homMk_component_of_verticalEdge _ x (deform_verticalEdge hE false x)
+
+/-- If the horizontal direction is unrestricted and the vertical direction consists of
+monomorphisms including all identities, then restriction along the diagonal is a categorical
+equivalence. -/
+public theorem cartesianNerveToNerve_isEquivalence_hoFunctor_of_monomorphisms_fst
+    [E.ContainsIdentities] (hE : E ≤ MorphismProperty.monomorphisms C)
+    (Q : SSet.{max u v}) [Q.Quasicategory] :
+    (SSet.hoFunctor.map ((MonoidalClosed.pre
+      (cartesianNerveToNerve C E ⊤)).app Q)).toFunctor.IsEquivalence := by
+  rw [← transpose_hom_cartesianNerveToNerve C E ⊤, MonoidalClosed.pre_map, NatTrans.comp_app,
+    CategoryTheory.Functor.map_comp, Cat.Hom.comp_toFunctor]
+  let e := (MonoidalClosed.internalHom.mapIso (transpose C E ⊤).op).app Q
+  exact @CategoryTheory.Functor.isEquivalence_trans _ _ _ _ _ _ _ _
+    (cartesianNerveToNerve_isEquivalence_hoFunctor_of_monomorphisms hE Q)
+    (Cat.equivOfIso (hoFunctor.mapIso e)).isEquivalence_functor
 
 end TauCeti
