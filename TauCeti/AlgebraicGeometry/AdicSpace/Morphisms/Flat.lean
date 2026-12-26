@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.OpenImmersion
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Adic
 public import Mathlib.RingTheory.RingHom.Flat
 
@@ -24,8 +23,10 @@ rings, without topology.
 
 * `TauCeti.AdicSpace.Flat.of_isOpenImmersion`: open immersions are flat.
 * `TauCeti.AdicSpace.Flat.comp`: composites of flat morphisms are flat.
-* `TauCeti.AdicSpace.Flat.isMultiplicative`, `TauCeti.AdicSpace.Flat.respectsIso`: the same facts
-  for the morphism property.
+* `TauCeti.AdicSpace.Flat.isMultiplicative`: flatness contains the identities and is closed under
+  composition.
+* `TauCeti.AdicSpace.Flat.respectsIso`: flatness is invariant under isomorphisms of the source and
+  of the target.
 
 ## References
 
