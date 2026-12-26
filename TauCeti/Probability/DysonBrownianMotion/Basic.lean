@@ -229,7 +229,9 @@ theorem integral_sum_Ioi_sub_inv_le (hX : IsDysonPath n x w X) (t : ℝ≥0) :
   have hmul := mul_le_mul_of_nonneg_left hmono (by positivity : (0 : ℝ) ≤ (n : ℝ) / 2)
   rwa [← mul_assoc, hcancel, one_mul] at hmul
 
-private theorem eq_integral_of_mem_uIcc (hX : IsDysonPath n x w X) {s t : ℝ≥0} {r : ℝ}
+/-- The integral equation of a Dyson trajectory at a real time `r` in the interval between two
+times of `ℝ≥0`, written with `r.toNNReal`. -/
+theorem eq_integral_of_mem_uIcc (hX : IsDysonPath n x w X) {s t : ℝ≥0} {r : ℝ}
     (hr : r ∈ uIcc (s : ℝ) t) (i : Fin n) :
     X r.toNNReal i = x i + w r.toNNReal i +
       ∫ u in (0 : ℝ)..r, dysonDrift n (X u.toNNReal) i := by

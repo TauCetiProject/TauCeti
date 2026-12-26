@@ -60,6 +60,9 @@ the chamber while remaining globally bounded, `2 ε⁻²`-Lipschitz in the supre
 * `TauCeti.Probability.sum_dysonDrift_sq`: Calogero–Moser partial-fraction identity.
 * `TauCeti.Probability.truncatedDysonDrift` and
   `TauCeti.Probability.lipschitzWith_truncatedDysonDrift`: globally Lipschitz `ε`-truncation.
+* `TauCeti.Probability.eventually_truncatedDysonDrift_eq_dysonDrift` and
+  `TauCeti.Probability.abs_truncatedDysonDrift_le`: in the open chamber, agreement for small
+  cutoffs and a bound by the inverse gaps, uniform in the cutoff.
 
 ## References
 
@@ -424,6 +427,37 @@ theorem truncatedDysonDrift_eq_dysonDrift {ε : ℝ} {n : ℕ} {x : Fin n → �
   exact congrArg _ (congrArg₂ Sub.sub
     (Finset.sum_congr rfl fun j hj ↦ by rw [max_eq_left (hx i j (Finset.mem_Ioi.1 hj))])
     (Finset.sum_congr rfl fun j hj ↦ by rw [max_eq_left (hx j i (Finset.mem_Iio.1 hj))]))
+
+/-- At a configuration in the open Weyl chamber, the truncated drift equals `dysonDrift n` as soon
+as the cutoff is below the smallest gap. -/
+theorem eventually_truncatedDysonDrift_eq_dysonDrift {n : ℕ} {x : Fin n → ℝ} (hx : StrictAnti x) :
+    ∀ᶠ ε in nhds (0 : ℝ), truncatedDysonDrift ε n x = dysonDrift n x := by
+  have h : ∀ᶠ ε in nhds (0 : ℝ), ∀ i j : Fin n, i < j → ε ≤ x i - x j := by
+    simp_rw [Filter.eventually_all]
+    exact fun i j hij ↦ eventually_le_nhds (sub_pos.2 (hx hij))
+  exact h.mono fun ε hε ↦ truncatedDysonDrift_eq_dysonDrift hε
+
+/-- In the open Weyl chamber, each coordinate of the truncated drift is bounded by the sum of the
+inverse gaps, uniformly in the cutoff. -/
+theorem abs_truncatedDysonDrift_le {ε : ℝ} {n : ℕ} {x : Fin n → ℝ} (hx : StrictAnti x)
+    (i : Fin n) :
+    |truncatedDysonDrift ε n x i| ≤ (n : ℝ)⁻¹ * ∑ j, |(x i - x j)⁻¹| := by
+  have hinv {u : ℝ} (hu : 0 < u) : |(max u ε)⁻¹| ≤ |u⁻¹| := by
+    rw [abs_of_pos (inv_pos.2 (hu.trans_le (le_max_left u ε))), abs_of_pos (inv_pos.2 hu)]
+    exact inv_anti₀ hu (le_max_left u ε)
+  rw [truncatedDysonDrift_apply, abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (n : ℝ)⁻¹)]
+  gcongr
+  calc
+    _ ≤ ∑ j ∈ Finset.Ioi i, |(x i - x j)⁻¹| + ∑ j ∈ Finset.Iio i, |(x i - x j)⁻¹| := by
+      refine (abs_sub _ _).trans (add_le_add ?_ ?_) <;>
+        refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j hj ↦ ?_)
+      · exact hinv (sub_pos.2 (hx (Finset.mem_Ioi.1 hj)))
+      · rw [← neg_sub (x j) (x i), inv_neg, abs_neg]
+        exact hinv (sub_pos.2 (hx (Finset.mem_Iio.1 hj)))
+    _ = ∑ j ∈ (Finset.Ioi i).disjUnion (Finset.Iio i) (Finset.disjoint_Ioi_Iio i),
+          |(x i - x j)⁻¹| := (Finset.sum_disjUnion _).symm
+    _ ≤ ∑ j, |(x i - x j)⁻¹| :=
+      Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun _ _ _ ↦ abs_nonneg _
 
 /-- Antisymmetric pairing formula for `truncatedDysonDrift`. -/
 theorem sum_mul_truncatedDysonDrift_eq_sum_Ioi (ε : ℝ) (n : ℕ) (w x : Fin n → ℝ) :
