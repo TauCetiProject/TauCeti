@@ -98,22 +98,14 @@ variable [Preadditive C] [MonoidalPreadditive C]
 
 /-- The dagger Frobenius object with the unit multiplied by `c` and the multiplication by `c⁻¹`.
 
-It is exposed because the types of morphisms into and out of it mention its underlying object. -/
+Its unit and multiplication are computed by `CategoryTheory.MonObj.rescale_one` and
+`CategoryTheory.MonObj.rescale_mul`. It is exposed because the types of morphisms into and out of it
+mention its underlying object. -/
 @[expose, implicit_reducible, simps X]
 def rescale (Q : DaggerFrobenius C) (c : Rˣ) : DaggerFrobenius C where
   X := Q.X
   monObj := Q.monObj.rescale c
   daggerFrobeniusObj := DaggerFrobeniusObj.rescale Q.X c
-
-/-- The unit of a rescaled dagger Frobenius object. -/
-@[simp]
-theorem rescale_one (Q : DaggerFrobenius C) (c : Rˣ) :
-    η[(Q.rescale c).X] = (c : R) • η[Q.X] := Q.monObj.rescale_one c
-
-/-- The multiplication of a rescaled dagger Frobenius object. -/
-@[simp]
-theorem rescale_mul (Q : DaggerFrobenius C) (c : Rˣ) :
-    μ[(Q.rescale c).X] = (↑c⁻¹ : R) • μ[Q.X] := Q.monObj.rescale_mul c
 
 /-- The isomorphism `c • 𝟙` from a dagger Frobenius object to its rescaling by `c`. -/
 def rescaleIso (Q : DaggerFrobenius C) (c : Rˣ) : Q ≅ Q.rescale c where
