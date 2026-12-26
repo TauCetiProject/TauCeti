@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.Grp.Basic
 public import Mathlib.CategoryTheory.Types.Basic
 public import Mathlib.CategoryTheory.Yoneda
+public import TauCeti.CategoryTheory.Yoneda
 public import TauCeti.GroupTheory.CrossedCocycle.Basic
 
 /-!
@@ -22,12 +23,17 @@ scheme of crossed cocycles.
 
 Restriction along a monoid homomorphism `η : Δ →* Γ` is a natural transformation to the functor of
 crossed cocycles for the pulled-back actions `φ_X ∘ η`, with its value on a cocycle as a simp lemma.
+If the actions `ψ_X` of `Δ` are only equal to `φ_X ∘ f`, for example if the actions of `Δ` and `Γ`
+come from a third monoid over which `f` is a homomorphism, then restriction along `f` is also a
+natural transformation. These natural transformations can be composed.
 
 ## Main definitions
 
 * `TauCeti.crossedCocycleFunctor P φ hφ`: the functor `X ↦ CrossedCocycle (φ X)`.
 * `TauCeti.crossedCocycleFunctorComap P φ hφ η`: restriction along `η : Δ →* Γ`, as a natural
   transformation.
+* `TauCeti.crossedCocycleFunctor.comapNatTrans hφ hψ f h`: restriction along `f : Δ →* Γ`, as a
+  natural transformation to the functor for actions that are equal to the pulled-back actions.
 * `TauCeti.crossedCocycleFunctor.comapHom E E' f h`: restriction along `f`, as a morphism of the
   corepresenting objects.
 
@@ -50,6 +56,11 @@ crossed cocycles for the pulled-back actions `φ_X ∘ η`, with its value on a 
   restricts the classified crossed cocycles along `f`.
 * `TauCeti.crossedCocycleFunctor.comapHom_id` and
   `TauCeti.crossedCocycleFunctor.comapHom_comp_comapHom`: `comapHom` is functorial in `f`.
+* `TauCeti.crossedCocycleFunctor.comapNatTrans_id` and
+  `TauCeti.crossedCocycleFunctor.comapNatTrans_comp_comapNatTrans`: `comapNatTrans` is functorial
+  in `f`.
+* `TauCeti.crossedCocycleFunctor.homOfNatTrans_comapNatTrans`: `comapHom` is the morphism of
+  corepresenting objects of `comapNatTrans`.
 
 ## References
 
@@ -245,5 +256,58 @@ theorem comapHom_comp_comapHom {Θ : Type w''} [Monoid Θ] {χ : ∀ X, Θ →* 
 end crossedCocycleFunctor
 
 end ComapHom
+
+section ComapNatTrans
+
+namespace crossedCocycleFunctor
+
+variable {P φ} {Δ Θ : Type w} [Monoid Δ] [Monoid Θ] {ψ : ∀ X, Δ →* MulAut (P.obj X)}
+  (hψ : ∀ ⦃X Y : C⦄ (g : X ⟶ Y) (δ : Δ) (n : P.obj X), P.map g (ψ X δ n) = ψ Y δ (P.map g n))
+  {χ : ∀ X, Θ →* MulAut (P.obj X)}
+  (hχ : ∀ ⦃X Y : C⦄ (g : X ⟶ Y) (θ : Θ) (n : P.obj X), P.map g (χ X θ n) = χ Y θ (P.map g n))
+  (f : Δ →* Γ) (h : ∀ X, (φ X).comp f = ψ X)
+
+/-- Restriction of crossed cocycles along `f : Δ →* Γ`, as a natural transformation to the functor
+for actions `ψ X` that are equal to the pulled-back actions `(φ X).comp f`. -/
+def comapNatTrans : crossedCocycleFunctor P φ hφ ⟶ crossedCocycleFunctor P ψ hψ where
+  app X := ↾fun c ↦ c.comapOfEq f (h X)
+  -- The goal is defeq to `CrossedCocycle.comapOfEq_map`, through the `↾` wrapper of the hom.
+  naturality X Y g := ConcreteCategory.hom_ext _ _ fun (c : CrossedCocycle (φ X)) ↦
+    c.comapOfEq_map f (h X) (h Y) (P.map g).hom (hφ g)
+
+/-- The natural transformation `comapNatTrans` sends `c` to its restriction `c.comapOfEq f _`. -/
+@[simp]
+theorem comapNatTrans_app_apply (X : C) (c : CrossedCocycle (φ X)) :
+    (comapNatTrans hφ hψ f h).app X c = c.comapOfEq f (h X) :=
+  (rfl)
+
+/-- Restriction along the identity is the identity transformation. -/
+@[simp]
+theorem comapNatTrans_id :
+    comapNatTrans hφ hφ (MonoidHom.id Γ) (fun X ↦ MonoidHom.comp_id (φ X)) = 𝟙 _ :=
+  NatTrans.ext <| funext fun X ↦ ConcreteCategory.hom_ext _ _ fun (c : CrossedCocycle (φ X)) ↦
+    c.comapOfEq_id _
+
+/-- The composite of two restrictions is the restriction along the composite. -/
+@[reassoc (attr := simp)]
+theorem comapNatTrans_comp_comapNatTrans (f' : Θ →* Δ) (h' : ∀ X, (ψ X).comp f' = χ X) :
+    comapNatTrans hφ hψ f h ≫ comapNatTrans hψ hχ f' h' =
+      comapNatTrans hφ hχ (f.comp f') (fun X ↦ by rw [← MonoidHom.comp_assoc, h, h']) :=
+  NatTrans.ext <| funext fun X ↦ ConcreteCategory.hom_ext _ _ fun (c : CrossedCocycle (φ X)) ↦
+    c.comapOfEq_comapOfEq f (h X) f' (h' X)
+
+/-- The morphism of corepresenting objects of the natural transformation `comapNatTrans` is
+`comapHom`. -/
+@[simp]
+theorem homOfNatTrans_comapNatTrans {D D' : C}
+    (E : (crossedCocycleFunctor P ψ hψ).CorepresentableBy D)
+    (E' : (crossedCocycleFunctor P φ hφ).CorepresentableBy D') :
+    E'.homOfNatTrans E (comapNatTrans hφ hψ f h) = comapHom E E' f h :=
+  E.homEquiv.injective <| (E'.homEquiv_homOfNatTrans E _).trans <|
+    (comapNatTrans_app_apply hφ hψ f h D' _).trans (homEquiv_comapHom E E' f h).symm
+
+end crossedCocycleFunctor
+
+end ComapNatTrans
 
 end TauCeti
