@@ -96,35 +96,24 @@ theorem isWeaklyAdmissible_of_cocharacterAverage_eq
     (V : Type*) [AddCommGroup V] [Module E V] [FiniteDimensional E V] [Comodule E H V] :
     (Comodule.semilinearEndOfPoint V (σ : L →ₐ[E] L) b).IsWeaklyAdmissible v
       (l.towerWeightFiltration L V) := by
-  obtain ⟨n, hn, hσ⟩ := exists_isPeriodicPt_groupLike H σ
   -- On a basis of weight vectors fixed by `σ ^ n`, the iterate `Φ ^ n` is diagonal.
-  obtain ⟨s, e, χ, he⟩ := Comodule.exists_basis_mem_groupLikeWeightSpace_smul_eq (M := V)
-    (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mpr hsplit) (σ := σ ^ n)
-    fun χ ↦ MulDistribMulAction.isPeriodicPt_toMulEquiv_iff.mp (hσ χ)
-  choose N hN hΦ using fun i ↦
-    exists_iterate_endOfPoint_semilinearMap_eq_smul (V := V) hsplit
-      (Valuation.comp_unitsMap_eq_self ho hv) b (χ i) n
-  have hΦ' (j : s) : (Comodule.endOfPoint V b.ofConv ∘ₛₗ ScalarAut.semilinearMap σ)^[n] (e j) =
-      (N j : L) • e j := by rw [hΦ j _ (he j).1, (he j).2]
+  obtain ⟨n, hn, hσ, s, e, χ, N, hN⟩ := exists_basis_iterate_endOfPoint_semilinearMap_eq_smul
+    (V := V) hsplit (Valuation.comp_unitsMap_eq_self ho hv) b
+  have hΦ (j : s) : (Comodule.endOfPoint V b.ofConv ∘ₛₗ ScalarAut.semilinearMap σ)^[n] (e j) =
+      (N j : L) • e j := by rw [(hN j).2.2 _ (hN j).1.1, (hN j).1.2]
   have hfun := Comodule.coe_semilinearEndOfPoint V σ b
   refine LinearMap.isWeaklyAdmissible_of_forall_eq_span (σ := ((σ : L →ₐ[E] L) : L →+* L)) hv
     (Nat.pos_of_ne_zero hn) (e := e) (d := fun j ↦ N j) (fun j ↦ (N j).ne_zero)
-    (fun j ↦ by rw [hfun, hΦ']) (Nat.pos_of_ne_zero hn)
+    (fun j ↦ by rw [hfun, hΦ]) (Nat.pos_of_ne_zero hn)
     (w := fun m j ↦ cocharacterOfBialgHom L l (.ofMul (σ ^ m • χ j))) (fun j ↦ ?_)
     fun m _ i ↦ ?_
-  · -- The average is invariant, so `χ j` can be replaced by `σ χ j`.
-    have hinv := dualTensorHom_rationalCocharacterRepresentation_apply σ
-      (cocharacterAverage σ (cocharacterOfPoint hsplit o b).toAdd) (σ • χ j)
-    rw [rationalCocharacterRepresentation_cocharacterAverage, inv_smul_smul,
-      dualTensorHom_cocharacterAverage_apply hn (isPeriodicPt_cocharacterAut hσ _), h,
-      dualTensorHom_cocharacterAverage_apply hn (isPeriodicPt_cocharacterAut hσ _)] at hinv
-    rw [← Valuation.ord_def, ← ho, hN, ← Int.cast_sum, ← hinv]
-    simp only [smul_smul, ← pow_succ]
+  · rw [← Valuation.ord_def, ← ho, (hN j).2.1, h, mul_div_cancel_left₀ _ (Nat.cast_ne_zero.2 hn),
+      dualTensorHom_cocharacterAverage_apply hn (isPeriodicPt_cocharacterAut hσ _), Int.cast_sum]
   · obtain ⟨e', he'⟩ := LinearMap.exists_basis_iterate_apply_eq_of_iterate_eq_smul e hn
-      (fun j ↦ (N j).ne_zero) hΦ' m
+      (fun j ↦ (N j).ne_zero) hΦ m
     rw [l.towerWeightFiltration_eq_span e' fun j ↦ rTensor_mem_cocharacterWeightSpace <|
       (he' j).symm ▸
-        Comodule.iterate_endOfPoint_semilinearMap_mem_groupLikeWeightSpace σ b.ofConv (he j).1 m]
+        Comodule.iterate_endOfPoint_semilinearMap_mem_groupLikeWeightSpace σ b.ofConv (hN j).1.1 m]
     simp only [hfun, Basis.baseChange_apply, he']
 
 omit [Group.FG (CharacterGroup E L H)] in

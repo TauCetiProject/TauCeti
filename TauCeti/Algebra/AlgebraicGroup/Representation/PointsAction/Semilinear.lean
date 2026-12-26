@@ -96,7 +96,7 @@ theorem coe_semilinearEndOfPoint (σ : A ≃ₐ[R] A) (b : WithConv (H →ₐ[R]
     ⇑(semilinearEndOfPoint V (σ : A →ₐ[R] A) b) =
       endOfPoint V b.ofConv ∘ₛₗ ScalarAut.semilinearMap σ := funext fun x ↦ by
   rw [semilinearEndOfPoint_apply, LinearMap.comp_apply, ScalarAut.semilinearMap_apply,
-    ← ScalarAut.tensorProductMap_eq_smul, LinearMap.rTensor_def, AlgEquiv.toAlgHom_toLinearMap]
+    ScalarAut.rTensor_toLinearMap_eq_smul]
 
 /-- Morphisms of comodules intertwine the semilinear actions of a point. -/
 theorem baseChange_semilinearEndOfPoint (f : Hom R H V W) (b : WithConv (H →ₐ[R] A))

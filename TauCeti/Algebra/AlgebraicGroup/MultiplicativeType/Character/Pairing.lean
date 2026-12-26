@@ -6,11 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
-public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
+import TauCeti.Algebra.Bialgebra.BaseChange
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 import TauCeti.Algebra.Coalgebra.Comodule.Weight.BaseChange
 
 /-!
@@ -24,7 +28,8 @@ the first to the second. It sends `l` to the homomorphism `χ ↦ n` with `l χ 
 extended to a character over `K`.
 
 If `T` splits over `L`, that is, if the characters over `L` span `L ⊗[k] H`, the map is injective,
-so `l` is determined by its pairings with the characters over `L`.
+so `l` is determined by its pairings with the characters over `L`. If also `L` has no zero divisors
+and `L ⊗[k] H` is torsion-free, for instance if `L` is a field, the map is bijective.
 
 The pairings are the weights of `l`: for a representation `V` of `T`, a vector of `L ⊗[k] V` of
 weight `χ` gives a vector of `K ⊗[k] V` whose weight for `l` is the pairing of `l` with `χ`.
@@ -40,8 +45,11 @@ weight `χ` gives a vector of `K ⊗[k] V` whose weight for `l` is the pairing o
 * `TauCeti.MultiplicativeType.rTensor_mem_cocharacterWeightSpace`: the weights of a cocharacter over
   `K` on the weight spaces over `L`.
 * `TauCeti.MultiplicativeType.cocharacterOfBialgHom_comp_map`: naturality in `T`.
-* `TauCeti.MultiplicativeType.cocharacterOfBialgHom_injective`: injectivity for groups which split
-  over `L`.
+* `TauCeti.MultiplicativeType.cocharacterOfBialgHom_powCocharacter`,
+  `TauCeti.MultiplicativeType.cocharacterOfBialgHom_oppositeCocharacter`: powers and the opposite.
+* `TauCeti.MultiplicativeType.cocharacterOfBialgHom_injective`,
+  `TauCeti.MultiplicativeType.cocharacterOfBialgHom_surjective`: injectivity and surjectivity for
+  groups which split over `L`.
 -/
 
 public section
@@ -60,21 +68,10 @@ of bialgebras `l : K ⊗[k] H → K[T, T⁻¹]`. Here `X` is the group of charac
 and the value at `χ` is the exponent `n` with `l χ = Tⁿ`; see
 `TauCeti.MultiplicativeType.apply_groupLikeScalarTowerHom`. -/
 noncomputable def cocharacterOfBialgHom (l : K ⊗[k] H →ₐc[K] K[T;T⁻¹]) : CocharacterGroup k L H :=
-  AddMonoidHom.toIntLinearMap <| AddMonoidHom.mk'
-    (fun χ ↦ (MultiplicativeGroup.exists_eq_groupLikeT_zpow
-      (l.mapGroupLike (groupLikeScalarTowerHom χ.toMul))).choose) fun χ ψ ↦ by
-    have h (φ : GroupLike K K[T;T⁻¹]) :=
-      (MultiplicativeGroup.exists_eq_groupLikeT_zpow φ).choose_spec
-    refine MultiplicativeGroup.groupLikeT_zpow_injective K ?_
-    simp only [zpow_add, ← h, toMul_add, map_mul]
-
-/-- The morphism `l` sends a character `χ` over `L` to `Tⁿ`, where `n` is the pairing of `χ` with
-the cocharacter attached to `l`. -/
-theorem apply_groupLikeScalarTowerHom (l : K ⊗[k] H →ₐc[K] K[T;T⁻¹]) (χ : CharacterGroup k L H) :
-    l (groupLikeScalarTowerHom χ).val = T (cocharacterOfBialgHom L l (.ofMul χ)) := by
-  have := congrArg GroupLike.val (MultiplicativeGroup.exists_eq_groupLikeT_zpow
-    (l.mapGroupLike (groupLikeScalarTowerHom χ))).choose_spec
-  rwa [MultiplicativeGroup.groupLikeT_zpow_val, BialgHom.val_mapGroupLike] at this
+  AddMonoidHom.toIntLinearMap <| MonoidHom.toAdditiveLeft <|
+    (MonoidAlgebra.groupLikeEquiv K).toMonoidHom.comp <|
+      ((AddMonoidAlgebra.toMultiplicativeBialgEquiv K K ℤ).toBialgHom.comp l).mapGroupLike.comp
+        groupLikeScalarTowerHom
 
 variable {L}
 
@@ -82,9 +79,39 @@ variable {L}
 theorem cocharacterOfBialgHom_apply_eq_iff {l : K ⊗[k] H →ₐc[K] K[T;T⁻¹]} {χ : CharacterGroup k L H}
     {n : ℤ} :
     cocharacterOfBialgHom L l (.ofMul χ) = n ↔ l (groupLikeScalarTowerHom χ).val = T n := by
-  rw [apply_groupLikeScalarTowerHom, ← MultiplicativeGroup.groupLikeT_zpow_val,
-    ← MultiplicativeGroup.groupLikeT_zpow_val, GroupLike.val_injective.eq_iff,
-    (MultiplicativeGroup.groupLikeT_zpow_injective K).eq_iff]
+  -- the definition is a composite of homomorphisms, whose value at `χ` is this one
+  have h : cocharacterOfBialgHom L l (.ofMul χ) = (MonoidAlgebra.groupLikeEquiv K
+      (((AddMonoidAlgebra.toMultiplicativeBialgEquiv K K ℤ).toBialgHom.comp l).mapGroupLike
+        (groupLikeScalarTowerHom χ))).toAdd := rfl
+  rw [h, ← Multiplicative.ofAdd.injective.eq_iff, ofAdd_toAdd,
+    MonoidAlgebra.groupLikeEquiv_apply_eq_iff, BialgHom.val_mapGroupLike, BialgHom.comp_apply,
+    ← AddMonoidAlgebra.toMultiplicativeBialgEquiv_single (R := K)]
+  -- `T n` is by definition the monomial `single n 1`
+  exact (AddMonoidAlgebra.toMultiplicativeBialgEquiv K K ℤ).injective.eq_iff
+
+variable (L) in
+/-- The morphism `l` sends a character `χ` over `L` to `Tⁿ`, where `n` is the pairing of `χ` with
+the cocharacter attached to `l`. -/
+theorem apply_groupLikeScalarTowerHom (l : K ⊗[k] H →ₐc[K] K[T;T⁻¹]) (χ : CharacterGroup k L H) :
+    l (groupLikeScalarTowerHom χ).val = T (cocharacterOfBialgHom L l (.ofMul χ)) :=
+  cocharacterOfBialgHom_apply_eq_iff.1 rfl
+
+/-- The cocharacter attached to the `n`-th power of `l` is `n` times that of `l`. -/
+@[simp]
+theorem cocharacterOfBialgHom_powCocharacter (l : K ⊗[k] H →ₐc[K] K[T;T⁻¹]) (n : ℤ) :
+    cocharacterOfBialgHom L (l.powCocharacter n) = n • cocharacterOfBialgHom L l := by
+  refine LinearMap.ext fun x ↦ ?_
+  obtain ⟨χ, rfl⟩ := Additive.ofMul.surjective x
+  rw [cocharacterOfBialgHom_apply_eq_iff, BialgHom.powCocharacter_apply,
+    apply_groupLikeScalarTowerHom, LinearMap.smul_apply, smul_eq_mul, mul_comm]
+  -- `T n` is by definition the monomial `single n 1`
+  exact AddMonoidAlgebra.mapDomain_single
+
+/-- The cocharacter attached to the opposite of `l` is the negative of that of `l`. -/
+@[simp]
+theorem cocharacterOfBialgHom_oppositeCocharacter (l : K ⊗[k] H →ₐc[K] K[T;T⁻¹]) :
+    cocharacterOfBialgHom L l.oppositeCocharacter = -cocharacterOfBialgHom L l := by
+  rw [← BialgHom.powCocharacter_neg_one, cocharacterOfBialgHom_powCocharacter, neg_one_smul]
 
 section Weight
 
@@ -141,5 +168,30 @@ theorem cocharacterOfBialgHom_injective (hsplit : SplitsOver k L H) :
       apply_groupLikeScalarTowerHom, h]
   refine BialgHom.coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
   simpa [F] using LinearMap.congr_fun hext (1 ⊗ₜ x)
+
+/-- If `L` has no zero divisors, `L ⊗[k] H` is torsion-free and `Spec H` splits over `L`, every
+homomorphism from the characters over `L` to `ℤ` comes from a morphism `𝔾ₘ → Spec H` over `K`. -/
+theorem cocharacterOfBialgHom_surjective {L : Type*} [CommRing L] [NoZeroDivisors L] [Algebra k L]
+    [Algebra L K] [IsScalarTower k L K] [Module.IsTorsionFree L (L ⊗[k] H)]
+    (hsplit : SplitsOver k L H) :
+    Function.Surjective (cocharacterOfBialgHom (k := k) (K := K) (H := H) L) := fun c ↦ by
+  -- Over `L`, identify `L ⊗[k] H` with the group algebra of the characters and apply `c`.
+  let f : L ⊗[k] H →ₐc[L] MonoidAlgebra L (Multiplicative ℤ) :=
+    (MonoidAlgebra.mapDomainBialgHom L (MonoidHom.toAdditiveLeft.symm c.toAddMonoidHom)).comp
+      (GroupLike.evaluationBialgEquiv L (L ⊗[k] H) hsplit).symm.toBialgHom
+  let e := Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k L H K
+  let l : K ⊗[k] H →ₐc[K] K[T;T⁻¹] :=
+    (AddMonoidAlgebra.toMultiplicativeBialgEquiv K K ℤ).symm.toBialgHom.comp <|
+      (f.monoidAlgebraBaseChange K).comp e.symm.toBialgHom
+  refine ⟨l, LinearMap.ext fun x ↦ ?_⟩
+  obtain ⟨χ, rfl⟩ := Additive.ofMul.surjective x
+  have he : e.symm (groupLikeScalarTowerHom χ).val = 1 ⊗ₜ χ.val := by
+    rw [val_groupLikeScalarTowerHom, ← TensorProduct.baseChangeTowerBialgEquiv_one_tmul k L H K]
+    exact e.symm_apply_apply _
+  have hf : f χ.val = MonoidAlgebra.single (.ofAdd (c (.ofMul χ))) 1 := by simp [f]
+  rw [cocharacterOfBialgHom_apply_eq_iff]
+  simp only [l, BialgHom.comp_apply, BialgEquiv.toBialgHom_eq_ofClass, BialgHom.coe_ofClass, he,
+    BialgHom.monoidAlgebraBaseChange_tmul, hf]
+  simp
 
 end TauCeti.MultiplicativeType

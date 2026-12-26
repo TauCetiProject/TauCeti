@@ -119,7 +119,8 @@ theorem towerWeightFiltration_eq_comap_of_injective [Module.Flat E K] {W : Type*
   have hcomm : (TensorProduct.AlgebraTensorModule.cancelBaseChange E L K K W).toLinearMap ∘ₗ
       (f.toLinearMap.baseChange L).baseChange K = f.toLinearMap.baseChange K ∘ₗ
         (TensorProduct.AlgebraTensorModule.cancelBaseChange E L K K V).toLinearMap := by
-    ext; simp
+    rw [LinearMap.baseChange_baseChange, ← LinearMap.comp_assoc, LinearEquiv.comp_symm,
+      LinearMap.id_comp]
   rw [towerWeightFiltration, towerWeightFiltration, ← Submodule.comap_comp, hcomm,
     l.weightFiltration_eq_comap_of_injective (f.baseChange K) hinj, Submodule.comap_comp,
     Comodule.Hom.baseChange_toLinearMap]

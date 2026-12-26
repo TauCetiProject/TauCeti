@@ -74,10 +74,8 @@ theorem character_one_comp_eq (hb : IsDecentPoint σ π b r l) (hσπ : (σ : L 
     have hslope : f i ∈ (Comodule.semilinearEndOfPoint H (σ : L →ₐ[E] L) b).slopeSpace (π : L)
         (a i / r) := by
       refine LinearMap.mem_slopeSpace_of_iterate_eq hb.pos (mul_div_cancel₀ _ hr).symm ?_
-      rw [← hΦ]
-      refine congrFun (congrArg (fun F ↦ F^[r]) (funext fun y ↦ ?_)) (f i)
-      rw [Comodule.semilinearEndOfPoint_apply, ← ScalarAut.tensorProductMap_eq_smul,
-        LinearMap.rTensor_def, AlgEquiv.toAlgHom_toLinearMap]
+      rw [← hΦ, Comodule.coe_semilinearEndOfPoint]
+      simp only [LinearMap.coe_comp, Function.comp_def, ScalarAut.semilinearMap_apply]
     rw [hl', BialgHom.comp_apply, newtonHom_apply_of_mem _ _ _ hslope, scale_single]
     simp [div_mul_cancel₀ _ hr]
   have hlin := f.ext (f₁ := ((character L 1).comp l).toLinearMap)

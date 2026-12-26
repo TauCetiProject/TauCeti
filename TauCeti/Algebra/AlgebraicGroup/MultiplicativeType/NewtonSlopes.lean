@@ -46,6 +46,8 @@ that the diagonal entries are powers of `π`.
   cocharacter with the weights of `V` are the Newton slopes of `Φ_b`.
 * `TauCeti.MultiplicativeType.exists_iterate_endOfPoint_semilinearMap_eq_smul`: the iterates of
   `Φ_b` on weight vectors.
+* `TauCeti.MultiplicativeType.exists_basis_iterate_endOfPoint_semilinearMap_eq_smul`: a basis of
+  weight vectors on which an iterate of `Φ_b` is diagonal, with the values of `o` on its entries.
 * `TauCeti.MultiplicativeType.isSlopeCocharacter_newtonCocharacter`: the Newton cocharacter of the
   class of `b` gives the slopes of `Φ_b` on every representation.
 
@@ -178,6 +180,37 @@ theorem IsSlopeCocharacter.exists_hasNewtonSlopes {σ : L ≃ₐ[k] L} {π : L}
 
 variable {V} (hsplit : SplitsOver k L H) {σ : L ≃ₐ[k] L} {o : Lˣ →* Multiplicative ℤ}
 
+/-- Let `Spec H` split over `L`, with finitely generated group of characters over `L`, and let
+`o : Lˣ → ℤ` be a `σ`-invariant homomorphism. Then some power `σⁿ` with `n ≠ 0` fixes all characters
+over `L`, and `L ⊗[k] V` has a basis of weight vectors `eᵢ` which are fixed by `σⁿ`. On the weight
+space of the weight `χᵢ` of `eᵢ`, the `n`-th iterate of `b ∘ (σ ⊗ id)` is `w ↦ Nᵢ • σⁿ w` for a
+scalar `Nᵢ`, and `o Nᵢ` is `n` times the pairing of the average of the cocharacter of `b` with
+`χᵢ`. -/
+theorem exists_basis_iterate_endOfPoint_semilinearMap_eq_smul [Group.FG (CharacterGroup k L H)]
+    (ho : o.comp (Units.map (σ : L →* L)) = o) (b : WithConv (H →ₐ[k] L)) :
+    letI := Comodule.baseChange (R := k) (H := H) (M := V) L
+    ∃ n ≠ 0, (∀ χ : CharacterGroup k L H,
+        IsPeriodicPt (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ) n χ) ∧
+      ∃ (s : Set (L ⊗[k] V)) (e : Module.Basis s L (L ⊗[k] V)) (χ : s → CharacterGroup k L H)
+        (N : s → Lˣ), ∀ i,
+          (e i ∈ GroupLike.weightSpace (M := L ⊗[k] V) (χ i) ∧ σ ^ n • e i = e i) ∧
+          ((o (N i)).toAdd : ℚ) = n * dualTensorHom ℤ _ ℚ
+            (cocharacterAverage σ (cocharacterOfPoint hsplit o b).toAdd) (.ofMul (χ i)) ∧
+          ∀ w ∈ GroupLike.weightSpace (M := L ⊗[k] V) (χ i),
+            (Comodule.endOfPoint V b.ofConv ∘ₛₗ ScalarAut.semilinearMap σ)^[n] w =
+              (N i : L) • σ ^ n • w := by
+  let _ := Comodule.baseChange (R := k) (H := H) (M := V) L
+  obtain ⟨n, hn, hσ⟩ := exists_isPeriodicPt_groupLike H σ
+  obtain ⟨s, e, χ, he⟩ := Comodule.exists_basis_mem_groupLikeWeightSpace_smul_eq (M := V)
+    (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mpr hsplit) (σ := σ ^ n)
+    fun χ ↦ MulDistribMulAction.isPeriodicPt_toMulEquiv_iff.mp (hσ χ)
+  choose N hN h using fun i ↦
+    exists_iterate_endOfPoint_semilinearMap_eq_smul (V := V) hsplit ho b (χ i) n
+  refine ⟨n, hn, hσ, s, e, χ, N, fun i ↦ ⟨he i, ?_, h i⟩⟩
+  rw [← dualTensorHom_cocharacterAverage_smul, dualTensorHom_cocharacterAverage_apply hn
+    (isPeriodicPt_cocharacterAut hσ _), mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr hn), hN]
+  simp only [pow_succ, mul_smul]
+
 /-- **The Newton cocharacter gives the slopes of all representations.** Let `T = Spec H` be an
 affine group over `k` which splits over `L`, with finitely generated group of characters over `L`.
 Let `o : Lˣ → ℤ` be a `σ`-invariant homomorphism such that, for every `n ≠ 0`, each element of its
@@ -189,12 +222,8 @@ theorem isSlopeCocharacter_newtonCocharacter [Group.FG (CharacterGroup k L H)]
     {π : Lˣ} (hπ : o π = .ofAdd 1) (b : WithConv (H →ₐ[k] L)) :
     IsSlopeCocharacter V σ (π : L) b (newtonCocharacter hsplit ho (.mk _ b)) := by
   let _ := Comodule.baseChange (R := k) (H := H) (M := V) L
-  obtain ⟨n, hn, hσ⟩ := exists_isPeriodicPt_groupLike H σ
-  obtain ⟨s, e, χ, he⟩ := Comodule.exists_basis_mem_groupLikeWeightSpace_smul_eq (M := V)
-    (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mpr hsplit) (σ := σ ^ n)
-    fun χ ↦ MulDistribMulAction.isPeriodicPt_toMulEquiv_iff.mp (hσ χ)
-  choose N hN h using fun i ↦
-    exists_iterate_endOfPoint_semilinearMap_eq_smul (V := V) hsplit ho b (χ i) n
+  obtain ⟨n, hn, -, s, e, χ, N, hN⟩ :=
+    exists_basis_iterate_endOfPoint_semilinearMap_eq_smul (V := V) hsplit ho b
   let a (i : s) : ℤ := (o (N i)).toAdd
   -- rescale `e i` by `z i`, where `N i / π ^ a i = z i / σⁿ (z i)`
   have hker (i : s) : N i / π ^ a i ∈ o.ker := by
@@ -203,19 +232,12 @@ theorem isSlopeCocharacter_newtonCocharacter [Group.FG (CharacterGroup k L H)]
   choose z hz using fun i ↦ hlang n hn (hker i)
   have hw (i : s) : e.unitsSMul z i ∈ GroupLike.weightSpace (M := L ⊗[k] V) (χ i) := by
     rw [Module.Basis.unitsSMul_apply]
-    exact Submodule.smul_mem _ _ (he i).1
+    exact Submodule.smul_mem _ _ (hN i).1.1
   refine .of_basis (e.unitsSMul z) χ (Nat.pos_of_ne_zero hn) a hw (fun i ↦ ?_) fun i ↦ ?_
-  · have hinv (l : CocharacterGroup k L H) :
-        dualTensorHom ℤ _ ℚ (cocharacterAverage σ l) (.ofMul (σ • χ i)) =
-          dualTensorHom ℤ _ ℚ (cocharacterAverage σ l) (.ofMul (χ i)) := by
-      conv_lhs => rw [← rationalCocharacterRepresentation_cocharacterAverage,
-        dualTensorHom_rationalCocharacterRepresentation_apply, inv_smul_smul]
-    rw [newtonCocharacter_mk, ← hinv, dualTensorHom_cocharacterAverage_apply hn
-        (isPeriodicPt_cocharacterAut hσ _),
-      mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr hn)]
-    simp only [a, hN, pow_succ, mul_smul]
-  · rw [h i _ (hw i), Module.Basis.unitsSMul_apply, Units.smul_def, ScalarAut.smul_smulₛₗ, (he i).2,
-      smul_smul, smul_smul]
+  · rw [newtonCocharacter_mk]
+    exact (hN i).2.1
+  · rw [(hN i).2.2 _ (hw i), Module.Basis.unitsSMul_apply, Units.smul_def, ScalarAut.smul_smulₛₗ,
+      (hN i).1.2, smul_smul, smul_smul]
     have hzi : N i * (Units.map (σ : L →* L))^[n] (z i) = π ^ a i * z i := by
       have := hz i
       rw [MonoidHom.commutatorMap_apply, div_eq_div_iff_mul_eq_mul] at this

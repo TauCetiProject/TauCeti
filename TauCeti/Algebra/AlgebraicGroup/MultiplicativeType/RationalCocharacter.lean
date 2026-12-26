@@ -45,7 +45,8 @@ group, see `TauCeti.MultiplicativeTypeCommHopfAlgCat.cocharacterGaloisRepresenta
 * `TauCeti.mem_invariants_rationalCocharacterRepresentation_iff`: a rational cocharacter is
   invariant exactly when pairing with it is a `Γ`-invariant function on `X(T)`.
 * `TauCeti.MultiplicativeType.rationalCocharacterRepresentation_cocharacterAverage`: averages are
-  invariant under `σ`.
+  invariant under `σ`; `TauCeti.MultiplicativeType.dualTensorHom_cocharacterAverage_smul`: so are
+  their pairings with the characters.
 * `TauCeti.MultiplicativeType.cocharacterAverage_eq_zero_of_smul_eq_inv`: averages vanish if `σ`
   acts on `X(T)` by inversion.
 * `TauCeti.MultiplicativeType.dualTensorHom_cocharacterAverage_apply`: the pairing of the average of
@@ -306,6 +307,16 @@ theorem rationalCocharacterRepresentation_cocharacterAverage (σ : L ≃ₐ[k] L
       cocharacterAverage σ l := by
   rw [rationalCocharacterRepresentation_eq_rTensor, cocharacterAut, cocharacterAverage,
     MulEquiv.rTensor_intDualAddEquiv_intDualAverage]
+
+/-- The average of a cocharacter over the powers of `σ` has the same pairing with `σ χ` as with
+`χ`. -/
+@[simp]
+theorem dualTensorHom_cocharacterAverage_smul (σ : L ≃ₐ[k] L) (l : CocharacterGroup k L H)
+    (χ : CharacterGroup k L H) :
+    dualTensorHom ℤ _ ℚ (cocharacterAverage σ l) (.ofMul (σ • χ)) =
+      dualTensorHom ℤ _ ℚ (cocharacterAverage σ l) (.ofMul χ) := by
+  conv_lhs => rw [← rationalCocharacterRepresentation_cocharacterAverage,
+    dualTensorHom_rationalCocharacterRepresentation_apply, inv_smul_smul]
 
 /-- If `σⁿ` fixes `λ` and `n ≠ 0`, the pairing of the average of `λ` with a character `χ`
 is the average of the values of `λ` at the `σʲ χ` for `j < n`. -/

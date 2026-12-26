@@ -54,15 +54,14 @@ theorem baseChangeCoact_smul (σ : L ≃ₐ[k] L) (x : L ⊗[k] M) :
       TensorProduct.map (ScalarAut.semilinearMap (A := M) σ) (ScalarAut.semilinearMap (A := C) σ)
         (baseChangeCoact (R := k) (H := C) L x) := by
   have h := baseChangeCoact_rTensor (H := C) (σ : L →ₐ[k] L) x
-  rw [LinearMap.rTensor_def, AlgEquiv.toAlgHom_toLinearMap, ScalarAut.tensorProductMap_eq_smul] at h
+  rw [ScalarAut.rTensor_toLinearMap_eq_smul] at h
   rw [h]
   induction baseChangeCoact (R := k) (H := C) L x with
   | add y z hy hz => rw [map_add, map_add, hy, hz]
   | tmul y z =>
     rw [TensorProduct.map_tmul, TensorProduct.map_tmul, LinearMap.coe_baseChangeₛₗ_id,
-      LinearMap.coe_baseChangeₛₗ_id, LinearMap.rTensor_def, LinearMap.rTensor_def,
-      AlgEquiv.toAlgHom_toLinearMap, ScalarAut.tensorProductMap_eq_smul,
-      ScalarAut.tensorProductMap_eq_smul, ScalarAut.semilinearMap_apply,
+      LinearMap.coe_baseChangeₛₗ_id, ScalarAut.rTensor_toLinearMap_eq_smul,
+      ScalarAut.rTensor_toLinearMap_eq_smul, ScalarAut.semilinearMap_apply,
       ScalarAut.semilinearMap_apply]
 
 /-- **Scalar automorphisms permute weight spaces**: `σ` maps the weight space of a group-like
@@ -72,11 +71,9 @@ theorem smul_mem_groupLikeWeightSpace (σ : L ≃ₐ[k] L) {χ : GroupLike L (L 
       x ∈ GroupLike.weightSpace (M := L ⊗[k] M) χ) :
     letI := baseChange (R := k) (H := C) (M := M) L
     σ • x ∈ GroupLike.weightSpace (M := L ⊗[k] M) (σ • χ) := by
-  have h := rTensor_mem_groupLikeWeightSpace (σ : L →ₐ[k] L) (χ := χ) (ψ := σ • χ) (by
-    rw [ScalarAut.val_smul, LinearMap.rTensor_def, AlgEquiv.toAlgHom_toLinearMap,
-      ScalarAut.tensorProductMap_eq_smul]) hx
-  rwa [LinearMap.rTensor_def, AlgEquiv.toAlgHom_toLinearMap,
-    ScalarAut.tensorProductMap_eq_smul] at h
+  have h := rTensor_mem_groupLikeWeightSpace (σ : L →ₐ[k] L) (χ := χ) (ψ := σ • χ)
+    (by rw [ScalarAut.val_smul, ScalarAut.rTensor_toLinearMap_eq_smul]) hx
+  rwa [ScalarAut.rTensor_toLinearMap_eq_smul] at h
 
 end CommSemiring
 

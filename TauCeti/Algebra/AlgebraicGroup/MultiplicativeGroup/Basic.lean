@@ -35,7 +35,6 @@ The counit is evaluation at `1`; over a commutative ring its kernel is generated
 * `TauCeti.MultiplicativeGroup.groupLikeT`: the coordinate `T`, as a group-like element, with
   `TauCeti.MultiplicativeGroup.characterValue_groupLikeT`: its value at a point is the
   corresponding unit.
-* `TauCeti.MultiplicativeGroup.groupLikeT_zpow_injective`: the powers of `T` are distinct.
 * `TauCeti.MultiplicativeGroup.exists_eq_groupLikeT_zpow`,
   `TauCeti.MultiplicativeGroup.closure_singleton_groupLikeT_eq_top`: over a domain every
   character is a power of `T`, so the characters form a finitely generated group.
@@ -148,14 +147,6 @@ variable (R) in
 @[simp]
 theorem groupLikeT_zpow_val (n : ℤ) : (groupLikeT R ^ n).val = LaurentPolynomial.T n := by
   obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg n <;> simp
-
-variable (R) in
-/-- The powers of the coordinate character of `𝔾ₘ` are distinct. -/
-theorem groupLikeT_zpow_injective [Nontrivial R] :
-    Function.Injective fun n : ℤ ↦ groupLikeT R ^ n := fun m n h ↦ by
-  have h' := congrArg GroupLike.val h
-  simp only [groupLikeT_zpow_val] at h'
-  exact AddMonoidAlgebra.single_left_injective one_ne_zero h'
 
 /-- Over a domain, every character of `𝔾ₘ` is a power of the coordinate character `T`. -/
 theorem exists_eq_groupLikeT_zpow {R : Type*} [CommRing R] [IsDomain R]
