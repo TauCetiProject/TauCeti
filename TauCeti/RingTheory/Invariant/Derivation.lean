@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.Ideal.Pointwise
-import TauCeti.RingTheory.Derivation.FormallyEtale
+import TauCeti.RingTheory.Derivation.Localization
 import TauCeti.RingTheory.Invariant.Etale
 
 /-!
@@ -26,13 +26,10 @@ For `S = B` and `I = 1` the hypothesis says that `Q` has trivial inertia group
 the derivations of `B` over its invariants into the residue field at `Q`, the infinitesimal form of
 the unramifiedness of `B` at `Q` over the invariants.
 
-The proof reads the result off from étaleness. The ring `S` is étale over the ring `R'` of invariant
-elements at the prime `Q ∩ S`
-(`Ideal.isEtaleAt_under_of_forall_exists_smul_algebraMap_sub_notMem`). Elements of `S` outside
-`Q ∩ S` are not zero in `L`, so the fraction field of `L` is an algebra over the localization of `S`
-at `Q ∩ S`, and `δ` extends to a derivation of this localization
-(`Derivation.extendOfFormallyEtale`). The extension vanishes on `R'`, over which the localization is
-formally unramified, so it is zero (`Derivation.eq_of_formallyUnramified`).
+The ring `S` is étale over its subring `R'` of invariant elements at the prime `Q ∩ S`
+(`Ideal.isEtaleAt_under_of_forall_exists_smul_algebraMap_sub_notMem`). The derivation is `R'`-linear
+because it vanishes on `R'`. Elements of `S` outside `Q ∩ S` have nonzero image in `L` and therefore
+act injectively on `L`, so `Derivation.eq_zero_of_isUnramifiedAt` gives the vanishing.
 
 ## Main results
 
@@ -92,27 +89,21 @@ theorem eq_zero_of_forall_exists_smul_sub_notMem [Finite G] [IsDomain L] [Faithf
     exact congr($(hI g g.property s) * g • b)⟩
   have : Algebra.IsEtaleAt R' (Q.under S) :=
     Ideal.isEtaleAt_under_of_forall_exists_smul_algebraMap_sub_notMem I Q hQ
-  -- Elements outside `Q ∩ S` are nonzero in `L`, so the localization at `Q ∩ S` maps to `Frac L`.
-  let : Algebra (Localization.AtPrime (Q.under S)) (FractionRing L) :=
-    (IsLocalization.lift (M := (Q.under S).primeCompl) (g := algebraMap S (FractionRing L))
-      fun s ↦ IsUnit.mk0 _ fun h ↦ s.property <| Ideal.mem_comap.mpr <| hL s <|
-        (IsFractionRing.to_map_eq_zero_iff (K := FractionRing L)).mp <| by
-          rwa [← IsScalarTower.algebraMap_apply S L]).toAlgebra
-  have : IsScalarTower S (Localization.AtPrime (Q.under S)) (FractionRing L) :=
-    .of_algebraMap_eq fun s ↦ (IsLocalization.lift_eq _ s).symm
-  -- The extension of `δ` to the localization vanishes on `R'`, so it is zero.
-  let D : Derivation ℤ S (FractionRing L) :=
-    ((Algebra.linearMap L (FractionRing L)).restrictScalars S).compDer (δ.restrictScalars ℤ)
-  have hD (s : S) : D s = algebraMap L (FractionRing L) (δ s) := rfl
-  have h0 : D.extendOfFormallyEtale (Localization.AtPrime (Q.under S)) = 0 :=
-    eq_of_formallyUnramified (S := R') fun r ↦ by
-      rw [IsScalarTower.algebraMap_apply R' S, extendOfFormallyEtale_algebraMap, hD,
-        Algebra.algebraMap_ofSubsemiring_apply, hδ _ (hR'.mp r.property), map_zero,
-        _root_.zero_apply]
+  -- The Leibniz rule and vanishing on `R'` make `δ` an `R'`-derivation.
+  let D : Derivation R' S L :=
+    { toFun := δ
+      map_add' := δ.map_add
+      map_smul' r s := by
+        change δ ((r : S) * s) = (r : S) • δ s
+        rw [δ.leibniz, hδ _ (hR'.mp r.property), smul_zero, add_zero]
+      map_one_eq_zero' := δ.map_one_eq_zero
+      leibniz' := δ.leibniz }
+  have hD : D = 0 := D.eq_zero_of_isUnramifiedAt (Q.under S) fun s hs ↦ by
+    have hs' : algebraMap S L s ≠ 0 := fun h ↦ hs (Ideal.mem_comap.mpr (hL s h))
+    simpa only [Algebra.smul_def] using mul_right_injective₀ hs'
   ext s
-  refine IsFractionRing.injective L (FractionRing L) ?_
-  rw [← hD, ← extendOfFormallyEtale_algebraMap (T := Localization.AtPrime (Q.under S)) D, h0,
-    _root_.zero_apply, _root_.zero_apply, map_zero]
+  change D s = 0
+  rw [hD, _root_.zero_apply]
 
 /-- **Derivations over the invariants vanish at an ideal with trivial inertia.** Let a finite group
 `G` act on `B`, let `B → L` be a ring map to a domain whose kernel lies in an ideal `Q` with trivial
