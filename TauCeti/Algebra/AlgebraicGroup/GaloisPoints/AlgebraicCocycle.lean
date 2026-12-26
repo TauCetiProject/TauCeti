@@ -1,0 +1,236 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.GroupTheory.GroupExtension.Defs
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CocharacterClass.Galois
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
+public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Conjugation
+public import TauCeti.GroupTheory.CrossedCocycle.Basic
+
+/-!
+# Algebraic cocycles of an extension of a Galois group by the multiplicative group
+
+Let `L/k` be an extension of commutative rings and let `1 → Lˣ → E → Gal(L/k) → 1` be an extension
+of groups. Let `G` be an affine group over `k`. An **algebraic 1-cocycle** of `E` in `G(L)` is a
+pair `(ν, x)` of a cocharacter `ν : 𝔾ₘ → G_L` and a 1-cocycle `x` of `E` in `G(L)`, where `E` acts
+through `Gal(L/k)`, such that
+
+* `x(z) = ν(z)` for `z ∈ Lˣ`, and
+* `Ad(x(w)) ∘ σ(ν) = ν` for `w ∈ E` with image `σ` in `Gal(L/k)`.
+
+The group `G(L)` acts by `g • (ν, x) = (Ad(g) ∘ ν, w ↦ g x(w) σ(g)⁻¹)`, and the quotient is the
+algebraic cohomology set `H¹_alg(E, G(L))` of Kottwitz. The conjugacy class of `ν` depends only on
+the class of `(ν, x)`; this is the Newton map.
+
+For the Weil group of `ℝ` or `ℂ` this set is Kottwitz's set `B(G)`. For a local field and a finite
+Galois extension `L/k`, `E` is the extension given by the fundamental class.
+
+Affine groups are represented by their coordinate Hopf algebras, so a cocharacter is given by its
+coordinate map `O(G_L) → L[T;T⁻¹]`.
+
+## Main definitions
+
+* `TauCeti.AlgebraicCocycle S H`: the algebraic 1-cocycles of the extension `S` in the affine group
+  with coordinate Hopf algebra `H`, with the action of `G(L)`.
+* `TauCeti.AlgebraicH1 S H`: the classes of algebraic 1-cocycles.
+* `TauCeti.AlgebraicH1.newton`: the Newton map to the conjugacy classes of cocharacters.
+
+## Main results
+
+* `TauCeti.AlgebraicH1.newton_bijective`: for `Gal(L/k) = 1` the Newton map is bijective.
+
+## References
+
+* R. Kottwitz, *B(G) for all local and global fields*, arXiv:1401.5728, §§2.3–2.7.
+-/
+
+public section
+
+open CategoryTheory
+open scoped TensorProduct
+
+namespace TauCeti
+
+universe u
+
+open TauCeti.CommHopfAlgCat GaloisPoints Cocharacter CocharacterClass
+
+variable {k L : Type u} [CommRing k] [CommRing L] [Algebra k L] {E : Type*} [Group E]
+  {H : _root_.CommHopfAlgCat.{u} k}
+
+/-- The Galois conjugate of the cocharacter `Ad(g) ∘ ν` is `Ad(σ g) ∘ σ(ν)`. -/
+theorem GaloisPoints.scalarConjCocharacter_conjIso_hom_comp (σ : L ≃ₐ[k] L)
+    (g : GaloisPoints k H L)
+    (ν : baseChange (K := L) H ⟶ _root_.CommHopfAlgCat.of L (LaurentPolynomial L)) :
+    scalarConjCocharacter σ ((conjIso g).hom ≫ ν) =
+      (conjIso (σ • g)).hom ≫ scalarConjCocharacter σ ν := by
+  apply _root_.CommHopfAlgCat.hom_ext
+  rw [scalarConjCocharacter_hom, _root_.CommHopfAlgCat.hom_comp,
+    BialgHom.scalarConjCocharacter_comp, scalarConj_conjIso, _root_.CommHopfAlgCat.hom_comp,
+    scalarConjCocharacter_hom]
+
+/-- An **algebraic 1-cocycle** of the extension `1 → Lˣ → E → Gal(L/k) → 1` in the affine group `G`
+over `k` with coordinate Hopf algebra `H`: a cocharacter `ν` of `G_L` and a 1-cocycle `x` of `E` in
+`G(L)` with `x(z) = ν(z)` for `z ∈ Lˣ` and `Ad(x(w)) ∘ σ(ν) = ν` for `w ∈ E` over `σ`. -/
+structure AlgebraicCocycle (S : GroupExtension Lˣ E (L ≃ₐ[k] L))
+    (H : _root_.CommHopfAlgCat.{u} k) where
+  /-- The coordinate map `O(G_L) → L[T;T⁻¹]` of the cocharacter `ν : 𝔾ₘ → G_L`. -/
+  cocharacter : baseChange (K := L) H ⟶ _root_.CommHopfAlgCat.of L (LaurentPolynomial L)
+  /-- The 1-cocycle `x` of `E` in `G(L)`. -/
+  cocycle : CrossedCocycle
+    ((MulDistribMulAction.toMulAut (L ≃ₐ[k] L) (GaloisPoints k H L)).comp S.rightHom)
+  /-- The relation `x(z) = ν(z)` for `z ∈ Lˣ`. -/
+  baseChangeEquiv_cocycle_inl (z : Lˣ) :
+    baseChangeEquiv k L H (cocycle (S.inl z)) = pointsHom L cocharacter.hom z
+  /-- The relation `Ad(x(w)) ∘ σ(ν) = ν` for `w` over `σ`. -/
+  conjIso_cocycle_comp (w : E) :
+    (conjIso (cocycle w)).hom ≫ scalarConjCocharacter (S.rightHom w) cocharacter = cocharacter
+
+namespace AlgebraicCocycle
+
+variable {S : GroupExtension Lˣ E (L ≃ₐ[k] L)}
+
+@[ext]
+theorem ext {b c : AlgebraicCocycle S H} (hν : b.cocharacter = c.cocharacter)
+    (hx : b.cocycle = c.cocycle) : b = c := by
+  cases b
+  cases c
+  cases hν
+  cases hx
+  rfl
+
+/-- The 1-cocycle identity `x(vw) = x(v) σ(x(w))` for `v` over `σ`. -/
+theorem cocycle_mul (b : AlgebraicCocycle S H) (v w : E) :
+    b.cocycle (v * w) = b.cocycle v * S.rightHom v • b.cocycle w :=
+  b.cocycle.apply_mul v w
+
+/-- A point `g ∈ G(L)` acts by `g • (ν, x) = (Ad(g) ∘ ν, w ↦ g x(w) σ(g)⁻¹)`. -/
+noncomputable instance : SMul (GaloisPoints k H L) (AlgebraicCocycle S H) where
+  smul g b :=
+    { cocharacter := (conjIso g).hom ≫ b.cocharacter
+      cocycle := g • b.cocycle
+      baseChangeEquiv_cocycle_inl := fun z ↦ by
+        have h : (g • b.cocycle) (S.inl z) = mapOver (conjIso g).hom (b.cocycle (S.inl z)) := by
+          simp
+        rw [h, baseChangeEquiv_mapOver, b.baseChangeEquiv_cocycle_inl, pointsHom_apply,
+          pointsHom_apply, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
+          MonoidHom.comp_apply]
+      conjIso_cocycle_comp := fun w ↦ by
+        have h : (g • b.cocycle) w = g * b.cocycle w * (S.rightHom w • g)⁻¹ :=
+          CrossedCocycle.smul_apply g b.cocycle w
+        rw [h, scalarConjCocharacter_conjIso_hom_comp, conjIso_mul, conjIso_mul, conjIso_inv,
+          Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, Category.assoc, Category.assoc,
+          Iso.inv_hom_id_assoc, b.conjIso_cocycle_comp] }
+
+/-- The cocharacter of `g • (ν, x)` is `Ad(g) ∘ ν`. -/
+@[simp]
+theorem smul_cocharacter (g : GaloisPoints k H L) (b : AlgebraicCocycle S H) :
+    (g • b).cocharacter = (conjIso g).hom ≫ b.cocharacter :=
+  (rfl)
+
+/-- The cocycle of `g • (ν, x)` is the gauge transform of `x` by `g`. -/
+@[simp]
+theorem smul_cocycle (g : GaloisPoints k H L) (b : AlgebraicCocycle S H) :
+    (g • b).cocycle = g • b.cocycle :=
+  (rfl)
+
+noncomputable instance : MulAction (GaloisPoints k H L) (AlgebraicCocycle S H) where
+  one_smul b := ext (by simp) (by simp)
+  mul_smul g h b := ext (by simp) (by simp [mul_smul])
+
+/-- The value at `z ∈ Lˣ` centralizes the cocharacter: `Ad(ν(z)) ∘ ν = ν`. -/
+private theorem conjIso_pointsHom_comp
+    (ν : baseChange (K := L) H ⟶ _root_.CommHopfAlgCat.of L (LaurentPolynomial L)) (z : Lˣ) :
+    (conjIso ((baseChangeEquiv k L H).symm (pointsHom L ν.hom z))).hom ≫ ν = ν := by
+  have h := ν.innerConjugationIso_hom_comp (WithConv.toConv (laurentEval (R := L) z))
+  rw [_root_.CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] at h
+  rw [conjIso_def, MulEquiv.apply_symm_apply, pointsHom_apply, BialgHom.mapDomain_apply, h,
+    ← Category.comp_id (Iso.hom _), ← _root_.CommHopfAlgCat.smul_hom_def,
+    _root_.CommHopfAlgCat.smul_hom_of_isCocomm, Category.comp_id]
+
+end AlgebraicCocycle
+
+/-- **The algebraic cohomology set** `H¹_alg(E, G(L))`: the algebraic 1-cocycles of the extension
+`1 → Lˣ → E → Gal(L/k) → 1` in `G`, up to the action of `G(L)`. -/
+abbrev AlgebraicH1 (S : GroupExtension Lˣ E (L ≃ₐ[k] L)) (H : _root_.CommHopfAlgCat.{u} k) :
+    Type _ :=
+  MulAction.orbitRel.Quotient (GaloisPoints k H L) (AlgebraicCocycle S H)
+
+namespace AlgebraicH1
+
+variable {S : GroupExtension Lˣ E (L ≃ₐ[k] L)}
+
+/-- The class of an algebraic 1-cocycle. -/
+noncomputable def mk (b : AlgebraicCocycle S H) : AlgebraicH1 S H :=
+  Quotient.mk _ b
+
+theorem mk_surjective : Function.Surjective (mk : AlgebraicCocycle S H → AlgebraicH1 S H) :=
+  Quotient.mk_surjective
+
+/-- Two algebraic 1-cocycles have the same class exactly when a point of `G(L)` transforms the first
+into the second. -/
+theorem mk_eq_mk_iff {b c : AlgebraicCocycle S H} :
+    mk b = mk c ↔ ∃ g : GaloisPoints k H L, g • b = c := by
+  rw [eq_comm]
+  exact Quotient.eq.trans MulAction.orbitRel_apply
+
+/-- **The Newton map**: the conjugacy class of the cocharacter `ν` of `(ν, x)`. -/
+noncomputable def newton : AlgebraicH1 S H → CocharacterClass (baseChange (K := L) H) :=
+  Quotient.lift (fun b ↦ ofHom b.cocharacter) fun b c h ↦ by
+    obtain ⟨g, rfl⟩ := MulAction.orbitRel_apply.mp h
+    have h : ofHom (g • c).cocharacter = ofHom c.cocharacter := by
+      rw [AlgebraicCocycle.smul_cocharacter, conjIso_def, ofHom_innerConjugation]
+    exact h
+
+@[simp]
+theorem newton_mk (b : AlgebraicCocycle S H) : newton (mk b) = ofHom b.cocharacter :=
+  (rfl)
+
+/-- If `Gal(L/k)` is trivial, an algebraic 1-cocycle is the same as a cocharacter, and the
+**Newton map is bijective**. -/
+theorem newton_bijective [Subsingleton (L ≃ₐ[k] L)] :
+    Function.Bijective (newton : AlgebraicH1 S H → CocharacterClass (baseChange (K := L) H)) := by
+  have hinl (w : E) : ∃ z, S.inl z = w := by
+    rw [← MonoidHom.mem_range, S.range_inl_eq_ker_rightHom]
+    exact Subsingleton.elim _ _
+  constructor
+  · intro c c' h
+    obtain ⟨b, rfl⟩ := mk_surjective c
+    obtain ⟨b', rfl⟩ := mk_surjective c'
+    obtain ⟨g, hg⟩ := ofHom_eq_ofHom_iff.mp h
+    obtain ⟨g, rfl⟩ := (baseChangeEquiv k L H).surjective g
+    have hν : (g • b).cocharacter = b'.cocharacter := by
+      rw [AlgebraicCocycle.smul_cocharacter, conjIso_def, ← _root_.CommHopfAlgCat.smul_hom_def, hg]
+    refine mk_eq_mk_iff.mpr ⟨g, AlgebraicCocycle.ext hν (CrossedCocycle.ext fun w ↦ ?_)⟩
+    obtain ⟨z, rfl⟩ := hinl w
+    apply (baseChangeEquiv k L H).injective
+    rw [AlgebraicCocycle.baseChangeEquiv_cocycle_inl, AlgebraicCocycle.baseChangeEquiv_cocycle_inl,
+      hν]
+  · intro C
+    refine CocharacterClass.induction_on C fun ν ↦ ?_
+    let e : Lˣ ≃* E := MulEquiv.ofBijective S.inl ⟨S.inl_injective, hinl⟩
+    let x : E →* GaloisPoints k H L := (baseChangeEquiv k L H).symm.toMonoidHom.comp
+      ((pointsHom L ν.hom).comp e.symm.toMonoidHom)
+    have hx (z : Lˣ) : x (S.inl z) = (baseChangeEquiv k L H).symm (pointsHom L ν.hom z) :=
+      congrArg (fun y ↦ (baseChangeEquiv k L H).symm (pointsHom L ν.hom y)) (e.symm_apply_apply z)
+    refine ⟨mk
+      { cocharacter := ν
+        cocycle := ⟨x, fun v w ↦ ?_⟩
+        baseChangeEquiv_cocycle_inl := fun z ↦ ?_
+        conjIso_cocycle_comp := fun w ↦ ?_ }, rfl⟩
+    · have hv : (MulDistribMulAction.toMulAut (L ≃ₐ[k] L) (GaloisPoints k H L)).comp S.rightHom v =
+          1 := by
+        rw [MonoidHom.comp_apply, Subsingleton.elim (S.rightHom v) 1, map_one]
+      rw [map_mul, hv, MulAut.one_apply]
+    · rw [CrossedCocycle.coe_mk, hx, MulEquiv.apply_symm_apply]
+    · obtain ⟨z, rfl⟩ := hinl w
+      rw [CrossedCocycle.coe_mk, hx, S.rightHom_inl, scalarConjCocharacter_one]
+      exact AlgebraicCocycle.conjIso_pointsHom_comp ν z
+
+end AlgebraicH1
+
+end TauCeti
