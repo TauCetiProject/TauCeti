@@ -456,8 +456,8 @@ theorem hodgeSharp_doubleFlat {Γ X Y : Type*} [Monoid Γ] [AddCommGroup X] [Add
     rw [hodgeSharp_apply, (Submodule.Quotient.mk_eq_zero _).mpr hz, map_zero]
   have hσ : P.hodgeSharp μ ((μ γ).coweightEquiv r) = P.hodgeSharp μ r := by
     have h' := P.hodgeSharp_dualGaloisRepresentation μ γ ((μ γ).coweightEquiv r)
-    rwa [dualGaloisRepresentation_apply, dualGaloisAction_apply, Equiv.autFlip_smul_coweight,
-      LinearEquiv.symm_apply_apply, eq_comm] at h'
+    rwa [dualGaloisRepresentation_apply_eq_coweightEquiv_symm, LinearEquiv.symm_apply_apply,
+      eq_comm] at h'
   have := hzero h
   rwa [map_sub, map_add, map_sub, hσ, sub_self, add_zero, sub_eq_zero] at this
 
