@@ -491,29 +491,10 @@ def pullbackToQuasicoherentIso (f : X ⟶ Y) :
   NatIso.ofComponents
     (fun L ↦ ObjectProperty.isoMk _ (eqToIso ((pullback_obj_obj f L).trans
       (QuasicoherentSheaf.pullback_obj_obj f ((toQuasicoherent Y).obj L)).symm)))
-    fun {L K} φ ↦ ObjectProperty.hom_ext _ (by
-      simp only [Functor.comp_map, ObjectProperty.FullSubcategory.comp_hom,
-        ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom,
-        QuasicoherentSheaf.pullback_map_hom]
-      -- To apply `pullback_map`, identify the full-subcategory inclusions on underlying
-      -- module maps.
-      change ((pullback f).map φ).hom ≫ _ = _ ≫ _ ≫ (Scheme.Modules.pullback f).map φ.hom ≫ _
-      rw [pullback_map]
-      -- Both sides are `(Scheme.Modules.pullback f).map φ.hom` between transports along
-      -- equalities of the same objects. The composites mix the instances of `SheafOfModules _`
-      -- and `_.Modules`, which `simp` does not identify, so the transports are cancelled
-      -- generically.
-      have key : ∀ {A₁ A₂ A₃ B₁ B₂ B₃ : X.Modules} (p₁ : A₁ = A₂) (p₂ : B₂ = B₁) (p₃ : B₁ = B₃)
-          (p₄ : A₁ = A₃) (p₅ : A₃ = A₂) (p₆ : B₂ = B₃) (M : A₂ ⟶ B₂),
-          (eqToHom p₁ ≫ M ≫ eqToHom p₂) ≫ eqToHom p₃ =
-            eqToHom p₄ ≫ eqToHom p₅ ≫ M ≫ eqToHom p₆ := by
-        intros
-        subst_vars
-        simp
-      exact key _ _ ((pullback_obj_obj f K).trans
-        (QuasicoherentSheaf.pullback_obj_obj f ((toQuasicoherent Y).obj K)).symm)
-        ((pullback_obj_obj f L).trans
-          (QuasicoherentSheaf.pullback_obj_obj f ((toQuasicoherent Y).obj L)).symm) _ _ _)
+    fun {L K} φ ↦ ObjectProperty.hom_ext _
+      (QuasicoherentSheaf.comp_eqToHom_eq_eqToHom_comp_pullback_map_hom f
+        ((toQuasicoherent Y).map φ) (pullback_obj_obj f L) (pullback_obj_obj f K) _
+        (pullback_map f φ))
 
 /-- The components of `pullbackToQuasicoherentIso` are identities of underlying sheaves, up to
 the identifications of both pullbacks with the pullback of modules. -/
