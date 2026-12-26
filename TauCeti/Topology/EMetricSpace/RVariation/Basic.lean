@@ -147,21 +147,6 @@ theorem rEVariationOn_le_iff {r : ℝ≥0∞} (hr : r ≠ 0) (hr' : r ≠ ⊤) {
   exact ⟨fun h n u hu us ↦ h (n, ⟨u, hu, us⟩),
     fun h p ↦ h p.1 p.2.val p.2.property.1 p.2.property.2⟩
 
-/-- Variation depends only on the values of the function on the set. -/
-theorem rEVariationOn.eq_of_eqOn {r : ℝ≥0∞} {f g : α → E} {s : Set α}
-    (hfg : Set.EqOn f g s) : rEVariationOn r f s = rEVariationOn r g s := by
-  unfold rEVariationOn
-  split_ifs
-  · congr 1
-    funext p
-    simp only [hfg (p.property.2 _)]
-  · congr 1
-    funext p
-    simp only [hfg p.1.property, hfg p.2.property]
-  · congr 1
-    funext p
-    simp only [hfg (p.2.property.2 _)]
-
 /-- The variation on the empty set is zero for every exponent. -/
 @[simp]
 theorem rEVariationOn_empty (r : ℝ≥0∞) (f : α → E) : rEVariationOn r f ∅ = 0 := by
@@ -200,6 +185,12 @@ theorem rEVariationOn_domRestrict (r : ℝ≥0∞) (f : α → E) (s : Set α) :
       (iSup_le fun p ↦ le_iSup_of_le
         (p.1, ⟨fun i ↦ ⟨p.2.val i, p.2.property.2 i⟩, p.2.property.1, fun _ ↦ Set.mem_univ _⟩)
         le_rfl)
+
+/-- Variation depends only on the values of the function on the set. -/
+theorem rEVariationOn.eq_of_eqOn {r : ℝ≥0∞} {f g : α → E} {s : Set α}
+    (hfg : Set.EqOn f g s) : rEVariationOn r f s = rEVariationOn r g s := by
+  rw [← rEVariationOn_domRestrict r f s, ← rEVariationOn_domRestrict r g s,
+    Set.domRestrict_eq_domRestrict_iff.2 hfg]
 
 /-- **Monotonicity in the exponent.** For `0 < r ≤ r' < ∞`, the `r'`-variation is at most the
 `r`-variation. This generalizes Lyons–Caruana–Lévy, Lemma 1.6(2), pp. 4–5, which is stated
