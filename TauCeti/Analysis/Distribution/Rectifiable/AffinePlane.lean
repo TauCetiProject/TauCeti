@@ -11,6 +11,7 @@ import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.Normed.Group.Submodule
 import TauCeti.Geometry.Euclidean.Volume.Measure
+import TauCeti.LinearAlgebra.LinearIndependent.Basic
 import TauCeti.MeasureTheory.Constructions.BorelSpace.AffineSubspace
 
 /-!
@@ -52,7 +53,7 @@ theorem isIntegerRectifiable_affinePlaneCurrent {u : Fin k → E} (hu : Orthonor
     (measurable_const.indicator hP) ?_ ?_
   · rw [hθreal]
     exact (Submodule.locallyIntegrable_indicator_mk' _ a
-      hu.finrank_span_range_fin).locallyIntegrableOn _
+      hu.linearIndependent.finrank_span_range_fin).locallyIntegrableOn _
   · intro x hx
     have hxP : x ∈ P := mem_of_indicator_ne_zero hx
     exact AffineSubspace.mem_mk'.mp hxP
@@ -62,7 +63,8 @@ theorem massMeasure_affinePlaneCurrent {u : Fin k → E} (hu : Orthonormal ℝ u
     massMeasure (affinePlaneCurrent (n := n) Ω a u) =
       (μHE[k].restrict (AffineSubspace.mk' a (Submodule.span ℝ (range u)) : Set E)).comap
         ((↑) : Ω → E) := by
-  have hint := Submodule.locallyIntegrable_indicator_mk' _ a hu.finrank_span_range_fin
+  have hint :=
+    Submodule.locallyIntegrable_indicator_mk' _ a hu.linearIndependent.finrank_span_range_fin
   rw [affinePlaneCurrent, massMeasure_frameCurrent (hint.locallyIntegrableOn _)
     measurable_const (fun _ _ ↦ hu)]
   congr 1
@@ -86,7 +88,7 @@ theorem affinePlaneCurrent_apply (u : Fin k → E) (a : E) (ω : 𝓓^{n}(Ω, E 
     fun x ↦ by
       by_cases hu : LinearIndependent ℝ u
       · obtain ⟨s, hs, hi⟩ := Submodule.locallyIntegrable_indicator_mk' _ a
-          ((finrank_span_eq_card hu).trans (Fintype.card_fin k)) x
+          hu.finrank_span_range_fin x
         exact ⟨s, hs, (Integrable.smul_const hi _).congr
           (ae_of_all _ fun y ↦ (frameDensity_apply _ _ y).symm)⟩
       · have h0 : ιMulti ℝ k u = 0 := not_ne_iff.mp (mt (ιMulti_ne_zero_iff u).mp hu)
@@ -111,7 +113,7 @@ theorem massMeasure_affinePlaneCurrent_preimage {u : Fin k → E} (hu : Orthonor
     _ = μ (s ∩ Ω) := (massMeasure_affinePlaneCurrent hu a ▸ h)
     _ = _ := by
       have hmap := (Submodule.span ℝ (range u)).euclideanHausdorffMeasure_restrict_mk'_eq_map a
-      rw [hu.finrank_span_range_fin] at hmap
+      rw [hu.linearIndependent.finrank_span_range_fin] at hmap
       dsimp only [μ, P]
       rw [hmap, ((Submodule.span ℝ
         (range u)).isometry_add_coe a).isClosedEmbedding.measurableEmbedding.map_apply]

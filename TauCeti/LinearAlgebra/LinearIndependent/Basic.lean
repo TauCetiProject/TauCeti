@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.InvariantBasisNumber
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 import Mathlib.LinearAlgebra.Basis.Basic
+import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.Span.Complement
 import TauCeti.LinearAlgebra.Submodule.Compl
@@ -42,6 +45,8 @@ A homomorphism from the `ℤ`-span of a `ℤ`-linearly independent family in `M`
 can take any values on the family. It need not extend to a homomorphism on `M`, but it extends to a
 function on `M` that is equivariant for translation by the members of the family.
 
+A linearly independent `k`-tuple spans a subspace of dimension `k`.
+
 ## Main results
 
 * `TauCeti.linearIndepOn_image_iff`: linear independence on `f '' s` versus of `v ∘ f` on `s`.
@@ -62,6 +67,8 @@ function on `M` that is equivariant for translation by the members of the family
   `∑ᵢ fᵢ • v (cls i)`, the coefficients over each fibre of `cls` sum to zero.
 * `LinearIndependent.exists_forall_add_eq_mul`: functions on `M` that are multiplied by prescribed
   elements of a commutative group under translation by the members of the family.
+* `LinearIndependent.finrank_span_range_fin`: the span of a linearly independent `k`-tuple has
+  dimension `k`.
 -/
 
 public section
@@ -232,3 +239,9 @@ theorem LinearIndependent.exists_forall_add_eq_mul {ι M G : Type*} [AddCommGrou
     Subtype.ext (by simp only [hout, Submodule.coe_add, add_sub_right_comm])
   dsimp only
   rw [h, map_add, hχ, toMul_add, toMul_ofMul]
+
+/-- The span of a linearly independent `k`-tuple has dimension `k`. -/
+theorem LinearIndependent.finrank_span_range_fin {R M : Type*} [Semiring R]
+    [StrongRankCondition R] [AddCommMonoid M] [Module R M] {k : ℕ} {u : Fin k → M}
+    (hu : LinearIndependent R u) : Module.finrank R (Submodule.span R (Set.range u)) = k :=
+  (finrank_span_eq_card hu).trans (Fintype.card_fin k)

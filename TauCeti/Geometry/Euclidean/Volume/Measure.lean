@@ -102,16 +102,17 @@ gives balls about points of the affine subspace the volume of the balls of the s
 (`Submodule.euclideanHausdorffMeasure_restrict_mk'_apply_ball`,
 `Submodule.euclideanHausdorffMeasure_restrict_mk'_apply_sphere`).
 
-For a linear subspace `T` of dimension `k` of a finite-dimensional real inner product space,
+For a finite-dimensional linear subspace `T`, of dimension `k`, of a real inner product space,
 `μHE[k]⌞T` is the image of the Lebesgue measure of `T` under the inclusion
 (`Submodule.euclideanHausdorffMeasure_restrict_eq_map`). It is locally finite, gives balls about
 points of `T` the volume of the balls of the same radius in `EuclideanSpace ℝ (Fin k)`
 (`Submodule.euclideanHausdorffMeasure_restrict_apply_ball`,
 `Submodule.euclideanHausdorffMeasure_restrict_apply_closedBall`), hence gives every ball of
 radius `R` mass at most `ω_k Rᵏ` (`Submodule.euclideanHausdorffMeasure_restrict_apply_ball_le`),
-gives spheres of nonzero radius about points of `T` measure zero
-(`Submodule.euclideanHausdorffMeasure_restrict_apply_sphere`), and determines `T`
-(`Submodule.eq_of_euclideanHausdorffMeasure_restrict_eq`). Translating by a base point, the same
+and gives spheres of nonzero radius about points of `T` measure zero
+(`Submodule.euclideanHausdorffMeasure_restrict_apply_sphere`). Among subspaces of finrank `k`,
+the measure determines `T` (`Submodule.eq_of_euclideanHausdorffMeasure_restrict_eq`).
+Translating by a base point, the same
 bound `ω_k Rᵏ` holds for every ball and the measure `μHE[k]⌞s` of an affine subspace `s` of
 dimension `k`, including the empty one
 (`AffineSubspace.euclideanHausdorffMeasure_restrict_apply_ball_le`).
@@ -671,26 +672,27 @@ instance isLocallyFiniteMeasure_euclideanHausdorffMeasure_restrict :
 
 end Translate
 
-variable [FiniteDimensional ℝ E]
-
-/-- The measure `μHE[k]⌞T`, with `k` the dimension of the subspace `T`, of a measurable set `s` is
-the volume of the part of `s` in `T`. -/
-theorem euclideanHausdorffMeasure_restrict_apply (T : Submodule ℝ E) {s : Set E}
-    (hs : MeasurableSet s) :
+/-- The measure `μHE[k]⌞T`, with `k` the dimension of the subspace `T`, of a set `s`, measurable or
+not, is the volume of the part of `s` in `T`. -/
+theorem euclideanHausdorffMeasure_restrict_apply (T : Submodule ℝ E) [FiniteDimensional ℝ T]
+    (s : Set E) :
     μHE[finrank ℝ T].restrict (T : Set E) s = volume (Subtype.val ⁻¹' s : Set T) := by
-  rw [T.euclideanHausdorffMeasure_restrict_eq_map, Measure.map_apply measurable_subtypeVal hs]
+  rw [T.euclideanHausdorffMeasure_restrict_eq_map]
+  exact (MeasurableEmbedding.subtypeVal T.isClosed_of_finiteDimensional.measurableSet).map_apply _ s
 
 /-- The measure `μHE[k]⌞T`, with `k` the dimension of the subspace `T`, gives a sphere of nonzero
 radius about a point of `T` measure zero. -/
-theorem euclideanHausdorffMeasure_restrict_apply_sphere {T : Submodule ℝ E} {x : E} (hx : x ∈ T)
-    {r : ℝ} (hr : r ≠ 0) : μHE[finrank ℝ T].restrict (T : Set E) (Metric.sphere x r) = 0 := by
+theorem euclideanHausdorffMeasure_restrict_apply_sphere {T : Submodule ℝ E} [FiniteDimensional ℝ T]
+    {x : E} (hx : x ∈ T) {r : ℝ} (hr : r ≠ 0) :
+    μHE[finrank ℝ T].restrict (T : Set E) (Metric.sphere x r) = 0 := by
   simpa only [AffineSubspace.mk'_zero, coe_toAffineSubspace] using
     euclideanHausdorffMeasure_restrict_mk'_apply_sphere (U := T) (a := 0) (by simpa using hx) hr
 
 /-- The measure `μHE[k]⌞T`, with `k` the dimension of the subspace `T`, gives an open ball about a
 point of `T` the volume of the ball of the same radius in `k`-dimensional Euclidean space. -/
-theorem euclideanHausdorffMeasure_restrict_apply_ball {T : Submodule ℝ E} {x : E} (hx : x ∈ T)
-    (r : ℝ) : μHE[finrank ℝ T].restrict (T : Set E) (Metric.ball x r) =
+theorem euclideanHausdorffMeasure_restrict_apply_ball {T : Submodule ℝ E} [FiniteDimensional ℝ T]
+    {x : E} (hx : x ∈ T) (r : ℝ) :
+    μHE[finrank ℝ T].restrict (T : Set E) (Metric.ball x r) =
       volume (Metric.ball (0 : EuclideanSpace ℝ (Fin (finrank ℝ T))) r) := by
   simpa only [AffineSubspace.mk'_zero, coe_toAffineSubspace] using
     euclideanHausdorffMeasure_restrict_mk'_apply_ball (U := T) (a := 0) (by simpa using hx) r
@@ -719,30 +721,44 @@ theorem euclideanHausdorffMeasure_restrict_apply_ball_le (T : Submodule ℝ E) (
 /-- The measure `μHE[k]⌞T`, with `k` the dimension of the subspace `T`, gives a closed ball about a
 point of `T` the volume of the closed ball of the same radius in `k`-dimensional Euclidean
 space. -/
-theorem euclideanHausdorffMeasure_restrict_apply_closedBall {T : Submodule ℝ E} {x : E} (hx : x ∈ T)
-    (r : ℝ) : μHE[finrank ℝ T].restrict (T : Set E) (Metric.closedBall x r) =
+theorem euclideanHausdorffMeasure_restrict_apply_closedBall {T : Submodule ℝ E}
+    [FiniteDimensional ℝ T] {x : E} (hx : x ∈ T) (r : ℝ) :
+    μHE[finrank ℝ T].restrict (T : Set E) (Metric.closedBall x r) =
       volume (Metric.closedBall (0 : EuclideanSpace ℝ (Fin (finrank ℝ T))) r) := by
-  rw [T.euclideanHausdorffMeasure_restrict_apply measurableSet_closedBall,
+  rw [T.euclideanHausdorffMeasure_restrict_apply,
     ← Subtype.coe_mk x hx, isometry_subtypeVal.preimage_closedBall,
     TauCeti.volume_closedBall_eq_of_finrank_eq finrank_euclideanSpace_fin.symm _ 0 r]
 
-/-- If `μHE[k]` restricts to the same measure on a subspace `T₁` of dimension `k` and on a
-subspace `T₂`, then `T₁ ≤ T₂`: every ball about a point of `T₁` has positive mass. -/
+/-- If `μHE[k]` restricts to the same measure on a subspace `T₁` with `finrank ℝ T₁ = k` and on a
+subspace `T₂`, then `T₁ ≤ T₂`. If `T₁` is finite-dimensional, a proper subspace of it is null. If it
+is not, then `k = 0` and `μHE[k]` is counting measure. -/
 theorem le_of_euclideanHausdorffMeasure_restrict_eq {T₁ T₂ : Submodule ℝ E} {k : ℕ}
     (h : μHE[k].restrict (T₁ : Set E) = μHE[k].restrict (T₂ : Set E)) (h₁ : finrank ℝ T₁ = k) :
     T₁ ≤ T₂ := by
-  intro v hv
-  by_contra hv₂
-  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 T₂.isClosed_of_finiteDimensional.isOpen_compl v hv₂
-  have h0 : μHE[k].restrict (T₂ : Set E) (Metric.ball v ε) = 0 := by
-    rw [Measure.restrict_apply measurableSet_ball, disjoint_iff_inter_eq_empty.1
-      (subset_compl_iff_disjoint_right.1 hball), measure_empty]
-  subst h₁
-  rw [← h, euclideanHausdorffMeasure_restrict_apply_ball hv] at h0
-  exact (Metric.measure_ball_pos volume _ hε).ne' h0
+  by_cases hfin : FiniteDimensional ℝ T₁
+  · subst h₁
+    by_contra hle
+    have hm₁ : MeasurableSet (T₁ : Set E) := T₁.isClosed_of_finiteDimensional.measurableSet
+    have hm : MeasurableSet ((T₁ ⊓ T₂ : Submodule ℝ E) : Set E) :=
+      (T₁ ⊓ T₂).isClosed_of_finiteDimensional.measurableSet
+    have h₂ : μHE[finrank ℝ T₁].restrict (T₁ : Set E) T₁ =
+        μHE[finrank ℝ T₁].restrict (T₁ : Set E) (T₁ ⊓ T₂ : Submodule ℝ E) := by
+      nth_rw 1 [h]
+      rw [Measure.restrict_apply hm₁, Measure.restrict_apply hm, coe_inf, inter_right_comm,
+        inter_self]
+    rw [T₁.euclideanHausdorffMeasure_restrict_apply, T₁.euclideanHausdorffMeasure_restrict_apply,
+      Subtype.coe_preimage_self] at h₂
+    exact isOpen_univ.measure_ne_zero volume univ_nonempty <| h₂.trans <|
+      Measure.addHaar_submodule volume ((T₁ ⊓ T₂).comap T₁.subtype) fun htop ↦
+        hle ((comap_subtype_eq_top.1 htop).trans inf_le_right)
+  · obtain rfl : k = 0 := h₁.symm.trans (finrank_of_not_finite hfin)
+    intro v hv
+    have hv' := congrArg (· {v}) h
+    by_contra hv₂
+    simp [Measure.restrict_apply (measurableSet_singleton v), hv, hv₂] at hv'
 
-/-- **The restricted Euclidean Hausdorff measure determines the subspace.** Two subspaces of
-dimension `k` on which `μHE[k]` restricts to the same measure are equal. -/
+/-- **The restricted Euclidean Hausdorff measure determines the subspace.** Two subspaces with
+`finrank ℝ T = k` on which `μHE[k]` restricts to the same measure are equal. -/
 theorem eq_of_euclideanHausdorffMeasure_restrict_eq {T₁ T₂ : Submodule ℝ E} {k : ℕ}
     (h : μHE[k].restrict (T₁ : Set E) = μHE[k].restrict (T₂ : Set E)) (h₁ : finrank ℝ T₁ = k)
     (h₂ : finrank ℝ T₂ = k) : T₁ = T₂ :=
@@ -784,6 +800,14 @@ namespace TauCeti
 open scoped RealInnerProductSpace
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] {ν : F}
+
+/-- The affine subspace through `x` with direction the orthogonal complement of the line spanned by
+`ν` is the hyperplane `{y | ⟪y, ν⟫ = ⟪x, ν⟫}`. -/
+theorem coe_mk'_orthogonal_span_singleton (x ν : F) :
+    (AffineSubspace.mk' x (ℝ ∙ ν)ᗮ : Set F) = {y | ⟪y, ν⟫ = ⟪x, ν⟫} := by
+  ext y
+  simp [AffineSubspace.mem_mk', Submodule.mem_orthogonal_singleton_iff_inner_left, inner_sub_left,
+    sub_eq_zero]
 
 /-- Translating the orthogonal complement by `c • ν` parametrizes the hyperplane at signed
 distance `c` for a unit normal `ν`. -/
@@ -843,9 +867,7 @@ theorem euclideanHausdorffMeasure_inter_setOf_inner_eq_le (hν : ‖ν‖ = 1) (
   -- The hyperplane is the affine subspace through `c • ν` with direction `(ℝ ∙ ν)ᗮ`.
   set S := AffineSubspace.mk' (c • ν) (ℝ ∙ ν)ᗮ
   have hS : (S : Set F) = {x | ⟪x, ν⟫ = c} := by
-    ext x
-    simp [S, AffineSubspace.mem_mk', Submodule.mem_orthogonal_singleton_iff_inner_left,
-      inner_sub_left, real_inner_smul_left, hν, sub_eq_zero]
+    simp [S, coe_mk'_orthogonal_span_singleton, real_inner_smul_left, hν]
   have hdim : finrank ℝ S.direction = finrank ℝ F - 1 := by
     rw [AffineSubspace.direction_mk',
       Submodule.finrank_orthogonal_span_singleton (n := finrank ℝ F - 1) hν0]
@@ -861,31 +883,15 @@ theorem euclideanHausdorffMeasure_ball_inter_setOf_inner_eq (hν : ‖ν‖ = 1)
     μHE[finrank ℝ F - 1] (Metric.ball x r ∩ {y | ⟪y, ν⟫ = ⟪x, ν⟫}) =
       ENNReal.ofReal r ^ (finrank ℝ F - 1) *
         volume (Metric.ball (0 : EuclideanSpace ℝ (Fin (finrank ℝ F - 1))) 1) := by
-  set c := ⟪x, ν⟫
   have hν0 : ν ≠ 0 := norm_ne_zero_iff.1 (hν ▸ one_ne_zero)
   have : Nontrivial F := ⟨⟨ν, 0, hν0⟩⟩
   have : Fact (finrank ℝ F = finrank ℝ F - 1 + 1) := ⟨(Nat.sub_add_cancel finrank_pos).symm⟩
-  -- The point `x` is `c • ν + x₀` with `x₀ ∈ (ℝ ∙ ν)ᗮ`, so the part of the hyperplane in the
-  -- ball is the image of the ball of radius `r` about `x₀` in `(ℝ ∙ ν)ᗮ`.
-  have hx₀ : x - c • ν ∈ (ℝ ∙ ν)ᗮ := by
-    rw [Submodule.mem_orthogonal_singleton_iff_inner_left, inner_sub_left,
-      real_inner_smul_left, real_inner_self_eq_norm_sq, hν]
-    ring
-  have hι := Submodule.isometry_add_coe (ℝ ∙ ν)ᗮ (c • ν)
-  have hpre : (fun y : (ℝ ∙ ν)ᗮ => c • ν + (y : F)) ⁻¹' Metric.ball x r =
-      Metric.ball ⟨x - c • ν, hx₀⟩ r := by
-    convert hι.preimage_ball ⟨x - c • ν, hx₀⟩ r
-    simp
-  have hball := volume_ball_eq_of_finrank_eq
-    ((Submodule.finrank_orthogonal_span_singleton (n := finrank ℝ F - 1) hν0).trans
-      finrank_euclideanSpace_fin.symm) (0 : (ℝ ∙ ν)ᗮ)
-    (0 : EuclideanSpace ℝ (Fin (finrank ℝ F - 1))) 1
-  rw [← Measure.restrict_apply' (measurableSet_eq_fun (by fun_prop) measurable_const),
-    euclideanHausdorffMeasure_restrict_setOf_inner_eq hν,
-    Measure.map_apply hι.continuous.measurable measurableSet_ball, hpre,
-    Measure.addHaar_ball_of_pos _ _ hr,
+  have h := Submodule.euclideanHausdorffMeasure_restrict_mk'_apply_ball
+    (AffineSubspace.self_mem_mk' x (ℝ ∙ ν)ᗮ) r
+  rw [coe_mk'_orthogonal_span_singleton,
     Submodule.finrank_orthogonal_span_singleton (n := finrank ℝ F - 1) hν0,
-    ENNReal.ofReal_pow hr.le, hball]
+    Measure.restrict_apply measurableSet_ball] at h
+  rw [h, Measure.addHaar_ball_of_pos _ _ hr, finrank_euclideanSpace_fin, ENNReal.ofReal_pow hr.le]
 
 /-- Integrals over the hyperplane `{x | ⟪x, ν⟫ = c}` against Hausdorff measure are integrals over
 `(ℝ ∙ ν)ᗮ` against Lebesgue measure. -/

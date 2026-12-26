@@ -12,6 +12,7 @@ import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.ExteriorOverlap
+import TauCeti.LinearAlgebra.LinearIndependent.Basic
 import TauCeti.MeasureTheory.Measure.Vague.AffineSubspace
 import TauCeti.Topology.Algebra.Support
 
@@ -203,8 +204,8 @@ theorem tendsto_massRatio_of_affinePlaneCurrent {ι : Type*} {l : Filter ι} {n 
       ((unitBallVolume k).toReal * r ^ k) - 1) l (𝓝 0) := by
   have h := Measure.tendsto_real_preimage_ball_div_of_tendsto_integral_compactlySupported
     (μs := fun i ↦ massMeasure (T i)) hx hr hrΩ fun f ↦ by
-      simpa only [hu.finrank_span_range_fin, massMeasure_affinePlaneCurrent hu a] using
-        hmass f f.continuous f.hasCompactSupport
-  simpa only [hu.finrank_span_range_fin, sub_self] using h.sub_const 1
+      simpa only [hu.linearIndependent.finrank_span_range_fin,
+        massMeasure_affinePlaneCurrent hu a] using hmass f f.continuous f.hasCompactSupport
+  simpa only [hu.linearIndependent.finrank_span_range_fin, sub_self] using h.sub_const 1
 
 end Distribution
