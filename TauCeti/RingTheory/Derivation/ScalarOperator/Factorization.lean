@@ -25,7 +25,8 @@ to sign, so that the factorization computes the Miura transformation in type `A`
 due to Kupershmidt and Wilson.
 
 For `n = 2` and `u = diag (-v, v)` the product is `(X - v) (X + v) = X² - (v² - v')`
-(`Derivation.X_sub_C_mul_X_add_C`), which gives the classical Miura transformation `v ↦ v² - v'`.
+(`Derivation.OperatorRing.X_sub_C_mul_X_add_C`), which gives the classical Miura transformation
+`v ↦ v² - v'`.
 
 ## Main results
 
@@ -33,7 +34,6 @@ For `n = 2` and `u = diag (-v, v)` the product is `(X - v) (X + v) = X² - (v² 
   `(a₀, 0, …, 0)` gives the operator `(X + a₀) L'`, where `L'` is the operator of the matrix without
   its first row and column.
 * `Derivation.scalarOperator_eq_prod_of_isLowerTriangular`: the factorization.
-* `Derivation.X_sub_C_mul_X_add_C`: the classical Miura factorization.
 * `Derivation.existsUnique_matrixGauge_eq_operatorCompanion_prod`: a bidiagonal connection matrix is
   carried to the companion matrix of the product by exactly one upper unitriangular gauge
   transformation.
@@ -87,14 +87,6 @@ theorem scalarOperator_eq_prod_of_isLowerTriangular {A : Matrix (Fin (m + 1)) (F
       List.ofFn_succ, List.prod_cons,
       ih (A := A.submatrix Fin.succ Fin.succ) fun i j hij ↦ hA (Fin.succ_lt_succ_iff.2 hij)]
     simp only [submatrix_apply]
-
-/-- **The classical Miura factorization**, `(X - v) (X + v) = X² - (v² - v')`. By
-`Derivation.scalarOperator_eq_prod_of_isLowerTriangular` the left-hand side is the operator of the
-system with matrix `[[-v, 0], [1, v]]`. -/
-theorem X_sub_C_mul_X_add_C (v : B) :
-    (X - C v) * (X + C v) = (X ^ 2 - C (v ^ 2 - D v) : D.OperatorRing) := by
-  simp only [mul_add, sub_mul, OperatorRing.X_mul_C, C_mul, map_sub, pow_two]
-  abel
 
 /-- **The Miura transformation in type `A`.** Let `A` have zeros above the diagonal, ones on the
 subdiagonal and zeros below it, and let `a₀, …, aₘ` be its diagonal entries. Exactly one upper
