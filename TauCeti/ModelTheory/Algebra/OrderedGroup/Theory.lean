@@ -11,6 +11,8 @@ public import Mathlib.Algebra.Order.Monoid.Defs
 public import Mathlib.GroupTheory.Divisible
 public import Mathlib.ModelTheory.Order
 public import TauCeti.Algebra.Order.Group.Presburger
+public import TauCeti.GroupTheory.Divisible.Basic
+public import TauCeti.ModelTheory.Semantics
 import Mathlib.Algebra.Order.Monoid.TypeTags
 import Mathlib.Algebra.Order.Ring.Rat
 import Mathlib.Tactic.FinCases
@@ -194,12 +196,6 @@ instance model_orderedAbelianGroup (Γ : Type*) [CommGroup Γ] [LinearOrder Γ]
   exact ⟨⟨Group.model_group Γ, model_linearOrder⟩, mul_comm,
     fun _ _ z h => mul_le_mul_left h z⟩
 
-/-- The sentence `Sentence.cardGe L 2` holds exactly in the nontrivial structures. -/
-private theorem realize_cardGe_two_iff {L : Language} {M : Type*} [L.Structure M] :
-    M ⊨ Sentence.cardGe L 2 ↔ Nontrivial M := by
-  rw [Sentence.realize_cardGe, Nat.cast_ofNat, Cardinal.two_le_iff_one_lt,
-    Cardinal.one_lt_iff_nontrivial]
-
 /-- An ordered abelian group is a model of the theory of nontrivial divisible ordered abelian
 groups exactly when it is nontrivial and every element has an `n`-th root for every `n ≥ 1`. -/
 theorem model_doag_iff (Γ : Type*) [CommGroup Γ] [LinearOrder Γ] [IsOrderedMonoid Γ] :
@@ -208,7 +204,7 @@ theorem model_doag_iff (Γ : Type*) [CommGroup Γ] [LinearOrder Γ] [IsOrderedMo
       ∀ n : ℕ, ∀ x : Γ, ∃ y, y ^ (n + 1) = x := by
     simp [Theory.model_iff]
   rw [Theory.doag, Theory.model_union_iff, Theory.model_union_iff, Theory.model_singleton_iff,
-    realize_cardGe_two_iff, hrange, isRootableBy_iff_pow_surjective]
+    Sentence.realize_cardGe_two_iff, hrange, isRootableBy_iff_pow_surjective]
   refine ⟨fun ⟨⟨_, h⟩, hroot⟩ => ⟨h, fun {n} hn => ?_⟩,
     fun ⟨h, hroot⟩ => ⟨⟨inferInstance, h⟩, fun n => hroot n.succ_ne_zero⟩⟩
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
@@ -221,11 +217,8 @@ instance model_doag (Γ : Type*) [CommGroup Γ] [LinearOrder Γ] [IsOrderedMonoi
   (model_doag_iff Γ).2 ⟨inferInstance, inferInstance⟩
 
 /-- `Multiplicative ℚ` is a model of the theory of nontrivial divisible ordered abelian groups. -/
-theorem model_doag_multiplicative_rat : Multiplicative ℚ ⊨ Theory.doag := by
-  have : IsRootableBy (Multiplicative ℚ) ℕ := ⟨fun a _ hn =>
-    let ⟨m, hm⟩ := IsDivisibleBy.exists_div a.toAdd hn
-    ⟨.ofAdd m, by rw [← ofAdd_nsmul, hm, ofAdd_toAdd]⟩⟩
-  infer_instance
+theorem model_doag_multiplicative_rat : Multiplicative ℚ ⊨ Theory.doag :=
+  inferInstance
 
 /-- `Multiplicative ℤ` is not divisible: the generator `Multiplicative.ofAdd 1` has no square
 root. -/
@@ -318,7 +311,7 @@ instance [h : Γ ⊨ Theory.orderedAbelianGroup] : Γ ⊨ orderedGroup.linearOrd
 
 /-- A model of the theory of nontrivial divisible ordered abelian groups is nontrivial. -/
 theorem nontrivial_of_doag [Γ ⊨ Theory.doag] : Nontrivial Γ :=
-  realize_cardGe_two_iff.1 <| Theory.realize_sentence_of_mem (M := Γ) Theory.doag
+  Sentence.realize_cardGe_two_iff.1 <| Theory.realize_sentence_of_mem (M := Γ) Theory.doag
     (Set.subset_union_left (Set.subset_union_right (Set.mem_singleton _)))
 
 /-- A model of the theory of `ℤ`-groups is a model of the theory of ordered abelian groups. -/
