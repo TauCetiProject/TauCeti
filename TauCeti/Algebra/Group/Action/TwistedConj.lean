@@ -85,7 +85,7 @@ theorem map_twistedConjugate {G' : Type*} [Group G'] {σ : G →* G} {τ : G' �
 
 /-- A homomorphism intertwining `σ` with `τ` carries an equation `g * b * (σ g)⁻¹ = c` to the same
 equation for `τ`. -/
-theorem map_mul_mul_inv {G' : Type*} [Group G'] {σ : G →* G} {τ : G' →* G'}
+theorem map_mul_map_mul_inv_eq_map {G' : Type*} [Group G'] {σ : G →* G} {τ : G' →* G'}
     {κ : G →* G'} (hκ : κ.comp σ = τ.comp κ) {b c g : G} (h : g * b * (σ g)⁻¹ = c) :
     κ g * κ b * (τ (κ g))⁻¹ = κ c := by
   rw [← h, map_mul, map_mul, map_inv, ← MonoidHom.comp_apply τ, ← hκ, MonoidHom.comp_apply]

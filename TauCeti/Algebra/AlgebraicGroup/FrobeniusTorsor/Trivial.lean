@@ -188,8 +188,8 @@ theorem ofPointHom_comp {θ : L →ₐ[k] L'} {θ' : L' →ₐ[k] L''} {θ'' : L
       ofPointHom θ'' (by rw [← e, ← AlgHom.comp_assoc, hθ', AlgHom.comp_assoc, hθ,
         AlgHom.comp_assoc]) (AlgHom.mapValue θ' g * g') (by
           rw [← e, AlgHom.mapValue_comp, MonoidHom.comp_apply,
-            ← MonoidHom.map_mul_mul_inv (AlgHom.mapValue_comp_mapValue_eq hθ'.symm) h, ← h',
-            map_mul, mul_inv_rev]
+            ← MonoidHom.map_mul_map_mul_inv_eq_map (AlgHom.mapValue_comp_mapValue_eq hθ'.symm) h,
+            ← h', map_mul, mul_inv_rev]
           simp only [mul_assoc]) :=
   SemilinearHom.ofPoint_ext fun x ↦ by
     simp [← AlgHom.comp_apply, e]
@@ -298,7 +298,7 @@ theorem pullbackOfPoint_hom_naturality (θ : L →ₐ[k] L') (hθ : σ'.comp θ 
     (hg : g * b₁ * (AlgHom.mapValue σ g)⁻¹ = b₂) :
     ofPointMap (AlgHom.mapValue θ g) (by
         rw [← h₁, ← h₂,
-          MonoidHom.map_mul_mul_inv (AlgHom.mapValue_comp_mapValue_eq hθ.symm) hg]) ≫
+          MonoidHom.map_mul_map_mul_inv_eq_map (AlgHom.mapValue_comp_mapValue_eq hθ.symm) hg]) ≫
         (pullbackOfPoint θ hθ h₂).hom =
       (pullbackOfPoint θ hθ h₁).hom ≫ pullbackMap (ofPointMap g hg) θ hθ := by
   refine Hom.ext (SemilinearHom.pullback_ext ((ofPointEquiv σ b₂).surjective.forall.2 fun x ↦ ?_))

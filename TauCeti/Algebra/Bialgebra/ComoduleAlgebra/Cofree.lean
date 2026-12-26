@@ -293,12 +293,7 @@ and let the Galois map of `A` be bijective, as for a torsor. Then a section `s :
 rings it is the map `cofreeLift s`. -/
 noncomputable def equivCofree (hβ : Function.Bijective (galoisMap B hB)) (s : A →ₐ[B] B) :
     A ≃ₐ[B] B ⊗[R] H :=
-  .ofBijective ((Algebra.TensorProduct.map s (AlgHom.id R H)).comp (coactAlgHomOver B hB)) <| by
-    let e := (TensorProduct.lid B A).symm ≪≫ₗ
-      (isBaseChange_map_comp_coactAlgHomOver hβ s).equiv
-    have he : ⇑e = (Algebra.TensorProduct.map s (AlgHom.id R H)).comp (coactAlgHomOver B hB) :=
-      funext fun a ↦ by simp [e, IsBaseChange.equiv_tmul, -Algebra.TensorProduct.toLinearMap_map]
-    exact he ▸ e.bijective
+  (Algebra.TensorProduct.lid B A).symm.trans (isBaseChange_map_comp_coactAlgHomOver hβ s).algEquiv
 
 @[simp]
 theorem equivCofree_apply (hβ : Function.Bijective (galoisMap B hB)) (s : A →ₐ[B] B) (a : A) :

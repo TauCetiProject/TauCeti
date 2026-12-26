@@ -59,8 +59,9 @@ has a section, by a theorem of Steinberg, Borel and Springer, which is not prove
   `c` are isomorphic if and only if `b` and `c` have the same class in `B(G)`.
 * `TauCeti.MaxUnramifiedCompletion.kottwitzClass_eq_iff_nonempty_iso`: two families whose torsors
   have sections are isomorphic if and only if they have the same class in `B(G)`.
-* `TauCeti.MaxUnramifiedCompletion.existsUnique_kottwitzSet`: a family over the residue field of
-  `Breve E` whose torsor has a section has a unique class in `B(G)`.
+* `TauCeti.MaxUnramifiedCompletion.existsUnique_mk_eq_and_nonempty_iso_kottwitzFunctor_obj`: a
+  family over the residue field of `Breve E` whose torsor has a section has a unique class in
+  `B(G)`.
 * `TauCeti.MaxUnramifiedCompletion.nonempty_map_ofPoint_iso_kottwitzFunctor_obj`: the pullback to a
   geometric point of the trivial torsor with Frobenius `b σ` is the isocrystal of the image of `b`.
 * `TauCeti.MaxUnramifiedCompletion.kottwitzClass_map_ofPoint`: the class at a geometric point of the
@@ -295,7 +296,7 @@ theorem kottwitzFunctor_map {b c : KottwitzGroupoid E H} (g : b ⟶ c) :
       FrobeniusTorsor.ofPointMap
         (AlgHom.mapValue ((coefficientEquiv π).symm : Breve E →ₐ[E] _) (conjugator g))
         (by
-          exact MonoidHom.map_mul_mul_inv
+          exact MonoidHom.map_mul_map_mul_inv_eq_map
             (AlgHom.mapValue_comp_mapValue_eq (coefficientEquiv_symm_comp_frobenius π))
             (conjugator_mul_mul_inv g)) ≫
       eqToHom (kottwitzFunctor_obj π c).symm := by
@@ -385,7 +386,7 @@ theorem kottwitzClass_eq_iff_nonempty_iso
 
 /-- If the torsor of a family over the geometric point has a section, the family is the isocrystal
 of a point `b`, and the class of `b` in `B(G)` is unique. -/
-theorem existsUnique_kottwitzSet
+theorem existsUnique_mk_eq_and_nonempty_iso_kottwitzFunctor_obj
     {P : FrobeniusTorsor H ((coefficientFrobenius.{u, u} π).app (geometricPoint E)).hom}
     (hP : Nonempty (P.carrier →ₐ[(coefficientFunctor.{u, u} π).obj (geometricPoint E)]
       (coefficientFunctor.{u, u} π).obj (geometricPoint E))) :
