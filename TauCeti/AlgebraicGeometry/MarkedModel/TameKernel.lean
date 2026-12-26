@@ -49,6 +49,8 @@ depends on the model is not addressed here.
   horizontal tame symbols with those of `C`.
 * `TauCeti.RegularProperModel.finite_setOf_exists_ord_ne_zero`: a rational function has zeros or
   poles along finitely many closed fibres.
+* `TauCeti.RegularProperModel.tameKernel_eq_comap`: the tame kernel of the model corresponds to
+  that of its total space as an integral scheme.
 * `TauCeti.RegularProperModel.mem_tameKernel_iff_mem_tameKernel_functionField`: for a curve, the
   tame kernel of the model is cut out in that of the function field by the vertical tame symbols.
 
@@ -93,6 +95,13 @@ theorem functionFieldMap_functionFieldEquiv (f : C.functionField) :
 theorem functionFieldEquiv_functionFieldMap (g : M.X.functionField) :
     M.functionFieldEquiv (M.genericFibreInclusion.functionFieldMap g) = g := by
   rw [functionFieldEquiv, ← Scheme.Hom.functionFieldEquiv_apply, RingEquiv.symm_apply_apply]
+
+/-- The inverse of `M.functionFieldEquiv` is the restriction of rational functions to the generic
+fibre. -/
+@[simp]
+theorem functionFieldEquiv_symm_apply (g : M.X.functionField) :
+    M.functionFieldEquiv.symm g = M.genericFibreInclusion.functionFieldMap g := by
+  rw [RingEquiv.symm_apply_eq, functionFieldEquiv_functionFieldMap]
 
 /-- **Orders on the generic fibre.** The order at a point `x` of the marked generic fibre of a
 rational function on the model is its order on `C`. -/
@@ -188,12 +197,10 @@ theorem tameHom_eq_zero_iff_of_genericFibreInclusion_eq {x : C}
     CodimensionOnePoint.isDiscreteValuationRing_stalk ⟨_, hy⟩
   have hc : MilnorK.degreeMap M.genericFibreInclusion.functionFieldMap.hom 2 (MilnorK.degreeMap
       (M.functionFieldEquiv : C.functionField →+* M.X.functionField) 2 c) = c := by
-    ext
     have hid : M.genericFibreInclusion.functionFieldMap.hom.comp
         (M.functionFieldEquiv : C.functionField →+* M.X.functionField) = RingHom.id _ :=
       RingHom.ext M.functionFieldMap_functionFieldEquiv
-    rw [MilnorK.coe_degreeMap, MilnorK.coe_degreeMap, MilnorK.map_map, hid, MilnorK.map_id,
-      RingHom.id_apply]
+    rw [MilnorK.degreeMap_degreeMap, hid, MilnorK.degreeMap_id, LinearMap.id_apply]
   conv_rhs => rw [← hc]
   exact M.genericFibreInclusion.tameHom_functionFieldMap_eq_zero_iff x |>.symm
 
@@ -210,6 +217,14 @@ codimension-one point of the model is trivial. -/
 theorem mem_tameKernel_iff {c : MilnorK.degree C.functionField 2} :
     c ∈ M.tameKernel ↔ ∀ y, M.tameHom y c = 0 := by
   simp [tameKernel, AddSubgroup.mem_iInf]
+
+/-- The tame kernel of a model is the preimage of the tame kernel of its total space under the
+isomorphism of function fields. -/
+theorem tameKernel_eq_comap : M.tameKernel = M.X.tameKernel.comap
+    (MilnorK.degreeMap (M.functionFieldEquiv : C.functionField →+* M.X.functionField)
+      2).toAddMonoidHom := by
+  ext c
+  simp [mem_tameKernel_iff, Scheme.mem_tameKernel_iff, tameHom_apply]
 
 /-! ### Horizontal and vertical codimension-one points -/
 
@@ -233,10 +248,9 @@ theorem coheight_eq_one_iff_isFiberGenericPoint [IsDedekindDomain O] {y : M.X}
     {p : HeightOneSpectrum O} (h : (M.toBase y).asIdeal = p.asIdeal) :
     coheight y = 1 ↔ M.toBase.IsFiberGenericPoint y := by
   have hgen : M.toBase y ≠ genericPoint (Spec (.of O)) := fun h' ↦ p.ne_bot <| by
-    rw [← h, h', genericPoint_eq_bot_of_affine]
-    rfl
+    rw [← h, h', genericPoint_eq_bot_of_affine, PrimeSpectrum.asIdeal_bot]
   have hdim : topologicalKrullDim (Spec (.of O)) ≤ 1 :=
-    (PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim O).trans_le Order.KrullDimLE.krullDim_le
+    (topologicalKrullDim_Spec _).trans_le (Ring.krullDimLE_iff.1 inferInstance)
   have hp := (Scheme.coheight_eq_one_iff_ne_genericPoint hdim).2 hgen
   rw [← hp]
   exact M.toBase.coheight_eq_coheight_apply_iff_isFiberGenericPoint

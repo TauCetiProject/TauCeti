@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.Place.Proper
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Place
 public import TauCeti.FieldTheory.FunctionField.TameKernel.Basic
 public import TauCeti.FieldTheory.FunctionField.TameKernel.DiscreteValuationRing
+import TauCeti.AlgebraicGeometry.OrderOfVanishing.DVR
 import TauCeti.RingTheory.OrderOfVanishing.Basic
 
 /-!
@@ -80,7 +81,7 @@ the place of the function field attached to `x`.** -/
 theorem tameHom_eq_zero_iff_toPlace (k : Type u) [Field k] [X.Over (Spec (.of k))]
     (c : MilnorK.degree X.functionField 2) :
     X.tameHom x c = 0 ↔ (X.toPlace (k := k) x).tameHom c = 0 := by
-  refine (TauCeti.IsDiscreteValuationRing.tameHom_eq_zero_iff c).trans ?_
+  refine (TauCeti.IsDiscreteValuationRing.tameHom_eq_zero_iff_tameSymbolHom c).trans ?_
   rw [Place.tameHom_eq_zero_iff_tameSymbolHom, toPlace_valuation]
 
 /-- **The tame symbol at `x` kills the class of a symbol candidate all of whose functions have
@@ -112,6 +113,8 @@ theorem Hom.tameHom_functionFieldMap {W : Scheme.{u}} [IsIntegral W] (f : W ⟶ 
       rw [Ring.ordFrac_eq_valuation_inv, Ring.ordFrac_eq_valuation_inv, inv_inj] at hg
       rw [Valuation.ord_def, Valuation.ord_def, hg, one_mul]) c
   rw [one_zsmul] at h
+  -- `X.tameHom x` is by definition the tame symbol of the local ring at `x`, and the residue fields
+  -- and their maps are by definition those of the local rings.
   exact h
 
 /-- For a dominant morphism `f : W ⟶ X` inducing an isomorphism of local rings at `w`, a class is

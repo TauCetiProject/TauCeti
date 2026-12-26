@@ -101,13 +101,11 @@ the horizontal certificate, and at the generic points of the components of the c
 vertical data. -/
 theorem sound (c : IntegralCertificate M α) (y : CodimensionOnePoint M.X) :
     M.tameHom y (toK2 α) = 0 := by
-  obtain ⟨x, hx⟩ | ⟨p, hp⟩ := M.exists_genericFibreInclusion_eq_or_exists_asIdeal_eq y
-  · have := RegularProperModel.isDiscreteValuationRing_stalk_of_genericFibreInclusion_eq hx
-    rw [M.tameHom_eq_zero_iff_of_genericFibreInclusion_eq hx, Scheme.tameHom_eq_zero_iff_toPlace F,
-      Place.tameHom_toK2, c.tame_eq_one_everywhere, ofMul_one]
-  · by_cases hpS : p ∈ c.primes
-    · exact c.tameHom_eq_zero p hpS y hp
-    · exact M.tameHom_toK2_eq_zero_of_forall_ord_eq_zero (c.ord_eq_zero p hpS y hp)
+  refine M.mem_tameKernel_iff.1 (RegularProperModel.mem_tameKernel_of_mem_tameKernel_functionField
+    c.toSymbolCertificate.toK2_mem_tameKernel fun p y hp ↦ ?_) y
+  by_cases hpS : p ∈ c.primes
+  · exact c.tameHom_eq_zero p hpS y hp
+  · exact M.tameHom_toK2_eq_zero_of_forall_ord_eq_zero (c.ord_eq_zero p hpS y hp)
 
 /-- **The class of an integrally certified candidate lies in the tame kernel of the model.** -/
 theorem toK2_mem_tameKernel (c : IntegralCertificate M α) : toK2 α ∈ M.tameKernel :=
@@ -241,7 +239,7 @@ variable [Smooth (C ↘ Spec (.of F))] [GeometricallyConnected (C ↘ Spec (.of 
 variable (M α) in
 /-- The maximal ideals whose fibre is not smooth and irreducible, or contains a codimension-one
 point at which some function of the candidate has nonzero order, are finite in number. -/
-theorem finite_setOf_not_smooth_or_exists_ord_ne_zero :
+theorem finite_setOf_not_smooth_and_irreducibleSpace_or_exists_ord_ne_zero :
     {p : HeightOneSpectrum O |
       ¬ (Smooth (M.toBase.fiberToSpecResidueField ⟨p.asIdeal, p.isPrime⟩) ∧
         IrreducibleSpace (M.toBase.fiber ⟨p.asIdeal, p.isPrime⟩)) ∨
@@ -265,7 +263,7 @@ noncomputable def ofMemTameKernel (hC : topologicalKrullDim C = 1) (hα : toK2 �
   toSymbolCertificate := .ofForallTameEqOne ((isFunctionField_functionField_iff F).2 hC)
     (toK2_mem_tameKernel_iff.1 (M.tameKernel_le_tameKernel_functionField
       (fun x ↦ by exact_mod_cast hC ▸ coheight_le_topologicalKrullDim x) hα))
-  primes := (finite_setOf_not_smooth_or_exists_ord_ne_zero M α).toFinset
+  primes := (finite_setOf_not_smooth_and_irreducibleSpace_or_exists_ord_ne_zero M α).toFinset
   smooth_fiber p hp := by
     simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, not_or, not_not] at hp
     exact hp.1.1
@@ -274,8 +272,8 @@ noncomputable def ofMemTameKernel (hC : topologicalKrullDim C = 1) (hα : toK2 �
     exact hp.1.2
   ord_eq_zero p hp y hy fg hfg := by
     by_contra h
-    refine hp ((finite_setOf_not_smooth_or_exists_ord_ne_zero M α).mem_toFinset.2
-      (.inr ⟨fg, hfg, y, hy, ?_⟩))
+    refine hp ((finite_setOf_not_smooth_and_irreducibleSpace_or_exists_ord_ne_zero
+      M α).mem_toFinset.2 (.inr ⟨fg, hfg, y, hy, ?_⟩))
     rwa [← not_and_or]
   tameHom_eq_zero _ _ y _ := M.mem_tameKernel_iff.1 hα y
 
@@ -298,7 +296,7 @@ theorem mem_ofMemTameKernel_primes (hC : topologicalKrullDim C = 1) (hα : toK2 
       ∃ fg ∈ α.support, ∃ y : CodimensionOnePoint M.X, (M.toBase y).asIdeal = p.asIdeal ∧
         (M.X.ord (M.functionFieldEquiv (fg.1 : C.functionField)) y ≠ 0 ∨
           M.X.ord (M.functionFieldEquiv (fg.2 : C.functionField)) y ≠ 0) :=
-  (finite_setOf_not_smooth_or_exists_ord_ne_zero M α).mem_toFinset
+  (finite_setOf_not_smooth_and_irreducibleSpace_or_exists_ord_ne_zero M α).mem_toFinset
 
 /-- **Existence of integral certificates.** On a smooth geometrically connected curve, a symbol
 candidate has an integral certificate relative to a regular proper model if and only if its class

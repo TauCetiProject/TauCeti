@@ -11,14 +11,16 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.AlgebraicGeometry.MarkedModel.DVR
-import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.GeometricallyConnected
 import TauCeti.AlgebraicGeometry.Geometrically.Descent
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Fiber
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
+import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
+import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
+import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
 # Regular proper models with a marked generic fibre
@@ -389,15 +391,17 @@ instance isIso_stalkMap_genericFibreInclusion (M : RegularProperModel O F C toFi
 zero ideal of the base. -/
 theorem mem_range_genericFibreInclusion_iff (M : RegularProperModel O F C toField) {y : M.X} :
     y ∈ Set.range M.genericFibreInclusion ↔ (M.toBase y).asIdeal = ⊥ := by
+  have : IsDomain O := (IsFractionRing.injective O F).isDomain
+  have : IsDominant (Spec.map (CommRingCat.ofHom (algebraMap O F))) :=
+    ⟨RingHom.denseRange_comap_of_injective _ (IsFractionRing.injective O F)⟩
   have hz (z : Spec (.of F)) :
-      (Spec.map (CommRingCat.ofHom (algebraMap O F)) z).asIdeal = ⊥ := by
-    refine (PrimeSpectrum.comap_asIdeal (algebraMap O F) z).trans ?_
-    rw [(Ideal.eq_bot_or_top (PrimeSpectrum.asIdeal z)).resolve_right z.isPrime.ne_top]
-    exact Ideal.comap_bot_of_injective _ (IsFractionRing.injective O F)
+      Spec.map (CommRingCat.ofHom (algebraMap O F)) z = genericPoint (Spec (.of O)) := by
+    rw [Subsingleton.elim z (genericPoint _), Scheme.Hom.genericPoint_eq_of_isDominant]
+  have hbot : (genericPoint (Spec (.of O))).asIdeal = ⊥ := by
+    rw [genericPoint_eq_bot_of_affine, PrimeSpectrum.asIdeal_bot]
   rw [Scheme.Pullback.range_fst_of_isPullback M.isPullback_genericFibreInclusion]
-  refine ⟨fun ⟨z, h⟩ ↦ h ▸ hz z, fun h ↦ ?_⟩
-  let z : Spec (.of F) := (⊥ : PrimeSpectrum F)
-  exact ⟨z, PrimeSpectrum.ext ((hz z).trans h.symm)⟩
+  exact ⟨fun ⟨z, h⟩ ↦ by rw [← h, hz, hbot],
+    fun h ↦ ⟨genericPoint _, (hz _).trans (PrimeSpectrum.ext (hbot.trans h.symm))⟩⟩
 
 /-- The marked generic fibre of a regular proper model is dense in its total space. -/
 instance isDominant_genericFibreInclusion (M : RegularProperModel O F C toField) :
@@ -426,33 +430,34 @@ theorem finite_setOf_not_smooth_and_irreducibleSpace_fiber [IsDedekindDomain O] 
         IrreducibleSpace (M.toBase.fiber ⟨p.asIdeal, p.isPrime⟩))}.Finite := by
   let U : (Spec (.of O)).Opens :=
     ⟨_, M.toBase.isOpen_setOf_smooth_and_geometricallyConnected_fiberToSpecResidueField⟩
+  have hUmem (s : Spec (.of O)) : s ∈ U ↔ Smooth (M.toBase.fiberToSpecResidueField s) ∧
+      GeometricallyConnected (M.toBase.fiberToSpecResidueField s) := by
+    rw [TopologicalSpace.Opens.mem_mk, Set.mem_ofPred_eq]
   -- The generic fibre is smooth and geometrically connected, so `U` contains the generic point.
   have hU : genericPoint (Spec (.of O)) ∈ U := by
+    rw [hUmem]
     constructor
     · refine M.toBase.smooth_fiberToSpecResidueField_of_smooth_pullback_fromSpecStalk ?_
       rw [← M.isPullback_genericFibreInclusion_fromSpecStalk.isoPullback_inv_snd]
       infer_instance
-    · let t : Spec (.of F) := (⊥ : PrimeSpectrum F)
-      have ht : Spec.map (CommRingCat.ofHom (algebraMap O F)) t = genericPoint (Spec (.of O)) := by
-        rw [genericPoint_eq_bot_of_affine]
-        exact PrimeSpectrum.ext (Ideal.comap_bot_of_injective _ (IsFractionRing.injective O F))
-      rw [← ht]
+    · have : IsDominant (Spec.map (CommRingCat.ofHom (algebraMap O F))) :=
+        ⟨RingHom.denseRange_comap_of_injective _ (IsFractionRing.injective O F)⟩
+      rw [← (Spec.map (CommRingCat.ofHom (algebraMap O F))).genericPoint_eq_of_isDominant]
       exact (fiberToSpecResidueField_iff_of_isPullback @GeometricallyConnected
-        M.isPullback_genericFibreInclusion t).1 inferInstance
-  -- So `U` contains `D(a)` for some `a ≠ 0`, and the primes outside `U` divide `a`.
-  obtain ⟨_, ⟨_, ⟨a, rfl⟩, rfl⟩, haη, haU⟩ :=
-    PrimeSpectrum.isBasis_basic_opens.exists_subset_of_mem_open hU U.isOpen
-  have ha : a ≠ 0 := by
-    rintro rfl
-    exact haη (zero_mem _)
-  refine (Ideal.finite_factors (I := Ideal.span {a}) (by simpa using ha)).subset fun p hp ↦ ?_
-  by_contra hap
-  obtain ⟨_, _⟩ : (⟨p.asIdeal, p.isPrime⟩ : Spec (.of O)) ∈ U :=
-    haU fun h ↦ hap (Ideal.dvd_span_singleton.2 h)
-  let _ : Unique (Spec ((Spec (.of O)).residueField ⟨p.asIdeal, p.isPrime⟩)) :=
-    inferInstanceAs (Unique (PrimeSpectrum ((Spec (.of O)).residueField _)))
-  exact hp ⟨inferInstance, GeometricallyIrreducible.irreducibleSpace_of_subsingleton
-    (M.toBase.fiberToSpecResidueField ⟨p.asIdeal, p.isPrime⟩)⟩
+        M.isPullback_genericFibreInclusion _).1 inferInstance
+  -- So the complement of `U` is finite, as the base has dimension at most one.
+  have hdim : topologicalKrullDim (Spec (.of O)) ≤ 1 :=
+    (topologicalKrullDim_Spec _).trans_le (Ring.krullDimLE_iff.1 inferInstance)
+  have hfin := Scheme.finite_of_isClosed_of_genericPoint_notMem hdim U.isOpen.isClosed_compl
+    fun h ↦ h hU
+  let x (p : HeightOneSpectrum O) : Spec (.of O) := ⟨p.asIdeal, p.isPrime⟩
+  have hx : Function.Injective x := fun p q h ↦
+    HeightOneSpectrum.ext (congrArg PrimeSpectrum.asIdeal h)
+  refine (hfin.preimage hx.injOn).subset fun p hp ↦ ?_
+  rw [Set.mem_preimage, Set.mem_compl_iff, SetLike.mem_coe, hUmem]
+  rintro ⟨hsmooth, _⟩
+  exact hp ⟨hsmooth, GeometricallyIrreducible.irreducibleSpace_of_subsingleton
+    (M.toBase.fiberToSpecResidueField (x p))⟩
 
 end Domain
 

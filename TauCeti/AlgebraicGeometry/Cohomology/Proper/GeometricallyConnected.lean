@@ -148,8 +148,8 @@ theorem isOpen_setOf_smooth_and_geometricallyConnected_fiberToSpecResidueField
   -- The smooth fibres lie over an open set `V`, over which `f` is smooth.
   let V : S.Opens := f.fiberSubsetOpen f.smoothLocus
   have hV (s : S) : Smooth (f.fiberToSpecResidueField s) ↔ s ∈ V := by
-    rw [f.smooth_fiberToSpecResidueField_iff, f.mem_fiberSubsetOpen]
-    rfl
+    simp only [f.smooth_fiberToSpecResidueField_iff, V, f.mem_fiberSubsetOpen, Set.subset_def,
+      Set.mem_preimage, Set.mem_singleton_iff, SetLike.mem_coe]
   have : Smooth (f ∣_ V) := (f.smooth_restrict_iff_le_fiberSubsetOpen V).mpr le_rfl
   convert V.ι.isOpenEmbedding.isOpenMap _
     (f ∣_ V).isOpen_setOf_geometricallyConnected_fiberToSpecResidueField using 1
