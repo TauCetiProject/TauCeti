@@ -37,6 +37,14 @@ noncomputable def cocharacter (h : H ⟶ CommHopfAlgCat.of ℝ S) :
     (BialgHom.cocharacter (R := ℂ) (H := ℂ ⊗[ℝ] S) splittingBialgEquiv.toBialgHom
       (AddMonoidHom.fst ℤ ℤ).toMultiplicative)
 
+/-- The cocharacter `μ_h` is the complexification of `h` followed by the cocharacter `z ↦ (z, 1)`
+of `S_ℂ ≅ 𝔾ₘ × 𝔾ₘ`. -/
+theorem cocharacter_def (h : H ⟶ CommHopfAlgCat.of ℝ S) :
+    cocharacter h = baseChangeMap (K := ℂ) h ≫ CommHopfAlgCat.ofHom
+      (BialgHom.cocharacter (R := ℂ) (H := ℂ ⊗[ℝ] S) splittingBialgEquiv.toBialgHom
+        (AddMonoidHom.fst ℤ ℤ).toMultiplicative) :=
+  (rfl)
+
 /-- Evaluation of `μ_h` on the image of a real coordinate function recovers the points map
 `z ↦ h(z, 1)` over every complex algebra. -/
 @[simp]
