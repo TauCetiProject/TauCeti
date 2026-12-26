@@ -50,9 +50,9 @@ with `x_i, y ∈ R`, which gives the bound on the rational rank.
 * `Valuation.card_le_ringKrullDim`: if `v` is a valuation of a Noetherian local ring `R` bounded
   by `1`, and `x : ι → R`, `y : R` have values bounding those of powers of `𝔪`, with the
   `v(x_i) - v(y)` independent over `ℤ`, then the cardinality of `ι` is at most `dim R`.
-* `Valuation.exists_maximalIdeal_pow_le_leIdealOfLeOne`: for such a valuation with archimedean
-  value group that is below `1` on `𝔪`, every nonzero value bounds the values of some power
-  of `𝔪`.
+* `Valuation.exists_pow_le_leIdealOfLeOne`: for a valuation bounded by `1` with archimedean value
+  group that is below `1` on a finitely generated ideal `I`, every nonzero value bounds the values
+  of some power of `I`.
 * `ValuationSubring.Dominates.rank_valueGroup_le_ringKrullDim`: a valuation subring with
   archimedean value group dominating a Noetherian local ring `R` with fraction field `K` has
   rational rank at most `dim R`.
@@ -100,6 +100,27 @@ theorem card_le_length_add_one (hv : ∀ r, v r ≤ 1) (T : Finset Γ₀) (hT : 
       exact Order.length_le_coheight (p := LTSeries.mk n _ hF) (hJ _ (hmem 0))
     push_cast
     exact add_le_add_left h 1
+
+/-- **Nonzero values bound the values of a power of a finitely generated ideal.** Let `v` be a
+valuation of `R` with archimedean value group, bounded by `1`, and let `I` be a finitely generated
+ideal of `R` on which `v` is below `1`. Then every nonzero `γ` in the value group with zero
+(multiplicative convention) bounds the values of some power of `I`. -/
+theorem exists_pow_le_leIdealOfLeOne [MulArchimedean Γ₀] (hv : ∀ r, v r ≤ 1) {I : Ideal R}
+    (hI : I.FG) (hlt : ∀ r ∈ I, v r < 1) {γ : Γ₀} (hγ : γ ≠ 0) :
+    ∃ n, I ^ n ≤ v.leIdealOfLeOne hv γ := by
+  classical
+  obtain ⟨G, hG⟩ := hI
+  set a := (insert 0 G).sup' (Finset.insert_nonempty _ _) fun g ↦ v g
+  have hmem (g : R) (hg : g ∈ insert 0 G) : g ∈ I := by
+    rcases Finset.mem_insert.mp hg with rfl | hg
+    · exact I.zero_mem
+    · exact hG ▸ Ideal.subset_span hg
+  have ha1 : a < 1 := (Finset.sup'_lt_iff _).mpr fun g hg ↦ hlt g (hmem g hg)
+  have hle : I ≤ v.leIdealOfLeOne hv a := hG ▸ Ideal.span_le.mpr fun g hg ↦
+    mem_leIdealOfLeOne.mpr (Finset.le_sup' (fun g ↦ v g) (Finset.mem_insert_of_mem hg))
+  obtain ⟨n, hn⟩ := exists_pow_lt₀ ha1 (Units.mk0 γ hγ)
+  exact ⟨n, (Ideal.pow_right_mono hle n).trans ((leIdealOfLeOne_pow_le hv a n).trans
+    (leIdealOfLeOne_mono hv hn.le))⟩
 
 variable [IsLocalRing R]
 
@@ -171,8 +192,8 @@ Noetherian local ring `(R, 𝔪)` bounded by `1`, and let `x : ι → R` and `y 
 values `v(x_i) - v(y)` (additively) are linearly independent over `ℤ`: for exponents `β ≠ β'`, the
 elements `x^β y^|β'|` and `x^β' y^|β|` have different values. Suppose that for each `i` some power
 of `𝔪` has all its values at least `v(x_i)`, and likewise for `y`; by
-`Valuation.exists_maximalIdeal_pow_le_leIdealOfLeOne` this holds when the value group is
-archimedean, `v` is below `1` on `𝔪`, and the `x_i` and `y` have finite value, i.e. nonzero value
+`Valuation.exists_pow_le_leIdealOfLeOne` this holds when the value group is archimedean, `v` is
+below `1` on `𝔪`, and the `x_i` and `y` have finite value, i.e. nonzero value
 in the multiplicative convention. Then `ι` has at most `dim R` elements. -/
 theorem card_le_ringKrullDim [IsNoetherianRing R] (hv : ∀ r, v r ≤ 1) {ι : Type*} [Fintype ι]
     (x : ι → R) (y : R)
@@ -203,27 +224,6 @@ theorem card_le_ringKrullDim [IsNoetherianRing R] (hv : ∀ r, v r ≤ 1) {ι : 
     (fun f hf ↦ ?_) k
   rw [mem_leIdealOfLeOne, ho]
   exact hN f hf
-
-/-- **Nonzero values bound the values of a power of the maximal ideal.** Let `v` be a valuation of
-a Noetherian local ring `(R, 𝔪)` with archimedean value group, bounded by `1` and below `1` on `𝔪`.
-Then every nonzero `γ` in the value group with zero (multiplicative convention) bounds the values
-of some power of `𝔪`. -/
-theorem exists_maximalIdeal_pow_le_leIdealOfLeOne [IsNoetherianRing R] [MulArchimedean Γ₀]
-    (hv : ∀ r, v r ≤ 1) (hm : ∀ r ∈ maximalIdeal R, v r < 1) {γ : Γ₀} (hγ : γ ≠ 0) :
-    ∃ n, maximalIdeal R ^ n ≤ v.leIdealOfLeOne hv γ := by
-  classical
-  obtain ⟨G, hG⟩ := (IsNoetherian.noetherian (maximalIdeal R) : (maximalIdeal R).FG)
-  set a := (insert 0 G).sup' (Finset.insert_nonempty _ _) fun g ↦ v g
-  have hmem (g : R) (hg : g ∈ insert 0 G) : g ∈ maximalIdeal R := by
-    rcases Finset.mem_insert.mp hg with rfl | hg
-    · exact (maximalIdeal R).zero_mem
-    · exact hG ▸ Ideal.subset_span hg
-  have ha1 : a < 1 := (Finset.sup'_lt_iff _).mpr fun g hg ↦ hm g (hmem g hg)
-  have hle : maximalIdeal R ≤ v.leIdealOfLeOne hv a := hG ▸ Ideal.span_le.mpr fun g hg ↦
-    mem_leIdealOfLeOne.mpr (Finset.le_sup' (fun g ↦ v g) (Finset.mem_insert_of_mem hg))
-  obtain ⟨n, hn⟩ := exists_pow_lt₀ ha1 (Units.mk0 γ hγ)
-  exact ⟨n, (Ideal.pow_right_mono hle n).trans ((leIdealOfLeOne_pow_le hv a n).trans
-    (leIdealOfLeOne_mono hv hn.le))⟩
 
 end Valuation
 
@@ -282,11 +282,12 @@ theorem rank_valueGroup_le_ringKrullDim [IsNoetherianRing R] [IsFractionRing R K
         simpa [ofMul_prod, ofMul_pow] using hprod
       funext q
       exact_mod_cast sub_eq_zero.mp (Fintype.linearIndependent_iff.mp hs _ hsum q)
-    · obtain ⟨n, hn⟩ := Valuation.exists_maximalIdeal_pow_le_leIdealOfLeOne _ hv hm
-        (γ := V.valuation (algebraMap R K (a q)))
+    · obtain ⟨n, hn⟩ := Valuation.exists_pow_le_leIdealOfLeOne _ hv
+        (IsNoetherian.noetherian (maximalIdeal R)) hm (γ := V.valuation (algebraMap R K (a q)))
         (by rw [hva]; exact mul_ne_zero hb0 (Units.ne_zero _))
       exact ⟨n, fun f hf ↦ Valuation.mem_leIdealOfLeOne.mp (hn hf)⟩
-    · obtain ⟨n, hn⟩ := Valuation.exists_maximalIdeal_pow_le_leIdealOfLeOne _ hv hm hb0
+    · obtain ⟨n, hn⟩ := Valuation.exists_pow_le_leIdealOfLeOne _ hv
+        (IsNoetherian.noetherian (maximalIdeal R)) hm hb0
       exact ⟨n, fun f hf ↦ Valuation.mem_leIdealOfLeOne.mp (hn hf)⟩
   rw [← hxs.length_eq]
   exact_mod_cast Cardinal.toENat.monotone' hrank |>.trans_eq (by simp)
