@@ -27,8 +27,9 @@ equivalence from the fibre `p⁻¹(b)` to the fibre of the end point map over `b
 form of `TauCeti.TopCat.isWeakHomotopyEquivalence_ofFiber` for the mapping-path replacement.
 
 The end point map `P_b X → X` of the Moore paths starting at `b` is a Hurewicz fibration too, so
-its base change along a weak homotopy equivalence `f : Y → X`, the space
-`TauCeti.MoorePathPullback f b`, is weakly equivalent to `P_b X`
+its base change along any map `f : Y → X`, the space `TauCeti.MoorePathPullback f b`, is a Hurewicz
+fibration over `Y` (`TauCeti.MoorePathPullback.isHurewiczFibration_proj`), and when `f` is a weak
+homotopy equivalence it is weakly equivalent to `P_b X`
 (`TauCeti.MoorePathPullback.isWeakHomotopyEquivalence_toMoorePathFrom`).
 
 ## Main results
@@ -37,6 +38,8 @@ its base change along a weak homotopy equivalence `f : Y → X`, the space
   replacement is a Serre fibration.
 * `TauCeti.TopCat.isWeakHomotopyEquivalence_preimageMap_mooreReplacementIncl`: for a Serre
   fibration, the fibre is weakly equivalent to the fibre of its Moore-path replacement.
+* `TauCeti.MoorePathPullback.isHurewiczFibration_proj`: the pullback of the based path fibration
+  along any map is a Hurewicz fibration.
 * `TauCeti.MoorePathPullback.isWeakHomotopyEquivalence_toMoorePathFrom`: the pullback of the based
   path fibration along a weak homotopy equivalence is weakly equivalent to the path space.
 
@@ -49,7 +52,7 @@ public section
 
 open CategoryTheory
 
-universe u
+universe u w
 
 namespace TauCeti.MooreReplacement
 
@@ -88,6 +91,21 @@ theorem isWeakHomotopyEquivalence_preimageMap_mooreReplacementIncl (hp : serreFi
 end TauCeti.TopCat
 
 namespace TauCeti.MoorePathPullback
+
+/-- **The pullback of the based path fibration `P_b X → X` along any map `f : D → X` is a Hurewicz
+fibration** over `D`, for test spaces in every universe. -/
+theorem isHurewiczFibration_proj {D X : Type*} [TopologicalSpace D] [TopologicalSpace X]
+    (f : C(D, X)) (b : X) : IsHurewiczFibration.{w} (proj f b) := by
+  -- the two pullbacks are cut out of `D × P_b X` by the same equation, read in both directions
+  let e : MoorePathPullback f b ≃ₜ
+      {z : D × MoorePathFrom X b // f z.1 = MoorePathFrom.endpoint X b z.2} :=
+    Homeomorph.subtype (Homeomorph.refl _) fun _ ↦ by
+      simp [MoorePathFrom.endpoint_apply, eq_comm]
+  convert ((MoorePathFrom.isHurewiczFibration_endpoint.{w} b).pullback f).comp_homeomorph e
+    using 1
+  ext x : 1
+  -- the right-hand side is the first coordinate of `e x`, which is that of `x` by definition
+  exact (proj_apply x).trans x.point_def
 
 variable {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y] {f : C(Y, X)}
 

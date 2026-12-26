@@ -68,6 +68,9 @@ namespace `TauCeti.IsAdaptedPseudoGradient`). The circle and the spheres are the
 (`TauCeti.Geometry.Manifold.Morse.DG.Circle.Fibration`,
 `TauCeti.Geometry.Manifold.Morse.DG.Sphere.Fibration`).
 
+Over a general base, when `θ` is a weak homotopy equivalence, the hypothesis reduces to a condition
+at each critical level of `f` (`TauCeti.Geometry.Manifold.Morse.DG.CriticalLevel`).
+
 ## Main definitions
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
