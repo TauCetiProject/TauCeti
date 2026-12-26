@@ -22,6 +22,11 @@ cyclic algebra. It is bijective by the unique shift-power coordinates
 `TauCeti.FiniteIsocrystal.standardBlockShiftPowEquiv` of standard-block endomorphisms.
 No classification or simplicity hypothesis is needed.
 
+## Main definitions
+
+* `TauCeti.FiniteIsocrystal.standardBlockCrossedProductEquiv`: the crossed product of the cyclic
+  cocycle with parameter `π^(-s)` is the endomorphism algebra of `D(s,r)`.
+
 ## References
 
 * L. Fargues and J.-M. Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge p-adique*,
