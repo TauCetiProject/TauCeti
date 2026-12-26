@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.EulerPoincare
-public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
+public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.StanleyZeta
+import Mathlib.Data.Fintype.WithTopBot
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
-import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.MobiusChains
 import TauCeti.Data.Finset.Powerset
 import TauCeti.Order.WithBotTop
 
@@ -22,7 +22,8 @@ alternating sum over the chains from `s` to `t`. Removing `s` and `t` from each 
 simplicial form of the theorem: for `s < t` in a locally finite poset, `μ(s, t)` is the reduced
 Euler characteristic of the order complex of the open interval `(s, t)`. For finite `P` this applies
 to `P̂ = WithBot (WithTop P)`, whose open interval `(⊥, ⊤)` is a copy of `P`: the value `μ(⊥, ⊤)` is
-the reduced Euler characteristic of `Δ(P)`.
+the reduced Euler characteristic of `Δ(P)`. Stanley's zeta polynomial of `P` has the value
+`1 + μ(⊥, ⊤)` at `1`, which is therefore one more than this reduced Euler characteristic.
 
 ## Main results
 
@@ -31,18 +32,22 @@ the reduced Euler characteristic of `Δ(P)`.
 * `IncidenceAlgebra.mu_withBot_withTop_eq_reducedEulerChar`: `μ(⊥, ⊤)` in `WithBot (WithTop P)` is
   the reduced Euler characteristic of the order complex of `P`.
 * `IncidenceAlgebra.mu_withBot_withTop_orderDual`: this value is the same for `P` and `Pᵒᵈ`.
+* `TauCeti.eval_one_stanleyZeta_eq_one_add_reducedEulerChar`: the value at `1` of Stanley's zeta
+  polynomial of `P` is one more than the reduced Euler characteristic of the order complex of `P`.
 
 ## References
 
-* R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, Propositions 3.8.5 and
-  3.8.6.
+* R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, Propositions 3.8.5, 3.8.6
+  and 3.12.1.
 * G.-C. Rota, *On the foundations of combinatorial theory I. Theory of Möbius functions*,
   Z. Wahrscheinlichkeitstheorie 2 (1964), 340–368, §3, Proposition 6.
 * The statement for `WithBot (WithTop P)` and the plan of comparing its chains from `⊥` to `⊤` with
   the chains of `P` follow `EnumerativeCombinatorics.mu_hat_bot_top_eq_reducedEulerChar` and
   `EnumerativeCombinatorics.chainCount_hat_bot_top` in AxiomMath/EnumerativeCombinatorics
   (Colin Defant, Apache-2.0), file `EnumerativeCombinatorics/IncidenceAlgebra/OrderComplex.lean`,
-  commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`.
+  commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`. The value of the zeta polynomial at `1` follows
+  `EnumerativeCombinatorics.eval_one_zetaPolynomial_eq_reducedEulerChar_add_one` in
+  `EnumerativeCombinatorics/IncidenceAlgebra/ZetaPolynomial.lean` of the same repository.
 -/
 
 public section
@@ -93,3 +98,22 @@ theorem mu_withBot_withTop_orderDual {𝕜 : Type*} [AddCommGroup 𝕜] [One �
     reducedEulerChar_orderComplex_orderDual]
 
 end IncidenceAlgebra
+
+namespace TauCeti
+
+open TauCeti.AbstractSimplicialComplex
+
+/-- The value at `1` of Stanley's zeta polynomial of `P` is one more than the reduced Euler
+characteristic of the order complex of `P`. For infinite `P` both sides are `0` by convention. -/
+theorem eval_one_stanleyZeta_eq_one_add_reducedEulerChar (P : Type*) [PartialOrder P] :
+    (stanleyZeta P).eval 1 = 1 + (orderComplex P).reducedEulerChar := by
+  classical
+  cases finite_or_infinite P
+  · have := Fintype.ofFinite P
+    let := Fintype.toLocallyFiniteOrder (α := WithBot (WithTop P))
+    rw [eval_one_stanleyZeta, ← IncidenceAlgebra.mu_withBot_withTop_eq_reducedEulerChar,
+      ← IncidenceAlgebra.map_mu (Int.castAddHom ℚ) Int.cast_one, Int.coe_castAddHom]
+  · simp [PreAbstractSimplicialComplex.reducedEulerChar_of_infinite
+      (orderComplex P).infinite_faces]
+
+end TauCeti
