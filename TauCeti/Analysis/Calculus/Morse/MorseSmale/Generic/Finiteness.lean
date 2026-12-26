@@ -283,8 +283,7 @@ theorem hasNondegenerateCriticalPointsOn_saddlePairChainPotential :
 /-- **The sublevel sets are compact.** -/
 theorem isCompact_sublevel_saddlePairChainPotential (c : ℝ) :
     IsCompact {z | saddlePairChainPotential z ≤ c} :=
-  isCompact_sublevel_separatedSum (contDiff_logPeriodicWell (n := 0)).continuous
-    (contDiff_saddlePairPotential (n := 0)).continuous isCompact_sublevel_logPeriodicWell
+  isCompact_sublevel_separatedSum isCompact_sublevel_logPeriodicWell
     isCompact_sublevel_saddlePairPotential c
 
 /-- **There are infinitely many critical points**: the pairs `(a, (0, 0))` for the unboundedly
