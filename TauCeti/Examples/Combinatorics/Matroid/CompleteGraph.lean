@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.Enumerative.Stirling
 public import TauCeti.Combinatorics.Matroid.Linear.CompleteGraph
 import TauCeti.Combinatorics.Enumerative.Stirling.Bell
-import TauCeti.Combinatorics.Enumerative.Stirling.Setoid
 
 /-!
 # Regression examples: the complete graphic matroid on three and four points
@@ -39,8 +37,7 @@ variable {M : Matroid {p : Fin 3 × Fin 3 // p.1 < p.2}}
 
 -- There are as many flats as partitions of three points, over every division ring.
 example (h : M.IsLinearMatroid K (completeGraphVector K (Fin 3))) : Nat.card M.Flat = 5 := by
-  rw [← Nat.card_congr h.completeGraphOrderIso.toEquiv, Nat.card_setoid, Nat.card_fin,
-    Nat.bell_eq_sum_stirlingSecond]
+  rw [h.card_flat_completeGraphVector, Nat.card_fin, Nat.bell_eq_sum_stirlingSecond]
   decide
 
 -- The edges `01` and `12` have `02` in their closure.
@@ -69,34 +66,19 @@ section Four
 variable {M : Matroid {p : Fin 4 × Fin 4 // p.1 < p.2}}
 
 example (h : M.IsLinearMatroid K (completeGraphVector K (Fin 4))) : Nat.card M.Flat = 15 := by
-  rw [← Nat.card_congr h.completeGraphOrderIso.toEquiv, Nat.card_setoid, Nat.card_fin,
-    Nat.bell_eq_sum_stirlingSecond]
+  rw [h.card_flat_completeGraphVector, Nat.card_fin, Nat.bell_eq_sum_stirlingSecond]
   decide
 
-/-- The flats of rank `k` correspond to the partitions of the four points into `j = 4 - k`
-blocks. -/
-theorem card_flat_eRk_eq (h : M.IsLinearMatroid K (completeGraphVector K (Fin 4)))
-    {j k : ℕ} (hjk : k + j = 4) :
-    Nat.card {F : M.Flat // M.eRk F = k} = Nat.stirlingSecond 4 j := by
-  have hcard := Setoid.card_subtype_card_quotient_eq_stirlingSecond (Fin 4) j
-  rw [Nat.card_fin] at hcard
-  rw [← hcard]
-  refine (Nat.card_congr (h.completeGraphOrderIso.toEquiv.subtypeEquiv fun r ↦ ?_)).symm
-  have hr := h.eRk_completeGraphOrderIso_add_card_quotient r
-  rw [Nat.card_fin] at hr
-  have hne : M.eRk (h.completeGraphOrderIso r) ≠ ⊤ := fun htop ↦ by simp [htop] at hr
-  rw [RelIso.coe_fn_toEquiv]
-  lift M.eRk (h.completeGraphOrderIso r) to ℕ using hne with m
-  norm_cast at hr ⊢
-  omega
-
+-- The flats of rank `k` are counted by the partitions of the four points into `4 - k` blocks.
 example (h : M.IsLinearMatroid K (completeGraphVector K (Fin 4))) :
     Nat.card {F : M.Flat // M.eRk F = (0 : ℕ)} = 1 ∧
     Nat.card {F : M.Flat // M.eRk F = (1 : ℕ)} = 6 ∧
     Nat.card {F : M.Flat // M.eRk F = (2 : ℕ)} = 7 ∧
     Nat.card {F : M.Flat // M.eRk F = (3 : ℕ)} = 1 := by
-  rw [card_flat_eRk_eq h (j := 4) rfl, card_flat_eRk_eq h (j := 3) rfl,
-    card_flat_eRk_eq h (j := 2) rfl, card_flat_eRk_eq h (j := 1) rfl]
+  rw [h.card_flat_eRk_eq_completeGraphVector (j := 4) (by simp),
+    h.card_flat_eRk_eq_completeGraphVector (j := 3) (by simp),
+    h.card_flat_eRk_eq_completeGraphVector (j := 2) (by simp),
+    h.card_flat_eRk_eq_completeGraphVector (j := 1) (by simp), Nat.card_fin]
   decide
 
 /-- The partition `01|23` of the four points `0, 1, 2, 3`, by the map to its two blocks. -/

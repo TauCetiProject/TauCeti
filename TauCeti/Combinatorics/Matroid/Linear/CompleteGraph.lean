@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Matroid.Linear.Basic
+public import Mathlib.Combinatorics.Enumerative.Bell
+public import Mathlib.Combinatorics.Enumerative.Stirling
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Setoid
 public import TauCeti.Order.Partition.Setoid
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.Combinatorics.Enumerative.Stirling.Setoid
 import TauCeti.LinearAlgebra.Finsupp.LMapDomain
 
 /-!
@@ -26,7 +29,8 @@ minus the number of its connected components.
 
 A flat is therefore the set of all pairs inside the blocks of a partition of `α`, so the lattice of
 flats is isomorphic to the lattice of set partitions of `α`, ordered by refinement, and the rank of
-the flat of a partition `π` is `n - #π`. None of this depends on `K`.
+the flat of a partition `π` is `n - #π`. In particular the flats are counted by the Bell number
+`B(n)`, and those of rank `n - j` by the Stirling number `S(n, j)`. None of this depends on `K`.
 
 The arguments use only linear algebra: the span of the vectors of a set of pairs is the kernel of
 the map which sums the coordinates over each connected component. The matroid on unordered pairs
@@ -51,6 +55,9 @@ compared with set partitions by `Matroid.Flat.braidOrderIso`.
 * `Matroid.IsLinearMatroid.isFlat_completeGraphVector_iff`: the flats.
 * `Matroid.IsLinearMatroid.eRk_completeGraphFinpartitionOrderIso`: the flat of a partition `π` of a
   type with `n` elements has rank `n - #π`.
+* `Matroid.IsLinearMatroid.card_flat_completeGraphVector` and
+  `Matroid.IsLinearMatroid.card_flat_eRk_eq_completeGraphVector`: the number of flats, and of flats
+  of a given rank.
 
 ## References
 
@@ -281,6 +288,13 @@ def completeGraphOrderIso (h : M.IsLinearMatroid K (completeGraphVector K α)) :
 theorem mem_completeGraphOrderIso_apply (h : M.IsLinearMatroid K (completeGraphVector K α))
     {r : Setoid α} : p ∈ h.completeGraphOrderIso r ↔ r p.val.1 p.val.2 := (Iff.rfl)
 
+/-- The flat of an equivalence relation is the set of pairs with related ends. -/
+@[simp]
+theorem coe_completeGraphOrderIso_apply (h : M.IsLinearMatroid K (completeGraphVector K α))
+    (r : Setoid α) :
+    (h.completeGraphOrderIso r : Set {p : α × α // p.1 < p.2}) = {p | r p.val.1 p.val.2} :=
+  Set.ext fun _ ↦ h.mem_completeGraphOrderIso_apply
+
 /-- Two elements are related by the equivalence relation of a flat exactly when they are connected
 in the graph whose edges are the pairs in the flat. -/
 @[simp]
@@ -310,11 +324,31 @@ theorem isFlat_completeGraphVector_iff (h : M.IsLinearMatroid K (completeGraphVe
 theorem eRk_completeGraphOrderIso_add_card_quotient [Finite α]
     (h : M.IsLinearMatroid K (completeGraphVector K α)) (r : Setoid α) :
     M.eRk (h.completeGraphOrderIso r) + Nat.card (Quotient r) = Nat.card α := by
-  have hr : (h.completeGraphOrderIso r : Set {p : α × α // p.1 < p.2}) =
-      {p | r p.val.1 p.val.2} := Set.ext fun _ ↦ h.mem_completeGraphOrderIso_apply
   rw [← h.eRk_add_numComponents_completeGraphVector (h.completeGraphOrderIso r),
-    numComponents_def, hr, fromEdgeSet_image_setOf_rel, ← card_quotient_reachableSetoid,
-    r.fromRel_reachableSetoid]
+    numComponents_def, h.coe_completeGraphOrderIso_apply, fromEdgeSet_image_setOf_rel,
+    ← card_quotient_reachableSetoid, r.fromRel_reachableSetoid]
+
+/-- **The number of flats of the complete graphic matroid** on a finite type `α` with `n` elements
+is the Bell number `B(n)`. -/
+theorem card_flat_completeGraphVector [Finite α]
+    (h : M.IsLinearMatroid K (completeGraphVector K α)) :
+    Nat.card M.Flat = Nat.bell (Nat.card α) := by
+  rw [← Nat.card_congr h.completeGraphOrderIso.toEquiv, Nat.card_setoid]
+
+/-- **The number of flats of given rank of the complete graphic matroid**: if `α` has `n = k + j`
+elements, there are `S(n, j)` flats of rank `k`, the flats of the partitions of `α` into `j`
+blocks. -/
+theorem card_flat_eRk_eq_completeGraphVector [Finite α]
+    (h : M.IsLinearMatroid K (completeGraphVector K α)) {j k : ℕ} (hjk : k + j = Nat.card α) :
+    Nat.card {F : M.Flat // M.eRk F = k} = Nat.stirlingSecond (Nat.card α) j := by
+  rw [← Setoid.card_subtype_card_quotient_eq_stirlingSecond]
+  refine (Nat.card_congr (h.completeGraphOrderIso.toEquiv.subtypeEquiv fun r ↦ ?_)).symm
+  have hr := h.eRk_completeGraphOrderIso_add_card_quotient r
+  rw [← hjk, Nat.cast_add] at hr
+  rw [RelIso.coe_fn_toEquiv]
+  constructor <;> intro heq <;> rw [heq] at hr
+  · exact (ENat.addLECancellable_natCast j).inj_left.1 hr
+  · exact_mod_cast (ENat.addLECancellable_natCast k).inj_right.1 hr
 
 section Finpartition
 
@@ -357,6 +391,15 @@ theorem mem_completeGraphFinpartitionOrderIso_apply
   rw [h.completeGraphFinpartitionOrderIso_apply, h.mem_completeGraphOrderIso_apply,
     Finpartition.equivSetoid_apply, Setoid.ker_def]
 
+/-- The flat of a partition is the set of pairs with both ends in the same block. -/
+@[simp]
+theorem coe_completeGraphFinpartitionOrderIso_apply
+    (h : M.IsLinearMatroid K (completeGraphVector K α))
+    (π : Finpartition (Finset.univ : Finset α)) :
+    (h.completeGraphFinpartitionOrderIso π : Set {p : α × α // p.1 < p.2}) =
+      {p | π.part p.val.1 = π.part p.val.2} :=
+  Set.ext fun _ ↦ h.mem_completeGraphFinpartitionOrderIso_apply
+
 /-- Two elements are in the same block of the partition of a flat exactly when they are connected in
 the graph whose edges are the pairs in the flat. -/
 @[simp]
@@ -375,12 +418,8 @@ theorem eRk_completeGraphFinpartitionOrderIso
     M.eRk (h.completeGraphFinpartitionOrderIso π) = (Fintype.card α - π.parts.card : ℕ) := by
   have hr := h.eRk_completeGraphOrderIso_add_card_quotient (Finpartition.equivSetoid π)
   rw [Finpartition.card_quotient_equivSetoid, Nat.card_eq_fintype_card] at hr
-  rw [h.completeGraphFinpartitionOrderIso_apply]
-  have hne : M.eRk (h.completeGraphOrderIso (Finpartition.equivSetoid π)) ≠ ⊤ := fun htop ↦ by
-    simp [htop] at hr
-  lift M.eRk (h.completeGraphOrderIso (Finpartition.equivSetoid π)) to ℕ using hne with k
-  norm_cast at hr ⊢
-  omega
+  rw [h.completeGraphFinpartitionOrderIso_apply, ENat.natCast_sub]
+  exact (ENat.addLECancellable_natCast _).eq_tsub_of_add_eq hr
 
 end Finpartition
 
