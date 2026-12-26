@@ -10,7 +10,6 @@ public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 public import Mathlib.FieldTheory.IntermediateField.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-import Mathlib.Algebra.Algebra.Hom.Rat
 import Mathlib.Algebra.Module.Rat
 import Mathlib.FieldTheory.Tower
 
@@ -156,6 +155,9 @@ theorem finrank_toSubfield {K L : Type*} [Field K] [Field L] [Algebra K L]
 
 /-- The degree over `ℚ` of the underlying subfield of an intermediate field `E` of `L / ℚ` is the
 degree of `E` over `ℚ`. -/
+-- `simp↓` is needed: otherwise `IntermediateField.coe_type_toSubfield` first rewrites the type
+-- `E.toSubfield` to `E` and leaves its `ℚ`-module structure, and then this lemma does not apply.
+@[simp↓]
 theorem finrank_toSubfield_left {L : Type*} [Field L] [CharZero L] [Algebra ℚ L]
     (E : IntermediateField ℚ L) : Module.finrank ℚ E.toSubfield = Module.finrank ℚ E := by
   -- the identity is a ring isomorphism, hence `ℚ`-linear for any two `ℚ`-algebra structures

@@ -108,11 +108,13 @@ theorem aeval_sq_sub_add_inv_mul_add_one_eq_zero_iff {x : Ω} (hx : x ≠ 0) (y 
   rw [← C_1]
   exact aeval_sq_sub_C_mul_X_add_C_eq_zero_iff rfl (by rw [map_one, mul_inv_cancel₀ hx]) y
 
-/-- The quadratic `X ^ 2 - (x + a / x) X + a`, packaged as a monic polynomial of degree at most
-`2` over `k(x + a / x)` with roots `x` and `a / x`. -/
-private theorem exists_monic_natDegree_le_two_aeval_add_div_eq_zero {x : Ω} (hx : x ≠ 0) (a : k) :
+/-- A monic polynomial of degree at most `2` over `k(x + a / x)` with roots `x` and `a / x`: the
+quadratic `X ^ 2 - (x + a / x) X + a` for `x ≠ 0`, and `X` for `x = 0`, where `a / x = 0`. -/
+private theorem exists_monic_natDegree_le_two_aeval_add_div_eq_zero (x : Ω) (a : k) :
     ∃ p : k⟮x + algebraMap k Ω a / x⟯[X], p.Monic ∧ p.natDegree ≤ 2 ∧ aeval x p = 0 ∧
       aeval (algebraMap k Ω a / x) p = 0 := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · exact ⟨X, monic_X, natDegree_X_le.trans one_le_two, by simp, by simp⟩
   set F := k⟮x + algebraMap k Ω a / x⟯
   refine ⟨X ^ 2 - C ⟨_, mem_adjoin_simple_self k _⟩ * X + C (algebraMap k F a), by monicity!,
     by compute_degree, ?_, ?_⟩
@@ -121,16 +123,13 @@ private theorem exists_monic_natDegree_le_two_aeval_add_div_eq_zero {x : Ω} (hx
 
 variable {k} in
 /-- If `x` generates `Ω` over `k` and `a : k`, then `Ω` has degree at most `2` over `k(x + a / x)`:
-for `x ≠ 0`, `x` is a root of `X ^ 2 - (x + a / x) X + a`, and it generates `Ω` over the larger
-field `k(x + a / x)` as well. -/
+`x` is a root of a monic polynomial of degree at most `2` over `k(x + a / x)`, and it generates `Ω`
+over this larger field as well. -/
 theorem finrank_adjoin_add_div_le_two {x : Ω} (hx : k⟮x⟯ = ⊤) (a : k) :
     Module.finrank k⟮x + algebraMap k Ω a / x⟯ Ω ≤ 2 := by
   set F := k⟮x + algebraMap k Ω a / x⟯
   have htop : F⟮x⟯ = ⊤ := adjoin_eq_top_of_adjoin_eq_top k hx
-  rcases eq_or_ne x 0 with rfl | hx0
-  · exact (finrank_eq_one_of_adjoin_eq_top_of_mem_bot htop (zero_mem _)).trans_le one_le_two
-  obtain ⟨p, hmonic, hdeg, hroot, -⟩ :=
-    exists_monic_natDegree_le_two_aeval_add_div_eq_zero k hx0 a
+  obtain ⟨p, hmonic, hdeg, hroot, -⟩ := exists_monic_natDegree_le_two_aeval_add_div_eq_zero k x a
   rw [← finrank_top', ← htop, adjoin.finrank ⟨_, hmonic, hroot⟩]
   exact (natDegree_le_of_dvd (minpoly.dvd F x hroot) hmonic.ne_zero).trans hdeg
 
@@ -152,10 +151,7 @@ theorem finrank_adjoin_add_inv_eq_two_iff {x : Ω} (hx : k⟮x⟯ = ⊤) :
   · have := finrank_eq_one_of_adjoin_eq_top_of_mem_bot htop
       (IntermediateField.mem_bot_iff_mem.2 hmem)
     omega
-  have hx0 : x ≠ 0 := by
-    rintro rfl
-    exact hnot (zero_mem _)
-  have h := exists_monic_natDegree_le_two_aeval_add_div_eq_zero k hx0 1
+  have h := exists_monic_natDegree_le_two_aeval_add_div_eq_zero k x 1
   rw [map_one, one_div] at h
   obtain ⟨p, hmonic, -, hroot, -⟩ := h
   have hint : IsIntegral F x := ⟨p, hmonic, hroot⟩
@@ -317,11 +313,8 @@ theorem addInvCharacter_eq_one_iff [Normal k Ω] :
   by_contra hx
   set L := k⟮x + x⁻¹⟯
   have := Normal.tower_top_of_normal k L Ω
-  have hx0 : x ≠ 0 := by
-    rintro rfl
-    exact hx (zero_mem L)
-  -- `x` and `x⁻¹` are roots of `p = X² - (x + x⁻¹) X + 1` over `L`.
-  have h := exists_monic_natDegree_le_two_aeval_add_div_eq_zero k hx0 1
+  -- `x` and `x⁻¹` are roots of a monic polynomial `p` of degree at most `2` over `L`.
+  have h := exists_monic_natDegree_le_two_aeval_add_div_eq_zero k x 1
   rw [map_one, one_div] at h
   obtain ⟨p, hp, hpdeg, hroot, hroot'⟩ := h
   have hint : IsIntegral L x := ⟨p, hp, hroot⟩
@@ -344,7 +337,7 @@ theorem addInvCharacter_eq_one_iff [Normal k Ω] :
     hgx.symm.trans ((addInvCharacter_apply_eq_one_iff g).1 (by rw [h, one_apply]))
   rcases inv_eq_self₀.1 hxx with rfl | rfl | rfl
   · exact hx (neg_mem (one_mem L))
-  · exact hx0 rfl
+  · exact hx (zero_mem L)
   · exact hx (one_mem L)
 
 end TauCeti.IntermediateField
