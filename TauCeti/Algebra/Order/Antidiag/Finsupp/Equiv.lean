@@ -10,16 +10,15 @@ public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Data.Set.Card
 public import Mathlib.Order.Filter.Cofinite
 import Mathlib.Order.Northcott
-import TauCeti.Algebra.Order.Antidiag.Pi
+import TauCeti.Data.Finsupp.Weight
 import TauCeti.Data.Nat.Choose.Bounds
 
 /-!
 # Counting tuples of natural numbers with bounded sum
 
 The tuples `c : A → ℕ` over a finite type `A` with `∑ a, c a ≤ N` are finitely many, and there
-are exactly `(N + card A).choose (card A)` of them. Adding one coordinate for the slack
-`N - ∑ a, c a` identifies them with the tuples on `Option A` that sum to exactly `N`, which
-Mathlib counts as `Finset.card_finsuppAntidiag_nat_eq_choose`.
+are exactly `(N + card A).choose (card A)` of them: they are the exponent vectors of degree at
+most `N`, which `Finsupp.card_degree_le_eq_choose` counts.
 
 For `0 < N`, these tuples label the cells of side `1 / N` of the unit cube that meet the standard
 simplex, which is how the count enters Mahler's reduction in Diophantine approximation.
@@ -82,20 +81,12 @@ theorem tendsto_sum_cofinite_atTop {A : Type*} [Fintype A] :
     Filter.Tendsto (fun c : A → ℕ ↦ ∑ a, c a) Filter.cofinite Filter.atTop :=
   (northcott_iff_tendsto _).mp ⟨finite_setOf_sum_le A⟩
 
-/-- There are `(N + card A).choose (card A)` tuples `c : A → ℕ` with `∑ a, c a ≤ N`: the slack
-`N - ∑ a, c a` as an extra coordinate makes them the tuples on `Option A` summing to `N`. -/
+/-- There are `(N + card A).choose (card A)` tuples `c : A → ℕ` with `∑ a, c a ≤ N`. This is
+`Finsupp.card_degree_le_eq_choose` for plain functions on a finite type. -/
 theorem ncard_setOf_sum_le (A : Type*) [Fintype A] (N : ℕ) :
     {c : A → ℕ | ∑ a, c a ≤ N}.ncard = (N + Fintype.card A).choose (Fintype.card A) := by
-  classical
-  have hbij : {c : A → ℕ | ∑ a, c a ≤ N}.ncard =
-      #((Finset.univ : Finset (Option A)).finsuppAntidiag N) := by
-    rw [← Nat.card_coe_set_eq, Set.coe_ofPred,
-      Nat.card_congr (subtypeSumLeEquivPiAntidiagOption A N), Nat.card_eq_fintype_card,
-      Fintype.card_coe, card_eq_sum_ones, sum_piAntidiag_eq_sum_finsuppAntidiag, card_eq_sum_ones]
-  have hcount : #((Finset.univ : Finset (Option A)).finsuppAntidiag N) =
-      (Fintype.card A + 1 + N - 1).choose N := by
-    simp [card_finsuppAntidiag_nat_eq_choose]
-  have harith : Fintype.card A + 1 + N - 1 = N + Fintype.card A := by omega
-  rw [hbij, hcount, harith, Nat.choose_symm_add]
+  rw [← Nat.card_coe_set_eq, ← Finsupp.card_degree_le_eq_choose A N]
+  exact Nat.card_congr (Finsupp.equivFunOnFinite.symm.subtypeEquiv fun c ↦ by
+    simp [Finsupp.degree_eq_sum])
 
 end TauCeti
