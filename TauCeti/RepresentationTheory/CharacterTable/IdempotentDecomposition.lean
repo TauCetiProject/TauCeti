@@ -92,23 +92,28 @@ variable {k : Type u} {G : Type v} [Field k] [Group G] [Fintype G] [IsAlgClosed 
 
 include hind
 
-/-- **The primitive central idempotents of a pairwise inequivalent family are orthogonal.** -/
+omit [IsAlgClosed k] [Invertible (Nat.card G : k)] in
+/-- **The primitive central idempotents of a pairwise inequivalent family are orthogonal**, over any
+field. -/
 @[simp]
 theorem primitiveCentralIdempotent_mul_eq_zero {i j : ι} (hij : i ≠ j) :
-    primitiveCentralIdempotent (ρ i) * primitiveCentralIdempotent (ρ j) = 0 := by
-  classical
-  rw [primitiveCentralIdempotent_mul_primitiveCentralIdempotent,
-    ite_eq_right (fun h => hij ((nonempty_equiv_iff_eq ρ hind).mp h))]
+    primitiveCentralIdempotent (ρ i) * primitiveCentralIdempotent (ρ j) = 0 :=
+  Representation.primitiveCentralIdempotent_mul_primitiveCentralIdempotent_eq_zero _ _ (hind hij)
 
+omit [Invertible (Nat.card G : k)] in
 /-- **A member of the family other than `ρ i` sees `e_{ρ i}` as `0`.** -/
 @[simp]
 theorem centralCharacter_primitiveCentralIdempotentCenter_eq_zero [∀ i, FiniteDimensional k (V i)]
     {i j : ι} (hij : i ≠ j) :
     centralCharacter (ρ j) (primitiveCentralIdempotentCenter (ρ i)) = 0 := by
   classical
+  by_cases h0 : (Nat.card G : k) = 0
+  · rw [(ρ i).primitiveCentralIdempotentCenter_eq_zero h0, map_zero]
+  let := invertibleOfNonzero h0
   rw [centralCharacter_primitiveCentralIdempotentCenter,
     ite_eq_right (fun h => hij ((nonempty_equiv_iff_eq ρ hind).mp h))]
 
+omit [Invertible (Nat.card G : k)] in
 /-- **The idempotents of the family are a family of orthogonal idempotents.** -/
 theorem orthogonalIdempotents_primitiveCentralIdempotent :
     OrthogonalIdempotents fun i => primitiveCentralIdempotent (ρ i) where

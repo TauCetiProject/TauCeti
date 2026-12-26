@@ -27,23 +27,24 @@ extension: along any field extension `k → K` it maps to the element attached t
 `K ⊗[k] ρ` (`Representation.mapRingHom_primitiveCentralIdempotent`).
 
 So when `ρ` stays irreducible over an algebraically closed extension `K` of `k` (it is absolutely
-irreducible) and `|G|` is invertible in `k`, `e_χ` is the primitive central idempotent of
-`K ⊗[k] ρ` read in `k[G]`, and the identities proved over `K` descend to `k[G]`, the map
-`k[G] → K[G]` being injective: `e_χ` is a nonzero central idempotent, the elements attached to
-representations whose base changes are not isomorphic are orthogonal, and for a family of
-representations over `k` whose base changes form a complete list of irreducible representations
-over `K` (the case of a field `k` that splits `G`), they sum to `1`. Compatibility with scalar
-extension also lets `e_χ` be computed over a number field `F` and then mapped to a completion `F_v`
-of `F`, where it is the element attached to the base change of `ρ` to `F_v`.
+irreducible), `e_χ` is the primitive central idempotent of `K ⊗[k] ρ` read in `k[G]`, and the
+identities proved over `K` descend to `k[G]`, the map `k[G] → K[G]` being injective: `e_χ` is a
+central idempotent. If moreover `|G|` is invertible in `k`, then `e_χ` is nonzero, and for a family
+of representations over `k` whose base changes form a complete list of irreducible representations
+over `K` (the case of a field `k` that splits `G`), the elements sum to `1`. Orthogonality needs no
+extension, only that the representations are irreducible over `k` and not isomorphic
+(`Representation.primitiveCentralIdempotent_mul_primitiveCentralIdempotent_eq_zero`).
+Compatibility with scalar extension also lets `e_χ` be computed over a number field `F` and then
+mapped to a completion `F_v` of `F`, where it is the element attached to the base change of `ρ` to
+`F_v`.
 
 ## Main results
 
 * `Representation.mapRingHom_primitiveCentralIdempotent`: compatibility with scalar extension.
 * `Representation.isIdempotentElem_primitiveCentralIdempotent_of_baseChange`,
   `Representation.primitiveCentralIdempotent_ne_zero_of_baseChange`,
-  `Representation.primitiveCentralIdempotent_mul_primitiveCentralIdempotent_of_baseChange`,
   `TauCeti.Representation.sum_primitiveCentralIdempotent_of_baseChange`: idempotence,
-  nonvanishing, orthogonality and completeness for absolutely irreducible representations.
+  nonvanishing and completeness for absolutely irreducible representations.
 * `Representation.asAlgebraHom_primitiveCentralIdempotent_of_isAbsolutelyIrreducible`: `e_ρ` acts
   on an absolutely irreducible `σ` as the identity when `ρ ≅ σ`, and as zero otherwise.
 
@@ -77,14 +78,12 @@ theorem mapRingHom_primitiveCentralIdempotent :
   simp
 
 variable [IsAlgClosed K] [(ρ.baseChange K).IsIrreducible]
-variable [Invertible (Nat.card G : k)]
 
 include K in
-/-- **Idempotence.** If `|G|` is invertible in `k` and `ρ` stays irreducible over an algebraically
-closed extension of `k`, then `primitiveCentralIdempotent ρ` is idempotent. -/
+/-- **Idempotence.** If `ρ` stays irreducible over an algebraically closed extension of `k`, then
+`primitiveCentralIdempotent ρ` is idempotent. -/
 theorem isIdempotentElem_primitiveCentralIdempotent_of_baseChange :
     IsIdempotentElem (primitiveCentralIdempotent ρ) := by
-  let := IsScalarTower.invertibleAlgebraCoeNat (R := k) (A := K) (Nat.card G)
   refine MonoidAlgebra.mapRingHom_injective (algebraMap k K).injective ?_
   rw [map_mul, mapRingHom_primitiveCentralIdempotent]
   exact (isIdempotentElem_primitiveCentralIdempotent _).eq
@@ -92,26 +91,12 @@ theorem isIdempotentElem_primitiveCentralIdempotent_of_baseChange :
 include K in
 /-- **Nonvanishing.** If `|G|` is invertible in `k` and `ρ` stays irreducible over an
 algebraically closed extension of `k`, then `primitiveCentralIdempotent ρ ≠ 0`. -/
-theorem primitiveCentralIdempotent_ne_zero_of_baseChange : primitiveCentralIdempotent ρ ≠ 0 := by
+theorem primitiveCentralIdempotent_ne_zero_of_baseChange [Invertible (Nat.card G : k)] :
+    primitiveCentralIdempotent ρ ≠ 0 := by
   let := IsScalarTower.invertibleAlgebraCoeNat (R := k) (A := K) (Nat.card G)
   intro h
   apply primitiveCentralIdempotent_ne_zero (ρ.baseChange K)
   rw [← mapRingHom_primitiveCentralIdempotent, h, map_zero]
-
-include K in
-/-- **Orthogonality.** If `|G|` is invertible in `k` and `ρ`, `σ` stay irreducible over an
-algebraically closed extension `K` of `k`, with `K ⊗[k] ρ` and `K ⊗[k] σ` not isomorphic, then
-the elements attached to `ρ` and `σ` are orthogonal. -/
-theorem primitiveCentralIdempotent_mul_primitiveCentralIdempotent_of_baseChange
-    {W : Type*} [AddCommGroup W] [Module k W] (σ : Representation k G W)
-    [(σ.baseChange K).IsIrreducible] (h : IsEmpty ((ρ.baseChange K).Equiv (σ.baseChange K))) :
-    primitiveCentralIdempotent ρ * primitiveCentralIdempotent σ = 0 := by
-  let := IsScalarTower.invertibleAlgebraCoeNat (R := k) (A := K) (Nat.card G)
-  refine MonoidAlgebra.mapRingHom_injective (algebraMap k K).injective ?_
-  rw [map_mul, map_zero, mapRingHom_primitiveCentralIdempotent,
-    mapRingHom_primitiveCentralIdempotent,
-    primitiveCentralIdempotent_mul_primitiveCentralIdempotent]
-  simp [not_nonempty_iff.2 h]
 
 end AlgClosedExtension
 
