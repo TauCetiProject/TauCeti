@@ -1,0 +1,182 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Symplectic.Liouville.Flow.BoundaryTime
+public import TauCeti.Topology.Algebra.Module.HalfLine
+import TauCeti.Geometry.Manifold.Flow.SetFlowOut
+import TauCeti.Geometry.Manifold.Flow.NormedSpace
+
+/-!
+# The relative skeleton of a stopped Liouville completion
+
+Represent the ideal boundary by the frontier of a Liouville domain. A stop is a closed
+subset of this frontier. The relative skeleton adds to the ordinary skeleton all trajectories
+meeting the stop. Off the skeleton, the unique crossing of the frontier detects membership.
+This gives closedness even though the union of the added trajectories need not itself be closed.
+
+See Ganatra, Pardon and Shende, *Covariantly functorial wrapped Floer theory on Liouville
+sectors*, Remark 2.16.
+-/
+
+public section
+
+open Set Filter
+open scoped Manifold Topology
+
+namespace TauCeti
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  {Z : (x : M) → TangentSpace I x} {F G W : Set M} {x : M}
+
+/-- The ordinary skeleton together with all trajectories meeting the stop `F`. -/
+def relativeLiouvilleSkeleton (Z : (x : M) → TangentSpace I x) (F : Set M) : Set M :=
+  liouvilleSkeleton Z ∪ flowOut Z F
+
+/-- A point is skeletal or its trajectory meets the stop. -/
+theorem mem_relativeLiouvilleSkeleton :
+    x ∈ relativeLiouvilleSkeleton Z F ↔ x ∈ liouvilleSkeleton Z ∨ ∃ t : ℝ, flowOf Z t x ∈ F :=
+  or_congr_right mem_flowOut
+
+/-- The ordinary skeleton lies in the relative skeleton for every stop. -/
+theorem liouvilleSkeleton_subset_relativeLiouvilleSkeleton :
+    liouvilleSkeleton Z ⊆ relativeLiouvilleSkeleton Z F :=
+  subset_union_left
+
+/-- The relative skeleton contains the stop. -/
+theorem subset_relativeLiouvilleSkeleton : F ⊆ relativeLiouvilleSkeleton Z F :=
+  subset_flowOut.trans subset_union_right
+
+/-- Removing all stops recovers the ordinary skeleton. -/
+@[simp] theorem relativeLiouvilleSkeleton_empty :
+    relativeLiouvilleSkeleton Z ∅ = liouvilleSkeleton Z := by
+  ext
+  simp [mem_relativeLiouvilleSkeleton]
+
+/-- Enlarging the stop enlarges the relative skeleton. -/
+theorem relativeLiouvilleSkeleton_mono (hFG : F ⊆ G) :
+    relativeLiouvilleSkeleton Z F ⊆ relativeLiouvilleSkeleton Z G :=
+  union_subset_union_right _ (flowOut_mono hFG)
+
+/-- The relative skeleton is invariant under the flow of a complete `C¹` field. -/
+theorem isInvariant_relativeLiouvilleSkeleton [T2Space M] [BoundarylessManifold I M]
+    [IsManifold I 1 M] [CompleteSpace E] (hZ : ContMDiff I I.tangent 1 (T% Z))
+    (hc : IsCompleteVectorField Z) :
+    IsInvariant (globalFlow Z hZ hc) (relativeLiouvilleSkeleton Z F) := by
+  rintro s x (hx | hx)
+  · exact liouvilleSkeleton_subset_relativeLiouvilleSkeleton
+      (isInvariant_liouvilleSkeleton hZ hc s hx)
+  · rw [← flowOf_eq_globalFlow hZ hc]
+    exact Or.inr ((flowOf_mem_flowOut_iff (flowOf_flowOf hZ hc) s).mpr hx)
+
+open scoped Pointwise
+
+/-- For positive dilation the relative skeleton is the cone on the stop, including the
+origin even for an empty stop. -/
+theorem relativeLiouvilleSkeleton_dilation {c : ℝ} (hc : 0 < c) (F : Set E) :
+    relativeLiouvilleSkeleton (I := 𝓘(ℝ, E)) (fun y : E ↦ c • y) F =
+      insert 0 (Ioi (0 : ℝ) • F) := by
+  ext x
+  refine (mem_relativeLiouvilleSkeleton (I := 𝓘(ℝ, E)) (Z := fun y : E ↦ c • y)
+    (F := F) (x := x)).trans ?_
+  rw [liouvilleSkeleton_dilation hc]
+  simp only [mem_singleton_iff, flowOf_dilation, mem_insert_iff, Set.mem_smul, mem_Ioi]
+  apply or_congr_right
+  constructor
+  · rintro ⟨t, ht⟩
+    exact ⟨_, inv_pos.mpr (Real.exp_pos (c * t)), _, ht, inv_smul_smul₀ (Real.exp_pos _).ne' x⟩
+  · rintro ⟨r, hr, v, hv, rfl⟩
+    refine ⟨-Real.log r / c, ?_⟩
+    rwa [mul_div_cancel₀ _ hc.ne', Real.exp_neg, Real.exp_log hr, inv_smul_smul₀ hr.ne']
+
+/-- A single stop gives the closed ray through it. Taking `c = 1 / 2` and a unit vector
+in the plane gives the radial Liouville example. -/
+theorem relativeLiouvilleSkeleton_dilation_singleton {c : ℝ} (hc : 0 < c) (v : E) :
+    relativeLiouvilleSkeleton (I := 𝓘(ℝ, E)) (fun y : E ↦ c • y) {v} = halfLine 0 v := by
+  rw [relativeLiouvilleSkeleton_dilation hc]
+  ext x
+  simp only [mem_insert_iff, Set.mem_smul, mem_Ioi, mem_singleton_iff, exists_eq_left,
+    mem_halfLine, zero_add]
+  constructor
+  · rintro (rfl | ⟨r, hr, rfl⟩)
+    · exact ⟨0, le_rfl, zero_smul ℝ v⟩
+    · exact ⟨r, hr.le, rfl⟩
+  · rintro ⟨r, hr, rfl⟩
+    exact hr.eq_or_lt.elim (fun h ↦ Or.inl (by rw [← h, zero_smul])) fun h ↦ Or.inr ⟨r, h, rfl⟩
+
+namespace IsLiouvilleCompletion
+
+variable [IsManifold I (⊤ : ℕ∞) M] [T2Space M] [I.Boundaryless]
+  {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1}
+  (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val)
+include h hZ
+
+/-- An escaping trajectory belongs to the relative skeleton precisely when its boundary
+representative lies in the stop. -/
+theorem mem_relativeLiouvilleSkeleton_iff (hF : F ⊆ frontier W) (hx : x ∉ liouvilleSkeleton Z) :
+    x ∈ relativeLiouvilleSkeleton Z F ↔ flowOf Z (-liouvilleBoundaryTime Z W x) x ∈ F := by
+  simp only [mem_relativeLiouvilleSkeleton, hx, false_or]
+  refine ⟨fun ⟨t, ht⟩ ↦ ?_, fun ht ↦ ⟨_, ht⟩⟩
+  rw [(h.existsUnique_flowOf_mem_frontier hZ hx).unique
+    (h.flowOf_neg_liouvilleBoundaryTime_mem_frontier hZ hx) (hF ht)]
+  exact ht
+
+/-- The complement consists of trajectories escaping to infinity in an unstopped direction. -/
+theorem notMem_relativeLiouvilleSkeleton_iff (hF : F ⊆ frontier W) :
+    x ∉ relativeLiouvilleSkeleton Z F ↔
+      Tendsto (fun t ↦ flowOf Z t x) atTop (cocompact M) ∧
+        flowOf Z (-liouvilleBoundaryTime Z W x) x ∈ frontier W \ F := by
+  rw [← h.notMem_liouvilleSkeleton_iff hZ]
+  constructor
+  · intro hx
+    have hs : x ∉ liouvilleSkeleton Z :=
+      fun hsk ↦ hx (liouvilleSkeleton_subset_relativeLiouvilleSkeleton hsk)
+    exact ⟨hs, h.flowOf_neg_liouvilleBoundaryTime_mem_frontier hZ hs,
+      (h.mem_relativeLiouvilleSkeleton_iff hZ hF hs).not.mp hx⟩
+  · rintro ⟨hs, -, hf⟩
+    exact (h.mem_relativeLiouvilleSkeleton_iff hZ hF hs).not.mpr hf
+
+/-- Intersecting the relative skeleton with the chosen boundary recovers the stop. -/
+theorem relativeLiouvilleSkeleton_inter_frontier (hF : F ⊆ frontier W) :
+    relativeLiouvilleSkeleton Z F ∩ frontier W = F := by
+  refine Subset.antisymm (fun x ⟨hx, hw⟩ ↦ ?_) fun x hx ↦
+    ⟨subset_relativeLiouvilleSkeleton hx, hF hx⟩
+  have hf := (h.mem_relativeLiouvilleSkeleton_iff hZ hF
+    (h.notMem_liouvilleSkeleton_of_mem_frontier hZ hw)).mp hx
+  rwa [h.liouvilleBoundaryTime_of_mem_frontier hZ hw, neg_zero, flowOf_zero Z] at hf
+
+/-- The relative skeleton is closed exactly when the boundary stop is closed. -/
+theorem isClosed_relativeLiouvilleSkeleton_iff (hF : F ⊆ frontier W) :
+    IsClosed (relativeLiouvilleSkeleton Z F) ↔ IsClosed F := by
+  refine ⟨fun hc ↦ ?_, fun hc ↦ ?_⟩
+  · rw [← h.relativeLiouvilleSkeleton_inter_frontier hZ hF]
+    exact hc.inter isClosed_frontier
+  rw [← isOpen_compl_iff, isOpen_iff_mem_nhds]
+  intro x hx
+  have hs : x ∉ liouvilleSkeleton Z :=
+    fun hsk ↦ hx (liouvilleSkeleton_subset_relativeLiouvilleSkeleton hsk)
+  have hf := (h.mem_relativeLiouvilleSkeleton_iff hZ hF hs).not.mp hx
+  filter_upwards [(h.isCompact_liouvilleSkeleton hZ).isClosed.isOpen_compl.mem_nhds hs,
+    (h.contMDiffAt_flowOf_neg_liouvilleBoundaryTime hZ hs).continuousAt
+      (hc.isOpen_compl.mem_nhds hf)] with y hy hyF
+  exact (h.mem_relativeLiouvilleSkeleton_iff hZ hF hy).not.mpr hyF
+
+/-- For a boundary stop the relative skeleton is compact exactly when the stop is empty. -/
+theorem isCompact_relativeLiouvilleSkeleton_iff (hF : F ⊆ frontier W) :
+    IsCompact (relativeLiouvilleSkeleton Z F) ↔ F = ∅ := by
+  refine ⟨fun hc ↦ eq_empty_iff_forall_notMem.mpr fun x hx ↦ ?_, ?_⟩
+  · apply h.notMem_liouvilleSkeleton_of_mem_frontier hZ (hF hx)
+    refine mem_liouvilleSkeleton.mpr ⟨_, hc, fun t _ ↦
+      mem_relativeLiouvilleSkeleton.mpr (Or.inr ⟨-t, ?_⟩)⟩
+    rwa [h.flowOf_flowOf hZ, neg_add_cancel, flowOf_zero Z]
+  · rintro rfl
+    rw [relativeLiouvilleSkeleton_empty]
+    exact h.isCompact_liouvilleSkeleton hZ
+
+end IsLiouvilleCompletion
+
+end TauCeti
