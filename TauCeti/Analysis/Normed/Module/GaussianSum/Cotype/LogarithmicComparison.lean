@@ -50,10 +50,7 @@ theorem HasGaussianCotype.gaussianSecondMoment_le_of_excess
     gaussianSecondMoment x ≤ 2 * t * rademacherSecondMoment x := by
   let A := (eLpNorm (fun r : ℝ ↦ max (|r| - t) 0) 2 (gaussianReal 0 1)).toNNReal
   have hfin : eLpNorm (fun r : ℝ ↦ max (|r| - t) 0) 2 (gaussianReal 0 1) ≠ ∞ :=
-    ((memLp_id_gaussianReal' 2 (by norm_num)).of_le
-      (by fun_prop) (.of_forall fun r ↦ by
-        rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (le_max_right _ _)]
-        exact max_le (sub_le_self _ ht) (abs_nonneg _))).eLpNorm_ne_top
+    ne_top_of_le_ne_top ENNReal.ofReal_ne_top (Probability.eLpNorm_excess_gaussianReal_two_le ht)
   have hA (i : ι) : eLpNorm (fun z : ι → ℝ ↦ max (|z i| - t) 0) 2
       (Measure.pi fun _ ↦ gaussianReal 0 1) ≤ A := by
     rw [ENNReal.coe_toNNReal hfin]
