@@ -23,14 +23,14 @@ commutativity.
   the morphism of monoid objects.
 * `CategoryTheory.Mon.mono_of_mono_left`: the corresponding reflection for monoid objects in a
   slice category.
+* `CategoryTheory.Mon.eqToHom_hom`: the underlying morphism of an `eqToHom` between monoid objects
+  is an `eqToHom`; `TauCeti.commMon_eqToHom_hom_hom` is the version for commutative monoid objects.
 * `TauCeti.isCommMonObj_of_grp_iso`: commutativity of a group object is preserved by isomorphism.
 * `TauCeti.isCommMonObj_of_mono`: a monoid subobject of a commutative monoid object is commutative.
 * `CategoryTheory.Functor.isCommMonObj_obj_iff_map_braiding_comp_mul_eq`: along a braided monoidal
   functor `F`, the monoid object `F.obj M` is commutative exactly when `F` identifies the
   multiplication of `M` with its composite with the braiding.
 * `TauCeti.monObj_eq_of_mono`: a monomorphism admits at most one compatible monoid structure.
-* `TauCeti.commMon_eqToHom_hom_hom`: the underlying morphism of an `eqToHom` between commutative
-  monoid objects is an `eqToHom`.
 * `CategoryTheory.MonObj.isMonHom_one`: the unit of a monoid object is a monoid homomorphism
   from the trivial monoid on the tensor unit.
 * `CategoryTheory.MonObj.isMonHom_mul`: the multiplication of a commutative monoid object is a
@@ -73,6 +73,14 @@ instance (priority := 900) mono_of_mono_left {C : Type u} [Category.{v} C] {X : 
     [Mono f.hom.left] : Mono f := by
   have := Over.mono_of_mono_left f.hom
   exact mono_of_mono_hom f
+
+/-- The underlying morphism of a transport along an equality of monoid objects is the transport
+along the induced equality of underlying objects. -/
+@[simp]
+theorem eqToHom_hom {C : Type u} [Category.{v} C] [MonoidalCategory C] {M N : Mon C} (h : M = N) :
+    (eqToHom h).hom = eqToHom (congrArg Mon.X h) := by
+  subst h
+  rfl
 
 end CategoryTheory.Mon
 

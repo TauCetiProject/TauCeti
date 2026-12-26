@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Etale.Pi
-public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.Smooth.Flat
 public import TauCeti.Algebra.Matrix.Pi
+import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
 # Étale matrix splittings of algebras from finite étale covers
@@ -27,8 +28,8 @@ the product `B = ∏ᵢ Bᵢ` is étale over `A`, faithfully flat because the ch
   étale and faithfully flat over `A` and splits `R` as `n × n` matrices.
 
 The splitting hypothesis is all the proof uses, so the theorem is stated without `IsAzumaya A R`.
-For a nonempty matrix index `n`, an algebra with such a cover is Azumaya by descent, which is not
-proved here; for empty `n` the hypotheses only say that `R` vanishes.
+For a nonempty matrix index `n`, an algebra with such a cover is Azumaya by descent
+(`IsAzumaya.of_baseChange_pi`); for empty `n` the hypotheses only say that `R` vanishes.
 
 ## References
 
@@ -58,9 +59,11 @@ theorem etale_matrix_splitting_of_finite_cover {A R ι : Type*} [CommRing A]
       Nonempty ((∀ i, B i) ⊗[A] R ≃ₐ[∀ i, B i] Matrix n n (∀ i, B i)) := by
   classical
   have := Fintype.ofFinite ι
-  refine ⟨inferInstance, .of_comap_surjective fun p ↦ ?_,
+  exact ⟨inferInstance,
+    RingHom.faithfullyFlat_algebraMap_iff.mp <|
+      (faithfullyFlat_pi_iff fun i ↦ algebraMap A (B i)).mpr
+        ⟨fun _ ↦ RingHom.flat_algebraMap_iff.mpr inferInstance, fun p ↦
+          (hcover p).imp fun _ ⟨q, hq⟩ ↦ ⟨q, PrimeSpectrum.ext hq⟩⟩,
     ⟨piLeftMatrixEquiv fun i ↦ (hsplit i).some⟩⟩
-  obtain ⟨i, q, hq⟩ := hcover p
-  exact ⟨PrimeSpectrum.comap (Pi.evalRingHom B i) q, PrimeSpectrum.ext hq⟩
 
 end TauCeti

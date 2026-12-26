@@ -44,7 +44,6 @@ monoidal comparisons of module pullback.
 * `TauCeti.AlgebraicGeometry.SheafAlgebra.pullback`: pullback along a morphism of schemes, with
   `pullbackId` and `pullbackComp`, given on underlying modules by Mathlib's
   `Scheme.Modules.pullbackId` and `Scheme.Modules.pullbackComp`.
-* `TauCeti.AlgebraicGeometry.SheafAlgebra.unit`: the scalar algebra `𝒪_X`.
 
 ## References
 
@@ -90,30 +89,6 @@ lemma hom_ext {f g : A ⟶ B}
 are. -/
 lemma hom_ext_of_hom {f g : A ⟶ B} (h : f.hom.hom = g.hom.hom) : f = g :=
   ObjectProperty.hom_ext _ (Mon.Hom.ext h)
-
-variable (X) in
-/-- The scalar algebra `𝒪_X`: the tensor unit of `X.Modules` with its trivial monoid
-structure. -/
-def unit : SheafAlgebra X := ⟨Mon.trivial X.Modules, isQuasicoherent_unit X⟩
-
-@[simp]
-lemma unit_obj_X : (unit X).obj.X = 𝟙_ X.Modules :=
-  (rfl)
-
-/-- The unit of the scalar algebra `𝒪_X` is the identity, transported along `unit_obj_X`. -/
-@[simp]
-lemma unit_obj_one : η[(unit X).obj.X] = eqToHom (unit_obj_X (X := X)).symm :=
-  (rfl)
-
-/-- The multiplication of the scalar algebra `𝒪_X` is the left unitor, transported along
-`unit_obj_X`. -/
-@[simp]
-lemma unit_obj_mul : μ[(unit X).obj.X] =
-    (eqToHom unit_obj_X ⊗ₘ eqToHom unit_obj_X) ≫ (λ_ (𝟙_ X.Modules)).hom ≫
-      eqToHom (unit_obj_X (X := X)).symm :=
-  -- The transports are identities here, where `unit` unfolds.
-  (by simp : (𝟙 (𝟙_ X.Modules) ⊗ₘ 𝟙 (𝟙_ X.Modules)) ≫ (λ_ (𝟙_ X.Modules)).hom ≫ 𝟙 _ =
-    (λ_ (𝟙_ X.Modules)).hom).symm
 
 variable (X) in
 /-- Commutative quasi-coherent algebras are quasi-coherent sheaves of algebras. -/
@@ -240,6 +215,46 @@ theorem pullback_map_hom_hom (f : Y ⟶ X) {A B : SheafAlgebra X} (g : A ⟶ B) 
         eqToHom (pullback_obj_X f B).symm := by
   unfold pullback
   exact QuasicoherentSheaf.pullback_map_hom f _
+
+/-- The monoid object underlying the pullback of a sheaf of algebras is the image of the underlying
+monoid object under the strong monoidal pullback of `𝒪`-modules, naturally in the algebra. -/
+def pullbackCompιIso (f : Y ⟶ X) :
+    pullback f ⋙ ObjectProperty.ι _ ≅ ObjectProperty.ι _ ⋙ (Scheme.Modules.pullback f).mapMon :=
+  NatIso.ofComponents
+    (fun A ↦ Mon.mkIso (eqToIso (C := Y.Modules) (pullback_obj_X f A))
+      -- The carriers in the three goals are those of the values of the two composite functors. They
+      -- are the carriers in `pullback_obj_X f A` only after unfolding, so `rw` fails with
+      -- `eqToIso.hom` and with `Functor.obj.η_def` and `Functor.obj.μ_def`. So `change` restates
+      -- each goal first, with the unit `ε ≫ F.map η` and the multiplication `μ ≫ F.map μ` by which
+      -- `F.mapMon` is defined.
+      (by
+        change η[((pullback f).obj A).obj.X] ≫ eqToHom (C := Y.Modules) (pullback_obj_X f A) =
+          Functor.LaxMonoidal.ε (Scheme.Modules.pullback f) ≫
+            (Scheme.Modules.pullback f).map η[A.obj.X]
+        rw [pullback_obj_one, Scheme.Modules.pullback_ε]
+        simp)
+      (by
+        change μ[((pullback f).obj A).obj.X] ≫ eqToHom (C := Y.Modules) (pullback_obj_X f A) =
+          (eqToHom (pullback_obj_X f A) ⊗ₘ eqToHom (pullback_obj_X f A)) ≫
+            Functor.LaxMonoidal.μ (Scheme.Modules.pullback f) A.obj.X A.obj.X ≫
+              (Scheme.Modules.pullback f).map μ[A.obj.X]
+        rw [pullback_obj_mul, Functor.Monoidal.inv_δ]
+        simp))
+    fun {A B} g ↦ Mon.Hom.ext <| by
+      change ((pullback f).map g).hom.hom ≫ eqToHom (C := Y.Modules) (pullback_obj_X f B) =
+        eqToHom (C := Y.Modules) (pullback_obj_X f A) ≫ (Scheme.Modules.pullback f).map g.hom.hom
+      rw [pullback_map_hom_hom]
+      simp
+
+@[simp]
+theorem pullbackCompιIso_hom_app_hom (f : Y ⟶ X) (A : SheafAlgebra X) :
+    ((pullbackCompιIso f).hom.app A).hom = eqToHom (pullback_obj_X f A) :=
+  (rfl)
+
+@[simp]
+theorem pullbackCompιIso_inv_app_hom (f : Y ⟶ X) (A : SheafAlgebra X) :
+    ((pullbackCompιIso f).inv.app A).hom = eqToHom (pullback_obj_X f A).symm :=
+  (rfl)
 
 variable (X) in
 /-- Pullback of sheaves of algebras along the identity is naturally the identity. -/
