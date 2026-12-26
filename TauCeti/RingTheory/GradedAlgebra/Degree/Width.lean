@@ -44,6 +44,9 @@ symmetric statement holds for `maxDeg` and `maxHomogPart`.
   divisors between them, then `A` has no zero divisors.
 * `TauCeti.GradedAlgebra.minDeg_mul`, `TauCeti.GradedAlgebra.maxDeg_mul`: when `A` has no zero
   divisors, `minDeg` and `maxDeg` are additive on nonzero products.
+* `TauCeti.GradedAlgebra.minDeg_pow`, `TauCeti.GradedAlgebra.maxDeg_pow`: when `A` is reduced,
+  `minDeg` and `maxDeg` of `x ^ n` are `n` times those of `x`, and the extremal homogeneous parts
+  and degree width behave accordingly (`minHomogPart_pow`, `maxHomogPart_pow`, `degWidth_pow`).
 * `TauCeti.GradedAlgebra.mem_minDeg_of_mul_mem`, `TauCeti.GradedAlgebra.exists_mem_of_dvd_of_mem`,
   `TauCeti.GradedAlgebra.exists_mem_of_isUnit`: factors of nonzero homogeneous elements, and all
   units, are homogeneous.
@@ -433,6 +436,62 @@ theorem maxDeg_mul_of_mul_ne_zero {x y : A} (h : maxHomogPart 𝒜 x * maxHomogP
   have hxy : x * y ≠ 0 := fun h0 ↦ hcomp (by simp [h0])
   exact (maxDeg_eq_iff 𝒜 hxy).mpr ⟨hcomp, fun _ hk ↦ coe_decompose_mul_eq_zero_of_gt 𝒜 hk⟩
 
+/-- For nonzero `x` in a reduced graded ring, the least degree and the least homogeneous part of
+`x ^ n` are computed together. -/
+private theorem minDeg_and_minHomogPart_pow_of_ne_zero [IsReduced A] {x : A} (hx : x ≠ 0) (n : ℕ) :
+    minDeg 𝒜 (x ^ n) = n • minDeg 𝒜 x ∧ minHomogPart 𝒜 (x ^ n) = minHomogPart 𝒜 x ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have h : minHomogPart 𝒜 x * minHomogPart 𝒜 (x ^ n) ≠ 0 := by
+      rw [ih.2, ← pow_succ']
+      exact pow_ne_zero _ (minHomogPart_ne_zero 𝒜 hx)
+    have hdeg := minDeg_mul_of_mul_ne_zero 𝒜 h
+    refine ⟨by rw [pow_succ', hdeg, ih.1, succ_nsmul'], ?_⟩
+    rw [pow_succ', minHomogPart, hdeg, coe_decompose_mul_minDeg_add 𝒜 hx (pow_ne_zero n hx), ih.2,
+      ← pow_succ']
+
+/-- For nonzero `x` in a reduced graded ring, the greatest degree and the greatest homogeneous part
+of `x ^ n` are computed together. -/
+private theorem maxDeg_and_maxHomogPart_pow_of_ne_zero [IsReduced A] {x : A} (hx : x ≠ 0) (n : ℕ) :
+    maxDeg 𝒜 (x ^ n) = n • maxDeg 𝒜 x ∧ maxHomogPart 𝒜 (x ^ n) = maxHomogPart 𝒜 x ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have h : maxHomogPart 𝒜 x * maxHomogPart 𝒜 (x ^ n) ≠ 0 := by
+      rw [ih.2, ← pow_succ']
+      exact pow_ne_zero _ (maxHomogPart_ne_zero 𝒜 hx)
+    have hdeg := maxDeg_mul_of_mul_ne_zero 𝒜 h
+    refine ⟨by rw [pow_succ', hdeg, ih.1, succ_nsmul'], ?_⟩
+    rw [pow_succ', maxHomogPart, hdeg, coe_decompose_mul_maxDeg_add 𝒜 hx (pow_ne_zero n hx), ih.2,
+      ← pow_succ']
+
+@[simp]
+theorem minHomogPart_pow [IsReduced A] (x : A) (n : ℕ) :
+    minHomogPart 𝒜 (x ^ n) = minHomogPart 𝒜 x ^ n := by
+  by_cases hx : x = 0
+  · cases n <;> simp [hx]
+  exact (minDeg_and_minHomogPart_pow_of_ne_zero 𝒜 hx n).2
+
+@[simp]
+theorem maxHomogPart_pow [IsReduced A] (x : A) (n : ℕ) :
+    maxHomogPart 𝒜 (x ^ n) = maxHomogPart 𝒜 x ^ n := by
+  by_cases hx : x = 0
+  · cases n <;> simp [hx]
+  exact (maxDeg_and_maxHomogPart_pow_of_ne_zero 𝒜 hx n).2
+
+@[simp]
+theorem minDeg_pow [IsReduced A] (x : A) (n : ℕ) : minDeg 𝒜 (x ^ n) = n • minDeg 𝒜 x := by
+  by_cases hx : x = 0
+  · cases n <;> simp [hx]
+  exact (minDeg_and_minHomogPart_pow_of_ne_zero 𝒜 hx n).1
+
+@[simp]
+theorem maxDeg_pow [IsReduced A] (x : A) (n : ℕ) : maxDeg 𝒜 (x ^ n) = n • maxDeg 𝒜 x := by
+  by_cases hx : x = 0
+  · cases n <;> simp [hx]
+  exact (maxDeg_and_maxHomogPart_pow_of_ne_zero 𝒜 hx n).1
+
 section NoZeroDivisors
 
 variable [NoZeroDivisors A]
@@ -484,30 +543,6 @@ theorem minHomogPartHom_apply (x : A) : minHomogPartHom 𝒜 x = minHomogPart �
 @[simp]
 theorem maxHomogPartHom_apply (x : A) : maxHomogPartHom 𝒜 x = maxHomogPart 𝒜 x :=
   (rfl)
-
-@[simp]
-theorem minHomogPart_pow (x : A) (n : ℕ) : minHomogPart 𝒜 (x ^ n) = minHomogPart 𝒜 x ^ n :=
-  map_pow (minHomogPartHom 𝒜) x n
-
-@[simp]
-theorem maxHomogPart_pow (x : A) (n : ℕ) : maxHomogPart 𝒜 (x ^ n) = maxHomogPart 𝒜 x ^ n :=
-  map_pow (maxHomogPartHom 𝒜) x n
-
-theorem minDeg_pow {x : A} (hx : x ≠ 0) (n : ℕ) : minDeg 𝒜 (x ^ n) = n • minDeg 𝒜 x := by
-  rcases subsingleton_or_nontrivial A with _ | _
-  · exact absurd (Subsingleton.elim x 0) hx
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ', minDeg_mul 𝒜 hx (pow_ne_zero n hx), ih, succ_nsmul']
-
-theorem maxDeg_pow {x : A} (hx : x ≠ 0) (n : ℕ) : maxDeg 𝒜 (x ^ n) = n • maxDeg 𝒜 x := by
-  rcases subsingleton_or_nontrivial A with _ | _
-  · exact absurd (Subsingleton.elim x 0) hx
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ', maxDeg_mul 𝒜 hx (pow_ne_zero n hx), ih, succ_nsmul']
 
 /-- **Factors of a nonzero homogeneous product are homogeneous.** -/
 theorem mem_minDeg_of_mul_mem {a b : A} {d : ι} (hab : a * b ∈ 𝒜 d) (hne : a * b ≠ 0) :
@@ -673,6 +708,11 @@ theorem degWidth_mul_of_isUnit_of_mem_right [IsOrderedAddMonoid ι] {u : A} {d :
     simpa [maxHomogPart_of_mem 𝒜 hud] using mt hu.mul_left_eq_zero.mp (maxHomogPart_ne_zero 𝒜 hx)
   rw [degWidth, hmax, hmin, add_sub_add_right_eq_sub, ← degWidth]
 
+@[simp]
+theorem degWidth_pow [IsOrderedAddMonoid ι] [IsReduced A] (x : A) (n : ℕ) :
+    degWidth 𝒜 (x ^ n) = n • degWidth 𝒜 x := by
+  simp [degWidth, nsmul_sub]
+
 section NoZeroDivisors
 
 variable [IsOrderedAddMonoid ι] [NoZeroDivisors A]
@@ -696,13 +736,6 @@ theorem degWidth_mul_of_isUnit_left {u : A} (hu : IsUnit u) (x : A) :
 theorem degWidth_mul_of_isUnit_right {u : A} (hu : IsUnit u) (x : A) :
     degWidth 𝒜 (x * u) = degWidth 𝒜 x :=
   degWidth_mul_of_isUnit_of_mem_right 𝒜 hu (mem_minDeg_of_isUnit 𝒜 hu) x
-
-theorem degWidth_pow (x : A) (n : ℕ) : degWidth 𝒜 (x ^ n) = n • degWidth 𝒜 x := by
-  rcases subsingleton_or_nontrivial A with _ | _
-  · rw [Subsingleton.elim (x ^ n) 0, Subsingleton.elim x 0, degWidth_zero, smul_zero]
-  by_cases hx : x = 0
-  · rcases n with _ | n <;> simp [hx]
-  · simp [degWidth, maxDeg_pow 𝒜 hx n, minDeg_pow 𝒜 hx n, nsmul_sub]
 
 /-- Any divisor of a nonzero element has degree width at most that of the dividend. -/
 theorem degWidth_le_of_dvd {a b : A} (hab : a ∣ b) (hb : b ≠ 0) :
