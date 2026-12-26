@@ -281,13 +281,17 @@ theorem Point.exists_reindex_eq_iff (a : Point f (q ∘ ζ) n T) (y : J → (T �
 @[simp] lemma Point.reindex_id (a : Point f q n T) :
     (a.reindex Function.surjective_id : Point f (q ∘ id) n T) = a := by
   obtain ⟨y, C, rfl⟩ := a.exists_mk_eq
+  rw [reindex_mk]
+  -- The legs `y ∘ id` are `y` by definition.
   exact mk_eq_mk_iff_nonempty_iso.mpr ⟨FramedModificationChain.restrictRefl.app C⟩
 
 /-- Repeating legs along two surjections is repeating them along the composite. -/
-lemma Point.reindex_reindex {I' : Type*} [Fintype I'] {ξ : I' → I} (hξ : ξ.Surjective)
+@[simp] lemma Point.reindex_reindex {I' : Type*} [Fintype I'] {ξ : I' → I} (hξ : ξ.Surjective)
     (a : Point f q n T) :
     (a.reindex hζ).reindex hξ = (a.reindex (hζ.comp hξ) : Point f (q ∘ ζ ∘ ξ) n T) := by
   obtain ⟨y, C, rfl⟩ := a.exists_mk_eq
+  rw [reindex_mk, reindex_mk, reindex_mk]
+  -- The legs `(y ∘ ζ) ∘ ξ` are `y ∘ (ζ ∘ ξ)` by definition.
   exact mk_eq_mk_iff_nonempty_iso.mpr ⟨(FramedModificationChain.restrictTrans _ _).app C⟩
 
 end Reindex
@@ -326,11 +330,12 @@ def Point.map (φ : T' ⟶ T) (a : Point f p n T) : Point f p n T' :=
   rw [Point.map_mk, Point.mk_eq_mk_iff]
   exact ⟨by simp, FramedModificationChain.nonempty_restrict_pullback_iso_of_eq_id (by simp) _ _ C⟩
 
-lemma Point.map_comp (φ : T' ⟶ T) (ψ : T'' ⟶ T') (a : Point f p n T) :
-    a.map (ψ ≫ φ) = (a.map φ).map ψ := by
+/-- Pulling a point back twice is pulling it back along the composite. -/
+@[simp] lemma Point.map_map (φ : T' ⟶ T) (ψ : T'' ⟶ T') (a : Point f p n T) :
+    (a.map φ).map ψ = a.map (ψ ≫ φ) := by
   obtain ⟨x, C, rfl⟩ := a.exists_mk_eq
   simp only [Point.map_mk]
-  refine Point.mk_eq_mk_iff.mpr ⟨by simp, ?_⟩
+  refine Eq.symm <| Point.mk_eq_mk_iff.mpr ⟨by simp, ?_⟩
   exact FramedModificationChain.nonempty_restrict_pullback_iso_of_eq_comp (by simp) _ _ _ _ C
 
 @[simp] lemma Point.map_unit (φ : T' ⟶ T) (x : I → (T ⟶ Over.mk f)) :
@@ -342,6 +347,8 @@ lemma Point.map_comp (φ : T' ⟶ T) (ψ : T'' ⟶ T') (a : Point f p n T) :
 lemma Point.map_reindex {ζ : I → J} (hζ : ζ.Surjective) {q : J → Fin k} (φ : T' ⟶ T)
     (a : Point f q n T) : (a.reindex hζ).map φ = (a.map φ).reindex hζ := by
   obtain ⟨y, C, rfl⟩ := a.exists_mk_eq
+  rw [reindex_mk, map_mk, map_mk, reindex_mk]
+  -- Both families of legs are `i ↦ φ ≫ y (ζ i)` by definition.
   exact mk_eq_mk_iff_nonempty_iso.mpr ⟨(FramedModificationChain.restrictPullback _ _ _).app C ≪≫
     ((FramedModificationChain.pullbackRestrict _ _ _).app C).symm⟩
 
@@ -372,7 +379,7 @@ def bdGrassmannian : (Over B)ᵒᵖ ⥤ Type (max w (u + 1)) where
   obj T := Point f p n T.unop
   map φ := TypeCat.ofHom (Point.map φ.unop)
   map_id T := by ext a; exact a.map_id
-  map_comp φ ψ := by ext a; exact a.map_comp φ.unop ψ.unop
+  map_comp φ ψ := by ext a; exact (a.map_map φ.unop ψ.unop).symm
 
 /-- The projection of the Beilinson–Drinfeld Grassmannian to the fibre power of `X`, recording the
 legs. -/
@@ -409,6 +416,22 @@ def bdGrassmannianReindex (hζ : ζ.Surjective) :
     bdGrassmannian f q n ⟶ bdGrassmannian f (q ∘ ζ) n where
   app T := TypeCat.ofHom (Point.reindex hζ)
   naturality T T' φ := by ext a; exact (a.map_reindex hζ φ.unop).symm
+
+/-- Repeating legs along the identity does nothing. -/
+@[simp]
+lemma bdGrassmannianReindex_id :
+    bdGrassmannianReindex f q n Function.surjective_id = 𝟙 (bdGrassmannian f q n) := by
+  ext T a
+  exact a.reindex_id
+
+/-- Repeating legs along two surjections is repeating them along the composite. -/
+@[reassoc (attr := simp)]
+lemma bdGrassmannianReindex_comp {I' : Type w} [Fintype I'] {ξ : I' → I} (hζ : ζ.Surjective)
+    (hξ : ξ.Surjective) :
+    bdGrassmannianReindex f q n hζ ≫ bdGrassmannianReindex f (q ∘ ζ) n hξ =
+      bdGrassmannianReindex f q n (hζ.comp hξ) := by
+  ext T a
+  exact a.reindex_reindex hζ hξ
 
 /-- Repeating legs carries the unit section to the unit section, over the diagonal `X^J ⟶ X^I`. -/
 @[reassoc (attr := simp)]

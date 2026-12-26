@@ -169,6 +169,13 @@ def trivial : ModificationChain n U where
   bundle _ := FixedRank.free X n
   modification _ := Iso.refl _
 
+/-- The modifications of the trivial chain are identities. All its bundles are `𝒪_X^n` by
+definition, so the identity of the restriction of `𝒪_X^n` to `U_j` has the type of a modification.
+-/
+lemma trivial_modification_hom (j : Fin k) : ((trivial n U).modification j).hom =
+    𝟙 ((pullback (ι (U j))).obj (FixedRank.free X n).obj) :=
+  congrArg Iso.hom (trivial_modification n U j)
+
 /-- Trivializations of all the bundles of a chain, carried to each other by the modifications, give
 an isomorphism from the trivial chain. -/
 def trivialIsoMk {C : ModificationChain n U}
@@ -207,6 +214,13 @@ def restrict (h : ∀ j, V j ≤ U j) : ModificationChain n U ⥤ ModificationCh
 @[simp] lemma restrict_obj_modification_hom (h : ∀ j, V j ≤ U j) (C : ModificationChain n U)
     (j : Fin k) : (((restrict h).obj C).modification j).hom =
       restrictOpenHom (h j) (C.modification j).hom := (rfl)
+
+/-- The modifications of the restriction of the trivial chain are identities. -/
+lemma restrict_obj_trivial_modification_hom (h : ∀ j, V j ≤ U j) (j : Fin k) :
+    (((restrict h).obj (trivial n U)).modification j).hom =
+      𝟙 ((FiniteLocallyFreeSheaf.pullback (ι (V j))).obj (FixedRank.free X n).obj) := by
+  rw [restrict_obj_modification_hom, trivial_modification_hom]
+  exact restrictOpenHom_id (h j) _
 
 /-- Restricting the modifications to the same opens does nothing. -/
 def restrictRefl : restrict (n := n) (fun j ↦ le_refl (U j)) ≅ 𝟭 _ :=
@@ -259,6 +273,14 @@ def pullback (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) : ModificationChain n U ⥤ Mod
 @[simp] lemma pullback_obj_modification_hom (h : ∀ j, W j ≤ g ⁻¹ᵁ U j)
     (C : ModificationChain n U) (j : Fin k) : (((pullback g h).obj C).modification j).hom =
       pullbackOpenHom g (h j) (C.modification j).hom := (rfl)
+
+/-- The modifications of the pullback of the trivial chain are identities. -/
+lemma pullback_obj_trivial_modification_hom (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) (j : Fin k) :
+    (((pullback g h).obj (trivial n U)).modification j).hom =
+      𝟙 ((FiniteLocallyFreeSheaf.pullback (ι (W j))).obj
+        ((FiniteLocallyFreeSheaf.pullback g).obj (FixedRank.free X n).obj)) := by
+  rw [pullback_obj_modification_hom, trivial_modification_hom]
+  exact pullbackOpenHom_id g (h j) _
 
 /-- Restricting the modifications of a pulled-back chain is pulling back to the smaller opens. -/
 def pullbackRestrict {W' : Fin k → Y.Opens} (h : ∀ j, W j ≤ g ⁻¹ᵁ U j)

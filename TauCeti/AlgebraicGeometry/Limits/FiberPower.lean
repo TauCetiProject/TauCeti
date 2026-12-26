@@ -198,7 +198,7 @@ def fiberPowerPointsMap {I J : Type w} (ζ : I → J) :
 @[simp] lemma fiberPowerPointsMap_id (I : Type w) :
     fiberPowerPointsMap f (id : I → I) = 𝟙 _ := (rfl)
 
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma fiberPowerPointsMap_comp {I J K : Type w} (ξ : I → J) (ζ : J → K) :
     fiberPowerPointsMap f ζ ≫ fiberPowerPointsMap f ξ = fiberPowerPointsMap f (ζ ∘ ξ) := (rfl)
 

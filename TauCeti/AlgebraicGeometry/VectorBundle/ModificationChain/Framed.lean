@@ -199,6 +199,7 @@ def trivialIsoMk {C : FramedModificationChain n U}
     (he : e (Fin.last k) = C.trivialization) : trivial n U ≅ C :=
   isoMk (ModificationChain.trivialIsoMk e h) ((app_frame_iff _).mpr (by
     rw [ModificationChain.trivialIsoMk_hom_app, he, trivialization_trivial, Iso.refl_hom]
+    -- The last bundle of the trivial chain is `𝒪_X^n` by definition.
     exact Category.id_comp _))
 
 @[simp] lemma trivialIsoMk_hom_toChain {C : FramedModificationChain n U}
@@ -300,9 +301,10 @@ def restrictTrans {W : Fin k → X.Opens} (h : ∀ j, V j ≤ U j) (h' : ∀ j, 
 /-- Restricting the modifications of the trivial framed chain gives the trivial framed chain. -/
 def trivialIsoRestrict (h : ∀ j, V j ≤ U j) : trivial n V ≅ (restrict h).obj (trivial n U) :=
   trivialIsoMk (fun _ ↦ Iso.refl _) (fun j ↦ by
-    have hj : (((restrict h).obj (trivial n U)).modification j).hom = 𝟙 _ := restrictOpenHom_id _ _
-    rw [hj]
-    exact Category.comp_id _) trivialization_trivial.symm
+    -- The chain underlying the target is the restriction of the trivial chain, by definition of
+    -- `restrict` and `trivial`, and all bundles of the trivial chain are `𝒪_X^n` by definition.
+    have hj := ModificationChain.restrict_obj_trivial_modification_hom (n := n) h j
+    exact (congrArg (_ ≫ ·) hj).trans (Category.comp_id _)) trivialization_trivial.symm
 
 @[simp] lemma trivialIsoRestrict_hom_toChain_app (h : ∀ j, V j ≤ U j) (j : Fin (k + 1)) :
     (trivialIsoRestrict (n := n) h).hom.toChain.app j = 𝟙 _ :=
@@ -414,11 +416,12 @@ def pullbackComp (f : Z ⟶ Y) {W' : Fin k → Z.Opens} (h : ∀ j, W j ≤ g �
 /-- The pullback of the trivial framed chain is trivial. -/
 def trivialIsoPullback (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) :
     trivial n W ≅ (pullback g h).obj (trivial n U) :=
+  -- The chain underlying the target is the pullback of the trivial chain, by definition of
+  -- `pullback` and `trivial`. All bundles of the trivial chain are `𝒪_X^n` by definition, so all
+  -- bundles of its pullback are `g^* 𝒪_X^n`, and the trivialization of the last one is one of each.
   trivialIsoMk (fun _ ↦ ((pullback g h).obj (trivial n U)).trivialization) (fun j ↦ by
-    have hj : (((pullback g h).obj (trivial n U)).modification j).hom = 𝟙 _ :=
-      pullbackOpenHom_id _ _ _
-    rw [hj]
-    exact Category.comp_id _) rfl
+    have hj := ModificationChain.pullback_obj_trivial_modification_hom (n := n) g h j
+    exact (congrArg (_ ≫ ·) hj).trans (Category.comp_id _)) rfl
 
 @[simp] lemma trivialIsoPullback_hom_toChain_app (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) (j : Fin (k + 1)) :
     (trivialIsoPullback (n := n) g h).hom.toChain.app j =
