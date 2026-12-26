@@ -335,11 +335,7 @@ def connectionCoordinates (A : currentAlgebra k L) (i : ι) : k⸨X⸩ :=
 @[simp]
 theorem coeff_connectionCoordinates (A : currentAlgebra k L) (i : ι) (j : ℤ) :
     (connectionCoordinates b κ A i).coeff j = κ (coeff k L j A) (b i) := by
-  rw [connectionCoordinates]
-  induction A using TensorProduct.inductionOn with
-  | add A A' h h' => simp only [map_add, LinearMap.add_apply, HahnSeries.coeff_add, h, h']
-  | tmul f x =>
-    simp [LinearMap.BilinForm.baseChange_tmul, mul_comm]
+  rw [connectionCoordinates, coeff_baseChange_one_tmul]
 
 /-- A current of order at least `-N` has coordinates with poles of order at most `N`. -/
 theorem isPoleBound_connectionCoordinates {A : currentAlgebra k L} {N : ℕ}

@@ -116,9 +116,6 @@ inequality of arithmetic and geometric means.
   `#s ^ (1 / p) * t`.
 * `Real.sum_add_const_rpow_le`: Minkowski's inequality against a constant,
   `∑ i ∈ s, (b i + ε) ^ p ≤ ((∑ i ∈ s, b i ^ p) ^ (1 / p) + #s ^ (1 / p) * ε) ^ p`.
-* `Real.sum_rpow_le_rpow_mul_sum_rpow_of_le_sum`: bounded overlap for `ℓᵖ` sums: if
-  `0 ≤ a i ≤ ∑ j ∈ S i, b j` with `b ≥ 0`, where every `S i` has at most `N` elements and every
-  `j` lies in at most `N` of the sets `S i`, then `∑ i, a i ^ p ≤ N ^ p * ∑ j, b j ^ p` for `p ≥ 1`.
 * `Real.inner_le_weight_mul_sq_mul_Lp_of_nonneg`: Hölder's inequality with the three exponents
   `p / (p - 1)`, `2 p` and `2 p`, bounding `∑ w f` by the first and second moments of the weight
   `w` and the `2 p`-th moment of `f`.
@@ -696,41 +693,6 @@ theorem sum_add_const_rpow_le {ι : Type*} (s : Finset ι) {b : ι → ℝ} {p �
   have hB : 0 ≤ ∑ i ∈ s, b i ^ p := Finset.sum_nonneg fun i hi ↦ rpow_nonneg (hb i hi) _
   rw [one_div] at h ⊢
   exact (rpow_inv_le_iff_of_pos hS (by positivity) (by linarith)).1 h
-
-/-- **Bounded overlap for `ℓᵖ` sums.** Let `S i` be finite sets of indices, each with at most `N`
-elements, such that every index `j` lies in at most `N` of them. If `0 ≤ a i ≤ ∑ j ∈ S i, b j` for
-a nonnegative family `b`, then `∑ i, a i ^ p ≤ N ^ p * ∑ j, b j ^ p` for every `p ≥ 1`. This turns
-local estimates on overlapping patches into a global one. -/
-theorem sum_rpow_le_rpow_mul_sum_rpow_of_le_sum {ι κ : Type*} [Fintype ι] [Fintype κ]
-    [DecidableEq κ] (S : ι → Finset κ) {N : ℕ} (hS : ∀ i, (S i).card ≤ N)
-    (hS' : ∀ j, (Finset.univ.filter fun i ↦ j ∈ S i).card ≤ N) {a : ι → ℝ} {b : κ → ℝ}
-    (ha : ∀ i, 0 ≤ a i) (hb : ∀ j, 0 ≤ b j) (hab : ∀ i, a i ≤ ∑ j ∈ S i, b j) {p : ℝ}
-    (hp : 1 ≤ p) :
-    ∑ i, a i ^ p ≤ (N : ℝ) ^ p * ∑ j, b j ^ p := by
-  have hN : (0 : ℝ) ≤ N := N.cast_nonneg
-  -- Each `a i ^ p` is at most `N ^ (p - 1)` times the sum of `b j ^ p` over `S i`.
-  have hloc (i : ι) : a i ^ p ≤ (N : ℝ) ^ (p - 1) * ∑ j ∈ S i, b j ^ p := by
-    calc a i ^ p ≤ (∑ j ∈ S i, b j) ^ p := rpow_le_rpow (ha i) (hab i) (by linarith)
-      _ ≤ ((S i).card : ℝ) ^ (p - 1) * ∑ j ∈ S i, b j ^ p :=
-          rpow_sum_le_const_mul_sum_rpow_of_nonneg (S i) hp fun j _ ↦ hb j
-      _ ≤ (N : ℝ) ^ (p - 1) * ∑ j ∈ S i, b j ^ p :=
-          mul_le_mul_of_nonneg_right
-            (rpow_le_rpow (Nat.cast_nonneg _) (by exact_mod_cast hS i) (by linarith))
-            (Finset.sum_nonneg fun j _ ↦ rpow_nonneg (hb j) p)
-  -- Exchanging the order of summation, each `b j ^ p` is counted at most `N` times.
-  calc ∑ i, a i ^ p ≤ ∑ i, (N : ℝ) ^ (p - 1) * ∑ j ∈ S i, b j ^ p :=
-        Finset.sum_le_sum fun i _ ↦ hloc i
-    _ = (N : ℝ) ^ (p - 1) *
-          ∑ j, ((Finset.univ.filter fun i ↦ j ∈ S i).card : ℝ) * b j ^ p := by
-        rw [← Finset.mul_sum, Finset.sum_comm' (t' := Finset.univ)
-          (s' := fun j ↦ Finset.univ.filter fun i ↦ j ∈ S i) (by simp)]
-        simp only [Finset.sum_const, nsmul_eq_mul]
-    _ ≤ (N : ℝ) ^ (p - 1) * ∑ j, (N : ℝ) * b j ^ p := by
-        gcongr with j
-        · exact rpow_nonneg (hb j) p
-        · exact_mod_cast hS' j
-    _ = (N : ℝ) ^ p * ∑ j, b j ^ p := by
-        rw [← Finset.mul_sum, ← mul_assoc, ← rpow_add_one' hN (by linarith), sub_add_cancel]
 
 /-- **Hölder's inequality with three factors.** For nonnegative `w`, `f` and `p ≥ 1`,
 `∑ w f ≤ (∑ w) ^ (1 - 1 / p) * (∑ w ^ 2) ^ (1 / (2 p)) * (∑ f ^ (2 p)) ^ (1 / (2 p))`: the

@@ -13,10 +13,11 @@ import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 /-!
 # Basic rules for the quadratic form of a matrix
 
-Elementary rules for Mathlib's `Matrix.toQuadraticForm'` — evaluation, its behaviour under
-scaling, addition, negation, transposition and on diagonal matrices — together with the
-isometries of the attached forms induced by congruence, block diagonals and reindexing. They are
-kept apart from the signature theory so that consumers needing only these rules do not import it.
+Elementary rules for Mathlib's `Matrix.toQuadraticForm'` — evaluation, the polar form for a
+symmetric matrix, its behaviour under scaling, addition, negation, transposition and on diagonal
+matrices — together with the isometries of the attached forms induced by congruence, block
+diagonals and reindexing. They are kept apart from the signature theory so that consumers needing
+only these rules do not import it.
 
 ## Main definitions
 
@@ -31,6 +32,8 @@ kept apart from the signature theory so that consumers needing only these rules 
 
 * `Matrix.toQuadraticForm'_apply`: the form evaluated at a vector is `x ⬝ᵥ A *ᵥ x`.
 * `Matrix.toQuadraticForm'_apply_eq_sum_sum`: the same as the double sum `∑ᵢⱼ Aᵢⱼ xᵢ xⱼ`.
+* `Matrix.IsSymm.polar_toQuadraticForm'`: the polar form of the form of a symmetric matrix `A` is
+  `(x, y) ↦ 2 * (x ⬝ᵥ A *ᵥ y)`.
 * `Matrix.toQuadraticForm'_smul`: scaling a matrix scales its quadratic form.
 * `Matrix.toQuadraticForm'_add`: the quadratic form is additive in the matrix.
 * `Matrix.toQuadraticForm'_transpose`: a matrix and its transpose carry the same form.
@@ -62,6 +65,13 @@ theorem toQuadraticForm'_apply_eq_sum_sum (A : Matrix ι ι R) (x : ι → R) :
     A.toQuadraticForm' x = ∑ i, ∑ j, A i j * (x i * x j) := by
   simp only [toQuadraticForm'_apply, dotProduct, mulVec, Finset.mul_sum]
   exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
+
+/-- The polar form of the quadratic form `x ↦ xᵀ A x` of a symmetric matrix `A` is twice the
+bilinear form `(x, y) ↦ xᵀ A y`. -/
+theorem IsSymm.polar_toQuadraticForm' {A : Matrix ι ι R} (hA : A.IsSymm) (x y : ι → R) :
+    polar A.toQuadraticForm' x y = 2 * (x ⬝ᵥ A *ᵥ y) := by
+  rw [toQuadraticForm', LinearMap.BilinMap.polar_toQuadraticMap, toLinearMap₂'_apply',
+    toLinearMap₂'_apply', hA.dotProduct_mulVec_comm (x := y), two_mul]
 
 /-- Scaling a matrix scales its quadratic form. -/
 @[simp]

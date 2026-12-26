@@ -28,6 +28,11 @@ The main case is a subgroup `G'` of `G` with a manifold structure for which its 
 invariant embedded submanifold `Z` by the induced action of a `SubMulAction`. This is how the
 stabilizer of a value of an equivariant moment map acts on the corresponding level.
 
+If `Z` carries no action yet, but the range of `i` is invariant under `G`, then `G` acts on `Z` by a
+`C^n` action for which `i` is equivariant
+(`Manifold.IsSmoothEmbedding.exists_mulAction_of_smul_mem_range`). This is how the effective
+quotient of a group acting on `M` acts on the invariant embedded submanifolds of `M`.
+
 A `C^n` action of a compact monoid also restricts to a `C^n` action on the largest invariant open
 subset of any open set (`TopologicalSpace.Opens.contMDiffSMul_invariantCore`).
 
@@ -73,6 +78,24 @@ theorem contMDiffSMul {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [SMul 
       funext fun p ↦ hsmul p.1 p.2
     exact hi.contMDiff_iff_comp.2 <|
       hcomp ▸ (hf.comp contMDiff_fst).smul (hi.isImmersion.contMDiff.comp contMDiff_snd)
+
+/-- **The action on an invariant embedded submanifold.** Let a monoid `G` act on `M` by a `C^n`
+action, and let `i : Z → M` be a `C^n` embedding whose range is invariant under `G`. Then `G` acts
+on `Z` by a `C^n` action for which `i` is equivariant. -/
+@[to_additive /-- Let an additive monoid `G` act on `M` by a `C^n` additive action, and let
+`i : Z → M` be a `C^n` embedding whose range is invariant under `G`. Then `G` acts on `Z` by a `C^n`
+additive action for which `i` is equivariant. -/]
+theorem exists_mulAction_of_smul_mem_range {G : Type*} [TopologicalSpace G] [ChartedSpace H G]
+    [Monoid G] [MulAction G M] [ContMDiffSMul I I' n G M]
+    {EZ : Type*} [NormedAddCommGroup EZ] [NormedSpace 𝕜 EZ]
+    {HZ : Type*} [TopologicalSpace HZ] {IZ : ModelWithCorners 𝕜 EZ HZ}
+    {Z : Type*} [TopologicalSpace Z] [ChartedSpace HZ Z]
+    {i : Z → M} (hi : IsSmoothEmbedding IZ I' n i)
+    (hrange : ∀ (g : G) (z : Z), g • i z ∈ Set.range i) :
+    ∃ _ : MulAction G Z, ContMDiffSMul I IZ n G Z ∧ ∀ (g : G) (z : Z), i (g • z) = g • i z := by
+  choose a ha using hrange
+  let _ : SMul G Z := ⟨a⟩
+  exact ⟨hi.isEmbedding.injective.mulAction i ha, hi.contMDiffSMul contMDiff_id ha, ha⟩
 
 end Manifold.IsSmoothEmbedding
 
