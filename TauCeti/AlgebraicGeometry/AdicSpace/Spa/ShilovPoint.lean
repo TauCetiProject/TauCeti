@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.NormedField
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Specialization
 
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Analytic
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Emptiness
 import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.VerticalGeneralization
 
 /-!
@@ -31,6 +33,17 @@ ultrametric normed field `K` is a Shilov point. For the closed unit polydisc, th
 are characterized in
 `TauCeti.AlgebraicGeometry.AdicSpace.Spa.Polydisc.ShilovPoint`.
 
+For a Tate ring `A` there is a Shilov point over every generic point of `Spec(A° / A°°)`: the
+specializations of the Shilov points are exactly the minimal primes of the canonical reduction.
+The specialization map is surjective
+(`TauCeti.ValuationSpectrum.canonicalSpecialization_surjective`), so some point `y` specializes to
+a given minimal prime `𝔭`; a generization `x` of `y` of rank at most one
+(`TauCeti.ValuationSpectrum.exists_specializes_isRankLeOne`) specializes to a generization of `𝔭`,
+since `sp` is continuous, and that generization is `𝔭` by minimality. In particular a nonzero
+Hausdorff Tate ring has a Shilov point. For an affinoid algebra there is moreover only one Shilov
+point over each minimal prime (Bhatt and Hansen, Proposition 2.2); the argument above gives
+existence only.
+
 ## Main definitions
 
 * `TauCeti.ValuationSpectrum.IsShilovPoint`: the points of `Spa(A, A°)` of rank at most one
@@ -45,6 +58,13 @@ are characterized in
   domain, the Shilov points are the points of rank at most one specializing to `(0)`.
 * `TauCeti.ValuationSpectrum.isShilovPoint_normSpaPoint`: the point of `Spa(K, K°)` is a Shilov
   point.
+* `TauCeti.ValuationSpectrum.exists_isShilovPoint_canonicalSpecialization_eq`: over a Tate ring,
+  every minimal prime of the canonical reduction is the specialization of a Shilov point.
+* `TauCeti.ValuationSpectrum.image_canonicalSpecialization_setOf_isShilovPoint`: over a Tate ring,
+  the specializations of the Shilov points are exactly the generic points of the irreducible
+  components of `Spec(A° / A°°)`.
+* `TauCeti.ValuationSpectrum.exists_isShilovPoint`: a nonzero Hausdorff Tate ring has a Shilov
+  point.
 
 ## References
 
@@ -58,8 +78,11 @@ namespace TauCeti.ValuationSpectrum
 
 open Huber
 
-variable {A : Type*} [CommRing A] [TopologicalSpace A] [NonarchimedeanAddGroup A]
-  [ContinuousMul A]
+variable {A : Type*} [CommRing A] [TopologicalSpace A]
+
+section Basic
+
+variable [NonarchimedeanAddGroup A] [ContinuousMul A]
 
 /-- A point `x` of `Spa(A, A°)` is a **Shilov point** if it has rank at most one and its
 specialization `sp(x)` is a minimal prime of the canonical reduction `A° / A°°`, that is, the
@@ -91,6 +114,65 @@ theorem isShilovPoint_iff_of_isDomain [IsDomain (CanonicalReduction A)]
     IsShilovPoint x ↔ @ValuativeRel.IsRankLeOne A _ (x : Spv A).toValuativeRel ∧
       (canonicalSpecialization x).asIdeal = ⊥ := by
   rw [isShilovPoint_iff, IsDomain.minimalPrimes_eq_singleton_bot, Set.mem_singleton_iff]
+
+end Basic
+
+section TateRing
+
+variable [IsTopologicalRing A] [IsTateRing A]
+
+/-- **Shilov points over the generic points of the canonical reduction.** For a Tate ring `A`,
+every point `y` of `Spa(A, A°)` has a Shilov point `x` with `sp(x) ⊆ sp(y)`: the specialization of
+`y` lies on the irreducible component of `Spec(A° / A°°)` whose generic point is `sp(x)`. -/
+theorem exists_isShilovPoint_canonicalSpecialization_le (y : spa (powerBoundedSubring A)) :
+    ∃ x, IsShilovPoint x ∧
+      (canonicalSpecialization x).asIdeal ≤ (canonicalSpecialization y).asIdeal := by
+  obtain ⟨𝔭, h𝔭, h𝔭y⟩ :=
+    Ideal.exists_minimalPrimes_le (J := (canonicalSpecialization y).asIdeal) bot_le
+  obtain ⟨z, hz⟩ := canonicalSpecialization_surjective (A := A) ⟨𝔭, h𝔭.1.1⟩
+  obtain ⟨x, hxz, -, hx⟩ := exists_specializes_isRankLeOne z
+  -- `sp` is continuous, so `sp(x)` is a generization of `sp(z) = 𝔭`, hence equal to it
+  have hle : (canonicalSpecialization x).asIdeal ≤ 𝔭 := by
+    have h := (PrimeSpectrum.le_iff_specializes _ _).mpr
+      (hxz.map (continuous_canonicalSpecialization (A := A)))
+    rwa [hz] at h
+  have heq : (canonicalSpecialization x).asIdeal = 𝔭 :=
+    ((IsMinimalPrime.iff_minimal 𝔭).mp h𝔭).eq_of_le inferInstance hle
+  exact ⟨x, ⟨hx, heq ▸ h𝔭⟩, heq.trans_le h𝔭y⟩
+
+/-- **Every generic point of the canonical reduction carries a Shilov point.** For a Tate ring `A`,
+every minimal prime `𝔭` of `A° / A°°` is the specialization of a Shilov point of `Spa(A, A°)`. -/
+theorem exists_isShilovPoint_canonicalSpecialization_eq {𝔭 : Ideal (CanonicalReduction A)}
+    (h𝔭 : 𝔭 ∈ minimalPrimes (CanonicalReduction A)) :
+    ∃ x, IsShilovPoint x ∧ (canonicalSpecialization x).asIdeal = 𝔭 := by
+  obtain ⟨y, hy⟩ := canonicalSpecialization_surjective (A := A) ⟨𝔭, h𝔭.1.1⟩
+  obtain ⟨x, hx, hxy⟩ := exists_isShilovPoint_canonicalSpecialization_le y
+  rw [hy] at hxy
+  exact ⟨x, hx, ((IsMinimalPrime.iff_minimal 𝔭).mp h𝔭).eq_of_le inferInstance hxy⟩
+
+/-- **The specializations of the Shilov points.** For a Tate ring `A`, the specialization map
+sends the Shilov points of `Spa(A, A°)` onto the generic points of the irreducible components of
+`Spec(A° / A°°)`, that is, onto the minimal primes of the canonical reduction. -/
+theorem image_canonicalSpecialization_setOf_isShilovPoint :
+    canonicalSpecialization '' {x : spa (powerBoundedSubring A) | IsShilovPoint x} =
+      {𝔭 | 𝔭.asIdeal ∈ minimalPrimes (CanonicalReduction A)} := by
+  refine Set.Subset.antisymm ?_ fun 𝔭 h𝔭 ↦ ?_
+  · rintro _ ⟨x, hx, rfl⟩
+    exact hx.2
+  · obtain ⟨x, hx, hx𝔭⟩ := exists_isShilovPoint_canonicalSpecialization_eq h𝔭
+    exact ⟨x, hx, PrimeSpectrum.ext hx𝔭⟩
+
+/-- **Nonzero Hausdorff Tate rings have Shilov points.** If `A` is a nonzero Hausdorff Tate ring,
+then `Spa(A, A°)` has a Shilov point. -/
+theorem exists_isShilovPoint [T2Space A] [Nontrivial A] :
+    ∃ x : spa (powerBoundedSubring A), IsShilovPoint x := by
+  have hspa := spa_eq_empty_iff_subsingleton _ (Pair.powerBounded A).isRingOfIntegralElements
+  rw [Pair.powerBounded_plus] at hspa
+  obtain ⟨y, hy⟩ := Set.ne_empty_iff_nonempty.mp fun h ↦ not_subsingleton A (hspa.mp h)
+  obtain ⟨x, hx, -⟩ := exists_isShilovPoint_canonicalSpecialization_le ⟨y, hy⟩
+  exact ⟨x, hx⟩
+
+end TateRing
 
 section NormedField
 

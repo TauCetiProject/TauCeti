@@ -50,6 +50,8 @@ convergence of the integrals of bounded continuous functions.
   continuous function `f` against a finite measure, as a lower Lebesgue integral of `f + ‖f‖`.
 * `MeasureTheory.Measure.exists_forall_null_frontier_thickening` — for countably many sets, some
   radius in any nonempty open interval gives thickenings whose boundaries are all null.
+* `MeasureTheory.Measure.tendsto_measure_compl_biUnion_lt_eball` — a finite measure carried by the
+  closure of the range of a sequence is exhausted by the balls of a fixed radius about its terms.
 * `MeasureTheory.Measure.exists_partition_null_frontier_small_last` — a finite measure on a
   separable pseudometric space admits a finite measurable partition into null-boundary sets, all but
   the last lying in balls of a prescribed radius and the last having arbitrarily small measure.
@@ -106,23 +108,32 @@ theorem exists_forall_null_frontier_thickening (μ : Measure Ω) [SFinite μ] {�
   by_contra hk
   exact hr' (mem_iUnion.2 ⟨k, pos_iff_ne_zero.2 hk⟩)
 
+/-- If almost every point for a finite measure `μ` lies in the closure of the range of a sequence
+`u`, then for every radius `ρ > 0` the complement of the union of the first `N` balls of radius `ρ`
+around the points `u k` has measure tending to `0` as `N → ∞`. -/
+theorem tendsto_measure_compl_biUnion_lt_eball (μ : Measure Ω) [IsFiniteMeasure μ] {u : ℕ → Ω}
+    (hu : ∀ᵐ x ∂μ, x ∈ closure (range u)) {ρ : ℝ≥0∞} (hρ : 0 < ρ) :
+    Tendsto (fun N ↦ μ (⋃ k < N, Metric.eball (u k) ρ)ᶜ) atTop (𝓝 0) := by
+  have hlim := tendsto_measure_iInter_atTop (μ := μ)
+    (s := fun N ↦ (⋃ k < N, Metric.eball (u k) ρ)ᶜ)
+    (fun N ↦ (MeasurableSet.iUnion fun _ ↦ MeasurableSet.iUnion fun _ ↦
+      Metric.isOpen_eball.measurableSet).compl.nullMeasurableSet)
+    (fun M N hMN ↦ compl_subset_compl.2 <| iUnion_mono fun _ ↦
+      iUnion_subset_iUnion_const fun hk ↦ lt_of_lt_of_le hk hMN) ⟨0, measure_ne_top _ _⟩
+  have hnull : μ (⋂ N, (⋃ k < N, Metric.eball (u k) ρ)ᶜ) = 0 := by
+    refine measure_mono_null (t := (closure (range u))ᶜ) (fun x hx hxu ↦ ?_) hu
+    obtain ⟨_, ⟨k, rfl⟩, hk⟩ := EMetric.mem_closure_iff.1 hxu ρ hρ
+    exact mem_iInter.1 hx (k + 1) (mem_iUnion₂.2 ⟨k, k.lt_succ_self, hk⟩)
+  simpa only [Function.comp_def, hnull] using hlim
+
 /-- For a dense sequence `u` and a radius `ρ > 0`, the complement of the union of the first `N`
 balls of radius `ρ` around the points `u k` has measure tending to `0` as `N → ∞`. -/
 theorem tendsto_measure_compl_biUnion_lt_ball {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
     [OpensMeasurableSpace X] (μ : Measure X) [IsFiniteMeasure μ] {u : ℕ → X} (hu : DenseRange u)
     {ρ : ℝ} (hρ0 : 0 < ρ) :
     Tendsto (fun N ↦ μ (⋃ k < N, Metric.ball (u k) ρ)ᶜ) atTop (𝓝 0) := by
-  have hlim := tendsto_measure_iInter_atTop (μ := μ) (s := fun N ↦ (⋃ k < N, Metric.ball (u k) ρ)ᶜ)
-    (fun N ↦ (MeasurableSet.iUnion fun _ ↦ MeasurableSet.iUnion fun _ ↦
-      measurableSet_ball).compl.nullMeasurableSet)
-    (fun M N hMN ↦ compl_subset_compl.2 <| iUnion_mono fun _ ↦
-      iUnion_subset_iUnion_const fun hk ↦ lt_of_lt_of_le hk hMN) ⟨0, measure_ne_top _ _⟩
-  have hempty : ⋂ N, (⋃ k < N, Metric.ball (u k) ρ)ᶜ = ∅ := by
-    rw [← compl_iUnion, compl_empty_iff, eq_univ_iff_forall]
-    intro x
-    obtain ⟨k, hk⟩ := (Metric.denseRange_iff.1 hu) x ρ hρ0
-    exact mem_iUnion.2 ⟨k + 1, mem_iUnion₂.2 ⟨k, Nat.lt_succ_self k, Metric.mem_ball.2 hk⟩⟩
-  simpa only [Function.comp_def, hempty, measure_empty] using hlim
+  simpa only [Metric.eball_ofReal] using
+    tendsto_measure_compl_biUnion_lt_eball μ (.of_forall hu) (ENNReal.ofReal_pos.2 hρ0)
 
 variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
   [TopologicalSpace.SeparableSpace X]

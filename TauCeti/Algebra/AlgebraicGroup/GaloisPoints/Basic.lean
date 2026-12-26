@@ -59,6 +59,10 @@ namespace GaloisPoints
 noncomputable instance : Group (GaloisPoints k A L) :=
   inferInstanceAs (Group (WithConv (A →ₐ[k] L)))
 
+/-- The points of a commutative affine group form a commutative group. -/
+noncomputable instance [Coalgebra.IsCocomm k A] : CommGroup (GaloisPoints k A L) :=
+  inferInstanceAs (CommGroup (WithConv (A →ₐ[k] L)))
+
 instance : TopologicalSpace (GaloisPoints k A L) := ⊥
 
 instance : DiscreteTopology (GaloisPoints k A L) := ⟨rfl⟩

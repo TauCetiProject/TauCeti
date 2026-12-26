@@ -104,9 +104,8 @@ private theorem tangentMatrix_surjective :
   intro X
   let Y := X.val.submatrix finSumFinEquiv.symm finSumFinEquiv.symm
   let d := (GeneralLinear.tangentLieEquivMatrix (R := R) (B := B) (m + m)).symm Y
-  have hd : GeneralLinear.tangentMatrix (m + m) d = Y := by
-    rw [← GeneralLinear.tangentLieEquivMatrix_apply]
-    exact (GeneralLinear.tangentLieEquivMatrix (R := R) (B := B) (m + m)).apply_symm_apply Y
+  have hd : GeneralLinear.tangentMatrix (m + m) d = Y :=
+    GeneralLinear.tangentMatrix_tangentLieEquivMatrix_symm (m + m) Y
   have hmem : d ∈ HopfIdeal.lieSubalgebra (B := B) (definingHopfIdeal R m) := by
     rw [mem_lieSubalgebra_definingHopfIdeal_iff, hd]
     simpa only [Y, Matrix.submatrix_submatrix, Equiv.symm_comp_self,
