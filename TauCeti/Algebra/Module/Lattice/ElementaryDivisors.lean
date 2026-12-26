@@ -352,7 +352,7 @@ theorem lengthIndex_inf_sub_lengthIndex_inf_le_mul {n : ℤ}
         lengthIndex (L ⊓ P.restrictScalars R) (M ⊓ P.restrictScalars R) ≤
       n * (finrank K Q - finrank K P) := by
   obtain ⟨t, π, ht, hπ, -⟩ := exists_units_maximalIdeal_smul_eq R K V
-  have hn := lengthIndex_inf_sub_lengthIndex_inf_le K
+  have hn := lengthIndex_inf_sub_lengthIndex_inf_le_log_ordFrac_mul K
     ((forall_latticeElementaryDivisors_le_iff ht hπ).1 h) hPQ
   rwa [Units.val_zpow_eq_zpow_val, hπ, Ring.log_ordFrac_zpow_of_prime ht.prime] at hn
 

@@ -72,7 +72,7 @@ cardinality. Length also works over a discrete valuation ring with infinite resi
 * `Submodule.Commensurable.lengthIndex_inf_add_lengthIndex_inf`,
   `Submodule.lengthIndex_inf_add_lengthIndex_inf`: the index is additive on the intersections of
   three commensurable submodules, for instance three full lattices, with a submodule.
-* `Submodule.lengthIndex_inf_sub_lengthIndex_inf_le`: if `tA ≤ B`, then
+* `Submodule.lengthIndex_inf_sub_lengthIndex_inf_le_log_ordFrac_mul`: if `tA ≤ B`, then
   `idx(A ⊓ Q, B ⊓ Q) - idx(A ⊓ P, B ⊓ P) ≤ v(t) · (dim Q - dim P)` for subspaces `P ≤ Q`.
 * `Submodule.lengthIndex_inf_le_log_ordFrac_mul_finrank_add`: for every subspace `W` and `t ∈ Kˣ`,
   `idx(A ⊓ W, B ⊓ W) ≤ v(t) · dim W + length ((tA + B) / B)`; with `t = ϖ ^ d` this is
@@ -519,7 +519,7 @@ theorem lengthIndex_inf_add_lengthIndex_inf (A B C : Submodule O V) [A.IsFullLat
 `t A ≤ B`, and for subspaces `P ≤ Q` of `V`, the difference
 `idx(A ⊓ Q, B ⊓ Q) - idx(A ⊓ P, B ⊓ P)` is at most `v(t) · (dim Q - dim P)`, with
 `v = log ∘ Ring.ordFrac O`. -/
-theorem lengthIndex_inf_sub_lengthIndex_inf_le [Nontrivial O] {A B : Submodule O V}
+theorem lengthIndex_inf_sub_lengthIndex_inf_le_log_ordFrac_mul [Nontrivial O] {A B : Submodule O V}
     [A.IsFullLattice K] [B.IsFullLattice K] {t : Kˣ} (h : t • A ≤ B) {P Q : Submodule K V}
     (hPQ : P ≤ Q) :
     lengthIndex (A ⊓ Q.restrictScalars O) (B ⊓ Q.restrictScalars O) -
