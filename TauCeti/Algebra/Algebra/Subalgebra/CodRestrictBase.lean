@@ -55,8 +55,7 @@ theorem algebraMap_codRestrictBase (φ : S →ₐ[R] A) (h : ∀ x, φ x ∈ (�
 /-- **Galois descent for the points of an algebra.** Let `R` be the ring of invariants of the
 automorphisms of `A` over `R`. A point `φ : S → A` comes from a point `S → R` if and only if each
 automorphism fixes it. -/
-theorem exists_ofId_comp_eq_iff {A : Type*} [CommSemiring A] [Algebra R A] [FaithfulSMul R A]
-    [Algebra.IsInvariant R A (A ≃ₐ[R] A)] {φ : S →ₐ[R] A} :
+theorem exists_ofId_comp_eq_iff [Algebra.IsInvariant R A (A ≃ₐ[R] A)] {φ : S →ₐ[R] A} :
     (∃ g : S →ₐ[R] R, (Algebra.ofId R A).comp g = φ) ↔ ∀ σ : A ≃ₐ[R] A, σ • φ = φ := by
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro ⟨g, rfl⟩ σ

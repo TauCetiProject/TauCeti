@@ -56,7 +56,7 @@ variable {k L M : Type*} [Field k] [Field L] [Algebra k L] [AddCommGroup M]
 
 section Points
 
-variable {A : Type*} [CommSemiring A] [Algebra k A] [Algebra L A] [IsScalarTower k L A]
+variable {A : Type*} [Semiring A] [Algebra k A] [Algebra L A] [IsScalarTower k L A]
 
 /-- **The points of the torsor of a crossed cocycle** over an algebra `A` over `L`. The character
 `t` gives the evaluation at `t`. -/
@@ -76,7 +76,7 @@ theorem groupAlgebraTwistedInvariantsPointsEquiv_apply (t : Multiplicative M →
 
 /-- **The points are natural in the value algebra.** Composition with a map `φ` of `L`-algebras
 sends the point of `t` to the point of the image of `t` under `φ`. -/
-theorem comp_groupAlgebraTwistedInvariantsPointsEquiv {B : Type*} [CommSemiring B] [Algebra k B]
+theorem comp_groupAlgebraTwistedInvariantsPointsEquiv {B : Type*} [Semiring B] [Algebra k B]
     [Algebra L B] [IsScalarTower k L B] (φ : A →ₐ[L] B) (t : Multiplicative M →* Aˣ) :
     (φ.restrictScalars k).comp (groupAlgebraTwistedInvariantsPointsEquiv c t) =
       groupAlgebraTwistedInvariantsPointsEquiv c ((Units.map (φ : A →* B)).comp t) := by
@@ -94,7 +94,8 @@ theorem groupAlgebraTwistedInvariantsPointsEquiv_symm_apply
 
 /-- **The right action on the points.** The point of `t` and the point `s` of the group, composed
 with the coaction, give the point of `t * s`. -/
-theorem lift_coact_groupAlgebraTwistedInvariantsPointsEquiv (t s : Multiplicative M →* Aˣ)
+theorem lift_coact_groupAlgebraTwistedInvariantsPointsEquiv {A : Type*} [CommSemiring A]
+    [Algebra k A] [Algebra L A] [IsScalarTower k L A] (t s : Multiplicative M →* Aˣ)
     (x : groupAlgebraTwistedInvariants c) :
     Algebra.TensorProduct.lift (groupAlgebraTwistedInvariantsPointsEquiv c t)
         (((DiagonalizableGroup.point (R := L) s).restrictScalars k).comp
