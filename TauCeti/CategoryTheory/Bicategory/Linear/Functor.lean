@@ -27,7 +27,9 @@ characterized.
   `R`-linear.
 * `CategoryTheory.PrelaxFunctor.mapMat_ F a b`: the action of a locally additive `F` on matrices of
   `2`-morphisms, between the additive envelopes `Mat_` of the hom-categories; it expresses that
-  a linear `2`-functor sends a matrix of `2`-morphisms to an isomorphism.
+  a linear `2`-functor sends a matrix of `2`-morphisms to an isomorphism. When the hom-categories of
+  the target have finite biproducts, this is invertibility between the biproducts
+  (`CategoryTheory.PrelaxFunctor.isIso_mapMat_map_iff`).
 
 ## References
 
@@ -104,6 +106,23 @@ it applies `F.map` to each `1`-morphism of a finite family and `F.map₂` to eac
 abbrev mapMat_ (F : PrelaxFunctor B C) [F.LocallyAdditive] (a b : B) :
     Mat_ (a ⟶ b) ⥤ Mat_ (F.obj a ⟶ F.obj b) :=
   (F.mapFunctor a b).mapMatOfUniverse
+
+omit R [∀ a b : B, Linear R (a ⟶ b)] in
+/-- The identity acts on matrices of `2`-morphisms as the identity. -/
+@[simp]
+theorem mapMat_id_map {a b : B} {M N : Mat_ (a ⟶ b)} (η : M ⟶ N) :
+    ((PrelaxFunctor.id B).mapMat_ a b).map η = η :=
+  Functor.mapMatOfUniverse_id_map η
+
+omit R [∀ a b : B, Linear R (a ⟶ b)] [∀ a b : C, Linear R (a ⟶ b)] in
+/-- If the target hom-category has finite biproducts, a locally additive functor sends a matrix of
+`2`-morphisms to an isomorphism of the additive envelope exactly when it sends it to an isomorphism
+between the biproducts. -/
+theorem isIso_mapMat_map_iff (F : PrelaxFunctor B C) [F.LocallyAdditive] {a b : B}
+    [Limits.HasFiniteBiproducts (F.obj a ⟶ F.obj b)] {M N : Mat_ (a ⟶ b)} (η : M ⟶ N) :
+    IsIso ((F.mapMat_ a b).map η) ↔
+      IsIso (Limits.biproduct.matrix fun i j ↦ F.map₂ (η i j)) :=
+  (F.mapFunctor a b).isIso_mapMatOfUniverse_map_iff η
 
 omit R [∀ a b : B, Linear R (a ⟶ b)] [∀ a b : C, Linear R (a ⟶ b)]
   [∀ a b : D, Linear R (a ⟶ b)] in

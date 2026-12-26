@@ -58,6 +58,8 @@ corresponding equivalence for contravariant additive functors.
   an inverse equivalence.
 * `CategoryTheory.Functor.mapMatOfUniverse`: the entrywise action `Mat_ C ⥤ Mat_ D` of an additive
   functor `C ⥤ D`, with independent universes for `C` and `D`.
+* `CategoryTheory.Functor.isIso_mapMatOfUniverse_map_iff`: if `D` has finite biproducts, the image
+  of a matrix is invertible in `Mat_ D` exactly when it is invertible as a morphism of biproducts.
 * `CategoryTheory.Functor.liftToBiproducts`: the extension of an additive functor to matrices.
 * `CategoryTheory.Functor.embeddingLiftToBiproductsIso`: the restriction of the extension to
   one-term families recovers the original functor.
@@ -73,10 +75,10 @@ corresponding equivalence for contravariant additive functors.
 * `CategoryTheory.Mat_.opFunctor`: transposition gives an equivalence from the opposite
   matrix category to the matrix category of the opposite.
 
-The file also records the entries of the zero matrix (`Mat_.zero_apply`), of finite sums of
-matrices (`Mat_.sum_apply`) and of the one-by-one matrices `(Mat_.embedding C).map f`
-(`Mat_.embedding_map_apply`), with the indices typed as those of the one-term families
-`(Mat_.embedding C).obj X`, whose index types are singletons.
+The file also records the entries of the zero matrix (`Mat_.zero_apply`), of differences
+(`Mat_.sub_apply`) and finite sums (`Mat_.sum_apply`) of matrices, and of the one-by-one matrices
+`(Mat_.embedding C).map f` (`Mat_.embedding_map_apply`), with the indices typed as those of the
+one-term families `(Mat_.embedding C).obj X`, whose index types are singletons.
 
 `CategoryTheory.Mat_.ext_hom_app` gives the components of the isomorphism `Mat_.ext α` of
 additive functors out of `Mat_ C`.
@@ -101,6 +103,11 @@ variable {C : Type u} [Category.{v} C] [Preadditive C]
 
 @[simp]
 theorem zero_apply {M N : Mat_ C} (i : M.ι) (j : N.ι) : (0 : M ⟶ N) i j = 0 := rfl
+
+/-- The entries of a difference of matrices are the differences of the entries. -/
+@[simp]
+theorem sub_apply {M N : Mat_ C} (f g : M ⟶ N) (i : M.ι) (j : N.ι) :
+    (f - g) i j = f i j - g i j := rfl
 
 /-- A one-term family is indexed by a singleton. -/
 instance (X : C) : Unique ((embedding C).obj X).ι := inferInstanceAs (Unique PUnit)
@@ -527,6 +534,12 @@ instance mapMatOfUniverse_additive (F : C ⥤ D) [F.Additive] : F.mapMatOfUniver
     ext i j
     exact F.map_add (f := f i j) (g := g i j)
 
+/-- The identity functor acts on matrices as the identity. -/
+@[simp]
+theorem mapMatOfUniverse_id_map {M N : Mat_ C} (f : M ⟶ N) :
+    (𝟭 C).mapMatOfUniverse.map f = f :=
+  rfl
+
 /-- A composite of additive functors acts on matrices by the composite of the actions. -/
 @[simp]
 theorem mapMatOfUniverse_comp_map (F : C ⥤ D) [F.Additive] (G : D ⥤ E) [G.Additive]
@@ -652,6 +665,17 @@ theorem FullyFaithful.liftToBiproducts_preimage_apply {F : C ⥤ E} [F.Additive]
     (i : X.ι) (j : Y.ι) :
     hF.liftToBiproducts.preimage f i j = hF.preimage (biproduct.components
       ((F.liftToBiproductsObjIso X).inv ≫ f ≫ (F.liftToBiproductsObjIso Y).hom) i j) := (rfl)
+
+/-- If the target of an additive functor `F` has finite biproducts, the image of a matrix under `F`
+is an isomorphism of the matrix category exactly when it is an isomorphism between the
+biproducts. -/
+theorem isIso_mapMatOfUniverse_map_iff (F : C ⥤ E) [F.Additive] {X Y : Mat_ C} (f : X ⟶ Y) :
+    IsIso (F.mapMatOfUniverse.map f) ↔ IsIso (biproduct.matrix fun i j ↦ F.map (f i j)) := by
+  -- The extension of the identity functor of `E` to matrices is fully faithful, and sends a matrix
+  -- to the corresponding morphism of biproducts.
+  have := (FullyFaithful.id E).liftToBiproducts.full
+  have := (FullyFaithful.id E).liftToBiproducts.faithful
+  exact (isIso_iff_of_reflects_iso (F.mapMatOfUniverse.map f) (𝟭 E).liftToBiproducts).symm
 
 /-- A transformation from the restriction of an additive functor induces a transformation
 to the biproduct lift by applying its components to each summand. -/
