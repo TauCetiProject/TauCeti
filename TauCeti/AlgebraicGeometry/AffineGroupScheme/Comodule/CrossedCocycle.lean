@@ -17,9 +17,9 @@ import TauCeti.GroupTheory.CrossedCocycle.Restriction.CoordinateRing
 # Closed gauge orbits of crossed cocycles and of tuples
 
 Let a monoid `Q` act on a group functor `N` on commutative algebras over a commutative ring `k`
-that preserves injective maps, for example the points of an affine group `Spec K`. Let `Spec H` be an
-affine group with a homomorphism `ν` to `N`. The main case is `H = K` and `ν` the identity. For
-a homomorphism `θ : Δ →* Q`, the group `Spec H` acts by gauge transformations on the scheme of the
+that preserves injective maps, for example the points of an affine group `Spec K`.
+Let `Spec H` be an affine group with a homomorphism `ν` to `N`. The main case is `H = K` and `ν`
+the identity. For a homomorphism `θ : Δ →* Q`, the group `Spec H` acts by gauge transformations on the scheme of the
 crossed cocycles of `Δ` with values in `N`.
 
 Let `f : Δ →* Δ'` be a surjective homomorphism over `Q`. The restriction along `f` is an equivariant

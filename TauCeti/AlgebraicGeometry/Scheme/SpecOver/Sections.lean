@@ -101,6 +101,8 @@ lemma comp_algSpec_map_eq_of_comp_eq {A A' : CommAlgCat.{u} R} {t : A ⟶ A'} {p
     rw [hx, ← Category.assoc, hx']
     exact ((algSpec (CommRingCat.of R)).map_comp _ _).symm.trans
       (congrArg (fun q : A ⟶ .of R R ↦ (algSpec (CommRingCat.of R)).map q.op) h)
+  -- Instance search does not find Mathlib's `braidedAlgSpec` at the base `CommRingCat.of R`.
+  let : (algSpec (CommRingCat.of R)).Braided := braidedAlgSpec
   let e := Functor.Monoidal.εIso (algSpec (CommRingCat.of R))
   rw [toUnit_unique (toUnit _) e.inv] at hm
   exact (cancel_epi e.inv).1 hm
