@@ -20,7 +20,8 @@ An affine map between modules is both convex and concave on any convex set (`Aff
 `AffineMap.concaveOn`), complementing `LinearMap.convexOn` and `LinearMap.concaveOn`. Moreover, an
 injective affine pullback preserves strict convexity (`StrictConvexOn.comp_affineMap_of_injective`);
 this is used to restrict a strictly convex function to a line before applying the strict tangent
-inequality.
+inequality. The restriction `t ↦ f (x + t • v)` of a convex function to a line is convex
+(`ConvexOn.comp_add_smul`).
 
 The contact set of an affine minorant of a convex function is convex
 (`ConvexOn.convex_contact`). A function with a strictly supporting plane at every point of a convex
@@ -136,6 +137,16 @@ theorem StrictConvexOn.comp_affineMap_of_injective
   refine ⟨hv.1.affine_preimage A, fun a ha b hb hab p q hp hq hpq => ?_⟩
   simp only [Function.comp_apply, Convex.combo_affine_apply hpq]
   exact hv.2 ha hb (fun h => hab (hA h)) hp hq hpq
+
+/-- The restriction `t ↦ f (x + t • v)` of a convex function to a line is convex. -/
+theorem ConvexOn.comp_add_smul {𝕜 E β : Type*} [Field 𝕜] [LinearOrder 𝕜] [AddCommGroup E]
+    [Module 𝕜 E] [AddCommMonoid β] [PartialOrder β] [SMul 𝕜 β] {s : Set E} {f : E → β}
+    (hf : ConvexOn 𝕜 s f) (x v : E) :
+    ConvexOn 𝕜 ((fun t : 𝕜 ↦ x + t • v) ⁻¹' s) fun t ↦ f (x + t • v) := by
+  have hline : ⇑(AffineMap.lineMap x (x + v) : 𝕜 →ᵃ[𝕜] E) = fun t ↦ x + t • v := by
+    ext t
+    rw [AffineMap.lineMap_apply_module', add_sub_cancel_left, add_comm]
+  simpa only [hline, Function.comp_def] using hf.comp_affineMap (AffineMap.lineMap x (x + v))
 
 /-- A strictly convex function takes each value at most twice: if `f x = f y = c` with `x < y`,
 then every `z` with `f z = c` is `x` or `y`. -/
