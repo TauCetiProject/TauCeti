@@ -18,9 +18,6 @@ finite-measure cells use the values weighted by the `r`-th roots of the cell mas
 simple function given as an `L^r` class, it suffices to bound the integrals against the scalar
 `L^{r'}` unit ball in the lattice order.
 
-For `r ≥ 2q`, the multiplier is at most `3C`. This uniform estimate lets one use the lattice
-moment of a sign sum at `2q` to bound its Bochner moment, as in the Khintchine–Maurey inequality.
-
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
@@ -38,17 +35,6 @@ variable {α ι E : Type*} [MeasurableSpace α] [Fintype ι] [NormedAddCommGroup
   {q r : ℝ} {C : ℝ≥0} {u : E}
 
 namespace TauCeti.LatticePower
-
-/-- At every exponent at least twice the cotype exponent, the lattice concavity constant
-is at most three times the cotype constant. -/
-theorem norm_toLp_le_three_mul_of_cot_le {x : ι → E} (h : LatticePower (.ofReal r) x u)
-    (hν : ∀ᵐ z ∂ν, ‖z‖ ≤ 1) (hq : 1 ≤ q) (hr : 2 * q ≤ r)
-    (hC : TypeCotype.cot E ν (.ofReal q) (.ofReal q) ≤ C) :
-    ‖WithLp.toLp (.ofReal r) x‖ ≤ 3 * C * ‖u‖ := by
-  refine (h.norm_toLp_le_of_cot_le hν hq (by linarith) hC).trans ?_
-  rw [mul_right_comm _ (C : ℝ)]
-  gcongr
-  exact rpow_mul_lorentzEmbeddingConstant_le_three hq hr
 
 /-- **Lattice concavity on disjoint cells.** Weighting each value by the `r`-th root of its
 cell mass gives the lattice power sum controlling the norm of the simple function. -/

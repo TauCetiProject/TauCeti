@@ -9,7 +9,6 @@ public import TauCeti.MeasureTheory.Function.Lp.Indicator
 public import TauCeti.MeasureTheory.Function.Lp.PiLp
 import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.Data.ENNReal.Holder
-import TauCeti.MeasureTheory.Function.Lp.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 
@@ -42,10 +41,9 @@ theorem setIntegral_sum_indicatorConstLp (hA : ∀ i, MeasurableSet (A i))
     ∫ a in A i, (∑ j, indicatorConstLp q (hA j) (hμ j) (x j)) a ∂μ = μ.real (A i) • x i := by
   rw [← setIntegral_const]
   refine integral_congr_ae ?_
-  filter_upwards [ae_restrict_mem (hA i), ae_restrict_of_ae (Lp.coeFn_finsetSum_toLp
-    (s := Finset.univ) fun j ↦ memLp_indicator_const q (hA j).nullMeasurableSet (x j)
-      (.inr (hμ j)))] with a ha hs
-  simp only [indicatorConstLp, hs]
+  filter_upwards [ae_restrict_mem (hA i), ae_restrict_of_ae
+    (coeFn_finsetSum_indicatorConstLp (p := q) Finset.univ hA hμ x)] with a ha hs
+  rw [hs]
   exact Finset.sum_indicator_apply_of_mem (hd.set_pairwise _) (Finset.mem_univ i) ha
     (fun j _ ↦ x j)
 
@@ -98,9 +96,8 @@ theorem integral_smul_sum_indicatorConstLp {𝕜 : Type*} [RCLike 𝕜] [NormedS
       ∑ i, (∫ a in A i, g a ∂μ) • x i := by
   have he : (fun a ↦ g a • (∑ i, indicatorConstLp p (hA i) (hμ i) (x i)) a) =ᵐ[μ]
       fun a ↦ ∑ i, (A i).indicator (fun z ↦ g z • x i) a := by
-    filter_upwards [Lp.coeFn_finsetSum_toLp (s := Finset.univ) fun i ↦
-      memLp_indicator_const p (hA i).nullMeasurableSet (x i) (.inr (hμ i))] with a hs
-    simp only [indicatorConstLp, hs, Finset.smul_sum, Set.indicator_smul_apply]
+    filter_upwards [coeFn_finsetSum_indicatorConstLp (p := p) Finset.univ hA hμ x] with a hs
+    simp only [hs, Finset.smul_sum, Set.indicator_smul_apply]
   rw [integral_congr_ae he, integral_finsetSum _ (fun i _ ↦
     (integrable_indicator_iff (hA i)).mpr ((hg i).smul_const (x i)))]
   exact Finset.sum_congr rfl fun i _ ↦ by rw [integral_indicator (hA i), integral_smul_const]
