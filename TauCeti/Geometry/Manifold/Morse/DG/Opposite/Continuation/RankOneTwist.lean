@@ -111,6 +111,10 @@ noncomputable def dgMorseComplexNegTwistedContinuationHom (𝓕 : DGLocalSystem.
         (fun x ↦ (hθ₀ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
         (neg_apply_ne_of_forall_criticalPoints_ne hc₀)
         (hX₀.negMorseRankOneTwist hf₀ hdense₀ hθ₀ hc₀ L S₀) 𝓕 :=
+  -- The continuation map along `ContinuousMap.id M` has source complex at `θ.comp (.id M)`, and its
+  -- source twist `continuationRankOneTwist` is `negMorseRankOneTwist` at `θ.comp (.id M)`. Since
+  -- `θ.comp (ContinuousMap.id M)` is `θ` by definition (structure eta), this body has the declared
+  -- type and the ascription `θ (ContinuousMap.id M x) = y₀` below is `hθ₁` as stated.
   (hX₁.neg hf₁).dgMorseComplexContinuationHom (.id M) (hX₀.neg hf₀) (h₁.neg hf₁) (h₀.neg hf₀)
     hf₁.neg hf₀.neg _ _ _ _
     (fun x ↦ (hθ₁ (Set.equivOfEq criticalPoints_neg x) : θ (ContinuousMap.id M x) = y₀)) _
@@ -154,6 +158,9 @@ theorem dgMorseComplexTensorIso_hom_comp_dgMorseComplexNegTwistedContinuationHom
           (hX₀.negMorseContinuationChainSystem hX₁ hf₀ hf₁ hc₀ hc₁ C) (L.tensor.obj 𝓕) ≫
         ((hX₀.neg hf₀).dgMorseComplexTensorIso hf₀.neg _ _ _
           (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) L 𝓕).hom :=
+  -- The untwisted lemma is stated with `dgMorseComplexTensorIso` at `θ.comp (.id M)`; this is the
+  -- one at `θ` by definition, and the twisted map unfolds to its body, so the statement is applied
+  -- as a term rather than rewritten.
   ((hX₁.neg hf₁).dgMorseComplexContinuationHom_comp_dgMorseComplexTensorIso_hom (.id M)
     (hX₀.neg hf₀) (h₁.neg hf₁) (h₀.neg hf₀) hf₁.neg hf₀.neg _ _ _ _ _ _ L _ 𝓕).symm
 
@@ -180,6 +187,8 @@ theorem dgMorseComplexNegTwistedContinuationHom_comp_dgMorseComplexTensorIso_inv
           (fun x ↦ (hθ₁ (Set.equivOfEq criticalPoints_neg x) : θ (ContinuousMap.id M x) = y₀))
           (fun x ↦ (hθ₀ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
           (hX₀.negMorseContinuationChainSystem hX₁ hf₀ hf₁ hc₀ hc₁ C) (L.tensor.obj 𝓕) :=
+  -- As above: `θ.comp (ContinuousMap.id M)` is `θ` by definition, so the untwisted lemma at
+  -- `θ.comp (.id M)` is applied as a term rather than rewritten.
   ((hX₁.neg hf₁).dgMorseComplexTensorIso_inv_comp_dgMorseComplexContinuationHom (.id M)
     (hX₀.neg hf₀) (h₁.neg hf₁) (h₀.neg hf₀) hf₁.neg hf₀.neg _ _ _ _ _ _ L _ 𝓕).symm
 
@@ -207,6 +216,8 @@ theorem dgMorseComplexNegTwistedContinuationHom_naturality {𝓕 𝓖 : DGLocalS
         (fun x ↦ (hθ₀ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
         (neg_apply_ne_of_forall_criticalPoints_ne hc₀)
         (hX₀.negMorseRankOneTwist hf₀ hdense₀ hθ₀ hc₀ L S₀)).map ψ :=
+  -- The untwisted naturality is stated with `dgMorseComplexFunctor` at `θ.comp (.id M)` on the
+  -- source side; as `θ.comp (ContinuousMap.id M)` is `θ` by definition, it is applied as a term.
   (hX₁.neg hf₁).dgMorseComplexContinuationHom_naturality (.id M) (hX₀.neg hf₀) (h₁.neg hf₁)
     (h₀.neg hf₀) hf₁.neg hf₀.neg _ _ _ _ _ _ _ ψ
 
