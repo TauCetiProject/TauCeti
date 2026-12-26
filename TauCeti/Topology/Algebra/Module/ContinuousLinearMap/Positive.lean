@@ -5,17 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Positive
 
 /-!
-# Domain restriction of positive continuous linear maps
+# Extensionality on a basis and domain restriction of positive continuous linear maps
 
-This file supplements `Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Positive` with domain
-restriction to additive `R`-subobjects `s` (`Submodule`, `StarSubalgebra`,
-`NonUnitalStarSubalgebra`).
+This file supplements `Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Positive` with
+extensionality on a basis and with domain restriction to additive `R`-subobjects `s` (`Submodule`,
+`StarSubalgebra`, `NonUnitalStarSubalgebra`).
 
 ## Main definitions and results
 
+* `PositiveContinuousLinearMap.ext_basis`: maps which agree on a basis are equal.
 * `PositiveContinuousLinearMap.domRestrict`: restrict the domain of `f : E₁ →P[R] E₂` to an
   additive `R`-subobject `s` (`PositiveContinuousLinearMap.domRestrict_apply`).
 * `PositiveContinuousLinearMap.comp_ofClass_eq_domRestrict`: composing `f` with a bundled inclusion
@@ -25,6 +27,13 @@ restriction to additive `R`-subobjects `s` (`Submodule`, `StarSubalgebra`,
 public section
 
 namespace PositiveContinuousLinearMap
+
+/-- Two positive continuous linear maps which agree on a basis are equal. -/
+theorem ext_basis {R E F ι : Type*} [Semiring R]
+    [AddCommMonoid E] [PartialOrder E] [TopologicalSpace E] [Module R E]
+    [AddCommMonoid F] [PartialOrder F] [TopologicalSpace F] [Module R F]
+    (b : Module.Basis ι R E) {f g : E →P[R] F} (h : ∀ i, f (b i) = g (b i)) : f = g :=
+  ext <| LinearMap.congr_fun <| b.ext (f₁ := (f : E →ₗ[R] F)) (f₂ := (g : E →ₗ[R] F)) h
 
 variable {R E₁ E₂ M : Type*} [Semiring R]
   [AddCommMonoid E₁] [PartialOrder E₁] [Module R E₁] [TopologicalSpace E₁]

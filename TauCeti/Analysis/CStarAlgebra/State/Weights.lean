@@ -23,7 +23,6 @@ weights are positive, and it is a state exactly when they have sum `1`.
 * `OrthogonalIdempotents.nonneg_iff_basis_repr_nonneg`: an element is nonnegative exactly when its
   coordinates are;
 * `PositiveContinuousLinearMap.ofWeights`: the positive functional with given nonnegative weights;
-* `PositiveContinuousLinearMap.ext_basis`: positive functionals with equal weights are equal;
 * `PositiveContinuousLinearMap.eq_ofWeights`: every positive functional is given by its weights;
 * `PositiveContinuousLinearMap.isFaithfulTrace_iff_forall_basis_pos`: faithfulness is positivity of
   the weights;
@@ -59,13 +58,6 @@ theorem OrthogonalIdempotents.nonneg_iff_basis_repr_nonneg [Finite ι]
     exact Finset.sum_nonneg fun i _ ↦ smul_nonneg (h i) (hnonneg i)
 
 namespace PositiveContinuousLinearMap
-
-/-- Two positive continuous linear maps which agree on a basis are equal. -/
-theorem ext_basis {R E F ι : Type*} [Semiring R]
-    [AddCommMonoid E] [PartialOrder E] [TopologicalSpace E] [Module R E]
-    [AddCommMonoid F] [PartialOrder F] [TopologicalSpace F] [Module R F]
-    (b : Basis ι R E) {f g : E →P[R] F} (h : ∀ i, f (b i) = g (b i)) : f = g :=
-  ext <| LinearMap.congr_fun <| b.ext (f₁ := (f : E →ₗ[R] F)) (f₂ := (g : E →ₗ[R] F)) h
 
 section OfWeights
 
