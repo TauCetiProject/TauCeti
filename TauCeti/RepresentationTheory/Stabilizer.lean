@@ -17,6 +17,7 @@ import Mathlib.Data.Set.Pointwise.Support
 import Mathlib.LinearAlgebra.FixedSubmodule
 import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 import Mathlib.RepresentationTheory.Rep.Basic
+import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.RepresentationTheory.Quotient
 
 /-!
@@ -111,6 +112,8 @@ equals `ρ.stabilizer v` for a single general-position vector `v ∈ U`, via sub
   to any subgroup, are the whole module.
 * `Representation.le_stabilizer_ofMulAction`
 * `Representation.le_stabilizer_dual`
+* `Representation.apply_out_mk_of_le_stabilizer`: for a subgroup `H` fixing `v`, the vector `ρ g v`
+  is the value at the chosen representative of `g H`.
 * `Representation.orbitMap_smul`, `Representation.orbitMap_injective`,
   `Representation.range_orbitMap`, `Representation.range_orbitMap_eq_of_mem_range`,
   `Representation.range_orbitMap_eq_singleton_of_forall`,
@@ -594,6 +597,14 @@ theorem range_orbitMap_eq_of_mem_range {w : V} (hw : w ∈ Set.range (ρ.orbitMa
   -- `ρ h (ρ g v) = ρ (h g) v`, and `ρ h v = ρ (h g⁻¹) (ρ g v)`.
   refine Set.ext fun u ↦ ⟨fun ⟨h, hh⟩ ↦ ⟨h * g, ?_⟩, fun ⟨h, hh⟩ ↦ ⟨h * g⁻¹, ?_⟩⟩ <;>
     rw [← hh] <;> simp [← mul_apply_eq_comp, ← map_mul]
+
+variable {v} in
+/-- For a subgroup `H` fixing `v`, the vector `ρ g v` can be computed at the chosen representative
+of the coset `g H`. -/
+theorem apply_out_mk_of_le_stabilizer {H : Subgroup G} (hv : H ≤ ρ.stabilizer v) (g : G) :
+    ρ (g : G ⧸ H).out v = ρ g v :=
+  QuotientGroup.apply_out_mk (f := fun x ↦ ρ x v) (fun x k hk ↦ by
+    rw [map_mul, mul_apply_eq_comp, mem_stabilizer.1 (hv hk)]) g
 
 /-- The sum over the orbit of `v` is the sum over the cosets of its stabilizer. -/
 theorem finsum_mem_range_eq_finsum_out :

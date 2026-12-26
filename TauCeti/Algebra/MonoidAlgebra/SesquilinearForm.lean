@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.LinearMap.Star
 public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Order.Star.Basic
+import Mathlib.Algebra.Star.BigOperators
 
 /-!
 # The sesquilinear form on a monoid algebra with orthonormal basis
@@ -58,17 +59,8 @@ theorem sesqForm_single_right (f' : R[X]) (x : X) (r : R) :
 @[simp]
 theorem star_sesqForm (f' f : R[X]) : star (sesqForm f' f) = sesqForm f f' := by
   classical
-  induction f using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add f g hf hg => simp [hf, hg]
-  | single x r =>
-    induction f' using MonoidAlgebra.induction_linear with
-    | zero => simp
-    | add f g hf hg => simp only [map_add, LinearMap.add_apply, star_add, hf, hg]
-    | single y s =>
-      by_cases h : x = y
-      · subst h; simp [mul_comm]
-      · simp [h, Ne.symm h]
+  rw [sesqForm_apply, sesqForm_apply, star_finsuppSum]
+  exact Finsupp.sum_congr_of_eq_on_union (by simp [mul_comm]) (by simp) (by simp)
 
 @[simp]
 theorem sesqForm_single_left (x : X) (r : R) (f : R[X]) :

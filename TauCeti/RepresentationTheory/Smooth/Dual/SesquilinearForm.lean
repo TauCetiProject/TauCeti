@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.OfMulAction.SesquilinearForm
 public import TauCeti.RepresentationTheory.Smooth.Dual.Basic
+import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 import TauCeti.RepresentationTheory.Smooth.Dual.Invariants
 
 /-!
@@ -34,6 +35,7 @@ public section
 
 open Function Module
 open MonoidAlgebra (sesqForm sesqForm_self_eq_zero)
+open scoped MonoidAlgebra
 
 namespace Representation
 
@@ -51,19 +53,11 @@ theorem exists_sesqForm_eq_of_injective [IsSmooth ρ] {X : Type*} [MulAction G X
     {l : Dual 𝕜 V} (hl : (K : Subgroup G) ≤ ρ.dual.stabilizer l) :
     ∃ v, (K : Subgroup G) ≤ ρ.stabilizer v ∧ ∀ w, sesqForm (i v) (i w) = l w := by
   let F := invariants (ρ.comp (K : Subgroup G).subtype)
-  let Ψ : F →ₗ⋆[𝕜] Dual 𝕜 F :=
-    (LinearMap.lcomp 𝕜 𝕜 (i.toLinearMap ∘ₗ F.subtype)).comp
-      (sesqForm.comp (i.toLinearMap ∘ₗ F.subtype))
-  have hΨ (u w : F) : Ψ u w = sesqForm (i u) (i w) := rfl
-  -- The form is definite, so no nonzero vector is orthogonal to all of `F`.
-  have hbot : (LinearMap.range Ψ).dualCoannihilator = ⊥ := by
-    refine (Submodule.eq_bot_iff _).2 fun w hw ↦ Subtype.ext (hi ?_)
-    have h := (Submodule.mem_dualCoannihilator _).1 hw (Ψ w) ⟨w, rfl⟩
-    simpa using sesqForm_self_eq_zero.1 ((hΨ w w).symm.trans h)
-  have htop : LinearMap.range Ψ = ⊤ := by
-    rw [← Subspace.dualCoannihilator_dualAnnihilator_eq (W := LinearMap.range Ψ), hbot,
-      Submodule.dualAnnihilator_bot]
-  obtain ⟨u, hu⟩ := LinearMap.range_eq_top.1 htop (l ∘ₗ F.subtype)
+  let j : F →ₗ[𝕜] 𝕜[X] := i.toLinearMap ∘ₗ F.subtype
+  have hj : Injective j := hi.comp F.injective_subtype
+  -- The form is definite on `F`, so each linear form on `F` is the pairing with a vector of `F`.
+  obtain ⟨u, hu⟩ := (LinearMap.bijective_of_apply_self_ne_zero (B := (sesqForm.comp j).compl₂ j)
+    fun x hx h ↦ hx ((map_eq_zero_iff j hj).1 (sesqForm_self_eq_zero.1 h))).2 (l ∘ₗ F.subtype)
   refine ⟨u, fun k hk ↦ mem_stabilizer.2 (u.property ⟨k, hk⟩), fun w ↦ ?_⟩
   -- Both sides are fixed by `K`, so it suffices to compare them on `F`.
   have : CharZero 𝕜 := AddMonoidWithOne.toCharZero
@@ -72,20 +66,18 @@ theorem exists_sesqForm_eq_of_injective [IsSmooth ρ] {X : Type*} [MulAction G X
   have hm : (K : Subgroup G) ≤ ρ.dual.stabilizer (sesqForm (i u) ∘ₗ i.toLinearMap) :=
     fun k hk ↦ mem_stabilizer.2 <| LinearMap.ext fun x ↦ by
       rw [dual_apply, Dual.transpose_apply]
-      change sesqForm (i u) (i (ρ k⁻¹ x)) = sesqForm (i u) (i x)
+      simp only [LinearMap.comp_apply, IntertwiningMap.toLinearMap_apply]
       have hu' : ρ k⁻¹ u = u := u.property ⟨k⁻¹, inv_mem hk⟩
       calc
         sesqForm (i u) (i (ρ k⁻¹ x)) = sesqForm (i (ρ k⁻¹ u)) (i (ρ k⁻¹ x)) := by rw [hu']
         _ = sesqForm (i u) (i x) := by simp only [i.isIntertwining, sesqForm_ofMulAction]
-  let fixed (f : Dual 𝕜 V) (hf : (K : Subgroup G) ≤ ρ.dual.stabilizer f) :
-      invariants (V := ρ.dual.smoothVectors.toSubmodule)
-        (ρ.smoothDual.comp (K : Subgroup G).subtype) :=
-    ⟨⟨f, mem_smoothVectors_iff_exists_openSubgroup.2 ⟨K, hf⟩⟩,
-      fun k ↦ Subtype.ext (mem_stabilizer.1 (hf k.property))⟩
-  have h : fixed _ hm = fixed l hl := (ρ.smoothDualInvariantsEquiv K hK).injective <|
-    LinearMap.ext fun x ↦ by
-      rw [smoothDualInvariantsEquiv_apply, smoothDualInvariantsEquiv_apply]
+  let e := ρ.dual.smoothVectorsInvariantsEquiv K
+  have h : e.symm ⟨_, mem_invariants_comp_subtype_iff.2 hm⟩ =
+      e.symm ⟨l, mem_invariants_comp_subtype_iff.2 hl⟩ :=
+    (ρ.smoothDualInvariantsEquiv K hK).injective <| LinearMap.ext fun x ↦ by
+      rw [smoothDualInvariantsEquiv_apply, smoothDualInvariantsEquiv_apply,
+        smoothVectorsInvariantsEquiv_symm_apply, smoothVectorsInvariantsEquiv_symm_apply]
       exact LinearMap.congr_fun hu x
-  exact LinearMap.congr_fun (congrArg (fun f ↦ f.val.val) h) w
+  exact LinearMap.congr_fun (congrArg Subtype.val (e.symm.injective h)) w
 
 end Representation

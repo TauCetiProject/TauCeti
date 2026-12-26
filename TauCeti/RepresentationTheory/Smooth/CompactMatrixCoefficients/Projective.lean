@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Star.Basic
 public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients
 public import TauCeti.RepresentationTheory.Smooth.Projective
+import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 import TauCeti.RepresentationTheory.Smooth.Dual.Annihilator
 import TauCeti.RepresentationTheory.Smooth.Dual.Exact
 import TauCeti.RepresentationTheory.Smooth.Dual.SesquilinearForm
@@ -17,9 +18,10 @@ import TauCeti.RepresentationTheory.Smooth.Dual.SesquilinearForm
 
 Let `𝕜` be a star-ordered field, for instance `ℚ`, `ℝ` or `ℂ` (for `ℂ` with the order of the scope
 `ComplexOrder`), and let `ρ` be an irreducible smooth representation over `𝕜` of a topological group
-`G` with compactly supported matrix coefficients. For a compact open subgroup `K` and a linear form
-`l ≠ 0` fixed by `K`, the matrix coefficients of `l` give an intertwining map from `ρ` to the
-permutation representation on `G ⧸ K` (`Representation.cosetMatrixCoefficient`).
+`G` with compactly supported matrix coefficients. For an open subgroup `K` and a linear form `l ≠ 0`
+fixed by `K`, the subgroup `K` is compact, and the matrix coefficients of `l` give an intertwining
+map from `ρ` to the permutation representation on `G ⧸ K`
+(`Representation.cosetMatrixCoefficient`).
 
 This map has a left inverse `[g K] ↦ ρ(g) v` for a suitable vector `v` fixed by `K`. So `ρ` is a
 direct summand of the permutation representation on `G ⧸ K`, which is projective. The smooth dual of
@@ -49,20 +51,22 @@ open scoped MonoidAlgebra
 namespace Representation
 
 variable {𝕜 G V : Type*} [Field 𝕜] [StarRing 𝕜] [PartialOrder 𝕜] [StarOrderedRing 𝕜]
-  [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G] [ContinuousInv G]
+  [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
   [AddCommGroup V] [Module 𝕜 V] {ρ : Representation 𝕜 G V}
 
 /-- **An irreducible compact representation splits off a permutation representation.** Over a
 star-ordered field, for instance `ℚ`, `ℝ` or `ℂ`, let `ρ` be irreducible with compactly supported
-matrix coefficients, and let `l ≠ 0` be a linear form fixed by the compact open subgroup `K`. Then
-there is a vector `v` fixed by `K` such that `[g K] ↦ ρ g v` is a left inverse of the map given by
-the matrix coefficients of `l`. -/
+matrix coefficients, and let `l ≠ 0` be a linear form fixed by the open subgroup `K`. Then there is
+a vector `v` fixed by `K` such that `[g K] ↦ ρ g v` is a left inverse of the map given by the matrix
+coefficients of `l`. The subgroup `K` is then compact
+(`Representation.HasCompactMatrixCoefficients.isCompact_of_le_stabilizer_dual`). -/
 theorem exists_cosetLift_comp_cosetMatrixCoefficient_eq_id [HasCompactMatrixCoefficients ρ]
-    [ρ.IsIrreducible] (K : OpenSubgroup G) (hK : IsCompact (K : Set G))
+    [ρ.IsIrreducible] (K : OpenSubgroup G)
     {l : Dual 𝕜 V} (hl : (K : Subgroup G) ≤ ρ.dual.stabilizer l) (hl0 : l ≠ 0) :
     ∃ (v : V) (hv : (K : Subgroup G) ≤ ρ.stabilizer v),
       (ρ.cosetLift K v hv).comp (ρ.cosetMatrixCoefficient K l hl) = IntertwiningMap.id ρ := by
-  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  have : CompactSpace K := isCompact_iff_compactSpace.1
+    (HasCompactMatrixCoefficients.isCompact_of_le_stabilizer_dual hl hl0)
   have : CharZero 𝕜 := AddMonoidWithOne.toCharZero
   have : SeparatelyContinuousMul K := (K : Subgroup G).toSubmonoid.separatelyContinuousMul
   have := HasCompactMatrixCoefficients.finiteDimensional_invariants (ρ := ρ) K
@@ -84,10 +88,12 @@ theorem exists_cosetLift_comp_cosetMatrixCoefficient_eq_id [HasCompactMatrixCoef
         rw [i.isIntertwining, isInvariantSesqForm_sesqForm.apply_left, ← i.isIntertwining, hvl]
       rw [cosetLift_single, map_smul, map_smul, ← star_sesqForm, h,
         sesqForm_single_right, coeff_cosetMatrixCoefficient_apply, smul_eq_mul]
-  have h0 : i (ρ.cosetLift K v hv (i w) - w) = 0 := sesqForm_self_eq_zero.1 <| by
-    rw [map_sub, map_sub, sub_eq_zero, ← map_sub i]
-    exact hadj _ (i w)
-  exact sub_eq_zero.1 (hi (h0.trans (map_zero i).symm))
+  -- The form is definite on the image of `i`, so the pairings determine a vector of `ρ`.
+  simp only [IntertwiningMap.toLinearMap_apply, IntertwiningMap.comp_apply,
+    IntertwiningMap.id_apply]
+  exact LinearMap.eq_of_forall_sesq_eq
+    (B := ((sesqForm.comp i.toLinearMap).compl₂ i.toLinearMap).flip)
+    (fun x hx h ↦ hx ((map_eq_zero_iff i hi).1 (sesqForm_self_eq_zero.1 h))) fun y ↦ hadj y (i w)
 
 end Representation
 
@@ -98,7 +104,7 @@ universe u v
 namespace TauCeti.SmoothRep
 
 variable {𝕜 : Type u} [Field 𝕜] [StarRing 𝕜] [PartialOrder 𝕜] [StarOrderedRing 𝕜]
-  {G : Type v} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G] [ContinuousInv G]
+  {G : Type v} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
 
 /-- **An irreducible compact representation over a star-ordered field**, for instance over `ℚ`, `ℝ`
 or `ℂ`, **is projective** in the category of smooth representations, if the
@@ -114,7 +120,7 @@ theorem projective_of_hasCompactMatrixCoefficients (hG : HasCofinalUnitProOrder 
   obtain ⟨K, hK, hKu, hKU⟩ := hG.exists_le U
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
   have hKl : (K : Subgroup G) ≤ W.obj.ρ.dual.stabilizer l := fun _ hx ↦ hU (hKU hx)
-  obtain ⟨v, hv, h⟩ := exists_cosetLift_comp_cosetMatrixCoefficient_eq_id K hK
+  obtain ⟨v, hv, h⟩ := exists_cosetLift_comp_cosetMatrixCoefficient_eq_id K
     hKl fun h ↦ hl0 (Subtype.ext h)
   have := projective_ofMulAction_quotient (A := 𝕜) K hKu
   let r : Retract W (SmoothRep.of (ofMulAction 𝕜 G (G ⧸ (K : Subgroup G)))) :=

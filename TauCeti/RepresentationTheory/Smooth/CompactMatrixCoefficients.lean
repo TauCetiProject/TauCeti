@@ -9,7 +9,6 @@ public import TauCeti.RepresentationTheory.MatrixCoefficients
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Smooth.Averaging
 public import TauCeti.RepresentationTheory.Smooth.Dual.Basic
-import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.RepresentationTheory.FinitelyGenerated
 import TauCeti.RepresentationTheory.Smooth.Dual.Biduality
 import TauCeti.Topology.LocallyConstant.Compact
@@ -59,6 +58,8 @@ admissible.
   representation is admissible.
 * `Representation.HasCompactMatrixCoefficients.smoothDual`: the smooth dual of an admissible compact
   representation is compact.
+* `Representation.HasCompactMatrixCoefficients.isCompact_of_le_stabilizer_dual`: an open subgroup
+  fixing a nonzero linear form on a compact representation is compact.
 * `Representation.eq_cosetMatrixCoefficient_iff`: an intertwining map to the permutation
   representation on `G ⧸ K` is determined by its coefficient at the coset `K`.
 * `Representation.HasCompactMatrixCoefficients.of_surjective`: quotients of compact representations
@@ -394,7 +395,7 @@ end Field
 section Dual
 
 variable {k G V : Type*} [Field k] [Group G] [TopologicalSpace G]
-  [SeparatelyContinuousMul G] [ContinuousInv G] [AddCommGroup V] [Module k V]
+  [SeparatelyContinuousMul G] [AddCommGroup V] [Module k V]
   {ρ : Representation k G V}
 
 /-- **The smooth dual of an admissible compact representation is compact**, over a field in which
@@ -403,6 +404,7 @@ theorem HasCompactMatrixCoefficients.smoothDual [HasCompactMatrixCoefficients ρ
     (hG : TauCeti.HasCofinalUnitProOrder k G) :
     HasCompactMatrixCoefficients (V := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual where
   hasCompactSupport_matrixCoefficient {b} hb f := by
+    have := hG.isTopologicalGroup
     -- The smooth linear form `b` is the evaluation at a vector `v`.
     obtain ⟨v, hv⟩ := ((ρ.smoothDualEval_bijective_iff_isAdmissible hG).2 ‹_›).2 ⟨b, hb⟩
     have hb' : b = (ρ.smoothDualEval v : Dual k _) := (congrArg Subtype.val hv).symm
@@ -417,30 +419,43 @@ end Dual
 section Coset
 
 variable {A G V : Type*} [CommSemiring A] [Group G] [TopologicalSpace G]
-  [SeparatelyContinuousMul G] [ContinuousInv G] [AddCommMonoid V] [Module A V]
+  [SeparatelyContinuousMul G] [AddCommMonoid V] [Module A V]
   (ρ : Representation A G V) [HasCompactMatrixCoefficients ρ]
   (K : OpenSubgroup G) (l : Dual A V) (hl : (K : Subgroup G) ≤ ρ.dual.stabilizer l)
 
-omit [SeparatelyContinuousMul G] [ContinuousInv G] [HasCompactMatrixCoefficients ρ] in
+variable {ρ K l} in
+/-- A nonzero linear form on a compact representation is fixed only by compact open subgroups. -/
+theorem HasCompactMatrixCoefficients.isCompact_of_le_stabilizer_dual
+    (hl : (K : Subgroup G) ≤ ρ.dual.stabilizer l) (hl0 : l ≠ 0) : IsCompact (K : Set G) := by
+  obtain ⟨w, hw⟩ := DFunLike.ne_iff.1 hl0
+  have hs : l ∈ ρ.dual.smoothVectors := mem_smoothVectors_iff_exists_openSubgroup.2 ⟨K, hl⟩
+  -- The matrix coefficient of `l` and `w` is constant on `K`, with the value `l w ≠ 0`.
+  refine (hasCompactSupport_matrixCoefficient hs w).isCompact.of_isClosed_subset K.isClosed
+    fun k hk ↦ subset_tsupport _ ?_
+  have h := LinearMap.congr_fun (mem_stabilizer.1 (hl (inv_mem hk))) w
+  rw [dual_apply, Dual.transpose_apply, LinearMap.comp_apply, inv_inv] at h
+  rwa [mem_support, matrixCoefficient_apply, h]
+
+omit [SeparatelyContinuousMul G] [HasCompactMatrixCoefficients ρ] in
 include hl in
 private theorem apply_out_inv_apply (g : G) (w : V) :
-    l (ρ (g : G ⧸ (K : Subgroup G)).out⁻¹ w) = l (ρ g⁻¹ w) :=
-  QuotientGroup.apply_out_mk (f := fun x ↦ l (ρ x⁻¹ w)) (fun x k hk ↦ by
-    have h : ρ.dual k l = l := mem_stabilizer.1 (hl hk)
-    rw [mul_inv_rev, map_mul, mul_apply_eq_comp]
-    simpa only [dual_apply, Dual.transpose_apply, LinearMap.comp_apply] using
-      LinearMap.congr_fun h (ρ x⁻¹ w)) g
+    l (ρ (g : G ⧸ (K : Subgroup G)).out⁻¹ w) = l (ρ g⁻¹ w) := by
+  simpa only [dual_apply, Dual.transpose_apply, LinearMap.comp_apply] using
+    LinearMap.congr_fun (ρ.dual.apply_out_mk_of_le_stabilizer hl g) w
 
 include hl in
 private theorem finite_support_coset (w : V) :
     (support fun x : G ⧸ (K : Subgroup G) ↦ l (ρ x.out⁻¹ w)).Finite := by
   have hs : l ∈ ρ.dual.smoothVectors := mem_smoothVectors_iff_exists_openSubgroup.2 ⟨K, hl⟩
   have hc := (HasCompactMatrixCoefficients.hasCompactSupport_matrixCoefficient hs w).isCompact
-  have : DiscreteTopology (G ⧸ (K : Subgroup G)) := QuotientGroup.discreteTopology K.isOpen
-  refine ((hc.inv.image QuotientGroup.continuous_mk).finite_of_discrete).subset fun x hx ↦
-    ⟨x.out, ?_, x.out_eq'⟩
-  exact Set.mem_inv.2 (subset_tsupport _ <| by
-    simpa only [mem_support, matrixCoefficient_apply] using hx)
+  -- The map `g ↦ g⁻¹ K` is constant on the open sets `K g`, so it is finite on a compact set.
+  have hφ : IsLocallyConstant fun g : G ↦ ((g⁻¹ : G) : G ⧸ (K : Subgroup G)) :=
+    (IsLocallyConstant.iff_exists_open _).2 fun g ↦
+      ⟨(· * g⁻¹) ⁻¹' K, K.isOpen.preimage (continuous_mul_const _), by simp,
+        fun h hh ↦ QuotientGroup.eq.2 (by simpa using hh)⟩
+  refine (hφ.finite_image_of_isCompact hc).subset fun x hx ↦
+    ⟨x.out⁻¹, subset_tsupport _ ?_, by simp⟩
+  simpa only [mem_support, matrixCoefficient_apply] using hx
 
 /-- For a compact representation `ρ` and a linear form `l` fixed by the open subgroup `K`, the
 intertwining map from `ρ` to the permutation representation on `G ⧸ K` whose value at `w` has the
@@ -483,11 +498,7 @@ theorem eq_cosetMatrixCoefficient_iff
 /-- The map given by the matrix coefficients of `l` is zero only for `l = 0`. -/
 @[simp]
 theorem cosetMatrixCoefficient_eq_zero_iff : ρ.cosetMatrixCoefficient K l hl = 0 ↔ l = 0 := by
-  refine ⟨fun h ↦ LinearMap.ext fun w ↦ ?_, fun h ↦ ?_⟩
-  · simpa [h] using (ρ.coeff_cosetMatrixCoefficient_apply K l hl w 1).symm
-  · ext w x
-    induction x using QuotientGroup.induction_on with | H g =>
-    simp [h]
+  simpa [eq_comm, LinearMap.ext_iff] using ρ.eq_cosetMatrixCoefficient_iff K l hl (f := 0)
 
 end Coset
 
