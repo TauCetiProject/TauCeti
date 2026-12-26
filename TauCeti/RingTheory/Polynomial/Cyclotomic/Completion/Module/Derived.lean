@@ -12,7 +12,6 @@ import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.Algebra.Polynomial.Module.Regular
 import TauCeti.CategoryTheory.ObjectProperty.Reflective
-import TauCeti.NumberTheory.Divisors
 import TauCeti.RingTheory.QuotSMulTop
 
 /-!
@@ -163,9 +162,6 @@ theorem isLocal_singleFunctor_map_cycloOfHom
       ((singleFunctor (ModuleCat.{u} R[X]) 0).map (cycloOfHom R N)) := by
   -- Every product of polynomials `q ^ m - 1` is a product of cyclotomic polynomials and acts
   -- injectively on `N`, so it acts bijectively on the kernel and the cokernel of the map.
-  have hle : xPowSubOneSubmonoid R ≤ cycloIndex R {n | 0 < n} :=
-    (xPowSubOneSubmonoid_le_iff R).2 fun n ↦ X_pow_sub_one_mem_cycloIndex n.succ_pos
-      (Nat.coe_divisors_subset_setOf_pos _)
   have hreg {s : R[X]} (hs : s ∈ xPowSubOneSubmonoid R) : IsSMulRegular N s := by
     rw [xPowSubOneSubmonoid_def] at hs
     induction hs using Submonoid.closure_induction with
@@ -179,7 +175,7 @@ theorem isLocal_singleFunctor_map_cycloOfHom
   refine isLocal_derivedCompleteAt_singleFunctor_map _ (fun s hs ↦ ?_) (fun s hs ↦ ?_)
   all_goals
     have hs' := hreg hs
-    lift s to cycloIndex R {n | 0 < n} using hle hs
+    lift s to cycloIndex R {n | 0 < n} using xPowSubOneSubmonoid_le_cycloIndex R hs
   · refine ⟨IsSMulRegular.submodule _ _ hs', fun ⟨x, hx⟩ ↦ ?_⟩
     obtain ⟨y, hy, rfl⟩ := exists_smul_eq_of_of_eq_zero (hdvd s) hs' hx
     exact ⟨⟨y, hy⟩, rfl⟩
