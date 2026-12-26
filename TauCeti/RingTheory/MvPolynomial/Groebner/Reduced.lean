@@ -24,6 +24,8 @@ The restriction applies to the entire support, including the leading monomial.
   whose nonzero members have unit leading coefficients has a reduced monic Gröbner basis. Its
   elements are `X^a - r`, for `a` minimal for divisibility among the leading exponents of `I`
   and `r` a remainder of `X^a`.
+* `MonomialOrder.isReducedGroebnerBasis_image_minimal`: a criterion recognizing the reduced monic
+  Gröbner basis from a prescribed lower set of standard monomials.
 * `MonomialOrder.existsUnique_isReducedGroebnerBasis`: over a field, every ideal has exactly
   one reduced monic Gröbner basis.
 * `MonomialOrder.IsReducedGroebnerBasis.eq_singleton_one_iff` and
@@ -265,6 +267,50 @@ theorem IsGroebnerBasis.exists_isReducedGroebnerBasis (h : m.IsGroebnerBasis G I
       exact hne (congrArg red (le_antisymm hle (ha.le_of_le hb.prop hle)))
     · obtain ⟨q, ⟨hq, hq0⟩, hqb⟩ := hb.prop
       exact h.not_degree_le_of_isRemainder (hr a) hc hq hq0 (hqb ▸ hle)
+
+/-- **A criterion for reduced Gröbner bases.** Let `E` be a lower set of exponents such that no
+nonzero element of `J` is supported on `E`. If, for every minimal element `e` of the complement of
+`E`, the ideal `J` contains a polynomial `g e = X^e + (terms in E that are smaller than e)`, then
+these polynomials form the reduced monic Gröbner basis of `J`. -/
+theorem isReducedGroebnerBasis_image_minimal [Nontrivial R] {J : Ideal (MvPolynomial σ R)}
+    {E : Set (σ →₀ ℕ)} (hE : IsLowerSet E) {g : (σ →₀ ℕ) → MvPolynomial σ R}
+    (hgJ : ∀ e, Minimal (· ∉ E) e → g e ∈ J)
+    (hcoeff : ∀ e, Minimal (· ∉ E) e → (g e).coeff e = 1)
+    (htail : ∀ e, Minimal (· ∉ E) e → ∀ c ∈ (g e).support, c ≠ e →
+      c ∈ E ∧ m.toSyn c ≤ m.toSyn e)
+    (hJ : ∀ r ∈ J, r ∈ restrictSupport R E → r = 0) :
+    m.IsReducedGroebnerBasis (g '' {e | Minimal (· ∉ E) e}) J := by
+  have hdeg (e) (he : Minimal (· ∉ E) e) : m.degree (g e) = e := by
+    refine m.toSyn.injective (le_antisymm (m.degree_le_iff.2 fun c hc ↦ ?_) (m.le_degree ?_))
+    · obtain rfl | hce := eq_or_ne c e
+      exacts [le_rfl, (htail e he c hc hce).2]
+    · rw [mem_support_iff, hcoeff e he]
+      exact one_ne_zero
+  have hmonic (e) (he : Minimal (· ∉ E) e) : m.Monic (g e) := by
+    rw [Monic, leadingCoeff, hdeg e he, hcoeff e he]
+  have hunit : ∀ p ∈ g '' {e | Minimal (· ∉ E) e}, p ≠ 0 → IsUnit (m.leadingCoeff p) := by
+    rintro _ ⟨e, he, rfl⟩ -
+    exact (hmonic e he).isUnit_leadingCoeff
+  have hsub : g '' {e | Minimal (· ∉ E) e} ⊆ J := Set.image_subset_iff.2 hgJ
+  refine ⟨isGroebnerBasis_iff_isRemainder_zero.2 ⟨hsub, fun f hf ↦ ?_⟩, ?_, ?_, ?_⟩
+  · obtain ⟨r, hr⟩ := exists_isRemainder hunit f
+    have hrJ : r ∈ J := by
+      simpa using J.sub_mem hf (Ideal.span_le.2 hsub hr.sub_mem_span)
+    suffices r = 0 from this ▸ hr
+    refine hJ r hrJ ((mem_restrictSupport_iff R).2 fun c hc ↦ by_contra fun hcE ↦ ?_)
+    obtain ⟨e, hec, he⟩ := exists_minimal_le_of_wellFoundedLT (· ∉ E) c hcE
+    exact hr.not_degree_le hc ⟨e, he, rfl⟩ (hmonic e he).ne_zero ((hdeg e he).le.trans hec)
+  · rintro _ ⟨e, he, rfl⟩
+    exact (hmonic e he).ne_zero
+  · rintro _ ⟨e, he, rfl⟩
+    exact hmonic e he
+  · rintro _ ⟨e, he, rfl⟩ c hc _ ⟨e', he', rfl⟩ hne hle
+    replace he : Minimal (· ∉ E) e := he
+    replace he' : Minimal (· ∉ E) e' := he'
+    rw [hdeg e' he'] at hle
+    obtain rfl | hce := eq_or_ne c e
+    · exact hne (congrArg g (he.eq_of_le he'.prop hle))
+    · exact he'.prop (hE hle (htail e he c hc hce).1)
 
 end CommRing
 
