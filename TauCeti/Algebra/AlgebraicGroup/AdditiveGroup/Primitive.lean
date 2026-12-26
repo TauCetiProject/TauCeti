@@ -155,7 +155,8 @@ variable {k : Type u} [Field k]
 /-- A nonzero homomorphism to `𝔾ₐ` from an integral affine group of finite type over an
 algebraically closed field is surjective on points. -/
 theorem exists_ofConv_eq [IsAlgClosed k] [Algebra.FiniteType k H] {f : H}
-    (hf : IsPrimitiveElem k f) (h0 : f ≠ 0) (c : k) : ∃ y : WithConv (H →ₐ[k] k), y.ofConv f = c := by
+    (hf : IsPrimitiveElem k f) (h0 : f ≠ 0) (c : k) :
+    ∃ y : WithConv (H →ₐ[k] k), y.ofConv f = c := by
   have : Algebra.FiniteType k (_root_.CommHopfAlgCat.of k (SymmetricAlgebra k k)) :=
     SymmetricAlgebra.instFiniteType k k
   obtain ⟨y, hy⟩ := CommHopfAlgCat.mapDomain_surjective_of_injective k
