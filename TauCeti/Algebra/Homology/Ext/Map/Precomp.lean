@@ -33,7 +33,7 @@ public section
 
 open CategoryTheory Limits Abelian
 
-universe w w' v v' u u'
+universe w w' w₁ v v' u u'
 
 namespace CategoryTheory.Functor
 
@@ -67,6 +67,23 @@ lemma mapExtPrecomp_comp {Y Z : C} {n m p : ℕ} (x : Ext.{w} P Y n) (y : Ext.{w
       (F.mapExtPrecomp c Y n x).comp (y.mapExactFunctor F) h := by
   rw [mapExtPrecomp_apply, mapExtPrecomp_apply, Ext.mapExactFunctor_comp,
     Ext.comp_assoc _ _ _ (zero_add n) h (by lia)]
+
+/-- The map which an exact functor induces on `Ext` does not depend on the universe of the source
+groups. -/
+@[simp]
+lemma _root_.CategoryTheory.Abelian.Ext.mapExactFunctor_chgUniv [HasExt.{w₁} C] {X Y : C} {n : ℕ}
+    (x : Ext.{w} X Y n) :
+    ((Ext.chgUniv.{w₁} x).mapExactFunctor F : Ext.{w'} _ _ n) = x.mapExactFunctor F := by
+  let := HasDerivedCategory.standard C
+  let := HasDerivedCategory.standard D
+  ext
+  rw [Ext.mapExactFunctor_hom, Ext.mapExactFunctor_hom, Ext.hom, Ext.homEquiv_chgUniv]
+
+/-- The map `Extⁿ(P, Y) ⟶ Extⁿ(Q, F Y)` does not depend on the universe of the source group. -/
+@[simp]
+lemma mapExtPrecomp_chgUniv [HasExt.{w₁} C] {Y : C} {n : ℕ} (x : Ext.{w} P Y n) :
+    mapExtPrecomp.{w₁, w'} F c Y n (Ext.chgUniv.{w₁} x) = mapExtPrecomp.{w, w'} F c Y n x := by
+  rw [mapExtPrecomp_apply, mapExtPrecomp_apply, Ext.mapExactFunctor_chgUniv]
 
 /-- The map `Extⁿ(P, Y) ⟶ Extⁿ(Q, F Y)` is `R`-linear when `F` is. -/
 @[simp]

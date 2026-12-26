@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Sites.ComposeAndSheafify
 public import TauCeti.CategoryTheory.Sites.Pullback.Monoidal
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Module.CupProduct
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Pullback
@@ -15,9 +16,10 @@ import TauCeti.CategoryTheory.Limits.Final
 
 Let `u : C ⥤ D` be a continuous functor between sites `(C, J)` and `(D, K)`, with inverse image
 functors `u^*` on sheaves of `Λ`-modules and on abelian sheaves. For a sheaf of `Λ`-modules `F` on
-`(C, J)`, this file constructs the canonical morphism from the inverse image of the underlying
-abelian sheaf of `F` to the underlying abelian sheaf of `u^* F`, natural in `F`. It is the morphism
-adjoint to `F ⟶ u_* u^* F`.
+`(C, J)`, there is a canonical morphism from the inverse image of the underlying abelian sheaf of
+`F` to the underlying abelian sheaf of `u^* F`, natural in `F` and adjoint to `F ⟶ u_* u^* F`. It is
+`CategoryTheory.Functor.sheafComposeCompSheafPullback` for the functor which forgets the module
+structures.
 
 If `u` is final and `u^*` is exact on abelian sheaves, for example if `u` defines a morphism of
 sites, composing the pullback of cohomology of abelian sheaves with this morphism gives the pullback
@@ -32,8 +34,6 @@ sites.
 
 ## Main declarations
 
-* `CategoryTheory.Functor.sheafPullbackForget`: the natural transformation between the two inverse
-  images.
 * `CategoryTheory.Functor.sheafPullback_map_intToForgetUnit`: compatibility of the morphisms
   `ℤ ⟶ Λ` with inverse image.
 * `CategoryTheory.Sheaf.H.pullbackModule`: the pullback `Hⁿ(F) → Hⁿ(u^* F)`.
@@ -54,61 +54,6 @@ attribute [local instance] Sheaf.monoidalCategory Sheaf.braidedCategory
 
 namespace CategoryTheory
 
-section Pullback
-
-variable {C : Type*} [Category* C] {J : GrothendieckTopology C}
-  {D : Type*} [Category* D] {K : GrothendieckTopology D} (u : C ⥤ D) [u.IsContinuous J K]
-  (Λ : Type w) [Ring Λ]
-
-/-- Direct images commute with forgetting the module structures. On sections this is the
-identity. -/
-def Functor.sheafPushforwardForget :
-    u.sheafPushforwardContinuous (ModuleCat.{w} Λ) J K ⋙
-        sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w}) ≅
-      sheafCompose K (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w}) ⋙
-        u.sheafPushforwardContinuous AddCommGrpCat.{w} J K :=
-  NatIso.ofComponents (fun F ↦ (fullyFaithfulSheafToPresheaf J _).preimageIso
-    (Functor.associator u.op F.obj (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})))
-    fun _ ↦ Sheaf.hom_ext (by ext; rfl)
-
-/-- On sections, the comparison `CategoryTheory.Functor.sheafPushforwardForget` is the identity. -/
-lemma Functor.sheafPushforwardForget_hom_app_hom_app (F : Sheaf K (ModuleCat.{w} Λ)) (X : Cᵒᵖ) :
-    ((u.sheafPushforwardForget (J := J) (K := K) Λ).hom.app F).hom.app X =
-      𝟙 ((forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w}).obj (F.obj.obj (u.op.obj X))) :=
-  (rfl)
-
-variable [(u.sheafPushforwardContinuous AddCommGrpCat.{w} J K).IsRightAdjoint]
-  [(u.sheafPushforwardContinuous (ModuleCat.{w} Λ) J K).IsRightAdjoint]
-
-variable (J K) in
-/-- The canonical morphism from the inverse image of the underlying abelian sheaf of a sheaf of
-`Λ`-modules `F` to the underlying abelian sheaf of the inverse image of `F`, as a natural
-transformation. It is adjoint to the morphism `F ⟶ u_* u^* F`. -/
-def Functor.sheafPullbackForget :
-    sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w}) ⋙
-        u.sheafPullback AddCommGrpCat.{w} J K ⟶
-      u.sheafPullback (ModuleCat.{w} Λ) J K ⋙
-        sheafCompose K (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w}) :=
-  (mateEquiv (u.sheafAdjunctionContinuous (ModuleCat.{w} Λ) J K)
-    (u.sheafAdjunctionContinuous AddCommGrpCat.{w} J K)).symm
-      (u.sheafPushforwardForget Λ).hom
-
-/-- The characterization of `CategoryTheory.Functor.sheafPullbackForget` by the units of the
-adjunctions between inverse and direct images. -/
-lemma Functor.unit_app_comp_sheafPullbackForget_app (F : Sheaf J (ModuleCat.{w} Λ)) :
-    (u.sheafAdjunctionContinuous AddCommGrpCat.{w} J K).unit.app
-        ((sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).obj F) ≫
-        (u.sheafPushforwardContinuous AddCommGrpCat.{w} J K).map
-          ((u.sheafPullbackForget J K Λ).app F) =
-      (sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).map
-        ((u.sheafAdjunctionContinuous (ModuleCat.{w} Λ) J K).unit.app F) ≫
-        (u.sheafPushforwardForget Λ).hom.app _ :=
-  (unit_mateEquiv_symm (u.sheafAdjunctionContinuous (ModuleCat.{w} Λ) J K)
-    (u.sheafAdjunctionContinuous AddCommGrpCat.{w} J K)
-      (u.sheafPushforwardForget Λ).hom F).symm
-
-end Pullback
-
 section PullbackUnit
 
 variable {C : Type*} [Category* C] {J : GrothendieckTopology C}
@@ -126,7 +71,8 @@ variable [u.IsContinuous J K] (Λ : Type w) [CommRing Λ]
 theorem Functor.sheafPullback_map_intToForgetUnit :
     ((u.sheafPullbackConstantSheafIso AddCommGrpCat.{w} J K (.of (ULift.{w} ℤ))).inv ≫
         (u.sheafPullback AddCommGrpCat.{w} J K).map (Sheaf.intToForgetUnit J Λ)) ≫
-        (u.sheafPullbackForget J K Λ).app (𝟙_ _) ≫
+        (u.sheafComposeCompSheafPullback J K (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).app
+          (𝟙_ _) ≫
         (sheafCompose K (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).map
           (Functor.OplaxMonoidal.η (u.sheafPullback (ModuleCat.{w} Λ) J K)) =
       Sheaf.intToForgetUnit K Λ := by
@@ -138,8 +84,12 @@ theorem Functor.sheafPullback_map_intToForgetUnit :
   have h₁ := NatTrans.congr_app
     (Sheaf.H.whiskerLeft_toSheafify_comp_sheafPullback_map (K := K) u _
       (Sheaf.intToForgetUnit J Λ)) (op X)
-  have h₂ := NatTrans.congr_app (congrArg (·.hom)
-    (Functor.unit_app_comp_sheafPullbackForget_app (J := J) (K := K) u Λ (𝟙_ _))) (op X)
+  -- On sections, the comparison of direct images with forgetting module structures is the identity.
+  have h₂ := (NatTrans.congr_app (congrArg (·.hom)
+    (u.unit_app_comp_sheafComposeCompSheafPullback_app (J := J) (K := K)
+      (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w}) (𝟙_ _))) (op X)).trans
+    ((congrArg (_ ≫ ·) (u.sheafPushforwardCompSheafComposeIso_hom_app_hom_app _ _ _)).trans
+      (Category.comp_id _))
   have h₃ := u.toTensorUnit_app_comp_unit_app_comp_sheafPullback_η_app (ModuleCat.{w} Λ) J K X
   ext m
   have h₁' := ConcreteCategory.congr_hom h₁ m
@@ -151,7 +101,8 @@ theorem Functor.sheafPullback_map_intToForgetUnit :
   -- Evaluate both sides on the section `m`, one factor at a time.
   let η' := (sheafCompose K (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).map
     (Functor.OplaxMonoidal.η (u.sheafPullback (ModuleCat.{w} Λ) J K))
-  let κ := (u.sheafPullbackForget J K Λ).app (𝟙_ _)
+  let κ :=
+    (u.sheafComposeCompSheafPullback J K (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).app (𝟙_ _)
   let ν := (u.sheafAdjunctionContinuous AddCommGrpCat.{w} J K).unit.app
     ((sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).obj (𝟙_ _))
   refine (congrArg (fun s ↦ η'.hom.app (op (u.obj X)) (κ.hom.app (op (u.obj X)) s))
@@ -182,15 +133,18 @@ def H.pullbackModule (F : Sheaf J (ModuleCat.{w} Λ)) (n : ℕ) :
     H.{t₁} ((sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).obj F) n →+
       H.{t₂} ((sheafCompose K (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).obj
         ((u.sheafPullback (ModuleCat.{w} Λ) J K).obj F)) n :=
-  (H.map ((u.sheafPullbackForget J K Λ).app F) n).comp
+  (H.map
+    ((u.sheafComposeCompSheafPullback J K (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).app F)
+      n).comp
     (H.pullback (u.sheafPullback AddCommGrpCat.{w} J K)
       (u.sheafPullbackConstantSheafIso AddCommGrpCat.{w} J K (.of (ULift.{w} ℤ))).inv _ n)
 
 /-- The formula for the pullback on the cohomology of sheaves of modules. -/
 lemma H.pullbackModule_apply {F : Sheaf J (ModuleCat.{w} Λ)} {n : ℕ}
     (x : H.{t₁} ((sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).obj F) n) :
-    H.pullbackModule.{t₁, t₂} K u F n x = H.map ((u.sheafPullbackForget J K Λ).app F) n
-      (H.pullback (u.sheafPullback AddCommGrpCat.{w} J K)
+    H.pullbackModule.{t₁, t₂} K u F n x = H.map
+      ((u.sheafComposeCompSheafPullback J K (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).app F)
+      n (H.pullback (u.sheafPullback AddCommGrpCat.{w} J K)
         (u.sheafPullbackConstantSheafIso AddCommGrpCat.{w} J K (.of (ULift.{w} ℤ))).inv _ n x) :=
   (rfl)
 
@@ -202,7 +156,8 @@ lemma H.pullbackModule_map {F G : Sheaf J (ModuleCat.{w} Λ)} (φ : F ⟶ G) {n 
       H.map ((sheafCompose K (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).map
         ((u.sheafPullback (ModuleCat.{w} Λ) J K).map φ)) n
           (H.pullbackModule.{t₁, t₂} K u F n x) := by
-  have h := (u.sheafPullbackForget J K Λ).naturality φ
+  have h :=
+    (u.sheafComposeCompSheafPullback J K (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).naturality φ
   rw [Functor.comp_map, Functor.comp_map] at h
   rw [H.pullbackModule_apply, H.pullbackModule_apply, H.pullback_naturality]
   simp only [H.map_apply, Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀, h]
@@ -220,7 +175,6 @@ variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C}
   [HasSheafify K AddCommGrpCat.{w}] [HasSheafify K (ModuleCat.{w} Λ)]
   [(J.W (A := ModuleCat.{w} Λ)).IsMonoidal] [(K.W (A := ModuleCat.{w} Λ)).IsMonoidal]
   [HasExt.{t₁} (Sheaf J AddCommGrpCat.{w})] [HasExt.{t₂} (Sheaf K AddCommGrpCat.{w})]
-  [HasExt.{s₁} (Sheaf J (ModuleCat.{w} Λ))] [HasExt.{s₂} (Sheaf K (ModuleCat.{w} Λ))]
   [EnoughInjectives (Sheaf J (ModuleCat.{w} Λ))] [EnoughInjectives (Sheaf K (ModuleCat.{w} Λ))]
   [PreservesFiniteLimits (u.sheafPullback AddCommGrpCat.{w} J K)]
   [PreservesFiniteLimits (u.sheafPullback (ModuleCat.{w} Λ) J K)]
@@ -229,13 +183,14 @@ variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C}
 /-- **The two pullbacks agree.** Under the isomorphisms `Extⁿ(Λ, F) ≃+ Hⁿ(F)`, the pullback on
 cohomology is the map induced by the exact functor `u^*` on sheaves of `Λ`-modules, precomposed with
 the isomorphism `Λ ≅ u^* Λ`. -/
-theorem extUnitEquivH_mapExtPrecomp {F : Sheaf J (ModuleCat.{w} Λ)} {n : ℕ}
+theorem extUnitEquivH_mapExtPrecomp [HasExt.{s₁} (Sheaf J (ModuleCat.{w} Λ))]
+    [HasExt.{s₂} (Sheaf K (ModuleCat.{w} Λ))] {F : Sheaf J (ModuleCat.{w} Λ)} {n : ℕ}
     (x : Ext.{s₁} (𝟙_ _) F n) :
     extUnitEquivH.{s₂, t₂} _ n ((u.sheafPullback (ModuleCat.{w} Λ) J K).mapExtPrecomp
         (inv (Functor.OplaxMonoidal.η (u.sheafPullback (ModuleCat.{w} Λ) J K))) F n x) =
       H.pullbackModule.{t₁, t₂} K u F n (extUnitEquivH.{s₁, t₁} F n x) := by
   let U := sheafCompose K (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})
-  let κ := u.sheafPullbackForget J K Λ
+  let κ := u.sheafComposeCompSheafPullback J K (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})
   let η := Functor.OplaxMonoidal.η (u.sheafPullback (ModuleCat.{w} Λ) J K)
   -- The two morphisms `ℤ ⟶ u^* Λ` obtained from `1 ∈ Λ` on the two sites agree.
   have hη : U.map η ≫ U.map (inv η) = 𝟙 _ := by
@@ -267,20 +222,24 @@ theorem H.cup_pullbackModule
     {F G : Sheaf J (ModuleCat.{w} Λ)} {i j n : ℕ} (h : i + j = n)
     (x : H.{t₁} ((sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).obj F) i)
     (y : H.{t₁} ((sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).obj G) j) :
-    H.cup.{s₂, t₂} _ _ h (H.pullbackModule.{t₁, t₂} K u F i x)
+    H.cup.{t₂} _ _ h (H.pullbackModule.{t₁, t₂} K u F i x)
         (H.pullbackModule.{t₁, t₂} K u G j y) =
       H.map ((sheafCompose K (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).map
         (Functor.OplaxMonoidal.δ (u.sheafPullback (ModuleCat.{w} Λ) J K) F G)) n
-          (H.pullbackModule.{t₁, t₂} K u (F ⊗ G) n (H.cup.{s₁, t₁} F G h x y)) := by
+          (H.pullbackModule.{t₁, t₂} K u (F ⊗ G) n (H.cup.{t₁} F G h x y)) := by
+  have := HasExt.standard (Sheaf J (ModuleCat.{w} Λ))
+  have := HasExt.standard (Sheaf K (ModuleCat.{w} Λ))
   let P := u.sheafPullback (ModuleCat.{w} Λ) J K
   let : P.Monoidal := Functor.Monoidal.ofOplaxMonoidal P
-  obtain ⟨x, rfl⟩ := (extUnitEquivH.{s₁, t₁} F i).surjective x
-  obtain ⟨y, rfl⟩ := (extUnitEquivH.{s₁, t₁} G j).surjective y
-  rw [← extUnitEquivH_cup, ← extUnitEquivH_mapExtPrecomp.{t₁, t₂, s₁, s₂},
-    ← extUnitEquivH_mapExtPrecomp.{t₁, t₂, s₁, s₂}, ← extUnitEquivH_mapExtPrecomp.{t₁, t₂, s₁, s₂},
+  obtain ⟨x, rfl⟩ := (extUnitEquivH.{max u₁ v₁ (w + 1), t₁} F i).surjective x
+  obtain ⟨y, rfl⟩ := (extUnitEquivH.{max u₁ v₁ (w + 1), t₁} G j).surjective y
+  rw [← extUnitEquivH_cup,
+    ← extUnitEquivH_mapExtPrecomp.{t₁, t₂, max u₁ v₁ (w + 1), max u₂ v₂ (w + 1)},
+    ← extUnitEquivH_mapExtPrecomp.{t₁, t₂, max u₁ v₁ (w + 1), max u₂ v₂ (w + 1)},
+    ← extUnitEquivH_mapExtPrecomp.{t₁, t₂, max u₁ v₁ (w + 1), max u₂ v₂ (w + 1)},
     ← extUnitEquivH_cup, ← extUnitEquivH_comp_mk₀]
   -- The unit comparison of the monoidal structure on `P` is by definition the inverse of `η P`.
-  have hP := P.mapExtUnit_cup.{s₁, s₂} x y h
+  have hP := P.mapExtUnit_cup x y h
   refine congrArg _ (Eq.trans ?_ (congrArg (fun z ↦ z.comp (Ext.mk₀ (Functor.OplaxMonoidal.δ P F G))
     (add_zero n)) hP))
   rw [Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀, Functor.Monoidal.μ_δ, Ext.comp_mk₀_id]

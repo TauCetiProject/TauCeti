@@ -22,6 +22,10 @@ The additive version transports biadditive maps.
   `(A →* B →* C) ≃* (A' →* B' →* C')` and its additive version.
 * `MulEquiv.monoidHomCongr₂_apply_apply`, `AddEquiv.addMonoidHomCongr₂_apply_apply`: the value of
   the transported map on `a x` and `b y`.
+* `MulEquiv.monoidHomCongr₂_apply`, `AddEquiv.addMonoidHomCongr₂_apply`: its value on arbitrary
+  arguments.
+* `MulEquiv.symm_monoidHomCongr₂`, `AddEquiv.symm_addMonoidHomCongr₂`: the inverse is transport
+  along the inverse isomorphisms.
 -/
 
 public section
@@ -46,5 +50,18 @@ the value at `x` and `y`. -/]
 lemma monoidHomCongr₂_apply_apply (a : A ≃* A') (b : B ≃* B') (c : C ≃* C') (f : A →* B →* C)
     (x : A) (y : B) : monoidHomCongr₂ a b c f (a x) (b y) = c (f x y) := by
   simp [monoidHomCongr₂]
+
+/-- The value of the transported map on arbitrary arguments. -/
+@[to_additive /-- The value of the transported map on arbitrary arguments. -/]
+lemma monoidHomCongr₂_apply (a : A ≃* A') (b : B ≃* B') (c : C ≃* C') (f : A →* B →* C)
+    (x : A') (y : B') : monoidHomCongr₂ a b c f x y = c (f (a.symm x) (b.symm y)) :=
+  (rfl)
+
+/-- The inverse of the transport along `a`, `b` and `c` is the transport along their inverses. -/
+@[to_additive (attr := simp) /-- The inverse of the transport along `a`, `b` and `c` is the
+transport along their inverses. -/]
+lemma symm_monoidHomCongr₂ (a : A ≃* A') (b : B ≃* B') (c : C ≃* C') :
+    (monoidHomCongr₂ a b c).symm = monoidHomCongr₂ a.symm b.symm c.symm :=
+  (rfl)
 
 end MulEquiv

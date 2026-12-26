@@ -286,6 +286,14 @@ theorem cup_hom [HasDerivedCategory.{w₁} C] (x : Ext.{w} (𝟙_ C) A i) (y : E
   refine (congrArg homEquiv (key.symm.trans (comp_mk₀_id _))).trans ?_
   exact Equiv.apply_symm_apply _ _
 
+/-- The cup product on `Ext` does not depend on the universe of the `Ext` groups. -/
+theorem chgUniv_cup [HasExt.{w'} C] (x : Ext.{w} (𝟙_ C) A i) (y : Ext.{w} (𝟙_ C) B j)
+    (h : i + j = n) : chgUniv.{w'} (x.cup y h) = (chgUniv.{w'} x).cup (chgUniv.{w'} y) h := by
+  let := HasDerivedCategory.standard C
+  ext
+  rw [cup_hom, hom, hom, hom, homEquiv_chgUniv, homEquiv_chgUniv, homEquiv_chgUniv]
+  exact cup_hom x y h
+
 /-- The cup product is additive in the first class. -/
 @[simp]
 theorem add_cup (x x' : Ext.{w} (𝟙_ C) A i) (y : Ext.{w} (𝟙_ C) B j) (h : i + j = n) :

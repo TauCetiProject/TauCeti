@@ -56,6 +56,7 @@ For the relative cohomology along a morphism `U ⟶ V` of a small site,
 * `CategoryTheory.Sheaf.intToForgetUnit_comp_bijective`: morphisms `Λ ⟶ F` correspond to morphisms
   from `ℤ` to the underlying abelian sheaf of `F`.
 * `CategoryTheory.Sheaf.extUnitEquivH`: the isomorphism `Extⁿ(Λ, F) ≃+ Hⁿ(F)`.
+* `CategoryTheory.Sheaf.extUnitEquivH_mk₀`: its value on classes of degree `0`.
 * `CategoryTheory.Sheaf.extUnitEquivH_comp`: naturality in `Ext` classes between sheaves of
   `Λ`-modules.
 
@@ -70,7 +71,7 @@ noncomputable section
 
 open CategoryTheory Limits Abelian MonoidalCategory Opposite
 
-universe t t' w v u
+universe s t t' w v u
 
 namespace CategoryTheory.Sheaf
 
@@ -293,6 +294,23 @@ lemma extUnitEquivH_apply {F : Sheaf J (ModuleCat.{w} Λ)} {n : ℕ}
       (x.mapExactFunctor (sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})))
         (zero_add n) :=
   (Functor.mapExtPrecompEquiv_apply _ _ _ _ x).trans (Functor.mapExtPrecomp_apply _ _ x)
+
+/-- In degree `0`, the isomorphism `Ext⁰(Λ, F) ≃+ H⁰(F)` sends the class of `f : Λ ⟶ F` to the
+class of the composite of `ℤ ⟶ Λ` with the morphism of abelian sheaves underlying `f`. -/
+@[simp]
+lemma extUnitEquivH_mk₀ {F : Sheaf J (ModuleCat.{w} Λ)} (f : 𝟙_ (Sheaf J (ModuleCat.{w} Λ)) ⟶ F) :
+    extUnitEquivH.{t, t'} F 0 (Ext.mk₀ f) = Ext.mk₀ (intToForgetUnit J Λ ≫
+      (sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).map f) :=
+  (Functor.mapExtPrecompEquiv_apply _ _ _ _ _).trans (Functor.mapExtPrecomp_mk₀ _ _ f)
+
+/-- The isomorphism `Extⁿ(Λ, F) ≃+ Hⁿ(F)` does not depend on the universe of the group
+`Extⁿ(Λ, F)`. -/
+@[simp]
+lemma extUnitEquivH_chgUniv [HasExt.{s} (Sheaf J (ModuleCat.{w} Λ))]
+    {F : Sheaf J (ModuleCat.{w} Λ)} {n : ℕ}
+    (x : Ext.{t} (𝟙_ (Sheaf J (ModuleCat.{w} Λ))) F n) :
+    extUnitEquivH.{s, t'} F n (Ext.chgUniv.{s} x) = extUnitEquivH.{t, t'} F n x := by
+  rw [extUnitEquivH_apply, extUnitEquivH_apply, Ext.mapExactFunctor_chgUniv]
 
 /-- The isomorphism `Extⁿ(Λ, F) ≃+ Hⁿ(F)` is natural for `Ext` classes between sheaves of
 `Λ`-modules, in particular for morphisms and for connecting maps. -/
