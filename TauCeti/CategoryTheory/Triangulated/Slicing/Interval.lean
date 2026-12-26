@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Shift
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Uniqueness
+import TauCeti.Order.Fin.Basic
 
 /-!
 # Interval subcategories of a slicing
@@ -344,20 +345,14 @@ theorem interval_eq_extensionProduct [IsTriangulated C] (I : Set ℝ) [OrdConnec
   intro E hE
   obtain ⟨F, hF⟩ := s.interval_iff.mp hE
   -- Cut the filtration after its factors with phase in `U`.
-  obtain ⟨k, hk⟩ : ∃ k : Fin (F.n + 1), ∀ i : Fin F.n, i.castSucc < k ↔ F.phase i ∈ U := by
-    by_cases h : ∀ i, F.phase i ∈ U
-    · exact ⟨Fin.last _, fun i ↦ iff_of_true i.castSucc_lt_last (h i)⟩
-    obtain ⟨i₀, hi₀⟩ := exists_minimal_of_wellFoundedLT (F.phase · ∉ U) (not_forall.1 h)
-    obtain ⟨k, hk⟩ := F.exists_castSucc_lt_iff_lt_phase (F.phase i₀)
-    exact ⟨k, fun i ↦ (hk i).trans
-      ⟨fun hi ↦ not_not.1 (hi₀.not_prop_of_lt (F.phase_strictAnti.lt_iff_gt.1 hi)),
-        fun hi ↦ lt_of_not_ge fun hle ↦ hi₀.prop (hU hle hi)⟩⟩
+  obtain ⟨k, hk⟩ := Fin.exists_forall_iff_val_lt (Q := (F.phase · ∈ U)) fun _ _ hij hj ↦
+    hU (F.phase_strictAnti.antitone hij) hj
   refine monotone_extensionProduct_left _ ?_ _ (F.extensionProduct_singleton_obj k
     (s.interval (I ∩ Uᶜ)) fun i hi ↦ s.P_le_interval (I := I ∩ Uᶜ)
-      ⟨hF i, (hk i).not.1 hi.not_gt⟩ _ (F.mem_factor i))
+      ⟨hF i, mt (hk i).1 (Fin.lt_def.not.1 hi.not_gt)⟩ _ (F.mem_factor i))
   rintro _ ⟨⟩
   exact F.prop_obj_of_forall_factor _ k fun j hj ↦
-    s.P_le_interval (I := I ∩ U) ⟨hF j, (hk j).1 hj⟩ _ (F.mem_factor j)
+    s.P_le_interval (I := I ∩ U) ⟨hF j, (hk j).2 (Fin.lt_def.1 hj)⟩ _ (F.mem_factor j)
 
 /-- For an upper set `U` of phases, every object admits a truncation triangle with phases in
 `U` on the left and in its complement on the right. -/

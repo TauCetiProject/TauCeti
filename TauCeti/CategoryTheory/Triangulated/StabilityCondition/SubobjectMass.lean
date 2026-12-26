@@ -24,8 +24,9 @@ of a lemma of Bayer, which bounds `m(X) - Re Z(X)` by `m(Y) - Re Z(Y)`, at most 
 For a stability condition with a finitely generated class group `Λ`, the objects of mass below a
 given bound have only finitely many classes in `Λ`. So the subobjects `X` of a fixed `Y` with
 `Re Z(X)` below a given bound have only finitely many classes, and the same holds for `Re Z + d`
-when `d : Λ →+ ℝ` is small relative to `Z` on the semistable objects. In Bayer's proof of the
-deformation theorem this gives the Harder–Narasimhan filtrations for the central charge `Z + d`.
+when `d : Λ →+ ℝ` is bounded below by `-c |Z|` on the semistable objects of the heart, for some
+`c < 1`. In Bayer's proof of the deformation theorem this gives the Harder–Narasimhan filtrations
+for the central charge `Z + d`.
 
 ## The argument
 
@@ -45,7 +46,7 @@ For `X ⊆ Y`, there is no nonzero map from `X'` to `Y / Y'`, so `X' ⊆ Y'`. Th
   monomorphism `X ⟶ Y` of the heart `P((0, 1])`.
 * `TauCeti.StabilityCondition.finite_setOf_exists_subobject_re_Z_add_le`: the classes of the
   subobjects `X` of `Y` in the heart with `Re Z(X) + d(X) ≤ M` form a finite set, for
-  `d : Λ →+ ℝ` with `|d| ≤ c |Z|` on the semistable objects, where `c < 1`.
+  `d : Λ →+ ℝ` with `-d ≤ c |Z|` on the semistable objects of the heart, where `c < 1`.
 
 ## References
 
@@ -69,28 +70,6 @@ variable [EssentiallySmall.{w} C]
 namespace PreStabilityCondition
 
 variable {Λ : Type*} [AddZero Λ] {v : TriangulatedK0.{w} C →+ Λ} (σ : PreStabilityCondition v)
-
-/-- An object with phases in `[t - 1/2, t + 1/2]` has central charge `z` with
-`Re (exp (-iπt) z) ≥ 0`. -/
-private theorem re_exp_mul_Z_nonneg_of_interval {I : Set ℝ} {A : C} (hA : σ.slicing.interval I A)
-    (t : ℝ) (hI : I ⊆ Icc (t - 1 / 2) (t + 1 / 2)) :
-    0 ≤ (Complex.exp (((-(Real.pi * t) : ℝ) : ℂ) * Complex.I) *
-      σ.Z (v (TriangulatedK0.of A))).re := by
-  simpa [← div_eq_mul_inv] using
-    σ.cos_mul_mass_le_re_exp_mul_Z (η := 1 / 2) (by norm_num) (σ.slicing.interval_mono hI _ hA)
-
-/-- An object with phases in `(1/2, 1]` has central charge with nonpositive real part. -/
-private theorem re_Z_nonpos_of_interval {A : C} (hA : σ.slicing.interval (Ioc (1 / 2) 1) A) :
-    (σ.Z (v (TriangulatedK0.of A))).re ≤ 0 := by
-  simpa [Complex.exp_neg] using σ.re_exp_mul_Z_nonneg_of_interval hA 1
-    fun x hx ↦ ⟨by linarith [hx.1], by linarith [hx.2]⟩
-
-/-- An object with phases in `(0, 1]` has central charge with nonnegative imaginary part. -/
-private theorem im_Z_nonneg_of_interval {A : C} (hA : σ.slicing.interval (Ioc 0 1) A) :
-    0 ≤ (σ.Z (v (TriangulatedK0.of A))).im := by
-  simpa [Complex.exp_neg, ← div_eq_mul_inv, Complex.exp_pi_div_two_mul_I] using
-    σ.re_exp_mul_Z_nonneg_of_interval hA (1 / 2)
-      fun x hx ↦ ⟨by linarith [hx.1], by linarith [hx.2]⟩
 
 /-- For the central charge `z` of an object of a slice `P(φ)` of the heart, `|z| ≤ |Re z| + Im z`,
 where `Re z ≤ 0` for `φ > 1/2` and `Re z ≥ 0` for `φ ≤ 1/2`. -/
@@ -141,12 +120,15 @@ private theorem exists_shortExact_interval_Ioc
   let B' : t.heart.FullSubcategory := ⟨B, hheart (Ioc_subset_Ioc_right (by norm_num)) hB⟩
   let i' : A' ⟶ E := ⟨i⟩
   let p' : E ⟶ B' := ⟨p⟩
-  have w : i' ≫ p' = 0 := t.heart.ι.map_injective (comp_distTriang_mor_zero₁₂ _ hT)
+  have w : i' ≫ p' = 0 := ObjectProperty.hom_ext _
+    (by simpa [i', p'] using comp_distTriang_mor_zero₁₂ _ hT)
   have hZA : (σ.Z (v (TriangulatedK0.of (F.obj k)))).re = ∑ j,
       if 1 / 2 < F.phase j then (σ.Z (v (TriangulatedK0.of (F.factor j)))).re else 0 := by
     simp_rw [← hk, ← Finset.sum_filter]
     simpa [Fin.partialSum, List.sum_take_ofFn, Fin.lt_def] using
       congrArg (Complex.reAddGroupHom.comp (σ.Z.comp v)) (F.of_obj_eq_partialSum k)
+  -- For the heart structure `hasHeartFullSubcategory`, `ιHeart` is `heart.ι` by definition, so `hT`
+  -- is the required triangle.
   refine ⟨A', B', i', p', w, (t.shortExact_iff_exists_distTriang _).2 ⟨δ, hT⟩, hA, hB, ?_, ?_⟩
   · rw [hZA, σ.mass_eq_sum_factor F, ← Finset.sum_neg_distrib]
     refine Finset.sum_le_sum fun j _ ↦ ?_
@@ -174,9 +156,9 @@ theorem mass_le_re_Z_add_three_mul_mass {X Y : (σ.slicing.tStructure 0).heart.F
   obtain ⟨A, _, i, _, _, hX, hA, _, _, hmX⟩ := σ.exists_shortExact_interval_Ioc X
   obtain ⟨A', B', i', p', _, hY, hA', hB', hmY, _⟩ := σ.exists_shortExact_interval_Ioc Y
   -- `A ⟶ Y` factors through `A'`, by a monomorphism `g`.
-  have h₀ : (i ≫ f) ≫ p' = 0 := t.heart.ι.map_injective <|
-    σ.slicing.hom_eq_zero_of_interval (I := Ioc (1 / 2) 1) (J := Ioc 0 (1 / 2))
-      (fun x hx y hy ↦ hy.2.trans_lt hx.1) hA hB' _
+  have h₀ : (i ≫ f) ≫ p' = 0 := ObjectProperty.hom_ext _ <| by
+    simpa using σ.slicing.hom_eq_zero_of_interval (I := Ioc (1 / 2) 1) (J := Ioc 0 (1 / 2))
+      (fun x hx y hy ↦ hy.2.trans_lt hx.1) hA hB' ((i ≫ f) ≫ p').hom
   have := hX.mono_f
   have := hY.mono_f
   let g : A ⟶ A' := hY.exact.lift (i ≫ f) h₀
@@ -202,12 +184,12 @@ variable [IsTriangulated C] {Λ : Type*} [AddCommGroup Λ] [Module.Finite ℤ Λ
 
 /-- **Finitely many classes of subobjects** (Bayer, Lemma 5.6). Let `σ` be a stability condition
 with central charge `Z` and with `Λ` finitely generated, and let `d : Λ →+ ℝ` satisfy
-`|d| ≤ c |Z|` on the semistable objects, for some `c < 1`. For every object `Y` of the heart
-`P((0, 1])` and every real `M`, the classes `v[X]` of the subobjects `X` of `Y` in the heart with
-`Re Z(v[X]) + d(v[X]) ≤ M` form a finite set. -/
+`-d ≤ c |Z|` on the semistable objects of the heart `P((0, 1])`, for some `c < 1`. For every object
+`Y` of the heart and every real `M`, the classes `v[X]` of the subobjects `X` of `Y` in the heart
+with `Re Z(v[X]) + d(v[X]) ≤ M` form a finite set. -/
 theorem finite_setOf_exists_subobject_re_Z_add_le (d : Λ →+ ℝ) {c : ℝ} (hc : c < 1)
-    (hd : ∀ {φ : ℝ} {A : C}, σ.slicing.P φ A →
-      ‖d (v (TriangulatedK0.of A))‖ ≤ c * ‖σ.Z (v (TriangulatedK0.of A))‖)
+    (hd : ∀ {φ : ℝ} {A : C}, φ ∈ Ioc 0 1 → σ.slicing.P φ A →
+      -d (v (TriangulatedK0.of A)) ≤ c * ‖σ.Z (v (TriangulatedK0.of A))‖)
     (Y : (σ.slicing.tStructure 0).heart.FullSubcategory) (M : ℝ) :
     {x : Λ | (σ.Z x).re + d x ≤ M ∧ ∃ X : Subobject Y, v (TriangulatedK0.of
       (X : (σ.slicing.tStructure 0).heart.FullSubcategory).obj) = x}.Finite := by
@@ -215,8 +197,13 @@ theorem finite_setOf_exists_subobject_re_Z_add_le (d : Λ →+ ℝ) {c : ℝ} (h
   rintro _ ⟨hM, X, rfl⟩
   refine ⟨_, ?_, rfl⟩
   have hX := σ.mass_le_re_Z_add_three_mul_mass X.arrow
-  have hdX := neg_le_of_abs_le (σ.norm_map_le_mul_mass d hd
-    (X : (σ.slicing.tStructure 0).heart.FullSubcategory).obj)
+  -- Sum `hd` over the Harder–Narasimhan factors of `X`, which have phases in `(0, 1]`.
+  obtain ⟨F, hF⟩ := σ.slicing.interval_iff.1 (σ.slicing.interval_Ioc_obj
+    (X : (σ.slicing.tStructure 0).heart.FullSubcategory))
+  rw [zero_add] at hF
+  have hdX := Finset.sum_le_sum fun j (_ : j ∈ Finset.univ) ↦ hd (hF j) (F.mem_factor j)
+  rw [Finset.sum_neg_distrib, ← F.map_map_of_eq_sum_factor, ← Finset.mul_sum,
+    ← σ.mass_eq_sum_factor F] at hdX
   rw [mem_ofPred_eq, le_div_iff₀ (sub_pos.2 hc)]
   linarith
 

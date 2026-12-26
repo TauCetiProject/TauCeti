@@ -65,6 +65,11 @@ nonzero object for two stability conditions (Bridgeland, Proposition 8.1).
 * `TauCeti.PreStabilityCondition.cos_mul_mass_le_re_exp_mul_Z`: for an object `E` with all phases
   in `[t - η, t + η]`, where `η ≤ 1`, the real part of `exp (-iπt) · Z(v[E])` is at least
   `cos (πη) · σ.mass E`.
+* `TauCeti.PreStabilityCondition.re_exp_mul_Z_nonneg_of_interval`,
+  `TauCeti.PreStabilityCondition.re_Z_nonpos_of_interval`,
+  `TauCeti.PreStabilityCondition.im_Z_nonneg_of_interval`: the real part of `exp (-iπt) · Z(v[E])`
+  is nonnegative for phases in `[t - 1/2, t + 1/2]`; so `Re Z(v[E]) ≤ 0` for phases in `(1/2, 1]`,
+  and `Im Z(v[E]) ≥ 0` for phases in `(0, 1]`.
 * `TauCeti.PreStabilityCondition.isEmpty_zero_of_not_isZero`: a category with a nonzero object has
   no pre-stability condition with respect to the zero class map.
 
@@ -318,6 +323,28 @@ theorem cos_mul_mass_le_re_exp_mul_Z {t η : ℝ} (hη : η ≤ 1)
     (mul_nonneg Real.pi_nonneg (abs_nonneg _)) (mul_le_of_le_one_right Real.pi_nonneg hη)
     (mul_le_mul_of_nonneg_left ((abs_sub_comm _ t).trans_le (Set.mem_Icc_iff_abs_le.2 (hF i)))
       Real.pi_nonneg)) (norm_nonneg _)
+
+/-- An object with phases in `[t - 1/2, t + 1/2]` has central charge `z` with
+`Re (exp (-iπt) z) ≥ 0`. -/
+theorem re_exp_mul_Z_nonneg_of_interval {I : Set ℝ} (hE : σ.slicing.interval I E)
+    (t : ℝ) (hI : I ⊆ Set.Icc (t - 1 / 2) (t + 1 / 2)) :
+    0 ≤ (Complex.exp (((-(Real.pi * t) : ℝ) : ℂ) * Complex.I) *
+      σ.Z (v (TriangulatedK0.of E))).re := by
+  simpa [← div_eq_mul_inv] using
+    σ.cos_mul_mass_le_re_exp_mul_Z (η := 1 / 2) (by norm_num) (σ.slicing.interval_mono hI _ hE)
+
+/-- An object with phases in `(1/2, 1]` has central charge with nonpositive real part. -/
+theorem re_Z_nonpos_of_interval (hE : σ.slicing.interval (Set.Ioc (1 / 2) 1) E) :
+    (σ.Z (v (TriangulatedK0.of E))).re ≤ 0 := by
+  simpa [Complex.exp_neg] using σ.re_exp_mul_Z_nonneg_of_interval hE 1
+    fun x hx ↦ ⟨by linarith [hx.1], by linarith [hx.2]⟩
+
+/-- An object with phases in `(0, 1]` has central charge with nonnegative imaginary part. -/
+theorem im_Z_nonneg_of_interval (hE : σ.slicing.interval (Set.Ioc 0 1) E) :
+    0 ≤ (σ.Z (v (TriangulatedK0.of E))).im := by
+  simpa [Complex.exp_neg, ← div_eq_mul_inv, Complex.exp_pi_div_two_mul_I] using
+    σ.re_exp_mul_Z_nonneg_of_interval hE (1 / 2)
+      fun x hx ↦ ⟨by linarith [hx.1], by linarith [hx.2]⟩
 
 end PreStabilityCondition
 
