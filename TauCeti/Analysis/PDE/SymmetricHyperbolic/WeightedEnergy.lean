@@ -14,10 +14,10 @@ import TauCeti.Analysis.Calculus.FDeriv.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.LocalExtr.Touching
 import TauCeti.Analysis.Calculus.Rademacher
-import TauCeti.Analysis.InnerProductSpace.Euclidean.Abs
 import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 import TauCeti.Analysis.Matrix.ContDiff
 import TauCeti.Analysis.Matrix.Frobenius
+import TauCeti.Analysis.Normed.Lp.PiLp.Holder
 import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
@@ -331,8 +331,8 @@ private theorem dotProduct_energyMatrix_add_le
   have hsq : W q.1 q.2 ⬝ᵥ W q.1 q.2 = ‖WithLp.toLp 2 (W q.1 q.2)‖ ^ 2 := by
     simpa using EuclideanSpace.star_dotProduct_self_eq_norm_sq (WithLp.toLp 2 (W q.1 q.2))
   have hcs : W q.1 q.2 ⬝ᵥ S.apply W q.1 q.2 ≤ C₁ * (W q.1 q.2 ⬝ᵥ W q.1 q.2) := by
-    have h1 := (le_abs_self _).trans
-      (EuclideanSpace.abs_dotProduct_le_norm_toLp_mul (W q.1 q.2) (S.apply W q.1 q.2))
+    have h1 := (Real.le_norm_self _).trans
+      (PiLp.norm_dotProduct_le (W q.1 q.2) (S.apply W q.1 q.2))
     rw [hsq]
     nlinarith [mul_le_mul_of_nonneg_left (hL) (norm_nonneg (WithLp.toLp 2 (W q.1 q.2)))]
   calc _ ≤ (κ + 2 * C₁) * (W q.1 q.2 ⬝ᵥ W q.1 q.2) := by

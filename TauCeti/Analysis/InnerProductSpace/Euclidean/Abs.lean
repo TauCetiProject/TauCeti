@@ -6,20 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.Normed.Lp.PiLp.Holder
 
 /-!
 # Entrywise absolute values and the Euclidean norm
 
 The Euclidean norm of a real coordinate vector depends only on the absolute values of its
-entries, and it is monotone in them. Together with Cauchy–Schwarz for the dot product `⬝ᵥ`, these
-are the facts that turn entrywise rounding error bounds into normwise ones.
+entries, and it is monotone in them. Together with Cauchy–Schwarz for the dot product `⬝ᵥ`
+(`PiLp.norm_dotProduct_le`), these are the facts that turn entrywise rounding error bounds into
+normwise ones.
 
 ## Main results
 
 * `EuclideanSpace.norm_toLp_abs`: `‖|z|‖₂ = ‖z‖₂`.
 * `EuclideanSpace.norm_toLp_le_of_abs_le`: an entrywise bound `|zᵢ| ≤ |wᵢ|` gives
   `‖z‖₂ ≤ ‖w‖₂`.
-* `EuclideanSpace.abs_dotProduct_le_norm_toLp_mul`: Cauchy–Schwarz, `|w ⬝ᵥ x| ≤ ‖w‖₂ ‖x‖₂`.
 * `EuclideanSpace.norm_toLp_sub_le_of_abs_sub_le`,
   `EuclideanSpace.norm_toLp_le_of_abs_sub_le`: an entrywise relative perturbation
   `|v' - v| ≤ η |v|` gives `‖v' - v‖₂ ≤ η ‖v‖₂` and `‖v'‖₂ ≤ (1 + η) ‖v‖₂`.
@@ -47,12 +48,6 @@ theorem norm_toLp_le_of_abs_le {z w : ι → ℝ} (h : ∀ i, |z i| ≤ |w i|) :
   rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), EuclideanSpace.real_norm_sq_eq,
     EuclideanSpace.real_norm_sq_eq]
   exact Finset.sum_le_sum fun i _ ↦ sq_le_sq.2 (h i)
-
-/-- Cauchy–Schwarz for `⬝ᵥ`: `|w ⬝ᵥ x| ≤ ‖w‖₂ ‖x‖₂`. -/
-theorem abs_dotProduct_le_norm_toLp_mul (w x : ι → ℝ) :
-    |w ⬝ᵥ x| ≤ ‖WithLp.toLp 2 w‖ * ‖WithLp.toLp 2 x‖ := by
-  have := abs_real_inner_le_norm (WithLp.toLp 2 w) (WithLp.toLp 2 x)
-  rwa [EuclideanSpace.inner_toLp_toLp, star_trivial, dotProduct_comm] at this
 
 /-- An entrywise relative perturbation `|v' - v| ≤ η |v|` gives `‖v' - v‖₂ ≤ η ‖v‖₂`. -/
 theorem norm_toLp_sub_le_of_abs_sub_le {η : ℝ} {v v' : ι → ℝ} (hη : 0 ≤ η)
@@ -86,11 +81,11 @@ theorem norm_toLp_sub_dotProduct_smul_sub_le {η : ℝ} {v v' : ι → ℝ} (hη
     abel
   rw [heq, WithLp.toLp_neg, norm_neg, WithLp.toLp_add, WithLp.toLp_smul, WithLp.toLp_smul]
   refine (norm_add_le _ _).trans ?_
-  rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs]
+  rw [norm_smul, norm_smul]
   calc _ ≤ N * X * (η * N) + η * N * X * ((1 + η) * N) :=
         add_le_add
-          (mul_le_mul (abs_dotProduct_le_norm_toLp_mul v x) hd (norm_nonneg _) (by positivity))
-          (mul_le_mul ((abs_dotProduct_le_norm_toLp_mul (v' - v) x).trans
+          (mul_le_mul (PiLp.norm_dotProduct_le v x) hd (norm_nonneg _) (by positivity))
+          (mul_le_mul ((PiLp.norm_dotProduct_le (v' - v) x).trans
               (mul_le_mul_of_nonneg_right hd (by positivity)))
             (norm_toLp_le_of_abs_sub_le hη h) (norm_nonneg _) (by positivity))
     _ = η * (2 + η) * N ^ 2 * X := by ring

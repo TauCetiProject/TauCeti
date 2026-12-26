@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.UnitaryTransvection
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.InnerProductSpace.Euclidean.Abs
 import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.Normed.Lp.PiLp.Holder
 
 /-!
 # Rounding errors in rank-one updates and reflectors
@@ -145,7 +146,7 @@ theorem norm_sub_le (h : IsComputedRankOneUpdate rnd u a b x y)
   -- Cauchy–Schwarz for `|b|` and `|x|`.
   have ht : t ≤ ‖WithLp.toLp 2 b‖ * ‖WithLp.toLp 2 x‖ := by
     simpa only [EuclideanSpace.norm_toLp_abs] using
-      (le_abs_self t).trans (EuclideanSpace.abs_dotProduct_le_norm_toLp_mul |b| |x|)
+      (Real.le_norm_self t).trans (PiLp.norm_dotProduct_le |b| |x|)
   have h1 : ‖WithLp.toLp 2 (y - (x - (b ⬝ᵥ x) • a))‖ ≤
       ‖WithLp.toLp 2 (γ • (|x| + t • |a|))‖ := by
     refine EuclideanSpace.norm_toLp_le_of_abs_le fun i ↦ ?_

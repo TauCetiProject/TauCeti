@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.RCLike.Sqrt
+public import TauCeti.Analysis.Matrix.Eigenvalues.ConditionNumber
 public import TauCeti.Analysis.Matrix.Eigenvalues.Perturbation
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
@@ -16,8 +17,9 @@ import TauCeti.Analysis.Complex.Sqrt
 # Perturbing a simple and a double eigenvalue
 
 Perturbing the lower left entry in `!![1, 100; 0, 2]` gives derivative `-100` at the simple
-eigenvalue `1`. Substituting the zero left vector would give the incorrect derivative zero. The
-first variation is `Matrix.exists_eigenvalue_branch_hasDerivAt`.
+eigenvalue `1`. The Euclidean condition number is `√10001`. Substituting the zero left vector
+would give the incorrect derivative zero. The first variation and its sharp bound are
+`Matrix.exists_eigenvalue_branch_hasDerivAt` and `TauCeti.isGreatest_norm_eigenvalueVariation`.
 
 For the same perturbation of the nilpotent Jordan block the characteristic equation becomes
 `z² = t`, so there is no differentiable branch at the double eigenvalue.
@@ -26,6 +28,7 @@ For the same perturbation of the nilpotent Jordan block the characteristic equat
 public section
 
 open Matrix Filter Topology
+open scoped Matrix.Norms.L2Operator
 
 namespace TauCeti.Examples.SimpleEigenvalue
 
@@ -83,6 +86,19 @@ theorem not_exists_eigenvalue_branch_hasDerivAt_zero :
   have he : g =ᶠ[𝓝 0] f := by
     filter_upwards [ht.eventually hgraph, hr] with t h₁ h₂ using h₁.mp h₂
   exact (by norm_num : (-100 : ℂ) ≠ 0) (hg.unique (hf.congr_of_eventuallyEq he))
+
+/-- The condition number of the simple eigenvalue `1` of the triangular matrix. -/
+theorem eigenvalueConditionNumber_eq_sqrt :
+    eigenvalueConditionNumber ![(1 : ℂ), 0] ![1, -100] = Real.sqrt 10001 := by
+  norm_num [eigenvalueConditionNumber_def, EuclideanSpace.norm_eq, dotProduct]
+
+/-- For the right eigenvector `(1, 0)` and the left eigenvector `(1, -100)`, the largest absolute
+first variation over the closed spectral unit ball is `√10001`. -/
+theorem isGreatest_norm_eigenvalueVariation_sqrt :
+    IsGreatest ((fun E ↦ ‖eigenvalueVariation ![(1 : ℂ), 0] ![1, -100] E‖) ''
+      {E | ‖E‖ ≤ 1}) (Real.sqrt 10001) := by
+  rw [← eigenvalueConditionNumber_eq_sqrt]
+  exact isGreatest_norm_eigenvalueVariation _ _
 
 private theorem isRoot_charpoly_jordan_iff_sq_eq (t z : ℂ) :
     (!![0, 1; t, 0] : Matrix (Fin 2) (Fin 2) ℂ).charpoly.IsRoot z ↔ z ^ 2 = t := by
