@@ -14,12 +14,13 @@ import TauCeti.Data.Int.Interval
 # Order preservation and `K`-dominance for `paramAddRho` and `lowestKType`
 
 For any `l : n → ℤ` on a finite index type `n`, `TauCeti.paramAddRho l` is strictly order-preserving
-(`TauCeti.paramAddRho_lt_iff`), hence `-paramAddRho l` is `K`-dominant along `l`
-(`TauCeti.isKDominant_neg_paramAddRho`). When `l` is injective and all entries have the same parity,
-`TauCeti.lowestKType s l` is `K`-dominant along `-l` (`TauCeti.isKDominant_lowestKType`), so
-`-lowestKType s l` is `K`-dominant along `l` (`TauCeti.isKDominant_neg_lowestKType`) and
-`lowestKType s l` is `K`-dominant along any ordering `o` along which `l` decreases strictly within
-each `s`-block (`TauCeti.isKDominant_lowestKType_of_lt_of_eq`).
+(`TauCeti.paramAddRho_lt_iff`), hence injective when `l` is (`TauCeti.paramAddRho_injective`), and
+`-paramAddRho l` is `K`-dominant along `l` (`TauCeti.isKDominant_neg_paramAddRho`). When `l` is
+injective and all entries have the same parity, `TauCeti.lowestKType s l` is `K`-dominant along `-l`
+(`TauCeti.isKDominant_lowestKType`), so `-lowestKType s l` is `K`-dominant along `l`
+(`TauCeti.isKDominant_neg_lowestKType`) and `lowestKType s l` is `K`-dominant along any ordering `o`
+along which `l` decreases strictly within each `s`-block
+(`TauCeti.isKDominant_lowestKType_of_lt_of_eq`).
 
 ## References
 
@@ -50,6 +51,12 @@ namespace TauCeti
   · exact hij
   · exact absurd (by simp [paramAddRho_def, twoRhoOn_def, hij] : paramAddRho l i = _) h.ne
   · exact absurd (hfwd hji) (not_lt_of_gt h)
+
+/-- If `l : n → ℤ` is injective, then so is `paramAddRho l`. -/
+theorem paramAddRho_injective {n : Type*} [Fintype n] {l : n → ℤ} (hl : Function.Injective l) :
+    Function.Injective (paramAddRho l) := fun a b hab ↦ hl <| le_antisymm
+  (not_lt.1 fun h ↦ ((paramAddRho_lt_iff l b a).2 h).ne' hab)
+  (not_lt.1 fun h ↦ ((paramAddRho_lt_iff l a b).2 h).ne hab)
 
 /-- `-paramAddRho l` is `K`-dominant along `l` for every signature `s : n → α` and `l : n → ℤ`. -/
 @[simp] theorem isKDominant_neg_paramAddRho {n α : Type*} [Fintype n] (s : n → α) (l : n → ℤ) :

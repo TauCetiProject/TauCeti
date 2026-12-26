@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.Matrix.Accretive
 public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
-import Mathlib.Analysis.CStarAlgebra.Matrix
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Matrix.PrincipalMinorProd
@@ -26,13 +25,19 @@ run over a continuous family of unitary matrices, for instance over a closed sub
 
 ## Main results
 
-* `Matrix.analyticAt_integral_principalMinorProd_mul_mul_inv`: if the entries of `A`, `B` and `Z`
-  are complex analytic at `x`, with `A x` and `B x` invertible and `Z x` strictly accretive, then
+* `Matrix.analyticAt_inv_principalMinorProd` and `Matrix.analyticAt_inv_principalMinorProd_mul_mul`:
+  if the entries of `f` are complex analytic at `x` and `f x` is strictly accretive, then
+  `y ↦ m_w(f y)⁻¹` is complex analytic at `x`; likewise for a product `f = V Z U` of matrices with
+  analytic entries.
+* `Matrix.analyticAt_integral_principalMinorProd_mul_mul_inv`: let `φ` be integrable and `u_a` a
+  continuous family of unitary matrices. If the entries of `A`, `B` and `Z` are complex analytic at
+  `x`, with `A x` and `B x` invertible and `Z x` strictly accretive, then
   `y ↦ ∫ a, φ a * (m_{w₁}(A y u_a) * m_{w₂}(u_aᴴ B y) / m_w(u_aᴴ (Z y) u_a)) ∂ν` is complex analytic
   at `x`.
-* `Matrix.analyticAt_integral_mul_inv_principalMinorProd`: if the entries of `f` are complex
-  analytic at `x` and `f x` is strictly accretive, `y ↦ ∫ u, φ u / m_w(uᴴ (f y) u) ∂ν` is complex
-  analytic at `x`. This is the case of `U(n)` and `w₁ = w₂ = 0`.
+* `Matrix.analyticAt_integral_mul_inv_principalMinorProd`: if `φ` is integrable, the entries of `f`
+  are complex analytic at `x` and `f x` is strictly accretive, then
+  `y ↦ ∫ u, φ u / m_w(uᴴ (f y) u) ∂ν` is complex analytic at `x`. This is the case of `U(n)` and
+  `w₁ = w₂ = 0`.
 
 ## Provenance
 
@@ -56,12 +61,30 @@ namespace Matrix
 
 variable {n E : Type*} [Fintype n] [DecidableEq n] [NormedAddCommGroup E] [NormedSpace ℂ E]
 
-/-- **Analytic dependence of an integral of principal minors.** Let `ν` be a measure on `α`, `φ` an
-integrable function, `u` a continuous map to the unitary matrices and `w₁`, `w₂`, `w` weights. If
-the entries of `A`, `B` and `Z` are complex analytic at `x`, the matrices `A x` and `B x` are
-invertible and `Z x` is strictly accretive, then
-`y ↦ ∫ a, φ a * (m_{w₁}(A y u_a) * m_{w₂}(u_aᴴ B y) / m_w(u_aᴴ (Z y) u_a)) ∂ν` is complex analytic
-at `x`. -/
+/-- If the entries of `f` are complex analytic at `x` and `f x` is strictly accretive, then
+`y ↦ m_w(f y)⁻¹` is complex analytic at `x`, for every weight `w`. -/
+theorem analyticAt_inv_principalMinorProd {f : E → Matrix n n ℂ} {x : E}
+    (hf : ∀ a c, AnalyticAt ℂ (fun y ↦ f y a c) x) (hx : (f x).IsStrictlyAccretive) (w : n → ℤ) :
+    AnalyticAt ℂ (fun y ↦ ((f y).principalMinorProd w)⁻¹) x :=
+  (analyticAt_principalMinorProd hf hx.det_ne_zero w).fun_inv (hx.principalMinorProd_ne_zero w)
+
+/-- If the entries of `V`, `Z` and `U` are complex analytic at `x` and `V x * Z x * U x` is strictly
+accretive, then `y ↦ m_w(V y * Z y * U y)⁻¹` is complex analytic at `x`, for every weight `w`. The
+factors may be rectangular; only their product is square. -/
+theorem analyticAt_inv_principalMinorProd_mul_mul {k l : Type*} [Fintype k] [Fintype l]
+    {V : E → Matrix n k ℂ} {Z : E → Matrix k l ℂ} {U : E → Matrix l n ℂ} {x : E}
+    (hV : ∀ a c, AnalyticAt ℂ (fun y ↦ V y a c) x) (hZ : ∀ a c, AnalyticAt ℂ (fun y ↦ Z y a c) x)
+    (hU : ∀ a c, AnalyticAt ℂ (fun y ↦ U y a c) x) (hx : (V x * Z x * U x).IsStrictlyAccretive)
+    (w : n → ℤ) : AnalyticAt ℂ (fun y ↦ ((V y * Z y * U y).principalMinorProd w)⁻¹) x :=
+  analyticAt_inv_principalMinorProd (f := fun y ↦ V y * Z y * U y)
+    (AnalyticAt.matrix_mul_apply (AnalyticAt.matrix_mul_apply hV hZ) hU) hx w
+
+/-- **Analytic dependence of an integral of principal minors.** Let `ν` be a measure on a
+topological space `α` whose open sets are measurable, `φ` an integrable function, `u` a continuous
+map to the unitary matrices and `w₁`, `w₂`, `w` weights. If the entries of `A`, `B` and `Z` are
+complex analytic at `x`, the matrices `A x` and `B x` are invertible and `Z x` is strictly
+accretive, then `y ↦ ∫ a, φ a * (m_{w₁}(A y u_a) * m_{w₂}(u_aᴴ B y) / m_w(u_aᴴ (Z y) u_a)) ∂ν` is
+complex analytic at `x`. -/
 theorem analyticAt_integral_principalMinorProd_mul_mul_inv {α : Type*} [TopologicalSpace α]
     [MeasurableSpace α] [OpensMeasurableSpace α] (ν : Measure α) {φ : α → ℂ} (hφ : Integrable φ ν)
     {u : α → Matrix n n ℂ} (hu : Continuous u) (hu_mem : ∀ a, u a ∈ unitaryGroup n ℂ)
@@ -94,9 +117,7 @@ theorem analyticAt_integral_principalMinorProd_mul_mul_inv {α : Type*} [Topolog
     have hv₂ := hentry (analyticAt_snd.comp analyticAt_snd)
     refine ((analyticAt_principalMinorProd (AnalyticAt.matrix_mul_apply h₁ hv₁) ?_ w₁).mul
       (analyticAt_principalMinorProd (AnalyticAt.matrix_mul_apply hv₂ h₂) ?_ w₂)).mul
-        ((analyticAt_principalMinorProd (AnalyticAt.matrix_mul_apply
-          (AnalyticAt.matrix_mul_apply hv₂ h₃) hv₁) hacc.det_ne_zero w).inv
-            (hacc.principalMinorProd_ne_zero w))
+        (analyticAt_inv_principalMinorProd_mul_mul hv₂ h₃ hv₁ hacc w)
     · simpa using ⟨hAx, hv_det⟩
     · simpa using ⟨hv_det, hBx⟩
   exact (TauCeti.analyticAt_integral_smul hK (hu.prodMk hu.matrix_conjTranspose)

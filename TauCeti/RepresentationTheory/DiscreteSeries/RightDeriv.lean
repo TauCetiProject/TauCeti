@@ -23,8 +23,8 @@ layer's `TauCeti.rightDeriv` on smooth functions on `U(J)`:
 
 * `TauCeti.smoothUnitaryFunctions.continuous`: a smooth function on `U(J)` is
   continuous.
-* `TauCeti.mem_smoothUnitaryFunctions_of_eventually`: a function on matrices that is smooth near
-  every point of `U(J)` restricts to a smooth function on `U(J)`.
+* `TauCeti.mem_smoothUnitaryFunctions_of_eventually`: for invertible `J`, a function on matrices
+  that is smooth near every point of `U(J)` restricts to a smooth function on `U(J)`.
 * `TauCeti.mem_unitaryLieAlgebraOf_of_hasDerivAt`: the logarithmic derivative of a
   curve in `U(J)` lies in the unitary Lie algebra `𝔲(J)`.
 * `TauCeti.hasDerivAt_rightDeriv_of_hasDerivAt` and
@@ -35,9 +35,11 @@ layer's `TauCeti.rightDeriv` on smooth functions on `U(J)`:
   `TauCeti.rightDeriv_eventuallyEq_clm_comp_of_eventuallyEq`:
   right derivatives are computed by any smooth extension to matrices, and are local.
 * `TauCeti.rightDeriv_apply_eq_rightLineDeriv` and
-  `TauCeti.glRelationCasimir_rightDeriv_apply_eq_rightLineDerivCasimir`: for the restriction of a
-  function that is holomorphic near `U(J)`, the right derivatives and the Casimir operator are
-  those of `TauCeti.rightLineDeriv` and `TauCeti.rightLineDerivCasimir` over `ℂ`.
+  `TauCeti.glRelationCasimir_rightDeriv_apply_eq_rightLineDerivCasimir`: for a Hermitian involution
+  `J` and a smooth function on `U(J)` that is the restriction of a function `F` on matrices, the
+  right derivatives at a point where `F` is complex differentiable are those of
+  `TauCeti.rightLineDeriv` over `ℂ`, and if `F` is twice continuously complex differentiable at the
+  points of `U(J)`, the Casimir operator is that of `TauCeti.rightLineDerivCasimir` over `ℂ`.
 
 ## Provenance
 
@@ -208,9 +210,9 @@ theorem rightDeriv_apply_eq_of_hasFDerivAt (hJ : Jᴴ = J) (hJJ : J * J = 1)
     Submodule.coe_add, Submodule.coe_smul, Pi.add_apply, Pi.smul_apply, Matrix.mul_add,
     Matrix.mul_smul, h_real]
 
-/-- If a smooth function `f` on `U(J)` is the restriction of a function `F` on matrices that is
-complex differentiable at `g`, then at `g` the right derivative of `f` along `X` is
-`TauCeti.rightLineDeriv ℂ X F`. -/
+/-- Let `J` be a Hermitian involution. If a smooth function `f` on `U(J)` is the restriction of a
+function `F` on matrices that is complex differentiable at `g`, then at `g` the right derivative of
+`f` along `X` is `TauCeti.rightLineDeriv ℂ X F`. -/
 theorem rightDeriv_apply_eq_rightLineDeriv (hJ : Jᴴ = J) (hJJ : J * J = 1)
     {f : smoothUnitaryFunctions J V} {F : Matrix n n ℂ → V} {g : Matrix.unitaryGroupOf J}
     (hF : DifferentiableAt ℂ F g.val.val)
@@ -219,10 +221,10 @@ theorem rightDeriv_apply_eq_rightLineDeriv (hJ : Jᴴ = J) (hJJ : J * J = 1)
   rw [rightLineDeriv_def]
   exact rightDeriv_apply_eq_of_hasFDerivAt hJ hJJ hF.hasFDerivAt h_restrict X
 
-/-- If a smooth function `f` on `U(J)` is the restriction of a function `F` on matrices that is
-twice continuously complex differentiable at the points of `U(J)`, then the Casimir operator
-`∑ a b, R_{E_ab} R_{E_ba}` of the right derivatives takes `f` to the restriction of
-`TauCeti.rightLineDerivCasimir ℂ F`. -/
+/-- Let `J` be a Hermitian involution. If a smooth function `f` on `U(J)` is the restriction of a
+function `F` on matrices that is twice continuously complex differentiable at the points of `U(J)`,
+then the Casimir operator `∑ a b, R_{E_ab} R_{E_ba}` of the right derivatives takes `f` to the
+restriction of `TauCeti.rightLineDerivCasimir ℂ F`. -/
 theorem glRelationCasimir_rightDeriv_apply_eq_rightLineDerivCasimir (hJ : Jᴴ = J)
     (hJJ : J * J = 1) {f : smoothUnitaryFunctions J V} {F : Matrix n n ℂ → V}
     (hF : ∀ x : Matrix.unitaryGroupOf J, ContDiffAt ℂ 2 F x.val.val)

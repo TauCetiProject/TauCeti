@@ -33,7 +33,8 @@ matrix within distance less than `1` of the identity in the `ℓ²` operator nor
 (`Matrix.isStrictlyAccretive_of_l2_opNorm_sub_one_lt`) or the Frobenius norm
 (`Matrix.isStrictlyAccretive_of_frobenius_norm_sub_one_lt`) is strictly accretive.
 Strict accretivity of `k⁻¹ * A` is equivalent to that of `A⁻¹ * k`, and the products of principal
-minors `Matrix.principalMinorProd A w` of a strictly accretive matrix are nonzero.
+minors `Matrix.principalMinorProd A w` of a strictly accretive matrix are nonzero. The strictly
+accretive matrices form a convex set, and so do the `k` with `k⁻¹ * A` strictly accretive.
 
 ## Main results
 
@@ -53,7 +54,10 @@ minors `Matrix.principalMinorProd A w` of a strictly accretive matrix are nonzer
   `Matrix.isStrictlyAccretive_of_frobenius_norm_sub_one_lt`: strict accretivity for matrices with
   `‖A - 1‖ < 1` in the `ℓ²` operator norm or Frobenius norm.
 * `Matrix.isStrictlyAccretive_inv_mul_comm`: `k⁻¹ * A` is strictly accretive if and only if
-  `A⁻¹ * k` is.
+  `A⁻¹ * k` is; then `k` is invertible (`Matrix.IsStrictlyAccretive.det_ne_zero_of_inv_mul`).
+* `Matrix.convex_setOf_isStrictlyAccretive` and `Matrix.convex_setOf_isStrictlyAccretive_inv_mul`:
+  the strictly accretive matrices, and the `k` with `k⁻¹ * A` strictly accretive for a fixed `A`,
+  form convex sets over `ℝ`.
 * `Matrix.IsStrictlyAccretive.principalMinorProd_ne_zero`: nonvanishing of the products of
   principal minors.
 * `TauCeti.isOpen_setOfPred_isStrictlyAccretive`, `Matrix.IsStrictlyAccretive.eventually_nhds`,
@@ -66,7 +70,8 @@ The definition, invertibility and congruence arguments adapt the formalization i
 `src/Lib/General/Analysis/GaussianIntegral.lean` (see
 `TauCeti.Analysis.SpecialFunctions.Gaussian.Accretive.Basic` for provenance); the openness
 (including `Matrix.IsStrictlyAccretive.eventually_nhds`), congruence, and inversion (including
-`Matrix.isStrictlyAccretive_inv_mul_comm`) lemmas adapt `Matrix.IsAccretive.setOf_mem_nhds`,
+`Matrix.isStrictlyAccretive_inv_mul_comm` and `Matrix.IsStrictlyAccretive.det_ne_zero_of_inv_mul`)
+lemmas adapt `Matrix.IsAccretive.setOf_mem_nhds`,
 `Matrix.IsAccretive.conjTranspose_mul_mul`, and `Matrix.IsAccretive.det_ne_zero_and_inv_mul`, and
 `Matrix.IsStrictlyAccretive.principalMinorProd_ne_zero` adapts
 `Matrix.IsAccretive.weightMinors_ne_zero`, from
@@ -102,6 +107,13 @@ theorem isStrictlyAccretive_iff_posDef : A.IsStrictlyAccretive ↔ (A + Aᴴ).Po
 /-- Every positive definite complex matrix is strictly accretive. -/
 theorem PosDef.isStrictlyAccretive (hA : A.PosDef) : A.IsStrictlyAccretive :=
   isStrictlyAccretive_iff_posDef.mpr (hA.add hA.conjTranspose)
+
+/-- The strictly accretive matrices form a convex set over `ℝ`. -/
+theorem convex_setOf_isStrictlyAccretive : Convex ℝ {A : Matrix ι ι ℂ | A.IsStrictlyAccretive} :=
+  (TauCeti.convex_setOfPred_posDef (𝕜 := ℝ) (R := ℂ) (n := ι)).is_linear_preimage
+    (f := fun A : Matrix ι ι ℂ ↦ A + Aᴴ)
+    ⟨fun A B ↦ by simp only [conjTranspose_add]; abel,
+      fun c A ↦ by simp only [conjTranspose_smul, star_trivial, smul_add]⟩
 
 /-- Every strictly accretive matrix has nonzero determinant. -/
 theorem IsStrictlyAccretive.det_ne_zero [Fintype ι] [DecidableEq ι] (hA : A.IsStrictlyAccretive) :
@@ -216,6 +228,11 @@ theorem isStrictlyAccretive_inv_iff [Fintype ι] [DecidableEq ι] :
     simp [det_nonsing_inv, h0] at this
   simpa only [nonsing_inv_nonsing_inv A (isUnit_iff_ne_zero.mpr hdet)] using h.inv
 
+/-- If `k⁻¹ * A` is strictly accretive, then `k` has nonzero determinant. -/
+theorem IsStrictlyAccretive.det_ne_zero_of_inv_mul [Fintype ι] [DecidableEq ι] {k : Matrix ι ι ℂ}
+    (h : (k⁻¹ * A).IsStrictlyAccretive) : k.det ≠ 0 :=
+  fun hk ↦ h.det_ne_zero (by simp [det_nonsing_inv, hk])
+
 /-- `k⁻¹ * A` is strictly accretive if and only if `A⁻¹ * k` is: when either holds, `k` and `A`
 are invertible and the two products are inverse to each other. -/
 theorem isStrictlyAccretive_inv_mul_comm [Fintype ι] [DecidableEq ι] {k : Matrix ι ι ℂ} :
@@ -223,9 +240,20 @@ theorem isStrictlyAccretive_inv_mul_comm [Fintype ι] [DecidableEq ι] {k : Matr
   suffices h : ∀ k z : Matrix ι ι ℂ,
       (k⁻¹ * z).IsStrictlyAccretive → (z⁻¹ * k).IsStrictlyAccretive from ⟨h k A, h A k⟩
   intro k z hkz
-  have hk : IsUnit k.det := isUnit_nonsing_inv_det_iff.mp <| isUnit_iff_ne_zero.mpr <|
-    left_ne_zero_of_mul (det_mul k⁻¹ z ▸ hkz.det_ne_zero)
+  have hk : IsUnit k.det := hkz.det_ne_zero_of_inv_mul.isUnit
   simpa only [Matrix.mul_inv_rev, nonsing_inv_nonsing_inv k hk] using hkz.inv
+
+/-- For every matrix `A`, the matrices `k` with `k⁻¹ * A` strictly accretive form a convex set over
+`ℝ`, since the condition says that `A⁻¹ * k` is strictly accretive. -/
+theorem convex_setOf_isStrictlyAccretive_inv_mul [Fintype ι] [DecidableEq ι] (A : Matrix ι ι ℂ) :
+    Convex ℝ {k : Matrix ι ι ℂ | (k⁻¹ * A).IsStrictlyAccretive} := by
+  have h : {k : Matrix ι ι ℂ | (k⁻¹ * A).IsStrictlyAccretive} =
+      LinearMap.mulLeft ℝ A⁻¹ ⁻¹' {B | B.IsStrictlyAccretive} := by
+    ext k
+    simpa only [Set.mem_ofPred_eq, Set.mem_preimage, LinearMap.mulLeft_apply] using
+      isStrictlyAccretive_inv_mul_comm (A := A) (k := k)
+  rw [h]
+  exact convex_setOf_isStrictlyAccretive.linear_preimage _
 
 /-- The products of principal minors `Matrix.principalMinorProd A w` of a strictly accretive
 matrix `A` are nonzero, since every principal submatrix of `A` is strictly accretive. -/

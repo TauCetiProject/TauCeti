@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Matrix.Accretive
 public import TauCeti.RepresentationTheory.DiscreteSeries.FlenstedJensen
 import Mathlib.Analysis.Calculus.Deriv.Prod
-import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.CompactPart
 import TauCeti.Analysis.Matrix.Normed
@@ -22,9 +21,10 @@ import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Order
 
 Let `G = U(ε)` with maximal compact subgroup `K`, let `l = 2λ` be a doubled Harish-Chandra parameter
 with lowest `K`-type `Λ`, and let `c_λ(g) = Ξ_l(a_g, a_g⁻¹ g)` be Flensted-Jensen's function
-(`TauCeti.DiscreteSeries.flenstedJensen`), where `a_g` is the block diagonal part of `g`. When the
-entries of `l` are distinct and of one parity, `a_g` can be replaced by any other block diagonal
-matrix: if `g = p z q*` with `p`, `q` block diagonal and `z` strictly accretive, then
+(`TauCeti.DiscreteSeries.flenstedJensen`), where `a_g` is the block diagonal part of `g`. Suppose
+that the entries of `l` are distinct and of one parity and that `a_g⁻¹ g` is strictly accretive.
+Then `a_g` can be replaced by any other block diagonal `a` with `a⁻¹ g` strictly accretive, and if
+`g = p z q*` with `p`, `q` block diagonal and `z` strictly accretive, then
 
 `c_λ(g) = (∫_K m_Λ(p k) · conj m_Λ(q k) / m_{-(λ+ρ)}(k* z k) dk) / ‖m_Λ‖²_K`.
 
@@ -39,13 +39,17 @@ so the formulas also hold near `G` in the space of all matrices.
 
 ## Main results
 
+In the first four statements the entries of `l` are distinct and of one parity.
+
 * `TauCeti.DiscreteSeries.flenstedJensen_eq_flenstedJensenIntegral`: `c_λ(g) = Ξ_l(a, a⁻¹ g)` for
-  every block diagonal `a` with `a⁻¹ g` strictly accretive.
-* `TauCeti.DiscreteSeries.flenstedJensen_mul_mul_conjTranspose`: the integral formula for
-  `c_λ(p z q*)`.
+  every block diagonal `a` with `a⁻¹ g` strictly accretive, if `a_g⁻¹ g` is strictly accretive.
+* `TauCeti.DiscreteSeries.flenstedJensen_mul_mul_conjTranspose`: the integral formula above for
+  `c_λ(g)` at `g = p z q*`, for `p`, `q` block diagonal and `z` and `a_g⁻¹ g` strictly accretive.
+* `TauCeti.DiscreteSeries.flenstedJensenIntegral_inv_mul_eq_integral`: the same formula for
+  `Ξ_l(a, a⁻¹ g)`, for every block diagonal `a` with `a⁻¹ g` strictly accretive.
 * `TauCeti.DiscreteSeries.flenstedJensenIntegral_one_mul_mul`:
   `Ξ_l(1, b' y b) = b'^Λ · b^Λ · Ξ_l(1, y)` for block diagonal `b'` and `b`, triangular for `l` and
-  for `-l`.
+  for `-l`, if `y` and `b' y b` are strictly accretive.
 * `TauCeti.DiscreteSeries.analyticAt_flenstedJensen`: for every `l`, `c_λ` is complex analytic at
   every `g` with `a_g⁻¹ g` strictly accretive, in particular at every point of `G`
   (`TauCeti.DiscreteSeries.analyticAt_flenstedJensen_coe`).
@@ -117,8 +121,10 @@ private theorem continuousOn_splittingDensity (p q : GL ι ℂ) {z : Matrix ι �
     exact (hz.conjTranspose_mul_mul_of_isUnit (star y⁻¹ : GL ι ℂ).isUnit
       ).principalMinorProd_ne_zero _
 
-/-- The weights `Λ` of the numerator and `-(λ+ρ)` of the denominator add up to `-2ρ_c`, so the
-extended integrand is a density on the flags of the block diagonal matrices. -/
+/-- Let `l` be injective with entries of one parity. The weights `Λ` of the numerator and `-(λ+ρ)`
+of the denominator add up to `-2ρ_c`, so the extended integrand is a density on the flags of the
+block diagonal matrices: under `y ↦ y b`, for `b` block diagonal and triangular for `-l`, it is
+multiplied by the square of the absolute value of the character of weight `-2ρ_c` at `b`. -/
 private theorem splittingDensity_mul (hl : l.Injective) (hpar : ∀ a b, Even (l a - l b))
     (p q z : Matrix ι ι ℂ) (y : GL ι ℂ) {b : GL ι ℂ}
     (hbε : (b : Matrix ι ι ℂ) ∈ blockDiagonalSubalgebra ε)
@@ -167,7 +173,8 @@ private theorem splittingDensity_mul (hl : l.Injective) (hpar : ∀ a b, Even (l
   rw [mul_pow, ← Complex.mul_conj' (diagChar Λ (b : Matrix ι ι ℂ))]
   field_simp
 
-/-- **Invariance of the splitting integral.** The integral of the splitting `g = p z q*` is
+/-- **Invariance of the splitting integral.** Let `l` be injective with entries of one parity. The
+integral of the splitting `g = p z q*` with `p`, `q` invertible and `z` strictly accretive is
 unchanged when `p`, `q`, `z` are replaced by `p x`, `q x`, `x⁻¹ z x⁻¹*` for `x` invertible and block
 diagonal: the extended integrand is a density on the flags of the block diagonal matrices. -/
 private theorem splittingIntegral_mul_mul (hl : l.Injective) (hpar : ∀ a b, Even (l a - l b))
@@ -194,41 +201,51 @@ private theorem splittingIntegral_mul_mul (hl : l.Injective) (hpar : ∀ a b, Ev
   simp only [hk, h1] at h
   exact h
 
-/-- For `z` strictly accretive, `(p, r) ↦ ∫_K m_Λ(p k) m_Λ(k* r) / m_{-(λ+ρ)}(k* p⁻¹ g r⁻¹ k) dk`,
-the integral of the splitting `g = p (p⁻¹ g r⁻¹) r` with `r` in place of `q*`, is complex analytic
-at `(p, 1)`. -/
-private theorem analyticAt_splittingIntegral {g p : Matrix ι ι ℂ}
-    (hp : (p⁻¹ * g).IsStrictlyAccretive) :
-    AnalyticAt ℂ (fun x : Matrix ι ι ℂ × Matrix ι ι ℂ ↦
-      splittingIntegral ε l x.1 x.2ᴴ (x.1⁻¹ * g * x.2⁻¹)) (p, 1) := by
-  have hdet : p.det ≠ 0 := fun h ↦ hp.det_ne_zero (by simp [det_nonsing_inv, h])
-  have h₁ (a c : ι) : AnalyticAt ℂ (fun x : Matrix ι ι ℂ × Matrix ι ι ℂ ↦ x.1 a c) (p, 1) :=
-    (analyticAt_apply_apply a c p).comp_of_eq analyticAt_fst rfl
-  have h₂ (a c : ι) : AnalyticAt ℂ (fun x : Matrix ι ι ℂ × Matrix ι ι ℂ ↦ x.2 a c) (p, 1) :=
-    (analyticAt_apply_apply a c 1).comp_of_eq analyticAt_snd rfl
+/-- If the entries of `A`, `B` and `Z` are complex analytic at `x`, the matrices `A x` and `B x` are
+invertible and `Z x` is strictly accretive, then the integral of the splitting with `p = A y`,
+`q* = B y` and `z = Z y` is a complex analytic function of `y` at `x`. -/
+private theorem analyticAt_splittingIntegral {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {A B Z : E → Matrix ι ι ℂ} {x : E} (hA : ∀ a c, AnalyticAt ℂ (fun y ↦ A y a c) x)
+    (hB : ∀ a c, AnalyticAt ℂ (fun y ↦ B y a c) x) (hZ : ∀ a c, AnalyticAt ℂ (fun y ↦ Z y a c) x)
+    (hAx : (A x).det ≠ 0) (hBx : (B x).det ≠ 0) (hZx : (Z x).IsStrictlyAccretive) :
+    AnalyticAt ℂ (fun y ↦ splittingIntegral ε l (A y) (B y)ᴴ (Z y)) x := by
   have h := analyticAt_integral_principalMinorProd_mul_mul_inv (haarProb (maxCompact ε))
     (integrable_const (1 : ℂ)) (Units.continuous_val.comp continuous_subtypeVal)
     (fun k ↦ (mem_maxCompact_iff_mem_unitaryGroup_and_mem_blockDiagonalSubalgebra.1 k.property).1)
-    (lowestKType ε l) (lowestKType ε l) (-paramAddRho l) h₁ h₂
-    (AnalyticAt.matrix_mul_apply (AnalyticAt.matrix_mul_apply
-      (AnalyticAt.matrix_inv_apply h₁ hdet) fun _ _ ↦ analyticAt_const (v := g _ _))
-      (AnalyticAt.matrix_inv_apply h₂ (by simp))) hdet (by simp) (by simpa using hp)
-  refine h.congr (.of_forall fun x ↦ ?_)
+    (lowestKType ε l) (lowestKType ε l) (-paramAddRho l) hA hB hZ hAx hBx hZx
+  refine h.congr (.of_forall fun y ↦ ?_)
   simp only [splittingIntegral]
   refine integral_congr_ae (ae_of_all _ fun k ↦ ?_)
   simp only [Function.comp_apply, one_mul, div_eq_mul_inv, star_eq_conjTranspose]
   rw [starRingEnd_apply, ← principalMinorProd_conjTranspose, conjTranspose_mul,
     conjTranspose_conjTranspose]
 
-/-- The complex derivative of the splitting integral in `p` alone vanishes in the block diagonal
-directions, since `x ↦ x*` is antilinear. -/
+/-- If `p⁻¹ g` is strictly accretive, then the integral of the splitting `g = x (x⁻¹ g r⁻¹) r`, with
+`r` in place of `q*`, is a complex analytic function of `(x, r)` at `(p, 1)`. -/
+private theorem analyticAt_splittingIntegral_inv_mul_mul_inv {g p : Matrix ι ι ℂ}
+    (hp : (p⁻¹ * g).IsStrictlyAccretive) :
+    AnalyticAt ℂ (fun x : Matrix ι ι ℂ × Matrix ι ι ℂ ↦
+      splittingIntegral ε l x.1 x.2ᴴ (x.1⁻¹ * g * x.2⁻¹)) (p, 1) := by
+  have h₁ (a c : ι) : AnalyticAt ℂ (fun x : Matrix ι ι ℂ × Matrix ι ι ℂ ↦ x.1 a c) (p, 1) :=
+    (analyticAt_apply_apply a c p).comp_of_eq analyticAt_fst rfl
+  have h₂ (a c : ι) : AnalyticAt ℂ (fun x : Matrix ι ι ℂ × Matrix ι ι ℂ ↦ x.2 a c) (p, 1) :=
+    (analyticAt_apply_apply a c 1).comp_of_eq analyticAt_snd rfl
+  exact analyticAt_splittingIntegral h₁ h₂
+    (AnalyticAt.matrix_mul_apply (AnalyticAt.matrix_mul_apply
+      (AnalyticAt.matrix_inv_apply h₁ hp.det_ne_zero_of_inv_mul)
+        fun _ _ ↦ analyticAt_const (v := g _ _)) (AnalyticAt.matrix_inv_apply h₂ (by simp)))
+    hp.det_ne_zero_of_inv_mul (by simp) (by simpa using hp)
+
+/-- Let `l` be injective with entries of one parity and `p⁻¹ g` strictly accretive. At `(p, 1)`, the
+complex derivative in `p` alone of the integral of the splitting `g = p (p⁻¹ g r⁻¹) r` vanishes in
+the block diagonal directions, since `x ↦ x*` is antilinear. -/
 private theorem fderiv_splittingIntegral_eq_zero (hl : l.Injective)
     (hpar : ∀ a b, Even (l a - l b)) {g p X : Matrix ι ι ℂ} (hp : (p⁻¹ * g).IsStrictlyAccretive)
     (hX : X ∈ blockDiagonalSubalgebra ε) :
     fderiv ℂ (fun x : Matrix ι ι ℂ × Matrix ι ι ℂ ↦
       splittingIntegral ε l x.1 x.2ᴴ (x.1⁻¹ * g * x.2⁻¹)) (p, 1) (p * X, 0) = 0 := by
-  have hdet : p.det ≠ 0 := fun h ↦ hp.det_ne_zero (by simp [det_nonsing_inv, h])
-  have hΦ := (analyticAt_splittingIntegral (ε := ε) (l := l) hp).differentiableAt.hasFDerivAt
+  have hΦ := (analyticAt_splittingIntegral_inv_mul_mul_inv (ε := ε) (l := l) hp
+    ).differentiableAt.hasFDerivAt
   set Φ := fun x : Matrix ι ι ℂ × Matrix ι ι ℂ ↦
     splittingIntegral ε l x.1 x.2ᴴ (x.1⁻¹ * g * x.2⁻¹)
   set L := fderiv ℂ Φ (p, 1)
@@ -248,7 +265,8 @@ private theorem fderiv_splittingIntegral_eq_zero (hl : l.Injective)
       rw [← Complex.coe_smul]
       exact add_mem (one_mem _) (Subalgebra.smul_mem _ hY _)
     have hunit {M : Matrix ι ι ℂ} (h : M.det ≠ 0) : IsUnit M := (isUnit_iff_isUnit_det M).2 h.isUnit
-    have := splittingIntegral_mul_mul hl hpar (hunit hdet) isUnit_one (hunit hs) hmem hp
+    have := splittingIntegral_mul_mul hl hpar (hunit hp.det_ne_zero_of_inv_mul) isUnit_one
+      (hunit hs) hmem hp
     have h1 : p + s • (p * Y) = p * (1 + s • Y) := by simp [Matrix.mul_add]
     have h2 : 1 + s • Yᴴ = (1 + s • Y)ᴴ := by simp
     simp only [Function.comp_apply, Φ, h1, h2, conjTranspose_conjTranspose, conjTranspose_one,
@@ -263,27 +281,8 @@ private theorem fderiv_splittingIntegral_eq_zero (hl : l.Injective)
   rw [e2, map_smul, smul_eq_zero_iff_right Complex.I_ne_zero, map_sub] at h2
   linear_combination (h1 + h2) / 2
 
-/-- The set of the `a` with `a⁻¹ g` strictly accretive is convex: the condition says that `g⁻¹ a` is
-strictly accretive. -/
-private theorem isStrictlyAccretive_inv_mul_lineMap {g a₀ a₁ : Matrix ι ι ℂ}
-    (h₀ : (a₀⁻¹ * g).IsStrictlyAccretive) (h₁ : (a₁⁻¹ * g).IsStrictlyAccretive) {t : ℝ}
-    (ht : t ∈ Set.Icc (0 : ℝ) 1) :
-    ((AffineMap.lineMap a₀ a₁ t)⁻¹ * g).IsStrictlyAccretive := by
-  rw [isStrictlyAccretive_inv_mul_comm] at h₀ h₁ ⊢
-  rw [isStrictlyAccretive_iff_posDef] at h₀ h₁ ⊢
-  have h : g⁻¹ * AffineMap.lineMap a₀ a₁ t + (g⁻¹ * AffineMap.lineMap a₀ a₁ t)ᴴ =
-      (1 - t) • (g⁻¹ * a₀ + (g⁻¹ * a₀)ᴴ) + t • (g⁻¹ * a₁ + (g⁻¹ * a₁)ᴴ) := by
-    rw [AffineMap.lineMap_apply_module]
-    simp only [Matrix.mul_add, Matrix.mul_smul, conjTranspose_add, conjTranspose_smul,
-      star_trivial, smul_add]
-    abel
-  rw [h]
-  rcases ht.1.eq_or_lt with rfl | h0
-  · simpa using h₀
-  · exact PosDef.posSemidef_add (h₀.posSemidef.smul (sub_nonneg.2 ht.2)) (h₁.smul h0)
-
-/-- For block diagonal `a` with `a⁻¹ g` strictly accretive, the integral of the splitting
-`g = a (a⁻¹ g)` does not depend on `a`. -/
+/-- Let `l` be injective with entries of one parity. For block diagonal `a` with `a⁻¹ g` strictly
+accretive, the integral of the splitting `g = a (a⁻¹ g)` does not depend on `a`. -/
 private theorem splittingIntegral_inv_mul_eq (hl : l.Injective) (hpar : ∀ a b, Even (l a - l b))
     {g a₀ a₁ : Matrix ι ι ℂ} (h₀ε : a₀ ∈ blockDiagonalSubalgebra ε)
     (h₁ε : a₁ ∈ blockDiagonalSubalgebra ε) (h₀ : (a₀⁻¹ * g).IsStrictlyAccretive)
@@ -294,19 +293,18 @@ private theorem splittingIntegral_inv_mul_eq (hl : l.Injective) (hpar : ∀ a b,
       HasDerivAt (fun t : ℝ ↦ splittingIntegral ε l (AffineMap.lineMap a₀ a₁ t) 1
         ((AffineMap.lineMap a₀ a₁ t)⁻¹ * g)) 0 t := by
     set a := AffineMap.lineMap a₀ a₁ t with ha
-    have hacc : (a⁻¹ * g).IsStrictlyAccretive := isStrictlyAccretive_inv_mul_lineMap h₀ h₁ ht
-    have hdet : IsUnit a.det := isUnit_iff_ne_zero.2 fun h ↦
-      hacc.det_ne_zero (by simp [det_nonsing_inv, h])
+    have hacc : (a⁻¹ * g).IsStrictlyAccretive :=
+      (convex_setOf_isStrictlyAccretive_inv_mul g).lineMap_mem h₀ h₁ ht
     have haε : a ∈ blockDiagonalSubalgebra ε := by
       rw [ha, AffineMap.lineMap_apply_module, ← Complex.coe_smul, ← Complex.coe_smul]
       exact add_mem (Subalgebra.smul_mem _ h₀ε _) (Subalgebra.smul_mem _ h₁ε _)
     have hfd := fderiv_splittingIntegral_eq_zero hl hpar hacc
       (mul_mem (Matrix.nonsing_inv_mem haε) (sub_mem h₁ε h₀ε))
-    rw [Matrix.mul_nonsing_inv_cancel_left _ _ hdet] at hfd
+    rw [Matrix.mul_nonsing_inv_cancel_left _ _ hacc.det_ne_zero_of_inv_mul.isUnit] at hfd
     have hc : HasDerivAt (fun t : ℝ ↦ (AffineMap.lineMap a₀ a₁ t, (1 : Matrix ι ι ℂ)))
         (a₁ - a₀, 0) t :=
       HasDerivAt.prodMk AffineMap.hasDerivAt_lineMap (hasDerivAt_const t 1)
-    have h := ((analyticAt_splittingIntegral (ε := ε) (l := l) hacc
+    have h := ((analyticAt_splittingIntegral_inv_mul_mul_inv (ε := ε) (l := l) hacc
       ).differentiableAt.hasFDerivAt.restrictScalars ℝ).comp_hasDerivAt_of_eq t hc rfl
     exact (h.congr_deriv hfd).congr_of_eventuallyEq (.of_forall fun s ↦ by simp)
   have h := constant_of_has_deriv_right_zero
@@ -340,13 +338,14 @@ theorem flenstedJensenIntegral_inv_mul_eq_integral (hl : l.Injective)
   have hz' : (q * z * qᴴ).IsStrictlyAccretive := by
     simpa [star_eq_conjTranspose] using hz.conjTranspose_mul_mul_of_isUnit hqu.star
   have hq_inv : (p * q⁻¹)⁻¹ * (p * z * qᴴ) = q * z * qᴴ := by
-    rw [Matrix.mul_inv_rev, nonsing_inv_nonsing_inv q hqu', Matrix.mul_assoc q, Matrix.mul_assoc p,
-      nonsing_inv_mul_cancel_left _ _ hp0.isUnit, Matrix.mul_assoc]
+    simp only [Matrix.mul_inv_rev, Matrix.mul_assoc, nonsing_inv_nonsing_inv q hqu',
+      nonsing_inv_mul_cancel_left p _ hp0.isUnit]
   have h1 := splittingIntegral_mul_mul hl hpar (hpu.mul (isUnit_nonsing_inv_iff.2 hqu)) isUnit_one
     hqu hq hz'
   have hz_eq : q⁻¹ * (q * z * qᴴ) * q⁻¹ᴴ = z := by
-    rw [Matrix.mul_assoc q, nonsing_inv_mul_cancel_left _ _ hqu', Matrix.mul_assoc,
-      ← conjTranspose_mul, nonsing_inv_mul _ hqu', conjTranspose_one, Matrix.mul_one]
+    have hq_star : qᴴ * q⁻¹ᴴ = 1 := by
+      rw [← conjTranspose_mul, nonsing_inv_mul q hqu', conjTranspose_one]
+    simp only [Matrix.mul_assoc, nonsing_inv_mul_cancel_left q _ hqu', hq_star, Matrix.mul_one]
   rw [nonsing_inv_mul_cancel_right _ _ hqu', Matrix.one_mul, hz_eq] at h1
   have h2 := splittingIntegral_inv_mul_eq hl hpar (mul_mem hp (Matrix.nonsing_inv_mem hq)) ha
     (hq_inv.symm ▸ hz') haz
@@ -437,25 +436,17 @@ function of a matrix at every `g` with `a_g⁻¹ g` strictly accretive, in parti
 theorem analyticAt_flenstedJensen {g : Matrix ι ι ℂ}
     (hg : ((compactPart ε g)⁻¹ * g).IsStrictlyAccretive) :
     AnalyticAt ℂ (flenstedJensen ε l) g := by
-  have hdet : (compactPart ε g).det ≠ 0 := fun h ↦ hg.det_ne_zero (by simp [det_nonsing_inv, h])
   have hc (a c : ι) : AnalyticAt ℂ (fun x : Matrix ι ι ℂ ↦ compactPart ε x a c) g := by
     simp only [compactPart_apply]
     split_ifs
     · exact analyticAt_apply_apply a c g
     · exact analyticAt_const
-  have h := analyticAt_integral_principalMinorProd_mul_mul_inv (haarProb (maxCompact ε))
-    (integrable_const (1 : ℂ)) (Units.continuous_val.comp continuous_subtypeVal)
-    (fun k ↦ (mem_maxCompact_iff_mem_unitaryGroup_and_mem_blockDiagonalSubalgebra.1 k.property).1)
-    (lowestKType ε l) (lowestKType ε l) (-paramAddRho l) hc
-    (fun a c ↦ analyticAt_const (v := (1 : Matrix ι ι ℂ) a c))
-    (AnalyticAt.matrix_mul_apply (AnalyticAt.matrix_inv_apply hc hdet)
-      fun a c ↦ analyticAt_apply_apply a c g) hdet (by simp) hg
+  have h := analyticAt_splittingIntegral (ε := ε) (l := l) (B := fun _ ↦ 1)
+    (Z := fun x ↦ (compactPart ε x)⁻¹ * x) hc (fun _ _ ↦ analyticAt_const)
+    (AnalyticAt.matrix_mul_apply (AnalyticAt.matrix_inv_apply hc hg.det_ne_zero_of_inv_mul)
+      fun a c ↦ analyticAt_apply_apply a c g) hg.det_ne_zero_of_inv_mul (by simp) hg
   refine (h.div_const (c := (kTypeNormSq ε (lowestKType ε l) : ℂ))).congr (.of_forall fun x ↦ ?_)
-  simp only [flenstedJensen_def, flenstedJensenIntegral_def]
-  congr 1
-  refine integral_congr_ae (ae_of_all _ fun k ↦ ?_)
-  simp only [Function.comp_apply, one_mul, div_eq_mul_inv, star_eq_conjTranspose, Matrix.mul_one,
-    starRingEnd_apply, ← principalMinorProd_conjTranspose]
+  simp only [flenstedJensen_def, flenstedJensenIntegral_eq_splittingIntegral, conjTranspose_one]
 
 /-- For every `l`, `c_λ` is a complex analytic function of a matrix at every point of `U(ε)`. -/
 theorem analyticAt_flenstedJensen_coe (g : unitaryGroup ε) :
