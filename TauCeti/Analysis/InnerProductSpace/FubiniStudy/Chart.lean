@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Analysis.InnerProductSpace.FubiniStudy.Basic
-import TauCeti.Analysis.InnerProductSpace.PiL2
+public import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 import TauCeti.LinearAlgebra.Matrix.PosDef.RankOne
 
@@ -94,16 +94,15 @@ theorem posDef_fubiniStudyMetric (t : EuclideanSpace ℝ ι) : (fubiniStudyMetri
 theorem fubiniStudyMetric_apply_eq_pi_mul_fubiniStudyHermitian {m : ℕ}
     (t : EuclideanSpace ℝ (Fin m)) (k l : Fin m) :
     fubiniStudyMetric t k l = Real.pi * fubiniStudyHermitian ℝ
-      (WithLp.toLp 2 (Fin.cons 1 t.ofLp : Fin (m + 1) → ℝ))
+      (EuclideanSpace.consEquivL ℝ m (1, t))
       (EuclideanSpace.single k.succ 1) (EuclideanSpace.single l.succ 1) := by
-  have hnorm : ‖(WithLp.toLp 2 (Fin.cons 1 t.ofLp : Fin (m + 1) → ℝ))‖ ^ 2 = 1 + ‖t‖ ^ 2 := by
-    rw [EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_succ]
-    simp
+  have hnorm : ‖EuclideanSpace.consEquivL ℝ m (1, t)‖ ^ 2 = 1 + ‖t‖ ^ 2 := by
+    simpa only [norm_one, one_pow] using EuclideanSpace.norm_consEquivL_sq (𝕜 := ℝ) (1, t)
   rw [fubiniStudyMetric_apply, fubiniStudyHermitian_apply, hnorm,
-    show ‖(WithLp.toLp 2 (Fin.cons 1 t.ofLp : Fin (m + 1) → ℝ))‖ ^ 4 = (1 + ‖t‖ ^ 2) ^ 2 by
+    show ‖EuclideanSpace.consEquivL ℝ m (1, t)‖ ^ 4 = (1 + ‖t‖ ^ 2) ^ 2 by
       rw [← hnorm]; ring]
   simp only [EuclideanSpace.inner_single_left, EuclideanSpace.inner_single_right,
-    PiLp.single_apply, Fin.succ_inj, conj_trivial, one_mul, Fin.cons_succ,
+    PiLp.single_apply, Fin.succ_inj, conj_trivial, one_mul, EuclideanSpace.consEquivL_apply_succ,
     RCLike.ofReal_real_eq_id, id_eq]
   field_simp [Real.pi_ne_zero]
   rcases eq_or_ne k l with rfl | h

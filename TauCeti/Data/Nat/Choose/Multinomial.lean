@@ -14,6 +14,7 @@ public import TauCeti.Data.MultiIndex
 import Mathlib.Data.Nat.Choose.Factorization
 import Mathlib.RingTheory.MvPolynomial.Basic
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
+import TauCeti.Algebra.Order.Antidiag.Pi
 import TauCeti.Data.Fintype.Fiber
 
 /-!
@@ -241,10 +242,8 @@ theorem sum_filter_card_filter_finSigmaFinEquiv_prod_eq {ι R : Type*} [Fintype 
 `Option (Fin m)` with `none` for `d - |j|`, sum to `d`. -/
 theorem MultiIndex.sum_option_elim'_eq {m d : ℕ} (j : MultiIndex m d) :
     ∑ i : Option (Fin m), (Option.elim' (d - ∑ k, (j.val k : ℕ)) fun k ↦ (j.val k : ℕ)) i = d := by
-  rw [Fintype.sum_option]
-  simp only [Option.elim'_none, Option.elim'_some]
-  have := j.property
-  omega
+  simpa only [subtypeSumLeEquivPiAntidiagOption_apply_coe] using
+    (mem_piAntidiag.1 (subtypeSumLeEquivPiAntidiagOption (Fin m) d ⟨_, j.property⟩).property).1
 
 /-- **The multinomial theorem** indexed by multi-indices of degree at most `d`, in a commutative
 semiring: with `wⱼ` the multinomial coefficient of `d - |j|, j₁, …, jₘ`,
@@ -255,37 +254,17 @@ theorem sum_multinomial_mul_prod_pow {R : Type*} [CommSemiring R] {m d : ℕ} (x
         ∏ k, x k ^ (j.val k : ℕ) = (1 + ∑ k, x k) ^ d := by
   have h1 : 1 + ∑ k, x k = ∑ i : Option (Fin m), Option.elim' 1 x i := by
     rw [Fintype.sum_option]; rfl
-  rw [h1, Finset.sum_pow_eq_sum_piAntidiag]
-  symm
-  have hle : ∀ κ ∈ piAntidiag (univ : Finset (Option (Fin m))) d,
-      ∑ k, κ (some k) ≤ d := by
-    intro κ hκ
-    rw [mem_piAntidiag, Fintype.sum_option] at hκ
-    omega
-  have hinv : ∀ κ ∈ piAntidiag (univ : Finset (Option (Fin m))) d,
-      (Option.elim' (d - ∑ k, κ (some k)) fun k ↦ κ (some k)) = κ := by
-    intro κ hκ
-    funext i
-    cases i with
-    | none =>
-      simp only [Option.elim'_none]
-      rw [mem_piAntidiag, Fintype.sum_option] at hκ
-      omega
-    | some k => rfl
-  refine Finset.sum_bij'
-    (fun κ hκ ↦ ⟨fun k ↦ ⟨κ (some k), Nat.lt_succ_of_le
-      ((Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (mem_univ k)).trans (hle κ hκ))⟩, hle κ hκ⟩)
-    (fun j _ ↦ Option.elim' (d - ∑ k, (j.val k : ℕ)) fun k ↦ (j.val k : ℕ)) ?_ ?_ ?_ ?_ ?_
-  · intros; exact mem_univ _
-  · intro j _
-    simp only [mem_piAntidiag, MultiIndex.sum_option_elim'_eq, ne_eq, mem_univ, implies_true,
-      and_self]
-  · exact hinv
-  · intro j _
-    rfl
-  · intro κ hκ
-    rw [Fintype.prod_option]
-    simp only [Option.elim'_none, one_pow, one_mul, Option.elim'_some]
-    rw [hinv κ hκ]
+  rw [h1, Finset.sum_pow_eq_sum_piAntidiag, ← Finset.sum_coe_sort (piAntidiag _ _)]
+  -- Pass to the exponent vectors of sum `≤ d`, then add the slack `d - |j|` as a coordinate.
+  have hexp : Function.Bijective fun j : MultiIndex m d ↦
+      (⟨fun k ↦ j.val k, j.property⟩ : {c : Fin m → ℕ // ∑ k, c k ≤ d}) := by
+    refine ⟨fun i j h ↦ MultiIndex.exponent_injective (funext fun k ↦ ?_), fun c ↦ ?_⟩
+    · simpa only [MultiIndex.exponent_apply] using congrFun (congrArg Subtype.val h) k
+    have hc (k : Fin m) : c.val k < d + 1 := Nat.lt_succ_of_le
+      ((Finset.single_le_sum (f := c.val) (fun _ _ ↦ Nat.zero_le _) (mem_univ k)).trans c.property)
+    exact ⟨⟨fun k ↦ ⟨c.val k, hc k⟩, c.property⟩, rfl⟩
+  have hbij := (subtypeSumLeEquivPiAntidiagOption (Fin m) d).bijective.comp hexp
+  refine Fintype.sum_bijective _ hbij _ _ fun j ↦ ?_
+  simp [Fintype.prod_option]
 
 end TauCeti

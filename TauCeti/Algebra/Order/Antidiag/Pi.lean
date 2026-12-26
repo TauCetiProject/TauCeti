@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Antidiag.Pi
+public import Mathlib.Data.Fintype.Option
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fintype.Pi
@@ -39,6 +40,8 @@ function of `card ι` variables.
 * `Finset.sigmaPiAntidiagUnivEquiv`: the disjoint union of the antidiagonals
   `Finset.piAntidiag univ n` over all `n` is the type of all functions `ι → μ`, so a series over
   multi-indices can be grouped by total degree.
+* `Finset.subtypeSumLeEquivPiAntidiagOption`: adding the slack `N - ∑ i, c i` as a coordinate
+  identifies the tuples `c : ι → ℕ` with `∑ i, c i ≤ N` with the tuples on `Option ι` of sum `N`.
 -/
 
 public section
@@ -169,5 +172,37 @@ def sigmaPiAntidiagUnivEquiv (ι μ : Type*) [Fintype ι] [DecidableEq ι] [AddC
     obtain ⟨rfl, -⟩ := mem_piAntidiag.1 hf
     rfl
   right_inv _ := rfl
+
+/-- Adding the slack `N - ∑ i, c i` as an extra coordinate, at `none`, identifies the tuples
+`c : ι → ℕ` with `∑ i, c i ≤ N` with the tuples on `Option ι` of sum exactly `N`. The inverse
+forgets the coordinate at `none`. -/
+def subtypeSumLeEquivPiAntidiagOption (ι : Type*) [Fintype ι] [DecidableEq ι] (N : ℕ) :
+    {c : ι → ℕ // ∑ i, c i ≤ N} ≃ piAntidiag (univ : Finset (Option ι)) N where
+  toFun c := ⟨Option.elim' (N - ∑ i, c.val i) c.val, mem_piAntidiag.2
+    ⟨by simpa [Fintype.sum_option] using Nat.sub_add_cancel c.property, fun i _ ↦ mem_univ i⟩⟩
+  invFun f := ⟨fun i ↦ f.val (some i), (Nat.le_add_left _ _).trans_eq
+    ((Fintype.sum_option f.val).symm.trans (mem_piAntidiag.1 f.property).1)⟩
+  left_inv _ := rfl
+  right_inv f := by
+    have h := (mem_piAntidiag.1 f.property).1
+    rw [Fintype.sum_option] at h
+    ext (_ | i)
+    · exact Nat.sub_eq_of_eq_add h.symm
+    · rfl
+
+/-- `Finset.subtypeSumLeEquivPiAntidiagOption` puts the slack `N - ∑ i, c i` at `none`. -/
+@[simp]
+theorem subtypeSumLeEquivPiAntidiagOption_apply_coe {ι : Type*} [Fintype ι] [DecidableEq ι] {N : ℕ}
+    (c : {c : ι → ℕ // ∑ i, c i ≤ N}) :
+    (subtypeSumLeEquivPiAntidiagOption ι N c : Option ι → ℕ) =
+      Option.elim' (N - ∑ i, c.val i) c.val :=
+  (rfl)
+
+/-- The inverse of `Finset.subtypeSumLeEquivPiAntidiagOption` forgets the coordinate at `none`. -/
+@[simp]
+theorem subtypeSumLeEquivPiAntidiagOption_symm_apply_coe {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {N : ℕ} (f : piAntidiag (univ : Finset (Option ι)) N) :
+    ((subtypeSumLeEquivPiAntidiagOption ι N).symm f : ι → ℕ) = fun i ↦ f.val (some i) :=
+  (rfl)
 
 end Finset

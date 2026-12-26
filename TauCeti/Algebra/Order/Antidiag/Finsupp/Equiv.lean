@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Data.Set.Card
 public import Mathlib.Order.Filter.Cofinite
 import Mathlib.Order.Northcott
+import TauCeti.Algebra.Order.Antidiag.Pi
 import TauCeti.Data.Nat.Choose.Bounds
 
 /-!
@@ -86,24 +87,15 @@ theorem tendsto_sum_cofinite_atTop {A : Type*} [Fintype A] :
 theorem ncard_setOf_sum_le (A : Type*) [Fintype A] (N : ℕ) :
     {c : A → ℕ | ∑ a, c a ≤ N}.ncard = (N + Fintype.card A).choose (Fintype.card A) := by
   classical
-  have hfin := finite_setOf_sum_le A N
-  have hbij : hfin.toFinset.card = #((Finset.univ : Finset (Option A)).finsuppAntidiag N) := by
-    refine card_nbij' (fun c ↦ Finsupp.equivFunOnFinite.symm fun o ↦ o.elim (N - ∑ a, c a) c)
-      (fun F a ↦ F (some a)) (fun c hc ↦ ?_) (fun F hF ↦ ?_) (fun c _ ↦ rfl) fun F hF ↦ ?_
-    · have hc' : ∑ a, c a ≤ N := by simpa using hc
-      simpa [mem_finsuppAntidiag, Fintype.sum_option] using Nat.sub_add_cancel hc'
-    · have hF' : F none + ∑ a, F (some a) = N := by
-        simpa [mem_finsuppAntidiag, Fintype.sum_option] using hF
-      simpa using hF' ▸ Nat.le_add_left _ _
-    · have hF' : F none + ∑ a, F (some a) = N := by
-        simpa [mem_finsuppAntidiag, Fintype.sum_option] using hF
-      ext (_ | a)
-      · simp [← hF']
-      · simp
+  have hbij : {c : A → ℕ | ∑ a, c a ≤ N}.ncard =
+      #((Finset.univ : Finset (Option A)).finsuppAntidiag N) := by
+    rw [← Nat.card_coe_set_eq, Set.coe_ofPred,
+      Nat.card_congr (subtypeSumLeEquivPiAntidiagOption A N), Nat.card_eq_fintype_card,
+      Fintype.card_coe, card_eq_sum_ones, sum_piAntidiag_eq_sum_finsuppAntidiag, card_eq_sum_ones]
   have hcount : #((Finset.univ : Finset (Option A)).finsuppAntidiag N) =
       (Fintype.card A + 1 + N - 1).choose N := by
     simp [card_finsuppAntidiag_nat_eq_choose]
   have harith : Fintype.card A + 1 + N - 1 = N + Fintype.card A := by omega
-  rw [Set.ncard_eq_toFinset_card _ hfin, hbij, hcount, harith, Nat.choose_symm_add]
+  rw [hbij, hcount, harith, Nat.choose_symm_add]
 
 end TauCeti
