@@ -25,6 +25,10 @@ The density criterion reduces likelihood ratio comparisons to inequalities betwe
 including where either density vanishes. Its pointwise sufficient condition applies to any
 reference measure, without an s-finiteness assumption.
 
+The likelihood ratio order is transitive through any finite nonzero middle measure, in particular
+among probability laws. It is not transitive through the zero measure: `δ_1 ≤lr 0` and
+`0 ≤lr δ_0` hold, but `δ_1 ≤lr δ_0` fails.
+
 ## Main results
 
 * `TauCeti.likelihoodRatioLE_withDensity_iff`: the density criterion.
@@ -32,11 +36,23 @@ reference measure, without an s-finiteness assumption.
 * `TauCeti.likelihoodRatioLE_map_natCast_of_forall`: finite measures on `ℕ` whose point masses
   satisfy `μ {n} ν {k} ≤ μ {k} ν {n}` for `k ≤ n` are in the likelihood ratio order on `ℝ`.
 * `TauCeti.likelihoodRatioLE_dirac_dirac`: `δ_a ≤lr δ_b` for `a ≤ b`.
+* `TauCeti.LikelihoodRatioLE.trans_of_ne_zero`: `μ ≤lr ν` and `ν ≤lr ρ` imply `μ ≤lr ρ` for
+  finite `ν ≠ 0`.
+* `TauCeti.LikelihoodRatioLE.trans`: transitivity through a probability law `ν`.
+
+## Implementation notes
+
+For `s` lying below `t`, multiplying `μ(t) ν(s) ≤ μ(s) ν(t)` and `ν(t) ρ(s) ≤ ν(s) ρ(t)` gives
+`ν(s) ν(t) μ(t) ρ(s) ≤ ν(s) ν(t) μ(s) ρ(t)`, so transitivity follows when `ν(s) ν(t) ≠ 0`. If
+exactly one of `ν(s)`, `ν(t)` vanishes, one of the two inequalities forces `ρ(s) = 0` or
+`μ(t) = 0`. If both vanish while `μ(t) ρ(s) > 0`, then `μ ≤lr ν` makes `ν` vanish on the lower
+bounds of `t` and `ν ≤lr ρ` makes it vanish on the upper bounds of `s`; these two sets cover `ℝ`,
+so `ν = 0`.
 
 ## References
 
 * M. Shaked and J. G. Shanthikumar, *Stochastic Orders*, Springer Series in Statistics,
-  Springer, 2007: (1.C.1), p. 42.
+  Springer, 2007: (1.C.1)–(1.C.3), p. 42.
 -/
 
 public section
@@ -212,5 +228,78 @@ theorem likelihoodRatioLE_dirac_dirac {a b : ℝ} (hab : a ≤ b) :
       simp [indicator_of_mem hat, indicator_of_mem hbs]
     · simp [indicator_of_notMem hbs]
   · simp [indicator_of_notMem hat]
+
+/-! ### Transitivity -/
+
+/-- If `μ ≤lr ν ≤lr ρ` with `ν` finite, measurable `s` lies below `t`, `μ(t) > 0`, `ρ(s) > 0`
+and `ν(t) = 0`, then `ν = 0`: it vanishes on the lower bounds of `t`, hence on `s`, and then on
+the upper bounds of `s`; these two sets cover `ℝ`. -/
+theorem LikelihoodRatioLE.eq_zero_of_measureReal_eq_zero [IsFiniteMeasure ν]
+    (h₁ : LikelihoodRatioLE μ ν) (h₂ : LikelihoodRatioLE ν ρ) {s t : Set ℝ} (hs : MeasurableSet s)
+    (ht : MeasurableSet t) (hst : ∀ x ∈ s, ∀ y ∈ t, x ≤ y) (hνt : ν.real t = 0)
+    (hμt : 0 < μ.real t) (hρs : 0 < ρ.real s) : ν = 0 := by
+  have hT : MeasurableSet (⋂ y ∈ t, Iic y) :=
+    (isClosed_biInter fun y _ ↦ isClosed_Iic).measurableSet
+  have hS : MeasurableSet (⋂ x ∈ s, Ici x) :=
+    (isClosed_biInter fun x _ ↦ isClosed_Ici).measurableSet
+  have hνT : ν.real (⋂ y ∈ t, Iic y) = 0 := by
+    have := likelihoodRatioLE_def.1 h₁ _ t hT ht fun x hx y hy ↦ mem_iInter₂.1 hx y hy
+    rw [hνt, mul_zero] at this
+    nlinarith [measureReal_nonneg (μ := ν) (s := ⋂ y ∈ t, Iic y)]
+  have hνs : ν.real s = 0 := le_antisymm (hνT ▸ measureReal_mono fun x hx ↦
+    mem_iInter₂.2 fun y hy ↦ hst x hx y hy) measureReal_nonneg
+  have hνS : ν.real (⋂ x ∈ s, Ici x) = 0 := by
+    have := likelihoodRatioLE_def.1 h₂ s _ hs hS fun x hx y hy ↦ mem_iInter₂.1 hy x hx
+    rw [hνs, zero_mul] at this
+    nlinarith [measureReal_nonneg (μ := ν) (s := ⋂ x ∈ s, Ici x)]
+  have hcover : (⋂ y ∈ t, Iic y) ∪ ⋂ x ∈ s, Ici x = univ := by
+    refine eq_univ_of_forall fun z ↦ ?_
+    by_cases hz : ∀ x ∈ s, x ≤ z
+    · exact Or.inr (mem_iInter₂.2 hz)
+    · simp only [not_forall, not_le] at hz
+      obtain ⟨x, hx, hzx⟩ := hz
+      exact Or.inl (mem_iInter₂.2 fun y hy ↦ hzx.le.trans (hst x hx y hy))
+  refine Measure.measure_univ_eq_zero.1 ((measureReal_eq_zero_iff).1 ?_)
+  refine le_antisymm ?_ measureReal_nonneg
+  rw [← hcover]
+  exact (measureReal_union_le _ _).trans (by rw [hνT, hνS, add_zero])
+
+/-- **Transitivity of the likelihood ratio order** through a finite nonzero middle measure `ν`.
+Neither condition on `ν` can be dropped: `δ_1 ≤lr 0 ≤lr δ_0`, but not `δ_1 ≤lr δ_0`, and the same
+holds with `∞ • δ_0`, all of whose real-valued masses vanish, in place of `0`. -/
+theorem LikelihoodRatioLE.trans_of_ne_zero [IsFiniteMeasure ν] (h₁ : LikelihoodRatioLE μ ν)
+    (h₂ : LikelihoodRatioLE ν ρ) (hν : ν ≠ 0) : LikelihoodRatioLE μ ρ := by
+  rw [likelihoodRatioLE_def]
+  intro s t hs ht hst
+  have e₁ := likelihoodRatioLE_def.1 h₁ s t hs ht hst
+  have e₂ := likelihoodRatioLE_def.1 h₂ s t hs ht hst
+  have hμt : 0 ≤ μ.real t := measureReal_nonneg
+  have hμs : 0 ≤ μ.real s := measureReal_nonneg
+  have hρt : 0 ≤ ρ.real t := measureReal_nonneg
+  have hρs : 0 ≤ ρ.real s := measureReal_nonneg
+  have hνt : 0 ≤ ν.real t := measureReal_nonneg
+  have hνs : 0 ≤ ν.real s := measureReal_nonneg
+  rcases hνs.eq_or_lt with hνs0 | hνs0 <;> rcases hνt.eq_or_lt with hνt0 | hνt0
+  · -- `ν(s) = ν(t) = 0`: then `μ(t) = 0` or `ρ(s) = 0`, as `ν ≠ 0`.
+    by_contra hlt
+    exact hν (h₁.eq_zero_of_measureReal_eq_zero h₂ hs ht hst hνt0.symm
+      (by nlinarith) (by nlinarith))
+  · -- `ν(s) = 0 < ν(t)`: then `ρ(s) = 0` by `ν ≤lr ρ`.
+    have : ρ.real s = 0 := by nlinarith
+    rw [this, mul_zero]
+    positivity
+  · -- `ν(t) = 0 < ν(s)`: then `μ(t) = 0` by `μ ≤lr ν`.
+    have : μ.real t = 0 := by nlinarith
+    rw [this, zero_mul]
+    positivity
+  · refine le_of_mul_le_mul_left ?_ (mul_pos hνs0 hνt0)
+    nlinarith [mul_le_mul e₁ e₂ (mul_nonneg hνt hρs) (mul_nonneg hμs hνt)]
+
+/-- **Transitivity of the likelihood ratio order** through a probability law: `μ ≤lr ν` and
+`ν ≤lr ρ` imply `μ ≤lr ρ`. In particular the order is transitive among probability laws, for
+instance among laws with densities positive on a common interval. -/
+theorem LikelihoodRatioLE.trans [IsProbabilityMeasure ν] (h₁ : LikelihoodRatioLE μ ν)
+    (h₂ : LikelihoodRatioLE ν ρ) : LikelihoodRatioLE μ ρ :=
+  h₁.trans_of_ne_zero h₂ (IsProbabilityMeasure.ne_zero ν)
 
 end TauCeti
