@@ -109,9 +109,6 @@ chain rule for the gradient of a real profile composed with a real function.
   `TauCeti.fderiv_apply_neg_gradient_nonpos` and `TauCeti.mul_norm_neg_gradient_le_neg_fderiv`:
   `f` is nonincreasing along `-∇ f`, and decreases at a rate at least `c ‖-∇ f x‖` where
   `‖∇ f x‖ ≥ c`.
-* `TauCeti.abs_sub_apply_zero_le_of_norm_gradient_le`: over `ℝ`, a differentiable function whose
-  gradient grows at most linearly, `‖∇V x‖ ≤ C (1 + ‖x‖)`, grows at most quadratically,
-  `|V x - V 0| ≤ C (1 + ‖x‖) ‖x‖`.
 * `HasDerivAt.hasGradientAt_comp_apply`: on `EuclideanSpace ℝ ι`, if `f` has derivative `f'` at
   `x i`, then `y ↦ f (y i)` has gradient `f' • eᵢ` at `x`.
 * `TauCeti.norm_smul_gradient_add_smul_gradient_le`: over `ℝ`, the product-rule gradient
@@ -690,23 +687,6 @@ theorem mul_norm_neg_gradient_le_neg_fderiv {E : Type*} [NormedAddCommGroup E]
     c * ‖-∇ f x‖ ≤ -fderiv ℝ f x (-∇ f x) := by
   rw [fderiv_apply_neg_gradient, neg_neg, norm_neg, sq]
   exact mul_le_mul_of_nonneg_right h (norm_nonneg _)
-
-/-- Over `ℝ`, a differentiable function whose gradient grows at most linearly,
-`‖∇V x‖ ≤ C (1 + ‖x‖)`, grows at most quadratically: `|V x - V 0| ≤ C (1 + ‖x‖) ‖x‖`, by the mean
-value inequality on the ball of radius `‖x‖`. -/
-theorem abs_sub_apply_zero_le_of_norm_gradient_le {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [CompleteSpace E] {V : E → ℝ} {C : ℝ} (hV : Differentiable ℝ V)
-    (hV' : ∀ x, ‖∇ V x‖ ≤ C * (1 + ‖x‖)) (x : E) :
-    |V x - V 0| ≤ C * (1 + ‖x‖) * ‖x‖ := by
-  have hb : ∀ y ∈ Metric.closedBall (0 : E) ‖x‖, ‖fderiv ℝ V y‖ ≤ C * (1 + ‖x‖) := by
-    intro y hy
-    rw [← norm_gradient_eq_norm_fderiv]
-    exact (hV' y).trans (mul_le_mul_of_nonneg_left (by simpa using hy)
-      (by simpa using (norm_nonneg _).trans (hV' 0)))
-  have := (convex_closedBall (0 : E) ‖x‖).norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ)
-    (fun y _ ↦ hV y) hb (Metric.mem_closedBall_self (norm_nonneg x) : (0 : E) ∈ _)
-    (by simp : x ∈ Metric.closedBall (0 : E) ‖x‖)
-  simpa [← Real.norm_eq_abs] using this
 
 /-- **The gradient in Euclidean coordinates**: the `i`-th coordinate of the gradient of a real
 function on `ℝⁿ` is its derivative in the `i`-th coordinate direction. No differentiability is

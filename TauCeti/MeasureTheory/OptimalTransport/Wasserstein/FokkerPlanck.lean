@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.InternalEnergy.FirstVariation
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.Optimization.LipschitzSmooth
 import TauCeti.MeasureTheory.Function.IntervalStep.CellAverage
@@ -195,8 +196,10 @@ private theorem exists_le_boltzmannEntropy_add_potentialEnergy (hV : Differentia
         boltzmannEntropy volume ((ρ : ProbabilityMeasure E) : Measure E) +
           potentialEnergy V ((ρ : ProbabilityMeasure E) : Measure E) := by
   have hC : 0 ≤ C := by simpa using (norm_nonneg _).trans (hV' 0)
-  refine ⟨V 0 - C - Real.log (∫ x, Real.exp (-(1 * dist x (0 : E) ^ (2 : ℝ≥0∞).toReal)) ∂volume),
-    1 + 2 * C, by positivity, fun ρ ↦ ?_⟩
+  set K := ‖V 0‖ + C
+  have hK : 0 ≤ K := by positivity
+  refine ⟨-(2 * K) - Real.log (∫ x, Real.exp (-(1 * dist x (0 : E) ^ (2 : ℝ≥0∞).toReal)) ∂volume),
+    1 + 2 * K, by positivity, fun ρ ↦ ?_⟩
   set M := ∫ x, dist x 0 ^ (2 : ℝ≥0∞).toReal ∂((ρ : ProbabilityMeasure E) : Measure E)
   have hent := WassersteinSpace.neg_mul_integral_sub_log_le_boltzmannEntropy (a := 1) (x₀ := 0)
     (by simpa using integrable_exp_neg_norm_rpow (volume : Measure E) (q := 2) two_pos) ρ
@@ -205,11 +208,11 @@ private theorem exists_le_boltzmannEntropy_add_potentialEnergy (hV : Differentia
     (memLp_two_iff_integrable_sq_norm aestronglyMeasurable_id).1 hρ
   have hM : M = ∫ x, ‖x‖ ^ 2 ∂((ρ : ProbabilityMeasure E) : Measure E) := by
     simp [M, dist_zero_right]
-  -- The potential grows at most quadratically: `V x ≥ V 0 - C - 2 C ‖x‖²`.
-  have hpot : ((V 0 - C - 2 * C * M : ℝ) : EReal) ≤
+  -- The potential grows at most quadratically: `V x ≥ -2 K - 2 K ‖x‖²`.
+  have hpot : ((-(2 * K) - 2 * K * M : ℝ) : EReal) ≤
       potentialEnergy V ((ρ : ProbabilityMeasure E) : Measure E) := by
-    have hconst : ∫ x, (V 0 - C - 2 * C * ‖x‖ ^ 2) ∂((ρ : ProbabilityMeasure E) : Measure E) =
-        V 0 - C - 2 * C * M := by
+    have hconst : ∫ x, (-(2 * K) - 2 * K * ‖x‖ ^ 2) ∂((ρ : ProbabilityMeasure E) : Measure E) =
+        -(2 * K) - 2 * K * M := by
       rw [integral_sub (integrable_const _) (hx₂.const_mul _), integral_const, integral_const_mul,
         hM]
       simp
@@ -217,15 +220,16 @@ private theorem exists_le_boltzmannEntropy_add_potentialEnergy (hV : Differentia
       ← hconst]
     refine integral_mono ((integrable_const _).sub (hx₂.const_mul _))
       (integrable_comp_of_norm_gradient_le (T := id) hV hV' hρ) fun x ↦ ?_
-    have h := abs_sub_apply_zero_le_of_norm_gradient_le hV hV' x
-    have h' : C * (1 + ‖x‖) * ‖x‖ ≤ C + 2 * C * ‖x‖ ^ 2 := by
-      nlinarith [sq_nonneg (‖x‖ - 1), norm_nonneg x]
+    have h : ‖V x‖ ≤ K * (1 + ‖x‖) ^ 2 := hV.norm_le_mul_one_add_norm_pow_succ (m := 1)
+      (fun y ↦ by simpa [← norm_gradient_eq_norm_fderiv] using hV' y) x
+    have h' : K * (1 + ‖x‖) ^ 2 ≤ 2 * K + 2 * K * ‖x‖ ^ 2 := by
+      nlinarith [mul_nonneg hK (sq_nonneg (‖x‖ - 1))]
     dsimp only [id]
     linarith [(abs_le.1 h).1]
-  calc ((V 0 - C - Real.log (∫ x, Real.exp (-(1 * dist x (0 : E) ^ (2 : ℝ≥0∞).toReal)) ∂volume) -
-        (1 + 2 * C) * M : ℝ) : EReal)
+  calc ((-(2 * K) - Real.log (∫ x, Real.exp (-(1 * dist x (0 : E) ^ (2 : ℝ≥0∞).toReal)) ∂volume) -
+        (1 + 2 * K) * M : ℝ) : EReal)
       = ((-(1 * M) - Real.log (∫ x, Real.exp (-(1 * dist x (0 : E) ^ (2 : ℝ≥0∞).toReal))
-          ∂volume) : ℝ) : EReal) + ((V 0 - C - 2 * C * M : ℝ) : EReal) := by
+          ∂volume) : ℝ) : EReal) + ((-(2 * K) - 2 * K * M : ℝ) : EReal) := by
         rw [← EReal.coe_add]
         congr 1
         ring

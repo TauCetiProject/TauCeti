@@ -10,9 +10,9 @@ public import TauCeti.Analysis.GradientFlow.GeodesicConvex
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Geodesic.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.GeneralizedGeodesic.Stability
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
 import TauCeti.Analysis.Convex.Continuous
 import TauCeti.Analysis.Convex.Function.LowerBound
 import TauCeti.Data.EReal.Operations
@@ -351,12 +351,12 @@ theorem integrable_comp_of_norm_gradient_le {α : Type*} [MeasurableSpace α] {�
   have hT₂ : Integrable (fun a ↦ ‖T a‖ ^ 2) ρ :=
     (memLp_two_iff_integrable_sq_norm hT.aestronglyMeasurable).1 hT
   have hT₁ : Integrable (fun a ↦ ‖T a‖) ρ := (hT.integrable one_le_two).norm
-  refine ((integrable_const |V 0|).add ((hT₁.add hT₂).const_mul C)).mono'
+  refine ((((integrable_const 1).add (hT₁.const_mul 2)).add hT₂).const_mul (‖V 0‖ + C)).mono'
     (hV.continuous.comp_aestronglyMeasurable hT.aestronglyMeasurable) (.of_forall fun a ↦ ?_)
-  have := abs_sub_apply_zero_le_of_norm_gradient_le hV hV' (T a)
-  simp only [Real.norm_eq_abs, Pi.add_apply]
-  rw [abs_le] at this ⊢
-  constructor <;> nlinarith [neg_abs_le (V 0), le_abs_self (V 0)]
+  refine (hV.norm_le_mul_one_add_norm_pow_succ (C := C) (m := 1) (fun x ↦ ?_) (T a)).trans_eq ?_
+  · simpa [← norm_gradient_eq_norm_fderiv] using hV' x
+  · simp only [Pi.add_apply]
+    ring
 
 omit [BorelSpace E] [SecondCountableTopology E] in
 /-- The potential energy of a differentiable potential whose gradient grows at most linearly,
