@@ -75,7 +75,7 @@ transcendence degree over both `E` and `E^{ur}`.
   `TauCeti.MaxUnramifiedCompletion.fixedPoints_frobenius_pow`: the fixed field of `σ` is `E`, its
   integral fixed ring is `𝒪[E]`, and the fixed field of `σ^n` (`n ≠ 0`) is `E_n`.
 * `TauCeti.MaxUnramifiedCompletion.eq_zero_of_frobenius_pow_eq_zpow_mul`: a power of `σ` has no
-  eigenvector whose eigenvalue is a nonzero power of an element of `E` of valuation `≠ 1`.
+  eigenvector with eigenvalue `ϖ ^ n`, for `n ≠ 0` and a unit `ϖ` of `E` of valuation `≠ 1`.
 * `TauCeti.MaxUnramifiedCompletion.periodicPts_frobenius`: the periodic points of `σ` are the
   elements of `E^{ur}`.
 * `TauCeti.MaxUnramifiedCompletion.coe_fixedFieldFrobeniusPowEquiv_symm_frobeniusAlgEquiv`: the
@@ -405,7 +405,7 @@ theorem fixedPoints_frobenius_pow {n : ℕ} (hn : n ≠ 0) :
     hsurjL σL (fun _ hz ↦ hcardL ▸ frobenius_pow_congr n hz) x
 
 /-- Let `ϖ` be a unit of `E` whose valuation is not `1`. A power of the Frobenius of `Breve E` has
-no eigenvector whose eigenvalue is a nonzero power of `ϖ`. -/
+no eigenvector with eigenvalue `ϖ ^ n` for `n ≠ 0`: if `σ ^ r c = ϖ ^ n c`, then `c = 0`. -/
 theorem eq_zero_of_frobenius_pow_eq_zpow_mul {ϖ : Eˣ} (hϖ : valuation E ϖ ≠ 1) (r : ℕ)
     (n : ℤ) (hn : n ≠ 0) (c : Breve E) (hc : (frobenius E ^ r) c =
       ((Units.map (algebraMap E (Breve E) : E →* Breve E) ϖ ^ n : (Breve E)ˣ) : Breve E) * c) :

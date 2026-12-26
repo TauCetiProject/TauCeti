@@ -26,9 +26,10 @@ of finite type if `G` is.
 
 * `TauCeti.MaxUnramifiedCompletion.exists_isDecentPoint_mapValue_eq`: decent points of period `r`
   come from points of `G(E_r)` that are decent of period `r`, with a cocharacter over `E_r`.
-* `TauCeti.MaxUnramifiedCompletion.frobeniusCentralizer`: the affine group `J_b`.
-* `TauCeti.MaxUnramifiedCompletion.frobeniusCentralizerPointsMulEquiv`: it represents the functor
-  above.
+* `TauCeti.MaxUnramifiedCompletion.frobeniusCentralizer`: the `σ`-centralizer of a point `b₀` of
+  `G(E_r)`, as an affine group over `E`.
+* `TauCeti.MaxUnramifiedCompletion.frobeniusCentralizerPointsMulEquiv`: if the image `b` of `b₀` is
+  decent of period `r` for `ϖ`, then this affine group represents the functor `J_b` above.
 
 ## References
 

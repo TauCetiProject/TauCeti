@@ -14,17 +14,22 @@ import TauCeti.Algebra.Algebra.Equiv
 Let `G = Spec H` be an affine group over `E`, let `σ` be an automorphism of an `E`-algebra `L`, and
 let `B` be an `L`-algebra with an automorphism `τ` that extends `σ`. The image in `G(B)` of a decent
 point `b ∈ G(L)` is decent of the same period, for the base change of its cocharacter. If `L → B` is
-injective, then decency can be checked over `B`.
+injective, then the converse holds: a point `b ∈ G(L)` and a cocharacter of `G_L` satisfy the
+conditions of decency if their images over `B` do. For `B = A ⊗[E] L` the points of `G(B)` are those
+that occur in the twisted centralizer of `b`, as a functor in the `E`-algebra `A`.
 
-This is used in two situations. If `B = A ⊗[E] L`, then the points of `G(B)` are those that occur in
-the twisted centralizer of `b`, as a functor in the `E`-algebra `A`. If `L` is the subring of `B`
-fixed by a power of `τ`, then the second statement descends a decent point to this subring together
-with its decency equation.
+The last result descends a point that is only given over `L`. Let `b ∈ G(L)` be decent of period `r`
+for `σ` and a unit `π` with `σ π = π`, and suppose that for `n ≠ 0` the equation `σ ^ r c = π ^ n c`
+has only the solution `c = 0` in `L`. Then `b` is the image of a point over the subring of `L` fixed
+by `σ ^ r`, and this point is decent of period `r`, with a cocharacter over the subring.
 
 ## Main results
 
 * `TauCeti.IsDecentPoint.baseChange`: the image of a decent point is decent.
-* `TauCeti.isDecentPoint_baseChange_iff`: the converse for injective extensions.
+* `TauCeti.isDecentPoint_baseChange_iff`: for an injective extension, a point and a cocharacter over
+  `L` are decent if and only if their images over `B` are.
+* `TauCeti.IsDecentPoint.exists_isDecentPoint_mapValue_eq`: under the two assumptions on `π` above, a
+  decent point of period `r` comes from a decent point over the subring fixed by `σ ^ r`.
 -/
 
 public section
@@ -91,11 +96,11 @@ theorem isDecentPoint_baseChange_iff (hB : Function.Injective (algebraMap L B))
       ← BialgHom.mapValue_baseChangePointsMulEquiv_symm_pointsHom_tower] at h'
     exact (MulEquiv.eq_symm_apply _).1 (AlgHom.mapValue_injective hB h')
 
-/-- **Descent of a decent point and of its cocharacter.** Let `b` be decent of period `r` for `σ`
-and `π`. Suppose that `σ` fixes `π` and that `σ ^ r c = π ^ n c` implies `c = 0` for `n ≠ 0`. Let `ι
-: K → L` be injective with image the subring fixed by `σ ^ r`, and let `σ₀` and `π₀` be the
+/-- **Descent of a decent point together with its decency.** Let `b` be decent of period `r` for `σ`
+and `π`. Suppose that `σ` fixes `π` and that `σ ^ r c = π ^ n c` implies `c = 0` for `n ≠ 0`. Let
+`ι : K → L` be injective with image the subring fixed by `σ ^ r`, and let `σ₀` and `π₀` be the
 restriction of `σ` and the preimage of `π`. Then `b` is the image of a point of `G(K)` that is
-decent of period `r` for `σ₀` and `π₀`. -/
+decent of period `r` for `σ₀` and `π₀`, with a cocharacter over `K`. -/
 theorem IsDecentPoint.exists_isDecentPoint_mapValue_eq {K : Type*} [CommSemiring K] [Algebra E K]
     {ι : K →ₐ[E] L} {σ₀ : K ≃ₐ[E] K} {π₀ : Kˣ} (h : IsDecentPoint σ π b r l) (hσ : σ π = π)
     (hπ : ∀ n : ℤ, n ≠ 0 → ∀ c, (σ ^ r) c = ((π ^ n : Lˣ) : L) * c → c = 0)

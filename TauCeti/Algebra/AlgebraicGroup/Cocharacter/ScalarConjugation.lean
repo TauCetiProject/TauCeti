@@ -30,10 +30,11 @@ The compatibility with the weight projections on a representation is
 `TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.BaseChange`.
 
 A cocharacter is fixed by `σ` if and only if it is defined over the subring of `S` fixed by `σ`
-(`BialgHom.scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter`). Conversely, for a ring
-map `K → S`, the base change of cocharacters from `K` to `S` is compatible with their values
-(`BialgHom.mapValue_baseChangePointsMulEquiv_symm_pointsHom_tower`) and with automorphisms
-(`BialgHom.scalarConjCocharacter_baseChangeCocharacter_tower`).
+(`BialgHom.scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter`). For any `K`-algebra
+`S`, the base change of cocharacters from `K` to `S` is compatible with their values
+(`BialgHom.mapValue_baseChangePointsMulEquiv_symm_pointsHom_tower`) and with automorphisms of `K`
+that extend to `S` (`BialgHom.scalarConjCocharacter_baseChangeCocharacter_tower`). It is injective
+if `K → S` is (`BialgHom.baseChangeCocharacter_tower_injective`).
 
 The main result is a rigidity statement for an automorphism `σ` of an algebra `L` and a unit `u` of
 `L` such that, for `n ≠ 0`, the equation `σ c = uⁿ c` has only the solution `c = 0` in `L`. This
