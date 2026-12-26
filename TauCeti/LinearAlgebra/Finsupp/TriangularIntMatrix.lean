@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Finsupp.IntMatrixMap
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.LinearAlgebra.Finsupp.Unitriangular
 
 /-!
 # Invertible linear maps with triangular integer matrices
@@ -21,12 +21,11 @@ inverse map.
 
 The matrices of interest are triangular for a function `g : α → β` into a linear order that may
 take the same value at several indices: the entry `κ p q` vanishes when `p ≠ q` and
-`g p ≤ g q`. Ranking the indices by decreasing value of `g`, and indices with the same value
-arbitrarily, makes such a matrix block triangular for an injective ranking, so its determinant is
-the product of its diagonal entries (`Matrix.BlockTriangular.det_eq_prod_diag`). When these are
-units, the map is bijective (`Finsupp.bijective_intMatrixMap_of_forall_ne_of_le`). The maps
-between Morse chain modules counting the points of `W^u_{X₀}(p) ∩ W^s_{X₁}(q)` for two
-pseudo-gradients of the same function are of this kind, with `g` the function.
+`g p ≤ g q`. Such a map lowers the ranking `g`, so when the diagonal entries are units it is
+bijective (`Finsupp.bijective_intMatrixMap_of_forall_ne_of_le`), as a special case of
+`Finsupp.bijective_of_isUnit_of_apply_lt`. The maps between Morse chain modules counting the
+points of `W^u_{X₀}(p) ∩ W^s_{X₁}(q)` for two pseudo-gradients of the same function are of this
+kind, with `g` the function.
 
 ## Main results
 
@@ -65,21 +64,9 @@ whenever `p ≠ q` and `g p ≤ g q`, and with diagonal entries `±1`. Then the 
 with coefficients in any ring. -/
 theorem bijective_intMatrixMap_of_forall_ne_of_le [Finite α] {β : Type*} [LinearOrder β]
     (g : α → β) {κ : α → α → ℤ} (h : ∀ p q, p ≠ q → g p ≤ g q → κ p q = 0)
-    (hdiag : ∀ p, IsUnit (κ p p)) : Bijective (intMatrixMap R κ) := by
-  classical
-  have := Fintype.ofFinite α
-  -- Rank the indices by decreasing value of `g`, breaking ties by a numbering of `α`. The matrix
-  -- is block triangular for this injective ranking, so its determinant is the product of its
-  -- diagonal entries.
-  let e := Fintype.equivFin α
-  let rank : α → βᵒᵈ ×ₗ Fin (Fintype.card α) := fun p ↦ toLex (OrderDual.toDual (g p), e p)
-  have hrank : Injective rank := fun p q hpq ↦ e.injective (congrArg (fun x ↦ (ofLex x).2) hpq)
-  have htri : (Matrix.of κ).BlockTriangular rank := fun p q (hqp : rank q < rank p) ↦ by
-    rcases Prod.Lex.toLex_lt_toLex.1 hqp with hlt | ⟨heq, hlt⟩
-    · exact h p q (fun hpq ↦ (hpq ▸ hlt).false) (OrderDual.toDual_lt_toDual.1 hlt).le
-    · exact h p q (fun hpq ↦ (hpq ▸ hlt).false) (OrderDual.toDual_inj.1 heq).ge
-  refine bijective_intMatrixMap_of_isUnit_det ?_
-  rw [htri.det_eq_prod_diag hrank, IsUnit.prod_univ_iff]
-  exact hdiag
+    (hdiag : ∀ p, IsUnit (κ p p)) : Bijective (intMatrixMap R κ) :=
+  bijective_of_isUnit_of_apply_lt g (Equiv.refl α)
+    (fun p ↦ by simpa using (hdiag p).map (Int.castRingHom R))
+    fun p q hpq hκ ↦ not_le.1 fun hle ↦ hκ (by simp [h p q hpq hle])
 
 end Finsupp
