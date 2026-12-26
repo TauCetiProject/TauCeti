@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Contact.Symplectization.Energy
 import TauCeti.Analysis.Calculus.PeriodicDeriv
-import TauCeti.Geometry.Manifold.DifferentialForm.Plane.Pullback
+import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Periodic
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 
@@ -32,8 +32,10 @@ The energy densities of `(a, f)` (`TauCeti.SmoothForm.omegaEnergyDensity`,
 `da ∧ f^*α` (`TauCeti.SmoothForm.omegaEnergyDensity_cylinderMapDeriv_eq_mpullback`,
 `TauCeti.SmoothForm.endEnergyDensity_cylinderMapDeriv_eq_mpullback`), so they are continuous on a
 cylinder (`TauCeti.SmoothForm.continuousOn_omegaEnergyDensity_cylinderMapDeriv`,
-`TauCeti.SmoothForm.continuousOn_endEnergyDensity_cylinderMapDeriv`). By periodicity, both energies
-of a cylinder over `ℝ` are the same over every period of `t`
+`TauCeti.SmoothForm.continuousOn_endEnergyDensity_cylinderMapDeriv`). So where `f` is `C¹` and
+the ω-energy density is nonnegative, the ω-energy over an open set vanishes exactly when the
+density vanishes there (`TauCeti.SmoothForm.omegaEnergy_restrict_eq_zero_iff`). By periodicity,
+both energies of a cylinder over `ℝ` are the same over every period of `t`
 (`TauCeti.IsContDiffCylinderOn.omegaEnergy_restrict_Icc_add`,
 `TauCeti.IsContDiffCylinderOn.endEnergy_restrict_Icc_add`).
 
@@ -249,6 +251,27 @@ theorem continuousOn_endEnergyDensity_cylinderMapDeriv (h : IsContDiffCylinderOn
     ContinuousOn (α.endEnergyDensity f (cylinderMapDeriv I a f)) (S ×ˢ univ) := fun z hz ↦
   (continuousAt_endEnergyDensity_cylinderMapDeriv (h.contDiffAt z.1 hz.1 z.2)
     ((h.contMDiffAt z.1 hz.1 z.2).of_le one_le_two)).continuousWithinAt
+
+/-- **Vanishing of the ω-energy.** Over an open set `U` on which `f` is `C¹` and the ω-energy
+density of `(a, f)` is nonnegative, the ω-energy vanishes exactly when the density vanishes on
+`U`. -/
+theorem omegaEnergy_restrict_eq_zero_iff {U : Set (ℝ × ℝ)} (hU : IsOpen U)
+    (hf : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 f U)
+    (hnonneg : ∀ z ∈ U, 0 ≤ ω.omegaEnergyDensity f (cylinderMapDeriv I a f) z) :
+    ω.omegaEnergy f (cylinderMapDeriv I a f) (volume.restrict U) = 0 ↔
+      ∀ z ∈ U, ω.omegaEnergyDensity f (cylinderMapDeriv I a f) z = 0 := by
+  have hc : ContinuousOn
+      (fun z ↦ ENNReal.ofReal (ω.omegaEnergyDensity f (cylinderMapDeriv I a f) z)) U :=
+    fun z hz ↦ ENNReal.continuous_ofReal.continuousAt.comp_continuousWithinAt
+      (continuousAt_omegaEnergyDensity_cylinderMapDeriv
+        (hf.contMDiffAt (hU.mem_nhds hz))).continuousWithinAt
+  rw [omegaEnergy_def]
+  refine ⟨fun h z hz ↦ ?_, fun h ↦
+    setLIntegral_eq_zero hU.measurableSet fun z hz ↦ by simp [h z hz]⟩
+  rw [lintegral_eq_zero_iff' (hc.aemeasurable hU.measurableSet)] at h
+  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
+  exact (ENNReal.ofReal_eq_zero.1 (Measure.eqOn_open_of_ae_eq h hU hc
+    continuous_zero.continuousOn hz)).antisymm (hnonneg z hz)
 
 /-! ### The energies over a period -/
 

@@ -23,9 +23,11 @@ at `0` and omit the values `-1 / n`. The best constant is not known; `1 / 128` i
 The proof first treats the case in which `‖f'‖ ≤ 2 ‖f'(c)‖` on the disc
 (`DifferentiableOn.ball_subset_image_ball_of_norm_deriv_le`). There the Schwarz lemma for `f'` shows
 that `f` is close to its linearization on the disc of radius `R / 8`, so that `f` moves the boundary
-circle of that disc away from `f(c)`, and the quantitative open mapping theorem applies. Hofer's
-lemma moves the centre to a point at which the additional hypothesis holds on a smaller disc,
-without decreasing the product of the radius and the norm of the derivative.
+circle of that disc away from `f(c)`, and the quantitative open mapping theorem applies; this gives
+the constant `1 / 32`. Hofer's lemma, applied with radius `R / 4`, moves the centre to a point `z`
+at distance at most `R / 2` from `c` at which the additional hypothesis holds on a disc of some
+radius `ε ≤ R / 4` with `ε ‖f'(z)‖ ≥ R ‖f'(c)‖ / 4`. This costs the factor `4` between `1 / 32`
+and `1 / 128`.
 
 ## References
 

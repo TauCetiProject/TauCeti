@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
-public import Mathlib.Algebra.Ring.Periodic
 import TauCeti.Analysis.Complex.OperatorNorm
-import TauCeti.Geometry.Manifold.MFDeriv.Translation
 
 /-!
 # The exterior derivative of a one-form along a map of the plane
@@ -29,11 +27,6 @@ This is the naturality of the exterior derivative under pullback
 `M`. It is how the Laplacian of a function along a map of the plane, whose first derivatives are
 expressed through `α`, is computed in terms of `dα`, as for the radial coordinate along Floer
 cylinders in a Liouville completion.
-
-If `u` is periodic, so are the coefficients `A` and `B`
-(`Function.Periodic.apply_mfderiv`): for `u` periodic of period `i`, a map from the cylinder,
-they are the coefficients of a one-form on the cylinder. This holds for forms of any degree and
-periodic maps of any normed space (`Function.Periodic.mpullback_apply`).
 -/
 
 public section
@@ -99,33 +92,5 @@ theorem mextDeriv_apply_mfderiv_eq_fderiv_sub_fderiv (hu : ContMDiffAt 𝓘(ℝ,
   have hAγ : (fun w ↦ γ w fun _ ↦ Complex.I) = A := funext fun w ↦ by simp [hγ]
   have hBγ : (fun w ↦ γ w fun _ ↦ (1 : ℂ)) = B := funext fun w ↦ by simp [hγ]
   rw [← h₁, h₂, h₃, hβγ, extDeriv_apply_pair_of_differentiableAt hγd, hAγ, hBγ]
-
-section Periodic
-
-variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] {u : E' → M} {c : E'}
-
-omit [IsManifold I ∞ M] in
-/-- The coefficients of the pullback `u^*θ` of a form `θ` along a map `u` of a normed space which is
-periodic of period `c`, on fixed vectors `v i`, are periodic of period `c`. -/
-theorem _root_.Function.Periodic.mpullback_apply {k : ℕ} (hper : Function.Periodic u c)
-    (θ : RoughForm I M ℝ k) (v : Fin k → E') :
-    Function.Periodic (fun w ↦ TauCeti.mpullback 𝓘(ℝ, E') I u θ w v) c := fun w ↦ by
-  refine (TauCeti.mpullback_apply u θ (w + c) v).trans
-    (.trans ?_ (TauCeti.mpullback_apply u θ w v).symm)
-  rw [← mfderiv_comp_add_right u w c, show (fun z ↦ u (z + c)) = u from funext hper, hper w]
-  -- The two sides now differ only in implicit arguments of the coercion of the derivative to a
-  -- function, which name its source as `TangentSpace 𝓘(ℝ, E') (w + c)` on the left and as
-  -- `TangentSpace 𝓘(ℝ, E') w` on the right; both tangent spaces are `E'` by definition.
-  rfl
-
-omit [IsManifold I ∞ M] in
-/-- The coefficients `w ↦ α(du_w(v))` of the pullback `u^*α` of a one-form along a map `u` of a
-normed space which is periodic of period `c` are periodic of period `c`. -/
-theorem _root_.Function.Periodic.apply_mfderiv (hper : Function.Periodic u c) (v : E') :
-    Function.Periodic (fun w ↦ α (u w) ![mfderiv 𝓘(ℝ, E') I u w v]) c := fun w ↦
-  (mpullback_apply_one u α (w + c) v).symm.trans
-    ((hper.mpullback_apply α ![v] w).trans (mpullback_apply_one u α w v))
-
-end Periodic
 
 end TauCeti

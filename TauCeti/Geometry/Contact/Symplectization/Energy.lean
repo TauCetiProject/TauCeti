@@ -84,9 +84,7 @@ positive parts. The two densities, `(f^*ω)(∂_s, ∂_t)` (`TauCeti.SmoothForm.
   derivatives of `a` and `f` (`TauCeti.SmoothForm.endEnergyDensity_cylinderMapDeriv`,
   `TauCeti.SmoothForm.omegaEnergyDensity_cylinderMapDeriv`), and they are continuous for a `C¹`
   map (`TauCeti.SmoothForm.continuous_endEnergyDensity_cylinderMapDeriv`,
-  `TauCeti.SmoothForm.continuous_omegaEnergyDensity_cylinderMapDeriv`). So the ω-energy of a `C¹`
-  map with nonnegative density vanishes over an open set exactly when the density vanishes there
-  (`TauCeti.SmoothForm.omegaEnergy_restrict_eq_zero_iff`).
+  `TauCeti.SmoothForm.continuous_omegaEnergyDensity_cylinderMapDeriv`).
 * **Comparison of two-forms.** If `|f^*η| ≤ C f^*ω` for a second two-form `η`, then the integral of
   `|f^*η|` is at most `C E_ω` (`TauCeti.SmoothForm.setLIntegral_eNorm_omegaEnergyDensity_le`). So
   when `C E_ω` is finite, `f^*η` is integrable
@@ -625,22 +623,6 @@ theorem continuous_omegaEnergyDensity_cylinderMapDeriv (ω : SmoothForm I M ℝ 
     Continuous (ω.omegaEnergyDensity f (cylinderMapDeriv I a f)) := by
   rw [funext (omegaEnergyDensity_cylinderMapDeriv (ω := ω) (a := a) (f := f))]
   exact (ω.isSmoothForm.of_le (by simp)).continuous_apply_mfderiv hf _ _
-
-/-- **Vanishing of the ω-energy.** Over an open set `U` where the ω-energy density of a `C¹` map is
-nonnegative, the ω-energy vanishes exactly when the density vanishes on `U`. -/
-theorem omegaEnergy_restrict_eq_zero_iff (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 f) {U : Set (ℝ × ℝ)}
-    (hU : IsOpen U) (hnonneg : ∀ z ∈ U, 0 ≤ ω.omegaEnergyDensity f (cylinderMapDeriv I a f) z) :
-    ω.omegaEnergy f (cylinderMapDeriv I a f) (volume.restrict U) = 0 ↔
-      ∀ z ∈ U, ω.omegaEnergyDensity f (cylinderMapDeriv I a f) z = 0 := by
-  have hc : Continuous fun z ↦ ENNReal.ofReal (ω.omegaEnergyDensity f (cylinderMapDeriv I a f) z) :=
-    ENNReal.continuous_ofReal.comp (continuous_omegaEnergyDensity_cylinderMapDeriv ω a hf)
-  rw [omegaEnergy_def]
-  refine ⟨fun h z hz ↦ ?_, fun h ↦
-    setLIntegral_eq_zero hU.measurableSet fun z hz ↦ by simp [h z hz]⟩
-  rw [lintegral_eq_zero_iff hc.measurable] at h
-  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
-  exact (ENNReal.ofReal_eq_zero.1 (Measure.eqOn_open_of_ae_eq h hU hc.continuousOn
-    continuous_zero.continuousOn hz)).antisymm (hnonneg z hz)
 
 /-- **Integrability from finite ω-energy.** Let `η` and `ω` be two-forms. If `|f^*η| ≤ C f^*ω`
 pointwise on a measurable set and `C` times the ω-energy over that set is finite, then `f^*η` is

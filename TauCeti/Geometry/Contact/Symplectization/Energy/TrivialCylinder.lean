@@ -8,8 +8,8 @@ module
 public import TauCeti.Geometry.Contact.Symplectization.HolomorphicCylinder
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Real.Pi.Bounds
-import Mathlib.MeasureTheory.Integral.CurveIntegral.Poincare
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+import TauCeti.Analysis.Calculus.DifferentialForm.PlanarRadialPrimitive
 import TauCeti.Analysis.Complex.Bloch
 import TauCeti.Analysis.Complex.Conformal.Area
 import TauCeti.Geometry.Contact.Symplectization.Energy.Stokes
@@ -29,7 +29,7 @@ and the cylinders with `E_ω(u) = 0` and `E_λ(u) < ∞`.
   (`TauCeti.SmoothForm.IsStableHamiltonian.apply_eq_of_omegaEnergy_eq_zero`). So a nonconstant
   holomorphic plane of finite end energy has positive ω-energy.
 * A holomorphic cylinder over `ℝ` with these energies is constant or a trivial cylinder
-  `(s, t) ↦ (T s + c, γ (T t))` over an integral curve `γ` of `R` with period `T ≠ 0`
+  `(s, t) ↦ (T s + c, γ (T t))` over a `C²` integral curve `γ` of `R` with period `T ≠ 0`
   (`TauCeti.SmoothForm.IsStableHamiltonian.eq_const_or_exists_eq_trivialCylinder`). For `T < 0` the
   cylinder runs over the closed orbit backwards, with `a → -∞` as `s → ∞`.
 
@@ -230,49 +230,40 @@ theorem IsStableHamiltonian.exists_hasDerivAt_re_eq (h : α.IsStableHamiltonian 
       Differentiable ℝ fun z ↦ α.val (f z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f z v] :=
     ((α.isSmoothForm.of_le (by simp)).contDiff_apply_mfderiv (m := 1)
       (by simpa [one_add_one_eq_two] using hf) v).differentiable one_ne_zero
-  -- The one-form `f^*α = P ds + Q dt` is closed, so it has a primitive `k` on the plane.
+  -- The one-form `f^*α = P ds + Q dt` is closed, so it has a primitive `k` on the plane, the
+  -- radial primitive of its coefficients read on `ℂ`.
   set P : ℝ × ℝ → ℝ := fun z ↦ α.val (f z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f z ((1, 0) : ℝ × ℝ)]
   set Q : ℝ × ℝ → ℝ := fun z ↦ α.val (f z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f z ((0, 1) : ℝ × ℝ)]
-  have hPd : Differentiable ℝ P := hcoeff (1, 0)
-  have hQd : Differentiable ℝ Q := hcoeff (0, 1)
+  set L := Complex.equivRealProdCLM
+  have hPd : Differentiable ℝ (P ∘ L) := (hcoeff (1, 0)).comp L.differentiable
+  have hQd : Differentiable ℝ (Q ∘ L) := (hcoeff (0, 1)).comp L.differentiable
   have hcurl (z : ℝ × ℝ) : fderiv ℝ Q z (1, 0) = fderiv ℝ P z (0, 1) := by
     rw [← sub_eq_zero, ← omegaEnergyDensity_mextDerivₗ_cylinderMapDeriv (a := a) hf z]
     exact h.omegaEnergyDensity_mextDerivₗ_eq_zero (isCylindricalComplexStructure_def.1 hJ _) (hu z)
       (h0 z)
-  let η : ℝ × ℝ → (ℝ × ℝ) →L[ℝ] ℝ := fun z ↦
-    P z • ContinuousLinearMap.fst ℝ ℝ ℝ + Q z • ContinuousLinearMap.snd ℝ ℝ ℝ
-  have hη (z : ℝ × ℝ) : HasFDerivAt η
-      ((fderiv ℝ P z).smulRight (ContinuousLinearMap.fst ℝ ℝ ℝ) +
-        (fderiv ℝ Q z).smulRight (ContinuousLinearMap.snd ℝ ℝ ℝ)) z :=
-    ((hPd z).hasFDerivAt.smul_const (ContinuousLinearMap.fst ℝ ℝ ℝ)).add
-      ((hQd z).hasFDerivAt.smul_const (ContinuousLinearMap.snd ℝ ℝ ℝ))
-  have hbasis (L : (ℝ × ℝ) →L[ℝ] ℝ) (x : ℝ × ℝ) : L x = x.1 * L (1, 0) + x.2 * L (0, 1) := by
-    simpa only [stdComplexLineReal_eq, stdComplexLineImag_eq, smul_eq_mul] using
-      L.apply_stdComplexLine x
-  obtain ⟨k, hk⟩ := convex_univ.exists_forall_hasFDerivAt_of_fderiv_symmetric isOpen_univ
-    (fun z _ ↦ (hη z).differentiableAt.differentiableWithinAt) fun z _ x y ↦ by
-      rw [(hη z).fderiv]
-      simp [hbasis (fderiv ℝ P z) x, hbasis (fderiv ℝ P z) y, hbasis (fderiv ℝ Q z) x,
-        hbasis (fderiv ℝ Q z) y, hcurl z]
-      ring
+  have hclosed (x : ℂ) : fderiv ℝ (P ∘ L) x Complex.I = fderiv ℝ (Q ∘ L) x 1 := by
+    rw [fderiv_comp x (hcoeff (1, 0) (L x)) L.differentiableAt,
+      fderiv_comp x (hcoeff (0, 1) (L x)) L.differentiableAt, L.fderiv]
+    simpa [L] using (hcurl (L x)).symm
+  have hk (w : ℂ) := planarRadialPrimitive_hasFDerivAt convex_univ isOpen_univ (mem_univ 0)
+    hPd.differentiableOn hQd.differentiableOn (fun x _ ↦ hclosed x) (mem_univ w)
   -- `F = a + i k` has the complex-linear differential `da + i f^*α`.
-  refine ⟨fun w ↦ Complex.equivRealProdCLM.symm (a (Complex.equivRealProdCLM w),
-    k (Complex.equivRealProdCLM w)), fun w ↦ ⟨by simp, ?_⟩⟩
-  have hre := ((ha (Complex.equivRealProdCLM w)).hasFDerivAt.comp w
-    Complex.equivRealProdCLM.hasFDerivAt)
-  have him := (hk (Complex.equivRealProdCLM w) (mem_univ _)).comp w
-    Complex.equivRealProdCLM.hasFDerivAt
-  refine hasFDerivAt_of_restrictScalars ℝ
-    (Complex.equivRealProdCLM.symm.hasFDerivAt.comp w (hre.prodMk him)) ?_
+  refine ⟨fun w ↦ L.symm (a (L w), planarRadialPrimitive (P ∘ L) (Q ∘ L) 0 w),
+    fun w ↦ ⟨by simp [L], ?_⟩⟩
+  have hre := (ha (L w)).hasFDerivAt.comp w L.hasFDerivAt
+  refine hasFDerivAt_of_restrictScalars ℝ (L.symm.hasFDerivAt.comp w (hre.prodMk (hk w))) ?_
   ext v
   have hP : P (w.re, w.im) = -fderiv ℝ a (w.re, w.im) (0, 1) :=
     apply_mfderiv_real_eq_neg_fderiv (h.isContact _) (isCylindricalComplexStructure_def.1 hJ _)
       (hu _)
   have hQ : Q (w.re, w.im) = fderiv ℝ a (w.re, w.im) (1, 0) :=
     apply_mfderiv_imag_eq_fderiv (h.isContact _) (isCylindricalComplexStructure_def.1 hJ _) (hu _)
+  have hbasis (A : (ℝ × ℝ) →L[ℝ] ℝ) (x : ℝ × ℝ) : A x = x.1 * A (1, 0) + x.2 * A (0, 1) := by
+    simpa only [stdComplexLineReal_eq, stdComplexLineImag_eq, smul_eq_mul] using
+      A.apply_stdComplexLine x
   apply Complex.ext
-  · simp [hbasis (fderiv ℝ a (w.re, w.im)) (v.re, v.im)]
-  · simp [η, hP, hQ, mul_comm]
+  · simp [L, hbasis (fderiv ℝ a (w.re, w.im)) (v.re, v.im)]
+  · simp [L, hP, hQ]
 
 /-- The bound of `TauCeti.exists_mem_endEnergyTestFunctions_ofReal_le_setLIntegral` for a
 holomorphic map `(a, f)`, where `a` is the real part of the entire function `F`. -/
@@ -315,7 +306,7 @@ theorem IsStableHamiltonian.apply_eq_of_omegaEnergy_eq_zero (h : α.IsStableHami
     (hE : α.endEnergy f (cylinderMapDeriv I a f) a volume ≠ ∞) (z w : ℝ × ℝ) :
     a z = a w ∧ f z = f w := by
   have h0 (z : ℝ × ℝ) : ω.omegaEnergyDensity f (cylinderMapDeriv I a f) z = 0 :=
-    (omegaEnergy_restrict_eq_zero_iff (hf.of_le one_le_two) isOpen_univ fun z _ ↦
+    (omegaEnergy_restrict_eq_zero_iff isOpen_univ (hf.of_le one_le_two).contMDiffOn fun z _ ↦
       omegaEnergyDensity_nonneg (h.isContact _) (isCylindricalComplexStructure_def.1 hJ _)
         (hu z)).1 (by rwa [Measure.restrict_univ]) z (mem_univ z)
   obtain ⟨F, hF⟩ := h.exists_hasDerivAt_re_eq hJ ha hf hu h0
@@ -364,8 +355,8 @@ private theorem exists_forall_eq_and_mfderiv_eq (h : α.IsStableHamiltonian ω)
   have hCR (z : ℝ × ℝ) := hu.apply_imag z.1 (mem_univ _) z.2
   have h0 (z : ℝ × ℝ) : ω.omegaEnergyDensity f (cylinderMapDeriv I a f) z = 0 := by
     rw [← hu.omegaEnergy_restrict_Icc_add (z.2 - 1 / 2)] at hω
-    refine (omegaEnergy_restrict_eq_zero_iff (hf.of_le one_le_two) (isOpen_univ.prod isOpen_Ioo)
-      fun z _ ↦ omegaEnergyDensity_nonneg (h.isContact _)
+    refine (omegaEnergy_restrict_eq_zero_iff (isOpen_univ.prod isOpen_Ioo)
+      (hf.of_le one_le_two).contMDiffOn fun z _ ↦ omegaEnergyDensity_nonneg (h.isContact _)
         (isCylindricalComplexStructure_def.1 hJ _) (hCR z)).1
       (nonpos_iff_eq_zero.1 (hω ▸ omegaEnergy_mono_measure (Measure.restrict_mono
         (prod_mono subset_rfl Ioo_subset_Icc_self) le_rfl))) z
@@ -410,15 +401,16 @@ private theorem exists_forall_eq_and_mfderiv_eq (h : α.IsStableHamiltonian ω)
 
 /-- **Holomorphic cylinders without ω-energy are trivial.** A holomorphic cylinder `(a, f)` over `ℝ`
 with vanishing ω-energy and finite end energy is either constant or, up to a translation of the
-`ℝ`-coordinate, the trivial cylinder `(s, t) ↦ (T s, γ (T t))` over an integral curve `γ` of the
-characteristic vector field with period `T ≠ 0`. -/
+`ℝ`-coordinate, the trivial cylinder `(s, t) ↦ (T s, γ (T t))` over a `C²` integral curve `γ` of
+the characteristic vector field with period `T ≠ 0`. -/
 theorem IsStableHamiltonian.eq_const_or_exists_eq_trivialCylinder (h : α.IsStableHamiltonian ω)
     (hJ : α.IsCylindricalComplexStructure ω J) (hu : IsHolomorphicCylinderOn I J a f univ)
     (hω : ω.omegaEnergy f (cylinderMapDeriv I a f) (volume.restrict (univ ×ˢ Icc 0 1)) = 0)
     (hE : α.endEnergy f (cylinderMapDeriv I a f) a (volume.restrict (univ ×ˢ Icc 0 1)) ≠ ∞) :
     (∃ c x, ∀ z, a z = c ∧ f z = x) ∨
       ∃ (T c : ℝ) (γ : ℝ → M), T ≠ 0 ∧ IsMIntegralCurve γ (α.characteristicVectorField ω) ∧
-        Function.Periodic γ T ∧ ∀ z, a z = T * z.1 + c ∧ f z = γ (T * z.2) := by
+        ContMDiff 𝓘(ℝ, ℝ) I 2 γ ∧ Function.Periodic γ T ∧
+          ∀ z, a z = T * z.1 + c ∧ f z = γ (T * z.2) := by
   have hfd := hu.contMDiff_snd.mdifferentiable two_ne_zero
   obtain ⟨T, c, haT, hfT⟩ := exists_forall_eq_and_mfderiv_eq h hJ hu hω hE
   rcases eq_or_ne T 0 with rfl | hT
@@ -431,7 +423,9 @@ theorem IsStableHamiltonian.eq_const_or_exists_eq_trivialCylinder (h : α.IsStab
   have hper := (hfd.forall_periodic_smul_iff (v := ((1, 0) : ℝ × ℝ))).2 fun z ↦
     (hfT z (1, 0)).trans (by rw [zero_mul, zero_smul])
   have hfs (s t : ℝ) : f (s, t) = f (0, t) := by simpa using hper s (0, t)
-  refine .inr ⟨T, c, fun r ↦ f (0, T⁻¹ * r), hT, fun r ↦ ?_, fun r ↦ ?_, fun z ↦ ⟨haT z, ?_⟩⟩
+  refine .inr ⟨T, c, fun r ↦ f (0, T⁻¹ * r), hT, fun r ↦ ?_,
+    hu.contMDiff_snd.comp (ContDiff.contMDiff (by fun_prop :
+      ContDiff ℝ 2 fun r : ℝ ↦ ((0 : ℝ), T⁻¹ * r))), fun r ↦ ?_, fun z ↦ ⟨haT z, ?_⟩⟩
   · have hline : HasFDerivAt (fun r : ℝ ↦ ((0 : ℝ), T⁻¹ * r))
         ((0 : ℝ →L[ℝ] ℝ).prod (T⁻¹ • ContinuousLinearMap.id ℝ ℝ)) r :=
       (hasFDerivAt_const _ _).prodMk ((hasFDerivAt_id r).const_mul _)
