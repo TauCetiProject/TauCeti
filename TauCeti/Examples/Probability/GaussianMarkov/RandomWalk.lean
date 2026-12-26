@@ -40,7 +40,7 @@ theorem neg_rw1Difference_two_mulVec : -rw1Difference 2 *ᵥ ![0, 1, 3] = ![-1, 
   simp
 
 /-- The backward convention for the differences gives the same precision matrix. -/
-theorem rw1Precision_eq_neg (n : ℕ) (κ : ℝ) :
+theorem smul_transpose_neg_rw1Difference_mul_neg (n : ℕ) (κ : ℝ) :
     κ • ((-rw1Difference n)ᵀ * -rw1Difference n) = rw1Precision n κ := by
   simp [rw1Precision_def]
 

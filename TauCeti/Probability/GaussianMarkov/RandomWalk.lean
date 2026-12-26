@@ -9,8 +9,10 @@ public import Mathlib.LinearAlgebra.Matrix.Cartan.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
+public import TauCeti.LinearAlgebra.Matrix.NormTwoShell.TypeA
 public import TauCeti.LinearAlgebra.Matrix.PseudoDet
 import Mathlib.Algebra.Order.Star.Real
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
 import TauCeti.LinearAlgebra.Matrix.Cartan.Classical
 
@@ -92,46 +94,37 @@ theorem rw1Difference_mulVec (x : Fin (n + 1) → ℝ) (r : Fin n) :
   simp [mulVec, dotProduct, rw1Difference_eq, sub_mul, sum_sub_distrib]
 
 /-- The matrix `Dᵀ D` is the Laplacian of the path on `n + 1` vertices. -/
-theorem rw1Difference_transpose_mul (n : ℕ) :
+theorem rw1Difference_transpose_mul_self (n : ℕ) :
     (rw1Difference n)ᵀ * rw1Difference n = (SimpleGraph.pathGraph (n + 1)).lapMatrix ℝ := by
-  refine mulVec_injective (funext fun x ↦ funext fun j ↦ ?_)
-  -- The two sums over the edges have only the term of the edge below `j` and of the edge above it.
-  have h1 : ∑ r : Fin n, (if j = r.succ then x r.succ - x r.castSucc else 0) =
-      if h : 0 < (j : ℕ) then x j - x ⟨j - 1, by omega⟩ else 0 := by
-    cases j using Fin.cases with
-    | zero => simp [(Fin.succ_ne_zero _).symm]
-    | succ i => simp [Fin.castSucc, Fin.castAdd, Fin.castLE]
-  have h2 : ∑ r : Fin n, (if j = r.castSucc then x r.succ - x r.castSucc else 0) =
-      if h : (j : ℕ) + 1 < n + 1 then x ⟨j + 1, h⟩ - x j else 0 := by
-    cases j using Fin.lastCases with
-    | last => simp [(Fin.castSucc_ne_last _).symm]
-    | cast i => simp [Fin.succ]
-  have h3 : ((rw1Difference n)ᵀ *ᵥ (rw1Difference n *ᵥ x)) j =
-      ∑ r : Fin n, (if j = r.succ then x r.succ - x r.castSucc else 0) -
-        ∑ r : Fin n, (if j = r.castSucc then x r.succ - x r.castSucc else 0) := by
-    rw [mulVec, dotProduct, ← sum_sub_distrib]
-    refine sum_congr rfl fun r _ ↦ ?_
-    rw [rw1Difference_mulVec, transpose_apply, rw1Difference_eq]
-    split_ifs <;> ring
-  rw [← mulVec_mulVec, h3, h1, h2, SimpleGraph.lapMatrix_mulVec_apply,
-    SimpleGraph.degree_pathGraph, SimpleGraph.sum_neighborFinset_pathGraph]
-  split_ifs <;> push_cast <;> ring
+  refine mulVec_injective (funext fun w ↦ dotProduct_eq _ _ fun u ↦ ?_)
+  -- Both bilinear forms are the sum over the edges of the products of the differences.
+  rw [dotProduct_comm, dotProduct_comm _ u, SimpleGraph.dotProduct_mulVec_lapMatrix,
+    SimpleGraph.sum_edgeFinset_pathGraph_add_one, ← mulVec_mulVec, dotProduct_mulVec,
+    vecMul_transpose, dotProduct]
+  refine sum_congr rfl fun k _ ↦ ?_
+  rw [rw1Difference_mulVec, rw1Difference_mulVec, Sym2.lift_mk]
+  ring
 
 /-- **The precision matrix of the first-order random walk is `κ` times the Laplacian of the
 path.** -/
 theorem rw1Precision_eq_smul_lapMatrix (n : ℕ) (κ : ℝ) :
     rw1Precision n κ = κ • (SimpleGraph.pathGraph (n + 1)).lapMatrix ℝ := by
-  rw [rw1Precision_def, rw1Difference_transpose_mul]
+  rw [rw1Precision_def, rw1Difference_transpose_mul_self]
+
+/-- The matrix `D` is the negative transpose of the matrix of the simple roots `εₖ - εₖ₊₁` of type
+`A_n` in the standard coordinates. -/
+theorem rw1Difference_eq_neg_transpose (n : ℕ) :
+    rw1Difference n = -((typeASimpleRootMatrix n).map ((↑) : ℤ → ℝ))ᵀ := by
+  ext r c
+  simp [rw1Difference_eq]
 
 /-- The matrix `D Dᵀ` is the Cartan matrix of type `A_n`: tridiagonal with diagonal entries `2` and
 off-diagonal entries `-1`. -/
 theorem rw1Difference_mul_transpose (n : ℕ) :
     rw1Difference n * (rw1Difference n)ᵀ = (CartanMatrix.A n).map ((↑) : ℤ → ℝ) := by
-  ext r s
-  rw [mul_apply_eq_vecMul, vecMul_transpose, rw1Difference_mulVec, rw1Difference_apply,
-    rw1Difference_apply, map_apply, CartanMatrix.A]
-  simp only [of_apply, Fin.ext_iff, Fin.val_succ, Fin.val_castSucc]
-  split_ifs <;> first | omega | norm_num
+  rw [← transpose_typeASimpleRootMatrix_mul_self, rw1Difference_eq_neg_transpose, transpose_neg,
+    transpose_transpose, Matrix.neg_mul, Matrix.mul_neg, neg_neg, ← transpose_map]
+  exact (Matrix.map_mul (f := Int.castRingHom ℝ)).symm
 
 private theorem det_rw1Difference_mul_transpose (n : ℕ) :
     (rw1Difference n * (rw1Difference n)ᵀ).det = n + 1 := by
