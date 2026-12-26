@@ -126,9 +126,15 @@ lemma singularCochainComplexOpFunctorValueMap_app (ψ : M ⟶ M') (X : TopCat.{w
 cochains on the set of singular `n`-simplices. -/
 lemma singularCochainComplexOpFunctorValueMap_app_f (ψ : M ⟶ M') (X : TopCat.{w}) (n : ℕ) :
     ((singularCochainComplexOpFunctorValueMap R k ψ).app X).f n =
-      (cochainsOpValueMap R k ψ).app ((TopCat.toSSet.obj X) _⦋n⦌) :=
-  Quiver.Hom.unop_inj <| ModuleCat.hom_ext <| LinearMap.ext fun a ↦
-    ChainComplex.linearYonedaObjMap_f_hom_apply k ((TopCat.toSSet.obj X).chainComplex R) ψ n a
+      (cochainsOpValueMap R k ψ).app ((TopCat.toSSet.obj X) _⦋n⦌) := by
+  rw [singularCochainComplexOpFunctorValueMap_app]
+  refine Quiver.Hom.unop_inj (ModuleCat.hom_ext (LinearMap.ext fun a ↦ ?_))
+  -- The singular `n`-chains are by definition the coproduct `sigmaConst.obj R` of the set of
+  -- singular `n`-simplices, so both sides are maps of the same module of cochains. The left side is
+  -- the degree `n` part of `linearYonedaObjMap`, which `HomologicalComplex.opFunctor` leaves
+  -- unchanged up to `op`, and it sends `a` to `a ≫ ψ` by `linearYonedaObjMap_f_hom_apply`. The
+  -- right side is the component of `(linearYoneda k C).map ψ`, which is by definition `a ↦ a ≫ ψ`.
+  exact ChainComplex.linearYonedaObjMap_f_hom_apply k ((TopCat.toSSet.obj X).chainComplex R) ψ n a
 
 /-- The identity of the values induces the identity. -/
 @[simp]
