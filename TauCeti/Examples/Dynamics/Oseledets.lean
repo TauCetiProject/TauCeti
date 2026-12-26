@@ -10,9 +10,11 @@ public import TauCeti.Analysis.InnerProductSpace.BasisSpan
 public import TauCeti.Dynamics.Cocycle.LyapunovExponent
 public import TauCeti.Dynamics.Cocycle.Oseledets.TwoSided
 import Mathlib.RingTheory.Nilpotent.Basic
+import TauCeti.Algebra.Ring.SquareZero
 import TauCeti.Analysis.Asymptotics.LogRate
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Dynamics.Cocycle.Oseledets.Pointwise
+import TauCeti.Examples.Dynamics.HyperbolicSet.Linear.Basic
 
 /-!
 # Oseledets' theorem for constant diagonal and unipotent generators
@@ -173,9 +175,6 @@ section TwoHalf
 
 variable (T : Ω → Ω) (x : Ω)
 
-private theorem two_half_ne_zero : ∀ i, (![2, 1 / 2] : Fin 2 → ℝ) i ≠ 0 := by
-  simp [Fin.forall_fin_two]
-
 private theorem log_abs_two_half (i : Fin 2) :
     Real.log |(![2, 1 / 2] : Fin 2 → ℝ) i| = if i = 0 then Real.log 2 else -Real.log 2 := by
   fin_cases i <;> simp [Real.log_inv]
@@ -264,20 +263,6 @@ section Unipotent
 
 variable {Ω E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {N : E →L[ℝ] E}
 
-private theorem one_add_pow_of_mul_self_eq_zero (hN : N * N = 0) (n : ℕ) :
-    (1 + N) ^ n = 1 + (n : ℝ) • N := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ, ih, add_mul, one_mul, smul_mul_assoc, mul_add, mul_one, hN, add_zero,
-      Nat.cast_succ, add_smul, one_smul]
-    abel
-
-private theorem one_add_mul_one_sub (hN : N * N = 0) (a : ℝ) :
-    (1 - a • N) * (1 + a • N) = 1 := by
-  rw [sub_mul, one_mul, mul_add, mul_one, smul_mul_smul_comm, hN, smul_zero, add_zero,
-    add_sub_cancel_right]
-
 private theorem norm_one_add_smul_le (a : ℝ) (v : E) :
     ‖(1 + a • N) v‖ ≤ (1 + |a| * ‖N‖) * ‖v‖ := by
   rw [_root_.add_apply, one_apply_eq_self, smul_apply, add_mul, one_mul]
@@ -290,10 +275,11 @@ value. -/
 private theorem norm_cocycle_one_add_bounds (hN : N * N = 0) (T : Ω → Ω) (x : Ω) (n : ℕ) (v : E) :
     ‖cocycle (fun _ ↦ 1 + N) T n x v‖ ≤ (1 + n * ‖N‖) * ‖v‖ ∧
       ‖v‖ ≤ (1 + n * ‖N‖) * ‖cocycle (fun _ ↦ 1 + N) T n x v‖ := by
-  rw [cocycle_const, one_add_pow_of_mul_self_eq_zero hN]
+  rw [cocycle_const, one_add_pow_of_sq_eq_zero (by rw [sq, hN]), ← Nat.cast_smul_eq_nsmul ℝ]
   refine ⟨by simpa using norm_one_add_smul_le (N := N) n v, ?_⟩
   have h := norm_one_add_smul_le (N := N) (-n) ((1 + (n : ℝ) • N) v)
-  rwa [neg_smul, ← sub_eq_add_neg, ← mul_apply_eq_comp, one_add_mul_one_sub hN,
+  rwa [neg_smul, ← sub_eq_add_neg, ← mul_apply_eq_comp,
+    one_sub_mul_one_add_of_mul_self_eq_zero (by rw [smul_mul_smul_comm, hN, smul_zero]),
     one_apply_eq_self, abs_neg, Nat.abs_cast] at h
 
 /-- A sequence within linear factors of a positive constant has exponential rate `0`. -/
@@ -362,8 +348,8 @@ variable [MeasurableSpace Ω]
 private theorem backwardGenerator_one_add (hN : N * N = 0) (T : Ω ≃ᵐ Ω) :
     backwardGenerator (fun _ ↦ 1 + N) T = fun _ ↦ 1 + -N := by
   have hunit : IsUnit (1 + N) := IsNilpotent.isUnit_one_add ⟨2, by rw [sq, hN]⟩
-  have hinv := one_add_mul_one_sub hN 1
-  rw [one_smul, sub_eq_add_neg] at hinv
+  have hinv := one_sub_mul_one_add_of_mul_self_eq_zero hN
+  rw [sub_eq_add_neg] at hinv
   funext y
   rw [backwardGenerator_apply]
   exact (left_inv_eq_right_inv hinv (Ring.mul_inverse_cancel _ hunit)).symm
