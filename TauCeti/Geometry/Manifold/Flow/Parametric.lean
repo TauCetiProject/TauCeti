@@ -86,7 +86,7 @@ orbits of bounded period in a compact window is an open condition on the vector 
 * `ContMDiff.surjective_mfderiv_flowOf_param_iff` characterizes when the parameter and time
   derivatives span the tangent space at the endpoint. This condition persists near the given
   parameter, time and initial point by `ContMDiff.eventually_surjective_mfderiv_flowOf_param`
-  for Banach parameters on a finite-dimensional manifold.
+  when the parameter space and the model space of the manifold are Banach spaces.
 * `TauCeti.hasFDerivAt_extChartAt_flowOf_param` computes the joint parameter and time derivative
   in the chart at the endpoint.
 * `TauCeti.eventually_flowOf_ne`: inequality of the totalized flow and the initial point
@@ -597,10 +597,10 @@ theorem _root_.ContMDiff.surjective_mfderiv_flowOf_param_of_comp [CompleteSpace 
     isRegularPoint_iff.2 hs
   exact isRegularPoint_iff.1 (hr.of_comp hF hG)
 
-/-- On a finite-dimensional manifold, spanning by parameter and time persists as the parameter,
-time and initial point vary. The parameter space may be any real Banach space. -/
+/-- When both the parameter space and the model space are Banach spaces, spanning by parameter
+and time persists as the parameter, time and initial point vary. -/
 theorem _root_.ContMDiff.eventually_surjective_mfderiv_flowOf_param
-    [CompleteSpace Λ] [FiniteDimensional ℝ E]
+    [CompleteSpace Λ] [CompleteSpace E]
     (hP : (t, p) ∈ flowDomain (V a))
     (hs : Surjective (mfderiv (𝓘(ℝ, Λ).prod 𝓘(ℝ)) I
       (fun q ↦ flowOf (V q.1) q.2 p) (a, t))) :
@@ -614,7 +614,7 @@ theorem _root_.ContMDiff.eventually_surjective_mfderiv_flowOf_param
       (contMDiffAt_fst.fst.prodMk (contMDiffAt_fst.snd.prodMk contMDiffAt_snd))
   have h := hf (z := (a, t, p)) hP
   have hr := (isRegularPoint_prodMk_snd_iff (h.mdifferentiableAt one_ne_zero)).2 hs
-  have ho := hr.eventually_isRegularPoint (h.prodMk contMDiffAt_snd) le_rfl
+  have ho := hr.eventually_isRegularPoint_of_completeSpace (h.prodMk contMDiffAt_snd) le_rfl
   have hc : ContinuousAt (fun z : Λ × ℝ × M ↦ ((z.1, z.2.1), z.2.2)) (a, t, p) :=
     (continuousAt_fst.prodMk continuousAt_snd.fst).prodMk continuousAt_snd.snd
   filter_upwards [eventually_mem_flowDomain_param hV hP, hc.eventually ho] with z hz hreg
