@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.CapClass
 import TauCeti.Geometry.Symplectic.Floer.Cap.Finite
-import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.Geometry.Symplectic.Floer.Plane.FormIntegral
 import TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.CompactCore
 import TauCeti.Topology.Instances.Real.Periodic
