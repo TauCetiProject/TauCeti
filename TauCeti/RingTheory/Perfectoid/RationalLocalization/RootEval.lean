@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Perfect
+import TauCeti.RingTheory.Perfect.Basic
 
 /-!
 # Evaluating polynomials over a perfect ring at compatible `p`-power roots
@@ -83,9 +84,8 @@ theorem rootEval_add_pow {θ : V →+* Q} {t : ℕ → ι → Q} (hQ : (p : Q) =
   have h : (iterateFrobenius Q p r).comp (rootEval (p := p) θ t (m + r)) =
       rootEval (p := p) θ t m := by
     refine MvPolynomial.ringHom_ext (fun a ↦ ?_) fun i ↦ by simp [iterateFrobenius_def, htr]
-    simp only [RingHom.comp_apply, rootEval_C, iterateFrobenius_def, ← map_pow]
-    rw [iterateFrobeniusEquiv_symm_add_apply, ← iterateFrobeniusEquiv_def V p,
-      RingEquiv.symm_apply_apply]
+    simp only [RingHom.comp_apply, rootEval_C, iterateFrobenius_def]
+    rw [← map_pow, iterateFrobeniusEquiv_symm_add_pow]
   rw [map_pow, ← iterateFrobenius_def, ← h, RingHom.comp_apply]
 
 section Kernel
@@ -218,8 +218,7 @@ theorem exists_pow_mul_rootEval_sub_eq_zero (hQ : (p : Q) = 0)
   obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le hs
   have hroot : θ ((iterateFrobeniusEquiv V p 1).symm π) =
       θ ((iterateFrobeniusEquiv V p (q + 1)).symm π) ^ p ^ q := by
-    rw [← map_pow, iterateFrobeniusEquiv_symm_add_apply, ← iterateFrobeniusEquiv_def V p,
-      RingEquiv.apply_symm_apply]
+    rw [← map_pow, add_comm q 1, iterateFrobeniusEquiv_symm_add_pow]
   have hval : rootEval (p := p) θ t (m + (c + 1)) (x ^ p ^ (c + 1) - C π ^ (p ^ (q + 1) - c) * z) =
       rootEval (p := p) θ t m x - θ ((iterateFrobeniusEquiv V p 1).symm π) *
         (θ ((iterateFrobeniusEquiv V p (q + 1)).symm π) ^ (p ^ (q + 1) - c - p ^ q) *

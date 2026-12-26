@@ -173,18 +173,6 @@ private theorem subring_mem_nhds_zero (P : PairOfDefinition A) (T : Set A) (s : 
   exact Filter.mem_of_superset (h.mem_nhds (zero_mem _)) ((P.locSubring_le_iff T s S).mpr
     ⟨fun a ha ↦ hR a (mem_powerBoundedSubring.mp (P.le_powerBoundedSubring ha)), hT⟩)
 
-/-- An element of a localization is power-bounded if and only if its image in a Tate ring isomorphic
-to the completion is. -/
-private theorem isPowerBounded_equiv_symm_coe_iff {S R : Type*} [CommRing S] [UniformSpace S]
-    [IsUniformAddGroup S] [IsTopologicalRing S] [CommRing R] [TopologicalSpace R]
-    [IsTopologicalRing R] [IsTateRing R] [IsTateRing (Completion S)] {e : R ≃+* Completion S}
-    (he : IsHomeomorph e) (s : S) : IsPowerBounded (e.symm s) ↔ IsPowerBounded s := by
-  refine ⟨fun h ↦ isPowerBounded_of_isPowerBounded_completion_coe ?_, fun h ↦ ?_⟩
-  · simpa using h.map_of_isTateRing (f := (e : R →+* Completion S)) he.continuous.continuousAt
-  · exact (isPowerBounded_completion_coe_of_isPowerBounded h).map_of_isTateRing
-      (f := (e.symm : Completion S →+* R))
-      (e.toEquiv.continuous_symm_iff.mpr he.isOpenMap).continuousAt
-
 end Topology
 
 section Untilt
@@ -258,7 +246,7 @@ private theorem exists_ringEquiv_of_tilt_equiv (P : PairOfDefinition B)
     refine e.symm_apply_eq.mpr ((heφ x).trans ?_).symm
     exact P'.toCompletionLoc_apply T g S' hden' x
   have hψ'pb (s : S') : IsPowerBounded (ψ' s) ↔ IsPowerBounded s :=
-    isPowerBounded_equiv_symm_coe_iff he s
+    (isPowerBounded_ringEquiv_iff e.symm hes he.continuous).trans isPowerBounded_completion_coe_iff
   have hgu : IsUnit (φ (uniformTilt.coeff p B 0 g)) := isUnit_map_coeff_zero hφ hψ'
   -- the universal property gives the homomorphism `B⟨T♯ / g♯⟩ → D`
   obtain ⟨G, ⟨hG, hGφ⟩, -⟩ := P.existsUnique_continuous_ringHom_completion_locTopology

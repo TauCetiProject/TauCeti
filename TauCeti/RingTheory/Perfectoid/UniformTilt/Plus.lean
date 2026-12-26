@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharP.Subring
 public import TauCeti.RingTheory.Huber.Pair
 public import TauCeti.RingTheory.Perfectoid.UniformTilt.Basic
-import Mathlib.Algebra.CharP.Algebra
 
 /-!
 # The integral tilt of a complete uniform Tate ring
@@ -175,11 +175,6 @@ instance instPerfectRingPlusSubring (h : IsRingOfIntegralElements Bplus) :
       h.mem_of_pow_mem hp.out.pos ?_⟩, Subtype.ext hy⟩
     rw [← map_pow, hy]
     exact mem_plusSubring_iff_coeff_zero.mp x.property
-
-/-- The integral tilt of a nontrivial ring has characteristic `p`. -/
-instance instCharPPlusSubring [Nontrivial B] (h : IsRingOfIntegralElements Bplus) :
-    CharP (plusSubring p h) p :=
-  (plusSubring p h).subtype.charP Subtype.val_injective p
 
 /-- The zeroth coordinate of the `p ^ n`-th root of `x` is the `n`-th coordinate of `x`. -/
 theorem coeff_zero_iterateFrobeniusEquiv_symm [Nontrivial B] (h : IsRingOfIntegralElements Bplus)
