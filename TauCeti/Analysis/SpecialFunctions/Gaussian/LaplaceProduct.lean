@@ -12,6 +12,7 @@ import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.LaplaceIntegral
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
@@ -178,10 +179,9 @@ private theorem integrable_subordinated_mul_cexp (hb : 0 < b.re) (hα : 0 < α.r
       simp only [add_re, re_mul_ofReal, neg_re, zero_re, div_ofReal_re, re_ofReal_mul, ofReal_re]
       ring
     rw [norm_exp, hre, ← Real.exp_add, Real.exp_le_exp]
-    have hsq : w.re ^ 2 / (2 * b.re) + b.re / 2 * q.1 ^ 2 + w.re * q.1 =
-        (w.re + b.re * q.1) ^ 2 / (2 * b.re) := by field
-    have : 0 ≤ (w.re + b.re * q.1) ^ 2 / (2 * b.re) := by positivity
-    nlinarith [mul_le_mul_of_nonneg_right hle (sq_nonneg q.1)]
+    have h := exp_neg_mul_sq_sub_mul_le hb w.re q.1
+    rw [← Real.exp_add, Real.exp_le_exp] at h
+    linarith [mul_le_mul_of_nonneg_right hle (sq_nonneg q.1)]
   rw [norm_mul, norm_mul, norm_real, Real.norm_of_nonneg (by positivity)]
   calc _ ≤ (√q.2)⁻¹ * (m ^ (-α.re) * (1 + q.2) ^ (-α.re) * Real.exp (π * |(-α).im|)) *
         (Real.exp (w.re ^ 2 / (2 * b.re)) * Real.exp (-(m * (1 + q.2) / 4) * q.1 ^ 2)) := by
