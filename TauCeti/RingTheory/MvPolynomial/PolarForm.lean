@@ -114,8 +114,7 @@ theorem aeval_polarForm {S : Type*} [CommSemiring S] [Algebra R S] (f : MvPolyno
   rw [polarForm, ← AlgHom.coe_toRingHom, ← constantCoeff_map, map_iteratedLineDerivation,
     List.map_ofFn, map_map]
   simp only [Function.comp_def, AlgHom.coe_toRingHom, aeval_X]
-  congr 3
-  exact RingHom.ext fun r ↦ congrArg (fun g ↦ map g r) (RingHom.ext fun c ↦ by simp)
+  rw [← algebraMap_eq, AlgHom.comp_algebraMap]
 
 /-- The value of the polar form `Ψ_j` at vectors with entries in the coefficient ring. -/
 theorem eval_polarForm (f : MvPolynomial σ R) (m : ℕ) (j : σ) (u : Fin m × σ → R) :
@@ -132,7 +131,7 @@ theorem eval_single_polarForm [DecidableEq σ] (f : MvPolynomial σ R) (m : ℕ)
     eval (fun p ↦ (Pi.single (ι p.1) (1 : R) : σ → R) p.2) (polarForm f m j) =
       constantCoeff ((List.ofFn ι).foldr (fun i q ↦ pderiv i q) (pderiv j f)) := by
   rw [eval_polarForm, ← iteratedLineDerivation_map_single, List.map_ofFn]
-  rfl
+  simp only [Function.comp_def]
 
 /-! ### Multilinearity -/
 
@@ -195,7 +194,7 @@ theorem rename_polarForm (f : MvPolynomial σ R) {m : ℕ} (j : σ) (e : Equiv.P
   rw [rename_eq_aeval, aeval_polarForm, aeval_polarForm]
   have hperm := e.ofFn_comp_perm fun i l ↦ (X (i, l) : MvPolynomial (Fin m × σ) R)
   rw [← iteratedLineDerivation_eq_of_perm hperm]
-  rfl
+  simp only [Function.comp_def, Prod.map_apply, id]
 
 /-- The combination `∑ⱼ vⱼ Ψ_j(u¹, …, uᵐ)` of the polar forms is the constant term of the
 derivative of `f` in the `m + 1` directions `v, u¹, …, uᵐ`. -/

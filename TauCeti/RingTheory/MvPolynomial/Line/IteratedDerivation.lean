@@ -145,11 +145,12 @@ private theorem exists_multilinearMap_eq_iteratedLineDerivation (m : ℕ) :
   let L : (σ → R) →ₗ[R] Module.End R (MvPolynomial σ R) :=
     { toFun v := (lineDerivation v).toLinearMap
       map_add' v w := by rw [lineDerivation_add, Derivation.coe_add_linearMap]
-      map_smul' c v := by rw [lineDerivation_smul, Derivation.coe_smul_linearMap]; rfl }
+      map_smul' c v := by rw [lineDerivation_smul, Derivation.coe_smul_linearMap,
+        RingHom.id_apply] }
   refine ⟨(MultilinearMap.mkPiAlgebraFin R m _).compLinearMap fun _ ↦ L, fun u ↦ ?_⟩
   rw [MultilinearMap.compLinearMap_apply, MultilinearMap.mkPiAlgebraFin_apply,
     iteratedLineDerivation, List.map_ofFn]
-  rfl
+  simp [L, Function.comp_def]
 
 /-- An iterated directional derivative is additive in each direction. -/
 theorem iteratedLineDerivation_ofFn_update_add {m : ℕ} (u : Fin m → σ → R) (i : Fin m)
