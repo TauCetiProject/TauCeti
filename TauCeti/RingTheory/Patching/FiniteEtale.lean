@@ -25,6 +25,11 @@ the first comparison map of each finite projective patching datum is surjective
 
 * `TauCeti.PatchingData.sectionsSubalgebra`: the algebra of sections of two algebras `A₁` and `A₂`
   with an isomorphism `α` over `L`: the pairs `(x₁, x₂)` with `α (1 ⊗ x₁) = 1 ⊗ x₂`.
+* `TauCeti.PatchingData.canUnitAlgHom`: the map `a ↦ (1 ⊗ a, 1 ⊗ a)` from an `R`-algebra `A` to the
+  algebra of sections of `R₁ ⊗[R] A` and `R₂ ⊗[R] A`.
+* `TauCeti.ExactSquare.descendAlgHom`: over an exact square, the algebra map `A → B` given by two
+  compatible algebra maps `R₁ ⊗[R] A → R₁ ⊗[R] B` and `R₂ ⊗[R] A → R₂ ⊗[R] B`, when the patching
+  diagonal of `B` is injective.
 * `TauCeti.FiniteEtalePatchingData`: the category of finite étale patching data, a categorical
   pullback.
 * `TauCeti.finiteEtalePatchingFunctor`: base change from finite étale `R`-algebras to finite étale
@@ -36,6 +41,8 @@ the first comparison map of each finite projective patching datum is surjective
 
 ## Main results
 
+* `TauCeti.ExactSquare.bijective_canUnitAlgHom`: over an exact square, an `R`-algebra with injective
+  patching diagonal is recovered as the algebra of sections of its two extensions.
 * `TauCeti.ExactSquare.CoversMaximal.etale`: when the primes of `R₁` and `R₂` cover the maximal
   ideals of `R`, a finite projective `R`-algebra is étale if its extensions to `R₁` and `R₂` are.
 * `TauCeti.ExactSquare.etale_sectionsSubalgebra`: under all three assumptions the algebra of
@@ -92,6 +99,43 @@ variable {R R₁ R₂ L : Type u} [CommRing R] [CommRing R₁] [CommRing R₂] [
 /-! ### The algebra of sections -/
 
 namespace PatchingData
+
+section CanAlgEquiv
+
+variable [Algebra R L] [IsScalarTower R R₁ L] [IsScalarTower R R₂ L]
+  (A : Type u) [CommRing A] [Algebra R A]
+
+variable (R R₁ R₂ L) in
+/-- The canonical identification of the extensions of `R₁ ⊗[R] A` and `R₂ ⊗[R] A` to the overlap,
+for an `R`-algebra `A`: both are `L ⊗[R] A`. -/
+noncomputable def canAlgEquiv : L ⊗[R₁] (R₁ ⊗[R] A) ≃ₐ[L] L ⊗[R₂] (R₂ ⊗[R] A) :=
+  (Algebra.TensorProduct.cancelBaseChange R R₁ L L A).trans
+    (Algebra.TensorProduct.cancelBaseChange R R₂ L L A).symm
+
+/-- The canonical identification sends `l ⊗ (a ⊗ x)` to `(a • l) ⊗ (1 ⊗ x)`. -/
+@[simp]
+theorem canAlgEquiv_tmul (l : L) (a : R₁) (x : A) :
+    canAlgEquiv R R₁ R₂ L A (l ⊗ₜ (a ⊗ₜ[R] x)) = (a • l) ⊗ₜ ((1 : R₂) ⊗ₜ[R] x) := by
+  simp [canAlgEquiv]
+
+/-- The inverse of the canonical identification sends `l ⊗ (b ⊗ x)` to `(b • l) ⊗ (1 ⊗ x)`. -/
+@[simp]
+theorem canAlgEquiv_symm_tmul (l : L) (b : R₂) (x : A) :
+    (canAlgEquiv R R₁ R₂ L A).symm (l ⊗ₜ (b ⊗ₜ[R] x)) = (b • l) ⊗ₜ ((1 : R₁) ⊗ₜ[R] x) := by
+  simp [canAlgEquiv]
+
+/-- The canonical identification for an algebra is the transition of the canonical patching datum of
+its underlying module. -/
+theorem canAlgEquiv_apply (t : L ⊗[R₁] (R₁ ⊗[R] A)) :
+    canAlgEquiv R R₁ R₂ L A t = (can R R₁ R₂ L A).transition t := by
+  induction t with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul l y =>
+    induction y with
+    | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
+    | tmul a x => rw [canAlgEquiv_tmul, can_transition_tmul]
+
+end CanAlgEquiv
 
 section OfAlgEquiv
 
@@ -155,10 +199,10 @@ theorem compareRightAlgHom_tmul (a : R₂) (x : sectionsSubalgebra R α) :
 
 /-- The comparison maps are compatible with the identification `α` over the overlap: they are the
 components of a morphism from the canonical datum of the algebra of sections. -/
-theorem map_compareLeftAlgHom (t : L ⊗[R₁] (R₁ ⊗[R] sectionsSubalgebra R α)) :
+theorem transition_map_compareLeftAlgHom (t : L ⊗[R₁] (R₁ ⊗[R] sectionsSubalgebra R α)) :
     α (Algebra.TensorProduct.map (.id L L) (compareLeftAlgHom α) t) =
       Algebra.TensorProduct.map (.id L L) (compareRightAlgHom α)
-        ((can R R₁ R₂ L (sectionsSubalgebra R α)).transition t) := by
+        (canAlgEquiv R R₁ R₂ L (sectionsSubalgebra R α) t) := by
   induction t with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul l y =>
@@ -168,10 +212,55 @@ theorem map_compareLeftAlgHom (t : L ⊗[R₁] (R₁ ⊗[R] sectionsSubalgebra R
       have hx := transition_tmul_of_mem_sections (ofAlgEquiv R α)
         ((mem_sections_iff _ _).mpr ((mem_sectionsSubalgebra_iff α).mp x.property)) (a • l)
       rw [AlgEquiv.toLinearEquiv_apply] at hx
-      rw [can_transition_tmul]
+      rw [canAlgEquiv_tmul]
       simpa only [Algebra.TensorProduct.map_tmul, AlgHom.coe_id, id_eq,
         compareLeftAlgHom_tmul, compareRightAlgHom_tmul, one_smul, ← TensorProduct.smul_tmul]
         using hx
+
+section Lift
+
+variable {A : Type*} [Semiring A] [Algebra R A] (f₁ : R₁ ⊗[R] A →ₐ[R₁] A₁)
+  (f₂ : R₂ ⊗[R] A →ₐ[R₂] A₂) (hf : ∀ a : A, α (1 ⊗ₜ f₁ (1 ⊗ₜ a)) = 1 ⊗ₜ f₂ (1 ⊗ₜ a))
+
+/-- Two algebra maps `f₁ : R₁ ⊗[R] A → A₁` and `f₂ : R₂ ⊗[R] A → A₂` that agree over the overlap on
+the elements `1 ⊗ a` give the algebra map `a ↦ (f₁ (1 ⊗ a), f₂ (1 ⊗ a))` from `A` to the algebra of
+sections. -/
+noncomputable def sectionsSubalgebraLift : A →ₐ[R] sectionsSubalgebra R α :=
+  (((f₁.restrictScalars R).comp Algebra.TensorProduct.includeRight).prod
+    ((f₂.restrictScalars R).comp Algebra.TensorProduct.includeRight)).codRestrict _ fun a ↦
+      (mem_sectionsSubalgebra_iff α).mpr (hf a)
+
+/-- The induced map to the algebra of sections sends `a` to `(f₁ (1 ⊗ a), f₂ (1 ⊗ a))`. -/
+@[simp]
+theorem coe_sectionsSubalgebraLift_apply (a : A) :
+    (sectionsSubalgebraLift α f₁ f₂ hf a : A₁ × A₂) = (f₁ (1 ⊗ₜ a), f₂ (1 ⊗ₜ a)) :=
+  (rfl)
+
+/-- The first comparison map after the extension to `R₁` of the map given by `f₁` and `f₂` is
+`f₁`. -/
+@[simp]
+theorem compareLeftAlgHom_map_sectionsSubalgebraLift (t : R₁ ⊗[R] A) :
+    compareLeftAlgHom α
+      (Algebra.TensorProduct.map (.id R₁ R₁) (sectionsSubalgebraLift α f₁ f₂ hf) t) = f₁ t := by
+  induction t with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a x =>
+    simp only [Algebra.TensorProduct.map_tmul, AlgHom.coe_id, id_eq, compareLeftAlgHom_tmul,
+      coe_sectionsSubalgebraLift_apply, ← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+
+/-- The second comparison map after the extension to `R₂` of the map given by `f₁` and `f₂` is
+`f₂`. -/
+@[simp]
+theorem compareRightAlgHom_map_sectionsSubalgebraLift (t : R₂ ⊗[R] A) :
+    compareRightAlgHom α
+      (Algebra.TensorProduct.map (.id R₂ R₂) (sectionsSubalgebraLift α f₁ f₂ hf) t) = f₂ t := by
+  induction t with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a x =>
+    simp only [Algebra.TensorProduct.map_tmul, AlgHom.coe_id, id_eq, compareRightAlgHom_tmul,
+      coe_sectionsSubalgebraLift_apply, ← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+
+end Lift
 
 /-- The identity from the algebra of sections to the module of sections. -/
 private def sectionsLinearEquiv : sectionsSubalgebra R α ≃ₗ[R] (ofAlgEquiv R α).sections :=
@@ -274,6 +363,58 @@ theorem compareRightAlgHom_map (f₁ : A₁ →ₐ[R₁] B₁) (f₂ : A₂ →�
 
 end OfAlgEquiv
 
+/-! ### Recovering an algebra and its maps from the two extensions -/
+
+section CanUnit
+
+variable [Algebra R L] [IsScalarTower R R₁ L] [IsScalarTower R R₂ L]
+  (A : Type u) [CommRing A] [Algebra R A]
+
+variable (R R₁ R₂ L) in
+/-- The map `a ↦ (1 ⊗ a, 1 ⊗ a)` from an `R`-algebra `A` to the algebra of sections of
+`R₁ ⊗[R] A` and `R₂ ⊗[R] A`, with their canonical identification over the overlap. -/
+noncomputable def canUnitAlgHom : A →ₐ[R] sectionsSubalgebra R (canAlgEquiv R R₁ R₂ L A) :=
+  sectionsSubalgebraLift _ (.id R₁ _) (.id R₂ _) fun a ↦ by simp
+
+/-- The unit of an algebra sends `a` to the section `(1 ⊗ a, 1 ⊗ a)`. -/
+@[simp]
+theorem coe_canUnitAlgHom_apply (a : A) :
+    (canUnitAlgHom R R₁ R₂ L A a : (R₁ ⊗[R] A) × (R₂ ⊗[R] A)) = (1 ⊗ₜ a, 1 ⊗ₜ a) :=
+  (rfl)
+
+/-- The first comparison map after the extension to `R₁` of the unit `a ↦ (1 ⊗ a, 1 ⊗ a)` is the
+identity of `R₁ ⊗[R] A`. -/
+@[simp]
+theorem compareLeftAlgHom_map_canUnitAlgHom (t : R₁ ⊗[R] A) :
+    compareLeftAlgHom (canAlgEquiv R R₁ R₂ L A)
+      (Algebra.TensorProduct.map (.id R₁ R₁) (canUnitAlgHom R R₁ R₂ L A) t) = t :=
+  compareLeftAlgHom_map_sectionsSubalgebraLift _ (AlgHom.id R₁ (R₁ ⊗[R] A))
+    (AlgHom.id R₂ (R₂ ⊗[R] A)) _ t
+
+/-- The second comparison map after the extension to `R₂` of the unit `a ↦ (1 ⊗ a, 1 ⊗ a)` is the
+identity of `R₂ ⊗[R] A`. -/
+@[simp]
+theorem compareRightAlgHom_map_canUnitAlgHom (t : R₂ ⊗[R] A) :
+    compareRightAlgHom (canAlgEquiv R R₁ R₂ L A)
+      (Algebra.TensorProduct.map (.id R₂ R₂) (canUnitAlgHom R R₁ R₂ L A) t) = t :=
+  compareRightAlgHom_map_sectionsSubalgebraLift _ (AlgHom.id R₁ (R₁ ⊗[R] A))
+    (AlgHom.id R₂ (R₂ ⊗[R] A)) _ t
+
+variable {A} {B : Type u} [CommRing B] [Algebra R B]
+
+/-- The unit `a ↦ (1 ⊗ a, 1 ⊗ a)` is natural in the algebra. -/
+theorem sectionsSubalgebraMap_canUnitAlgHom (g : A →ₐ[R] B)
+    (hg : ∀ x, canAlgEquiv R R₁ R₂ L B (Algebra.TensorProduct.map (.id L L)
+        (Algebra.TensorProduct.map (.id R₁ R₁) g) x) =
+      Algebra.TensorProduct.map (.id L L) (Algebra.TensorProduct.map (.id R₂ R₂) g)
+        (canAlgEquiv R R₁ R₂ L A x)) (a : A) :
+    sectionsSubalgebraMap R (Algebra.TensorProduct.map (.id R₁ R₁) g)
+        (Algebra.TensorProduct.map (.id R₂ R₂) g) hg (canUnitAlgHom R R₁ R₂ L A a) =
+      canUnitAlgHom R R₁ R₂ L B (g a) :=
+  Subtype.ext (by simp)
+
+end CanUnit
+
 end PatchingData
 
 namespace ExactSquare
@@ -282,6 +423,70 @@ open PatchingData
 
 variable [Algebra R L] [IsScalarTower R R₁ L] [IsScalarTower R R₂ L] (h : ExactSquare R R₁ R₂ L)
 include h
+
+section Descent
+
+/-- Over an exact square, an algebra whose patching diagonal is injective is recovered as the
+algebra of sections of its extensions to `R₁` and `R₂`. -/
+theorem bijective_canUnitAlgHom (A : Type u) [CommRing A] [Algebra R A]
+    (hA : Function.Injective (patchingDiagonal R R₁ R₂ A)) :
+    Function.Bijective (canUnitAlgHom R R₁ R₂ L A) := by
+  have hb := h.bijective_canUnit A hA
+  refine ⟨fun a b hab ↦ hb.1 (Subtype.ext ?_), fun x ↦ ?_⟩
+  · have hab' := congrArg Subtype.val hab
+    rw [coe_canUnitAlgHom_apply, coe_canUnitAlgHom_apply] at hab'
+    rw [coe_canUnit_apply, coe_canUnit_apply, hab']
+  · have hx : x.val ∈ (can R R₁ R₂ L A).sections :=
+      (mem_sections_iff _ _).mpr <| (canAlgEquiv_apply A _).symm.trans <|
+        (mem_sectionsSubalgebra_iff _).mp x.property
+    obtain ⟨a, ha⟩ := hb.2 ⟨x.val, hx⟩
+    exact ⟨a, Subtype.ext <| (coe_canUnitAlgHom_apply A a).trans <|
+      (coe_canUnit_apply A a).symm.trans (congrArg Subtype.val ha)⟩
+
+variable {A : Type*} [Semiring A] [Algebra R A] {B : Type u} [CommRing B] [Algebra R B]
+  (hB : Function.Injective (patchingDiagonal R R₁ R₂ B))
+  (f₁ : R₁ ⊗[R] A →ₐ[R₁] R₁ ⊗[R] B) (f₂ : R₂ ⊗[R] A →ₐ[R₂] R₂ ⊗[R] B)
+  (hf : ∀ a : A, canAlgEquiv R R₁ R₂ L B (1 ⊗ₜ f₁ (1 ⊗ₜ a)) = 1 ⊗ₜ f₂ (1 ⊗ₜ a))
+
+/-- Over an exact square, two algebra maps `f₁ : R₁ ⊗[R] A → R₁ ⊗[R] B` and
+`f₂ : R₂ ⊗[R] A → R₂ ⊗[R] B` that agree over the overlap on the elements `1 ⊗ a` come from an
+algebra map `A → B`, if the patching diagonal of `B` is injective. -/
+noncomputable def descendAlgHom : A →ₐ[R] B :=
+  (AlgEquiv.ofBijective _ (h.bijective_canUnitAlgHom B hB)).symm.toAlgHom.comp
+    (sectionsSubalgebraLift (canAlgEquiv R R₁ R₂ L B) f₁ f₂ hf)
+
+/-- The unit of `B` sends the value of the descended map at `a` to `(f₁ (1 ⊗ a), f₂ (1 ⊗ a))`. -/
+private theorem canUnitAlgHom_descendAlgHom (a : A) :
+    canUnitAlgHom R R₁ R₂ L B (h.descendAlgHom hB f₁ f₂ hf a) =
+      sectionsSubalgebraLift (canAlgEquiv R R₁ R₂ L B) f₁ f₂ hf a :=
+  (AlgEquiv.ofBijective _ (h.bijective_canUnitAlgHom B hB)).apply_symm_apply _
+
+/-- The extension of the descended map to `R₁` is `f₁`. -/
+@[simp]
+theorem map_descendAlgHom_left :
+    Algebra.TensorProduct.map (.id R₁ R₁) (h.descendAlgHom hB f₁ f₂ hf) = f₁ := by
+  refine Algebra.TensorProduct.ext (by ext) (AlgHom.ext fun a ↦ ?_)
+  simpa using congrArg (fun x ↦ x.val.1) (h.canUnitAlgHom_descendAlgHom hB f₁ f₂ hf a)
+
+/-- The extension of the descended map to `R₂` is `f₂`. -/
+@[simp]
+theorem map_descendAlgHom_right :
+    Algebra.TensorProduct.map (.id R₂ R₂) (h.descendAlgHom hB f₁ f₂ hf) = f₂ := by
+  refine Algebra.TensorProduct.ext (by ext) (AlgHom.ext fun a ↦ ?_)
+  simpa using congrArg (fun x ↦ x.val.2) (h.canUnitAlgHom_descendAlgHom hB f₁ f₂ hf a)
+
+/-- The two extensions of an algebra map `g : A → B` descend to `g`. -/
+@[simp]
+theorem descendAlgHom_map (g : A →ₐ[R] B)
+    (hg : ∀ a : A, canAlgEquiv R R₁ R₂ L B
+      (1 ⊗ₜ Algebra.TensorProduct.map (.id R₁ R₁) g (1 ⊗ₜ a)) =
+        1 ⊗ₜ Algebra.TensorProduct.map (.id R₂ R₂) g (1 ⊗ₜ a)) :
+    h.descendAlgHom hB (Algebra.TensorProduct.map (.id R₁ R₁) g)
+      (Algebra.TensorProduct.map (.id R₂ R₂) g) hg = g :=
+  AlgHom.ext fun a ↦ (h.bijective_canUnitAlgHom B hB).1 <|
+    (h.canUnitAlgHom_descendAlgHom hB _ _ hg a).trans (Subtype.ext (by simp))
+
+end Descent
 
 section Sections
 
@@ -342,10 +547,8 @@ comparison maps and maximal-ideal covering, the algebra of sections of two finit
 identified over the overlap is étale. -/
 theorem etale_sectionsSubalgebra (hcover : CoversMaximal R R₁ R₂)
     [Algebra.Etale R₁ A₁] [Algebra.Etale R₂ A₂] : Algebra.Etale R (sectionsSubalgebra R α) := by
-  have := Module.FinitePresentation.of_finite_of_finitePresentation R₁ A₁
-  have := Module.FinitePresentation.of_finite_of_finitePresentation R₂ A₂
-  have := Module.Flat.projective_of_finitePresentation (R := R₁) (M := A₁)
-  have := Module.Flat.projective_of_finitePresentation (R := R₂) (M := A₂)
+  have := Algebra.Etale.projective_of_finite R₁ A₁
+  have := Algebra.Etale.projective_of_finite R₂ A₂
   have := h.finite_sectionsSubalgebra hs α
   have := h.projective_sectionsSubalgebra hs α hcover
   have := Algebra.Etale.of_equiv (h.compareLeftAlgEquiv hs α).symm
@@ -355,6 +558,7 @@ theorem etale_sectionsSubalgebra (hcover : CoversMaximal R R₁ R₂)
 end Sections
 
 end ExactSquare
+
 /-! ### The equivalence of categories -/
 
 section Category
@@ -369,12 +573,6 @@ morphism is a pair of algebra maps compatible with the isomorphisms. -/
 -- An abbreviation, so that the category structure of the pullback is found.
 abbrev FiniteEtalePatchingData : Type (u + 1) :=
   CategoricalPullback (baseChange.{u} R₁ L) (baseChange.{u} R₂ L)
-
-/-- A finite étale algebra is a projective module. -/
-instance _root_.CommAlgCat.FiniteEtale.projective {S : Type u} [CommRing S]
-    (A : CommAlgCat.FiniteEtale.{u} S) : Module.Projective S A.obj :=
-  have := Module.FinitePresentation.of_finite_of_finitePresentation S A.obj
-  Module.Flat.projective_of_finitePresentation
 
 namespace FiniteEtalePatchingData
 
@@ -449,23 +647,17 @@ noncomputable def finiteEtalePatchingFunctor :
       snd := baseChange.{u} R R₂
       iso := baseChangeCompIso R R₁ L ≪≫ (baseChangeCompIso R R₂ L).symm }
 
-/-- The identification over the overlap in the patching datum of a finite étale algebra is that of
-its canonical datum of modules. -/
+/-- The identification over the overlap in the patching datum of a finite étale algebra is the
+canonical identification. -/
 theorem transition_finiteEtalePatchingFunctor_obj (A : FiniteEtale.{u} R)
     (x : L ⊗[R₁] (R₁ ⊗[R] A.obj)) :
     ((finiteEtalePatchingFunctor R R₁ R₂ L).obj A).transition x =
-      (can R R₁ R₂ L A.obj).transition x := by
+      canAlgEquiv R R₁ R₂ L A.obj x := by
   -- `change`: the components of the functor into the pullback have no lemma for `transition`. The
-  -- last `rfl` compares the algebra and the linear version of `cancelBaseChange`.
+  -- last `rfl` unfolds the composite of the two isomorphisms given by `cancelBaseChange`.
   change ((baseChangeCompIso R R₁ L).hom.app A ≫ (baseChangeCompIso R R₂ L).inv.app A).hom.hom x = _
   rw [baseChangeCompIso_hom_app, baseChangeCompIso_inv_app]
   rfl
-
-/-- The transition of the canonical datum sends `1 ⊗ (1 ⊗ n)` to `1 ⊗ (1 ⊗ n)`. -/
-private theorem can_transition_one_tmul (N : Type u) [AddCommGroup N] [Module R N] (n : N) :
-    (can R R₁ R₂ L N).transition ((1 : L) ⊗ₜ[R₁] ((1 : R₁) ⊗ₜ[R] n)) =
-      (1 : L) ⊗ₜ[R₂] ((1 : R₂) ⊗ₜ[R] n) := by
-  rw [can_transition_tmul, one_smul]
 
 /-- The identification over the overlap in the patching datum of a finite étale algebra `A` sends
 `1 ⊗ (1 ⊗ a)` to `1 ⊗ (1 ⊗ a)`. -/
@@ -474,33 +666,31 @@ theorem transition_finiteEtalePatchingFunctor_obj_one_tmul (A : FiniteEtale.{u} 
     ((finiteEtalePatchingFunctor R R₁ R₂ L).obj A).transition
         ((1 : L) ⊗ₜ[R₁] ((1 : R₁) ⊗ₜ[R] a)) = (1 : L) ⊗ₜ[R₂] ((1 : R₂) ⊗ₜ[R] a) :=
   (transition_finiteEtalePatchingFunctor_obj A ((1 : L) ⊗ₜ[R₁] ((1 : R₁) ⊗ₜ[R] a))).trans
-    (can_transition_one_tmul A.obj a)
+    ((canAlgEquiv_tmul A.obj 1 1 a).trans (by rw [one_smul]))
 
-/-- The image of a scalar `r : R` in `S ⊗[R] A` through `A` is its image through `S`. -/
-private theorem includeRight_algebraMap (S A : Type u) [CommRing S] [Algebra R S] [CommRing A]
-    [Algebra R A] (r : R) :
-    (Algebra.TensorProduct.includeRight : A →ₐ[R] S ⊗[R] A) (algebraMap R A r) =
-      algebraMap S (S ⊗[R] A) (algebraMap R S r) := by
-  rw [AlgHom.commutes, IsScalarTower.algebraMap_apply R S]
-
-variable (R₁ R₂ L) in
-/-- The map `a ↦ (1 ⊗ a, 1 ⊗ a)` from a finite étale algebra to the product of the two pieces of its
-patching datum. -/
-private noncomputable def finiteEtaleDiagonal (A : FiniteEtale.{u} R) :
-    A.obj →ₐ[R] ((finiteEtalePatchingFunctor R R₁ R₂ L).obj A).fst.obj ×
-      ((finiteEtalePatchingFunctor R R₁ R₂ L).obj A).snd.obj where
-  toRingHom := (Algebra.TensorProduct.includeRight : A.obj →ₐ[R] R₁ ⊗[R] A.obj).toRingHom.prod
-    (Algebra.TensorProduct.includeRight : A.obj →ₐ[R] R₂ ⊗[R] A.obj).toRingHom
-  commutes' r :=
-    Prod.ext (includeRight_algebraMap R₁ A.obj r) (includeRight_algebraMap R₂ A.obj r)
+/-- A morphism between the patching data of two finite étale algebras `A` and `B` is a pair of
+algebra maps that agree over the overlap on the elements `1 ⊗ a`. -/
+private theorem canAlgEquiv_one_tmul_hom {A B : FiniteEtale.{u} R}
+    (f : (finiteEtalePatchingFunctor R R₁ R₂ L).obj A ⟶
+      (finiteEtalePatchingFunctor R R₁ R₂ L).obj B) (a : A.obj) :
+    canAlgEquiv R R₁ R₂ L B.obj (1 ⊗ₜ f.fst.hom.hom ((1 : R₁) ⊗ₜ[R] a)) =
+      1 ⊗ₜ f.snd.hom.hom ((1 : R₂) ⊗ₜ[R] a) := by
+  -- The pieces of the two data are the base changes of `A` and `B` only after the functor unfolds.
+  -- So `Algebra.TensorProduct.map_tmul` is not applied by `rw`, but holds by definition.
+  have key := transition_map f ((1 : L) ⊗ₜ[R₁] ((1 : R₁) ⊗ₜ[R] a))
+  rw [transition_finiteEtalePatchingFunctor_obj_one_tmul] at key
+  exact (transition_finiteEtalePatchingFunctor_obj B _).symm.trans key
 
 variable (R₁ R₂ L) in
 /-- The map `a ↦ (1 ⊗ a, 1 ⊗ a)` from a finite étale algebra to the algebra of sections of its
 patching datum. -/
+-- Not `canUnitAlgHom`: the pieces of a patching datum are `R`-algebras through `R₁` and `R₂`. On
+-- `R₁ ⊗[R] A` this structure equals that of the tensor product, but not by definition.
 noncomputable def finiteEtaleUnit (A : FiniteEtale.{u} R) :
     A.obj →ₐ[R] ((finiteEtalePatchingFunctor R R₁ R₂ L).obj A).sections R :=
-  (finiteEtaleDiagonal R₁ R₂ L A).codRestrict _ fun a ↦
-    (mem_sectionsSubalgebra_iff _).mpr (transition_finiteEtalePatchingFunctor_obj_one_tmul A a)
+  sectionsSubalgebraLift ((finiteEtalePatchingFunctor R R₁ R₂ L).obj A).transition
+    (AlgHom.id R₁ (R₁ ⊗[R] A.obj)) (AlgHom.id R₂ (R₂ ⊗[R] A.obj))
+    (transition_finiteEtalePatchingFunctor_obj_one_tmul A)
 
 /-- The unit sends `a` to the section `(1 ⊗ a, 1 ⊗ a)`. -/
 @[simp]
@@ -515,15 +705,22 @@ private theorem sectionsSubalgebraMap_finiteEtaleUnit {A B : FiniteEtale.{u} R} 
     sectionsSubalgebraMap R ((finiteEtalePatchingFunctor R R₁ R₂ L).map f).fst.hom.hom
         ((finiteEtalePatchingFunctor R R₁ R₂ L).map f).snd.hom.hom
         (transition_map ((finiteEtalePatchingFunctor R R₁ R₂ L).map f))
-        (finiteEtaleUnit R₁ R₂ L A a) = finiteEtaleUnit R₁ R₂ L B (f.hom.hom a) :=
-  Subtype.ext <| Prod.ext rfl rfl
+        (finiteEtaleUnit R₁ R₂ L A a) = finiteEtaleUnit R₁ R₂ L B (f.hom.hom a) := by
+  refine Subtype.ext ?_
+  rw [coe_sectionsSubalgebraMap_apply, coe_finiteEtaleUnit_apply, coe_finiteEtaleUnit_apply,
+    finiteEtalePatchingFunctor_map_fst, finiteEtalePatchingFunctor_map_snd]
+  -- By definition `baseChange` sends the map `f` to `Algebra.TensorProduct.map (.id _ _) f`.
+  exact Prod.ext (Algebra.TensorProduct.map_tmul (.id R₁ R₁) f.hom.hom 1 a)
+    (Algebra.TensorProduct.map_tmul (.id R₂ R₂) f.hom.hom 1 a)
 
-/-- The unit is a section of the first comparison map. -/
+/-- For a finite étale algebra `A`, the first comparison map of its patching datum after the
+extension to `R₁` of the unit `a ↦ (1 ⊗ a, 1 ⊗ a)` is the identity of `R₁ ⊗[R] A`. -/
 theorem compareLeftAlgHom_map_finiteEtaleUnit (A : FiniteEtale.{u} R) (t : R₁ ⊗[R] A.obj) :
     compareLeftAlgHom ((finiteEtalePatchingFunctor R R₁ R₂ L).obj A).transition
       (Algebra.TensorProduct.map (.id R₁ R₁) (finiteEtaleUnit R₁ R₂ L A) t) = t := by
   -- The pieces of the patching datum of `A` are `R₁ ⊗[R] A` and `R₂ ⊗[R] A` only after the functor
-  -- unfolds, so the steps are given as terms.
+  -- unfolds, so the steps are given as terms: `compareLeftAlgHom_tmul`, then the value of the unit
+  -- (`coe_finiteEtaleUnit_apply`, by definition), then `a • (1 ⊗ x) = a ⊗ x`.
   induction t with
   | tmul a x =>
     exact (compareLeftAlgHom_tmul _ a (finiteEtaleUnit R₁ R₂ L A x)).trans <|
@@ -532,12 +729,14 @@ theorem compareLeftAlgHom_map_finiteEtaleUnit (A : FiniteEtale.{u} R) (t : R₁ 
     exact (congrArg _ (map_add _ x y)).trans <|
       (map_add _ _ _).trans (congrArg₂ (· + ·) hx hy)
 
-/-- The unit is a section of the second comparison map. -/
+/-- For a finite étale algebra `A`, the second comparison map of its patching datum after the
+extension to `R₂` of the unit `a ↦ (1 ⊗ a, 1 ⊗ a)` is the identity of `R₂ ⊗[R] A`. -/
 theorem compareRightAlgHom_map_finiteEtaleUnit (A : FiniteEtale.{u} R) (t : R₂ ⊗[R] A.obj) :
     compareRightAlgHom ((finiteEtalePatchingFunctor R R₁ R₂ L).obj A).transition
       (Algebra.TensorProduct.map (.id R₂ R₂) (finiteEtaleUnit R₁ R₂ L A) t) = t := by
   -- The pieces of the patching datum of `A` are `R₁ ⊗[R] A` and `R₂ ⊗[R] A` only after the functor
-  -- unfolds, so the steps are given as terms.
+  -- unfolds, so the steps are given as terms: `compareRightAlgHom_tmul`, then the value of the unit
+  -- (`coe_finiteEtaleUnit_apply`, by definition), then `a • (1 ⊗ x) = a ⊗ x`.
   induction t with
   | tmul a x =>
     exact (compareRightAlgHom_tmul _ a (finiteEtaleUnit R₁ R₂ L A x)).trans <|
@@ -555,14 +754,19 @@ include h
 patching datum. -/
 theorem bijective_finiteEtaleUnit (A : FiniteEtale.{u} R) :
     Function.Bijective (finiteEtaleUnit R₁ R₂ L A) := by
-  have hb := h.bijective_canUnit A.obj (h.injective_patchingDiagonal (M := A.obj))
+  have hb := h.bijective_canUnitAlgHom A.obj (h.injective_patchingDiagonal (M := A.obj))
   refine ⟨fun a b hab ↦ hb.1 (Subtype.ext ?_), fun x ↦ ?_⟩
-  · rw [coe_canUnit_apply, coe_canUnit_apply]
-    exact congrArg Subtype.val hab
-  · obtain ⟨a, ha⟩ := hb.2 ⟨x.val, (mem_sections_iff _ _).mpr <|
-      (transition_finiteEtalePatchingFunctor_obj A _).symm.trans
-        ((mem_sectionsSubalgebra_iff _).mp x.property)⟩
-    exact ⟨a, Subtype.ext ((coe_canUnit_apply _ a).symm.trans (congrArg Subtype.val ha))⟩
+  · have hab' := congrArg Subtype.val hab
+    rw [coe_finiteEtaleUnit_apply, coe_finiteEtaleUnit_apply] at hab'
+    rw [coe_canUnitAlgHom_apply, coe_canUnitAlgHom_apply]
+    exact hab'
+  · have hx : x.val ∈ sectionsSubalgebra R (canAlgEquiv R R₁ R₂ L A.obj) :=
+      (mem_sectionsSubalgebra_iff _).mpr <|
+        (transition_finiteEtalePatchingFunctor_obj A _).symm.trans <|
+          (mem_sectionsSubalgebra_iff _).mp x.property
+    obtain ⟨a, ha⟩ := hb.2 ⟨x.val, hx⟩
+    exact ⟨a, Subtype.ext <| (coe_finiteEtaleUnit_apply A a).trans <|
+      (coe_canUnitAlgHom_apply A.obj a).symm.trans (congrArg Subtype.val ha)⟩
 
 /-- Over an exact square, a compatible pair of algebra maps `R₁ ⊗[R] A → R₁ ⊗[R] B` and
 `R₂ ⊗[R] A → R₂ ⊗[R] B` between the extensions of two finite étale algebras comes from a unique
@@ -570,23 +774,21 @@ algebra map `A → B`: the functor to patching data is fully faithful. -/
 noncomputable def finiteEtalePatchingFunctorFullyFaithful :
     (finiteEtalePatchingFunctor R R₁ R₂ L).FullyFaithful where
   preimage {A B} f := ObjectProperty.homMk <| CommAlgCat.ofHom (X := A.obj) (Y := B.obj) <|
-    ((AlgEquiv.ofBijective _ (h.bijective_finiteEtaleUnit B)).symm.toAlgHom.comp
-      (sectionsSubalgebraMap R f.fst.hom.hom f.snd.hom.hom (transition_map f))).comp
-        (finiteEtaleUnit R₁ R₂ L A)
+    h.descendAlgHom (h.injective_patchingDiagonal (M := B.obj)) f.fst.hom.hom f.snd.hom.hom
+      (canAlgEquiv_one_tmul_hom f)
+  -- In both proofs the functor unfolds: by definition the components of the image of an algebra map
+  -- `g` are `Algebra.TensorProduct.map (.id _ _) g` (`finiteEtalePatchingFunctor_map_fst`,
+  -- `finiteEtalePatchingFunctor_map_snd`, `baseChange_map`).
   map_preimage {A B} f := by
-    have key (x : A.obj) :=
-      (AlgEquiv.ofBijective _ (h.bijective_finiteEtaleUnit B)).apply_symm_apply
-      (sectionsSubalgebraMap R f.fst.hom.hom f.snd.hom.hom (transition_map f)
-        (finiteEtaleUnit R₁ R₂ L A x))
-    exact CategoricalPullback.hom_ext
-      (ObjectProperty.hom_ext _ <| CommAlgCat.hom_ext <| Algebra.TensorProduct.ext (by ext) <|
-        AlgHom.ext fun x ↦ congr($(key x).val.1))
-      (ObjectProperty.hom_ext _ <| CommAlgCat.hom_ext <| Algebra.TensorProduct.ext (by ext) <|
-        AlgHom.ext fun x ↦ congr($(key x).val.2))
-  preimage_map {A B} f := ObjectProperty.hom_ext _ <| CommAlgCat.hom_ext <| AlgHom.ext fun a ↦
-    (congrArg (AlgEquiv.ofBijective _ (h.bijective_finiteEtaleUnit B)).symm
-      (sectionsSubalgebraMap_finiteEtaleUnit f a)).trans
-        ((AlgEquiv.ofBijective _ (h.bijective_finiteEtaleUnit B)).symm_apply_apply (f.hom.hom a))
+    refine CategoricalPullback.hom_ext (ObjectProperty.hom_ext _ <| CommAlgCat.hom_ext ?_)
+      (ObjectProperty.hom_ext _ <| CommAlgCat.hom_ext ?_)
+    · exact h.map_descendAlgHom_left (h.injective_patchingDiagonal (M := B.obj)) _ _
+        (canAlgEquiv_one_tmul_hom f)
+    · exact h.map_descendAlgHom_right (h.injective_patchingDiagonal (M := B.obj)) _ _
+        (canAlgEquiv_one_tmul_hom f)
+  preimage_map {A B} f := ObjectProperty.hom_ext _ <| CommAlgCat.hom_ext <|
+    h.descendAlgHom_map (h.injective_patchingDiagonal (M := B.obj)) f.hom.hom
+      (canAlgEquiv_one_tmul_hom ((finiteEtalePatchingFunctor R R₁ R₂ L).map f))
 
 variable (hs : UniversalPatching R R₁ R₂ L) (hcover : CoversMaximal R R₁ R₂)
 
@@ -634,7 +836,7 @@ private theorem transition_map_compareLeftAlgHom (X : FiniteEtalePatchingData R�
       Algebra.TensorProduct.map (.id L L) (compareRightAlgHom X.transition)
         (((finiteEtalePatchingFunctor R R₁ R₂ L).obj
           ((h.finiteEtaleSectionsFunctor hs hcover).obj X)).transition t) :=
-  (map_compareLeftAlgHom X.transition t).trans <| congrArg _
+  (PatchingData.transition_map_compareLeftAlgHom X.transition t).trans <| congrArg _
     (transition_finiteEtalePatchingFunctor_obj
       ((h.finiteEtaleSectionsFunctor hs hcover).obj X) t).symm
 
@@ -678,12 +880,18 @@ theorem map_finiteEtalePatchingUnitIso_comp_counitIso (A : FiniteEtale.{u} R) :
     (finiteEtalePatchingFunctor R R₁ R₂ L).map
         ((h.finiteEtalePatchingUnitIso hs hcover).hom.app A) ≫
       (h.finiteEtalePatchingCounitIso hs hcover).hom.app
-        ((finiteEtalePatchingFunctor R R₁ R₂ L).obj A) = 𝟙 _ :=
-  CategoricalPullback.hom_ext
-    (ObjectProperty.hom_ext _ <| CommAlgCat.hom_ext <| AlgHom.ext fun t ↦
-      compareLeftAlgHom_map_finiteEtaleUnit A t)
-    (ObjectProperty.hom_ext _ <| CommAlgCat.hom_ext <| AlgHom.ext fun t ↦
-      compareRightAlgHom_map_finiteEtaleUnit A t)
+        ((finiteEtalePatchingFunctor R R₁ R₂ L).obj A) = 𝟙 _ := by
+  refine CategoricalPullback.hom_ext
+    (ObjectProperty.hom_ext _ <| CommAlgCat.hom_ext <| AlgHom.ext fun t ↦ ?_)
+    (ObjectProperty.hom_ext _ <| CommAlgCat.hom_ext <| AlgHom.ext fun t ↦ ?_)
+  -- After the composite is split, its factors are the base change of the unit and the comparison
+  -- map by definition (`finiteEtalePatchingUnitIso_hom_app_hom_hom` and
+  -- `finiteEtalePatchingCounitIso_hom_app_fst_hom_hom`, `_snd_hom_hom`); their sources and targets
+  -- agree only after the functors unfold, so these lemmas are not applied by `rw`.
+  · rw [CategoricalPullback.comp_fst, ObjectProperty.FullSubcategory.comp_hom, CommAlgCat.hom_comp]
+    exact compareLeftAlgHom_map_finiteEtaleUnit A t
+  · rw [CategoricalPullback.comp_snd, ObjectProperty.FullSubcategory.comp_hom, CommAlgCat.hom_comp]
+    exact compareRightAlgHom_map_finiteEtaleUnit A t
 
 /-- **Kedlaya–Liu, Corollary 1.3.10**: over an exact square with surjective first comparison maps
 and maximal-ideal covering, base change is an equivalence from finite étale `R`-algebras to finite
