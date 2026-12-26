@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
+public import TauCeti.Algebra.Category.Grp.KummerSequence
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.SheafLift
 import Mathlib.FieldTheory.RatFunc.Degree
 import Mathlib.RingTheory.Norm.Defs
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 import TauCeti.Algebra.MonoidAlgebra.FaithfullyFlat
 import TauCeti.AlgebraicGeometry.Sites.Fppf.Field
 
@@ -39,15 +41,9 @@ namespace TauCeti.AlgebraicGeometry.FppfSheafLiftExamples
 
 universe u
 
-/-- The functor `G ↦ Hom(ℚ, G)` on abelian groups. -/
-@[expose, simps]
-noncomputable def ratHomFunctor : AddCommGrpCat.{u} ⥤ AddCommGrpCat.{u} where
-  obj G := AddCommGrpCat.of (ℚ →+ G)
-  map f := AddCommGrpCat.ofHom (AddMonoidHom.compHom f.hom)
-
 /-- Homomorphisms from `ℚ`, as a functor to types, are corepresented by `ℚ`. -/
-private noncomputable def ratHomFunctorForgetIso :
-    ratHomFunctor.{u} ⋙ CategoryTheory.forget AddCommGrpCat ≅
+private noncomputable def homRatFunctorForgetIso :
+    (𝟭 AddCommGrpCat.{u}).homRatFunctor ⋙ CategoryTheory.forget AddCommGrpCat ≅
       coyoneda.obj (op (AddCommGrpCat.of (ULift.{u} ℚ))) :=
   NatIso.ofComponents (fun _ ↦ Equiv.toIso
     { toFun f := AddCommGrpCat.ofHom (f.comp AddEquiv.ulift.toAddMonoidHom)
@@ -61,14 +57,14 @@ variable (S : Scheme.{u})
 of `S`. -/
 @[expose]
 noncomputable def ratGm : Sheaf (fpqcTopology.over S) AddCommGrpCat.{u} where
-  obj := (Gm S).obj ⋙ ratHomFunctor
+  obj := (Gm S).obj.homRatFunctor
   property := by
     -- a presheaf of abelian groups is a sheaf when homomorphisms from every group, here `ℚ`, into
     -- it form a sheaf of types
     refine Presheaf.isSheaf_of_isSheaf_comp _ _ (CategoryTheory.forget AddCommGrpCat.{u}) ?_
     rw [isSheaf_iff_isSheaf_of_type]
     exact Presieve.isSheaf_iso _
-      (Functor.isoWhiskerLeft (Gm S).obj ratHomFunctorForgetIso.{u}).symm
+      (Functor.isoWhiskerLeft (Gm S).obj homRatFunctorForgetIso.{u}).symm
       ((Gm S).property (AddCommGrpCat.of (ULift.{u} ℚ)))
 
 /-- The sections of `ratGm` over `T` are the homomorphisms from `ℚ` to `𝔾_m(T)`. -/
@@ -77,14 +73,9 @@ noncomputable def ratGmObjEquiv (T : Over S) :
   AddEquiv.refl _
 
 /-- Evaluation at `1`, the morphism `Hom(ℚ, 𝔾_m) ⟶ 𝔾_m` dual to the inclusion `ℤ ⊆ ℚ`. -/
+@[expose]
 noncomputable def ratGmEval : ratGm S ⟶ Gm S where
-  hom :=
-    { app _ := AddCommGrpCat.ofHom (AddMonoidHom.eval (1 : ℚ))
-      naturality _ _ _ := rfl }
-
-lemma ratGmEval_app_apply (T : Over S) (r : (ratGm S).obj.obj (op T)) :
-    (ratGmEval S).hom.app (op T) r = ratGmObjEquiv S T r 1 :=
-  (rfl)
+  hom := (Gm S).obj.evalRatNatTrans 1
 
 section Represent
 
@@ -102,13 +93,7 @@ noncomputable def ratGmObjSpecEquiv :
   let e : (ratGm (Spec (.of k))).obj.obj (op (specOver k A)) ≃+ (ℚ →+ Additive Aˣ) :=
     (ratGmObjEquiv _ (specOver k A)).trans
       (gmObjSpecEquiv (Spec (.of k)) (.of A) (specOver k A).hom).addMonoidHomCongrRight
-  let e' : (Multiplicative ℚ →* Aˣ) ≃ (Multiplicative ℚ →* A) :=
-    { toFun f := (Units.coeHom A).comp f
-      invFun f := f.toHomUnits
-      left_inv _ := by ext; rfl
-      right_inv _ := by ext; rfl }
-  (e.toEquiv.trans AddMonoidHom.toMultiplicativeLeft).trans
-    (e'.trans (MonoidAlgebra.lift k A (Multiplicative ℚ)))
+  (e.toEquiv.trans AddMonoidHom.toMultiplicativeLeft).trans DiagonalizableGroup.pointEquiv.symm
 
 variable {k A}
 
@@ -116,8 +101,10 @@ variable {k A}
 lemma ratGmObjSpecEquiv_apply_of (r : (ratGm (Spec (.of k))).obj.obj (op (specOver k A))) (q : ℚ) :
     ratGmObjSpecEquiv k A r (MonoidAlgebra.of k _ (Multiplicative.ofAdd q)) =
       ((gmObjSpecEquiv (Spec (.of k)) (.of A) (specOver k A).hom
-        (ratGmObjEquiv _ (specOver k A) r q)).toMul : A) :=
-  MonoidAlgebra.lift_of (R := k) (A := A) (M := Multiplicative ℚ) _ _
+        (ratGmObjEquiv _ (specOver k A) r q)).toMul : A) := by
+  rw [ratGmObjSpecEquiv, Equiv.trans_apply, DiagonalizableGroup.pointEquiv_symm_apply,
+    MonoidAlgebra.of_apply, DiagonalizableGroup.point_single_one]
+  rfl
 
 /-- Evaluation at `1` is composition with `k[ℤ] ⟶ k[ℚ]`: the unit it gives is the image of the
 coordinate of `k[ℤ]`, the basis element of `1`. -/
@@ -125,7 +112,9 @@ lemma coe_gmObjSpecEquiv_ratGmEval (r : (ratGm (Spec (.of k))).obj.obj (op (spec
     ((gmObjSpecEquiv (Spec (.of k)) (.of A) (specOver k A).hom
         ((ratGmEval _).hom.app (op (specOver k A)) r)).toMul : A) =
       ratGmObjSpecEquiv k A r (MonoidAlgebra.of k _ (Multiplicative.ofAdd 1)) := by
-  rw [ratGmEval_app_apply, ratGmObjSpecEquiv_apply_of]
+  rw [ratGmObjSpecEquiv_apply_of]
+  exact congrArg (fun x ↦ ((gmObjSpecEquiv _ _ _ x).toMul : A))
+    (Functor.evalRatNatTrans_app_apply _ 1 _ (ratGmObjEquiv _ _ r))
 
 end Represent
 
@@ -136,7 +125,8 @@ private lemma imageSieve_ratGmEval {T T' : Over S} (f : T' ⟶ T) (s : Γ(T.left
     (hr : (r 1).toMul = Units.map f.left.appTop.hom.toMonoidHom s) :
     Presheaf.imageSieve (ratGmEval S).hom (F := (ratGm S).obj) (G := (Gm S).obj)
       (Additive.ofMul s) f :=
-  ⟨r, (congrArg Additive.ofMul hr).trans (Gm_map_apply S f (Additive.ofMul s)).symm⟩
+  ⟨r, (Functor.evalRatNatTrans_app_apply (Gm S).obj 1 (op T') r).trans
+    ((congrArg Additive.ofMul hr).trans (Gm_map_apply S f (Additive.ofMul s)).symm)⟩
 
 section Fpqc
 
@@ -250,7 +240,8 @@ theorem not_epi_map_ratGmEval :
   obtain ⟨L, _, _, _, ⟨r⟩, hr⟩ := exists_finite_extension_of_mem_fppfTopology_over _ p hs
   replace hr : ratGmObjEquiv _ _ r 1 = (Gm (Spec (.of k))).obj.map (Over.homMk (Spec.map
     (CommRingCat.ofHom (algebraMap (RatFunc k) L))) : Over.mk (_ ≫ p) ⟶ Over.mk p).op s :=
-    congrArg ULift.down hr
+    (Functor.evalRatNatTrans_app_apply _ 1 _ (ratGmObjEquiv _ _ r)).symm.trans
+      (congrArg ULift.down hr)
   let n := Module.finrank (RatFunc k) L + 1
   let e := gmObjSpecEquiv (Spec (.of k)) (.of L)
     (Spec.map (CommRingCat.ofHom (algebraMap (RatFunc k) L)) ≫ p)
