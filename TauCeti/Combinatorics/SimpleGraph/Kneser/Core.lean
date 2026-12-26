@@ -103,7 +103,12 @@ theorem exists_kneserGraphIso_toHom_eq (f : kneserGraph α k →g kneserGraph α
   -- With at most one vertex there is nothing to prove.
   by_cases hsub : Subsingleton {s : Finset α | s.card = k}
   · exact ⟨1, RelHom.ext fun _ ↦ hsub.elim _ _⟩
-  have hk : 0 < k := Nat.pos_of_ne_zero fun hk ↦ hsub (hk ▸ inferInstance)
+  have hk : 0 < k := by
+    refine Nat.pos_of_ne_zero fun hk ↦ hsub ⟨fun s t ↦ Subtype.ext ?_⟩
+    -- Every `0`-subset is empty.
+    have hs : #(s : Finset α) = k := s.property
+    have ht : #(t : Finset α) = k := t.property
+    rw [card_eq_zero.mp (hs.trans hk), card_eq_zero.mp (ht.trans hk)]
   have hkv : k < Fintype.card α := by
     refine not_le.mp fun hle ↦ hsub ⟨fun s t ↦ Subtype.ext ?_⟩
     -- A `k`-subset with `k ≥ |α|` is all of `α`.
