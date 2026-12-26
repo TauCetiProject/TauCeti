@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicGeometry.Pullback.FirstProjection
 public import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiSeparated
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
+import TauCeti.AlgebraicGeometry.Sites.Fpqc
+public import TauCeti.AlgebraicGeometry.Limits.Coproduct.Over
 
 /-!
 # Pointwise degree of relative Picard classes
@@ -27,7 +29,7 @@ above the residue point. This gives both the scheme and affine ideal residue-fie
 
 public section
 
-open CategoryTheory Limits Opposite
+open CategoryTheory Limits Opposite TopologicalSpace
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -300,6 +302,56 @@ theorem mem_relativePicardDegreeFppfSubfunctor_obj_iff_degree_eq {d : ℤ}
   rw [mem_relativePicardDegreeFppfSubfunctor_obj_iff]
   exact ⟨fun h t ↦ h _ _, fun h K _ _ ξ ↦
     (relativePicardFppfSheafDegree_apply_geometricPoint f ξ σ).symm.trans (h _)⟩
+
+/-- If a section restricts to degree `n` on each summand `n`, the degree of its pullback
+at a test point is the index of the summand containing the image of that point. -/
+theorem relativePicardFppfSheafDegree_map_sigmaOver (Y : ℤ → Over S)
+    (σ : (relativePicardFppfSheaf f).obj.obj (op (sigmaOver Y)))
+    (hσ : ∀ n, (relativePicardFppfSheaf f).obj.map (sigmaOverι Y n).op σ ∈
+      (relativePicardDegreeFppfSubfunctor f n).obj (op (Y n)))
+    {U : Over S} (g : U ⟶ sigmaOver Y) (x : U.left) :
+    relativePicardFppfSheafDegree f ((relativePicardFppfSheaf f).obj.map g.op σ) x =
+      sigmaIndex (fun n ↦ (Y n).left) (g.left x) := by
+  rw [relativePicardFppfSheafDegree_map, Quiver.Hom.unop_op]
+  obtain ⟨n, y, hy⟩ := sigmaι_jointly_surjective (fun n ↦ (Y n).left) (g.left x)
+  have hdeg := (mem_relativePicardDegreeFppfSubfunctor_obj_iff_degree_eq f _).mp (hσ n) y
+  rw [relativePicardFppfSheafDegree_map, Quiver.Hom.unop_op, sigmaOverι_left] at hdeg
+  rw [← hy, sigmaIndex_ι]
+  exact hdeg
+
+/-- If pointwise degree is locally constant and the map hits sections of constant degree,
+then it is locally surjective for the fppf topology. -/
+theorem isLocallySurjective_of_isLocallyConstant_relativePicardFppfSheafDegree {Y : Over S}
+    (φ : uliftYoneda.{u + 1}.obj Y ⟶ (relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat)
+    (hc : ∀ (T : Over S) (σ : (relativePicardFppfSheaf f).obj.obj (op T)),
+      IsLocallyConstant (relativePicardFppfSheafDegree f σ))
+    (hφ : ∀ (n : ℤ) (T : Over S)
+      (σ : (relativePicardFppfSheaf f).obj.obj (op T)),
+      σ ∈ (relativePicardDegreeFppfSubfunctor f n).obj (op T) →
+        ∃ b : T ⟶ Y, φ.app (op T) ⟨b⟩ = σ) :
+    Presheaf.IsLocallySurjective (Scheme.fppfTopology.over S) φ := by
+  constructor
+  intro T σ
+  let d : LocallyConstant T.left ℤ := ⟨_, hc T σ⟩
+  let V (n : ℤ) : T.left.Opens := (d.fiberClopens n).toOpens
+  let c := T.left.openCoverOfIsOpenCover V (IsOpenCover.mk d.iSup_toOpens_fiberClopens)
+  let W (n : ℤ) : Over S := Over.mk ((V n).ι ≫ T.hom)
+  let j (n : ℤ) : W n ⟶ T := Over.homMk (V n).ι
+  have hcover : Sieve.ofArrows W j ∈ (Scheme.fppfTopology.over S) T := by
+    apply (Scheme.fppfTopology.ofArrows_mem_over_iff W j).mpr
+    exact Scheme.zariskiTopology_le_fppfTopology _ c.mem_grothendieckTopology
+  refine (Scheme.fppfTopology.over S).superset_covering ?_ hcover
+  rw [Sieve.generate_le_iff]
+  rintro _ _ ⟨n⟩
+  rw [Presheaf.imageSieve_apply]
+  have hn : (relativePicardFppfSheaf f).obj.map (j n).op σ ∈
+      (relativePicardDegreeFppfSubfunctor f n).obj (op (W n)) := by
+    apply (mem_relativePicardDegreeFppfSubfunctor_obj_iff_degree_eq f _).mpr
+    intro y
+    rw [relativePicardFppfSheafDegree_map]
+    exact LocallyConstant.mem_fiberClopens.mp y.property
+  obtain ⟨b, hb⟩ := hφ n (W n) _ hn
+  exact ⟨⟨b⟩, hb⟩
 
 end
 

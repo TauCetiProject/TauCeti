@@ -19,6 +19,9 @@ public import Mathlib.CategoryTheory.Sites.LeftExact
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.CategoryTheory.Sites.LocallyBijective
 import TauCeti.CategoryTheory.Sites.Whiskering
+public import TauCeti.CategoryTheory.Sites.Over.Basic
+public import Mathlib.AlgebraicGeometry.Sites.BigZariski
+import Mathlib.CategoryTheory.Sites.SubcanonicalOver
 
 /-!
 # The relative Picard fppf sheaf
@@ -536,5 +539,31 @@ theorem exists_isFinite_relativePicardToFppfSheaf_app_eq {k : Type u} [Field k]
     obtain ⟨c, hc⟩ := hj
     obtain ⟨a, rfl⟩ := relativePicardAddPresheafMk_surjective f _ c
     exact ⟨K, inferInstance, z, he, a, hc⟩
+
+section UnderlyingSheaf
+
+variable {X S : Scheme.{u}} (f : X ⟶ S)
+
+/-- The underlying presheaf of types of the relative Picard sheaf is an fppf sheaf. -/
+theorem isSheaf_forget_relativePicardFppfSheaf :
+    Presheaf.IsSheaf (Scheme.fppfTopology.over S)
+      ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat) :=
+  Presheaf.isSheaf_comp_of_isSheaf (Scheme.fppfTopology.over S)
+    (relativePicardFppfSheaf f).obj (forget AddCommGrpCat.{u + 1})
+    (relativePicardFppfSheaf f).property
+
+/-- The presheaf of pairs attached to the relative Picard fppf sheaf is a Zariski sheaf. -/
+theorem isSheaf_sigmaPresheaf_relativePicardFppfSheaf :
+    Presieve.IsSheaf Scheme.zariskiTopology
+      (Over.sigmaPresheaf ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat)) := by
+  let P := (relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat
+  have hP : Presieve.IsSheaf (Scheme.fppfTopology.over S) P :=
+    (isSheaf_iff_isSheaf_of_type _ _).mp (isSheaf_forget_relativePicardFppfSheaf f)
+  exact Presieve.isSheaf_of_le _
+    (Precoverage.toGrothendieck_mono Scheme.zariskiPrecoverage_le_fppfPrecoverage)
+    ((Over.isSheaf_over_iff_isSheaf_sigmaPresheaf _
+      (GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable (yoneda.obj S))).mp hP)
+
+end UnderlyingSheaf
 
 end TauCeti.AlgebraicGeometry
