@@ -27,7 +27,9 @@ The domain of an injective map need not be a group: a homomorphism from a commut
 divisible commutative group extends along every injective homomorphism into a cancellative
 commutative monoid (`AddMonoidHom.exists_comp_eq_of_injective_of_isDivisibleBy` and
 `MonoidHom.exists_comp_eq_of_injective_of_isRootableBy`). Both monoids are replaced by their
-Grothendieck groups, between which the induced map is again injective.
+Grothendieck groups, between which the induced map is again injective. Applied to the power maps of
+the Grothendieck group, this shows that homomorphisms from a torsion-free commutative monoid into a
+divisible commutative group have roots of all orders (`MonoidHom.exists_pow_eq_of_isRootableBy`).
 
 In particular the values of a homomorphism into a divisible group can be prescribed on any family
 of `ℤ`-linearly independent elements of an abelian group
@@ -119,6 +121,19 @@ theorem exists_comp_eq_of_injective_of_isRootableBy {M N A : Type*} [CommMonoid 
     (f := f.toAdditive) hf χ.toAdditive
   exact ⟨MonoidHom.toAdditive.symm F, MonoidHom.ext fun x ↦
     congrArg Additive.toMul (DFunLike.congr_fun hF (Additive.ofMul x))⟩
+
+open Algebra GrothendieckGroup in
+/-- A homomorphism from a torsion-free commutative monoid into a divisible commutative group has an
+`n`-th root for every `n ≠ 0`. -/
+theorem exists_pow_eq_of_isRootableBy {M A : Type*} [CommMonoid M] [IsMulTorsionFree M]
+    [CommGroup A] [IsRootableBy A ℕ] (χ : M →* A) {n : ℕ} (hn : n ≠ 0) :
+    ∃ ψ : M →* A, ψ ^ n = χ := by
+  have := IsMulTorsionFree.hasUniqueRoots (M := M)
+  obtain ⟨ψ, hψ⟩ := exists_comp_eq_of_injective_of_isRootableBy
+    (f := powMonoidHom (α := GrothendieckGroup M) n) (pow_left_injective hn) (lift χ)
+  refine ⟨ψ.comp of, MonoidHom.ext fun x ↦ ?_⟩
+  simpa only [pow_apply, comp_apply, powMonoidHom_apply, map_pow, lift_of] using
+    DFunLike.congr_fun hψ (of x)
 
 end MonoidHom
 

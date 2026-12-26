@@ -71,6 +71,9 @@ divisibility, the kernels of the single projections already form such a basis, a
   family of linear maps into the quotients.
 * `TauCeti.PolyFamilyLimitModule.of g N`: the map `N → lim_i N/(g i)N` sending an element to its
   family of residues.
+* `TauCeti.PolyFamilyLimitModule.projOfDvd`: the reduction to `N/(p)N` for a polynomial `p`
+  dividing some member of the family; for a directed family it reduces any coordinate `x i` with
+  `p ∣ g i` (`TauCeti.PolyFamilyLimitModule.projOfDvd_eq`).
 * `TauCeti.PolyFamilyLimitModule.instTopologicalSpace g N`: the inverse-limit topology, induced from
   the product of the discrete quotients `N/(g i)N`.
 * For a commutative ring `R`, the `TauCeti.PolyFamilyLimit g`-module structure on
@@ -112,12 +115,16 @@ divisibility, the kernels of the single projections already form such a basis, a
   neighborhoods of `x`.
 * `TauCeti.PolyFamilyLimitModule.denseRange_of`: for a directed family, the image of `N` is dense.
 * `TauCeti.PolyFamilyLimitModule.proj_smul`: the polynomial-family limit acts coordinatewise.
+  Likewise for the residues modulo a divisor of a member of the family
+  (`TauCeti.PolyFamilyLimitModule.projOfDvd_smul`).
 * `TauCeti.PolyFamilyLimitModule.fromPoly_smul`: its action extends that of `R[X]`.
 * `LinearEquiv.polyFamilyLimitModuleEquiv_fromPoly`, `LinearEquiv.proj_polyFamilyLimitModuleEquiv`,
   `LinearEquiv.proj_polyFamilyLimitModuleEquiv_symm`: the identification induced by `e` sends the
   image of a polynomial `p` to the image of `e p`. At the index `i` it is the identification
   `LinearEquiv.quotientSMulTopEquiv` of `R[X]/(g i)` with `N/(g i)N`, under which a residue acts on
   the class of `e 1` in `N/(g i)N`.
+* `LinearEquiv.projOfDvd_polyFamilyLimitModuleEquiv`: likewise for the residues modulo a divisor `p`
+  of a member of the family.
 * `TauCeti.PolyFamilyLimitModule.ker_proj_of_isSMulRegular`,
   `TauCeti.PolyFamilyLimitModule.proj_eq_zero_iff_of_isSMulRegular`,
   `TauCeti.PolyFamilyLimitModule.exists_of_add_smul_eq`: if `g i` acts injectively on `N` and every
@@ -135,6 +142,8 @@ divisibility, the kernels of the single projections already form such a basis, a
 * `TauCeti.PolyFamilyLimitModule.proj_map`, `TauCeti.PolyFamilyLimitModule.map_of`,
   `TauCeti.PolyFamilyLimitModule.map_id`, `TauCeti.PolyFamilyLimitModule.map_comp`: the coordinates
   of the induced map, its compatibility with `TauCeti.PolyFamilyLimitModule.of`, and functoriality.
+  `TauCeti.PolyFamilyLimitModule.projOfDvd_map` gives its residues modulo a divisor of a member of
+  the family.
 * `TauCeti.PolyFamilyLimitModule.continuous_map`: the induced map is continuous.
 * `TauCeti.PolyFamilyLimitModule.map_zero`, `TauCeti.PolyFamilyLimitModule.map_add`,
   `TauCeti.PolyFamilyLimitModule.map_sum`: the induced map is additive in the linear map.
@@ -237,6 +246,13 @@ theorem factor_proj {i j : ι} (hij : g i ∣ g j) (x : PolyFamilyLimitModule g 
   rw [proj_apply, proj_apply]
   exact mem_polyFamilyModuleCompat.mp x.property i j hij
 
+/-- `factor_proj` as an equality of linear maps out of the limit. -/
+@[simp]
+theorem factor_comp_proj {i j : ι} (hij : g i ∣ g j) :
+    (Submodule.factor (Submodule.ideal_span_singleton_smul_le_of_dvd hij ⊤)).comp (proj j) =
+      proj (g := g) (N := N) i :=
+  LinearMap.ext (factor_proj hij)
+
 /-- An element of the limit is determined by its projections. -/
 @[ext]
 theorem ext {x y : PolyFamilyLimitModule g N} (hxy : ∀ i, proj i x = proj i y) : x = y :=
@@ -301,6 +317,71 @@ theorem proj_surjective (i : ι) : Function.Surjective (proj (g := g) (N := N) i
   obtain ⟨n, rfl⟩ := Submodule.Quotient.mk_surjective _ y
   exact ⟨of g N n, proj_of i n⟩
 
+/-! ### Reduction from a dominating coordinate -/
+
+/-- For a directed family, reducing a coordinate `x i` modulo a divisor `p ∣ g i` does not depend
+on the choice of `i`. -/
+theorem factor_comp_proj_eq (hg : Directed (· ∣ ·) g) {p : R[X]} {i i' : ι}
+    (hi : p ∣ g i) (hi' : p ∣ g i') :
+    (Submodule.factor (Submodule.ideal_span_singleton_smul_le_of_dvd hi ⊤)).comp
+        (proj (g := g) (N := N) i) =
+      (Submodule.factor (Submodule.ideal_span_singleton_smul_le_of_dvd hi' ⊤)).comp (proj i') := by
+  obtain ⟨j, hij, hi'j⟩ := hg i i'
+  rw [← factor_comp_proj hij, ← factor_comp_proj hi'j, ← LinearMap.comp_assoc,
+    ← LinearMap.comp_assoc, Submodule.factor_comp, Submodule.factor_comp]
+
+/-- For a polynomial `p` dividing some `g i`, the reduction `lim_i N/(g i)N → N/(p)N` of the
+coordinate at a chosen such `i`. When `g` is directed, every such `i` gives the same map
+(`TauCeti.PolyFamilyLimitModule.projOfDvd_eq`). -/
+noncomputable def projOfDvd {p : R[X]} (hp : ∃ i, p ∣ g i) :
+    PolyFamilyLimitModule g N →ₗ[R[X]] N ⧸ (Ideal.span {p} • ⊤ : Submodule R[X] N) :=
+  (Submodule.factor (Submodule.ideal_span_singleton_smul_le_of_dvd hp.choose_spec ⊤)).comp
+    (proj hp.choose)
+
+/-- `projOfDvd` reduces the coordinate at the chosen index, for any family. -/
+theorem projOfDvd_def {p : R[X]} (hp : ∃ i, p ∣ g i) :
+    projOfDvd (N := N) hp =
+      (Submodule.factor (Submodule.ideal_span_singleton_smul_le_of_dvd hp.choose_spec ⊤)).comp
+        (proj hp.choose) :=
+  (rfl)
+
+/-- `projOfDvd` reduces the coordinate at any `i` with `p ∣ g i`. -/
+theorem projOfDvd_eq (hg : Directed (· ∣ ·) g) {p : R[X]} {i : ι} (hi : p ∣ g i) :
+    projOfDvd (N := N) ⟨i, hi⟩ =
+      (Submodule.factor (Submodule.ideal_span_singleton_smul_le_of_dvd hi ⊤)).comp (proj i) :=
+  have hp : ∃ j, p ∣ g j := ⟨i, hi⟩
+  factor_comp_proj_eq hg hp.choose_spec hi
+
+/-- `projOfDvd_eq`, evaluated at an element. -/
+theorem projOfDvd_apply (hg : Directed (· ∣ ·) g) {p : R[X]} {i : ι} (hi : p ∣ g i)
+    (x : PolyFamilyLimitModule g N) :
+    projOfDvd ⟨i, hi⟩ x =
+      Submodule.factor (Submodule.ideal_span_singleton_smul_le_of_dvd hi ⊤) (proj i x) := by
+  rw [projOfDvd_eq hg hi, LinearMap.comp_apply]
+
+/-- On a member of the family, `projOfDvd` is the projection. -/
+@[simp]
+theorem projOfDvd_self (i : ι) : projOfDvd (N := N) ⟨i, dvd_refl (g i)⟩ = proj i :=
+  have hp : ∃ j, g i ∣ g j := ⟨i, dvd_refl (g i)⟩
+  factor_comp_proj hp.choose_spec
+
+/-- The reduction to `N/(p)N` of the image of `n` is the residue of `n`. -/
+@[simp]
+theorem projOfDvd_of {p : R[X]} (hp : ∃ i, p ∣ g i) (n : N) :
+    projOfDvd hp (of g N n) = Submodule.Quotient.mk (p := Ideal.span {p} • ⊤) n := by
+  rw [projOfDvd_def, LinearMap.comp_apply, proj_of, ← Submodule.mkQ_apply, Submodule.factor_mk,
+    Submodule.mkQ_apply]
+
+/-- Reducing `projOfDvd` further modulo `p' ∣ p` is `projOfDvd` for `p'`. -/
+theorem factor_comp_projOfDvd (hg : Directed (· ∣ ·) g) {p p' : R[X]} (hp : ∃ i, p ∣ g i)
+    (hp' : p' ∣ p) :
+    (Submodule.factor (Submodule.ideal_span_singleton_smul_le_of_dvd hp' ⊤)).comp
+        (projOfDvd (N := N) hp) =
+      projOfDvd (hp.imp fun _ hi ↦ hp'.trans hi) := by
+  obtain ⟨i, hi⟩ := hp
+  rw [projOfDvd_eq hg hi, projOfDvd_eq hg (hp'.trans hi), ← LinearMap.comp_assoc,
+    Submodule.factor_comp]
+
 /-! ### The inverse-limit topology -/
 
 variable (g N) in
@@ -342,6 +423,11 @@ theorem continuous_proj (i : ι)
     [TopologicalSpace (N ⧸ (Ideal.span {g i} • ⊤ : Submodule R[X] N))] :
     Continuous (proj (g := g) (N := N) i) :=
   (isLocallyConstant_proj i).continuous
+
+/-- The reduction modulo a divisor of a member of the family is locally constant. -/
+theorem isLocallyConstant_projOfDvd {p : R[X]} (hp : ∃ i, p ∣ g i) :
+    IsLocallyConstant (projOfDvd (N := N) hp) :=
+  (isLocallyConstant_proj _).comp _
 
 /-- A map into `PolyFamilyLimitModule g N` is continuous if and only if all its coordinates are
 locally constant. -/
@@ -636,6 +722,15 @@ theorem proj_smul (i : ι) (a : PolyFamilyLimit g) (x : PolyFamilyLimitModule g 
     proj i (a • x) = PolyFamilyLimit.proj i a • proj i x :=
   (rfl)
 
+/-- The residue of `a • x` modulo a divisor `p` of a member of the family is the product of the
+residues of `a` and `x`. -/
+@[simp]
+theorem projOfDvd_smul {p : R[X]} (hp : ∃ i, p ∣ g i) (a : PolyFamilyLimit g)
+    (x : PolyFamilyLimitModule g N) :
+    projOfDvd hp (a • x) = PolyFamilyLimit.projOfDvd hp a • projOfDvd hp x := by
+  rw [projOfDvd_def, LinearMap.comp_apply, proj_smul, AdjoinRoot.factor_smul,
+    PolyFamilyLimit.projOfDvd_def, AlgHom.comp_apply, LinearMap.comp_apply]
+
 noncomputable instance : Module (PolyFamilyLimit g) (PolyFamilyLimitModule g N) where
   one_smul x := ext fun i ↦ by simp only [proj_smul, map_one, one_smul]
   mul_smul a b x := ext fun i ↦ by simp only [proj_smul, map_mul, mul_smul]
@@ -881,6 +976,17 @@ theorem proj_map_of_proj_eq_mk (φ : N →ₗ[R[X]] N') {i : ι} {x : PolyFamily
     proj i (map g φ x) = Submodule.Quotient.mk (φ n) := by
   rw [proj_map, hn, Submodule.mapQ_apply]
 
+/-- The residue of `map g φ x` modulo a divisor `p` of a member of the family is the image of that
+of `x` under the map `N/(p)N → N'/(p)N'` induced by `φ`. -/
+@[simp]
+theorem projOfDvd_map (φ : N →ₗ[R[X]] N') {p : R[X]} (hp : ∃ i, p ∣ g i)
+    (x : PolyFamilyLimitModule g N) :
+    projOfDvd hp (map g φ x) =
+      Submodule.mapQ _ _ φ (Submodule.smul_top_le_comap_smul_top _ φ) (projOfDvd hp x) := by
+  rw [projOfDvd_def, projOfDvd_def, LinearMap.comp_apply, LinearMap.comp_apply, proj_map]
+  induction proj hp.choose x using Submodule.Quotient.induction_on with
+  | H n => simp only [Submodule.mapQ_apply, LinearMap.id_apply]
+
 /-- The induced map extends `φ`. -/
 @[simp]
 theorem map_of (φ : N →ₗ[R[X]] N') (n : N) : map g φ (of g N n) = of g N' (φ n) :=
@@ -1043,6 +1149,16 @@ theorem proj_polyFamilyLimitModuleEquiv (i : ι) (a : PolyFamilyLimit g) :
     proj i (e.polyFamilyLimitModuleEquiv a) =
       e.quotientSMulTopEquiv (g i) (PolyFamilyLimit.proj i a) := by
   rw [polyFamilyLimitModuleEquiv_apply, proj_smul, proj_of, quotientSMulTopEquiv_apply]
+
+/-- For `p` dividing a member of the family, the residue modulo `p` of the image of `a` is the image
+of the residue of `a` under the identification `e.quotientSMulTopEquiv p`. -/
+@[simp]
+theorem projOfDvd_polyFamilyLimitModuleEquiv {p : R[X]} (hp : ∃ i, p ∣ g i)
+    (a : PolyFamilyLimit g) :
+    projOfDvd hp (e.polyFamilyLimitModuleEquiv a) =
+      e.quotientSMulTopEquiv p (PolyFamilyLimit.projOfDvd hp a) := by
+  rw [projOfDvd_def, LinearMap.comp_apply, proj_polyFamilyLimitModuleEquiv,
+    factor_quotientSMulTopEquiv, PolyFamilyLimit.projOfDvd_def, AlgHom.comp_apply]
 
 /-- The coordinate at `i` of the inverse image of `x` is the inverse image of the coordinate of `x`
 under the identification `e.quotientSMulTopEquiv (g i)`. -/

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.SquareIntegrable.Complete
-public import TauCeti.Probability.Process.SingleJump
+public import TauCeti.Probability.Process.SingleJump.Basic
 
 /-!
 # The jumps of a series of square-integrable martingales
@@ -23,10 +23,13 @@ stopping times is obtained.
 A jump is described here by the left limit of the path: the path `f` jumps by `d` at time `t` if
 `f s → f t - d` as `s → t` from the left. When `t` has a predecessor `r`, no time close to `t` is on
 its left, and the condition is `f r = f t - d` instead. Every statement contains both conditions, so
-that it applies to continuous and to discrete time.
+that it applies to continuous and to discrete time. At the least time, if there is one, both
+conditions are empty.
 
 ## Main statements
 
+* `TauCeti.SquareIntegrable.ae_tendsto_sub_of_hasSum`: limits of the paths of the sum, along any
+  filter on the times.
 * `TauCeti.SquareIntegrable.ae_jump_of_hasSum`: the jumps of the sum are the sums of the jumps.
 * `TauCeti.SquareIntegrable.ae_jump_of_hasSum_of_eq` and
   `TauCeti.SquareIntegrable.ae_jump_of_hasSum_of_forall_ne`: the jumps of the sum when `Z k` jumps
@@ -62,25 +65,33 @@ variable {ι Ω E κ : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopol
   {Z : κ → SquareIntegrable E P 𝓕} {w : SquareIntegrable E P 𝓕} {T : κ → Ω → WithTop ι}
   {ξ : κ → Ω → E}
 
+/-- **Limits of the paths of a series of square-integrable martingales.** Let `w` be the sum of the
+series of the `Z k` in `ℳ²(E)`. Almost surely, for every time `t` and every filter `l` on the times,
+if the path of `Z k` converges along `l` to its value at `t` minus `d k` for every `k`, and if the
+`d k` have sum `D`, then the path of `w` converges along `l` to its value at `t` minus `D`. -/
+theorem ae_tendsto_sub_of_hasSum (hw : HasSum Z w) :
+    ∀ᵐ ω ∂P, ∀ (l : Filter ι) (t : ι) (d : κ → E) (D : E), HasSum d D →
+      (∀ k, Tendsto (Z k · ω) l (𝓝 (Z k t ω - d k))) → Tendsto (w · ω) l (𝓝 (w t ω - D)) := by
+  obtain ⟨s, -, hs, hunif⟩ := hw.exists_finset_ae_tendstoUniformly
+  filter_upwards [hunif] with ω hω l t d D hd hl
+  have hd' : Tendsto (fun s ↦ ∑ k ∈ s, d k) atTop (𝓝 D) := hd
+  refine hω.tendsto_of_eventually_tendsto
+    (.of_forall fun n ↦ tendsto_finsetSum (s n) fun k _ ↦ hl k) ?_
+  simpa only [Finset.sum_sub_distrib, Function.comp_def] using (hω.tendsto_at t).sub (hd'.comp hs)
+
 /-- **The jumps of a series of square-integrable martingales are the sums of the jumps.** Let `w` be
 the sum of the series of the `Z k` in `ℳ²(E)`. Almost surely, for every time `t`, if the path of
 `Z k` jumps by `d k` at `t` for every `k`, and if the `d k` have sum `D`, then the path of `w` jumps
 by `D` at `t`. The jump is given by the left limit, and by the value at the predecessor of `t` if
-there is one. -/
+there is one; the statement about values holds for every time `r`, not only for the predecessor. -/
 theorem ae_jump_of_hasSum (hw : HasSum Z w) :
     ∀ᵐ ω ∂P, ∀ (t : ι) (d : κ → E) (D : E), HasSum d D →
       ((∀ k, Tendsto (Z k · ω) (𝓝[<] t) (𝓝 (Z k t ω - d k))) →
         Tendsto (w · ω) (𝓝[<] t) (𝓝 (w t ω - D))) ∧
-      ∀ r, r ⋖ t → (∀ k, Z k r ω = Z k t ω - d k) → w r ω = w t ω - D := by
-  obtain ⟨s, -, hs, hunif⟩ := hw.exists_finset_ae_tendstoUniformly
-  filter_upwards [hunif] with ω hω t d D hd
-  -- The value at `t` minus the jump at `t`, for the partial sums, converges to that of `w`.
-  have hlim : Tendsto (fun n ↦ ∑ k ∈ s n, (Z k t ω - d k)) atTop (𝓝 (w t ω - D)) := by
-    have hd' : Tendsto (fun s ↦ ∑ k ∈ s, d k) atTop (𝓝 D) := hd
-    simpa only [Finset.sum_sub_distrib, Function.comp_def] using (hω.tendsto_at t).sub (hd'.comp hs)
-  refine ⟨fun hleft ↦ hω.tendsto_of_eventually_tendsto
-    (.of_forall fun n ↦ tendsto_finsetSum _ fun k _ ↦ hleft k) hlim, fun r _ hr ↦ ?_⟩
-  exact tendsto_nhds_unique (hω.tendsto_at r) (by simpa only [hr] using hlim)
+      ∀ r, (∀ k, Z k r ω = Z k t ω - d k) → w r ω = w t ω - D := by
+  filter_upwards [ae_tendsto_sub_of_hasSum hw] with ω hω t d D hd
+  refine ⟨hω _ t d D hd, fun r hr ↦ pure_le_nhds_iff.1 (hω (pure r) t d D hd fun k ↦ ?_)⟩
+  simpa only [hr k] using tendsto_pure_nhds (Z k · ω) r
 
 /-- **The jumps of a series of martingales which jump at different times.** Let `w` be the sum in
 `ℳ²(E)` of the series of the `Z k`. Suppose that almost surely the path of `Z k` jumps only at the
@@ -101,7 +112,7 @@ theorem ae_jump_of_hasSum_of_eq (hw : HasSum Z w)
   have hj (j : κ) (hjk : j ≠ k) := hZω j t fun hj ↦
     WithTop.coe_ne_top (hj.symm.trans (hne j k hjk (hj.trans hk.symm)))
   have h := hω t (Pi.single k d) d (hasSum_pi_single k d)
-  refine ⟨fun hd ↦ h.1 fun j ↦ ?_, fun r hr hd ↦ h.2 r hr fun j ↦ ?_⟩ <;>
+  refine ⟨fun hd ↦ h.1 fun j ↦ ?_, fun r hr hd ↦ h.2 r fun j ↦ ?_⟩ <;>
     rcases eq_or_ne j k with rfl | hjk
   · simpa using hd
   · simpa [hjk] using (hj j hjk).1
@@ -120,22 +131,7 @@ theorem ae_jump_of_hasSum_of_forall_ne (hw : HasSum Z w)
   filter_upwards [ae_jump_of_hasSum hw, ae_all_iff.2 hZ] with ω hω hZω t ht
   have h := hω t 0 0 hasSum_zero
   simp only [Pi.zero_apply, sub_zero] at h
-  exact ⟨h.1 fun k ↦ (hZω k t (ht k)).1, fun r hr ↦ h.2 r hr fun k ↦ (hZω k t (ht k)).2 r hr⟩
-
-omit [SecondCountableTopology ι] [IsFiniteMeasure P] [NormedSpace ℝ E] [CompleteSpace E] in
-/-- A process indistinguishable from the single jump `ξ 1_{[[S, ∞[[}` jumps by `ξ 1_{S = t}` at
-every time `t`. -/
-private theorem ae_jump_of_indistinguishable_singleJump {X : ι → Ω → E} {S : Ω → WithTop ι}
-    {ξ : Ω → E} (hX : X ≡ᵐ[P] singleJump S ξ) :
-    ∀ᵐ ω ∂P, ∀ t : ι,
-      Tendsto (X · ω) (𝓝[<] t) (𝓝 (X t ω - {ω | S ω = t}.indicator ξ ω)) ∧
-      ∀ r, r ⋖ t → X r ω = X t ω - {ω | S ω = t}.indicator ξ ω := by
-  filter_upwards [hX] with ω hω t
-  have h : X t ω - {ω | S ω = t}.indicator ξ ω = {ω | S ω < t}.indicator ξ ω := by
-    rw [hω, singleJump_eq_indicator_lt_add_indicator_eq, add_sub_cancel_right]
-  rw [h]
-  simp only [hω]
-  exact ⟨tendsto_singleJump_nhdsLT S ξ t ω, fun r hr ↦ singleJump_of_covBy S ξ ω hr⟩
+  exact ⟨h.1 fun k ↦ (hZω k t (ht k)).1, fun r hr ↦ h.2 r fun k ↦ (hZω k t (ht k)).2 r hr⟩
 
 /-- **The jumps of a series of single jumps.** Let `w` be the sum in `ℳ²(E)` of the single-jump
 martingales `ξ k 1_{[[T k, ∞[[}`, and suppose that almost surely no two of the times `T k` coincide
@@ -146,7 +142,7 @@ theorem ae_jump_of_hasSum_singleJump (hw : HasSum Z w)
     (hT : Pairwise fun j k ↦ ∀ᵐ ω ∂P, T j ω = T k ω → T j ω = ⊤) :
     ∀ᵐ ω ∂P, ∀ (k : κ) (t : ι), T k ω = t →
       Tendsto (w · ω) (𝓝[<] t) (𝓝 (w t ω - ξ k ω)) ∧ ∀ r, r ⋖ t → w r ω = w t ω - ξ k ω := by
-  have hjump := fun k ↦ ae_jump_of_indistinguishable_singleJump (hZ k)
+  have hjump := fun k ↦ (hZ k).ae_jump_singleJump
   filter_upwards [ae_jump_of_hasSum_of_eq hw hT fun k ↦ (hjump k).mono fun ω hω t ht ↦ by
     simpa [ht] using hω t, ae_all_iff.2 hjump] with ω hω hZω k t hk
   have h := hZω k t
@@ -160,7 +156,7 @@ theorem ae_jump_of_hasSum_singleJump_of_forall_ne (hw : HasSum Z w)
     ∀ᵐ ω ∂P, ∀ t : ι, (∀ k, T k ω ≠ t) →
       Tendsto (w · ω) (𝓝[<] t) (𝓝 (w t ω)) ∧ ∀ r, r ⋖ t → w r ω = w t ω :=
   ae_jump_of_hasSum_of_forall_ne hw fun k ↦
-    (ae_jump_of_indistinguishable_singleJump (hZ k)).mono fun ω hω t ht ↦ by
+    (hZ k).ae_jump_singleJump.mono fun ω hω t ht ↦ by
       simpa [ht] using hω t
 
 end TauCeti.SquareIntegrable
