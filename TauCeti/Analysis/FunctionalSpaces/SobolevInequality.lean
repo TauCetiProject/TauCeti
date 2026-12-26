@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.Pi
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Analysis.Sobolev.SmoothCutoff
+import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
@@ -81,11 +82,16 @@ norms. It is stated for the derivative `Dʲ u` in terms of `D^{j + l} u`, `l ≤
   `1 / q ≥ 1 / p - m / n`, `‖Dʲ u‖_q ≤ C ∑_{l ≤ m} ‖D^{j + l} u‖_p` for compactly supported `u`.
 * `TauCeti.exists_eLpNorm_iteratedFDeriv_le_mul_of_inv_eq`: for `1 ≤ p` and
   `1 / q = 1 / p - m / n`, `‖Dʲ u‖_q ≤ C ‖D^{j + m} u‖_p` for compactly supported `u`.
+* `TauCeti.eLpNorm_le_eLpNorm_fderiv_of_inv_add_inv_eq_inv`: Mathlib's
+  Gagliardo–Nirenberg–Sobolev inequality for compactly supported `C¹` functions, for exponents in
+  `ℝ≥0∞` with `1 / p⋆ + 1 / n = 1 / p`.
 * `TauCeti.sobolevConst`: the constant `C(n, p)` of the Gagliardo–Nirenberg–Sobolev inequality
   `‖u‖_{p⋆} ≤ C(n, p) ‖Du‖_p`, depending on the dimension and the exponent alone.
 * `TauCeti.eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv`: that inequality for compactly supported
   `C¹` maps on any `n`-dimensional real inner product space, with `‖Du‖_p` the `Lᵖ` norm of the
   pointwise operator norm of the derivative (so also with its larger Hilbert–Schmidt norm).
+* `TauCeti.eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv_of_inv_add_inv_eq_inv`: the same inequality
+  for exponents in `ℝ≥0∞` with `1 / p⋆ + 1 / n = 1 / p`.
 
 ## References
 
@@ -461,6 +467,22 @@ theorem exists_eLpNorm_top_le_mul_eLpNorm_iteratedFDeriv_finrank :
         push_cast [← eNorm_eq_nnNorm]
         ring
 
+/-- **The Gagliardo–Nirenberg–Sobolev inequality for extended exponents**: Mathlib's
+`MeasureTheory.eLpNorm_le_eLpNorm_fderiv_of_eq` for exponents `1 ≤ p` and `p⋆ ≠ ∞` in `ℝ≥0∞` with
+`1/p⋆ + 1/n = 1/p`. The conditions `p ≠ ∞` and `0 < n` follow from this relation. -/
+theorem eLpNorm_le_eLpNorm_fderiv_of_inv_add_inv_eq_inv {u : E → F} (hu : ContDiff ℝ 1 u)
+    (hc : HasCompactSupport u) {p pstar : ℝ≥0∞} (hp : 1 ≤ p) (hpstar : pstar ≠ ∞)
+    (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) :
+    eLpNorm u pstar μ ≤ SNormLESNormFDerivOfEqConst F μ p.toReal * eLpNorm (fderiv ℝ u) p μ := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  have hreal := ENNReal.toReal_inv_add_inv_eq_inv hp0 hexp
+  rw [ENNReal.toReal_natCast] at hreal
+  lift p to ℝ≥0 using ENNReal.ne_top_of_inv_add_inv_eq_inv (ENNReal.natCast_ne_top _) hexp
+  lift pstar to ℝ≥0 using hpstar
+  exact eLpNorm_le_eLpNorm_fderiv_of_eq μ hu hc (by exact_mod_cast hp)
+    (Nat.pos_of_ne_zero (Nat.cast_ne_zero.1 (ENNReal.ne_zero_of_inv_add_inv_eq_inv hp0 hexp)))
+    (eq_sub_of_add_eq hreal)
+
 end TauCeti
 
 /-! ### The Gagliardo–Nirenberg–Sobolev inequality with a dimensional constant -/
@@ -528,5 +550,23 @@ theorem eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv {u : E → F} (hu : ContDiff 
       (.of_forall hcomp)
   rw [hvalue, hderiv] at key
   simpa only [sobolevConst_def] using key
+
+/-- **The Gagliardo–Nirenberg–Sobolev inequality with a dimensional constant for extended
+exponents**: `TauCeti.eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv` for exponents `1 ≤ p` and
+`p⋆ ≠ ∞` in `ℝ≥0∞` with `1/p⋆ + 1/d = 1/p`. The conditions `p ≠ ∞` and `0 < d` follow from this
+relation. -/
+theorem eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv_of_inv_add_inv_eq_inv {u : E → F}
+    (hu : ContDiff ℝ 1 u) (hc : HasCompactSupport u) {p pstar : ℝ≥0∞} (hp : 1 ≤ p)
+    (hpstar : pstar ≠ ∞) (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) :
+    eLpNorm u pstar volume ≤
+      sobolevConst (finrank ℝ E) p.toReal * eLpNorm (fderiv ℝ u) p volume := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  have hreal := ENNReal.toReal_inv_add_inv_eq_inv hp0 hexp
+  rw [ENNReal.toReal_natCast] at hreal
+  lift p to ℝ≥0 using ENNReal.ne_top_of_inv_add_inv_eq_inv (ENNReal.natCast_ne_top _) hexp
+  lift pstar to ℝ≥0 using hpstar
+  exact eLpNorm_le_sobolevConst_mul_eLpNorm_fderiv hu hc (by exact_mod_cast hp)
+    (Nat.pos_of_ne_zero (Nat.cast_ne_zero.1 (ENNReal.ne_zero_of_inv_add_inv_eq_inv hp0 hexp)))
+    (eq_sub_of_add_eq hreal)
 
 end TauCeti
