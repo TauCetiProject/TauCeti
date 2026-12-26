@@ -18,6 +18,7 @@ import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Order.SuccPred.Int
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Data.Fin.Basic
+import TauCeti.Dynamics.PeriodicPts.FinRotate
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Lagrange
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
@@ -204,6 +205,10 @@ The index type `α` may be infinite, and then the rank is `n`.
   points the rectangular Vandermonde matrix with `n` columns has trivial kernel.
 * `Matrix.rank_rectVandermonde_one`: **the rank of a rectangular Vandermonde matrix**
   `rectVandermonde v 1 n` of distinct points is `min n |α|`.
+* `Matrix.isUnit_vandermonde_iterate`: over a field, the Vandermonde matrix of the nodes
+  `x, f x, …, f^[n - 1] x` is invertible when `n` is at most the minimal period of `x`.
+* `Matrix.vandermonde_iterate_finRotate`: if `f` preserves multiplication and `1`, and
+  `f^[n] x = x`, then `f` maps each row of that matrix to the next one, cyclically.
 * `Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde_mul_prod_coeff`: over any commutative
   ring, the determinant of the evaluation matrix of polynomials `p j` with `(p j).natDegree ≤ j`
   is `det (vandermonde v) * ∏ i, (p i).coeff i`.
@@ -974,6 +979,23 @@ theorem rank_rectVandermonde_one_of_card_le [Fintype α] {v : α → K}
     (rectVandermonde v 1 n).rank = Fintype.card α := by
   have h := rank_rectVandermonde_one hv n
   rwa [ENat.card_eq_coe_fintype_card, min_eq_right (Nat.cast_le.mpr hn), Nat.cast_inj] at h
+
+/-- Over a field, the Vandermonde matrix of the first `n` iterates `x, f x, …, f^[n - 1] x` is
+invertible when `n` is at most the minimal period of `x` under `f`: these iterates are distinct. -/
+theorem isUnit_vandermonde_iterate {f : K → K} {x : K} (hn : n ≤ Function.minimalPeriod f x) :
+    IsUnit (vandermonde fun i : Fin n => f^[i] x) := by
+  rw [isUnit_iff_isUnit_det, isUnit_iff_ne_zero, det_vandermonde_ne_zero_iff]
+  exact fun i j hij => Fin.ext <| Function.iterate_injOn_Iio_minimalPeriod
+    (Set.mem_Iio.2 (i.isLt.trans_le hn)) (Set.mem_Iio.2 (j.isLt.trans_le hn)) hij
+
+/-- If `f` is a monoid homomorphism, that is, it preserves multiplication and `1`, and
+`f^[n] x = x`, then `f` maps row `m` of the Vandermonde matrix of `x, f x, …, f^[n - 1] x` to row
+`m + 1`, where `m` is taken modulo `n`. -/
+theorem vandermonde_iterate_finRotate {F : Type*} [FunLike F R R] [MonoidHomClass F R R] (f : F)
+    {x : R} (hx : Function.IsPeriodicPt f n x) (m j : Fin n) :
+    vandermonde (fun i : Fin n => f^[i] x) (finRotate n m) j =
+      f (vandermonde (fun i : Fin n => f^[i] x) m j) := by
+  rw [vandermonde_apply, vandermonde_apply, map_pow, hx.iterate_finRotate]
 
 end Matrix
 

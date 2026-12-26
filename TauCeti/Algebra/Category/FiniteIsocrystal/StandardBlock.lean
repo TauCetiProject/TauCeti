@@ -63,6 +63,8 @@ are not proved here.
   `e_i` to `Φ^i (f e_0)`.
 * `TauCeti.FiniteIsocrystal.standardBlock_hom_ext`: morphisms out of `D(s, r)` agree once they
   agree on `e_0`.
+* `TauCeti.FiniteIsocrystal.eqToIso_standardBlock_hom_hom_single`: transport along equal
+  parameters preserves the standard basis.
 * `TauCeti.FiniteIsocrystal.frobenius_iterate_sum_smul_zpow_smul_frobenius_iterate`: from a
   vector `e` with `Φ ^ (d n) e = π ^ (d m) e` and coefficients `y` with `y (j + 1) = σ ^ n (y j)`
   modulo `d`, the sum `v = ∑_(j < d) y j π ^ (-(m j)) Φ ^ (j n) e` satisfies `Φ ^ n v = π ^ m v`.
@@ -225,6 +227,24 @@ theorem standardBlockHomEquiv_symm_apply (v : {v : D // D.frobenius^[r] v = π ^
     (standardBlockHomEquiv σ hπ s r D).symm v = standardBlockLift v.val v.property := (rfl)
 
 end Lift
+
+/-! ### Transport along equal parameters -/
+
+section Transport
+
+variable {E : Type*} {L : Type u} [CommRing E] [Field L] [Algebra E L] {σ : L ≃ₐ[E] L} {π : L}
+  {hπ : π ≠ 0}
+
+/-- The isomorphism given by an equality of standard blocks with equal parameters preserves the
+standard basis. -/
+theorem eqToIso_standardBlock_hom_hom_single {s s' : ℤ} {r r' : ℕ} (hs : s = s') (hr : r = r')
+    (h : standardBlock σ hπ s r = standardBlock σ hπ s' r') (k : Fin r) :
+    (eqToIso h).hom.hom (Pi.single k 1 : Fin r → L) =
+      (Pi.single (Fin.cast hr k) 1 : Fin r' → L) := by
+  subst hs hr
+  simp
+
+end Transport
 
 /-! ### Vectors with `Φ ^ n v = π ^ m • v` -/
 
