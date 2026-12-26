@@ -34,8 +34,8 @@ Conversely, a line bundle `M` on `X_A` whose two pullbacks to `X_A ×_X X_A` agr
 `π^* Norm_π M ≅ M^{⊗ rank_R A}`. Indeed `X_A ×_X X_A = X_A ×_A Spec (A ⊗_R A)`, and by base change
 `π^* Norm_π M = Norm_{pr₁} (pr₂^* M) = Norm_{pr₁} (pr₁^* M)`, where `A ⊗_R A` is free over `A` of
 rank `rank_R A`. This is the other half of the restriction–corestriction identity: on classes
-defined only after extension of scalars, the norm followed by restriction is multiplication by
-the degree.
+whose two pullbacks to `X_A ×_X X_A` agree, restriction of the norm is multiplication by the
+degree.
 
 ## Main declarations
 

@@ -12,7 +12,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.FunctorOfPoints
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.LocallyConstant
 import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Curve
-import TauCeti.AlgebraicGeometry.PicardFunctor.SheafPoints
+import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Sheaf
 import TauCeti.AlgebraicGeometry.Pullback.Over
 
 /-!

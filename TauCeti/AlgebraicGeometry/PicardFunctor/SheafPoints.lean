@@ -9,10 +9,10 @@ public import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
 public import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Fppf.Basic
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidity
 public import TauCeti.AlgebraicGeometry.Sites.FppfAlgClosed
 import TauCeti.AlgebraicGeometry.PicardFunctor.BaseChange
 import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Sheaf
+import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidity
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 public import TauCeti.CategoryTheory.Sites.LocallyBijective
 
@@ -71,7 +71,8 @@ for `T = Spec k`
   case `Pic(T ×_S X) / Pic(T) → Pic_{X/S}(T)` is bijective for every scheme `T` over `Spec k`; this
   holds over any `g : S' ⟶ S` whose base change has a section with trivial rigidified
   automorphisms
-  (`relativePicardToFppfSheaf_app_map_obj_bijective_of_hasTrivialRigidifiedAutomorphisms`);
+  (`relativePicardToFppfSheaf_app_map_obj_bijective_of_hasTrivialRigidifiedAutomorphisms`, in
+  `TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Sheaf`);
 * `TauCeti.AlgebraicGeometry.relativePicardFppfSheafObjMulEquivOfSection`: in that case
   `Pic_{X/S}(Spec k)` is the Picard group `Pic(X_k)` of the fibre;
 * `TauCeti.AlgebraicGeometry.relativePicardToFppfSheaf_app_bijective_of_isAlgClosed`: at a
@@ -178,33 +179,6 @@ theorem relativePicardDegreeZeroToFppfSheaf_app_injective [IsProper f]
   have : Smooth f := SmoothOfRelativeDimension.smooth 1 f
   exact relativePicardDegreeZeroToFppfSheaf_app_injective_of_injective f
     (relativePicardToFppfSheaf_app_injective f g)
-
-/-- **Test schemes over a base change with trivial rigidified automorphisms.** Let `g : S' ⟶ S`
-and let `σ` be a section of the base change `X' = S' ×_S X ⟶ S'` along which line bundles on every
-base change of `X'` have no nontrivial rigidified automorphisms. Then for every scheme `T` over
-`S'`, viewed over `S` through `g`, the canonical map `Pic(T ×_S X) / Pic(T) → Pic_{X/S}(T)` is
-bijective. -/
-theorem relativePicardToFppfSheaf_app_map_obj_bijective_of_hasTrivialRigidifiedAutomorphisms
-    {S' : Scheme.{u}} (g : S' ⟶ S) (σ : S' ⟶ pullback g f) (hσ : σ ≫ pullback.fst g f = 𝟙 _)
-    (hRigid : HasTrivialRigidifiedAutomorphisms (pullback.fst g f) σ hσ) (T : Over S') :
-    Function.Bijective ((relativePicardToFppfSheaf f).app (op ((Over.map g).obj T))) := by
-  -- Rigidified along `σ`, the relative Picard presheaf of `X' ⟶ S'` is an fppf sheaf.
-  have := isIso_relativePicardToFppfSheaf_of_hasTrivialRigidifiedAutomorphisms
-    (pullback.fst g f) σ hσ hRigid
-  -- Up to the base change isomorphisms of the presheaves and of the sheaves, the map at `T` is
-  -- the sheafification map of `X' ⟶ S'` at `T`, which is an isomorphism.
-  have h := ConcreteCategory.congr_hom (NatTrans.congr_app
-    (relativePicardToFppfSheaf_comp_baseChangeIso_hom f g) (op T))
-  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, Functor.whiskerLeft_app] at h
-  refine (Function.Bijective.of_comp_iff _ (ConcreteCategory.bijective_of_isIso
-    ((relativePicardAddPresheafBaseChangeIso f g).hom.app (op T)))).mp ?_
-  have key : (relativePicardToFppfSheaf f).app (op ((Over.map g).obj T)) ∘
-      (relativePicardAddPresheafBaseChangeIso f g).hom.app (op T) =
-      (relativePicardFppfSheafBaseChangeIso f g).hom.hom.app (op T) ∘
-        (relativePicardToFppfSheaf (pullback.fst g f)).app (op T) :=
-    funext fun x ↦ (h x).symm
-  rw [key]
-  exact (ConcreteCategory.bijective_of_isIso _).comp (ConcreteCategory.bijective_of_isIso _)
 
 section RationalPoint
 
