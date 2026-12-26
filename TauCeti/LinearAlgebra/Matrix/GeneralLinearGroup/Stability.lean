@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stability.Injective
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stability.Surjective
+import TauCeti.GroupTheory.Abelianization.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 import TauCeti.Logic.Equiv.Set
 
@@ -186,16 +187,15 @@ private theorem abelianizationMap_extendGL_inl_surjective {R n k : Type*} [Ring 
     Function.Surjective (Group.Abelianization.map
       ((Function.Embedding.inl : n ↪ n ⊕ k).extendGL R)) := by
   intro y
-  obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective _ y
+  obtain ⟨g, rfl⟩ := Group.Abelianization.surjective_of _ y
   obtain ⟨h, x, hx, hg⟩ := surjective_stability s hR n k hs g
   have hgx : g = (Function.Embedding.inl : n ↪ n ⊕ k).extendGL R h * x := by
     rw [Function.Embedding.extendGL_inl_apply]
     exact Units.ext (hg.trans (by simp))
   have hx' : Group.Abelianization.of x = 1 :=
-    (QuotientGroup.eq_one_iff _).2 (elementarySubgroup_le_commutator hn hx)
-  refine ⟨Group.Abelianization.of h, ?_⟩
-  rw [Group.Abelianization.map_of]
-  exact (by rw [hgx, map_mul, hx', mul_one] : _ = Group.Abelianization.of g)
+    Group.Abelianization.of_eq_one_iff.2 (elementarySubgroup_le_commutator hn hx)
+  exact ⟨Group.Abelianization.of h, by
+    rw [Group.Abelianization.map_of, hgx, map_mul, hx', mul_one]⟩
 
 /-- Injective stability of the abelianization, for the inclusion of a summand. -/
 private theorem abelianizationMap_extendGL_inl_injective {R n k : Type*} [Ring R] [Fintype n]
@@ -204,11 +204,11 @@ private theorem abelianizationMap_extendGL_inl_injective {R n k : Type*} [Ring R
     Function.Injective (Group.Abelianization.map
       ((Function.Embedding.inl : n ↪ n ⊕ k).extendGL R)) := by
   refine (injective_iff_map_eq_one _).2 fun y hy ↦ ?_
-  obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective _ y
-  have hg := (QuotientGroup.eq_one_iff _).1 ((Group.Abelianization.map_of _ g).symm.trans hy)
+  obtain ⟨g, rfl⟩ := Group.Abelianization.surjective_of _ y
+  rw [Group.Abelianization.map_of, Group.Abelianization.of_eq_one_iff] at hy
   have hg' := commutator_le_elementarySubgroup_of_hasStableRangeLE hR
-    (by rw [Fintype.card_sum]; omega) hg
-  refine (QuotientGroup.eq_one_iff _).2 (elementarySubgroup_le_commutator (by omega) ?_)
+    (by rw [Fintype.card_sum]; omega) hy
+  refine Group.Abelianization.of_eq_one_iff.2 (elementarySubgroup_le_commutator (by omega) ?_)
   exact injective_stability s hR n k (by omega) g _
     (by rw [Function.Embedding.extendGL_inl_apply]; simp) hg'
 

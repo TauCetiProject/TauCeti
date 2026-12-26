@@ -162,10 +162,9 @@ theorem fromCols_submatrix_one_mem_unimodularFrames_iff [Finite k]
     have h₂ : (1 : Matrix n n R).submatrix f id * A = A.submatrix f id := by
       ext i j
       simp [Matrix.mul_apply, Matrix.one_apply]
-    rw [fromRows_mul_fromCols, Matrix.sub_mul, Matrix.sub_mul, Matrix.mul_assoc _ B A,
-      Matrix.mul_assoc _ B, hBA, h₁, h₂, Matrix.mul_one, Matrix.mul_zero, sub_zero, sub_self]
-    exact (congrArg (fromBlocks 1 0 0) (submatrix_one_mul_submatrix_one ⟨f, hf⟩)).trans
-      fromBlocks_one
+    have h₃ : (1 : Matrix n n R).submatrix f id * (1 : Matrix n n R).submatrix id f = 1 :=
+      submatrix_one_mul_submatrix_one ⟨f, hf⟩
+    simp [Matrix.sub_mul, Matrix.mul_assoc, hBA, h₁, h₂, h₃]
 
 /-- Frames are stable under left multiplication by the general linear group. -/
 theorem mul_mem_unimodularFrames (g : GL n R) {A : Matrix n k R}

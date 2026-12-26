@@ -582,9 +582,7 @@ private theorem abelianization_of_addColumn_eq_one {a l : ι} (ha : a ∈ Q \ P)
     mul_eq_right] at this
 
 /-- With two free coordinates, fixing one more column `a ∈ Q` induces a surjection
-`G^(P ∪ {a},Q)ᵃᵇ → G^(P,Q)ᵃᵇ` on abelianizations, over any ring. For `a ∉ P`, `g ∈ G^(P,Q)` and
-`x = e_a - g e_a`, the product `(1 + x e_a*) g` fixes `e_a`, and `1 + x e_a*` is a product of two
-commutators, as `x` is the sum of two columns each vanishing at a free coordinate. -/
+`G^(P ∪ {a},Q)ᵃᵇ → G^(P,Q)ᵃᵇ` on abelianizations, over any ring. -/
 theorem abelianizationMap_columnRowFixingSubgroup_insert_surjective {a : ι} (ha : a ∈ Q)
     (h : 2 ≤ (P ∪ Q)ᶜ.ncard) :
     Function.Surjective (Group.Abelianization.map (Subgroup.inclusion
@@ -594,6 +592,9 @@ theorem abelianizationMap_columnRowFixingSubgroup_insert_surjective {a : ι} (ha
       ⟨⟨g, by rw [Set.insert_eq_of_mem haP]; exact g.property⟩,
         Subtype.ext (Subgroup.coe_inclusion _ _)⟩
   replace ha : a ∈ Q \ P := ⟨ha, haP⟩
+  -- For `g ∈ G^(P,Q)` and `x = e_a - g e_a`, the product `(1 + x e_a*) g` fixes `e_a`, and
+  -- `1 + x e_a*` is a product of two commutators, as `x` is the sum of two columns each vanishing
+  -- at a free coordinate.
   intro y
   obtain ⟨g, rfl⟩ := Group.Abelianization.surjective_of _ y
   obtain ⟨f, hf, f', hf', hff'⟩ := Set.one_lt_ncard_iff_nontrivial.1 h

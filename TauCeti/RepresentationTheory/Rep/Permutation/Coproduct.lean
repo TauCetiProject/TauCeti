@@ -90,9 +90,8 @@ def isColimitOrbitCofan [Group G] [MulAction G X] {x : ι → X}
     simpa only [MulAction.orbitInclusion_apply] using (MulAction.bijective_sigma_orbit_iff G).2 hx
 
 /-- **The representation on one orbit is a direct summand.** The inclusion `k[G x] ⟶ k[X]` of the
-permutation representation on the orbit of `x` has a retraction, which vanishes on the other
-orbits. -/
-theorem isSplitMono_toRepRes_orbitInclusion [Group G] [MulAction G X] (x : X) :
+permutation representation on the orbit of `x` has a retraction. -/
+instance isSplitMono_toRepRes_orbitInclusion [Group G] [MulAction G X] (x : X) :
     IsSplitMono ((MulAction.orbitInclusion G x).toRepRes (φ := MonoidHom.id G) :
       ofMulAction k G (orbit G x) ⟶ ofMulAction k G X) := by
   classical
@@ -106,10 +105,10 @@ theorem isSplitMono_toRepRes_orbitInclusion [Group G] [MulAction G X] (x : X) :
     rcases eq_or_ne i (Quotient.mk'' x) with rfl | hi
     · simp
     · simp [Function.update_of_ne hi]
-  let hc := isColimitOrbitCofan k hy
-  refine IsSplitMono.mk' ⟨Cofan.IsColimit.desc hc fun j ↦
-    if h : j = i then eqToHom (by rw [h]) else 0, ?_⟩
-  exact (Cofan.IsColimit.fac hc _ i).trans ((dite_eq_left rfl).trans (eqToHom_refl _ _))
+  have h := Cofan.IsColimit.fac (isColimitOrbitCofan k hy)
+    (fun j ↦ if h : j = i then eqToHom (by rw [h]) else 0) i
+  rw [cofan_mk_inj, dite_eq_left rfl, eqToHom_refl] at h
+  exact IsSplitMono.mk' ⟨_, h⟩
 
 section Tensor
 

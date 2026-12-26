@@ -13,7 +13,7 @@ import TauCeti.Data.Set.Card
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameComplex.ColumnRowFixing
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stability
 import TauCeti.RepresentationTheory.Homological.GroupHomology.DimensionShift
-import TauCeti.RepresentationTheory.Homological.GroupHomology.Permutation
+import TauCeti.RepresentationTheory.Homological.GroupHomology.Orbits
 import TauCeti.RingTheory.StableRange.Commutative
 import TauCeti.RingTheory.StableRange.Semilocal
 
@@ -89,7 +89,7 @@ open TauCeti.groupHomology _root_.groupHomology
 
 section Triv
 
-variable {G₁ G₂ H₁ H₂ : Type u} [Group G₁] [Group G₂] [Group H₁] [Group H₂]
+variable {G₁ H₁ : Type u} [Group G₁] [Group H₁]
 variable (k : Type u) [CommRing k]
 
 /-- The map on homology with trivial coefficients `k` induced by a homomorphism of groups. -/
@@ -106,35 +106,9 @@ private theorem isIso_mapTriv (e : G₁ ≃* H₁) (b : ℕ) : IsIso (mapTriv k 
   rw [h]
   infer_instance
 
-/-- Homomorphisms which correspond to each other under isomorphisms of their sources and of their
-targets are onto, or injective, on homology at the same time. -/
-private theorem mapTriv_iff_of_mulEquiv {f : G₁ →* H₁} {f' : G₂ →* H₂}
-    (e₁ : G₁ ≃* G₂) (e₂ : H₁ ≃* H₂) (h : ∀ x, e₂ (f x) = f' (e₁ x)) (b : ℕ) :
-    (Epi (mapTriv k f b) ↔ Epi (mapTriv k f' b)) ∧
-      (Mono (mapTriv k f b) ↔ Mono (mapTriv k f' b)) := by
-  have h₁ : IsIso (mapTriv k e₁.toMonoidHom b) := isIso_mapTriv e₁ b
-  have h₂ : IsIso (mapTriv k e₂.toMonoidHom b) := isIso_mapTriv e₂ b
-  have hc : mapTriv k f b ≫ mapTriv k e₂.toMonoidHom b =
-      mapTriv k e₁.toMonoidHom b ≫ mapTriv k f' b := by
-    rw [map_trivial_comp_map, map_trivial_comp_map]
-    exact map_congr (MonoidHom.ext h : e₂.toMonoidHom.comp f = f'.comp e₁.toMonoidHom)
-      (by ext; simp) b
-  constructor
-  · rw [← epi_comp_iff_of_isIso (mapTriv k f b) (mapTriv k e₂.toMonoidHom b), hc,
-      epi_comp_iff_of_epi]
-  · rw [← mono_comp_iff_of_mono (mapTriv k f b) (mapTriv k e₂.toMonoidHom b), hc,
-      mono_comp_iff_of_isIso]
-
-/-- The coefficient map of `mapTriv` is the identity of `k`. -/
-private theorem bijective_toRes (f : G₁ →* H₁) :
-    Function.Bijective (isIntertwiningMap_trivial (R := k) k f).toRes.hom := by
-  have h : ⇑(isIntertwiningMap_trivial (R := k) k f).toRes.hom = id := funext fun x ↦
-    Representation.IsIntertwiningMap.toRes_hom_apply _ x
-  exact h ▸ Function.bijective_id
-
 /-- With trivial coefficients every homomorphism is an isomorphism on `H₀`. -/
 private theorem isIso_mapTriv_zero (f : G₁ →* H₁) : IsIso (mapTriv k f 0) :=
-  isIso_map_zero_of_bijective f _ (bijective_toRes f)
+  isIso_map_0_of_bijective f _ (bijective_isIntertwiningMap_trivial_toRes k f)
 
 end Triv
 
@@ -303,14 +277,11 @@ private theorem coe_frame (hc : IsFrameIndex P Q c p) :
 /-- The stabiliser of the standard frame is a group of the same family. -/
 private def stabilizerFrameEquiv (hc : IsFrameIndex P Q c p) :
     stabilizer (columnRowFixingSubgroup R P Q) (frame R hc) ≃*
-      columnRowFixingSubgroup R (P ∪ c '' Set.Iio p) Q where
-  toFun g := ⟨g,
-    (mem_stabilizer_columnRowFixingFrameSystem_iff_of_eq_basedFrame (coe_frame hc)).1 g.property⟩
-  invFun g := ⟨⟨g, columnRowFixingSubgroup_le Set.subset_union_left subset_rfl g.property⟩,
-    (mem_stabilizer_columnRowFixingFrameSystem_iff_of_eq_basedFrame (coe_frame hc)).2 g.property⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_mul' _ _ := rfl
+      columnRowFixingSubgroup R (P ∪ c '' Set.Iio p) Q :=
+  (MulEquiv.subgroupCongr (Subgroup.ext fun _ ↦
+    (mem_stabilizer_columnRowFixingFrameSystem_iff_of_eq_basedFrame (coe_frame hc)).trans
+      Subgroup.mem_subgroupOf.symm)).trans
+    (Subgroup.subgroupOfEquivOfLe (columnRowFixingSubgroup_le Set.subset_union_left subset_rfl))
 
 /-- A subgroup fixing the coordinates `c 0, …, c (p-1)` fixes the standard frame. -/
 private theorem range_inclusion_le (hc : IsFrameIndex P Q c p) {S : Subgroup (GL ι R)}
@@ -343,16 +314,16 @@ private theorem epi_frameMap (hc : IsFrameIndex P Q c p)
     Epi (frameMap (R := R) k hc b) := by
   rw [frameMap, epi_fixedPointMap_iff]
   -- the square of inclusions commutes by `rfl`: no map in it changes the underlying matrix
-  exact (mapTriv_iff_of_mulEquiv (MulEquiv.refl _) (stabilizerFrameEquiv hc)
-    (f' := Subgroup.inclusion columnRowFixingSubgroup_square_le) (fun _ ↦ rfl) b).1.2 h
+  exact (epi_map_trivial_iff_of_mulEquiv k (MulEquiv.refl _) (stabilizerFrameEquiv hc)
+    (f' := Subgroup.inclusion columnRowFixingSubgroup_square_le) (fun _ ↦ rfl) b).2 h
 
 /-- The map of the standard frame is injective. -/
 private theorem mono_frameMap (hc : IsFrameIndex P Q c p) :
     Mono (frameMap (R := R) k hc b) := by
   rw [frameMap, mono_fixedPointMap_iff]
   -- the square of inclusions commutes by `rfl`: no map in it changes the underlying matrix
-  exact (mapTriv_iff_of_mulEquiv (MulEquiv.refl _) (stabilizerFrameEquiv hc)
-    (f' := Subgroup.inclusion columnRowFixingSubgroup_square_le) (fun _ ↦ rfl) b).2.2
+  exact (mono_map_trivial_iff_of_mulEquiv k (MulEquiv.refl _) (stabilizerFrameEquiv hc)
+    (f' := Subgroup.inclusion columnRowFixingSubgroup_square_le) (fun _ ↦ rfl) b).2
     (mono_square k _ _ b)
 
 /-- **The differentials on the standard frames.** All the faces of the standard frame with `p + 1`
@@ -489,14 +460,16 @@ private theorem map_d_one_zero_iff (hc : IsFrameIndex P Q c 1)
     rw [map_comp_fixedPointMap]
     refine fixedPointMap_comp_map _ _ _ _ _ 1 ?_ (fun g ↦ by simp) b
     simp [ColumnSystem.d_hom_single, x₀]
+  let e₁ := (stabilizerFrameEquiv (R := R) hc).trans
+    (MulEquiv.subgroupCongr (K := columnRowFixingSubgroup R (insert (c 0) P) Q) (by simp))
+  let f' : columnRowFixingSubgroup R (insert (c 0) P) Q →* G :=
+    Subgroup.inclusion (columnRowFixingSubgroup_le (Set.subset_insert (c 0) P) subset_rfl)
   -- the square of inclusions commutes by `rfl`: no map in it changes the underlying matrix
-  have hd := mapTriv_iff_of_mulEquiv (k := k) (f := (stabilizer G x₁).subtype)
-    (f' := Subgroup.inclusion
-      (columnRowFixingSubgroup_le (R := R) (Set.subset_insert (c 0) P) (subset_rfl (a := Q))))
-    ((stabilizerFrameEquiv (R := R) hc).trans (MulEquiv.subgroupCongr (by simp)))
-    (MulEquiv.refl _) (fun _ ↦ rfl) b
-  rw [← hd.1, ← hd.2, ColumnSystem.chainComplex_d, Functor.map_comp, Functor.map_comp,
-    epi_comp_iff_of_epi, epi_comp_iff_of_isIso, mono_comp_iff_of_isIso, mono_comp_iff_of_mono]
+  have he (x) : MulEquiv.refl G ((stabilizer G x₁).subtype x) = f' (e₁ x) := rfl
+  rw [← epi_map_trivial_iff_of_mulEquiv k (f' := f') e₁ (MulEquiv.refl G) he b,
+    ← mono_map_trivial_iff_of_mulEquiv k (f' := f') e₁ (MulEquiv.refl G) he b,
+    ColumnSystem.chainComplex_d, Functor.map_comp, Functor.map_comp, epi_comp_iff_of_epi,
+    epi_comp_iff_of_isIso, mono_comp_iff_of_isIso, mono_comp_iff_of_mono]
   constructor
   · rw [← epi_comp_iff_of_epi (fixedPointMap k (stabilizer G x₁).subtype x₁
       (Subgroup.range_subtype _).le b), hsq, epi_comp_iff_of_isIso]
@@ -589,11 +562,11 @@ private theorem IsEpiStep.epi_square (h : IsEpiStep k R e b) (h' : IsEpiStep k R
   have h₁ := h.epi_union P Q rfl hb
   have hu : P ∪ Q = Q ∪ (P ∪ Q) := (Set.union_eq_right.2 Set.subset_union_right).symm
   have h₂ := h'.epi_union Q (P ∪ Q) hu (by rwa [← hu])
-  have h₃ := (mapTriv_iff_of_mulEquiv (k := k)
+  have h₃ := (epi_map_trivial_iff_of_mulEquiv k
     (columnRowFixingSubgroupMulOppositeEquiv R (P ∪ Q) (P ∪ Q))
     (columnRowFixingSubgroupMulOppositeEquiv R (P ∪ Q) Q) (f := Subgroup.inclusion
       (columnRowFixingSubgroup_le subset_rfl Set.subset_union_right))
-    (fun _ ↦ Subtype.ext (by simp)) b).1.2 h₂
+    (fun _ ↦ Subtype.ext (by simp)) b).2 h₂
   rw [← mapTriv_inclusion_comp (columnRowFixingSubgroup_le (R := R) (subset_rfl (a := P ∪ Q))
     (Set.subset_union_right (s := P) (t := Q)))]
   exact epi_comp _ _
@@ -607,8 +580,10 @@ private theorem mapTriv_squareGroup_iff {n m : Type} [Fintype n] [DecidableEq n]
       Epi (mapTriv k (Subgroup.inclusion (squareGroup_le (R := R) h)) b)) ∧
     (Mono (mapTriv k (g.extendGL R) b) ↔
       Mono (mapTriv k (Subgroup.inclusion (squareGroup_le (R := R) h)) b)) :=
-  mapTriv_iff_of_mulEquiv ((g.trans f).extendGLEquivColumnRowFixingSubgroup hg)
-    (f.extendGLEquivColumnRowFixingSubgroup hf) (fun u ↦ Subtype.ext (by simp)) b
+  have hu (u) : f.extendGLEquivColumnRowFixingSubgroup hf (g.extendGL R u) =
+      Subgroup.inclusion (squareGroup_le h)
+        ((g.trans f).extendGLEquivColumnRowFixingSubgroup hg u) := Subtype.ext (by simp)
+  ⟨epi_map_trivial_iff_of_mulEquiv k _ _ hu b, mono_map_trivial_iff_of_mulEquiv k _ _ hu b⟩
 
 /-! ### The induction -/
 
@@ -619,9 +594,9 @@ private theorem isEpiStep_of_forall (hR : HasStableRangeLE R r) (hr : r ≤ e + 
   match b with
   | 0 => exact (isIso_mapTriv_zero _).epi_of_iso
   | 1 =>
-    exact epi_map_one_of_surjective _ _
+    exact epi_map_1_of_surjective _ _
       (abelianizationMap_columnRowFixingSubgroup_insert_surjective ha.1 (by omega))
-      (bijective_toRes _).surjective
+      (bijective_isIntertwiningMap_trivial_toRes k _).surjective
   | q + 2 =>
     have hins : insert a (P ∪ Q) = P ∪ Q := Set.insert_eq_of_mem (.inr ha.1)
     obtain ⟨c, rfl, hc⟩ := exists_isFrameIndex (q := q + 2 + 2) (Q := Q) ha.2 (by
@@ -659,9 +634,10 @@ private theorem mapTriv_one_insert (hR : HasStableRangeLE R r) {T T' : Set ι} {
   have hsurj := abelianizationMap_extendGL_surjective hR g (by omega) (by omega)
   have h := mapTriv_squareGroup_iff (k := k) (R := R) (.subtype (· ∈ Tᶜ)) g Subtype.range_coe hg
     (Set.subset_insert c T) 1
-  exact ⟨h.1.1 (epi_map_one_of_surjective _ _ hsurj (bijective_toRes _).surjective),
-    fun h₁ h₂ ↦ h.2.1 (mono_map_one_of_bijective _ _
-      ⟨abelianizationMap_extendGL_injective hR g (by omega), hsurj⟩ (bijective_toRes _))⟩
+  have hk := bijective_isIntertwiningMap_trivial_toRes (R := k) k (g.extendGL R)
+  exact ⟨h.1.1 (epi_map_1_of_surjective _ _ hsurj hk.surjective),
+    fun h₁ h₂ ↦ h.2.1 (mono_map_1_of_bijective _ _
+      ⟨abelianizationMap_extendGL_injective hR g (by omega), hsurj⟩ hk)⟩
 
 /-- In degree `b ≥ 2`, the inclusion `G^(T∪{a},T) → G^(T,T)` of the stabiliser of `e_a`, `a ∉ T`, is
 onto on homology in the stable range, from the stability statements in lower degree. -/
