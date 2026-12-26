@@ -55,6 +55,9 @@ polylogarithms. In weight one the domain `{z | 1 - z ∈ Complex.slitPlane}` is 
   `t ↦ polylog n (exp (c * t) * z)` has derivative `c * polylog (n - 1) (exp (c * t) * z)`.
 * `TauCeti.Polylog.exists_norm_polylog_ofReal_mul_le`: `‖polylog n (t * z)‖ ≤ C * t` for
   `t ∈ [0, 1]`, uniformly for `z` in a compact subset of the principal domain.
+* `TauCeti.Polylog.exists_norm_polylog_exp_neg_mul_sub_sum_le`: Taylor's formula
+  `polylog n (exp (-u) * w) = ∑ l < k, (-u) ^ l / l! * polylog (n - l) w + O(‖u‖ ^ k)`, uniformly
+  for paths `t ↦ exp (-t * u) * w` in a compact subset of the principal domain.
 * `TauCeti.Polylog.intervalIntegrable_polylog_div`, `TauCeti.Polylog.polylog_eq_integral`, and
   `TauCeti.Polylog.polylog_add_one_eq_integral`: the recursive radial integral on the principal
   domain for all `n : ℤ`.
@@ -72,7 +75,7 @@ polylogarithms. In weight one the domain `{z | 1 - z ∈ Complex.slitPlane}` is 
 public section
 
 open Filter MeasureTheory Metric Set
-open scoped Topology
+open scoped Topology Nat
 
 namespace TauCeti.Polylog
 
@@ -247,6 +250,58 @@ theorem exists_norm_polylog_ofReal_mul_le (n : ℤ) {K : Set ℂ} (hK : IsCompac
       (by simpa using (hasDerivAt_id s).ofReal_comp.mul_const z)).hasDerivWithinAt)
     (fun s hs ↦ hC (s, z) ⟨Ico_subset_Icc_self hs, hz⟩) t ht
   simpa using h
+
+/-- **Taylor's formula for polylogarithms along `u ↦ exp (-u) w`.** If the path
+`t ↦ exp (-t u) w`, `0 ≤ t ≤ 1`, stays in a compact subset `K` of `ℂ ∖ [1, ∞)`, then
+`Li_n(exp (-u) w) = ∑_{l < k} (-u) ^ l / l! Li_{n - l}(w) + O(‖u‖ ^ k)`, where the constant depends
+only on `n`, `k` and `K`. -/
+theorem exists_norm_polylog_exp_neg_mul_sub_sum_le (n : ℤ) (k : ℕ) {K : Set ℂ}
+    (hK : IsCompact K) (hKΩ : K ⊆ {z : ℂ | 1 - z ∈ Complex.slitPlane}) :
+    ∃ C, 0 ≤ C ∧ ∀ u w : ℂ, (∀ t ∈ Icc (0 : ℝ) 1, Complex.exp (-(t * u)) * w ∈ K) →
+      ‖polylog n (Complex.exp (-u) * w) -
+        ∑ l ∈ Finset.range k, (-u) ^ l / l ! * polylog (n - l) w‖ ≤ C * ‖u‖ ^ k := by
+  induction k generalizing n with
+  | zero =>
+    obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn
+      ((analyticOnNhd_polylog n).continuousOn.mono hKΩ)
+    refine ⟨|C|, abs_nonneg C, fun u w huw ↦ ?_⟩
+    simpa using (hC _ (by simpa using huw 1 (by simp))).trans (le_abs_self C)
+  | succ k ih =>
+    obtain ⟨C, hC₀, hC⟩ := ih (n - 1)
+    refine ⟨C, hC₀, fun u w huw ↦ ?_⟩
+    have hderiv (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
+        HasDerivAt (fun t : ℝ ↦ polylog n (Complex.exp (-(t * u)) * w) -
+            ∑ l ∈ Finset.range (k + 1), (-(t * u)) ^ l / l ! * polylog (n - l) w)
+          (-u * (polylog (n - 1) (Complex.exp (-(t * u)) * w) -
+            ∑ l ∈ Finset.range k, (-(t * u)) ^ l / l ! * polylog (n - 1 - l) w)) t := by
+      have hlin : HasDerivAt (fun t : ℝ ↦ -(t * u)) (-u) t := by
+        simpa using ((hasDerivAt_id t).ofReal_comp.mul_const u).fun_neg
+      have h1 := (differentiableAt_polylog n (hKΩ (huw t ht))).hasDerivAt.comp t
+        (hlin.cexp.mul_const w)
+      have h2 (l : ℕ) : HasDerivAt
+          (fun t : ℝ ↦ (-(t * u)) ^ (l + 1) / (l + 1)! * polylog (n - (l + 1 : ℕ)) w)
+          (-u * ((-(t * u)) ^ l / l ! * polylog (n - 1 - l) w)) t := by
+        refine (((hlin.pow (l + 1)).div_const ((l + 1)! : ℂ)).mul_const _).congr_deriv ?_
+        have : ((l : ℂ) + 1) ≠ 0 := by exact_mod_cast l.succ_ne_zero
+        rw [show n - (l + 1 : ℕ) = n - 1 - l by push_cast; ring, Nat.factorial_succ]
+        push_cast
+        field_simp
+      simp only [Finset.sum_range_succ' _ k, pow_zero]
+      refine (h1.fun_sub ((HasDerivAt.fun_sum fun l _ ↦ h2 l).add_const _)).congr_deriv ?_
+      rw [← mul_deriv_polylog n (hKΩ (huw t ht)), mul_sub, Finset.mul_sum]
+      ring
+    have h := norm_image_sub_le_of_norm_deriv_le_segment_01' (C := C * ‖u‖ ^ (k + 1))
+      (fun t ht ↦ (hderiv t ht).hasDerivWithinAt) fun t ht ↦ ?_
+    · simpa [Finset.sum_range_succ', sub_eq_zero] using h
+    · have ht' := Ico_subset_Icc_self ht
+      have hb := hC (t * u) w fun r hr ↦ by
+        simpa [mul_assoc] using huw (r * t) (unitInterval.mul_mem hr ht')
+      have hu : ‖(t : ℂ) * u‖ ≤ ‖u‖ := by
+        rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg ht'.1]
+        exact mul_le_of_le_one_left (norm_nonneg u) ht'.2
+      rw [norm_mul, norm_neg]
+      calc _ ≤ ‖u‖ * (C * ‖u‖ ^ k) := by gcongr; exact hb.trans (by gcongr)
+        _ = _ := by ring
 
 private lemma polylog_sub_one_div_eq_mul_deriv_on_Ioc (n : ℤ) {z : ℂ}
     (hz : 1 - z ∈ Complex.slitPlane) {t : ℝ} (ht : t ∈ Ioc (0 : ℝ) 1) :

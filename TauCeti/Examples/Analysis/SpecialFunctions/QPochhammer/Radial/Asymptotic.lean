@@ -7,7 +7,7 @@ module
 
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.ClosedDisc
-import TauCeti.Analysis.SpecialFunctions.QPochhammer.RadialAsymptotic
+import TauCeti.Analysis.SpecialFunctions.QPochhammer.Radial.Asymptotic
 
 /-!
 # The radial asymptotics of the q-Pochhammer product at `x = -1`
