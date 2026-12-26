@@ -75,6 +75,19 @@ theorem definingHopfIdeal_le_detKernelHopfIdeal :
 noncomputable abbrev detKernelCoordinateHopfAlgebra : _root_.CommHopfAlgCat.{u} R :=
   CommHopfAlgCat.quotient (GeneralLinear.coordinateHopfAlgebra R n) (detKernelHopfIdeal R n q)
 
+/-- The finite-type coordinate Hopf algebra of the determinant kernel of `O(q)`. -/
+noncomputable def finiteTypeDetKernelCoordinateHopfAlgebra : FiniteTypeCommHopfAlgCat R :=
+  FiniteTypeCommHopfAlgCat.quotient
+    (FiniteTypeCommHopfAlgCat.of R (GeneralLinear.coordinateHopfAlgebra R n))
+    (detKernelHopfIdeal R n q)
+
+/-- The finite-type object has the determinant kernel quotient as its underlying algebra. -/
+@[simp]
+theorem finiteTypeDetKernelCoordinateHopfAlgebra_obj :
+    (finiteTypeDetKernelCoordinateHopfAlgebra R n q).obj =
+      detKernelCoordinateHopfAlgebra R n q := by
+  rw [finiteTypeDetKernelCoordinateHopfAlgebra]
+
 /-- **The group scheme `ker(det) ⊆ O(q)`**, the closed subgroup scheme of `GLₙ` of
 determinant-one matrices preserving `q`. -/
 noncomputable abbrev detKernelGroupScheme :=

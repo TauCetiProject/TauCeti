@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Basic
-public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Basic
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.DetKernel
+public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.DetKernel.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transpose
 
 /-!
@@ -174,5 +173,31 @@ theorem groupScheme_eq_constantForm [Invertible (2 : R)] {C : Matrix (Fin n) (Fi
     groupScheme R n q = ConstantForm.groupScheme R n C := by
   unfold groupScheme ConstantForm.groupScheme
   rw [definingHopfIdeal_eq_constantForm q hC]
+
+variable [Invertible (2 : R)] {C : Matrix (Fin n) (Fin n) R}
+
+/-- The determinant-one ideals agree for the quadratic form and its inverse polar matrix. -/
+theorem detKernelHopfIdeal_eq_constantForm
+    (hC : C * LinearMap.BilinForm.toMatrix (Pi.basisFun R (Fin n)) q.polarBilin = 1) :
+    detKernelHopfIdeal R n q = ConstantForm.detKernelHopfIdeal R n C := by
+  rw [detKernelHopfIdeal_def, definingHopfIdeal_eq_constantForm q hC,
+    ConstantForm.detKernelHopfIdeal_def]
+
+/-- Equality as closed subgroups of the same general linear group. -/
+theorem detKernelGroupScheme_eq_constantForm
+    (hC : C * LinearMap.BilinForm.toMatrix (Pi.basisFun R (Fin n)) q.polarBilin = 1) :
+    detKernelGroupScheme R n q = ConstantForm.detKernelGroupScheme R n C := by
+  rw [detKernelGroupScheme, ConstantForm.detKernelGroupScheme,
+    detKernelHopfIdeal_eq_constantForm q hC]
+
+/-- The inverse polar matrix comparison on finite-type coordinate Hopf algebras. -/
+theorem finiteTypeDetKernelCoordinateHopfAlgebra_eq_constantForm
+    (hC : C * LinearMap.BilinForm.toMatrix (Pi.basisFun R (Fin n)) q.polarBilin = 1) :
+    finiteTypeDetKernelCoordinateHopfAlgebra R n q =
+      ConstantForm.finiteTypeDetKernelCoordinateHopfAlgebra R n C := by
+  apply ObjectProperty.FullSubcategory.ext
+  rw [finiteTypeDetKernelCoordinateHopfAlgebra_obj,
+    ConstantForm.finiteTypeDetKernelCoordinateHopfAlgebra_obj, detKernelCoordinateHopfAlgebra,
+    ConstantForm.detKernelCoordinateHopfAlgebra, detKernelHopfIdeal_eq_constantForm q hC]
 
 end TauCeti.QuadraticOrthogonal
