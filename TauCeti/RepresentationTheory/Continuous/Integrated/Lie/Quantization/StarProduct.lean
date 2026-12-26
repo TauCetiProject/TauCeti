@@ -374,7 +374,7 @@ theorem rescaledStarProduct_def (χ : E → ℝ) (h : ℝ) (a b : E → ℂ) (η
 private theorem starProduct_const_left [Nontrivial E] (χ : E → ℝ) (c : ℂ) (b : E → ℂ) :
     starProduct G χ (fun _ ↦ c) b = 0 := by
   ext η
-  simp [starProduct_def, fourier_const]
+  simp [starProduct_def]
 
 /-- **The defining identity of the rescaled star product**: dilating `a ⋆_h b` by `h` gives the
 star product of the dilated symbols, `(a ⋆_h b)_h = a_h ⋆ b_h`. -/
@@ -466,11 +466,11 @@ theorem exists_mem_nhds_quantize_quantize_eq_quantize_rescaledStarProduct :
       simp only [hc]
       exact H π hπ hχ hχ𝒢 hχ' hχχ' a b v
     · simp only [zero_smul, starProduct_const_left, ContRepresentation.quantize_zero_left]
-      simp [ContRepresentation.quantize_def, fourier_const]
+      simp [ContRepresentation.quantize_def]
   · rw [← SchwartzMap.coe_dilate a hh, ← SchwartzMap.coe_dilate b hh]
     exact H π hπ hχ hχ𝒢 hχ' hχχ' _ _ v
 
-/-! ### Vector groups -/
+/-! ### Commutative groups -/
 
 /-- **The rescaled star product of a commutative group is the product.** There is a neighbourhood
 `𝒢` of `0` in the Lie algebra of a commutative Lie group `G` such that for every cutoff `χ`
