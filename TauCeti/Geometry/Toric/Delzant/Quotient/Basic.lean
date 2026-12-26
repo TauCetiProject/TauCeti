@@ -316,6 +316,14 @@ theorem delzantMomentMap_eq_comp_reducedMomentMap (x : delzantLevel i u c) :
   ext t
   simp [Fintype.linearCombination_apply, reducedMomentMap_mk_apply]
 
+/-- The reduced moment map at the class of `z`, evaluated on `β_ℝ ξ = Σ_j ξ_j i(u_j)`, is the moment
+map `⟨μ(z), ξ⟩` of the torus `(ℝ / 2πℤ)^ι`. -/
+theorem reducedMomentMap_mk_linearCombination (x : delzantLevel i u c) (ξ : ι → ℝ) :
+    reducedMomentMap hβ (mk x) (Fintype.linearCombination ℝ (fun j ↦ i (u j)) ξ) =
+      delzantMomentMap c x ξ := by
+  rw [delzantMomentMap_eq_comp_reducedMomentMap hβ x, ContinuousLinearMap.comp_apply,
+    LinearMap.coe_toContinuousLinearMap']
+
 /-- The reduced moment map takes values in the polytope `Δ`. -/
 theorem reducedMomentMap_mem_facetPolyhedron (q : DelzantQuotient i u c) :
     reducedMomentMap hβ q ∈ facetPolyhedron i u c := by
