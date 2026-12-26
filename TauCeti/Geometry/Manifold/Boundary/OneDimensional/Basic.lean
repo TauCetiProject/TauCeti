@@ -72,6 +72,19 @@ Counting the outward ends and the inward ends of all components gives
   one-dimensional manifold has an even number of boundary points.
 * `TauCeti.ModelWithCorners.ncard_eq_ncard_boundary_euclideanHalfSpace_one`: a compact Hausdorff
   one-dimensional manifold with oriented interior has as many outward as inward boundary points.
+* `TauCeti.IsArcIn`: an open preconnected set in a chart whose coordinates lie in a compact
+  interval. Its coordinate API in this file includes `TauCeti.IsArcIn.sInf_pos` and
+  `TauCeti.IsArcIn.coord_pos_of_disjoint_boundary`. The arc-rebasing, homeomorphism and reflection
+  API (`TauCeti.IsArcIn.sInf_sSup`, `TauCeti.IsArcIn.coord_image_eq_Ioo`,
+  `TauCeti.IsArcIn.reflect`) lives in
+  `TauCeti.Geometry.Manifold.Boundary.OneDimensional.Arc`. The generic chart-coordinate lemmas
+  `TauCeti.EuclideanHalfSpace.injOn_coord`, `TauCeti.EuclideanHalfSpace.continuousOn_coord` and
+  `TauCeti.EuclideanHalfSpace.symm_normalRay_coord` live in
+  `TauCeti.Geometry.Manifold.Instances.HalfLine`.
+
+The cut-set machinery (`IsSides`, `CutData`, `nonempty_cutData` and
+`CutData.card_filter_arcOf_eq_two`) is private to this file; the cyclic chart-arc decomposition
+modules import it with `import all`.
 
 ## References
 
@@ -105,19 +118,6 @@ variable {M : Type*} [TopologicalSpace M] {e : OpenPartialHomeomorph M (Euclidea
 private theorem coord_symm_normalRay {s : ℝ} (hs : 0 ≤ s) (h : normalRay s ∈ e.target) :
     (e (e.symm (normalRay s))).val 0 = s := by
   rw [e.right_inv h, normalRay_coe_apply, max_eq_left hs]
-
-/-- A point of a chart domain is recovered from its normal coordinate. -/
-private theorem symm_normalRay_coord {y : M} (hy : y ∈ e.source) :
-    e.symm (normalRay ((e y).val 0)) = y := by
-  rw [normalRay_normalCoord, e.left_inv hy]
-
-private theorem injOn_coord : InjOn (fun y ↦ (e y).val 0) e.source := fun y hy z hz h ↦ by
-  rw [← symm_normalRay_coord hy, ← symm_normalRay_coord hz]
-  exact congrArg (fun s ↦ e.symm (normalRay s)) h
-
-private theorem continuousOn_coord : ContinuousOn (fun y ↦ (e y).val 0) e.source := by
-  have h : Continuous fun t : EuclideanHalfSpace 1 ↦ t.val 0 := by fun_prop
-  exact h.comp_continuousOn e.continuousOn
 
 private theorem continuousOn_symm_normalRay {S : Set ℝ} (h : ∀ s ∈ S, normalRay s ∈ e.target) :
     ContinuousOn (fun s ↦ e.symm (normalRay s)) S :=
@@ -216,11 +216,15 @@ theorem ModelWithCorners.mem_boundary_euclideanHalfSpace_one_iff
   rw [modelWithCornersEuclideanHalfSpace_toFun]
   exact ⟨coord_eq_zero_of_coord_eq_zero hy' hy, coord_eq_zero_of_coord_eq_zero hy hy'⟩
 
+namespace EuclideanHalfSpace
+
 /-- A point of a chart domain which is not a boundary point has positive coordinate. -/
-private theorem coord_pos_of_notMem_boundary {e : OpenPartialHomeomorph M (EuclideanHalfSpace 1)}
+theorem coord_pos_of_notMem_boundary {e : OpenPartialHomeomorph M (EuclideanHalfSpace 1)}
     {y : M} (hy : y ∈ e.source) (h : y ∉ (𝓡∂ 1).boundary M) : 0 < (e y).val 0 :=
   lt_of_le_of_ne (e y).property
     (Ne.symm ((ModelWithCorners.mem_boundary_euclideanHalfSpace_one_iff hy).not.1 h))
+
+end EuclideanHalfSpace
 
 /-- A compact one-dimensional topological manifold has finitely many boundary points: each chart
 domain contains at most one, the point of coordinate zero. -/
@@ -247,7 +251,7 @@ variable {M : Type*} [TopologicalSpace M] {e : OpenPartialHomeomorph M (Euclidea
 
 /-- An *arc in a chart*: an open preconnected nonempty set `K` inside the domain of a chart `e`,
 whose coordinates lie in a compact interval `[α, β]` of coordinates of `e`. -/
-private structure IsArcIn (e : OpenPartialHomeomorph M (EuclideanHalfSpace 1)) (α β : ℝ)
+structure IsArcIn (e : OpenPartialHomeomorph M (EuclideanHalfSpace 1)) (α β : ℝ)
     (K : Set M) : Prop where
   isOpen : IsOpen K
   isPreconnected : IsPreconnected K
@@ -255,18 +259,18 @@ private structure IsArcIn (e : OpenPartialHomeomorph M (EuclideanHalfSpace 1)) (
   target : ∀ s ∈ Icc α β, normalRay s ∈ e.target
   mem : ∀ z ∈ K, z ∈ e.source ∧ (e z).val 0 ∈ Icc α β
 
-private theorem IsArcIn.image_subset_Icc (h : IsArcIn e α β K) :
+theorem IsArcIn.image_subset_Icc (h : IsArcIn e α β K) :
     (fun z ↦ (e z).val 0) '' K ⊆ Icc α β :=
   image_subset_iff.2 fun z hz ↦ (h.mem z hz).2
 
-private theorem IsArcIn.isConnected_image (h : IsArcIn e α β K) :
+theorem IsArcIn.isConnected_image (h : IsArcIn e α β K) :
     IsConnected ((fun z ↦ (e z).val 0) '' K) :=
   ⟨h.nonempty.image _, h.isPreconnected.image _ (continuousOn_coord.mono fun z hz ↦ (h.mem z hz).1)⟩
 
-private theorem IsArcIn.bddBelow (h : IsArcIn e α β K) : BddBelow ((fun z ↦ (e z).val 0) '' K) :=
+theorem IsArcIn.bddBelow (h : IsArcIn e α β K) : BddBelow ((fun z ↦ (e z).val 0) '' K) :=
   ⟨α, fun _ hs ↦ (h.image_subset_Icc hs).1⟩
 
-private theorem IsArcIn.bddAbove (h : IsArcIn e α β K) : BddAbove ((fun z ↦ (e z).val 0) '' K) :=
+theorem IsArcIn.bddAbove (h : IsArcIn e α β K) : BddAbove ((fun z ↦ (e z).val 0) '' K) :=
   ⟨β, fun _ hs ↦ (h.image_subset_Icc hs).2⟩
 
 /-- A point of the chart domain lies in an arc exactly when its coordinate is a coordinate of the
@@ -289,7 +293,7 @@ private theorem IsArcIn.exists_nhds (h : IsArcIn e α β K) {z : M} (hz : z ∈ 
   exact ⟨ε, hε, hεz, fun s hs0 hsz ↦ ⟨_, (hs s hsz).2, coord_symm_normalRay hs0 (hs s hsz).1⟩⟩
 
 /-- The supremum of the coordinates of an arc is not attained. -/
-private theorem IsArcIn.sSup_notMem (h : IsArcIn e α β K) :
+theorem IsArcIn.sSup_notMem (h : IsArcIn e α β K) :
     sSup ((fun z ↦ (e z).val 0) '' K) ∉ (fun z ↦ (e z).val 0) '' K := by
   rintro ⟨z, hz, hzb⟩
   obtain ⟨ε, hε, -, hs⟩ := h.exists_nhds hz
@@ -298,7 +302,7 @@ private theorem IsArcIn.sSup_notMem (h : IsArcIn e α β K) :
   linarith
 
 /-- The infimum of the coordinates of an arc is attained only at the boundary coordinate `0`. -/
-private theorem IsArcIn.sInf_eq_zero_of_mem (h : IsArcIn e α β K)
+theorem IsArcIn.sInf_eq_zero_of_mem (h : IsArcIn e α β K)
     (ha : sInf ((fun z ↦ (e z).val 0) '' K) ∈ (fun z ↦ (e z).val 0) '' K) :
     sInf ((fun z ↦ (e z).val 0) '' K) = 0 := by
   obtain ⟨z, hz, hza⟩ := ha
@@ -310,7 +314,7 @@ private theorem IsArcIn.sInf_eq_zero_of_mem (h : IsArcIn e α β K)
     (by rw [sub_sub_cancel_left, abs_neg, abs_of_pos hε]))
   linarith
 
-private theorem IsArcIn.sInf_lt_sSup (h : IsArcIn e α β K) :
+theorem IsArcIn.sInf_lt_sSup (h : IsArcIn e α β K) :
     sInf ((fun z ↦ (e z).val 0) '' K) < sSup ((fun z ↦ (e z).val 0) '' K) := by
   obtain ⟨z, hz⟩ := h.nonempty
   obtain ⟨ε, hε, -, hs⟩ := h.exists_nhds hz
@@ -332,7 +336,7 @@ private theorem IsArcIn.closure_subset_source [T2Space M] (h : IsArcIn e α β K
 
 /-- A point in the closure of an arc but outside it lies in the chart domain, and its coordinate
 is an endpoint, not attained by the arc, of the interval of coordinates of the arc. -/
-private theorem IsArcIn.coord_of_mem_closure [T2Space M] (h : IsArcIn e α β K) {z : M}
+theorem IsArcIn.coord_of_mem_closure [T2Space M] (h : IsArcIn e α β K) {z : M}
     (hz : z ∈ closure K) (hzK : z ∉ K) :
     z ∈ e.source ∧ (e z).val 0 ∉ (fun z ↦ (e z).val 0) '' K ∧
       ((e z).val 0 = sInf ((fun z ↦ (e z).val 0) '' K) ∨
@@ -349,7 +353,7 @@ private theorem IsArcIn.coord_of_mem_closure [T2Space M] (h : IsArcIn e α β K)
 
 /-- An endpoint of the interval of coordinates of an arc which is not attained by the arc is the
 coordinate of a point in the closure of the arc but outside it. -/
-private theorem IsArcIn.exists_mem_closure (h : IsArcIn e α β K) {c : ℝ}
+theorem IsArcIn.exists_mem_closure (h : IsArcIn e α β K) {c : ℝ}
     (hc : c = sInf ((fun z ↦ (e z).val 0) '' K) ∨ c = sSup ((fun z ↦ (e z).val 0) '' K))
     (hcI : c ∉ (fun z ↦ (e z).val 0) '' K) :
     ∃ z ∈ closure K, z ∉ K ∧ z ∈ e.source ∧ (e z).val 0 = c := by
@@ -367,6 +371,33 @@ private theorem IsArcIn.exists_mem_closure (h : IsArcIn e α β K) {c : ℝ}
   rw [← h.image_symm_normalRay]
   exact (((continuousOn_symm_normalRay h.target) c hcαβ).mono h.image_subset_Icc).mem_closure_image
     hcl
+
+section
+
+variable [ChartedSpace (EuclideanHalfSpace 1) M]
+
+/-- A chart arc avoiding the boundary has strictly positive coordinates. -/
+theorem IsArcIn.coord_pos_of_disjoint_boundary
+    {e : OpenPartialHomeomorph M (EuclideanHalfSpace 1)} {α β : ℝ} {K : Set M}
+    (h : IsArcIn e α β K) (hK : Disjoint K ((𝓡∂ 1).boundary M)) :
+    ∀ z ∈ K, 0 < (e z).val 0 := by
+  intro z hz
+  exact coord_pos_of_notMem_boundary (h.mem z hz).1 (disjoint_left.1 hK hz)
+
+/-- The infimum coordinate of a chart arc whose closure avoids the boundary is positive. -/
+theorem IsArcIn.sInf_pos
+    {e : OpenPartialHomeomorph M (EuclideanHalfSpace 1)} {α β : ℝ} {K : Set M}
+    (h : IsArcIn e α β K) (hK : Disjoint (closure K) ((𝓡∂ 1).boundary M)) :
+    0 < sInf ((fun z ↦ (e z).val 0) '' K) := by
+  by_cases hmem : sInf ((fun z ↦ (e z).val 0) '' K) ∈ (fun z ↦ (e z).val 0) '' K
+  · obtain ⟨z, hz, hzc⟩ := hmem
+    rw [← hzc]
+    exact h.coord_pos_of_disjoint_boundary (hK.mono_left subset_closure) z hz
+  · obtain ⟨z, hzcl, -, hzsrc, hzc⟩ := h.exists_mem_closure (Or.inl rfl) hmem
+    rw [← hzc]
+    exact coord_pos_of_notMem_boundary hzsrc (disjoint_left.1 hK hzcl)
+
+end
 
 /-- A preconnected set meeting the open coordinate interval `|s - t| < δ` of a chart, and avoiding
 the points of coordinate `t ± δ`, lies in that interval. -/
@@ -553,9 +584,13 @@ private theorem exists_isSides [T1Space M] {P : Set M} (hP : P.Finite) {p : M}
 charts, and two sides `J p true`, `J p false` of every point `p ∈ P`. -/
 private structure CutData (M : Type*) [TopologicalSpace M]
     [ChartedSpace (EuclideanHalfSpace 1) M] where
+  /-- The finite cut set. -/
   P : Set M
+  /-- The two sides of each cut point. -/
   J : M → Bool → Set M
+  /-- An open neighbourhood of each cut point, covered away from that point by its two sides. -/
   N : M → Set M
+  /-- The chosen point on each side of a cut point. -/
   q : M → Bool → M
   finite : P.Finite
   disjoint : Disjoint P ((𝓡∂ 1).boundary M)
@@ -563,6 +598,8 @@ private structure CutData (M : Type*) [TopologicalSpace M]
     IsArcIn e α β (connectedComponentIn Pᶜ y)
   sides : ∀ p ∈ P, IsSides P p (J p) (N p) (q p)
 
+/-- Every compact Hausdorff one-dimensional manifold admits cut data: a finite cut set whose
+complementary components are chart arcs, with two sides at each cut point. -/
 private theorem nonempty_cutData [CompactSpace M] [T2Space M] : Nonempty (CutData M) := by
   obtain ⟨P, hP, hPB, hParc⟩ := exists_cutSet (M := M)
   have hsides : ∀ p, ∃ J N q, p ∈ P → IsSides P p J N q := fun p ↦ by
@@ -579,17 +616,31 @@ private theorem nonempty_cutData [CompactSpace M] [T2Space M] : Nonempty (CutDat
 
 /-- The point from which an element of `P × Bool ⊕ ∂M` starts: the chosen point on a side of a
 point of `P`, or a boundary point itself. -/
-private def CutData.base (D : CutData M) : M × Bool ⊕ M → M := Sum.elim (fun pb ↦ D.q pb.1 pb.2) id
+private def CutData.base (D : CutData M) : M × Bool ⊕ M → M :=
+  Sum.elim (fun pb ↦ D.q pb.1 pb.2) id
+
+@[simp]
+private lemma CutData.base_inl (D : CutData M) (p : M) (c : Bool) :
+    D.base (.inl (p, c)) = D.q p c := rfl
+
+@[simp]
+private lemma CutData.base_inr (D : CutData M) (y : M) : D.base (.inr y) = y := rfl
 
 /-- The arc of an element of `P × Bool ⊕ ∂M`: the component of the complement of `P` containing
 its base point. -/
 private def CutData.arcOf (D : CutData M) (ω : M × Bool ⊕ M) : Set M :=
   connectedComponentIn D.Pᶜ (D.base ω)
 
+private lemma CutData.arcOf_def (D : CutData M) (ω : M × Bool ⊕ M) :
+    D.arcOf ω = connectedComponentIn D.Pᶜ (D.base ω) := rfl
+
 /-- The ends counted by the argument: the two sides of each point of `P`, and the points of a
 finite set `B` of boundary points. -/
 private def CutData.ends (D : CutData M) (B : Finset M) : Finset (M × Bool ⊕ M) :=
   (D.finite.toFinset ×ˢ (Finset.univ : Finset Bool)).disjSum B
+
+private lemma CutData.ends_def (D : CutData M) (B : Finset M) :
+    D.ends B = (D.finite.toFinset ×ˢ (Finset.univ : Finset Bool)).disjSum B := rfl
 
 /-- The side of a point of `P` lies in the arc of its chosen point. -/
 private theorem CutData.J_subset_arcOf (D : CutData M) {p : M} (hp : p ∈ D.P) (c : Bool) :
@@ -795,7 +846,7 @@ theorem ModelWithCorners.even_ncard_boundary_euclideanHalfSpace_one [CompactSpac
     obtain ⟨ω₀, hω₀, rfl⟩ := Finset.mem_image.1 hK
     exact D.card_filter_arcOf_eq_two hB hω₀
   have hΩ : Ω.card = D.finite.toFinset.card * 2 + hB.toFinset.card := by
-    simp [Ω, CutData.ends, Finset.card_disjSum, Finset.card_product]
+    simp [Ω, CutData.ends_def, Finset.card_disjSum, Finset.card_product]
   rw [ncard_eq_toFinset_card _ hB]
   exact ⟨(Ω.image D.arcOf).card - D.finite.toFinset.card, by omega⟩
 
