@@ -7,8 +7,10 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Automorphism.Rigidity
 public import Mathlib.Data.Fintype.Perm
+import Mathlib.FieldTheory.Finite.GaloisField
 import TauCeti.FieldTheory.FunctionField.Place.BoundedDegree
 import TauCeti.FieldTheory.FunctionField.Place.Existence
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Inertia
 
 /-!
 # Finite automorphism groups from invariant places
@@ -26,8 +28,11 @@ automorphisms fixing each of these places and acting trivially on its residue fi
 subgroup of finite index, and rigidity at places of any degree
 (`TauCeti.eq_one_of_degree_lt_sum_degree`) shows that this subgroup is trivial once `r` is large.
 Hence **a function field over a finite field has finitely many automorphisms, in every genus and
-every characteristic** (`TauCeti.finite_algEquiv_of_finite`). In genus at least two this is the
-finite-field case of the finiteness theorem over perfect fields.
+every characteristic** (`TauCeti.finite_algEquiv_of_finite`); the constants need not be exact,
+since the full constant field is finite. In genus at least two,
+`TauCeti.finite_algEquiv_of_two_le_genus_of_perfectField_of_ringChar_eq_zero_or_ge` covers perfect
+fields only in characteristic zero or large characteristic, while this theorem has no restriction
+on the characteristic.
 
 ## Main results
 
@@ -139,13 +144,11 @@ theorem card_algEquiv_le_factorial_of_invariant_rational_places (hF : IsFunction
 
 /-! ### Finite constant fields -/
 
-/-- **Over a finite constant field a function field has only finitely many automorphisms**: if
-`k` is finite and exact in `F`, then `Aut(F / k)` is finite, in every genus and every
-characteristic. The automorphisms fixing each place of degree at most `r` and acting trivially
-on its finite residue field have finite index, and are trivial for `r` large by
-`TauCeti.eq_one_of_smul_eq_of_mul_degree_lt_sum_degree`. -/
-theorem finite_algEquiv_of_finite [Finite k] (hF : IsFunctionField k F)
-    (hex : IsIntegrallyClosedIn k F) : Finite (F ≃ₐ[k] F) := by
+/-- The case of `TauCeti.finite_algEquiv_of_finite` with exact constants: the automorphisms fixing
+each place of degree at most `r` and acting trivially on its finite residue field have finite
+index, and are trivial for `r` large by rigidity at a fixed place. -/
+private theorem finite_algEquiv_of_finite_of_isIntegrallyClosedIn [Finite k]
+    (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F) : Finite (F ≃ₐ[k] F) := by
   classical
   have := Place.infinite hF
   obtain ⟨P₀⟩ : Nonempty (Place k F) := inferInstance
@@ -171,9 +174,8 @@ theorem finite_algEquiv_of_finite [Finite k] (hF : IsFunctionField k F)
     refine (Subgroup.eq_bot_iff_forall _).mpr fun σ hσ ↦ ?_
     have hσ' (P) (hP : P ∈ S) := Subgroup.mem_iInf.mp (Subgroup.mem_iInf.mp hσ P) hP
     have hσP₀ : σ • P₀ = P₀ := by
-      obtain ⟨g, -, hg⟩ := hσ' P₀ hP₀
-      rw [← MulAction.mem_stabilizer_iff, Place.stabilizer_eq_decompositionSubgroup, ← hg]
-      exact g.property
+      rw [← MulAction.mem_stabilizer_iff, Place.stabilizer_eq_decompositionSubgroup]
+      exact ((ValuationSubring.mem_map_inertiaSubgroup_iff _).mp (hσ' P₀ hP₀)).1
     refine eq_one_of_smul_eq_of_mul_degree_lt_sum_degree hF hex hσP₀ (T := S.erase P₀)
       (fun Q hQ ↦ ⟨Finset.ne_of_mem_erase hQ, fun z hz ↦
         Q.valuation_apply_sub_lt_one_of_mem_map_inertiaSubgroup
@@ -188,5 +190,20 @@ theorem finite_algEquiv_of_finite [Finite k] (hF : IsFunctionField k F)
           exact_mod_cast Q.one_le_degree_of_isFunctionField hF
   rw [hbot] at hH
   exact Subgroup.finiteIndex_bot_iff.mp hH
+
+/-- **Over a finite constant field a function field has only finitely many automorphisms**: if
+`k` is finite, then `Aut(F / k)` is finite, in every genus and every characteristic. -/
+theorem finite_algEquiv_of_finite [Finite k] (hF : IsFunctionField k F) :
+    Finite (F ≃ₐ[k] F) := by
+  -- Pass to the full constant field `E`, which is finite and exact in `F`.
+  set E := algebraicClosure k F
+  have := hF.finiteDimensional_algebraicClosure
+  have : Finite E := Module.finite_of_finite k
+  -- Restriction to `E` has finite image, and its kernel is `Aut(F / E)`.
+  have : Finite (F ≃ₐ[E] F) :=
+    finite_algEquiv_of_finite_of_isIntegrallyClosedIn hF.algebraicClosure inferInstance
+  refine (AlgEquiv.restrictNormalHom (F := k) E).finite_iff_finite_ker_range.mpr ⟨?_, inferInstance⟩
+  rw [IntermediateField.restrictNormalHom_ker]
+  exact .of_equiv _ (IntermediateField.fixingSubgroupEquiv E).toEquiv.symm
 
 end TauCeti

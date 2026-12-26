@@ -37,8 +37,8 @@ fixes.
 * `TauCeti.mem_riemannRochSpace_smul_iff` and `TauCeti.riemannRochSpace_map_smul`: `σ` carries
   `L(D)` onto `L(σ • D)`, pointwise and as a submodule;
 * `TauCeti.apply_eq_self_of_mem_riemannRochSpace_of_degree_lt_sum`: an automorphism acting
-  trivially on the residues at places of total degree larger than the degree of a fixed divisor
-  acts trivially on its Riemann–Roch space;
+  trivially on the residues at places outside the support of a fixed divisor, of total degree
+  larger than its degree, acts trivially on its Riemann–Roch space;
 * `TauCeti.Divisor.dim_smul`: `ℓ(σ • D) = ℓ(D)`;
 * `TauCeti.Divisor.pow_mul_apply_mem_riemannRochSpace_nsmul`: for `D' = σ • D - div u`,
   `uⁿ σ(f) ∈ L(nD')` for `f ∈ L(nD)`.

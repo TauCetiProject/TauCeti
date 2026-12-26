@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Automorphism
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
 import TauCeti.FieldTheory.FunctionField.Consequences.LinearSystem.Generation
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 
 /-!
 # Rigidity of automorphisms of a function field
@@ -29,8 +30,8 @@ fields are finite, which is how the general form proves finiteness of `Aut(F / k
 ## Main results
 
 * `TauCeti.eq_one_of_degree_lt_sum_degree`: an automorphism fixing a divisor `D` with
-  `deg D ≥ 2g + 1` and acting trivially on the residues at places of total degree larger than
-  `deg D` is the identity.
+  `deg D ≥ 2g + 1` and acting trivially on the residues at places outside the support of `D` of
+  total degree larger than `deg D` is the identity.
 * `TauCeti.eq_one_of_smul_eq_of_mul_degree_lt_sum_degree`: the case `D = (2g + 1) P` for a place
   `P` fixed by the automorphism.
 * `TauCeti.eq_one_of_two_mul_genus_add_three_le_card`: an automorphism of `F / k` fixing at
@@ -67,21 +68,11 @@ theorem eq_one_of_degree_lt_sum_degree (hF : IsFunctionField k F)
     (hex : IsIntegrallyClosedIn k F) {σ : F ≃ₐ[k] F} {D : Divisor k F} (hD : σ • D = D)
     (hgD : 2 * (genus k F : ℤ) + 1 ≤ Divisor.degree D) {T : Finset (Place k F)}
     (hT : ∀ Q ∈ T, (∀ z ∈ Q.integers, Q.valuation (σ z - z) < 1) ∧ D.coeff Q = 0)
-    (hdeg : Divisor.degree D < ∑ Q ∈ T, (Q.degree : ℤ)) : σ = 1 := by
+    (hdeg : Divisor.degree D < ∑ Q ∈ T, (Q.degree : ℤ)) : σ = 1 :=
   -- `σ` fixes `L(D)` pointwise, and `L(D)` generates `F` over `k`.
-  have hle : IntermediateField.adjoin k (riemannRochSpace D : Set F) ≤
-      IntermediateField.fixedField (Subgroup.zpowers σ) := by
-    refine IntermediateField.adjoin_le_iff.mpr fun z hz ↦ ?_
-    have hσz : σ z = z := apply_eq_self_of_mem_riemannRochSpace_of_degree_lt_sum hF hD hT hdeg hz
-    rw [SetLike.mem_coe, IntermediateField.mem_fixedField_iff]
-    intro τ hτ
-    have hst : Subgroup.zpowers σ ≤ MulAction.stabilizer (F ≃ₐ[k] F) z :=
-      Subgroup.zpowers_le.mpr (by rwa [MulAction.mem_stabilizer_iff, AlgEquiv.smul_def])
-    simpa only [MulAction.mem_stabilizer_iff, AlgEquiv.smul_def] using hst hτ
-  rw [Divisor.adjoin_riemannRochSpace_eq_top hF hex hgD, top_le_iff] at hle
-  ext z
-  have hz : z ∈ IntermediateField.fixedField (Subgroup.zpowers σ) := hle ▸ trivial
-  exact (IntermediateField.mem_fixedField_iff _ z).mp hz σ (Subgroup.mem_zpowers σ)
+  IntermediateField.algEquiv_eq_one_of_adjoin_eq_top
+    (Divisor.adjoin_riemannRochSpace_eq_top hF hex hgD) fun _ hz ↦
+      apply_eq_self_of_mem_riemannRochSpace_of_degree_lt_sum hF hD hT hdeg hz
 
 /-- **Rigidity at a fixed place**: over an exact constant field, an automorphism `σ` of `F / k`
 fixing a place `P` and acting trivially on the residues at a finite set `T` of other places is
