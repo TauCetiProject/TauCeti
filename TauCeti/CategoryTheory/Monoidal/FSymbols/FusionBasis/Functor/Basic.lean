@@ -13,6 +13,8 @@ public import TauCeti.CategoryTheory.Monoidal.Linear
 
 A fully faithful linear monoidal functor carries a fusion basis, including its
 chosen unit identification and both normalized unit channels, to its image family.
+The construction is functorial in the functor (`map_id` and `map_map`) and commutes with transport
+along isomorphisms of the family (`map_congrIso`).
 -/
 
 public section
@@ -20,7 +22,7 @@ noncomputable section
 open CategoryTheory CategoryTheory.MonoidalCategory
 open scoped MonoidalCategory
 namespace TauCeti.FusionBasis
-universe u v w u' v' z
+universe u v w u' v' u'' v'' z
 variable {ι : Type u}
   {R : Type v} [CommSemiring R] {N : FusionRules ι}
   {C : Type w} [Category.{z} C] [Preadditive C] [Linear R C] [MonoidalCategory C]
@@ -66,5 +68,35 @@ theorem map_unitIso_hom :
 theorem map_unitIso_inv :
     (φ.map F).unitIso.inv = F.map φ.unitIso.inv ≫ Functor.OplaxMonoidal.η F := by
   simp only [map, Iso.trans_inv, Functor.Monoidal.εIso_inv, Functor.mapIso_inv]
+
+/-- Transport along the identity functor does nothing. -/
+@[simp]
+theorem map_id : φ.map (𝟭 C) = φ := by
+  refine FusionBasis.ext (Iso.ext ?_) (funext fun a ↦ funext fun b ↦ funext fun c ↦
+    Module.Basis.eq_of_apply_eq fun i ↦ ?_)
+  · exact (φ.map_unitIso_hom _).trans (Category.id_comp _)
+  · exact (φ.map_basis _ a b c i).trans (Category.id_comp _)
+
+/-- Transport along `F` and then along `G` is transport along `F ⋙ G`. -/
+theorem map_map {E : Type u''} [Category.{v''} E] [Preadditive E] [Linear R E]
+    [MonoidalCategory E] (G : D ⥤ E) [G.Additive] [G.Linear R] [G.Full] [G.Faithful]
+    [G.Monoidal] :
+    (φ.map F).map G = φ.map (F ⋙ G) := by
+  refine FusionBasis.ext (Iso.ext ?_) (funext fun a ↦ funext fun b ↦ funext fun c ↦
+    Module.Basis.eq_of_apply_eq fun i ↦ ?_)
+  · simp only [map_unitIso_hom, Functor.LaxMonoidal.comp_ε, Functor.comp_map, G.map_comp,
+      Category.assoc]
+  · simp only [map_basis, Functor.LaxMonoidal.comp_μ, Functor.comp_map, G.map_comp,
+      Category.assoc, Functor.comp_obj]
+
+/-- Transport along a functor commutes with transport along isomorphisms of the family. -/
+theorem map_congrIso {T : ι → C} (e : ∀ a, S a ≅ T a) :
+    (φ.congrIso e).map F = (φ.map F).congrIso fun a ↦ F.mapIso (e a) := by
+  refine FusionBasis.ext (Iso.ext ?_) (funext fun a ↦ funext fun b ↦ funext fun c ↦
+    Module.Basis.eq_of_apply_eq fun i ↦ ?_)
+  · simp only [map_unitIso_hom, congrIso_unitIso, Iso.trans_hom, F.map_comp, Category.assoc,
+      Functor.mapIso_hom]
+  · simp only [map_basis, congrIso_basis, F.map_comp, Functor.mapIso_hom, Functor.mapIso_inv,
+      Functor.LaxMonoidal.μ_natural_assoc, Category.assoc]
 
 end TauCeti.FusionBasis

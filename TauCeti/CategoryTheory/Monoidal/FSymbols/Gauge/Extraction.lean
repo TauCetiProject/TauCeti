@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Extraction
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.FusionBasis.Comap
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge.Basic
+public import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge.Relabeling
 import TauCeti.LinearAlgebra.Matrix.Kronecker.BlockDiagonal
 import TauCeti.LinearAlgebra.Matrix.Module
 
@@ -37,6 +38,8 @@ unit, because changing it amounts to an automorphism of the family.
 * `TauCeti.FusionBasis.smul_basis`: the basis vectors of `g • φ`.
 * `TauCeti.FusionBasis.congrIso_smul`: the action commutes with transport along isomorphisms of
   the family.
+* `TauCeti.FusionBasis.comap_smul`: relabeling is equivariant, with the gauge transported along the
+  inverse of the relabeling.
 * `TauCeti.FusionBasis.smul_left`, `TauCeti.FusionBasis.smul_right`: the left and right families
   of `g • φ` are obtained from those of `φ` by the block Kronecker matrices
   `TauCeti.FusionRules.gaugeGroup.left` and `TauCeti.FusionRules.gaugeGroup.right`.
@@ -124,6 +127,21 @@ theorem congrIso_smul {T : ι → C} (e : ∀ a, S a ≅ T a) :
     Basis.eq_of_apply_eq fun i ↦ ?_)
   simp only [congrIso_basis, smul_basis, Preadditive.sum_comp, Preadditive.comp_sum,
     Linear.smul_comp, Linear.comp_smul]
+
+/-- Relabeling a fusion basis changed by a gauge: the gauge is transported along `σ⁻¹`. -/
+theorem comap_smul {ι' : Type u'} {N' : FusionRules ι'} (σ : N'.Equiv N) (g : N.gaugeGroup R) :
+    (g • φ).comap σ = FusionRules.gaugeGroup.reindex σ.symm g • φ.comap σ := by
+  refine FusionBasis.ext (by simp only [comap_unitIso, smul_unitIso])
+    (funext fun a ↦ funext fun b ↦ funext fun c ↦ Module.Basis.eq_of_apply_eq fun i ↦ ?_)
+  -- The matrices of the transported gauge are indexed through `σ.symm.symm`, which is `σ`.
+  have h (τ : N'.Equiv N) (hτ : τ = σ) (i') : (g.val (τ a) (τ b) (τ c)).val
+      (τ.finCongr a b c i) (τ.finCongr a b c i') =
+        (g.val (σ a) (σ b) (σ c)).val (σ.finCongr a b c i) (σ.finCongr a b c i') := by
+    subst hτ; rfl
+  rw [comap_basis, smul_basis, smul_basis, ← (σ.finCongr a b c).sum_comp]
+  refine Finset.sum_congr rfl fun i' _ ↦ ?_
+  rw [comap_basis, FusionRules.gaugeGroup.reindex_val, Matrix.submatrix_apply,
+    h _ (FusionRules.Equiv.symm_symm σ)]
 
 section Families
 

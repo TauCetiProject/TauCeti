@@ -24,6 +24,8 @@ relabeled F-symbols.
 ## Main results
 
 * `TauCeti.FusionBasis.comap_refl` and `TauCeti.FusionBasis.comap_comap`: functoriality.
+* `TauCeti.FusionBasis.comap_congrIso`: relabeling commutes with transport along isomorphisms of
+  the family.
 * `TauCeti.FusionBasis.comap_fSymbols`: extraction of F-symbols commutes with relabeling.
 
 ## References
@@ -124,6 +126,17 @@ theorem comap_comap {ι'' : Type u'''} {N'' : FusionRules ι''} (τ : N''.Equiv 
     refine φ.basis_eq_of_eq (FusionRules.Equiv.trans_apply τ σ a)
       (FusionRules.Equiv.trans_apply τ σ b) (FusionRules.Equiv.trans_apply τ σ c) ?_
     simp only [FusionRules.Equiv.coe_finCongr]
+
+/-- Relabeling commutes with transport along isomorphisms of the family. -/
+theorem comap_congrIso {T : ι' → C} (e : ∀ a, S a ≅ T a) :
+    (φ.congrIso e).comap σ = (φ.comap σ).congrIso fun a ↦ e (σ a) := by
+  refine FusionBasis.ext (Iso.ext ?_) (funext fun a ↦ funext fun b ↦ funext fun c ↦
+    Module.Basis.eq_of_apply_eq fun i ↦ ?_)
+  · have h {x y : ι'} (hxy : x = y) : (e x).hom ≫ eqToHom (congrArg T hxy) =
+        eqToHom (congrArg S hxy) ≫ (e y).hom := by subst hxy; simp
+    simp only [congrIso_unitIso, comap_unitIso, Iso.trans_hom, Category.assoc, eqToIso.hom,
+      h σ.map_unit.symm]
+  · simp only [congrIso_basis, comap_basis]
 
 /-- The left family of a relabeled fusion basis. -/
 theorem comap_left (a b c d : ι) (x : N.Left a b c d) :
