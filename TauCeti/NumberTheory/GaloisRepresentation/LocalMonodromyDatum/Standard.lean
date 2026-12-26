@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.GaloisRepresentation.LocalMonodromyDatum
 public import TauCeti.NumberTheory.LocalField.Tame.Coordinate
-public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Generator
+public import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 import TauCeti.FieldTheory.Finite.Card
 
@@ -122,8 +122,10 @@ def standard : LocalMonodromyDatum ℓ (Field.absoluteGaloisGroup K) where
     rw [TauCeti.FiniteField.natCard_eq_ringChar_pow_log 𝓀[K]]
     exact hℓ.symm.pow_left _
   frobClass := ((unramifiedQuotientEquivZHat K).symm zHat.gen)⁻¹
+  -- Composing the identification with `ℤ̂` with inversion sends the class to the generator.
   exists_continuousMulEquiv_zHat :=
-    (unramifiedQuotientEquivZHat K).exists_apply_inv_symm_gen_eq_gen
+    open scoped IsMulCommutative in
+    ⟨(unramifiedQuotientEquivZHat K).trans (ContinuousMulEquiv.inv zHat), by simp⟩
   tame_conj Φ hΦ σ := by
     -- `Φ⁻¹` is an arithmetic Frobenius lift, and conjugating `Φ σ Φ⁻¹` back by it multiplies the
     -- tame coordinate by `q`.
