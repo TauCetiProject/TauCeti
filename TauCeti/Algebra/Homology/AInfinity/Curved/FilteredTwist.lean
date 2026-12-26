@@ -28,7 +28,10 @@ For an element `b` of degree one and positive energy `ε`, the deformed suspende
 `D^b (x₁ ⋯ xₙ) = ∑_{k₀, …, kₙ} D (b^{k₀} x₁ b^{k₁} ⋯ xₙ b^{kₙ})`
 
 is an infinite but convergent sum: the terms with `t` inserted copies of `b` have energy at least
-`t ε` more than the word (`TauCeti.CurvedAInfinityAlgebra.filteredTwistTaylor`). The deformed
+`t ε` more than the word (`TauCeti.CurvedAInfinityAlgebra.filteredTwistTaylor`). The same kind of
+insertion series, for a bare family of multilinear operations and indexed by the slots holding the
+inputs rather than by the number of inserted copies of `b`, is `TauCeti.deformedOperation`; here
+the series is a linear map on tensor words, the form the bar construction needs. The deformed
 operations again satisfy the curved Stasheff identities
 (`TauCeti.CurvedAInfinityAlgebra.filteredTwist`), and the deformed curvature is the convergent
 series
@@ -116,8 +119,7 @@ structure IsEnergyFiltered (F : ℝ → Submodule R A) : Prop where
   isHomogeneous_m (n : ℕ) : (𝒜.m n).IsHomogeneous (fun _ ↦ F) F 0
   /-- The filtration is by graded submodules: the homogeneous components of an element of
   energy at least `c` have energy at least `c`. -/
-  decompose_mem {c : ℝ} {x : A} (hx : x ∈ F c) (p : ℤ) :
-    (DirectSum.decompose 𝒜.grading.piece x p : A) ∈ F c
+  isHomogeneous (c : ℝ) : DirectSum.SetLike.IsHomogeneous 𝒜.grading.piece (F c)
 
 namespace IsEnergyFiltered
 
@@ -139,7 +141,7 @@ theorem koszulTwist_mem (q : ℤ) {c : ℝ} {x : A} (hx : x ∈ F c) :
   rw [← DirectSum.sum_support_decompose 𝒜.grading.piece x, map_sum]
   refine Submodule.sum_mem _ fun p _ ↦ ?_
   rw [𝒜.grading.koszulTwist_apply_of_mem (DirectSum.decompose 𝒜.grading.piece x p).property q]
-  exact Submodule.smul_mem _ _ (h.decompose_mem hx p)
+  exact Submodule.smul_mem _ _ (h.isHomogeneous c p hx)
 
 /-- The Koszul twists of the shifted gradings preserve the filtration. -/
 theorem shift_koszulTwist_mem (s q : ℤ) {c : ℝ} {x : A} (hx : x ∈ F c) :
@@ -147,30 +149,18 @@ theorem shift_koszulTwist_mem (s q : ℤ) {c : ℝ} {x : A} (hx : x ∈ F c) :
   rw [InternalGrading.koszulTwist_shift, LinearMap.smul_apply]
   exact Submodule.smul_mem _ _ (h.koszulTwist_mem q hx)
 
-/-- An additive map sending each member of the filtration into itself is continuous. -/
-private theorem continuous_of_forall_mem [IsTopologicalAddGroup A] (f : A →+ A)
-    (hf : ∀ c x, x ∈ F c → f x ∈ F c) : Continuous f := by
-  refine continuous_of_continuousAt_zero f ?_
-  rw [ContinuousAt, map_zero]
-  exact (h.isEnergyFiltration.hasBasis_nhds_zero.tendsto_iff
-    h.isEnergyFiltration.hasBasis_nhds_zero).2 fun c _ ↦ ⟨c, trivial, fun x hx ↦ hf c x hx⟩
-
-/-- Scalar multiplication by a fixed scalar is continuous. -/
-theorem continuous_const_smul [IsTopologicalAddGroup A] (r : R) : Continuous fun x : A ↦ r • x :=
-  h.continuous_of_forall_mem (DistribSMul.toAddMonoidHom A r)
-    fun _ _ hx ↦ Submodule.smul_mem _ r hx
-
 /-- The homogeneous pieces are closed. -/
 theorem isClosed_piece [IsTopologicalAddGroup A] [T1Space A] (p : ℤ) :
     IsClosed (𝒜.grading.piece p : Set A) := by
   -- The piece is where the projection to it agrees with the identity.
-  set π : A →+ A := (𝒜.grading.piece p).subtype.toAddMonoidHom.comp
-    ((DFinsupp.evalAddMonoidHom p).comp
-      (DirectSum.decomposeAddEquiv 𝒜.grading.piece).toAddMonoidHom)
-  have hπx (x : A) : π x = (DirectSum.decompose 𝒜.grading.piece x p : A) := (rfl)
-  have hcont : Continuous π := h.continuous_of_forall_mem π fun c x hx ↦ by
-    rw [hπx]
-    exact h.decompose_mem hx p
+  set π : A →+ A := AddMonoidHom.mk' (fun x ↦ (DirectSum.decompose 𝒜.grading.piece x p : A))
+    fun x y ↦ by rw [DirectSum.decompose_add, DirectSum.add_apply, Submodule.coe_add]
+  have hπx (x : A) : π x = (DirectSum.decompose 𝒜.grading.piece x p : A) :=
+    congr_fun (AddMonoidHom.mk'_apply ..) x
+  have hcont : Continuous π :=
+    h.isEnergyFiltration.continuous_of_forall_mem h.isEnergyFiltration π fun c x hx ↦ by
+      rw [hπx]
+      exact h.isHomogeneous c p hx
   have hset : (𝒜.grading.piece p : Set A) = (fun x ↦ x - π x) ⁻¹' {0} := by
     ext x
     simp only [SetLike.mem_coe, Set.mem_preimage, Set.mem_singleton_iff, sub_eq_zero, hπx]
@@ -289,7 +279,7 @@ noncomputable def filteredTwistTaylor : TensorWords R A →ₗ[R] A where
     simp only [map_add]
     exact (h.summable_insertionTaylor hε hbε u).tsum_add (h.summable_insertionTaylor hε hbε v)
   map_smul' r w := by
-    have : ContinuousConstSMul R A := ⟨h.continuous_const_smul⟩
+    have := h.isEnergyFiltration.continuousConstSMul
     simp only [map_smul, RingHom.id_apply]
     exact (h.summable_insertionTaylor hε hbε w).tsum_const_smul r
 
@@ -488,9 +478,9 @@ theorem isEnergyFiltered_filteredTwist (hb : b ∈ 𝒜.grading.piece 1) :
     rw [filteredTwist_m_apply, add_zero]
     exact filteredTwistTaylor_mem h hε hbε
       (of_tprod_mem_energyFiltration (fun i ↦ h.koszulTwist_mem _ (hx i)) le_rfl)
-  decompose_mem hx p := by
+  isHomogeneous c := by
     rw [filteredTwist_grading]
-    exact h.decompose_mem hx p
+    exact h.isHomogeneous c
 
 /-- **The deformation reduces to `𝒜` at energy zero**: on inputs of energies at least `eᵢ`, the
 deformed and the original operations differ by an element of energy at least `∑ eᵢ + ε`. -/

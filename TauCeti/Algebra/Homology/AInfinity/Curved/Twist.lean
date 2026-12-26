@@ -40,8 +40,9 @@ does in the uncurved case. An **insertion bound** for `b` is a number `T` such t
 sum of the terms with fewer than `T` insertions. Every curved algebra whose operations vanish above
 some arity, in particular every curved differential graded algebra, admits an insertion bound for
 every element (`TauCeti.CurvedAInfinityAlgebra.isInsertionBound_of_m_eq_zero`). The complete
-filtered setting, where the sum converges without being finite, is the one of
-`TauCeti.deformedOperation`; this file does not treat it.
+filtered setting, where the sum converges without being finite, is treated in
+`TauCeti/Algebra/Homology/AInfinity/Curved/FilteredTwist.lean`
+(`TauCeti.CurvedAInfinityAlgebra.filteredTwist`).
 
 The proof does not expand the curved Stasheff identities. Writing `Insₜ` for the insertion of `t`
 copies of `b` into tensor words, the coderivation `Eᵥ` with Taylor map `D ∘ Insᵥ`, constant
