@@ -431,16 +431,9 @@ private theorem eventually_stepMap_snd_eq_contactScatter (hε : 0 ≤ ε) (hR : 
 private theorem isContactMatching_stepMap (hε : 0 ≤ ε) (hR : 0 ≤ R)
     (hρ : ENNReal.ofReal (ε + 4 * R * δ) < radius d X)
     (hZ : Z ∈ shortTimeSet (X := X) d ε δ R N) (ht : t ∈ Icc 0 δ) :
-    IsContactMatching ε (stepMap d ε (ε + 2 * R * δ) t Z) := by
-  have hnear {i j : Fin N} (h : s(i, j) ∈ contactPairs ε (stepMap d ε (ε + 2 * R * δ) t Z)) :
-      dist (Z i).1 (Z j).1 ≤ ε + 2 * R * δ :=
+    IsContactMatching ε (stepMap d ε (ε + 2 * R * δ) t Z) :=
+  isContactMatching_of_dist_le_of_mem_shortTimeSet hZ fun _ _ h ↦
     dist_le_of_dist_stepMap_le hε hR hρ hZ ht (mk_mem_contactPairs.1 h).2.le
-  rw [isContactMatching_iff]
-  intro p hp q hq hpq i hip hiq
-  obtain ⟨j, rfl⟩ := hip
-  obtain ⟨k, rfl⟩ := hiq
-  exact hpq (by rw [eq_of_dist_le_of_mem_shortTimeSet hZ (mk_mem_contactPairs.1 hp).1
-    (mk_mem_contactPairs.1 hq).1 (hnear hp) (hnear hq)])
 
 /-- The velocities under the step map change only at the collision times of the near pairs. -/
 private theorem exists_stepMap_snd_eq (ε r δ : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :

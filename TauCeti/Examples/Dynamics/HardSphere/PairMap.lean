@@ -54,25 +54,10 @@ theorem pairMap_headOn (he : ‖e‖ = 1) :
 /-- The point of the line with coordinate `c`. -/
 abbrev linePoint (c : ℝ) : EuclideanSpace ℝ (Fin 1) := EuclideanSpace.single 0 c
 
-/-- The points of the line add by coordinates. -/
-theorem linePoint_add (a b : ℝ) : linePoint a + linePoint b = linePoint (a + b) := by
-  ext k
-  simp [Subsingleton.elim k 0]
-
-/-- The points of the line subtract by coordinates. -/
-theorem linePoint_sub (a b : ℝ) : linePoint a - linePoint b = linePoint (a - b) := by
-  ext k
-  simp [Subsingleton.elim k 0]
-
 /-- The points of the line scale by coordinates. -/
 theorem linePoint_smul (c a : ℝ) : c • linePoint a = linePoint (c * a) := by
   ext k
   simp [Subsingleton.elim k 0]
-
-/-- The distance of two points of the line is that of their coordinates. -/
-theorem dist_linePoint (a b : ℝ) : dist (linePoint a) (linePoint b) = |a - b| := by
-  rw [dist_eq_norm, linePoint_sub]
-  simp [linePoint]
 
 /-- **Check: the pair map does not move the other particles.** -/
 theorem pairMap_threeParticles :
@@ -88,10 +73,10 @@ theorem pairMap_threeParticles :
   funext k
   fin_cases k
   · refine (pairMap_apply_left_of_not_hasCollisionBy hn).trans ?_
-    simp [Z, linePoint_add]
+    simp [Z, ← PiLp.single_add]
   · refine (pairMap_apply_right_of_not_hasCollisionBy hn).trans ?_
     have h : linePoint 2 + linePoint (1 / 10) = linePoint (21 / 10) := by
-      rw [linePoint_add]
+      rw [← PiLp.single_add]
       norm_num
     simpa [Z] using h
   · exact pairMap_apply_of_ne _ _ (by decide) (by decide) _

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.HardSphere.Alexander.StepMap.Basic
 public import TauCeti.Examples.Dynamics.HardSphere.PairMap
+public import TauCeti.Examples.Dynamics.HardSphere.Trajectory
 import TauCeti.Dynamics.HardSphere.Trajectory.Invariants
 import TauCeti.Examples.Dynamics.HardSphere.CollisionMap.Basic
 
@@ -45,24 +46,22 @@ section HeadOn
 
 variable {d : ℕ} {e : EuclideanSpace ℝ (Fin d)}
 
-/-- Two spheres at `2e` and `0` with velocities `−e` and `0`. -/
-def headOnState (e : EuclideanSpace ℝ (Fin d)) :
-    Fin 2 → EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d) :=
-  ![((2 : ℝ) • e, -e), (0, 0)]
+private theorem headOn_zero : headOn e 0 = ![((2 : ℝ) • e, -e), (0, 0)] := by
+  rw [headOn_of_lt zero_lt_one, sub_zero]
 
-/-- The head-on state is in `S_{3,1}` at the diameter `1`. -/
-theorem headOnState_mem_shortTimeSet (he : ‖e‖ = 1) :
-    headOnState e ∈ shortTimeSet d 1 3 1 2 := by
-  have hdist {i j : Fin 2} (hij : i ≠ j) : dist (headOnState e i).1 (headOnState e j).1 = 2 := by
+/-- The initial state of the head-on collision is in `S_{3,1}` at the diameter `1`. -/
+theorem headOn_zero_mem_shortTimeSet (he : ‖e‖ = 1) :
+    headOn e 0 ∈ shortTimeSet d 1 3 1 2 := by
+  have hdist {i j : Fin 2} (hij : i ≠ j) : dist (headOn e 0 i).1 (headOn e 0 j).1 = 2 := by
     fin_cases i <;> fin_cases j
-    exacts [absurd rfl hij, by simp [headOnState, norm_smul, he],
-      by simp [headOnState, norm_smul, he], absurd rfl hij]
+    exacts [absurd rfl hij, by simp [headOn_zero, norm_smul, he],
+      by simp [headOn_zero, norm_smul, he], absurd rfl hij]
   have hg : ¬ HasGrazingBy 1 3 ((2 : ℝ) • e) (-e) := fun h ↦ by
     simpa [collisionDiscriminant_headOn he] using
       ((hasGrazingBy_iff_collisionTime zero_le_one).1 h).2.1
   refine mem_shortTimeSet_iff.2 ⟨mem_hardCoreSet_iff.2 fun i j hij ↦ ?_, ?_, ?_, ?_, ?_⟩
   · exact one_le_two.trans_eq (hdist hij).symm
-  · simp [headOnState, he]
+  · simp [headOn_zero, he]
   · intro i j k hij hik hjk
     omega
   · intro i j hij
@@ -72,17 +71,21 @@ theorem headOnState_mem_shortTimeSet (he : ‖e‖ = 1) :
   · intro i j hij _
     fin_cases i <;> fin_cases j
     · exact absurd rfl hij
-    · simpa [headOnState] using hg
+    · simpa [headOn_zero] using hg
     · rw [← hasGrazingBy_neg_neg]
-      simpa [headOnState] using hg
+      simpa [headOn_zero] using hg
     · exact absurd rfl hij
 
 /-- **Check: the step map of a head-on collision** is the two-body motion. -/
 theorem stepMap_headOn (he : ‖e‖ = 1) :
-    stepMap d 1 (1 + 2 * 1 * 3) 3 (headOnState e) = ![(e, 0), ((-2 : ℝ) • e, -e)] := by
-  have h := stepMap_apply_of_dist_le (headOnState_mem_shortTimeSet he) (i := 0) (j := 1)
-    (by decide) (by simp [headOnState, norm_smul, he]; norm_num) 3
-  rw [show pairMap d 1 3 0 1 (headOnState e) = _ from pairMap_headOn he] at h
+    stepMap d 1 (1 + 2 * 1 * 3) 3 (headOn e 0) = headOn e 3 := by
+  have h := stepMap_apply_of_dist_le (headOn_zero_mem_shortTimeSet he) (i := 0) (j := 1)
+    (by decide) (by simp [headOn_zero, norm_smul, he]; norm_num) 3
+  rw [headOn_zero, pairMap_headOn he, ← headOn_zero] at h
+  have h3 : headOn e 3 = ![(e, 0), ((-2 : ℝ) • e, -e)] := by
+    rw [headOn_of_ge (by norm_num)]
+    norm_num
+  rw [h3]
   exact funext (Fin.forall_fin_two.2 h)
 
 end HeadOn
@@ -100,14 +103,14 @@ def twoPairs : Fin 4 → EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1
 theorem twoPairs_mem_shortTimeSet :
     twoPairs ∈ shortTimeSet (X := EuclideanSpace ℝ (Fin 1)) 1 1 1 1 4 := by
   have hfar {i j : Fin 4} (hij : i ≠ j) : 2 ≤ dist (twoPairs i).1 (twoPairs j).1 := by
-    simp only [twoPairs, dist_linePoint, pairCoord]
+    simp only [twoPairs, PiLp.dist_single_same, Real.dist_eq, pairCoord]
     fin_cases i <;> fin_cases j <;> first | exact absurd rfl hij | norm_num [abs_of_pos, abs_of_neg]
   refine mem_shortTimeSet_iff.2 ⟨mem_hardCoreSet_iff.2 fun i j hij ↦ ?_, ?_, ?_, ?_, ?_⟩
   · linarith [hfar hij]
   · simp [twoPairs, linePoint]
     norm_num
   · intro i j k hij hik hjk
-    simp only [twoPairs, dist_linePoint, pairCoord]
+    simp only [twoPairs, PiLp.dist_single_same, Real.dist_eq, pairCoord]
     fin_cases i <;> fin_cases j <;> fin_cases k <;>
       first
       | exact absurd rfl hij
@@ -134,7 +137,7 @@ theorem stepMap_twoPairs :
     · rw [stepMap_apply_of_nearPartner_ne_self h, pairMap_apply_left_of_not_hasCollisionBy (hn _ _)]
   funext i
   rw [hfree, freeFlow_apply]
-  simp [twoPairs, linePoint_add]
+  simp [twoPairs, ← PiLp.single_add]
 
 /-- Three particles on the line at `0, 11, 22`, the first one with velocity `1` and the others at
 rest. -/
@@ -162,19 +165,17 @@ private theorem relativeMotion_chain :
     · rw [collisionTime_chain]
       norm_num
   have hq : collisionPoint 10 (linePoint (-11)) (linePoint 1) = (10 : ℝ) • linePoint (-1) := by
-    rw [collisionPoint_def, collisionTime_chain, one_smul, linePoint_add, linePoint_smul]
+    rw [collisionPoint_def, collisionTime_chain, one_smul, ← PiLp.single_add, linePoint_smul]
     norm_num
   have hR : (ℝ ∙ (10 : ℝ) • linePoint (-1))ᗮ.reflection (linePoint 1) = linePoint (-1) := by
-    have h : linePoint 1 = -linePoint (-1) := by
-      ext k
-      simp [Subsingleton.elim k 0]
+    have h : linePoint 1 = -linePoint (-1) := by rw [← PiLp.single_neg, neg_neg]
     simp only [Submodule.span_singleton_smul_eq (show IsUnit (10 : ℝ) by norm_num), h, map_neg,
       Submodule.reflection_orthogonalComplement_singleton_eq_neg, neg_neg]
   rw [relativeMotion_def]
-  simp only [chain, Matrix.cons_val_zero, Matrix.cons_val_one, shortLift_euclidean, linePoint_sub,
-    sub_zero, zero_sub]
+  simp only [chain, Matrix.cons_val_zero, Matrix.cons_val_one, shortLift_euclidean,
+    ← PiLp.single_sub, sub_zero, zero_sub]
   rw [twoBodyMap_of_hasCollisionBy hc, hq, hR, collisionTime_chain, linePoint_smul, linePoint_smul,
-    linePoint_add]
+    ← PiLp.single_add]
   norm_num
 
 /-- The first two particles after their pair motion for the time `3`. -/
@@ -183,11 +184,11 @@ private theorem pairMap_chain : pairMap 1 10 3 0 1 chain 0 = (linePoint 1, 0) �
   constructor
   · rw [pairMap_apply_left, relativeMotion_chain]
     simp only [chain, Matrix.cons_val_zero, Matrix.cons_val_one, shortLift_euclidean,
-      cover_euclidean, add_zero, linePoint_sub, linePoint_add, linePoint_smul]
+      cover_euclidean, add_zero, ← PiLp.single_sub, ← PiLp.single_add, linePoint_smul]
     norm_num
   · rw [pairMap_apply_right, relativeMotion_chain]
     simp only [chain, Matrix.cons_val_zero, Matrix.cons_val_one, shortLift_euclidean,
-      cover_euclidean, add_zero, linePoint_sub, linePoint_add, linePoint_smul]
+      cover_euclidean, add_zero, ← PiLp.single_sub, ← PiLp.single_add, linePoint_smul]
     norm_num
 
 /-- The two particles at rest do not move in their pair motion. -/
@@ -201,7 +202,8 @@ private theorem pairMap_chain_rest (s : ℝ) : pairMap 1 10 s 1 2 chain 1 = (lin
 /-- The distances of the three particles. -/
 private theorem dist_chain : dist (chain 0).1 (chain 1).1 = 11 ∧ dist (chain 1).1 (chain 2).1 = 11 ∧
     dist (chain 0).1 (chain 2).1 = 22 := by
-  simp only [chain, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, dist_linePoint]
+  simp only [chain, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
+    PiLp.dist_single_same, Real.dist_eq]
   norm_num
 
 /-- The outer particles have the middle one as near partner. -/
@@ -254,7 +256,7 @@ theorem not_isTrajectory_stepMap_chain :
         (stepMap 1 10 (10 + 2 * 1 * 3) 3 chain 2).1 :=
       mem_hardCoreSet_iff.1 (h.mem_hardCoreSet 3 ⟨by norm_num, le_rfl⟩)
         (show (1 : Fin 3) ≠ 2 by decide)
-    rw [h1, h2, dist_linePoint] at this
+    rw [h1, h2, PiLp.dist_single_same, Real.dist_eq] at this
     norm_num at this
   · -- At the end all spheres are at rest.
     have h1 : stepMap 1 10 (10 + 2 * 1 * 3) 3 chain 1 = (linePoint 11, 0) := by
@@ -266,7 +268,7 @@ theorem not_isTrajectory_stepMap_chain :
           ((chain 0).2 - (chain 1).2) := fun hc ↦ by
         have := ((hasCollisionBy_iff _ _ _ _).1 hc).2.2
         simp only [chain, Matrix.cons_val_zero, Matrix.cons_val_one, shortLift_euclidean,
-          linePoint_sub, sub_zero, zero_sub] at this
+          ← PiLp.single_sub, sub_zero, zero_sub] at this
         rw [collisionTime_chain] at this
         norm_num at this
       rw [h0, pairMap_zero_of_not_hasCollisionBy hn]

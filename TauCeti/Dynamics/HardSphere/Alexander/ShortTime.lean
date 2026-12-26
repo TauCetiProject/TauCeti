@@ -27,7 +27,9 @@ for all times.
 
 * `TauCeti.HardSphere.eq_of_dist_le_of_mem_shortTimeSet`: in a configuration of `S_{δ,R}` a particle
   has at most one near partner, so the near pairs form a matching. In particular, for `0 ≤ R δ`, the
-  contact pairs do (`TauCeti.HardSphere.isContactMatching_of_mem_shortTimeSet`).
+  contact pairs do (`TauCeti.HardSphere.isContactMatching_of_mem_shortTimeSet`), and so do the
+  contact pairs of every configuration in which only near pairs are at contact
+  (`TauCeti.HardSphere.isContactMatching_of_dist_le_of_mem_shortTimeSet`).
 * `TauCeti.HardSphere.measurableSet_shortTimeSet`: `S_{δ,R}` is a Borel set.
 * `TauCeti.HardSphere.volume_sdiff_shortTimeSet_le`: the weakly separated configurations with
   positions in `K` and velocities in the ball of radius `R` that are not in `S_{δ,R}` have volume
@@ -88,20 +90,24 @@ theorem eq_of_dist_le_of_mem_shortTimeSet (hZ : Z ∈ shortTimeSet (X := X) d ε
     (hk : dist (Z i).1 (Z k).1 ≤ ε + 2 * R * δ) : j = k :=
   by_contra fun hjk ↦ (hZ.2.2.1 i j k hij hik hjk hj).not_ge hk
 
-/-- For `0 ≤ R δ`, the contact pairs of a configuration of `S_{δ,R}` form a matching. -/
-theorem isContactMatching_of_mem_shortTimeSet (hRδ : 0 ≤ R * δ)
-    (hZ : Z ∈ shortTimeSet (X := X) d ε δ R N) : IsContactMatching ε Z := by
-  have hnear {i j : Fin N} (h : s(i, j) ∈ contactPairs ε Z) :
-      i ≠ j ∧ dist (Z i).1 (Z j).1 ≤ ε + 2 * R * δ := by
-    obtain ⟨hij, h⟩ := mk_mem_contactPairs.1 h
-    exact ⟨hij, by linarith⟩
+/-- If only near pairs of a configuration of `S_{δ,R}` are at contact in `Z'`, then the contact
+pairs of `Z'` form a matching. -/
+theorem isContactMatching_of_dist_le_of_mem_shortTimeSet
+    {Z' : Fin N → X × EuclideanSpace ℝ (Fin d)} (hZ : Z ∈ shortTimeSet (X := X) d ε δ R N)
+    (hZ' : ∀ i j, s(i, j) ∈ contactPairs ε Z' → dist (Z i).1 (Z j).1 ≤ ε + 2 * R * δ) :
+    IsContactMatching ε Z' := by
   rw [isContactMatching_iff]
   intro p hp q hq hpq i hip hiq
   obtain ⟨j, rfl⟩ := hip
   obtain ⟨k, rfl⟩ := hiq
-  obtain ⟨hij, hj⟩ := hnear hp
-  obtain ⟨hik, hk⟩ := hnear hq
-  exact hpq (by rw [eq_of_dist_le_of_mem_shortTimeSet hZ hij hik hj hk])
+  exact hpq (by rw [eq_of_dist_le_of_mem_shortTimeSet hZ (mk_mem_contactPairs.1 hp).1
+    (mk_mem_contactPairs.1 hq).1 (hZ' i j hp) (hZ' i k hq)])
+
+/-- For `0 ≤ R δ`, the contact pairs of a configuration of `S_{δ,R}` form a matching. -/
+theorem isContactMatching_of_mem_shortTimeSet (hRδ : 0 ≤ R * δ)
+    (hZ : Z ∈ shortTimeSet (X := X) d ε δ R N) : IsContactMatching ε Z :=
+  isContactMatching_of_dist_le_of_mem_shortTimeSet hZ fun i j h ↦ by
+    linarith [(mk_mem_contactPairs.1 h).2]
 
 /-- The configurations of `S_{δ,R}` with positions in `K` are not in the near-triple set. -/
 theorem disjoint_shortTimeSet_nearTripleSet :
