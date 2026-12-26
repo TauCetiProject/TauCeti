@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType.Poisson.Chart
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.SingularPoisson.Germ
+import TauCeti.GroupTheory.GroupAction.Orbit.Invariant
 import TauCeti.Order.Filter.Germ
 import TauCeti.Topology.Algebra.ProperAction.Basic
 import TauCeti.Topology.Algebra.ProperAction.Orbit
@@ -296,27 +297,6 @@ private theorem exists_algEquiv (hS : IsInducedBySliceMap χ U S ψ) [ProperSMul
 
 end IsInducedBySliceMap
 
-/-- Let restriction along `ψ` detect whether two invariant functions agree on `A`: they do exactly
-when their restrictions agree on `B`. Then `ψ` maps `B` into every invariant set containing `A`, and
-its image meets the orbit of every point of `A`. -/
-private theorem mapsTo_and_exists_mem_orbit {G M N : Type*} [Group G] [MulAction G M] {A : Set M}
-    {B : Set N} {ψ : N → M}
-    (hAB : ∀ f₁ f₂ : M → ℝ, (∀ (g : G) x, f₁ (g • x) = f₁ x) → (∀ (g : G) x, f₂ (g • x) = f₂ x) →
-      (EqOn f₁ f₂ A ↔ EqOn (f₁ ∘ ψ) (f₂ ∘ ψ) B)) :
-    (∀ T : Set M, (∀ (g : G) x, g • x ∈ T ↔ x ∈ T) → A ⊆ T → MapsTo ψ B T) ∧
-      ∀ x ∈ A, ∃ v ∈ B, ψ v ∈ orbit G x := by
-  classical
-  -- Compare the indicator of the complement of an invariant set `T` with `0`.
-  have hT (T : Set M) (hT : ∀ (g : G) x, g • x ∈ T ↔ x ∈ T) : A ⊆ T ↔ MapsTo ψ B T := by
-    have hiff := hAB (fun x ↦ if x ∈ T then 0 else 1) (fun _ ↦ 0)
-      (fun g x ↦ by simp only [hT]) fun _ _ ↦ rfl
-    exact ⟨fun h v hv ↦ by simpa using hiff.1 (fun x hx ↦ ite_eq_left (h hx)) hv,
-      fun h x hx ↦ by simpa using hiff.2 (fun v hv ↦ ite_eq_left (h hv)) hx⟩
-  refine ⟨fun T h ↦ (hT T h).1, fun x hx ↦ ?_⟩
-  by_contra! hv
-  exact (hT (orbit G x)ᶜ fun g y ↦ not_congr (by
-    rw [← orbit_eq_iff, ← orbit_eq_iff, orbit_smul])).2 hv hx (mem_orbit_self x)
-
 end SliceChart
 
 /-! ### The charts at an orbit -/
@@ -414,11 +394,13 @@ theorem exists_openPartialHomeomorph_forall_exists_algEquiv_reducedSmoothGerms
     hμM.mem_orbitPreimageSubMulAction_iff_of_forall_eq hν
   -- The slice map takes the zero level of `μ_V` to the level of `μ`, and meets every orbit of the
   -- latter in `U`.
-  obtain ⟨hψT, hψs⟩ := mapsTo_and_exists_mem_orbit hvan
   have hψZ (v : hμV.orbitPreimageSubMulAction 0) (hv : (v : V) ∈ S) :
       ψ v ∈ hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ) :=
-    hψT (hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ)) (fun g _ ↦ SubMulAction.smul_mem_iff' _ g)
+    mapsTo_of_forall_eqOn_comp ℝ (fun f₁ f₂ h₁ h₂ ↦ (hvan f₁ f₂ h₁ h₂).1)
+      (T := hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ)) (fun g _ ↦ SubMulAction.smul_mem _ g)
       (fun _ hx ↦ hZ.2 hx.2) ⟨hv, hμV.mem_orbitPreimageSubMulAction_zero.1 v.property⟩
+  have hψs := fun x ↦
+    exists_mem_orbit_of_forall_eqOn ℝ (fun f₁ f₂ h₁ h₂ ↦ (hvan f₁ f₂ h₁ h₂).2) (x := x)
   have hchart : IsInducedBySliceMap χ U S ψ :=
     { isOpen_U := hU
       smul_mem_U := hUG
