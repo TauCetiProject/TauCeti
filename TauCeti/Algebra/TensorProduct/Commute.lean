@@ -52,7 +52,9 @@ noncomputable def mulHomOfCommute (hg : ∀ x ∈ S₁, ∀ y ∈ S₂, Commute 
   Algebra.TensorProduct.lift
     ((g₁.comp S₁.val).codRestrict _ fun x => Algebra.mem_sup_left ⟨x, x.property, rfl⟩)
     ((g₂.comp S₂.val).codRestrict _ fun y => Algebra.mem_sup_right ⟨y, y.property, rfl⟩)
-    fun x y => show Commute _ _ from Subtype.ext (hg x x.property y y.property).eq
+    fun x y => (commute_iff_eq _ _).2 <| Subtype.ext <| by
+      simpa only [Subalgebra.coe_mul, AlgHom.coe_codRestrict, AlgHom.comp_apply, coe_val] using
+        (hg x x.property y y.property).eq
 
 @[simp]
 theorem coe_mulHomOfCommute_tmul (hg : ∀ x ∈ S₁, ∀ y ∈ S₂, Commute (g₁ x) (g₂ y)) (x : S₁)
