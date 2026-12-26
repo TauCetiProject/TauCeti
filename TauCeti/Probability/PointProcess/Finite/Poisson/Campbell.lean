@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.PointProcess.Finite.Intensity
+import Mathlib.Analysis.Normed.Module.Completion
 import TauCeti.Probability.PointProcess.Finite.GNZ
 
 /-!
@@ -22,6 +23,8 @@ configurations with an intensity applies.
 
 ## Main results
 
+* `TauCeti.integrable_sum_erase_poissonConfigLaw` and `TauCeti.integral_sum_erase_poissonConfigLaw`:
+  the Bochner Mecke identity for a point paired with the remaining configuration.
 * `TauCeti.hasIntensity_poissonConfigLaw` and `TauCeti.hasIntensity_poissonConfigLaw_withDensity`:
   the intensity of a Poisson configuration.
 * `TauCeti.integrable_sum_poissonConfigLaw_iff` and `TauCeti.integral_sum_poissonConfigLaw`:
@@ -100,5 +103,64 @@ theorem integral_sum_poissonConfigLaw [NullSingletonClass (μ.restrict W)] [Norm
   · simpa using (hasIntensity_poissonConfigLaw hW).integral_sum (by simpa using hf.integrable)
   · rw [integral_undef (mt (integrableOn_of_integrable_sum_poissonConfigLaw hW) hf),
       integral_undef hf]
+
+variable [NullSingletonClass (μ.restrict W)] [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The two halves of the Bochner Mecke identity, stated separately below. -/
+private theorem integrable_and_integral_sum_erase_poissonConfigLaw [DecidableEq S] [CompleteSpace E]
+    {g : S × Finset S → E}
+    (hg : Integrable g ((μ.restrict W).prod (poissonConfigLaw μ W))) :
+    Integrable (fun x : Finset S ↦ ∑ u ∈ x, g (u, x.erase u)) (poissonConfigLaw μ W) ∧
+      (∫ x, ∑ u ∈ x, g (u, x.erase u) ∂poissonConfigLaw μ W) =
+        ∫ z, g z ∂(μ.restrict W).prod (poissonConfigLaw μ W) := by
+  by_cases hW : μ W = ∞
+  · simp [poissonConfigLaw_eq_zero_of_measure_eq_top μ hW]
+  have : IsFiniteMeasure (μ.restrict W) := isFiniteMeasure_restrict.2 hW
+  have := isProbabilityMeasure_poissonConfigLaw μ hW
+  let N (x : Finset S) := ∑ u ∈ x, Measure.dirac (u, x.erase u)
+  have hN : Measurable N := by
+    refine Measure.measurable_measure.mpr fun A hA ↦ ?_
+    simp only [N, _root_.sum_apply]
+    exact measurable_sum_erase (g := fun u y ↦ Measure.dirac (u, y) A)
+      ((Measure.measurable_coe hA).comp Measure.measurable_dirac)
+  have hmean : Measure.intensity (poissonConfigLaw μ W) N =
+      (μ.restrict W).prod (poissonConfigLaw μ W) := by
+    ext A hA
+    rw [Measure.intensity_apply hN.aemeasurable hA]
+    simp only [N, _root_.sum_apply]
+    have hm : Measurable (Function.uncurry fun u y ↦ Measure.dirac (u, y) A) :=
+      (Measure.measurable_coe hA).comp Measure.measurable_dirac
+    rw [lintegral_sum_erase_poissonConfigLaw μ (g := fun u y ↦ Measure.dirac (u, y) A)
+      hm.comp_toConfig_snd, Measure.prod_apply hA]
+    simp [Measure.dirac_apply' _ hA, ← Set.indicator_comp_right,
+      lintegral_indicator (measurable_prodMk_left hA)]
+  rw [← hmean] at hg ⊢
+  have hsum (x : Finset S) : (∫ z, g z ∂N x) = ∑ u ∈ x, g (u, x.erase u) := by
+    simp [N, integral_finsetSum_measure fun _ _ ↦ integrable_dirac eNorm_lt_top]
+  constructor
+  · simpa only [hsum] using Measure.integrable_integral_intensity hN.aemeasurable hg
+  · rw [Measure.integral_intensity hN.aemeasurable hg]
+    simp_rw [hsum]
+
+/-- For `g` integrable against the product of intensity and Poisson law, the sum of `g` over a
+distinguished point and the rest of the configuration is integrable for the Poisson law. -/
+theorem integrable_sum_erase_poissonConfigLaw [DecidableEq S]
+    {g : S × Finset S → E} (hg : Integrable g ((μ.restrict W).prod (poissonConfigLaw μ W))) :
+    Integrable (fun x : Finset S ↦ ∑ u ∈ x, g (u, x.erase u)) (poissonConfigLaw μ W) := by
+  let e := UniformSpace.Completion.toComplₗᵢ (𝕜 := ℝ) (E := E)
+  rw [← e.lipschitzWith.integrable_comp_iff_of_antilipschitz e.antilipschitzWith e.map_zero]
+  simpa only [Function.comp_def, map_sum] using
+    (integrable_and_integral_sum_erase_poissonConfigLaw (g := e ∘ g)
+      (e.toContinuousLinearMap.integrable_comp hg)).1
+
+/-- **The Bochner Mecke identity.** Summing over a distinguished point and deleting it from
+the configuration amounts to integrating against the product of intensity and Poisson law. -/
+theorem integral_sum_erase_poissonConfigLaw [DecidableEq S]
+    {g : S × Finset S → E} (hg : Integrable g ((μ.restrict W).prod (poissonConfigLaw μ W))) :
+    (∫ x, ∑ u ∈ x, g (u, x.erase u) ∂poissonConfigLaw μ W) =
+      ∫ z, g z ∂(μ.restrict W).prod (poissonConfigLaw μ W) := by
+  by_cases hE : CompleteSpace E
+  · exact (integrable_and_integral_sum_erase_poissonConfigLaw hg).2
+  · simp [integral_of_not_completeSpace hE]
 
 end TauCeti
