@@ -8,7 +8,7 @@ module
 public import Mathlib.Basic.ENNReal.BigOperators
 public import Mathlib.Basic.ENNReal.Operations
 public import Mathlib.Basic.ENNReal.Real
-import Mathlib.Basic.ENNReal.Inv
+import TauCeti.Basic.ENNReal.Approximation
 
 /-!
 # Bounds by products in `ℝ≥0∞`
@@ -363,5 +363,20 @@ theorem add_le_add_one_mul {k A B P : ℝ≥0∞} (hk : k ≠ 0) (hAB : A + B �
       (by rw [mul_comm]; exact hkA)).trans (ENNReal.div_le_of_le_mul' hB)
   rw [add_one_mul, add_comm]
   exact add_le_add hB hAP
+
+/-- A multiplicative estimate between approximants passes to their limits when the
+errors are bounded by finite multiples of an arbitrarily small positive parameter.
+Only the lower error for `x` and the upper error for `y` are needed. -/
+theorem le_mul_of_forall_approx {x y C a b : ℝ≥0∞}
+    (hC : C ≠ ∞) (ha : a ≠ ∞) (hb : b ≠ ∞)
+    (h : ∀ δ : ℝ≥0∞, δ ≠ 0 → ∃ r d : ℝ≥0∞,
+      r ≤ C * d ∧ x ≤ r + a * δ ∧ d ≤ y + b * δ) : x ≤ C * y := by
+  refine le_of_forall_ne_zero_le_add_mul (K := C * b + a) (by finiteness) fun δ hδ ↦ ?_
+  obtain ⟨r, d, hrd, hx, hd⟩ := h δ hδ
+  calc
+    x ≤ r + a * δ := hx
+    _ ≤ C * (y + b * δ) + a * δ :=
+      add_le_add (hrd.trans (mul_le_mul' le_rfl hd)) le_rfl
+    _ = C * y + (C * b + a) * δ := by ring
 
 end ENNReal

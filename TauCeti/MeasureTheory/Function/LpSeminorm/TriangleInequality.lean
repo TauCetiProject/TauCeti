@@ -109,6 +109,40 @@ namespace TauCeti
 variable {α E F G : Type*} [MeasurableSpace α] {μ : Measure α} [NormedAddCommGroup E]
   [NormedAddCommGroup F] [NormedAddCommGroup G] {p : ℝ≥0∞}
 
+/-- A pointwise bound by a finite sum of coordinate norms gives a bound by the sum of
+spatial `Lᵖ` seminorms, for `1 ≤ p`. The two sides may take values in different spaces. -/
+theorem eLpNorm_le_sum_of_ae_norm_le {ι : Type*} [Fintype ι] (hp : 1 ≤ p)
+    (f : α → F) (g : ι → α → E) (hf : AEStronglyMeasurable f μ)
+    (hg : ∀ i, AEStronglyMeasurable (g i) μ)
+    (h : ∀ᵐ ω ∂μ, ‖f ω‖ ≤ ∑ i, ‖g i ω‖) :
+    eLpNorm f p μ ≤ ∑ i, eLpNorm (g i) p μ := by
+  calc
+    _ ≤ eLpNorm (fun ω ↦ ∑ i, ‖g i ω‖) p μ := eLpNorm_mono_ae_real hf h
+    _ ≤ ∑ i, eLpNorm (fun ω ↦ ‖g i ω‖) p μ := by
+      simpa only [← Finset.sum_fn] using
+        (eLpNorm_sum_le (μ := μ) (f := fun i ω ↦ ‖g i ω‖) (s := Finset.univ) hp)
+    _ = _ := Finset.sum_congr rfl fun i _ ↦ eLpNorm_norm (g i) (hg i)
+
+/-- The `Lᵖ` error between two differences is bounded by the sum of their endpoint
+errors, for `1 ≤ p`. No measurability assumptions are needed. -/
+theorem eLpNorm_sub_sub_le (hp : 1 ≤ p) (f g u v : α → E) :
+    eLpNorm ((f - u) - (g - v)) p μ ≤
+      eLpNorm (f - g) p μ + eLpNorm (u - v) p μ := by
+  rw [sub_sub_sub_comm]
+  exact eLpNorm_sub_le hp
+
+/-- The `Lᵖ` seminorm of a difference changes by at most the sum of the endpoint errors,
+for `1 ≤ p`. -/
+theorem eLpNorm_sub_le_add_endpoint_errors (hp : 1 ≤ p) (f g u v : α → E) :
+    eLpNorm (f - u) p μ ≤ eLpNorm (g - v) p μ +
+      (eLpNorm (f - g) p μ + eLpNorm (u - v) p μ) := by
+  have he : f - u = (g - v) + ((f - u) - (g - v)) := (add_sub_cancel _ _).symm
+  calc
+    _ ≤ eLpNorm (g - v) p μ + eLpNorm ((f - u) - (g - v)) p μ := by
+      conv_lhs => rw [he]
+      exact eLpNorm_add_le hp
+    _ ≤ _ := add_le_add le_rfl (eLpNorm_sub_sub_le hp f g u v)
+
 /-- Transfer a seminorm estimate between two pairs of approximating functions. Errors `δ`
 in the input and `η` in the output enlarge the bound by `C * δ + η`, for `1 ≤ p`. -/
 theorem eLpNorm_le_mul_add_of_approx (hp : 1 ≤ p) {f g : α → E} {u v : α → F}

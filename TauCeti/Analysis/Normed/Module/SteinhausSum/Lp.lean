@@ -8,14 +8,20 @@ module
 public import TauCeti.Analysis.Normed.Module.SteinhausSum.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Iterated
 public import Mathlib.MeasureTheory.Group.Circle
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
-# Rademacher bounds on Bochner spaces
+# Steinhaus moments and Rademacher bounds on Bochner spaces
 
 Rademacher bounds tested on vectors also control the corresponding diagonal action on
 functions, with the same exponent in the spatial and phase variables. These estimates
 allow operator-valued coefficients to be inserted into randomized Fourier estimates.
 The phases may use any invariant probability measure on the unit circle.
+
+The spatial error between the Steinhaus moments of two families is bounded by the sum
+of their coordinate errors. This allows randomized estimates to pass through spatial
+`Lᵖ` approximations, independently of the phase exponent.
 
 For a moment exponent `p ≥ 1`, each member of a finite family of functions is dominated by the
 pointwise Steinhaus `p`-th moment of the family, so the `Lʳ` norm of that moment bounds the `Lʳ`
@@ -83,6 +89,24 @@ theorem RadBound.eLpNorm_sum_apply_prod_le [MeasurableSpace S] {σ : Measure S}
     eLpNorm_prod_eq_eLpNorm_eLpNorm hright, ← eLpNorm_const_mul_ennreal hright.eLpNorm_prod_right]
   exact eLpNorm_mono_eNorm_ae hleft.eLpNorm_prod_right
     (.of_forall fun x ↦ by simpa only [eNorm_eq_self] using h.eLpNorm_sum_le A hA (fun i ↦ f i x))
+
+/-- Spatial `Lᵠ` errors of Steinhaus moments are controlled by the sum of the coordinate
+errors. The phase exponent and the spatial exponent can differ, and both are at least one. -/
+theorem eLpNorm_steinhausMoment_sub_le_sum {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} {p : ℝ} (hp : 1 ≤ p) {q : ℝ≥0∞} (hq : 1 ≤ q)
+    {n : ℕ} (d e : Fin n → Ω → X)
+    (hd : ∀ i, AEStronglyMeasurable (d i) μ)
+    (he : ∀ i, AEStronglyMeasurable (e i) μ) :
+    eLpNorm (fun ω ↦ steinhausMoment p (fun i ↦ d i ω) -
+      steinhausMoment p (fun i ↦ e i ω)) q μ ≤
+        ∑ i, eLpNorm (d i - e i) q μ := by
+  have hm := continuous_steinhausMoment (E := X) hp n
+  have hmeas := (hm.comp_aestronglyMeasurable (.of_eval hd)).sub
+    (hm.comp_aestronglyMeasurable (.of_eval he))
+  exact eLpNorm_le_sum_of_ae_norm_le hq _ (fun i ↦ d i - e i) hmeas
+    (fun i ↦ (hd i).sub (he i)) (.of_forall fun ω ↦ by
+      simpa only [Real.norm_eq_abs, Pi.sub_apply] using
+        (abs_steinhausMoment_sub_le hp _ _).trans (steinhausMoment_le_sum_norm _))
 
 section Family
 
