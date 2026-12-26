@@ -78,7 +78,7 @@ a bilinear map. Its general properties, among them that it is a Hochschild `2`-c
 abbrev levelProductDefect : Û →ₗ[K] Û →ₗ[K] Û :=
   (π).sectionProductDefect ℏ (s).toLinearMap (isLeftRegular_levelParameter Φ hΦ hΦs a)
     levelSpecialization_levelSection
-    fun _ hx ↦ (levelSpecialization_eq_zero_iff.1 hx).imp fun _ ↦ Eq.symm
+    (exists_levelParameter_mul_eq_of_levelSpecialization_eq_zero Φ hΦ hΦs a)
 
 local notation "δ" => levelProductDefect Φ hΦ hΦs a b
 

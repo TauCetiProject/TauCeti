@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Current.LevelDeformation.Basic
+public import TauCeti.Algebra.Lie.Current.NormalOrder.LevelDeformation
 public import TauCeti.Algebra.Lie.Current.Sugawara.Basic
 
 /-!
@@ -16,7 +16,8 @@ and let `Φ` be an invariant symmetric form on `L`. Let `A_ℏ` be the deformati
 (`TauCeti.CurrentAlgebra.LevelDeformation`) of the completed enveloping algebra `Û` at the central
 value `a`; in it the central element of the affine algebra acts by `a + ℏ`.
 
-The normally ordered products of the currents converge in `A_ℏ` as they do in `Û`, so there are
+The normally ordered products of the currents converge in `A_ℏ` as they do in `Û`
+(`TauCeti.CurrentAlgebra.summable_lieHomNormalOrderedSummand_toLevelDeformation`), so there are
 Segal--Sugawara modes `Sₙ(ℏ) = ∑ᵢ :xᵢ yᵢ:_n` in `A_ℏ`, which specialize to the modes `Sₙ` of `Û` at
 `ℏ = 0`. For the mode `z_k` of `z ∈ L` and the vector `w` dual to `Φ(z, ·)` under the Killing form,
 
@@ -55,28 +56,6 @@ open LieAlgebra.ofTwoCocycle (centralElement)
 attribute [local instance 100] LieRing.ofAssociativeRing
 
 namespace TauCeti.CurrentAlgebra
-
-section Summable
-
-variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
-  (Φ : LinearMap.BilinForm R L) (hΦ : Φ.lieInvariant L) (hΦs : Φ.IsSymm) (a : R)
-
-/-- **The normally ordered products of the currents converge in the deformation in the level**: all
-but finitely many summands of `:x y:_n` lie in each of the left ideals `J_N + ℏᴺ U(ĝ)`. -/
-theorem summable_lieHomNormalOrderedSummand_toLevelDeformation (n : ℤ) (x y : L) :
-    Summable fun m ↦ lieHomNormalOrderedSummand ((toLevelDeformation Φ hΦ hΦs a).toLieHom.comp
-      (UniversalEnvelopingAlgebra.ι R)) 0 n m x y := by
-  refine (ModuleTower.summable_iff_forall_eventually_limπ_eq_zero _ _).2 fun N ↦
-    Filter.eventually_cofinite.2 <|
-      (Finset.Ico (min (n + 1 - N) 0) (max (N : ℤ) 0)).finite_toSet.subset fun m hm ↦ ?_
-  by_contra h
-  apply hm
-  rw [← map_lieHomNormalOrderedSummand, coe_toLevelDeformation, ← LinearMap.comp_apply,
-    ModuleTower.limπ_comp_toLimQuotients, ModuleTower.quotientsπ_eq_zero_iff]
-  exact ModuleTower.le_supPow N (lieHomNormalOrderedSummand_mem _
-    (fun u hu ↦ ι_ofProd_mem_extensionOrderLeftIdeal hu) h x y)
-
-end Summable
 
 variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L] [FiniteDimensional K L]
   [LieAlgebra.IsKilling K L]

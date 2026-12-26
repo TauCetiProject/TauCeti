@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.Current.OuterDerivation
 public import TauCeti.Algebra.Lie.Current.Sugawara.LevelDeformation
 
 import TauCeti.Algebra.Lie.Current.Sugawara.Degree
+import TauCeti.LinearAlgebra.TensorProduct.Map
 
 /-!
 # The outer derivations attached to the critical Segal--Sugawara modes
@@ -30,7 +31,7 @@ Poisson bracket of `Sₙ` with a central element `z` is
 
 `{Sₘ, Sₙ} = a⁻¹ ((n - m) S_{m+n} + δ_{m+n, 0} ((m ^ 3 - m) / 6) (dim L / 2))`.
 
-So the Segal--Sugawara modes and the scalars span a Virasoro algebra for the Poisson bracket, up to
+So the Poisson brackets of the Segal--Sugawara modes satisfy the Virasoro relations, up to
 normalization.
 
 ## Main definitions
@@ -130,15 +131,9 @@ theorem completedCenterBracket_criticalSugawaraMode (m n : ℤ) :
     · rw [Subsingleton.elim (killingForm K L).casimir 0, map_zero, mul_zero,
         Module.finrank_zero_of_subsingleton, Nat.cast_zero, zero_div]
     have := neZero_two_of_smul_eq_killingForm h
-    have hκ : TensorProduct.lift (killingForm K L) (killingForm K L).casimir =
-        Module.finrank K L := by
-      rw [LinearMap.lift_casimir_eq_sum _ (Module.finBasis K L) 1 fun _ _ ↦ by
-        rw [Pi.one_apply, one_mul, LieModule.traceForm_comm]]
-      simp
-    have hs : TensorProduct.lift ((2 * a) • Φ) = (2 * a) • TensorProduct.lift Φ :=
-      TensorProduct.ext' fun x y ↦ by simp
-    rw [eq_div_iff two_ne_zero, ← hκ]
-    nth_rw 2 [← h]
+    rw [eq_div_iff two_ne_zero, ← lift_killingForm_casimir_eq_finrank K L]
+    have hs : TensorProduct.lift (killingForm K L) = (2 * a) • TensorProduct.lift Φ := by
+      rw [← h, TensorProduct.lift_smul]
     rw [hs, LinearMap.smul_apply, smul_eq_mul]
     ring
   refine Subtype.ext ?_

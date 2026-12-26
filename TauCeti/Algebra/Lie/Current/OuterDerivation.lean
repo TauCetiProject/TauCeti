@@ -52,9 +52,8 @@ public section
 noncomputable section
 
 open scoped TensorProduct
-open LieAlgebra TauCeti.UniversalEnvelopingAlgebra Topology
-open LieAlgebra.ofTwoCocycle
-  (centralElement centralElement_mem_center envelopingι envelopingι_apply)
+open LieAlgebra TauCeti.UniversalEnvelopingAlgebra
+open LieAlgebra.ofTwoCocycle (envelopingι envelopingι_apply)
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
@@ -66,13 +65,6 @@ variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
 local notation "c" => twoCocycleOfBilinear K L Φ hΦ hΦs
 local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
 local notation "ιE" => UniversalEnvelopingAlgebra.ι K (L := ofTwoCocycle c)
-
-/-- The kernel of the specialization consists of the multiples of `ℏ`, in the form required by the
-constructions with divided commutators. -/
-theorem exists_levelParameter_mul_eq_of_levelSpecialization_eq_zero
-    (x : LevelDeformation Φ hΦ hΦs a) (hx : levelSpecialization Φ hΦ hΦs a x = 0) :
-    ∃ y, levelParameter Φ hΦ hΦs a * y = x :=
-  (levelSpecialization_eq_zero_iff.1 hx).imp fun _ ↦ Eq.symm
 
 /-- **The Poisson bracket on the center of the completed enveloping algebra** defined by the
 deformation in the level. Its values are those of `TauCeti.CurrentAlgebra.completedCenterBracket`,
@@ -95,28 +87,10 @@ abbrev levelDividedDerivation :
 /-- **The derivations `δ_x` are continuous.** -/
 theorem continuous_levelDividedDerivation
     (x : (Subalgebra.center K Û).comap (levelSpecialization Φ hΦ hΦs a)) :
-    Continuous (levelDividedDerivation Φ hΦ hΦs a x : Module.End K Û) := by
-  -- Division by `ℏ` is continuous, because `ℏ` is regular on the quotients `U(ĝ) / J_n`.
-  have hind : IsInducing (levelParameter Φ hΦ hΦs a * ·) := by
-    have hb := (levelDeformationTower Φ hΦ hΦs a).hasBasis_nhds_zero
-    refine (IsTopologicalAddGroup.isInducing_iff_nhds_zero
-      (f := AddMonoidHom.mulLeft (levelParameter Φ hΦ hΦs a))).2 <|
-        hb.ext (hb.comap _) (fun n _ ↦ ⟨n + 1, trivial, fun y hy ↦ ?_⟩)
-          fun n _ ↦ ⟨n, trivial, fun y hy ↦ ?_⟩
-    · rw [Set.mem_preimage, AddMonoidHom.coe_mulLeft, levelParameter_mul, SetLike.mem_coe,
-        LinearMap.mem_ker] at hy
-      rw [SetLike.mem_coe, LinearMap.mem_ker]
-      exact ModuleTower.limπ_supPow_eq_zero_of_limπ_smul_eq_zero
-        (extensionOrderLeftIdeal_natCast_antitone Φ hΦ hΦs)
-        (commute_ι_sub_algebraMap_of_mem_center (centralElement_mem_center _) a)
-        (fun u hu ↦ extensionOrderLeftIdeal_natCast_antitone Φ hΦ hΦs n.le_succ
-          ((ι_centralElement_sub_algebraMap_mul_mem_extensionOrderLeftIdeal_iff Φ hΦ hΦs a).1 hu))
-        hy
-    · rw [SetLike.mem_coe] at hy
-      rw [Set.mem_preimage, AddMonoidHom.coe_mulLeft, levelParameter_mul, SetLike.mem_coe]
-      exact Submodule.smul_mem _ _ hy
-  exact AlgHom.continuous_centerDividedDerivation _ _ _ _ _
-    (isOpenQuotientMap_levelSpecialization Φ hΦ hΦs a).isQuotientMap hind x
+    Continuous (levelDividedDerivation Φ hΦ hΦs a x : Module.End K Û) :=
+  AlgHom.continuous_centerDividedDerivation _ _ _ _ _
+    (isOpenQuotientMap_levelSpecialization Φ hΦ hΦs a).isQuotientMap
+    (isInducing_levelParameter_mul Φ hΦ hΦs a) x
 
 /-- **The morphism `θ` for the completed enveloping algebra**, from the differentials of the center
 of `Û` to the continuous outer derivations of `Û`: it sends `dz` to the class of `δ_x` for any lift

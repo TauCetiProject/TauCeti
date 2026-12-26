@@ -64,6 +64,8 @@ center at the critical level. The construction makes sense for every `a`.
 * `TauCeti.CurrentAlgebra.isLeftRegular_levelParameter`: `ℏ` is not a zero divisor.
 * `TauCeti.CurrentAlgebra.limπ_eq_zero_of_limπ_levelParameter_mul_eq_zero`: division by `ℏ` lowers
   the index of a vanishing coordinate by at most one.
+* `TauCeti.CurrentAlgebra.isInducing_levelParameter_mul`: multiplication by `ℏ` induces the topology
+  of `A_ℏ`.
 * `TauCeti.CurrentAlgebra.summable_levelParameter_pow_mul`,
   `TauCeti.CurrentAlgebra.eq_zero_of_forall_levelParameter_pow_dvd`: `A_ℏ` is `ℏ`-adically complete
   and separated.
@@ -469,6 +471,20 @@ theorem isLeftRegular_levelParameter : IsLeftRegular (levelParameter Φ hΦ hΦs
     mem_extensionOrderLeftIdeal_of_mul_mem_succ ?_
   simpa only [levelParameter_mul] using hxy
 
+/-- **Multiplication by `ℏ` induces the topology of the deformation**, over a field. Together with
+`TauCeti.CurrentAlgebra.isLeftRegular_levelParameter` this says that division by `ℏ` is continuous
+on `ℏ A_ℏ`. -/
+theorem isInducing_levelParameter_mul : IsInducing (levelParameter Φ hΦ hΦs a * ·) := by
+  have hb := (levelDeformationTower Φ hΦ hΦs a).hasBasis_nhds_zero
+  refine (IsTopologicalAddGroup.isInducing_iff_nhds_zero
+    (f := AddMonoidHom.mulLeft (levelParameter Φ hΦ hΦs a))).2 <|
+      hb.ext (hb.comap _) (fun n _ ↦ ⟨n + 1, trivial, fun y hy ↦ ?_⟩)
+        fun n _ ↦ ⟨n, trivial, fun y hy ↦ ?_⟩
+  · exact limπ_eq_zero_of_limπ_levelParameter_mul_eq_zero hy
+  · rw [SetLike.mem_coe] at hy
+    rw [Set.mem_preimage, AddMonoidHom.coe_mulLeft, levelParameter_mul, SetLike.mem_coe]
+    exact Submodule.smul_mem _ _ hy
+
 variable {Φ hΦ hΦs a} in
 /-- **The kernel of the specialization is `ℏ A_ℏ`**, over a field. -/
 theorem levelSpecialization_eq_zero_iff {x : LevelDeformation Φ hΦ hΦs a} :
@@ -482,6 +498,13 @@ theorem levelSpecialization_eq_zero_iff {x : LevelDeformation Φ hΦ hΦs a} :
   rw [dvd_def]
   exact exists_congr fun y ↦ by rw [levelParameter_mul, eq_comm]
 
+/-- The kernel of the specialization consists of the multiples of `ℏ`, in the form required by the
+constructions with divided commutators. -/
+theorem exists_levelParameter_mul_eq_of_levelSpecialization_eq_zero
+    (x : LevelDeformation Φ hΦ hΦs a) (hx : levelSpecialization Φ hΦ hΦs a x = 0) :
+    ∃ y, levelParameter Φ hΦ hΦs a * y = x :=
+  (levelSpecialization_eq_zero_iff.1 hx).imp fun _ ↦ Eq.symm
+
 /-- **The bracket on the center of the completed enveloping algebra** defined by the deformation in
 the level: `{z, w} = [z', w'] / ℏ mod ℏ` for any lifts `z'` and `w'` of the central elements `z` and
 `w` of `Û_a` to `A_ℏ`. It is alternating, a derivation in each variable and satisfies the Jacobi
@@ -494,7 +517,7 @@ abbrev completedCenterBracket :
   (levelSpecialization Φ hΦ hΦs a).centerDividedCommutator (levelParameter Φ hΦ hΦs a)
     (isOpenQuotientMap_levelSpecialization Φ hΦ hΦs a).surjective
     (levelParameter_mem_center Φ hΦ hΦs a) (isLeftRegular_levelParameter Φ hΦ hΦs a)
-    fun _ hx ↦ (levelSpecialization_eq_zero_iff.1 hx).imp fun _ ↦ Eq.symm
+    (exists_levelParameter_mul_eq_of_levelSpecialization_eq_zero Φ hΦ hΦs a)
 
 variable {Φ hΦ hΦs a}
 
@@ -505,7 +528,7 @@ theorem exists_levelParameter_mul_eq_commutator {x y : LevelDeformation Φ hΦ h
     (h : Commute (levelSpecialization Φ hΦ hΦs a x) (levelSpecialization Φ hΦ hΦs a y)) :
     ∃ q, levelParameter Φ hΦ hΦs a * q = x * y - y * x :=
   (levelSpecialization Φ hΦ hΦs a).exists_mul_eq_commutator_of_commute_map _
-    (fun _ hx ↦ (levelSpecialization_eq_zero_iff.1 hx).imp fun _ ↦ Eq.symm) x y h
+    (exists_levelParameter_mul_eq_of_levelSpecialization_eq_zero Φ hΦ hΦs a) x y h
 
 /-- **The bracket on the center is computed by any lifts**: if `x` and `y` in `A_ℏ` specialize to
 the central elements `z` and `w` of `Û_a`, and `[x, y] = ℏ q`, then `{z, w}` is the specialization

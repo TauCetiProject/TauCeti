@@ -30,8 +30,9 @@ gives the commutator `[Sₘ, :x y:_n]`, which is `(1 - 2 a c)` times
 `(m - n) :x y:_{m+n} + (m (m + 1) / 2) ⁅x, y⁆_{m+n} - δ_{m+n, 0} ((m ^ 3 - m) / 6) a Φ(x, y)`.
 
 Both quotients `m (m + 1) / 2` and `(m ^ 3 - m) / 6` are exact integer divisions computed in `ℤ`
-before casting to `K`. Summing over Killing-dual bases kills the bracket term by `∑ᵢ ⁅xᵢ, yᵢ⁆ = 0`
-and contracts `∑ᵢ Φ(xᵢ, yᵢ) = c · dim L`, yielding the unnormalised commutator
+before casting to `K`. The action of the vector field on `Sₙ`
+(`TauCeti.CurrentAlgebra.vectorFieldCompletedEnvelopingDerivation_single_add_one_sugawaraMode`),
+with `∑ᵢ Φ(xᵢ, yᵢ) = c · dim L`, yields in the same way the unnormalised commutator
 
 `[Sₘ, Sₙ] = (1 - 2 a c) (m - n) S_{m+n} - δ_{m+n, 0} ((m ^ 3 - m) / 6) (1 - 2 a c) a c · dim L`
 
@@ -121,30 +122,14 @@ theorem sugawaraMode_mul_sugawaraMode_sub_mul_of_eq_smul_killingForm {c : K}
           (if m + n = 0 then
             ((m ^ 3 - m) / 6 : ℤ) * (1 - 2 * a * c) * a * c * (Module.finrank K L : K)
           else 0) := by
-  set b := Module.finBasis K L
-  conv_lhs =>
-    rw [sugawaraMode_eq_sum b n, Finset.mul_sum, Finset.sum_mul, ← Finset.sum_sub_distrib]
-  simp only [sugawaraMode_mul_normalOrderedMode_sub_mul_of_eq_smul_killingForm h,
-    Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.smul_sum, ← sugawaraMode_eq_sum b]
-  have hlie : ∑ i, toC ι[⁅b i, killingDualBasis b i⁆, m + n] = 0 := by
-    rw [← map_sum, ← map_sum, ← TensorProduct.tmul_sum, sum_lie_killingDualBasis_eq_zero,
-      TensorProduct.tmul_zero, map_zero, map_zero]
-  have htr : ∑ i, Φ (b i) (killingDualBasis b i) = c * (Module.finrank K L : K) := by
-    rw [← lift_casimir_killingForm_eq_sum b, h, TensorProduct.lift_smul, LinearMap.smul_apply,
-      lift_killingForm_casimir_eq_finrank, smul_eq_mul]
-  have hcent : ∑ i, algebraMap K (CompletedEnveloping Φ hΦ hΦs a)
-      (if m + n = 0 then
-        ((m ^ 3 - m) / 6 : ℤ) * (1 - 2 * a * c) * a * Φ (b i) (killingDualBasis b i) else 0) =
-      algebraMap K (CompletedEnveloping Φ hΦ hΦs a)
-        (if m + n = 0 then
-          ((m ^ 3 - m) / 6 : ℤ) * (1 - 2 * a * c) * a * c * (Module.finrank K L : K) else 0) := by
-    rw [← map_sum]
-    congr 1
-    split_ifs
-    · simp only [← Finset.mul_sum, htr]
-      ring
-    · simp
-  rw [hlie, smul_zero, add_zero, hcent]
+  have htr : TensorProduct.lift Φ (killingForm K L).casimir = c * (Module.finrank K L : K) := by
+    rw [h, TensorProduct.lift_smul, LinearMap.smul_apply, lift_killingForm_casimir_eq_finrank,
+      smul_eq_mul]
+  rw [sugawaraMode_mul_sub_mul_of_eq_smul_killingForm h m,
+    vectorFieldCompletedEnvelopingDerivation_neg, NegMemClass.coe_neg, LinearMap.neg_apply,
+    vectorFieldCompletedEnvelopingDerivation_single_add_one_sugawaraMode, htr,
+    Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one]
+  split_ifs <;> · push_cast; module
 
 end Commutator
 
