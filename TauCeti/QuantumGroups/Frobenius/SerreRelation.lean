@@ -57,6 +57,15 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] {D 
 local notation "K₀" => FractionRing ℤ[T;T⁻¹]
 
 omit [DecidableEq ι] in
+/-- If `ζ²` has order `L`, then `ζᵢ² = ζ^(2 dᵢ)` has order `ℓᵢ`. -/
+theorem isPrimitiveRoot_laurentParameter_pow_symmetrizer_sq
+    (hζ : IsPrimitiveRoot (laurentParameter k ^ 2) L) (i : ι) :
+    IsPrimitiveRoot ((laurentParameter k ^ D.symmetrizer i) ^ 2) (D.frobeniusOrder L i) := by
+  have h := D.toSymmetrizableDatum.isPrimitiveRoot_pow_two_mul_symmetrizer hζ i
+  rw [mul_comm, pow_mul] at h
+  simpa using h
+
+omit [DecidableEq ι] in
 /-- The relation `ℓᵢ (-aᵢⱼ*) = ℓⱼ (-aᵢⱼ)` in natural numbers, in terms of the length of the Serre
 relation of `D*`. -/
 private theorem exists_serreLength_eq (hL : 0 < L) (hij : i ≠ j) : ∃ m c : ℕ,
@@ -92,11 +101,7 @@ private theorem sum_frobeniusOrder_eq_zero (hL : 0 < L)
       (x (D.frobeniusOrder L i * ((D.modifiedDatum L hL).serreLength i j - s)) * y *
         x (D.frobeniusOrder L i * s)) = 0 := by
   obtain ⟨m, c, hm, hlen, hcm⟩ := exists_serreLength_eq (D := D) hL hij
-  have hp : IsPrimitiveRoot ((laurentParameter k ^ D.symmetrizer i) ^ 2)
-      (D.frobeniusOrder L i) := by
-    have h1 := D.toSymmetrizableDatum.isPrimitiveRoot_pow_two_mul_symmetrizer hζ i
-    rw [mul_comm, pow_mul] at h1
-    simpa using h1
+  have hp := isPrimitiveRoot_laurentParameter_pow_symmetrizer_sq (D := D) hζ i
   have h4 : (D.frobeniusOrder L i : ℤ) * c = D.frobeniusOrder L j * m := by exact_mod_cast hcm
   rw [hlen]
   refine hp.sum_neg_one_pow_smul_mul_mul_eq_zero (D.frobeniusOrder_pos hL i) hx fun n _ hn => ?_
