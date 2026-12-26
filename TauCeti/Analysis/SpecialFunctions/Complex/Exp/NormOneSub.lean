@@ -24,6 +24,9 @@ At `q = e^{-(t + iθ)}` with `0 < t ≤ 1 / 11` and `t ≤ |θ| ≤ π` it gives
 `q / (1 - q²) = (1 / (1 - q) - 1 / (1 + q)) / 2` with `Re (1 / (1 + q)) ≥ 0`,
 `Re (q / (1 - q²)) ≤ 5 / (11 t)` (`Complex.re_exp_div_one_sub_exp_sq_le`). These are the
 estimates on the minor arcs in the circle method for partitions.
+
+For factors `1 + w` of products over the closed unit disc, `Complex.norm_one_add_le_mul_exp`
+bounds `‖1 + w‖` by `(1 + ‖w‖) exp ((Re w - ‖w‖) / 4)`.
 -/
 
 public section
@@ -92,5 +95,25 @@ theorem re_exp_div_one_sub_exp_sq_le {t θ : ℝ} (ht0 : 0 < t) (ht : t ≤ 1 / 
   have : 10 / (11 * t) / 2 = 5 / (11 * t) := by field_simp; norm_num
   rw [hsplit, div_ofNat_re, sub_re]
   linarith
+
+/-- On the closed unit disc, `‖1 + w‖ ≤ (1 + ‖w‖) exp ((Re w - ‖w‖) / 4)`. -/
+theorem norm_one_add_le_mul_exp {w : ℂ} (hw : ‖w‖ ≤ 1) :
+    ‖1 + w‖ ≤ (1 + ‖w‖) * Real.exp ((w.re - ‖w‖) / 4) := by
+  -- With `d = ‖w‖ - Re w ≥ 0`, `‖1 + w‖² = (1 + ‖w‖)² - 2d`, while `(1 + ‖w‖)² ≤ 4` and
+  -- `exp (-d / 2) ≥ 1 - d / 2`.
+  have hd : 0 ≤ ‖w‖ - w.re := sub_nonneg.2 (re_le_norm w)
+  have hsq : ‖1 + w‖ ^ 2 = (1 + ‖w‖) ^ 2 - 2 * (‖w‖ - w.re) := by
+    have h := normSq_eq_norm_sq w
+    rw [normSq_apply] at h
+    rw [← normSq_eq_norm_sq, normSq_apply, add_re, add_im, one_re, one_im]
+    linear_combination h
+  have hexp : Real.exp ((w.re - ‖w‖) / 4) ^ 2 = Real.exp (-((‖w‖ - w.re) / 2)) := by
+    rw [← Real.exp_natCast_mul]
+    ring_nf
+  have h1 := Real.add_one_le_exp (-((‖w‖ - w.re) / 2))
+  have h4 : (1 + ‖w‖) ^ 2 ≤ 4 := by nlinarith [norm_nonneg w]
+  refine le_of_pow_le_pow_left₀ two_ne_zero (by positivity) ?_
+  rw [mul_pow, hexp, hsq]
+  nlinarith [sq_nonneg (1 + ‖w‖)]
 
 end Complex

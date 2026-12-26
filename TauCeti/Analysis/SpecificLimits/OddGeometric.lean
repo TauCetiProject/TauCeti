@@ -15,6 +15,9 @@ Splitting each odd reciprocal power into a positive part and a minimum expresses
 prime-power sum as an uncut geometric contribution minus the total removed by the caps.
 For this identity in the local gain argument for theta lifts, see Levent Alpöge's
 `Formalism.MainNotions.AuxBlock8.Pf.tsum_pos_add_min`.
+
+Over a normed division ring, the odd powers of `q` with `‖q‖ < 1` sum to `q / (1 - q²)`
+(`TauCeti.hasSum_pow_two_mul_add_one`).
 -/
 
 public section
@@ -51,5 +54,15 @@ theorem tsum_max_div_pow_two_mul_add_one_sub_zero (a : ℝ) {p : ℝ} (hp : 1 < 
   have h := hasSum_div_pow_two_mul_add_one a hp
   rw [← h.tsum_eq]
   exact h.summable.tsum_max_sub_zero_eq (Nat.cofinite_eq_atTop ▸ hc)
+
+/-- Over a normed division ring, `∑_{k ≥ 0} q^{2k+1} = q / (1 - q²)` for `‖q‖ < 1`. -/
+theorem hasSum_pow_two_mul_add_one {K : Type*} [NormedDivisionRing K] {q : K} (hq : ‖q‖ < 1) :
+    HasSum (fun k : ℕ ↦ q ^ (2 * k + 1)) (q / (1 - q ^ 2)) := by
+  have hq2 : ‖q ^ 2‖ < 1 := by
+    rw [norm_pow]
+    exact pow_lt_one₀ (norm_nonneg q) hq two_ne_zero
+  rw [div_eq_mul_inv]
+  exact ((hasSum_geometric_of_norm_lt_one hq2).mul_left q).congr_fun fun k ↦ by
+    rw [pow_succ', pow_mul]
 
 end TauCeti
