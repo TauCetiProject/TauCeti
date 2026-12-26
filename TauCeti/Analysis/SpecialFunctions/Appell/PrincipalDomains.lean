@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Convex.Star
 public import TauCeti.Analysis.SpecialFunctions.Appell.Domains
+import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Convex.PathConnected
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.SlitPlane
 
 /-!
@@ -17,7 +20,8 @@ The principal branches of Appell's `F₁` and `F₃` live on the set where neith
 `1 - y` lies on `(-∞, 0]`, and that of `F₂` on the set where `1 - u x - v y` avoids `(-∞, 0]` for
 all `u, v ∈ [0, 1]`, the set on which the integrand of the Euler integral of `F₂` over the unit
 square has no singularity (DLMF 16.15.1–16.15.3; Matsumoto, §3.5). This file defines both sets
-and proves their basic topology.
+and proves their basic topology. It also shows that both partial derivatives of a function
+vanishing outside `appellDomain1` vanish there too.
 
 ## Main definitions
 
@@ -28,9 +32,12 @@ and proves their basic topology.
 
 * `Complex.isOpen_appellDomain1`, `Complex.starConvex_appellDomain1`,
   `Complex.isConnected_appellDomain1`: `appellDomain1` is open, star-shaped about `0` and
-  connected.
+  connected. It is invariant under exchange of the variables (`Complex.mem_appellDomain1_swap`).
 * `Complex.appellBidisc_subset_appellDomain1`, `Complex.appellSimplex_subset_appellDomain1`:
   the bidisc `max(‖x‖, ‖y‖) < 1`, and hence the simplex `‖x‖ + ‖y‖ < 1`, lie in `appellDomain1`.
+* `Complex.frequently_notMem_appellDomain1` gives nearby points outside the domain along a
+  coordinate line. This yields `Complex.deriv_fst_eq_zero_of_notMem_appellDomain1` and
+  `Complex.deriv_snd_eq_zero_of_notMem_appellDomain1` for zero extensions.
 * `Complex.isOpen_appellDomain2`, `Complex.starConvex_appellDomain2`,
   `Complex.isConnected_appellDomain2`: `appellDomain2` is open, star-shaped about `0` and
   connected.
@@ -64,6 +71,10 @@ def appellDomain1 : Set (ℂ × ℂ) := {p | 1 - p.1 ∈ slitPlane ∧ 1 - p.2 �
 
 @[simp] theorem mem_appellDomain1 {p : ℂ × ℂ} :
     p ∈ appellDomain1 ↔ 1 - p.1 ∈ slitPlane ∧ 1 - p.2 ∈ slitPlane := Iff.rfl
+
+/-- `appellDomain1` is invariant under exchange of the variables. -/
+theorem mem_appellDomain1_swap {x y : ℂ} (h : (x, y) ∈ appellDomain1) : (y, x) ∈ appellDomain1 :=
+  mem_appellDomain1.2 (mem_appellDomain1.1 h).symm
 
 /-- `appellDomain1` is the square of the principal cut plane `{z | 1 - z ∈ slitPlane}`. -/
 theorem appellDomain1_eq_prod :
@@ -171,5 +182,37 @@ example : ((0 : ℂ), (-2 : ℂ)) ∈ (appellDomain1 ∩ appellDomain2) \ appell
   refine ⟨⟨by norm_num [mem_slitPlane_iff], fun u _ v hv => ?_⟩, by norm_num⟩
   have hv₀ : (0 : ℝ) < 1 + v * 2 := by linarith [hv.1]
   simpa [mem_slitPlane_iff] using hv₀
+
+open Filter in
+/-- The complement of `appellDomain1` has no isolated point on a horizontal line: a point off the
+principal domain is a limit of other such points with the same `y`. -/
+theorem frequently_notMem_appellDomain1 {x y : ℂ} (h : (x, y) ∉ appellDomain1) :
+    ∃ᶠ s in 𝓝[≠] x, (s, y) ∉ appellDomain1 := by
+  have hlim : Tendsto (fun r : ℝ => x + r) (𝓝[>] 0) (𝓝[≠] x) := by
+    have ht : Tendsto (Homeomorph.addLeft x) (𝓝[≠] (0 : ℂ)) (𝓝[≠] x) := by
+      simp [Tendsto]
+    exact ht.comp (by simpa using tendsto_ofReal_nhdsGT_nhdsNE 0 :
+      Tendsto (fun r : ℝ => (r : ℂ)) (𝓝[>] 0) (𝓝[≠] (0 : ℂ)))
+  refine hlim.frequently (Eventually.frequently ?_)
+  filter_upwards [self_mem_nhdsWithin] with r hr h'
+  refine h (mem_appellDomain1.2 ⟨?_, (mem_appellDomain1.1 h').2⟩)
+  have h₁ := (mem_appellDomain1.1 h').1
+  simpa only [← sub_sub, sub_add_cancel] using
+    TauCeti.add_ofReal_mem_slitPlane h₁ (Set.mem_Ioi.1 hr).le
+
+/-- If `G` is `0` off `appellDomain1`, so is `∂ₓG`. -/
+theorem deriv_fst_eq_zero_of_notMem_appellDomain1 {G : ℂ → ℂ → ℂ}
+    (hG : ∀ s t, (s, t) ∉ appellDomain1 → G s t = 0) (s t : ℂ) (h : (s, t) ∉ appellDomain1) :
+    deriv (fun s' => G s' t) s = 0 :=
+  deriv_zero_of_frequently_const
+    ((frequently_notMem_appellDomain1 h).mono fun s' h' => hG s' t h')
+
+/-- If `G` is `0` off `appellDomain1`, so is `∂ᵧG`. -/
+theorem deriv_snd_eq_zero_of_notMem_appellDomain1 {G : ℂ → ℂ → ℂ}
+    (hG : ∀ s t, (s, t) ∉ appellDomain1 → G s t = 0) (s t : ℂ) (h : (s, t) ∉ appellDomain1) :
+    deriv (fun t' => G s t') t = 0 :=
+  deriv_fst_eq_zero_of_notMem_appellDomain1 (G := fun t' s' => G s' t')
+    (fun _ _ h' => hG _ _ fun h₁ => h' (mem_appellDomain1_swap h₁)) t s
+    fun h₁ => h (mem_appellDomain1_swap h₁)
 
 end Complex

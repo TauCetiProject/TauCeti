@@ -106,6 +106,8 @@ noncomputable section
 
 open CategoryTheory Limits Set Topology Topology.RelCWComplex MulOpposite
 
+universe u
+
 namespace TauCeti
 
 open MooreReplacement
@@ -128,11 +130,11 @@ end Cells
 
 section Brown
 
-variable {X : TopCat.{0}} [T2Space X] {b : X} {C : Set X} [CWComplex C]
+variable {X : TopCat.{u}} [T2Space X] {b : X} {C : Set X} [CWComplex C]
   (τ : ∀ (n : ℕ) (j : cell C n), MoorePathBetween X b (map n j 0))
-  {R : Type} [CommRing R] {L : LocalCoefficientSystem.{0, 0, 0} R X} (H : Type*)
+  {R : Type u} [CommRing R] {L : LocalCoefficientSystem.{u, u, u} R X} (H : Type*)
   (hC : pathComponent b ⊆ C)
-  {M : Type} [AddCommGroup M] [Module R M] [Module (loopChainAlgebra X b R)ᵐᵒᵖ M]
+  {M : Type u} [AddCommGroup M] [Module R M] [Module (loopChainAlgebra X b R)ᵐᵒᵖ M]
   [IsScalarTower R (loopChainAlgebra X b R)ᵐᵒᵖ M] {ℳ : ℤ → Submodule R M}
   [DirectSum.Decomposition ℳ]
   [SetLike.GradedSMul
@@ -180,7 +182,7 @@ copy to the fibre over the centre of its cell by `summandIso`, and the coproduct
 to the cellular chain group. -/
 private def chainsEquiv (n : ℕ) (q : ℤ) (h : (n : ℤ) = q) :
     ({x : Σ n, cell C n // (x.1 : ℤ) = q} →₀ hM.cohomologyGrading k) ≃ₗ[R]
-      twistedCellularChainGroup.{0, 0, 0} C
+      twistedCellularChainGroup.{u, u, u} C
         ((LocalCoefficientSystem.pullback (X := TopCat.of C) (ContinuousMap.subtypeVal C)).obj L)
         n :=
   (Finsupp.domLCongr (cellEquivIndex n q h).symm).trans
@@ -199,7 +201,7 @@ the restriction of `L` to `C`. On the family supported at a cell it is
 `TauCeti.cellFinsuppIsoTwistedCellularChainGroup_hom_single`. -/
 def cellFinsuppIsoTwistedCellularChainGroup (n : ℕ) (q : ℤ) (h : (n : ℤ) = q) :
     ModuleCat.of R ({x : Σ n, cell C n // (x.1 : ℤ) = q} →₀ hM.cohomologyGrading k) ≅
-      twistedCellularChainGroup.{0, 0, 0} C
+      twistedCellularChainGroup.{u, u, u} C
         ((LocalCoefficientSystem.pullback (X := TopCat.of C) (ContinuousMap.subtypeVal C)).obj L)
         n :=
   (chainsEquiv τ hM e n q h).toModuleIso
@@ -408,8 +410,8 @@ theorem homologyπ_brownModelTwistedCellularHomologyIso_hom_homologyι (n : ℕ)
 
 section Naturality
 
-variable {K : LocalCoefficientSystem.{0, 0, 0} R X}
-  {N : Type} [AddCommGroup N] [Module R N] [Module (loopChainAlgebra X b R)ᵐᵒᵖ N]
+variable {K : LocalCoefficientSystem.{u, u, u} R X}
+  {N : Type u} [AddCommGroup N] [Module R N] [Module (loopChainAlgebra X b R)ᵐᵒᵖ N]
   [IsScalarTower R (loopChainAlgebra X b R)ᵐᵒᵖ N] {𝒩 : ℤ → Submodule R N}
   [DirectSum.Decomposition 𝒩]
   [SetLike.GradedSMul
@@ -527,10 +529,10 @@ end Brown
 
 section Serre
 
-variable {E : Type} [TopologicalSpace E] {B : Type} [TopologicalSpace B] [T2Space B] {b : B}
+variable {E : Type u} [TopologicalSpace E] {B : Type u} [TopologicalSpace B] [T2Space B] {b : B}
   {C : Set B} [CWComplex C] (τ : ∀ (n : ℕ) (j : cell C n), MoorePathBetween B b (map n j 0))
-  {R : Type} [CommRing R] (hC : pathComponent b ⊆ C) (p : C(E, B))
-  {L : LocalCoefficientSystem.{0, 0, 0} R (TopCat.of B)}
+  {R : Type u} [CommRing R] (hC : pathComponent b ⊆ C) (p : C(E, B))
+  {L : LocalCoefficientSystem.{u, u, u} R (TopCat.of B)}
 
 /-- **The second page of the Serre spectral sequence is homology with local coefficients.** Let
 `C ⊆ B` be a CW complex containing the path component of `b` and `p : E → B` a map, and let `L` be
