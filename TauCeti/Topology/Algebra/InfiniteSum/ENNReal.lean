@@ -130,6 +130,7 @@ infinite.
   `1, …, n` sum to at most its sum over all integers up to `n`.
 * `ENNReal.tsum_mul_tsum_add_eq_tsum_sum_range_mul`: summation by parts for tails,
   `∑ₙ uₙ ∑_{k ≥ n} aₖ = ∑ₘ (∑_{n ≤ m} uₙ) aₘ`.
+* `ENNReal.tsum_iSup_of_monotone`: sums commute with suprema of monotone families.
 * `ENNReal.tsum_mul_tsum_eq_tsum_sum_antidiagonal`: the Cauchy product formula.
 * `TauCeti.sum_Icc_tsum_add_mul_le`: the residue-class sums of `f : ℤ → ℝ≥0∞` modulo `M` over the
   representatives in `[a, a + M]` add up to at most `2 ∑' n, f n`.
@@ -740,6 +741,14 @@ theorem ENNReal.tsum_mul_tsum_add_eq_tsum_sum_range_mul (u a : ℕ → ℝ≥0�
     simp only [Finset.mem_range, not_lt] at hn
     exact ite_eq_right (by omega), Finset.sum_mul]
   exact Finset.sum_congr rfl fun n hn ↦ by simp [Nat.lt_succ_iff.1 (Finset.mem_range.1 hn)]
+
+/-- **Monotone convergence for series.** A sum in `ℝ≥0∞` commutes with the supremum of a family that
+is monotone in a directed index. -/
+theorem ENNReal.tsum_iSup_of_monotone {α ι : Type*} [Preorder ι] [IsDirectedOrder ι]
+    {f : α → ι → ℝ≥0∞} (hf : ∀ a, Monotone (f a)) :
+    ∑' a, ⨆ i, f a i = ⨆ i, ∑' a, f a i := by
+  simp_rw [tsum_eq_iSup_sum, ENNReal.finsetSum_iSup_of_monotone hf]
+  exact iSup_comm
 
 /-- **The Cauchy product formula in `ℝ≥0∞`**, without summability hypotheses. Mathlib's
 `Summable.tsum_mul_tsum_eq_tsum_sum_antidiagonal` does not apply, since multiplication is not

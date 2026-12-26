@@ -30,6 +30,8 @@ measurable and `y ↦ ∫ x, g x ∂κ y` is `ν`-almost everywhere strongly mea
 
 ## Main results
 
+* `Measurable.lintegral_measure`: measurability of nonnegative integrals against a measurable
+  family of finite measures.
 * `Measurable.aemeasurable_lintegral_measure`: measurability of nonnegative integrals against a
   measurable family with almost everywhere finite slices.
 * `MeasureTheory.StronglyMeasurable.aestronglyMeasurable_integral_measure`: strong measurability
@@ -45,6 +47,19 @@ public section
 
 open MeasureTheory ProbabilityTheory Set Function Filter
 open scoped ENNReal
+
+/-- Integrating a jointly measurable nonnegative function against a measurable family of finite
+measures gives a measurable function. -/
+theorem Measurable.lintegral_measure {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : α → Measure β} {f : α → β → ℝ≥0∞} (hf : Measurable (uncurry f)) (hμ : Measurable μ)
+    (hμfin : ∀ a, μ a univ ≠ ∞) : Measurable fun a ↦ ∫⁻ x, f a x ∂μ a := by
+  have hm : Measurable fun a ↦ 1 + μ a univ :=
+    measurable_const.add ((Measure.measurable_coe .univ).comp hμ)
+  have hκ := hf.lintegral_kernel_prod_right (κ := (Kernel.mk μ hμ).normalize)
+  convert hm.mul hκ using 1
+  funext a
+  simpa only [Pi.mul_apply, Kernel.coe_mk] using
+    (Kernel.mk μ hμ).lintegral_eq_mul_normalize (hμfin a) (f a)
 
 /-- Integrating a jointly measurable nonnegative function against a measurable family of measures
 with almost everywhere finite slices gives an almost everywhere measurable function. -/
