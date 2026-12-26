@@ -57,7 +57,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- The **Maxwellian** `M(v) = (β / 2π)^(d/2) exp(-β ‖v - u‖² / 2)` with inverse temperature `β` and
 mean velocity `u`, on a real inner product space of dimension `d`: the heat kernel at time
-`1 / (2β)`, translated to `u`. It is a probability density only for `β > 0`. -/
+`1 / (2β)`, translated to `u`. It is a probability density for `β > 0`. -/
 noncomputable def maxwellian (β : ℝ) (u v : E) : ℝ :=
   heatKernel (β⁻¹ / 2) (v - u)
 
