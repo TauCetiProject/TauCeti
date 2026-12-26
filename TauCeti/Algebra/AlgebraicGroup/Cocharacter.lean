@@ -113,6 +113,12 @@ theorem pointsMulEquiv_cocharPoints (ψ : M →* Multiplicative ℤ)
       pointsMulEquiv f (Multiplicative.ofAdd 1) ^ (ψ m).toAdd := by
   rw [cocharPoints, pointsMulEquiv_pointsMap, MonoidHom.comp_apply, MonoidHom.apply_mint]
 
+/-- Restricting a cocharacter `ψ` along a homomorphism `w` of character groups gives `ψ ∘ w`. -/
+theorem pointsMap_cocharPoints {M' : Type*} [CommGroup M'] (w : M' →* M)
+    (ψ : M →* Multiplicative ℤ) (f : WithConv (MonoidAlgebra R (Multiplicative ℤ) →ₐ[R] A)) :
+    pointsMap w (cocharPoints ψ f) = cocharPoints (ψ.comp w) f := by
+  rw [cocharPoints, cocharPoints, pointsMap_comp, MonoidHom.comp_apply]
+
 /-! ### Power endomorphisms of `𝔾ₘ` -/
 
 /-- **Extensionality for `𝔾ₘ = D(Multiplicative ℤ)` points.** Two points are equal once they read
