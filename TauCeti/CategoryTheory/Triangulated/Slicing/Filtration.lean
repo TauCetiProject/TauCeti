@@ -37,6 +37,9 @@ phases (`TauCeti.HNFiltration.exists_of_forall_factor`).
 
 * `TauCeti.HNFiltration.exists_of_distTriang`, `TauCeti.HNFiltration.exists_of_forall_factor`:
   concatenation and refinement of Harder–Narasimhan filtrations.
+* `TauCeti.HNFiltration.extensionProduct_singleton_obj`: a step `Eₖ` is the first term of a
+  distinguished triangle `Eₖ → E → B → Eₖ⟦1⟧` in which `B` has a given property `Q`, when `Q`
+  contains a zero object, is closed under extensions and holds for the factors `Aᵢ` with `k ≤ i`.
 * `TauCeti.Slicing.rightOrthogonal_obj_of_phase_lt`,
   `TauCeti.Slicing.leftOrthogonal_obj_of_lt_phase`: a step `Eᵢ` whose earlier factors all have
   phase below `φ` receives no nonzero map from `P φ`, and one whose earlier factors all have phase
@@ -108,6 +111,34 @@ holds for `E` when it holds for every factor of a Harder–Narasimhan filtration
 lemma prop_of_forall_factor (F : HNFiltration P E) (Q : ObjectProperty C) [Q.ContainsZero]
     [Q.IsClosedUnderIsomorphisms] [Q.IsTriangulatedClosed₂] (h : ∀ j, Q (F.factor j)) : Q E :=
   Q.prop_of_iso F.isoTop (F.prop_obj_of_forall_factor Q _ fun j _ ↦ h j)
+
+/-- Let `Q` be a property that contains a zero object, is closed under extensions and holds for the
+factors `Aᵢ` with `k ≤ i` of a Harder–Narasimhan filtration of `E`. Then the step `Eₖ` is the first
+term of a distinguished triangle `Eₖ → E → B → Eₖ⟦1⟧` in which `B` has `Q`. -/
+theorem extensionProduct_singleton_obj [IsTriangulated C] (F : HNFiltration P E)
+    (k : Fin (F.n + 1)) (Q : ObjectProperty C) [Q.ContainsZero] [Q.IsTriangulatedClosed₂]
+    (hQ : ∀ i : Fin F.n, k ≤ i.castSucc → Q (F.factor i)) :
+    ObjectProperty.extensionProduct (.singleton (F.obj k)) Q E := by
+  have step (i : Fin (F.n + 1)) (hi : k ≤ i) :
+      ObjectProperty.extensionProduct (.singleton (F.obj k)) Q (F.obj i) := by
+    induction i using Fin.induction with
+    | zero =>
+      obtain rfl := Fin.le_zero_iff.1 hi
+      exact ObjectProperty.le_extensionProduct_left Q _ ((ObjectProperty.singleton_iff _ _).2 rfl)
+    | succ i ih =>
+      obtain rfl | hi := hi.eq_or_lt
+      · exact ObjectProperty.le_extensionProduct_left Q _ ((ObjectProperty.singleton_iff _ _).2 rfl)
+      have hki := Fin.le_castSucc_iff.2 hi
+      -- Append the factor `Aᵢ` to the quotient by the octahedral axiom.
+      obtain ⟨g, δ, hT⟩ := F.exists_distTriang i
+      have h : ObjectProperty.extensionProduct
+          (ObjectProperty.extensionProduct (.singleton (F.obj k)) Q) Q (F.obj i.succ) :=
+        ⟨_, _, _, _, _, hT, ih hki, hQ i hki⟩
+      rw [ObjectProperty.extensionProduct_assoc] at h
+      rw [← ObjectProperty.extensionProduct_isoClosure_right]
+      exact ObjectProperty.monotone_extensionProduct_right _
+        (ObjectProperty.extensionProduct_le_of_isTriangulatedClosed₂' le_rfl le_rfl) _ h
+  exact (ObjectProperty.extensionProduct _ Q).prop_of_iso F.isoTop (step _ (Fin.le_last k))
 
 /-- **Concatenation of Harder–Narasimhan filtrations.** For a distinguished triangle
 `E → E' → A → E⟦1⟧` and Harder–Narasimhan filtrations of `E` and `A` such that every phase of the

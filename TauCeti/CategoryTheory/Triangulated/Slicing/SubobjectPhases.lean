@@ -27,6 +27,8 @@ the quotient `B / A` lie in `I` as soon as those of `B` and of `X / A` do.
 
 * `TauCeti.Slicing.phiMinus_le_phiMinus_of_epi`: `φ⁻(X) ≤ φ⁻(Y)` for an epimorphism `X ⟶ Y` of the
   heart with `Y` nonzero.
+* `TauCeti.Slicing.interval_Ioc_of_epi`: a quotient in the heart of an object with phases in
+  `(b, a + 1]` has phases in `(b, a + 1]`.
 * `TauCeti.Slicing.phiPlus_le_phiPlus_of_mono`: `φ⁺(X) ≤ φ⁺(Y)` for a monomorphism `X ⟶ Y` of the
   heart with `X` nonzero.
 * `TauCeti.Slicing.interval_cokernel_ofLE`: for subobjects `A ≤ B` of an object `X` of the heart
@@ -71,6 +73,19 @@ theorem phiPlus_le_phiPlus_of_mono (f : X ⟶ Y) [Mono f] (hX : ¬ IsZero X) :
     -- As above, `(ι _).obj Y` is `Y.obj` by definition.
     (s.interval_Ioc_obj _) (mt (ι _).isZero_of_isZero_obj hX)
     (fun h ↦ hX (((ι _).isZero_of_isZero_obj h).of_mono f))
+
+/-- In the heart `P((a, a + 1])` of `s.tStructure a`, a quotient of an object whose phases are all
+above `b` has all its phases above `b`. -/
+theorem interval_Ioc_of_epi (f : X ⟶ Y) [Epi f] {b : ℝ}
+    (hX : s.interval (Ioc b (a + 1)) X.obj) : s.interval (Ioc b (a + 1)) Y.obj := by
+  by_cases hY : IsZero Y
+  · -- As above, `(ι _).obj Y` is `Y.obj` by definition.
+    exact (s.interval _).prop_of_isZero ((ι _).map_isZero hY)
+  have hY₀ := mt (ι _).isZero_of_isZero_obj hY
+  have hX₀ : ¬ IsZero X.obj := fun h ↦ hY (((ι _).isZero_of_isZero_obj h).of_epi f)
+  -- `hY₀` says that `(ι _).obj Y`, by definition `Y.obj` (`ObjectProperty.ι_obj`), is nonzero.
+  exact (s.interval_Ioc_iff hY₀).2 ⟨((s.interval_Ioc_iff hX₀).1 hX).1.trans_le
+    (s.phiMinus_le_phiMinus_of_epi f hY), ((s.interval_Ioc_iff hY₀).1 (s.interval_Ioc_obj Y)).2⟩
 
 /-- Let `A ≤ B` be subobjects of an object `X` of the heart `P((a, a + 1])` of `s.tStructure a`, and
 let `I` be an interval. If the phases of `B` and of `X / A` lie in `I`, so do those of `B / A`. -/
