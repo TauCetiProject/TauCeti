@@ -287,6 +287,14 @@ theorem mk'_mem_localized'_iff (N : Submodule R M) (p : Submonoid R)
     IsLocalizedModule.mk' f m s ∈ N.localized' S p f ↔ ∃ t : p, (t : R) • m ∈ N :=
   mk'_mem_localized₀_iff N p f m s
 
+/-- The image of a numerator belongs to a localized submodule exactly when a denominator
+multiple belongs to the original submodule. -/
+@[simp]
+theorem map_mem_localized'_iff (N : Submodule R M) (p : Submonoid R)
+    [IsLocalization p S] (f : M →ₗ[R] M') [IsLocalizedModule p f] (m : M) :
+    f m ∈ N.localized' S p f ↔ ∃ t : p, (t : R) • m ∈ N := by
+  rw [← IsLocalizedModule.mk'_one p f m, mk'_mem_localized'_iff S]
+
 section Comap
 
 variable {R : Type*} (A : Type*) [CommSemiring R] [CommSemiring A] [Algebra R A]
@@ -303,10 +311,8 @@ theorem localized'_comap_of_commutes (u : M →ₗ[R] N) (v : M' →ₗ[A] N')
     (Q.comap u).localized' A S f = (Q.localized' A S g).comap v := by
   ext x
   obtain ⟨⟨m, s⟩, rfl⟩ := IsLocalizedModule.mk'_surjective S f x
-  have he : IsLocalizedModule.mk' g (u m) s = v (IsLocalizedModule.mk' f m s) := by
-    rw [IsLocalizedModule.mk'_eq_iff, ← h, Submonoid.smul_def, ← LinearMap.map_smul_of_tower,
-      ← Submonoid.smul_def, IsLocalizedModule.mk'_cancel']
-  rw [Function.uncurry_apply_pair, mem_comap, ← he, mk'_mem_localized'_iff, mk'_mem_localized'_iff]
+  rw [Function.uncurry_apply_pair, IsLocalizedModule.mk'_mem_iff,
+    IsLocalizedModule.mk'_mem_iff, mem_comap, h, map_mem_localized'_iff, map_mem_localized'_iff]
   simp only [mem_comap, map_smul]
 
 /-- Localization of the intersection, regarded as a submodule of the first factor. -/
@@ -316,14 +322,6 @@ theorem localized'_comap_subtype (P Q : Submodule R M) :
   localized'_comap_of_commutes A S _ f _ _ (fun _ ↦ rfl) Q
 
 end Comap
-
-/-- The image of a numerator belongs to a localized submodule exactly when a denominator
-multiple belongs to the original submodule. -/
-@[simp]
-theorem map_mem_localized'_iff (N : Submodule R M) (p : Submonoid R)
-    [IsLocalization p S] (f : M →ₗ[R] M') [IsLocalizedModule p f] (m : M) :
-    f m ∈ N.localized' S p f ↔ ∃ t : p, (t : R) • m ∈ N := by
-  rw [← IsLocalizedModule.mk'_one p f m, mk'_mem_localized'_iff S]
 
 /-- Localization commutes with the colon ideal of a submodule by a single element. -/
 theorem map_colon_singleton_localized' (N : Submodule R M) (p : Submonoid R)

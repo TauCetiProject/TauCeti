@@ -7,13 +7,15 @@ module
 
 public import Mathlib.RingTheory.Localization.Finiteness
 public import TauCeti.RingTheory.Localization.AtPrime.FractionRing
+import TauCeti.Algebra.Module.LocalizedModule.Submodule
 
 /-!
 # Finiteness and clearing denominators under localization
 
-Pulling Mathlib's `multiple_mem_span_of_mem_localization_span` back along an injective linear map
-clears denominators in a localized span; conversely, the localizing elements act invertibly on the
-localized span, so this characterizes membership in it. This applies to arbitrary spanning sets in
+Applying the membership criterion for localized submodules to the image of a linear map
+characterizes the scalar span of that image by clearing denominators. For an injective map,
+the resulting criterion pulls back to membership in the original span.
+This applies to arbitrary spanning sets in
 modules, including lifts of a basis along an injective algebra map, and to subalgebras generated
 over a fraction field inside an extension of prime localizations.
 
@@ -52,16 +54,10 @@ denominator multiple belongs to the image. No injectivity of the linear map is r
 theorem mem_span_image_iff_exists_smul_eq (f : B →ₗ[A] L) (M : Submonoid A)
     [IsLocalization M K] (P : Submodule A B) {y : L} :
     y ∈ Submodule.span K (f '' P) ↔ ∃ a ∈ M, ∃ x ∈ P, a • y = f x := by
-  constructor
-  · intro hy
-    obtain ⟨⟨a, ha⟩, h⟩ := multiple_mem_span_of_mem_localization_span M K _ _ hy
-    rw [← Submodule.map_span, Submodule.span_eq] at h
-    obtain ⟨x, hx, he⟩ := h
-    exact ⟨a, ha, x, hx, he.symm⟩
-  · rintro ⟨a, ha, x, hx, he⟩
-    apply (Submodule.smul_mem_iff_of_isUnit _ (IsLocalization.map_units K ⟨a, ha⟩)).mp
-    rw [algebraMap_smul, he]
-    exact Submodule.subset_span ⟨x, hx, rfl⟩
+  let := isLocalizedModule_id M L K
+  simpa only [Submodule.localized'_eq_span, Submodule.map_coe, LinearMap.id_apply,
+    Set.image_id', Submodule.mem_map, Subtype.exists, exists_prop, eq_comm] using
+    (P.map f).map_mem_localized'_iff K M LinearMap.id y
 
 /-- An injective linear map sends `x` into the span over a localization of the image of `s` if
 and only if a multiple of `x` by an element of the localizing submonoid lies in the original span

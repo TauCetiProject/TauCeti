@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Module.Submodule.Saturation
 public import TauCeti.LinearAlgebra.Quotient.Subquotient
 import TauCeti.RingTheory.Localization.Annihilator
 import TauCeti.RingTheory.Localization.Finiteness
-import Mathlib.RingTheory.Localization.Ideal
 
 /-!
 # Localizing a pair of submodules
@@ -63,14 +62,6 @@ theorem localized'_le_iff_subsingleton_localizedModule_subquotient :
   rw [(IsLocalizedModule.iso S (toLocalizedSubquotient' A S f P Q)).toEquiv.subsingleton_congr,
     Submodule.Quotient.subsingleton_iff, comap_subtype_eq_top]
 
-/-- Equality of localizations is detected by the two subquotients, one in each direction. -/
-theorem localized'_eq_iff_subsingleton_localizedModule_subquotient :
-    P.localized' A S f = Q.localized' A S f ↔
-      Subsingleton (LocalizedModule S (P.Subquotient Q)) ∧
-        Subsingleton (LocalizedModule S (Q.Subquotient P)) := by
-  rw [le_antisymm_iff, localized'_le_iff_subsingleton_localizedModule_subquotient,
-    localized'_le_iff_subsingleton_localizedModule_subquotient]
-
 /-- Localization commutes with the colon ideal if the subquotient is finite. Neither
 submodule need be finitely generated. -/
 theorem map_colon_localized'_of_finite_subquotient [Module.Finite R (P.Subquotient Q)] :
@@ -88,32 +79,11 @@ theorem smul_localized'_le_iff_exists_smul_le [Module.Finite R (P.Subquotient Q)
   simp only [← mem_colon_iff_le, ← map_colon_localized'_of_finite_subquotient,
     IsLocalization.algebraMap_mem_map_algebraMap_iff S]
 
-/-- When the subquotient is finite, a single denominator witnesses local containment. -/
-theorem localized'_le_iff_exists_smul_le [Module.Finite R (P.Subquotient Q)] :
-    P.localized' A S f ≤ Q.localized' A S f ↔ ∃ s ∈ S, s • P ≤ Q := by
-  simpa only [map_one, one_smul, mul_one] using
-    smul_localized'_le_iff_exists_smul_le A S f P Q 1
-
 section Span
 
 variable {R : Type*} (A : Type*) [CommRing R] [CommRing A] [Algebra R A]
   {M N : Type*} [AddCommGroup M] [AddCommGroup N] [Module R M] [Module R N]
   [Module A N] [IsScalarTower R A N] (f : M →ₗ[R] N) (P Q : Submodule R M)
-
-/-- Send the class of `x` to that of `f x` in the subquotient of the two scalar spans.
-The ambient module can be larger than the span of the image of `f`. -/
-noncomputable def toSpanSubquotient :
-    P.Subquotient Q →ₗ[R] (span A (f '' P)).Subquotient (span A (f '' Q)) :=
-  Subquotient.map f (p' := (span A (f '' P)).restrictScalars R)
-    (q' := (span A (f '' Q)).restrictScalars R)
-    (fun x hx ↦ subset_span ⟨x, hx, rfl⟩) (fun x hx ↦ subset_span ⟨x, hx, rfl⟩)
-
-@[simp]
-theorem toSpanSubquotient_mk (x : P) :
-    toSpanSubquotient A f P Q (Quotient.mk x) =
-      Quotient.mk (⟨f x, subset_span ⟨x, x.property, rfl⟩⟩ : span A (f '' P)) := by
-  unfold toSpanSubquotient
-  apply Subquotient.map_mk
 
 variable (S : Submonoid R) [IsLocalization S A]
 
@@ -167,12 +137,6 @@ theorem isLocalizedModule_toSpanSubquotient
   intro x hx
   obtain ⟨s, hs⟩ := hf x hx
   exact mem_saturation_iff.mpr ⟨s, s.property, hs.symm ▸ Q.zero_mem⟩
-
-/-- An embedding into any module over the localized ring suffices for the comparison. -/
-theorem isLocalizedModule_toSpanSubquotient_of_injective (hf : Function.Injective f) :
-    IsLocalizedModule S (toSpanSubquotient A f P Q) :=
-  isLocalizedModule_toSpanSubquotient A f P Q S fun x hx ↦
-    ⟨1, by rw [hf (hx.trans (map_zero f).symm), smul_zero]⟩
 
 end Span
 
