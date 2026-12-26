@@ -27,8 +27,10 @@ for `L` itself.
 
 The forward direction (an invariant analytic class is a projective class) holds when `L` has
 countably many relation symbols of each arity: an analytic class of codes on `ℕ` is the projection
-of the body of a tree `T` read through the query code, and invariance lets the enumeration of a
-model of `pcSentence T` be absorbed (`TauCeti.RelationalConfiguration.analyticSet_iff_exists_pc`).
+of the body of a tree `T` read through the query code. The projective class of `pcSentence T`
+is exactly the saturation of that projection under relabelling, since the witness relations
+allow every enumeration of the carrier. Invariance makes this saturation equal to the original
+class (`TauCeti.RelationalConfiguration.analyticSet_iff_exists_pc`).
 The countability of `L` cannot be dropped. A single sentence mentions only countably many relation
 symbols, so if `L` has uncountably many relation symbols then on a nonempty carrier no
 projective class along an injective `g` is a single code
@@ -41,6 +43,8 @@ and the singleton of a code fixed by every permutation of the carrier is isomorp
 * `FirstOrder.Language.LHom.setOf_pcMem_eq_image_modelsOf`: projective classes of codes are the
   images of model classes under the reduct map.
 * `FirstOrder.Language.LHom.analyticSet_setOf_pcMem`: they are analytic.
+* `TauCeti.RelationalConfiguration.iUnion_smul_eq_setOf_pcMem_pcSentence`: the PC sentence presents
+  the saturation of the tree projection, even for a non-invariant projection.
 * `TauCeti.RelationalConfiguration.analyticSet_iff_exists_pc`: an isomorphism-invariant class of
   codes on `ℕ` is analytic exactly when it is a projective class along `LHom.sumInl`.
 * `FirstOrder.Language.LHom.setOf_pcMem_ne_singleton`: with uncountably many relation symbols, no
@@ -180,6 +184,20 @@ theorem modelsOf_ne_singleton {L : FirstOrder.Language.{u, v}} [L.IsRelational] 
 
 variable {L : FirstOrder.Language.{u, v}} [L.IsRelational] [∀ n, Countable (L.Relations n)]
 
+open scoped Pointwise
+
+/-- The projective class of a tree sentence consists of all relabellings of the codes in the
+projection of the tree body. The projection need not be invariant. -/
+theorem iUnion_smul_eq_setOf_pcMem_pcSentence {B : Set (RelationalConfiguration L ℕ)}
+    {T : Descriptive.tree (Bool × ℕ)}
+    (hT : B = {c | ∃ g : ℕ → ℕ, (fun n => (queryCode c n, g n)) ∈ Descriptive.Tree.body T}) :
+    (⋃ σ : Equiv.Perm ℕ, σ • B) =
+      {c | @LHom.PCMem L _ LHom.sumInl (pcSentence T) ℕ c.toStructure} := by
+  rw [Set.iUnion_smul_eq_ofPred_exists]
+  ext c
+  rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, @pcMem_pcSentence_iff L _ ℕ c.toStructure T]
+  exact exists_congr fun σ => by rw [hT, perm_smul_eq_encodeVia, Set.mem_ofPred_eq]
+
 /-- **The projective class of the PC sentence of an analytic class.** If `B` is the projection of
 the body of `T` read through the query code and `B` is isomorphism invariant, then `B` is the
 projective class of `pcSentence T` along `LHom.sumInl`. -/
@@ -187,19 +205,8 @@ theorem eq_setOf_pcMem_pcSentence {B : Set (RelationalConfiguration L ℕ)}
     (hB : IsomorphismInvariant B) {T : Descriptive.tree (Bool × ℕ)}
     (hT : B = {c | ∃ g : ℕ → ℕ, (fun n => (queryCode c n, g n)) ∈ Descriptive.Tree.body T}) :
     B = {c | @LHom.PCMem L _ LHom.sumInl (pcSentence T) ℕ c.toStructure} := by
-  ext c
-  simp only [Set.mem_ofPred_eq]
-  rw [@pcMem_pcSentence_iff L _ ℕ c.toStructure T]
-  constructor
-  · intro hc
-    obtain ⟨g, hg⟩ := hT ▸ hc
-    refine ⟨Equiv.refl ℕ, g, ?_⟩
-    rwa [@Equiv.encodeVia_refl L ℕ c.toStructure, ofStructure_toStructure]
-  · rintro ⟨e, g, hg⟩
-    rw [← perm_smul_eq_encodeVia (σ := (e : Equiv.Perm ℕ))] at hg
-    refine (hB.mem_iff (isoSetoid_perm_smul (e : Equiv.Perm ℕ) c)).2 ?_
-    rw [hT]
-    exact ⟨g, hg⟩
+  rw [← iUnion_smul_eq_setOf_pcMem_pcSentence hT]
+  simp only [hB.isFixedBlock _, Set.iUnion_const]
 
 /-- **Invariant analytic classes are projective classes.** For a relational language `L` with
 countably many relation symbols of each arity, an isomorphism-invariant set `B` of codes on `ℕ` is
