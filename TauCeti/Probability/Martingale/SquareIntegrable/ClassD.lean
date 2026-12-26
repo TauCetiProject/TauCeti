@@ -26,6 +26,16 @@ nondecreasing process, the predictable quadratic variation of `X`.
 * M. Métivier, *Semimartingales: a Course on Stochastic Processes*, de Gruyter, 1982, §§16–18.
 * I. Karatzas, S. E. Shreve, *Brownian Motion and Stochastic Calculus*, second edition,
   Springer, 1991, §1.5.
+
+## Provenance
+
+The statement that `‖X‖²` is of class D, and its proof from Doob's `L²` inequality, follow
+brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2025 Rémy Degenne: file
+`BrownianMotion/StochasticIntegral/SquareIntegrable.lean` by Rémy Degenne, with code by Etienne
+Marion and Yongxi Lin, declaration `classD_pow_two`. There the martingale is real and the filtration
+satisfies the usual conditions; here the values are in a Banach space, the filtration is arbitrary,
+and class D is deduced from the criterion for nonnegative submartingales.
 -/
 
 public section

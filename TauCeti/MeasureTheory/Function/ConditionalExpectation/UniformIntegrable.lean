@@ -45,6 +45,14 @@ real random variables at `p = 1` (`MeasureTheory.Integrable.uniformIntegrable_co
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Volume I,
   Springer, 2016, §2.6 (uniform integrability of conditional expectations on general measure
   spaces).
+
+## Provenance
+
+The statement of `MeasureTheory.UniformIntegrable.condExp` is, for `p = 1`, that of the declaration
+of the same name in brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2025 Rémy Degenne: file
+`BrownianMotion/StochasticIntegral/UniformIntegrable.lean` by Rémy Degenne, with code by Etienne
+Marion, Yongxi Lin, WojciechCzernous, Kexing Ying, YanYablonovskiy and Pietro Monticone.
 -/
 
 public section
