@@ -35,6 +35,8 @@ Let `C` be a preadditive category with finite biproducts and `M` an object of `C
   objects in a property closed under binary products form a directed family.
 * `CategoryTheory.Functor.additiveClosure_le_inverseImage`: a functor preserving finite products
   carries `add M` into `add (F M)`.
+* `CategoryTheory.Functor.isZero_obj_of_sum_comp_eq_id`: an additive functor which kills `M` kills
+  every object whose identity is a finite sum of composites through `M`.
 -/
 
 public section
@@ -138,5 +140,15 @@ theorem _root_.CategoryTheory.Functor.additiveClosure_le_inverseImage {D : Type*
     [Preadditive D] [HasFiniteBiproducts D] (F : C ⥤ D) [PreservesFiniteProducts F] (M : C) :
     additiveClosure M ≤ (additiveClosure (F.obj M)).inverseImage F :=
   additiveClosure_le_iff.2 (additiveClosure_self _)
+
+omit [HasFiniteBiproducts C] in
+/-- If the identity of `X` is a finite sum of composites `X ⟶ M ⟶ X`, then an additive functor
+which kills `M` kills `X`. Neither category needs biproducts. -/
+theorem _root_.CategoryTheory.Functor.isZero_obj_of_sum_comp_eq_id {D : Type*} [Category* D]
+    [Preadditive D] (F : C ⥤ D) [F.Additive] {X : C} {ι : Type*} {s : Finset ι}
+    {a : ι → (X ⟶ M)} {b : ι → (M ⟶ X)} (h : ∑ i ∈ s, a i ≫ b i = 𝟙 X)
+    (hM : IsZero (F.obj M)) : IsZero (F.obj X) := by
+  rw [IsZero.iff_id_eq_zero, ← F.map_id, ← h, F.map_sum]
+  exact Finset.sum_eq_zero fun i _ ↦ by rw [F.map_comp, hM.eq_zero_of_tgt (F.map (a i)), zero_comp]
 
 end TauCeti

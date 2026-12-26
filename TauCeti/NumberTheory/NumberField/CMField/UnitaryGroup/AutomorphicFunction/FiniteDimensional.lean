@@ -18,14 +18,15 @@ Let `V` be a hermitian space with an adelic frame of signs `s` over a CM field `
 unitary group `G(s) = G_∞(s) × G_f`, let `μ` be a left invariant, locally finite measure on
 `G_∞(s)`, `e` an integrable function on `G_∞(s)` and `K` an open subgroup of `G_f`. Godement's
 argument shows that the forms of a type at a level make up a finite-dimensional space when they
-decay uniformly in the cusp; for a definite space the height is one.
+decay uniformly in the cusp; for a definite space, one whose signs are all equal, the height is
+one.
 
 ## Main results
 
 * `TauCeti.FramedHermitianSpace.finiteDimensional_formsOfTypeOfLevel_of_decay`: `𝒜(V, e, K)` is
   finite-dimensional when its forms decay uniformly in the cusp.
-* `TauCeti.FramedHermitianSpace.finiteDimensional_formsOfTypeOfLevel_of_definite`: `𝒜(V, e, K)`
-  is finite-dimensional for a definite space.
+* `TauCeti.FramedHermitianSpace.finiteDimensional_formsOfTypeOfLevel_of_forall_eq`: `𝒜(V, e, K)`
+  is finite-dimensional for a definite space, one of signs `(1, …, 1)` or `(-1, …, -1)`.
 
 ## Attribution
 
@@ -97,19 +98,18 @@ theorem finiteDimensional_formsOfTypeOfLevel_of_decay (V : FramedHermitianSpace 
 end Decay
 
 /-- **Forms of a type at a level on a definite space make up a finite-dimensional space.** For a
-space of signs `(1, …, 1)`, an integrable `e` and an open subgroup `K` of `G_f`, the forms of type
-`e` and level `K` make up a finite-dimensional space. -/
-theorem finiteDimensional_formsOfTypeOfLevel_of_definite
-    [MeasurableSpace (infiniteAdelicUnitaryGroup E (1 : ι → ℤˣ))]
-    [BorelSpace (infiniteAdelicUnitaryGroup E (1 : ι → ℤˣ))]
-    {μ : Measure (infiniteAdelicUnitaryGroup E (1 : ι → ℤˣ))} [μ.IsMulLeftInvariant]
-    [IsLocallyFiniteMeasure μ] {e : infiniteAdelicUnitaryGroup E (1 : ι → ℤˣ) → ℂ}
-    (V : FramedHermitianSpace E (1 : ι → ℤˣ)) (he : Integrable e μ)
+space whose signs are all equal, that is `(1, …, 1)` or `(-1, …, -1)`, an integrable `e` and an
+open subgroup `K` of `G_f`, the forms of type `e` and level `K` make up a finite-dimensional
+space. -/
+theorem finiteDimensional_formsOfTypeOfLevel_of_forall_eq {s : ι → ℤˣ}
+    [MeasurableSpace (infiniteAdelicUnitaryGroup E s)] [BorelSpace (infiniteAdelicUnitaryGroup E s)]
+    {μ : Measure (infiniteAdelicUnitaryGroup E s)} [μ.IsMulLeftInvariant]
+    [IsLocallyFiniteMeasure μ] {e : infiniteAdelicUnitaryGroup E s → ℂ}
+    (V : FramedHermitianSpace E s) {u : ℤˣ} (hs : ∀ i, s i = u) (he : Integrable e μ)
     (K : OpenSubgroup (finiteAdelicUnitaryGroup E ι)) :
     FiniteDimensional ℂ (V.formsOfTypeOfLevel μ e K) :=
   V.finiteDimensional_formsOfTypeOfLevel_of_decay he K 1 fun F _ g ↦ by
-    -- The height is the reciprocal first minimum of a definite space, so it is one.
-    rw [height_def, firstMinimum_eq_one_of_definite, inv_one, mul_one, mul_one]
+    rw [V.height_eq_one_of_forall_eq hs, mul_one, mul_one]
     exact F.val.norm_coe_le_norm g
 
 end FramedHermitianSpace

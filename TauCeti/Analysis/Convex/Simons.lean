@@ -90,7 +90,7 @@ private lemma summable_partialMix {ν : ℕ → ℕ → ℝ} (hν : ∀ n, ν n 
 private lemma tailMix_mem_tailWeights {ν : ℕ → ℕ → ℝ} (hν : ∀ n, ν n ∈ tailWeights n)
     (n : ℕ) : tailMix ν n ∈ tailWeights n := by
   refine ⟨fun m ↦ tsum_nonneg fun i ↦ mul_nonneg (by positivity) ((hν _).1 m), fun m hm ↦ ?_,
-    hasSum_half_pow_succ.tsum_mul_of_hasSum_one (fun _ ↦ by positivity)
+    hasSum_half_pow_succ.tsum_mul_of_hasSum_one
       (fun i ↦ (hν (i + n)).1) fun i ↦ (hν (i + n)).2.2⟩
   refine (tsum_congr fun i ↦ ?_).trans tsum_zero
   rw [(hν (i + n)).2.1 m (by omega), mul_zero]
@@ -105,7 +105,7 @@ private lemma partialMix_add_smul_tailMix {ν : ℕ → ℕ → ℝ} (hν : ∀ 
     partialMix ν n + (1 / 2 : ℝ) ^ n • tailMix ν n = tailMix ν 0 := by
   -- The columns of the mixture of the weights from index `n` on are summable.
   have hcol (n m : ℕ) : Summable fun i ↦ (1 / 2 : ℝ) ^ (i + 1) * ν (i + n) m :=
-    (hasSum_half_pow_succ.summable.prod_mul_of_hasSum_one (fun _ ↦ by positivity)
+    (hasSum_half_pow_succ.summable.prod_mul_of_hasSum_one
       (fun i ↦ (hν (i + n)).1) fun i ↦ (hν (i + n)).2.2).prod_symm.prod_factor m
   funext m
   have hcol₀ : Summable fun i ↦ (1 / 2 : ℝ) ^ (i + 1) * ν i m := by simpa using hcol 0 m
@@ -142,10 +142,10 @@ private lemma comb_add_smul {s ν : ℕ → ℝ} (hs : Summable s) (hν : Summab
     (hν.mul_of_abs_le (hM · b)).tsum_mul_left]
 
 /-- The combination of a mixture of σ-convex weights is the mixture of the combinations. -/
-private lemma comb_mix {a : ℕ → ℝ} {A : ℝ} (ha0 : ∀ i, 0 ≤ a i) (ha : HasSum a A)
+private lemma comb_mix {a : ℕ → ℝ} {A : ℝ} (ha : HasSum a A)
     {ν : ℕ → ℕ → ℝ} (hν0 : ∀ i m, 0 ≤ ν i m) (hν : ∀ i, HasSum (ν i) 1) (b : β) :
     comb x (fun m ↦ ∑' i, a i * ν i m) b = ∑' i, a i * comb x (ν i) b := by
-  have hh := ha.summable.prod_mul_of_hasSum_one ha0 hν0 hν
+  have hh := ha.summable.prod_mul_of_hasSum_one hν0 hν
   have hcol (m : ℕ) : Summable fun i ↦ a i * ν i m := hh.prod_symm.prod_factor m
   set f : ℕ → ℕ → ℝ := fun i m ↦ a i * ν i m * x m b
   have hf : Summable (Function.uncurry f) := hh.mul_of_abs_le fun p ↦ hM p.2 b
@@ -221,7 +221,7 @@ private lemma comb_tailMix_zero {ν : ℕ → ℕ → ℝ} (hν : ∀ n, ν n �
     funext m
     simp only [tailMix, add_zero]
   rw [h]
-  exact comb_mix hM (fun _ ↦ by positivity) hasSum_half_pow_succ (fun i ↦ (hν i).1)
+  exact comb_mix hM hasSum_half_pow_succ (fun i ↦ (hν i).1)
     (fun i ↦ (hν i).2.2) b
 
 private lemma comb_partialMix {ν : ℕ → ℕ → ℝ} (hν : ∀ n, ν n ∈ tailWeights n)

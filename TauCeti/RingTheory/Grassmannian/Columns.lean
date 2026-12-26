@@ -1,0 +1,159 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import TauCeti.LinearAlgebra.Span.Pi
+public import TauCeti.RingTheory.Grassmannian.Basic
+public import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
+import TauCeti.RingTheory.Grassmannian.Chart.Basic
+
+/-!
+# Points of the Grassmannian given by a matrix of coordinates
+
+Let `A` be an algebra over the commutative ring `R` and let `ι` be a finite type. A family
+`U : ι → Fin k → A` of vectors that spans `A^k`, the columns of a matrix with `k` rows, defines a
+surjection `A ⊗[R] R^ι → A^k` and hence a point `Module.Grassmannian.ofColumns` of
+`G(k, A ⊗[R] R^ι; A)`. For `k = 1` these are homogeneous coordinates of a point of a projective
+space. Over a local ring every point has such coordinates
+(`Module.Grassmannian.exists_ofColumns_eq`). Base change applies the ring map to the coordinates,
+and a linear map `α` carries one point into another exactly when the coordinates of the second,
+composed with `α`, are the images of those of the first under a matrix. In particular, the
+coordinates of a point are unique up to an invertible matrix.
+
+## Main definitions
+
+* `Module.Grassmannian.columnMap R U`: the linear map `A ⊗[R] R^ι → A^k` with columns `U`.
+* `Module.Grassmannian.ofColumns R U hU`: its kernel, as a point of the Grassmannian.
+
+## Main results
+
+* `Module.Grassmannian.map_ofColumns`: base change of a point given by columns.
+* `Module.Grassmannian.map_toSubmodule_ofColumns_le_iff`: a linear map `α` carries the point with
+  columns `V` into the point with columns `U` exactly when `U ∘ α = c V` for a matrix `c`.
+* `Module.Grassmannian.ofColumns_eq_ofColumns_iff`: two families of columns give the same point
+  exactly when they differ by an invertible matrix.
+-/
+
+public section
+
+universe u w
+
+open Module TensorProduct
+
+namespace Module.Grassmannian
+
+variable {R : Type u} [CommRing R] {A B : Type w} [CommRing A] [Algebra R A] [CommRing B]
+  [Algebra R B] {ι κ : Type*} [Fintype ι] [Fintype κ] {k : ℕ}
+
+variable (R) in
+/-- The `A`-linear map `A ⊗[R] R^ι → A^k` with columns `U`, sending `b ⊗ x` to
+`b • ∑ i, x i • U i`. -/
+noncomputable def columnMap (U : ι → Fin k → A) : A ⊗[R] (ι → R) →ₗ[A] Fin k → A :=
+  (Fintype.linearCombination R U).liftBaseChange A
+
+/-- The value of the linear map with columns `U` on a pure tensor. -/
+@[simp]
+theorem columnMap_tmul (U : ι → Fin k → A) (b : A) (x : ι → R) :
+    columnMap R U (b ⊗ₜ x) = b • ∑ i, x i • U i := by
+  simp [columnMap, Fintype.linearCombination_apply]
+
+/-- The linear map with columns `U` takes the values `U` on the standard basis. -/
+@[simp high]
+theorem columnMap_tmul_single [DecidableEq ι] (U : ι → Fin k → A) (b : A) (i : ι) :
+    columnMap R U (b ⊗ₜ Pi.single i 1) = b • U i := by
+  simp [Pi.single_apply, ite_smul]
+
+/-- Every linear map `A ⊗[R] R^ι → A^k` is given by its values on the standard basis. -/
+theorem columnMap_fun_apply_tmul_single [DecidableEq ι] (φ : A ⊗[R] (ι → R) →ₗ[A] Fin k → A) :
+    columnMap R (fun i ↦ φ (1 ⊗ₜ Pi.single i 1)) = φ :=
+  ((Pi.basisFun R ι).baseChange A).ext fun i ↦ by
+    rw [Basis.baseChange_apply, Pi.basisFun_apply, columnMap_tmul_single, one_smul]
+
+/-- The range of the linear map with columns `U` is the span of the columns. -/
+@[simp]
+theorem range_columnMap (U : ι → Fin k → A) :
+    LinearMap.range (columnMap R U) = Submodule.span A (Set.range U) := by
+  rw [columnMap, LinearMap.range_liftBaseChange, Fintype.range_linearCombination,
+    Submodule.span_span_of_tower]
+
+/-- The linear map with columns `U` is surjective if and only if the columns span `A^k`. -/
+theorem columnMap_surjective_iff {U : ι → Fin k → A} :
+    Function.Surjective (columnMap R U) ↔ Submodule.span A (Set.range U) = ⊤ := by
+  rw [← LinearMap.range_eq_top, range_columnMap]
+
+variable (R) in
+/-- The point of `G(k, A ⊗[R] R^ι; A)` given by a matrix whose columns `U` span `A^k`: the kernel
+of the linear map with columns `U`. -/
+noncomputable def ofColumns (U : ι → Fin k → A) (hU : Submodule.span A (Set.range U) = ⊤) :
+    G(k, A ⊗[R] (ι → R); A) :=
+  ofSurjective (columnMap R U) (columnMap_surjective_iff.2 hU) (rankAtStalk_fin_fun k)
+
+/-- The point with columns `U` is the kernel of the linear map with columns `U`. -/
+@[simp]
+theorem toSubmodule_ofColumns (U : ι → Fin k → A) (hU : Submodule.span A (Set.range U) = ⊤) :
+    (ofColumns R U hU).toSubmodule = LinearMap.ker (columnMap R U) :=
+  toSubmodule_ofSurjective _ _ _
+
+/-- Base change of a point given by columns applies the algebra map to the coordinates. -/
+@[simp]
+theorem map_ofColumns (f : A →ₐ[R] B) (U : ι → Fin k → A)
+    (hU : Submodule.span A (Set.range U) = ⊤) :
+    map f (ofColumns R U hU) =
+      ofColumns R (fun i ↦ f ∘ U i) (Submodule.span_range_comp_eq_top f hU) := by
+  have h : f.toLinearMap.compLeft (Fin k) ∘ₗ Fintype.linearCombination R U =
+      Fintype.linearCombination R fun i ↦ f ∘ U i := by
+    ext
+    simp [Fintype.linearCombination_apply]
+  refine (map_ofSurjective_liftBaseChange f (Fintype.linearCombination R U)
+    (columnMap_surjective_iff.2 hU)).trans ?_
+  ext : 1
+  rw [toSubmodule_ofSurjective, toSubmodule_ofColumns, h, columnMap]
+
+/-- A linear map `α` carries the point with columns `V` into the point with columns `U` exactly when
+the columns of `U ∘ α` are the images of the columns of `V` under a matrix `c`. The two points
+may have different quotient ranks `k` and `l`, and `c` has `k` rows and `l` columns. -/
+theorem map_toSubmodule_ofColumns_le_iff [DecidableEq κ] {l : ℕ}
+    (α : A ⊗[R] (κ → R) →ₗ[A] A ⊗[R] (ι → R)) {U : ι → Fin k → A} {V : κ → Fin l → A}
+    (hU : Submodule.span A (Set.range U) = ⊤) (hV : Submodule.span A (Set.range V) = ⊤) :
+    (ofColumns R V hV).toSubmodule.map α ≤ (ofColumns R U hU).toSubmodule ↔
+      ∃ c : Matrix (Fin k) (Fin l) A, ∀ i,
+        columnMap R U (α (1 ⊗ₜ Pi.single i 1)) = c.mulVec (V i) := by
+  have hV' := (columnMap_surjective_iff (R := R)).2 hV
+  rw [toSubmodule_ofColumns, toSubmodule_ofColumns, Submodule.map_le_iff_le_comap,
+    ← LinearMap.ker_comp]
+  refine ⟨fun H ↦ ?_, fun ⟨c, hc⟩ ↦ ?_⟩
+  · -- `U ∘ α` factors through the quotient by the kernel of `V`, which is `A^l`
+    let g := (columnMap R V).liftOfSurjective hV' ⟨columnMap R U ∘ₗ α, H⟩
+    refine ⟨LinearMap.toMatrix' g, fun i ↦ ?_⟩
+    rw [LinearMap.toMatrix'_mulVec, ← one_smul A (V i), ← columnMap_tmul_single (R := R),
+      LinearMap.equivOfSurjective_apply, LinearMap.comp_apply]
+  · have : columnMap R U ∘ₗ α = c.mulVecLin ∘ₗ columnMap R V :=
+      ((Pi.basisFun R κ).baseChange A).ext fun i ↦ by
+        rw [Basis.baseChange_apply, Pi.basisFun_apply, LinearMap.comp_apply, hc,
+          LinearMap.comp_apply, columnMap_tmul_single, one_smul, Matrix.mulVecLin_apply]
+    rw [this]
+    exact LinearMap.ker_le_ker_comp _ _
+
+/-- **Coordinates are unique up to an invertible matrix.** Two families of columns give the same
+point exactly when an invertible matrix carries one to the other. -/
+theorem ofColumns_eq_ofColumns_iff {U V : ι → Fin k → A}
+    {hU : Submodule.span A (Set.range U) = ⊤} {hV : Submodule.span A (Set.range V) = ⊤} :
+    ofColumns R U hU = ofColumns R V hV ↔
+      ∃ g : Matrix.GeneralLinearGroup (Fin k) A, ∀ i, g.val.mulVec (U i) = V i := by
+  classical
+  have key : (ofColumns R U hU).toSubmodule ≤ (ofColumns R V hV).toSubmodule ↔
+      ∃ c : Matrix (Fin k) (Fin k) A, ∀ i, V i = c.mulVec (U i) := by
+    simpa using map_toSubmodule_ofColumns_le_iff (R := R) .id hV hU
+  refine ⟨fun H ↦ ?_, fun ⟨g, hg⟩ ↦ eq_of_le (key.2 ⟨g, fun i ↦ (hg i).symm⟩)⟩
+  obtain ⟨c, hc⟩ := key.1 (H ▸ le_rfl)
+  have hsurj : Function.Surjective c.mulVec := by
+    rw [← Matrix.coe_mulVecLin, ← LinearMap.range_eq_top, ← top_le_iff, ← hV, Submodule.span_le]
+    rintro _ ⟨i, rfl⟩
+    exact ⟨U i, (hc i).symm⟩
+  exact ⟨(Matrix.mulVec_surjective_iff_isUnit.1 hsurj).unit, fun i ↦ (hc i).symm⟩
+
+end Module.Grassmannian

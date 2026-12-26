@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Exact.Basic
 
+import Mathlib.Algebra.FiveLemma
+
 /-!
 # Exact triangles: vanishing middle terms and bijectivity chases
 
@@ -27,6 +29,9 @@ bijective then `c ∘ f : K → B` is bijective (adapted from
 `src/Lib/Cohomology/ProjectiveLine/TiltedLineFormula.lean` of `grh-lean`,
 https://github.com/lsernau/grh-lean, Apache 2.0,
 Copyright 2026 Anthropic, PBC).
+
+For a map of exact triangles of additive groups, `Function.Exact.bijective_of_exact_triangle` is
+two-out-of-three: if the vertical maps are bijective at two vertices, so is the one at the third.
 -/
 
 public section
@@ -112,5 +117,21 @@ theorem bijective_of_two_triangles {K P I W B : Type*} [AddMonoid K] [AddZeroCla
       _ = c (r - b w) := by rw [hx]
       _ = c (r - b w) + c (b w) := by rw [hbc.apply_apply_eq_zero w, add_zero]
       _ = c r := by rw [← map_add, sub_add_cancel]
+
+/-- **Two-out-of-three for a map of exact triangles of additive groups.** Given a map
+`(i₁, i₂, i₃)` from an exact triangle `A₁ → A₂ → A₃ → A₁` (`f, g, h`) to an exact triangle
+`B₁ → B₂ → B₃ → B₁` (`f', g', h'`), if `i₁` and `i₂` are bijective, then `i₃` is bijective. The
+other two cases follow by rotating the triangles. -/
+theorem bijective_of_exact_triangle {A₁ A₂ A₃ B₁ B₂ B₃ : Type*} [AddGroup A₁] [AddGroup A₂]
+    [AddGroup A₃] [AddGroup B₁] [AddGroup B₂] [AddGroup B₃] {f : A₁ →+ A₂} {g : A₂ →+ A₃}
+    {h : A₃ →+ A₁} {f' : B₁ →+ B₂} {g' : B₂ →+ B₃} {h' : B₃ →+ B₁} (hfg : Function.Exact f g)
+    (hgh : Function.Exact g h) (hhf : Function.Exact h f) (hfg' : Function.Exact f' g')
+    (hgh' : Function.Exact g' h') (hhf' : Function.Exact h' f') {i₁ : A₁ →+ B₁} {i₂ : A₂ →+ B₂}
+    {i₃ : A₃ →+ B₃} (hf : f'.comp i₁ = i₂.comp f) (hg : g'.comp i₂ = i₃.comp g)
+    (hh : h'.comp i₃ = i₁.comp h) (h₁ : Function.Bijective i₁) (h₂ : Function.Bijective i₂) :
+    Function.Bijective i₃ :=
+  -- The five lemma for `A₁ → A₂ → A₃ → A₁ → A₂`.
+  AddMonoidHom.bijective_of_surjective_of_bijective_of_bijective_of_injective f g h f f' g' h' f'
+    i₁ i₂ i₃ i₁ i₂ hf hg hh hf hfg hgh hhf hfg' hgh' hhf' h₁.2 h₂ h₁ h₂.1
 
 end Function.Exact

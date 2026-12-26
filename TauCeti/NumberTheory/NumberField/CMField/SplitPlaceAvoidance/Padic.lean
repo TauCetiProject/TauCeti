@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.SplitPlaceAvoidance
+public import TauCeti.NumberTheory.NumberField.CMField.Split.PlaceAvoidance
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.AlgClEmbedding
 
 /-!

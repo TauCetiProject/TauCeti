@@ -21,10 +21,10 @@ import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup
 `discreteTopology_bianchi` proves discreteness of the integral projective image for a number field
 with one infinite place. `discreteTopology_bianchi_of_isTotallyComplex` specializes this to
 imaginary quadratic fields.
-When `F` has one infinite place, `InfinitePlace.one_le_of_lt_one` shows that every nonzero
-algebraic integer has norm at least one under `ι`. The resulting discrete scalar range gives a
-discrete matrix range by `RingHom.discreteTopology_range_specialLinearGroup_map`, before passing
-to the projective quotient.
+When `F` has one infinite place, `NumberField.one_le_norm_of_card_infinitePlace_eq_one` shows
+that every nonzero algebraic integer has norm at least one under `ι`. The resulting discrete scalar
+range gives a discrete matrix range by `RingHom.discreteTopology_range_specialLinearGroup_map`,
+before passing to the projective quotient.
 -/
 
 public section
@@ -39,14 +39,11 @@ theorem discreteTopology_bianchi {F : Type*} [Field F] [NumberField F]
     (ι : F →+* ℂ) (hF : Fintype.card (InfinitePlace F) = 1) :
     DiscreteTopology (bianchi F ι) := by
   classical
-  have hplace : Subsingleton (InfinitePlace F) := Fintype.card_le_one_iff_subsingleton.mp hF.le
   let f : 𝓞 F →+* ℂ := ι.comp (algebraMap (𝓞 F) F)
   let m : SL(2, 𝓞 F) →* SL(2, ℂ) := SpecialLinearGroup.map f
   let q := QuotientGroup.mk' (Subgroup.center SL(2, ℂ))
-  have hnorm (a : 𝓞 F) (ha : a ≠ 0) : 1 ≤ ‖f a‖ := by
-    simpa only [InfinitePlace.apply, RingOfIntegers.coe_eq_algebraMap, f, RingHom.comp_apply]
-      using InfinitePlace.one_le_of_lt_one (w := InfinitePlace.mk ι) ha
-        (fun w hw ↦ (hw (hplace.elim w _)).elim)
+  have hnorm (a : 𝓞 F) (ha : a ≠ 0) : 1 ≤ ‖f a‖ :=
+    one_le_norm_of_card_infinitePlace_eq_one hF ι ha
   have hf : DiscreteTopology (Set.range f) := by
     have hset : (f.toAddMonoidHom.range : Set ℂ) = Set.range f :=
       AddMonoidHom.coe_range f.toAddMonoidHom

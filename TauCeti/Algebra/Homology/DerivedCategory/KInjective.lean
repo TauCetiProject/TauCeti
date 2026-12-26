@@ -24,11 +24,12 @@ When every complex, bounded or not, has a K-injective replacement
 adjoint to the localization functor `DerivedCategory.Qh`
 (`TauCeti.kInjectiveReplacementAdjunction`) and fully faithful, its values are K-injective, its
 essential image consists exactly of the K-injective complexes, and the unit `K ⟶ I(K)` of the
-adjunction is a quasi-isomorphism, natural in `K` up to homotopy. As a right adjoint of the
-triangulated functor `DerivedCategory.Qh`, it commutes with shifts and is triangulated. Thus
-morphisms into an object of the derived category are computed as homotopy classes of chain maps
-into its replacement, which is how unbounded right derived functors and derived `Hom` are
-constructed.
+adjunction is a quasi-isomorphism, natural in `K` up to homotopy
+(`TauCeti.exists_quasiIso_quotient_map_eq_kInjectiveReplacementAdjunction_unit_app`). As a right
+adjoint of the triangulated functor `DerivedCategory.Qh`, it commutes with shifts and is
+triangulated. Thus morphisms into an object of the derived category are computed as homotopy classes
+of chain maps into its replacement, which is how unbounded right derived functors and derived `Hom`
+are constructed.
 
 Since K-injective replacement is faithful, local smallness of `C` implies local smallness of
 any choice of its derived category (`DerivedCategory.locallySmall_of_hasKInjectiveResolutions`).
@@ -254,6 +255,15 @@ theorem quasiIso_of_quotient_map_eq_kInjectiveReplacementAdjunction_unit_app
     QuasiIso f := by
   rw [← HomologicalComplex.mem_quasiIso_iff, ← HomotopyCategory.quotient_map_mem_quasiIso_iff, hf]
   exact quasiIso_kInjectiveReplacementAdjunction_unit_app _
+
+/-- The unit `K ⟶ I(K)` of the adjunction is represented by a quasi-isomorphism of complexes. -/
+theorem exists_quasiIso_quotient_map_eq_kInjectiveReplacementAdjunction_unit_app
+    (K : CochainComplex C ℤ) :
+    ∃ f : K ⟶ ((kInjectiveReplacement C).obj (Qh.obj ((HomotopyCategory.quotient _ _).obj K))).as,
+      QuasiIso f ∧ (HomotopyCategory.quotient _ _).map f =
+        (kInjectiveReplacementAdjunction C).unit.app ((HomotopyCategory.quotient _ _).obj K) :=
+  have ⟨f, hf⟩ := (HomotopyCategory.quotient C _).map_surjective _
+  ⟨f, quasiIso_of_quotient_map_eq_kInjectiveReplacementAdjunction_unit_app f hf, hf⟩
 
 /-- The essential image of the K-injective replacement functor consists exactly of the
 K-injective complexes. -/

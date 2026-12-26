@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.KLR.CoefficientGrading
 public import TauCeti.RepresentationTheory.KLR.Filtered
 
 /-!
@@ -12,8 +13,9 @@ public import TauCeti.RepresentationTheory.KLR.Filtered
 
 Multiply each lower coefficient by a power of a new parameter recording its missing
 degree. For filtered parameters, evaluation at zero gives the homogeneous part and
-evaluation at one gives the original parameters. Both the quadratic and braid polynomials
-of this family are the weighted homogenizations of the original relation polynomials.
+evaluation at one gives the original parameters. After inverting the new parameter, the family
+is obtained by rescaling the original parameters. The quadratic and braid polynomials are
+the weighted homogenizations of the original relation polynomials.
 This supplies parameter families interpolating between filtered quiver Hecke relations
 and their highest-degree relations, over arbitrary commutative coefficient rings.
 
@@ -258,5 +260,36 @@ theorem braidPolynomial_rees (i j : I) :
     intro a ha
     simpa only [rees_s] using rees_braid_term (A := A) i j he p q a
       (Finset.mem_range.mp ha) (P.s i j h p q)
+
+open scoped LaurentPolynomial in
+open LaurentPolynomial in
+/-- After inverting the deformation variable, the Rees parameters are the rescaling by
+the dot and crossing degrees of the original parameters over the Laurent ring. -/
+theorem IsFiltered.rescale_map_eq_rees_map {P : Parameters A k} (hP : P.IsFiltered) :
+    (P.map (algebraMap k k[T;T⁻¹])).rescale (degreeDotScale A k) (degreeCrossingScale A k) =
+      P.rees.map (algebraMap (Polynomial k) k[T;T⁻¹]) := by
+  refine Parameters.ext (funext fun i => funext fun j => funext fun h => Units.ext ?_)
+    (funext fun i => funext fun j => funext fun h => funext fun p => funext fun q => ?_)
+  · simp only [rescale_t, map_t, rees_t, Units.val_mul, Units.val_pow_eq_pow_val,
+      val_inv_degreeDotScale, val_degreeCrossingScale, Units.coe_map, RingHom.coe_toMonoidHom,
+      ← LaurentPolynomial.C_eq_algebraMap, algebraMap_eq_toLaurent, Polynomial.toLaurent_C, T_pow,
+      mul_right_comm _ (LaurentPolynomial.C _), ← T_add]
+    rw [symmetrizer_mul_edgeDegree A j i]
+    convert one_mul (LaurentPolynomial.C (P.t i j h : k)) using 2
+    rw [← T_zero]
+    congr 1
+    push_cast
+    ring
+  · simp only [rescale_s, map_s, rees_s, val_inv_degreeDotScale, val_degreeCrossingScale,
+      ← LaurentPolynomial.C_eq_algebraMap, algebraMap_eq_toLaurent,
+      Polynomial.toLaurent_C_mul_X_pow, T_pow, mul_right_comm _ (LaurentPolynomial.C _), ← T_add]
+    by_cases hs : P.s i j h p q = 0
+    · simp [hs]
+    rw [symmetrizer_mul_edgeDegree A j i, mul_comm]
+    congr 2
+    have hb := (P.isFiltered_iff.mp hP) i j h p q hs
+    rw [Int.natCast_sub (by nlinarith)]
+    push_cast
+    ring
 
 end TauCeti.KLR.Parameters

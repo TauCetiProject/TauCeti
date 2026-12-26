@@ -100,7 +100,7 @@ theorem eLpNorm_one_mul_lawNorm_le (hμ : IsUnitLaw μ)
     have hp_top : eLpNorm id p ν = ∞ :=
       top_unique (h₁ ▸ eLpNorm_le_eLpNorm_of_exponent_le hp)
     have hsingle := lawNorm_indicator_le (ν := ν) hp {j} x
-    rw [Set.indicator_singleton, lawNorm_single, hp_top,
+    rw [Set.indicator_singleton, aestronglyMeasurable_id.lawNorm_single, hp_top,
       ENNReal.top_mul (eNorm_ne_zero.2 hj)] at hsingle
     exact le_trans le_top hsingle
   -- Jensen's inequality for each frozen `u`, then iterated `Lᵖ` norms over `μ ⊗ ν` in both orders.

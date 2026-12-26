@@ -27,6 +27,8 @@ numbers to tend to zero. Over a locally compact scalar field this implies compac
 when the target is complete, and the identity on an infinite-dimensional normed space
 has infinite gauge.
 Finite-rank operators have finite gauge, computed by any prefix beyond their rank.
+Between inner product spaces the gauge dominates every diagonal sum `∑ᵢ |⟪uᵢ, T vᵢ⟫|` along two
+orthonormal families, by Ky Fan's maximum principle.
 
 ## References
 
@@ -199,6 +201,39 @@ theorem nuclearENorm_rankOne (x : E) (y : F) :
     innerSL_apply_norm, ofReal_norm]
 
 end RankOne
+
+section Diagonal
+
+variable {𝕜 E F : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+
+open scoped InnerProductSpace in
+/-- **The trace norm dominates every diagonal sum.** For orthonormal families `(uᵢ)` and `(vᵢ)`,
+`∑ᵢ |⟪uᵢ, T vᵢ⟫| ≤ ‖T‖₁`, in `ℝ≥0∞` and with no hypothesis on `T`. -/
+theorem tsum_enorm_inner_le_nuclearENorm {ι : Type*} (T : E →L[𝕜] F) {u : ι → F} {v : ι → E}
+    (hu : Orthonormal 𝕜 u) (hv : Orthonormal 𝕜 v) :
+    ∑' i, ‖⟪u i, T (v i)⟫_𝕜‖ₑ ≤ T.nuclearENorm := by
+  rw [tsum_eq_iSup_sum]
+  refine iSup_le fun s ↦ ?_
+  -- Rotate `v i` by a phase so that the diagonal entry becomes its absolute value.
+  choose c hc hcv using fun i ↦ RCLike.exists_norm_eq_mul_self ⟪u i, T (v i)⟫_𝕜
+  have hv' : Orthonormal 𝕜 fun i : s ↦ c i • v i := by
+    refine ⟨fun i ↦ by simp [norm_smul, hc, hv.norm_eq_one], fun i j hij ↦ ?_⟩
+    simp [inner_smul_left, inner_smul_right, hv.inner_eq_zero (Subtype.coe_injective.ne hij)]
+  have h := norm_sum_inner_le_kyFanGauge T (hu.comp ((↑) : s → ι) Subtype.coe_injective) hv'
+  have hsum : ∑ i : s, ⟪u i, T (c i • v i)⟫_𝕜 =
+      ((∑ i ∈ s, ‖⟪u i, T (v i)⟫_𝕜‖ : ℝ) : 𝕜) := by
+    rw [← s.sum_coe_sort]
+    simp [inner_smul_right, ← hcv]
+  simp only [Function.comp_apply, hsum] at h
+  rw [RCLike.norm_ofReal, abs_of_nonneg (by positivity)] at h
+  calc ∑ i ∈ s, ‖⟪u i, T (v i)⟫_𝕜‖ₑ = ENNReal.ofReal (∑ i ∈ s, ‖⟪u i, T (v i)⟫_𝕜‖) := by
+        simp [ENNReal.ofReal_sum_of_nonneg]
+    _ ≤ (T.kyFanGauge (Fintype.card s) : ℝ≥0∞) := ENNReal.ofReal_le_of_le_toReal (by simpa using h)
+    _ ≤ T.nuclearENorm := T.kyFanGauge_le_nuclearENorm _
+
+end Diagonal
 
 section Hilbert
 

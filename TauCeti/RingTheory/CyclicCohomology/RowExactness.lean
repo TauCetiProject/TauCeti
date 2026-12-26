@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.CyclicCohomology.ConnesOperator
-import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.LinearAlgebra.Projection
+import TauCeti.Algebra.Ring.GeomSum
 
 /-!
 # Split exactness of the rows of the cyclic bicomplex
@@ -60,19 +60,15 @@ theorem cyclicRowHomotopySum_def :
 theorem one_sub_cyclicOperator_mul_cyclicRowHomotopySum :
     (1 - cyclicOperator R A M n) * cyclicRowHomotopySum R A M n =
       (n + 1 : R) • 1 - cyclicNorm R A M n := by
-  rw [cyclicRowHomotopySum, Finset.mul_sum]
-  simp only [mul_neg_geom_sum, Finset.sum_sub_distrib, Finset.sum_const,
-    Finset.card_range, ← cyclicNorm_def]
-  simp [← Nat.cast_smul_eq_nsmul R]
+  rw [cyclicRowHomotopySum, one_sub_mul_sum_geom_sum, ← cyclicNorm_def, ← nsmul_one,
+    ← Nat.cast_smul_eq_nsmul R, Nat.cast_succ]
 
 /-- `H' (1 - λ) = (n + 1) - N` on `n`-cochains, without any invertibility hypothesis on `R`. -/
 theorem cyclicRowHomotopySum_mul_one_sub_cyclicOperator :
     cyclicRowHomotopySum R A M n * (1 - cyclicOperator R A M n) =
       (n + 1 : R) • 1 - cyclicNorm R A M n := by
-  rw [cyclicRowHomotopySum, Finset.sum_mul]
-  simp only [geom_sum_mul_neg, Finset.sum_sub_distrib, Finset.sum_const,
-    Finset.card_range, ← cyclicNorm_def]
-  simp [← Nat.cast_smul_eq_nsmul R]
+  rw [cyclicRowHomotopySum, sum_geom_sum_mul_one_sub, ← cyclicNorm_def, ← nsmul_one,
+    ← Nat.cast_smul_eq_nsmul R, Nat.cast_succ]
 
 /-- Pointwise form of `one_sub_cyclicOperator_mul_cyclicRowHomotopySum`. -/
 theorem one_sub_cyclicOperator_apply_cyclicRowHomotopySum

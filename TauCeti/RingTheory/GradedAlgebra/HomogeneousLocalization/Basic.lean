@@ -69,6 +69,8 @@ localization is.
   so that `ψ a = cⁿ φ a` on the degree-`n` part, does not change `lift`.
 * `HomogeneousLocalization.awayMap_injective`: the restriction `awayMap` from `A_{(f)}` to
   `A_{(fg)}` is injective when `g` is a nonzerodivisor of `A`.
+* `HomogeneousLocalization.awayMap_pow_bijective`: the restriction `awayMap` from `A_{(f)}` to
+  `A_{(fᵃ⁺¹)}` is an isomorphism.
 * `HomogeneousLocalization.isReduced`: a homogeneous localization is reduced whenever the
   corresponding localization is, in particular for any reduced graded ring.
 * `HomogeneousLocalization.awayMap_algebraMap`: the restriction `awayMap` respects the
@@ -305,6 +307,27 @@ theorem awayMap_injective {e : ι} {f g x : A} (hg : g ∈ 𝒜 e) (hx : x = f *
     mul_right_mem_nonZeroDivisors_eq_zero_iff (pow_mem h k)] at hk
   exact (IsLocalization.map_eq_zero_iff (.powers f) _ a).mpr
     ⟨⟨f ^ k, pow_mem (Submonoid.mem_powers f) k⟩, hk⟩
+
+/-- The restriction `awayMap : A_{(f)} →+* A_{(fᵃ⁺¹)}` is an isomorphism: `f` and its positive
+powers have the same homogeneous localization. -/
+theorem awayMap_pow_bijective {f : A} {d : ι} (hf : f ∈ 𝒜 d) (a : ℕ) :
+    Function.Bijective (awayMap 𝒜 (SetLike.pow_mem_graded a hf) (pow_succ' f a)) := by
+  constructor
+  · refine (injective_iff_map_eq_zero _).mpr fun z hz ↦ ?_
+    obtain ⟨n, x, hx, rfl⟩ := Away.mk_surjective 𝒜 hf z
+    rw [awayMap_mk, Away.mk_eq_zero_iff] at hz
+    obtain ⟨k, hk⟩ := hz
+    refine (Away.mk_eq_zero_iff hf hx).mpr ⟨(a + 1) * k + a * n, ?_⟩
+    rw [← hk]
+    ring
+  · intro z
+    obtain ⟨n, x, hx, rfl⟩ := Away.mk_surjective 𝒜 (SetLike.pow_mem_graded (a + 1) hf) z
+    -- `x / (fᵃ⁺¹)ⁿ` is the image of `x / f⁽ᵃ⁺¹⁾ⁿ`
+    refine ⟨Away.mk 𝒜 hf (n * (a + 1)) x (by rwa [mul_smul]), val_injective _ ?_⟩
+    rw [awayMap_mk, Away.val_mk, Away.val_mk, Localization.mk_eq_mk_iff, Localization.r_iff_exists]
+    refine ⟨1, ?_⟩
+    simp only [OneMemClass.coe_one, one_mul]
+    ring
 
 variable (𝒜) in
 /-- A homogeneous localization at `x` is reduced whenever the localization at `x` is reduced; in

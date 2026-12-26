@@ -61,6 +61,10 @@ self-adjoint part of a unital C⋆-algebra is treated in `TauCeti.Analysis.CStar
 
 ## Main results
 
+* `TauCeti.norm_le_iff_of_closedBall_eq_Icc`: a symmetric order interval description of the
+  closed unit ball determines the closed balls of all nonnegative radii.
+* `TauCeti.IsOrderUnitNorm.of_closedBall_eq_Icc`: if the closed unit ball is `Icc (-e) e`
+  with `e ≠ 0`, the norm is the order-unit norm of `e`.
 * `TauCeti.IsArchimedeanOrderUnit.orderUnitSeminorm_le_iff`: the interval formula.
 * `TauCeti.IsArchimedeanOrderUnit.orderUnitSeminorm_eq_zero_iff`: definiteness.
 * `TauCeti.IsOrderUnit.orderUnitSeminorm_self`: `‖e‖ = 1` for `e ≠ 0`.
@@ -538,5 +542,42 @@ end NormedSpace
 end PositiveMap
 
 end IsOrderUnitNorm
+
+end TauCeti
+
+namespace TauCeti
+
+open Metric Set
+open scoped Pointwise
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [PartialOrder E]
+  [PosSMulMono ℝ E] {e : E}
+
+/-- A closed unit ball that is a symmetric order interval determines every closed ball
+about zero by scaling. -/
+theorem norm_le_iff_of_closedBall_eq_Icc
+    (he : closedBall (0 : E) 1 = Icc (-e) e) {x : E} {r : ℝ} (hr : 0 ≤ r) :
+    ‖x‖ ≤ r ↔ -(r • e) ≤ x ∧ x ≤ r • e := by
+  rcases hr.eq_or_lt with rfl | hr
+  · simp [norm_le_zero_iff, le_antisymm_iff, and_comm]
+  rw [← mem_closedBall_zero_iff, ← smul_unitClosedBall_of_nonneg hr.le, he]
+  exact mem_smul_Icc_neg_iff hr
+
+/-- If the closed unit ball is the symmetric interval of a nonzero vector, the norm is the
+order-unit norm of that vector. -/
+theorem IsOrderUnitNorm.of_closedBall_eq_Icc
+    [IsOrderedAddMonoid E]
+    (he : closedBall (0 : E) 1 = Icc (-e) e) (he₀ : e ≠ 0) : IsOrderUnitNorm e := by
+  have hnorm {x : E} {r : ℝ} (hr : 0 ≤ r) :
+      ‖x‖ ≤ r ↔ -(r • e) ≤ x ∧ x ≤ r • e := norm_le_iff_of_closedBall_eq_Icc he hr
+  have hu : IsOrderUnit e :=
+    ⟨fun a ↦ ⟨‖a‖ + 1, by positivity, (hnorm (by positivity)).1 (by linarith)⟩⟩
+  have heLe : ‖e‖ ≤ 1 := (hnorm zero_le_one).2 (by
+    rw [one_smul]
+    exact ⟨(neg_nonpos.2 hu.nonneg).trans hu.nonneg, le_rfl⟩)
+  have h := (hnorm (norm_nonneg e)).1 le_rfl
+  have heGe := (hu.orderUnitSeminorm_self he₀).symm.trans_le
+    (hu.orderUnitSeminorm_le (norm_nonneg e) h.1 h.2)
+  exact ⟨le_antisymm heLe heGe, hnorm⟩
 
 end TauCeti
