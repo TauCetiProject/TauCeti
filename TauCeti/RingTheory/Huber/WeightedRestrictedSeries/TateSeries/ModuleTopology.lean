@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Huber.ModuleTopology.Pair
 public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.TateSeries.Basic
 import TauCeti.RingTheory.Extension.Presentation.Basic
-import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.GaussValuation
 import TauCeti.Topology.Algebra.Ring.Ideal
 
 /-!
