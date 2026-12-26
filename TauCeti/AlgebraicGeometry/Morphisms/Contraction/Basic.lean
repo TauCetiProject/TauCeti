@@ -7,9 +7,12 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import TauCeti.AlgebraicGeometry.Morphisms.Epi
+import TauCeti.AlgebraicGeometry.Morphisms.Affine.Pullback
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
+import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 
 /-!
 # Contractions of schemes
@@ -19,7 +22,8 @@ A contraction is a proper morphism `f : X ⟶ Y` whose canonical map
 In particular this is not a condition only on global functions or on the underlying fibres.
 
 Contractions are surjective epimorphisms, compose, and remain contractions after flat base change.
-An affine contraction is an isomorphism. No Noetherianity,
+An affine contraction is an isomorphism, and so is a locally quasi-finite one, by Zariski's main
+theorem (`isContraction_iff_isIso_of_locallyQuasiFinite`). No Noetherianity,
 reducedness or connectedness assumptions on either scheme are needed for these results.
 These elementary properties provide the cancellation and locality needed when descending maps
 along contractions. Descent of a map constant on fibres can use
@@ -100,16 +104,17 @@ end IsContraction
 /-- An affine morphism is a contraction exactly when it is an isomorphism. In particular,
 a finite birational morphism need not be a contraction. -/
 theorem isContraction_iff_isIso (f : X ⟶ Y) [IsAffineHom f] :
+    IsContraction f ↔ IsIso f :=
+  ⟨fun hf ↦ isIso_of_forall_isIso_app_preimage f (𝟙 Y) fun _ ↦ hf.isIso_app _,
+    fun _ ↦ inferInstance⟩
+
+/-- A locally quasi-finite morphism is a contraction exactly when it is an isomorphism. -/
+theorem isContraction_iff_isIso_of_locallyQuasiFinite (f : X ⟶ Y) [LocallyQuasiFinite f] :
     IsContraction f ↔ IsIso f := by
-  constructor
-  · intro hf
-    apply IsZariskiLocalAtTarget.of_forall_exists_morphismRestrict
-      (P := .isomorphisms _) fun y ↦ ?_
-    obtain ⟨_, ⟨U, hU, rfl⟩, hyU, -⟩ := Y.isBasis_affineOpens.exists_subset_of_mem_open
-      (Set.mem_univ y) isOpen_univ
-    exact ⟨U, hyU, (isIso_morphismRestrict_iff_isIso_app f hU).mpr (hf.isIso_app U)⟩
-  · intro hf
-    infer_instance
+  refine ⟨fun hf ↦ ?_, fun _ ↦ inferInstance⟩
+  -- By Zariski's main theorem a proper locally quasi-finite morphism is finite, hence affine.
+  have : IsFinite f := .of_isProper_of_locallyQuasiFinite f
+  exact (isContraction_iff_isIso f).mp hf
 
 /-- If `X` is proper and integral over a field and has a rational point, then the second
 projection `X × Y ⟶ Y` is a contraction for every `Y` over that field. -/

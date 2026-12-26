@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
 public import Mathlib.CategoryTheory.Abelian.Refinements
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 
 /-!
@@ -43,7 +44,12 @@ On sections, the functions on the union over each open are the pairs of function
 `V(J)` that agree on `V(I ⊔ J)` (`Scheme.IdealSheafData.isPullback_app_inclusion`). In particular,
 if all functions on `V(I)` and `V(J)` are constants from a field of functions on `X`, and `V(I)`
 meets `V(J)`, then so are all functions on the union
-(`Scheme.IdealSheafData.inf_subschemeι_appTop_surjective`).
+(`Scheme.IdealSheafData.inf_subschemeι_appTop_surjective`). If `V(I)` and `V(J)` cover `X`, that is
+`I ⊓ J = ⊥`, the functions on an open `U` of `X` are the pairs of functions on `V(I) ∩ U` and
+`V(J) ∩ U` that agree on `V(I ⊔ J) ∩ U`
+(`Scheme.IdealSheafData.isPullback_app_subschemeι_of_inf_eq_bot`), so a function on `V(I) ∩ U`
+extends uniquely to `U` as soon as functions on `V(I ⊔ J) ∩ U` extend uniquely to `V(J) ∩ U`
+(`Scheme.IdealSheafData.isIso_app_subschemeι_of_inf_eq_bot`).
 
 ## References
 
@@ -300,8 +306,8 @@ theorem isPullback_app_inclusion (U : (I ⊓ J).subscheme.Opens) :
     ((I ⊓ J).subschemeι.isBasis_range_preimage_affineOpens_of_isInducing
       (I ⊓ J).subschemeι.isClosedEmbedding.isInducing) (fun V ↦ ?_) U
   have key {K L : X.IdealSheafData} (h : K ≤ L) :
-      L.subschemeι ⁻¹ᵁ V.val = inclusion h ⁻¹ᵁ K.subschemeι ⁻¹ᵁ V.val := by
-    rw [← Scheme.Hom.comp_preimage, inclusion_subschemeι]
+      L.subschemeι ⁻¹ᵁ V.val = inclusion h ⁻¹ᵁ K.subschemeι ⁻¹ᵁ V.val :=
+    (inclusion_preimage_subschemeι_preimage h V.val).symm
   refine ((commSq_inclusion I J).isPullback_appLE_iff rfl (key inf_le_left) (key inf_le_right)
     ((key le_sup_left).trans congr(inclusion le_sup_left ⁻¹ᵁ $(key inf_le_left)))).1 ?_
   -- Every function over `V` on one of these subschemes lifts to `Γ(X, V)`.
@@ -370,6 +376,47 @@ theorem inf_subschemeι_appTop_surjective (hX : IsField Γ(X, ⊤))
   refine ⟨a, ?_⟩
   exact ((Types.isPullback_iff _ _ _ _).1 ((isPullback_app_inclusion I J ⊤).map
     (CategoryTheory.forget CommRingCat))).2.1 _ _ ⟨(h₁ a).trans ha, (h₂ a).trans hb⟩
+
+/-- The square of inclusions of `V(I ⊔ J)`, `V(I)` and `V(J)` into `X` commutes. -/
+theorem commSq_inclusion_subschemeι : CommSq (inclusion (le_sup_left : I ≤ I ⊔ J))
+    (inclusion (le_sup_right : J ≤ I ⊔ J)) I.subschemeι J.subschemeι :=
+  ⟨by simp only [inclusion_subschemeι]⟩
+
+variable {I J} in
+/-- **Functions glue on two closed subschemes that cover `X`.** If `I ⊓ J = ⊥`, then a
+function on an open `U` of `X` is the same as a function on `V(I) ∩ U` and a function on `V(J) ∩ U`
+with the same restriction to `V(I ⊔ J) ∩ U`: the structure sheaf of `X` is the fibre product of
+those of `V(I)` and `V(J)` over that of their intersection. -/
+theorem isPullback_app_subschemeι_of_inf_eq_bot (h : I ⊓ J = ⊥) (U : X.Opens) :
+    IsPullback (I.subschemeι.app U) (J.subschemeι.app U)
+      ((inclusion (le_sup_left : I ≤ I ⊔ J)).app (I.subschemeι ⁻¹ᵁ U))
+      ((inclusion (le_sup_right : J ≤ I ⊔ J)).appLE (J.subschemeι ⁻¹ᵁ U)
+        ((inclusion le_sup_left) ⁻¹ᵁ I.subschemeι ⁻¹ᵁ U)
+        ((commSq_inclusion_subschemeι I J).preimage_preimage_eq U).le) := by
+  have : IsIso (I ⊓ J).subschemeι := (isIso_subschemeι_iff_eq_bot _).mpr h
+  -- Since `V(I ⊓ J) = X`, this is the square of functions on the union `V(I ⊓ J)`.
+  have hI := inclusion_preimage_subschemeι_preimage (inf_le_left : I ⊓ J ≤ I) U
+  have hJ := inclusion_preimage_subschemeι_preimage (inf_le_right : I ⊓ J ≤ J) U
+  refine ((commSq_inclusion_subschemeι I J).isPullback_appLE_iff rfl hI hJ
+    congr(inclusion le_sup_left ⁻¹ᵁ $hI)).1 ?_
+  refine (isPullback_app_inclusion I J ((I ⊓ J).subschemeι ⁻¹ᵁ U)).of_iso
+    (asIso ((I ⊓ J).subschemeι.app U)).symm (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_ ?_ ?_ ?_
+  · simp only [Iso.refl_hom, Category.comp_id, Iso.symm_hom, asIso_inv, IsIso.eq_inv_comp,
+      subschemeι_app_inclusion_app]
+  · simp only [Iso.refl_hom, Category.comp_id, Iso.symm_hom, asIso_inv, IsIso.eq_inv_comp,
+      subschemeι_app_inclusion_app]
+  · simp only [Iso.refl_hom, Category.comp_id, Category.id_comp, Scheme.Hom.app_eq_appLE]
+  · simp only [Iso.refl_hom, Category.comp_id, Category.id_comp]
+
+variable {I J} in
+/-- If `I ⊓ J = ⊥` and, for an open `U` of `X`, restriction of functions from `V(J) ∩ U` to
+`V(I ⊔ J) ∩ U` is bijective, then so is restriction of functions from `U` to `V(I) ∩ U`. -/
+theorem isIso_app_subschemeι_of_inf_eq_bot (h : I ⊓ J = ⊥) (U : X.Opens)
+    [IsIso ((inclusion (le_sup_right : J ≤ I ⊔ J)).app (J.subschemeι ⁻¹ᵁ U))] :
+    IsIso (I.subschemeι.app U) :=
+  (isPullback_app_subschemeι_of_inf_eq_bot h U).isIso_fst_of_isIso
+    ((inclusion (le_sup_right : J ≤ I ⊔ J)).isIso_appLE
+      ((commSq_inclusion_subschemeι I J).preimage_preimage_eq U))
 
 end Functions
 
