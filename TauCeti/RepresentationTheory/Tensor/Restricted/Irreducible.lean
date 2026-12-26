@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Tensor.Restricted
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.PiTensorProduct.Slot.Basic
+import TauCeti.RepresentationTheory.Intertwining.Smul
 import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Smooth.Admissible.IntertwiningMap
@@ -253,11 +254,7 @@ theorem nonempty_equiv_restrictedTensor_iff [∀ i, (ρ i).IsIrreducible]
     obtain ⟨e⟩ := h i
     by_cases hc : ∃ c : kˣ, e (w i) = c • w' i
     · obtain ⟨c, hc⟩ := hc
-      refine ⟨.mk (e.toLinearEquiv.trans (LinearEquiv.smulOfUnit c⁻¹)) fun g ↦ ?_, fun _ ↦ ?_⟩
-      · ext v
-        have hg : e (ρ i g v) = σ i g (e v) := e.toIntertwiningMap.isIntertwining _ _ g v
-        simp [hg]
-      · simp [hc, Units.smul_def]
+      exact ⟨e.smulOfUnit c⁻¹, fun _ ↦ by simp [hc, Units.smul_def]⟩
     · exact ⟨e, fun h ↦ absurd (h e) hc⟩
   choose e he using this
   exact ⟨.restrictedTensor hw hw' e <| eventually_cofinite.1 <|
