@@ -33,6 +33,8 @@ of `ℳ²(E)`, for instance the continuity of paths.
   surely `∑ sup_t ‖Z n t‖ < ∞`.
 * `Filter.Tendsto.exists_subseq_ae_tendstoUniformly`: a convergent sequence of `ℳ²(E)` has a
   subsequence whose paths converge almost surely uniformly in time.
+* `HasSum.exists_finset_ae_tendstoUniformly`: the partial sums of a series in `ℳ²(E)`, along a
+  suitable sequence of finite sets of indices, converge almost surely uniformly in time.
 * `TauCeti.SquareIntegrable.isClosed_setOf_ae`: a property of paths which passes to uniform limits
   defines a closed subset of `ℳ²(E)`.
 * `TauCeti.SquareIntegrable.instCompleteSpace`: `ℳ²(E)` is complete.
@@ -90,6 +92,21 @@ theorem _root_.Filter.Tendsto.exists_subseq_ae_tendstoUniformly
   exact ⟨φ, hφ, ae_tendstoUniformly_of_tsum_ne_top <|
     ((tsum_le_tsum fun n ↦ (hφX n).le).trans_lt
       (tsum_geometric_lt_top.2 (ENNReal.inv_lt_one.2 ENNReal.one_lt_two))).ne⟩
+
+/-- **Series in `ℳ²(E)` converge uniformly along a sequence of partial sums.** If a countable family
+of square-integrable martingales has sum `w` in `ℳ²(E)`, there is an increasing exhausting sequence
+of finite sets of indices along which the partial sums of the paths converge almost surely to those
+of `w`, uniformly in time. -/
+theorem _root_.HasSum.exists_finset_ae_tendstoUniformly {κ : Type*} [Countable κ]
+    {Z : κ → SquareIntegrable E P 𝓕} {w : SquareIntegrable E P 𝓕} (h : HasSum Z w) :
+    ∃ s : ℕ → Finset κ, Monotone s ∧ Tendsto s atTop atTop ∧
+      ∀ᵐ ω ∂P, TendstoUniformly (fun n t ↦ ∑ k ∈ s n, Z k t ω) (w · ω) atTop := by
+  obtain ⟨u, hum, hu⟩ := exists_seq_monotone_tendsto_atTop_atTop (Finset κ)
+  obtain ⟨φ, hφ, hunif⟩ := (Tendsto.comp h hu).exists_subseq_ae_tendstoUniformly
+  refine ⟨u ∘ φ, hum.comp hφ.monotone, hu.comp hφ.tendsto_atTop, ?_⟩
+  filter_upwards [hunif, ae_all_iff.2 fun n ↦ coeFn_finsetSum (u (φ n)) Z] with ω hω hsum
+  refine (tendstoUniformly_congr (.of_forall fun n ↦ funext fun t ↦ ?_)).1 hω
+  simpa using hsum n t
 
 /-- If a property `p` of paths passes to uniform limits of sequences, then the square-integrable
 martingales whose paths almost surely satisfy `p` form a closed subset of `ℳ²(E)`. -/
