@@ -29,8 +29,10 @@ compatibly with restriction between affine opens (`map_differentialFormsSections
 Because the affine de Rham differential `TauCeti.DeRham.d` commutes with pullback along every
 algebra homomorphism, the local differentials on affine opens glue uniquely to a morphism of
 presheaves of `R`-modules `differentialFormsD R X p : Ωᵖ_{X/R} ⟶ Ωᵖ⁺¹_{X/R}` satisfying `d ∘ d = 0`
-(`differentialFormsD_comp_differentialFormsD`). These assemble into the algebraic de Rham complex
-`deRhamComplex R X` of `X` over `R` as a cochain complex of presheaves of `R`-modules.
+(`differentialFormsD_comp_differentialFormsD`). The differential is linear over functions whose own
+differential is zero (`differentialFormsDApp_smul_of_d_eq_zero`). These morphisms assemble into the
+algebraic de Rham complex `deRhamComplex R X` of `X` over `R` as a cochain complex of presheaves of
+`R`-modules.
 
 For any morphism `j : U ⟶ X` over `Spec R`, the adjoint of the pullback of forms
 `differentialFormsPullbackHom` gives the pullback-of-forms morphism
@@ -407,6 +409,30 @@ theorem differentialFormsDApp_differentialFormsDApp (p : ℕ) (W : X.Opens)
     differentialFormsDApp R X (p + 1) W (differentialFormsDApp R X p W ω) = 0 :=
   ConcreteCategory.congr_hom
     (NatTrans.congr_app (differentialFormsD_comp_differentialFormsD R X p) (op W)) ω
+
+/-- The de Rham differential commutes with multiplication by a function whose differential is
+zero. -/
+theorem differentialFormsDApp_smul_of_d_eq_zero (n : ℕ) (U : X.Opens) {a : Γ(X, U)}
+    (ha : (X.universalDerivation R).d (X := op U) a = 0)
+    (ω : Γ(differentialForms R (X ↘ Spec (.of R)) n, U)) :
+    differentialFormsDApp R X n U (a • ω) = a • differentialFormsDApp R X n U ω := by
+  refine Scheme.Modules.sections_ext_of_isAffineOpen fun V hV hVU ↦ ?_
+  let : Algebra R Γ(X, V) := X.algebraOfOver R V
+  let e := differentialFormsSectionsEquiv R X ⟨V, hV⟩
+  let b : Γ(X, V) := X.presheaf.map (homOfLE hVU).op a
+  have hb : KaehlerDifferential.D R Γ(X, V) b = 0 := by
+    apply (relativeDifferentialsSectionsEquiv R X ⟨V, hV⟩).injective
+    rw [relativeDifferentialsSectionsEquiv_D, map_zero]
+    refine ((X.universalDerivation R).d_map (homOfLE hVU).op a).trans ?_
+    exact (congrArg _ ha).trans (map_zero _)
+  obtain ⟨α, hα⟩ := (e n).surjective
+    ((differentialForms R (X ↘ Spec (.of R)) n).presheaf.map (homOfLE hVU).op ω)
+  rw [Scheme.Modules.map_smul, map_differentialFormsDApp, map_differentialFormsDApp,
+    Scheme.Modules.map_smul, ← hα, ← map_smul]
+  refine (differentialFormsDApp_differentialFormsSectionsEquiv R X ⟨V, hV⟩ n (b • α)).trans ?_
+  rw [TauCeti.DeRham.d_smul_of_D_eq_zero hb, map_smul]
+  exact congrArg (b • ·)
+    (differentialFormsDApp_differentialFormsSectionsEquiv R X ⟨V, hV⟩ n α).symm
 
 /-- **The algebraic de Rham complex** of a scheme `X` over `Spec R`, as a cochain complex of
 presheaves of `R`-modules. -/
