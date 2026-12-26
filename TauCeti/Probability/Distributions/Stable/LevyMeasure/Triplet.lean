@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Stable.Basic
 public import TauCeti.Probability.InfinitelyDivisible.Affine
 public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
-import TauCeti.Analysis.SpecialFunctions.ExpIntegral.CompensatedSine
+import TauCeti.Analysis.SpecialFunctions.ExpIntegral.SinCosIntegral.CompensatedSine
 
 /-!
 # The Lévy–Khintchine triplet of a stable law
