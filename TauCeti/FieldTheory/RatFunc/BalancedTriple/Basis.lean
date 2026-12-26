@@ -346,19 +346,6 @@ end IsBalancedTriple
 
 /-! ### The scalar extension criteria -/
 
-/-- If `E` spans `V` and `E → L₀ / T L₀` is bijective, then the triple is balanced. -/
-theorem isBalancedTriple_of_span_latticeSections_eq_top
-    (hE : Submodule.span (RatFunc K) (latticeSections Q L₀ L_inf : Set V) = ⊤)
-    (h : Function.Bijective (latticeSectionsToZeroLattice Q L₀ L_inf)) :
-    IsBalancedTriple Q L₀ L_inf where
-  span_form_eq_top := eq_top_mono (Submodule.span_mono fun _ hx =>
-    (mem_latticeSections.1 hx).1) hE
-  span_zeroLattice_eq_top := eq_top_mono (Submodule.span_mono fun _ hx =>
-    (mem_latticeSections.1 hx).2.1) hE
-  span_inftyLattice_eq_top := eq_top_mono (Submodule.span_mono fun _ hx =>
-    (mem_latticeSections.1 hx).2.2) hE
-  bijective_latticeSectionsToZeroLattice := h
-
 /-- **The scalar extension criterion for `Q`.** If `Q` spans `V`, then the triple is balanced
 exactly when `Q` is the scalar extension of `E = Q ∩ L₀ ∩ L_∞` to the Laurent polynomials. -/
 theorem isBalancedTriple_iff_isBaseChange_form
