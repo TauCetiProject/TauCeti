@@ -87,11 +87,7 @@ theorem mem_ker_iff_comp_toProjModelHom_eq_projModelZero (φ : Isogeny W.toAffin
     (P : W.toAffine.Point) :
     Point.equivBaseChangeSelf _ P ∈ φ.ker ↔
       (W.projModelPointsEquiv.symm P).val ≫ φ.toProjModelHom.hom = V.projModelZero := by
-  rw [φ.mem_ker_iff_pointMap_eq_zero, φ.projModelPointsEquiv_symm_comp_toProjModelHom]
-  have h : V.projModelPointsEquiv.symm 0 = ⟨V.projModelZero, by simp⟩ :=
-    V.projModelPointsEquiv.symm_apply_eq.mpr V.projModelPointsEquiv_projModelZero.symm
-  rw [← V.projModelPointsEquiv.symm.injective.eq_iff]
-  exact ⟨fun he ↦ congrArg Subtype.val (he.trans h),
-    fun he ↦ (Subtype.ext he).trans h.symm⟩
+  rw [φ.mem_ker_iff_pointMap_eq_zero, φ.projModelPointsEquiv_symm_comp_toProjModelHom,
+    ← V.projModelPointsEquiv_symm_zero, Subtype.val_inj, Equiv.apply_eq_iff_eq]
 
 end TauCeti.Isogeny

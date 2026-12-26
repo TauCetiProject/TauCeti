@@ -437,11 +437,8 @@ theorem coe_projModelPointsEquiv_symm_apply (P : W.toAffine.Point) (s : Spec (.o
     (W.projModelPointsEquiv.symm P).val s = (W.projModelDegreeOnePoint P).val := by
   cases P with
   | zero =>
-    have hs : (W.projModelPointsEquiv.symm 0).val = W.projModelZero :=
-      congrArg Subtype.val (W.projModelPointsEquiv.symm_apply_eq.mpr
-        W.projModelPointsEquiv_projModelZero.symm)
-    rw [coe_projModelDegreeOnePoint_zero, coe_projModelZeroPoint,
-      ← Affine.Point.zero_def, hs]
+    rw [coe_projModelDegreeOnePoint_zero, coe_projModelZeroPoint, ← Affine.Point.zero_def,
+      projModelPointsEquiv_symm_zero]
     exact congrArg (fun t ↦ W.projModelZero t) (Subsingleton.elim _ _)
   | some x y h =>
     have h' : (Affine.baseChange W.toAffine K).toAffine.Equation x y := by
