@@ -101,11 +101,8 @@ theorem isSquare_div_of_isConj (hS : S.inl.range ≤ Subgroup.center E) {X Y : E
   obtain ⟨g, hg⟩ := isConj_iff.1 h
   obtain ⟨e, rfl⟩ := S.rightHom_surjective g
   -- `Y` and the conjugate `e X e⁻¹` lie over the same element, so they differ by some `k ∈ A`.
-  obtain ⟨k, hk⟩ : ∃ k, Y = S.inl k * (e * X * e⁻¹) := by
-    obtain ⟨k, hk⟩ : Y * (e * X * e⁻¹)⁻¹ ∈ S.inl.range := by
-      rw [S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker]
-      simp [← hg, mul_assoc]
-    exact ⟨k, by rw [hk, inv_mul_cancel_right]⟩
+  obtain ⟨k, hk⟩ := exists_eq_inl_mul_of_rightHom_eq (S := S) (e := Y) (e' := e * X * e⁻¹)
+    (by simp [← hg])
   have hcomm : Commute (S.inl k) (e * X * e⁻¹) :=
     (Subgroup.mem_center_iff.1 (hS ⟨k, rfl⟩) _).symm
   -- Hence `Y² = k² (e X² e⁻¹) = k² a`, since `k` and `a` are central.

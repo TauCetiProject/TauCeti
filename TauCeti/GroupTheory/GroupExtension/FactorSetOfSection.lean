@@ -114,10 +114,8 @@ theorem conjAct_inl (m : M) : S.conjAct (S.inl m) = 1 := by
 quotient. -/
 theorem conjAct_eq_of_rightHom_eq {e e' : E} (h : S.rightHom e = S.rightHom e') :
     S.conjAct e = S.conjAct e' := by
-  obtain ⟨m, hm⟩ : e * e'⁻¹ ∈ S.inl.range := by
-    rw [S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, map_mul, map_inv, h, mul_inv_cancel]
-  have he : e = S.inl m * e' := by rw [hm, inv_mul_cancel_right]
-  rw [he, map_mul, conjAct_inl, one_mul]
+  obtain ⟨m, rfl⟩ := GroupExtension.exists_eq_inl_mul_of_rightHom_eq h
+  rw [map_mul, conjAct_inl, one_mul]
 
 /-- **The action of `G` on an abelian kernel.** Conjugation in `E` descends along the projection
 to `G` because it is trivial on the kernel, so any section presents it as a homomorphism
