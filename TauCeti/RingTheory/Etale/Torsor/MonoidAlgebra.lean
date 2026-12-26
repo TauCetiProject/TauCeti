@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.MonoidAlgebra.Semilinear
+public import TauCeti.Algebra.MonoidAlgebra.Projective.Semilinear
 public import TauCeti.RingTheory.Etale.Torsor.Basic
 
-import Mathlib.LinearAlgebra.DirectSum.Finsupp
 import Mathlib.RingTheory.Flat.Stability
+import TauCeti.Algebra.Module.Projective.TensorProduct
 import TauCeti.RingTheory.Flat.TensorProduct
 
 /-!
@@ -159,24 +159,6 @@ private theorem single_smul_smul_tmul {G A B N Λ : Type*} [Group G] [CommRing A
   | tmul b' n => simp [h, smul_tmul', smul_mul']
   | add x y hx hy => simp only [smul_add, hx, hy]
 
-/-- If `B` is projective over `A` and `N` is an `A`-module which is projective over a ring `Λ`
-below `A`, then `B ⊗[A] N` is projective over `Λ`: it is a retract of `B →₀ N`, the tensor product
-of `B →₀ A` with `N`. -/
-private theorem projective_tensorProduct {Λ A B N : Type*} [CommSemiring Λ] [CommSemiring A]
-    [Algebra Λ A] [AddCommMonoid B] [Module Λ B] [Module A B] [IsScalarTower Λ A B]
-    [Module.Projective A B] [AddCommMonoid N] [Module A N] [Module Λ N] [IsScalarTower Λ A N]
-    [Module.Projective Λ N] : Module.Projective Λ (B ⊗[A] N) := by
-  classical
-  obtain ⟨s, hs⟩ := Module.projective_def'.mp ‹Module.Projective A B›
-  let e := finsuppScalarLeft A N B
-  have hse : (Finsupp.linearCombination A id).rTensor N ∘ₗ e.symm.toLinearMap ∘ₗ e.toLinearMap ∘ₗ
-      s.rTensor N = LinearMap.id := LinearMap.ext fun x ↦ by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
-      ← LinearMap.rTensor_comp_apply, hs, LinearMap.rTensor_id, LinearMap.id_apply]
-  exact .of_split ((e.toLinearMap ∘ₗ s.rTensor N).restrictScalars Λ)
-    (((Finsupp.linearCombination A id).rTensor N ∘ₗ e.symm.toLinearMap).restrictScalars Λ)
-    (congrArg (LinearMap.restrictScalars Λ) hse)
-
 section Group
 
 variable {G A B N Λ : Type*} [Group G] [Finite G] [CommRing A] [CommRing B] [Algebra A B]
@@ -195,7 +177,7 @@ theorem projective_tensorProduct_monoidAlgebra [CommRing Λ] [Algebra Λ A] [Alg
     Module.Projective (MonoidAlgebra Λ G) (B ⊗[A] N) :=
   have := Fintype.ofFinite G
   have := projective G A B
-  have := projective_tensorProduct (Λ := Λ) (A := A) (B := B) (N := N)
+  have := Module.Projective.tensorProduct_of_projective (R := Λ) (B := A) (M := N) B
   MonoidAlgebra.projective_of_sum_smul_eq_one (exists_sum_smul_eq_one G A B)
     (single_smul_smul_tmul h)
 
