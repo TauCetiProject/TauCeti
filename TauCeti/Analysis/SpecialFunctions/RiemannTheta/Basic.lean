@@ -56,6 +56,7 @@ theta function is `jacobiTheta₂ z τ = θ₃(πz|τ)`, and the four half-integ
 
 * `TauCeti.norm_riemannThetaCharTerm`: the modulus of a term,
   `exp(−π x·(Im Ω)x − 2π x·Im z)` with `x = n + a`.
+* `TauCeti.riemannThetaCharTerm_ne_zero`: the terms never vanish.
 * `TauCeti.summable_norm_riemannThetaCharTerm`, `TauCeti.hasSum_riemannThetaChar`: absolute
   convergence when the quadratic form of `Im Ω` is positive.
 * `TauCeti.hasSumUniformlyOn_riemannThetaChar`: uniform convergence on the slabs `|Im zᵢ| ≤ S`.
@@ -138,6 +139,12 @@ theorem norm_riemannThetaCharTerm (a b : ι → ℝ) (z : ι → ℂ) (Ω : Matr
   congr 1
   simp only [add_re, mul_re, mul_im, ofReal_re, ofReal_im, I_re, I_im, re_ofNat, im_ofNat]
   ring
+
+/-- The terms of the theta series never vanish. -/
+theorem riemannThetaCharTerm_ne_zero (a b : ι → ℝ) (z : ι → ℂ) (Ω : Matrix ι ι ℂ) (n : ι → ℤ) :
+    riemannThetaCharTerm a b z Ω n ≠ 0 := by
+  rw [riemannThetaCharTerm_def]
+  exact exp_ne_zero _
 
 /-! ### Convergence -/
 
