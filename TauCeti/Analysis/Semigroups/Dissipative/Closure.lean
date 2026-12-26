@@ -38,7 +38,7 @@ theorem IsDissipative.isClosable (hA : IsDissipative A) (hdense : Dense (A.domai
     exact Submodule.map_mono A.graph.le_topologicalClosure
   exact ⟨A.graph.topologicalClosure.toLinearPMap,
     (Submodule.toLinearPMap_graph_eq _ fun _ hp hp0 =>
-      hrel.snd_eq_zero_of_fst_eq_zero hd hp hp0).symm⟩
+      hrel.snd_eq_zero_of_fst_eq_zero (hd _) hp hp0).symm⟩
 
 /-- The closure of a dissipative operator is dissipative. This also holds when the operator
 is not closable, since Mathlib then defines its closure to be the original operator. -/

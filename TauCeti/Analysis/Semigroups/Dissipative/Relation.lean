@@ -86,21 +86,21 @@ theorem norm_le_norm_sub_of_mk_zero_mem (hA : IsDissipativeRel A) {y : X}
       (((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).smul_const z).add_const y)).norm
   exact ge_of_tendsto hlim (Eventually.of_forall hbound)
 
-/-- A dissipative linear relation with dense domain has trivial vertical fibre at zero,
-and hence is the graph of a partial linear map. No completeness is required. -/
+/-- A vertical pair in a dissipative linear relation vanishes if its second coordinate lies
+in the closure of the domain. In particular, a relation with dense domain has trivial vertical
+fibre at zero and hence is the graph of a partial linear map. No completeness is required. -/
 theorem snd_eq_zero_of_fst_eq_zero (hA : IsDissipativeRel A)
-    (hdense : Dense (A.map (LinearMap.fst ℝ X X) : Set X))
-    {p : X × X} (hp : p ∈ A) (hp0 : p.1 = 0) : p.2 = 0 := by
+    {p : X × X} (hp2 : p.2 ∈ closure (A.map (LinearMap.fst ℝ X X) : Set X))
+    (hp : p ∈ A) (hp0 : p.1 = 0) : p.2 = 0 := by
   have hy : ((0 : X), p.2) ∈ A := by
     simpa only [← hp0, Prod.mk.eta] using hp
   have hclosed : IsClosed {x : X | ‖x‖ ≤ ‖x - p.2‖} :=
     isClosed_le (by fun_prop) (by fun_prop)
-  have hbound : ∀ x : X, ‖x‖ ≤ ‖x - p.2‖ := by
-    intro x
-    apply closure_minimal (t := {x : X | ‖x‖ ≤ ‖x - p.2‖}) ?_ hclosed (hdense x)
+  have hbound : ‖p.2‖ ≤ ‖p.2 - p.2‖ := by
+    apply closure_minimal (t := {x : X | ‖x‖ ≤ ‖x - p.2‖}) ?_ hclosed hp2
     rintro _ ⟨⟨u, v⟩, huv, rfl⟩
     exact hA.norm_le_norm_sub_of_mk_zero_mem hy huv
-  simpa using hbound p.2
+  simpa using hbound
 
 end IsDissipativeRel
 
