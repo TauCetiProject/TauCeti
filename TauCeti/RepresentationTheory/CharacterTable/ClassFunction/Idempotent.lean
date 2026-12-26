@@ -50,6 +50,8 @@ orthogonal central idempotents. If `|G|` is zero in `k`, these elements are all 
   `TauCeti.Representation.primitiveCentralIdempotent` on representation characters.
 * `TauCeti.Representation.classFunctionIdempotent_coeff_of_mem_virtualCharacters`: over `ℂ`, the
   coefficients of a virtual character's element are `(f 1 / |G|) * star (f g)`.
+* `TauCeti.Representation.classFunctionIdempotent_mul_classFunctionIdempotent_eq_zero`: over any
+  field, the elements attached to distinct irreducible characters are orthogonal.
 * `TauCeti.Representation.classFunctionIdempotent_mul_classFunctionIdempotent`,
   `TauCeti.Representation.isIdempotentElem_classFunctionIdempotent`,
   `TauCeti.Representation.classFunctionIdempotent_ne_zero`: product law, idempotency, and, when
@@ -182,6 +184,33 @@ section Orthogonality
 variable {k : Type u} {G : Type v} [Field k] [Group G] [Fintype G]
   [IsAlgClosed k]
 
+omit [IsAlgClosed k] in
+/-- The elements attached to distinct irreducible characters are orthogonal, over any field. -/
+theorem classFunctionIdempotent_mul_classFunctionIdempotent_eq_zero {f₁ f₂ : ClassFunction k G}
+    (hf₁ : (f₁ : G → k) ∈ irreducibleCharacters k G)
+    (hf₂ : (f₂ : G → k) ∈ irreducibleCharacters k G) (h : f₁ ≠ f₂) :
+    classFunctionIdempotent f₁ * classFunctionIdempotent f₂ = 0 := by
+  obtain ⟨n₁, ρ₁, _, hρ₁⟩ := mem_irreducibleCharacters_iff.mp hf₁
+  obtain ⟨n₂, ρ₂, _, hρ₂⟩ := mem_irreducibleCharacters_iff.mp hf₂
+  have hf₁_eq : f₁ = ClassFunction.ofCharacter ρ₁ :=
+    Subtype.ext (funext fun g ↦ by rw [ClassFunction.ofCharacter_apply, ← hρ₁])
+  have hf₂_eq : f₂ = ClassFunction.ofCharacter ρ₂ :=
+    Subtype.ext (funext fun g ↦ by rw [ClassFunction.ofCharacter_apply, ← hρ₂])
+  rw [hf₁_eq, hf₂_eq, ρ₁.classFunctionIdempotent_ofCharacter,
+    ρ₂.classFunctionIdempotent_ofCharacter]
+  exact ρ₁.primitiveCentralIdempotent_mul_primitiveCentralIdempotent_eq_zero ρ₂
+    ⟨fun e ↦ h (Subtype.ext (by rw [← hρ₁, ← hρ₂, _root_.Representation.char_iso e]))⟩
+
+/-- The element attached to an irreducible character is idempotent. -/
+theorem isIdempotentElem_classFunctionIdempotent {f : ClassFunction k G}
+    (hf : (f : G → k) ∈ irreducibleCharacters k G) :
+    IsIdempotentElem (classFunctionIdempotent f) := by
+  obtain ⟨n, ρ, _, hρ⟩ := mem_irreducibleCharacters_iff.mp hf
+  have hf_eq : f = ClassFunction.ofCharacter ρ :=
+    Subtype.ext (funext fun g ↦ by rw [ClassFunction.ofCharacter_apply, ← hρ])
+  rw [hf_eq, ρ.classFunctionIdempotent_ofCharacter]
+  exact isIdempotentElem_primitiveCentralIdempotent ρ
+
 open scoped Classical in
 /-- **Product law for irreducible-character idempotents**: for `f₁, f₂ ∈ irreducibleCharacters k G`,
 `e_{f₁} * e_{f₂}` equals `e_{f₁}` when `f₁ = f₂` and `0` otherwise. -/
@@ -190,36 +219,10 @@ theorem classFunctionIdempotent_mul_classFunctionIdempotent {f₁ f₂ : ClassFu
     (hf₂ : (f₂ : G → k) ∈ irreducibleCharacters k G) :
     classFunctionIdempotent f₁ * classFunctionIdempotent f₂ =
       if f₁ = f₂ then classFunctionIdempotent f₁ else 0 := by
-  by_cases h0 : (Nat.card G : k) = 0
-  · simp [classFunctionIdempotent_eq_zero h0]
-  let := invertibleOfNonzero h0
-  obtain ⟨n₁, ρ₁, _, hρ₁⟩ := mem_irreducibleCharacters_iff.mp hf₁
-  obtain ⟨n₂, ρ₂, _, hρ₂⟩ := mem_irreducibleCharacters_iff.mp hf₂
-  have hf₁_eq : f₁ = ClassFunction.ofCharacter ρ₁ :=
-    Subtype.ext (funext fun g ↦ by rw [ClassFunction.ofCharacter_apply, ← hρ₁])
-  have hf₂_eq : f₂ = ClassFunction.ofCharacter ρ₂ :=
-    Subtype.ext (funext fun g ↦ by rw [ClassFunction.ofCharacter_apply, ← hρ₂])
-  rw [hf₁_eq, hf₂_eq, ρ₁.classFunctionIdempotent_ofCharacter,
-    ρ₂.classFunctionIdempotent_ofCharacter,
-    primitiveCentralIdempotent_mul_primitiveCentralIdempotent]
-  by_cases h : Nonempty (ρ₁.Equiv ρ₂)
-  · have heq : ClassFunction.ofCharacter ρ₁ = ClassFunction.ofCharacter ρ₂ :=
-      Subtype.ext (funext fun g ↦ by
-        rw [ClassFunction.ofCharacter_apply, ClassFunction.ofCharacter_apply,
-          _root_.Representation.char_iso h.some])
-    rw [ite_eq_left h, ite_eq_left heq, primitiveCentralIdempotent_eq_of_nonempty_equiv ρ₁ ρ₂ h]
-  · rw [ite_eq_right h, ite_eq_right]
-    intro heq
-    exact h (_root_.Representation.nonempty_equiv_of_character_eq_of_isIrreducible ρ₂ ρ₁
-      (funext fun g ↦ by
-        rw [← ClassFunction.ofCharacter_apply, ← ClassFunction.ofCharacter_apply, heq]))
-
-/-- The element attached to an irreducible character is idempotent. -/
-theorem isIdempotentElem_classFunctionIdempotent {f : ClassFunction k G}
-    (hf : (f : G → k) ∈ irreducibleCharacters k G) :
-    IsIdempotentElem (classFunctionIdempotent f) := by
-  classical
-  rw [IsIdempotentElem, classFunctionIdempotent_mul_classFunctionIdempotent hf hf, ite_eq_left rfl]
+  split_ifs with h
+  · rw [← h]
+    exact isIdempotentElem_classFunctionIdempotent hf₁
+  · exact classFunctionIdempotent_mul_classFunctionIdempotent_eq_zero hf₁ hf₂ h
 
 /-- The element attached to an irreducible character is nonzero when `|G|` is invertible in `k`. -/
 theorem classFunctionIdempotent_ne_zero [Invertible (Nat.card G : k)] {f : ClassFunction k G}
@@ -246,9 +249,8 @@ theorem orthogonalIdempotents_classFunctionIdempotent {ι : Type*} {f : ι → C
     · simp [hi]
     rcases hf j with hj | hj
     · simp [hj]
-    classical
-    exact (classFunctionIdempotent_mul_classFunctionIdempotent ((hf i).resolve_left hi) hj).trans
-      (ite_eq_right fun heq ↦ hij (hinj i j hi heq))
+    exact classFunctionIdempotent_mul_classFunctionIdempotent_eq_zero ((hf i).resolve_left hi) hj
+      fun heq ↦ hij (hinj i j hi heq)
 
 /-- Any family of class functions whose nonzero entries are pairwise distinct irreducible
 characters yields a family of orthogonal idempotents in `Subalgebra.center k k[G]`. -/
