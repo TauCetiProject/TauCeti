@@ -101,13 +101,6 @@ section Unipotent
 variable (ψ : V ≃ₗ[K] V') (c : Kˣ) (hψ : ∀ x y, HV'.form (ψ x) (ψ y) = c * HV.form x y)
   (ψ' : V' ≃ₗ[K] V'') (d : Kˣ) (hψ' : ∀ x y, HV''.form (ψ' x) (ψ' y) = d * HV'.form x y)
 
-private theorem mem_spanFlag_iff_symm_mem (hx : ∀ k, ψ (f.x k) = f'.x k) (j : ℕ) (z : V') :
-    z ∈ spanFlag K f'.x j ↔ ψ.symm z ∈ spanFlag K f.x j := by
-  have h : spanFlag K f'.x j = (spanFlag K f.x j).map ψ.toLinearMap := by
-    rw [map_spanFlag]
-    exact congrArg (spanFlag K · j) (funext fun k ↦ (hx k).symm)
-  rw [h, Submodule.mem_map_equiv]
-
 /-- A similitude carrying the isotropic vectors to their counterparts transports the
 stabilizer of the entire flag. -/
 theorem flagStabilizer_eq_map (hx : ∀ k, ψ (f.x k) = f'.x k) :
@@ -121,7 +114,7 @@ theorem flagStabilizer_eq_map (hx : ∀ k, ψ (f.x k) = f'.x k) :
   rw [Submodule.ext_iff, Submodule.ext_iff, g.val.surjective.forall, a.surjective.forall]
   simp only [Submodule.mem_map_equiv, a, LinearEquiv.symm_apply_apply]
   rw [ψ.surjective.forall]
-  simp only [f.mem_spanFlag_iff_symm_mem f' ψ hx, LinearEquiv.symm_apply_apply,
+  simp only [mem_spanFlag_iff_symm_mem ψ hx, LinearEquiv.symm_apply_apply,
     LinearEquiv.coe_isometryGroupCongrOfSMul_symm_apply]
 
 /-- **Transport of `N`.** A similitude `ψ : V ≅ V'` carrying the isotropic vectors
@@ -131,7 +124,7 @@ theorem besselUnipotent_eq_map (hx : ∀ k, ψ (f.x k) = f'.x k) :
     f'.besselUnipotent = f.besselUnipotent.map (ψ.isometryGroupCongrOfSMul c hψ).toMonoidHom := by
   ext n
   rw [Subgroup.mem_map_equiv, mem_besselUnipotent_iff, mem_besselUnipotent_iff]
-  simp only [f.mem_spanFlag_iff_symm_mem f' ψ hx, map_sub,
+  simp only [mem_spanFlag_iff_symm_mem ψ hx, map_sub,
     LinearEquiv.coe_isometryGroupCongrOfSMul_symm_apply, ← hx,
     LinearEquiv.symm_apply_apply]
   refine and_congr Iff.rfl ⟨fun h v hv ↦ ?_, fun h v hv ↦ ?_⟩
