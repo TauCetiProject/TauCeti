@@ -52,6 +52,7 @@ through the product formula.
   site has the value `e_v(T)`.
 * `TauCeti.IsFlexiblePrice.mono_of_trivial`, `TauCeti.IsFlexiblePrice.map_smul_of_trivial`,
   `TauCeti.IsFlexiblePrice.nonneg_of_trivial`,
+  `TauCeti.IsFlexiblePrice.coeff_eq_zero_of_trivial_of_add_le_nsmul`,
   `TauCeti.IsFlexiblePrice.apply_eq_zero_of_trivial_of_subsingleton`:
   the case of the trivial absolute value.
 
@@ -207,6 +208,17 @@ omit hF in
 theorem nonneg_of_trivial (hF : IsFlexiblePrice AbsoluteValue.trivial F) {S : Finset X}
     {T : CoordTensor K S} (hT : T.coeff ≠ 0) : 0 ≤ F S T :=
   (entrySize_trivial hT).symm.le.trans (hF.entrySize_le S T)
+
+omit hF in
+/-- For the trivial absolute value and a tensor `T` with `F(T) = 0`, every tensor `U` with
+`F(U) + c ≤ k F(T)` for some `c > 0` is zero. -/
+theorem coeff_eq_zero_of_trivial_of_add_le_nsmul (hF : IsFlexiblePrice AbsoluteValue.trivial F)
+    {S : Finset X} {T U : CoordTensor K S} (hT : F S T = 0) {k : ℕ} {c : ℝ} (hc : 0 < c)
+    (h : F S U + (c : WithBot ℝ) ≤ k • F S T) : U.coeff = 0 := by
+  by_contra hU
+  rw [hT, nsmul_zero] at h
+  have h0 : (c : WithBot ℝ) ≤ 0 := (le_add_of_nonneg_left (hF.nonneg_of_trivial hU)).trans h
+  exact hc.not_ge (WithBot.coe_le_coe.mp h0)
 
 omit hF in
 /-- For the trivial absolute value, a flexible price vanishes on nonzero tensors with all legs at

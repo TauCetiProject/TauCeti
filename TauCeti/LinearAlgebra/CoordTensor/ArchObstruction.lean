@@ -38,15 +38,15 @@ tensor `T` with entries in the ring of integers and `H(T) = 0`:
 * no power `T^⊗k` with `k ≥ 1` is within `2^(-α k)` of a cheaper tensor at every infinite place,
   for any rates `α, γ > 0`, because a nonzero algebraic integer is not small at every infinite
   place (`TauCeti.IsFlexiblePrice.not_exists_coeff_npowRec_eq_add_of_trivial_of_apply_eq_zero`); in
-  particular `H` has the archimedean obstruction at `T` at all rates;
-* `H` satisfies the height inequality at `T`, by the bound of the logarithmic Euclidean height in
-  terms of `arch` and the finite places where `T` is not integral
-  (`TauCeti.logb_height2_le_arch_add_sum`).
+  particular `H` has the archimedean obstruction at `T` at all rates `α, γ > 0`;
+* `H` satisfies the height inequality at `T`, because the logarithmic Euclidean height of `T`,
+  which is nonnegative, is at most `arch T` plus the local terms `log₂ max_x |T_x|_v` at the places
+  `v` of any finite set of finite places (`TauCeti.logb_height2_le_arch_add_sum`).
 
 A flexible price for the trivial absolute value vanishes on nonzero tensors with all legs at one
 site (`TauCeti.IsFlexiblePrice.apply_eq_zero_of_trivial_of_subsingleton`), which gives the case of
-one site: there `H` has the archimedean obstruction at all rates and satisfies the height
-inequality at every nonzero integral tensor.
+one site: there `H` has the archimedean obstruction at all rates `α, γ > 0` and satisfies the
+height inequality at every nonzero integral tensor.
 
 The results on the archimedean obstruction do not use that `K` is finite over `ℚ`, and are stated
 for every algebraic extension `K` of `ℚ`.
@@ -60,6 +60,7 @@ for every algebraic extension `K` of `ℚ`.
 
 * `TauCeti.hasArchObstruction_iff`: the obstruction holds exactly when some power has no
   decomposition.
+* `TauCeti.HasArchObstruction.mono`: the obstruction at rates `(α, γ)` gives it at all larger rates.
 * `TauCeti.heightInequality_iff`: the height inequality, unfolded.
 * `TauCeti.HeightInequality.mono`: a height inequality with a bound `c` gives every smaller bound.
 * `TauCeti.IsFlexiblePrice.not_exists_coeff_npowRec_eq_add_of_trivial_of_apply_eq_zero`: at an
@@ -105,6 +106,16 @@ theorem hasArchObstruction_iff {H : (S : Finset X) → CoordTensor K S → WithB
           H S ⟨_, Z⟩ + ((k * γ : ℝ) : WithBot ℝ) ≤ k • H S T :=
   not_forall
 
+/-- The archimedean obstruction at rates `(α, γ)` gives the archimedean obstruction at all larger
+rates. -/
+theorem HasArchObstruction.mono {H : (S : Finset X) → CoordTensor K S → WithBot ℝ} {S : Finset X}
+    {T : CoordTensor K S} {α α' γ γ' : ℝ} (h : HasArchObstruction H S T α γ) (hα : α ≤ α')
+    (hγ : γ ≤ γ') : HasArchObstruction H S T α' γ' := by
+  obtain ⟨k, hk⟩ := hasArchObstruction_iff.mp h
+  refine hasArchObstruction_iff.mpr ⟨k, fun ⟨E, Z, hEZ, hE, hZ⟩ => hk ⟨E, Z, hEZ, fun w => ?_, ?_⟩⟩
+  · exact (hE w).trans (rpow_le_rpow_of_exponent_le one_le_two (by gcongr))
+  · exact (add_le_add le_rfl (WithBot.coe_le_coe.mpr (by gcongr))).trans hZ
+
 variable [NumberField K]
 
 /-- `H` satisfies the height inequality at the tensor `T` with the bound `c` when, for every
@@ -145,18 +156,6 @@ namespace IsFlexiblePrice
 
 variable [DecidableEq K] {H : (S : Finset X) → CoordTensor K S → WithBot ℝ}
   {S : Finset X} {T : CoordTensor K S}
-
-/-- For a flexible price `H` for the trivial absolute value with `H(T) = 0`, a tensor `Z` with
-`H(Z) + c ≤ k H(T)` for some `c > 0` is zero: every nonzero tensor has `H ≥ 0`. -/
-private theorem coeff_eq_zero_of_trivial_of_add_le_nsmul
-    (hH : IsFlexiblePrice (AbsoluteValue.trivial : AbsoluteValue K ℝ) H) (hHT : H S T = 0)
-    {k : ℕ} {Z : CoordTensor K S} {c : ℝ} (hc : 0 < c)
-    (h : H S Z + (c : WithBot ℝ) ≤ k • H S T) : Z.coeff = 0 := by
-  by_contra hZ
-  rw [hHT, nsmul_zero] at h
-  have h0 : ((0 + c : ℝ) : WithBot ℝ) ≤ 0 :=
-    (WithBot.coe_add 0 c).trans_le ((add_le_add (hH.nonneg_of_trivial hZ) le_rfl).trans h)
-  exact hc.not_ge (by simpa using h0)
 
 section ArchObstruction
 
