@@ -28,7 +28,9 @@ and Tauberian theorems.
 
 ## Main results
 
-* `TauCeti.isRegularlyVarying_log`: the logarithm is slowly varying.
+* `TauCeti.isRegularlyVarying_log`: the logarithm is slowly varying;
+  `TauCeti.isRegularlyVarying_rpow_mul_log_rpow`: `x ^ α * log x ^ β` is regularly varying with
+  index `α`.
 * `TauCeti.isRegularlyVarying_rpow`, `TauCeti.isRegularlyVarying_const`,
   `TauCeti.IsRegularlyVarying.congr`, `TauCeti.IsRegularlyVarying.const_mul`,
   `TauCeti.IsRegularlyVarying.mul`, `TauCeti.IsRegularlyVarying.rpow`,
@@ -52,7 +54,9 @@ and Tauberian theorems.
   is uniform for `u` in every compact interval (Bingham–Goldie–Teugels, Theorem 1.2.1).
 * `TauCeti.IsRegularlyVarying.tendstoUniformlyOn`: for measurable regularly varying `U`, the
   convergence `U (t x) / U t → x ^ ρ` is uniform for `x` in every interval `[a, b]` with `0 < a`
-  (Bingham–Goldie–Teugels, Theorem 1.5.2; Resnick, Proposition 2.4).
+  (Bingham–Goldie–Teugels, Theorem 1.5.2; Resnick, Proposition 2.4). In particular
+  `U (t x) ≤ C U t` for all large `t` and all such `x`
+  (`TauCeti.IsRegularlyVarying.exists_pos_eventually_forall_mem_Icc_le_mul`).
 
 ## Implementation notes
 
@@ -169,6 +173,13 @@ theorem IsRegularlyVarying.rpow {ρ : ℝ} {U : ℝ → ℝ} (h : IsRegularlyVar
     refine ((h.tendsto_div x hx).rpow_const (.inl (Real.rpow_pos_of_pos hx ρ).ne')).congr' ?_
     filter_upwards [h.eventually_pos, eventually_comp_mul h.eventually_pos hx] with t ht htx
     exact Real.div_rpow htx.le ht.le s
+
+/-- The function `x ^ α * log x ^ β` is regularly varying with index `α`, for all real `α`
+and `β`. -/
+theorem isRegularlyVarying_rpow_mul_log_rpow (α β : ℝ) :
+    IsRegularlyVarying α fun x ↦ x ^ α * Real.log x ^ β := by
+  simpa only [zero_mul, add_zero] using
+    (isRegularlyVarying_rpow α).mul (isRegularlyVarying_log.rpow β)
 
 /-- The reciprocal of a function regularly varying with index `ρ` is regularly varying with
 index `-ρ`. -/
@@ -436,5 +447,21 @@ theorem IsRegularlyVarying.tendstoUniformlyOn {ρ : ℝ} {U : ℝ → ℝ} (hU :
     _ < 2 * η * (|M| + 1) := by gcongr
     _ ≤ 2 * (ε / (2 * (|M| + 1))) * (|M| + 1) := by gcongr; exact min_le_right _ _
     _ = ε := by field_simp
+
+/-- A measurable regularly varying function is comparable to itself on bounded ratios: for
+`0 < a` there is `C > 0` such that eventually `U (t x) ≤ C U t` for all `x ∈ [a, b]`. -/
+theorem IsRegularlyVarying.exists_pos_eventually_forall_mem_Icc_le_mul {ρ : ℝ} {U : ℝ → ℝ}
+    (h : IsRegularlyVarying ρ U) (hU : Measurable U) {a b : ℝ} (ha : 0 < a) :
+    ∃ C > 0, ∀ᶠ t in atTop, ∀ x ∈ Icc a b, U (t * x) ≤ C * U t := by
+  obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn
+    (continuousOn_id.rpow_const fun x hx ↦ Or.inl (ha.trans_le hx.1).ne' : ContinuousOn
+      (fun x : ℝ ↦ x ^ ρ) (Icc a b))
+  refine ⟨|M| + 1, by positivity, ?_⟩
+  filter_upwards [Metric.tendstoUniformlyOn_iff.1 (h.tendstoUniformlyOn hU (b := b) ha) 1 one_pos,
+    h.eventually_pos] with t ht hUt x hx
+  have h1 := (abs_lt.1 (Real.dist_eq _ _ ▸ ht x hx)).1
+  have h2 : x ^ ρ ≤ |M| := (le_abs_self _).trans ((hM x hx).trans (le_abs_self M))
+  rw [← div_le_iff₀ hUt]
+  linarith
 
 end TauCeti
