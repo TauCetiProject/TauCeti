@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Variational.PolynomialJet.Stationary.Basic
+public import TauCeti.Geometry.Variational.PolynomialJet.Substitution
 import TauCeti.RingTheory.Derivation.Shift
 
 /-!
@@ -15,6 +16,10 @@ The substitution `uᵃ ↦ uᵃ + cₐ Dᵢuᵃ` acts independently on each fiel
 Its transpose sends a source `qₐ` to `qₐ - cₐ Dᵢqₐ` for the coordinate density.
 An entry `cₐ = 0` leaves the corresponding component unchanged. The formulas hold
 over an arbitrary commutative ring.
+
+At a given field the substituted density is stationary exactly when each transformed
+Euler source lies in the kernel of its transpose. The converse for all fields and
+densities holds precisely when each operator `1 - cₐ δᵢ` has zero kernel.
 -/
 
 public section
@@ -121,8 +126,9 @@ variable [CommSemiring B] [Algebra R B]
   (δ : ι → Derivation R B B) (hδ : ∀ i j, Commute (δ i : Module.End R B) (δ j))
   (x : ι → B) (f : α → B)
 
-/-- Evaluation of the prolonged shift uses no coordinate identities. The formula for
-each substituted field contains only field jets and constants. -/
+/-- Evaluating a shifted expression at `f` equals evaluating the original expression
+at the field with components `fᵃ + cₐ δᵢ fᵃ`. No coordinate identities are needed. -/
+@[simp]
 theorem fieldEval_substitution_derivativeShift (i : ι) (c : α → R)
     (p : PolynomialJet R ι α) :
     fieldEval δ hδ x f (substitution (derivativeShift i c) p) =
@@ -143,8 +149,8 @@ variable [DecidableEq ι] [CommRing B] [Algebra R B]
   (δ : ι → Derivation R B B) (hδ : ∀ i j, Commute (δ i : Module.End R B) (δ j))
   (x : ι → B) (f : α → B)
 
-/-- The two source terms evaluated at corresponding fields. In the right-hand side
-`q` is the original Euler expression evaluated along the transformed field. -/
+/-- The Euler source of the substituted density at `f` is `q - cₐ δᵢ q`, where `q`
+is the original Euler source evaluated at the shifted field. -/
 theorem fieldEval_euler_substitution_derivativeShift
     (i : ι) (hx : ∀ j, δ i (x j) = if i = j then 1 else 0)
     (c : α → R) (a : α) (L : PolynomialJet R ι α) :
@@ -159,7 +165,8 @@ theorem fieldEval_euler_substitution_derivativeShift
 variable {δ hδ x f}
 
 /-- Stationarity of the pullback tests membership in the kernel of the transpose on
-each component. Only the coordinates in the differentiated direction need be dual. -/
+each component. The coordinate identity `δ i (x j) = [i = j]` is needed for every
+coordinate `x j` and only for the derivation `δ i`. -/
 theorem isStationary_substitution_derivativeShift_iff (i : ι)
     (hx : ∀ j, δ i (x j) = if i = j then 1 else 0) (c : α → R)
     (L : PolynomialJet R ι α) :
@@ -169,9 +176,8 @@ theorem isStationary_substitution_derivativeShift_iff (i : ι)
   rw [isStationary_iff]
   simp only [fieldEval_euler_substitution_derivativeShift _ _ _ _ i hx]
 
-/-- The stationary converse for all densities and fields is equivalent to the
-absence of nonzero solutions of `q = c a • δ i q`. One first-order quadratic test
-density per component suffices for necessity. No auxiliary fields are needed. -/
+/-- The stationary converse for all densities and fields holds exactly when every
+operator `1 - cₐ δᵢ` has zero kernel. -/
 theorem forall_isStationary_substitution_derivativeShift_iff (i : ι)
     (hx : ∀ j, δ i (x j) = if i = j then 1 else 0) (c : α → R) :
     (∀ (f : α → B) (L : PolynomialJet R ι α),
@@ -184,6 +190,7 @@ theorem forall_isStationary_substitution_derivativeShift_iff (i : ι)
     by_contra hn
     obtain ⟨p, hp, hdp, u, hu⟩ := (δ i).exists_ne_zero_mem_range_add_smul
       (show δ i (x i) = 1 by simp [hx]) (sub_eq_zero.mp hq) hn
+    -- One first-order quadratic test density per component suffices.
     let v : PolynomialJet R ι α := X (Sum.inr (a, 0))
     let L := X (Sum.inl i) * v * totalDeriv i v
     let g := fun d ↦ u + c d • δ i u

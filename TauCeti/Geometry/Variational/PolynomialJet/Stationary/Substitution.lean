@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.RingTheory.Ideal.Maps
 public import TauCeti.Geometry.Variational.PolynomialJet.Stationary.Basic
+public import TauCeti.Geometry.Variational.PolynomialJet.Substitution
+import Mathlib.RingTheory.Ideal.Maps
 
 /-!
 # Stationarity under differential substitutions
@@ -43,7 +44,7 @@ theorem leftInverse_fieldEval_of_substitution
 
 /-- A solution at the transformed field solves the pulled-back Euler equations.
 There may be infinitely many field labels. -/
-theorem IsStationary.pullback
+protected theorem IsStationary.substitution
     (h : IsStationary δ hδ x (fun b ↦ fieldEval δ hδ x f (ψ b)) L)
     (hx : ∀ i j, δ i (x j) = if i = j then 1 else 0) :
     IsStationary δ hδ x f (substitution ψ L) := by
@@ -54,14 +55,15 @@ theorem IsStationary.pullback
     (fun u v hu hv ↦ by rw [map_add, hu, hv, add_zero]) ?_
   intro b
   let I := RingHom.ker (fieldEval δ hδ x f).toRingHom
+  have hmem (q) : q ∈ I ↔ fieldEval δ hδ x f q = 0 := by simp [I]
   have hI (i : ι) : Set.MapsTo (totalDeriv i) (I : Set (PolynomialJet R ι α)) I := by
     intro q hq
-    change fieldEval δ hδ x f q = 0 at hq
-    change fieldEval δ hδ x f (totalDeriv i q) = 0
+    apply (hmem _).2
     rw [← apply_fieldEval _ _ _ _ i (fun j ↦ by by_cases e : i = j <;> simp [hx, e]),
-      hq, map_zero]
+      (hmem q).1 hq, map_zero]
+  apply (hmem _).1
   apply (mapsTo_linearizationTranspose_iff I a).mpr hI (ψ b)
-  change fieldEval δ hδ x f (substitution ψ (euler b L)) = 0
+  apply (hmem _).2
   rw [fieldEval_substitution _ _ _ _ hx, h b]
 
 /-- For a fixed density and field, it suffices for the reverse substitution to recover
@@ -77,7 +79,7 @@ theorem IsStationary.of_substitution (h : IsStationary δ hδ x f (substitution 
       (fun b ↦ fieldEval δ hδ x f (ψ b)) (χ a)) = f := by
     funext a
     rw [← fieldEval_substitution _ _ _ _ hx, hf]
-  refine IsStationary.pullback (ψ := χ) ?_ hx
+  refine IsStationary.substitution (ψ := χ) ?_ hx
   rw [hfield]
   exact h
 
@@ -89,7 +91,7 @@ theorem isStationary_substitution_iff (hx : ∀ i j, δ i (x j) = if i = j then 
     (hψχ : ∀ b, substitution χ (ψ b) = X (Sum.inr (b, 0))) :
     IsStationary δ hδ x f (substitution ψ L) ↔
       IsStationary δ hδ x (fun b ↦ fieldEval δ hδ x f (ψ b)) L := by
-  refine ⟨fun h ↦ h.of_substitution hx χ ?_ ?_, fun h ↦ h.pullback hx⟩
+  refine ⟨fun h ↦ h.of_substitution hx χ ?_ ?_, fun h ↦ h.substitution hx⟩
   · intro a
     simp [hχψ]
   · rw [substitution_substitution, funext hψχ, substitution_X, AlgHom.id_apply]

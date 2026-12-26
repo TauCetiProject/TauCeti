@@ -8,10 +8,9 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Order.Filter.AtTopBot.Basic
-import Mathlib.Analysis.Calculus.Deriv.Add
-import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.ODE.ScalarLinear
 
 /-!
@@ -38,10 +37,8 @@ theorem fderiv_apply_eq_smul_iff (hf : Differentiable ℝ f) (v : E) (c : ℝ) :
     (∀ x, fderiv ℝ f x v = c • f x) ↔
       ∀ x (t : ℝ), f (x + t • v) = Real.exp (c * t) • f x := by
   have hd (x : E) (t : ℝ) :
-      HasDerivAt (fun s : ℝ ↦ f (x + s • v)) (fderiv ℝ f (x + t • v) v) t := by
-    have hl : HasDerivAt (fun s : ℝ ↦ x + s • v) v t := by
-      simpa using ((hasDerivAt_id t).smul_const v).const_add x
-    exact (hf _).hasFDerivAt.comp_hasDerivAt t hl
+      HasDerivAt (fun s : ℝ ↦ f (x + s • v)) (fderiv ℝ f (x + t • v) v) t :=
+    ((hf _).hasFDerivAt.hasLineDerivAt v).hasDerivAt_add_smul
   constructor
   · intro h x t
     have hsol (s : ℝ) : HasDerivAt (fun r : ℝ ↦ f (x + r • v)) (c • f (x + s • v)) s := by

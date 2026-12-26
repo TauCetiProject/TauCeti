@@ -150,6 +150,35 @@ theorem substitution_substitution (χ : α → PolynomialJet R ι γ) (ψ : β �
     substitution χ (substitution ψ p) = substitution (fun b ↦ substitution χ (ψ b)) p := by
   rw [← substitution_comp, AlgHom.comp_apply]
 
+section
+
+variable {B : Type*} [CommSemiring B] [Algebra R B]
+  (δ : ι → Derivation R B B) (hδ : ∀ i j, Commute (δ i : Module.End R B) (δ j))
+  (x : ι → B) (f : α → B) [DecidableEq ι]
+
+/-- Substituting a differential expression and evaluating at `f` gives the jets of the
+transformed field, including all derivatives of the coefficients of the substitution. -/
+theorem fieldEval_substitution (hx : ∀ i j, δ i (x j) = if i = j then 1 else 0)
+    (ψ : β → PolynomialJet R ι α) (p : PolynomialJet R ι β) :
+    fieldEval δ hδ x f (substitution ψ p) =
+      fieldEval δ hδ x (fun b ↦ fieldEval δ hδ x f (ψ b)) p := by
+  have h : (fieldEval δ hδ x f).comp (substitution ψ) =
+      fieldEval δ hδ x (fun b ↦ fieldEval δ hδ x f (ψ b)) := by
+    refine MvPolynomial.algHom_ext ?_
+    rintro (j | ⟨b, K⟩)
+    · simp
+    · induction K using Finsupp.induction_add_single_one with
+      | zero => simp
+      | add_single_one i K ih =>
+        rw [← totalDeriv_X_field, AlgHom.comp_apply, ← totalDeriv_substitution,
+          ← apply_fieldEval _ _ _ _ i (fun j ↦ by by_cases e : i = j <;> simp [hx, e]),
+          ← apply_fieldEval _ _ _ _ i (fun j ↦ by by_cases e : i = j <;> simp [hx, e])]
+        rw [AlgHom.comp_apply] at ih
+        rw [ih]
+  exact DFunLike.congr_fun h p
+
+end
+
 /-- Substituting expressions of jet order at most `s` into an expression of jet order at most `r`
 gives an expression of jet order at most `r + s`. -/
 theorem substitution_mem_stage {ψ : β → PolynomialJet R ι α} {s : ℕ}
