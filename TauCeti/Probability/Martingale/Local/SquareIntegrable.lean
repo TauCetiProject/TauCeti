@@ -182,15 +182,12 @@ martingale is a locally square-integrable martingale. -/
 theorem congr [CompleteSpace E] [SecondCountableTopology ι]
     (hX : IsLocallySquareIntegrable X ℱ μ) (hY : StronglyAdapted ℱ Y)
     (hc : ∀ ω, IsCadlag (Y · ω)) (h : X ≡ᵐ[μ] Y) : IsLocallySquareIntegrable Y ℱ μ := by
-  borelize ι
   refine locally_iff_stopIndicator.2 ⟨hX.localSeq, hX.isLocalizingSequence_localSeq, fun n ↦ ?_⟩
   have hτ := hX.isLocalizingSequence_localSeq.isStoppingTime n
-  refine IsSquareIntegrable.congr (hX.stopIndicator_localSeq n) (fun t ↦ ?_)
+  exact IsSquareIntegrable.congr (hX.stopIndicator_localSeq n)
+    (hY.stopIndicator (fun ω ↦ (hc ω).isRightContinuous) hτ)
     (isStable_iff_stopIndicator.1 ℱ.isStable_isCadlag Y hc _ hτ) fun t ↦
       (h.stopIndicator _).mono fun ω hω ↦ hω t
-  exact (isStable_iff_stopIndicator.1 ℱ.isStable_isStronglyProgressive Y
-    (hY.isStronglyProgressive_of_isRightContinuous fun ω ↦ (hc ω).isRightContinuous) _
-      hτ).stronglyAdapted t
 
 end IsLocallySquareIntegrable
 

@@ -110,7 +110,7 @@ private noncomputable def cycleWalkElem {V : Type u} {G : SimpleGraph V} {m : �
     (hm : 3 ≤ m) (c : (cycleGraph m).Copy G) : ℕ → pathAlgebra k (DoubledQuiver G)
   | 0 => vertexIdempotent k (vertex G (c 0))
   | r + 1 =>
-      ofArrow (arrow G (c.toHom.map_adj (cycleGraph_adj_add_one hm (↑r : Fin m)))) *
+      ofArrow (arrow G (c.toHom.map_adj (cycleGraph_adj_add_one (by omega) (↑r : Fin m)))) *
         cycleWalkElem hm c r
 
 private theorem cycleWalkElem_mem_grade {V : Type u} [Finite V] {G : SimpleGraph V} {m : ℕ}
@@ -136,7 +136,7 @@ private theorem signlessMatrixRepresentation_cycleWalkElem {V : Type u} [Fintype
           (c.extendByZero (cycleMatrix k m)) (sum_extendByZero_cycleMatrix_mul k hm c) (c 0)
   | succ r ih =>
       have hadj : (cycleGraph m).Adj (↑r : Fin m) ((↑r : Fin m) + 1) :=
-        cycleGraph_adj_add_one hm (↑r : Fin m)
+        cycleGraph_adj_add_one (by omega) (↑r : Fin m)
       have hmat : c.extendByZero (cycleMatrix k m) (c (↑r : Fin m)) (c ((↑r : Fin m) + 1)) = 1 := by
         rw [c.extendByZero_apply_apply_of_adj _ hadj]
         simp [cycleMatrix]
