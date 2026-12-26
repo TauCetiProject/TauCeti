@@ -78,14 +78,13 @@ on `𝔤`, `d/dt B(Ad_(exp tA) p, X) = B(⁅A, Ad_(exp tA) p⁆, X)` at every ti
 theorem hasDerivAt_apply_tangentAd_mulInvariantExp_smul (s : ℝ) :
     HasDerivAt (fun t : ℝ ↦ B (tangentAd (I := I) (mulInvariantExp (I := I) (G := G) (t • A)) p) X)
       (B ⁅A, tangentAd (I := I) (mulInvariantExp (I := I) (G := G) (s • A)) p⁆ X) s := by
-  exact hasDerivAt_dual_apply_tangentAd_mulInvariantExp_smul (B.flip X) A p s
+  exact hasDerivAt_linearMap_apply_tangentAd_mulInvariantExp_smul (B.flip X) A p s
 
 /-- At `t = 0`, the derivative of the height `B(Ad_(exp tA) p, X)` is `B(⁅A, p⁆, X)`. -/
 theorem hasDerivAt_apply_tangentAd_mulInvariantExp_smul_zero :
     HasDerivAt (fun t : ℝ ↦ B (tangentAd (I := I) (mulInvariantExp (I := I) (G := G) (t • A)) p) X)
-      (B ⁅A, p⁆ X) 0 := by
-  simpa [mulInvariantExp_zero, adjointContinuousLinearMap_one] using
-    hasDerivAt_apply_tangentAd_mulInvariantExp_smul B A p X 0
+      (B ⁅A, p⁆ X) 0 :=
+  hasDerivAt_linearMap_apply_tangentAd_mulInvariantExp_smul_zero (B.flip X) A p
 
 /-- **Points commuting with `X` are critical for the height.** For an invariant form `B` and
 `⁅X, p⁆ = 0`, the height `B(Ad_(exp tA) p, X)` has derivative `0` at `t = 0` for every `A`. -/
@@ -112,12 +111,8 @@ theorem hasDerivAt_deriv_apply_tangentAd_mulInvariantExp_smul :
     funext fun s ↦ (hasDerivAt_apply_tangentAd_mulInvariantExp_smul B A p X s).deriv
   rw [hderiv]
   -- The linear form `B.flip X ∘ₗ ad A` is `v ↦ B ⁅A, v⁆ X`.
-  have h : HasDerivAt
-      (fun s : ℝ ↦ B ⁅A, tangentAd (I := I) (mulInvariantExp (I := I) (G := G) (s • A)) p⁆ X)
-      (B ⁅A, ⁅A, tangentAd (I := I) (mulInvariantExp (I := I) (G := G) ((0 : ℝ) • A)) p⁆⁆ X) 0 :=
-    hasDerivAt_dual_apply_tangentAd_mulInvariantExp_smul
-      (B.flip X ∘ₗ LieAlgebra.ad ℝ (GroupLieAlgebra I G) A) A p 0
-  simpa [mulInvariantExp_zero, adjointContinuousLinearMap_one] using h
+  exact hasDerivAt_linearMap_apply_tangentAd_mulInvariantExp_smul_zero
+    (B.flip X ∘ₗ LieAlgebra.ad ℝ (GroupLieAlgebra I G) A) A p
 
 /-- **The second derivative of a height for an invariant form.** For an invariant form `B`, the
 second derivative of `B(Ad_(exp tA) p, X)` at `t = 0` is `-B(⁅A, p⁆, ⁅A, X⁆)`. When `⁅X, p⁆ = 0`,

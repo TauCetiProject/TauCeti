@@ -154,24 +154,19 @@ private theorem isDerivCurve_ι (X : GroupLieAlgebra I G) (y : 𝔤) :
     obtain ⟨Y, rfl⟩ := hy
     have _ : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
     let b := Module.finBasis ℝ (GroupLieAlgebra I G)
+    -- The coordinates of `b`, read in `𝕜`.
+    let c (i) : GroupLieAlgebra I G →ₗ[ℝ] 𝕜 := (RCLike.ofRealCLM (K := 𝕜)).toLinearMap ∘ₗ b.coord i
     have hb (Z : GroupLieAlgebra I G) : UniversalEnvelopingAlgebra.ι 𝕜 (φ Z) =
-        ∑ i, (b.coord i Z : 𝕜) • UniversalEnvelopingAlgebra.ι 𝕜 (φ (b i)) := by
+        ∑ i, c i Z • UniversalEnvelopingAlgebra.ι 𝕜 (φ (b i)) := by
       conv_lhs => rw [← b.sum_repr Z]
       simp only [map_sum, map_smul, ← algebraMap_smul 𝕜 (_ : ℝ) (_ : 𝔤)]
-      simp only [Module.Basis.coord_apply, RCLike.algebraMap_eq_ofReal]
-    -- The coordinates of the orbit have derivative `b.coord i (Ad_{exp (t • X)} ⁅X, Y⁆)`.
-    have hcoord (i) (t : ℝ) : HasDerivAt
-        (fun s : ℝ ↦ b.coord i (tangentAd (I := I) (mulInvariantExp (I := I) (G := G) (s • X)) Y))
-        (b.coord i (tangentAd (I := I) (mulInvariantExp (I := I) (G := G) (t • X)) ⁅X, Y⁆)) t := by
-      rw [LieEquiv.map_lie, tangentAd_mulInvariantExp_smul_self]
-      exact hasDerivAt_dual_apply_tangentAd_mulInvariantExp_smul (b.coord i) X Y t
+      simp only [c, LinearMap.coe_comp, Function.comp_apply, ContinuousLinearMap.coe_coe,
+        RCLike.ofRealCLM_apply, Module.Basis.coord_apply, RCLike.algebraMap_eq_ofReal]
     convert IsDerivCurve.sum Finset.univ fun i ↦ IsDerivCurve.smul
-      (fun t ↦ (RCLike.ofRealCLM (K := 𝕜)).hasFDerivAt.comp_hasDerivAt t (hcoord i t))
+      (hasDerivAt_linearMap_apply_tangentAd_mulInvariantExp_smul (c i) X Y)
       (UniversalEnvelopingAlgebra.ι 𝕜 (φ (b i))) using 2
     · rw [hA, hb]
-      simp only [Function.comp_apply, RCLike.ofRealCLM_apply]
-    · rw [← LieHom.map_lie, hA, hb]
-      simp only [RCLike.ofRealCLM_apply]
+    · rw [← LieHom.map_lie, hA, hb, LieEquiv.map_lie, tangentAd_mulInvariantExp_smul_self]
   | zero => simpa using IsDerivCurve.const (𝕜 := 𝕜) (0 : UniversalEnvelopingAlgebra 𝕜 𝔤)
   | add y z _ _ hy hz => simpa only [lie_add, map_add] using hy.add hz
   | smul r y _ hy => simpa only [lie_smul, map_smul] using hy.const_smul r

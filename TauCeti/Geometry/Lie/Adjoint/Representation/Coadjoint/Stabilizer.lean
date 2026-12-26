@@ -49,7 +49,7 @@ by the Lie algebra of the isotropy group.
 
 The computation of the Lie algebra rests on the derivative of the curve
 `t ↦ ν (Ad_{exp (t ξ)} η)`: it is `ν ⁅ξ, Ad_{exp (t ξ)} η⁆` at every time
-(`TauCeti.Lie.hasDerivAt_dual_apply_tangentAd_mulInvariantExp_smul`). If the one-parameter
+(`TauCeti.Lie.hasDerivAt_linearMap_apply_tangentAd_mulInvariantExp_smul`). If the one-parameter
 subgroup of `ξ` fixes `ν` the curve is constant, and its derivative at `0` is `ν ⁅ξ, η⁆`;
 conversely, if `ν ⁅ξ, ·⁆ = 0` the derivative vanishes identically and the curve is constant.
 
@@ -240,13 +240,13 @@ theorem mulInvariantExp_smul_mem_stabilizer_coadjointRepresentation_iff
   · -- If the curve is constant, its derivative `ν ⁅ξ, η⁆` at `0` vanishes.
     intro h η
     have hderiv : HasDerivAt (fun _ : ℝ ↦ ν η) (ν ⁅ξ, η⁆) 0 :=
-      (hasDerivAt_dual_apply_tangentAd_mulInvariantExp_smul_zero ν ξ η).congr_of_eventuallyEq
+      (hasDerivAt_linearMap_apply_tangentAd_mulInvariantExp_smul_zero ν ξ η).congr_of_eventuallyEq
         (.of_forall fun t ↦ (h t η).symm)
     exact hderiv.unique (hasDerivAt_const 0 (ν η))
   · -- If `ν ⁅ξ, ·⁆ = 0`, the derivative `ν ⁅ξ, Ad_{exp (s ξ)} η⁆` vanishes at every time `s`.
     intro h t η
     have hderiv (s : ℝ) : HasDerivAt (f η) 0 s :=
-      (hasDerivAt_dual_apply_tangentAd_mulInvariantExp_smul ν ξ η s).congr_deriv (h _)
+      (hasDerivAt_linearMap_apply_tangentAd_mulInvariantExp_smul ν ξ η s).congr_deriv (h _)
     have hconst := is_const_of_deriv_eq_zero (fun s ↦ (hderiv s).differentiableAt)
       (fun s ↦ (hderiv s).deriv) t 0
     rw [hconst, hf, zero_smul, mulInvariantExp_zero, adjointContinuousLinearMap_one,
