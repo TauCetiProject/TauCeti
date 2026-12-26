@@ -84,6 +84,8 @@ drafts [#31449](https://github.com/leanprover-community/mathlib4/pull/31449),
   fundamental group at one basepoint is trivial is simply connected.
 * `ContinuousMap.simplyConnectedSpace_of_surjective_fundamentalGroupMap`: simple connectedness
   descends along a continuous surjection that is surjective on fundamental groups.
+* `TauCeti.nontrivial_fundamentalGroup_of_not_simplyConnectedSpace`: a path-connected space that is
+  not simply connected has a nontrivial fundamental group at every basepoint.
 -/
 
 public section
@@ -474,6 +476,15 @@ theorem simplyConnectedSpace_of_subsingleton_fundamentalGroup [PathConnectedSpac
     (_root_.FundamentalGroup.fundamentalGroupMulEquivOfPath
       (PathConnectedSpace.somePath x y)).symm.injective.subsingleton
   exact subsingleton_fundamentalGroup_iff.1 this γ
+
+/-- **A path-connected space that is not simply connected has a nontrivial fundamental group at
+every basepoint.** -/
+theorem nontrivial_fundamentalGroup_of_not_simplyConnectedSpace {X : Type*} [TopologicalSpace X]
+    [PathConnectedSpace X] (h : ¬ SimplyConnectedSpace X) (x : X) :
+    Nontrivial (_root_.FundamentalGroup X x) := by
+  have hns : ¬ Subsingleton (_root_.FundamentalGroup X x) := fun hs =>
+    h (simplyConnectedSpace_of_subsingleton_fundamentalGroup x)
+  exact not_subsingleton_iff_nontrivial.mp hns
 
 /-- The target of a continuous surjection from a simply connected space is simply connected
 if the induced map on fundamental groups at one basepoint is surjective. -/

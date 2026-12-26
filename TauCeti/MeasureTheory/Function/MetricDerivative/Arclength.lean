@@ -158,9 +158,7 @@ theorem sub_eq_integral_deriv_naturalParameterization
   have hcont := hγ.continuousOn
   rw [uIcc_of_le hab] at hBV hcont
   have hc := hBV.absolutelyContinuousOnInterval_naturalParameterization hcont hab
-  have hst : variationOnFromTo γ (Icc a b) a t ∈ Icc 0 (eVariationOn γ (Icc a b)).toReal := by
-    rw [← hBV.image_variationOnFromTo_Icc hcont hab]
-    exact mem_image_of_mem _ ht
+  have hst := variationOnFromTo.mem_Icc hBV ht
   have hsub : uIcc 0 (variationOnFromTo γ (Icc a b) a t) ⊆
       uIcc 0 (eVariationOn γ (Icc a b)).toReal :=
     uIcc_subset_uIcc left_mem_uIcc (by rwa [uIcc_of_le ENNReal.toReal_nonneg])

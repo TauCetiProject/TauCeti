@@ -61,6 +61,8 @@ For the standard lattice `O^h` one gets `φ (a) = ⌊(a + m) / h⌋` for every `
   `TauCeti.ADLV.frobeniusDivisibility_eq_semiModuleJump`: `φ_M` is bounded by the jump of `A(M)`,
   with equality on every half-line contained in `A(M)` when `σ` is surjective.
 * `TauCeti.ADLV.frobeniusDivisibility_add_mul_left`: the central shift raises `φ_M` by `k`.
+* `TauCeti.ADLV.frobeniusDivisibility_map_superbasicFrobenius`: for `σ` fixing `ϖ`, the linear
+  superbasic map `b_n` translates `φ` by `n`, `φ_{b_n M}(a + n) = φ_M(a)`.
 * `TauCeti.ADLV.frobeniusDivisibility_span_single`: `φ` of the standard lattice.
 
 ## References
@@ -307,6 +309,45 @@ theorem frobeniusDivisibility_add_mul_left (hσ : ∀ c, v (σ c) = v c) (hϖ : 
       field_simp
       ring
   · rw [frobeniusDivisibility_of_notMem ha, frobeniusDivisibility_of_notMem ha, WithBot.bot_add]
+
+open scoped Pointwise in
+/-- **Centralizer shift.** If `σ` fixes `ϖ`, the linear superbasic map `b_n` of slope `n / h`
+commutes with `b σ`. It carries an `O`-submodule `M` to a submodule whose function `φ` is that of
+`M` translated by `n`: `φ_{b_n M}(a + n) = φ_M(a)`. -/
+theorem frobeniusDivisibility_map_superbasicFrobenius (hϖ : v ϖ = 1) (hfix : σ ϖ = ϖ) (n : ℕ)
+    (a : ℤ) :
+    frobeniusDivisibility v m σ ϖ (M.map ((superbasicFrobenius n (RingHom.id K) ϖ).restrictScalars
+      (AddValuation.toValuation v).integer)) (a + n) = frobeniusDivisibility v m σ ϖ M a := by
+  set T := superbasicFrobenius (h := h) n (RingHom.id K) ϖ
+  have hT : Function.Injective T := (superbasicFrobenius_bijective Function.surjective_id
+    (AddValuation.ne_zero_of_map_eq_one hϖ)).1
+  have hℓ (x : Fin h → K) : leadingIndex v (T x) = leadingIndex v x + n :=
+    leadingIndex_superbasicFrobenius (fun _ => rfl) hϖ x
+  have hcomm (c : K) (x : Fin h → K) :
+      c • superbasicFrobenius m σ ϖ (T x) = T (c • superbasicFrobenius m σ ϖ x) := by
+    rw [map_smul, superbasicFrobenius_superbasicFrobenius_id hfix,
+      superbasicFrobenius_id_superbasicFrobenius, add_comm]
+  have hA : a + n ∈ leadingIndices v ((M.map (T.restrictScalars
+      (AddValuation.toValuation v).integer) : Submodule _ _) : Set (Fin h → K)) ↔
+      a ∈ leadingIndices v (M : Set (Fin h → K)) := by
+    rw [Submodule.map_coe, LinearMap.coe_restrictScalars,
+      leadingIndices_image_superbasicFrobenius (fun _ => rfl) hϖ, add_comm, ← vadd_eq_add,
+      Set.vadd_mem_vadd_set_iff]
+  by_cases ha : a ∈ leadingIndices v (M : Set (Fin h → K))
+  · rw [frobeniusDivisibility_of_mem (hA.mpr ha), frobeniusDivisibility_of_mem ha]
+    congr 2
+    ext k
+    simp only [Set.mem_ofPred_eq, Submodule.mem_map, LinearMap.coe_restrictScalars]
+    constructor
+    · rintro ⟨_, ⟨x, hx, rfl⟩, hxa, y, hy, hyx⟩
+      rw [hℓ, WithTop.coe_add, WithTop.coe_natCast,
+        WithTop.add_right_inj (WithTop.natCast_ne_top n)] at hxa
+      rw [hcomm] at hyx
+      exact ⟨x, hx, hxa, hT hyx ▸ hy⟩
+    · rintro ⟨x, hx, hxa, hk⟩
+      refine ⟨T x, ⟨x, hx, rfl⟩, ?_, _, hk, (hcomm _ x).symm⟩
+      rw [hℓ, hxa, WithTop.coe_add, WithTop.coe_natCast]
+  · rw [frobeniusDivisibility_of_notMem (mt hA.mp ha), frobeniusDivisibility_of_notMem ha]
 
 /-- **The standard lattice.** For the standard lattice `O^h` and `a ≥ 0`,
 `φ (a) = ⌊(a + m) / h⌋`; for instance `φ (a) = ⌊(a + 1) / 2⌋` for `h = 2` and `m = 1`. -/
