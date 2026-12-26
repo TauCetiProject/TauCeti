@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Filtration
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Coalgebra.Convolution.Ideal
+import TauCeti.GroupTheory.GroupExtension.Quotient.Action
 
 /-!
 # Principal congruence subgroups of the points of a Hopf algebra
@@ -38,6 +39,8 @@ representation theory of `p`-adic groups.
   `mem_congruenceSubgroup_iff_of_adjoin_eq_top` checks this on a generating set of `H`.
 * `TauCeti.HopfAlgebra.isMulCommutative_congruenceSubgroup`: if `I * I = ⊥`, then `G(R)_I` is
   abelian. Modulo `I * I`, convolution adds the differences from the identity (`mul_apply_sub_mem`).
+* `TauCeti.HopfAlgebra.conjNormal_eq_of_mapValue_eq`: for `I * I = ⊥`, conjugation on `G(R)_I`
+  depends only on the reduction of `g` modulo `I`.
 * `TauCeti.HopfAlgebra.congruenceSubgroup_mono`, `congruenceSubgroup_top`,
   `congruenceSubgroup_bot`, `congruenceSubgroup_inf` and `congruenceSubgroup_iInf`: the level map
   `I ↦ G(R)_I` is monotone and preserves the top element, the bottom element and infima.
@@ -291,6 +294,20 @@ theorem isMulCommutative_congruenceSubgroup (hI : I * I ≤ ⊥) :
   have hyx := hI (mul_apply_sub_mem y.property x.property h)
   rw [Ideal.mem_bot, sub_eq_zero] at hxy hyx
   exact hxy.trans ((congrArg (· - _) (add_comm _ _)).trans hyx.symm)
+
+/-- If `I * I = ⊥`, then points of `G(R)` with the same reduction modulo `I` act in the same way on
+`G(R)_I` by conjugation. This is the action `Subgroup.quotientConjugationAction` of the quotient by
+the abelian subgroup `G(R)_I`. -/
+theorem conjNormal_eq_of_mapValue_eq (hI : I * I ≤ ⊥) {g c : WithConv (H →ₐ[k] R)}
+    (h : AlgHom.mapValue (H := H) (Ideal.Quotient.mkₐ k I) g =
+      AlgHom.mapValue (H := H) (Ideal.Quotient.mkₐ k I) c) (x : congruenceSubgroup k H I) :
+    MulAut.conjNormal g x = MulAut.conjNormal c x := by
+  let _ := isMulCommutative_congruenceSubgroup (k := k) (H := H) hI
+  let _ := (congruenceSubgroup k H I).quotientConjugationAction
+  have hgc : (g : WithConv (H →ₐ[k] R) ⧸ congruenceSubgroup k H I) = c :=
+    quotientCongruenceSubgroupHom_injective I (by simpa only [quotientCongruenceSubgroupHom_mk])
+  rw [← Subgroup.quotientConjugationAction_mk_smul, hgc,
+    Subgroup.quotientConjugationAction_mk_smul]
 
 end MulApply
 
