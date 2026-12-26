@@ -74,6 +74,15 @@ private theorem finite_of_finite_frobenius_comp {n : ℕ} (f : B →+* Truncated
   dsimp [π, V, verschiebungLinear]
   rw [constantCoeff_apply, coeff_zero_eq_zero_iff_exists_verschiebung]
 
+/-- Over a ring killed by `p`, the zeroth coordinate intertwines Witt Frobenius
+with the `p`th power map. -/
+theorem constantCoeff_comp_frobenius (hp : (p : A) = 0) (n : ℕ) :
+    constantCoeff.comp (frobenius (p := p) (R := A) (n + 1)) =
+      (powRingHom A p hp).comp constantCoeff := by
+  ext x
+  simp only [RingHom.comp_apply, constantCoeff_apply, coeff_frobenius_zero,
+    hp, zero_mul, add_zero, powRingHom_apply]
+
 /-- Over a ring with finite Frobenius, the zeroth coordinate detects finiteness
 of maps into the truncated Witt ring of positive length. -/
 theorem finite_iff_finite_constantCoeff_comp {n : ℕ} [NeZero n]
@@ -94,12 +103,7 @@ theorem finite_iff_finite_constantCoeff_comp {n : ℕ} [NeZero n]
   | succ m ih =>
     intro g h₀
     refine finite_of_finite_frobenius_comp g (ih _ ?_) h₀
-    have he : constantCoeff.comp ((frobenius (m + 1)).comp g) =
-        (powRingHom A p hp).comp (constantCoeff.comp g) := by
-      ext b
-      simp only [RingHom.comp_apply, constantCoeff_apply, coeff_frobenius_zero,
-        hp, zero_mul, add_zero, powRingHom_apply]
-    rw [he]
+    rw [← RingHom.comp_assoc, constantCoeff_comp_frobenius hp, RingHom.comp_assoc]
     exact hF.comp h₀
 
 /-- Over a ring with finite Frobenius, the zeroth coordinate detects finite type
@@ -161,6 +165,16 @@ theorem finiteType_map [CharP B p] [PerfectRing B p] (n : ℕ) (f : B →+* A)
     have hp : (p : A) = 0 := by rw [← map_natCast f, CharP.cast_eq_zero B p, map_zero]
     exact (finiteType_map_iff f hp (powRingHom_finite hp f hf)).mpr hf
 
+/-- If `p` vanishes in `A` and Frobenius on `A` is finite, then the length-reducing
+Witt Frobenius is finite at every length. -/
+theorem finite_frobenius (hp : (p : A) = 0) (hF : (powRingHom A p hp).Finite) (n : ℕ) :
+    (frobenius (p := p) (R := A) n).Finite := by
+  cases n with
+  | zero => exact .of_surjective _ fun _ => ⟨0, Subsingleton.elim _ _⟩
+  | succ n =>
+    rw [finite_iff_finite_constantCoeff_comp _ hp hF, constantCoeff_comp_frobenius hp]
+    exact hF.comp (.of_surjective _ constantCoeff_surjective)
+
 /-- Truncated Witt vectors over a Noetherian ring killed by `p` with finite Frobenius
 form a Noetherian ring. -/
 theorem isNoetherianRing [IsNoetherianRing A] (hp : (p : A) = 0)
@@ -168,22 +182,10 @@ theorem isNoetherianRing [IsNoetherianRing A] (hp : (p : A) = 0)
   cases n with
   | zero => infer_instance
   | succ n =>
-    have hfin : (frobenius (p := p) (R := A) n).Finite := by
-      cases n with
-      | zero => exact .of_surjective _ fun _ => ⟨0, Subsingleton.elim _ _⟩
-      | succ n =>
-        rw [finite_iff_finite_constantCoeff_comp _ hp hF]
-        have he : constantCoeff.comp (frobenius (p := p) (R := A) (n + 1)) =
-            (powRingHom A p hp).comp constantCoeff := by
-          ext x
-          simp only [RingHom.comp_apply, constantCoeff_apply, coeff_frobenius_zero,
-            hp, zero_mul, add_zero, powRingHom_apply]
-        rw [he]
-        exact hF.comp (.of_surjective _ constantCoeff_surjective)
     let W := TruncatedWittVector p (n + 1) A
     have hker : (RingHom.ker (constantCoeff : W →+* A)).FG := by
       let _ := (frobenius (p := p) (R := A) n).toAlgebra
-      have : Module.Finite W (TruncatedWittVector p n A) := hfin
+      have : Module.Finite W (TruncatedWittVector p n A) := finite_frobenius hp hF n
       have hr : (verschiebungLinear (RingHom.id W)).range = RingHom.ker constantCoeff := by
         ext x
         rw [LinearMap.mem_range, RingHom.mem_ker, constantCoeff_apply]
