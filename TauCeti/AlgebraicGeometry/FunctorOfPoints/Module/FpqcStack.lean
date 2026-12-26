@@ -12,8 +12,10 @@ import TauCeti.Algebra.Category.CommAlgCat.ConnectedColimits
 import TauCeti.Algebra.Category.Ring.Pushout
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Module.FaithfullyFlatDescent
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Module.ProductDescent
+import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Sheaf
 import TauCeti.CategoryTheory.Sites.Descent.IsStack
 import TauCeti.CategoryTheory.Sites.Descent.Precoverage
+import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
 # Fpqc descent of modules on the affine test category
@@ -159,36 +161,12 @@ a finite family `A ⟶ Bᵢ` with `A → ∏ Bᵢ` faithfully flat is the faithf
 `A ⟶ ∏ Bᵢ` followed by the projections. -/
 private lemma fpqcTopology_le_basicPrecoverage :
     fpqcTopology R ≤ (basicPrecoverage (R := R)).toGrothendieck := by
-  intro X S hS
-  obtain ⟨n, B, f, hff, hS⟩ := mem_fpqcTopology_iff.mp hS
-  let C : CommAlgCat.{u} R := .of R (∀ i, B i)
-  let g : X.unop ⟶ C := CommAlgCat.ofHom (AlgHom.pi fun i ↦ (f i).hom)
-  let π (i : Fin n) : C ⟶ B i := CommAlgCat.ofHom (Pi.evalAlgHom R (fun i ↦ B i) i)
-  have hgπ (i : Fin n) : g ≫ π i = f i := by
-    ext x
-    exact AlgHom.pi_apply (R := R) (fun i ↦ (f i).hom) x i
-  have hg : Sieve.generate (Presieve.ofArrows (fun _ : Fin 1 ↦ op C) fun _ ↦ g.op) ∈
-      (basicPrecoverage (R := R)).toGrothendieck X := by
-    refine generate_ofArrows_mem_basicPrecoverage (fun _ : Fin 1 ↦ g) (Or.inl ⟨rfl, ?_⟩)
-    -- `g` is the product map `A → ∏ Bᵢ`, faithfully flat by assumption: the ring map underlying
-    -- `AlgHom.pi` is `RingHom.pi` by definition.
-    have hg' := (singleton_mem_fpqcPrecoverage_iff g.op).mpr hff
-    rw [← Presieve.ofArrows_of_unique (fun _ : Fin 1 ↦ g.op)] at hg'
-    exact (ofArrows_mem_fpqcPrecoverage_iff_faithfullyFlat _).mp hg'
-  refine (basicPrecoverage (R := R)).toGrothendieck.transitive hg S ?_
-  rintro Y _ ⟨Z, k, _, ⟨⟩, rfl⟩
-  rw [Sieve.pullback_comp]
-  refine (basicPrecoverage (R := R)).toGrothendieck.pullback_stable k ?_
-  -- The pullback of `S` along `g` contains the projections, a finite product decomposition.
-  refine (basicPrecoverage (R := R)).toGrothendieck.superset_covering ?_
-    (generate_ofArrows_mem_basicPrecoverage π (Or.inr ?_))
-  · rw [Sieve.generate_le_iff]
-    rintro _ _ ⟨i⟩
-    rw [Sieve.pullback_apply, ← op_comp, hgπ]
-    exact hS i
-  · -- The product of the evaluations `Pi.evalAlgHom` is the identity of `∀ i, Bᵢ`, by
-    -- definition of `RingHom.pi`.
-    exact Function.bijective_id
+  refine fpqcTopology_le_iff.mpr ⟨?_, fun π hπ ↦
+    generate_ofArrows_mem_basicPrecoverage π (Or.inr hπ)⟩
+  intro A B f hf
+  rw [← Presieve.ofArrows_of_unique (fun _ : Fin 1 ↦ f.op)]
+  exact generate_ofArrows_mem_basicPrecoverage (fun _ : Fin 1 ↦ f)
+    (Or.inl ⟨rfl, (TauCeti.faithfullyFlat_pi_iff_of_unique _).mpr hf⟩)
 
 /-- **Fpqc descent of modules.** The module pseudofunctor on the affine test category
 `(CommAlgCat R)ᵒᵖ` is a stack for the algebraic fpqc topology: along every fpqc covering, modules

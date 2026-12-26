@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Sites.Sheaf
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Basic
 import TauCeti.Algebra.Category.CommAlgCat.PolynomialPresentation
-import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.Fpqc.Basic
+import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Subcanonical
 import TauCeti.CategoryTheory.Yoneda
 
 /-!
