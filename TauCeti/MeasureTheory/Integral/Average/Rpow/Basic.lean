@@ -96,15 +96,13 @@ theorem ae_eq_zero_of_setAverage_rpow_eq_zero {α : Type*} [MeasurableSpace α]
     (hpq : ENNReal.ofReal p ≤ q) (hs : μ s ≠ ⊤)
     (hg : MemLp g q (μ.restrict s)) (hg0 : ∀ᵐ x ∂μ.restrict s, 0 ≤ g x)
     (havg : ⨍ x in s, g x ^ p ∂μ = 0) : ∀ᵐ x ∂μ.restrict s, g x = 0 := by
-  by_cases hs0 : μ s = 0
-  · simp [Measure.restrict_eq_zero.2 hs0]
   have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hs
   have hint : IntegrableOn (fun x => g x ^ p) s μ :=
     (hg.mono_exponent hpq).integrable_rpow hp
-  rw [setAverage_eq, smul_eq_mul, mul_eq_zero, inv_eq_zero] at havg
+  have h0 : ∫ x in s, g x ^ p ∂μ = 0 := by
+    rw [← measure_smul_setAverage _ hs, havg, smul_zero]
   have hzero := (integral_eq_zero_iff_of_nonneg_ae
-    (hg0.mono fun x hx => Real.rpow_nonneg hx _) hint).1
-    (havg.resolve_left (ENNReal.toReal_pos hs0 hs).ne')
+    (hg0.mono fun x hx => Real.rpow_nonneg hx _) hint).1 h0
   filter_upwards [hzero, hg0] with x h1 h2
   exact (Real.rpow_eq_zero h2 hp.ne').1 h1
 
