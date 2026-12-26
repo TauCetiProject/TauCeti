@@ -127,7 +127,7 @@ theorem frontier_subset_liouvilleFlowOut : frontier V ⊆ liouvilleFlowOut Z V :
 
 section Complete
 
-variable [T2Space M] [BoundarylessManifold I M] [IsManifold I 1 M]
+variable [T2Space M] [IsManifold I 1 M]
   (hZ : ContMDiff I I.tangent 1 (T% Z)) (hc : IsCompleteVectorField Z)
 include hZ hc
 
@@ -162,7 +162,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 section Radius
 
-variable [BoundarylessManifold I M] (h : IsLiouvilleDomain ω α V)
+variable (h : IsLiouvilleDomain ω α V)
   (hZ : RoughForm.interior Z ω.val = α.val) (hc : IsCompleteVectorField Z)
 include h hZ hc
 
@@ -212,6 +212,8 @@ theorem mem_interior_iff_liouvilleFlowOutRadius_lt_one (hx : x ∈ liouvilleFlow
     ← h.mem_frontier_iff_liouvilleFlowOutRadius_eq_one hZ hc hx, h.isClosed.frontier_eq,
     Set.mem_sdiff, not_and, not_not]
   exact ⟨fun hi ↦ ⟨interior_subset hi, fun _ ↦ hi⟩, fun ⟨hxV, hi⟩ ↦ hi hxV⟩
+
+variable [BoundarylessManifold I M]
 
 /-- **The bands of the radial function are compact**: for `0 < c`, the part of the flow-out where
 `c ≤ ρ ≤ d` is the image of `[log c, log d] × ∂V` under the Liouville flow. -/

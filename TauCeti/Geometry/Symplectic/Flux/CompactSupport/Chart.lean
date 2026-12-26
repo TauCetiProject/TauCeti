@@ -141,7 +141,7 @@ theorem IsSymplectic.exists_mem_compactHamiltonianGroup_eq_symm_hamiltonianFlow 
         (fun z ↦ (⟨z, Y z⟩ : TangentBundle 𝓘(ℝ, V) V)) :=
       (SymplecticForm.isNondegenerate_constSmooth ω₀).contMDiff_hamiltonianVectorField (n := 1)
         (by simp) (hF.contMDiff.of_le (by simp))
-    have hψ := ω₀.flowOf_hamiltonianVectorField_constSmooth (hF.of_le (by simp)) hX
+    have hψ := ω₀.flowOf_hamiltonianVectorField_constSmooth hX
     have hXY (y : M) (hy : y ∈ κ.source) : mfderiv I 𝓘(ℝ, V) κ y (X y) = Y (κ y) := by
       simp only [Y, SymplecticForm.hamiltonianVectorField_constSmooth]
       exact mfderiv_hamiltonianVectorField_eq hnd hκσ hy (hfeq y hy)

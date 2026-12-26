@@ -104,6 +104,7 @@ variable [T2Space M] [IsManifold I ∞ M] [I.Boundaryless]
   (cov : _root_.CovariantDerivative I E (fun x : M ↦ TangentSpace I x))
   [ContMDiffCovariantDerivative cov 1] {p : M} {v : TangentSpace I p} {t : ℝ}
 
+omit [I.Boundaryless] in
 /-- The exponential map sends the zero vector to the base point. -/
 @[simp]
 protected theorem exp_zero (p : M) : cov.exp p 0 = p := by

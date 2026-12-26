@@ -547,6 +547,7 @@ private theorem eq_zero_of_eventuallyEq_distributionGrayVectorField {x : M}
   filter_upwards [self_mem_nhdsWithin] with v hv
   rw [hagree v hv, hagree u hu]
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- **Two fields which are the Gray vector field have the same trajectories.** Let `X` and `Y` be
 smooth time-dependent vector fields which are the Gray vector field of `ξ` near the times of
 `[0, 1]` and the points of `B`, respectively `B'`. If a trajectory of `X` from time `0` staying in

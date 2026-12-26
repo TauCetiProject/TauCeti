@@ -207,6 +207,7 @@ theorem isBoundaryDefiningFunctionOn [BoundarylessManifold I M] {n : ℕ}
 
 end IsNormalizedDefiningFunction
 
+omit [J.Boundaryless] in
 /-- **Existence of normalized defining functions.** Let `c` be a normal tube of radius `ε` around
 the boundary `f⁻¹(a)` of the domain `D = {f ≤ a}`, and let `0 < ε₁ < ε` be a continuous radius
 whose closed tube is closed in `N`. There is a normalized defining function of `D` which is the
@@ -265,6 +266,7 @@ theorem IsNormalTube.exists_isNormalizedDefiningFunction [SigmaCompactSpace N]
     fun y _ hya ↦ huIcc y 1 fun hy ↦ hs1 y hy hya,
     fun y _ hya ↦ huIcc y (-1) fun hy ↦ hs0 y hy hya⟩
 
+omit [J.Boundaryless] in
 /-- **Constant radii for a compact boundary.** If the hypersurface is compact, a normal tube `c` of
 it contains a normal tube `c'` of constant radius `δ`, and for every constant `0 < ε₁ < δ` the
 closed tube of radius `ε₁` is closed and there is a normalized defining function relative to `c'`

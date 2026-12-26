@@ -294,7 +294,7 @@ theorem flow_toChart_symm (φ : MorseBottChart E f x)
     hX.flow t (φ.toChart.symm (φ.coord.symm z)) =
       φ.toChart.symm (φ.coord.symm (φ.linearFlow t z)) := by
   have heq := (φ.isMIntegralCurveOn_toChart_symm_linearFlow hφ hz).eqOn_maximalIntegralCurve
-    (hX.contMDiff.of_le (by simp)) h0 (by simp :
+    (fun _ _ ↦ hX.contMDiff.of_le (by simp) _) h0 (by simp :
       φ.toChart.symm (φ.coord.symm (φ.linearFlow 0 z)) = φ.toChart.symm (φ.coord.symm z))
   rw [hX.flow_apply]
   exact heq ht
