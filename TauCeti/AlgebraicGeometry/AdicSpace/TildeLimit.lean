@@ -62,6 +62,13 @@ underlying topological spaces. -/
 abbrev compatiblePoints (F : I ⥤ AdicSpace.{u}) : Set (∀ i, (F.obj i).obj) :=
   (F ⋙ ObjectProperty.ι PreAdicSpace.isAdic ⋙ forgetToTop ⋙ forget TopCat).sections
 
+/-- A family of points is compatible if and only if the transition maps of the diagram respect
+it. -/
+@[simp]
+theorem mem_compatiblePoints {v : ∀ i, (F.obj i).obj} :
+    v ∈ compatiblePoints F ↔ ∀ ⦃i j : I⦄ (f : i ⟶ j), (F.map f).hom.base (v i) = v j :=
+  Iff.rfl
+
 /-- The continuous map from the points of the vertex of a cone to the compatible families of
 points of the diagram. -/
 def pointMap (c : Cone F) : C(c.pt.obj, compatiblePoints F) where
