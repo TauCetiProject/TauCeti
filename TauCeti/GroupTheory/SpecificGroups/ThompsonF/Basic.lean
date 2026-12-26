@@ -58,9 +58,9 @@ Multiplication is composition, `(f * g) t = f (g t)`.
   `0` and `1`, whose points in `[0, 1]` are dyadic, is dyadic piecewise linear;
   conversely, a dyadic piecewise linear map is affine with slope a power of `2` on every interval
   free of subdivision points.
-* `TauCeti.IsDyadicPLWith.eventually_nhdsGT_zero`,
-  `TauCeti.IsDyadicPLWith.eventually_nhdsLT_one`: near `0` and near `1`, a dyadic piecewise linear
-  map has the slope of the first and of the last interval of the subdivision.
+* `TauCeti.IsDyadicPLWith.eventually_nhdsGT_zero_apply_eq`,
+  `TauCeti.IsDyadicPLWith.eventually_nhdsLT_one_apply_eq`: near `0` and near `1`, a dyadic
+  piecewise linear map has the slope of the first and of the last interval of the subdivision.
 * `TauCeti.IsDyadicPLWith.symm`: the subdivision points of the inverse of a dyadic piecewise
   linear order automorphism fixing `0` and `1` are the images of those of the map, and the slopes
   are inverse. Hence the inverse is dyadic piecewise linear (`TauCeti.IsDyadicPL.symm`).
@@ -199,7 +199,7 @@ theorem exists_zpow_affine (h : IsDyadicPLWith f p k) {a b : ℝ} (h0 : 0 ≤ a)
   ring
 
 /-- To the right of `0`, a dyadic piecewise linear map has the slope of its first interval. -/
-theorem eventually_nhdsGT_zero {n : ℕ} {p : Fin (n + 2) → ℝ} {k : Fin (n + 1) → ℤ}
+theorem eventually_nhdsGT_zero_apply_eq {n : ℕ} {p : Fin (n + 2) → ℝ} {k : Fin (n + 1) → ℤ}
     (h : IsDyadicPLWith f p k) : ∀ᶠ t in 𝓝[>] 0, f t = f 0 + (2 : ℝ) ^ k 0 * t := by
   have h0 : p (Fin.castSucc 0) = 0 := h.head_eq
   have hlt : 0 < p (Fin.succ 0) := h0 ▸ h.strictMono Fin.castSucc_lt_succ
@@ -207,7 +207,7 @@ theorem eventually_nhdsGT_zero {n : ℕ} {p : Fin (n + 2) → ℝ} {k : Fin (n +
   rw [h.apply_eq 0 t ⟨h0.trans_le ht.1.le, ht.2⟩, h0, sub_zero]
 
 /-- To the left of `1`, a dyadic piecewise linear map has the slope of its last interval. -/
-theorem eventually_nhdsLT_one {n : ℕ} {p : Fin (n + 2) → ℝ} {k : Fin (n + 1) → ℤ}
+theorem eventually_nhdsLT_one_apply_eq {n : ℕ} {p : Fin (n + 2) → ℝ} {k : Fin (n + 1) → ℤ}
     (h : IsDyadicPLWith f p k) :
     ∀ᶠ t in 𝓝[<] 1, f t = f 1 + (2 : ℝ) ^ k (Fin.last n) * (t - 1) := by
   have h1 : p (Fin.last n).succ = 1 := h.last_eq

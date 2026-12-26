@@ -100,17 +100,17 @@ private theorem logSlope_eq_ofAdd_iff {c : ℝ} {l : Filter ℝ} [l.NeBot] (hc :
   ⟨fun hk ↦ ofAdd.injective hk ▸ (h f).choose_spec,
     fun hk ↦ congrArg ofAdd (exponent_unique hc (h f).choose_spec hk)⟩
 
-private theorem exists_nhdsGT_zero (f : ThompsonF) :
+private theorem exists_eventually_nhdsGT_zero_apply_eq (f : ThompsonF) :
     ∃ k : ℤ, ∀ᶠ t in 𝓝[>] 0, (f : ℝ ≃o ℝ) t = 0 + (2 : ℝ) ^ k * (t - 0) := by
   obtain ⟨_ | n, p, k, h⟩ := isDyadicPL_iff.1 (isDyadicPL f)
   · exact absurd (h.head_eq.symm.trans h.last_eq) zero_ne_one
-  · exact ⟨k 0, by simpa using h.eventually_nhdsGT_zero⟩
+  · exact ⟨k 0, by simpa using h.eventually_nhdsGT_zero_apply_eq⟩
 
-private theorem exists_nhdsLT_one (f : ThompsonF) :
+private theorem exists_eventually_nhdsLT_one_apply_eq (f : ThompsonF) :
     ∃ k : ℤ, ∀ᶠ t in 𝓝[<] 1, (f : ℝ ≃o ℝ) t = 1 + (2 : ℝ) ^ k * (t - 1) := by
   obtain ⟨_ | n, p, k, h⟩ := isDyadicPL_iff.1 (isDyadicPL f)
   · exact absurd (h.head_eq.symm.trans h.last_eq) zero_ne_one
-  · exact ⟨k (Fin.last n), by simpa using h.eventually_nhdsLT_one⟩
+  · exact ⟨k (Fin.last n), by simpa using h.eventually_nhdsLT_one_apply_eq⟩
 
 private theorem tendsto_nhdsGT_zero (f : ThompsonF) :
     Tendsto (f : ℝ ≃o ℝ) (𝓝[>] 0) (𝓝[>] 0) := by
@@ -127,12 +127,12 @@ private theorem tendsto_nhdsLT_one (f : ThompsonF) :
 /-- The base-two logarithm of the slope at `0` of an element of `F`, as a homomorphism. -/
 def logSlopeZero : ThompsonF →* Multiplicative ℤ :=
   logSlope 0 (𝓝[>] 0) (eventually_mem_nhdsWithin.mono fun _ ht ↦ ne_of_gt ht)
-    tendsto_nhdsGT_zero exists_nhdsGT_zero
+    tendsto_nhdsGT_zero exists_eventually_nhdsGT_zero_apply_eq
 
 /-- The base-two logarithm of the slope at `1` of an element of `F`, as a homomorphism. -/
 def logSlopeOne : ThompsonF →* Multiplicative ℤ :=
   logSlope 1 (𝓝[<] 1) (eventually_mem_nhdsWithin.mono fun _ ht ↦ ne_of_lt ht)
-    tendsto_nhdsLT_one exists_nhdsLT_one
+    tendsto_nhdsLT_one exists_eventually_nhdsLT_one_apply_eq
 
 /-- The slope of `f` at `0` is `2 ^ k` exactly when `f t = 2 ^ k * t` for small `t > 0`. -/
 theorem logSlopeZero_eq_ofAdd_iff {f : ThompsonF} {k : ℤ} :
@@ -144,7 +144,7 @@ theorem logSlopeZero_eq_ofAdd_iff {f : ThompsonF} {k : ℤ} :
 to `1`. -/
 theorem logSlopeOne_eq_ofAdd_iff {f : ThompsonF} {k : ℤ} :
     logSlopeOne f = ofAdd k ↔ ∀ᶠ t in 𝓝[<] 1, (f : ℝ ≃o ℝ) t = 1 + (2 : ℝ) ^ k * (t - 1) :=
-  logSlope_eq_ofAdd_iff _ tendsto_nhdsLT_one exists_nhdsLT_one
+  logSlope_eq_ofAdd_iff _ tendsto_nhdsLT_one exists_eventually_nhdsLT_one_apply_eq
 
 /-- Near `0`, an element of `F` is multiplication by the power of `2` with exponent
 `logSlopeZero f`. -/
@@ -184,12 +184,12 @@ variable {f : ThompsonF} {n : ℕ} {p : Fin (n + 2) → ℝ} {k : Fin (n + 1) �
 /-- The logarithm of the slope at `0` is the first exponent of any dyadic subdivision. -/
 theorem logSlopeZero_eq (h : IsDyadicPLWith (f : ℝ ≃o ℝ) p k) :
     ThompsonF.logSlopeZero f = ofAdd (k 0) :=
-  ThompsonF.logSlopeZero_eq_ofAdd_iff.2 (by simpa using h.eventually_nhdsGT_zero)
+  ThompsonF.logSlopeZero_eq_ofAdd_iff.2 (by simpa using h.eventually_nhdsGT_zero_apply_eq)
 
 /-- The logarithm of the slope at `1` is the last exponent of any dyadic subdivision. -/
 theorem logSlopeOne_eq (h : IsDyadicPLWith (f : ℝ ≃o ℝ) p k) :
     ThompsonF.logSlopeOne f = ofAdd (k (Fin.last n)) :=
-  ThompsonF.logSlopeOne_eq_ofAdd_iff.2 (by simpa using h.eventually_nhdsLT_one)
+  ThompsonF.logSlopeOne_eq_ofAdd_iff.2 (by simpa using h.eventually_nhdsLT_one_apply_eq)
 
 end IsDyadicPLWith
 
