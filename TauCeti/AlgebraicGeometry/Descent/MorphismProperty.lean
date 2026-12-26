@@ -15,6 +15,7 @@ public import TauCeti.AlgebraicGeometry.Descent.AffineMorphism
 public import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.TargetLocal
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.TargetLocal
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Descent
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.DescentDatum.KernelPair
 
 /-!
@@ -53,8 +54,10 @@ one on a finite `S'`-scheme descends to a finite `S`-scheme.
 * `AlgebraicGeometry.IsClosedImmersion.descendsAlong_surjective_inf_flat_inf_quasiCompact` and
   `AlgebraicGeometry.IsFinite.descendsAlong_surjective_inf_flat_inf_quasiCompact`: closed
   immersions and finite morphisms satisfy fpqc descent.
-* `AlgebraicGeometry.IsFinite.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation`:
-  finite morphisms satisfy fppf descent.
+* `AlgebraicGeometry.IsFinite.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation`
+  and, in the namespace `AlgebraicGeometry.IsClosedImmersion`,
+  `descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation`: finite morphisms and closed
+  immersions satisfy fppf descent.
 * `TauCeti.DescentDatum.Hom.mem_of_descendsAlong`: for `p` an fpqc cover
   (`TauCeti.AlgebraicGeometry.IsFpqcCover`), if a descent datum on `X` is isomorphic to the
   canonical descent datum on `X₀ ×_S S'`, then `X₀ ⟶ S` has every property of `X ⟶ S'` which is
@@ -185,14 +188,15 @@ instance IsFinite.descendsAlong_surjective_inf_flat_inf_quasiCompact :
 /-- **Finite morphisms satisfy fppf descent.** A morphism whose base change along a surjective,
 flat morphism locally of finite presentation is finite is itself finite. -/
 instance IsFinite.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation :
-    DescendsAlong @IsFinite.{u} (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation) := by
-  -- Mathlib's fpqc-to-fppf instance is stated for a bundled `MorphismProperty`, which instance
-  -- search does not unify with `@IsFinite`, so the fpqc descent of finite morphisms is supplied
-  -- as a local instance.
-  let P : MorphismProperty Scheme.{u} := @IsFinite
-  have : P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact) :=
-    IsFinite.descendsAlong_surjective_inf_flat_inf_quasiCompact
-  exact (inferInstance : P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation))
+    DescendsAlong @IsFinite.{u} (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation) :=
+  MorphismProperty.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation @IsFinite
+
+/-- **Closed immersions satisfy fppf descent.** A morphism whose base change along a surjective,
+flat morphism locally of finite presentation is a closed immersion is itself a closed immersion. -/
+instance IsClosedImmersion.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation :
+    DescendsAlong @IsClosedImmersion.{u} (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation) :=
+  MorphismProperty.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation
+    @IsClosedImmersion
 
 section
 variable {S S' X Y : Scheme.{u}} {p : S' ⟶ S} {π : Y ⟶ X}

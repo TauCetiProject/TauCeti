@@ -22,6 +22,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.GroupCompletion
 public import TauCeti.Algebra.Order.Antidiag.Prod
 public import TauCeti.Topology.MetricSpace.Ultra.Completion
 import TauCeti.Data.Int.MulPred
+import TauCeti.Topology.Algebra.InfiniteSum.Sigma
 
 /-!
 # Bounded bilinear maps and infinite sums in normed and ultrametric modules
@@ -76,7 +77,9 @@ Specializing the norm-summable bilinear Cauchy products to continuous-linear-map
 
 For a sequence `g` in a real Banach space, convergence of `∑_d ‖g(d)‖ / √d` gives convergence of
 `∑_d g(d) / d` (`TauCeti.summable_inv_smul_of_summable_norm_div_sqrt`), by comparison of the
-weights `1 / d ≤ 1 / √d`.
+weights `1 / d ≤ 1 / √d`. For real weights `w` and a family `h` in a real Banach space,
+convergence of `∑ w` and of `∑ ‖h‖² w` gives convergence of `∑ w • h`
+(`Summable.smul_of_summable_norm_sq_mul`).
 -/
 
 public section
@@ -422,11 +425,8 @@ theorem _root_.HasSum.sum_smul_Iic_of_summable_norm {Γ : Type*} [AddCommSemigro
     [LocallyFiniteOrderBot Γ] {f : Γ → R} {g : Γ → M} {a : R} {b : M}
     (hf : HasSum f a) (hg : HasSum g b)
     (hf_norm : Summable fun k ↦ ‖f k‖) (hg_norm : Summable fun l ↦ ‖g l‖) :
-    HasSum (fun n ↦ ∑ k ∈ Finset.Iic n, f k • g (n - k)) (a • b) := by
-  have hsigma := (Finset.sigmaIicEquivProd (α := Γ)).hasSum_iff.mpr
-    (hf.smul_of_summable_norm hg hf_norm hg_norm)
-  exact hsigma.sigma fun n ↦ by
-    simpa [Function.comp_def] using Finset.hasSum (Finset.Iic n) fun k ↦ f k • g (n - k)
+    HasSum (fun n ↦ ∑ k ∈ Finset.Iic n, f k • g (n - k)) (a • b) :=
+  (hf.smul_of_summable_norm hg hf_norm hg_norm).sum_Iic
 
 /-- Scalar multiplication distributes over two infinite sums in an ultrametric normed module. -/
 theorem _root_.HasSum.smul_of_nonarchimedean {α β : Type*} {f : α → R} {g : β → M} {a : R}
@@ -638,6 +638,18 @@ theorem summable_inv_smul_of_summable_norm_div_sqrt {E : Type*} [NormedAddCommGr
   rw [norm_smul, norm_inv, Real.norm_natCast, inv_mul_eq_div]
   exact div_le_div_of_nonneg_left (norm_nonneg _) (Real.sqrt_pos.2 (by linarith))
     ((Real.sqrt_le_left (by linarith)).2 (by nlinarith))
+
+/-- If the real weights `w` are summable and `∑ ‖h‖² w` converges, then the family `w • h` is
+summable. -/
+theorem _root_.Summable.smul_of_summable_norm_sq_mul {ι E : Type*}
+    [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {w : ι → ℝ} {h : ι → E} (hw : Summable w)
+    (hwh : Summable fun j ↦ ‖h j‖ ^ 2 * w j) :
+    Summable fun j ↦ w j • h j := by
+  refine Summable.of_norm_bounded (hwh.abs.add hw.abs) fun j ↦ ?_
+  simp only [norm_smul, Real.norm_eq_abs, abs_mul, abs_pow, abs_norm]
+  have h1 : ‖h j‖ ≤ ‖h j‖ ^ 2 + 1 := by nlinarith [sq_nonneg (‖h j‖ - 1)]
+  nlinarith [mul_le_mul_of_nonneg_left h1 (abs_nonneg (w j))]
 
 end TauCeti
 

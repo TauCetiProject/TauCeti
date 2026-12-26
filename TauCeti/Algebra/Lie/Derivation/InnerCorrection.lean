@@ -1,0 +1,204 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Lie.Derivation.Center
+public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
+
+/-!
+# Derivations equivariant up to an inner correction
+
+Let a monoid `H` act on an associative `R`-algebra `A` by ring automorphisms `a h`. A derivation
+`δ` of `A` whose class modulo inner derivations is fixed by `H` satisfies
+`a h ∘ δ ∘ (a h)⁻¹ = δ + ad (b h)` for some elements `b h` of `A`. These elements are determined
+only up to the center, so the identity does not say how `b (g * h)` is related to `b g` and `b h`.
+`TauCeti.derivationLieAlgebra.IsInnerCorrection a δ b` asks in addition that they form a cocycle,
+`b (g * h) = b g + a g (b h)`, in the sense of Mathlib's `groupCohomology.IsCocycle₁`. It is this
+condition on the actual elements, and not only on the inner derivations `ad (b h)`, that makes the
+comparisons of modules twisted by `H` and deformed along `δ` compose coherently.
+
+The pairs `(δ, b)` are closed under sums and under multiplication by the central elements which `H`
+fixes. Replacing `δ` by `δ + ad c` replaces `b h` by `b h + (a h c - c)`
+(`IsInnerCorrection.add_innerDerivation`), and a central cocycle can be added to `b`
+(`IsInnerCorrection.add_center`).
+
+Such pairs come from deformations (`isInnerCorrection_of_mul_eq`). Let `π : B → A` be a surjective
+ring homomorphism, equivariant for actions of `H`, and let `t : B` be central, left-regular and
+fixed by `H`; for instance `A = B / t B`. Let `z : B` be such that all commutators `z * x - x * z`
+and all differences `h • z - z` are divisible by `t`. If a derivation `δ` of `A` satisfies
+`δ (π x) = π ((z * x - x * z) / t)` for all `x`, and `b h = π ((h • z - z) / t)` for all `h`, then
+`δ` and `b` form such a pair.
+
+## References
+
+* Edward Frenkel and Dennis Gaitsgory, *Local geometric Langlands correspondence and affine
+  Kac–Moody algebras*, [arXiv:math/0508382](https://arxiv.org/abs/math/0508382), §7.4, for the
+  outer derivations of the completed enveloping algebra at the critical level which are obtained by
+  deforming the level.
+-/
+
+public section
+
+namespace TauCeti.derivationLieAlgebra
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable {H : Type*} [Monoid H] {R : Type*} [CommRing R] {A : Type*} [Ring A] [Algebra R A]
+
+/-- For an action `a` of a monoid `H` on `A` by ring automorphisms, `IsInnerCorrection a δ b` says
+that conjugating the derivation `δ` by `a h` adds the inner derivation `ad (b h)`, and that the
+elements `b h` form a `1`-cocycle for the action, `b (g * h) = b g + a g (b h)`. -/
+structure IsInnerCorrection (a : H →* RingAut A) (δ : derivationLieAlgebra R A) (b : H → A) :
+    Prop where
+  /-- Moving `a h` past `δ` costs a commutator with `b h`. -/
+  conj_apply (h : H) (x : A) :
+    a h ((δ : Module.End R A) x) = (δ : Module.End R A) (a h x) + ⁅b h, a h x⁆
+  /-- The elements `b h` form a cocycle for the action of `H` on `A` through `a`. -/
+  isCocycle₁ : letI := MulSemiringAction.compHom A a; groupCohomology.IsCocycle₁ b
+
+/-- The conjugation identity and the product law `b (g * h) = b g + a g (b h)` make `b` a
+correction of `δ`. -/
+theorem IsInnerCorrection.of_apply_mul {a : H →* RingAut A} {δ : derivationLieAlgebra R A}
+    {b : H → A}
+    (hconj : ∀ h x, a h ((δ : Module.End R A) x) =
+      (δ : Module.End R A) (a h x) + ⁅b h, a h x⁆)
+    (hmul : ∀ g h, b (g * h) = b g + a g (b h)) : IsInnerCorrection a δ b where
+  conj_apply := hconj
+  isCocycle₁ g h := by
+    rw [hmul, MulAction.compHom_smul_def, RingAut.smul_def, add_comm]
+
+/-- The zero function is a correction of `δ` exactly when `δ` commutes with the action. -/
+theorem isInnerCorrection_zero_right_iff {a : H →* RingAut A} {δ : derivationLieAlgebra R A} :
+    IsInnerCorrection a δ 0 ↔
+      ∀ h x, a h ((δ : Module.End R A) x) = (δ : Module.End R A) (a h x) :=
+  ⟨fun hb h x ↦ by simpa using hb.conj_apply h x,
+    fun hδ ↦ .of_apply_mul (by simp [hδ]) (by simp)⟩
+
+namespace IsInnerCorrection
+
+variable {a : H →* RingAut A} {δ δ' : derivationLieAlgebra R A} {b b' : H → A}
+
+/-- The product law for the correction. -/
+theorem apply_mul (hb : IsInnerCorrection a δ b) (g h : H) : b (g * h) = b g + a g (b h) :=
+  letI := MulSemiringAction.compHom A a
+  (hb.isCocycle₁ g h).trans <| by rw [MulAction.compHom_smul_def, RingAut.smul_def, add_comm]
+
+/-- The correction at the identity vanishes. -/
+theorem apply_one (hb : IsInnerCorrection a δ b) : b 1 = 0 :=
+  letI := MulSemiringAction.compHom A a
+  groupCohomology.map_one_of_isCocycle₁ hb.isCocycle₁
+
+/-- The product law for the elements `(a h)⁻¹ (b h)`. -/
+theorem symm_apply_mul (hb : IsInnerCorrection a δ b) (g h : H) :
+    (a (g * h)).symm (b (g * h)) = (a h).symm ((a g).symm (b g)) + (a h).symm (b h) := by
+  rw [RingEquiv.symm_apply_eq, map_mul, RingAut.mul_apply, map_add, map_add]
+  simp [hb.apply_mul]
+
+/-- The correction at an inverse. -/
+theorem apply_inv {G : Type*} [Group G] {a : G →* RingAut A} {b : G → A}
+    (hb : IsInnerCorrection a δ b) (g : G) : b g⁻¹ = -a g⁻¹ (b g) := by
+  let := MulSemiringAction.compHom A a
+  simpa [MulAction.compHom_smul_def] using
+    (neg_eq_iff_eq_neg.mpr (groupCohomology.map_inv_of_isCocycle₁ hb.isCocycle₁ g⁻¹)).symm
+
+/-- Restricting the action along a homomorphism of monoids restricts the correction. -/
+theorem comp {K : Type*} [Monoid K] (hb : IsInnerCorrection a δ b) (f : K →* H) :
+    IsInnerCorrection (a.comp f) δ (b ∘ f) where
+  conj_apply k := hb.conj_apply (f k)
+  isCocycle₁ :=
+    letI := MulSemiringAction.compHom A a
+    letI := MulSemiringAction.compHom A (a.comp f)
+    hb.isCocycle₁.comp_mulHom (f : K →ₙ* H) fun _ _ ↦ rfl
+
+/-- The corrections of two derivations add up to a correction of their sum. -/
+theorem add (hb : IsInnerCorrection a δ b) (hb' : IsInnerCorrection a δ' b') :
+    IsInnerCorrection a (δ + δ') (b + b') where
+  conj_apply h x := by
+    simp only [AddMemClass.coe_add, LinearMap.add_apply, map_add, hb.conj_apply,
+      hb'.conj_apply, Pi.add_apply, add_lie]
+    abel
+  isCocycle₁ :=
+    letI := MulSemiringAction.compHom A a
+    hb.isCocycle₁.add hb'.isCocycle₁
+
+/-- A central element fixed by the action multiplies a derivation and its correction. -/
+theorem center_smul (hb : IsInnerCorrection a δ b) (z : Subalgebra.center R A)
+    (hz : ∀ h, a h z = z) : IsInnerCorrection a (z • δ) fun h ↦ (z : A) * b h := by
+  refine .of_apply_mul (fun h x ↦ ?_) fun g h ↦ by simp [hb.apply_mul, hz, mul_add]
+  simp only [center_smul_apply, map_mul, hz, hb.conj_apply, mul_add, Ring.lie_def, mul_sub,
+    ← mul_assoc, Subalgebra.mem_center_iff.mp z.property (a h x)]
+
+/-- The negative of a correction is a correction of the negative derivation. -/
+theorem neg (hb : IsInnerCorrection a δ b) : IsInnerCorrection a (-δ) (-b) := by
+  simpa [Pi.neg_def] using hb.center_smul (-1) (by simp)
+
+/-- Replacing `δ` by `δ + ad c` replaces the correction `b h` by `b h + (a h c - c)`. -/
+theorem add_innerDerivation (hb : IsInnerCorrection a δ b) (c : A) :
+    IsInnerCorrection a (δ + innerDerivation R c) fun h ↦ b h + (a h c - c) where
+  conj_apply h := ringEquiv_apply_add_innerDerivation_apply (hb.conj_apply h) c
+  isCocycle₁ :=
+    letI := MulSemiringAction.compHom A a
+    hb.isCocycle₁.add <| groupCohomology.IsCoboundary₁.isCocycle₁ ⟨c, fun _ ↦ rfl⟩
+
+/-- A cocycle with central values can be added to the correction, for the same derivation. The
+correction is therefore additional data: the derivation determines it only up to such cocycles. -/
+theorem add_center (hb : IsInnerCorrection a δ b) {z : H → A}
+    (hz : ∀ h, z h ∈ Subalgebra.center R A)
+    (hcoc : letI := MulSemiringAction.compHom A a; groupCohomology.IsCocycle₁ z) :
+    IsInnerCorrection a δ (b + z) := by
+  have hz' : IsInnerCorrection a (0 : derivationLieAlgebra R A) z :=
+    ⟨fun h x ↦ by simp [Ring.lie_def, Subalgebra.mem_center_iff.mp (hz h)], hcoc⟩
+  simpa using hb.add hz'
+
+end IsInnerCorrection
+
+/-- The inner derivation `ad c` has the correction `h ↦ a h c - c`. -/
+theorem isInnerCorrection_innerDerivation (a : H →* RingAut A) (c : A) :
+    IsInnerCorrection a (innerDerivation R c) fun h ↦ a h c - c := by
+  simpa using (isInnerCorrection_zero_right_iff (a := a) (δ := (0 : derivationLieAlgebra R A)).2
+    (by simp)).add_innerDerivation c
+
+/-- **Divided differences are an inner correction of the divided commutator.** Let `π : B → A` be a
+surjective ring homomorphism, equivariant for actions `a'` and `a` of `H`, and let `t : B` be
+central, left-regular and fixed by `H`. Suppose that for some `z : B` the derivation `δ` is the
+divided commutator `δ (π x) = π ((z * x - x * z) / t)`, and that `b h = π ((a' h z - z) / t)`.
+Then `a h ∘ δ ∘ (a h)⁻¹ = δ + ad (b h)` and `b (g * h) = b g + a g (b h)`. -/
+theorem isInnerCorrection_of_mul_eq {B : Type*} [Ring B] {a : H →* RingAut A}
+    {a' : H →* RingAut B} {π : B →+* A} (hπ : Function.Surjective π)
+    (hequiv : ∀ h x, π (a' h x) = a h (π x)) {t : B} (ht : ∀ x, Commute t x)
+    (hreg : IsLeftRegular t) (hfix : ∀ h, a' h t = t) {z : B} {δ : derivationLieAlgebra R A}
+    {b : H → A} (hδ : ∀ x, ∃ q, t * q = z * x - x * z ∧ (δ : Module.End R A) (π x) = π q)
+    (hb : ∀ h, ∃ q, t * q = a' h z - z ∧ b h = π q) : IsInnerCorrection a δ b := by
+  refine .of_apply_mul (fun h y ↦ ?_) fun g h ↦ ?_
+  · obtain ⟨x, rfl⟩ := hπ y
+    obtain ⟨q, hq, hδq⟩ := hδ x
+    obtain ⟨q', hq', hδq'⟩ := hδ (a' h x)
+    obtain ⟨p, hp, hbp⟩ := hb h
+    have key : a' h q = q' + (p * a' h x - a' h x * p) := by
+      refine hreg ?_
+      have hq := congrArg (a' h) hq
+      simp only [map_mul, map_sub, hfix] at hq
+      calc t * a' h q = a' h z * a' h x - a' h x * a' h z := hq
+        _ = (z * a' h x - a' h x * z) + ((a' h z - z) * a' h x - a' h x * (a' h z - z)) := by
+          noncomm_ring
+        _ = t * (q' + (p * a' h x - a' h x * p)) := by
+          -- Move the central element `t` out of `a' h x * (t * p)`.
+          rw [← hq', ← hp, mul_add, mul_sub, ← mul_assoc, ← mul_assoc, ← mul_assoc,
+            (ht (a' h x)).eq]
+    rw [hδq, ← hequiv, key, ← hequiv, hδq', hbp, Ring.lie_def]
+    simp only [map_add, map_sub, map_mul]
+  · obtain ⟨p, hp, hbp⟩ := hb g
+    obtain ⟨q, hq, hbq⟩ := hb h
+    obtain ⟨s, hs, hbs⟩ := hb (g * h)
+    have key : s = p + a' g q := by
+      refine hreg ?_
+      have hq := congrArg (a' g) hq
+      simp only [map_mul, map_sub, hfix] at hq
+      simp only [mul_add, hs, hp, hq, map_mul, RingAut.mul_apply]
+      abel
+    rw [hbs, key, hbp, hbq, map_add, hequiv]
+
+end TauCeti.derivationLieAlgebra

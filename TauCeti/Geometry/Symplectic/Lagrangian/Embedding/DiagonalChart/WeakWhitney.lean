@@ -50,15 +50,15 @@ chart `k ↦ θ_k`, with values in the `C^∞` maps `M → T*M`, sends the ident
 
 **The inverse chart.** For a map `S : M → T*M` near the zero section, `S` has values in `V`, and
 both components `f₁, f₂` of `φ⁻¹ ∘ S` are diffeomorphisms. So the image of `S` under `φ⁻¹` is the
-graph `{(f₁ x, h (f₁ x))}` of the diffeomorphism `h = f₂ ∘ f₁⁻¹`
-(`Diffeomorph.diagonalChartSymm`, `Diffeomorph.eventually_exists_symm_eq_graph_diagonalChartSymm`).
-The inverse chart `S ↦ h`, with values in the diffeomorphisms with their weak Whitney topology,
-sends the zero section to the identity (`Diffeomorph.diagonalChartSymm_zero`) and is continuous at
-every map close enough to the zero section
-(`Diffeomorph.eventually_continuousAt_diagonalChartSymm`). The two charts are inverse to each other
-near the identity and near the zero section, among the maps lying over the identity of `M`
-(`Diffeomorph.eventually_diagonalChartSymm_diagonalChart`,
-`Diffeomorph.eventually_diagonalChart_diagonalChartSymm`).
+graph `{(f₁ x, h (f₁ x))}` of the diffeomorphism `h = f₂ ∘ f₁⁻¹` (`Diffeomorph.diagonalChartSymm`;
+`Diffeomorph.eventually_exists_symm_eq_graph_diagonalChartSymm_of_isCompact` with `K = M`). The
+inverse chart `S ↦ h` sends the zero section to the identity (`Diffeomorph.diagonalChartSymm_zero`)
+and, read in the `C^∞` maps `M → M` with their weak Whitney topology, is continuous at every map
+close enough to the zero section
+(`Diffeomorph.eventually_continuousWithinAt_diagonalChartSymm_of_isCompact` with `K = M`). The two
+charts are inverse to each other near the identity and near the zero section, among the maps lying
+over the identity of `M` (`Diffeomorph.eventually_diagonalChartSymm_diagonalChart_of_isCompact` and
+`Diffeomorph.eventually_diagonalChart_diagonalChartSymm_of_isCompact` with `K = M`).
 
 Both charts are built from continuous operations of the weak Whitney topologies: graphs, pairs and
 composites of maps, composition with `φ` or `φ⁻¹` on maps with values in their open domains
@@ -76,8 +76,8 @@ graph of a diffeomorphism for every `s ∈ K`
 (`Diffeomorph.eventually_forall_smul_exists_symm_section_eq_graph`).
 
 `TauCeti.Geometry.Symplectic.Lagrangian.Embedding.DiagonalChart.LocallyContractible` uses the two
-charts to show that the symplectomorphism group of a compact symplectic manifold is strongly
-locally contractible.
+charts to show that the symplectomorphisms of a symplectic manifold supported in a fixed compact set
+form a strongly locally contractible group.
 
 **Maps supported in a compact set.** The same charts serve a manifold `M` that need not be compact,
 once the maps are supported in a fixed compact set `K`, as for the compactly supported
@@ -104,11 +104,7 @@ the charts on their domains is the case `K = M`.
 
 ## Main results
 
-* `Diffeomorph.eventually_continuousAt_diagonalChart`,
-  `Diffeomorph.eventually_continuousAt_diagonalChartSymm`: the chart and its inverse are continuous
-  near the identity and near the zero section.
-* `Diffeomorph.eventually_diagonalChartSymm_diagonalChart`,
-  `Diffeomorph.eventually_diagonalChart_diagonalChartSymm`: they are inverse to each other there.
+* `Diffeomorph.eventually_continuousAt_diagonalChart`: the chart is continuous near the identity.
 * `Diffeomorph.eventually_exists_smoothForm_symm_section_eq_graph_and_mem`: for `k` close to the
   identity in the weak Whitney topology, the graph of `k` is the image under `φ⁻¹` of the graph of
   a one-form whose graph lies in any prescribed weak Whitney neighbourhood of the zero section.
@@ -119,12 +115,18 @@ the charts on their domains is the case `K = M`.
   `Diffeomorph.eventually_continuousWithinAt_diagonalChartSymm_of_isCompact`: for `M` not
   necessarily compact, the chart and its inverse are continuous on the maps supported in a compact
   set `K`, near the identity and near the zero section.
+* `Diffeomorph.tendsto_diagonalChart_of_isCompact`,
+  `Diffeomorph.tendsto_diagonalChartSymm_of_isCompact`: on these maps the chart tends to the zero
+  section at the identity, and its inverse to the identity at the zero section.
 * `Diffeomorph.eventually_exists_symm_diagonalChart_eq_graph_of_isCompact`,
   `Diffeomorph.eventually_exists_symm_eq_graph_diagonalChartSymm_of_isCompact`: there, they read
   maps as graphs of one-forms and one-forms as graphs of diffeomorphisms, all supported in `K`.
 * `Diffeomorph.eventually_diagonalChartSymm_diagonalChart_of_isCompact`,
   `Diffeomorph.eventually_diagonalChart_diagonalChartSymm_of_isCompact`: there, they are inverse to
   each other.
+* `Diffeomorph.eventually_forall_smul_exists_symm_section_eq_graph_of_isCompact`: for a one-form
+  `α` supported in `K` and close to the zero section, and `s` in a compact set, the image of the
+  graph of `s α` under `φ⁻¹` is the graph of a diffeomorphism.
 
 ## References
 
@@ -502,7 +504,7 @@ private theorem symmComp_apply_of_apply_eq_zeroSection
 section, such as the graph of a small one-form, the diffeomorphism `h = f₂ ∘ f₁⁻¹` whose graph is
 the image of `S` under `φ⁻¹`, where `f₁` and `f₂` are the two components of `φ⁻¹ ∘ S`. Only its
 values at maps near the zero section are meaningful
-(`Diffeomorph.eventually_exists_symm_eq_graph_diagonalChartSymm`). -/
+(`Diffeomorph.eventually_exists_symm_eq_graph_diagonalChartSymm_of_isCompact`). -/
 def diagonalChartSymm (S : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯) :
     M ≃ₘ⟮I, I⟯ M :=
   ((symmComp φ ContMDiffMap.fst S).toDiffeomorph).symm.trans
@@ -528,13 +530,6 @@ omit [I.Boundaryless] [CompactSpace M] [T2Space M] in
 private theorem continuousOn_symmComp (pr : C^∞⟮I.prod I, M × M; I, M⟯) :
     ContinuousOn (symmComp φ pr) {S | ∀ x, S x ∈ V} :=
   ContMDiffMap.continuousOn_compOpens_manifoldWeakWhitney (symmImageMap φ pr) _
-
-private theorem isOpen_chartSymmDomain : IsOpen (chartSymmDomain φ) := by
-  have hV := ContMDiffMap.isOpen_setOf_forall_mem (I := I) (M := M) (n := ∞)
-    (J := I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) V
-  exact ((continuousOn_symmComp φ _).isOpen_inter_preimage hV
-    (isOpen_range_toContMDiffMap (by simp))).inter
-    ((continuousOn_symmComp φ _).isOpen_inter_preimage hV (isOpen_range_toContMDiffMap (by simp)))
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
 /-- On its domain, the inverse chart reads the image of `S` under `φ⁻¹` as the graph of a
@@ -581,16 +576,6 @@ private theorem continuousOn_diagonalChartSymm_of_isCompact
   rw [coe_toContMDiffMap, diagonalChartSymm_apply, ContMDiffMap.toDiffeomorph_apply hS.1.2.2]
   simp only [Function.comp_apply, ContMDiffMap.comp_apply, coe_toContMDiffMap]
 
-omit [I.Boundaryless] in
-/-- The inverse chart is continuous on its domain. -/
-private theorem continuousOn_diagonalChartSymm
-    (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
-      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x) :
-    ContinuousOn φ.diagonalChartSymm (chartSymmDomain φ) :=
-  isEmbedding_toContMDiffMap.isInducing.continuousOn_iff.2
-    ((φ.continuousOn_diagonalChartSymm_of_isCompact hφ₀ isCompact_univ).mono fun _ hS ↦
-      ⟨hS, fun x hx ↦ absurd (mem_univ x) hx⟩)
-
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
 /-- The chart carries the zero section to the diagonal, so `φ⁻¹` followed by a map which is the
 identity on the diagonal is the identity on the zero section. -/
@@ -636,36 +621,6 @@ theorem diagonalChartSymm_zero
     (φ.symmComp_zero hφ₀ ContMDiffMap.fst fun _ ↦ rfl).2,
     (φ.symmComp_zero hφ₀ ContMDiffMap.snd fun _ ↦ rfl).2, ContMDiffMap.toDiffeomorph_id, symm_refl,
     refl_trans]
-
-/-- **The inverse of the Weinstein chart of the diagonal is continuous near the zero section.**
-Let `M` be compact and let `φ : U ≃ V` be a chart from an open neighbourhood of the diagonal of
-`M × M` to an open neighbourhood of the zero section of `T*M`, sending `(x, x)` to the zero
-covector at `x`. Then `Diffeomorph.diagonalChartSymm`, from the `C^∞` maps `M → T*M` to the
-diffeomorphisms of `M`, both with their weak Whitney topologies, is continuous at every map close
-enough to the zero section. -/
-theorem eventually_continuousAt_diagonalChartSymm
-    (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
-      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x) :
-    ∀ᶠ S in
-      𝓝 (0 : ContMDiffSection I (E →L[ℝ] ℝ) ∞ fun x : M ↦ TangentSpace I x →L[ℝ] ℝ).toContMDiffMap,
-      ContinuousAt φ.diagonalChartSymm S := by
-  filter_upwards [(isOpen_chartSymmDomain φ).mem_nhds (φ.zero_mem_chartSymmDomain hφ₀)] with S hS
-  exact (φ.continuousOn_diagonalChartSymm hφ₀ S hS).continuousAt
-    ((isOpen_chartSymmDomain φ).mem_nhds hS)
-
-/-- **The inverse chart reads maps near the zero section as graphs of diffeomorphisms.** For every
-map `S : M → T*M` close enough to the zero section, `S` has values in `V`, and there is a
-diffeomorphism `f` of `M` with `φ⁻¹(S x) = (f x, h (f x))` for
-`h = Diffeomorph.diagonalChartSymm φ S`: the image of `S` under `φ⁻¹` is the graph of `h`. -/
-theorem eventually_exists_symm_eq_graph_diagonalChartSymm
-    (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
-      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x) :
-    ∀ᶠ S in
-      𝓝 (0 : ContMDiffSection I (E →L[ℝ] ℝ) ∞ fun x : M ↦ TangentSpace I x →L[ℝ] ℝ).toContMDiffMap,
-      ∃ (hV : ∀ x, S x ∈ V) (f : M ≃ₘ⟮I, I⟯ M),
-        ∀ x, (φ.symm ⟨S x, hV x⟩ : M × M) = (f x, φ.diagonalChartSymm S (f x)) := by
-  filter_upwards [(isOpen_chartSymmDomain φ).mem_nhds (φ.zero_mem_chartSymmDomain hφ₀)] with S hS
-  exact ⟨hS.1.1, _, φ.diagonalChartSymm_spec hS⟩
 
 omit [CompactSpace M] in
 /-- Near the zero section, the maps equal to the zero section outside a compact set `K` lie in the
@@ -803,43 +758,45 @@ private theorem diagonalChart_diagonalChartSymm_of_mem
   rw [hθ y, hS' y]
   simp only [coe_toContMDiffMap, hf]
 
-/-- **The inverse chart inverts the chart near the identity.** For every diffeomorphism `k` of `M`
-close enough to the identity, `Diffeomorph.diagonalChartSymm` recovers `k` from the graph
-`Diffeomorph.diagonalChart φ k` of its one-form. -/
-theorem eventually_diagonalChartSymm_diagonalChart
+omit [CompactSpace M] in
+/-- On the maps `M → M` equal to the identity outside a compact set `K`, the chart
+`Diffeomorph.diagonalChart` tends to the zero section at the identity, through maps equal to the
+zero section outside `K`. -/
+theorem tendsto_diagonalChart_of_isCompact
     (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
-      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x) :
-    ∀ᶠ k : M ≃ₘ⟮I, I⟯ M in 𝓝 (Diffeomorph.refl I M ∞),
-      φ.diagonalChartSymm (φ.diagonalChart k.toContMDiffMap) = k := by
-  have hk := (continuous_toContMDiffMap.tendsto (Diffeomorph.refl I M ∞)).eventually
-    ((isOpen_chartDomain φ).mem_nhds (φ.id_mem_chartDomain hφ₀))
-  have hS := (continuous_toContMDiffMap.tendsto (Diffeomorph.refl I M ∞)).eventually
-    ((φ.eventually_continuousAt_diagonalChart hφ₀).self_of_nhds.tendsto.eventually
-      ((isOpen_chartSymmDomain φ).mem_nhds (φ.diagonalChart_id hφ₀ ▸
-        φ.zero_mem_chartSymmDomain hφ₀)))
-  filter_upwards [hk, hS] with k hk hS
-  exact toContMDiffMap_injective (φ.diagonalChartSymm_diagonalChart_of_mem hk hS)
+      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
+    {K : Set M} (hK : IsCompact K) :
+    Tendsto φ.diagonalChart (𝓝[{k : C^∞⟮I, M; I, M⟯ | ∀ x ∉ K, k x = x}] ContMDiffMap.id)
+      (𝓝[{S : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯ |
+        ∀ x ∉ K, S x = zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x}]
+        (0 : ContMDiffSection I (E →L[ℝ] ℝ) ∞
+          fun x : M ↦ TangentSpace I x →L[ℝ] ℝ).toContMDiffMap) := by
+  refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+  · have h := ((φ.eventually_continuousWithinAt_diagonalChart_of_isCompact hφ₀
+      hK).self_of_nhdsWithin fun _ _ ↦ rfl).tendsto
+    rwa [φ.diagonalChart_id hφ₀] at h
+  · exact (φ.eventually_exists_symm_diagonalChart_eq_graph_of_isCompact hφ₀ hK).mono
+      fun _ ⟨_, _, _, h⟩ x hx ↦ (h x hx).2
 
-/-- **The chart inverts the inverse chart near the zero section.** For every map `S : M → T*M`
-lying over the identity of `M` and close enough to the zero section, for instance the graph of a
-small one-form, the chart `Diffeomorph.diagonalChart` recovers `S` from the diffeomorphism
-`Diffeomorph.diagonalChartSymm φ S`. -/
-theorem eventually_diagonalChart_diagonalChartSymm
+omit [CompactSpace M] in
+/-- On the maps `M → T*M` equal to the zero section outside a compact set `K`, the inverse chart
+`Diffeomorph.diagonalChartSymm`, read in the `C^∞` maps `M → M`, tends to the identity at the zero
+section, through maps equal to the identity outside `K`. -/
+theorem tendsto_diagonalChartSymm_of_isCompact
     (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
-      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x) :
-    ∀ᶠ S in
-      𝓝 (0 : ContMDiffSection I (E →L[ℝ] ℝ) ∞ fun x : M ↦ TangentSpace I x →L[ℝ] ℝ).toContMDiffMap,
-      (∀ y, (S y).proj = y) → φ.diagonalChart (φ.diagonalChartSymm S).toContMDiffMap = S := by
-  have hh : Tendsto (fun S ↦ (φ.diagonalChartSymm S).toContMDiffMap)
-      (𝓝 (0 : ContMDiffSection I (E →L[ℝ] ℝ) ∞ fun x : M ↦ TangentSpace I x →L[ℝ] ℝ).toContMDiffMap)
-      (𝓝 ContMDiffMap.id) := by
-    rw [← toContMDiffMap_refl, ← φ.diagonalChartSymm_zero hφ₀]
-    exact (continuous_toContMDiffMap.tendsto _).comp
-      (φ.eventually_continuousAt_diagonalChartSymm hφ₀).self_of_nhds.tendsto
-  filter_upwards [(isOpen_chartSymmDomain φ).mem_nhds (φ.zero_mem_chartSymmDomain hφ₀),
-    hh.eventually ((isOpen_chartDomain φ).mem_nhds (φ.id_mem_chartDomain hφ₀))] with S hS hh
-    hproj
-  exact φ.diagonalChart_diagonalChartSymm_of_mem hS hh hproj
+      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
+    {K : Set M} (hK : IsCompact K) :
+    Tendsto (fun S ↦ (φ.diagonalChartSymm S).toContMDiffMap)
+      (𝓝[{S : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯ |
+        ∀ x ∉ K, S x = zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x}]
+        (0 : ContMDiffSection I (E →L[ℝ] ℝ) ∞ fun x : M ↦ TangentSpace I x →L[ℝ] ℝ).toContMDiffMap)
+      (𝓝[{k : C^∞⟮I, M; I, M⟯ | ∀ x ∉ K, k x = x}] ContMDiffMap.id) := by
+  refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+  · have h := ((φ.eventually_continuousWithinAt_diagonalChartSymm_of_isCompact hφ₀
+      hK).self_of_nhdsWithin fun x _ ↦ ContMDiffSection.toContMDiffMap_zero_apply x).tendsto
+    rwa [φ.diagonalChartSymm_zero hφ₀, toContMDiffMap_refl] at h
+  · exact (φ.eventually_exists_symm_eq_graph_diagonalChartSymm_of_isCompact hφ₀ hK).mono
+      fun _ ⟨_, _, _, h⟩ x hx ↦ by rw [coe_toContMDiffMap]; exact (h x hx).2
 
 omit [CompactSpace M] in
 /-- **The inverse chart inverts the chart on maps supported in a compact set.** Let `K ⊆ M` be
@@ -852,19 +809,9 @@ theorem eventually_diagonalChartSymm_diagonalChart_of_isCompact
     {K : Set M} (hK : IsCompact K) :
     ∀ᶠ k in 𝓝[{k : C^∞⟮I, M; I, M⟯ | ∀ x ∉ K, k x = x}] ContMDiffMap.id,
       (φ.diagonalChartSymm (φ.diagonalChart k)).toContMDiffMap = k := by
-  have hθ : Tendsto φ.diagonalChart (𝓝[{k : C^∞⟮I, M; I, M⟯ | ∀ x ∉ K, k x = x}] ContMDiffMap.id)
-      (𝓝[{S : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯ |
-        ∀ x ∉ K, S x = zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x}]
-        (0 : ContMDiffSection I (E →L[ℝ] ℝ) ∞
-          fun x : M ↦ TangentSpace I x →L[ℝ] ℝ).toContMDiffMap) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · have h := ((φ.eventually_continuousWithinAt_diagonalChart_of_isCompact hφ₀
-        hK).self_of_nhdsWithin fun _ _ ↦ rfl).tendsto
-      rwa [φ.diagonalChart_id hφ₀] at h
-    · exact (φ.eventually_exists_symm_diagonalChart_eq_graph_of_isCompact hφ₀ hK).mono
-        fun _ ⟨_, _, _, h⟩ x hx ↦ (h x hx).2
   filter_upwards [φ.eventually_mem_chartDomain_of_isCompact hφ₀ hK,
-    hθ.eventually (φ.eventually_mem_chartSymmDomain_of_isCompact hφ₀ hK)] with k hk hS
+    (φ.tendsto_diagonalChart_of_isCompact hφ₀ hK).eventually
+      (φ.eventually_mem_chartSymmDomain_of_isCompact hφ₀ hK)] with k hk hS
   exact φ.diagonalChartSymm_diagonalChart_of_mem hk hS
 
 omit [CompactSpace M] in
@@ -881,22 +828,39 @@ theorem eventually_diagonalChart_diagonalChartSymm_of_isCompact
         ∀ x ∉ K, S x = zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x}]
       (0 : ContMDiffSection I (E →L[ℝ] ℝ) ∞ fun x : M ↦ TangentSpace I x →L[ℝ] ℝ).toContMDiffMap,
       (∀ y, (S y).proj = y) → φ.diagonalChart (φ.diagonalChartSymm S).toContMDiffMap = S := by
-  have hh : Tendsto (fun S ↦ (φ.diagonalChartSymm S).toContMDiffMap)
-      (𝓝[{S : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯ |
-        ∀ x ∉ K, S x = zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x}]
-        (0 : ContMDiffSection I (E →L[ℝ] ℝ) ∞ fun x : M ↦ TangentSpace I x →L[ℝ] ℝ).toContMDiffMap)
-      (𝓝[{k : C^∞⟮I, M; I, M⟯ | ∀ x ∉ K, k x = x}] ContMDiffMap.id) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · have h := ((φ.eventually_continuousWithinAt_diagonalChartSymm_of_isCompact hφ₀
-        hK).self_of_nhdsWithin fun x _ ↦ ContMDiffSection.toContMDiffMap_zero_apply x).tendsto
-      rwa [φ.diagonalChartSymm_zero hφ₀, toContMDiffMap_refl] at h
-    · exact (φ.eventually_exists_symm_eq_graph_diagonalChartSymm_of_isCompact hφ₀ hK).mono
-        fun _ ⟨_, _, _, h⟩ x hx ↦ by rw [coe_toContMDiffMap]; exact (h x hx).2
   filter_upwards [φ.eventually_mem_chartSymmDomain_of_isCompact hφ₀ hK,
-    hh.eventually (φ.eventually_mem_chartDomain_of_isCompact hφ₀ hK)] with S hS hh hproj
+    (φ.tendsto_diagonalChartSymm_of_isCompact hφ₀ hK).eventually
+      (φ.eventually_mem_chartDomain_of_isCompact hφ₀ hK)] with S hS hh hproj
   exact φ.diagonalChart_diagonalChartSymm_of_mem hS hh hproj
 
 /-! ### Reading maps and one-forms through the chart -/
+
+omit [CompactSpace M] in
+/-- **The chart is the graph of a one-form on maps supported in a compact set.** Let `K ⊆ M` be
+compact, where `M` need not be compact. For every map `k` equal to the identity outside `K` and
+close enough to the identity, the value of `Diffeomorph.diagonalChart` at `k` is the graph of a
+one-form `θ` with values in `V`, vanishing outside `K`, and there is a diffeomorphism `f` of `M`
+with `φ⁻¹(θ_x) = (f x, k (f x))`: the image of the graph of `θ` under `φ⁻¹` is the graph of `k`. -/
+theorem eventually_exists_smoothForm_symm_section_eq_graph_and_eq_diagonalChart_of_isCompact
+    (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
+      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
+    {K : Set M} (hK : IsCompact K) :
+    ∀ᶠ k in 𝓝[{k : C^∞⟮I, M; I, M⟯ | ∀ x ∉ K, k x = x}] ContMDiffMap.id,
+      ∃ (θ : SmoothForm I M ℝ 1) (hV : ∀ x, TotalSpace.mk' (E →L[ℝ] ℝ) x
+          (SmoothForm.degreeOneEquiv θ x) ∈ V) (f : M ≃ₘ⟮I, I⟯ M),
+        (∀ x, (φ.symm ⟨_, hV x⟩ : M × M) = (f x, k (f x))) ∧ (∀ x ∉ K, θ.val x = 0) ∧
+        (SmoothForm.degreeOneEquiv θ).toContMDiffMap = φ.diagonalChart k := by
+  filter_upwards [φ.eventually_exists_symm_diagonalChart_eq_graph_of_isCompact hφ₀ hK]
+    with k ⟨hV, f, hf, hfK⟩
+  have hU (y : M) : (f y, k (f y)) ∈ U := by
+    rw [← (hf y).2]
+    exact (φ.symm _).property
+  obtain ⟨θ, hθV, hgraph, hθ⟩ := φ.exists_smoothForm_of_proj_eq (φ.diagonalChart k).contMDiff
+    (fun y ↦ (hf y).1) hU fun y ↦ φ.eq_apply_of_symm_eq (hV y) (hU y) (hf y).2
+  refine ⟨θ, hθV, f, hgraph, fun x hx ↦ ?_, ContMDiffMap.ext fun x ↦ by
+    rw [ContMDiffSection.toContMDiffMap_apply, hθ]⟩
+  exact SmoothForm.degreeOneEquiv_apply_eq_zero_iff.1
+    (TotalSpace.mk_injective x ((hθ x).trans (hfK x hx).2))
 
 /-- **The chart is the graph of a one-form near the identity.** For every map `k` close enough to
 the identity, the value of `Diffeomorph.diagonalChart` at `k` is the graph of a one-form `θ` with
@@ -910,14 +874,11 @@ theorem eventually_exists_smoothForm_symm_section_eq_graph_and_eq_diagonalChart
           (SmoothForm.degreeOneEquiv θ x) ∈ V) (f : M ≃ₘ⟮I, I⟯ M),
         (∀ x, (φ.symm ⟨_, hV x⟩ : M × M) = (f x, k (f x))) ∧
         (SmoothForm.degreeOneEquiv θ).toContMDiffMap = φ.diagonalChart k := by
-  filter_upwards [φ.eventually_exists_symm_diagonalChart_eq_graph hφ₀] with k ⟨hV, f, hf⟩
-  have hU (y : M) : (f y, k (f y)) ∈ U := by
-    rw [← (hf y).2]
-    exact (φ.symm _).property
-  obtain ⟨θ, hθV, hgraph, hθ⟩ := φ.exists_smoothForm_of_proj_eq (φ.diagonalChart k).contMDiff
-    (fun y ↦ (hf y).1) hU fun y ↦ φ.eq_apply_of_symm_eq (hV y) (hU y) (hf y).2
-  exact ⟨θ, hθV, f, hgraph, ContMDiffMap.ext fun x ↦ by
-    rw [ContMDiffSection.toContMDiffMap_apply, hθ]⟩
+  have h := φ.eventually_exists_smoothForm_symm_section_eq_graph_and_eq_diagonalChart_of_isCompact
+    hφ₀ isCompact_univ
+  simp only [mem_univ, not_true_eq_false, false_implies, implies_true, ofPred_true,
+    nhdsWithin_univ, true_and] at h
+  exact h
 
 /-- **Maps near the identity are read in the Weinstein chart of the diagonal as small one-forms.**
 Let `M` be a compact boundaryless manifold and let `φ : U ≃ V` be a chart from an open
@@ -946,6 +907,52 @@ theorem eventually_exists_smoothForm_symm_section_eq_graph_and_mem
     with k ⟨θ, hV, f, hgraph, hθ⟩ hkN
   exact ⟨θ, hV, f, hgraph, hθ ▸ hkN⟩
 
+omit [CompactSpace M] in
+/-- **Graphs of one-forms near the zero section with support in a compact set are graphs of
+diffeomorphisms.** Let `φ : U ≃ V` be a chart from an open neighbourhood of the diagonal of `M × M`
+to an open neighbourhood of the zero section of `T*M`, sending `(x, x)` to the zero covector at `x`,
+where `M` need not be compact. Let `K ⊆ M` be compact and let `C` be a compact set of scalars. For
+every one-form `α` vanishing outside `K` whose graph `x ↦ α_x`, as a `C^∞` map `M → T*M`, is close
+enough to the zero section in the weak Whitney topology, and for every `s ∈ C`, the graph of `s • α`
+lies in `V`, and there are diffeomorphisms `f` and `h` of `M` such that
+`φ⁻¹(s α_x) = (f x, h (f x))`: the image of the graph of `s • α` is the graph of `h`. -/
+theorem eventually_forall_smul_exists_symm_section_eq_graph_of_isCompact
+    (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
+      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
+    {K : Set M} (hK : IsCompact K) {C : Set ℝ} (hC : IsCompact C) :
+    ∀ᶠ S : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯ in
+      𝓝 (0 : ContMDiffSection I (E →L[ℝ] ℝ) ∞ fun x : M ↦ TangentSpace I x →L[ℝ] ℝ).toContMDiffMap,
+      ∀ α : SmoothForm I M ℝ 1, (SmoothForm.degreeOneEquiv α).toContMDiffMap = S →
+        (∀ x ∉ K, α.val x = 0) → ∀ s ∈ C,
+        ∃ (hV : ∀ x, TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv (s • α) x) ∈ V)
+          (f h : M ≃ₘ⟮I, I⟯ M), ∀ x, (φ.symm ⟨_, hV x⟩ : M × M) = (f x, h (f x)) := by
+  set Z :=
+    (0 : ContMDiffSection I (E →L[ℝ] ℝ) ∞ fun x : M ↦ TangentSpace I x →L[ℝ] ℝ).toContMDiffMap
+  -- The property to be propagated from `S` to its multiples, for maps supported in `K`.
+  let Good : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯ → Prop := fun S ↦
+    (∀ x ∉ K, S x = zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x) →
+    ∃ (hS : ∀ x, S x ∈ V) (f h : M ≃ₘ⟮I, I⟯ M), ∀ x, (φ.symm ⟨S x, hS x⟩ : M × M) = (f x, h (f x))
+  have hgood : ∀ᶠ S in 𝓝 Z, Good S := eventually_nhdsWithin_iff.1
+    ((φ.eventually_exists_symm_eq_graph_diagonalChartSymm_of_isCompact hφ₀ hK).mono
+      fun _ ⟨hS, f, hf, _⟩ ↦ ⟨hS, f, _, hf⟩)
+  -- Near `Z` the multiples by `s ∈ C` stay near `s • Z = Z`, by compactness of `C`.
+  have hev : ∀ᶠ S in 𝓝 Z, ∀ s ∈ C, Good ((vectorBundleFiberSMul s).comp S) :=
+    eventually_forall_vectorBundleFiberSMul_comp_mem (N := {T | Good T}) hC
+      (fun s _ ↦ by rw [vectorBundleFiberSMul_comp_toContMDiffMap, smul_zero]) hgood
+  filter_upwards [hev] with S hS α hα hαK s hs
+  subst hα
+  have hs' := hS s hs
+  rw [vectorBundleFiberSMul_comp_toContMDiffMap, ← map_smul] at hs'
+  obtain ⟨hS', f, h, hgr⟩ := hs' fun x hx ↦ by
+    have h₀ : SmoothForm.degreeOneEquiv (s • α) x = 0 :=
+      SmoothForm.degreeOneEquiv_apply_eq_zero_iff.2 (by simp [hαK x hx])
+    rw [ContMDiffSection.toContMDiffMap_apply, h₀]
+    rfl
+  refine ⟨fun x ↦ ContMDiffSection.toContMDiffMap_apply (SmoothForm.degreeOneEquiv (s • α)) x ▸
+    hS' x, f, h, fun x ↦ ?_⟩
+  exact (congrArg (fun v : V ↦ (φ.symm v : M × M))
+    (Subtype.ext (ContMDiffSection.toContMDiffMap_apply _ x).symm)).trans (hgr x)
+
 /-- **Graphs of one-forms near the zero section are graphs of diffeomorphisms.** Let `M` be a
 compact manifold and let `φ : U ≃ V` be a chart from an open neighbourhood of the diagonal of
 `M × M` to an open neighbourhood of the zero section of `T*M`, sending `(x, x)` to the zero
@@ -962,26 +969,8 @@ theorem eventually_forall_smul_exists_symm_section_eq_graph
       𝓝 (0 : ContMDiffSection I (E →L[ℝ] ℝ) ∞ fun x : M ↦ TangentSpace I x →L[ℝ] ℝ).toContMDiffMap,
       ∀ α : SmoothForm I M ℝ 1, (SmoothForm.degreeOneEquiv α).toContMDiffMap = S → ∀ s ∈ K,
         ∃ (hV : ∀ x, TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv (s • α) x) ∈ V)
-          (f h : M ≃ₘ⟮I, I⟯ M), ∀ x, (φ.symm ⟨_, hV x⟩ : M × M) = (f x, h (f x)) := by
-  set Z :=
-    (0 : ContMDiffSection I (E →L[ℝ] ℝ) ∞ fun x : M ↦ TangentSpace I x →L[ℝ] ℝ).toContMDiffMap
-  let Good : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯ → Prop := fun S ↦
-    ∃ (hS : ∀ x, S x ∈ V) (f h : M ≃ₘ⟮I, I⟯ M), ∀ x, (φ.symm ⟨S x, hS x⟩ : M × M) = (f x, h (f x))
-  have hgood : ∀ᶠ S in 𝓝 Z, Good S :=
-    (φ.eventually_exists_symm_eq_graph_diagonalChartSymm hφ₀).mono fun _ ⟨hS, f, hf⟩ ↦
-      ⟨hS, f, _, hf⟩
-  -- Near `Z` the multiples by `s ∈ K` stay near `s • Z = Z`, by compactness of `K`.
-  have hev : ∀ᶠ S in 𝓝 Z, ∀ s ∈ K, Good ((vectorBundleFiberSMul s).comp S) :=
-    eventually_forall_vectorBundleFiberSMul_comp_mem (N := {T | Good T}) hK
-      (fun s _ ↦ by rw [vectorBundleFiberSMul_comp_toContMDiffMap, smul_zero]) hgood
-  filter_upwards [hev] with S hS α hα s hs
-  subst hα
-  have hs' := hS s hs
-  rw [vectorBundleFiberSMul_comp_toContMDiffMap, ← map_smul] at hs'
-  obtain ⟨hS', f, h, hgr⟩ := hs'
-  refine ⟨fun x ↦ ContMDiffSection.toContMDiffMap_apply (SmoothForm.degreeOneEquiv (s • α)) x ▸
-    hS' x, f, h, fun x ↦ ?_⟩
-  exact (congrArg (fun v : V ↦ (φ.symm v : M × M))
-    (Subtype.ext (ContMDiffSection.toContMDiffMap_apply _ x).symm)).trans (hgr x)
+          (f h : M ≃ₘ⟮I, I⟯ M), ∀ x, (φ.symm ⟨_, hV x⟩ : M × M) = (f x, h (f x)) :=
+  (φ.eventually_forall_smul_exists_symm_section_eq_graph_of_isCompact hφ₀ isCompact_univ hK).mono
+    fun _ hS α hα ↦ hS α hα fun x hx ↦ absurd (mem_univ x) hx
 
 end Diffeomorph

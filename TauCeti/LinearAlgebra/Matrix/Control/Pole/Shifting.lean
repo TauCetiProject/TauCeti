@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Control.Reachable
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import TauCeti.LinearAlgebra.Charpoly.Nilpotent
 import TauCeti.LinearAlgebra.Matrix.Control.Feedback
 import TauCeti.LinearAlgebra.Matrix.Control.Pole.Placement
 import TauCeti.LinearAlgebra.Matrix.RowCol
@@ -35,6 +36,7 @@ The converse works over any commutative ring. In positive dimension `N` it uses 
 * `Matrix.isControllable_of_forall_exists_charpoly`: pole assignment implies controllability
   over any commutative ring.
 * `Matrix.isControllable_iff_forall_exists_charpoly`: the pole-shifting theorem over any field.
+* `Matrix.IsControllable.exists_add_mul_pow_card_eq_zero`: deadbeat feedback over any field.
 
 ## References
 
@@ -188,5 +190,14 @@ theorem isControllable_iff_forall_exists_charpoly {K : Type*} [Field K]
     exact ⟨F, v, (isControllable_iff _ _).mpr (hF.trans ((isControllable_iff _ _).mp hc))⟩
   obtain ⟨f, hf, _⟩ := existsUnique_charpoly_add_vecMulVec _ _ hF χ hχ hd
   exact ⟨F + vecMulVec v f, by rw [Matrix.mul_add, mul_vecMulVec, ← add_assoc, hf]⟩
+
+/-- **Deadbeat feedback.** For a controllable pair over a field with state dimension `N`,
+some constant feedback drives every initial state to zero after `N` steps. -/
+theorem IsControllable.exists_add_mul_pow_card_eq_zero {K : Type*} [Field K]
+    {A : Matrix n n K} {B : Matrix n m K} (h : IsControllable A B) :
+    ∃ F : Matrix m n K, (A + B * F) ^ Fintype.card n = 0 := by
+  obtain ⟨F, hF⟩ := (isControllable_iff_forall_exists_charpoly A B).mp h
+    (X ^ Fintype.card n) (monic_X_pow _) (natDegree_X_pow _)
+  exact ⟨F, pow_eq_zero_of_charpoly_eq_X_pow hF⟩
 
 end Matrix

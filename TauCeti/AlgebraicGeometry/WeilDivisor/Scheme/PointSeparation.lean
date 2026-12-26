@@ -13,8 +13,8 @@ public import TauCeti.FieldTheory.FunctionField.Consequences.PointSeparation
 /-!
 # Abel–Jacobi point separation on curves of positive genus
 
-On a proper regular integral curve of positive genus with exact constant field, linearly
-equivalent closed points coincide whenever one has residue degree one. Thus the map
+On a proper regular integral curve of positive genus, linearly equivalent closed points coincide
+whenever one has residue degree one. Thus the map
 `x ↦ [𝒪_X(x - x₀)]` is injective on rational closed points, for any fixed closed point `x₀`.
 The base point need not be rational for point separation; rationality is needed to make
 these classes have degree zero. With a rational base point,
@@ -22,7 +22,8 @@ these classes have degree zero. With a rational base point,
 
 This is the point-separation part of the Abel–Jacobi embedding theorem. The result concerns
 line-bundle classes, and does not construct a scheme morphism or prove an immersion.
-It applies over arbitrary exact constant fields, without perfectness assumptions.
+It applies over arbitrary fields, without perfectness assumptions: a closed point of residue degree
+one makes the constant field exact.
 
 At a rational closed point `p`, the space `H⁰(X, 𝒪_X(p))` is one-dimensional in positive
 genus, and the inclusion `𝒪_X ⟶ 𝒪_X(p)` induces a bijection on global sections. These
@@ -53,14 +54,15 @@ variable (k : Type u) [Field k] {X : Scheme.{u}} [IsIntegral X] [IsNoetherian X]
 
 /-- **Linearly equivalent rational points on a curve of positive genus are equal.** Here
 `X` is a proper integral curve over `k` whose codimension-one local rings are discrete valuation
-rings, with `k` integrally closed in `k(X)`, and only the point `x` is required to have residue
-degree one. -/
+rings, and only the point `x` is required to have residue degree one. Its existence makes `k`
+integrally closed in `k(X)`. -/
 theorem eq_of_linearlyEquivalent_ofPoint_of_genus_pos
-    (hk : IsIntegrallyClosedIn k X.functionField) (hg : 0 < X.genus k) {x y : CodimensionOnePoint X}
+    (hg : 0 < X.genus k) {x y : CodimensionOnePoint X}
     (hx : (X ↘ Spec (.of k)).residueDegree x = 1)
     (h : (WeilDivisor.OrderSystem.ofScheme X).LinearlyEquivalent (WeilDivisor.ofPoint x)
       (WeilDivisor.ofPoint y)) :
     x = y := by
+  have hk := X.isIntegrallyClosedIn_functionField_of_residueDegree_eq_one (k := k) hx
   have : X.IsSeparated := ⟨by rw [← terminal.comp_from (X ↘ Spec (.of k))]; infer_instance⟩
   have hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)) :=
     (UniversallyClosed.eq_valuativeCriterion ▸
@@ -87,10 +89,9 @@ theorem injective_toLineBundleClass_pointDifference (hg : 0 < X.genus k)
       (X ↘ Spec (.of k)).residueDegree x = 1} ↦
         toLineBundleClass hX.out (WeilDivisor.pointDifference x.val x₀) := by
   intro x y h
-  have hk := X.isIntegrallyClosedIn_functionField_of_residueDegree_eq_one (k := k) x.property
   have hlin := (toLineBundleClass_eq_iff hX.out).mp h
   apply Subtype.ext
-  apply eq_of_linearlyEquivalent_ofPoint_of_genus_pos k hk hg x.property
+  apply eq_of_linearlyEquivalent_ofPoint_of_genus_pos k hg x.property
   rw [WeilDivisor.OrderSystem.linearlyEquivalent_iff] at hlin ⊢
   simpa [WeilDivisor.pointDifference] using hlin
 
@@ -111,8 +112,9 @@ variable {p : CodimensionOnePoint X} (hp : (X ↘ Spec (.of k)).residueDegree p 
 
 include hp
 
-/-- On a positive-genus proper regular curve with exact constants, allowing a simple pole
-at a rational closed point still gives only a one-dimensional space of global sections. -/
+/-- On a positive-genus proper regular curve, allowing a simple pole at a rational closed point
+still gives only a one-dimensional space of global sections. The rational point makes `k`
+integrally closed in `k(X)`. -/
 theorem finrank_cohomology_zero_sheaf_ofPoint_eq_one_of_genus_pos (hg : 0 < X.genus k) :
     finrank k (Scheme.Modules.Cohomology (sheaf (WeilDivisor.ofPoint p)) 0) = 1 := by
   have hk := X.isIntegrallyClosedIn_functionField_of_residueDegree_eq_one (k := k) hp

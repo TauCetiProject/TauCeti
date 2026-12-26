@@ -43,6 +43,9 @@ yielding a characterization of the columns of `(rowPad p A)⁻¹` at indices `b`
   `i.val < j`).
 * `Matrix.col_inv_rowPad_eq_of_mulVec_eq_zero`: inverse-column characterization when the principal
   minor is a unit.
+* `Matrix.updateRow_rowPad_self`: putting row `i` of `A` back into `rowPad p A` gives
+  `rowPad (fun a ↦ p a ∨ a = i) A`, whose determinant is, by `Matrix.det_rowPad`, the principal
+  minor on the indices satisfying `p` together with `i`.
 * `Matrix.mul_submatrix_adjugate_rowPad_mul_submatrix_eq_det_smul`: for rows
   `P = A.submatrix e id` and the matching columns `α` of `adj (rowPad p A)`,
   `X α P = det (rowPad p A) • X` when `X adj (rowPad p A)` vanishes off the columns of `P` kept
@@ -58,6 +61,10 @@ Adapted from `New.Filling.paddedLeading`, `New.Filling.det_paddedLeading`, and
 `New.Filling.HasCellRank.eq_zero_of_frameProducts_mulVec_eq_zero` in
 `src/New/Spanning/RemainingTerms/Denominators.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
+`Matrix.updateRow_rowPad_self` generalises the step `h_rows` of
+`New.Filling.HasCellRank.abs_norm_subframeMinor` in
+`src/New/Spanning/RemainingTerms/BorderedDeterminant.lean` of
+leanprover-community/riemann-hypothesis at `bc0e48a9c6`.
 `Matrix.mul_submatrix_adjugate_rowPad_mul_submatrix_eq_det_smul` and
 `Matrix.mulVec_col_adjugate_rowPad_eq_zero` generalise
 `New.Filling.mul_paddedLeading_eq_submatrix_mul_isotropicRows`,
@@ -150,6 +157,17 @@ theorem submatrix_rowPad_sumCompl (p : n → Prop) [DecidablePred p] (A : Matrix
   · have hne : (i : n) ≠ (j : n) := fun h ↦ i.property (h ▸ j.property)
     simp [i.property, hne]
   · simp [i.property, Matrix.one_apply, Subtype.ext_iff]
+
+/-- Putting row `i` of `A` back into `rowPad p A` gives the row padding of `A` that keeps the rows
+satisfying `p` and row `i`. -/
+@[simp]
+theorem updateRow_rowPad_self (p : n → Prop) [DecidablePred p] (A : Matrix n n R) (i : n) :
+    (rowPad p A).updateRow i (A i) = rowPad (fun a ↦ p a ∨ a = i) A := by
+  ext a b
+  by_cases ha : a = i
+  · subst ha
+    simp
+  · simp [rowPad_apply, ha]
 
 end Basic
 

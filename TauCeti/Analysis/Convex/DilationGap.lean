@@ -60,6 +60,9 @@ the integrand on each of these intervals.
 * `TauCeti.hasLowerDilationGap_iff_exists_one_lt_liminf`: the gap as a lower limit.
 * `TauCeti.hasLowerDilationGap_principal_Ioi_iff`: a uniform lower gap is a gap at zero together
   with a gap at infinity.
+* `TauCeti.HasLowerDilationGap.exists_hasLowerDilationGap_principal_Ioi_le_one_add_mul`:
+  a nonnegative concave gauge with a lower gap at zero admits a majorant with a uniform
+  lower gap and relative error at most `ε` on `(0, b]`.
 * `TauCeti.hasLowerDilationGap_principal_Ioi_iff_exists_rpow`: the power-type bound, with its two
   directions `TauCeti.HasLowerDilationGap.exists_apply_mul_le_mul_rpow` and
   `TauCeti.hasLowerDilationGap_of_apply_mul_le_mul_rpow`.
@@ -71,7 +74,7 @@ the integrand on each of these intervals.
 ## References
 
 * P. van den Bosch, *The Grothendieck property of Weak Lp spaces and Marcinkiewicz spaces*,
-  master's thesis, TU Delft, 2019, Lemmas 3.29, 3.30 and 3.32.
+  master's thesis, TU Delft, 2019, Lemmas 3.29, 3.30, 3.32 and 5.4.
 * B. de Pagter and F. A. Sukochev, *The Grothendieck property in Marcinkiewicz spaces*,
   arXiv:1912.01162, §5.
 -/
@@ -455,6 +458,57 @@ theorem hasLowerDilationGap_principal_Ioi_iff_exists_rpow (hmono : MonotoneOn ψ
       ∀ r ∈ Ioc (0 : ℝ) 1, ∀ t, 0 < t → ψ (r * t) ≤ C * r ^ α * ψ t :=
   ⟨fun h ↦ h.exists_apply_mul_le_mul_rpow hmono hψ₀,
     fun ⟨_, _, _, ⟨hα, _⟩, h⟩ ↦ hasLowerDilationGap_of_apply_mul_le_mul_rpow hψ₀ hα h⟩
+
+/-- A lower dilation gap at zero gives a concave gauge with a uniform lower gap, within
+any prescribed relative error on a bounded positive interval. The new gauge dominates the
+old one on the entire positive half-line. -/
+theorem HasLowerDilationGap.exists_hasLowerDilationGap_principal_Ioi_le_one_add_mul
+    (h : HasLowerDilationGap ψ (𝓝[>] 0))
+    (hψ : ConcaveOn ℝ (Ioi 0) ψ) (hψ₀ : ∀ t, 0 < t → 0 ≤ ψ t)
+    (b : ℝ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ φ : ℝ → ℝ, ConcaveOn ℝ (Ioi 0) φ ∧ HasLowerDilationGap φ (𝓟 (Ioi 0)) ∧
+      (∀ t, 0 < t → ψ t ≤ φ t) ∧ ∀ t ∈ Ioc 0 b, φ t ≤ (1 + ε) * ψ t := by
+  let γ := max b 1
+  have hγ : 0 < γ := zero_lt_one.trans_le (le_max_right b 1)
+  -- The line through the origin and (γ, ψ γ) lies below ψ before γ and above it after γ.
+  let k := ψ γ / γ
+  have hk : 0 ≤ k := div_nonneg (hψ₀ γ hγ) hγ.le
+  let φ (t : ℝ) := ψ t + ε * k * t
+  have hφ : ConcaveOn ℝ (Ioi 0) φ := by
+    simpa only [φ, Pi.add_def, Pi.smul_def, smul_eq_mul, id_eq] using
+      hψ.add ((concaveOn_id hψ.1).smul (mul_nonneg hε.le hk))
+  have hle (t : ℝ) (ht : 0 < t) : ψ t ≤ φ t :=
+    le_add_of_nonneg_right (mul_nonneg (mul_nonneg hε.le hk) ht.le)
+  have hratio := hψ.antitoneOn_div_of_nonneg hψ₀
+  refine ⟨φ, hφ, ?_, hle, ?_⟩
+  · rw [hasLowerDilationGap_principal_Ioi_iff hφ (fun t ht ↦ (hψ₀ t ht).trans (hle t ht))]
+    constructor
+    · obtain ⟨s, hs, c, hc, hgap⟩ := hasLowerDilationGap_iff.1 h
+      refine hasLowerDilationGap_iff.2 ⟨s, hs, min c s, lt_min hc hs, ?_⟩
+      filter_upwards [hgap, self_mem_nhdsWithin] with t ht ht₀
+      dsimp only [φ]
+      rw [mul_add, mul_left_comm (ε * k) s t]
+      exact add_le_add ((mul_le_mul_of_nonneg_right (min_le_left _ _) (hψ₀ t ht₀)).trans ht)
+        (mul_le_mul_of_nonneg_right (min_le_right _ _) (mul_nonneg (mul_nonneg hε.le hk) ht₀.le))
+    · let s := 2 + ε⁻¹
+      have hs : 1 < s := by dsimp [s]; linarith [inv_pos.mpr hε]
+      refine hasLowerDilationGap_iff.2 ⟨s, hs, 2, one_lt_two, ?_⟩
+      filter_upwards [eventually_ge_atTop γ] with t ht
+      have ht₀ := hγ.trans_le ht
+      have hkt : ψ t ≤ k * t := (div_le_iff₀ ht₀).mp (hratio hγ ht₀ ht)
+      have hm := hψ.monotoneOn_Ioi_of_nonneg hψ₀ (mem_Ioi.2 ht₀)
+        (mem_Ioi.2 (mul_pos (zero_lt_one.trans hs) ht₀)) (le_mul_of_one_le_left ht₀.le hs.le)
+      have he : ε * k * (s * t) = 2 * (ε * k * t) + k * t := by
+        dsimp [s]
+        field_simp
+      dsimp only [φ]
+      rw [he]
+      linarith
+  · intro t ht
+    have hkt : k * t ≤ ψ t := (le_div_iff₀ ht.1).mp (hratio ht.1 hγ (ht.2.trans (le_max_left b 1)))
+    dsimp only [φ]
+    rw [add_mul, one_mul, mul_assoc]
+    exact add_le_add le_rfl (mul_le_mul_of_nonneg_left hkt hε.le)
 
 /-- A power function `t ↦ t ^ α` with `α > 0` has a uniform lower gap. -/
 theorem hasLowerDilationGap_rpow {α : ℝ} (hα : 0 < α) :

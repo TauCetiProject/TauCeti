@@ -13,6 +13,7 @@ public import Mathlib.Probability.Moments.IntegrableExpMul
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import TauCeti.Probability.GeneratingFunction
 
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Topology.UnitInterval.Half
 
 /-!
@@ -30,6 +31,8 @@ This file computes the elementary moments and transforms of the real-valued Bern
   `Ber(x, y, p)` charges `x` when `0 < p` and `y` when `p < 1`;
 * `Bool.bernoulliMeasure_half_singleton`: the fair Boolean Bernoulli law gives each outcome the mass
   `1 / 2`;
+* `covariance_bernoulliMeasure`: on a space with measurable singletons, the covariance of any real
+  functions `f` and `g` under `Ber(x, y, p)` is `p (1 - p) (f x - f y) (g x - g y)`;
 * `variance_bernoulliMeasure`: on a space with measurable singletons, the variance of any real
   function `f` under `Ber(x, y, p)` is `p (1 - p) (f x - f y)²`;
 * `lintegral_bernoulliMeasure`: on a space with measurable singletons, the lower integral of any
@@ -44,16 +47,20 @@ This file computes the elementary moments and transforms of the real-valued Bern
 * `measureReal_bernoulliMeasure_sigmoid_singleton`: the Boolean Bernoulli law with success
   probability `sigmoid x` gives `b` the mass `sigmoid (±x)`, with sign `+` when `b` is true;
 * `measureReal_pi_bernoulliMeasure_eval_eq_true`, `measureReal_pi_bernoulliMeasure_singleton`,
-  `map_pi_bernoulliMeasure` and `iIndepFun_pi_bernoulliMeasure_indicator_eval` give the coordinate
-  marginals, the point masses, coordinatewise pushforwards and the independence of the coordinate
-  indicators under a product of Bernoulli laws;
+  `measureReal_pi_bernoulliMeasure_singleton_eq_pow`,
+  `map_pi_bernoulliMeasure`, `continuous_integral_pi_bernoulliMeasure`,
+  `integrable_integral_pi_bernoulliMeasure`, and `iIndepFun_pi_bernoulliMeasure_indicator_eval`
+  give the coordinate marginals, the point masses, coordinatewise pushforwards, parameter
+  continuity and integrability of expectations, and the independence of the coordinate indicators
+  under a product of Bernoulli laws;
 * `eq_pi_bernoulliMeasure_of_ae_forall_ne_eq`: a law on `α → Bool` concentrated on an edge of
   the cube is the product of its marginals;
 * `pgf_bernoulliMeasure` computes the probability-generating function on the native carrier;
 * `integrableExpSet_bernoulliMeasure` identifies the exact exponential-integrability domain;
 * `mgf_id_bernoulliMeasure` and `cgf_id_bernoulliMeasure` compute the moment- and
   cumulant-generating functions;
-* `charFun_bernoulliMeasure` computes the characteristic function.
+* `charFun_bernoulliMeasure` computes the characteristic function, and
+  `norm_one_sub_charFun_bernoulliMeasure_le` bounds its distance to `1`.
 * `ProbabilityTheory.HasLaw.pgf_bernoulliMeasure` computes the probability-generating function
   of a natural-valued Bernoulli random variable;
 * `ProbabilityTheory.HasLaw.integrableExpSet_bernoulliMeasure` gives the exact exponential domain
@@ -181,6 +188,20 @@ theorem measureReal_pi_bernoulliMeasure_singleton {α : Type*} [Fintype α]
   rw [← measureReal_def]
   cases x a <;> simp
 
+/-- Under independent identically distributed Boolean Bernoulli trials with success probability
+`p`, the outcome `x` has probability `p ^ k * (1 - p) ^ (card α - k)`, where `k` is the number
+of `true` coordinates. -/
+theorem measureReal_pi_bernoulliMeasure_singleton_eq_pow {α : Type*} [Fintype α]
+    (p : unitInterval) (x : α → Bool) :
+    (Measure.pi fun _ : α ↦ bernoulliMeasure true false p).real {x} =
+      (p : ℝ) ^ Finset.card (Finset.univ.filter fun a ↦ x a = true) *
+        (1 - p) ^ (Fintype.card α - Finset.card (Finset.univ.filter fun a ↦ x a = true)) := by
+  rw [measureReal_pi_bernoulliMeasure_singleton, Finset.prod_ite, Finset.prod_const,
+    Finset.prod_const]
+  have h := Finset.card_filter_add_card_filter_not (s := Finset.univ) (fun a ↦ x a = true)
+  rw [Finset.card_univ] at h
+  rw [← h, Nat.add_sub_cancel_left]
+
 /-- Pushing a product of Bernoulli laws forward coordinatewise by measurable maps `f i`
 gives the product of the mapped Bernoulli laws. -/
 theorem map_pi_bernoulliMeasure {ι : Type*} {α β : ι → Type*} [Fintype ι]
@@ -190,6 +211,68 @@ theorem map_pi_bernoulliMeasure {ι : Type*} {α β : ι → Type*} [Fintype ι]
       Measure.pi fun i ↦ Ber(f i (a i), f i (b i), q i) :=
   (measurePreserving_pi _ _ (f := f) fun i ↦
     ⟨hf i, map_bernoulliMeasure' (a i) (b i) (hf i) (q i)⟩).map_eq
+
+/-- If `f · x : unitInterval → E` is continuous for every `{a, b}`-valued sample `x : ι → α`,
+then the product-Bernoulli expectation `p ↦ ∫ x, f p x ∂(Measure.pi fun _ ↦ Ber(a, b, p))` is
+continuous on `unitInterval`. -/
+theorem continuous_integral_pi_bernoulliMeasure {ι α E : Type*} [Fintype ι]
+    [MeasurableSpace α] [MeasurableSingletonClass α]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {a b : α}
+    {f : unitInterval → (ι → α) → E}
+    (hf : ∀ x, (∀ i, x i = a ∨ x i = b) → Continuous fun p ↦ f p x) :
+    Continuous fun p : unitInterval ↦
+      ∫ x, f p x ∂(Measure.pi fun _ : ι ↦ Ber(a, b, p)) := by
+  by_cases hE : CompleteSpace E; swap
+  · simpa [integral_of_not_completeSpace hE] using continuous_const
+  classical
+  let φ : (ι → Bool) → (ι → α) := fun x i ↦ if x i then a else b
+  have hφ : Measurable φ := measurable_of_countable _
+  have heq (p : unitInterval) :
+      ∫ y, f p y ∂(Measure.pi fun _ : ι ↦ Ber(a, b, p)) =
+        ∑ x : ι → Bool,
+          ((p : ℝ) ^ Finset.card (Finset.univ.filter fun i ↦ x i = true) *
+            (1 - p) ^ (Fintype.card ι - Finset.card (Finset.univ.filter fun i ↦ x i = true))) •
+            f p (φ x) := by
+    have hmap : Measure.pi (fun _ : ι ↦ Ber(a, b, p)) =
+        ∑ x : ι → Bool,
+          (Measure.pi fun _ : ι ↦ Ber(true, false, p)) {x} • Measure.dirac (φ x) := by
+      have h1 : (Measure.pi fun _ : ι ↦ Ber(true, false, p)).map φ =
+          Measure.pi fun _ : ι ↦ Ber(a, b, p) := by
+        simpa [φ] using map_pi_bernoulliMeasure (fun _ ↦ true) (fun _ ↦ false) (fun _ ↦ p)
+          (f := fun _ c ↦ if c then a else b) fun _ ↦ measurable_of_countable _
+      calc
+        Measure.pi (fun _ : ι ↦ Ber(a, b, p))
+            = (Measure.pi fun _ : ι ↦ Ber(true, false, p)).map φ := h1.symm
+        _ = (Measure.sum fun x : ι → Bool ↦
+              (Measure.pi fun _ : ι ↦ Ber(true, false, p)) {x} • Measure.dirac x).map φ := by
+          rw [Measure.sum_smul_dirac]
+        _ = ∑ x : ι → Bool,
+              (Measure.pi fun _ : ι ↦ Ber(true, false, p)) {x} • Measure.dirac (φ x) := by
+          rw [Measure.map_sum hφ.aemeasurable, Measure.sum_fintype]
+          refine Finset.sum_congr rfl fun x _ ↦ ?_
+          rw [Measure.map_smul, Measure.map_dirac' hφ]
+          exact hφ.aemeasurable
+    rw [hmap, integral_finsetSum_measure fun x _ ↦
+      (integrable_dirac (by simp)).smul_measure (measure_ne_top _ _)]
+    refine Finset.sum_congr rfl fun x _ ↦ ?_
+    rw [integral_smul_measure, integral_dirac, ← measureReal_def,
+      measureReal_pi_bernoulliMeasure_singleton_eq_pow]
+  simp_rw [heq]
+  refine continuous_finsetSum _ fun x _ ↦ Continuous.smul (by fun_prop) (hf (φ x) fun i ↦ ?_)
+  cases h : x i <;> simp [φ, h]
+
+/-- If `f · x : unitInterval → E` is continuous for every `{a, b}`-valued sample `x : ι → α`,
+then the product-Bernoulli expectation `p ↦ ∫ x, f p x ∂(Measure.pi fun _ ↦ Ber(a, b, p))` is
+integrable against every finite measure on `unitInterval`. -/
+theorem integrable_integral_pi_bernoulliMeasure {ι α E : Type*} [Fintype ι]
+    [MeasurableSpace α] [MeasurableSingletonClass α]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {a b : α}
+    {f : unitInterval → (ι → α) → E}
+    (hf : ∀ x, (∀ i, x i = a ∨ x i = b) → Continuous fun p ↦ f p x)
+    (π : Measure unitInterval) [IsFiniteMeasure π] :
+    Integrable (fun p : unitInterval ↦
+      ∫ x, f p x ∂(Measure.pi fun _ : ι ↦ Ber(a, b, p))) π :=
+  (continuous_integral_pi_bernoulliMeasure hf).integrable_of_compactSpace
 
 /-- A probability measure on `α → Bool` concentrated on an edge of the cube, the set of `x` that
 agree with `y` at every coordinate other than `b`, is the product of its one-dimensional
@@ -289,14 +372,21 @@ theorem lintegral_coe_bernoulliMeasure (x y : NNReal) (p : I) :
   rw [← ENNReal.ofReal_coe_nnreal]
   simp
 
+/-- On a space with measurable singletons, the covariance of any real functions `f` and `g` under
+the two-point law `Ber(x, y, p)` is `p (1 - p) (f x - f y) (g x - g y)`. -/
+theorem covariance_bernoulliMeasure {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
+    (x y : α) (p : I) (f g : α → ℝ) :
+    cov[f, g; Ber(x, y, p)] = p * (1 - p) * ((f x - f y) * (g x - g y)) := by
+  simp only [covariance, integral_bernoulliMeasure, smul_eq_mul]
+  ring
+
 /-- On a space with measurable singletons, the variance of any real function `f` under the
 two-point law `Ber(x, y, p)` is `p (1 - p) (f x - f y)²`. -/
 theorem variance_bernoulliMeasure {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
     (x y : α) (p : I) (f : α → ℝ) :
     Var[f; Ber(x, y, p)] = p * (1 - p) * (f x - f y) ^ 2 := by
-  rw [variance_eq_integral (integrable_bernoulliMeasure x y p f).aemeasurable,
-    integral_bernoulliMeasure, integral_bernoulliMeasure]
-  simp only [smul_eq_mul]
+  rw [← covariance_self (integrable_bernoulliMeasure x y p f).aemeasurable,
+    covariance_bernoulliMeasure]
   ring
 
 /-- The variance of the real-valued Bernoulli law with success probability `p` is `p(1-p)`. -/
@@ -353,6 +443,17 @@ theorem charFun_bernoulliMeasure (p : I) (t : ℝ) :
   rw [charFun_apply_real, integral_bernoulliMeasure]
   simp
   ring_nf
+
+/-- The characteristic function of the real-valued Bernoulli law of parameter `p` is within
+`p * ‖t‖` of `1` at `t`. -/
+theorem norm_one_sub_charFun_bernoulliMeasure_le (p : I) (t : ℝ) :
+    ‖1 - charFun Ber((1 : ℝ), 0, p) t‖ ≤ p * ‖t‖ := by
+  have h : 1 - charFun Ber((1 : ℝ), 0, p) t =
+      -((p : ℂ) * (Complex.exp (Complex.I * t) - 1)) := by
+    rw [charFun_bernoulliMeasure]
+    ring
+  rw [h, norm_neg, norm_mul, Complex.norm_of_nonneg p.property.1]
+  exact mul_le_mul_of_nonneg_left Real.norm_exp_I_mul_ofReal_sub_one_le p.property.1
 
 end Probability
 

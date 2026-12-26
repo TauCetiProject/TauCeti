@@ -251,9 +251,7 @@ theorem IsSolenoidalOn.integral_inner_apply_sum_apply_apply_eq_zero_of_finrank_e
   have hu4 : MemLp u 4 := hu.memLp_four (by rw [hE]; norm_num) hu2 hU2
   have hU4 : MemLp U 4 := hU.memLp_four_of_finrank_eq_two hE hU2 hV2
   have htr : ∀ᵐ x ∂volume, LinearMap.trace ℝ E (U x) = 0 := by
-    have h := hu.hasWeakDivergenceOn.ae_eq (isSolenoidalOn_iff_hasWeakDivergenceOn.1 hdiv)
-    rw [TopologicalSpace.Opens.coe_top, Measure.restrict_univ] at h
-    filter_upwards [h] with x hx using hx
+    simpa using hu.ae_trace_eq_zero_of_isSolenoidalOn hdiv
   have : ENNReal.HolderTriple 2 4 (4⁻¹ + 2⁻¹)⁻¹ := by
     rw [show ((4 : ℝ≥0∞)⁻¹ + 2⁻¹)⁻¹ = (2⁻¹ + 4⁻¹)⁻¹ by rw [add_comm]]
     exact .of 2 4

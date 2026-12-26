@@ -361,6 +361,15 @@ end Chart
 
 variable [CommSemiring R]
 
+/-- The base ring acts on the local section module through the constants of the chart ring. -/
+instance instIsScalarTowerConeDivisorSections (sigma : Phi.cones) (a : Phi.Ray → ℤ) :
+    IsScalarTower R (AddMonoidAlgebra R (dualSemigroup Phi.lattice sigma.val))
+      (Phi.coneDivisorSections R sigma a) :=
+  .of_algebraMap_smul fun r x ↦ by
+    apply Subtype.ext
+    rw [AddSubmonoid.coe_smul_supportedModule]
+    simp [Algebra.smul_def]
+
 /-- Restriction to the face cut out by a character is localization of the section module at
 the corresponding monomial in the chart ring. -/
 theorem isLocalizedModule_coneDivisorSectionsRestrictOverChart {sigma tau : Phi.cones}

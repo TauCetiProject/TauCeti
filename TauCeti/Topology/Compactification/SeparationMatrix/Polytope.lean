@@ -17,7 +17,7 @@ import Mathlib.Topology.Instances.ENNReal.Lemmas
 import TauCeti.Algebra.Order.BigOperators.Sum.PosPart
 import TauCeti.Algebra.Order.BigOperators.Sum.TotalVariation
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
-import TauCeti.Analysis.SpecialFunctions.Log.SoftMaximum
+import TauCeti.Analysis.SpecialFunctions.Log.SoftMaximum.Basic
 
 /-!
 # The extended separation matrices and the separation polytope

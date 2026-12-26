@@ -88,7 +88,7 @@ theorem IsC2Domain.isOpen {Ω : Set (WithLp 2 (ℝ × E))} (hΩ : Ω.IsC2Domain)
 chart the graph is Lipschitz with any constant above `‖Dφ(0)‖ = 0`. -/
 theorem IsC2Domain.isLipschitzDomainWith {Ω : Set (WithLp 2 (ℝ × E))} (hΩ : Ω.IsC2Domain)
     {L : ℝ≥0} (hL : 0 < L) : Ω.IsLipschitzDomainWith L := by
-  refine TauCeti.isLipschitzDomainWith_of_contDiffAt_fderiv_eq_zero hΩ.1 hL fun x hx ↦ ?_
+  refine TauCeti.isLipschitzDomainWith_of_contDiffAt_fderiv_eq_zero hL fun x hx ↦ ?_
   obtain ⟨e, φ, a, b, hex, ha, hb, hφ0, hφ, hdφ, hgraph⟩ := hΩ.2 x hx
   exact ⟨e, φ, a, b, hex, ha, hb, hφ0, (hφ.of_le (by norm_num)).contDiffAt, hdφ, hgraph⟩
 

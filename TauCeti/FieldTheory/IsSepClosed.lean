@@ -58,6 +58,8 @@ its conclusion, so instance search could not find it.
   bottom subalgebra.
 * `TauCeti.exists_quadratic_eq_zero_of_isSepClosed`: a quadratic `a X² + b X + c` with `a ≠ 0`
   and `2 ≠ 0 ∨ b ≠ 0` has a root in a separably closed field.
+* `IsSepClosed.exists_sq_add_add_one_eq_zero`: in particular `T² + T + 1` has a root in every
+  separably closed field.
 * `TauCeti.isSepClosure_tower_top`: `IsSepClosure K E` implies `IsSepClosure L E` for every
   intermediate extension `L`.
 * `TauCeti.isGalois_of_isSepClosed`: a separably closed algebraic extension of a perfect field is
@@ -141,5 +143,13 @@ instance (priority := 100) isGalois_of_isSepClosed (k L : Type*) [Field k] [Perf
   infer_instance
 
 end TauCeti
+
+/-- A separably closed field contains a root `ω` of `T² + T + 1`, a primitive cube root of unity
+away from characteristic `3`: the quadratic `T² + T + 1` has derivative `2T + 1 ≠ 0`. -/
+theorem IsSepClosed.exists_sq_add_add_one_eq_zero (K : Type*) [Field K] [IsSepClosed K] :
+    ∃ ω : K, ω ^ 2 + ω + 1 = 0 := by
+  obtain ⟨ω, hω⟩ := TauCeti.exists_quadratic_eq_zero_of_isSepClosed one_ne_zero (1 : K) 1
+    (.inr one_ne_zero)
+  exact ⟨ω, by linear_combination hω⟩
 
 end

@@ -13,6 +13,7 @@ public import Mathlib.Topology.ExtendFrom
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Topology.Algebra.MetricSpace.Lipschitz
 import Mathlib.Topology.Instances.ENNReal.Lemmas
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 
 /-!
@@ -104,6 +105,8 @@ every compact subset of an open subset of a locally compact space is continuous 
   `M` is Hölder of any exponent at most one with constant `L + 2 M`;
   `TauCeti.holderWith_of_norm_le_of_norm_sub_le` is the same bound for a function on a subset of
   a seminormed group, with real constants and the Lipschitz bound stated with norms.
+* `TauCeti.exists_holderOnWith_of_lipschitzOnWith`: for `α < 1`, an `L`-Lipschitz function with a
+  small enough bound has an arbitrarily small `α`-Hölder constant.
 * `LocallyLipschitzOn.exists_holderOnWith_of_isCompact`: a function locally Lipschitz on `s` is
   Hölder of any exponent at most one on each compact subset of `s`.
 * `HolderOnWith.of_dist_lt_of_dist_le`: a function satisfying a Hölder bound with constant `K`
@@ -158,6 +161,9 @@ every compact subset of an open subset of a locally compact space is continuous 
   every point of `k` has a neighbourhood `T` with `f` Hölder on `T ∩ s`, then `f` is Hölder on `s`;
   the points of `k` need not lie in `s`, so Hölder bounds up to the frontier of an open set with
   compact closure patch to a Hölder bound on the set.
+* `TauCeti.exists_holderOnWith_inter_ball_of_forall_isCompact`: conversely, a function that is
+  Hölder on every compact subset of a relative neighbourhood `S` of a point of `S` is Hölder on a
+  relative ball around it, with no local compactness assumption.
 * `IsCompact.exists_holderOnWith_of_eventuallyEq`: a function that is constant near each point of
   a compact set `K` is Hölder of every exponent on `K`.
 * `le_mul_edist_rpow_iff`: between distinct points, a bound by a multiple of `edist x y ^ r` is a
@@ -483,6 +489,27 @@ theorem holderWith_of_norm_le_of_norm_sub_le {V E : Type*} [SeminormedAddCommGro
     exact (hL z w).trans (by gcongr; exact Real.le_coe_toNNReal L)
   exact holderOnWith_univ.mp (hLip.lipschitzOnWith.holderOnWith_of_norm_le
     (fun z _ ↦ (hM z).trans (Real.le_coe_toNNReal M)) hα)
+
+/-- **A small Lipschitz function has a small Hölder constant.** For `α < 1`, a Lipschitz constant
+`L` and `ε > 0`, there is `δ > 0` such that every `L`-Lipschitz function on a set `s` bounded by
+`δ` there is `α`-Hölder on `s` with constant `ε`. -/
+theorem exists_holderOnWith_of_lipschitzOnWith {X Y : Type*} [PseudoMetricSpace X]
+    [SeminormedAddCommGroup Y] {α : ℝ≥0} (hα1 : α < 1) (L : ℝ≥0) {ε : ℝ≥0} (hε : 0 < ε) :
+    ∃ δ : ℝ≥0, 0 < δ ∧ ∀ ⦃g : X → Y⦄ ⦃s : Set X⦄, LipschitzOnWith L g s →
+      (∀ x ∈ s, ‖g x‖ ≤ δ) → HolderOnWith ε α g s := by
+  obtain ⟨r, hr, hr0⟩ := ((eventually_mul_rpow_lt_nhdsGT_zero (sub_pos.2 (by exact_mod_cast hα1)) L
+    (half_pos (NNReal.coe_pos.2 hε))).and self_mem_nhdsWithin).exists
+  lift r to ℝ≥0 using (show (0 : ℝ) < r from hr0).le
+  replace hr : L * r ^ (1 - α : ℝ) < ε / 2 := by exact_mod_cast hr
+  have hr0 : 0 < r := by exact_mod_cast hr0
+  refine ⟨ε / 4 * r ^ (α : ℝ), by positivity, fun g s hg hb ↦ ?_⟩
+  refine (hg.holderOnWith.of_le_of_norm_le hb hα1.le hr0).mono_const ?_
+  have h2 : 2 * (ε / 4 * r ^ (α : ℝ)) * r ^ (-(α : ℝ)) = ε / 2 := by
+    rw [mul_assoc, mul_assoc, ← NNReal.rpow_add hr0.ne', add_neg_cancel, NNReal.rpow_zero]
+    ring
+  rw [h2]
+  calc _ ≤ ε / 2 + ε / 2 := by gcongr; exact_mod_cast hr.le
+    _ = ε := add_halves ε
 
 end TauCeti
 
@@ -915,6 +942,39 @@ theorem IsCompact.exists_holderOnWith_of_forall_mem_nhds_inter {X Y : Type*}
   refine ((hball z (htk z hzt)).dist_le ⟨hz (mem_ball_self hδ), hx⟩ ⟨hyz, hy⟩).trans ?_
   gcongr
   exact_mod_cast Finset.single_le_sum (fun _ _ => zero_le) hzt
+
+/-- **Hölder bounds on compact sets are local Hölder bounds.** Let `S` be a neighbourhood of
+`z ∈ S` within `R`. If `f` is `α`-Hölder on every compact subset of `S`, then it is `α`-Hölder on
+the points of `R` in a ball around `z`. The space need not be locally compact: if no ball worked,
+pairs of points violating the bound with constants `n → ∞` would converge to `z`, and together with
+`z` they form a compact set. -/
+theorem TauCeti.exists_holderOnWith_inter_ball_of_forall_isCompact {X Y : Type*}
+    [PseudoMetricSpace X] [PseudoEMetricSpace Y] {R S : Set X} {z : X} (hS : S ∈ 𝓝[R] z)
+    (hz : z ∈ S) {α : ℝ≥0} {f : X → Y}
+    (hf : ∀ K ⊆ S, IsCompact K → ∃ C : ℝ≥0, HolderOnWith C α f K) :
+    ∃ r > 0, ∃ C : ℝ≥0, HolderOnWith C α f (R ∩ Metric.ball z r) := by
+  obtain ⟨ρ, hρ, hρS⟩ := Metric.mem_nhdsWithin_iff.1 hS
+  by_contra! h
+  have hpos (n : ℕ) : 0 < ρ / (n + 1) := by positivity
+  have hle (n : ℕ) : ρ / (n + 1) ≤ ρ := div_le_self hρ.le (by simp)
+  have hlim : Tendsto (fun n : ℕ ↦ ρ / (n + 1)) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
+  have hbad (n : ℕ) := h _ (hpos n) n
+  simp only [HolderOnWith, not_forall, not_le] at hbad
+  choose x hx y hy hxy using hbad
+  have hcompact {u : ℕ → X} (hu : ∀ n : ℕ, u n ∈ R ∩ Metric.ball z (ρ / (n + 1))) :
+      IsCompact (insert z (range u)) :=
+    (tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ ↦ dist_nonneg)
+      (fun n ↦ (Metric.mem_ball.1 (hu n).2).le) hlim)).isCompact_insert_range
+  have hsub {u : ℕ → X} (hu : ∀ n : ℕ, u n ∈ R ∩ Metric.ball z (ρ / (n + 1))) :
+      insert z (range u) ⊆ S := by
+    rintro _ (rfl | ⟨n, rfl⟩)
+    · exact hz
+    · exact hρS ⟨Metric.ball_subset_ball (hle n) (hu n).2, (hu n).1⟩
+  obtain ⟨C, hC⟩ := hf _ (union_subset (hsub hx) (hsub hy)) ((hcompact hx).union (hcompact hy))
+  obtain ⟨n, hn⟩ := exists_nat_ge C
+  refine (hxy n).not_ge ((hC _ (.inl (.inr ⟨n, rfl⟩)) _ (.inr (.inr ⟨n, rfl⟩))).trans ?_)
+  gcongr
 
 /-- A function that is constant near each point of a compact set `K` is `α`-Hölder on `K` for every
 exponent `α`, with no upper bound on `α`. Compare

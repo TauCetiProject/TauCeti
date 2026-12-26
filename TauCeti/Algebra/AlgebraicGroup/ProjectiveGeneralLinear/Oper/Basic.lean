@@ -7,24 +7,32 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Gauge
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
 public import TauCeti.RingTheory.Derivation.LogDeriv
-public import TauCeti.RingTheory.Derivation.Matrix
+public import TauCeti.RingTheory.Derivation.Matrix.UpperTriangular
 public import TauCeti.RingTheory.Derivation.Schwarzian
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Data.Fin.Adjacent
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Mirabolic
 import TauCeti.RingTheory.Derivation.Basic
 
 /-!
-# Opers for `PGL₂` and their canonical form
+# Opers for `PGLₙ`, and the canonical form for `PGL₂`
 
 Let `B` be a commutative ring with a derivation `D`, such as `R⸨t⸩` or `R⟦t⟧` with `d/dt`. A
-connection on the trivial `PGL₂`-torsor over `B` is an operator `D + A` with `A` a `2 × 2` matrix
-modulo scalars. It is an **oper**, for the Borel subgroup of upper triangular matrices, if the
-lower-left entry of `A` is a unit (`TauCeti.ProjectiveGeneralLinear.IsOper`). This entry is the
-second fundamental form of the reduction to the Borel subgroup.
+connection on the trivial `PGLₙ`-torsor over `B` is an operator `D + A` with `A` an `n × n` matrix
+modulo scalars. It is an **oper**, for the Borel subgroup of upper triangular matrices, if `A`
+vanishes below the subdiagonal and its subdiagonal entries are units
+(`TauCeti.ProjectiveGeneralLinear.IsOper`). These entries are the components of the second
+fundamental form of the reduction to the Borel subgroup. The condition is invariant under upper
+triangular gauge transformations (`TauCeti.ProjectiveGeneralLinear.isOper_pointGauge_iff`). If `n`
+is invertible in `B`, every oper is carried by such a transformation to one given by a matrix of
+trace zero with ones on the subdiagonal
+(`TauCeti.ProjectiveGeneralLinear.IsOper.exists_pointGauge_eq_tangentOfMatrix`).
 
-If `2` is invertible in `B`, every oper is carried by an upper triangular gauge transformation to
-exactly one connection of the form `D + [[0, q], [1, 0]]`
+The rest of the file is about `n = 2`, where the condition is that the lower-left entry of `A` is a
+unit. If `2` is invertible in `B`, every oper is carried by an upper triangular gauge transformation
+to exactly one connection of the form `D + [[0, q], [1, 0]]`
 (`TauCeti.ProjectiveGeneralLinear.IsOper.existsUnique_operTangent`), and the only upper triangular
 gauge transformations between two connections of this form are the scalars, which are trivial in
 `PGL₂` (`TauCeti.ProjectiveGeneralLinear.pointGauge_operTangent_eq_iff`). So `q` is a coordinate on
@@ -32,32 +40,35 @@ the space of opers, and opers have no automorphisms. Explicitly, the gauge trans
 `[[a, b], [ψ, c]]` by `[[ψ, x], [0, 1]]` with `x = (c - a + ψ'/ψ)/2` gives `q = ψ b + x² - x'`. For
 `ψ = 1` and `c = -a` this is `q = b + a² + a'`.
 
-Eliminating the first coordinate of a horizontal section turns the system `y' + A y = 0`,
-`A = [[0, q], [1, 0]]`, into the scalar equation `y₂'' = q y₂` of the operator `D² - q`
-(`TauCeti.ProjectiveGeneralLinear.operOperator`).
+The scalar differential operators of opers, and the existence and uniqueness of the canonical form
+which follow from them, are in `TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Scalar`.
 
 ## Main definitions
 
 * `TauCeti.ProjectiveGeneralLinear.operMatrix q`: the matrix `[[0, q], [1, 0]]`.
 * `TauCeti.ProjectiveGeneralLinear.operTangent q`: the corresponding `PGL₂`-connection.
 * `TauCeti.ProjectiveGeneralLinear.IsOper`: the oper condition.
-* `TauCeti.ProjectiveGeneralLinear.operOperator D q`: the scalar operator `D² - q`.
 
 ## Main results
 
 * `Derivation.matrixGauge_GL2Borel_mk`: the entries of the gauge transform of a `2 × 2` matrix by an
   upper triangular one.
+* `TauCeti.ProjectiveGeneralLinear.IsOper.exists_pointGauge_eq_tangentOfMatrix`: if `n` is
+  invertible, every `PGLₙ`-oper is given, up to an upper triangular gauge transformation, by a
+  matrix of trace zero with ones on the subdiagonal.
+* `TauCeti.ProjectiveGeneralLinear.exists_matrixGauge_eq_of_pointGauge_eq`: if `n` is not a zero
+  divisor, an upper triangular gauge transformation between the connections of two matrices with
+  ones on the subdiagonal, zeros below it and the same trace comes from an upper unitriangular one
+  between the matrices.
 * `TauCeti.ProjectiveGeneralLinear.tangentOfMatrix_matrixGauge_GL2Borel_mk_eq_operTangent_iff`: the
   gauge transformations to canonical form.
-* `TauCeti.ProjectiveGeneralLinear.IsOper.existsUnique_operTangent`: existence and uniqueness of
-  the canonical form.
+* `TauCeti.ProjectiveGeneralLinear.exists_isOper_pointGauge`: over a differential field with a
+  nonzero derivation every `PGL₂`-connection is gauge equivalent to an oper.
 * `TauCeti.ProjectiveGeneralLinear.pointGauge_operTangent_eq_iff`: if `2` is not a zero divisor,
   opers in canonical form have no automorphisms and are pairwise not isomorphic. The isomorphisms
   over any `B` are in `TauCeti.ProjectiveGeneralLinear.pointGauge_operTangent_eq_iff_exists`.
 * `TauCeti.ProjectiveGeneralLinear.exists_pointGauge_smul_map_eq_operTangent`: the transformation
   law of `q` under a change of variables, with the Schwarzian as inhomogeneous term.
-* `TauCeti.ProjectiveGeneralLinear.horizontal_operMatrix_iff`: horizontal sections are solutions of
-  the scalar equation.
 
 ## References
 
@@ -89,6 +100,17 @@ theorem matrixGauge_GL2Borel_mk {R A : Type*} [CommSemiring R] [CommRing A] [Alg
   · linear_combination (-(↑d⁻¹ : A) * b * M 0 0) * ha
   · ring
   · linear_combination (M 1 1 - ↑a⁻¹ * b * M 1 0) * hd
+
+/-- The lower-left entry of the gauge transform of a `2 × 2` connection matrix by the lower
+transvection `[[1, 0], [x, 1]]`. -/
+theorem matrixGauge_transvection_one_zero_apply_one_zero {R A : Type*} [CommSemiring R]
+    [CommRing A] [Algebra R A] (D : Derivation R A A) (h : (1 : Fin 2) ≠ 0) (x : A)
+    (M : Matrix (Fin 2) (Fin 2) A) :
+    D.matrixGauge (SpecialLinearGroup.transvection h x : GL (Fin 2) A) M 1 0 =
+      M 1 0 + x * (M 0 0 - M 1 1) - x ^ 2 * M 0 1 - D x := by
+  rw [matrixGauge_def, Matrix.eta_fin_two M]
+  simp [Matrix.inv_def, Matrix.mul_apply, Fin.sum_univ_two, adjugate_fin_two_of]
+  ring
 
 end Derivation
 
@@ -146,37 +168,53 @@ theorem operTangent_injective : Function.Injective (operTangent R (B := B)) := f
 theorem operTangent_inj {q q' : B} : operTangent R q = operTangent R q' ↔ q = q' :=
   operTangent_injective.eq_iff
 
-/-- A connection on the trivial `PGL₂`-torsor over `B` is an **oper**, for the Borel subgroup of
-upper triangular matrices, if it is given by a matrix whose lower-left entry is a unit. This entry
-does not depend on the choice of the matrix
-(`TauCeti.ProjectiveGeneralLinear.isOper_tangentOfMatrix_iff`). -/
-def IsOper (d : Derivation R (coordinateHopfAlgebra 2 R)
-    (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra 2 R) B)) : Prop :=
-  ∃ A : Matrix (Fin 2) (Fin 2) B, IsUnit (A 1 0) ∧ tangentOfMatrix 2 A = d
+/-- A connection on the trivial `PGLₙ`-torsor over `B` is an **oper**, for the Borel subgroup of
+upper triangular matrices, if it is given by an upper Hessenberg matrix whose subdiagonal entries
+are units. For `n = 2` the condition is that the lower-left entry is a unit
+(`TauCeti.ProjectiveGeneralLinear.isOper_tangentOfMatrix_two_iff`). The condition does not depend on
+the choice of the matrix (`TauCeti.ProjectiveGeneralLinear.isOper_tangentOfMatrix_iff`). -/
+def IsOper {n : ℕ} (d : Derivation R (coordinateHopfAlgebra n R)
+    (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra n R) B)) : Prop :=
+  ∃ A : Matrix (Fin n) (Fin n) B, A.IsUpperHessenberg ∧
+    (∀ ⦃j⦄, ¬IsMax j → IsUnit (A (Order.succ j) j)) ∧ tangentOfMatrix n A = d
 
-/-- The connection given by a matrix is an oper exactly when the lower-left entry is a unit. -/
+/-- The connection given by a matrix is an oper exactly when the matrix is upper Hessenberg and its
+subdiagonal entries are units. -/
+theorem isOper_tangentOfMatrix_iff {n : ℕ} {A : Matrix (Fin n) (Fin n) B} :
+    IsOper (tangentOfMatrix (R := R) n A) ↔
+      A.IsUpperHessenberg ∧ ∀ ⦃j⦄, ¬IsMax j → IsUnit (A (Order.succ j) j) := by
+  refine ⟨?_, fun h ↦ ⟨A, h.1, h.2, rfl⟩⟩
+  rintro ⟨A', hA', hu, h⟩
+  obtain ⟨c, rfl⟩ := (tangentOfMatrix_eq_iff n).mp h
+  have hc : (scalar (Fin n) c).IsUpperTriangular := by
+    rw [scalar_apply]
+    exact blockTriangular_diagonal _
+  refine ⟨by simpa using hA'.sub hc.isUpperHessenberg, fun j hj ↦ ?_⟩
+  simpa [scalar_apply, (Order.lt_succ_of_not_isMax hj).ne'] using hu hj
+
+/-- The connection given by a `2 × 2` matrix is an oper exactly when the lower-left entry is a
+unit. -/
 @[simp]
-theorem isOper_tangentOfMatrix_iff {A : Matrix (Fin 2) (Fin 2) B} :
+theorem isOper_tangentOfMatrix_two_iff {A : Matrix (Fin 2) (Fin 2) B} :
     IsOper (tangentOfMatrix (R := R) 2 A) ↔ IsUnit (A 1 0) := by
-  refine ⟨?_, fun h ↦ ⟨A, h, rfl⟩⟩
-  rintro ⟨A', hA', h⟩
-  obtain ⟨c, rfl⟩ := (tangentOfMatrix_eq_iff 2).mp h
-  simpa [scalar_apply] using hA'
+  rw [isOper_tangentOfMatrix_iff, Fin.forall_not_isMax_iff (p := fun j i ↦ IsUnit (A i j)),
+    Fin.forall_fin_one, Fin.succ_zero_eq_one, Fin.castSucc_zero]
+  exact and_iff_right (isUpperHessenberg_fin_iff.2 fun i j hij ↦ by omega)
 
 @[simp]
 theorem isOper_operTangent (q : B) : IsOper (operTangent R q) := by
-  rw [operTangent_def, isOper_tangentOfMatrix_iff]
+  rw [operTangent_def, isOper_tangentOfMatrix_two_iff]
   simp
 
 /-- An oper stays an oper after a change of coefficients, such as the restriction from the formal
 disc to the punctured disc. -/
-theorem IsOper.mapValue {C : Type*} [CommRing C] [Algebra R C]
-    {d : Derivation R (coordinateHopfAlgebra 2 R)
-      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra 2 R) B)} (hd : IsOper d)
+theorem IsOper.mapValue {n : ℕ} {C : Type*} [CommRing C] [Algebra R C]
+    {d : Derivation R (coordinateHopfAlgebra n R)
+      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra n R) B)} (hd : IsOper d)
     (φ : B →ₐ[R] C) : IsOper (Derivation.mapValue φ d) := by
-  obtain ⟨A, hA, rfl⟩ := hd
-  rw [mapValue_tangentOfMatrix, isOper_tangentOfMatrix_iff, Matrix.map_apply]
-  exact hA.map φ
+  obtain ⟨A, hA, hu, rfl⟩ := hd
+  rw [mapValue_tangentOfMatrix, isOper_tangentOfMatrix_iff]
+  exact ⟨hA.map (map_zero φ), fun j hj ↦ (hu hj).map φ⟩
 
 /-! ### Upper triangular gauge transformations -/
 
@@ -192,17 +230,106 @@ theorem exists_pointOfMatrix_GL2Borel_mk_eq {g : GL (Fin 2) B} (hg : g ∈ GL2Bo
   obtain ⟨s, x, rfl⟩ := GL2Mirabolic.mem_iff_exists_mk.mp hp
   exact ⟨s, x, by rw [map_mul, (pointOfMatrix_eq_one_iff 2).mpr hz, one_mul]⟩
 
+variable {D} in
+/-- An upper triangular gauge transform of an oper is an oper. -/
+theorem IsOper.pointGauge {n : ℕ} {d : Derivation R (coordinateHopfAlgebra n R)
+      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra n R) B)} (hd : IsOper d)
+    {g : GL (Fin n) B} (hg : g ∈ upperTriangularGroup (Fin n) B) :
+    IsOper (D.pointGauge (pointOfMatrix n g) d) := by
+  obtain ⟨A, hA, hu, rfl⟩ := hd
+  rw [pointGauge_pointOfMatrix_tangentOfMatrix, isOper_tangentOfMatrix_iff]
+  refine ⟨D.isUpperHessenberg_matrixGauge hg hA, fun j hj ↦ ?_⟩
+  rw [D.matrixGauge_apply_succ ⟨g, hg⟩ hA hj]
+  exact (Units.isUnit _).mul (hu hj)
+
 /-- Being an oper is invariant under upper triangular gauge transformations. -/
 @[simp]
-theorem isOper_pointGauge_iff {g : GL (Fin 2) B} (hg : g ∈ GL2Borel B)
-    {d : Derivation R (coordinateHopfAlgebra 2 R)
-      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra 2 R) B)} :
-    IsOper (D.pointGauge (pointOfMatrix 2 g) d) ↔ IsOper d := by
-  obtain ⟨A, rfl⟩ := tangentOfMatrix_surjective 2 d
-  obtain ⟨s, x, h⟩ := exists_pointOfMatrix_GL2Borel_mk_eq (R := R) hg
-  rw [← h, pointGauge_pointOfMatrix_tangentOfMatrix, isOper_tangentOfMatrix_iff,
-    isOper_tangentOfMatrix_iff, D.matrixGauge_GL2Borel_mk]
-  simp
+theorem isOper_pointGauge_iff {n : ℕ} {g : GL (Fin n) B} (hg : g ∈ upperTriangularGroup (Fin n) B)
+    {d : Derivation R (coordinateHopfAlgebra n R)
+      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra n R) B)} :
+    IsOper (D.pointGauge (pointOfMatrix n g) d) ↔ IsOper d := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.pointGauge hg⟩
+  have h' := h.pointGauge (D := D) (inv_mem hg)
+  rwa [map_inv, Derivation.pointGauge_inv_pointGauge] at h'
+
+variable {D} in
+/-- If `n = m + 1` is invertible in `B`, every `PGLₙ`-oper is carried by an upper triangular gauge
+transformation to a connection given by a unit upper Hessenberg matrix of trace zero. -/
+theorem IsOper.exists_pointGauge_eq_tangentOfMatrix {m : ℕ} [Invertible ((m + 1 : ℕ) : B)]
+    {d : Derivation R (coordinateHopfAlgebra (m + 1) R)
+      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra (m + 1) R) B)} (hd : IsOper d) :
+    ∃ g ∈ upperTriangularGroup (Fin (m + 1)) B, ∃ A : Matrix (Fin (m + 1)) (Fin (m + 1)) B,
+      A.IsUnitUpperHessenberg ∧ A.trace = 0 ∧
+        D.pointGauge (pointOfMatrix (m + 1) g) d = tangentOfMatrix (m + 1) A := by
+  obtain ⟨A, rfl⟩ := tangentOfMatrix_surjective (m + 1) d
+  obtain ⟨hA, hu⟩ := isOper_tangentOfMatrix_iff.1 hd
+  have hu' : ∀ j : Fin m, IsUnit (A j.succ j.castSucc) :=
+    (Fin.forall_not_isMax_iff (p := fun j i ↦ IsUnit (A i j))).1 hu
+  -- a diagonal matrix normalizes the subdiagonal entries
+  let g : upperTriangularGroup (Fin (m + 1)) B :=
+    UpperTriangularGroup.diagonalHom (Fin.partialProd fun j ↦ (hu' j).unit⁻¹)
+  set A' := D.matrixGauge g A
+  have hA' : A'.IsUnitUpperHessenberg := by
+    refine isUnitUpperHessenberg_fin_succ_iff.2
+      ⟨D.isUpperHessenberg_matrixGauge g.property hA, fun j ↦ ?_⟩
+    have := D.matrixGauge_apply_succ g hA (not_isMax_of_lt j.castSucc_lt_last)
+    rw [Fin.orderSucc_castSucc, UpperTriangularGroup.diag_diagonalHom,
+      mul_comm (Fin.partialProd _ _), Fin.partialProd_right_inv] at this
+    exact this.trans (hu' j).val_inv_mul
+  -- a scalar matrix removes the trace
+  set c := ⅟((m + 1 : ℕ) : B) * A'.trace
+  refine ⟨g, g.property, A' + scalar (Fin (m + 1)) (-c),
+    hA'.add_isUpperTriangular (by rw [scalar_apply]; exact blockTriangular_diagonal _), ?_, ?_⟩
+  · have : ((m + 1 : ℕ) : B) * c = A'.trace := mul_invOf_cancel_left' _ _
+    simp [scalar_apply, ← this]
+  · rw [pointGauge_pointOfMatrix_tangentOfMatrix, tangentOfMatrix_eq_iff]
+    exact ⟨c, by rw [map_neg, neg_add_cancel_right]⟩
+
+variable {D} in
+/-- Let `A` and `A'` be unit upper Hessenberg matrices of order `n = m + 1` with the same trace. If
+`n` is not a zero divisor in `B`, then an upper triangular gauge transformation between the
+`PGLₙ`-connections they define comes from an upper unitriangular gauge transformation between the
+matrices. -/
+theorem exists_matrixGauge_eq_of_pointGauge_eq {m : ℕ} (hm : IsLeftRegular ((m + 1 : ℕ) : B))
+    {g : GL (Fin (m + 1)) B} (hg : g ∈ upperTriangularGroup (Fin (m + 1)) B)
+    {A A' : Matrix (Fin (m + 1)) (Fin (m + 1)) B} (hA : A.IsUnitUpperHessenberg)
+    (hA' : A'.IsUnitUpperHessenberg) (htr : A.trace = A'.trace)
+    (h : D.pointGauge (pointOfMatrix (m + 1) g) (tangentOfMatrix (m + 1) A) =
+      tangentOfMatrix (R := R) (m + 1) A') :
+    ∃ u ∈ upperUnitriangularGroup (Fin (m + 1)) B,
+      pointOfMatrix (R := R) (m + 1) u = pointOfMatrix (m + 1) g ∧ D.matrixGauge u A = A' := by
+  rw [pointGauge_pointOfMatrix_tangentOfMatrix, tangentOfMatrix_eq_iff] at h
+  obtain ⟨c, hc⟩ := h
+  -- the subdiagonal entries force the diagonal entries of `g` to be equal
+  have hdiag (j : Fin (m + 1)) : UpperTriangularGroup.diag ⟨g, hg⟩ j =
+      UpperTriangularGroup.diag ⟨g, hg⟩ 0 := by
+    induction j using Fin.induction with
+    | zero => rfl
+    | succ j ih =>
+      have hj : ¬IsMax j.castSucc := not_isMax_of_lt j.castSucc_lt_last
+      have := D.matrixGauge_apply_succ ⟨g, hg⟩ hA.isUpperHessenberg hj
+      simp only [hc, Matrix.add_apply, hA.apply_succ hj, hA'.apply_succ hj, scalar_apply,
+        diagonal_apply_ne _ (Order.lt_succ_of_not_isMax hj).ne', add_zero, mul_one] at this
+      rw [Fin.orderSucc_castSucc] at this
+      rw [← ih, ← mul_inv_eq_one, ← Units.val_eq_one]
+      exact this.symm
+  set s := UpperTriangularGroup.diag ⟨g, hg⟩ 0
+  -- so `g` is a scalar times an upper unitriangular matrix `u`
+  have hu : GeneralLinearGroup.scalar (Fin (m + 1)) s⁻¹ * g ∈
+      upperUnitriangularGroup (Fin (m + 1)) B := by
+    rw [GeneralLinearGroup.scalar_commute, map_inv, ← diagGL_const]
+    exact (UpperTriangularGroup.mul_inv_diagGL_mem_upperUnitriangularGroup_iff ⟨g, hg⟩ _).2
+      (funext hdiag)
+  refine ⟨_, hu, by
+    rw [map_mul, (pointOfMatrix_eq_one_iff _).2 (scalar_mem_center s⁻¹), one_mul], ?_⟩
+  -- it carries `A` to `A' + c'` for a scalar `c'`, which vanishes by comparison of the traces
+  have hc' : D.matrixGauge (GeneralLinearGroup.scalar (Fin (m + 1)) s⁻¹ * g) A =
+      A' + scalar (Fin (m + 1)) (c - D ↑s⁻¹ * ↑(s⁻¹)⁻¹) := by
+    rw [D.matrixGauge_mul, hc, D.matrixGauge_scalar, map_sub, ← add_sub_assoc]
+  have ht := D.trace_matrixGauge_of_mem_upperUnitriangularGroup hu A
+  rw [hc', trace_add, htr, add_eq_left] at ht
+  have h0 : c - D ↑s⁻¹ * ↑(s⁻¹)⁻¹ = 0 := hm (by simpa [scalar_apply, mul_sub] using ht)
+  rw [hc', h0, map_zero, add_zero]
 
 /-- **Gauge transformations to canonical form.** The matrix `[[s, x], [0, 1]]` carries the
 `PGL₂`-connection `[[a, b], [ψ, c]]` to `[[0, q], [1, 0]]` exactly when `ψ = s`,
@@ -271,31 +398,36 @@ theorem pointGauge_operTangent_ne {g : GL (Fin 2) B} (hg : g ∈ GL2Borel B) {q 
   have hD : 2 * D x = 0 := by simpa [two_mul] using congrArg D hx
   exact hq (by linear_combination hD - x * hx)
 
-variable [Invertible (2 : B)]
-
-/-- **Every `PGL₂`-oper has a unique canonical form.** If `2` is invertible in `B`, an oper on
-the trivial torsor is carried by an upper triangular gauge transformation to
-`D + [[0, q], [1, 0]]` for exactly one `q`. -/
-theorem IsOper.existsUnique_operTangent {d : Derivation R (coordinateHopfAlgebra 2 R)
-    (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra 2 R) B)} (hd : IsOper d) :
-    ∃! q : B, ∃ g ∈ GL2Borel B, D.pointGauge (pointOfMatrix 2 g) d = operTangent R q := by
-  obtain ⟨A, ⟨s, hs⟩, rfl⟩ := hd
-  set x : B := ⅟(2 : B) * (A 1 1 - A 0 0 + D.logDeriv (.ofMul s))
-  refine ⟨s * A 0 1 + x ^ 2 - D x, ⟨_, GL2Borel.mk_mem s 1 x, ?_⟩, ?_⟩
-  · rw [pointGauge_pointOfMatrix_tangentOfMatrix,
-      tangentOfMatrix_matrixGauge_GL2Borel_mk_eq_operTangent_iff]
-    exact ⟨hs.symm, mul_invOf_cancel_left' _ _, rfl⟩
-  · rintro q ⟨g, hg, h⟩
-    obtain ⟨s', x', h'⟩ := exists_pointOfMatrix_GL2Borel_mk_eq (R := R) hg
-    rw [← h', pointGauge_pointOfMatrix_tangentOfMatrix,
-      tangentOfMatrix_matrixGauge_GL2Borel_mk_eq_operTangent_iff] at h
-    obtain ⟨hs', hx, hq⟩ := h
-    obtain rfl : s' = s := Units.ext (hs'.symm.trans hs.symm)
-    obtain rfl : x' = x := by
-      rw [← mul_right_inj_of_invertible (2 : B), hx, mul_invOf_cancel_left']
-    exact hq
+/-- **Rank-one oper reduction.** Over a field `K` with a nonzero derivation, of any characteristic,
+every connection on the trivial `PGL₂`-torsor is a gauge transform of an oper. The gauge
+transformation can be taken in the unipotent group opposite to the Borel subgroup. -/
+theorem exists_isOper_pointGauge {K : Type*} [Field K] [Algebra R K] {D : Derivation R K K}
+    (hD : D ≠ 0) (d : Derivation R (coordinateHopfAlgebra 2 R)
+      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra 2 R) K)) :
+    ∃ x : K, IsOper (D.pointGauge (pointOfMatrix 2
+      (SpecialLinearGroup.transvection (one_ne_zero' (Fin 2)) x : GL (Fin 2) K)) d) := by
+  obtain ⟨A, rfl⟩ := tangentOfMatrix_surjective 2 d
+  suffices ∃ x, A 1 0 + x * (A 0 0 - A 1 1) - x ^ 2 * A 0 1 - D x ≠ 0 from this.imp fun x hx ↦ by
+    rwa [pointGauge_pointOfMatrix_tangentOfMatrix, isOper_tangentOfMatrix_two_iff,
+      D.matrixGauge_transvection_one_zero_apply_one_zero, isUnit_iff_ne_zero]
+  -- Otherwise `D x = A 0 1 * (x * (1 - x))` for all `x`, and the Leibniz rule for `x ^ 2` forces
+  -- `D = 0`.
+  by_contra! h
+  have h0 : A 1 0 = 0 := by simpa using h 0
+  have h1 : A 0 0 - A 1 1 = A 0 1 := by
+    linear_combination h 1 - h0 + D.map_one_eq_zero
+  have hx (x : K) : D x = A 0 1 * (x * (1 - x)) := by
+    linear_combination -h x + h0 + x * h1
+  have h2 (x : K) : A 0 1 * (x * (1 - x)) ^ 2 = 0 := by
+    have := D.leibniz_pow x 2
+    rw [hx x, hx (x ^ 2)] at this
+    simp only [Nat.add_one_sub_one, pow_one, nsmul_eq_mul, smul_eq_mul, Nat.cast_ofNat] at this
+    linear_combination -this
+  exact hD (Derivation.ext fun x ↦ by simpa [hx x] using h2 x)
 
 /-! ### Change of variables -/
+
+variable [Invertible (2 : B)]
 
 /-- **Rescaling the derivation.** The gauge transformation `[[v, v' / (2 v)], [0, 1]]` brings the
 connection `D + v [[0, q], [1, 0]]` to canonical form, with coordinate `v² q - (1/2) S(v)`, where
@@ -307,9 +439,7 @@ theorem pointGauge_smul_operMatrix (v : Bˣ) (q : B) :
   rw [pointGauge_pointOfMatrix_tangentOfMatrix,
     tangentOfMatrix_matrixGauge_GL2Borel_mk_eq_operTangent_iff]
   refine ⟨by simp, by simp, ?_⟩
-  have h2 : D ⅟(2 : B) = 0 := by
-    rw [D.leibniz_invOf, D.map_ofNat, smul_zero]
-  rw [D.schwarzian_def, D.leibniz, h2]
+  rw [D.schwarzian_def, D.leibniz, D.map_invOf_ofNat]
   simp only [Matrix.smul_apply, operMatrix_apply_zero_one, smul_eq_mul]
   ring
 
@@ -346,37 +476,5 @@ theorem exists_pointGauge_smul_map_eq_operTangent {R' C : Type*} [CommRing R'] [
   fin_cases i <;> fin_cases j <;> simp [scalar_apply]
 
 end Gauge
-
-/-! ### The scalar operator -/
-
-section Operator
-
-variable (D : Derivation R B B)
-
-/-- The scalar differential operator `D² - q` of the oper `D + [[0, q], [1, 0]]`. -/
-def operOperator (q : B) : Module.End R B := (D : B →ₗ[R] B) ^ 2 - LinearMap.mulLeft R q
-
-@[simp]
-theorem operOperator_apply (q y : B) : operOperator D q y = D (D y) - q * y := by
-  simp [operOperator, sq]
-
-/-- **Elimination.** A vector `y` is a horizontal section of `D + [[0, q], [1, 0]]` exactly when
-`y₁ = -y₂'` and `y₂` is killed by `D² - q`. -/
-theorem horizontal_operMatrix_iff {q : B} {y : Fin 2 → B} :
-    D ∘ y + operMatrix q *ᵥ y = 0 ↔ y 0 = -D (y 1) ∧ operOperator D q (y 1) = 0 := by
-  simp only [funext_iff, Fin.forall_fin_two, operOperator_apply, Pi.add_apply,
-    Function.comp_apply, Pi.zero_apply, mulVec, dotProduct, Fin.sum_univ_two,
-    operMatrix_apply_zero_zero, operMatrix_apply_zero_one, operMatrix_apply_one_zero,
-    operMatrix_apply_one_one, zero_mul, zero_add, one_mul, add_zero]
-  constructor
-  · rintro ⟨h0, h1⟩
-    have h : y 0 = -D (y 1) := by linear_combination h1
-    rw [h, map_neg] at h0
-    exact ⟨h, by linear_combination -h0⟩
-  · rintro ⟨h, h'⟩
-    rw [h, map_neg]
-    exact ⟨by linear_combination -h', by ring⟩
-
-end Operator
 
 end TauCeti.ProjectiveGeneralLinear

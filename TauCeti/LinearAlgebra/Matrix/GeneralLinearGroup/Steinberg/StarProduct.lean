@@ -52,8 +52,12 @@ indices with `{u, v}`.
 * `TauCeti.steinbergSymbol_mul_left`, `TauCeti.steinbergSymbol_mul_right`,
   `TauCeti.steinbergSymbol_inv`: the Steinberg symbol is bimultiplicative for pairwise commuting
   units, and `{u, v}⁻¹ = {v, u}`.
+* `TauCeti.steinbergSymbol_neg_self`, `TauCeti.steinbergSymbol_self`: `{u, -u} = 1` and
+  `{u, u} = {u, -1}`, over any ring.
 * `TauCeti.SteinbergGroup.commutatorElement_h_h_eq_steinbergSymbol`: for pairwise distinct
   `i, j, k` and commuting units `u` and `v`, `⁅h_{ij}(u), h_{ik}(v)⁆ = {u, v}`.
+* `TauCeti.SteinbergGroup.h_mul_h_eq_steinbergSymbol_mul_h`:
+  `h_{ik}(u) h_{kj}(u) = {u, u} h_{ij}(u)` for pairwise distinct `i, j, k`.
 
 ## References
 
@@ -343,6 +347,31 @@ theorem steinbergSymbol_mul_right {u v₁ v₂ : Rˣ} (h₁₂ : Commute v₁ v�
   rw [← inv_inv (steinbergSymbol u (v₁ * v₂) _), steinbergSymbol_inv,
     steinbergSymbol_mul_left h₁₂ h₁.symm h₂.symm, mul_inv, steinbergSymbol_inv, steinbergSymbol_inv]
 
+/-- The Steinberg symbol `{-u, u}` is trivial, over any ring. -/
+@[simp]
+theorem steinbergSymbol_neg_self_left (u : Rˣ) :
+    steinbergSymbol (-u) u (Commute.refl u).neg_left = 1 := by
+  have h₁ : steinbergSymbol (-u) u⁻¹ (Commute.refl u).inv_right.neg_left = 1 := Subtype.ext <|
+    (coe_steinbergSymbol_eq_commutatorElement_h _).trans <|
+      IndexedSteinbergGroup.commutatorElement_h_neg_h_inv _ _ (by decide) u
+  have h₂ := steinbergSymbol_mul_right (Commute.refl u).inv_left
+    (Commute.refl u).inv_right.neg_left (Commute.refl u).neg_left
+  simpa [h₁] using h₂.symm
+
+/-- The Steinberg symbol `{u, -u}` is trivial, over any ring. -/
+@[simp]
+theorem steinbergSymbol_neg_self (u : Rˣ) :
+    steinbergSymbol u (-u) (Commute.refl u).neg_right = 1 := by
+  rw [← steinbergSymbol_inv (Commute.refl u).neg_left, steinbergSymbol_neg_self_left, inv_one]
+
+/-- The Steinberg symbol satisfies `{u, u} = {u, -1}`, over any ring. -/
+theorem steinbergSymbol_self (u : Rˣ) :
+    steinbergSymbol u u (Commute.refl u) = steinbergSymbol u (-1) (Commute.neg_one_right u) := by
+  have h := steinbergSymbol_mul_left (Commute.neg_one_left u) (Commute.neg_one_left u)
+    (Commute.refl u)
+  simp only [neg_one_mul, steinbergSymbol_neg_self_left] at h
+  rw [eq_inv_of_mul_eq_one_right h.symm, steinbergSymbol_inv]
+
 /-- The Steinberg symbol `{-1, -1}` squares to `1`, over any ring. -/
 @[simp]
 theorem steinbergSymbol_neg_one_neg_one_sq :
@@ -413,6 +442,19 @@ theorem commutatorElement_h_h_eq_steinbergSymbol {i j k : ℕ} (hij : i ≠ j) (
         AlgebraicK2.coe_starProduct_eq_commutatorElement _ hu hv
     _ = (steinbergSymbol u v huv : SteinbergGroup R) :=
         (coe_steinbergSymbol_eq_commutatorElement_h _).symm
+
+/-- The product `h_{ik}(u) h_{kj}(u)`, for pairwise distinct `i, j, k`, is `{u, u} h_{ij}(u)`. In
+the other order the product is exactly `h_{ij}(u)`
+(`TauCeti.IndexedSteinbergGroup.h_mul_h_of_ne`). -/
+theorem h_mul_h_eq_steinbergSymbol_mul_h {i j k : ℕ} (hij : i ≠ j) (hik : i ≠ k) (hkj : k ≠ j)
+    (u : Rˣ) : h hik u * h hkj u =
+      (steinbergSymbol u u (Commute.refl u) : SteinbergGroup R) * h hij u := by
+  have hz := (AlgebraicK2.commute_coe (steinbergSymbol u u (Commute.refl u)) (h hik.symm u)⁻¹).eq
+  rw [← commutatorElement_h_h_eq_steinbergSymbol hkj hik.symm hij.symm] at hz ⊢
+  rw [← h_mul_h_of_ne hij hik hkj, h_symm hik.symm hkj hij]
+  calc _ = (h hik.symm u)⁻¹ * ⁅h hkj u, h hik.symm u⁆ * (h hik.symm u * h hkj u *
+        (h hik.symm u)⁻¹) := by rw [commutatorElement_def]; group
+    _ = _ := by rw [← hz]; group
 
 end SteinbergGroup
 

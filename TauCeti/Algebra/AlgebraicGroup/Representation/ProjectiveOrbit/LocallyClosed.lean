@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.ClosedPoints
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Translation
-public import TauCeti.Topology.Algebra.MulAction.Orbit
+public import TauCeti.Topology.Algebra.MulAction.Orbit.Basic
 
 /-!
 # Projective orbit images are locally closed

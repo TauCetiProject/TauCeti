@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Center
 public import Mathlib.CategoryTheory.Monoidal.Linear
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.CategoryTheory.Monoidal.Biproduct
+public import TauCeti.CategoryTheory.Monoidal.Center.Basic
 public import TauCeti.CategoryTheory.Monoidal.Preadditive
 
 /-!
@@ -43,9 +43,8 @@ biproduct there. Since the forgetful functor is additive, it preserves these bip
   monoidal preadditive (resp. `R`-linear) category is preadditive (resp. `R`-linear), with the
   operations computed by `CategoryTheory.Center.add_f`, `CategoryTheory.Center.smul_f` and their
   relatives;
-* `CategoryTheory.Center.instFaithfulForget`, `CategoryTheory.Center.instAdditiveForget` and
-  `CategoryTheory.Center.instLinearForget`: the forgetful functor is faithful, additive and
-  linear;
+* `CategoryTheory.Center.instAdditiveForget` and `CategoryTheory.Center.instLinearForget`: the
+  forgetful functor is additive and linear;
 * `CategoryTheory.Center.instMonoidalPreadditive` and `CategoryTheory.Center.instMonoidalLinear`:
   the centre is monoidal preadditive (resp. monoidal `R`-linear);
 * `CategoryTheory.HalfBraiding.biproduct`: the half-braiding on a finite biproduct of objects
@@ -110,11 +109,6 @@ end HalfBraiding
 namespace Center
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
-
-/-- The forgetful functor from the centre is faithful: a morphism of the centre is determined by
-its underlying morphism. -/
-instance instFaithfulForget : (forget C).Faithful where
-  map_injective h := ext _ _ h
 
 section Preadditive
 
