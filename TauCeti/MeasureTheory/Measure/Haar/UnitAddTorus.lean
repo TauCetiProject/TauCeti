@@ -38,6 +38,10 @@ those results can be read for `volume`.
   `TauCeti.UnitAddCircle.measurePreserving_equivIoc`: the covering map restricted to the
   fundamental domain `[0, 1]`, and its inverse reading a point of the circle in `(0, 1]`,
   identify Lebesgue measure on `[0, 1]` with the Haar probability measure.
+* `UnitAddCircle.halfBit_add_half` and
+  `TauCeti.UnitAddCircle.volume_halfBit_preimage_singleton`: the half-period bit
+  `UnitAddCircle.halfBit` of the unit circle is flipped by translation by half a period, and is a
+  fair bit.
 * `open scoped TauCeti.UnitAddTorus.Haar` makes the Haar probability measure the volume on the
   unit circle, as in Mathlib's own proofs, so that results such as
   `UnitAddTorus.orthonormal_mFourier` apply to `volume` directly;
@@ -186,6 +190,79 @@ theorem measurePreserving_coe_pi_Icc :
   exact measurePreserving_pi _ _ fun _ ↦ UnitAddCircle.measurePreserving_coe_Icc
 
 end UnitAddTorus
+
+/-! ### The half-period bit
+
+The half-period bit of a point of the unit circle records in which half of `[0, 1)` its
+representative lies. Under the Haar probability measure it is a fair bit, and translation by half a
+period flips it. -/
+
+namespace UnitAddCircle
+
+/-- The half-period bit of a point of the unit circle `ℝ / ℤ`: `true` exactly when its
+representative in `[0, 1)` lies in `[0, 1/2)`. -/
+noncomputable def _root_.UnitAddCircle.halfBit (t : UnitAddCircle) : Bool :=
+  decide ((AddCircle.equivIco 1 0 t).val < 2⁻¹)
+
+/-- The half-period bit is `true` exactly when the representative in `[0, 1)` lies below `1/2`. -/
+theorem _root_.UnitAddCircle.halfBit_eq_true_iff (t : UnitAddCircle) :
+    t.halfBit = true ↔ (AddCircle.equivIco 1 0 t).val < 2⁻¹ := by
+  rw [UnitAddCircle.halfBit, decide_eq_true_iff]
+
+/-- The half-period bit of the image of a point of `[0, 1)` records whether it lies below `1/2`. -/
+theorem halfBit_coe_of_mem_Ico {x : ℝ} (hx : x ∈ Ico (0 : ℝ) 1) :
+    UnitAddCircle.halfBit x = decide (x < 2⁻¹) := by
+  rw [UnitAddCircle.halfBit, AddCircle.equivIco_coe_of_mem (by simpa using hx)]
+
+/-- The half-period bit is measurable. -/
+theorem measurable_halfBit : Measurable UnitAddCircle.halfBit := by
+  refine measurable_to_bool ?_
+  have hm : Measurable fun t : UnitAddCircle ↦ (AddCircle.equivIco 1 0 t : ℝ) :=
+    measurable_subtypeVal.comp (AddCircle.measurableEquivIco 1 0).measurable
+  simpa [Set.preimage, UnitAddCircle.halfBit_eq_true_iff] using
+    measurableSet_lt hm measurable_const
+
+/-- Translation by half a period flips the half-period bit. -/
+@[simp]
+theorem _root_.UnitAddCircle.halfBit_add_half (t : UnitAddCircle) :
+    (t + ((2⁻¹ : ℝ) : UnitAddCircle)).halfBit = !t.halfBit := by
+  set x : ℝ := (AddCircle.equivIco 1 0 t).val with hx
+  have hmem : x ∈ Ico (0 : ℝ) 1 := by simpa using (AddCircle.equivIco 1 0 t).property
+  have ht : t = (x : UnitAddCircle) := by simp [hx]
+  rw [ht, halfBit_coe_of_mem_Ico hmem, ← AddCircle.coe_add]
+  rcases lt_or_ge x (2⁻¹) with hlt | hge
+  · rw [halfBit_coe_of_mem_Ico ⟨by linarith [hmem.1], by linarith⟩]
+    simp [hlt, not_lt.mpr (by linarith [hmem.1] : 2⁻¹ ≤ x + 2⁻¹)]
+  · have hcoe : ((x + 2⁻¹ : ℝ) : UnitAddCircle) = ((x - 2⁻¹ : ℝ) : UnitAddCircle) := by
+      rw [← AddCircle.coe_add_period (1 : ℝ) (x - 2⁻¹)]
+      ring_nf
+    rw [hcoe, halfBit_coe_of_mem_Ico ⟨by linarith, by linarith [hmem.2]⟩]
+    simp [not_lt.mpr hge, (by linarith [hmem.2] : x - 2⁻¹ < 2⁻¹)]
+
+/-- The half-period bit is a fair bit for the Haar probability measure on the unit circle. -/
+theorem volume_halfBit_preimage_singleton (b : Bool) :
+    volume (UnitAddCircle.halfBit ⁻¹' {b}) = 2⁻¹ := by
+  have hflip (b : Bool) :
+      volume (UnitAddCircle.halfBit ⁻¹' {b}) = volume (UnitAddCircle.halfBit ⁻¹' {!b}) := by
+    rw [← measure_preimage_add_right volume ((2⁻¹ : ℝ) : UnitAddCircle)
+      (UnitAddCircle.halfBit ⁻¹' {!b})]
+    congr 1
+    ext t
+    simp
+  have hsum := sum_measure_preimage_singleton (μ := volume) (f := UnitAddCircle.halfBit)
+    Finset.univ fun b _ ↦ measurable_halfBit (measurableSet_singleton b)
+  rw [Fintype.sum_bool, Finset.coe_univ, preimage_univ, measure_univ] at hsum
+  have htrue : volume (UnitAddCircle.halfBit ⁻¹' {true}) = 2⁻¹ := by
+    refine ENNReal.eq_inv_of_mul_eq_one_left ?_
+    rw [mul_two]
+    nth_rw 2 [hflip true]
+    exact hsum
+  cases b
+  · rw [hflip false]
+    exact htrue
+  · exact htrue
+
+end UnitAddCircle
 
 /-! ### The Haar probability measure as the volume
 

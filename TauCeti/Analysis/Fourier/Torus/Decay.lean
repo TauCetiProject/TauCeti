@@ -15,6 +15,7 @@ import TauCeti.Algebra.Module.ZLattice.Summable
 import TauCeti.Basic.Complex.BigOperators
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Fourier.Monomial
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Analysis.Normed.Group.Pi
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
@@ -64,6 +65,8 @@ functions are dense, the uniqueness part of the Schwartz kernel theorem.
 ## Main results
 
 * `UnitAddTorus.mFourierCoeff_comp_add`: the coefficients of a translate.
+* `TauCeti.UnitAddTorus.mFourierCoeff_eq_zero_of_ae_add_eq_smul`: a function multiplied by a
+  scalar under a translation has no frequencies whose character takes another value there.
 * `TauCeti.UnitAddTorus.mFourierCoeff_eq_smul_of_hasDerivAt`: the coefficients of a directional
   derivative.
 * `TauCeti.UnitAddTorus.exists_continuous_comp_coe_eq_iteratedFDeriv` and
@@ -152,6 +155,21 @@ namespace TauCeti.UnitAddTorus
 open _root_.UnitAddTorus
 
 variable {d : Type*} {E : Type*} [NormedAddCommGroup E] [Fintype d] [NormedSpace ℂ E]
+
+/-- If translating `f` by `v` multiplies it almost everywhere by the scalar `a`, then every
+Fourier coefficient of `f` whose character does not take the value `a` at `v` vanishes. For
+instance, a function invariant under a translation has no frequencies whose character is
+nontrivial there, and a function changing sign under it has none whose character is trivial
+there. -/
+theorem mFourierCoeff_eq_zero_of_ae_add_eq_smul {f : UnitAddTorus d → E} {v : UnitAddTorus d}
+    {a : ℂ} (hf : ∀ᵐ z ∂volume, f (z + v) = a • f z) {n : d → ℤ} (ha : mFourier n v ≠ a) :
+    mFourierCoeff f n = 0 := by
+  have h := mFourierCoeff_comp_add f v n
+  have hsmul : mFourierCoeff (fun z ↦ f (z + v)) n = a • mFourierCoeff f n := by
+    rw [← mFourierCoeff_smul, mFourierCoeff_eq_integral_volume, mFourierCoeff_eq_integral_volume]
+    exact integral_congr_ae (hf.mono fun z hz ↦ by simp only [hz, Pi.smul_apply])
+  rw [hsmul, ← sub_eq_zero, ← sub_smul] at h
+  exact (smul_eq_zero.mp h).resolve_left (sub_ne_zero.mpr ha.symm)
 
 /-- The Fourier coefficients of `f` are bounded by any bound for `f`. -/
 theorem norm_mFourierCoeff_le {f : UnitAddTorus d → E} {M : ℝ} (hM : ∀ z, ‖f z‖ ≤ M)
