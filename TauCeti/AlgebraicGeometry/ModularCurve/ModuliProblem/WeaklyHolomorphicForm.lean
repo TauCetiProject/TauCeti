@@ -54,6 +54,9 @@ and replacing `η` by `u • η` for a unit `u` multiplies it by `u⁻ᵏ` (`coe
 * `ModuliProblem.weaklyHolomorphicForms.universalEquiv_comap` and
   `ModuliProblem.weaklyHolomorphicForms.universalEquiv_baseChange`: compatibility of
   `universalEquiv` with morphisms of moduli problems and with extension of scalars.
+* `ModuliProblem.weaklyHolomorphicForms.baseChange_id_apply` and
+  `ModuliProblem.weaklyHolomorphicForms.baseChange_comp_apply`: extension of scalars is functorial
+  in the base ring.
 * `ModuliProblem.weaklyHolomorphicForms.coefficient_units_smul` and
   `ModuliProblem.weaklyHolomorphicForms.coefficient_map`: the coefficient has weight `-k` in the
   differential and commutes with base change.
@@ -247,6 +250,45 @@ theorem baseChange_apply (F : P.weaklyHolomorphicForms k) (X : EllObj (Spec (.of
     (baseChange φ F) X α =
       EllObj.mapDifferentialPowerSections φ X k (F ((EllObj.map _).obj X) α) :=
   (rfl)
+
+/-- The value of a form on `(E/S, α)` does not change when the structure morphism of `S` is replaced
+by an equal one. -/
+private theorem apply_map_eqToHom (F : P.weaklyHolomorphicForms k) (X : EllObj (Spec (.of R)))
+    {s : X.base ⟶ Spec (.of R)} (hs : s = X.structureMap) (α : P.obj (op X)) :
+    F ⟨X.base, s, X.curve⟩ (P.map (eqToHom (by rw [hs])).op α) = F X α := by
+  subst hs
+  simp
+
+/-- **Extension of scalars along the identity of `R` is the identity**: the two forms agree after
+the identification of level structures on `E/S` along the equality `EllObj.map_id_obj`. -/
+theorem baseChange_id_apply (F : P.weaklyHolomorphicForms k) (X : EllObj (Spec (.of R)))
+    (α : P.obj (op X)) :
+    baseChange (RingHom.id R) F X (P.map (eqToHom (by
+      rw [CommRingCat.ofHom_id, Spec.map_id, EllObj.map_id_obj])).op α) = F X α := by
+  rw [baseChange_apply, EllObj.mapDifferentialPowerSections_apply]
+  -- `EllObj.map p` sends `(E/S)` to `⟨X.base, X.structureMap ≫ p, X.curve⟩` by definition
+  exact apply_map_eqToHom F X
+    (s := X.structureMap ≫ Spec.map (CommRingCat.ofHom (RingHom.id R))) (by simp) α
+
+/-- **Extension of scalars along a composite** `ψ ∘ φ` is extension along `φ` and then along `ψ`:
+the two forms agree after the identification of level structures on `E/S` along the equality
+`EllObj.map_comp_obj`. -/
+theorem baseChange_comp_apply {R'' : Type u} [CommRing R''] (ψ : R' →+* R'')
+    (F : P.weaklyHolomorphicForms k) (X : EllObj (Spec (.of R'')))
+    (α : P.obj (op ((EllObj.map (Spec.map (CommRingCat.ofHom φ))).obj
+      ((EllObj.map (Spec.map (CommRingCat.ofHom ψ))).obj X)))) :
+    baseChange (ψ.comp φ) F X (P.map (eqToHom (by
+      rw [CommRingCat.ofHom_comp, Spec.map_comp, EllObj.map_comp_obj])).op α) =
+      baseChange ψ (baseChange φ F) X α := by
+  have hs : X.structureMap ≫ Spec.map (CommRingCat.ofHom (ψ.comp φ)) =
+      (X.structureMap ≫ Spec.map (CommRingCat.ofHom ψ)) ≫ Spec.map (CommRingCat.ofHom φ) := by
+    simp
+  rw [baseChange_apply, EllObj.mapDifferentialPowerSections_apply, baseChange_apply,
+    EllObj.mapDifferentialPowerSections_apply, baseChange_apply,
+    EllObj.mapDifferentialPowerSections_apply]
+  -- `EllObj.map p` sends `(E/S)` to `⟨X.base, X.structureMap ≫ p, X.curve⟩` by definition
+  exact apply_map_eqToHom F ((EllObj.map (Spec.map (CommRingCat.ofHom φ))).obj
+    ((EllObj.map (Spec.map (CommRingCat.ofHom ψ))).obj X)) hs α
 
 /-- Extension of scalars is natural in the moduli problem. -/
 theorem baseChange_comap (ψ : P ⟶ Q) (F : Q.weaklyHolomorphicForms k) :

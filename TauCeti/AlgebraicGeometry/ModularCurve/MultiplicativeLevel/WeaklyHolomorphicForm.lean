@@ -109,30 +109,32 @@ theorem coefficient_multiplicativeLevelBaseChange
   rw [← h, Equiv.symm_apply_apply, multiplicativeLevelBaseChange_def, congr_apply,
     coefficient_comap, coefficient_baseChange]
 
-/-- The value of a form on `(E/S, α)` does not change when the structure morphism of `S` is replaced
-by an equal one. -/
-private theorem apply_symm_of_structureMap_eq
-    (F : (multiplicativeLevel (Spec (.of R)) N).weaklyHolomorphicForms k)
-    (X : EllObj (Spec (.of R))) {s : X.base ⟶ Spec (.of R)} (hs : s = X.structureMap)
+/-- Replacing the structure morphism of `S` by an equal one does not change the closed immersion
+`μ_N ↪ E[N]` of a level structure on `E/S`. -/
+private theorem map_eqToHom_multiplicativeLevelEquiv_symm {B : Scheme.{u}} (X : EllObj B)
+    {s : X.base ⟶ B} (hs : s = X.structureMap)
     (a : {a : (GroupScheme.mu X.base N).X ⟶ (X.curve.torsion N).X //
       IsMonHom a ∧ IsClosedImmersion a.left}) :
-    F ⟨X.base, s, X.curve⟩ ((multiplicativeLevelEquiv ⟨X.base, s, X.curve⟩).symm a) =
-      F X ((multiplicativeLevelEquiv X).symm a) := by
+    (multiplicativeLevel B N).map (eqToHom (by rw [hs])).op
+        ((multiplicativeLevelEquiv X).symm a) =
+      (multiplicativeLevelEquiv ⟨X.base, s, X.curve⟩).symm a := by
   subst hs
-  rfl
+  simp
 
 /-- Extension of scalars along the identity of `R` is the identity. -/
 @[simp]
 theorem multiplicativeLevelBaseChange_id :
     multiplicativeLevelBaseChange (N := N) (k := k) (RingHom.id R) = LinearMap.id := by
   ext F X α
-  rw [multiplicativeLevelBaseChange_apply, EllObj.mapDifferentialPowerSections_apply]
-  -- `EllObj.map p` sends `(E/S)` to `⟨X.base, X.structureMap ≫ p, X.curve⟩` by definition. The
-  -- types of `α` and of the sections depend on this object, so its structure morphism cannot be
-  -- rewritten in place.
-  exact (apply_symm_of_structureMap_eq F X
-    (s := X.structureMap ≫ Spec.map (CommRingCat.ofHom (RingHom.id R))) (by simp) _).trans
-      (congrArg (F X) (Equiv.symm_apply_apply _ α))
+  have h := baseChange_id_apply F X
+    ((multiplicativeLevelEquiv X).symm (multiplicativeLevelEquiv X α))
+  rw [baseChange_apply] at h
+  rw [multiplicativeLevelBaseChange_apply, LinearMap.id_apply]
+  -- `EllObj.map p` sends `(E/S)` to `⟨X.base, X.structureMap ≫ p, X.curve⟩` by definition
+  exact (congrArg (fun β ↦ EllObj.mapDifferentialPowerSections _ X k (F _ β))
+    (map_eqToHom_multiplicativeLevelEquiv_symm X
+      (s := X.structureMap ≫ Spec.map (CommRingCat.ofHom (RingHom.id R))) (by simp) _).symm).trans
+        (h.trans (congrArg (F X) (Equiv.symm_apply_apply _ α)))
 
 /-- Extension of scalars along a composite `ψ ∘ φ` is extension along `φ` and then along `ψ`. -/
 theorem multiplicativeLevelBaseChange_comp {R'' : Type u} [CommRing R''] (ψ : R' →+* R'')
@@ -147,14 +149,18 @@ theorem multiplicativeLevelBaseChange_comp {R'' : Type u} [CommRing R''] (ψ : R
     rw [CommRingCat.ofHom_comp, Spec.map_comp]
     -- `X''.structureMap` is the composite bracketed to the left, by `EllObj.map_obj_structureMap`
     exact (Category.assoc _ _ _).symm
-  rw [multiplicativeLevelBaseChange_apply, EllObj.mapDifferentialPowerSections_apply,
-    multiplicativeLevelBaseChange_apply, EllObj.mapDifferentialPowerSections_apply,
-    multiplicativeLevelBaseChange_apply, EllObj.mapDifferentialPowerSections_apply]
-  -- as in `multiplicativeLevelBaseChange_id`, `X` over `R` through `ψ.comp φ` is by definition
-  -- `X''` with another structure morphism, equal to that of `X''` by `hs`
-  exact (apply_symm_of_structureMap_eq F X'' hs _).trans
-    (congrArg (fun a ↦ F X'' ((multiplicativeLevelEquiv X'').symm a))
-      (Equiv.apply_symm_apply (multiplicativeLevelEquiv X') _).symm)
+  have h := baseChange_comp_apply φ ψ F X
+    ((multiplicativeLevelEquiv X'').symm (multiplicativeLevelEquiv X α))
+  rw [baseChange_apply, baseChange_apply, baseChange_apply] at h
+  rw [multiplicativeLevelBaseChange_apply, multiplicativeLevelBaseChange_apply,
+    multiplicativeLevelBaseChange_apply]
+  -- `EllObj.map p` sends `(E/S)` to `⟨X.base, X.structureMap ≫ p, X.curve⟩` by definition
+  exact (congrArg (fun β ↦ EllObj.mapDifferentialPowerSections _ X k (F _ β))
+    (map_eqToHom_multiplicativeLevelEquiv_symm X'' hs _).symm).trans
+      (h.trans (congrArg (fun a ↦ EllObj.mapDifferentialPowerSections ψ X k
+        (EllObj.mapDifferentialPowerSections φ X' k
+          (F X'' ((multiplicativeLevelEquiv X'').symm a))))
+            (Equiv.apply_symm_apply (multiplicativeLevelEquiv X') _).symm))
 
 /-- **Extension of scalars is pullback of sections.** Let `U` and `U'` represent the multiplicative
 level problems over `R` and over `R'`. The section attached to the extension of scalars of a form
