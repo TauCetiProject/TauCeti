@@ -18,6 +18,7 @@ import Mathlib.CategoryTheory.Sites.LocallyBijective
 import TauCeti.Algebra.Homology.Single.Kernel
 import Mathlib.Topology.Homotopy.TopCat.ZerothHomotopy
 import TauCeti.Topology.Sheaves.Exact
+import TauCeti.Topology.Homotopy.LocallyContractible
 
 /-!
 # Local exactness of singular cochain sheaves
@@ -38,7 +39,7 @@ The degree-zero comparison is adapted from
 
 public section
 
-open CategoryTheory Filter Limits Opposite Set TopologicalSpace
+open CategoryTheory Limits Opposite TopologicalSpace
 
 universe u v
 
@@ -220,19 +221,6 @@ theorem quasiIsoAt_zero_constantToSingularCochainSheafComplex
       augmentedSingularZeroCochains_sheaf_exact X R k M
   · exact singularCochainPresheafAugmentation_sheaf_mono X R k M
 
-/-- A nullhomotopic neighborhood inclusion puts that neighborhood in the path component of its
-center in the larger open set. -/
-private theorem locallyPathConnectedSpace_of_locallyContractible {Y : Type*} [TopologicalSpace Y]
-    (hY : LocallyContractibleSpace Y) : LocallyPathConnectedSpace Y := by
-  apply locallyPathConnectedSpace_iff_pathComponentIn_mem_nhds.mpr
-  intro x U hU hxU
-  obtain ⟨V, hVU, hV, z, ⟨H⟩⟩ := hY x U (hU.mem_nhds hxU)
-  refine mem_of_superset hV ?_
-  intro y hy
-  have hxV : x ∈ V := mem_of_mem_nhds hV
-  apply (joinedIn_iff_joined (hVU hxV) (hVU hy)).2
-  exact ⟨(H.evalAt ⟨x, hxV⟩).trans (H.evalAt ⟨y, hy⟩).symm⟩
-
 end TopCat
 
 namespace TopCat
@@ -245,7 +233,7 @@ quasi-isomorphism. -/
 theorem constantToSingularCochainSheafComplex_quasiIso_of_locallyContractible
     (hX : LocallyContractibleSpace X) :
     QuasiIso (X.constantToSingularCochainSheafComplex R k M) := by
-  let : LocallyPathConnectedSpace X := locallyPathConnectedSpace_of_locallyContractible hX
+  let : LocallyPathConnectedSpace X := hX.locallyPathConnectedSpace
   refine ⟨fun n ↦ ?_⟩
   cases n with
   | zero => exact X.quasiIsoAt_zero_constantToSingularCochainSheafComplex R k M
