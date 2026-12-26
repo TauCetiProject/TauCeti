@@ -13,6 +13,8 @@ public import TauCeti.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Module.Multilinear.Basic
 import Mathlib.Data.Fin.Tuple.Reflection
 import Mathlib.LinearAlgebra.Multilinear.Basis
+import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
+import TauCeti.Analysis.InnerProductSpace.Gram.Pair
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 import TauCeti.Analysis.InnerProductSpace.Parseval
 import TauCeti.Data.Fin.VecNotation
@@ -855,21 +857,28 @@ theorem constantCurvature_apply_self (u v : V) :
     real_inner_comm v u]
   ring
 
-/-- On a linearly independent pair the constant-curvature tensor is positive: its value is the
-determinant of the Gram matrix of the pair. -/
-theorem constantCurvature_apply_self_pos {u v : V} (h : LinearIndependent ℝ ![u, v]) :
-    0 < constantCurvature V ![u, v, u, v] := by
-  have := (Matrix.posDef_gram_of_linearIndependent h).det_pos
-  rw [Matrix.det_fin_two] at this
-  simpa [Matrix.gram_apply] using this
+/-- The sectional evaluation of the unit constant-curvature tensor is the Gram determinant. -/
+theorem constantCurvature_apply_self_eq_det_gram (u v : V) :
+    constantCurvature V ![u, v, u, v] = (Matrix.gram ℝ ![u, v]).det := by
+  rw [constantCurvature_apply, Matrix.det_gram_fin_two]
+
+/-- The unit constant-curvature tensor has sectional value one on every orthonormal pair. -/
+theorem _root_.Orthonormal.constantCurvature_apply_self_eq_one
+    {u v : V} (h : Orthonormal ℝ ![u, v]) :
+    constantCurvature V ![u, v, u, v] = 1 := by
+  rw [constantCurvature_apply_self_eq_det_gram, Matrix.gram_eq_one_iff_orthonormal.mpr h,
+    Matrix.det_one]
 
 /-- The constant-curvature tensor is positive on `(u, v, u, v)` exactly when `u` and `v` are
 linearly independent. -/
 theorem constantCurvature_apply_self_pos_iff {u v : V} :
     0 < constantCurvature V ![u, v, u, v] ↔ LinearIndependent ℝ ![u, v] := by
-  refine ⟨fun h ↦ Matrix.linearIndependent_of_det_gram_ne_zero ?_, constantCurvature_apply_self_pos⟩
-  rw [Matrix.det_fin_two]
-  simpa [Matrix.gram_apply] using h.ne'
+  rw [constantCurvature_apply_self_eq_det_gram, Matrix.det_gram_pos_iff]
+
+/-- On a linearly independent pair the constant-curvature tensor is positive. -/
+theorem constantCurvature_apply_self_pos {u v : V} (h : LinearIndependent ℝ ![u, v]) :
+    0 < constantCurvature V ![u, v, u, v] :=
+  constantCurvature_apply_self_pos_iff.mpr h
 
 /-- A linear isometry pulls the constant-curvature tensor back to the constant-curvature
 tensor. -/

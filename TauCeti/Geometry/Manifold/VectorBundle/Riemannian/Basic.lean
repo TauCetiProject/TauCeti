@@ -48,6 +48,7 @@ section.
   fibrewise inner products of regular maps are regular on a normed parameter space.
 * `TauCeti.contDiffAt_sum_inner_tangent_smul`: the corresponding result for tangent vectors
   along a map, using the Riemannian fibre norm.
+* `ContMDiff.inner_tangent`: the inner product of two `C^n` tangent sections is `C^n`.
 -/
 
 public section
@@ -234,6 +235,13 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M] {n : ℕ∞ω}
   [RiemannianBundle (TangentSpace I : M → Type _)]
   [IsContMDiffRiemannianBundle I n E (TangentSpace I : M → Type _)]
+
+/-- The fibrewise inner product of two `C^n` tangent sections is `C^n`. -/
+theorem _root_.ContMDiff.inner_tangent {U V : Π y : M, TangentSpace I y}
+    (hU : CMDiff n (T% U)) (hV : CMDiff n (T% V)) :
+    ContMDiff I 𝓘(ℝ) n (fun y ↦ inner ℝ (U y) (V y)) :=
+  ContMDiff.inner_bundle (IB := I) (F := E) (E := (TangentSpace I : M → Type _))
+    (b := fun y : M ↦ y) hU hV
 
 /-- A sum of fixed vectors weighted by inner products of regular tangent vectors along the
 same map is regular at the parameter point. -/
