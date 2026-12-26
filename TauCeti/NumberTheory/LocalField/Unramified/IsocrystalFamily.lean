@@ -219,8 +219,9 @@ theorem coefficientEquiv_frobenius
       (geometricPoint E).obj)) :
       geometricPointResidueEquiv E (ghostComponent 0 (RamifiedWittVector.frobenius s)) =
         geometricPointResidueEquiv E (ghostComponent 0 s) ^ Nat.card 𝓀[E] := by
-    rw [ghostComponent_zero, ghostComponent_zero, coeff_zero_frobenius, map_add, map_mul, map_pow,
-      AlgEquiv.commutes, (isStrictLift_geometricPoint π).algebraMap_eq_zero, zero_mul, add_zero]
+    have hπ := (isStrictLift_geometricPoint π).algebraMap_eq_zero
+    rw [← (geometricPointResidueEquiv E).commutes, map_eq_zero_iff _ (AlgEquiv.injective _)] at hπ
+    rw [ghostComponent_zero, ghostComponent_zero, coeff_frobenius_of_algebraMap_eq_zero hπ, map_pow]
   exact IsStrictLift.tensorEquiv_frobenius _ hσ x
 
 end MaxUnramifiedCompletion

@@ -184,13 +184,13 @@ noncomputable def symm {P Q : FrobeniusTorsor H σ} (φ : SemilinearHom (AlgHom.
     SemilinearHom (AlgHom.id k L) Q P :=
   let e := AlgEquiv.ofBijective φ.toAlgHom φ.bijective
   let ψ := ComoduleAlgebra.toComoduleHom φ.toAlgHom φ.coact_map
-  have hψ : ψ.toLinearMap = e.toLinearMap :=
-    LinearMap.ext (ComoduleAlgebra.toComoduleHom_apply φ.toAlgHom φ.coact_map)
+  have hψe : ⇑ψ = e := funext (ComoduleAlgebra.toComoduleHom_apply φ.toAlgHom φ.coact_map)
+  have hψ : Function.Bijective ψ := hψe ▸ e.bijective
   { toAlgHom := e.symm.toAlgHom
     map_algebraMap l := e.symm_apply_eq.2 (φ.map_algebraMap l).symm
     coact_map := ComoduleAlgebra.coact_apply_of_toLinearMap_eq
-      (f := ⟨e.symm.toLinearMap, ψ.map_coact_of_comp_eq_id
-        (hψ ▸ LinearMap.ext e.symm_apply_apply) (hψ ▸ LinearMap.ext e.apply_symm_apply)⟩) rfl
+      (f := ψ.inverse hψ) <| LinearMap.ext fun a ↦ e.eq_symm_apply.2 <|
+        (congrFun hψe _).symm.trans (ψ.apply_inverse_apply hψ a)
     map_frob a := by
       obtain ⟨a, rfl⟩ := e.surjective a
       refine e.symm_apply_eq.2 ((φ.map_frob a).symm.trans ?_)
