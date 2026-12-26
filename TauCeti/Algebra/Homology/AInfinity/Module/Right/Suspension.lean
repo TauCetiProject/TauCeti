@@ -289,7 +289,7 @@ theorem apply_algebra_splice_of_mem
     rw [ReducedTensorWords.splice_zero_length, map_zero, TensorProduct.tmul_zero, map_zero]
     rw [MultilinearMap.evalNat_def, MultilinearMap.map_coord_zero _
       (⟨p, by omega⟩ : Fin (p + 1 + (n - p - 0))), smul_zero, smul_zero]
-    simp [replaceBlock_self, MultilinearMap.evalNat_def, AA.m_zero]
+    simp [replaceBlock_self, AA.m_zero]
   obtain ⟨t, rfl⟩ : ∃ t, n = p + s + t := ⟨n - p - s, by omega⟩
   have ht : p + s + t - p - s = t := by omega
   -- Pull the Koszul twists of the `p` letters before the block out of the splice as one sign.

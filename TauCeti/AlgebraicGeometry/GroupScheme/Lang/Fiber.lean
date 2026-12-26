@@ -100,7 +100,8 @@ theorem rationalPointsNorm_comp {H : CommGrp (Over (Spec (.of k)))} (φ : G ⟶ 
   have : Epi (toUnit (Over.mk (Spec.algebraMap k E))) := Over.epi_of_epi_left _
   have h : (frobeniusNorm k a ha G (Module.finrank k E)).hom.hom.hom ≫ φ.hom.hom.hom =
       φ.hom.hom.hom ≫ (frobeniusNorm k a ha H (Module.finrank k E)).hom.hom.hom :=
-    congrArg (fun f : G ⟶ H ↦ f.hom.hom.hom) (frobeniusNorm_naturality k a ha φ _)
+    by simpa only [CommGrp.comp_hom, Grp.comp_hom_hom] using
+      congrArg (fun f : G ⟶ H ↦ f.hom.hom.hom) (frobeniusNorm_naturality k a ha φ _)
   rw [← cancel_epi (toUnit (Over.mk (Spec.algebraMap k E))), toUnit_comp_rationalPointsNorm,
     Category.assoc, ← h, ← Category.assoc, ← toUnit_comp_rationalPointsNorm, Category.assoc]
 

@@ -205,9 +205,12 @@ theorem isPullback_langMap :
 /-- **Functoriality of the Lang torsor.** For a homomorphism `φ : G ⟶ H` of commutative group
 schemes over `k`, the pullback of the Lang map of `H` along `φ` becomes the trivial `ker L_H`-torsor
 after pullback along the Lang map of `G`, through the section `φ`: the square with upper map
-`(x, g) ↦ x · φ(g)` from `ker L_H × G` to `H` is cartesian. The group `ker L_G` acts on
-`ker L_H × G` through `TauCeti.GroupScheme.langKernelMap`, so the pullback of the Lang torsor of `H`
-along `φ` is the push-out of the Lang torsor of `G` along `ker L_G ⟶ ker L_H`. -/
+`(x, g) ↦ x · φ(g)` from `ker L_H × G` to `H` is cartesian.
+
+When `G` is locally of finite presentation and geometrically connected, `L_G` is an étale surjection
+(`TauCeti.GroupScheme.etale_langMap`, `TauCeti.GroupScheme.surjective_langMap`). Descent along `L_G`
+should then identify the pullback of the Lang torsor of `H` along `φ` with the push-out of the Lang
+torsor of `G` along `TauCeti.GroupScheme.langKernelMap`. This is not proved here. -/
 theorem isPullback_langMap_comp {H : CommGrp (Over (Spec (CommRingCat.of k)))} (φ : G ⟶ H) :
     IsPullback
       ((fst (langKernel k a ha H).X G.X ≫ langKernelι k a ha H) * (snd _ G.X ≫ φ.hom.hom.hom))
@@ -215,7 +218,8 @@ theorem isPullback_langMap_comp {H : CommGrp (Over (Spec (CommRingCat.of k)))} (
       ((langMap k a ha G).hom.hom.hom ≫ φ.hom.hom.hom) := by
   have h : (langMap k a ha G).hom.hom.hom ≫ φ.hom.hom.hom =
       φ.hom.hom.hom ≫ (langMap k a ha H).hom.hom.hom :=
-    congrArg (fun f : G ⟶ H ↦ f.hom.hom.hom) (langMap_naturality k a ha φ)
+    by simpa only [CommGrp.comp_hom, Grp.comp_hom_hom] using
+      congrArg (fun f : G ⟶ H ↦ f.hom.hom.hom) (langMap_naturality k a ha φ)
   rw [h]
   exact isPullback_mul_comp_of_isPullback_one _ _ (isPullback_langKernelι k a ha H) _
 
@@ -301,9 +305,16 @@ noncomputable def langKernelMap {H : CommGrp (Over (Spec (CommRingCat.of k)))} (
 @[reassoc (attr := simp)]
 theorem langKernelMap_ι {H : CommGrp (Over (Spec (CommRingCat.of k)))} (φ : G ⟶ H) :
     (langKernelMap k a ha φ).hom.hom ≫ langKernelι k a ha H =
-      langKernelι k a ha G ≫ φ.hom.hom.hom :=
-  congrArg (fun f : langKernel k a ha G ⟶ (CommGrp.forget₂Grp _).obj H ↦ f.hom.hom)
-    (kernel.lift_ι _ _ _)
+      langKernelι k a ha G ≫ φ.hom.hom.hom := by
+  have h : langKernelMap k a ha φ ≫ kernel.ι ((CommGrp.forget₂Grp _).map (langMap k a ha H)) =
+      kernel.ι ((CommGrp.forget₂Grp _).map (langMap k a ha G)) ≫ (CommGrp.forget₂Grp _).map φ :=
+    kernel.lift_ι _ _ _
+  refine (Grp.comp_hom_hom _ _).symm.trans ((congrArg
+    (fun f : langKernel k a ha G ⟶ (CommGrp.forget₂Grp _).obj H ↦ f.hom.hom) h).trans ?_)
+  simp only [Grp.comp_hom_hom, CommGrp.forget₂Grp_map_hom, langKernelι]
+  -- `rfl`: the two sides have the target `((CommGrp.forget₂Grp _).obj H).X` and `H.X`, and the
+  -- carrier of the group object `(CommGrp.forget₂Grp _).obj H` is `H.X` by definition.
+  rfl
 
 @[simp]
 theorem langKernelMap_id : langKernelMap k a ha (𝟙 G) = 𝟙 (langKernel k a ha G) :=
