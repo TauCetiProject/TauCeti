@@ -267,8 +267,9 @@ theorem comap_ofIdealSpec {R S : CommRingCat.{u}} (φ : R ⟶ S) (I : Ideal R) :
   simp only [ofIdealSpec, comap_ofIdealTop, Ideal.map_map, ← CommRingCat.hom_comp,
     ← Scheme.ΓSpecIso_inv_naturality]
 
-/-- The square of affine spectra from `s`, `r`, `h` and `e` is cartesian when `s` and `e` are
-surjective and `h` maps the kernel of `e` onto the kernel of `s`. -/
+/-- A commutative square of rings `h ≫ s = e ≫ r` induces a cartesian square of spectra
+if `s` and `e` are surjective and the image of the kernel of `e` under `h` generates the
+kernel of `s`. -/
 theorem _root_.AlgebraicGeometry.isPullback_SpecMap_of_surjective_of_map_ker_eq
     {P B R A : CommRingCat.{u}} (s : P ⟶ B) (r : R ⟶ B) (h : A ⟶ P) (e : A ⟶ R)
     (hs : Function.Surjective s.hom) (he : Function.Surjective e.hom)

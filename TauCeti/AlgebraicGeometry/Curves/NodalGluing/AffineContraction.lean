@@ -69,7 +69,8 @@ theorem pullbackSnd_branchContractionAlgHom_apply (a : A) :
     εA.pullbackSnd εB (branchContractionAlgHom εA εB a) = algebraMap R B (εA a) := by
   simp [branchContractionAlgHom]
 
-/-- The coefficient map carries the augmentation ideal onto the kernel of the second projection. -/
+/-- The image of the augmentation ideal under the coefficient map generates the kernel of
+the second projection. -/
 @[simp]
 theorem map_branchContractionAlgHom_ker :
     Ideal.map (branchContractionAlgHom εA εB : A →+* εA.pullback εB)
