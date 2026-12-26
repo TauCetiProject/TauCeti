@@ -156,12 +156,8 @@ at a place `v ∉ S` bijectively onto `GLₙ(𝒪_v)`. -/
 theorem bijOn_pointsMulEquiv_localPoints_generalLinear {v : HeightOneSpectrum R} (hv : v ∉ S) :
     Set.BijOn (GeneralLinear.pointsMulEquiv (R := K) (A := v.adicCompletion K) n)
       ((generalLinear K n S).localPoints v hv)
-      (Matrix.GeneralLinearGroup.map (n := Fin n) (v.adicCompletionIntegers K).subtype).range := by
-  refine ⟨fun g hg ↦ (mem_localPoints_generalLinear_iff hv).1 hg,
-    (GeneralLinear.pointsMulEquiv n).injective.injOn, fun M hM ↦ ?_⟩
-  refine ⟨(GeneralLinear.pointsMulEquiv n).symm M, ?_, MulEquiv.apply_symm_apply _ _⟩
-  rw [SetLike.mem_coe, mem_localPoints_generalLinear_iff, MulEquiv.apply_symm_apply]
-  exact hM
+      (Matrix.GeneralLinearGroup.map (n := Fin n) (v.adicCompletionIntegers K).subtype).range :=
+  (GeneralLinear.pointsMulEquiv n).toEquiv.bijOn fun _ ↦ (mem_localPoints_generalLinear_iff hv).symm
 
 end IntegralModel.SIntegerModel
 
@@ -251,15 +247,11 @@ noncomputable def generalLinearGroupContinuousMulEquiv :
       (AdelicPoints.generalLinearRestrictedProductContinuousMulEquiv R K _))).trans
     (.mk (restrictedProductCongrRight _ _
         (fun _ ↦ Matrix.GeneralLinearGroup.reindex _ (Fintype.equivFin ι).symm)
-        (.of_forall fun v ↦ by
+        (.of_forall fun v ↦
           -- Reindexing commutes with `GeneralLinearGroup.map`, so it preserves `GL(𝒪_v)`.
-          refine ⟨?_, (Matrix.GeneralLinearGroup.reindex _ _).injective.injOn, ?_⟩
-          · rintro _ ⟨g, rfl⟩
-            exact ⟨Matrix.GeneralLinearGroup.reindex _ (Fintype.equivFin ι).symm g, rfl⟩
-          · rintro _ ⟨g, rfl⟩
-            refine ⟨_, ⟨Matrix.GeneralLinearGroup.reindex _ (Fintype.equivFin ι) g, rfl⟩, ?_⟩
-            rw [Matrix.GeneralLinearGroup.reindex_map, ← Matrix.GeneralLinearGroup.symm_reindex,
-              MulEquiv.symm_apply_apply]))
+          (Matrix.GeneralLinearGroup.reindex _ (Fintype.equivFin ι).symm).toEquiv.bijOn'
+            (by rintro _ ⟨g, rfl⟩; exact ⟨_, (Matrix.GeneralLinearGroup.reindex_map ..).symm⟩)
+            (by rintro _ ⟨g, rfl⟩; exact ⟨_, (Matrix.GeneralLinearGroup.reindex_map ..).symm⟩)))
       (continuous_restrictedProductCongrRight _ _ _ _ fun _ ↦
         (map_continuous (Matrix.GeneralLinearGroup.reindexContinuousMulEquiv _ _)).congr
           (Matrix.GeneralLinearGroup.reindexContinuousMulEquiv_apply _))
