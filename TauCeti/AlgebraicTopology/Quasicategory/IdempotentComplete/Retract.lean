@@ -213,8 +213,7 @@ lemma splitObj_false_ne_true : splitObj.{u} false ≠ splitObj true :=
 /-- The retraction triangle lies in the walking retract shape. -/
 public lemma retractionTriangle_mem_retract :
     retractionTriangle.{u} ∈ retract.obj (op ⦋2⦌) := by
-  rw [mem_retract_iff]
-  intro i j hij hi hj
+  refine mem_retract_iff.2 fun i j hij hi hj ↦ ?_
   have key : ∀ i : Fin 3, retractionTriangle.{u}.obj i = splitObj true → i = 1 := by
     intro i hi
     fin_cases i
@@ -237,7 +236,6 @@ lemma eq_of_mem_retract {n : ℕ} {s t : ComposableArrows Split.{u} n}
   refine CategoryTheory.Functor.ext h fun i j f ↦ ?_
   obtain ⟨b, hb⟩ := exists_splitObj_eq (s.obj i)
   obtain ⟨c, hc⟩ := exists_splitObj_eq (s.obj j)
-  obtain rfl : f = homOfLE (leOfHom f) := Subsingleton.elim _ _
   cases b
   · rw [eq_idemHom_of_left hb.symm (s.map _),
       eq_idemHom_of_left (hb.symm.trans (h i)).symm (t.map _)]
@@ -246,10 +244,10 @@ lemma eq_of_mem_retract {n : ℕ} {s t : ComposableArrows Split.{u} n}
   · rw [eq_idemHom_of_right hc.symm (s.map _),
       eq_idemHom_of_right (hc.symm.trans (h j)).symm (t.map _)]
     exact key _ _
-  obtain hm | ⟨e, he⟩ := eq_idemHom_or_eq_eqToHom (s.map (homOfLE (leOfHom f)))
+  obtain hm | ⟨e, he⟩ := eq_idemHom_or_eq_eqToHom (s.map f)
   · refine absurd ?_ (mem_retract_iff.1 hs i j (leOfHom f) hb.symm hc.symm)
     exact hm
-  obtain hm | ⟨e', he'⟩ := eq_idemHom_or_eq_eqToHom (t.map (homOfLE (leOfHom f)))
+  obtain hm | ⟨e', he'⟩ := eq_idemHom_or_eq_eqToHom (t.map f)
   · refine absurd ?_ (mem_retract_iff.1 ht i j (leOfHom f) (hb.symm.trans (h i)).symm
       (hc.symm.trans (h j)).symm)
     exact hm
@@ -671,7 +669,9 @@ public lemma retract_hom_ext {Z : SSet.{u}} {f g : (retract.{u} : SSet.{u}) ⟶ 
       (retract.{u} : SSet.{u}).map (locHom s hs).op
         ⟨retractionTriangle, retractionTriangle_mem_retract⟩ :=
     Subtype.ext (map_locHom_retractionTriangle hs).symm
-  rw [e, NatTrans.naturality_apply f, NatTrans.naturality_apply g, h]
+  rw [e]
+  exact (NatTrans.naturality_apply f _ _).trans
+    ((congrArg (fun z ↦ Z.map (locHom s hs).op z) h).trans (NatTrans.naturality_apply g _ _).symm)
 
 variable {X : SSet.{u}} {σ : X _⦋2⦌} {y : X _⦋0⦌}
 
