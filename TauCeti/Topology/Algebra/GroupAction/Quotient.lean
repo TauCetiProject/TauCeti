@@ -39,7 +39,8 @@ quotient manifold is read off from a compact fundamental domain upstairs.
 ## Main results
 
 * `Topology.IsQuotientMap.orbitRelQuotientHomeomorph`: a quotient map whose fibres are the
-  orbits identifies the orbit space with its target.
+  orbits identifies the orbit space with its target. For an action by homeomorphisms the map
+  is open (`Topology.IsQuotientMap.isOpenQuotientMap_of_fibers_eq_orbits`).
 * `Topology.IsQuotientMap.quotientGroupHomeomorph`: a quotient map `G → X` whose fibres are the
   left cosets of a subgroup `H` identifies `G ⧸ H` with `X`.
 * `TauCeti.continuous_ofQuotientStabilizer` proves continuity of the orbit map descended to a
@@ -51,6 +52,8 @@ quotient manifold is read off from a compact fundamental domain upstairs.
   exactly when the section upstairs is.
 * `MulActionHom.continuous_orbitRelQuotientMap` and `AddActionHom.continuous_orbitRelQuotientMap`:
   a continuous equivariant map descends to a continuous map of orbit spaces.
+* `MulActionHom.compactSpace_orbitRelQuotient` and `AddActionHom.compactSpace_orbitRelQuotient`:
+  compactness of the orbit space passes to the target of a continuous surjective equivariant map.
 * `SubMulAction.continuous_orbitRelQuotientMap` and `SubAddAction.continuous_orbitRelQuotientMap`:
   the map `S / H → X / G` of orbit spaces induced by an `H`-invariant subset is continuous.
 * `MulActionHom.isEmbedding_orbitRelQuotientMap`: an equivariant embedding descends to an
@@ -278,6 +281,17 @@ theorem _root_.MulActionHom.continuous_orbitRelQuotientMap
     (hφ : Continuous φ) : Continuous φ.orbitRelQuotientMap :=
   isQuotientMap_quotient_mk'.continuous_iff.2 <|
     φ.orbitRelQuotientMap_comp_mk ▸ continuous_quot_mk.comp hφ
+
+/-- A continuous surjective equivariant map from an action with compact orbit space shows that the
+orbit space of the target is compact. -/
+@[to_additive /-- A continuous surjective equivariant map from an additive action with compact orbit
+space shows that the orbit space of the target is compact. -/]
+theorem _root_.MulActionHom.compactSpace_orbitRelQuotient
+    {G H X Y : Type*} [Group G] [Group H] [MulAction G X] [MulAction H Y]
+    [TopologicalSpace X] [TopologicalSpace Y] {σ : G → H} (φ : X →ₑ[σ] Y)
+    [CompactSpace (MulAction.orbitRel.Quotient G X)] (hφ : Continuous φ)
+    (hφs : Function.Surjective φ) : CompactSpace (MulAction.orbitRel.Quotient H Y) :=
+  (φ.orbitRelQuotientMap_surjective hφs).compactSpace (φ.continuous_orbitRelQuotientMap hφ)
 
 /-- The map `S / H → X / G` of orbit spaces induced by an `H`-invariant subset `S` of `X` is
 continuous. -/
@@ -818,6 +832,18 @@ theorem orbitRelQuotientHomeomorph_symm_apply (hq : IsQuotientMap q)
     (hq.orbitRelQuotientHomeomorph h).symm (q e) = Quotient.mk _ e :=
   (hq.orbitRelQuotientHomeomorph h).symm_apply_eq.2
     (hq.orbitRelQuotientHomeomorph_mk h e).symm
+
+/-- A quotient map whose fibres are the orbits of an action by homeomorphisms is open. -/
+@[to_additive isOpenQuotientMap_of_fibers_eq_addOrbits
+  /-- A quotient map whose fibres are the orbits of an additive action by homeomorphisms
+  is open. -/]
+theorem isOpenQuotientMap_of_fibers_eq_orbits [ContinuousConstSMul G E] (hq : IsQuotientMap q)
+    (h : ∀ e e', q e = q e' ↔ e ∈ MulAction.orbit G e') : IsOpenQuotientMap q := by
+  let e := hq.orbitRelQuotientHomeomorph h
+  have he : q = e ∘ Quotient.mk _ :=
+    funext fun x ↦ (hq.orbitRelQuotientHomeomorph_mk h x).symm
+  rw [he]
+  exact e.isOpenQuotientMap.comp MulAction.isOpenQuotientMap_quotientMk
 
 end Topology.IsQuotientMap
 
