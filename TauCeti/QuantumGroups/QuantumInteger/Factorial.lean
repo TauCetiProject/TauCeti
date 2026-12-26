@@ -499,6 +499,14 @@ theorem quantumDividedPower_mul_of_mul_eq_sq_smul_mul' (q : K) {r : K} {u x : A}
   simpa only [MulOpposite.op_mul, MulOpposite.op_smul, ← MulOpposite.op_pow,
     op_quantumDividedPower] using quantumDividedPower_mul_of_mul_eq_sq_smul_mul q hop n
 
+/-- A product of three divided powers is the product of the powers, divided by the product of the
+three quantum factorials. -/
+theorem quantumDividedPower_mul_mul_eq_smul (q : K) (a b c : A) (x y z : ℕ) :
+    quantumDividedPower q a x * quantumDividedPower q b y * quantumDividedPower q c z =
+      (quantumFactorial q x * quantumFactorial q y * quantumFactorial q z)⁻¹ •
+        (a ^ x * b ^ y * c ^ z) := by
+  simp only [quantumDividedPower_def, smul_mul_smul_comm, mul_inv]
+
 /-- Product of two quantum divided powers of the same element:
 `x^(a) x^(b) = [a + b choose a]_q • x^(a + b)` when `[a + b]_q! ≠ 0`. -/
 theorem quantumDividedPower_mul_quantumDividedPower {q : K} (x : A) {a b : ℕ}
