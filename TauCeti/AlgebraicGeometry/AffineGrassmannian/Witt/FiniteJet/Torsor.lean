@@ -219,8 +219,8 @@ section Subfunctor
 
 variable (h) (U : Subfunctor (perfectWittLatticeFunctor.{u} p n))
 
-/-- Changing the trivialization preserves the rigidified lattices which lie over `U`. -/
-theorem op_smul_mem_preimage_rigidifiedWittLatticeForget
+/-- A rigidified lattice lies over `U` exactly when it does after changing its trivialization. -/
+theorem op_smul_mem_preimage_rigidifiedWittLatticeForget_iff
     {A : (isPerfectFpAlgebra.{u} p).FullSubcategory} {x : RigidifiedWittLattice p h A.obj (Fin n)}
     {γ : GL (Fin n) (TruncatedWittVector p h A.obj)} :
     op γ • x ∈ (U.preimage (rigidifiedWittLatticeForget p h n)).obj A ↔
@@ -235,7 +235,7 @@ noncomputable def rigidifiedWittLatticeSMulPreimage :
       (truncatedWittGL p h n ⋙ forget GrpCat) ⟶
         (U.preimage (rigidifiedWittLatticeForget p h n)).toFunctor where
   app A := ↾fun x ↦ ⟨op (truncatedWittGLEquiv A x.2) • x.1.val,
-    (op_smul_mem_preimage_rigidifiedWittLatticeForget h U).mpr x.1.property⟩
+    (op_smul_mem_preimage_rigidifiedWittLatticeForget_iff h U).mpr x.1.property⟩
   -- On the underlying rigidified lattices this is the naturality of `rigidifiedWittLatticeSMul`.
   naturality A B f := by
     refine ConcreteCategory.hom_ext _ _ fun x ↦ Subtype.ext ?_
@@ -249,7 +249,7 @@ theorem rigidifiedWittLatticeSMulPreimage_app
     (A : (isPerfectFpAlgebra.{u} p).FullSubcategory) :
     (rigidifiedWittLatticeSMulPreimage h U).app A =
       ↾fun x ↦ ⟨op (truncatedWittGLEquiv A x.2) • x.1.val,
-        (op_smul_mem_preimage_rigidifiedWittLatticeForget h U).mpr x.1.property⟩ :=
+        (op_smul_mem_preimage_rigidifiedWittLatticeForget_iff h U).mpr x.1.property⟩ :=
   (rfl)
 
 /-- Changing the trivialization of a rigidified lattice over `U` does not change the lattice. -/

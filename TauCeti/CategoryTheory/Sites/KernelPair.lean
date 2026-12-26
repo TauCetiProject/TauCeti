@@ -8,8 +8,9 @@ module
 public import Mathlib.CategoryTheory.Limits.Shapes.KernelPair
 public import Mathlib.CategoryTheory.Sites.LocallySurjective
 public import Mathlib.CategoryTheory.Sites.Subcanonical
-import Mathlib.CategoryTheory.Limits.Types.Pullbacks
+import Mathlib.CategoryTheory.Functor.RegularEpi
 import Mathlib.CategoryTheory.Sites.EqualizerSheafCondition
+import Mathlib.CategoryTheory.Sites.Subsheaf
 
 /-!
 # Kernel pairs of covering morphisms become coequalizers of sheaves
@@ -112,36 +113,23 @@ theorem existsUnique_comp_eq_of_isKernelPair {C : Type u} [Category.{v} C]
     {J : GrothendieckTopology C} {R F G H : Cᵒᵖ ⥤ Type w} (hH : Presieve.IsSheaf J H)
     {π : F ⟶ G} [Presheaf.IsLocallySurjective J π] {p₁ p₂ : R ⟶ F} (hR : IsKernelPair π p₁ p₂)
     (φ : F ⟶ H) (hφ : p₁ ≫ φ = p₂ ≫ φ) : ∃! ψ : G ⟶ H, π ≫ ψ = φ := by
-  have hφ' (U : Cᵒᵖ) (x y : F.obj U) (hxy : π.app U x = π.app U y) : φ.app U x = φ.app U y := by
-    obtain ⟨r, rfl, rfl⟩ := Types.exists_of_isPullback (hR.map ((evaluation _ _).obj U)) x y hxy
-    exact ConcreteCategory.congr_hom (NatTrans.congr_app hφ U) r
-  -- The values of `φ` on local preimages of a section `g` of `G` glue to a section of `H`.
-  have key {U : C} (g : G.obj (op U)) :
-      ∃! h : H.obj (op U), ∀ ⦃V : C⦄ (i : V ⟶ U) (x : F.obj (op V)),
-        π.app (op V) x = G.map i.op g → H.map i.op h = φ.app (op V) x := by
-    let s : FamilyOfElements H (Presheaf.imageSieve π g).arrows :=
-      fun V i hi ↦ φ.app (op V) (Presheaf.localPreimage π g i hi)
-    have hc : s.Compatible := by
-      intro V₁ V₂ W g₁ g₂ i₁ i₂ h₁ h₂ e
-      simp only [s, ← NatTrans.naturality_apply]
-      refine hφ' _ _ _ ?_
-      rw [NatTrans.naturality_apply, NatTrans.naturality_apply, Presheaf.app_localPreimage,
-        Presheaf.app_localPreimage, ← Functor.map_comp_apply, ← Functor.map_comp_apply, ← op_comp,
-        ← op_comp, e]
-    obtain ⟨h, hh, hu⟩ := hH (Presheaf.imageSieve π g) (Presheaf.imageSieve_mem J π g) s hc
-    refine ⟨h, fun V i x hx ↦ ?_, fun h' hh' ↦ hu _ fun V i hi ↦ ?_⟩
-    · exact (hh i ⟨x, hx⟩).trans <| hφ' _ _ _ <|
-        (Presheaf.app_localPreimage π g i _).trans hx.symm
-    · exact hh' i _ (Presheaf.app_localPreimage π g i hi)
-  choose ψ hψ hu using fun U (g : G.obj (op U)) ↦ key g
-  refine ⟨{ app U := ↾(ψ U.unop), naturality := fun U V f ↦ ?_ }, ?_, fun ψ' hψ' ↦ ?_⟩
-  · refine ConcreteCategory.hom_ext _ _ fun g ↦ (hu _ _ _ fun W i x hx ↦ ?_).symm
-    simpa using hψ _ g (i ≫ f.unop) x (hx.trans (G.map_comp_apply f i.op g).symm)
-  · ext U : 2
-    refine ConcreteCategory.hom_ext _ _ fun x ↦ ?_
-    simpa using hψ _ (π.app U x) (𝟙 _) x (by simp)
-  · ext U : 2
-    refine ConcreteCategory.hom_ext _ _ fun g ↦ hu _ _ _ fun V i x hx ↦ ?_
-    rw [← NatTrans.naturality_apply, ← hx, ← hψ', NatTrans.comp_app, ConcreteCategory.comp_apply]
+  -- `φ` descends to the image of `π`, because `F` maps onto it with the same kernel pair.
+  have hR' : IsKernelPair (Subfunctor.toRange π) p₁ p₂ :=
+    IsKernelPair.cancel_right_of_mono (f₂ := (Subfunctor.range π).ι) (by rwa [Subfunctor.toRange_ι])
+  have := IsRegularEpiCategory.regularEpiOfEpi (Subfunctor.toRange π)
+  obtain ⟨χ, hχ⟩ := IsRegularEpi.exists_of_isKernelPair _ hR' φ hφ
+  -- Maps from the image to `H` extend uniquely to its sheafification in `G`, which is all of `G`.
+  let S := (Subfunctor.range π).sheafify J
+  have : IsIso S.ι := (Subfunctor.eq_top_iff_isIso _).mp <|
+    (Presheaf.isLocallySurjective_iff_range_sheafify_eq_top' J π).mp inferInstance
+  have hπ (ψ : G ⟶ H) : π ≫ ψ =
+      Subfunctor.toRange π ≫ Subfunctor.homOfLe (Subfunctor.le_sheafify J _) ≫ S.ι ≫ ψ := by
+    rw [Subfunctor.homOfLe_ι_assoc, Subfunctor.toRange_ι_assoc]
+  refine ⟨inv S.ι ≫ Subfunctor.sheafifyLift _ χ hH, ?_, fun ψ hψ ↦ ?_⟩
+  · dsimp only
+    rw [hπ, IsIso.hom_inv_id_assoc, Subfunctor.to_sheafifyLift, hχ]
+  · rw [IsIso.eq_inv_comp]
+    refine Subfunctor.to_sheafify_lift_unique _ hH _ _ ?_
+    rw [Subfunctor.to_sheafifyLift, ← cancel_epi (Subfunctor.toRange π), hχ, ← hψ, hπ]
 
 end CategoryTheory.Presieve.IsSheaf

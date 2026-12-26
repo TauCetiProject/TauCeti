@@ -32,7 +32,8 @@ maps of a diagram induce the `p`-th power map of its colimit. The zero ring is i
 * `TauCeti.isPerfectFpAlgebra.tensorProduct`, `TauCeti.isPerfectFpAlgebra.of_isPushout`: such rings
   are closed under tensor products and pushouts, and they are closed under connected colimits (an
   instance of `ObjectProperty.IsClosedUnderColimitsOfShape`).
-* `TauCeti.isPerfectFpAlgebra.of_isLocalization`: they are closed under localization.
+* `TauCeti.isPerfectFpAlgebra.pi`, `TauCeti.isPerfectFpAlgebra.of_isLocalization`: they are closed
+  under products and localization.
 * `TauCeti.uliftPerfectFpAlgebra`, `TauCeti.uliftPerfectFpAlgebraHomEquiv`: the universe lift of a
   perfect ring with `p = 0` as an object of the category, and its morphisms.
 * `TauCeti.corepresentableByUliftPerfectFpAlgebra`: a functor on the category is corepresented by
@@ -83,6 +84,13 @@ theorem isPerfectFpAlgebra.tensorProduct [Fact p.Prime] {A B C : Type u} [CommRi
   have := (algebraMap A (B ⊗[A] C)).domain_nontrivial
   have : CharP A p := hA.charP_of_nontrivial
   exact Algebra.TensorProduct.perfectRing p
+
+/-- A product of perfect rings with `p = 0` is perfect with `p = 0`. -/
+theorem isPerfectFpAlgebra.pi {κ : Type v} {B : κ → Type u} [∀ k, CommRing (B k)]
+    (hB : ∀ k, isPerfectFpAlgebra p (.of (B k))) : isPerfectFpAlgebra p (.of (∀ k, B k)) := by
+  have (k : κ) : PerfectRing (B k) p := (isPerfectFpAlgebra_iff.mp (hB k)).1
+  exact isPerfectFpAlgebra_iff.mpr
+    ⟨.pi p, funext fun k ↦ (isPerfectFpAlgebra_iff.mp (hB k)).2⟩
 
 /-- A localization of a perfect ring with `p = 0` is perfect. -/
 theorem isPerfectFpAlgebra.of_isLocalization [Fact p.Prime] {A B : Type u} [CommRing A]

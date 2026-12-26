@@ -181,8 +181,6 @@ theorem existsUnique_forall_awayNatCastBaseChange_map_eq [CharP R p] [PerfectRin
       ∀ k, Λ₀.awayNatCastBaseChange (WittVector.map (algebraMap R (B k))) = Λ k := by
   have : CharP (∀ k, B k) p :=
     charP_of_injective_algebraMap (FaithfulSMul.algebraMap_injective R (∀ k, B k)) p
-  have : PerfectRing (∀ k, B k) p :=
-    ⟨Function.Bijective.piMap fun k ↦ PerfectRing.bijective_frobenius⟩
   obtain ⟨Λ', hΛ', hunique⟩ := ProjectiveLattice.existsUnique_forall_awayNatCastBaseChange_eq
     (WittVector.bijective_pi_map (p := p) (f := Pi.evalRingHom B) Function.bijective_id) Λ
   obtain ⟨Λ₀, hΛ₀, hunique₀⟩ := existsUnique_awayNatCastBaseChange_map_eq (R := R) Λ'
@@ -283,11 +281,8 @@ theorem isSheaf_determinantWittLatticeSubfunctor (N : ℕ) :
   obtain ⟨m, B, f, hf, hB⟩ := mem_perfectFpqcTopology_iff.mp hΛ
   -- The product `P` of the `B i` is perfect, `A → P` is injective and `W(P)` is the product of the
   -- `W(B i)`.
-  have hBp (i : Fin m) := isPerfectFpAlgebra_iff.mp (B i).property
-  have (i : Fin m) : PerfectRing (B i).obj p := (hBp i).1
-  let P : (isPerfectFpAlgebra.{u} p).FullSubcategory := ⟨.of (∀ i, (B i).obj),
-    isPerfectFpAlgebra_iff.mpr ⟨⟨Function.Bijective.piMap fun i ↦ PerfectRing.bijective_frobenius⟩,
-      funext fun i ↦ (hBp i).2⟩⟩
+  let P : (isPerfectFpAlgebra.{u} p).FullSubcategory :=
+    ⟨.of (∀ i, (B i).obj), .pi fun i ↦ (B i).property⟩
   let g : A ⟶ P := ObjectProperty.homMk (CommRingCat.ofHom (RingHom.pi fun i ↦ (f i).hom.hom))
   rw [Subfunctor.mem_whiskerLeft_obj_iff]
   refine (map_mem_determinantWittLatticeSubfunctor_iff g hf.injective).mp ?_
