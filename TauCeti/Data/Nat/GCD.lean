@@ -22,6 +22,8 @@ The least common multiple of two nonzero naturals is nonzero, also as a `NeZero`
 quotient `n / gcd (m, n)` for a nonzero `n`.
 
 For divisors `m` and `d` of `n`, `d / gcd (m, d) * (n / lcm (m, d)) = n / m`.
+For divisors `m` and `n` of `k`, the cofactors `k / m` and `k / n` have gcd `k / lcm (m, n)`, so
+they are coprime when `lcm (m, n) = k`.
 
 The gcd of `m` with a square `a ^ 2` is `g * gcd (g, m / g)` for `g = gcd (a, m)`; this is the
 denominator in the width `m / gcd (m, c ^ 2)` of the cusp `a / c` of `Γ₀(m)`.
@@ -55,6 +57,8 @@ coprime only to `1`.
 * `Nat.neZero_div_gcd`: `NeZero (n / m.gcd n)` for nonzero `n`.
 * `Nat.div_gcd_mul_div_lcm`: `d / gcd (m, d) * (n / lcm (m, d)) = n / m` for divisors `m` and
   `d` of `n`.
+* `Nat.gcd_div_div_eq_div_lcm`: `gcd (k / m, k / n) = k / lcm (m, n)` for divisors `m` and `n`
+  of `k`.
 * `Nat.Coprime.pos_right_of_ne_one`: the second of two coprime naturals is positive if the first
   differs from one.
 * `Nat.Coprime.ne_zero`: a coprime pair `p : Fin 2 → ℕ` is not zero.
@@ -108,6 +112,26 @@ theorem div_gcd_mul_div_lcm {n m d : ℕ} (hm : m ∣ n) (hd : d ∣ n) :
   · simp [Nat.eq_zero_of_zero_dvd hd]
   rw [Nat.div_mul_div_comm (Nat.gcd_dvd_right m d) (Nat.lcm_dvd hm hd), Nat.gcd_mul_lcm,
     mul_comm m d, Nat.mul_div_mul_left _ _ (Nat.pos_of_ne_zero hd0)]
+
+/-- For divisors `m` and `n` of `k`, the cofactors `k / m` and `k / n` have gcd `k / lcm (m, n)`;
+in particular they are coprime when `lcm (m, n) = k`. This is the gcd counterpart of Mathlib's
+`Nat.div_lcm_eq_div_gcd`. -/
+theorem gcd_div_div_eq_div_lcm {k m n : ℕ} (hm : m ∣ k) (hn : n ∣ k) :
+    (k / m).gcd (k / n) = k / m.lcm n := by
+  rcases k.eq_zero_or_pos with rfl | hk
+  · simp
+  have hd : (k / m).gcd (k / n) ∣ k := (Nat.gcd_dvd_left _ _).trans (Nat.div_dvd_of_dvd hm)
+  have hkd : k / (k / (k / m).gcd (k / n)) = (k / m).gcd (k / n) := Nat.div_div_self hd hk.ne'
+  have hd' : k / (k / m).gcd (k / n) ∣ k := Nat.div_dvd_of_dvd hd
+  refine Nat.dvd_antisymm ?_ (Nat.dvd_gcd ?_ ?_)
+  · rw [← hkd, Nat.div_dvd_div_iff_left hk hd' (Nat.lcm_dvd hm hn)]
+    refine Nat.lcm_dvd ?_ ?_
+    · rw [← Nat.div_dvd_div_iff_left hk hd' hm, hkd]
+      exact Nat.gcd_dvd_left _ _
+    · rw [← Nat.div_dvd_div_iff_left hk hd' hn, hkd]
+      exact Nat.gcd_dvd_right _ _
+  · exact (Nat.div_dvd_div_iff_left hk (Nat.lcm_dvd hm hn) hm).2 (Nat.dvd_lcm_left m n)
+  · exact (Nat.div_dvd_div_iff_left hk (Nat.lcm_dvd hm hn) hn).2 (Nat.dvd_lcm_right m n)
 
 /-- Shifting an inner summand by `m` preserves coprimality with `m`. -/
 @[simp]

@@ -11,6 +11,7 @@ public import TauCeti.GroupTheory.GeneratingVector.Triangle
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum.GCD
+import TauCeti.Data.Nat.GCD
 import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
@@ -90,6 +91,15 @@ private theorem two_mul_add_add_lt_or {u v w : ℕ} (hw : 1 ≤ w) (hwv : w ≤ 
     nlinarith [Nat.zero_le (x * y * z), Nat.zero_le (x * y), Nat.zero_le (y * z),
       Nat.zero_le (x * z)]
 
+/-- The cofactors of `n = p x = q y` are coprime when `lcm (p, q) = n > 0`
+(`Nat.gcd_div_div_eq_div_lcm`). -/
+private theorem coprime_of_lcm_eq {p q x y : ℕ} (hn : 0 < n) (hpq : Nat.lcm p q = n)
+    (hx : n = p * x) (hy : n = q * y) : x.Coprime y := by
+  have h := Nat.gcd_div_div_eq_div_lcm (Dvd.intro x hx.symm) (Dvd.intro y hy.symm)
+  rwa [hpq, Nat.div_self hn, hx, Nat.mul_div_cancel_left _
+    (Nat.pos_of_ne_zero (left_ne_zero_of_mul (hx ▸ hn.ne'))), ← hx, hy,
+    Nat.mul_div_cancel_left _ (Nat.pos_of_ne_zero (left_ne_zero_of_mul (hy ▸ hn.ne')))] at h
+
 /-- **Three periods.** If `2 ≤ a ≤ b ≤ c` and any two of `a, b, c` have `lcm` equal to `n > 0`,
 then `1/a + 1/b + 1/c < 1/2 + 3/n` unless `(a, b, c) = (2, 2g + 1, 4g + 2)` for some `g`. -/
 private theorem inv_add_inv_add_inv_lt_or {a b c : ℕ} (hn : 0 < n) (ha : 2 ≤ a) (hab : a ≤ b)
@@ -99,20 +109,9 @@ private theorem inv_add_inv_add_inv_lt_or {a b c : ℕ} (hn : 0 < n) (ha : 2 ≤
   obtain ⟨u, hu⟩ : a ∣ n := hlab ▸ Nat.dvd_lcm_left a b
   obtain ⟨v, hv⟩ : b ∣ n := hlab ▸ Nat.dvd_lcm_right a b
   obtain ⟨w, hw⟩ : c ∣ n := hlac ▸ Nat.dvd_lcm_right a c
-  -- The cofactors are pairwise coprime: a common divisor `d` of `x` and `y` gives
-  -- `n d = lcm (p d, q d) ∣ n` for `n = p x = q y = lcm p q`.
-  have hcop {p q x y : ℕ} (hpq : Nat.lcm p q = n) (hx : n = p * x) (hy : n = q * y) :
-      x.Coprime y := by
-    have hd : n * Nat.gcd x y ∣ n * 1 := by
-      rw [mul_one]
-      conv_lhs => rw [← hpq]
-      rw [← Nat.lcm_mul_right]
-      exact Nat.lcm_dvd (hx ▸ Nat.mul_dvd_mul_left p (Nat.gcd_dvd_left x y))
-        (hy ▸ Nat.mul_dvd_mul_left q (Nat.gcd_dvd_right x y))
-    exact Nat.coprime_iff_gcd_eq_one.2 (Nat.dvd_one.1 (Nat.dvd_of_mul_dvd_mul_left hn hd))
-  have huv := hcop hlab hu hv
-  have huw := hcop hlac hu hw
-  have hvw := hcop hlbc hv hw
+  have huv := coprime_of_lcm_eq hn hlab hu hv
+  have huw := coprime_of_lcm_eq hn hlac hu hw
+  have hvw := coprime_of_lcm_eq hn hlbc hv hw
   have huvw : u * v * w ∣ n := Nat.Coprime.mul_dvd_of_dvd_of_dvd (Nat.Coprime.mul_left huw hvw)
     (Nat.Coprime.mul_dvd_of_dvd_of_dvd huv (Dvd.intro_left a hu.symm) (Dvd.intro_left b hv.symm))
     (Dvd.intro_left c hw.symm)
@@ -291,6 +290,12 @@ private theorem natCard_lt_or (v : GenVector G σ) (hσ : σ.IsHyperbolic) :
 
 end GenVector
 
+/-- An infinite cyclic group is torsion-free: its only element of finite order is `1`. -/
+private theorem eq_one_of_isOfFinOrder {G : Type*} [Group G] [IsCyclic G] [Infinite G] {x : G}
+    (hx : IsOfFinOrder x) : x = 1 := by
+  by_contra h
+  exact infinite_zpowers.1 (IsCyclic.infinite_of_ne_bot (mt Subgroup.zpowers_eq_bot.1 h)) hx
+
 open GenVector in
 /-- **Wiman's bound.** A cyclic group of order `n` with a generating vector of hyperbolic
 signature `σ` has `n ≤ 4g + 2` for the genus `g = 1 + n μ(σ)/2` of the corresponding action. For
@@ -321,12 +326,9 @@ theorem wiman_eq_iff {G : Type*} [Group G] [IsCyclic G] {σ : Signature}
     have ho : orderOf (v.c (Fin.cast (σ.r_eq_three_of_periods_eq hp).symm 0)) = 2 := by
       rw [v.orderOf_c, σ.m_cast_eq_of_periods_eq hp]
       rfl
-    have hne : Subgroup.zpowers (v.c (Fin.cast (σ.r_eq_three_of_periods_eq hp).symm 0)) ≠ ⊥ := by
-      rw [Ne, Subgroup.zpowers_eq_bot]
-      rintro h1
-      rw [h1, orderOf_one] at ho
-      omega
-    exact (infinite_zpowers.1 (IsCyclic.infinite_of_ne_bot hne) (orderOf_pos_iff.1 (by omega))).elim
+    have h1 := eq_one_of_isOfFinOrder (orderOf_pos_iff.1 (ho.symm ▸ Nat.two_pos : 0 < orderOf _))
+    rw [h1, orderOf_one] at ho
+    omega
 
 /-! ### Examples -/
 
