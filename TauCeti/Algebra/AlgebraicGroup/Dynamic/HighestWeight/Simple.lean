@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.Vector
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
-import TauCeti.LinearAlgebra.LinearMap.PseudoInverse
 
 /-!
 # The highest weight of a simple representation
@@ -76,51 +75,6 @@ universe u
 
 variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H] {X : Type*} [CommGroup X]
   {π : H →ₐc[k] MonoidAlgebra k X} {ψ : X →* Multiplicative ℤ}
-
-/-! ### The opposite parabolic -/
-
-section Opposite
-
-variable (π ψ)
-
-/-- **The big cell `P(-l) × U(l)` is dense**, for `G` smooth and connected over a field, with
-`P(-l)` written as the dynamic parabolic of the inverse cocharacter `ψ⁻¹`. -/
-theorem injective_map_parabolic_cocharacter_inv_unipotent_comp_comul [Algebra.Smooth k H]
-    [ConnectedSpace (PrimeSpectrum H)] :
-    Function.Injective (TensorProduct.map
-      (Ideal.Quotient.mkₐ k (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal).toLinearMap
-      (Ideal.Quotient.mkₐ k (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap ∘ₗ
-        Coalgebra.comul) := by
-  -- The quotient by the ideal of `P(-l)` depends on the cocharacter, so substitute a variable.
-  have key (m : H →ₐc[k] LaurentPolynomial k) (hm : m = (π.cocharacter ψ).oppositeCocharacter) :
-      Function.Injective (TensorProduct.map
-        (Ideal.Quotient.mkₐ k (parabolicDefiningHopfIdeal m).toIdeal).toLinearMap
-        (Ideal.Quotient.mkₐ k (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap ∘ₗ
-          Coalgebra.comul) := by
-    subst hm
-    exact (π.cocharacter ψ).injective_map_parabolic_oppositeCocharacter_unipotent_comp_comul
-  exact key _ (π.cocharacter_inv ψ)
-
-variable {π ψ}
-
-/-- When the scheme-theoretic image of `D(X)` contains `Z(l)`, the restriction to `P(-l)` of the
-constant coefficient of conjugation by `-l` factors `k`-linearly through `π`: it is `δ ∘ π` for a
-`k`-linear map `δ` on `k[X]`. The map `δ` need not be multiplicative, so this gives no factorization
-of the points of `P(-l)`, or of their limits, through `D(X)`. -/
-theorem exists_comp_eq_mk_parabolic_comp_conjugationCoeff_zero
-    (hψ : ∀ h, π h = 0 → h ∈ leviDefiningHopfIdeal (π.cocharacter ψ)) :
-    ∃ δ : MonoidAlgebra k X →ₗ[k] H ⧸ (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal,
-      δ ∘ₗ π.toCoalgHom.toLinearMap =
-        (Ideal.Quotient.mkₐ k
-          (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal).toLinearMap ∘ₗ
-            conjugationCoeff (π.cocharacter ψ⁻¹) 0 := by
-  refine (LinearMap.exists_comp_eq_iff_ker_le_of_isSemisimpleModule _ _).mpr
-    (ker_le_ker_comp_conjugationCoeff_zero (fun h hh ↦ ?_)
-      (fun _ hh ↦ Ideal.Quotient.eq_zero_iff_mem.mpr hh))
-  rw [cocharacter_inv, leviDefiningHopfIdeal_oppositeCocharacter]
-  exact hψ h hh
-
-end Opposite
 
 namespace IsHighestWeightVector
 

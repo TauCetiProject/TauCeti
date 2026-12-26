@@ -39,8 +39,9 @@ subrepresentation (`GroupLike.existsUnique_isAtom_le_leftWeightSubcomodule`), an
 here this is the simple representation of highest weight `x`. This file does not decide for which
 `x` the representation `∇(x)` is nonzero.
 
-An embedding of a representation into `Ind_{P(-l)}^G χ` is given by the matrix coefficients of a
-linear functional on which `P(-l)` acts through `χ`. When the image of `D(X)` contains `Z(l)`, and
+The matrix coefficients of a linear functional on which `P(-l)` acts through `χ` give a morphism
+from a representation into `Ind_{P(-l)}^G χ`. The morphism is injective when the representation is
+simple and the functional is nonzero. When the image of `D(X)` contains `Z(l)`, and
 the weights `y ≠ x` of the representation satisfy `⟨y, ψ⟩ < ⟨x, ψ⟩`, such a functional is a
 coordinate along a nonzero vector of weight `x`
 (`BialgHom.exists_mem_semiInvariantFunctionals_apply_eq_one_of_forall_pairing_lt`).
