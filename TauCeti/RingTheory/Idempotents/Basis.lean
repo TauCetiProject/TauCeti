@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Star.PartialIsometry
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.RingTheory.Idempotents
 
@@ -14,7 +15,8 @@ public import Mathlib.RingTheory.Idempotents
 Let `b` be a basis of a `k`-algebra `A` which is a family of orthogonal idempotents, as for the
 algebra of functions on a finite set with its indicator functions. Multiplying by `b i` on either
 side extracts the coordinate at `i`: `a * b i = b.repr a i • b i`. Hence every coordinate function
-is multiplicative, and a finite such basis has sum `1`.
+is multiplicative, and a finite such basis has sum `1`. In a ring with a proper star operation the
+members of such a basis are projections.
 
 ## Main results
 
@@ -22,7 +24,9 @@ is multiplicative, and a finite such basis has sum `1`.
   member of a basis of orthogonal idempotents extracts a coordinate;
 * `OrthogonalIdempotents.basis_repr_mul`: the coordinates are multiplicative;
 * `OrthogonalIdempotents.completeOrthogonalIdempotents_basis`: a finite basis of orthogonal
-  idempotents has sum `1`.
+  idempotents has sum `1`;
+* `OrthogonalIdempotents.isStarProjection_basis`: in a ring with a proper star operation,
+  orthogonal idempotents which form a basis are projections.
 -/
 
 public section
@@ -68,3 +72,11 @@ theorem OrthogonalIdempotents.completeOrthogonalIdempotents_basis [Fintype ι]
     simp only [one_mul, map_smul, Basis.repr_self, Finsupp.smul_single, smul_eq_mul, mul_one,
       Finsupp.single_eq_same] at h
     simp [← h, Finsupp.single_apply]
+
+/-- In a ring with a proper star operation, the members of a basis of orthogonal idempotents are
+projections: they are central, hence normal, and a normal idempotent is self-adjoint. -/
+theorem OrthogonalIdempotents.isStarProjection_basis {A : Type*} [Ring A] [StarRing A]
+    [IsProperStar A] [Algebra k A] {b : Basis ι k A} (hb : OrthogonalIdempotents b) (i : ι) :
+    IsStarProjection (b i) :=
+  isStarProjection_iff_isIdempotentElem_and_isStarNormal.mpr
+    ⟨hb.idem i, ⟨by rw [commute_iff_eq, hb.mul_basis, hb.basis_mul]⟩⟩

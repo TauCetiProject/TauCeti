@@ -76,17 +76,12 @@ variable {X Y : C}
 /-- An object of a C*-category with scalar endomorphisms is simple. -/
 theorem simple_of_bijective_algebraMap (hX : Function.Bijective (algebraMap ℂ (End X))) :
     Simple X := by
-  refine simple_of_idempotent_eq_zero_or_id (End.bijective_algebraMap_iff.1 hX).2 (fun e he ↦ ?_)
-    fun Y f _ ↦ ?_
-  · obtain ⟨c, rfl⟩ := End.exists_smul_id_eq_of_surjective hX.2 e
-    have hc : c * c = c := hX.1 <| End.ext <| by
-      rw [End.algebraMap_asHom, End.algebraMap_asHom, mul_smul]
-      simpa only [Linear.smul_comp, Linear.comp_smul, Category.id_comp] using he
-    rcases IsIdempotentElem.iff_eq_zero_or_one.1 hc with rfl | rfl <;> simp
-  · by_cases hf : f = 0
-    · exact ⟨0, by simp [hf]⟩
-    · obtain ⟨c, hc, hcf⟩ := exists_ne_zero_smul_id_eq_dagger_comp hX.2 hf
-      exact ⟨c⁻¹ • dagger f, by simp [← hcf, smul_smul, inv_mul_cancel₀ hc]⟩
+  refine simple_of_idempotent_eq_zero_or_id (End.bijective_algebraMap_iff.1 hX).2
+    (fun _ ↦ End.idempotent_eq_zero_or_id_of_surjective hX.2) fun Y f _ ↦ ?_
+  by_cases hf : f = 0
+  · exact ⟨0, by simp [hf]⟩
+  · obtain ⟨c, hc, hcf⟩ := exists_ne_zero_smul_id_eq_dagger_comp hX.2 hf
+    exact ⟨c⁻¹ • dagger f, by simp [← hcf, smul_smul, inv_mul_cancel₀ hc]⟩
 
 /-- A nonzero arrow between objects with scalar endomorphisms is an isomorphism. By
 `CategoryTheory.Iso.exists_isUnitary` the two objects are then unitarily isomorphic. -/
