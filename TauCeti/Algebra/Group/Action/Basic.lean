@@ -6,6 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Action.Defs
+public import Mathlib.Algebra.Notation.Pi.Defs
+public import Mathlib.Logic.Function.Iterate
+import Mathlib.Algebra.Group.Action.Basic
+import TauCeti.Logic.Function.Iterate
 
 /-!
 # Basic identities for group actions
@@ -18,6 +22,8 @@ public import Mathlib.Algebra.Group.Action.Defs
   restriction along a scalar tower.
 * `TauCeti.smul_smul_eq_mul_mul_inv_smul_smul`: acting by `g` carries the action of `n` to the
   action of the conjugate `g * n * g⁻¹`.
+* `Function.Bijective.of_smul_iterate`: a self-map is bijective if a translate `g • f^[n]` of a
+  positive iterate by a group action is.
 -/
 
 public section
@@ -46,3 +52,9 @@ theorem smul_smul_eq_mul_mul_inv_smul_smul {G Ω : Type*} [Group G] [MulAction G
   rw [smul_smul, smul_smul, inv_mul_cancel_right]
 
 end TauCeti
+
+/-- A self-map `f` of a set with a group action is bijective if a translate `g • f^[n]` of a
+positive iterate is. -/
+theorem Function.Bijective.of_smul_iterate {G α : Type*} [Group G] [MulAction G α] {g : G}
+    {f : α → α} {n : ℕ} (hn : n ≠ 0) (h : Bijective (g • f^[n])) : Bijective f :=
+  .of_iterate hn <| (MulAction.bijective g).of_comp_iff' _ |>.1 h

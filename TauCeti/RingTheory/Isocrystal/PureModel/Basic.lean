@@ -12,13 +12,13 @@ public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.Data.Fintype.Order
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.Algebra.Group.Action.Basic
 import TauCeti.Algebra.Module.Lattice.BaseChange
 import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.LinearAlgebra.Basis.RangeSpan
 import TauCeti.LinearAlgebra.Pi
-import TauCeti.Logic.Function.Iterate
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!

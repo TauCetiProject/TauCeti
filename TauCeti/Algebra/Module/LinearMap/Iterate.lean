@@ -12,7 +12,6 @@ public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 import TauCeti.Algebra.Group.Units.Hom
 import TauCeti.GroupTheory.GroupAction.Hom
-import TauCeti.Logic.Function.Iterate
 
 /-!
 # Iterates of additive and linear maps
@@ -39,8 +38,6 @@ iterates of a scalar multiple `c • φ` are the iterates of `φ`, scaled by the
   `φ^[n] x = u ^ k • x` for a `σ`-semilinear map `φ` persists for the multiples of `n`.
 * `LinearMap.iterate_zpow_smul_iterate`: if `σ` fixes the unit `u`, the iterates of
   `u ^ c • φ^[d]` for a `σ`-semilinear map `φ` are the `u ^ (c * m) • φ^[d * m]`.
-* `Function.Bijective.of_smul_iterate`: a self-map is bijective if a translate `g • f^[n]` of a
-  positive iterate by a group action is.
 * `TauCeti.iterate_map_eq_zero_of_le`: an iterate killing a vector is followed by iterates
   killing it.
 * `TauCeti.iterate_map_sum`: the iterates of an additive map preserve finite sums.
@@ -158,9 +155,3 @@ theorem iterate_zpow_smul_iterate {E V : Type*} [Semiring E] [AddCommMonoid V] [
     zpow_natCast]
 
 end LinearMap
-
-/-- A self-map `f` of a set with a group action is bijective if a translate `g • f^[n]` of a
-positive iterate is. -/
-theorem Function.Bijective.of_smul_iterate {G α : Type*} [Group G] [MulAction G α] {g : G}
-    {f : α → α} {n : ℕ} (hn : n ≠ 0) (h : Bijective (g • f^[n])) : Bijective f :=
-  .of_iterate hn <| (MulAction.bijective g).of_comp_iff' _ |>.1 h
