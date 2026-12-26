@@ -391,7 +391,8 @@ theorem comapOfEq_smul (c : CrossedCocycle α) (f : Δ →* Γ) {β : Δ →* Mu
     (h : α.comp f = β) (x : H) : (x • c).comapOfEq f h = x • c.comapOfEq f h :=
   ext fun δ ↦ by simp [← h]
 
-/-- Restriction for equal actions commutes with equivariant change of coefficients. -/
+/-- Restriction for equal actions commutes with equivariant change of coefficients. This is not a
+`simp` lemma, because the action `β` and the proof `h` do not occur in the left side. -/
 theorem comapOfEq_map {K : Type*} [Group K] {α' : Γ →* MulAut K} (c : CrossedCocycle α)
     (f : Δ →* Γ) {β : Δ →* MulAut H} {β' : Δ →* MulAut K} (h : α.comp f = β)
     (h' : α'.comp f = β') (u : H →* K) (hu : ∀ γ x, u (α γ x) = α' γ (u x)) :

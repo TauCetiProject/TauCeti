@@ -93,7 +93,8 @@ lemma crossedCocycleFunctor_map_eq_map {X Y : C} (f : X ⟶ Y) (c : CrossedCocyc
   (rfl)
 
 /-- If `D` corepresents the crossed cocycles, then the crossed cocycle that `g` classifies is the
-change of coefficients along `g` of the universal crossed cocycle. -/
+change of coefficients along `g` of the universal crossed cocycle. This is not a `simp` lemma,
+because it would rewrite its own right side at `g = 𝟙 D`. -/
 theorem crossedCocycleFunctor.homEquiv_eq_map {D X : C}
     (E : (crossedCocycleFunctor P φ hφ).CorepresentableBy D) (g : D ⟶ X) :
     (E.homEquiv g : CrossedCocycle (φ X)) =

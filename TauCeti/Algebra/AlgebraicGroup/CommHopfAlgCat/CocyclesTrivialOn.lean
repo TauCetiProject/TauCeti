@@ -130,8 +130,8 @@ theorem exists_isIdempotentElem_mem_cocyclesTrivialOn_iff [Algebra.FiniteType k 
       (e.homEquiv g).val ∈ (cocyclesTrivialOn ρ N).obj B ↔ g.hom ε = 0 := by
   -- The universal cocycle restricts to a homomorphism on `N`, since `N` acts trivially.
   let f : N →* WithConv (H →ₐ[k] A) := CrossedCocycle.equivMonoidHom <|
-    (e.universalCrossedCocycle.comap N.subtype).map (.id _) fun n x ↦ by
-      simp [MonoidHom.mem_ker.1 (ker_le_ker_pointsAction ρ A (hN n.property))]
+    e.universalCrossedCocycle.comapOfEq N.subtype (β := 1) <| MonoidHom.ext fun n ↦
+      MonoidHom.mem_ker.1 (ker_le_ker_pointsAction ρ A (hN n.property))
   have hf (n : N) : f n = e.universalCrossedCocycle n := by simp [f]
   have hle : N'.subgroupOf N ≤ f.ker := fun n hn ↦ by
     rw [MonoidHom.mem_ker, hf]
