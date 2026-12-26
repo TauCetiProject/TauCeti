@@ -24,7 +24,7 @@ signs `Orientation.linearMapSign` of isomorphisms onto a product `K × Q` with a
   (`Orientation.linearMapSign_fst_comp_prod_prodMap_id`). On `F × E` it has to move past `F`:
   `(w, v) ↦ (e₁ v, (w, e₂ v))` has `(-1) ^ dim F` times the sign of `e`
   (`Orientation.linearMapSign_fst_comp_prod_id_prodMap`).
-* **A line split off before a second isomorphism.** For isomorphisms `A = (A₁, A₂) : P → K × R` and
+* **A line split off before a second map.** For linear maps `A = (A₁, A₂) : P → K × R` and
   `B : K × R → Q`, the map `(μ, v) ↦ (A₁ v, B (μ, A₂ v))` has minus the product of the signs of `A`
   and `B`, since the two lines `K` are exchanged
   (`Orientation.linearMapSign_fst_comp_prod_comp_prodMap_snd_comp`).
@@ -124,13 +124,13 @@ theorem linearMapSign_fst_comp_prod_id_prodMap (o : Orientation K E (Fin m))
   -- The two maps agree by the componentwise definition of the exchange.
   rfl
 
-/-- **A line split off before a second isomorphism.** For linear maps `A = (A₁, A₂) : P → K × R` and
-`B : K × R → Q`, with `B` an isomorphism, the map `(μ, v) ↦ (A₁ v, B (μ, A₂ v))` from `K × P` to
-`K × Q` has minus the product of the signs of `A` and `B`: it exchanges the two lines `K`. -/
+/-- **A line split off before a second map.** For linear maps `A = (A₁, A₂) : P → K × R` and
+`B : K × R → Q`, the map `(μ, v) ↦ (A₁ v, B (μ, A₂ v))` from `K × P` to `K × Q` has minus the
+product of the signs of `A` and `B`: it exchanges the two lines `K`. -/
 theorem linearMapSign_fst_comp_prod_comp_prodMap_snd_comp (op : Orientation K P (Fin m))
     (or : Orientation K R (Fin c)) (oq : Orientation K Q (Fin n)) (hP : finrank K P = m)
     (hR : finrank K R = c) (hQ : finrank K Q = n) (hm : 1 + c = m) (hn : n = 1 + c)
-    (A : P →ₗ[K] K × R) {B : K × R →ₗ[K] Q} (hB : Bijective B) :
+    (A : P →ₗ[K] K × R) (B : K × R →ₗ[K] Q) :
     (reindex K _ (finCongr (by omega : 1 + m = 1 + n))
         ((Basis.singleton (Fin 1) K).orientation.prod op (finrank_self K) hP)).linearMapSign
         ((Basis.singleton (Fin 1) K).orientation.prod oq (finrank_self K) hQ)
@@ -141,6 +141,16 @@ theorem linearMapSign_fst_comp_prod_comp_prodMap_snd_comp (op : Orientation K P 
         ((Basis.singleton (Fin 1) K).orientation.prod or (finrank_self K) hR).linearMapSign
           (reindex K _ (finCongr hn) oq) B) := by
   subst hm hn
+  rcases (em (Bijective B)).symm with hB | hB
+  · -- Without `B` an isomorphism, the second component is not onto `Q`, so both signs are `0`.
+    have hB' : ¬Surjective B := fun h ↦
+      hB ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+        (by rw [finrank_prod, finrank_self, hR, hQ])).2 h, h⟩
+    have hL : ¬Bijective ((LinearMap.fst K K R ∘ₗ A ∘ₗ LinearMap.snd K K P).prod
+        (B ∘ₗ LinearMap.id.prodMap (LinearMap.snd K K R ∘ₗ A))) := fun h ↦ hB' fun y ↦ by
+      obtain ⟨x, hx⟩ := h.2 (0, y)
+      exact ⟨_, congrArg Prod.snd hx⟩
+    rw [linearMapSign_of_not_bijective hL, linearMapSign_of_not_bijective hB, mul_zero, neg_zero]
   have hA := linearMapSign_fst_comp_prod_id_prodMap op or (Basis.singleton (Fin 1) K).orientation hP
     hR (finrank_self K) rfl A
   simp only [finCongr_refl, reindex_refl, Equiv.refl_apply, pow_one, neg_one_mul] at hA ⊢

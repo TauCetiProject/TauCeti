@@ -427,7 +427,7 @@ theorem eventually_basis_orientation_eq_morseTreeSliceOrientation_iff_of_rootBro
     exact Orientation.linearMapSign_fst_comp_prod_comp_prodMap_snd_comp o₀ oa _
       φp.finrank_negativeWeight_fun φa.finrank_negativeWeight_fun
       (φq.finrank_negativeWeight_fun_prod_prod φr φs) (by omega) (by omega)
-      (hX₀.trajectoryComparison φp φa y₀).toLinearMap hB
+      (hX₀.trajectoryComparison φp φa y₀).toLinearMap _
 
 end Root
 
