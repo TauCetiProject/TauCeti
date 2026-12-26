@@ -80,4 +80,14 @@ theorem isZero_singularCochainSheafComplex_homology_of_locallyContractible
     ((K.sc n).homology.obj (op V'))).hom s = 0
   rw [ModuleCat.hom_zero, LinearMap.zero_apply]
 
+/-- The constant-sheaf augmentation is a quasi-isomorphism in each positive degree on a locally
+contractible space. -/
+theorem constantToSingularCochainSheafComplex_quasiIsoAt_succ_of_locallyContractible
+    (hX : LocallyContractibleSpace X) (n : ℕ) :
+    QuasiIsoAt (X.constantToSingularCochainSheafComplex R k M) (n + 1) := by
+  exact (quasiIsoAt_iff_exactAt _ _ (CochainComplex.exactAt_succ_single_obj _ _)).2 <|
+    (HomologicalComplex.exactAt_iff_isZero_homology _ _).2
+      (isZero_singularCochainSheafComplex_homology_of_locallyContractible
+        X R k M hX (Nat.succ_ne_zero n))
+
 end TopCat
