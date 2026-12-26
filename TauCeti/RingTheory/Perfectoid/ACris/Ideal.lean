@@ -119,7 +119,7 @@ theorem presentation_mapUntilt (hξ : kerθ R = Ideal.span {ξ}) (hη : kerθ S 
 def theta (hp : IsRegular (p : R)) : D R →+* R :=
   Completion.augment p (fontaineTheta R p) le_rfl hp
 
-/-- The crystalline augmentation is the completed ideal-envelope augmentation along Fontaine's map. -/
+/-- The crystalline augmentation is the ideal-envelope augmentation along Fontaine's map. -/
 theorem theta_def (hp : IsRegular (p : R)) :
     theta p hp = Completion.augment p (fontaineTheta R p) le_rfl hp :=
   (rfl)
@@ -130,7 +130,7 @@ theorem theta_algebraMap (hp : IsRegular (p : R)) (x : W R) :
     theta p hp (algebraMap (W R) (D R) x) = fontaineTheta R p x :=
   Completion.augment_algebraMap p (fontaineTheta R p) le_rfl hp x
 
-/-- The crystalline augmentation kills the positive divided powers of elements of Fontaine's kernel. -/
+/-- The crystalline augmentation kills positive divided powers of elements of Fontaine's kernel. -/
 @[simp]
 theorem theta_algebraMap_inclusion_dp (hp : IsRegular (p : R)) (x : kerθ R)
     {n : ℕ} (hn : n ≠ 0) :
