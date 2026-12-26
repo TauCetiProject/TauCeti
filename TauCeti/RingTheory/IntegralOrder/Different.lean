@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.Discriminant
 public import Mathlib.Algebra.Algebra.Subalgebra.Tower
 import TauCeti.FieldTheory.Trace
 import TauCeti.LinearAlgebra.Dimension.IsQuadraticExtension
-import TauCeti.RingTheory.Localization.Module.Basis
+import TauCeti.RingTheory.IntegralOrder.Basic
 import TauCeti.RingTheory.Norm.NonZeroDivisors
 import TauCeti.RingTheory.Norm.Quadratic
 
@@ -150,14 +150,11 @@ include K in
 private theorem isDomain : IsDomain R :=
   (IsFractionRing.isDomain_iff_isField (K := K)).2 (Field.toIsField K)
 
-/-- The `K`-basis of `E` given by an `R`-basis of `Λ` spanning `E`. -/
-private noncomputable def basisK (hΛ : span K (Λ : Set E) = ⊤) : Basis (Fin 2) K E :=
-  bΛ.ofFractionRingOfSpan Λ.val.toLinearMap (fun _ _ h => Subtype.val_injective h)
-    (by simpa using hΛ)
-
-private theorem basisK_apply (hΛ : span K (Λ : Set E) = ⊤) (i : Fin 2) :
-    basisK bΛ hΛ i = bΛ i :=
-  Basis.ofFractionRingOfSpan_apply _ _ _ _ i
+include bΛ in
+omit [Algebra R K] [IsFractionRing R K] [IsScalarTower R K E] in
+/-- A subalgebra with an `R`-basis which spans `E` is an order. -/
+private theorem isOrder (hΛ : span K (Λ : Set E) = ⊤) : IsOrder K Λ :=
+  isOrder_iff.2 ⟨.of_basis bΛ, hΛ⟩
 
 omit [Field K] [Algebra R K] [IsFractionRing R K] [Algebra K E] [IsScalarTower R K E] in
 /-- The relation `α² = t α - n` for `α = bΛ 1`, with `t` and `n` its trace and norm over `R`. -/
@@ -182,19 +179,22 @@ private theorem mem_iff (hb : bΛ 0 = 1) {x : E} :
 /-- Every element of `E` is `c₀ + c₁ α` with `c₀, c₁ ∈ K`. -/
 private theorem exists_eq (hb : bΛ 0 = 1) (hΛ : span K (Λ : Set E) = ⊤) (x : E) :
     ∃ c₀ c₁ : K, x = algebraMap K E c₀ + algebraMap K E c₁ * bΛ 1 := by
-  refine ⟨(basisK bΛ hΛ).repr x 0, (basisK bΛ hΛ).repr x 1, ?_⟩
-  conv_lhs => rw [← (basisK bΛ hΛ).sum_repr x]
-  simp [Fin.sum_univ_two, basisK_apply, hb, Algebra.smul_def]
+  let b := (isOrder bΛ hΛ).ambientBasis bΛ
+  refine ⟨b.repr x 0, b.repr x 1, ?_⟩
+  conv_lhs => rw [← b.sum_repr x]
+  simp [b, Fin.sum_univ_two, hb, Algebra.smul_def]
 
 /-- An element `c₀ + c₁ α` of `E`, with `c₀, c₁ ∈ K`, lies in `Λ` exactly when `c₀` and `c₁` come
 from `R`. -/
 private theorem add_mul_mem_iff (hb : bΛ 0 = 1) (hΛ : span K (Λ : Set E) = ⊤) (c₀ c₁ : K) :
     algebraMap K E c₀ + algebraMap K E c₁ * bΛ 1 ∈ Λ ↔
       c₀ ∈ (algebraMap R K).range ∧ c₁ ∈ (algebraMap R K).range := by
+  let b := (isOrder bΛ hΛ).ambientBasis bΛ
   have hrepr (c₀ c₁ : K) (i : Fin 2) :
-      (basisK bΛ hΛ).repr (algebraMap K E c₀ + algebraMap K E c₁ * bΛ 1) i = ![c₀, c₁] i := by
-    have h0 : (1 : E) = basisK bΛ hΛ 0 := by simp [basisK_apply, hb]
-    rw [Algebra.algebraMap_eq_smul_one, ← Algebra.smul_def, h0, ← basisK_apply bΛ hΛ 1]
+      b.repr (algebraMap K E c₀ + algebraMap K E c₁ * bΛ 1) i = ![c₀, c₁] i := by
+    have h0 : (1 : E) = b 0 := by simp [b, hb]
+    have h1 : (bΛ 1 : E) = b 1 := ((isOrder bΛ hΛ).ambientBasis_apply bΛ 1).symm
+    rw [Algebra.algebraMap_eq_smul_one, ← Algebra.smul_def, h0, h1]
     fin_cases i <;> simp
   rw [mem_iff bΛ hb]
   refine ⟨fun ⟨r₀, r₁, h⟩ => ?_, fun ⟨⟨r₀, h₀⟩, ⟨r₁, h₁⟩⟩ => ⟨r₀, r₁, ?_⟩⟩
@@ -210,15 +210,15 @@ private theorem trace_eq (hb : bΛ 0 = 1) (hΛ : span K (Λ : Set E) = ⊤) (c�
     Algebra.trace K E (algebraMap K E c₀ + algebraMap K E c₁ * bΛ 1) =
       c₁ * algebraMap R K (Algebra.trace R Λ (bΛ 1)) + 2 * c₀ := by
   have := isDomain (R := R) K
-  let b := basisK bΛ hΛ
+  let b := (isOrder bΛ hΛ).ambientBasis bΛ
   have := Algebra.IsQuadraticExtension.of_basis b
   -- `α ∉ K`, since `1, α` is a `K`-basis of `E`; so Cayley–Hamilton determines its trace
   have hα : (bΛ 1 : E) ∉ Set.range (algebraMap K E) := by
     rintro ⟨c, hc⟩
-    have h0 : b 0 = 1 := by simp [b, basisK_apply, hb]
+    have h0 : b 0 = 1 := by simp [b, hb]
     have h := congrArg (fun x => b.repr x 1) hc
-    simp only [Algebra.algebraMap_eq_smul_one, ← h0, ← basisK_apply bΛ hΛ, map_smul,
-      Basis.repr_self, smul_apply] at h
+    simp only [Algebra.algebraMap_eq_smul_one, ← h0, ← (isOrder bΛ hΛ).ambientBasis_apply bΛ,
+      map_smul, Basis.repr_self, smul_apply] at h
     simp [b] at h
   have htr : Algebra.trace K E (bΛ 1) = algebraMap R K (Algebra.trace R Λ (bΛ 1)) := by
     rw [Algebra.IsQuadraticExtension.trace_eq_neg_of_sq_add_mul_add_eq_zero hα
