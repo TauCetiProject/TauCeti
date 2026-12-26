@@ -60,6 +60,9 @@ base field here need not be, so the pairing below takes its values in the top fi
   has an `n`-th root in `E`.
 * `TauCeti.finrank_kummerField_le_relIndex_mul_finrank`: for a finite subextension `L` of `E`,
   `[K(Δ^{1/n}) : K] ≤ [Δ : Δ ∩ (Lˣ)ⁿ] · [L : K]`.
+* `TauCeti.kummerField_le_iff_le_comap`: when the elements of `Δ` have `n`-th roots in `E`,
+  `K(Δ^{1/n}) ≤ L` exactly when `Δ ≤ Δ ∩ (Lˣ)ⁿ`, that is, the elements of `Δ` are `n`-th powers
+  in `L`; `IntermediateField.mem_comap_range_powMonoidHom_iff` describes `(Lˣ)ⁿ ∩ Kˣ` by roots.
 * `TauCeti.exists_eq_algebraMap_mul_of_pow_eq`: over a domain containing the `n`-th roots of
   unity, two elements of a field extension with the same `n`-th power differ by a unit from the
   base; so if `a` has an `n`-th root in a `K`-algebra `R` mapping to `M`, every `n`-th root of
@@ -194,6 +197,23 @@ theorem _root_.IntermediateField.exists_mem_pow_eq_iff_of_pow_eq
   rw [hc]
   exact L.mul_mem (L.algebraMap_mem c) hβL
 
+/-- A unit of `K` is an `n`-th power in the unit group of an intermediate field `L` exactly when it
+has an `n`-th root in `L`. -/
+theorem _root_.IntermediateField.mem_comap_range_powMonoidHom_iff {K M : Type*} [Field K]
+    [Field M] [Algebra K M] {n : ℕ} {L : IntermediateField K M} {a : Kˣ} :
+    a ∈ (powMonoidHom n : Lˣ →* Lˣ).range.comap (Units.map (algebraMap K L : K →* L)) ↔
+      ∃ y ∈ L, y ^ n = algebraMap K M a := by
+  refine ⟨fun ⟨u, hu⟩ ↦ ⟨((u : L) : M), (u : L).property, ?_⟩, fun ⟨y, hyL, hy⟩ ↦ ?_⟩
+  · simpa using congrArg (fun v : Lˣ ↦ ((v : L) : M)) hu
+  · rcases eq_or_ne n 0 with rfl | hn
+    · exact ⟨1, Units.ext (Subtype.ext (by simpa using hy))⟩
+    have hy0 : (⟨y, hyL⟩ : L) ≠ 0 := by
+      intro h0
+      have hy0 : y = 0 := congrArg Subtype.val h0
+      rw [hy0, zero_pow hn] at hy
+      exact (a.isUnit.map (algebraMap K M)).ne_zero hy.symm
+    exact ⟨Units.mk0 _ hy0, Units.ext (Subtype.ext (by simpa using hy))⟩
+
 /-- If the base field contains the `n`-th roots of unity and `a` has an `n`-th root in a
 `K`-algebra `R` mapping to `M`, then every `n`-th root of `a` in `M` comes from `R`. -/
 theorem mem_range_algebraMap_of_pow_eq {K R M : Type*} [Field K] [CommRing R] [Field M]
@@ -252,6 +272,18 @@ theorem kummerField_le_iff {F : IntermediateField K E} :
     kummerField E n Δ ≤ F ↔ ∀ a ∈ Δ, ∀ x : E, x ^ n = algebraMap K E a → x ∈ F := by
   rw [kummerField_def, adjoin_le_iff]
   exact ⟨fun h a ha x hx ↦ h ⟨a, ha, hx⟩, fun h _ ⟨a, ha, hx⟩ ↦ h a ha _ hx⟩
+
+/-- If `K` contains the `n`-th roots of unity and the elements of `Δ` have `n`-th roots in `E`,
+then the Kummer field `K(Δ^{1/n})` lies in `L` exactly when the elements of `Δ` are `n`-th powers
+in `L`. -/
+theorem kummerField_le_iff_le_comap [NeZero n] [HasEnoughRootsOfUnity K n]
+    {L : IntermediateField K E} (hroots : ∀ a ∈ Δ, ∃ x : E, x ^ n = algebraMap K E a) :
+    kummerField E n Δ ≤ L ↔
+      Δ ≤ (powMonoidHom n : Lˣ →* Lˣ).range.comap (Units.map (algebraMap K L : K →* L)) := by
+  refine kummerField_le_iff.trans ⟨fun h a ha ↦ ?_, fun h a ha x hx ↦ ?_⟩
+  · obtain ⟨x, hx⟩ := hroots a ha
+    exact mem_comap_range_powMonoidHom_iff.2 ⟨x, h a ha x hx, hx⟩
+  · exact (L.exists_mem_pow_eq_iff_of_pow_eq hx).1 (mem_comap_range_powMonoidHom_iff.1 (h ha))
 
 /-- `K(Δ^{1/n})` is monotone in `Δ`. -/
 theorem kummerField_mono {Δ' : Subgroup Kˣ} (h : Δ ≤ Δ') :
