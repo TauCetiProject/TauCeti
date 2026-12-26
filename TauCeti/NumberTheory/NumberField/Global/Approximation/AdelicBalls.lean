@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
+import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.Basic
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.TraceDual
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 
@@ -141,10 +142,9 @@ theorem exists_forall_norm_sub_le_of_forall_exists_mixedInner_sub_le_one (c : �
     refine (sq_le_one_iff₀ (normAtPlace_nonneg _ _)).mp ((Finset.single_le_sum
       (fun v _ ↦ sq_nonneg (normAtPlace v _)) (Finset.mem_univ w)).trans ?_)
     rwa [← mixedInner_self_eq_sum]
-  rw [map_mul, normAtPlace_mixedSpaceOfRealSpace (inv_nonneg.mpr (hR' w).le),
-    InfiniteAdeleRing.normAtPlace_ringEquiv_mixedSpace, Pi.sub_apply,
-    InfiniteAdeleRing.algebraMap_apply, Pi.inv_apply, inv_mul_le_iff₀ (hR' w), mul_one,
-    norm_sub_rev] at hw
-  exact hw
+  have hcoord : (c' - algebraMap K K∞ (y₀ + b)) w = c' w - ((y₀ + b : K) : w.Completion) := by
+    rw [Pi.sub_apply, InfiniteAdeleRing.algebraMap_apply]
+  rw [norm_sub_rev, ← hcoord]
+  simpa [↓map_mul, abs_of_pos (hR' w), inv_mul_le_iff₀ (hR' w)] using hw
 
 end TauCeti.GlobalNumberFields

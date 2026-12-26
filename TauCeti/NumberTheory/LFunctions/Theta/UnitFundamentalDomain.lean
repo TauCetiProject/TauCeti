@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.NormLeOne
+import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.Basic
 
 /-!
 # The unit action on the archimedean parameters
@@ -49,7 +50,7 @@ This file sets up that action and its fundamental domains:
 public section
 
 open Bornology Finset NumberField NumberField.InfinitePlace NumberField.mixedEmbedding
-  NumberField.Units
+  NumberField.Units TauCeti.NumberField.mixedEmbedding
 open scoped Pointwise
 
 namespace TauCeti.LFunctions
@@ -148,9 +149,7 @@ theorem norm_mixedSpaceOfRealSpace_sqrt {y : realSpace K} (hy : ∀ w, 0 ≤ y w
     congr 1
     ext w
     exact Real.sq_sqrt (hy w)
-  rw [← archNorm_normAtAllPlaces, normAtAllPlaces_mixedSpaceOfRealSpace fun _ ↦ Real.sqrt_nonneg _,
-    ← hsq, Real.sqrt_sq]
-  exact prod_nonneg fun w _ ↦ pow_nonneg (Real.sqrt_nonneg _) _
+  rw [norm_mixedSpaceOfRealSpace, ← archNorm_apply fun w ↦ √(y w), ← hsq, Real.sqrt_sq_eq_abs]
 
 theorem archNorm_inv (y : realSpace K) : archNorm y⁻¹ = (archNorm y)⁻¹ := by
   simp [archNorm_apply, inv_pow, prod_inv_distrib]

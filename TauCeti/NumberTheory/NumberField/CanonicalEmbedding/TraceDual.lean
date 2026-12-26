@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.DedekindDomain.Different
 public import Mathlib.RingTheory.FractionalIdeal.Norm
 public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation.Basic
 import Mathlib.LinearAlgebra.Complex.Determinant
+import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.Basic
 import TauCeti.NumberTheory.NumberField.Discriminant.Different
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
@@ -361,14 +362,7 @@ theorem finrank_mul_rpow_le_mixedInner_self_of_mem_mixedDual {I : (FractionalIde
   have hnorm : mixedEmbedding.norm (mixedSpaceOfRealSpace u⁻¹ *
       traceToEuclidean K (mixedEmbedding K β)) =
         4 ^ nrComplexPlaces K * |(Algebra.norm ℚ β : ℝ)| / |P| := by
-    have hu' : mixedEmbedding.norm (mixedSpaceOfRealSpace u⁻¹) = |P|⁻¹ := by
-      have h (w : InfinitePlace K) : normAtPlace w (mixedSpaceOfRealSpace u⁻¹) = |u w|⁻¹ := by
-        rcases isReal_or_isComplex w with hw | hw <;>
-          simp [normAtPlace_apply_of_isReal, normAtPlace_apply_of_isComplex, hw,
-            mixedSpaceOfRealSpace_apply]
-      simp_rw [hPdef, Finset.abs_prod, abs_pow, mixedEmbedding.norm_apply, h, inv_pow,
-        Finset.prod_inv_distrib]
-    rw [map_mul, hu', norm_traceToEuclidean, norm_eq_norm, Rat.cast_abs, div_eq_inv_mul]
+    simp [hPdef, abs_inv, norm_eq_norm, div_eq_inv_mul]
   -- `|N(β)| ≥ N(I^∨) = (|d_K| N(I))⁻¹`
   have hβN : (|(discr K : ℝ)| * (FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) : ℝ))⁻¹ ≤
       |(Algebra.norm ℚ β : ℝ)| := by
