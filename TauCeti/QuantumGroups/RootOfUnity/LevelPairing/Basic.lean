@@ -57,6 +57,8 @@ irreducible root system with lacing number `m ∈ {1, 2, 3}` and `d_β ∈ {1, m
 
 * `TauCeti.natCast_rootLevel_dvd_iff` and `TauCeti.natCast_rootLevel_dvd_iff_of_ne_zero`: `ℓ_β`
   divides `n` exactly when `ℓ` divides `d_β n`, if `ℓ ≠ 0` or `d_β ≠ 0`.
+* `TauCeti.rootLevel_eq_or_eq_mul`: if `d_γ = p d_β` for a prime `p`, then `ℓ_γ = ℓ_β` and `p` does
+  not divide `ℓ_β`, or `ℓ_β = p ℓ_γ`.
 * `RootPairing.IsSymmetrizer.rootLevel_dvd_rootLevel_mul_pairingIn`: `ℓ_j` divides
   `ℓ_i ⟨α_i, α_j^∨⟩`.
 * `RootPairing.pairing_levelPairing`: `⟨ℓⱼ αⱼ, αᵢ^∨/ℓᵢ⟩ = (ℓⱼ/ℓᵢ) ⟨αⱼ, αᵢ^∨⟩`.
@@ -111,6 +113,34 @@ theorem rootLevel_of_coprime {i : ι} (h : ℓ.Coprime (d i)) : rootLevel d ℓ 
 theorem rootLevel_mul_of_dvd {i : ι} (h : d i ∣ ℓ) : rootLevel d ℓ i * d i = ℓ := by
   rw [← Nat.gcd_eq_right h]
   exact rootLevel_mul_gcd i
+
+/-- Let `p` be a prime and `d_j = p d_i`. Either `ℓ_j = ℓ_i` and `p` does not divide `ℓ_i`, or
+`ℓ_i = p ℓ_j`. -/
+theorem rootLevel_eq_or_eq_mul [NeZero ℓ] {i j : ι} {p : ℕ} (hp : p.Prime)
+    (h : d j = p * d i) :
+    (rootLevel d ℓ j = rootLevel d ℓ i ∧ ¬ p ∣ rootLevel d ℓ i) ∨
+      rootLevel d ℓ i = p * rootLevel d ℓ j := by
+  have hg : 0 < ℓ.gcd (d i) := Nat.gcd_pos_of_pos_left _ (NeZero.pos ℓ)
+  have hi := rootLevel_mul_gcd (d := d) (ℓ := ℓ) i
+  have hj := rootLevel_mul_gcd (d := d) (ℓ := ℓ) j
+  -- `gcd(ℓ, d_j) = gcd(ℓ_i, p) gcd(ℓ, d_i)`
+  have hgcd : ℓ.gcd (d j) = (rootLevel d ℓ i).gcd p * ℓ.gcd (d i) := by
+    have hc : (rootLevel d ℓ i).Coprime (d i / ℓ.gcd (d i)) := by
+      rw [rootLevel_def]
+      exact Nat.coprime_div_gcd_div_gcd hg
+    calc ℓ.gcd (d j) = (rootLevel d ℓ i * ℓ.gcd (d i)).gcd
+          (p * (d i / ℓ.gcd (d i)) * ℓ.gcd (d i)) := by
+          rw [hi, h, mul_assoc, Nat.div_mul_cancel (Nat.gcd_dvd_right _ _)]
+      _ = _ := by rw [Nat.gcd_mul_right, hc.symm.gcd_mul_right_cancel_right]
+  rw [hgcd, ← mul_assoc] at hj
+  have hj' := Nat.eq_of_mul_eq_mul_right hg (hj.trans hi.symm)
+  by_cases hdvd : p ∣ rootLevel d ℓ i
+  · right
+    rw [Nat.gcd_eq_right hdvd] at hj'
+    rw [← hj', mul_comm]
+  · left
+    rw [((Nat.Prime.coprime_iff_not_dvd hp).mpr hdvd).symm.gcd_eq_one, mul_one] at hj'
+    exact ⟨hj', hdvd⟩
 
 /-- **The multiples of the level of a root**: `ℓ_β ∣ n` exactly when `ℓ ∣ d_β n`. -/
 theorem natCast_rootLevel_dvd_iff [NeZero ℓ] (i : ι) (n : ℤ) :
