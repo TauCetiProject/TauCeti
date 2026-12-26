@@ -51,8 +51,9 @@ The sum defining `D` runs over all `s ≥ 0`; the term `s = 0` is zero, because 
 
 * `TauCeti.HSpace.map_integralDecomposables_le`: H-maps send decomposables to decomposables.
 * `TauCeti.HSpace.homologyOneEquivIntegralIndecomposables`: `H₁(X; k) → Q₁(X)` is an isomorphism.
-* `TauCeti.HSpace.liftIntegralIndecomposables`: a linear map from `Hₙ(X; k)`, `n ≠ 0`, to a
-  module without `ϖ`-torsion that vanishes on `I²` factors through `Qₙ(X)`.
+* `TauCeti.HSpace.liftIntegralIndecomposablesOfLE`: a linear map from `Hₙ(X; k)`, `n ≠ 0`, that
+  vanishes on `D` factors through `Qₙ(X)`. If the target has no `ϖ`-torsion, it is enough that the
+  map vanishes on `I²` (`TauCeti.HSpace.liftIntegralIndecomposables`).
 
 ## References
 
@@ -399,7 +400,23 @@ end Map
 
 section Lift
 
-variable {M : Type*} [AddCommGroup M] [Module k M] (hM : IsSMulRegular M ϖ) {n : ℕ} (hn : n ≠ 0)
+variable {M : Type*} [AddCommGroup M] [Module k M] {n : ℕ}
+
+/-- **The universal property of the integral indecomposables** in degree `n ≠ 0`: a linear map from
+`Hₙ(X; k)` which vanishes on the integral decomposables descends to `Qₙ(X)`. -/
+def liftIntegralIndecomposablesOfLE (hn : n ≠ 0) (φ : singularHomologyModule k k X n →ₗ[k] M)
+    (hφ : integralDecomposables hϖ X n ≤ LinearMap.ker φ) :
+    IntegralIndecomposables hϖ X n →ₗ[k] M :=
+  Submodule.liftQ _ φ <| (integralIndecomposablesRelations_of_ne_zero hϖ X hn).trans_le hφ
+
+/-- The descended map sends the class of `x` to `φ x`. -/
+@[simp]
+theorem liftIntegralIndecomposablesOfLE_toIntegralIndecomposables (hn : n ≠ 0)
+    (φ : singularHomologyModule k k X n →ₗ[k] M) (hφ) (x : singularHomologyModule k k X n) :
+    liftIntegralIndecomposablesOfLE hϖ hn φ hφ (toIntegralIndecomposables hϖ X n x) = φ x :=
+  (rfl)
+
+variable (hM : IsSMulRegular M ϖ) (hn : n ≠ 0)
 
 /-- A linear map from `Hₙ(X; k)`, `n ≠ 0`, to a module without `ϖ`-torsion which vanishes on the
 products of two classes of positive degree descends to the integral indecomposables: it vanishes on
@@ -408,9 +425,8 @@ def liftIntegralIndecomposables (φ : singularHomologyModule k k X n →ₗ[k] M
     (hφ : ∀ (p q : ℕ) (h : p + q = n), p ≠ 0 → q ≠ 0 → ∀ (a : singularHomologyModule k k X p)
       (b : singularHomologyModule k k X q), φ (pontryaginMul k k X p q n h a b) = 0) :
     IntegralIndecomposables hϖ X n →ₗ[k] M :=
-  Submodule.liftQ _ φ <| by
-    rw [integralIndecomposablesRelations_of_ne_zero hϖ X hn, integralDecomposables_le_iff]
-    exact ⟨hφ, fun s p q h _ _ a b ↦ LinearMap.mem_ker.2 <|
+  liftIntegralIndecomposablesOfLE hϖ hn φ <| (integralDecomposables_le_iff hϖ).2
+    ⟨hφ, fun s _ _ _ _ _ _ _ ↦ LinearMap.mem_ker.2 <|
       TopCat.map_singularHomologyBocksteinOfRegular_eq_zero _ (hM.pow s) _ _ _ _ φ _⟩
 
 /-- The descended map sends the class of `x` to `φ x`. -/
@@ -418,7 +434,7 @@ def liftIntegralIndecomposables (φ : singularHomologyModule k k X n →ₗ[k] M
 theorem liftIntegralIndecomposables_toIntegralIndecomposables
     (φ : singularHomologyModule k k X n →ₗ[k] M) (hφ) (x : singularHomologyModule k k X n) :
     liftIntegralIndecomposables hϖ hM hn φ hφ (toIntegralIndecomposables hϖ X n x) = φ x :=
-  (rfl)
+  liftIntegralIndecomposablesOfLE_toIntegralIndecomposables hϖ hn φ _ x
 
 end Lift
 
