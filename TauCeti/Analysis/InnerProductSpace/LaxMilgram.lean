@@ -41,14 +41,14 @@ both real variational spectral/semigroup theory and complex/real closed-form rep
   `StrongDual 𝕜 V →L⋆[𝕜] V` of norm at most `c⁻¹` solving `B u v = ℓ v`;
 * `InnerProductSpace.formSolutionMap` and `InnerProductSpace.formSolutionOperator`: for a
   continuous linear map `j : V →L[𝕜] H` into a seminormed inner-product space `H`, the `𝕜`-linear
-  `H`-forcing map `H →L[𝕜] V` solving `B u v = ⟪h, j v⟫_𝕜`, which has dense range
-  whenever `j` is injective, and the induced bounded operator
+  `H`-forcing map `H →L[𝕜] V` solving `B u v = ⟪h, j v⟫_𝕜`, which for a
+  normed `H` has dense range whenever `j` is injective, and the induced bounded operator
   `j ∘ formSolutionMap : H →L[𝕜] H`, which is compact when `j` is compact, symmetric (and
   self-adjoint when `H` is a Hilbert space) when `B` is Hermitian, has nonnegative real quadratic
-  form when `0 ≤ re (B u u)` (so `1 + S` is a unit on a Hilbert space `H`), has dense range
-  whenever `j` is injective with dense range, and under diagonal nondegeneracy
-  `∀ u, B u u = 0 → u = 0` has kernel `(range j)ᗮ`, is nonzero when `j ≠ 0` and injective when `j`
-  has dense range (on normed `H`), and has dense range on a Hilbert space `H`.
+  form when `0 ≤ re (B u u)` (so `1 + S` is a unit on a Hilbert space `H`). For a normed `H`
+  this operator has dense range whenever `j` is injective with dense range, and under diagonal
+  nondegeneracy `∀ u, B u u = 0 → u = 0` it has kernel `(range j)ᗮ`, is nonzero when `j ≠ 0`, is
+  injective when `j` has dense range, and in that case has dense range if `H` is a Hilbert space.
 
 At `𝕜 = ℝ`, `IsCoercive.isUnit_continuousLinearMapOfBilin`,
 `IsCoercive.eq_zero_of_apply_self_eq_zero`, `IsCoercive.continuousLinearEquivOfBilin_eq`, and
@@ -74,10 +74,10 @@ constructions.
   `RCLike` scalars, with norm bound `c⁻¹` under a lower norm bound `c * ‖u‖ ≤ ‖B♯ u‖`.
 * `InnerProductSpace.formSolutionMap` and `InnerProductSpace.formSolutionOperator`: canonical
   `𝕜`-linear `H`-forcing solution map and induced operator on `H`, with norm bounds, compactness
-  under compact `j`, Hermitian symmetry, nonnegativity of the real part of its quadratic form
-  (positivity for Hermitian forms),
-  kernel characterization `(range j)ᗮ`, dense range for injective `j` (for the operator, `j` of
-  dense range as well), nonvanishing and injectivity on normed `H`, and self-adjointness,
+  under compact `j`, Hermitian symmetry and nonnegativity of the real part of its quadratic form;
+  on normed `H`, positivity for Hermitian forms, kernel characterization `(range j)ᗮ`, dense range
+  for injective `j` (for the operator, `j` of dense range as well), nonvanishing and injectivity;
+  and self-adjointness,
   invertibility of `1 + S`, and dense range under diagonal nondegeneracy on a Hilbert space `H`,
   where the solution map factors as `B♯⁻¹ ∘ j†`
   (`InnerProductSpace.formSolutionMap_eq_comp_adjoint`).
