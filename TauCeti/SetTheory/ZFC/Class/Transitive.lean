@@ -129,4 +129,12 @@ theorem IsTransitive.empty_mem (hC : C.IsTransitive) (hne : C.Nonempty) : ∅ �
   obtain ⟨x, hx, hmin⟩ := ZFSet.mem_wf.has_min C hne
   rwa [← (ZFSet.eq_empty x).2 fun y hy ↦ hmin y (hC.mem_trans hy hx) hy]
 
+/-- The ordinals belonging to a transitive class form a lower set. -/
+theorem IsTransitive.isLowerSet_ordinals (hC : C.IsTransitive) :
+    IsLowerSet {a : Ordinal.{u} | a.toZFSet ∈ C} := by
+  intro a b hab hb
+  obtain rfl | hab := hab.eq_or_lt
+  · exact hb
+  · exact hC.mem_trans (Ordinal.toZFSet_mem_toZFSet_iff.2 hab) hb
+
 end ZFClass
