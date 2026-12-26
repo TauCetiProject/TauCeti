@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.FinitePlace
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.InfinitePlace
 public import TauCeti.NumberTheory.NumberField.LocalGlobal.Semilocal.Norm.LocalNorm
-import TauCeti.NumberTheory.NumberField.LocalGlobal.Semilocal.Norm.Units
 
 /-!
 # Local norms and the local Artin symbol
