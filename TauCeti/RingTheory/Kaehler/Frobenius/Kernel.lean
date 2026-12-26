@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Derivation.Frobenius
+public import TauCeti.RingTheory.Derivation.Frobenius.Basic
 public import TauCeti.RingTheory.Kaehler.DualDerivation
 import Mathlib.Algebra.CharP.Invertible
 import Mathlib.RingTheory.TensorProduct.DirectLimitFG
