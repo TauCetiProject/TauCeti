@@ -6,12 +6,8 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.TwistingSheaf
-public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
-import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import TauCeti.AlgebraicGeometry.LineBundle.Epimorphism
-import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Basic
-import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
 import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
@@ -33,8 +29,6 @@ The convention is that of quotients: `P(L) = Proj_S (Sym L)` parametrizes invert
 
 ## Main declarations
 
-* `rank_projection_ne_zero`: the projective bundle of a vector bundle `E` lies over the points where
-  `E` has nonzero rank.
 * `isIso_projection_of_isInvertible` and `rankOne`: the projection `P(L) ⟶ S` is an isomorphism.
 * `universalQuotientIso`: the tautological quotient as an isomorphism `π^* L ≅ 𝒪(1)`.
 * `tensorZPowPullbackIsoTwistingSheaf`: `(π^* L)^{⊗ n} ≅ 𝒪(n)` for every `n ∈ ℤ`, compatible with
@@ -59,25 +53,6 @@ namespace TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle
 attribute [local instance] MvPolynomial.gradedAlgebra
 
 variable {S : Scheme.{u}} {E : S.Modules}
-
-/-- The projective bundle of a vector bundle `E` lies over the points where `E` has nonzero rank: on
-the stalks at `y`, the universal quotient `π^* E ⟶ 𝒪(1)` maps onto a module of rank one. -/
-theorem rank_projection_ne_zero (E : FiniteLocallyFreeSheaf S) (y : projectiveBundle S E.obj) :
-    E.rank (projection S E.obj y) ≠ 0 := fun h ↦ by
-  let P := (FiniteLocallyFreeSheaf.pullback (projection S E.obj)).obj E
-  let L := (InvertibleSheaf.toFiniteLocallyFree _).obj (twistingSheaf S E.obj 1)
-  have hP : Module.finrank ((projectiveBundle S E.obj).presheaf.stalk y)
-      (P.obj.presheaf.stalk y) = 0 := by
-    rw [FiniteLocallyFreeSheaf.finrank_stalk P, FiniteLocallyFreeSheaf.rank_pullback_apply, h]
-  have hL : 0 < Module.finrank ((projectiveBundle S E.obj).presheaf.stalk y)
-      (L.obj.presheaf.stalk y) := by
-    rw [FiniteLocallyFreeSheaf.finrank_stalk L, InvertibleSheaf.rank_toFiniteLocallyFree_apply]
-    exact one_pos
-  have : Subsingleton (P.obj.presheaf.stalk y) :=
-    (Module.finrank_eq_zero_iff_of_free ((projectiveBundle S E.obj).presheaf.stalk y) _).1 hP
-  rw [FiniteLocallyFreeSheaf.pullback_obj_obj] at this
-  exact not_subsingleton_iff_nontrivial.2 (Module.nontrivial_of_finrank_pos hL)
-    ((universalQuotient S E.obj).stalkₗ_surjective_of_epi y).subsingleton
 
 /-- If the sections of a quasi-coherent module `E` on an affine open `U` are free of rank one,
 the projection of its projective bundle restricted over `U` is an isomorphism. -/

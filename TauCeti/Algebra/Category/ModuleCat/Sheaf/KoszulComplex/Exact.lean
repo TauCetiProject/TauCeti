@@ -213,6 +213,7 @@ theorem cyclesKoszulComplexZeroIso_hom :
 theorem cyclesKoszulComplexZeroIso_inv_iCycles :
     (cyclesKoszulComplexZeroIso φ).inv ≫ (koszulComplex φ).iCycles 0 =
       (exteriorPowerZeroIso R).inv.app M :=
+  -- A term, because `rw` does not identify the degree-zero term of the complex with `⋀⁰ M`.
   ((cyclesKoszulComplexZeroIso φ).inv_comp_eq).2 <| ((congrArg (· ≫ _)
     (cyclesKoszulComplexZeroIso_hom φ)).trans <| (Category.assoc _ _ _).trans <|
       (congrArg _ ((exteriorPowerZeroIso R).hom_inv_id_app M)).trans (Category.comp_id _)).symm

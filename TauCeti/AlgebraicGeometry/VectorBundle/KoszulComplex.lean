@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.KoszulComplex.Basic
+public import TauCeti.AlgebraicGeometry.Modules.KoszulComplex
 public import TauCeti.AlgebraicGeometry.VectorBundle.ShortExact
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.KoszulComplex.Exact
 import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Basic
@@ -25,8 +25,6 @@ complex is used to shift cohomological degrees of `G`.
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.Modules.koszulComplex`: the Koszul complex, as a complex in
-  `X.Modules`;
 * `AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_cycles_koszulComplex`: the cycles are
   vector bundles;
 * `AlgebraicGeometry.Scheme.Modules.shortExact_map_tensorLeft_cycles_koszulComplex`: the sequences
@@ -50,14 +48,7 @@ namespace AlgebraicGeometry.Scheme.Modules
 
 open TauCeti.AlgebraicGeometry
 
-variable {X : Scheme.{u}} {M : X.Modules} (φ : M ⟶ 𝟙_ X.Modules)
-
-/-- The Koszul complex `⋯ ⟶ ⋀² M ⟶ M ⟶ 𝒪_X` of a morphism `φ : M ⟶ 𝒪_X`, as a complex in
-`X.Modules`. -/
-abbrev koszulComplex : ChainComplex X.Modules ℕ :=
-  SheafOfModules.koszulComplex (R := X.sheaf) φ
-
-variable [Epi φ]
+variable {X : Scheme.{u}} {M : X.Modules} (φ : M ⟶ 𝟙_ X.Modules) [Epi φ]
 
 /-- The cycles of the Koszul complex of a surjection from a vector bundle to the structure sheaf are
 vector bundles. -/

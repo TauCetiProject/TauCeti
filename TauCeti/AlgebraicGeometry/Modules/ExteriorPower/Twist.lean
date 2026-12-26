@@ -41,10 +41,6 @@ commute with restriction, and they are glued over the basis of affine opens.
 * `AlgebraicGeometry.Scheme.Modules.exteriorPower_tensor_line_hom_ext`: morphisms out of
   `⋀ⁿ(M ⊗ L)` are determined by the wedges of pure tensors over affine opens;
 * `AlgebraicGeometry.Scheme.Modules.exteriorPowerTensorLineIso_hom_naturality`: naturality.
-
-## References
-
-* R. Hartshorne, *Algebraic Geometry*, Exercise II.5.16.
 -/
 
 public section
@@ -110,6 +106,8 @@ private theorem wedgeTmulEquiv_ιMulti (m : Fin n → Γ(M, U)) (l : Fin n → �
     wedgeTmulEquiv M L n hU (exteriorPower.ιMulti Γ(X, U) n fun i ↦ m i ⊗ₜ[Γ(X, U)] l i) =
       wedgeTmul M L m l := by
   let μ := LinearEquiv.ofBijective _ (bijective_μ_sectionsFunctor M L.obj hU)
+  -- On underlying modules, the functor `ModuleCat.exteriorPower.functor` is `exteriorPower.map` by
+  -- definition.
   refine (congrArg ((M ⊗ L.obj).exteriorPowerSectionsEquiv hU n)
     ((exteriorPower.map_apply_ιMulti μ.toLinearMap _).trans ?_)).trans
       ((M ⊗ L.obj).exteriorPowerSectionsEquiv_apply hU n _)
@@ -127,6 +125,8 @@ private theorem tmulWedgeEquiv_tmul (m : Fin n → Γ(M, U)) (l : Fin n → Γ(L
     tmulWedgeEquiv M L n hU (exteriorPower.ιMulti Γ(X, U) n m ⊗ₜ PiTensorProduct.tprod _ l) =
       tmulWedge M L m l := by
   refine .trans ?_ (tmulRight_apply _ _ _).symm
+  -- A term, because the tensor map of the sections functor starts at the monoidal product of
+  -- `ModuleCat`, which `rw` does not identify with the tensor product of modules.
   exact congrArg (Functor.LaxMonoidal.μ (sectionsFunctor U) D[n, M] (tensorPow L.obj n)).hom
     (congrArg₂ (· ⊗ₜ[Γ(X, U)] ·) (M.exteriorPowerSectionsEquiv_apply hU n _)
       (L.obj.tensorPowSectionsEquiv_tprod hU l))
