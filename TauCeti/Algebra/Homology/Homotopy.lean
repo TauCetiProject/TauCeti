@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.Algebra.Homology.HomotopyCategory.HomComplexSingle
 public import Mathlib.CategoryTheory.Limits.Shapes.Kernels
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+import TauCeti.CategoryTheory.Endomorphism.Power
 
 /-!
 # Constructions on chain homotopies
@@ -23,6 +24,10 @@ and precomposing the second, retaining their sum rather than choosing a new oute
 
 `Homotopy.compLeftRightOfEq` transports a chain homotopy by precomposition and postcomposition
 along given factorizations of the endpoints.
+
+`Homotopy.compInvComp` passes a homotopy to a factor: if `u`, followed by an isomorphism `w`,
+factors up to homotopy as `s ≫ t`, then a homotopy from `u ≫ z` to `g` gives one from
+`s ≫ (t ≫ w⁻¹ ≫ z)` to `g`.
 
 `Homotopy.ofRetract` transports a null-homotopy of the identity along a retraction, so a retract
 of a contractible complex is contractible.
@@ -87,6 +92,8 @@ coboundaries to homotopies.
 Dually, `CochainComplex.nonempty_homotopy_zero_iff_of_single` characterizes null-homotopic chain
 maps from an object `X` placed in degree `p` to a cochain complex `K`: such a map is null-homotopic
 if and only if its component `X ⟶ Kᵖ` factors through the differential `Kᵖ⁻¹ ⟶ Kᵖ`.
+`CochainComplex.exists_homotopy_of_comp_d_eq` removes the top component of a chain map up to
+homotopy, if that component lifts along the differential of the target.
 
 `Homotopy.cyclesMap_sub_eq` expresses the difference of the maps on cycles induced by
 homotopic maps as a factorization through a term of the target complex. In particular, these
@@ -99,6 +106,9 @@ acyclic.
 
 `Homotopy.f_eq_of_dFrom_eq_zero_of_dTo_eq_zero` says that homotopic maps agree in a degree `i`
 where the differential out of the source and the differential into the target vanish.
+
+`Homotopy.hom_comp_d` is the homotopy identity in a degree with a next and a previous degree, solved
+for the homotopy followed by the differential.
 
 `Homotopy.equivSubZero_apply_hom` computes the components of the homotopy from `f - g` to `0`
 that Mathlib's `Homotopy.equivSubZero` builds from a homotopy from `f` to `g`.
@@ -117,6 +127,12 @@ have homotopic inverses and induce the same isomorphism on homology
 `HomotopyEquiv.ofKernel` splits off a contractible direct summand: the kernel of an idempotent
 endomorphism `p` of a complex that is homotopic to zero is a deformation retract of the complex,
 with retraction `𝟙 - p`. Cancelling a contractible disk from a complex is an instance.
+
+`HomotopyEquiv.ofHomotopyId` shows that a degreewise split epimorphism `p : K ⟶ L` is a homotopy
+equivalence when the identity of `K` is homotopic to an endomorphism `s` over `L` some power of
+which, in each degree, vanishes on the kernel of `p`. The exponent may vary with the degree, so `K`
+may be filtered by infinitely many pieces that `s` moves one step down. The inverse is a strict
+section of `p` (`HomotopyEquiv.ofHomotopyId_inv_comp`).
 -/
 
 @[expose] public section
@@ -189,6 +205,28 @@ lemma compLeftRightOfEq_hom {C : Type u} [Category.{v} C] [Preadditive C]
     (hf : f = u ≫ f' ≫ v) (hg : g = u ≫ g' ≫ v) (p q : ι) :
     (H.compLeftRightOfEq u v hf hg).hom p q = u.f p ≫ H.hom p q ≫ v.f q := by
   simp [compLeftRightOfEq]
+
+/-- If `u ≫ w` is chain homotopic to `s ≫ t` with `w` an isomorphism, and `u ≫ z` is chain homotopic
+to `g`, then `s ≫ (t ≫ w⁻¹ ≫ z)` is chain homotopic to `g`. For `g = r • 𝟙` this says that a
+retraction of `u` up to a scalar gives one of the factor `s`. -/
+@[no_expose]
+def compInvComp {V : Type u} [Category.{v} V] [Preadditive V] {ι : Type*} {c : ComplexShape ι}
+    {A B C D E : HomologicalComplex V c} {u : A ⟶ B} {w : B ⟶ D} [hw : IsIso w] {s : A ⟶ C}
+    {t : C ⟶ D} (h : Homotopy (u ≫ w) (s ≫ t)) {z : B ⟶ E} {g : A ⟶ E}
+    (hz : Homotopy (u ≫ z) g) :
+    Homotopy (s ≫ t ≫ inv w ≫ z) g :=
+  (Homotopy.ofEq (Category.assoc _ _ _).symm).trans <|
+    (h.symm.compRight (inv w ≫ z)).trans <| (Homotopy.ofEq (by simp)).trans hz
+
+/-- The components of `Homotopy.compInvComp` are those of the second homotopy minus those of the
+first postcomposed with `w⁻¹ ≫ z`. -/
+@[simp]
+lemma compInvComp_hom {V : Type u} [Category.{v} V] [Preadditive V] {ι : Type*}
+    {c : ComplexShape ι} {A B C D E : HomologicalComplex V c} {u : A ⟶ B} {w : B ⟶ D} [IsIso w]
+    {s : A ⟶ C} {t : C ⟶ D} (h : Homotopy (u ≫ w) (s ≫ t)) {z : B ⟶ E} {g : A ⟶ E}
+    (hz : Homotopy (u ≫ z) g) (p q : ι) :
+    (h.compInvComp hz).hom p q = hz.hom p q - h.hom p q ≫ (inv w).f q ≫ z.f q := by
+  simp [compInvComp, sub_eq_neg_add]
 
 /-- **A retract of a contractible complex is contractible**: a null-homotopy of the identity of
 `L` transports along a retraction `r : Retract K L` to one of the identity of `K`. -/
@@ -288,6 +326,16 @@ lemma f_eq_of_dFrom_eq_zero_of_dTo_eq_zero {C : Type u} [Category.{v} C] [Preadd
     {ι : Type*} {c : ComplexShape ι} {K L : HomologicalComplex C c} {g₁ g₂ : K ⟶ L}
     (h : Homotopy g₁ g₂) {i : ι} (hK : K.dFrom i = 0) (hL : L.dTo i = 0) : g₁.f i = g₂.f i := by
   simpa [dNext_eq_dFrom_fromNext, prevD_eq_toPrev_dTo, hK, hL] using h.comm i
+
+/-- The homotopy identity in a degree `i` with a next degree `i'` and a previous degree `k`, solved
+for the homotopy followed by the differential. For a contraction, `f = 𝟙 K` and `g = 0`. -/
+@[reassoc]
+lemma hom_comp_d {C : Type u} [Category.{v} C] [Preadditive C]
+    {ι : Type*} {c : ComplexShape ι} {K L : HomologicalComplex C c} {f g : K ⟶ L}
+    (h : Homotopy f g) {i' i k : ι} (hi : c.Rel i i') (hk : c.Rel k i) :
+    h.hom i k ≫ L.d k i = f.f i - g.f i - K.d i i' ≫ h.hom i' i := by
+  rw [h.comm i, dNext_eq _ hi, prevD_eq _ hk]
+  abel
 
 /-- The homotopy from `f - g` to `0` obtained from a homotopy from `f` to `g` has the same
 components. -/
@@ -619,7 +667,30 @@ end ModuleCat
 
 namespace CochainComplex
 
-variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C]
+variable {C : Type u} [Category.{v} C] [Preadditive C]
+
+open HomComplex in
+/-- **Removing the top component of a chain map.** Let `f : K ⟶ L` vanish in degrees `> n`. If its
+component in degree `n` lifts to `s : Kⁿ ⟶ Lⁿ⁻¹` along the differential of `L`, then `f` is
+homotopic to a chain map which vanishes in degrees `≥ n`. -/
+theorem exists_homotopy_of_comp_d_eq {K L : CochainComplex C ℤ} (f : K ⟶ L) (n : ℤ)
+    (hf : ∀ i, n < i → f.f i = 0) (s : K.X n ⟶ L.X (n - 1)) (hs : s ≫ L.d (n - 1) n = f.f n) :
+    ∃ g : K ⟶ L, Nonempty (Homotopy f g) ∧ ∀ i, n ≤ i → g.f i = 0 := by
+  -- subtract the null-homotopic chain map defined by the cochain `s` in the single degree `n`
+  let h (i j : ℤ) (hij : (ComplexShape.up ℤ).Rel j i) : K.X i ⟶ L.X j :=
+    (Cochain.single s (-1)).v i j (by simp at hij; lia)
+  refine ⟨f - Homotopy.nullHomotopicMap' h, ⟨Homotopy.equivSubZero.symm
+    ((Homotopy.ofEq (sub_sub_cancel _ _)).trans (Homotopy.nullHomotopy' h))⟩, fun i hi ↦ ?_⟩
+  have h₁ : h (i + 1) i (by simp) = 0 := Cochain.single_v_eq_zero _ _ _ _ _ (by lia)
+  rw [HomologicalComplex.sub_f_apply,
+    Homotopy.nullHomotopicMap'_f (k₂ := i - 1) (k₀ := i + 1) (by simp) (by simp),
+    h₁, comp_zero, zero_add]
+  rcases hi.eq_or_lt with rfl | hi
+  · rw [show h n (n - 1) (by simp) = s from Cochain.single_v .., hs, sub_self]
+  · rw [show h i (i - 1) (by simp) = 0 from Cochain.single_v_eq_zero _ _ _ _ _ (by lia),
+      zero_comp, hf i hi, sub_self]
+
+variable [HasZeroObject C]
 
 open HomComplex in
 /-- **Null-homotopic chain maps to an object in one degree**: the chain map from `K` to `A`
@@ -857,5 +928,145 @@ lemma ofKernel_inv_comp_kernel_ι (hp : p ≫ p = p) (h : Homotopy p 0) :
   kernel.lift_ι _ _ _
 
 end OfKernel
+
+section OfHomotopyId
+
+open HomologicalComplex
+
+variable {K L : HomologicalComplex C c} {s : K ⟶ K} (p : K ⟶ L) (σ : ∀ i, L.X i ⟶ K.X i)
+
+section Powers
+
+variable {p σ}
+
+/-- The powers of an endomorphism over `L` are endomorphisms over `L`. -/
+private lemma pow_f_comp (hs : s ≫ p = p) (m : ℕ) (i : ι) :
+    (End.of s ^ m).asHom.f i ≫ p.f i = p.f i := by
+  rw [← comp_f, ← End.pow_asHom_comm_of_comp_eq (1 : End L) (End.of s) (by simpa using hs.symm),
+    one_pow, End.one_asHom, Category.comp_id]
+
+variable (hσ : ∀ i, σ i ≫ p.f i = 𝟙 _) (hs : s ≫ p = p) {N : ι → ℕ}
+  (hN : ∀ i, p.f i ≫ σ i ≫ (End.of s ^ N i).asHom.f i = (End.of s ^ N i).asHom.f i)
+
+include hN in
+/-- A morphism killed by `p` is killed by the powers `sᵐ` with `m ≥ N i`. -/
+private lemma comp_pow_f_eq_zero {A : C} {i : ι} {m : ℕ} (hm : N i ≤ m) (x : A ⟶ K.X i)
+    (hx : x ≫ p.f i = 0) : x ≫ (End.of s ^ m).asHom.f i = 0 := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hm
+  rw [add_comm, pow_add, End.mul_asHom, comp_f, ← hN i]
+  simp [reassoc_of% hx]
+
+include hs hN in
+/-- The composites of `σ i` with the powers `sᵐ`, `m ≥ N i`, all agree. -/
+private lemma section_comp_pow_f {i : ι} {m : ℕ} (hm : N i ≤ m) :
+    σ i ≫ (End.of s ^ m).asHom.f i = σ i ≫ (End.of s ^ N i).asHom.f i := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hm
+  have h := comp_pow_f_eq_zero hN le_rfl (σ i ≫ (End.of s ^ k).asHom.f i - σ i) (by
+    rw [Preadditive.sub_comp, Category.assoc, pow_f_comp hs, sub_self])
+  rw [pow_add, End.mul_asHom, comp_f, ← sub_eq_zero, ← h]
+  simp
+
+include hσ hN in
+/-- The powers `sᵐ`, `m ≥ N i`, all agree with `p ≫ σ ≫ s ^ N i`. -/
+private lemma comp_section_comp_pow_f (hs : s ≫ p = p) {i : ι} {m : ℕ} (hm : N i ≤ m) :
+    p.f i ≫ σ i ≫ (End.of s ^ N i).asHom.f i = (End.of s ^ m).asHom.f i := by
+  have h := comp_pow_f_eq_zero hN hm (p.f i ≫ σ i - 𝟙 _) (by simp [hσ])
+  rwa [Preadditive.sub_comp, Category.assoc, Category.id_comp, sub_eq_zero,
+    section_comp_pow_f hs hN hm] at h
+
+end Powers
+
+variable (hσ : ∀ i, σ i ≫ p.f i = 𝟙 _) (h : Homotopy (𝟙 K) s) (hs : s ≫ p = p) (N : ι → ℕ)
+  (hN : ∀ i, p.f i ≫ σ i ≫ (End.of s ^ N i).asHom.f i = (End.of s ^ N i).asHom.f i)
+
+/-- The homotopy inverse of `ofHomotopyId`: in degree `i` the section `σ i` followed by `s ^ N i`.
+It commutes with the differentials although `σ` need not. -/
+@[no_expose]
+private def ofHomotopyIdInv : L ⟶ K where
+  f i := σ i ≫ (End.of s ^ N i).asHom.f i
+  comm' i j _ := by
+    have hi := section_comp_pow_f hs hN (le_max_left (N i) (N j))
+    have hj := section_comp_pow_f hs hN (le_max_right (N i) (N j))
+    have h₀ := comp_pow_f_eq_zero hN (le_max_right (N i) (N j)) (σ i ≫ K.d i j - L.d i j ≫ σ j)
+      (by
+        rw [Preadditive.sub_comp, Category.assoc, Category.assoc, hσ, ← Hom.comm, reassoc_of% hσ,
+          Category.comp_id, sub_self])
+    rw [Preadditive.sub_comp, sub_eq_zero] at h₀
+    rw [← hi, ← hj, Category.assoc, Hom.comm, ← Category.assoc, h₀, Category.assoc]
+
+/-- The homotopy inverse is a section of `p`. -/
+private lemma ofHomotopyIdInv_comp : ofHomotopyIdInv p σ hσ hs N hN ≫ p = 𝟙 L := by
+  ext i
+  simp [ofHomotopyIdInv, pow_f_comp hs, hσ]
+
+/-- `p` followed by the homotopy inverse is the stable value of the powers of `s`. -/
+private lemma comp_ofHomotopyIdInv_f {i : ι} {m : ℕ} (hm : N i ≤ m) :
+    p.f i ≫ (ofHomotopyIdInv p σ hσ hs N hN).f i = (End.of s ^ m).asHom.f i :=
+  comp_section_comp_pow_f hσ hN hs hm
+
+/-- The sum `∑ₖ (sᵏ - s^∞)`, where `s^∞ = p ≫ ofHomotopyIdInv` is the stable value of the powers of
+`s`. It is finite in each degree. -/
+@[no_expose]
+private def ofHomotopyIdSum : K ⟶ K where
+  f i := ∑ k ∈ Finset.range (N i),
+    ((End.of s ^ k).asHom.f i - p.f i ≫ (ofHomotopyIdInv p σ hσ hs N hN).f i)
+  comm' i j _ := by
+    have H (i : ι) {m : ℕ} (hm : N i ≤ m) : ∑ k ∈ Finset.range (N i),
+        ((End.of s ^ k).asHom.f i - p.f i ≫ (ofHomotopyIdInv p σ hσ hs N hN).f i) =
+        ∑ k ∈ Finset.range m,
+          ((End.of s ^ k).asHom.f i - p.f i ≫ (ofHomotopyIdInv p σ hσ hs N hN).f i) :=
+      Finset.sum_subset (Finset.range_mono hm) fun k _ hk ↦ by
+        rw [comp_ofHomotopyIdInv_f p σ hσ hs N hN (not_lt.1 fun h ↦ hk (Finset.mem_range.2 h)),
+          sub_self]
+    rw [H i (le_max_left (N i) (N j)), H j (le_max_right (N i) (N j)), Preadditive.sum_comp,
+      Preadditive.comp_sum]
+    simp [Preadditive.sub_comp, Preadditive.comp_sub]
+
+/-- Telescoping: `(∑ₖ (sᵏ - s^∞)) ≫ (1 - s) = 1 - s^∞`. -/
+private lemma ofHomotopyIdSum_comp :
+    ofHomotopyIdSum p σ hσ hs N hN ≫ (𝟙 K - s) = 𝟙 K - p ≫ ofHomotopyIdInv p σ hσ hs N hN := by
+  ext i
+  have h₁ : p.f i ≫ (ofHomotopyIdInv p σ hσ hs N hN).f i ≫ s.f i =
+      p.f i ≫ (ofHomotopyIdInv p σ hσ hs N hN).f i := by
+    rw [← Category.assoc, comp_ofHomotopyIdInv_f p σ hσ hs N hN le_rfl, ← pow_f_succ,
+      ← comp_ofHomotopyIdInv_f p σ hσ hs N hN (Nat.le_succ _),
+      ← comp_ofHomotopyIdInv_f p σ hσ hs N hN le_rfl]
+  have h₂ (k : ℕ) : ((End.of s ^ k).asHom.f i -
+      p.f i ≫ (ofHomotopyIdInv p σ hσ hs N hN).f i) ≫ (𝟙 K - s).f i =
+        (End.of s ^ k).asHom.f i - (End.of s ^ (k + 1)).asHom.f i := by
+    simp [Preadditive.sub_comp, Preadditive.comp_sub, h₁, pow_f_succ]
+  rw [comp_f, ofHomotopyIdSum, Preadditive.sum_comp, Finset.sum_congr rfl fun k _ ↦ h₂ k,
+    Finset.sum_range_sub', sub_f_apply, comp_f, comp_ofHomotopyIdInv_f p σ hσ hs N hN le_rfl]
+  simp
+
+/-- **A projection over which the identity deforms to a locally nilpotent map is a homotopy
+equivalence.** Let `p : K ⟶ L` have a section `σ i` in each degree, not necessarily compatible with
+the differentials, and let `s` be an endomorphism of `K` over `L` which is homotopic to the
+identity. If in each degree some power of `s` vanishes on the kernel of `p`, then `p` is a homotopy
+equivalence. The vanishing is stated as `p ≫ σ ≫ s ^ N = s ^ N`, since `1 - p ≫ σ` is the projection
+onto the kernel. -/
+@[no_expose]
+def ofHomotopyId : HomotopyEquiv K L where
+  hom := p
+  inv := ofHomotopyIdInv p σ hσ hs N hN
+  homotopyHomInvId := (Homotopy.equivSubZero.symm <|
+    (Homotopy.ofEq (ofHomotopyIdSum_comp p σ hσ hs N hN).symm).trans <|
+      ((Homotopy.equivSubZero h).compLeft _).trans (.ofEq comp_zero)).symm
+  homotopyInvHomId := .ofEq (ofHomotopyIdInv_comp p σ hσ hs N hN)
+
+@[simp]
+lemma ofHomotopyId_hom : (ofHomotopyId p σ hσ h hs N hN).hom = p := (rfl)
+
+/-- In degree `i`, the inverse of `ofHomotopyId` is the section `σ i` followed by `s ^ N i`. -/
+lemma ofHomotopyId_inv_f (i : ι) :
+    (ofHomotopyId p σ hσ h hs N hN).inv.f i = σ i ≫ (End.of s ^ N i).asHom.f i :=
+  (rfl)
+
+/-- The inverse of `ofHomotopyId` is a section of `p`, and not only up to homotopy. -/
+@[reassoc (attr := simp)]
+lemma ofHomotopyId_inv_comp : (ofHomotopyId p σ hσ h hs N hN).inv ≫ p = 𝟙 L :=
+  ofHomotopyIdInv_comp p σ hσ hs N hN
+
+end OfHomotopyId
 
 end HomotopyEquiv

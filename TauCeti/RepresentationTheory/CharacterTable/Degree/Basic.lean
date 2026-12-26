@@ -7,7 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.CharacterTable.CentralCharacter
 public import TauCeti.RepresentationTheory.CharacterTable.Values
+public import TauCeti.RepresentationTheory.Irreducible.Absolute
 public import TauCeti.RingTheory.IntegralClosure.Rat
+import TauCeti.RepresentationTheory.Irreducible.Absolute.BaseChange
 
 /-!
 # The degree of an irreducible character divides the group order
@@ -32,6 +34,8 @@ rational algebraic integer is an integer, so `χ(1)` divides `|G|`.
   `χ(1) · ∑_C ωᵪ(K_C) χ(g_C⁻¹) = |G|`.
 * `Representation.finrank_dvd_card` and `FDRep.finrank_dvd_card`: the degree of an
   irreducible representation divides the order of the group.
+* `Representation.IsAbsolutelyIrreducible.finrank_dvd_card`: the same for an absolutely irreducible
+  representation over any field of characteristic zero.
 
 ## Implementation notes
 
@@ -134,6 +138,19 @@ theorem _root_.Representation.finrank_dvd_card : finrank k V ∣ Nat.card G := b
   exact ρ.dual.isIntegral_char (isOfFinOrder_of_finite g).orderOf_pos.ne' (pow_orderOf_eq_one g)
 
 end Dvd
+
+/-- **The degree of an absolutely irreducible representation divides the order of the group**, over
+any field of characteristic zero: the dimension does not change on passing to an algebraic closure,
+where the representation stays irreducible. The rational irreducible representation of `C₃` of
+dimension `2` shows that irreducibility over the base field is not enough. -/
+theorem _root_.Representation.IsAbsolutelyIrreducible.finrank_dvd_card {k G V : Type*} [Field k]
+    [CharZero k] [Group G] [AddCommGroup V] [Module k V] {ρ : Representation k G V}
+    (hρ : ρ.IsAbsolutelyIrreducible) : finrank k V ∣ Nat.card G := by
+  have := hρ.finiteDimensional
+  have := ((Representation.isAbsolutelyIrreducible_baseChange_iff
+    (K := AlgebraicClosure k)).2 hρ).isIrreducible
+  rw [← Module.finrank_baseChange (R := AlgebraicClosure k) (S := k) (M' := V)]
+  exact Representation.finrank_dvd_card (Representation.baseChange (AlgebraicClosure k) ρ)
 
 end Representation
 

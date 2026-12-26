@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
+import TauCeti.Topology.Frontier
 
 /-!
 # Smoothness of an indicator function
@@ -46,19 +47,13 @@ theorem ContDiff.indicator_of_disjoint_frontier (hf : ContDiff 𝕜 n f)
     (hs : Disjoint (tsupport f) (frontier s)) : ContDiff 𝕜 n (s.indicator f) := by
   refine contDiff_iff_contDiffAt.2 fun x => ?_
   by_cases hx : x ∈ tsupport f
-  · have hxf : x ∉ frontier s := hs.notMem_of_mem_left hx
-    by_cases hxs : x ∈ closure s
-    · -- A support point in the closure but off the frontier is interior: there the indicator
-      -- is `f`.
-      have hxi : x ∈ interior s := by
-        by_contra hxi
-        exact hxf ⟨hxs, hxi⟩
-      exact hf.contDiffAt.congr_of_eventuallyEq <| mem_of_superset
-        (isOpen_interior.mem_nhds hxi) fun y hy => indicator_of_mem (interior_subset hy) f
-    · -- Outside the closure of `s` the indicator is `0`.
-      exact contDiffAt_const.congr_of_eventuallyEq <| mem_of_superset
-        (isClosed_closure.isOpen_compl.mem_nhds hxs) fun y hy =>
-          indicator_of_notMem (fun hys => hy (subset_closure hys)) f
+  · -- Membership in `s` is constant near a support point, so the indicator is `f` or `0` there.
+    have hxf := TauCeti.notMem_frontier_iff_eventually.1 (hs.notMem_of_mem_left hx)
+    by_cases hxs : x ∈ s
+    · exact hf.contDiffAt.congr_of_eventuallyEq <|
+        hxf.mono fun y hy => indicator_of_mem (hy.2 hxs) f
+    · exact contDiffAt_const.congr_of_eventuallyEq <|
+        hxf.mono fun y hy => indicator_of_notMem (mt hy.1 hxs) f
   · -- Outside the support both `f` and the indicator vanish near `x`.
     exact (contDiffAt_const (c := (0 : F))).congr_of_eventuallyEq <|
       (notMem_tsupport_iff_eventuallyEq.1 hx).mono fun y hy => indicator_apply_eq_zero.2 fun _ => hy

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Final
+public import Mathlib.CategoryTheory.Retract
 public import TauCeti.AlgebraicTopology.Quasicategory.Final
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Comma
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Op
@@ -33,6 +34,10 @@ In particular the nerve of the diagonal functor `D ⥤ D × D` is final when `D`
 `J` with natural transformations to the identity functor, componentwise split epimorphisms, and
 to a constant functor (`CategoryTheory.Functor.isFinal_nerveMap_diag_of_natTrans`).
 
+For a fully faithful `F : C ⥤ D` such that every object of `D` is a retract of an object in the
+image, the objects under an object of `D` that come from `C` are coinitial
+(`CategoryTheory.Functor.isFinal_nerveMap_op_pre_of_retract`).
+
 ## References
 
 * J. Lurie, *Higher Topos Theory*, Theorem 4.1.3.1.
@@ -43,7 +48,7 @@ public section
 
 universe w v u
 
-open SSet CategoryTheory Limits MorphismProperty Simplicial
+open SSet CategoryTheory Limits MorphismProperty Opposite Simplicial
 
 namespace CategoryTheory.Functor
 
@@ -145,5 +150,80 @@ functor. -/
 theorem isFinal_nerveMap_diag_of_natTrans (J : D ⥤ D) (ι : J ⟶ 𝟭 D) [∀ Y, IsSplitEpi (ι.app Y)]
     {d : D} (τ : J ⟶ (Functor.const D).obj d) : SSet.IsFinal (nerveMap (Functor.diag D)) :=
   (Functor.isFinal_nerveMap_iff _).2 fun x ↦ J.isWeaklyContractible_nerve_structuredArrow_diag ι τ x
+
+section Retract
+
+variable (F : C ⥤ D) [F.Full] [F.Faithful]
+
+variable {P : D} (x : (StructuredArrow P (𝟭 D))ᵒᵖ) {W : C} (r : Retract x.unop.right (F.obj W))
+
+/-- The object `W` of `C`, of which `Q` is a retract, as an object under `P`, for an arrow
+`P ⟶ Q`. -/
+private def factorizationObj : StructuredArrow P F :=
+  StructuredArrow.mk (S := P) (T := F) (Y := W) ((x.unop.hom : P ⟶ x.unop.right) ≫ r.i)
+
+omit [F.Full] [F.Faithful] in
+private lemma factorizationObj_hom :
+    (factorizationObj F x r).hom = (x.unop.hom : P ⟶ x.unop.right) ≫ r.i :=
+  StructuredArrow.mk_hom_eq_self _
+
+/-- The factorization of an arrow `P ⟶ Q` through an object of `C` of which `Q` is a retract. -/
+private def factorization : StructuredArrow x (StructuredArrow.pre P F (𝟭 D)).op :=
+  StructuredArrow.mk (Y := op (factorizationObj F x r))
+    (Quiver.Hom.op (X := (StructuredArrow.pre P F (𝟭 D)).obj (factorizationObj F x r))
+      (Y := x.unop) (StructuredArrow.homMk r.r (by simp [factorizationObj])))
+
+variable {F x} in
+/-- The arrow to `Q` of a factorization of `P ⟶ Q` through an object of `C`. -/
+private def toTarget (A : StructuredArrow x (StructuredArrow.pre P F (𝟭 D)).op) :
+    F.obj A.right.unop.right ⟶ x.unop.right :=
+  A.hom.unop.right
+
+omit [F.Full] [F.Faithful] in
+private lemma toTarget_factorization : toTarget (factorization F x r) = r.r :=
+  (rfl)
+
+omit [F.Full] [F.Faithful] in
+variable {F x} in
+private lemma map_comp_toTarget {A B : StructuredArrow x (StructuredArrow.pre P F (𝟭 D)).op}
+    (φ : A ⟶ B) : F.map φ.right.unop.right ≫ toTarget A = toTarget B := by
+  simpa [toTarget] using congrArg (fun k ↦ k.unop.right) (StructuredArrow.w φ)
+
+/-- Every factorization of `P ⟶ Q` through an object of `C` maps to the one through `W`. -/
+private noncomputable def factorizationHom :
+    (Functor.const _).obj (factorization F x r) ⟶ 𝟭 _ where
+  app A := StructuredArrow.homMk
+    (Quiver.Hom.op (X := A.right.unop) (Y := factorizationObj F x r)
+      -- `show` states each condition on arrows, without the comma-category wrappers around it
+      (StructuredArrow.homMk (F.preimage (toTarget A ≫ r.i))
+        (show A.right.unop.hom ≫ F.map (F.preimage (toTarget A ≫ r.i)) =
+            (factorizationObj F x r).hom from
+          (congrArg _ (F.map_preimage _)).trans
+            ((StructuredArrow.w_assoc A.hom.unop r.i).trans (factorizationObj_hom F x r).symm))))
+    (Quiver.Hom.unop_inj (StructuredArrow.hom_ext _ _
+      (show F.map (F.preimage (toTarget A ≫ r.i)) ≫ toTarget (factorization F x r) = toTarget A by
+        simp [toTarget_factorization])))
+  naturality A B φ := by
+    have h : φ.right.unop.right ≫ F.preimage (toTarget A ≫ r.i) =
+        F.preimage (toTarget B ≫ r.i) :=
+      F.map_injective (by
+        rw [F.map_comp, F.map_preimage, F.map_preimage, ← Category.assoc, map_comp_toTarget])
+    refine StructuredArrow.hom_ext _ _ (Quiver.Hom.unop_inj (StructuredArrow.hom_ext _ _ ?_))
+    -- `change` removes the comma-category, `op` and `Functor.const` wrappers around the two
+    -- composites: their underlying arrows in `C` are the two sides of `h`, up to an identity
+    change F.preimage (toTarget B ≫ r.i) ≫ 𝟙 _ =
+      φ.right.unop.right ≫ F.preimage (toTarget A ≫ r.i)
+    rw [Category.comp_id, h]
+
+end Retract
+
+/-- Among the objects under `P`, those that come from `C` are coinitial, when `F` is fully faithful
+and every object of `D` is a retract of an object `F.obj c`. -/
+theorem isFinal_nerveMap_op_pre_of_retract (F : C ⥤ D) [F.Full] [F.Faithful]
+    (hF : ∀ d, ∃ c, Nonempty (Retract d (F.obj c)))
+    (P : D) : SSet.IsFinal (nerveMap (StructuredArrow.pre P F (𝟭 D)).op) :=
+  (Functor.isFinal_nerveMap_iff _).2 fun x ↦ by
+    obtain ⟨W, ⟨r⟩⟩ := hF x.unop.right
+    exact Zigzag.isWeaklyContractible_nerve (.of_inv (factorizationHom F x r))
 
 end CategoryTheory.Functor

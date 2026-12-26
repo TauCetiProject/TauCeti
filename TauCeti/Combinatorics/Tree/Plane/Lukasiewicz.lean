@@ -11,6 +11,7 @@ public import Mathlib.Data.List.Rotate
 public import Mathlib.Logic.Function.DependsOn
 import Mathlib.Data.List.GetD
 import TauCeti.Combinatorics.Enumerative.CycleLemma
+import TauCeti.Combinatorics.Enumerative.FirstHit
 import TauCeti.Data.List.Rotate
 
 /-!
@@ -36,6 +37,8 @@ when it is the word of numbers of children of a unique unlabelled plane forest o
 decoder inverts the coding on both sides (`TauCeti.PlaneForest.toPlaneForest_degrees` and
 `List.IsForestCode.degrees_toPlaneForest`), so `TauCeti.PlaneTree.degrees` is injective on
 unlabelled trees, with image the forest codes for `1` (`TauCeti.PlaneTree.range_degrees`).
+For fixed numbers of trees and vertices, the coding is a bijection onto the forest codes of the
+corresponding length (`TauCeti.PlaneForest.bijOn_degrees`).
 Moreover, for `i ≤ f.length`, the path of a forest `f` first reaches `-i` at the time
 `(f.take i).size`, the number of vertices of its first `i` trees, and the forest codes for `r + s`
 are the concatenations of a forest code for `r` and one for `s` (`List.IsForestCode.append` and
@@ -269,6 +272,20 @@ theorem lukasiewiczPath_add_eq_drop (w : List ℕ) (m j : ℕ) :
     w.lukasiewiczPath (m + j) = w.lukasiewiczPath m + (w.drop m).lukasiewiczPath j := by
   simp only [lukasiewiczPath_def, List.take_add, List.map_append, List.sum_append]
 
+/-- Lower bounds for the paths of `u` and `v` at all times add up to a lower bound for the path of
+`u ++ v`. -/
+theorem add_le_lukasiewiczPath_append {u v : List ℕ} {a b : ℤ}
+    (hu : ∀ j, a ≤ u.lukasiewiczPath j) (hv : ∀ j, b ≤ v.lukasiewiczPath j) (j : ℕ) :
+    a + b ≤ (u ++ v).lukasiewiczPath j := by
+  obtain hj | hj := le_total j u.length
+  · have hb := hv 0
+    rw [lukasiewiczPath_zero] at hb
+    rw [lukasiewiczPath_append_of_le_length hj]
+    exact (add_le_of_nonpos_right hb).trans (hu j)
+  · obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le hj
+    rw [lukasiewiczPath_length_add_append]
+    exact add_le_add (hu _) (hv i)
+
 /-! ### Forest codes -/
 
 /-- A word `w` is a forest code for `r` when its Łukasiewicz path stays above `-r` before time
@@ -314,6 +331,14 @@ forest code for `r + k`: the first root contributes `k` trees to the remaining f
       rw [lukasiewiczPath_cons_succ]
       omega
 
+/-- The path of a forest code for `r` never goes below `-r`. -/
+theorem IsForestCode.neg_le_lukasiewiczPath {w : List ℕ} {r : ℕ} (h : w.IsForestCode r) (j : ℕ) :
+    -(r : ℤ) ≤ w.lukasiewiczPath j := by
+  obtain ⟨hlt, heq⟩ := isForestCode_iff.1 h
+  obtain hj | hj := lt_or_ge j w.length
+  · exact (hlt j hj).le
+  · rw [lukasiewiczPath_of_length_le hj, heq]
+
 /-- In a forest code for `r`, the letters add up to the length of the word minus `r`. -/
 theorem IsForestCode.sum_add_eq_length {w : List ℕ} {r : ℕ} (h : w.IsForestCode r) :
     w.sum + r = w.length :=
@@ -329,24 +354,6 @@ theorem IsForestCode.eq_of_prefix {u v : List ℕ} {r : ℕ} (hu : u.IsForestCod
   rw [lukasiewiczPath_append_of_le_length le_rfl, (isForestCode_iff.1 hu).2] at this
   exact lt_irrefl _ this
 
-/-- A forest code for `r` followed by a forest code for `s` is a forest code for `r + s`. -/
-theorem IsForestCode.append {u v : List ℕ} {r s : ℕ} (hu : u.IsForestCode r)
-    (hv : v.IsForestCode s) : (u ++ v).IsForestCode (r + s) := by
-  rw [isForestCode_iff] at hu hv ⊢
-  have hend := lukasiewiczPath_length_add_append u v v.length
-  rw [hu.2, hv.2] at hend
-  refine ⟨fun j hj ↦ ?_, by rw [length_append, hend]; omega⟩
-  rcases lt_or_ge j u.length with hju | hju
-  · rw [lukasiewiczPath_append_of_le_length hju.le]
-    have := hu.1 j hju
-    omega
-  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hju
-    rw [lukasiewiczPath_length_add_append, hu.2]
-    have := hv.1 m (by rw [length_append] at hj; omega)
-    omega
-
-/-! ### The cycle lemma -/
-
 /-- Up to time `w.length`, the path at time `j` is the sum of the steps `w.getD i 0 - 1` over the
 indices `i < j`. -/
 theorem lukasiewiczPath_eq_sum_range {w : List ℕ} {j : ℕ} (hj : j ≤ w.length) :
@@ -355,6 +362,56 @@ theorem lukasiewiczPath_eq_sum_range {w : List ℕ} {j : ℕ} (hj : j ≤ w.leng
   | zero => simp
   | succ j ih =>
     rw [lukasiewiczPath_succ hj, ih (by omega), Finset.sum_range_succ, getD_eq_getElem _ _ hj]
+
+/-- A word is a forest code for `r` exactly when the walk started at `r`, with the steps
+`w.getD i 0 - 1`, first hits `0` at time `w.length`. -/
+private theorem isForestCode_iff_sum_range {w : List ℕ} {r : ℕ} :
+    w.IsForestCode r ↔
+      (∀ j < w.length, 0 < (r : ℤ) + ∑ i ∈ Finset.range j, ((w.getD i 0 : ℤ) - 1)) ∧
+        (r : ℤ) + ∑ i ∈ Finset.range w.length, ((w.getD i 0 : ℤ) - 1) = 0 := by
+  rw [isForestCode_iff, lukasiewiczPath_eq_sum_range le_rfl]
+  refine and_congr (forall₂_congr fun j hj ↦ ?_) (by omega)
+  rw [lukasiewiczPath_eq_sum_range hj.le]
+  omega
+
+/-- A word is a forest code for `r + s` exactly when it is a forest code for `r` followed by a
+forest code for `s`. -/
+theorem isForestCode_add_iff {w : List ℕ} {r s : ℕ} :
+    w.IsForestCode (r + s) ↔ ∃ u v, w = u ++ v ∧ u.IsForestCode r ∧ v.IsForestCode s := by
+  -- The word is cut at the first visit of its path to `-r`.
+  have hcut (u v : List ℕ) :
+      (u.IsForestCode r ∧ v.IsForestCode s) ↔
+        ((∀ j < u.length, 0 < (r : ℤ) + ∑ i ∈ Finset.range j, (((u ++ v).getD i 0 : ℤ) - 1)) ∧
+          (r : ℤ) + ∑ i ∈ Finset.range u.length, (((u ++ v).getD i 0 : ℤ) - 1) = 0) ∧
+        (∀ j < v.length,
+          0 < (s : ℤ) + ∑ i ∈ Finset.range j, (((u ++ v).getD (u.length + i) 0 : ℤ) - 1)) ∧
+          (s : ℤ) + ∑ i ∈ Finset.range v.length,
+            (((u ++ v).getD (u.length + i) 0 : ℤ) - 1) = 0 := by
+    have hu {j : ℕ} (hj : j ≤ u.length) :
+        ∑ i ∈ Finset.range j, (((u ++ v).getD i 0 : ℤ) - 1) =
+          ∑ i ∈ Finset.range j, ((u.getD i 0 : ℤ) - 1) :=
+      Finset.sum_congr rfl fun i hi ↦ by
+        rw [getD_append _ _ _ _ ((Finset.mem_range.1 hi).trans_le hj)]
+    simp only [getD_append_right _ _ _ _ (Nat.le_add_right _ _), Nat.add_sub_cancel_left,
+      isForestCode_iff_sum_range, hu le_rfl]
+    refine and_congr_left' (and_congr_left' (forall₂_congr fun j hj ↦ ?_))
+    rw [hu hj.le]
+  rw [isForestCode_iff_sum_range, TauCeti.firstHit_add_iff fun i _ ↦ by omega]
+  constructor
+  · rintro ⟨⟨l, m⟩, hlm, h⟩
+    have hlm : l + m = w.length := Finset.mem_antidiagonal.1 hlm
+    refine ⟨w.take l, w.drop l, (take_append_drop l w).symm, (hcut _ _).2 ?_⟩
+    rwa [take_append_drop, length_take_of_le (by omega), length_drop, ← hlm,
+      Nat.add_sub_cancel_left]
+  · rintro ⟨u, v, rfl, h⟩
+    exact ⟨(u.length, v.length), by simp, (hcut u v).1 h⟩
+
+/-- A forest code for `r` followed by a forest code for `s` is a forest code for `r + s`. -/
+theorem IsForestCode.append {u v : List ℕ} {r s : ℕ} (hu : u.IsForestCode r)
+    (hv : v.IsForestCode s) : (u ++ v).IsForestCode (r + s) :=
+  isForestCode_add_iff.2 ⟨u, v, rfl, hu, hv⟩
+
+/-! ### The cycle lemma -/
 
 /-- Up to time `w.length`, the path of the rotation `w.rotate i` at time `s` is the sum of the
 steps `w.getD m 0 - 1` of `w` over the indices `m = (i + j) % w.length` for `j < s`, read
@@ -721,20 +778,17 @@ theorem _root_.List.isForestCode_iff_existsUnique {w : List ℕ} {r : ℕ} :
   · rintro ⟨f, ⟨rfl, rfl⟩, -⟩
     exact f.isForestCode_degrees
 
-/-- A word is a forest code for `r + s` exactly when it is a forest code for `r` followed by a
-forest code for `s`. -/
-theorem _root_.List.isForestCode_add_iff {w : List ℕ} {r s : ℕ} :
-    w.IsForestCode (r + s) ↔ ∃ u v, w = u ++ v ∧ u.IsForestCode r ∧ v.IsForestCode s := by
-  constructor
-  · intro h
-    have hlen := h.length_toPlaneForest
-    refine ⟨PlaneForest.degrees (w.toPlaneForest.take r),
-      PlaneForest.degrees (w.toPlaneForest.drop r), ?_, ?_, ?_⟩
-    · rw [← PlaneForest.degrees_append, List.take_append_drop, h.degrees_toPlaneForest]
-    · simpa [hlen] using PlaneForest.isForestCode_degrees (w.toPlaneForest.take r)
-    · simpa [hlen] using PlaneForest.isForestCode_degrees (w.toPlaneForest.drop r)
-  · rintro ⟨u, v, rfl, hu, hv⟩
-    exact hu.append hv
+/-- The degree word is a bijection from the unlabelled plane forests of `r` trees with `n` vertices
+onto the words of length `n` that are forest codes for `r`. -/
+theorem PlaneForest.bijOn_degrees (r n : ℕ) :
+    Set.BijOn (PlaneForest.degrees : PlaneForest Unit → List ℕ) {f | f.length = r ∧ f.size = n}
+      {w | w.length = n ∧ w.IsForestCode r} := by
+  refine ⟨?_, PlaneForest.degrees_injective.injOn, ?_⟩
+  · rintro f ⟨rfl, rfl⟩
+    exact ⟨f.length_degrees, f.isForestCode_degrees⟩
+  · rintro w ⟨rfl, hw⟩
+    refine ⟨w.toPlaneForest, ⟨hw.length_toPlaneForest, ?_⟩, hw.degrees_toPlaneForest⟩
+    rw [← PlaneForest.length_degrees, hw.degrees_toPlaneForest]
 
 namespace PlaneTree
 

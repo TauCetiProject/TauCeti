@@ -35,11 +35,10 @@ For cyclic `S` this follows from the composition of two steps inside a cyclic fa
 if they are the same prime `p`, both routes restrict to `± θ` modulo `p`, which determines `θ`.
 
 Independence has the consequences of Glauberman 1968, Corollaries 7–9, pp. 1479–1480. An
-automorphism of the action carries a series to another series, so `Λ` is compatible with
-automorphisms; conjugation by `b ∈ S` fixes `C_Γ(S)`, so `Λ(θ)` is `S`-invariant. Going up a
-series, each `S_{i+1}`-invariant irreducible character of `C_Γ(S_i)` is reached by one cyclic step,
-so `Λ` maps the irreducible characters of `C_Γ(S)` onto the `S`-invariant irreducible characters
-of `Γ`.
+isomorphism of actions carries a series to a series, so `Λ` is compatible with isomorphisms;
+conjugation by `b ∈ S` fixes `C_Γ(S)`, so `Λ(θ)` is `S`-invariant. Going up a series, each
+`S_{i+1}`-invariant irreducible character of `C_Γ(S_i)` is reached by one cyclic step, so `Λ` maps
+the irreducible characters of `C_Γ(S)` onto the `S`-invariant irreducible characters of `Γ`.
 
 ## Main results
 
@@ -50,7 +49,7 @@ of `Γ`.
 * `TauCeti.GroupCompositionSeries.glaubermanLift_apply_of_smul_eq`: for the trivial action,
   `Λ(θ) = θ`.
 * `TauCeti.GroupCompositionSeries.glaubermanLift_comp_mulEquiv`: `Λ` is compatible with
-  automorphisms `e` of `S` and `f` of `Γ` satisfying `f (s • g) = e s • f g`.
+  isomorphisms `e : S' ≃* S` and `f : Γ' ≃* Γ` satisfying `f (s • g) = e s • f g`.
 * `TauCeti.GroupCompositionSeries.glaubermanLift_mem_invariantIrreducibleCharacters`: `Λ(θ)` is an
   `S`-invariant irreducible character of `Γ`.
 * `TauCeti.GroupCompositionSeries.glaubermanLift_bijOn`: `Λ` maps the irreducible characters of
@@ -296,11 +295,12 @@ private theorem GlaubermanChain.eq_glaubermanStep_bot [Finite S] [IsCyclic S]
     rw [ih (glaubermanStep_mem_irreducibleCharacters h.lt.le (hcopT T) hμ),
       glaubermanStep_glaubermanStep bot_le h.lt.le (hcopT T) (pow_one _).symm hμ]
 
-/-- A chain transports along automorphisms `e` of `S` and `f` of `Γ` with
+/-- A chain transports along isomorphisms `e : S' ≃* S` and `f : Γ' ≃* Γ` with
 `f (s • g) = e s • f g`. -/
 private theorem GlaubermanChain.comp_mulEquiv [Finite S] [Group.IsSolvable S]
-    (hcop : (Nat.card Γ).Coprime (Nat.card S)) {e : S ≃* S} {f : Γ ≃* Γ}
-    (hf : ∀ (s : S) (g : Γ), f (s • g) = e s • f g) {T : Subgroup S} {μ ν : Γ → k}
+    {S' Γ' : Type*} [Group S'] [Group Γ'] [MulDistribMulAction S' Γ']
+    (hcop : (Nat.card Γ).Coprime (Nat.card S)) {e : S' ≃* S} {f : Γ' ≃* Γ}
+    (hf : ∀ (s : S') (g : Γ'), f (s • g) = e s • f g) {T : Subgroup S} {μ ν : Γ → k}
     (hμ : (fun x : FixedPoints.subgroup T Γ ↦ μ x) ∈
       irreducibleCharacters k (FixedPoints.subgroup T Γ))
     (h : GlaubermanChain T μ ν) :
@@ -475,19 +475,29 @@ theorem glaubermanLift_apply_of_smul_eq [Group.IsSolvable S] (s : GroupCompositi
         (s.glaubermanStage_mem_irreducibleCharacters hcop hθ i.succ) (hmem _ _), ih]
   exact key 0
 
-/-- **Glauberman's character is compatible with automorphisms of the action** (Glauberman 1968,
-Corollary 7, p. 1479): let automorphisms `e` of `S` and `f` of `Γ` satisfy
-`f (s • g) = e s • f g`, so that `f` maps `C_Γ(S)` onto itself. If the irreducible characters
-`θ'` and `θ` of `C_Γ(S)` correspond under `f`, then `Λ(θ') = Λ(θ) ∘ f`. -/
-theorem glaubermanLift_comp_mulEquiv [Group.IsSolvable S] (s : GroupCompositionSeries S)
-    (hcop : (Nat.card Γ).Coprime (Nat.card S)) {e : S ≃* S} {f : Γ ≃* Γ}
-    (hf : ∀ (s : S) (g : Γ), f (s • g) = e s • f g) {θ θ' : FixedPoints.subgroup S Γ → k}
+/-- **Glauberman's character is compatible with isomorphisms of actions** (Glauberman 1968,
+Corollary 7, p. 1479, for automorphisms): let isomorphisms `e : S' ≃* S` and `f : Γ' ≃* Γ` satisfy
+`f (s • g) = e s • f g`, so that `f` maps `C_Γ'(S')` onto `C_Γ(S)`. If the irreducible characters
+`θ'` of `C_Γ'(S')` and `θ` of `C_Γ(S)` correspond under `f`, then `Λ(θ') = Λ(θ) ∘ f`, for any
+composition series of `S'` and `S`. -/
+theorem glaubermanLift_comp_mulEquiv [Group.IsSolvable S] {S' Γ' : Type*} [Group S'] [Group Γ']
+    [MulDistribMulAction S' Γ'] (s' : GroupCompositionSeries S') (s : GroupCompositionSeries S)
+    (hcop : (Nat.card Γ).Coprime (Nat.card S)) {e : S' ≃* S} {f : Γ' ≃* Γ}
+    (hf : ∀ (s : S') (g : Γ'), f (s • g) = e s • f g) {θ : FixedPoints.subgroup S Γ → k}
+    {θ' : FixedPoints.subgroup S' Γ' → k}
     (hθ : θ ∈ irreducibleCharacters k (FixedPoints.subgroup S Γ))
-    (h : ∀ x x' : FixedPoints.subgroup S Γ, f x = x' → θ' x = θ x') :
-    s.glaubermanLift θ' = s.glaubermanLift θ ∘ f := by
+    (h : ∀ (x : FixedPoints.subgroup S' Γ') (x' : FixedPoints.subgroup S Γ),
+      f x = x' → θ' x = θ x') :
+    s'.glaubermanLift θ' = s.glaubermanLift θ ∘ f := by
   have := s.finite
-  have hmem (x : Γ) := FixedPoints.apply_mem_subgroup_iff (φ := e.toMonoidHom) e.surjective hf x
-  have hθ' : θ' ∈ irreducibleCharacters k (FixedPoints.subgroup S Γ) := by
+  have : Finite S' := .of_equiv S e.symm.toEquiv
+  have : Finite Γ' := .of_equiv Γ f.symm.toEquiv
+  have : Group.IsSolvable S' :=
+    Group.isSolvable_of_isSolvable_injective (f := e.toMonoidHom) e.injective
+  have hcop' : (Nat.card Γ').Coprime (Nat.card S') := by
+    rwa [Nat.card_congr f.toEquiv, Nat.card_congr e.toEquiv]
+  have hmem (x : Γ') := FixedPoints.apply_mem_subgroup_iff (φ := e.toMonoidHom) e.surjective hf x
+  have hθ' : θ' ∈ irreducibleCharacters k (FixedPoints.subgroup S' Γ') := by
     convert (Subgroup.congrOfMapEq f (FixedPoints.map_subgroup (φ := e.toMonoidHom)
       e.surjective hf)).comp_mem_irreducibleCharacters_iff.2 hθ using 1
     funext x
@@ -496,7 +506,7 @@ theorem glaubermanLift_comp_mulEquiv [Group.IsSolvable S] (s : GroupCompositionS
   have hc := (s.glaubermanChain_top θ).comp_mulEquiv hcop hf (extend_mem_irreducibleCharacters hθ)
   rw [comap_top] at hc
   have hext : Function.extend (fun x : FixedPoints.subgroup S Γ ↦ (x : Γ)) θ 0 ∘ f =
-      Function.extend (fun x : FixedPoints.subgroup S Γ ↦ (x : Γ)) θ' 0 := by
+      Function.extend (fun x : FixedPoints.subgroup S' Γ' ↦ (x : Γ')) θ' 0 := by
     symm
     have hrestrict : θ' = (Function.extend
         (fun x : FixedPoints.subgroup S Γ ↦ (x : Γ)) θ 0 ∘ f) ∘ Subtype.val := by
@@ -511,7 +521,7 @@ theorem glaubermanLift_comp_mulEquiv [Group.IsSolvable S] (s : GroupCompositionS
       (fun ⟨y, hy⟩ ↦ hx ⟨⟨x, (hmem x).1 (hy ▸ y.property)⟩, rfl⟩)]
     rfl
   rw [hext] at hc
-  exact (s.glaubermanChain_top θ').eq hcop (extend_mem_irreducibleCharacters hθ') hc
+  exact (s'.glaubermanChain_top θ').eq hcop' (extend_mem_irreducibleCharacters hθ') hc
 
 /-- **Glauberman's character is invariant** (Glauberman 1968, Corollary 8, p. 1479): for `S`
 solvable of order coprime to `|Γ|`, `Λ(θ)` is `S`-invariant for every composition series of `S`. -/
@@ -519,7 +529,7 @@ theorem glaubermanLift_smul [Group.IsSolvable S] (s : GroupCompositionSeries S)
     (hcop : (Nat.card Γ).Coprime (Nat.card S)) {θ : FixedPoints.subgroup S Γ → k}
     (hθ : θ ∈ irreducibleCharacters k (FixedPoints.subgroup S Γ)) (b : S) (x : Γ) :
     s.glaubermanLift θ (b • x) = s.glaubermanLift θ x := by
-  refine (congrFun (s.glaubermanLift_comp_mulEquiv hcop (e := MulAut.conj b)
+  refine (congrFun (s.glaubermanLift_comp_mulEquiv s hcop (e := MulAut.conj b)
     (f := MulDistribMulAction.toMulEquiv Γ b) (fun s g ↦ by simp [← mul_smul]) hθ
     fun y y' hy ↦ ?_) x).symm
   rw [show y' = y from

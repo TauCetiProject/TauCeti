@@ -11,6 +11,8 @@ public import Mathlib.MeasureTheory.Integral.Average
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Data.ENNReal.Inv
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # `Lᵖ` seminorms on all balls of one radius
@@ -59,8 +61,8 @@ exact form of the bounded-overlap count.
 * `TauCeti.eLpNorm_le_of_forall_eLpNorm_restrict_ball_le`: estimates on the balls `B(0, R/2)`
   whose error term carries a factor `μ (B(0, R)) ^ e` with `e < 0`, which vanishes as `R → ∞`,
   give a global estimate without that term.
-* `TauCeti.measure_ball_rpow_mul_eLpNorm_restrict_ball_le`: Hölder's inequality on a ball, scaled
-  by the volume of a concentric smaller ball.
+* `MeasureTheory.Measure.measure_ball_rpow_mul_eLpNorm_restrict_ball_le`: Hölder's
+  inequality on a ball, scaled by the volume of a concentric smaller ball.
 -/
 
 public section
@@ -269,9 +271,11 @@ section FiniteDimensional
 variable [NormedSpace ℝ E] [FiniteDimensional ℝ E] {G₁ G₂ : Type*} [NormedAddCommGroup G₁]
   [NormedAddCommGroup G₂]
 
+variable (μ) in
+omit [ProperSpace E] in
 /-- **Hölder's inequality on a ball, scaled by the volume of a smaller ball.** Let `μ` be an
-additive Haar measure on a finite-dimensional real normed space `E`. For `1 ≤ q ≤ p`, `1 ≤ c` and
-`0 < r`,
+additive Haar measure on a finite-dimensional real normed space `E`. For `1 ≤ q ≤ p`, `1 ≤ c`, a
+real number `r` and any function `f`,
 
 `μ (B(x, r)) ^ (1 / p - 1 / q) ‖f‖_{L^q(B(x, c r))} ≤ c ^ dim E ‖f‖_{Lᵖ(B(x, c r))}`.
 
@@ -279,40 +283,33 @@ The factor `μ (B(x, r)) ^ (1 / p - 1 / q)` makes both sides scale in the same w
 so the constant does not depend on `r`. Unlike `MeasureTheory.Measure.eLpNorm_ball_le_mul_rpow`,
 which has real exponents and the real volume factor of a single ball, the exponents here are
 extended, `p = ∞` included, and the constant is the dilation factor `c ^ dim E`. -/
-theorem measure_ball_rpow_mul_eLpNorm_restrict_ball_le {q : ℝ≥0∞} (hq : 1 ≤ q) (hqp : q ≤ p)
-    {x : E} {c r : ℝ} (hc : 1 ≤ c) (hr : 0 < r) {f : E → F}
-    (hf : AEStronglyMeasurable f (μ.restrict (ball x (c * r)))) :
+theorem _root_.MeasureTheory.Measure.measure_ball_rpow_mul_eLpNorm_restrict_ball_le
+    {q : ℝ≥0∞} (hq : 1 ≤ q) (hqp : q ≤ p)
+    {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε] {c : ℝ} (hc : 1 ≤ c) (x : E) (r : ℝ)
+    (f : E → ε) :
     μ (ball x r) ^ (p.toReal⁻¹ - q.toReal⁻¹) * eLpNorm f q (μ.restrict (ball x (c * r))) ≤
       ENNReal.ofReal c ^ finrank ℝ E * eLpNorm f p (μ.restrict (ball x (c * r))) := by
-  set e : ℝ := q.toReal⁻¹ - p.toReal⁻¹ with he_def
-  have hq0 : q ≠ 0 := (zero_lt_one.trans_le hq).ne'
-  have he0 : 0 ≤ e := by
-    rw [he_def, ← ENNReal.toReal_inv, ← ENNReal.toReal_inv]
-    exact sub_nonneg.2 (ENNReal.toReal_mono (ENNReal.inv_ne_top.2 hq0) (ENNReal.inv_le_inv.2 hqp))
-  have he1 : e ≤ 1 := by
-    have hq1 : q.toReal⁻¹ ≤ 1 := by
-      rw [← ENNReal.toReal_inv]
-      exact ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa using ENNReal.inv_le_one.2 hq)
-    have : 0 ≤ p.toReal⁻¹ := inv_nonneg.2 ENNReal.toReal_nonneg
-    rw [he_def]
-    linarith
-  set V := μ (ball (0 : E) r)
-  have hHolder := eLpNorm_le_eLpNorm_mul_rpow_measure_univ hqp hf
-  rw [Measure.restrict_apply_univ, Measure.addHaar_ball_mul_of_pos μ x (zero_lt_one.trans_le hc),
-    one_div, one_div, ENNReal.ofReal_pow (zero_le_one.trans hc),
-    ENNReal.mul_rpow_of_nonneg _ _ he0] at hHolder
-  rw [Measure.addHaar_ball_center, show p.toReal⁻¹ - q.toReal⁻¹ = -e by ring]
-  calc V ^ (-e) * eLpNorm f q (μ.restrict (ball x (c * r)))
-      ≤ V ^ (-e) * (eLpNorm f p (μ.restrict (ball x (c * r))) *
-          ((ENNReal.ofReal c ^ finrank ℝ E) ^ e * V ^ e)) := by gcongr
-    _ = (ENNReal.ofReal c ^ finrank ℝ E) ^ e * V ^ (-e + e) *
-          eLpNorm f p (μ.restrict (ball x (c * r))) := by
-        rw [ENNReal.rpow_add _ _ (measure_ball_pos μ 0 hr).ne' measure_ball_lt_top.ne]
+  -- The balls are empty for `r ≤ 0`.
+  rcases le_or_gt r 0 with hr | hr
+  · simp [ball_eq_empty.2 (mul_nonpos_of_nonneg_of_nonpos (zero_le_one.trans hc) hr)]
+  have hc0 : 0 < c := zero_lt_one.trans_le hc
+  set V := μ (ball x (c * r))
+  have hball : μ (ball x r) ^ (p.toReal⁻¹ - q.toReal⁻¹) ≤
+      ENNReal.ofReal c ^ finrank ℝ E * V ^ (p.toReal⁻¹ - q.toReal⁻¹) := by
+    simpa only [mul_div_cancel_left₀ r hc0.ne'] using
+      μ.addHaar_ball_div_rpow_le x x (mul_pos hc0 hr) hc (e := p.toReal⁻¹ - q.toReal⁻¹)
+        (by linarith [ENNReal.toReal_inv_sub_toReal_inv_le_one hq p])
+  have hHolder := eLpNorm_le_eLpNorm_mul_rpow_measure_univ_of_pos (f := f)
+    (μ := μ.restrict (ball x (c * r))) hqp (zero_lt_one.trans_le hq)
+  rw [Measure.restrict_apply_univ, one_div, one_div] at hHolder
+  calc _ ≤ ENNReal.ofReal c ^ finrank ℝ E * V ^ (p.toReal⁻¹ - q.toReal⁻¹) *
+          (eLpNorm f p (μ.restrict (ball x (c * r))) * V ^ (q.toReal⁻¹ - p.toReal⁻¹)) :=
+        mul_le_mul' hball hHolder
+    _ = ENNReal.ofReal c ^ finrank ℝ E * eLpNorm f p (μ.restrict (ball x (c * r))) *
+          V ^ (p.toReal⁻¹ - q.toReal⁻¹ + (q.toReal⁻¹ - p.toReal⁻¹)) := by
+        rw [ENNReal.rpow_add _ _ (measure_ball_pos μ x (mul_pos hc0 hr)).ne' measure_ball_lt_top.ne]
         ring
-    _ ≤ ENNReal.ofReal c ^ finrank ℝ E * eLpNorm f p (μ.restrict (ball x (c * r))) := by
-        rw [neg_add_cancel, ENNReal.rpow_zero, mul_one]
-        gcongr
-        exact ENNReal.rpow_le_self_of_one_le (one_le_pow₀ (ENNReal.one_le_ofReal.2 hc)) he1
+    _ = _ := by rw [sub_add_sub_cancel, sub_self, ENNReal.rpow_zero, mul_one]
 
 /-- **Global estimates from local ones by two functions on concentric balls.** Let `μ` be an
 additive Haar measure on a finite-dimensional real normed space `E`, let `1 ≤ p < ∞`, `1 ≤ κ`

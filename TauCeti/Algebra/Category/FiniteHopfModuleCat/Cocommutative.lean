@@ -86,25 +86,18 @@ theorem dualEquiv_pivotalIsoApp_trivialPivotalCategory_hom_apply (M : FiniteHopf
 
 /-- For `trivialPivotalCategory`, the canonical pivotal identification `leftDualIsoRightDual M :
 ᘁM ≅ Mᘁ` between the `S⁻¹`- and `S`-contragredients is `leftDualIsoDual`. -/
-@[simp]
+@[simp high]
 theorem leftDualIsoRightDual_trivialPivotalCategory (M : FiniteHopfModuleCat k H) :
     letI := cocommRigidCategory k H
     letI := trivialPivotalCategory k H
     leftDualIsoRightDual M = leftDualIsoDual HopfAlgebra.antipode_involutive_of_isCocomm M := by
-  let := cocommRigidCategory k H
-  let := trivialPivotalCategory k H
-  ext : 1
-  refine @leftDualHom_ext _ _ _ Mᘁ M (ᘁM) (pivotalExactPairing M) _ _ ?_
-  rw [pivotalExactPairing_evaluation, whiskerLeft_leftDualIsoRightDual_hom_comp_evaluation]
-  ext m φ
-  simp only [hom_hom_comp, LinearMap.comp_apply, whiskerLeft_tmul, whiskerRight_tmul,
-    evaluation_tmul, dualEquiv_pivotalIsoApp_trivialPivotalCategory_hom_apply,
-    rigidCategory_evaluation]
-  -- After unfolding `ᘁM` to `leftDual _ M`, `leftDualEvaluation_tmul` and
-  -- `dualEquiv_leftDualIsoDual_hom_apply` identify both sides with `φ m`.
-  exact (leftDualEvaluation_tmul HopfAlgebra.antipode_bijective_of_isCocomm M m φ).trans
-    (congrArg (fun f : Module.Dual k M => (trivialEquiv k H).symm (f m))
-      (dualEquiv_leftDualIsoDual_hom_apply HopfAlgebra.antipode_involutive_of_isCocomm M φ).symm)
+  refine (leftDualIsoRightDual_pivotalCategory (g := 1) (fun a => by simp)
+    IsGroupLikeElem.one M).trans (Iso.ext ?_)
+  ext ψ
+  refine Dual.ext fun m => ?_
+  rw [dualEquiv_unitLeftDualIsoDual_hom_apply,
+    dualEquiv_leftDualIsoDual_hom_apply HopfAlgebra.antipode_involutive_of_isCocomm M ψ]
+  simp
 
 /-- For `trivialPivotalCategory`, the right pivotal trace of an endomorphism `f` is its ordinary
 `k`-linear trace. -/
