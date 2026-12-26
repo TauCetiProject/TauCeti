@@ -150,8 +150,6 @@ variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
   [X.IsProjectiveOver k] [SmoothOfRelativeDimension 2 (X ↘ Spec (.of k))]
   {I : X.IdealSheafData} (hI : I.IsEffectiveCartier)
 
-local notation "ω" =>
-  FiniteLocallyFreeSheaf.det (FiniteLocallyFreeSheaf.relativeDifferentials k X)
 local notation "B" => classIntersectionNumber k X
 
 /-- Arithmetic adjunction for an integral Cartier curve, possibly singular, is equivalent to
@@ -165,7 +163,7 @@ theorem
     haveI := Scheme.Modules.finite_cohomology_of_isProjectiveOver
       k (InvertibleSheaf.trivial I.subscheme).obj 1
     let J := LineBundleClass.mk hI.toInvertibleSheaf
-    let K := LineBundleClass.mk ω
+    let K := LineBundleClass.mk (X.canonicalSheaf k)
     2 * (I.subscheme.genus k : ℤ) - 2 = B J⁻¹ J⁻¹ + B J⁻¹ K ↔
       2 * (LineBundleClass.eulerCharBelow k J 3 -
         LineBundleClass.eulerCharBelow k (1 : LineBundleClass X) 3) = B J J - B J K := by
@@ -198,7 +196,7 @@ theorem two_mul_genus_sub_two_eq_classIntersectionNumber :
     haveI := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
     haveI := Scheme.IsProjectiveOver.of_isClosedImmersion k I.subschemeι
     let a := (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹
-    2 * (I.subscheme.genus k : ℤ) - 2 = B a a + B a (LineBundleClass.mk ω) := by
+    2 * (I.subscheme.genus k : ℤ) - 2 = B a a + B a (LineBundleClass.mk (X.canonicalSheaf k)) := by
   intro a
   have := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
   have := Scheme.IsProjectiveOver.of_isClosedImmersion k I.subschemeι
@@ -210,7 +208,7 @@ theorem two_mul_genus_sub_two_eq_classIntersectionNumber :
   have : RelativeDimensionLE 1 (I.subscheme ↘ Spec (.of k)) :=
     (relativeDimensionLE_iff_of_field _).mpr hD
   let L := hI.isRegularImmersion_subschemeι.adjunctionLineBundle k
-  let K := LineBundleClass.mk ω
+  let K := LineBundleClass.mk (X.canonicalSheaf k)
   have hclass : LineBundleClass.mk L = LineBundleClass.pullback I.subschemeι (a * K) := by
     rw [hI.mk_adjunctionLineBundle k, mul_comm]
   have hdeg : L.eulerDegree k = 2 * (I.subscheme.genus k : ℤ) - 2 := by

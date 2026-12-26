@@ -41,6 +41,21 @@ universe u
 
 open CategoryTheory Limits AlgebraicGeometry Scheme.IdealSheafData
 
+namespace CategoryTheory.Over
+
+/-- Ideal sheaves on a scheme over `Spec R` agree if their pullbacks along every affine-valued
+point over `Spec R` agree. -/
+theorem idealSheaf_ext_of_comap_affinePoints {R : Type u} [CommRing R] (X : Over (Spec (.of R)))
+    {I J : X.left.IdealSheafData}
+    (h : ∀ (A : Type u) [CommRing A] [Algebra R A] (g : Over.mk (Spec.algebraMap R A) ⟶ X),
+      I.comap g.left = J.comap g.left) : I = J := by
+  refine ext_of_comap_fromSpec_over X.hom fun _ V _ ↦ ?_
+  let := X.hom.sectionsAlgebra V.val
+  simpa only [Over.homMk_left] using
+    h Γ(X.left, V.val) (Over.homMk V.property.fromSpec (X.hom.fromSpec_toSpec V.property))
+
+end CategoryTheory.Over
+
 namespace AlgebraicGeometry.Scheme.Hom
 
 variable {R : Type u} [CommRing R] {X : Scheme.{u}} (π : X ⟶ Spec (.of R))

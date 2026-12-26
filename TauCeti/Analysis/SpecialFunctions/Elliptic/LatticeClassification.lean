@@ -51,8 +51,9 @@ the lattice of `γ τ` is `(c τ + d)⁻¹ (ℤ τ + ℤ)`.
   Weierstrass `j`-invariant have the same complex scalar multiplier order `leftOrder`.
 * `WeierstrassCurve.exists_variableChange_smul_weierstrassCurve_periodPair_eq`: every elliptic curve
   over `ℂ` is a change of variables of the curve of some `ℤ τ + ℤ`.
-* `WeierstrassCurve.exists_periodPair_nonempty_addEquiv`: every elliptic curve `E` over `ℂ` has
-  `E(ℂ) ≃+ ℂ / Λ` for some lattice `Λ`.
+* `WeierstrassCurve.exists_periodPair_addEquiv`: every elliptic curve `E` over `ℂ` is a change of
+  variables of the curve of some lattice `Λ`, and the Weierstrass functions of `Λ` give an
+  isomorphism `ℂ / Λ ≃+ E(ℂ)`.
 * `PeriodPair.exists_g₂_g₃_eq`: **the uniformization theorem**, every pair `(a, b)` with
   `a³ - 27 b² ≠ 0` is `(g₂, g₃)` of some lattice.
 
@@ -275,6 +276,8 @@ end UpperHalfPlane
 
 namespace WeierstrassCurve
 
+open scoped PeriodPair
+
 variable (E : WeierstrassCurve ℂ) [E.IsElliptic]
 
 /-- **Every elliptic curve over `ℂ` comes from a lattice**: it is a change of variables of the
@@ -294,15 +297,22 @@ theorem exists_periodPair_variableChange_smul_eq :
   · simp [VariableChange.mul_def, VariableChange.inv_def]
   · rw [PeriodPair.weierstrassCurve_smul, mul_smul, inv_smul_smul, hC]
 
-/-- **The complex points of every elliptic curve over `ℂ` are a quotient of `ℂ` by a lattice**: as
-an additive group, `E(ℂ) ≃+ ℂ / Λ` for some period lattice `Λ`. -/
-theorem exists_periodPair_nonempty_addEquiv :
-    ∃ L : PeriodPair, Nonempty ((ℂ ⧸ L.lattice.toAddSubgroup) ≃+ E.toAffine.Point) := by
-  obtain ⟨τ, C, hC⟩ := E.exists_variableChange_smul_weierstrassCurve_periodPair_eq
-  have h : τ.periodPair.weierstrassCurve = C⁻¹ • E := by rw [← hC, inv_smul_smul]
-  exact ⟨τ.periodPair, ⟨τ.periodPair.weierstrassPointEquiv.trans
-    ((AddEquiv.cast (M := fun V : WeierstrassCurve ℂ ↦ V.toAffine.Point) h).trans
-      (Affine.Point.addEquivVariableChange E C⁻¹))⟩⟩
+/-- **The complex points of every elliptic curve over `ℂ` are a quotient of `ℂ` by a lattice**:
+`E` is the image of the Weierstrass curve of some lattice `Λ` under a change of variables
+`(1, r, s, t)`, and there is an isomorphism `ℂ / Λ ≃+ E(ℂ)` that sends the class of `z ∉ Λ` to the
+point `(℘(z) - r, ℘'(z) / 2 - s (℘(z) - r) - t)`. -/
+theorem exists_periodPair_addEquiv :
+    ∃ (L : PeriodPair) (C : VariableChange ℂ)
+      (e : (ℂ ⧸ L.lattice.toAddSubgroup) ≃+ E.toAffine.Point),
+      C.u = 1 ∧ C • L.weierstrassCurve = E ∧ ∀ z ∉ L.lattice, ∃ h,
+        e (QuotientAddGroup.mk z) =
+          .some (℘[L] z - C.r) (℘'[L] z / 2 - C.s * (℘[L] z - C.r) - C.t) h := by
+  obtain ⟨L, C, hu, rfl⟩ := E.exists_periodPair_variableChange_smul_eq
+  refine ⟨L, C, L.weierstrassPointEquiv.trans
+    (Affine.Point.addEquivVariableChange L.weierstrassCurve C).symm, hu, rfl, fun z hz ↦ ?_⟩
+  simpa [hu, L.weierstrassPoint_of_notMem hz] using
+    Affine.Point.exists_equivVariableChange_symm_some_eq L.weierstrassCurve C
+      (L.nonsingular_weierstrassP hz)
 
 end WeierstrassCurve
 

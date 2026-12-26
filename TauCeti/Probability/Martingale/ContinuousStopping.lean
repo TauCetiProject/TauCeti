@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.Martingale.CountableStopping
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.Probability.Process.StoppedValue
 import TauCeti.Probability.Process.Stopping
@@ -32,7 +33,10 @@ gives the following, with no progressivity assumption:
 * `MeasureTheory.Martingale.condExp_stoppedValue_ae_eq_stoppedProcess`: `E[M_τ | ℱ_s] = M^τ_s`
   almost surely, at each fixed time `s`;
 * `MeasureTheory.Martingale.integral_stoppedProcess_eq`: stopping a martingale preserves its
-  expectation.
+  expectation;
+* `MeasureTheory.Martingale.integral_stoppedValue_eq_of_norm_stoppedProcess_le`: for an almost
+  surely finite `τ`, not necessarily bounded, `M_τ` has the expectation of the initial value if the
+  stopped process is dominated by an integrable function.
 
 If moreover `M` is strongly progressive, then `M_τ` is known at time `τ` and the usual forms of the
 optional sampling theorem hold, for stopping times of arbitrary range:
@@ -199,6 +203,33 @@ theorem integral_stoppedProcess_eq [OrderBot ι] [SecondCountableTopology ι]
   have hbot := hM.setIntegral_eq (bot_le : ⊥ ≤ t) (@MeasurableSet.univ Ω (ℱ ⊥))
   simp only [Measure.restrict_univ] at hsamp hbot
   rw [stoppedProcess_eq_stoppedValue, hsamp, hbot]
+
+omit [CompleteSpace E] in
+/-- **Optional stopping under domination.** Let `τ` be an almost surely finite stopping time and
+`M` a martingale with almost surely right-continuous paths. If at each time the stopped process is
+almost surely bounded in norm by one integrable function `g`, then `M` has the same expectation at
+`τ` as at the initial time. No progressivity is needed. -/
+theorem integral_stoppedValue_eq_of_norm_stoppedProcess_le [OrderBot ι]
+    [SecondCountableTopology ι] (hM : Martingale M ℱ μ)
+    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω)) (hτ : IsStoppingTime ℱ τ)
+    (hfin : ∀ᵐ ω ∂μ, τ ω ≠ ⊤) {g : Ω → ℝ} (hg : Integrable g μ)
+    (hle : ∀ t, ∀ᵐ ω ∂μ, ‖MeasureTheory.stoppedProcess M τ t ω‖ ≤ g ω) :
+    ∫ ω, stoppedValue M τ ω ∂μ = ∫ ω, M ⊥ ω ∂μ := by
+  by_cases hE : CompleteSpace E
+  swap
+  · simp [integral_of_not_completeSpace hE]
+  have hlim : Tendsto (fun t ↦ ∫ ω, MeasureTheory.stoppedProcess M τ t ω ∂μ) atTop
+      (𝓝 (∫ ω, stoppedValue M τ ω ∂μ)) := by
+    refine tendsto_integral_filter_of_dominated_convergence g (.of_forall fun t ↦ ?_)
+      (.of_forall hle) hg (hfin.mono fun ω hω ↦ ?_)
+    · rw [stoppedProcess_eq_stoppedValue]
+      exact (hM.integrable_stoppedValue hcont ((isStoppingTime_const ℱ t).min hτ)
+        fun _ ↦ min_le_left _ _).aestronglyMeasurable
+    · obtain ⟨k, hk⟩ := WithTop.ne_top_iff_exists.1 hω
+      refine tendsto_nhds_of_eventually_eq ((eventually_ge_atTop k).mono fun t ht ↦ ?_)
+      rw [stoppedProcess_eq_of_ge (hk ▸ WithTop.coe_le_coe.2 ht), stoppedValue]
+  exact tendsto_nhds_unique hlim
+    (by simpa only [hM.integral_stoppedProcess_eq hcont hτ] using tendsto_const_nhds)
 
 section Progressive
 
