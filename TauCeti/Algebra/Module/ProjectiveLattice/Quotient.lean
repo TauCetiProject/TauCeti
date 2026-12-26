@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.FiniteLength
 public import TauCeti.Algebra.Module.ProjectiveLattice.AwayNatCast
+public import TauCeti.Algebra.Module.Submodule.Commensurable
+import TauCeti.LinearAlgebra.Quotient.Subquotient
 import TauCeti.RingTheory.Length
 
 /-!
@@ -32,6 +33,7 @@ Noetherian ring of dimension at most one the quotient has finite length.
   `B[1/n]^ι` and the base change along a ring map `B → B'`.
 * `TauCeti.ProjectiveLattice.isFiniteLength_relQuotient`: over a Noetherian ring of dimension at
   most one, the quotient of two lattices has finite length.
+* `TauCeti.ProjectiveLattice.commensurable`: over such a ring, any two lattices are commensurable.
 * `TauCeti.ProjectiveLattice.length_relQuotient_eq_add`: lengths of quotients add up in a chain
   of lattices.
 
@@ -58,8 +60,7 @@ abbrev RelQuotient (Λ' Λ : ProjectiveLattice B K V) : Type _ :=
 /-- The quotient `Λ' ⧸ (Λ ∩ Λ')` is trivial exactly when `Λ' ≤ Λ`. -/
 theorem subsingleton_relQuotient_iff {Λ' Λ : ProjectiveLattice B K V} :
     Subsingleton (RelQuotient Λ' Λ) ↔ Λ' ≤ Λ := by
-  rw [Submodule.Quotient.subsingleton_iff, Submodule.comap_subtype_eq_top,
-    toSubmodule_le_toSubmodule]
+  rw [Submodule.Subquotient.subsingleton_iff, toSubmodule_le_toSubmodule]
 
 /-- Equal lattices have equal quotients: the identity of `V` induces the isomorphism. -/
 private noncomputable def relQuotientEquivOfEq {Λ₁ Λ₁' Λ₂ Λ₂' : ProjectiveLattice B K V}
@@ -110,6 +111,13 @@ theorem isFiniteLength_relQuotient (Λ' Λ : ProjectiveLattice B K V) :
     rwa [Module.length_eq_of_surjective (R := B ⧸ J) Ideal.Quotient.mk_surjective]
   · obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
     exact (Submodule.Quotient.mk_eq_zero _).mpr (h x x.property)
+
+/-- Over a Noetherian ring `B` of dimension at most one with a localization `K`, any two finite
+projective lattices are commensurable. -/
+theorem commensurable (Λ Λ' : ProjectiveLattice B K V) :
+    Λ.toSubmodule.Commensurable Λ'.toSubmodule :=
+  Submodule.commensurable_def.mpr
+    ⟨isFiniteLength_relQuotient S Λ Λ', isFiniteLength_relQuotient S Λ' Λ⟩
 
 end FiniteLength
 

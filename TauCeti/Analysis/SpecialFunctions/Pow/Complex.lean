@@ -139,11 +139,9 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
   `Complex.tendsto_neg_two_cpow_half_mul_inv_atTop` -- continuity at `0`, derivative on `(0, ∞)` and
   limit at `∞` of `t ↦ -2 (t + x) ^ (1/2) (t + y)⁻¹`. Continuity holds for arbitrary `x` and
   `y ≠ 0`; the derivative needs `x, y ∈ slitPlane ∪ {0}`; the limit holds for arbitrary `x` and `y`.
-* `Complex.cpow_two_mul_natCast_add` -- `w ^ (2k + s) = (w ^ 2) ^ k * w ^ s` for `w ≠ 0`.
-* `Complex.cpow_sub_natCast_mul_sum_mul_pow` -- reversing a finite sum of powers:
-  `z^{a−n} ∑_{k<n} f(n − 1 − k) z^k = z^{a−1} ∑_{k<n} f(k) / z^k` for `z ≠ 0`.
-* `Complex.norm_ofReal_cpow_le_add_of_re_mem_Icc` -- for a positive real base, the norm of a
-  complex power on a vertical strip is bounded by the sum of the norms at the real endpoints.
+* `Complex.cpow_two_mul_natCast_add` and `Complex.cpow_sub_natCast_mul_sum_mul_pow` describe
+  splitting off an even power and reversing a finite sum of powers, respectively.
+* `Complex.norm_ofReal_cpow_le_add_of_re_mem_Icc` bounds powers on a vertical strip.
 * `Complex.norm_ofReal_cpow_le_max_one` and `Complex.norm_ofReal_cpow_neg_le_max_one` -- for a
   real base `l ≥ 0` and `0 ≤ re z ≤ 1`, `‖l ^ z‖ ≤ max 1 l` and `‖l ^ (-z)‖ ≤ max 1 l⁻¹`.
 * `Complex.norm_ofReal_cpow_ofReal_le` and `Complex.norm_one_sub_ofReal_cpow_le_max` -- for
@@ -793,6 +791,26 @@ theorem normSq_rpow (z : ℂ) (σ : ℝ) : normSq z ^ σ = ‖z‖ ^ (2 * σ) :=
 `x * x ^ (s - 1) = x ^ s`. -/
 theorem mul_cpow_sub_one {x : ℂ} (hx : x ≠ 0) (s : ℂ) : x * x ^ (s - 1) = x ^ s := by
   rw [cpow_sub _ _ hx, cpow_one, mul_div_cancel₀ _ hx]
+
+/-- The weight of the substitution `x = a y^{1/p}`: the Jacobian factor `a p⁻¹ y^{1/p − 1}` times
+the power `x^{α − 1}` is `(a^α / p) y^{α/p − 1}`.
+
+Adapted from B. Braams, `lean-DLMF`, `DLMF/Gamma/Multidimensional/Liouville.lean`. -/
+theorem ofReal_mul_cpow_mul_rpow_inv_sub_one {a p y : ℝ} (ha : a ≠ 0) (hy : 0 < y) (α : ℂ) :
+    ((a * p⁻¹ * y ^ (p⁻¹ - 1) : ℝ) : ℂ) * ((a * y ^ p⁻¹ : ℝ) : ℂ) ^ (α - 1) =
+      (a : ℂ) ^ α / p * (y : ℂ) ^ (α / p - 1) := by
+  have ha₀ : (a : ℂ) ≠ 0 := ofReal_ne_zero.2 ha
+  have hy₀ : (y : ℂ) ≠ 0 := ofReal_ne_zero.2 hy.ne'
+  simp only [ofReal_mul, mul_ofReal_cpow _ (Real.rpow_nonneg hy.le _),
+    ← cpow_mul_ofReal_nonneg hy.le]
+  rw [ofReal_cpow hy.le]
+  push_cast
+  have hY : (y : ℂ) ^ ((p : ℂ)⁻¹ - 1 : ℂ) * (y : ℂ) ^ ((p : ℂ)⁻¹ * (α - 1)) =
+      (y : ℂ) ^ (α / p - 1) := by
+    rw [← cpow_add _ _ hy₀]
+    ring_nf
+  rw [← mul_cpow_sub_one ha₀ α, ← hY]
+  ring
 
 /-- For `t > 0` and every complex `w`, `t (t²)^w = t^{2w+1}`. -/
 theorem ofReal_mul_ofReal_sq_cpow {t : ℝ} (ht : 0 < t) (w : ℂ) :

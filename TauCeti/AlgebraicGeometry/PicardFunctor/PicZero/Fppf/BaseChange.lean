@@ -179,9 +179,8 @@ def relativePicardDegreeZeroFppfSheafBaseChangeRepresentableBy {P : Over S}
       forget AddCommGrpCat).RepresentableBy P) :
     ((relativePicardDegreeZeroFppfSheaf (pullback.fst g f)).obj ⋙
       forget AddCommGrpCat).RepresentableBy ((Over.pullback g).obj P) :=
-  ((Over.mapPullbackAdj g).representableByComp e).ofIso
-    ((Functor.associator _ _ _).symm ≪≫
-      (relativePicardDegreeZeroFppfSheafTypeBaseChangeIso f g).symm)
+  (Over.mapPullbackAdj g).representableByCompOfIso
+    ((sheafToPresheaf _ _).mapIso (relativePicardDegreeZeroFppfSheafBaseChangeIso f g)) e
 
 /-- The base-changed representation is obtained from the original representation by the
 `Over.map`–`Over.pullback` adjunction and the canonical Picard sheaf comparison. -/
@@ -195,11 +194,13 @@ theorem relativePicardDegreeZeroFppfSheafBaseChangeRepresentableBy_homEquiv
       ((relativePicardDegreeZeroFppfSheafBaseChangeIso f g).hom.hom.app (.op T)
         ((relativePicardDegreeZeroFppfSheafBaseChangeRepresentableBy f g e).homEquiv φ)) =
       e.homEquiv (((Over.mapPullbackAdj g).homEquiv T P).symm φ) := by
-  simp only [relativePicardDegreeZeroFppfSheafBaseChangeRepresentableBy,
-    Functor.RepresentableBy.ofIso, Equiv.trans_apply,
-    Adjunction.representableByComp_homEquiv_apply]
-  -- The associator components are identities. Forgetting the sheaf comparison leaves its
-  -- inverse applied to the represented class.
+  have h : (relativePicardDegreeZeroFppfSheafBaseChangeRepresentableBy f g e).homEquiv φ =
+      (relativePicardDegreeZeroFppfSheafBaseChangeIso f g).inv.hom.app (.op T)
+        (e.homEquiv (((Over.mapPullbackAdj g).homEquiv T P).symm φ)) :=
+    (Over.mapPullbackAdj g).representableByCompOfIso_homEquiv_apply
+      ((sheafToPresheaf _ _).mapIso (relativePicardDegreeZeroFppfSheafBaseChangeIso f g)) e φ
+  rw [h]
+  -- Forgetting the sheaf gives its original underlying presheaf maps.
   change (relativePicardDegreeZeroFppfSheafBaseChangeIso f g).hom.hom.app (.op T)
       ((relativePicardDegreeZeroFppfSheafBaseChangeIso f g).inv.hom.app (.op T)
         (e.homEquiv (((Over.mapPullbackAdj g).homEquiv T P).symm φ))) = _
