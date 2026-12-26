@@ -49,6 +49,8 @@ none of the further theory built on it.
 * `MonoidAlgebra.coeff_one_mul_of_coeff_mem`: the coefficient at the identity is multiplicative
   on elements whose other coefficients lie in a square-zero ideal, with additive version
   `AddMonoidAlgebra.coeff_zero_mul_of_coeff_mem`.
+* `MonoidAlgebra.algebraMap_dvd_iff`: over a commutative semiring, a constant divides an element of
+  `R[M]` exactly when it divides every coefficient.
 * The `IsMulCommutative (MonoidAlgebra R M)` instance: the monoid algebra of a commutative
   magma over a commutative semiring is commutative, as a mixin on the existing ring structure.
 * `TauCeti.MonoidAlgebra.mem_ideal_smul_top_iff`: an element of `R[M]` lies in `I • R[M]` exactly
@@ -155,6 +157,9 @@ variable {R : Type*} [Semiring R] {M : Type*}
 
 /-- An element of `R[M]` is `r` times an element exactly when `r` (left) divides each of its
 coefficients. -/
+@[to_additive (dont_translate := R) _root_.AddMonoidAlgebra.exists_eq_smul_iff_dvd_coeff
+/-- An element of the additive monoid algebra `R[M]` is `r` times an element exactly when `r` (left)
+divides each of its coefficients. -/]
 theorem _root_.MonoidAlgebra.exists_eq_smul_iff_dvd_coeff (x : MonoidAlgebra R M) {r : R} :
     (∃ y, x = r • y) ↔ ∀ m, r ∣ x.coeff m := by
   -- Scaling by `r` is the coefficientwise map `r * ·`, whose range Mathlib describes.
@@ -165,6 +170,17 @@ theorem _root_.MonoidAlgebra.exists_eq_smul_iff_dvd_coeff (x : MonoidAlgebra R M
   simp only [hmap, Set.mem_range, Set.mem_ofPred_eq, AddMonoidHom.coe_mulLeft] at h
   exact (exists_congr fun _ ↦ eq_comm).trans
     (h.trans (forall_congr' fun _ ↦ exists_congr fun _ ↦ eq_comm))
+
+/-- The image of `r` in the monoid algebra `R[M]` divides `x` exactly when `r` divides every
+coefficient of `x`. -/
+@[to_additive (dont_translate := R)
+/-- The image of `r` in the additive monoid algebra `R[M]` divides `x` exactly when `r` divides
+every coefficient of `x`. -/]
+theorem _root_.MonoidAlgebra.algebraMap_dvd_iff {R M : Type*} [CommSemiring R] [Monoid M] {r : R}
+    {x : MonoidAlgebra R M} :
+    algebraMap R (MonoidAlgebra R M) r ∣ x ↔ ∀ m, r ∣ x.coeff m := by
+  rw [dvd_def, ← MonoidAlgebra.exists_eq_smul_iff_dvd_coeff]
+  simp only [Algebra.smul_def]
 
 -- Mathlib states that a natural-number constant scales every coefficient of a monoid algebra and
 -- an additive monoid algebra, but does not tag either lemma `simp`. Tag both so that `simp`

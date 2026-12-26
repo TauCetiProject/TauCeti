@@ -45,11 +45,15 @@ onto `A`. There `π` is a nonzerodivisor, so the ghost map is injective.
   `V (F x) = π x`.
 * `TauCeti.RamifiedWittVector.coeff_succ_algebraMap_mul`: if `π` vanishes in `A`, then
   `π (x_0, x_1, …) = (0, x_0 ^ q, x_1 ^ q, …)`.
+* `TauCeti.RamifiedWittVector.coeff_algebraMap_pow_mul`: if `π` maps to `0` in `A`, the
+  coordinates of `π ^ n * x`.
 * `TauCeti.RamifiedWittVector.algebraMap_pow_dvd_iff` and
   `TauCeti.RamifiedWittVector.algebraMap_pow_dvd_sub_iff`: divisibility by `π ^ n` and congruence
   modulo `π ^ n` in coordinates, for a perfect `𝔽_q`-algebra `A`.
 * `TauCeti.RamifiedWittVector.algebraMap_mul_eq_zero_iff`: if `A` is reduced, then `W_π(A)` has no
   `π`-torsion.
+* `TauCeti.RamifiedWittVector.algebraMap_dvd_iff_coeff_zero_eq_zero`: if `π` maps to `0` in `A`
+  and every element of `A` is a `q`-th power, then `π ∣ x` exactly when `x_0 = 0`.
 * `TauCeti.RamifiedWittVector.ringEquivWittVector_verschiebung`: for `π = q = p` the Verschiebung is
   Mathlib's `p`-typical `WittVector.verschiebung`.
 * `TauCeti.RamifiedWittVector.existsUnique_verschiebung_expansion`: every section of the zeroth
@@ -303,14 +307,8 @@ theorem pow_dvd_iff_truncate_eq_zero (hπ : algebraMap O A π = 0)
     rw [← verschiebung_pow_frobenius_pow hπ, truncate_verschiebung_pow]
   · rw [truncate_eq_zero_iff_exists_verschiebung_pow]
     rintro ⟨y, rfl⟩
-    have hs := hq.iterate n
-    rw [pow_iterate] at hs
-    choose b hb using fun i ↦ hs (y.coeff i)
-    have he : (frobenius ^ n) (mk b : W A) = y := by
-      ext i
-      rw [coeff_frobenius_pow_of_algebraMap_eq_zero hπ, coeff_mk]
-      exact hb i
-    exact ⟨mk b, by rw [← he, verschiebung_pow_frobenius_pow hπ]⟩
+    obtain ⟨z, rfl⟩ := (frobenius_surjective hπ hq).iterate n y
+    exact ⟨z, by rw [← verschiebung_pow_frobenius_pow hπ, AlgHom.coe_pow]⟩
 
 /-- If `π` maps to `0` in `A`, multiplication by `π` shifts the coordinates and raises them to
 their `q`-th powers: `π (x_0, x_1, …) = (0, x_0 ^ q, x_1 ^ q, …)`. The zeroth coordinate is
@@ -319,6 +317,17 @@ theorem coeff_succ_algebraMap_mul (hπ : algebraMap O A π = 0) (x : W A) (n : �
     (algebraMap O (W A) π * x).coeff (n + 1) = x.coeff n ^ q := by
   rw [← verschiebung_frobenius hπ, verschiebung_coeff_succ,
     coeff_frobenius_of_algebraMap_eq_zero hπ]
+
+/-- When `π = 0` in `A`, multiplication by `π ^ n` shifts the coordinates by `n` and raises them
+to the power `q ^ n`. -/
+theorem coeff_algebraMap_pow_mul (hπ : algebraMap O A π = 0) (n : ℕ) (x : W A) (i : ℕ) :
+    (algebraMap O (W A) π ^ n * x).coeff i = if i < n then 0 else x.coeff (i - n) ^ q ^ n := by
+  rw [← verschiebung_pow_frobenius_pow hπ]
+  split_ifs with h
+  · exact verschiebung_pow_coeff_of_lt h _
+  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' (not_lt.mp h)
+    rw [verschiebung_pow_coeff_add, coeff_frobenius_pow_of_algebraMap_eq_zero hπ,
+      Nat.add_sub_cancel]
 
 /-- **The `π`-adic filtration of `W_π(A)`.** For a perfect `𝔽_q`-algebra `A`, a ramified Witt
 vector is divisible by `π ^ n` exactly when its first `n` coordinates vanish. -/
@@ -353,6 +362,13 @@ theorem algebraMap_mul_eq_zero_iff [IsReduced A] {x : W A} :
   · have hreg : algebraMap O (W (A ⧸ P)) π ∈ nonZeroDivisors _ :=
       algebraMap_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero hπ)
     rw [mem_nonZeroDivisors_iff_left.1 hreg _ hg, zero_coeff]
+
+/-- If `π` maps to `0` in `A` and every element of `A` is a `q`-th power, then `π` divides a
+ramified Witt vector exactly when its zeroth coordinate vanishes. -/
+theorem algebraMap_dvd_iff_coeff_zero_eq_zero (hπ : algebraMap O A π = 0)
+    (hA : Function.Surjective fun a : A ↦ a ^ q) {x : W A} :
+    algebraMap O (W A) π ∣ x ↔ x.coeff 0 = 0 := by
+  simpa using (pow_dvd_iff_truncate_eq_zero hπ hA 1 x).trans (mem_ker_truncate x)
 
 /-- For uniformizer `p` and residue cardinality `p`, the Verschiebung of ramified Witt vectors is
 Mathlib's `p`-typical Verschiebung under the coordinate comparison `ringEquivWittVector`. -/
