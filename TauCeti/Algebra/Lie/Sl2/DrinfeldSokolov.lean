@@ -13,6 +13,7 @@ import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Sl2.EigenspaceMap
 import TauCeti.LinearAlgebra.Eigenspace.Smul
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 
 /-!
 # The Drinfeld–Sokolov normal form for the exponential gauge action
@@ -65,8 +66,15 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
   are `ad`-nilpotent, so their exponential gauge transformations are defined.
 * `IsSl2Triple.expGauge_smul_one_tmul_e`: the exponential of `s e` removes the term `-s h` of a
   connection `δ + f + w - s h`, for `w ∈ B ⊗ ker (ad e)`.
+* `IsSl2Triple.map_ad_f_layer_two_sup_ker_ad_e`, `IsSl2Triple.disjoint_map_ad_f_ker_ad_e` and
+  `IsSl2Triple.map_ad_f_positiveNilradical_sup_ker_ad_e`: the slice decomposition, which for a
+  principal triple reads `𝔟 = [f, 𝔫] ⊕ ker (ad e)`.
 * `IsSl2Triple.existsUnique_mem_layer_two_expGauge_sub_mem_ker_ad_e`: the normal form for an
   arbitrary `sl₂` triple.
+* `IsSl2Triple.existsUnique_mem_layer_two_expGauge_eq_add_sum_tmul` and
+  `IsSl2Triple.existsUnique_mem_positiveNilradical_expGauge_eq_add_sum_tmul`: the normal form
+  `δ + f + ∑ i, q i ⊗ p i` in coordinates for a basis `p` of `ker (ad e)`, with unique
+  coefficients `q i`.
 * `IsSl2Triple.eq_of_expGauge_sub_expGauge_mem_ker_ad_e`: two gauge transforms of a connection that
   agree modulo `B ⊗ ker (ad e)` come from the same element, so the action is free.
 * `IsSl2Triple.eq_normalFormGauge`: the characterization of the gauge element.
@@ -193,6 +201,26 @@ theorem exists_mem_layer_add_lie_mem_ker_ad_e (t : IsSl2Triple h e f) {i : ℤ} 
   refine ⟨y, hy, ?_⟩
   rwa [ad_apply, ← lie_skew, add_right_comm, neg_add_cancel, zero_add]
 
+/-- **The slice decomposition for an `sl₂` triple.** The part of weight at least `0` is the sum of
+the image under `ad f` of the part of weight at least `2` and of the centralizer of `e`. The two
+summands meet trivially by `IsSl2Triple.disjoint_map_ad_f_ker_ad_e`. -/
+theorem map_ad_f_layer_two_sup_ker_ad_e (t : IsSl2Triple h e f) :
+    ((LieFiltration.ofEigenspaceAd K h).layer 2).map (ad K 𝔤 f) ⊔ (ad K 𝔤 e).ker =
+      (LieFiltration.ofEigenspaceAd K h).layer 0 := by
+  refine le_antisymm (sup_le ?_ t.ker_ad_e_le_layer_zero) fun b hb ↦ ?_
+  · rintro _ ⟨y, hy, rfl⟩
+    simpa only [ad_apply, neg_add_cancel] using
+      (LieFiltration.ofEigenspaceAd K h).lie_mem t.f_mem_ofEigenspaceAd_layer_neg_two hy
+  · obtain ⟨y, hy, hby⟩ := t.exists_mem_layer_add_lie_mem_ker_ad_e hb
+    rw [zero_add] at hy
+    refine Submodule.mem_sup.2 ⟨_, ⟨y, hy, rfl⟩, _, hby, ?_⟩
+    rw [ad_apply, ← lie_skew y f, add_comm, neg_add_cancel_right]
+
+/-- The image under `ad f` of any subspace meets the centralizer of `e` trivially. -/
+theorem disjoint_map_ad_f_ker_ad_e (t : IsSl2Triple h e f) (p : Submodule K 𝔤) :
+    Disjoint (p.map (ad K 𝔤 f)) (ad K 𝔤 e).ker :=
+  t.symm.isCompl_range_ad_e_ker_ad_f.disjoint.mono_left LinearMap.map_le_range
+
 /-- **Transversality of the slice, uniqueness.** An element `y` of weight at least `2` vanishes if
 `⁅y, f⁆` lies in the centralizer of `e`. -/
 theorem eq_zero_of_mem_layer_two_of_lie_mem_ker_ad_e (t : IsSl2Triple h e f) {y : 𝔤}
@@ -200,7 +228,7 @@ theorem eq_zero_of_mem_layer_two_of_lie_mem_ker_ad_e (t : IsSl2Triple h e f) {y 
     y = 0 := by
   -- `⁅f, y⁆` lies in `[f, 𝔤] ⊓ ker (ad e) = ⊥`, so `y` is killed by `f`.
   have hfy : y ∈ (ad K 𝔤 f).ker := by
-    refine Submodule.disjoint_def.1 t.symm.isCompl_range_ad_e_ker_ad_f.disjoint _ ⟨y, rfl⟩ ?_
+    refine Submodule.disjoint_def.1 (t.disjoint_map_ad_f_ker_ad_e ⊤) _ ⟨y, trivial, rfl⟩ ?_
     rwa [ad_apply, ← lie_skew, neg_mem_iff]
   -- The kernel of `ad f` has nonpositive weights.
   have hle : (ad K 𝔤 f).ker ≤ ⨆ j ∈ {j : ℤ | j ≤ 0}, (ad K 𝔤 h).eigenspace (j : K) := by
@@ -227,6 +255,27 @@ theorem existsUnique_mem_layer_two_expGauge_sub_mem_ker_ad_e (t : IsSl2Triple h 
   exact existsUnique_mem_baseChange_expGauge_sub_mem hM hN t.f_mem_ofEigenspaceAd_layer_neg_two
     (fun i _ b hb ↦ t.exists_mem_layer_add_lie_mem_ker_ad_e hb)
     (fun y ↦ t.eq_zero_of_mem_layer_two_of_lie_mem_ker_ad_e) δ ha
+
+/-- **Coordinates of the Drinfeld–Sokolov normal form.** Let `p` be a basis of `ker (ad e)`. For
+every connection `δ + a` with `a - f` of nonnegative weight there are exactly one `x` of weight at
+least `2` and one family `q` of elements of `B` such that the exponential gauge transformation of
+`x` carries `δ + a` to `δ + f + ∑ i, q i ⊗ p i`. -/
+theorem existsUnique_mem_layer_two_expGauge_eq_add_sum_tmul (t : IsSl2Triple h e f) {B : Type*}
+    [CommRing B] [Algebra K B] (δ : Derivation K B B) {a : B ⊗[K] 𝔤}
+    (ha : a - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B)
+    {ι : Type*} [Fintype ι] (p : Module.Basis ι K (ad K 𝔤 e).ker) :
+    ∃! xq : (B ⊗[K] 𝔤) × (ι → B),
+      xq.1 ∈ ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange B ∧
+        (Lie.Derivation.ofDerivation 𝔤 δ).expGauge xq.1 a =
+          1 ⊗ₜ f + ∑ i, xq.2 i ⊗ₜ (p i : 𝔤) := by
+  obtain ⟨x, ⟨hx, hxa⟩, huniq⟩ := t.existsUnique_mem_layer_two_expGauge_sub_mem_ker_ad_e δ ha
+  obtain ⟨q, hq, hquniq⟩ := Submodule.existsUnique_eq_sum_tmul_of_mem_baseChange p hxa
+  refine ⟨(x, q), ⟨hx, eq_add_of_sub_eq' hq⟩, ?_⟩
+  rintro ⟨x', q'⟩ ⟨hx', hq'⟩
+  have hq'' := sub_eq_of_eq_add' hq'
+  obtain rfl : x' = x := huniq x' ⟨hx', hq'' ▸ sum_mem fun i _ ↦
+    Submodule.tmul_mem_baseChange_of_mem _ (p i).property⟩
+  exact Prod.ext rfl (hquniq q' hq'')
 
 /-- **Gauge transforms that agree modulo the centralizer of `e`.** Let `a - f` have nonnegative
 weight, and let `x` and `y` have weight at least `2`. If the gauge transforms of `δ + a` by `exp x`
@@ -450,6 +499,34 @@ theorem existsUnique_mem_positiveNilradical_expGauge_sub_mem_ker_ad_e
   rw [← ofEigenspaceAd_twoWeylVector_flip_layer_zero_eq_borelSubalgebra] at ha
   rw [← ofEigenspaceAd_twoWeylVector_flip_layer_two_eq_positiveNilradical]
   exact t.existsUnique_mem_layer_two_expGauge_sub_mem_ker_ad_e δ ha
+
+variable {b} in
+/-- **The slice decomposition `𝔟 = [f, 𝔫] ⊕ ker (ad e)`** for a principal triple `(2ρ^∨, e, f)`:
+the sum of the two subspaces is `𝔟`. It is direct by `IsSl2Triple.disjoint_map_ad_f_ker_ad_e`. -/
+theorem _root_.IsSl2Triple.map_ad_f_positiveNilradical_sup_ker_ad_e
+    (t : IsSl2Triple ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤) e f) :
+    (positiveNilradical H b).toSubmodule.map (ad K 𝔤 f) ⊔ (ad K 𝔤 e).ker =
+      (borelSubalgebra H b).toSubmodule := by
+  rw [← ofEigenspaceAd_twoWeylVector_flip_layer_zero_eq_borelSubalgebra,
+    ← ofEigenspaceAd_twoWeylVector_flip_layer_two_eq_positiveNilradical,
+    t.map_ad_f_layer_two_sup_ker_ad_e]
+
+variable {b} in
+/-- **Coordinates of the Drinfeld–Sokolov normal form, for a principal triple.** Let `p` be a basis
+of `ker (ad e)`. Every connection `δ + f + v` with `v ∈ B ⊗ 𝔟` is carried to a connection
+`δ + f + ∑ i, q i ⊗ p i` by the exponential gauge transformation of an `x ∈ B ⊗ 𝔫`, for exactly
+one `x` and one family `q` of elements of `B`. -/
+theorem _root_.IsSl2Triple.existsUnique_mem_positiveNilradical_expGauge_eq_add_sum_tmul
+    (t : IsSl2Triple ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤) e f) {B : Type*}
+    [CommRing B] [Algebra K B] (δ : Derivation K B B) {a : B ⊗[K] 𝔤}
+    (ha : a - 1 ⊗ₜ f ∈ (borelSubalgebra H b).toSubmodule.baseChange B)
+    {ι : Type*} [Fintype ι] (p : Module.Basis ι K (ad K 𝔤 e).ker) :
+    ∃! xq : (B ⊗[K] 𝔤) × (ι → B), xq.1 ∈ (positiveNilradical H b).toSubmodule.baseChange B ∧
+      (Lie.Derivation.ofDerivation 𝔤 δ).expGauge xq.1 a =
+        1 ⊗ₜ f + ∑ i, xq.2 i ⊗ₜ (p i : 𝔤) := by
+  rw [← ofEigenspaceAd_twoWeylVector_flip_layer_zero_eq_borelSubalgebra] at ha
+  rw [← ofEigenspaceAd_twoWeylVector_flip_layer_two_eq_positiveNilradical]
+  exact t.existsUnique_mem_layer_two_expGauge_eq_add_sum_tmul δ ha p
 
 variable {B : Type*} [CommRing B] [Algebra K B]
 
