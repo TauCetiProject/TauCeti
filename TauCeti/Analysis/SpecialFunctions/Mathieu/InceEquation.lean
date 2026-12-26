@@ -228,26 +228,15 @@ private theorem norm_le_of_ince_step {n : ℤ} {x y z : ℂ} {r : ℝ} (hr : 0 <
   set K := ‖ξ‖ * (3 + ‖p‖) / r
   have hK : r * K = ‖ξ‖ * (3 + ‖p‖) := by simp only [K]; field_simp
   have hK0 : 0 ≤ K := by positivity
+  obtain ⟨hm, hm2⟩ := le_norm_add_two_mul_and_mul_add_one_le_norm_sub_sq hK0 hn
   have hη := norm_nonneg η
-  have hm : ‖η‖ + K + 1 ≤ m := by
-    have h1 : ‖ν‖ + ‖η‖ + K + 1 ≤ n.natAbs := by
-      refine le_trans ?_ (Nat.cast_le.2 hn)
-      rw [Nat.cast_add_one]
-      gcongr
-      exact Nat.le_ceil _
-    have hfreq := norm_mul_natAbs_le_norm_add ν 2 n
-    rw [Complex.norm_two] at hfreq
-    linarith only [h1, hfreq, Nat.cast_nonneg (α := ℝ) n.natAbs]
-  have hm2 : m ^ 2 - ‖η‖ ≤ ‖η - (ν + 2 * n) ^ 2‖ := by
-    rw [norm_sub_rev, ← norm_pow]
-    exact norm_sub_norm_le _ _
   have hp := norm_nonneg p
   have hξ := norm_nonneg ξ
   have hpos : 0 < ‖η - (ν + 2 * n) ^ 2‖ := by nlinarith
   have hcoef : ‖ξ‖ * (m + 2 + ‖p‖) ≤ r * ‖η - (ν + 2 * n) ^ 2‖ := by
     calc ‖ξ‖ * (m + 2 + ‖p‖) ≤ ‖ξ‖ * ((3 + ‖p‖) * m) := by gcongr; nlinarith
       _ = r * (K * m) := by rw [← mul_assoc, ← hK]; ring
-      _ ≤ r * ‖η - (ν + 2 * n) ^ 2‖ := by gcongr; nlinarith
+      _ ≤ r * ‖η - (ν + 2 * n) ^ 2‖ := by gcongr; linarith only [hm2]
   have h1 : ‖ν + 2 * n - 2 - p‖ ≤ m + 2 + ‖p‖ :=
     (norm_sub_le _ _).trans (by gcongr; simpa using norm_sub_le (ν + 2 * n) 2)
   have h2 : ‖ν + 2 * n + 2 + p‖ ≤ m + 2 + ‖p‖ :=
@@ -367,6 +356,11 @@ private theorem reflectExt_of_neg (hm1 : m ≤ 1) {n : ℤ} (hn : n < 0) :
   have h : 0 ≤ -m - n := by omega
   simp only [reflectExt, hn.not_ge, h, ite_true, ite_false]
 
+private theorem reflectExt_one_neg_add_one (ℓ : ℕ) :
+    reflectExt 1 ε a (-(ℓ + 1)) = ε * a ℓ := by
+  rw [reflectExt_of_neg le_rfl (by omega), show (-1 : ℤ) - -(ℓ + 1) = ℓ by ring,
+    reflectExt_natCast]
+
 /-- For `m ≤ 1`, the symmetry `c_n = ε c_{-m-n}` holds at all `n ≤ 0` if it holds at `n = 0`. -/
 private theorem reflectExt_of_nonpos (hm1 : m ≤ 1)
     (h0 : reflectExt m ε a 0 = ε * reflectExt m ε a (-m)) {n : ℤ} (hn : n ≤ 0) :
@@ -452,34 +446,12 @@ theorem superGeometricDecay_of_ince_recurrence {M : ℝ} {N : ℕ} (hM : ∀ ℓ
   · push_cast
     linear_combination h ℓ (max_le_iff.mp hℓ).1
 
-/-- Decay of bounded coefficients satisfying the tail recurrence of DLMF 28.31.6. -/
-theorem superGeometricDecay_of_ince_cos_even {M : ℝ} (hM : ∀ ℓ, ‖a ℓ‖ ≤ M)
-    (h : ∀ ℓ : ℕ, (p / 2 - ℓ - 1) * ξ * a (ℓ + 1) + (4 * (ℓ + 2) ^ 2 - η) * a (ℓ + 2) +
-        (p / 2 + ℓ + 3) * ξ * a (ℓ + 3) = 0) :
-    SuperGeometricDecay (fun n => a n.natAbs) := by
-  refine superGeometricDecay_of_ince_recurrence (ν := 0) (η := η) (ξ := ξ) (p := p)
-    (N := 1) hM ?_
-  rintro (_ | ℓ) hℓ
-  · exact absurd hℓ (by omega)
-  push_cast
-  linear_combination -h ℓ
-
 /-- Decay of bounded coefficients satisfying the tail recurrence of DLMF 28.31.7 and 28.31.8. -/
 theorem superGeometricDecay_of_ince_odd {M : ℝ} (hM : ∀ ℓ, ‖a ℓ‖ ≤ M)
     (h : ∀ ℓ : ℕ, (p / 2 - ℓ - 1 / 2) * ξ * a ℓ + ((2 * ℓ + 3) ^ 2 - η) * a (ℓ + 1) +
         (p / 2 + ℓ + 5 / 2) * ξ * a (ℓ + 2) = 0) :
     SuperGeometricDecay (fun n => a n.natAbs) := by
   refine superGeometricDecay_of_ince_recurrence (ν := 1) (η := η) (ξ := ξ) (p := p)
-    (N := 0) hM ?_
-  intro ℓ _
-  linear_combination -h ℓ
-
-/-- Decay of bounded coefficients satisfying the tail recurrence of DLMF 28.31.9. -/
-theorem superGeometricDecay_of_ince_sin_even {M : ℝ} (hM : ∀ ℓ, ‖a ℓ‖ ≤ M)
-    (h : ∀ ℓ : ℕ, (p / 2 - ℓ - 1) * ξ * a ℓ + (4 * (ℓ + 2) ^ 2 - η) * a (ℓ + 1) +
-        (p / 2 + ℓ + 3) * ξ * a (ℓ + 2) = 0) :
-    SuperGeometricDecay (fun n => a n.natAbs) := by
-  refine superGeometricDecay_of_ince_recurrence (ν := 2) (η := η) (ξ := ξ) (p := p)
     (N := 0) hM ?_
   intro ℓ _
   linear_combination -h ℓ
@@ -525,11 +497,8 @@ private theorem hasSum_reflectExt_one {z : ℂ}
     HasSum (fun ℓ : ℕ => a ℓ *
         (cexp ((2 * ℓ + 1) * z * I) + ε * cexp (-((2 * ℓ + 1) * z) * I)))
       (∑' n, reflectExt 1 ε a n * cexp (I * (((1 : ℤ) : ℂ) + 2 * n) * z)) := by
-  have hneg (ℓ : ℕ) : reflectExt 1 ε a (-(ℓ + 1)) = ε * a ℓ := by
-    rw [reflectExt_of_neg le_rfl (by omega), show (-1 : ℤ) - -(ℓ + 1) = ℓ by ring,
-      reflectExt_natCast]
   convert h.hasSum.nat_add_neg_add_one using 2 with ℓ
-  rw [hneg, Int.cast_natCast, reflectExt_natCast]
+  rw [reflectExt_one_neg_add_one, Int.cast_natCast, reflectExt_natCast]
   push_cast
   ring_nf
 
@@ -550,9 +519,6 @@ private theorem isInceSolution_tsum_odd_iff (hε : ε * ε = 1) (hs : Summable f
     fun n ↦ reflectExt_of_nonpos le_rfl (by
       rw [reflectExt_of_neg (n := -1) le_rfl (by norm_num), show (-1 : ℤ) - -1 = 0 by norm_num,
         ← mul_assoc, hε, one_mul])
-  have hneg (ℓ : ℕ) : reflectExt 1 ε a (-(ℓ + 1)) = ε * a ℓ := by
-    rw [reflectExt_of_neg le_rfl (by omega), show (-1 : ℤ) - -(ℓ + 1) = ℓ by ring,
-      reflectExt_natCast]
   have hfun : (fun z => ∑' ℓ : ℕ, a ℓ *
       (cexp ((2 * ℓ + 1) * z * I) + ε * cexp (-((2 * ℓ + 1) * z) * I))) =
       fun z => ∑' n, reflectExt 1 ε a n * cexp (I * (((1 : ℤ) : ℂ) + 2 * n) * z) :=
@@ -561,8 +527,8 @@ private theorem isInceSolution_tsum_odd_iff (hε : ε * ε = 1) (hs : Summable f
     isInceRecurrence_iff_natCast le_rfl hsymm]
   rw [← Nat.and_forall_add_one]
   refine and_congr ?_ (forall_congr' fun ℓ => ?_)
-  · rw [show ((0 : ℕ) : ℤ) - 1 = -((0 : ℕ) + 1) by simp, hneg, reflectExt_natCast_add_one,
-      reflectExt_natCast, ← neg_eq_zero]
+  · rw [show ((0 : ℕ) : ℤ) - 1 = -((0 : ℕ) + 1) by simp, reflectExt_one_neg_add_one,
+      reflectExt_natCast_add_one, reflectExt_natCast, ← neg_eq_zero]
     refine Eq.congr_left ?_
     push_cast
     ring

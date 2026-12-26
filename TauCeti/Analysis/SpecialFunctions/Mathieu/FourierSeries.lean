@@ -101,25 +101,35 @@ theorem isMathieuRecurrence_def : IsMathieuRecurrence a q ν c ↔
 
 section Decay
 
-/-- For `|n|` large, the coefficient `a - (ν + 2n)²` of the recurrence dominates `2‖q‖ / r`. -/
-private lemma two_mul_norm_le_mul_norm_sub_sq {r : ℝ} (hr : 0 < r) {n : ℤ}
-    (hn : ⌈‖ν‖ + ‖a‖ + 2 * ‖q‖ / r⌉₊ + 1 ≤ n.natAbs) :
-    2 * ‖q‖ ≤ r * ‖a - (ν + 2 * n) ^ 2‖ ∧ 0 < ‖a - (ν + 2 * n) ^ 2‖ := by
-  have hq : 0 ≤ 2 * ‖q‖ / r := by positivity
-  have h1 : ‖ν‖ + ‖a‖ + 2 * ‖q‖ / r + 1 ≤ n.natAbs := by
+/-- Beyond the frequency threshold, the diagonal coefficient of the recurrence
+dominates a linear function of the frequency norm. -/
+lemma le_norm_add_two_mul_and_mul_add_one_le_norm_sub_sq {K : ℝ} (hK : 0 ≤ K) {n : ℤ}
+    (hn : ⌈‖ν‖ + ‖a‖ + K⌉₊ + 1 ≤ n.natAbs) :
+    ‖a‖ + K + 1 ≤ ‖ν + 2 * n‖ ∧
+      K * ‖ν + 2 * n‖ + 1 ≤ ‖a - (ν + 2 * n) ^ 2‖ := by
+  have h1 : ‖ν‖ + ‖a‖ + K + 1 ≤ n.natAbs := by
     refine le_trans ?_ (Nat.cast_le.2 hn)
     rw [Nat.cast_add_one]
     gcongr
     exact Nat.le_ceil _
-  have h3 : ‖a‖ + 2 * ‖q‖ / r + 1 ≤ ‖ν + 2 * n‖ := by
+  have h3 : ‖a‖ + K + 1 ≤ ‖ν + 2 * n‖ := by
     have hfreq := norm_mul_natAbs_le_norm_add ν 2 n
     rw [Complex.norm_two] at hfreq
     linarith only [h1, hfreq, Nat.cast_nonneg (α := ℝ) n.natAbs]
   have h5 : ‖ν + 2 * n‖ ^ 2 - ‖a‖ ≤ ‖a - (ν + 2 * n) ^ 2‖ := by
     rw [norm_sub_rev, ← norm_pow]
     exact norm_sub_norm_le _ _
-  have h4 : ‖ν + 2 * n‖ ≤ ‖ν + 2 * n‖ ^ 2 := by nlinarith [norm_nonneg a]
-  have h6 : 2 * ‖q‖ / r + 1 ≤ ‖a - (ν + 2 * n) ^ 2‖ := by linarith [norm_nonneg ν]
+  refine ⟨h3, ?_⟩
+  nlinarith [norm_nonneg a]
+
+/-- For `|n|` large, the coefficient `a - (ν + 2n)²` of the recurrence dominates `2‖q‖ / r`. -/
+private lemma two_mul_norm_le_mul_norm_sub_sq {r : ℝ} (hr : 0 < r) {n : ℤ}
+    (hn : ⌈‖ν‖ + ‖a‖ + 2 * ‖q‖ / r⌉₊ + 1 ≤ n.natAbs) :
+    2 * ‖q‖ ≤ r * ‖a - (ν + 2 * n) ^ 2‖ ∧ 0 < ‖a - (ν + 2 * n) ^ 2‖ := by
+  have hq : 0 ≤ 2 * ‖q‖ / r := by positivity
+  obtain ⟨h3, h5⟩ := le_norm_add_two_mul_and_mul_add_one_le_norm_sub_sq hq hn
+  have h6 : 2 * ‖q‖ / r + 1 ≤ ‖a - (ν + 2 * n) ^ 2‖ := by
+    nlinarith [norm_nonneg a]
   have h7 : r * (2 * ‖q‖ / r) = 2 * ‖q‖ := by field_simp
   refine ⟨?_, by linarith [h6]⟩
   nlinarith [h6, h7]
