@@ -74,17 +74,9 @@ theorem subsingleton_page_of_F_succ_eq_top {s : ℤ} {n : ℕ} (h : 𝓕.F (s + 
 total degrees: `E_r^{s,t} = 0` if `s + t < 0`. -/
 theorem isZero_spectralSequence_page_X_of_neg {r : ℤ} (hr : 1 ≤ r) {s t : ℤ} (h : s + t < 0) :
     IsZero ((𝓕.spectralSequence.page r).X (s, t)) := by
-  have hs : -(s + r) ≤ -s := by omega
-  -- The entry is a quotient of the cohomology of `F^s/F^{s+r}` in degree `s + t`.
-  have hH : IsZero ((cokernel (𝓕.extendFiltrationFunctor.map
-      (TauCeti.eIntHomOfLE hs))).homology (s + t)) :=
-    ((𝓕.quotient (-(-s)) (-(-(s + r)))).extend_exactAt ComplexShape.embeddingUpNat (s + t)
-      fun j ↦ by simp; omega).isZero_homology.of_iso
-        ((homologyFunctor _ _ (s + t)).mapIso (𝓕.cokernelExtendIso hs))
-  exact (hH.of_epi (toSpectralSequencePageX 𝓕.extendFiltrationFunctor (r + 1) (by omega)
-    (2 * s + t + 1, -s - 1) (-(s + r)) (-s) (by dsimp; omega) (by dsimp; omega) (s + t)
-    (by dsimp; omega))).of_iso
-      (decreasingFiltrationSpectralSequencePageXIso _ _ r (r + 1) hr rfl s t _ _ rfl rfl)
+  apply isZero_decreasingFiltrationSpectralSequence_page_X _ 𝓕.antitone_extendSubobject hr
+  exact (K.isZero_extend_X ComplexShape.embeddingUpNat (s + t)
+    (fun j ↦ by simp; omega)).of_mono ((𝓕.extendSubobject s).arrow.f (s + t))
 
 end SubmoduleFiltration
 
