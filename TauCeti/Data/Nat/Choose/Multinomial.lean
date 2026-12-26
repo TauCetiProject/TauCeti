@@ -13,7 +13,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Data.Nat.Choose.Factorization
 import Mathlib.RingTheory.MvPolynomial.Basic
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
-import TauCeti.Algebra.Order.Pi
+import TauCeti.Algebra.BigOperators.Pi
 import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
@@ -177,16 +177,6 @@ end Multiset
 namespace Nat
 
 open Finset
-
-/-- Lowering one nonzero part `f i` by `1` lowers the sum of the parts over a finset containing
-`i` by `1`. -/
-theorem sum_sub_pi_single_one {ι : Type*} [DecidableEq ι] {s : Finset ι} {f : ι → ℕ}
-    {i : ι}
-    (his : i ∈ s) (hi : f i ≠ 0) :
-    ∑ j ∈ s, (f - Pi.single i 1 : ι → ℕ) j = ∑ j ∈ s, f j - 1 := by
-  simp only [Pi.sub_apply]
-  rw [Finset.sum_tsub_distrib _ fun j _ =>
-    Pi.single_le_iff.2 (Nat.one_le_iff_ne_zero.2 hi) j, Finset.sum_pi_single', ite_eq_left his]
 
 /-- **Pascal's rule for multinomial coefficients.** Unless all parts are `0`, a multinomial
 coefficient is the sum of those obtained by lowering one nonzero part by `1`. In terms of words

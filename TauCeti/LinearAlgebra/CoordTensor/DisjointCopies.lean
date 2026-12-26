@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Nat.Choose.Multinomial
 public import TauCeti.LinearAlgebra.CoordTensor.Basic
 import Mathlib.Algebra.Order.Sub.Prod
+import TauCeti.Algebra.BigOperators.Pi
 import TauCeti.Algebra.Order.Pi
 import TauCeti.Data.Nat.Choose.Multinomial
 
