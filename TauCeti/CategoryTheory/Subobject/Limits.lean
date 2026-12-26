@@ -96,6 +96,23 @@ theorem exists_le_of_factors [HasImages C] {X Y : C} {f : X ⟶ Y}
     (Subobject.exists f).obj S ≤ T :=
   exists_le_of_comm f (T.factorThru _ h) (factorThru_arrow _ _ _)
 
+/-- If `f ≫ g` is a monomorphism, then the subobject `Subobject.mk f` meets the kernel of `g`
+trivially. -/
+theorem disjoint_mk_kernelSubobject [HasZeroMorphisms C] [HasZeroObject C] [HasPullbacks C]
+    {X Y Z : C} (f : Y ⟶ X) [Mono f] (g : X ⟶ Z) [HasKernel g] [Mono (f ≫ g)] :
+    Disjoint (Subobject.mk f) (kernelSubobject g) := by
+  rw [disjoint_iff]
+  set T := Subobject.mk f ⊓ kernelSubobject g
+  let a := Subobject.ofLE T (Subobject.mk f) _root_.inf_le_left ≫
+    (Subobject.underlyingIso f).hom
+  have ha : T.arrow = a ≫ f := by
+    simp only [a, Category.assoc, Subobject.underlyingIso_hom_comp_eq_mk, Subobject.ofLE_arrow]
+  have hzero : a ≫ (f ≫ g) = 0 := by
+    rw [← Category.assoc, ← ha, ← ofLE_arrow (_root_.inf_le_right : T ≤ kernelSubobject g),
+      Category.assoc, kernelSubobject_arrow_comp, comp_zero]
+  rw [← Subobject.mk_arrow T, Subobject.mk_eq_bot_iff_zero, ha, zero_of_comp_mono _ hzero,
+    zero_comp]
+
 /-- When every `(S i).arrow` is a normal monomorphism having a cokernel, the kernel subobject of
 `A ⟶ ∏ᵢ cokernel (S i).arrow` is the greatest lower bound of `S : ι → Subobject A`. -/
 theorem isGLB_kernelSubobject_piLift [HasZeroMorphisms C] {A : C} {ι : Type*}
@@ -143,6 +160,16 @@ theorem isLUB_imageSubobject_cofan {A : C} {ι : Type*} {B : ι → C} {c : Cofa
     intro i
     rw [Cofan.IsColimit.fac_assoc]
     exact T.factorThru_arrow _ (h i)
+
+/-- If the coproduct inclusions are monomorphisms, their images have least upper bound `⊤`. -/
+theorem isLUB_range_mk_sigma_ι {ι : Type*} (B : ι → C) [HasCoproduct B]
+    [∀ i, Mono (Sigma.ι B i)] : IsLUB (Set.range fun i ↦ Subobject.mk (Sigma.ι B i)) ⊤ := by
+  have (i : ι) : Mono ((Cofan.mk (∐ B) (Sigma.ι B)).inj i) := by
+    rw [cofan_mk_inj]
+    infer_instance
+  have h := isLUB_imageSubobject_cofan (A := ∐ B) (coproductIsCoproduct B) (𝟙 _)
+  simp only [Cofan.mk_pt, cofan_mk_inj, Category.comp_id, imageSubobject_mono] at h
+  rwa [top_eq_id]
 
 /-- The image subobject of `∐ᵢ (S i : C) ⟶ A` is the least upper bound of `S : ι → Subobject A`. -/
 theorem isLUB_imageSubobject_sigmaDesc {A : C} {ι : Type*} (S : ι → Subobject A)
