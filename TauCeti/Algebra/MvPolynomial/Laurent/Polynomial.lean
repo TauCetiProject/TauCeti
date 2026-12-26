@@ -62,8 +62,9 @@ and this is the condition for it to define a faithful Laurent chart.
   localization away from the product of all the variables.
 * `TauCeti.LaurentRing.isLocalization_totalQuotient`: the Laurent total quotient also localizes
   the polynomial ring at its regular elements.
-* `TauCeti.LaurentRing.isRegular_X_sub_X`: a difference of distinct variables stays regular in
-  the Laurent ring.
+* `TauCeti.LaurentRing.isRegular_X_sub_algebraMap_mul_X`,
+  `TauCeti.LaurentRing.isRegular_X_sub_X`: for `i ≠ j`, the elements `X i - r X j` and
+  `X i - X j` are regular in the Laurent ring.
 * `TauCeti.LaurentRing.totalQuotientEquiv_algebraMap`: the comparison sends each Laurent
   polynomial to its evaluation at the canonical variable units in the polynomial total quotient.
 * `TauCeti.LaurentRing.aeval_injective_iff` and
@@ -398,13 +399,19 @@ theorem isLocalization_totalQuotient :
     exact IsLocalization.isRegular_mk' fun a ha ↦ mem_regulars.mp (hM ha)
   rwa [hcomap] at h
 
+/-- For distinct variables, `X i - r X j` is a regular element of the Laurent ring, for every
+scalar `r`. -/
+theorem isRegular_X_sub_algebraMap_mul_X {R : Type*} [CommRing R] {i j : K} (h : i ≠ j) (r : R) :
+    IsRegular (LaurentRing.X i - algebraMap R (LaurentRing R K) r * LaurentRing.X j) := by
+  simpa [algebraMap_eq_toLaurent, toLaurent_X, ← MvPolynomial.algebraMap_eq] using
+    (IsLocalization.toLocalizationMap (Submonoid.closure (Set.range
+      (MvPolynomial.X : K → MvPolynomial K R))) (LaurentRing R K)).map_isRegular
+      (TauCeti.isRegular_X_sub_C_mul_X h r)
+
 /-- A difference of distinct variables is a regular element of the Laurent ring. -/
 theorem isRegular_X_sub_X {R : Type*} [CommRing R] {i j : K} (h : i ≠ j) :
     IsRegular (LaurentRing.X i - LaurentRing.X j : LaurentRing R K) := by
-  simpa [algebraMap_eq_toLaurent, toLaurent_X] using
-    (IsLocalization.toLocalizationMap (Submonoid.closure (Set.range
-      (MvPolynomial.X : K → MvPolynomial K R))) (LaurentRing R K)).map_isRegular
-      (TauCeti.isRegular_X_sub_X (R := R) h)
+  simpa only [map_one, one_mul] using isRegular_X_sub_algebraMap_mul_X h (1 : R)
 
 /-- Inverting the variables before passing to the total quotient leaves the same fractions. -/
 noncomputable def totalQuotientEquiv :
