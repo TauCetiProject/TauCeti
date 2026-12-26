@@ -157,8 +157,7 @@ theorem
     Function.Bijective (cohomologyBaseChange H.toCommSq L.obj 0) :=
   have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of R))
   have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of R))
-  -- The general criterion; the qualified name avoids the recursive reference to this theorem.
-  AlgebraicGeometry.bijective_cohomologyBaseChange_zero_of_forall_subsingleton_cohomology_one_fiber
+  bijective_cohomologyBaseChange_of_forall_subsingleton_cohomology_succ_fiber
     L.obj (fun x ↦ L.obj.flat_stalk_over_base R x)
     (fun n ↦ finite_cohomology_of_isProper R L.obj n)
     (fun I _ ↦ (subsingleton_cohomology_fiber_iff_cohomology_pullback L.obj ⟨I, inferInstance⟩
