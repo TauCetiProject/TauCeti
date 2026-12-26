@@ -147,6 +147,14 @@ theorem _root_.MeasureTheory.Filtration.isAESquareIntegrable_const (𝓕 : Filtr
     (P : Measure Ω) [IsFiniteMeasure P] (c : E) : IsAESquareIntegrable (fun _ _ ↦ c) 𝓕 P :=
   (𝓕.isSquareIntegrable_const P c).isAESquareIntegrable
 
+/-- For a finite measure, the process constant in time, equal to the initial value of an a.e.
+square-integrable process, is a.e. square integrable. -/
+theorem const_bot [OrderBot ι] [IsFiniteMeasure P] (hX : IsAESquareIntegrable X 𝓕 P) :
+    IsAESquareIntegrable (fun _ : ι ↦ X ⊥) 𝓕 P :=
+  let ⟨_, hZ, hXZ⟩ := hX
+  ⟨_, (hZ.martingale.stronglyAdapted ⊥).isSquareIntegrable_const_fun (hZ.memLp_two ⊥),
+    hXZ.mono fun _ h _ ↦ h ⊥⟩
+
 /-- The sum of two a.e. square-integrable processes is a.e. square integrable. -/
 theorem add [CompleteSpace E] (hX : IsAESquareIntegrable X 𝓕 P)
     (hY : IsAESquareIntegrable Y 𝓕 P) : IsAESquareIntegrable (X + Y) 𝓕 P :=

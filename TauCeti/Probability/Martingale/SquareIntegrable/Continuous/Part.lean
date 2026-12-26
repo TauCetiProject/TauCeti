@@ -166,10 +166,8 @@ theorem ae_bot_eq_zero [OrderBot ι] [IsFiniteMeasure P] (hX : IsPurelyDiscontin
     X ⊥ =ᵐ[P] 0 := by
   let M := SquareIntegrable.mk X hX.1
   have hM0 : M ⊥ =ᵐ[P] X ⊥ := (SquareIntegrable.coeFn_mk X hX.1).ae_eq_eval ⊥
-  have hM := M.isSquareIntegrable
   have hc : IsAESquareIntegrable (fun _ : ι ↦ M ⊥) 𝓕 P :=
-    ((hM.martingale.stronglyAdapted ⊥).isSquareIntegrable_const_fun
-      (hM.memLp_two ⊥)).isAESquareIntegrable
+    M.isSquareIntegrable.isAESquareIntegrable.const_bot
   have h0 : SquareIntegrable.evalL2 E P 𝓕 ⊥ M = 0 := by
     rw [← inner_self_eq_zero (𝕜 := ℝ), SquareIntegrable.inner_evalL2, ← M.inner_mk_const hc ⊥]
     exact Submodule.inner_left_of_mem_orthogonal
