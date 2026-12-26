@@ -57,13 +57,14 @@ private lemma weakEquivalence_snd_of_finite
       (isInitialOfNotNonempty fun h ↦ hK (nonempty_of_hom (pullback.snd p s)))
       (isInitialOfNotNonempty hK) (pullback.snd p s)
     infer_instance
-  | @of_isPushout n A K t i b sq hB hA =>
+  | @of_isPushout n A K t i b sq hbdry hA =>
     have hs : ∂Δ[n].ι ≫ b ≫ s = t ≫ i ≫ s := by rw [← Category.assoc, ← sq.w, Category.assoc]
     have h : IsPullback (pullback.fst p (t ≫ i ≫ s)) (pullback.snd p (t ≫ i ≫ s)) p
         (∂Δ[n].ι ≫ b ≫ s) := by
       rw [hs]
       exact .of_hasPullback _ _
-    -- The base changes of `p` along `s` and `u ≫ s` form a pullback square over `u`.
+    -- For each map `v` of the square `sq`, the base changes of `p` along the restrictions of `s` to
+    -- the source and to the target of `v` form a pullback square over `v`.
     have pt := (IsPullback.of_hasPullback p (t ≫ i ≫ s)).of_right' (.of_hasPullback p (i ≫ s))
     have pι := h.of_right' (.of_hasPullback p (b ≫ s))
     have pi := (IsPullback.of_hasPullback p (i ≫ s)).of_right' (.of_hasPullback p s)
@@ -73,7 +74,7 @@ private lemma weakEquivalence_snd_of_finite
       ⟨by ext1 <;> simp [sq.w]⟩).2 ⟨pi, pb⟩
     have := (MorphismProperty.monomorphisms SSet.{u}).of_isPullback pι.flip (.infer_property _)
     rw [MorphismProperty.monomorphisms.iff] at this
-    have := hB (t ≫ i ≫ s)
+    have := hbdry (t ≫ i ≫ s)
     have := hA (i ≫ s)
     have := hp (b ≫ s)
     exact weakEquivalence_of_isPushout_of_isPushout sq'.flip sq.flip pι.w pb.w pi.w

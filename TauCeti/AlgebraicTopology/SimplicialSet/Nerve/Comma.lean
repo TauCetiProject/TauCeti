@@ -103,12 +103,14 @@ theorem isPullback_nerveMap_preRight (L : A ⥤ T) (R : B ⥤ T) {n : ℕ} (G : 
   have w : nerveMap (preRight L G R) ≫ nerveMap (snd L R) =
       nerve.toStdSimplex (snd L (G ⋙ R)) ≫ (SSet.yonedaEquiv (X := nerve B)).symm G := by
     rw [nerve.toStdSimplex_comp_yonedaEquiv_symm, ← Functor.nerveMap_comp]
+    -- The functors `preRight L G R ⋙ snd L R` and `snd L (G ⋙ R) ⋙ G` are equal by definition.
     rfl
   refine .of_forall_isPullback_app fun ⟨m⟩ ↦ ?_
   induction m using SimplexCategory.rec with | _ m
   refine (Types.isPullback_iff _ _ _ _).2
     ⟨NatTrans.congr_app w _, fun s t h ↦ ?_, fun s t h ↦ ?_⟩
-  · refine functor_ext_of_comp_preRight h.1 (Functor.ext (fun i ↦ ?_) fun _ _ _ ↦ rfl)
+  · refine functor_ext_of_comp_preRight h.1
+      (Functor.ext (fun i ↦ ?_) fun _ _ _ ↦ Subsingleton.elim _ _)
     exact (nerve.toStdSimplex_app_apply _ s i).symm.trans
       ((DFunLike.congr_fun h.2 i).trans (nerve.toStdSimplex_app_apply _ t i))
   · obtain ⟨F, hF, hF'⟩ := exists_comp_preRight_eq_and_comp_snd_eq s

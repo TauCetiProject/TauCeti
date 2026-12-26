@@ -60,6 +60,10 @@ def idArrow : A ⥤ Comma L (𝟭 T) where
 @[simp]
 lemma idArrow_comp_snd : idArrow L ⋙ snd L (𝟭 T) = L := (rfl)
 
+/-- The identity arrow of `L.obj a` comes from `a`. -/
+@[simp]
+lemma idArrow_comp_fst : idArrow L ⋙ fst L (𝟭 T) = 𝟭 A := (rfl)
+
 /-- The functor `a ↦ (a, L a, 𝟙)` is left adjoint to the first projection `Comma L (𝟭 T) ⥤ A`: a
 morphism from the identity arrow of `L.obj a` to an arrow `f : L.obj a' ⟶ t` is determined by a
 morphism `a ⟶ a'`. -/
@@ -72,6 +76,21 @@ def fstAdjunction : idArrow L ⊣ fst L (𝟭 T) :=
           right_inv _ := rfl }
       homEquiv_naturality_left_symm _ _ := hom_ext _ _ rfl (L.map_comp_assoc _ _ _)
       homEquiv_naturality_right _ _ := rfl }
+
+@[simp]
+lemma fstAdjunction_unit_app (a : A) : (fstAdjunction L).unit.app a = 𝟙 a := (rfl)
+
+@[simp]
+lemma fstAdjunction_counit_app_left (X : Comma L (𝟭 T)) :
+    ((fstAdjunction L).counit.app X).left = 𝟙 X.left := (rfl)
+
+/-- The counit of the adjunction at an arrow `f : L.obj a ⟶ t` is the morphism `(𝟙, f)` from the
+identity arrow of `L.obj a`. -/
+@[simp]
+lemma fstAdjunction_counit_app_right (X : Comma L (𝟭 T)) :
+    ((fstAdjunction L).counit.app X).right = X.hom :=
+  -- The left-hand side is `L.map (𝟙 X.left) ≫ X.hom` by definition.
+  (congrArg (· ≫ X.hom) (L.map_id X.left)).trans (Category.id_comp X.hom)
 
 end Fst
 

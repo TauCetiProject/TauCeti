@@ -100,7 +100,8 @@ theorem exists_isColimit_of_finite [K.Finite] (p : K ⟶ C) :
     ∃ c, IsColimit p c := by
   induction K using induction_of_finite with
   | of_not_nonempty K hK => exact (exists_isColimit_iff_exists_isInitialVertex p hK).2 hinitial
-  | of_isPushout sq hA hB => exact exists_isColimit_of_cellAttachment hpush sq p (hB _) (hA _)
+  | of_isPushout sq hbdry hA =>
+    exact exists_isColimit_of_cellAttachment hpush sq p (hA _) (hbdry _)
 
 end coslice
 

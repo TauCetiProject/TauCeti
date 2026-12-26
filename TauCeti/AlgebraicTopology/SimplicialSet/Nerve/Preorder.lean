@@ -182,6 +182,13 @@ def toStdSimplex (H : C ⥤ Fin (n + 1)) : nerve C ⟶ Δ[n] where
 lemma toStdSimplex_app_apply {m : ℕ} (H : C ⥤ Fin (n + 1)) (s : (nerve C) _⦋m⦌)
     (i : Fin (m + 1)) : dsimp% (toStdSimplex H).app (op ⦋m⦌) s i = H.obj (s.obj i) := (rfl)
 
+/-- The map `nerve C ⟶ Δ[n]` given by `H` is natural in `C`. -/
+@[reassoc (attr := simp)]
+lemma nerveMap_comp_toStdSimplex (K : C ⥤ D) (H : D ⥤ Fin (n + 1)) :
+    nerveMap K ≫ toStdSimplex H = toStdSimplex (K ⋙ H) := by
+  -- By definition the map of nerves given by `K` sends a string `s` to `s ⋙ K`.
+  rfl
+
 /-- The map `nerve C ⟶ Δ[n]` given by `H`, followed by the simplex of the nerve of `D` given by a
 string `G`, is the map of nerves given by `H ⋙ G`. -/
 @[reassoc]

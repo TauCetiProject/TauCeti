@@ -16,9 +16,9 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.PrismRealization
 A map `f : X ⟶ Y` of simplicial sets is a weak homotopy equivalence in the sense of
 `SSet.IsWeakHomotopyEquivalence` when it induces a bijection on homotopy classes of maps into every
 Kan complex. We show that its geometric realization `|f| : |X| ⟶ |Y|` is then a homotopy
-equivalence (`SSet.IsWeakHomotopyEquivalence.toTopHomotopyEquiv`). Hence `f` is a weak equivalence
-of the Kan–Quillen model structure, whose weak equivalences are the maps with weakly homotopy
-equivalent realizations (`SSet.modelCategoryQuillen.weakEquivalence_of_isWeakHomotopyEquivalence`).
+equivalence. Hence `f` is a weak equivalence of the Kan–Quillen model structure, whose weak
+equivalences are the maps with weakly homotopy equivalent realizations
+(`SSet.modelCategoryQuillen.weakEquivalence_of_isWeakHomotopyEquivalence`).
 
 The test objects are the singular simplicial sets `Sing T` of spaces, which are Kan complexes, and
 bijectivity for these is enough (`SSet.exists_homotopyEquiv_toFun_eq_toTop_map`). Maps
@@ -71,31 +71,16 @@ theorem exists_homotopyEquiv_toFun_eq_toTop_map (f : X ⟶ Y)
   rw [Category.assoc, sSetTopAdj.unit_naturality] at H'
   exact ⟨H'⟩
 
-namespace IsWeakHomotopyEquivalence
-
-variable (f : X ⟶ Y) [IsWeakHomotopyEquivalence f]
-
-/-- The realization of a weak homotopy equivalence `f : X ⟶ Y` is a homotopy equivalence. -/
-noncomputable def toTopHomotopyEquiv : ContinuousMap.HomotopyEquiv |X| |Y| :=
-  (exists_homotopyEquiv_toFun_eq_toTop_map f fun _ ↦ bijective_mapπ₀_pre_app _).choose
-
-/-- The realization of a weak homotopy equivalence `f` is a homotopy equivalence with underlying
-map `|f|`. -/
-@[simp]
-lemma toTopHomotopyEquiv_toFun : (toTopHomotopyEquiv f).toFun = (toTop.map f).hom :=
-  (exists_homotopyEquiv_toFun_eq_toTop_map f fun _ ↦ bijective_mapπ₀_pre_app _).choose_spec
-
-end IsWeakHomotopyEquivalence
-
 namespace modelCategoryQuillen
 
 /-- A weak homotopy equivalence, tested against Kan complexes, is a weak equivalence of the
 Kan–Quillen model structure: its realization is a weak homotopy equivalence. -/
 theorem weakEquivalence_of_isWeakHomotopyEquivalence (f : X ⟶ Y) [IsWeakHomotopyEquivalence f] :
     WeakEquivalence f := by
-  apply (weakEquivalence_iff f).2
-  simpa only [IsWeakHomotopyEquivalence.toTopHomotopyEquiv_toFun] using
-    (IsWeakHomotopyEquivalence.toTopHomotopyEquiv f).isWeakHomotopyEquivalence
+  obtain ⟨e, he⟩ := exists_homotopyEquiv_toFun_eq_toTop_map f fun _ ↦
+    IsWeakHomotopyEquivalence.bijective_mapπ₀_pre_app _
+  rw [weakEquivalence_iff, ← he]
+  exact e.isWeakHomotopyEquivalence
 
 /-- An anodyne extension is a weak equivalence of the Kan–Quillen model structure. -/
 theorem weakEquivalence_of_anodyneExtensions {i : X ⟶ Y} (hi : anodyneExtensions i) :
