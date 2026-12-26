@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.Partition.YoungDiagram
-public import TauCeti.Combinatorics.Enumerative.Partition.Dominance
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Eigenvalue
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basis
