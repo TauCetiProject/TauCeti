@@ -9,7 +9,9 @@ public import Mathlib.Algebra.Group.Action.End
 public import Mathlib.Algebra.Ring.Int.Parity
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.GroupTheory.Finiteness
+public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
+import Mathlib.GroupTheory.OrderOfElement
 import TauCeti.Dynamics.PeriodicPts.Finite
 
 /-!
@@ -28,6 +30,9 @@ For a point fixed by `g ^ 2`, `MulAction.zpow_smul_eq_ite_of_sq_smul_eq` reads t
 point off the parity of the exponent. The product version
 `MulAction.mul_zpow_smul_eq_ite_of_smul_eq` applies when the second factor fixes the point and
 its translate by the first factor, whose square fixes the point.
+
+If `g` acts as the iterate `f^[d]` of a map `f`, then `f^[d * Nat.card G]` is the identity
+(`MulAction.iterate_mul_card_eq_id_of_smul_eq_iterate`).
 
 Every period is positive at a point with finite orbit (`MulAction.period_pos_of_finite_orbit`). If
 `G` acts by automorphisms on a finitely generated group with finite orbits, then every `g : G` has a
@@ -96,6 +101,11 @@ theorem period_pos_of_finite_orbit {G α : Type*} [Group G] [MulAction G α] {a 
   rw [period_eq_minimalPeriod]
   exact Function.minimalPeriod_pos_of_mem_periodicPts
     ((mapsTo_smul_orbit g a).mem_periodicPts ha (MulAction.injective g).injOn (mem_orbit_self a))
+
+/-- If `g` acts as the iterate `f^[d]`, then `f^[d * Nat.card G]` is the identity. -/
+theorem iterate_mul_card_eq_id_of_smul_eq_iterate {G α : Type*} [Group G] [MulAction G α] {g : G}
+    {f : α → α} {d : ℕ} (h : ∀ a, g • a = f^[d] a) : f^[d * Nat.card G] = id := by
+  rw [Function.iterate_mul, ← funext h, smul_iterate, pow_card_eq_one', one_smul_eq_id]
 
 end MulAction
 

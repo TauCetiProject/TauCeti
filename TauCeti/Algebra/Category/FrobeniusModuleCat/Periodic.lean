@@ -1,0 +1,99 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.Basic
+import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
+import TauCeti.GroupTheory.GroupAction.Hom
+
+/-!
+# Frobenius modules with a scalar power of Frobenius
+
+Let `F` be the Frobenius of a linearized Frobenius module over `(S, σ)`. For `a : S` and `d : ℕ`,
+this file defines the full subcategory of the modules with `a F ^ d = 1`. For `S = ℚ_(p^d)`, its
+Frobenius `σ` and `a = p ^ k`, these are the coefficient data `p ^ k F ^ d = 1` of an isogeny
+`(k, d)`-local system over a point.
+
+## Main declarations
+
+* `TauCeti.FrobeniusModuleCat.isPeriodic σ a d`: the modules with `a F ^ d = 1`, a property that is
+  closed under isomorphisms.
+* `TauCeti.FrobeniusModuleCat.iterate_smul_iterate_frobenius`: if `σ ^ d` fixes `a`, then
+  `(a F ^ d) ^ e = a ^ e F ^ (d e)`.
+* `TauCeti.FrobeniusModuleCat.isPeriodic_le_isPeriodic_pow`: if `σ ^ d` fixes `a`, then the modules
+  with `a F ^ d = 1` satisfy `a ^ e F ^ (d e) = 1`.
+
+## References
+
+* K. S. Kedlaya and R. Liu, *Relative p-adic Hodge theory: foundations*, Astérisque 371 (2015),
+  Definition 8.5.7.
+-/
+
+public section
+
+open CategoryTheory
+
+universe u
+
+namespace TauCeti.FrobeniusModuleCat
+
+variable {S : Type u} [CommRing S] {σ : S →+* S}
+
+variable (σ) in
+/-- The linearized Frobenius modules whose Frobenius `F` satisfies `a F ^ d = 1`. -/
+def isPeriodic (a : S) (d : ℕ) : ObjectProperty (FrobeniusModuleCat σ) :=
+  fun M ↦ ∀ m : M.carrier, a • M.frobenius^[d] m = m
+
+/-- A module satisfies `isPeriodic σ a d` exactly when `a F ^ d` fixes every element. -/
+@[simp]
+theorem isPeriodic_iff {a : S} {d : ℕ} {M : FrobeniusModuleCat σ} :
+    isPeriodic σ a d M ↔ ∀ m : M.carrier, a • M.frobenius^[d] m = m :=
+  Iff.rfl
+
+/-- A morphism of linearized Frobenius modules intertwines the operators `a F ^ d`. -/
+theorem semiconj_smul_iterate_frobenius {M N : FrobeniusModuleCat σ} (f : M ⟶ N) (a : S) (d : ℕ) :
+    Function.Semiconj f.hom.f (a • M.frobenius^[d]) (a • N.frobenius^[d]) := fun m ↦ by
+  have hf : Function.Semiconj f.hom.f M.frobenius N.frobenius := map_frobenius f
+  rw [Pi.smul_apply, Pi.smul_apply, map_smul, hf.iterate_right d m]
+
+/-- The condition `a F ^ d = 1` is invariant under isomorphisms. -/
+instance (a : S) (d : ℕ) : (isPeriodic σ a d).IsClosedUnderIsomorphisms where
+  of_iso {M N} i hM n := by
+    obtain ⟨m, rfl⟩ : ∃ m, i.hom.hom.f m = n :=
+      ⟨i.inv.hom.f n, ((forget σ).mapIso i).inv_hom_id_apply n⟩
+    calc a • N.frobenius^[d] (i.hom.hom.f m)
+      _ = i.hom.hom.f (a • M.frobenius^[d] m) :=
+        (semiconj_smul_iterate_frobenius i.hom a d m).symm
+      _ = i.hom.hom.f m := by rw [hM m]
+
+variable (M : FrobeniusModuleCat σ) {a : S}
+
+/-- The operator `a F ^ d` commutes with `F` if `σ a = a`. -/
+theorem commute_smul_iterate_frobenius (ha : σ a = a) (d : ℕ) :
+    Function.Commute (a • M.frobenius^[d]) M.frobenius := fun m ↦ by
+  simp only [Pi.smul_apply, map_smulₛₗ, ha, (Function.Commute.iterate_self M.frobenius d) m]
+
+/-- The iterates of the operator `a F ^ d`: if `σ ^ d` fixes `a`, then
+`(a F ^ d) ^ e = a ^ e F ^ (d e)`. -/
+theorem iterate_smul_iterate_frobenius {d : ℕ} (ha : σ^[d] a = a) (e : ℕ) (m : M.carrier) :
+    (a • M.frobenius^[d])^[e] m = a ^ e • M.frobenius^[d * e] m := by
+  have ha' : ((σ ^ d : S →+* S) : S →* S) a = a := by
+    simpa only [MonoidHom.coe_ofClass, RingHom.coe_pow] using ha
+  have hF (s : S) (m : M.carrier) :
+      M.frobenius^[d] (s • m) = ((σ ^ d : S →+* S) : S →* S) s • M.frobenius^[d] m := by
+    simpa only [MonoidHom.coe_ofClass, RingHom.coe_pow] using
+      iterate_map_smulₛₗ M.frobenius d s m
+  rw [MonoidHom.iterate_smul_apply_eq_twistedNorm_smul _ hF,
+    MonoidHom.twistedNorm_eq_pow_of_apply_eq_self _ ha', Function.iterate_mul]
+
+/-- If `a F ^ d = 1` and `σ ^ d` fixes `a`, then `a ^ e F ^ (d e) = 1`. -/
+theorem isPeriodic_le_isPeriodic_pow {d : ℕ} (ha : σ^[d] a = a) (e : ℕ) :
+    isPeriodic σ a d ≤ isPeriodic σ (a ^ e) (d * e) := fun M hM m ↦ by
+  have hm : Function.IsFixedPt (a • M.frobenius^[d]) m := hM m
+  rw [← M.iterate_smul_iterate_frobenius ha]
+  exact hm.iterate e
+
+end TauCeti.FrobeniusModuleCat
