@@ -42,10 +42,13 @@ For one or two terms in the format the algorithm returns the correctly rounded s
 
 ## Main results
 
+* `TauCeti.FloatingPointFormat.IsRoundToNearest.kahanSum_mem_numbers`: the computed sum is a
+  number of the format.
 * `TauCeti.FloatingPointFormat.kahanStep_add_of_sub_mem_numbers`: an exact subtraction makes the
   step error-free.
 * `TauCeti.FloatingPointFormat.kahanStep_add_of_radix_le_three`: the Fast2Sum regime.
-* `TauCeti.FloatingPointFormat.abs_kahanStep_add_sub_le` and
+* `TauCeti.FloatingPointFormat.abs_kahanStep_add_sub_le_abs_round_sub_add`,
+  `TauCeti.FloatingPointFormat.abs_kahanStep_add_sub_le` and
   `TauCeti.FloatingPointFormat.abs_kahanStep_snd_le`: the step in every radix.
 * `TauCeti.FloatingPointFormat.IsRoundToNearest.kahanStepArgs_bounded_iff`: three range checks
   suffice for a step.
@@ -166,6 +169,15 @@ theorem kahanSum_pair (h : F.IsRoundToNearest rnd) {x₁ x₂ : ℝ} (hx₁ : x�
   rw [h.kahanSum_cons hx₁, List.foldl_cons, List.foldl_nil, kahanStep_fst, add_zero,
     h.eq_of_mem hx₂]
 
+/-- Kahan's sum of a list of reals is a number of the format. -/
+theorem kahanSum_mem_numbers (h : F.IsRoundToNearest rnd) (xs : List ℝ) :
+    kahanSum rnd xs ∈ F.numbers := by
+  induction xs using List.reverseRecOn with
+  | nil => simp
+  | append_singleton xs x _ =>
+    rw [kahanSum_append_singleton, kahanStep_fst]
+    exact h.mem_numbers _
+
 end IsRoundToNearest
 
 /-! ### One step -/
@@ -217,6 +229,29 @@ private theorem kahanStep_bounds (h : F.IsRoundToNearest rnd) {s y : ℝ} (hs : 
   exact ⟨h.abs_round_sub_round_add_sub_le s hy, hcy,
     (h.hasRelativeError_add (h.mem_numbers _) hy hcyΩ).1.abs_sub_le, hcyΩ⟩
 
+/-- **The two errors of a Kahan step.** If the running sum `s` is a number and `|s + y|` does not
+exceed the largest finite number, where `y = ∘(x + e)`, the new corrected sum differs from `s + y`
+by at most the rounding error of the subtraction `s - t` plus `2u` times the rounding error of the
+new running sum `t = ∘(s + y)`. -/
+theorem abs_kahanStep_add_sub_le_abs_round_sub_add (h : F.IsRoundToNearest rnd) {p : ℝ × ℝ}
+    {x : ℝ} (hs : p.1 ∈ F.numbers) (hΩ : |p.1 + rnd (x + p.2)| ≤ F.maxFinite) :
+    |(kahanStep rnd p x).1 + (kahanStep rnd p x).2 - (p.1 + rnd (x + p.2))| ≤
+      |rnd (p.1 - (kahanStep rnd p x).1) - (p.1 - (kahanStep rnd p x).1)| +
+        2 * F.unitRoundoff .nearest * |(kahanStep rnd p x).1 - (p.1 + rnd (x + p.2))| := by
+  rw [kahanStep_fst, kahanStep_snd]
+  obtain ⟨-, hcy, hd, -⟩ := kahanStep_bounds h hs (h.mem_numbers (x + p.2)) hΩ
+  set y := rnd (x + p.2)
+  set t := rnd (p.1 + y)
+  set c := rnd (p.1 - t)
+  have hu := (F.unitRoundoff_pos .nearest).le
+  have hid : t + rnd (c + y) - (p.1 + y) = (c - (p.1 - t)) + (rnd (c + y) - (c + y)) := by ring
+  rw [hid]
+  calc |(c - (p.1 - t)) + (rnd (c + y) - (c + y))|
+      ≤ |c - (p.1 - t)| + F.unitRoundoff .nearest * |c + y| :=
+        (abs_add_le _ _).trans (by gcongr)
+    _ ≤ |c - (p.1 - t)| + F.unitRoundoff .nearest * (2 * |t - (p.1 + y)|) := by gcongr
+    _ = |c - (p.1 - t)| + 2 * F.unitRoundoff .nearest * |t - (p.1 + y)| := by ring
+
 /-- **A Kahan step in every radix.** If the running sum `s` is a number and `|s + y|` does not
 exceed the largest finite number, where `y = ∘(x + e)`, the new corrected sum differs from `s + y`
 by at most `(1 + 2u)` times the rounding error of the new running sum `t = ∘(s + y)`. -/
@@ -225,20 +260,10 @@ theorem abs_kahanStep_add_sub_le (h : F.IsRoundToNearest rnd) {p : ℝ × ℝ} {
     |(kahanStep rnd p x).1 + (kahanStep rnd p x).2 - (p.1 + rnd (x + p.2))| ≤
       (1 + 2 * F.unitRoundoff .nearest) *
         |(kahanStep rnd p x).1 - (p.1 + rnd (x + p.2))| := by
-  rw [kahanStep_fst, kahanStep_snd]
-  have hy := h.mem_numbers (x + p.2)
-  obtain ⟨hb, hcy, hd, -⟩ := kahanStep_bounds h hs hy hΩ
-  set y := rnd (x + p.2)
-  set t := rnd (p.1 + y)
-  set c := rnd (p.1 - t)
-  have hu := (F.unitRoundoff_pos .nearest).le
-  have hid : t + rnd (c + y) - (p.1 + y) = (rnd (c + y) - (c + y)) + (c - (p.1 - t)) := by ring
-  rw [hid]
-  calc |(rnd (c + y) - (c + y)) + (c - (p.1 - t))|
-      ≤ F.unitRoundoff .nearest * |c + y| + |t - (p.1 + y)| :=
-        (abs_add_le _ _).trans (add_le_add hd hb)
-    _ ≤ F.unitRoundoff .nearest * (2 * |t - (p.1 + y)|) + |t - (p.1 + y)| := by gcongr
-    _ = (1 + 2 * F.unitRoundoff .nearest) * |t - (p.1 + y)| := by ring
+  have hstep := abs_kahanStep_add_sub_le_abs_round_sub_add h hs hΩ
+  have hc := h.abs_round_sub_round_add_sub_le p.1 (h.mem_numbers (x + p.2))
+  rw [← kahanStep_fst rnd p x] at hc
+  linarith
 
 /-- **The correction after a Kahan step is small.** Under the hypotheses of
 `abs_kahanStep_add_sub_le`, the new correction is at most `2 (1 + u)` times the rounding error of
