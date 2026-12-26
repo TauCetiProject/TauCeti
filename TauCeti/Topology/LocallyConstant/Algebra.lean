@@ -83,6 +83,7 @@ theorem intCast_eq_const [IntCast Y] (n : ℤ) : (n : LocallyConstant X Y) = con
   (rfl)
 
 /-- Mathlib's `LocallyConstant.comapRingHom f` is pullback `LocallyConstant.comap f` along `f`. -/
+@[simp]
 theorem comapRingHom_apply [TopologicalSpace Y] {Z : Type*} [Semiring Z] (f : C(X, Y))
     (g : LocallyConstant Y Z) : comapRingHom f g = g.comap f :=
   (rfl)

@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.GammaFiltration.Picard
 public import TauCeti.Algebra.TrivSqZeroExt.Semilinear
-import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Invertible
+import TauCeti.Topology.LocallyConstant.Algebra
 
 /-!
 # The rank–determinant quotient of projective `K₀`
@@ -164,10 +164,11 @@ theorem quotientGammaFiltrationTwoEquiv_symm_apply
 /-- **Naturality of the rank–determinant homomorphism.** Along a ring homomorphism `f : R →+* S`,
 extension of scalars on `K₀` corresponds to the map `(g, L) ↦ (g ∘ Spec f, f* L)` of
 rank–determinant rings. -/
+@[simp]
 theorem rankDet_extend {S : Type u} [CommRing S] (f : R →+* S)
     (x : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory) :
     rankDet S (f.finiteProjectiveModulesSplitK0Extend x) =
       (Pic.mapRingHomₛₗ f).trivSqZeroExtMapRingHom (rankDet R x) :=
-  TrivSqZeroExt.ext (by simpa using DFunLike.congr_fun (rank_comp_extend f) x) (by simp)
+  TrivSqZeroExt.ext (by simp) (by simp)
 
 end TauCeti.FiniteProjectiveModules
