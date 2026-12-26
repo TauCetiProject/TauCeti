@@ -11,7 +11,7 @@ public import Mathlib.CategoryTheory.Preadditive.EndoFunctor
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Limits
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Equivalence
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.AbelianImages
-import Mathlib.Algebra.Category.ModuleCat.Biproducts
+import TauCeti.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.RingTheory.Finiteness.Prod
 
 /-!
@@ -105,8 +105,7 @@ attribute [local instance] preservesBinaryBiproducts_of_preservesBiproducts in
 instance [Module.Finite S M.carrier] [Module.Finite S N.carrier] :
     Module.Finite S (M ⊞ N).carrier := by
   let e : (M.carrier × N.carrier) ≃ₗ[S] (M ⊞ N).carrier :=
-    ((forget σ).mapBiprod M N ≪≫
-      ModuleCat.biprodIsoProd ((forget σ).obj M) ((forget σ).obj N)).toLinearEquiv.symm
+    ((forget σ).mapBiprodLinearEquiv M N).symm
   exact Module.Finite.of_surjective e.toLinearMap e.surjective
 
 /-- Linearized Frobenius modules form an abelian category whenever extension of scalars along
