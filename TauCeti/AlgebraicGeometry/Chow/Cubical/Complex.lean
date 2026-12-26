@@ -45,8 +45,9 @@ contribution of the cubes `𝔸ⁿ_X` themselves in every degree.
   `Chow.cubicalCycleModuleMap_id` and `Chow.cubicalCycleModuleMap_comp`.
 * `Chow.cubicalCycleModulePullback_comp_cubicalCycleModuleMap`: base change.
 * `Chow.cubicalCycleComplexXZeroEquiv`: in degree zero the complex is the group of cycles on `X`.
-  By `Chow.coe_cubicalCycleComplexXZeroEquiv_pullback` and `Chow.cubicalCycleComplexXZeroEquiv_map`
-  the maps of complexes are there the pullback and the pushforward of cycles.
+  By `Chow.coe_cubicalCycleComplexXZeroEquiv_cubicalCycleModulePullback` and
+  `Chow.cubicalCycleComplexXZeroEquiv_cubicalCycleModuleMap` the maps of complexes are there the
+  pullback and the pushforward of cycles.
 * `Chow.isZero_cubicalCycleComplex_X_succ_of_dim_le`: in the top dimension grading the complex is
   concentrated in degree zero.
 
@@ -163,6 +164,7 @@ theorem cubicalCycleModulePullback_id :
   CubicalModule.hom_ext fun _ ↦ LinearMap.ext fun α ↦ Subtype.ext (coe_cubicalCyclesPullback_id α)
 
 /-- Flat pullback is functorial. -/
+@[reassoc]
 theorem cubicalCycleModulePullback_comp (f : Y ⟶ X) [Flat f] [f.IsOver (Spec (.of k))]
     (g : X ⟶ Z) [Flat g] [g.IsOver (Spec (.of k))] (e e' d : ℕ) [PureRelativeDimension e f]
     [PureRelativeDimension e' g] [PureRelativeDimension d (f ≫ g)] (h : j + d = j'')
@@ -201,6 +203,7 @@ theorem cubicalCycleModuleMap_id : cubicalCycleModuleMap k (𝟙 X) j = 𝟙 _ :
   CubicalModule.hom_ext fun _ ↦ LinearMap.ext fun α ↦ congr($cubicalCyclesMap_id α)
 
 /-- Proper pushforward is functorial. -/
+@[reassoc]
 theorem cubicalCycleModuleMap_comp (f : X ⟶ Y) (g : Y ⟶ Z) [IsProper f] [IsProper g] :
     cubicalCycleModuleMap k (f ≫ g) j =
       cubicalCycleModuleMap k f j ≫ cubicalCycleModuleMap k g j :=
@@ -247,8 +250,8 @@ variable {k}
 statements about cubical cycles apply after unfolding. -/
 
 /-- In degree zero, the flat pullback of cubical cycle complexes is the pullback of cycles. -/
-theorem coe_cubicalCycleComplexXZeroEquiv_pullback (f : Y ⟶ X) [Flat f] [f.IsOver (Spec (.of k))]
-    (e : ℕ) [PureRelativeDimension e f] (h : j + e = j')
+theorem coe_cubicalCycleComplexXZeroEquiv_cubicalCycleModulePullback (f : Y ⟶ X) [Flat f]
+    [f.IsOver (Spec (.of k))] (e : ℕ) [PureRelativeDimension e f] (h : j + e = j')
     (α : (cubicalCycleModule k X j).normalized 0) :
     (cubicalCycleComplexXZeroEquiv k Y j' ((CubicalModule.normalizedComplexFunctor.map
       (cubicalCycleModulePullback k f e h)).f 0 α) : AlgebraicCycle Y ℤ) =
@@ -258,8 +261,8 @@ theorem coe_cubicalCycleComplexXZeroEquiv_pullback (f : Y ⟶ X) [Flat f] [f.IsO
 
 /-- In degree zero, the proper pushforward of cubical cycle complexes is the pushforward of
 cycles. -/
-theorem cubicalCycleComplexXZeroEquiv_map (f : X ⟶ Y) [f.IsOver (Spec (.of k))] [IsProper f]
-    (α : (cubicalCycleModule k X j).normalized 0) :
+theorem cubicalCycleComplexXZeroEquiv_cubicalCycleModuleMap (f : X ⟶ Y)
+    [f.IsOver (Spec (.of k))] [IsProper f] (α : (cubicalCycleModule k X j).normalized 0) :
     cubicalCycleComplexXZeroEquiv k Y j ((CubicalModule.normalizedComplexFunctor.map
       (cubicalCycleModuleMap k f j)).f 0 α) =
       cyclesMap k f (cubicalCycleComplexXZeroEquiv k X j α) :=
