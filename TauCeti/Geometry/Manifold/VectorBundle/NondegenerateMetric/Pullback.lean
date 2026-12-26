@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.LocalIsometry
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Signature
 
@@ -30,6 +31,7 @@ an immersion is `Bundle.ContMDiffRiemannianMetric.pullback`.
 In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
 * `pullback`: the pullback of a nondegenerate metric, with `pullback_apply`.
+* `pullback_id` and `pullback_comp`: pulling back is functorial.
 * `signature_pullback`: the pullback has the signature of the metric at the image point.
 * `isLocalIsometry_pullback`: a smooth map with invertible differentials is a local isometry from
   the pullback of a smooth metric to that metric, and `IsLocalIsometry.eq_pullback`: the pullback
@@ -97,6 +99,27 @@ differential. -/
 theorem pullback_apply (x : M) (v w : TangentSpace I x) :
     g.pullback hf hdf x v w = g (f x) (mfderiv I J f x v) (mfderiv I J f x w) :=
   (rfl)
+
+/-- Pulling back along the identity does nothing. -/
+@[simp]
+theorem pullback_id (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+    (hf : ContMDiff I I (k + 1) (id : M → M))
+    (hdf : ∀ x, (mfderiv I I (id : M → M) x).IsInvertible) : g.pullback hf hdf = g :=
+  ext fun x v w ↦ by
+    simp only [pullback_apply, mfderiv_id, ContinuousLinearMap.id_apply, id_eq]
+
+/-- Pulling back along a composite is pulling back successively. -/
+theorem pullback_comp {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners ℝ G H''}
+    {P : Type*} [TopologicalSpace P] [ChartedSpace H'' P] [IsManifold K ∞ P]
+    (g : ContMDiffNondegenerateMetric (I := K) (M := P) k) {f' : N → P}
+    (hf' : ContMDiff J K (k + 1) f') (hdf' : ∀ y, (mfderiv J K f' y).IsInvertible) :
+    (g.pullback hf' hdf').pullback hf hdf =
+      g.pullback (hf'.comp hf) fun x ↦ isInvertible_mfderiv_comp (hdf' (f x)) (hdf x) :=
+  ext fun x v w ↦ by
+    simp only [pullback_apply, Function.comp_apply,
+      mfderiv_comp_apply x (mdifferentiableAt_of_isInvertible_mfderiv (hdf' (f x)))
+        (mdifferentiableAt_of_isInvertible_mfderiv (hdf x))]
 
 /-- The signature of the pullback metric at `x` is the signature of `g` at `f x`. -/
 @[simp]

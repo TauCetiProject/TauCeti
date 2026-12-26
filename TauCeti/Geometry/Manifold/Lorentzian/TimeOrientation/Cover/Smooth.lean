@@ -39,6 +39,8 @@ In the namespace `TauCeti.Manifold.LorentzianMetric.TimeOrientationCover`:
 ## Main results
 
 * `isLocalDiffeomorph_proj`: the projection is a local diffeomorphism.
+* `isLocalIsometry_proj`: for smooth `g` the projection is a local isometry from the metric of the
+  cover to `g`.
 * `isFutureTimelike_canonicalTimeOrientation_iff`: a tangent vector at `p` is future-directed
   timelike for the canonical time orientation exactly when its image in the base lies in the cone
   of `p`.
@@ -166,12 +168,24 @@ projection. -/
 def coverMetric : LorentzianMetric I (TimeOrientationCover g) k :=
   g.pullback contMDiff_proj isInvertible_mfderiv_proj
 
+variable (g) in
+/-- The metric of the cover is the pullback of `g` along the projection. -/
+theorem coverMetric_def : coverMetric g = g.pullback contMDiff_proj isInvertible_mfderiv_proj :=
+  (rfl)
+
 /-- The metric of the cover pairs two tangent vectors as `g` pairs their images in the base. -/
 @[simp]
 theorem coverMetric_apply (p : TimeOrientationCover g) (v w : TangentSpace I p) :
     coverMetric g p v w = g p.proj (mfderiv I I (proj : TimeOrientationCover g → M) p v)
       (mfderiv I I (proj : TimeOrientationCover g → M) p w) :=
   pullback_apply ..
+
+/-- For a smooth metric `g`, the projection is a local isometry from the metric of the cover to
+`g`. -/
+theorem isLocalIsometry_proj (g : LorentzianMetric I M) :
+    (coverMetric g).val.IsLocalIsometry g.val proj := by
+  rw [coverMetric_def, val_pullback]
+  exact g.val.isLocalIsometry_pullback contMDiff_proj isInvertible_mfderiv_proj
 
 /-- A tangent vector of the cover is timelike exactly when its image in the base is. -/
 theorem isTimelike_coverMetric_iff {p : TimeOrientationCover g} {v : TangentSpace I p} :

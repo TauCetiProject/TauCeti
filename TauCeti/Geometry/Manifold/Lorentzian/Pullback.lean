@@ -51,6 +51,8 @@ restriction to a nonempty open set, loses no information.
 
 ## Main results
 
+* `TauCeti.Manifold.LorentzianMetric.pullback_id` and
+  `TauCeti.Manifold.LorentzianMetric.pullback_comp`: pulling back Lorentzian metrics is functorial.
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isFutureCausal_pullback_iff` and
   `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isFutureTimelike_pullback_iff`: the
   future-directed vectors of the pullback are those whose image under the differential is
@@ -125,6 +127,22 @@ differential. -/
 theorem pullback_apply (x : M) (v w : TangentSpace I x) :
     g.pullback hf hdf x v w = g (f x) (mfderiv I J f x v) (mfderiv I J f x w) := by
   rw [← val_apply, val_pullback, ContMDiffNondegenerateMetric.pullback_apply, val_apply]
+
+/-- Pulling back along the identity does nothing. -/
+@[simp]
+theorem pullback_id (g : LorentzianMetric I M k) (hf : ContMDiff I I (k + 1) (id : M → M))
+    (hdf : ∀ x, (mfderiv I I (id : M → M) x).IsInvertible) : g.pullback hf hdf = g :=
+  Subtype.ext (by rw [val_pullback, ContMDiffNondegenerateMetric.pullback_id])
+
+/-- Pulling back along a composite is pulling back successively. -/
+theorem pullback_comp {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners ℝ G H''}
+    {P : Type*} [TopologicalSpace P] [ChartedSpace H'' P] [IsManifold K ∞ P]
+    (g : LorentzianMetric K P k) {f' : N → P} (hf' : ContMDiff J K (k + 1) f')
+    (hdf' : ∀ y, (mfderiv J K f' y).IsInvertible) :
+    (g.pullback hf' hdf').pullback hf hdf =
+      g.pullback (hf'.comp hf) fun x ↦ isInvertible_mfderiv_comp (hdf' (f x)) (hdf x) :=
+  Subtype.ext (by simp only [val_pullback, ContMDiffNondegenerateMetric.pullback_comp])
 
 end Metric
 

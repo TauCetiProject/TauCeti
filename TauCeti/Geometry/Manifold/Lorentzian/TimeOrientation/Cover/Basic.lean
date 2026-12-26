@@ -338,7 +338,14 @@ theorem mem_cone_deck_iff {p : TimeOrientationCover g} {v : TangentSpace I p.pro
     v ∈ (deck p).cone ↔ -v ∈ p.cone :=
   Set.mem_neg
 
+/-- The deck involution exchanges the sheets of `S` and `-S`. -/
+@[simp high]
+theorem deck_mem_sheet_iff {U : Set M} {S : (x : M) → TangentSpace I x}
+    {p : TimeOrientationCover g} : deck p ∈ sheet g U S ↔ p ∈ sheet g U fun x ↦ -S x :=
+  and_congr Iff.rfl mem_cone_deck_iff
+
 /-- The deck involution sends the point given by `v` to the point given by `-v`. -/
+@[simp]
 theorem deck_ofTimelike {x : M} {v : TangentSpace I x} (hv : (g x).toBilinForm.IsTimelike v) :
     deck (ofTimelike g x v hv) = ofTimelike g x (-v) hv.neg := by
   rw [ofTimelike_def, ofTimelike_def,
@@ -382,6 +389,7 @@ theorem fiber_eq_pair (p : TimeOrientationCover g) : proj ⁻¹' {p.proj} = {p, 
   exacts [rfl, proj_deck p]
 
 /-- Every fibre of the time-orientation double cover has two points. -/
+@[simp]
 theorem ncard_fiber (x : M) : (proj ⁻¹' {x} : Set (TimeOrientationCover g)).ncard = 2 := by
   obtain ⟨p, rfl⟩ := surjective_proj (g := g) x
   rw [fiber_eq_pair, ncard_pair (deck_ne_self p).symm]
