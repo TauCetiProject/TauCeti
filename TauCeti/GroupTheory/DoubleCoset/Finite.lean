@@ -22,7 +22,7 @@ A double coset `HgK` is a union of left cosets of `K`, so the double cosets `H \
 quotient of `G ⧸ K`: the map `gK ↦ HgK` is well defined and surjective
 (`TauCeti.doubleCosetMk_out_mk` is the well-definedness, in the form the surjection uses).
 Consequently `H \ G / K` is finite as soon as `K` has finite index, with no finiteness assumption
-on `G` itself.
+on `G` itself. Exchanging the two sides by `g ↦ g⁻¹`, the same holds if `H` has finite index.
 
 This is the instance that lets a sum be taken over `H \ G / K`; the Mackey decomposition
 (`TauCeti.RepresentationTheory.Induction.Mackey.Basic`) uses it, where the index of the subgroup
@@ -36,7 +36,8 @@ for `Nat.card`.
 
 ## Main statements
 
-* `TauCeti.finite_doubleCosetQuotient`: `H \ G / K` is finite when `K` has finite index in `G`.
+* `TauCeti.finite_doubleCosetQuotient`, `TauCeti.finite_doubleCosetQuotient_left`: `H \ G / K` is
+  finite when `K`, respectively `H`, has finite index in `G`.
 * `TauCeti.finite_doubleCoset_of_le`: for `J ≤ K` of finite relative index, `Γ \ G / J` is
   finite when `Γ \ G / K` is.
 * `Subgroup.natCard_doubleCosetQuotient_le_mul_relIndex`: the count of `Γ \ G / J` is at most
@@ -80,6 +81,17 @@ instance finite_doubleCosetQuotient (H K : Subgroup G) [K.FiniteIndex] :
     Finite (DoubleCoset.Quotient (H : Set G) (K : Set G)) :=
   Finite.of_surjective (fun t : G ⧸ K => DoubleCoset.mk H K t.out) fun d =>
     ⟨QuotientGroup.mk d.out, (doubleCosetMk_out_mk H K d.out).trans (DoubleCoset.out_eq' d)⟩
+
+/-- **The double cosets `H \ G / K` are finite when `H` has finite index**: they are the image of
+the finite set `G ⧸ H` under `gH ↦ Hg⁻¹K`. -/
+instance finite_doubleCosetQuotient_left (H K : Subgroup G) [H.FiniteIndex] :
+    Finite (DoubleCoset.Quotient (H : Set G) (K : Set G)) :=
+  Finite.of_surjective (fun t : G ⧸ H => DoubleCoset.mk H K t.out⁻¹) fun d => by
+    obtain ⟨g, rfl⟩ : ∃ g, DoubleCoset.mk H K g = d := ⟨_, DoubleCoset.out_eq' d⟩
+    obtain ⟨h, hh⟩ := QuotientGroup.mk_out_eq_mul H g⁻¹
+    refine ⟨((g⁻¹ : G) : G ⧸ H), ?_⟩
+    beta_reduce
+    rw [hh, mul_inv_rev, inv_inv, ← Subgroup.coe_inv, DoubleCoset.mk_mem_mul]
 
 /-- **The double-coset size formula**: `|KsH| · |K ⊓ sHs⁻¹| = |K| · |H|`.
 
