@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
+public import Mathlib.MeasureTheory.Measure.Decomposition.Hahn
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 public import TauCeti.MeasureTheory.VectorMeasure.Decomposition.Jordan
+import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
 import Mathlib.MeasureTheory.VectorMeasure.Variation.SignedMeasure
 
 /-!
@@ -57,7 +59,14 @@ estimates into total-variation estimates.
   plus `etvDist μ ν`;
 * `MeasureTheory.iSup_measure_sub_comm`, `MeasureTheory.etvDist_eq_two_mul_iSup_sub`: for finite
   measures of equal total mass, the two one-sided excesses agree and `etvDist μ ν` is twice either
-  of them;
+  of them; `MeasureTheory.tvDist_eq_two_mul_iSup_measureReal_sub` and
+  `MeasureTheory.tvDist_eq_two_mul_iSup_abs_measureReal_sub` are the real-valued forms, expressing
+  `tvDist μ ν` as twice the supremum of `μ.real A - ν.real A` or `|μ.real A - ν.real A|` over
+  measurable events;
+* `MeasureTheory.IsHahnDecomposition.measureReal_sub_eq_tvDist_div_two`,
+  `MeasureTheory.IsHahnDecomposition.measureReal_compl_sub_eq_tvDist_div_two` and
+  `MeasureTheory.IsHahnDecomposition.abs_measureReal_sub_eq_tvDist_div_two`: for measures of the
+  same finite total mass, a Hahn decomposition set and its complement attain `tvDist μ ν / 2`;
 * `MeasureTheory.etvDist_eq_two_mul_measure_univ_sub_inf`: for a finite measure and a measure of
   the same total mass, `etvDist μ ν` is twice the mass of `μ` not shared with `ν`, the shared part
   being the infimum `μ ⊓ ν`; `MeasureTheory.tvDist_eq_two_mul_measureReal_univ_sub_inf` is its
@@ -356,6 +365,74 @@ theorem tvDist_le_two_mul_iff (h : μ univ = ν univ) {c : ℝ} :
   rw [← ENNReal.ofReal_le_ofReal_iff (by positivity), ofReal_tvDist,
     ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
   exact key
+
+omit [IsFiniteMeasure ν] in
+/-- For a finite measure and a measure of the same total mass (e.g. two probability measures), a
+Hahn decomposition set `s` attains half the total variation distance:
+`ν.real s - μ.real s = tvDist μ ν / 2`. -/
+theorem IsHahnDecomposition.measureReal_sub_eq_tvDist_div_two {s : Set α}
+    (hs : IsHahnDecomposition μ ν s) (h : μ univ = ν univ) :
+    ν.real s - μ.real s = tvDist μ ν / 2 := by
+  have : IsFiniteMeasure ν := ⟨h ▸ measure_lt_top μ univ⟩
+  have hμ := measureReal_compl (μ := μ) hs.measurableSet
+  have hν := measureReal_compl (μ := ν) hs.measurableSet
+  have huniv : μ.real univ = ν.real univ := by simp [measureReal_def, h]
+  linarith [hs.tvDist_eq]
+
+omit [IsFiniteMeasure ν] in
+/-- For a finite measure and a measure of the same total mass (e.g. two probability measures), the
+complement `sᶜ` of a Hahn decomposition set attains half the total variation distance:
+`μ.real sᶜ - ν.real sᶜ = tvDist μ ν / 2`. -/
+theorem IsHahnDecomposition.measureReal_compl_sub_eq_tvDist_div_two {s : Set α}
+    (hs : IsHahnDecomposition μ ν s) (h : μ univ = ν univ) :
+    μ.real sᶜ - ν.real sᶜ = tvDist μ ν / 2 := by
+  have : IsFiniteMeasure ν := ⟨h ▸ measure_lt_top μ univ⟩
+  simpa [tvDist_comm] using hs.compl.measureReal_sub_eq_tvDist_div_two h.symm
+
+omit [IsFiniteMeasure ν] in
+/-- For a finite measure and a measure of the same total mass (e.g. two probability measures), a
+Hahn decomposition set `s` attains the statistical total variation supremum:
+`|μ.real s - ν.real s| = tvDist μ ν / 2`. -/
+theorem IsHahnDecomposition.abs_measureReal_sub_eq_tvDist_div_two {s : Set α}
+    (hs : IsHahnDecomposition μ ν s) (h : μ univ = ν univ) :
+    |μ.real s - ν.real s| = tvDist μ ν / 2 := by
+  rw [abs_sub_comm, hs.measureReal_sub_eq_tvDist_div_two h,
+    abs_of_nonneg (div_nonneg tvDist_nonneg zero_le_two)]
+
+private theorem iSup_measurableSet_eq {f : Set α → ℝ} {c : ℝ} (hc : 0 ≤ c)
+    (hf : ∀ A, MeasurableSet A → f A ≤ c) {s : Set α} (hs : MeasurableSet s) (hfs : f s = c) :
+    (⨆ (A : Set α) (_ : MeasurableSet A), f A) = c := by
+  refine ciSup_eq_of_forall_le_of_forall_lt_exists_gt (fun A ↦ ?_) fun w hw ↦
+    ⟨s, by simpa [hs, hfs] using hw⟩
+  by_cases hA : MeasurableSet A
+  · simpa [hA] using hf A hA
+  · simpa [hA] using hc
+
+omit [IsFiniteMeasure ν] in
+/-- For a finite measure and a measure of the same total mass (e.g. two probability measures), the
+total variation distance is twice the supremum of `μ.real A - ν.real A` over measurable events
+`A`. This is the real-valued form of `etvDist_eq_two_mul_iSup_sub`. -/
+theorem tvDist_eq_two_mul_iSup_measureReal_sub (h : μ univ = ν univ) :
+    tvDist μ ν = 2 * ⨆ (A : Set α) (_ : MeasurableSet A), (μ.real A - ν.real A) := by
+  have : IsFiniteMeasure ν := ⟨h ▸ measure_lt_top μ univ⟩
+  obtain ⟨s, hs⟩ := exists_isHahnDecomposition μ ν
+  rw [iSup_measurableSet_eq (div_nonneg tvDist_nonneg zero_le_two)
+    (fun A _ ↦ (abs_le.1 (abs_measureReal_sub_le_tvDist_div_two h A)).2)
+    hs.measurableSet.compl (hs.measureReal_compl_sub_eq_tvDist_div_two h)]
+  ring
+
+omit [IsFiniteMeasure ν] in
+/-- **Total variation distance, statistical form.** For a finite measure and a measure of the same
+total mass (e.g. two probability measures), `tvDist μ ν` is twice the supremum of
+`|μ.real A - ν.real A|` over measurable events `A`. -/
+theorem tvDist_eq_two_mul_iSup_abs_measureReal_sub (h : μ univ = ν univ) :
+    tvDist μ ν = 2 * ⨆ (A : Set α) (_ : MeasurableSet A), |μ.real A - ν.real A| := by
+  have : IsFiniteMeasure ν := ⟨h ▸ measure_lt_top μ univ⟩
+  obtain ⟨s, hs⟩ := exists_isHahnDecomposition μ ν
+  rw [iSup_measurableSet_eq (div_nonneg tvDist_nonneg zero_le_two)
+    (fun A _ ↦ abs_measureReal_sub_le_tvDist_div_two h A)
+    hs.measurableSet (hs.abs_measureReal_sub_eq_tvDist_div_two h)]
+  ring
 
 omit [IsFiniteMeasure ν] in
 /-- The total variation distance from a point mass to a probability measure is twice the
