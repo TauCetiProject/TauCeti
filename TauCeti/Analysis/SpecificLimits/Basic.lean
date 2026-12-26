@@ -27,9 +27,9 @@ inverse powers `((n + 1) ^ k)⁻¹` in an Archimedean ordered semifield, with th
 limit under the correction `d / (n + 1)`, with the equality of the averaged limits `n⁻¹ b n`
 and `n⁻¹ a n` of two real sequences with `a (n + 1) - b n` bounded, with the limit of `C / n`
 from above for `0 < C`, with the bound `y ≤ M` for a number that is at most `max M (r ^ n)` for
-all `n`, with the invariance of a sublevel set `u < r` under a contraction
-that holds only on it, and with the comparison, for large `s`, of a finite sum of powers
-`(c + d_j s + 1) ^ n` of natural numbers with `N (s + 1) ^ n`.
+all `n`, with the divergence of `⌊x - c⌋₊`, with the invariance of a sublevel set `u < r` under
+a contraction that holds only on it, and with the comparison, for large `s`, of a finite sum
+of powers `(c + d_j s + 1) ^ n` of natural numbers with `N (s + 1) ^ n`.
 
 ## Main results
 
@@ -69,6 +69,7 @@ that holds only on it, and with the comparison, for large `s`, of a finite sum o
   `tendsto_const_div_atTop_nhds_zero_nat`, which gives the limit in `𝓝 0`.
 * `TauCeti.tendsto_nat_floor_mul_add_one_div_atTop`: `(⌊c * n⌋₊ + 1) / n → c` for `0 ≤ c`, with
   the `ℝ≥0∞`-valued form `TauCeti.tendsto_ennreal_nat_floor_mul_add_one_div_atTop`.
+* `TauCeti.tendsto_nat_floor_sub_atTop`: `⌊x - c⌋₊ → ∞` as `x → ∞`.
 * `TauCeti.forall_lt_and_tendsto_zero_of_le_mul`: a nonnegative sequence with `u 0 < r` that
   contracts by a factor `q < 1` at every term below `r` stays below `r` and tends to `0`.
 * `Finset.eventually_sum_pow_lt_mul_pow`: for natural numbers with `∑ j ∈ S, d j ^ n < N`, all large
@@ -353,6 +354,12 @@ theorem tendsto_nat_floor_mul_add_one_div_atTop {R : Type*} [TopologicalSpace R]
   rw [add_zero] at h
   refine h.congr fun n ↦ ?_
   simp [add_div]
+
+/-- `⌊x - c⌋₊` tends to infinity with `x`. -/
+theorem tendsto_nat_floor_sub_atTop {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
+    [FloorSemiring R] (c : R) : Tendsto (fun x : R ↦ ⌊x - c⌋₊) atTop atTop := by
+  simpa only [Function.comp_def, id_eq, sub_eq_add_neg] using
+    tendsto_nat_floor_atTop.comp (tendsto_atTop_add_const_right _ (-c) tendsto_id)
 
 open Topology in
 /-- The `ℝ≥0∞`-valued form of `TauCeti.tendsto_nat_floor_mul_add_one_div_atTop`. -/
