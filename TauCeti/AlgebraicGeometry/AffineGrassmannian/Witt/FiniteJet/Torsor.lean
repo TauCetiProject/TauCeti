@@ -179,7 +179,7 @@ theorem rigidifiedWittLatticeSMul_app (A : (isPerfectFpAlgebra.{u} p).FullSubcat
 variable (p h n) in
 /-- Changing the trivialization does not change the lattice. -/
 @[reassoc (attr := simp)]
-theorem rigidifiedWittLatticeSMul_comp_forget :
+theorem rigidifiedWittLatticeSMul_comp_rigidifiedWittLatticeForget :
     rigidifiedWittLatticeSMul.{u} p h n ≫ rigidifiedWittLatticeForget p h n =
       FunctorToTypes.prod.fst ≫ rigidifiedWittLatticeForget p h n := by
   ext A : 2
@@ -194,7 +194,7 @@ theorem isPullback_rigidifiedWittLatticeSMul :
     IsPullback FunctorToTypes.prod.fst (rigidifiedWittLatticeSMul.{u} p h n)
       (rigidifiedWittLatticeForget p h n) (rigidifiedWittLatticeForget p h n) := by
   refine FunctorToTypes.isPullback_prod_fst_of_existsUnique
-    (rigidifiedWittLatticeSMul_comp_forget p h n).symm fun A x y hxy ↦ ?_
+    (rigidifiedWittLatticeSMul_comp_rigidifiedWittLatticeForget p h n).symm fun A x y hxy ↦ ?_
   rw [rigidifiedWittLatticeForget_app, rigidifiedWittLatticeForget_app] at hxy
   simpa using (truncatedWittGLEquiv A).bijective.existsUnique_iff.mp
     (RigidifiedLattice.existsUnique_op_smul_eq_iff.mpr hxy)
