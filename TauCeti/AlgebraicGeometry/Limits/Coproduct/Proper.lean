@@ -11,10 +11,11 @@ import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 
 /-!
-# Proper morphisms from finite coproducts
+# Proper morphisms from coproducts
 
-Universal closedness follows by expressing each image after base change as a finite union of
-closed images. Separatedness and local finite type then give properness.
+A family of universally closed (respectively proper) morphisms to a scheme with locally
+finite images induces a universally closed (respectively proper) map from the coproduct.
+In particular one can construct a proper morphism one component at a time.
 -/
 
 public section
@@ -25,11 +26,12 @@ universe u v
 
 namespace TauCeti.AlgebraicGeometry
 
-variable {ι : Type v} [Small.{u} ι] [Finite ι] {X : ι → Scheme.{u}} {Y : Scheme.{u}}
+variable {ι : Type v} {X : ι → Scheme.{u}} {Y : Scheme.{u}}
 
-/-- A finite family of universally closed morphisms with common target induces a
+/-- A family of universally closed morphisms with locally finite images induces a
 universally closed morphism from the coproduct. -/
-instance universallyClosed_sigmaDesc (f : ∀ i, X i ⟶ Y) [∀ i, UniversallyClosed (f i)] :
+theorem universallyClosed_sigmaDesc_of_locallyFinite [Small.{u} ι] (f : ∀ i, X i ⟶ Y)
+    [∀ i, UniversallyClosed (f i)] (hlf : LocallyFinite fun i ↦ Set.range (f i)) :
     UniversallyClosed (Sigma.desc f) := by
   constructor
   intro X' Y' a b g h
@@ -49,17 +51,36 @@ instance universallyClosed_sigmaDesc (f : ∀ i, X i ⟶ Y) [∀ i, UniversallyC
     · rintro ⟨x, hx, rfl⟩
       obtain ⟨i, z, hz⟩ := sigmaι_jointly_surjective X (a x)
       obtain ⟨t, ht, _⟩ := Scheme.Pullback.exists_preimage_pullback x z hz.symm
+      -- `p i` is the first projection of this pullback.
       change p i t = x at ht
       exact ⟨i, t, ht.symm ▸ hx, congrArg g ht⟩
     · rintro ⟨i, t, ht, rfl⟩
       exact ⟨_, ht, rfl⟩
   rw [he]
-  exact isClosed_iUnion_of_finite fun i ↦ hc i _ (hS.preimage (p i).continuous)
+  refine LocallyFinite.isClosed_iUnion ((hlf.preimage_continuous b.continuous).subset ?_)
+    (fun i ↦ hc i _ (hS.preimage (p i).continuous))
+  rintro i _ ⟨x, _, rfl⟩
+  refine ⟨pullback.snd a (Sigma.ι X i) x, ?_⟩
+  have he := (IsPullback.of_hasPullback a (Sigma.ι X i)).paste_horiz h
+  simpa only [Category.assoc, Sigma.ι_comp_desc, Scheme.Hom.comp_apply] using
+    (congrArg (fun u ↦ (u : _ ⟶ Y) x) he.w).symm
 
-/-- A finite coproduct of proper schemes over a base is proper over that base. -/
-instance isProper_sigmaDesc (f : ∀ i, X i ⟶ Y) [∀ i, IsProper (f i)] : IsProper (Sigma.desc f) := by
+/-- A family of proper morphisms with locally finite images induces a proper map
+from the coproduct. -/
+theorem isProper_sigmaDesc_of_locallyFinite [Small.{u} ι] (f : ∀ i, X i ⟶ Y)
+    [∀ i, IsProper (f i)]
+    (hlf : LocallyFinite fun i ↦ Set.range (f i)) : IsProper (Sigma.desc f) := by
+  have := universallyClosed_sigmaDesc_of_locallyFinite f hlf
   have : LocallyOfFiniteType (Sigma.desc f) :=
     HasRingHomProperty.instIsZariskiLocalAtSource.sigmaDesc fun i ↦ inferInstance
   exact ⟨⟩
+
+instance universallyClosed_sigmaDesc [Finite ι] (f : ∀ i, X i ⟶ Y)
+    [∀ i, UniversallyClosed (f i)] : UniversallyClosed (Sigma.desc f) :=
+  universallyClosed_sigmaDesc_of_locallyFinite f (locallyFinite_of_finite _)
+
+instance isProper_sigmaDesc [Finite ι] (f : ∀ i, X i ⟶ Y) [∀ i, IsProper (f i)] :
+    IsProper (Sigma.desc f) :=
+  isProper_sigmaDesc_of_locallyFinite f (locallyFinite_of_finite _)
 
 end TauCeti.AlgebraicGeometry

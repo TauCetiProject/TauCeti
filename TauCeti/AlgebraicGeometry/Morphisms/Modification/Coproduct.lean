@@ -7,15 +7,13 @@ module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
 public import TauCeti.AlgebraicGeometry.Limits.Coproduct.Proper
-import Mathlib.AlgebraicGeometry.Morphisms.IsIso
 import TauCeti.AlgebraicGeometry.Birational.Irreducible
 import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
-import TauCeti.AlgebraicGeometry.Pullback.Carrier
 
 /-!
 # Modifications by components
 
-For a finite closed cover by irreducible components of a reduced scheme, take a modification
+For a locally finite closed cover by irreducible components of a reduced scheme, take a modification
 of each component. The map from the coproduct is proper and is an isomorphism away from the
 pairwise intersections and the images of the centres. Its iso locus has dense preimage.
 
@@ -35,25 +33,16 @@ namespace TauCeti.AlgebraicGeometry.IsModification
 
 variable {ι : Type v} [Small.{u} ι] {X Y : ι → Scheme.{u}} {Z : Scheme.{u}}
 
-private theorem surjective_morphismRestrict_of_subset_range {A B : Scheme.{u}}
-    (p : A ⟶ B) (U : B.Opens)
-    (h : (U : Set B) ⊆ Set.range p) : Surjective (p ∣_ U) := by
-  constructor
-  intro y
-  change y ∈ Set.range (p ∣_ U)
-  rw [Scheme.Pullback.range_fst_of_isPullback (isPullback_morphismRestrict p U)]
-  exact h y.property
-
 variable (r : ∀ i, X i ⟶ Y i) (j : ∀ i, Y i ⟶ Z)
-    [∀ i, IsClosedImmersion (j i)] [IsReduced Z]
+    [IsReduced Z]
 
-private theorem isIso_restrict_sigmaDesc (i : ι) (U : Z.Opens)
+private theorem isIso_restrict_sigmaDesc (i : ι) [IsClosedImmersion (j i)] (U : Z.Opens)
     (h : (U : Set Z) ⊆ Set.range (j i))
     (h' : ∀ k, k ≠ i → ∀ x, j k x ∉ U)
     (hr : j i ⁻¹ᵁ U ≤ (r i).isoLocus) :
     IsIso ((Sigma.desc fun k ↦ r k ≫ j k) ∣_ U) := by
   let f := Sigma.desc fun k ↦ r k ≫ j k
-  have hσ : (f ⁻¹ᵁ U : Set ↑(∐ X)) ⊆ Set.range (Sigma.ι X i) := by
+  have hσ : f ⁻¹ᵁ U ≤ (Sigma.ι X i).opensRange := by
     intro x hx
     obtain ⟨k, y, rfl⟩ := sigmaι_jointly_surjective X x
     by_cases hk : k = i
@@ -63,50 +52,33 @@ private theorem isIso_restrict_sigmaDesc (i : ι) (U : Z.Opens)
     have := f.mem_preimage.mp hx
     rwa [← Scheme.Hom.comp_apply, show Sigma.ι X k ≫ f = r k ≫ j k from
       Sigma.ι_comp_desc _ _, Scheme.Hom.comp_apply] at this
-  have := surjective_morphismRestrict_of_subset_range (Sigma.ι X i) _ hσ
-  have := surjective_morphismRestrict_of_subset_range (j i) U h
+  have := (j i).surjective_morphismRestrict_of_subset_range h
   have hj := isIso_of_isClosedImmersion_of_surjective (j i ∣_ U)
   have hri := (r i).le_isoLocus_iff.mp hr
-  have : IsIso ((Sigma.ι X i ∣_ f ⁻¹ᵁ U) ≫ f ∣_ U) := by
-    rw [← morphismRestrict_comp]
-    change IsIso ((Sigma.ι X i ≫ f) ∣_ U)
-    rw [show Sigma.ι X i ≫ f = r i ≫ j i from
-      Sigma.ι_comp_desc _ _, morphismRestrict_comp]
-    exact IsIso.comp_isIso' hri hj
-  have : IsIso (Sigma.ι X i ∣_ f ⁻¹ᵁ U) :=
-    (isIso_iff_isOpenImmersion_and_surjective _).mpr ⟨inferInstance, inferInstance⟩
-  exact IsIso.of_isIso_comp_left (Sigma.ι X i ∣_ f ⁻¹ᵁ U) (f ∣_ U)
+  apply f.isIso_morphismRestrict_of_isIso_comp (Sigma.ι X i) hσ
+  rw [show Sigma.ι X i ≫ f = r i ≫ j i from Sigma.ι_comp_desc _ _, morphismRestrict_comp]
+  exact IsIso.comp_isIso' hri hj
 
-variable [Finite ι] [∀ i, IsModification (r i)]
+variable [∀ i, IsClosedImmersion (j i)]
 
-omit [Small.{u} ι] [Finite ι] in
-private theorem surjective_of_isModification (i : ι) : Function.Surjective (r i) := by
-  have := surjective_of_isDominant_of_isClosed_range (r i) (r i).isClosedMap.isClosed_range
-  exact (r i).surjective
-
-private theorem mem_isoLocus_sigmaDesc [∀ i, IrreducibleSpace (X i)]
-    (hc : ∀ z, ∃ i, z ∈ Set.range (j i))
-    (hn : Pairwise fun i k ↦ ¬ Set.range (j i) ⊆ Set.range (j k))
-    (i : ι) :
-    j i (r i (genericPoint (X i))) ∈ (Sigma.desc fun k ↦ r k ≫ j k).isoLocus := by
+/-- For a locally finite closed cover of a reduced scheme the assembled map is an
+isomorphism near each point that belongs to a single member and avoids its centre. -/
+theorem mem_isoLocus_sigmaDesc (hlf : LocallyFinite fun i ↦ Set.range (j i))
+    (hc : ∀ z, ∃ i, z ∈ Set.range (j i)) (i : ι) (y : Y i)
+    (hy : y ∉ (r i).centre) (ho : ∀ k, k ≠ i → j i y ∉ Set.range (j k)) :
+    j i y ∈ (Sigma.desc fun k ↦ r k ≫ j k).isoLocus := by
   -- Remove the other components and the image of the centre on this component.
   let T := ⋃ k : {k // k ≠ i}, Set.range (j k.val)
-  have hT : IsClosed T := isClosed_iUnion_of_finite fun k ↦ (j k.val).isClosedMap.isClosed_range
+  have hT : IsClosed T :=
+    (hlf.comp_injective (Subtype.val_injective (p := (· ≠ i)))).isClosed_iUnion
+      fun k ↦ (j k.val).isClosedMap.isClosed_range
   let U : Z.Opens := ⟨(T ∪ j i '' (r i).centre)ᶜ,
     (hT.union ((j i).isClosedMap _ (r i).isClosed_centre)).isOpen_compl⟩
   refine (Scheme.Hom.mem_isoLocus_iff _).mpr ⟨U, ?_, isIso_restrict_sigmaDesc r j i U ?_ ?_ ?_⟩
-  · rintro (ht | ⟨y, hy, he⟩)
+  · rintro (ht | ⟨z, hz, he⟩)
     · obtain ⟨k, hk⟩ := Set.mem_iUnion.mp ht
-      apply hn k.property.symm
-      rintro _ ⟨y, rfl⟩
-      obtain ⟨x, rfl⟩ := surjective_of_isModification r i y
-      exact ((genericPoint_specializes x).map ((j i).continuous.comp (r i).continuous)).mem_closed
-        (j k.val).isClosedMap.isClosed_range hk
-    · obtain rfl := (j i).injective he
-      obtain ⟨x, hx⟩ := (witness_isoLocus (r i)).dense_preimage.nonempty
-      apply (r i).mem_isoLocus_iff_notMem_centre.mp _ hy
-      exact (r i).mem_preimage.mp ((genericPoint_specializes x).mem_open
-        (r i ⁻¹ᵁ (r i).isoLocus).isOpen hx)
+      exact ho k k.property hk
+    · exact hy ((j i).injective he ▸ hz)
   · intro z hz
     obtain ⟨k, hk⟩ := hc z
     by_cases h : k = i
@@ -116,20 +88,44 @@ private theorem mem_isoLocus_sigmaDesc [∀ i, IrreducibleSpace (X i)]
   · exact fun y hy ↦ (r i).mem_isoLocus_iff_notMem_centre.mpr fun h ↦
       hy (.inr ⟨y, h, rfl⟩)
 
-/-- Modifications of the irreducible components of a reduced scheme assemble into
-a modification. The closed immersions must cover the target with pairwise
-incomparable images, and the sources of the modifications are irreducible. -/
-theorem sigmaDesc_of_isClosedImmersion [∀ i, IrreducibleSpace (X i)]
+private theorem genericPoint_mem_isoLocus_sigmaDesc
+    (hlf : LocallyFinite fun i ↦ Set.range (j i))
+    (hc : ∀ z, ∃ i, z ∈ Set.range (j i))
+    (hn : Pairwise fun i k ↦ ¬ Set.range (j i) ⊆ Set.range (j k))
+    (i : ι) [IsModification (r i)] [IrreducibleSpace (X i)] :
+    j i (r i (genericPoint (X i))) ∈ (Sigma.desc fun k ↦ r k ≫ j k).isoLocus := by
+  apply mem_isoLocus_sigmaDesc r j hlf hc i
+  · have : Nonempty (r i ⁻¹ᵁ (r i).isoLocus) :=
+      (witness_isoLocus (r i)).dense_preimage.nonempty.to_subtype
+    exact (r i).mem_isoLocus_iff_notMem_centre.mp
+      ((r i).mem_preimage.mp (Scheme.genericPoint_mem (r i ⁻¹ᵁ (r i).isoLocus)))
+  intro k hk he
+  apply hn hk.symm
+  rintro _ ⟨y, rfl⟩
+  obtain ⟨x, rfl⟩ := (r i).surjective y
+  exact ((genericPoint_specializes x).map ((j i).continuous.comp (r i).continuous)).mem_closed
+    (j k).isClosedMap.isClosed_range he
+
+/-- Let a locally finite family of closed immersions cover a reduced scheme with pairwise
+incomparable images. Modifications of these subschemes with irreducible sources assemble
+into a modification from the coproduct. -/
+theorem sigmaDesc_of_isClosedImmersion [∀ i, IsModification (r i)]
+    [∀ i, IrreducibleSpace (X i)]
+    (hlf : LocallyFinite fun i ↦ Set.range (j i))
     (hc : ∀ z, ∃ i, z ∈ Set.range (j i))
     (hn : Pairwise fun i k ↦ ¬ Set.range (j i) ⊆ Set.range (j k)) :
     IsModification (Sigma.desc fun i ↦ r i ≫ j i) := by
   let f := Sigma.desc fun i ↦ r i ≫ j i
   have he (i : ι) : Sigma.ι X i ≫ f = r i ≫ j i := Sigma.ι_comp_desc _ _
-  have hs : Function.Surjective f := by
+  have : IsProper f := isProper_sigmaDesc_of_locallyFinite _ (hlf.subset fun i _ hx ↦ by
+    obtain ⟨x, rfl⟩ := hx
+    exact ⟨r i x, rfl⟩)
+  have : Surjective f := Surjective.sigmaDesc_of_union_range_eq_univ (by
+    apply Set.iUnion_eq_univ_iff.mpr
     intro z
     obtain ⟨i, y, rfl⟩ := hc z
-    obtain ⟨x, rfl⟩ := surjective_of_isModification r i y
-    exact ⟨Sigma.ι X i x, by rw [← Scheme.Hom.comp_apply, he, Scheme.Hom.comp_apply]⟩
+    obtain ⟨x, rfl⟩ := (r i).surjective y
+    exact ⟨i, x, rfl⟩)
   -- The preimage of the iso locus contains the generic point of every summand.
   have hd : Dense (f ⁻¹ᵁ f.isoLocus : Set ↑(∐ X)) := by
     intro x
@@ -138,17 +134,18 @@ theorem sigmaDesc_of_isClosedImmersion [∀ i, IrreducibleSpace (X i)]
     apply Set.singleton_subset_iff.mpr
     apply f.mem_preimage.mpr
     rw [← Scheme.Hom.comp_apply, he, Scheme.Hom.comp_apply]
-    exact mem_isoLocus_sigmaDesc r j hc hn i
-  exact ⟨f.isoLocus, hs.denseRange.dense_of_mapsTo f.continuous hd
+    exact genericPoint_mem_isoLocus_sigmaDesc r j hlf hc hn i
+  exact ⟨f.isoLocus, f.surjective.denseRange.dense_of_mapsTo f.continuous hd
     (fun _ hx ↦ f.mem_preimage.mp hx), hd, inferInstance⟩
 
-/-- For a closed presentation indexed by the irreducible components, coverage and
-incomparability follow from the indexing. No Noetherian hypothesis is needed. -/
+/-- On a reduced scheme with locally finite irreducible components, modifications of
+closed subschemes representing those components induce a modification from the coproduct. -/
 theorem sigmaDesc_of_irreducibleComponents {S : Scheme.{u}} [IsReduced S]
-    [Finite (irreducibleComponents S)] {A B : irreducibleComponents S → Scheme.{u}}
+    {A B : irreducibleComponents S → Scheme.{u}}
     (p : ∀ i, A i ⟶ B i) (j : ∀ i, B i ⟶ S)
     [∀ i, IsModification (p i)] [∀ i, IsClosedImmersion (j i)]
-    (hj : ∀ i, Set.range (j i) = i.val) :
+    (hj : ∀ i, Set.range (j i) = i.val)
+    (hlf : LocallyFinite fun i : irreducibleComponents S ↦ (i : Set S)) :
     IsModification (Sigma.desc fun i ↦ p i ≫ j i) := by
   have hi (i : irreducibleComponents S) : IrreducibleSpace (B i) := by
     rw [(j i).isClosedEmbedding.isEmbedding.toHomeomorph.irreducibleSpace_iff,
@@ -157,6 +154,7 @@ theorem sigmaDesc_of_irreducibleComponents {S : Scheme.{u}} [IsReduced S]
   have (i : irreducibleComponents S) : IrreducibleSpace (A i) :=
     (birational (p i)).irreducibleSpace
   apply sigmaDesc_of_isClosedImmersion p j
+  · simpa only [hj] using hlf
   · intro x
     refine ⟨⟨irreducibleComponent x, irreducibleComponent_mem_irreducibleComponents x⟩, ?_⟩
     rw [hj]
