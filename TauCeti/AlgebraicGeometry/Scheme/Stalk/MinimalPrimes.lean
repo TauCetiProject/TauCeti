@@ -63,15 +63,7 @@ theorem comap_stalkSpecializes_maximalIdeal_mem_minimalPrimes_iff {η : X} (h : 
     refine mem_genericPoints_iff.mpr fun η' hη' ↦ ?_
     -- The prime of the generization `η'` of `η` lies in that of `η`, so by minimality they are
     -- equal.
-    have hle : (maximalIdeal (X.presheaf.stalk η')).comap
-        (X.presheaf.stalkSpecializes (hη'.trans h)).hom ≤
-        (maximalIdeal (X.presheaf.stalk η)).comap (X.presheaf.stalkSpecializes h).hom :=
-      fun a ha ↦ by
-        simp only [Ideal.mem_comap, mem_maximalIdeal, mem_nonunits_iff] at ha ⊢
-        intro hu
-        apply ha
-        rw [← TopCat.Presheaf.stalkSpecializes_comp_apply (C := CommRingCat) X.presheaf hη' h]
-        exact hu.map _
+    have hle := comap_stalkSpecializes_maximalIdeal_le hη' h
     exact eq_of_comap_stalkSpecializes_maximalIdeal_eq (hη'.trans h) h
       (le_antisymm hle (hmin.right ⟨Ideal.IsPrime.comap _, bot_le⟩ hle))
   · intro hη

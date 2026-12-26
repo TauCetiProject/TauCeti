@@ -51,6 +51,8 @@ a fibre of `π_i`.
   indexing of `TauCeti.CubicalModule`.
 * `Chow.cubicalFace_succAbove_cubicalCyclesDegen`: the identity `∂_{l'}^ε σ_l = σ_{i'} ∂_i^ε`, where
   `l'` is `l.succAbove i` and `i'` is `i.predAbove l`, for a face in another coordinate.
+* `Chow.cubicalFace_comp_cubicalCyclesDegen_self`: the cubical identity `∂_i^ε σ_i = id`, as an
+  identity of cycles.
 * `Chow.cubicalCyclesPullback_cubicalCyclesDegen`,
   `Chow.cubicalCyclesRestrict_cubicalCyclesDegen` and `Chow.cubicalCyclesMap_cubicalCyclesDegen`:
   the degeneracies commute with pullback, open restriction and pushforward along universally closed
@@ -243,6 +245,30 @@ section OverField
 variable (k : Type u) [Field k] [X.Over (Spec (.of k))] [Y.Over (Spec (.of k))]
   [LocallyOfFiniteType (X ↘ Spec (.of k))] [LocallyOfFiniteType (Y ↘ Spec (.of k))]
   [IsLocallyNoetherian X] [IsLocallyNoetherian Y]
+
+/-- **The cubical identity for a face of a degenerate cycle in its dummy coordinate.** Both faces
+in the direction `i` of a cycle pulled back along the projection forgetting the coordinate `i` are
+the original cycle, with multiplicity one. -/
+theorem cubicalFace_comp_cubicalCyclesDegen_self (i : Fin (n + 1)) (ε : Bool) :
+    (cubicalFace k j i ε).comp (cubicalCyclesDegen j i) =
+      AddMonoidHom.id (cubicalCycles X j n) := by
+  have : IsLocallyNoetherian 𝔸(ULift.{u} (Fin (n + 1)); X) :=
+    LocallyOfFiniteType.isLocallyNoetherian (𝔸(ULift.{u} (Fin (n + 1)); X) ↘ X)
+  ext α y
+  rw [AddMonoidHom.comp_apply, cubicalFace_apply, coe_cubicalCyclesDegen,
+    principalIntersection_pullback_eq_map_of_section (cubeFace_cubeForget i _) (ker_cubeFace i _)
+      fun x hx ↦ ?_,
+    AlgebraicCycle.map_height_apply_of_isClosedImmersion, AddMonoidHom.id_apply]
+  -- The generic points of the fibres do not lie on the face.
+  by_contra h
+  obtain ⟨z, rfl⟩ := mem_range_cubeFace_iff.mpr h
+  exact not_isFiberGenericPoint_cubeFace i _ z hx
+
+/-- Restricting a degenerate cycle to a face in its dummy coordinate recovers the cycle. -/
+@[simp]
+theorem cubicalFace_cubicalCyclesDegen_self (i : Fin (n + 1)) (ε : Bool)
+    (α : cubicalCycles X j n) : cubicalFace k j i ε (cubicalCyclesDegen j i α) = α :=
+  congr($(cubicalFace_comp_cubicalCyclesDegen_self k i ε) α)
 
 /-- The degeneracies commute with pullback of cubical cycles, in particular with flat pullback. -/
 theorem cubicalCyclesPullback_cubicalCyclesDegen (f : Y ⟶ X) [f.IsOver (Spec (.of k))] (e : ℕ)
