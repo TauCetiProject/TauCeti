@@ -26,16 +26,17 @@ closure of the p-adics.
 
 The actions commute with Witt Frobenius and are natural for equivariant maps of
 untilts, including the identity with different choices of Fontaine kernel generator.
-The principal rational action is also packaged as a monoid homomorphism to ring endomorphisms
-(`TauCeti.Perfectoid.BCrisPlus.Principal.galoisRingEnd`) and as a `ℚ_p`-linear `MulSemiringAction`
-(`TauCeti.Perfectoid.BCrisPlus.Principal.mulSemiringAction`,
-`TauCeti.Perfectoid.BCrisPlus.Principal.smulCommClass_padic`).
+Both rational actions are packaged as monoid homomorphisms to ring endomorphisms
+and as `ℚ_p`-linear actions. On the canonical carrier these are `BCrisPlus.galoisRingEnd`,
+`BCrisPlus.mulSemiringAction` and `BCrisPlus.smulCommClass_padic`.
 The generator need not be fixed. Fontaine's augmentation is equivariant on the
 integral ring.
 
-For a group acting on a domain, both actions scale the whole image of the Tate
-logarithm by the cyclotomic character of the action on the untilt, independently
-of the kernel generator. This applies to the integers of a completed algebraic closure.
+For a group acting on a domain, the integral and rational actions on the principal
+presentations scale the image of the Tate logarithm by the cyclotomic character, as proved in
+`ACris.Principal.galoisAction_tateLogarithm` and
+`BCrisPlus.Principal.galoisAction_rationalTateLogarithm`.
+This applies to the integers of a completed algebraic closure.
 In particular, `TauCeti.PadicComplexInt.galoisAction_bCrisPlusPeriod` gives the
 action on the period `t = log[ε]` of a primitive system of roots of unity over ℂₚ.
 
@@ -327,6 +328,44 @@ theorem map_galoisAction (f : R →+* S) (g : G) (k : H)
   have h : f.comp (ρ g) = (_root_.MulSemiringAction.toRingHom H S k).comp f := RingHom.ext hf
   rw [galoisAction_apply, galoisAction_apply, ← RingHom.comp_apply, ← map_comp, h,
     map_comp, RingHom.comp_apply]
+
+open scoped Isocrystal in
+/-- An action fixing the Cohen inclusion fixes the rational unramified constants. -/
+theorem galoisAction_unramifiedConstants {k : Type*} [Field k] [CharP k p] [PerfectRing k p]
+    (ι : _root_.WittVector p k →+* R) (g : G) (hg : ∀ x, g • ι x = ι x) (x : K(p, k)) :
+    galoisAction p R g (unramifiedConstants p ι x) = unramifiedConstants p ι x := by
+  have h : (ρ g).comp ι = ι := RingHom.ext hg
+  rw [galoisAction_apply, map_unramifiedConstants, h]
+
+variable (R)
+
+/-- The canonical rational crystalline action as ring endomorphisms. -/
+def galoisRingEnd : G →* (BCrisPlus p R →+* BCrisPlus p R) where
+  toFun g := (galoisAction p R g).toRingHom
+  map_one' := RingHom.ext fun _ ↦ by simp
+  map_mul' _ _ := RingHom.ext fun _ ↦ by simp
+
+@[simp]
+theorem galoisRingEnd_apply (g : G) (x : BCrisPlus p R) :
+    galoisRingEnd p R g x = galoisAction p R g x :=
+  (rfl)
+
+/-- The induced action by ring endomorphisms on the canonical rational crystalline ring. -/
+@[instance_reducible]
+def mulSemiringAction : MulSemiringAction G (BCrisPlus p R) :=
+  MulSemiringAction.compHom (BCrisPlus p R) (galoisRingEnd (G := G) p R)
+
+theorem smul_def (g : G) (x : BCrisPlus p R) :
+    letI := mulSemiringAction (G := G) p R
+    g • x = galoisAction p R g x :=
+  (rfl)
+
+/-- The canonical rational crystalline action commutes with p-adic scalars. -/
+theorem smulCommClass_padic :
+    letI := mulSemiringAction (G := G) p R
+    SMulCommClass G ℚ_[p] (BCrisPlus p R) :=
+  letI := mulSemiringAction (G := G) p R
+  ⟨fun g c x ↦ by rw [smul_def, smul_def, map_smul]⟩
 
 end TauCeti.Perfectoid.BCrisPlus
 

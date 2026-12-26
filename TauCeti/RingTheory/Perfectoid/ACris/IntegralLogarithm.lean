@@ -47,7 +47,7 @@ private def muPD (x : Additive (tateSubgroup O p)) : pdIdeal p kerθ :=
 /-- The divided-power series for the logarithm of a Teichmüller lift with untilt one. -/
 def logTeichmuller : Additive (tateSubgroup O p) →+ D :=
   AddMonoidHom.mk' (fun x ↦ (γ).logOneAdd (RingHom.id D) (muPD p x)) fun x y ↦ by
-    rw [← (γ).logOneAdd_add_add_mul (RingHom.id D) (isAdic (R := O) p) (Fact.out : p.Prime).ne_zero
+    rw [← (γ).logOneAdd_add_add_mul (RingHom.id D) (isAdic p kerθ) (Fact.out : p.Prime).ne_zero
       (Ideal.mem_span_singleton_self _)]
     congr 1
     apply Subtype.ext
@@ -66,7 +66,7 @@ theorem logTeichmuller_eq_logOneAdd (x : Additive (tateSubgroup O p)) :
 theorem hasSum_logTeichmuller (x : Additive (tateSubgroup O p)) :
     HasSum (fun n : ℕ ↦ (n.factorial : D) * ((-1 : D) ^ n *
       (γ).dpow (n + 1) (algebraMap W D (mu p x.toMul.val.val)))) (logTeichmuller p x) := by
-  refine ((γ).hasSum_logOneAdd (RingHom.id D) (isAdic (R := O) p)
+  refine ((γ).hasSum_logOneAdd (RingHom.id D) (isAdic p kerθ)
     (Fact.out : p.Prime).ne_zero
     (Ideal.mem_span_singleton_self _) (muPD p x)).congr_fun fun n ↦ ?_
   simp only [RingHom.id_apply, muPD, mul_assoc, mul_left_comm]
@@ -81,7 +81,7 @@ theorem presentation_logTeichmuller (hξ : kerθ = span {ξ})
       Perfectoid.logTeichmuller p hξ x.toMul.val.val (mem_tateSubgroup.mp x.toMul.property) := by
   rw [Perfectoid.logTeichmuller_eq_logOneAdd,
     periodPDEnvelopeCompletion.logOneAdd_eq_dividedPowers_logOneAdd]
-  refine ((γ).map_logOneAdd (RingHom.id D) (isAdic (R := O) p) (Fact.out : p.Prime).ne_zero
+  refine ((γ).map_logOneAdd (RingHom.id D) (isAdic p kerθ) (Fact.out : p.Prime).ne_zero
     (Ideal.mem_span_singleton_self _)
     (RingHom.id (ACris.Principal p ξ)) (isDPMorphism_presentation p hξ)
     (presentation p hξ : D →+* ACris.Principal p ξ)
@@ -128,7 +128,7 @@ theorem map_logTeichmuller (x : Additive (tateSubgroup O p)) :
       logTeichmuller p (.ofMul ((PreTilt.map p f x.toMul.val.val).toTateSubgroup
         (by rw [PreTilt.untilt_natural, mem_tateSubgroup.mp x.toMul.property, map_one]))) := by
   rw [logTeichmuller_eq_logOneAdd, logTeichmuller_eq_logOneAdd,
-    (γ).map_logOneAdd (RingHom.id D) (isAdic (R := O) p) (Fact.out : p.Prime).ne_zero
+    (γ).map_logOneAdd (RingHom.id D) (isAdic p kerθ) (Fact.out : p.Prime).ne_zero
     (Ideal.mem_span_singleton_self _) (RingHom.id _) (isDPMorphism_map p f) _
     (continuous_map p f) rfl]
   congr 1
@@ -194,7 +194,7 @@ termwise `p`-th power, even without assuming the kernel is principal. -/
 theorem wittFrobenius_logTeichmuller (x : Additive (tateSubgroup O p)) :
     wittFrobenius p (logTeichmuller p x) = logTeichmuller p (p • x) := by
   rw [logTeichmuller_eq_logOneAdd, logTeichmuller_eq_logOneAdd,
-    (γ).map_logOneAdd (RingHom.id D) (isAdic (R := O) p) (Fact.out : p.Prime).ne_zero
+    (γ).map_logOneAdd (RingHom.id D) (isAdic p kerθ) (Fact.out : p.Prime).ne_zero
     (Ideal.mem_span_singleton_self _)
     (RingHom.id D) (isDPMorphism_wittFrobenius p) _
     (continuous_wittFrobenius p) rfl]

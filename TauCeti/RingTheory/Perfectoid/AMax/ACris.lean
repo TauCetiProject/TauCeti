@@ -604,6 +604,18 @@ theorem frobeniusToBCrisPlus_toBMaxPlus (x : BCrisPlus p R) :
     frobeniusToBCrisPlusPrincipal_toBMaxPlus]
   exact (BCrisPlus.presentation_wittFrobenius p he x).symm
 
+/-- The image of integral Frobenius lies in the image of the canonical comparison. -/
+theorem ACris.range_frobenius_subset_range_toAMax :
+    Set.range (AMax.frobenius p e) ⊆ Set.range (ACris.toAMax p he) := by
+  rintro _ ⟨y, rfl⟩
+  exact ⟨frobeniusToACris p he y, toAMax_frobeniusToACris p he y⟩
+
+/-- The image of rational Frobenius lies in the image of the canonical comparison. -/
+theorem BCrisPlus.range_frobenius_subset_range_toBMaxPlus :
+    Set.range (BMaxPlus.frobenius p e) ⊆ Set.range (BCrisPlus.toBMaxPlus p he) := by
+  rintro _ ⟨y, rfl⟩
+  exact ⟨frobeniusToBCrisPlus p he y, toBMaxPlus_frobeniusToBCrisPlus p he y⟩
+
 /-- The integral comparison intertwines the two Frobenius maps. -/
 theorem ACris.frobenius_toAMax (x : ACris p R) :
     AMax.frobenius p e (ACris.toAMax p he x) = ACris.toAMax p he (ACris.wittFrobenius p x) := by

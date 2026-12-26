@@ -20,7 +20,8 @@ element `ξ` attached to `ε` generates the kernel of Fontaine's map. Then `G` a
 `B⁺_max` (`TauCeti.Perfectoid.AMax.mulSemiringAction`,
 `TauCeti.Perfectoid.BMaxPlus.mulSemiringAction`), and this file proves that the comparison maps
 `A_cris → A_max` and `B⁺_cris → B⁺_max` and the Frobenius factorizations `A_max → A_cris` and
-`B⁺_max → B⁺_cris` are equivariant for these actions and the actions
+`B⁺_max → B⁺_cris` are equivariant for these actions and the canonical actions
+`ACris.galoisAction` and `BCrisPlus.galoisAction`, as well as their principal presentations
 `ACris.Principal.galoisAction` and `BCrisPlus.Principal.galoisAction`.
 
 Let `K` be a field between `ℚ_p` and `PadicAlgCl p`, let `G_K = Gal(PadicAlgCl p / K)`, and let `ε`
@@ -35,6 +36,11 @@ with `φ(x) = p x` and `σ(x) = χ(σ) x` for every `σ ∈ G_K`
 (`TauCeti.PadicComplexInt.exists_aMax_period_cyclotomicCharacter`); the proof takes `x = p log[ε]`.
 
 ## Main results
+
+* `ACris.toAMax_galoisAction` and `BCrisPlus.toBMaxPlus_galoisAction` give equivariance of
+  the canonical comparisons.
+* `frobeniusToACris_mapMonoidHom` and `frobeniusToBCrisPlus_mapMonoidHom` give equivariance
+  of the Frobenius factorizations through the canonical carriers.
 
 * `TauCeti.Perfectoid.toAMax_galoisAction`, `TauCeti.Perfectoid.toBMaxPlus_galoisAction`: the maps
   `A_cris → A_max` and `B⁺_cris → B⁺_max` are equivariant.

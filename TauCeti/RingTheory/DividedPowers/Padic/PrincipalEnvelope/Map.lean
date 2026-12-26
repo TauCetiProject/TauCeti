@@ -291,8 +291,8 @@ theorem mapPeriodPDEnvelopeCompletion_of (f : D →+* E) (x : D) :
 /-- A completed envelope map is continuous for the `p`-adic topologies. -/
 theorem continuous_mapPeriodPDEnvelopeCompletion (f : D →+* E) :
     Continuous f.mapPeriodPDEnvelopeCompletion :=
-  (periodPDEnvelopeCompletion.isAdic p A ξ).continuous_of_span_natCast
-    (periodPDEnvelopeCompletion.isAdic p B η) _
+  (periodPDEnvelopeCompletion.isAdic p A ξ).continuous_of_map_le
+    (periodPDEnvelopeCompletion.isAdic p B η) (by simp)
 
 /-- Reduction of a completed envelope map is the induced map modulo `p^n`. -/
 @[simp]
