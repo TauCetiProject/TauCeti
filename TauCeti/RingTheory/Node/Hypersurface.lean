@@ -85,9 +85,7 @@ theorem exists_hypersurface_localizationAway_of_formallyUnramified [Nonempty σ]
       (_ : IsStandardSmoothOfRelativeDimension 2 R W) (_ : Module.Basis (Fin 2) W Ω[W⁄R])
       (f : W) (a : S), a ∉ q ∧ Nonempty ((W ⧸ Ideal.span {f}) ≃ₐ[R] Localization.Away a) := by
   classical
-  obtain _ | _ := (finite_or_infinite ι).symm
-  · rw [Nat.card_eq_zero_of_infinite] at hP
-    omega
+  have : Finite ι := Nat.finite_of_card_ne_zero (by omega)
   have := Fintype.ofFinite ι
   have := Fintype.ofFinite σ
   rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card] at hP
