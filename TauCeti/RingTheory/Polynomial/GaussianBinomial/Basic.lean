@@ -65,7 +65,9 @@ comparison is in `TauCeti.QuantumGroups.QuantumInteger.Gaussian`.
   `TauCeti.gaussianBinomial_add_mul_gaussianBinomial_comm`: the identity
   `[a+b+c a+b]_t [a+b a]_t = [a+b+c a]_t [b+c b]_t`, the q-analogue of `Nat.choose_mul`, and the
   exchange law `[a+b+c a]_t [b+c b]_t = [a+b+c b]_t [a+c a]_t`, over every semiring.
-* `TauCeti.gaussianBinomial_eq_prod_div`: the quotient formula over a field.
+* `TauCeti.gaussianBinomial_eq_prod_div`, `TauCeti.gaussianBinomial_eq_qPochhammer_div`: the
+  quotient formulas over a field, the second one by the products `(t;t)_n`, `(t;t)_k` and
+  `(t;t)_(n-k)`.
 * `TauCeti.inv_pow_choose_two_mul_gaussianBinomial_inv_eq_prod`: the weighted
   inverse-parameter formula.
 * `TauCeti.prod_one_add_pow_mul_eq_sum_gaussianBinomial`: **Cauchy's `q`-binomial theorem**
@@ -302,6 +304,22 @@ theorem gaussianBinomial_mul_prod_pow_sub_pow (t : R) (n k : ℕ) :
     simpa [qPochhammer_self] using prod_range_add_sub_eq (fun j ↦ 1 - t ^ j) 0 k
   rw [hfactor le_rfl, hfactor h, hreflect, mul_left_comm, gaussianBinomial_mul_qPochhammer]
 
+/-- The relative form of `TauCeti.gaussianBinomial_mul_prod_pow_sub_pow`: for `b ≤ n`,
+`[n-b a-b]_t ∏_{b≤j<a} (t^a - t^j) = ∏_{b≤j<a} (t^n - t^j)`. At the cardinality `t = q` of a finite
+field the products count the ways to extend a linearly independent `b`-tuple to a linearly
+independent `a`-tuple in spaces of dimensions `a` and `n`. -/
+theorem gaussianBinomial_sub_mul_prod_Ico_pow_sub_pow (t : R) {b n : ℕ} (hbn : b ≤ n) (a : ℕ) :
+    gaussianBinomial t (n - b) (a - b) * ∏ j ∈ Ico b a, (t ^ a - t ^ j) =
+      ∏ j ∈ Ico b a, (t ^ n - t ^ j) := by
+  rcases le_total a b with hab | hba
+  · simp [Ico_eq_empty_of_le hab, Nat.sub_eq_zero_of_le hab]
+  have hprod {m : ℕ} (hm : b ≤ m) : ∏ j ∈ Ico b a, (t ^ m - t ^ j) =
+      (∏ _i ∈ range (a - b), t ^ b) * ∏ i ∈ range (a - b), (t ^ (m - b) - t ^ i) := by
+    rw [prod_Ico_eq_prod_range, ← prod_mul_distrib]
+    refine prod_congr rfl fun i _ ↦ ?_
+    rw [mul_sub, pow_mul_pow_sub t hm, pow_add]
+  rw [hprod hba, hprod hbn, mul_left_comm, gaussianBinomial_mul_prod_pow_sub_pow]
+
 end CommRing
 
 /-- The Gaussian polynomials are symmetric: `[n n-k] = [n k]` for `k ≤ n`. -/
@@ -487,6 +505,15 @@ theorem gaussianBinomial_eq_prod_div {K : Type*} [Field K] {t : K} {n k : ℕ} (
     exact ht i (mem_range.2 hi) (by rwa [pow_succ'])
   rw [prod_div_distrib, ← qPochhammer_self, eq_div_iff hden, gaussianBinomial_mul_qPochhammer,
     ← prod_range_add_sub_eq (fun j ↦ 1 - t ^ j), Nat.sub_add_cancel h]
+
+/-- The quotient formula `[n k]_t = (t;t)_n / ((t;t)_k (t;t)_(n-k))` over a field, for `k ≤ n` and
+whenever the denominator does not vanish. -/
+theorem gaussianBinomial_eq_qPochhammer_div {K : Type*} [Field K] {t : K} {n k : ℕ} (h : k ≤ n)
+    (hk : qPochhammer t t k ≠ 0) (hnk : qPochhammer t t (n - k) ≠ 0) :
+    gaussianBinomial t n k =
+      qPochhammer t t n / (qPochhammer t t k * qPochhammer t t (n - k)) := by
+  rw [eq_div_iff (mul_ne_zero hk hnk), ← mul_assoc,
+    gaussianBinomial_mul_qPochhammer_mul_qPochhammer t h]
 
 /-- The weighted Gaussian coefficient at the inverse parameter factors into a product
 independent of `n` and a correction that vanishes for `n < d`. -/

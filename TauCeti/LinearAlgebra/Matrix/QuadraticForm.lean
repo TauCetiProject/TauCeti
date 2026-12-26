@@ -10,9 +10,9 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
+import TauCeti.Analysis.Convex.QuadraticMinimizer
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
-import TauCeti.LinearAlgebra.QuadraticForm.Convex
 
 /-!
 # Symmetric matrix quadratic forms
@@ -203,7 +203,7 @@ theorem convexOn_dotProduct_mulVec_self {R : Type*} [CommRing R] [PartialOrder R
     [IsOrderedRing R] {M : Matrix ι ι R} (hM : ∀ v, 0 ≤ v ⬝ᵥ M *ᵥ v) :
     ConvexOn R Set.univ fun v ↦ v ⬝ᵥ M *ᵥ v := by
   classical
-  have hconv := QuadraticMap.convexOn (Q := M.toQuadraticForm') fun v ↦ by
+  have hconv := QuadraticMap.convexOn_of_nonneg (Q := M.toQuadraticForm') fun v ↦ by
     simpa only [toQuadraticForm'_apply] using hM v
   exact hconv.congr fun v _ ↦ toQuadraticForm'_apply M v
 
