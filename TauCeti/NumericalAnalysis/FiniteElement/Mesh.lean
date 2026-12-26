@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.Geometry.Euclidean.Incenter.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
@@ -430,6 +431,15 @@ theorem restrict_domainOpens :
   exact (M.cell i).convex_closedInterior.addHaar_frontier volume
 
 omit [NeZero d] in
+/-- Lebesgue measure on a closed cell is at most Lebesgue measure on the open mesh domain, since the
+boundary of the cell is a null set. -/
+theorem restrict_closedInterior_le (i : Fin M.numCells) :
+    (volume : Measure (EuclideanSpace ℝ (Fin d))).restrict (M.cell i).closedInterior ≤
+      volume.restrict M.domainOpens := by
+  rw [M.restrict_domainOpens]
+  exact Measure.restrict_mono_set _ (M.closedInterior_subset_domain i)
+
+omit [NeZero d] in
 /-- A function is integrable on the mesh region iff it is integrable on every closed cell. -/
 @[simp]
 theorem integrableOn_domain_iff {F : Type*} [NormedAddCommGroup F]
@@ -446,6 +456,22 @@ theorem ae_restrict_domainOpens_iff {s : EuclideanSpace ℝ (Fin d) → Prop} :
   rw [M.restrict_domainOpens, M.domain_eq_iUnion]
   exact ae_restrict_iUnion_iff _ _
 
+/-- In positive dimension, the integral of an integrable function over the mesh region is the sum
+of its integrals over the closed cells. -/
+theorem integral_domain_eq_sum {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {f : EuclideanSpace ℝ (Fin d) → F} (hf : IntegrableOn f M.domain) :
+    ∫ x in M.domain, f x = ∑ i, ∫ x in (M.cell i).closedInterior, f x := by
+  rw [IntegrableOn, M.restrict_domain] at hf
+  rw [M.restrict_domain, integral_sum_measure hf, tsum_fintype]
+
+/-- In positive dimension, the integral of a function integrable on the open mesh domain is the sum
+of its integrals over the closed cells. -/
+theorem integral_domainOpens_eq_sum {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {f : EuclideanSpace ℝ (Fin d) → F} (hf : IntegrableOn f M.domainOpens) :
+    ∫ x in M.domainOpens, f x = ∑ i, ∫ x in (M.cell i).closedInterior, f x := by
+  rw [IntegrableOn, M.restrict_domainOpens] at hf
+  rw [M.restrict_domainOpens, M.integral_domain_eq_sum hf]
+
 open scoped RealInnerProductSpace in
 /-- Compute an L² pairing using any representatives on the individual cells. -/
 theorem inner_eq_sum_setIntegral_mul
@@ -456,9 +482,7 @@ theorem inner_eq_sum_setIntegral_mul
     ⟪f, g⟫ = ∑ i, ∫ x in (M.cell i).closedInterior, u i x * v i x := by
   have hint : Integrable (fun x ↦ f x * g x) (volume.restrict M.domainOpens) :=
     (Lp.memLp f).integrable_mul (Lp.memLp g)
-  rw [L2.inner_eq_integral_mul (Filter.EventuallyEq.refl _ _)]
-  simp only [M.restrict_domainOpens, M.restrict_domain] at hint ⊢
-  rw [integral_sum_measure hint, tsum_fintype]
+  rw [L2.inner_eq_integral_mul (Filter.EventuallyEq.refl _ _), M.integral_domainOpens_eq_sum hint]
   exact Finset.sum_congr rfl fun i _ ↦ integral_congr_ae ((hf i).mul (hg i))
 
 /-- In positive dimension, integrating a nonnegative function on the mesh region amounts to

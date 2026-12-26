@@ -142,8 +142,8 @@ theorem hasWeakDivergenceOn_of_inner_facetNormal_eq
         inner_zero_right],
     ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := M.domain) (f := fun x ↦ φ x * h x)
       fun x hx ↦ by rw [φ.zero_on_compl (hoff hx), Pi.zero_apply, zero_mul],
-    ← integral_add hI₁ hI₂, M.restrict_domain,
-    integral_sum_measure (M.restrict_domain ▸ hI₁.add hI₂), tsum_fintype,
+    ← integral_add hI₁ hI₂,
+    M.integral_domain_eq_sum (f := fun x ↦ ⟪g x, ∇ φ x⟫ + φ x * h x) (hI₁.add hI₂),
     ← M.sum_flux_eq_zero hn (φ := φ)
       (fun x hx ↦ φ.zero_on_compl fun h ↦ hx.2 (M.coe_domainOpens ▸ h)) μHE[d - 1]]
   refine Finset.sum_congr rfl fun i _ ↦ ?_

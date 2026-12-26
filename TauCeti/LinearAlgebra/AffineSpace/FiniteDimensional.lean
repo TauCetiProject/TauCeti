@@ -19,7 +19,8 @@ an arbitrary division ring; no topology is needed. An affine subspace whose dire
 dimension one is the line `AffineSubspace.mk' p (k ∙ v)` through a point `p` in a nonzero
 direction `v` (`AffineSubspace.exists_eq_mk'_span_singleton`), whose points are the points
 `t • v +ᵥ p` (`AffineSubspace.mem_mk'_span_singleton_iff`), each for a single parameter `t`
-(`TauCeti.smul_vadd_left_injective`).
+(`TauCeti.smul_vadd_left_injective`). A set is contained in a line if and only if any three of its
+points are (`TauCeti.collinear_iff_forall_triple`).
 
 Adding a point outside its affine span to a nonempty set with a finite-dimensional vector span
 raises the dimension of the vector span by exactly one
@@ -134,6 +135,20 @@ variable {k V P : Type*} [DivisionRing k] [AddCommGroup V] [Module k V] [AffineS
 theorem smul_vadd_left_injective {v : V} (hv : v ≠ 0) (p : P) :
     Function.Injective fun t : k ↦ t • v +ᵥ p :=
   (vadd_right_injective p).comp (smul_left_injective k hv)
+
+/-- A set of points is collinear if and only if any three of its points are collinear. -/
+theorem collinear_iff_forall_triple {s : Set P} :
+    Collinear k s ↔ ∀ p₁ ∈ s, ∀ p₂ ∈ s, ∀ p₃ ∈ s, Collinear k {p₁, p₂, p₃} := by
+  refine ⟨fun h p₁ h₁ p₂ h₂ p₃ h₃ ↦ h.subset (by simp [insert_subset_iff, h₁, h₂, h₃]), fun h ↦ ?_⟩
+  rcases s.subsingleton_or_nontrivial with hs | ⟨p₁, h₁, p₂, h₂, hne⟩
+  · rcases hs.eq_empty_or_singleton with rfl | ⟨p, rfl⟩
+    · exact collinear_empty k P
+    · exact collinear_singleton k p
+  refine (collinear_iff_of_mem h₁).2 ⟨p₂ -ᵥ p₁, fun p₃ h₃ ↦ ?_⟩
+  have hmem : p₃ ∈ line[k, p₁, p₂] := (h p₁ h₁ p₂ h₂ p₃ h₃).mem_affineSpan_of_mem_of_ne
+    (by simp) (by simp) (by simp) hne
+  obtain ⟨r, rfl⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.1 hmem
+  exact ⟨r, AffineMap.lineMap_apply _ _ _⟩
 
 end Line
 

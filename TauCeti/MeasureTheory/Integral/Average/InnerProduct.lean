@@ -34,6 +34,8 @@ among the constants `(c, 0)` the best one is the first coordinate of the average
   `TauCeti.setIntegral_norm_sub_setAverage_sq_le_setIntegral_norm_sub_sq`: in an inner product
   space the square mean oscillation about a constant splits orthogonally, so the average is the
   best constant, with no loss.
+* `MeasureTheory.MemLp.measureReal_univ_mul_integral_norm_sub_average_sq`: the variance identity
+  `M ∫ ‖f - ⨍ f‖² = M ∫ ‖f‖² - ‖∫ f‖²` for a finite measure of total mass `M`.
 * `MeasureTheory.MemLp.integral_norm_sub_sq_le_iff_dist_average_eq_infDist` characterizes the
   best constants in a set as its nearest points to the average for a nonzero finite measure.
 * `TauCeti.setIntegral_norm_sub_setAverage_sq_le_add_of_subset`: the decay of the square mean
@@ -261,6 +263,22 @@ open TauCeti Metric
 
 variable {Ω F : Type*} [MeasurableSpace Ω] {P : Measure Ω} [NormedAddCommGroup F]
   [InnerProductSpace ℝ F] [CompleteSpace F] {X : Ω → F} {S : Set F} {p : F}
+
+omit [CompleteSpace F] in
+/-- **The variance identity with cleared denominators.** For `X` square integrable with respect to a
+finite measure `P` of total mass `M`, `M ∫ ‖X - ⨍ X‖² = M ∫ ‖X‖² - ‖∫ X‖²`. -/
+theorem measureReal_univ_mul_integral_norm_sub_average_sq [IsFiniteMeasure P] (hX : MemLp X 2 P) :
+    P.real Set.univ * ∫ ω, ‖X ω - ⨍ ω', X ω' ∂P‖ ^ 2 ∂P =
+      P.real Set.univ * ∫ ω, ‖X ω‖ ^ 2 ∂P - ‖∫ ω, X ω ∂P‖ ^ 2 := by
+  by_cases hF : CompleteSpace F
+  swap
+  · simp [average_eq, integral_of_not_completeSpace hF]
+  have h := setIntegral_norm_sub_sq_eq_setIntegral_norm_sub_setAverage_sq_add
+    (measure_ne_top P Set.univ) (hX.integrable one_le_two).integrableOn (c := 0)
+    (by simpa using hX.integrable_norm_pow two_ne_zero)
+  simp only [sub_zero, Measure.restrict_univ] at h
+  rw [h, ← measure_smul_average P X, norm_smul, Real.norm_of_nonneg measureReal_nonneg]
+  ring
 
 /-- For a nonzero finite measure and a square-integrable `X`, a point `p` of a set `S` minimizes
 `q ↦ ∫ ‖X - q‖²` over `S` exactly when it is a nearest point of `S` to the average `⨍ X`.
