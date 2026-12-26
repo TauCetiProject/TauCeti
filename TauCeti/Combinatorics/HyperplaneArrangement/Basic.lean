@@ -35,7 +35,7 @@ other indices, with the same equations; its flats are flats of `A`
   `TauCeti.Arrangement.flat`.
 * `TauCeti.Arrangement.delete`: the deletion of one hyperplane.
 * `TauCeti.Arrangement.IntersectionPoset`: the intersection poset, with its least element
-  `TauCeti.Arrangement.IntersectionPoset.space`.
+  `TauCeti.Arrangement.IntersectionPoset.space`, which is `⊥` for its `OrderBot` instance.
 * `TauCeti.Arrangement.charPoly`: the characteristic polynomial.
 
 Whitney's formula, which expresses `χ_A` as a sum over sets of indices, is in
@@ -229,6 +229,15 @@ theorem val_space : (space A).val = toDual Set.univ := by
 /-- The whole space is the least element of the intersection poset. -/
 theorem space_le (X : A.IntersectionPoset) : space A ≤ X :=
   le_iff.2 (by simp)
+
+/-- The whole space is the bottom element of the intersection poset. -/
+instance : OrderBot A.IntersectionPoset where
+  bot := space A
+  bot_le := space_le
+
+@[simp]
+theorem bot_eq_space : (⊥ : A.IntersectionPoset) = space A :=
+  rfl
 
 end IntersectionPoset
 
