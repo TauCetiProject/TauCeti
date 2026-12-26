@@ -18,6 +18,10 @@ restriction. These formulas apply to arbitrary ambient vertex sets and weak real
 including precomplexes that leave vertices unused. No global comparison between the weak
 and coordinate topologies is required.
 
+Read in barycentric coordinates, the realization of a relabelling along an injective vertex map
+is likewise extension by zero
+(`TauCeti.PreAbstractSimplicialComplex.SimplicialMap.realizationMap_ofMapLE_coe_eq_extendByZero`).
+
 Together with `TauCeti.isPLOn_extendByZero_iff`, the formulas transport PL coordinate
 maps through changes of ambient vertex sets. In particular, relabeling does not lose the
 PL regularity of identifications obtained from stellar moves.
@@ -69,3 +73,20 @@ theorem range_coe_map_eq_image_extendByZero :
   exact Set.range_comp' _ _
 
 end PreAbstractSimplicialComplex
+
+namespace TauCeti.PreAbstractSimplicialComplex.SimplicialMap
+
+open _root_.PreAbstractSimplicialComplex _root_.AbstractSimplicialComplex
+
+/-- Read in barycentric coordinates, the realization of relabelling a complex along an injective
+vertex map `f` is extension by zero along `f`. -/
+theorem realizationMap_ofMapLE_coe_eq_extendByZero {α β : Type*} [DecidableEq β]
+    {K : AbstractSimplicialComplex α} {L : AbstractSimplicialComplex β} {f : α ↪ β}
+    (h : K.toPreAbstractSimplicialComplex.map f ≤ L.toPreAbstractSimplicialComplex)
+    (x : Realization K) :
+    (((SimplicialMap.ofMapLE f h).realizationMap x).val : β → ℝ) =
+      Function.ExtendByZero.linearMap ℝ ℝ f (x.val : α → ℝ) := by
+  rw [SimplicialMap.realizationMap_val, SimplicialMap.coe_ofMapLE]
+  exact Finsupp.coe_mapDomain_eq_extend f.injective _
+
+end TauCeti.PreAbstractSimplicialComplex.SimplicialMap

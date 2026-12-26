@@ -17,14 +17,14 @@ public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Basic
 /-!
 # Representability of fppf sheaves and of torsors under affine groups
 
-Let `p : S' ⟶ S` be a surjective, flat, quasi-compact morphism of schemes, locally of finite
-presentation. This file shows that a sheaf `F` on the big fppf site of `S` whose restriction to
+Let `p : S' ⟶ S` be a surjective, flat morphism of schemes, locally of finite presentation. This
+file shows that a sheaf `F` on the big fppf site of `S` whose restriction to
 schemes over `S'` is represented by a scheme affine over `S'` is itself represented by a scheme
 affine over `S` (`AlgebraicGeometry.Scheme.Hom.exists_isAffineHom_nonempty_representableBy`). The
 representation of the restriction induces a descent datum on the scheme over `S'`
 (`CategoryTheory.Functor.RepresentableBy.descentDatum`), which is effective by fpqc descent of
 schemes affine over the cover
-(`TauCeti.DescentDatum.exists_isAffineHom_baseChange_hom_isIso_of_quasiCompact`), and the
+(`TauCeti.DescentDatum.exists_isAffineHom_baseChange_hom_isIso`), and the
 descended scheme represents `F` (`CategoryTheory.Functor.RepresentableBy.descend`).
 
 The same argument with effective descent of quasi-affine schemes gives
@@ -37,11 +37,11 @@ sheaf of points of an affine group scheme. A `𝒢`-torsor `P` with a section ov
 isomorphic over `S'` to `𝒢`, through the action on that section, so its restriction is
 represented by the base change of `G` to `S'`, and `P` is represented by a scheme affine over `S`.
 Every `𝒢`-torsor has such sections locally on `S`: every point of `S` has an open neighbourhood
-`W` with a surjective, flat, quasi-compact morphism `p : V ⟶ W` of finite presentation, from an
-affine scheme `V`, over which `P` has a section. Indeed, `P` has a section over a morphism
-`f : Y ⟶ S`, flat and locally of finite presentation, through that point; take for `V` an affine
-open of `Y` over an affine open of `S`, and for `W` its image, which is open since `f` is flat
-and locally of finite presentation. The representing schemes over these neighbourhoods glue
+`W` with a surjective, flat morphism `p : V ⟶ W` locally of finite presentation over which `P` has
+a section. Indeed, `P` has a section over a morphism `f : Y ⟶ S`, flat and locally of finite
+presentation, through that point; take for `W` the image of `f`, which is open since `f` is flat
+and locally of finite presentation, and for `p` the corestriction of `f`. The representing schemes
+over these neighbourhoods glue
 (`AlgebraicGeometry.Scheme.OpenCover.exists_hom_mem_nonempty_representableBy`), so that every
 `𝒢`-torsor is represented by a scheme affine over `S`
 (`CategoryTheory.Sheaf.Torsor.exists_isAffineHom_nonempty_representableBy`), with no Noetherian
@@ -81,15 +81,15 @@ namespace AlgebraicGeometry.Scheme.Hom
 variable {S S' : Scheme.{u}} (p : S' ⟶ S)
 
 /-- **Fppf sheaves locally representable by affine schemes are representable.** Let
-`p : S' ⟶ S` be surjective, flat, quasi-compact and locally of finite presentation, and let `F`
-be a sheaf on the big fppf site of `S`. If the restriction of `F` to schemes over `S'` is
+`p : S' ⟶ S` be surjective, flat and locally of finite presentation, and let `F` be a sheaf on the
+big fppf site of `S`. If the restriction of `F` to schemes over `S'` is
 represented by a scheme affine over `S'`, then `F` is represented by a scheme affine over `S`. -/
-theorem exists_isAffineHom_nonempty_representableBy [Surjective p] [Flat p] [QuasiCompact p]
+theorem exists_isAffineHom_nonempty_representableBy [Surjective p] [Flat p]
     [LocallyOfFinitePresentation p] (F : Sheaf (fppfTopology.over S) (Type w)) {X : Over S'}
     [IsAffineHom X.hom] (e : ((Over.map p).op ⋙ F.obj).RepresentableBy X) :
     ∃ X₀ : Over S, IsAffineHom X₀.hom ∧ Nonempty (F.obj.RepresentableBy X₀) := by
   obtain ⟨X₀, hX₀, f, hf⟩ :=
-    e.descentDatum.exists_isAffineHom_baseChange_hom_isIso_of_quasiCompact
+    e.descentDatum.exists_isAffineHom_baseChange_hom_isIso
   exact ⟨X₀, hX₀, ⟨e.descend (p.isSheafFor_singleton_counit F) f⟩⟩
 
 /-- A sheaf on the big fppf site of an affine scheme is representable by a quasi-affine scheme
@@ -117,8 +117,8 @@ open AlgebraicGeometry
 variable {S S' : Scheme.{u}} {𝒢 : Sheaf (Scheme.fppfTopology.over S) GrpCat.{w}}
 
 /-- Let `ι : W ⟶ S` be a morphism, for instance the inclusion of an open subscheme, and let `P` be
-a `𝒢`-torsor with a section over `p ≫ ι`, for a surjective, flat, quasi-compact morphism
-`p : S' ⟶ W` locally of finite presentation. Let `F` be a sheaf which, over every scheme over
+a `𝒢`-torsor with a section over `p ≫ ι`, for a surjective, flat morphism `p : S' ⟶ W` locally
+of finite presentation. Let `F` be a sheaf which, over every scheme over
 which `P` has compatible sections, is isomorphic to a presheaf `F₀` represented by a scheme `X`
 affine over `S`. Then the restriction of `F` to schemes over `W` is represented by a scheme affine
 over `W`. This is the local step of `exists_isAffineHom_nonempty_representableBy_of_iso`. -/
@@ -127,7 +127,7 @@ private theorem exists_isAffineHom_nonempty_representableBy_overMap (P : Torsor 
     [IsAffineHom X.hom] (eX : F₀.RepresentableBy X)
     (hF : ∀ ⦃T : Over S⦄, ((Over.map T.hom).op ⋙ P.sheaf.obj).sections →
       Nonempty ((Over.map T.hom).op ⋙ F.obj ≅ (Over.map T.hom).op ⋙ F₀))
-    {W : Scheme.{u}} (ι : W ⟶ S) (p : S' ⟶ W) [Surjective p] [Flat p] [QuasiCompact p]
+    {W : Scheme.{u}} (ι : W ⟶ S) (p : S' ⟶ W) [Surjective p] [Flat p]
     [LocallyOfFinitePresentation p] (ξ : P.sheaf.obj.obj (op (Over.mk (p ≫ ι)))) :
     ∃ X₀ : Over W, IsAffineHom X₀.hom ∧
       Nonempty (((Over.map ι).op ⋙ F.obj).RepresentableBy X₀) := by
@@ -154,42 +154,27 @@ private lemma exists_flat_section (P : Torsor 𝒢) (s : S) :
   exact ⟨Y, f, y, (hR.2 hf).1, (hR.2 hf).2, hy,
     ⟨P.sheaf.obj.map ((Over.homMk (𝟙 Y) : Over.mk f ⟶ Over.mk (f ≫ 𝟙 S)) ≫ a).op x⟩⟩
 
-/-- Every point `s` of `S` has an open neighbourhood `W` with a surjective, flat, quasi-compact
-morphism `p : V ⟶ W` locally of finite presentation over which the torsor `P` has a section. -/
+/-- Every point `s` of `S` has an open neighbourhood `W` with a surjective, flat morphism
+`p : V ⟶ W` locally of finite presentation over which the torsor `P` has a section. -/
 private lemma exists_open_section (P : Torsor 𝒢) (s : S) :
     ∃ (W : S.Opens) (V : Scheme.{u}) (p : V ⟶ W), s ∈ W ∧ Surjective p ∧ Flat p ∧
-      QuasiCompact p ∧ LocallyOfFinitePresentation p ∧
-        Nonempty (P.sheaf.obj.obj (op (Over.mk (p ≫ W.ι)))) := by
-  -- For a section over `f : Y ⟶ S` through `s`, take for `V` an affine open of `Y` lying over an
-  -- affine open neighbourhood `U` of `s`, and for `W ⊆ U` its image, which is open since `f` is
-  -- flat and locally of finite presentation. Then `V ⟶ W` is quasi-compact, as `V ⟶ U` is.
+      LocallyOfFinitePresentation p ∧ Nonempty (P.sheaf.obj.obj (op (Over.mk (p ≫ W.ι)))) := by
+  -- For a section over `f : Y ⟶ S` through `s`, take for `W` the image of `f`, which is open since
+  -- `f` is flat and locally of finite presentation, and for `p` the corestriction of `f`.
   obtain ⟨Y, f, y, _, _, rfl, ⟨ξ⟩⟩ := exists_flat_section P s
-  obtain ⟨U, hU, hyU, -⟩ :=
-    TopologicalSpace.Opens.isBasis_iff_nbhd.mp S.isBasis_affineOpens
-      (TopologicalSpace.Opens.mem_top (f y))
-  obtain ⟨V, hV, hyV, hVU⟩ :=
-    TopologicalSpace.Opens.isBasis_iff_nbhd.mp Y.isBasis_affineOpens (f.mem_preimage.2 hyU)
-  let W : S.Opens := ⟨f '' V, f.isOpenMap _ V.isOpen⟩
-  have hVW : V ≤ f ⁻¹ᵁ W := fun v hv ↦ ⟨v, hv, rfl⟩
-  have hWU : W ≤ U := by
-    rintro _ ⟨v, hv, rfl⟩
-    exact hVU hv
-  let p := f.resLE W V hVW
-  have : IsAffine V := hV
-  have : IsAffine U := hU
-  have : QuasiCompact (p ≫ S.homOfLE hWU) := by
-    rw [Scheme.Hom.resLE_map]
-    infer_instance
-  refine ⟨W, V, p, ⟨y, hyV, rfl⟩, ⟨fun w ↦ ?_⟩, inferInstance,
-    QuasiCompact.of_comp p (S.homOfLE hWU), inferInstance,
+  let W : S.Opens := ⟨Set.range f, f.isOpenMap.isOpen_range⟩
+  let p := f.resLE W (f ⁻¹ᵁ W) le_rfl
+  refine ⟨W, f ⁻¹ᵁ W, p, ⟨y, rfl⟩, ⟨fun w ↦ ?_⟩, inferInstance, inferInstance,
     ⟨P.sheaf.obj.map
-      (Over.homMk (Scheme.Opens.ι V) (by simp [p]) : Over.mk (p ≫ W.ι) ⟶ Over.mk f).op ξ⟩⟩
-  -- A point of `W` is the image `f v` of a point `v` of `V`.
-  obtain ⟨v, hv, hvw⟩ := w.property
-  obtain ⟨v, rfl⟩ : v ∈ Set.range (Scheme.Opens.ι V) := by rwa [Scheme.Opens.range_ι]
+      (Over.homMk (f ⁻¹ᵁ W).ι (by simp [p]) : Over.mk (p ≫ W.ι) ⟶ Over.mk f).op ξ⟩⟩
+  -- A point of `W` is the image `f v` of a point `v` of `Y`, which lies over `W`.
+  obtain ⟨v, hv⟩ := w.property
+  obtain ⟨v, rfl⟩ : v ∈ Set.range (f ⁻¹ᵁ W).ι := by
+    rw [Scheme.Opens.range_ι]
+    exact ⟨v, rfl⟩
   refine ⟨v, W.ι.isOpenEmbedding.injective ?_⟩
   rw [← Scheme.Hom.comp_apply p W.ι, Scheme.Hom.resLE_comp_ι, Scheme.Hom.comp_apply]
-  exact hvw
+  exact hv
 
 /-- **Fppf forms of affine schemes are representable.** Let `P` be a `𝒢`-torsor, and let `F` be
 a sheaf on the big fppf site of `S` which, over every scheme `T` over `S` over which `P` has
@@ -202,10 +187,10 @@ theorem exists_isAffineHom_nonempty_representableBy_of_iso (P : Torsor 𝒢)
     (hF : ∀ ⦃T : Over S⦄, ((Over.map T.hom).op ⋙ P.sheaf.obj).sections →
       Nonempty ((Over.map T.hom).op ⋙ F.obj ≅ (Over.map T.hom).op ⋙ F₀)) :
     ∃ X₀ : Over S, IsAffineHom X₀.hom ∧ Nonempty (F.obj.RepresentableBy X₀) := by
-  -- Around every point of `S`, `P` has a section over a single surjective, flat, quasi-compact
-  -- morphism of finite presentation to an open neighbourhood `W`, so the restriction of `F` to
-  -- schemes over `W` is represented by a scheme affine over `W`; these schemes glue.
-  choose W V p hW _ _ _ _ ξ using exists_open_section P
+  -- Around every point of `S`, `P` has a section over a single surjective, flat morphism locally of
+  -- finite presentation to an open neighbourhood `W`, so the restriction of `F` to schemes over `W`
+  -- is represented by a scheme affine over `W`; these schemes glue.
+  choose W V p hW _ _ _ ξ using exists_open_section P
   choose Y hY e using fun s ↦
     P.exists_isAffineHom_nonempty_representableBy_overMap F eX hF (W s).ι (p s) (ξ s).some
   have hF : Presieve.IsSheaf (Scheme.zariskiTopology.over S) F.obj :=

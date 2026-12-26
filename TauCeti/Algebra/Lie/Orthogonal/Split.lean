@@ -43,6 +43,7 @@ therefore the image of a skew-symmetric matrix on the indices `f l` under the em
 
 ## Main results
 
+* `LieAlgebra.Orthogonal.finrank_splitCartanSubmodule`: `𝔞` has dimension `p`.
 * `LieAlgebra.Orthogonal.splitCartanSubmodule_le_cartanP`: `𝔞 ⊆ 𝔭`.
 * `LieAlgebra.Orthogonal.restrictedRootSpace_zero_splitCartanSubmodule`: `𝔤_0 = 𝔞`.
 * `LieAlgebra.Orthogonal.isMaximalAbelianInP_splitCartanSubmodule`: `𝔞` is maximal abelian in `𝔭`
@@ -138,6 +139,15 @@ theorem coe_sum_smul_splitCartanElement_apply_inl_inr (c : p → ℝ) (i : p) (j
     Matrix.smul_apply, coe_splitCartanElement_apply, smul_eq_mul]
   rw [Finset.sum_eq_single i (fun k _ hk ↦ by simp [Ne.symm hk]) (by simp)]
   simp
+
+/-- The `H_i` are linearly independent. -/
+theorem linearIndependent_splitCartanElement : LinearIndependent ℝ (splitCartanElement e) :=
+  Fintype.linearIndependent_iff.mpr fun c hc i ↦ by
+    simpa [hc] using (coe_sum_smul_splitCartanElement_apply_inl_inr e c i (e i)).symm
+
+/-- `𝔞` has dimension `p`. -/
+theorem finrank_splitCartanSubmodule : finrank ℝ (splitCartanSubmodule e) = Fintype.card p :=
+  finrank_span_eq_card (linearIndependent_splitCartanElement e)
 
 /-- `𝔞` lies in the `-1`-eigenspace `𝔭` of `θ X = -Xᵀ`: the `H_i` are symmetric. -/
 theorem splitCartanSubmodule_le_cartanP :

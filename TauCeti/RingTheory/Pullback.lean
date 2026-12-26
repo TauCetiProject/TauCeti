@@ -36,6 +36,8 @@ ideal of `A₁`. When `f` is surjective, so is `pullbackSnd f g` (Mathlib's
   cospans.
 * `RingHom.pullbackComm`: `R ×_T S ≃+* S ×_T R`, swapping the factors.
 * `RingHom.pullbackEquivProdOfSubsingleton`: over the zero ring, `R ×_T S` is `R × S`.
+* `RingHom.pullbackProdMapEquiv`: the fibre product of a product of two cospans is the product of
+  their fibre products.
 * `RingHom.pullbackFstEquiv`, `RingHom.pullbackSndEquiv`: a fibre product along a bijective leg
   is the other factor.
 * `RingHom.kerPullbackSndEquiv`, `RingHom.kerPullbackFstEquiv`: the first projection maps the
@@ -47,6 +49,9 @@ ideal of `A₁`. When `f` is surjective, so is `pullbackSnd f g` (Mathlib's
 
 * `RingHom.pullback_hom_ext`: homomorphisms into `R ×_T S` agreeing after both projections are
   equal.
+* `RingHom.pullbackLift_bijective_iff`: a commutative square whose component `φ₂ : D → S` is
+  surjective is a fibre product exactly when `φ₁ : D → R` maps `ker φ₂` isomorphically onto
+  `ker f`.
 * `RingHom.injective_pullbackFst_of_injective`: if `g` is injective then so is the first
   projection.
 * `RingHom.map_pullbackFst_ker_pullbackSnd_eq`: the first projection maps `ker (pullbackSnd)`
@@ -126,6 +131,56 @@ theorem pullbackLift_comp {V : Type*} [NonAssocSemiring V] (φ₁ : U →+* R) (
     (f.pullbackLift g φ₁ φ₂ h).comp ψ =
       f.pullbackLift g (φ₁.comp ψ) (φ₂.comp ψ) (by rw [← comp_assoc, h, comp_assoc]) :=
   (rfl)
+
+/-! ### When the comparison map is bijective -/
+
+section Comparison
+
+section Semiring
+
+variable {D : Type*} [Semiring D] {φ₁ : D →+* R} {φ₂ : D →+* S} (h : f.comp φ₁ = g.comp φ₂)
+
+/-- The kernel of the map into the fibre product is the intersection of the kernels of its two
+components. -/
+@[simp]
+theorem ker_pullbackLift : ker (f.pullbackLift g φ₁ φ₂ h) = ker φ₁ ⊓ ker φ₂ := by
+  ext x
+  simp [mem_ker, Subtype.ext_iff, Prod.ext_iff]
+
+/-- If the component `φ₂ : D →+* S` is surjective, the map `D →+* R ×_T S` is surjective exactly
+when every element of `ker f` is the image under `φ₁` of an element of `ker φ₂`. -/
+theorem pullbackLift_surjective_iff (hφ₂ : Function.Surjective φ₂) :
+    Function.Surjective (f.pullbackLift g φ₁ φ₂ h) ↔ (ker f : Set R) ⊆ φ₁ '' ker φ₂ := by
+  refine ⟨fun hs r hr ↦ ?_, fun hs ⟨⟨r, s⟩, hrs⟩ ↦ ?_⟩
+  · obtain ⟨d, hd⟩ := hs ⟨(r, 0), by simpa [mem_ker] using hr⟩
+    simp only [Subtype.ext_iff, coe_pullbackLift_apply, Prod.ext_iff] at hd
+    exact ⟨d, hd.2, hd.1⟩
+  · obtain ⟨d, rfl⟩ := hφ₂ s
+    have hr : f r = f (φ₁ d) := (mem_pullback.mp hrs).trans (DFunLike.congr_fun h d).symm
+    obtain ⟨e, he, hre⟩ := hs <| show r - φ₁ d ∈ ker f by
+      rw [mem_ker, sub_eq_add_neg, map_add, hr, ← map_add, add_neg_cancel, map_zero]
+    exact ⟨d + e, Subtype.ext <| Prod.ext (by simp [hre]) (by simp [mem_ker.mp he])⟩
+
+end Semiring
+
+variable {D : Type*} [Ring D] {φ₁ : D →+* R} {φ₂ : D →+* S} (h : f.comp φ₁ = g.comp φ₂)
+
+/-- The map into the fibre product is injective exactly when the kernels of its two components
+meet in zero. -/
+theorem pullbackLift_injective_iff :
+    Function.Injective (f.pullbackLift g φ₁ φ₂ h) ↔ ker φ₁ ⊓ ker φ₂ = ⊥ := by
+  rw [injective_iff_ker_eq_bot, ker_pullbackLift]
+
+/-- If the component `φ₂ : D →+* S` is surjective, the map `D →+* R ×_T S` is bijective exactly
+when `ker φ₁ ⊓ ker φ₂ = ⊥` and every element of `ker f` is the image under `φ₁` of an element of
+`ker φ₂`: that is, `φ₁` maps the ideal `ker φ₂` of `D` isomorphically onto the ideal `ker f` of
+`R`. -/
+theorem pullbackLift_bijective_iff (hφ₂ : Function.Surjective φ₂) :
+    Function.Bijective (f.pullbackLift g φ₁ φ₂ h) ↔
+      ker φ₁ ⊓ ker φ₂ = ⊥ ∧ (ker f : Set R) ⊆ φ₁ '' ker φ₂ := by
+  rw [Function.Bijective, pullbackLift_injective_iff, pullbackLift_surjective_iff h hφ₂]
+
+end Comparison
 
 variable (f g U) in
 /-- The **universal property of the fibre product**: ring homomorphisms `U →+* R ×_T S`
@@ -261,6 +316,63 @@ theorem pullbackEquivProdOfSubsingleton_apply [Subsingleton T] (x : f.pullback g
 theorem coe_pullbackEquivProdOfSubsingleton_symm_apply [Subsingleton T] (x : R × S) :
     ((pullbackEquivProdOfSubsingleton f g).symm x : R × S) = x :=
   (rfl)
+
+section ProdMap
+
+variable {R' S' T' : Type*} [Ring R'] [Ring S'] [Semiring T'] (f' : R' →+* T') (g' : S' →+* T')
+
+/-- **Fibre products commute with binary products.** The fibre product of the product cospan
+`R × R' →+* T × T' ←+* S × S'` is the product of the fibre products `R ×_T S` and `R' ×_{T'} S'`,
+through `((r, r'), (s, s')) ↦ ((r, s), (r', s'))`. -/
+def pullbackProdMapEquiv :
+    (f.prodMap f').pullback (g.prodMap g') ≃+* f.pullback g × f'.pullback g' :=
+  RingEquiv.ofRingHom
+    (((f.prodMap f').pullbackMap (g.prodMap g') f g (fst R R') (fst S S') (fst T T') rfl rfl).prod
+      ((f.prodMap f').pullbackMap (g.prodMap g') f' g' (snd R R') (snd S S') (snd T T') rfl rfl))
+    ((f.prodMap f').pullbackLift (g.prodMap g')
+      ((f.pullbackFst g).prodMap (f'.pullbackFst g'))
+      ((f.pullbackSnd g).prodMap (f'.pullbackSnd g')) <| RingHom.ext fun x ↦
+        Prod.ext (f.pullback_comm_sq_apply g x.1) (f'.pullback_comm_sq_apply g' x.2)) rfl rfl
+
+/-- The first component of `RingHom.pullbackProdMapEquiv` is the map of fibre products induced by
+the first projections. -/
+@[simp]
+theorem fst_comp_pullbackProdMapEquiv :
+    (fst (f.pullback g) (f'.pullback g')).comp
+        (pullbackProdMapEquiv f g f' g' : _ →+* f.pullback g × f'.pullback g') =
+      (f.prodMap f').pullbackMap (g.prodMap g') f g (fst R R') (fst S S') (fst T T')
+        (RingHom.ext fun _ ↦ rfl) (RingHom.ext fun _ ↦ rfl) :=
+  (rfl)
+
+/-- The second component of `RingHom.pullbackProdMapEquiv` is the map of fibre products induced by
+the second projections. -/
+@[simp]
+theorem snd_comp_pullbackProdMapEquiv :
+    (snd (f.pullback g) (f'.pullback g')).comp
+        (pullbackProdMapEquiv f g f' g' : _ →+* f.pullback g × f'.pullback g') =
+      (f.prodMap f').pullbackMap (g.prodMap g') f' g' (snd R R') (snd S S') (snd T T')
+        (RingHom.ext fun _ ↦ rfl) (RingHom.ext fun _ ↦ rfl) :=
+  (rfl)
+
+@[simp]
+theorem coe_pullbackProdMapEquiv_apply_fst (x : (f.prodMap f').pullback (g.prodMap g')) :
+    ((pullbackProdMapEquiv f g f' g' x).1 : R × S) =
+      ((x : (R × R') × (S × S')).1.1, (x : (R × R') × (S × S')).2.1) :=
+  (rfl)
+
+@[simp]
+theorem coe_pullbackProdMapEquiv_apply_snd (x : (f.prodMap f').pullback (g.prodMap g')) :
+    ((pullbackProdMapEquiv f g f' g' x).2 : R' × S') =
+      ((x : (R × R') × (S × S')).1.2, (x : (R × R') × (S × S')).2.2) :=
+  (rfl)
+
+@[simp]
+theorem coe_pullbackProdMapEquiv_symm_apply (y : f.pullback g × f'.pullback g') :
+    ((pullbackProdMapEquiv f g f' g').symm y : (R × R') × (S × S')) =
+      (((y.1 : R × S).1, (y.2 : R' × S').1), ((y.1 : R × S).2, (y.2 : R' × S').2)) :=
+  (rfl)
+
+end ProdMap
 
 variable {f g}
 

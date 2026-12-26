@@ -46,7 +46,8 @@ degree of `p`: the reversal is `p` read in the reciprocal coordinate. Conversely
 
 The file also records how reversal interacts with products of monic polynomials and with the
 binomials `X ^ n - C a`, which together compute the reverse of a characteristic polynomial that
-factors into such binomials, and that reflection at a sum of degree bounds is multiplicative on
+factors into such binomials, that reflection at a fixed bound commutes with finite sums
+(`Polynomial.reflect_sum`), and that reflection at a sum of degree bounds is multiplicative on
 finite products (`Polynomial.reflect_prod`) and, over a semiring without zero divisors, so is
 reversal (`Polynomial.reverse_prod_of_domain`); these compute the reflection or reversal of a
 determinant of polynomials term by term. The reverse of a scalar multiple of a product of linear
@@ -65,7 +66,8 @@ it commutes with reversal (`Polynomial.reverse_map_of_natDegree_eq`,
 `Polynomial.reverse_map_of_leadingCoeff_ne_zero`); reversal also commutes with any coefficient map
 when `p.leadingCoeff` is a unit (`Polynomial.reverse_map_of_isUnit_leadingCoeff`). The reverse of
 `(X - C a) ^ n` is `(1 - C a * X) ^ n`, and over a nontrivial ring its factor `1 - X` (for `a = 1`)
-is nonzero.
+is nonzero. Conversely the reflection of `(1 - C a * X) ^ n` at the degree bound `n` is
+`(X - C a) ^ n` (`Polynomial.reflect_one_sub_C_mul_X_pow`).
 
 A monic polynomial over a ring without zero divisors is reciprocal up to sign, `p.reverse = ±p`,
 exactly when `p.reverse = C (p.coeff 0) * p` (`Polynomial.Monic.reverse_eq_C_coeff_zero_mul_iff`);
@@ -91,6 +93,8 @@ with a coefficient map that keeps the leading and trailing coefficients
 nonzero root `α` to `c / α`, keeping its multiplicity
 (`Polynomial.rootMultiplicity_scaleRoots_reverse`); when `p.coeff 0 ≠ 0` this holds at every
 point, including `0` (`Polynomial.rootMultiplicity_scaleRoots_reverse_of_coeff_zero_ne_zero`).
+Likewise, over a field with `p.coeff 0 ≠ 0`, the root multiset of the reversal is the image of that
+of `p` under inversion (`Polynomial.roots_reverse`).
 
 Over a field, reversal and reflection at a bound on the degree preserve splitting
 (`Polynomial.Splits.reverse`, `Polynomial.Splits.reflect`).
@@ -207,6 +211,12 @@ theorem reflect_pow [Semiring R] (p : R[X]) {N : ℕ} (hN : p.natDegree ≤ N) (
   | succ k ih =>
     rw [pow_succ, Nat.succ_mul, reflect_mul _ _ (natDegree_pow_le_of_le k hN) hN,
       ih, pow_succ]
+
+/-- Reflection at a fixed bound commutes with finite sums. -/
+theorem reflect_sum [Semiring R] {ι : Type*} (s : Finset ι) (f : ι → R[X]) (N : ℕ) :
+    (∑ i ∈ s, f i).reflect N = ∑ i ∈ s, (f i).reflect N := by
+  ext k
+  simp only [coeff_reflect, finsetSum_coeff]
 
 /-- Reflection of a finite product, at the sum of degree bounds for its factors, is the product
 of the reflections of the factors at their bounds. -/
@@ -455,6 +465,23 @@ theorem rootMultiplicity_reverse [Field R] (p : R[X]) {a : R} (ha : a ≠ 0) :
   simpa only [Units.val_inv_eq_inv_val, Units.val_mk0, reverse] using
     p.rootMultiplicity_reflect le_rfl (Units.mk0 a ha)
 
+/-- Over a field, if `p.coeff 0 ≠ 0` the roots of the reversal of `p` are the inverses of the roots
+of `p`, with multiplicity. Without the hypothesis the root `0` of `p` would be lost: `X.reverse = 1`
+has no roots. -/
+theorem roots_reverse [Field R] {p : R[X]} (h0 : p.coeff 0 ≠ 0) :
+    p.reverse.roots = p.roots.map (·⁻¹) := by
+  classical
+  have hp : p ≠ 0 := fun h ↦ h0 (by rw [h, coeff_zero])
+  ext a
+  conv_rhs => rw [← inv_inv a]
+  rw [Multiset.count_map_eq_count' _ _ inv_injective, count_roots, count_roots]
+  rcases eq_or_ne a 0 with rfl | ha
+  · rw [inv_zero, rootMultiplicity_eq_zero, rootMultiplicity_eq_zero]
+    · rwa [IsRoot.def, ← coeff_zero_eq_eval_zero]
+    · rw [IsRoot.def, ← coeff_zero_eq_eval_zero, coeff_zero_reverse]
+      exact leadingCoeff_ne_zero.2 hp
+  · rw [← rootMultiplicity_reverse p (inv_ne_zero ha), inv_inv]
+
 /-- If `p.coeff 0 ≠ 0`, rescaling the roots of the reversal of `p` by `c` gives the reflection of
 `p(c X)` at the degree of `p`: both have `X ^ k`-coefficient `p.coeff (d - k) * c ^ (d - k)`. -/
 theorem scaleRoots_reverse_eq_reflect_comp_C_mul_X [Semiring R] (p : R[X]) (c : R)
@@ -559,6 +586,15 @@ theorem reverse_X_sub_C_pow [CommRing R] (a : R) (n : ℕ) :
   have h' := reverse_multiset_prod_of_monic (s := Multiset.replicate n (X - C a))
     fun p hp ↦ Multiset.eq_of_mem_replicate hp ▸ monic_X_sub_C a
   rwa [Multiset.prod_replicate, Multiset.map_replicate, h, Multiset.prod_replicate] at h'
+
+/-- The reflection of `(1 - C a * X) ^ n` at the degree bound `n` is `(X - C a) ^ n`. -/
+@[simp]
+theorem reflect_one_sub_C_mul_X_pow [Ring R] (a : R) (n : ℕ) :
+    ((1 - C a * X) ^ n).reflect n = (X - C a) ^ n := by
+  have h : (1 - C a * X).natDegree ≤ 1 :=
+    natDegree_sub_le_of_le (natDegree_one.trans_le zero_le_one)
+      ((natDegree_C_mul_le a X).trans natDegree_X_le)
+  simpa [reflect_one] using reflect_pow _ h n
 
 /-- The reverse of `(X - 1) ^ n` is `(1 - X) ^ n`. This is the form `reverse_X_sub_C_pow` takes
 after `C 1` simplifies to `1`, as in `LinearMap.charpoly_one`. -/

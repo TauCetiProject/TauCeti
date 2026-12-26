@@ -8,10 +8,12 @@ module
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 public import Mathlib.MeasureTheory.Constructions.UnitInterval
 public import Mathlib.Topology.UnitInterval
+public import TauCeti.Topology.ContinuousMap.Interpolate
 public import TauCeti.Topology.ContinuousMap.Minimizers
 import Mathlib.Topology.Algebra.Order.Floor
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import Mathlib.Topology.Maps.Proper.Basic
+import TauCeti.Topology.UnitInterval
 
 /-!
 # The continuous Vervaat transform
@@ -39,6 +41,8 @@ namespace `ContinuousMap`, so that they can be used with dot notation (`g.vervaa
 * `ContinuousMap.vervaat_nonneg`, `ContinuousMap.vervaat_apply_zero`,
   `ContinuousMap.vervaat_apply_one`, `ContinuousMap.vervaat_nonneg_zero_one`: the Vervaat transform
   is a nonnegative path vanishing at `0` and `1`.
+* `TauCeti.vervaat_pos_of_unique_min`: the Vervaat transform is positive on `(0, 1)` when the
+  drift-corrected path attains its minimum over `[0, 1)` at a single time.
 * `TauCeti.measurable_firstArgmin`, `TauCeti.measurable_vervaat`: the first minimum time and the
   Vervaat transform are Borel measurable on all of `C(I, ℝ)`.
 * `TauCeti.tendsto_cyclicShift_vervaat`, `TauCeti.continuousAt_vervaat_of_unique_min`: the
@@ -47,6 +51,10 @@ namespace `ContinuousMap`, so that they can be used with dot notation (`g.vervaa
   minimum times of the drift-corrected paths converge to `vervaat g`.
 * `TauCeti.continuousAt_vervaat`: the case of a path `g` with `g 0 = g 1`, which is its own
   drift-corrected path.
+* `TauCeti.driftCorrected_interpolate`, `TauCeti.natCast_mul_firstArgmin_interpolate`,
+  `TauCeti.cyclicShift_interpolate`, `TauCeti.vervaat_interpolate`: for the linear interpolation
+  of a finite sequence, the drift correction, the first minimum time, the cyclic shift by a grid
+  point and the Vervaat transform are computed on the sequence.
 
 The set of pairs `(f, s)` such that `s` is a minimum time of `f` is closed in `C(I, ℝ) × I`
 (`TauCeti.isClosed_setOf_forall_le`), and its projections to `C(I, ℝ)` along the compact
@@ -151,6 +159,10 @@ theorem apply_firstArgmin_le (f : C(I, ℝ)) (t : I) : f (firstArgmin f) ≤ f t
   exact f.continuous.isClosed_setOf_forall_apply_le.csInf_mem ⟨s, fun t ↦ hs (mem_univ t)⟩
     (OrderBot.bddBelow _) t
 
+/-- The value at the first minimum time is the infimum of the path. -/
+theorem apply_firstArgmin_eq_iInf (f : C(I, ℝ)) : f (firstArgmin f) = ⨅ t, f t :=
+  (IsLeast.csInf_eq ⟨mem_range_self _, forall_mem_range.2 f.apply_firstArgmin_le⟩).symm
+
 end ContinuousMap
 
 namespace TauCeti
@@ -164,6 +176,14 @@ theorem firstArgmin_le_iff {f : C(I, ℝ)} {r : I} :
     firstArgmin f ≤ r ↔ ∃ s ≤ r, ∀ t, f s ≤ f t :=
   ⟨fun h ↦ ⟨firstArgmin f, h, apply_firstArgmin_le f⟩,
     fun ⟨_, hr, hs⟩ ↦ (firstArgmin_le hs).trans hr⟩
+
+/-- The first minimum time of a path which does not end below its starting value is before `1`. The
+hypothesis is needed: the first minimum time of `t ↦ -t` is `1`. -/
+theorem firstArgmin_lt_one {f : C(I, ℝ)} (h : f 0 ≤ f 1) : firstArgmin f < 1 := by
+  refine lt_of_le_of_ne le_one' fun h1 ↦ zero_ne_one (α := I) ?_
+  have h0 : firstArgmin f ≤ 0 :=
+    firstArgmin_le fun t ↦ h.trans (h1 ▸ apply_firstArgmin_le f t)
+  exact (h1 ▸ h0).antisymm' nonneg'
 
 /-- The first minimum time is a Borel function of the path: `firstArgmin f ≤ r` exactly when `f`
 has a minimum time in `[0, r]`, and the set of such paths is closed. -/
@@ -184,6 +204,10 @@ end TauCeti
 /-! ### The cyclic shift and the Vervaat transform -/
 
 namespace ContinuousMap
+
+/-- The first minimum time of the drift-corrected path is before `1`. -/
+theorem firstArgmin_driftCorrected_lt_one (g : C(I, ℝ)) : firstArgmin (driftCorrected g) < 1 :=
+  firstArgmin_lt_one (driftCorrected_apply_one_eq_apply_zero g).ge
 
 /-- The values of the cyclic shift of `g` by `u`. -/
 def cyclicShiftFun (g : C(I, ℝ)) (u t : I) : ℝ :=
@@ -354,6 +378,30 @@ theorem tendsto_cyclicShift_vervaat {g : C(I, ℝ)}
     nhdsSet_singleton] at hΨ
   exact hΨ.comp (hh.prodMk hu')
 
+/-- If the drift-corrected path of `g` attains its minimum over `[0, 1)` at a single time, then the
+Vervaat transform of `g` is positive on `(0, 1)`. -/
+theorem vervaat_pos_of_unique_min {g : C(I, ℝ)}
+    (hmin : {s : I | (s : ℝ) < 1 ∧
+      ∀ t, driftCorrected g s ≤ driftCorrected g t}.Subsingleton) {t : I} (h0 : 0 < t)
+    (h1 : t < 1) : 0 < vervaat g t := by
+  have hu1 : (firstArgmin (driftCorrected g) : ℝ) < 1 :=
+    coe_lt_one.2 (firstArgmin_driftCorrected_lt_one g)
+  have hle := apply_firstArgmin_le (driftCorrected g)
+  have hne (x : I) (hx : (x : ℝ) < 1) (hxu : x ≠ firstArgmin (driftCorrected g)) :
+      driftCorrected g (firstArgmin (driftCorrected g)) < driftCorrected g x :=
+    (hle x).lt_of_ne fun h ↦ hxu (hmin ⟨hx, fun t ↦ h ▸ hle t⟩ ⟨hu1, hle⟩)
+  have h0' : (0 : ℝ) < t := coe_pos.2 h0
+  have h1' : (t : ℝ) < 1 := coe_lt_one.2 h1
+  rw [vervaat_def]
+  rcases lt_or_ge ((firstArgmin (driftCorrected g) : ℝ) + t) 1 with h | h
+  · rw [cyclicShift_apply_of_add_le_one g h.le, sub_pos]
+    exact hne _ h (by simp [Subtype.ext_iff, h0'.ne'])
+  · rw [cyclicShift_apply_of_one_le_add g h, sub_pos]
+    exact hne _ (by simp only; linarith) fun h ↦ by
+      have := congrArg Subtype.val h
+      simp only at this
+      linarith
+
 /-- **Continuity of the Vervaat transform at paths whose drift-corrected path has a unique
 minimum**: at every path `g` whose drift-corrected path attains its minimum over `[0, 1)` at a
 single time. -/
@@ -370,5 +418,124 @@ theorem continuousAt_vervaat {g : C(I, ℝ)} (hg : g 0 = g 1)
     (hmin : {s : I | (s : ℝ) < 1 ∧ ∀ t, g s ≤ g t}.Subsingleton) : ContinuousAt vervaat g :=
   continuousAt_vervaat_of_unique_min <| by
     rwa [driftCorrected_eq_self_of_apply_zero_eq_apply_one hg]
+
+/-! ### Interpolated paths -/
+
+/-- The drift-corrected path of the interpolation of `f 0, …, f n` is the interpolation of the
+sequence `f` with its linear drift removed. -/
+theorem driftCorrected_interpolate (n : ℕ) (f : ℕ → ℝ) :
+    driftCorrected (interpolate n f) =
+      interpolate n fun k ↦ f k - (k : ℝ) / n * (f n - f 0) := by
+  ext s
+  rw [driftCorrected_apply, interpolate_apply_zero, interpolate_apply_one]
+  simp only [interpolate_apply_eq_linearInterpolate, linearInterpolate_def]
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  · push_cast
+    field_simp
+    ring
+
+/-- On each grid interval, the drift-corrected path of an interpolation is affine. -/
+private theorem driftCorrected_interpolate_apply_of_mem_Icc {n k : ℕ} (f : ℕ → ℝ) {s : I}
+    (hs : (n : ℝ) * s ∈ Icc (k : ℝ) (k + 1)) :
+    driftCorrected (interpolate n f) s =
+      f k + ((n : ℝ) * s - k) * (f (k + 1) - f k) - s * (f n - f 0) := by
+  rw [driftCorrected_apply, interpolate_apply_zero, interpolate_apply_one,
+    interpolate_apply_of_mem_Icc f hs]
+
+/-- If the first minimum of `f 0, …, f n` is `f m`, then the interpolation at speed `n` first
+attains its minimum at the grid point `m / n`, stated as `n * firstArgmin _ = m` (for `n = 0`,
+both sides are `0`). -/
+theorem natCast_mul_firstArgmin_interpolate {n m : ℕ} {f : ℕ → ℝ} (hm : m ≤ n)
+    (hlt : ∀ k < m, f m < f k) (hle : ∀ k, m ≤ k → k ≤ n → f m ≤ f k) :
+    (n : ℝ) * firstArgmin (interpolate n f) = m := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp [Nat.le_zero.1 hm]
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  let u : I := ⟨m / n, by positivity, (div_le_one hn').2 (by exact_mod_cast hm)⟩
+  have hu : (n : ℝ) * u = m := mul_div_cancel₀ _ hn'.ne'
+  have hfu : interpolate n f u = f m := interpolate_apply_of_mul_eq f hu
+  have hle' (k : ℕ) (hk : k ≤ n) : f m ≤ f k :=
+    (lt_or_ge k m).elim (fun h ↦ (hlt k h).le) fun h ↦ hle k h hk
+  have hmin (s : I) : f m ≤ interpolate n f s := by
+    simpa using ContinuousMap.le_def.1 (interpolate_mono hle') s
+  -- Before `u`, the interpolation is a barycentre of `f k > f m` and `f (k + 1) ≥ f m`, with a
+  -- positive weight on `f k`.
+  have hstrict (s : I) (hs : s < u) : f m < interpolate n f s := by
+    have hs' : (n : ℝ) * s < m := hu ▸ mul_lt_mul_of_pos_left hs hn'
+    obtain ⟨h₀, h₁⟩ := natCast_mul_mem_Ico_floor n s
+    rw [interpolate_apply_of_mem_Icc f ⟨h₀, h₁.le⟩]
+    have hk : ⌊(n : ℝ) * s⌋₊ < m := by exact_mod_cast h₀.trans_lt hs'
+    nlinarith [hlt _ hk, hle' _ (hk.trans_le hm)]
+  have : firstArgmin (interpolate n f) = u := by
+    refine le_antisymm (firstArgmin_le fun t ↦ hfu.trans_le (hmin t)) (not_lt.1 fun h ↦ ?_)
+    exact (hstrict _ h).not_ge (hfu ▸ apply_firstArgmin_le _ u)
+  rw [this, hu]
+
+/-- The cyclic shift by a grid point `u = m / n`, stated as `n * u = m` (for `n = 0`, every `u`,
+with `m = 0`), of the interpolation of `f 0, …, f n` is the drift-corrected path of the
+interpolation of the rotated sequence: this sequence starts at `0` and has the increments
+`f (m + 1) - f m, …, f n - f (n - 1), f 1 - f 0, …, f m - f (m - 1)`. -/
+theorem cyclicShift_interpolate {n m : ℕ} (f : ℕ → ℝ) {u : I} (hu : (n : ℝ) * u = m) :
+    cyclicShift (interpolate n f) u =
+      driftCorrected (interpolate n fun k ↦
+        (if m + k ≤ n then f (m + k) else f (m + k - n) + (f n - f 0)) - f m) := by
+  have hm : m ≤ n :=
+    Nat.cast_le.1 (hu.symm.trans_le (mul_le_of_le_one_right n.cast_nonneg (le_one u)))
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · ext s
+    simp [cyclicShift_apply]
+  set F : ℕ → ℝ := fun k ↦
+    (if m + k ≤ n then f (m + k) else f (m + k - n) + (f n - f 0)) - f m with hF
+  have hF₀ : F 0 = 0 := by simp [hF, hm]
+  -- From the wrap `m + k = n` on, where both branches agree, `F` is given by the second one.
+  have hF_wrap {k : ℕ} (hk : n ≤ m + k) : F k = f (m + k - n) + (f n - f 0) - f m := by
+    rcases hk.eq_or_lt with h | h
+    · simp [hF, ← h]
+    · simp [hF, h.not_ge]
+  have hFn : F n = f n - f 0 := by rw [hF_wrap (by omega), Nat.add_sub_cancel]; ring
+  ext s
+  obtain ⟨k, hs⟩ : ∃ k : ℕ, (n : ℝ) * s ∈ Icc (k : ℝ) (k + 1) :=
+    ⟨_, Ico_subset_Icc_self (natCast_mul_mem_Ico_floor n s)⟩
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  have hfu : driftCorrected (interpolate n f) u = f m - u * (f n - f 0) := by
+    simp [interpolate_apply_of_mul_eq f hu]
+  rw [driftCorrected_interpolate_apply_of_mem_Icc F hs, hF₀, hFn]
+  rcases lt_or_ge (m + k) n with hk | hk
+  · have hle : (u : ℝ) + s ≤ 1 := by
+      have : (m + k + 1 : ℝ) ≤ n := by exact_mod_cast hk
+      exact le_of_mul_le_mul_left (by linarith [hs.2]) hn'
+    have hF₁ : F k = f (m + k) - f m := by simp [hF, hk.le]
+    have hF₂ : F (k + 1) = f (m + k + 1) - f m := by simp [hF, ← add_assoc, Nat.succ_le_of_lt hk]
+    rw [cyclicShift_apply_of_add_le_one _ hle, hfu, hF₁, hF₂,
+      driftCorrected_interpolate_apply_of_mem_Icc (k := m + k)]
+    all_goals push_cast
+    · linear_combination (f (m + k + 1) - f (m + k)) * hu
+    · constructor <;> linarith [hs.1, hs.2]
+  · have hge : (n : ℝ) ≤ m + k := by exact_mod_cast hk
+    have hle : 1 ≤ (u : ℝ) + s := le_of_mul_le_mul_left (by linarith [hs.1]) hn'
+    have hcast : ((m + k - n : ℕ) : ℝ) = m + k - n := by push_cast [Nat.cast_sub hk]; ring
+    have hF₂ : F (k + 1) = f (m + k - n + 1) + (f n - f 0) - f m := by
+      rw [hF_wrap (by omega), ← add_assoc, Nat.sub_add_comm hk]
+    rw [cyclicShift_apply_of_one_le_add _ hle, hfu, hF_wrap hk, hF₂,
+      driftCorrected_interpolate_apply_of_mem_Icc (k := m + k - n)]
+    all_goals rw [hcast]
+    · linear_combination (f (m + k - n + 1) - f (m + k - n)) * hu
+    · constructor <;> linarith [hs.1, hs.2]
+
+/-- If the sequence `f 0, …, f n` with its linear drift removed has its first minimum at the index
+`m`, then the Vervaat transform of the interpolation of `f 0, …, f n` is the drift-corrected path of
+the interpolation of the sequence rotated by `m`. -/
+theorem vervaat_interpolate {n m : ℕ} {f : ℕ → ℝ} (hm : m ≤ n)
+    (hlt : ∀ k < m, f m - (m : ℝ) / n * (f n - f 0) < f k - (k : ℝ) / n * (f n - f 0))
+    (hle : ∀ k, m ≤ k → k ≤ n →
+      f m - (m : ℝ) / n * (f n - f 0) ≤ f k - (k : ℝ) / n * (f n - f 0)) :
+    vervaat (interpolate n f) =
+      driftCorrected (interpolate n fun k ↦
+        (if m + k ≤ n then f (m + k) else f (m + k - n) + (f n - f 0)) - f m) := by
+  rw [vervaat_def]
+  refine cyclicShift_interpolate f ?_
+  rw [driftCorrected_interpolate]
+  exact natCast_mul_firstArgmin_interpolate hm hlt hle
 
 end TauCeti

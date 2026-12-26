@@ -49,22 +49,23 @@ theorem homeomorphProd_symm_apply (x : N × G) :
     (homeomorphProd (φ := φ)).symm x = ⟨x.1, x.2⟩ := by
   ext <;> simp [homeomorphProd]
 
-/-- For the trivial action, the coordinate homeomorphism is a multiplicative equivalence. -/
-def continuousMulEquivProd : (N ⋊[(1 : G →* MulAut N)] G) ≃ₜ* N × G :=
-  ContinuousMulEquiv.mk' homeomorphProd (fun x y ↦ by
-    simpa only [homeomorphProd_apply, mulEquivProd_apply] using mulEquivProd.map_mul x y)
+/-- For the trivial action, the coordinate homeomorphism is a multiplicative equivalence. The action
+is given as `φ` with a proof of `φ = 1`, because it often has another form. -/
+def continuousMulEquivProd (hφ : φ = 1) : (N ⋊[φ] G) ≃ₜ* N × G :=
+  ContinuousMulEquiv.mk' homeomorphProd fun x y ↦ by
+    simp [hφ]
 
 /-- The continuous multiplicative equivalence for the trivial action projects to coordinates. -/
 @[simp]
-theorem continuousMulEquivProd_apply (x : N ⋊[(1 : G →* MulAut N)] G) :
-    continuousMulEquivProd x = (x.left, x.right) := by
+theorem continuousMulEquivProd_apply (hφ : φ = 1) (x : N ⋊[φ] G) :
+    continuousMulEquivProd hφ x = (x.left, x.right) := by
   rw [continuousMulEquivProd, ContinuousMulEquiv.coe_mk', homeomorphProd_apply]
 
 /-- The inverse continuous multiplicative equivalence for the trivial action forms the pair. -/
 @[simp]
-theorem continuousMulEquivProd_symm_apply (x : N × G) :
-    (continuousMulEquivProd (N := N) (G := G)).symm x = ⟨x.1, x.2⟩ := by
-  apply continuousMulEquivProd.injective
+theorem continuousMulEquivProd_symm_apply (hφ : φ = 1) (x : N × G) :
+    (continuousMulEquivProd hφ).symm x = ⟨x.1, x.2⟩ := by
+  apply (continuousMulEquivProd hφ).injective
   simp only [ContinuousMulEquiv.apply_symm_apply, continuousMulEquivProd_apply]
 
 /-- A map into a semidirect product is continuous exactly when both coordinates are. -/
@@ -175,6 +176,20 @@ theorem continuous_map {N' G' : Type*} [Group N'] [Group G']
     {h : ∀ g : G, fn.comp (φ g).toMonoidHom = (φ' (fg g)).toMonoidHom.comp fn}
     (hfn : Continuous fn) (hfg : Continuous fg) : Continuous (map fn fg h) :=
   (continuous_map_iff fn fg h).mpr ⟨hfn, hfg⟩
+
+/-- Compatible open quotient homomorphisms induce an open quotient map on semidirect products. -/
+theorem isOpenQuotientMap_map {N' G' : Type*} [Group N'] [Group G']
+    [TopologicalSpace N'] [TopologicalSpace G'] {φ' : G' →* MulAut N'}
+    {fn : N →* N'} {fg : G →* G'}
+    {h : ∀ g : G, fn.comp (φ g).toMonoidHom = (φ' (fg g)).toMonoidHom.comp fn}
+    (hfn : IsOpenQuotientMap fn) (hfg : IsOpenQuotientMap fg) :
+    IsOpenQuotientMap (map fn fg h) := by
+  rw [← homeomorphProd.comp_isOpenQuotientMap_iff]
+  have he : homeomorphProd ∘ map fn fg h = Prod.map fn fg ∘ homeomorphProd := by
+    funext x
+    simp
+  rw [he]
+  exact (hfn.prodMap hfg).comp homeomorphProd.isOpenQuotientMap
 
 /-- When multiplication in the target is continuous, a homomorphism defined by compatible
 maps out of a semidirect product is continuous exactly when both factor maps are continuous. -/

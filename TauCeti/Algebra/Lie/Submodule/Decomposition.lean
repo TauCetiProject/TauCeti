@@ -36,7 +36,8 @@ The decomposition is indexed by `Fin k` rather than by the set of atoms: a `Fin 
   finite-dimensional Lie module whose submodule lattice is complemented is the internal direct sum
   of finitely many irreducible Lie submodules.
 * `LieAlgebra.IsSemisimple.isInternal_atoms`: a semisimple Lie algebra is the internal direct sum
-  of its simple ideals.
+  of its simple ideals, which are finitely many when it is Noetherian
+  (`LieAlgebra.IsSemisimple.finite_atoms`).
 
 ## Applications
 
@@ -91,5 +92,11 @@ theorem IsSemisimple.isInternal_atoms [IsSemisimple R L] :
       ((sSupIndep_iff _).mp IsSemisimple.sSupIndep_isAtom))
     (LieSubmodule.iSup_toSubmodule_eq_top.mpr
       ((sSup_eq_iSup' _).symm.trans IsSemisimple.sSup_atoms_eq_top))
+
+/-- A Noetherian semisimple Lie algebra, for instance a finite-dimensional one, has finitely many
+simple ideals. -/
+instance IsSemisimple.finite_atoms [IsSemisimple R L] [IsNoetherian R L] :
+    Finite {I : LieIdeal R L // IsAtom I} :=
+  (WellFoundedGT.finite_of_sSupIndep IsSemisimple.sSupIndep_isAtom).to_subtype
 
 end LieAlgebra

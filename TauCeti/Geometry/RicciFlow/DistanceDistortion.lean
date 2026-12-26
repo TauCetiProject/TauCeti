@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Distance
 public import TauCeti.Geometry.RicciFlow.Equation
 import TauCeti.Analysis.Calculus.UpperSupport
 import TauCeti.Geometry.Manifold.Riemannian.Distance.Length
-import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing.Basic
 import TauCeti.Geometry.Manifold.Riemannian.IndexForm.RicciIntegral
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Distance
 import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Isometry

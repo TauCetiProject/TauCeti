@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane
+public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane.Basic
 public import TauCeti.Analysis.Calculus.FDeriv.WithLp
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 import Mathlib.Analysis.Calculus.Rademacher

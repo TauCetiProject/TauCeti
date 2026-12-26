@@ -6,8 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.NormalCrossings.Strict
+import Mathlib.AlgebraicGeometry.Artinian
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
+import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.RingTheory.KrullDimension.FiniteType
+import TauCeti.Topology.KrullDimension.Basic
+import TauCeti.Topology.Sober
 
 /-!
 # Strict normal crossings supports
@@ -23,8 +28,17 @@ without fixing a scheme structure or a decomposition into components.
 A nonempty strict normal crossings support has pure codimension one: its maximal points, the
 generic points of its irreducible components, have coheight one. So the origin of the affine plane
 is not a strict normal crossings support, although it lies on the strict normal crossings divisor
-`V(xy)`. Strict normal crossings divisors, and hence their supports, restrict to open subschemes
+`V(xy)`. In particular a strict normal crossings support contains no generic point of an
+irreducible component, so it is nowhere dense. Strict normal crossings divisors, and hence their
+supports, restrict to open subschemes
 (`AlgebraicGeometry.Scheme.IdealSheafData.IsStrictNormalCrossings.comap`).
+
+Conversely, a closed subset of a locally Noetherian scheme all of whose points have codimension one
+and regular local rings is a strict normal crossings support: with its reduced structure it is a
+divisor whose local rings are fields. On a locally Noetherian scheme of dimension at most one the
+points outside the generic points of the components are exactly the points of codimension one, so
+there the strict normal crossings supports are exactly the closed nowhere dense subsets along which
+the scheme is regular. This is the boundary condition in the resolution of one-dimensional schemes.
 
 ## Main definitions
 
@@ -38,6 +52,14 @@ is not a strict normal crossings support, although it lies on the strict normal 
   strict normal crossings supports.
 * `AlgebraicGeometry.Scheme.IsSNCSupport.coheight_eq_one_of_isGenericPoint`: every irreducible
   component of a strict normal crossings support has codimension one.
+* `AlgebraicGeometry.Scheme.IsSNCSupport.disjoint_genericPoints` and
+  `AlgebraicGeometry.Scheme.IsSNCSupport.isNowhereDense`: a strict normal crossings support
+  contains no generic point of an irreducible component, and is nowhere dense.
+* `AlgebraicGeometry.Scheme.isSNCSupport_of_forall_coheight_eq_one`: a closed set of codimension-one
+  points with regular local rings is a strict normal crossings support.
+* `AlgebraicGeometry.Scheme.isSNCSupport_iff_of_topologicalKrullDim_le_one`: in dimension at most
+  one, the strict normal crossings supports are the closed nowhere dense subsets along which the
+  scheme is regular.
 
 ## References
 
@@ -141,7 +163,72 @@ theorem coheight_eq_one_of_isGenericPoint (hZ : X.IsSNCSupport Z) {T : Set X}
   exact specializes_iff_mem_closure.mpr
     (hη.def ▸ hT.2 ⟨isIrreducible_singleton.closure, hsub⟩ hTz (subset_closure rfl))
 
+/-- **A strict normal crossings support contains no generic point of an irreducible component.**
+Its maximal points have codimension one, while the generic points of the irreducible components
+have codimension zero. -/
+theorem disjoint_genericPoints (hZ : X.IsSNCSupport Z) : Disjoint Z (genericPoints X) := by
+  refine Set.disjoint_left.mpr fun z hz hgen ↦ ?_
+  have hmax : IsMax z := TauCeti.isMax_iff_mem_genericPoints.mpr hgen
+  have h := hZ.coheight_eq_one_of_maximal ⟨hz, fun _ _ hzy ↦ hmax hzy⟩
+  rw [coheight_eq_zero.mpr hmax] at h
+  exact zero_ne_one h
+
+/-- **A strict normal crossings support is nowhere dense**: a nonempty open subset of it would
+contain the generic point of an irreducible component. -/
+theorem isNowhereDense (hZ : X.IsSNCSupport Z) : IsNowhereDense Z := by
+  rw [hZ.isClosed.isNowhereDense_iff, ← Set.not_nonempty_iff_eq_empty]
+  intro h
+  obtain ⟨z, hzZ, hzg⟩ := (dense_iff_closure_eq.mpr genericPoints.closure).inter_open_nonempty
+    _ isOpen_interior h
+  exact Set.disjoint_left.mp hZ.disjoint_genericPoints (interior_subset hzZ) hzg
+
 end IsSNCSupport
+
+/-- **Codimension-one points with regular local rings form a strict normal crossings support.**
+Let `Z` be a closed subset of a locally Noetherian scheme `X` all of whose points have codimension
+one, and suppose that `X` is regular at each point of `Z`. Then `Z` is a strict normal crossings
+support: with its reduced structure it is a regular divisor, since no point of `Z` generizes
+another and so its local rings are fields. -/
+theorem isSNCSupport_of_forall_coheight_eq_one [IsLocallyNoetherian X] {Z : Set X}
+    (hZ : IsClosed Z) (hcoh : ∀ z ∈ Z, coheight z = 1)
+    (hreg : ∀ z ∈ Z, IsRegularLocalRing (X.presheaf.stalk z)) : X.IsSNCSupport Z := by
+  let D := IdealSheafData.vanishingIdeal ⟨Z, hZ⟩
+  have hD : (D.support : Set X) = Z := IdealSheafData.coe_support_vanishingIdeal _
+  have hmem (y : D.subscheme) : D.subschemeι y ∈ Z := by
+    rw [← hD, ← IdealSheafData.range_subschemeι]
+    exact ⟨y, rfl⟩
+  -- No point of `Z` has a proper generization in `Z`, so every point of the reduced subscheme on
+  -- `Z` has coheight zero.
+  have hcoh₀ (y : D.subscheme) : coheight y = 0 := by
+    refine coheight_eq_zero.mpr fun y' hyy' ↦ ?_
+    have hle : D.subschemeι y ≤ D.subschemeι y' :=
+      (Scheme.le_iff_specializes.mp hyy').map D.subschemeι.continuous
+    by_cases h : D.subschemeι y' ≤ D.subschemeι y
+    · exact (D.subschemeι.isEmbedding.injective
+        ((Scheme.le_iff_specializes.mp h).antisymm (Scheme.le_iff_specializes.mp hle)).eq).ge
+    · have := coheight_strictAnti (lt_of_le_not_ge hle h) (by simp [hcoh _ (hmem y')])
+      simp [hcoh _ (hmem y), hcoh _ (hmem y')] at this
+  have : IsLocallyNoetherian D.subscheme := LocallyOfFiniteType.isLocallyNoetherian D.subschemeι
+  have : IsLocallyArtinian D.subscheme := .of_topologicalKrullDim_le_zero <| by
+    rw [TauCeti.topologicalKrullDim_eq_iSup_coheight]
+    exact iSup_le fun y ↦ by simp [hcoh₀ y]
+  refine ⟨D, IdealSheafData.isStrictNormalCrossings_of_isRegular
+    (fun x hx ↦ hreg x (by rwa [← SetLike.mem_coe, hD] at hx)) fun y ↦ ?_, hD⟩
+  rw [ringKrullDim_stalk_eq_coheight, ringKrullDim_stalk_eq_coheight, hcoh _ (hmem y), hcoh₀ y]
+  simp
+
+/-- **Strict normal crossings supports in dimension at most one.** On a locally Noetherian scheme
+of dimension at most one, a subset is a strict normal crossings support exactly when it is closed,
+nowhere dense, and the scheme is regular at each of its points. In particular, on a regular scheme
+of dimension at most one every closed nowhere dense subset is a strict normal crossings support. -/
+theorem isSNCSupport_iff_of_topologicalKrullDim_le_one [IsLocallyNoetherian X]
+    (hX : topologicalKrullDim X ≤ 1) {Z : Set X} :
+    X.IsSNCSupport Z ↔
+      IsClosed Z ∧ IsNowhereDense Z ∧ ∀ z ∈ Z, IsRegularLocalRing (X.presheaf.stalk z) := by
+  refine ⟨fun h ↦ ⟨h.isClosed, h.isNowhereDense, fun _ ↦ h.isRegularLocalRing⟩,
+    fun ⟨hZ, hnd, hreg⟩ ↦ isSNCSupport_of_forall_coheight_eq_one hZ (fun z hz ↦
+      (TauCeti.coheight_eq_one_iff_notMem_genericPoints hX).mpr
+        (Set.disjoint_left.mp (disjoint_genericPoints_of_isNowhereDense hnd) hz)) hreg⟩
 
 /-- **A closed point of affine `n`-space is not a strict normal crossings support for `n ≠ 1`.**
 Its coheight is the number of variables `n`, not one. For `n = 2` this says that the origin of the

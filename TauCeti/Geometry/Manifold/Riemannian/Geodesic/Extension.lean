@@ -91,7 +91,7 @@ assumption is needed.
 
 public section
 
-open Bundle Filter Manifold Set
+open Bundle CovariantDerivative Filter Manifold Set
 open scoped ContDiff Manifold Topology
 
 namespace TauCeti.Manifold
@@ -270,8 +270,10 @@ at the velocity lift at the first parameter. -/
 private theorem sub_mem_and_maximalIntegralCurve_sub_eq_of_isPreconnected
     {s : Set ℝ} {τ t : ℝ} (hγ : IsGeodesicCurveOn I γ s) (hs : IsPreconnected s)
     (hτ : τ ∈ s) (ht : t ∈ s) :
-    t - τ ∈ maximalIntegralCurveInterval (geodesicSpray I M) (curveVelocityLiftWithin I γ s τ) ∧
-      (maximalIntegralCurve (geodesicSpray I M) (curveVelocityLiftWithin I γ s τ) (t - τ)).proj =
+    t - τ ∈ maximalIntegralCurveInterval (leviCivitaConnection I M).geodesicSpray
+        (curveVelocityLiftWithin I γ s τ) ∧
+      (maximalIntegralCurve (leviCivitaConnection I M).geodesicSpray
+        (curveVelocityLiftWithin I γ s τ) (t - τ)).proj =
         γ t := by
   rcases eq_or_ne t τ with rfl | hne
   · rw [sub_self, maximalIntegralCurve_zero, curveVelocityLiftWithin_proj]
@@ -307,7 +309,7 @@ private theorem sub_mem_and_maximalIntegralCurve_sub_eq_of_isPreconnected
     exact h1.trans (h2.trans h3)
   have hshift := hδ.isGeodesicCurveOnFrom_comp_add_const hτ_Ioo
   let z := curveVelocityLiftWithin I (δ ∘ fun u : ℝ ↦ u + τ) (Ioo (c - τ) (d - τ))
-  have hz : IsMIntegralCurveOn z (geodesicSpray I M) (Ioo (c - τ) (d - τ)) :=
+  have hz : IsMIntegralCurveOn z (leviCivitaConnection I M).geodesicSpray (Ioo (c - τ) (d - τ)) :=
     (isMIntegralCurveOn_curveVelocityLiftWithin_iff isOpen_Ioo.uniqueDiffOn
       hshift.isGeodesicCurveOn.contMDiffOn).2 hshift.isGeodesicCurveOn
   have hz0 : z 0 = curveVelocityLiftWithin I γ s τ :=
@@ -333,7 +335,7 @@ theorem exists_isOpen_isPreconnected_superset
   rcases s.eq_empty_or_nonempty with rfl | ⟨τ, hτ⟩
   · exact ⟨∅, isOpen_empty, isPreconnected_empty, Subset.rfl, γ, hγ, eqOn_refl γ ∅⟩
   let z₀ := curveVelocityLiftWithin I γ s τ
-  let I₀ := maximalIntegralCurveInterval (geodesicSpray I M) z₀
+  let I₀ := maximalIntegralCurveInterval (leviCivitaConnection I M).geodesicSpray z₀
   let U : Set ℝ := (fun t : ℝ ↦ 1 * t + (-τ)) ⁻¹' I₀
   have hU_open : IsOpen U := isOpen_maximalIntegralCurveInterval.preimage (by fun_prop)
   have hU_conn : IsPreconnected U := by
@@ -343,11 +345,11 @@ theorem exists_isOpen_isPreconnected_superset
     rw [himg]
     exact isPreconnected_maximalIntegralCurveInterval.image _ (by fun_prop)
   have hgeo₀ : IsGeodesicCurveOn I
-      (fun r ↦ (maximalIntegralCurve (geodesicSpray I M) z₀ r).proj) I₀ :=
+      (fun r ↦ (maximalIntegralCurve (leviCivitaConnection I M).geodesicSpray z₀ r).proj) I₀ :=
     isGeodesicCurveOn_proj_of_isMIntegralCurveOn isOpen_maximalIntegralCurveInterval.uniqueDiffOn
       (isMIntegralCurveOn_maximalIntegralCurve contMDiff_one_geodesicSpray)
   refine ⟨U, hU_open, hU_conn, fun t ht ↦ ?_,
-    fun t ↦ (maximalIntegralCurve (geodesicSpray I M) z₀ (1 * t + (-τ))).proj,
+    fun t ↦ (maximalIntegralCurve (leviCivitaConnection I M).geodesicSpray z₀ (1 * t + (-τ))).proj,
     hgeo₀.comp_affine 1 (-τ) hU_open.uniqueDiffOn (fun _ hr ↦ hr),
     fun t ht ↦ ?_⟩
   · simpa only [U, mem_preimage, one_mul, ← sub_eq_add_neg] using

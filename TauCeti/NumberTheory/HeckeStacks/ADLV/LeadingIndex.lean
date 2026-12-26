@@ -5,17 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Span.Defs
+public import Mathlib.Order.ConditionallyCompleteLattice.WithTop
+public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.RingTheory.Valuation.Integers
 public import TauCeti.NumberTheory.NumericalSemigroup.SemiModule
+public import TauCeti.RingTheory.Isocrystal.StandardBlock
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.BigOperators.WithTop
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Span.Basic
+import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Order.WithBot
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.Data.Int.DivMod
+import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.RingTheory.Valuation.AddValuation
 
 /-!
@@ -47,7 +55,10 @@ under `b σ`, `A(M)` is a normalized semi-module (`TauCeti.IsNormalizedSemiModul
 `v(det u) = 0`, that is, when `M` lies in the determinant-zero component of the affine Grassmannian
 (`TauCeti.ADLV.isNormalizedSemiModule_leadingIndices_span_iff`). On the affine Deligne–Lusztig
 variety of `b`, Viehmann labels the stratum of `M` by the extended semi-module `(A(M), φ_M)`
-(`TauCeti.ExtendedSemiModule`); this file constructs its first component.
+(`TauCeti.ExtendedSemiModule`). For a stable submodule with `A(M)` bounded below,
+`Submodule.superbasicPhi` gives the greatest Frobenius divisibility attained at each leading
+index and is `⊥` elsewhere. It is bounded above by `TauCeti.semiModuleJump` and grows by at
+least one under translation by `h` when `σ` fixes `ϖ`.
 
 The proof needs no completeness of `K`: elementary row operations over `O` raise the sum of the
 leading indices of a basis while keeping its span and its determinant, and that sum is bounded by
@@ -59,14 +70,25 @@ the coordinate of its leading index has strictly smaller valuation than all the 
 
 * `TauCeti.ADLV.leadingIndex v x`: the leading index `min_j (h v(x_j) + j)`, in `WithTop ℤ`.
 * `TauCeti.ADLV.leadingIndices v M`: the set `A(M)` of leading indices of nonzero elements of `M`.
+* `TauCeti.ADLV.leadingIndexSubmodule v h c`: the vectors of `K^h` of leading index at least `c`.
 * `TauCeti.ADLV.superbasicFrobenius m σ ϖ`: the `σ`-semilinear map `b σ`, `b e_i = e_{i+m}`.
+* `Submodule.superbasicPhi`: the Frobenius divisibility function `φ_M`.
 
 ## Main results
 
 * `TauCeti.ADLV.leadingIndex_add_eq_left_of_lt` and `TauCeti.ADLV.leadingIndex_smul`: the
   leading index is unchanged by adding a vector of larger leading index, and multiplying by `c`
   adds `h v(c)`.
-* `TauCeti.ADLV.leadingIndex_superbasicFrobenius`: `b σ` raises leading indices by `m`.
+* `TauCeti.ADLV.leadingIndex_superbasicFrobenius`: `b σ` raises leading indices by `m`; it is
+  bijective when `σ` is surjective (`TauCeti.ADLV.superbasicFrobenius_bijective`), and replacing
+  `b` by `ϖ ^ k b` replaces `m` by `m + k h` (`TauCeti.ADLV.superbasicFrobenius_add_mul`).
+  The linear maps `b_n` compose as `b_n b_m = b_{n+m}`
+  (`TauCeti.ADLV.superbasicFrobenius_id_superbasicFrobenius`), and commute with `b σ` when `σ`
+  fixes `ϖ` (`TauCeti.ADLV.superbasicFrobenius_superbasicFrobenius_id`); so
+  `TauCeti.ADLV.leadingIndices_image_superbasicFrobenius`, `A(b_n M) = n + A(M)`, relates the
+  leading indices of lattices in different determinant components.
+* `Submodule.coe_le_superbasicPhi_iff`: if `A(M)` is bounded below, `n ≤ φ_M(a)` exactly
+  when some `x ∈ M` of leading index `a` satisfies `b σ(x) ∈ ϖ^n M`.
 * `TauCeti.ADLV.isSemiModule_leadingIndices`: `A(M)` is a semi-module for every nonzero
   `O`-submodule `M` stable under `b σ` with leading indices bounded below, for instance
   (`TauCeti.ADLV.isSemiModule_leadingIndices_span`) for the span of finitely many vectors, not all
@@ -80,6 +102,16 @@ the coordinate of its leading index has strictly smaller valuation than all the 
   sum `h (h - 1) / 2 + h v(det u)`, and so
   `TauCeti.ADLV.isNormalizedSemiModule_leadingIndices_span_iff`: for `M` stable under `b σ`,
   `A(M)` is normalized exactly when `v(det u) = 0`.
+* `TauCeti.ADLV.exists_forall_le_leadingIndex_mem_span`: the `O`-span of a basis of `K^h` contains
+  every vector of large enough leading index.
+* `TauCeti.ADLV.mem_of_forall_exists_le_leadingIndex_sub`: every `O`-submodule `M` of `K^h` is
+  closed for the leading index. Hence (`TauCeti.ADLV.mem_of_forall_mem_leadingIndices`), for
+  `M ≤ N`, if the leading indices `≥ a` of `N` are leading indices of `M`, then `M` contains the
+  vectors of `N` of leading index at least `a`; for instance
+  (`TauCeti.ADLV.mem_of_Ici_subset_leadingIndices`) all vectors of leading index at least `a` if
+  `A(M)` contains the half-line `[a, ∞)`.
+  The standard lattice `O^h` is the set of vectors of nonnegative leading index
+  (`TauCeti.ADLV.mem_span_single_iff`).
 
 ## References
 
@@ -93,13 +125,17 @@ namespace TauCeti.ADLV
 
 open Finset
 
-variable {K : Type*} [Field K] (v : AddValuation K (WithTop ℤ)) {h : ℕ}
+variable {K : Type*} {h : ℕ}
+
+section
+
+variable [Ring K] (v : AddValuation K (WithTop ℤ))
 
 /-! ### The leading index of a vector -/
 
 /-- The *leading index* of `x : K^h` ([Vie06, §2]): the least of the integers `h v(x_j) + j`, and
-`⊤` for `x = 0`. In the basis `e_{j + h n} = ϖ^n e_j` with `v(ϖ) = 1`, it is the first index at
-which `x` has a nonzero coefficient. -/
+`⊤` if all coordinates have valuation `⊤`. Over a field, in the basis `e_{j + h n} = ϖ^n e_j`
+with `v(ϖ) = 1`, it is the first index at which `x` has a nonzero coefficient. -/
 def leadingIndex (x : Fin h → K) : WithTop ℤ :=
   univ.inf fun j => (v (x j)).map fun n => h * n + j
 
@@ -136,17 +172,29 @@ theorem leadingIndex_le (x : Fin h → K) (j : Fin h) :
     leadingIndex v x ≤ (v (x j)).map fun n : ℤ => (h : ℤ) * n + j :=
   le_leadingIndex_iff.mp le_rfl j
 
+@[simp]
+theorem leadingIndex_zero : leadingIndex v (0 : Fin h → K) = ⊤ := by
+  simp [leadingIndex]
+
+end
+
+section
+
+variable [DivisionRing K] {v : AddValuation K (WithTop ℤ)} {x : Fin h → K}
+
 /-- The leading index is `⊤` exactly at `0`. -/
 @[simp]
 theorem leadingIndex_eq_top_iff : leadingIndex v x = ⊤ ↔ x = 0 := by
   simp [leadingIndex, Finset.inf_eq_top_iff, WithTop.map_eq_top_iff, funext_iff, v.top_iff]
 
-@[simp]
-theorem leadingIndex_zero : leadingIndex v (0 : Fin h → K) = ⊤ :=
-  leadingIndex_eq_top_iff.mpr rfl
-
 theorem leadingIndex_ne_top_iff : leadingIndex v x ≠ ⊤ ↔ x ≠ 0 :=
   leadingIndex_eq_top_iff.not
+
+end
+
+section
+
+variable [Ring K] {v : AddValuation K (WithTop ℤ)} {x y : Fin h → K}
 
 /-- The leading index is attained at some coordinate. -/
 theorem exists_leadingIndex_eq [NeZero h] (x : Fin h → K) :
@@ -282,6 +330,12 @@ theorem leadingIndex_sum_eq_of_lt {ι : Type*} {s : Finset ι}
   · exact leadingIndex_add_eq_left_of_lt (lt_leadingIndex_sum _ _ htop
       fun i hi => hlt i (mem_of_mem_erase hi) (ne_of_mem_erase hi))
 
+end
+
+section
+
+variable [DivisionRing K] {v : AddValuation K (WithTop ℤ)} {x y : Fin h → K}
+
 /-- Two vectors whose leading indices `b ≤ a` are congruent modulo `h`: subtracting a suitable
 multiple `d y`, with `v(d) ≥ 0`, from `x` raises its leading index. -/
 theorem exists_lt_leadingIndex_sub_smul {a b : ℤ} (hx : leadingIndex v x = a)
@@ -307,7 +361,13 @@ theorem exists_lt_leadingIndex_sub_smul {a b : ℤ} (hx : leadingIndex v x = a)
   rw [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, div_mul_cancel₀ _ hy0, sub_self, v.map_zero] at this
   exact WithTop.top_ne_coe this
 
+end
+
 /-! ### The superbasic Frobenius -/
+
+section
+
+variable [Field K] {v : AddValuation K (WithTop ℤ)} {x y : Fin h → K}
 
 /-- The `σ`-semilinear map `b σ` of the superbasic isocrystal of slope `m / h` ([Vie06, §2]): `b`
 sends `e_i` to `e_{i+m}`, where `e_{i+h} = ϖ e_i`. In coordinates, the coordinate `j` of `x` is
@@ -327,11 +387,29 @@ theorem superbasicFrobenius_apply [NeZero h] (m : ℕ) (σ : K →+* K) (ϖ : K)
       ϖ ^ ((((k - Fin.ofNat h m : Fin h) : ℕ) + m) / h) * σ (x (k - Fin.ofNat h m)) :=
   (rfl)
 
+/-- The superbasic Frobenius of slope `0` applies `σ` to each coordinate. -/
+@[simp]
+theorem superbasicFrobenius_zero [NeZero h] (σ : K →+* K) (ϖ : K) (x : Fin h → K) :
+    superbasicFrobenius 0 σ ϖ x = σ ∘ x := by
+  ext k
+  simp [Fin.ofNat_eq_cast, Nat.div_eq_of_lt k.isLt]
+
 /-- The coordinate `j + m` of `b σ (x)` is `ϖ ^ ((j + m) / h) σ(x_j)`. -/
 theorem superbasicFrobenius_apply_add [NeZero h] (m : ℕ) (σ : K →+* K) (ϖ : K) (x : Fin h → K)
     (j : Fin h) :
     superbasicFrobenius m σ ϖ x (j + Fin.ofNat h m) = ϖ ^ (((j : ℕ) + m) / h) * σ (x j) := by
   simp [superbasicFrobenius_apply]
+
+/-- `b σ` sends `c e_j` to `ϖ ^ ((j + m) / h) σ(c) e_{j + m}`, for `j + m` taken modulo `h`. -/
+theorem superbasicFrobenius_single [NeZero h] (m : ℕ) (σ : K →+* K) (ϖ : K) (j : Fin h) (c : K) :
+    superbasicFrobenius m σ ϖ (Pi.single j c) =
+      Pi.single (j + Fin.ofNat h m) (ϖ ^ (((j : ℕ) + m) / h) * σ c) := by
+  ext k
+  obtain ⟨i, rfl⟩ : ∃ i, k = i + Fin.ofNat h m := ⟨k - Fin.ofNat h m, by simp⟩
+  rw [superbasicFrobenius_apply_add]
+  rcases eq_or_ne i j with rfl | hij
+  · simp
+  · simp [hij]
 
 /-- The contribution of the coordinate `j + m` of `b σ (x)` to its leading index is that of the
 coordinate `j` of `x`, plus `m`. -/
@@ -368,10 +446,109 @@ theorem leadingIndex_superbasicFrobenius [NeZero h] {m : ℕ} {σ : K →+* K} {
     rw [map_superbasicFrobenius_apply_add hσ hϖ]
     exact add_le_add_left (leadingIndex_le x j) _
 
+/-- The superbasic Frobenius `b σ` is surjective when `σ` is surjective and `ϖ ≠ 0`. -/
+theorem superbasicFrobenius_surjective [NeZero h] {m : ℕ} {σ : K →+* K} {ϖ : K}
+    (hσ : Function.Surjective σ) (hϖ : ϖ ≠ 0) :
+    Function.Surjective (superbasicFrobenius (h := h) m σ ϖ) := by
+  intro y
+  refine ⟨fun j => Function.surjInv hσ (y (j + Fin.ofNat h m) / ϖ ^ (((j : ℕ) + m) / h)), ?_⟩
+  ext k
+  obtain ⟨j, rfl⟩ : ∃ j, k = j + Fin.ofNat h m := ⟨k - Fin.ofNat h m, (sub_add_cancel _ _).symm⟩
+  rw [superbasicFrobenius_apply_add, Function.surjInv_eq hσ, mul_div_cancel₀ _ (pow_ne_zero _ hϖ)]
+
+/-- The superbasic Frobenius `b σ` is bijective when `σ` is surjective and `ϖ ≠ 0`. -/
+theorem superbasicFrobenius_bijective [NeZero h] {m : ℕ} {σ : K →+* K} {ϖ : K}
+    (hσ : Function.Surjective σ) (hϖ : ϖ ≠ 0) :
+    Function.Bijective (superbasicFrobenius (h := h) m σ ϖ) := by
+  refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx => funext fun j => ?_,
+    superbasicFrobenius_surjective hσ hϖ⟩
+  have hj := congrFun hx (j + Fin.ofNat h m)
+  rw [superbasicFrobenius_apply_add] at hj
+  simpa [hϖ] using hj
+
+/-- Multiplying the superbasic element `b` by `ϖ ^ k` replaces `m` by `m + k h`. -/
+theorem superbasicFrobenius_add_mul [NeZero h] (m k : ℕ) (σ : K →+* K) (ϖ : K)
+    (x : Fin h → K) :
+    superbasicFrobenius (m + k * h) σ ϖ x = ϖ ^ k • superbasicFrobenius m σ ϖ x := by
+  have hof : Fin.ofNat h (m + k * h) = Fin.ofNat h m :=
+    Fin.ext (by simp [Nat.add_mul_mod_self_right])
+  ext j
+  simp only [superbasicFrobenius_apply, hof, Pi.smul_apply, smul_eq_mul]
+  rw [← add_assoc, Nat.add_mul_div_right _ _ (Nat.pos_of_ne_zero (NeZero.ne h)), pow_add]
+  ring
+
+/-- The superbasic operator applies `σ` once, then iterates the linear standard block shift. -/
+theorem superbasicFrobenius_eq_iterate_standardBlockFrobenius [NeZero h]
+    (m : ℕ) (σ : K →+* K) (ϖ : K) (x : Fin h → K) :
+    superbasicFrobenius m σ ϖ x =
+      (standardBlockFrobenius (RingEquiv.refl K) ϖ 1 h)^[m] (σ ∘ x) := by
+  induction m with
+  | zero =>
+    ext j
+    simp [Fin.ofNat_eq_cast, Nat.div_eq_of_lt j.isLt]
+  | succ m ih =>
+    rw [Function.iterate_succ_apply', ← ih]
+    funext k
+    obtain ⟨j, rfl⟩ := (Equiv.addRight (Fin.ofNat h (m + 1))).surjective k
+    have hs : (finRotate h).symm (j + Fin.ofNat h (m + 1)) = j + Fin.ofNat h m := by
+      apply (finRotate h).symm_apply_eq.mpr
+      simp only [Fin.add_ofNat, ← Nat.add_assoc, Fin.finRotate_ofNat]
+    rw [Equiv.coe_addRight, superbasicFrobenius_apply_add, standardBlockFrobenius_apply]
+    rw [hs, superbasicFrobenius_apply_add]
+    simp only [Fin.add_ofNat, Fin.val_ofNat, ← Nat.add_assoc]
+    split_ifs with he
+    · simp [Nat.succ_div_of_mod_eq_zero he, pow_succ', mul_assoc]
+    · simp [Nat.succ_div_of_mod_ne_zero he]
+
+/-- Applying the linear superbasic map of slope `n / h` after `b σ` gives the superbasic Frobenius
+of slope `(n + m) / h`: `b_n (b_m σ(x)) = b_{n+m} σ(x)`. -/
+theorem superbasicFrobenius_id_superbasicFrobenius [NeZero h] (n m : ℕ) (σ : K →+* K) (ϖ : K)
+    (x : Fin h → K) :
+    superbasicFrobenius n (RingHom.id K) ϖ (superbasicFrobenius m σ ϖ x) =
+      superbasicFrobenius (n + m) σ ϖ x := by
+  rw [superbasicFrobenius_eq_iterate_standardBlockFrobenius n,
+    superbasicFrobenius_eq_iterate_standardBlockFrobenius m,
+    superbasicFrobenius_eq_iterate_standardBlockFrobenius (n + m), RingHom.coe_id,
+    Function.id_comp, Function.iterate_add_apply]
+
+/-- If `σ` fixes `ϖ`, the superbasic Frobenius `b_m σ` commutes with the linear superbasic map
+`b_n`: `b_m σ(b_n x) = b_{m+n} σ(x)`. -/
+theorem superbasicFrobenius_superbasicFrobenius_id [NeZero h] {σ : K →+* K} {ϖ : K}
+    (hfix : σ ϖ = ϖ) (m n : ℕ) (x : Fin h → K) :
+    superbasicFrobenius m σ ϖ (superbasicFrobenius n (RingHom.id K) ϖ x) =
+      superbasicFrobenius (m + n) σ ϖ x := by
+  have hσ : σ ∘ superbasicFrobenius n (RingHom.id K) ϖ x = superbasicFrobenius n σ ϖ x := by
+    ext k
+    simp [hfix]
+  rw [superbasicFrobenius_eq_iterate_standardBlockFrobenius m σ, hσ,
+    ← superbasicFrobenius_id_superbasicFrobenius,
+    superbasicFrobenius_eq_iterate_standardBlockFrobenius m (RingHom.id K), RingHom.coe_id,
+    Function.id_comp]
+
+/-- The standard block of exponent one shifts the leading index by one. -/
+theorem leadingIndex_standardBlockFrobenius {σ : K ≃+* K} {ϖ : K}
+    (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 1) (x : Fin h → K) :
+    leadingIndex v (standardBlockFrobenius σ ϖ 1 h x) = leadingIndex v x + 1 := by
+  rcases Nat.eq_zero_or_pos h with rfl | hh
+  · simp [leadingIndex]
+  have : NeZero h := ⟨hh.ne'⟩
+  have he : standardBlockFrobenius σ ϖ 1 h x = superbasicFrobenius 1 (σ : K →+* K) ϖ x := by
+    rw [superbasicFrobenius_eq_iterate_standardBlockFrobenius, Function.iterate_one]
+    funext j
+    simp only [standardBlockFrobenius_apply, Function.comp_apply, RingEquiv.refl_apply,
+      RingHom.coe_coe]
+  rw [he, leadingIndex_superbasicFrobenius (σ := (σ : K →+* K)) hσ hϖ, Nat.cast_one]
+
+end
+
 /-! ### Leading indices of a lattice -/
 
+section
+
+variable [Ring K] {v : AddValuation K (WithTop ℤ)}
+
 variable (v) in
-/-- The set `A(M)` of leading indices of the nonzero elements of `M ⊆ K^h` ([Vie06, §2]). -/
+/-- The set `A(M)` of finite leading indices of vectors of `M ⊆ K^h` ([Vie06, §2]). -/
 def leadingIndices (M : Set (Fin h → K)) : Set ℤ :=
   {a | ∃ x ∈ M, leadingIndex v x = a}
 
@@ -380,23 +557,66 @@ theorem mem_leadingIndices {M : Set (Fin h → K)} {a : ℤ} :
     a ∈ leadingIndices v M ↔ ∃ x ∈ M, leadingIndex v x = a :=
   Iff.rfl
 
-/-- Elements of valuation `1` lie in the valuation ring. -/
-private theorem mem_integer_of_eq_one {ϖ : K} (hϖ : v ϖ = 1) :
-    ϖ ∈ (AddValuation.toValuation v).integer :=
-  (AddValuation.mem_integer_toValuation_iff v).mpr (by rw [hϖ]; exact zero_le_one)
+/-- The leading indices of a finitely generated submodule over integral scalars are bounded
+below. -/
+theorem _root_.Submodule.FG.bddBelow_leadingIndices {R : Type*} [Semiring R] [Module R K]
+    [IsScalarTower R K K] {M : Submodule R (Fin h → K)} (hM : M.FG)
+    (hR : ∀ c : R, 0 ≤ v (c • (1 : K))) :
+    BddBelow (leadingIndices v (M : Set (Fin h → K))) := by
+  obtain ⟨s, rfl⟩ := hM
+  obtain ⟨b, hb⟩ := (s.finite_toSet.image fun x => (leadingIndex v x).untopD 0).bddBelow
+  refine ⟨b, ?_⟩
+  rintro a ha
+  obtain ⟨x, hx, he⟩ := mem_leadingIndices.mp ha
+  rw [← WithTop.coe_le_coe, ← he]
+  clear he
+  induction hx using Submodule.span_induction with
+  | mem x hx =>
+    exact (WithTop.coe_le_coe.mpr (hb (Set.mem_image_of_mem _ hx))).trans (WithTop.coe_untopD_le ..)
+  | zero => simp
+  | add x y _ _ hx hy => exact (le_min hx hy).trans (min_le_leadingIndex_add x y)
+  | smul c x _ hx =>
+    rw [← smul_one_smul K c x]
+    exact hx.trans (leadingIndex_le_leadingIndex_smul (hR c) x)
 
-/-- Viehmann's set `A(M)` is a semi-module for every nonzero `O`-submodule `M ⊆ K^h` with leading
-indices bounded below and stable under the superbasic Frobenius `b σ` ([Vie06, §2]). -/
-theorem isSemiModule_leadingIndices [NeZero h] {m : ℕ} {σ : K →+* K} {ϖ : K}
-    (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 1)
-    {M : Submodule (AddValuation.toValuation v).integer (Fin h → K)} (hM : M ≠ ⊥)
-    (hbdd : BddBelow (leadingIndices v (M : Set (Fin h → K))))
-    (hΦ : ∀ x ∈ M, superbasicFrobenius m σ ϖ x ∈ M) :
-    IsSemiModule m h (leadingIndices v (M : Set (Fin h → K))) where
-  nonempty := by
+/-- The leading indices of the `O`-span of finitely many vectors are bounded below. -/
+theorem bddBelow_leadingIndices_span {ι : Type*} [Finite ι] (u : ι → Fin h → K) :
+    BddBelow (leadingIndices v
+      (Submodule.span (AddValuation.toValuation v).integer (Set.range u) : Set (Fin h → K))) :=
+  (Submodule.fg_span (Set.finite_range u)).bddBelow_leadingIndices fun c => by
+    simpa [Subring.smul_def] using (AddValuation.mem_integer_toValuation_iff v).mp c.property
+
+end
+
+/-- Over a division ring, a submodule has a finite leading index exactly when it is nonzero. -/
+@[simp]
+theorem leadingIndices_nonempty_iff [DivisionRing K] {R : Type*} [Semiring R] [Module R K]
+    {v : AddValuation K (WithTop ℤ)} {M : Submodule R (Fin h → K)} :
+    (leadingIndices v (M : Set (Fin h → K))).Nonempty ↔ M ≠ ⊥ := by
+  simp only [Set.Nonempty, mem_leadingIndices, SetLike.mem_coe]
+  constructor
+  · rintro ⟨a, x, hx, he⟩ rfl
+    simp [(Submodule.mem_bot R).mp hx] at he
+  · intro hM
     obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hM
     obtain ⟨a, ha⟩ := WithTop.ne_top_iff_exists.mp (leadingIndex_ne_top_iff.mpr hx0)
     exact ⟨a, x, hx, ha.symm⟩
+
+section
+
+variable [Field K] {v : AddValuation K (WithTop ℤ)}
+
+/-- Viehmann's set `A(M)` is a semi-module for every nonzero submodule over scalars containing
+an element of valuation one, with leading indices bounded below and stable under `b σ`
+([Vie06, §2]). -/
+theorem isSemiModule_leadingIndices [NeZero h] {m : ℕ} {σ : K →+* K}
+    {R : Type*} [CommSemiring R] [Algebra R K] {ϖ : R}
+    (hσ : ∀ c, v (σ c) = v c) (hϖ : v (algebraMap R K ϖ) = 1)
+    {M : Submodule R (Fin h → K)} (hM : M ≠ ⊥)
+    (hbdd : BddBelow (leadingIndices v (M : Set (Fin h → K))))
+    (hΦ : ∀ x ∈ M, superbasicFrobenius m σ (algebraMap R K ϖ) x ∈ M) :
+    IsSemiModule m h (leadingIndices v (M : Set (Fin h → K))) where
+  nonempty := leadingIndices_nonempty_iff.mpr hM
   bddBelow := hbdd
   add_m_mem := by
     rintro a ⟨x, hx, hxa⟩
@@ -405,31 +625,27 @@ theorem isSemiModule_leadingIndices [NeZero h] {m : ℕ} {σ : K →+* K} {ϖ : 
     norm_cast
   add_h_mem := by
     rintro a ⟨x, hx, hxa⟩
-    refine ⟨_, M.smul_mem ⟨ϖ, mem_integer_of_eq_one hϖ⟩ hx, ?_⟩
-    rw [Subring.smul_def, leadingIndex_smul (k := 1) (hϖ.trans WithTop.coe_one.symm), hxa,
-      mul_one]
-    norm_cast
+    refine ⟨_, M.smul_mem ϖ hx, ?_⟩
+    rw [← IsScalarTower.algebraMap_smul K ϖ x, leadingIndex_smul (k := 1) (by simpa using hϖ)]
+    simp [hxa]
 
-/-- The leading indices of the `O`-span of finitely many vectors are bounded below. -/
-theorem bddBelow_leadingIndices_span {ι : Type*} [Finite ι] (u : ι → Fin h → K) :
-    BddBelow (leadingIndices v
-      (Submodule.span (AddValuation.toValuation v).integer (Set.range u) : Set (Fin h → K))) := by
-  have := Fintype.ofFinite ι
-  have hex : ∀ i, ∃ n : ℤ, (n : WithTop ℤ) ≤ leadingIndex v (u i) := fun i => by
-    by_cases hi : leadingIndex v (u i) = ⊤
-    · exact ⟨0, hi ▸ le_top⟩
-    · obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp hi
-      exact ⟨n, hn.le⟩
-  choose N hN using hex
-  obtain ⟨B, hB⟩ := (Set.finite_range N).bddBelow
-  refine ⟨B, ?_⟩
-  rintro a ⟨x, hx, hxa⟩
-  obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun _).mp hx
-  refine WithTop.coe_le_coe.mp (hxa ▸ le_leadingIndex_sum _ _ fun i _ => ?_)
-  rw [Subring.smul_def]
-  exact (WithTop.coe_le_coe.mpr (hB ⟨i, rfl⟩)).trans ((hN i).trans
-    (leadingIndex_le_leadingIndex_smul ((AddValuation.mem_integer_toValuation_iff v).mp
-      (c i).property) _))
+open scoped Pointwise in
+/-- The superbasic Frobenius `b σ` of slope `m / h` translates the leading indices of a set of
+vectors by `m`: `A(b σ(M)) = m + A(M)`. -/
+theorem leadingIndices_image_superbasicFrobenius [NeZero h] {σ : K →+* K} {ϖ : K}
+    (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 1) (m : ℕ) (M : Set (Fin h → K)) :
+    leadingIndices v (superbasicFrobenius m σ ϖ '' M) = (m : ℤ) +ᵥ leadingIndices v M := by
+  ext a
+  simp only [mem_leadingIndices, Set.exists_mem_image, Set.mem_vadd_set_iff_neg_vadd_mem,
+    vadd_eq_add, leadingIndex_superbasicFrobenius hσ hϖ]
+  refine exists_congr fun x => and_congr_right fun _ => ?_
+  induction leadingIndex v x using WithTop.recTopCoe with
+  | top =>
+    rw [WithTop.top_add]
+    exact iff_of_false WithTop.top_ne_coe WithTop.top_ne_coe
+  | coe b =>
+    rw [← WithTop.coe_natCast, ← WithTop.coe_add, WithTop.coe_inj, WithTop.coe_inj]
+    omega
 
 /-- Viehmann's set `A(M)` of the `O`-span `M` of finitely many vectors, not all zero, is a
 semi-module when `M` is stable under the superbasic Frobenius `b σ` ([Vie06, §2]). -/
@@ -441,7 +657,9 @@ theorem isSemiModule_leadingIndices_span [NeZero h] {m : ℕ} {σ : K →+* K} {
         Submodule.span (AddValuation.toValuation v).integer (Set.range u)) :
     IsSemiModule m h (leadingIndices v
       (Submodule.span (AddValuation.toValuation v).integer (Set.range u) : Set (Fin h → K))) :=
-  isSemiModule_leadingIndices hσ hϖ
+  isSemiModule_leadingIndices (R := (AddValuation.toValuation v).integer)
+    (ϖ := ⟨ϖ, (AddValuation.mem_integer_toValuation_iff v).mpr
+      (zero_le_one.trans_eq hϖ.symm)⟩) hσ hϖ
     (fun hbot => hu (funext fun i => Submodule.span_eq_bot.mp hbot _ ⟨i, rfl⟩))
     (bddBelow_leadingIndices_span u) hΦ
 
@@ -652,11 +870,10 @@ private theorem add_mul_mem_leadingIndices_span {ϖ : K} (hϖ : v ϖ = 1) {ι : 
     {u : ι → Fin h → K} {i : ι} {a : ℤ} (ha : leadingIndex v (u i) = a) (t : ℕ) :
     a + h * t ∈ leadingIndices v
       (Submodule.span (AddValuation.toValuation v).integer (Set.range u) : Set (Fin h → K)) := by
-  refine ⟨_, Submodule.smul_mem _ ⟨ϖ ^ t, pow_mem (mem_integer_of_eq_one hϖ) t⟩
+  have hc := AddValuation.map_pow_of_map_eq_one hϖ t
+  refine ⟨_, AddValuation.smul_mem_of_nonneg (by rw [hc]; exact_mod_cast t.zero_le)
     (Submodule.subset_span ⟨i, rfl⟩), ?_⟩
-  have hc : v (ϖ ^ t) = ((t : ℤ) : WithTop ℤ) := by
-    rw [v.map_pow, hϖ, nsmul_one, WithTop.coe_natCast]
-  rw [Subring.smul_def, leadingIndex_smul hc, ha]
+  rw [leadingIndex_smul hc, ha]
   norm_cast
 
 /-- For a basis `u` of a lattice `M` whose leading indices `a i` are pairwise distinct modulo
@@ -815,5 +1032,331 @@ theorem isNormalizedSemiModule_leadingIndices_span_iff [NeZero h] {m : ℕ} {σ 
       rw [h2]
       ring⟩
 
+end
+
+/-! ### Vectors of large leading index -/
+
+section
+
+variable [Ring K] {v : AddValuation K (WithTop ℤ)}
+
+/-- The `O`-submodule of the vectors of `K^h` of leading index at least `c`. -/
+def leadingIndexSubmodule (v : AddValuation K (WithTop ℤ)) (h : ℕ) (c : ℤ) :
+    Submodule (AddValuation.toValuation v).integer (Fin h → K) where
+  carrier := {x | (c : WithTop ℤ) ≤ leadingIndex v x}
+  add_mem' hx hy := (le_min hx hy).trans (min_le_leadingIndex_add _ _)
+  zero_mem' := by simp
+  smul_mem' r x hx := by
+    rw [Subring.smul_def]
+    exact hx.trans (leadingIndex_le_leadingIndex_smul
+      ((AddValuation.mem_integer_toValuation_iff v).mp r.property) x)
+
+@[simp]
+theorem mem_leadingIndexSubmodule {c : ℤ} {x : Fin h → K} :
+    x ∈ leadingIndexSubmodule v h c ↔ (c : WithTop ℤ) ≤ leadingIndex v x :=
+  Iff.rfl
+
+/-- The submodules of vectors of leading index at least `c` decrease with `c`. -/
+theorem leadingIndexSubmodule_antitone : Antitone (leadingIndexSubmodule v h) :=
+  fun _ _ hcd _ hx => mem_leadingIndexSubmodule.mpr
+    ((WithTop.coe_le_coe.mpr hcd).trans (mem_leadingIndexSubmodule.mp hx))
+
+/-- Intersecting a set with the vectors of leading index at least `c` keeps exactly the leading
+indices `≥ c`. -/
+@[simp]
+theorem leadingIndices_inter_leadingIndexSubmodule (M : Set (Fin h → K)) (c : ℤ) :
+    leadingIndices v (M ∩ leadingIndexSubmodule v h c) = leadingIndices v M ∩ Set.Ici c := by
+  ext a
+  simp only [mem_leadingIndices, Set.mem_inter_iff, SetLike.mem_coe, mem_leadingIndexSubmodule,
+    Set.mem_Ici]
+  constructor
+  · rintro ⟨x, ⟨hx, hc⟩, ha⟩
+    exact ⟨⟨x, hx, ha⟩, by simpa [ha] using hc⟩
+  · rintro ⟨⟨x, hx, ha⟩, hc⟩
+    exact ⟨x, ⟨hx, by simpa [ha] using hc⟩, ha⟩
+
+/-- If the leading index of `x` is at least `h T`, then every coordinate of `x` has valuation at
+least `T`. -/
+private theorem le_valuation_of_mul_le_leadingIndex {x : Fin h → K} {T : ℤ}
+    (hx : ((h * T : ℤ) : WithTop ℤ) ≤ leadingIndex v x) (j : Fin h) :
+    (T : WithTop ℤ) ≤ v (x j) := by
+  have hj := hx.trans (leadingIndex_le x j)
+  induction hv : v (x j) using WithTop.recTopCoe with
+  | top => exact le_top
+  | coe n =>
+    rw [hv, WithTop.map_coe, WithTop.coe_le_coe] at hj
+    have hjh : ((j : ℕ) : ℤ) < h := by exact_mod_cast j.isLt
+    have : (h : ℤ) * T < h * (n + 1) := by linarith
+    exact WithTop.coe_le_coe.mpr (Int.lt_add_one_iff.mp (lt_of_mul_lt_mul_left this (by omega)))
+
+/-- The standard lattice `O^h` consists of the vectors of nonnegative leading index. -/
+theorem mem_span_single_iff {x : Fin h → K} :
+    x ∈ Submodule.span (AddValuation.toValuation v).integer
+        (Set.range fun i : Fin h => Pi.single i (1 : K)) ↔
+      0 ≤ leadingIndex v x := by
+  have hb : (fun i : Fin h => Pi.single i (1 : K)) = Pi.basisFun K (Fin h) :=
+    funext fun i => (Pi.basisFun_apply K (Fin h) i).symm
+  rw [hb, Module.Basis.mem_span_integer_iff]
+  simp only [Pi.basisFun_repr]
+  refine ⟨fun hx => le_leadingIndex_iff.mpr fun j => ?_, fun hx i =>
+    le_valuation_of_mul_le_leadingIndex (T := 0) (by simpa using hx) i⟩
+  have hj := hx j
+  induction hv : v (x j) using WithTop.recTopCoe with
+  | top => exact le_top
+  | coe n =>
+    rw [hv, WithTop.coe_nonneg] at hj
+    rw [WithTop.map_coe, WithTop.coe_nonneg]
+    positivity
+
+/-- Linear functionals on `K^h` are continuous for the leading index: `f z` has valuation at least
+`k` for every `z` of large enough leading index. -/
+private theorem eventually_forall_le_valuation_apply (f : (Fin h → K) →ₗ[K] K) (k : ℤ) :
+    ∀ᶠ c : ℤ in Filter.atTop, ∀ z : Fin h → K, (c : WithTop ℤ) ≤ leadingIndex v z →
+      (k : WithTop ℤ) ≤ v (f z) := by
+  -- It suffices to bound the terms `z j * t` of `f z`, where `t` is the value of `f` at `e_j`.
+  have hterm (j : Fin h) (t : K) : ∀ᶠ c : ℤ in Filter.atTop, ∀ z : Fin h → K,
+      (c : WithTop ℤ) ≤ leadingIndex v z → (k : WithTop ℤ) ≤ v (z j * t) := by
+    rcases eq_or_ne (v t) ⊤ with h0 | h0
+    · simp [h0]
+    obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp h0
+    refine (Filter.eventually_ge_atTop (h * (k - n))).mono fun c hc z hz => ?_
+    have := le_valuation_of_mul_le_leadingIndex ((WithTop.coe_le_coe.mpr hc).trans hz) j
+    rw [v.map_mul, ← hn]
+    calc (k : WithTop ℤ) = ((k - n : ℤ) : WithTop ℤ) + n := by norm_cast; omega
+      _ ≤ v (z j) + n := by gcongr
+  refine (Filter.eventually_all.mpr fun j => hterm j (f fun i => if j = i then 1 else 0)).mono
+    fun c hc z hz => ?_
+  rw [f.pi_apply_eq_sum_univ z]
+  exact v.map_le_sum fun j _ => hc j z hz
+
+/-- The `O`-span of a basis of `K^h` contains every vector of large enough leading index. -/
+theorem exists_forall_le_leadingIndex_mem_span {ι : Type*}
+    (e : Module.Basis ι K (Fin h → K)) :
+    ∃ N : ℤ, ∀ y : Fin h → K, (N : WithTop ℤ) ≤ leadingIndex v y →
+      y ∈ Submodule.span (AddValuation.toValuation v).integer (Set.range e) := by
+  have : Nontrivial K := ⟨0, 1, fun h01 => by simpa using congrArg v h01⟩
+  have := Module.Finite.finite_basis e
+  -- The coordinate functions of `e` are continuous for the leading index.
+  obtain ⟨N, hN⟩ := (Filter.eventually_all.mpr fun i =>
+    eventually_forall_le_valuation_apply (v := v) (e.coord i) 0).exists
+  exact ⟨N, fun y hy => e.mem_span_integer_iff.mpr fun i => by simpa using hN i y hy⟩
+
+end
+
+section
+
+variable [DivisionRing K] {v : AddValuation K (WithTop ℤ)}
+
+/-- An `O`-submodule `M` of `K^h` is closed for the leading index: it contains every `x` for which
+some `x - y` with `y ∈ M` has arbitrarily large leading index. Neither completeness of `K` nor
+finite generation of `M` is needed. -/
+theorem mem_of_forall_exists_le_leadingIndex_sub
+    {M : Submodule (AddValuation.toValuation v).integer (Fin h → K)} {x : Fin h → K}
+    (hx : ∀ c : ℤ, ∃ y ∈ M, (c : WithTop ℤ) ≤ leadingIndex v (x - y)) : x ∈ M := by
+  -- First, `x` lies in the `K`-span `V` of `M`: a functional vanishing on `V` vanishes at `x`.
+  set V := Submodule.span K (M : Set (Fin h → K))
+  have hxV : x ∈ V := by
+    by_contra hxV
+    obtain ⟨f, hfx, hfV⟩ := Submodule.exists_le_ker_of_notMem hxV
+    obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp (v.ne_top_iff.mpr hfx)
+    obtain ⟨c, hc⟩ := (eventually_forall_le_valuation_apply (v := v) f (n + 1)).exists
+    obtain ⟨y, hy, hcy⟩ := hx c
+    have := hc _ hcy
+    rw [map_sub, LinearMap.mem_ker.mp (hfV (Submodule.subset_span hy)), sub_zero, ← hn,
+      WithTop.coe_le_coe] at this
+    omega
+  -- Second, `M` contains a basis `w` of `V`, and so all `z ∈ V` of large leading index.
+  obtain ⟨w, hwM, hwV, hw⟩ := Submodule.exists_fun_fin_finrank_span_eq K (M : Set (Fin h → K))
+  obtain ⟨g, hg⟩ := (Fintype.linearCombination K w).exists_leftInverse_of_injective
+    (LinearMap.ker_eq_bot.mpr hw.fintypeLinearCombination_injective)
+  obtain ⟨c, hc⟩ := (Filter.eventually_all.mpr fun i =>
+    eventually_forall_le_valuation_apply (v := v) (LinearMap.proj i ∘ₗ g) 0).exists
+  obtain ⟨y, hy, hcy⟩ := hx c
+  obtain ⟨a, ha⟩ := (Submodule.mem_span_range_iff_exists_fun K).mp
+    (hwV.symm ▸ V.sub_mem hxV (Submodule.subset_span hy) : x - y ∈ Submodule.span K (Set.range w))
+  have hga : g (x - y) = a := by
+    rw [← ha, ← Fintype.linearCombination_apply]
+    simpa only [LinearMap.comp_apply, LinearMap.id_apply] using LinearMap.congr_fun hg a
+  rw [← sub_add_cancel x y, ← ha]
+  refine M.add_mem (M.sum_mem fun i _ => AddValuation.smul_mem_of_nonneg ?_ (hwM i)) hy
+  simpa [hga] using hc i _ hcy
+
+/-- Let `M ≤ N` be `O`-submodules of `K^h`. If every leading index `c ≥ a` of `N` is a leading index
+of `M`, then `M` contains every vector of `N` of leading index at least `a`. -/
+theorem mem_of_forall_mem_leadingIndices
+    {M N : Submodule (AddValuation.toValuation v).integer (Fin h → K)} (hMN : M ≤ N) {a : ℤ}
+    (ha : ∀ c ∈ leadingIndices v (N : Set (Fin h → K)), a ≤ c →
+      c ∈ leadingIndices v (M : Set (Fin h → K))) {x : Fin h → K} (hxN : x ∈ N)
+    (hx : (a : WithTop ℤ) ≤ leadingIndex v x) : x ∈ M := by
+  refine mem_of_forall_exists_le_leadingIndex_sub fun b => ?_
+  -- Subtract multiples of elements of `M` from `x` to raise its leading index up to `b`.
+  induction hk : (b - a).toNat generalizing a x with
+  | zero => exact ⟨0, M.zero_mem, by
+      rw [sub_zero]; exact (WithTop.coe_le_coe.mpr (by omega)).trans hx⟩
+  | succ k ih =>
+    have hsucc {w : WithTop ℤ} (haw : (a : WithTop ℤ) < w) : ((a + 1 : ℤ) : WithTop ℤ) ≤ w := by
+      induction w using WithTop.recTopCoe with
+      | top => exact le_top
+      | coe n => exact WithTop.coe_le_coe.mpr (WithTop.coe_lt_coe.mp haw)
+    have hstep : ∃ y ∈ M, ((a + 1 : ℤ) : WithTop ℤ) ≤ leadingIndex v (x - y) := by
+      rcases hx.eq_or_lt with hxa | hxa
+      · obtain ⟨y, hyM, hy⟩ := mem_leadingIndices.mp (ha a ⟨x, hxN, hxa.symm⟩ le_rfl)
+        obtain ⟨d, hd, hlt⟩ := exists_lt_leadingIndex_sub_smul hxa.symm hy le_rfl rfl
+        exact ⟨d • y, AddValuation.smul_mem_of_nonneg hd hyM, hsucc hlt⟩
+      · exact ⟨0, M.zero_mem, by rw [sub_zero]; exact hsucc hxa⟩
+    obtain ⟨y, hyM, hy⟩ := hstep
+    obtain ⟨z, hzM, hz⟩ := ih (fun c hc hac => ha c hc (by omega)) (N.sub_mem hxN (hMN hyM)) hy
+      (by omega)
+    exact ⟨y + z, M.add_mem hyM hzM, by rwa [← sub_sub]⟩
+
+/-- If the leading indices of an `O`-submodule `M` include the half-line `[a, ∞)`, then `M` contains
+every vector of leading index at least `a`. -/
+theorem mem_of_Ici_subset_leadingIndices
+    {M : Submodule (AddValuation.toValuation v).integer (Fin h → K)} {a : ℤ}
+    (ha : Set.Ici a ⊆ leadingIndices v (M : Set (Fin h → K))) {x : Fin h → K}
+    (hx : (a : WithTop ℤ) ≤ leadingIndex v x) : x ∈ M :=
+  mem_of_forall_mem_leadingIndices le_top (fun _ _ hc => ha hc) Submodule.mem_top hx
+
+end
+
+section
+
+variable [Field K] {v : AddValuation K (WithTop ℤ)}
+
+/-- The superbasic Frobenius `b σ` maps the standard lattice `O^h` into itself. -/
+theorem superbasicFrobenius_mem_span_single [NeZero h] {m : ℕ} {σ : K →+* K} {ϖ : K}
+    (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 1) {x : Fin h → K}
+    (hx : x ∈ Submodule.span (AddValuation.toValuation v).integer
+      (Set.range fun i : Fin h => Pi.single i (1 : K))) :
+    superbasicFrobenius m σ ϖ x ∈ Submodule.span (AddValuation.toValuation v).integer
+      (Set.range fun i : Fin h => Pi.single i (1 : K)) := by
+  rw [mem_span_single_iff] at hx ⊢
+  rw [leadingIndex_superbasicFrobenius hσ hϖ]
+  exact le_add_of_le_of_nonneg hx (by exact_mod_cast Nat.zero_le m)
+
+end
+
 end TauCeti.ADLV
 
+namespace Submodule
+
+open TauCeti TauCeti.ADLV
+open scoped Pointwise
+
+variable {K R : Type*} [Field K] [CommSemiring R] [Algebra R K] {h : ℕ} [NeZero h]
+  {v : AddValuation K (WithTop ℤ)} {σ : K →+* K} {M : Submodule R (Fin h → K)}
+  {ϖ : R} {n m : ℕ} {a : ℤ}
+
+/-- Viehmann's function `φ_M` ([Vie06, §4]). At leading index `a`, take the supremum of those
+`n ≥ 0` for which some `x` of that index in `M` has `bσ(x) ∈ ϖ^n M`. An empty or unbounded set
+of such `n` gives `⊥`. If `M` is Frobenius-stable and `A(M)` is bounded below, this supremum is
+attained on `A(M)`; see `coe_le_superbasicPhi_iff`. -/
+noncomputable def superbasicPhi (M : Submodule R (Fin h → K)) (v : AddValuation K (WithTop ℤ))
+    (σ : K →+* K) (ϖ : R) (m : ℕ) (a : ℤ) : WithBot ℕ :=
+  sSup ((↑) '' {n : ℕ | ∃ x ∈ M, leadingIndex v x = a ∧
+    superbasicFrobenius m σ (algebraMap R K ϖ) x ∈ ϖ ^ n • M})
+
+theorem superbasicPhi_def : M.superbasicPhi v σ ϖ m a =
+    sSup ((↑) '' {n : ℕ | ∃ x ∈ M, leadingIndex v x = a ∧
+      superbasicFrobenius m σ (algebraMap R K ϖ) x ∈ ϖ ^ n • M}) := (rfl)
+
+/-- Outside the leading indices of `M`, Viehmann's function `φ_M` is `⊥`. -/
+theorem superbasicPhi_eq_bot_of_notMem (ha : a ∉ leadingIndices v (M : Set (Fin h → K))) :
+    M.superbasicPhi v σ ϖ m a = ⊥ := by
+  rw [superbasicPhi_def, eq_bot_iff]
+  apply csSup_le'
+  rintro _ ⟨_, ⟨x, hx, hi, _⟩, rfl⟩
+  exact (ha (mem_leadingIndices.mpr ⟨x, hx, hi⟩)).elim
+
+variable (hϖ : v (algebraMap R K ϖ) = 1) (hσ : ∀ c, v (σ c) = v c)
+  (hbdd : BddBelow (leadingIndices v (M : Set (Fin h → K))))
+
+include hϖ hσ hbdd
+
+private theorem le_semiModuleJump_of_superbasicFrobenius_mem {x : Fin h → K}
+    (hx : leadingIndex v x = a)
+    (hdiv : superbasicFrobenius m σ (algebraMap R K ϖ) x ∈ ϖ ^ n • M) :
+    n ≤ semiModuleJump m h (leadingIndices v (M : Set (Fin h → K))) a := by
+  obtain ⟨y, hy, he⟩ := (mem_smul_pointwise_iff_exists ..).mp hdiv
+  have hval : v (algebraMap R K (ϖ ^ n)) = ((n : ℤ) : WithTop ℤ) := by
+    simp [v.map_pow, hϖ]
+  -- Compare the indices of `ϖ^n y` and `bσ(x)` to recover the index of the quotient `y`.
+  have hind := congrArg (leadingIndex v) he
+  rw [← IsScalarTower.algebraMap_smul K (ϖ ^ n) y, leadingIndex_smul hval,
+    leadingIndex_superbasicFrobenius hσ hϖ, hx] at hind
+  have hmem : a + m - n * h ∈ leadingIndices v (M : Set (Fin h → K)) := by
+    refine mem_leadingIndices.mpr ⟨y, hy, (WithTop.add_right_inj
+      (WithTop.coe_ne_top (a := (h : ℤ) * n))).mp ?_⟩
+    rw [hind]
+    norm_cast
+    simp [mul_comm]
+  exact (isGreatest_semiModuleJump (NeZero.pos h) hbdd ⟨n, hmem⟩).2 hmem
+
+/-- Frobenius divisibility cannot exceed the jump of the leading-index set. -/
+theorem superbasicPhi_le_semiModuleJump (a : ℤ) (m : ℕ) :
+    M.superbasicPhi v σ ϖ m a ≤
+      (semiModuleJump m h (leadingIndices v (M : Set (Fin h → K))) a : WithBot ℕ) := by
+  rw [superbasicPhi_def]
+  apply csSup_le'
+  rintro _ ⟨n, ⟨x, _, hx, hd⟩, rfl⟩
+  exact WithBot.coe_le_coe.mpr (le_semiModuleJump_of_superbasicFrobenius_mem hϖ hσ hbdd hx hd)
+
+/-- If `A(M)` is bounded below, the divisibilities attained at `a` form the entire initial
+segment up to `φ_M(a)`. A finite value is a maximum even without a stability assumption. -/
+theorem coe_le_superbasicPhi_iff : (n : WithBot ℕ) ≤ M.superbasicPhi v σ ϖ m a ↔
+    ∃ x ∈ M, leadingIndex v x = a ∧
+      superbasicFrobenius m σ (algebraMap R K ϖ) x ∈ ϖ ^ n • M := by
+  rw [superbasicPhi_def]
+  set S := {k : ℕ | ∃ x ∈ M, leadingIndex v x = a ∧
+    superbasicFrobenius m σ (algebraMap R K ϖ) x ∈ ϖ ^ k • M} with hS
+  have hs : S.Finite := by
+    rw [hS]
+    apply (Set.finite_Iic (semiModuleJump m h (leadingIndices v (M : Set (Fin h → K))) a)).subset
+    rintro k ⟨x, _, hx, hd⟩
+    exact le_semiModuleJump_of_superbasicFrobenius_mem hϖ hσ hbdd hx hd
+  have hf := hs.image ((↑) : ℕ → WithBot ℕ)
+  constructor
+  · intro hn
+    obtain hne | he := S.eq_empty_or_nonempty.symm
+    · obtain ⟨k, hmem, hk⟩ := (hne.image _).csSup_mem hf
+      rw [hS, Set.mem_ofPred] at hmem
+      obtain ⟨x, hx, hi, hd⟩ := hmem
+      rw [← hk] at hn
+      exact ⟨x, hx, hi, M.pow_smul_antitone (WithBot.coe_le_coe.mp hn) hd⟩
+    · simp [he] at hn
+  · intro hn
+    apply le_csSup hf.bddAbove
+    exact Set.mem_image_of_mem _ (by simpa only [hS, Set.mem_ofPred] using hn)
+
+/-- If `M` is Frobenius-stable and `A(M)` is bounded below, `φ_M` is finite exactly at
+its leading indices. -/
+@[simp] theorem superbasicPhi_eq_bot_iff
+    (hF : ∀ x ∈ M, superbasicFrobenius m σ (algebraMap R K ϖ) x ∈ M) :
+    M.superbasicPhi v σ ϖ m a = ⊥ ↔ a ∉ leadingIndices v (M : Set (Fin h → K)) := by
+  refine ⟨?_, superbasicPhi_eq_bot_of_notMem⟩
+  intro he ha
+  obtain ⟨x, hx, hi⟩ := mem_leadingIndices.mp ha
+  have hn := (coe_le_superbasicPhi_iff (n := 0) hϖ hσ hbdd).mpr
+    ⟨x, hx, hi, by simpa using hF x hx⟩
+  simp [he] at hn
+
+/-- If `σ` fixes the uniformizer, then `φ_M(a) + 1 ≤ φ_M(a + h)`: Frobenius divisibility
+grows by at least one under translation by `h`. -/
+theorem superbasicPhi_add_one_le (hfix : σ (algebraMap R K ϖ) = algebraMap R K ϖ)
+    (a : ℤ) (m : ℕ) :
+    M.superbasicPhi v σ ϖ m a + 1 ≤ M.superbasicPhi v σ ϖ m (a + h) := by
+  cases he : M.superbasicPhi v σ ϖ m a with
+  | bot => simp
+  | coe k =>
+    obtain ⟨x, hx, hi, hd⟩ := (coe_le_superbasicPhi_iff hϖ hσ hbdd).mp he.ge
+    apply (coe_le_superbasicPhi_iff (n := k + 1) hϖ hσ hbdd).mpr
+    refine ⟨ϖ • x, M.smul_mem ϖ hx, ?_, ?_⟩
+    · rw [← IsScalarTower.algebraMap_smul K ϖ x, leadingIndex_smul (k := 1) (by simpa using hϖ)]
+      simp [hi]
+    · have hsmul : superbasicFrobenius m σ (algebraMap R K ϖ) (ϖ • x) =
+          ϖ • superbasicFrobenius m σ (algebraMap R K ϖ) x := by
+        rw [← IsScalarTower.algebraMap_smul K ϖ x, map_smulₛₗ, hfix, IsScalarTower.algebraMap_smul]
+      rw [hsmul, pow_succ', mul_smul]
+      exact smul_mem_pointwise_smul _ _ _ hd
+
+end Submodule

@@ -5,7 +5,6 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
-import TauCeti.CategoryTheory.Sites.Descent.DescentData
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidity
@@ -469,11 +468,8 @@ private lemma amalgamation_exists
   refine ⟨⟨L, γ⟩, ?_⟩
   intro i
   apply RigidifiedLineBundleClass.mk_eq_mk_iff.mpr
-  let ei := Pseudofunctor.DescentData.isoApp e i
-  let ei' := (SheafOfModules.isQuasicoherent (pullback (U i).hom f).ringCatSheaf).ι.mapIso ei
-  refine ⟨⟨ei', ?_⟩⟩
-  have he : ei'.hom = (e.hom.hom i).hom :=
-    congrArg InducedCategory.Hom.hom (Pseudofunctor.DescentData.isoApp_hom e i)
+  refine ⟨⟨Descent.qcohPullbackIsoOfToDescentDataIso e i, ?_⟩⟩
+  have he := Descent.qcohPullbackIsoOfToDescentDataIso_hom e i
   have hh := pullbackRigidification_glueTrivialization d d' σ σ' w D α hα M e hcover i
   exact (congrArg (fun v ↦ (Scheme.Modules.pullback (σ' i)).map v ≫ (α i).hom) he).trans hh
 

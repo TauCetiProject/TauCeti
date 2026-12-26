@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.GCongr
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Elementary Gaussian bounds and derivatives
@@ -35,6 +36,7 @@ derivative of `w ↦ exp (a (w - b)²)`.
   `|y| ^ n * exp (-a y²)`.
 * `TauCeti.abs_pow_mul_exp_neg_pi_mul_sq_le`: an exponential majorant for a monomial times the
   standard Gaussian.
+* `TauCeti.exp_mul_sq_mul_exp_neg_mul_sq`: the cancellation `exp (c y²) exp (-c y²) = 1`.
 * `TauCeti.exp_neg_mul_sq_sub_mul_le`: uniform completing-the-square bound for
   `exp (-b u² - c u)` when `0 < b`.
 * `TauCeti.mul_exp_neg_mul_sq_mul_le_exp_neg_mul_sub_sq_sub`: moving inward from radius `r`, the
@@ -50,6 +52,8 @@ derivative of `w ↦ exp (a (w - b)²)`.
   `TauCeti.tendstoUniformly_exp_ofReal_mul_add_mul_I_sq_smul`: cocompact decay and uniform damping.
 * `TauCeti.hasDerivAt_exp_neg_sq_div_two`, `TauCeti.hasDerivAt_exp_sq_div_two`: the derivatives
   of the standard Gaussian weight `e^{-x²/2}` and of its reciprocal `e^{x²/2}`.
+* `TauCeti.hasDerivAt_mul_pow_mul_exp`: the derivative of the monomial-weighted Gaussian
+  `c τ^d exp (-τ² r / 2)` at `τ ≠ 0`.
 * `Complex.hasDerivAt_cexp_mul_sub_sq`: the complex derivative of `w ↦ exp (a (w - b)²)`, for
   complex `a` and `b`; Gaussian kernels such as `z ↦ exp (-(c (t - z))²)` and
   `w ↦ exp (-(z + w)² / 2)` are the cases `a = -c²`, `b = t` and `a = -1/2`, `b = -z`.
@@ -140,6 +144,11 @@ theorem abs_pow_mul_exp_neg_pi_mul_sq_le (j : ℕ) (x : ℝ) :
       have hπ : 0 ≤ Real.pi - 1 := by linarith [Real.two_le_pi]
       nlinarith [sq_nonneg (|x| - 1), mul_nonneg hπ (sq_nonneg |x|)]
     _ = _ := by rw [Real.exp_add, mul_assoc]
+
+/-- The Gaussian weight `exp (c y²)` cancels `exp (-c y²)`. -/
+theorem exp_mul_sq_mul_exp_neg_mul_sq (c y : ℝ) :
+    Real.exp (c * y ^ 2) * Real.exp (-c * y ^ 2) = 1 := by
+  rw [← Real.exp_add]; simp
 
 /-- For `0 < b`, `exp (-b u² - c u) ≤ exp (c² / (2 b)) * exp (-(b / 2) u²)` uniformly in
 `c u : ℝ`. -/
@@ -296,6 +305,22 @@ theorem hasDerivAt_exp_sq_div_two (x : ℝ) :
     HasDerivAt (fun u : ℝ => Real.exp (u ^ 2 / 2)) (Real.exp (x ^ 2 / 2) * x) x := by
   convert ((hasDerivAt_pow 2 x).div_const 2).exp using 1
   ring
+
+/-- The derivative at `τ ≠ 0` of the dilated Gaussian density `c τ^d exp (-τ² r / 2)`. -/
+theorem hasDerivAt_mul_pow_mul_exp (c r : ℝ) (d : ℕ) {τ : ℝ} (hτ : τ ≠ 0) :
+    HasDerivAt (fun τ ↦ c * τ ^ d * Real.exp (-(τ ^ 2 * r) / 2))
+      (τ⁻¹ * (c * τ ^ d * Real.exp (-(τ ^ 2 * r) / 2) * (d - τ ^ 2 * r))) τ := by
+  have h1 := ((hasDerivAt_pow d τ).const_mul c).mul
+    ((((hasDerivAt_pow 2 τ).mul_const r).neg.div_const 2).exp)
+  convert h1 using 1
+  have hpow : (d : ℝ) * τ ^ (d - 1) * τ = d * τ ^ d := by
+    rcases Nat.eq_zero_or_pos d with h | h
+    · simp [h]
+    · rw [mul_assoc, ← pow_succ, Nat.sub_add_cancel h]
+  simp only [Pi.neg_apply]
+  generalize Real.exp (-(τ ^ 2 * r) / 2) = X
+  field_simp
+  linear_combination (-(2 : ℝ)) * c * X * hpow
 
 end TauCeti
 

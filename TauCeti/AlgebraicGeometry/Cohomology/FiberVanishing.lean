@@ -204,7 +204,7 @@ theorem bijective_cohomologyBaseChange_zero_of_forall_subsingleton_cohomology_on
     {R' : Type u} [CommRing R'] [Algebra R R'] {Y : Scheme.{u}} [Y.Over (Spec (.of R'))]
     {g : Y ⟶ X} (H : IsPullback g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (algebraMap R R')))) :
-    Function.Bijective (cohomologyBaseChange H M 0) := by
+    Function.Bijective (cohomologyBaseChange H.toCommSq M 0) := by
   obtain ⟨ι, _, _, U, hU, hcover⟩ := X.exists_finite_linearOrder_cover_isAffineOpen_inf
   obtain ⟨P, ψ, hP₀, -, hP, hψ, hψ', hPY⟩ :=
     exists_finite_projective_complex_cohomology_pullback U M hU hcover hM hfin
@@ -218,7 +218,7 @@ theorem bijective_cohomologyBaseChange_zero_of_forall_subsingleton_cohomology_on
   have := hψ' R' (algebraMap R R')
   have := isIso_kernelComparison_cech_of_isIso_kernelComparison_ordered (R' := R') U M P ψ
   have := isIso_sectionsPullbackExtend_app_top_of_isIso_kernelComparison H U M hU hcover
-  exact bijective_cohomologyBaseChange_zero_of_isIso_sectionsPullbackExtend H M
+  exact bijective_cohomologyBaseChange_zero_of_isIso_sectionsPullbackExtend H.toCommSq M
 
 variable {S : Type u} [CommRing S] [Algebra R S] [Nontrivial S]
   {Y : Scheme.{u}} [Y.Over (Spec (.of S))] {g : Y ⟶ X}
@@ -235,7 +235,7 @@ takes the value one has nonzero pullback under base change to a nontrivial ring.
 theorem pullbackSections_ne_zero_of_forall_subsingleton_cohomology_one_fiber
     (s : Γ(M, ⊤)) (φ : Γ(M, ⊤) →ₗ[R] R) (hs : φ s = 1) :
     g.pullbackSections M ⊤ s ≠ 0 :=
-  pullbackSections_ne_zero_of_functional H M
+  pullbackSections_ne_zero_of_functional H.toCommSq M
     (bijective_cohomologyBaseChange_zero_of_forall_subsingleton_cohomology_one_fiber
       M hM hfin hvan H).injective s φ hs
 

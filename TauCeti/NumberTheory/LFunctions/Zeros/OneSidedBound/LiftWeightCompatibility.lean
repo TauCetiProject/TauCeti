@@ -230,12 +230,8 @@ theorem exists_hasWeightTamePart_initialLiftWeight
           (fun w ↦ -a * D.initialLiftWeight (P.hostPlaceEquiv s w)) ψ χ := by
   refine TauCeti.CMType.exists_hasWeightTamePart _ _ _ fun u hU hu ↦ ?_
   -- `u` is the image of a unit `u'` of `𝓞 E`, a root of unity since its idele has norm one.
-  obtain ⟨u', rfl⟩ := MonoidHom.mem_range.mp
-    ((FiniteAdeleRing.comap_unitEmbedding_integralUnits (𝓞 E) E).le hu)
-  have htor := u'.ideleNormMap_unitEmbedding_ringOfIntegers_eq_one_iff.mp (MonoidHom.mem_ker.mp hU)
-  have hfin : IsOfFinOrder ((u' : 𝓞 E) : E) :=
-    (algebraMap (𝓞 E) E).toMonoidHom.isOfFinOrder
-      ((Units.coeHom _).isOfFinOrder ((CommGroup.mem_torsion _).mp htor))
+  obtain ⟨u', rfl, hfin⟩ :=
+    exists_isOfFinOrder_of_ideleNormMap_unitEmbedding_eq_one (MonoidHom.mem_ker.mp hU) hu
   have hq : u' ^ P.q₁ s = 1 := NumberField.Units.coe_injective E <| by
     beta_reduce
     rw [NumberField.Units.coe_pow, NumberField.Units.coe_one]

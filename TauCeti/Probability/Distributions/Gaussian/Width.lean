@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Analysis.Convex.SupportFunction
+import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.InnerProductSpace.Projection.DualNorm
+import TauCeti.MeasureTheory.Integral.FiniteExtrema
 import TauCeti.Probability.Distributions.Chi.Gaussian
 import TauCeti.Probability.Distributions.Gaussian.Projection
 import TauCeti.Probability.Moments.SubGaussian.Maximum
@@ -41,7 +43,10 @@ by `R √(2 log #K)`. The unit-ball bound `√(2 log #K)` is the case `R = 1`.
   width `0`.
 * `Set.gaussianWidth_convexHull`, `Set.gaussianWidth_closure`: the width does not change under
   convex hull and closure.
-* `Submodule.gaussianWidth_inter_sphere`: the width of the unit sphere of a subspace.
+* `DenseRange.tendsto_integral_sup'_inner_gaussianWidth`: finite samples of a dense sequence
+  recover the width of a bounded set.
+* `Submodule.gaussianWidth_inter_sphere`, `Set.gaussianWidth_sphere`: the width of the unit sphere
+  of a subspace and of the whole space.
 * `Finset.gaussianWidth_le_mul_sqrt_two_log_card`: the width of a finite set in the closed ball
   of radius `R` is at most `R √(2 log #K)`; in the unit ball
   (`Finset.gaussianWidth_le_sqrt_two_log_card`) it is at most `√(2 log #K)`.
@@ -99,6 +104,19 @@ theorem gaussianWidth_singleton (x : E) : ({x} : Set E).gaussianWidth = 0 := by
   simpa [gaussianWidth_eq_integral_realSupportFunction] using
     integral_strongDual_stdGaussian (innerSL ℝ x)
 
+/-- A bounded set has nonnegative Gaussian width: each of its points gives a centred
+linear functional below the support function. -/
+theorem gaussianWidth_nonneg {K : Set E} (hK : Bornology.IsBounded K) : 0 ≤ K.gaussianWidth := by
+  rcases K.eq_empty_or_nonempty with rfl | ⟨a, ha⟩
+  · simp
+  rw [gaussianWidth_eq_integral_realSupportFunction]
+  by_cases hi : Integrable K.realSupportFunction (stdGaussian E)
+  · have hz : ∫ g, ⟪a, g⟫ ∂stdGaussian E = 0 := integral_strongDual_stdGaussian (innerSL ℝ a)
+    rw [← hz]
+    exact integral_mono (IsGaussian.integrable_id.const_inner a) hi fun g ↦
+      le_realSupportFunction ha (hK.image_inner g).bddAbove
+  · rw [integral_undef hi]
+
 omit [BorelSpace E] in
 /-- Taking the convex hull of a set does not change its Gaussian width. -/
 @[simp]
@@ -114,6 +132,22 @@ theorem gaussianWidth_closure (K : Set E) : (closure K).gaussianWidth = K.gaussi
 
 end Set
 
+open Filter Finset Topology in
+/-- For a dense sequence in a bounded set, the expected maxima of the first `k + 1` inner
+products with a standard Gaussian vector converge to the Gaussian width of the set. -/
+theorem DenseRange.tendsto_integral_sup'_inner_gaussianWidth {K : Set E} {u : ℕ → K}
+    (hu : DenseRange u) (hK : Bornology.IsBounded K) :
+    Tendsto (fun k : ℕ ↦ ∫ g, univ.sup' univ_nonempty (fun i : Fin (k + 1) ↦ ⟪(u i).val, g⟫)
+      ∂stdGaussian E) atTop (𝓝 K.gaussianWidth) := by
+  obtain ⟨R, hR⟩ := hK.exists_norm_le
+  simp only [Set.gaussianWidth_eq_integral_realSupportFunction, Set.realSupportFunction_eq_sSup,
+    sSup_image']
+  refine hu.tendsto_integral_sup'_ciSup (f := fun g a ↦ ⟪a.val, g⟫) (fun _ ↦ by fun_prop)
+    (.of_forall fun _ ↦ by fun_prop) (IsGaussian.integrable_id.norm.const_mul R)
+    (.of_forall fun g a ↦ ?_)
+  exact (norm_inner_le_norm _ _).trans
+    (mul_le_mul_of_nonneg_right (hR _ a.property) (norm_nonneg _))
+
 /-- **The width of a subspace sphere.** The Gaussian width of the unit sphere of a subspace `L` is
 the mean norm of a standard Gaussian vector in dimension `dim L`. -/
 theorem Submodule.gaussianWidth_inter_sphere (L : Submodule ℝ E) :
@@ -124,6 +158,16 @@ theorem Submodule.gaussianWidth_inter_sphere (L : Submodule ℝ E) :
   rw [← integral_map (φ := L.orthogonalProjectionOnto) (f := fun x : L ↦ ‖x‖) (by fun_prop)
       (by fun_prop), L.map_orthogonalProjectionOnto_stdGaussian, integral_norm_stdGaussian,
     integral_norm_stdGaussian, finrank_euclideanSpace_fin]
+
+omit [BorelSpace E] in
+/-- The Gaussian width of the unit sphere of `E` is the mean norm of a standard Gaussian vector
+of `E`. -/
+theorem Set.gaussianWidth_sphere :
+    (Metric.sphere (0 : E) 1).gaussianWidth = ∫ g, ‖g‖ ∂stdGaussian E := by
+  have hS : ((⊤ : Submodule ℝ E) : Set E) ∩ Metric.sphere 0 1 = Metric.sphere 0 1 := by simp
+  rw [← hS, Set.gaussianWidth_def]
+  exact integral_congr_ae (ae_of_all _ fun g ↦ (Submodule.iSup_inner_inter_sphere ⊤ g).trans
+    (Submodule.norm_orthogonalProjectionOnto_apply ⊤ Submodule.mem_top))
 
 /-- **The width of a finite set.** A finite set in the closed ball of radius `R` has Gaussian
 width at most `R √(2 log #K)`. -/

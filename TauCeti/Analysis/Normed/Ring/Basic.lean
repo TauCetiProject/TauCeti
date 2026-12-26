@@ -30,7 +30,8 @@ interval `(a, b)` with `0 ≤ a` and `a * ‖u⁻¹‖ < b`.
 
 Likewise, under a multiplicative norm an equality `‖x‖ = ‖y‖` may assume `NormOneClass`
 (`TauCeti.norm_eq_norm_of_normOneClass`), and when moreover `‖1‖ = 1`, a root of unity has norm one
-(`TauCeti.norm_eq_one_of_pow_eq_one`). An element `c` with `0 < ‖c‖` and `‖c‖ ≠ 1`
+(`TauCeti.norm_eq_one_of_pow_eq_one`), and so does a root of `-1`
+(`TauCeti.norm_eq_one_of_pow_eq_neg_one`). An element `c` with `0 < ‖c‖` and `‖c‖ ≠ 1`
 satisfies `c ^ n = c` only for `n = 1` (`TauCeti.pow_eq_self_iff_of_norm_ne_one`).
 
 The affine estimate `TauCeti.sub_mul_mem_closedBall_of_norm_le` bounds the distance of
@@ -59,6 +60,11 @@ increase the norm (`TauCeti.norm_mul_le_of_norm_le_one_left`,
 Powers of two elements of norm at most `M` differ by at most `n * M ^ (n - 1)` times their
 distance: `‖xⁿ - yⁿ‖ ≤ n * M ^ (n - 1) * ‖x - y‖` (`TauCeti.norm_pow_sub_pow_le`), which bounds the
 error of evaluating a polynomial at an approximation of its argument.
+
+Under a multiplicative norm, if `1 < ‖a‖` and `0 < B ≤ ‖b‖`, then `B < ‖a * b‖`
+(`TauCeti.lt_norm_mul_of_one_lt_norm_of_le_norm`). If moreover `‖1‖ = 1`, `‖π‖ ^ (d * e) = c⁻¹`
+with `0 < c ≠ 1` and every `‖bᵢ‖ ^ d` lies in `c ^ ℤ`, then the terms `bᵢ πⁱ`, `i < e`, have
+pairwise distinct norms (`TauCeti.pairwise_norm_mul_pow_ne`), as for a `π`-adic expansion.
 -/
 
 public section
@@ -358,6 +364,18 @@ theorem norm_eq_one_of_pow_eq_one {R : Type*} [SeminormedRing R] [NormOneClass R
     [NormMulClass R] {x : R} {n : ℕ} (h : x ^ n = 1) (hn : n ≠ 0) : ‖x‖ = 1 :=
   (pow_eq_one_iff_of_nonneg (norm_nonneg x) hn).mp (by rw [← norm_pow, h, norm_one])
 
+/-- If the norm is multiplicative, `1 < ‖a‖` and `0 < B ≤ ‖b‖`, then `B < ‖a * b‖`. -/
+theorem lt_norm_mul_of_one_lt_norm_of_le_norm {M : Type*} [Norm M] [Mul M] [NormMulClass M]
+    {a b : M} {B : ℝ} (hB : 0 < B) (ha : 1 < ‖a‖) (hb : B ≤ ‖b‖) : B < ‖a * b‖ := by
+  rw [norm_mul]
+  exact hb.trans_lt (lt_mul_of_one_lt_left (hB.trans_le hb) ha)
+
+/-- In a seminormed ring with multiplicative norm and `‖1‖ = 1`, a root of `-1` has norm one:
+if `x ^ n = -1` with `n ≠ 0`, then `‖x‖ = 1`. -/
+theorem norm_eq_one_of_pow_eq_neg_one {R : Type*} [SeminormedRing R] [NormOneClass R]
+    [NormMulClass R] {x : R} {n : ℕ} (h : x ^ n = -1) (hn : n ≠ 0) : ‖x‖ = 1 :=
+  (pow_eq_one_iff_of_nonneg (norm_nonneg x) hn).mp (by rw [← norm_pow, h, norm_neg, norm_one])
+
 /-- Without the normalisation `‖1‖ = 1`, positive powers under a multiplicative norm satisfy
 `‖x ^ (n + 1)‖ = ‖x‖ ^ (n + 1)`. -/
 theorem norm_pow_succ {M : Type*} [Norm M] [Monoid M] [NormMulClass M] (x : M) (n : ℕ) :
@@ -540,5 +558,37 @@ theorem norm_sub_one_lt_one_iff {R : Type*} [NormedRing R] {e : R} (he : IsIdemp
   rw [norm_sub_rev, he.one_sub.norm_lt_one_iff, sub_eq_zero, eq_comm]
 
 end IsIdempotentElem
+
+namespace TauCeti
+
+/-- **Distinct norms of the terms of a relative `π`-adic expansion.** In a seminormed ring with
+multiplicative norm, let `0 < c`, `c ≠ 1` and `‖π‖ ^ (d * e) = c⁻¹`. If the coefficients `bᵢ`,
+`i < e`, satisfy `‖bᵢ‖ ^ d ∈ c ^ ℤ`, then the terms `bᵢ πⁱ` have pairwise distinct norms: the
+`d e`-th power of the norm of `bᵢ πⁱ` is `c⁻¹ ^ (e (-kᵢ) + i)` when `‖bᵢ‖ ^ d = c ^ kᵢ`, and these
+exponents differ modulo `e`. -/
+theorem pairwise_norm_mul_pow_ne {L : Type*} [SeminormedRing L] [NormMulClass L]
+    [NormOneClass L] {c : ℝ} (hc0 : 0 < c) (hc : c ≠ 1) {π : L} {d e : ℕ}
+    (hπ : ‖π‖ ^ (d * e) = c⁻¹) {b : ℕ → L} {s : Finset ℕ}
+    (hs : ∀ i ∈ s, i < e ∧ ∃ k : ℤ, ‖b i‖ ^ d = c ^ k) :
+    (s : Set ℕ).Pairwise fun i j ↦ ‖b i * π ^ i‖ ≠ ‖b j * π ^ j‖ := by
+  have key (i : ℕ) (k : ℤ) (hk : ‖b i‖ ^ d = c ^ k) :
+      ‖b i * π ^ i‖ ^ (d * e) = c⁻¹ ^ ((e : ℤ) * (-k) + i) := by
+    have hπi : (‖π‖ ^ i) ^ (d * e) = c⁻¹ ^ i := by rw [pow_right_comm, hπ]
+    rw [norm_mul, norm_pow, mul_pow, hπi, pow_mul, hk, ← zpow_natCast (c ^ k), ← zpow_mul,
+      zpow_add₀ (inv_ne_zero hc0.ne'), zpow_natCast, inv_zpow',
+      show -((e : ℤ) * -k) = k * e by ring]
+  intro i hi j hj hij h
+  obtain ⟨hie, ki, hki⟩ := hs i hi
+  obtain ⟨hje, kj, hkj⟩ := hs j hj
+  have h' := congrArg (· ^ (d * e)) h
+  simp only [key i ki hki, key j kj hkj] at h'
+  have h_mod := congrArg (· % (e : ℤ)) (zpow_right_injective₀ (inv_pos.mpr hc0)
+    (inv_ne_one.mpr hc) h')
+  simp only [Int.mul_add_emod_self_left] at h_mod
+  rw [Int.emod_eq_of_lt (by positivity) (by exact_mod_cast hie),
+    Int.emod_eq_of_lt (by positivity) (by exact_mod_cast hje)] at h_mod
+  exact hij (by exact_mod_cast h_mod)
+
+end TauCeti
 
 end

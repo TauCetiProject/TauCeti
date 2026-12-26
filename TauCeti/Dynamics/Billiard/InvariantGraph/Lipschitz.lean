@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Billiard.RotationNumber
-import Mathlib.Analysis.Calculus.Deriv.Slope
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Topology.Instances.Real.Lemmas
-import TauCeti.Analysis.Calculus.FDeriv.Prod
+public import TauCeti.Dynamics.TwistMap.OpenStrip.InvariantGraph
+import Mathlib.Analysis.Calculus.Deriv.Shift
+import TauCeti.Dynamics.Billiard.TwistLift
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 
 /-!
 # Invariant graphs of the billiard map are Lipschitz
@@ -20,24 +20,20 @@ Let `χ` be a `C²` strictly convex billiard table with period `L` and next-coll
 with Lipschitz constant at most the largest of the ratios `|∂_v w / ∂_v t|` of `B` at the points
 `(s, ψ(s))` of the graph and the same ratios at the points `(s, -ψ(s))` of the reversed graph; the
 latter are, up to sign, the ratios `∂_w v / ∂_w s` of `B⁻¹` at the points of the graph, since
-`B⁻¹ = ι ∘ B ∘ ι` up to a period for the time reversal `ι(s, v) = (s, -v)`. More precisely, `ψ`
-is `K`-Lipschitz as soon as all these ratios `∂_v w / ∂_v t`, without absolute values, are at least
-`-K` (`TauCeti.StrictConvexBilliardTable.IsInvariantGraph.lipschitzWith_of_forall_le`). The ratios
-are continuous and `L`-periodic along the graph, so such a bound exists
-(`TauCeti.StrictConvexBilliardTable.IsInvariantGraph.exists_lipschitzWith`).
+`B⁻¹ = ι ∘ B ∘ ι` up to a period for the time reversal `ι(s, v) = (s, -v)`
+(`TauCeti.StrictConvexBilliardTable.verticalImageSlope_nextCollisionPartialDiffeomorph_symm`). More
+precisely, `ψ` is `K`-Lipschitz as soon as all these ratios `∂_v w / ∂_v t`, without absolute
+values, are at least `-K`
+(`TauCeti.StrictConvexBilliardTable.IsInvariantGraph.lipschitzWith_of_forall_le`). Such a bound
+always exists (`TauCeti.StrictConvexBilliardTable.IsInvariantGraph.exists_lipschitzWith`).
 
-The route is Birkhoff's comparison of the graph with the image of a vertical. Let `p = B(s', ψ(s'))`
-be a point of the graph, with first coordinate `x₀`. The image `v ↦ B(s', v)` of the vertical
-through `(s', ψ(s'))` passes through `p`. For `v < ψ(s')` its point `B(s', v) = (z, w(s', v))` lies
-to the right of `p`, and the graph lies above it there: the point `(z, ψ(z))` of the graph is the
-image of a state `(s, ψ(s))` with `s > s'`, and the inverse map, which on the vertical through `z`
-is `w ↦ t(z, -w) - L`, is strictly increasing in `w`
-(`TauCeti.StrictConvexBilliardTable.IsInvariantGraph.nextTangential_lt_apply_nextParam`). So the
-right difference quotients of `ψ` at `x₀` are, along `z = t(s', v)` with `v ↑ ψ(s')`, larger than
-those of the image curve, which tend to `∂_v w / ∂_v t` at `(s', ψ(s'))`. This bounds the lower
-right Dini derivative of `ψ` from below; applied to the reversed graph `-ψ`, it bounds the upper
-right Dini derivative from above, and a continuous function with bounded right Dini derivatives is
-Lipschitz (`image_le_of_liminf_slope_right_le_deriv_boundary`).
+The ratio `∂_v w / ∂_v t` at `(s, v)` is the slope `TauCeti.verticalImageSlope` of the image under
+`B` of the vertical through `(s, v)`. The inverse `B⁻¹` is a monotone twist map
+(`TauCeti.StrictConvexBilliardTable.isMonotoneTwistMap_nextCollisionPartialDiffeomorph_symm`), and
+an invariant graph of the billiard map is an invariant graph of `B⁻¹`
+(`TauCeti.StrictConvexBilliardTable.IsInvariantGraph.isOpenStripInvariantGraph_symm`). So the
+theorems are the case of `B⁻¹` in the Lipschitz theorems for monotone twist maps
+(`TauCeti.IsOpenStripInvariantGraph.lipschitzWith_of_forall_le`).
 
 ## References
 
@@ -47,9 +43,8 @@ Lipschitz (`image_le_of_liminf_slope_right_le_deriv_boundary`).
 
 public section
 
-noncomputable section
-
-open Function Set Filter Topology NNReal
+open Function Set
+open scoped ContDiff NNReal
 
 namespace TauCeti
 
@@ -57,170 +52,80 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Fact (Mod
 
 namespace StrictConvexBilliardTable
 
-variable {o : Orientation ℝ E (Fin 2)} {χ : StrictConvexBilliardTable o}
+variable {o : Orientation ℝ E (Fin 2)} {χ : StrictConvexBilliardTable o} {n : ℕ∞ω}
 
-/-- The ratio `∂_v w / ∂_v t` of the partial derivatives in `v` of the next tangential component
-`w(s, v)` and the next collision parameter `t(s, v)`: the slope at `B(s, v)` of the image under
-the next-collision map `B` of the vertical through `(s, v)`. -/
-def verticalImageSlope (χ : StrictConvexBilliardTable o) (s v : ℝ) : ℝ :=
-  deriv (χ.nextTangential s) v / deriv (χ.nextParam s) v
+/-- If `χ` is `C²` at `s` and at the next collision parameter `t(s, v)`, the slope at `B(s, v)` of
+the image under the next-collision map `B` of the vertical through `(s, v)` is the ratio
+`∂_v w / ∂_v t` of the partial derivatives of the next tangential component `w(s, v)` and the next
+collision parameter `t(s, v)`. -/
+theorem verticalImageSlope_nextCollision {s v : ℝ} (hs : ContDiffAt ℝ 2 χ s)
+    (ht : ContDiffAt ℝ 2 χ (χ.nextParam s v)) (hv : v ∈ Ioo (-1) 1) :
+    verticalImageSlope χ.nextCollision (s, v) =
+      deriv (χ.nextTangential s) v / deriv (χ.nextParam s) v := by
+  have hd := χ.differentiableAt_nextCollision (x := (s, v)) hs ht hv
+  rw [verticalImageSlope_eq_deriv_div_deriv hd]
+  simp only [nextCollision_apply]
 
-theorem verticalImageSlope_def (s v : ℝ) :
-    χ.verticalImageSlope s v = deriv (χ.nextTangential s) v / deriv (χ.nextParam s) v :=
-  (rfl)
-
-/-- The slope of the image of the vertical is `L`-periodic in `s`. -/
-theorem verticalImageSlope_add_period {s v : ℝ} (hv : v ∈ Ioo (-1) 1) :
-    χ.verticalImageSlope (s + χ.period) v = χ.verticalImageSlope s v := by
-  have hnhds := Ioo_mem_nhds hv.1 hv.2
-  have hT : χ.nextParam (s + χ.period) =ᶠ[𝓝 v] fun u ↦ χ.nextParam s u + χ.period :=
-    Filter.eventuallyEq_of_mem hnhds fun u hu ↦ χ.nextParam_add_period hu
-  have hW : χ.nextTangential (s + χ.period) =ᶠ[𝓝 v] χ.nextTangential s :=
-    Filter.eventuallyEq_of_mem hnhds fun u hu ↦ χ.nextTangential_add_period hu
-  rw [verticalImageSlope_def, verticalImageSlope_def, hT.deriv_eq, hW.deriv_eq, deriv_add_const]
-
-/-- Along a continuous curve `s ↦ (s, φ(s))` in the open strip, the slope of the image of the
-vertical is continuous, for a `C²` table. -/
-theorem continuous_verticalImageSlope (hχ : ContDiff ℝ 2 χ) {φ : ℝ → ℝ} (hφ : Continuous φ)
-    (hφI : ∀ s, φ s ∈ Ioo (-1) 1) : Continuous fun s ↦ χ.verticalImageSlope s (φ s) := by
-  simp only [verticalImageSlope_def]
-  refine Continuous.div ?_ ?_ fun s ↦ (χ.deriv_nextParam_neg (hφI s)).ne
-  · exact continuous_deriv_slice_right_graph (u := fun x : ℝ × ℝ ↦ χ.nextTangential x.1 x.2) hφ
-      fun s ↦ χ.contDiffAt_nextTangential (hχ.contDiffAt.of_le (by norm_num))
-        (hχ.contDiffAt.of_le (by norm_num)) (hφI s)
-  · exact continuous_deriv_slice_right_graph (u := fun x : ℝ × ℝ ↦ χ.nextParam x.1 x.2) hφ
-      fun s ↦ χ.contDiffAt_nextParam (hχ.contDiffAt.of_le (by norm_num))
-        (hχ.contDiffAt.of_le (by norm_num)) (hφI s)
+/-- **Time reversal of the slopes.** For a `C²` table, the slope of the image under `B⁻¹` of the
+vertical through `(s, v)` is the opposite of the slope of the image under `B` of the vertical
+through the reversed state `(s, -v)`. -/
+theorem verticalImageSlope_nextCollisionPartialDiffeomorph_symm (hn : 1 ≤ n)
+    (hχ : ContDiff ℝ (n + 1) χ) (s : ℝ) {v : ℝ} (hv : v ∈ Ioo (-1) 1) :
+    verticalImageSlope (χ.nextCollisionPartialDiffeomorph hχ).toOpenPartialHomeomorph.symm (s, v) =
+      -verticalImageSlope χ.nextCollision (s, -v) := by
+  have hχ₂ : ContDiff ℝ 2 χ := hχ.of_le (by simpa [one_add_one_eq_two] using add_le_add_left hn 1)
+  have hv' : -v ∈ Ioo (-1 : ℝ) 1 := ⟨neg_lt_neg hv.2, neg_lt.1 hv.1⟩
+  have hd := (χ.isMonotoneTwistMap_nextCollisionPartialDiffeomorph_symm hn hχ).differentiableAt
+    (p := (s, v)) ⟨mem_univ s, hv⟩
+  rw [verticalImageSlope_nextCollision hχ₂.contDiffAt hχ₂.contDiffAt hv',
+    verticalImageSlope_eq_deriv_div_deriv hd]
+  simp only [PartialDiffeomorph.coe_toOpenPartialHomeomorph_symm,
+    PartialDiffeomorph.symm_toPartialEquiv, nextCollisionPartialDiffeomorph_symm_apply,
+    deriv_sub_const_fun, deriv.fun_neg, deriv_comp_neg, neg_neg, div_neg]
 
 namespace IsInvariantGraph
 
 variable {ψ : ℝ → ℝ} (h : χ.IsInvariantGraph ψ)
 include h
 
-/-- **The graph lies above the image of a vertical, to the right.** Let `(s', ψ(s'))` be a point
-of an invariant graph of a `C²` table and `v < ψ(s')` a height in `(-1, 1)`. The image
-`B(s', v) = (z, w(s', v))` of the point below it lies strictly below the graph: `w(s', v) < ψ(z)`.
--/
-theorem nextTangential_lt_apply_nextParam (hχ : ContDiff ℝ 2 χ) {s' v : ℝ}
-    (hv : v ∈ Ioo (-1) 1) (hvψ : v < ψ s') :
-    χ.nextTangential s' v < ψ (χ.nextParam s' v) := by
-  set z := χ.nextParam s' v
-  obtain ⟨s, hs⟩ := h.surjective_graphLift hχ z
-  -- The state of the graph above `z` comes from a state `s > s'`.
-  have hzx : χ.graphLift ψ s' < z := by
-    rw [graphLift_def]
-    exact χ.strictAntiOn_nextParam s' hv (h.mem_Ioo s') hvψ
-  have hss' : s' < s := (h.strictMono_graphLift hχ).lt_iff_lt.1 (hs ▸ hzx)
-  -- On the vertical through `z`, the inverse map is strictly increasing in the height.
-  have h₁ : χ.nextParam z (-ψ z) = s + χ.period := by
-    have := h.graphLift_neg_graphLift s
-    rwa [hs, graphLift_def, Pi.neg_apply] at this
-  have h₂ : χ.nextParam z (-χ.nextTangential s' v) = s' + χ.period :=
-    χ.nextParam_nextParam_neg_nextTangential hv
-  have hw := χ.nextTangential_mem_Ioo (s := s') hv
-  have hψz := h.mem_Ioo z
-  by_contra! hle
-  have := (χ.strictAntiOn_nextParam z).antitoneOn ⟨neg_lt_neg hw.2, neg_lt.1 hw.1⟩
-    ⟨neg_lt_neg hψz.2, neg_lt.1 hψz.1⟩ (neg_le_neg hle)
-  linarith
-
-/-- **Lower bound on the right Dini derivative.** At the point `x₀ = t(s', ψ(s'))` of an invariant
-graph of a `C²` table, the right difference quotients of `ψ` exceed every `r` below the slope
-`∂_v w / ∂_v t` of the image of the vertical at `(s', ψ(s'))`, for points `z` arbitrarily close to
-`x₀` on the right. -/
-theorem frequently_lt_slope (hχ : ContDiff ℝ 2 χ) (s' : ℝ) {r : ℝ}
-    (hr : r < χ.verticalImageSlope s' (ψ s')) :
-    ∃ᶠ z in 𝓝[>] (χ.graphLift ψ s'), r < slope ψ (χ.graphLift ψ s') z := by
-  rw [graphLift_def]
-  set v₀ := ψ s'
-  have hv₀ := h.mem_Ioo s'
-  set T := χ.nextParam s'
-  set W := χ.nextTangential s'
-  have hT := χ.hasDerivAt_nextParam (s := s') hv₀
-  have hT' : deriv T v₀ ≠ 0 := (χ.deriv_nextParam_neg hv₀).ne
-  rw [← hT.deriv] at hT
-  have hW := χ.hasDerivAt_nextTangential (s := s') hχ.contDiffAt hχ.contDiffAt hv₀
-  -- The difference quotients of the image curve tend to `∂_v w / ∂_v t`.
-  have hlim : Tendsto (fun v ↦ slope W v₀ v / slope T v₀ v) (𝓝[<] v₀)
-      (𝓝 (χ.verticalImageSlope s' v₀)) :=
-    ((hasDerivAt_iff_tendsto_slope.1 hW).mono_left (nhdsWithin_mono _ fun _ h ↦ ne_of_lt h)).div
-      ((hasDerivAt_iff_tendsto_slope.1 hT).mono_left (nhdsWithin_mono _ fun _ h ↦ ne_of_lt h)) hT'
-  -- Points `T v` with `v < v₀` lie to the right of `x₀ = T v₀`.
-  have hTlim : Tendsto T (𝓝[<] v₀) (𝓝[>] (T v₀)) :=
-    tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
-      (hT.continuousAt.tendsto.mono_left nhdsWithin_le_nhds) <| by
-        filter_upwards [Ioo_mem_nhdsLT hv₀.1] with v hv
-        exact χ.strictAntiOn_nextParam s' ⟨hv.1, hv.2.trans hv₀.2⟩ hv₀ hv.2
-  refine hTlim.frequently (Eventually.frequently ?_)
-  filter_upwards [hlim.eventually (lt_mem_nhds hr), Ioo_mem_nhdsLT hv₀.1] with v hv hv'
-  have hvI : v ∈ Ioo (-1) 1 := ⟨hv'.1, hv'.2.trans hv₀.2⟩
-  have hTv : T v₀ < T v := χ.strictAntiOn_nextParam s' hvI hv₀ hv'.2
-  have hgraph := h.nextTangential_lt_apply_nextParam hχ hvI hv'.2
-  have hx₀ : ψ (T v₀) = W v₀ := (h.nextTangential_eq s').symm
-  rw [slope_def_field, slope_def_field, div_div_div_cancel_right₀ (sub_ne_zero.2 hv'.2.ne)]
-    at hv
-  rw [slope_def_field, hx₀]
-  refine hv.trans ((div_lt_div_iff_of_pos_right (sub_pos.2 hTv)).2 ?_)
-  linarith
-
-/-- If the slopes of the images of the verticals along an invariant graph are at least `-K`, the
-graph drops by at most `K (b - a)` from `a` to `b ≥ a`. -/
-private theorem sub_le_mul_of_forall_le (hχ : ContDiff ℝ 2 χ) {K : ℝ}
-    (hK : ∀ s, -K ≤ χ.verticalImageSlope s (ψ s)) {a b : ℝ} (hab : a ≤ b) :
-    ψ a - ψ b ≤ K * (b - a) := by
-  have key := image_le_of_liminf_slope_right_le_deriv_boundary (f := -ψ) (a := a) (b := b)
-    h.continuous.neg.continuousOn (B := fun x ↦ -ψ a + K * (x - a)) (B' := fun _ ↦ K)
-    (by simp) (by fun_prop) (fun x _ ↦ ?_) (fun x _ r hr ↦ ?_) ⟨hab, le_rfl⟩
-  · simp only [Pi.neg_apply] at key
-    linarith
-  · simpa using ((hasDerivAt_id x).sub_const a |>.const_mul K |>.const_add (-ψ a)).hasDerivWithinAt
-  · obtain ⟨s', rfl⟩ := h.surjective_graphLift hχ x
-    refine (h.frequently_lt_slope hχ s' (r := -r) (by linarith [hK s'])).mono fun z hz ↦ ?_
-    simp only [slope_neg_fun, Pi.neg_apply]
-    linarith
+/-- An invariant graph of the billiard map of a `C²` table is an invariant graph of the monotone
+twist map `B⁻¹` of the open strip. -/
+theorem isOpenStripInvariantGraph_symm (hn : 1 ≤ n) (hχ : ContDiff ℝ (n + 1) χ) :
+    IsOpenStripInvariantGraph χ.period (Ioo (-1) 1)
+      (χ.nextCollisionPartialDiffeomorph hχ).toOpenPartialHomeomorph.symm ψ where
+  continuous := h.continuous
+  periodic := h.periodic
+  mem := h.mem_Ioo
+  snd_apply x := by
+    have hχ₂ : ContDiff ℝ 2 χ :=
+      hχ.of_le (by simpa [one_add_one_eq_two] using add_le_add_left hn 1)
+    have h' := (h.neg hχ₂).nextTangential_eq x
+    simp only [Pi.neg_apply] at h'
+    simp only [PartialDiffeomorph.coe_toOpenPartialHomeomorph_symm,
+      PartialDiffeomorph.symm_toPartialEquiv, nextCollisionPartialDiffeomorph_symm_apply, h',
+      neg_neg, h.periodic.sub_eq]
 
 /-- **Invariant graphs are Lipschitz, with explicit constant.** An invariant graph `ψ` of a `C²`
 table is `K`-Lipschitz as soon as the slopes `∂_v w / ∂_v t` of the images of the verticals are at
 least `-K` at the points `(s, ψ(s))` of the graph and at the points `(s, -ψ(s))` of the reversed
 graph. This holds when `K` bounds the absolute values of these slopes, which at the points of the
-reversed graph are the corresponding slopes for the inverse map at the points of the graph. -/
+reversed graph are the corresponding slopes for the inverse map at the points of the graph, up to
+sign. -/
 theorem lipschitzWith_of_forall_le (hχ : ContDiff ℝ 2 χ) {K : ℝ≥0}
-    (hK : ∀ s, -(K : ℝ) ≤ χ.verticalImageSlope s (ψ s))
-    (hK' : ∀ s, -(K : ℝ) ≤ χ.verticalImageSlope s (-ψ s)) : LipschitzWith K ψ := by
-  have hneg := h.neg hχ
-  have key {a b : ℝ} (hab : a ≤ b) : |ψ b - ψ a| ≤ K * (b - a) := by
-    have h₁ := h.sub_le_mul_of_forall_le hχ hK hab
-    have h₂ := hneg.sub_le_mul_of_forall_le hχ hK' hab
-    simp only [Pi.neg_apply] at h₂
-    exact abs_le.2 ⟨by linarith, by linarith⟩
-  refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
-  rw [Real.dist_eq, Real.dist_eq]
-  rcases le_total x y with hxy | hxy
-  · rw [abs_sub_comm, abs_sub_comm x, abs_of_nonneg (sub_nonneg.2 hxy)]
-    exact key hxy
-  · rw [abs_of_nonneg (sub_nonneg.2 hxy)]
-    exact key hxy
+    (hK : ∀ s, -(K : ℝ) ≤ verticalImageSlope χ.nextCollision (s, ψ s))
+    (hK' : ∀ s, -(K : ℝ) ≤ verticalImageSlope χ.nextCollision (s, -ψ s)) : LipschitzWith K ψ := by
+  have hχ₁ : ContDiff ℝ (1 + 1) χ := by simpa [one_add_one_eq_two] using hχ
+  refine (h.isOpenStripInvariantGraph_symm le_rfl hχ₁).lipschitzWith_of_forall_le
+    (χ.isMonotoneTwistMap_nextCollisionPartialDiffeomorph_symm le_rfl hχ₁) (fun s ↦ ?_) fun s ↦ ?_
+  · rw [verticalImageSlope_nextCollisionPartialDiffeomorph_symm le_rfl hχ₁ s (h.mem_Ioo s)]
+    exact neg_le.1 (hK' s)
+  · simpa using hK s
 
-/-- **Invariant graphs are Lipschitz.** Every invariant graph of a `C²` table is Lipschitz: the
-slopes of the images of the verticals are continuous and `L`-periodic along the graph and along
-the reversed graph, hence bounded. -/
+/-- **Invariant graphs are Lipschitz.** Every invariant graph of a `C²` table is Lipschitz. -/
 theorem exists_lipschitzWith (hχ : ContDiff ℝ 2 χ) : ∃ K, LipschitzWith K ψ := by
-  have hbdd {φ : ℝ → ℝ} (hφ : χ.IsInvariantGraph φ) :
-      ∃ m, ∀ s, m ≤ χ.verticalImageSlope s (φ s) := by
-    have hper : Periodic (fun s ↦ χ.verticalImageSlope s (φ s)) χ.period := fun s ↦ by
-      simp only [hφ.periodic s, verticalImageSlope_add_period (hφ.mem_Ioo s)]
-    obtain ⟨m, hm⟩ := (hper.compact_of_continuous χ.period_pos.ne'
-      (continuous_verticalImageSlope hχ hφ.continuous hφ.mem_Ioo)).bddBelow
-    exact ⟨m, fun s ↦ hm (mem_range_self s)⟩
-  obtain ⟨m, hm⟩ := hbdd h
-  obtain ⟨m', hm'⟩ := hbdd (h.neg hχ)
-  simp only [Pi.neg_apply] at hm'
-  refine ⟨Real.toNNReal (max (-m) (-m')), h.lipschitzWith_of_forall_le hχ (fun s ↦ ?_)
-    (fun s ↦ ?_)⟩
-  · have := Real.le_coe_toNNReal (max (-m) (-m'))
-    linarith [hm s, le_max_left (-m) (-m')]
-  · have := Real.le_coe_toNNReal (max (-m) (-m'))
-    linarith [hm' s, le_max_right (-m) (-m')]
+  have hχ₁ : ContDiff ℝ (1 + 1) χ := by simpa [one_add_one_eq_two] using hχ
+  exact (h.isOpenStripInvariantGraph_symm le_rfl hχ₁).exists_lipschitzWith
+    (χ.isMonotoneTwistMap_nextCollisionPartialDiffeomorph_symm le_rfl hχ₁)
 
 end IsInvariantGraph
 

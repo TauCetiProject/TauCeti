@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.MvPowerSeries.Rename
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.BaseChange
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.ContinuousLift
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.PowerSeries
-public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Prod
+public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Prod.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Product
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.RingTheory.MvPowerSeries.Compact

@@ -46,6 +46,9 @@ surjection.
   domain, a linear map killing the torsion of `M` lifts along every surjection.
 * `TauCeti.dualTensorHom_bijective_of_isTorsionFree`: for finitely generated `M` over a principal
   ideal domain and torsion-free `N`, `dualTensorHom : Dual R M ⊗ N → (M →ₗ[R] N)` is bijective.
+* `TauCeti.dualTensorHomEquivOfIsTorsionFree`: the resulting linear equivalence
+  `Dual R M ⊗ N ≃ₗ[R] (M →ₗ[R] N)`, and `TauCeti.dualTensorAddMonoidHomEquivOfIsTorsionFree`: its
+  form `Dual ℤ M ⊗ N ≃+ (M →+ N)` for abelian groups.
 -/
 
 public section
@@ -53,6 +56,7 @@ public section
 namespace TauCeti
 
 open _root_.Submodule
+open scoped TensorProduct
 
 variable {R M ι : Type*} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R] [AddCommGroup M]
   [Module R M] [Finite ι]
@@ -141,6 +145,72 @@ theorem dualTensorHom_bijective_of_isTorsionFree : Function.Bijective (dualTenso
   rw [← LinearMap.coe_comp, dualTensorHom_comp_rTensor_dualMap, LinearMap.coe_comp]
   exact bijective_lcomp_mkQ_torsion.comp dualTensorHom_bijective
 
+variable (R M N) in
+/-- For a finitely generated module `M` over a principal ideal domain and a torsion-free module
+`N`, `dualTensorHom` as a linear equivalence `Dual R M ⊗[R] N ≃ₗ[R] (M →ₗ[R] N)`. For a finite
+projective module `M` over any commutative semiring, use Mathlib's `dualTensorHomEquiv`. -/
+noncomputable def dualTensorHomEquivOfIsTorsionFree :
+    Module.Dual R M ⊗[R] N ≃ₗ[R] (M →ₗ[R] N) :=
+  .ofBijective (dualTensorHom R M N) dualTensorHom_bijective_of_isTorsionFree
+
+/-- The equivalence `dualTensorHomEquivOfIsTorsionFree` is given by `dualTensorHom`. -/
+@[simp]
+theorem dualTensorHomEquivOfIsTorsionFree_apply (x : Module.Dual R M ⊗[R] N) :
+    dualTensorHomEquivOfIsTorsionFree R M N x = dualTensorHom R M N x :=
+  (rfl)
+
+/-- The inverse of `dualTensorHomEquivOfIsTorsionFree` is a left inverse of `dualTensorHom`. -/
+@[simp]
+theorem dualTensorHomEquivOfIsTorsionFree_symm_dualTensorHom (x : Module.Dual R M ⊗[R] N) :
+    (dualTensorHomEquivOfIsTorsionFree R M N).symm (dualTensorHom R M N x) = x := by
+  rw [← dualTensorHomEquivOfIsTorsionFree_apply, LinearEquiv.symm_apply_apply]
+
+/-- The inverse of `dualTensorHomEquivOfIsTorsionFree` is a right inverse of `dualTensorHom`. -/
+@[simp]
+theorem dualTensorHom_dualTensorHomEquivOfIsTorsionFree_symm (f : M →ₗ[R] N) :
+    dualTensorHom R M N ((dualTensorHomEquivOfIsTorsionFree R M N).symm f) = f := by
+  rw [← dualTensorHomEquivOfIsTorsionFree_apply, LinearEquiv.apply_symm_apply]
+
 end TorsionFreeQuotient
+
+section AddMonoidHom
+
+variable (M N : Type*) [AddCommGroup M] [Module.Finite ℤ M] [AddCommGroup N]
+  [Module.IsTorsionFree ℤ N]
+
+/-- For a finitely generated abelian group `M` and a torsion-free abelian group `N`,
+`Hom(M, ℤ) ⊗ N` is the group of additive maps `M → N`. This is the case `R = ℤ` of
+`TauCeti.dualTensorHomEquivOfIsTorsionFree`, with values in additive maps. -/
+noncomputable def dualTensorAddMonoidHomEquivOfIsTorsionFree :
+    Module.Dual ℤ M ⊗[ℤ] N ≃+ (M →+ N) :=
+  ((dualTensorHomEquivOfIsTorsionFree ℤ M N).trans (addMonoidHomLequivInt ℤ).symm).toAddEquiv
+
+variable {M N}
+
+/-- The equivalence `dualTensorAddMonoidHomEquivOfIsTorsionFree` is given by `dualTensorHom`. -/
+@[simp]
+theorem dualTensorAddMonoidHomEquivOfIsTorsionFree_apply (x : Module.Dual ℤ M ⊗[ℤ] N) :
+    dualTensorAddMonoidHomEquivOfIsTorsionFree M N x =
+      (dualTensorHom ℤ M N x).toAddMonoidHom := by
+  simp [dualTensorAddMonoidHomEquivOfIsTorsionFree]
+
+/-- The inverse of `dualTensorAddMonoidHomEquivOfIsTorsionFree` is a left inverse of
+`dualTensorHom`. -/
+@[simp]
+theorem dualTensorAddMonoidHomEquivOfIsTorsionFree_symm_dualTensorHom
+    (x : Module.Dual ℤ M ⊗[ℤ] N) :
+    (dualTensorAddMonoidHomEquivOfIsTorsionFree M N).symm
+      (dualTensorHom ℤ M N x).toAddMonoidHom = x := by
+  rw [← dualTensorAddMonoidHomEquivOfIsTorsionFree_apply, AddEquiv.symm_apply_apply]
+
+/-- The inverse of `dualTensorAddMonoidHomEquivOfIsTorsionFree` is a right inverse of
+`dualTensorHom`. -/
+@[simp]
+theorem dualTensorHom_dualTensorAddMonoidHomEquivOfIsTorsionFree_symm (f : M →+ N) :
+    dualTensorHom ℤ M N ((dualTensorAddMonoidHomEquivOfIsTorsionFree M N).symm f) =
+      f.toIntLinearMap := by
+  simp [dualTensorAddMonoidHomEquivOfIsTorsionFree]
+
+end AddMonoidHom
 
 end TauCeti

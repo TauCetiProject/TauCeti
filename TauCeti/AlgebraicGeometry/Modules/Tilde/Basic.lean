@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 public import Mathlib.AlgebraicGeometry.Modules.Tilde
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+public import TauCeti.Algebra.Category.ModuleCat.Localization
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.FinitePresentationDescent
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
@@ -74,6 +75,9 @@ base change of `M` along `R → Γ(Spec R, ⊤)`.
   `(Spec φ)^* M~ ≅ (S ⊗_R M)~`, natural in `M`;
 * `TauCeti.AlgebraicGeometry.unit_tildeFunctorCompPullbackIso_hom_app`: its characterization
   on global sections;
+* `TauCeti.AlgebraicGeometry.tildeFunctorCompRestrictFunctorAwayIso`: the isomorphism
+  `M~|_{Spec R_g} ≅ M_g~` between the restriction of `M~` to the basic open `Spec R_g` and the
+  sheaf associated with the localization `M_g`, natural in `M`;
 * `TauCeti.AlgebraicGeometry.isFiniteLocallyFree_tilde`: `M~` is finite locally free when `M`
   is finitely generated and projective;
 * `TauCeti.AlgebraicGeometry.tilde_hom_ext`: a morphism out of `M~` is determined by its values
@@ -543,6 +547,36 @@ theorem moduleSpecΓFunctor_map_comp_tilde_map {R' S' : CommRingCat.{u}} (φ : R
         (moduleSpecΓFunctor_map_tilde_map ψ _)
 
 end BaseChange
+
+section RestrictAway
+
+open Scheme.Modules
+
+variable {R : CommRingCat.{u}} (g : R)
+
+/-- The restriction of the sheaf `M~` associated with an `R`-module `M` to the basic open
+`Spec R_g ⟶ Spec R` is the sheaf associated with the localization `M_g`, naturally in `M`. -/
+def tildeFunctorCompRestrictFunctorAwayIso :
+    tilde.functor R ⋙
+        restrictFunctor (Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away g)))) ≅
+      ModuleCat.localizedModuleFunctor (Submonoid.powers g) ⋙
+        tilde.functor (.of (Localization.Away g)) :=
+  Functor.isoWhiskerLeft _ (restrictFunctorIsoPullback _) ≪≫ tildeFunctorCompPullbackIso _ ≪≫
+    Functor.isoWhiskerRight
+      (ModuleCat.localizedModuleFunctorIsoExtendScalars.{u, u} (Submonoid.powers g)).symm _
+
+/-- The component of `tildeFunctorCompRestrictFunctorAwayIso` at `M`: the comparison of
+restriction with pullback, then `tildeFunctorCompPullbackIso`, then the identification of
+`R_g ⊗_R M` with `M_g`. -/
+theorem tildeFunctorCompRestrictFunctorAwayIso_hom_app (M : ModuleCat.{u} R) :
+    (tildeFunctorCompRestrictFunctorAwayIso g).hom.app M =
+      (restrictFunctorIsoPullback _).hom.app ((tilde.functor R).obj M) ≫
+        (tildeFunctorCompPullbackIso _).hom.app M ≫
+        (tilde.functor _).map ((ModuleCat.localizedModuleFunctorIsoExtendScalars.{u, u}
+          (Submonoid.powers g)).inv.app M) := by
+  simp [tildeFunctorCompRestrictFunctorAwayIso]
+
+end RestrictAway
 
 section FiniteLocallyFree
 

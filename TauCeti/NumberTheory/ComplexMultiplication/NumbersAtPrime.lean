@@ -308,6 +308,10 @@ theorem one_lt_primeNorm (hp : 1 < p) : 1 < primeNorm d p := by
   rw [hq]
   exact Nat.one_lt_pow hk.ne' hp
 
+/-- `q_p - 1 ≠ 0` at every prime `p`, since `q_p > 1`. -/
+instance neZero_primeNorm_sub_one [Fact p.Prime] : NeZero (primeNorm d p - 1) :=
+  ⟨(Nat.sub_pos_of_lt (one_lt_primeNorm (Fact.out : p.Prime).one_lt)).ne'⟩
+
 /-- `p` is prime to `q_p - 1` for `p ≠ 0`. -/
 theorem coprime_primeNorm_sub_one (hp : p ≠ 0) : p.Coprime (primeNorm d p - 1) := by
   obtain ⟨k, hk, hq⟩ := exists_primeNorm_eq_pow (d := d) (p := p)

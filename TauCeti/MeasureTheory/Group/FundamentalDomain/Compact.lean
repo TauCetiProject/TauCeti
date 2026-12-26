@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Group.FundamentalDomain
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
+import TauCeti.MeasureTheory.Group.FundamentalDomain
 
 /-!
 # Finite measure of fundamental domains with compact orbit space
@@ -18,9 +19,9 @@ and the fundamental domain need only be null-measurable.
 
 A compact set `K` meets every orbit by
 `TauCeti.MulAction.compactSpace_orbitRelQuotient_iff_exists_isCompact`. Its translates cover the
-fundamental domain `D`, and Mathlib's `MeasureTheory.IsFundamentalDomain.measure_eq_tsum` gives
-`μ D ≤ ∑' g, μ (g • K ∩ D) = μ K < ∞`. This supplies finiteness independently of how `D` is
-constructed, in particular for discrete subgroups acting by left multiplication.
+fundamental domain `D`, and `MeasureTheory.IsFundamentalDomain.measure_le_of_subset_iUnion_smul`
+gives `μ D ≤ μ K < ∞`. This supplies finiteness independently of how `D` is constructed, in
+particular for discrete subgroups acting by left multiplication.
 
 ## Main statements
 
@@ -66,12 +67,11 @@ theorem measure_lt_top_of_compactSpace (hD : IsFundamentalDomain G D μ) : μ D 
   obtain ⟨K, hK, hKG⟩ :=
     TauCeti.MulAction.compactSpace_orbitRelQuotient_iff_exists_isCompact.mp ‹_›
   refine lt_of_le_of_lt ?_ (hK.measure_lt_top (μ := μ))
-  -- The translates `g • K` cover `D`, and the pieces `g • K ∩ D` add up to `μ K`.
-  calc μ D ≤ μ (⋃ g : G, g • K ∩ D) := measure_mono fun x hx ↦ by
-          obtain ⟨g, hg⟩ := hKG x
-          exact mem_iUnion.mpr ⟨g⁻¹, ⟨g • x, hg, inv_smul_smul g x⟩, hx⟩
-    _ ≤ ∑' g : G, μ (g • K ∩ D) := measure_iUnion_le _
-    _ = μ K := (hD.measure_eq_tsum K).symm
+  -- The translates `g • K` cover `D`.
+  have hcover : D ⊆ ⋃ g : G, g • K := fun x _ ↦ by
+    obtain ⟨g, hg⟩ := hKG x
+    exact mem_iUnion.mpr ⟨g⁻¹, g • x, hg, inv_smul_smul g x⟩
+  exact hD.measure_le_of_subset_iUnion_smul hcover
 
 end MeasureTheory.IsFundamentalDomain
 

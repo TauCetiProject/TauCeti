@@ -10,8 +10,10 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Etale
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tensor
 public import Mathlib.RingTheory.Etale.Descent
+public import Mathlib.RingTheory.RingHom.Unramified
 import Mathlib.RingTheory.Unramified.Finite
 import TauCeti.Algebra.Lie.Submodule.Finrank
+import TauCeti.RingTheory.Unramified.Diagonal
 
 /-!
 # Étale kernels, homomorphisms, and injective differentials
@@ -24,6 +26,9 @@ is assumed smooth, and the ground field need not be perfect.
 A faithfully flat affine group homomorphism over any commutative base ring is étale
 exactly when its scheme-theoretic kernel is étale. Thus, over a field, a faithfully flat
 homomorphism with finite-type source is étale exactly when its differential is injective.
+For formal unramifiedness flatness is not needed: over any commutative base ring, a homomorphism is
+formally unramified exactly when its kernel is
+(`CommHopfAlgCat.formallyUnramified_iff_algebraFormallyUnramified_quotient_kernelHopfIdeal`).
 
 The Lie algebra of the kernel is identified with the kernel of the differential by
 `CommHopfAlgCat.kernelLieEquiv`. The zero-Lie-algebra criterion for étaleness then applies.
@@ -78,6 +83,22 @@ theorem etale_iff_algebraEtale_quotient_kernelHopfIdeal (f : H ⟶ K)
   have : Algebra.Etale K (K ⊗[H] K) :=
     Algebra.Etale.of_equiv (kernelPairTensorEquiv f).symm
   exact Algebra.Etale.of_etale_tensorProduct_of_faithfullyFlat K
+
+/-- An affine group homomorphism is formally unramified exactly when its scheme-theoretic kernel is
+formally unramified over the base. The homomorphism need not be flat or of finite type. -/
+theorem formallyUnramified_iff_algebraFormallyUnramified_quotient_kernelHopfIdeal (f : H ⟶ K) :
+    f.hom.toAlgHom.toRingHom.FormallyUnramified ↔
+      Algebra.FormallyUnramified R (K ⧸ (kernelHopfIdeal f).toIdeal) := by
+  let := f.hom.toAlgHom.toAlgebra
+  constructor
+  · intro (h : Algebra.FormallyUnramified H K)
+    let := (Bialgebra.counitAlgHom R H).toAlgebra
+    have : Algebra.FormallyUnramified R (K ⊗[H] R) :=
+      .of_equiv ((Algebra.TensorProduct.comm H R K).restrictScalars R)
+    exact .of_equiv ((quotientKernelHopfIdealAlgEquiv f).restrictScalars R).symm
+  · intro h
+    exact (TauCeti.Algebra.FormallyUnramified.iff_tensorProduct_self H K).2 <|
+      .of_equiv (kernelPairTensorEquiv f).symm
 
 end CommRing
 

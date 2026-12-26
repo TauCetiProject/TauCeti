@@ -9,7 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 public import TauCeti.NumberTheory.Hypergeometric.CyclotomicData
 public import TauCeti.NumberTheory.Hypergeometric.Parameters
 import TauCeti.Algebra.AddCircle
-import TauCeti.Data.Int.Progression
+import TauCeti.RingTheory.StableRange.Commutative
 import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
@@ -282,7 +282,7 @@ theorem count_eq_count_of_map_zsmul_eq [DecidableEq (AddCircle (1 : ℚ))]
   -- `y = k • x` with `k` prime to the order of `x`; lift `k` to a unit modulo `N`.
   obtain ⟨k, hk, rfl⟩ := AddCircle.exists_isCoprime_zsmul_eq_of_addOrderOf_eq (p := (1 : ℚ))
     (AddCircle.isOfFinAddOrder_rat x).addOrderOf_pos h
-  obtain ⟨t, ht⟩ := hk.exists_isCoprime_add_mul (m := N) (Int.natCast_ne_zero.mpr hN)
+  obtain ⟨t, ht⟩ := hk.exists_isCoprime_add_mul (m := (N : ℤ)) (Int.natCast_ne_zero.mpr hN)
   have hux : (k + t * addOrderOf x) • x = k • x := by
     rw [add_smul, mul_smul, natCast_zsmul, addOrderOf_nsmul_eq_zero, smul_zero, add_zero]
   have hinj : Set.InjOn ((k + t * addOrderOf x) • ·) {z | z ∈ s} :=

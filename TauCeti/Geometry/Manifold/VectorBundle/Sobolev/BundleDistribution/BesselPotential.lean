@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution
-import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Continuous
+import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # The embedding of `W^{k,p}(V)` in `H^{k,p}(V)`
@@ -110,7 +111,10 @@ representing that distributional section
 (`TauCeti.SobolevSection.besselPotentialToDistribution_toBesselPotentialSpace`). -/
 def toBesselPotentialSpace : SobolevSection A volume p k →L[ℝ] B.besselPotentialSpace k p where
   toLinearMap := toBesselPotentialSpaceLinearMap B hp hp_top
-  cont := (toBesselPotentialSpaceLinearMap B hp hp_top).continuous_of_injective_comp_eq
+  cont :=
+    -- Stated separately: the search for it from the closed graph criterion times out.
+    have : FirstCountableTopology (SobolevSection A volume p k) := inferInstance
+    (toBesselPotentialSpaceLinearMap B hp hp_top).continuous_of_injective_comp_eq
     (continuous_pi fun φ ↦ continuous_toBundleDistribution_apply φ)
     (continuous_pi (B.continuous_besselPotentialToDistribution_apply k p))
     (DFunLike.coe_injective.comp B.besselPotentialToDistribution_injective) fun w ↦

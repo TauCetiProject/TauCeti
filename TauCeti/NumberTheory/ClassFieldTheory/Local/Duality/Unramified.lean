@@ -85,7 +85,7 @@ open ContCohomology
 
 section General
 
-variable {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
 
 /-- **Cup-product orthogonality of unramified cohomology.** Over any nonarchimedean local field
 `K`, for a finite discrete `G_K`-module `M` and a discrete continuous `G_K`-module `P` with
@@ -97,7 +97,7 @@ invertible in `K`, whereas exact annihilation of the unramified subgroups below 
 assumes that `p` does not divide the order of `M`; when `char K ∣ n`, `dualityMap1` itself need not
 be nondegenerate). -/
 theorem dualityMap1_eq_zero_of_mem_unramifiedH1
-    {M P : Type} [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+    {M P : Type*} [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
     [DistribMulAction (AbsoluteGaloisGroup K) M] [ContinuousSMul (AbsoluteGaloisGroup K) M]
     [Finite M]
     [AddCommGroup P] [TopologicalSpace P] [DiscreteTopology P]
@@ -222,7 +222,7 @@ extension `K` of `ℚ_p`, for a finite discrete `G_K`-module `M` of order prime 
 homomorphism `iC : H²(G_K, μₙ) →+ C`, a class in `H¹(G_K, M)` is unramified if and only if it
 pairs to zero with every unramified class in `H¹(G_K, N)`. -/
 theorem mem_unramifiedH1_iff_forall_pairing_eq_zero
-    {M N C : Type} [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+    {M : Type} {N C : Type*} [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
     [DistribMulAction (AbsoluteGaloisGroup K) M] [ContinuousSMul (AbsoluteGaloisGroup K) M]
     [Finite M] (hpM : ¬ p ∣ Nat.card M) (hM : ∀ x : M, n • x = 0)
     [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N]
@@ -248,7 +248,7 @@ extension `K` of `ℚ_p`, for a finite discrete `G_K`-module `M` of order prime 
 `H¹(G_K, N)` is unramified if and only if every unramified class in `H¹(G_K, M)` pairs to zero
 with it. -/
 theorem mem_unramifiedH1_right_iff_forall_pairing_eq_zero
-    {M N C : Type} [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+    {M : Type} {N C : Type*} [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
     [DistribMulAction (AbsoluteGaloisGroup K) M] [ContinuousSMul (AbsoluteGaloisGroup K) M]
     [Finite M] (hpM : ¬ p ∣ Nat.card M) (hM : ∀ x : M, n • x = 0)
     [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N]

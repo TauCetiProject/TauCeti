@@ -17,7 +17,9 @@ the mesh region and are polynomial of degree at most `k` on each closed cell. Co
 the mesh region follows from continuity on the finitely many closed cells. Each cell polynomial
 is uniquely determined, even at degree zero, since the cells have nonempty topological interior.
 For the same reason a Lagrange function is determined by its values almost everywhere on the open
-mesh domain (`TauCeti.SimplicialMesh.eq_of_ae_eq_of_mem_lagrangeSpace`).
+mesh domain (`TauCeti.SimplicialMesh.eq_of_ae_eq_of_mem_lagrangeSpace`). A polynomial of degree at
+most `k`, cut off outside the mesh region, is a Lagrange function
+(`TauCeti.SimplicialMesh.lagrangeOfPolynomial`).
 
 For positive degree the global degrees of freedom are evaluations at the union of all local
 Lagrange nodes. The local interpolants of common nodal data agree on cell intersections by
@@ -158,6 +160,34 @@ instance finiteDimensional_lagrangeSpace : FiniteDimensional ℝ (M.lagrangeSpac
   FiniteDimensional.of_injective (LinearMap.pi (M.cellPolynomial k))
     (M.pi_cellPolynomial_injective k)
 
+/-- A polynomial of degree at most `k`, cut off outside the mesh region, as a function of the
+Lagrange space, linearly in the polynomial. -/
+def lagrangeOfPolynomial : polynomialsDegLE (Fin d) k →ₗ[ℝ] M.lagrangeSpace k where
+  toFun q := ⟨M.domain.indicator q, fun _ hx ↦ indicator_of_notMem hx _, fun i ↦
+    ⟨q, q.property, fun _ hx ↦ indicator_of_mem (M.closedInterior_subset_domain i hx) _⟩⟩
+  map_add' q r := Subtype.ext (indicator_add _ (q : EuclideanSpace ℝ (Fin d) → ℝ) r)
+  map_smul' c q := Subtype.ext (indicator_const_smul _ c (q : EuclideanSpace ℝ (Fin d) → ℝ))
+
+/-- The Lagrange function of a polynomial is the polynomial on the mesh region and zero
+outside it. -/
+theorem coe_lagrangeOfPolynomial (q : polynomialsDegLE (Fin d) k) :
+    (M.lagrangeOfPolynomial k q : EuclideanSpace ℝ (Fin d) → ℝ) = M.domain.indicator q :=
+  (rfl)
+
+/-- The Lagrange function of a polynomial agrees with it on the mesh region. -/
+theorem eqOn_lagrangeOfPolynomial (q : polynomialsDegLE (Fin d) k) :
+    EqOn (M.lagrangeOfPolynomial k q : EuclideanSpace ℝ (Fin d) → ℝ) q M.domain := by
+  rw [coe_lagrangeOfPolynomial]
+  exact eqOn_indicator
+
+/-- On every cell, the cell polynomial of the Lagrange function of a polynomial is that
+polynomial. -/
+@[simp]
+theorem cellPolynomial_lagrangeOfPolynomial (q : polynomialsDegLE (Fin d) k)
+    (i : Fin M.numCells) : M.cellPolynomial k i (M.lagrangeOfPolynomial k q) = q :=
+  (M.cellPolynomial_eq_iff k _ i q).2
+    ((M.eqOn_lagrangeOfPolynomial k q).mono (M.closedInterior_subset_domain i))
+
 variable {k} in
 /-- Two Lagrange functions that agree almost everywhere on the open mesh domain, for a measure
 that charges every nonempty open set, are equal. -/
@@ -246,7 +276,7 @@ theorem eqOn_convexHull_of_eqOn_globalNodes (hk : 0 < k)
   refine ((M.eqOn_cellPolynomial k ⟨v, hv⟩ i).mono hs).trans
     (EqOn.trans ?_ ((M.eqOn_cellPolynomial k ⟨w, hw⟩ i).mono hs).symm)
   apply (M.cell i).eqOn_convexHull_of_eqOn_nodes
-    ((M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin) hk q.property r.property ht
+    (M.affineSpan_cell_eq_top i) hk q.property r.property ht
   intro x hx
   rw [← M.eqOn_cellPolynomial k ⟨v, hv⟩ i (hs hx.2),
     ← M.eqOn_cellPolynomial k ⟨w, hw⟩ i (hs hx.2)]
@@ -326,7 +356,7 @@ theorem lagrangeGlobalElement_evalDof_injective (hk : 0 < k) :
     simp only [LinearMap.pi_apply]
     apply Subtype.ext
     apply (M.cell i).eq_of_forall_node_eq
-      ((M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin)
+      (M.affineSpan_cell_eq_top i)
       (M.cellPolynomial k i _).property (M.cellPolynomial k i _).property
     intro α
     have hx := (M.cell i).node_mem_closedInterior hk α
@@ -346,7 +376,7 @@ theorem eqOn_inter_of_isLagrangeInterpolant (hk : 0 < k)
   rw [Affine.Simplex.isLagrangeInterpolant_iff] at hp hq
   rw [M.conforming i j]
   apply (M.cell i).eqOn_convexHull_of_eqOn_nodes
-    ((M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin) hk hp.1 hq.1 inter_subset_left
+    (M.affineSpan_cell_eq_top i) hk hp.1 hq.1 inter_subset_left
   intro x hx
   have hx' := hx
   rw [← M.conforming i j, M.range_node_inter_eq k hk i j] at hx'
@@ -362,7 +392,7 @@ theorem lagrangeGlobalElement_evalDof_surjective (hk : 0 < k) :
   intro c
   let f := Function.extend (Subtype.val : M.globalNodes k → EuclideanSpace ℝ (Fin d)) c 0
   have hlocal (i : Fin M.numCells) := (M.cell i).existsUnique_isLagrangeInterpolant
-    (k := k) ((M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin) f
+    (k := k) (M.affineSpan_cell_eq_top i) f
   let q (i : Fin M.numCells) : polynomialsDegLE (Fin d) k :=
     ⟨(hlocal i).exists.choose, ((Affine.Simplex.isLagrangeInterpolant_iff _).mp
       (hlocal i).exists.choose_spec).1⟩

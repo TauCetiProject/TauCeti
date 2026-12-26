@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
-public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.GroupMeasure
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.GroupMeasure.Basic
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.Orbit
 import Mathlib.MeasureTheory.Function.FactorsThrough
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Heisenberg
@@ -15,7 +15,6 @@ import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Disintegration
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
-import TauCeti.Topology.MetricSpace.Polish.Matrix
 
 /-!
 # Right invariance of the convolutions over the floors
@@ -78,8 +77,6 @@ theorem exists_measurable_comp_frameOrbitPoint [TopologicalSpace R] [IsTopologic
       ∀ g ∈ floorFixingSubgroup ϱ T b, f (t * g) = f g) :
     ∃ f₀ : (BesselIndex ϱ κ → R) → Z, Measurable f₀ ∧
       ∀ σ ∈ floorFixingSubgroup ϱ T b, f σ = f₀ (frameOrbitPoint b σ) := by
-  have : PolishSpace (unitaryGroupOf (splitGram ϱ T)) :=
-    (isClosed_unitaryGroupOf (splitGram ϱ T)).polishSpace
   have : StandardBorelSpace (floorFixingSubgroup ϱ T b) :=
     (isClosed_floorFixingSubgroup T b).measurableSet.standardBorel
   let π (σ : floorFixingSubgroup ϱ T b) : BesselIndex ϱ κ → R := frameOrbitPoint b σ.val
@@ -181,8 +178,6 @@ theorem partialGroupMeasure_mconv_dirac {i : ℕ} (h : ϱ + 2 ≤ l + i)
     have h1 : s = 1 := Subgroup.mem_bot.1 (floorFixingSubgroup_eq_bot (T := T) h ▸ hs)
     rw [h1, Measure.mconv_dirac_one]
   | succ i ih =>
-    obtain ⟨u, hu, -⟩ := F.exists_det_eq
-    have hTu : IsUnit T := (isUnit_iff_isUnit_det T).2 (hu ▸ u.isUnit)
     let ρ := F.partialGroupMeasure (l + 1) i ∗ₘ P.floorHeisenbergMeasureAt ϱ hT l
     have h_split : F.partialGroupMeasure l (i + 1) = ρ ∗ₘ F.floorMeasure l := by
       simp only [ρ, partialGroupMeasure_def, descConv_succ, Measure.mconv_assoc]
@@ -193,7 +188,7 @@ theorem partialGroupMeasure_mconv_dirac {i : ℕ} (h : ϱ + 2 ≤ l + i)
     have h_inv : ∀ t ∈ partialUnitriangularSubgroup ϱ T (l + 1), t ∈ floorFixingSubgroup ϱ T l →
         ∀ g, avg (t * g) = avg g := fun t htQ htG g ↦ by
       have h1 := Measure.lintegral_mconv_dirac (μ := ρ) (hf.comp (measurable_mul_const g)) t
-      rw [mconv_floorHeisenbergMeasureAt_mconv_dirac hT hTu (fun γ hγ ↦ ih (by omega) hγ)
+      rw [mconv_floorHeisenbergMeasureAt_mconv_dirac hT F.isUnit (fun γ hγ ↦ ih (by omega) hγ)
         htQ htG] at h1
       simpa only [avg, ← mul_assoc, Function.comp_apply] using h1.symm
     calc ∫⁻ x, f x ∂(F.partialGroupMeasure l (i + 1) ∗ₘ .dirac s)

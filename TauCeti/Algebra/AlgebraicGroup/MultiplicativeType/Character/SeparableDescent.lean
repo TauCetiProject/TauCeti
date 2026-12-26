@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Faithful
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Splitting
-import TauCeti.Algebra.Bialgebra.GaloisDescent
-import TauCeti.Algebra.Bialgebra.GroupLike.Lift
+import TauCeti.Algebra.Bialgebra.GroupLike.Descent
 import Mathlib.FieldTheory.IsSepClosed
 
 /-!
@@ -41,24 +40,19 @@ universe u
 variable {k : Type u} [Field k] {H K : FiniteTypeCommHopfAlgCat.{u, u} k}
 
 /-- An equivariant geometric character map between multiplicative-type coordinate algebras
-is induced by a Galois-equivariant bialgebra map over the separable closure. -/
-private theorem exists_separableClosure_bialgHom
+is induced by a bialgebra map over the ground field, on characters over the separable closure. -/
+private theorem exists_bialgHom_separableClosure
     (hH : multiplicativeTypeCommHopfAlgProperty k H)
     (hK : multiplicativeTypeCommHopfAlgProperty k K)
     (f : CommHopfAlgCat.geometricCharacterGroup H.obj →*
       CommHopfAlgCat.geometricCharacterGroup K.obj)
     (hf : ∀ (σ : Field.absoluteGaloisGroup k) x, f (σ • x) = σ • f x) :
-    ∃ F :
-      separableClosure k (AlgebraicClosure k) ⊗[k] H →ₐc[separableClosure k (AlgebraicClosure k)]
-        separableClosure k (AlgebraicClosure k) ⊗[k] K,
-      (∀ (τ : separableClosure k (AlgebraicClosure k) ≃ₐ[k]
-          separableClosure k (AlgebraicClosure k)) x,
-        F (TensorProduct.map τ.toLinearMap LinearMap.id x) =
-          TensorProduct.map τ.toLinearMap LinearMap.id (F x)) ∧
-        ∀ y, groupLikeScalarTowerEquiv (K := AlgebraicClosure k)
-            hK.span_groupLike_separableClosure_eq_top (F.mapGroupLike y) =
-          f (groupLikeScalarTowerEquiv (K := AlgebraicClosure k)
-            hH.span_groupLike_separableClosure_eq_top y) := by
+    ∃ F : H →ₐc[k] K, ∀ y, groupLikeScalarTowerEquiv (K := AlgebraicClosure k)
+        hK.span_groupLike_separableClosure_eq_top
+          ((Bialgebra.TensorProduct.map (BialgHom.id (separableClosure k (AlgebraicClosure k))
+            (separableClosure k (AlgebraicClosure k))) F).mapGroupLike y) =
+      f (groupLikeScalarTowerEquiv (K := AlgebraicClosure k)
+        hH.span_groupLike_separableClosure_eq_top y) := by
   let L := separableClosure k (AlgebraicClosure k)
   have hHspan := hH.span_groupLike_separableClosure_eq_top
   have hKspan := hK.span_groupLike_separableClosure_eq_top
@@ -85,15 +79,9 @@ private theorem exists_separableClosure_bialgHom
     simpa only [eH, eK, MulEquiv.apply_symm_apply,
       AlgEquiv.absoluteGaloisGroup_toAlgEquiv_symm_smul_groupLike] using
         hf (Field.absoluteGaloisGroup.toAlgEquiv.symm σ) (eH x)
-  -- A split bialgebra is the group algebra of its characters, so `q` extends linearly.
-  have hlinear := linearIndep_groupLikeVal (R := L) (A := L ⊗[k] H)
-  let F := MonoidHom.liftBialgHom (R := L) (A := L ⊗[k] H) (B := L ⊗[k] K)
-    q hlinear hHspan
-  refine ⟨F, fun τ x ↦ ?_, fun y ↦ ?_⟩
-  · apply (F.map_smul_iff_groupLike hHspan τ).2 _ x
-    simpa only [F, MonoidHom.mapGroupLike_liftBialgHom] using hq τ
-  · simp only [F, MonoidHom.mapGroupLike_liftBialgHom]
-    exact eK.apply_symm_apply (f (eH y))
+  -- The separable closure is Galois over `k`, so `q` descends.
+  obtain ⟨F, hF⟩ := BialgHom.exists_mapGroupLike_tensorProductMap_eq hHspan q hq
+  exact ⟨F, fun y ↦ by rw [hF]; exact eK.apply_symm_apply (f (eH y))⟩
 
 /-- Equivariant geometric character maps between multiplicative-type coordinate algebras
 descend uniquely over an arbitrary field. -/
@@ -104,19 +92,18 @@ theorem existsUnique_geometricCharacterMap_eq_of_multiplicativeType
       CommHopfAlgCat.geometricCharacterGroup K.obj)
     (hf : ∀ (σ : Field.absoluteGaloisGroup k) x, f (σ • x) = σ • f x) :
     ∃! g : H.obj ⟶ K.obj, CommHopfAlgCat.geometricCharacterMap g = f := by
-  obtain ⟨F, hequiv, hF⟩ := exists_separableClosure_bialgHom hH hK f hf
-  -- The separable closure is Galois over `k`, so the equivariant map `F` descends.
-  let g : H.obj ⟶ K.obj := _root_.CommHopfAlgCat.ofHom (F.galoisDescend hequiv)
+  obtain ⟨F, hF⟩ := exists_bialgHom_separableClosure hH hK f hf
+  let g : H.obj ⟶ K.obj := _root_.CommHopfAlgCat.ofHom F
   have hg : CommHopfAlgCat.geometricCharacterMap g = f := by
     apply MonoidHom.ext
     intro x
     obtain ⟨y, rfl⟩ := (groupLikeScalarTowerEquiv (K := AlgebraicClosure k)
       hH.span_groupLike_separableClosure_eq_top).surjective x
-    -- Extending coefficients to the algebraic closure commutes with `g`, which extends to `F`.
+    -- Extending coefficients to the algebraic closure commutes with the scalar extension of `F`.
     rw [CommHopfAlgCat.geometricCharacterMap_eq_mapGroupLike, CommHopfAlgCat.hom_baseChangeMap,
       ← groupLikeScalarTowerEquiv_mapGroupLike hH.span_groupLike_separableClosure_eq_top
         hK.span_groupLike_separableClosure_eq_top, ← hF]
-    simp only [g, _root_.CommHopfAlgCat.hom_ofHom, BialgHom.map_galoisDescend]
+    simp only [g, _root_.CommHopfAlgCat.hom_ofHom]
   exact ⟨g, hg, fun g' hg' ↦ hH.geometricCharacterMap_injective (hg'.trans hg.symm)⟩
 
 /-- Every equivariant map of geometric-character representations between groups of

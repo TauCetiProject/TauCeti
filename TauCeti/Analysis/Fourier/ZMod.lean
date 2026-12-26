@@ -9,8 +9,10 @@ public import Mathlib.Analysis.Fourier.ZMod
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.Topology.Algebra.InfiniteSum.DiscreteConvolution
+public import TauCeti.Data.ZMod.MulCastHom
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.Data.ZMod.Count
+import TauCeti.Data.ZMod.Ico
 import TauCeti.Topology.Algebra.InfiniteSum.DiscreteConvolution
 
 /-!
@@ -36,6 +38,13 @@ unity, so the transform vanishes.
 This is how the Fourier coefficients of a Dirichlet character modulo `v` appear in sums over the
 residues modulo a multiple `N` of `v`.
 
+On `(ZMod N)²` with the symplectic characters `x ↦ stdAddChar (a₁ x₀ - a₀ x₁)`, the reduction
+`(ZMod (A N))² → (ZMod N)²` is dual to the multiplication by `A`, `ZMod.mulCastHom`: summed over
+a fibre of the reduction, the characters modulo `A N` detect the multiples of `A`. For a family
+of functions indexed by torsion points whose value at `A y` modulo `A N` is its value at `y`
+modulo `N`, such as Eisenstein series, this turns the independence of the level into a
+distribution relation for the symplectic transform.
+
 The values of the standard additive character are `N`-th roots of unity, so the transform of a
 function with values in a subring `R ⊆ ℂ` containing them again has its values in `R`.
 
@@ -58,10 +67,14 @@ function with values in a subring `R ⊆ ℂ` containing them again has its valu
   `[0, 1]`.
 * `ZMod.stdAddChar_mul_intCast`: the same identity read from the character,
   `stdAddChar (j * n) = e(n * (j.val / N))` with `e = Real.fourierChar`.
+* `ZMod.cexp_mul_val_div_eq_stdAddChar`: the same identity for the complex exponential at the
+  node `2π j.val / N`.
 * `ZMod.fourier_mul_val_div_eq_stdAddChar`: the same identity on `AddCircle T` at the node
   `T * j.val / N`.
 * `ZMod.sum_inv_mul_stdAddChar_mul`: the averaged orthogonality of the characters, which keeps
   exactly the terms with `l ≡ k (mod N)`.
+* `ZMod.sum_Ico_inv_smul_stdAddChar_smul_dft`: Fourier inversion with the frequencies taken over
+  any `N` consecutive integers.
 * `ZMod.dft_comp_natCast_val`: the transform of a function of the reduction modulo `v ∣ N`.
 * `ZMod.dft_apply_mem`: the transform of an `R`-valued function is `R`-valued when `R` contains
   the `N`-th roots of unity.
@@ -70,6 +83,10 @@ function with values in a subring `R ⊆ ℂ` containing them again has its valu
 * `ZMod.sum_stdAddChar_symplectic_mul`: the symplectic characters
   `x ↦ stdAddChar (a₁ x₀ - a₀ x₁)` of `(ZMod N)²` are orthogonal, and
   `ZMod.sum_stdAddChar_symplectic`: each sums to zero unless `a = 0`.
+* `ZMod.sum_filter_castHom_stdAddChar_symplectic`: summed over a fibre of the reduction
+  `(ZMod (A N))² → (ZMod N)²`, the symplectic characters modulo `A N` at `x` vanish unless
+  `x = A y`, where they give `A²` times the symplectic character modulo `N` at `y`; and
+  `ZMod.sum_filter_castHom_sum_stdAddChar_symplectic_smul`, the same for symplectic transforms.
 * `ZMod.dft_stdAddChar_mul`: the transform of the character `j ↦ stdAddChar (b * j)` is `N`
   times the indicator function of `b`.
 * `ZMod.dft_const`: the transform of a constant function `c` is `N c` times the indicator
@@ -136,6 +153,17 @@ theorem stdAddChar_mul_intCast (j : ZMod N) (n : ℤ) :
   push_cast
   ring
 
+/-- The exponential `e^{i n x}` at the node `x = 2π j.val / N` is the standard additive
+character at `j * n`. This is `stdAddChar_mul_intCast` with `Real.fourierChar` written as the
+complex exponential. -/
+theorem cexp_mul_val_div_eq_stdAddChar (j : ZMod N) (n : ℤ) :
+    Complex.exp (n * (2 * Real.pi * j.val / N : ℝ) * Complex.I) =
+      stdAddChar (j * (n : ZMod N)) := by
+  rw [stdAddChar_mul_intCast, Real.fourierChar_apply]
+  congr 1
+  push_cast
+  ring
+
 /-- The residue representative `j.val / N` lies in the unit interval. -/
 theorem val_div_natCast_mem_Icc (j : ZMod N) : (j.val / (N : ℝ) : ℝ) ∈ Set.Icc 0 1 :=
   ⟨div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _),
@@ -169,6 +197,16 @@ theorem sum_inv_mul_stdAddChar_mul (k l : ℤ) (c : ℂ) :
   split_ifs
   · exact inv_mul_cancel_left₀ ((Nat.cast_ne_zero (R := ℂ)).2 (NeZero.ne N)) c
   · simp
+
+/-- **Fourier inversion over consecutive frequencies.** A function on `ZMod N` is recovered from
+its transform by summing `N⁻¹ • e(jk/N) • 𝓕 f k` over any `N` consecutive integer frequencies
+`k`, not only over the representatives `0, …, N - 1`. -/
+theorem sum_Ico_inv_smul_stdAddChar_smul_dft (f : ZMod N → E) (a : ℤ) (j : ZMod N) :
+    ∑ k ∈ Finset.Ico a (a + N), (N : ℂ)⁻¹ • stdAddChar (j * (k : ZMod N)) • 𝓕 f k = f j := by
+  rw [sum_Ico_intCast_eq_sum a fun k ↦ (N : ℂ)⁻¹ • stdAddChar (j * k) • 𝓕 f k,
+    ← Finset.smul_sum]
+  conv_rhs => rw [← LinearEquiv.symm_apply_apply dft f, invDFT_apply]
+  exact congrArg _ (Finset.sum_congr rfl fun k _ ↦ by rw [mul_comm j])
 
 /-- **The Fourier transform of a function of the reduction modulo a divisor.** For `v ∣ N` and
 `L = N / v`, the discrete Fourier transform modulo `N` of `j ↦ f (j mod v)` is `L • 𝓕 f m` at
@@ -276,6 +314,111 @@ theorem sum_stdAddChar_symplectic (a : Fin 2 → ZMod N) :
     ∑ x : Fin 2 → ZMod N, stdAddChar (a 1 * x 0 - a 0 * x 1) =
       if a = 0 then (N : ℂ) ^ 2 else 0 := by
   simpa [eq_comm] using sum_stdAddChar_symplectic_mul a 0
+
+section Reduction
+
+/-! ### Symplectic characters and the reduction modulo `N`
+
+For `A, N ≥ 1` the reduction `ZMod (A * N) → ZMod N` and the multiplication by `A`,
+`ZMod.mulCastHom A : ZMod N → ZMod (A * N)`, are dual to each other under the symplectic
+characters: summing the characters modulo `A N` over a fibre of the
+reduction picks out the multiples of `A`. -/
+
+variable {A : ℕ} [NeZero A]
+
+omit [NeZero v] in
+/-- The indicator function of a fibre of the reduction `(ZMod (A N))² → (ZMod N)²`, written with
+the symplectic characters modulo `N`; the characters at `a' mod N` are read modulo `A N` through
+`stdAddChar_castHom_mul`, with `ι y` the multiple `A y`. -/
+private lemma ite_comp_castHom_eq_sum_stdAddChar_symplectic
+    {ι : (Fin 2 → ZMod N) → Fin 2 → ZMod (A * N)}
+    (hι : ∀ y i, ι y i = mulCastHom A (mul_comm N A) (y i)) (a : Fin 2 → ZMod N)
+    (a' : Fin 2 → ZMod (A * N)) :
+    (if castHom (dvd_mul_left N A) (ZMod N) ∘ a' = a then (1 : ℂ) else 0) =
+      ((N : ℂ) ^ 2)⁻¹ * ∑ y, stdAddChar (a 1 * y 0 - a 0 * y 1) *
+        stdAddChar (-(a' 1 * ι y 0 - a' 0 * ι y 1)) := by
+  set π := castHom (dvd_mul_left N A) (ZMod N)
+  have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
+  have h := sum_stdAddChar_symplectic (a - π ∘ a')
+  have hsplit (y : Fin 2 → ZMod N) :
+      stdAddChar ((a - π ∘ a') 1 * y 0 - (a - π ∘ a') 0 * y 1) =
+        stdAddChar (a 1 * y 0 - a 0 * y 1) * stdAddChar (-(a' 1 * ι y 0 - a' 0 * ι y 1)) := by
+    have he : (a - π ∘ a') 1 * y 0 - (a - π ∘ a') 0 * y 1 =
+        (a 1 * y 0 - a 0 * y 1) + -(π (a' 1) * y 0 - π (a' 0) * y 1) := by
+      simp only [Pi.sub_apply, Function.comp_apply]
+      ring
+    rw [he]
+    simp only [π, AddChar.map_add_eq_mul, AddChar.map_neg_eq_inv, AddChar.map_sub_eq_div,
+      stdAddChar_castHom_mul A (mul_comm N A), hι]
+  simp_rw [hsplit, sub_eq_zero, eq_comm (a := a)] at h
+  rw [h]
+  split_ifs <;> simp [hN]
+
+omit [NeZero v] in
+/-- **Symplectic characters summed over a fibre of the reduction.** For `x ∈ (ZMod (A N))²`, the
+sum of the symplectic characters `stdAddChar (a'₁ x₀ - a'₀ x₁)` modulo `A N` over the `A²` residues
+`a'` that reduce to `a` modulo `N` is `A² stdAddChar (a₁ y₀ - a₀ y₁)` if `x = A y` for some
+`y ∈ (ZMod N)²`, and zero if `x` is not of this form. -/
+theorem sum_filter_castHom_stdAddChar_symplectic (a : Fin 2 → ZMod N)
+    (x : Fin 2 → ZMod (A * N)) :
+    ∑ a' ∈ {a' : Fin 2 → ZMod (A * N) | castHom (dvd_mul_left N A) (ZMod N) ∘ a' = a},
+      stdAddChar (a' 1 * x 0 - a' 0 * x 1) =
+        (A : ℂ) ^ 2 * ∑ y : Fin 2 → ZMod N,
+          if x = (fun i ↦ mulCastHom A (mul_comm N A) (y i)) then
+            stdAddChar (a 1 * y 0 - a 0 * y 1) else 0 := by
+  set ι : (Fin 2 → ZMod N) → Fin 2 → ZMod (A * N) := fun y i ↦ mulCastHom A (mul_comm N A) (y i)
+  -- the indicator function of the fibre, by the orthogonality of the characters modulo `N`
+  have hind := ite_comp_castHom_eq_sum_stdAddChar_symplectic (ι := ι) (fun _ _ ↦ rfl) a
+  set π := castHom (dvd_mul_left N A) (ZMod N)
+  have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
+  -- the orthogonality of the characters modulo `A N`
+  have horth (y : Fin 2 → ZMod N) : ∑ a' : Fin 2 → ZMod (A * N),
+      stdAddChar (-(a' 1 * ι y 0 - a' 0 * ι y 1)) * stdAddChar (a' 1 * x 0 - a' 0 * x 1) =
+        if x = ι y then ((A * N : ℕ) : ℂ) ^ 2 else 0 := by
+    have h := sum_stdAddChar_symplectic (ι y - x)
+    simp_rw [sub_eq_zero, eq_comm (a := ι y)] at h
+    rw [← h]
+    refine Finset.sum_congr rfl fun a' _ ↦ ?_
+    rw [← AddChar.map_add_eq_mul]
+    congr 1
+    simp only [Pi.sub_apply]
+    ring
+  rw [Finset.sum_filter]
+  calc _ = ∑ a' : Fin 2 → ZMod (A * N),
+          (if π ∘ a' = a then (1 : ℂ) else 0) * stdAddChar (a' 1 * x 0 - a' 0 * x 1) := by
+        simp only [ite_mul, one_mul, zero_mul]
+    _ = ((N : ℂ) ^ 2)⁻¹ * ∑ y, stdAddChar (a 1 * y 0 - a 0 * y 1) *
+          ∑ a' : Fin 2 → ZMod (A * N), stdAddChar (-(a' 1 * ι y 0 - a' 0 * ι y 1)) *
+            stdAddChar (a' 1 * x 0 - a' 0 * x 1) := by
+        simp_rw [hind, mul_assoc, Finset.sum_mul, Finset.mul_sum]
+        rw [Finset.sum_comm]
+        simp only [mul_assoc]
+    _ = (A : ℂ) ^ 2 * ∑ y, if x = ι y then stdAddChar (a 1 * y 0 - a 0 * y 1) else 0 := by
+        simp_rw [horth, Finset.mul_sum]
+        refine Finset.sum_congr rfl fun y _ ↦ ?_
+        split_ifs
+        · push_cast
+          field_simp
+        · simp
+
+omit [NeZero v] in
+/-- **The symplectic transform summed over a fibre of the reduction.** For a function `f` on
+`(ZMod (A N))²`, summing its symplectic transform `a' ↦ ∑ₓ stdAddChar (a'₁ x₀ - a'₀ x₁) • f x`
+over the residues `a'` that reduce to `a` modulo `N` gives `A²` times the symplectic transform
+modulo `N`, at `a`, of `y ↦ f (A y)`. -/
+theorem sum_filter_castHom_sum_stdAddChar_symplectic_smul (a : Fin 2 → ZMod N)
+    (f : (Fin 2 → ZMod (A * N)) → E) :
+    ∑ a' ∈ {a' : Fin 2 → ZMod (A * N) | castHom (dvd_mul_left N A) (ZMod N) ∘ a' = a},
+      ∑ x, stdAddChar (a' 1 * x 0 - a' 0 * x 1) • f x =
+        (A : ℂ) ^ 2 • ∑ y : Fin 2 → ZMod N, stdAddChar (a 1 * y 0 - a 0 * y 1) •
+          f (fun i ↦ mulCastHom A (mul_comm N A) (y i)) := by
+  rw [Finset.sum_comm]
+  simp_rw [← Finset.sum_smul, sum_filter_castHom_stdAddChar_symplectic, mul_smul,
+    ← Finset.smul_sum, Finset.sum_smul, ite_smul, zero_smul]
+  rw [Finset.sum_comm]
+  simp only [Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+
+end Reduction
 
 omit [NeZero v] in
 /-- The discrete Fourier transform of the additive character `j ↦ e^{2πi b j / N}` is `N` times

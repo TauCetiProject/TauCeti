@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Chebotarev.Density.Chebotarev
-public import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
-import TauCeti.Algebra.Field.Basic
 import TauCeti.Algebra.Group.Conj
 import TauCeti.FieldTheory.Galois.Restriction
+import TauCeti.FieldTheory.IntermediateField.Adjoin.AddInv
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
 import TauCeti.NumberTheory.Chebotarev.Crossing.CompositumFrobenius
 import TauCeti.NumberTheory.Cyclotomic.Aut
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
+import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 
 /-!
 # Frobenius fibres with a prescribed norm residue
@@ -177,13 +178,11 @@ theorem infinite_frobeniusPrimeSet_inter_setOf_natCast_absNorm_eq_one {ζ : M}
     (hζL : ζ ∉ Set.range (algebraMap L M)) (σ : Gal(L/K)) :
     (frobeniusPrimeSet K L (ConjClasses.mk σ) ∩
       {𝔭 | (Ideal.absNorm 𝔭.asIdeal : ZMod m) = 1}).Infinite := by
-  have hζ0 : ζ ≠ 0 := hζ.ne_zero (NeZero.ne m)
   have : IsGalois L M := IsCyclotomicExtension.isGalois {m} L M
   have := IsCyclotomicExtension.isGalois_of_isGalois_of_isCyclotomicExtension K L M {m}
   -- Every automorphism of `M / K` fixes `ζ + ζ⁻¹`, so it sends `ζ` to `ζ` or `ζ⁻¹`.
-  have hfix (ρ : Gal(M/K)) : ρ ζ = ζ ∨ ρ ζ = ζ⁻¹ := by
-    refine (TauCeti.add_inv_eq_add_inv_iff hζ0 ((map_ne_zero ρ).mpr hζ0)).mp ?_
-    rw [← map_inv₀, ← map_add, ← ha, AlgEquiv.commutes]
+  have hfix (ρ : Gal(M/K)) : ρ ζ = ζ ∨ ρ ζ = ζ⁻¹ :=
+    TauCeti.IntermediateField.apply_eq_self_or_eq_inv_of_add_inv_mem ⟨a, ha⟩ ρ
   -- As `ζ ∉ L`, some automorphism of `M / L` moves `ζ`, hence inverts it.
   obtain ⟨τ, hτ⟩ : ∃ τ : Gal(M/L), τ ζ ≠ ζ := by
     by_contra! h

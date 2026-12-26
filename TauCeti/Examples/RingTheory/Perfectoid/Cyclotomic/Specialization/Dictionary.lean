@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Specialization.Dictionary
-import TauCeti.RingTheory.Perfectoid.ACris.BDeRhamPlus
+import TauCeti.RingTheory.Perfectoid.ACris.AwayPeriod.BDeRham
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
 import TauCeti.RingTheory.Huber.ValuedField
 import TauCeti.RingTheory.WittVector.PadicInt
@@ -23,10 +23,15 @@ Fontaine's map `θ` kills `ξ` while the Witt residue specialization sends `ξ` 
 `W(k)`, so a dictionary that replaced `w` by `θ` would fail `w(ξ) = p`. On the other side, the
 trivial system `ε = 1` gives `μ = 0` and is not primitive, and neither is the delayed system
 `ε ^ p` of a primitive `ε`, although the untilt of its second root `ε ^ (1 / p)` is not `1`.
+
+For a primitive root system, inverting the dictionary's `μ` gives the rational square: the composite
+`A_inf[1/μ] → B_cris → B_dR` restricts on `A_inf` to the dictionary's arrow `A_inf → B_dR⁺`
+followed by `B_dR⁺ → B_dR`. For `ε = 1` the localization `A_inf[1/μ] = A_inf[1/0]` is the zero
+ring, which maps to no nonzero ring, such as a nonzero period ring.
 -/
 
 open Ideal TauCeti.Huber TauCeti.Perfectoid
-open scoped NormedField Valued
+open scoped NormedField Valued TauCeti.Perfectoid.ACris
 
 namespace TauCeti.Examples
 
@@ -93,5 +98,37 @@ example {ε : PreTilt 𝒪[C] p} (hε : ε.IsPrimitiveRootSystem) :
   refine ⟨hε.not_isPrimitiveRootSystem_frobeniusEquiv, ?_⟩
   rw [Function.iterate_succ_apply, RingEquiv.symm_apply_apply, Function.iterate_one]
   exact hε.untilt_frobeniusEquiv_symm_ne_one
+
+-- The element inverted in `A_inf[1/μ] → B_cris` is the period `μ` of the standard dictionary.
+example {Acrys : Type*} [CommRing Acrys] (toAcrys : WittVector p (PreTilt 𝒪[C] p) →+* Acrys)
+    (acrysToBdRPlus : Acrys →+* BDeRhamPlus 𝒪[C] p) (ε : PreTilt 𝒪[C] p) :
+    (SpecializationDictionary.standard 𝒪[C] p Acrys toAcrys acrysToBdRPlus ε).mu = mu p ε := by
+  rw [SpecializationDictionary.standard_mu, TauCeti.WittVector.cyclotomicMu_def, mu_eq]
+
+-- The rational square: for a primitive root system, `A_inf[1/μ] → B_cris → B_dR` restricts on
+-- `A_inf` to the arrow `A_inf → B_dR⁺` of the standard dictionary followed by `B_dR⁺ → B_dR`.
+example {ε : PreTilt 𝒪[C] p} (hε : ε.IsPrimitiveRootSystem) (a : WittVector p (PreTilt 𝒪[C] p)) :
+    have hζ := hε.isPrimitiveRoot_untilt_frobeniusEquiv_symm
+    BCrisAwayPeriod.toBDeRham (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
+        (PreTilt.ker_fontaineTheta_eq_span_xi ε hζ) maximalIdeal_bDeRhamPlus_integer
+        (BCrisAwayPeriod.ofAwayMu p ε (algebraMap _ _ a)) =
+      algebraMap (BDeRhamPlus 𝒪[C] p) (BDeRham 𝒪[C] p)
+        ((SpecializationDictionary.standard 𝒪[C] p (ACris p (xi p ε)) (algebraMap _ _)
+          (ACris.toBDeRhamPlus (PreTilt.fontaineTheta_xi_eq_zero ε hζ)
+            (PreTilt.isRegular_natCast_xi ε hζ).toIsWeaklyRegular) ε).toBdRPlus a) := by
+  intro hζ
+  rw [SpecializationDictionary.standard_toBdRPlus]
+  exact BCrisAwayPeriod.toBDeRham_ofAwayMu_algebraMap _ _ _ a
+
+-- For `ε = 1`, `μ = 0`, so `A_inf[1/μ]` is the zero ring and maps to no nonzero ring.
+example {T : Type*} [CommRing T] [Nontrivial T] :
+    IsEmpty (Localization.Away (mu p (1 : PreTilt 𝒪[C] p)) →+* T) := by
+  refine ⟨fun f ↦ ?_⟩
+  have := f.domain_nontrivial
+  have : Subsingleton (Localization.Away (mu p (1 : PreTilt 𝒪[C] p))) :=
+    IsLocalization.subsingleton (M := Submonoid.powers (mu p (1 : PreTilt 𝒪[C] p))) (by
+      rw [mu_one]
+      exact Submonoid.mem_powers 0)
+  exact not_subsingleton _ this
 
 end TauCeti.Examples

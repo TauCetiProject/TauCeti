@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import TauCeti.Analysis.Distribution.TestFunction.Approximation
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 public import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
+public import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Subtype
@@ -40,6 +41,8 @@ evaluation on integrable forms (`Distribution.extendL1`).
 * `TestFunction.toLp`: the class in `Lᵖ(μ)` of the restriction of a test function to `Ω`.
 * `TestFunction.ambientToLp`: the class in `Lᵖ(ν)` of a test function, for a measure `ν` on the
   ambient space, as a `𝕜`-linear map.
+* `TestFunction.ambientToLp_eq_toLp_toSchwartzMapCLM`: for a measure of temperate growth, the
+  class of a test function is the class of the Schwartz function it defines.
 * `TestFunction.inner_ambientToLp` and `TestFunction.inner_ambientToLp_left`: the `L²(ν)` inner
   product with the class of a test function is the integral of the pointwise inner product.
 * `TestFunction.integral_inner_fderiv_apply_eq_inner_holderL`: the pairing `∫ ⟪v, (v·∇)φ⟫` of
@@ -390,6 +393,15 @@ theorem norm_ambientToLp_sq (φ : 𝓓^{n}(Ω, F)) :
     ‖ambientToLp 𝕜 2 ν φ‖ ^ 2 = ∫ x, ‖φ x‖ ^ 2 ∂ν := by
   rw [ambientToLp_apply]
   exact MemLp.norm_toLp_sq _
+
+/-- For a measure `ν` of temperate growth, the class in `Lᵖ(ν)` of a test function is the class of
+the Schwartz function it defines. -/
+theorem ambientToLp_eq_toLp_toSchwartzMapCLM [SecondCountableTopologyEither E F]
+    [ν.HasTemperateGrowth] (φ : 𝓓(Ω, F)) :
+    ambientToLp 𝕜 p ν φ = (toSchwartzMapCLM ℝ φ).toLp p ν := by
+  refine Lp.ext ((coeFn_ambientToLp φ).trans ?_)
+  rw [← coe_toSchwartzMapCLM (𝕜 := ℝ) φ]
+  exact ((toSchwartzMapCLM ℝ φ).coeFn_toLp (zero_lt_one.trans_le Fact.out).ne' ν).symm
 
 end Ambient
 

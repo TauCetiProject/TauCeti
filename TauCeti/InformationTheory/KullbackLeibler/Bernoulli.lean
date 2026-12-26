@@ -10,6 +10,7 @@ public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.Probability.Distributions.Bernoulli
 
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
+import TauCeti.Analysis.SpecialFunctions.BinaryEntropy
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Convex
 import TauCeti.InformationTheory.KullbackLeibler.Finite
@@ -45,6 +46,10 @@ Fano's inequality.
   symmetry `TauCeti.klBin_one_sub_one_sub`.
 * `TauCeti.klBin_nonneg`, `TauCeti.klBin_eq_zero_iff`: for `a ∈ [0, 1]` and `b ∈ (0, 1)`,
   `0 ≤ klBin a b`, with equality exactly when `a = b`.
+* `TauCeti.klBin_nonpos_of_eq_zero_or_one`: `klBin a b ≤ 0` for `a ∈ [0, 1]` and `b ∈ {0, 1}`.
+* `TauCeti.convexOn_klBin_left`: `klBin a b` is convex in `a ∈ [0, 1]`, for every real `b`.
+* `TauCeti.pow_mul_pow_mul_exp_mul_klBin`: the factor `exp (n klBin (k / n) b)` turns the
+  Bernoulli likelihood of `k` successes in `n` trials at `b ∈ (0, 1)` into the one at `k / n`.
 * `TauCeti.klDiv_bernoulliMeasure`: `klBin a b` is the divergence of `Ber(x, y, a)` from
   `Ber(x, y, b)` when some measurable set contains `x` but not `y`, for `a ∈ [0, 1]` and
   `b ∈ (0, 1)`.
@@ -164,12 +169,56 @@ theorem klBin_eq_zero_iff {a b : ℝ} (ha : a ∈ Icc 0 1) (hb : b ∈ Ioo 0 1) 
   have h₀ : klFun (a / b) = 0 := (mul_eq_zero.mp (by linarith)).resolve_left hb.1.ne'
   rwa [klFun_eq_zero_iff hab, div_eq_one_iff_eq hb.1.ne'] at h₀
 
+/-- At a reference endpoint `b ∈ {0, 1}` the binary divergence of `a ∈ [0, 1]` is nonpositive. It is
+the junk value `(1 - a) log (1 - a)` or `a log a`. -/
+theorem klBin_nonpos_of_eq_zero_or_one {a b : ℝ} (ha : a ∈ Icc 0 1) (hb : b = 0 ∨ b = 1) :
+    klBin a b ≤ 0 := by
+  rcases hb with rfl | rfl
+  · rw [klBin_zero_right]
+    exact mul_log_nonpos (sub_nonneg.2 ha.2) (sub_le_self 1 ha.1)
+  · rw [klBin_one_right]
+    exact mul_log_nonpos ha.1 ha.2
+
+/-- For every real `b`, the binary divergence `klBin a b` is a convex function of `a ∈ [0, 1]`. For
+`b ∈ (0, 1)` this is the section at `b` of the joint convexity `TauCeti.convexOn_klBin`. -/
+theorem convexOn_klBin_left (b : ℝ) : ConvexOn ℝ (Icc 0 1) fun a ↦ klBin a b := by
+  have h (c : ℝ) : ConvexOn ℝ (Ici 0) fun x ↦ x * log (x / c) := by
+    rcases eq_or_ne c 0 with rfl | hc
+    · simpa using convexOn_const (0 : ℝ) (convex_Ici (0 : ℝ))
+    · refine (convexOn_mul_log.add ((LinearMap.mulRight ℝ (-log c)).convexOn
+        (convex_Ici 0))).congr fun x _ ↦ ?_
+      simp only [Pi.add_apply, LinearMap.mulRight_apply, mul_log_div _ hc]
+      ring
+  simp only [klBin_def]
+  refine ((h b).subset Icc_subset_Ici_self (convex_Icc 0 1)).add ?_
+  have h' := ((h (1 - b)).comp_affineMap (AffineMap.const ℝ ℝ 1 - AffineMap.id ℝ ℝ)).subset
+    (s := Icc 0 1) (fun a ha ↦ by simpa using ha.2) (convex_Icc 0 1)
+  simpa [Function.comp_def] using h'
+
 /-- The binary divergence in terms of the binary entropy, for `b ∉ {0, 1}`. -/
 theorem klBin_eq_neg_binEntropy_sub {a b : ℝ} (hb₀ : b ≠ 0) (hb₁ : b ≠ 1) :
     klBin a b = -binEntropy a - a * log b - (1 - a) * log (1 - b) := by
   rw [klBin, mul_log_div _ hb₀, mul_log_div _ (sub_ne_zero.mpr hb₁.symm),
     binEntropy_eq_negMulLog_add_negMulLog_one_sub]
   simp only [negMulLog]
+  ring
+
+/-- **Change of parameter in a Bernoulli likelihood.** For `k ≤ n` and `b ∈ (0, 1)`, the likelihood
+`b ^ k (1 - b) ^ (n - k)` of `k` successes in `n` trials, multiplied by
+`exp (n klBin (k / n) b)`, is the likelihood at the observed frequency `k / n`. -/
+theorem pow_mul_pow_mul_exp_mul_klBin {b : ℝ} (hb : b ∈ Ioo 0 1) {k n : ℕ} (hk : k ≤ n) :
+    b ^ k * (1 - b) ^ (n - k) * exp (n * klBin (k / n) b) =
+      ((k : ℝ) / n) ^ k * (1 - (k : ℝ) / n) ^ (n - k) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [Nat.le_zero.1 hk]
+  have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
+  have h₁ : b ^ k = exp (k * log b) := by rw [exp_natCast_mul, exp_log hb.1]
+  have h₂ : (1 - b) ^ (n - k) = exp ((n - k : ℕ) * log (1 - b)) := by
+    rw [exp_natCast_mul, exp_log (sub_pos.2 hb.2)]
+  rw [pow_mul_one_sub_pow_eq_exp_neg_mul_binEntropy hk,
+    klBin_eq_neg_binEntropy_sub hb.1.ne' hb.2.ne, h₁, h₂, ← exp_add, ← exp_add, Nat.cast_sub hk]
+  refine congrArg exp ?_
+  field_simp
   ring
 
 /-- The lower bound `-a log b - log 2 ≤ klBin a b` for `a, b ∈ [0, 1]`, from the binary
@@ -374,15 +423,11 @@ theorem ofReal_klBin_le_klDiv {X : Type*} [MeasurableSpace X] (P Q : Measure X)
   have hp : p ∈ Icc 0 1 := ⟨measureReal_nonneg, measureReal_le_one⟩
   have hq : q ∈ Icc 0 1 := ⟨measureReal_nonneg, measureReal_le_one⟩
   rcases hq.1.eq_or_lt with hq₀ | hq₀
-  · refine le_of_eq_of_le (ENNReal.ofReal_of_nonpos ?_) zero_le
-    have : 0 ≤ -(1 - p) * log (1 - p) := negMulLog_nonneg (sub_nonneg.mpr hp.2) (sub_le_self 1 hp.1)
-    rw [← hq₀, klBin_zero_right]
-    linarith
+  · exact le_of_eq_of_le
+      (ENNReal.ofReal_of_nonpos (klBin_nonpos_of_eq_zero_or_one hp (.inl hq₀.symm))) zero_le
   rcases hq.2.eq_or_lt with hq₁ | hq₁
-  · refine le_of_eq_of_le (ENNReal.ofReal_of_nonpos ?_) zero_le
-    have : 0 ≤ -p * log p := negMulLog_nonneg hp.1 hp.2
-    rw [hq₁, klBin_one_right]
-    linarith
+  · exact le_of_eq_of_le
+      (ENNReal.ofReal_of_nonpos (klBin_nonpos_of_eq_zero_or_one hp (.inr hq₁))) zero_le
   have hlaw (R : Measure X) [IsProbabilityMeasure R] :=
     (hasLaw_indicator_one_bernoulliMeasure (M := ℝ) (P := R) hH.nullMeasurableSet).map_eq
   have hmeas : Measurable (H.indicator (1 : X → ℝ)) := measurable_one.indicator hH

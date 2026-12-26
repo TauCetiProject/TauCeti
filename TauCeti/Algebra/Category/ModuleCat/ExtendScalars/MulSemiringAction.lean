@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RingTheory.Invariant.Defs
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.RepresentationTheory.Intertwining.Transport
@@ -18,6 +19,9 @@ A monoid acting on an algebra by algebra endomorphisms acts on scalar extensions
 by transforming the coefficient in each pure tensor. The action is semilinear over
 the extension. For a group `G` acting on `L` with `Algebra.IsInvariant K L G` and a free
 `K`-module, `extendScalarsRep_fixed_iff` identifies the fixed vectors with the tensors `1 ⊗ₜ m`.
+`ExtendScalars.galoisFixed` consists of vectors fixed by all automorphisms over a ring map.
+For a Galois extension these vectors descend uniquely by
+`ExtendScalars.mem_galoisFixed_iff_existsUnique_oneTmul_eq`.
 -/
 
 public section
@@ -103,5 +107,85 @@ theorem extendScalarsRep_fixed_iff {K L : Type u} [CommRing K] [CommRing L] [Alg
     exact (ModuleCat.hom_inv_apply e _).symm.trans (congrArg e.hom hx)
   · intro hx
     exact (congrArg e.inv hx).trans (ModuleCat.inv_hom_apply e x)
+
+namespace ExtendScalars
+
+section
+variable {R S : Type u} [CommRing R] [CommRing S]
+    (f : R →+* S) (X : ModuleCat R)
+
+/-- The submodule of vectors fixed by all coefficient automorphisms over the base. -/
+noncomputable def galoisFixed :
+    Submodule R ((ModuleCat.restrictScalars f).obj ((ModuleCat.extendScalars f).obj X)) := by
+  -- With this algebra structure the algebra map is f, also for self-extensions.
+  letI : Algebra R S := f.toAlgebra
+  exact (ModuleCat.extendScalarsRep (L := S) (S ≃ₐ[R] S) X).invariants
+
+/-- Fixed vectors are unchanged by every coefficient automorphism over the base. -/
+@[simp]
+theorem mem_galoisFixed_iff (y : (ModuleCat.extendScalars f).obj X) :
+    y ∈ galoisFixed f X ↔
+      letI : Algebra R S := f.toAlgebra
+      ∀ g : S ≃ₐ[R] S, ModuleCat.extendScalarsRep (L := S) (S ≃ₐ[R] S) X g y = y := by
+  let : Algebra R S := f.toAlgebra
+  exact Representation.mem_invariants (ModuleCat.extendScalarsRep (L := S) (S ≃ₐ[R] S) X) y
+
+/-- Extending an original vector gives an invariant vector. -/
+-- Prefer this rule to unfolding membership into fixed-vector equations.
+@[simp high] theorem oneTmul_mem_galoisFixed (x : X) : oneTmul f X x ∈ galoisFixed f X := by
+  let : Algebra R S := f.toAlgebra
+  apply (mem_galoisFixed_iff f X _).mpr
+  intro g
+  -- The carrier of the extension along f is the tensor product for f.toAlgebra.
+  erw [oneTmul_apply, extendScalarsRep_tmul]
+  exact congrArg (fun z : S ↦ z ⊗ₜ[R] x) (map_one g)
+
+end
+
+variable {R S : Type u} {L : Type*} [CommRing R] [CommRing S] [CommRing L] [Algebra R L]
+    (f : R →+* S) (X : ModuleCat R)
+
+/-- For a free module over a faithful extension with invariant scalars, fixed vectors
+are precisely the tensors `1 ⊗ x`, with unique `x`. -/
+theorem mem_galoisFixed_iff_existsUnique_oneTmul_eq
+    [Module.Free R X] [FaithfulSMul R L] [Algebra.IsInvariant R L (L ≃ₐ[R] L)]
+    (e : L ≃+* S) (h : ∀ t, e (algebraMap R L t) = f t)
+    (y : (ModuleCat.extendScalars f).obj X) :
+    y ∈ galoisFixed f X ↔ ∃! x : X, oneTmul f X x = y := by
+  let : Algebra R S := f.toAlgebra
+  let a : L ≃ₐ[R] S := AlgEquiv.ofCommutes e h
+  have : FaithfulSMul R S := .of_injective a a.injective
+  have : Algebra.IsInvariant R S (S ≃ₐ[R] S) := by
+    constructor
+    intro s hs
+    have hfix (g : L ≃ₐ[R] L) : g • a.symm s = a.symm s := by
+      apply a.injective
+      rw [a.apply_symm_apply]
+      exact hs ((a.symm.trans g).trans a)
+    obtain ⟨r, hr⟩ := Algebra.IsInvariant.isInvariant (A := R) _ hfix
+    exact ⟨r, by rw [← a.commutes, hr, a.apply_symm_apply]⟩
+  have hi : Function.Injective (oneTmul f X) := oneTmul_injective (S := S) X
+  have he : y ∈ galoisFixed f X ↔ ∃ x : X, oneTmul f X x = y := by
+    refine (mem_galoisFixed_iff f X y).trans ?_
+    -- For f.toAlgebra, extending along algebraMap R S extends along f.
+    refine (ModuleCat.extendScalarsRep_fixed_iff (S ≃ₐ[R] S) X (L := S) y).trans ?_
+    exact exists_congr fun x ↦ iff_of_eq (congrArg (· = y) (oneTmul_apply f X x).symm)
+  exact he.trans hi.existsUnique_iff_exists.symm
+
+/-- Descent for free modules restricts to any condition whose pullback along `oneTmul` is known. -/
+theorem mem_galoisFixed_and_iff_existsUnique_oneTmul_eq
+    [Module.Free R X] [FaithfulSMul R L] [Algebra.IsInvariant R L (L ≃ₐ[R] L)]
+    (e : L ≃+* S) (h : ∀ t, e (algebraMap R L t) = f t)
+    (U : X → Prop) (Q : (ModuleCat.extendScalars f).obj X → Prop)
+    (hQ : ∀ x, Q (oneTmul f X x) ↔ U x) (y : (ModuleCat.extendScalars f).obj X) :
+    (y ∈ galoisFixed f X ∧ Q y) ↔ ∃! x : X, U x ∧ oneTmul f X x = y := by
+  constructor
+  · rintro ⟨hy, hx⟩
+    obtain ⟨x, rfl, hu⟩ := (mem_galoisFixed_iff_existsUnique_oneTmul_eq f X e h y).mp hy
+    exact ⟨x, ⟨(hQ x).mp hx, rfl⟩, fun z hz ↦ hu z hz.2⟩
+  · rintro ⟨x, ⟨hx, rfl⟩, _⟩
+    exact ⟨oneTmul_mem_galoisFixed f X x, (hQ x).mpr hx⟩
+
+end ExtendScalars
 
 end ModuleCat

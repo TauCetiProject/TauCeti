@@ -33,6 +33,8 @@ diagonalizable affine group is diagonalizable.
   diagonalizable coordinate algebra is again diagonalizable.
 * `TauCeti.DiagonalizableGroup.groupLikeSpannedProperty.quotient_comap`: the image of a
   diagonalizable closed subgroup under a homomorphism is diagonalizable.
+* `TauCeti.DiagonalizableGroup.groupLikeSpannedProperty.quotient_map`: the inverse image of a
+  diagonalizable closed subgroup under a closed immersion is diagonalizable.
 * `TauCeti.DiagonalizableGroup.groupLikeSpannedProperty.exists_kerOfSurjective_eq`: a closed
   subgroup with diagonalizable coordinate algebra is cut out by the kernel of a surjective
   coordinate map onto a group algebra.
@@ -90,6 +92,20 @@ theorem quotient_comap {Q G : FiniteTypeCommHopfAlgCat.{u, u} k} (π : Q.obj ⟶
     π (HopfIdeal.map_le_iff.mpr fun _ ↦ HopfIdeal.mem_comap.mp)).hom.toCoalgHom
     (CommHopfAlgCat.quotientMap_injective_of_comap_le _ J π _
       (HopfIdeal.comap_toIdeal J π.hom).ge) hJ
+
+/-- The inverse image of a diagonalizable closed subgroup under a closed immersion is
+diagonalizable. The closed immersion `Spec G → Spec Q` is given by a surjective coordinate map `π`,
+the subgroup of `Spec Q` is cut out by `J`, and its inverse image by `J.map π.hom`. -/
+theorem quotient_map {Q G : FiniteTypeCommHopfAlgCat.{u, u} k} (π : Q.obj ⟶ G.obj)
+    (hπ : Function.Surjective π.hom) {J : HopfIdeal k Q}
+    (hJ : DiagonalizableGroup.groupLikeSpannedProperty k (FiniteTypeCommHopfAlgCat.quotient Q J)) :
+    DiagonalizableGroup.groupLikeSpannedProperty k
+      (FiniteTypeCommHopfAlgCat.quotient G (J.map π.hom)) := by
+  let q : FiniteTypeCommHopfAlgCat.quotient Q J ⟶
+      FiniteTypeCommHopfAlgCat.quotient G (J.map π.hom) :=
+    ObjectProperty.homMk (CommHopfAlgCat.quotientMap J (J.map π.hom) π le_rfl)
+  exact of_surjective k _ _ q
+    (CommHopfAlgCat.quotientMap_surjective J (J.map π.hom) π le_rfl hπ) hJ
 
 /-- **A diagonalizable closed subgroup is the diagonalizable group of a commutative group.** If
 the Hopf ideal `J` cuts out a closed subgroup whose coordinate algebra is spanned by its

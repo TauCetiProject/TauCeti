@@ -163,6 +163,14 @@ theorem unramifiedCharacter_padicIntUnitsInclusion {G : Type*} [Group G] [Topolo
     (a : G) (u : ℤ_[p]ˣ) : unramifiedCharacter ℚ_[p] a (padicIntUnitsInclusion p u) = 1 := by
   simp [PadicInt.valuation_eq_zero_of_isUnit u.isUnit]
 
+/-- The unramified character of a diagonal torus over `ℚ_p` is trivial on the diagonal matrices with
+entries in `ℤ_pˣ`. -/
+theorem unramifiedTorusCharacter_unitsMap {ι G : Type*} [Fintype ι] [CommGroup G]
+    (a : ι → G) (u : ι → ℤ_[p]ˣ) :
+    unramifiedTorusCharacter ℚ_[p] a (fun j ↦ Units.map (algebraMap ℤ_[p] ℚ_[p]) (u j)) = 1 :=
+  unramifiedTorusCharacter_apply_of_valuation_eq_one a fun j ↦
+    Padic.valuation_eq_one_of_coe_eq (Units.coe_map _ (u j))
+
 /-- **Homomorphisms out of `ℚ_pˣ`.** A homomorphism from `ℚ_pˣ` to a monoid is determined by its
 value at `p` and its restriction to `ℤ_pˣ`. -/
 theorem padicUnits_hom_ext {M : Type*} [Monoid M] {f g : ℚ_[p]ˣ →* M}

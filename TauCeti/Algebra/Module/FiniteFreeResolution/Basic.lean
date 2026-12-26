@@ -246,9 +246,9 @@ theorem cokernel {M₁ M₂ : Type u} [AddCommGroup M₁] [Module R M₁] [AddCo
   obtain ⟨k, F, hF, hK⟩ := hasFiniteFreeResolutionLE_succ_iff.mp h
   -- `0 → ker F → ker (g ∘ F) → ker g → 0` is exact and `ker g ≃ M₁`, so `ker (g ∘ F)` is an
   -- extension.
-  obtain ⟨hi, hip, hp⟩ := TauCeti.exact_ker_comp hF g
   exact hasFiniteFreeResolutionLE_succ_iff.mpr ⟨k, g ∘ₗ F, hg.comp hF,
-    extension hi hp hip hK (h₁.of_equiv (hfg.linearEquivOfInjective hf))⟩
+    extension (Submodule.inclusion_injective _) (F.surjective_kerCompToKer g hF)
+      (F.exact_inclusion_kerCompToKer g) hK (h₁.of_equiv (hfg.linearEquivOfInjective hf))⟩
 
 /-- **Removing a finite free summand.** If `M × F` has a finite free resolution of length at most
 `n` and `F` is finite free, then `M` has one of length at most `max n 1`. The length can grow from
@@ -293,9 +293,10 @@ theorem kernel {M₁ M₂ : Type u} [AddCommGroup M₁] [Module R M₁] [AddComm
   obtain ⟨k, F, hF, hK⟩ := hasFiniteFreeResolutionLE_succ_iff.mp h
   -- `M₁ ≃ ker g` is the cokernel of the inclusion `ker F → ker (g ∘ F)`, and `ker (g ∘ F)` has a
   -- resolution by Schanuel's lemma.
-  obtain ⟨hi, hip, hp⟩ := TauCeti.exact_ker_comp hF g
-  exact (cokernel hi hp hip hK ((h₂.ker_of_surjective (f := g ∘ₗ F) (hg.comp hF)).mono
-    (by omega))).of_equiv (hfg.linearEquivOfInjective hf).symm
+  exact (cokernel (Submodule.inclusion_injective _) (F.surjective_kerCompToKer g hF)
+    (F.exact_inclusion_kerCompToKer g) hK
+    ((h₂.ker_of_surjective (f := g ∘ₗ F) (hg.comp hF)).mono (by omega))).of_equiv
+    (hfg.linearEquivOfInjective hf).symm
 
 /-- **A projective module with a finite free resolution is stably free** (Lang XXI.2.1). -/
 theorem isStablyFree [Module.Projective R M] (h : HasFiniteFreeResolutionLE R n M) :

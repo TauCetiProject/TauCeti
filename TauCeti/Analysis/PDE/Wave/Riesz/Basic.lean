@@ -21,6 +21,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski.Orthochronous
 import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
@@ -253,19 +254,8 @@ the Minkowski form that preserves the time orientation, `R(α)(g p) = R(α)(p)`.
 theorem rieszFunction_map_of_mem_orthochronousSubgroup {g : (minkowskiForm E).isometryGroup}
     (hg : g ∈ (minkowskiForm E).orthochronousSubgroup ((1 : ℝ), (0 : E))) (α : ℂ) (p : ℝ × E) :
     rieszFunction α ((g : (ℝ × E) ≃ₗ[ℝ] (ℝ × E)) p) = rieszFunction α p := by
-  have hcone : ‖((g : (ℝ × E) ≃ₗ[ℝ] (ℝ × E)) p).2‖ < ((g : (ℝ × E) ≃ₗ[ℝ] (ℝ × E)) p).1 ↔
-      ‖p.2‖ < p.1 := by
-    have h := (g : (ℝ × E) ≃ₗ[ℝ] (ℝ × E)).injective.mem_set_image
-      (s := (minkowskiForm E).timeCone ((1 : ℝ), (0 : E))) (a := p)
-    rw [LinearMap.BilinForm.mem_orthochronousSubgroup_iff.mp hg,
-      timeCone_minkowskiForm_of_pos one_pos] at h
-    exact h
-  have hγ : ((g : (ℝ × E) ≃ₗ[ℝ] (ℝ × E)) p).1 ^ 2 - ‖((g : (ℝ × E) ≃ₗ[ℝ] (ℝ × E)) p).2‖ ^ 2 =
-      p.1 ^ 2 - ‖p.2‖ ^ 2 := by
-    have h := LinearMap.isometryGroup_map_app _ g p p
-    rw [minkowskiForm_apply_self, minkowskiForm_apply_self] at h
-    linarith
-  simp only [rieszFunction_def, hcone, hγ]
+  simp only [rieszFunction_def, norm_snd_lt_fst_map_iff_of_mem_orthochronousSubgroup hg,
+    sq_sub_sq_norm_map_of_mem_isometryGroup]
 
 /-- The norm of the Riesz function on the cone: `‖R(α)(t, x)‖ = ‖C(α, n)‖ γ^{(Re α - n - 1)/2}`. -/
 theorem norm_rieszFunction_of_norm_lt {α : ℂ} {p : ℝ × E} (hp : ‖p.2‖ < p.1) :

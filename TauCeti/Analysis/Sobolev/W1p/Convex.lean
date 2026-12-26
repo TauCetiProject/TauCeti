@@ -635,8 +635,8 @@ theorem W1p.holderOnWith_preciseRepresentative_of_convex
     have hcR : c = (ρ / (2 * d + ρ)) ^ n := by
       rw [show ρ / (2 * d + ρ) = t⁻¹ by simp only [t]; field_simp, inv_pow]
     rw [hcR]
-    exact hconv.ofReal_div_pow_mul_addHaar_closedBall_le_addHaar_closedBall_inter hρ hball
-      (subset_closure hx) hr (by linarith) (by linarith [dist_le_diam_of_mem hb hx hz])
+    exact hconv.ofReal_div_pow_mul_addHaar_closedBall_le_addHaar_closedBall_inter hρ.le hball
+      (subset_closure hx) (by linarith) (by linarith [dist_le_diam_of_mem hb hx hz])
   -- The mean oscillation is at most `K ‖∇u‖ r^α`.
   set K := 2 ^ (n + 1) * ω * (c * ω) ^ (-(1 + q))
   set K₀ : ℝ := 2 * 2 ^ (α : ℝ) * (2 ^ n / (c.toNNReal * (1 - 2 ^ (-(α : ℝ)))))

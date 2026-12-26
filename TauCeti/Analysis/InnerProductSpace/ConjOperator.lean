@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Opposite
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
-public import TauCeti.Analysis.InnerProductSpace.QuaternionicStructure
+public import TauCeti.Analysis.InnerProductSpace.Isometry
 
 /-!
 # Conjugating operators by a conjugate-linear isometric equivalence

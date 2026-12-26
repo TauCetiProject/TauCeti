@@ -45,7 +45,7 @@ simple-root elements then move a coordinate vector across the connected minuscul
 
 The corestriction and point-action interface follows
 `TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule` and is adapted from
-`TauCeti.Algebra.AlgebraicGroup.SpecialLinear.StandardComodule`; the specialized point
+`TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Comodule`; the specialized point
 identification uses `TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.BaseChange`.
 -/
 

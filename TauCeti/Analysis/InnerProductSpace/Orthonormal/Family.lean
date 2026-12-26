@@ -19,7 +19,8 @@ identified finite-dimensional subspace directly usable in operator constructions
 direction, Bessel's inequality makes the analysis map of an orthonormal family a contraction.
 
 The orthogonal projection onto the span of a finite orthonormal family is `x ↦ ∑ᵢ ⟪vᵢ, x⟫ vᵢ`,
-synthesis after analysis, that is, the frame operator of the family. So Bessel's inequality
+synthesis after analysis, that is, the frame operator of the family. In terms of the synthesis
+isometry `V` it is `V V†` (`Orthonormal.synthesisMapIsometry_comp_adjoint`). So Bessel's inequality
 becomes an equality on the span: `‖P x‖² = ∑ᵢ ‖⟪vᵢ, x⟫‖²`. The same formula shows that the
 projection onto the span of a continuous family of orthonormal families depends continuously on
 the parameter (`Orthonormal.continuous_starProjection`).
@@ -116,6 +117,15 @@ theorem starProjection_apply_eq_sum (hv : Orthonormal 𝕜 v) {U : Submodule �
     U.starProjection x = ∑ i, ⟪v i, x⟫_𝕜 • v i := by
   simpa [inner_self_eq_norm_sq_to_K, hv.norm_eq_one] using
     U.starProjection_eq_sum_of_pairwise_orthogonal hv.2 hU x
+
+/-- For the synthesis isometry `V` of a finite orthonormal family, `V V†` is the orthogonal
+projection onto the span `U` of the family. -/
+theorem synthesisMapIsometry_comp_adjoint [CompleteSpace E] (hv : Orthonormal 𝕜 v)
+    {U : Submodule 𝕜 E} [U.HasOrthogonalProjection] (hU : Submodule.span 𝕜 (Set.range v) = U) :
+    hv.synthesisMapIsometry.toContinuousLinearMap ∘L
+      hv.synthesisMapIsometry.toContinuousLinearMap.adjoint = U.starProjection := by
+  ext x
+  simp [hv.starProjection_apply_eq_sum hU]
 
 omit [Fintype ι] in
 /-- The orthogonal projection onto the spans `U x` of a continuous family of finite orthonormal

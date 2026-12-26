@@ -35,7 +35,8 @@ derivative of the reduced function is the base derivative of `f` along the graph
 ## Main declarations
 
 * `TauCeti.exists_vertical_critical_section_of_contDiffOn`: the section of vertical critical
-  points, unique near the base point.
+  points, unique near the base point, with strict derivative `-H⁻¹ ∘ M` at the base point, where
+  `H` is the fibre Hessian and `M` the mixed second derivative.
 * `TauCeti.eventually_fderiv_eq_zero_iff_snd_eq_and_fderiv_comp_graph_eq_zero`: the critical
   points of `f` are the critical points of the reduced function, lifted along the section.
 * `TauCeti.IsNondegenerateCriticalPoint.exists_contDiffAt_criticalPoint_continuation`: a local
@@ -64,10 +65,12 @@ variable {P F : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {f : P × F → ℝ} {a : P}
 
 /-- **The section of vertical critical points.** Let `f` be `C^{n+1}` on a neighbourhood `W` of
-`(a, c)`, with `n ≠ 0`, such that `v ↦ f (a, v)` is critical at `c` with invertible Hessian. Then
-there is a section `h`, `C^n` on an open neighbourhood `U` of `a` and with `h a = c`, whose graph
-over `U` lies in `W` and consists of critical points of the fibre restrictions `v ↦ f (b, v)`;
-near `(a, c)`, these vertical critical points are exactly the points of the graph. -/
+`(a, c)`, with `n ≠ 0`, such that `v ↦ f (a, v)` is critical at `c` with invertible Hessian `H`.
+Then there is a section `h`, `C^n` on an open neighbourhood `U` of `a` and with `h a = c`, whose
+graph over `U` lies in `W` and consists of critical points of the fibre restrictions
+`v ↦ f (b, v)`; near `(a, c)`, these vertical critical points are exactly the points of the graph.
+At `a` the section has strict derivative `-H⁻¹ ∘ M`, where `M` is the mixed second derivative,
+the derivative at `a` of `b ↦ D(v ↦ f (b, v)) c`. -/
 theorem exists_vertical_critical_section_of_contDiffOn [CompleteSpace P] [CompleteSpace F]
     {n : WithTop ℕ∞} {c : F}
     {W : Set (P × F)} (hW : W ∈ 𝓝 (a, c)) (hf : ContDiffOn ℝ (n + 1) f W)
@@ -75,7 +78,9 @@ theorem exists_vertical_critical_section_of_contDiffOn [CompleteSpace P] [Comple
     (hH : (fderiv ℝ (fderiv ℝ (fun v ↦ f (a, v))) c).IsInvertible) (hn : n ≠ 0) :
     ∃ (h : P → F) (U : Set P), IsOpen U ∧ a ∈ U ∧ h a = c ∧ ContDiffOn ℝ n h U ∧
       (∀ b ∈ U, (b, h b) ∈ W) ∧ (∀ b ∈ U, fderiv ℝ (fun v ↦ f (b, v)) (h b) = 0) ∧
-      ∀ᶠ z in 𝓝 (a, c), fderiv ℝ (fun v ↦ f (z.1, v)) z.2 = 0 ↔ z.2 = h z.1 := by
+      (∀ᶠ z in 𝓝 (a, c), fderiv ℝ (fun v ↦ f (z.1, v)) z.2 = 0 ↔ z.2 = h z.1) ∧
+      HasStrictFDerivAt h (-(fderiv ℝ (fderiv ℝ (fun v ↦ f (a, v))) c).inverse ∘L
+        fderiv ℝ (fun b ↦ fderiv ℝ (fun v ↦ f (b, v)) c) a) a := by
   have hs : IsOpen (interior W) := isOpen_interior
   have hacs : (a, c) ∈ interior W := mem_interior_iff_mem_nhds.2 hW
   -- The vertical derivative, whose zeros are the vertical critical points.
@@ -100,10 +105,14 @@ theorem exists_vertical_critical_section_of_contDiffOn [CompleteSpace P] [Comple
   obtain ⟨U, hUsub, hU, haU⟩ :=
     _root_.mem_nhds_iff.1 (inter_mem (hU₁.mem_nhds haU₁) (hgraph.and hcritG))
   refine ⟨h, U, hU, haU, hha, hh.mono fun b hb ↦ (hUsub hb).1,
-    fun b hb ↦ interior_subset (hUsub hb).2.1, fun b hb ↦ (hUsub hb).2.2, ?_⟩
-  filter_upwards [hGac.eventually_apply_eq_iff_implicitFunction hn hinv] with z hz
-  rw [eq_comm (a := z.2)]
-  simpa only [G, hcrit] using hz
+    fun b hb ↦ interior_subset (hUsub hb).2.1, fun b hb ↦ (hUsub hb).2.2, ?_, ?_⟩
+  · filter_upwards [hGac.eventually_apply_eq_iff_implicitFunction hn hinv] with z hz
+    rw [eq_comm (a := z.2)]
+    simpa only [G, hcrit] using hz
+  · -- The implicit function's derivative, with both blocks read as slice derivatives of `G`.
+    have hd := hGac.hasStrictFDerivAt_implicitFunction hn hinv
+    rwa [← fderiv_slice_right (hGac.differentiableAt hn),
+      ← fderiv_slice_left (hGac.differentiableAt hn)] at hd
 
 /-- **Critical points along a section of vertical critical points.** Let `f` be differentiable
 near `(a, h a)` and `h` differentiable near `a`, and suppose that near `(a, h a)` the critical
@@ -232,7 +241,7 @@ theorem exists_contDiffAt_criticalPoint_continuation
       ContDiffAt ℝ 2 (fun q ↦ F (q, ψ q)) p ∧
       fderiv ℝ (fun q ↦ F (q, ψ q)) p = fderiv ℝ (fun q ↦ F (q, x)) p := by
   obtain ⟨W, hW, hFW⟩ := hF.contDiffOn (m := 2 + 1) (by norm_num) (by norm_num)
-  obtain ⟨ψ, U, hU, hpU, hψp, hψU, -, hcritU, hunique⟩ :=
+  obtain ⟨ψ, U, hU, hpU, hψp, hψU, -, hcritU, hunique, -⟩ :=
     exists_vertical_critical_section_of_contDiffOn hW hFW h.fderiv_eq_zero h.isInvertible
       (by norm_num)
   have hψ : ContDiffAt ℝ 2 ψ p := hψU.contDiffAt (hU.mem_nhds hpU)

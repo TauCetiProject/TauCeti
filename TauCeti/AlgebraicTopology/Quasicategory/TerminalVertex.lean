@@ -11,6 +11,8 @@ public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.StdSimplex
 public import TauCeti.AlgebraicTopology.SimplicialSet.Slice.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.StrictSegal
+public import TauCeti.AlgebraicTopology.SimplicialSet.ULift
+import TauCeti.AlgebraicTopology.SimplicialSet.RelativeExtension
 
 /-!
 # Terminal vertices of simplicial sets
@@ -25,18 +27,21 @@ the contractibility of the mapping spaces into `x` (HTT Proposition 1.2.12.4). L
 in a quasicategory are the terminal vertices of its slices.
 
 In dimension one the condition provides an edge from every vertex to `x`
-(`SSet.IsTerminalVertex.nonempty_edge`), and in dimension two a `2`-simplex filling every
-triangle ending at `x` (`SSet.IsTerminalVertex.nonempty_compStruct`), so that any two edges to
-`x` with the same source are homotopic. Consequently every edge between terminal vertices is
-invertible (`SSet.IsTerminalVertex.nonempty_invStruct`), and terminal vertices are unique up to
-equivalence. A terminal vertex is a terminal object of the homotopy category
+(`SSet.IsTerminalVertex.nonempty_edge`), and in dimension two a `2`-simplex filling every triangle
+ending at `x` (`SSet.IsTerminalVertex.nonempty_compStruct`), so that any two edges to `x` with the
+same source are homotopic. Consequently every edge between terminal vertices is invertible
+(`SSet.IsTerminalVertex.nonempty_invStruct`), and terminal vertices are unique up to equivalence. A
+terminal vertex is a terminal object of the homotopy category
 (`SSet.IsTerminalVertex.isTerminalMk`). For a strict Segal simplicial set only the conditions in
 dimensions one and two matter (`SSet.isTerminalVertex_iff_of_isStrictSegal`). In particular, a
 vertex of the nerve of a category is terminal exactly when it is a terminal object of the category
 (`CategoryTheory.nerve.isTerminalVertex_iff`), and the last vertex of `Δ[n]` is terminal
-(`SSet.stdSimplex.isTerminalVertex_last`). Every vertex of a terminal simplicial set, such as
-`Δ[0]`, is terminal (`SSet.isTerminalVertex_of_isTerminal`). Trivial fibrations preserve and
-reflect terminal vertices (`SSet.isTerminalVertex_iff_of_rlp_monomorphisms`).
+(`SSet.stdSimplex.isTerminalVertex_last`). Terminality is invariant under universe lifts
+(`SSet.isTerminalVertex_uliftFunctorObjEquiv_iff`), in particular for nerves
+(`CategoryTheory.nerve.isTerminalVertex_uliftFunctorObjEquiv_iff`). Every vertex of a terminal
+simplicial set, such as `Δ[0]`, is terminal (`SSet.isTerminalVertex_of_isTerminal`). Trivial
+fibrations preserve and reflect terminal vertices
+(`SSet.isTerminalVertex_iff_of_rlp_monomorphisms`).
 
 ## References
 
@@ -46,7 +51,7 @@ reflect terminal vertices (`SSet.isTerminalVertex_iff_of_rlp_monomorphisms`).
 
 public section
 
-universe v u
+universe w v u
 
 open CategoryTheory Limits Simplicial
 
@@ -78,6 +83,31 @@ lemma isTerminalVertex_iff_last_vertex (x : X _⦋0⦌) :
   rw [isTerminalVertex_iff]
   simp only [yonedaEquiv_comp, ← NatTrans.naturality_apply,
     boundary.map_const_yonedaEquiv_ι, Fin.succAbove_zero, Fin.succ_last]
+
+open MonoidalCategory Subcomplex in
+/-- A map from the boundary `∂Δ[n] × Δ[m] ∪ Δ[n] × ∂Δ[m]` of `Δ[n] × Δ[m]` that sends the corner
+`(n, m)` to a terminal vertex extends to `Δ[n] × Δ[m]`: every simplex outside the boundary
+projects onto both factors, so its last vertex is the corner. The argument applies the one for a
+single factor in `SSet.exists_lift_pre_boundary_of_isTerminalVertex` to both coordinates. -/
+lemma exists_extension_unionProd_of_isTerminalVertex {D : SSet.{u}} {n m : ℕ}
+    (F : (unionProd ∂Δ[n] ∂Δ[m] : SSet) ⟶ D) {x : (unionProd ∂Δ[n] ∂Δ[m] : SSet) _⦋0⦌}
+    (hx : x.val = (stdSimplex.obj₀Equiv.symm (Fin.last n), stdSimplex.obj₀Equiv.symm (Fin.last m)))
+    (hF : D.IsTerminalVertex (F.app _ x)) :
+    ∃ G : Δ[n] ⊗ Δ[m] ⟶ D, (unionProd ∂Δ[n] ∂Δ[m]).ι ≫ G = F := by
+  refine exists_extension_of_boundary_at_vertex _ F (fun d ↦ Fin.last d) D.IsTerminalVertex
+    (fun _ σ₀ h ↦ (isTerminalVertex_iff_last_vertex _).1 h σ₀ rfl) fun d e ↦ ⟨x, ?_, hF⟩
+  have hz : e.simplex ∉ (unionProd ∂Δ[n] ∂Δ[m]).obj _ := fun h ↦ e.notMem ⟨⟨_, h⟩, rfl⟩
+  rw [mem_unionProd_iff, not_or, mem_boundary_iff_notMem_range,
+    mem_boundary_iff_notMem_range] at hz
+  push Not at hz
+  have hlast {k : ℕ} (s : (Δ[k] : SSet.{u}) _⦋d⦌) (hs : ∀ i, ∃ j, s j = i) :
+      s (Fin.last d) = Fin.last k := by
+    obtain ⟨j, hj⟩ := hs (Fin.last k)
+    exact Fin.last_le_iff.mp (hj.symm.le.trans (stdSimplex.monotone_apply s (Fin.le_last j)))
+  -- The inclusion of a subcomplex acts on each simplex by the subtype projection.
+  change x.val = _
+  rw [hx, ← hlast _ hz.2, ← hlast _ hz.1]
+  apply Prod.ext <;> ext a <;> simp
 
 namespace IsTerminalVertex
 
@@ -143,6 +173,33 @@ lemma isTerminalVertex_iff_of_iso (e : X ≅ Y) (x : X _⦋0⦌) :
     Y.IsTerminalVertex (e.hom.app _ x) ↔ X.IsTerminalVertex x := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.map_iso e⟩
   simpa using h.map_iso e.symm
+
+/-- Terminality of a vertex is invariant under universe lifts: a vertex of the universe lift of a
+simplicial set `X` is terminal exactly when the corresponding vertex of `X` is. -/
+theorem isTerminalVertex_uliftFunctorObjEquiv_iff (x : X _⦋0⦌) :
+    (uliftFunctor.{w}.obj X).IsTerminalVertex (X.uliftFunctorObjEquiv _ x) ↔
+      X.IsTerminalVertex x := by
+  -- Boundaries are glued from their faces, and simplices of the lift are simplices of `X`.
+  constructor <;> intro hx n σ₀ hσ₀
+  · have hf : boundary.IsCompatible
+        (fun j ↦ (uliftFunctorHomEquiv.{u, w} X ⦋n⦌).symm (boundary.ι j ≫ σ₀)) :=
+      (boundary.isCompatible_uliftFunctorHomEquiv_iff _).1 (by simpa using .of_hom σ₀)
+    obtain ⟨σ, hσ⟩ := hx hf.desc (by
+      rw [hf.ι_desc, uliftFunctorHomEquiv_symm_apply, Equiv.apply_symm_apply,
+        uliftFunctor_obj_map_uliftFunctorObjEquiv, hσ₀])
+    refine ⟨uliftFunctorHomEquiv X _ σ, boundary.hom_ext fun j ↦ ?_⟩
+    rw [boundary.ι_ι_assoc, ← uliftFunctorHomEquiv_δ_comp, ← boundary.ι_ι_assoc, ← hσ, hf.ι_desc,
+      Equiv.apply_symm_apply]
+  · have hf : boundary.IsCompatible
+        (fun j ↦ uliftFunctorHomEquiv.{u, w} X ⦋n⦌ (boundary.ι j ≫ σ₀)) :=
+      (boundary.isCompatible_uliftFunctorHomEquiv_iff _).2 (.of_hom σ₀)
+    obtain ⟨σ, hσ⟩ := hx hf.desc (by
+      rw [hf.ι_desc, yonedaEquiv_uliftFunctorHomEquiv, ← uliftFunctorObjEquiv_symm_eq_down,
+        ← uliftFunctorObjEquiv_symm_map, hσ₀, Equiv.symm_apply_apply])
+    refine ⟨(uliftFunctorHomEquiv X _).symm σ, boundary.hom_ext fun j ↦
+      (uliftFunctorHomEquiv X _).injective ?_⟩
+    rw [boundary.ι_ι_assoc, uliftFunctorHomEquiv_δ_comp, Equiv.apply_symm_apply,
+      ← boundary.ι_ι_assoc, ← hσ, hf.ι_desc]
 
 /-- A lift of a boundary square for the slice projection is precisely an extension of the
 glued map from the union-join. The two restriction equations identify its cone and base parts. -/
@@ -412,6 +469,13 @@ theorem isTerminalVertex_iff {C : Type u} [Category.{v} C] (x : C) :
       obtain ⟨f₁₂, rfl⟩ := edgeMk_surjective e₁₂
       obtain ⟨f₀₂, rfl⟩ := edgeMk_surjective e₀₂
       exact (nonempty_compStruct_iff _ _ _).2 (h.hom_ext _ _)
+
+/-- A vertex of the universe lift of the nerve of a category is terminal exactly when it is a
+terminal object of the category. -/
+theorem isTerminalVertex_uliftFunctorObjEquiv_iff {C : Type u} [Category.{v} C] (x : C) :
+    (SSet.uliftFunctor.{w}.obj (nerve C)).IsTerminalVertex
+      ((nerve C).uliftFunctorObjEquiv _ (nerveEquiv.symm x)) ↔ Nonempty (IsTerminal x) :=
+  (SSet.isTerminalVertex_uliftFunctorObjEquiv_iff _).trans (isTerminalVertex_iff x)
 
 end CategoryTheory.nerve
 

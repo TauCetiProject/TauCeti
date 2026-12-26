@@ -149,6 +149,31 @@ theorem HarmonicOnNhd.norm_iteratedFDeriv_le_of_norm_le [FiniteDimensional ℝ F
     _ ≤ C * (‖ℓ‖ * M) * ∏ i, ‖m i‖ := by gcongr
     _ = C * M * (∏ i, ‖m i‖) * ‖ℓ‖ := by ring
 
+/-- The coefficient of the outer `L¹` norm in the harmonic interior estimate for the
+derivative of order `k` on a ball of radius `r`. -/
+def _root_.MeasureTheory.Measure.harmonicIteratedFDerivConstant {E : Type*}
+    [SeminormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] (μ : Measure E) (k : ℕ)
+    (r : ℝ) : ℝ :=
+  2 ^ finrank ℝ E * (2 ^ (finrank ℝ E + 2) * finrank ℝ E * k) ^ k /
+    (μ.real (ball (0 : E) 1) * r ^ (finrank ℝ E + k))
+
+/-- The explicit formula for the interior derivative coefficient. -/
+theorem _root_.MeasureTheory.Measure.harmonicIteratedFDerivConstant_def {E : Type*}
+    [SeminormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] (μ : Measure E) (k : ℕ)
+    (r : ℝ) :
+    μ.harmonicIteratedFDerivConstant k r =
+      2 ^ finrank ℝ E * (2 ^ (finrank ℝ E + 2) * finrank ℝ E * k) ^ k /
+        (μ.real (ball (0 : E) 1) * r ^ (finrank ℝ E + k)) :=
+  (rfl)
+
+/-- The interior derivative coefficient is nonnegative for a nonnegative radius. -/
+theorem _root_.MeasureTheory.Measure.harmonicIteratedFDerivConstant_nonneg {E : Type*}
+    [SeminormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] (μ : Measure E) (k : ℕ)
+    {r : ℝ} (hr : 0 ≤ r) :
+    0 ≤ μ.harmonicIteratedFDerivConstant k r := by
+  rw [μ.harmonicIteratedFDerivConstant_def]
+  positivity
+
 /-- **Interior derivative estimates of every order, in the `L¹` norm.** Let `u` be harmonic on
 `ball x r` and integrable there for an additive Haar measure `μ`, with values in a
 finite-dimensional real normed space. Then the `k`-th iterated Fréchet derivative of `u` at the
@@ -160,8 +185,7 @@ theorem HarmonicOnNhd.norm_iteratedFDeriv_le_integral_norm [FiniteDimensional �
     {r : ℝ} (hu : HarmonicOnNhd u (ball x r)) (hi : IntegrableOn u (ball x r) μ) (hr : 0 < r)
     (k : ℕ) :
     ‖iteratedFDeriv ℝ k u x‖ ≤
-      2 ^ finrank ℝ E * (2 ^ (finrank ℝ E + 2) * finrank ℝ E * k) ^ k /
-        (μ.real (ball (0 : E) 1) * r ^ (finrank ℝ E + k)) * ∫ y in ball x r, ‖u y‖ ∂μ := by
+      μ.harmonicIteratedFDerivConstant k r * ∫ y in ball x r, ‖u y‖ ∂μ := by
   set I := ∫ y in ball x r, ‖u y‖ ∂μ
   have hr2 : 0 < r / 2 := half_pos hr
   have hω : 0 < μ.real (ball (0 : E) 1) := measureReal_ball_pos μ 0 one_pos
@@ -177,7 +201,8 @@ theorem HarmonicOnNhd.norm_iteratedFDeriv_le_integral_norm [FiniteDimensional �
       2 ^ (finrank ℝ E + 2) * finrank ℝ E * k / r := by
     field_simp
     ring
-  rw [hc, μ.addHaar_real_ball_of_pos 0 hr2, div_pow r, div_pow]
+  rw [μ.harmonicIteratedFDerivConstant_def, hc, μ.addHaar_real_ball_of_pos 0 hr2, div_pow r,
+    div_pow]
   field_simp
   ring
 

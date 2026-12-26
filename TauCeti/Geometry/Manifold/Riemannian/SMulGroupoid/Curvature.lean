@@ -76,23 +76,22 @@ theorem mfderiv_curvatureTensor_of_mem_atlas {e : OpenPartialHomeomorph M X} (he
     letI := ChartedSpace.comp H X M
     haveI := isManifold_of_hasGroupoid_smulGroupoid I ∞ (Isom I X) (X := X) M
     letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
-      ⟨(contMDiffChartRiemannianMetric I X M ∞).toRiemannianMetric⟩
+      ⟨chartRiemannianMetric I X M⟩
+    haveI := isContMDiffRiemannianBundle_chartRiemannianMetric (I := I) (n := ∞) (M := M) (X := X)
     ∀ u v w : TangentSpace I y,
       mfderiv I I e y ((leviCivitaConnection I M).curvatureTensor y u v w) =
         (leviCivitaConnection I X).curvatureTensor (e y) (mfderiv I I e y u) (mfderiv I I e y v)
           (mfderiv I I e y w) := by
   let := ChartedSpace.comp H X M
   have := isManifold_of_hasGroupoid_smulGroupoid I ∞ (Isom I X) (X := X) M
-  let g := contMDiffChartRiemannianMetric I X M ∞
-  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨chartRiemannianMetric I X M⟩
+  have := isContMDiffRiemannianBundle_chartRiemannianMetric (I := I) (n := ∞) (M := M) (X := X)
   intro u v w
   set U : Opens M := ⟨e.source, e.open_source⟩
-  let : RiemannianBundle (fun z : U ↦ TangentSpace I z) :=
-    ⟨(g.restrictOpenTangentSpace U).toRiemannianMetric⟩
   let y' : U := ⟨y, hy⟩
   let τ := TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) y'
   -- Both the inclusion of the chart source and the restricted chart are local isometries.
-  have hι := g.isLocalRiemannianIsometry_restrictOpenTangentSpace U
+  have hι := IsLocalRiemannianIsometry.subtype_val (I := I) U
   have hf := isLocalRiemannianIsometry_restrict_of_mem_atlas I he
   have hval : mfderiv I I (Subtype.val : U → M) y' = τ.toContinuousLinearMap :=
     TauCeti.Manifold.mfderiv_subtype_val y'
@@ -121,7 +120,10 @@ theorem isConstantCurvatureTensor_contMDiffChartRiemannianMetric {κ : ℝ}
     (contMDiffChartRiemannianMetric I X M ∞).IsConstantCurvatureTensor κ := by
   let := ChartedSpace.comp H X M
   have := isManifold_of_hasGroupoid_smulGroupoid I ∞ (Isom I X) (X := X) M
-  rw [ContMDiffRiemannianMetric.isConstantCurvatureTensor_iff]
+  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨chartRiemannianMetric I X M⟩
+  have := isContMDiffRiemannianBundle_chartRiemannianMetric (I := I) (n := ∞) (M := M) (X := X)
+  rw [ContMDiffRiemannianMetric.isConstantCurvatureTensor_iff_of_riemannianBundle_eq
+    (contMDiffChartRiemannianMetric_toRiemannianMetric (I := I) (n := ∞) (M := M) (X := X)).symm]
   intro x w u v
   -- Read everything in the preferred chart at `x`, whose derivative at `x` is the identity.
   have h := mfderiv_curvatureTensor_of_mem_atlas I (chart_mem_atlas X x) (mem_chart_source X x)
@@ -130,15 +132,13 @@ theorem isConstantCurvatureTensor_contMDiffChartRiemannianMetric {κ : ℝ}
     rw [(hasMFDerivAt_chartAt_comp x).mfderiv]
     rfl
   have hinner (a b : TangentSpace I x) :
-      inner ℝ (mfderiv I I (chartAt X x) x a) (mfderiv I I (chartAt X x) x b) =
-        (chartRiemannianMetric I X M).inner x a b :=
-    inner_mfderiv_of_mem_atlas (chart_mem_atlas X x) (mem_chart_source X x) a b
+      inner ℝ (mfderiv I I (chartAt X x) x a) (mfderiv I I (chartAt X x) x b) = inner ℝ a b :=
+    (inner_mfderiv_of_mem_atlas (chart_mem_atlas X x) (mem_chart_source X x) a b).trans
+      (Bundle.RiemannianMetric.inner_riemannianBundle x a b).symm
   rw [hid, hid, hid, hid] at h
   simp only [hid] at hinner
   refine h.trans ((hX _ w u v).trans ?_)
-  rw [ContMDiffRiemannianMetric.inner_riemannianBundle,
-    ContMDiffRiemannianMetric.inner_riemannianBundle, contMDiffChartRiemannianMetric_inner,
-    ← hinner, ← hinner]
+  rw [← hinner u v, ← hinner w v]
   -- The two sides differ only in reading `u`, `v`, `w` in `T_x M` or in `T_(chartAt X x x) X`,
   -- both of which are the model space `E`.
   rfl

@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Gamma.Deligne
-public import TauCeti.Analysis.SpecialFunctions.Gamma.Log
+public import TauCeti.Analysis.SpecialFunctions.Gamma.Archimedean
 import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Basic
 import TauCeti.Analysis.Contour.Argument.Lift
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Polar
@@ -29,8 +28,6 @@ This file proves:
   `ϑ(T) = Im log Γ(1/4 + iT/2) - (T/2) log π`, with the branch `TauCeti.logGamma` of `log Γ` on
   the slit plane that is real on the positive axis;
 * the derivative `ϑ'(T) = (Re ψ(1/4 + iT/2) - log π) / 2` and the oddness `ϑ(-T) = -ϑ(T)`;
-* `TauCeti.Gammaℝ_eq_exp_logGamma_sub`: `Γℝ(s) = exp (log Γ(s/2) - (s/2) log π)` on the slit
-  plane;
 * `TauCeti.Gammaℝ_half_add_mul_I_eq_norm_mul_exp_riemannSiegelTheta`:
   `Γℝ(1/2 + it) = |Γℝ(1/2 + it)| e^{iϑ(t)}`, and its converse
   `TauCeti.eq_riemannSiegelTheta_of_continuous_normalized_phase`: every continuous real phase
@@ -145,17 +142,6 @@ theorem riemannSiegelTheta_neg (T : ℝ) : riemannSiegelTheta (-T) = -riemannSie
   rw [riemannSiegelTheta_eq_im_logGamma_sub, riemannSiegelTheta_eq_im_logGamma_sub, h,
     logGamma_conj (Complex.mem_slitPlane_iff.mpr (Or.inl (by simp))), conj_im]
   ring
-
-/-- On the slit plane, `Γℝ(s) = exp (log Γ(s/2) - (s/2) log π)`, with the branch
-`TauCeti.logGamma` of `log Γ`. -/
-theorem Gammaℝ_eq_exp_logGamma_sub {s : ℂ} (hs : s ∈ slitPlane) :
-    Gammaℝ s = exp (logGamma (s / 2) - s / 2 * Real.log π) := by
-  have hhalf : s / 2 ∈ slitPlane := by simpa [mem_slitPlane_iff] using hs
-  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
-  symm
-  rw [exp_sub, exp_logGamma hhalf, Gammaℝ_def, cpow_def_of_ne_zero hπ,
-    ← ofReal_log Real.pi_pos.le, div_eq_mul_inv, ← exp_neg]
-  ring_nf
 
 /-- **`ϑ(t)` is an argument of `Γℝ(1/2 + it)`:**
 `Γℝ(1/2 + it) = |Γℝ(1/2 + it)| e^{iϑ(t)}`. -/

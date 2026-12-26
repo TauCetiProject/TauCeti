@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 public import TauCeti.RepresentationTheory.OfMulAction.Hecke.Transpose
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Basic
+import TauCeti.GroupTheory.DoubleCoset.Inv
 import TauCeti.GroupTheory.DoubleCoset.Orbits
 
 /-!
@@ -34,7 +35,11 @@ Under this finiteness, the Hecke functions are exactly
 the `K`-bi-invariant functions supported on finitely many double cosets
 (`Subgroup.isHeckeFunction_iff_finite_doubleCoset`), and `x ↦ f x⁻¹` is a Hecke function for every
 Hecke function `f` (`Subgroup.IsHeckeFunction.comp_inv`), which gives an `A`-linear involution
-`f ↦ f^ι` of `𝓗(G, K; A)` (`Subgroup.HeckeFunctionAlgebra.compInv`).
+`f ↦ f^ι` of `𝓗(G, K; A)` (`Subgroup.HeckeFunctionAlgebra.compInv`). It sends the indicator of
+`K g K` to the indicator of `K g⁻¹ K`
+(`Subgroup.HeckeFunctionAlgebra.compInv_indicatorDoubleCoset`), and every Hecke function is the
+finite sum of its values times the indicators of the double cosets
+(`Subgroup.HeckeFunctionAlgebra.eq_finsum_smul_indicatorDoubleCoset`).
 
 The map `f ↦ h_f`, `h_f (x K, y K) = f (x⁻¹ y)`, is an isomorphism of `A`-algebras
 `𝓗(G, K; A) ≃ₐ[A] H(G, K; A)` (`Subgroup.HeckeFunctionAlgebra.toLevelAlgEquiv`), with inverse
@@ -157,6 +162,53 @@ theorem Subgroup.HeckeFunctionAlgebra.compInv_compInv (f : K.HeckeFunctionAlgebr
 @[simp]
 theorem Subgroup.HeckeFunctionAlgebra.compInv_symm : (compInv K A).symm = compInv K A :=
   (rfl)
+
+/-- The involution `f ↦ f^ι`, `f^ι x = f x⁻¹`, sends the indicator of `K g K` to the indicator of
+`K g⁻¹ K`. -/
+@[simp]
+theorem Subgroup.HeckeFunctionAlgebra.compInv_indicatorDoubleCoset (g : G) :
+    compInv K A (indicatorDoubleCoset K A g) = indicatorDoubleCoset K A g⁻¹ := by
+  ext x
+  rw [compInv_apply, coe_indicatorDoubleCoset, coe_indicatorDoubleCoset]
+  exact congrFun (DoubleCoset.indicator_doubleCoset_inv_map K K g id rfl rfl) x
+
+/-- **A Hecke function is a combination of double-coset indicators**: the indicator of a double
+coset `d` has as coefficient the value on `d`. The sum is finite by
+`Subgroup.isHeckeFunction_iff_finite_doubleCoset`. -/
+theorem Subgroup.HeckeFunctionAlgebra.eq_finsum_smul_indicatorDoubleCoset
+    (f : K.HeckeFunctionAlgebra A) :
+    f = ∑ᶠ d : DoubleCoset.Quotient (K : Set G) K, f d.out • indicatorDoubleCoset K A d.out := by
+  classical
+  obtain ⟨hinv, hfin⟩ := isHeckeFunction_iff_finite_doubleCoset.1 f.isHeckeFunction
+  ext x
+  have hsum : (∑ᶠ d : DoubleCoset.Quotient (K : Set G) K,
+      f d.out • indicatorDoubleCoset K A d.out) x =
+        ∑ᶠ d : DoubleCoset.Quotient (K : Set G) K, (f d.out • indicatorDoubleCoset K A d.out) x :=
+    map_finsum (FunLike.evalAddMonoidHom (K.HeckeFunctionAlgebra A) x)
+      (hfin.subset fun d hd h ↦ hd (by simp [h]))
+  -- `DoubleCoset.quotToDoubleCoset K K d` is `doubleCoset d.out K K` by definition.
+  have hmem (d : DoubleCoset.Quotient (K : Set G) K) :
+      x ∈ doubleCoset d.out (K : Set G) K ↔ DoubleCoset.mk K K x = d :=
+    DoubleCoset.mem_quotToDoubleCoset_iff d x
+  rw [hsum, finsum_eq_single _ (DoubleCoset.mk K K x) fun d hd ↦ by
+    simp [coe_indicatorDoubleCoset, hmem, Ne.symm hd]]
+  simp [coe_indicatorDoubleCoset, hmem, apply_doubleCoset_out hinv]
+
+open Subgroup.HeckeFunctionAlgebra in
+/-- Linear maps on Hecke functions agree if they agree on double coset indicators. -/
+@[ext]
+theorem Subgroup.HeckeFunctionAlgebra.linearMap_ext
+    {V : Type*} [AddCommMonoid V] [Module A V]
+    {p q : K.HeckeFunctionAlgebra A →ₗ[A] V}
+    (h : ∀ g : G, p (indicatorDoubleCoset K A g) = q (indicatorDoubleCoset K A g)) :
+    p = q := by
+  ext f
+  have hfin : Function.HasFiniteSupport fun d : DoubleCoset.Quotient (K : Set G) K ↦
+      f d.out • indicatorDoubleCoset K A d.out :=
+    (Subgroup.isHeckeFunction_iff_finite_doubleCoset.1 f.isHeckeFunction).2.subset
+      fun _ hd hz ↦ hd (by simp [hz])
+  rw [eq_finsum_smul_indicatorDoubleCoset f, map_finsum p hfin, map_finsum q hfin]
+  exact finsum_congr fun d ↦ by rw [map_smul, map_smul, h]
 
 end Semiring
 

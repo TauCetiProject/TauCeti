@@ -223,10 +223,7 @@ theorem contMDiff_indicator_comp_symm [IsManifold I ∞ M]
   obtain ⟨x, hx, rfl⟩ := hsupp hp
   have hxR : x ∈ (closedBall 0 R)ᶜ := by simpa using hb.trans_le hx
   have hUp : U ∈ 𝓝 (φ x) := h.isOpen_image.mem_nhds (mem_image_of_mem φ hxR)
-  have hψ : ContMDiffAt I 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) ∞ h.toPartialDiffeomorph.symm (φ x) :=
-    h.toPartialDiffeomorph.symm.contMDiffOn.contMDiffAt (by
-      rwa [PartialDiffeomorph.symm_toPartialEquiv, PartialEquiv.symm_source,
-        toPartialDiffeomorph_target])
+  have hψ := h.contMDiffAt_toPartialDiffeomorph_symm (mem_image_of_mem φ hxR)
   have hGx : ContMDiffAt 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 𝓘(ℝ, F) ∞ G
       (h.toPartialDiffeomorph.symm (φ x)) := by
     rw [h.toPartialDiffeomorph_symm_apply_apply hxR]

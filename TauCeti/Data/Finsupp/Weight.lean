@@ -89,6 +89,8 @@ the full variable type is infinite.
 * `Finsupp.weight_add_const`: translating the weight vector `c` by `m` adds `degree w • m` to
   the weight of `w`.
 * `Finsupp.weight_eq_linearCombination`: the weight of `u` for `w` is `linearCombination R w u`.
+* `Finsupp.weight_eq_sum_of_support_subset`, `Finsupp.weight_eq_finsum`: the weight of `u` as a
+  sum over a finite set containing the support of `u`, and as a `finsum` over all indices.
 * `Finsupp.weight_comp`: the weight of `u` for the weights `f ∘ w` is `f (weight w u)`, for an
   additive map `f`.
 * `Finsupp.weight_lt_weight_of_toLex_lt`: for integer weights `y ≥ 0` with `B * y j < y i`
@@ -410,6 +412,20 @@ definition: Mathlib defines `weight w` as `linearCombination R w` viewed as an a
 theorem weight_eq_linearCombination {R : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
     (w : σ → M) (u : σ →₀ R) : weight w u = linearCombination R w u :=
   rfl
+
+/-- The weight of `u` for the weights `w` is the sum of `u i • w i` over any finite set containing
+the support of `u`. -/
+theorem weight_eq_sum_of_support_subset {R : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    (w : σ → M) {u : σ →₀ R} {s : Finset σ} (h : u.support ⊆ s) :
+    weight w u = ∑ i ∈ s, u i • w i := by
+  rw [weight_apply, sum_of_support_subset u h (fun i c ↦ c • w i) fun _ _ ↦ zero_smul _ _]
+
+/-- The weight of `u` for the weights `w` is the finitely supported sum of `u i • w i` over all
+indices `i`. -/
+theorem weight_eq_finsum {R : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    (w : σ → M) (u : σ →₀ R) : weight w u = ∑ᶠ i, u i • w i := by
+  rw [weight_eq_sum_of_support_subset w subset_rfl, finsum_eq_sum_of_support_subset]
+  exact fun i hi ↦ mem_support_iff.mpr fun h ↦ hi (by simp only [h, zero_smul])
 
 /-- The weight of `u` for the weights `f ∘ w` is the image under `f` of the weight of `u` for
 `w`. -/

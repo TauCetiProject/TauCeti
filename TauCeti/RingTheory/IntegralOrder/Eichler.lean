@@ -18,6 +18,8 @@ import TauCeti.RingTheory.Localization.IntegerMultiple
 public import TauCeti.RingTheory.Localization.FractionRing
 -- Idempotents preserving the column span of a matrix, from a Smith normal form.
 import TauCeti.LinearAlgebra.FreeModule.Smith.Subquotient
+-- Non-public: membership in the image of a principal ideal, used only in a proof.
+import TauCeti.Algebra.Algebra.Subalgebra.Span
 -- A finitely generated submodule of the fraction field of a principal ideal domain is principal.
 import Mathlib.RingTheory.FractionalIdeal.Operations
 
@@ -394,7 +396,7 @@ theorem map_M2O0_span_singleton_eq_inf {r : A} (hr : algebraMap A K r ≠ 0) :
 
 /-- Conjugation by `diag(1, β)`, `β ≠ 0`, carries the matrices `(a b; c d)` with `a, d ∈ A`,
 `b ∈ Aβ` and `c ∈ Aγ` onto `O₀(r)`, where `r = βγ`. -/
-private theorem mem_map_M2O0_diagGL_conj_iff {β γ : K} (hβ : β ≠ 0) {r : A}
+private theorem mem_map_M2O0_diagGL_conj_iff {β γ : K} (hβ : β ≠ 0) (hγ : γ ≠ 0) {r : A}
     (hr : algebraMap A K r = β * γ) (x : Matrix (Fin 2) (Fin 2) K) :
     (((GeneralLinearGroup.diagonal ![1, (Units.mk0 β hβ)⁻¹])⁻¹ : GL (Fin 2) K) : Matrix (Fin 2)
         (Fin 2) K) * x *
@@ -407,21 +409,14 @@ private theorem mem_map_M2O0_diagGL_conj_iff {β γ : K} (hβ : β ≠ 0) {r : A
     rw [Submodule.mem_span_singleton, Algebra.mem_bot, Set.mem_range]
     refine exists_congr fun a => ?_
     rw [Algebra.smul_def, eq_mul_inv_iff_mul_eq₀ hβ]
-  -- the lower-left entry: `c ∈ Aγ` iff `β c ∈ Aβγ`
+  -- the lower-left entry: `c ∈ Aγ` iff `(βγ)⁻¹ (β c) = γ⁻¹ c ∈ A`, i.e. `β c ∈ Aβγ`
   have e2 : x 1 0 ∈ Submodule.span A {γ} ↔
       β * x 1 0 ∈ Submodule.map (Algebra.linearMap A K) (Ideal.span {r}) := by
-    rw [Submodule.mem_span_singleton]
-    constructor
-    · rintro ⟨a, ha⟩
-      refine ⟨a * r, Ideal.mem_span_singleton'.2 ⟨a, rfl⟩, ?_⟩
-      rw [Algebra.linearMap_apply, map_mul, hr, ← ha, Algebra.smul_def]
-      ring
-    · rintro ⟨c, hc, hcx⟩
-      obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.1 hc
-      refine ⟨a, mul_left_cancel₀ hβ ?_⟩
-      rw [Algebra.linearMap_apply, map_mul, hr] at hcx
-      rw [← hcx, Algebra.smul_def]
-      ring
+    rw [Algebra.mem_map_linearMap_span_singleton_iff (hr ▸ mul_ne_zero hβ hγ), hr,
+      _root_.mul_inv_rev, mul_assoc, inv_mul_cancel_left₀ hβ, Submodule.mem_span_singleton,
+      Algebra.mem_bot, Set.mem_range]
+    refine exists_congr fun a => ?_
+    rw [Algebra.smul_def, eq_inv_mul_iff_mul_eq₀ hγ, mul_comm]
   rw [diagGL_inv_mul_mul_diagGL_eq, mem_map_M2O0_iff, Subalgebra.mem_matrix_iff_fin_two]
   simp only [Units.val_inv_eq_inv_val, Units.val_mk0, inv_inv, Fin.isValue, of_apply, cons_val',
     cons_val_zero, cons_val_one, empty_val', cons_val_fin_one]
@@ -574,7 +569,7 @@ theorem IsOrder.exists_eq_map_innerAut_map_M2O0_of_single_mem (hΛ : IsOrder K �
   refine ⟨GeneralLinearGroup.diagonal ![1, (Units.mk0 β hβ)⁻¹], Ideal.span {r},
       by simpa using hr0, ?_⟩
   ext x
-  rw [mem_map_innerAut_iff, mem_map_M2O0_diagGL_conj_iff hβ hr, hmem]
+  rw [mem_map_innerAut_iff, mem_map_M2O0_diagGL_conj_iff hβ hγ hr, hmem]
 
 /-- **Orders containing a conjugate of the diagonal.** Over a principal ideal domain, an order of
 `M₂(K)` containing the conjugates `P eᵢᵢ P⁻¹` of the diagonal idempotents is a conjugate of a

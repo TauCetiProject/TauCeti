@@ -1,15 +1,15 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
 public import Mathlib.Algebra.Homology.Homotopy
+public import Mathlib.Algebra.Homology.Embedding.CochainComplex
 public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
 public import TauCeti.Algebra.Homology.Boundaries
 public import TauCeti.Algebra.Homology.HomologicalComplex.ZeroDifferential
-import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
 # Split complexes are homotopy equivalent to complexes with zero differential
@@ -18,7 +18,7 @@ Let `K` be a homological complex, of any shape, in an abelian category.  Write `
 and `Hᵢ` for its homology.  Suppose that in every degree the inclusion `Zᵢ ⟶ Kᵢ` of the cycles is
 a split monomorphism and the projection `Zᵢ ⟶ Hᵢ` onto the homology is a split epimorphism.  Then
 `K` is chain homotopy equivalent to the complex with terms `Hᵢ` and zero differentials
-(`HomologicalComplex.exists_homotopyEquiv_d_eq_zero`).
+(`HomologicalComplex.nonempty_homotopyEquiv_homologyComplex`).
 
 Both hypotheses hold for every complex of vector spaces, and more generally of semisimple modules
 (see `TauCeti.Algebra.Homology.Semisimple`).  The second holds whenever the homology objects are
@@ -48,6 +48,15 @@ universal coefficient theorems collapse over an arbitrary commutative ring for s
 projective homology.  The induction up to degree `n` only uses projectivity of the homology below
 `n` (`ChainComplex.isSplitMono_iCycles_of_projective_homology_lt`), so it applies for instance to a
 complex which is exact below `n`.
+
+For a bounded above cochain complex indexed by `ℤ` whose terms and homology objects are
+projective, the analogous induction runs downwards from a degree where the terms vanish.
+Projectivity of the terms in degrees `≥ i` and of the homology objects above `i` suffices for
+projectivity of the cycles in degree `i`. The splitting of the cycles requires projectivity of
+both terms and homology in degrees `> i`
+(`CochainComplex.isSplitMono_iCycles_of_projective_homology_gt`). If the
+terms and homology are projective in every degree, the complex is homotopy equivalent to its
+homology complex.
 
 When only the cycles split off, the projection `r ≫ π` onto the complex `K.homologyComplex` of
 homology objects (`HomologicalComplex.toHomologyComplex`) is still a chain map inducing
@@ -88,6 +97,11 @@ inverts the differential on the complement of the cycles.  Precomposing it with 
   are projective and split off; `ChainComplex.projective_cycles_of_projective_homology` and
   `ChainComplex.isSplitMono_iCycles_of_projective_homology` are the case of projective homology in
   every degree.
+* `CochainComplex.projective_cycles_of_projective_homology_gt` and
+  `CochainComplex.isSplitMono_iCycles_of_projective_homology`, together with
+  `CochainComplex.nonempty_homotopyEquiv_homologyComplex_of_projective`: a bounded above
+  integer-indexed cochain complex of projectives with projective homology has projective
+  cycles that split off the terms and is homotopy equivalent to its homology complex.
 * `HomotopyEquiv.ofQuasiIso`: a quasi-isomorphism between two such complexes is a homotopy
   equivalence.
 * `HomologicalComplex.quasiIso_iff_homotopyEquivalences`: between two such complexes, the
@@ -362,6 +376,11 @@ end Split
 variable [∀ i, IsSplitEpi (K.homologyπ i)]
 
 open Split in
+/-- A complex whose cycles split off its terms and whose homology splits off its cycles is
+homotopy equivalent to the complex of its homology objects with zero differentials. -/
+theorem nonempty_homotopyEquiv_homologyComplex : Nonempty (HomotopyEquiv K K.homologyComplex) :=
+  ⟨homotopyEquiv K⟩
+
 /-- A complex in an abelian category whose cycles split off its terms and whose homology splits off
 its cycles is chain homotopy equivalent to a complex with zero differentials.  This applies to
 every complex of semisimple modules, for instance of vector spaces over a division ring.  The terms
@@ -369,7 +388,7 @@ of such a complex are its homology, so by `HomotopyEquiv.toHomologyIso` they are
 `K`. -/
 theorem exists_homotopyEquiv_d_eq_zero :
     ∃ L : HomologicalComplex C c, (∀ i j, L.d i j = 0) ∧ Nonempty (HomotopyEquiv K L) :=
-  ⟨K.homologyComplex, fun _ _ ↦ rfl, ⟨homotopyEquiv K⟩⟩
+  ⟨K.homologyComplex, fun _ _ ↦ rfl, K.nonempty_homotopyEquiv_homologyComplex⟩
 
 end Abelian
 
@@ -409,6 +428,61 @@ theorem nonempty_homotopy_id_zero_of_projective_cycles (hZ : ∀ i, Projective (
 end Acyclic
 
 end HomologicalComplex
+
+namespace CochainComplex
+
+variable {C : Type*} [Category* C] [Abelian C] (K : CochainComplex C ℤ)
+
+/-- The cycles in degree `i` of a bounded above cochain complex are projective if the terms in
+degrees `≥ i` and the homology in degrees `> i` are projective. -/
+theorem projective_cycles_of_projective_homology_gt (b : ℤ) [K.IsStrictlyLE b] (i : ℤ)
+    (hP : ∀ j ≥ i, Projective (K.X j)) (h : ∀ j > i, Projective (K.homology j)) :
+    Projective (K.cycles i) := by
+  revert hP h
+  refine Int.inductionOn' i (b + 1) ?_ ?_ ?_
+  · intro _ _
+    exact ((K.isZero_of_isStrictlyLE b (b + 1) (by omega)).of_mono
+      (K.iCycles (b + 1))).projective
+  · intro i hi _ _ _
+    exact ((K.isZero_of_isStrictlyLE b (i + 1) (by omega)).of_mono
+      (K.iCycles (i + 1))).projective
+  · intro i _ ih hP h
+    have : Projective (K.cycles i) := ih (fun j hj ↦ hP j (by omega)) (fun j hj ↦ h j (by omega))
+    have := h i (by omega)
+    have := K.projective_kernel_homologyπ i
+    have := K.isSplitMono_iCycles_of_projective_kernel_homologyπ
+      (ComplexShape.up_mk (i - 1) i (by omega))
+    have := hP (i - 1) le_rfl
+    exact K.projective_cycles_of_isSplitMono (i - 1)
+
+/-- The cycles in degree `i` of a bounded above cochain complex split off its term if the terms
+and the homology in degrees `> i` are projective. -/
+theorem isSplitMono_iCycles_of_projective_homology_gt (b : ℤ) [K.IsStrictlyLE b] (i : ℤ)
+    (hP : ∀ j > i, Projective (K.X j)) (h : ∀ j > i, Projective (K.homology j)) :
+    IsSplitMono (K.iCycles i) := by
+  have := K.projective_cycles_of_projective_homology_gt b (i + 1)
+    (fun j hj ↦ hP j (by omega)) (fun j hj ↦ h j (by omega))
+  have := h (i + 1) (by omega)
+  have := K.projective_kernel_homologyπ (i + 1)
+  exact K.isSplitMono_iCycles_of_projective_kernel_homologyπ (j := i + 1) rfl
+
+variable [∀ i, Projective (K.X i)] [∀ i, Projective (K.homology i)]
+
+/-- In a bounded above cochain complex with projective terms and homology, the cycles split off
+the terms in every degree. -/
+theorem isSplitMono_iCycles_of_projective_homology (b : ℤ) [K.IsStrictlyLE b] (i : ℤ) :
+    IsSplitMono (K.iCycles i) :=
+  K.isSplitMono_iCycles_of_projective_homology_gt b i (fun _ _ ↦ inferInstance)
+    (fun _ _ ↦ inferInstance)
+
+/-- A bounded above cochain complex with projective terms and homology is homotopy equivalent to
+the complex of its homology objects with zero differentials. -/
+theorem nonempty_homotopyEquiv_homologyComplex_of_projective (b : ℤ) [K.IsStrictlyLE b] :
+    Nonempty (HomotopyEquiv K K.homologyComplex) := by
+  have (i : ℤ) : IsSplitMono (K.iCycles i) := K.isSplitMono_iCycles_of_projective_homology b i
+  exact K.nonempty_homotopyEquiv_homologyComplex
+
+end CochainComplex
 
 namespace ChainComplex
 

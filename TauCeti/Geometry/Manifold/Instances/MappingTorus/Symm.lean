@@ -40,6 +40,7 @@ reversal relates the spaces of sections, and the classes of the tori they sweep 
   it is continuous and smooth.
 * `TauCeti.SmoothMappingTorus.homeomorphMappingTorus_symmMap`: it is the reversal of the
   topological mapping torus.
+* `TauCeti.SmoothMappingTorus.symmMap_injective`: it is injective.
 -/
 
 public noncomputable section
@@ -116,6 +117,12 @@ theorem homeomorphMappingTorus_symmMap (z : SmoothMappingTorus φ) :
   rw [uncurry_apply_pair, symmMap_mk, homeomorphMappingTorus_mk, homeomorphMappingTorus_mk,
     MappingTorus.symmHomeomorph_mk]
   simp only [Diffeomorph.symm_toHomeomorph, Homeomorph.symm_symm]
+
+/-- The time reversal is injective. -/
+theorem symmMap_injective : Injective (symmMap φ) := fun z z' hz ↦
+  (homeomorphMappingTorus φ).injective
+    ((MappingTorus.symmHomeomorph φ.toHomeomorph.symm).injective (by
+      rw [← homeomorphMappingTorus_symmMap, ← homeomorphMappingTorus_symmMap, hz]))
 
 end SmoothMappingTorus
 

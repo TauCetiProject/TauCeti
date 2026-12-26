@@ -114,19 +114,11 @@ theorem sameBlock_character_iff [Fintype G] [DecidableEq G] :
     SameBlock M ρ.character σ.character ↔ ∀ C : ConjClasses G, ∃ x ∈ M, (x : ℂ) =
       Representation.centralCharacter ρ (classSumCenter C) -
         Representation.centralCharacter σ (classSumCenter C) := by
-  have key (g : G) : Nat.card (ConjClasses.mk g).carrier *
-      (ρ.character g / ρ.character 1 - σ.character g / σ.character 1) =
-      Representation.centralCharacter ρ (classSumCenter (ConjClasses.mk g)) -
-        Representation.centralCharacter σ (classSumCenter (ConjClasses.mk g)) := by
-    rw [Representation.centralCharacter_classSumCenter ρ rfl
-        (by rw [ρ.char_one]; exact Representation.IsIrreducible.natCast_finrank_ne_zero ‹_›),
-      Representation.centralCharacter_classSumCenter σ rfl
-        (by rw [σ.char_one]; exact Representation.IsIrreducible.natCast_finrank_ne_zero ‹_›)]
-    ring
   refine ⟨fun h C => ?_, fun h g => ?_⟩
   · obtain ⟨g, rfl⟩ := ConjClasses.mk_surjective C
-    simpa only [key] using h g
-  · simpa only [key] using h (ConjClasses.mk g)
+    simpa only [ρ.card_mul_character_div_sub_eq_centralCharacter_sub] using h g
+  · simpa only [ρ.card_mul_character_div_sub_eq_centralCharacter_sub] using
+      h (ConjClasses.mk g)
 
 end Character
 

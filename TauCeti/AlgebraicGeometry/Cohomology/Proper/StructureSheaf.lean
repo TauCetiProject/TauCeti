@@ -129,7 +129,7 @@ theorem
     (p : PrimeSpectrum R) :
     Function.Surjective (cohomologyBaseChange (R := R) (R' := p.asIdeal.ResidueField)
       (IsPullback.of_hasPullback (X ↘ Spec (.of R))
-        (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))
+        (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField)))).toCommSq
       (InvertibleSheaf.trivial X).obj 0) := by
   have := connectedSpace_fiber R X p
   obtain ⟨t, ht⟩ := (InvertibleSheaf.mk_eq_one_iff_exists_nonvanishingLocus_eq_top

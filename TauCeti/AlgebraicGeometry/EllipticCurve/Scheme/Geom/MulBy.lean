@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.GroupLaw
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.GroupLaw
 import TauCeti.AlgebraicGeometry.GroupScheme.Multiplication.Basic
@@ -39,7 +40,9 @@ morphism of bases carries `[n]` to `[n]`.
   homomorphism of group schemes over `S`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.comp_mulBy`: it sends a point `x` to `x ^ n`, so
   an `S`-point is killed by `n` exactly when `[n]` carries it to the zero section
-  (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.zpow_eq_one_iff_left_comp_mulBy_left`).
+  (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.zpow_eq_one_iff_left_comp_mulBy_left`), and the
+  same for a closed subscheme
+  (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.homMk_subschemeι_comp_mulBy_eq_one_iff`).
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.mulBy_add`,
   `TauCeti.AlgebraicGeometry.EllipticCurveGeom.mulBy_neg` and
   `TauCeti.AlgebraicGeometry.EllipticCurveGeom.mulBy_mul`: `[m + n] = [m] * [n]`,
@@ -55,7 +58,9 @@ morphism of bases carries `[n]` to `[n]`.
   `TauCeti.AlgebraicGeometry.EllipticCurveGeom.mulBy_add_left`: `[0]`, `[-1]` and `[m + n]` on
   underlying schemes.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.mulBy_left_comp_of_isPullback`: multiplication by
-  `n` commutes with base change.
+  `n` commutes with base change. Hence if it sends a closed subscheme to the origin, it sends the
+  inverse image to the origin
+  (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.comap_subschemeι_comp_mulBy`).
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isPullback_mulBy_left_of_isPullback`: multiplication
   by `n` on a base change of `E` is the base change of multiplication by `n` on `E`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.mulBy_left_baseChangeIso_hom_fst`: the projection
@@ -188,6 +193,16 @@ theorem zpow_eq_one_iff_left_comp_mulBy_left (P : 𝟙_ (Over S) ⟶ Over.mk E.s
   rw [← Over.comp_left, comp_mulBy, Over.OverMorphism.ext_iff]
   simp
 
+variable {E} in
+/-- As a morphism over the base, the inclusion of a closed subscheme is killed by multiplication by
+`n` exactly when multiplication by `n` sends the closed subscheme to the origin. -/
+theorem homMk_subschemeι_comp_mulBy_eq_one_iff {I : E.carrier.IdealSheafData} {n : ℤ} :
+    (Over.homMk I.subschemeι :
+      Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap) ≫ E.mulBy n = 1 ↔
+      I.subschemeι ≫ (E.mulBy n).left = I.subschemeι ≫ E.structureMap ≫ E.zero := by
+  simp only [Over.OverMorphism.ext_iff, Over.comp_left, Over.homMk_left, hom_one_left, Over.mk_hom,
+    Category.assoc]
+
 /-- On the underlying scheme, `[0]` is the composite of the structure morphism and the zero
 section. -/
 theorem mulBy_zero_left : (E.mulBy 0).left = E.structureMap ≫ E.zero := by
@@ -242,6 +257,19 @@ theorem mulBy_left_comp_of_isPullback (n : ℤ) :
     apply pullback.hom_ext
     · simpa [neg_comp_of_isPullback_assoc hg h0] using ih
     · simp [neg_comp_of_isPullback hg h0]
+
+include hg h0 in
+/-- If multiplication by `n` sends a closed subscheme of `E` to the origin, then on the base change
+`E'` it sends the inverse image of that closed subscheme to the origin. -/
+theorem comap_subschemeι_comp_mulBy {I : E.carrier.IdealSheafData} {n : ℤ}
+    (h : I.subschemeι ≫ (E.mulBy n).left = I.subschemeι ≫ E.structureMap ≫ E.zero) :
+    (I.comap g).subschemeι ≫ (E'.mulBy n).left =
+      (I.comap g).subschemeι ≫ E'.structureMap ≫ E'.zero := by
+  apply hg.hom_ext
+  · simp only [Category.assoc, mulBy_left_comp_of_isPullback hg h0, h0, ← hg.w_assoc]
+    rw [← Scheme.IdealSheafData.subschemeMap_subschemeι_assoc _ _ g (I.le_map_comap g), h,
+      Scheme.IdealSheafData.subschemeMap_subschemeι_assoc]
+  · simp [mulBy_left_structureMap]
 
 include hg h0 in
 /-- **Multiplication by `n` on a base change is a base change of multiplication by `n`.** For a

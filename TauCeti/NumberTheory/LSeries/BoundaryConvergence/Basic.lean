@@ -83,7 +83,7 @@ theorem tendsto_LSeries_nhdsGT_one {a : ℕ → ℂ} {L : ℂ}
     · simpa using ((continuous_sub_right (1 : ℝ)).tendsto 1).mono_left nhdsWithin_le_nhds
     · filter_upwards [self_mem_nhdsWithin] with σ (hσ : 1 < σ)
       exact sub_pos.mpr hσ
-  refine ((tendsto_smul_integral_Ioi_rpow_smul_nhdsGT_zero hS
+  refine ((tendsto_smul_integral_Ioi_rpow_smul_nhdsGT_zero zero_lt_one hS
     (tendsto_comp_natFloor_iff.mpr hlim)).comp hshift).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with σ (hσ : 1 < σ)
   have hsummable : LSeriesSummable f ((σ - 1 : ℝ) : ℂ) := by

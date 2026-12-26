@@ -61,6 +61,8 @@ nonzero eigenvalue, which is the form the eigenvalue problem of an elliptic oper
   eigenvectors.
 * `ContinuousLinearMap.exists_hilbertBasis_forall_hasEigenvector`: the compact symmetric
   specialization of the preceding result.
+* `ContinuousLinearMap.exists_hilbertBasis_apply_eq_ofReal_smul`: a Hilbert eigenbasis with
+  real eigenvalues for a compact symmetric operator, including a basis of its kernel.
 * `ContinuousLinearMap.exists_hilbertBasis_forall_hasEigenvector_ne_zero`: for an injective compact
   symmetric operator, every vector of that basis has a nonzero eigenvalue.
 * `ContinuousLinearMap.exists_hilbertBasis_apply_eq_smul_of_isCompactOperator`: an operator
@@ -96,6 +98,8 @@ nonzero eigenvalue, which is the form the eigenvalue problem of an elliptic oper
 * `LinearMap.IsPositive.abs_det_neg`: on a real space, `|det (-S)| = det S` for positive `S`.
 * `LinearMap.IsPositive.det_pos`: an injective positive operator on a finite-dimensional space has
   positive determinant.
+* `LinearMap.IsPositive.eigenvalues_pos`: an invertible positive operator on a finite-dimensional
+  space has positive eigenvalues.
 * `IsStrictlyPositive.det_pos`: a strictly positive continuous linear operator on a
   finite-dimensional inner product space has positive determinant.
 * `LinearMap.IsPositive.exists_pos_mul_norm_sq_le_re_inner`: an injective positive operator on a
@@ -183,6 +187,18 @@ theorem exists_hilbertBasis_forall_hasEigenvector (hT : IsCompactOperator T)
       ∀ x : s, HasEigenvector (T : Module.End 𝕜 E) (nu x) (x : E) :=
   exists_hilbertBasis_forall_hasEigenvector_of_dense_eigenspaces hT'.orthogonalFamily_eigenspaces
     (ContinuousLinearMap.orthogonalComplement_iSup_eigenspaces_eq_bot hT hT')
+
+/-- A compact symmetric operator admits a Hilbert eigenbasis with real eigenvalues,
+including a basis for its kernel. -/
+theorem exists_hilbertBasis_apply_eq_ofReal_smul (hT : IsCompactOperator T)
+    (hT' : (T : E →ₗ[𝕜] E).IsSymmetric) :
+    ∃ (s : Set E) (b : HilbertBasis s 𝕜 E) (μ : s → ℝ),
+      ∀ i, T (b i) = (μ i : 𝕜) • b i := by
+  obtain ⟨s, b, ν, hb, hev⟩ := exists_hilbertBasis_forall_hasEigenvector hT hT'
+  refine ⟨s, b, fun i ↦ RCLike.re (ν i), fun i ↦ ?_⟩
+  rw [hb, RCLike.conj_eq_iff_re.mp (hT'.conj_eigenvalue_eq_self
+    (Module.End.hasEigenvalue_of_hasEigenvector (hev i)))]
+  exact (hev i).apply_eq_smul
 
 /-- **An injective operator whose eigenspaces are mutually orthogonal and have dense span has an
 orthonormal basis of eigenvectors with nonzero eigenvalues.** -/
@@ -659,6 +675,12 @@ theorem det_nonneg (hT : T.IsPositive) : 0 ≤ T.det := by
 determinant. -/
 theorem det_pos (hT : T.IsPositive) (hker : LinearMap.ker T = ⊥) : 0 < T.det :=
   lt_of_le_of_ne hT.det_nonneg fun h => LinearMap.det_eq_zero_iff_ker_ne_bot.1 h.symm hker
+
+/-- The eigenvalues of an invertible positive operator are positive. -/
+theorem eigenvalues_pos (hT : T.IsPositive) (hTu : IsUnit T) {n : ℕ} (hn : Module.finrank 𝕜 E = n)
+    (i : Fin n) : 0 < hT.isSymmetric.eigenvalues hn i :=
+  (hT.nonneg_eigenvalues hn i).lt_of_ne'
+    (hT.isSymmetric.eigenvalues_ne_zero_of_ker_eq_bot hn ((isUnit_iff_ker_eq_bot T).1 hTu) i)
 
 /-- An injective positive operator on a finite-dimensional inner product space is coercive:
 `c ‖v‖ ^ 2 ≤ re ⟪T v, v⟫` for some `c > 0`, namely its smallest eigenvalue. -/

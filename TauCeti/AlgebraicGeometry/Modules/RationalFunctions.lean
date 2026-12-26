@@ -419,6 +419,15 @@ theorem toRationalFunctions_app_map {U V : X.Opens} (i : V ⟶ U) (r : Γ(X, U))
         (Scheme.Modules.Hom.app (toRationalFunctions X) U r) :=
   PresheafOfModules.naturality_apply (toRationalFunctions X).val i.op r
 
+/-- A morphism `M ⟶ 𝒦_X` sends the multiple `r • s` of a section `s` over a nonempty open subset to
+the product of the germ of `r` in the function field and the rational function given by `s`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.rationalFunctionsEquiv_app_smul
+    {M : X.Modules} (φ : M ⟶ rationalFunctions X) {U : X.Opens} [Nonempty U] (r : Γ(X, U))
+    (s : Γ(M, U)) :
+    rationalFunctionsEquiv U (Scheme.Modules.Hom.app φ U (r • s)) =
+      X.germToFunctionField U r * rationalFunctionsEquiv U (Scheme.Modules.Hom.app φ U s) := by
+  rw [Scheme.Modules.Hom.app_smul, map_smul, Algebra.smul_def, RingHom.algebraMap_toAlgebra]
+
 /-- A morphism from the structure sheaf to rational functions is multiplication by the
 rational function obtained by evaluating the global section `1`. -/
 theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.rationalFunctionsEquiv_app_unit

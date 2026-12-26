@@ -17,7 +17,9 @@ import Mathlib.Tactic.FinCases
 The special unitary group of the Hermitian form with Gram matrix `diag(1, -1)` consists
 of the matrices `!![a, b; conj b, conj a]` with `‖a‖ ^ 2 - ‖b‖ ^ 2 = 1`. The entries
 `SU11.entryA` and `SU11.entryB` recover the pair, and `SU11.ofPair` constructs the
-group element. The group inherits the subspace topology from `SL(2, ℂ)`.
+group element. The group inherits the subspace topology from `SL(2, ℂ)`. The transpose
+`SU11.transpose` of an element of `SU(1,1)` is again in `SU(1,1)`, and it is a continuous
+involutive anti-automorphism.
 
 The entry convention is that of Vilenkin and Klimyk, *Representation of Lie Groups and
 Special Functions*, Vol. 1, §6.1.1.
@@ -186,6 +188,52 @@ theorem norm_entryB_lt_norm_entryA (g : SU11) : ‖g.entryB‖ < ‖g.entryA‖ 
 /-- The diagonal entry of an element of `SU(1,1)` has positive norm. -/
 theorem norm_entryA_pos (g : SU11) : 0 < ‖g.entryA‖ :=
   (norm_nonneg g.entryB).trans_lt g.norm_entryB_lt_norm_entryA
+
+/-! ### The transpose -/
+
+/-- The transpose `!![a, conj b; b, conj a]` of `g = !![a, b; conj b, conj a]`, again an element
+of `SU(1,1)` (`SU11.coe_transpose`). It reverses products (`SU11.transpose_mul`). -/
+noncomputable def transpose (g : SU11) : SU11 :=
+  ofPair g.entryA (star g.entryB) (by simpa using g.norm_entryA_sq_sub_norm_entryB_sq)
+
+@[simp]
+theorem entryA_transpose (g : SU11) : g.transpose.entryA = g.entryA := by simp [transpose]
+
+@[simp]
+theorem entryB_transpose (g : SU11) : g.transpose.entryB = star g.entryB := by simp [transpose]
+
+/-- `SU11.transpose` is the transpose of the underlying matrix. -/
+@[simp, norm_cast]
+theorem coe_transpose (g : SU11) :
+    (g.transpose : SL(2, ℂ)) = SpecialLinearGroup.transpose (g : SL(2, ℂ)) := by
+  refine Subtype.ext ?_
+  rw [SpecialLinearGroup.coe_transpose, transpose, coe_ofPair, coe_eq_matrix g]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
+
+@[simp]
+theorem transpose_transpose (g : SU11) : g.transpose.transpose = g := by
+  ext <;> simp
+
+@[simp]
+theorem transpose_one : (1 : SU11).transpose = 1 := by
+  ext <;> simp
+
+/-- Transposition reverses products. -/
+@[simp]
+theorem transpose_mul (g h : SU11) : (g * h).transpose = h.transpose * g.transpose := by
+  ext <;> simp only [entryA_mul, entryB_mul, entryA_transpose, entryB_transpose, star_mul',
+    star_add, star_star] <;> ring
+
+@[simp]
+theorem transpose_inv (g : SU11) : g⁻¹.transpose = g.transpose⁻¹ := by
+  ext <;> simp
+
+/-- Transposition is continuous. -/
+@[fun_prop]
+theorem continuous_transpose : Continuous transpose :=
+  continuous_iff_entryA_entryB.2 ⟨by simpa using continuous_entryA, by
+    simpa only [entryB_transpose] using continuous_entryB.fun_star⟩
 
 end SU11
 end TauCeti

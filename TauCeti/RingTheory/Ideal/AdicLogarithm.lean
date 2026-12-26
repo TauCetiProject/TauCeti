@@ -23,7 +23,8 @@ In particular it generates the same principal ideal as `x`. The construction is 
 and does not select a topology on the target ring.
 
 The logarithm turns products of principal units into sums and powers into multiples,
-by comparison with the logarithm in the adic topology.
+by comparison with the logarithm in the adic topology. Modulo `I ^ (n + 1)` it is the
+polynomial `∑ i < n, (-1) ^ i x ^ (i + 1) / (i + 1)`.
 This applies to logarithmic uniformizers in de Rham period rings.
 -/
 
@@ -109,14 +110,17 @@ theorem adicLogOneAdd_eq_zero_iff (x : I) : I.adicLogOneAdd x = 0 ↔ (x : R) = 
 theorem adicLogOneAdd_zero : I.adicLogOneAdd 0 = 0 :=
   (I.adicLogOneAdd_eq_zero_iff 0).mpr rfl
 
+/-- **Truncation of the logarithm.** Modulo `I ^ (n + 1)`, the logarithm of `1 + x` is the
+polynomial `∑ i < n, (-1) ^ i x ^ (i + 1) / (i + 1)`. -/
+theorem adicLogOneAdd_sub_sum_mem (x : I) (n : ℕ) :
+    I.adicLogOneAdd x - ∑ i ∈ Finset.range n,
+      algebraMap ℚ R ((-1) ^ i / (i + 1)) * (x : R) ^ (i + 1) ∈ I ^ (n + 1) := by
+  simpa [Finset.sum_range_succ', adicLogOneAdd_def, pow_succ] using
+    adicEval₂Hom_sub_sum_mem (algebraMap ℚ R) I x.property (log ℚ) (n + 1)
+
 /-- To first order in the ideal filtration, `log(1 + x)` is `x`. -/
 theorem adicLogOneAdd_sub_mem_sq (x : I) : I.adicLogOneAdd x - x ∈ I ^ 2 := by
-  let v : ℚ⟦X⟧ := mk fun n ↦ coeff (n + 2) (log ℚ)
-  have hlog : log ℚ = X + X ^ 2 * v := by
-    ext (_ | _ | n) <;> simp [v, pow_two, mul_assoc, coeff_succ_X_mul, coeff_X, Nat.add_assoc]
-  rw [adicLogOneAdd_def, hlog, map_add, map_mul, map_pow, adicEval₂Hom_X,
-    add_sub_cancel_left]
-  exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow x.property 2)
+  simpa using I.adicLogOneAdd_sub_sum_mem x 1
 
 /-- The adic logarithm takes integer powers of a principal unit to integer multiples. -/
 theorem adicLogOneAdd_zpow (u : Rˣ) (hu : (u : R) - 1 ∈ I) (n : ℤ) :

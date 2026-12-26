@@ -44,6 +44,8 @@ completeness theorem also apply to manifolds with boundary and corners.
 * `ContMDiffMap.finiteAtlasHolderSubmodule`: the maps whose `k`th coordinate derivatives are
   `α`-Hölder on every piece of a finite family.
 * `TauCeti.CompactChartAtlas.CkHolderSpace`: the normed space `C^{k,α}(M, F)` of an atlas.
+* `TauCeti.CompactChartAtlas.CkHolderSpace.congr`: the identification of the spaces of equal orders
+  and equal exponents.
 * `TauCeti.CompactChartAtlas.CkHolderSpace.const`: the constant maps, of norm `‖v‖` on a nonempty
   manifold (`TauCeti.CompactChartAtlas.CkHolderSpace.norm_const`).
 
@@ -216,6 +218,19 @@ theorem MemChartHolder.norm_chartIteratedFDeriv_sub_le {f : C^n⟮I, M; 𝓘(�
       chartHolderNorm x K k hk α f * dist z w ^ (α : ℝ) := by
   simpa only [chartHolderNorm, dist_eq_norm, ContinuousMap.restrict_apply, Subtype.dist_eq] using
     hf.holderWith.dist_le (⟨z, hz⟩ : K) ⟨w, hw⟩
+
+/-- The Hölder bound on the coordinate derivative of `f` in the chart at `x`, read on the image of
+the coordinate set `K` in the model vector space. -/
+theorem MemChartHolder.holderOnWith_image {f : C^n⟮I, M; 𝓘(𝕜, F), F⟯}
+    (hf : MemChartHolder x K k hk α f) :
+    HolderOnWith (chartHolderNorm x K k hk α f) α
+      (iteratedFDerivWithin 𝕜 k (f ∘ (extChartAt I x).symm) (extChartAt I x).target)
+      (Subtype.val '' K) := by
+  have hC := (memChartHolder_iff.mp hf).holderWith
+  rw [← chartHolderNorm_def] at hC
+  rintro _ ⟨p, hp, rfl⟩ _ ⟨q, hq, rfl⟩
+  simpa only [ContinuousMap.restrict_apply, chartIteratedFDeriv_self_target_apply,
+    Subtype.edist_eq] using hC ⟨p, hp⟩ ⟨q, hq⟩
 
 /-- On a map whose coordinate derivative is Hölder on `K`, the Hölder seminorm is at most `C`
 exactly when `C` bounds the oscillation of the `k`th coordinate derivative on `K` against the
@@ -505,6 +520,35 @@ theorem norm_apply_le (f : A.CkHolderSpace k α F) (y : M) : ‖f y‖ ≤ ‖f�
   refine le_of_eq_of_le ?_ (norm_chartIteratedFDeriv_le f i (Nat.zero_le k) (interior_subset hyK))
   rw [ContMDiffMap.chartIteratedFDeriv_self_target_apply, norm_iteratedFDerivWithin_zero,
     Function.comp_apply, (extChartAt I (A.center i)).left_inv hy, coe_toContMDiffMap]
+
+section Congr
+
+variable {k' : ℕ} {β : ℝ≥0} [IsManifold I k' M]
+
+variable (A F) in
+/-- The Hölder spaces of equal orders and equal exponents are the same normed space: the identity of
+the underlying maps, as a linear isometry equivalence. -/
+def congr (hk : k = k') (hα : α = β) : A.CkHolderSpace k α F ≃ₗᵢ[𝕜] A.CkHolderSpace k' β F := by
+  subst hk hα
+  exact LinearIsometryEquiv.refl 𝕜 _
+
+@[simp]
+theorem coe_congr (hk : k = k') (hα : α = β) (f : A.CkHolderSpace k α F) :
+    ⇑(congr A F hk hα f) = f := by
+  subst hk hα
+  rfl
+
+@[simp]
+theorem congr_refl : congr A F (rfl : k = k) (rfl : α = α) = LinearIsometryEquiv.refl 𝕜 _ :=
+  LinearIsometryEquiv.ext fun _ ↦ ext fun _ ↦ by simp
+
+@[simp]
+theorem congr_symm (hk : k = k') (hα : α = β) :
+    (congr A F hk hα).symm = congr A F hk.symm hα.symm := by
+  subst hk hα
+  rfl
+
+end Congr
 
 variable (A k α) in
 /-- The constant map with value `v`, as an element of `C^{k,α}(M, F)`. -/

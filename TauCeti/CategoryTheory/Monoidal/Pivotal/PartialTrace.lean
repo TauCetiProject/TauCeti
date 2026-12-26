@@ -7,6 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Trace
+import Mathlib.CategoryTheory.Adjunction.Limits
+import Mathlib.Data.Fintype.BigOperators
 
 /-!
 # Left partial traces in a pivotal category
@@ -19,8 +21,10 @@ This is the partial-trace operation underlying `TauCeti.leftTrace_tensorObj` (in
 `TauCeti.CategoryTheory.Monoidal.Pivotal.Tensor`, together with
 `TauCeti.leftTrace_leftPartialTrace` and `TauCeti.leftPartialTrace_tensorObj`). The left partial
 trace is natural in the untraced variables `Y` and `Z`, cyclic in the traced variable `X`, and
-compatible with tensoring an untouched factor on the right. In a preadditive or `R`-linear monoidal
-category it is additive, `R`-linear, and decomposes over binary biproducts in the traced variable.
+compatible with tensoring an untouched factor on the right. It decomposes over a binary
+biproduct in a preadditive category. For an additive tensor product it is additive and decomposes
+along arbitrary finite resolutions of the identity. It is `R`-linear in an `R`-linear monoidal
+category.
 
 ## Main declarations
 
@@ -30,9 +34,14 @@ category it is additive, `R`-linear, and decomposes over binary biproducts in th
 * `TauCeti.leftPartialTrace_whiskerRight_comp` and `TauCeti.leftPartialTrace_conj_whiskerRight`:
   cyclicity and isomorphism invariance in the traced factor;
 * `TauCeti.leftPartialTrace_whiskerRight`: compatibility with an untouched factor on the right;
+* `TauCeti.leftPartialTrace_eq_sum_of_sum_comp_eq_id`: expansion along a finite resolution of
+  the identity on the traced factor;
 * `TauCeti.leftPartialTrace_biprod`: decomposition over a binary biproduct in the traced factor.
 
 ## References
+
+* M. Bärenz, J. Barrett, *Dichromatic State Sum Models for Four-Manifolds from Pivotal Functors*,
+  [doi:10.1007/s00220-017-3012-9](https://doi.org/10.1007/s00220-017-3012-9), Lemma 2.37
 
 * A. Henriques, D. Penneys, J. Tener, *Categorified trace for module tensor categories over
   braided tensor categories*, [arXiv:1509.02937](https://arxiv.org/abs/1509.02937), §2.1
@@ -194,23 +203,6 @@ theorem leftPartialTrace_sub {X Y Z : C} (f g : X ⊗ Y ⟶ X ⊗ Z) :
     leftPartialTrace (f - g) = leftPartialTrace f - leftPartialTrace g := by
   rw [sub_eq_add_neg, leftPartialTrace_add, leftPartialTrace_neg, sub_eq_add_neg]
 
-/-- The left partial trace over a binary biproduct is the sum of the left partial traces of its
-two diagonal components. -/
-theorem leftPartialTrace_biprod {X₁ X₂ Y Z : C} [HasBinaryBiproduct X₁ X₂]
-    (h : (X₁ ⊞ X₂) ⊗ Y ⟶ (X₁ ⊞ X₂) ⊗ Z) :
-    leftPartialTrace h =
-      leftPartialTrace (biprod.inl ▷ Y ≫ h ≫ biprod.fst ▷ Z) +
-        leftPartialTrace (biprod.inr ▷ Y ≫ h ≫ biprod.snd ▷ Z) := by
-  calc
-    leftPartialTrace h =
-        leftPartialTrace ((biprod.fst ≫ biprod.inl + biprod.snd ≫ biprod.inr) ▷ Y ≫ h) := by
-      simp
-    _ = _ := by
-      rw [MonoidalPreadditive.add_whiskerRight, Preadditive.add_comp, leftPartialTrace_add]
-      simp only [comp_whiskerRight, Category.assoc,
-        leftPartialTrace_whiskerRight_comp (biprod.fst : X₁ ⊞ X₂ ⟶ X₁),
-        leftPartialTrace_whiskerRight_comp (biprod.snd : X₁ ⊞ X₂ ⟶ X₂)]
-
 variable {R : Type*} [Semiring R] [Linear R C] [MonoidalLinear R C]
 
 /-- The left partial trace is `R`-linear in an `R`-linear monoidal category. -/
@@ -220,5 +212,88 @@ theorem leftPartialTrace_smul {X Y Z : C} (r : R) (f : X ⊗ Y ⟶ X ⊗ Z) :
   simp [leftPartialTrace_def]
 
 end Linear
+
+section Resolution
+
+variable [Preadditive C]
+
+omit [PivotalCategory C] [Preadditive C] in
+/-- The composite of right and left tensoring maps a morphism to its two-sided whiskering. -/
+private theorem tensorRight_comp_tensorLeft_map {X Y U V : C} (f : U ⟶ V) :
+    (tensorRight Y ⋙ tensorLeft Xᘁ).map f = Xᘁ ◁ (f ▷ Y) := by
+  simp only [Functor.comp_map, tensorLeft, tensorRight, curriedTensor_obj_map,
+    curriedTensor_map_app, Functor.flip_obj_map]
+
+/-- A resolution after whiskering on both sides suffices for the diagonal expansion. -/
+private theorem leftPartialTrace_eq_sum_of_whiskered_resolution {ι : Type*} {X Y Z : C}
+    {W : ι → C} (s : Finset ι) (p : ∀ i, X ⟶ W i) (j : ∀ i, W i ⟶ X)
+    (hs : ∑ i ∈ s, (tensorRight Y ⋙ tensorLeft Xᘁ).map (p i) ≫
+      (tensorRight Y ⋙ tensorLeft Xᘁ).map (j i) = 𝟙 ((tensorRight Y ⋙ tensorLeft Xᘁ).obj X))
+    (h : X ⊗ Y ⟶ X ⊗ Z) :
+    leftPartialTrace h = ∑ i ∈ s, leftPartialTrace (j i ▷ Y ≫ h ≫ p i ▷ Z) := by
+  have hwhiskered : ∑ i ∈ s, (Xᘁ ◁ (p i ▷ Y)) ≫ (Xᘁ ◁ (j i ▷ Y)) =
+      𝟙 (Xᘁ ⊗ (X ⊗ Y)) := by
+    simpa only [tensorRight_comp_tensorLeft_map, Functor.comp_obj, tensorLeft, tensorRight,
+      Functor.flip_obj_obj, curriedTensor_obj_obj] using hs
+  calc
+    leftPartialTrace h = ∑ i ∈ s, leftPartialTrace ((p i ≫ j i) ▷ Y ≫ h) := by
+      rw [leftPartialTrace_def, ← Category.id_comp (Xᘁ ◁ h), ← hwhiskered]
+      simp only [leftPartialTrace_def, comp_whiskerRight, MonoidalCategory.whiskerLeft_comp,
+        Category.assoc, Preadditive.sum_comp, Preadditive.comp_sum]
+    _ = _ := by
+      apply Finset.sum_congr rfl
+      intro i _
+      rw [comp_whiskerRight, Category.assoc, leftPartialTrace_whiskerRight_comp]
+      simp only [Category.assoc]
+
+/-- A finite resolution of the identity on the traced factor expands the left partial trace into
+the sum of the traces of its diagonal components when the composite whiskering functor on
+the traced factor is additive. See Bärenz–Barrett, Lemma 2.37, for the identity resolution
+arising from dual bases in a spherical fusion category. -/
+theorem leftPartialTrace_eq_sum_of_sum_comp_eq_id {ι : Type*} {X Y Z : C} {W : ι → C}
+    [(tensorRight Y ⋙ tensorLeft Xᘁ).Additive] (s : Finset ι) (p : ∀ i, X ⟶ W i) (j : ∀ i, W i ⟶ X)
+    (hs : ∑ i ∈ s, p i ≫ j i = 𝟙 X) (h : X ⊗ Y ⟶ X ⊗ Z) :
+    leftPartialTrace h = ∑ i ∈ s, leftPartialTrace (j i ▷ Y ≫ h ≫ p i ▷ Z) := by
+  apply leftPartialTrace_eq_sum_of_whiskered_resolution s p j _ h
+  have hmap := congrArg ((tensorRight Y ⋙ tensorLeft Xᘁ).map : (X ⟶ X) → _) hs
+  simpa only [Functor.map_sum, Functor.map_comp,
+    (tensorRight Y ⋙ tensorLeft Xᘁ).map_id] using hmap
+
+/-- The left partial trace over a binary biproduct is the sum of the left partial traces of its
+two diagonal components, using the binary biproduct's resolution of the identity. -/
+theorem leftPartialTrace_biprod {X₁ X₂ Y Z : C} [HasBinaryBiproduct X₁ X₂]
+    (h : (X₁ ⊞ X₂) ⊗ Y ⟶ (X₁ ⊞ X₂) ⊗ Z) :
+    leftPartialTrace h =
+      leftPartialTrace (biprod.inl ▷ Y ≫ h ≫ biprod.fst ▷ Z) +
+        leftPartialTrace (biprod.inr ▷ Y ≫ h ≫ biprod.snd ▷ Z) := by
+  let B : C := X₁ ⊞ X₂
+  let W : Bool → C := fun b => cond b X₁ X₂
+  let p : ∀ b, B ⟶ W b
+    | true => (biprod.fst : X₁ ⊞ X₂ ⟶ X₁)
+    | false => (biprod.snd : X₁ ⊞ X₂ ⟶ X₂)
+  let j : ∀ b, W b ⟶ B
+    | true => (biprod.inl : X₁ ⟶ X₁ ⊞ X₂)
+    | false => (biprod.inr : X₂ ⟶ X₁ ⊞ X₂)
+  have p_true : p true = (biprod.fst : X₁ ⊞ X₂ ⟶ X₁) := rfl
+  have p_false : p false = (biprod.snd : X₁ ⊞ X₂ ⟶ X₂) := rfl
+  have j_true : j true = (biprod.inl : X₁ ⟶ X₁ ⊞ X₂) := rfl
+  have j_false : j false = (biprod.inr : X₂ ⟶ X₁ ⊞ X₂) := rfl
+  -- Both whiskerings preserve the given binary biproduct by rigidity.
+  have : PreservesLimit (pair X₁ X₂) (tensorRight Y ⋙ tensorLeft Bᘁ) :=
+    inferInstance
+  have : PreservesBinaryBiproduct X₁ X₂ (tensorRight Y ⋙ tensorLeft Bᘁ) :=
+    preservesBinaryBiproduct_of_preservesBinaryProduct _
+  have htotal := IsBilimit.binary_total
+    (isBinaryBilimitOfPreserves (tensorRight Y ⋙ tensorLeft Bᘁ)
+      (BinaryBiproduct.isBilimit X₁ X₂))
+  have hs : ∑ b, (tensorRight Y ⋙ tensorLeft Bᘁ).map (p b) ≫
+      (tensorRight Y ⋙ tensorLeft Bᘁ).map (j b) = 𝟙 ((tensorRight Y ⋙ tensorLeft Bᘁ).obj B) := by
+    simpa only [Fintype.sum_bool, p_true, p_false, j_true, j_false,
+      Functor.mapBinaryBicone_pt, Functor.mapBinaryBicone_fst, Functor.mapBinaryBicone_snd,
+      Functor.mapBinaryBicone_inl, Functor.mapBinaryBicone_inr] using htotal
+  simpa only [Fintype.sum_bool, p_true, p_false, j_true, j_false] using
+    leftPartialTrace_eq_sum_of_whiskered_resolution Finset.univ p j hs h
+
+end Resolution
 
 end TauCeti

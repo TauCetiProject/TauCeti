@@ -83,7 +83,7 @@ theorem exists_le_map_conj_of_isRoot_specialize_tschirnhausPolynomial [Normal F 
         (e.permCongrHom : _ →* Equiv.Perm (Fin n))
         ≤ spec.H.map (MulAut.conj τ).toMonoidHom := by
   have : Fact (((f.tschirnhausPolynomial T).map (algebraMap F E)).Splits) :=
-    ⟨splits_map_tschirnhausPolynomial_field hfsp.out T⟩
+    ⟨splits_map_tschirnhausPolynomial hfsp.out T⟩
   rw [← hT.map_range_galActionHom_tschirnhausPolynomial e]
   exact spec.exists_le_map_conj_of_isRoot_specialize (monic_tschirnhausPolynomial hf T)
     ((natDegree_tschirnhausPolynomial hf T).trans hdeg) _ hres ha
@@ -101,7 +101,7 @@ theorem exists_isRoot_specialize_tschirnhausPolynomial_of_le_map_conj [IsGalois 
       ≤ spec.H.map (MulAut.conj τ).toMonoidHom) :
     ∃ a : F, (spec.specialize F (f.tschirnhausPolynomial T)).IsRoot a := by
   have : Fact (((f.tschirnhausPolynomial T).map (algebraMap F E)).Splits) :=
-    ⟨splits_map_tschirnhausPolynomial_field hfsp.out T⟩
+    ⟨splits_map_tschirnhausPolynomial hfsp.out T⟩
   rw [← hT.map_range_galActionHom_tschirnhausPolynomial e] at hle
   exact spec.exists_isRoot_specialize_of_le_map_conj (monic_tschirnhausPolynomial hf T)
     ((natDegree_tschirnhausPolynomial hf T).trans hdeg) _ τ hle
@@ -143,7 +143,7 @@ theorem map_natDegree_normalizedFactors_specialize_tschirnhausPolynomial [Normal
             (e.permCongrHom : _ →* Equiv.Perm (Fin n)))
           (Equiv.Perm (Fin n) ⧸ spec.H) => Nat.card (MulAction.orbitRel.Quotient.orbit ω) := by
   have : Fact (((f.tschirnhausPolynomial T).map (algebraMap F E)).Splits) :=
-    ⟨splits_map_tschirnhausPolynomial_field hfsp.out T⟩
+    ⟨splits_map_tschirnhausPolynomial hfsp.out T⟩
   have h := spec.map_natDegree_normalizedFactors_specialize (monic_tschirnhausPolynomial hf T)
     ((natDegree_tschirnhausPolynomial hf T).trans hdeg)
     ((hT.rootSetEquiv hfsp.out).symm.trans e) hres

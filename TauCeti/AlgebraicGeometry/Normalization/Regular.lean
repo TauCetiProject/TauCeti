@@ -33,9 +33,9 @@ singularities (Stacks, Lemma 54.15.1 (0BI4)).
 
 * `TauCeti.AlgebraicGeometry.isNormalScheme_normalization_of_field`: the normalization of a
   scheme in the spectrum of a field is normal.
-* `TauCeti.AlgebraicGeometry.isRegular_normalization_of_field`: the normalization of a locally
-  Noetherian scheme of dimension at most one in the spectrum of a field is regular when it is
-  finite over the scheme.
+* `TauCeti.AlgebraicGeometry.isRegular_normalization`: a normal normalization of a locally
+  Noetherian scheme of dimension at most one, for instance in the spectrum of a field, is regular
+  when it is finite over the scheme.
 * `TauCeti.AlgebraicGeometry.isRegular_normalization_fromSpecStalk_genericPoint`: resolution of
   curves, regularity half. The normalization of an integral locally Noetherian scheme of
   dimension at most one in its function field is regular when it is finite over the scheme.
@@ -93,13 +93,14 @@ instance isNormalScheme_normalization_of_field {K : Type u} [Field K]
     exact (isNormalScheme_Spec_iff_forall_localization _).mpr fun p hp ↦
       absurd (Subsingleton.elim p ⊤) hp.ne_top
 
-/-- The normalization of a locally Noetherian scheme `Y` of dimension at most one in the spectrum
-of a field, along `f : Spec K ⟶ Y`, is a regular scheme provided it is finite over `Y`: it is
-normal, locally Noetherian and of dimension at most one, so its local rings are fields or discrete
-valuation rings. -/
-theorem isRegular_normalization_of_field [IsLocallyNoetherian Y]
-    (hY : topologicalKrullDim Y ≤ 1) {K : Type u} [Field K] (f : Spec (.of K) ⟶ Y)
-    [QuasiCompact f] [QuasiSeparated f] [IsFinite f.fromNormalization] :
+/-- A normal normalization of a locally Noetherian scheme `Y` of dimension at most one, along a
+quasi-compact quasi-separated `f : X ⟶ Y`, is a regular scheme provided it is finite over `Y`: it
+is normal, locally Noetherian and of dimension at most one, so its local rings are fields or
+discrete valuation rings. Normality holds for instance when `X` is the spectrum of a field
+(`TauCeti.AlgebraicGeometry.isNormalScheme_normalization_of_field`). -/
+theorem isRegular_normalization [IsLocallyNoetherian Y] (hY : topologicalKrullDim Y ≤ 1)
+    {X : Scheme.{u}} (f : X ⟶ Y) [QuasiCompact f] [QuasiSeparated f]
+    [IsNormalScheme f.normalization] [IsFinite f.fromNormalization] :
     IsRegular f.normalization :=
   have := LocallyOfFiniteType.isLocallyNoetherian f.fromNormalization
   .of_isNormalScheme_of_topologicalKrullDim_le_one
@@ -113,6 +114,7 @@ theorem isRegular_normalization_fromSpecStalk_genericPoint [IsIntegral Y] [IsLoc
     (hY : topologicalKrullDim Y ≤ 1)
     [IsFinite (Y.fromSpecStalk (genericPoint Y)).fromNormalization] :
     IsRegular (Y.fromSpecStalk (genericPoint Y)).normalization :=
-  isRegular_normalization_of_field hY (Y.fromSpecStalk (genericPoint Y))
+  have := isNormalScheme_normalization_of_field (Y.fromSpecStalk (genericPoint Y))
+  isRegular_normalization hY (Y.fromSpecStalk (genericPoint Y))
 
 end TauCeti.AlgebraicGeometry

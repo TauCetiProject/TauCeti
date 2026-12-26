@@ -31,7 +31,11 @@ computed.
 * `TauCeti.PresheafOfModules.skyscraperHomEquiv`: the bijection between `S_x`-linear maps
   `N_x → T` and morphisms `N ⟶ x_* T`, computed on sections by
   `TauCeti.PresheafOfModules.skyscraperHomEquiv_apply_app_apply` and on germs by
-  `TauCeti.PresheafOfModules.skyscraperHomEquiv_symm_apply_germ`.
+  `TauCeti.PresheafOfModules.skyscraperHomEquiv_symm_apply_germ`;
+* `TauCeti.PresheafOfModules.skyscraperStalkEquiv`: the stalk of `x_* T` at `x` is `T`. It
+  sends the germ of a section to its value at `x`
+  (`TauCeti.PresheafOfModules.skyscraperStalkEquiv_germ`), and its inverse is computed by
+  `TauCeti.PresheafOfModules.skyscraperStalkEquiv_symm_apply`.
 
 ## References
 
@@ -192,6 +196,37 @@ lemma skyscraperHomEquiv_naturality_left
   ext U m
   funext p
   exact congrArg g (_root_.PresheafOfModules.stalkMapCommRing_germ x β U.unop p.down m)
+
+/-- The stalk at `x` of the skyscraper `x_* T` is `T`. The equivalence sends the germ of a
+section to its value at `x`; see `skyscraperStalkEquiv_germ`. -/
+def skyscraperStalkEquiv :
+    ↑(TopCat.Presheaf.stalk (skyscraper S x T).presheaf x) ≃ₗ[S.stalk x] T :=
+  -- By `skyscraperHomEquiv_symm_apply_germ`, the linear map attached to the identity of `x_* T`
+  -- sends the germ of a section to its value at `x`.
+  LinearEquiv.ofBijective ((skyscraperHomEquiv x T (skyscraper S x T)).symm (𝟙 _)) <| by
+    refine ⟨(injective_iff_map_eq_zero _).2 fun s hs ↦ ?_, fun t ↦
+      ⟨TopCat.Presheaf.germ (skyscraper S x T).presheaf ⊤ x trivial (fun _ ↦ t),
+        skyscraperHomEquiv_symm_apply_germ x T _ (𝟙 _) ⊤ trivial (fun _ ↦ t)⟩⟩
+    obtain ⟨U, hx, m, rfl⟩ := TopCat.Presheaf.exists_germ_eq (skyscraper S x T).presheaf s
+    have hm : m = 0 := funext fun _ ↦
+      (skyscraperHomEquiv_symm_apply_germ x T _ (𝟙 _) U hx m).symm.trans hs
+    rw [hm, map_zero]
+
+/-- The identification of the stalk at `x` of the skyscraper `x_* T` with `T` sends the germ of a
+section to its value at `x`. -/
+@[simp]
+lemma skyscraperStalkEquiv_germ (U : Opens X) (hx : x ∈ U) (m : (skyscraper S x T).obj (op U)) :
+    dsimp% only [_root_.PresheafOfModules.presheaf_obj_coe]
+    (skyscraperStalkEquiv x T (TopCat.Presheaf.germ (skyscraper S x T).presheaf U x hx m) =
+      m ⟨hx⟩) :=
+  skyscraperHomEquiv_symm_apply_germ x T _ (𝟙 _) U hx m
+
+/-- For every open `U ∋ x`, the inverse identification of `T` with the stalk at `x` of the
+skyscraper `x_* T` sends `t` to the germ of the section over `U` with value `t`. -/
+lemma skyscraperStalkEquiv_symm_apply (U : Opens X) (hx : x ∈ U) (t : T) :
+    (skyscraperStalkEquiv x T).symm t =
+      TopCat.Presheaf.germ (skyscraper S x T).presheaf U x hx (fun _ ↦ t) :=
+  (skyscraperStalkEquiv x T).symm_apply_eq.2 (skyscraperStalkEquiv_germ x T U hx fun _ ↦ t).symm
 
 end PresheafOfModules
 

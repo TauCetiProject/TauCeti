@@ -235,8 +235,7 @@ instance instContinuousSMul [ContinuousMul G] : ContinuousSMul Gᵐᵒᵖ (Manif
       (ManifoldTotalSpace.homeomorph G P).continuous.comp (continuous_fst.smul
         ((ManifoldTotalSpace.homeomorph G P).symm.continuous.comp continuous_snd))
     refine h.congr fun ⟨g, x⟩ ↦ ?_
-    obtain ⟨⟨b, p⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x
-    rw [Homeomorph.symm_apply_apply, TotalSpace.smul_mk, ManifoldTotalSpace.smul_homeomorph]
+    rw [← ManifoldTotalSpace.smul_homeomorph_eq, Homeomorph.apply_symm_apply]
 
 section SmoothAction
 
@@ -446,10 +445,9 @@ for a `C^n` principal bundle. -/
 theorem contMDiffOn_preferredSection [ContMDiffFiberBundle n G P IB IG] (x : B) :
     ContMDiffOn IB (IB.prod IG) n (preferredSection G P x) (trivializationAt G P x).baseSet := by
   have := fun b ↦ nonempty_fiber_of_nonempty G P b
-  refine ((ManifoldTotalSpace.contMDiffOn_trivialization_symm (trivializationAt G P x)).comp
-    (contMDiffOn_id.prodMk (contMDiffOn_const (c := (1 : G)))) fun y hy ↦
-      (trivializationAt G P x).mem_target.2 hy).congr fun y hy ↦ ?_
-  rw [Function.comp_apply, id, ← homeomorph_symm_preferredSection hy, Homeomorph.apply_symm_apply]
+  rw [preferredSection_def]
+  exact ManifoldTotalSpace.contMDiffOn_totalSpaceMk_trivialization_symm _ contMDiffOn_const
+    subset_rfl
 
 omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
 /-- Over the base set of the preferred trivialization at `x`, the preferred section at `x` is a

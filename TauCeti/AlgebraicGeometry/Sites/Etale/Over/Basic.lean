@@ -6,17 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Sites.Etale
-public import Mathlib.CategoryTheory.Sites.Equivalence
 public import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 public import TauCeti.CategoryTheory.MorphismProperty.Over
+public import TauCeti.CategoryTheory.Sites.Equivalence
 
 /-!
 # Functoriality and localization of the small étale site
 
+The inclusion `AlgebraicGeometry.Scheme.Etale.forget X` is representably flat.
 For a morphism of schemes `f : X ⟶ Y`, base change defines `f.smallEtaleBaseChange : Y.Etale ⥤
 X.Etale` (`smallEtaleBaseChangeId`, `smallEtaleBaseChangeComp`). For étale `j : X ⟶ Y`,
 postcomposition `j.smallEtaleMap : X.Etale ⥤ Y.Etale` is left adjoint to `j.smallEtaleBaseChange`
-(`j.smallEtaleMapBaseChangeAdj`) and is both continuous and cocontinuous.
+(`j.smallEtaleMapBaseChangeAdj`) and is both continuous and cocontinuous. The structure morphisms
+`W ⟶ X` of étale `X`-schemes form a natural transformation `j.smallEtaleMapToConst` from
+`j.smallEtaleMap` to the constant functor at `Etale.mk j`.
 
 For `U : S.Etale`, `AlgebraicGeometry.Scheme.Etale.iteratedSliceEquiv : Over U ≌ U.left.Etale`
 identifies `(smallEtaleTopology S).over U` with `smallEtaleTopology U.left`, inducing
@@ -36,6 +39,10 @@ universe u
 open CategoryTheory Limits MorphismProperty
 
 namespace AlgebraicGeometry.Scheme
+
+/-- The inclusion of small étale objects preserves finite limits, hence is flat. -/
+instance (X : Scheme.{u}) : RepresentablyFlat (Etale.forget X) :=
+  flat_of_preservesFiniteLimits _
 
 namespace Hom
 
@@ -81,6 +88,29 @@ theorem smallEtaleMapObjIdIso_inv_left : j.smallEtaleMapObjIdIso.inv.left = 𝟙
 @[simp]
 lemma smallEtaleMap_map_left {V W : X.Etale} (g : V ⟶ W) :
     (j.smallEtaleMap.map g).left = g.left := (rfl)
+
+/-- The structure morphisms `W ⟶ X` of étale `X`-schemes, seen as morphisms of étale `Y`-schemes
+`j.smallEtaleMap.obj W ⟶ Etale.mk j`, form a natural transformation from postcomposition along `j`
+to the constant functor at `Etale.mk j`. -/
+noncomputable def smallEtaleMapToConst : j.smallEtaleMap ⟶ (Functor.const X.Etale).obj (Etale.mk j)
+    where
+  app W := MorphismProperty.Over.homMk W.hom
+  naturality V W g := by
+    -- On underlying schemes both sides are `V.hom`: the left side is `g.left ≫ W.hom` and the
+    -- right side `V.hom ≫ 𝟙 X`.
+    ext
+    exact (MorphismProperty.Over.w g).trans (Category.comp_id _).symm
+
+@[simp]
+lemma smallEtaleMapToConst_app_left (W : X.Etale) :
+    (j.smallEtaleMapToConst.app W).left = W.hom := (rfl)
+
+/-- Restricting the structure morphism of `W` along `g : V ⟶ W` gives that of `V`. Not `@[simp]`:
+`NatTrans.naturality` and `Functor.const_obj_map` already prove it. -/
+@[reassoc]
+lemma smallEtaleMapToConst_naturality {V W : X.Etale} (g : V ⟶ W) :
+    j.smallEtaleMap.map g ≫ j.smallEtaleMapToConst.app W = j.smallEtaleMapToConst.app V :=
+  (j.smallEtaleMapToConst.naturality g).trans (Category.comp_id _)
 
 end Map
 
@@ -494,13 +524,6 @@ noncomputable abbrev overSheafEquivObjOverIso (F : Sheaf (smallEtaleTopology S) 
       ((U.hom : U.left ⟶ S).smallEtaleMap.sheafPushforwardContinuous A
         (smallEtaleTopology U.left) (smallEtaleTopology S)).obj F :=
   (U.overPullbackCompOverSheafEquivIso A).app F
-
-/-- Pushforward along `U.iteratedSliceEquiv.inverse` is an equivalence of sheaf categories: it is
-the forward functor of `U.overSheafEquiv A`. -/
-instance isEquivalence_sheafPushforwardContinuous_iteratedSliceEquiv_inverse :
-    (U.iteratedSliceEquiv.inverse.sheafPushforwardContinuous A (smallEtaleTopology U.left)
-      ((smallEtaleTopology S).over U)).IsEquivalence :=
-  (U.overSheafEquiv A).isEquivalence_functor
 
 end Etale
 

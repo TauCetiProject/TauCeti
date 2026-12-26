@@ -65,28 +65,25 @@ theorem finrank : Module.finrank ℝ (linearTangent ρ H) = k := by
   rw [← h.range_eq, LinearMap.finrank_range_of_inj h.left_inv.injective,
     Module.finrank_pi, Fintype.card_fin]
 
-include hρ
+theorem linearExp_mem (hρ : Function.Injective ρ) (z : Fin k → ℝ) : linearExp ρ (B z) ∈ H :=
+  TauCeti.linearExp_mem hρ (h.mem z)
 
-theorem linearExp_mem (z : Fin k → ℝ) : linearExp ρ (B z) ∈ H :=
-  TauCeti.linearExp_mem hρ h.closed (h.mem z)
+theorem map_linearExp (hρ : Function.Injective ρ) (z : Fin k → ℝ) :
+    ρ (linearExp ρ (B z)) = TauCeti.expUnit (B z) :=
+  TauCeti.map_linearExp hρ (h.mem z)
 
-theorem map_linearExp (z : Fin k → ℝ) : ρ (linearExp ρ (B z)) = TauCeti.expUnit (B z) :=
-  TauCeti.map_linearExp hρ h.closed (h.mem z)
-
-theorem continuous_linearExp : Continuous (fun z ↦ linearExp ρ (B z)) := by
-  rw [hρ.isEmbedding.continuous_iff]
-  simp only [Function.comp_def, h.map_linearExp hρ]
-  exact TauCeti.continuous_expUnit.comp B.continuous
-
-theorem linearExp_neg (z : Fin k → ℝ) :
+theorem linearExp_neg (hρ : Function.Injective ρ) (z : Fin k → ℝ) :
     linearExp ρ (B (-z)) = (linearExp ρ (B z))⁻¹ := by
-  apply hρ.injective
+  apply hρ
   rw [map_inv, h.map_linearExp hρ, h.map_linearExp hρ, map_neg, TauCeti.expUnit_neg]
+
+include hρ
 
 /-- Every exponential chart at the identity contains a neighborhood
 in the subgroup. -/
 theorem image_mem_nhds_one {r : ℝ} (hr : 0 < r) :
-    (fun z ↦ (⟨linearExp ρ (B z), h.linearExp_mem hρ z⟩ : H)) '' closedBall 0 r ∈ 𝓝 (1 : H) := by
+    (fun z ↦ (⟨linearExp ρ (B z), h.linearExp_mem hρ.injective z⟩ : H)) '' closedBall 0 r ∈
+      𝓝 (1 : H) := by
   have ht : Tendsto (fun u : H ↦ (ρ u.val).val) (𝓝 1) (𝓝 1) := by
     have hc : Continuous (fun u : H ↦ (ρ u.val).val) := by
       exact Units.continuous_val.comp (hρ.continuous.comp continuous_subtypeVal)

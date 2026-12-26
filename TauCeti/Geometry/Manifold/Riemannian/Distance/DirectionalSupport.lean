@@ -7,9 +7,15 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Distance.Energy
 public import TauCeti.Geometry.Manifold.Riemannian.SecondVariation.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
+import TauCeti.Analysis.Calculus.DerivativeTest
+import TauCeti.Analysis.Calculus.LocalExtr.Touching
+import TauCeti.Geometry.Manifold.Riemannian.Hessian.ChainRule
+import TauCeti.Geometry.Manifold.Riemannian.Hessian.Geodesic
 import TauCeti.Geometry.Manifold.Riemannian.FirstVariation.Exponential
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ParallelFrame
 public import TauCeti.Geometry.Manifold.Riemannian.IndexForm.ParallelTrace
+import TauCeti.Topology.Order.LocalExtr
 
 /-!
 # Directional upper supports for squared distance
@@ -18,6 +24,10 @@ The energy of an exponential variation of a minimizing geodesic gives an
 upper support for squared distance along the varied endpoint. Its first and
 second derivatives are the boundary term and index form of the variation.
 The endpoint may lie in the cut locus.
+
+For a `C²` function touching distance from below away from the pole, such a support
+determines the derivative in its given direction and bounds the Hessian in that
+direction. These directional inequalities are the input to distance Laplacian comparison.
 
 ## References
 
@@ -55,6 +65,52 @@ structure IsSqDistUpperSupport (p x : M) (w : TangentSpace I x) (q : ℝ → ℝ
   hasDerivAt : HasDerivAt q d 0
   /-- The second derivative at zero. -/
   hasDerivAt_deriv : HasDerivAt (deriv q) B 0
+
+/-- Suppose a `C²` function `f` touches distance to `p` from below at `x ≠ p`.
+If a squared-distance upper support in direction `w` has first derivative
+`2 * dist p x * inner ℝ w T` and second derivative `B`, then the derivative of `f`
+in direction `w` is `inner ℝ w T`, and
+`2 * dist p x * hessian I f x w w + 2 * inner ℝ w T ^ 2 ≤ B`. -/
+theorem IsSqDistUpperSupport.mvfderiv_eq_and_hessian_le_of_touching_dist_from_below
+    {p x : M} {f : M → ℝ}
+    {w T : TangentSpace I x} {q : ℝ → ℝ} {B : ℝ} (hpx : p ≠ x)
+    (hq : IsSqDistUpperSupport I p x w q (2 * dist p x * inner ℝ w T) B)
+    (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) (heq : f x = dist p x)
+    (hle : ∀ᶠ y in 𝓝 x, f y ≤ dist p y) :
+    mvfderiv I f x w = inner ℝ w T ∧
+      2 * dist p x * hessian I f x w w + 2 * inner ℝ w T ^ 2 ≤ B := by
+  let c (t : ℝ) := riemannianExp I M x (t • w)
+  let u (t : ℝ) := f (c t) ^ 2
+  have hc0 : c 0 = x := by simp [c]
+  have hc : Tendsto c (𝓝 0) (𝓝 x) := by
+    rw [← hc0]
+    exact (contMDiffAt_riemannianExp_smul_zero x w).continuousAt.tendsto
+  have hr : 0 < dist p x := dist_pos.mpr hpx
+  have hnonneg : ∀ᶠ y in 𝓝 x, 0 ≤ f y :=
+    (hf.continuousAt.eventually (lt_mem_nhds (heq.symm ▸ hr))).mono fun _ hy ↦ hy.le
+  have hcontact : u ≤ᶠ[𝓝 0] q := by
+    filter_upwards [hq.eventually_le, hc.eventually hle, hc.eventually hnonneg] with t ht hft hn
+    exact (pow_le_pow_left₀ hn hft 2).trans ht
+  have hu0 : u 0 = q 0 := by simp only [u, hc0, heq, hq.eq_at_zero]
+  have hmin : IsLocalMin (q - u) 0 := isLocalMin_sub_of_eventuallyLE hu0 hcontact
+  have hf₂ : ContMDiffAt I 𝓘(ℝ) 2 (fun y ↦ f y ^ 2) x := hf.pow 2
+  have hu₁ : HasDerivAt u (2 * dist p x * mvfderiv I f x w) 0 := by
+    simpa only [u, c, hc0, heq, Nat.cast_ofNat, Nat.reduceSub, pow_one] using
+      (hasDerivAt_comp_riemannianExp_smul (hf.mdifferentiableAt two_ne_zero) w).fun_pow 2
+  have hfirst := hu₁.hasFDerivAt.eq_of_eventuallyLE hq.hasDerivAt.hasFDerivAt hcontact hu0
+  have heq' : mvfderiv I f x w = inner ℝ w T := by
+    apply (mul_right_inj' (mul_ne_zero two_ne_zero hr.ne')).mp
+    simpa using congrArg (fun L : ℝ →L[ℝ] ℝ ↦ L 1) hfirst
+  have hu₂ := hasDerivAt_deriv_comp_riemannianExp hf₂ w
+  have hdu : deriv (q - u) =ᶠ[𝓝 0] deriv q - deriv u := by
+    filter_upwards [hq.eventually_differentiableAt,
+      eventually_differentiableAt_comp_riemannianExp_smul (hf₂.of_le (by norm_num)) w] with t ht hu
+    exact (ht.hasDerivAt.sub hu.hasDerivAt).deriv
+  have hsecond := deriv_deriv_nonneg_of_isLocalMin
+    (hq.hasDerivAt.sub hu₁).continuousAt hmin
+  rw [((hq.hasDerivAt_deriv.sub hu₂).congr_of_eventuallyEq hdu).deriv,
+    hessian_sq hf, heq, heq'] at hsecond
+  exact ⟨heq', by nlinarith only [hsecond]⟩
 
 variable [IsRiemannianManifold I M]
 

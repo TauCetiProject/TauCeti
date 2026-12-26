@@ -12,10 +12,11 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.PSeries.Shifted
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Order.Hom.Set
 
 /-!
-# Complementary arctangents at the corners of a rectangle, and bounds on `arctan`
+# Complementary arctangents, bounds, and trigonometric identities
 
 Mathlib's `Real.arctan_inv_of_pos` gives `arctan x⁻¹ = π / 2 - arctan x`; the quotient form
 `arctan (u / v) + arctan (v / u) = π / 2` that occurs when the two legs of a right angle are named
@@ -40,6 +41,8 @@ separately is not stated there.
   and summability for `η/(n + 1) − arctan(η/(n + 1))`.
 * `Real.arctan_div_add_arctan_div`: the quotient form of the complementary-angle law.
 * `Real.sin_two_mul_arctan`: `sin (2 arctan x) = 2 x / (1 + x²)`.
+* `Real.cos_arctan_div`, `Real.sin_arctan_div`: the cosine and sine of the arctangent of
+  a signed leg over a positive leg, expressed as ratios to the hypotenuse.
 * `Real.exists_int_eq_arctan_tan_add`: where `cos t ≠ 0`, `t = arctan (tan t) + k π` for an
   integer `k`.
 * `Real.tendsto_arctan_div_nhdsGT_zero`: `arctan (c / η) → (π / 2) * sign c` as `η → 0⁺`.
@@ -212,6 +215,20 @@ theorem exists_int_eq_arctan_tan_add {t : ℝ} (h : cos t ≠ 0) :
   refine ⟨k, ?_⟩
   rw [← tan_periodic.sub_int_mul_eq k, arctan_tan (lt_of_le_of_ne hlo hne) hhi]
   ring
+
+/-- The cosine of the arctangent of a signed leg over a positive leg is the ratio of the
+positive leg to the hypotenuse. -/
+theorem cos_arctan_div {b r : ℝ} (hb : 0 < b) (hr : 0 < r) (a : ℝ)
+    (hsq : r ^ 2 = b ^ 2 + a ^ 2) : cos (arctan (a / b)) = b / r := by
+  rw [cos_arctan, sqrt_one_add_div_sq hb a, ← hsq, sqrt_sq hr.le]
+  field_simp
+
+/-- The sine of the arctangent of a signed leg over a positive leg is the ratio of the
+signed leg to the hypotenuse. -/
+theorem sin_arctan_div {b r : ℝ} (hb : 0 < b) (hr : 0 < r) (a : ℝ)
+    (hsq : r ^ 2 = b ^ 2 + a ^ 2) : sin (arctan (a / b)) = a / r := by
+  rw [sin_arctan, sqrt_one_add_div_sq hb a, ← hsq, sqrt_sq hr.le]
+  field_simp
 
 end Real
 

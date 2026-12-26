@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Average
-import TauCeti.Analysis.Calculus.BumpFunction.LipschitzCutoff
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.OpenPos
+import TauCeti.Topology.MetricSpace.BallCutoff
 
 /-!
 # Small mean oscillation below a radius extends to every scale near a ball
@@ -25,10 +24,9 @@ property `Q c r`, approximates `β` with mean deviation `⨍_{B(c, r)} ‖β - P
 `B(x₀, R)` and a constant `P₀` satisfying `Q x₀ (4R)` such that the field `ψ β + (1 - ψ) P₀`,
 which agrees with `β` on `B(x₀, R)`, has mean deviation at most `4 · 8^d δ` on every ball
 `B(c, r)`, of any radius, from a convex combination `t P + (1 - t) P₀`, where `P` is `P₀` or
-satisfies `Q c r` (`TauCeti.exists_forall_setAverage_norm_cutoff_sub_le`, which asks `E` to be a
-nontrivial inner product space for the cutoff). This is how fields of vanishing mean oscillation,
-which are close to constants only on small balls, meet estimates that ask for small mean
-oscillation at every scale.
+satisfies `Q c r` (`TauCeti.exists_forall_setAverage_norm_cutoff_sub_le`). This is how fields of
+vanishing mean oscillation, which are close to constants only on small balls, meet estimates that
+ask for small mean oscillation at every scale.
 
 The key step bounds the drift of the approximating constants along the dyadic balls
 `B(c, 2ᵏ r)`: consecutive constants differ by `O(δ)`
@@ -36,8 +34,8 @@ The key step bounds the drift of the approximating constants along the dyadic ba
 `x₀` is within `O(log(R / r) δ)` of `P₀`, and `(r / R) log(R / r)` is bounded
 (`TauCeti.exists_setAverage_le_and_div_mul_norm_sub_le`).
 
-The proof takes `ψ` vanishing outside `B(x₀, 2R)` and `2 / R`-Lipschitz, and `P₀` the constant of
-`B(x₀, 4R)`.
+The proof takes for `ψ` the cutoff `TauCeti.ballCutoff x₀ R`, which vanishes outside `B(x₀, 2R)` and
+is `1 / R`-Lipschitz, and for `P₀` the constant of `B(x₀, 4R)`.
 
 * On a ball `B` of radius `r ≥ R`, the field stays close to `P₀`: the deviation `ψ ‖β - P₀‖`
   lives on `B(x₀, 2R)`, and its integral is at most `δ |B(x₀, 4R)| ≤ 4^d δ |B|`.
@@ -301,7 +299,7 @@ theorem exists_setAverage_le_and_div_mul_norm_sub_le
 `exists_setAverage_le_and_div_mul_norm_sub_le`, for a `K`-Lipschitz cutoff `ψ ∈ [0, 1]` with
 `K R ≤ 2` the field `ψ β + (1 - ψ) P₀` has mean deviation at most `4 · 8^d δ` on `B(c, r)`
 from the constant `ψ(c) P + (1 - ψ(c)) P₀`, for some `P` satisfying `Q c r`. -/
-private theorem exists_setAverage_norm_cutoff_sub_le [Nontrivial E] [NormedSpace ℝ F]
+private theorem exists_setAverage_norm_cutoff_sub_le [NormedSpace ℝ F]
     {β : E → F} (hβ : LocallyIntegrable β μ)
     {Q : E → ℝ → F → Prop} {δ r₀ : ℝ}
     (hosc : ∀ (c : E) (r : ℝ), 0 < r → r ≤ r₀ →
@@ -315,6 +313,13 @@ private theorem exists_setAverage_norm_cutoff_sub_le [Nontrivial E] [NormedSpace
       ⨍ x in ball c r, ‖ψ x • β x + (1 - ψ x) • P₀ - (ψ c • P + (1 - ψ c) • P₀)‖ ∂μ ≤
         4 * 8 ^ finrank ℝ E * δ := by
   have hδ : 0 ≤ δ := (average_nonneg fun _ => norm_nonneg _).trans hδ₀
+  rcases subsingleton_or_nontrivial E with _ | _
+  · -- In dimension `0` the cutoff is constant, so there is no drift.
+    obtain ⟨P, hQ, hPδ⟩ := hosc c r hr (hrR.trans hRr₀)
+    refine ⟨P, hQ, (setAverage_norm_cutoff_sub_le hβ hψ (K := 0)
+      (fun x y => by simp [Subsingleton.elim x y]) hr hPδ).trans ?_⟩
+    simp only [finrank_zero_of_subsingleton, NNReal.coe_zero, zero_mul, add_zero, pow_zero, mul_one]
+    linarith
   obtain ⟨P, hQ, hPδ, hdrift⟩ :=
     exists_setAverage_le_and_div_mul_norm_sub_le hβ hosc hδ₀ hRr₀ hr hrR hc
   have hR : 0 < R := hr.trans_le hrR
@@ -330,22 +335,16 @@ private theorem exists_setAverage_norm_cutoff_sub_le [Nontrivial E] [NormedSpace
     nlinarith
   nlinarith [mul_le_mul_of_nonneg_right hK hδ]
 
-end NormedSpace
-
-section InnerProductSpace
-
-variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {μ : Measure E} [μ.IsAddHaarMeasure]
-
 /-- **Small mean oscillation below a radius extends to every scale near a ball.** Let `β` be a
-locally integrable field on a nontrivial finite-dimensional real inner product space `E` of
-dimension `d`, with an additive Haar measure `μ`, such that on every ball `B(c, r)` of radius at
+locally integrable field on a finite-dimensional real normed space `E` of dimension
+`d`, with an additive Haar measure `μ`, such that on every ball `B(c, r)` of radius at
 most `r₀` some constant satisfying a property `Q c r` has mean deviation at most `δ` from `β`
 with respect to `μ`. Then for every ball `B(x₀, R)` with `4R ≤ r₀` there are a continuous cutoff
 `ψ ∈ [0, 1]` equal to one on `B(x₀, R)` and a constant `P₀` satisfying `Q x₀ (4R)` such that on
 every ball `B(c, r)`, of any radius, the field `ψ β + (1 - ψ) P₀` has mean deviation at most
 `4 · 8^d δ` from a convex combination `t P + (1 - t) P₀`, where `P` is `P₀` or satisfies
 `Q c r`. -/
-theorem exists_forall_setAverage_norm_cutoff_sub_le [Nontrivial E] [NormedSpace ℝ F]
+theorem exists_forall_setAverage_norm_cutoff_sub_le [NormedSpace ℝ F]
     {β : E → F} (hβ : LocallyIntegrable β μ)
     {Q : E → ℝ → F → Prop} {δ r₀ R : ℝ}
     (hosc : ∀ (c : E) (r : ℝ), 0 < r → r ≤ r₀ →
@@ -359,19 +358,19 @@ theorem exists_forall_setAverage_norm_cutoff_sub_le [Nontrivial E] [NormedSpace 
               4 * 8 ^ finrank ℝ E * δ := by
   obtain ⟨P₀, hQ₀, hδ₀⟩ := hosc x₀ (4 * R) (by positivity) hRr₀
   have hδ : 0 ≤ δ := (average_nonneg fun _ => norm_nonneg _).trans hδ₀
-  obtain ⟨ψ, hψs, hψr, hψ1, hψsupp, hψlip⟩ :=
-    exists_contDiff_cutoff_closedBall_lipschitzWith_mul_inv x₀ (r := R) hR (t := 2) one_lt_two
-  have hψ : ∀ x, ψ x ∈ Icc 0 1 := fun x => hψr (mem_range_self x)
-  have hψ0 : ∀ x, 2 * R ≤ dist x x₀ → ψ x = 0 := fun x hx =>
-    Function.notMem_support.1 fun h => (mem_ball.1 (hψsupp h)).not_ge (by linarith)
-  have hKR : ((2 * R.toNNReal⁻¹ : ℝ≥0) : ℝ) * R ≤ 2 := by
-    simp [Real.coe_toNNReal _ hR.le, hR.ne']
-  refine ⟨ψ, hψs.continuous, hψ, hψ1.mono ball_subset_closedBall, P₀, hQ₀, fun c r hr => ?_⟩
+  have hψ := ballCutoff_mem_Icc x₀ R
+  have hψ0 (x : E) (hx : 2 * R ≤ dist x x₀) := ballCutoff_eq_zero_of_two_mul_le_dist hR hx
+  have hψlip := lipschitzWith_ballCutoff x₀ R
+  have hKR : ((‖R‖₊⁻¹ : ℝ≥0) : ℝ) * R ≤ 2 := by
+    simp [abs_of_pos hR, hR.ne']
+  refine ⟨ballCutoff x₀ R, hψlip.continuous, hψ,
+    fun x hx => ballCutoff_eq_one_of_mem_closedBall hR (ball_subset_closedBall hx), P₀, hQ₀,
+    fun c r hr => ?_⟩
   rcases le_or_gt R r with hRr | hrR
   · -- A large ball: compare with `P₀`.
     refine ⟨P₀, .inl rfl, 0, ⟨le_rfl, zero_le_one⟩, ?_⟩
     simp only [zero_smul, sub_zero, one_smul, zero_add]
-    refine (setAverage_norm_cutoff_sub_le_of_le hβ hψs.continuous hψ hψ0 hR hRr hδ₀).trans
+    refine (setAverage_norm_cutoff_sub_le_of_le hβ hψlip.continuous hψ hψ0 hR hRr hδ₀).trans
       (mul_le_mul_of_nonneg_right ?_ hδ)
     have h48 : (4 : ℝ) ^ finrank ℝ E ≤ 8 ^ finrank ℝ E := by gcongr; norm_num
     linarith [pow_pos (by norm_num : (0 : ℝ) < 8) (finrank ℝ E)]
@@ -385,8 +384,8 @@ theorem exists_forall_setAverage_norm_cutoff_sub_le [Nontrivial E] [NormedSpace 
   · -- A small ball near `x₀`: compare with a convex combination of `P₀` and a constant of the ball.
     obtain ⟨P, hQ, hP⟩ := exists_setAverage_norm_cutoff_sub_le hβ hosc hψ hψlip hKR hδ₀
       (by linarith) hr hrR.le hnear
-    exact ⟨P, .inr hQ, ψ c, hψ c, hP⟩
+    exact ⟨P, .inr hQ, _, hψ c, hP⟩
 
-end InnerProductSpace
+end NormedSpace
 
 end TauCeti

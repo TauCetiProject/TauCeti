@@ -46,6 +46,8 @@ self-duality, and monoidal functors out of `TLCat R δ`.
 * `TauCeti.TLCat.instMonoidalLinearize`: `linearize R δ` is a monoidal functor, with identity
   structure morphisms.
 * `TauCeti.TLCat.instMonoidalLiftDiag`: `liftDiag F hF` is a monoidal functor when `F` is.
+* `CategoryTheory.Functor.mapCap`: the image of the cap under a monoidal functor out of `TLCat R δ`,
+  as a morphism from the tensor square of the image of one point to the unit object.
 
 ## Main results
 
@@ -56,10 +58,16 @@ self-duality, and monoidal functors out of `TLCat R δ`.
   is `R`-bilinear.
 * `TauCeti.TLCat.coeff_whiskerRight`, `TauCeti.TLCat.tensorRight_faithful`: adding straight
   strands on the right preserves coefficients and is faithful at every loop value.
+* `TauCeti.TLCat.whiskerLeft_cap_comp`, `TauCeti.TLCat.comp_whiskerLeft_cup`: morphisms slide past
+  a cap or a cup on their right.
 * `TauCeti.TLCat.associator_hom`, `TauCeti.TLCat.leftUnitor_hom`, `TauCeti.TLCat.rightUnitor_hom`
   and their inverses: the monoidal structure is strict.
 * `TauCeti.TLCat.liftDiag_ε`, `TauCeti.TLCat.liftDiag_μ`: the structure morphisms of the
   extension, and the instance `NatTrans.IsMonoidal (linearizeLiftDiagIso F hF).hom`.
+* `TauCeti.TLCat.natTrans_ext`: a monoidal natural transformation from a lax monoidal functor `F`
+  out of `TLCat R δ` to another lax monoidal functor is determined by its component at one point,
+  if the unit comparison of `F` and its tensor comparisons at `of n` and `of 1` are epimorphisms,
+  for instance if `F` is strong monoidal.
 
 ## References
 
@@ -128,6 +136,12 @@ its relatives, are `eqToHom` of reflexivity: one call
 `simp only [TLCat.associator_hom, …, TLCat.tensorObj_of, TLCat.tensorUnit_eq, Nat.add_zero,
 eqToHom_refl, Category.id_comp, Category.comp_id]` removes them. -/
 theorem tensorObj_of (m n : ℕ) : (of m ⊗ of n : TLCat R δ) = of (m + n) := rfl
+
+/-- The two orders of a tensor product of objects have the same number of boundary points. This is
+an equality of objects, not a braiding: the transport along it is natural for the tensor product of
+morphisms only after mirroring them, see `TauCeti.TLCat.reflectHom_tensorHom`. -/
+theorem tensorObj_comm (X Y : TLCat R δ) : X ⊗ Y = Y ⊗ X :=
+  TLCat.ext (Nat.add_comm X.as Y.as)
 
 /-- The monoidal unit is `of 0`, by definition. It is not `@[simp]`; see `TLCat.tensorObj_of`. -/
 theorem tensorUnit_eq : 𝟙_ (TLCat R δ) = of 0 := rfl
@@ -393,6 +407,52 @@ instance tensorRight_faithful (Z : TLCat R δ) : (tensorRight Z).Faithful where
       simpa only [Functor.flip_obj_map, curriedTensor_map_app] using h
     simpa only [coeff_whiskerRight] using congrArg Hom.coeff h'
 
+/-! ### Cups and caps to the right of straight strands -/
+
+section CupCap
+
+variable {n m : ℕ}
+
+/-- Adding no strand on the right does nothing. -/
+theorem whiskerRight_of_zero (x : (of n : TLCat R δ) ⟶ of m) : x ▷ of 0 = x := by
+  -- Normalizing the objects makes the unitors transports along `rfl`.
+  simpa only [rightUnitor_hom, tensorObj_of, tensorUnit_eq, Nat.add_zero, eqToHom_refl,
+    Category.id_comp, Category.comp_id] using rightUnitor_naturality x
+
+/-- Adding two strands on the right one at a time is adding them together. -/
+theorem whiskerRight_of_one_of_one (x : (of n : TLCat R δ) ⟶ of m) :
+    (x ▷ of 1) ▷ of 1 = x ▷ of 2 := by
+  -- Normalizing the objects makes the associators transports along `rfl`.
+  simpa only [associator_hom, associator_inv, tensorObj_of, Nat.reduceAdd, eqToHom_refl,
+    Category.id_comp, Category.comp_id] using (whiskerRight_tensor x (of 1) (of 1)).symm
+
+/-- A morphism slides past a cap on two strands to its right. -/
+@[reassoc]
+theorem whiskerLeft_cap_comp (x : (of n : TLCat R δ) ⟶ of m) :
+    (of n ◁ cap : (of (n + 2) : TLCat R δ) ⟶ of n) ≫ x =
+      (x ▷ of 1) ▷ of 1 ≫ (of m ◁ cap : (of (m + 2) : TLCat R δ) ⟶ of m) := by
+  rw [whiskerRight_of_one_of_one]
+  exact (congrArg (_ ≫ ·) (whiskerRight_of_zero x)).symm.trans (whisker_exchange x cap)
+
+/-- A morphism slides past a cup on two strands to its right. -/
+@[reassoc]
+theorem comp_whiskerLeft_cup (x : (of n : TLCat R δ) ⟶ of m) :
+    x ≫ (of m ◁ cup : (of m : TLCat R δ) ⟶ of (m + 2)) =
+      (of n ◁ cup : (of n : TLCat R δ) ⟶ of (n + 2)) ≫ (x ▷ of 1) ▷ of 1 := by
+  rw [whiskerRight_of_one_of_one]
+  exact (congrArg (· ≫ _) (whiskerRight_of_zero x)).symm.trans (whisker_exchange x cup).symm
+
+/-- Adding a cup on the right and closing it by a cap multiplies by `δ`. -/
+@[reassoc]
+theorem whiskerLeft_cup_comp_whiskerLeft_cap (n : ℕ) :
+    (of n ◁ cup : (of n : TLCat R δ) ⟶ of (n + 2)) ≫ (of n ◁ cap : _ ⟶ of n) = δ • 𝟙 (of n) := by
+  refine (MonoidalCategory.whiskerLeft_comp _ _ _).symm.trans ?_
+  rw [cup_comp_cap, MonoidalLinear.whiskerLeft_smul, MonoidalCategory.whiskerLeft_id]
+  -- What remains is `of n ⊗ of 0 = of n`, which holds by definition (`TLCat.tensorObj_of`).
+  rfl
+
+end CupCap
+
 /-! ### Linearization is a monoidal functor -/
 
 /-- Linearization preserves left whiskerings. -/
@@ -564,6 +624,50 @@ instance : NatTrans.IsMonoidal (linearizeLiftDiagIso F hF).hom where
     simp
 
 end LiftDiag
+
+/-! ### Monoidal functors out of the Temperley–Lieb category -/
+
+section MonoidalFunctor
+
+open Functor.LaxMonoidal Functor.OplaxMonoidal
+
+variable {D : Type*} [Category* D] [MonoidalCategory D]
+
+/-- **A monoidal natural transformation between functors out of the Temperley–Lieb category is
+determined by its component at one point**, if its source `F` is a lax monoidal functor whose unit
+comparison `ε F` and tensor comparisons `μ F (of n) (of 1)` are epimorphisms, for instance a strong
+monoidal functor. The target `G` is any lax monoidal functor. -/
+theorem natTrans_ext {F G : TLCat R δ ⥤ D} [F.LaxMonoidal] [Epi (ε F)]
+    [∀ n : ℕ, Epi (μ F (of n) (of 1))] [G.LaxMonoidal] {σ τ : F ⟶ G}
+    [NatTrans.IsMonoidal σ] [NatTrans.IsMonoidal τ] (h : σ.app (of 1) = τ.app (of 1)) : σ = τ := by
+  have key (n : ℕ) : σ.app (of n) = τ.app (of n) := by
+    induction n with
+    | zero =>
+      -- The object `of 0` is by definition the unit object.
+      exact (cancel_epi (ε F)).mp ((NatTrans.IsMonoidal.unit (τ := σ)).trans
+        (NatTrans.IsMonoidal.unit (τ := τ)).symm)
+    | succ n ih =>
+      -- The object `of (n + 1)` is by definition `of n ⊗ of 1`.
+      have e : σ.app (of n) ⊗ₘ σ.app (of 1) = τ.app (of n) ⊗ₘ τ.app (of 1) := by rw [ih, h]
+      refine (cancel_epi (μ F (of n) (of 1))).mp ?_
+      exact (NatTrans.IsMonoidal.tensor (τ := σ) (of n) (of 1)).trans
+        ((congrArg (· ≫ μ G (of n) (of 1)) e).trans
+          (NatTrans.IsMonoidal.tensor (τ := τ) (of n) (of 1)).symm)
+  exact NatTrans.ext (funext fun X ↦ key X.as)
+
+/-- The image of the cap under a functor `F` out of the Temperley–Lieb category that is lax and
+oplax monoidal, for instance strong monoidal, as a morphism from the tensor square of the image of
+one point to the unit object. -/
+noncomputable def _root_.CategoryTheory.Functor.mapCap (F : TLCat R δ ⥤ D) [F.LaxMonoidal]
+    [F.OplaxMonoidal] : F.obj (of 1) ⊗ F.obj (of 1) ⟶ 𝟙_ D :=
+  μ F (of 1) (of 1) ≫ F.map cap ≫ η F
+
+/-- The image of the cap is `F.map cap` between the tensor comparison and the counit comparison. -/
+theorem _root_.CategoryTheory.Functor.mapCap_def (F : TLCat R δ ⥤ D) [F.LaxMonoidal]
+    [F.OplaxMonoidal] : F.mapCap = μ F (of 1) (of 1) ≫ F.map cap ≫ η F :=
+  (rfl)
+
+end MonoidalFunctor
 
 end TLCat
 

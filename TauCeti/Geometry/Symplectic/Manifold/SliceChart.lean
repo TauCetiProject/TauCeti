@@ -32,7 +32,10 @@ transverse to the orbits, and on the orbifold charts of `Z / G` built from such 
   (`TauCeti.SmoothTwoForm.isSymplectic_mpullback_slice`). The same holds for a map `s : X → Z`
   from any boundaryless manifold `X` whose slice map is a local diffeomorphism `G × X → Z`, such as
   a disjoint union of slices through countably many orbits
-  (`TauCeti.SmoothTwoForm.isSymplectic_mpullback_of_isLocalDiffeomorph_smul`).
+  (`TauCeti.SmoothTwoForm.isSymplectic_mpullback_of_isLocalDiffeomorph_smul`). And conversely, when
+  the isotropy algebras along `s` are trivial and `dim X + dim G = dim Z`, nondegeneracy of the
+  pullback to `X` makes the slice map a local diffeomorphism
+  (`TauCeti.SmoothTwoForm.isLocalDiffeomorph_smul_of_isNondegenerate_mpullback`).
 * **Orbifold charts.** If moreover the action is proper, `G` preserves `ι^* σ`, and the isotropy
   algebra at `x` is trivial, the finite-isotropy slice theorem
   (`ProperSMul.exists_slice_of_isotropy_eq_bot`) gives a slice `s : U → Z` through `x`, invariant
@@ -54,6 +57,8 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm`.
 * `isSymplectic_mpullback_of_isLocalDiffeomorph_smul`: it is symplectic on a manifold of slices
   transverse to the orbits.
 * `isSymplectic_mpullback_slice`: it is symplectic on a slice transverse to the orbits.
+* `isLocalDiffeomorph_smul_of_isNondegenerate_mpullback`: slices on which a two-form vanishing in
+  the orbit directions is nondegenerate have a slice map that is a local diffeomorphism.
 * `exists_slice_isSymplectic_mpullback`: at a locally free point, a finite-isotropy slice on which
   it is a symplectic form invariant under the stabilizer.
 
@@ -169,6 +174,52 @@ theorem isSymplectic_mpullback_slice [CompleteSpace EG] [CompleteSpace EZ] (hσ 
       (hf := ((Diffeomorph.refl IG G ∞).isLocalDiffeomorph p.1).prodMap
         (isLocalDiffeomorph_subtype_val p.2))
       (hg := hloc ⟨(p.1, (p.2 : W)), mem_univ _, p.2.property⟩)
+
+/-- **Nondegeneracy on a slice makes it transverse to the orbits.** Let `α` be a two-form on `Z`
+which vanishes when one of its arguments is tangent to an orbit of `G`. Let `s : X → Z` be a smooth
+map from a boundaryless manifold with `dim X + dim G = dim Z`, such that the isotropy algebras along
+`s` are trivial and `s^* α` is nondegenerate. Then the slice map `(g, x) ↦ g • s x` is a local
+diffeomorphism `G × X → Z`. This is a converse to
+`TauCeti.SmoothTwoForm.isSymplectic_mpullback_of_isLocalDiffeomorph_smul`: for an explicit family of
+slices, computing the pulled back form is enough to see that the slices sweep out orbifold charts
+of the orbit space. -/
+theorem isLocalDiffeomorph_smul_of_isNondegenerate_mpullback [FiniteDimensional ℝ EG]
+    [FiniteDimensional ℝ EZ] {α : SmoothTwoForm IZ Z}
+    {ES HS X : Type*} [NormedAddCommGroup ES] [NormedSpace ℝ ES] [FiniteDimensional ℝ ES]
+    [TopologicalSpace HS] {J : ModelWithCorners ℝ ES HS} [TopologicalSpace X] [ChartedSpace HS X]
+    [IsManifold J ∞ X] [BoundarylessManifold J X] {s : X → Z} (hs : ContMDiff J IZ ∞ s)
+    (hker : ∀ x, (InfinitesimalAction.fundamental IG G IZ Z).orbitTangent (s x) ≤
+      LinearMap.ker (α.bilinFormAt (s x)))
+    (hfree : ∀ x, (InfinitesimalAction.fundamental IG G IZ Z).isotropy (s x) = ⊥)
+    (hα : IsNondegenerate (SmoothForm.mpullback s hs α))
+    (hdim : Module.finrank ℝ ES + Module.finrank ℝ EG = Module.finrank ℝ EZ) :
+    IsLocalDiffeomorph (IG.prod J) IZ ∞ fun p : G × X ↦ p.1 • s p.2 := by
+  rintro ⟨g, x⟩
+  -- A tangent vector of the slice sent by `ds` into the null directions of `α` vanishes.
+  have hzero (w : TangentSpace J x)
+      (hw : mfderiv J IZ s x w ∈ LinearMap.ker (α.bilinFormAt (s x))) : w = 0 := by
+    refine isNondegenerate_iff_separatingLeft.1 hα x w fun w' ↦ ?_
+    rw [SmoothForm.eval₂_mpullback, ← SmoothForm.bilinFormAt_apply,
+      LinearMap.mem_ker.1 hw, LinearMap.zero_apply]
+  have hinj : Function.Injective (mfderiv J IZ s x) :=
+    (injective_iff_map_eq_zero _).2 fun w hw ↦ hzero w (by rw [hw]; exact zero_mem _)
+  have hdisj : Disjoint ((InfinitesimalAction.fundamental IG G IZ Z).orbitTangent (s x))
+      (LinearMap.range (mfderiv J IZ s x).toLinearMap) := by
+    rw [Submodule.disjoint_def]
+    rintro _ hu ⟨w, rfl⟩
+    exact (congrArg _ (hzero w (hker x hu))).trans (map_zero _)
+  -- The dimensions of `𝔤 · s x` and of the slice add up to that of `Z`.
+  have hcompl : IsCompl ((InfinitesimalAction.fundamental IG G IZ Z).orbitTangent (s x))
+      (LinearMap.range (mfderiv J IZ s x).toLinearMap) := by
+    have h₁ : Module.finrank ℝ ((InfinitesimalAction.fundamental IG G IZ Z).orbitTangent (s x)) =
+        Module.finrank ℝ EG :=
+      InfinitesimalAction.finrank_orbitTangent_of_isotropy_eq_bot _ _ (hfree x)
+    have h₂ : Module.finrank ℝ (LinearMap.range (mfderiv J IZ s x).toLinearMap) =
+        Module.finrank ℝ ES := LinearMap.finrank_range_of_inj hinj
+    have h₃ : Module.finrank ℝ (TangentSpace IZ (s x)) = Module.finrank ℝ EZ := rfl
+    exact (Submodule.isCompl_iff_disjoint _ _ (by omega)).2 hdisj
+  exact ((isLocalDiffeomorphAt_smul_slice_iff (I := IG) (G := G) hs.contMDiffOn isOpen_univ
+    (mem_univ x)).2 ⟨hfree x, hinj, hcompl⟩).eventually_forall_smul_slice.self_of_nhds g
 
 /-! ### Symplectic slices at locally free points -/
 

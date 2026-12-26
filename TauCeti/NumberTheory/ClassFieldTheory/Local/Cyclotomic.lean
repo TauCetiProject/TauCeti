@@ -336,9 +336,8 @@ private theorem absoluteGaloisGroupRestrictEquiv_artinMap_padic_apply_of_pow_eq_
   have hnorm := hζ'.sub_one_norm_isPrimePow (hp.isPrimePow.pow (by omega))
     (irreducible_cyclotomic_prime_pow_ratPadic p (n + 2)) (by omega)
   rw [hp.pow_minFac (by omega)] at hnorm
-  have hne : ζ' - 1 ≠ 0 := sub_ne_zero.2 (hζ'.ne_one (by omega))
   have hmem : padicPrimeUnit p ∈ normGroup ℚ_[p] E :=
-    mem_normGroup_iff.2 ⟨Units.mk0 _ hne, by simp [hnorm]⟩
+    mem_normGroup_of_norm_eq (x := ζ' - 1) (by simp [hnorm])
   -- The restriction of `σ` to `ℚ_p(ζ)` represents the Artin symbol of the norm `p`, which is
   -- trivial, and `Gal(ℚ_p(ζ)/ℚ_p)` embeds in `(ℤ/mℤ)ˣ` through its action on `ζ`.
   have hres := (artinMap_restrict ℚ_[p] E E.val _ σ hσ).symm.trans

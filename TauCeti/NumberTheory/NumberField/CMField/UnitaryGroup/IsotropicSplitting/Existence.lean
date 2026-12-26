@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSpl
 import TauCeti.LinearAlgebra.Matrix.Diagonal.Sign
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Composition
 import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.QuasiReflection
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
@@ -40,13 +41,15 @@ Witt's theorem an isometry of `V` carries the frame of this sum to `k`.
 
 * `TauCeti.FramedHermitianSpace.exists_isotropicSplitting_k_eq`: a left-invertible isotropic
   matrix `k` is the first frame of a splitting of `V` over some space with an adelic frame.
+* `TauCeti.FramedHermitianSpace.exists_isotropicSplitting_k_eq_submatrix_one`: the coordinate
+  vectors with index in a set on which `J` vanishes are the first frame of a splitting of `V`.
 
 ## Attribution
 
 Ported from `New.Space.exists_splitting` in `src/Lib/Adelic/Witt/IwasawaDecomposition.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-descended from https://github.com/lsernau/grh-lean). There the splitting is assembled from the
-columns of one matrix; here it is the pullback of
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC). There the
+splitting is assembled from the columns of one matrix; here it is the pullback of
 `TauCeti.IsotropicSplitting.removeHyperbolic`.
 
 ## References
@@ -81,7 +84,8 @@ private theorem exists_nonempty_isotropicSplitting {ζ₄ ζ₇ : E} (h₄ : IsP
   obtain rfl : Sum.elim (Sum.elim (1 : p → ℤˣ) (-1)) s₀ ∘ e.symm = s := by
     rw [← he, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id]
   -- Landherr's theorem carries `H_p ⊕ V₀`, renumbered along `e`, to `V`.
-  obtain ⟨a, ha⟩ := exists_star_mul_gram_mul_eq h₄ h₇ (((hyperbolic p hc' hε).sum V₀).reindex e) V
+  obtain ⟨a, ha⟩ := exists_star_mul_gram_mul_eq
+    (((hyperbolic p hc' hε).sum V₀).reindex e) V
   rw [gram_reindex] at ha
   exact ⟨V₀, ⟨((IsotropicSplitting.removeHyperbolic hc' hε V₀ p).reindexAmbient e).pullback ha
     (x₀ := 1) (by simp)⟩⟩
@@ -111,6 +115,22 @@ theorem exists_isotropicSplitting_k_eq {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot
   refine ⟨m, s₀, V₀, D.pullback (mem_unitaryGroupOf_iff.1 g.property) (x₀ := 1) (by simp), ?_⟩
   rw [IsotropicSplitting.pullback_k, ← hg,
     nonsing_inv_mul_cancel_left _ _ (isUnits_det_units (g : GL n E))]
+
+/-- If `J` vanishes on a set `P` of coordinates, that is `J r r' = 0` for `r, r' ∈ P`, and `E`
+contains primitive fourth and seventh roots of unity, `V` has an isotropic splitting whose frame
+consists of the coordinate vectors with index in `P`. -/
+theorem exists_isotropicSplitting_k_eq_submatrix_one {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
+    (h₇ : IsPrimitiveRoot ζ₇ 7) (V : FramedHermitianSpace E s) {P : n → Prop} [DecidablePred P]
+    (hP : ∀ r r', P r → P r' → V.gram r r' = 0) :
+    ∃ (m : ℕ) (s₀ : Fin m → ℤˣ) (V₀ : FramedHermitianSpace E s₀)
+      (D : IsotropicSplitting V.gram V₀.gram {r // P r}),
+      D.k = (1 : Matrix n n E).submatrix id Subtype.val := by
+  let k : Matrix n {r // P r} E := (1 : Matrix n n E).submatrix id Subtype.val
+  have hiso : kᴴ * V.gram * k = 0 := by
+    ext i j
+    simp [k, Matrix.mul_apply, Matrix.one_apply, hP i j i.property j.property]
+  exact V.exists_isotropicSplitting_k_eq h₄ h₇
+    ⟨_, submatrix_one_mul_submatrix_one (.subtype _)⟩ hiso
 
 end FramedHermitianSpace
 

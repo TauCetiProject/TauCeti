@@ -26,6 +26,8 @@ most `⌊λ₁⌋` neighbours in the set, and the degeneracy colouring
 ## Main results
 
 * `SimpleGraph.colorable_floor_largestEigenvalue_add_one`: Wilf's bound.
+* `SimpleGraph.chromaticNumber_toNat_le_one_add_largestEigenvalue`: Wilf's bound in the real
+  form `χ(G) ≤ 1 + λ₁`.
 
 ## References
 
@@ -69,5 +71,16 @@ theorem colorable_floor_largestEigenvalue_add_one [Nonempty V] :
   refine colorable_succ_of_forall_exists_card_le fun s hs => ?_
   obtain ⟨v, hv, hle⟩ := G.exists_mem_card_filter_adj_le_largestEigenvalue hs
   exact ⟨v, hv, Nat.le_floor hle⟩
+
+/-- **Wilf's bound** in real form: `χ(G) ≤ 1 + λ₁`, where `λ₁` is the largest adjacency
+eigenvalue. -/
+theorem chromaticNumber_toNat_le_one_add_largestEigenvalue [Nonempty V] :
+    (G.chromaticNumber.toNat : ℝ) ≤ 1 + G.largestEigenvalue := by
+  have h :=
+    ENat.toNat_le_of_le_natCast G.colorable_floor_largestEigenvalue_add_one.chromaticNumber_le
+  calc (G.chromaticNumber.toNat : ℝ) ≤ (⌊G.largestEigenvalue⌋₊ + 1 : ℕ) := by exact_mod_cast h
+    _ ≤ 1 + G.largestEigenvalue := by
+      push_cast
+      linarith [Nat.floor_le G.largestEigenvalue_nonneg]
 
 end SimpleGraph

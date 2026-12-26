@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.RatFunc.IntermediateField
 public import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Coprimality
+import TauCeti.FieldTheory.RatFunc.Degree
 
 /-!
 # The degree of the rational function `Φₙ / ΨSqₙ`
@@ -67,42 +68,15 @@ theorem finrank_adjoin_Φ_div_ΨSq (n : ℤ) (hΔ : n ≠ 0 → W.Δ ≠ 0) :
       (IntermediateField.adjoin F
         {algebraMap F[X] (RatFunc F) (W.Φ n) / algebraMap F[X] (RatFunc F) (W.ΨSq n)})
       (RatFunc F) = n.natAbs ^ 2 := by
-  -- `RatFunc.finrank_eq_max_natDegree` reads the dimension off the numerator and denominator of
-  -- the reduced fraction. For `n ≠ 0` those are `Φₙ` and `ΨSqₙ` up to a unit, since
-  -- `isCoprime_Φ_ΨSq` puts the quotient in lowest terms; `natDegree_Φ` gives the numerator degree
-  -- `n²` exactly, while `natDegree_ΨSq_le` only bounds the denominator degree by `n² - 1` — all
-  -- the maximum needs, and the honest bound, since that degree drops in characteristic dividing
-  -- `n`. At `n = 0` the fraction is `0`, so it is handled first, before any of this.
-  classical
+  -- For `n ≠ 0` the quotient is in lowest terms by `isCoprime_Φ_ΨSq`, so its degree is the larger
+  -- of the degrees of `Φₙ` and `ΨSqₙ`. `natDegree_Φ` gives the numerator degree `n²` exactly, while
+  -- `natDegree_ΨSq_le` only bounds the denominator degree by `n² - 1` — all the maximum needs, and
+  -- the honest bound, since that degree drops in characteristic dividing `n`. At `n = 0` the
+  -- fraction is `0`, so it is handled first, before any of this.
+  rw [RatFunc.finrank_eq_mapDegree]
   rcases eq_or_ne n 0 with rfl | hn
-  · rw [WeierstrassCurve.ΨSq_zero, map_zero, div_zero, RatFunc.finrank_eq_max_natDegree]
-    simp
-  have hΨ : W.ΨSq n ≠ 0 := W.ΨSq_ne_zero_of_Δ_ne_zero (hΔ hn) hn
-  have hcop : IsCoprime (W.Φ n) (W.ΨSq n) := W.isCoprime_Φ_ΨSq n (hΔ hn)
-  have hgu : IsUnit (gcd (W.Φ n) (W.ΨSq n)) := gcd_isUnit_iff_isRelPrime.mpr hcop.isRelPrime
-  obtain ⟨c, hc, hgcd⟩ := Polynomial.isUnit_iff.mp hgu
-  have hcinv : c⁻¹ ≠ 0 := inv_ne_zero hc.ne_zero
-  rw [RatFunc.finrank_eq_max_natDegree, RatFunc.num_div, RatFunc.denom_div _ hΨ]
-  -- `set` abstracts the gcd in `hgcd` as well, so `hgcd : C c = g` and the rewrites below match
-  -- `g` syntactically rather than by unfolding it. It is needed because the `gcd` elaborated in a
-  -- `have` statement is otherwise a different term from the one in the goal.
-  set g := gcd (W.Φ n) (W.ΨSq n)
-  have hΨdiv : W.ΨSq n / g ≠ 0 := by
-    rw [← hgcd, Polynomial.div_C]
-    exact mul_ne_zero hΨ (Polynomial.C_ne_zero.mpr hcinv)
-  have hlc : (W.ΨSq n / g).leadingCoeff⁻¹ ≠ 0 :=
-    inv_ne_zero (Polynomial.leadingCoeff_ne_zero.mpr hΨdiv)
-  -- Dividing by the unit `g` and scaling by a nonzero constant leave both degrees alone. The two
-  -- sides are handled separately because `rw` would rewrite both occurrences of the shared
-  -- leading-coefficient factor at once.
-  have hΦnd : (C (W.ΨSq n / g).leadingCoeff⁻¹ * (W.Φ n / g)).natDegree = (W.Φ n).natDegree := by
-    rw [Polynomial.natDegree_C_mul hlc, ← hgcd, Polynomial.div_C,
-      Polynomial.natDegree_mul_C hcinv]
-  have hΨnd : (C (W.ΨSq n / g).leadingCoeff⁻¹ * (W.ΨSq n / g)).natDegree =
-      (W.ΨSq n).natDegree := by
-    rw [Polynomial.natDegree_C_mul hlc, ← hgcd, Polynomial.div_C,
-      Polynomial.natDegree_mul_C hcinv]
-  rw [hΦnd, hΨnd, W.natDegree_Φ n]
+  · simp
+  rw [RatFunc.mapDegree_div_of_isCoprime (W.isCoprime_Φ_ΨSq n (hΔ hn)), W.natDegree_Φ n]
   exact max_eq_left ((W.natDegree_ΨSq_le n).trans (Nat.sub_le _ _))
 
 end WeierstrassCurve

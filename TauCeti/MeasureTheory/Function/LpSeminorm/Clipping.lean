@@ -21,7 +21,9 @@ error by the fourth moment divided by `16 M²`, using the pointwise inequality f
 linear observables in the truncation proof of Grothendieck's inequality.
 
 `MeasureTheory.AEStronglyMeasurable.memLp_top_max_min` shows essential boundedness (`L^∞`
-membership) of an a.e. strongly measurable real function after clipping.
+membership) of an a.e. strongly measurable real function after clipping, and
+`MeasureTheory.AEStronglyMeasurable.integrable_max_min` concludes that the clipped function is
+integrable on a finite measure.
 `TauCeti.tendsto_eLpNorm_max_min_smul_sub` gives finite-exponent `Lᵖ` convergence of the scalar
 products with the clipped multipliers to `b • f` whenever `b • f` lies in `Lᵖ`, without any
 topology on the domain.
@@ -57,6 +59,13 @@ theorem AEStronglyMeasurable.memLp_top_max_min (hf : AEStronglyMeasurable f μ) 
   have hcont : Continuous (fun t : ℝ ↦ max (-M) (min M t)) := by fun_prop
   refine memLp_top_of_bound (hcont.comp_aestronglyMeasurable hf) |M| ?_
   exact Filter.Eventually.of_forall fun x ↦ TauCeti.abs_max_min_le M (f x)
+
+/-- Clipping an a.e. strongly measurable real function at any real height is integrable on a
+finite measure. -/
+theorem AEStronglyMeasurable.integrable_max_min [IsFiniteMeasure μ]
+    (hf : AEStronglyMeasurable f μ) (M : ℝ) :
+    Integrable (fun x ↦ max (-M) (min M (f x))) μ :=
+  (hf.memLp_top_max_min M).integrable le_top
 
 /-- The squared `L²` clipping error is bounded by the fourth moment divided by `16 M²`. -/
 theorem Integrable.integral_sq_sub_max_min_le
