@@ -39,6 +39,9 @@ at or beyond `N` is bounded in norm by the tail `∑' k, ‖r (k + N)‖`
 For real weights `w` and families `a`, `b` in a seminormed group, convergence of `∑ ‖a‖² w` and
 `∑ ‖b‖² w` gives convergence of `∑ ‖a - b‖² w` (`Summable.norm_sub_sq_mul`).
 
+Every term of a sequence is bounded in norm by the norm of its first term plus the sum of the
+norms of its increments (`TauCeti.eNorm_le_add_tsum_eNorm_sub`).
+
 If the norms of the functions `u i` are bounded on a set `K` by the terms `g i` of a summable real
 series, then the series of suprema over `K` of these norms is summable
 (`TauCeti.summable_iSup_norm_of_le`). This is the comparison test behind normal convergence.
@@ -57,6 +60,13 @@ of the corresponding subsum of a summable family `f`, then `g` is summable
 (`Summable.of_norm_sum_le`) and the same bound holds for the sums
 (`Summable.norm_tsum_le_of_norm_sum_le`). This transfers unconditional convergence through
 estimates proved only for finite sums.
+
+## Provenance
+
+`TauCeti.eNorm_le_add_tsum_eNorm_sub` is adapted from
+`BrownianMotion/SemimartingaleIntegral/Closedness.lean` in
+<https://github.com/RemyDegenne/brownian-motion> at commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5` (Copyright (c) 2026 Rémy Degenne, Apache 2.0).
 -/
 
 public section
@@ -208,6 +218,21 @@ theorem _root_.Summable.norm_sub_sq_mul {ι E : Type*}
   have h1 : ‖a j - b j‖ ^ 2 ≤ 2 * (‖a j‖ ^ 2 + ‖b j‖ ^ 2) := by
     simpa using norm_sub_sq_le_two_mul (a j) (b j) 0
   exact (mul_le_mul_of_nonneg_right h1 (abs_nonneg (w j))).trans_eq (by ring)
+
+/-- Every term of a sequence is bounded in norm by the norm of the first term plus the sum of the
+norms of the increments. -/
+theorem eNorm_le_add_tsum_eNorm_sub {E : Type*} [SeminormedAddGroup E] (u : ℕ → E) (n : ℕ) :
+    ‖u n‖ₑ ≤ ‖u 0‖ₑ + ∑' j, ‖u (j + 1) - u j‖ₑ := by
+  -- Without commutativity, `‖a - b‖ₑ` is the distance from `-a` to `-b`, not from `a` to `b`.
+  have hsum := edist_le_range_sum_edist (fun j ↦ -u j) n
+  simp only [eDist_eq_eNorm_neg_add, neg_neg, ← sub_eq_add_neg, eNorm_sub_rev (u _) (u (_ + 1)),
+    eNorm_sub_rev (u 0)] at hsum
+  calc ‖u n‖ₑ = ‖u n - u 0 + u 0‖ₑ := by rw [sub_add_cancel]
+    _ ≤ ‖u n - u 0‖ₑ + ‖u 0‖ₑ := eNorm_add_le _ _
+    _ ≤ ‖u 0‖ₑ + ∑' j, ‖u (j + 1) - u j‖ₑ := by
+      rw [add_comm]
+      gcongr
+      exact hsum.trans (sum_le_tsum _)
 
 /-- A series of suprema over `K` of norms is summable as soon as each norm is bounded on `K` by the
 corresponding term of a summable real series. -/

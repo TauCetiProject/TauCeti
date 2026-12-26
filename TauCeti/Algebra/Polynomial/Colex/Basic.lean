@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Polynomial.Degree.Lemmas
 public import Mathlib.Data.Finsupp.Lex
 public import TauCeti.Algebra.Order.Ring.Synonym
 public import TauCeti.Algebra.Polynomial.Coeff.Basic
+import Mathlib.Algebra.Polynomial.BigOperators
 
 /-!
 # The colexicographic order on polynomials
@@ -51,6 +52,8 @@ which `t` exceeds every integer; it is not Archimedean. It is moreover an ordere
   compatible with multiplication.
 * `Polynomial.leadingCoeff_add_pos`, `Polynomial.leadingCoeff_sum_pos`: positive leading
   coefficients do not cancel in sums, since they are the positive elements of `Colex R[X]`.
+* `Polynomial.natDegree_sum_of_leadingCoeff_pos`: the degree of a finite sum of polynomials with
+  positive leading coefficients is the largest of their degrees.
 
 ## Implementation notes
 
@@ -405,6 +408,25 @@ theorem leadingCoeff_sum_pos {ι : Type*} {s : Finset ι} {f : ι → R[X]} (hs 
   | cons i s hi _ ih =>
     rw [Finset.sum_cons]
     exact leadingCoeff_add_pos (hf i (by simp)) (ih fun j hj ↦ hf j (by simp [hj]))
+
+/-- The degree of a finite sum of polynomials with positive leading coefficients is the largest of
+their degrees. -/
+theorem natDegree_sum_of_leadingCoeff_pos {ι : Type*} {s : Finset ι} {f : ι → R[X]}
+    (hf : ∀ i ∈ s, 0 < (f i).leadingCoeff) :
+    (∑ i ∈ s, f i).natDegree = s.sup fun i ↦ (f i).natDegree := by
+  obtain rfl | hs := s.eq_empty_or_nonempty
+  · simp
+  refine natDegree_eq_of_le_of_coeff_ne_zero
+    (natDegree_sum_le_of_forall_le _ _ fun i hi ↦ Finset.le_sup (f := fun i ↦ (f i).natDegree) hi)
+    ?_
+  -- In the largest degree every coefficient is nonnegative, and one of them is positive.
+  obtain ⟨j, hj, hsup⟩ := s.exists_mem_eq_sup hs fun i ↦ (f i).natDegree
+  rw [finsetSum_coeff]
+  refine (Finset.sum_pos' (fun i hi ↦ ?_) ⟨j, hj, by simpa [hsup] using hf j hj⟩).ne'
+  obtain h | h := (Finset.le_sup (f := fun i ↦ (f i).natDegree) hi).lt_or_eq
+  · exact (coeff_eq_zero_of_natDegree_lt h).ge
+  · rw [← h]
+    exact (hf i hi).le
 
 end LeadingCoeff
 

@@ -77,9 +77,13 @@ theorem IsNondegenerate.exists_forall_norm_setIntegral_le_of_floer_of_isCompact
     isCompact_univ.exists_euclidean_retraction (I := I) (univ_nonempty (α := M))
   have he₁ : ContMDiff I 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 1 e := he.of_le (by simp)
   -- The structures are uniformly tame and the Hamiltonian vector fields bounded over `D`.
+  have hX {K : ℝ × ℝ → M → ℝ}
+      (hK : ∀ z ∈ D, ∀ x, ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry K) (z, x))
+      (α : M) (_ : α ∈ univ) :=
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 0)
+      (fun z hz x ↦ (hK z hz x).of_le (by norm_num)) α).continuousOn
   obtain ⟨c, hc, B, hJc, hB⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le hD
-    isCompact_univ (fun α _ ↦ hJ α) (fun z hz x _ ↦ hJt z hz x) (fun z hz x _ ↦ hKs z hz x)
-    (fun z hz x _ ↦ hKt z hz x) he₁
+    isCompact_univ (fun α _ ↦ hJ α) (hX hKs) (hX hKt) (fun z hz x _ ↦ hJt z hz x) he₁
   obtain ⟨A₀, hA₀, hA⟩ := hω.exists_forall_norm_apply_mfderiv_le_floerEnergyDensity hφ he₁ hV
     (fun x ↦ heV (mem_image_of_mem e (hKW (mem_univ x)))) (hr.of_le (by simp))
     (fun x ↦ hre x (hKW (mem_univ x))) hc B

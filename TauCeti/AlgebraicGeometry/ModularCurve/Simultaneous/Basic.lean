@@ -90,18 +90,13 @@ noncomputable def tensorRepresentableBy :
     (P ⊗ Q).RepresentableBy (U.baseChangeFunctor.obj (D.rep U)) :=
   representableByBaseChange (snd P Q) R (D.universal U, R.homEquiv (U.baseChangeFunctorHom _))
     (Functor.Monoidal.snd_app_apply _) fun T α hα ↦ by
-      have hu (t : T ⟶ D.rep U) : P.map (U.baseChangeFunctor.map t).op (D.universal U) =
-          (D.representableBy U).homEquiv t := by
-        rw [← D.representableBy_homEquiv_id]
-        -- the maps of `P.fibre U` are those of `P` along base changes, by definition of `fibre`
-        exact ((D.representableBy U).homEquiv_eq t).symm
       obtain ⟨k, hk, huniq⟩ := (D.representableBy U).homEquiv.bijective.existsUnique α.1
       rw [Functor.Monoidal.snd_app_apply] at hα
       refine ⟨k, Prod.ext ?_ ?_, fun k' hk' ↦ huniq k' ?_⟩
-      · rw [Functor.Monoidal.tensorObj_map_apply_fst, hu, hk]
+      · rw [Functor.Monoidal.tensorObj_map_apply_fst, D.map_baseChangeFunctor_map_universal, hk]
       · rw [Functor.Monoidal.tensorObj_map_apply_snd, ← R.homEquiv_comp,
           EllObj.baseChangeFunctor_map_baseChangeFunctorHom, hα]
-      · exact (hu k').symm.trans <|
+      · exact (D.map_baseChangeFunctor_map_universal k').symm.trans <|
           (Functor.Monoidal.tensorObj_map_apply_fst _ _).symm.trans (congrArg Prod.fst hk')
 
 /-- The bijection of `tensorRepresentableBy` sends an arrow `f : X ⟶ U_{𝒫_U}` to the pull-back of
