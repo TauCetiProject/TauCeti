@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.TensorProduct.Tower
-import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+public import Mathlib.RingTheory.Flat.Basic
+import Mathlib.LinearAlgebra.TensorProduct.Basis
 
 /-!
 # Scalar extension of linear maps on submodules
@@ -22,6 +22,10 @@ acts on `P` by a scalar `a`, then `A ⊗ f` acts on the scalar extension of `P` 
 
 Along a surjection `A → B` of `R`-algebras, the elements of `P.baseChange B` lift to elements of
 `P.baseChange A` (`Submodule.exists_mem_baseChange_rTensor_eq`).
+
+If `A` is flat over `R`, then `A ⊗ P → A ⊗ M` is injective, so a basis `p` of `P` gives coordinates
+on the scalar extension of `P`: each of its elements is `∑ i, q i ⊗ p i` for a unique family `q` of
+elements of `A` (`Submodule.existsUnique_eq_sum_tmul_of_mem_baseChange`).
 -/
 
 public section
@@ -60,5 +64,23 @@ theorem exists_mem_baseChange_rTensor_eq {B : Type*} [Semiring A] [Algebra R A] 
   obtain ⟨z, rfl⟩ := hy
   obtain ⟨z, rfl⟩ := φ.toLinearMap.rTensor_surjective P hφ z
   exact ⟨_, ⟨z, rfl⟩, LinearMap.rTensor_baseChange φ z P.subtype⟩
+
+/-- **Coordinates on the scalar extension of a free submodule.** Let `A` be flat over `R` and let
+`p` be a basis of `P`. Every element of the scalar extension of `P` in `A ⊗ M` is `∑ i, q i ⊗ p i`
+for a unique family `q` of elements of `A`. -/
+theorem existsUnique_eq_sum_tmul_of_mem_baseChange [Semiring A] [Algebra R A]
+    [Module.Flat R A] {ι : Type*} [Fintype ι] (p : Module.Basis ι R P) {m : A ⊗[R] M}
+    (hm : m ∈ P.baseChange A) : ∃! q : ι → A, m = ∑ i, q i ⊗ₜ[R] (p i : M) := by
+  have hsum (q : ι → A) : (P.toBaseChange A (∑ i, q i • p.baseChange A i) : A ⊗[R] M) =
+      ∑ i, q i ⊗ₜ[R] (p i : M) := by
+    simp [TensorProduct.smul_tmul']
+  obtain ⟨y, hy⟩ := P.toBaseChange_surjective A ⟨m, hm⟩
+  refine ⟨(p.baseChange A).repr y, ?_, fun q hq ↦ ?_⟩
+  · dsimp only
+    rw [← hsum, (p.baseChange A).sum_repr, hy]
+  · have hyq : y = ∑ i, q i • p.baseChange A i :=
+      P.toBaseChange_injective A (Subtype.ext (by rw [hsum, hy]; exact hq))
+    rw [hyq]
+    exact ((p.baseChange A).repr_sum_self q).symm
 
 end Submodule

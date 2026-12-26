@@ -28,8 +28,9 @@ reductive group. The lifting of gauge transformations also assumes that `G` is s
 * Opers lift (`Derivation.IsOper.exists_mapValue_eq`). An oper is `∑ᵢ ψᵢ fᵢ + v` with `ψᵢ` units and
   `v ∈ 𝔟 ⊗ C`, and units and elements of `𝔟 ⊗ C` lift. This only uses that `φ` is surjective and
   reflects units.
-* Under these two assumptions, let `D + A` be any connection over `B`, and let `g ∈ G(C)` take its
-  base change to an oper. Then `g` lifts to `g' ∈ G(B)` taking `D + A` itself to an oper
+* Assume the `sl₂`-triple, that `G` is smooth, and that `φ` commutes with the derivations and has
+  nilpotent kernel. Let `D + A` be any connection over `B`, and let `g ∈ G(C)` take its base change
+  to an oper. Then `g` lifts to `g' ∈ G(B)` taking `D + A` itself to an oper
   (`IsSl2Triple.exists_mapValue_eq_and_isOper_pointGauge`). This is the infinitesimal lifting
   property of the map from opers to connections modulo gauge transformations.
 
