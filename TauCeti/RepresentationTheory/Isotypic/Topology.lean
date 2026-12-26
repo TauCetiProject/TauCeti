@@ -135,8 +135,8 @@ theorem coe_intertwiningMapEquivMultiplicitySpace_apply (φ : IntertwiningMap σ
 
 @[simp]
 theorem coe_intertwiningMapEquivMultiplicitySpace_symm_apply (f : ρ.multiplicitySpace σ) :
-    ⇑((intertwiningMapEquivMultiplicitySpace ρ σ).symm f) = f :=
-  congrArg Subtype.val ((intertwiningMapEquivMultiplicitySpace ρ σ).apply_symm_apply f)
+    ⇑((intertwiningMapEquivMultiplicitySpace ρ σ).symm f) = f := by
+  rw [← coe_intertwiningMapEquivMultiplicitySpace_apply, LinearEquiv.apply_symm_apply]
 
 variable [TopologicalSpace V] [TopologicalSpace V'] [TopologicalSpace V'']
   {ρ' : Representation k G V'} {ρ'' : Representation k G V''}
@@ -159,14 +159,19 @@ theorem IntertwiningMap.coe_mapMultiplicitySpace_apply (φ : IntertwiningMap ρ 
 
 @[simp]
 theorem IntertwiningMap.mapMultiplicitySpace_id :
-    (IntertwiningMap.id ρ).mapMultiplicitySpace σ continuous_id = ContinuousLinearMap.id k _ :=
-  (rfl)
+    (IntertwiningMap.id ρ).mapMultiplicitySpace σ continuous_id = ContinuousLinearMap.id k _ := by
+  ext f w
+  rw [ContinuousLinearMap.id_apply]
+  exact (congrFun (coe_mapMultiplicitySpace_apply _ _ f) w).trans (id_apply ρ _)
 
 theorem IntertwiningMap.mapMultiplicitySpace_comp (φ' : IntertwiningMap ρ' ρ'')
     (φ : IntertwiningMap ρ ρ') (hφ' : Continuous φ') (hφ : Continuous φ) :
     (φ'.comp φ).mapMultiplicitySpace σ (hφ'.comp hφ) =
-      (φ'.mapMultiplicitySpace σ hφ').comp (φ.mapMultiplicitySpace σ hφ) :=
-  (rfl)
+      (φ'.mapMultiplicitySpace σ hφ').comp (φ.mapMultiplicitySpace σ hφ) := by
+  ext f w
+  rw [ContinuousLinearMap.comp_apply, coe_mapMultiplicitySpace_apply,
+    coe_mapMultiplicitySpace_apply]
+  exact (congrFun (coe_mapMultiplicitySpace_apply _ _ f) w).trans (comp_apply _ _ _ φ' φ _)
 
 variable (ρ σ) in
 /-- **The topology of a multiplicity space is convergence on a basis.** For a basis `b` of `W`,
