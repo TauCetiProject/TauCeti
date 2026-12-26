@@ -11,22 +11,24 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFu
 # First cohomology of a compact module is detected on quotients
 
 Let `M` be a compact topological module over a topological monoid `G`, and let `p i : M → N i` be a
-codirected family of continuous equivariant surjections that separates the points of `M`; the main
-case is a profinite module `M = lim N i`. A cocycle of `G` in `M` is a coboundary as soon as its
-image in each `N i` is. So the map `H¹(G, M) → ∏ H¹(G, N i)` is injective, for an arbitrary
-directed index set and with no finiteness condition on `G`.
+codirected family of continuous equivariant surjections onto T1 (for example Hausdorff or discrete)
+modules that separates the points of `M`; the main case is a profinite module `M = lim N i`. A
+cocycle of `G` in `M` is a coboundary as soon as its image in each `N i` is. So the map
+`H¹(G, M) → ∏ H¹(G, N i)` is injective, for an arbitrary directed index set and with no finiteness
+condition on `G`.
 
 For a tower indexed by the natural numbers this is the vanishing of the term `lim¹ H⁰(G, N i)` in
 Tate's sequence, see `TauCeti.RepresentationTheory.Homological.ContCohomology.InverseLimit.Milnor`.
 The proof here is direct: the elements of `M` whose coboundary is the given cocycle modulo the
-kernel of `p i` form a nonempty closed subset of `M`, and these subsets are codirected.
+kernel of `p i` form a nonempty subset of `M`, closed because `N i` is T1, and these subsets are
+codirected.
 
 ## Main results
 
 * `TauCeti.ContCohomology.H1.eq_zero_of_forall_explicitCoeff1_eq_zero`: a class in `H¹(G, M)` that
   vanishes in every `H¹(G, N i)` is zero.
 * `TauCeti.ContCohomology.subsingleton_H1_of_forall_exists_explicitCoeff1_eq_zero`: `H¹(G, M) = 0`
-  if every `H¹(G, N i)` receives the zero map from some `H¹(G, N j)`.
+  if every `p i` factors through some `p j` by a map `N j → N i` that is zero on `H¹(G, -)`.
 
 ## References
 
@@ -49,8 +51,9 @@ variable {G M ι : Type*} [Monoid G] [TopologicalSpace G] [AddCommGroup M] [Topo
 include hsurj hdir hsep
 
 /-- **The first cohomology of a compact module is detected on quotients**: if `p i : M → N i` is a
-codirected family of continuous equivariant surjections that separates the points of `M`, a class
-in `H¹(G, M)` is zero when its images in all `H¹(G, N i)` are. -/
+codirected family of continuous equivariant surjections from a compact module `M` onto T1 modules
+that separates the points of `M`, a class in `H¹(G, M)` is zero when its images in all
+`H¹(G, N i)` are. -/
 theorem H1.eq_zero_of_forall_explicitCoeff1_eq_zero {x : H1 G M}
     (hx : ∀ i, explicitCoeff1 G M (p i) (hp i) x = 0) : x = 0 := by
   induction x using QuotientAddGroup.induction_on with
@@ -80,8 +83,9 @@ theorem H1.eq_zero_of_forall_explicitCoeff1_eq_zero {x : H1 G M}
 
 include hp in
 /-- **Vanishing of the first cohomology of a compact module**: let `p i : M → N i` be a codirected
-family of continuous equivariant surjections that separates the points of `M`. If every `p i`
-factors through some `p j` by a map `N j → N i` that is zero on `H¹`, then `H¹(G, M) = 0`. -/
+family of continuous equivariant surjections from a compact module `M` onto T1 modules that
+separates the points of `M`. If every `p i` factors through some `p j` by a continuous equivariant
+map `N j → N i` that is zero on `H¹(G, -)`, then `H¹(G, M) = 0`. -/
 theorem subsingleton_H1_of_forall_exists_explicitCoeff1_eq_zero
     (h : ∀ i, ∃ (j : ι) (q : N j →+[G] N i) (hq : Continuous q),
       (∀ m, q (p j m) = p i m) ∧ ∀ x, explicitCoeff1 G (N j) q hq x = 0) :

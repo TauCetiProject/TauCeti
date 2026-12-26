@@ -27,7 +27,7 @@ to `E` is an `n`-th power, which is proved here.
 ## Main results
 
 * `TauCeti.explicitCoeff1_relativeTrace_kummerCoeff_eq_zero`: the relative trace on
-  `H¹(Γ, Coind μ_n)` is zero if all norms are `n`-th powers.
+  `H¹(Γ, Coind μ_n)` is zero if `n` is invertible in `F` and all norms are `n`-th powers.
 
 ## References
 
@@ -44,9 +44,9 @@ open ContCohomology IntermediateField
 variable {F : Type*} [Field F]
 
 /-- **The relative trace on `H¹(Γ, Coind μ_n)` is zero along an extension whose norms are `n`-th
-powers**: for finite extensions `E ⊆ L` of `F` inside `Fˢ` with `N_{L/E}(Lˣ) ⊆ (Eˣ)ⁿ`, the trace
-`H¹(Γ, Coind_{Γ_L}^Γ μ_n) → H¹(Γ, Coind_{Γ_E}^Γ μ_n)` vanishes. Under Shapiro's lemma this is the
-corestriction `H¹(Γ_L, μ_n) → H¹(Γ_E, μ_n)`. -/
+powers**: for `n` invertible in `F` and finite extensions `E ⊆ L` of `F` inside `Fˢ` with
+`N_{L/E}(Lˣ) ⊆ (Eˣ)ⁿ`, the trace `H¹(Γ, Coind_{Γ_L}^Γ μ_n) → H¹(Γ, Coind_{Γ_E}^Γ μ_n)` vanishes.
+Under Shapiro's lemma this is the corestriction `H¹(Γ_L, μ_n) → H¹(Γ_E, μ_n)`. -/
 theorem explicitCoeff1_relativeTrace_kummerCoeff_eq_zero {n : ℕ} (hn : IsUnit (n : F))
     {E L : IntermediateField F (SeparableClosure F)} [FiniteDimensional F L] (h : E ≤ L)
     (hnorm : normGroup E (extendScalars h) ≤ powerSubgroup Eˣ n)

@@ -15,8 +15,9 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.LongExact
 /-!
 # Vanishing of relative traces on first cohomology
 
-Let `V ≤ U` be subgroups of a topological group `G`, with `V` of finite index in `U`. The relative
-trace of coinduced modules induces maps
+Let `G` be a compact topological group and let all coefficient modules be discrete. Let `V ≤ U` be
+subgroups of `G`, with `V` of finite index in `U`. The relative trace of coinduced modules induces
+maps
 
 ```text
 H¹(G, Coind_V^G A) → H¹(G, Coind_U^G A),
@@ -30,18 +31,18 @@ first map zero. Together they make the second map zero along `W ≤ V ≤ U`, fo
 * On `Coind ⧸ M` the obstruction to lifting a class to `H¹(G, Coind_V^G M)` lies in `H²(G, M)`, and
   the trace multiplies it by the index `[U : V]`. So if this index kills the coefficients, the
   image of the trace comes from `H¹(G, Coind_U^G N)`.
-* Let `0 → A → B → C → 0` be exact with `H¹(G, Coind_V^G B) = 0`. Every class of
-  `H¹(G, Coind_V^G A)` is then the connecting image of an element of `C^V`. So if all norms from
-  `C^V` to `C^U` come from `B^U`, the trace is zero. For the Kummer sequence of a field the
-  condition is that all norms of an extension are `n`-th powers.
+* Let `G` be profinite, let `U` and `V` be closed, and let `0 → A → B → C → 0` be exact with
+  `H¹(G, Coind_V^G B) = 0`. Every class of `H¹(G, Coind_V^G A)` is then the connecting image of an
+  element of `C^V`. So if all norms from `C^V` to `C^U` come from `B^U`, the trace is zero. For the
+  Kummer sequence of a field the condition is that all norms of an extension are `n`-th powers.
 
 ## Main results
 
 * `TauCeti.ContCohomology.explicitCoeff1_relativeTrace_mem_range`: the first criterion.
 * `TauCeti.ContCohomology.DiscreteShortExact.explicitCoeff1_relativeTrace_eq_zero`: the second.
-* `TauCeti.ContCohomology.explicitCoeff1_relativeTrace_comp_eq_zero`: for `W ≤ V ≤ U`, the trace
-  `H¹(G, Coind_W^G M ⧸ M) → H¹(G, Coind_U^G P ⧸ P)` is zero if `[V : W]` kills the coefficients and
-  the trace `H¹(G, Coind_V^G P) → H¹(G, Coind_U^G P)` is zero.
+* `TauCeti.ContCohomology.explicitCoeff1_relativeTrace_comp_eq_zero`: for `W ≤ V ≤ U` with `W` of
+  finite index in `U`, the trace `H¹(G, Coind_W^G M ⧸ M) → H¹(G, Coind_U^G P ⧸ P)` is zero if
+  `[V : W]` kills the coefficients and the trace `H¹(G, Coind_V^G P) → H¹(G, Coind_U^G P)` is zero.
 -/
 
 public section
@@ -61,7 +62,8 @@ variable {M N : Type*} [AddCommGroup M] [DistribMulAction G M] [TopologicalSpace
   [TopologicalSpace N] [DiscreteTopology N] [ContinuousSMul G N]
 
 /-- **The trace between quotients of coinduced modules lifts on `H¹` when the index kills the
-coefficients**: if `[U : V] • φ m = 0` for all `m`, the image of
+coefficients**: let `G` be compact, let `V` have finite index in `U`, and let `φ : M → N` be a map
+of discrete modules. If `[U : V] • φ m = 0` for all `m`, the image of
 `H¹(G, Coind_V^G M ⧸ M) → H¹(G, Coind_U^G N ⧸ N)` lies in the image of `H¹(G, Coind_U^G N)`. -/
 theorem explicitCoeff1_relativeTrace_mem_range [CompactSpace G] [(V.subgroupOf U).FiniteIndex]
     (φ : M →+[G] N) (h : ∀ m, V.relIndex U • φ m = 0) (x : H1 G (CoindQuotient G V M)) :
@@ -89,10 +91,11 @@ theorem explicitCoeff1_relativeTrace_mem_range [CompactSpace G] [(V.subgroupOf U
     -- `t` is by definition the composite in `CoindQuotient.relativeTrace_mk`
     rfl
 
-/-- **A trace between quotients of coinduced modules that is zero on `H¹`**: let `W ≤ V ≤ U`. If
-`[V : W]` kills the image of `φ : M → N`, and the trace `H¹(G, Coind_V^G P) → H¹(G, Coind_U^G P)`
-is zero, then for every `ψ : N → P` the map `H¹(G, Coind_W^G M ⧸ M) → H¹(G, Coind_U^G P ⧸ P)`
-induced by the trace and `ψ ∘ φ` is zero. -/
+/-- **A trace between quotients of coinduced modules that is zero on `H¹`**: let `G` be compact, let
+`W ≤ V ≤ U` with `W` of finite index in `U`, and let `φ : M → N` and `ψ : N → P` be maps of discrete
+modules. If `[V : W]` kills the image of `φ`, and the trace
+`H¹(G, Coind_V^G P) → H¹(G, Coind_U^G P)` is zero, then the map
+`H¹(G, Coind_W^G M ⧸ M) → H¹(G, Coind_U^G P ⧸ P)` induced by the trace and `ψ ∘ φ` is zero. -/
 theorem explicitCoeff1_relativeTrace_comp_eq_zero [CompactSpace G] {W : Subgroup G} (hWV : W ≤ V)
     (hVU : V ≤ U) [(V.subgroupOf U).FiniteIndex] [(W.subgroupOf U).FiniteIndex]
     {P : Type*} [AddCommGroup P] [DistribMulAction G P] [TopologicalSpace P] [DiscreteTopology P]
@@ -141,9 +144,11 @@ variable {A B C : Type*} [AddCommGroup A] [DistribMulAction G A] [TopologicalSpa
   [DistribMulAction G C] [TopologicalSpace C] [DiscreteTopology C] [ContinuousSMul G C]
 
 omit [ContinuousSMul G A] [ContinuousSMul G C] in
-/-- **The relative trace on `H¹` vanishes when all norms lift**: let `0 → A → B → C → 0` be exact
-and suppose that `H¹(G, Coind_V^G B) = 0`. If the norm from `V` to `U` of every element of `C^V` is
-the image of an element of `B^U`, then `H¹(G, Coind_V^G A) → H¹(G, Coind_U^G A)` is zero. -/
+/-- **The relative trace on `H¹` vanishes when all norms lift**: let `G` be profinite, let `U`
+and `V` be closed subgroups with `V` of finite index in `U`, let `0 → A → B → C → 0` be an exact
+sequence of discrete modules, and suppose that `H¹(G, Coind_V^G B) = 0`. If the norm from `V` to `U`
+of every element of `C^V` is the image of an element of `B^U`, then
+`H¹(G, Coind_V^G A) → H¹(G, Coind_U^G A)` is zero. -/
 theorem explicitCoeff1_relativeTrace_eq_zero [CompactSpace G] [TotallyDisconnectedSpace G]
     (S : DiscreteShortExact G A B C) (hU : IsClosed (U : Set G)) (hV : IsClosed (V : Set G))
     [(V.subgroupOf U).FiniteIndex] [Subsingleton (H1 G (DiscreteCoind G V B))]
