@@ -58,6 +58,14 @@ theorem characteristicPolynomial_eq_zero_of_isLoop (he : M.IsLoop e) :
   rw [characteristicPolynomial_eq_tuttePolynomial, M.tuttePolynomial_eq_X_one_mul_of_isLoop he]
   simp
 
+/-- A matroid that is not loopless has zero characteristic polynomial. -/
+theorem characteristicPolynomial_eq_zero_of_not_loopless (h : ¬ M.Loopless) :
+    M.characteristicPolynomial = 0 := by
+  rw [loopless_iff_forall_not_isLoop] at h
+  push Not at h
+  obtain ⟨e, -, he⟩ := h
+  exact M.characteristicPolynomial_eq_zero_of_isLoop he
+
 /-- **Deletion–contraction** for the characteristic polynomial at a non-coloop.
 This includes loops, for which deletion and contraction coincide. -/
 theorem characteristicPolynomial_eq_delete_sub_contract (he : e ∈ M.E) (hc : ¬ M.IsColoop e) :

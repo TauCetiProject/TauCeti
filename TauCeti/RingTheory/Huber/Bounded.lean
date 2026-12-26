@@ -67,6 +67,8 @@ AINTLIB's `Bounded.lean`; its proofs were not used.
 * `TauCeti.Huber.IsBounded.image`: a morphism continuous at zero which is open at zero preserves
   boundedness, and `TauCeti.Huber.isBounded_image_ringEquiv_iff` transports boundedness along a
   topological ring isomorphism.
+* `TauCeti.Huber.IsBounded.of_image_of_isInducing`: a set whose image under an inducing morphism is
+  bounded is bounded.
 * `TauCeti.Huber.isBounded_prod_iff`: a subset of a product of two topological rings, or more
   generally monoids with zero, is bounded exactly when both of its projections are.
 * `TauCeti.Huber.IsBounded.smul`: a bounded set of scalars times a bounded subset of a module is
@@ -357,21 +359,28 @@ theorem IsBounded.image_of_isOpenMap {F : Type*} [FunLike F M N] [ZeroHomClass F
     (hS : IsBounded S) : IsBounded (f '' S) :=
   hS.image hf fun _ hV ↦ map_zero f ▸ hf₀.image_mem_nhds hV
 
+/-- **An inducing morphism reflects boundedness**: a set with bounded image is bounded. -/
+theorem IsBounded.of_image_of_isInducing {F : Type*} [FunLike F M N] [ZeroHomClass F M N]
+    [MulHomClass F M N] {f : F} (hf : Topology.IsInducing f) {S : Set M}
+    (hS : IsBounded (f '' S)) : IsBounded S := by
+  intro U hU
+  rw [hf.nhds_eq_comap, map_zero] at hU
+  obtain ⟨W, hW, hWU⟩ := Filter.mem_comap.mp hU
+  obtain ⟨V, hV, hVW⟩ := hS W hW
+  refine ⟨f ⁻¹' V, hf.continuous.continuousAt.preimage_mem_nhds (by rwa [map_zero]), ?_⟩
+  rintro _ ⟨x, hx, y, hy, rfl⟩
+  refine hWU ?_
+  rw [Set.mem_preimage, map_mul]
+  exact hVW (Set.mul_mem_mul hx (Set.mem_image_of_mem f hy))
+
 end Image
 
 /-- The inverse image of a bounded set under a subring inclusion is bounded for the subspace
 topology. -/
 theorem _root_.Subring.isBounded_preimage_subtype {R : Type*} [Ring R] [TopologicalSpace R]
     (S : Subring R) {s : Set R} (hs : IsBounded s) :
-    IsBounded (Subtype.val ⁻¹' s : Set S) := by
-  rw [isBounded_iff] at hs ⊢
-  intro U hU
-  rw [nhds_induced] at hU
-  obtain ⟨W, hW, hWU⟩ := Filter.mem_comap.mp hU
-  obtain ⟨V, hV, hVW⟩ := hs W hW
-  refine ⟨Subtype.val ⁻¹' V, continuous_subtypeVal.continuousAt.preimage_mem_nhds hV, ?_⟩
-  rintro _ ⟨x, hx, y, hy, rfl⟩
-  exact hWU (hVW (Set.mul_mem_mul hx hy))
+    IsBounded (Subtype.val ⁻¹' s : Set S) :=
+  .of_image_of_isInducing (f := S.subtype) .subtypeVal (hs.subset (Set.image_preimage_subset _ _))
 
 section Prod
 
@@ -481,20 +490,9 @@ theorem isBounded_image_completion_coe_of_isBounded {X : Set A}
 /-- **The converse of `isBounded_image_completion_coe_of_isBounded`.** A set whose image in `Â` is
 bounded was already bounded in `A`. -/
 theorem isBounded_of_isBounded_image_completion_coe {X : Set A}
-    (hX : IsBounded (((↑) : A → Completion A) '' X)) : IsBounded X := by
-  rw [isBounded_iff]
-  intro U hU
-  -- the completion map is inducing, so `U` contains the preimage of a neighbourhood of `0` in `Â`
-  rw [Completion.isDenseInducing_coe.toIsInducing.nhds_eq_comap, Filter.mem_comap] at hU
-  obtain ⟨U', hU', hU'U⟩ := hU
-  rw [Completion.coe_zero] at hU'
-  obtain ⟨V', hV', hV'X⟩ := isBounded_iff.mp hX U' hU'
-  refine ⟨((↑) : A → Completion A) ⁻¹' V',
-    Completion.continuous_coe A |>.continuousAt.preimage_mem_nhds hV', ?_⟩
-  rintro _ ⟨v, hv, x, hx, rfl⟩
-  exact hU'U (by
-    rw [Set.mem_preimage, Completion.coe_mul]
-    exact hV'X (Set.mul_mem_mul hv ⟨x, hx, rfl⟩))
+    (hX : IsBounded (((↑) : A → Completion A) '' X)) : IsBounded X :=
+  .of_image_of_isInducing (f := Completion.coeRingHom)
+    Completion.isDenseInducing_coe.toIsInducing hX
 
 end Completion
 

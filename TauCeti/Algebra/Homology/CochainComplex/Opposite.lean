@@ -94,13 +94,19 @@ end CochainComplex
 
 namespace CategoryTheory.Functor
 
-variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D]
-  (F : C ⥤ Dᵒᵖ) [F.Additive]
+variable {C D : Type*} [Category* C] [Category* D] [HasZeroMorphisms C] [HasZeroMorphisms D]
+  (F : C ⥤ Dᵒᵖ) [F.PreservesZeroMorphisms]
 
-/-- For an additive functor `F : C ⥤ Dᵒᵖ`, reversing the degrees of a cochain complex, applying
-`F.leftOp` to each term and reversing the degrees again is the same as applying `F` to each term. In
-degree `n` the comparison is `F` applied to the identification of the terms in degrees `- -n` and
-`n`. -/
+/-- If `F : C ⥤ Dᵒᵖ` preserves zero morphisms, then so does `F.leftOp : Cᵒᵖ ⥤ D`. -/
+instance leftOp_preservesZeroMorphisms : F.leftOp.PreservesZeroMorphisms where
+  map_zero X Y := by
+    change (F.map (0 : X ⟶ Y).unop).unop = 0
+    rw [unop_zero, F.map_zero, unop_zero]
+
+/-- For a functor `F : C ⥤ Dᵒᵖ` preserving zero morphisms, reversing the degrees of a cochain
+complex, applying `F.leftOp` to each term and reversing the degrees again is the same as applying
+`F` to each term. In degree `n` the comparison is `F` applied to the identification of the terms in
+degrees `- -n` and `n`. -/
 noncomputable def mapCochainComplexLeftOpRightOpIso :
     ((CochainComplex.opEquivalence C).functor ⋙
         F.leftOp.mapHomologicalComplex (.up ℤ)).rightOp ⋙
