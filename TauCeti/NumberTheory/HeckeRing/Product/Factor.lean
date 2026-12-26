@@ -294,7 +294,8 @@ theorem prodLaurentAlgEquiv_single_mk (hv : Function.Surjective v) (hH' : v.ker 
     Algebra.TensorProduct.map_tmul, AlgEquiv.toAlgHom_apply, AlgEquiv.toAlgHom_apply,
     AlgEquiv.refl_apply, hv', AlgEquiv.symm_apply_eq, ← LaurentPolynomial.single_eq_C_mul_T,
     AddMonoidAlgebra.toMultiplicativeAlgEquiv_single, MonoidAlgebra.tensorCommAlgEquiv_tmul,
-    MonoidAlgebra.mapAlgHom_single, map_one, MonoidAlgebra.smul_single, smul_eq_mul, _root_.mul_one, ofAdd_toAdd]
+    MonoidAlgebra.mapAlgHom_single, map_one, MonoidAlgebra.smul_single, smul_eq_mul,
+    _root_.mul_one, ofAdd_toAdd]
 
 /-- **The coefficients of the Laurent presentation**: the coefficient of `[H g H] T ^ v(g')` in the
 image of `F` is the value of `F` at `(g, g')`. -/
