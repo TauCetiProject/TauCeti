@@ -1019,6 +1019,7 @@ theorem functionFieldEquiv_germToFunctionField (a : Γ(projectiveLine R, awayι 
 /-- The identification of the function field of the projective line with `R(X)` sends the
 function `X₁ / X₀`, the function on the chart `D₊(X₀)` restricting to `X₁ / X₀`
 (`chartSectionsEquiv_symm_X`), to `X`. -/
+@[simp ←]
 theorem functionFieldEquiv_symm_X :
     (functionFieldEquiv R).symm RatFunc.X =
       (projectiveLine R).germToFunctionField _ ((chartSectionsEquiv R 0).symm X) := by
@@ -1064,13 +1065,6 @@ theorem germToFunctionField_affineCoordinate_one :
   rw [map_mul, map_one, TopCat.Presheaf.germ_res_apply,
     TopCat.Presheaf.germ_res_apply, germToFunctionField_affineCoordinate_zero] at h
   exact eq_inv_of_mul_eq_one_right h
-
-/-- The generic germ of the polynomial variable on the first chart is the coordinate. -/
-@[simp]
-theorem germToFunctionField_chartSectionsEquiv_zero_symm_X :
-    (projectiveLine R).germToFunctionField (awayι R 0 ''ᵁ ⊤)
-      ((chartSectionsEquiv R 0).symm X) = coordinateFunction R := by
-  rw [← functionFieldEquiv_symm_X_eq_coordinateFunction, functionFieldEquiv_symm_X]
 
 /-- The generic germ of the polynomial variable on the second chart is the reciprocal coordinate. -/
 @[simp]

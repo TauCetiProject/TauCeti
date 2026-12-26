@@ -89,7 +89,7 @@ theorem exists_irreducible_coordinateFunction_sub (a : K) :
   obtain ⟨t, ht, hm, he⟩ := chart_parameter K 0 a
   refine ⟨t, ht, hm, he.trans ?_⟩
   simp only [map_sub, germToFunctionField_chartSectionsEquiv_symm_C,
-    germToFunctionField_chartSectionsEquiv_zero_symm_X]
+    ← functionFieldEquiv_symm_X, functionFieldEquiv_symm_X_eq_coordinateFunction]
 
 /-- At the generic point of the section with reciprocal coordinate `a` over a domain,
 `z⁻¹ - a` is a local parameter. In particular `z⁻¹` is a parameter at infinity. -/
