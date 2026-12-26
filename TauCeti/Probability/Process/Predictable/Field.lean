@@ -20,8 +20,8 @@ import TauCeti.Probability.Process.AccumulatedEnergy
 A random field `g : ℝ≥0 → E → Ω → ℝ` on time and a space `E` is predictable for a filtration `ℱ`
 when it is measurable for the product of the predictable σ-algebra on `ℝ≥0 × Ω` with the σ-algebra
 of `E`. These are the integrands of stochastic integrals against a space-time noise. Their size on
-`(0, T] × E` is measured by the energy `∫_(0,T] ∫_E g(s, y)² ν(dy) ds`, a random variable with
-values in `[0, ∞]`.
+`(0, T] × E` is measured by the energy `∫_(0,T] ∫_E g(s, y)² ν(dy) ds`, which depends on the sample
+point and has values in `[0, ∞]`.
 
 For a predictable field and an s-finite measure `ν`, the energy is a predictable process in the
 horizon `T`, so the field may be switched off as soon as its energy exceeds a level `c`, without
@@ -195,8 +195,9 @@ namespace MeasureTheory.Measure
 
 open TauCeti
 
-/-- The **energy** `∫_(0,T] ∫_E g(s, y)² ν(dy) ds` of a random field on `(0, T] × E`, as a lower
-integral, so that it is infinite when `g` is not square integrable. -/
+/-- The **energy** `∫_(0,T] ∫_E g(s, y)² ν(dy) ds` of a random field on `(0, T] × E` at the sample
+point `ω`, as a lower integral. If the section of `g` at `ω` is measurable in time and space, the
+energy is infinite exactly when this section is not square integrable on `(0, T] × E`. -/
 noncomputable def fieldEnergy (ν : Measure E) (g : ℝ≥0 → E → Ω → ℝ) (T : ℝ≥0) (ω : Ω) : ℝ≥0∞ :=
   ∫⁻ z, ‖g z.1 z.2 ω‖ₑ ^ 2 ∂(Probability.timeMeasure T).prod ν
 
@@ -451,7 +452,7 @@ theorem tendstoInFieldEnergy_iff : TendstoInFieldEnergy P ν T f l g ↔
     ∀ ε : ℝ≥0∞, 0 < ε → Tendsto (fun i ↦ P {ω | ε ≤ ν.fieldEnergy (f i - g) T ω}) l (𝓝 0) :=
   Iff.rfl
 
-/-- A constant sequence of fields converges in energy. -/
+/-- A constant family of fields converges in energy to its value. -/
 theorem tendstoInFieldEnergy_const (g : ℝ≥0 → E → Ω → ℝ) :
     TendstoInFieldEnergy P ν T (fun _ ↦ g) l g := fun ε hε ↦ by
   simp [hε.ne', tendsto_const_nhds]
