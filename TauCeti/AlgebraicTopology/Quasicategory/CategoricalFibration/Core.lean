@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Equivalence
 public import TauCeti.AlgebraicTopology.Quasicategory.CategoricalFibration
+public import TauCeti.AlgebraicTopology.Quasicategory.InnerFibration
 public import TauCeti.AlgebraicTopology.Quasicategory.Isom
 public import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.KanComplex
+import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
 
 /-!
 # Categorical fibrations, cores and restriction of functors
@@ -154,6 +157,70 @@ instance categoricalFibration_pre_app {K L : SSet.{u}} (i : K ⟶ L) [Mono i] (E
       rw [Equiv.apply_symm_apply]
       exact (Subfunctor.range_comp_le _ _).trans (Subfunctor.range_ι _).le
     · exact (yonedaEquiv_comp H _).symm.trans (by rw [hH, Equiv.apply_symm_apply])
+
+section Pullback
+
+variable {X S X' S' : SSet.{u}} {t : X' ⟶ X} {p' : X' ⟶ S'} {p : X ⟶ S} {b : S' ⟶ S}
+  [Quasicategory S] [Quasicategory S']
+
+/-- Taking cores preserves pullbacks of quasicategories along inner fibrations. -/
+theorem core.isPullback_map (sq : IsPullback t p' p b) [InnerFibration p] :
+    IsPullback (core.map t) (core.map p') (core.map p) (core.map b) := by
+  refine IsPullback.mk' (by rw [← core.map_comp, sq.w, core.map_comp]) ?_ ?_
+  · intro T a a' h₁ h₂
+    rw [← cancel_mono X'.core.ι]
+    apply sq.hom_ext
+    · simpa using h₁ =≫ X.core.ι
+    · simpa using h₂ =≫ S'.core.ι
+  · intro T a c h
+    obtain ⟨l, hl, hl'⟩ := sq.exists_lift (a ≫ X.core.ι) (c ≫ S'.core.ι)
+      (by simpa using h =≫ S.core.ι)
+    have hr : Subcomplex.range l ≤ X'.core := by
+      have ht : Subcomplex.range (l ≫ t) ≤ X.core := by
+        rw [hl]
+        exact (Subfunctor.range_comp_le _ _).trans (Subfunctor.range_ι _).le
+      have hp : Subcomplex.range (l ≫ p') ≤ S'.core := by
+        rw [hl']
+        exact (Subfunctor.range_comp_le _ _).trans (Subfunctor.range_ι _).le
+      exact (range_le_core_iff l).2 fun s ↦ Edge.isEquivalence_of_isPullback sq _
+        ((Edge.isEquivalence_mk'_edge_iff _).1 ((range_le_core_iff _).1 ht s))
+        ((Edge.isEquivalence_mk'_edge_iff _).1 ((range_le_core_iff _).1 hp s))
+    refine ⟨Subcomplex.lift l hr, ?_, ?_⟩
+    · rw [← cancel_mono X.core.ι, Category.assoc, core.map_ι, Subcomplex.lift_ι_assoc, hl]
+    · rw [← cancel_mono S'.core.ι, Category.assoc, core.map_ι, Subcomplex.lift_ι_assoc, hl']
+
+/-- Base change of a categorical fibration along a functor between quasicategories. -/
+theorem CategoricalFibration.of_isPullback (sq : IsPullback t p' p b)
+    [CategoricalFibration p] : CategoricalFibration p' where
+  toInnerFibration := InnerFibration.of_isPullback sq
+  exists_isEquivalence_lift x _ e he := by
+    have hx : b.app _ (p'.app _ x) = p.app _ (t.app _ x) := by
+      simpa using (ConcreteCategory.congr_hom (NatTrans.congr_app sq.w _) x).symm
+    obtain ⟨_, g, hg, hge⟩ := CategoricalFibration.exists_isEquivalence_lift (p := p) (t.app _ x)
+      ((e.map b).ofEq hx rfl) ((Edge.isEquivalence_ofEq_iff _ _).2 (he.map b))
+    obtain ⟨_, f, hft, hfp⟩ := Edge.exists_map_edge_eq_of_isPullback sq g e
+      (hge.trans (Edge.ofEq_edge _ _ _))
+    exact ⟨_, f, Edge.isEquivalence_of_isPullback sq f
+      ((Edge.isEquivalence_iff_of_edge_eq hft).2 hg)
+      ((Edge.isEquivalence_iff_of_edge_eq hfp).2 he), hfp⟩
+
+end Pullback
+
+/-- On diagrams of any shape `K`, restriction along a monomorphism is still a categorical
+fibration. -/
+instance categoricalFibration_ihom_map_pre_app {A B : SSet.{u}} (i : A ⟶ B) [Mono i]
+    (X K : SSet.{u}) [Quasicategory X] :
+    CategoricalFibration ((ihom K).map ((pre i).app X)) := by
+  have h : (pre (i ▷ K)).app X ≫ (ihomCurryIso A K X).hom =
+      (ihomCurryIso B K X).hom ≫ (ihom K).map ((pre i).app X) := by
+    apply uncurry_injective
+    apply uncurry_injective
+    rw [uncurry_uncurry_comp_ihomCurryIso_hom, uncurry_pre, uncurry_natural_right,
+      uncurry_pre_app, ihomCurryIso_hom, uncurry_uncurry_ihomCurry,
+      associator_inv_naturality_left_assoc]
+  rw [← (Iso.inv_comp_eq _).mpr h]
+  have : Mono (i ▷ K) := (tensorRight K).map_mono i
+  infer_instance
 
 /-- **Extension along a monomorphism up to equivalence is enough.** Let `i : K ⟶ L` be a
 monomorphism and `g : L ⟶ E` a map to a quasicategory. If the restriction `i ≫ g` is equivalent to
