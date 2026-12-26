@@ -34,19 +34,25 @@ universe u v
 
 variable {R : Type u} [CommRing R] {ι : Type v} [Fintype ι] (x : ι → R)
 
+/-- Scaling by the missing powers intertwines the two linear forms. -/
+theorem linearCombination_pow_comp_mulLeft {S : Type*} [CommSemiring S] (y : ι → S)
+    {n m : ℕ} (h : n ≤ m) :
+    Fintype.linearCombination S (y ^ (n + 1)) ∘ₗ LinearMap.mulLeft S (y ^ (m - n)) =
+      Fintype.linearCombination S (y ^ (m + 1)) := by
+  have he : m - n + (n + 1) = m + 1 := by omega
+  ext v
+  simp only [LinearMap.comp_apply, Fintype.linearCombination_apply, LinearMap.mulLeft_apply,
+    Pi.mul_apply, Pi.pow_apply, smul_eq_mul]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [mul_comm _ (v i), mul_assoc, ← pow_add, he]
+
 /-- The strict inverse system of Koszul complexes on successive positive powers of `x`.
 The object formula is exposed so that the transition components accept exterior powers. -/
 @[expose] def powerTower : ComplexTower.{max u v} R (.down ℕ) where
   obj n := koszulComplex (Fintype.linearCombination R (x ^ (n.unop + 1)))
-  map {m n} f := map (LinearMap.mulLeft R (x ^ (m.unop - n.unop))) (by
-    have h := leOfHom f.unop
-    have he : m.unop - n.unop + (n.unop + 1) = m.unop + 1 := by omega
-    ext v
-    simp only [LinearMap.comp_apply, Fintype.linearCombination_apply, LinearMap.mulLeft_apply,
-      Pi.mul_apply, Pi.pow_apply, smul_eq_mul]
-    apply Finset.sum_congr rfl
-    intro i _
-    rw [mul_comm _ (v i), mul_assoc, ← pow_add, he])
+  map {m n} f := map (LinearMap.mulLeft R (x ^ (m.unop - n.unop)))
+    (linearCombination_pow_comp_mulLeft x (leOfHom f.unop))
   map_id n := by
     simp only [Nat.sub_self, pow_zero, LinearMap.mulLeft_one]
     exact map_id
@@ -63,13 +69,18 @@ theorem powerTower_obj (n : ℕᵒᵖ) :
     (powerTower x).obj n = koszulComplex (Fintype.linearCombination R (x ^ (n.unop + 1))) :=
   (rfl)
 
+/-- The transition chain map is induced by coordinatewise multiplication. -/
+theorem powerTower_map {m n : ℕᵒᵖ} (f : m ⟶ n) :
+    (powerTower x).map f = map (LinearMap.mulLeft R (x ^ (m.unop - n.unop)))
+      (linearCombination_pow_comp_mulLeft x (leOfHom f.unop)) :=
+  (rfl)
+
 /-- Each component is the exterior power of coordinatewise multiplication. -/
 @[simp]
 theorem powerTower_map_f {m n : ℕᵒᵖ} (f : m ⟶ n) (k : ℕ) :
     ((powerTower x).map f).f k =
       ModuleCat.ofHom (exteriorPower.map k (LinearMap.mulLeft R (x ^ (m.unop - n.unop)))) := by
-  dsimp only [powerTower]
-  rw [map_f]
+  rw [powerTower_map, map_f]
 
 /-- The transitions fix scalars. -/
 @[simp↓]
@@ -82,14 +93,23 @@ theorem powerTower_map_f_zero {m n : ℕᵒᵖ} (f : m ⟶ n) :
   exact (exteriorPower.zeroEquiv R (ι → R)).injective
     (LinearMap.congr_fun (exteriorPower.zeroEquiv_naturality _) z)
 
+/-- From level `m` to level `n`, each generator is scaled by the corresponding
+`(m - n)`-th power. -/
+@[simp↓]
+theorem oneEquiv_powerTower_transitionOfLE {n m : ℕ} (h : n ≤ m) (z : ⋀[R]^1 (ι → R)) :
+    exteriorPower.oneEquiv R (ι → R) (((powerTower x).term 1).transitionOfLE h z) =
+      x ^ (m - n) * exteriorPower.oneEquiv R (ι → R) z := by
+  rw [ModuleTower.transitionOfLE_def, Functor.comp_map, eval_map, powerTower_map_f]
+  exact LinearMap.congr_fun
+    (exteriorPower.oneEquiv_naturality (LinearMap.mulLeft R (x ^ (m - n)))) z
+
 /-- The generators at level `n+1` map to `xᵢ eᵢ` at level `n`. -/
 @[simp↓]
 theorem oneEquiv_powerTower_transition (n : ℕ) (z : ⋀[R]^1 (ι → R)) :
     exteriorPower.oneEquiv R (ι → R) (((powerTower x).term 1).transition n z) =
       x * exteriorPower.oneEquiv R (ι → R) z := by
-  rw [ModuleTower.transition_def, Functor.comp_map, eval_map, powerTower_map_f]
-  simp only [show n.succ - n = 1 by omega, pow_one]
-  exact LinearMap.congr_fun (exteriorPower.oneEquiv_naturality (LinearMap.mulLeft R x)) z
+  rw [← ModuleTower.transitionOfLE_succ, oneEquiv_powerTower_transitionOfLE,
+    show n.succ - n = 1 by omega, pow_one]
 
 /-- The Koszul power tower in nonpositive cohomological degrees. -/
 abbrev cochainPowerTower : ComplexTower.{max u v} R (.up ℤ) :=
@@ -114,9 +134,7 @@ theorem cochainPowerTowerHomologyIso_inv_app (k : ℕ) (n : ℕᵒᵖ) :
     (cochainPowerTowerHomologyIso x k).inv.app n =
       (((powerTower x).obj n).extendHomologyIso embeddingDownNat
         (j := k) (j' := -(k : ℤ)) (by simp)).inv := by
-  apply (cancel_mono (((powerTower x).obj n).extendHomologyIso embeddingDownNat
-    (j := k) (j' := -(k : ℤ)) (by simp)).hom).mp
-  rw [Iso.inv_hom_id, ← cochainPowerTowerHomologyIso_hom_app, Iso.inv_hom_id_app]
+  simp [cochainPowerTowerHomologyIso]
 
 -- Match both transition formulas before simplification rewrites the tower objects.
 /-- On zeroth homology the transition from `m` to `n` is reduction modulo the
@@ -131,7 +149,7 @@ theorem homologyZeroEquivSpan_powerTower_transitionOfLE {n m : ℕ} (h : n ≤ m
           (Ideal.subset_span (s := Set.range (x ^ (n + 1))) ⟨i, rfl⟩)))
         (homologyZeroEquivSpan (x ^ (m + 1)) z) := by
   rw [ModuleTower.transitionOfLE_def, Functor.comp_map, homologyFunctor_map]
-  dsimp only [powerTower]
+  rw [powerTower_map]
   apply homologyZeroEquivSpan_homologyMap_map
 
 /-- A single step on zeroth homology reduces modulo the preceding powers. -/
