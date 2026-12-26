@@ -43,14 +43,8 @@ theorem coeffIdeal_mono (h : I ≤ J) : coeffIdeal (Γ := Γ) I ≤ coeffIdeal J
 
 @[simp] theorem single_mem_coeffIdeal_iff {x : R} {i : Γ} :
     single i x ∈ coeffIdeal I ↔ x ∈ I := by
-  constructor
-  · intro h
-    simpa using mem_coeffIdeal_iff.mp h i
-  intro h
-  refine mem_coeffIdeal_iff.mpr fun k ↦ ?_
-  by_cases hk : k = i
-  · simpa [hk] using h
-  simp [hk]
+  rw [coeffIdeal, RingHom.mem_ker, mapRingHom_single, single_eq_zero_iff,
+    Ideal.Quotient.eq_zero_iff_mem]
 
 @[simp] theorem coeffIdeal_top : coeffIdeal (Γ := Γ) (⊤ : Ideal R) = ⊤ :=
   top_unique fun _ _ ↦ mem_coeffIdeal_iff.mpr fun _ ↦ Submodule.mem_top

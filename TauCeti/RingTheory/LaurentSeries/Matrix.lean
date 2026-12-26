@@ -165,12 +165,7 @@ theorem CoeffsIn.map_C_matrixConstantCoeff (h : CoeffsIn I E) :
   simp [CoeffsIn, coeffIdeal_top]
 
 @[simp] theorem coeffsIn_bot_iff : CoeffsIn ⊥ E ↔ E = 0 := by
-  constructor
-  · intro h
-    ext i j k
-    simpa using coeffsIn_iff.mp h i j k
-  · rintro rfl
-    exact CoeffsIn.zero
+  simp only [CoeffsIn, coeffIdeal_bot, Ideal.mem_bot, ← Matrix.ext_iff, Matrix.zero_apply]
 
 /-- Two matrices with coefficients in a square-zero ideal multiply to zero. -/
 theorem CoeffsIn.mul_eq_zero [Fintype n]
