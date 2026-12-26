@@ -70,8 +70,9 @@ In the namespace `TauCeti.SymplecticForm`:
 * `isClosed_range_floerConformalSobolevOperator_preglueComposition`: the linearized operator along
   the pre-glued composition has closed range on `W^{1,2}`.
 
-The target is a symplectic vector space. The surjectivity of `D_{w_R}` for long necks and the
-bound on its right inverses that is uniform in `R` are not treated here.
+The target is a symplectic vector space. The surjectivity of `D_{w_R}` for long necks, with right
+inverses bounded uniformly in `R`, is proved for regular pieces in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Linearization`.
 
 ## References
 
