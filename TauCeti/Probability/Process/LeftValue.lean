@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.HittingTime
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.WithTop
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.Order.LeftRightLim
 import TauCeti.Basic.ENNReal.Real
+import TauCeti.Order.Filter.AtTopBot.CompleteLattice
+import TauCeti.Topology.Order.LeftRight
 
 /-!
 # The left value of a process at a random time
@@ -48,6 +52,8 @@ also takes the value `0` of the empty suprema at the times `s ≥ t` into accoun
   predecessor.
 * `TauCeti.leftValue_hittingAfter_Ici_le`: the left value of `A` at the hitting time of `[c, ∞]` by
   a process dominating `A ∨ 0` is at most `c`.
+* `TauCeti.measurable_leftValue`: if `A` has measurable values and right-continuous paths and `τ` is
+  measurable, then `ω ↦ A_{τ-}(ω)` is measurable.
 * `TauCeti.le_add_iSup_jump_of_le_hittingAfter`: up to and including the hitting time of `[c, ∞]`, a
   path is at most `c` plus its largest jump.
 * `Monotone.ofReal_sub_iSup_ofReal_le`: the jump of the positive part of a nondecreasing real path
@@ -64,6 +70,9 @@ The definition of `leftValue` and the statements of `le_leftValue`, `leftValue_l
 (https://github.com/RemyDegenne/brownian-motion, commit `3d15729500be9c7306cd6afa050b24e05d0d98f5`,
 Apache 2.0, Copyright (c) 2026 Rémy Degenne): file `BrownianMotion/Integral/ControlProcess.lean`
 by Rémy Degenne. Here `leftValue_mono` only compares the processes before `τ`.
+The statement of `measurable_leftValue` is adapted from the file
+`BrownianMotion/Integral/ControlMeasure.lean` by Rémy Degenne at the same commit, where `τ` is a
+stopping time; the proof is different.
 -/
 
 public section
@@ -184,5 +193,52 @@ theorem le_add_iSup_jump_of_le_hittingAfter {a : ι → ℝ≥0∞} {c : ℝ≥0
       add_le_add (iSup₂_le hlt) (le_iSup₂_of_le u huT le_rfl)
 
 end HittingTime
+
+section Measurability
+
+variable {ι Ω : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
+  [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {A : ι → Ω → ℝ} {τ : Ω → WithTop ι}
+
+/-- If `A` has measurable values and right-continuous paths, its left value at a measurable random
+time, for instance at a stopping time, is measurable. -/
+@[fun_prop]
+theorem measurable_leftValue (hA : ∀ t, Measurable (A t))
+    (hA_rc : ∀ ω, IsRightContinuous (A · ω)) (hτ : Measurable τ) :
+    Measurable (leftValue A τ) := by
+  cases isEmpty_or_nonempty ι
+  · simp [funext fun ω ↦ leftValue_def (A := A) (τ := τ) (ω := ω)]
+  -- `Y` is `A ∨ 0` strictly before `τ` and `0` from `τ` on, a right-continuous process
+  let Y (t : ι) (ω : Ω) : ℝ≥0∞ :=
+    {ω | (t : WithTop ι) < τ ω}.indicator (fun ω ↦ ENNReal.ofReal (A t ω)) ω
+  have hY (t : ι) : Measurable (Y t) :=
+    (hA t).ennreal_ofReal.indicator (measurableSet_lt measurable_const hτ)
+  have hY_rc (ω : Ω) (t : ι) : ContinuousWithinAt (Y · ω) (Ioi t) t := by
+    rcases lt_or_ge (t : WithTop ι) (τ ω) with ht | ht
+    · refine (ENNReal.continuous_ofReal.continuousAt.comp_continuousWithinAt
+        (hA_rc ω t)).congr_of_eventuallyEq ?_ (by simp [Y, ht])
+      filter_upwards [mem_nhdsWithin_of_mem_nhds
+        (WithTop.continuous_coe.continuousAt.preimage_mem_nhds (Iio_mem_nhds ht))] with s hs
+      exact indicator_of_mem (s := {ω | (s : WithTop ι) < τ ω}) hs _
+    · have h_zero {s : ι} (hs : t ≤ s) : Y s ω = 0 :=
+        indicator_of_notMem (s := {ω | (s : WithTop ι) < τ ω})
+          (not_lt.2 (ht.trans (WithTop.coe_le_coe.2 hs))) _
+      exact continuousWithinAt_const.congr (fun s hs ↦ h_zero (le_of_lt hs)) (h_zero le_rfl)
+  -- the supremum of `Y` is a countable supremum of running suprema, and each of them is a supremum
+  -- over a countable set
+  obtain ⟨u, -, -, hu⟩ := exists_seq_iSup_eq_iSup_biSup_le Y
+  choose S hS_count _ hS using fun n ↦
+    TopologicalSpace.exists_countable_subset_Iic_biSup_eq (α := ℝ≥0∞) (u n)
+  have h_eq : leftValue A τ = fun ω ↦ ⨆ n, ⨆ s ∈ S n, Y s ω := by
+    ext ω
+    have h_iSup : leftValue A τ ω = ⨆ t, Y t ω := by
+      rw [leftValue_def]
+      refine iSup_congr fun t ↦ ?_
+      by_cases ht : (t : WithTop ι) < τ ω <;> simp [Y, ht]
+    simp_rw [hS _ fun t _ ↦ hY_rc ω t]
+    simpa only [h_iSup, iSup_apply] using congrFun hu ω
+  rw [h_eq]
+  exact .iSup fun n ↦ .biSup _ (hS_count n) fun s _ ↦ hY s
+
+end Measurability
 
 end TauCeti
