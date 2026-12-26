@@ -32,6 +32,9 @@ uniquely determined by the compressions `(T ∘L π a).compression X`
 For an algebraic endomorphism `U` and a subspace `Z` with an orthogonal projection,
 `Submodule.orthogonalCompression Z U` is the restriction of `U` followed by projection onto `Z`.
 
+Orthogonal compression on a complemented subspace does not increase the operator norm
+(`Submodule.norm_orthogonalCompression_le`).
+
 Compressions model operators on a trial subspace in the Rayleigh–Ritz procedure, and compress
 representations to invariant subspaces.
 -/
@@ -212,6 +215,15 @@ theorem hasEigenvalue_of_hasEigenvalue_compression_orthogonal_span_singleton {A 
 end ContinuousLinearMap
 
 namespace Submodule
+
+/-- Restricting an operator to a subspace and projecting its values onto that subspace
+does not increase its operator norm. -/
+theorem norm_orthogonalCompression_le {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommGroup V]
+    [InnerProductSpace 𝕜 V] (Z : Submodule 𝕜 V) [Z.HasOrthogonalProjection] (A : V →L[𝕜] V) :
+    ‖Z.orthogonalProjectionOnto ∘L A ∘L Z.subtypeL‖ ≤ ‖A‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun z ↦ ?_
+  change ‖Z.orthogonalProjectionOnto (A (z : V))‖ ≤ ‖A‖ * ‖z‖
+  exact (Z.norm_orthogonalProjectionOnto_apply_le (A (z : V))).trans (A.le_opNorm (z : V))
 
 /-- Compression of an ambient operator to `Z` by orthogonal projection. -/
 def orthogonalCompression {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
