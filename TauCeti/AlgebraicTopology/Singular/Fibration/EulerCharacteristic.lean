@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.FiniteCWTyp
 public import TauCeti.AlgebraicTopology.Singular.Fibration.AttachedToBase
 
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.AlgebraicTopology.Singular.Contractible
 import TauCeti.AlgebraicTopology.Singular.Fibration.SerreLocalSystem
 import TauCeti.AlgebraicTopology.Singular.Fibration.Skeleton
 import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Finrank
@@ -42,9 +43,9 @@ sum here, so the count over `C` is a sum over the cells. A base of finite CW typ
 finite CW complex by pulling `p` back along a homotopy equivalence, which changes neither the fibres
 nor the homology of the total space.
 
-The statements in terms of the homology of the fibres hold with coefficients in a noetherian ring
-with the rank–nullity property, such as a division ring or a principal ideal domain, and ranks in
-place of dimensions. Those in terms of the Euler characteristic of a fibre are over a division ring.
+The alternating sums of ranks can be computed over any Noetherian ring
+with the rank–nullity property, such as a division ring or a principal ideal domain, including when
+the fibre has finite CW type.
 
 ## Main results
 
@@ -305,9 +306,8 @@ theorem finsum_finrank_singularHomology_preimageComplexBasePair [IsNoetherianRin
       (fun n _ i ↦ finite_singularHomology_preimageSkeletonPair hp n i fun j q _ ↦ hfin n j q)
       (hM (M + 1) M.le_succ).1
     _ = _ := Finset.sum_congr rfl hstage
-    _ = _ := (finsum_eq_sum_of_support_subset _ fun n hn ↦ by
-      contrapose hn
-      have := hN n (by simp at hn; lia)
+    _ = _ := (finsum_eq_sum_range_of_forall_eq_zero (K := N + 1) fun n hn ↦ by
+      have := hN n (by lia)
       simp [finsum_of_isEmpty]).symm
 
 end CWComplex
@@ -459,16 +459,37 @@ theorem finsum_finrank_singularHomology_of_mem_serreFibrations_of_pathConnectedS
     (fun b' ↦ hzero.mono fun q hq ↦ hq.of_iso (e b' q))
     fun b' ↦ finsum_congr fun q ↦ by rw [(e b' q).toLinearEquiv.finrank_eq]
 
+omit hp in
+/-- Apply the fibration formula to the identity, whose fibres have Euler characteristic one. -/
+private theorem eulerChar_eq_finsum_rank (X : Type u) [TopologicalSpace X] [FiniteCWType X]
+    (k : Type u) [Ring k] [IsNoetherianRing k] [HasRankNullity.{u} k] :
+    eulerChar X = ∑ᶠ q : ℕ, (-1 : ℤ) ^ q * finrank k
+      (((singularHomologyFunctor (ModuleCat.{u} k) q).obj (ModuleCat.of k k)).obj
+        (_root_.TopCat.of X)) := by
+  let B := _root_.TopCat.of X
+  have (b : B) : Unique (_root_.TopCat.Hom.fiber (𝟙 B) b) :=
+    ⟨⟨⟨b, rfl⟩⟩, fun x ↦ Subtype.ext x.property⟩
+  symm
+  rw [← mul_one (eulerChar X)]
+  refine finsum_finrank_singularHomology_of_mem_serreFibrations (k := k)
+    (MorphismProperty.id_mem _ B) (fun b q ↦ by infer_instance) (fun b ↦ ?_) (fun b ↦ ?_)
+  · filter_upwards [Filter.eventually_gt_atTop 0] with q hq
+    exact isZero_singularHomologyFunctor_of_contractibleSpace _ _ hq.ne'
+  · rw [finsum_eq_single _ 0 (fun q hq ↦ by simp [hq])]
+    simp
+
 /-- **The Euler characteristic of a Serre fibration with a fibre of finite CW type.** Let
 `p : E ⟶ B` be a Serre fibration over a path-connected base of finite CW type, and let the fibre
-over some point `b` have finite CW type. The alternating sum of the dimensions of the homology of
-`E` over any division ring is the product of the Euler characteristics of `B` and of that fibre. -/
+over some point `b` have finite CW type. The alternating sum of the ranks of the homology of
+`E` over a Noetherian ring with rank–nullity is the product of the Euler characteristics of
+`B` and of that fibre. -/
 theorem finsum_finrank_singularHomology_of_mem_serreFibrations_of_finiteCWType_fiber
-    [PathConnectedSpace B] (b : B) [FiniteCWType (p.fiber b)] (k : Type u) [DivisionRing k] :
+    [PathConnectedSpace B] (b : B) [FiniteCWType (p.fiber b)] (k : Type u) [Ring k]
+    [IsNoetherianRing k] [HasRankNullity.{u} k] :
     ∑ᶠ i : ℕ, (-1 : ℤ) ^ i * finrank k
         (((singularHomologyFunctor (ModuleCat.{u} k) i).obj (ModuleCat.of k k)).obj E) =
       eulerChar B * eulerChar (p.fiber b) := by
-  rw [eulerChar_eq_finsum_finrank_singularHomology (p.fiber b) k]
+  rw [eulerChar_eq_finsum_rank (p.fiber b) k]
   exact finsum_finrank_singularHomology_of_mem_serreFibrations_of_pathConnectedSpace hp b
     (finite_singularHomology_of_finiteCWType (p.fiber b) (ModuleCat.of k k))
     (eventually_isZero_singularHomology_of_finiteCWType (p.fiber b) (ModuleCat.of k k))
@@ -527,10 +548,12 @@ theorem eventually_isZero_singularHomology_fiberBundle (k : Type u) [Ring k] :
         fun q hq ↦ hq.of_iso (singularHomologyFiberBundleFiberIso E k b q)
 
 /-- **Multiplicativity of the Euler characteristic for fibre bundles.** For a fibre bundle with base
-`B` and fibre `F` of finite CW type, the alternating sum of the dimensions of the singular homology
-of the total space over any division ring is `χ(B) · χ(F)`. Nothing is assumed on the monodromy, and
+`B` and fibre `F` of finite CW type, the alternating sum of the ranks of the singular homology
+of the total space over a Noetherian ring with rank–nullity is `χ(B) · χ(F)`. The monodromy is
+arbitrary, and
 the total space is not assumed to have finite CW type. -/
-theorem finsum_finrank_singularHomology_fiberBundle (k : Type u) [DivisionRing k] :
+theorem finsum_finrank_singularHomology_fiberBundle (k : Type u) [Ring k]
+    [IsNoetherianRing k] [HasRankNullity.{u} k] :
     ∑ᶠ i : ℕ, (-1 : ℤ) ^ i * finrank k
         (((singularHomologyFunctor (ModuleCat.{u} k) i).obj (ModuleCat.of k k)).obj
           (TopCat.of (TotalSpace F E))) =
@@ -543,7 +566,7 @@ theorem finsum_finrank_singularHomology_fiberBundle (k : Type u) [DivisionRing k
     (fun b ↦ (eventually_isZero_singularHomology_of_finiteCWType F (ModuleCat.of k k)).mono
       fun q hq ↦ hq.of_iso (singularHomologyFiberBundleFiberIso E k b q))
     fun b ↦ by
-      rw [eulerChar_eq_finsum_finrank_singularHomology F k]
+      rw [TopCat.eulerChar_eq_finsum_rank F k]
       exact finsum_congr fun q ↦ by
         rw [(singularHomologyFiberBundleFiberIso E k b q).toLinearEquiv.finrank_eq]
 
