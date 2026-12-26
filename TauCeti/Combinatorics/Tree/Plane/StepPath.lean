@@ -56,10 +56,10 @@ theorem TauCeti.CadlagUnit.vervaat_unitStepPath_lukasiewiczPath {w : List ℕ}
     (List.vervaatIndex_eq_iff (List.length_pos_iff.1 (Nat.zero_lt_of_lt hw))).1 rfl
   have h := vervaat_unitStepPath_sum_take (x := w.map fun a : ℕ ↦ (a : ℝ) - 1)
     (i := w.vervaatIndex) hB (fun j hj ↦ ?_) fun j hij hj ↦ ?_
-  · simpa only [← List.map_rotate, ← List.cast_lukasiewiczPath, List.length_map] using h
-  · simpa only [← List.cast_lukasiewiczPath, Int.cast_lt] using
+  · simpa only [← List.map_rotate, ← List.intCast_lukasiewiczPath, List.length_map] using h
+  · simpa only [← List.intCast_lukasiewiczPath, Int.cast_lt] using
       List.lukasiewiczPath_vervaatIndex_lt hw hj
-  · simpa only [← List.cast_lukasiewiczPath, Int.cast_le] using hle j hij (by simpa using hj)
+  · simpa only [← List.intCast_lukasiewiczPath, Int.cast_le] using hle j hij (by simpa using hj)
 
 /-- **Łukasiewicz step paths of rotated words in the limit.** Let `w i` be random words whose
 letters almost surely add up to less than their length, and let `B i ≥ 0` be scales. If the step

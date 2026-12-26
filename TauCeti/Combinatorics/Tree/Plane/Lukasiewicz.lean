@@ -229,7 +229,7 @@ theorem lukasiewiczPath_def (w : List ℕ) (j : ℕ) :
 
 /-- Cast to an additive group with one, for instance a ring, the Łukasiewicz path at time `j` is the
 sum of the first `j` terms of the list of increments `k_i - 1`. -/
-theorem cast_lukasiewiczPath {R : Type*} [AddGroupWithOne R] (w : List ℕ) (j : ℕ) :
+theorem intCast_lukasiewiczPath {R : Type*} [AddGroupWithOne R] (w : List ℕ) (j : ℕ) :
     (w.lukasiewiczPath j : R) = ((w.map fun k : ℕ ↦ (k : R) - 1).take j).sum := by
   simp [lukasiewiczPath_def, Int.cast_list_sum, map_take, Function.comp_def]
 
