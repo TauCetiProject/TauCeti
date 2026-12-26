@@ -295,16 +295,18 @@ theorem IsRealAnalytic.exists_abs_pow_four_mul_norm_modeCoeff_apply_le
 private theorem IsRealAnalytic.hasSumUniformlyOn_of_quadratic_modeCoeff_bound
     {F : ℍ → ι → ℂ} (hF : IsRealAnalytic F) {w : ℝ} (hw : 0 < w)
     {A : Matrix ι ι ℂ} (hcov : IsParabolicCovariant w A F) {a b c d : ℝ} (ha : 0 < a)
-    {f : ℤ → ℝ × ℝ → ι → ℂ} {g : ℝ × ℝ → ι → ℂ} {K : ℝ} (hK : 0 ≤ K)
+    {f : ℤ → ℝ × ℝ → ι → ℂ} {g : ℝ × ℝ → ι → ℂ} {K : ℝ}
     (hbound : ∀ n : ℤ, n ≠ 0 → ∀ p ∈ Icc c d ×ˢ Icc a b,
       ‖f n p‖ ≤ K * |(n : ℝ)| ^ 2 * ‖modeCoeff w (modeMatrix w A n) F p.2‖)
     (hsum : ∀ p ∈ Icc c d ×ˢ Icc a b, HasSum (fun n ↦ f n p) (g p)) :
     HasSumUniformlyOn f g (Icc c d ×ˢ Icc a b) := by
   obtain ⟨C, hC0, hC⟩ := hF.exists_abs_pow_four_mul_norm_modeCoeff_apply_le hw hcov ha
-  let q : ℤ → ℝ := fun n ↦ K * C / (n : ℝ) ^ 2
+  let K' := max K 0
+  have hK : 0 ≤ K' := le_max_right _ _
+  let q : ℤ → ℝ := fun n ↦ K' * C / (n : ℝ) ^ 2
   have hq : Summable q := by
     simpa [q, div_eq_mul_inv] using
-      (Real.summable_one_div_int_pow.mpr one_lt_two).mul_left (K * C)
+      (Real.summable_one_div_int_pow.mpr one_lt_two).mul_left (K' * C)
   refine (HasSumUniformlyOn.of_norm_le_summable_eventually hq ?_).congr_right
     (fun p hp ↦ (hsum p hp).tsum_eq)
   filter_upwards [Filter.eventually_cofinite_ne 0] with n hn
@@ -314,7 +316,10 @@ private theorem IsRealAnalytic.hasSumUniformlyOn_of_quadratic_modeCoeff_bound
   calc
     ‖f n p‖ ≤ K * |(n : ℝ)| ^ 2 * ‖modeCoeff w (modeMatrix w A n) F p.2‖ :=
       hbound n hn p hp
-    _ ≤ K * |(n : ℝ)| ^ 2 * (C / |(n : ℝ)| ^ 4) := by gcongr
+    _ ≤ K' * |(n : ℝ)| ^ 2 * ‖modeCoeff w (modeMatrix w A n) F p.2‖ := by
+      gcongr
+      exact le_max_left K 0
+    _ ≤ K' * |(n : ℝ)| ^ 2 * (C / |(n : ℝ)| ^ 4) := by gcongr
     _ = q n := by
       simp only [q, pow_abs, abs_of_nonneg (sq_nonneg (n : ℝ)),
         abs_of_nonneg (by positivity : 0 ≤ (n : ℝ) ^ 4)]
@@ -333,14 +338,14 @@ theorem IsRealAnalytic.hasSumUniformlyOn_fourier_smul_modeCoeff_of_Icc
       (fun p ↦ gaugeIntegrand (modeMatrix w A 0) F p.2 p.1)
       (Icc c d ×ˢ Icc a b) := by
   apply hF.hasSumUniformlyOn_of_quadratic_modeCoeff_bound hw hcov ha
-    (K := 1) (by positivity)
+    (K := 1)
   · intro n hn p _hp
     have hn1 : (1 : ℝ) ≤ |(n : ℝ)| := by exact_mod_cast Int.one_le_abs hn
     have ht : |(n : ℝ)| ≤ |(n : ℝ)| ^ 2 := by
       simpa [pow_two] using le_mul_of_one_le_right (abs_nonneg (n : ℝ)) hn1
     rw [norm_smul]
     simp only [AddCircle.fourier_apply, Circle.norm_coe, one_mul]
-    exact le_mul_of_one_le_left (norm_nonneg _) (hn1.trans ht)
+    simpa only [one_mul] using le_mul_of_one_le_left (norm_nonneg _) (hn1.trans ht)
   · intro p hp
     exact hF.hasSum_fourier_smul_modeCoeff hw hcov (ha.trans_le hp.2.1) p.1
 
@@ -356,7 +361,7 @@ theorem IsRealAnalytic.hasSumUniformlyOn_fourier_smul_frequency_modeCoeff_of_Icc
       (fun p ↦ gaugeHorizontalDerivative (modeMatrix w A 0) F p.2 p.1)
       (Icc c d ×ˢ Icc a b) := by
   apply hF.hasSumUniformlyOn_of_quadratic_modeCoeff_bound hw hcov ha
-    (K := 2 * Real.pi / w) (by positivity)
+    (K := 2 * Real.pi / w)
   · intro n hn p _hp
     have hn1 : (1 : ℝ) ≤ |(n : ℝ)| := by exact_mod_cast Int.one_le_abs hn
     have ht : |(n : ℝ)| ≤ |(n : ℝ)| ^ 2 := by
@@ -380,7 +385,7 @@ theorem IsRealAnalytic.hasSumUniformlyOn_fourier_smul_frequency_sq_modeCoeff_of_
       (fun p ↦ gaugeHorizontalSecondDerivative (modeMatrix w A 0) F p.2 p.1)
       (Icc c d ×ˢ Icc a b) := by
   apply hF.hasSumUniformlyOn_of_quadratic_modeCoeff_bound hw hcov ha
-    (K := (2 * Real.pi / w) ^ 2) (by positivity)
+    (K := (2 * Real.pi / w) ^ 2)
   · intro n hn p _hp
     rw [norm_smul, norm_smul, norm_pow, TauCeti.norm_two_pi_I_mul_intCast_div hw n]
     simp only [AddCircle.fourier_apply, Circle.norm_coe, one_mul]

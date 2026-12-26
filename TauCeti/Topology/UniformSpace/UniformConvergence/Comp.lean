@@ -247,7 +247,7 @@ theorem IsCompact.tendstoUniformlyOn_of_eventually_eq_comp_prodMk [UniformSpace 
 /-- Applying a jointly continuous family of linear maps to a uniformly convergent series
 preserves uniform convergence on a compact set where the limit is continuous. -/
 theorem HasSumUniformlyOn.clm_apply_of_isCompact {𝕜 E H : Type*}
-    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     [NormedAddCommGroup H] [NormedSpace 𝕜 H] [UniformSpace α]
     {u : ι → α → E} {v : α → E} {L : α → E →L[𝕜] H}
     (h : HasSumUniformlyOn u v s) (hs : IsCompact s)
@@ -258,8 +258,8 @@ theorem HasSumUniformlyOn.clm_apply_of_isCompact {𝕜 E H : Type*}
     hs.tendstoUniformlyOn_comp_prodMk_of_continuous hL hv h.tendstoUniformlyOn
 
 /-- Two uniformly convergent series indexed by the same type converge jointly on the same set. -/
-theorem HasSumUniformlyOn.prodMk_same {E H : Type*} [NormedAddCommGroup E]
-    [NormedAddCommGroup H] {u : ι → α → E} {v : α → E}
+theorem HasSumUniformlyOn.prodMk_same {E H : Type*} [AddCommMonoid E] [UniformSpace E]
+    [AddCommMonoid H] [UniformSpace H] {u : ι → α → E} {v : α → E}
     {u' : ι → α → H} {v' : α → H} (h : HasSumUniformlyOn u v s)
     (h' : HasSumUniformlyOn u' v' s) :
     HasSumUniformlyOn (fun n x ↦ (u n x, u' n x)) (fun x ↦ (v x, v' x)) s := by

@@ -58,7 +58,8 @@ private theorem IsRealAnalytic.hasDerivAt_directionalDerivative_path {F : ℍ �
     HasDerivAt (fun s ↦ fderiv ℝ (F ∘ UpperHalfPlane.ofComplex) (γ s) v)
       (fderiv ℝ (fun z ↦ fderiv ℝ (F ∘ UpperHalfPlane.ofComplex) z v) (γ t) v) t := by
   have hz : γ t ∈ UpperHalfPlane.upperHalfPlaneSet := hpos
-  have hcont := (isRealAnalytic_iff.mp hF).contDiffOn_of_completeSpace.contDiffAt
+  have hcont : ContDiffAt ℝ ∞ (F ∘ UpperHalfPlane.ofComplex) (γ t) :=
+    (isRealAnalytic_iff.mp hF).contDiffOn_of_completeSpace.contDiffAt
     (UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hz)
   exact (((hcont.fderiv_right (m := 1) (by norm_num)).clm_apply
     (contDiffAt_const : ContDiffAt ℝ 1 (fun _ : ℂ ↦ v) (γ t))).differentiableAt
@@ -133,7 +134,10 @@ theorem IsRealAnalytic.hasDerivAt_horizontalDerivative {F : ℍ → ι → ℂ}
     HasDerivAt (horizontalDerivative F y) (horizontalSecondDerivative F y x) x := by
   have hinner : HasDerivAt (fun t : ℝ ↦ (t : ℂ) + (y : ℂ) * I) 1 x := by
     simpa using Complex.ofRealCLM.hasDerivAt.const_add ((y : ℂ) * I)
-  simpa only [horizontalDerivative_def, horizontalSecondDerivative_def] using
+  rw [show horizontalDerivative F y = fun t ↦
+      fderiv ℝ (F ∘ UpperHalfPlane.ofComplex) ((t : ℂ) + (y : ℂ) * I) 1 by
+    exact funext (horizontalDerivative_def F y)]
+  simpa only [horizontalSecondDerivative_def] using
     hF.hasDerivAt_directionalDerivative_path hinner (by simpa using hy)
 
 /-- The native vertical derivative of the sampled actual function. -/
@@ -180,7 +184,10 @@ theorem IsRealAnalytic.hasDerivAt_verticalDerivative {F : ℍ → ι → ℂ}
     HasDerivAt (verticalDerivative F x) (verticalSecondDerivative F x y) y := by
   have hinner : HasDerivAt (fun t : ℝ ↦ (x : ℂ) + (t : ℂ) * I) I y := by
     simpa using (Complex.ofRealCLM.hasDerivAt.mul_const I).const_add (x : ℂ)
-  simpa only [verticalDerivative_def, verticalSecondDerivative_def] using
+  rw [show verticalDerivative F x = fun t ↦
+      fderiv ℝ (F ∘ UpperHalfPlane.ofComplex) ((x : ℂ) + (t : ℂ) * I) I by
+    exact funext (verticalDerivative_def F x)]
+  simpa only [verticalSecondDerivative_def] using
     hF.hasDerivAt_directionalDerivative_path hinner (by simpa using hy)
 
 /-- The native weight-Laplacian equation in horizontal and vertical directional derivatives.
@@ -547,10 +554,11 @@ theorem hasDerivAt_modeVelocity_apply (B : Matrix ι ι ℂ) (i j : ι) (x : ℝ
     HasDerivAt (fun t : ℝ ↦ modeVelocity B t i j) (modeAcceleration B x i j) x := by
   have h := ((hasDerivAt_gaugeKernel_velocity_apply B i j (-x)).scomp x
     ((hasDerivAt_id x).neg)).neg
-  have hfun : (fun t : ℝ ↦
-      -((-2 * (Real.pi : ℂ) * I) * (gaugeKernel B (-t) * B) i j)) =
+  have hfun : -(fun t : ℝ ↦
+      (-2 * (Real.pi : ℂ) * I) * (gaugeKernel B (-t) * B) i j) =
       (fun t ↦ modeVelocity B t i j) := by
     funext t
+    simp only [Pi.neg_apply]
     rw [modeVelocity_def, modeKernel_eq_gaugeKernel_neg]
     simp only [Matrix.smul_apply, smul_eq_mul]
     ring
