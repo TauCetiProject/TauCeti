@@ -82,6 +82,13 @@ lemma serreSpectralSequencePullbackFstIso_hom :
       serreSpectralSequenceMapOver C R (pullbackFstProductIso_hom_fst g F) :=
   filteredSpaceSpectralSequenceIso_hom ..
 
+/-- The inverse identification is induced by the inverse map over the base. -/
+@[simp]
+lemma serreSpectralSequencePullbackFstIso_inv :
+    (serreSpectralSequencePullbackFstIso g F C R).inv =
+      serreSpectralSequenceMapOver C R (pullbackFstProductIso_inv_pullbackFst g F) :=
+  filteredSpaceSpectralSequenceIso_inv ..
+
 end BaseChange
 
 end Hom

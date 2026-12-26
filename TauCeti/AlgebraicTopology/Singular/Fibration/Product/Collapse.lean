@@ -10,7 +10,8 @@ public import TauCeti.AlgebraicTopology.Singular.Kunneth.Relative
 import TauCeti.Algebra.Homology.PrincipalIdealRing
 import TauCeti.AlgebraicTopology.Cellular.Projective
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Relative.ModuleCoefficients
-import TauCeti.AlgebraicTopology.Singular.Fibration.BaseRow
+import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
+import TauCeti.AlgebraicTopology.Singular.Fibration.Cells
 import TauCeti.AlgebraicTopology.Singular.FilteredSpace.PermanentCycle
 
 /-!
@@ -114,6 +115,16 @@ section PrincipalIdealRing
 variable [IsDomain k] [IsPrincipalIdealRing k]
 
 
+/-- The map from homology relative to the base to the cellular chains splits over a PID. -/
+private lemma isSplitMono_skeletonBasePairToSkeletonPair (n : ℕ) :
+    IsSplitMono ((skeletonBasePair C n).singularHomologyMap (skeletonBasePairToSkeletonPair C n)
+      (ModuleCat.of k k) n) := by
+  have e := congrArg (fun f ↦ f ≫ eqToHom (cellularChainComplex_X C (ModuleCat.of k k) n))
+    (cellularCyclesIso_inv_comp_iCycles C (ModuleCat.of k k) n)
+  simp only [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id] at e
+  rw [← e]
+  infer_instance
+
 /-- The key step of `singularHomologyMap_comp_singularHomologyδ_eq_zero`, for `q = c + 1`: through
 the inverse of the cross product `H_{q+1}(X^{q+1}, X^q) ⊗ H_b(F) ≅ Hₙ(E_{q+1}, E_q)`, the classes
 coming from `Hₙ(E_{q+1}, E_{q-1})` are killed by the connecting map of the triple
@@ -160,15 +171,10 @@ private lemma singularHomologyMap_comp_inv_comp_whiskerRight_singularHomologyδ_
         show (q - 1 + 1).toNat = c + 1 by lia, show (q + 1).toNat = c + 1 + 1 by lia,
         show ((-1 : ℤ) + 1).toNat = 0 by decide]
     rw [ht, ← skeletonBasePairToSkeletonPair_succ]
-    have h := cellularCyclesIso_inv_comp_iCycles C (ModuleCat.of k k) (c + 1)
-    have e := congrArg (fun f ↦ f ≫ eqToHom (cellularChainComplex_X C
-      (ModuleCat.of k k) (c + 1))) h
-    simp only [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id] at e
-    erw [← e]
+    have := isSplitMono_skeletonBasePairToSkeletonPair (k := k) (C := C) (c + 1)
     let M := ((singularHomologyFunctor (ModuleCat.{u} k) b).obj S).obj F
-    let A := ModuleCat.of k k
-    exact IsSplitMono.mono ((tensorRight M).map ((cellularCyclesIso C A (c + 1)).inv ≫
-      (cellularChainComplex C A).iCycles (c + 1) ≫ eqToHom (cellularChainComplex_X C A (c + 1))))
+    exact IsSplitMono.mono ((tensorRight M).map ((skeletonBasePair C (c + 1)).singularHomologyMap
+      (skeletonBasePairToSkeletonPair C (c + 1)) (ModuleCat.of k k) (c + 1)))
   refine (cancel_mono (TopPair.singularHomologyMap (TopTriple.totalToOuter.app
     (TopTriple.ofInclusions (monotone_preimageSkeleton (C := C) (𝟙 B) h₀)
       (monotone_preimageSkeleton (C := C) (𝟙 B) h₁))) (ModuleCat.of k k) (c + 1) ▷
@@ -282,7 +288,8 @@ theorem serreSpectralSequence_fst_page_d_eq_zero (r : ℤ) (hr : 3 ≤ r) (pq pq
   have : IsPrincipalIdealRing (ULift.{u} ℤ) :=
     .of_surjective ULift.ringEquiv.symm.toRingHom ULift.ringEquiv.symm.surjective
   have hle := SSetPair.range_homologyMap_le_of_restrictScalars
-    ((Int.castRingHom R).comp ULift.ringEquiv.toRingHom) (ModuleCat.of R R) (c + 1 + b + 1) _ _
+    ((Int.castRingHom R).comp ULift.ringEquiv.toRingHom) (ModuleCat.of R R) (λ_ _)
+    (c + 1 + b + 1) _ _
     (range_singularHomologyMap_totalToOuter_le (C := C) F _ q c b hc)
   ext x
   obtain ⟨z, hz⟩ := hle ⟨x, rfl⟩

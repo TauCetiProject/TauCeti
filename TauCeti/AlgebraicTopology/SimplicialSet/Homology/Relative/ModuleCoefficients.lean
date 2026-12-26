@@ -9,17 +9,21 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Relative.MapCoeff
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
-public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 
 /-!
 # Restriction of scalars for relative simplicial homology
+
+Restriction of scalars commutes with relative homology by `SSetPair.homologyFunctorObjCompIso`.
+Thus an inclusion of images can be checked after restricting scalars, for instance to the integers
+(`SSetPair.range_homologyMap_le_of_restrictScalars`). The coefficient isomorphism lets a caller
+use the tensor product with the unit arising in a relative cross product.
 -/
 
 public section
 
 noncomputable section
 
-open CategoryTheory MonoidalCategory
+open CategoryTheory
 
 universe u
 
@@ -27,37 +31,21 @@ namespace SSetPair
 
 variable {R : Type u} [Ring R]
 
-/-- An isomorphism of coefficients induces an isomorphism of relative homology functors. -/
-def homologyFunctorCoefficientIso {k : Type u} [Ring k] {M N : ModuleCat.{u} k}
-    (e : M ≅ N) (n : ℕ) :
-    SSetPair.homologyFunctor.{u} M n ≅ SSetPair.homologyFunctor.{u} N n :=
-  -- `homologyFunctor` is by definition relative chains followed by homology.
-  Functor.isoWhiskerRight ((SSetPair.chainComplexFunctor (ModuleCat.{u} k)).mapIso e)
-    (HomologicalComplex.homologyFunctor _ (.down ℕ) n)
-
-/-- For a ring homomorphism `f : k →+* R` and an `R`-module `M`, relative homology with
-coefficients in the `k`-module `k ⊗ M` is relative homology with coefficients in `M`, regarded as a
-`k`-module. -/
-def homologyFunctorRestrictScalarsIso {k : Type u} [CommRing k] (f : k →+* R)
-    (M : ModuleCat.{u} R) (n : ℕ) :
-    SSetPair.homologyFunctor.{u}
-        (ModuleCat.of k k ⊗ (ModuleCat.restrictScalars.{u} f).obj M) n ≅
-      SSetPair.homologyFunctor.{u} M n ⋙ ModuleCat.restrictScalars.{u} f :=
-  homologyFunctorCoefficientIso (λ_ ((ModuleCat.restrictScalars.{u} f).obj M)) n ≪≫
-    (SSetPair.homologyFunctorObjCompIso (ModuleCat.restrictScalars.{u} f) M n).symm
-
 /-- For morphisms of pairs `α : P ⟶ Q` and `β : P' ⟶ Q` and a ring homomorphism `f : k →+* R`, if
-the image of `α` on relative homology is contained in that of `β` with coefficients in the
-`k`-module `k ⊗ M`, then so it is with coefficients in the `R`-module `M`. -/
-lemma range_homologyMap_le_of_restrictScalars {k : Type u} [CommRing k] (f : k →+* R)
-    (M : ModuleCat.{u} R) (n : ℕ) {P P' Q : SSetPair.{u}} (α : P ⟶ Q) (β : P' ⟶ Q)
-    (h : LinearMap.range (SSetPair.homologyMap α (ModuleCat.of k k ⊗
-        (ModuleCat.restrictScalars.{u} f).obj M) n).hom ≤
-      LinearMap.range (SSetPair.homologyMap β (ModuleCat.of k k ⊗
-        (ModuleCat.restrictScalars.{u} f).obj M) n).hom) :
+the image of `α` on relative homology is contained in that of `β` with coefficients in a
+`k`-module `N` isomorphic to the restriction of `M`, then so it is with coefficients
+in the `R`-module `M`. -/
+lemma range_homologyMap_le_of_restrictScalars {k : Type u} [Ring k] (f : k →+* R)
+    (M : ModuleCat.{u} R) {N : ModuleCat.{u} k} (i : N ≅ (ModuleCat.restrictScalars f).obj M)
+    (n : ℕ) {P P' Q : SSetPair.{u}} (α : P ⟶ Q) (β : P' ⟶ Q)
+    (h : LinearMap.range (SSetPair.homologyMap α N n).hom ≤
+      LinearMap.range (SSetPair.homologyMap β N n).hom) :
     LinearMap.range (SSetPair.homologyMap α M n).hom ≤
       LinearMap.range (SSetPair.homologyMap β M n).hom := by
-  let e := homologyFunctorRestrictScalarsIso f M n
+  let e := homologyFunctorCoefficientIso i n ≪≫
+    (SSetPair.homologyFunctorObjCompIso (ModuleCat.restrictScalars.{u} f) M n).symm
+  -- Restriction of scalars leaves the underlying types and functions unchanged, so the
+  -- witnesses and the equalities obtained from naturality also work over R.
   rintro _ ⟨x, rfl⟩
   obtain ⟨z, hz⟩ := h ⟨(e.inv.app P).hom x, rfl⟩
   refine ⟨(e.hom.app P').hom z, ?_⟩

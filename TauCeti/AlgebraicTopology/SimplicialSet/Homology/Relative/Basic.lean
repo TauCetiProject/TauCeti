@@ -307,6 +307,26 @@ lemma homologyπ_naturality {P P' : SSetPair.{w}} (f : P ⟶ P') (R : D) (n : �
     ((chainComplexFunctorπ D).app R).naturality f
   rw [← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp, h]
 
+/-- An isomorphism of coefficients induces an isomorphism of relative homology functors. -/
+def homologyFunctorCoefficientIso {M N : D} (e : M ≅ N) (n : ℕ) :
+    SSetPair.homologyFunctor.{w} M n ≅ SSetPair.homologyFunctor.{w} N n :=
+  Functor.isoWhiskerRight ((SSetPair.chainComplexFunctor D).mapIso e)
+    (HomologicalComplex.homologyFunctor _ (.down ℕ) n)
+
+/-- The forward map on relative homology is induced by the forward coefficient map. -/
+@[simp]
+lemma homologyFunctorCoefficientIso_hom_app {M N : D} (e : M ≅ N) (n : ℕ) (P : SSetPair.{w}) :
+    (homologyFunctorCoefficientIso e n).hom.app P =
+      HomologicalComplex.homologyMap (((chainComplexFunctor D).map e.hom).app P) n :=
+  (rfl)
+
+/-- The inverse map on relative homology is induced by the inverse coefficient map. -/
+@[simp]
+lemma homologyFunctorCoefficientIso_inv_app {M N : D} (e : M ≅ N) (n : ℕ) (P : SSetPair.{w}) :
+    (homologyFunctorCoefficientIso e n).inv.app P =
+      HomologicalComplex.homologyMap (((chainComplexFunctor D).map e.inv).app P) n :=
+  (rfl)
+
 /-- The quotient maps from ambient to relative simplicial homology are natural in the coefficient
 object. -/
 @[reassoc]

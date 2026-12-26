@@ -93,8 +93,9 @@ second factor, to the simplicial shuffle map, with the pair in the first factor.
   cycles split off.
 * `TopCat.isIso_singularHomologyCrossRel_of_isZero`: the relative cross product is an isomorphism
   when the relative Künneth map is and the pair has relative homology in one degree only.
-* `TopCat.isIso_singularHomologyCrossRelOfInclusion_of_isZero`: the relative cross product of a
-  pair of nested subspaces with flat relative homology in one degree only is an isomorphism.
+* `TopCat.isIso_singularHomologyCrossRelOfInclusion_of_isZero`: for flat coefficients `R`, the
+  relative cross product of a pair of nested subspaces with flat relative homology in one degree
+  only is an isomorphism.
 * `TopCat.whiskerRight_singularHomologyπ_comp_singularHomologyCrossRelOfInclusion`,
   `TopCat.singularHomologyCrossRelOfInclusion_comp_singularHomologyδ`,
   `TopCat.whiskerRight_singularHomologyδ_comp_singularHomologyCrossRelOfInclusion`: the relative
