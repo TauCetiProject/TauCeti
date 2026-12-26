@@ -90,7 +90,9 @@ subspace `F` of polynomials of multidegree at most `c • D`, the sequence `Pᵢ
 so that it cannot be prolonged, that is, `I + (F)` lies in an associated prime of
 `K[X] ⧸ (I + (P₁, …, Pₖ))` when it is proper, and the bounds then hold for `I + (F)`. In W00 `I` is
 a complete intersection, so `I + (P₁, …, Pₖ)` is unmixed and `k` is the difference of the ranks of
-`I + (F)` and `I`; that step uses dimension theory and is not taken here.
+`I + (F)` and `I`; that step uses dimension theory and is taken in
+`TauCeti.RingTheory.MvPolynomial.Ideal.Philippon`, which bounds `g` in terms of
+`dim K[X] ⧸ (I + (F))`.
 
 For finitely many ideals `J i`, reduction modulo the `J i` embeds the image of `K[X]_{≤T}`
 modulo `⨅ i, J i` into the product of its images modulo the `J i`, so
@@ -754,7 +756,8 @@ such that
 In W00 `I` is a complete intersection of rank `s₀` and `c = 1`. The ideal
 `I + (P₁, …, Pₖ)` is then a complete intersection of rank `s₀ + k`, hence unmixed, so the first
 item gives `k = rank J - rank I`. With `r = n - rank J` the second item becomes
-`𝓗(J; D) ≤ 𝓗(I; D)` for the normalized leading coefficients `𝓗`. -/
+`𝓗(J; D) ≤ 𝓗(I; D)` for the normalized leading coefficients `𝓗`; this form is
+`TauCeti.MvPolynomial.factorial_mul_coeff_multiWeightHilbertPolynomial_ofList_sup_span_le`. -/
 theorem exists_isWeaklyRegular_multiWeightHilbertPolynomial_sup_span_le [Infinite K]
     (hw₁ : ∀ k i, w k i ≤ 1) (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0)
     (hpos : ∀ i, ∃ k, w k i ≠ 0) (I : Ideal (MvPolynomial σ K)) {c : ℕ} {D : κ → ℕ}
