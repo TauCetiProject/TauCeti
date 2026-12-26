@@ -34,9 +34,8 @@ nonzero Laurent series `f ∈ K⸨X⸩` has valuation `exp (-ord f)`, since its 
 unit of `K⟦X⟧`. Consequently a field embedding `K → L`, applied to every coefficient, preserves
 valuations.
 
-The order is a homomorphism `unitOrderHom` on the units of `R⸨X⸩`. Over an integral domain it is
-surjective onto `ℤ` with kernel the units of `R⟦X⟧` (`ker_unitOrderHom`), so it identifies the
-quotient of the units of `R⸨X⸩` by the units of `R⟦X⟧` with `ℤ` (`unitsQuotientMulEquiv`).
+When `R` is a semiring without zero divisors, the order is a homomorphism `unitOrderHom` from the
+units of `R⸨X⸩` to `ℤ`, written multiplicatively. Its kernel is the group of units of `R⟦X⟧`.
 
 It also packages the variable `X` as a unit of `R⸨X⸩` over any semiring `R`, whose integer
 powers are the monomials `Xⁿ`, and records as instances that the coefficientwise action of `R` and
@@ -78,6 +77,10 @@ by `φ.order.toNat`, and in particular preserves the residue when `φ.order = 1`
   `R⸨X⸩` are determined by their values on power series.
 * `TauCeti.LaurentSeries.unitX` and `TauCeti.LaurentSeries.val_unitX_zpow`: the variable `X` is a
   unit of `R⸨X⸩`, whose integer powers are the monomials `Xⁿ`.
+* `TauCeti.LaurentSeries.ker_unitOrderHom`: over a semiring without zero divisors, the units of
+  `R⸨X⸩` of order zero are the units of `R⟦X⟧`.
+  `TauCeti.LaurentSeries.unitOrderHom_unitX_zpow`: if the semiring is also nontrivial, `Xⁿ` has
+  order `n`.
 * `TauCeti.LaurentSeries.map_mapRingHom_unitX`, `TauCeti.LaurentSeries.mapRingHom_comp_algebraMap`:
   coefficientwise maps preserve the unit `X` and commute with `R⟦X⟧ → R⸨X⸩`.
 * `TauCeti.LaurentSeries.map_mapRingHom_map_algebraMap`: the same compatibility with
@@ -359,6 +362,35 @@ noncomputable def unitOrderHom (R : Type*) [Semiring R] [NoZeroDivisors R] :
     unitOrderHom R u = Multiplicative.ofAdd (u : R⸨X⸩).order :=
   (rfl)
 
+/-- Over a nontrivial semiring without zero divisors, the power `Xⁿ` of the unit `X` has
+order `n`. -/
+theorem unitOrderHom_unitX_zpow {R : Type*} [Semiring R] [NoZeroDivisors R] [Nontrivial R]
+    (n : ℤ) : unitOrderHom R (unitX ^ n) = Multiplicative.ofAdd n := by
+  rw [unitOrderHom_apply, val_unitX_zpow, HahnSeries.order_single one_ne_zero]
+
+/-- **The units of order zero.** Over a semiring without zero divisors, a unit of `R⸨X⸩` has order
+zero exactly when it is the image of a unit of `R⟦X⟧`. -/
+theorem ker_unitOrderHom {R : Type*} [Semiring R] [NoZeroDivisors R] :
+    (unitOrderHom R).ker =
+      (Units.map (HahnSeries.ofPowerSeries ℤ R : R⟦X⟧ →* R⸨X⸩)).range := by
+  ext u
+  constructor
+  · intro hu
+    have hu' : (u : R⸨X⸩).order = 0 := hu
+    have hinv : ((u⁻¹ : R⸨X⸩ˣ) : R⸨X⸩).order = 0 := inv_mem hu
+    obtain ⟨p, hp⟩ := mem_range_ofPowerSeries_iff_zero_le_order.2 hu'.ge
+    obtain ⟨q, hq⟩ := mem_range_ofPowerSeries_iff_zero_le_order.2 hinv.ge
+    refine ⟨⟨p, q, ?_, ?_⟩, Units.ext hp⟩ <;>
+      exact HahnSeries.ofPowerSeries_injective (Γ := ℤ) (by simp [hp, hq])
+  · rintro ⟨v, rfl⟩
+    -- The images of `v` and `v⁻¹` have nonnegative orders, and the sum of these orders is zero.
+    have h (w : R⟦X⟧ˣ) :
+        0 ≤ (unitOrderHom R (Units.map (HahnSeries.ofPowerSeries ℤ R : R⟦X⟧ →* R⸨X⸩) w)).toAdd :=
+      mem_range_ofPowerSeries_iff_zero_le_order.1 ⟨w, rfl⟩
+    have hinv := h v⁻¹
+    rw [map_inv, map_inv, toAdd_inv, Left.nonneg_neg_iff] at hinv
+    exact MonoidHom.mem_ker.2 (Multiplicative.toAdd.injective (hinv.antisymm (h v)))
+
 /-- Coefficientwise maps commute with the structure maps `R⟦X⟧ → R⸨X⸩`. -/
 theorem mapRingHom_comp_algebraMap {R S : Type*} [CommSemiring R] [CommSemiring S] (f : R →+* S) :
     (HahnSeries.mapRingHom f).comp (algebraMap R⟦X⟧ R⸨X⸩) =
@@ -403,57 +435,6 @@ theorem exists_eq_unitX_zpow_mul {R : Type*} [CommRing R] [IsDomain R] (u : R⸨
   refine ⟨hv.unit, Units.ext ?_⟩
   rw [Units.val_mul, val_unitX_zpow, Units.coe_map, MonoidHom.coe_ofClass, IsUnit.unit_spec]
   exact (_root_.LaurentSeries.single_order_mul_powerSeriesPart x).symm
-
-section UnitOrderHom
-
-variable {R : Type*}
-
-/-- The order of the power `Xⁿ` of the unit `X` is `n`. -/
-theorem unitOrderHom_unitX_zpow [Semiring R] [NoZeroDivisors R] [Nontrivial R] (n : ℤ) :
-    unitOrderHom R (unitX ^ n) = Multiplicative.ofAdd n := by
-  rw [unitOrderHom_apply, val_unitX_zpow, HahnSeries.order_single one_ne_zero]
-
-/-- Every integer is the order of a unit of `R⸨X⸩`. -/
-theorem unitOrderHom_surjective [Semiring R] [NoZeroDivisors R] [Nontrivial R] :
-    Function.Surjective (unitOrderHom R) :=
-  fun n ↦ ⟨unitX ^ n.toAdd, unitOrderHom_unitX_zpow n.toAdd⟩
-
-variable [CommRing R] [IsDomain R]
-
-/-- **The units of order zero.** Over an integral domain, a unit of `R⸨X⸩` has order zero exactly
-when it is a unit of `R⟦X⟧`. -/
-theorem ker_unitOrderHom :
-    (unitOrderHom R).ker = (Units.map (HahnSeries.ofPowerSeries ℤ R : R⟦X⟧ →* R⸨X⸩)).range := by
-  ext u
-  obtain ⟨v, hv⟩ := exists_eq_unitX_zpow_mul u
-  rw [MonoidHom.mem_ker, unitOrderHom_apply, ofAdd_eq_one]
-  refine ⟨fun h ↦ ⟨v, by rw [hv, h, zpow_zero, one_mul]⟩, fun ⟨w, hw⟩ ↦ ?_⟩
-  refine (unitX_zpow_eq_map_ofPowerSeries_iff (v := w * v⁻¹)).mp ?_ |>.1
-  rw [map_mul, map_inv, hw, eq_mul_inv_iff_mul_eq]
-  exact hv.symm
-
-/-- **The units of `R⸨X⸩` modulo the units of `R⟦X⟧`**, for an integral domain `R`: the order
-identifies the quotient with `ℤ`. -/
-noncomputable def unitsQuotientMulEquiv (R : Type*) [CommRing R] [IsDomain R] :
-    R⸨X⸩ˣ ⧸ (Units.map (HahnSeries.ofPowerSeries ℤ R : R⟦X⟧ →* R⸨X⸩)).range ≃*
-      Multiplicative ℤ :=
-  (QuotientGroup.quotientMulEquivOfEq ker_unitOrderHom.symm).trans
-    (QuotientGroup.quotientKerEquivOfSurjective _ unitOrderHom_surjective)
-
-/-- The class of a unit goes to its order. -/
-@[simp]
-theorem unitsQuotientMulEquiv_mk (u : R⸨X⸩ˣ) :
-    unitsQuotientMulEquiv R (u : R⸨X⸩ˣ ⧸ _) = Multiplicative.ofAdd (u : R⸨X⸩).order :=
-  (rfl)
-
-/-- The integer `n` comes from the class of `Xⁿ`. -/
-@[simp]
-theorem unitsQuotientMulEquiv_symm_apply (n : Multiplicative ℤ) :
-    (unitsQuotientMulEquiv R).symm n = ((unitX ^ n.toAdd : R⸨X⸩ˣ) : R⸨X⸩ˣ ⧸ _) := by
-  rw [MulEquiv.symm_apply_eq, unitsQuotientMulEquiv_mk, ← unitOrderHom_apply,
-    unitOrderHom_unitX_zpow, ofAdd_toAdd]
-
-end UnitOrderHom
 
 section Valuation
 

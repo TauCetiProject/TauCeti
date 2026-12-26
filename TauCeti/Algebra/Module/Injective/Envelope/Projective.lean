@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.Finiteness.Basic
 public import TauCeti.Algebra.Module.Injective.Envelope.Basic
-public import TauCeti.LinearAlgebra.Finsupp.Supported
+import TauCeti.Algebra.Module.Projective.Complement
 
 /-!
 # Projective injective envelopes of finitely generated modules
@@ -41,21 +41,13 @@ variable {R : Type*} [Ring R] {M : Type*} {Q : Type w} [AddCommGroup M] [Module 
 theorem IsInjectiveEnvelope.finite_of_projective [Small.{w} R] [Module.Finite R M]
     [Module.Projective R Q] {f : M →ₗ[R] Q} (hf : IsInjectiveEnvelope f) : Module.Finite R Q := by
   have := hf.moduleInjective
-  obtain ⟨s, hs⟩ := Module.projective_def'.1 ‹Module.Projective R Q›
-  -- The finitely many coordinates `T` used by the image of `M`.
-  obtain ⟨T, hT⟩ := (s ∘ₗ f).exists_finset_support_subset
-  let p : Q →ₗ[R] (T → R) := LinearMap.pi fun t ↦ FunLike.evalLinearMap R (Q →₀ R) t.val ∘ₗ s
-  have hpf : Function.Injective (p ∘ₗ f) := by
-    refine (injective_iff_map_eq_zero _).2 fun m hm ↦ hf.injective ?_
-    have hzero : s (f m) = 0 := by
-      ext a
-      by_cases ha : a ∈ T
-      · exact congrFun hm ⟨a, ha⟩
-      · exact Finsupp.notMem_support_iff.1 fun h ↦ ha (hT m h)
-    rw [map_zero, ← LinearMap.id_apply (R := R) (f m), ← hs, LinearMap.comp_apply, hzero,
-      map_zero]
+  -- `f` is fixed by `Q → Rⁿ → Q`, so the map `p : Q → Rⁿ` is injective on the image of `M`.
+  obtain ⟨n, p, a, hap⟩ := f.exists_comp_comp_eq_self_of_projective
+  have hpf : Function.Injective (p ∘ₗ f) := .of_comp (f := a) <| by
+    rw [← LinearMap.coe_comp, ← LinearMap.comp_assoc, hap]
+    exact hf.injective
   have hp : Function.Injective p := hf.isEssential_range.injective_of_injective_comp hpf
-  obtain ⟨h, hhp⟩ := Module.Injective.extension_property R Q Q (T → R) p hp LinearMap.id
+  obtain ⟨h, hhp⟩ := Module.Injective.extension_property R Q Q (Fin n → R) p hp LinearMap.id
   exact Module.Finite.of_surjective h fun q ↦ ⟨p q, by simpa using congrArg (· q) hhp⟩
 
 end TauCeti
