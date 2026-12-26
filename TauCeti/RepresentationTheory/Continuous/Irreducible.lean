@@ -23,11 +23,11 @@ invariant subspace. The definition applies to monoid actions by continuous linea
 On a nonzero space, a representation is topologically irreducible precisely when every nonzero
 vector has dense scalar orbit span. A closed invariant subspace containing a cyclic vector is the
 whole space. Restriction along a surjective homomorphism preserves and reflects topological
-irreducibility (`ContRepresentation.isTopologicallyIrreducible_restrict_iff`). On a `T₁` space, an idempotent operator commuting with a
-topologically irreducible representation is `0` or `1`, since its range is a closed invariant
-subspace. Algebraic irreducibility implies topological irreducibility.
-The converse holds for Hausdorff finite-dimensional spaces over a complete nontrivially normed
-field.
+irreducibility (`ContRepresentation.isTopologicallyIrreducible_restrict_iff`). On a `T₁` space, an
+idempotent operator commuting with a topologically irreducible representation is `0` or `1`, since
+its range is a closed invariant subspace. Algebraic irreducibility implies topological
+irreducibility. The converse holds for Hausdorff finite-dimensional spaces over a complete
+nontrivially normed field.
 
 ## References
 
