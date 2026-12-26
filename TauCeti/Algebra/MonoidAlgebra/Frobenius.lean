@@ -30,8 +30,8 @@ monoid becomes multiplication by `p`.
 * `MonoidAlgebra.pow_expChar_injective`: the `p`-th power map of `R[M]` is injective when the
   `p`-th power maps of `R` and of `M` are injective.
 * `MonoidAlgebra.natCast_dvd_coeff_pow_sub_pow`: for an arbitrary commutative ring `R` and a prime
-  `p`, the formula for the `p`-th power holds modulo `p`, coefficient by coefficient, when the
-  `p`-th power map of `M` is injective.
+  `p`, the coefficient of `x ^ p` at `m ^ p` is congruent modulo `p` to the `p`-th power of the
+  coefficient of `x` at `m`, when the `p`-th power map of `M` is injective.
 
 ## References
 

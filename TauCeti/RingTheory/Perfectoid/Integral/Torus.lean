@@ -9,7 +9,7 @@ public import TauCeti.Algebra.MvPolynomial.Laurent.Basic
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
 public import TauCeti.RingTheory.Perfectoid.Integral.Basic
 
-import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.Algebra.MonoidAlgebra.MapDomain.AdicCompletion
 import TauCeti.RingTheory.Perfectoid.Integral.MonoidAlgebra
 
 /-!
@@ -35,6 +35,8 @@ computed.
 * `TauCeti.RootTorusAlgebra.root_succ_pow` and `TauCeti.RootTorusAlgebra.cover_X`: if `N` is a
   localization of `ℤ` away from `p`, the elements `root n i` form a compatible system of `p`-power
   roots, and the cover sends the coordinate `T_i` to `root 0 i`.
+* `TauCeti.RootTorusAlgebra.isUnit_root`: if `N` is a localization of `ℤ` away from `p`, the roots
+  `T_i^{1/p^n}` are units, so that `T_i^{-1/p^n}` exists.
 * `TauCeti.RootTorusAlgebra.cover_injective`: the cover is injective when `N` has characteristic
   zero.
 * `TauCeti.RootTorusAlgebra.isIntegralPerfectoid`: if `p` is prime, `A` is integral perfectoid with
@@ -94,8 +96,8 @@ theorem cover_single (m : K →₀ ℤ) (a : A) :
     cover p A K N (algebraMap (LaurentRing A K) (PadicTorusAlgebra p A K) (.single m a)) =
       algebraMap (AddMonoidAlgebra A (K →₀ N)) (RootTorusAlgebra p A K N)
         (.single (m.mapRange (Int.cast : ℤ → N) Int.cast_zero) a) := by
-  rw [cover_def]
-  refine (DFunLike.congr_fun (AdicCompletion.mapₐ_comp_algebraMap _ _) _).trans ?_
+  rw [cover_def, AdicCompletion.algebraMap_apply, AdicCompletion.mapₐ_of,
+    AdicCompletion.algebraMap_apply]
   simp
 
 variable {p}
@@ -103,21 +105,11 @@ variable {p}
 /-- The toric cover `A⟨T_i^{±1}⟩ → A⟨T_i^{±1/p^∞}⟩` is injective when `N` has characteristic zero,
 as is the case for `N = ℤ[1/p]` with `p ≠ 0`. -/
 theorem cover_injective [CharZero N] : Function.Injective (cover p A K N) := by
-  have hinj : Function.Injective (Finsupp.mapRange.addMonoidHom (ι := K) (Int.castAddHom N)) :=
-    Finsupp.mapRange_injective _ (map_zero _) Int.cast_injective
   rw [cover_def]
-  refine AdicCompletion.mapₐ_injective _ _ fun n ↦ quotientMap_injective' fun x hx ↦ ?_
-  have hL : (p : LaurentRing A K) ^ n = algebraMap A _ ((p : A) ^ n) := by
-    rw [map_pow, map_natCast]
-  have hN : (p : AddMonoidAlgebra A (K →₀ N)) ^ n = algebraMap A _ ((p : A) ^ n) := by
-    rw [map_pow, map_natCast]
-  rw [mem_comap, span_singleton_pow, mem_span_singleton, hN,
-    AddMonoidAlgebra.algebraMap_dvd_iff] at hx
-  rw [span_singleton_pow, mem_span_singleton, hL, AddMonoidAlgebra.algebraMap_dvd_iff]
-  intro m
-  have hm := hx (Finsupp.mapRange.addMonoidHom (Int.castAddHom N) m)
-  simpa [-Finsupp.mapRange.addMonoidHom_apply,
-    Finsupp.mapDomain_apply_of_injective hinj] using hm
+  exact AddMonoidAlgebra.mapₐ_mapDomainAlgHom_injective (J := span {(p : A)})
+    (Finsupp.mapRange_injective _ (map_zero _) Int.cast_injective)
+    (by rw [map_span, Set.image_singleton, map_natCast])
+    (by rw [map_span, Set.image_singleton, map_natCast]) _
 
 end Cover
 
@@ -133,6 +125,12 @@ theorem root_def (n : ℕ) (i : K) : root p A N n i =
     algebraMap (AddMonoidAlgebra A (K →₀ N)) (RootTorusAlgebra p A K N)
       (.single (.single i (IsLocalization.Away.invSelf (p : ℤ) ^ n)) 1) :=
   (rfl)
+
+/-- The root `T_i^{1/p^n}` is a unit, with inverse `T_i^{-1/p^n}`. -/
+@[simp]
+theorem isUnit_root (n : ℕ) (i : K) : IsUnit (root p A N n i) := by
+  rw [root_def]
+  exact (AddMonoidAlgebra.isUnit_single (AddGroup.isAddUnit _) isUnit_one).map (algebraMap _ _)
 
 /-- The chosen roots are compatible: `(T_i^{1/p^(n+1)})^p = T_i^{1/p^n}`. -/
 @[simp]
