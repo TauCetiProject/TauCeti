@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt
 public import TauCeti.AlgebraicGeometry.LineBundle.FrameTorsor.Tensor
 public import TauCeti.AlgebraicGeometry.Sites.Big.GmGrp
+public import TauCeti.AlgebraicGeometry.Sites.Fppf.Cohomology
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.SheafLift
 public import TauCeti.AlgebraicGeometry.Sites.Fpqc
 public import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Sheaf
@@ -24,6 +25,8 @@ the Picard group with `H¹(𝔾_m)`. The inverse action on frames uses `φ ↦ �
 usual Picard comparison uses multiplication of local generators by `g`. Negation compensates
 for this convention. The tensor pairing of frames defines the contracted product in the lifted
 universe, which contains the objects of the site. This applies to both the fppf and fpqc sites.
+For a scheme `T` over any base, `H¹_fppf(T, 𝔾_m)` vanishes exactly when every invertible sheaf on
+`T` is trivial (`AlgebraicGeometry.Scheme.subsingleton_fppfCohomology_Gm_one_iff`).
 
 ## References
 
@@ -132,5 +135,31 @@ lemma lineBundleClassMulEquivFppfH1_mk {S : Scheme.{u}} (L : InvertibleSheaf S) 
   rw [lineBundleClassMulEquivFppfH1, MulEquiv.trans_apply, lineBundleClassMulEquivBigH1_mk, map_inv]
   -- The additive equivalence induced by `functorH` applies `H.map` to the forward sheaf map.
   rfl
+
+/-- For an `S`-scheme `T`, the group `H¹_fppf(T, 𝔾_m)` vanishes exactly when every invertible sheaf
+on `T` is trivial. -/
+theorem subsingleton_fppfCohomology_Gm_one_iff {S : Scheme.{u}} (T : Over S) :
+    Subsingleton (fppfCohomology ((fppfSheafLift S).obj (Gm S)) T 1) ↔
+      Subsingleton (LineBundleClass T.left) := by
+  let F := (fppfSheafLift S).obj (Gm S)
+  let i := fppfSheafLiftGmOverMapPullbackIso T.hom
+  -- the terminal `T`-scheme, regarded as an `S`-scheme, is `T`
+  let j : (Over.map T.hom).obj (Over.mk (𝟙 T.left)) ≅ T := Over.isoMk (Iso.refl _)
+  let e₁ : fppfCohomology F T 1 ≃ fppfCohomology F ((Over.map T.hom).obj (Over.mk (𝟙 _))) 1 :=
+    { toFun := fppfCohomology.restrict F j.hom 1
+      invFun := fppfCohomology.restrict F j.inv 1
+      left_inv x := by rw [← fppfCohomology.restrict_comp, j.inv_hom_id, fppfCohomology.restrict_id]
+      right_inv x := by
+        rw [← fppfCohomology.restrict_comp, j.hom_inv_id, fppfCohomology.restrict_id] }
+  let e₂ : fppfCohomology _ (Over.mk (𝟙 T.left)) 1 ≃
+      fppfCohomology ((fppfSheafLift T.left).obj (Gm T.left)) (Over.mk (𝟙 T.left)) 1 :=
+    { toFun := fppfCohomology.map i.hom _ 1
+      invFun := fppfCohomology.map i.inv _ 1
+      left_inv x := by rw [← fppfCohomology.map_comp, i.hom_inv_id, fppfCohomology.map_id]
+      right_inv x := by rw [← fppfCohomology.map_comp, i.inv_hom_id, fppfCohomology.map_id] }
+  exact ((e₁.trans ((fppfCohomology.baseEquiv F T.hom (Over.mk (𝟙 T.left)) 1).toEquiv.trans
+    (e₂.trans (fppfCohomology.equivH _ 1).toEquiv))).trans
+      (((lineBundleClassMulEquivFppfH1 T.left).toEquiv.trans
+        Multiplicative.toAdd).symm)).subsingleton_congr
 
 end AlgebraicGeometry.Scheme
