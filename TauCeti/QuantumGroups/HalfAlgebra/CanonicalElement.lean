@@ -10,6 +10,7 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Normalization
 
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.TensorProduct.Separation
+import TauCeti.QuantumGroups.HalfAlgebra.SkewDerivative.Separation
 
 /-!
 # The canonical element of Lusztig's form
@@ -53,8 +54,6 @@ the parameter. The quantum Casimir is also built from the `Θ_ν`.
 * `TauCeti.rTensor_halfAugmentation_halfCanonicalElement_eq_zero` and
   `TauCeti.lTensor_halfAugmentation_halfCanonicalElement_eq_zero`: the augmentation kills each
   factor of `Θ_ν` for `ν ≠ 0`.
-* `TauCeti.eq_zero_of_forall_rTensor_halfRemove_eq_zero`: the skew derivatives and the augmentation
-  of the first factor separate the elements of `f ⊗ M`.
 * `TauCeti.halfCanonicalElement_single`: `Θ_(αᵢ) = cᵢ⁻¹ θᵢ ⊗ θᵢ`.
 
 ## References
@@ -325,22 +324,6 @@ theorem lTensor_halfAugmentation_halfCanonicalElement_eq_zero {ν : I →₀ ℕ
       0 := by
   rw [lTensor_halfCanonicalElement, rTensor_halfAugmentation_halfCanonicalElement_eq_zero hc hν,
     map_zero]
-
-/-! ### Skew derivatives on `f ⊗ M` -/
-
-/-- **Separation by skew derivatives**: an element of `f ⊗ M` is zero if the augmentation and every
-skew derivative `Lᵢ` kill its first factor. -/
-theorem eq_zero_of_forall_rTensor_halfRemove_eq_zero {M : Type*} [AddCommGroup M] [Module K M]
-    {s : Half χ hχ ⊗[K] M} (h : ∀ i, (halfRemove χ hχ i).toLinearMap.rTensor M s = 0)
-    (h0 : (halfAugmentation χ hχ).toLinearMap.rTensor M s = 0) : s = 0 := by
-  refine tensor_eq_zero_of_forall_rTensor_eq_zero (P := fun _ => Half χ hχ)
-    (fun j : Option I => j.elim (Algebra.linearMap K _ ∘ₗ (halfAugmentation χ hχ).toLinearMap)
-      fun i => (halfRemove χ hχ i).toLinearMap) (fun x hx => ?_) s fun j => ?_
-  · rw [(forall_halfRemove_eq_zero_iff _ _ x).1 fun i => hx (some i)]
-    exact hx none
-  · cases j with
-    | none => simp only [Option.elim, LinearMap.rTensor_comp, LinearMap.comp_apply, h0, map_zero]
-    | some i => exact h i
 
 /-- In degree `αᵢ` the canonical element is `cᵢ⁻¹ θᵢ ⊗ θᵢ`. -/
 @[simp]
