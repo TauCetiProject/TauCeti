@@ -8,6 +8,8 @@ module
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.ContMDiff.Constructions
 
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+
 /-!
 # The inclusions of a disjoint union are local diffeomorphisms
 
@@ -22,6 +24,8 @@ orientations, transfer from a space glued from two pieces to the pieces and back
 
 * `TauCeti.isLocalDiffeomorph_sumInl`, `TauCeti.isLocalDiffeomorph_sumInr`: the inclusions of a
   disjoint union are `C^n` local diffeomorphisms.
+* `IsLocalDiffeomorph.sumElim`: two `C^n` local diffeomorphisms into the same manifold together
+  form a `C^n` local diffeomorphism out of the disjoint union.
 -/
 
 public section
@@ -72,3 +76,21 @@ theorem isLocalDiffeomorph_sumInr : IsLocalDiffeomorph I I n (Sum.inr : M' → M
   exact Φ.isLocalDiffeomorphAt I I n (mem_univ x)
 
 end TauCeti
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] {H : Type*} [TopologicalSpace H]
+  {I : ModelWithCorners 𝕜 E H} {n : WithTop ℕ∞}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {M' : Type*} [TopologicalSpace M'] [ChartedSpace H M']
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] {H' : Type*} [TopologicalSpace H']
+  {J : ModelWithCorners 𝕜 E' H'} {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
+
+/-- Two `C^n` local diffeomorphisms `f : M → N` and `g : M' → N` together form a `C^n` local
+diffeomorphism `Sum.elim f g : M ⊕ M' → N`. -/
+theorem IsLocalDiffeomorph.sumElim {f : M → N} {g : M' → N} (hf : IsLocalDiffeomorph I J n f)
+    (hg : IsLocalDiffeomorph I J n g) : IsLocalDiffeomorph I J n (Sum.elim f g) := by
+  rintro (x | x)
+  · exact IsLocalDiffeomorphAt.of_comp_right (e := Sum.inl) (f := Sum.elim f g) (hf x)
+      (TauCeti.isLocalDiffeomorph_sumInl x)
+  · exact IsLocalDiffeomorphAt.of_comp_right (e := Sum.inr) (f := Sum.elim f g) (hg x)
+      (TauCeti.isLocalDiffeomorph_sumInr x)

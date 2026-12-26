@@ -48,6 +48,8 @@ the map `Y = U f(|A|)` has source Gram operator `Y† Y = f²(|A|)`
 `(ker A)ᗮ` fixes `f(|A|)`. Hence its modulus is `|f|(|A|)`
 (`LinearMap.operatorAbs_polarFactor_comp_cfc`), and its polar factor is again `U` when `f` is
 positive at the nonzero eigenvalues of `|A|` (`LinearMap.polarFactor_polarFactor_comp_cfc`).
+For any real function `f` that does not vanish at the nonzero eigenvalues of `|A|`, the kernel of
+`U f(|A|)` is the kernel of `A` (`LinearMap.ker_polarFactor_comp_cfc`).
 
 ## References
 
@@ -422,6 +424,19 @@ theorem polarFactor_linearIsometry_comp (W : F →ₗᵢ[𝕜] G) (A : E →ₗ[
   · have hx' : A x = 0 := W.injective (by simpa using hx)
     simp [A.polarFactor_apply_of_mem_ker hx']
 
+/-- A linear isometry is its own canonical polar factor. -/
+@[simp]
+theorem polarFactor_linearIsometry (W : F →ₗᵢ[𝕜] G) :
+    W.toLinearMap.polarFactor = W.toLinearMap := by
+  have h := polarFactor_linearIsometry_comp W LinearMap.id
+  rwa [comp_id, isPositive_id.polarFactor_eq_id Function.injective_id, comp_id] at h
+
+/-- A linear isometric equivalence is its own canonical polar factor. -/
+@[simp]
+theorem polarFactor_linearIsometryEquiv (e : F ≃ₗᵢ[𝕜] G) :
+    (e : F →ₗ[𝕜] G).polarFactor = e :=
+  polarFactor_linearIsometry e.toLinearIsometry
+
 /-- Composing with the adjoint `K†` of an isometric embedding `K` on the right composes the
 canonical polar factor: the polar factor of `A K†` is `U K†`. -/
 @[simp]
@@ -575,6 +590,29 @@ theorem operatorAbs_polarFactor_comp_cfc (hf : f 0 = 0) :
   funext t
   simp [sq]
 
+/-- If `f` does not vanish at any nonzero eigenvalue of `|X|`, then `U f(|X|)` has the same kernel
+as `X`. The value `f 0` is arbitrary, because `U` vanishes on `ker X`. -/
+theorem ker_polarFactor_comp_cfc
+    (hne : ∀ μ : ℝ, HasEigenvalue X.operatorAbs (μ : 𝕜) → μ ≠ 0 → f μ ≠ 0) :
+    ker (X.polarFactor ∘ₗ X.isSymmetric_operatorAbs.cfc f) = ker X := by
+  -- `ker U = ker |X|`, so `U f(|X|) x = 0` exactly when `f(|X|) (|X| x) = 0`.
+  have hcomm : X.operatorAbs ∘ₗ X.isSymmetric_operatorAbs.cfc f =
+      X.isSymmetric_operatorAbs.cfc f ∘ₗ X.operatorAbs :=
+    (X.isSymmetric_operatorAbs.commute_cfc (Commute.refl _) f).eq
+  -- `|X| = g(|X|) f(|X|) |X|` for `g t = (f t)⁻¹`, so `f(|X|)` is injective on the range of `|X|`.
+  have hmod : X.isSymmetric_operatorAbs.cfc (fun t ↦ (f t)⁻¹) ∘ₗ
+      X.isSymmetric_operatorAbs.cfc f ∘ₗ X.operatorAbs = X.operatorAbs := by
+    have h := X.isSymmetric_operatorAbs.cfc_congr (f := (fun t ↦ (f t)⁻¹) * (f * fun t ↦ t))
+      (g := fun t ↦ t) fun μ hμ ↦ ?_
+    · rwa [IsSymmetric.cfc_mul, IsSymmetric.cfc_mul, IsSymmetric.cfc_id'] at h
+    rcases eq_or_ne μ 0 with rfl | hμ0
+    · simp
+    · exact inv_mul_cancel_left₀ (hne μ hμ hμ0) μ
+  rw [ker_comp, ker_polarFactor, ← ker_operatorAbs, ← ker_comp, hcomm]
+  refine le_antisymm (fun x hx ↦ ?_) (ker_le_ker_comp _ _)
+  rw [mem_ker] at hx ⊢
+  rw [← hmod, comp_apply, hx, map_zero]
+
 /-- If `f 0 = 0` and `f` is positive at every nonzero eigenvalue of `|X|`, then `U f(|X|)` has
 the same canonical polar factor `U` as `X`. -/
 theorem polarFactor_polarFactor_comp_cfc (hf : f 0 = 0)
@@ -586,24 +624,10 @@ theorem polarFactor_polarFactor_comp_cfc (hf : f 0 = 0)
     rcases eq_or_ne μ 0 with rfl | hμ0
     · simp [hf]
     · exact abs_of_pos (hpos μ hμ hμ0)
-  -- `|X| = g(|X|) f(|X|)` for `g t = t / f t`, so `f(|X|) x = 0` forces `X x = 0`.
-  have hmod : X.isSymmetric_operatorAbs.cfc (fun t ↦ t / f t) ∘ₗ
-      X.isSymmetric_operatorAbs.cfc f = X.operatorAbs := by
-    rw [← mul_eq_comp, ← IsSymmetric.cfc_mul]
-    refine (X.isSymmetric_operatorAbs.cfc_congr fun μ hμ ↦ ?_).trans
-      X.isSymmetric_operatorAbs.cfc_id'
-    rcases eq_or_ne μ 0 with rfl | hμ0
-    · simp
-    · exact div_mul_cancel₀ μ (hpos μ hμ hμ0).ne'
   refine (eq_polarFactor _ ?_ fun x hx ↦ ?_).symm
   · rw [X.operatorAbs_polarFactor_comp_cfc hf, habs]
-  · have hfx : X.isSymmetric_operatorAbs.cfc f x = 0 := by
-      have h := congr($(X.adjoint_polarFactor_comp_polarFactor_comp_cfc hf) x)
-      rw [mem_ker, comp_apply] at hx
-      rw [comp_apply, comp_apply] at h
-      rw [← h, hx, map_zero]
-    refine X.polarFactor_apply_of_mem_ker ?_
-    rw [← ker_operatorAbs, mem_ker, ← hmod, comp_apply, hfx, map_zero]
+  · rw [X.ker_polarFactor_comp_cfc fun μ hμ hμ0 ↦ (hpos μ hμ hμ0).ne'] at hx
+    exact X.polarFactor_apply_of_mem_ker hx
 
 end FunctionOfModulus
 

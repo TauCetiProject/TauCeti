@@ -22,7 +22,7 @@ import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Geometry.Euclidean.Angle.Unoriented.Basic
 
 /-!
-# The argument of a quotient, and rotations onto the nonpositive real axis
+# The argument of a quotient, and rotations onto the nonnegative real axis
 
 Mathlib computes the argument of a quotient only modulo `2π` (`Complex.arg_div_coe_angle`), and
 of a product exactly when the sum of the arguments lies in `(-π, π]`
@@ -32,10 +32,11 @@ open right half-plane have arguments in a common open interval of length `π`, s
 their quotient is the difference of their arguments. Dually, the arguments of two points of the
 slit plane whose imaginary parts have opposite signs add up to a value in `(-π, π)`, and in the
 right half-plane those of `z - 1` and `z + 1` add up to a value in `(-π, π]`. It also records that
-every complex number is rotated onto the nonpositive real axis by the square of a unit complex
-number, and computes the argument of `-e^{2iφ}` when `φ` is not a multiple of `π`, and that of
-`1 - e^{iθ}` for `0 < θ < 2π`. For `z` in the open upper half-plane it computes the three angles
-of the triangle `0, 1, z` as arguments and shows that they are positive and add up to `π`.
+every complex number is rotated onto the nonnegative real axis by the `n`-th power of a unit
+complex number, for every `n ≠ 0`, and computes the argument of `-e^{2iφ}` when `φ` is not a
+multiple of `π`, and that of `1 - e^{iθ}` for `0 < θ < 2π`. For `z` in the open upper half-plane it
+computes the three angles of the triangle `0, 1, z` as arguments and shows that they are positive
+and add up to `π`.
 A sector `{|arg ((z - v) / b)| < α}` of half-opening `α`, cut off by a punctured ball about its
 vertex, is the image of an open rectangle in polar coordinates, and so is a slit annulus
 `slitPlane ∩ {r < ‖z‖ < R}`, which is therefore connected. On the slit plane `|arg z| < π`,
@@ -96,7 +97,8 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.abs_arg_div_comm`: swapping numerator and denominator preserves `|arg (x / y)|`.
 * `Complex.arg_ofReal_div`: `arg (t / w) = -arg w` for `t > 0` and `arg w ≠ π`.
 * `Complex.abs_arg_ofReal_div`: `|arg (t / w)| = |arg w|` for `t > 0`.
-* `Complex.exists_norm_eq_one_mul_sq_eq_neg_norm`: every `c` has a unit `ω` with `c ω² = -‖c‖`.
+* `Complex.exists_norm_eq_one_mul_pow_eq_norm`: every `c` has a unit `w` with `c wⁿ = ‖c‖`, for
+  `n ≠ 0`.
 * `Complex.exp_arg_mul_I`: `exp (i arg z) = z / |z|` for `z ≠ 0`.
 * `Complex.exists_pos_mul_exp_eq`, `Complex.exists_int_eq_add_of_ofReal_mul_exp_eq`: a nonzero
   `z` is `r exp (iπφ)` with `r > 0`, and `φ` is unique modulo `2`.
@@ -455,18 +457,12 @@ theorem pi_div_two_sub_arg_le_div {z : ℂ} (hre : 0 ≤ z.re) (him : 0 < z.im) 
   rw [arg_eq_pi_div_two_sub_arctan_of_im_pos him, sub_sub_cancel]
   exact Real.arctan_le_self (div_nonneg hre him.le)
 
-/-- Every complex number `c` is rotated onto the nonpositive real axis by the square of a unit:
-`c ω² = -‖c‖`. -/
-theorem exists_norm_eq_one_mul_sq_eq_neg_norm (c : ℂ) :
-    ∃ ω : ℂ, ‖ω‖ = 1 ∧ c * ω ^ 2 = -‖c‖ := by
-  refine ⟨exp (((π - arg c) / 2 : ℝ) * I), norm_exp_ofReal_mul_I _, ?_⟩
-  -- `c ω² = ‖c‖ e^{i arg c} e^{i (π - arg c)} = ‖c‖ e^{iπ}`
-  have h : (arg c : ℂ) * I + (2 : ℕ) * (((π - arg c) / 2 : ℝ) * I) = π * I := by
-    push_cast
-    ring
-  nth_rw 1 [← norm_mul_exp_arg_mul_I c]
-  rw [mul_assoc, ← exp_natCast_mul, ← exp_add, h, exp_pi_mul_I]
-  exact mul_neg_one _
+/-- Every complex number `c` is rotated onto the nonnegative real axis by the `n`-th power of a
+unit, for `n ≠ 0`: `c wⁿ = ‖c‖`. -/
+theorem exists_norm_eq_one_mul_pow_eq_norm (c : ℂ) {n : ℕ} (hn : n ≠ 0) :
+    ∃ w : ℂ, ‖w‖ = 1 ∧ c * w ^ n = ‖c‖ := by
+  obtain ⟨w, hw⟩ := (Circle.exp (-arg c)).exists_pow_nat_eq hn
+  exact ⟨w, w.norm_coe, by rw [← Circle.coe_pow, hw, mul_comm, Circle.exp_neg_arg_mul_self]⟩
 
 /-- If `φ / π` is not an integer, then `-e^{2iφ} = e^{iψ}` for the angle
 `ψ = 2φ - π - 2π⌊φ / π⌋`, which lies in `(-π, π)`, so `ψ` is the argument of `-e^{2iφ}`. -/

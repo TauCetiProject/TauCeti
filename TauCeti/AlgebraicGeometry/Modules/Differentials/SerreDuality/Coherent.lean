@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.SerreDuality.Basic
 public import TauCeti.AlgebraicGeometry.Curves.Cohomology.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Ample
+import TauCeti.AlgebraicGeometry.Cohomology.DimensionOne
 import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
 import TauCeti.AlgebraicGeometry.Curves.Projectivity
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
@@ -51,18 +52,22 @@ private theorem bijective_residueTraceDualityHom_of_isFinitePresentation_of_isAm
     Function.Bijective (residueTraceDualityHomOfIsCurveOver hk F) := by
   have : IsNoetherian X := Scheme.IsCurveOver.isNoetherian k X
   have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
-  obtain ⟨n, m, p, hp⟩ := F.exists_epi_biproduct_tensorPow_dual_of_isAmple L hL
+  obtain ⟨n, m, p, hp⟩ :=
+    (F.eventually_exists_epi_biproduct_tensorPow_dual_of_isAmple L hL).exists
   have hP : (⨁ fun _ : Fin m ↦ (TauCeti.tensorPow L n).dual.obj).IsFinitePresentation :=
     isFinitePresentation_biproduct _
   have hker : (kernel p).IsFinitePresentation := isFinitePresentation_kernel p
-  obtain ⟨n', m', q, hq⟩ := (kernel p).exists_epi_biproduct_tensorPow_dual_of_isAmple L hL
+  obtain ⟨n', m', q, hq⟩ :=
+    ((kernel p).eventually_exists_epi_biproduct_tensorPow_dual_of_isAmple L hL).exists
   refine bijective_cohomologyFunctionalHom_of_presentation _ p q
     (bijective_cohomologyFunctionalHom_biproduct _ _ fun _ ↦
       (TauCeti.tensorPow L n).dual.bijective_residueTraceDualityHom _ hk _ _)
     (bijective_cohomologyFunctionalHom_biproduct _ _ fun _ ↦
       (TauCeti.tensorPow L n').dual.bijective_residueTraceDualityHom _ hk _ _).injective
-    (by simpa only [Scheme.Modules.coe_cohomologyMapBaseLinear] using
-      cohomologyMap_one_surjective_of_epi_of_isCurveOver k p)
+    (by
+      simpa only [Scheme.Modules.coe_cohomologyMapBaseLinear] using
+        cohomologyMap_one_surjective_of_epi_of_topologicalKrullDim_le_one
+          (Scheme.IsCurveOver.topologicalKrullDim_eq_one (X := X) k).le p)
 
 /-- For a coherent sheaf on a proper integral curve with exact constants, codimension-one DVR
 stalks, and invertible relative differentials, the residue pairing is bijective. -/

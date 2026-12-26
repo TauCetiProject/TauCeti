@@ -16,7 +16,7 @@ import TauCeti.AlgebraicGeometry.Pullback.Over
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Over
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
-import TauCeti.Topology.Algebra.MulAction.Orbit
+import TauCeti.Topology.Algebra.MulAction.Orbit.Basic
 import TauCeti.Topology.Maps.OpenQuotient
 
 /-!

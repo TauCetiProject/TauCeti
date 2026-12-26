@@ -109,13 +109,15 @@ infinite adeles only needs `E` to be an algebraic CM field.
   of an infinite adele, and `TauCeti.infiniteAdeleToComplex_star`,
   `Matrix.map_star_infiniteAdeleToComplex`: read in `ℂ` at an infinite place
   (`TauCeti.infiniteAdeleToComplex`), conjugation of infinite adeles and of matrices over them is
-  complex conjugation.
+  complex conjugation, and `TauCeti.star_infiniteAdeleOfReals`: infinite adeles with real
+  components are self-adjoint.
 * `TauCeti.CMType.completionEmbedding_star_apply`,
   `TauCeti.CMType.infiniteAdeleToComplex_algebraMap`, `TauCeti.CMType.infiniteAdeleToComplex_star`,
   `TauCeti.CMType.infiniteAdeleHomeomorphPi`, `TauCeti.CMType.ext_map_infiniteAdeleToComplex`: read
   in `ℂ` through the embedding `Φ_w` of a CM type `Φ` above `w`
   (`TauCeti.CMType.infiniteAdeleToComplex`), conjugation of infinite adeles and matrices over them
-  is complex conjugation, and these components identify `E_∞ ≃ₜ ∏_w ℂ`.
+  is complex conjugation, and these components identify `E_∞ ≃ₜ ∏_w ℂ`. Hence the values
+  `(Φ_w(x))_w` of `x ∈ E` are dense in `∏_w ℂ` (`TauCeti.CMType.denseRange_embedding`).
 * `NumberField.InfiniteAdeleRing.norm_apply_le_one_of_star_dotProduct_self_eq_one`: the entries
   of a vector `u` over the infinite adeles with `u* u = 1` have norm at most one at every place.
 
@@ -132,6 +134,9 @@ That complex conjugation preserves `Ô` (`NumberField.IsCMField.star_mem_integra
 `exists_idele_val_mul_star_eq_inv` in `src/Lib/ClassField/Grunwald.lean` of the community Riemann
 Hypothesis repository (https://github.com/leanprover-community/riemann-hypothesis, commit
 `bc0e48a9c6`, Apache 2.0), which descends from grh-lean.
+`TauCeti.star_infiniteAdeleOfReals` is a step of
+`integral_gaussian_fourierCoeff_eq_mul_normDensity` in
+`src/Lib/SiegelWeil/OneVector/SiegelClassSum.lean` of the same repository at that commit.
 -/
 
 public section
@@ -769,13 +774,20 @@ theorem _root_.TauCeti.infiniteAdeleToComplex_star (w : InfinitePlace E) (a : In
     extensionEmbedding_star_apply a w
 
 variable (E) in
+/-- **Infinite adeles with real components are self-adjoint**: complex conjugation fixes them. -/
+@[simp]
+theorem _root_.TauCeti.star_infiniteAdeleOfReals (r : InfinitePlace E → ℝ) :
+    star (TauCeti.infiniteAdeleOfReals E r) = TauCeti.infiniteAdeleOfReals E r := by
+  refine TauCeti.eq_infiniteAdeleOfReals_iff.2 fun w ↦ ?_
+  rw [TauCeti.infiniteAdeleToComplex_star, TauCeti.infiniteAdeleToComplex_infiniteAdeleOfReals,
+    Complex.star_def, Complex.conj_ofReal]
+
+variable (E) in
 /-- **Real infinite adeles of a CM field are self-adjoint**: complex conjugation fixes them. -/
 @[simp]
 theorem _root_.TauCeti.star_infiniteAdeleOfReal (a : ℝ) :
     star (TauCeti.infiniteAdeleOfReal E a) = TauCeti.infiniteAdeleOfReal E a := by
-  refine TauCeti.eq_infiniteAdeleOfReal_iff.2 fun w ↦ ?_
-  rw [TauCeti.infiniteAdeleToComplex_star, TauCeti.infiniteAdeleToComplex_infiniteAdeleOfReal,
-    Complex.star_def, Complex.conj_ofReal]
+  rw [TauCeti.infiniteAdeleOfReal_eq_infiniteAdeleOfReals, TauCeti.star_infiniteAdeleOfReals]
 
 /-- Read in `ℂ` at an infinite place, the star (conjugate transpose) of a square matrix over `E_∞`
 is the star of its image. -/
@@ -887,6 +899,20 @@ theorem infiniteAdeleHomeomorphPi_apply (a : InfiniteAdeleRing E) (w : InfiniteP
     Φ.infiniteAdeleHomeomorphPi a w = Φ.infiniteAdeleToComplex w a := by
   rw [infiniteAdeleHomeomorphPi, Homeomorph.piCongrRight_apply, infiniteAdeleToComplex_apply]
   exact Φ.completionRingEquiv_apply w (a w)
+
+omit [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] in
+/-- **Weak approximation at the infinite places, read through `Φ`.** For a number field `E` with a
+CM type `Φ`, the values `(Φ_w(x))_w` of the elements `x ∈ E` at the embeddings of `Φ` above the
+infinite places `w` are dense in `∏_w ℂ`. -/
+theorem denseRange_embedding [NumberField E] :
+    DenseRange fun (x : E) (w : InfinitePlace E) ↦ Φ.embedding w x := by
+  have h : (fun (x : E) (w : InfinitePlace E) ↦ Φ.embedding w x) =
+      Φ.infiniteAdeleHomeomorphPi ∘ algebraMap E (InfiniteAdeleRing E) := by
+    funext x w
+    rw [Function.comp_apply, infiniteAdeleHomeomorphPi_apply, infiniteAdeleToComplex_algebraMap]
+  rw [h]
+  exact Φ.infiniteAdeleHomeomorphPi.surjective.denseRange.comp
+    (InfiniteAdeleRing.denseRange_algebraMap E) Φ.infiniteAdeleHomeomorphPi.continuous
 
 omit [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] in
 /-- Reading the component at `w` of `Φ.infiniteAdeleHomeomorphPi.symm x` through `Φ_w` recovers
