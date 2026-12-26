@@ -92,6 +92,8 @@ coboundaries to homotopies.
 Dually, `CochainComplex.nonempty_homotopy_zero_iff_of_single` characterizes null-homotopic chain
 maps from an object `X` placed in degree `p` to a cochain complex `K`: such a map is null-homotopic
 if and only if its component `X ⟶ Kᵖ` factors through the differential `Kᵖ⁻¹ ⟶ Kᵖ`.
+`CochainComplex.exists_homotopy_of_comp_d_eq` removes the top component of a chain map up to
+homotopy, if that component lifts along the differential of the target.
 
 `Homotopy.cyclesMap_sub_eq` expresses the difference of the maps on cycles induced by
 homotopic maps as a factorization through a term of the target complex. In particular, these
@@ -665,7 +667,30 @@ end ModuleCat
 
 namespace CochainComplex
 
-variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C]
+variable {C : Type u} [Category.{v} C] [Preadditive C]
+
+open HomComplex in
+/-- **Removing the top component of a chain map.** Let `f : K ⟶ L` vanish in degrees `> n`. If its
+component in degree `n` lifts to `s : Kⁿ ⟶ Lⁿ⁻¹` along the differential of `L`, then `f` is
+homotopic to a chain map which vanishes in degrees `≥ n`. -/
+theorem exists_homotopy_of_comp_d_eq {K L : CochainComplex C ℤ} (f : K ⟶ L) (n : ℤ)
+    (hf : ∀ i, n < i → f.f i = 0) (s : K.X n ⟶ L.X (n - 1)) (hs : s ≫ L.d (n - 1) n = f.f n) :
+    ∃ g : K ⟶ L, Nonempty (Homotopy f g) ∧ ∀ i, n ≤ i → g.f i = 0 := by
+  -- subtract the null-homotopic chain map defined by the cochain `s` in the single degree `n`
+  let h (i j : ℤ) (hij : (ComplexShape.up ℤ).Rel j i) : K.X i ⟶ L.X j :=
+    (Cochain.single s (-1)).v i j (by simp at hij; lia)
+  refine ⟨f - Homotopy.nullHomotopicMap' h, ⟨Homotopy.equivSubZero.symm
+    ((Homotopy.ofEq (sub_sub_cancel _ _)).trans (Homotopy.nullHomotopy' h))⟩, fun i hi ↦ ?_⟩
+  have h₁ : h (i + 1) i (by simp) = 0 := Cochain.single_v_eq_zero _ _ _ _ _ (by lia)
+  rw [HomologicalComplex.sub_f_apply,
+    Homotopy.nullHomotopicMap'_f (k₂ := i - 1) (k₀ := i + 1) (by simp) (by simp),
+    h₁, comp_zero, zero_add]
+  rcases hi.eq_or_lt with rfl | hi
+  · rw [show h n (n - 1) (by simp) = s from Cochain.single_v .., hs, sub_self]
+  · rw [show h i (i - 1) (by simp) = 0 from Cochain.single_v_eq_zero _ _ _ _ _ (by lia),
+      zero_comp, hf i hi, sub_self]
+
+variable [HasZeroObject C]
 
 open HomComplex in
 /-- **Null-homotopic chain maps to an object in one degree**: the chain map from `K` to `A`
