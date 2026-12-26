@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.Lattice.LengthIndex
 public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.Basic
 import TauCeti.LinearAlgebra.Prod
 
@@ -15,7 +16,9 @@ The canonical comparison from the generic fiber of a direct sum to the product o
 generic fibers carries the local lattice to the product of the two local lattices.
 It does the same for the lattices pulled back by generic isomorphisms. Thus the
 two lattices used to calculate the local Smith type split in the same coordinates.
-In particular, extension to a bundle isomorphism can be checked on the summands.
+Extension to a bundle isomorphism can be checked on the summands. At a codimension-one
+point with Noetherian stalk, the length index measuring the order of the determinant
+is the sum of the two indices, even when the point is singular.
 
 The comparison uses the biproduct of the composite functor to modules, following
 the construction of `TauCeti.FiniteProjectiveModules.biprodLinearEquiv`.
@@ -66,7 +69,7 @@ theorem genericFiberBiprodEquiv_symm_apply
     ← Functor.map_comp, -genericFiber_map_hom]
 
 /-- The local lattice of a direct sum is the product in generic fiber coordinates. -/
-theorem localLattice_biprod (x : X) :
+@[simp] theorem localLattice_biprod (x : X) :
     ((E ⊞ F).localLattice x).map
         ((genericFiberBiprodEquiv E F).toLinearMap.restrictScalars (X.stalkSubring x)) =
       (E.localLattice x).prod (F.localLattice x) := by
@@ -107,7 +110,7 @@ def biprodGenericIso :
   apply biprod.hom_ext <;> simp [← Functor.map_comp]
 
 /-- In product coordinates the direct sum acts componentwise. -/
-theorem genericFiberBiprodEquiv_biprodGenericIso_hom
+@[simp] theorem genericFiberBiprodEquiv_biprodGenericIso_hom
     (v : ((genericFiber X).obj (E ⊞ F)).obj) :
     genericFiberBiprodEquiv E' F' ((biprodGenericIso g h).hom.hom v) =
       (g.hom.hom ((genericFiberBiprodEquiv E F v).1),
@@ -121,7 +124,7 @@ theorem genericFiberBiprodEquiv_biprodGenericIso_hom
   exact Prod.ext (congrArg (fun k ↦ k.hom v) hfst) (congrArg (fun k ↦ k.hom v) hsnd)
 
 /-- The pullback of a direct sum lattice by a direct sum map splits componentwise. -/
-theorem modifiedLattice_biprodGenericIso (x : X) :
+@[simp] theorem modifiedLattice_biprodGenericIso (x : X) :
     (modifiedLattice (biprodGenericIso g h) x).map
         ((genericFiberBiprodEquiv E F).toLinearMap.restrictScalars (X.stalkSubring x)) =
       (modifiedLattice g x).prod (modifiedLattice h x) := by
@@ -137,8 +140,22 @@ theorem modifiedLattice_biprodGenericIso (x : X) :
   rw [hm, genericFiberBiprodEquiv_biprodGenericIso_hom, LinearEquiv.apply_symm_apply,
     Submodule.mem_prod]
 
+/-- The length index splits over direct sums whenever each lattice is commensurable
+with the inverse image of the corresponding target lattice. For the order of the
+determinant, apply this to the inverse isomorphisms. -/
+theorem lengthIndex_biprodGenericIso (x : X)
+    (hg : (E.localLattice x).Commensurable (modifiedLattice g x))
+    (hh : (F.localLattice x).Commensurable (modifiedLattice h x)) :
+    ((E ⊞ F).localLattice x).lengthIndex (modifiedLattice (biprodGenericIso g h) x) =
+      (E.localLattice x).lengthIndex (modifiedLattice g x) +
+        (F.localLattice x).lengthIndex (modifiedLattice h x) := by
+  rw [← Submodule.lengthIndex_map
+    (f := (genericFiberBiprodEquiv E F).toLinearMap.restrictScalars (X.stalkSubring x))
+    (genericFiberBiprodEquiv E F).injective, localLattice_biprod, modifiedLattice_biprodGenericIso]
+  exact hg.lengthIndex_prod hh
+
 /-- A direct sum identifies the local lattices exactly when each summand does. -/
-theorem modifiedLattice_biprodGenericIso_eq_localLattice_iff (x : X) :
+@[simp] theorem modifiedLattice_biprodGenericIso_eq_localLattice_iff (x : X) :
     modifiedLattice (biprodGenericIso g h) x = (E ⊞ F).localLattice x ↔
       modifiedLattice g x = E.localLattice x ∧ modifiedLattice h x = F.localLattice x := by
   have hi : Function.Injective ((genericFiberBiprodEquiv E F).toLinearMap.restrictScalars
