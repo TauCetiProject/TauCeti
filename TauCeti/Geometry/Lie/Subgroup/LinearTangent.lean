@@ -58,6 +58,13 @@ theorem mem_linearTangent_iff :
   Subgroup.mem_linearLieSubalgebra_iff.trans
     Subgroup.mem_linearLieAlgebra_iff
 
+/-- For an injective representation, a vector belongs to the tangent space if and only
+if the entire path that represents its exponential line belongs to the subgroup. -/
+theorem mem_linearTangent_iff_forall_mem {u : ℝ → G} (hρ : Function.Injective ρ)
+    (hu : ∀ t : ℝ, ρ (u t) = TauCeti.expUnit (t • z)) :
+    z ∈ linearTangent ρ H ↔ ∀ t, u t ∈ H := by
+  simp only [mem_linearTangent_iff, ← hu, Subgroup.mem_map_iff_mem hρ]
+
 end Subgroup
 
 open Filter NormedSpace
