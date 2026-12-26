@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Lp.PiLp
 public import TauCeti.Analysis.CStarAlgebra.Matrix.Schatten
 import TauCeti.Analysis.CStarAlgebra.Matrix.EuclideanCLM
 import TauCeti.Analysis.Matrix.SingularValues
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.InnerProductSpace.SingularValues
 import TauCeti.Analysis.InnerProductSpace.Operator.OrthogonalSum
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.FiniteDimensional
@@ -164,15 +165,6 @@ theorem norm_ofMatrix_mul_unitary (x : Matrix n n ℂ) (V : unitaryGroup n ℂ) 
 
 /-! ### Diagonal matrices and the pinching inequality -/
 
-/-- The `ℓᵖ` norm of a family of complex numbers is that of the family of their absolute
-values. -/
-private theorem norm_toLp_norm {ι : Type*} [Fintype ι] (a : ι → ℂ) :
-    ‖WithLp.toLp p (fun i ↦ ‖a i‖)‖ = ‖WithLp.toLp p a‖ := by
-  rcases p.dichotomy with rfl | hp
-  · simp [PiLp.norm_eq_ciSup]
-  · have hp0 : 0 < p.toReal := zero_lt_one.trans_le hp
-    simp [PiLp.norm_eq_sum hp0]
-
 /-- **The Schatten norm of a diagonal matrix** is the `ℓᵖ` norm of its diagonal:
 `‖diag(a)‖_p = ‖a‖_{ℓᵖ}`. -/
 @[simp]
@@ -191,7 +183,7 @@ theorem norm_ofMatrix_diagonal (a : n → ℂ) :
     rw [toEuclideanLin_eq_toLin_orthonormal, singularValues_toLin_diagonal _ a π hanti k]
   rw [norm_ofMatrix, UnitarilyInvariantSeminorm.schatten_apply]
   simp_rw [hσ]
-  rw [norm_toLp_norm (fun k ↦ a (π k)),
+  rw [PiLp.norm_norm (WithLp.toLp p fun k ↦ a (π k)),
     ← (LinearIsometryEquiv.piLpCongrLeft p ℂ ℂ π).norm_map]
   congr 1
   ext i
