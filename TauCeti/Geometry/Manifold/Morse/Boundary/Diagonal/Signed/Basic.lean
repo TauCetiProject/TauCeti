@@ -103,6 +103,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   orientation reverses the signs.
 * `morseYSign_map_negativeChange`, `signedMorseYCount_map_negativeChange`: the signs and the
   signed count do not depend on the Morse charts.
+* `signedMorseDiagonalCoeff_eq_finsum_mem`: when `ind p = ind q + ind r`, the coefficient is the sum
+  of the signs over the Y-slice.
 * `finsuppTensorFinsupp'_signedMorseDiagonalMap_apply`: the coefficients of the integral Morse
   diagonal.
 * `signedMorseDiagonalMap_reverse`: change of orientations.
@@ -464,6 +466,23 @@ theorem signedMorseDiagonalCoeff_eq_signedMorseYCount {p : criticalPoints 𝓘(�
       hX₀.signedMorseYCount hX₁ hX₂ (𝔬₀.chart p) (𝔬₁.chart q) (𝔬₂.chart r) (𝔬₀.orientation p)
         (𝔬₁.orientation q) (𝔬₂.orientation r) hpqr :=
   dite_eq_left hpqr
+
+/-- When `ind p = ind q + ind r`, the coefficient is the sum of the signs over the Y-slice. The
+index condition is written inside the summand, so that the summand is defined for all critical
+points, as sums over varying critical points need. -/
+theorem signedMorseDiagonalCoeff_eq_finsum_mem {p : criticalPoints 𝓘(ℝ, E) f₀}
+    {q : criticalPoints 𝓘(ℝ, E) f₁} {r : criticalPoints 𝓘(ℝ, E) f₂}
+    (hpqr : manifoldMorseIndex 𝓘(ℝ, E) f₀ p =
+      manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r) :
+    hX₀.signedMorseDiagonalCoeff hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ p q r =
+      ∑ᶠ y ∈ hX₀.morseYSlice hX₁ hX₂ p q r,
+        if h : manifoldMorseIndex 𝓘(ℝ, E) f₀ p =
+            manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r then
+          hX₀.morseYSign hX₁ hX₂ (𝔬₀.chart p) (𝔬₁.chart q) (𝔬₂.chart r) (𝔬₀.orientation p)
+            (𝔬₁.orientation q) (𝔬₂.orientation r) h y
+        else 0 := by
+  rw [signedMorseDiagonalCoeff_eq_signedMorseYCount hpqr, signedMorseYCount_def]
+  exact finsum_mem_congr rfl fun _ _ ↦ by rw [dite_eq_left hpqr]
 
 /-- The coefficient vanishes unless `ind p = ind q + ind r`: the integral Morse diagonal preserves
 the total Morse index. -/
