@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Eval.Degree
+public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import TauCeti.Analysis.ODE.RungeKutta.Basic
 import Mathlib.LinearAlgebra.Vandermonde
+import TauCeti.Analysis.Polynomial.Integral
 
 /-!
 # Butcher's simplifying assumptions
@@ -39,6 +42,14 @@ matrix of an `s`-stage tableau, by the invertibility of the Vandermonde matrix o
   nodes which both satisfy `B(s)` have the same weights.
 * `TauCeti.ButcherTableau.A_eq_of_simplifyingC`: two `s`-stage tableaux with the same distinct
   nodes which both satisfy `C(s)` have the same matrix.
+* `TauCeti.ButcherTableau.SimplifyingB.sum_b_mul_eval`: under `B(m)` the quadrature rule of a
+  tableau integrates the polynomials of degree `< m` exactly over `[0, 1]`.
+* `TauCeti.ButcherTableau.SimplifyingB.of_orthogonal`: if the nodes are the roots of a polynomial
+  of degree `s` orthogonal on `[0, 1]` to the polynomials of degree `< k`, then `B(s)` gives
+  `B(s + k)`.
+* `TauCeti.ButcherTableau.SimplifyingB.injective_c` and
+  `TauCeti.ButcherTableau.SimplifyingB.b_pos`: under `B(2s - 1)` the nodes are distinct and the
+  weights are positive.
 
 ## References
 
@@ -121,6 +132,45 @@ theorem A_eq_of_simplifyingC {T' : ButcherTableau s} (hc : Injective T.c) (hcc :
   refine Matrix.eq_zero_of_forall_pow_sum_mul_pow_eq_zero hc fun q ↦ ?_
   simp only [Pi.sub_apply, sub_mul, Finset.sum_sub_distrib]
   rw [hC q q.isLt i, hcc, hC' q q.isLt i, sub_self]
+
+section Quadrature
+
+open Finset Polynomial
+
+/-- Under `B(m)` the quadrature rule of a tableau integrates `t ^ q`, `q < m`, exactly. -/
+private theorem SimplifyingB.sum_b_mul_pow {m : ℕ} (hB : T.SimplifyingB m) (q : ℕ) (hq : q < m) :
+    ∑ i, T.b i * T.c i ^ q = ∫ t in (0 : ℝ)..1, t ^ q := by
+  simpa [integral_pow] using simplifyingB_iff.1 hB q hq
+
+/-- Under the simplifying assumption `B(m)`, the quadrature rule of the weights `b` and the nodes
+`c` integrates the polynomials of degree `< m` exactly over `[0, 1]`. -/
+theorem SimplifyingB.sum_b_mul_eval {m : ℕ} (hB : T.SimplifyingB m) {p : ℝ[X]}
+    (hp : p.degree < m) : ∑ i, T.b i * p.eval (T.c i) = ∫ t in (0 : ℝ)..1, p.eval t :=
+  sum_mul_eval_eq_integral_eval hB.sum_b_mul_pow hp
+
+/-- **Orthogonality raises the order of the quadrature.** If a tableau satisfies `B(s)` and its
+nodes are roots of a polynomial `P` of degree `s` which is orthogonal on `[0, 1]` to the
+polynomials of degree `< k`, then it satisfies `B(s + k)`. -/
+theorem SimplifyingB.of_orthogonal (hB : T.SimplifyingB s) {P : ℝ[X]} (hP : P.degree = s)
+    {k : ℕ} (horth : ∀ q : ℝ[X], q.degree < k → ∫ t in (0 : ℝ)..1, q.eval t * P.eval t = 0)
+    (hroot : ∀ i, P.IsRoot (T.c i)) : T.SimplifyingB (s + k) := by
+  refine simplifyingB_iff.2 fun m hm ↦ ?_
+  have h := sum_mul_eval_eq_integral_eval_of_orthogonal (S := univ) (p := X ^ m) hP
+    (fun i _ ↦ hroot i) horth hB.sum_b_mul_pow (by rw [degree_X_pow]; exact_mod_cast hm)
+  simpa [integral_pow] using h
+
+/-- The nodes of a tableau satisfying `B(2s - 1)` are distinct. -/
+theorem SimplifyingB.injective_c (hB : T.SimplifyingB (2 * s - 1)) : Injective T.c := by
+  rw [← Set.injOn_univ, ← coe_univ]
+  exact injOn_of_sum_mul_pow_eq_integral_pow (w := T.b) zero_lt_one
+    (by simpa using hB.sum_b_mul_pow)
+
+/-- Under `B(2s - 1)`, every quadrature weight is positive. -/
+theorem SimplifyingB.b_pos (hB : T.SimplifyingB (2 * s - 1)) (i : Fin s) : 0 < T.b i :=
+  pos_of_sum_mul_pow_eq_integral_pow (v := T.c) zero_lt_one (by simpa using hB.sum_b_mul_pow)
+    (mem_univ i)
+
+end Quadrature
 
 end ButcherTableau
 
