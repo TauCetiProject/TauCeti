@@ -12,7 +12,6 @@ public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 import Mathlib.GroupTheory.OrderOfElement
-import Mathlib.Tactic.Group
 
 /-!
 # The fixed points of an inner twist of an endomorphism
@@ -40,17 +39,10 @@ fixed points, so the orbit map `g ↦ g⁻¹ * x * F g` of every point `x` has f
 holds for an endomorphism one of whose positive powers is such a Frobenius.
 
 Suppose instead that `F ^ m` is the identity. Then the `m`-th power of the inner twist is
-conjugation by `y`, so the fixed points of the inner twist centralize `y`. If moreover `m ≠ 0` and
-`e : G → Q` is a homomorphism such that `g ↦ (e g, e (F g), …, e (F^(m - 1) g))` is a bijection
-from `G` to `Q ^ m`, that is, if `F` is a cyclic shift of `m` copies of `Q`, then `e` maps the fixed
-points isomorphically onto the centralizer of `e y` in `Q`. This applies to the points of an
-algebraic group with values in a cyclic Galois algebra that is split.
-
-## Main definitions
-
-* `MonoidHom.fixedSubgroupConjCompEquivCentralizer`: for a cyclic shift `F` of `m` copies of `Q`,
-  the isomorphism from the fixed points of the inner twist by `x` to the centralizer of the image
-  in `Q` of the twisted norm of `x`.
+conjugation by `y`, so the fixed points of the inner twist centralize `y`. When `F` is a cyclic
+shift of `m` copies of a group `Q`, they are isomorphic to the centralizer of the image of `y` in
+`Q`: see `MonoidHom.fixedSubgroupConjCompEquivCentralizer` in
+`TauCeti.Algebra.Group.Hom.TwistedNorm.Cyclic.Shapiro`.
 
 ## Main results
 
@@ -225,80 +217,6 @@ theorem iterate_apply_of_mem_fixedSubgroup_conj_comp {x g : G}
   have h := iterate_conj_comp_apply F x i g
   rw [Function.iterate_fixed (mem_fixedSubgroup.mp hg) i, eq_mul_inv_iff_mul_eq] at h
   rw [mul_assoc, h, inv_mul_cancel_left]
-
-section Splitting
-
-variable {Q : Type*} [Group Q] {m : ℕ} (e : G →* Q)
-
-/-- If `F^[m] = id` and `y ↦ (e y, e (F y), …, e (F^(m - 1) y))` is a bijection from `G` to `Q ^ m`,
-every `h : Q` that commutes with the image of the twisted norm of `x` is the image of a fixed point
-of the inner twist `g ↦ x * F g * x⁻¹`. -/
-private theorem exists_mem_fixedSubgroup_conj_comp_apply_eq (hm : m ≠ 0) (hF : ∀ y, (⇑F)^[m] y = y)
-    (he : Function.Bijective fun (y : G) (i : Fin m) ↦ e ((⇑F)^[i] y)) (x : G) {h : Q}
-    (hh : h ∈ Subgroup.centralizer {e (F.twistedNorm m x)}) :
-    ∃ g ∈ fixedSubgroup ((MulAut.conj x : G →* G).comp F), e g = h := by
-  -- The coordinates of a fixed point are forced: they are the conjugates of `h` by the norms.
-  let c (i : ℕ) : Q := (e (F.twistedNorm i x))⁻¹ * h * e (F.twistedNorm i x)
-  obtain ⟨g, hg⟩ := he.surjective fun i ↦ c i
-  replace hg (i : ℕ) (hi : i < m) : e ((⇑F)^[i] g) = c i := congrFun hg ⟨i, hi⟩
-  have hc0 : e g = h := by simpa [c] using hg 0 (Nat.pos_of_ne_zero hm)
-  -- The formula also holds for the index `m`, because `h` centralizes the full norm.
-  have hcm : e ((⇑F)^[m] g) = c m := by
-    simp only [c, hF, hc0, mul_assoc, (Subgroup.mem_centralizer_singleton_iff.mp hh).eq,
-      inv_mul_cancel_left]
-  have hsucc (i : ℕ) (hi : i < m) : e ((⇑F)^[i + 1] g) = c (i + 1) :=
-    (Nat.succ_le_of_lt hi).lt_or_eq.elim (hg _) fun hi' ↦ by rw [← Nat.succ_eq_add_one, hi', hcm]
-  refine ⟨g, ?_, hc0⟩
-  rw [mem_fixedSubgroup_conj_comp_iff]
-  refine he.injective (funext fun i ↦ ?_)
-  simp only [iterate_map_mul, iterate_map_inv, map_mul, map_inv, ← Function.iterate_succ_apply,
-    hsucc i i.isLt, hg i i.isLt, c, twistedNorm_succ']
-  group
-
-/-- **The fixed points of an inner twist of a cyclically split endomorphism.** Let `F^[m] = id` with
-`m ≠ 0`, and let `e : G →* Q` be such that `y ↦ (e y, e (F y), …, e (F^(m - 1) y))` is a bijection
-from `G` to `Q ^ m`. Then `e` restricts to an isomorphism from the fixed subgroup of the inner twist
-`g ↦ x * F g * x⁻¹` to the centralizer in `Q` of the image of the twisted norm
-`x * F x * ⋯ * F^(m - 1) x`. -/
-noncomputable def fixedSubgroupConjCompEquivCentralizer (hm : m ≠ 0) (hF : ∀ y, (⇑F)^[m] y = y)
-    (he : Function.Bijective fun (y : G) (i : Fin m) ↦ e ((⇑F)^[i] y)) (x : G) :
-    ↥(fixedSubgroup ((MulAut.conj x : G →* G).comp F)) ≃*
-      ↥(Subgroup.centralizer {e (F.twistedNorm m x)}) :=
-  MulEquiv.ofBijective
-    ((e.comp (Subgroup.subtype _)).codRestrict _ fun g ↦ by
-      rw [Subgroup.mem_centralizer_singleton_iff]
-      exact (Subgroup.mem_centralizer_singleton_iff.mp
-        (F.fixedSubgroup_conj_comp_le_centralizer hF x g.property)).map e)
-    ⟨fun g g' h ↦ Subtype.ext <| he.injective <| funext fun i ↦ by
-        have h' : e g = e g' := by simpa using congrArg Subtype.val h
-        simp only [F.iterate_apply_of_mem_fixedSubgroup_conj_comp g.property,
-          F.iterate_apply_of_mem_fixedSubgroup_conj_comp g'.property, map_mul, h'],
-      fun h ↦ by
-        obtain ⟨g, hg, hgh⟩ :=
-          F.exists_mem_fixedSubgroup_conj_comp_apply_eq e hm hF he x h.property
-        exact ⟨⟨g, hg⟩, Subtype.ext hgh⟩⟩
-
-/-- The isomorphism of `MonoidHom.fixedSubgroupConjCompEquivCentralizer` is the restriction
-of `e`. -/
-@[simp]
-theorem coe_fixedSubgroupConjCompEquivCentralizer_apply (hm : m ≠ 0) (hF : ∀ y, (⇑F)^[m] y = y)
-    (he : Function.Bijective fun (y : G) (i : Fin m) ↦ e ((⇑F)^[i] y)) (x : G)
-    (g : fixedSubgroup ((MulAut.conj x : G →* G).comp F)) :
-    (F.fixedSubgroupConjCompEquivCentralizer e hm hF he x g : Q) = e g :=
-  (rfl)
-
-/-- The coordinates of the fixed point that corresponds to `h`: the `i`-th one is the conjugate
-of `h` by the inverse of the image of the twisted norm of length `i`. -/
-theorem apply_iterate_fixedSubgroupConjCompEquivCentralizer_symm_apply (hm : m ≠ 0)
-    (hF : ∀ y, (⇑F)^[m] y = y)
-    (he : Function.Bijective fun (y : G) (i : Fin m) ↦ e ((⇑F)^[i] y)) (x : G)
-    (h : Subgroup.centralizer {e (F.twistedNorm m x)}) (i : ℕ) :
-    e ((⇑F)^[i] ((F.fixedSubgroupConjCompEquivCentralizer e hm hF he x).symm h)) =
-      (e (F.twistedNorm i x))⁻¹ * h * e (F.twistedNorm i x) := by
-  rw [F.iterate_apply_of_mem_fixedSubgroup_conj_comp (Subtype.prop _), map_mul, map_mul, map_inv,
-    ← coe_fixedSubgroupConjCompEquivCentralizer_apply F e hm hF he x, MulEquiv.apply_symm_apply]
-
-end Splitting
 
 end Periodic
 

@@ -7,7 +7,10 @@ module
 
 public import TauCeti.SetTheory.Cardinal.Partition.Basic
 public import Mathlib.SetTheory.Cardinal.Regular
+import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.SetTheory.Cardinal.Pigeonhole
+import TauCeti.SetTheory.Cardinal.Arithmetic
+import TauCeti.SetTheory.Cardinal.OrderEmbedding
 
 /-!
 # Pigeonhole principles as partition relations
@@ -37,6 +40,9 @@ coherently along `ω₁`.
   its cofinality has a cofinal fibre.
 * `TauCeti.exists_isCofinal_fiber_Iio_omega_one`: a map from `Set.Iio ω₁` to a countable type has a
   cofinal fibre.
+* `TauCeti.exists_orderEmbedding_fin_forall_lt_and_apply_eq`: a colouring of the increasing
+  `n`-tuples of a linear order by fewer colours than its cofinality gives the same colour to two
+  tuples from a given large set, one lying entirely below the other.
 
 ## References
 
@@ -86,17 +92,16 @@ of `θ`, then some fibre of `f` meets `s` in a set of cardinality at least `θ`.
 theorem infinite_pigeonhole_set_lift {β : Type u} {α : Type v} (f : β → α) {s : Set β}
     (θ : Cardinal.{u}) (hθ : θ ≤ #s) (h₁ : ℵ₀ ≤ θ) (h₂ : lift.{u} #α < lift.{v} θ.ord.cof) :
     ∃ a, θ ≤ #(s ∩ f ⁻¹' {a} : Set β) := by
-  -- Colour `s` by the fibres of `f`, a colour type in the universe of `β`.
-  set f' : s → α := f ∘ (↑)
-  have hQ : #(Quotient (Setoid.ker f')) < θ.ord.cof :=
-    lift_lt.1 <| (lift_mk_le_lift_mk_of_injective (Setoid.kerLift_injective f')).trans_lt h₂
-  obtain ⟨q, hq⟩ := infinite_pigeonhole_card (Quotient.mk (Setoid.ker f')) θ hθ h₁ hQ
-  obtain ⟨x, rfl⟩ := Quotient.mk_surjective q
-  refine ⟨f x, hq.trans ?_⟩
+  -- Colour `s` as `f` does, with colours in the universe of `β`.
+  obtain ⟨D, q, hqs, hD, hq⟩ :=
+    exists_surjective_lift_mk_le_and_apply_eq_iff_apply_eq fun x : s ↦ f x
+  obtain ⟨d, hd⟩ := infinite_pigeonhole_card q θ hθ h₁ (lift_lt.1 (hD.trans_lt h₂))
+  obtain ⟨x, rfl⟩ := hqs d
+  refine ⟨f x, hd.trans ?_⟩
   rw [← mk_image_eq Subtype.val_injective]
   refine mk_le_mk_of_subset ?_
   rintro _ ⟨y, hy, rfl⟩
-  exact ⟨y.property, Quotient.exact hy⟩
+  exact ⟨y.property, (hq y x).1 hy⟩
 
 /-- **The pigeonhole principle for finitely many coordinates.** If `θ` is infinite, `s` has
 cardinality at least `θ`, and `r` is a finite set of coordinates at each of which the values of
@@ -134,5 +139,26 @@ some `α < ω₁` with `f α = d`. -/
 theorem exists_isCofinal_fiber_Iio_omega_one {D : Type v} [Countable D]
     (f : Iio (ω₁ : Ordinal.{u}) → D) : ∃ d, IsCofinal (f ⁻¹' {d}) :=
   exists_isCofinal_fiber f <| by simp
+
+/-- **The pigeonhole principle for increasing tuples.** Let `H` be an infinite set in a linear order
+`I` with fewer than `#H` points at or below any given point, and let `c` be a colouring of the
+increasing `n`-tuples of `I` by fewer colours than the cofinality of `I`. Then some two tuples from
+`H`, one lying entirely below the other, have the same colour. For instance, `I` can be the
+well-order of type `κ.ord` for a regular cardinal `κ`, with `H` any set of `κ` points and fewer than
+`κ` colours. -/
+theorem exists_orderEmbedding_fin_forall_lt_and_apply_eq {I : Type u} [LinearOrder I] {H : Set I}
+    (hH : ℵ₀ ≤ #H) (hIic : ∀ x : I, #(Iic x) < #H) {D : Type v} {n : ℕ} (c : (Fin n ↪o I) → D)
+    (hD : lift.{u} #D < lift.{v} (Order.cof I)) :
+    ∃ a b : Fin n ↪o I, (∀ k, a k ∈ H) ∧ (∀ k, b k ∈ H) ∧ (∀ i j, a i < b j) ∧ c a = c b := by
+  choose s hsH hs using fun x ↦ exists_orderEmbedding_fin_forall_lt hH (hIic x) n
+  -- Some colour is taken by the tuples `s x` for cofinally many `x`.
+  obtain ⟨d, hd⟩ := exists_isCofinal_fiber (fun x ↦ c (s x)) hD
+  obtain ⟨⟨z, -⟩⟩ : Nonempty H := mk_ne_zero_iff.1 (aleph0_pos.trans_le hH).ne'
+  obtain ⟨x, hx, -⟩ := hd z
+  have : Nonempty I := ⟨z⟩
+  obtain ⟨m, hm⟩ := (Set.finite_range (s x)).bddAbove
+  obtain ⟨y, hy, hmy⟩ := hd m
+  exact ⟨s x, s y, hsH x, hsH y,
+    fun i j ↦ (hm (mem_range_self i)).trans_lt (hmy.trans_lt (hs y j)), hx.trans hy.symm⟩
 
 end TauCeti
