@@ -31,6 +31,8 @@ any functor out of a thin category.
   restrictions of a common section, is compatible.
 * `TopCat.Presheaf.IsSheaf.existsUnique_gluing_sup`: two sections of a sheaf that agree on the
   intersection of their domains glue to a unique section over the union.
+* `TopCat.Presheaf.IsSheaf.existsUnique_gluing_of_sup_eq`: the same over any open equal to the
+union.
 * `TopCat.Presheaf.IsSheaf.eq_of_locally_eq_inf`: two sections of a sheaf over `U' ≤ ⨆ k, U k`
   that agree on each `U' ⊓ U k` are equal.
 * `TopCat.Presheaf.map_homOfLE_injective_of_eq`: restriction along an inclusion of equal opens is
@@ -88,6 +90,19 @@ theorem IsSheaf.existsUnique_gluing_sup {FC : C → C → Type*} {CC : C → Typ
   obtain ⟨s, hs⟩ := Types.exists_of_isPullback hP a b h
   exact ⟨s, hs, fun s' hs' ↦
     Types.ext_of_isPullback hP (hs'.1.trans hs.1.symm) (hs'.2.trans hs.2.symm)⟩
+
+/-- Two sections of a sheaf over `U` and `V` that agree on `U ⊓ V` glue to a unique section over `W`
+when `U ⊔ V = W`, for instance over the whole space when `U` and `V` cover it. The sheaf is valued
+in a concrete category whose forgetful functor preserves pullbacks. -/
+theorem IsSheaf.existsUnique_gluing_of_sup_eq {FC : C → C → Type*} {CC : C → Type*}
+    [∀ X Y, FunLike (FC X Y) (CC X) (CC Y)] [ConcreteCategory C FC]
+    [PreservesLimitsOfShape WalkingCospan (forget C)] {F : Presheaf C T} (hF : F.IsSheaf)
+    {U V W : Opens T} (hW : U ⊔ V = W) (a : ToType (F.obj (op U))) (b : ToType (F.obj (op V)))
+    (h : F.map (homOfLE inf_le_left).op a = F.map (homOfLE inf_le_right).op b) :
+    ∃! s : ToType (F.obj (op W)), F.map (homOfLE (le_sup_left.trans hW.le)).op s = a ∧
+      F.map (homOfLE (le_sup_right.trans hW.le)).op s = b := by
+  subst hW
+  exact hF.existsUnique_gluing_sup a b h
 
 /-- Two sections of a sheaf over an open `U' ≤ ⨆ k, U k` that agree on each `U' ⊓ U k` are equal.
 This is `TopCat.Sheaf.eq_of_locally_eq'` for the cover of `U'` by its intersections with the

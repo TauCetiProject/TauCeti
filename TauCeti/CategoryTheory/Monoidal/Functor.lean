@@ -35,6 +35,8 @@ an essentially surjective functor (`CategoryTheory.Functor.LaxMonoidal.ext_of_es
 
 The unit comparison of a lax monoidal functor `F` is a split monomorphism if the unit object is a
 retract of an object `F.obj X` (`CategoryTheory.Functor.LaxMonoidal.isSplitMono_ε_of_retract`).
+If `μ F X Y ▷ F.obj Z` and `μ F (X ⊗ Y) Z` are epimorphisms, then so is `μ F X (Y ⊗ Z)`
+(`CategoryTheory.Functor.LaxMonoidal.epi_μ_tensor_right`).
 
 An oplax monoidal structure passes to a retract `G` of an oplax monoidal functor `F` whose
 idempotent does not change the counit and the comultiplication followed by the retraction
@@ -305,6 +307,15 @@ theorem isSplitMono_ε_of_retract (F : C ⥤ D) [F.LaxMonoidal] {X : C}
     rw [leftUnitor_inv_naturality_assoc, whisker_exchange_assoc,
       ← reassoc_of% (right_unitality F X), rightUnitor_naturality_assoc, r.retract,
       Category.comp_id, ← unitors_equal, Iso.inv_hom_id]⟩
+
+/-- For a lax monoidal functor `F`, if the tensor comparison `μ F X Y` whiskered with `F.obj Z` and
+the tensor comparison `μ F (X ⊗ Y) Z` are epimorphisms, then so is `μ F X (Y ⊗ Z)`. -/
+theorem epi_μ_tensor_right (F : C ⥤ D) [F.LaxMonoidal] (X Y Z : C) [Epi (μ F X Y ▷ F.obj Z)]
+    [Epi (μ F (X ⊗ Y) Z)] : Epi (μ F X (Y ⊗ Z)) := by
+  have : Epi (((α_ _ _ _).hom ≫ F.obj X ◁ μ F Y Z) ≫ μ F X (Y ⊗ Z)) := by
+    rw [Category.assoc, ← associativity]
+    infer_instance
+  exact epi_of_epi ((α_ _ _ _).hom ≫ F.obj X ◁ μ F Y Z) _
 
 end LaxMonoidal
 
