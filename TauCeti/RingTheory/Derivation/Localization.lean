@@ -137,15 +137,38 @@ theorem eq_extendOfIsLocalization (S : Submonoid A) [IsLocalization S T] {D : De
       (D.extendOfIsLocalization S).leibniz fun a ↦ by
         rw [extendOfIsLocalization_algebraMap, h a]) t
 
+/-- Extension of the zero derivation to a localization is zero. -/
+@[simp]
+theorem extendOfIsLocalization_zero (S : Submonoid A) [IsLocalization S T] :
+    (0 : Derivation R A N).extendOfIsLocalization (T := T) S = 0 :=
+  (eq_extendOfIsLocalization S fun _ ↦ by simp).symm
+
 /-- Extension of derivations to a localization is additive. -/
+@[simp]
 theorem extendOfIsLocalization_add (S : Submonoid A) [IsLocalization S T]
     (D E : Derivation R A N) :
     (D + E).extendOfIsLocalization (T := T) S =
       D.extendOfIsLocalization S + E.extendOfIsLocalization S :=
   (eq_extendOfIsLocalization S fun a ↦ by simp).symm
 
+/-- Extension of derivations to a localization preserves negation. -/
+@[simp]
+theorem extendOfIsLocalization_neg (S : Submonoid A) [IsLocalization S T]
+    (D : Derivation R A N) :
+    (-D).extendOfIsLocalization (T := T) S = -D.extendOfIsLocalization S :=
+  (eq_extendOfIsLocalization S fun a ↦ by simp).symm
+
+/-- Extension of derivations to a localization preserves subtraction. -/
+@[simp]
+theorem extendOfIsLocalization_sub (S : Submonoid A) [IsLocalization S T]
+    (D E : Derivation R A N) :
+    (D - E).extendOfIsLocalization (T := T) S =
+      D.extendOfIsLocalization S - E.extendOfIsLocalization S :=
+  (eq_extendOfIsLocalization S fun a ↦ by simp).symm
+
 /-- Extension of derivations to a localization commutes with every scalar action on `N` that
 commutes with the actions of `R`, `A` and `T`; for example, the actions of `A` and `T`. -/
+@[simp]
 theorem extendOfIsLocalization_smul {G : Type*} [Monoid G] [DistribMulAction G N]
     [SMulCommClass R G N] [SMulCommClass G A N] [SMulCommClass G T N]
     (S : Submonoid A) [IsLocalization S T] (c : G) (D : Derivation R A N) :
@@ -153,6 +176,7 @@ theorem extendOfIsLocalization_smul {G : Type*} [Monoid G] [DistribMulAction G N
   (eq_extendOfIsLocalization S fun a ↦ by simp).symm
 
 /-- Extension of self-derivations of `A` to a localization `T` preserves the Lie bracket. -/
+@[simp]
 theorem extendOfIsLocalization_lie (S : Submonoid A) [IsLocalization S T]
     (D E : Derivation R A A) :
     ((Algebra.linearMap A T).compDer ⁅D, E⁆).extendOfIsLocalization (T := T) S =
@@ -163,7 +187,6 @@ theorem extendOfIsLocalization_lie (S : Submonoid A) [IsLocalization S T]
 
 /-- Extension of derivations to the localization `T` commutes with multiplication by elements of
 `A`. -/
-@[simp]
 theorem extendOfIsLocalization_smul_apply (S : Submonoid A) [IsLocalization S T] (a : A)
     (D : Derivation R A N) (t : T) :
     (a • D).extendOfIsLocalization S t = algebraMap A T a • D.extendOfIsLocalization S t := by
@@ -302,18 +325,34 @@ theorem Compatible.extendOfIsLocalization_trans {T₁ T₂ : Type*} [CommRing T�
     simp [IsScalarTower.algebraMap_apply S T₁ T₂]
   · simp
 
+/-- Localization of the zero compatible derivation pair is zero. -/
+@[simp]
+theorem Compatible.extendOfIsLocalization_zero (M : Submonoid S) [IsLocalization M T] :
+    Compatible.extendOfIsLocalization (k := k) (R := R) M T 0 = 0 :=
+  (Compatible.eq_extendOfIsLocalization M 0 (fun _ ↦ by simp) (by simp)).symm
+
 /-- Localization of compatible derivation pairs preserves addition. -/
 @[simp]
 theorem Compatible.extendOfIsLocalization_add (M : Submonoid S) [IsLocalization M T]
     (P Q : Derivation.couple k R S) :
     Compatible.extendOfIsLocalization M T (P + Q) =
-      Compatible.extendOfIsLocalization M T P + Compatible.extendOfIsLocalization M T Q := by
-  apply Subtype.ext
-  apply Prod.ext
-  · simpa [Compatible.extendOfIsLocalization_left] using
-      Derivation.extendOfIsLocalization_add (T := T) M ((Algebra.linearMap S T).compDer P.val.1)
-        ((Algebra.linearMap S T).compDer Q.val.1)
-  · simp
+      Compatible.extendOfIsLocalization M T P + Compatible.extendOfIsLocalization M T Q :=
+  (Compatible.eq_extendOfIsLocalization M (P + Q) (fun _ ↦ by simp) (by simp)).symm
+
+/-- Localization of compatible derivation pairs preserves negation. -/
+@[simp]
+theorem Compatible.extendOfIsLocalization_neg (M : Submonoid S) [IsLocalization M T]
+    (P : Derivation.couple k R S) :
+    Compatible.extendOfIsLocalization M T (-P) = -Compatible.extendOfIsLocalization M T P :=
+  (Compatible.eq_extendOfIsLocalization M (-P) (fun _ ↦ by simp) (by simp)).symm
+
+/-- Localization of compatible derivation pairs preserves subtraction. -/
+@[simp]
+theorem Compatible.extendOfIsLocalization_sub (M : Submonoid S) [IsLocalization M T]
+    (P Q : Derivation.couple k R S) :
+    Compatible.extendOfIsLocalization M T (P - Q) =
+      Compatible.extendOfIsLocalization M T P - Compatible.extendOfIsLocalization M T Q :=
+  (Compatible.eq_extendOfIsLocalization M (P - Q) (fun _ ↦ by simp) (by simp)).symm
 
 /-- Localization of compatible derivation pairs preserves `R`-scalar multiplication
 (`Derivation.Compatible.smul`). -/
@@ -352,8 +391,7 @@ theorem Compatible.extendOfIsLocalization_lie (M : Submonoid S) [IsLocalization 
       ⁅Compatible.extendOfIsLocalization M T P, Compatible.extendOfIsLocalization M T Q⁆ := by
   apply Subtype.ext
   apply Prod.ext
-  · simpa [Compatible.extendOfIsLocalization_left] using
-      Derivation.extendOfIsLocalization_lie (T := T) M P.val.1 Q.val.1
+  · simp [Compatible.extendOfIsLocalization_left]
   · simp
 
 end Compatible
