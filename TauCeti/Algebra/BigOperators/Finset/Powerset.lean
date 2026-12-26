@@ -73,6 +73,9 @@ Over a commutative ring without zero divisors in which `2 ≠ 0`, the sign chara
 * `Finset.prod_powersetCard_prod_sdiff`, `Finset.sum_powersetCard_sum_sdiff`: reindexing the pairs
   of an `n`-element subset `t` and an element of `s \ t` by the `n + 1`-element subsets and their
   elements.
+* `Finset.prod_powersetCard_prod_powersetCard_sdiff`,
+  `Finset.sum_powersetCard_sum_powersetCard_sdiff`: double counting the pairs of disjoint subsets
+  with `m` and `n` elements.
 * `Finset.sum_noncommProd_powersetCard_eq_indicator`: sums of noncommutative products over
   `n`-element subsets, rewritten with the family extended by zero.
 * `Finset.sum_noncommProd_powersetCard_succ_insert`: the recursion for the sum of the products
@@ -275,6 +278,26 @@ theorem prod_powersetCard_prod_sdiff [DecidableEq α] (s : Finset α) (n : ℕ)
   · rw [erase_insert h.2.2]
   · rw [insert_erase h.2]
   · rw [erase_insert h.2.2]
+
+/-- **Double counting over disjoint pairs of subsets**: each `n`-element subset `t` of `s` is
+disjoint from `(#s - n).choose m` of the `m`-element subsets `u` of `s`, so the product over `u` of
+the products over the `n`-element subsets of `s \ u` is
+`(∏ t ∈ s.powersetCard n, f t) ^ (#s - n).choose m`. -/
+@[to_additive /-- **Double counting over disjoint pairs of subsets**: each `n`-element subset `t` of
+`s` is disjoint from `(#s - n).choose m` of the `m`-element subsets `u` of `s`, so the sum over `u`
+of the sums over the `n`-element subsets of `s \ u` is
+`(#s - n).choose m • ∑ t ∈ s.powersetCard n, f t`. -/]
+theorem prod_powersetCard_prod_powersetCard_sdiff [DecidableEq α] (s : Finset α) (m n : ℕ)
+    (f : Finset α → β) :
+    ∏ u ∈ s.powersetCard m, ∏ t ∈ (s \ u).powersetCard n, f t =
+      (∏ t ∈ s.powersetCard n, f t) ^ (#s - n).choose m := by
+  rw [prod_comm' (t' := s.powersetCard n) (s' := fun t ↦ (s \ t).powersetCard m), ← prod_pow]
+  · refine prod_congr rfl fun t ht ↦ ?_
+    obtain ⟨hts, rfl⟩ := mem_powersetCard.1 ht
+    rw [prod_const, card_powersetCard, card_sdiff_of_subset hts]
+  · intro u t
+    simp only [mem_powersetCard, subset_sdiff, disjoint_comm (a := t)]
+    tauto
 
 /-- For `u ⊆ s` and a family commuting pairwise on `s`, the sum of the products over the
 `n`-element subsets of `u` is the corresponding sum for the family extended by zero outside `s`. -/

@@ -37,8 +37,8 @@ separated after a map which extends disjoint open sets.
   Hausdorff if the maps to the colimit extend disjoint open sets. For a sequence it suffices that
   the bonding maps extend disjoint open sets (`TauCeti.TopCat.t2Space_of_isColimit_nat`).
 * `TauCeti.TopCat.t2Space_of_isPushout`: attaching a regular Hausdorff space `B` to a Hausdorff
-  space along a map `m : A ⟶ B` with closed range which extends disjoint open sets gives a
-  Hausdorff space.
+  space `X` along a map `A ⟶ B` with closed range gives a Hausdorff space if the map from `X` to
+  the result extends disjoint open sets, for instance if `A ⟶ B` does.
 * `TauCeti.TopCat.t2Space_of_isPushout_of_isClosedEmbedding`: gluing two Hausdorff spaces along
   closed embeddings of a common subspace gives a Hausdorff space, with no regularity assumption.
 
@@ -297,25 +297,25 @@ private lemma exists_disjoint_isOpen_of_isPushout_of_notMem [RegularSpace B]
   · rw [← Set.mem_preimage, hfW']
     trivial
 
-/-- Attaching a regular Hausdorff space `B` to a Hausdorff space `X` along a map `m : A ⟶ B`
-with closed range which extends disjoint open sets gives a Hausdorff space: in a pushout square
-in `TopCat` with sides `m : A ⟶ B` and `f : X ⟶ P`, the corner `P` is Hausdorff. -/
+/-- Attaching a regular Hausdorff space `B` to a Hausdorff space `X` along a map `m : A ⟶ B` with
+closed range gives a Hausdorff space if the map from `X` extends disjoint open sets: in a pushout
+square in `TopCat` with sides `m : A ⟶ B` and `f : X ⟶ P`, the corner `P` is Hausdorff. The
+condition on `f` holds if `m` extends disjoint open sets, by `MorphismProperty.of_isPushout`. -/
 theorem t2Space_of_isPushout (sq : IsPushout g m f g₂) [T2Space X] [T2Space B] [RegularSpace B]
-    (hm : extendsDisjointOpens m) (hm' : IsClosed (Set.range m)) : T2Space P := by
-  have hf : extendsDisjointOpens f := MorphismProperty.of_isPushout sq hm
+    (hf : extendsDisjointOpens f) (hm : IsClosed (Set.range m)) : T2Space P := by
   have sq' := (forget TopCat).map_isPushout sq
   refine ⟨fun p q hpq ↦ ?_⟩
   obtain ⟨x, rfl⟩ | ⟨b, rfl, hb⟩ := Types.eq_or_eq_of_isPushout' sq' p <;>
     obtain ⟨x', rfl⟩ | ⟨b', rfl, hb'⟩ := Types.eq_or_eq_of_isPushout' sq' q
   · exact exists_disjoint_isOpen_apply hf hpq
   · obtain ⟨W, W', hW, hW', hb', hx, hWW'⟩ :=
-      exists_disjoint_isOpen_of_isPushout_of_notMem sq hm' hb' x
+      exists_disjoint_isOpen_of_isPushout_of_notMem sq hm hb' x
     exact ⟨W', W, hW', hW, hx, hb', hWW'.symm⟩
-  · exact exists_disjoint_isOpen_of_isPushout_of_notMem sq hm' hb x'
+  · exact exists_disjoint_isOpen_of_isPushout_of_notMem sq hm hb x'
   · obtain ⟨U, U', hU, hU', hbU, hbU', hUU'⟩ := t2_separation (ne_of_apply_ne g₂ hpq)
     obtain ⟨W, W', hW, hW', hWW', -, -, hg₂W, hg₂W'⟩ := exists_disjoint_isOpen_of_isPushout sq
-      isOpen_empty isOpen_empty (Set.empty_disjoint _) (hU.inter hm'.isOpen_compl)
-      (hU'.inter hm'.isOpen_compl) (hUU'.mono Set.inter_subset_left Set.inter_subset_left)
+      isOpen_empty isOpen_empty (Set.empty_disjoint _) (hU.inter hm.isOpen_compl)
+      (hU'.inter hm.isOpen_compl) (hUU'.mono Set.inter_subset_left Set.inter_subset_left)
       (by ext a; simp) (by ext a; simp)
     exact ⟨W, W', hW, hW', (Set.ext_iff.1 hg₂W b).2 ⟨hbU, hb⟩,
       (Set.ext_iff.1 hg₂W' b').2 ⟨hbU', hb'⟩, hWW'⟩
