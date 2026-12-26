@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.ModularForms.SlashActions
 public import TauCeti.Analysis.Complex.UpperHalfPlane.FunctionsBoundedAtInfty
+public import TauCeti.Geometry.Shimura.AutomorphicBundles.ClassicalForms.Slash
 
 /-!
 # All-cusp conditions for vector-valued functions
@@ -26,18 +26,28 @@ variable {V : Type*} [AddCommMonoid V] [Module ℂ V]
 
 /-- Applying a linear coordinate to the weight-`k` transform gives the scalar slash. -/
 theorem coord_slash (k : ℤ) (γ : SL(2, ℤ)) (ℓ : V →ₗ[ℂ] ℂ) (F : ℍ → V) (τ : ℍ) :
-    ℓ (UpperHalfPlane.denom γ τ ^ (-k) • F (γ • τ)) = ((fun τ ↦ ℓ (F τ)) ∣[k] γ) τ := by
-  simp [ModularForm.SL_slash_apply, mul_comm]
+    ℓ ((AutomorphicBundles.slashActionOfAutomorphyFactor fun k : ℤ ↦
+        AutomorphicBundles.denomAutomorphyFactor ℤ ^ k).map k γ F τ) =
+      ((fun τ ↦ ℓ (F τ)) ∣[k] γ) τ := by
+  rw [← AutomorphicBundles.slashActionOfAutomorphyFactor_denom k γ]
+  simp [AutomorphicBundles.slashActionOfAutomorphyFactor_map_apply, Units.smul_def]
 
 /-- The weight-`k` transform commutes with codomain restriction to a submodule. -/
 theorem _root_.Submodule.slash_codRestrict (p : Submodule ℂ V) {F : ℍ → V} (hF : ∀ τ, F τ ∈ p)
     (k : ℤ) (γ : SL(2, ℤ)) :
-    (fun τ : ℍ ↦ UpperHalfPlane.denom γ τ ^ (-k) • Set.codRestrict F p hF (γ • τ)) =
-      Set.codRestrict (fun τ : ℍ ↦ UpperHalfPlane.denom γ τ ^ (-k) • F (γ • τ)) p
-        (fun τ ↦ p.smul_mem _ (hF (γ • τ))) := by
+    (AutomorphicBundles.slashActionOfAutomorphyFactor fun k : ℤ ↦
+        AutomorphicBundles.denomAutomorphyFactor ℤ ^ k).map k γ (Set.codRestrict F p hF) =
+      Set.codRestrict
+        ((AutomorphicBundles.slashActionOfAutomorphyFactor fun k : ℤ ↦
+          AutomorphicBundles.denomAutomorphyFactor ℤ ^ k).map k γ F) p
+        (fun τ ↦ by
+          simp only [AutomorphicBundles.slashActionOfAutomorphyFactor_map_apply,
+            Units.smul_def]
+          exact p.smul_mem _ (hF (γ • τ))) := by
   funext τ
   apply Subtype.ext
-  rw [Set.val_codRestrict_apply, Submodule.coe_smul, Set.val_codRestrict_apply]
+  simp [AutomorphicBundles.slashActionOfAutomorphyFactor_map_apply,
+    Units.smul_def]
 
 section Boundedness
 
@@ -46,12 +56,15 @@ variable {E : Type*} [SeminormedAddCommGroup E] [Module ℂ E]
 /-- Boundedness at infinity of every weight-`k` slash transform. -/
 def IsBoundedAtAllCusps (k : ℤ) (F : ℍ → E) : Prop :=
   ∀ γ : SL(2, ℤ), UpperHalfPlane.IsBoundedAtImInfty
-    (fun τ : ℍ ↦ UpperHalfPlane.denom γ τ ^ (-k) • F (γ • τ))
+    ((AutomorphicBundles.slashActionOfAutomorphyFactor fun k : ℤ ↦
+      AutomorphicBundles.denomAutomorphyFactor ℤ ^ k).map k γ F)
 
 /-- Boundedness at all cusps is boundedness at infinity after each slash. -/
 theorem isBoundedAtAllCusps_iff {k : ℤ} {F : ℍ → E} :
     IsBoundedAtAllCusps k F ↔ ∀ γ : SL(2, ℤ),
-      UpperHalfPlane.IsBoundedAtImInfty (fun τ : ℍ ↦ UpperHalfPlane.denom γ τ ^ (-k) • F (γ • τ)) :=
+      UpperHalfPlane.IsBoundedAtImInfty
+        ((AutomorphicBundles.slashActionOfAutomorphyFactor fun k : ℤ ↦
+          AutomorphicBundles.denomAutomorphyFactor ℤ ^ k).map k γ F) :=
   Iff.rfl
 
 /-- Codomain restriction to a submodule preserves and reflects boundedness at every cusp. -/
@@ -72,13 +85,15 @@ variable {E : Type*} [AddCommMonoid E] [Module ℂ E] [TopologicalSpace E]
 /-- Vanishing at infinity of every weight-`k` slash transform. -/
 def IsZeroAtAllCusps (k : ℤ) (F : ℍ → E) : Prop :=
   ∀ γ : SL(2, ℤ), UpperHalfPlane.IsZeroAtImInfty
-    (fun τ : ℍ ↦ UpperHalfPlane.denom γ τ ^ (-k) • F (γ • τ))
+    ((AutomorphicBundles.slashActionOfAutomorphyFactor fun k : ℤ ↦
+      AutomorphicBundles.denomAutomorphyFactor ℤ ^ k).map k γ F)
 
 /-- Vanishing at all cusps is vanishing at infinity after each slash. -/
 theorem isZeroAtAllCusps_iff {k : ℤ} {F : ℍ → E} :
     IsZeroAtAllCusps k F ↔ ∀ γ : SL(2, ℤ),
       UpperHalfPlane.IsZeroAtImInfty
-        (fun τ : ℍ ↦ UpperHalfPlane.denom γ τ ^ (-k) • F (γ • τ)) := Iff.rfl
+        ((AutomorphicBundles.slashActionOfAutomorphyFactor fun k : ℤ ↦
+          AutomorphicBundles.denomAutomorphyFactor ℤ ^ k).map k γ F) := Iff.rfl
 
 /-- Codomain restriction to a submodule preserves and reflects vanishing at every cusp. -/
 @[simp↓]
