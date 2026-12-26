@@ -89,7 +89,7 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 /-- The output end of the inserted pair of pants is a Floer cylinder below the height `-max T 2`:
 `u' ∘ φ_∞` solves there the cylindrical Floer equation of `(J_e, H_∞(t) dt)`, and
 `H_∞ = H_b(q)`. -/
-private theorem floerOperator_comp_endChart_inf_eq_zero_of_lt_neg_max (ω : SymplecticForm V)
+theorem floerOperator_comp_endChart_inf_eq_zero_of_lt_neg_max (ω : SymplecticForm V)
     (hab : Hb q = Ha inf) (hHa : Periodic (Ha inf) 1) (hHs : ContDiff ℝ 2 (uncurry (Hb q)))
     {Ja : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {T : ℝ}
     (hJae : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -T → Ja (endChart inf ζ) = Je ζ.2)

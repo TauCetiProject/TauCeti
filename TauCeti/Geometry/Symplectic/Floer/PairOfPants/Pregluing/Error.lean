@@ -198,7 +198,8 @@ theorem continuousOn_scaledEndError (ω : SymplecticForm V) (q : Puncture)
 exponentially as `s → ∞` and `v` as `s → -∞`, uniformly in `t ∈ [0, 1]`, then for every large `R`
 the pre-glued pair of pants read in the end chart stays within `1` of `x` on the neck
 `[R - 1, R + 1] × [0, 1]`, where a continuous family `J_e` is bounded. -/
-theorem exists_eventually_norm_le_preglueEnd_comp {Je : ℝ → V → V →L[ℝ] V}
+theorem exists_eventually_norm_le_preglueEnd_comp {E : Type*} [NormedAddCommGroup E]
+    {Je : ℝ → V → E}
     (hJe : Continuous (uncurry Je)) {x : ℝ → V} (hxc : Continuous x) (hxp : Periodic x 1)
     {u v : ℝ × ℝ → V} (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) {C κ : ℝ} (hκ : 0 < κ)
     (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
