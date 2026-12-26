@@ -31,6 +31,8 @@ the comparison map `TauCeti.TemperleyLieb.toTLAlg` carries one to the other
 ## Main results
 
 * `TauCeti.TLCat.coeff_comp_nested`: the coefficient of the identity diagram is multiplicative.
+* `TauCeti.TLCat.sub_coeff_nested_smul_id_mem_span`: an endomorphism minus its coefficient of the
+  identity diagram times the identity factors through fewer points, up to linear combinations.
 * `TauCeti.TLAlg.aug_toTLAlg`: the comparison with the augmentation of the presented algebra.
 * `TauCeti.TemperleyLieb.basisPlanarMatching_repr_nested`: the augmentation of the presented
   algebra is the coordinate at the identity diagram.
@@ -74,6 +76,42 @@ theorem TLCat.coeff_comp_nested {X : TLCat R δ} (f g : X ⟶ X) :
           exact fun h ↦ hxy (TLDiagram.matching_comp_eq_nested_iff.mp h)
         rw [diagBasis_comp_diagBasis]
         rcases not_and_or.mp hxy with h | h <;> simp [Finsupp.single_apply, hne, h]
+
+/-- **An endomorphism is a multiple of the identity up to fewer through strands**: an endomorphism
+of `of n` minus its coefficient of the identity diagram times the identity is a linear combination
+of morphisms that factor through fewer than `n` points. This holds at every loop value. -/
+theorem TLCat.sub_coeff_nested_smul_id_mem_span {n : ℕ} (f : (of n : TLCat R δ) ⟶ of n) :
+    f - f.coeff (PlanarMatching.nested n) • 𝟙 (of n) ∈
+      Submodule.span R {g | ∃ c < n, ∃ (a : (of n : TLCat R δ) ⟶ of c) (b : of c ⟶ of n),
+        a ≫ b = g} := by
+  induction f using TLCat.hom_induction with
+  | zero => simp
+  | add f g hf hg =>
+    rw [coeff_add, add_apply, add_smul, add_sub_add_comm]
+    exact add_mem hf hg
+  | smul r f hf =>
+    rw [coeff_smul, smul_apply, smul_eq_mul, mul_smul, ← smul_sub]
+    exact Submodule.smul_mem _ r hf
+  | basis x =>
+    by_cases hx : x = PlanarMatching.nested n
+    · subst hx
+      rw [← id_eq_diagBasis (X := of n)]
+      simp
+    · have hc : (diagBasis (R := R) (δ := δ) (of n) (of n) x).coeff (PlanarMatching.nested n) = 0 :=
+        by rw [coeff_diagBasis]; exact Finsupp.single_eq_of_ne (Ne.symm hx)
+      rw [hc, zero_smul, sub_zero]
+      -- The diagram factors through its through strands, of which there are fewer than `n`.
+      let D : TLDiagram n n := ⟨x, 0⟩
+      have hD : D.through < n := lt_of_le_of_ne D.through_le_bottom fun h ↦
+        hx (TLDiagram.matching_eq_nested_of_through_eq h)
+      let a : TLDiagCat.of n ⟶ TLDiagCat.of D.through := TLDiagCat.Hom.mk D.surjFactor
+      let b : TLDiagCat.of D.through ⟶ TLDiagCat.of n := TLDiagCat.Hom.mk D.injFactor
+      refine Submodule.subset_span
+        ⟨D.through, hD, (linearize R δ).map a, (linearize R δ).map b, ?_⟩
+      rw [← Functor.map_comp, diagBasis_eq_linearize_map]
+      exact congrArg
+        (fun E ↦ (linearize R δ).map (TLDiagCat.Hom.mk E : TLDiagCat.of n ⟶ TLDiagCat.of n))
+        D.surjFactor_comp_injFactor
 
 namespace TLAlg
 
