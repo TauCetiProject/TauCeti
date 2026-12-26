@@ -63,6 +63,8 @@ first factor are read in `Fin.append` coordinates.
   `TauCeti.OMinimalStructure.DefinableMapOn.comp`: for a map `f` definable on `A`, the image
   `f '' A` and, for definable `B`, the preimage `A ∩ f ⁻¹' B` taken within `A` are definable, and
   definable maps compose.
+* `TauCeti.OMinimalStructure.DefinableMapOn.exists_leftInvOn`: a definable map that is injective on
+  `A` has a definable left inverse on `A`.
 * `TauCeti.OMinimalStructure.definableMapOn_iff_forall_definableFunOn`: on a definable set, a map
   into `Rᵏ` is definable exactly when each of its coordinates is.
 * `TauCeti.OMinimalStructure.DefinableMapOn.append`: two definable maps are the blocks of a
@@ -573,6 +575,22 @@ theorem union (hA : S.DefinableMapOn f A) (hB : S.DefinableMapOn f B) :
     S.DefinableMapOn f (A ∪ B) := by
   rw [definableMapOn_def, image_union]
   exact hA.definable_graph.union hB.definable_graph
+
+/-- A map definable and injective on `A` has a left inverse on `A` that is definable on the image
+of `A`. -/
+theorem exists_leftInvOn [Nonempty R] (hf : S.DefinableMapOn f A) (hinj : InjOn f A) :
+    ∃ g : (Fin k → R) → Fin m → R, S.DefinableMapOn g (f '' A) ∧ LeftInvOn g f A := by
+  have hg := hinj.leftInvOn_invFunOn
+  refine ⟨Function.invFunOn f A, ?_, hg⟩
+  -- The graph of the left inverse is the graph of `f` with the two blocks exchanged.
+  rw [definableMapOn_def, image_image]
+  convert hf.definable_graph.preimage_comp (finAddFlip (m := m) (n := k)) using 1
+  have hflip (x : Fin m → R) (y : Fin k → R) (z : Fin (k + m) → R) :
+      Fin.append x y = z ∘ finAddFlip ↔ Fin.append y x = z := by
+    simp [funext_iff, Fin.forall_fin_add, and_comm]
+  ext z
+  simp only [mem_image, mem_preimage, hflip]
+  exact exists_congr fun x => and_congr_right fun hx => by rw [hg hx]
 
 end DefinableMapOn
 
