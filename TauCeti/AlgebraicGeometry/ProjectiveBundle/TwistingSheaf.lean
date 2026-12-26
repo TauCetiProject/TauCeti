@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Basic
 public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.Power
 public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.Ample
+public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 
 /-!
 # The integer twists of a projective bundle
@@ -53,6 +54,8 @@ the positive twists `𝒪(n)` are relatively ample for it.
 
 * `twistingSheafTensorObjIso_right_unitality`: tensoring `𝒪 ≅ 𝒪(0)` with `𝒪(m)` on the left and
   then multiplying, `𝒪(m) ⊗ 𝒪 ≅ 𝒪(m) ⊗ 𝒪(0) ≅ 𝒪(m)`, is the right unitor.
+* `isFiniteLocallyFree_pullback_tensor_twistingSheaf`: for a vector bundle `V` on `S`, the twists
+  `π^* V ⊗ 𝒪(n)` are vector bundles.
 * `lineBundleClass_twistingSheaf_eq_zpow`: the class of `𝒪(m)` is the `m`-th power of the class of
   `𝒪(1)`.
 * `isRelativelyAmple_twistingSheaf`: for `E` of finite type and `n > 0`, the twist `𝒪(n)` is
@@ -262,6 +265,7 @@ def tensorPowTwistingSheafIso (m : ℤ) : (n : ℕ) →
       twistingSheafObjTensorIso S E (by push_cast; ring)
 
 /-- The isomorphism `𝒪(m)⁰ ≅ 𝒪(0 * m)` is the identification `𝒪 ≅ 𝒪(0)`. -/
+@[simp]
 theorem tensorPowTwistingSheafIso_zero (m : ℤ) :
     tensorPowTwistingSheafIso S E m 0 =
       (SheafOfModules.isInvertible (projectiveBundle S E)).ι.mapIso
@@ -277,6 +281,15 @@ theorem tensorPowTwistingSheafIso_succ (m : ℤ) (n : ℕ) :
       whiskerLeftIso _ (tensorPowTwistingSheafIso S E m n) ≪≫
         twistingSheafObjTensorIso S E (by push_cast; ring) :=
   (rfl)
+
+open MonoidalCategory in
+/-- For a vector bundle `V` on `S`, the twists `π^* V ⊗ 𝒪(n)` are vector bundles. -/
+theorem isFiniteLocallyFree_pullback_tensor_twistingSheaf (V : FiniteLocallyFreeSheaf S) (n : ℤ) :
+    Scheme.Modules.isFiniteLocallyFree (projectiveBundle S E)
+      ((Scheme.Modules.pullback (projection S E)).obj V.obj ⊗ (twistingSheaf S E n).obj) :=
+  (Scheme.Modules.isFiniteLocallyFree (projectiveBundle S E)).prop_tensor
+    (Scheme.Modules.isFiniteLocallyFree_pullback _ V.property)
+    ((InvertibleSheaf.toFiniteLocallyFree _).obj (twistingSheaf S E n)).property
 
 /-- **`𝒪(m) ≅ 𝒪(1)^{⊗ m}` on a projective bundle**: in the group of line-bundle classes of `P(E)`,
 the class of `𝒪(m)` is the `m`-th power of the class of `𝒪(1)`, for every `m ∈ ℤ`. -/

@@ -123,6 +123,7 @@ instance containsZero_isMumfordRegular : (isMumfordRegular E m).ContainsZero whe
 
 /-- **Regularity of a twist.** The sheaf `F ⊗ 𝒪(n)` is `m`-regular if and only if `F` is
 `(m + n)`-regular. -/
+@[simp]
 theorem isMumfordRegular_tensor_twistingSheaf_iff {n : ℤ} :
     isMumfordRegular E m (F ⊗ (twistingSheaf S E n).obj) ↔ isMumfordRegular E (m + n) F :=
   forall₂_congr fun q _ ↦ (((projection S E).higherDirectImage q).mapIso
@@ -293,7 +294,7 @@ private theorem isMumfordRegular_add_one (hF : isMumfordRegular E.obj m F) :
   let P := Scheme.Modules.pushforward (projection S E.obj)
   have : P.Additive := P.additive_of_preserves_binary_products
   let φ := twistedUniversalQuotient S E.obj
-  have hM := isFiniteLocallyFree_pullback_tensor_twistingSheaf E.obj E (-1)
+  have hM := isFiniteLocallyFree_pullback_tensor_twistingSheaf S E.obj E (-1)
   let G := F ⊗ (twistingSheaf S E.obj (m + 1 - q)).obj
   -- The vanishing is local on `S`, so restrict to the opens `U r` on which `E` has rank `r`; the
   -- modules vanishing on `U r` form a Serre class `Q`.

@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Twist
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.TwistingSheaf
-public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 
 /-!
 # The Koszul complex of a projective bundle
@@ -25,9 +24,7 @@ is exact, and this file identifies its terms.
 
 * `projectiveBundle.twistedUniversalQuotient`: the epimorphism `π^* E ⊗ 𝒪(-1) ⟶ 𝒪`;
 * `projectiveBundle.exteriorPowerTensorTwistingSheafIso`: the isomorphism
-  `⋀ⁿ(π^* E ⊗ 𝒪(-1)) ≅ π^*(⋀ⁿ E) ⊗ 𝒪(-n)`;
-* `projectiveBundle.isFiniteLocallyFree_pullback_tensor_twistingSheaf`: for a vector bundle `V` on
-  `S`, the twists `π^* V ⊗ 𝒪(n)` are vector bundles.
+  `⋀ⁿ(π^* E ⊗ 𝒪(-1)) ≅ π^*(⋀ⁿ E) ⊗ 𝒪(-n)`.
 
 ## References
 
@@ -92,13 +89,5 @@ theorem exteriorPowerTensorTwistingSheafIso_def (n : ℕ) :
         ((E.pullbackExteriorPowerIso (projection S E) n).symm ⊗ᵢ
           (tensorPowTwistingSheafIso S E (-1) n ≪≫ eqToIso (by rw [mul_neg_one]))) :=
   (rfl)
-
-/-- For a vector bundle `V` on `S`, the twists `π^* V ⊗ 𝒪(n)` are vector bundles. -/
-theorem isFiniteLocallyFree_pullback_tensor_twistingSheaf (V : FiniteLocallyFreeSheaf S) (n : ℤ) :
-    isFiniteLocallyFree (projectiveBundle S E)
-      ((Scheme.Modules.pullback (projection S E)).obj V.obj ⊗ (twistingSheaf S E n).obj) :=
-  (isFiniteLocallyFree (projectiveBundle S E)).prop_tensor
-    (Scheme.Modules.isFiniteLocallyFree_pullback _ V.property)
-    ((InvertibleSheaf.toFiniteLocallyFree _).obj (twistingSheaf S E n)).property
 
 end TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle
