@@ -69,18 +69,18 @@ instance [∀ j, QuasiSeparatedSpace (D.obj j)] [QuasiSeparated r] (j : Over i) 
   dsimp; exact quasiSeparatedSpace_of_quasiSeparated (pullback.fst _ _)
 
 /-! The members of `D` over a member `Dᵢ` form the diagram `Over.forget i ⋙ D`. It has affine
-transition maps when `D` does, and its members are quasi-compact and quasi-separated when `Dᵢ` is
-and the transition maps of `D` are affine. -/
+transition maps when `D` does, and its members are quasi-compact (quasi-separated) when `Dᵢ` is
+and the transition maps of `D` are quasi-compact (quasi-separated). -/
 
 instance [∀ {j k : I} (f : j ⟶ k), IsAffineHom (D.map f)] {j k : Over i} (f : j ⟶ k) :
     IsAffineHom ((Over.forget i ⋙ D).map f) :=
   inferInstanceAs (IsAffineHom (D.map f.left))
 
-instance [∀ {j k : I} (f : j ⟶ k), IsAffineHom (D.map f)] [CompactSpace (D.obj i)]
+instance [∀ {j k : I} (f : j ⟶ k), QuasiCompact (D.map f)] [CompactSpace (D.obj i)]
     (j : Over i) : CompactSpace ((Over.forget i ⋙ D).obj j) :=
   QuasiCompact.compactSpace_of_compactSpace (D.map j.hom)
 
-instance [∀ {j k : I} (f : j ⟶ k), IsAffineHom (D.map f)] [QuasiSeparatedSpace (D.obj i)]
+instance [∀ {j k : I} (f : j ⟶ k), QuasiSeparated (D.map f)] [QuasiSeparatedSpace (D.obj i)]
     (j : Over i) : QuasiSeparatedSpace ((Over.forget i ⋙ D).obj j) :=
   quasiSeparatedSpace_of_quasiSeparated (D.map j.hom)
 
