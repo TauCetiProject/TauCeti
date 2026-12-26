@@ -59,6 +59,8 @@ module when `N` is finitely generated.
   either carrier.
 * `Ideal.Filtration.submodule_ext`: elements of the Rees module are determined by their
   coefficients.
+* `Ideal.Filtration.monomialLinear_smul_submoduleSingle`: the product rule
+  `a tⁱ • m tʲ = (a • m) tⁱ⁺ʲ` for monomials.
 * `Ideal.stableFiltration_N_le_comap`: linear maps are compatible with adic filtrations.
 * `Ideal.mem_submodule_stableFiltration_iff`, `Ideal.submodule_stableFiltration_top_top` and
   `Ideal.mem_submodule_stableFiltration_bot_iff`: membership in the Rees module of an adic
@@ -187,6 +189,16 @@ theorem submoduleCoeff_submoduleSingle_self (n : ℕ) (m : F.N n) :
 theorem submoduleCoeff_submoduleSingle_of_ne {k n : ℕ} (h : k ≠ n) (m : F.N k) :
     F.submoduleCoeff n (F.submoduleSingle k m) = 0 :=
   Subtype.ext (by simp [coeff_single, h])
+
+/-- **Product rule for monomials of the Rees module.** The Rees monomial `a tⁱ`, for `a ∈ Iⁱ`,
+sends `m tʲ`, for `m ∈ F.N j`, to `(a • m) tⁱ⁺ʲ`. -/
+@[simp]
+theorem monomialLinear_smul_submoduleSingle {i j : ℕ} (a : ↥(I ^ i)) (m : F.N j) :
+    reesAlgebra.monomialLinear I i a • F.submoduleSingle j m =
+      F.submoduleSingle (i + j) ⟨(a : R) • (m : M), smul_mem_add a.property m.property⟩ :=
+  Subtype.ext <| by
+    rw [Submodule.coe_smul, Subalgebra.smul_def, reesAlgebra.coe_monomialLinear,
+      coe_submoduleSingle, coe_submoduleSingle, monomial_smul_single]
 
 variable {F} in
 /-- Induction on the Rees module: a property holding for `0` and for every monomial `m tⁿ` with

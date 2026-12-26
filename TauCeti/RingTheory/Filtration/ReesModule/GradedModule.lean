@@ -204,11 +204,10 @@ power of `t`: a scalar of degree `i` sends degree `j` to degree `i + j`. -/
 instance : SetLike.GradedSMul (reesAlgebra.grade I) F.submoduleGrade where
   smul_mem {i j} a x ha hx := by
     obtain ⟨r, hr, hra⟩ := reesAlgebra.mem_grade_iff.mp ha
-    rw [mem_submoduleGrade_iff_submoduleSingle] at hx
-    intro k hk
-    rw [vadd_eq_add] at hk
-    rw [← hx, Submodule.coe_smul, Subalgebra.smul_def, ← hra, coe_submoduleSingle,
-      monomial_smul_single, coeff_single, Finsupp.single_eq_of_ne hk]
+    obtain rfl : reesAlgebra.monomialLinear I i ⟨r, hr⟩ = a :=
+      Subtype.ext ((reesAlgebra.coe_monomialLinear i _).trans hra)
+    rw [← mem_submoduleGrade_iff_submoduleSingle.mp hx, monomialLinear_smul_submoduleSingle]
+    exact submoduleSingle_mem_submoduleGrade (i + j) _
 
 end Grading
 
