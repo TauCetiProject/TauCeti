@@ -53,6 +53,8 @@ capacity.
 * `TauCeti.ElectricalNetwork.isLeast_dirichletEnergy_capacity`: **Dirichlet's principle for
   sets**, and `TauCeti.ElectricalNetwork.dirichletEnergy_eq_capacity_iff`: the equilibrium
   potential is its only minimizer.
+* `TauCeti.ElectricalNetwork.capacity_singleton_left_eq_sum`: the capacity between a vertex and a
+  set as a sum over the edges at the vertex.
 * `TauCeti.ElectricalNetwork.capacity_mono_left`, `TauCeti.ElectricalNetwork.capacity_mono_right`
   and `TauCeti.ElectricalNetwork.capacity_le_of_cond_le`: monotonicity in the sets and Rayleigh's
   monotonicity law.
@@ -108,6 +110,19 @@ theorem capacity_nonneg (A B : Finset V) : 0 ≤ N.capacity A B :=
 theorem capacity_singleton_left (x : V) (B : Finset V) :
     N.capacity {x} B = N.weight x * N.escapeProb {x} B x := by
   simp [capacity_def]
+
+/-- The capacity between a vertex `x` and a set `B` is `∑ y, c(x, y) (1 - P_y(τ_x < τ_B))`. For
+`x ∉ B` it is the current leaving `x` under the equilibrium potential, whose value at `x` is `1`;
+for `x ∈ B` the potential is `0` and both sides are the weight of `x`. -/
+theorem capacity_singleton_left_eq_sum (x : V) (B : Finset V) :
+    N.capacity {x} B = ∑ y, N.cond x y * (1 - N.hitBefore {x} B y) := by
+  rw [capacity_singleton_left]
+  by_cases hx : x ∈ B
+  · rw [escapeProb_eq_one_of_mem (mem_coe.2 hx), ← hitBefore_sdiff,
+      Set.sdiff_eq_empty.2 (Set.singleton_subset_iff.2 (mem_coe.2 hx))]
+    simp [weight_eq_sum]
+  · have hd : Disjoint ({x} : Set V) B := Set.disjoint_singleton_left.2 (by simpa using hx)
+    rw [← sum_cond_mul_sub_hitBefore hd rfl, hitBefore_eq_one_of_mem_of_disjoint hd rfl]
 
 open Matrix in
 /-- Outside `B`, the Laplacian of the equilibrium potential `P_·(τ_x < τ_B)` is `cap({x}, B)` at

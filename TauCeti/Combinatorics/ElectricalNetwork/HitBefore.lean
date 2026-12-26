@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.ElectricalNetwork.EffectiveResistance
 public import TauCeti.Combinatorics.ElectricalNetwork.RandomWalk
 public import TauCeti.Probability.MarkovChain.HitBefore
+import TauCeti.Probability.Process.HittingTime
 
 /-!
 # Hitting probabilities of the random walk of a network
@@ -54,6 +55,9 @@ hitting probability is harmonic everywhere, hence constant.
   network with `a ≠ z`, `P_x(τ_z < τ_a) = 1 - v x / R(a ↔ z)`.
 * `TauCeti.ElectricalNetwork.hitBefore_add_hitBefore`: for disjoint `A` and `B`, the walk from a
   vertex from which `A ∪ B` is reachable enters `A ∪ B` almost surely.
+* `TauCeti.ElectricalNetwork.hitBefore_empty_left`, `TauCeti.ElectricalNetwork.hitBefore_sdiff`
+  and `TauCeti.ElectricalNetwork.hitBefore_empty_right`: the cases of an empty set, and that only
+  the part of `A` outside `B` counts.
 * `TauCeti.ElectricalNetwork.hitBefore_eq_of_reachable`: on a component that does not meet
   `A ∪ B` the hitting probability is constant.
 
@@ -101,6 +105,18 @@ theorem hitBefore_eq_zero_of_subset {A B : Set V} (h : A ⊆ B) : N.hitBefore A 
 @[simp]
 theorem hitBefore_self (A : Set V) : N.hitBefore A A = 0 :=
   hitBefore_eq_zero_of_subset Set.Subset.rfl
+
+/-- A walk never enters the empty set, so it does not enter it strictly before another set. -/
+@[simp]
+theorem hitBefore_empty_left (B : Set V) : N.hitBefore ∅ B = 0 := by
+  ext x
+  simp [hitBefore_def, Function.hittingAfter_empty]
+
+/-- Only the part of `A` outside `B` counts for entering `A` strictly before `B`. -/
+@[simp]
+theorem hitBefore_sdiff (A B : Set V) : N.hitBefore (A \ B) B = N.hitBefore A B := by
+  ext x
+  simp only [hitBefore_def, Function.hittingAfter_sdiff_lt_hittingAfter_iff]
 
 /-- Hitting probabilities are nonnegative. -/
 theorem hitBefore_nonneg (A B : Set V) (x : V) : 0 ≤ N.hitBefore A B x :=
@@ -218,6 +234,10 @@ theorem hitBefore_add_hitBefore (hAB : Disjoint A B)
     · simp [hv, Set.disjoint_right.1 hAB hv]
   · exact (harmonicAt_hitBefore_of_notMem_union hv).add
       (harmonicAt_hitBefore_of_notMem_union (Set.union_comm A B ▸ hv))
+
+/-- If a vertex of `A` is reachable from `x`, the walk from `x` enters `A` almost surely. -/
+theorem hitBefore_empty_right (hx : ∃ a ∈ A, N.graph.Reachable x a) : N.hitBefore A ∅ x = 1 := by
+  simpa using hitBefore_add_hitBefore (N := N) (Set.disjoint_empty A) (by simpa using hx)
 
 /-- If no vertex of `A ∪ B` is reachable from `x`, the hitting probability `P_·(τ_A < τ_B)` is
 constant on the connected component of `x`: it is harmonic on that component, which has no
