@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.DennisStein.Basic
 public import TauCeti.RingTheory.MilnorK.SteinbergPairing
 
-import Mathlib.Tactic.LinearCombination
 import TauCeti.FieldTheory.MilnorK.FiniteField
 
 /-!
@@ -166,15 +165,20 @@ private theorem fieldSymbol_eq (r v : Fˣ) {s : F} (h : 1 - r * s = v) :
   rw [fieldSymbol, dite_eq_left ⟨r.ne_zero, h ▸ v.ne_zero⟩]
   congr 1 <;> ext <;> simp [h]
 
-private theorem fieldSymbol_add_fieldSymbol_swap (r s : F) (h : IsUnit (1 - r * s)) :
+private theorem fieldSymbol_eq_zero {r s : F} (h : 1 - r * s = 0) : fieldSymbol r s = 0 := by
+  simp [fieldSymbol, h]
+
+private theorem fieldSymbol_add_fieldSymbol_swap (r s : F) :
     fieldSymbol r s + fieldSymbol s r = 0 := by
+  by_cases h : 1 - r * s = 0
+  · rw [fieldSymbol_eq_zero h, fieldSymbol_eq_zero (by rwa [mul_comm]), add_zero]
   rcases eq_or_ne r 0 with rfl | hr
   · rw [fieldSymbol_zero_left, fieldSymbol_zero_right, add_zero]
   rcases eq_or_ne s 0 with rfl | hs
   · rw [fieldSymbol_zero_left, fieldSymbol_zero_right, add_zero]
   lift r to Fˣ using hr.isUnit
   lift s to Fˣ using hs.isUnit
-  obtain ⟨v, hv⟩ := h
+  obtain ⟨v, hv⟩ := Ne.isUnit h
   rw [fieldSymbol_eq r v hv.symm, fieldSymbol_eq s v (by rw [hv, mul_comm]),
     ← SymbolGroup.symbol_mul_left]
   exact SymbolGroup.symbol_eq_zero_of_add_eq_one (by rw [hv, Units.val_mul, add_sub_cancel])
@@ -190,8 +194,11 @@ private theorem fieldSymbol_add_fieldSymbol (r s t : F) (hs : IsUnit (1 - r * s)
   rw [fieldSymbol_eq r v hv.symm, fieldSymbol_eq r w hw.symm, ← SymbolGroup.symbol_mul_right]
   exact (fieldSymbol_eq r (v * w) (by rw [Units.val_mul, hv, hw]; ring)).symm
 
-private theorem fieldSymbol_mul_right (r s t : F) (h : IsUnit (1 - r * (s * t))) :
+private theorem fieldSymbol_mul_right (r s t : F) :
     fieldSymbol r (s * t) = fieldSymbol (r * s) t + fieldSymbol (r * t) s := by
+  by_cases h : 1 - r * (s * t) = 0
+  · rw [fieldSymbol_eq_zero h, fieldSymbol_eq_zero (by rwa [mul_assoc]),
+      fieldSymbol_eq_zero (by rwa [mul_assoc, mul_comm t]), add_zero]
   rcases eq_or_ne r 0 with rfl | hr
   · simp only [zero_mul, fieldSymbol_zero_left, add_zero]
   rcases eq_or_ne s 0 with rfl | hs
@@ -201,7 +208,7 @@ private theorem fieldSymbol_mul_right (r s t : F) (h : IsUnit (1 - r * (s * t)))
   lift r to Fˣ using hr.isUnit
   lift s to Fˣ using hs.isUnit
   lift t to Fˣ using ht.isUnit
-  obtain ⟨v, hv⟩ := h
+  obtain ⟨v, hv⟩ := Ne.isUnit h
   rw [fieldSymbol_eq r v hv.symm, ← Units.val_mul, ← Units.val_mul,
     fieldSymbol_eq (r * s) v (by rw [hv, Units.val_mul]; ring),
     fieldSymbol_eq (r * t) v (by rw [hv, Units.val_mul]; ring), ← SymbolGroup.symbol_mul_left,
@@ -213,8 +220,8 @@ private theorem fieldSymbol_mul_right (r s t : F) (h : IsUnit (1 - r * (s * t)))
 variable (F) in
 /-- The homomorphism `D(F) →+ SymbolGroup F` sending `⟨r, s⟩` to `{r, 1 - r s}` for `r ≠ 0`. -/
 private noncomputable def toSymbolGroup : DennisSteinGroup F →+ SymbolGroup F :=
-  lift fieldSymbol fieldSymbol_add_fieldSymbol_swap fieldSymbol_add_fieldSymbol
-    fieldSymbol_mul_right
+  lift fieldSymbol (fun r s _ ↦ fieldSymbol_add_fieldSymbol_swap r s) fieldSymbol_add_fieldSymbol
+    fun r s t _ ↦ fieldSymbol_mul_right r s t
 
 private theorem toSymbolGroup_symbol (r v : Fˣ) {s : F} (h : 1 - r * s = v) :
     toSymbolGroup F (symbol (r : F) s) = .symbol r v := by
@@ -284,5 +291,13 @@ instance subsingleton_of_finite [Finite F] : Subsingleton (DennisSteinGroup F) :
   (equivSymbolGroup F).toEquiv.subsingleton
 
 end DennisSteinGroup
+
+/-- For a field `F`, the homomorphism `{a, b} ↦ ⟨a, a⁻¹ (1 - b)⟩` is inverse to the isomorphism
+`D(F) ≃+ SymbolGroup F`. -/
+@[simp]
+theorem SymbolGroup.toDennisSteinGroup_equivSymbolGroup {F : Type*} [Field F]
+    (x : DennisSteinGroup F) :
+    toDennisSteinGroup F (DennisSteinGroup.equivSymbolGroup F x) = x := by
+  rw [← DennisSteinGroup.equivSymbolGroup_symm_apply, AddEquiv.symm_apply_apply]
 
 end TauCeti

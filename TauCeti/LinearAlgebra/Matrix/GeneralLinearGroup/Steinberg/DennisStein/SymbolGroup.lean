@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.DennisStein.GeneratorMap
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Matsumoto
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Matsumoto.Isomorphism
 public import TauCeti.RingTheory.DennisStein.SymbolGroup
-
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Matsumoto.Isomorphism
 
 /-!
 # The Dennis–Stein presentation of `K₂` of a field
@@ -31,6 +29,9 @@ is presented by the Dennis–Stein symbols and the relations D1–D3.
 * `TauCeti.DennisSteinGroup.toAlgebraicK2_toDennisSteinGroup`: the two homomorphisms to `K₂(R)`
   are compatible.
 * `TauCeti.DennisSteinGroup.toAlgebraicK2_bijective`: the generator map of a field is bijective.
+* `TauCeti.DennisSteinGroup.equivSymbolGroup_trans_equivAlgebraicK2`: for a field `F`, the
+  isomorphism `D(F) ≃+ K₂(F)` is the composite of `D(F) ≃+ SymbolGroup F` with Matsumoto's
+  isomorphism `SymbolGroup F ≃+ K₂(F)`.
 
 ## References
 
@@ -76,8 +77,8 @@ theorem toAlgebraicK2_bijective : Function.Bijective (toAlgebraicK2 F) := by
   refine ⟨?_, toAlgebraicK2_surjective F⟩
   have h : ⇑(toAlgebraicK2 F) = SymbolGroup.toAlgebraicK2 F ∘ equivSymbolGroup F := by
     funext x
-    obtain ⟨x, rfl⟩ := (equivSymbolGroup F).symm.surjective x
-    simp
+    rw [Function.comp_apply, ← toAlgebraicK2_toDennisSteinGroup,
+      SymbolGroup.toDennisSteinGroup_equivSymbolGroup]
   rw [h]
   exact (SymbolGroup.toAlgebraicK2_injective F).comp (equivSymbolGroup F).injective
 
@@ -93,17 +94,29 @@ variable {F}
 theorem equivAlgebraicK2_apply (x : DennisSteinGroup F) :
     equivAlgebraicK2 F x = toAlgebraicK2 F x := (rfl)
 
-/-- The isomorphism `D(F) ≃+ K₂(F)` sends `⟨r, s⟩` to the Dennis–Stein symbol `⟨r, s⟩`. -/
-theorem equivAlgebraicK2_symbol {r s : F} (h : IsUnit (1 - r * s)) :
-    equivAlgebraicK2 F (symbol r s) = Additive.ofMul (dennisSteinSymbol r s (.all r s) h) := by
-  rw [equivAlgebraicK2_apply, toAlgebraicK2_symbol h]
+variable (F) in
+/-- The isomorphism `D(F) ≃+ K₂(F)` is the isomorphism `D(F) ≃+ SymbolGroup F` followed by that of
+Matsumoto's theorem, `SymbolGroup F ≃+ K₂(F)`. -/
+theorem equivSymbolGroup_trans_equivAlgebraicK2 :
+    (equivSymbolGroup F).trans (SymbolGroup.equivAlgebraicK2 F) = equivAlgebraicK2 F := by
+  ext x
+  rw [AddEquiv.trans_apply, SymbolGroup.equivAlgebraicK2_apply, equivAlgebraicK2_apply,
+    ← toAlgebraicK2_toDennisSteinGroup, SymbolGroup.toDennisSteinGroup_equivSymbolGroup]
+
+/-- The isomorphism `D(F) ≃+ K₂(F)` sends `⟨r, s⟩` to the Dennis–Stein symbol `⟨r, s⟩`. The
+hypothesis is `1 - r s ≠ 0`, the `simp` normal form of `IsUnit (1 - r * s)` over a field. -/
+@[simp]
+theorem equivAlgebraicK2_symbol {r s : F} (h : 1 - r * s ≠ 0) :
+    equivAlgebraicK2 F (symbol r s) =
+      Additive.ofMul (dennisSteinSymbol r s (.all r s) h.isUnit) := by
+  rw [equivAlgebraicK2_apply, toAlgebraicK2_symbol h.isUnit]
 
 /-- The inverse isomorphism `K₂(F) ≃+ D(F)` sends the Dennis–Stein symbol `⟨r, s⟩` to `⟨r, s⟩`. -/
 @[simp]
 theorem equivAlgebraicK2_symm_dennisSteinSymbol {r s : F} (h : IsUnit (1 - r * s)) :
     (equivAlgebraicK2 F).symm (Additive.ofMul (dennisSteinSymbol r s (.all r s) h)) =
       symbol r s := by
-  rw [AddEquiv.symm_apply_eq, equivAlgebraicK2_symbol h]
+  rw [AddEquiv.symm_apply_eq, equivAlgebraicK2_symbol h.ne_zero]
 
 /-- The inverse isomorphism `K₂(F) ≃+ D(F)` sends the Steinberg symbol `{a, b}` to
 `⟨a, a⁻¹ (1 - b)⟩`. -/
@@ -119,6 +132,13 @@ theorem map_equivAlgebraicK2 {E : Type*} [Field E] (f : F →+* E) (x : DennisSt
     Additive.ofMul (AlgebraicK2.map f (equivAlgebraicK2 F x).toMul) =
       equivAlgebraicK2 E (map f x) := by
   rw [equivAlgebraicK2_apply, equivAlgebraicK2_apply, map_toAlgebraicK2]
+
+/-- The inverse isomorphism `K₂(F) ≃+ D(F)` is natural in field homomorphisms. -/
+@[simp]
+theorem equivAlgebraicK2_symm_ofMul_map {E : Type*} [Field E] (f : F →+* E) (x : AlgebraicK2 F) :
+    (equivAlgebraicK2 E).symm (Additive.ofMul (AlgebraicK2.map f x)) =
+      map f ((equivAlgebraicK2 F).symm (Additive.ofMul x)) := by
+  rw [AddEquiv.symm_apply_eq, ← map_equivAlgebraicK2, AddEquiv.apply_symm_apply, toMul_ofMul]
 
 end Field
 
