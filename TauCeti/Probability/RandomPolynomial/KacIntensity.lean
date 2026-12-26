@@ -24,10 +24,11 @@ Kac's formula gives the mean number of zeros in a Borel set `B` as `∫_B ρₙ`
 
 is `TauCeti.kacIntensity n`. Kac's formula is the Edelman–Kostlan formula for the monomials
 `1, t, …, tⁿ` with the identity covariance. This file identifies `ρₙ` with the Edelman–Kostlan
-zero intensity of the monomials, proves that their Gram expression is positive (the
-nondegeneracy hypothesis of the Edelman–Kostlan formula, here on all of `ℝ`), and shows that
-the four intervals cut out by `−1`, `0` and `1` carry the same integral of `ρₙ`, which is finite
-since `ρₙ ≤ n / π`.
+zero intensity of the monomials, proves that their Gram expression is positive on all of `ℝ`, and
+shows that the four intervals cut out by `−1`, `0` and `1` carry the same integral of `ρₙ`, which
+is finite since `ρₙ ≤ n / π`. Positivity of the Gram expression implies the positive-variance
+hypothesis of the Edelman–Kostlan formula `TauCeti.lintegral_encard_zeros_eq`, by
+`Matrix.PosSemidef.dotProduct_mulVec_pos_of_zeroGram_pos`.
 
 ## Main results
 
