@@ -222,9 +222,8 @@ theorem localQuotientHilbertSamuel_bot_le_mul_of_mem_maximalIdeal
     (⊥ : Ideal A).localQuotientHilbertSamuel n ≤
       (n + 1) * Module.length A (A ⧸ span {a}) := by
   have hJ : span {a} ≤ maximalIdeal A := (span_singleton_le_iff_mem _).mpr ha
-  have h := TauCeti.length_quotient_range_pow_le (LinearMap.mul A A a) (n + 1)
-  rw [← Algebra.coe_lmul_eq_mul, ← map_pow, Algebra.coe_lmul_eq_mul, range_mul', range_mul',
-    ← span_singleton_pow] at h
+  have h := TauCeti.length_quotient_span_pow_le a (n + 1)
+  rw [← span_singleton_pow] at h
   rw [localQuotientHilbertSamuel_bot]
   exact (TauCeti.length_quotient_anti (pow_le_pow_left hJ (n + 1))).trans h
 
