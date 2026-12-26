@@ -78,6 +78,25 @@ variable {k H : Type u} [CommRing k] [CommRing H] [_root_.HopfAlgebra k H] {Q : 
     N.map f (φ R q n) = φ T q (N.map f n))
   (ν : HopfAlgebra.pointsFunctor.{u, u, u} (R := k) (H := H) ⟶ N)
 
+/-- If the tuples of points of `N` with a nonempty index type are representable, then `N`
+preserves injective maps. -/
+private theorem map_injective_of_corepresentableBy_pi {k : Type u} [CommRing k]
+    (N : CommAlgCat.{u} k ⥤ GrpCat.{u}) {I : Type w} {T : CommAlgCat.{u} k}
+    (E : (FunctorToTypes.pi fun _ : I ↦ N ⋙ forget _root_.GrpCat).CorepresentableBy T)
+    (i : I) ⦃S S' : CommAlgCat.{u} k⦄ (g : S ⟶ S') (hg : Function.Injective g.hom) :
+    Function.Injective (N.map g) := fun a b hab ↦ by
+  -- Compare the constant tuples.
+  have h : (E.homEquiv (Y := S)).symm (fun _ ↦ a) ≫ g =
+      (E.homEquiv (Y := S)).symm (fun _ ↦ b) ≫ g := by
+    refine E.homEquiv.injective <| (E.homEquiv_comp g _).trans <|
+      (congrArg _ (E.homEquiv.apply_symm_apply _)).trans ?_
+    refine Eq.trans ?_ ((E.homEquiv_comp g _).trans
+      (congrArg _ (E.homEquiv.apply_symm_apply _))).symm
+    exact funext fun _ ↦ hab
+  have hpq : (E.homEquiv (Y := S)).symm (fun _ ↦ a) = (E.homEquiv (Y := S)).symm fun _ ↦ b :=
+    CommAlgCat.hom_ext <| AlgHom.ext fun y ↦ hg (congrArg (fun q : T ⟶ S' ↦ q.hom y) h)
+  exact congrFun ((E.homEquiv (Y := S)).symm.injective hpq) i
+
 /-- The comparison of closed orbits, for a homomorphism `t` of coordinate rings that classifies
 the restriction along `f` and is surjective. -/
 private theorem isClosed_orbit_iff_of_classifies {Δ : Type w} [Monoid Δ] {Δ' : Type w'}
@@ -233,21 +252,9 @@ theorem isClosed_orbit_tuple_iff {I : Type w} {Γ : Type w'} [Group Γ] {θ : Γ
       exact ⟨algebraMap k T (ε.hom x), (t.hom.commutes _).trans
         (congrArg (fun q : A ⟶ A ↦ q.hom x) hε)⟩
     · -- The constant tuples show that `N` preserves injective maps.
-      refine surjective_of_homEquiv_apply_eq _ _ _ _ _ (E.ofIso F.symm) e ht
-        (fun S S' g hg a b hab ↦ ?_) (FreeGroup.lift_surjective_iff_closure_range_eq_top.2 hs)
-      have hpq : (E.homEquiv (Y := S)).symm (fun _ ↦ a) =
-          (E.homEquiv (Y := S)).symm fun _ ↦ b := by
-        have h : (E.homEquiv (Y := S)).symm (fun _ ↦ a) ≫ g =
-            (E.homEquiv (Y := S)).symm (fun _ ↦ b) ≫ g := by
-          refine E.homEquiv.injective ?_
-          refine (E.homEquiv_comp g _).trans <|
-            (congrArg _ (E.homEquiv.apply_symm_apply _)).trans ?_
-          refine Eq.trans ?_ ((E.homEquiv_comp g _).trans
-            (congrArg _ (E.homEquiv.apply_symm_apply _))).symm
-          exact funext fun _ ↦ hab
-        exact CommAlgCat.hom_ext <| AlgHom.ext fun y ↦
-          hg (congrArg (fun q : T ⟶ S' ↦ q.hom y) h)
-      exact congrFun ((E.homEquiv (Y := S)).symm.injective hpq) i
+      exact surjective_of_homEquiv_apply_eq _ _ _ _ _ (E.ofIso F.symm) e ht
+        (map_injective_of_corepresentableBy_pi N E i)
+        (FreeGroup.lift_surjective_iff_closure_range_eq_top.2 hs)
   exact isClosed_orbit_iff_of_classifies N φ hφ ν (FreeGroup.lift s) (E.ofIso F.symm) e ht ht'
     (fun δ ↦ c.comap_apply (FreeGroup.lift s) δ) hx₀ hy
 
