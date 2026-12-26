@@ -37,11 +37,19 @@ pairwise orthogonal, by Stembridge's Claim 4 applied to the rational root system
 two roots of one orbit is a root. In the excluded case `²A₂ₙ` the orbits `{α, ρ α}` with
 `α + ρ α` a root are exactly those with `⟨α, (ρ α)^∨⟩ ≠ 0`.
 
-The last section treats an orbit containing two roots `α` and `β` whose sum is a root. Then the
-type is `A₂ₙ`, which is simply laced, and `σ` is its chain reversal, an involution; and the sum of
-two roots exchanged by `ρ` is fixed by `ρ`
-(`TauCeti.DynkinType.diagramRootPerm_eq_self_of_root_eq_add`). These are the classes
-`{α, ρ α, α + ρ α}` of type `A₂` of the twisted root system of type `²A₂ₙ`.
+The section "Orbits containing two roots whose sum is a root" treats an orbit containing two
+roots `α` and `β` whose sum is a root. Then the type is `A₂ₙ`, which is simply laced, and `σ` is
+its chain reversal, an involution; and the sum of two roots exchanged by `ρ` is fixed by `ρ`
+(`RootPairing.indexEquiv_eq_self_of_root_eq_add`). These are the classes `{α, ρ α, α + ρ α}` of
+type `A₂` of the twisted root system of type `²A₂ₙ`.
+
+The final two sections treat the symmetries `σ` with `σ ^ 2 = 1` and describe the classes of the
+twisted root system. For such a symmetry a class `{α, ρ α, α + ρ α}` contains no further root, and
+it is a fibre of the orbit sum `RootPairing.orbitSum`: the sum `α + ρ α` determines the pair
+`{α, ρ α}` (`RootPairing.eq_or_eq_indexEquiv_of_root_add_root_eq`). For every diagram symmetry,
+the set consisting of the orbit of a root `α` and of the root `α + ρ α`, if it is one, is the
+orbit of `α` or `{α, ρ α, α + ρ α}`. This set is the class of `α`, unless `α` is itself a sum
+`β + ρ β` with `ρ β ≠ β`: then the set is `{α}`, a proper subset of the class `{β, ρ β, α}`.
 
 ## Main results
 
@@ -56,6 +64,10 @@ two roots exchanged by `ρ` is fixed by `ρ`
   so the weight degree is constant on its orbits.
 * `TauCeti.DynkinType.exists_addMonoidHom_forall_sameCycle_root_pos`: some additive functional
   on the weights is positive on every root of a given orbit.
+* `TauCeti.DynkinType.weightDegree_orbitSum_diagramAut`,
+  `TauCeti.DynkinType.weightDegree_orbitSum_diagramAut_pos_iff`: the weight degree of an orbit
+  sum is that of the root times the size of the orbit, so it is positive exactly for the positive
+  roots.
 * `TauCeti.DynkinType.root_sub_root_notMem_range_root_of_sameCycle`,
   `TauCeti.DynkinType.root_add_root_ne_zero_of_sameCycle`: the difference of two roots of one
   orbit is not a root and their sum is not zero.
@@ -75,6 +87,13 @@ two roots exchanged by `ρ` is fixed by `ρ`
   `TauCeti.DynkinType.sq_eq_one_of_sameCycle_of_root_add_root_mem_range_root`: a diagram
   symmetry with two non-orthogonal roots in one orbit is the chain reversal of type `A₂ₙ`, an
   involution.
+* `TauCeti.DynkinType.ofPred_sameCycle_or_root_eq_add_eq_of_notMem_range_root`,
+  `TauCeti.DynkinType.ofPred_sameCycle_or_root_eq_add_eq_of_root_eq_add`: the orbit of `α`,
+  together with the root `α + ρ α` if it is one, is the orbit when `α + ρ α` is not a root, and
+  `{α, ρ α, γ}` when `α + ρ α` is a root `γ`.
+* `TauCeti.DynkinType.orbitSum_diagramAut_eq_iff_of_ne`: for a diagram symmetry `σ` with
+  `σ ^ 2 = 1`, the roots with the same orbit sum as a root `α` with `ρ α ≠ α` are `α`, `ρ α` and
+  the root `α + ρ α`, if it is one.
 
 ## References
 
@@ -162,6 +181,25 @@ theorem exists_addMonoidHom_forall_sameCycle_root_pos (hσ : σ ∈ t.diagramSym
   · refine ⟨-t.weightDegree ht, fun γ hγ => ?_⟩
     rw [neg_apply, neg_pos, ← weightDegree_root_eq_of_sameCycle ht hσ hγ]
     exact t.weightDegree_root_neg ht hα
+
+/-- **The weight degree of an orbit sum** of the diagram automorphism of the pinned datum is the
+weight degree of the root, multiplied by the size of its orbit. -/
+theorem weightDegree_orbitSum_diagramAut (hσ : σ ∈ t.diagramSymmetry) (α : Fin t.numRoots) :
+    t.weightDegree ht ((t.simplyConnectedRootDatum ht).orbitSum (diagramAut ht hσ) α) =
+      ((t.simplyConnectedRootDatum ht).orbitIndices (diagramAut ht hσ) α).card *
+        t.weightDegree ht ((t.simplyConnectedRootDatum ht).root α) := by
+  rw [RootPairing.orbitSum_def, map_sum, ← nsmul_eq_mul, ← Finset.sum_const]
+  exact Finset.sum_congr rfl fun γ hγ =>
+    (weightDegree_root_eq_of_sameCycle ht hσ ((mem_orbitIndices_diagramAut ht hσ).mp hγ)).symm
+
+/-- **A root is positive exactly when its orbit sum has positive weight degree.** So the roots
+with the same orbit sum as a positive root are positive. -/
+theorem weightDegree_orbitSum_diagramAut_pos_iff (hσ : σ ∈ t.diagramSymmetry)
+    {α : Fin t.numRoots} :
+    0 < t.weightDegree ht ((t.simplyConnectedRootDatum ht).orbitSum (diagramAut ht hσ) α) ↔
+      α ∈ posRoots (t.rationalRootSystem ht) (t.rationalBase ht) := by
+  rw [weightDegree_orbitSum_diagramAut, mul_pos_iff_of_pos_left
+    (Nat.cast_pos.mpr (RootPairing.card_orbitIndices_pos _ _ α)), t.weightDegree_root_pos_iff ht]
 
 /-! ## Sums and differences of two roots of one orbit -/
 
@@ -279,13 +317,68 @@ theorem exists_eq_A_even_of_sameCycle_of_pairing_ne_zero (hσ : σ ∈ t.diagram
 theorem sq_eq_one_of_sameCycle_of_root_add_root_mem_range_root (hσ : σ ∈ t.diagramSymmetry)
     {α β : Fin t.numRoots} (h : (diagramRootPerm ht hσ).SameCycle α β)
     (hmem : (t.simplyConnectedRootDatum ht).root α + (t.simplyConnectedRootDatum ht).root β ∈
-      Set.range (t.simplyConnectedRootDatum ht).root) : σ ^ 2 = 1 := by
-  have := isReduced_simplyConnectedRootDatum t ht
-  have hne : α ≠ β := ((RootPairing.IsReduced.linearIndependent_iff _).mp
-    ((t.simplyConnectedRootDatum ht).linearIndependent_of_add_mem_range_root' hmem)).1
-  obtain ⟨n, -, rfl, hrev⟩ := exists_eq_A_even_of_sameCycle_of_pairing_ne_zero ht hσ h hne
-    ((root_add_root_mem_range_root_iff_of_sameCycle ht hσ h hne).mp hmem)
-  refine Equiv.Perm.ext fun i => ?_
-  rw [pow_two, Equiv.Perm.mul_apply, hrev, hrev, Fin.rev_rev, Equiv.Perm.one_apply]
+      Set.range (t.simplyConnectedRootDatum ht).root) : σ ^ 2 = 1 :=
+  (cartanMatrix_eq_zero_of_sameCycle_or_sq_eq_one ht hσ).resolve_left fun horth =>
+    root_add_root_notMem_range_root_of_sameCycle ht hσ horth h hmem
+
+/-! ## Involutions -/
+
+/-- **The roots with the orbit sum of a root moved by a diagram symmetry of order two.** Let `ρ`
+be the root permutation of a diagram symmetry `σ` with `σ ^ 2 = 1`, and let `α` be a root with
+`ρ α ≠ α`. A root has the same orbit sum `α + ρ α` as `α` exactly when it is `α`, `ρ α`, or the
+root `α + ρ α`. So a class `{α, ρ α, α + ρ α}` of the twisted root system of type `²A₂ₙ` is a
+fibre of the orbit sum. -/
+theorem orbitSum_diagramAut_eq_iff_of_ne (hσ : σ ∈ t.diagramSymmetry) (hσ2 : σ ^ 2 = 1)
+    {α δ : Fin t.numRoots} (hα : diagramRootPerm ht hσ α ≠ α) :
+    (t.simplyConnectedRootDatum ht).orbitSum (diagramAut ht hσ) α =
+        (t.simplyConnectedRootDatum ht).orbitSum (diagramAut ht hσ) δ ↔
+      δ = α ∨ δ = diagramRootPerm ht hσ α ∨
+        (t.simplyConnectedRootDatum ht).root δ = (t.simplyConnectedRootDatum ht).root α +
+          (t.simplyConnectedRootDatum ht).root (diagramRootPerm ht hσ α) := by
+  have key := RootPairing.orbitSum_eq_orbitSum_iff_of_indexEquiv_ne (i := α) (j := δ)
+    (diagramAut_indexEquiv_mem_support ht hσ)
+    (by rw [diagramAut_indexEquiv]; exact involutive_diagramRootPerm ht hσ hσ2)
+    (by rwa [diagramAut_indexEquiv])
+  rwa [diagramAut_indexEquiv] at key
+
+/-! ## The classes of the twisted root system
+
+Let `ρ` be the root permutation of a diagram symmetry, and let `α` be a root that is not a sum
+`β + ρ β` with `ρ β ≠ β`. The class of `α` in the twisted root system is the orbit of `α` under
+`ρ`, enlarged by the root `α + ρ α` when it is one. For a root `γ = β + ρ β` with `ρ β ≠ β` this
+set is `{γ}`, a proper subset of the class `{β, ρ β, γ}` of `γ`. -/
+
+/-- **The orbit of a root whose sum with its image is not a root.** If `α + ρ α` is not a root,
+the orbit of `α` together with the root `α + ρ α`, if it is one, is the orbit of `α`. -/
+theorem ofPred_sameCycle_or_root_eq_add_eq_of_notMem_range_root (hσ : σ ∈ t.diagramSymmetry)
+    {α : Fin t.numRoots}
+    (h : (t.simplyConnectedRootDatum ht).root α +
+      (t.simplyConnectedRootDatum ht).root (diagramRootPerm ht hσ α) ∉
+        Set.range (t.simplyConnectedRootDatum ht).root) :
+    {δ | (diagramRootPerm ht hσ).SameCycle α δ ∨
+      (t.simplyConnectedRootDatum ht).root δ = (t.simplyConnectedRootDatum ht).root α +
+        (t.simplyConnectedRootDatum ht).root (diagramRootPerm ht hσ α)} =
+      {δ | (diagramRootPerm ht hσ).SameCycle α δ} :=
+  Set.ext fun δ => or_iff_left fun hδ => h ⟨δ, hδ⟩
+
+/-- **The class of type `A₂` of a root.** Let `α` be a root whose sum with its image `ρ α` under
+the root permutation of a diagram symmetry is a root `γ`. The orbit of `α`, together with the
+root `α + ρ α`, is `{α, ρ α, γ}`. -/
+theorem ofPred_sameCycle_or_root_eq_add_eq_of_root_eq_add (hσ : σ ∈ t.diagramSymmetry)
+    {α γ : Fin t.numRoots}
+    (hγ : (t.simplyConnectedRootDatum ht).root γ = (t.simplyConnectedRootDatum ht).root α +
+      (t.simplyConnectedRootDatum ht).root (diagramRootPerm ht hσ α)) :
+    {δ | (diagramRootPerm ht hσ).SameCycle α δ ∨
+      (t.simplyConnectedRootDatum ht).root δ = (t.simplyConnectedRootDatum ht).root α +
+        (t.simplyConnectedRootDatum ht).root (diagramRootPerm ht hσ α)} =
+      {α, diagramRootPerm ht hσ α, γ} := by
+  have hinv := involutive_diagramRootPerm ht hσ
+    (sq_eq_one_of_sameCycle_of_root_add_root_mem_range_root ht hσ ⟨1, by simp⟩ ⟨γ, hγ⟩)
+  ext δ
+  have hδ : α = diagramRootPerm ht hσ δ ↔ δ = diagramRootPerm ht hσ α :=
+    eq_comm.trans hinv.eq_iff
+  rw [Set.mem_ofPred_eq, hinv.sameCycle_iff, hδ, ← hγ,
+    (t.simplyConnectedRootDatum ht).root.injective.eq_iff]
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff, or_assoc, eq_comm (a := α)]
 
 end TauCeti.DynkinType

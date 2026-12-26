@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.Reduced
 public import TauCeti.LinearAlgebra.RootSystem.Positive
+import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
 # Special and extraspecial pairs of roots
@@ -177,6 +178,15 @@ root. -/
 theorem ne_of_root_eq_add {i j k : ι} (hk : P.root k = P.root i + P.root j) : i ≠ j :=
   ((RootPairing.IsReduced.linearIndependent_iff (P := P)).mp
     (P.linearIndependent_of_add_mem_range_root' ⟨k, hk⟩)).1
+
+omit [LinearOrder ι] in
+/-- Two roots whose sum is a root are distinct from each other and from their sum. -/
+theorem nodup_of_root_eq_add {i j k : ι} (hk : P.root k = P.root i + P.root j) :
+    [i, j, k].Nodup := by
+  have hik : i ≠ k := ne_of_apply_ne P.root (P.root_ne_and_root_ne_neg_of_root_eq_add hk).1
+  have hjk : j ≠ k := ne_of_apply_ne P.root
+    (P.root_ne_and_root_ne_neg_of_root_eq_add (hk.trans (add_comm _ _))).1
+  simp [ne_of_root_eq_add hk, hik, hjk]
 
 /-- Two positive roots whose sum is a root are the two members of a special pair, taken in one
 order or the other. -/
