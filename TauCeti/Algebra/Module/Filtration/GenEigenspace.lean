@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 public import TauCeti.LinearAlgebra.Quotient.Subquotient
-import TauCeti.Algebra.Module.Filtration.Jump
+import TauCeti.Algebra.Module.Filtration.Unipotent
 
 /-!
 # Generalized eigenspaces of endomorphisms acting by scalars on graded pieces
@@ -54,82 +54,7 @@ above, with `k = 2`, identify the generalized eigenspace `V_a` with the bottom e
 
 public section
 
-open TauCeti
-
-namespace Submodule.Subquotient
-
-variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-  {p q : Submodule R M} {r : Submodule R N}
-
-/-- The map `p / q → r`, `[x] ↦ g x`, induced by a linear map `g` that sends `p` into `r` and
-kills the elements of `p` lying in `q`. -/
-def lift (g : M →ₗ[R] N) (hp : p ≤ r.comap g) (hq : p ⊓ q ≤ LinearMap.ker g) :
-    p.Subquotient q →ₗ[R] r :=
-  (comap p.subtype q).liftQ (g.restrict fun _ hx ↦ hp hx) fun x hx ↦ by
-    rw [LinearMap.mem_ker, ← Subtype.coe_inj, LinearMap.coe_restrict_apply, ZeroMemClass.coe_zero]
-    exact LinearMap.mem_ker.mp (hq ⟨x.property, hx⟩)
-
-variable {g : M →ₗ[R] N} {hp : p ≤ r.comap g} {hq : p ⊓ q ≤ LinearMap.ker g}
-
-/-- The induced map sends the class of `x` to `g x`. -/
-@[simp]
-theorem lift_mk (x : p) : lift g hp hq (Quotient.mk x) = ⟨g x, hp x.property⟩ :=
-  (rfl)
-
-/-- The map induced by `g` is the only map `p / q → r` through which `g` factors. -/
-theorem eq_lift_iff (φ : p.Subquotient q →ₗ[R] r) :
-    φ = lift g hp hq ↔ ∀ x : p, (φ (Quotient.mk x) : N) = g x := by
-  refine ⟨fun h x ↦ by simp [h], fun h ↦ ?_⟩
-  refine linearMap_qext _ (LinearMap.ext fun x ↦ Subtype.ext ?_)
-  simp [h]
-
-/-- The map induced by `g` vanishes exactly when `g` kills `p`. -/
-theorem lift_eq_zero_iff : lift g hp hq = 0 ↔ p ≤ LinearMap.ker g := by
-  rw [eq_comm, eq_lift_iff]
-  refine ⟨fun h x hx ↦ ?_, fun h x ↦ ?_⟩
-  · simpa using (h ⟨x, hx⟩).symm
-  · simpa using (LinearMap.mem_ker.mp (h x.property)).symm
-
-/-- **Naturality of the induced map.** Let `φ : M → M'` and `ψ : N → N'` intertwine `g` and `g'`
-and preserve the submodules. Then `ψ` carries the map induced by `g` to the map induced by `g'`,
-composed with the map of subquotients induced by `φ`. -/
-theorem restrict_comp_lift {M' N' : Type*} [AddCommGroup M'] [Module R M'] [AddCommGroup N']
-    [Module R N'] {p' q' : Submodule R M'} {r' : Submodule R N'} {g' : M' →ₗ[R] N'}
-    (hp' : p' ≤ r'.comap g') (hq' : p' ⊓ q' ≤ LinearMap.ker g') {φ : M →ₗ[R] M'}
-    {ψ : N →ₗ[R] N'} (hcomm : ψ ∘ₗ g = g' ∘ₗ φ) (hφp : p ≤ p'.comap φ) (hφq : q ≤ q'.comap φ)
-    (hψ : r ≤ r'.comap ψ) :
-    (ψ.restrict fun _ hx ↦ hψ hx) ∘ₗ lift g hp hq = lift g' hp' hq' ∘ₗ map φ hφp hφq := by
-  refine linearMap_qext _ (LinearMap.ext fun x ↦ Subtype.ext ?_)
-  simpa using congr($hcomm x)
-
-end Submodule.Subquotient
-
 namespace Module.End
-
-section Ring
-
-variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] {f : End R M}
-  {F : ℤ → Submodule R M}
-
-/-- Let `F` be an exhaustive decreasing filtration on which `f` acts on each graded piece
-`F i / F (i + 1)`, `i < m`, by a scalar `c i` with `a - c i` a unit. If `f x - a • x` lies in
-`F m`, then so does `x`. -/
-theorem mem_of_apply_sub_smul_mem (hF : Antitone F) (hex : ⨆ i, F i = ⊤) {c : ℤ → R} {a : R}
-    {m : ℤ} (hc : ∀ i < m, ∀ x ∈ F i, f x - c i • x ∈ F (i + 1))
-    (hu : ∀ i < m, IsUnit (a - c i)) {x : M} (hx : f x - a • x ∈ F m) : x ∈ F m := by
-  obtain ⟨b, hb⟩ : ∃ b, x ∈ F b := by
-    rw [← Submodule.mem_iSup_of_directed F hF.directed_le, hex]
-    exact Submodule.mem_top
-  by_contra hxm
-  obtain ⟨d, -, hdm, hd⟩ := exists_hasFiltrationJump_of_mem_of_notMem hF hb hxm
-  -- At the last step `d < m` containing `x`, both `f x - c d • x` and `f x - a • x` lie in the next
-  -- step, hence so does their difference `(a - c d) • x`.
-  have hsub : (a - c d) • x ∈ F (d + 1) := by
-    have h := Submodule.sub_mem _ (hc d hdm x hd.mem) (hF (Int.add_one_le_of_lt hdm) hx)
-    rwa [sub_sub_sub_cancel_left, ← sub_smul] at h
-  exact hd.notMem_add_one ((Submodule.smul_mem_iff_of_isUnit _ (hu d hdm)).mp hsub)
-
-end Ring
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {f : End R M}
   {F : ℤ → Submodule R M}
