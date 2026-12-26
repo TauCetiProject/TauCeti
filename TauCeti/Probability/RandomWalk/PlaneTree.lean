@@ -113,8 +113,7 @@ theorem IsSimpleRandomWalk.hasLaw_interpolate_partialSum_cond_firstPassage
         (Φ ∘ fun t (j : Fin (2 * n + 1)) ↦ (t.contour.getD j 0 : ℤ)) =
       (uniformOn {t : PlaneTree Unit | t.size = n + 1}).map PlaneTree.contourFunction := by
     refine Measure.map_congr ?_
-    filter_upwards [ae_cond_mem (μ := Measure.count) (s := {t : PlaneTree Unit | t.size = n + 1})
-      .of_discrete] with t (ht : t.size = n + 1)
+    filter_upwards [PlaneTree.ae_size_eq_uniformOn (n + 1)] with t ht
     have hsize : t.size - 1 = n := by rw [ht, Nat.add_sub_cancel]
     rw [Function.comp_apply, hΦ fun k ↦ t.contour.getD k 0,
       PlaneTree.contourFunction_eq_interpolate, hsize]

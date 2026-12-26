@@ -43,6 +43,8 @@ and `DyckWord.ofTree_toTree`, which treat binary trees.
   forest with `n` vertices, has semilength `n`.
 * `TauCeti.PlaneTree.contour_getD_add_count_D`: after `i` steps the contour is at the height given
   by the number of steps `U` minus the number of steps `D`.
+* `TauCeti.PlaneTree.contour_getD_mod_two`: for `i ≤ 2 * (t.size - 1)`, after `i` steps the contour
+  is at a height of the parity of `i`.
 * `TauCeti.PlaneTree.exists_contour_getD_eq_iff`: the contours of the trees with `n + 1` vertices
   are the nonnegative walks of length `2 * n` with steps `1` and `-1` that start and end at `0`.
 * `TauCeti.PlaneTree.bijOn_sum_image_contour`: partial sums map the vectors of `2 * n + 1` signs
@@ -238,6 +240,15 @@ private theorem PlaneForest.zero_cons_flatMap_contour_getD_add_count_D :
         List.count_cons_of_ne (by decide : D ≠ U)]
       omega
 end
+
+/-- After `i` steps, the contour of a plane tree is at a height of the same parity as `i`, for each
+of the times `i ≤ 2 * (t.size - 1)` of the walk. -/
+theorem PlaneTree.contour_getD_mod_two (t : PlaneTree α) {i : ℕ} (hi : i ≤ 2 * (t.size - 1)) :
+    t.contour.getD i 0 % 2 = i % 2 := by
+  have hlen : (t.dyckSteps.take i).count U + (t.dyckSteps.take i).count D = i := by
+    rw [List.count_U_add_count_D, List.length_take, length_dyckSteps, min_eq_left hi]
+  have := t.contour_getD_add_count_D i
+  omega
 
 /-! ### The inverse map -/
 

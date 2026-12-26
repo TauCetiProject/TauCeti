@@ -9,6 +9,8 @@ public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Algebra.Order.Floor.Ring
 
 import Mathlib.Tactic.Ring
+import Mathlib.Topology.Algebra.Group.ContinuousDiv
+import Mathlib.Topology.Algebra.Order.Group
 import TauCeti.Algebra.Order.Floor.Semiring
 
 /-!
@@ -31,6 +33,9 @@ Away from the positive integers, the natural floor `⌊·⌋₊` is locally cons
 any point `x` it equals `⌈x⌉₊ - 1`, and just to the right it equals `⌊x⌋₊`, so `⌊·⌋₊` is a càdlàg
 function.
 
+The point `a + h ⌊(x - a) / h⌋` of the lattice `a + h ℤ` next to `x` is at distance at most `|h|`
+from `x`, so it tends to `x` as the span `h` tends to `0`, uniformly in the centre `a`.
+
 ## Main results
 
 * `TauCeti.eventually_exists_int_mem_Icc_and_mem`: every point near `x` lies in an interval
@@ -47,6 +52,8 @@ function.
 * `Nat.eventually_floor_eq_ceil_sub_one_nhdsLT`: `⌊y⌋₊ = ⌈x⌉₊ - 1` for all `y` just left of `x`.
 * `Nat.eventually_floor_eq_nhdsGE`: `⌊y⌋₊ = ⌊x⌋₊` for `y = x` and all `y` just right of `x`.
 * `Nat.isCadlag_floor`: `⌊·⌋₊` is right-continuous and has left limits.
+* `TauCeti.abs_add_mul_floor_sub_div_sub_le`: `|a + h ⌊(x - a) / h⌋ - x| ≤ |h|` for `h ≠ 0`.
+* `TauCeti.tendsto_add_mul_floor_sub_div`: `a i + h i ⌊(x - a i) / h i⌋ → x` when `h i → 0`.
 -/
 
 public section
@@ -181,3 +188,29 @@ theorem TauCeti.eventually_natFloor_eq {R : Type*} [Semiring R] [LinearOrder R] 
   rw [← nhdsLT_sup_nhdsGE x, eventually_sup]
   exact ⟨(Nat.eventually_floor_eq_ceil_sub_one_nhdsLT x).mono fun _ h ↦
     h.trans (Nat.ceil_sub_one_eq_floor hx), Nat.eventually_floor_eq_nhdsGE x⟩
+
+namespace TauCeti
+
+variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [FloorRing K]
+
+/-- The point `a + h ⌊(x - a) / h⌋` of the lattice `a + h ℤ` is at distance at most `|h|` from `x`,
+for a span `h ≠ 0` of any sign. -/
+theorem abs_add_mul_floor_sub_div_sub_le (a : K) {h : K} (hh : h ≠ 0) (x : K) :
+    |a + h * ⌊(x - a) / h⌋ - x| ≤ |h| := by
+  have hx : a + h * ⌊(x - a) / h⌋ - x = -(h * Int.fract ((x - a) / h)) := by
+    rw [Int.fract, mul_sub, mul_div_cancel₀ _ hh]
+    ring
+  rw [hx, abs_neg, abs_mul, Int.abs_fract]
+  exact mul_le_of_le_one_right (abs_nonneg h) (Int.fract_lt_one _).le
+
+/-- If the spans `h i` are eventually nonzero and tend to `0`, the points
+`a i + h i ⌊(x - a i) / h i⌋` of the lattices `a i + h i ℤ` tend to `x`, for any centres `a i`. -/
+theorem tendsto_add_mul_floor_sub_div [TopologicalSpace K] [OrderTopology K] {ι : Type*}
+    {l : Filter ι} {a h : ι → K} (hh : ∀ᶠ i in l, h i ≠ 0) (hh0 : Tendsto h l (𝓝 0)) (x : K) :
+    Tendsto (fun i ↦ a i + h i * ⌊(x - a i) / h i⌋) l (𝓝 x) :=
+  tendsto_sub_nhds_zero_iff.1 <| (tendsto_zero_iff_abs_tendsto_zero _).2 <|
+    tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds (by simpa using hh0.abs)
+      (.of_forall fun _ ↦ abs_nonneg _)
+      (hh.mono fun i hi ↦ abs_add_mul_floor_sub_div_sub_le (a i) hi x)
+
+end TauCeti
