@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Polynomial
+public import Mathlib.Algebra.Ring.Periodic
+import Mathlib.Algebra.Polynomial.Roots
 import TauCeti.Algebra.Polynomial.Degree.Operations
 
 /-!
 # Polynomial paths with bounded degree
 
 Each coordinate has degree at most the same natural number. Rescaling the
-time parameter preserves this bound.
+time parameter preserves this bound. A nonconstant polynomial path
+is proper.
 
 `HasPolynomialTranslates` asks for one degree bound on all two-sided translates
 of a path in given coordinates. The proof of minimal algebraic support uses
@@ -76,3 +79,70 @@ theorem hasPolynomialTranslates_iff {c : G → ι → ℝ} {u : ℝ → G} :
       ∃ d, ∀ a b : G, Polynomial.IsPolynomialPath d (fun t ↦ c (a * u t * b)) := Iff.rfl
 
 end TauCeti
+
+open Filter Set Topology TauCeti.Polynomial
+
+section
+
+variable {ι : Type*} {d : ℕ} {Q : ℝ → ι → ℝ}
+
+namespace TauCeti.Polynomial.IsPolynomialPath
+
+/-- Two distinct values detect a coordinate of positive degree. -/
+theorem exists_degree_pos {s t : ℝ} (hQ : IsPolynomialPath d Q) (hst : Q s ≠ Q t) :
+    ∃ (i : ι) (p : ℝ[X]), 0 < p.degree ∧ ∀ x, p.eval x = Q x i := by
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp hst
+  obtain ⟨p, _, hp⟩ := hQ.exists_polynomial i
+  refine ⟨i, p, ?_, hp⟩
+  by_contra! h
+  apply hi
+  rw [← hp, ← hp, eq_C_of_degree_le_zero h, eval_C, eval_C]
+
+/-- A nonzero period of a polynomial path forces all values to agree. -/
+theorem eq_of_periodic (hQ : IsPolynomialPath d Q) {r : ℝ} (hr : r ≠ 0)
+    (hper : Function.Periodic Q r) (s t : ℝ) : Q s = Q t := by
+  funext i
+  obtain ⟨p, _, hp⟩ := hQ.exists_polynomial i
+  have he : p = C (Q 0 i) := by
+    apply eq_of_infinite_eval_eq
+    have hinj : Function.Injective (fun n : ℕ ↦ (n : ℝ) * r) :=
+      fun _ _ h ↦ Nat.cast_injective (mul_right_cancel₀ hr h)
+    apply (Set.infinite_range_of_injective hinj).mono
+    rintro _ ⟨n, rfl⟩
+    rw [Set.mem_ofPred_eq]
+    have h := hper.nat_mul n 0
+    rw [zero_add] at h
+    rw [hp, h, eval_C]
+  rw [← hp, ← hp, he, eval_C, eval_C]
+
+/-- A nonconstant polynomial coordinate makes the entire map proper. -/
+theorem isProperMap_of_comp_of_ne {Y : Type*} [TopologicalSpace Y] [T2Space Y]
+    {u : ℝ → Y} {F : Y → ι → ℝ} (hQ : IsPolynomialPath d (F ∘ u))
+    (hu : Continuous u) (hF : Continuous F) {s t : ℝ} (hst : F (u s) ≠ F (u t)) :
+    IsProperMap u := by
+  obtain ⟨i, p, hp, he⟩ := hQ.exists_degree_pos (s := s) (t := t) hst
+  apply isProperMap_of_comp_of_t2 hu ((continuous_apply i).comp hF)
+  have eq : ((fun v : ι → ℝ ↦ v i) ∘ F) ∘ u = fun x ↦ p.eval x := (_root_.funext he).symm
+  rw [eq]
+  exact p.isProperMap_eval hp
+
+/-- If `F ∘ u` is a polynomial path and `F` is continuous and injective,
+then `u` is a closed map. -/
+theorem isClosedMap_of_comp_of_injective {Y : Type*} [TopologicalSpace Y]
+    {u : ℝ → Y} {F : Y → ι → ℝ} (hQ : IsPolynomialPath d (F ∘ u))
+    (hu : Continuous u) (hF : Continuous F) (hi : Function.Injective F) : IsClosedMap u := by
+  have := T2Space.of_injective_continuous hi hF
+  by_cases h : ∃ s, u s ≠ u 0
+  · obtain ⟨s, hs⟩ := h
+    exact (hQ.isProperMap_of_comp_of_ne hu hF (s := s) (t := 0) (hi.ne hs)).isClosedMap
+  push Not at h
+  rw [show u = fun _ ↦ u 0 from _root_.funext h]
+  exact isClosedMap_const
+
+/-- Every polynomial path is a closed map. -/
+theorem isClosedMap (hQ : IsPolynomialPath d Q) : IsClosedMap Q :=
+  isClosedMap_of_comp_of_injective (F := id) hQ hQ.continuous continuous_id Function.injective_id
+
+end TauCeti.Polynomial.IsPolynomialPath
+
+end

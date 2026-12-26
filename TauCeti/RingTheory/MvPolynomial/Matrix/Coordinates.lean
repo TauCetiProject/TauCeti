@@ -39,6 +39,14 @@ theorem matrixCoordinates_def [Semiring R] (ρ : G →* Matrix.GeneralLinearGrou
 @[simp] theorem matrixCoordinates_apply [Semiring R] (ρ : G →* Matrix.GeneralLinearGroup ι R)
     (g : G) (i j : ι) : matrixCoordinates ρ g (i, j) = (ρ g).val i j := (rfl)
 
+/-- Matrix coordinates of a faithful representation distinguish group elements. -/
+theorem matrixCoordinates_injective [Semiring R] {ρ : G →* Matrix.GeneralLinearGroup ι R}
+    (hi : Function.Injective ρ) : Function.Injective (matrixCoordinates ρ) := by
+  intro a b h
+  apply hi
+  apply Units.ext
+  exact Matrix.ext fun i j ↦ congrFun h (i, j)
+
 /-- Two-sided translations preserve algebraicity in matrix coordinates. -/
 theorem hasAlgebraicTranslates_matrixCoordinates [CommSemiring R]
     (ρ : G →* Matrix.GeneralLinearGroup ι R) :

@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Polynomial.Path
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Data.Matrix.Mul
+public import Mathlib.LinearAlgebra.Matrix.ToLin
+import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Algebra.MvPolynomial.Polynomial
 import Mathlib.RingTheory.Polynomial.Basic
@@ -17,6 +19,7 @@ import Mathlib.RingTheory.Polynomial.Basic
 
 A degree bound on the entries of a matrix path gives a degree bound on
 each polynomial test, uniform under multiplication by a fixed matrix.
+Linear measurements and coordinates in a subspace preserve the degree bound.
 -/
 
 public section
@@ -78,5 +81,31 @@ theorem IsPolynomialPath.exists_polynomial_mvPolynomial_eval {f : ℝ → ι →
   have hC : (evalRingHom t).comp C = RingHom.id ℝ := by ext; simp
   rw [MvPolynomial.aeval_def, Polynomial.algebraMap_eq, MvPolynomial.polynomial_eval_eval₂, hC]
   simp only [he, MvPolynomial.eval₂_id]
+
+/-- Linear functionals preserve the degree bound of a finite coordinate path. -/
+theorem IsPolynomialPath.exists_polynomial_linearMap [Finite ι] {Q : ℝ → ι → ℝ}
+    (hQ : IsPolynomialPath d Q) (f : (ι → ℝ) →ₗ[ℝ] ℝ) :
+    ∃ p : ℝ[X], p.natDegree ≤ d ∧ ∀ t, p.eval t = f (Q t) := by
+  classical
+  let _ := Fintype.ofFinite ι
+  let w : ι → ℝ := fun i ↦ f (fun j ↦ if i = j then 1 else 0)
+  obtain ⟨p, hp, he⟩ := hQ.exists_polynomial_dotProduct (IsPolynomialPath.const w)
+  refine ⟨p, hp, fun t ↦ ?_⟩
+  rw [he, f.pi_apply_eq_sum_univ]
+  simp only [_root_.dotProduct, smul_eq_mul, w]
+
+/-- If a path has polynomial coordinates under an injective linear map, its
+coordinates in any basis have the same degree bound. -/
+theorem IsPolynomialPath.basis_repr [Finite ι] {W : Type*}
+    [AddCommGroup W] [Module ℝ W] {v : ℝ → W}
+    (e : W →ₗ[ℝ] (ι → ℝ)) (he : Function.Injective e)
+    (hv : IsPolynomialPath d (fun t ↦ e (v t))) (b : Module.Basis σ ℝ W) :
+    IsPolynomialPath d (fun t i ↦ b.repr (v t) i) := by
+  obtain ⟨g, hg⟩ := e.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.mpr he)
+  refine ⟨fun i ↦ ?_⟩
+  obtain ⟨p, hp, h⟩ := hv.exists_polynomial_linearMap ((b.coord i).comp g)
+  refine ⟨p, hp, fun t ↦ ?_⟩
+  rw [h, LinearMap.comp_apply, ← LinearMap.comp_apply g e, hg, LinearMap.id_apply,
+    Module.Basis.coord_apply]
 
 end TauCeti.Polynomial

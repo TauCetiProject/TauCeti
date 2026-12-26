@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Hom.Defs
+public import Mathlib.Algebra.Group.Units.Basic
 
 /-!
 # Multiplicative maps applied entrywise
@@ -39,6 +40,11 @@ unique `φ`-fixed element.
 public section
 
 namespace TauCeti
+
+/-- A function that sends sums to products sends zero to one if its value at zero is a unit. -/
+theorem map_zero_eq_one_of_map_add_eq_mul_of_isUnit {A M : Type*} [AddZeroClass A] [Monoid M]
+    {u : A → M} (hm : ∀ s t, u (s + t) = u s * u t) (h : IsUnit (u 0)) : u 0 = 1 :=
+  h.mul_left_cancel (by rw [← hm, add_zero, mul_one])
 
 /-- A multiplicative map applied entrywise to `c • v` gives `f c • (f ∘ v)`. -/
 @[simp]
