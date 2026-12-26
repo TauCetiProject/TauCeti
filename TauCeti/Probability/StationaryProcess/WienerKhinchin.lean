@@ -10,7 +10,11 @@ public import TauCeti.Probability.StationaryProcess.Periodogram
 import TauCeti.Analysis.Bochner.CharFun.Inversion
 import TauCeti.Analysis.Bochner.Fourier.Convention
 import TauCeti.Analysis.Bochner.Fourier.Nonneg
+import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.SpecialFunctions.Hat
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # The Wiener–Khinchin theorem
@@ -131,20 +135,16 @@ theorem tendsto_integral_mul_periodogram (hX : IsInnerStationary ℂ X) (hc : Co
     rw [← hX.integral_periodogram_smul hc T g.continuous.aestronglyMeasurable g.norm_coe_le_norm]
     simp only [smul_eq_mul, mul_comm]
   simp_rw [hswap]
-  refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ ‖g‖) ?_ ?_
-    (integrable_const _) (ae_of_all _ fun η ↦ ?_)
-  · refine .of_forall fun T ↦ StronglyMeasurable.aestronglyMeasurable ?_
+  refine tendsto_integral_filter_of_norm_le_const (.of_forall fun T ↦ ?_) ⟨‖g‖, ?_⟩
+    (ae_of_all _ fun η ↦ ?_)
+  · refine StronglyMeasurable.aestronglyMeasurable ?_
     exact (Continuous.stronglyMeasurable (f := fun p : ℝ × ℝ ↦
       squaredSinc (π * T) p.2 • g (p.1 - p.2)) (by fun_prop)).integral_prod_right
-  · filter_upwards [hT.eventually_gt_atTop 0] with T hT
-    refine ae_of_all _ fun η ↦ ?_
-    calc ‖∫ v, squaredSinc (π * T) v • g (η - v)‖
-        ≤ ∫ v, squaredSinc (π * T) v * ‖g‖ := by
-          refine norm_integral_le_of_norm_le ((integrable_squaredSinc _).mul_const _)
-            (ae_of_all _ fun v ↦ ?_)
-          rw [norm_smul, Real.norm_of_nonneg (squaredSinc_nonneg hT.le v)]
-          exact mul_le_mul_of_nonneg_left (hbound η v) (squaredSinc_nonneg hT.le v)
-      _ = ‖g‖ := by rw [integral_mul_const, squaredSinc_mass hT, one_mul]
+  · -- The kernel is nonnegative of mass one, so its averages of `g` are bounded by `‖g‖`.
+    filter_upwards [hT.eventually_gt_atTop 0] with T hT
+    refine ae_of_all _ fun η ↦ (MeasureTheory.norm_integral_smul_le (integrable_squaredSinc _)
+      (ae_of_all _ (hbound η))).trans_eq ?_
+    simp only [Real.norm_of_nonneg (squaredSinc_nonneg hT.le _), squaredSinc_mass hT, one_mul]
   · simpa [Function.comp_def] using (tendsto_integral_squaredSinc_smul (hmeas η) (hbound η)
       (Continuous.continuousAt (by fun_prop))).comp hT
 
@@ -176,27 +176,28 @@ observation window grows. -/
 theorem tendsto_periodogram (hX : IsInnerStationary ℂ X) (hc : ContinuousAt X 0)
     (hC : Integrable (autocov X)) (ξ : ℝ) :
     Tendsto (fun T ↦ periodogram X T ξ) atTop (𝓝 (𝓕 (autocov X) ξ).re) := by
+  -- The triangle is the hat function `φ (τ / T)`, which is at most `1` and tends to `φ 0 = 1`.
+  have hhat {T : ℝ} (hT : 0 ≤ T) (τ : ℝ) : max 0 (1 - |τ| / T) = hatFunction (τ / T) := by
+    rw [hatFunction_def, abs_div, abs_of_nonneg hT]
+  have hw (τ : ℝ) : Tendsto (fun T : ℝ ↦ max 0 (1 - |τ| / T)) atTop (𝓝 1) := by
+    have h := (continuous_hatFunction.tendsto 0).comp (tendsto_id.const_div_atTop τ)
+    rw [hatFunction_zero] at h
+    refine h.congr' ?_
+    filter_upwards [eventually_ge_atTop 0] with T hT using (hhat hT τ).symm
+  have hle : ∀ᶠ T : ℝ in atTop, ∀ᵐ τ : ℝ, ‖((max 0 (1 - |τ| / T) : ℝ) : ℂ)‖ ≤ 1 := by
+    filter_upwards [eventually_ge_atTop 0] with T hT
+    refine ae_of_all _ fun τ ↦ ?_
+    rw [norm_real, Real.norm_of_nonneg (le_max_left _ _), hhat hT]
+    exact hatFunction_le_one _
   have hlim : Tendsto
       (fun T ↦ 𝓕 (fun τ : ℝ ↦ ((max 0 (1 - |τ| / T) : ℝ) : ℂ) * autocov X τ) ξ) atTop
       (𝓝 (𝓕 (autocov X) ξ)) := by
-    simp_rw [Real.fourier_real_eq_integral_exp_smul]
-    refine tendsto_integral_filter_of_dominated_convergence (fun τ ↦ ‖autocov X τ‖) ?_ ?_ hC.norm
-      (ae_of_all _ fun τ ↦ ?_)
-    · refine .of_forall fun T ↦ ?_
-      have := hC.aestronglyMeasurable
-      fun_prop
-    · filter_upwards [eventually_ge_atTop 0] with T hT
-      refine ae_of_all _ fun τ ↦ ?_
-      rw [norm_smul, norm_exp_ofReal_mul_I, one_mul, norm_mul, norm_real,
-        Real.norm_of_nonneg (le_max_left _ _)]
-      refine mul_le_of_le_one_left (norm_nonneg _) (max_le zero_le_one ?_)
-      linarith [div_nonneg (abs_nonneg τ) hT]
-    · have hw : Tendsto (fun T : ℝ ↦ max 0 (1 - |τ| / T)) atTop (𝓝 1) := by
-        have h : Tendsto (fun T : ℝ ↦ 1 - |τ| / T) atTop (𝓝 (1 - 0)) :=
-          (tendsto_id.const_div_atTop |τ|).const_sub 1
-        simpa using (tendsto_const_nhds (x := (0 : ℝ))).max h
-      simpa using ((continuous_ofReal.tendsto _).comp hw).mul_const (autocov X τ) |>.const_smul
-        (cexp (↑(-2 * π * τ * ξ) * I))
+    simp_rw [Real.fourier_real_eq, ← mul_smul_comm]
+    simpa only [smul_eq_mul, one_mul] using tendsto_integral_smul_of_tendsto_ae
+      (c := fun T τ : ℝ ↦ ((max 0 (1 - |τ| / T) : ℝ) : ℂ)) (d := fun _ ↦ 1)
+      (hC.fourierChar_smul (φ := fun τ ↦ -(τ * ξ)) (by fun_prop))
+      (.of_forall fun T ↦ Continuous.aestronglyMeasurable (by fun_prop)) hle
+      (ae_of_all _ fun τ ↦ by simpa only [ofReal_one] using tendsto_ofReal_iff.2 (hw τ))
   rw [← tendsto_ofReal_iff, ← hX.fourier_autocov_eq_re]
   refine hlim.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with T hT
