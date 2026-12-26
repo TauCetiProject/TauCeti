@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.NilpotentCone
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.NilpotentCone.Basic
 
 /-!
 # The points of the nilpotent cone with values in an algebra
@@ -35,8 +35,8 @@ scales it by the order `q` of the residue field.
 
 * `TauCeti.mem_nilpotentConePoints_iff_homogeneous`: it is enough to test the homogeneous invariant
   polynomials of positive degree.
-* `TauCeti.zero_mem_nilpotentConePoints`, `TauCeti.smul_mem_nilpotentConePoints`: the points are a
-  cone.
+* `TauCeti.zero_mem_nilpotentConePoints`, `TauCeti.smul_mem_nilpotentConePoints`,
+  `TauCeti.neg_mem_nilpotentConePoints_iff`: the points are a cone, stable under negation.
 * `AlgHom.rTensor_mem_nilpotentConePoints`: functoriality in the algebra `A`.
 * `AlgHom.endOfPoint_mem_nilpotentConePoints_iff`: stability under the adjoint action of `G(A)`.
 * `BialgHom.baseChange_dualCotangentMap_mem_nilpotentConePoints`: the differential of a homomorphism
@@ -112,6 +112,15 @@ theorem smul_mem_nilpotentConePoints (a : A) {z : A ⊗[k] 𝔤}
   intro n hn p hp hpn
   rw [map_smul, SymmetricAlgebra.lift_smul_of_mem_homogeneousSubmodule k _ _ a hpn,
     hz n hn p hp hpn, smul_zero]
+
+/-- The nilpotent cone is stable under negation. -/
+@[simp]
+theorem neg_mem_nilpotentConePoints_iff {z : A ⊗[k] 𝔤} :
+    -z ∈ nilpotentConePoints k H A ↔ z ∈ nilpotentConePoints k H A := by
+  have h {y : A ⊗[k] 𝔤} (hy : y ∈ nilpotentConePoints k H A) : -y ∈ nilpotentConePoints k H A := by
+    rw [← neg_one_smul A y]
+    exact smul_mem_nilpotentConePoints (-1) hy
+  exact ⟨fun hz ↦ neg_neg z ▸ h hz, h⟩
 
 variable (k H A) in
 /-- The origin lies on the nilpotent cone. -/
