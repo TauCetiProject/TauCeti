@@ -63,8 +63,8 @@ whenever `spectrum ℂ a ⊆ Metric.eball z₀ r` for some `r ≤ p.radius`.
 * `TauCeti.isBoundedUnder_rpow_inv_of_le_mul_norm_pow`,
   `TauCeti.limsup_rpow_inv_le_gelfandRadius_of_le_mul_norm_pow`: a nonnegative sequence with
   `u s ≤ M * ‖a ^ s‖` has bounded `s`-th roots, with `limsup` at most `gelfandRadius a`.
-* `TauCeti.exists_le_mul_pow_of_limsup_lt`: if `limsup (u s) ^ (1 / s) < r`, then
-  `u s ≤ C * r ^ s` for some `C`.
+* `TauCeti.exists_le_mul_pow_of_limsup_lt`: if the `s`-th roots of a nonnegative sequence `u` are
+  bounded above with `limsup` less than `r`, then `u s ≤ C * r ^ s` for some `C`.
 * `TauCeti.summable_norm_smul_sub_pow_of_le_radius`: absolute convergence of a formal power series
   evaluated at `a - z₀` whenever `spectrum ℂ a` lies in `Metric.eball z₀ r` with `r ≤ p.radius`.
 * `TauCeti.spectralRadius_eq_gelfandRadius_toLp_inr`: Gelfand's formula for a nonunital complex
@@ -335,8 +335,10 @@ theorem limsup_rpow_inv_le_gelfandRadius_of_le_mul_norm_pow {A : Type*} [Seminor
   exact limsup_le_limsup (.of_forall hle) (isCoboundedUnder_le_of_le atTop fun s ↦
     Real.rpow_nonneg (hu0 s) _) hv.isBoundedUnder_le
 
-/-- **The root test, quantitatively.** If the `limsup` of the `s`-th roots of a nonnegative
-sequence `u` is less than `r`, then `u s ≤ C * r ^ s` for some `C` and all `s`. -/
+/-- **The root test, quantitatively.** If the `s`-th roots of a nonnegative sequence `u` are
+bounded above and their `limsup` is less than `r`, then `u s ≤ C * r ^ s` for some `C` and all
+`s`. The boundedness hypothesis is needed because `limsup` of a sequence that is unbounded above
+is a junk value. -/
 theorem exists_le_mul_pow_of_limsup_lt {u : ℕ → ℝ} {r : ℝ} (hu0 : ∀ s, 0 ≤ u s)
     (hbdd : IsBoundedUnder (· ≤ ·) atTop (fun s : ℕ ↦ u s ^ (s : ℝ)⁻¹))
     (hr : limsup (fun s : ℕ ↦ u s ^ (s : ℝ)⁻¹) atTop < r) :
