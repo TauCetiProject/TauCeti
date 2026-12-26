@@ -10,11 +10,11 @@ public import TauCeti.Combinatorics.ElectricalNetwork.Capacity
 /-!
 # The renewal bound for hitting probabilities
 
-For the random walk on a finite electrical network, the probability `h_{A,B}(y) = P_y(τ_A < τ_B)`
-of entering a set `A` before a set `B` from a vertex `y` is at most the ratio
-`cap({y}, A) / cap({y}, B)` of capacities. The probabilistic argument is a renewal at the returns to
-`y`: the walk enters `A` before `B` only if it enters `A` before returning to `y` on some excursion,
-and it makes a new excursion only if the last one did not enter `B`.
+For the random walk on a finite electrical network, the probability `h_{A,B}(y) = P_y(τ_A < τ_B)` of
+entering a set `A` before a set `B` from a vertex `y` is at most the ratio `cap({y}, A) / cap({y},
+B)` of capacities whenever `cap({y}, B) > 0`. The probabilistic argument is a renewal at the returns
+to `y`: the walk enters `A` before `B` only if it enters `A` before returning to `y` on some
+excursion, and it makes a new excursion only if the last one did not enter `B`.
 
 The proof here compares functions instead. Let `y` lie outside `A` and `B`; the other cases are
 immediate. The function `h_{A,B}` is at most
@@ -29,8 +29,8 @@ connectedness.
   `h_{A,B}(y) * cap({y}, B) ≤ cap({y}, A)`, on every finite network.
 * `TauCeti.ElectricalNetwork.hitBefore_le_capacity_div_of_capacity_pos` and
   `TauCeti.ElectricalNetwork.hitBefore_le_capacity_div`: **the renewal bound**
-  `h_{A,B}(y) ≤ cap({y}, A) / cap({y}, B)`, if the denominator is positive, and on a preconnected
-  network.
+  `h_{A,B}(y) ≤ cap({y}, A) / cap({y}, B)`, if the denominator is positive, and in particular on a
+  preconnected network for nonempty `B`.
 
 ## References
 
