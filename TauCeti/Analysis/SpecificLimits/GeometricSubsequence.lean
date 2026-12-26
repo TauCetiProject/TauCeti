@@ -29,7 +29,7 @@ namespace TauCeti
 /-- A real sequence unbounded above with consecutive ratio tending to one admits first
 crossings of every geometric sequence of levels, with asymptotically negligible overshoot.
 The last condition characterizes the indices as the first crossings. -/
-theorem exists_monotone_subseq_tendsto_div_pow {u : ℕ → ℝ}
+theorem exists_monotone_tendsto_div_pow {u : ℕ → ℝ}
     (hu : ¬ BddAbove (Set.range u))
     (hu_ratio : Tendsto (fun n ↦ u n / u (n + 1)) atTop (𝓝 1))
     {q : ℝ} (hq : 1 < q) :

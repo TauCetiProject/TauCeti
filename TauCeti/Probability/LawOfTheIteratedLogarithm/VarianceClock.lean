@@ -44,7 +44,7 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsFiniteMeasure P]
 /-- Summands eventually bounded by `m n = o(√(b n))` have second moments `o(b n)`
 for any eventually nonnegative scale `b`, under a finite measure. Neither measurability nor
 scale divergence is required. -/
-theorem tendsto_integral_sq_div_of_abs_le {b : ℕ → ℝ}
+theorem tendsto_integral_sq_div_of_ae_abs_le {b : ℕ → ℝ}
     (hb : ∀ᶠ n : ℕ in atTop, ∀ᵐ ω ∂P, |X n ω| ≤ m n)
     (hb0 : ∀ᶠ n in atTop, 0 ≤ b n)
     (hm : Tendsto (fun n ↦ m n / √(b n)) atTop (𝓝 0)) :
@@ -67,7 +67,7 @@ theorem tendsto_integral_sq_div_of_abs_le {b : ℕ → ℝ}
 monotone indices `n k → ∞` whose accumulated second moments are asymptotic to `q ^ k`.
 Each index is the first crossing of its level. For independent centered summands these
 are geometric blocks in the variance of the partial sums. -/
-theorem exists_monotone_subseq_tendsto_sum_integral_sq_div_pow_of_abs_le
+theorem exists_monotone_tendsto_sum_integral_sq_div_pow_of_ae_abs_le
     (hb : ∀ᶠ n : ℕ in atTop, ∀ᵐ ω ∂P, |X n ω| ≤ m n)
     (hB : Tendsto (fun n ↦ ∑ k ∈ range n, ∫ ω, X k ω ^ 2 ∂P) atTop atTop)
     (hm : Tendsto (fun n ↦ m n /
@@ -79,7 +79,7 @@ theorem exists_monotone_subseq_tendsto_sum_integral_sq_div_pow_of_abs_le
       (∀ j i, i < n j → (∑ k ∈ range i, ∫ ω, X k ω ^ 2 ∂P) < q ^ j) := by
   let B : ℕ → ℝ := fun n ↦ ∑ k ∈ range n, ∫ ω, X k ω ^ 2 ∂P
   have hBs := hB.comp (tendsto_add_atTop_nat 1)
-  have hsmall := tendsto_integral_sq_div_of_abs_le hb
+  have hsmall := tendsto_integral_sq_div_of_ae_abs_le hb
     (.of_forall fun n ↦ sum_nonneg fun k _ ↦ integral_nonneg fun ω ↦ sq_nonneg _) hm
   have hratio : Tendsto (fun n ↦ B n / B (n + 1)) atTop (𝓝 1) := by
     have h := (tendsto_const_nhds (x := (1 : ℝ))).sub hsmall
@@ -90,7 +90,7 @@ theorem exists_monotone_subseq_tendsto_sum_integral_sq_div_pow_of_abs_le
     dsimp only [B]
     rw [← div_self (ne_of_gt hn), ← sub_div, sum_range_succ]
     ring
-  exact TauCeti.exists_monotone_subseq_tendsto_div_pow
+  exact TauCeti.exists_monotone_tendsto_div_pow
     (not_bddAbove_of_tendsto_atTop hB) hratio hq
 
 end TauCeti.Probability
