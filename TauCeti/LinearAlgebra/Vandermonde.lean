@@ -156,6 +156,9 @@ The index type `α` may be infinite, and then the rank is `n`.
   of the images of the nodes.
 * `TauCeti.abs_det_vandermonde_comp_perm`: permuting the nodes keeps the absolute value of the
   determinant, over any lattice-ordered commutative ring.
+* `TauCeti.abs_det_vandermonde_mul_abs_det_vandermonde_comp_succ`: the absolute determinants of all
+  the nodes and of the nodes other than the first multiply to the product of the absolute gaps from
+  each node other than the first to all the others.
 * `TauCeti.prod_Ioi_sub_eq_superFactorial`: the product `∏_{i < j} (j - i)` over `i, j < n` is
   the superfactorial `sf (n - 1)`.
 * `TauCeti.factorial_mul_sum_det_vandermonde`: **the box-sum identity for Vandermonde
@@ -272,6 +275,29 @@ theorem abs_det_vandermonde_comp_perm {R : Type*} [CommRing R] [Lattice R] {n : 
     |(vandermonde (v ∘ σ)).det| = |(vandermonde v).det| := by
   rw [det_vandermonde_comp_perm]
   rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
+
+/-- The absolute Vandermonde determinants of `n + 1` nodes and of the nodes other than the first
+multiply to the product of the absolute gaps from each node other than the first to all the others:
+a gap between two such nodes occurs twice, and a gap to the first node once. -/
+theorem abs_det_vandermonde_mul_abs_det_vandermonde_comp_succ {R : Type*} [CommRing R]
+    [LinearOrder R] [IsStrictOrderedRing R] {n : ℕ} (v : Fin (n + 1) → R) :
+    |(vandermonde v).det| * |(vandermonde (v ∘ Fin.succ)).det| =
+      ∏ i : Fin n, ∏ j, |v i.succ - v (i.succ.succAbove j)| := by
+  -- Split off the gaps to the first node, on both sides.
+  have hrow (i : Fin n) : ∏ j, |v i.succ - v (i.succ.succAbove j)| =
+      |v i.succ - v 0| * ∏ j ∈ {i}ᶜ, |v i.succ - v j.succ| := by
+    rw [Fin.prod_univ_succAbove_eq_erase fun j ↦ |v i.succ - v j|, ← filter_ne', prod_filter,
+      Fin.prod_univ_succ, ite_eq_left (Fin.succ_ne_zero i).symm, compl_singleton, ← filter_ne',
+      prod_filter]
+    simp only [ne_eq, Fin.succ_inj]
+  have hdet : |(vandermonde v).det| =
+      (∏ i : Fin n, |v i.succ - v 0|) * |(vandermonde (v ∘ Fin.succ)).det| := by
+    simp only [det_vandermonde, Fin.prod_univ_succ, Fin.prod_Ioi_zero, Fin.prod_Ioi_succ, abs_mul,
+      abs_prod, Function.comp_apply]
+  rw [prod_congr rfl fun i _ ↦ hrow i, prod_mul_distrib, hdet, mul_assoc,
+    ← prod_prod_Ioi_mul_eq_prod_prod_off_diag fun j i : Fin n ↦ |v i.succ - v j.succ|]
+  simp only [det_vandermonde, abs_prod, Function.comp_apply, prod_mul_distrib,
+    abs_sub_comm (v (Fin.succ _)) (v (Fin.succ _))]
 
 /-- The product `∏_{i < j} (j - i)` of the differences of the nodes `0, 1, ..., n - 1` is the
 superfactorial `sf (n - 1) = 0! * 1! * ... * (n-1)!`: it is the Vandermonde determinant of these

@@ -67,6 +67,9 @@ requiring the reference measure itself to be sigma-finite.
   measurability of the weight.
 * `MeasureTheory.Measure.quasiMeasurePreserving_of_map_eq_withDensity`: a map sending `μ` to a
   measure with a density with respect to `ν` is quasi-measure-preserving from `μ` to `ν`.
+* `MeasureTheory.Measure.map_eq_withDensity_of_map_comp_cast`: a family of densities on
+  `Fin k → X`, one for each `k`, presents the law of a random tuple as soon as it presents the law
+  of the tuple reindexed along an equality of lengths.
 * `MeasureTheory.MeasurePreserving.withDensity_comp`: a measure-preserving map carries a measure
   weighted by a pulled-back weight to the target measure weighted by that weight.
 * `MeasureTheory.Measure.withDensity_withDensity_inv_of_monoidHom` cancels a character weight
@@ -383,6 +386,18 @@ theorem quasiMeasurePreserving_of_map_eq_withDensity {μ : Measure α} {ν : Mea
   refine ⟨hf, ?_⟩
   rw [hμ]
   exact withDensity_absolutelyContinuous ν j
+
+/-- **Densities of tuples do not depend on how their length is written.** Let `μ k` and `D k` be a
+reference measure and a weight on `Fin k → X` for every `k`. If `m = n` and the random tuple `E` of
+length `m`, reindexed to length `n`, has density `D n` with respect to `μ n`, then `E` has density
+`D m` with respect to `μ m`. -/
+theorem map_eq_withDensity_of_map_comp_cast {Ω X : Type*} [MeasurableSpace Ω] [MeasurableSpace X]
+    {P : Measure Ω} {μ : ∀ k, Measure (Fin k → X)} {D : ∀ k, (Fin k → X) → ℝ≥0∞} {m n : ℕ}
+    (h : m = n) {E : Ω → Fin m → X}
+    (hE : P.map (fun ω ↦ E ω ∘ Fin.cast h.symm) = (μ n).withDensity (D n)) :
+    P.map E = (μ m).withDensity (D m) := by
+  subst h
+  simpa only [Fin.cast_refl, Function.comp_id] using hE
 
 /-- Weighting by a character and then by its value at the inverse restores the measure. -/
 theorem withDensity_withDensity_inv_of_monoidHom {G : Type*} [Group G] [MeasurableSpace G]

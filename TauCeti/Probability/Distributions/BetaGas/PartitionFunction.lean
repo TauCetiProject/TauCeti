@@ -21,7 +21,8 @@ For inverse temperature `0 < β`, the unnormalized weight on `ℝ × ℝ` is
 `2 ^ (β + 1) * √π * β ^ (-(β + 2) / 2) * Γ ((β + 1) / 2)`.
 This is the `n = 2` Gaussian Selberg normalization for the unordered Hermite beta-ensemble; the
 choices `β = 1` and `β = 2` give the `2 × 2` GOE and GUE eigenvalue weights in the
-`1 / √2` scaling. The classical general-`n` Gaussian Selberg formula is not evaluated here.
+`1 / √2` scaling. The formula for every number of particles is
+`TauCeti.Probability.hermiteBetaPartition_eq_hermiteBetaSelbergConst`.
 The two-particle calculation is adapted from TauCeti PR #30110.
 
 ## Main results
