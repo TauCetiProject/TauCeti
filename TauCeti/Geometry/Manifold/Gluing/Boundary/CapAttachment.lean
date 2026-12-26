@@ -5,16 +5,20 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
+public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Geometry.Manifold.Boundary.Collar.ClosedBall.Smooth
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Sigma
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Transport
 public import TauCeti.Geometry.Manifold.Diffeomorph.Sigma
 public import TauCeti.Geometry.Manifold.Gluing.Boundary.Basic
+public import TauCeti.Geometry.Manifold.Instances.ClosedBall.UnitBall
 public import TauCeti.Geometry.Sphere.LinearIsometry
 import TauCeti.Topology.Category.TopCat.Pushout
 import TauCeti.Geometry.Manifold.Diffeomorph.Regularity
 import TauCeti.Geometry.Manifold.Gluing.Boundary.Diffeomorph
+import TauCeti.Geometry.Manifold.Boundary.Interior
 import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 
 /-!
 # Attaching smooth ball caps
@@ -261,12 +265,38 @@ theorem capInclusion_mem_range_retainedInclusion_iff (i : ι) (x : closedBall (0
   · intro hx
     exact ⟨_, retainedInclusion_boundary_eq_capInclusion p i ⟨x.val, hx⟩⟩
 
+private def unitBallToCapInterior (i : ι) (x : unitBallOpens E) :
+    (𝓡∂ (n + 1)).interior (Σ _ : ι, ↥(closedBall (0 : E) 1)) :=
+  ⟨⟨i, unitBallToClosedBall x⟩, by
+    rw [← ModelWithCorners.compl_boundary, mem_compl_iff, ModelWithCorners.sigmaMk_mem_boundary_iff,
+      ← ModelWithCorners.compl_interior, mem_compl_iff, not_not]
+    exact isInteriorPoint_closedBall_iff.2 (by
+      rw [coe_unitBallToClosedBall]
+      exact mem_unitBallOpens.1 x.property)⟩
+
+/-- The open unit ball embeds openly into the capped space at its label. -/
+theorem isOpenEmbedding_capInclusion_interior (i : ι) :
+    IsOpenEmbedding (fun x : unitBallOpens E ↦ capInclusion p i (unitBallToClosedBall x)) := by
+  let f := unitBallToCapInterior (n := n) (E := E) i
+  have hf : IsOpenEmbedding (Subtype.val ∘ f) :=
+    IsOpenEmbedding.sigmaMk.comp isOpenEmbedding_unitBallToClosedBall
+  have hu := (𝓡∂ (n + 1)).isOpen_interior_of_finiteDimensional
+    (Σ _ : ι, ↥(closedBall (0 : E) 1))
+  exact (BoundaryPushout.isOpenEmbedding_inr_interior (boundaryIdentification p).toHomeomorph).comp
+    (hu.isOpenEmbedding_subtypeVal.of_comp f hf)
+
 variable [IsManifold (𝓡∂ (n + 1)) k M] (c : SmoothCollar n k M)
 
 /-- The smooth atlas of the attached space, using the specified retained collar. -/
 @[instance_reducible]
 def chartedSpace : ChartedSpace (EuclideanSpace ℝ (Fin (n + 1))) (Capped p) :=
   BoundaryPushout.chartedSpace c (capCollar (ι := ι) (E := E)) (boundaryIdentification p)
+
+omit [IsManifold (𝓡∂ (n + 1)) k M] in
+/-- The atlas of a capped space is the boundary pushout atlas for its two collars. -/
+theorem chartedSpace_def :
+    chartedSpace p c = BoundaryPushout.chartedSpace c (capCollar (ι := ι) (E := E))
+      (boundaryIdentification p) := (rfl)
 
 /-- The attached space is a smooth manifold without boundary. -/
 theorem isManifold :
@@ -290,6 +320,24 @@ theorem isSmoothEmbedding_retainedInclusion (hk : 1 ≤ k) :
     IsSmoothEmbedding (𝓡∂ (n + 1)) (𝓡 (n + 1)) k (retainedInclusion p) :=
   BoundaryPushout.isSmoothEmbedding_inl c (capCollar (ι := ι) (E := E))
     (boundaryIdentification p) hk
+
+/-- The open unit ball includes into its labelled cap as a local diffeomorphism. -/
+theorem isLocalDiffeomorph_capInclusion_interior (i : ι) :
+    letI := chartedSpace p c
+    IsLocalDiffeomorph 𝓘(ℝ, E) (𝓡 (n + 1)) k
+      (fun x : unitBallOpens E ↦ capInclusion p i (unitBallToClosedBall x)) := by
+  let := chartedSpace p c
+  let f := unitBallToCapInterior (n := n) (E := E) i
+  have hf : IsLocalDiffeomorph 𝓘(ℝ, E) (𝓡 (n + 1)) k f := by
+    intro x
+    have h : IsLocalDiffeomorphAt 𝓘(ℝ, E) (𝓡∂ (n + 1)) k (Subtype.val ∘ f) x :=
+      ((isLocalDiffeomorph_unitBallToClosedBall (n := n) (E := E)).of_le le_top x).comp
+        (hg := isLocalDiffeomorph_sigmaMk (I := 𝓡∂ (n + 1))
+          (M := fun _ : ι ↦ ↥(closedBall (0 : E) 1)) i (unitBallToClosedBall x))
+    exact h.of_comp_left ((𝓡∂ (n + 1)).isLocalDiffeomorph_subtypeVal_interior (f x))
+      (IsInducing.subtypeVal.continuousAt_iff.2 h.contMDiffAt.continuousAt)
+  exact fun x ↦ (hf x).comp (hg := BoundaryPushout.isLocalDiffeomorph_inr_interior c capCollar
+    (boundaryIdentification p) (f x))
 
 /-- The retained interior includes as a local diffeomorphism. -/
 theorem isLocalDiffeomorph_retainedInclusion_interior :

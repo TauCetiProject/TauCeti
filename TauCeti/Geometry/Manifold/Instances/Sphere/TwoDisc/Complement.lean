@@ -507,14 +507,7 @@ private theorem canonicalCylinder_upper
   simp only [upperStripPoint]
   rw [Real.exp_sub, Real.exp_log (by norm_num : (0 : ℝ) < 4),
     Real.exp_log (by linarith [s.property.1])]
-  have hinv : inversion 0 1 (a • (z : EuclideanSpace ℝ (Fin (m + 1)))) =
-      a⁻¹ • (z : EuclideanSpace ℝ (Fin (m + 1))) := by
-    simp only [inversion, dist_zero_right, norm_smul, Real.norm_eq_abs,
-      abs_of_pos ha, norm_eq_of_mem_sphere z, mul_one, vsub_eq_sub, sub_zero, vadd_eq_add,
-      add_zero, smul_smul]
-    congr 1
-    field_simp
-  rw [hinv]
+  rw [inversion_zero_smul, inversion_of_mem_sphere z.property]
   congr 2
   dsimp [a]
   field_simp
