@@ -50,6 +50,8 @@ such a ring commutes with `δ` exactly when it commutes with the Frobenius lifts
 
 ## Main results
 
+* `TauCeti.DeltaRing.addCorrection_mem`: subrings are closed under
+  `TauCeti.DeltaRing.addCorrection`.
 * `TauCeti.DeltaRing.IsFrobeniusLift.mem_span_natCast_self`: a Frobenius lift carries every `x`
   into the ideal `(p, x)`.
 * `TauCeti.DeltaRing.IsFrobeniusLift.map_le_sup_span_natCast`: a Frobenius lift carries every
@@ -122,6 +124,14 @@ theorem natCast_mul_addCorrection [hp : Fact p.Prime] (x y : A) :
 theorem map_addCorrection {B F : Type*} [CommRing B] [FunLike F A B] [RingHomClass F A B]
     (f : F) (x y : A) : f (addCorrection p x y) = addCorrection p (f x) (f y) := by
   simp [addCorrection_def]
+
+/-- A subring is closed under `TauCeti.DeltaRing.addCorrection p`, a polynomial with integral
+coefficients. -/
+theorem addCorrection_mem {σ : Type*} [SetLike σ A] [SubringClass σ A] {s : σ} {x y : A}
+    (hx : x ∈ s) (hy : y ∈ s) : addCorrection p x y ∈ s := by
+  have h := map_addCorrection (p := p) (SubringClass.subtype s) ⟨x, hx⟩ ⟨y, hy⟩
+  simp only [SubringClass.subtype_apply] at h
+  exact h ▸ SetLike.coe_mem _
 
 /-- `addCorrection p 0 y = 0`. -/
 @[simp]
