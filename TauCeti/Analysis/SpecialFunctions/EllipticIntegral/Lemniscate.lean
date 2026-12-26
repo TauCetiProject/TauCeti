@@ -9,6 +9,7 @@ public import Mathlib.Probability.Distributions.Beta
 public import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.ImaginaryModulus
 import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Basic
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Values
 
 /-!
 # The lemniscate constant
@@ -97,17 +98,9 @@ theorem lemniscateConstant_pos : 0 < lemniscateConstant := by
 /-- **The Gamma evaluation of the lemniscate constant**: `ϖ = Γ(1/4)² / (2 √(2π))`. -/
 theorem lemniscateConstant_eq_Gamma :
     lemniscateConstant = Gamma (1 / 4) ^ 2 / (2 * √(2 * π)) := by
-  -- Euler's reflection formula at `1/4` gives `Γ(1/4) Γ(3/4) = π √2`.
-  have hrefl : Gamma (1 / 4) * Gamma (3 / 4) = π * √2 := by
-    have h := Gamma_mul_Gamma_one_sub (1 / 4)
-    rw [show π * (1 / 4) = π / 4 by ring, sin_pi_div_four,
-      show (1 : ℝ) - 1 / 4 = 3 / 4 by norm_num] at h
-    rw [h]
-    field_simp
-    rw [Real.sq_sqrt zero_le_two]
   have hΓ : 0 < Gamma (1 / 4) := Gamma_pos_of_pos (by norm_num)
   have h34 : Gamma (3 / 4) = π * √2 / Gamma (1 / 4) := by
-    rw [eq_div_iff hΓ.ne', mul_comm, hrefl]
+    rw [eq_div_iff hΓ.ne', mul_comm, Gamma_one_fourth_mul_Gamma_three_fourths]
   rw [lemniscateConstant_eq_beta, beta, Gamma_one_half_eq,
     show (1 / 4 : ℝ) + 1 / 2 = 3 / 4 by norm_num, h34, Real.sqrt_mul zero_le_two]
   field_simp
