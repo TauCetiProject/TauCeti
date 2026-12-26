@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.MarkovProperty
+import TauCeti.Analysis.SpecialFunctions.Log.Summable
 import TauCeti.Probability.Process.Cylinder
 
 /-!
-# Finite-time cylinder probabilities of a homogeneous chain
+# Cylinder and path probabilities of a homogeneous chain
 
 The path law `markovChainLaw ν κ` is characterized by its consecutive prefix laws. This file
 computes its laws at arbitrary finite sets of times `t 0 ≤ t 1 ≤ … ≤ t k`, which need not be
@@ -40,6 +41,10 @@ cylinder probability to an integral over a cylinder with one fewer time. This fi
   for every initial measure `ν`.
 * `MeasureTheory.Measure.markovChainLaw_setOf_forall_apply_eq_and_mem`: the same product times
   `(κ ^ d) (w (Fin.last k)) B` for the event that additionally `X (t (Fin.last k) + d) ∈ B`.
+* `MeasureTheory.Measure.markovChainLaw_singleton`: the mass of a single infinite path `a` is
+  `ν {a 0} * ∏' n, κ (a n) {a (n + 1)}`. By
+  `MeasureTheory.Measure.markovChainLaw_singleton_ne_zero`, it is nonzero when the initial weight
+  and every step of `a` have positive mass and the probabilities of leaving `a` are summable.
 
 The forms for a process on an arbitrary measure space whose path has law `markovChainLaw ν κ` are
 `ProbabilityTheory.HasLaw.pair_add_markovChainLaw`,
@@ -55,6 +60,7 @@ The forms for a process on an arbitrary measure space whose path has law `markov
 public section
 
 open MeasureTheory ProbabilityTheory
+open scoped ENNReal
 
 namespace TauCeti.Probability
 
@@ -193,6 +199,65 @@ theorem _root_.MeasureTheory.Measure.markovChainLaw_setOf_forall_apply_eq_and_me
   rw [hset,
     Measure.markovChainLaw_inter_preimage_eval_add_of_const ν κ hC (fun x hx => hx (Fin.last k)) hB,
     Measure.markovChainLaw_setOf_forall_apply_eq ν κ k ht w]
+
+/-! ### The mass of a single infinite path -/
+
+/-- The mass of an infinite path for a finite initial measure. -/
+private theorem markovChainLaw_singleton_of_isFiniteMeasure [MeasurableSingletonClass α]
+    [IsFiniteMeasure ν] (a : ℕ → α) :
+    markovChainLaw ν κ {a} = ν {a 0} * ∏' n, κ (a n) {a (n + 1)} := by
+  -- The path `a` is the decreasing intersection of the cylinders of its prefixes.
+  let C (n : ℕ) : Set (ℕ → α) := (fun x (i : Fin (n + 1)) => x i.val) ⁻¹' {fun i => a i.val}
+  have hCmem (n : ℕ) (x : ℕ → α) : x ∈ C n ↔ ∀ i ≤ n, x i = a i := by
+    simp [C, funext_iff, Fin.forall_iff]
+  have hCmeas (n : ℕ) : MeasurableSet (C n) :=
+    (by fun_prop : Measurable fun (x : ℕ → α) (i : Fin (n + 1)) => x i.val)
+      (measurableSet_singleton _)
+  have hset : ⋂ n, C n = {a} := by
+    ext x
+    simp only [Set.mem_iInter, hCmem, Set.mem_singleton_iff, funext_iff]
+    exact ⟨fun h n => h n n le_rfl, fun h _ i _ => h i⟩
+  have hanti : Antitone C := fun m n hmn x hx =>
+    (hCmem m x).2 fun i hi => (hCmem n x).1 hx i (hi.trans hmn)
+  have hlim := tendsto_measure_iInter_atTop (μ := markovChainLaw ν κ)
+    (fun n => (hCmeas n).nullMeasurableSet) hanti ⟨0, measure_ne_top _ _⟩
+  rw [hset] at hlim
+  refine tendsto_nhds_unique hlim ?_
+  have hprod := (ENNReal.multipliable_of_le_one
+    (f := fun n => κ (a n) {a (n + 1)}) fun _ => prob_le_one).hasProd.tendsto_prod_nat
+  refine (ENNReal.Tendsto.const_mul hprod (.inr (measure_ne_top ν {a 0}))).congr fun n => ?_
+  rw [Finset.prod_range, Function.comp_apply, ← Measure.map_apply (by fun_prop)
+    (measurableSet_singleton _), markovChainLaw_map_prefix_apply_singleton]
+  simp
+
+/-- **The mass of an infinite path.** On a state space with measurable singletons, the mass that a
+homogeneous Markov chain gives to a single infinite path is the initial weight of its first state
+times the infinite product of the transition weights along it. This holds for every initial
+measure `ν`. -/
+theorem _root_.MeasureTheory.Measure.markovChainLaw_singleton [MeasurableSingletonClass α]
+    (a : ℕ → α) :
+    markovChainLaw ν κ {a} = ν {a 0} * ∏' n, κ (a n) {a (n + 1)} := by
+  rw [Measure.markovChainLaw_eq_comp,
+    Measure.bind_apply (measurableSet_singleton a) (Kernel.aemeasurable _)]
+  have hx (x : α) : κ.markovChainKernel x {a} =
+      ({a 0} : Set α).indicator (fun _ => ∏' n, κ (a n) {a (n + 1)}) x := by
+    rw [Kernel.markovChainKernel_apply, markovChainLaw_singleton_of_isFiniteMeasure,
+      Measure.dirac_apply' _ (measurableSet_singleton _)]
+    by_cases h : x = a 0 <;> simp [h]
+  rw [lintegral_congr hx, lintegral_indicator (measurableSet_singleton _), setLIntegral_const,
+    mul_comm]
+
+variable {ν κ} in
+/-- **An infinite path of positive probability.** A homogeneous Markov chain follows the infinite
+path `a` with positive mass when it starts at `a 0` with positive mass, every step of `a` has
+positive probability, and the probabilities `κ (a n) {a (n + 1)}ᶜ` of leaving `a` are summable. -/
+theorem _root_.MeasureTheory.Measure.markovChainLaw_singleton_ne_zero [MeasurableSingletonClass α]
+    {a : ℕ → α} (h₀ : ν {a 0} ≠ 0) (hstep : ∀ n, κ (a n) {a (n + 1)} ≠ 0)
+    (hsum : ∑' n, κ (a n) {a (n + 1)}ᶜ ≠ ∞) :
+    markovChainLaw ν κ {a} ≠ 0 := by
+  rw [Measure.markovChainLaw_singleton]
+  refine mul_ne_zero h₀ (ENNReal.tprod_ne_zero_of_tsum_one_sub_ne_top hstep ?_)
+  simpa only [prob_compl_eq_one_sub (measurableSet_singleton _)] using hsum
 
 section Process
 
