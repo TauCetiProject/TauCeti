@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.NumericalSemigroup.ExtendedSemiModule
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.RingTheory.Nakayama
 import TauCeti.Algebra.Module.LinearMap.DivisionRing
-import TauCeti.Data.Int.DivMod
 import TauCeti.NumberTheory.HeckeStacks.ADLV.ExtendedSemiModule
 import TauCeti.NumberTheory.HeckeStacks.ADLV.MonomialLattice
 import TauCeti.RingTheory.Valuation.AddValuation
