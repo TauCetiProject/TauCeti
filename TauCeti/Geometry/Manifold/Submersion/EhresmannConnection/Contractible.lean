@@ -197,7 +197,7 @@ private theorem exists_equivariant_diffeomorph_prod_aux (hf : IsSubmersion I J �
     rw [(ψ 1 (q₀ z)).property, hfwd, hk₁]
   have hex (x : P) : ∃ p, i₀ p = (ψ (-1) (q₁ x)).val.1 := by
     rw [← mem_range, hi₀f, mem_preimage, (ψ (-1) (q₁ x)).property, hback, hk₀]
-    rfl
+    exact mem_singleton _
   choose r hr using hex
   have hq₁Θ (z : P₀ × B) : q₁ (ψ 1 (q₀ z)).val.1 = ψ 1 (q₀ z) :=
     Subtype.ext (Prod.ext rfl ((congrArg (·, (1 : ℝ)) (hfΘ z)).trans (hfwd z).symm))
@@ -240,7 +240,7 @@ theorem exists_equivariant_diffeomorph_prod_of_contraction (hf : IsSubmersion I 
   have hs (p : P₀) : Θ (s p, b₀) = i₀ p := by rw [← hf₀ p]; exact hsymm (i₀ p)
   have hex (p : P₀) : ∃ q, i₀ q = Θ (p, b₀) := by
     rw [← mem_range, hi₀f, mem_preimage, hΘf]
-    rfl
+    exact mem_singleton _
   choose t ht using hex
   have hst (p : P₀) : s (t p) = p :=
     congrArg Prod.fst (Θ.injective ((hs (t p)).trans (ht p)))
