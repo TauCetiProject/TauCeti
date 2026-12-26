@@ -15,11 +15,11 @@ import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Cauchy
 /-!
 # The characters of rectangular matrix forms
 
-The product basis of the two standard modules has diagonal eigenvalues `xᵢ yⱼ`. Taking its
-symmetric power gives the complete homogeneous symmetric polynomial in those eigenvalues.
-The Cauchy identity then expresses the torus character as a sum of products of Weyl characters,
-the character identity of polynomial Howe duality. Unitary diagonalization gives the same
-identity everywhere on the product of unitary groups.
+Over any commutative ring, a pair of diagonal matrices scales each standard basis tensor
+`eᵢ ⊗ eⱼ` by `xᵢ yⱼ`. The trace on the symmetric power is the complete homogeneous symmetric
+polynomial in these products. Over a field of characteristic zero, the Cauchy identity expresses
+this torus character as a sum of products of Weyl characters, the character identity of polynomial
+Howe duality. Unitary diagonalization extends the identity to the product of unitary groups.
 
 ## References
 
@@ -35,11 +35,12 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-variable {k : Type} [Field k] {m n : ℕ}
+variable {k : Type*} {m n : ℕ}
 
 /-- The character of degree-`d` rectangular forms on a pair of diagonal matrices is the
 complete homogeneous symmetric polynomial in the pairwise products of their diagonal entries. -/
-theorem char_rectangularHomogeneousMatrixRep_diagGL (d : ℕ) (x : Fin m → kˣ) (y : Fin n → kˣ) :
+theorem char_rectangularHomogeneousMatrixRep_diagGL [CommRing k] (d : ℕ)
+    (x : Fin m → kˣ) (y : Fin n → kˣ) :
     (rectangularHomogeneousMatrixRep d).character (GeneralLinearGroup.diagonal x,
         GeneralLinearGroup.diagonal y) =
       eval (fun p : Fin m × Fin n ↦ (x p.1 : k) * (y p.2 : k)) (hsymm _ k d) := by
@@ -58,7 +59,7 @@ theorem char_rectangularHomogeneousMatrixRep_diagGL (d : ℕ) (x : Fin m → kˣ
 /-- The Cauchy character identity for rectangular matrix forms on the pair of diagonal tori:
 there is one product of Weyl characters per partition of the degree with at most `min m n`
 parts. -/
-theorem char_rectangularHomogeneousMatrixRep_diagGL_eq_sum [CharZero k] (d : ℕ)
+theorem char_rectangularHomogeneousMatrixRep_diagGL_eq_sum [Field k] [CharZero k] (d : ℕ)
     (x : Fin m → kˣ) (y : Fin n → kˣ) :
     (rectangularHomogeneousMatrixRep d).character (GeneralLinearGroup.diagonal x,
         GeneralLinearGroup.diagonal y) =

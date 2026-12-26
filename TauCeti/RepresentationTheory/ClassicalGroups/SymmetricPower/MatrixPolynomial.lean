@@ -28,7 +28,7 @@ open scoped TensorProduct Kronecker
 
 namespace TauCeti
 
-variable (R : Type) [CommSemiring R] (m n d : ℕ)
+variable (R : Type*) [CommSemiring R] (m n d : ℕ)
 
 /-- The symmetric power of the external tensor product of the two standard representations is
 the representation on forms in the matrix entries, via the tensor product of their bases. -/
