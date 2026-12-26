@@ -27,7 +27,10 @@ of a basic open subset.
 We also record `Ideal.quotientMap_pow_bijective`: for a principal ideal `I = (ξ)` of `R`, if
 `f : R →+* S` is surjective modulo `f ξ` and divisibility by `ξ ^ n` descends along `f`, then
 `R ⧸ I ^ n →+* S ⧸ (f ξ) ^ n` is bijective, and `Ideal.quotientMap_bijective_of_eq`, which
-transports bijectivity of `Ideal.quotientMap` along an equality of target ideals.
+transports bijectivity of `Ideal.quotientMap` along an equality of target ideals. Homomorphisms that
+are bijective modulo `I` compose (`Ideal.quotientMap_comp_bijective`). Conversely, for a composite
+`ψ ∘ φ` that is bijective modulo `I`, with `φ` surjective modulo `I`, both `φ` and `ψ` are bijective
+modulo `I` (`Ideal.quotientMap_bijective_of_comp_of_surjective`).
 
 Finally, `Ideal.map_comap_of_quotientMap_surjective` generalises Mathlib's
 `Ideal.map_comap_of_surjective`: if `f` is surjective modulo `J S` for an ideal `J` of `R`, then
@@ -62,6 +65,54 @@ theorem quotientMap_bijective_of_eq {I : Ideal R} {K' : Ideal S} (e : K = K')
     Function.Bijective (quotientMap K' f h₂) := by
   subst e
   exact h
+
+/-- Bijectivity of a ring homomorphism modulo an ideal `I` only depends on the homomorphism: this
+transports it along an equality of homomorphisms, which also changes the extension of `I`. -/
+theorem quotientMap_bijective_congr {φ φ' : R →+* S} (e : φ = φ') {I : Ideal R}
+    (h : Function.Bijective (quotientMap (I.map φ) φ le_comap_map)) :
+    Function.Bijective (quotientMap (I.map φ') φ' le_comap_map) := by
+  subst e
+  exact h
+
+section Comp
+
+variable {T : Type*} [CommRing T] {φ : R →+* S} {ψ : S →+* T} {I : Ideal R}
+
+/-- Modulo `I`, the composite `ψ ∘ φ` is bijective exactly when the composite of the maps
+`R ⧸ I → S ⧸ I S → T ⧸ I T` is. -/
+theorem quotientMap_comp_bijective_iff :
+    Function.Bijective (quotientMap (I.map (ψ.comp φ)) (ψ.comp φ) le_comap_map) ↔
+      Function.Bijective (quotientMap ((I.map φ).map ψ) ψ le_comap_map ∘
+        quotientMap (I.map φ) φ le_comap_map) := by
+  have h : quotientMap ((I.map φ).map ψ) ψ le_comap_map ∘ quotientMap (I.map φ) φ le_comap_map =
+      quotientMap ((I.map φ).map ψ) (ψ.comp φ)
+        ((le_comap_map (f := φ)).trans (comap_mono le_comap_map)) := by
+    funext x
+    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+    simp
+  rw [h]
+  exact ⟨quotientMap_bijective_of_eq (map_map φ ψ).symm,
+    quotientMap_bijective_of_eq (map_map φ ψ)⟩
+
+/-- If `φ : R →+* S` induces a bijection `R ⧸ I → S ⧸ I S` and `ψ : S →+* T` induces a bijection
+`S ⧸ I S → T ⧸ I T`, then `ψ ∘ φ` induces a bijection `R ⧸ I → T ⧸ I T`. -/
+theorem quotientMap_comp_bijective
+    (hψ : Function.Bijective (quotientMap ((I.map φ).map ψ) ψ le_comap_map))
+    (hφ : Function.Bijective (quotientMap (I.map φ) φ le_comap_map)) :
+    Function.Bijective (quotientMap (I.map (ψ.comp φ)) (ψ.comp φ) le_comap_map) :=
+  quotientMap_comp_bijective_iff.mpr (hψ.comp hφ)
+
+/-- If `ψ ∘ φ` induces a bijection `R ⧸ I → T ⧸ I T` and `φ : R →+* S` is surjective modulo `I S`,
+then `φ` induces a bijection `R ⧸ I → S ⧸ I S` and `ψ` induces a bijection `S ⧸ I S → T ⧸ I T`. -/
+theorem quotientMap_bijective_of_comp_of_surjective
+    (h : Function.Bijective (quotientMap (I.map (ψ.comp φ)) (ψ.comp φ) le_comap_map))
+    (hφ : Function.Surjective (quotientMap (I.map φ) φ le_comap_map)) :
+    Function.Bijective (quotientMap (I.map φ) φ le_comap_map) ∧
+      Function.Bijective (quotientMap ((I.map φ).map ψ) ψ le_comap_map) :=
+  have hc := quotientMap_comp_bijective_iff.mp h
+  (hc.2.of_comp.bijective₂_of_injective hφ hc.1).symm
+
+end Comp
 
 /-- If `f : R →+* S` is surjective modulo `J S` for an ideal `J` of `R`, then every ideal `K` of
 `S` containing `J S` is extended from its contraction to `R`. For `J = ⊥` this is

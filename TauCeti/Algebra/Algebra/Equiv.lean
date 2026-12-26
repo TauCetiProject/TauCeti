@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Equiv
+public import Mathlib.Algebra.Group.Commutator
 public import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 import TauCeti.Logic.Function.Iterate
@@ -16,8 +17,11 @@ import TauCeti.Logic.Function.Iterate
 The underlying ring automorphism of an algebra automorphism turns the identity and product of
 `A ≃ₐ[R] A` into the identity and composition of ring equivalences
 (`AlgEquiv.toRingEquiv_one`, `AlgEquiv.toRingEquiv_mul`, `AlgEquiv.toRingEquiv_pow`,
-`AlgEquiv.toRingEquiv_pow_eq_one`, `AlgEquiv.orderOf_toRingEquiv`). For inverses, Mathlib's
-`AlgEquiv.aut_inv` and `AlgEquiv.symm_toRingEquiv` already apply. An algebra with no nontrivial
+`AlgEquiv.toRingEquiv_pow_eq_one`, `AlgEquiv.orderOf_toRingEquiv`), and a power into the power of
+ring endomorphisms (`AlgEquiv.toRingHom_pow`). For inverses, Mathlib's
+`AlgEquiv.aut_inv` and `AlgEquiv.symm_toRingEquiv` already apply.
+`AlgEquiv.toRingHom_commutatorElement` computes the ring map of a commutator.
+An algebra with no nontrivial
 automorphisms admits at most one isomorphism from any algebra
 (`AlgEquiv.subsingleton_of_subsingleton_aut`). A group homomorphism into the algebra
 endomorphisms, lifted to the automorphisms through `AlgEquiv.algHomUnitsEquiv`, still acts by the
@@ -38,10 +42,12 @@ element by a fixed factor `c` multiplies it by `cᵏ` under its `k`-th power, so
 cancellable, the order of `c` divides the order of the automorphism
 (`AlgEquiv.orderOf_dvd_orderOf_of_apply_eq_mul`). Finally, compatible
 ring equivalences `e : K ≃+* K'` and `eL : L ≃+* L'` (whose inverses also commute with
-`algebraMap`, `RingEquiv.symm_apply_algebraMap_of_compat`) induce a group isomorphism
+`algebraMap`, `RingEquiv.symm_apply_algebraMap_of_compat`; as ring homomorphisms,
+`RingEquiv.algebraMap_comp_of_compat`) induce a group isomorphism
 `RingEquiv.algAutCongr : (L ≃ₐ[K] L) ≃* (L' ≃ₐ[K'] L')` by conjugation; `eL` intertwines an
-automorphism with its conjugate (`RingEquiv.semiconj_algAutCongr`), and conjugation by an
-involution is an involution (`RingEquiv.algAutCongr_algAutCongr`).
+automorphism with its conjugate (`RingEquiv.semiconj_algAutCongr`, and for the actions
+`RingEquiv.algAutCongr_smul_apply`), and conjugation by an involution is an involution
+(`RingEquiv.algAutCongr_algAutCongr`).
 -/
 
 public section
@@ -53,6 +59,16 @@ variable {R A : Type*} [CommSemiring R]
 section Semiring
 
 variable [Semiring A] [Algebra R A]
+
+open scoped commutatorElement in
+/-- The underlying ring map of a commutator composes the four factors from right to left. -/
+theorem toRingHom_commutatorElement {R A : Type*} [NonAssocSemiring A] [SMul R A]
+    (X Y : A ≃ₐ[R] A) :
+    (⁅X, Y⁆ : A ≃ₐ[R] A).toRingHom =
+      X.toRingHom.comp (Y.toRingHom.comp (X.symm.toRingHom.comp Y.symm.toRingHom)) := by
+  ext a
+  simp only [commutatorElement_def, AlgEquiv.aut_inv, RingHom.comp_apply,
+    RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, AlgEquiv.mul_apply]
 
 /-- `n` steps of an algebra automorphism `σ` cancel `n` steps of `σ⁻¹`: the form of
 `Equiv.iterate_apply_iterate_symm_apply` that `simp` and `rw` find for `σ`. -/
@@ -87,6 +103,13 @@ theorem toRingEquiv_pow (σ : A ≃ₐ[R] A) (n : ℕ) :
     ((σ ^ n : A ≃ₐ[R] A) : A ≃+* A) = (σ : A ≃+* A) ^ n := by
   simpa only [MulSemiringAction.toRingEquiv_algEquiv] using
     map_pow (MulSemiringAction.toRingEquiv (A ≃ₐ[R] A) A) σ n
+
+/-- A power of an algebra automorphism has underlying ring endomorphism equal to the same power of
+its underlying ring endomorphism. -/
+@[simp]
+theorem toRingHom_pow (σ : A ≃ₐ[R] A) (n : ℕ) :
+    ((σ ^ n : A ≃ₐ[R] A) : A →+* A) = (σ : A →+* A) ^ n :=
+  RingHom.ext fun a => by simp only [RingHom.coe_pow, RingHom.coe_coe, coe_pow]
 
 /-- The underlying ring automorphism of an algebra automorphism `σ` with `σ ^ n = 1` also has
 `n`-th power `1`. -/
@@ -198,6 +221,13 @@ theorem symm_apply_algebraMap_of_compat {e : K ≃+* K'} {eL : L ≃+* L'}
     eL.symm (algebraMap K' L' c') = algebraMap K L (e.symm c') :=
   eL.symm_apply_eq.2 (by rw [heL, e.apply_symm_apply])
 
+/-- If ring equivalences `e : K ≃+* K'` and `eL : L ≃+* L'` commute with `algebraMap`, then the
+structure maps intertwine `e` and `eL`, as an equality of ring homomorphisms. -/
+theorem algebraMap_comp_of_compat (e : K ≃+* K') (eL : L ≃+* L')
+    (heL : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (e c)) :
+    (algebraMap K' L').comp (e : K →+* K') = (eL : L →+* L').comp (algebraMap K L) :=
+  RingHom.ext fun c ↦ (heL c).symm
+
 /-- **Conjugation of algebra automorphisms along compatible ring equivalences.** Given ring
 equivalences `e : K ≃+* K'` and `eL : L ≃+* L'` commuting with `algebraMap`, conjugation
 `σ ↦ eL ∘ σ ∘ eL⁻¹` is a group isomorphism `(L ≃ₐ[K] L) ≃* (L' ≃ₐ[K'] L')`. -/
@@ -237,6 +267,12 @@ theorem semiconj_algAutCongr (e : K ≃+* K') (eL : L ≃+* L')
     (heL : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (e c)) (σ : L ≃ₐ[K] L) :
     Function.Semiconj eL σ (algAutCongr e eL heL σ) :=
   fun x ↦ by simp
+
+/-- The conjugate of `σ` along `(e, eL)` acts on `eL a` as `eL` after `σ`. -/
+theorem algAutCongr_smul_apply (e : K ≃+* K') (eL : L ≃+* L')
+    (heL : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (e c)) (σ : L ≃ₐ[K] L) (a : L) :
+    algAutCongr e eL heL σ • eL a = eL (σ • a) :=
+  (semiconj_algAutCongr e eL heL σ a).symm
 
 /-- **Conjugation by an involution is an involution**: if `eL ∘ eL = id`, as for a complex
 conjugation, then conjugating twice along `(e, eL)` is the identity. -/

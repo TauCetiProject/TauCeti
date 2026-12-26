@@ -55,7 +55,9 @@ most `5π (5π + 2)` times the `Lᵖ` norm on the strip of the jet of `f ∘ φ'
 `1 ≤ p < ∞`. Together with the truncation
 `S_T`, these parts of the three ends cover `S`, so for `1 ≤ p` the `Lᵖ(S, ρ ds dt)` norm of any
 function is at most its norm on `S_T` plus its norms beyond the height `T` on the three ends
-(`TauCeti.Floer.eLpNorm_le_indicator_truncation_add_sum`).
+(`TauCeti.Floer.eLpNorm_le_indicator_truncation_add_sum`). So functions whose norms on `S_T` and
+on the three ends tend to zero converge to zero in `Lᵖ(S, ρ ds dt)`
+(`TauCeti.Floer.eventually_memLp_and_tendsto_eLpNorm_of_tendsto_eLpNorm_indicator`).
 
 ## References
 
@@ -226,6 +228,30 @@ theorem eLpNorm_le_indicator_truncation_add_sum {E : Type*} [NormedAddCommGroup 
       exact mem_iUnion.2 ⟨some r, hr⟩
   simpa only [Fintype.sum_option, Option.elim_none, Option.elim_some] using
     eLpNorm_le_sum_eLpNorm_indicator_of_ae_mem_iUnion F Fact.out hm hcover
+
+/-- **Convergence in `Lᵖ` of the pair of pants, from the core and the ends.** For `1 ≤ p`, if the
+`Lᵖ(S)` norms of functions `F_k` on `S` on the truncation `S_T` and beyond the height `T` on each of
+the three ends tend to zero, then the `F_k` eventually lie in `Lᵖ(S)`, and their `Lᵖ(S)` norms tend
+to zero. -/
+theorem eventually_memLp_and_tendsto_eLpNorm_of_tendsto_eLpNorm_indicator {ι E : Type*}
+    [NormedAddCommGroup E] {l : Filter ι} {F : ι → ℝ × ℝ → E} {p : ℝ≥0∞} [Fact (1 ≤ p)] {T : ℝ}
+    (hcore : Tendsto (fun k ↦ eLpNorm ((Complex.equivRealProdCLM.symm ⁻¹' truncation T).indicator
+      (F k)) p (areaMeasure thricePuncturedSphereReal cylindricalWeight)) l (𝓝 0))
+    (hend : ∀ r, Tendsto (fun k ↦ eLpNorm ({z | T < (positiveEndCoord r z).1}.indicator (F k)) p
+      (areaMeasure thricePuncturedSphereReal cylindricalWeight)) l (𝓝 0)) :
+    (∀ᶠ k in l, MemLp (F k) p (areaMeasure thricePuncturedSphereReal cylindricalWeight)) ∧
+      Tendsto (fun k ↦ eLpNorm (F k) p (areaMeasure thricePuncturedSphereReal cylindricalWeight)) l
+        (𝓝 0) := by
+  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  have htend : Tendsto (fun k ↦ eLpNorm (F k) p
+      (areaMeasure thricePuncturedSphereReal cylindricalWeight)) l (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+      (by simpa using hcore.add (tendsto_finsetSum Finset.univ fun r _ ↦ hend r))
+      (.of_forall fun _ ↦ bot_le)
+      (.of_forall fun k ↦ eLpNorm_le_indicator_truncation_add_sum (F k) T)
+  refine ⟨?_, htend⟩
+  filter_upwards [htend.eventually (gt_mem_nhds zero_lt_one)] with k hk
+  exact (memLp_iff_eLpNorm_of_ne_zero hp₀).2 (hk.trans ENNReal.one_lt_top)
 
 end EndChart
 

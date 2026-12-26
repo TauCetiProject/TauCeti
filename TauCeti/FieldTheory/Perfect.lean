@@ -9,9 +9,12 @@ public import Mathlib.Algebra.CharP.Algebra
 public import Mathlib.FieldTheory.Perfect
 
 /-!
-# Perfect fraction fields and imperfect fields
+# Perfect fraction fields, simple roots and imperfect fields
 
 The fraction field of a perfect ring is perfect: `a / b = (a ^ (1 / p) / b ^ (1 / p)) ^ p`.
+
+Over a perfect field irreducible polynomials are separable, so their roots in any domain over the
+field are simple.
 
 A field `k` of exponential characteristic `p` that is not perfect has prime characteristic `p`
 and an element `t` that is not a `p`-th power. Such a witness supplies irreducible, purely
@@ -21,11 +24,14 @@ field containing a `p`-th root `θ` of `t`. This is how counterexamples that nee
 built.
 
 * `IsFractionRing.perfectRing`: the fraction field of a perfect ring is perfect.
+* `Irreducible.nodup_aroots`: an irreducible polynomial over a perfect field has no repeated roots.
 * `TauCeti.prime_and_exists_forall_pow_ne_of_not_perfectField`: `p` is prime and some `t : k` is
   not a `p`-th power.
 -/
 
 public section
+
+open Polynomial
 
 /-- **The fraction field of a perfect ring is perfect**: every `a / b` is the `p`-th power of
 `a ^ (1 / p) / b ^ (1 / p)`. -/
@@ -37,6 +43,13 @@ theorem IsFractionRing.perfectRing (R : Type*) {K : Type*} [CommRing R] [Field K
     refine ⟨algebraMap R K ((frobeniusEquiv R p).symm a) /
       algebraMap R K ((frobeniusEquiv R p).symm b), ?_⟩
     simp only [frobenius_def, div_pow, ← map_pow (algebraMap R K), frobeniusEquiv_symm_pow_p]
+
+/-- An irreducible polynomial over a perfect field has no repeated roots in any domain over that
+field. -/
+theorem Irreducible.nodup_aroots {F : Type*} [Field F] [PerfectField F] {P : F[X]}
+    (hP : Irreducible P) (L : Type*) [CommRing L] [IsDomain L] [Algebra F L] :
+    (P.aroots L).Nodup :=
+  nodup_roots (PerfectField.separable_of_irreducible hP).map
 
 namespace TauCeti
 

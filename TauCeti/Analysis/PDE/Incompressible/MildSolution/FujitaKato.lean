@@ -270,7 +270,7 @@ theorem exists_eLpNorm_weakFDeriv_integral_oseenConvolutionW1pL_le (hE : finrank
   have h := eLpNorm_clm_integral_clm_apply_bilin_le (q := 4) (B := tensorW1pL s hr hexp)
     (S := fun t ↦ oseenConvolutionW1pL (E := E) hs (ENNReal.HolderTriple.le 2 r s) (ν * t))
     (P₁ := weakFDerivL _) (P₂ := weakFDerivL _) (by norm_num)
-    (continuousOn_oseenConvolutionW1pL_mul_apply hs _ hν) (weakFDerivL _)
+    (continuousOn_oseenConvolutionW1pL_mul_apply (q := 2) _ ENNReal.ofNat_ne_top ν) (weakFDerivL _)
     (fun t ht x y ↦ by simpa only [weakFDerivL_apply] using (hb hν t ht x y).2.2) hu hv
   rw [mul_assoc, ENNReal.ofReal_mul NNReal.zero_le_coe, ENNReal.ofReal_coe_nnreal]
   simpa only [weakFDerivL_apply, ENNReal.coe_ofNat, ENNReal.ofNNReal_toNNReal] using h
@@ -355,7 +355,8 @@ private theorem ae_intervalIntegrable_oseenConvolutionW1pL (hE : finrank ℝ E =
   exact ae_intervalIntegrable_clm_apply_bilin (q := 4) (B := -tensorW1pL s hr hexp)
     (S := fun t ↦ oseenConvolutionW1pL (E := E) hs (ENNReal.HolderTriple.le 2 r s) (ν * t))
     (P₁ := weakFDerivL _) (P₂ := .id ℝ _) (by norm_num)
-    (continuousOn_oseenConvolutionW1pL_mul_apply hs _ hν) (fun t ht ↦ (hb hν).1 t ht.1) hu hu
+    (continuousOn_oseenConvolutionW1pL_mul_apply (q := 2) _ ENNReal.ofNat_ne_top ν)
+    (fun t ht ↦ (hb hν).1 t ht.1) hu hu
 
 /-- The image under the Sobolev embedding of the right-hand side of the integral equation in `H¹`,
 whose free term represents the heat flow of `u₀`, is the right-hand side of the mild equation in
@@ -568,7 +569,8 @@ private theorem exists_memLp_isNavierStokesMildSolutionAE_and_eLpNorm_weakFDeriv
   obtain ⟨u, hu, hud, -, hu'⟩ := exists_memLp_eq_add_integral_clm_apply_bilin (q := 4)
     (B := -tensorW1pL s hr hexp)
     (S := fun t ↦ oseenConvolutionW1pL (E := E) hs (ENNReal.HolderTriple.le 2 r s) (ν * t))
-    (D := weakFDerivL _) (by norm_num) (continuousOn_oseenConvolutionW1pL_mul_apply hs _ hν)
+    (D := weakFDerivL _) (by norm_num)
+    (continuousOn_oseenConvolutionW1pL_mul_apply (q := 2) _ ENNReal.ofNat_ne_top ν)
     hBl hBr hBD (by simpa using hUm)
     (by simpa only [weakFDerivL_apply, ENNReal.coe_ofNat] using hsmall)
   simp only [weakFDerivL_apply, ENNReal.coe_ofNat] at hud
@@ -617,7 +619,8 @@ private theorem eLpNorm_sub_le_of_mul_eLpNorm_le_inv_two (hE : finrank ℝ E = 3
   obtain ⟨h₁, h₂⟩ := eLpNorm_sub_le_of_ae_eq_add_integral_clm_apply_bilin (q := 4)
     (B := -tensorW1pL s hr hexp)
     (S := fun t ↦ oseenConvolutionW1pL (E := E) hs (ENNReal.HolderTriple.le 2 r s) (ν * t))
-    (D := weakFDerivL _) (by norm_num) (continuousOn_oseenConvolutionW1pL_mul_apply hs _ hν)
+    (D := weakFDerivL _) (by norm_num)
+    (continuousOn_oseenConvolutionW1pL_mul_apply (q := 2) _ ENNReal.ofNat_ne_top ν)
     hBl hBr hBD (ρ := 2⁻¹) (by norm_num) (by simpa using hUm) (by simpa using hVm)
     (by simpa only [weakFDerivL_apply, ENNReal.coe_ofNat] using hUs)
     (by simpa only [weakFDerivL_apply, ENNReal.coe_ofNat] using hVs) hu' hv'

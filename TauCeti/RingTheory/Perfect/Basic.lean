@@ -46,6 +46,8 @@ roots relate to each other, the fact that `R` is reduced when `p` is prime, and 
 * `Subring.coe_iterateFrobeniusEquiv_symm`: coercion from a perfect subring commutes with
   inverse iterated Frobenius.
 * `TauCeti.iterateFrobeniusEquiv_symm_dvd_of_le`: deeper roots of `x` divide shallower ones.
+* `TauCeti.isReduced_of_perfectRing_of_ne_one`: a ring on which `x ↦ x ^ n` is bijective for some
+  `n ≠ 1` is reduced.
 * `TauCeti.isReduced_of_perfectRing_of_natCast_eq_zero`: a ring in which `p = 0` and `x ↦ x ^ p` is
   bijective is reduced.
 * `TauCeti.isReduced_of_perfectRing`: a ring which is perfect for a prime exponent is reduced.
@@ -205,25 +207,30 @@ theorem iterateFrobeniusEquiv_symm_dvd_of_le (x : R) {m n : ℕ} (h : m ≤ n) :
   dvd_of_compatible_roots (r := fun n ↦ (iterateFrobeniusEquiv R p n).symm x)
     (iterateFrobeniusEquiv_symm_succ_pow x) h
 
-omit [ExpChar R p] in
-/-- A ring in which `p = 0` and `x ↦ x ^ p` is bijective is reduced: for `p ≥ 2`, if
-`x ^ p = 0 = 0 ^ p` then `x = 0`. For `p = 0` and `p = 1` such a ring is trivial. -/
-theorem isReduced_of_perfectRing_of_natCast_eq_zero (h : (p : R) = 0) : IsReduced R := by
-  have hinj := (PerfectRing.bijective_frobenius (R := R) (p := p)).1
-  rcases p with _ | _ | p
+/-- If `x ↦ x ^ n` is bijective on `R` for some `n ≠ 1`, then `R` is reduced: for `n ≥ 2`, if
+`x ^ n = 0 = 0 ^ n` then `x = 0`. For `n = 0` such an `R` is trivial. -/
+theorem isReduced_of_perfectRing_of_ne_one {R : Type*} [MonoidWithZero R] {n : ℕ} [PerfectRing R n]
+    (hn : n ≠ 1) : IsReduced R := by
+  have hinj := (PerfectRing.bijective_frobenius (R := R) (p := n)).1
+  rcases eq_or_ne n 0 with rfl | hn₀
   · have : Subsingleton R := ⟨fun x y ↦ hinj (by simp)⟩
     infer_instance
+  · exact (isReduced_iff_pow_one_lt n (by lia)).2 fun x hx ↦ hinj (by simp [hx, hn₀])
+
+omit [ExpChar R p] in
+/-- A ring in which `p = 0` and `x ↦ x ^ p` is bijective is reduced. For `p = 0` and `p = 1` such a
+ring is trivial. -/
+theorem isReduced_of_perfectRing_of_natCast_eq_zero (h : (p : R) = 0) : IsReduced R := by
+  rcases eq_or_ne p 1 with rfl | hp
   · have : Subsingleton R := subsingleton_of_zero_eq_one (by simpa using h.symm)
     infer_instance
-  · exact (isReduced_iff_pow_one_lt (p + 1 + 1) (by lia)).2 fun x hx ↦ hinj (by simp [hx])
+  · exact isReduced_of_perfectRing_of_ne_one hp
 
 /-- If `x ↦ x ^ p` is bijective on `R` for a prime `p`, then `R` is reduced. In particular, a
 perfect ring in which `p = 0` is reduced. -/
 theorem isReduced_of_perfectRing (R : Type*) [MonoidWithZero R] (p : ℕ) [hp : Fact p.Prime]
     [PerfectRing R p] : IsReduced R :=
-  (isReduced_iff_pow_one_lt p hp.out.one_lt).mpr fun _ hx ↦
-    (PerfectRing.bijective_frobenius (p := p)).injective
-      (hx.trans (zero_pow hp.out.ne_zero).symm)
+  isReduced_of_perfectRing_of_ne_one hp.out.ne_one
 
 omit [ExpChar R p] in
 /-- In a perfect ring for the exponent `p`, if `a` kills `b ^ p` then `a` kills

@@ -20,19 +20,16 @@ kernel pair and the recognition of quotients hold on every subcanonical site on 
 `Type v` have a sheafification, where `v` is the universe of the morphisms, and are in
 `TauCeti/CategoryTheory/Sites/QuotientSheaf/Yoneda.lean`.
 
-Let `s, t` be an étale equivalence relation. A morphism `h_T ⟶ U/R` lifts to `U` over the members of
-an fppf covering of `T`, where the base change of the projection is a base change of `s`. Being
-étale and being surjective descend along fppf coverings, so the projection is an étale atlas as soon
-as it is representable by schemes (`TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.of_isKernelPair`).
-Hence `U/R` is an algebraic space if and only if its diagonal is representable by schemes
-(`quotientSpace.isAlgebraicSpace_iff`).
+If `s, t` is an étale equivalence relation, then `U/R` is an algebraic space, the projection
+`h_U ⟶ U/R` is an étale atlas, and `R` is its kernel pair (`etaleQuotientTheorem`). This is
+`TauCeti.AlgebraicGeometry.Spaces.IsAlgebraicSpace.of_isKernelPair` for the projection, whose proof
+descends the base changes of the diagonal and of the projection along fppf coverings.
 
-The diagonal of `U/R` is representable fppf locally for every equivalence relation `s, t` with `t`
-locally of finite type, étale or not: its base change along `h_{U × U} ⟶ U/R × U/R` is
-`(t, s) : R ⟶ U × U`, so for `x, y : h_T ⟶ U/R` there is an fppf covering of `T` over whose
-members the locus where `x` and `y` agree is a scheme. Its structure morphism is a monomorphism
-locally of finite type, since `(t, s)` is, and hence it is locally quasi-finite
-(`quotientSpace.exists_cover_isPullback_diag`).
+The diagonal of `U/R` is representable for every equivalence relation `s, t` such that
+`(t, s) : R ⟶ U × U` is locally of finite type (`quotientSpace.representableDiagonal`), whether or
+not `s` and `t` are étale. Its base change along `h_{U × U} ⟶ U/R × U/R` is `(t, s)`, a
+monomorphism, so it is locally of finite type, locally quasi-finite and separated
+(`quotientSpace.diagonal_locallyQuasiFinite`).
 
 ## Main definitions
 
@@ -42,11 +39,13 @@ locally of finite type, since `(t, s)` is, and hence it is locally quasi-finite
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.Spaces.quotientSpace.exists_cover_isPullback_diag`: the diagonal of
-  `U/R` is fppf locally representable by schemes, for an equivalence relation `s, t` with `t`
-  locally of finite type.
-* `TauCeti.AlgebraicGeometry.Spaces.quotientSpace.isAlgebraicSpace_iff`: `U/R` is an algebraic
-  space if and only if its diagonal is representable by schemes.
+* `TauCeti.AlgebraicGeometry.Spaces.quotientSpace.representableDiagonal`: the diagonal of `U/R` is
+  representable by schemes, for an equivalence relation `s, t` with `(t, s) : R ⟶ U × U` locally of
+  finite type.
+* `TauCeti.AlgebraicGeometry.Spaces.etaleQuotientTheorem`: the quotient `U/R` by an étale
+  equivalence relation is an algebraic space, with étale atlas `h_U ⟶ U/R`, whose kernel pair is
+  `R`. The first two parts are also `quotientSpace.isAlgebraicSpace` and
+  `quotientSpace.etaleAtlas_π`.
 
 ## References
 
@@ -89,20 +88,23 @@ section EquivalenceRelation
 
 variable {R U : Scheme.{u}} {s t : R ⟶ U}
 
-/-- **The diagonal of `U/R` is fppf locally representable.** For an equivalence relation
-`s, t : R ⟶ U` with `t` locally of finite type, for instance an étale equivalence relation, and
-`x, y : h_T ⟶ U/R`, there is an fppf covering of `T` over whose members the base change of the
-diagonal of `U/R` along `(x, y)` is a morphism of schemes. This morphism is a monomorphism, in
-particular separated, and it is locally of finite type and locally quasi-finite. -/
-theorem quotientSpace.exists_cover_isPullback_diag (h : IsEquivalenceRelation t s)
-    [LocallyOfFiniteType t] {T : Scheme.{u}} (x y : yoneda.obj T ⟶ quotientSpace s t) :
-    ∃ 𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage T, ∀ i, ∃ (Z : Scheme.{u}) (p : Z ⟶ 𝒰.X i)
-      (q : yoneda.obj Z ⟶ quotientSpace s t),
-      IsPullback q (yoneda.map p) (diag (quotientSpace s t))
-          (yoneda.map (𝒰.f i) ≫ prod.lift x y) ∧
-        Mono p ∧ LocallyOfFiniteType p ∧ LocallyQuasiFinite p :=
-  Spaces.exists_cover_isPullback_diag
-    (TauCeti.CategoryTheory.quotientSheaf.isKernelPair_yonedaπ h) x y
+/-- For an equivalence relation `s, t : R ⟶ U` such that `(t, s) : R ⟶ U × U` is locally of finite
+type, for instance an étale equivalence relation, the diagonal of `U/R` is representable by
+monomorphisms of schemes that are locally of finite type, locally quasi-finite and separated. -/
+theorem quotientSpace.diagonal_locallyQuasiFinite (h : IsEquivalenceRelation t s)
+    [LocallyOfFiniteType (prod.lift t s)] :
+    MorphismProperty.presheaf
+      (@LocallyOfFiniteType ⊓ @LocallyQuasiFinite ⊓ @IsSeparated ⊓
+        MorphismProperty.monomorphisms Scheme.{u})
+      (diag (quotientSpace s t)) :=
+  diagonal_locallyQuasiFinite_of_isKernelPair (quotientSheaf s t).property
+    (TauCeti.CategoryTheory.quotientSheaf.isKernelPair_yonedaπ h)
+
+/-- **The diagonal of `U/R` is representable by schemes**, for an equivalence relation
+`s, t : R ⟶ U` such that `(t, s) : R ⟶ U × U` is locally of finite type. -/
+theorem quotientSpace.representableDiagonal (h : IsEquivalenceRelation t s)
+    [LocallyOfFiniteType (prod.lift t s)] : RepresentableDiagonal (quotientSpace s t) :=
+  representableDiagonal_iff_diag.2 (quotientSpace.diagonal_locallyQuasiFinite h).rep
 
 end EquivalenceRelation
 
@@ -112,22 +114,30 @@ section EtaleEquivRel
 
 variable {R U : Scheme.{u}} {s t : R ⟶ U}
 
-/-- For an étale equivalence relation `s, t : R ⟶ U` such that `U/R` has representable diagonal, the
-projection `h_U ⟶ U/R` is an étale atlas. -/
-theorem quotientSpace.etaleAtlas_π (h : EtaleEquivRel s t)
-    (hd : RepresentableDiagonal (quotientSpace s t)) : EtaleAtlas (quotientSpace.π s t) :=
+/-- **The quotient of a scheme by an étale equivalence relation is an algebraic space** (Stacks,
+Spaces, Theorem 65.10.5 (02WW)). -/
+theorem quotientSpace.isAlgebraicSpace (h : EtaleEquivRel s t) :
+    IsAlgebraicSpace (quotientSpace s t) :=
+  have := h.etale_s
+  .of_isKernelPair (quotientSheaf s t).property
+    (TauCeti.CategoryTheory.quotientSheaf.isKernelPair_yonedaπ h.isEquivalenceRelation)
+
+/-- For an étale equivalence relation `s, t : R ⟶ U`, the projection `h_U ⟶ U/R` is an étale
+atlas. -/
+theorem quotientSpace.etaleAtlas_π (h : EtaleEquivRel s t) : EtaleAtlas (quotientSpace.π s t) :=
   have := h.etale_s
   .of_isKernelPair
     (TauCeti.CategoryTheory.quotientSheaf.isKernelPair_yonedaπ h.isEquivalenceRelation)
-    (hd.relativelyRepresentable _)
+    ((quotientSpace.isAlgebraicSpace h).representableDiagonal.relativelyRepresentable _)
 
-/-- **Quotients by étale equivalence relations.** For an étale equivalence relation `s, t : R ⟶ U`
-on a scheme, the quotient `U/R` is an algebraic space if and only if its diagonal is representable
-by schemes. The projection is then an étale atlas (`quotientSpace.etaleAtlas_π`). -/
-theorem quotientSpace.isAlgebraicSpace_iff (h : EtaleEquivRel s t) :
-    IsAlgebraicSpace (quotientSpace s t) ↔ RepresentableDiagonal (quotientSpace s t) :=
-  ⟨fun hF ↦ hF.representableDiagonal, fun hd ↦
-    ⟨(quotientSheaf s t).property, hd, U, quotientSpace.π s t, quotientSpace.etaleAtlas_π h hd⟩⟩
+/-- **Quotients by étale equivalence relations** (Stacks, Spaces, Theorem 65.10.5 (02WW)). For an
+étale equivalence relation `s, t : R ⟶ U` on a scheme, the quotient `U/R` is an algebraic space, the
+projection `h_U ⟶ U/R` is an étale atlas, and `R` with `t` and `s` is its kernel pair. -/
+theorem etaleQuotientTheorem (h : EtaleEquivRel s t) :
+    IsAlgebraicSpace (quotientSpace s t) ∧ EtaleAtlas (quotientSpace.π s t) ∧
+      IsKernelPair (quotientSpace.π s t) (yoneda.map t) (yoneda.map s) :=
+  ⟨quotientSpace.isAlgebraicSpace h, quotientSpace.etaleAtlas_π h,
+    TauCeti.CategoryTheory.quotientSheaf.isKernelPair_yonedaπ h.isEquivalenceRelation⟩
 
 end EtaleEquivRel
 

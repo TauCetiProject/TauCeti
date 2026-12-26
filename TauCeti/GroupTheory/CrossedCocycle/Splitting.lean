@@ -43,7 +43,8 @@ cocycle with values in the dual group `H^∨`.
 * `TauCeti.CrossedCocycle.semidirectHomEquiv_smul` and
   `TauCeti.CrossedCocycle.semidirectHomEquiv_symm_smul`: equivariance in both directions.
 * `TauCeti.CrossedCocycle.semidirectLift_smul_apply`: conjugation evaluated at a group element.
-* `TauCeti.CrossedCocycle.toSemidirectHom_map`: the lift of a transformed cocycle.
+* `TauCeti.CrossedCocycle.toSemidirectHom_map` and `TauCeti.CrossedCocycle.toSplitting_map`: the
+  lift and the splitting of a transformed cocycle.
 * `TauCeti.CrossedCocycle.ext_of_closure_eq_top`: crossed cocycles are determined by their
   values on a generating set.
 * `TauCeti.CrossedCocycle.forall_mem_normalClosure_iff`: for a set that acts trivially, a crossed
@@ -259,6 +260,13 @@ theorem toSplitting_one : (1 : CrossedCocycle α).toSplitting = inr_splitting α
 theorem toSplitting_smul (h : H) (c : CrossedCocycle α) (γ : Γ) :
     (h • c).toSplitting γ = inl h * c.toSplitting γ * (inl h)⁻¹ :=
   toSemidirectHom_smul (β := α) (η := MonoidHom.id Γ) h c γ
+
+/-- The splitting construction commutes with equivariant change of coefficient groups. -/
+theorem toSplitting_map {H' : Type*} [Group H'] {α' : Γ →* MulAut H'} (f : H →* H')
+    (hf : ∀ γ h, f (α γ h) = α' γ (f h)) (c : CrossedCocycle α) (γ : Γ) :
+    (c.map f hf).toSplitting γ =
+      SemidirectProduct.map f (.id Γ) (fun γ ↦ MonoidHom.ext (hf γ)) (c.toSplitting γ) := by
+  ext <;> simp [toSplitting_apply]
 
 end Splitting
 

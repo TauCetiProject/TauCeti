@@ -145,8 +145,7 @@ private theorem tangentMatrix_surjective :
   let d := (GeneralLinear.tangentLieEquivMatrix (R := R) (B := B) n).symm X.val
   have htraceX : Matrix.trace X.val = 0 := X.property
   have hdtrace : Matrix.trace (GeneralLinear.tangentMatrix n d) = 0 := by
-    rw [← GeneralLinear.tangentLieEquivMatrix_apply]
-    rw [(GeneralLinear.tangentLieEquivMatrix (R := R) (B := B) n).apply_symm_apply]
+    rw [GeneralLinear.tangentMatrix_tangentLieEquivMatrix_symm]
     exact htraceX
   have hdmem : d ∈ HopfIdeal.lieSubalgebra (B := B) (definingHopfIdeal R n) :=
     (mem_lieSubalgebra_definingHopfIdeal_iff n d).mpr hdtrace
@@ -155,12 +154,9 @@ private theorem tangentMatrix_surjective :
   refine ⟨e, ?_⟩
   apply Subtype.ext
   rw [tangentMatrix_apply_coe]
-  have he : HopfIdeal.quotientLieHom (B := B) (definingHopfIdeal R n) e = d := by
-    rw [← HopfIdeal.quotientLieEquiv_apply_coe]
-    exact congrArg Subtype.val
-      ((HopfIdeal.quotientLieEquiv (B := B) (definingHopfIdeal R n)).apply_symm_apply d')
-  rw [he, ← GeneralLinear.tangentLieEquivMatrix_apply]
-  exact (GeneralLinear.tangentLieEquivMatrix (R := R) (B := B) n).apply_symm_apply X.val
+  have he : HopfIdeal.quotientLieHom (B := B) (definingHopfIdeal R n) e = d :=
+    HopfIdeal.quotientLieHom_quotientLieEquiv_symm _ d'
+  rw [he, GeneralLinear.tangentMatrix_tangentLieEquivMatrix_symm]
 
 /-- The tangent-matrix map for `SLₙ` preserves the Lie bracket, carrying convolution commutators
 to matrix commutators. -/

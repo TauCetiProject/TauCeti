@@ -74,6 +74,11 @@ theorem equivBitIndices_symm_insert (x : ℕ) (D : Finset ℕ) :
   ext y
   simp [Nat.testBit_two_pow, eq_comm (a := x), or_comm]
 
+/-- Setting bit `x` of a binary code inserts `x` into the decoded finite set. -/
+theorem equivBitIndices_lor_two_pow (n x : ℕ) :
+    equivBitIndices (n ||| 2 ^ x) = insert x (equivBitIndices n) := by
+  rw [← equivBitIndices.eq_symm_apply, equivBitIndices_symm_insert, Equiv.symm_apply_apply]
+
 /-- Binary difference decodes to finite-set difference. -/
 theorem equivBitIndices_ldiff (m n : ℕ) :
     equivBitIndices (Nat.ldiff m n) = equivBitIndices m \ equivBitIndices n := by

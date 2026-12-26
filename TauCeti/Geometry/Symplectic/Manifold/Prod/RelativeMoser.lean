@@ -18,9 +18,10 @@ form on `M × N` (`TauCeti.SmoothTwoForm.prod`). Let `β` be a two-form on `M ×
 on both coordinate planes at every point: `β((v, 0), (v', 0)) > 0` whenever `σ(v, v') > 0`, and
 `β((0, w), (0, w')) > 0` whenever `τ(w, w') > 0`; and suppose `β ∧ β > 0` on the quadruples
 `((v, 0), (v', 0), (0, w), (0, w'))` of the product orientation. These are the conditions met by
-the pullback `β = F'^* ω` of the product form along the diffeomorphism `F'` of `S² × S²` built
-from the two rulings by holomorphic spheres in Gromov's recognition of the standard symplectic
-`ℝ⁴` and `S² × S²`, after its relative adjustment near the two cap spheres.
+the pullback `β = F'^* κ` of the symplectic form of a four-manifold `(X, κ)` along the
+diffeomorphism `F' : S² × S² → X` built from the two rulings by holomorphic spheres in Gromov's
+recognition of the standard symplectic `ℝ⁴` and `S² × S²`, after its relative adjustment near the
+two cap spheres. The manifold `X` need not be a product.
 
 **The mixed-wedge path.** By the mixed-wedge lemma on a product of vector spaces
 (`ContinuousAlternatingMap.nondegenerate_prod_of_mem_segment`), every form `ω + s (β - ω)` with
@@ -38,22 +39,24 @@ vanish near any closed `K ⊆ U` without changing `dα`. Moser's theorem along t
 diffeomorphism `φ` with `φ^* β = ω` which fixes every point near `K`
 (`TauCeti.SmoothTwoForm.exists_diffeomorph_eventually_fix_mpullback_eq_prod`).
 
-**The square of a pullback.** For `β = F'^* ω` with `F'` a diffeomorphism, the condition on `β ∧ β`
-follows from the others when `M` and `N` are connected and `F'^* ω = ω` at a single point. Then `F'`
-preserves the symplectic orientation of `ω` at that point, hence at every point, so `(F'^* ω)²` is
-a positive multiple of `ω²` everywhere
-(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_wedgePow_mpullback_eq_smul`), and `ω²` takes
+**The square of a nondegenerate form.** For nondegenerate `β`, for instance `β = F'^* κ` with `F'` a
+diffeomorphism onto a symplectic manifold `(X, κ)`, the condition on `β ∧ β` holds as soon as
+`M` and `N` are connected and `β = ω` at a single point. Then the symplectic orientations of `β`
+and `ω` agree at that point, hence at every point, so `β²` is a positive multiple of `ω²` everywhere
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_wedgePow_eq_smul`), and `ω²` takes
 the value `2 σ(v, v') τ(w, w')` on the quadruples above
-(`TauCeti.SmoothTwoForm.wedgePow_two_apply_mpullback_prod_pos`).
+(`TauCeti.SmoothTwoForm.IsNondegenerate.wedgePow_two_apply_pos_of_eq_prod`).
 
 For the cap neighbourhood `U = (D × N) ∪ (M × D')` of simply connected open sets `D ⊆ M` and
 `D' ⊆ N` in simply connected `M` and `N`, such as discs about `∞` in `S²`, the first cohomology of
 `U` vanishes (`TauCeti.subsingleton_deRhamCohomology_one_prod_univ_sup_univ_prod`). So a
-diffeomorphism `F'` of `M × N` whose pullback `F'^* ω` is positive on both coordinate planes, is
-cohomologous to `ω` and agrees with `ω` on `U` is corrected to the symplectomorphism `F' ∘ φ` of
-`ω`, which equals `F'` near the smaller caps `(C × N) ∪ (M × C')` for closed `C ⊆ D`, `C' ⊆ D'`
-(`TauCeti.SmoothTwoForm.exists_mpullback_eq_prod_eventually_eq_of_caps`). Exactness of
-`F'^* ω - ω` is a hypothesis here: it is the equality of the de Rham classes of `F'^* ω` and `ω`.
+diffeomorphism `F'` of `M × N` onto a symplectic manifold `(X, κ)` whose pullback `F'^* κ` is
+positive on both coordinate planes, is cohomologous to `ω` and agrees with `ω` on `U` is corrected
+to the symplectomorphism `F' ∘ φ` from `ω` to `κ`, which equals `F'` near the smaller caps
+`(C × N) ∪ (M × C')` for closed `C ⊆ D`, `C' ⊆ D'`
+(`TauCeti.SmoothTwoForm.exists_mpullback_eq_prod_eventually_eq_of_caps`). The manifold `X` is not
+assumed to be a product. Exactness of `F'^* κ - ω` is a hypothesis here: it is the equality of the
+de Rham classes of `F'^* κ` and `ω`.
 
 ## Main results
 
@@ -65,8 +68,9 @@ cohomologous to `ω` and agrees with `ω` on `U` is corrected to the symplectomo
   along this path, relative to a closed subset of an open set without first cohomology on which
   `β` is the product form.
 * `TauCeti.SmoothTwoForm.exists_mpullback_eq_prod_eventually_eq_of_caps`: the symplectomorphism
-  agreeing near the caps with a diffeomorphism whose pullback of the product form is positive on
-  both coordinate planes, cohomologous to the product form and equal to it on the caps.
+  agreeing near the caps with a diffeomorphism `F'` onto a symplectic manifold `(X, κ)` whose
+  pullback `F'^* κ` is positive on both coordinate planes, cohomologous to the product form and
+  equal to it on the caps.
 
 ## References
 
@@ -193,38 +197,43 @@ theorem exists_diffeomorph_eventually_fix_mpullback_eq_prod (hσ : σ.IsSymplect
 /-- **The symplectomorphism agreeing with a diffeomorphism near the caps.** Let `σ` and `τ` be
 symplectic forms on simply connected compact boundaryless surfaces `M` and `N`, with product form
 `ω = pr₁^*σ + pr₂^*τ`, let `D ⊆ M` and `D' ⊆ N` be simply connected open sets, and let `F'` be
-a diffeomorphism of `M × N` whose pullback `F'^* ω` is positive on both coordinate planes, differs
-from `ω` by an exact form, and equals `ω` on the caps `(D × N) ∪ (M × D')`. Then for closed
-`C ⊆ D` and `C' ⊆ D'` there is a symplectomorphism `G` of `ω` which equals `F'` near the smaller
-caps `(C × N) ∪ (M × C')`. The square of `F'^* ω` is positive on the quadruples
-`((v, 0), (v', 0), (0, w), (0, w'))` of the product orientation by
-`TauCeti.SmoothTwoForm.wedgePow_two_apply_mpullback_prod_pos`, since `F'^* ω = ω` on the caps. -/
+a diffeomorphism of `M × N` onto a manifold `X` with a nondegenerate two-form `κ`. Suppose that
+`F'^* κ` differs from `ω` by an exact form, is positive on both coordinate planes, and equals `ω` on
+the caps `(D × N) ∪ (M × D')`. For closed `C ⊆ D` and `C' ⊆ D'` there is a diffeomorphism `G` of
+`M × N` onto `X` with `G^* κ = ω` which equals `F'` near `(C × N) ∪ (M × C')`. The
+positivity of `(F'^* κ)²` used by the Moser argument is
+`TauCeti.SmoothTwoForm.IsNondegenerate.wedgePow_two_apply_pos_of_eq_prod`, since `F'^* κ = ω` on the
+caps. -/
 theorem exists_mpullback_eq_prod_eventually_eq_of_caps [SimplyConnectedSpace M]
-    [SimplyConnectedSpace N] (hE : finrank ℝ E = 2) (hF : finrank ℝ F = 2) (hσ : σ.IsSymplectic)
-    (hτ : τ.IsSymplectic) (F' : (M × N) ≃ₘ⟮I.prod J, I.prod J⟯ (M × N))
+    [SimplyConnectedSpace N] {E'' H'' X : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
+    [TopologicalSpace H''] {I'' : ModelWithCorners ℝ E'' H''} [TopologicalSpace X]
+    [ChartedSpace H'' X] [IsManifold I'' ∞ X] {κ : SmoothTwoForm I'' X} (hκ : κ.IsNondegenerate)
+    (hE : finrank ℝ E = 2) (hF : finrank ℝ F = 2) (hσ : σ.IsSymplectic)
+    (hτ : τ.IsSymplectic) (F' : (M × N) ≃ₘ⟮I.prod J, I''⟯ X)
     {α : SmoothForm (I.prod J) (M × N) ℝ 1}
-    (hα : (SmoothForm.mpullback F' F'.contMDiff (σ.prod τ) - σ.prod τ).val = mextDeriv α.val)
+    (hα : (SmoothForm.mpullback F' F'.contMDiff κ - σ.prod τ).val = mextDeriv α.val)
     (hβ₁ : ∀ (p : M × N) (v v' : TangentSpace I p.1), 0 < σ.eval₂ p.1 v v' →
-      0 < (SmoothForm.mpullback F' F'.contMDiff (σ.prod τ)).eval₂ p (v, 0) (v', 0))
+      0 < (SmoothForm.mpullback F' F'.contMDiff κ).eval₂ p (v, 0) (v', 0))
     (hβ₂ : ∀ (p : M × N) (w w' : TangentSpace J p.2), 0 < τ.eval₂ p.2 w w' →
-      0 < (SmoothForm.mpullback F' F'.contMDiff (σ.prod τ)).eval₂ p (0, w) (0, w'))
+      0 < (SmoothForm.mpullback F' F'.contMDiff κ).eval₂ p (0, w) (0, w'))
     {D : Opens M} {D' : Opens N} (hD : IsSimplyConnected (D : Set M))
     (hD' : IsSimplyConnected (D' : Set N))
     (hF'D : ∀ p : M × N, p.1 ∈ D ∨ p.2 ∈ D' →
-      (SmoothForm.mpullback F' F'.contMDiff (σ.prod τ)).val p = (σ.prod τ).val p)
+      (SmoothForm.mpullback F' F'.contMDiff κ).val p = (σ.prod τ).val p)
     {C : Set M} {C' : Set N} (hC : IsClosed C) (hC' : IsClosed C') (hCD : C ⊆ D)
     (hCD' : C' ⊆ D') :
-    ∃ G : (M × N) ≃ₘ⟮I.prod J, I.prod J⟯ (M × N),
-      SmoothForm.mpullback G G.contMDiff (σ.prod τ) = σ.prod τ ∧
+    ∃ G : (M × N) ≃ₘ⟮I.prod J, I''⟯ X,
+      SmoothForm.mpullback G G.contMDiff κ = σ.prod τ ∧
         ∀ᶠ p in 𝓝ˢ (C ×ˢ univ ∪ univ ×ˢ C'), G p = F' p := by
   have : FiniteDimensional ℝ E := Module.finite_of_finrank_eq_succ hE
   have : FiniteDimensional ℝ F := Module.finite_of_finrank_eq_succ hF
-  -- A point of the caps, where `F'^* ω = ω`, makes `F'` preserve the symplectic orientation.
+  -- At a point of the caps `F'^* κ = ω`, so the two forms induce the same orientation.
   obtain ⟨x, hx⟩ := hD.nonempty
   have hβ (p : M × N) (v v' : TangentSpace I p.1) (w w' : TangentSpace J p.2)
       (hv : 0 < σ.eval₂ p.1 v v') (hw : 0 < τ.eval₂ p.2 w w') :=
-    wedgePow_two_apply_mpullback_prod_pos hE hF hσ.isNondegenerate hτ.isNondegenerate F'
-      (p₀ := (x, Classical.arbitrary N)) (hF'D _ (.inl hx)) p hv hw
+    (hκ.isNondegenerate_mpullback_of_isLocalDiffeomorph
+      F'.isLocalDiffeomorph).wedgePow_two_apply_pos_of_eq_prod hE hF hσ.isNondegenerate
+        hτ.isNondegenerate (p₀ := (x, Classical.arbitrary N)) (hF'D _ (.inl hx)) p hv hw
   obtain ⟨φ, hfix, hφ⟩ := exists_diffeomorph_eventually_fix_mpullback_eq_prod hσ hτ hα hβ₁ hβ₂
     hβ (subsingleton_deRhamCohomology_one_prod_univ_sup_univ_prod hD hD')
     (fun p hp ↦ hF'D p (by simpa using hp))
