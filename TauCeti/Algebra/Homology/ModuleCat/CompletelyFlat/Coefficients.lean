@@ -7,11 +7,9 @@ module
 
 public import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.Basic
 public import TauCeti.Algebra.Homology.ModuleCat.Tensor.Coefficients
-import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Category.ModuleCat.Quotient
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.Homology.ModuleCat.KFlat.BaseChange
-import TauCeti.Algebra.Homology.ModuleCat.KFlat.Basic
 import TauCeti.Algebra.Homology.Monoidal.Tensor.Single
 import TauCeti.Algebra.Module.Torsion.IdealPower
 

@@ -16,7 +16,6 @@ import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 import Mathlib.Algebra.Homology.HomologySequence
 import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 import Mathlib.RingTheory.Flat.CategoryTheory
-import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.LinearAlgebra.Dual.FiniteProjective
 
 /-!

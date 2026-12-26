@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Module.Torsion.PrimaryComponent
 public import TauCeti.RingTheory.Flat.CompletelyFlat
 import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 import TauCeti.Algebra.Category.ModuleCat.AB
-import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Category.ModuleCat.DirectedUnion
 import TauCeti.Algebra.Category.ModuleCat.Quotient
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
