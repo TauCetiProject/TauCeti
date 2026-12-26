@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.RingTheory.Length
+import Mathlib.Algebra.Algebra.Bilinear
 import Mathlib.RingTheory.KrullDimension.PID
 import TauCeti.LinearAlgebra.Dimension.Localization
 import TauCeti.LinearAlgebra.Matrix.Diagonal.Length
@@ -182,12 +183,10 @@ hypothesis on zero divisors, and the case of `TauCeti.length_quotient_range_pow_
 endomorphism is right multiplication by `a` on `A`. -/
 theorem length_quotient_span_pow_le (a : A) (k : ℕ) :
     Module.length A (A ⧸ Ideal.span {a ^ k}) ≤ k * Module.length A (A ⧸ Ideal.span {a}) := by
-  have hpow : LinearMap.toSpanSingleton A A a ^ k = LinearMap.toSpanSingleton A A (a ^ k) := by
-    induction k with
-    | zero => ext; simp
-    | succ k ih => rw [pow_succ', ih]; ext; simp [pow_succ]
-  have h := length_quotient_range_pow_le (LinearMap.toSpanSingleton A A a) k
-  rwa [hpow, LinearMap.range_toSpanSingleton, LinearMap.range_toSpanSingleton] at h
+  have hmul (b : A) : LinearMap.mulRight A b = LinearMap.toSpanSingleton A A b := by ext; simp
+  have h := length_quotient_range_pow_le (LinearMap.mulRight A a) k
+  rwa [LinearMap.pow_mulRight, hmul, hmul, LinearMap.range_toSpanSingleton,
+    LinearMap.range_toSpanSingleton] at h
 
 /-- **Cokernel length is insensitive to finite-length enlargement.** Let `φ` be an injective
 endomorphism of `M` and `N` a submodule with `φ(N) ⊆ N` and `M ⧸ N` of finite length. Then the
