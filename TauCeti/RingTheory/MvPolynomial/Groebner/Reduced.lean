@@ -20,12 +20,12 @@ The restriction applies to the entire support, including the leading monomial.
 * `MonomialOrder.IsReducedGroebnerBasis.eq`: two reduced monic Gröbner bases of the same ideal
   are equal as sets. The proof first matches their minimal leading exponents, then uses
   cancellation of equal monic leading terms to identify the polynomials.
+* `MonomialOrder.isReducedGroebnerBasis_image_minimal`: a criterion recognizing the reduced monic
+  Gröbner basis from a prescribed lower set of standard monomials.
 * `MonomialOrder.IsGroebnerBasis.exists_isReducedGroebnerBasis`: an ideal with a Gröbner basis
   whose nonzero members have unit leading coefficients has a reduced monic Gröbner basis. Its
   elements are `X^a - r`, for `a` minimal for divisibility among the leading exponents of `I`
   and `r` a remainder of `X^a`.
-* `MonomialOrder.isReducedGroebnerBasis_image_minimal`: a criterion recognizing the reduced monic
-  Gröbner basis from a prescribed lower set of standard monomials.
 * `MonomialOrder.existsUnique_isReducedGroebnerBasis`: over a field, every ideal has exactly
   one reduced monic Gröbner basis.
 * `MonomialOrder.IsReducedGroebnerBasis.eq_singleton_one_iff` and
@@ -227,47 +227,6 @@ theorem IsReducedGroebnerBasis.eq_singleton_one_iff [Nontrivial R]
     (hG : m.IsReducedGroebnerBasis G I) : G = {1} ↔ I = ⊤ :=
   hG.eq_iff_ideal_eq (isReducedGroebnerBasis_singleton_one m)
 
-/-- **Existence of the reduced monic Gröbner basis.** An ideal with a Gröbner basis whose
-nonzero members have unit leading coefficients has a reduced monic Gröbner basis.
-
-For each exponent `a` minimal, for divisibility, among the leading exponents of nonzero elements
-of `I`, the basis element is `X^a - r`, where `r` is a remainder of `X^a` on division by `G`. -/
-theorem IsGroebnerBasis.exists_isReducedGroebnerBasis (h : m.IsGroebnerBasis G I)
-    (hG : ∀ g ∈ G, g ≠ 0 → IsUnit (m.leadingCoeff g)) :
-    ∃ H, m.IsReducedGroebnerBasis H I := by
-  classical
-  -- The leading exponents of the nonzero elements of `I`.
-  let D : Set (σ →₀ ℕ) := m.degree '' {p | p ∈ I ∧ p ≠ 0}
-  choose r hr using fun a : σ →₀ ℕ ↦ exists_isRemainder hG (monomial a (1 : R))
-  let red (a : σ →₀ ℕ) : MvPolynomial σ R := monomial a 1 - r a
-  have hred {a : σ →₀ ℕ} (ha : a ∈ D) :
-      red a ∈ I ∧ red a ≠ 0 ∧ m.degree (red a) = a ∧ m.Monic (red a) := by
-    obtain ⟨p, ⟨hp, hp0⟩, rfl⟩ := ha
-    exact h.monic_monomial_sub_of_isRemainder (hr _) hp hp0 rfl
-  refine ⟨red '' {a | Minimal (· ∈ D) a}, ⟨?_, ?_, ?_, ?_⟩⟩
-  · refine (isGroebnerBasis_iff_forall_exists_degree_le_degree ?_).2 ⟨?_, ?_⟩
-    · rintro _ ⟨a, ha, rfl⟩ -
-      rw [(hred ha.prop).2.2.2.leadingCoeff_eq_one]
-      exact isUnit_one
-    · rintro _ ⟨a, ha, rfl⟩
-      exact (hred ha.prop).1
-    · intro p hp hp0
-      obtain ⟨a, hap, ha⟩ := exists_minimal_le_of_wellFoundedLT (· ∈ D) (m.degree p)
-        ⟨p, ⟨hp, hp0⟩, rfl⟩
-      exact ⟨red a, ⟨a, ha, rfl⟩, (hred ha.prop).2.1, by rw [(hred ha.prop).2.2.1]; exact hap⟩
-  · rintro _ ⟨a, ha, rfl⟩
-    exact (hred ha.prop).2.1
-  · rintro _ ⟨a, ha, rfl⟩
-    exact (hred ha.prop).2.2.2
-  · rintro _ ⟨a, ha, rfl⟩ c hc _ ⟨b, hb, rfl⟩ hne hle
-    rw [(hred hb.prop).2.2.1] at hle
-    rcases Finset.mem_union.1 (support_sub σ _ _ hc) with hc | hc
-    · -- The other leading exponent divides `a`, so by minimality of `a` the two are equal.
-      rw [Finset.mem_singleton.1 (support_monomial_subset hc)] at hle
-      exact hne (congrArg red (le_antisymm hle (ha.le_of_le hb.prop hle)))
-    · obtain ⟨q, ⟨hq, hq0⟩, hqb⟩ := hb.prop
-      exact h.not_degree_le_of_isRemainder (hr a) hc hq hq0 (hqb ▸ hle)
-
 /-- **A criterion for reduced Gröbner bases.** Let `E` be a lower set of exponents such that no
 nonzero element of `J` is supported on `E`. If, for every minimal element `e` of the complement of
 `E`, the ideal `J` contains a polynomial `g e = X^e + (terms in E that are smaller than e)`, then
@@ -311,6 +270,36 @@ theorem isReducedGroebnerBasis_image_minimal [Nontrivial R] {J : Ideal (MvPolyno
     obtain rfl | hce := eq_or_ne c e
     · exact hne (congrArg g (he.eq_of_le he'.prop hle))
     · exact he'.prop (hE hle (htail e he c hc hce).1)
+
+/-- **Existence of the reduced monic Gröbner basis.** An ideal with a Gröbner basis whose
+nonzero members have unit leading coefficients has a reduced monic Gröbner basis.
+
+For each exponent `a` minimal, for divisibility, among the leading exponents of nonzero elements
+of `I`, the basis element is `X^a - r`, where `r` is a remainder of `X^a` on division by `G`. -/
+theorem IsGroebnerBasis.exists_isReducedGroebnerBasis (h : m.IsGroebnerBasis G I)
+    (hG : ∀ g ∈ G, g ≠ 0 → IsUnit (m.leadingCoeff g)) :
+    ∃ H, m.IsReducedGroebnerBasis H I := by
+  cases subsingleton_or_nontrivial R
+  · exact ⟨∅, Subsingleton.elim ⊥ I ▸ isReducedGroebnerBasis_empty m⟩
+  classical
+  choose r hr using fun a : σ →₀ ℕ ↦ exists_isRemainder hG (monomial a (1 : R))
+  have hred {a : σ →₀ ℕ} (ha : a ∉ m.standardMonomials I) :
+      monomial a 1 - r a ∈ I ∧ monomial a 1 - r a ≠ 0 ∧ m.degree (monomial a 1 - r a) = a ∧
+        m.Monic (monomial a 1 - r a) := by
+    rw [← Set.mem_compl_iff, ← image_degree_eq_compl_standardMonomials] at ha
+    obtain ⟨p, ⟨hp, hp0⟩, hpa⟩ := ha
+    exact h.monic_monomial_sub_of_isRemainder (hr a) hp hp0 hpa
+  refine ⟨_, isReducedGroebnerBasis_image_minimal (E := m.standardMonomials I)
+    (g := fun a ↦ monomial a 1 - r a) (m.isLowerSet_standardMonomials I)
+    (fun a ha ↦ (hred ha.prop).1) (fun a ha ↦ ?_) (fun a ha c hc hca ↦ ⟨?_, ?_⟩)
+    fun f hf hfE ↦ ?_⟩
+  · obtain ⟨-, -, hdeg, hmonic⟩ := hred ha.prop
+    simpa only [hdeg] using hmonic.coeff_degree
+  · refine (mem_restrictSupport_iff R).1 (h.mem_restrictSupport_of_isRemainder (hr a)) ?_
+    refine (Finset.mem_union.1 (support_sub σ _ _ hc)).resolve_left fun hc ↦ hca ?_
+    exact Finset.mem_singleton.1 (support_monomial_subset hc)
+  · exact (m.le_degree hc).trans_eq (congrArg m.toSyn (hred ha.prop).2.2.1)
+  · exact Submodule.disjoint_def.1 (disjoint_restrictSupport_standardMonomials m I) f hfE hf
 
 end CommRing
 

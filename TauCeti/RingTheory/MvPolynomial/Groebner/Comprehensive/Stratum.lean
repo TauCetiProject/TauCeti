@@ -25,13 +25,14 @@ exponents is `MonomialOrder.standardMonomialsStratum m I E`, the set of primes `
 the set of standard monomials of `Iₚ`.
 
 For `A` Noetherian and `σ` finite, only finitely many classes are nonempty, and each of them is
-constructible. For a homogeneous ideal much more is true, over every commutative ring `A`: each
-class `S` is locally closed, and every prime of `S` has a neighbourhood `V(a) ∩ D(s)` in `S`, where
-`a` is the ideal of the elements of `A` vanishing on `S`, such that the extension of `I` to
-`(A ⧸ a)[1/s]` has a reduced monic Gröbner basis. So over the reduced locally closed subset `S` the
-reduced Gröbner bases of the fibres vary regularly. Homogeneity is necessary: for
-`I = (a x + 1, b x + 1)` over `k[a, b]` the class of the primes whose fibre ideal is the unit ideal
-is not locally closed (`TauCeti.not_isLocallyClosed_standardMonomialsStratum_empty`).
+constructible. For a homogeneous ideal in finitely many variables much more is true, over every
+commutative ring `A`: each class `S` is locally closed, and every prime of `S` has a neighbourhood
+`V(a) ∩ D(s)` in `S`, where `a` is the ideal of the elements of `A` vanishing on `S`, such that the
+extension of `I` to `(A ⧸ a)[1/s]` has a reduced monic Gröbner basis. So over the reduced locally
+closed subset `S` the reduced Gröbner bases of the fibres vary regularly. Homogeneity is necessary:
+for `I = (a x + 1, b x + 1)` over `k[a, b]` the class of the primes whose fibre ideal is the unit
+ideal is not locally closed (see
+`TauCeti.Examples.NonLocallyClosedStratum.not_isLocallyClosed_standardMonomialsStratum_empty`).
 
 The proof for homogeneous ideals works at one prime `q` of `S` at a time. A nonstandard exponent `e`
 of `I_q` is the leading exponent of the specialization of a form in `I`. Dividing by these forms in
@@ -52,10 +53,10 @@ reduced Gröbner basis there.
 * `MonomialOrder.finite_range_standardMonomials_fiberIdeal` and
   `MonomialOrder.isConstructible_standardMonomialsStratum`: over a Noetherian ring, in finitely many
   variables, there are finitely many nonempty strata, and they are constructible.
-* `MonomialOrder.exists_isChartNumerators_standardMonomialsStratum`: for a homogeneous ideal, the
-  strata carry reduced monic Gröbner bases on basic charts.
-* `MonomialOrder.isLocallyClosed_standardMonomialsStratum`: for a homogeneous ideal, the strata are
-  locally closed.
+* `MonomialOrder.exists_isChartNumerators_standardMonomialsStratum`: for a homogeneous ideal in
+  finitely many variables, the strata carry reduced monic Gröbner bases on basic charts.
+* `MonomialOrder.isLocallyClosed_standardMonomialsStratum`: for a homogeneous ideal in finitely
+  many variables, the strata are locally closed.
 
 ## References
 
@@ -146,18 +147,20 @@ end Noetherian
 
 /-! ### Homogeneous ideals -/
 
-/-- Every nonstandard exponent `e` of the fibre ideal at `q` of a homogeneous ideal `I` is the
-leading exponent of the nonzero specialization of a form in `I` of degree `|e|`. -/
-private theorem exists_isHomogeneous_degree_map_eq (hI : I.IsHomogeneous (homogeneousSubmodule σ A))
+/-- Every nonstandard exponent `e` of the fibre ideal at `q` of a homogeneous ideal `I` is a reduced
+leading exponent of `I`: it is the leading exponent of the nonzero specialization of a form in `I`
+of degree `|e|`. -/
+private theorem mem_reducedLeadingExponents_of_notMem_standardMonomials
+    (hI : I.IsHomogeneous (homogeneousSubmodule σ A))
     {e : σ →₀ ℕ} (he : e ∉ m.standardMonomials (I.fiberIdeal q)) :
-    ∃ f ∈ I, e = m.degree (map (algebraMap A q.asIdeal.ResidueField) f) ∧
-      f.IsHomogeneous e.degree ∧
-      e ∈ (map (algebraMap A q.asIdeal.ResidueField) f).support := by
+    e ∈ reducedLeadingExponents (algebraMap A q.asIdeal.ResidueField) I m := by
   classical
   set φ := algebraMap A q.asIdeal.ResidueField
   let L := Localization.AtPrime q.asIdeal
   let ρ := IsLocalRing.residue L
-  have hφ : ρ.comp (algebraMap A L) = φ := rfl
+  have hφ : ρ.comp (algebraMap A L) = φ := by
+    simp only [ρ, φ, ← IsLocalRing.ResidueField.algebraMap_eq]
+    exact (IsScalarTower.algebraMap_eq A L q.asIdeal.ResidueField).symm
   rw [← Set.mem_compl_iff, ← m.image_degree_eq_compl_standardMonomials] at he
   obtain ⟨g, ⟨hg, hg0⟩, rfl⟩ := he
   -- Lift `g` to the local ring at `q` and clear its denominators.
@@ -183,12 +186,12 @@ private theorem exists_isHomogeneous_degree_map_eq (hI : I.IsHomogeneous (homoge
   -- Pass to the homogeneous component containing the leading monomial.
   have hcomp : map φ (homogeneousComponent e.degree f) =
       weightedHomogeneousComponent (1 : σ → ℕ) (Finsupp.weight (1 : σ → ℕ) e) (map φ f) := by
-    rw [MvPolynomial.map_homogeneousComponent, Finsupp.degree_eq_weight_one]
-    rfl
+    rw [MvPolynomial.map_homogeneousComponent, homogeneousComponent, Finsupp.degree_eq_weight_one,
+      Pi.one_def]
   have hdeg' : m.degree (map φ (homogeneousComponent e.degree f)) = e := by
     rw [hcomp, degree_weightedHomogeneousComponent_weight_degree]
-  refine ⟨homogeneousComponent e.degree f, weightedHomogeneousComponent_mem_of_mem A 1 hI hf _,
-    hdeg'.symm, homogeneousComponent_isHomogeneous _ _, ?_⟩
+  refine mem_reducedLeadingExponents.mpr ⟨homogeneousComponent e.degree f,
+    homogeneousComponent_mem_of_mem hI hf _, hdeg'.symm, homogeneousComponent_isHomogeneous _ _, ?_⟩
   rw [mem_support_iff, coeff_map, coeff_homogeneousComponent, ite_eq_left rfl, ← coeff_map]
   exact m.leadingCoeff_ne_zero_iff.2 hf0
 
@@ -209,7 +212,8 @@ private theorem exists_mem_coeff_notMem [Finite σ] (hI : I.IsHomogeneous (homog
       ⟨a, fun h ↦ ha.ne_zero (Ideal.algebraMap_residueField_eq_zero.2 h)⟩
   have hdiv := map_homogeneousSubmodule_eq_map_restrictSupport
     (algebraMap A q.asIdeal.ResidueField) I m (W := Eᶜ)
-    (fun _ hc ↦ exists_isHomogeneous_degree_map_eq hI hc) (algebraMap A L) hunit
+    (fun _ hc ↦ mem_reducedLeadingExponents.mp
+      (mem_reducedLeadingExponents_of_notMem_standardMonomials hI hc)) (algebraMap A L) hunit
     (I := I.map (map (algebraMap A L))) (fun f hf ↦ Ideal.mem_map_of_mem _ hf) e.degree
   obtain ⟨r, hr, hre⟩ := hdiv.le ⟨monomial e 1, isHomogeneous_monomial 1 rfl, rfl⟩
   have hre' : monomial e 1 - r ∈ I.map (map (algebraMap A L)) := Ideal.Quotient.eq.1 hre.symm

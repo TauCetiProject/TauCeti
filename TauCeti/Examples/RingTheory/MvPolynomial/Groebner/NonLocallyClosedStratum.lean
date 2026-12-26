@@ -23,10 +23,10 @@ specialization of the first and a generization of the second. So the homogeneity
 
 ## Main results
 
-* `TauCeti.mem_standardMonomialsStratum_empty_iff`: the fibre ideal of `(a x + 1, b x + 1)` at `p`
-  has no standard monomials exactly when `a - b ∉ p` or `a ∈ p`.
-* `TauCeti.not_isLocallyClosed_standardMonomialsStratum_empty`: over `k[a, b]`, the set of these
-  primes is not locally closed.
+* `TauCeti.Examples.NonLocallyClosedStratum.mem_standardMonomialsStratum_empty_iff`: the fibre ideal
+  of `(a x + 1, b x + 1)` at `p` has no standard monomials exactly when `a - b ∉ p` or `a ∈ p`.
+* `TauCeti.Examples.NonLocallyClosedStratum.not_isLocallyClosed_standardMonomialsStratum_empty`:
+  over `k[a, b]`, the set of these primes is not locally closed.
 
 ## References
 
@@ -36,7 +36,7 @@ specialization of the first and a generization of the second. So the homogeneity
 
 public section
 
-namespace TauCeti
+namespace TauCeti.Examples.NonLocallyClosedStratum
 
 open MvPolynomial MonomialOrder
 
@@ -103,11 +103,10 @@ theorem not_isLocallyClosed_standardMonomialsStratum_empty (k : Type*) [Field k]
         (eval₂Hom Polynomial.C fun _ : Fin 2 ↦ (Polynomial.X : Polynomial k))) =
         (constantCoeff : MvPolynomial (Fin 2) k →+* k) := by
       ext <;> simp
-    change constantCoeff f = 0
-    rw [← h]
-    rw [RingHom.comp_apply, show _ = _ from hf, map_zero]
+    refine RingHom.mem_ker.2 ?_
+    rw [← h, RingHom.comp_apply, RingHom.mem_ker.1 hf, map_zero]
   have hη : η ∈ U ∩ Z := hS ▸ (mem_standardMonomialsStratum_empty_iff m i _ _ η).2 (.inl fun h ↦ by
-    exact zero_ne_one (X_injective (sub_eq_zero.1 h)))
+    exact zero_ne_one (X_injective (sub_eq_zero.1 (Ideal.mem_bot.1 h))))
   have ho : o ∈ U ∩ Z := hS ▸ (mem_standardMonomialsStratum_empty_iff m i _ _ o).2 (.inr (by
     simp [o]))
   have hζ : ζ ∈ U ∩ Z :=
@@ -116,4 +115,4 @@ theorem not_isLocallyClosed_standardMonomialsStratum_empty (k : Type*) [Field k]
   rw [← hS, mem_standardMonomialsStratum_empty_iff] at hζ
   simp [ζ] at hζ
 
-end TauCeti
+end TauCeti.Examples.NonLocallyClosedStratum
