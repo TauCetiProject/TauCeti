@@ -138,22 +138,13 @@ private theorem exists_fg_forall_le_of_le_sup (P : MorphismProperty Scheme.{u})
         Spec.map (CommRingCat.ofHom (IntermediateField.inclusion h).toRingHom) := by
     rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
     rfl
-  have hxa := Spec.algebraMap_comp_map_inclusion hle
   refine ⟨(Over.pullbackCompIsoOfEq hab).inv.app A ≫
       (Over.pullback (Spec.map (CommRingCat.ofHom (IntermediateField.inclusion hle).toRingHom))).map
-        v ≫ (Over.pullbackCompIsoOfEq hab).hom.app B, ?_, ?_⟩
-  · simp only [Over.comp_left, P.cancel_left_of_respectsIso, P.cancel_right_of_respectsIso]
-    exact MorphismProperty.overPullbackMap _ v hP
-  · rw [Over.pullbackCompIsoOfEq_hom_app_eq hxa hab (Spec.algebraMap_comp_map_inclusion h₂)
-      (Spec.algebraMap_comp_map_inclusion h) B,
-      Over.pullbackCompIsoOfEq_hom_app_eq hxa hab (Spec.algebraMap_comp_map_inclusion h₂)
-      (Spec.algebraMap_comp_map_inclusion h) A]
-    simp only [Functor.map_comp, Category.assoc]
-    rw [← Functor.map_comp_assoc (Over.pullback _) ((Over.pullbackCompIsoOfEq hab).hom.app B),
-      Iso.hom_inv_id_app, CategoryTheory.Functor.map_id, Category.id_comp]
-    have hnat := (Over.pullbackCompIsoOfEq hxa).hom.naturality v
-    rw [Functor.comp_map] at hnat
-    rw [reassoc_of% hnat, hv]
+        v ≫ (Over.pullbackCompIsoOfEq hab).hom.app B, ?_,
+    Over.pullback_map_comp_pullbackCompIsoOfEq_hom_app (Spec.algebraMap_comp_map_inclusion hle) hab
+      (Spec.algebraMap_comp_map_inclusion h₂) (Spec.algebraMap_comp_map_inclusion h) hv⟩
+  simp only [Over.comp_left, P.cancel_left_of_respectsIso, P.cancel_right_of_respectsIso]
+  exact MorphismProperty.overPullbackMap _ v hP
 
 /-- Let `P` be a property stable under base change and `u : A_L ⟶ B_L`. Suppose that, given that
 `Spec L` is the limit of the spectra of the intermediate fields finitely generated over `E₀`, `u`
