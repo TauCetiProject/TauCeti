@@ -9,7 +9,7 @@ public import Mathlib.GroupTheory.FiniteAbelian.Duality
 public import Mathlib.RingTheory.IntegralDomain
 public import TauCeti.Algebra.MonoidAlgebra.CharEval.Basic
 import TauCeti.Algebra.Algebra.Pi
-import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
+import TauCeti.Algebra.MonoidAlgebra.CharEval.Pairing
 
 /-!
 # Character group rings

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
-public import TauCeti.Analysis.CStarAlgebra.Representation.Irreducible
+public import TauCeti.Analysis.CStarAlgebra.Representation.Irreducible.Basic
 
 /-!
 # Irreducible representations: matrix algebras, commutative algebras and the zero space

@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.MumfordTate.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.HopfAlgebra
 import Mathlib.Algebra.Algebra.Hom.Rat
-import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
+import TauCeti.Algebra.MonoidAlgebra.CharEval.Pairing
 
 /-!
 # Density of the complex points of the Deligne torus

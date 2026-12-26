@@ -46,6 +46,8 @@ h-vector need not vanish at such `S`: each element of `S` larger than `n` contri
 * `TauCeti.flagH_eq_of_forall_flagF_eq_sum`: if `flagF P T = ∑_{U ⊆ T} γ U` for every `T ⊆ S`,
   then `flagH P S = γ S`. A count `flagF P T` of objects whose descent set lies in `T` thus
   makes `flagH P S` the count of those whose descent set is exactly `S`.
+* `OrderIso.flagF_eq`, `OrderIso.flagH_eq`: the flag vectors are invariant under order
+  isomorphisms that preserve the grade.
 * `TauCeti.sum_powerset_flagH`: `∑_{T ⊆ S} flagH P T = flagF P S`.
 * `TauCeti.flagF_insert_grade`: adding the grade of an element comparable to all others, for example
   `⊥` or `⊤`, does not change the flag f-vector.
@@ -53,6 +55,10 @@ h-vector need not vanish at such `S`: each element of `S` larger than `n` contri
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §3.13.
+* `OrderIso.flagF_eq` and `OrderIso.flagH_eq` are adapted from `flagF_eq_of_orderIso` and
+  `flagH_eq_of_orderIso` in `EnumerativeCombinatorics/Poset/Eulerian/CDIndex.lean` of
+  [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics)
+  (Apache 2.0, by Colin Defant), commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`.
 * `TauCeti.sum_powerset_flagH` is adapted from the lemma of the same name in
   `EnumerativeCombinatorics/Poset/Eulerian/ABIndex.lean` of
   [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics),
@@ -266,3 +272,29 @@ theorem flagF_eq_zero_iff {P : Type*} [PartialOrder P] [Finite P] [OrderTop P] [
   exact (Nat.card_pos_iff.2 ⟨⟨⟨C, hC, hCS⟩⟩, inferInstance⟩).ne' h
 
 end TauCeti
+
+namespace OrderIso
+
+open Finset TauCeti
+
+variable {P Q : Type*} [PartialOrder P] [GradeOrder ℕ P] [PartialOrder Q] [GradeOrder ℕ Q]
+
+/-- An order isomorphism that preserves the grade preserves the flag f-vector. -/
+theorem flagF_eq (e : P ≃o Q) (he : ∀ x, grade ℕ (e x) = grade ℕ x) (S : Finset ℕ) :
+    flagF P S = flagF Q S := by
+  classical
+  rw [flagF_eq_natCard, flagF_eq_natCard]
+  refine Nat.card_congr (e.toEquiv.finsetCongr.subtypeEquiv fun C => ?_)
+  have hchain : IsChain (· ≤ ·) (e '' (C : Set P)) ↔ IsChain (· ≤ ·) (C : Set P) :=
+    IsChain.image_relEmbedding_iff (φ := e.toRelEmbedding)
+  have himage : (C.map e.toEquiv.toEmbedding).image (grade ℕ) = C.image (grade ℕ) := by
+    simp [Finset.map_eq_image, Finset.image_image, Function.comp_def, he]
+  simp only [Equiv.finsetCongr_apply, himage, Finset.coe_map]
+  exact and_congr_left' hchain.symm
+
+/-- An order isomorphism that preserves the grade preserves the flag h-vector. -/
+theorem flagH_eq (e : P ≃o Q) (he : ∀ x, grade ℕ (e x) = grade ℕ x) (S : Finset ℕ) :
+    flagH P S = flagH Q S := by
+  simp only [flagH_def, e.flagF_eq he]
+
+end OrderIso

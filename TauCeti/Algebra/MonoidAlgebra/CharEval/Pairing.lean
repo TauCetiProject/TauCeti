@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.GroupTheory.QuotientGroup.Defs
+import Mathlib.LinearAlgebra.LinearIndependent.Basic
 import TauCeti.Algebra.MonoidAlgebra.MapDomain.Lift
-import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
 
 /-!
 # Evaluating a group algebra through a pairing
@@ -18,7 +18,9 @@ semiring and `S` a domain that contains `k`. A pairing `B : A × G → Sˣ`, a h
 variables, and a character `r : A → Sˣ` give for each `g : G` a character `a ↦ r(a) B(a, g)` of `A`
 (`MonoidHom.pairingChar`), and so an evaluation `k[A] → S`. By Dedekind's independence of characters
 these evaluations detect whether an element of `k[A]` is zero, if `B` separates the elements of its
-support (`AddMonoidAlgebra.eq_zero_of_forall_lift_pairingChar_eq_zero`).
+support (`AddMonoidAlgebra.eq_zero_of_forall_lift_pairingChar_eq_zero`). More generally, two
+elements of a monoid algebra are equal if they have the same evaluations through a pairing that
+separates the elements of their supports (`MonoidAlgebra.eq_of_forall_lift_mul_flip_eq`).
 
 If `A` is a group, and `B` and `r` are trivial on a normal subgroup `T`, the evaluations factor
 through `k[A ⧸ T]`. They then detect whether the image of an element there is zero, if `B` separates
@@ -44,6 +46,38 @@ theorem pairingChar_apply (B : M →* G →* Rˣ) (r : M →* Rˣ) (g : G) (a : 
     B.pairingChar r g a = r a * B a g := (rfl)
 
 end MonoidHom
+
+/-- **A separating pairing determines the elements of a monoid algebra.** Let `A` be a domain that
+is a faithful algebra over a commutative semiring `R`, let `P : G →* X →* A` be a pairing, and let
+`r : G →* A` have no zero value. If `P` separates the elements of the supports of `a = ∑ a_g g` and
+`b = ∑ b_g g` in `R[G]`, and `∑ a_g r(g) P(g, x) = ∑ b_g r(g) P(g, x)` for every `x` in `X`, then
+`a = b`. -/
+theorem MonoidAlgebra.eq_of_forall_lift_mul_flip_eq {R A G X : Type*} [CommSemiring R] [CommRing A]
+    [IsDomain A] [Algebra R A] [FaithfulSMul R A] [Monoid G] [MulOneClass X] {P : G →* X →* A}
+    {r : G →* A} (hr : ∀ g, r g ≠ 0) {a b : MonoidAlgebra R G}
+    (hP : Set.InjOn P (a.coeff.support ∪ b.coeff.support))
+    (h : ∀ x, MonoidAlgebra.lift R A G (r * P.flip x) a =
+      MonoidAlgebra.lift R A G (r * P.flip x) b) : a = b := by
+  classical
+  have hli : LinearIndependent A fun g : ↥(a.coeff.support ∪ b.coeff.support) ↦ (P g : X → A) :=
+    (linearIndependent_monoidHom X A).comp (fun g : ↥(a.coeff.support ∪ b.coeff.support) ↦ P g)
+      fun g g' hg ↦ Subtype.ext (hP (by rw [← Finset.coe_union]; exact g.property)
+        (by rw [← Finset.coe_union]; exact g'.property) hg)
+  refine MonoidAlgebra.ext (Finsupp.ext fun g ↦ ?_)
+  by_cases hg : g ∈ a.coeff.support ∪ b.coeff.support
+  · have h0 := Fintype.linearIndependent_iff.1 hli
+      (fun g ↦ (algebraMap R A (a.coeff g) - algebraMap R A (b.coeff g)) * r g)
+      (funext fun x ↦ ?_) ⟨g, hg⟩
+    · exact FaithfulSMul.algebraMap_injective R A
+        (sub_eq_zero.1 ((mul_eq_zero_iff_right (hr g)).1 h0))
+    · have hx := h x
+      rw [MonoidAlgebra.lift_apply', MonoidAlgebra.lift_apply',
+        Finsupp.sum_of_support_subset _ Finset.subset_union_left _ (by simp),
+        Finsupp.sum_of_support_subset _ Finset.subset_union_right _ (by simp), ← sub_eq_zero,
+        ← Finset.sum_sub_distrib, ← Finset.sum_coe_sort] at hx
+      simpa [sub_mul, mul_assoc] using hx
+  · simp only [Finset.mem_union, Finsupp.mem_support_iff, not_or, not_not] at hg
+    rw [hg.1, hg.2]
 
 namespace AddMonoidAlgebra
 

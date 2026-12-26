@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Process.HittingTime
+public import TauCeti.Probability.Distributions.Bernoulli.UniqueSuccess
 public import TauCeti.Probability.OptimalStopping.Secretary.RelativeRanks
-import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Algebra.BigOperators.Field
-import TauCeti.Probability.Process.HittingTime.Basic
+import TauCeti.Probability.Independence.Basic
+import TauCeti.Probability.OptimalStopping.Odds.LastSuccess
 
 /-!
 # Threshold rules for the secretary problem
@@ -20,8 +21,9 @@ candidate `n - 1` if there is none. It is the hitting time `TauCeti.thresholdRul
 set `{0}` by the relative ranks between the times `r - 1` and `n - 1`, and so a stopping time of the
 rank filtration.
 
-When the candidates arrive in a uniformly random order (`TauCeti.IsRelativeRanks`) and
-`1 ≤ r ≤ n`, the threshold rule selects the best candidate with probability
+For measurable relative ranks satisfying `TauCeti.IsRelativeRanks`, the extreme thresholds
+`1` and `n` take the first and last candidates almost surely when `n ≥ 1`. For `1 ≤ r ≤ n`,
+the threshold rule selects the best candidate with probability
 `TauCeti.thresholdWinProb n r`, which is `1 / n` for `r = 1` and
 `(r - 1) / n * ∑_{k = r}^{n} 1 / (k - 1)` otherwise. The forced stop at the last candidate does not
 change this probability: when it happens, the last candidate is not relatively best, and so not
@@ -40,16 +42,26 @@ probability; in particular `p (n + 1) = 0`.
 
 ## Main results
 
+* `TauCeti.IsRelativeRanks.ae_thresholdRule_one_eq_zero` gives the stopping time at threshold
+  one when the first record event is null-measurable.
+* `TauCeti.thresholdRule_of_le` gives the stopping time at every threshold `r ≥ n`, and
+  `TauCeti.thresholdWinProb_self` the winning probability at threshold `n`.
 * `TauCeti.isStoppingTime_thresholdRule`: a threshold rule is a stopping time of the rank
   filtration.
 * `TauCeti.integral_stoppedValue_thresholdRule`: for relative ranks of `n` candidates in uniformly
   random order and `1 ≤ r ≤ n`, the threshold rule with threshold `r` selects the best candidate
-  with probability `TauCeti.thresholdWinProb n r`.
+  with probability `TauCeti.thresholdWinProb n r`. It needs the record events at indices
+  `r - 1 ≤ i < n` to be null-measurable.
+* `TauCeti.thresholdWinProb_add_one_eq_oneSuccessProb` expresses the winning probability
+  after skipping `k < n` candidates as the probability of exactly one subsequent record.
+* `TauCeti.thresholdWinProb_of_lt` gives zero for the formula when `n < r`.
 * `TauCeti.thresholdWinProb_add_one_sub`: the increments of `TauCeti.thresholdWinProb n`.
 
 ## References
 
 * T. S. Ferguson, *Optimal Stopping and Applications*, Chapter 2, §2.1, equation (3), p. 2.3.
+* F. T. Bruss, *Sum the odds to one and stop*, Ann. Probab. 28 (2000), 1384–1391,
+  Theorem 1, for the odds factorization.
 -/
 
 public section
@@ -89,49 +101,30 @@ theorem le_thresholdRule (hrn : r ≤ n) (ω : Ω) :
   rw [thresholdRule_apply, Nat.cast_le]
   exact Function.start_le_hittingBtwn (by omega)
 
+/-- With threshold `r ≥ n` the rule always stops at `n - 1`, the last candidate when `n ≥ 1`. -/
+theorem thresholdRule_of_le (h : n ≤ r) (ω : Ω) : thresholdRule n r R ω = (n - 1 : ℕ) := by
+  rw [thresholdRule_apply, Function.hittingBtwn_of_le (Nat.sub_le_sub_right h 1)]
+
+/-- With threshold `n` the rule always stops at `n - 1`, the last candidate when `n ≥ 1`. -/
+@[simp]
+theorem thresholdRule_self (ω : Ω) : thresholdRule n n R ω = (n - 1 : ℕ) :=
+  thresholdRule_of_le le_rfl ω
+
+/-- Under the relative rank law, threshold one stops at time zero almost surely when the
+first record event is null-measurable. At horizon zero the rule returns zero by convention. -/
+theorem IsRelativeRanks.ae_thresholdRule_one_eq_zero (h : IsRelativeRanks μ n R)
+    (hm : NullMeasurableSet {ω | R 0 ω = 0} μ) : ∀ᵐ ω ∂μ, thresholdRule n 1 R ω = 0 := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · exact Filter.Eventually.of_forall fun ω ↦ by simpa using thresholdRule_of_le zero_le_one ω
+  filter_upwards [h.ae_rank_zero_eq_zero hn hm] with ω hω
+  rw [thresholdRule_apply, Nat.sub_self, Function.hittingBtwn_eq_start (Nat.zero_le _)
+    (Set.mem_singleton_iff.mpr hω), Nat.cast_zero]
+
 /-- A threshold rule is a stopping time of the rank filtration. -/
 theorem isStoppingTime_thresholdRule (hR : ∀ i, Measurable (R i)) :
     IsStoppingTime (rankFiltration R hR) (thresholdRule n r R) :=
   Adapted.isStoppingTime_hittingBtwn (fun _ ↦ measurable_rankFiltration hR le_rfl)
     (measurableSet_singleton 0)
-
-/-- The threshold rule stops at a relatively best candidate `i ∈ [r - 1, n - 1]` exactly when
-no candidate in `[r - 1, i)` is relatively best. -/
-private theorem setOf_thresholdRule_eq_and_eq_zero {i : ℕ} (hri : r - 1 ≤ i) (hin : i < n) :
-    {ω | thresholdRule n r R ω = i ∧ R i ω = 0} =
-      ⋂ j ∈ Finset.Icc (r - 1) i, R j ⁻¹' (if j < i then {0}ᶜ else {0}) := by
-  ext ω
-  simp only [thresholdRule_apply, Nat.cast_inj, Set.mem_ofPred_eq, Set.mem_iInter,
-    Finset.mem_Icc, Set.mem_preimage]
-  constructor
-  · rintro ⟨hτ, hRi⟩ j ⟨hrj, hji⟩
-    rcases hji.lt_or_eq with hji | rfl
-    · rw [ite_eq_left hji]
-      exact (hittingBtwn_eq_iff_of_mem hri (by omega) hRi).1 hτ j hrj hji
-    · simpa using hRi
-  · intro h
-    have hRi : R i ω = 0 := by simpa using h i ⟨hri, le_rfl⟩
-    refine ⟨(hittingBtwn_eq_iff_of_mem hri (by omega) hRi).2 fun j hrj hji ↦ ?_, hRi⟩
-    simpa [hji] using h j ⟨hrj, hji.le⟩
-
-/-- The probability that the threshold rule stops at the relatively best candidate
-`i ∈ [r - 1, n - 1]` is `(∏_{j = r - 1}^{i - 1} j / (j + 1)) / (i + 1)`. -/
-private theorem measureReal_thresholdRule_eq_and_eq_zero (hR : ∀ j, Measurable (R j))
-    (h : IsRelativeRanks μ n R) {i : ℕ} (hri : r - 1 ≤ i) (hin : i < n) :
-    μ.real {ω | thresholdRule n r R ω = i ∧ R i ω = 0} =
-      (∏ j ∈ Finset.Ico (r - 1) i, (j : ℝ) / (j + 1)) * ((i : ℝ) + 1)⁻¹ := by
-  rw [setOf_thresholdRule_eq_and_eq_zero hri hin, measureReal_def,
-    h.measure_inter_preimage_eq_mul fun j hj ↦ (Finset.mem_Icc.1 hj).2.trans_lt hin,
-    ENNReal.toReal_prod, ← Finset.Ico_add_one_right_eq_Icc, Finset.prod_Ico_succ_top hri,
-    ite_eq_right (lt_irrefl i)]
-  congr 1
-  · refine Finset.prod_congr rfl fun j hj ↦ ?_
-    have hji := (Finset.mem_Ico.1 hj).2
-    rw [ite_eq_left hji]
-    simp only [← measureReal_def, Set.preimage, Set.mem_compl_singleton_iff]
-    exact h.measureReal_rank_ne_zero hR (hji.trans hin)
-  · simp only [← measureReal_def, Set.preimage, Set.mem_singleton_iff]
-    exact h.measureReal_rank_eq hin (Nat.zero_le i)
 
 /-- The threshold rule with threshold `1` wins with probability `1 / n`. -/
 @[simp]
@@ -152,6 +145,45 @@ theorem thresholdWinProb_eq_sum_Ico (hr : 2 ≤ r) :
   push_cast
   simp
 
+/-- The threshold formula vanishes beyond the last admissible threshold. -/
+@[simp]
+theorem thresholdWinProb_of_lt (h : n < r) : thresholdWinProb n r = 0 := by
+  rcases eq_or_ne r 1 with rfl | hr
+  · simp [Nat.lt_one_iff.mp h]
+  simp [thresholdWinProb_of_ne_one hr, Finset.Icc_eq_empty_of_lt h]
+
+/-- For `k < n`, the winning probability after skipping `k` candidates equals the probability
+of exactly one success in independent trials `k, …, n - 1` with success probabilities
+`1 / (j + 1)`. For `n ≤ k` both formulas give zero. -/
+theorem thresholdWinProb_add_one_eq_oneSuccessProb (n k : ℕ) :
+    thresholdWinProb n (k + 1) = oneSuccessProb (fun j ↦ ((j : ℝ) + 1)⁻¹) k n := by
+  rcases le_or_gt n k with hnk | hkn
+  · rw [thresholdWinProb_of_lt (Nat.lt_succ_of_le hnk), oneSuccessProb_of_le hnk]
+  have hfail (j : ℕ) : 1 - ((j : ℝ) + 1)⁻¹ = j / (j + 1) := by
+    rw [← one_div, one_sub_div (Nat.cast_add_one_ne_zero j), add_sub_cancel_right]
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · -- The first candidate is a certain record.
+    rw [oneSuccessProb_of_lt hkn]
+    simp [hfail, Finset.prod_Ico_div_add_one hkn hkn.ne']
+  rw [thresholdWinProb_eq_sum_Ico (by omega), Nat.add_sub_cancel, Nat.cast_add_one,
+    add_sub_cancel_right]
+  have hp (j : ℕ) (hj : j ∈ Finset.Ico k n) : ((j : ℝ) + 1)⁻¹ ≠ 1 := by
+    simpa using (hk.trans_le (Finset.mem_Ico.mp hj).1).ne'
+  rw [oneSuccessProb_eq_prod_mul_sum_div hp]
+  simp only [hfail, Finset.prod_Ico_div_add_one hkn.le (hk.trans hkn).ne']
+  refine congrArg (_ * ·) (Finset.sum_congr rfl fun j _ ↦ ?_)
+  rw [← one_div, ← one_div, div_div_div_cancel_right₀ (Nat.cast_add_one_ne_zero j)]
+
+/-- Waiting for the last candidate wins with probability `1 / n` for `n ≥ 1`.
+At `n = 0` both sides of the formula vanish. -/
+@[simp]
+theorem thresholdWinProb_self : thresholdWinProb n n = 1 / n := by
+  cases n with
+  | zero => simp [thresholdWinProb_of_ne_one]
+  | succ k =>
+    rw [thresholdWinProb_add_one_eq_oneSuccessProb, oneSuccessProb_self_add_one,
+      Nat.cast_add_one, one_div]
+
 /-- **The increments of the winning probability.** For `1 ≤ r ≤ n`,
 `thresholdWinProb n (r + 1) - thresholdWinProb n r = (∑_{k = r + 1}^{n} 1 / (k - 1) - 1) / n`.
 For `r < n` this is the change in the winning probability when the threshold is raised from `r` to
@@ -170,62 +202,33 @@ theorem thresholdWinProb_add_one_sub (hr : 1 ≤ r) (hrn : r ≤ n) :
   field_simp
   ring
 
-/-- The expected adapted reward of the threshold rule with threshold `r ≤ n` is
-`1 / n * ∑_{i = r - 1}^{n - 1} ∏_{j = r - 1}^{i - 1} j / (j + 1)`: the rule stops at the
-relatively best candidate `i ∈ [r - 1, n - 1]` with probability
-`(∏_{j = r - 1}^{i - 1} j / (j + 1)) / (i + 1)`, and the adapted reward there is `(i + 1) / n`. -/
-private theorem integral_stoppedValue_secretaryAdaptedReward_thresholdRule
-    (hR : ∀ i, Measurable (R i)) (h : IsRelativeRanks μ n R) (hr : 1 ≤ r) (hrn : r ≤ n) :
-    ∫ ω, stoppedValue (secretaryAdaptedReward n R) (thresholdRule n r R) ω ∂μ =
-      1 / n * ∑ i ∈ Finset.Ico (r - 1) n, ∏ j ∈ Finset.Ico (r - 1) i, (j : ℝ) / (j + 1) := by
-  have := h.isProbabilityMeasure
-  -- The rule stops at a time in `[r - 1, n - 1]`, and the adapted reward at `i` is `(i + 1) / n`
-  -- on the event that candidate `i` is relatively best.
-  have hsv : stoppedValue (secretaryAdaptedReward n R) (thresholdRule n r R) =
-      ∑ i ∈ Finset.Ico (r - 1) n,
-        {ω | thresholdRule n r R ω = i ∧ R i ω = 0}.indicator fun _ ↦ ((i : ℝ) + 1) / n := by
-    rw [stoppedValue_eq_of_mem_finset fun ω ↦ ⟨Function.hittingBtwn (R · ω) {0} (r - 1) (n - 1),
-      Finset.mem_Ico.2 ⟨Function.start_le_hittingBtwn (by omega),
-        (Function.hittingBtwn_le _ _ _ _).trans_lt (show n - 1 < n by omega)⟩,
-      (thresholdRule_apply ω).symm⟩]
-    refine Finset.sum_congr rfl fun i hi ↦ ?_
-    ext ω
-    simp [Set.indicator_apply, secretaryAdaptedReward_def, (Finset.mem_Ico.1 hi).2, ite_and]
-  have hmeas : ∀ i ∈ Finset.Ico (r - 1) n,
-      MeasurableSet {ω | thresholdRule n r R ω = i ∧ R i ω = 0} := fun i hi ↦ by
-    rw [setOf_thresholdRule_eq_and_eq_zero (Finset.mem_Ico.1 hi).1 (Finset.mem_Ico.1 hi).2]
-    exact Finset.measurableSet_biInter _ fun j _ ↦ hR j MeasurableSet.of_discrete
-  rw [hsv]
-  simp only [Finset.sum_apply]
-  rw [integral_finsetSum _ fun i hi ↦ (integrable_const _).indicator (hmeas i hi), Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  obtain ⟨hri, hin⟩ := Finset.mem_Ico.1 hi
-  rw [integral_indicator_const _ (hmeas i hi), smul_eq_mul,
-    measureReal_thresholdRule_eq_and_eq_zero hR h hri hin]
-  field_simp
-
 /-- **The winning probability of a threshold rule.** For relative ranks of `n` candidates in
 uniformly random order and a threshold `1 ≤ r ≤ n`, the threshold rule with threshold `r` selects
-the best candidate with probability `TauCeti.thresholdWinProb n r`.
+the best candidate with probability `TauCeti.thresholdWinProb n r`. Only the record events that
+the rule may inspect need to be null-measurable. Both bounds on `r` matter even for measurable
+ranks, since the formula gives zero at `(n, r) = (2, 0)` and `(1, 2)` while the rule wins with
+probability `1 / 2` and `1`, respectively.
 
 See Ferguson, *Optimal Stopping and Applications*, §2.1, equation (3). -/
-theorem integral_stoppedValue_thresholdRule (hR : ∀ i, Measurable (R i))
+theorem integral_stoppedValue_thresholdRule
+    (hR : ∀ i ∈ Finset.Ico (r - 1) n, NullMeasurableSet {ω | R i ω = 0} μ)
     (h : IsRelativeRanks μ n R) (hr : 1 ≤ r) (hrn : r ≤ n) :
     ∫ ω, stoppedValue (secretaryReward n R) (thresholdRule n r R) ω ∂μ = thresholdWinProb n r := by
-  rw [integral_stoppedValue_secretaryReward hR h (isStoppingTime_thresholdRule hR)
-    thresholdRule_le, integral_stoppedValue_secretaryAdaptedReward_thresholdRule hR h hr hrn]
-  rcases hr.eq_or_lt with rfl | hr
-  · -- With threshold `1`, the rule stops at candidate `0`, who is always relatively best.
-    rw [thresholdWinProb_one, Finset.sum_eq_single_of_mem 0 (Finset.mem_Ico.2 (by omega))
-      fun i _ hi ↦ Finset.prod_eq_zero (i := 0) (Finset.mem_Ico.2 (by omega)) (by simp)]
-    simp
-  · -- With threshold `r ≥ 2`, the product telescopes to `(r - 1) / i`.
-    have htele : ∀ i ∈ Finset.Ico (r - 1) n,
-        ∏ j ∈ Finset.Ico (r - 1) i, (j : ℝ) / (j + 1) = ((r - 1 : ℕ) : ℝ) / i := fun i hi ↦
-      Finset.prod_Ico_div_add_one (Finset.mem_Ico.1 hi).1 (by grind)
-    rw [thresholdWinProb_eq_sum_Ico hr, Finset.sum_congr rfl htele, Nat.cast_sub hr.le,
-      Nat.cast_one]
-    simp only [div_eq_mul_inv, ← Finset.mul_sum]
-    ring
+  -- Restrict the independent ranks to the trials inspected by the rule.
+  let f : Finset.Ico (r - 1) n → Fin n := fun j ↦ ⟨j, (Finset.mem_Ico.mp j.prop).2⟩
+  have hf : Function.Injective f := fun _ _ he ↦ Subtype.ext (congrArg Fin.val he)
+  have hindep := (h.iIndepFun_rank.precomp hf).iIndepSet_preimage
+    (s := fun _ ↦ {0}) (fun _ ↦ measurableSet_singleton 0)
+  -- The rule wins exactly when one of these trials is a record.
+  have hprob := thresholdWinProb_add_one_eq_oneSuccessProb n (r - 1)
+  rw [Nat.sub_add_cancel hr] at hprob
+  rw [hprob, funext (secretaryReward_def n R), funext (thresholdRule_apply (R := R) (n := n))]
+  -- Membership in the success set {0} reduces to the record condition R j ω = 0.
+  have hhit (p : ℕ → ℝ) := integral_stoppedValue_lastSuccessReward_hittingBtwn
+    (μ := μ) (n := n) (k := r - 1) (X := R) (S := {0}) (p := p)
+  simp only [Set.mem_singleton_iff] at hhit
+  refine hhit _ ?_ hR ?_ (by omega)
+  · simpa only [f, Set.preimage_singleton] using hindep
+  · exact fun j hj ↦ (h.measureReal_rank_eq (Finset.mem_Ico.mp hj).2 (Nat.zero_le j)).symm
 
 end TauCeti

@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Condensed.Light.Module
 public import Mathlib.Condensed.Light.TopComparison
-public import Mathlib.Topology.Algebra.Module.Basic
-public import Mathlib.Topology.ContinuousMap.Algebra
+public import TauCeti.Condensed.TopComparison
 public import TauCeti.Topology.Category.LightProfinite.Cartesian
 
 /-!
@@ -18,7 +17,8 @@ A topological module `E` over a ring `R` defines a light condensed `R`-module wh
 light profinite set `S` are the continuous maps `S → E`, with pointwise operations, and whose
 restriction maps are precomposition. Its underlying light condensed set is Mathlib's
 `TopCat.toLightCondSet`, which supplies the sheaf condition. This is how topological groups such as
-the real line enter the theory of light solid modules.
+the real line enter the theory of light solid modules. The construction is the case of light
+profinite sets of `TauCeti.moduleSheafCompHausLike`.
 -/
 
 public section
@@ -32,27 +32,16 @@ namespace TauCeti
 variable (R : Type u) [Ring R] (E : Type u) [AddCommGroup E] [Module R E] [TopologicalSpace E]
   [IsTopologicalAddGroup E] [ContinuousConstSMul R E]
 
-/-- The presheaf of continuous maps into a topological module, with pointwise operations. -/
-private noncomputable def continuousMapPresheaf : LightProfinite.{u}ᵒᵖ ⥤ ModuleCat.{u} R where
-  obj S := ModuleCat.of R C(S.unop, E)
-  map f := ModuleCat.ofHom
-    { toFun := fun φ ↦ φ.comp f.unop.hom.hom
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
-
 /-- The light condensed module of a topological module `E`: its sections on a light profinite set
 `S` are the continuous maps `S → E`. -/
-noncomputable def lightCondModOfTop : LightCondMod.{u} R where
-  obj := continuousMapPresheaf R E
-  property := by
-    apply Presheaf.isSheaf_coherent_of_hasPullbacks_of_comp (s := forget (ModuleCat R))
-    -- After forgetting the module structure this is the light condensed set of `E`.
-    exact (TopCat.of E).toLightCondSet.property
+noncomputable def lightCondModOfTop : LightCondMod.{u} R :=
+  moduleSheafCompHausLike.{u, u} _ R E fun _ _ _ ↦
+    (LightProfinite.effectiveEpi_iff_surjective _).mp
 
 /-- Sections of `lightCondModOfTop R E`, presented as continuous maps. -/
 noncomputable def lightCondModOfTopSectionsEquiv (S : LightProfinite.{u}) :
     (lightCondModOfTop R E).obj.obj (op S) ≃ₗ[R] C(S, E) :=
-  LinearEquiv.refl R _
+  moduleSheafCompHausLikeSectionsEquiv.{u, u} _ R E _ S
 
 variable {R E}
 
@@ -61,8 +50,8 @@ variable {R E}
 lemma lightCondModOfTopSectionsEquiv_map_apply {S T : LightProfinite.{u}} (f : S ⟶ T)
     (φ : (lightCondModOfTop R E).obj.obj (op T)) (x : S) :
     lightCondModOfTopSectionsEquiv R E S ((lightCondModOfTop R E).obj.map f.op φ) x =
-      lightCondModOfTopSectionsEquiv R E T φ (f x) := by
-  rfl
+      lightCondModOfTopSectionsEquiv R E T φ (f x) :=
+  moduleSheafCompHausLikeSectionsEquiv_map_apply.{u, u} _ R E _ f φ x
 
 /-- Sections of `lightCondModOfTop R E` on a triple product agree if they agree at every point. -/
 lemma lightCondModOfTop_sections_ext₃ {A B C : LightProfinite.{u}}
