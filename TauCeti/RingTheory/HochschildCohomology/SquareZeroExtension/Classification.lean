@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.IsomorphismClasses
+public import TauCeti.Algebra.TrivSqZeroExt.Basic
+public import TauCeti.RingTheory.Extension.AlgExtensionHom
 public import TauCeti.RingTheory.HochschildCohomology.SquareZeroExtension.Twisted
 import Mathlib.Tactic.Abel
-import TauCeti.Algebra.Exact.ShortFive
 import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 
 /-!
@@ -36,7 +37,7 @@ condition on a linear section. The two are compared in
 ## Main definitions
 
 * `TauCeti.LinearlySplitSqZeroExt R A M`: the linearly split square-zero extensions of `A` by `M`,
-  with their morphisms `TauCeti.LinearlySplitSqZeroExt.Hom` and the groupoid structure.
+  with the groupoid structure whose morphisms are given by `TauCeti.AlgExtensionHom`.
 * `TauCeti.LinearlySplitSqZeroExt.sectionCocycle`: the `2`-cocycle of a linear section.
 * `TauCeti.LinearlySplitSqZeroExt.twistedEquiv`: the isomorphism from the extension twisted by the
   cocycle of a section.
@@ -122,93 +123,18 @@ theorem π_surjective : Function.Surjective E.π :=
 
 /-! ### Morphisms -/
 
-/-- A morphism of linearly split square-zero extensions of `A` by `M`: an `R`-algebra homomorphism
-compatible with the projections to `A` and the inclusions of `M`. Every morphism is bijective
-(`TauCeti.LinearlySplitSqZeroExt.Hom.bijective`). -/
-structure Hom (E F : LinearlySplitSqZeroExt.{w} R A M) where
-  /-- The underlying `R`-algebra homomorphism. -/
-  toAlgHom : E.Carrier →ₐ[R] F.Carrier
-  π_toAlgHom (x : E.Carrier) : F.π (toAlgHom x) = E.π x
-  toAlgHom_ι (m : M) : toAlgHom (E.ι m) = F.ι m
-
-attribute [simp] Hom.π_toAlgHom Hom.toAlgHom_ι
-
-namespace Hom
+/-- The groupoid of linearly split square-zero extensions of `A` by `M`. The morphisms are the
+`R`-algebra homomorphisms compatible with the projections to `A` and the inclusions of `M`
+(`TauCeti.AlgExtensionHom`), and every morphism is an isomorphism by
+`TauCeti.AlgExtensionHom.bijective`. -/
+instance extensionCategory : Groupoid (LinearlySplitSqZeroExt.{w} R A M) :=
+  AlgExtensionHom.groupoid ι π ι_injective exact π_surjective
 
 variable {E} {F : LinearlySplitSqZeroExt.{w} R A M}
 
-theorem toAlgHom_injective :
-    Function.Injective (toAlgHom : Hom E F → E.Carrier →ₐ[R] F.Carrier) := by
-  rintro ⟨f, _, _⟩ ⟨g, _, _⟩ rfl
-  rfl
-
-/-- The five lemma for square-zero extensions: a morphism of extensions of `A` by `M` is
-bijective. -/
-theorem bijective (f : Hom E F) : Function.Bijective f.toAlgHom :=
-  AddMonoidHom.bijective_of_bijective_of_bijective_of_shortExact
-    (f₁ := E.ι.toAddMonoidHom) (f₂ := E.π.toAddMonoidHom)
-    (g₁ := F.ι.toAddMonoidHom) (g₂ := F.π.toAddMonoidHom)
-    (i₁ := .id M) (i₂ := f.toAlgHom.toAddMonoidHom) (i₃ := .id A)
-    (by ext; simp) (by ext; simp) E.exact E.π_surjective F.exact F.ι_injective
-    Function.bijective_id Function.bijective_id
-
-/-- The `R`-algebra isomorphism underlying a morphism of extensions. -/
-def toAlgEquiv (f : Hom E F) : E.Carrier ≃ₐ[R] F.Carrier :=
-  AlgEquiv.ofBijective f.toAlgHom f.bijective
-
-@[simp]
-theorem toAlgEquiv_apply (f : Hom E F) (x : E.Carrier) : f.toAlgEquiv x = f.toAlgHom x :=
-  (rfl)
-
-@[simp]
-theorem toAlgHom_toAlgEquiv_symm_apply (f : Hom E F) (y : F.Carrier) :
-    f.toAlgHom (f.toAlgEquiv.symm y) = y :=
-  f.toAlgEquiv.apply_symm_apply y
-
-@[simp]
-theorem toAlgEquiv_symm_toAlgHom_apply (f : Hom E F) (x : E.Carrier) :
-    f.toAlgEquiv.symm (f.toAlgHom x) = x :=
-  f.toAlgEquiv.symm_apply_apply x
-
-end Hom
-
-/-- The groupoid of linearly split square-zero extensions of `A` by `M`: every morphism of
-extensions is an isomorphism by `TauCeti.LinearlySplitSqZeroExt.Hom.bijective`. -/
-instance extensionCategory : Groupoid (LinearlySplitSqZeroExt.{w} R A M) where
-  Hom := Hom
-  id E := ⟨AlgHom.id R E.Carrier, fun _ ↦ rfl, fun _ ↦ rfl⟩
-  comp f g := ⟨g.toAlgHom.comp f.toAlgHom, by simp, by simp⟩
-  inv f :=
-    { toAlgHom := f.toAlgEquiv.symm
-      π_toAlgHom y := by simpa using (f.π_toAlgHom (f.toAlgEquiv.symm y)).symm
-      toAlgHom_ι m := by simp [AlgEquiv.symm_apply_eq] }
-  inv_comp f := Hom.toAlgHom_injective <| AlgHom.ext fun y ↦ by simp
-  comp_inv f := Hom.toAlgHom_injective <| AlgHom.ext fun x ↦ by simp
-
-variable {E} {F G : LinearlySplitSqZeroExt.{w} R A M}
-
 @[ext]
 theorem hom_ext {f g : E ⟶ F} (h : ∀ x, f.toAlgHom x = g.toAlgHom x) : f = g :=
-  Hom.toAlgHom_injective (AlgHom.ext h)
-
-@[simp]
-theorem id_toAlgHom : Hom.toAlgHom (𝟙 E) = AlgHom.id R E.Carrier :=
-  (rfl)
-
-@[simp]
-theorem comp_toAlgHom (f : E ⟶ F) (g : F ⟶ G) :
-    (f ≫ g).toAlgHom = g.toAlgHom.comp f.toAlgHom :=
-  (rfl)
-
-@[simp]
-theorem inv_toAlgHom_apply (f : E ⟶ F) (x : E.Carrier) :
-    (inv f).toAlgHom (f.toAlgHom x) = x :=
-  congr($(IsIso.hom_inv_id f).toAlgHom x)
-
-@[simp]
-theorem toAlgHom_inv_apply (f : E ⟶ F) (y : F.Carrier) :
-    f.toAlgHom ((inv f).toAlgHom y) = y :=
-  congr($(IsIso.inv_hom_id f).toAlgHom y)
+  AlgExtensionHom.ext (AlgHom.ext h)
 
 /-! ### The cocycle of a linear section -/
 
@@ -360,8 +286,7 @@ variable (R A M) in
   π := TrivSqZeroExt.fstHom R A M
   ι := (TrivSqZeroExt.inrHom A M).restrictScalars R
   ι_injective := TrivSqZeroExt.inr_injective
-  exact x := ⟨fun h ↦ ⟨x.snd, TrivSqZeroExt.ext (by simpa using h.symm) rfl⟩, by
-    rintro ⟨m, rfl⟩; simp⟩
+  exact := TrivSqZeroExt.exact_inr_fst A M
   mul_ι x m := by ext <;> simp
   ι_mul m x := by ext <;> simp
   exists_linear_section :=
