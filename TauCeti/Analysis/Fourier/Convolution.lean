@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Fourier.Convolution
 
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
 # The inverse Fourier transform of a convolution
@@ -96,6 +97,16 @@ theorem convolution_fourierInv_eq (B : E →L[ℂ] F →L[ℂ] G) (hu : Integrab
         ((hu.comp_sub_right (-x)).integral_bilin_fourier_eq hv B).symm
     _ = 𝓕⁻ (fun ξ ↦ B (𝓕 u ξ) (v ξ)) x := by
         simp only [fourierInv_eq, ← htr, Circle.smul_def, map_smul, smul_apply]
+
+/-- For an integrable complex kernel `k` and `r > 0`, multiplying frequency data by
+`ξ ↦ 𝓕 k (r • ξ)` convolves the inverse transform with the `L¹`-normalized dilation of `k`. -/
+theorem _root_.MeasureTheory.Integrable.fourierInv_smul_fourier_comp_smul_eq_convolution
+    {k : V → ℂ} (hk : Integrable k) (hv : Integrable v) {r : ℝ} (hr : 0 < r) :
+    𝓕⁻ (fun ξ ↦ 𝓕 k (r • ξ) • v ξ) =
+      (fun y ↦ (r ^ Module.finrank ℝ V)⁻¹ • k (r⁻¹ • y)) ⋆[lsmul ℂ ℂ] 𝓕⁻ v := by
+  funext x
+  rw [convolution_fourierInv_eq (lsmul ℂ ℂ) (hk.inv_pow_finrank_smul_comp_inv_smul r) hv x]
+  simp only [lsmul_apply, TauCeti.fourier_inv_pow_finrank_smul_comp_inv_smul k hr]
 
 end Bilinear
 

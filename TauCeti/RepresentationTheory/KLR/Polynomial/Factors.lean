@@ -18,7 +18,7 @@ import Mathlib.Tactic.Ring
 This module imports single-factor monicity and regularity from
 `TauCeti.RepresentationTheory.KLR.Parameters.Specialization` and proves regularity of
 `rename ![a, b] (Q i j)` for distinct colours and strand variables over every commutative
-coefficient ring. It also proves regularity of the ordered crossing factors below.
+coefficient ring. Regularity passes to any crossing factor in a factorization of `Q`.
 
 Ordering the colours gives factors `crossingFactor i j`, equal to `Q i j` when `i < j`
 and to one when `j < i`, with value zero on the diagonal. They are the coefficients of the
@@ -67,6 +67,15 @@ theorem isRegular_rename_Q {σ : Type*} {i j : I} (h : i ≠ j) {a b : σ} (hab 
   apply hreg.left
   simpa only [map_mul, heQ] using congrArg e huv
 
+/-- Each crossing factor of `Q i j` is regular after substituting distinct strand variables. -/
+theorem isRegular_rename_of_mul_rename_swap_eq_Q {σ : Type*} {i j : I}
+    {F : I → I → MvPolynomial (Fin 2) k}
+    (hF : F i j * rename (Equiv.swap 0 1) (F j i) = P.Q i j)
+    (h : i ≠ j) {a b : σ} (hab : a ≠ b) : IsRegular (rename ![a, b] (F i j)) := by
+  have hQ := P.isRegular_rename_Q h hab
+  rw [← hF, map_mul] at hQ
+  exact hQ.of_mul_left
+
 section Ordered
 
 variable [LinearOrder I]
@@ -100,10 +109,8 @@ theorem crossingFactor_mul_rename_swap (i j : I) :
 
 /-- The factors at distinct strand variables are non-zero-divisors. -/
 theorem isRegular_rename_crossingFactor {σ : Type*} {i j : I} (h : i ≠ j)
-    {a b : σ} (hab : a ≠ b) : IsRegular (rename ![a, b] (P.crossingFactor i j)) := by
-  rcases lt_or_gt_of_ne h with hij | hji
-  · simpa [hij] using P.isRegular_rename_Q h hab
-  · simpa [hji] using (isRegular_one : IsRegular (1 : MvPolynomial σ k))
+    {a b : σ} (hab : a ≠ b) : IsRegular (rename ![a, b] (P.crossingFactor i j)) :=
+  P.isRegular_rename_of_mul_rename_swap_eq_Q (P.crossingFactor_mul_rename_swap i j) h hab
 
 /-- Ordered crossing factors commute with change of coefficient ring. -/
 @[simp]

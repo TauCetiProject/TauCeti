@@ -12,7 +12,11 @@ public import Mathlib.Data.Fintype.Powerset
 public import Mathlib.Data.Finset.Max
 
 /-!
-# Finite atom decompositions in a complemented modular lattice
+# Coatoms in covering sets and finite atom decompositions
+
+In a coatomic order, a set that does not contain `⊤` has an element above each `x ≠ ⊤` exactly when
+it contains every coatom. The crosscut theorem (`IncidenceAlgebra.mu_top_eq_sum_crosscut`)
+expresses a Möbius value through the meets of the subsets of such a set.
 
 In a bounded modular lattice that is complemented and satisfies the descending chain condition,
 every element is the supremum of a finite independent family of atoms: split off an atom `a` of
@@ -27,6 +31,9 @@ arbitrary suprema — lattices of subobjects closed under finite meets and joins
 
 ## Main declarations
 
+* `TauCeti.forall_ne_top_exists_le_iff_coatoms_subset`: if `⊤ ∉ X`, then every `x ≠ ⊤` lies below
+  an element of `X` if and only if `X` contains every coatom.
+  `TauCeti.forall_ne_bot_exists_le_iff_atoms_subset` is the dual statement about atoms.
 * `TauCeti.exists_finset_isAtom_sup_eq`: in a complemented modular lattice satisfying the
   descending chain condition, every element is the supremum of a finite independent family of
   atoms.
@@ -34,11 +41,33 @@ arbitrary suprema — lattices of subobjects closed under finite meets and joins
   element has a complement that is the supremum of a subfamily.
 * `TauCeti.exists_subset_supIndep_sup_eq_of_isAtom`: in a modular lattice, a finite family of atoms
   has an independent subfamily with the same supremum.
+
+## References
+
+* R. P. Stanley, *Enumerative Combinatorics, Volume 1*, 2nd ed., §3.9 (crosscuts and coatoms).
+* C. Defant, AxiomMath, *EnumerativeCombinatorics*,
+  `EnumerativeCombinatorics/IncidenceAlgebra/MoebiusAlgebra.lean`, commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, Apache-2.0,
+  <https://github.com/AxiomMath/EnumerativeCombinatorics>:
+  `forall_ne_top_exists_le_iff_coatoms_subset` is adapted from its `crosscut_iff_coatoms_subset`.
 -/
 
 public section
 
 namespace TauCeti
+
+/-- In a coatomic order, let `X` be a set that does not contain `⊤`. Every `x ≠ ⊤` lies below an
+element of `X` if and only if `X` contains every coatom. -/
+@[to_dual /-- In an atomic order, let `X` be a set that does not contain `⊥`. Every `x ≠ ⊥` lies
+above an element of `X` if and only if `X` contains every atom. -/]
+theorem forall_ne_top_exists_le_iff_coatoms_subset {α : Type*} [PartialOrder α] [OrderTop α]
+    [IsCoatomic α] {X : Set α} (hX : ⊤ ∉ X) :
+    (∀ x ≠ ⊤, ∃ c ∈ X, x ≤ c) ↔ {c | IsCoatom c} ⊆ X := by
+  refine ⟨fun h c hc => ?_, fun h x hx => ?_⟩
+  · obtain ⟨d, hd, hcd⟩ := h c hc.1
+    exact (hc.le_iff_eq fun hd' => hX (hd' ▸ hd)).1 hcd ▸ hd
+  · obtain ⟨c, hc, hxc⟩ := (eq_top_or_exists_le_coatom x).resolve_left hx
+    exact ⟨c, h hc, hxc⟩
 
 variable {L : Type*} [Lattice L] [BoundedOrder L] [IsModularLattice L] [ComplementedLattice L]
   [WellFoundedLT L]

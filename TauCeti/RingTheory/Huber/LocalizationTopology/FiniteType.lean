@@ -20,10 +20,10 @@ import TauCeti.RingTheory.Huber.TopologicallyFiniteType.WeightedPresentation
 Two presentations of a rational localisation pair `(A⟨T/s⟩, A_U⁺)` as a quotient of a completed
 restricted power-series pair are compared with the plus rings included.
 
-* Over a Tate ring, the evaluation map `A⟨X₁, …, Xₖ⟩ → A⟨T/s⟩`, sending `Xᵢ` to `tᵢ/s`, is a
-  quotient mapping of Huber pairs when the listed fractions cover `T/s` and the numerators
-  together with `s` generate the unit ideal.
-* Over any Huber ring, the evaluation map `A⟨X⟩_{T ∪ {s}} → A⟨T/s⟩` out of the weighted
+* The evaluation map `A⟨X₁, …, Xₖ⟩ → A⟨T/s⟩`, sending `Xᵢ` to `tᵢ/s`, is a quotient mapping of
+  Huber pairs when the listed fractions cover `T/s` and the numerators together with `s` generate
+  the unit ideal.
+* The evaluation map `A⟨X⟩_{T ∪ {s}} → A⟨T/s⟩` out of the weighted
   restricted power series, sending `X` to `1/s`, is a quotient mapping of Huber pairs when
   `T ∪ {s}` generates an open ideal. Hence the structure morphism `(A, A⁺) → (A⟨T/s⟩, A_U⁺)` is
   topologically of finite type (`isTopologicallyFiniteType_toCompletionLocHom`) as a morphism of
@@ -229,13 +229,13 @@ end TauCeti.Huber.PairOfDefinition
 
 namespace TauCeti.Huber.PairOfDefinition
 
-variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsTateRing A]
+variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
   (P : PairOfDefinition A) (U : Pair A) (hP : P.ringOfDefinition ≤ U.plus)
   (T : Finset A) (s : A) (S : Type*) [CommRing S] [Algebra A S]
   [IsLocalization.Away s S] (hden : HasDenominatorPower P T s S)
   {k : ℕ} (t : Fin k → A) (ht : ∀ i, t i ∈ T)
 
-/-- Over a Tate ring, rational evaluation is a quotient mapping of Huber pairs: its target
+/-- Rational evaluation is a quotient mapping of Huber pairs: its target
 plus ring is exactly the integral closure of the image of the completed source plus ring. -/
 theorem isQuotientMapping_rationalEvalPairHom
     (hspan : Ideal.span (insert s (Set.range t)) = ⊤)

@@ -100,7 +100,8 @@ is spherical if and only if the left and right dimensions of every simple object
 theorem sphericalCategory_iff_leftDim_eq_rightDim :
     SphericalCategory C ↔ ∀ (X : C) [Simple X], leftDim X = rightDim X := by
   refine ⟨fun _ X _ ↦ leftDim_eq_rightDim X, fun h ↦ ⟨fun {X} f ↦ ?_⟩⟩
-  obtain ⟨ι, hι, g, hg, hbg, ⟨e⟩⟩ := IsFiniteSemisimpleCategory.exists_biproduct_simples X
+  obtain ⟨ι, hι, g, hg, hbg, ⟨e⟩⟩ := IsSemisimpleObject.iff_exists_biproduct_simples.mp
+    (IsFiniteSemisimpleCategory.isSemisimpleObject X)
   -- Conjugate `f` to an endomorphism of `⨁ g` and compare the traces of its diagonal components,
   -- which are endomorphisms of simple objects.
   rw [← leftTrace_conj e, ← rightTrace_conj e, leftTrace_biproduct, rightTrace_biproduct]

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
 
 /-!
 # Restriction maps of pushforwards of module sheaves
@@ -19,6 +20,8 @@ of `M` from `j⁻¹ T` to the image of `k⁻¹ T`.
 * `Scheme.Modules.restrictFunctorComp_inv_app_comp_restrictFunctor_map_pushforwardRestriction_app`:
   restricted to `W`, the restriction map followed by the counit of `k` is the restriction of the
   counit of `j`.
+* `Scheme.Modules.isZero_restrict_pushforward_of_disjoint`: a pushforward from an open restricts to
+  zero on every disjoint open.
 * `Scheme.Modules.isIso_restrictFunctor_map_pushforwardRestriction_app`: for
   opens `W ≤ V` and `U` of `X` with `U ⊓ V ≤ W`, the restriction map
   `(V.ι)_* M ⟶ (W.ι)_* (M|_W)` becomes an isomorphism after restriction to `U`.
@@ -50,6 +53,13 @@ theorem isZero_restrict_pushforward_of_preimage_le (i : Z ⟶ X) (M : Z.Modules)
   intro V hV
   rw [pushforward_obj_obj]
   exact (isZero_restrict_iff M W).mp hW (i ⁻¹ᵁ V) ((i.preimage_mono hV).trans hUW)
+
+/-- A module pushed forward from an open subscheme restricts to zero on every disjoint open. -/
+theorem isZero_restrict_pushforward_of_disjoint {X : Scheme.{u}} {U V : X.Opens}
+    (h : Disjoint U V) (F : V.toScheme.Modules) :
+    IsZero (((pushforward V.ι).obj F).restrict U.ι) :=
+  (isZero_restrict_iff _ U).2 fun _ hW ↦
+    subsingleton_sections_pushforward_of_disjoint F (h.mono_left hW)
 
 section Restriction
 

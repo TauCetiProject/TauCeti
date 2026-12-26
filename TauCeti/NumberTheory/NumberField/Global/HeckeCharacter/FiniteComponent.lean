@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Conductor
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Shift
-public import TauCeti.NumberTheory.NumberField.Global.Ideles.Congruence
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Congruence.Basic
 
 import TauCeti.Analysis.Normed.Algebra.NoSmallSubgroups
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic

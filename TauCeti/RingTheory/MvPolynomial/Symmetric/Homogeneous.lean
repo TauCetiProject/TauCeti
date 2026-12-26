@@ -29,6 +29,8 @@ any commutative semiring, and the Schur polynomials over a commutative ring.
 
 ## Main results
 
+* `IsLeftRegular.smul_mem_symmetricHomogeneousSubmodule_iff`: a scalar by which multiplication
+  is injective on the coefficients can be cancelled from the membership in this submodule.
 * `Multiset.prod_map_mem_symmetricHomogeneousSubmodule`: a multiset product of symmetric
   homogeneous factors is symmetric and homogeneous of degree the sum of their degrees.
 
@@ -37,7 +39,8 @@ any commutative semiring, and the Schur polynomials over a commutative ring.
 * `MvPolynomial.isHomogeneous_hsymm`: the complete homogeneous symmetric polynomial `hₖ` is
   homogeneous of degree `k`.
 * `TauCeti.esymmPart_mem_symmetricHomogeneousSubmodule`: the product `e_μ` of the elementary
-  symmetric polynomials of the parts of a partition `μ` of `n` is symmetric of degree `n`.
+  symmetric polynomials of the parts of a partition `μ` of `n` is symmetric of degree `n`;
+  `TauCeti.esymmPart_isSymmetric` is the symmetry alone.
 * `MvPolynomial.IsHomogeneous.multiset_prod`, `MvPolynomial.IsHomogeneous.multiset_esymm`: the
   product and the `n`th elementary symmetric function of a multiset of polynomials homogeneous of
   degree `k` are homogeneous of degrees `card * k` and `n * k`.
@@ -73,6 +76,21 @@ conditions defining it. -/
 theorem mem_symmetricHomogeneousSubmodule {p : MvPolynomial σ R} :
     p ∈ symmetricHomogeneousSubmodule σ R n ↔ p.IsSymmetric ∧ p.IsHomogeneous n :=
   Iff.rfl
+
+/-- If multiplication by the scalar `a` is injective on the coefficients, then `a • p` is symmetric
+and homogeneous of degree `n` exactly when `p` is. -/
+theorem _root_.IsLeftRegular.smul_mem_symmetricHomogeneousSubmodule_iff {a : R}
+    (ha : IsLeftRegular a) {p : MvPolynomial σ R} :
+    a • p ∈ symmetricHomogeneousSubmodule σ R n ↔ p ∈ symmetricHomogeneousSubmodule σ R n := by
+  refine ⟨fun h ↦ ?_, Submodule.smul_mem _ a⟩
+  rw [mem_symmetricHomogeneousSubmodule] at h ⊢
+  refine ⟨fun e ↦ ?_, fun d hd ↦ h.2 ?_⟩
+  · ext d
+    have h' := congrArg (fun q ↦ q.coeff d) (h.1 e)
+    simp only [map_smul, AddMonoidAlgebra.coeff_smul_apply] at h'
+    exact ha.isSMulRegular h'
+  · rw [AddMonoidAlgebra.coeff_smul_apply]
+    exact fun h0 ↦ hd (ha.isSMulRegular (h0.trans (smul_zero a).symm))
 
 /-- A multiset product of symmetric polynomials, the factor indexed by `i` homogeneous of degree
 `d i`, is symmetric and homogeneous of degree the sum of the degrees. -/
@@ -176,5 +194,10 @@ theorem esymmPart_mem_symmetricHomogeneousSubmodule {σ R : Type*} [Fintype σ] 
     μ.parts.prod_map_mem_symmetricHomogeneousSubmodule id (MvPolynomial.esymm σ R)
       fun k _ => mem_symmetricHomogeneousSubmodule.mpr
         ⟨MvPolynomial.esymm_isSymmetric σ R k, MvPolynomial.isHomogeneous_esymm k⟩
+
+/-- **A product of elementary symmetric polynomials is a symmetric polynomial.** -/
+theorem esymmPart_isSymmetric {σ : Type*} (R : Type*) [Fintype σ] [CommSemiring R] {n : ℕ}
+    (μ : n.Partition) : (MvPolynomial.esymmPart σ R μ).IsSymmetric :=
+  (mem_symmetricHomogeneousSubmodule.mp (esymmPart_mem_symmetricHomogeneousSubmodule μ)).1
 
 end TauCeti

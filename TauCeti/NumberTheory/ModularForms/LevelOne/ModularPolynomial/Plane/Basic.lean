@@ -9,9 +9,7 @@ public import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 public import TauCeti.Algebra.Polynomial.Bivariate.Evaluation
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 public import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.BaseAlgebra
-public import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Sphere
 public import TauCeti.NumberTheory.ModularForms.Degeneracy
-public import TauCeti.NumberTheory.ModularForms.Degeneracy.PrimitiveMatrixOrbit
 public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.FunctionField
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.RingTheory.Ideal.Quotient.KerEquiv
@@ -183,16 +181,10 @@ theorem modularPolynomialOrbitMap_mk (τ : ℍ) :
 /-- Every complex point of the plane equation is represented by a Gamma-zero orbit. -/
 theorem modularPolynomialOrbitMap_surjective : Surjective (modularPolynomialOrbitMap n) := by
   rintro ⟨⟨x, y⟩, h⟩
-  obtain ⟨τ, rfl⟩ := j_surjective x
-  dsimp only at h
-  rw [aevalAeval_map_of_comp_eq (Subsingleton.elim _ _), aevalAeval_j_modularPolynomial,
-    ← IsRoot.def, ← mem_roots (monic_cyclicIsogenyPolynomial j τ).ne_zero,
-    roots_cyclicIsogenyPolynomial, Multiset.mem_map] at h
-  obtain ⟨B, hB, hj⟩ := h
-  obtain ⟨γ, hγ⟩ := TauCeti.exists_smul_eq_scaleGL_smul_of_isPrimitive
-    (FixedDetMatrices.mem_primitiveReps.mp hB).2 j_smul_SL2Z
-  exact ⟨Quotient.mk _ (γ • τ), Subtype.ext
-    (Prod.ext (j_smul_SL2Z _ _) ((hγ τ).symm.trans hj))⟩
+  rw [aevalAeval_map_of_comp_eq (Subsingleton.elim _ _),
+    aevalAeval_modularPolynomial_eq_zero_iff_exists_j_eq] at h
+  obtain ⟨τ, hx, hy⟩ := h
+  exact ⟨Quotient.mk _ τ, Subtype.ext (Prod.ext hx hy)⟩
 
 /-- The two coordinates identify complex zeros with scheme points over the complex base. -/
 def modularPolynomialSchemePointEquiv :

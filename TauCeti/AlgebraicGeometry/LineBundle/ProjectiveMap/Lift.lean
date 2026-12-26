@@ -60,7 +60,7 @@ attribute [local instance] MvPolynomial.gradedAlgebra
 
 namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 
-variable {X Y T : Scheme.{u}} (L : InvertibleSheaf X) (L' : InvertibleSheaf Y) {R I : Type u}
+variable {X Y : Scheme.{u}} (L : InvertibleSheaf X) (L' : InvertibleSheaf Y) {R I : Type u}
   [CommRing R] {s : I → Γ(L.obj, ⊤)} {s' : I → Γ(L'.obj, ⊤)} (c : R →+* Γ(X, ⊤))
   (c' : R →+* Γ(Y, ⊤)) (hcover : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤)
   (hcover' : ⨆ i, L'.obj.nonvanishingLocus (s' i) = ⊤)
@@ -96,7 +96,8 @@ coefficient maps. Then there is a morphism `ψ : X ⟶ Y` with `x j ≫ ψ = y j
 composite with the projective map of the `s' i` is the projective map of the `s i`. -/
 theorem exists_comp_projectiveMap_eq_of_dense [IsReduced X]
     [IsClosedImmersion (L'.projectiveMap s' c' hcover')]
-    {J : Type*} {x : J → (T ⟶ X)} {y : J → (T ⟶ Y)} {v : J → I → Γ(T, ⊤)}
+    {J : Type*} {T : J → Scheme.{u}} {x : ∀ j, T j ⟶ X} {y : ∀ j, T j ⟶ Y}
+    {v : ∀ j, I → Γ(T j, ⊤)}
     (hd : Dense (⋃ j, Set.range (x j)))
     (hxy : ∀ j, (x j).appTop.hom.comp c = (y j).appTop.hom.comp c')
     (hx : ∀ j, (x j).IsHomogeneousCoordinates L.obj s (v j))
@@ -106,13 +107,7 @@ theorem exists_comp_projectiveMap_eq_of_dense [IsReduced X]
   have key (j : J) : x j ≫ L.projectiveMap s c hcover = y j ≫ L'.projectiveMap s' c' hcover' :=
     L.comp_projectiveMap_eq_of_isHomogeneousCoordinates c hcover L' c' hcover'
       (hxy j) (hx j) (hy j)
-  obtain ⟨ψ, hψ⟩ := IsClosedImmersion.exists_comp_eq_of_dense (L'.projectiveMap s' c' hcover')
-    (L.projectiveMap s c hcover) hd (by
-      rintro _ ⟨_, hz, rfl⟩
-      obtain ⟨j, t, rfl⟩ := Set.mem_iUnion.1 hz
-      exact ⟨y j t, by rw [← Scheme.Hom.comp_apply, ← key j, Scheme.Hom.comp_apply]⟩)
-  refine ⟨ψ, hψ, fun j ↦ (cancel_mono (L'.projectiveMap s' c' hcover')).1 ?_⟩
-  rw [Category.assoc, hψ, key j]
+  exact IsClosedImmersion.exists_comp_eq_forall_comp_eq_of_dense _ _ hd key
 
 /-- **A morphism on the nonvanishing locus from matching homogeneous coordinates.** Let `L` be a
 line bundle on `X` with sections `s i`, which may have common zeros, such that the open `U` where
@@ -125,7 +120,8 @@ that `x j` and `y j` have a common vector of homogeneous coordinates, for the `s
 theorem exists_hom_iSup_nonvanishingLocus_of_dense
     [IsReduced (⨆ i, L.obj.nonvanishingLocus (s i)).toScheme]
     [IsClosedImmersion (L'.projectiveMap s' c' hcover')]
-    {J : Type*} {x : J → (T ⟶ X)} {y : J → (T ⟶ Y)} {v : J → I → Γ(T, ⊤)}
+    {J : Type*} {T : J → Scheme.{u}} {x : ∀ j, T j ⟶ X} {y : ∀ j, T j ⟶ Y}
+    {v : ∀ j, I → Γ(T j, ⊤)}
     (hd : ((⨆ i, L.obj.nonvanishingLocus (s i) : X.Opens) : Set X) ⊆
       closure (⋃ j, Set.range (x j)))
     (hxy : ∀ j, (x j).appTop.hom.comp c = (y j).appTop.hom.comp c')

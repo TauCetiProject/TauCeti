@@ -25,10 +25,12 @@ by a **nonnegative** `m` on the frontier is bounded by `m` throughout. (The nonn
 needed once `c ≠ 0`; on the set where `f ≤ 0 ≤ m` the estimate is automatic, and the argument only
 has to control the set where `f` is positive, where `c · f ≥ 0` makes `f` subharmonic.)
 
-The weak maximum principle is the drift-free case (`b = 0`, `β = 0`) of
-`TauCeti.le_of_mul_le_laplacian_add_fderiv_le_frontier` of
-`TauCeti.Analysis.InnerProductSpace.Laplacian.LowerOrderMaximumPrinciple`; the remaining
-statements on compact sets are deduced from it.
+The weak maximum principle, the bound for solutions and the uniqueness theorem are the drift-free
+cases (`b = 0`, `β = 0`) of `TauCeti.le_of_mul_le_laplacian_add_fderiv_le_frontier`,
+`TauCeti.abs_le_of_laplacian_add_fderiv_eq_mul_abs_le_frontier` and
+`TauCeti.eqOn_of_laplacian_add_fderiv_sub_mul_eq_of_eqOn_frontier` of
+`TauCeti.Analysis.InnerProductSpace.Laplacian.LowerOrderMaximumPrinciple`; the comparison and
+minimum principles on compact sets are deduced from the first.
 
 On the whole space `E` there is no frontier. For a **positive** constant `c`, a bound on the
 function replaces the boundary condition: a `C²` subsolution of `-Δ + c` that is bounded above is
@@ -143,17 +145,13 @@ theorem ge_of_laplacian_le_mul_ge_frontier {K : Set E} (hK : IsCompact K) {c f :
 `C²` on its interior, is bounded on `K` by any bound `M` its absolute value respects on
 `frontier K`. -/
 theorem abs_le_of_laplacian_eq_mul_abs_le_frontier {K : Set E} (hK : IsCompact K) {c f : E → ℝ}
-    {M : ℝ} (hM : 0 ≤ M) (hcont : ContinuousOn f K)
+    {M : ℝ} (hcont : ContinuousOn f K)
     (hcd : ∀ ⦃x⦄, x ∈ interior K → ContDiffAt ℝ 2 f x) (hc : ∀ ⦃x⦄, x ∈ interior K → 0 ≤ c x)
     (hsol : ∀ ⦃x⦄, x ∈ interior K → Δ f x = c x * f x) (hbdry : ∀ ⦃x⦄, x ∈ frontier K → |f x| ≤ M) :
     ∀ ⦃x⦄, x ∈ K → |f x| ≤ M := by
   intro x hxK
-  rw [abs_le]
-  refine ⟨?_, ?_⟩
-  · exact ge_of_laplacian_le_mul_ge_frontier (c := c) hK (by linarith) hcont hcd hc
-      (fun y hy => (hsol hy).le) (fun y hy => (abs_le.mp (hbdry hy)).1) hxK
-  · exact le_of_mul_le_laplacian_le_frontier (c := c) hK hM hcont hcd hc
-      (fun y hy => (hsol hy).ge) (fun y hy => (abs_le.mp (hbdry hy)).2) hxK
+  exact abs_le_of_laplacian_add_fderiv_eq_mul_abs_le_frontier (b := 0) (β := 0) hK hcont hcd hc
+    (fun _ _ => by simp) (fun y hy => by simpa using hsol hy) hbdry hxK
 
 /-- **Uniqueness for the Dirichlet problem for `-Δ + c` with `c ≥ 0`.**
 
@@ -167,17 +165,8 @@ theorem eqOn_of_laplacian_sub_mul_eq_of_eqOn_frontier {K : Set E} (hK : IsCompac
     (hlap : ∀ ⦃x⦄, x ∈ interior K → Δ f x - c x * f x = Δ g x - c x * g x)
     (hbdry : ∀ ⦃x⦄, x ∈ frontier K → f x = g x) :
     Set.EqOn f g K := by
-  intro x hxK
-  have habs : |(f - g) x| ≤ 0 := by
-    refine abs_le_of_laplacian_eq_mul_abs_le_frontier (c := c) (f := f - g) hK le_rfl
-      (hfcont.sub hgcont) (fun y hy => (hfcd hy).sub (hgcd hy)) hc (fun y hy => ?_)
-      (fun y hy => ?_) hxK
-    · rw [(hfcd hy).laplacian_sub (hgcd hy), Pi.sub_apply, mul_sub]
-      linarith [hlap hy]
-    · rw [Pi.sub_apply, hbdry hy]
-      simp
-  rw [Pi.sub_apply] at habs
-  exact sub_eq_zero.mp (abs_nonpos_iff.mp habs)
+  exact eqOn_of_laplacian_add_fderiv_sub_mul_eq_of_eqOn_frontier (b := 0) (β := 0) hK hfcont hgcont
+    hfcd hgcd hc (fun _ _ => by simp) (fun y hy => by simpa using hlap hy) hbdry
 
 end Nontrivial
 

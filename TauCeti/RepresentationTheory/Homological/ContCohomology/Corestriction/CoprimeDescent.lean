@@ -55,6 +55,8 @@ invariants is bijective (`explicitResConj1_bijective_of_coprime`).
   subgroup classes.
 * `TauCeti.ContCohomology.explicitRes1_injective_of_coprime`: restriction to an open subgroup of
   finite index prime to an exponent of `M` is injective on `H¹`.
+* `Subgroup.nsmul_H2_injective_of_coprime_index`: multiplication by an integer prime to the
+  index of `U` is injective on `H²(G, M)` if it is injective on `H²(U, M)`, for any coefficients.
 * `TauCeti.ContCohomology.explicitResConj1_bijective_of_coprime`: restriction
   `H¹(G, M) → H¹(N, M)^{G/N}` is bijective for an open normal subgroup of index prime to an
   exponent of `M`.
@@ -154,6 +156,23 @@ theorem explicitRes1_injective_of_coprime (U : Subgroup G) [U.FiniteIndex]
     (nsmul_right_bijective_of_coprime (nsmul_H1_eq_zero he) hcop).injective
 
 end Injectivity
+
+variable {G M} [ContinuousMul G] in
+/-- **Injectivity of multiplication by `n` on `H²` descends from a subgroup of index prime to
+`n`.** If `U` is an open subgroup of finite index prime to `n` and multiplication by `n` is
+injective on `H²(U, M)`, then it is injective on `H²(G, M)`: a class killed by `n` restricts to
+zero on `U`, so `cor ∘ res = [G : U]` kills it too. No integer needs to kill `M`. -/
+theorem _root_.Subgroup.nsmul_H2_injective_of_coprime_index (U : Subgroup G) [U.FiniteIndex]
+    (hU : IsOpen (U : Set G)) {n : ℕ} (hn : U.index.Coprime n)
+    (h : Function.Injective fun x : H2 U M ↦ n • x) :
+    Function.Injective fun x : H2 G M ↦ n • x := by
+  refine (injective_iff_map_eq_zero (nsmulAddMonoidHom n : H2 G M →+ H2 G M)).2 fun x hx ↦ ?_
+  rw [nsmulAddMonoidHom_apply] at hx
+  have hres : explicitRes2 G M U x = 0 :=
+    h (by simp only [← map_nsmul, hx, map_zero, nsmul_zero])
+  have hindex : U.index • x = 0 := by
+    rw [← explicitCor2_comp_res2 G M U hU x, hres, map_zero]
+  exact (nsmul_eq_zero_iff_of_coprime hn).1 ⟨hindex, hx⟩
 
 variable [IsTopologicalGroup G]
 

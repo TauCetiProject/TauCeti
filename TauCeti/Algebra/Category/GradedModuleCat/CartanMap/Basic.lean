@@ -663,6 +663,10 @@ theorem laurentK0_projective_of_shiftObj
     (fun hM d => gradedFiniteProjectiveModules_shiftObj hM d)
     gradedFiniteProjectiveModulesExactStructureShiftFunctorCompιIso P d
 
+/-- Finite graded projectives admit finite biproducts. -/
+instance : HasFiniteBiproducts (gradedFiniteProjectiveModules 𝒜).FullSubcategory :=
+  hasFiniteBiproducts_of_hasBinaryBiproducts
+
 /-! ### Classes of finite direct sums -/
 
 section DirectSum

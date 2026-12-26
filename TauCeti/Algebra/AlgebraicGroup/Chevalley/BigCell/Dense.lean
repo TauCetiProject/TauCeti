@@ -42,20 +42,20 @@ the generators, so `J ≤ I` by maximality of `I`; the reverse inclusion holds b
 point is a point of `G_D`. Specializing the coordinates shows that every root subgroup and the
 torus kill `J`. For the Hopf conditions, a point `g` of `G_D` over a field whose leading
 weight-block minors are units lies in the big cell over that field
-(`ChevalleyDatum.mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp`), so it is a
-specialization of the generic point and kills `J`. This applies to the inverse of the generic
-point, and to the product of two independent generic points, over the fraction fields of the
-coordinate rings where they live: their minors specialize to those of the identity matrix, so they
-are nonzero. The product of two independent generic points tests the comultiplication
+(`mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp_of_mem_extendedElementarySubgroup`),
+so it is a specialization of the generic point and kills `J`. This applies to the inverse of the
+generic point, and to the product of two independent generic points, over the fraction fields of
+the coordinate rings where they live: their minors specialize to those of the identity matrix, so
+they are nonzero. The product of two independent generic points tests the comultiplication
 (`TauCeti.HopfIdeal.comul_mem_of_convMul_comp_eq_zero`), because `(O(GLₙ) ⧸ J) ⊗ (O(GLₙ) ⧸ J)`
 embeds in the coordinate ring of two copies of `U⁻ × T × U`, which is the tensor square of that of
 `U⁻ × T × U` (`MvPolynomial.awayTensorEquiv`,
 `MvPolynomial.injective_lift_awayRenameInl_awayRenameInr`): both factors are torsion free, hence
 flat, over `ℤ`.
 
-What is not proved here is that the big cell is open in `G_D` with `U⁻ × T × U ≅ Ω`, that is, that
-the localization of `O(G_D)` at the leading weight-block minors is all of the coordinate ring of
-`U⁻ × T × U`.
+That the big cell is moreover open in `G_D`, that is, that the localization of `O(G_D)` at the
+leading weight-block minors is all of the coordinate ring of `U⁻ × T × U`, is proved in
+`TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Isomorphism`.
 
 ## Main definitions
 
@@ -524,8 +524,9 @@ private theorem eval_eq_zero_of_field {K : Type} [Field K] [Algebra ℤ K] {g : 
           (fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a)).det ≠ 0)
     {x : GeneralLinear.coordinateHopfAlgebra ℤ D.dim} (hx : x ∈ D.genericKer) :
     D.eval g x = 0 := by
-  obtain ⟨y, rfl⟩ := (D.mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp K hg).mpr
-    fun b => isUnit_iff_ne_zero.mpr (hminor b)
+  obtain ⟨y, rfl⟩ :=
+    (mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp_of_mem_extendedElementarySubgroup
+      D K hg).mpr fun b => isUnit_iff_ne_zero.mpr (hminor b)
   obtain ⟨a, hf⟩ := D.exists_map_genericBigCellPoint_eq_bigCellMul y
   rw [← hf]
   exact D.eval_map_genericBigCellPoint_eq_zero _ hx
@@ -791,6 +792,30 @@ theorem ker_genericBigCellPoint :
       ⟨fun i => D.genericKer_le_ker_root i, D.genericKer_le_ker_torus⟩
   rw [GeneralLinear.pointsMulEquiv_symm_apply] at hx
   exact hle hx
+
+/-- Evaluation at the generic big-cell point embeds the integral coordinate algebra of `G_D` in the
+coordinate ring of `U⁻ × T × U`. This is `ChevalleyDatum.ker_genericBigCellPoint` read on the
+quotient. -/
+theorem ofConv_symm_genericBigCellPoint_injective :
+    Function.Injective (((D.pointsPresentation _).mulEquiv
+      (A := CommAlgCat.of ℤ t.BigCellCoordinateRing)).symm D.genericBigCellPoint).ofConv := by
+  set e := (((D.pointsPresentation _).mulEquiv
+    (A := CommAlgCat.of ℤ t.BigCellCoordinateRing)).symm D.genericBigCellPoint).ofConv
+  have he : e.comp (Ideal.Quotient.mkₐ ℤ _) = ((GeneralLinear.pointsMulEquiv (R := ℤ) D.dim).symm
+      (D.genericBigCellPoint : Matrix.GeneralLinearGroup (Fin D.dim) _)).ofConv := by
+    apply GeneralLinear.coordinateHopfAlgebra_algHom_ext
+    intro i j
+    have h := congrFun (congrFun (D.map_coordinateMatrix e) i) j
+    rw [WithConv.toConv_ofConv, MulEquiv.apply_symm_apply] at h
+    rw [GeneralLinear.pointsMulEquiv_symm_apply, GeneralLinear.generalLinearToPoint_apply, ← h]
+    simp only [coordinateMatrix_def, Matrix.map_apply, GeneralLinear.genericMatrix_apply,
+      AlgHom.comp_apply]
+  rw [injective_iff_map_eq_zero]
+  intro x hx
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  have hker : x ∈ RingHom.ker (e.comp (Ideal.Quotient.mkₐ ℤ _)).toRingHom := RingHom.mem_ker.mpr hx
+  rw [he, D.ker_genericBigCellPoint] at hker
+  exact Ideal.Quotient.eq_zero_iff_mem.mpr hker
 
 /-- **The coordinate algebra of the group scheme of a Chevalley datum is an integral domain**: it
 embeds in the coordinate ring of the big cell `U⁻ × T × U`. -/

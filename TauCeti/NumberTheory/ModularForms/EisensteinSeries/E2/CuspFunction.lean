@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.QExpansion
+public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.E2.QExpansion
 public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.MDifferentiable
 public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.Summable
 public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.Transform
@@ -39,6 +40,27 @@ theorem analyticAt_cuspFunction_E2_zero :
     _root_.UpperHalfPlane.cuspFunction_apply_zero zero_lt_one
       analyticAt_cuspFunction_E2_zero _root_.EisensteinSeries.E2_periodic]
   exact _root_.EisensteinSeries.tendsto_E2_atImInfty.limUnder_eq
+
+/-- The formal E₂ coefficients give the analytic expansion of its width-one cusp function. -/
+theorem hasFPowerSeriesOnBall_cuspFunction_E2 :
+    HasFPowerSeriesOnBall (cuspFunction 1 _root_.EisensteinSeries.E2)
+      (FormalMultilinearSeries.ofScalars ℂ fun n ↦ PowerSeries.coeff n formalE2) 0 1 :=
+  _root_.UpperHalfPlane.hasFPowerSeriesOnBall_cuspFunction one_pos
+    analyticAt_cuspFunction_E2_zero fun τ ↦ by
+      simpa [Function.Periodic.qParam] using hasSum_formalE2 τ
+
+/-- The linear coefficient of the width-one cusp function of E₂ is −24. -/
+theorem deriv_cuspFunction_E2_zero : deriv (cuspFunction 1 _root_.EisensteinSeries.E2) 0 = -24 := by
+  rw [hasFPowerSeriesOnBall_cuspFunction_E2.hasFPowerSeriesAt.deriv,
+    FormalMultilinearSeries.ofScalars_apply_eq, coeff_succ_formalE2]
+  simp
+
+/-- The width-one cusp function of E₂ is analytic inside the unit disc. -/
+theorem analyticAt_cuspFunction_E2 {q : ℂ} (hq : ‖q‖ < 1) :
+    AnalyticAt ℂ (cuspFunction 1 _root_.EisensteinSeries.E2) q :=
+  hasFPowerSeriesOnBall_cuspFunction_E2.analyticAt_of_mem (by
+    rw [Metric.mem_eball, edist_zero_right, eNorm_eq_nnNorm, ENNReal.coe_lt_one_iff]
+    exact NNReal.coe_lt_one.mp hq)
 
 /-- On the unit disc, the width-one cusp germ of `E₂` equals
 `1 - 24 ∑ₙ₌₁ σ₁(n) qⁿ`. -/
