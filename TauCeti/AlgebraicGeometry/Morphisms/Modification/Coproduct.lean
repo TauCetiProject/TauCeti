@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Limits.Coproduct.IsoLocus
 public import TauCeti.AlgebraicGeometry.Limits.Coproduct.Proper
+public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
 import TauCeti.AlgebraicGeometry.Birational.Irreducible
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 
@@ -77,11 +78,11 @@ theorem sigmaDesc_of_isClosedImmersion [∀ i, IsModification (r i)]
       dense_iff_closure_eq.mpr (genericPoint_closure _)
     refine (sigmaOpenCover X).dense_of_forall_dense_subset
       (s := fun i : ι ↦ {genericPoint (X i)}) hdense ?_
-    change ∀ i : ι, ({genericPoint (X i)} : Set (X i)) ⊆ Sigma.ι X i ⁻¹' ↑(f ⁻¹ᵁ f.isoLocus)
-    intro i
+    refine fun (i : ι) ↦ ?_
+    rw [sigmaOpenCover_f X i]
     apply Set.singleton_subset_iff.mpr
     apply f.mem_preimage.mpr
-    rw [← Scheme.Hom.comp_apply, he, Scheme.Hom.comp_apply]
+    erw [← Scheme.Hom.comp_apply, he, Scheme.Hom.comp_apply]
     exact genericPoint_mem_isoLocus_sigmaDesc r j hlf hc hn i
   exact ⟨f.isoLocus, f.surjective.denseRange.dense_of_mapsTo f.continuous hd
     (fun _ hx ↦ f.mem_preimage.mp hx), hd, inferInstance⟩
@@ -103,12 +104,9 @@ theorem sigmaDesc_of_irreducibleComponents {S : Scheme.{u}} [IsReduced S]
     (birational (p i)).irreducibleSpace
   apply sigmaDesc_of_isClosedImmersion p j
   · simpa only [hj] using hlf
-  · intro x
-    refine ⟨⟨irreducibleComponent x, irreducibleComponent_mem_irreducibleComponents x⟩, ?_⟩
-    rw [hj]
-    exact mem_irreducibleComponent
-  · intro i k h he
-    rw [hj, hj] at he
-    exact h (Subtype.ext (Set.Subset.antisymm he (i.property.2 k.property.1 he)))
+  · simp_rw [hj]
+    rw [← Set.iUnion_eq_univ_iff, ← Set.sUnion_eq_iUnion, sUnion_irreducibleComponents]
+  · simp_rw [hj]
+    exact Set.Pairwise.subtype _ _ (setOfPred_maximal_antichain (IsIrreducible (X := S)))
 
 end TauCeti.AlgebraicGeometry.IsModification

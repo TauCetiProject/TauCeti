@@ -8,7 +8,6 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.Limits.Coproduct.Separated
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
-import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Basic
 
 /-!
