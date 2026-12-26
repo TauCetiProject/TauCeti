@@ -25,7 +25,8 @@ its Nash blowup is an isomorphism if and only if `Ω_{X/k}` has a locally free q
   (`dx ↦ 1`, `dy ↦ 0`). In both cases `ν` is an isomorphism although `X` is not smooth. So the
   characteristic zero hypothesis in Nobile's theorem and the normality in the theorem of Duarte and
   Núñez-Betancourt cannot be dropped. All Nash iterates are then isomorphic to `X`, and the Nash
-  iteration does not resolve `X`.
+  iteration does not resolve `X`. In characteristic `p` this phenomenon is known for the curves
+  `x^p = y^q` with `q ≠ p` prime (Castillo, Duarte, Leyton-Álvarez and Liendo).
 * In characteristic `0` no such quotient exists, and `ν` is not an isomorphism.
 * In every characteristic the map from the normalized Nash blowup to `X` is not an isomorphism,
   because `X` is not normal. If `k` is perfect, the first normalized Nash iterate is smooth, so the
@@ -36,6 +37,9 @@ its Nash blowup is an isomorphism if and only if `Ω_{X/k}` has a locally free q
 
 * A. Nobile, *Some properties of the Nash blowing-up*, Pacific J. Math. 60 (1975), 297–305,
   Examples 1 and 2.
+* F. Castillo, D. Duarte, M. Leyton-Álvarez and A. Liendo, *Nash blowup fails to resolve
+  singularities in dimensions four and higher*, arXiv:2409.19767, Introduction, for the Nash
+  iteration in characteristic `2` and `3`.
 -/
 
 public section
@@ -48,10 +52,6 @@ universe u
 namespace TauCeti.NashBlowupExample
 
 variable (k : Type u) [Field k]
-
-/-- The coordinate ring of the cusp is reduced. -/
-instance isReduced_cuspRing : _root_.IsReduced (CuspRing k) :=
-  Algebra.isReduced_of_isGeometricallyReduced k
 
 /-- The smooth locus of dimension `1` of the cusp is dense. -/
 theorem dense_smoothLocusOfDim_cusp :
@@ -115,19 +115,39 @@ example [PerfectField k] : NormalizedNashIterationResolves k (Spec (.of (CuspRin
 
 variable {k}
 
+/-- If the differentials of the cusp have a locally free quotient of rank `1`, the Nash iteration
+does not resolve the cusp, because all its Nash iterates are isomorphic to the cusp. -/
+theorem not_nashIterationResolves_cusp_of_hasLocallyFreeQuotientOfDifferentials
+    (h : HasLocallyFreeQuotientOfDifferentials k (Spec (.of (CuspRing k))) 1) :
+    ¬ NashIterationResolves k (Spec (.of (CuspRing k))) 1 := fun hres ↦ by
+  obtain ⟨i, hi⟩ := (iterationResolves_iff _ _).mp hres
+  have := h.isIso_nashIterateHom (dense_smoothLocusOfDim_cusp k) i
+  rw [← HomIsOver.comp_over (f := nashIterateHom k (Spec (.of (CuspRing k))) 1 i)
+    (S := Spec (.of k)), MorphismProperty.cancel_left_of_respectsIso @Smooth] at hi
+  exact CuspNotSmoothExample.not_smooth_cusp k hi
+
 /-- **Check.** In characteristic `2` every Nash iterate of the cusp is isomorphic to the cusp. -/
 theorem isIso_nashIterateHom_cusp_of_two_eq_zero (h2 : (2 : k) = 0) (i : ℕ) :
     IsIso (nashIterateHom k (Spec (.of (CuspRing k))) 1 i) :=
   (hasLocallyFreeQuotientOfDifferentials_cusp_of_two_eq_zero h2).isIso_nashIterateHom
     (dense_smoothLocusOfDim_cusp k) i
 
+/-- **Check.** In characteristic `3` every Nash iterate of the cusp is isomorphic to the cusp. -/
+theorem isIso_nashIterateHom_cusp_of_three_eq_zero (h3 : (3 : k) = 0) (i : ℕ) :
+    IsIso (nashIterateHom k (Spec (.of (CuspRing k))) 1 i) :=
+  (hasLocallyFreeQuotientOfDifferentials_cusp_of_three_eq_zero h3).isIso_nashIterateHom
+    (dense_smoothLocusOfDim_cusp k) i
+
 /-- **Check.** In characteristic `2` the Nash iteration does not resolve the cusp. -/
 theorem not_nashIterationResolves_cusp_of_two_eq_zero (h2 : (2 : k) = 0) :
-    ¬ NashIterationResolves k (Spec (.of (CuspRing k))) 1 := fun h ↦ by
-  obtain ⟨i, hi⟩ := (nashIterationResolves_iff k _ 1).mp h
-  have := isIso_nashIterateHom_cusp_of_two_eq_zero h2 i
-  rw [← HomIsOver.comp_over (f := nashIterateHom k (Spec (.of (CuspRing k))) 1 i)
-    (S := Spec (.of k)), MorphismProperty.cancel_left_of_respectsIso @Smooth] at hi
-  exact CuspNotSmoothExample.not_smooth_cusp k hi
+    ¬ NashIterationResolves k (Spec (.of (CuspRing k))) 1 :=
+  not_nashIterationResolves_cusp_of_hasLocallyFreeQuotientOfDifferentials
+    (hasLocallyFreeQuotientOfDifferentials_cusp_of_two_eq_zero h2)
+
+/-- **Check.** In characteristic `3` the Nash iteration does not resolve the cusp. -/
+theorem not_nashIterationResolves_cusp_of_three_eq_zero (h3 : (3 : k) = 0) :
+    ¬ NashIterationResolves k (Spec (.of (CuspRing k))) 1 :=
+  not_nashIterationResolves_cusp_of_hasLocallyFreeQuotientOfDifferentials
+    (hasLocallyFreeQuotientOfDifferentials_cusp_of_three_eq_zero h3)
 
 end TauCeti.NashBlowupExample

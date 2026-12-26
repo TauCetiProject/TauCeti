@@ -30,21 +30,23 @@ gives two theorems:
 * for perfect `k` and normal `X`, the projection `ν` is an isomorphism if and only if `X` is smooth
   over `k` (Duarte and Núñez-Betancourt, in prime characteristic).
 
-If `Ω_{X/R}` has a locally free quotient of rank `d`, all Nash iterates of `X` in dimension `d` are
-isomorphic to `X`, since the quotient passes to each of them.
+In these two theorems the field need not be algebraically closed, and no density of the smooth locus
+is assumed. In characteristic zero reducedness of `X` is not assumed either: `X*` is always reduced,
+so `X` is reduced if `ν` is an isomorphism. For the cusp `y² = x³` in characteristic `2`, which is
+reduced but not normal, `ν` is an isomorphism although the cusp is not smooth.
 
-The field need not be algebraically closed, and no density of the smooth locus is assumed. In
-characteristic zero reducedness of `X` is not assumed either: `X*` is always reduced, so `X` is
-reduced if `ν` is an isomorphism. For the cusp `y² = x³` in characteristic `2`, which is reduced but
-not normal, `ν` is an isomorphism although the cusp is not smooth.
+Let again `X` be reduced with dense smooth locus of dimension `d`, now locally of finite type over a
+Noetherian ring `R`. If `Ω_{X/R}` has a locally free quotient of rank `d`, all Nash iterates of `X`
+in dimension `d` are isomorphic to `X`, since the quotient passes to each of them.
 
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.isIso_nashBlowupHom_iff`: the triviality criterion.
-* `TauCeti.AlgebraicGeometry.HasLocallyFreeQuotientOfDifferentials.isIso_nashIterateHom`: under the
-  same hypotheses all Nash iterates are isomorphic to `X`.
-* `TauCeti.AlgebraicGeometry.isIso_nashBlowupHom_iff_of_isPureDimensional`: the same over a field,
-  for `X` pure of dimension `d` with dense smooth locus.
+* `TauCeti.AlgebraicGeometry.HasLocallyFreeQuotientOfDifferentials.isIso_nashIterateHom`: over a
+  Noetherian ring, all Nash iterates of a reduced `X` with dense smooth locus of dimension `d` are
+  isomorphic to `X` if `Ω_{X/R}` has a locally free quotient of rank `d`.
+* `TauCeti.AlgebraicGeometry.isIso_nashBlowupHom_iff_of_isPureDimensional`: the criterion over a
+  field, for `X` pure of dimension `d` with dense smooth locus.
 * `TauCeti.AlgebraicGeometry.isIso_nashBlowupHom_iff_smooth_of_charZero`: Nobile's theorem.
 * `TauCeti.AlgebraicGeometry.isIso_nashBlowupHom_iff_smooth_of_isNormalScheme`: the theorem of
   Duarte and Núñez-Betancourt.
@@ -106,16 +108,10 @@ isomorphically to `X`. -/
 theorem HasLocallyFreeQuotientOfDifferentials.isIso_nashIterateHom [IsNoetherianRing R]
     [IsReduced X] (h : HasLocallyFreeQuotientOfDifferentials R X d)
     (hX : Dense (smoothLocusOfDim R X d : Set X)) (i : ℕ) : IsIso (nashIterateHom R X d i) := by
-  induction i with
-  | zero =>
-    rw [nashIterateHom_zero]
-    exact inferInstanceAs (IsIso (𝟙 X))
-  | succ i ih =>
-    have := (isIso_nashBlowupHom_iff (dense_smoothLocusOfDim_nashIterate hX i)).mpr
-      (h.of_isOpenImmersion (nashIterateHom R X d i))
-    rw [nashIterateHom_succ]
-    exact inferInstanceAs
-      (IsIso (nashBlowupHom R (nashIterate R X d i) d ≫ nashIterateHom R X d i))
+  refine nashIterateHom_mem (MorphismProperty.isomorphisms Scheme) (fun i hi ↦ ?_) i
+  have : IsIso (nashIterateHom R X d i) := hi
+  exact (isIso_nashBlowupHom_iff (dense_smoothLocusOfDim_nashIterate fun _ ↦ hX)).mpr
+    (h.of_isOpenImmersion (nashIterateHom R X d i))
 
 end Ring
 

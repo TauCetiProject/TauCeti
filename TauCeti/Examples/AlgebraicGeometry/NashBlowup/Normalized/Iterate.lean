@@ -41,7 +41,7 @@ example (i : ℕ) : IsIso (normalizedNashIterateHom k (Spec (.of k)) 0 i) :=
 
 -- **Check.** The normalized Nash iteration resolves `Spec k`.
 example : NormalizedNashIterationResolves k (Spec (.of k)) 0 :=
-  normalizedNashIterationResolves_of_smooth k _ 0
+  iterationResolves_of_smooth _ _
 
 /-- **Check.** The first normalized Nash iterate of `Spec k` in dimension `1` is empty. -/
 theorem isEmpty_normalizedNashIterate_one : IsEmpty (normalizedNashIterate k (Spec (.of k)) 1 1) :=

@@ -99,6 +99,10 @@ instance isGeometricallyReduced_cuspRing : Algebra.IsGeometricallyReduced k (Cus
     .of_injective (curveParam k) (param_injective 0 _)
   .of_injective (cuspRingEquiv k).toAlgHom (cuspRingEquiv k).injective
 
+/-- The coordinate ring of the cusp is reduced. -/
+instance isReduced_cuspRing : _root_.IsReduced (CuspRing k) :=
+  Algebra.isReduced_of_isGeometricallyReduced k
+
 /-- The cusp is a curve: it is pure of dimension `1`. -/
 theorem isPureDimensional_cusp : IsPureDimensional 1 (Spec (.of (CuspRing k))) :=
   have : Module.Finite k[X] (CuspRing k) :=
