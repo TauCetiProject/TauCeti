@@ -15,6 +15,7 @@ import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Orbit
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 import TauCeti.AlgebraicGeometry.GroupAction.ClosedOrbit
 import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
+import TauCeti.AlgebraicGeometry.RationalPoint.Affine
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
@@ -47,6 +48,8 @@ In the namespace `TauCeti.ComoduleAlgebra.AffineQuotient`:
   points have the same image exactly when their orbit closures meet.
 * `existsUnique_isClosed_orbit_subset_preimage_projection_of_isLinearlyReductive`: the fibre over a
   closed point contains exactly one closed orbit.
+* `orbit_subset_orbitClosure_of_isLinearlyReductive_of_isClosed_of_projection_eq`: a closed orbit
+  lies in each orbit closure of a rational point in its fibre.
 
 ## References
 
@@ -111,20 +114,14 @@ theorem projection_eq_iff_nonempty_orbitClosure_inter_of_isLinearlyReductive
   · intro h
     by_contra hne
     -- The algebra maps `A → k` of the two rational points.
-    obtain ⟨q, hq⟩ : ∃ q : A →ₐ[k] k, toUnit 𝐗[k, k] ≫ x =
-        (algSpec (CommRingCat.of k)).map (CommAlgCat.ofHom q).op :=
-      ⟨_, (algSpec_map_algSpecHomEquivAlgHom (R := CommRingCat.of k) (A := CommAlgCat.of k A)
-        (B := CommAlgCat.of k k) (toUnit 𝐗[k, k] ≫ x)).symm⟩
-    obtain ⟨r, hr⟩ : ∃ r : A →ₐ[k] k, toUnit 𝐗[k, k] ≫ y =
-        (algSpec (CommRingCat.of k)).map (CommAlgCat.ofHom r).op :=
-      ⟨_, (algSpec_map_algSpecHomEquivAlgHom (R := CommRingCat.of k) (A := CommAlgCat.of k A)
-        (B := CommAlgCat.of k k) (toUnit 𝐗[k, k] ≫ y)).symm⟩
-    have hxI := orbitClosure_eq_zeroLocus_ker_orbitAlgHom (H := H) hq
-    have hyJ := orbitClosure_eq_zeroLocus_ker_orbitAlgHom (H := H) hr
-    have hx := SchemeAction.orbit_subset_orbitClosure 𝐆[k, H] x
-      (SchemeAction.left_apply_mem_orbit 𝐆[k, H] x a)
-    have hy := SchemeAction.orbit_subset_orbitClosure 𝐆[k, H] y
-      (SchemeAction.left_apply_mem_orbit 𝐆[k, H] y a)
+    obtain ⟨q, rfl⟩ := AlgHom.toSection_bijective.2 x
+    obtain ⟨r, rfl⟩ := AlgHom.toSection_bijective.2 y
+    have hxI := orbitClosure_eq_zeroLocus_ker_orbitAlgHom (H := H) q.toUnit_comp_toSection
+    have hyJ := orbitClosure_eq_zeroLocus_ker_orbitAlgHom (H := H) r.toUnit_comp_toSection
+    have hx := SchemeAction.orbit_subset_orbitClosure 𝐆[k, H] q.toSection
+      (SchemeAction.left_apply_mem_orbit 𝐆[k, H] q.toSection a)
+    have hy := SchemeAction.orbit_subset_orbitClosure 𝐆[k, H] r.toSection
+      (SchemeAction.left_apply_mem_orbit 𝐆[k, H] r.toSection a)
     rw [Set.not_nonempty_iff_eq_empty, ← Set.disjoint_iff_inter_eq_empty, hxI, hyJ] at hne
     rw [hxI] at hx
     rw [hyJ] at hy
@@ -177,6 +174,23 @@ theorem existsUnique_isClosed_orbit_subset_preimage_projection_of_isLinearlyRedu
   exact orbit_eq_orbit_of_isLinearlyReductive_of_isClosed_of_projection_eq hH hy hx a
     ((hyp (SchemeAction.left_apply_mem_orbit 𝐆[k, H] y a)).trans
       (hxp (SchemeAction.left_apply_mem_orbit 𝐆[k, H] x a)).symm)
+
+/-- **A closed orbit lies in the orbit closures of its fibre.** Let a linearly reductive group `G`
+of finite type over an algebraically closed field act on an affine scheme `X` of finite type. If the
+rational points `x` and `y` have the same image in `X // G` and the orbit of `x` is closed, then
+this orbit lies in the orbit closure of `y`. -/
+theorem orbit_subset_orbitClosure_of_isLinearlyReductive_of_isClosed_of_projection_eq
+    (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H)
+    {x y : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐗[k, A]}
+    (hx : IsClosed (SchemeAction.orbit 𝐆[k, H] x))
+    (a : (𝟙_ (Over (Spec (CommRingCat.of k)))).left)
+    (h : projection k H A (x.left a) = projection k H A (y.left a)) :
+    SchemeAction.orbit 𝐆[k, H] x ⊆ SchemeAction.orbitClosure 𝐆[k, H] y := by
+  obtain ⟨z, hz, hsub⟩ := SchemeAction.exists_isClosed_orbit_subset_orbitClosure 𝐆[k, H] y
+  have hyz := orbitClosure_subset_preimage_projection y a
+    (hsub (SchemeAction.left_apply_mem_orbit 𝐆[k, H] z a))
+  exact (orbit_eq_orbit_of_isLinearlyReductive_of_isClosed_of_projection_eq hH hx hz a
+    (h.trans hyz.symm)).trans_subset hsub
 
 end Field
 

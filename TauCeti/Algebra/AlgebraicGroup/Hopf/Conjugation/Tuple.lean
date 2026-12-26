@@ -13,6 +13,8 @@ public import TauCeti.RingTheory.PiTensorProduct.FiberwiseMul
 /-!
 # Simultaneous conjugation on finite tuples of points
 
+Evaluation at tuples of points identifies the tuples with the algebra homomorphisms from the tensor
+power (`TauCeti.HopfAlgebra.tupleEval_injective`, `TauCeti.HopfAlgebra.tupleEval_surjective`).
 Evaluation on a universal tuple defines invariants for every finite index type. Reindexing
 and multiplication of the last two entries induce pullbacks on the invariant algebras.
 -/
@@ -61,6 +63,24 @@ theorem tupleEval_comp_singleAlgHom (x : ι → WithConv (C →ₐ[O] S)) (i : �
 theorem tupleEval_singleAlgHom (x : ι → WithConv (C →ₐ[O] S)) (i : ι) (c : C) :
     tupleEval x (singleAlgHom (R := O) (A := fun _ : ι ↦ C) i c) = (x i).ofConv c :=
   AlgHom.congr_fun (tupleEval_comp_singleAlgHom x i) c
+
+omit [DecidableEq ι] in
+/-- The evaluation at a tuple of points determines the tuple. -/
+theorem tupleEval_injective :
+    Injective (tupleEval : (ι → WithConv (C →ₐ[O] S)) → (⨂[O] _ : ι, C) →ₐ[O] S) :=
+  fun x y h ↦ funext fun i ↦ WithConv.ofConv_injective <| by
+    classical
+    rw [← tupleEval_comp_singleAlgHom x i, h, tupleEval_comp_singleAlgHom]
+
+omit [DecidableEq ι] in
+/-- Each algebra homomorphism from the tensor power is the evaluation at a tuple of points. -/
+theorem tupleEval_surjective :
+    Surjective (tupleEval : (ι → WithConv (C →ₐ[O] S)) → (⨂[O] _ : ι, C) →ₐ[O] S) :=
+  fun p ↦ by
+    classical
+    refine ⟨fun i ↦ toConv (p.comp (singleAlgHom (R := O) (A := fun _ : ι ↦ C) i)),
+      PiTensorProduct.algHom_ext fun i ↦ ?_⟩
+    rw [tupleEval_comp_singleAlgHom, WithConv.ofConv_toConv]
 
 variable (O C ι) in
 /-- The universal `ι`-tuple of points of `H`, with values in the coordinate algebra of `H^ι`. -/

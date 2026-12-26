@@ -9,7 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Tuple
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Coaction
 public import TauCeti.AlgebraicGeometry.Quotient.Character
 public import TauCeti.GroupTheory.CrossedCocycle.FreeGroup.Functor
-import TauCeti.CategoryTheory.Yoneda
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
+import TauCeti.Algebra.Category.CommAlgCat.IndexedTensorProduct
 import TauCeti.GroupTheory.FreeGroup.Basic
 import TauCeti.RingTheory.PiTensorProduct.FiniteType
 
@@ -66,22 +67,6 @@ noncomputable section
 
 variable {k H : Type u} [CommRing k] [CommRing H] [_root_.HopfAlgebra k H]
 
-/-- The tensor power of `H` corepresents the tuples of points of `Spec H`. -/
-private def tupleCorepresentableBy (n : ℕ) :
-    (FunctorToTypes.pi fun _ : Fin n ↦
-      (𝐏[k, H] : CommAlgCat.{u} k ⥤ _) ⋙ forget _root_.GrpCat).CorepresentableBy
-      (CommAlgCat.of k (⨂[k] _ : Fin n, H)) where
-  homEquiv {S} :=
-    { toFun f i := AlgHom.mapValue f.hom (univTuple k H (Fin n) i)
-      invFun x := CommAlgCat.ofHom (tupleEval (S := S) x)
-      left_inv f := CommAlgCat.hom_ext <| PiTensorProduct.algHom_ext fun i ↦ by
-        rw [CommAlgCat.hom_ofHom, ← univTuple_ofConv, tupleEval_comp_univTuple]
-        simp
-      right_inv x := funext fun i ↦ mapValue_tupleEval_univTuple (S := S) x i }
-  homEquiv_comp g f := funext fun i ↦
-    ((HopfAlgebra.pointsFunctor_map_eq_mapValue g _).trans
-      (AlgHom.mapValue_mapValue _ _ _)).symm
-
 variable {Q : Type v} [Group Q] (φ : ∀ R : CommAlgCat.{u} k, Q →* MulAut (𝐏[k, H].obj R))
   (hφ : ∀ ⦃R T : CommAlgCat.{u} k⦄ (f : R ⟶ T) (q : Q) (x : 𝐏[k, H].obj R),
     𝐏[k, H].map f (φ R q x) = φ T q (𝐏[k, H].map f x))
@@ -91,8 +76,9 @@ values on the generators. -/
 private def cocycleCorepresentableBy {n : ℕ} (θ : FreeGroup (Fin n) →* Q) :
     (crossedCocycleFunctor 𝐏[k, H] (fun R ↦ (φ R).comp θ)
       fun _ _ f γ x ↦ hφ f (θ γ) x).CorepresentableBy (CommAlgCat.of k (⨂[k] _ : Fin n, H)) :=
-  (tupleCorepresentableBy n).ofIso (crossedCocycleFunctor.freeGroupIso _
-    (fun R ↦ (φ R).comp θ) fun _ _ f γ x ↦ hφ f (θ γ) x).symm
+  crossedCocycleFunctor.corepresentableByCofan _ (fun R ↦ (φ R).comp θ)
+    (fun _ _ f γ x ↦ hφ f (θ γ) x) (pointsCorepresentableBy H)
+    (CommAlgCat.tensorCofan fun _ : Fin n ↦ .of k H) (CommAlgCat.isColimitTensorCofan _)
 
 /-- The point of the crossed cocycle with the values `x` on the generators is the evaluation at
 `x`. -/
@@ -100,12 +86,17 @@ private theorem cocycleCorepresentableBy_symm_ofFreeGroup {n : ℕ} (θ : FreeGr
     (S : CommAlgCat.{u} k) (x : Fin n → 𝐏[k, H].obj S) :
     ((cocycleCorepresentableBy φ hφ θ).homEquiv (Y := S)).symm
         (CrossedCocycle.ofFreeGroup (α := (φ S).comp θ) x) =
-      CommAlgCat.ofHom (tupleEval (S := S) x) :=
-  ((tupleCorepresentableBy n).ofIso_homEquiv_symm_apply (crossedCocycleFunctor.freeGroupIso _
-    (fun R ↦ (φ R).comp θ) fun _ _ f γ x ↦ hφ f (θ γ) x).symm _).trans <|
-    congrArg ((tupleCorepresentableBy n).homEquiv (Y := S)).symm <|
-      (crossedCocycleFunctor.freeGroupIso_hom_app_apply _ _ _ S _).trans
-        (CrossedCocycle.freeGroupEquiv_ofFreeGroup (α := (φ S).comp θ) x)
+      CommAlgCat.ofHom (tupleEval (S := S) x) := by
+  refine (crossedCocycleFunctor.corepresentableByCofan_homEquiv_symm_apply _ _ _ _ _ _ _).trans <|
+    Limits.Cofan.IsColimit.hom_ext (CommAlgCat.isColimitTensorCofan _) _ _ fun i ↦ ?_
+  rw [Limits.Cofan.IsColimit.fac, CrossedCocycle.ofFreeGroup_of, pointsCorepresentableBy_homEquiv]
+  -- `rw` does not find the next left sides: `x i` has the type `𝐏[k, H].obj S`, which is
+  -- `WithConv (H →ₐ[k] S)` only after `HopfAlgebra.pointsFunctor` unfolds.
+  exact (pointsHomEquiv_symm_apply H (x i)).trans <|
+    (congrArg CommAlgCat.ofHom (tupleEval_comp_singleAlgHom (S := S) x i).symm).trans <|
+      (CommAlgCat.ofHom_comp _ _).trans <|
+        congrArg (· ≫ CommAlgCat.ofHom (tupleEval (S := S) x))
+          (CommAlgCat.tensorCofan_inj (fun _ : Fin n ↦ .of k H) i).symm
 
 /-- The action of `Spec H` on `n`-tuples of points by simultaneous conjugation in the semidirect
 product with `Q`, on the component of `θ`. -/
@@ -133,20 +124,6 @@ theorem tupleAction_act_tupleEval {n : ℕ} (θ : FreeGroup (Fin n) →* Q) (S :
       (cocycleCorepresentableBy_symm_ofFreeGroup φ hφ θ S _))
   exact (congrArg (fun p ↦ (tupleAction φ hφ θ).act p g) e₁).symm.trans (h.trans e₂)
 
-omit [Group Q] in
-/-- Each homomorphism from the tensor power is the evaluation at a tuple of points. -/
-private theorem exists_tupleEval_eq {n : ℕ} {S : Type u} [CommRing S] [Algebra k S]
-    (p : (⨂[k] _ : Fin n, H) →ₐ[k] S) :
-    ∃ x : Fin n → WithConv (H →ₐ[k] S), tupleEval x = p :=
-  ⟨fun i ↦ AlgHom.mapValue p (univTuple k H (Fin n) i), by
-    rw [← comp_tupleEval, tupleEval_univTuple, AlgHom.comp_id]⟩
-
-/-- The evaluation at a tuple of points determines the tuple. -/
-private theorem tupleEval_injective {n : ℕ} {S : Type u} [CommRing S] [Algebra k S] :
-    Function.Injective (tupleEval : (Fin n → WithConv (H →ₐ[k] S)) → _) := fun x y h ↦
-  funext fun i ↦ by
-    rw [← mapValue_tupleEval_univTuple x i, h, mapValue_tupleEval_univTuple]
-
 /-- The reindexing of the coordinates of tuples commutes with the actions by conjugation. -/
 theorem coact_fiberwiseMul {m n : ℕ} (g : Fin m → Fin n) {θ : FreeGroup (Fin m) →* Q}
     {θ' : FreeGroup (Fin n) →* Q} (h : ∀ i, θ' (.of (g i)) = θ (.of i)) (a : ⨂[k] _ : Fin m, H) :
@@ -170,7 +147,7 @@ theorem coact_fiberwiseMul {m n : ℕ} (g : Fin m → Fin n) {θ : FreeGroup (Fi
   -- The reindexing commutes with the actions on points with values in each algebra.
   have key (S : CommAlgCat.{u} k) (p : (⨂[k] _ : Fin n, H) →ₐ[k] S) (y : WithConv (H →ₐ[k] S)) :
       ((tupleAction φ hφ θ').act p y).comp f = (tupleAction φ hφ θ).act (p.comp f) y := by
-    obtain ⟨x, rfl⟩ := exists_tupleEval_eq p
+    obtain ⟨x, rfl⟩ := tupleEval_surjective p
     rw [hf S x]
     exact (congrArg (·.comp f) (tupleAction_act_tupleEval φ hφ θ' S x y)).trans
       ((hf S _).trans (hact S x y).symm)
@@ -325,7 +302,7 @@ theorem exists_isClosedRepresentative (hH : Coalgebra.IsLinearlyReductive.{u, u,
     (δ : Fin n → Γ) : ∃ x, IsClosedRepresentative φ hφ χ δ x := by
   let := (tupleAction φ hφ (η.comp (FreeGroup.lift δ))).toComoduleAlgebra
   obtain ⟨q, hq, hqχ⟩ := exists_hasClosedOrbit_comp_val_eq hH (tupleCharacter φ hφ χ δ)
-  obtain ⟨x, rfl⟩ := exists_tupleEval_eq q
+  obtain ⟨x, rfl⟩ := tupleEval_surjective q
   exact ⟨x, isClosedRepresentative_iff_comp_val_eq.2 ⟨hq, hqχ⟩⟩
 
 /-- The characters at `(δ, ε)` and at `δ` agree on the invariant functions of the first entries. -/
@@ -387,7 +364,7 @@ theorem exists_forall_existsUnique_isClosedRepresentative_append
   have : Nonempty (Σ n, Fin n → Γ) := ⟨⟨0, Fin.elim0⟩⟩
   obtain ⟨⟨n, δ⟩, q, hq, hqχ, key⟩ := exists_forall_existsUnique_hasClosedOrbit_comp_eq
     (A := fun c : Σ n, Fin n → Γ ↦ ⨂[k] _ : Fin c.1, H) hH fun c ↦ tupleCharacter φ hφ χ c.2
-  obtain ⟨x, rfl⟩ : ∃ x : Fin n → 𝐏[k, H].obj (.of k k), tupleEval x = q := exists_tupleEval_eq q
+  obtain ⟨x, rfl⟩ : ∃ x : Fin n → 𝐏[k, H].obj (.of k k), tupleEval x = q := tupleEval_surjective q
   refine ⟨n, δ, x, isClosedRepresentative_iff_comp_val_eq.2 ⟨hq, hqχ⟩, fun m ε ↦ ?_⟩
   -- The restriction of tuples to the first `n` entries.
   let f : (⨂[k] _ : Fin n, H) →ₐ[k] ⨂[k] _ : Fin (n + m), H :=
@@ -403,7 +380,7 @@ theorem exists_forall_existsUnique_isClosedRepresentative_append
       (tupleEval (Fin.append x y)).comp f = tupleEval x :=
     (hf _).trans (congrArg tupleEval (funext (Fin.append_left x y)))
   refine ⟨?_, fun y hy g hg j ↦ ?_⟩
-  · obtain ⟨z, rfl⟩ := exists_tupleEval_eq r
+  · obtain ⟨z, rfl⟩ := tupleEval_surjective r
     have hz : Fin.append x (z ∘ Fin.natAdd n) = z := by
       rw [← tupleEval_injective ((hf z).symm.trans hrx)]
       exact Fin.append_castAdd_natAdd
