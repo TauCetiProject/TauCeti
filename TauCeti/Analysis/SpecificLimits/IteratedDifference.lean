@@ -15,9 +15,9 @@ import TauCeti.Data.Nat.Choose.Sum
 /-!
 # Counting functions whose `n`-th difference is eventually constant
 
-Let `g_0, …, g_n : ℝ → ℕ` vanish on the negative reals, with each `g_{j+1}` the backward difference
-`g_{j+1}(t) = g_j(t) - g_j(t - 1)` of the previous one. If `g_n` is monotone and
-`g_0(t) / tⁿ → v`, then `g_n` is eventually equal to `n! v`
+Let `g_0, …, g_n : ℝ → ℕ`, with `g_0, …, g_{n-1}` vanishing on the negative reals and each
+`g_{j+1}` the backward difference `g_{j+1}(t) = g_j(t) - g_j(t - 1)` of the previous one. If `g_n`
+is monotone and `g_0(t) / tⁿ → v`, then `g_n` is eventually equal to `n! v`
 (`TauCeti.eventually_natCast_eq_factorial_mul_of_tendsto_div_pow`).
 
 This is the shape of the Hilbert functions of a graded algebra modulo successive terms of a
@@ -63,7 +63,7 @@ private theorem eq_sum_range_of_eq_add {j : ℕ} (h0 : ∀ t < 0, g j t = 0)
 
 /-- A lower bound for `g_{n-k}` by binomial coefficients, from a lower bound `c` for `g_n` on
 `[s, ∞)`. -/
-private theorem mul_choose_le (h0 : ∀ j, ∀ t < 0, g j t = 0)
+private theorem mul_choose_le (h0 : ∀ j < n, ∀ t < 0, g j t = 0)
     (hdiff : ∀ j < n, ∀ t, g j t = g (j + 1) t + g j (t - 1)) {s : ℝ} (hs : 0 ≤ s) {c : ℕ}
     (hc : ∀ t, s ≤ t → c ≤ g n t) :
     ∀ k ≤ n, ∀ (N : ℕ) (t : ℝ), s + N ≤ t → c * (N + k).choose k ≤ g (n - k) t := by
@@ -75,7 +75,7 @@ private theorem mul_choose_le (h0 : ∀ j, ∀ t < 0, g j t = 0)
   | succ k ih =>
     intro hk N t ht
     have hN : N ≤ ⌊t⌋₊ := Nat.le_floor (by linarith)
-    rw [eq_sum_range_of_eq_add (h0 _) (hdiff _ (by omega)) (⌊t⌋₊ + 1) t
+    rw [eq_sum_range_of_eq_add (h0 _ (by omega)) (hdiff _ (by omega)) (⌊t⌋₊ + 1) t
       (by push_cast; exact Nat.lt_floor_add_one t), show n - (k + 1) + 1 = n - k by omega,
       ← Nat.sum_range_sub_add_choose, Finset.mul_sum]
     refine le_trans (Finset.sum_le_sum fun i hi ↦ ih (by omega) (N - i) (t - i) ?_)
@@ -85,7 +85,7 @@ private theorem mul_choose_le (h0 : ∀ j, ∀ t < 0, g j t = 0)
     linarith
 
 /-- An upper bound for `g_{n-k}` by binomial coefficients, from an upper bound `c` for `g_n`. -/
-private theorem le_mul_choose (h0 : ∀ j, ∀ t < 0, g j t = 0)
+private theorem le_mul_choose (h0 : ∀ j < n, ∀ t < 0, g j t = 0)
     (hdiff : ∀ j < n, ∀ t, g j t = g (j + 1) t + g j (t - 1)) {c : ℕ} (hc : ∀ t, g n t ≤ c) :
     ∀ k ≤ n, ∀ (N : ℕ) (t : ℝ), t < N + 1 → g (n - k) t ≤ c * (N + k).choose k := by
   intro k
@@ -93,7 +93,8 @@ private theorem le_mul_choose (h0 : ∀ j, ∀ t < 0, g j t = 0)
   | zero => intro _ N t _; simpa using hc t
   | succ k ih =>
     intro hk N t ht
-    rw [eq_sum_range_of_eq_add (h0 _) (hdiff _ (by omega)) (N + 1) t (by exact_mod_cast ht),
+    rw [eq_sum_range_of_eq_add (h0 _ (by omega)) (hdiff _ (by omega)) (N + 1) t
+      (by exact_mod_cast ht),
       show n - (k + 1) + 1 = n - k by omega, ← Nat.sum_range_sub_add_choose, Finset.mul_sum]
     refine Finset.sum_le_sum fun i hi ↦ ih (by omega) (N - i) (t - i) ?_
     rw [Finset.mem_range] at hi
@@ -113,7 +114,7 @@ private theorem tendsto_mul_add_pow_div_pow (c a : ℝ) :
   field_simp
 
 /-- A lower bound `c` for `g_n` on `[s, ∞)` gives `c / n! ≤ v`. -/
-private theorem div_factorial_le_of_le (h0 : ∀ j, ∀ t < 0, g j t = 0)
+private theorem div_factorial_le_of_le (h0 : ∀ j < n, ∀ t < 0, g j t = 0)
     (hdiff : ∀ j < n, ∀ t, g j t = g (j + 1) t + g j (t - 1)) {v : ℝ}
     (hlim : Tendsto (fun t ↦ (g 0 t : ℝ) / t ^ n) atTop (𝓝 v)) {s : ℝ} (hs : 0 ≤ s) {c : ℕ}
     (hc : ∀ t, s ≤ t → c ≤ g n t) : (c : ℝ) / n ! ≤ v := by
@@ -134,7 +135,7 @@ private theorem div_factorial_le_of_le (h0 : ∀ j, ∀ t < 0, g j t = 0)
     _ ≤ g 0 t := by exact_mod_cast key
 
 /-- An upper bound `c` for `g_n` gives `v ≤ c / n!`. -/
-private theorem le_div_factorial_of_le (h0 : ∀ j, ∀ t < 0, g j t = 0)
+private theorem le_div_factorial_of_le (h0 : ∀ j < n, ∀ t < 0, g j t = 0)
     (hdiff : ∀ j < n, ∀ t, g j t = g (j + 1) t + g j (t - 1)) {v : ℝ}
     (hlim : Tendsto (fun t ↦ (g 0 t : ℝ) / t ^ n) atTop (𝓝 v)) {c : ℕ} (hc : ∀ t, g n t ≤ c) :
     v ≤ (c : ℝ) / n ! := by
@@ -153,11 +154,12 @@ private theorem le_div_factorial_of_le (h0 : ∀ j, ∀ t < 0, g j t = 0)
         linarith [Nat.floor_le ht.le]
 
 /-- **Counting functions with an eventually constant `n`-th difference.** Let
-`g_0, …, g_n : ℝ → ℕ` vanish on the negative reals and satisfy
-`g_j(t) = g_{j+1}(t) + g_j(t - 1)` for `j < n`, so that `g_{j+1}` is the backward difference of
-`g_j`. If `g_n` is monotone and `g_0(t) / tⁿ → v`, then `g_n(t) = n! v` for all large `t`. -/
-theorem eventually_natCast_eq_factorial_mul_of_tendsto_div_pow (h0 : ∀ j, ∀ t < 0, g j t = 0)
-    (hdiff : ∀ j < n, ∀ t, g j t = g (j + 1) t + g j (t - 1)) (hmono : Monotone (g n)) {v : ℝ}
+`g_0, …, g_n : ℝ → ℕ` satisfy `g_j(t) = g_{j+1}(t) + g_j(t - 1)` and vanish on the negative reals
+for `j < n`, so that `g_{j+1}` is the backward difference of `g_j`. If `g_n` is monotone and
+`g_0(t) / tⁿ → v`, then `g_n(t) = n! v` for all large `t`. -/
+theorem eventually_natCast_eq_factorial_mul_of_tendsto_div_pow
+    (h0 : ∀ j < n, ∀ t < 0, g j t = 0) (hdiff : ∀ j < n, ∀ t, g j t = g (j + 1) t + g j (t - 1))
+    (hmono : Monotone (g n)) {v : ℝ}
     (hlim : Tendsto (fun t ↦ (g 0 t : ℝ) / t ^ n) atTop (𝓝 v)) :
     ∀ᶠ t in atTop, (g n t : ℝ) = n ! * v := by
   have hfact : (0 : ℝ) < n ! := by exact_mod_cast n.factorial_pos
