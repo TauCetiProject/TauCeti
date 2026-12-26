@@ -102,16 +102,13 @@ variable {C : Type*}
 
 /-- Ring homomorphisms out of `B ⊗[A, f] S` agree once they agree on `B` and on `S`. -/
 @[ext high]
-theorem ringHom_ext [NonAssocSemiring C] {φ ψ : TensorAlong f S →+* C}
+theorem ringHom_ext [Semiring C] {φ ψ : TensorAlong f S →+* C}
     (hB : φ.comp (algebraMap B _) = ψ.comp (algebraMap B _))
     (hS : φ.comp (includeRightRingHom f S) = ψ.comp (includeRightRingHom f S)) : φ = ψ := by
-  ext x
-  induction x using inductionOn with
-  | tmul b s =>
-    have h : (tmul b s : TensorAlong f S) = algebraMap B _ b * includeRightRingHom f S s := by simp
-    rw [h, map_mul, map_mul]
-    exact congr($(RingHom.congr_fun hB b) * $(RingHom.congr_fun hS s))
-  | add x y hx hy => rw [map_add, map_add, hx, hy]
+  let := f.toAlgebra
+  -- By definition, the algebra map of `B ⊗[A] S` is `includeLeftRingHom`.
+  refine Algebra.TensorProduct.ringHom_ext hB (RingHom.ext fun s ↦ ?_)
+  simpa [tmul_def] using congr($hS s)
 
 variable [CommSemiring C] (g : B →+* C) (h : S →+* C) (H : ∀ a, h (algebraMap A S a) = g (f a))
 

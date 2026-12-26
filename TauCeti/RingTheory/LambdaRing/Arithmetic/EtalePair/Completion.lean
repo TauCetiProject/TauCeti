@@ -68,14 +68,16 @@ theorem completion_map_algebraMap {P Q : EtaleLambdaPair.{u, v}} (φ : P ⟶ Q) 
   CommRingCat.padicCompletion_map_algebraMap p (algFunctor.map φ) r
 
 /-- The natural map from `R` to its `p`-adic completion. -/
-def toCompletion : algFunctor.{u, v} ⟶ completion p :=
-  (Functor.rightUnitor _).inv ≫ Functor.whiskerLeft algFunctor (CommRingCat.toPadicCompletion p)
+def toCompletion : algFunctor.{u, v} ⟶ completion p where
+  app P := (CommRingCat.toPadicCompletion p).app (algFunctor.obj P)
+  naturality _ _ φ := (CommRingCat.toPadicCompletion p).naturality (algFunctor.map φ)
 
 @[simp]
 theorem toCompletion_app (P : EtaleLambdaPair.{u, v}) :
     (toCompletion p).app P =
       CommRingCat.ofHom (algebraMap P.alg (AdicCompletion (span {(p : P.alg)}) P.alg)) :=
-  Category.id_comp _
+  -- By definition, `toCompletion p` at `(A, R)` is `CommRingCat.toPadicCompletion p` at `R`.
+  CommRingCat.toPadicCompletion_app p (algFunctor.obj P)
 
 variable [Fact p.Prime]
 
@@ -87,7 +89,6 @@ theorem isFrobeniusLift_adams_base (P : EtaleLambdaPair.{u, v}) :
 
 /-- The completed étale Frobenius of `R̂`, the unique Frobenius lift extending the Adams operation
 `ψ_p` of `A`, is natural in the pair `(A, R)`. -/
-@[expose, simps]
 def completedFrobenius : completion.{u, v} p ⟶ completion p where
   app P := CommRingCat.ofHom ((P.isFrobeniusLift_adams_base p).completedEtaleFrobenius P.alg)
   naturality P Q φ := CommRingCat.hom_ext <| RingHom.ext fun x ↦
@@ -97,5 +98,11 @@ def completedFrobenius : completion.{u, v} p ⟶ completion p where
       (RingHom.ext fun a ↦ (completion_map_algebraMap p φ _).trans
         (congrArg (algebraMap Q.alg (AdicCompletion (span {(p : Q.alg)}) Q.alg))
           (φ.alg_algebraMap a))) x).symm
+
+@[simp]
+theorem completedFrobenius_app (P : EtaleLambdaPair.{u, v}) :
+    (completedFrobenius p).app P =
+      CommRingCat.ofHom ((P.isFrobeniusLift_adams_base p).completedEtaleFrobenius P.alg) :=
+  (rfl)
 
 end TauCeti.EtaleLambdaPair

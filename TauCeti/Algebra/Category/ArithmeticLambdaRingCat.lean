@@ -171,13 +171,23 @@ theorem forget₂_commRingCat_map (f : A ⟶ B) :
 
 /-- The isomorphism of bundled `Λ`-rings given by a `Λ`-map `f` and a ring isomorphism with the same
 underlying map. -/
-@[simps]
+@[no_expose]
 def isoOfRingEquiv (f : ArithmeticLambdaHom A.lambda B.lambda) (e : A ≃+* B)
     (he : ∀ a, e a = f a) : A ≅ B where
   hom := ofHom f
   inv := ofHom (f.inverse e he)
   hom_inv_id := by ext1; simp
   inv_hom_id := by ext1; simp
+
+@[simp]
+theorem isoOfRingEquiv_hom (f : ArithmeticLambdaHom A.lambda B.lambda) (e : A ≃+* B)
+    (he : ∀ a, e a = f a) : (isoOfRingEquiv f e he).hom = ofHom f :=
+  (rfl)
+
+@[simp]
+theorem isoOfRingEquiv_inv (f : ArithmeticLambdaHom A.lambda B.lambda) (e : A ≃+* B)
+    (he : ∀ a, e a = f a) : (isoOfRingEquiv f e he).inv = ofHom (f.inverse e he) :=
+  (rfl)
 
 /-- A `Λ`-map which is an isomorphism of rings is an isomorphism of `Λ`-rings. -/
 instance reflectsIsomorphisms_forget₂ :
@@ -188,7 +198,10 @@ instance reflectsIsomorphisms_forget₂ :
         ((forget₂ ArithmeticLambdaRingCat CommRingCat).map f)
     (isoOfRingEquiv f.hom (RingEquiv.ofBijective f.hom hf) fun _ ↦ rfl).isIso_hom
 
+-- Reducible in implicit arguments, so that `simp` lemmas about objects which depend on
+-- `(A.adams n).hom` still apply after `hom_adams`.
 /-- The Adams operation `ψ_n` of a `Λ`-ring as an endomorphism in the category of `Λ`-rings. -/
+@[implicit_reducible]
 def adams (A : ArithmeticLambdaRingCat.{u}) (n : ℕ+) : A ⟶ A :=
   ofHom (A.lambda.adamsHom n)
 
@@ -216,10 +229,15 @@ theorem adams_naturality (f : A ⟶ B) (n : ℕ+) : A.adams n ≫ f = f ≫ B.ad
 
 /-- The Adams operation `ψ_n` as an endomorphism of the identity functor of the category of
 `Λ`-rings. -/
-@[simps]
+@[no_expose]
 def adamsNatTrans (n : ℕ+) : 𝟭 ArithmeticLambdaRingCat.{u} ⟶ 𝟭 ArithmeticLambdaRingCat.{u} where
   app A := A.adams n
   naturality _ _ f := (adams_naturality f n).symm
+
+@[simp]
+theorem adamsNatTrans_app (n : ℕ+) (A : ArithmeticLambdaRingCat.{u}) :
+    (adamsNatTrans n).app A = A.adams n :=
+  (rfl)
 
 end ArithmeticLambdaRingCat
 

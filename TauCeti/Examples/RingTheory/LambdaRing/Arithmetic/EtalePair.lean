@@ -84,8 +84,7 @@ def i : Gaussian := gaussianEquiv gaussianPresentation.X
 square root of `-1`, and `2` is invertible. -/
 theorem hasMap_iff {S : Type*} [CommRing S] [Algebra ℤ S] (x : S) :
     gaussianPresentation.HasMap x ↔ x ^ 2 = -1 ∧ IsUnit (2 : S) := by
-  rw [StandardEtalePair.HasMap, gaussianPresentation, map_ofNat, map_add, map_pow, map_one,
-    Polynomial.aeval_X, eq_neg_iff_add_eq_zero]
+  simp [StandardEtalePair.HasMap, gaussianPresentation, eq_neg_iff_add_eq_zero, map_ofNat]
 
 theorem hasMap_i : gaussianPresentation.HasMap i :=
   -- By definition, `i` is the image of `X` under `gaussianEquiv`.
@@ -148,6 +147,7 @@ example : (completedFrobenius 3).app gaussianPair = (completion 3).map conjHom :
       CommRingCat.ofHom conj ≫ (toCompletion 3).app gaussianPair := by
     rw [← conjHom_alg]
     exact ((toCompletion 3).naturality conjHom).symm
+  rw [completedFrobenius_app]
   -- The completion of conjugation is a Frobenius lift, because it agrees with one on
   -- `ℤ[i, 1 / 2]`.
   refine CommRingCat.hom_ext (IsFrobeniusLift.eq_completedEtaleFrobenius _

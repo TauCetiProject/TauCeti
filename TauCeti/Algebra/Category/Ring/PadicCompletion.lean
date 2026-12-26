@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.Ring.Basic
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
 public import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # The `p`-adic completion functor on commutative rings
@@ -40,10 +41,8 @@ noncomputable def padicCompletion : CommRingCat.{u} ⥤ CommRingCat.{u} where
   obj A := of (AdicCompletion (span {(p : A)}) A)
   map f := ofHom
     (AdicCompletion.mapₐ f.hom.toIntAlgHom (span_natCast_le_comap (n := p))).toRingHom
-  map_id A := hom_ext <| RingHom.ext fun x ↦
-    congr($(AdicCompletion.mapₐ_id (R := ℤ) (S := A) _) x)
-  map_comp f g := hom_ext <| RingHom.ext fun x ↦
-    (AdicCompletion.mapₐ_mapₐ g.hom.toIntAlgHom _ f.hom.toIntAlgHom _ x).symm
+  map_id A := by ext x; simp
+  map_comp f g := by ext x; simp
 
 variable {A B : CommRingCat.{u}} (f : A ⟶ B)
 
@@ -62,11 +61,14 @@ theorem padicCompletion_map_algebraMap (a : A) :
   rw [padicCompletion_map_hom]
   exact AdicCompletion.mapₐ_of f.hom.toIntAlgHom _ a
 
--- The body is exposed: the `@[simps]` lemma is proved by `rfl`, which needs it.
 /-- The natural map from a commutative ring to its `p`-adic completion. -/
-@[expose, simps]
 noncomputable def toPadicCompletion : 𝟭 CommRingCat.{u} ⟶ padicCompletion p where
   app A := ofHom (algebraMap A (AdicCompletion (span {(p : A)}) A))
   naturality _ _ f := hom_ext <| RingHom.ext fun a ↦ (padicCompletion_map_algebraMap p f a).symm
+
+@[simp]
+theorem toPadicCompletion_app (A : CommRingCat.{u}) :
+    (toPadicCompletion p).app A = ofHom (algebraMap A (AdicCompletion (span {(p : A)}) A)) :=
+  (rfl)
 
 end CommRingCat

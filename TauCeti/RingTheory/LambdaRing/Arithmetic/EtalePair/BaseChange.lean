@@ -146,8 +146,10 @@ instance isStronglyCocartesian_toBaseChange (P : EtaleLambdaPair.{u, u})
     refine ⟨baseChangeDesc A.property φ g.hom h,
       ⟨.map (p := baseFunctor) (baseChangeDesc A.property φ g.hom h),
         toBaseChange_baseChangeDesc ..⟩, fun ψ hψ ↦ ?_⟩
-    have hg : g = baseFunctor.map ψ :=
-      @IsHomLift.eq_of_isHomLift _ _ _ _ baseFunctor (P.baseChange A.property f.hom) Q g ψ hψ.1
+    -- By definition, `A` is the image under `baseFunctor` of the base change.
+    let g' : baseFunctor.obj (P.baseChange A.property f.hom) ⟶ baseFunctor.obj Q := g
+    have : baseFunctor.IsHomLift g' ψ := hψ.1
+    have hg : g' = baseFunctor.map ψ := IsHomLift.eq_of_isHomLift baseFunctor g' ψ
     exact baseChange_hom_ext congr(($hg).hom).symm
       (hψ.2.trans (toBaseChange_baseChangeDesc A.property φ g.hom h).symm)
 
@@ -158,7 +160,6 @@ instance isFibered_op_baseFunctor : baseFunctor.{u, u}.op.IsFibered :=
       isStronglyCocartesian_toBaseChange P f⟩
 
 /-- Base change along the identity: `(A, A ⊗_A R) ≅ (A, R)`. -/
-@[expose, simps]
 def baseChangeIdIso (P : EtaleLambdaPair.{u, u}) (f : P.base ⟶ P.base) (hf : f = 𝟙 P.base) :
     P.baseChange P.isPerfectlyCovered f ≅ P where
   hom := baseChangeDesc P.isPerfectlyCovered (𝟙 P) (𝟙 P.base) (by simp [hf])
@@ -166,11 +167,27 @@ def baseChangeIdIso (P : EtaleLambdaPair.{u, u}) (f : P.base ⟶ P.base) (hf : f
   hom_inv_id := baseChange_hom_ext (by simp [hf]) (by simp)
   inv_hom_id := by simp
 
+@[simp]
+theorem baseChangeIdIso_hom (P : EtaleLambdaPair.{u, u}) (f : P.base ⟶ P.base)
+    (hf : f = 𝟙 P.base) :
+    (P.baseChangeIdIso f hf).hom =
+      baseChangeDesc P.isPerfectlyCovered (𝟙 P) (𝟙 P.base) (by simp [hf]) :=
+  (rfl)
+
+@[simp]
+theorem baseChangeIdIso_inv (P : EtaleLambdaPair.{u, u}) (f : P.base ⟶ P.base)
+    (hf : f = 𝟙 P.base) :
+    (P.baseChangeIdIso f hf).inv = P.toBaseChange P.isPerfectlyCovered f :=
+  (rfl)
+
+section
+
+variable (P : EtaleLambdaPair.{u, u}) {A B : ArithmeticLambdaRingCat.{u}}
+  (hA : A.lambda.IsPerfectlyCovered) (hB : B.lambda.IsPerfectlyCovered) (f : P.base ⟶ A)
+  (g : A ⟶ B) (k : P.base ⟶ B) (hk : f ≫ g = k)
+
 /-- Base change in two steps: `(A'', A'' ⊗_{A',g} (A' ⊗_{A,f} R)) ≅ (A'', A'' ⊗_{A,g ∘ f} R)`. -/
-@[expose, simps]
-def baseChangeCompIso (P : EtaleLambdaPair.{u, u}) {A B : ArithmeticLambdaRingCat.{u}}
-    (hA : A.lambda.IsPerfectlyCovered) (hB : B.lambda.IsPerfectlyCovered) (f : P.base ⟶ A)
-    (g : A ⟶ B) (k : P.base ⟶ B) (hk : f ≫ g = k) :
+def baseChangeCompIso :
     (P.baseChange hA f).baseChange hB g ≅ P.baseChange hB k where
   hom := baseChangeDesc hB (baseChangeDesc hA (P.toBaseChange hB k) g (by simp [hk])) (𝟙 B)
     (by simp)
@@ -179,16 +196,35 @@ def baseChangeCompIso (P : EtaleLambdaPair.{u, u}) {A B : ArithmeticLambdaRingCa
   hom_inv_id := baseChange_hom_ext (by simp) (baseChange_hom_ext (by simp) (by simp))
   inv_hom_id := baseChange_hom_ext (by simp) (by simp)
 
+@[simp]
+theorem baseChangeCompIso_hom :
+    (P.baseChangeCompIso hA hB f g k hk).hom =
+      baseChangeDesc hB (baseChangeDesc hA (P.toBaseChange hB k) g (by simp [hk])) (𝟙 B)
+        (by simp) :=
+  (rfl)
+
+@[simp]
+theorem baseChangeCompIso_inv :
+    (P.baseChangeCompIso hA hB f g k hk).inv =
+      baseChangeDesc hB (P.toBaseChange hA f ≫ (P.baseChange hA f).toBaseChange hB g) (𝟙 B)
+        (by simp [hk]) :=
+  (rfl)
+
+end
+
 end BaseChange
 
 /-! ### Adams twists -/
 
 section AdamsTwist
 
+-- The body is exposed, and reducible in implicit arguments, so that `(adamsTwist n).obj P` is seen
+-- to be the base change of `P`, also by `simp`.
 /-- The **Adams twist** `(A, R) ↦ (A, R^(n))`, where `R^(n) = A ⊗_{A,ψ_n} R` is the base change of
 `R` along the Adams operation `ψ_n` of `A`. The isomorphism `TauCeti.TensorAlong.algebraTwistEquiv`
 compares `R^(n)` with `TauCeti.AlgebraTwist`. -/
-abbrev adamsTwist (n : ℕ+) : EtaleLambdaPair.{u, u} ⥤ EtaleLambdaPair.{u, u} where
+@[expose, implicit_reducible, simps obj_base]
+def adamsTwist (n : ℕ+) : EtaleLambdaPair.{u, u} ⥤ EtaleLambdaPair.{u, u} where
   obj P := P.baseChange P.isPerfectlyCovered (P.base.adams n)
   map {P Q} φ := baseChangeDesc P.isPerfectlyCovered
     (φ ≫ Q.toBaseChange Q.isPerfectlyCovered (Q.base.adams n)) φ.base
@@ -196,40 +232,84 @@ abbrev adamsTwist (n : ℕ+) : EtaleLambdaPair.{u, u} ⥤ EtaleLambdaPair.{u, u}
   map_id P := baseChange_hom_ext (by simp) (by simp)
   map_comp φ ψ := baseChange_hom_ext (by simp) (by simp)
 
+/-- The twist of `(A, R)` is its base change along `ψ_n`. It is not a `simp` lemma, because
+rewriting the objects in the type of `(adamsTwist n).map φ` keeps `adamsTwist_map_alg_tmul` from
+applying. -/
+theorem adamsTwist_obj (n : ℕ+) (P : EtaleLambdaPair.{u, u}) :
+    (adamsTwist n).obj P = P.baseChange P.isPerfectlyCovered (P.base.adams n) :=
+  rfl
+
+@[simp]
+theorem adamsTwist_map_base (n : ℕ+) {P Q : EtaleLambdaPair.{u, u}} (φ : P ⟶ Q) :
+    ((adamsTwist n).map φ).base = φ.base :=
+  (rfl)
+
+/-- The twist of a morphism `φ` is the morphism of base changes induced by `φ`. -/
+@[reassoc (attr := simp)]
+theorem toBaseChange_adamsTwist_map (n : ℕ+) {P Q : EtaleLambdaPair.{u, u}} (φ : P ⟶ Q) :
+    P.toBaseChange P.isPerfectlyCovered (P.base.adams n) ≫ (adamsTwist n).map φ =
+      φ ≫ Q.toBaseChange Q.isPerfectlyCovered (Q.base.adams n) := by
+  simp [adamsTwist]
+
 /-- The map `R^(n) → R'^(n)` induced by `(f, g) : (A, R) ⟶ (A', R')` sends `a ⊗ r` to
 `f a ⊗ g r`. -/
+@[simp]
 theorem adamsTwist_map_alg_tmul (n : ℕ+) {P Q : EtaleLambdaPair.{u, u}} (φ : P ⟶ Q) (a : P.base)
     (r : P.alg) :
     ((adamsTwist n).map φ).alg (TensorAlong.tmul a r :
         TensorAlong ((P.base.adams n).hom : P.base →+* P.base) P.alg) =
       (TensorAlong.tmul (φ.base.hom a) (φ.alg r) :
         TensorAlong ((Q.base.adams n).hom : Q.base →+* Q.base) Q.alg) := by
-  refine (baseChangeDesc_alg_tmul (Q := Q.baseChange Q.isPerfectlyCovered (Q.base.adams n))
-    P.isPerfectlyCovered (φ ≫ Q.toBaseChange Q.isPerfectlyCovered (Q.base.adams n)) φ.base
-    ((ArithmeticLambdaRingCat.adams_naturality φ.base n).trans (by simp)) a r).trans ?_
-  rw [TensorAlong.algebraMap_apply, comp_alg, RingHom.comp_apply, toBaseChange_alg_apply,
-    TensorAlong.tmul_mul_tmul, mul_one, one_mul]
+  dsimp only [adamsTwist]
+  rw [baseChangeDesc_alg_tmul, comp_alg, RingHom.comp_apply, toBaseChange_alg_apply]
+  simp only [TensorAlong.algebraMap_apply, TensorAlong.tmul_mul_tmul, mul_one, one_mul]
 
 /-- The natural morphism `(A, R) ⟶ (A, R^(n))`, consisting of `ψ_n` and `r ↦ 1 ⊗ r`. -/
-@[expose, simps]
 def toAdamsTwist (n : ℕ+) : 𝟭 EtaleLambdaPair.{u, u} ⟶ adamsTwist n where
   app P := P.toBaseChange P.isPerfectlyCovered (P.base.adams n)
-  naturality _ _ _ := (toBaseChange_baseChangeDesc ..).symm
+  naturality _ _ φ := (toBaseChange_adamsTwist_map n φ).symm
+
+@[simp]
+theorem toAdamsTwist_app (n : ℕ+) (P : EtaleLambdaPair.{u, u}) :
+    (toAdamsTwist n).app P = P.toBaseChange P.isPerfectlyCovered (P.base.adams n) :=
+  (rfl)
 
 /-- The twist by `ψ_1 = id` is isomorphic to the identity. -/
-@[expose, simps! hom_app inv_app]
 def adamsTwistOne : adamsTwist.{u} 1 ≅ 𝟭 EtaleLambdaPair.{u, u} :=
   NatIso.ofComponents (fun P ↦ P.baseChangeIdIso _ P.base.adams_one)
     fun φ ↦ baseChange_hom_ext (by simp) (by simp)
 
+@[simp]
+theorem adamsTwistOne_hom_app (P : EtaleLambdaPair.{u, u}) :
+    adamsTwistOne.hom.app P = (P.baseChangeIdIso _ P.base.adams_one).hom :=
+  (rfl)
+
+@[simp]
+theorem adamsTwistOne_inv_app (P : EtaleLambdaPair.{u, u}) :
+    adamsTwistOne.inv.app P = (P.baseChangeIdIso _ P.base.adams_one).inv :=
+  (rfl)
+
 /-- Twisting by `ψ_m` and then by `ψ_n` is isomorphic to twisting by `ψ_{mn}`. -/
-@[expose, simps! hom_app inv_app]
 def adamsTwistMul (m n : ℕ+) : adamsTwist.{u} m ⋙ adamsTwist n ≅ adamsTwist (m * n) :=
   NatIso.ofComponents
     (fun P ↦ P.baseChangeCompIso P.isPerfectlyCovered P.isPerfectlyCovered _ _ _
       (P.base.adams_comp_adams m n))
     fun φ ↦ baseChange_hom_ext (by simp) <| baseChange_hom_ext
-      (by simp [ArithmeticLambdaRingCat.adams_naturality]) (by simp)
+      (by simp [ArithmeticLambdaRingCat.adams_naturality]) (by simp [adamsTwist_obj])
+
+@[simp]
+theorem adamsTwistMul_hom_app (m n : ℕ+) (P : EtaleLambdaPair.{u, u}) :
+    (adamsTwistMul m n).hom.app P =
+      (P.baseChangeCompIso P.isPerfectlyCovered P.isPerfectlyCovered _ _ _
+        (P.base.adams_comp_adams m n)).hom :=
+  (rfl)
+
+@[simp]
+theorem adamsTwistMul_inv_app (m n : ℕ+) (P : EtaleLambdaPair.{u, u}) :
+    (adamsTwistMul m n).inv.app P =
+      (P.baseChangeCompIso P.isPerfectlyCovered P.isPerfectlyCovered _ _ _
+        (P.base.adams_comp_adams m n)).inv :=
+  (rfl)
 
 end AdamsTwist
 

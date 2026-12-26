@@ -348,14 +348,14 @@ theorem coe_inverse (f : ArithmeticLambdaHom Λ Λ') (e : A ≃+* B) (he : ∀ a
 
 /-- The inverse of a bijective `Λ`-map composed with it is the identity of the source. -/
 @[simp]
-theorem inverse_comp_cancel (f : ArithmeticLambdaHom Λ Λ') (e : A ≃+* B) (he : ∀ a, e a = f a) :
+theorem inverse_comp_self (f : ArithmeticLambdaHom Λ Λ') (e : A ≃+* B) (he : ∀ a, e a = f a) :
     (f.inverse e he).comp f = ArithmeticLambdaHom.id Λ := by
   ext a
   simp [← he]
 
 /-- A bijective `Λ`-map composed with its inverse is the identity of the target. -/
 @[simp]
-theorem comp_inverse_cancel (f : ArithmeticLambdaHom Λ Λ') (e : A ≃+* B) (he : ∀ a, e a = f a) :
+theorem self_comp_inverse (f : ArithmeticLambdaHom Λ Λ') (e : A ≃+* B) (he : ∀ a, e a = f a) :
     f.comp (f.inverse e he) = ArithmeticLambdaHom.id Λ' := by
   ext b
   simp [← he]

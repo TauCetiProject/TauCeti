@@ -147,20 +147,24 @@ def algFunctor : EtaleLambdaPair.{u, v} ⥤ CommRingCat.{v} where
   map f := CommRingCat.ofHom f.alg
 
 /-- The structure maps `A → R` of the étale algebras, as a natural transformation. -/
-@[expose, simps]
 def structureMap :
     baseFunctor.{u, u} ⋙ ArithmeticLambdaRingCat.isPerfectlyCovered.ι ⋙
       forget₂ ArithmeticLambdaRingCat CommRingCat ⟶ algFunctor where
   app P := CommRingCat.ofHom (algebraMap P.base P.alg)
   naturality _ _ f := by
     ext a
+    -- By definition, the functor on the left sends `f` to the ring homomorphism of `f.base`.
     exact (f.alg_algebraMap a).symm
+
+@[simp]
+theorem structureMap_app (P : EtaleLambdaPair.{u, u}) :
+    structureMap.app P = CommRingCat.ofHom (algebraMap P.base P.alg) :=
+  (rfl)
 
 /-! ### Isomorphisms -/
 
 /-- An isomorphism of pairs from an isomorphism of the bases and a ring isomorphism of the étale
 algebras which agree on the base. -/
-@[expose, simps]
 def isoMk (e : P.base ≅ Q.base) (e' : P.alg ≃+* Q.alg)
     (h : ∀ a, e' (algebraMap P.base P.alg a) = algebraMap Q.base Q.alg (e.hom.hom a)) : P ≅ Q where
   hom := { base := e.hom, alg := e', alg_algebraMap := h }
@@ -170,6 +174,29 @@ def isoMk (e : P.base ≅ Q.base) (e' : P.alg ≃+* Q.alg)
       alg_algebraMap a := by
         have ha : e.hom.hom (e.inv.hom a) = a := by simp
         simpa [ha] using congr(e'.symm $(h (e.inv.hom a))).symm }
+
+section
+
+variable (e : P.base ≅ Q.base) (e' : P.alg ≃+* Q.alg)
+  (h : ∀ a, e' (algebraMap P.base P.alg a) = algebraMap Q.base Q.alg (e.hom.hom a))
+
+@[simp]
+theorem isoMk_hom_base : (isoMk e e' h).hom.base = e.hom :=
+  (rfl)
+
+@[simp]
+theorem isoMk_hom_alg : (isoMk e e' h).hom.alg = e' :=
+  (rfl)
+
+@[simp]
+theorem isoMk_inv_base : (isoMk e e' h).inv.base = e.inv :=
+  (rfl)
+
+@[simp]
+theorem isoMk_inv_alg : (isoMk e e' h).inv.alg = e'.symm :=
+  (rfl)
+
+end
 
 /-! ### The pairs `(A, A)` -/
 
@@ -189,6 +216,7 @@ component is determined by the first. -/
 def selfFullyFaithful : self.{u}.FullyFaithful where
   preimage f := ⟨f.base⟩
   map_preimage f := by
+    -- By definition, both components of `self.map g` are `g`, and `algebraMap` is the identity.
     ext a
     · rfl
     · exact (f.alg_algebraMap a).symm
@@ -205,7 +233,6 @@ instance : self.{u}.Full := selfFullyFaithful.full
 instance : self.{u}.Faithful := selfFullyFaithful.faithful
 
 /-- The structure map `A → R` as a morphism of pairs `(A, A) ⟶ (A, R)`, naturally in `(A, R)`. -/
-@[expose]
 def fromSelf : baseFunctor ⋙ self.{u} ⟶ 𝟭 EtaleLambdaPair.{u, u} where
   app Q :=
     { base := 𝟙 Q.base
@@ -213,6 +240,7 @@ def fromSelf : baseFunctor ⋙ self.{u} ⟶ 𝟭 EtaleLambdaPair.{u, u} where
       -- The structure map of `A` over itself is the identity.
       alg_algebraMap a := congrArg (algebraMap Q.base Q.alg)
         (congrFun (ArithmeticLambdaHom.coe_id (Λ := Q.base.lambda)) a).symm }
+  -- By definition, both components of `(baseFunctor ⋙ self).map f` are `f.base`.
   naturality _ _ f := hom_ext ((Category.comp_id f.base).trans (Category.id_comp f.base).symm)
     (RingHom.ext fun a ↦ (f.alg_algebraMap a).symm)
 
@@ -228,13 +256,23 @@ theorem fromSelf_app_alg (Q : EtaleLambdaPair.{u, u}) :
 /-- The functor `A ↦ (A, A)` is left adjoint to `(A, R) ↦ A`: a morphism `(A, A) ⟶ (A', R')` is a
 `Λ`-map `A → A'`. The unit is the identity, and the counit `(A, A) ⟶ (A, R)` is given by the
 structure map `A → R`. -/
-@[expose, simps]
 def selfAdjunction : self.{u} ⊣ baseFunctor where
   unit := 𝟙 (𝟭 PerfectlyCoveredLambdaRingCat.{u})
   counit := fromSelf
+  -- By definition, the functors send identities to identities, and the components of `fromSelf` are
+  -- the identity and the structure map.
   left_triangle_components A := hom_ext (Category.id_comp (𝟙 A.obj))
     (RingHom.ext <| congrFun (ArithmeticLambdaHom.coe_id (Λ := A.obj.lambda)))
   right_triangle_components Q := ObjectProperty.hom_ext _ (Category.id_comp (𝟙 Q.base))
+
+@[simp]
+theorem selfAdjunction_unit :
+    selfAdjunction.unit = 𝟙 (𝟭 PerfectlyCoveredLambdaRingCat.{u}) :=
+  (rfl)
+
+@[simp]
+theorem selfAdjunction_counit : selfAdjunction.{u}.counit = fromSelf :=
+  (rfl)
 
 /-! ### Pairs over `ℤ` -/
 
