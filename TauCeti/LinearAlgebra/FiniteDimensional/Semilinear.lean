@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.Span.Basic
 
@@ -76,17 +77,16 @@ dimension at least `2` otherwise. -/
 theorem injective_of_span_range_eq_topₛₗ {f : V →ₛₗ[σ] V}
     (hf : Submodule.span K (Set.range f) = ⊤) : Function.Injective f := by
   let b := Module.finBasis K V
-  have hsum (x : V) : f x = ∑ i, σ (b.repr x i) • f (b i) := by
-    conv_lhs => rw [← b.sum_repr x, map_sum]
-    exact Finset.sum_congr rfl fun i _ ↦ map_smulₛₗ f _ _
   have hspan : ⊤ ≤ Submodule.span K (Set.range (f ∘ b)) :=
     (hf.symm.trans (Submodule.span_range_eq_span_range_comp_of_span_eq_top b.span_eq f)).le
   have hli : LinearIndependent K (f ∘ b) :=
     linearIndependent_of_top_le_span_of_card_eq_finrank hspan (Fintype.card_fin _)
-  refine (injective_iff_map_eq_zero f).2 fun x hx ↦
-    b.repr.map_eq_zero_iff.1 (Finsupp.ext fun i ↦ ?_)
-  rw [hsum x] at hx
-  exact σ.injective ((Fintype.linearIndependent_iff.1 hli _ hx i).trans (map_zero σ).symm)
+  intro x y h
+  apply b.repr.injective
+  apply Finsupp.mapRange_injective σ (map_zero σ) σ.injective
+  apply hli.finsuppLinearCombination_injective
+  rw [← Finsupp.apply_linearCombinationₛₗ, ← Finsupp.apply_linearCombinationₛₗ]
+  simp [b.linearCombination_repr, h]
 
 /-- Over a division ring `K`, an injective linear map `f : M →ₗ[K] N` from a finite-dimensional
 module `M` is bijective if there is an injective `σ`-semilinear map `g : N →ₛₗ[σ] M`

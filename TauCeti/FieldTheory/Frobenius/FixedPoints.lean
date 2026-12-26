@@ -23,6 +23,7 @@ import TauCeti.LinearAlgebra.FiniteDimensional.Semilinear
 import TauCeti.LinearAlgebra.LinearIndependent.Iterate
 import TauCeti.LinearAlgebra.LinearIndependent.Semilinear
 import TauCeti.LinearAlgebra.LinearMap.FixedPoints
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpanningColumns
 import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 import TauCeti.LinearAlgebra.Span.Basic
 
@@ -243,9 +244,9 @@ theorem span_fixedPoints_eq_top_of_span_range_eq_top_iterateFrobenius [FiniteDim
   by_contra hU
   have : Nontrivial (V ⧸ U) := Submodule.Quotient.nontrivial_iff.2 hU
   have hrange : span k (Set.range (U.mapQ U F (span_fixedPoints_le_comap F))) = ⊤ := by
-    rw [← (Submodule.Quotient.mk_surjective U).range_comp]
-    exact (congrArg (span k) (Set.range_comp U.mkQ F)).trans
-      (span_image_eq_top_of_surjective hF U.mkQ_surjective)
+    rw [← U.mkQ_surjective.range_comp, ← LinearMap.coe_comp, mapQ_mkQ, LinearMap.coe_comp,
+      Set.range_comp]
+    exact span_image_eq_top_of_surjective hF U.mkQ_surjective
   obtain ⟨y, hy0, hy⟩ := exists_ne_zero_isFixedPt_of_injective_iterateFrobenius hf
     (injective_of_span_range_eq_topₛₗ (f := U.mapQ U F (span_fixedPoints_le_comap F)) hrange)
   obtain ⟨w, rfl⟩ := Submodule.Quotient.mk_surjective U y
@@ -288,7 +289,7 @@ theorem span_fixedPoints_eq_top_of_injective_iterateFrobenius [FiniteDimensional
     (hf : f ≠ 0) {F : V →ₛₗ[_root_.iterateFrobenius k p f] V} (hF : Injective F) :
     span k (fixedPoints F) = ⊤ := by
   have : RingHomSurjective (_root_.iterateFrobenius k p f) :=
-    ⟨(iterateFrobeniusEquiv k p f).surjective⟩
+    ⟨(bijective_iterateFrobenius k p f).surjective⟩
   exact span_fixedPoints_eq_top_of_span_range_eq_top_iterateFrobenius hf
     (by rw [(surjective_of_injectiveₛₗ hF).range_eq, span_univ])
 
@@ -391,21 +392,13 @@ is `B σ(B)⁻¹` for an invertible matrix `B`: `A σ(B) = B`. -/
 theorem exists_isUnit_mul_map_iterateFrobenius_eq (hf : f ≠ 0) {A : Matrix n n k}
     (hA : IsUnit A) : ∃ B : Matrix n n k, IsUnit B ∧ A * B.map (iterateFrobenius k p f) = B := by
   set σ := iterateFrobenius k p f
-  have hF : span k (Set.range (A.mulVecSemilinear σ)) = ⊤ := by
-    refine eq_top_iff.2 (((linearIndependent_col_iff_isUnit.2 hA).span_eq_top_of_card_eq_finrank'
-      (by simp)).ge.trans (span_mono ?_))
-    rintro _ ⟨j, rfl⟩
-    exact ⟨Pi.single j 1, mulVecSemilinear_single_one σ A j⟩
-  obtain ⟨b, hb⟩ := LinearMap.exists_basis_isFixedPt_of_span_range_eq_top_iterateFrobenius hf hF
-  let b' := b.reindex (b.indexEquiv (Pi.basisFun k n))
-  have hb' (j : n) : A *ᵥ (σ ∘ b' j) = b' j := by
-    rw [← mulVecSemilinear_apply, Basis.reindex_apply]
-    exact (hb _).eq
-  refine ⟨Matrix.of fun i j ↦ b' j i, ?_, ?_⟩
-  · rw [← linearIndependent_col_iff_isUnit]
-    exact b'.linearIndependent
-  · refine Matrix.ext fun i j ↦ ?_
-    rw [Matrix.mul_apply, of_apply, ← congrFun (hb' j) i]
-    simp [mulVec, dotProduct]
+  have hF : span k (Set.range (A.mulVecSemilinear σ)) = ⊤ :=
+    TauCeti.span_eq_top_iff_exists_gl_forall_col_mem.2
+      ⟨hA.unit, fun j ↦ ⟨Pi.single j 1, by rw [mulVecSemilinear_single_one, hA.unit_spec]⟩⟩
+  obtain ⟨B, hB⟩ := TauCeti.span_eq_top_iff_exists_gl_forall_col_mem.1
+    (LinearMap.span_fixedPoints_eq_top_of_span_range_eq_top_iterateFrobenius hf hF)
+  refine ⟨B, B.isUnit, Matrix.ext_col fun j ↦ ?_⟩
+  rw [col_mul_eq_mulVec_col, col_map, ← mulVecSemilinear_apply]
+  exact (hB j).eq
 
 end Matrix
