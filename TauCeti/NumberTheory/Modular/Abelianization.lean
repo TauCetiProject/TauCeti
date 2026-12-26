@@ -321,7 +321,6 @@ theorem apply_eq_apply_T_pow_val {G : Type*} [CommGroup G] (f : SL(2, ℤ) →* 
       (sl2zAbelianizationMulEquiv (Group.Abelianization.of γ))).val := by
   let n := (Multiplicative.toAdd
     (sl2zAbelianizationMulEquiv (Group.Abelianization.of γ))).val
-  change f γ = f T ^ n
   have h : Group.Abelianization.of γ = Group.Abelianization.of T ^ n := by
     refine sl2zAbelianizationMulEquiv.injective ?_
     rw [map_pow, sl2zAbelianizationMulEquiv_of_T, ← ofAdd_nsmul, nsmul_one,
@@ -338,9 +337,8 @@ sends `-1` to the sixth power of its value at `T`, since the classes of `-1` and
 abelianization `ℤ/12` are `6` and `1`. -/
 theorem apply_neg_one_eq_apply_T_pow_six {G : Type*} [CommGroup G] (f : SL(2, ℤ) →* G) :
     f (-1) = f T ^ 6 := by
-  rw [apply_eq_apply_T_pow_val, sl2zAbelianizationMulEquiv_of_neg_one]
-  change f T ^ (6 : ZMod 12).val = f T ^ 6
-  rw [show (6 : ZMod 12).val = 6 by decide]
+  rw [apply_eq_apply_T_pow_val, sl2zAbelianizationMulEquiv_of_neg_one, toAdd_ofAdd,
+    show (6 : ZMod 12).val = 6 by decide]
 
 /-- Every element of the abelianization of `SL(2, ℤ)` has order dividing `12`. -/
 theorem sl2zAbelianization_pow_twelve_eq_one (x : Group.Abelianization SL(2, ℤ)) :

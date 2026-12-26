@@ -172,9 +172,8 @@ variable {G : Type*} [CommGroup G]
 
 /-- **Every character of `SL(2, ℤ)` is trivial on `Γ(12)`.** -/
 theorem Gamma_twelve_le_ker (f : SL(2, ℤ) →* G) : Gamma 12 ≤ f.ker := fun γ hγ ↦ by
-  rw [mem_ker, apply_eq_apply_T_pow_val]
-  change f T ^ (abelChar γ).val = 1
-  rw [abelChar_eq_zero_of_mem_Gamma_twelve hγ, ZMod.val_zero, pow_zero]
+  rw [mem_ker, apply_eq_apply_T_pow_val, ← abelChar, abelChar_eq_zero_of_mem_Gamma_twelve hγ,
+    ZMod.val_zero, pow_zero]
 
 /-- **Characters of `SL(2, ℤ)` are congruence characters, with exact level the order of `f T`.**
 A homomorphism `f` from `SL(2, ℤ)` to a commutative group is trivial on `Γ(N)` if and only if
