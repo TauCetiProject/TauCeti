@@ -10,6 +10,7 @@ import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.Topology.Order.Compact
 import TauCeti.Algebra.MvPolynomial.AffineMap
+import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Geometry.Convex.Cone.Farkas
 
 /-!
@@ -116,15 +117,12 @@ theorem exists_eq_C_add_sum_smul_of_nonneg_on_polyhedron
   have hrange {q : MvPolynomial ι K} (hq : q.vars ⊆ s) :
       ∃ q' : MvPolynomial s K, rename Subtype.val q' = q :=
     exists_rename_eq_of_vars_subset_range q _ Subtype.val_injective (by simpa using hq)
-  have hdeg' (q : MvPolynomial s K) : (rename Subtype.val q).totalDegree = q.totalDegree := by
-    simp only [totalDegree, support_rename_of_injective Subtype.val_injective, Finset.sup_image]
-    exact Finset.sup_congr rfl fun m _ ↦
-      Finsupp.sum_mapDomain_index (h := fun _ e ↦ e) (fun _ ↦ rfl) fun _ _ _ ↦ rfl
   choose g' hg' using fun j ↦ hrange (hgs j)
   obtain ⟨g, rfl⟩ : ∃ g'' : J → MvPolynomial s K, (rename Subtype.val ∘ g'') = g :=
     ⟨g', funext hg'⟩
   obtain ⟨p, rfl⟩ := hrange hps
-  simp only [Function.comp_apply, eval_rename, hdeg'] at hg hne hp hdeg
+  simp only [Function.comp_apply, eval_rename,
+    totalDegree_rename_of_injective Subtype.val_injective] at hg hne hp hdeg
   obtain ⟨c, hc, w, hw, rfl⟩ := exists_eq_C_add_sum_smul_of_nonneg_on_polyhedron_of_finite hg
     (by obtain ⟨x, hx⟩ := hne; exact ⟨_, hx⟩) hdeg fun y ↦ by
       have hy : (fun i ↦ if h : i ∈ s then y ⟨i, h⟩ else 0) ∘ Subtype.val = y :=
