@@ -50,6 +50,9 @@ the stability relation for `k`.
   normalized sums converge in distribution to `ν`, then `‖φ(s / a n)‖ ^ n → ‖ψ(t)‖` as `n → ∞` and
   `s → t`, in particular for `s = t`, where `φ` and `ψ` are the characteristic functions of `X 0`
   and `ν`.
+* `MeasureTheory.TendstoInDistribution.not_isDegenerate_map`: if normalized sums of identically
+  distributed variables converge in distribution to a law that is not a point mass, then the law of
+  `X 0` is not a point mass.
 * `ProbabilityTheory.iIndepFun.isInDomainOfAttraction_of_tendstoInDistribution`: if normalized
   sums of independent variables with law `μ` converge in distribution to `ν`, then `μ` lies in the
   domain of attraction of `ν`.
@@ -192,6 +195,33 @@ theorem _root_.ProbabilityTheory.iIndepFun.tendsto_norm_charFun_pow_of_tendstoIn
     Tendsto (fun n ↦ ‖charFun (P.map (X 0)) (t / a n)‖ ^ n) atTop (𝓝 ‖charFun ν t‖) :=
   (hindep.tendsto_norm_charFun_pow_prod_nhds hident hconv t).comp
     (tendsto_id.prodMk tendsto_const_nhds)
+
+/-- **Summands attracted to a law that is not a point mass are not constant.** Let `X 0, X 1, …` be
+identically distributed real random variables, and suppose that
+`(X 0 + ⋯ + X (n - 1) - b n) / a n` converges in distribution to a law that is not a point mass, for
+some real constants `a n` and `b n`. Then the law of `X 0` is not a point mass. Independence is not
+needed. -/
+theorem _root_.MeasureTheory.TendstoInDistribution.not_isDegenerate_map
+    [IsProbabilityMeasure P] [IsProbabilityMeasure ν] {a b : ℕ → ℝ}
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
+      (fun _ ↦ P) ν)
+    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hν : ¬ IsDegenerate ν) :
+    ¬ IsDegenerate (P.map (X 0)) := by
+  refine fun hdeg ↦ hν (isDegenerate_of_forall_norm_charFun_eq_one ν fun t ↦ ?_)
+  -- If `X 0` is almost surely equal to a constant `c`, then so is every `X i`.
+  obtain ⟨c, hc⟩ := isDegenerate_iff.1 hdeg
+  have hXc (i : ℕ) : X i =ᵐ[P] fun _ ↦ c :=
+    HasLaw.ae_eq_of_dirac ⟨(hident i).aemeasurable_fst, (hident i).map_eq.trans hc⟩
+  -- The normalized sums are then almost surely constant, so their characteristic functions have
+  -- modulus one.
+  have hmap (n : ℕ) : P.map (fun ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) =
+      Measure.dirac ((n * c - b n) / a n) := by
+    refine (hasLaw_dirac_of_ae_eq ?_).map_eq
+    filter_upwards [ae_all_iff.2 hXc] with ω hω
+    simp [hω]
+  have hlim := (hconv.tendsto_charFun t).norm
+  simp only [hmap, (isDegenerate_dirac _).norm_charFun_eq_one, Measure.map_id] at hlim
+  exact tendsto_nhds_unique hlim tendsto_const_nhds
 
 /-- **The domain of attraction through random variables.** Let `X 0, X 1, …` be independent random
 variables with law `μ`, and let `a n > 0` for large `n`. If `(X 0 + ⋯ + X (n - 1) - b n) / a n`
