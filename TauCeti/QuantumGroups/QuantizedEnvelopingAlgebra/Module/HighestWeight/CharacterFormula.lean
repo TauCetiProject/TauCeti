@@ -9,7 +9,6 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Irreducibl
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Verma.Symmetry
 
 import Mathlib.Algebra.Group.Submonoid.Finsupp
-import TauCeti.LinearAlgebra.LinearIndependent.NatSpan
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Dot.Alternating.Basic
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Dot.Alternating.Sum
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.BraidOperator.Basic
@@ -73,38 +72,13 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
 theorem finite_setOf_weightSpace_vermaModule_dotAction_ne_bot (hq : IsGenericQuantumParameter q)
     (hlam : D.IsDominant lam) (nu : X) :
     {w : D.weylGroup | weightSpace D q (VermaModule D q (D.dotAction w lam)) nu ≠ ⊥}.Finite := by
-  have hmem (γ : ι →₀ ℕ) :
-      Finsupp.linearCombination ℕ D.root γ ∈ Submodule.span ℕ (Set.range D.root) :=
-    Finsupp.range_linearCombination ℕ (v := D.root) ▸ LinearMap.mem_range_self _ γ
-  refine Set.Finite.of_finite_image (((D.linearIndependent_root.restrict_scalars'
-    ℕ).finite_pairs_sub_mem_natSpan lam 0 nu).image Prod.fst |>.subset ?_)
-      hlam.dotAction_left_injective.injOn
-  rintro _ ⟨w, hw, rfl⟩
-  obtain ⟨γ, -, hγ⟩ := hlam.exists_dotAction_add_eq w
-  obtain ⟨δ, hδ⟩ := exists_add_eq_of_weightSpace_ne_bot hq vermaVector_mem_weightSpace
-    e_smul_vermaVector span_vermaVector hw
-  refine ⟨(D.dotAction w lam, nu - D.dotAction w lam), ⟨?_, ?_, add_sub_cancel _ _⟩, rfl⟩
-  · exact (eq_sub_of_add_eq' hγ) ▸ hmem γ
-  · rw [zero_sub, neg_sub, ← eq_sub_of_add_eq' hδ]
-    exact hmem δ
-
-/-- For generic `q`, the only weight of the one-dimensional module `V(0)` is `0`. -/
-private theorem finrank_weightSpace_irreducibleIntegrable_zero [DecidableEq X]
-    (hq : IsGenericQuantumParameter q) (nu : X) :
-    finrank K (weightSpace D q (IrreducibleIntegrable D q 0) nu) = if nu = 0 then 1 else 0 := by
-  have h0 : finrank K (weightSpace D q (IrreducibleIntegrable D q 0) 0) = 1 := by
-    rw [weightSpace_irreducibleIntegrable_self hq,
-      finrank_span_singleton (highestVector_ne_zero hq.ne_zero D.isDominant_zero)]
-  split_ifs with hnu
-  · rw [hnu, h0]
-  · have h1 := finrank_irreducibleIntegrable_zero (D := D) hq.ne_zero
-    have := Module.finite_of_finrank_pos (h1 ▸ Nat.one_pos)
-    have htop : weightSpace D q (IrreducibleIntegrable D q 0) 0 = ⊤ :=
-      Submodule.eq_top_of_finrank_eq (h0.trans h1.symm)
-    have hdisj := (iSupIndep_weightSpace (D := D) (M := IrreducibleIntegrable D q 0)
-      hq).pairwiseDisjoint hnu
-    rw [Function.onFun, htop, disjoint_top] at hdisj
-    rw [hdisj, finrank_bot]
+  refine ((D.finite_setOf_exists_add_eq_and_exists_eq_sub lam nu).preimage
+    hlam.dotAction_left_injective.injOn).subset fun w hw => ⟨?_, ?_⟩
+  · obtain ⟨γ, -, hγ⟩ := hlam.exists_dotAction_add_eq w
+    exact ⟨γ, hγ⟩
+  · obtain ⟨δ, hδ⟩ := exists_add_eq_of_weightSpace_ne_bot hq vermaVector_mem_weightSpace
+      e_smul_vermaVector span_vermaVector hw
+    exact ⟨δ, eq_sub_of_add_eq' hδ⟩
 
 variable [Finite ι]
 

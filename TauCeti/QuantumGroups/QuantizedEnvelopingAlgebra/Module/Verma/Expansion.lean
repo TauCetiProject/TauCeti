@@ -62,6 +62,11 @@ local notation "U" => QuantizedEnvelopingAlgebra D q
 
 local notation "Σα" => Finsupp.linearCombination ℕ D.root
 
+variable (D) in
+omit [DecidableEq ι] in
+private theorem linearCombination_root_injective : Function.Injective Σα :=
+  (D.linearIndependent_root.restrict_scalars' ℕ).finsuppLinearCombination_injective
+
 /-! ### The generating series of the weight multiplicities -/
 
 section Series
@@ -112,7 +117,7 @@ private theorem multSeries_vermaModule (hq : IsGenericQuantumParameter q) (lam :
   · rw [Nat.cast_eq_zero]
     by_contra h0
     obtain ⟨β, hβ⟩ := exists_linearCombination_eq_of_vermaMultiplicity_ne_zero hq h0
-    have hγ : δ + β = γ := (D.linearIndependent_root.restrict_scalars' ℕ) <| by
+    have hγ : δ + β = γ := linearCombination_root_injective D <| by
       rw [map_add, hβ, add_sub_cancel]
     exact h (hγ ▸ le_self_add)
 
@@ -133,7 +138,7 @@ private theorem coeff_mul_vermaSeries (hq : IsGenericQuantumParameter q) (B : Mv
     obtain ⟨β, hβ⟩ := exists_linearCombination_eq_of_vermaMultiplicity_ne_zero hq
       (Nat.cast_ne_zero.mp (right_ne_zero_of_mul hγ))
     refine mem_coe.mpr (mem_image.mpr ⟨(γ, β), mem_antidiagonal.mpr ?_, rfl⟩)
-    refine (D.linearIndependent_root.restrict_scalars' ℕ) ?_
+    refine linearCombination_root_injective D ?_
     rw [map_add, hβ, add_sub_cancel]
 
 /-- If `N_(λ - δ) = 0` for all `δ ≤ γ`, then `x^γ` does not occur in the product of the series of
@@ -156,8 +161,9 @@ private theorem multSeries_eq_add_of_exact {M N P : Type*} [AddCommGroup M] [Mod
     (hp : Function.Surjective p) (hgp : Function.Exact g p) (lam : X) :
     multSeries D q M lam = multSeries D q N lam + multSeries D q P lam := by
   ext γ
+  have := hM.finiteDimensional_weightSpace (lam - Σα γ)
   rw [map_add, coeff_multSeries, coeff_multSeries, coeff_multSeries,
-    hM.finrank_weightSpace_eq_add_of_exact hg hp hgp, Nat.cast_add]
+    hM.isTypeOneWeightModule.finrank_weightSpace_eq_add_of_exact _ hg hp hgp, Nat.cast_add]
 
 end Series
 
@@ -215,11 +221,8 @@ private theorem isCasimirScalar_vermaModule {kap : X} (hk : ∃ γ : ι →₀ �
       e_smul_vermaVector span_vermaVector hmu
     obtain ⟨δ, hδ⟩ := hk
     exact ⟨γ + δ, by rw [map_add, ← add_assoc, hγ, hδ]⟩
-  casimir n := by
-    obtain ⟨u, rfl⟩ := Submodule.mem_span_singleton.mp
-      (span_vermaVector (D := D) (q := q) (lam := kap) ▸ Submodule.mem_top (x := n))
-    rw [map_smul, casimirOperator_apply_of_forall_e_smul_eq_zero hq _ _ hφ
-      vermaVector_mem_weightSpace e_smul_vermaVector, smul_comm]
+  casimir := casimirOperator_apply_of_span_singleton_eq_top hq _ _ hφ vermaVector_mem_weightSpace
+    e_smul_vermaVector span_vermaVector
 
 /-- Let `δ ≤ γ`. If `λ - δ'` is not a weight of `N` for any `δ' ≤ γ` of height less than that of
 `δ`, then every `Eᵢ` kills `N_(λ - δ)`. -/
@@ -231,7 +234,7 @@ private theorem IsCasimirScalar.e_smul_eq_zero (h : IsCasimirScalar hq hφ N lam
   have hw := e_smul_mem_weightSpace hn i
   have hbot := (Submodule.ne_bot_iff _).mpr ⟨_, hw, h0⟩
   obtain ⟨β, hβ⟩ := h.exists_add_eq _ hbot
-  have hβδ : β + Finsupp.single i 1 = δ := (D.linearIndependent_root.restrict_scalars' ℕ) <| by
+  have hβδ : β + Finsupp.single i 1 = δ := linearCombination_root_injective D <| by
     rw [map_add, Finsupp.linearCombination_single, one_smul]
     linear_combination (norm := module) hβ
   refine hbot ?_
@@ -278,7 +281,7 @@ private theorem weightSpace_ker_eq_bot (hq : IsGenericQuantumParameter q) {δ δ
   obtain ⟨β, hβ⟩ := exists_add_eq_of_weightSpace_ne_bot hq vermaVector_mem_weightSpace
     e_smul_vermaVector span_vermaVector ((Submodule.ne_bot_iff _).mpr
       ⟨_, ha', fun h0 => ha0 (Subtype.ext h0)⟩)
-  have hδ : δ + β = δ' := (D.linearIndependent_root.restrict_scalars' ℕ) <| by
+  have hδ : δ + β = δ' := linearCombination_root_injective D <| by
     rw [map_add]
     linear_combination (norm := module) hβ
   have hβ0 : β = 0 := by
@@ -292,26 +295,6 @@ private theorem weightSpace_ker_eq_bot (hq : IsGenericQuantumParameter q) {δ δ
   refine ha0 (Subtype.ext ?_)
   rw [← Submodule.subtype_apply, ← hc, (smul_eq_zero.mp hga).resolve_right hg, zero_smul,
     ZeroMemClass.coe_zero]
-
-/-- The multiplicities of the cokernel of `g : M → N` are at most those of `N`. -/
-private theorem finrank_weightSpace_coker_le {M : Type*} [AddCommGroup M] [Module U M]
-    (hN : IsCategoryO D q N) (g : M →ₗ[U] N) (mu : X) :
-    finrank K (weightSpace D q (N ⧸ LinearMap.range g) mu) ≤ finrank K (weightSpace D q N mu) := by
-  rw [hN.finrank_weightSpace_eq_add_of_exact (LinearMap.range g).injective_subtype
-    (LinearMap.range g).mkQ_surjective (LinearMap.exact_subtype_mkQ _)]
-  exact Nat.le_add_left _ _
-
-/-- If `g : M → N` does not kill `M_μ`, then the multiplicity of `μ` in the cokernel of `g` is less
-than that in `N`. -/
-private theorem finrank_weightSpace_coker_lt {M : Type*} [AddCommGroup M] [Module K M] [Module U M]
-    [IsScalarTower K U M] (hN : IsCategoryO D q N) {g : M →ₗ[U] N} {mu : X} {m : M}
-    (hm : m ∈ weightSpace D q M mu) (hgm : g m ≠ 0) :
-    finrank K (weightSpace D q (N ⧸ LinearMap.range g) mu) < finrank K (weightSpace D q N mu) := by
-  rw [hN.finrank_weightSpace_eq_add_of_exact (LinearMap.range g).injective_subtype
-    (LinearMap.range g).mkQ_surjective (LinearMap.exact_subtype_mkQ _)]
-  have := (hN.submodule (LinearMap.range g)).finiteDimensional_weightSpace mu
-  refine Nat.lt_add_of_pos_left (Submodule.one_le_finrank_iff.mpr ((Submodule.ne_bot_iff _).mpr
-    ⟨g.rangeRestrict m, map_mem_weightSpace _ hm, fun h0 => hgm (congrArg Subtype.val h0)⟩))
 
 end Scalar
 
@@ -356,9 +339,11 @@ private theorem coeff_multSeries_mul_vermaSeriesInv_eq_zero (hq : IsGenericQuant
       ⟨δ, sub_add_cancel lam (Σα δ)⟩).of_injective _ (LinearMap.ker g).injective_subtype)
       fun δ' _ hk => weightSpace_ker_eq_bot hq hg (by omega)
     -- The cokernel has smaller multiplicities at that height.
+    have hN := h.isCategoryO.isTypeOneWeightModule
+    have (mu : X) := h.isCategoryO.finiteDimensional_weightSpace mu
     have hlt : ∑ δ' ∈ T, finrank K (weightSpace D q (N ⧸ LinearMap.range g) (lam - Σα δ')) < d :=
-      hd ▸ sum_lt_sum (fun δ' _ => finrank_weightSpace_coker_le h.isCategoryO g _)
-        ⟨δ, hδT, finrank_weightSpace_coker_lt h.isCategoryO vermaVector_mem_weightSpace hg⟩
+      hd ▸ sum_lt_sum (fun δ' _ => hN.finrank_weightSpace_coker_le g _)
+        ⟨δ, hδT, hN.finrank_weightSpace_coker_lt vermaVector_mem_weightSpace hg⟩
     have hcoker := ihd _ hlt (N ⧸ LinearMap.range g)
       (h.of_surjective _ (LinearMap.range g).mkQ_surjective) (fun δ' hδ' hk => by
         rw [← map_weightSpace_of_surjective h.isCategoryO.isTypeOneWeightModule _
@@ -391,7 +376,7 @@ private theorem coeff_multSeries_mul_vermaSeriesInv_eq_zero_of_span_singleton_eq
 omit [DecidableEq ι] in
 private theorem lam_sub_injective (lam : X) :
     Function.Injective fun γ : ι →₀ ℕ => lam - Σα γ := fun _ _ h =>
-  (D.linearIndependent_root.restrict_scalars' ℕ) (sub_right_injective h)
+  linearCombination_root_injective D (sub_right_injective h)
 
 /-- If the weights of `M` lie in `λ - Q⁺`, then the coefficients `c(λ - γ)` of the quotient of its
 series by that of `M(0)` satisfy `dim M_ν = ∑_μ c(μ) P (μ - ν)`. -/

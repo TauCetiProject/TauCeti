@@ -32,6 +32,9 @@ vanishes at `n αᵢ` for `n ≠ 0`. The invariance of `ch` gives `∑_μ d(μ) 
 where `d μ = c (sᵢ μ) + c (μ - αᵢ)`. If `d ≠ 0`, choose `μ` with `d μ ≠ 0` for which `λ - μ` has the
 least total coefficient at the simple roots other than `αᵢ`. The sum at `ν = μ` is then `d μ`.
 
+The sums are finite because `(λ - Q⁺) ∩ (ν + Q⁺)` is finite
+(`TauCeti.CartanDatum.finite_setOf_exists_add_eq_and_exists_eq_sub`).
+
 ## References
 
 * V. G. Kac, *Infinite-dimensional Lie algebras*, third edition, §10.2 and §10.4.
@@ -142,22 +145,29 @@ private theorem eq_zero_of_finsum_eq_zero {i : ι} {g d : X → S} {lam : X}
   rw [hz, zero_smul] at hδ
   exact (sub_eq_zero.mp hδ.symm)
 
-/-- If `f` is supported on `Q⁺` and `c` on `λ - Q⁺`, then `κ ↦ c(κ) f(κ - ν)` has finite support. -/
-private theorem finite_support_mul {c f : X → S} {lam : X}
-    (hf : ∀ ξ, f ξ ≠ 0 → ∃ γ : ι →₀ ℕ, Σα γ = ξ)
-    (hc : ∀ μ, c μ ≠ 0 → ∃ γ : ι →₀ ℕ, μ + Σα γ = lam) (ν : X) :
-    Function.HasFiniteSupport fun κ => c κ * f (κ - ν) := by
+variable (D) in
+/-- Only finitely many weights `κ` satisfy `κ ∈ λ - Q⁺` and `κ ∈ ν + Q⁺`. -/
+theorem finite_setOf_exists_add_eq_and_exists_eq_sub (lam ν : X) :
+    {κ : X | (∃ γ : ι →₀ ℕ, κ + Finsupp.linearCombination ℕ D.root γ = lam) ∧
+      ∃ δ : ι →₀ ℕ, Finsupp.linearCombination ℕ D.root δ = κ - ν}.Finite := by
   have hmem (γ : ι →₀ ℕ) : Σα γ ∈ Submodule.span ℕ (Set.range D.root) :=
     Finsupp.range_linearCombination ℕ (v := D.root) ▸ LinearMap.mem_range_self _ γ
   have hv : LinearIndependent ℕ D.root := D.linearIndependent_root.restrict_scalars' ℕ
-  refine ((hv.finite_pairs_sub_mem_natSpan lam 0 ν).image Prod.fst).subset fun κ hκ => ?_
-  obtain ⟨γ, hγ⟩ := hc κ (left_ne_zero_of_mul hκ)
-  obtain ⟨δ, hδ⟩ := hf _ (right_ne_zero_of_mul hκ)
+  refine ((hv.finite_pairs_sub_mem_natSpan lam 0 ν).image Prod.fst).subset ?_
+  rintro κ ⟨⟨γ, hγ⟩, δ, hδ⟩
   refine ⟨(κ, ν - κ), ⟨?_, ?_, add_sub_cancel κ ν⟩, rfl⟩
   · rw [← hγ, add_sub_cancel_left]
     exact hmem γ
   · rw [zero_sub, neg_sub, ← hδ]
     exact hmem δ
+
+/-- If `f` is supported on `Q⁺` and `c` on `λ - Q⁺`, then `κ ↦ c(κ) f(κ - ν)` has finite support. -/
+private theorem finite_support_mul {c f : X → S} {lam : X}
+    (hf : ∀ ξ, f ξ ≠ 0 → ∃ γ : ι →₀ ℕ, Σα γ = ξ)
+    (hc : ∀ μ, c μ ≠ 0 → ∃ γ : ι →₀ ℕ, μ + Σα γ = lam) (ν : X) :
+    Function.HasFiniteSupport fun κ => c κ * f (κ - ν) :=
+  (D.finite_setOf_exists_add_eq_and_exists_eq_sub lam ν).subset fun κ hκ =>
+    ⟨hc κ (left_ne_zero_of_mul hκ), hf _ (right_ne_zero_of_mul hκ)⟩
 
 /-- Let `g` be supported on `Q⁺` and `c` on `λ - Q⁺`, so that the sums below are finite. If
 `ch ν - ch (ν + αᵢ) = ∑_κ c(κ) g(κ - ν)` for every `ν`, with `g` and `ch` invariant under `sᵢ`, then
