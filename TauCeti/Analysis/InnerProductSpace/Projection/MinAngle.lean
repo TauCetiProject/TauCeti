@@ -6,14 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Basic
+public import TauCeti.Analysis.InnerProductSpace.Projection.PrincipalAngle
+public import TauCeti.Analysis.InnerProductSpace.SingularValues.Least
 
 /-!
 # The least angle between two subspaces
 
 For two subspaces `U` and `W` of a real inner product space, `U.minAngle W` is the infimum of the
-angles between nonzero vectors of `U` and nonzero vectors of `W`. Its sine measures how well the
-two subspaces are separated: if every `u ∈ U` satisfies `‖u‖ ≤ K ‖u - w‖` for all `w ∈ W`, then
-`K⁻¹ ≤ sin (U.minAngle W)`.
+angles between nonzero vectors of `U` and nonzero vectors of `W`. In finite dimension it is the last
+of the principal angles from `U` to `W` (`Submodule.principalAngles`), and its sine, the minimal
+stretch of the orthogonal projection of `U` onto `Wᗮ`, measures how well the two subspaces are
+separated. Unlike the list of principal angles, it is symmetric without assuming `dim U = dim W`.
 
 ## Main definitions
 
@@ -22,7 +25,8 @@ two subspaces are separated: if every `u ∈ U` satisfies `‖u‖ ≤ K ‖u - 
 ## Main results
 
 * `Submodule.minAngle_comm`: the least angle is symmetric.
-* `Submodule.inv_le_sin_minAngle`: a lower bound for the sine of the least angle.
+* `Submodule.minAngle_eq_principalAngles`: the least angle is the last principal angle.
+* `Submodule.sin_minAngle_eq_minimalStretch`: its sine is the least principal sine.
 * `Submodule.minAngle_bot_left`, `Submodule.minAngle_bot_right`: the least angle is `0`, by
   convention, when one of the subspaces is zero.
 
@@ -34,7 +38,7 @@ two subspaces are separated: if every `u ∈ U` satisfies `‖u‖ ≤ K ‖u - 
 
 public section
 
-open InnerProductGeometry
+open InnerProductGeometry Module
 open scoped Real RealInnerProductSpace
 
 namespace Submodule
@@ -81,36 +85,65 @@ theorem minAngle_le_angle {u w : E} (hu : u ∈ U) (hw : w ∈ W) (hu0 : u ≠ 0
   csInf_le ⟨0, by rintro _ ⟨u, -, w, -, -, -, rfl⟩; exact angle_nonneg _ _⟩
     ⟨u, hu, w, hw, hu0, hw0, rfl⟩
 
-/-- **Lower bound for the sine of the least angle.** If `U` and `W` are nonzero subspaces and
-`‖u‖ ≤ K ‖u - w‖` for all `u ∈ U` and `w ∈ W`, then `K⁻¹ ≤ sin (U.minAngle W)`. -/
-theorem inv_le_sin_minAngle (hU : U ≠ ⊥) (hW : W ≠ ⊥) {K : ℝ}
-    (h : ∀ u ∈ U, ∀ w ∈ W, ‖u‖ ≤ K * ‖u - w‖) : K⁻¹ ≤ Real.sin (U.minAngle W) := by
-  set S := {θ | ∃ u ∈ U, ∃ w ∈ W, u ≠ 0 ∧ w ≠ 0 ∧ angle u w = θ}
-  have hne : S.Nonempty := by
-    obtain ⟨u, hu, hu0⟩ := U.exists_mem_ne_zero_of_ne_bot hU
-    obtain ⟨w, hw, hw0⟩ := W.exists_mem_ne_zero_of_ne_bot hW
-    exact ⟨_, u, hu, w, hw, hu0, hw0, rfl⟩
-  have hbdd : BddBelow S := ⟨0, by rintro _ ⟨u, -, w, -, -, -, rfl⟩; exact angle_nonneg _ _⟩
-  -- The bound holds for every single angle, by projecting `u` onto the line of `w`.
-  have hS : S ⊆ {θ | K⁻¹ ≤ Real.sin θ} := by
-    rintro _ ⟨u, hu, w, hw, hu0, hw0, rfl⟩
+section FiniteDimensional
+
+variable [FiniteDimensional ℝ E]
+
+/-- The angle whose sine is the relative distance of `u` from `W` has as its cosine the relative
+length of the projection of `u` onto `W`. -/
+private theorem arcsin_norm_starProjection_orthogonal_div {u : E} (hu : u ≠ 0) :
+    Real.arcsin (‖Wᗮ.starProjection u‖ / ‖u‖) = Real.arccos (‖W.starProjection u‖ / ‖u‖) := by
+  rw [Real.arccos_eq_arcsin (by positivity),
+    ← Real.sqrt_sq (by positivity : 0 ≤ ‖Wᗮ.starProjection u‖ / ‖u‖)]
+  congr 2
+  field_simp
+  linarith [W.norm_sq_eq_add_norm_sq_starProjection u]
+
+/-- **The least angle is the last principal angle.** For `W ≠ 0`, the least angle between nonzero
+vectors of `U` and `W` is the smallest of the `dim U` principal angles from `U` to `W`. -/
+theorem minAngle_eq_principalAngles (hW : W ≠ ⊥) :
+    U.minAngle W = U.principalAngles W (finrank ℝ U - 1) := by
+  rcases eq_or_ne U ⊥ with rfl | hU
+  · rw [minAngle_bot_left, principalAngles_of_finrank_le _ _ (by simp)]
+  have := nontrivial_iff_ne_bot.2 hU
+  set S : U →ₗ[ℝ] E := (U.sinThetaEmbedding W).toLinearMap
+  have hS (u : U) : ‖S u‖ = ‖Wᗮ.starProjection (u : E)‖ := by simp [S]
+  rw [principalAngles_apply, ← singularValues_sinThetaEmbedding, ← LinearMap.minimalStretch_def,
+    minAngle_def]
+  refine IsLeast.csInf_eq ⟨?_, ?_⟩
+  · -- A unit vector `u` of `U` closest to `W` and its projection onto `W` realise the angle.
+    obtain ⟨u, hu, huS⟩ := S.exists_mem_sphere_norm_apply_eq_minimalStretch
+    have hu1 : ‖(u : E)‖ = 1 := mem_sphere_zero_iff_norm.1 hu
+    have hu0 : (u : E) ≠ 0 := norm_ne_zero_iff.1 (hu1 ▸ one_ne_zero)
+    have harc := arcsin_norm_starProjection_orthogonal_div (W := W) hu0
+    rw [hu1, div_one, div_one, ← hS, huS] at harc
+    by_cases hP : W.starProjection (u : E) = 0
+    · obtain ⟨w, hw, hw0⟩ := W.exists_mem_ne_zero_of_ne_bot hW
+      refine ⟨u, u.property, w, hw, hu0, hw0, ?_⟩
+      rw [harc, angle, ← starProjection_eq_self_iff.2 hw, ← inner_starProjection_left_eq_right, hP]
+      simp
+    · refine ⟨u, u.property, _, W.starProjection_apply_mem u, hu0, hP, ?_⟩
+      have hin : ⟪(u : E), W.starProjection u⟫ = ‖W.starProjection (u : E)‖ ^ 2 := by
+        rw [← real_inner_self_eq_norm_sq, inner_starProjection_left_eq_right,
+          starProjection_eq_self_iff.2 (W.starProjection_apply_mem _)]
+      rw [harc, angle, hin, hu1, one_mul, sq, mul_div_cancel_right₀ _ (norm_ne_zero_iff.2 hP)]
+  · rintro _ ⟨u, hu, w, hw, hu0, hw0, rfl⟩
     have hu' : 0 < ‖u‖ := norm_pos_iff.2 hu0
-    set v := (⟪u, w⟫ / ‖w‖ ^ 2) • w
-    have hsq : ‖u - v‖ ^ 2 = (‖u‖ * Real.sin (angle u w)) ^ 2 := by
-      rw [mul_pow, Real.sin_sq, cos_angle, norm_sub_sq_real, inner_smul_right, norm_smul,
-        mul_pow, Real.norm_eq_abs, sq_abs]
-      field_simp
-      ring
-    have hv : ‖u - v‖ = ‖u‖ * Real.sin (angle u w) :=
-      (sq_eq_sq₀ (norm_nonneg _) (mul_nonneg hu'.le (sin_angle_nonneg _ _))).1 hsq
-    have hle := h u hu v (W.smul_mem _ hw)
-    rw [hv, mul_left_comm] at hle
-    have h1 : 1 ≤ K * Real.sin (angle u w) := (le_mul_iff_one_le_right hu').1 hle
-    have hK : 0 < K := by
-      by_contra! hK
-      linarith [mul_nonpos_of_nonpos_of_nonneg hK (sin_angle_nonneg u w)]
-    exact (inv_le_iff_one_le_mul₀' hK).2 h1
-  exact closure_minimal hS (isClosed_le continuous_const Real.continuous_sin)
-    (csInf_mem_closure hne hbdd)
+    refine (Real.arcsin_le_arcsin ((le_div_iff₀ hu').2 ?_)).trans
+      ((arcsin_norm_starProjection_orthogonal_div (W := W) hu0).trans_le (Real.arccos_le_arccos ?_))
+    · simpa [hS] using S.minimalStretch_mul_norm_le_norm_apply ⟨u, hu⟩
+    · rw [div_le_div_iff₀ (mul_pos hu' (norm_pos_iff.2 hw0)) hu',
+        ← starProjection_eq_self_iff.2 hw, ← inner_starProjection_left_eq_right,
+        starProjection_eq_self_iff.2 hw]
+      nlinarith [real_inner_le_norm (W.starProjection u) w]
+
+/-- For `W ≠ 0`, the sine of the least angle between `U` and `W` is the minimal stretch of the
+orthogonal projection of `U` onto `Wᗮ`, that is, the least principal sine. -/
+theorem sin_minAngle_eq_minimalStretch (hW : W ≠ ⊥) :
+    Real.sin (U.minAngle W) = (U.sinThetaEmbedding W).toLinearMap.minimalStretch := by
+  rw [minAngle_eq_principalAngles hW, sin_principalAngles, LinearMap.minimalStretch_def,
+    singularValues_sinThetaEmbedding]
+
+end FiniteDimensional
 
 end Submodule

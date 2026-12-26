@@ -428,23 +428,20 @@ theorem lyapunovExponent_jordanBlock (T : Ω → Ω) (x : Ω) {i : ℕ} (hi : i 
 theorem tendsto_log_norm_cocycle_jordanBlock (T : Ω → Ω) (x : Ω) {v : EuclideanSpace ℝ (Fin 2)}
     (hv : v ≠ 0) :
     Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * Real.log ‖cocycle (fun _ ↦ jordanBlock) T n x v‖) atTop
-      (𝓝 0) := by
-  simp only [jordanBlock_eq_one_add]
-  exact tendsto_log_norm_cocycle_one_add toEuclideanCLM_nilpotent_mul_self T x hv
+      (𝓝 0) :=
+  jordanBlock_eq_one_add ▸ tendsto_log_norm_cocycle_one_add toEuclideanCLM_nilpotent_mul_self T x hv
 
 /-- The slow subspace `V_t` of the Jordan block is zero for `t < 0` and the whole plane for
 `0 ≤ t`. -/
 theorem slowSubspace_jordanBlock (T : Ω → Ω) (x : Ω) (t : ℝ) :
-    slowSubspace (fun _ ↦ jordanBlock) T x t = if t < 0 then ⊥ else ⊤ := by
-  simp only [jordanBlock_eq_one_add]
-  exact slowSubspace_one_add toEuclideanCLM_nilpotent_mul_self T x t
+    slowSubspace (fun _ ↦ jordanBlock) T x t = if t < 0 then ⊥ else ⊤ :=
+  jordanBlock_eq_one_add ▸ slowSubspace_one_add toEuclideanCLM_nilpotent_mul_self T x t
 
 /-- The Oseledets space `E_t` of the Jordan block is the whole plane for `t = 0` and zero for all
 other `t`. -/
 theorem oseledetsSpace_jordanBlock [MeasurableSpace Ω] (T : Ω ≃ᵐ Ω) (x : Ω) (t : ℝ) :
-    oseledetsSpace (fun _ ↦ jordanBlock) T x t = if t = 0 then ⊤ else ⊥ := by
-  simp only [jordanBlock_eq_one_add]
-  exact oseledetsSpace_one_add toEuclideanCLM_nilpotent_mul_self T x t
+    oseledetsSpace (fun _ ↦ jordanBlock) T x t = if t = 0 then ⊤ else ⊥ :=
+  jordanBlock_eq_one_add ▸ oseledetsSpace_one_add toEuclideanCLM_nilpotent_mul_self T x t
 
 end JordanBlock
 

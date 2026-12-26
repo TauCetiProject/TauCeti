@@ -53,10 +53,8 @@ private noncomputable def volumeRate (B : ℕ → E →ₗ[𝕜] E) (U : Submodu
 
 private theorem volumeRate_top (n : ℕ) :
     volumeRate B ⊤ n = (n : ℝ)⁻¹ * Real.log (B n).normDet := by
-  have h := normDet_comp (LinearMap.id : E →ₗ[𝕜] E) (B n)
-  rw [comp_id, ← LinearIsometry.id_toLinearMap, LinearIsometry.normDet_eq_one, mul_one] at h
-  rw [volumeRate, h, normDet_domRestrict_congr (B n) (by simp :
-    (LinearIsometry.id : E →ₗᵢ[𝕜] E).toLinearMap.range = ⊤)]
+  rw [volumeRate, domRestrict, normDet_comp_of_finrank_eq _ _ (finrank_top 𝕜 E), normDet_subtype,
+    mul_one]
 
 omit [FiniteDimensional 𝕜 E] in
 /-- Members of an independent family outside a set over which it spans contribute nothing to the
@@ -65,9 +63,8 @@ private theorem sum_finrank_union [DecidableEq ι] (hF : iSupIndep F) (hFtop : �
     (I : Finset ι) : ∑ i ∈ I ∪ Λ \ I, finrank 𝕜 (F i) * r i = ∑ i ∈ Λ, finrank 𝕜 (F i) * r i := by
   rw [Finset.union_sdiff_self_eq_union]
   refine (Finset.sum_subset Finset.subset_union_right fun i _ hi ↦ ?_).symm
-  have h : F i = ⊥ := by
-    by_contra h
-    exact hi (Finset.mem_coe.1 (hF.mem_of_biSup_eq_top (s := (Λ : Set ι)) hFtop h))
+  have h : F i = ⊥ := by_contra fun h ↦
+    hi (Finset.mem_coe.1 (hF.mem_of_biSup_eq_top (s := (Λ : Set ι)) hFtop h))
   rw [h, finrank_bot, Nat.cast_zero, zero_mul]
 
 variable (hB : ∀ n, Function.Injective (B n))
@@ -224,10 +221,12 @@ theorem tendsto_log_sin_minAngle_map_biSup (hB : ∀ n, Function.Injective (B n)
         Real.sin ((U.map (B n)).minAngle (W.map (B n))) := by
     have hne {U : Submodule ℝ E} : U.map (B n) ≠ ⊥ ↔ U ≠ ⊥ :=
       (Submodule.map_injective_of_injective (hB n)).ne_iff' (Submodule.map_bot (B n))
-    rw [← inv_div]
-    refine Submodule.inv_le_sin_minAngle (hne.2 hU) (hne.2 hW) ?_
-    rintro _ ⟨u, hu, rfl⟩ _ ⟨w, hw, rfl⟩
-    rw [div_mul_eq_mul_div, le_div_iff₀ (hpos _ n), mul_comm]
+    have := Submodule.nontrivial_iff_ne_bot.2 (hne.2 hU)
+    rw [Submodule.sin_minAngle_eq_minimalStretch (hne.2 hW), le_minimalStretch_iff]
+    rintro ⟨_, u, hu, rfl⟩
+    obtain ⟨w, hw, hw'⟩ := (W.map (B n)).starProjection_apply_mem (B n u)
+    rw [ContinuousLinearMap.coe_coe, Submodule.sinThetaEmbedding_apply,
+      Submodule.starProjection_orthogonal_val, ← hw', div_mul_eq_mul_div, div_le_iff₀' (hK n)]
     exact (hle (B n) (hB n)).2 u hu w hw
   have hlow : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * Real.log (((B n).domRestrict (U ⊔ W)).normDet /
       (C * (((B n).domRestrict U).normDet * ((B n).domRestrict W).normDet)))) atTop (𝓝 0) := by

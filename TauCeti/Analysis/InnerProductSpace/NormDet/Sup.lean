@@ -53,15 +53,10 @@ private theorem norm_sumMap_apply_le {U W : Submodule 𝕜 E} (p : WithLp 2 (U �
 private theorem normDet_sumMap_pos {U W : Submodule 𝕜 E} (h : Disjoint U W) :
     0 < (sumMap U W).normDet := by
   refine lt_of_le_of_ne (normDet_nonneg _) (Ne.symm ?_)
-  rw [Ne, normDet_eq_zero_iff_ker_ne_bot, not_not, ker_eq_bot']
-  intro p hp
-  rw [sumMap_apply] at hp
-  have hu : (p.fst : E) = 0 := by
-    refine Submodule.disjoint_def.1 h _ p.fst.property ?_
-    rw [eq_neg_of_add_eq_zero_left hp]
-    exact W.neg_mem p.snd.property
-  rw [hu, zero_add] at hp
-  exact (WithLp.ext_iff 2).2 (Prod.ext (Subtype.ext hu) (Subtype.ext hp))
+  rw [Ne, normDet_eq_zero_iff_ker_ne_bot, not_not, ker_eq_bot, sumMap, coe_comp]
+  refine Function.Injective.comp (ker_eq_bot.1 ?_) (LinearEquiv.injective _)
+  rw [ker_coprod_of_disjoint_range _ _ (by simpa using h), Submodule.ker_subtype,
+    Submodule.ker_subtype, Submodule.prod_bot]
 
 /-- The volume of a pair of subspaces bounds the distance between their vectors from below. -/
 private theorem normDet_sumMap_mul_norm_le {U W : Submodule 𝕜 E} {u w : E} (hu : u ∈ U)

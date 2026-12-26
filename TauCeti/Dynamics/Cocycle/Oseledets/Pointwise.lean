@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 public import TauCeti.Analysis.InnerProductSpace.SingularValues
 public import TauCeti.Dynamics.Cocycle.SlowSubspace
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Analysis.Asymptotics.LogRate
 import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.Resolvent
@@ -105,11 +106,6 @@ theorem exists_norm_cocycle_comp_starProjection_slowSubspace_le {t : ℝ}
   refine (le_of_opNorm_le _ (h n) ((slowSubspace A T x t).orthogonalProjectionOnto v)).trans ?_
   gcongr
   exact Submodule.norm_starProjection_apply_le _ v
-
-/-- Counting the indices below `d` with a property in `Fin d` or in `ℕ` gives the same number. -/
-private theorem card_filter_fin_eq (p : ℕ → Prop) [DecidablePred p] (d : ℕ) :
-    (Finset.univ.filter fun i : Fin d ↦ p i).card = ((Finset.range d).filter p).card := by
-  rw [Finset.card_filter, Finset.card_filter, Finset.sum_range]
 
 /-- Above the finitely many rates that are at most `t` there is a gap. -/
 private theorem exists_gt_forall_le (rate : ℕ → ℝ) (d : ℕ) (t : ℝ) :
@@ -210,7 +206,7 @@ theorem finrank_slowSubspace_eq_of_tendsto (t : ℝ) :
   have hli : LinearIndependent 𝕜 fun i ↦ (⟨w i, hmem i⟩ : slowSubspace A T x t) :=
     .of_comp (slowSubspace A T x t).subtype hw.linearIndependent
   refine le_of_eq_of_le ?_ hli.fintype_card_le_finrank
-  rw [Fintype.card_subtype, card_filter_fin_eq (rate · ≤ t)]
+  rw [Fintype.card_subtype, Fin.card_filter_univ_eq_card_filter_range (rate · ≤ t)]
 
 /-- **Convergence of the singular subspaces.** Under the hypotheses of
 `TauCeti.finrank_slowSubspace_eq_of_tendsto`, the orthogonal projections onto the spans of the right
@@ -229,7 +225,8 @@ theorem tendsto_starProjection_spanIndices_rightSingularBasis (t : ℝ) :
     (t := t) hε
   have hdim (n : ℕ) : finrank 𝕜 V = finrank 𝕜 (S n) := by
     rw [finrank_slowSubspace_eq_of_tendsto hx hlim h₁ h₂, OrthonormalBasis.finrank_spanIndices_set,
-      ← card_filter_fin_eq (rate · ≤ t), ← Set.ncard_coe_finset, Finset.coe_filter_univ]
+      ← Fin.card_filter_univ_eq_card_filter_range (rate · ≤ t), ← Set.ncard_coe_finset,
+      Finset.coe_filter_univ]
   have hgap (n : ℕ) : ‖(S n).starProjection - V.starProjection‖ ≤
       C * D * Real.exp (-(n * ((s - t) / 2))) := by
     rw [← Submodule.projectionGap_def, Submodule.projectionGap_comm,
