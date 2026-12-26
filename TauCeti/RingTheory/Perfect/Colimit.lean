@@ -38,6 +38,8 @@ perfection of `X`.
 * `TauCeti.ColimitPerfection.of A p hA`: the canonical map `A →+* ColimitPerfection A p hA`.
 * `TauCeti.ColimitPerfection.lift`: the universal property, the equivalence between ring maps from
   `A` and from its colimit perfection to a perfect ring.
+* `TauCeti.ColimitPerfection.equivOfIsPRadical`: the isomorphism from the colimit perfection of `A`
+  to any perfect ring that receives a `p`-radical map from `A`.
 * `TauCeti.ColimitPerfection.map`: functoriality in ring maps.
 * `TauCeti.ColimitPerfection.ringEquivPerfectClosure`: the comparison with Mathlib's
   `PerfectClosure A p` for rings of characteristic `p`.
@@ -241,6 +243,27 @@ theorem lift_mk_pow_pow (g : A →+* M) (n : ℕ) (x : A) :
     lift hA g (mk A p hA n x) ^ p ^ n = g x := by
   rw [← map_pow, mk_pow_pow, lift_of]
 
+variable (hA) in
+/-- **The colimit perfection is the only perfect `p`-radical extension.** If `p = 0` in `A` and
+`i : A →+* M` is a `p`-radical map to a perfect ring, then `M` is the colimit perfection of `A`: the
+extension of `i` to the colimit perfection is an isomorphism. Mathlib's `PerfectRing.equiv` is the
+corresponding statement for rings with an exponential characteristic; here `A` and `M` may be
+zero. -/
+def equivOfIsPRadical (i : A →+* M) [IsPRadical i p] : ColimitPerfection A p hA ≃+* M :=
+  .ofRingHom (lift hA i) (IsPRadical.liftEquiv i p hA (of A p hA))
+    ((IsPRadical.liftEquiv i p hA).symm.injective <| by
+      rw [IsPRadical.liftEquiv_symm_apply, IsPRadical.liftEquiv_symm_apply, RingHom.comp_assoc,
+        IsPRadical.liftEquiv_comp, lift_comp_of, RingHom.id_comp])
+    (hom_ext <| by
+      rw [RingHom.comp_assoc, lift_comp_of, IsPRadical.liftEquiv_comp, RingHom.id_comp])
+
+/-- The isomorphism from the colimit perfection of `A` to a perfect `p`-radical extension of `A`
+restricts to the given map on `A`. -/
+@[simp]
+theorem equivOfIsPRadical_of (i : A →+* M) [IsPRadical i p] (x : A) :
+    equivOfIsPRadical hA i (of A p hA x) = i x :=
+  lift_of i x
+
 end Lift
 
 /-! ### Functoriality -/
@@ -370,18 +393,12 @@ variable [CharP A p]
 /-- For a ring `A` of characteristic `p`, the colimit perfection of `A` is Mathlib's
 `PerfectClosure A p`, compatibly with the maps from `A`. -/
 def ringEquivPerfectClosure : ColimitPerfection A p hA ≃+* PerfectClosure A p :=
-  let e := IsPRadical.liftEquiv (PerfectClosure.of A p) p hA (M := ColimitPerfection A p hA)
-  RingEquiv.ofRingHom (lift hA (PerfectClosure.of A p)) (e (of A p hA))
-    ((IsPRadical.liftEquiv (PerfectClosure.of A p) p hA).symm.injective <| by
-      rw [IsPRadical.liftEquiv_symm_apply, IsPRadical.liftEquiv_symm_apply, RingHom.comp_assoc,
-        IsPRadical.liftEquiv_comp, lift_comp_of, RingHom.id_comp])
-    (hom_ext <| by
-      rw [RingHom.comp_assoc, lift_comp_of, IsPRadical.liftEquiv_comp, RingHom.id_comp])
+  equivOfIsPRadical hA (PerfectClosure.of A p)
 
 @[simp]
 theorem ringEquivPerfectClosure_of (x : A) :
     ringEquivPerfectClosure A p hA (of A p hA x) = PerfectClosure.of A p x :=
-  lift_of _ x
+  equivOfIsPRadical_of _ x
 
 end PerfectClosure
 
