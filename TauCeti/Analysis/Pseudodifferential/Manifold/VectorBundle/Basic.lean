@@ -647,6 +647,22 @@ theorem coe_entry_apply
     (entry t ψ hψ v t' χ hχ ℓ P).val = sectionEntry t ψ hψ v t' χ hχ ℓ P.val :=
   (rfl)
 
+/-- Cutoffs equal to `1` on the supports of `χ` and `ψ` do not change the entry. -/
+theorem mul_entry_apply_mul {f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hf : EqOn f 1 (tsupport χ)) (hg : EqOn g 1 (tsupport ψ))
+    (P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F) m)
+    (h : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M) :
+    f x * (entry t ψ hψ v t' χ hχ ℓ P).val (g * h) x = (entry t ψ hψ v t' χ hχ ℓ P).val h x := by
+  have hgh : (g * h) • t.cutoffFrameSection ψ hψ v = h • t.cutoffFrameSection ψ hψ v :=
+    ContMDiffSection.ext fun z ↦ by
+      by_cases hz : ψ z = 0
+      · simp [hz]
+      · simp [hg (subset_tsupport _ hz)]
+  rw [coe_entry_apply, sectionEntry_apply, sectionEntry_apply, hgh]
+  by_cases hx : χ x = 0
+  · simp [hx]
+  · simp [hf (subset_tsupport _ hx)]
+
 end sectionClassicalPseudodifferentialOperators
 
 /-- **Inclusion of orders.** A classical pseudodifferential operator between bundles of order

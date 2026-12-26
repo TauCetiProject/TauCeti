@@ -346,14 +346,16 @@ theorem counitAlgHom_isStableUnderHopfOps_counitPreimage [HopfAlgebra K H] [IsSc
 
 namespace counitPreimage
 
-variable (R K H : Type*) [CommRing R] [Field K] [Algebra R K] [IsFractionRing R K] [Ring H]
-  [HopfAlgebra K H] [Algebra R H] [IsScalarTower R K H]
-
-/-- For the fraction field `K` of `R`, the elements of `H` with counit in `R` form a flat
-`R`-module. -/
-instance instFlat : Module.Flat R (counitPreimage R K H) :=
+/-- For the fraction field `K` of `R`, the elements of a `K`-bialgebra `H` with counit in `R` form a
+flat `R`-module. -/
+instance instFlat (R K H : Type*) [CommRing R] [Field K] [Algebra R K] [IsFractionRing R K]
+    [Ring H] [Bialgebra K H] [Algebra R H] [IsScalarTower R K H] :
+    Module.Flat R (counitPreimage R K H) :=
   have : Module.Flat R K := IsLocalization.flat K R⁰
   flat_counitPreimage R K H
+
+variable (R K H : Type*) [CommRing R] [Field K] [Algebra R K] [IsFractionRing R K] [Ring H]
+  [HopfAlgebra K H] [Algebra R H] [IsScalarTower R K H]
 
 /-- For the fraction field `K` of `R`, the elements of `H` with counit in `R` form a Hopf algebra
 over `R`, with the operations restricted from `H`. -/
