@@ -35,7 +35,9 @@ on `ĝ` (`TauCeti.CurrentAlgebra.loopLift_smul_coordinateExtensionLieEquiv`) and
 (`TauCeti.CurrentAlgebra.loopAdjoint_smul_substLieEquiv`), while the logarithmic derivative
 transforms as a differential form, `dlog (φ • g) = (φ⁻¹)' · σ(dlog g)`
 (`TauCeti.CurrentAlgebra.loopLogDeriv_smul`), so the central term `Res Φ(dlog g, Ad g u)` is
-unchanged by invariance of the residue.
+unchanged by invariance of the residue. Hence `(g, φ) ↦ a_g a_σ` is an action of the semidirect
+product of the loops and the coordinate changes on `U`
+(`TauCeti.CurrentAlgebra.loopSemidirectEnvelopingAut`).
 
 The transformation laws of the adjoint action and of the logarithmic derivative, and the action of
 formal coordinates on the loops preserving `Φ`, are proved over every commutative ring, for `G` with
@@ -47,6 +49,8 @@ field, of any characteristic. The conjugacy on the completion of `U` is in
 
 * `TauCeti.CurrentAlgebra.instMulDistribMulActionLoopFormStabilizer`: coordinate changes act on the
   loops preserving `Φ`.
+* `TauCeti.CurrentAlgebra.loopSemidirectEnvelopingAut`: the action of the semidirect product of
+  loops and coordinate changes on the enveloping algebra.
 
 ## References
 
@@ -186,6 +190,47 @@ theorem loopEnvelopingAut_smul (φ : FormalCoordinate K) (g : loopFormStabilizer
   rw [eq_mul_inv_iff_mul_eq]
   exact AlgEquiv.coe_toAlgHom_injective <| CentralQuotient.algHom_ext fun x ↦ by
     simp [loopLift_smul_coordinateExtensionLieEquiv]
+
+/-! ### The joint action -/
+
+/-- **Loops and coordinate changes act jointly on the enveloping algebra** `U(ĝ) / (ι K - a)`. The
+pair `(g, φ)` acts by `a_g a_σ`, where `σ` substitutes the inverse coordinate `φ⁻¹`; this is a group
+homomorphism from the semidirect product, with `(g, φ) (h, ψ) = (g (φ • h), φ ψ)`. -/
+def loopSemidirectEnvelopingAut :
+    loopFormStabilizer K H Φ ⋊[MulDistribMulAction.toMulAut _ _] FormalCoordinate K →*
+      (CentralQuotient K (LieAlgebra.ofTwoCocycle.centralElement
+          (twoCocycleOfBilinear K 𝔤 Φ hΦ hΦs)) a ≃ₐ[K]
+        CentralQuotient K (LieAlgebra.ofTwoCocycle.centralElement
+          (twoCocycleOfBilinear K 𝔤 Φ hΦ hΦs)) a) :=
+  SemidirectProduct.lift (loopEnvelopingAut hΦ hΦs a)
+    ((coordinateEnvelopingAut Φ hΦ hΦs a).comp
+      ((MulEquiv.inv' _).symm.toMonoidHom.comp
+        (FormalCoordinate.substAlgEquivMulEquiv K).toMonoidHom))
+    fun φ ↦ MonoidHom.ext fun g ↦ by
+      simp [loopEnvelopingAut_smul]
+
+/-- The pair `(g, φ)` acts by the coordinate change of the inverse coordinate `φ⁻¹`, followed by the
+loop `g`. -/
+theorem loopSemidirectEnvelopingAut_apply
+    (p : loopFormStabilizer K H Φ ⋊[MulDistribMulAction.toMulAut _ _] FormalCoordinate K) :
+    loopSemidirectEnvelopingAut hΦ hΦs a p =
+      loopEnvelopingAut hΦ hΦs a p.left *
+        coordinateEnvelopingAut Φ hΦ hΦs a p.right⁻¹.substAlgEquiv := by
+  simp [loopSemidirectEnvelopingAut, SemidirectProduct.lift]
+
+/-- On loops the joint action is the action of loops. -/
+@[simp]
+theorem loopSemidirectEnvelopingAut_inl (g : loopFormStabilizer K H Φ) :
+    loopSemidirectEnvelopingAut hΦ hΦs a (SemidirectProduct.inl g) =
+      loopEnvelopingAut hΦ hΦs a g := by
+  simp [loopSemidirectEnvelopingAut]
+
+/-- On coordinate changes the joint action substitutes the inverse coordinate. -/
+@[simp]
+theorem loopSemidirectEnvelopingAut_inr (φ : FormalCoordinate K) :
+    loopSemidirectEnvelopingAut hΦ hΦs a (SemidirectProduct.inr φ) =
+      coordinateEnvelopingAut Φ hΦ hΦs a φ⁻¹.substAlgEquiv := by
+  simp [loopSemidirectEnvelopingAut]
 
 end Field
 

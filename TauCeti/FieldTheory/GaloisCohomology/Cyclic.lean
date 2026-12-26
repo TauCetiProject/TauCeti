@@ -10,7 +10,9 @@ public import TauCeti.FieldTheory.GaloisCohomology.Norm.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.HerbrandQuotient
 public import Mathlib.FieldTheory.Galois.Basic
+import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
+import TauCeti.RingTheory.Invariant.Units
 
 /-!
 # The second cohomology of a cyclic Galois extension
@@ -95,10 +97,10 @@ include hg in
 of `L` fixed by `g` is the image of a unit of `K`. -/
 theorem exists_unitsMap_eq_of_smul_eq [IsGalois K L] {x : Lˣ} (hx : g • x = x) :
     ∃ a : Kˣ, Units.map (algebraMap K L : K →* L) a = x :=
-  exists_unitsMap_eq_of_forall_apply_eq fun σ ↦ by
+  Algebra.IsInvariant.exists_unitsMap_eq (G := L ≃ₐ[K] L) fun σ ↦ by
     obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.1 (hg σ)
     have h : (g ^ k) • x = x := (MulAction.stabilizer _ x).zpow_mem hx k
-    exact congr(((($h : Lˣ)) : L))
+    simpa [AlgEquiv.smul_units_def] using congrArg Units.val h
 
 section Periodic
 

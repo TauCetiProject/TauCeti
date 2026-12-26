@@ -42,6 +42,8 @@ matrix of the `π ^ (r * s i)`.
 
 * `TauCeti.IsDiscreteValuationRing.newtonVectorEquiv_mk_eq_iff`: the class of `b` corresponds to `ν`
   exactly when `ν` is a tuple of Newton slopes of `x ↦ b σ(x)`.
+* `TauCeti.IsDiscreteValuationRing.newtonVectorEquiv_mk_diagonal_zpow`: for a decreasing integral
+  vector `w`, the class of `diag(π ^ w)` has the Newton vector `w`.
 * `TauCeti.IsDiscreteValuationRing.newtonVectorEquiv_eq_of_irreducible`: the bijection does not
   depend on the uniformizer.
 
@@ -122,6 +124,15 @@ theorem newtonVectorEquiv_mk_eq_iff {n : ℕ} {b : GL (Fin n) L}
       ((b : Matrix (Fin n) (Fin n) L).mulVecSemilinear σ).HasNewtonSlopes
         (algebraMap O L π) (ν : Fin n → ℚ) :=
   (exists_equiv_forall_mk_eq_iff hσ hf hφ hπ hφπ n).choose_spec b ν
+
+/-- For a decreasing integral vector `w`, the class of `diag(π ^ w)` has the Newton vector `w`. -/
+theorem newtonVectorEquiv_mk_diagonal_zpow {n : ℕ} {u : Lˣ} (hu : (u : L) = algebraMap O L π)
+    {w : Fin n → ℤ} (hw : Antitone w) :
+    newtonVectorEquiv hσ hf hφ hπ hφπ n (.mk _ (GeneralLinearGroup.diagonal fun i ↦ u ^ w i)) =
+      ⟨fun i ↦ (w i : ℚ), isNewtonVector_intCast hw⟩ := by
+  rw [newtonVectorEquiv_mk_eq_iff, GeneralLinearGroup.coe_diagonal_apply]
+  simp only [Units.val_zpow_eq_zpow_val, hu]
+  exact LinearMap.hasNewtonSlopes_mulVecSemilinear_diagonal_zpow σ _ w
 
 /-- The bijection between `σ`-conjugacy classes and Newton vectors is the same for all uniformizers
 fixed by `φ`. -/
