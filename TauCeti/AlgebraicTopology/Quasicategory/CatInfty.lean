@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicTopology.SimplicialCategory.SimplicialObject
 public import Mathlib.AlgebraicTopology.SimplicialNerve
 public import Mathlib.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Inner.PushoutProduct
 public import Mathlib.AlgebraicTopology.SimplicialSet.AnodyneExtensions.PushoutProduct
-public import TauCeti.AlgebraicTopology.Quasicategory.OuterHorn.Basic
+public import TauCeti.AlgebraicTopology.SimplicialCategory.Core
 public import TauCeti.AlgebraicTopology.SimplicialNerve.Quasicategory
 public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Basic
 
@@ -43,7 +43,6 @@ has `n + 2` connected components (`SSet.CatInftyΔ.π₀SHomObj₀StdSimplexEqui
 
 ## Main results
 
-* `SSet.range_sHomComp_le_core`: composition of function complexes preserves cores.
 * `SSet.CoreEnriched.sHom_eq`: the mapping simplicial sets of `SSet.CoreEnriched` are the cores of
   function complexes, with identities, composition and the vertices given by morphisms
   characterized by `SSet.CoreEnriched.eId_ι`, `SSet.CoreEnriched.eComp_ι` and
@@ -68,14 +67,6 @@ universe u
 
 namespace SSet
 
-/-- The cores of function complexes are closed under the composition of function complexes. -/
-lemma range_sHomComp_le_core (A B C : SSet.{u}) :
-    Subcomplex.range (((sHom A B).core.ι ⊗ₘ (sHom B C).core.ι) ≫ sHomComp A B C) ≤
-      (sHom A C).core := by
-  simp only [Subcomplex.range_comp, Subcomplex.range_tensorHom, Subfunctor.range_ι,
-    ← core_tensor]
-  exact image_core_le _
-
 /-- Every simplex of a function complex into a Kan complex lies in its core. -/
 lemma core_sHom_eq_top (A B : SSet.{u}) [KanComplex B] : (sHom A B).core = ⊤ :=
   -- The function complex of `SSet` is Mathlib's internal hom `(ihom A).obj B`.
@@ -95,30 +86,23 @@ namespace CoreEnriched
 
 instance : Category CoreEnriched.{u} := inferInstanceAs (Category (InducedCategory SSet toSSet))
 
+/-- The same object viewed in the transported self-enrichment of simplicial sets. -/
+abbrev toTransport (A : CoreEnriched.{u}) : TransportEnrichment coreFunctor.{u} SSet.{u} :=
+  A.toSSet
+
 noncomputable instance : EnrichedCategory SSet.{u} CoreEnriched.{u} where
   Hom A B := (sHom A.toSSet B.toSSet).core
-  id A := Subcomplex.lift (eId SSet A.toSSet) (range_le_core_of_kanComplex _)
-  comp A B C := Subcomplex.lift _ (range_sHomComp_le_core A.toSSet B.toSSet C.toSSet)
-  id_comp A B := by
-    rw [← cancel_mono (Subcomplex.ι _)]
-    simp only [Category.assoc, Subcomplex.lift_ι, whiskerRight_comp_tensorHom_assoc,
-      leftUnitor_inv_comp_tensorHom_assoc, e_id_comp, Category.comp_id, Category.id_comp]
-  comp_id A B := by
-    rw [← cancel_mono (Subcomplex.ι _)]
-    simp only [Category.assoc, Subcomplex.lift_ι, whiskerLeft_comp_tensorHom_assoc,
-      rightUnitor_inv_comp_tensorHom_assoc, e_comp_id, Category.comp_id, Category.id_comp]
-  assoc A B C D := by
-    rw [← cancel_mono (Subcomplex.ι _)]
-    simp only [Category.assoc, Subcomplex.lift_ι, whiskerRight_comp_tensorHom_assoc,
-      whiskerLeft_comp_tensorHom_assoc]
-    rw [← tensorHom_comp_whiskerRight_assoc, ← tensorHom_comp_whiskerLeft_assoc,
-      ← associator_inv_naturality_assoc, e_assoc]
+  id A := eId SSet A.toTransport
+  comp A B C := eComp SSet A.toTransport B.toTransport C.toTransport
+  id_comp A B := e_id_comp SSet A.toTransport B.toTransport
+  comp_id A B := e_comp_id SSet A.toTransport B.toTransport
+  assoc A B C D := e_assoc SSet A.toTransport B.toTransport C.toTransport D.toTransport
 
 /-- The identity of `A` is the identity of the function complex, viewed in its core. -/
 @[reassoc (attr := simp)]
 lemma eId_ι (A : CoreEnriched.{u}) :
     eId SSet A ≫ (sHom A.toSSet A.toSSet).core.ι = eId SSet A.toSSet :=
-  rfl
+  coreFunctor.eId_ι SSet A.toTransport
 
 /-- Composition is the composition of function complexes, restricted to cores. -/
 @[reassoc (attr := simp)]
@@ -126,7 +110,7 @@ lemma eComp_ι (A B C : CoreEnriched.{u}) :
     eComp SSet A B C ≫ (sHom A.toSSet C.toSSet).core.ι =
       ((sHom A.toSSet B.toSSet).core.ι ⊗ₘ (sHom B.toSSet C.toSSet).core.ι) ≫
         eComp SSet A.toSSet B.toSSet C.toSSet :=
-  rfl
+  coreFunctor.eComp_ι SSet A.toTransport B.toTransport C.toTransport
 
 noncomputable instance : SimplicialCategory CoreEnriched.{u} where
   homEquiv {A B} := (InducedCategory.homEquiv (F := toSSet)).trans
