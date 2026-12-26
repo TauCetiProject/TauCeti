@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Prod
 public import TauCeti.Topology.VectorBundle.IsometricAction.HermitianSum
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.FiberMap
 
 /-!
 # Smooth isometric actions on vector bundles
@@ -130,18 +130,10 @@ theorem IsContMDiff.contMDiff_apply_section [IsScalarTower ℝ 𝕜 F] [FiniteDi
     (h : Φ.IsContMDiff IG I n) (hsmul : ContMDiff (IG.prod I) I n fun p : G × M ↦ p.1⁻¹ • p.2)
     {s : ∀ x, E x} (hs : ContMDiff I (I.prod 𝓘(ℝ, F)) n fun x ↦ TotalSpace.mk' F x (s x)) :
     ContMDiff (IG.prod I) (I.prod 𝓘(ℝ, F)) n
-      fun q : G × M ↦ TotalSpace.mk' F q.2 (Φ q.1 q.2 (s (q.1⁻¹ • q.2))) := by
-  intro q₀
-  set t := trivializationAt F E (q₀.1⁻¹ • q₀.2)
-  set t' := trivializationAt F E q₀.2
-  have hU : {p : G × M | p.2 ∈ t'.baseSet ∧ p.1⁻¹ • p.2 ∈ t.baseSet} ∈ nhds q₀ :=
-    ((t'.open_baseSet.preimage continuous_snd).inter
-      (t.open_baseSet.preimage hsmul.continuous)).mem_nhds
-        ⟨mem_baseSet_trivializationAt F E _, mem_baseSet_trivializationAt F E _⟩
-  exact contMDiffAt_mk_apply_of_symmL (A := fun q ↦ (Φ q.1 q.2).toContinuousLinearMap)
-    (fun w ↦ by
-      simpa only [LinearIsometry.coe_toContinuousLinearMap] using (h t t' w).contMDiffAt hU)
-    (contMDiff_snd q₀) ((hs _).comp q₀ (hsmul q₀))
+      fun q : G × M ↦ TotalSpace.mk' F q.2 (Φ q.1 q.2 (s (q.1⁻¹ • q.2))) :=
+  contMDiff_totalSpaceMk_apply_of_forall_contMDiffOn
+    (A := fun q : G × M ↦ (Φ q.1 q.2).toContinuousLinearMap) (isContMDiff_iff.1 h)
+    contMDiff_snd (hs.comp hsmul)
 
 /-- **A smooth action is smooth on the total space.** If the isometric action `Φ` is `C^n`, then so
 is the map `(g, v) ↦ g⁻¹ • v` on `G × TotalSpace F E`, which sends a vector `v` over `x` to
@@ -152,26 +144,15 @@ theorem IsContMDiff.contMDiff_mk_linearIsometryEquiv_symm [IsScalarTower ℝ �
     ContMDiff (IG.prod (I.prod 𝓘(ℝ, F))) (I.prod 𝓘(ℝ, F)) n
       fun q : G × TotalSpace F E ↦ TotalSpace.mk' F (q.1⁻¹ • q.2.proj)
         ((Φ.linearIsometryEquiv q.1 q.2.proj).symm q.2.snd) := by
-  intro q₀
   have hproj : ContMDiff (IG.prod (I.prod 𝓘(ℝ, F))) (IG.prod I) n
       fun q : G × TotalSpace F E ↦ (q.1, q.2.proj) :=
     contMDiff_fst.prodMk ((contMDiff_proj E).comp contMDiff_snd)
-  have hsmul := contMDiff_inv_smul (G := G) (M := M) IG I n
-  set t := trivializationAt F E q₀.2.proj
-  set t' := trivializationAt F E (q₀.1⁻¹ • q₀.2.proj)
-  have hU : {p : G × M | p.2 ∈ t.baseSet ∧ p.1⁻¹ • p.2 ∈ t'.baseSet} ∈
-      nhds (q₀.1, q₀.2.proj) :=
-    ((t.open_baseSet.preimage continuous_snd).inter
-      (t'.open_baseSet.preimage hsmul.continuous)).mem_nhds
-        ⟨mem_baseSet_trivializationAt F E _, mem_baseSet_trivializationAt F E _⟩
-  exact contMDiffAt_mk_apply_of_symmL
+  exact contMDiff_totalSpaceMk_apply_of_forall_contMDiffOn
     (A := fun q : G × TotalSpace F E ↦
       (Φ.linearIsometryEquiv q.1 q.2.proj).symm.toLinearIsometry.toContinuousLinearMap)
-    (fun w ↦ by
-      simpa only [LinearIsometry.coe_toContinuousLinearMap,
-        LinearIsometryEquiv.coe_toLinearIsometry, Function.comp_def] using
-        ((h.contMDiffOn_linearIsometryEquiv_symm t t' w).contMDiffAt hU).comp q₀ (hproj q₀))
-    ((hsmul.comp hproj) q₀) (contMDiff_snd q₀)
+    (fun t _ t' _ w ↦ (h.contMDiffOn_linearIsometryEquiv_symm t t' w).comp hproj.contMDiffOn
+      fun _ hq ↦ hq.symm)
+    ((contMDiff_inv_smul (G := G) (M := M) IG I n).comp hproj) contMDiff_snd
 
 /-- A `C^n` isometric action moves continuous sections continuously: for a continuous section `s`,
 the moved section `(g, x) ↦ Φ g x (s (g⁻¹ • x))` is jointly continuous. -/

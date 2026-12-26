@@ -13,7 +13,7 @@ import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Coordinates
+import TauCeti.Geometry.Manifold.VectorBundle.FiberMap
 import TauCeti.Topology.Algebra.Support
 
 /-!
@@ -637,13 +637,9 @@ theorem contMDiff_kernel_apply
     (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
     ContMDiff (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n))
       (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, W)) ∞
-      fun p : M × M ↦ TotalSpace.mk' W p.1 (K p.1 p.2 (s p.2)) := fun p₀ ↦
-  contMDiffAt_mk_apply_of_symmL (A := fun p ↦ K p.1 p.2)
-    (fun v ↦ (hK _ _ v).contMDiffAt (((trivializationAt W F p₀.1).open_baseSet.prod
-      (trivializationAt V E p₀.2).open_baseSet).mem_nhds
-        ⟨FiberBundle.mem_baseSet_trivializationAt' p₀.1,
-          FiberBundle.mem_baseSet_trivializationAt' p₀.2⟩))
-    contMDiffAt_fst ((s.contMDiff _).comp p₀ contMDiffAt_snd)
+      fun p : M × M ↦ TotalSpace.mk' W p.1 (K p.1 p.2 (s p.2)) :=
+  contMDiff_totalSpaceMk_apply_of_forall_contMDiffOn (A := fun p : M × M ↦ K p.1 p.2)
+    (fun t _ t' _ v ↦ hK t t' v) contMDiff_fst (s.contMDiff.comp contMDiff_snd)
 
 omit [T2Space M] [MeasurableSpace M] [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E]
   [∀ x, Module ℝ (F x)] [VectorBundle ℝ W F] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]

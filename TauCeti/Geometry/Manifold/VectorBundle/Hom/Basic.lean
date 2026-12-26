@@ -10,7 +10,6 @@ public import TauCeti.Topology.VectorBundle.Hom
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
-import Mathlib.Analysis.RCLike.Lemmas
 import TauCeti.LinearAlgebra.Trace.Basic
 import TauCeti.Topology.Algebra.Module.Trace
 import TauCeti.Topology.VectorBundle.Coordinates
@@ -65,11 +64,7 @@ preferred charts which intertwines their coordinate changes
 expressions in the preferred trivializations are `C^n` families of continuous linear maps of the
 model fibres is `C^n` on total spaces (`TauCeti.contMDiff_bundleMap_of_contMDiffOn_coordinates`, and
 `TauCeti.contMDiff_bundleMap_of_contMDiffOn_symm` with the expressions read through the inverse
-trivializations). For a family of `𝕜`-linear fibre maps `A q : E₁ (a q) → E₂ (c q)` with
-finite-dimensional source model fibre, parametrized by a real manifold, and `C^n` families `c q`
-and `v q ∈ E₁ (a q)`, the map `q ↦ A q (v q)` is `C^n` into the total space when the expressions
-of `A` in the preferred trivializations are `C^n` on each fixed vector of the source model fibre
-(`TauCeti.contMDiffAt_mk_apply_of_symmL`).
+trivializations).
 
 Fibrewise composition preserves joint `Cⁿ` regularity along any common base map
 (`ContMDiff.clm_bundle_comp`, and `ContMDiffWithinAt.clm_bundle_comp` within a set). The
@@ -1201,65 +1196,6 @@ theorem contMDiff_hom_sum_smulRight {𝕜 Y K N G : Type*} [NontriviallyNormedFi
     (ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : Fin m ↦ 𝕜) j).contMDiff.comp
       Bundle.Trivial.contMDiff_snd
   exact ContMDiff.smul_totalSpace hj ((ht j).comp (contMDiff_proj _))
-
-section FibreMapFamily
-
-variable {𝕜 : Type*} [RCLike 𝕜]
-  {EN HN : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN] [TopologicalSpace HN]
-  {J : ModelWithCorners ℝ EN HN} {N : Type*} [TopologicalSpace N] [ChartedSpace HN N]
-  {EB₁ HB₁ : Type*} [NormedAddCommGroup EB₁] [NormedSpace ℝ EB₁] [TopologicalSpace HB₁]
-  {IB₁ : ModelWithCorners ℝ EB₁ HB₁} {B₁ : Type*} [TopologicalSpace B₁] [ChartedSpace HB₁ B₁]
-  {EB₂ HB₂ : Type*} [NormedAddCommGroup EB₂] [NormedSpace ℝ EB₂] [TopologicalSpace HB₂]
-  {IB₂ : ModelWithCorners ℝ EB₂ HB₂} {B₂ : Type*} [TopologicalSpace B₂] [ChartedSpace HB₂ B₂]
-  {F₁ F₂ : Type*} [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁] [NormedSpace ℝ F₁]
-  [IsScalarTower ℝ 𝕜 F₁] [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂] [NormedSpace ℝ F₂]
-  [IsScalarTower ℝ 𝕜 F₂]
-  {E₁ : B₁ → Type*} [∀ x, AddCommGroup (E₁ x)] [∀ x, Module 𝕜 (E₁ x)]
-  [∀ x, TopologicalSpace (E₁ x)] [TopologicalSpace (TotalSpace F₁ E₁)] [FiberBundle F₁ E₁]
-  [VectorBundle 𝕜 F₁ E₁]
-  {E₂ : B₂ → Type*} [∀ x, AddCommGroup (E₂ x)] [∀ x, Module 𝕜 (E₂ x)]
-  [∀ x, TopologicalSpace (E₂ x)] [TopologicalSpace (TotalSpace F₂ E₂)] [FiberBundle F₂ E₂]
-  [VectorBundle 𝕜 F₂ E₂] {n : ℕ∞ω}
-
-/-- Let `A q : E₁ (a q) → E₂ (c q)` be `𝕜`-linear maps between fibres of two vector bundles over
-real manifolds, parametrized by a real manifold `N`, whose expressions in the preferred
-trivializations at `a q₀` and `c q₀` are `C^n` at `q₀` for each fixed vector of the
-finite-dimensional source model fibre. If `c` and the family of vectors `v q ∈ E₁ (a q)` are
-`C^n` at `q₀`, then so is `q ↦ A q (v q)`, as a map to the total space of `E₂`. -/
-theorem contMDiffAt_mk_apply_of_symmL [FiniteDimensional 𝕜 F₁] {a : N → B₁} {c : N → B₂}
-    {A : ∀ q, E₁ (a q) →L[𝕜] E₂ (c q)} {v : ∀ q, E₁ (a q)} {q₀ : N}
-    (hA : ∀ w : F₁, ContMDiffAt J 𝓘(ℝ, F₂) n
-      (fun q ↦ (trivializationAt F₂ E₂ (c q₀)).continuousLinearMapAt 𝕜 (c q)
-        (A q ((trivializationAt F₁ E₁ (a q₀)).symmL 𝕜 (a q) w))) q₀)
-    (hc : ContMDiffAt J IB₂ n c q₀)
-    (hv : ContMDiffAt J (IB₁.prod 𝓘(ℝ, F₁)) n (fun q ↦ TotalSpace.mk' F₁ (a q) (v q)) q₀) :
-    ContMDiffAt J (IB₂.prod 𝓘(ℝ, F₂)) n (fun q ↦ TotalSpace.mk' F₂ (c q) (A q (v q))) q₀ := by
-  obtain ⟨ha, hw⟩ := Bundle.contMDiffAt_totalSpace_iff.1 hv
-  refine Bundle.contMDiffAt_totalSpace_iff.2 ⟨hc, ?_⟩
-  set t := trivializationAt F₁ E₁ (a q₀)
-  set t' := trivializationAt F₂ E₂ (c q₀)
-  have : FiniteDimensional ℝ F₁ := FiniteDimensional.trans ℝ 𝕜 F₁
-  -- The chart expressions of the fibre maps, as real-linear maps, depend smoothly on `q` because
-  -- their values at each fixed vector do.
-  let X : N → F₁ →L[ℝ] F₂ := fun q ↦
-    (t'.continuousLinearMapAt 𝕜 (c q) ∘L A q ∘L t.symmL 𝕜 (a q)).restrictScalars ℝ
-  have hXv (q : N) (w : F₁) :
-      X q w = t'.continuousLinearMapAt 𝕜 (c q) (A q (t.symmL 𝕜 (a q) w)) := by
-    simp only [X, ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.comp_apply]
-  have hX : ContMDiffAt J 𝓘(ℝ, F₁ →L[ℝ] F₂) n X q₀ :=
-    contMDiffAt_clm_apply.2 fun w ↦ by simpa only [hXv] using hA w
-  refine (hX.clm_apply hw).congr_of_eventuallyEq ?_
-  filter_upwards [ha.continuousAt.preimage_mem_nhds
-      (t.open_baseSet.mem_nhds (mem_baseSet_trivializationAt F₁ E₁ _)),
-    hc.continuousAt.preimage_mem_nhds
-      (t'.open_baseSet.mem_nhds (mem_baseSet_trivializationAt F₂ E₂ _))] with q hq hq'
-  -- In the chart `t'`, the image vector is the chart expression applied to the coordinates in `t`.
-  have hvq : v q = t.symmL 𝕜 (a q) (t (TotalSpace.mk' F₁ (a q) (v q))).2 := by
-    rw [t.symmL_apply hq]
-    exact (t.symm_apply_apply_mk hq _).symm
-  rw [← t'.continuousLinearMapAt_apply_of_mem 𝕜 hq', hXv, ← hvq]
-
-end FibreMapFamily
 
 end TauCeti
 
