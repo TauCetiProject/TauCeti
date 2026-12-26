@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Perfectoid.Basic
 public import TauCeti.RingTheory.Perfectoid.UniformTilt.Pair.Basic
 public import TauCeti.RingTheory.Perfectoid.UniformTilt.Valuation
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Perturbation
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.PseudoUniformizer
 import TauCeti.RingTheory.Perfectoid.Integral.Approximation
 import TauCeti.RingTheory.Perfectoid.Pair
 import TauCeti.RingTheory.Perfectoid.UniformTilt.OfHom
@@ -388,23 +389,22 @@ theorem exists_spaTilt_preimage_rationalSubset_eq (P : Pair B) {ϖ : uniformTilt
           (Subtype.val ⁻¹' rationalSubset (P.tilt (p := p)).plus (insert (ϖ ^ N) T) s) =
         Subtype.val ⁻¹' rationalSubset P.plus T₀ s₀ := by
   have hϖ' := uniformTilt.isPseudoUniformizer_iff_coeff_zero.mp hϖ
-  obtain ⟨N, T, s, hT, hs, hU⟩ :=
-    P.plus.exists_rationalSubset_eq_insert_pseudoUniformizer_pow
-      P.isRingOfIntegralElements.isOpen hϖ' T₀ s₀ hT₀
+  obtain ⟨T, s, N, hT, hN, hs, hU⟩ := exists_rationalSubset_eq_insert_pow_of_isPseudoUniformizer
+    P.isRingOfIntegralElements.isOpen hϖ' (s₀ := s₀) hT₀
   choose! g hg hgv using fun (a : B) (ha : a ∈ P.plus) ↦
     exists_forall_valuation_sub_coeff_zero_lt_max (p := p) P ha (hϖ'.isUnit.pow N)
   refine ⟨T.image g, g s, N, ?_, ?_, hg s hs, ?_⟩
   · rw [Finset.coe_image, Set.image_subset_iff]
-    exact fun t ht ↦ hg t (hT t (Finset.mem_insert_of_mem ht))
+    exact fun t ht ↦ hg t (hT ht)
   · rw [Pair.tilt_plus, uniformTilt.mem_plusSubring_iff_coeff_zero, map_pow]
-    exact hT _ (Finset.mem_insert_self _ _)
+    exact hN
   · rw [spaTilt_preimage_rationalSubset, Finset.image_insert, Finset.image_image, map_pow, hU]
     refine congrArg (Subtype.val ⁻¹' ·) ?_
     refine rationalSubset_insert_image_eq_of_valuation_sub_lt_max P.plus T s _
       (uniformTilt.coeff p B 0 ∘ g) fun v hv a ha ↦ hgv a ?_ v hv
     obtain rfl | ha := Finset.mem_insert.mp ha
     · exact hs
-    · exact hT a (Finset.mem_insert_of_mem ha)
+    · exact hT ha
 
 /-- **The rational subsets of `Spa(B, B⁺)` are exactly the preimages of the rational subsets of
 `Spa(B♭, B♭⁺)`** under the tilting map, for a perfectoid Tate ring `B`. -/
