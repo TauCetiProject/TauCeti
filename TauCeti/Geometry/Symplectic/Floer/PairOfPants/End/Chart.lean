@@ -59,6 +59,8 @@ The sign-normalized charts and their Hamiltonians are developed in
   `TauCeti.Floer.exists_lt_fst_positiveEndCoord_of_notMem_truncation`: in real coordinates the
   truncation `S_R` is compact and lies in `S`, and every other point of `S` lies beyond `R` on some
   end.
+* `TauCeti.Floer.eq_pairOfPantsPerturbation_of_forall_eq_smul_endAngularForm`: a perturbation equal
+  to `H_r(t) dt` far out on an end `r` is the pair-of-pants perturbation there.
 * `TauCeti.Floer.subset_preimage_truncation_of_isOpen`: an open set on which every signed
   longitudinal coordinate is at most `R` lies in `S_R`.
 * `TauCeti.Floer.setIntegral_thricePuncturedSphereReal_eq_setIntegral_truncation`: the integral over
@@ -212,6 +214,20 @@ theorem positiveEndCoord_apply (q : Puncture) (z : ℝ × ℝ) :
 theorem fst_positiveEndCoord (q : Puncture) (z : ℝ × ℝ) :
     (positiveEndCoord q z).1 = q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re := by
   simp [positiveEndCoord_apply]
+
+/-- A perturbation which is `H_r(t) dt` beyond the height `T₀` on the end `r` agrees, at the points
+of that end of height at least `T₀` and `2`, with the pair-of-pants perturbation built from the
+end Hamiltonians. -/
+theorem eq_pairOfPantsPerturbation_of_forall_eq_smul_endAngularForm {M : Type*}
+    {K : ℂ → M → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → M → ℝ} {T₀ : ℝ} {r : Puncture}
+    (hKH : ∀ w x, T₀ ≤ r.endSign * (r.endCoord w).re →
+      K w x = H r (r.endCoord w).im x • r.endAngularForm w) {z : ℝ × ℝ}
+    (hz : max T₀ 2 ≤ (positiveEndCoord r z).1) :
+    K (Complex.equivRealProdCLM.symm z) =
+      pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) := by
+  rw [fst_positiveEndCoord] at hz
+  exact funext fun x ↦ (hKH _ x ((le_max_left _ _).trans hz)).trans
+    (pairOfPantsPerturbation_eq_smul_endAngularForm ((le_max_right _ _).trans hz) x).symm
 
 /-- Away from `0`, the first positive end coordinate `-s` of the output end exceeds `r` exactly off
 the closed disc `‖w‖ ≤ 2 exp (2πr)` bounded by the circle `s = -r` of that end. -/

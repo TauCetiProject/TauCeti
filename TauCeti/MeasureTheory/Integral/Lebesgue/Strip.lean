@@ -24,7 +24,9 @@ import TauCeti.MeasureTheory.Integral.Lebesgue.Exhaustion
 The strip `ℝ × T` is exhausted by the increasing rectangles `[-n, n] × T`
 (`TauCeti.iUnion_Icc_neg_prod`), so the lower Lebesgue integrals of an `ℝ≥0∞`-valued function over
 these rectangles converge to its lower Lebesgue integral over the strip
-(`TauCeti.tendsto_setLIntegral_Icc_neg_prod`). If the lower Lebesgue
+(`TauCeti.tendsto_setLIntegral_Icc_neg_prod`). In particular a common bound of the integrals over
+the half-strips `(-j, ∞) × T` bounds the integral over the strip
+(`TauCeti.setLIntegral_univ_prod_le_of_forall_Ioi_neg_prod_le`). If the lower Lebesgue
 integral of an `ℝ≥0∞`-valued function over `[-n, n] × T` is `ENNReal.ofReal (F(n) - F(-n))` for a
 real function `F` with limits `A₁` at `-∞` and `A₂` at `∞`, then its integral over the whole strip
 is `ENNReal.ofReal (A₂ - A₁)` (`TauCeti.setLIntegral_univ_prod_eq_ofReal_of_tendsto`). Since
@@ -128,6 +130,17 @@ theorem tendsto_setLIntegral_Icc_neg_prod {β : Type*} [MeasurableSpace β]
       (𝓝 (∫⁻ z in (univ : Set ℝ) ×ˢ T, f z ∂μ)) := by
   rw [← iUnion_Icc_neg_prod]
   exact tendsto_setLIntegral_of_monotone (monotone_Icc_neg_prod T)
+
+/-- The lower Lebesgue integral of a function over the strip `ℝ × T` is bounded by a common bound of
+its integrals over the half-strips `(-j, ∞) × T`. -/
+theorem setLIntegral_univ_prod_le_of_forall_Ioi_neg_prod_le {β : Type*} [MeasurableSpace β]
+    {μ : Measure (ℝ × β)} {T : Set β} {f : ℝ × β → ℝ≥0∞} {C : ℝ≥0∞}
+    (h : ∀ j : ℕ, ∫⁻ z in Ioi (-(j : ℝ)) ×ˢ T, f z ∂μ ≤ C) :
+    ∫⁻ z in (univ : Set ℝ) ×ˢ T, f z ∂μ ≤ C := by
+  refine le_of_tendsto' (tendsto_setLIntegral_Icc_neg_prod μ T f) fun j ↦
+    (lintegral_mono_set (prod_mono (fun s hs ↦ ?_) subset_rfl)).trans (h (j + 1))
+  rw [mem_Ioi, Nat.cast_succ]
+  linarith [hs.1]
 
 /-- The integrals of a function `g` integrable on the strip `ℝ × T`, for measurable `T`, over the
 rectangles `[-n, n] × T` converge to its integral over the strip. -/
