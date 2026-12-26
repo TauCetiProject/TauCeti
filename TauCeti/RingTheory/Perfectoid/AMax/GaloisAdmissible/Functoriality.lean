@@ -44,7 +44,8 @@ Adapted from https://github.com/leanprover-community/riemann-hypothesis at commi
 
 * `isMaxAdmissible_comp_iff` and `isPotentiallyMaxAdmissible_comp_iff` from
   `New.Period.isAdmissible_comp_iff`, `New.Period.map_nearOne` and
-  `New.Period.IsPotentiallyCrystalline.comp`, and the two `of_surjective` theorems from
+  `New.Period.IsPotentiallyCrystalline.comp`, and the two `of_surjective` theorems, through
+  `TauCeti.Perfectoid.MaxAdmissibleAlong.of_surjective`, from
   `New.Period.IsAdmissible.periodTensorMap_mem_span_fixedPeriods`, in
   `src/Lib/PadicHodge/Crystalline/Basic.lean`;
 * `IsLinearFrob.of_linearEquiv` and `IsKilledBy.of_linearEquiv` from
@@ -76,27 +77,19 @@ variable {ℓ : ℕ} [Fact ℓ.Prime] {Γ V W : Type*} [Monoid Γ] [AddCommGroup
 that is equivariant for the `g` with `j g` near `1`. -/
 theorem IsPotentiallyMaxAdmissible.of_surjective (h : IsPotentiallyMaxAdmissible j ρ)
     (f : V →ₗ[ℤ_[ℓ]] W) (hf : ∀ᶠ g in (𝓝 1).comap j, ∀ v, f (ρ g v) = ρ' g (f v))
-    (hsurj : Function.Surjective f) : IsPotentiallyMaxAdmissible j ρ' := by
-  rw [isPotentiallyMaxAdmissible_iff_span_eq_top] at h ⊢
-  rw [eq_top_iff, ← LinearMap.range_eq_top.2 (f.baseChange_surjective (BMax ℓ) hsurj),
-    LinearMap.range_eq_map, ← h, Submodule.map_span]
-  exact Submodule.span_mono (Set.image_subset_iff.2 fun _ hd ↦
-    baseChange_mem_potentialPeriods hf hd)
+    (hsurj : Function.Surjective f) : IsPotentiallyMaxAdmissible j ρ' :=
+  (Perfectoid.potentiallyMaxAdmissible_iff_maxAdmissibleAlong _ _ j).2 <|
+    ((Perfectoid.potentiallyMaxAdmissible_iff_maxAdmissibleAlong _ _ j).1 h).of_surjective f hf
+      hsurj
 
 /-- `B_max`-admissibility passes to quotients: it is carried along an equivariant surjective linear
 map. -/
 theorem IsMaxAdmissible.of_surjective (h : IsMaxAdmissible j ρ) (f : V →ₗ[ℤ_[ℓ]] W)
     (hf : ∀ g v, f (ρ g v) = ρ' g (f v)) (hsurj : Function.Surjective f) :
-    IsMaxAdmissible j ρ' := by
-  let := bMaxAction j
-  have := smulCommClass_bMaxAction j
-  exact (Perfectoid.maxAdmissible_iff_periodComparison_surjective _
-    (PadicComplexInt.isUnit_algebraMap_mapMonoidHom_period
-      (isPrimitiveRootSystem_periodRootSystem ℓ)) j (ρ := ρ')).2
-    (Representation.periodComparison_surjective_of_surjective (BMax ℓ) ℤ_[ℓ] f hf hsurj
-      ((Perfectoid.maxAdmissible_iff_periodComparison_surjective _
-        (PadicComplexInt.isUnit_algebraMap_mapMonoidHom_period
-          (isPrimitiveRootSystem_periodRootSystem ℓ)) j (ρ := ρ)).1 h))
+    IsMaxAdmissible j ρ' :=
+  (Perfectoid.maxAdmissible_iff_maxAdmissibleAlong_top _ _ j).2 <|
+    ((Perfectoid.maxAdmissible_iff_maxAdmissibleAlong_top _ _ j).1 h).of_surjective f
+      (.of_forall hf) hsurj
 
 section Equiv
 
