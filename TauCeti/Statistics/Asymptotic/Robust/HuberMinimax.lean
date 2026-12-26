@@ -631,18 +631,12 @@ theorem integral_deriv_huberLeastFavorableMeasure (ε : ℝ) {k : ℝ} (hk : 0 �
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
   ring
 
-private theorem deriv_huberScore_ae_huberLeastFavorableMeasure (ε k : ℝ) :
-    deriv (huberScore k) =ᵐ[huberLeastFavorableMeasure ε k] (Ioo (-k) k).indicator 1 := by
-  rw [huberLeastFavorableMeasure_def]
-  exact (deriv_huberScore_ae k volume).filter_mono (withDensity_absolutelyContinuous _ _).ae_le
-
 /-- The integral of the derivative of the Huber score against Huber's least favourable measure
 equals `G₀((-k, k))`. -/
 theorem integral_deriv_huberScore_huberLeastFavorableMeasure (ε k : ℝ) :
     ∫ x, deriv (huberScore k) x ∂huberLeastFavorableMeasure ε k =
       (huberLeastFavorableMeasure ε k).real (Ioo (-k) k) := by
-  rw [integral_congr_ae (deriv_huberScore_ae_huberLeastFavorableMeasure ε k),
-    integral_indicator_one measurableSet_Ioo]
+  rw [deriv_huberScore, integral_indicator_one measurableSet_Ioo]
 
 /-- **Fisher information identity for Huber's least favourable measure.** For every `k ≥ 0`,
 `∫ ψₖ² dG₀ = G₀((-k, k))`. -/
@@ -658,9 +652,9 @@ theorem integral_sq_huberScore_huberLeastFavorableMeasure (ε : ℝ) {k : ℝ} (
   have hψ : Integrable (huberScore k) (huberLeastFavorableMeasure ε k) :=
     Integrable.of_bound (continuous_huberScore k).aestronglyMeasurable k
       (.of_forall fun x ↦ by simpa [Real.norm_eq_abs] using abs_huberScore_le hk x)
-  have hψ' : Integrable (deriv (huberScore k)) (huberLeastFavorableMeasure ε k) :=
-    ((integrable_const (1 : ℝ)).indicator measurableSet_Ioo).congr
-      (deriv_huberScore_ae_huberLeastFavorableMeasure ε k).symm
+  have hψ' : Integrable (deriv (huberScore k)) (huberLeastFavorableMeasure ε k) := by
+    rw [deriv_huberScore]
+    exact (integrable_const (1 : ℝ)).indicator measurableSet_Ioo
   have hibp := integral_deriv_huberLeastFavorableMeasure ε hk hac hψ hψ'
   simp_rw [sq]
   rw [← hibp, integral_deriv_huberScore_huberLeastFavorableMeasure]
