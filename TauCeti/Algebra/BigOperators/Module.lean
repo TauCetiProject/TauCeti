@@ -41,8 +41,9 @@ sums — expresses `∑ i ∈ Icc 1 (m + 2), f i • g i` in terms of the second
 * `TauCeti.sum_mul_map_sub_smul_sub_sum_smul`: in the sum
   `∑ j, (p_j f(x_j - c)) • (x_j - μ)` with `μ = ∑ l, p_l • x_l` and `f` linear, the centre `c`
   can be replaced by `μ`.
-* `TauCeti.sum_map_smul_sum_smul_mul_right`: replacing `f` in a character sum `∑ g, χ g • f g` over
-  a finite group by a weighted sum of its right translates multiplies the character sum by a scalar.
+* `MonoidHom.sum_map_smul_sum_smul_mul_right`: replacing `f` in a character sum `∑ g, χ g • f g`
+  over a finite group by a weighted sum of its right translates multiplies the character sum by a
+  scalar.
 -/
 
 public section
@@ -153,7 +154,7 @@ theorem sum_mul_map_sub_smul_sub_sum_smul [CommSemiring R] [Module R M] {p : ι 
 `∑ g, χ g • f g` by the weighted sum `∑ i ∈ s, w i • f (g * e i)` of its right translates multiplies
 the sum by `∑ i ∈ s, χ (e i)⁻¹ * w i`, if that scalar commutes with the values of `χ`. This is
 automatic when `R` is commutative. -/
-theorem sum_map_smul_sum_smul_mul_right {ι G R M : Type*} [Group G] [Fintype G]
+theorem _root_.MonoidHom.sum_map_smul_sum_smul_mul_right {ι G R M : Type*} [Group G] [Fintype G]
     [Semiring R] [AddCommMonoid M] [Module R M] (χ : G →* R) (s : Finset ι) (e : ι → G)
     (w : ι → R) (f : G → M) (h : ∀ g, Commute (χ g) (∑ i ∈ s, χ (e i)⁻¹ * w i)) :
     ∑ g, χ g • ∑ i ∈ s, w i • f (g * e i) =

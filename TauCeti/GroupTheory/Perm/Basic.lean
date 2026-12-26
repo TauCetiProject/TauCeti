@@ -866,11 +866,11 @@ theorem sum_sign_smul_sum_sign_smul_eq_card_nsmul {β M : Type*} [Fintype β] [D
       Fintype.card (Perm β) • ∑ σ : Perm α, sign σ • T σ := by
   have h (τ : Perm β) : (Units.coeHom ℤ).comp sign (ext τ)⁻¹ * (sign τ : ℤ) = 1 := by
     simp [hext, ← Units.val_mul]
-  refine (sum_map_smul_sum_smul_mul_right ((Units.coeHom ℤ).comp sign) .univ ext
-    (fun τ ↦ (sign τ : ℤ)) T fun _ ↦ .all _ _).trans ?_
+  have key := ((Units.coeHom ℤ).comp sign).sum_map_smul_sum_smul_mul_right .univ ext
+    (fun τ ↦ (sign τ : ℤ)) T fun _ ↦ .all _ _
   rw [Finset.sum_congr rfl fun τ _ ↦ h τ, Finset.sum_const, Finset.card_univ, nsmul_one,
-    natCast_zsmul]
-  rfl
+    natCast_zsmul] at key
+  simpa only [MonoidHom.comp_apply, Units.coeHom_apply, ← Units.smul_def] using key
 
 /-- Expansion of a signed sum over the permutations of `Fin (n + 1)` along the slot that receives
 the first entry: rearranging `Fin.cons x w` by all permutations is the same as inserting `x` at
