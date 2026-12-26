@@ -32,7 +32,7 @@ which no absolutely continuous spacing law (such as the GUE spacing law) can mat
 
 * `Multiset.isProbabilityMeasure_spacingMeasure`: for a nonempty multiset it is a probability
   measure.
-* `Multiset.integral_spacingMeasure`: the normalized gaps have mean one.
+* `Multiset.integral_id_spacingMeasure`: the normalized gaps have mean one.
 * `Multiset.spacingMeasure_Iio_zero`: if no angle exceeds another by more than `2π`, it is
   carried by `[0, ∞)`.
 * `Multiset.spacingMeasure_singleton_zero_of_lt`: if any two angles are less than `2π` apart, its
@@ -113,7 +113,7 @@ instance (θ : Multiset ℝ) : IsZeroOrProbabilityMeasure θ.spacingMeasure := b
     infer_instance
 
 /-- The rescaled cyclic gaps of a nonempty multiset of angles have mean one. -/
-theorem integral_spacingMeasure {θ : Multiset ℝ} (hθ : θ ≠ 0) :
+theorem integral_id_spacingMeasure {θ : Multiset ℝ} (hθ : θ ≠ 0) :
     ∫ x, x ∂θ.spacingMeasure = 1 := by
   rw [spacingMeasure, integral_empiricalFiniteMeasure_of_measurableSingletonClass]
   have hN : (card θ : ℝ) ≠ 0 := by simpa using hθ
