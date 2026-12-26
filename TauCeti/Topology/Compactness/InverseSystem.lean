@@ -47,6 +47,8 @@ mathematics is Mathlib's Kőnig lemma for cofiltered systems and is not reproved
   Hausdorff spaces lifts to a compatible family upstairs. For a levelwise surjective map this is
   the exactness of sequential inverse limits of compact Hausdorff spaces, in the form used for
   towers of compact modules.
+* `TauCeti.exists_forall_map_succ_eq_and_forall_eq_of_forall_mem_range_of_finite_preimage`: the
+  same lifting with no topology, when the fibres over the family are finite.
 
 ## References
 
@@ -188,6 +190,27 @@ theorem exists_forall_map_succ_eq_of_finite [∀ k, Finite (S k)] [∀ k, Nonemp
   have : ∀ k, DiscreteTopology (S k) := fun _ ↦ ⟨rfl⟩
   exact exists_forall_map_succ_eq_of_compact_t2 β fun _ ↦ continuous_of_discreteTopology
 
+/-- **Compatible families lift along a map of towers once the fibres have one.** Let
+`α k : A (k + 1) → A k` and `β k : B (k + 1) → B k` be towers of types, `g k : A k → B k` maps
+commuting with the towers, and `b` a compatible family in the tower `B` with each `b k` in the
+range of `g k`. The maps `α k` restrict to maps `γ k` between the nonempty fibres
+`g k ⁻¹' {b k}`. If this tower of fibres has a compatible family, then `b` is the image of a
+compatible family in the tower `A`. The lifting theorems below supply the compatible family of
+fibres by Kőnig's lemma. -/
+theorem exists_forall_map_succ_eq_and_forall_eq_of_fibers {A B : ℕ → Type*}
+    (α : ∀ k, A (k + 1) → A k) (β : ∀ k, B (k + 1) → B k) (g : ∀ k, A k → B k)
+    (hsq : ∀ k (a : A (k + 1)), g k (α k a) = β k (g (k + 1) a))
+    (b : ∀ k, B k) (hb : ∀ k, β k (b (k + 1)) = b k) (hgb : ∀ k, b k ∈ Set.range (g k))
+    (hfib : ∀ [∀ k, Nonempty (g k ⁻¹' {b k})] (γ : ∀ k, g (k + 1) ⁻¹' {b (k + 1)} → g k ⁻¹' {b k}),
+      (∀ k a, (γ k a : A k) = α k a) → ∃ s : ∀ k, g k ⁻¹' {b k}, ∀ k, γ k (s (k + 1)) = s k) :
+    ∃ a : ∀ k, A k, (∀ k, α k (a (k + 1)) = a k) ∧ ∀ k, g k (a k) = b k := by
+  have : ∀ k, Nonempty (g k ⁻¹' {b k}) := fun k ↦
+    let ⟨a, ha⟩ := hgb k
+    ⟨⟨a, ha⟩⟩
+  obtain ⟨s, hs⟩ := hfib (fun k a ↦
+    ⟨α k a.val, by simp [hsq, Set.mem_singleton_iff.mp a.property, hb]⟩) fun _ _ ↦ rfl
+  exact ⟨fun k ↦ (s k).val, fun k ↦ congrArg Subtype.val (hs k), fun k ↦ (s k).property⟩
+
 variable {A B : ℕ → Type*} [∀ k, TopologicalSpace (A k)] [∀ k, CompactSpace (A k)]
   [∀ k, T2Space (A k)] [∀ k, TopologicalSpace (B k)] [∀ k, T1Space (B k)]
 
@@ -202,18 +225,28 @@ theorem exists_forall_map_succ_eq_and_forall_eq_of_forall_mem_range (α : ∀ k,
     (hg : ∀ k, Continuous (g k)) (hsq : ∀ k (a : A (k + 1)), g k (α k a) = β k (g (k + 1) a))
     (b : ∀ k, B k) (hb : ∀ k, β k (b (k + 1)) = b k) (hgb : ∀ k, b k ∈ Set.range (g k)) :
     ∃ a : ∀ k, A k, (∀ k, α k (a (k + 1)) = a k) ∧ ∀ k, g k (a k) = b k := by
-  let X : ℕ → Type _ := fun k ↦ ↥(g k ⁻¹' {b k})
-  have : ∀ k, CompactSpace (X k) := fun k ↦
+  have : ∀ k, CompactSpace (g k ⁻¹' {b k}) := fun k ↦
     isCompact_iff_compactSpace.mp (isClosed_singleton.preimage (hg k)).isCompact
-  have : ∀ k, Nonempty (X k) := fun k ↦
-    let ⟨a, ha⟩ := hgb k
-    ⟨⟨a, ha⟩⟩
-  let γ : ∀ k, X (k + 1) → X k := fun k a ↦
-    ⟨α k a.val, by simp [hsq, Set.mem_singleton_iff.mp a.property, hb]⟩
-  obtain ⟨s, hs⟩ := exists_forall_map_succ_eq_of_compact_t2 γ fun k ↦
-    ((hα k).comp continuous_subtypeVal).subtype_mk _
-  exact ⟨fun k ↦ (s k).val, fun k ↦ congrArg Subtype.val (hs k), fun k ↦ (s k).property⟩
+  -- The fibre tower consists of compact Hausdorff spaces with continuous restrictions of `α`.
+  exact exists_forall_map_succ_eq_and_forall_eq_of_fibers α β g hsq b hb hgb fun γ hγ ↦
+    exists_forall_map_succ_eq_of_compact_t2 (S := fun k ↦ g k ⁻¹' {b k}) γ fun k ↦
+      continuous_induced_rng.2 <| ((hα k).comp continuous_subtypeVal).congr fun a ↦ (hγ k a).symm
 
 end Sequence
+
+/-- **Compatible families lift along a map of towers with finite fibres.** Let
+`α k : A (k + 1) → A k` and `β k : B (k + 1) → B k` be towers of types and `g k : A k → B k` maps
+commuting with the towers. Then a compatible family `b` in the tower `B` such that each fibre
+`g k ⁻¹' {b k}` is finite and nonempty is the image of a compatible family `a` in the tower
+`A`. -/
+theorem exists_forall_map_succ_eq_and_forall_eq_of_forall_mem_range_of_finite_preimage
+    {A B : ℕ → Type*} (α : ∀ k, A (k + 1) → A k) (β : ∀ k, B (k + 1) → B k) (g : ∀ k, A k → B k)
+    (hsq : ∀ k (a : A (k + 1)), g k (α k a) = β k (g (k + 1) a))
+    (b : ∀ k, B k) (hb : ∀ k, β k (b (k + 1)) = b k) (hgb : ∀ k, b k ∈ Set.range (g k))
+    (hfin : ∀ k, (g k ⁻¹' {b k}).Finite) :
+    ∃ a : ∀ k, A k, (∀ k, α k (a (k + 1)) = a k) ∧ ∀ k, g k (a k) = b k := by
+  have : ∀ k, Finite (g k ⁻¹' {b k}) := fun k ↦ (hfin k).to_subtype
+  exact exists_forall_map_succ_eq_and_forall_eq_of_fibers α β g hsq b hb hgb fun γ _ ↦
+    exists_forall_map_succ_eq_of_finite (S := fun k ↦ g k ⁻¹' {b k}) γ
 
 end TauCeti
