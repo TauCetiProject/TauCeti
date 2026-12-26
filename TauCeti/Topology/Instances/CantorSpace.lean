@@ -334,6 +334,14 @@ theorem res_prependWord_length_add (w : List α) (x : ℕ → α) (n : ℕ) :
   | succ n ih => rw [← Nat.add_assoc, res_succ, ih, prependWord_apply_length_add, res_succ,
       List.cons_append]
 
+/-- The first `w.length + m` coordinates of `prependWord w x`, read left to right, are the letters
+of `w` followed by the first `m` coordinates of `x`. -/
+theorem ofFn_prependWord (w : List α) (x : ℕ → α) {m n : ℕ} (hn : n = w.length + m) :
+    (List.ofFn fun i : Fin n => prependWord w x i) = w ++ List.ofFn fun i : Fin m => x i := by
+  subst hn
+  rw [← reverse_res, res_prependWord_length_add, List.reverse_append, List.reverse_reverse,
+    reverse_res]
+
 /-- Every list over a nonempty alphabet is the list `res x L.length` of the first coordinates,
 newest first, of some point `x`. -/
 theorem exists_res_eq [Nonempty α] (L : List α) : ∃ x : ℕ → α, res x L.length = L :=

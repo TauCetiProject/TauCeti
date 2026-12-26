@@ -35,12 +35,13 @@ action. When the space acted on is also Polish, the orbit relation is analytic
 As the continuous image of the Baire space `ℕ → ℕ`, an analytic set has at most continuum many
 points (`MeasureTheory.AnalyticSet.mk_le_continuum`).
 
-Conversely, a nonempty space that is analytic in itself is a continuous image of Baire space. This
-holds when the space carries a reflexive relation with analytic graph, such as an analytic
-equivalence relation, since the graph projects onto the space. In a continuous measurable image of
-a Polish space every measurable set is analytic, and in the product of two continuous images of
-Polish spaces every set of the product σ-algebra is analytic. These make the graph of a Borel
-equivalence relation analytic even when only the product σ-algebra is known to contain it.
+Conversely, a nonempty analytic set is the range of a continuous map on Baire space. So a nonempty
+space that is analytic in itself is a continuous image of Baire space. This holds when the space
+carries a reflexive relation with analytic graph, such as an analytic equivalence relation, since
+the graph projects onto the space. In a continuous measurable image of a Polish space every
+measurable set is analytic, and in the product of two continuous images of Polish spaces every set
+of the product σ-algebra is analytic. These make the graph of a Borel equivalence relation analytic
+even when only the product σ-algebra is known to contain it.
 
 Binary intersections are proved in a Hausdorff ambient space, as Mathlib's
 `MeasureTheory.AnalyticSet.iInter` is. Intersection with a Borel set needs no separation axiom: an
@@ -73,6 +74,8 @@ Borel, hence analytic.
 * `MeasureTheory.analyticSet_setOf_orbitRel`: the orbit relation of a continuous action of a Polish
   group on a Polish space is analytic.
 * `MeasureTheory.AnalyticSet.mk_le_continuum`: an analytic set has at most `𝔠` points.
+* `MeasureTheory.AnalyticSet.exists_nat_nat_continuous_range_eq`: a nonempty analytic set is the
+  range of a continuous map on Baire space.
 * `MeasureTheory.AnalyticSet.exists_nat_nat_continuous_surjective_of_univ` and
   `MeasureTheory.exists_nat_nat_continuous_surjective_of_analyticSet`: a nonempty space that is
   analytic in itself, for instance one carrying a reflexive relation with analytic graph, is a
@@ -260,16 +263,20 @@ theorem AnalyticSet.mk_le_continuum {s : Set α} (hs : AnalyticSet s) : #s ≤ �
 
 /-! ### Continuous images of Baire space -/
 
+/-- A nonempty analytic set is the range of a continuous map on Baire space. -/
+theorem AnalyticSet.exists_nat_nat_continuous_range_eq {s : Set α} (hs : AnalyticSet s)
+    (hne : s.Nonempty) : ∃ f : (ℕ → ℕ) → α, Continuous f ∧ range f = s := by
+  -- `s` is the range of a continuous map from a Polish space, which Baire space maps onto
+  obtain ⟨β, _, _, g, hg, rfl⟩ := analyticSet_iff_exists_polishSpace_range.1 hs
+  have : Nonempty β := range_nonempty_iff_nonempty.1 hne
+  obtain ⟨k, hk, hks⟩ := PolishSpace.exists_nat_nat_continuous_surjective β
+  exact ⟨g ∘ k, hg.comp hk, hks.range_comp g⟩
+
 /-- A nonempty space that is analytic in itself is a continuous image of Baire space. -/
 theorem AnalyticSet.exists_nat_nat_continuous_surjective_of_univ [Nonempty α]
     (h : AnalyticSet (Set.univ : Set α)) :
     ∃ f : (ℕ → ℕ) → α, Continuous f ∧ Function.Surjective f := by
-  -- `univ` is the range of a continuous map from a Polish space, which Baire space maps onto
-  obtain ⟨β, _, _, g, hg, hrange⟩ := analyticSet_iff_exists_polishSpace_range.1 h
-  have hgs : Function.Surjective g := range_eq_univ.1 hrange
-  have : Nonempty β := ⟨(hgs (Classical.arbitrary α)).choose⟩
-  obtain ⟨k, hk, hks⟩ := PolishSpace.exists_nat_nat_continuous_surjective β
-  exact ⟨g ∘ k, hg.comp hk, hgs.comp hks⟩
+  simpa only [range_eq_univ] using h.exists_nat_nat_continuous_range_eq univ_nonempty
 
 /-- A nonempty space carrying a reflexive relation with analytic graph, such as an analytic
 equivalence relation, is a continuous image of Baire space. -/

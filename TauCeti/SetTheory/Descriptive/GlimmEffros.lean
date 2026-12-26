@@ -7,17 +7,23 @@ module
 
 public import TauCeti.SetTheory.Descriptive.MeagreReduction
 public import TauCeti.SetTheory.Descriptive.Silver
+import TauCeti.SetTheory.Descriptive.LocalColoring
+import TauCeti.SetTheory.Descriptive.LocalGZero.Dichotomy
 
 /-!
-# Embedding `E₀` along a homomorphism of `G_I` and `H_J`
+# The Glimm–Effros dichotomy
 
 The Glimm–Effros dichotomy of Harrington, Kechris and Louveau says that a Borel equivalence
 relation `E` on a Polish space `X` is smooth, or eventual equality `E₀` on Cantor space embeds
-continuously into it. In B. D. Miller's proof the local G₀ dichotomy, applied to `E` and to the
-graph of `E`-inequivalent pairs, yields either smoothness of `E` or a continuous map
-`φ : (ℕ → Bool) → X` sending the edges of `TauCeti.orientedGS I` to `E`-inequivalent pairs and the
-edges of `TauCeti.orientedHJ J` to `E`-equivalent pairs. This file turns such a map into a
-continuous injective reduction of `E₀` to `E`.
+continuously into it, and not both. Hence `E₀` is, up to Borel reducibility, the least Borel
+equivalence relation that is not smooth. This file completes B. D. Miller's classical proof.
+
+The local G₀ dichotomy (`TauCeti.local_g0_dichotomy`) is applied to `E` and to the set of
+`E`-inequivalent pairs. In its first alternative some smooth `F ≥ E` has a countable Borel coloring
+of `F ∖ E`, and `E` is smooth (`Setoid.isSmooth_of_hasCountableBorelColoring`). In the second there
+is a continuous map `φ : (ℕ → Bool) → X` sending the edges of `TauCeti.orientedGS I` to
+`E`-inequivalent pairs and the edges of `TauCeti.orientedHJ J` to `E`-equivalent pairs, and such a
+map yields a continuous injective reduction of `E₀` to `E`, as follows.
 
 The pullback `E.comap φ` is meagre in the square of Cantor space, because `φ` sends the edges of
 `gSGraph I` to inequivalent pairs and `I` is dense
@@ -33,6 +39,10 @@ is the embedding.
   of Cantor space sending the edges of `orientedGS I` to `E`-inequivalent pairs and the edges of
   `orientedHJ J` to `E`-equivalent pairs, for dense `I` and `J`, yields a continuous injective
   reduction of `E₀` to `E`.
+* `Setoid.glimm_effros`: **the Glimm–Effros dichotomy**, a Borel equivalence relation on a Polish
+  space is smooth if and only if `E₀` does not embed continuously into it.
+* `Setoid.borelReducible_eZero_of_not_isSmooth`, `Setoid.isSmooth_iff_not_borelReducible_eZero`:
+  the Borel reducibility form, on standard Borel spaces.
 
 ## References
 
@@ -77,5 +87,43 @@ theorem exists_continuous_injective_reduction_eZero_of_orientedGS_orientedHJ (E 
     fun p hp => ker_le_comap φ E (x := p.1) (y := p.2) hp
   exact ⟨φ ∘ ψ, hφ.comp hψ, Function.injective_iff_pairwise_ne.2 hψC,
     fun x y => (hψE x y).trans (comap_rel φ E (ψ x) (ψ y))⟩
+
+omit [T2Space X] in
+/-- **The Glimm–Effros dichotomy** (Harrington, Kechris and Louveau). A Borel equivalence relation
+on a Polish space is smooth if and only if there is no continuous embedding of `E₀` into it. -/
+theorem glimm_effros [PolishSpace X] (E : Setoid X) (hE : MeasurableSet {p : X × X | E p.1 p.2}) :
+    E.IsSmooth ↔ ¬ ∃ f : (ℕ → Bool) → X, Continuous f ∧ Function.Injective f ∧
+      ∀ x y, eZero x y ↔ E (f x) (f y) := by
+  refine ⟨fun hs ⟨f, hf, _, hfE⟩ => not_isSmooth_of_borelReducible_eZero
+    (borelReducible_iff.2 ⟨f, hf.measurable, hfE⟩) hs, fun h => ?_⟩
+  obtain ⟨I, J, hIJ⟩ := exists_isEvenOdd
+  rcases local_g0_dichotomy hIJ E hE.analyticSet {p | ¬ E p.1 p.2} hE.compl.analyticSet with
+    ⟨F, hEF, hF, hc⟩ | ⟨φ, hφ, hφI, hφJ⟩
+  · refine E.isSmooth_of_hasCountableBorelColoring hE.analyticSet hE.compl.analyticSet hEF hF ?_
+    convert hc using 1
+    exact Set.ext fun p => and_comm
+  · exact absurd (E.exists_continuous_injective_reduction_eZero_of_orientedGS_orientedHJ hE
+      hIJ.dense_I hIJ.dense_J.exists_prefix hφ hφI hφJ) h
+
+section StandardBorel
+
+variable {X : Type*} [MeasurableSpace X] [StandardBorelSpace X]
+
+/-- A Borel equivalence relation on a standard Borel space that is not smooth admits a Borel
+reduction of `E₀`. -/
+theorem borelReducible_eZero_of_not_isSmooth (E : Setoid X)
+    (hE : MeasurableSet {p : X × X | E p.1 p.2}) (h : ¬ E.IsSmooth) : eZero.BorelReducible E := by
+  let := upgradeStandardBorel X
+  obtain ⟨f, hf, -, hfE⟩ := not_not.1 (mt (E.glimm_effros hE).2 h)
+  exact borelReducible_iff.2 ⟨f, hf.measurable, hfE⟩
+
+/-- **The Glimm–Effros dichotomy for Borel reducibility.** A Borel equivalence relation on a
+standard Borel space is smooth if and only if `E₀` is not Borel reducible to it. -/
+theorem isSmooth_iff_not_borelReducible_eZero (E : Setoid X)
+    (hE : MeasurableSet {p : X × X | E p.1 p.2}) : E.IsSmooth ↔ ¬ eZero.BorelReducible E :=
+  ⟨fun hs h => not_isSmooth_of_borelReducible_eZero h hs,
+    not_imp_comm.1 (E.borelReducible_eZero_of_not_isSmooth hE)⟩
+
+end StandardBorel
 
 end Setoid
