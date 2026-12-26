@@ -37,7 +37,8 @@ the coefficient of `b^[0] = 1` is the augmentation. The divided power `dp R n m`
   independent.
 * `DividedPowerAlgebra.basis b`: the basis `e ↦ b^[e]` of `Γ_R(M)`, and the instance
   `DividedPowerAlgebra.instFree` that `Γ_R(M)` is free whenever `M` is.
-* `DividedPowerAlgebra.basis_repr_zero`: the coefficient of `1` is the augmentation.
+* `DividedPowerAlgebra.basis_repr_apply_zero_eq_augmentation`: the coefficient of `1` is the
+  augmentation.
 
 ## Implementation notes
 
@@ -113,11 +114,13 @@ theorem dpMonomial_mul_dpMonomial (v : ι → M) (e f : ι →₀ ℕ) :
 
 /-- The functorial map of divided power algebras sends divided monomials to divided monomials. -/
 @[simp]
-theorem map_dpMonomial {N : Type*} [AddCommMonoid N] [Module R N] (f : M →ₗ[R] N) (v : ι → M)
-    (e : ι →₀ ℕ) : map R f (dpMonomial R v e) = dpMonomial R (f ∘ v) e := by
+theorem map_dpMonomial {S N : Type*} [CommSemiring S] [Algebra R S] [AddCommMonoid N] [Module R N]
+    [Module S N] [IsScalarTower R S N] (f : M →ₗ[R] N) (v : ι → M) (e : ι →₀ ℕ) :
+    map S f (dpMonomial R v e) = dpMonomial S (f ∘ v) e := by
   simp [dpMonomial_def, Finsupp.prod, map_apply_dp]
 
 /-- The augmentation sends `v^[0] = 1` to `1` and every other divided monomial to `0`. -/
+@[simp]
 theorem augmentation_dpMonomial [DecidableEq (ι →₀ ℕ)] (v : ι → M) (e : ι →₀ ℕ) :
     augmentation R M (dpMonomial R v e) = if e = 0 then 1 else 0 := by
   split_ifs with he
@@ -134,8 +137,10 @@ theorem dpMonomial_mem_augmentationIdeal (v : ι → M) {e : ι →₀ ℕ} (he 
 
 /-- The divided monomial `v^[e]` is homogeneous of degree `∑ᵢ e i`. -/
 theorem dpMonomial_mem_homogeneousSubmodule (v : ι → M) (e : ι →₀ ℕ) :
-    dpMonomial R v e ∈ homogeneousSubmodule (R := R) (M := M) e.degree :=
-  prod_dp_mem_homogeneousSubmodule_of_sum_finset_eq e.support v (fun i ↦ e i) rfl
+    dpMonomial R v e ∈ homogeneousSubmodule (R := R) (M := M) e.degree := by
+  rw [dpMonomial_def, Finsupp.prod]
+  exact prod_dp_mem_homogeneousSubmodule_of_sum_finset_eq e.support v (fun i ↦ e i)
+    (degree_apply e).symm
 
 /-- The divided power of a linear combination `∑ᵢ aᵢ v i` is a sum of divided monomials of
 degree `n`: `dp R n (∑ᵢ aᵢ v i) = ∑_{|e| = n} (∏ᵢ aᵢ ^ (e i)) • v^[e]`, the sum running over the
@@ -209,13 +214,8 @@ theorem linearIndependent_dpMonomial (b : Basis ι R M) :
       rw [Finset.sum_eq_single i (fun j _ hj ↦ by simp [hj]) (by simp)]
       simp
     have hinj : Function.Injective
-        fun e : {e : ι →₀ ℕ | e.support ⊆ T} ↦ e.val.subtypeDomain (· ∈ T) := by
-      intro e f h
-      ext i
-      by_cases hi : i ∈ T
-      · simpa using DFunLike.congr_fun h ⟨i, hi⟩
-      · rw [notMem_support_iff.mp fun h' ↦ hi (e.property h'),
-          notMem_support_iff.mp fun h' ↦ hi (f.property h')]
+        fun e : {e : ι →₀ ℕ | e.support ⊆ T} ↦ e.val.subtypeDomain (· ∈ T) :=
+      (restrictSupportEquiv (T : Set ι) ℕ).injective
     refine LinearIndepOn.of_comp (map R π).toLinearMap ?_
     have h := (linearIndependent_dpMonomial_lof (R := R) (ι := T)).comp _ hinj
     rw [hπ] at h
@@ -249,7 +249,8 @@ instance instFree [Module.Free R M] : Module.Free R (DividedPowerAlgebra R M) :=
   .of_basis (basis (Module.Free.chooseBasis R M))
 
 /-- The coefficient of the basis vector `b^[0] = 1` is the augmentation. -/
-theorem basis_repr_zero (b : Basis ι R M) (z : DividedPowerAlgebra R M) :
+@[simp]
+theorem basis_repr_apply_zero_eq_augmentation (b : Basis ι R M) (z : DividedPowerAlgebra R M) :
     (basis b).repr z 0 = augmentation R M z := by
   classical
   have h : (basis b).coord 0 = (augmentation R M).toLinearMap :=
