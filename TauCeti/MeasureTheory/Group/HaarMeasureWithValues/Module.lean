@@ -265,7 +265,7 @@ theorem rightTranslationCharacter_apply_of_mem {U₁ : OpenSubgroup G} (hU₁ : 
 theorem isSmoothCharacter_rightTranslationCharacter :
     IsSmoothCharacter (rightTranslationCharacter A hU₀ h) :=
   isSmoothCharacter_iff.2 <| Subgroup.isOpen_of_openSubgroup (U := U₀) _ fun _ hg ↦
-    rightTranslationCharacter_apply_of_mem hU₀ h hU₀ hg
+    MonoidHom.mem_ker.2 (rightTranslationCharacter_apply_of_mem hU₀ h hU₀ hg)
 
 /-- **Index formula for the character of right translation.** For the conjugate
 `U = g⁻¹ U₀ g`, `χ_G(g) = [U : U ∩ U₀] * [U₀ : U ∩ U₀]⁻¹`, the inverse of the modular character

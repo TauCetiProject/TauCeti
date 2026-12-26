@@ -65,8 +65,8 @@ private theorem isCompact_conjOpen (g : G) : IsCompact (conjOpen hK g : Set G) :
 
 omit [TotallyDisconnectedSpace G] in
 private theorem mem_conjOpen {g x : G} : x ∈ conjOpen hK g ↔ g⁻¹ * x * g ∈ K :=
-  (CompactOpenSubgroup.mem_toOpenSubgroup _).trans
-    ContinuousAut.mem_conj_smul_compactOpenSubgroup_iff
+  (CompactOpenSubgroup.mem_toOpenSubgroup _).trans <|
+    ContinuousAut.mem_conj_smul_compactOpenSubgroup_iff.trans (CompactOpenSubgroup.mem_mk hK)
 
 omit [TotallyDisconnectedSpace G] in
 private theorem hasUnitProOrder_conjOpen (hKA : HasUnitProOrder A K) (g : G) :
@@ -142,7 +142,8 @@ private theorem dualValue_eq_of_le (hKA : HasUnitProOrder A K) (hKK' : K' ≤ K)
       ((isUnit_normalized_apply_toCompactOpens_iff hU₀ hA K' hK').2
         (hKA.mono_openSubgroup hK hKK'))]
 
-/-- The functional does not depend on the compact open subgroup that fixes `l`. -/
+/-- The functional does not depend on the compact open subgroup of invertible pro-order that fixes
+`l`. -/
 private theorem dualValue_eq (hKA : HasUnitProOrder A K) (hKA' : HasUnitProOrder A K')
     (hl : ∀ k ∈ K, ∀ f, l (σ.compactInduction.toRepresentation k f) = l f)
     (hl' : ∀ k ∈ K', ∀ f, l (σ.compactInduction.toRepresentation k f) = l f) (g : G) :
@@ -208,21 +209,23 @@ include hU₀ hA in
 private theorem exists_openSubgroup_fixing
     (l : σ.compactInduction.toRepresentation.dual.smoothVectors.toSubmodule) :
     ∃ (K : OpenSubgroup G) (_ : IsCompact (K : Set G)), HasUnitProOrder A K ∧
-      ∀ k ∈ K, ∀ f, l.val (σ.compactInduction.toRepresentation k f) = l.val f :=
-  exists_openSubgroup_forall_apply_eq (V := σ.compactInduction.toSubmodule)
-    σ.compactInduction.toRepresentation hU₀ hA l
+      (K : Subgroup G) ≤ σ.compactInduction.toRepresentation.smoothDual.stabilizer l :=
+  have ⟨K, hK, hKA, hl⟩ := exists_openSubgroup_forall_apply_eq
+    (V := σ.compactInduction.toSubmodule) σ.compactInduction.toRepresentation hU₀ hA l
+  ⟨K, hK, hKA, fun k hk ↦ mem_stabilizer_smoothDual_iff.2 (hl k hk)⟩
 
 omit [TotallyDisconnectedSpace G] [IsSmooth σ] in
 include hU₀ hA in
 private theorem exists_openSubgroup_fixing_both
     (l m : σ.compactInduction.toRepresentation.dual.smoothVectors.toSubmodule) :
     ∃ (K : OpenSubgroup G) (_ : IsCompact (K : Set G)), HasUnitProOrder A K ∧
-      (∀ k ∈ K, ∀ f, l.val (σ.compactInduction.toRepresentation k f) = l.val f) ∧
-      ∀ k ∈ K, ∀ f, m.val (σ.compactInduction.toRepresentation k f) = m.val f :=
+      (K : Subgroup G) ≤ σ.compactInduction.toRepresentation.smoothDual.stabilizer l ∧
+      (K : Subgroup G) ≤ σ.compactInduction.toRepresentation.smoothDual.stabilizer m :=
   have ⟨K₁, hK₁, hKA, hl⟩ := exists_openSubgroup_fixing σ hU₀ hA l
   have ⟨K₂, _, _, hm⟩ := exists_openSubgroup_fixing σ hU₀ hA m
   ⟨K₁ ⊓ K₂, hK₁.inter_right K₂.isClosed, hKA.mono_openSubgroup hK₁ inf_le_left,
-    fun k hk ↦ hl k hk.1, fun k hk ↦ hm k hk.2⟩
+    (OpenSubgroup.toSubgroup_le.2 inf_le_left).trans hl,
+    (OpenSubgroup.toSubgroup_le.2 inf_le_right).trans hm⟩
 
 /-- The function `g ↦ dualValue g` attached to a smooth functional. -/
 private noncomputable def dualFun
@@ -247,10 +250,12 @@ private noncomputable def dualFun
 private theorem dualFun_apply
     (l : σ.compactInduction.toRepresentation.dual.smoothVectors.toSubmodule)
     {K : OpenSubgroup G} (hK : IsCompact (K : Set G)) (hKA : HasUnitProOrder A K)
-    (hl : ∀ k ∈ K, ∀ f, l.val (σ.compactInduction.toRepresentation k f) = l.val f) (g : G) :
+    (hl : (K : Subgroup G) ≤ σ.compactInduction.toRepresentation.smoothDual.stabilizer l) (g : G) :
     ((dualFun σ hU₀ hA hH l).val.val g).val = dualValue σ hU₀ hA hH l.val K hK g :=
+  -- by definition, `dualFun` takes at `g` the value `dualValue g` for the subgroup of `h`
   have h := (exists_openSubgroup_fixing σ hU₀ hA l).choose_spec.choose_spec
-  dualValue_eq σ hU₀ hA hH _ hK h.1 hKA h.2 hl g
+  dualValue_eq σ hU₀ hA hH _ hK h.1 hKA (fun _ hk ↦ mem_stabilizer_smoothDual_iff.1 (h.2 hk))
+    (fun _ hk ↦ mem_stabilizer_smoothDual_iff.1 (hl hk)) g
 
 omit [IsSmooth σ] in
 private theorem dualFun_ext
@@ -265,8 +270,7 @@ private theorem dualFun_add
   obtain ⟨K, hK, hKA, hl, hm⟩ := exists_openSubgroup_fixing_both σ hU₀ hA l m
   refine dualFun_ext σ hU₀ hA hH fun g ↦ ?_
   rw [Submodule.coe_add, Submodule.coe_add, Pi.add_apply, Submodule.coe_add,
-    dualFun_apply σ hU₀ hA hH (l + m) hK hKA (fun k hk f ↦ by
-      rw [Submodule.coe_add, LinearMap.add_apply, LinearMap.add_apply, hl k hk, hm k hk]),
+    dualFun_apply σ hU₀ hA hH (l + m) hK hKA ((le_inf hl hm).trans (le_stabilizer_add _ l m)),
     dualFun_apply σ hU₀ hA hH l hK hKA hl, dualFun_apply σ hU₀ hA hH m hK hKA hm]
   ext v
   simp only [LinearMap.add_apply, dualValue_apply, Submodule.coe_add, mul_add]
@@ -277,8 +281,7 @@ private theorem dualFun_smul (a : A)
   obtain ⟨K, hK, hKA, hl⟩ := exists_openSubgroup_fixing σ hU₀ hA l
   refine dualFun_ext σ hU₀ hA hH fun g ↦ ?_
   rw [Submodule.coe_smul, Submodule.coe_smul, Pi.smul_apply, Submodule.coe_smul,
-    dualFun_apply σ hU₀ hA hH (a • l) hK hKA (fun k hk f ↦ by
-      rw [Submodule.coe_smul, LinearMap.smul_apply, LinearMap.smul_apply, hl k hk]),
+    dualFun_apply σ hU₀ hA hH (a • l) hK hKA (hl.trans (le_stabilizer_smul _ a l)),
     dualFun_apply σ hU₀ hA hH l hK hKA hl]
   ext v
   simp only [LinearMap.smul_apply, dualValue_apply, Submodule.coe_smul, smul_eq_mul]
@@ -289,17 +292,16 @@ private theorem dualFun_smoothDual (x : G)
     ((dualFun σ hU₀ hA hH (σ.compactInduction.toRepresentation.smoothDual x l)).val.val g).val =
       ((dualFun σ hU₀ hA hH l).val.val (g * x)).val := by
   obtain ⟨K, hK, hKA, hl⟩ := exists_openSubgroup_fixing σ hU₀ hA l
-  rw [dualFun_apply σ hU₀ hA hH l hK hKA hl, ← dualValue_conjOpen σ hU₀ hA hH hK x g,
-    dualFun_apply σ hU₀ hA hH _ (isCompact_conjOpen hK x) (hasUnitProOrder_conjOpen hK hKA x)
-      (fun k hk f ↦ ?_)]
-  · refine congrArg (fun m ↦ dualValue σ hU₀ hA hH m (conjOpen hK x) (isCompact_conjOpen hK x) g)
-      (LinearMap.ext fun f ↦ ?_)
-    exact smoothDual_apply_coe _ _ _
-  · rw [smoothDual_apply_coe, smoothDual_apply_coe]
-    refine Eq.trans ?_ (hl _ ((mem_conjOpen hK).1 hk) _)
-    rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul]
-    congr 3
-    group
+  have hx : (conjOpen hK x : Subgroup G) ≤ σ.compactInduction.toRepresentation.smoothDual.stabilizer
+      (σ.compactInduction.toRepresentation.smoothDual x l) := fun k hk ↦ by
+    rw [stabilizer_conj, ← MulEquiv.toMonoidHom_eq_coe, Subgroup.mem_map_equiv,
+      MulAut.conj_symm_apply]
+    exact hl ((mem_conjOpen hK).1 hk)
+  have hval : (σ.compactInduction.toRepresentation.smoothDual x l).val =
+      l.val ∘ₗ σ.compactInduction.toRepresentation x⁻¹ :=
+    LinearMap.ext fun f ↦ by rw [smoothDual_apply_coe, LinearMap.comp_apply]
+  rw [dualFun_apply σ hU₀ hA hH _ (isCompact_conjOpen hK x) (hasUnitProOrder_conjOpen hK hKA x) hx,
+    hval, dualValue_conjOpen, dualFun_apply σ hU₀ hA hH l hK hKA hl]
 
 /-- The intertwining map `l ↦ (g ↦ dualValue g)`. -/
 private noncomputable def dualMap :
@@ -309,13 +311,16 @@ private noncomputable def dualMap :
   toFun := dualFun σ hU₀ hA hH
   map_add' := dualFun_add σ hU₀ hA hH
   map_smul' := dualFun_smul σ hU₀ hA hH
-  isIntertwining' x := LinearMap.ext fun l ↦
-    dualFun_ext σ hU₀ hA hH (dualFun_smoothDual σ hU₀ hA hH x l)
+  isIntertwining' x := LinearMap.ext fun l ↦ dualFun_ext σ hU₀ hA hH fun g ↦ by
+    simp only [LinearMap.comp_apply, LinearMap.coe_mk, AddHom.coe_mk,
+      Subrepresentation.coe_toRepresentation_apply, coe_coind_apply]
+    exact dualFun_smoothDual σ hU₀ hA hH x l g
 
 private theorem dualMap_apply
     (l : σ.compactInduction.toRepresentation.dual.smoothVectors.toSubmodule)
     {K : OpenSubgroup G} (hK : IsCompact (K : Set G)) (hKA : HasUnitProOrder A K)
-    (hl : ∀ k ∈ K, ∀ f, l.val (σ.compactInduction.toRepresentation k f) = l.val f) (g : G) (v : V) :
+    (hl : (K : Subgroup G) ≤ σ.compactInduction.toRepresentation.smoothDual.stabilizer l) (g : G)
+    (v : V) :
     ((dualMap σ hU₀ hA hH l).val.val g).val v =
       ((rightTranslationCharacter A hU₀ hA g : A) *
         Ring.inverse (normalized A U₀ hU₀ hA (K.toCompactOpens hK))) *
@@ -415,7 +420,7 @@ private theorem levelPairing_avg
 private theorem apply_eq_levelPairing
     (l : σ.compactInduction.toRepresentation.dual.smoothVectors.toSubmodule)
     (hKA : HasUnitProOrder A K)
-    (hl : ∀ k ∈ K, ∀ f, l.val (σ.compactInduction.toRepresentation k f) = l.val f)
+    (hl : (K : Subgroup G) ≤ σ.compactInduction.toRepresentation.smoothDual.stabilizer l)
     (f : invariants (V := σ.compactInduction.toSubmodule)
       (σ.compactInduction.toRepresentation.comp K.toSubgroup.subtype)) :
     l.val f.val = levelPairing σ hU₀ hA hH hK hc (dualMap σ hU₀ hA hH l).val f := by
@@ -448,29 +453,29 @@ include hK in
 private theorem apply_eq_apply_of_dualMap_eq
     {l m : σ.compactInduction.toRepresentation.dual.smoothVectors.toSubmodule}
     (hKA : HasUnitProOrder A K) (h : dualMap σ hU₀ hA hH l = dualMap σ hU₀ hA hH m)
-    (hl : ∀ k ∈ K, ∀ f, l.val (σ.compactInduction.toRepresentation k f) = l.val f)
-    (hm : ∀ k ∈ K, ∀ f, m.val (σ.compactInduction.toRepresentation k f) = m.val f)
+    (hl : (K : Subgroup G) ≤ σ.compactInduction.toRepresentation.smoothDual.stabilizer l)
+    (hm : (K : Subgroup G) ≤ σ.compactInduction.toRepresentation.smoothDual.stabilizer m)
     (f : invariants (V := σ.compactInduction.toSubmodule)
       (σ.compactInduction.toRepresentation.comp K.toSubgroup.subtype)) :
     l.val f.val = m.val f.val := by
-  have hc (q : DoubleCoset.Quotient (H : Set G) (K : Subgroup G)) :
-      DoubleCoset.mk H (K : Subgroup G) q.out = q := Quotient.out_eq' q
-  have h₁ := apply_eq_levelPairing σ hU₀ hA hH hK hc l hKA hl f
-  have h₂ := apply_eq_levelPairing σ hU₀ hA hH hK hc m hKA hm f
-  have h₃ := congrArg (fun φ ↦ levelPairing σ hU₀ hA hH hK hc φ.val f) h
-  exact h₁.trans (h₃.trans h₂.symm)
+  rw [apply_eq_levelPairing σ hU₀ hA hH hK DoubleCoset.out_eq' l hKA hl f, h,
+    ← apply_eq_levelPairing σ hU₀ hA hH hK DoubleCoset.out_eq' m hKA hm f]
 
 private theorem dualMap_injective : Function.Injective (dualMap σ hU₀ hA hH) := by
   intro l m h
   obtain ⟨K, hK, hKA, hl, hm⟩ := exists_openSubgroup_fixing_both σ hU₀ hA l m
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
+  have hl' : ∀ k ∈ K, ∀ f, l.val (σ.compactInduction.toRepresentation k f) = l.val f :=
+    fun _ hk ↦ mem_stabilizer_smoothDual_iff.1 (hl hk)
+  have hm' : ∀ k ∈ K, ∀ f, m.val (σ.compactInduction.toRepresentation k f) = m.val f :=
+    fun _ hk ↦ mem_stabilizer_smoothDual_iff.1 (hm hk)
   have key (f : σ.compactInduction.toSubmodule)
       (hf : ∀ k ∈ K, σ.compactInduction.toRepresentation k f = f) : l.val f = m.val f :=
     apply_eq_apply_of_dualMap_eq σ hU₀ hA hH hK hKA h hl hm
       ⟨f, mem_invariants_comp_subtype_iff.2 fun k hk ↦ mem_stabilizer.2 (hf k hk)⟩
   -- elaborate the lemma without the expected type: its unification is slow here
   have h' := smoothDual_ext_of_invariants (V := σ.compactInduction.toSubmodule)
-    σ.compactInduction.toRepresentation K hKA (l := l) (l' := m) hl hm key
+    σ.compactInduction.toRepresentation K hKA (l := l) (l' := m) hl' hm' key
   exact h'
 
 omit [IsSmooth σ] in
@@ -494,8 +499,8 @@ private theorem coindV_val_apply_of_mem_conj
       ⟨h.property, (mem_conjOpen hK).1 hh⟩) v
 
 include hK hc in
-/-- Two right `K`-invariant functions in the target agree if at each representative `c q` they agree
-on the vectors fixed by `H ∩ (c q) K (c q)⁻¹`. -/
+/-- Two right `K`-invariant functions in the target are equal if at each representative `c q` they
+agree on the vectors fixed by `H ∩ (c q) K (c q)⁻¹`. -/
 private theorem coindV_ext_of_invariants (hKA : HasUnitProOrder A K)
     {ψ φ : (charTwist (relativeModulus A hU₀ hA hH) σ.smoothDual).coindV H.subtype}
     (hψ : ∀ g, ∀ k ∈ K, ψ.val (g * k) = ψ.val g) (hφ : ∀ g, ∀ k ∈ K, φ.val (g * k) = φ.val g)
@@ -525,7 +530,7 @@ private theorem dualMap_surjective : Function.Surjective (dualMap σ hU₀ hA hH
     _ hU₀ hA φ.property
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
   have hc (q : DoubleCoset.Quotient (H : Set G) (K : Subgroup G)) :
-      DoubleCoset.mk H (K : Subgroup G) q.out = q := Quotient.out_eq' q
+      DoubleCoset.mk H (K : Subgroup G) q.out = q := DoubleCoset.out_eq' q
   let e := smoothDualInvariantsEquiv (V := σ.compactInduction.toSubmodule)
     σ.compactInduction.toRepresentation K hKA
   let l₀ := e.symm (levelPairing σ hU₀ hA hH hK hc φ.val)
@@ -533,12 +538,10 @@ private theorem dualMap_surjective : Function.Surjective (dualMap σ hU₀ hA hH
     (smoothDualInvariantsEquiv_apply (V := σ.compactInduction.toSubmodule)
       σ.compactInduction.toRepresentation K hKA l₀ f).symm.trans
         (LinearMap.congr_fun (e.apply_symm_apply _) f)
-  have hfix := mem_invariants_comp_subtype_iff.1 l₀.property
-  have hl : ∀ k ∈ K, ∀ f, l₀.val.val (σ.compactInduction.toRepresentation k f) = l₀.val.val f :=
-    fun k hk ↦ mem_stabilizer_smoothDual_iff.1 (hfix hk)
+  have hl := mem_invariants_comp_subtype_iff.1 l₀.property
   refine ⟨l₀.val, Subtype.ext <| coindV_ext_of_invariants σ hU₀ hA hH hK hc hKA (fun g k hk ↦ ?_)
     (fun g k hk ↦ ?_) fun q w ↦ ?_⟩
-  · have h := (dualMap σ hU₀ hA hH).stabilizer_le l₀.val (hfix hk)
+  · have h := (dualMap σ hU₀ hA hH).stabilizer_le l₀.val (hl hk)
     rw [Subrepresentation.stabilizer_toRepresentation, stabilizer_coind_eq] at h
     exact mem_rightTranslationStabilizer.1 h g
   · have h := mem_stabilizer.2 (hφ k hk)
@@ -592,7 +595,8 @@ theorem smoothDualCompactInductionEquiv_apply {K : OpenSubgroup G} (hK : IsCompa
               (OpenSubgroup.isCompact_comap_subtype hU₀ hH) (hA.comap_subtype hU₀ H))
             (g • K.toCompactOpens hK) v) := by
   rw [coe_smoothDualCompactInductionEquiv]
-  exact dualMap_apply σ hU₀ hA hH l hK hKA hl g v
+  exact dualMap_apply σ hU₀ hA hH l hK hKA
+    (fun k hk ↦ mem_stabilizer_smoothDual_iff.2 (hl k hk)) g v
 
 /-- **The pairing as a sum over `H \ G / K`.** Let `K` be a compact open subgroup of
 invertible pro-order that fixes the function `φ` and the vector `f`, let `c q` represent the double
@@ -619,12 +623,11 @@ theorem smoothDualCompactInductionEquiv_symm_apply {K : OpenSubgroup G}
   have hφ' : dualMap σ hU₀ hA hH (Φ.symm φ) = φ := by
     rw [← coe_smoothDualCompactInductionEquiv]
     exact Φ.apply_symm_apply φ
-  have hl : ∀ k ∈ K, ∀ x, (Φ.symm φ).val (σ.compactInduction.toRepresentation k x) =
-      (Φ.symm φ).val x := by
-    refine fun k hk ↦ mem_stabilizer_smoothDual_iff.1 ?_
+  have hl : (K : Subgroup G) ≤
+      σ.compactInduction.toRepresentation.smoothDual.stabilizer (Φ.symm φ) := by
     rw [Φ.symm.stabilizer_apply φ, Subrepresentation.stabilizer_toRepresentation,
       stabilizer_coind_eq]
-    exact mem_rightTranslationStabilizer.2 (hφ k hk)
+    exact fun k hk ↦ mem_rightTranslationStabilizer.2 (hφ k hk)
   have hf' : f ∈ invariants (V := σ.compactInduction.toSubmodule)
       (σ.compactInduction.toRepresentation.comp K.toSubgroup.subtype) :=
     Subrepresentation.mem_invariants_toRepresentation_comp_iff.2 <|
@@ -641,17 +644,15 @@ theorem smoothDualCompactInductionEquiv_smoothDualMap {W : Type*} [AddCommGroup 
         ((compactInductionMap t).smoothDualMap l)).val.val g =
       t.smoothDualMap ((smoothDualCompactInductionEquiv τ hU₀ hA hH l).val.val g) := by
   obtain ⟨K, hK, hKA, hl⟩ := exists_openSubgroup_fixing τ hU₀ hA l
+  have hl' := hl.trans ((compactInductionMap t).smoothDualMap.stabilizer_le l)
   refine Subtype.ext <| LinearMap.ext fun v ↦ ?_
-  rw [IntertwiningMap.coe_smoothDualMap_apply]
-  refine (smoothDualCompactInductionEquiv_apply σ hU₀ hA hH hK hKA
-    ((compactInductionMap t).smoothDualMap l) (fun k hk f ↦ ?_) g v).trans ?_
-  · rw [IntertwiningMap.coe_smoothDualMap_apply]
-    refine Eq.trans ?_ (hl k hk (compactInductionMap t f))
-    exact congrArg l.val ((compactInductionMap t).isIntertwining _ _ _ _)
-  · rw [IntertwiningMap.coe_smoothDualMap_apply]
-    refine Eq.trans ?_ (smoothDualCompactInductionEquiv_apply τ hU₀ hA hH hK hKA l hl g (t v)).symm
-    congr 2
-    exact congrArg l.val (compactInductionMap_averageToCompactInduction σ hH _ t _ v)
+  rw [smoothDualCompactInductionEquiv_apply σ hU₀ hA hH hK hKA _
+      fun k hk ↦ mem_stabilizer_smoothDual_iff.1 (hl' hk),
+    IntertwiningMap.coe_smoothDualMap_apply, IntertwiningMap.coe_smoothDualMap_apply,
+    LinearMap.dualMap_apply, LinearMap.dualMap_apply, IntertwiningMap.toLinearMap_apply,
+    IntertwiningMap.toLinearMap_apply, compactInductionMap_averageToCompactInduction,
+    smoothDualCompactInductionEquiv_apply τ hU₀ hA hH hK hKA l
+      fun k hk ↦ mem_stabilizer_smoothDual_iff.1 (hl hk)]
 
 end Dual
 

@@ -111,7 +111,7 @@ theorem relativeModulus_apply_of_mem {U₁ : OpenSubgroup G} (hU₁ : IsCompact 
     (hx : (x : G) ∈ U₁) : relativeModulus A hU₀ h hH x = 1 := by
   rw [relativeModulus_apply, rightTranslationCharacter_apply_of_mem hU₀ h hU₁ hx,
     rightTranslationCharacter_apply_of_mem _ _ (OpenSubgroup.isCompact_comap_subtype hU₁ hH)
-      (g := x) hx, inv_one, mul_one]
+      (OpenSubgroup.mem_comap.2 hx), inv_one, mul_one]
 
 /-- The relative modulus is a smooth character. -/
 theorem isSmoothCharacter_relativeModulus : IsSmoothCharacter (relativeModulus A hU₀ h hH) :=
@@ -138,9 +138,11 @@ theorem coe_relativeModulus_apply_eq_relIndex (hG : rightTranslationCharacter A 
           ((U₀ : Subgroup G).subgroupOf H) : A) := by
   have key := coe_rightTranslationCharacter_apply_eq_relIndex (A := A)
     (OpenSubgroup.isCompact_comap_subtype hU₀ hH) (h.comap_subtype hU₀ H) x⁻¹
-  rw [inv_inv] at key
-  rw [relativeModulus_eq_inv hU₀ h hH hG, inv_apply, ← map_inv]
-  exact key
+  have hW : ((U₀.comap H.subtype continuous_subtypeVal : OpenSubgroup H) : Subgroup H) =
+      (U₀ : Subgroup G).subgroupOf H :=
+    (OpenSubgroup.toSubgroup_comap _ _ _).trans (Subgroup.comap_subtype _ _)
+  rw [inv_inv, hW] at key
+  rw [relativeModulus_eq_inv hU₀ h hH hG, inv_apply, ← map_inv, key]
 
 end HaarMeasureWithValues
 

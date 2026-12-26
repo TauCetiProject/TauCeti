@@ -29,8 +29,7 @@ locally profinite group are computed.
 ## Main definitions
 
 * `TopologicalSpace.CompactOpens.subgroupInvTransporter`: for a closed subgroup `H`, the compact
-  open
-  set of the `h ∈ H` with `h⁻¹ x ∈ S`.
+  open set of the `h ∈ H` with `h⁻¹ x ∈ S`.
 * `TopologicalSpace.CompactOpens.pointwiseMulAction`: the action `g • K` of `G` on compact open
   sets, an instance in the `Pointwise` scope.
 * `OpenSubgroup.toCompactOpens`: a compact open subgroup as a compact open set.
@@ -207,7 +206,8 @@ theorem mem_subgroupInvTransporter {S : CompactOpens G} {x : G} {h : H} :
   rw [subgroupInvTransporter, mem_comap]
   simp
 
-/-- Left translation of the point by `h ∈ H` translates the transporter by `h`. -/
+/-- Left translation of the point `x` by `h ∈ H` translates the set of the `y ∈ H` with `y⁻¹ x ∈ S`
+by `h`. -/
 @[simp]
 theorem subgroupInvTransporter_mul_left (S : CompactOpens G) (h : H) (x : G) :
     subgroupInvTransporter hH S (h * x) = h • subgroupInvTransporter hH S x :=

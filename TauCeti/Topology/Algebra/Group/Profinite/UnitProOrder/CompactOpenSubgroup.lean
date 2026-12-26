@@ -36,6 +36,7 @@ theorem HasUnitProOrder.smul_compactOpenSubgroup {U : CompactOpenSubgroup G}
   have key : HasUnitProOrder A (U.toSubgroup.map φ.toMulEquiv.toMonoidHom) :=
     HasUnitProOrder.of_equiv (U := U.toSubgroup) h (φ.subgroupMap U.toSubgroup)
   rw [← ContinuousAut.smul_compactOpenSubgroup_toSubgroup] at key
+  -- `toOpenSubgroup` and `toSubgroup` have the same underlying topological group
   exact key
 
 end TauCeti

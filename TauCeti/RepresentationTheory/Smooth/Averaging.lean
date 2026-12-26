@@ -113,7 +113,7 @@ theorem exists_openSubgroup_forall_apply_eq_self_of_mem_smoothVectors {A G V : T
       ∀ k ∈ K, ρ k v = v :=
   have ⟨W, hW⟩ := mem_smoothVectors_iff_exists_openSubgroup.1 hv
   ⟨U₀ ⊓ W, hU₀.inter_right W.isClosed, hA.mono_openSubgroup hU₀ inf_le_left,
-    fun _ hk ↦ mem_stabilizer.1 (hW hk.2)⟩
+    fun _ hk ↦ mem_stabilizer.1 (hW (OpenSubgroup.mem_inf.1 hk).2)⟩
 
 section Compact
 

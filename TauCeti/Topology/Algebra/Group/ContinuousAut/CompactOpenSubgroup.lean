@@ -252,9 +252,10 @@ theorem subgroupInvTransporter_smul_toCompactOpens {K : OpenSubgroup G}
   CompactOpens.ext <| Set.ext fun h ↦ by
     simp only [SetLike.mem_coe, mem_subgroupInvTransporter_smul_toCompactOpens,
       OpenSubgroup.mem_toCompactOpens]
-    exact (ContinuousAut.mem_conj_smul_compactOpenSubgroup_iff (g := g) (x := (h : G))
-      (U := ⟨K, hK⟩)).symm.trans
-        ((CompactOpenSubgroup.mem_toOpenSubgroup _).symm.trans
-          (OpenSubgroup.mem_comap (f := H.subtype) (hf := continuous_subtypeVal)).symm)
+    -- `simp` and `rw` do not find the instance of `OpenSubgroup.mem_comap` here
+    exact (CompactOpenSubgroup.mem_mk hK).symm.trans <|
+      ContinuousAut.mem_conj_smul_compactOpenSubgroup_iff.symm.trans <|
+        (CompactOpenSubgroup.mem_toOpenSubgroup _).symm.trans
+          (OpenSubgroup.mem_comap (f := H.subtype) (hf := continuous_subtypeVal)).symm
 
 end TopologicalSpace.CompactOpens
