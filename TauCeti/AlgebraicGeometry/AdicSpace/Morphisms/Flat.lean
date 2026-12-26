@@ -80,11 +80,12 @@ instance Flat.isMultiplicative : MorphismProperty.IsMultiplicative @Flat.{u} whe
   comp_mem _ _ hf hg := hf.comp hg
 
 /-- Flatness is invariant under isomorphisms of the source and of the target. -/
-instance Flat.respectsIso : MorphismProperty.RespectsIso @Flat.{u} :=
-  MorphismProperty.respectsIso_of_isStableUnderComposition (P := @Flat.{u})
-    fun _ _ e (_ : IsIso e) ↦ by
-      have : IsIso e.hom := inferInstanceAs (IsIso ((ObjectProperty.ι _).map e))
-      have : PreAdicSpace.IsOpenImmersion e.hom := .of_isIso _
-      exact .of_isOpenImmersion e
+instance Flat.respectsIso : MorphismProperty.RespectsIso @Flat.{u} := by
+  have : MorphismProperty.IsStableUnderComposition @Flat.{u} :=
+    Flat.isMultiplicative.toIsStableUnderComposition
+  refine MorphismProperty.respectsIso_of_isStableUnderComposition fun _ _ e (_ : IsIso e) ↦ ?_
+  have : IsIso e.hom := inferInstanceAs (IsIso ((ObjectProperty.ι _).map e))
+  have : PreAdicSpace.IsOpenImmersion e.hom := .of_isIso _
+  exact .of_isOpenImmersion e
 
 end TauCeti.AdicSpace
