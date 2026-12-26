@@ -216,6 +216,11 @@ noncomputable def degreeTreeSeries (D : Set ℕ) : R⟦X⟧ :=
     coeff n (degreeSeries R D) = D.indicator 1 n := by
   rw [degreeSeries, coeff_mk]
 
+/-- The constant term of `degreeSeries R D` is `1` if `0 ∈ D` and `0` otherwise. -/
+@[simp] theorem constantCoeff_degreeSeries (D : Set ℕ) :
+    constantCoeff (degreeSeries R D) = D.indicator 1 0 := by
+  rw [← coeff_zero_eq_constantCoeff_apply, coeff_degreeSeries]
+
 @[simp] theorem coeff_degreeTreeSeries (D : Set ℕ) (n : ℕ) :
     coeff n (degreeTreeSeries R D) = Nat.card (degreeTrees D n) := by
   rw [degreeTreeSeries, coeff_mk]
