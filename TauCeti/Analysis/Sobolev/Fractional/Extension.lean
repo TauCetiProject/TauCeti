@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.MeanInequalitiesPow
-import Mathlib.Topology.ContinuousMap.BoundedCompactlySupported
 import TauCeti.Analysis.Sobolev.Fractional.Domain
 import TauCeti.Analysis.Sobolev.Fractional.ExtendByZero
 import TauCeti.Analysis.Sobolev.LipschitzDomain.PartitionOfUnity
@@ -19,6 +18,7 @@ import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 import TauCeti.MeasureTheory.Function.Lp.OfMeasureLE
 import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.Topology.ContinuousMap.BoundedCompactlySupported
 
 /-!
 # Extension of fractional Sobolev functions from bounded Lipschitz domains
@@ -84,20 +84,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   {Ω : Opens (WithLp 2 (ℝ × E))}
 
 /-! ### The pieces of the extension -/
-
-/-- The `Lᵖ` mass of a cutoff product: `∫ ‖Ω.indicator (ψ u)‖ᵖ ≤ ‖ψ‖_∞ᵖ ∫_Ω ‖u‖ᵖ`. -/
-private theorem lintegral_indicator_smul_rpow_le {q : ℝ} (hq : 0 < q)
-    (ψ : WithLp 2 (ℝ × E) →ᵇ ℝ) (u : WithLp 2 (ℝ × E) → ℝ) :
-    ∫⁻ x, ‖(Ω : Set (WithLp 2 (ℝ × E))).indicator (fun y ↦ ψ y • u y) x‖ₑ ^ q ≤
-      (‖ψ‖₊ : ℝ≥0∞) ^ q * ∫⁻ x in Ω, ‖u x‖ₑ ^ q := by
-  rw [← lintegral_const_mul' _ _ (by finiteness), ← lintegral_indicator Ω.isOpen.measurableSet]
-  refine lintegral_mono fun x ↦ ?_
-  by_cases hx : x ∈ (Ω : Set (WithLp 2 (ℝ × E)))
-  · simp only [indicator_of_mem hx, eNorm_smul]
-    rw [ENNReal.mul_rpow_of_nonneg _ _ hq.le]
-    gcongr
-    exact_mod_cast ψ.nnNorm_coe_le_nnNorm x
-  · simp [indicator_of_notMem hx, ENNReal.zero_rpow_of_pos hq]
 
 omit [Fact (1 ≤ p)] in
 /-- The energy on `Ω` of a cutoff product extended by zero is the energy of the cutoff product,
@@ -221,16 +207,8 @@ private theorem chartExtension_ae_eq_restrict
     -- Reflection across the graph maps the shortened cylinder into the chart cylinder.
     rw [AffineIsometryEquiv.apply_symm_apply]
     intro hw
-    refine hzC ?_
-    have hheight : |φ z.snd| ≤ L * b := by
-      have h1 := h.lipschitzWith.dist_le_mul z.snd 0
-      rw [h.apply_zero, Real.dist_eq, sub_zero, dist_zero_right] at h1
-      rw [mem_normalCylinder] at hw
-      exact h1.trans (mul_le_mul_of_nonneg_left hw.2.2.le L.coe_nonneg)
-    rw [mem_normalCylinder] at hw ⊢
-    simp only [WithLp.toLp_fst, WithLp.toLp_snd] at hw
-    obtain ⟨h1, h2, h3⟩ := hw
-    refine ⟨?_, ?_, h3⟩ <;> linarith [abs_le.mp hheight]
+    have := toLp_two_mul_sub_mem_normalCylinder h.apply_zero h.lipschitzWith hw
+    exact hzC (by simpa using this)
 
 /-! ### Energy bounds for the pieces -/
 
@@ -274,7 +252,7 @@ private theorem slobodeckijEnergy_interiorExtension_le {s : ℝ} (hs0 : 0 < s) (
   rw [slobodeckijEnergy_congr_ae (coeFn_interiorExtension ψ u)]
   exact (slobodeckijEnergy_le_restrict_add_of_cthickening_subset hp0 hp le_rfl hδΩ hG hGK).trans
     (add_two_mul_le_mul_add (slobodeckijEnergy_restrict_indicator_smul_le hCb hψ u)
-      (lintegral_indicator_smul_rpow_le hq ψ u))
+      (ψ.lintegral_indicator_smul_rpow_le hq _ u))
 
 /-- **A boundary piece above the graph.** If, in chart coordinates, the support of `ψ` has its
 closed `δ`-thickening inside the chart cylinder, the energy above the graph of the boundary piece
@@ -369,7 +347,7 @@ private theorem slobodeckijEnergy_chartExtension_le {s : ℝ} (hs0 : 0 < s) (hs1
   gcongr
   exact (slobodeckijEnergy_chartLocalization_le hp hr h hδC u).trans (add_two_mul_le_mul_add
     (slobodeckijEnergy_restrict_indicator_smul_le hCb hψ u)
-    (lintegral_indicator_smul_rpow_le hq ψ u))
+    (ψ.lintegral_indicator_smul_rpow_le hq _ u))
 
 /-- An energy bound `[v]ᵖ ≤ A ([u]ᵖ_{s,p,Ω} + ‖u‖ᵖ_{Lᵖ(Ω)})` gives the bound
 `[v] ≤ A ^ (1 / p) (‖u‖_{Lᵖ(Ω)} + [u]_{s,p,Ω})` for the seminorms. -/
@@ -486,9 +464,8 @@ theorem exists_extension_slobodeckij {L : ℝ≥0}
   let Ψ₀ : WithLp 2 (ℝ × E) →ᵇ ℝ := ofCompactSupport ψ₀ hψ₀.continuous hψ₀c
   let Ψ : t → WithLp 2 (ℝ × E) →ᵇ ℝ := fun i ↦
     ofCompactSupport (ψ i) (hψ i i.property).1.continuous (hψ i i.property).2.2.1
-  -- Mathlib states no coercion lemma for `ofCompactSupport`, whose function is `ψ₀` by definition.
-  have hΨ₀ : ⇑Ψ₀ = ψ₀ := (rfl)
-  have hΨ (i : t) : ⇑(Ψ i) = ψ i := (rfl)
+  have hΨ₀ : ⇑Ψ₀ = ψ₀ := BoundedContinuousFunction.coe_ofCompactSupport _ _ _
+  have hΨ (i : t) : ⇑(Ψ i) = ψ i := BoundedContinuousFunction.coe_ofCompactSupport _ _ _
   obtain ⟨K₀, hK₀⟩ := ContDiff.lipschitzWith_of_hasCompactSupport hψ₀c hψ₀ (by simp)
   choose K hK using fun i : t ↦
     ContDiff.lipschitzWith_of_hasCompactSupport (hψ i i.property).2.2.1 (hψ i i.property).1

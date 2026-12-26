@@ -94,21 +94,6 @@ private theorem graphReflection_mem_normalEpigraph_iff (hφ : Continuous φ)
   simp only [graphReflection, ContinuousMap.coe_mk, WithLp.toLp_fst, WithLp.toLp_snd]
   constructor <;> intro h <;> linarith
 
-omit [InnerProductSpace ℝ E] in
-/-- Reflection across an `L`-Lipschitz graph through the origin maps the cylinder of normal
-radius `a - 2 L b` and tangential radius `b` into the cylinder of radii `a` and `b`. -/
-private theorem graphReflection_mem_normalCylinder (h0 : φ 0 = 0) (hφ : LipschitzWith L φ)
-    {z : WithLp 2 (ℝ × E)} (hz : z ∈ normalCylinder (a - 2 * L * b) b) :
-    graphReflection φ z ∈ normalCylinder a b := by
-  rw [mem_normalCylinder] at hz ⊢
-  obtain ⟨h1, h2, h3⟩ := hz
-  have hheight : |φ z.snd| ≤ L * b := by
-    have := hφ.dist_le_mul z.snd 0
-    rw [h0, Real.dist_eq, sub_zero, dist_zero_right] at this
-    exact this.trans (mul_le_mul_of_nonneg_left h3.le L.coe_nonneg)
-  simp only [graphReflection, WithLp.toLp_fst, WithLp.toLp_snd]
-  refine ⟨?_, ?_, h3⟩ <;> linarith [abs_le.mp hheight]
-
 /-! ### The open sets of the construction -/
 
 /-- The points whose chart coordinates lie in the cylinder `normalCylinder a b`. -/
@@ -263,8 +248,9 @@ theorem W1p.value_lipschitzChartExtensionL_ae_eq_zero
   split_ifs
   · exact indicator_of_notMem hxU _
   · by_contra hne
-    have hR := graphReflection_mem_normalCylinder h.apply_zero h.lipschitzWith
-      (by simpa using mem_normalCylinder_of_indicator_ne_zero hs hne)
+    have hR : graphReflection φ (graphReflection φ (e x)) ∈ normalCylinder a b :=
+      toLp_two_mul_sub_mem_normalCylinder h.apply_zero h.lipschitzWith
+        (by simpa using mem_normalCylinder_of_indicator_ne_zero hs hne)
     exact hxC (by simpa [graphReflection_graphReflection] using hR)
   · rfl
 

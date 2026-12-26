@@ -286,17 +286,11 @@ theorem slobodeckijEnergy_sum_rpow_le (hp : 1 ≤ p) (hp' : p ≠ ∞) {ι : Typ
     {f : ι → E → X} (hf : ∀ i ∈ t, AEStronglyMeasurable (f i) μ) :
     slobodeckijEnergy μ s p (∑ i ∈ t, f i) ^ (1 / p.toReal) ≤
       ∑ i ∈ t, slobodeckijEnergy μ s p (f i) ^ (1 / p.toReal) := by
-  classical
-  induction t using Finset.induction_on with
-  | empty =>
-    have hq : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le hp).ne' hp'
-    simp [slobodeckijEnergy_def, ENNReal.zero_rpow_of_pos hq, hq]
-  | insert i t hi ih =>
-    rw [Finset.sum_insert hi, Finset.sum_insert hi]
-    refine (slobodeckijEnergy_add_rpow_le hp (hf i (Finset.mem_insert_self i t))
-      (Finset.aestronglyMeasurable_sum t fun j hj ↦ hf j (Finset.mem_insert_of_mem hj))).trans ?_
-    gcongr
-    exact ih fun j hj ↦ hf j (Finset.mem_insert_of_mem hj)
+  have hq : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le hp).ne' hp'
+  refine Finset.le_sum_of_subadditive_on_pred (M := E → X)
+    (fun g ↦ slobodeckijEnergy μ s p g ^ (1 / p.toReal)) (AEStronglyMeasurable · μ) ?_
+    (fun _ _ hf hg ↦ slobodeckijEnergy_add_rpow_le hp hf hg) (fun _ _ hf hg ↦ hf.add hg) f hf
+  simp [slobodeckijEnergy_def, ENNReal.zero_rpow_of_pos hq, hq]
 
 end Energy
 
