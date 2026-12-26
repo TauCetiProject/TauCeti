@@ -54,6 +54,8 @@ Let a commutative Lie group `G`, such as a torus, act smoothly on a manifold `M`
   differential of a surjective homomorphism is a moment map of Hamiltonian torus data is itself one.
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.existsUnique_comp_eq_sub`: Hamiltonian torus data
   descend along a surjective homomorphism with surjective differential.
+* `TauCeti.SmoothTwoForm.HamiltonianTorusData.existsUnique_comp_eq`: along a homomorphism with
+  bijective differential, they descend with no base point subtracted.
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.existsUnique_quotientKerToPermHom`: Hamiltonian
   torus data descend to the effective quotient.
 * `TauCeti.SmoothTwoForm.IsMomentMap.finrank_quotientModelSpace_ker_toPermHom`: the effective
@@ -145,6 +147,25 @@ theorem existsUnique_comp_eq_sub [PreconnectedSpace M] (h : σ.HamiltonianTorusD
     fun ν' hν' ↦ funext fun x ↦ (LinearMap.cancel_right hdπ).1 ((hν'.2 x).trans (hν x).symm)⟩
   rw [hνμ]
   exact h.add_const (-μ x₀)
+
+/-- **Descent of Hamiltonian torus data along a homomorphism with bijective differential.** Let a
+commutative Lie group `G` act through a surjective homomorphism `π : G →* Q` onto a commutative Lie
+group `Q` acting on `M`, with `π` differentiable at the identity and with bijective differential
+`dπ`, as for an isogeny of tori. If the action of `G` has Hamiltonian torus data with moment map
+`μ`, then there is a unique moment map `ν` of Hamiltonian torus data for `Q` with `ν x ∘ dπ = μ x`
+for all `x`. Unlike `TauCeti.SmoothTwoForm.HamiltonianTorusData.existsUnique_comp_eq_sub`, no base
+point is subtracted and `M` need not be preconnected. -/
+theorem existsUnique_comp_eq (h : σ.HamiltonianTorusData μ) (π : G →* Q)
+    (hπ : MDifferentiableAt I J π 1) (hsmul : ∀ (g : G) (x : M), g • x = π g • x)
+    (hπs : Surjective π) (hdπ : Bijective (π.groupLieAlgebraMap I J)) :
+    ∃! ν : M → Module.Dual ℝ (GroupLieAlgebra J Q), σ.HamiltonianTorusData ν ∧
+      ∀ x, (ν x).comp (π.groupLieAlgebraMap I J).toLinearMap = μ x := by
+  let e := LinearEquiv.ofBijective (π.groupLieAlgebraMap I J).toLinearMap hdπ
+  have hν (x : M) : ((μ x).comp e.symm.toLinearMap).comp (π.groupLieAlgebraMap I J).toLinearMap =
+      μ x := LinearMap.ext fun ξ ↦ congrArg (μ x) (e.symm_apply_apply ξ)
+  refine ⟨fun x ↦ (μ x).comp e.symm.toLinearMap, ⟨of_comp_monoidHom π hπ hsmul hπs hdπ.2 ?_, hν⟩,
+    fun ν' hν' ↦ funext fun x ↦ (LinearMap.cancel_right hdπ.2).1 ((hν'.2 x).trans (hν x).symm)⟩
+  simpa only [hν] using h
 
 end Descent
 

@@ -55,7 +55,8 @@ the free part, by
 
 In general let `K` be the kernel of the action. If `C` contains a value of `μ`, then `K` is finite,
 the projection `φ : G → G ⧸ K` is an isogeny of tori, and `G ⧸ K` acts effectively with a moment map
-`ν` such that `μ x = ν x ∘ dφ`. Two factors `|K|` then cancel:
+`ν` such that `μ x = ν x ∘ dφ`
+(`TauCeti.SmoothTwoForm.HamiltonianTorusData.existsUnique_comp_eq`). Two factors `|K|` then cancel:
 
 * the orbifold volume counted with stabilizers in `G` is `1 / |K|` times the volume of the free part
   for `G ⧸ K`, because the generic stabilizer in `G` is `K`;
@@ -201,71 +202,12 @@ variable {EL HL : Type*} [NormedAddCommGroup EL] [NormedSpace ℝ EL] [FiniteDim
   {L : Type*} [TopologicalSpace L] [ChartedSpace HL L] [CommGroup L] [LieGroup IL ∞ L]
   [IsTopologicalGroup L] [T2Space L] [CompactSpace L]
 
-section Descent
-
-variable {φ : L →ₜ* G} [MulAction L M] [ContMDiffSMul IL 𝓘(ℝ, E') ∞ L M]
-
-omit [I.Boundaryless] [IsTopologicalGroup G] [T2Space G] [CompactSpace G] [IL.Boundaryless]
-  [IsTopologicalGroup L] [T2Space L] in
-/-- If `L` acts through a homomorphism `φ : L → G` and locally freely at one point, then `φ` has
-injective differential and finite kernel. -/
-private theorem injective_groupLieAlgebraMap_and_finite_ker [T2Space M]
-    (hsmul : ∀ (l : L) (x : M), l • x = φ l • x)
-    {x : M} (hx : (InfinitesimalAction.fundamental IL L 𝓘(ℝ, E') M).isotropy x = ⊥) :
-    Injective ((φ : L →* G).groupLieAlgebraMap IL I) ∧ Finite φ.ker := by
-  have : ContinuousSMul L M := ContMDiffSMul.continuousSMul (I := IL) (I' := 𝓘(ℝ, E')) ∞
-  have : ProperSMul L M := properSMul_of_compactSpace L M
-  refine ⟨(injective_iff_map_eq_zero _).2 fun ξ hξ ↦ ?_,
-    ((ProperSMul.finite_stabilizer_of_isotropy_eq_bot IL hx).subset fun l hl ↦ ?_).to_subtype⟩
-  · have hmem := ((φ : L →* G).groupLieAlgebraMap_mem_isotropy_fundamental_iff
-      ((Lie.contMDiff_of_continuous_monoidHom φ φ.continuous).mdifferentiableAt (by simp)) hsmul
-      (I' := 𝓘(ℝ, E')) (x := x) (η := ξ)).1 (hξ ▸ zero_mem _)
-    rwa [hx, LieSubalgebra.mem_bot] at hmem
-  · rw [SetLike.mem_coe, mem_stabilizer_iff, hsmul, show φ l = 1 from hl, one_smul]
-
-omit [I.Boundaryless] [IsTopologicalGroup G] [T2Space G] [CompactSpace G] [IL.Boundaryless]
-  [IsTopologicalGroup L] [T2Space L] [CompactSpace L] in
-/-- If `L` acts through a surjective homomorphism `φ : L → G` with bijective differential, then its
-moment maps are the maps `x ↦ ν x ∘ dφ` for the moment maps `ν` of `G`. -/
-private theorem exists_eq_comp_groupLieAlgebraMap {μ : M → Module.Dual ℝ (GroupLieAlgebra IL L)}
-    (h : σ.HamiltonianTorusData μ) (hsmul : ∀ (l : L) (x : M), l • x = φ l • x)
-    (hφ : Bijective ((φ : L →* G).groupLieAlgebraMap IL I)) (hφs : Surjective φ) :
-    ∃ ν : M → Module.Dual ℝ (GroupLieAlgebra I G), σ.HamiltonianTorusData ν ∧
-      ∀ x, (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ EL) =
-        (LinearMap.toContinuousLinearMap (ν x) : StrongDual ℝ E).comp
-          ((φ : L →* G).groupLieAlgebraMap IL I) := by
-  have hν (x : M) := (φ.dualGroupLieAlgebraEquiv_symm_apply_comp_groupLieAlgebraMap hφ
-    (LinearMap.toContinuousLinearMap (μ x))).symm
-  refine ⟨_, of_comp_monoidHom (φ : L →* G) ((Lie.contMDiff_of_continuous_monoidHom φ
-    φ.continuous).mdifferentiableAt (by simp)) hsmul hφs hφ.2 ?_, hν⟩
-  convert h using 2 with x
-  exact congrArg ContinuousLinearMap.toLinearMap (hν x).symm
-
-end Descent
-
 section Slices
 
 variable {Z : Type*} [TopologicalSpace Z] [ChartedSpace HZ Z] [IsManifold IZ ∞ Z] [T2Space Z]
   [CompactSpace Z] [MulAction G Z] [ContMDiffSMul I IZ ∞ G Z] [MulAction L Z]
   [ContMDiffSMul IL IZ ∞ L Z] {i : Z → M}
   {Y : Type*} [TopologicalSpace Y] [ChartedSpace K Y] [IsManifold J ∞ Y] {s : Y → Z}
-
-omit [I.Boundaryless] [IsTopologicalGroup G] [T2Space G] [CompactSpace G] [IZ.Boundaryless]
-  [IsTopologicalGroup L] [T2Space L] [CompactSpace L] [T2Space Z] [CompactSpace Z] in
-/-- If `L` acts through a homomorphism `φ : L → G` with bijective differential, and has slices
-meeting every orbit, then `G` acts locally freely. -/
-private theorem isotropy_eq_bot_of_slices (φ : L →ₜ* G)
-    (hφ : Bijective ((φ : L →* G).groupLieAlgebraMap IL I))
-    (hsmul : ∀ (l : L) (z : Z), l • z = φ l • z)
-    (hs : IsLocalDiffeomorph (IL.prod J) IZ ∞ fun p : L × Y ↦ p.1 • s p.2)
-    (hsurj : ∀ z, ∃ l : L, ∃ y, l • s y = z) (z : Z) :
-    (InfinitesimalAction.fundamental I G IZ Z).isotropy z = ⊥ := by
-  refine (LieSubalgebra.eq_bot_iff _).2 fun η hη ↦ ?_
-  obtain ⟨ξ, rfl⟩ := hφ.2 η
-  have hξ := ((φ : L →* G).groupLieAlgebraMap_mem_isotropy_fundamental_iff
-    ((Lie.contMDiff_of_continuous_monoidHom φ φ.continuous).mdifferentiableAt (by simp)) hsmul).1 hη
-  rw [isotropy_eq_bot_of_isLocalDiffeomorph_smul hs (hsurj z), LieSubalgebra.mem_bot] at hξ
-  rw [hξ, map_zero]
 
 omit [IsTopologicalGroup G] [T2Space G] in
 /-- **The volume of the free part of a locally free level.** Let `L` act on `Z` through a
@@ -360,8 +302,12 @@ private theorem exists_mpullback_eq_and_liouvilleMeasure_univ_eq [FaithfulSMul G
   have : BorelSpace EZ := ⟨rfl⟩
   have h0 : (∞ : ℕ∞ω) ≠ 0 := by simp
   have hid := hi.contMDiff.mdifferentiable h0
+  have hiso (z : Z) : (InfinitesimalAction.fundamental I G IZ Z).isotropy z = ⊥ :=
+    (φ : L →* G).isotropy_fundamental_eq_bot_of_surjective_groupLieAlgebraMap
+      ((Lie.contMDiff_of_continuous_monoidHom φ φ.continuous).mdifferentiableAt (by simp)) hsmul
+      hφ.2 (isotropy_eq_bot_of_isLocalDiffeomorph_smul hs (hsurj z))
   obtain ⟨hker, hnull⟩ := h.range_mfderiv_eq_ker_and_isNullSet hσ.isNondegenerate hdim hi hiG
-    (isotropy_eq_bot_of_slices φ hφ hsmul hs hsurj) hμi
+    hiso hμi
   let T : Module.Dual ℝ (GroupLieAlgebra I G) ≃ₗ[ℝ] StrongDual ℝ E :=
     LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)
   -- The reduced form of the free part of the level.
@@ -602,14 +548,20 @@ theorem duistermaatHeckmanMeasure_restrict_eq_smul_withDensity_weightedIntegral 
   have := contMDiffSMul_quotientKerToPermHom (I := I) (I' := 𝓘(ℝ, E')) (M := M) hK
   let φ : G →ₜ* G ⧸ (toPermHom G M).ker := ⟨QuotientGroup.mk' _, continuous_quot_mk⟩
   have hsmul (g : G) (x : M) : g • x = φ g • x := (quotientKerToPermHom_mk_smul G M g x).symm
-  obtain ⟨hφi, _⟩ := injective_groupLieAlgebraMap_and_finite_ker (φ := φ)
-    (I := 𝓘(ℝ, Subgroup.QuotientModelSpace I (toPermHom G M).ker)) hsmul hx
+  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, E')) ∞
+  have : ProperSMul G M := properSMul_of_compactSpace G M
+  have : Finite φ.ker := ProperSMul.finite_ker_of_isotropy_eq_bot I φ.toMonoidHom hsmul hx
+  have hφd : MDifferentiableAt I 𝓘(ℝ, Subgroup.QuotientModelSpace I (toPermHom G M).ker)
+      (φ : G →* G ⧸ (toPermHom G M).ker) 1 :=
+    (Lie.contMDiff_of_continuous_monoidHom φ φ.continuous).mdifferentiableAt (by simp)
   have hφ : Bijective ((φ : G →* G ⧸ (toPermHom G M).ker).groupLieAlgebraMap I
       𝓘(ℝ, Subgroup.QuotientModelSpace I (toPermHom G M).ker)) :=
-    ⟨hφi, Subgroup.surjective_groupLieAlgebraMap_mk' hK⟩
+    ⟨MonoidHom.injective_groupLieAlgebraMap_of_isotropy_fundamental_eq_bot
+      (φ : G →* G ⧸ (toPermHom G M).ker) hφd hsmul hx,
+      Subgroup.surjective_groupLieAlgebraMap_mk' hK⟩
   have hφs : Surjective φ := QuotientGroup.mk'_surjective _
-  obtain ⟨ν, h', hν⟩ := h.exists_eq_comp_groupLieAlgebraMap
-    (I := 𝓘(ℝ, Subgroup.QuotientModelSpace I (toPermHom G M).ker)) hsmul hφ hφs
+  obtain ⟨ν, ⟨h', hν⟩, -⟩ :=
+    h.existsUnique_comp_eq (φ : G →* G ⧸ (toPermHom G M).ker) hφd hsmul hφs hφ
   -- The action of `G ⧸ ker` on the levels.
   have hact (c : StrongDual ℝ E) : ∃ _ : MulAction (G ⧸ (toPermHom G M).ker) (Z c),
       ContMDiffSMul 𝓘(ℝ, Subgroup.QuotientModelSpace I (toPermHom G M).ker) IZ ∞
@@ -626,7 +578,8 @@ theorem duistermaatHeckmanMeasure_restrict_eq_smul_withDensity_weightedIntegral 
       exact ⟨a, ⟨contMDiff_snd⟩, fun hc' ↦ (hc hc').elim⟩
   choose a ha hia using hact
   let _ := a
-  exact duistermaatHeckmanMeasure_restrict_eq_of_isogeny h' hσ hn hN hEZ hφ hφs hν hC
+  exact duistermaatHeckmanMeasure_restrict_eq_of_isogeny h' hσ hn hN hEZ hφ hφs
+    (fun x ↦ by rw [← hν x]; rfl) hC
     (fun c hc g z ↦ (hi c hc).isEmbedding.injective (by rw [hiG c hc, hia c hc, hsmul])) hi hia
     hrange hs hsurj hα hασ
 
