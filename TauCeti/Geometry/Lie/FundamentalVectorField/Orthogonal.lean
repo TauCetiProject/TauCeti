@@ -105,6 +105,17 @@ theorem fundamentalLinearMap_unitary_apply
   -- rewrite here, because the tangent space at `v` and `V` only agree up to unfolding.
   rfl
 
+/-- The infinitesimal action of an element `ξ` of the Lie algebra of `O(V)` on `V`, read in `so(V)`:
+it is the endomorphism of `V` attached to `ξ` by `TauCeti.orthogonalLieAlgebraEquiv`. -/
+theorem fundamentalLinearMap_unitary_apply_eq_orthogonalLieAlgebraEquiv
+    (ξ : GroupLieAlgebra (Unitary.model (V →L[ℝ] V)) (unitary (V →L[ℝ] V))) (v : V) :
+    fundamentalLinearMap (Unitary.model (V →L[ℝ] V)) (unitary (V →L[ℝ] V)) V ξ v =
+      (orthogonalLieAlgebraEquiv V ξ : Module.End ℝ V) v := by
+  rw [fundamentalLinearMap_apply_eq_fundamentalVectorField, fundamentalVectorField_unitary]
+  -- The sides differ by `NormedSpace.fromTangentSpace v`, the identity of `V`, as in
+  -- `TauCeti.fundamentalLinearMap_unitary_apply`.
+  rfl
+
 end Orthogonal
 
 section EuclideanThree
