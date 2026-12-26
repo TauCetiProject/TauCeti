@@ -11,6 +11,7 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Translation
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Width
 import TauCeti.NumberTheory.Modular.ConjugateTranslation
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
+import TauCeti.NumberTheory.ModularForms.WithCenter
 
 /-!
 # Congruence subgroups as cofinite Fuchsian groups
