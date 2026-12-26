@@ -118,7 +118,7 @@ variable (μ Ω V q p) in
 derivative `∇u ∈ Lᵖ(Ω; E →L[ℝ] V)`, with norm `‖u‖_q + ‖∇u‖_p`. For `q` the Sobolev conjugate of
 `p` and `Ω = ⊤` it is `\dot W^{1,p}(E; V)`; in dimension four, `VectorD1p volume ⊤ V 4 2` is
 `\dot H^1(ℝ⁴; V)`. -/
-@[expose] def VectorD1p : Type _ := (vectorD1pSubmodule μ Ω V q p).toSubmodule
+def VectorD1p : Type _ := (vectorD1pSubmodule μ Ω V q p).toSubmodule
 
 namespace VectorD1p
 
