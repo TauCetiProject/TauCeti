@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.ModuleCat.Decalage.Basic
 public import TauCeti.Algebra.Homology.ModuleCat.QuotSMulTop
+import TauCeti.Algebra.Homology.ModuleCat.Decalage.Bockstein
 
 /-!
 # Principal décalage and reduction modulo a second element
@@ -88,15 +89,6 @@ lemma principalDecalageQuotSMulTopComparison_naturality
       ← principalDecalageMap_comp, ← principalDecalageMap_comp,
       moduleCatToQuotSMulTop_comp_moduleCatQuotSMulTopMap]
 
-include hCg in
-/-- An element of `C` that `f` carries into `g C` lies in `g C`. -/
-private lemma exists_smul_eq_of_smul_eq_smul {n : ℤ} {x y : C.X n} (h : f • x = g • y) :
-    ∃ z, g • z = x := by
-  rw [← moduleCatToQuotSMulTop_f_apply_eq_zero_iff]
-  refine hCg n ?_
-  simp only [← map_smul, h, smul_zero]
-  rw [map_smul, smul_moduleCatToQuotSMulTop_f_apply]
-
 /-- If `g` acts injectively on the terms of `C`, then the comparison `E_f(C) / g ⟶ E_f(C / g)` is
 injective. -/
 lemma principalDecalageQuotSMulTopComparison_f_injective {n : ℤ}
@@ -109,7 +101,7 @@ lemma principalDecalageQuotSMulTopComparison_f_injective {n : ℤ}
   obtain ⟨w, hw⟩ := moduleCatToQuotSMulTop_f_apply_eq_zero_iff.1 hx'
   obtain ⟨y, hy⟩ := C.mem_decalageSubmodule_iff f |>.1 x.property
   have hy' : f • y = g • C.d n (n + 1) w := by rw [hy, ← map_smul, hw]
-  obtain ⟨t, rfl⟩ := exists_smul_eq_of_smul_eq_smul hCg hy'
+  obtain ⟨t, rfl⟩ := exists_smul_eq_of_smul_eq_smul (hCg _) hy'
   refine moduleCatToQuotSMulTop_f_apply_eq_zero_iff.2
     ⟨⟨w, mem_decalageSubmodule_of_smul_eq (y := t) (hg ?_)⟩, Subtype.ext hw⟩
   exact (smul_comm g f t).trans hy'
@@ -130,27 +122,17 @@ lemma principalDecalageQuotSMulTopComparison_f_surjective {n : ℤ}
   -- `d x = f y + g z`, and `z` is a cocycle modulo `f`
   have hdz : g • C.d _ (n + 1 + 1) z = -(f • C.d _ _ y) := by
     rw [← map_smul, hz, map_sub, d_comp_d_apply, zero_sub, map_smul]
-  obtain ⟨s, hs⟩ := exists_smul_eq_of_smul_eq_smul hCg
+  obtain ⟨s, hs⟩ := exists_smul_eq_of_smul_eq_smul (hCg _)
     (x := C.d _ (n + 1 + 1) y) (y := -C.d _ _ z) (by rw [smul_neg, hdz, neg_neg])
   have hdz' : C.d _ (n + 1 + 1) z = f • -s := hg (by
     simp only [hdz, ← hs, smul_neg, smul_comm f g])
-  let c := (C.moduleCatQuotSMulTop f).moduleCatCyclesMk ((C.moduleCatToQuotSMulTop f).f _ z)
-    (n + 1 + 1) (CochainComplex.next ℤ _) (by
-      rw [moduleCatQuotSMulTop_d_moduleCatToQuotSMulTop_f_apply, hdz', map_smul,
-        smul_moduleCatToQuotSMulTop_f_apply])
-  have hn : (ComplexShape.up ℤ).prev (n + 1) = n := by simp
-  have hc : (C.moduleCatQuotSMulTop f).homologyπ _ c = 0 := hH (by
+  let z' : C.decalageSubmodule f (n + 1) := ⟨z, mem_decalageSubmodule_of_smul_eq hdz'.symm⟩
+  have hc : (C.moduleCatQuotSMulTop f).homologyπ (n + 1)
+      (C.principalDecalageToCycles f hC (n + 1) z') = 0 := hH (by
     simp only [← map_smul, smul_zero]
-    rw [moduleCat_homologyπ_eq_zero_iff_exists_d_eq _ hn]
-    refine ⟨(C.moduleCatToQuotSMulTop f).f n x, ?_⟩
-    rw [map_smul, iCycles_moduleCatCyclesMk, ← map_smul, hz,
-      moduleCatQuotSMulTop_d_moduleCatToQuotSMulTop_f_apply, map_sub, map_smul,
-      smul_moduleCatToQuotSMulTop_f_apply, sub_zero])
-  obtain ⟨a, ha⟩ := (moduleCat_homologyπ_eq_zero_iff_exists_d_eq _ hn c).1 hc
-  obtain ⟨a, rfl⟩ := C.moduleCatToQuotSMulTop_f_surjective f n a
-  rw [iCycles_moduleCatCyclesMk, moduleCatQuotSMulTop_d_moduleCatToQuotSMulTop_f_apply, eq_comm,
-    moduleCatToQuotSMulTop_f_apply_eq_iff] at ha
-  obtain ⟨b, hb⟩ := ha
+    exact (homologyπ_principalDecalageToCycles_eq_zero_iff hC (g • z')).2
+      ⟨x, -y, by rw [Submodule.coe_smul, hz, smul_neg]; abel⟩)
+  obtain ⟨a, b, hb⟩ := (homologyπ_principalDecalageToCycles_eq_zero_iff hC z').1 hc
   -- `z = d a + f b`, so `x - g a` lies in `E_f(C)` and has the same reduction modulo `g`
   refine ⟨((C.principalDecalage f hC).moduleCatToQuotSMulTop g).f n
     ⟨x - g • a, mem_decalageSubmodule_of_smul_eq (y := y + g • b) ?_⟩, Subtype.ext ?_⟩
