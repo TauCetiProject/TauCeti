@@ -23,10 +23,10 @@ other simple ideals.
 * `LieIdeal.toLieSubalgebra_injective`: distinct ideals are distinct as Lie subalgebras.
 * `LieIdeal.toLieSubalgebra_iSup`: the supremum of a family of ideals is also their supremum as Lie
   subalgebras.
-* `LieIdeal.mem_ker_iff`: `LieModule.ker R L J` is the centralizer of `J`.
-* `LieIdeal.ker_eq_of_isCompl`: the centralizer of a complemented ideal with trivial centre is its
-  complement.
-* `LieAlgebra.IsSemisimple.ker_eq_compl`: in a semisimple Lie algebra it is the complement.
+* `LieIdeal.mem_module_ker_iff`: `LieModule.ker R L J` is the centralizer of `J`.
+* `LieIdeal.module_ker_eq_of_isCompl`: the centralizer of a complemented ideal with trivial centre
+  is its complement.
+* `LieAlgebra.IsSemisimple.module_ker_eq_compl`: in a semisimple Lie algebra it is the complement.
 * `LieAlgebra.IsSemisimple.compl_eq_iSup_ne`: the complement of a simple ideal of a semisimple
   Lie algebra is the supremum of the other simple ideals.
 -/
@@ -69,29 +69,30 @@ theorem toLieSubalgebra_iSup {ι : Sort*} (I : ι → LieIdeal R L) :
   exact hle hx
 
 /-- The kernel of the action of `L` on an ideal `J` is the centralizer of `J`. -/
-theorem mem_ker_iff {J : LieIdeal R L} {x : L} :
+theorem mem_module_ker_iff {J : LieIdeal R L} {x : L} :
     x ∈ LieModule.ker R L J ↔ ∀ y ∈ J, ⁅x, y⁆ = 0 := by
   simp [LieModule.mem_ker, Subtype.ext_iff]
 
 /-- Disjoint ideals centralize each other. -/
-theorem le_ker_of_disjoint {I J : LieIdeal R L} (h : Disjoint I J) : I ≤ LieModule.ker R L J :=
-  fun _ hx ↦ mem_ker_iff.mpr fun _ hy ↦ lie_eq_zero_of_disjoint h hx hy
+theorem le_module_ker_of_disjoint {I J : LieIdeal R L} (h : Disjoint I J) :
+    I ≤ LieModule.ker R L J :=
+  fun _ hx ↦ mem_module_ker_iff.mpr fun _ hy ↦ lie_eq_zero_of_disjoint h hx hy
 
 /-- If a Lie algebra is the direct sum of two ideals `I` and `J`, and `J` has trivial centre, then
 `I` is the centralizer of `J`. -/
-theorem ker_eq_of_isCompl {I J : LieIdeal R L} (h : IsCompl I J)
+theorem module_ker_eq_of_isCompl {I J : LieIdeal R L} (h : IsCompl I J)
     (hJ : LieAlgebra.center R J = ⊥) : LieModule.ker R L J = I := by
-  refine le_antisymm (fun x hx ↦ ?_) (le_ker_of_disjoint h.disjoint)
+  refine le_antisymm (fun x hx ↦ ?_) (le_module_ker_of_disjoint h.disjoint)
   obtain ⟨a, ha, b, hb, rfl⟩ := (LieSubmodule.mem_sup _ _ _).mp
     (h.sup_eq_top ▸ LieSubmodule.mem_top x : x ∈ I ⊔ J)
   -- The component `b` in `J` centralizes `J`, so it is central in `J`.
   have hbJ : b ∈ LieModule.ker R L J := by
-    simpa using sub_mem hx (le_ker_of_disjoint h.disjoint ha)
+    simpa using sub_mem hx (le_module_ker_of_disjoint h.disjoint ha)
   have hb0 : (⟨b, hb⟩ : J) ∈ LieAlgebra.center R J := by
     rw [LieModule.mem_maxTrivSubmodule]
     refine fun d ↦ Subtype.ext ?_
     rw [LieIdeal.coe_bracket_of_module, LieSubmodule.coe_bracket, ← lie_skew,
-      mem_ker_iff.mp hbJ d d.property, neg_zero, ZeroMemClass.coe_zero]
+      mem_module_ker_iff.mp hbJ d d.property, neg_zero, ZeroMemClass.coe_zero]
   rw [hJ, LieSubmodule.mem_bot] at hb0
   have hb0' : b = 0 := congrArg Subtype.val hb0
   rwa [hb0', add_zero]
@@ -104,8 +105,8 @@ variable [IsSemisimple R L]
 
 /-- The centralizer of an ideal of a semisimple Lie algebra is its complement. -/
 @[simp]
-theorem ker_eq_compl (I : LieIdeal R L) : LieModule.ker R L I = Iᶜ :=
-  LieIdeal.ker_eq_of_isCompl isCompl_compl.symm
+theorem module_ker_eq_compl (I : LieIdeal R L) : LieModule.ker R L I = Iᶜ :=
+  LieIdeal.module_ker_eq_of_isCompl isCompl_compl.symm
     (LieIdeal.center_eq_bot_of_isCompl isCompl_compl.symm (center_eq_bot R L))
 
 /-- The complement of a simple ideal of a semisimple Lie algebra is the supremum of the other simple

@@ -122,7 +122,7 @@ theorem lieSubalgebraOfSubgroup_centralizer_integralLeafSubgroup [T2Space G]
         LieSubalgebra ℝ (LeftInvariantDerivation I G)) := by
   ext X
   rw [LieSubalgebra.mem_lieSubalgebraOfSubgroup_centralizer_integralLeafSubgroup_iff,
-    mem_toLieSubalgebra, mem_ker_iff]
+    mem_toLieSubalgebra, mem_module_ker_iff]
   simp only [mem_toLieSubalgebra]
 
 /-- The identity component of the centralizer of the integral leaf subgroup of an ideal `𝔞` is the
@@ -138,7 +138,7 @@ theorem ambientConnectedComponentOfOne_centralizer_integralLeafSubgroup [IsTopol
     lieSubalgebraOfSubgroup_centralizer_integralLeafSubgroup]
 
 /-- The integral leaf subgroup of the centralizer of an ideal is closed. -/
-theorem isClosed_integralLeafSubgroup_ker (𝔞 : LieIdeal ℝ (LeftInvariantDerivation I G)) :
+theorem isClosed_integralLeafSubgroup_module_ker (𝔞 : LieIdeal ℝ (LeftInvariantDerivation I G)) :
     IsClosed ((LieModule.ker ℝ (LeftInvariantDerivation I G) 𝔞 :
       LieSubalgebra ℝ (LeftInvariantDerivation I G)).integralLeafSubgroup (I := I) : Set G) := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
@@ -151,7 +151,7 @@ ideals `𝔞` and `𝔟`, and `𝔟` has trivial centre, then the integral leaf 
 theorem isClosed_integralLeafSubgroup_of_isCompl (h : IsCompl 𝔞 𝔟) (h𝔟 : center ℝ 𝔟 = ⊥) :
     IsClosed ((𝔞 : LieSubalgebra ℝ (LeftInvariantDerivation I G)).integralLeafSubgroup
       (I := I) : Set G) :=
-  ker_eq_of_isCompl h h𝔟 ▸ isClosed_integralLeafSubgroup_ker 𝔟
+  module_ker_eq_of_isCompl h h𝔟 ▸ isClosed_integralLeafSubgroup_module_ker 𝔟
 
 /-- **Ideals of a semisimple Lie algebra integrate to closed subgroups.** -/
 theorem isClosed_integralLeafSubgroup [IsSemisimple ℝ (LeftInvariantDerivation I G)]

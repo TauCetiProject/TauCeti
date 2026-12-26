@@ -25,6 +25,9 @@ generate `G` and `G` has finite centre.
   `ϕ i (x i)` is central in `G` for every `x` in the kernel.
 * `MonoidHom.finite_ker_noncommPiCoprod`: for injective `ϕ i` whose ranges generate `G`, the kernel
   is finite if `G` has finite centre.
+* `Subgroup.ker_noncommPiCoprod_le_center`, `Subgroup.coe_mem_center_of_mem_ker_noncommPiCoprod` and
+  `Subgroup.finite_ker_noncommPiCoprod`: the same for the product homomorphism
+  `Subgroup.noncommPiCoprod` of a family of pairwise commuting subgroups.
 -/
 
 public section
@@ -89,3 +92,30 @@ theorem finite_ker_noncommPiCoprod [Finite (Subgroup.center G)]
     fun _ _ h ↦ Subtype.ext <| funext fun i ↦ hinj i (congrArg Subtype.val (congrFun h i))
 
 end MonoidHom
+
+namespace Subgroup
+
+variable {ι G : Type*} [Fintype ι] [Group G] {H : ι → Subgroup G}
+  {hcomm : Pairwise fun i j ↦ ∀ x y : G, x ∈ H i → y ∈ H j → Commute x y}
+
+/-- The kernel of the product homomorphism of a family of pairwise commuting subgroups is
+central. -/
+theorem ker_noncommPiCoprod_le_center :
+    (noncommPiCoprod hcomm).ker ≤ center (∀ i, H i) :=
+  MonoidHom.ker_noncommPiCoprod_le_center fun i ↦ (H i).subtype_injective
+
+/-- If pairwise commuting subgroups generate `G`, then the components of every element of the kernel
+of their product homomorphism are central in `G`. -/
+theorem coe_mem_center_of_mem_ker_noncommPiCoprod (hgen : ⨆ i, H i = ⊤) {x : ∀ i, H i}
+    (hx : x ∈ (noncommPiCoprod hcomm).ker) (i : ι) : (x i : G) ∈ center G :=
+  MonoidHom.apply_mem_center_of_mem_ker_noncommPiCoprod (ϕ := fun i ↦ (H i).subtype)
+    (by simpa only [range_subtype] using hgen) hx i
+
+/-- If pairwise commuting subgroups generate a group with finite centre, then the kernel of their
+product homomorphism is finite. -/
+theorem finite_ker_noncommPiCoprod [Finite (center G)] (hgen : ⨆ i, H i = ⊤) :
+    Finite (noncommPiCoprod hcomm).ker :=
+  MonoidHom.finite_ker_noncommPiCoprod (fun i ↦ (H i).subtype_injective)
+    (by simpa only [range_subtype] using hgen)
+
+end Subgroup
