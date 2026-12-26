@@ -70,8 +70,9 @@ As a function of the level, the passage time is nondecreasing and right-continuo
 * `TauCeti.Cadlag.upperSemicontinuous_firstPassage`,
   `TauCeti.Cadlag.continuousAt_firstPassage`: semicontinuity and continuity for the J1 topology.
 * `TauCeti.Cadlag.continuousAt_firstPassage_iff`: the paths at which it is J1-continuous.
-* `MeasureTheory.TendstoInDistribution.firstPassage`: convergence in law of first-passage times,
-  along a countably generated filter.
+* `TauCeti.Cadlag.continuousAt_firstPassage_iff_eq_hittingAfter_Ici`: the paths without negative
+  jumps among them are those that pass strictly above the level as soon as they reach it.
+* `MeasureTheory.TendstoInDistribution.firstPassage`: convergence in law of first-passage times.
 
 ## References
 
@@ -309,19 +310,35 @@ theorem continuousAt_firstPassage_iff :
   have hpass : firstPassage a (y c) ≤ u := firstPassage_le_of_lt_apply (sub_lt_iff_lt_add.1 hu)
   exact hpass.trans (ENNReal.coe_le_coe.2 hus)
 
+/-- At a path without negative jumps, for instance a continuous path, the first-passage time above
+`a` is J1-continuous exactly when the hitting times of `(a, ∞)` and `[a, ∞)` agree: the path exceeds
+`a` at the time it first reaches `a`, or immediately after. Both times are infinite when the path
+stays strictly below `a`. -/
+theorem continuousAt_firstPassage_iff_eq_hittingAfter_Ici
+    (hx : ∀ u : ℝ≥0, Function.leftLim x u ≤ x u) :
+    ContinuousAt (firstPassage a) x ↔
+      firstPassage a x = Function.hittingAfter (fun t ↦ x t) (Ici a) 0 := by
+  simp only [continuousAt_firstPassage_iff, runningSup_lt_iff hx]
+  have hle : (Function.hittingAfter (fun t ↦ x t) (Ici a) 0 : ℝ≥0∞) ≤ firstPassage a x :=
+    Function.hittingAfter_set_antitone _ _ Ioi_subset_Ici_self
+  refine ⟨fun h ↦ hle.antisymm' (Function.le_hittingAfter fun s _ hs ↦ ?_), fun h s hs u hu ↦ ?_⟩
+  · exact not_lt.1 fun hlt ↦ (h s hlt s le_rfl).not_ge hs
+  · exact not_le.1 (Function.notMem_of_lt_hittingAfter (A := Ici a) zero_le
+      ((ENNReal.coe_le_coe.2 hu).trans_lt (hs.trans_eq h)))
+
 end TauCeti.Cadlag
 
 namespace MeasureTheory
 
 open TauCeti
 
-/-- If random càdlàg paths converge in law for the J1 topology along a countably generated filter,
-their first-passage times above `a` converge in law, provided that almost surely the limit stays
-strictly below `a`, in the sense of its running supremum, at every time before its passage. -/
+/-- If random càdlàg paths converge in law for the J1 topology, their first-passage times above `a`
+converge in law, provided that almost surely the limit stays strictly below `a`, in the sense of its
+running supremum, at every time before its passage. -/
 theorem TendstoInDistribution.firstPassage {ι Ω' : Type*} {Ω : ι → Type*}
     {m : ∀ i, MeasurableSpace (Ω i)} {μ : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)]
     {m' : MeasurableSpace Ω'} {μ' : Measure Ω'} [IsProbabilityMeasure μ']
-    {l : Filter ι} [l.IsCountablyGenerated] {X : ∀ i, Ω i → Cadlag ℝ} {Z : Ω' → Cadlag ℝ}
+    {l : Filter ι} {X : ∀ i, Ω i → Cadlag ℝ} {Z : Ω' → Cadlag ℝ}
     (h : TendstoInDistribution X l Z μ μ') {a : ℝ}
     (hZ : ∀ᵐ ω ∂μ', ∀ s : ℝ≥0, (s : ℝ≥0∞) < (Z ω).firstPassage a → (Z ω).runningSup s < a) :
     TendstoInDistribution (fun i ω ↦ (X i ω).firstPassage a) l (fun ω ↦ (Z ω).firstPassage a)

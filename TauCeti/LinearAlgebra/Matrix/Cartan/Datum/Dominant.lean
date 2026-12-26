@@ -20,6 +20,9 @@ linearly independent and have a dual family up to a common positive factor.
 
 * `TauCeti.CartanDatum.exists_forall_coweight_eq_ite`: for finitely many simple coroots there are
   `n > 0` and weights `λᵢ` with `⟨λᵢ, hⱼ⟩ = n δᵢⱼ`.
+* `TauCeti.CartanDatum.exists_mem_dominantWeights_coweight`: for finitely many simple coroots, every
+  set `S` of nodes and every `N` there is a dominant weight `λ` with `⟨λ, hⱼ⟩ = 0` for `j ∈ S` and
+  `⟨λ, hⱼ⟩ ≥ N` for `j ∉ S`.
 * `TauCeti.CartanDatum.exists_forall_le_coweight`: for every `N` there is a weight `λ` with
   `⟨λ, hᵢ⟩ ≥ N` for all `i`.
 * `TauCeti.CartanDatum.exists_mem_dominantWeights_le_coweight`: for every `i` and `N` there is a
@@ -45,30 +48,40 @@ theorem exists_forall_coweight_eq_ite [Finite ι] [DecidableEq ι] :
   rw [coweight_zsmul, h, Int.natAbs_of_nonneg (mul_self_nonneg a)]
   split_ifs <;> simp
 
+/-- For finitely many simple coroots, every set `S` of nodes and every bound `N` admit a dominant
+weight with `⟨λ, hⱼ⟩ = 0` for `j ∈ S` and `⟨λ, hⱼ⟩ ≥ N` for `j ∉ S`. -/
+theorem exists_mem_dominantWeights_coweight [Finite ι] (S : Set ι) (N : ℕ) :
+    ∃ lam ∈ D.dominantWeights,
+      (∀ j ∈ S, D.coweight lam j = 0) ∧ ∀ j ∉ S, (N : ℤ) ≤ D.coweight lam j := by
+  classical
+  cases nonempty_fintype ι
+  obtain ⟨n, hn, lam, hlam⟩ := D.exists_forall_coweight_eq_ite
+  have h (j : ι) : D.coweight (N • ∑ i with i ∉ S, lam i) j = if j ∈ S then 0 else (N * n : ℤ) := by
+    have hsum : D.coweight (∑ i with i ∉ S, lam i) j = if j ∈ S then 0 else (n : ℤ) := by
+      simp only [D.coweight_def] at hlam
+      simp [D.coweight_def, map_sum, LinearMap.sum_apply, hlam, ite_not]
+    rw [coweight_nsmul, hsum, nsmul_eq_mul, mul_ite, mul_zero]
+  refine ⟨N • ∑ i with i ∉ S, lam i, D.mem_dominantWeights.2 (D.isDominant_iff.2 fun j => ?_),
+    fun j hj => by rw [h, ite_eq_left hj], fun j hj => ?_⟩
+  · rw [h]
+    split_ifs
+    exacts [le_rfl, by positivity]
+  · rw [h, ite_eq_right hj]
+    exact_mod_cast Nat.le_mul_of_pos_right N hn
+
 /-- **There are arbitrarily large dominant weights**: if there are finitely many simple coroots,
 then for every `N` some weight `λ` has `⟨λ, hᵢ⟩ ≥ N` for all `i`. -/
 theorem exists_forall_le_coweight [Finite ι] (N : ℕ) :
     ∃ lam : X, ∀ i, (N : ℤ) ≤ D.coweight lam i := by
-  classical
-  cases nonempty_fintype ι
-  obtain ⟨n, hn, lam, hlam⟩ := D.exists_forall_coweight_eq_ite
-  refine ⟨N • ∑ i, lam i, fun j => ?_⟩
-  have h : D.coweight (∑ i, lam i) j = n := by
-    simp only [D.coweight_def] at hlam
-    simp [D.coweight_def, map_sum, LinearMap.sum_apply, hlam]
-  rw [coweight_nsmul, h, nsmul_eq_mul]
-  exact_mod_cast Nat.le_mul_of_pos_right N hn
+  obtain ⟨lam, -, -, h⟩ := D.exists_mem_dominantWeights_coweight ∅ N
+  exact ⟨lam, fun i => h i (Set.notMem_empty i)⟩
 
 /-- For finitely many simple coroots, every `i` and every bound `N` admit a dominant weight with
 `⟨λ, hᵢ⟩ ≥ N` that vanishes on the other simple coroots. -/
 theorem exists_mem_dominantWeights_le_coweight [Finite ι] (i : ι) (N : ℕ) :
     ∃ lam ∈ D.dominantWeights, (N : ℤ) ≤ D.coweight lam i ∧ ∀ j ≠ i, D.coweight lam j = 0 := by
-  classical
-  obtain ⟨n, hn, lam, hlam⟩ := D.exists_forall_coweight_eq_ite
-  have hdom : D.IsDominant (lam i) := D.isDominant_iff.2 fun j => by rw [hlam]; split_ifs <;> simp
-  refine ⟨N • lam i, D.mem_dominantWeights.2 (hdom.nsmul N), ?_, fun j hj => ?_⟩
-  · rw [coweight_nsmul, hlam, ite_eq_left rfl, nsmul_eq_mul]
-    exact_mod_cast Nat.le_mul_of_pos_right N hn
-  · rw [coweight_nsmul, hlam, ite_eq_right hj.symm, smul_zero]
+  obtain ⟨lam, hdom, hzero, hle⟩ := D.exists_mem_dominantWeights_coweight {i}ᶜ N
+  exact ⟨lam, hdom, hle i (Set.notMem_compl_iff.2 rfl),
+    fun j hj => hzero j (Set.mem_compl_singleton_iff.2 hj)⟩
 
 end TauCeti.CartanDatum
