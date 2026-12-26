@@ -17,6 +17,7 @@ import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.LinearAlgebra.Dual.Basis
 import TauCeti.LinearAlgebra.LinearIndependent.Lemmas
+import TauCeti.LinearAlgebra.Span.Unitriangular
 
 /-!
 # Reduced powers in the dual of the Milnor Hopf algebra
@@ -310,8 +311,9 @@ theorem ofConv_prod_reducedPower_admissibleExponent {l : List ℕ} (hl : IsAdmis
     rw [List.map_cons, List.prod_cons, ofConv_reducedPower_mul_admissibleExponent_cons hl le_rfl,
       ite_eq_left rfl, ih (isAdmissibleSequence_cons.1 hl).2.2]
 
-/-- **Milnor's pairing is triangular**: the product `P^i₁ ⋯ P^iₖ` vanishes on the monomial of any
-admissible sequence which is smaller than `i₁, …, iₖ` in the lexicographic order. -/
+/-- **Milnor's pairing is triangular**: for a sequence `i₁, …, iₖ` of positive integers, the product
+`P^i₁ ⋯ P^iₖ` vanishes on the monomial of any admissible sequence which is smaller than
+`i₁, …, iₖ` in the lexicographic order. -/
 theorem ofConv_prod_reducedPower_eq_zero_of_lt {l l' : List ℕ} (hl : IsAdmissibleSequence p l)
     (hl' : 0 ∉ l') (h : l < l') :
     (l'.map (reducedPower R p)).prod.ofConv
@@ -423,16 +425,23 @@ private theorem toConv_coord_mem_span (hp : 1 < p) (c : ℕ →₀ ℕ) :
   have hp₀ : p ≠ 0 := by lia
   obtain ⟨⟨l, hl⟩, rfl⟩ := (admissibleExponentEquiv hp₀).surjective c
   rw [admissibleExponentEquiv_apply]
-  -- The admissible sequences of the same degree form a finite set, so we may argue by induction,
-  -- starting from the largest one.
+  -- The admissible sequences of the same degree form a finite set. In the reversed order, each
+  -- product is the functional dual to its own monomial plus a combination of the earlier ones.
   let S : Set (List ℕ) := {l' | IsAdmissibleSequence p l' ∧ l'.sum = l.sum}
   have hS : S.Finite := .of_injOn (t := {c | c.weight (fun s ↦ p ^ (s + 1) - 1) ≤
       (p - 1) * l.sum}) (fun l' h ↦ by
         simp [Set.mem_ofPred_eq, h.1.weight_pow_sub_one_admissibleExponent, h.2])
     (admissibleExponent_injOn.mono fun _ h ↦ h.1) (finite_setOf_weight_le hp _)
-  refine (hS.wellFoundedOn (r := (· > ·))).induction (x := l)
-    (P := fun l ↦ WithConv.toConv ((monomialBasis R p).coord (admissibleExponent p l)) ∈ _)
-    ⟨hl, rfl⟩ fun m hm ih ↦ ?_
+  have : Finite S := hS
+  have hspan := TauCeti.Submodule.span_image_eq_span_image_of_sub_mem_span_image_apply_lt (R := R)
+    (OrderDual.toDual : S ≃ Sᵒᵈ) (s := Set.univ)
+    (x := fun m ↦ WithConv.toConv ((monomialBasis R p).coord (admissibleExponent p (m : List ℕ))))
+    (z := fun m ↦ ((m : List ℕ).map (reducedPower R p)).prod)
+    (fun ⟨m, hm⟩ _ ↦ ?_) fun _ _ _ _ ↦ Set.mem_univ _
+  · refine Submodule.span_mono ?_ (hspan.ge (Submodule.subset_span
+      ⟨⟨l, hl, rfl⟩, Set.mem_univ _, rfl⟩))
+    rintro _ ⟨m, -, rfl⟩
+    exact ⟨⟨m, m.property.1⟩, rfl⟩
   have hsum := (monomialBasis R p).sum_dual_apply_smul_coord_of_forall_notMem
     (m.map (reducedPower R p)).prod.ofConv (s := hS.toFinset.image (admissibleExponent p))
     fun c hc ↦ ?_
@@ -440,16 +449,16 @@ private theorem toConv_coord_mem_span (hp : 1 < p) (c : ℕ →₀ ℕ) :
     rw [sum_image fun a ha b hb ↦ admissibleExponent_injOn (hS.mem_toFinset.1 ha).1
       (hS.mem_toFinset.1 hb).1, ← add_sum_erase _ _ (hS.mem_toFinset.2 hm),
       ofConv_prod_reducedPower_admissibleExponent hm.1, one_smul] at hsum
-    rw [eq_sub_of_add_eq hsum, WithConv.toConv_sub, WithConv.toConv_ofConv, WithConv.toConv_sum]
-    refine Submodule.sub_mem _ (Submodule.subset_span ⟨⟨m, hm.1⟩, rfl⟩)
-      (Submodule.sum_mem _ fun a ha ↦ ?_)
+    rw [← WithConv.toConv_ofConv (m.map (reducedPower R p)).prod, ← hsum, WithConv.toConv_add,
+      add_sub_cancel_left, WithConv.toConv_sum]
+    refine Submodule.sum_mem _ fun a ha ↦ ?_
     rw [mem_erase, hS.mem_toFinset] at ha
     rw [WithConv.toConv_smul]
     rcases lt_or_gt_of_ne ha.1 with h | h
     · rw [ofConv_prod_reducedPower_eq_zero_of_lt ha.2.1 (isAdmissibleSequence_iff.1 hm.1).2 h,
         zero_smul]
       exact Submodule.zero_mem _
-    · exact Submodule.smul_mem _ _ (ih a ha.2 h)
+    · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨a, ha.2⟩, h, rfl⟩)
   · obtain ⟨⟨m', hm'⟩, rfl⟩ := (admissibleExponentEquiv hp₀).surjective c
     rw [admissibleExponentEquiv_apply] at hc ⊢
     rw [monomialBasis_apply]
@@ -458,7 +467,7 @@ private theorem toConv_coord_mem_span (hp : 1 < p) (c : ℕ →₀ ℕ) :
     refine mem_image_of_mem _ (hS.mem_toFinset.2 ⟨hm', ?_⟩)
     rw [Nat.eq_of_mul_eq_mul_left (by lia) h, hm.2]
 
-/-- The reduced powers belong to the graded dual. -/
+/-- For `p ≠ 1`, the reduced powers belong to the graded dual. -/
 theorem reducedPower_mem_iSup_dualAnnihilatorSubalgebra (hp : p ≠ 1) (i : ℕ) :
     reducedPower R p i ∈
       ⨆ N, ((chainHopfIdeal R p N).toIdeal.restrictScalars R).dualAnnihilatorSubalgebra := by
@@ -469,10 +478,11 @@ theorem reducedPower_mem_iSup_dualAnnihilatorSubalgebra (hp : p ≠ 1) (i : ℕ)
   simp [Finsupp.weight_single] at hc
 
 variable (R p) in
-/-- **The admissible products of reduced powers span the graded dual** of the Milnor Hopf algebra,
-the union of the finite subalgebras dual to its quotients by the ideals `chainHopfIdeal R p N`. By
-`TauCeti.MilnorHopfAlgebra.mem_iSup_dualAnnihilatorSubalgebra_chainHopfIdeal_iff` it consists of the
-functionals which vanish on all monomials of large degree. -/
+/-- **The admissible products of reduced powers span the graded dual** of the Milnor Hopf algebra
+for `p ≠ 1`. The graded dual is the union of the finite subalgebras dual to the quotients by the
+ideals `chainHopfIdeal R p N`. For `p ≠ 1` it consists of the functionals which vanish on all
+monomials of large degree, by
+`TauCeti.MilnorHopfAlgebra.mem_iSup_dualAnnihilatorSubalgebra_chainHopfIdeal_iff`. -/
 theorem span_prod_reducedPower (hp : p ≠ 1) :
     Submodule.span R (Set.range fun l : {l // IsAdmissibleSequence p l} ↦
       ((l : List ℕ).map (reducedPower R p)).prod) =
