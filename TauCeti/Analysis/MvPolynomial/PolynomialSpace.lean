@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Measure.OpenPos
 public import TauCeti.RingTheory.MvPolynomial.Evaluation.BoundedDegree
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import TauCeti.Algebra.MvPolynomial.AffineMap
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Analysis.MvPolynomial.Jacobian
 
@@ -32,7 +33,8 @@ also when the coordinate type is empty.
 
 Evaluating a real multilinear map on the diagonal gives a polynomial function of degree at most
 the number of its arguments (`MultilinearMap.apply_const_mem_polynomialsDegLE`); this covers
-affine functions, of degree at most one (`AffineMap.coe_mem_polynomialsDegLE`), finite products
+affine functions, which are exactly the polynomial functions of degree at most one
+(`AffineMap.coe_mem_polynomialsDegLE`, `TauCeti.mem_polynomialsDegLE_one_iff`), finite products
 of linear inner-product forms (`TauCeti.prod_inner_mem_polynomialsDegLE`), and
 every partial sum of a real formal multilinear series belongs to `polynomialsDegLE ι (N - 1)`
 (`FormalMultilinearSeries.partialSum_mem_polynomialsDegLE`). Polynomial functions of bounded degree
@@ -225,6 +227,16 @@ theorem _root_.AffineMap.coe_mem_polynomialsDegLE [Finite ι]
   refine add_mem ?_ (const_mem_polynomialsDegLE ι 1 _)
   simpa using (MultilinearMap.ofSubsingleton (RingHom.id ℝ) (EuclideanSpace ℝ ι) ℝ (0 : Fin 1)
     f.linear).apply_const_mem_polynomialsDegLE
+
+/-- Polynomial functions of degree at most one are exactly the affine functions. -/
+theorem mem_polynomialsDegLE_one_iff {ι : Type*} [Finite ι] {f : EuclideanSpace ℝ ι → ℝ} :
+    f ∈ polynomialsDegLE ι 1 ↔ ∃ g : EuclideanSpace ℝ ι →ᵃ[ℝ] ℝ, ⇑g = f := by
+  classical
+  refine ⟨fun hf ↦ ?_, fun ⟨g, hg⟩ ↦ hg ▸ g.coe_mem_polynomialsDegLE⟩
+  let := Fintype.ofFinite ι
+  obtain ⟨p, hp, rfl⟩ := (mem_polynomialsDegLE_iff ι).1 hf
+  obtain ⟨ℓ, rfl⟩ := AffineMap.exists_toMvPolynomial_eq_of_totalDegree_le_one hp
+  exact ⟨ℓ.comp (WithLp.linearEquiv 2 ℝ (ι → ℝ)).toLinearMap.toAffineMap, by ext; simp⟩
 
 /-- Every partial sum `p.partialSum N` of a real formal multilinear series on Euclidean space is a
 polynomial function of degree at most `N - 1`. -/
