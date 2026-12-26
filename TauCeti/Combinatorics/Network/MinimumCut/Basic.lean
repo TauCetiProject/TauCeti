@@ -537,13 +537,12 @@ private theorem submodular_cost : IsSubmodular cost := by
   intro S T
   by_cases hS : 4 ∈ S <;> by_cases hT : 4 ∈ T <;> simp [cost, hS, hT]
 
-private theorem minimum_cost_iff {A B S : Finset (Fin 6)}
-    (hAB : Disjoint A B) (hA : 4 ∉ A) :
+private theorem minimum_cost_iff {A B S : Finset (Fin 6)} (hA : 4 ∉ A) :
     IsMinimum cost A B S ↔ IsAdmissible A B S ∧ 4 ∉ S := by
   constructor
   · intro hS
     refine ⟨hS.admissible, ?_⟩
-    have := hS.le (isAdmissible_self hAB)
+    have := hS.le (isAdmissible_self (hS.admissible.disjoint.mono_left hS.admissible.subset))
     simpa [cost, hA] using this
   · rintro ⟨hS, h4⟩
     refine isMinimum_iff.mpr ⟨hS, fun T _ ↦ ?_⟩
@@ -552,7 +551,7 @@ private theorem minimum_cost_iff {A B S : Finset (Fin 6)}
 private theorem smallest_cost {A B : Finset (Fin 6)}
     (hAB : Disjoint A B) (hA : 4 ∉ A) : smallest submodular_cost hAB = A := by
   apply (smallest_eq_iff submodular_cost hAB).mpr
-  exact ⟨(minimum_cost_iff hAB hA).mpr ⟨isAdmissible_self hAB, hA⟩,
+  exact ⟨(minimum_cost_iff hA).mpr ⟨isAdmissible_self hAB, hA⟩,
     fun S hS ↦ hS.admissible.subset⟩
 
 private theorem largest_cost {A B : Finset (Fin 6)}
@@ -560,7 +559,7 @@ private theorem largest_cost {A B : Finset (Fin 6)}
     largest submodular_cost hAB = (B ∪ {4})ᶜ := by
   apply (largest_eq_iff submodular_cost hAB).mpr
   constructor
-  · apply (minimum_cost_iff hAB hA).mpr
+  · apply (minimum_cost_iff hA).mpr
     simp only [isAdmissible_iff, Finset.subset_iff, mem_compl, mem_union, mem_singleton]
     refine ⟨⟨fun v hv ↦ ?_, ?_⟩, by simp⟩
     · exact not_or.mpr ⟨Finset.disjoint_left.mp hAB hv, fun h ↦ hA (h ▸ hv)⟩
@@ -569,14 +568,14 @@ private theorem largest_cost {A B : Finset (Fin 6)}
       simp only [mem_compl, mem_union, mem_singleton] at hv
       exact hv (Or.inl hvB)
   · intro S hS v hv
-    have h4 := ((minimum_cost_iff hAB hA).mp hS).2
+    have h4 := ((minimum_cost_iff hA).mp hS).2
     simp only [mem_compl, mem_union, mem_singleton]
     exact not_or.mpr ⟨Finset.disjoint_left.mp hS.admissible.disjoint hv, fun h ↦ h4 (h ▸ hv)⟩
 
 -- More than one source, more than one sink, and a free vertex give two minimum cuts.
 example (S : Finset (Fin 6)) :
     IsMinimum cost {0, 1} {2, 3} S ↔ S = {0, 1} ∨ S = {0, 1, 5} := by
-  rw [minimum_cost_iff (by decide) (by decide)]
+  rw [minimum_cost_iff (by decide)]
   simp only [isAdmissible_iff, Finset.disjoint_left, Finset.subset_iff]
   constructor
   · rintro ⟨⟨hA, hB⟩, h4⟩
