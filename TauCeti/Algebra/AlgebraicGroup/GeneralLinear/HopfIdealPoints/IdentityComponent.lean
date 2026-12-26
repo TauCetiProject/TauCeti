@@ -43,10 +43,8 @@ instance isFiniteRelIndex_hopfIdealPointsSubgroup_identityComponent
         (I.identityComponent (H := FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k n)))
         k).IsFiniteRelIndex
       (hopfIdealPointsSubgroup n I k) := by
-  rw [Subgroup.isFiniteRelIndex_iff_relIndex_ne_zero,
-    ← map_pointsMulEquiv_quotientPointsSubgroup, ← map_pointsMulEquiv_quotientPointsSubgroup,
-    Subgroup.relIndex_map_map_of_injective _ _ (pointsMulEquiv n).injective]
+  rw [← map_pointsMulEquiv_quotientPointsSubgroup, ← map_pointsMulEquiv_quotientPointsSubgroup]
   exact (HopfIdeal.isFiniteRelIndex_quotientPointsSubgroup_identityComponent
-    (H := FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k n)) I).relIndex_ne_zero
+    (H := FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k n)) I).map _
 
 end TauCeti.GeneralLinear

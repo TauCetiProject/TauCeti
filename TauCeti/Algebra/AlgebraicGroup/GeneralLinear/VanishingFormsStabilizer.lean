@@ -88,6 +88,7 @@ variable {k : Type u} [Field k] {n d : ℕ}
 forms of degree `d`, an invertible matrix lies in the closed subgroup cut out by the stabilizer
 Hopf ideal of `W`, for the action of `GLₙ` by the substitution of standard vectors, exactly when
 its representation on forms of degree `d` preserves `W`. -/
+@[simp↓]
 theorem mem_hopfIdealPointsSubgroup_stabilizerHopfIdeal_map_subtype_iff
     (W : Submodule k (homogeneousSubmodule (Fin n) k d)) (g : GL (Fin n) k) :
     letI := polynomialActionComodule k n
@@ -148,17 +149,9 @@ theorem mem_quotientPointsSubgroup_vanishingFormsStabilizerHopfIdeal_iff_map_van
         (Z.vanishingFormsStabilizerHopfIdeal d) (CommAlgCat.of k k) ↔
       (Z.vanishingForms d).map (polynomialRep (Fin n) k d (pointToGeneralLinear n g)) =
         Z.vanishingForms d := by
-  let _ := polynomialActionComodule k n
-  let ι := (homogeneousSubmodule (Fin n) k d).subtype
-  -- On forms of degree `d`, the point acts by the substitution `TauCeti.polynomialRep`.
-  have hcomm : Comodule.basePointsRepresentation (H := coordinateHopfAlgebra k n)
-      (MvPolynomial (Fin n) k) g ∘ₗ ι = ι ∘ₗ polynomialRep (Fin n) k d (pointToGeneralLinear n g) :=
-    LinearMap.ext fun p ↦ by
-      simp [ι]
-  rw [vanishingFormsStabilizerHopfIdeal_def,
-    Submodule.mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff, ← Submodule.map_comp, hcomm,
-    Submodule.map_comp]
-  exact (Submodule.map_injective_of_injective (Submodule.injective_subtype _)).eq_iff
+  rw [← pointsMulEquiv_mem_hopfIdealPointsSubgroup_iff, vanishingFormsStabilizerHopfIdeal_def,
+    ← pointsMulEquiv_apply]
+  exact (Z.vanishingForms d).mem_hopfIdealPointsSubgroup_stabilizerHopfIdeal_map_subtype_iff _
 
 /-- **Rational points of the stabilizer of the equations of a projective set.** If the forms of
 degree `d` vanishing on `Z` cut out `Z`, a rational point of `GLₙ` lies in the closed subgroup cut
@@ -178,6 +171,7 @@ theorem mem_quotientPointsSubgroup_vanishingFormsStabilizerHopfIdeal_iff
 /-- **The rational points of the stabilizer of the vanishing forms.** An invertible matrix lies in
 the closed subgroup cut out by `Set.vanishingFormsStabilizerHopfIdeal` exactly when its
 representation on forms of degree `d` preserves the forms vanishing on `Z`. -/
+@[simp↓]
 theorem mem_hopfIdealPointsSubgroup_vanishingFormsStabilizerHopfIdeal_iff
     (Z : Set (ProjectiveSpectrum (homogeneousSubmodule (Fin n) k))) (d : ℕ) (g : GL (Fin n) k) :
     g ∈ hopfIdealPointsSubgroup n (Z.vanishingFormsStabilizerHopfIdeal d) k ↔
