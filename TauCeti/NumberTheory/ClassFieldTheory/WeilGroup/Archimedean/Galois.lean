@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.Galois.Complex
-public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.ArtinMap
+public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Artin.Map
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
