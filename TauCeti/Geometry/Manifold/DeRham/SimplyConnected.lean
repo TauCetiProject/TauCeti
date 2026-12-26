@@ -111,7 +111,8 @@ theorem exists_mextDeriv_eq_of_simplyConnectedSpace [SimplyConnectedSpace M] {r 
   obtain ⟨f, hf⟩ := exists_isPrimitiveOn_univ_of_simplyConnectedSpace
     (forall_exists_isPrimitiveOn hr hφ hclosed)
   -- Near each point, the global primitive differs by a constant from a local `C^r` primitive.
-  refine exists_mextDeriv_eq_of_forall_eventuallyEq_add_const (f := f) fun x ↦ ?_
+  refine ⟨RoughForm.ofFunction I f,
+    isSmoothForm_ofFunction_and_mextDeriv_eq_of_forall_eventuallyEq_add_const fun x ↦ ?_⟩
   obtain ⟨g, hg, U, hxU, hgU⟩ := exists_contMDiff_isPrimitiveOn hr hφ hclosed x
   exact ⟨g, _, hg x, hf.eventuallyEq_add_const hgU (mem_univ x) hxU, hgU.mextDeriv_eq x hxU⟩
 

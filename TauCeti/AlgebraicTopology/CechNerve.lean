@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
 public import Mathlib.AlgebraicTopology.CechNerve
 public import Mathlib.AlgebraicTopology.ExtraDegeneracy
 public import Mathlib.AlgebraicTopology.SimplicialObject.Homotopy
@@ -36,6 +37,13 @@ inserts a chosen lift of the base as a new first factor; this is Mathlib's extra
 chosen separately over each morphism. For the map from the disjoint union of a family of open sets
 and `T` a topological simplex, it shows that the rows of the Čech--singular double complex resolve
 the singular chains subordinate to the family.
+
+In degree `0` the Čech nerve of `f` is `f.left` (`CategoryTheory.Arrow.cechNerveZeroIso`), and the
+two faces from degree `1` to degree `0` are the self-pullback of its projection to `f.right`
+(`CategoryTheory.Arrow.isPullback_cechNerve_δ`). For a functor `F` to a preadditive category, the
+projection to `F f.right` vanishes on the last differential of the alternating face map complex of
+`F` on the Čech nerve
+(`CategoryTheory.Arrow.alternatingFaceMapComplex_cechNerve_d_comp_map_base`).
 
 ## Main definitions
 
@@ -159,6 +167,71 @@ namespace CategoryTheory.Arrow
 
 variable {C : Type u} [Category.{v} C] (f : Arrow C)
   [∀ n : ℕ, HasWidePullback f.right (fun _ : Fin (n + 1) ↦ f.left) fun _ ↦ f.hom]
+
+/-- The `j`-th factor of the `i`-th face of the Čech nerve is the factor `i.succAbove j`. -/
+@[reassoc (attr := simp)]
+theorem cechNerve_δ_comp_π {n : ℕ} (i : Fin (n + 2)) (j : Fin (n + 1)) :
+    f.cechNerve.δ i ≫ WidePullback.π (fun _ ↦ f.hom) j =
+      WidePullback.π (fun _ ↦ f.hom) (i.succAbove j) :=
+  WidePullback.lift_π _ _ _ _ _
+
+/-- The faces of the Čech nerve lie over `f.right`. -/
+@[reassoc (attr := simp)]
+theorem cechNerve_δ_comp_base {n : ℕ} (i : Fin (n + 2)) :
+    f.cechNerve.δ i ≫ WidePullback.base (fun _ : Fin (n + 1) ↦ f.hom) =
+      WidePullback.base (fun _ : Fin (n + 2) ↦ f.hom) :=
+  WidePullback.lift_base _ _ _ _
+
+/-- The Čech nerve of `f` is `f.left` in degree `0`, by the projection to the only factor. -/
+@[expose, simps]
+noncomputable def cechNerveZeroIso : f.cechNerve _⦋0⦌ ≅ f.left where
+  hom := WidePullback.π (fun _ : Fin 1 ↦ f.hom) 0
+  inv := WidePullback.lift f.hom (fun _ ↦ 𝟙 f.left) (by simp)
+  hom_inv_id := WidePullback.hom_ext _ _ _ (Fin.forall_fin_one.2 (by simp)) (by simp)
+  inv_hom_id := by simp
+
+/-- The projections of the Čech nerve of an epimorphism to its base are epimorphisms. -/
+instance epi_cechNerve_base [Epi f.hom] (n : ℕ) :
+    Epi (WidePullback.base (fun _ : Fin (n + 1) ↦ f.hom)) :=
+  epi_of_epi_fac (WidePullback.lift_base (fun _ : Fin (n + 1) ↦ f.hom) f.hom
+    (fun _ ↦ 𝟙 f.left) (by simp))
+
+/-- The Čech nerve in degree `1` is the self-pullback of the Čech nerve in degree `0` over
+`f.right`, with the two face maps as projections. -/
+theorem isPullback_cechNerve_δ :
+    IsPullback (f.cechNerve.δ (n := 0) 0) (f.cechNerve.δ (n := 0) 1)
+      (WidePullback.base fun _ : Fin 1 ↦ f.hom) (WidePullback.base fun _ : Fin 1 ↦ f.hom) := by
+  refine ⟨⟨by simp⟩,
+    ⟨PullbackCone.IsLimit.mk _
+      (fun s ↦ WidePullback.lift (s.fst ≫ WidePullback.base fun _ : Fin 1 ↦ f.hom)
+        ![s.snd ≫ WidePullback.π (fun _ : Fin 1 ↦ f.hom) 0,
+          s.fst ≫ WidePullback.π (fun _ : Fin 1 ↦ f.hom) 0]
+        (Fin.forall_fin_two.2 (by simp [s.condition])))
+      (fun s ↦ ?_) (fun s ↦ ?_) fun s m h₀ h₁ ↦ ?_⟩⟩
+  · refine WidePullback.hom_ext _ _ _ (Fin.forall_fin_one.2 ?_) ?_
+    · simp
+    · simp
+  · refine WidePullback.hom_ext _ _ _ (Fin.forall_fin_one.2 ?_) ?_
+    · simp
+    · simp [s.condition]
+  · refine WidePullback.hom_ext _ _ _ (Fin.forall_fin_two.2 ⟨?_, ?_⟩) ?_
+    · simp [← h₁]
+    · simp [← h₀]
+    · simp [← h₀]
+
+/-- For any functor `F` to a preadditive category, the composite of the last differential of the
+complex `F (Xₙ)` on the Čech nerve `X` of `f` with the projection to `F f.right` vanishes. -/
+@[reassoc]
+theorem alternatingFaceMapComplex_cechNerve_d_comp_map_base {D : Type*} [Category* D]
+    [Preadditive D] [HasZeroObject D] (F : C ⥤ D) :
+    ((AlgebraicTopology.alternatingFaceMapComplex D).obj (f.cechNerve ⋙ F)).d 1 0 ≫
+      F.map (WidePullback.base fun _ : Fin 1 ↦ f.hom) = 0 := by
+  let X := ((SimplicialObject.Augmented.whiskering C D).obj F).obj f.augmentedCechNerve
+  have hX : X.hom.app (op ⦋0⦌) = F.map (WidePullback.base fun _ : Fin 1 ↦ f.hom) :=
+    Category.comp_id _
+  rw [← hX, ← AlgebraicTopology.AlternatingFaceMapComplex.ε_app_f_zero]
+  exact (ChainComplex.toSingle₀Equiv _ _
+    (AlgebraicTopology.AlternatingFaceMapComplex.ε.app X)).property
 
 /-- The morphisms from `T` into the Čech nerve of `f`, augmented over the morphisms
 `T ⟶ f.right` which lift along `f.hom`. The augmentation composes with the projection

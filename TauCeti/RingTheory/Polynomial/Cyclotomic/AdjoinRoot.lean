@@ -30,6 +30,9 @@ the identity `1 - z = 2` reads `0 = 0`.
 * `Polynomial.root_adjoinRoot_cyclotomic_pow_eq_one`,
   `Polynomial.root_adjoinRoot_cyclotomic_pow_mul_eq_one`: the root of `Φ_n` in `R[X]/(Φ_n)` is an
   `n`-th root of unity, hence an `n k`-th root of unity.
+* `Polynomial.X_pow_modByMonic_cyclotomic`: the remainder of `X ^ d` modulo `Φ_n` depends only on
+  `d` modulo `n`.
+* `Polynomial.isUnit_root_adjoinRoot_cyclotomic`: the root of `Φ_n` in `R[X]/(Φ_n)` is a unit.
 * `Polynomial.subsingleton_adjoinRoot_cyclotomic_zero`: `R[X]/(Φ_0)` is the zero ring.
 * `Polynomial.root_adjoinRoot_cyclotomic_one`: the root of `Φ_1 = X - 1` in `R[X]/(Φ_1)` is `1`.
 * `Polynomial.lift_adjoinRoot_cyclotomic_injective`: realizing `ℤ[X]/(Φ_n)` at a root of `Φ_n` in
@@ -66,10 +69,27 @@ theorem root_adjoinRoot_cyclotomic_pow_mul_eq_one (k : ℕ) :
     AdjoinRoot.root (cyclotomic n R) ^ (n * k) = 1 := by
   rw [pow_mul, root_adjoinRoot_cyclotomic_pow_eq_one, one_pow]
 
+/-- The remainder of `X ^ d` modulo `Φ_n` depends only on `d` modulo `n`. -/
+theorem X_pow_modByMonic_cyclotomic (R : Type*) [Ring R] (n d : ℕ) :
+    X ^ d %ₘ cyclotomic n R = X ^ (d % n) %ₘ cyclotomic n R := by
+  have h : (X ^ d : ℤ[X]) %ₘ cyclotomic n ℤ = X ^ (d % n) %ₘ cyclotomic n ℤ := by
+    refine modByMonic_eq_of_dvd_sub (cyclotomic.monic n ℤ) (AdjoinRoot.mk_eq_mk.1 ?_)
+    rw [map_pow, map_pow, AdjoinRoot.mk_X]
+    exact pow_eq_pow_mod d (root_adjoinRoot_cyclotomic_pow_eq_one ℤ n)
+  simpa [map_modByMonic _ (cyclotomic.monic n ℤ)] using congrArg (map (Int.castRingHom R)) h
+
 variable (R) in
 /-- `R[X]/(Φ_0)` is the zero ring, since `Φ_0 = 1`. -/
 theorem subsingleton_adjoinRoot_cyclotomic_zero : Subsingleton (AdjoinRoot (cyclotomic 0 R)) :=
   subsingleton_of_zero_eq_one (by simpa using (AdjoinRoot.mk_self (f := cyclotomic 0 R)).symm)
+
+variable (R n) in
+/-- The root of `Φ_n` in `R[X]/(Φ_n)` is a unit. For `n = 0` this holds as the ring is zero. -/
+theorem isUnit_root_adjoinRoot_cyclotomic : IsUnit (AdjoinRoot.root (cyclotomic n R)) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · have := subsingleton_adjoinRoot_cyclotomic_zero R
+    exact isUnit_of_subsingleton _
+  · exact .of_pow_eq_one (root_adjoinRoot_cyclotomic_pow_eq_one R n) hn
 
 variable (R) in
 /-- The root of `Φ_1 = X - 1` in `R[X]/(Φ_1)` is `1`. -/

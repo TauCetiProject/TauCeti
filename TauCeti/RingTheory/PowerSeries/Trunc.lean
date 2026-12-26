@@ -81,6 +81,10 @@ This file collects facts used to compare power series to a finite order `m`:
   through the truncation of `f` below `n`.
 * `PowerSeries.coeff_eq_of_eq_trunc_add_X_pow_mul`: coefficient formula for a truncation-plus-tail
   decomposition `f = trunc N f + X ^ N * (C g₀ + u)`.
+* `PowerSeries.sum_coeff_mul_eq_zero_of_forall_X_pow`: a functional
+  `F ↦ ∑ₚ coeff p.2 (F * q p.1) * h p` vanishes if it vanishes on the powers of `X`.
+* `PowerSeries.eq_zero_of_forall_sum_coeff_X_pow_mul_ite_eq_zero`: if moreover `q` is supported at
+  one index, with constant term not a zero divisor, then the corresponding `h p` vanish.
 * `PowerSeries.exists_mul_toPowerSeries_shift`: shifting the starting index of a generating series
   preserves polynomiality after right multiplication by a fixed polynomial.
 -/
@@ -228,6 +232,58 @@ theorem coeff_coe_mul_eq_sum (p : Polynomial R) (g : R⟦X⟧) {N : ℕ} (hN : p
   rw [← Polynomial.eval₂_C_X_eq_coe, Polynomial.eval₂_eq_sum_range' _ hN, Finset.sum_mul,
     map_sum]
   simp [mul_assoc, coeff_C_mul]
+
+section Relations
+
+variable {κ : Type*} {S : Finset (κ × ℕ)} {h : κ × ℕ → R}
+
+/-- A linear functional `F ↦ ∑ p ∈ S, coeff p.2 (F * q p.1) * h p` on power series that vanishes on
+the powers of the variable vanishes. -/
+theorem sum_coeff_mul_eq_zero_of_forall_X_pow {q : κ → R⟦X⟧}
+    (hq : ∀ n : ℕ, ∑ p ∈ S, coeff p.2 (X ^ n * q p.1) * h p = 0) (F : R⟦X⟧) :
+    ∑ p ∈ S, coeff p.2 (F * q p.1) * h p = 0 := by
+  let N := S.sup Prod.snd + 1
+  have hF (p) (hp : p ∈ S) : coeff p.2 (F * q p.1) =
+      ∑ n ∈ Finset.range N, coeff n F * coeff p.2 (X ^ n * q p.1) := by
+    rw [coeff_mul_eq_of_coeff_eq (I := (trunc N F : R⟦X⟧)) p.2 fun k hk ↦ by
+        rw [Polynomial.coeff_coe, coeff_trunc, ite_eq_left]
+        exact Nat.lt_succ_of_le (hk.trans (Finset.le_sup (f := Prod.snd) hp)),
+      coeff_coe_mul_eq_sum _ _ (natDegree_trunc_lt F _)]
+    exact Finset.sum_congr rfl fun n hn ↦ by
+      rw [coeff_trunc, ite_eq_left (Finset.mem_range.1 hn)]
+  rw [Finset.sum_congr rfl fun p hp ↦ by rw [hF p hp, Finset.sum_mul], Finset.sum_comm]
+  exact Finset.sum_eq_zero fun n _ ↦ by simp_rw [mul_assoc, ← Finset.mul_sum, hq n, mul_zero]
+
+/-- If the functional `F ↦ ∑ p ∈ S, coeff p.2 (F * q p.1) * h p` vanishes on the powers of the
+variable, for a family `q` that is `g` at one index `j` and zero elsewhere, and the constant term of
+`g` is not a zero divisor, then the coefficients `h (j, k)` vanish. -/
+theorem eq_zero_of_forall_sum_coeff_X_pow_mul_ite_eq_zero [DecidableEq κ] {j : κ} {g : R⟦X⟧}
+    (hg : constantCoeff g ∈ nonZeroDivisors R)
+    (hq : ∀ n : ℕ, ∑ p ∈ S, coeff p.2 (X ^ n * if p.1 = j then g else 0) * h p = 0)
+    {k : ℕ} (hk : (j, k) ∈ S) : h (j, k) = 0 := by
+  classical
+  by_contra hne
+  -- The relation for `X ^ l`, with `l` maximal such that `h (j, l) ≠ 0`, reads
+  -- `constantCoeff g * h (j, l) = 0`.
+  obtain ⟨⟨i, l⟩, hp, hmax⟩ :=
+    Finset.exists_max_image {p ∈ S | p.1 = j ∧ h p ≠ 0} Prod.snd ⟨(j, k), by simp [hk, hne]⟩
+  simp only [Finset.mem_filter] at hp hmax
+  obtain ⟨hpS, rfl, hpne⟩ := hp
+  have := hq l
+  rw [Finset.sum_eq_single (i, l)] at this
+  · exact hpne (hg.1 _
+      (by simpa [coeff_X_pow_mul'] using this))
+  · rintro ⟨i', m⟩ hm hne'
+    by_cases hi : i' = i
+    · subst hi
+      by_cases hh : h (i', m) = 0
+      · simp [hh]
+      · have hml : m < l := lt_of_le_of_ne (hmax (i', m) ⟨hm, rfl, hh⟩) fun h ↦ hne' (by rw [h])
+        simp [coeff_X_pow_mul', hml.not_ge]
+    · simp [hi]
+  · exact fun h ↦ absurd hpS h
+
+end Relations
 
 /-- The constant coefficient of an integer power of a unit `u` of `R⟦X⟧` is the same power of
 the constant coefficient of `u`, as a unit of `R`. -/
