@@ -28,7 +28,9 @@ and Tauberian theorems.
 
 ## Main results
 
-* `TauCeti.isRegularlyVarying_log`: the logarithm is slowly varying.
+* `TauCeti.isRegularlyVarying_log`: the logarithm is slowly varying;
+  `TauCeti.isRegularlyVarying_rpow_mul_log_rpow`: `x ^ α * log x ^ β` is regularly varying with
+  index `α`.
 * `TauCeti.isRegularlyVarying_rpow`, `TauCeti.isRegularlyVarying_const`,
   `TauCeti.IsRegularlyVarying.congr`, `TauCeti.IsRegularlyVarying.const_mul`,
   `TauCeti.IsRegularlyVarying.mul`, `TauCeti.IsRegularlyVarying.rpow`,
@@ -39,7 +41,11 @@ and Tauberian theorems.
   regularly varying function is regularly varying with the same index;
   `TauCeti.IsRegularlyVarying.unique`: the index is unique.
 * `TauCeti.IsRegularlyVarying.eventually_le_pow_mul`: for `1 ≤ b` and `b ^ ρ < r`, eventually
-  `U (x bᵏ) ≤ rᵏ U x` for every `k`.
+  `U (x bᵏ) ≤ rᵏ U x` for every `k`; `TauCeti.IsRegularlyVarying.eventually_comp_mul_le` turns this
+  into a power bound for `U (x v)`, uniform in `v ≥ 0`, when `U` is monotone on `[0, ∞)` and
+  dominated by a regularly varying function.
+* `TauCeti.IsRegularlyVarying.nonneg_of_monotoneOn`: a nondecreasing regularly varying function has
+  nonnegative index.
 * `TauCeti.exists_rpow_of_tendsto_div`: if `U` is measurable and eventually positive and the
   ratios `U (t x) / U t` converge for every `x > 0`, the limit is a power `x ^ ρ`
   (Bingham–Goldie–Teugels, Theorem 1.4.1; Resnick, Proposition 2.3(i)).
@@ -48,7 +54,9 @@ and Tauberian theorems.
   is uniform for `u` in every compact interval (Bingham–Goldie–Teugels, Theorem 1.2.1).
 * `TauCeti.IsRegularlyVarying.tendstoUniformlyOn`: for measurable regularly varying `U`, the
   convergence `U (t x) / U t → x ^ ρ` is uniform for `x` in every interval `[a, b]` with `0 < a`
-  (Bingham–Goldie–Teugels, Theorem 1.5.2; Resnick, Proposition 2.4).
+  (Bingham–Goldie–Teugels, Theorem 1.5.2; Resnick, Proposition 2.4). In particular
+  `U (t x) ≤ C U t` for all large `t` and all such `x`
+  (`TauCeti.IsRegularlyVarying.exists_pos_eventually_forall_mem_Icc_le_mul`).
 
 ## Implementation notes
 
@@ -166,6 +174,13 @@ theorem IsRegularlyVarying.rpow {ρ : ℝ} {U : ℝ → ℝ} (h : IsRegularlyVar
     filter_upwards [h.eventually_pos, eventually_comp_mul h.eventually_pos hx] with t ht htx
     exact Real.div_rpow htx.le ht.le s
 
+/-- The function `x ^ α * log x ^ β` is regularly varying with index `α`, for all real `α`
+and `β`. -/
+theorem isRegularlyVarying_rpow_mul_log_rpow (α β : ℝ) :
+    IsRegularlyVarying α fun x ↦ x ^ α * Real.log x ^ β := by
+  simpa only [zero_mul, add_zero] using
+    (isRegularlyVarying_rpow α).mul (isRegularlyVarying_log.rpow β)
+
 /-- The reciprocal of a function regularly varying with index `ρ` is regularly varying with
 index `-ρ`. -/
 theorem IsRegularlyVarying.inv {ρ : ℝ} {U : ℝ → ℝ} (h : IsRegularlyVarying ρ U) :
@@ -211,6 +226,51 @@ theorem IsRegularlyVarying.eventually_le_pow_mul {ρ : ℝ} {U : ℝ → ℝ}
       _ ≤ r * U (x * b ^ k) := ((div_lt_iff₀ hk.1).1 hk.2).le
       _ ≤ r * (r ^ k * U x) := mul_le_mul_of_nonneg_left ih hr0
       _ = r ^ (k + 1) * U x := by ring
+
+/-- **Power domination of a monotone function by a regularly varying one.** Let `G` be regularly
+varying with index `ρ`, not necessarily measurable, and let `U` be nondecreasing on `[0, ∞)` with
+`U ≤ M G` near `∞` for some `M ≥ 0`. For every nonnegative `σ > ρ`, eventually
+`U (x v) ≤ M (1 + (2 v) ^ σ) G x` for all `v ≥ 0` at once. -/
+theorem IsRegularlyVarying.eventually_comp_mul_le {ρ σ M : ℝ} {U G : ℝ → ℝ}
+    (hG : IsRegularlyVarying ρ G) (hU : MonotoneOn U (Ici 0)) (hM : 0 ≤ M)
+    (hUG : ∀ᶠ x in atTop, U x ≤ M * G x) (hσ : 0 ≤ σ) (hρσ : ρ < σ) :
+    ∀ᶠ x in atTop, ∀ v ≥ 0, U (x * v) ≤ M * (1 + (2 * v) ^ σ) * G x := by
+  have h2 : (2 : ℝ) ^ ρ < 2 ^ σ := Real.rpow_lt_rpow_of_exponent_lt one_lt_two hρσ
+  obtain ⟨x₀, hx₀⟩ := eventually_atTop.1 hUG
+  filter_upwards [hG.eventually_le_pow_mul one_le_two h2, eventually_ge_atTop x₀,
+    eventually_ge_atTop 0, hG.eventually_pos] with x hx hxx₀ hx0 hGx v hv
+  have hMG : 0 ≤ M * G x := mul_nonneg hM hGx.le
+  have hpow : 0 ≤ (2 * v) ^ σ := by positivity
+  rcases le_total v 1 with hv1 | hv1
+  · calc U (x * v) ≤ U x := hU (mul_nonneg hx0 hv) hx0 (mul_le_of_le_one_right hx0 hv1)
+      _ ≤ M * G x := hx₀ x hxx₀
+      _ ≤ M * (1 + (2 * v) ^ σ) * G x := by linarith [mul_nonneg hMG hpow]
+  -- For `v ≥ 1`, compare with the dyadic point `2 ^ j ∈ [v, 2 v]`.
+  obtain ⟨n, hn, hn'⟩ := exists_nat_pow_near hv1 one_lt_two
+  have hj : (1 : ℝ) ≤ 2 ^ (n + 1) := one_le_pow₀ one_le_two
+  calc U (x * v) ≤ U (x * 2 ^ (n + 1)) :=
+        hU (mul_nonneg hx0 hv) (mul_nonneg hx0 (zero_le_one.trans hj))
+          (mul_le_mul_of_nonneg_left hn'.le hx0)
+    _ ≤ M * G (x * 2 ^ (n + 1)) := hx₀ _ (hxx₀.trans (le_mul_of_one_le_right hx0 hj))
+    _ ≤ M * ((2 ^ σ) ^ (n + 1) * G x) := mul_le_mul_of_nonneg_left (hx.2 _) hM
+    _ = M * G x * (2 ^ (n + 1)) ^ σ := by rw [Real.rpow_pow_comm zero_le_two]; ring
+    _ ≤ M * G x * (2 * v) ^ σ := by
+      gcongr
+      rw [pow_succ']
+      exact mul_le_mul_of_nonneg_left hn zero_le_two
+    _ ≤ M * (1 + (2 * v) ^ σ) * G x := by linarith
+
+/-- The index of a regularly varying function that is nondecreasing near `∞` is nonnegative. -/
+theorem IsRegularlyVarying.nonneg_of_monotoneOn {ρ x₀ : ℝ} {U : ℝ → ℝ}
+    (h : IsRegularlyVarying ρ U) (hU : MonotoneOn U (Ici x₀)) : 0 ≤ ρ := by
+  have h1 : (2 : ℝ) ^ (0 : ℝ) ≤ 2 ^ ρ := by
+    rw [Real.rpow_zero]
+    refine ge_of_tendsto (h.tendsto_div 2 two_pos) ?_
+    filter_upwards [h.eventually_pos, eventually_ge_atTop x₀, eventually_ge_atTop 0]
+      with t ht htx ht0
+    have hle : t ≤ t * 2 := le_mul_of_one_le_right ht0 one_le_two
+    exact (one_le_div ht).2 (hU htx (htx.trans hle) hle)
+  exact (Real.rpow_le_rpow_left_iff one_lt_two).1 h1
 
 /-- The index of a regularly varying function is unique. -/
 theorem IsRegularlyVarying.unique {ρ σ : ℝ} {U : ℝ → ℝ} (hρ : IsRegularlyVarying ρ U)
@@ -387,5 +447,21 @@ theorem IsRegularlyVarying.tendstoUniformlyOn {ρ : ℝ} {U : ℝ → ℝ} (hU :
     _ < 2 * η * (|M| + 1) := by gcongr
     _ ≤ 2 * (ε / (2 * (|M| + 1))) * (|M| + 1) := by gcongr; exact min_le_right _ _
     _ = ε := by field_simp
+
+/-- A measurable regularly varying function is comparable to itself on bounded ratios: for
+`0 < a` there is `C > 0` such that eventually `U (t x) ≤ C U t` for all `x ∈ [a, b]`. -/
+theorem IsRegularlyVarying.exists_pos_eventually_forall_mem_Icc_le_mul {ρ : ℝ} {U : ℝ → ℝ}
+    (h : IsRegularlyVarying ρ U) (hU : Measurable U) {a b : ℝ} (ha : 0 < a) :
+    ∃ C > 0, ∀ᶠ t in atTop, ∀ x ∈ Icc a b, U (t * x) ≤ C * U t := by
+  obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn
+    (continuousOn_id.rpow_const fun x hx ↦ Or.inl (ha.trans_le hx.1).ne' : ContinuousOn
+      (fun x : ℝ ↦ x ^ ρ) (Icc a b))
+  refine ⟨|M| + 1, by positivity, ?_⟩
+  filter_upwards [Metric.tendstoUniformlyOn_iff.1 (h.tendstoUniformlyOn hU (b := b) ha) 1 one_pos,
+    h.eventually_pos] with t ht hUt x hx
+  have h1 := (abs_lt.1 (Real.dist_eq _ _ ▸ ht x hx)).1
+  have h2 : x ^ ρ ≤ |M| := (le_abs_self _).trans ((hM x hx).trans (le_abs_self M))
+  rw [← div_le_iff₀ hUt]
+  linarith
 
 end TauCeti
