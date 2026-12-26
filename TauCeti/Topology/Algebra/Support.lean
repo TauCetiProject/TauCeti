@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Algebra.Support
 public import Mathlib.Topology.ContinuousMap.CocompactMap
+public import Mathlib.Topology.Maps.Proper.Basic
 public import Mathlib.Topology.MetricSpace.ProperSpace
 import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 import Mathlib.Topology.Algebra.Group.Pointwise
@@ -66,6 +67,8 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
 * `HasCompactSupport.comp_cocompactMap`: the pullback of a compactly supported function along a
   cocompact map is compactly supported, with multiplicative version
   `HasCompactMulSupport.comp_cocompactMap`.
+* `HasCompactSupport.comp_isProperMap`: the composite of a compactly supported function and a proper
+  map is compactly supported, with multiplicative version `HasCompactMulSupport.comp_isProperMap`.
 * `HasCompactSupport.comp_prodMk_right` and `HasCompactSupport.comp_prodMk_left`: the slices
   `y ↦ f (x, y)` and `x ↦ f (x, y)` of a compactly supported function on a product are compactly
   supported, with multiplicative versions `HasCompactMulSupport.comp_prodMk_right` and
@@ -307,6 +310,16 @@ theorem HasCompactMulSupport.comp_cocompactMap {X Y M : Type*} [TopologicalSpace
     HasCompactMulSupport (g ∘ f) :=
   (f.isCompact_preimage_of_isClosed hg (isClosed_mulTSupport g)).of_isClosed_subset
     (isClosed_mulTSupport _) (mulTSupport_comp_subset_preimage g (map_continuous f))
+
+/-- The composite of a function with compact multiplicative support and a proper map has compact
+multiplicative support. -/
+@[to_additive /-- The composite of a compactly supported function and a proper map is compactly
+supported. -/]
+theorem HasCompactMulSupport.comp_isProperMap {X Y M : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [One M] {f : Y → M} (hf : HasCompactMulSupport f) {g : X → Y}
+    (hg : IsProperMap g) : HasCompactMulSupport (f ∘ g) :=
+  (hg.isCompact_preimage hf).of_isClosed_subset (isClosed_mulTSupport _)
+    (mulTSupport_comp_subset_preimage f hg.continuous)
 
 /-- A slice `y ↦ f (x, y)` of a function with compact multiplicative support on a product has
 compact multiplicative support. -/
