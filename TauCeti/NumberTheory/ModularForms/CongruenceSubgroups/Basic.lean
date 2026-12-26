@@ -739,8 +739,8 @@ theorem Gamma0Map_toHomUnits_negOne :
   Units.ext (by simp)
 
 /-- **`±Γ₁(N) = Γ₀(N)` when every unit of `ℤ/N` is `±1`.** Then the lower-right entry of
-`γ ∈ Γ₀(N)` is `±1` modulo `N`, so `γ` or `-γ` lies in `Γ₁(N)`. This includes `N = 0` and the positive levels with
-`N ∣ 4` or `N ∣ 6`. -/
+`γ ∈ Γ₀(N)` is `±1` modulo `N`, so `γ` or `-γ` lies in `Γ₁(N)`. This includes `N = 0` and
+positive levels with `N ∣ 4` or `N ∣ 6`. -/
 theorem adjoinNegOne_Gamma1_eq_Gamma0 {N : ℕ} (h : ∀ u : (ZMod N)ˣ, u = 1 ∨ u = -1) :
     (Gamma1 N).adjoinNegOne = Gamma0 N := by
   refine le_antisymm ?_ fun γ hγ ↦ ?_
