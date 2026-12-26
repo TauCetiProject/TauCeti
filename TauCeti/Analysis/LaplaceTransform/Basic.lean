@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.MeasureTheory.Integral.Exp.Complex
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # The one-sided Laplace transform
@@ -280,8 +281,7 @@ theorem HasLaplace.const_smul {R E : Type*} [NormedRing R] [NormedAddCommGroup E
     {f : ℝ → E} {s : ℂ} {z : E} {μ : Measure ℝ}
     (hf : HasLaplace f s z μ) (c : R) :
     HasLaplace (c • f) s (c • z) μ := by
-  have : SMulCommClass ℝ R E := ⟨fun r c x ↦
-    (map_real_smul (DistribSMul.toAddMonoidHom E c) (continuous_const_smul c) r x).symm⟩
+  have := (ContinuousConstSMul.smulCommClass_real R E).symm
   refine ⟨?_, ?_⟩
   · simpa only [Pi.smul_def, Pi.smul_apply, smul_comm _ c] using hf.1.smul c
   · simpa only [Pi.smul_apply, smul_comm _ c, ← hf.2] using hf.1.integral_smul c
