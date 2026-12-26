@@ -63,14 +63,14 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E]
 include hD hX in
 /-- **The theta value along the line of the translated plane datum.** In the setting of
 `exists_lineTerm_planeDatum_eq_lineFiniteFactor_smul`, let `ν` be trivial on the principal
-ideles, let `a = ν⁻¹ υ_1^r` have weight `γ₁` on the ideles with trivial finite part, let `c` be
-any character and `γ₂` any weight, and let `f_k = ω_{a,c}(1, k) f` be the translate of the plane
-datum `f` of `v` and `y` by a point `k` of `G(t′)` whose finite part lies in the standard compact
-subgroup. Let `k₀ = α_W conj(ϖ_P)⁻¹`, with `ϖ_P` extended by `1` off `P`. There is `γ` with
-`‖γ‖² = 1 / #(𝒪_P / ϖ_P)` such that the theta value of `f_k` along the line, at `g`, `h` and the
-adele `(α, x k₀)` with `x` a finite idele, is `c₁ c₂ γ λ_fin(x)` times the theta kernel at
-`(g, h)` of the local datum of `λ^ℝ₊(α) ω_∞(1, k_∞) v` and the standard row datum of `y`. If `P`
-is nonempty, the theta value of `f_k` along the line vanishes at every adele `(α, 0)`. -/
+ideles, let `a = ν⁻¹ υ_1^r`, which has weight `r - e` on the ideles with trivial finite part for `e`
+the weight of `ν`, let `c` be any character and `γ₂` any weight, and let `f_k = ω_{a,c}(1, k) f` be
+the translate of the plane datum `f` of `v` and `y` by a point `k` of `G(t′)` whose finite part
+lies in the standard compact subgroup. Let `k₀ = α_W conj(ϖ_P)⁻¹`, with `ϖ_P` extended by `1` off
+`P`. There is `γ` with `‖γ‖² = 1 / #(𝒪_P / ϖ_P)` such that the theta value of `f_k` along the line,
+at `g`, `h` and the adele `(α, x k₀)` with `x` a finite idele, is `c₁ c₂ γ λ_fin(x)` times the theta
+kernel at `(g, h)` of the local datum of `λ^ℝ₊(α) ω_∞(1, k_∞) v` and the standard row datum of `y`.
+If `P` is nonempty, the theta value of `f_k` along the line vanishes at every adele `(α, 0)`. -/
 theorem exists_lineValue_pairWeilRep_planeDatum_eq [DecidableEq (InfinitePlace E)]
     {e : InfinitePlace E → ℤ}
     {ψ : (v : P) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
@@ -78,12 +78,7 @@ theorem exists_lineValue_pairWeilRep_planeDatum_eq [DecidableEq (InfinitePlace E
     (hψ : ∀ v, ψ v ≠ 1) (hS : ∀ v ∈ P, v.conjPlace ∉ P)
     (hprin : ∀ x : normOneIdeles (maximalRealSubfield E) E,
       x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1)
-    (r : ℕ) (c : normOneAutomorphicCharacters E) {γ₁ : InfinitePlace E → ℤ}
-    (ha : ∀ u : normOneIdeles (maximalRealSubfield E) E,
-      IdeleGroup.toFiniteIdele (𝓞 E) E u.val = 1 →
-        (((circleNormOneAutomorphicCharacter ν hprin)⁻¹ *
-          normOneAutomorphicRestriction W.υ ^ r).val u : ℂ) = Φ.normOneWeightCharacter γ₁ u)
-    (γ₂ : InfinitePlace E → ℤ)
+    (r : ℕ) (c : normOneAutomorphicCharacters E) (γ₂ : InfinitePlace E → ℤ)
     {ϖP : (∀ v : (P : Set (HeightOneSpectrum (𝓞 E))), v.val.adicCompletion E)ˣ}
     (hϖP : ∀ v, Valued.v (ϖP.val v) = WithZero.exp (-1)) (σX : b ⊕ m ≃ n)
     (hT₁ : (D.homSource T').IsMixedLaw W ((D.homSource T').slice W μ θ θ₁))
@@ -116,7 +111,8 @@ theorem exists_lineValue_pairWeilRep_planeDatum_eq [DecidableEq (InfinitePlace E
                   (semilocalIntegerCharacter P.finite_toSet ν)
                   (hν.isLocallyConstant_semilocalIntegerCharacter hS) σX y)
                 (D.realLineTerm X W h₄ h₇ hD hX hT₁ hT₁0 hT₂ hT₂0 (scalar Unit α)
-                  (realPairWeil Φ s' t' γ₁ γ₂ (1, adelicUnitaryGroup.infinitePart E t' k) v)))
+                  (realPairWeil Φ s' t' (fun w ↦ (r : ℤ) - e w) γ₂
+                    (1, adelicUnitaryGroup.infinitePart E t' k) v)))
               (g, h) * lineFiniteFactor P ν x) ∧
       (P.Nonempty → ∀ (y : Matrix b n (piIntegers E (P : Set (HeightOneSpectrum (𝓞 E)))))
         (v : Fock.FockSpace
@@ -135,12 +131,12 @@ theorem exists_lineValue_pairWeilRep_planeDatum_eq [DecidableEq (InfinitePlace E
     h₄ h₇ hν hψ hS hϖP σX hT₁ hT₁0 hT₂ hT₂0 hc₁ hc₂
   refine ⟨γ, hγ, fun y v k hk g h α x ↦ ?_, fun hP y v k hk g h α ↦ ?_⟩
   · rw [lineValue_def, W.pairWeilRep_one_planeDatum_of_finitePart_mem hD σ h₄ h₇ hν hS hprin r c
-      ha γ₂ y hk v]
+      γ₂ y hk v]
     dsimp only
     rw [h_val, pairTheta_smul]
     ring
   · rw [lineValue_def, W.pairWeilRep_one_planeDatum_of_finitePart_mem hD σ h₄ h₇ hν hS hprin r c
-      ha γ₂ y hk v]
+      γ₂ y hk v]
     dsimp only
     rw [map_zero, h_zero hP, pairTheta_zero]
 
