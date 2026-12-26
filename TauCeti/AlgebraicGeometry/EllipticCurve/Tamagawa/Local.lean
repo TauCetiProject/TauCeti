@@ -21,8 +21,11 @@ algorithm.
 
 When `F` is Henselian with respect to `v` with finite residue field (for instance a completion `K_v`
 of a global field), the index is the local Tamagawa number `c_v`. Over other fields it is only the
-index over `F` itself, which can be smaller than `c_v`: for Cremona's curve 121d1 over `ℚ` with the
-`11`-adic valuation, `E(ℚ)` is trivial, so the index is `1`, while `c₁₁ = 2`. This is why
+index over `F` itself, which can be smaller than `c_v`. If `F` is Henselian with infinite perfect
+residue field, this can happen at nonsplit multiplicative reduction of even type `I₂ₘ`, where the
+index can be `1` (see `WeierstrassCurve.Affine.index_nonsingularReduction_eq_tateLocalIndex`) while
+`c_v = 2`. If `F` is not Henselian, it happens for Cremona's curve 121d1 over `ℚ` with the `11`-adic
+valuation: `E(ℚ)` is trivial, so the index is `1`, while `c₁₁ = 2`. This is why
 `WeierstrassCurve.tamagawaNumberAt` applies it to the completed field.
 
 The definition uses `WeierstrassCurve.minimal` and
