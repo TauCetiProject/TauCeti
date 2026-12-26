@@ -26,8 +26,6 @@ on `H^p_dR(M)` and let `c ∈ H^p_dR(M)`. This file studies the self-dual parts
   (`TauCeti.deRhamCohomology.exists_selfDualPart_mextDerivₗ_eq_iff`): it is `Δβ` for a self-dual
   `β`, and `Δβ = 2 (d d* β)⁺`. Hence `ψ = φ + da` has self-dual part `η`. The form `ψ` is unique
   (`TauCeti.deRhamCohomology.eq_of_mk_eq_of_selfDualPart_eq`).
-* **The case `b⁺ = 1`.** Every closed self-dual form is then a multiple of any given nonzero one
-  (`TauCeti.deRhamCohomology.exists_eq_smul_of_finrank_selfDualClasses_eq_one`).
 * **A lower bound for the self-dual energy.** Since `∫_M |ψ|² vol = 2 ∫_M |ψ⁺|² vol - Q(c, c)`, the
   Cauchy–Schwarz inequality gives, for every closed `p`-form `ζ`,
   `Q(c, [ζ])² ≤ (2 ∫_M |ψ⁺|² vol - Q(c, c)) ∫_M |ζ|² vol`
@@ -75,39 +73,6 @@ theorem eq_of_mk_eq_of_selfDualPart_eq {φ ψ : closedForms I M k} (h : mk I k �
   Subtype.ext <| sub_eq_zero.1 <| SmoothForm.eq_zero_of_selfDualPart_eq_zero o
     ((mk_eq_mk_iff I k φ ψ).1 h) (by simp [compactlySupportedForms_eq_top])
     (by rw [map_sub, h', sub_self])
-
-/-- **Closed self-dual forms when `b⁺ = 1`.** On a closed oriented Riemannian manifold, if the
-classes of the closed self-dual middle-degree forms span a line, then every closed self-dual form is
-a multiple of any given nonzero one. -/
-theorem exists_eq_smul_of_finrank_selfDualClasses_eq_one
-    (hb : Module.finrank ℝ (selfDualClasses o) = 1) {γ₀ γ : closedForms I M k}
-    (hγ₀ : γ₀.val ∈ SmoothForm.selfDualForms o) (hne : γ₀ ≠ 0)
-    (hγ : γ.val ∈ SmoothForm.selfDualForms o) : ∃ c : ℝ, γ = c • γ₀ := by
-  -- An exact self-dual form vanishes, so the class of `γ₀` is nonzero and spans the line.
-  have hv : (⟨mk I k γ₀, mem_selfDualClasses.2 ⟨γ₀, hγ₀, rfl⟩⟩ : selfDualClasses o) ≠ 0 :=
-    Subtype.coe_ne_coe.1 fun h ↦ hne <| Subtype.ext <|
-      SmoothForm.eq_zero_of_mem_exactForms_of_mem_selfDualForms o ((mk_eq_zero_iff I k γ₀).1 h)
-        (by simp [compactlySupportedForms_eq_top]) hγ₀
-  obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' _ hv).1 hb
-    ⟨mk I k γ, mem_selfDualClasses.2 ⟨γ, hγ, rfl⟩⟩
-  -- The difference `γ - c • γ₀` is exact and self-dual, so it vanishes too.
-  have hmk : mk I k γ = mk I k (c • γ₀) := by simpa using (congrArg Subtype.val hc).symm
-  exact ⟨c, Subtype.ext <| sub_eq_zero.1 <|
-    SmoothForm.eq_zero_of_mem_exactForms_of_mem_selfDualForms o ((mk_eq_mk_iff I k _ _).1 hmk)
-      (by simp [compactlySupportedForms_eq_top]) (sub_mem hγ (Submodule.smul_mem _ c hγ₀))⟩
-
-/-- **The intersection form with a closed self-dual form is the `L²` pairing with the self-dual
-part**: `Q([ψ], [γ]) = ∫_M ⟨ψ⁺, γ⟩ vol` for closed `ψ` and closed self-dual `γ`. -/
-theorem intersectionForm_mk_eq_integralTopForm_inner_selfDualPart (ψ : closedForms I M k)
-    {γ : closedForms I M k} (hγ : γ.val ∈ SmoothForm.selfDualForms o) :
-    intersectionForm o (mk I k ψ) (mk I k γ) =
-      integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
-        ((SmoothForm.selfDualPart o ψ.val).val x) (γ.val.val x) • riemannianVolumeForm o x) := by
-  have hγ' := SmoothForm.coe_mem_selfDualForms_iff.2 hγ
-  simp only [SmoothForm.coe_selfDualPart,
-    RoughForm.alternatingFormInner_selfDualPart_of_mem_selfDualForms o _ hγ']
-  rw [intersectionForm_mk, RoughForm.inner_smul_riemannianVolumeForm_eq_wedge_of_mem_selfDualForms
-    o _ hγ']
 
 /-- **The Cauchy–Schwarz bound for the self-dual energy of a closed form.** On a closed oriented
 Riemannian manifold, closed middle-degree forms `ψ` and `ζ` satisfy
