@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.Perturbation
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension.HalfSpace
 
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import Mathlib.Topology.MetricSpace.Thickening
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension.HalfSpace
 import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Edgewise.Approximation
 import TauCeti.Geometry.Manifold.SmoothTriangulation.Edgewise
 
