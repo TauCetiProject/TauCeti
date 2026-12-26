@@ -187,47 +187,49 @@ theorem InfinitePlaceCoefficientUnbounded.map {K L : Type*} [Field K] [Field L]
 
 /-- A finite-place deficiency witness records an actual form, its native rational cuspidal
 expansion, a component, and the unbounded coefficient sequence. -/
-structure FiniteDeficiencyWitness {K : Type*} [Field K] [NumberField K] {n : ℕ}
-    (rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ) (iota : K →+* ℂ)
+structure FiniteDeficiencyWitness {K : Type*} [Field K] [NumberField K]
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (rho : SL(2, ℤ) →* Matrix ι ι ℂ) (iota : K →+* ℂ)
     (v : FinitePlace K) where
   /-- The integral weight of the witness. -/
   weight : ℤ
   /-- The vector-valued modular form exhibiting the deficiency. -/
-  form : ℍ → Fin n → ℂ
+  form : ℍ → ι → ℂ
   isForm : IsVectorValuedForm rho weight form
   /-- The period used by the cuspidal expansion. -/
   period : ℕ
   /-- The coefficients of the cuspidal expansion. -/
-  coeff : Fin n → PowerSeries K
+  coeff : ι → PowerSeries K
   expansion : HasCuspidalExpansionOver iota form period coeff
   /-- The component whose coefficients are unbounded. -/
-  component : Fin n
+  component : ι
   unbounded : FinitePlaceCoefficientUnbounded v (coeff component)
 
 /-- An infinite-place deficiency witness uses the usual infinite-place modulus and the exact
 weight threshold `(k - 1) / 2 + epsilon`. -/
-structure InfiniteDeficiencyWitness {K : Type*} [Field K] {n : ℕ}
-    (rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ) (iota : K →+* ℂ)
+structure InfiniteDeficiencyWitness {K : Type*} [Field K] {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (rho : SL(2, ℤ) →* Matrix ι ι ℂ) (iota : K →+* ℂ)
     (v : InfinitePlace K) where
   /-- The integral weight of the witness. -/
   weight : ℤ
   /-- The vector-valued modular form exhibiting the deficiency. -/
-  form : ℍ → Fin n → ℂ
+  form : ℍ → ι → ℂ
   isForm : IsVectorValuedForm rho weight form
   /-- The period used by the cuspidal expansion. -/
   period : ℕ
   /-- The coefficients of the cuspidal expansion. -/
-  coeff : Fin n → PowerSeries K
+  coeff : ι → PowerSeries K
   expansion : HasCuspidalExpansionOver iota form period coeff
   /-- The component whose coefficients are unbounded. -/
-  component : Fin n
+  component : ι
   /-- The positive margin above the critical growth exponent. -/
   epsilon : ℝ
   unbounded : InfinitePlaceCoefficientUnbounded v weight epsilon (coeff component)
 
 /-- Changing to a positive multiple of the period preserves a finite deficiency witness. -/
-def FiniteDeficiencyWitness.natMulPeriod {K : Type*} [Field K] [NumberField K] {n : ℕ}
-    {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {iota : K →+* ℂ}
+def FiniteDeficiencyWitness.natMulPeriod {K : Type*} [Field K] [NumberField K]
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {rho : SL(2, ℤ) →* Matrix ι ι ℂ} {iota : K →+* ℂ}
     {v : FinitePlace K} (w : FiniteDeficiencyWitness rho iota v)
     (r : ℕ) (hr : 0 < r) : FiniteDeficiencyWitness rho iota v where
   weight := w.weight
@@ -241,8 +243,8 @@ def FiniteDeficiencyWitness.natMulPeriod {K : Type*} [Field K] [NumberField K] {
 
 section FiniteNatMulPeriod
 
-variable {K : Type*} [Field K] [NumberField K] {n : ℕ}
-  {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {iota : K →+* ℂ} {v : FinitePlace K}
+variable {K : Type*} [Field K] [NumberField K] {ι : Type*} [Fintype ι] [DecidableEq ι]
+  {rho : SL(2, ℤ) →* Matrix ι ι ℂ} {iota : K →+* ℂ} {v : FinitePlace K}
   (w : FiniteDeficiencyWitness rho iota v) {r : ℕ} (hr : 0 < r)
 
 @[simp]
@@ -269,8 +271,9 @@ end FiniteNatMulPeriod
 
 /-- Changing to a positive multiple of the period preserves an infinite deficiency witness,
 with the same usual infinite-place modulus and the same epsilon. -/
-def InfiniteDeficiencyWitness.natMulPeriod {K : Type*} [Field K] {n : ℕ}
-    {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {iota : K →+* ℂ}
+def InfiniteDeficiencyWitness.natMulPeriod {K : Type*} [Field K]
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {rho : SL(2, ℤ) →* Matrix ι ι ℂ} {iota : K →+* ℂ}
     {v : InfinitePlace K} (w : InfiniteDeficiencyWitness rho iota v)
     (r : ℕ) (hr : 0 < r) : InfiniteDeficiencyWitness rho iota v where
   weight := w.weight
@@ -285,8 +288,8 @@ def InfiniteDeficiencyWitness.natMulPeriod {K : Type*} [Field K] {n : ℕ}
 
 section InfiniteNatMulPeriod
 
-variable {K : Type*} [Field K] {n : ℕ}
-  {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {iota : K →+* ℂ} {v : InfinitePlace K}
+variable {K : Type*} [Field K] {ι : Type*} [Fintype ι] [DecidableEq ι]
+  {rho : SL(2, ℤ) →* Matrix ι ι ℂ} {iota : K →+* ℂ} {v : InfinitePlace K}
   (w : InfiniteDeficiencyWitness rho iota v) {r : ℕ} (hr : 0 < r)
 
 @[simp]
@@ -316,8 +319,9 @@ theorem InfiniteDeficiencyWitness.natMulPeriod_epsilon :
 end InfiniteNatMulPeriod
 
 /-- A nonzero `K`-scalar multiple of a finite deficiency witness is again a witness. -/
-def FiniteDeficiencyWitness.smul {K : Type*} [Field K] [NumberField K] {n : ℕ}
-    {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {iota : K →+* ℂ}
+def FiniteDeficiencyWitness.smul {K : Type*} [Field K] [NumberField K]
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {rho : SL(2, ℤ) →* Matrix ι ι ℂ} {iota : K →+* ℂ}
     {v : FinitePlace K} (w : FiniteDeficiencyWitness rho iota v)
     (c : K) (hc : c ≠ 0) : FiniteDeficiencyWitness rho iota v where
   weight := w.weight
@@ -331,8 +335,8 @@ def FiniteDeficiencyWitness.smul {K : Type*} [Field K] [NumberField K] {n : ℕ}
 
 section FiniteSmul
 
-variable {K : Type*} [Field K] [NumberField K] {n : ℕ}
-  {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {iota : K →+* ℂ} {v : FinitePlace K}
+variable {K : Type*} [Field K] [NumberField K] {ι : Type*} [Fintype ι] [DecidableEq ι]
+  {rho : SL(2, ℤ) →* Matrix ι ι ℂ} {iota : K →+* ℂ} {v : FinitePlace K}
   (w : FiniteDeficiencyWitness rho iota v) {c : K} (hc : c ≠ 0)
 
 @[simp]
@@ -356,8 +360,8 @@ end FiniteSmul
 
 /-- A nonzero `K`-scalar multiple of an infinite deficiency witness is again a witness, with
 the same epsilon and the usual (unsquared) infinite-place modulus. -/
-def InfiniteDeficiencyWitness.smul {K : Type*} [Field K] {n : ℕ}
-    {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {iota : K →+* ℂ}
+def InfiniteDeficiencyWitness.smul {K : Type*} [Field K] {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {rho : SL(2, ℤ) →* Matrix ι ι ℂ} {iota : K →+* ℂ}
     {v : InfinitePlace K} (w : InfiniteDeficiencyWitness rho iota v)
     (c : K) (hc : c ≠ 0) : InfiniteDeficiencyWitness rho iota v where
   weight := w.weight
@@ -372,8 +376,8 @@ def InfiniteDeficiencyWitness.smul {K : Type*} [Field K] {n : ℕ}
 
 section InfiniteSmul
 
-variable {K : Type*} [Field K] {n : ℕ}
-  {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {iota : K →+* ℂ} {v : InfinitePlace K}
+variable {K : Type*} [Field K] {ι : Type*} [Fintype ι] [DecidableEq ι]
+  {rho : SL(2, ℤ) →* Matrix ι ι ℂ} {iota : K →+* ℂ} {v : InfinitePlace K}
   (w : InfiniteDeficiencyWitness rho iota v) {c : K} (hc : c ≠ 0)
 
 @[simp]
@@ -401,8 +405,8 @@ end InfiniteSmul
 /-- Transport an infinite deficiency witness along a field embedding to a place above the given
 one.  The weight, the period, the margin and the form are unchanged. -/
 def InfiniteDeficiencyWitness.map
-    {K L : Type*} [Field K] [Field L] {n : ℕ}
-    {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ}
+    {K L : Type*} [Field K] [Field L] {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {rho : SL(2, ℤ) →* Matrix ι ι ℂ}
     {iotaK : K →+* ℂ} {iotaL : L →+* ℂ} {v : InfinitePlace K} {w : InfinitePlace L}
     (u : InfiniteDeficiencyWitness rho iotaK v) (phi : K →+* L)
     (hcompat : iotaL.comp phi = iotaK) (hcomap : InfinitePlace.comap w phi = v) :
@@ -419,8 +423,8 @@ def InfiniteDeficiencyWitness.map
 
 section InfiniteMap
 
-variable {K L : Type*} [Field K] [Field L] {n : ℕ}
-  {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ}
+variable {K L : Type*} [Field K] [Field L] {ι : Type*} [Fintype ι] [DecidableEq ι]
+  {rho : SL(2, ℤ) →* Matrix ι ι ℂ}
   {iotaK : K →+* ℂ} {iotaL : L →+* ℂ} {v : InfinitePlace K} {w : InfinitePlace L}
   (u : InfiniteDeficiencyWitness rho iotaK v) (phi : K →+* L)
   (hcompat : iotaL.comp phi = iotaK) (hcomap : InfinitePlace.comap w phi = v)
@@ -456,8 +460,9 @@ end InfiniteMap
 power normalization comparison between the two finite places.  Its exponent is automatically
 positive by evaluating the comparison at zero. -/
 def FiniteDeficiencyWitness.mapOfPowEq
-    {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L] {n : ℕ}
-    {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ}
+    {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L]
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {rho : SL(2, ℤ) →* Matrix ι ι ℂ}
     {iotaK : K →+* ℂ} {iotaL : L →+* ℂ} {v : FinitePlace K} {w : FinitePlace L}
     (u : FiniteDeficiencyWitness rho iotaK v) (phi : K →+* L)
     (hcompat : iotaL.comp phi = iotaK) (e : ℕ)
@@ -474,8 +479,9 @@ def FiniteDeficiencyWitness.mapOfPowEq
 
 section MapOfPowEq
 
-variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L] {n : ℕ}
-  {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ}
+variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L]
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+  {rho : SL(2, ℤ) →* Matrix ι ι ℂ}
   {iotaK : K →+* ℂ} {iotaL : L →+* ℂ} {v : FinitePlace K} {w : FinitePlace L}
   (u : FiniteDeficiencyWitness rho iotaK v) (phi : K →+* L)
   (hcompat : iotaL.comp phi = iotaK) (e : ℕ) (hnorm : ∀ x, w (phi x) = (v x) ^ e)
@@ -504,24 +510,65 @@ theorem FiniteDeficiencyWitness.mapOfPowEq_component :
 end MapOfPowEq
 
 /-- Finite deficiency is exactly the existence of an actual finite witness. -/
-def IsFiniteDeficient {K : Type*} [Field K] [NumberField K] {n : ℕ}
-    (rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ) (iota : K →+* ℂ)
+def IsFiniteDeficient {K : Type*} [Field K] [NumberField K] {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (rho : SL(2, ℤ) →* Matrix ι ι ℂ) (iota : K →+* ℂ)
     (v : FinitePlace K) : Prop := Nonempty (FiniteDeficiencyWitness rho iota v)
 
 /-- Infinite deficiency is exactly the existence of an actual infinite witness. -/
-def IsInfiniteDeficient {K : Type*} [Field K] {n : ℕ}
-    (rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ) (iota : K →+* ℂ)
+def IsInfiniteDeficient {K : Type*} [Field K] {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (rho : SL(2, ℤ) →* Matrix ι ι ℂ) (iota : K →+* ℂ)
     (v : InfinitePlace K) : Prop := Nonempty (InfiniteDeficiencyWitness rho iota v)
 
-theorem isFiniteDeficient_iff {K : Type*} [Field K] [NumberField K] {n : ℕ}
-    {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {iota : K →+* ℂ}
-    {v : FinitePlace K} :
-    IsFiniteDeficient rho iota v ↔ Nonempty (FiniteDeficiencyWitness rho iota v) := Iff.rfl
+theorem isFiniteDeficient_iff {K : Type*} [Field K] [NumberField K]
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {rho : SL(2, ℤ) →* Matrix ι ι ℂ} {iota : K →+* ℂ} {v : FinitePlace K} :
+    IsFiniteDeficient rho iota v ↔ ∃ k F h a j,
+      IsVectorValuedForm rho k F ∧ HasCuspidalExpansionOver iota F h a ∧
+        FinitePlaceCoefficientUnbounded v (a j) := by
+  constructor
+  · rintro ⟨w⟩
+    exact ⟨w.weight, w.form, w.period, w.coeff, w.component,
+      w.isForm, w.expansion, w.unbounded⟩
+  · rintro ⟨k, F, h, a, j, hF, ha, hj⟩
+    exact ⟨⟨k, F, hF, h, a, ha, j, hj⟩⟩
 
-theorem isInfiniteDeficient_iff {K : Type*} [Field K] {n : ℕ}
-    {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {iota : K →+* ℂ}
-    {v : InfinitePlace K} :
-    IsInfiniteDeficient rho iota v ↔ Nonempty (InfiniteDeficiencyWitness rho iota v) := Iff.rfl
+/-- Infinite deficiency is characterized by a cuspidal form, a component, and a positive margin. -/
+theorem isInfiniteDeficient_iff {K : Type*} [Field K]
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {rho : SL(2, ℤ) →* Matrix ι ι ℂ} {iota : K →+* ℂ} {v : InfinitePlace K} :
+    IsInfiniteDeficient rho iota v ↔ ∃ k F h a j epsilon,
+      IsVectorValuedForm rho k F ∧ HasCuspidalExpansionOver iota F h a ∧
+        InfinitePlaceCoefficientUnbounded v k epsilon (a j) := by
+  constructor
+  · rintro ⟨w⟩
+    exact ⟨w.weight, w.form, w.period, w.coeff, w.component, w.epsilon,
+      w.isForm, w.expansion, w.unbounded⟩
+  · rintro ⟨k, F, h, a, j, epsilon, hF, ha, hj⟩
+    exact ⟨⟨k, F, hF, h, a, ha, j, epsilon, hj⟩⟩
+
+/-- If every rational cuspidal form is zero, no finite place is deficient. -/
+theorem not_isFiniteDeficient_of_eq_zero {K : Type*} [Field K] [NumberField K]
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {rho : SL(2, ℤ) →* Matrix ι ι ℂ} {iota : K →+* ℂ}
+    (hzero : ∀ k F, IsRationalCuspidalVectorForm rho iota k F → F = 0)
+    (v : FinitePlace K) : ¬ IsFiniteDeficient rho iota v := by
+  rw [isFiniteDeficient_iff]
+  rintro ⟨k, F, h, a, j, hF, ha, hj⟩
+  have hFzero := hzero k F (IsRationalCuspidalVectorForm.mk hF ha)
+  obtain ⟨m, -, hm⟩ := hj 0
+  simp [ha.coeff_eq_zero_of_eq_zero hFzero j m] at hm
+
+/-- If every rational cuspidal form is zero, no infinite place is deficient. -/
+theorem not_isInfiniteDeficient_of_eq_zero {K : Type*} [Field K]
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {rho : SL(2, ℤ) →* Matrix ι ι ℂ} {iota : K →+* ℂ}
+    (hzero : ∀ k F, IsRationalCuspidalVectorForm rho iota k F → F = 0)
+    (v : InfinitePlace K) : ¬ IsInfiniteDeficient rho iota v := by
+  rw [isInfiniteDeficient_iff]
+  rintro ⟨k, F, h, a, j, epsilon, hF, ha, hj⟩
+  have hFzero := hzero k F (IsRationalCuspidalVectorForm.mk hF ha)
+  obtain ⟨m, -, hm⟩ := hj.2 0
+  simp [ha.coeff_eq_zero_of_eq_zero hFzero j m] at hm
 
 end TauCeti
 

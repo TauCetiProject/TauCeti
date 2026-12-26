@@ -56,8 +56,8 @@ namespace TauCeti
 /-- `F` has a cuspidal expansion over the embedding `iota` at the positive integral period `h`.
 The native `UpperHalfPlane.qExpansion` of each component is the supplied `K`-power series read
 through `iota`, and that series has the required zero constant coefficient. -/
-structure HasCuspidalExpansionOver {K : Type*} [Field K] {n : ℕ} (iota : K →+* ℂ)
-    (F : ℍ → Fin n → ℂ) (h : ℕ) (a : Fin n → PowerSeries K) : Prop where
+structure HasCuspidalExpansionOver {K : Type*} [Field K] {ι : Type*} (iota : K →+* ℂ)
+    (F : ℍ → ι → ℂ) (h : ℕ) (a : ι → PowerSeries K) : Prop where
   /-- The period is positive. -/
   period_pos : 0 < h
   /-- Each component is periodic with period `h`. -/
@@ -72,8 +72,8 @@ structure HasCuspidalExpansionOver {K : Type*} [Field K] {n : ℕ} (iota : K →
   coeff_eq : ∀ j, qExpansion (h : ℝ) (vectorComponent F j) = (a j).map iota
 
 /-- The zero vector-valued function has the zero rational cuspidal expansion at period one. -/
-theorem hasCuspidalExpansionOver_zero {K : Type*} [Field K] {n : ℕ} (iota : K →+* ℂ) :
-    HasCuspidalExpansionOver iota (0 : ℍ → Fin n → ℂ) 1 0 where
+theorem hasCuspidalExpansionOver_zero {K : Type*} [Field K] {ι : Type*} (iota : K →+* ℂ) :
+    HasCuspidalExpansionOver iota (0 : ℍ → ι → ℂ) 1 0 where
   period_pos := one_pos
   periodic _ := fun _ ↦ rfl
   bounded j := by
@@ -89,8 +89,8 @@ theorem hasCuspidalExpansionOver_zero {K : Type*} [Field K] {n : ℕ} (iota : K 
     simp [qExpansion_zero]
 
 /-- For fixed `F` and period, rational cuspidal coefficients are unique. -/
-theorem HasCuspidalExpansionOver.coefficients_unique {K : Type*} [Field K] {n : ℕ}
-    {iota : K →+* ℂ} {F : ℍ → Fin n → ℂ} {h : ℕ} {a b : Fin n → PowerSeries K}
+theorem HasCuspidalExpansionOver.coefficients_unique {K : Type*} [Field K] {ι : Type*}
+    {iota : K →+* ℂ} {F : ℍ → ι → ℂ} {h : ℕ} {a b : ι → PowerSeries K}
     (ha : HasCuspidalExpansionOver iota F h a)
     (hb : HasCuspidalExpansionOver iota F h b) : a = b := by
   funext j
@@ -99,24 +99,32 @@ theorem HasCuspidalExpansionOver.coefficients_unique {K : Type*} [Field K] {n : 
 
 /-- Coefficientwise form of `coeff_eq`: the `m`-th native coefficient is the image of the
 `m`-th supplied coefficient. -/
-theorem HasCuspidalExpansionOver.coeff_eq_coeff {K : Type*} [Field K] {n : ℕ}
-    {iota : K →+* ℂ} {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → PowerSeries K}
-    (ha : HasCuspidalExpansionOver iota F h a) (j : Fin n) (m : ℕ) :
+theorem HasCuspidalExpansionOver.coeff_eq_coeff {K : Type*} [Field K] {ι : Type*}
+    {iota : K →+* ℂ} {F : ℍ → ι → ℂ} {h : ℕ} {a : ι → PowerSeries K}
+    (ha : HasCuspidalExpansionOver iota F h a) (j : ι) (m : ℕ) :
     (qExpansion (h : ℝ) (vectorComponent F j)).coeff m = iota ((a j).coeff m) := by
   rw [ha.coeff_eq j, PowerSeries.coeff_map]
 
+/-- Every supplied coefficient vanishes when the underlying function is zero. -/
+theorem HasCuspidalExpansionOver.coeff_eq_zero_of_eq_zero {K : Type*} [Field K]
+    {ι : Type*} {iota : K →+* ℂ} {F : ℍ → ι → ℂ} {h : ℕ}
+    {a : ι → PowerSeries K} (ha : HasCuspidalExpansionOver iota F h a)
+    (hF : F = 0) (j : ι) (m : ℕ) : (a j).coeff m = 0 := by
+  apply iota.injective
+  simpa [hF, vectorComponent_zero, qExpansion_zero] using (ha.coeff_eq_coeff j m).symm
+
 /-- The native constant coefficient of every rational cuspidal expansion is zero. -/
-theorem HasCuspidalExpansionOver.qExpansion_coeff_zero {K : Type*} [Field K] {n : ℕ}
-    {iota : K →+* ℂ} {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → PowerSeries K}
-    (ha : HasCuspidalExpansionOver iota F h a) (j : Fin n) :
+theorem HasCuspidalExpansionOver.qExpansion_coeff_zero {K : Type*} [Field K] {ι : Type*}
+    {iota : K →+* ℂ} {F : ℍ → ι → ℂ} {h : ℕ} {a : ι → PowerSeries K}
+    (ha : HasCuspidalExpansionOver iota F h a) (j : ι) :
     (qExpansion (h : ℝ) (vectorComponent F j)).coeff 0 = 0 := by
   rw [ha.coeff_eq j, PowerSeries.coeff_map, ha.coeff_zero j, map_zero]
 
 /-- Enlarging a positive integral period by `r` replaces the coefficient series by
 `PowerSeries.expand r`, which is the expansion read in `q ^ r`.  This is the period-change
 operation used below to compare two expansions at their least common multiple. -/
-theorem HasCuspidalExpansionOver.nat_mul {K : Type*} [Field K] {n : ℕ}
-    {iota : K →+* ℂ} {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → PowerSeries K}
+theorem HasCuspidalExpansionOver.nat_mul {K : Type*} [Field K] {ι : Type*}
+    {iota : K →+* ℂ} {F : ℍ → ι → ℂ} {h : ℕ} {a : ι → PowerSeries K}
     (ha : HasCuspidalExpansionOver iota F h a) {r : ℕ} (hr : 0 < r) :
     HasCuspidalExpansionOver iota F (r * h)
       (fun j ↦ PowerSeries.expand r hr.ne' (a j)) where
@@ -136,9 +144,9 @@ theorem HasCuspidalExpansionOver.nat_mul {K : Type*} [Field K] {n : ℕ}
       (ha.periodic j) (ha.analytic j), ha.coeff_eq j, PowerSeries.map_expand]
 
 /-- Two expansions at the same period add coefficientwise over `K`. -/
-theorem HasCuspidalExpansionOver.add {K : Type*} [Field K] {n : ℕ}
-    {iota : K →+* ℂ} {F G : ℍ → Fin n → ℂ} {h : ℕ}
-    {a b : Fin n → PowerSeries K} (ha : HasCuspidalExpansionOver iota F h a)
+theorem HasCuspidalExpansionOver.add {K : Type*} [Field K] {ι : Type*}
+    {iota : K →+* ℂ} {F G : ℍ → ι → ℂ} {h : ℕ}
+    {a b : ι → PowerSeries K} (ha : HasCuspidalExpansionOver iota F h a)
     (hb : HasCuspidalExpansionOver iota G h b) :
     HasCuspidalExpansionOver iota (fun tau j ↦ F tau j + G tau j) h
       (fun j ↦ a j + b j) where
@@ -155,8 +163,8 @@ theorem HasCuspidalExpansionOver.add {K : Type*} [Field K] {n : ℕ}
       qExpansion_add (ha.analytic j) (hb.analytic j), ha.coeff_eq j, hb.coeff_eq j, map_add]
 
 /-- Scalar multiplication by an element of `K` preserves a rational cuspidal expansion. -/
-theorem HasCuspidalExpansionOver.smul {K : Type*} [Field K] {n : ℕ}
-    {iota : K →+* ℂ} {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → PowerSeries K}
+theorem HasCuspidalExpansionOver.smul {K : Type*} [Field K] {ι : Type*}
+    {iota : K →+* ℂ} {F : ℍ → ι → ℂ} {h : ℕ} {a : ι → PowerSeries K}
     (ha : HasCuspidalExpansionOver iota F h a) (c : K) :
     HasCuspidalExpansionOver iota (fun tau j ↦ iota c • F tau j) h
       (fun j ↦ (PowerSeries.C c) * a j) where
@@ -175,10 +183,10 @@ theorem HasCuspidalExpansionOver.smul {K : Type*} [Field K] {n : ℕ}
 
 /-- Coefficients may be transported along a field embedding when the complex embeddings are
 compatible.  The underlying analytic function and native `q`-expansion do not change. -/
-theorem HasCuspidalExpansionOver.map {K L : Type*} [Field K] [Field L] {n : ℕ}
+theorem HasCuspidalExpansionOver.map {K L : Type*} [Field K] [Field L] {ι : Type*}
     {iotaK : K →+* ℂ} {iotaL : L →+* ℂ} (phi : K →+* L)
-    (hcompat : iotaL.comp phi = iotaK) {F : ℍ → Fin n → ℂ} {h : ℕ}
-    {a : Fin n → PowerSeries K} (ha : HasCuspidalExpansionOver iotaK F h a) :
+    (hcompat : iotaL.comp phi = iotaK) {F : ℍ → ι → ℂ} {h : ℕ}
+    {a : ι → PowerSeries K} (ha : HasCuspidalExpansionOver iotaK F h a) :
     HasCuspidalExpansionOver iotaL F h (fun j ↦ (a j).map phi) where
   period_pos := ha.period_pos
   periodic := ha.periodic
@@ -192,9 +200,9 @@ theorem HasCuspidalExpansionOver.map {K L : Type*} [Field K] [Field L] {n : ℕ}
 
 /-- Expansions with different positive integral periods add after both are moved to their least
 common multiple. -/
-theorem HasCuspidalExpansionOver.add_lcm {K : Type*} [Field K] {n : ℕ}
-    {iota : K →+* ℂ} {F G : ℍ → Fin n → ℂ} {h g : ℕ}
-    {a b : Fin n → PowerSeries K} (ha : HasCuspidalExpansionOver iota F h a)
+theorem HasCuspidalExpansionOver.add_lcm {K : Type*} [Field K] {ι : Type*}
+    {iota : K →+* ℂ} {F G : ℍ → ι → ℂ} {h g : ℕ}
+    {a b : ι → PowerSeries K} (ha : HasCuspidalExpansionOver iota F h a)
     (hb : HasCuspidalExpansionOver iota G g b) :
     HasCuspidalExpansionOver iota (fun tau j ↦ F tau j + G tau j) (Nat.lcm h g)
       (fun j ↦ PowerSeries.expand (Nat.lcm h g / h)
@@ -209,9 +217,9 @@ theorem HasCuspidalExpansionOver.add_lcm {K : Type*} [Field K] {n : ℕ}
 
 /-- A `K`-linear combination of expansions with unrelated periods is defined at their least
 common multiple.  This is the consumer-facing form of `add_lcm`. -/
-theorem HasCuspidalExpansionOver.smul_add_smul_lcm {K : Type*} [Field K] {n : ℕ}
-    {iota : K →+* ℂ} {F G : ℍ → Fin n → ℂ} {h g : ℕ}
-    {a b : Fin n → PowerSeries K} (ha : HasCuspidalExpansionOver iota F h a)
+theorem HasCuspidalExpansionOver.smul_add_smul_lcm {K : Type*} [Field K] {ι : Type*}
+    {iota : K →+* ℂ} {F G : ℍ → ι → ℂ} {h g : ℕ}
+    {a b : ι → PowerSeries K} (ha : HasCuspidalExpansionOver iota F h a)
     (hb : HasCuspidalExpansionOver iota G g b) (c d : K) :
     HasCuspidalExpansionOver iota
       (fun tau j ↦ iota c • F tau j + iota d • G tau j) (Nat.lcm h g)
@@ -225,52 +233,57 @@ theorem HasCuspidalExpansionOver.smul_add_smul_lcm {K : Type*} [Field K] {n : �
 
 /-- An actual weight-`k` vector-valued form whose native cuspidal expansion is defined over
 `K`, at some positive integral period. -/
-def IsRationalCuspidalVectorForm {K : Type*} [Field K] {n : ℕ}
-    (rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ) (iota : K →+* ℂ) (k : ℤ)
-    (F : ℍ → Fin n → ℂ) : Prop :=
+def IsRationalCuspidalVectorForm {K : Type*} [Field K] {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (rho : SL(2, ℤ) →* Matrix ι ι ℂ) (iota : K →+* ℂ) (k : ℤ)
+    (F : ℍ → ι → ℂ) : Prop :=
   IsVectorValuedForm rho k F ∧
-    ∃ (h : ℕ) (a : Fin n → PowerSeries K), HasCuspidalExpansionOver iota F h a
+    ∃ (h : ℕ) (a : ι → PowerSeries K), HasCuspidalExpansionOver iota F h a
 
 /-- Build a rational cuspidal vector-valued form from its actual modular-form carrier and one
 native cuspidal expansion. -/
-theorem IsRationalCuspidalVectorForm.mk {K : Type*} [Field K] {n : ℕ}
-    {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {iota : K →+* ℂ} {k : ℤ}
-    {F : ℍ → Fin n → ℂ} (hF : IsVectorValuedForm rho k F) {h : ℕ}
-    {a : Fin n → PowerSeries K} (ha : HasCuspidalExpansionOver iota F h a) :
+theorem IsRationalCuspidalVectorForm.mk {K : Type*} [Field K]
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {rho : SL(2, ℤ) →* Matrix ι ι ℂ} {iota : K →+* ℂ} {k : ℤ}
+    {F : ℍ → ι → ℂ} (hF : IsVectorValuedForm rho k F) {h : ℕ}
+    {a : ι → PowerSeries K} (ha : HasCuspidalExpansionOver iota F h a) :
     IsRationalCuspidalVectorForm rho iota k F :=
   ⟨hF, h, a, ha⟩
 
 /-- Defining characterization of `IsRationalCuspidalVectorForm`, so that consumers never have
 to unfold the definition. -/
-theorem isRationalCuspidalVectorForm_iff {K : Type*} [Field K] {n : ℕ}
-    {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {iota : K →+* ℂ} {k : ℤ}
-    {F : ℍ → Fin n → ℂ} :
+theorem isRationalCuspidalVectorForm_iff {K : Type*} [Field K]
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {rho : SL(2, ℤ) →* Matrix ι ι ℂ} {iota : K →+* ℂ} {k : ℤ}
+    {F : ℍ → ι → ℂ} :
     IsRationalCuspidalVectorForm rho iota k F ↔
       IsVectorValuedForm rho k F ∧
-        ∃ (h : ℕ) (a : Fin n → PowerSeries K), HasCuspidalExpansionOver iota F h a := Iff.rfl
+        ∃ (h : ℕ) (a : ι → PowerSeries K), HasCuspidalExpansionOver iota F h a := Iff.rfl
 
 /-- The modular-form carrier of a rational cuspidal vector-valued form. -/
-theorem IsRationalCuspidalVectorForm.isVectorValuedForm {K : Type*} [Field K] {n : ℕ}
-    {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {iota : K →+* ℂ} {k : ℤ}
-    {F : ℍ → Fin n → ℂ} (hF : IsRationalCuspidalVectorForm rho iota k F) :
+theorem IsRationalCuspidalVectorForm.isVectorValuedForm {K : Type*} [Field K]
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {rho : SL(2, ℤ) →* Matrix ι ι ℂ} {iota : K →+* ℂ} {k : ℤ}
+    {F : ℍ → ι → ℂ} (hF : IsRationalCuspidalVectorForm rho iota k F) :
     IsVectorValuedForm rho k F := hF.1
 
 /-- The native cuspidal expansion of a rational cuspidal vector-valued form. -/
 theorem IsRationalCuspidalVectorForm.exists_hasCuspidalExpansionOver {K : Type*} [Field K]
-    {n : ℕ} {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {iota : K →+* ℂ} {k : ℤ}
-    {F : ℍ → Fin n → ℂ} (hF : IsRationalCuspidalVectorForm rho iota k F) :
-    ∃ (h : ℕ) (a : Fin n → PowerSeries K), HasCuspidalExpansionOver iota F h a := hF.2
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {rho : SL(2, ℤ) →* Matrix ι ι ℂ} {iota : K →+* ℂ} {k : ℤ}
+    {F : ℍ → ι → ℂ} (hF : IsRationalCuspidalVectorForm rho iota k F) :
+    ∃ (h : ℕ) (a : ι → PowerSeries K), HasCuspidalExpansionOver iota F h a := hF.2
 
 /-- The `K`-subspace `S_k(rho; K)` of actual vector-valued forms with native rational cuspidal
 expansions, for the `K`-algebra structure on `ℂ` supplied by the caller.  The embedding used is
 that algebra's own `algebraMap`, so the scalar action and the field of definition agree by
 construction; a caller holding a bare embedding `iota` supplies `iota.toAlgebra`. -/
-def rationalCuspidalFormSubmodule {K : Type*} [Field K] [Algebra K ℂ] {n : ℕ}
-    (rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ) (k : ℤ)
+def rationalCuspidalFormSubmodule {K : Type*} [Field K] [Algebra K ℂ]
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (rho : SL(2, ℤ) →* Matrix ι ι ℂ) (k : ℤ)
     (hneg : rho (-1) = 1)
-    (hsemi : ∃ b : Module.Basis (Fin n) ℂ (Fin n → ℂ),
+    (hsemi : ∃ b : Module.Basis (ι) ℂ (ι → ℂ),
       ∀ i, ∃ mu : ℂ, rho ModularGroup.T *ᵥ b i = mu • b i) :
-    Submodule K (ℍ → Fin n → ℂ) where
+    Submodule K (ℍ → ι → ℂ) where
   carrier := {F | IsRationalCuspidalVectorForm rho (algebraMap K ℂ) k F}
   zero_mem' := ⟨isVectorValuedForm_zero rho k hneg hsemi,
     ⟨1, 0, hasCuspidalExpansionOver_zero (algebraMap K ℂ)⟩⟩
@@ -286,21 +299,23 @@ def rationalCuspidalFormSubmodule {K : Type*} [Field K] [Algebra K ℂ] {n : ℕ
     exact ⟨hF.smul (algebraMap K ℂ c), h, fun j ↦ PowerSeries.C c * a j, ha.smul c⟩
 
 @[simp]
-theorem mem_rationalCuspidalFormSubmodule_iff {K : Type*} [Field K] [Algebra K ℂ] {n : ℕ}
-    (rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ) (k : ℤ)
+theorem mem_rationalCuspidalFormSubmodule_iff {K : Type*} [Field K] [Algebra K ℂ]
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (rho : SL(2, ℤ) →* Matrix ι ι ℂ) (k : ℤ)
     (hneg : rho (-1) = 1)
-    (hsemi : ∃ b : Module.Basis (Fin n) ℂ (Fin n → ℂ),
+    (hsemi : ∃ b : Module.Basis (ι) ℂ (ι → ℂ),
       ∀ i, ∃ mu : ℂ, rho ModularGroup.T *ᵥ b i = mu • b i)
-    (F : ℍ → Fin n → ℂ) :
-    F ∈ (rationalCuspidalFormSubmodule rho k hneg hsemi : Submodule K (ℍ → Fin n → ℂ)) ↔
+    (F : ℍ → ι → ℂ) :
+    F ∈ (rationalCuspidalFormSubmodule rho k hneg hsemi : Submodule K (ℍ → ι → ℂ)) ↔
       IsRationalCuspidalVectorForm rho (algebraMap K ℂ) k F := Iff.rfl
 
 /-! ## Vanishing at every cusp and native cusp forms -/
 
 /-- A component with a rational cuspidal expansion tends to zero at `i∞`. -/
-theorem HasCuspidalExpansionOver.isZeroAtImInfty {K : Type*} [Field K] {n : ℕ}
-    {iota : K →+* ℂ} {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → PowerSeries K}
-    (ha : HasCuspidalExpansionOver iota F h a) (j : Fin n) :
+theorem HasCuspidalExpansionOver.isZeroAtImInfty {K : Type*} [Field K]
+    {ι : Type*}
+    {iota : K →+* ℂ} {F : ℍ → ι → ℂ} {h : ℕ} {a : ι → PowerSeries K}
+    (ha : HasCuspidalExpansionOver iota F h a) (j : ι) :
     IsZeroAtImInfty (vectorComponent F j) := by
   have hpos : (0 : ℝ) < (h : ℝ) := by exact_mod_cast ha.period_pos
   simpa [IsZeroAtImInfty, ZeroAtFilter,
@@ -310,23 +325,26 @@ theorem HasCuspidalExpansionOver.isZeroAtImInfty {K : Type*} [Field K] {n : ℕ}
 
 /-- Every modular translate of each coordinate vanishes at `i∞`
 if all coordinates of the vector-valued form do. -/
-theorem IsVectorValuedForm.isZeroAtImInfty_slash {n : ℕ}
-    {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {k : ℤ} {F : ℍ → Fin n → ℂ}
-    (hF : IsVectorValuedForm rho k F) (hzero : ∀ j, IsZeroAtImInfty (vectorComponent F j))
-    (gamma : SL(2, ℤ)) (j : Fin n) :
+theorem PrincipalPartsOfVectorValuedModularForms.IsVectorWeakForm.isZeroAtImInfty_slash
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {rho : SL(2, ℤ) →* GL ι ℂ} {k : ℤ} {F : ℍ → ι → ℂ}
+    (hF : PrincipalPartsOfVectorValuedModularForms.IsVectorWeakForm k rho F)
+    (hzero : ∀ j, IsZeroAtImInfty (vectorComponent F j))
+    (gamma : SL(2, ℤ)) (j : ι) :
     IsZeroAtImInfty ((vectorComponent F j) ∣[k] gamma) := by
   rw [hF.slash_eq gamma j]
   simpa [IsZeroAtImInfty, Filter.ZeroAtFilter, Matrix.mulVec, dotProduct, vectorComponent] using
     tendsto_finsetSum Finset.univ fun x _ ↦
-      (hzero x).const_mul (rho gamma j x)
+      (hzero x).const_mul ((rho gamma : Matrix ι ι ℂ) j x)
 
 /-- If every coordinate vanishes at `i∞`, each coordinate is a cusp form on any subgroup
 in the kernel of the representation, with no congruence, arithmetic or finite-index condition. -/
-def coordinateCuspForm {n : ℕ}
-    {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {k : ℤ} {F : ℍ → Fin n → ℂ}
-    (hF : IsVectorValuedForm rho k F) (hzero : ∀ j, IsZeroAtImInfty (vectorComponent F j))
+def coordinateCuspForm {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {rho : SL(2, ℤ) →* GL ι ℂ} {k : ℤ} {F : ℍ → ι → ℂ}
+    (hF : PrincipalPartsOfVectorValuedModularForms.IsVectorWeakForm k rho F)
+    (hzero : ∀ j, IsZeroAtImInfty (vectorComponent F j))
     (Γ : Subgroup SL(2, ℤ))
-    (hkernel : ∀ gamma ∈ Γ, rho gamma = 1) (j : Fin n) :
+    (hkernel : ∀ gamma ∈ Γ, rho gamma = 1) (j : ι) :
     CuspForm Γ k where
   toFun := vectorComponent F j
   slash_action_eq' gamma hgamma := by
@@ -335,7 +353,7 @@ def coordinateCuspForm {n : ℕ}
     change (vectorComponent F j) ∣[k] gamma = vectorComponent F j
     rw [hF.slash_eq gamma j, hkernel gamma hgamma]
     simp
-  holo' := hF.holo j
+  holo' := hF.mdifferentiable j
   zero_at_cusps' := by
     intro c hc
     replace hc : IsCusp c 𝒮ℒ := hc.mono (fun x hx ↦ by
@@ -346,45 +364,48 @@ def coordinateCuspForm {n : ℕ}
     exact hF.isZeroAtImInfty_slash hzero gamma j
 
 @[simp]
-theorem coordinateCuspForm_apply {n : ℕ}
-    {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {k : ℤ} {F : ℍ → Fin n → ℂ}
-    (hF : IsVectorValuedForm rho k F) (hzero : ∀ j, IsZeroAtImInfty (vectorComponent F j))
+theorem coordinateCuspForm_apply {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {rho : SL(2, ℤ) →* GL ι ℂ} {k : ℤ} {F : ℍ → ι → ℂ}
+    (hF : PrincipalPartsOfVectorValuedModularForms.IsVectorWeakForm k rho F)
+    (hzero : ∀ j, IsZeroAtImInfty (vectorComponent F j))
     (Γ : Subgroup SL(2, ℤ))
     (hkernel : ∀ gamma ∈ Γ, rho gamma = 1)
-    (j : Fin n) (tau : ℍ) :
+    (j : ι) (tau : ℍ) :
     coordinateCuspForm hF hzero Γ hkernel j tau = F tau j := (rfl)
 
 /-- The bundled coordinate cusp form retains the supplied `K`-coefficient sequence. -/
-theorem coordinateCuspForm_qExpansion_coeff {K : Type*} [Field K] {n : ℕ}
-    {iota : K →+* ℂ} {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {k : ℤ}
-    {F : ℍ → Fin n → ℂ} {h : ℕ} {a : Fin n → PowerSeries K}
+theorem coordinateCuspForm_qExpansion_coeff {K : Type*} [Field K]
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {iota : K →+* ℂ} {rho : SL(2, ℤ) →* GL ι ℂ} {k : ℤ}
+    {F : ℍ → ι → ℂ} {h : ℕ} {a : ι → PowerSeries K}
     (ha : HasCuspidalExpansionOver iota F h a)
-    (hF : IsVectorValuedForm rho k F) (Γ : Subgroup SL(2, ℤ))
+    (hF : PrincipalPartsOfVectorValuedModularForms.IsVectorWeakForm k rho F) (Γ : Subgroup SL(2, ℤ))
     (hkernel : ∀ gamma ∈ Γ, rho gamma = 1)
-    (j : Fin n) (m : ℕ) :
+    (j : ι) (m : ℕ) :
     (qExpansion (h : ℝ) (coordinateCuspForm hF ha.isZeroAtImInfty Γ hkernel j)).coeff m =
       iota ((a j).coeff m) :=
   ha.coeff_eq_coeff j m
 
 /-- A nonzero native constant coefficient rules out a cuspidal expansion. -/
-theorem not_exists_hasCuspidalExpansionOver_of_coeff_zero_ne {K : Type*} [Field K] {n : ℕ}
-    (iota : K →+* ℂ) (F : ℍ → Fin n → ℂ) (h : ℕ) (j : Fin n)
+theorem not_exists_hasCuspidalExpansionOver_of_coeff_zero_ne {K : Type*} [Field K] {ι : Type*}
+    (iota : K →+* ℂ) (F : ℍ → ι → ℂ) (h : ℕ) (j : ι)
     (hj : (qExpansion (h : ℝ) (vectorComponent F j)).coeff 0 ≠ 0) :
     ¬ ∃ a, HasCuspidalExpansionOver iota F h a := by
   rintro ⟨a, ha⟩
   exact hj (ha.qExpansion_coeff_zero j)
 
 /-- Failure of boundedness at `i∞` rules out a cuspidal expansion. -/
-theorem not_exists_hasCuspidalExpansionOver_of_not_isBoundedAtImInfty {K : Type*} [Field K] {n : ℕ}
-    (iota : K →+* ℂ) (F : ℍ → Fin n → ℂ) (h : ℕ) (j : Fin n)
+theorem not_exists_hasCuspidalExpansionOver_of_not_isBoundedAtImInfty {K : Type*} [Field K]
+    {ι : Type*}
+    (iota : K →+* ℂ) (F : ℍ → ι → ℂ) (h : ℕ) (j : ι)
     (hj : ¬ IsBoundedAtImInfty (vectorComponent F j)) :
     ¬ ∃ a, HasCuspidalExpansionOver iota F h a := by
   rintro ⟨a, ha⟩
   exact hj (ha.bounded j)
 
 /-- A native coefficient outside the image of `iota` rules out a cuspidal expansion over `K`. -/
-theorem not_exists_hasCuspidalExpansionOver_of_coeff_notMem_range {K : Type*} [Field K] {n : ℕ}
-    (iota : K →+* ℂ) (F : ℍ → Fin n → ℂ) (h : ℕ) (j : Fin n) (m : ℕ)
+theorem not_exists_hasCuspidalExpansionOver_of_coeff_notMem_range {K : Type*} [Field K] {ι : Type*}
+    (iota : K →+* ℂ) (F : ℍ → ι → ℂ) (h : ℕ) (j : ι) (m : ℕ)
     (hj : (qExpansion (h : ℝ) (vectorComponent F j)).coeff m ∉ Set.range iota) :
     ¬ ∃ a, HasCuspidalExpansionOver iota F h a := by
   rintro ⟨a, ha⟩
