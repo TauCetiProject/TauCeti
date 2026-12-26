@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Fourier.Hardy.Toeplitz
 public import TauCeti.Analysis.Fredholm.Adjoint
 public import TauCeti.Analysis.Fredholm.HilbertBasis
 public import TauCeti.Analysis.Fredholm.Pow
-public import TauCeti.Data.Nat.Set
 
 /-!
 # Fredholm indices of Toeplitz operators with monomial symbols

@@ -7,11 +7,11 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unitary
 public import TauCeti.Analysis.CStarAlgebra.Ideal
+public import TauCeti.Analysis.Fredholm.Calkin
+public import TauCeti.Analysis.Fredholm.HilbertBasis
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Shift
 public import TauCeti.Analysis.Normed.Operator.Compact.Calkin
 import TauCeti.Analysis.CStarAlgebra.Quotient
-import TauCeti.Analysis.Fredholm.Calkin
-import TauCeti.Analysis.Fredholm.HilbertBasis
 import TauCeti.Analysis.Normed.Operator.Compact.Ideal
 
 /-!
@@ -51,6 +51,8 @@ The construction has two steps.
 
 ## Main statements
 
+* `TauCeti.toeplitzAlgebra.circleStarAlgHom_symbol`: the symbol `f` of `a` satisfies `f(s) = a`
+  modulo compact operators.
 * `TauCeti.toeplitzAlgebra.symbol_shift`: the symbol of the shift is the coordinate function.
 * `TauCeti.toeplitzAlgebra.symbol_eq_zero_iff`: the kernel of the symbol map consists of the compact
   operators.
@@ -199,6 +201,15 @@ private theorem calkinHom_symbol (a : toeplitzAlgebra b) :
   rw [symbol, StarAlgHom.comp_apply, StarAlgEquiv.toStarAlgHom_apply, h, StarAlgHom.coe_codRestrict,
     StarAlgHom.comp_apply, StarSubalgebra.subtype_apply, CalkinAlgebra.coe_mkStarAlgHom]
 
+/-- **The symbol map in terms of the Calkin algebra.** The symbol `f` of `a` satisfies `f(s) = a`
+modulo compact operators, where `s` is the class of the unilateral shift in the Calkin algebra, a
+unitary. -/
+theorem circleStarAlgHom_symbol (a : toeplitzAlgebra b) :
+    Unitary.circleStarAlgHom (A := CalkinAlgebra ℂ H) ⟨CalkinAlgebra.mk ℂ H b.unilateralShift,
+      CalkinAlgebra.mk_mem_unitary_of_isometry b.isFredholm_unilateralShift
+        b.isometry_unilateralShift⟩ (symbol b a) = CalkinAlgebra.mk ℂ H a := by
+  rw [← calkinHom_symbol, calkinHom]
+
 /-- The symbol of the unilateral shift is the coordinate function `z ↦ z`. -/
 @[simp]
 theorem symbol_shift : symbol b (shift b) = Circle.coordinate :=
@@ -222,7 +233,7 @@ theorem symbol_eq_symbol_iff {a a' : toeplitzAlgebra b} :
 theorem symbol_surjective : Function.Surjective (symbol b) := by
   -- The range contains the coordinate function, which generates `C(S¹, ℂ)`.
   have h : (⊤ : StarSubalgebra ℂ C(Circle, ℂ)) ≤ (symbol b).range := by
-    rw [← Circle.elemental_coordinate]
+    rw [← Circle.elemental_coordinate_eq_top]
     exact StarAlgebra.elemental.le_of_mem (StarAlgHom.isClosed_range _) ⟨shift b, symbol_shift b⟩
   exact fun f ↦ h StarSubalgebra.mem_top
 

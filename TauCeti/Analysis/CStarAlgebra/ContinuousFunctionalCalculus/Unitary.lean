@@ -37,7 +37,7 @@ by an action on the circle, such as the rotation C⋆-algebras.
 
 ## Main statements
 
-* `Circle.elemental_coordinate`: the coordinate generates `C(S¹, ℂ)` as a C⋆-algebra.
+* `Circle.elemental_coordinate_eq_top`: the coordinate generates `C(S¹, ℂ)` as a C⋆-algebra.
 * `Circle.starAlgHom_ext`: unital ⋆-homomorphisms out of `C(S¹, ℂ)` agreeing on the coordinate
   are equal.
 * `Unitary.circleStarAlgHom_coordinate`: `Unitary.circleStarAlgHom u` sends the coordinate to `u`.
@@ -66,14 +66,15 @@ namespace Circle
 
 /-- The coordinate function `z ↦ z` generates `C(S¹, ℂ)` as a C⋆-algebra. -/
 @[simp]
-theorem elemental_coordinate : StarAlgebra.elemental ℂ coordinate = ⊤ :=
-  ContinuousMap.starSubalgebra_topologicalClosure_eq_top_of_separatesPoints _ fun x y hxy =>
+theorem elemental_coordinate_eq_top : StarAlgebra.elemental ℂ coordinate = ⊤ := by
+  rw [StarAlgebra.elemental]
+  exact ContinuousMap.starSubalgebra_topologicalClosure_eq_top_of_separatesPoints _ fun x y hxy =>
     ⟨coordinate, ⟨coordinate, StarAlgebra.self_mem_adjoin_singleton ℂ coordinate, rfl⟩, by
       simpa using Subtype.coe_injective.ne hxy⟩
 
 /-- **Continuous unital ⋆-homomorphisms out of `C(S¹, ℂ)` are determined by their value on the
 coordinate function** `z ↦ z`, which with its adjoint generates a dense ⋆-subalgebra
-(`Circle.elemental_coordinate`).
+(`Circle.elemental_coordinate_eq_top`).
 
 The proof is adapted from Mathlib's `ContinuousMap.starAlgHom_ext_map_X`
 (`Mathlib.Topology.ContinuousMap.StoneWeierstrass`), with the Stone–Weierstrass theorem for the
@@ -83,9 +84,8 @@ theorem starAlgHom_ext {A : Type*} [Ring A] [StarRing A] [Algebra ℂ A] [Topolo
     (h : φ coordinate = ψ coordinate) : φ = ψ := by
   suffices (⊤ : StarSubalgebra ℂ C(Circle, ℂ)) ≤ StarAlgHom.equalizer φ ψ from
     StarAlgHom.ext fun x => this (StarSubalgebra.mem_top)
-  rw [← elemental_coordinate]
-  exact StarSubalgebra.topologicalClosure_minimal
-    (StarAlgHom.adjoin_le_equalizer φ ψ (Set.eqOn_singleton.2 h)) (isClosed_eq hφ hψ)
+  rw [← elemental_coordinate_eq_top]
+  exact StarAlgebra.elemental.le_of_mem (isClosed_eq hφ hψ) ((StarAlgHom.mem_equalizer φ ψ _).2 h)
 
 end Circle
 
@@ -154,7 +154,9 @@ theorem circleStarAlgHom_injective_iff {u : unitary A} :
     exact ⟨fun ⟨w, hw⟩ ↦ by simp [← hw], fun hz ↦ ⟨⟨z, hz⟩, Circle.coordinate_apply _⟩⟩
   · have hz : (z : ℂ) ∈ spectrum ℂ (u : A) := h ▸ z.property
     rw [circleStarAlgHom, StarAlgHom.comp_apply, StarAlgHom.comp_apply] at hfg
-    exact DFunLike.congr_fun (cfcHom_injective (isStarNormal_of_mem_unitary u.property) hfg) ⟨z, hz⟩
+    have hz' : spectrumToCircle u ⟨z, hz⟩ = z := Subtype.ext (coe_spectrumToCircle_apply u _)
+    simpa [hz'] using
+      DFunLike.congr_fun (cfcHom_injective (isStarNormal_of_mem_unitary u.property) hfg) ⟨z, hz⟩
 
 /-- **Polynomials in a unitary are bounded by their values on the circle.** If `|p(z)| ≤ c` for
 every `z` on the unit circle, then `‖p(u)‖ ≤ c` for every unitary `u` of a unital C⋆-algebra,

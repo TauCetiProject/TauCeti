@@ -48,7 +48,8 @@ proof of Bott periodicity; here Bott periodicity is an input, through the `K`-th
   number.
 * `TauCeti.toeplitzAlgebra.indexMap_bijective`: the index map is an isomorphism.
 * `TauCeti.toeplitzAlgebra.instSubsingletonUnitizationKOne`: `K₁(𝒯) = 0`.
-* `TauCeti.toeplitzAlgebra.unitizationKZero_map_compactInclusion`: `K₀(K(H)) → K₀(𝒯)` is zero.
+* `TauCeti.toeplitzAlgebra.unitizationKZero_map_compactInclusion_eq_zero`: `K₀(K(H)) → K₀(𝒯)` is
+  zero.
 * `TauCeti.toeplitzAlgebra.unitizationKZero_map_symbol_bijective`: the symbol map is an isomorphism
   on `K₀`.
 
@@ -149,7 +150,8 @@ instance instSubsingletonUnitizationKOne :
 
 /-- The inclusion of the compact operators into the Toeplitz algebra is zero on `K₀`. -/
 @[simp]
-theorem unitizationKZero_map_compactInclusion : UnitizationKZero.map (compactInclusion b) = 0 :=
+theorem unitizationKZero_map_compactInclusion_eq_zero :
+    UnitizationKZero.map (compactInclusion b) = 0 :=
   (indexMap_surjective_iff (compactInclusion_injective b)
     (toNonUnitalStarAlgHom_symbol_surjective b) (exact_compactInclusion_symbol b)).1
     (indexMap_bijective b).2
@@ -159,7 +161,7 @@ theorem unitizationKZero_map_symbol_bijective :
     Function.Bijective (UnitizationKZero.map (symbol b).toNonUnitalStarAlgHom) :=
   ⟨(UnitizationKZero.map_injective_iff_of_exact (compactInclusion_injective b)
     (toNonUnitalStarAlgHom_symbol_surjective b) (exact_compactInclusion_symbol b)).2
-    (unitizationKZero_map_compactInclusion b),
+    (unitizationKZero_map_compactInclusion_eq_zero b),
     unitizationKZero_map_starAlgHom_circle_surjective (symbol b)⟩
 
 /-- **`K₀` of the Toeplitz algebra is infinite cyclic**, by the rank of the symbol. -/

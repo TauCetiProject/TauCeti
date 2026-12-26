@@ -76,8 +76,8 @@ theorem isometry_unilateralShift : Isometry b.unilateralShift :=
 
 /-- The backward shift is a left inverse of the unilateral shift: `S* S = 1`. -/
 @[simp]
-theorem star_unilateralShift_mul_self : star b.unilateralShift * b.unilateralShift = 1 :=
-  (isometry_iff_adjoint_comp_self _).1 b.isometry_unilateralShift
+theorem star_unilateralShift_mul_self : star b.unilateralShift * b.unilateralShift = 1 := by
+  rw [star_eq_adjoint, mul_def, (isometry_iff_adjoint_comp_self _).1 b.isometry_unilateralShift]
 
 /-- The adjoint of the unilateral shift is the backward shift: it kills `b 0`. -/
 @[simp]
@@ -91,7 +91,7 @@ theorem adjoint_unilateralShift_apply_self_zero : adjoint b.unilateralShift (b 0
 theorem adjoint_unilateralShift_apply_self_succ (n : ℕ) :
     adjoint b.unilateralShift (b (n + 1)) = b n := by
   rw [← unilateralShift_apply_self]
-  exact congr($(b.star_unilateralShift_mul_self) (b n))
+  simpa [star_eq_adjoint] using congr($(b.star_unilateralShift_mul_self) (b n))
 
 /-- The range projection `S S*` of the unilateral shift misses only the line of `b 0`. -/
 theorem one_sub_unilateralShift_mul_star_self :

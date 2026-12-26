@@ -100,16 +100,12 @@ theorem UnitizationKZero.map_evalNonUnitalStarAlgHom_circle_bijective :
     Function.Bijective (UnitizationKZero.map (evalNonUnitalStarAlgHom ℂ A (1 : Circle))) := by
   let e : UnitAddCircle ≃ₜ Circle := AddCircle.homeomorphCircle one_ne_zero
   have he : (evalNonUnitalStarAlgHom ℂ A (0 : UnitAddCircle)).comp
-      (compNonUnitalStarAlgHom' ℂ A e.toContinuousMap) = evalNonUnitalStarAlgHom ℂ A (1 : Circle) :=
+      (e.compNonUnitalStarAlgEquiv' ℂ A).toNonUnitalStarAlgHom =
+        evalNonUnitalStarAlgHom ℂ A (1 : Circle) :=
     NonUnitalStarAlgHom.ext fun f ↦ by simp [e, AddCircle.homeomorphCircle_apply]
-  have hinv : (compNonUnitalStarAlgHom' ℂ A e.symm.toContinuousMap).comp
-      (compNonUnitalStarAlgHom' ℂ A e.toContinuousMap) = .id ℂ _ :=
-    NonUnitalStarAlgHom.ext fun f ↦ ContinuousMap.ext fun z ↦ by simp
-  refine ⟨fun x y hxy ↦ ?_, UnitizationKZero.map_evalNonUnitalStarAlgHom_surjective _⟩
-  rw [← he, ← UnitizationKZero.map_map, ← UnitizationKZero.map_map] at hxy
-  simpa [UnitizationKZero.map_map, hinv] using
-    congrArg (UnitizationKZero.map (compNonUnitalStarAlgHom' ℂ A e.symm.toContinuousMap))
-      (UnitizationKZero.map_evalNonUnitalStarAlgHom_unitAddCircle_bijective.1 hxy)
+  rw [← he, UnitizationKZero.map_comp, AddMonoidHom.coe_comp]
+  exact UnitizationKZero.map_evalNonUnitalStarAlgHom_unitAddCircle_bijective.comp
+    (UnitizationKZero.map_starAlgEquiv_bijective _)
 
 end KZero
 
