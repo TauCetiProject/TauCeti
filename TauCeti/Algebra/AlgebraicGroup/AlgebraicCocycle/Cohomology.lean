@@ -30,7 +30,7 @@ image is the kernel of the Newton map, the set of classes with trivial Newton po
 * `TauCeti.AlgebraicH1 S H`: the classes of algebraic 1-cocycles of the extension `S` in the affine
   group with coordinate Hopf algebra `H`.
 * `TauCeti.AlgebraicH1.map`: functoriality in `G`.
-* `TauCeti.AlgebraicH1.newton`: the Newton map.
+* `TauCeti.AlgebraicH1.newton`: the Newton map, natural in `G` (`TauCeti.AlgebraicH1.newton_map`).
 * `TauCeti.AlgebraicH1.IsBasic`: the basic classes.
 * `TauCeti.AlgebraicH1.ofNonabelianH1`: the map from `H¹(Gal(L/k), G(L))`.
 
@@ -134,10 +134,28 @@ noncomputable def newton : AlgebraicH1 S H →
 theorem newton_mk (b : AlgebraicCocycle S H) : newton (mk b) = Quotient.mk _ b.newton :=
   MulActionHom.orbitRelQuotientMap_mk _ b
 
+/-- The Newton point of the base point is trivial. -/
+@[simp]
+theorem newton_one :
+    newton (1 : AlgebraicH1 S H) = Quotient.mk _ (trivialCocharacter L (L ⊗[k] H)) := by
+  rw [← mk_one, newton_mk, AlgebraicCocycle.newton_one]
+
+/-- **The Newton map is natural in `G`**: a homomorphism `f : G → G'` over `k` carries the Newton
+point of a class to that of its image. -/
+theorem newton_map (φ : H' →ₐc[k] H) (x : AlgebraicH1 S H) :
+    newton (map φ x) = MulActionHom.orbitRelQuotientMap (σ := GaloisPoints.map L φ)
+      ⟨fun ν ↦ ν.comp (Bialgebra.TensorProduct.map (BialgHom.id L L) φ), smul_cocharacter_comp φ⟩
+      (newton x) := by
+  obtain ⟨b, rfl⟩ := mk_surjective x
+  rw [map_mk, newton_mk, newton_mk, AlgebraicCocycle.newton_map,
+    MulActionHom.orbitRelQuotientMap_mk]
+  -- An equivariant map applied to a point is its underlying function applied to it.
+  rfl
+
 /-- The Newton point of a class is trivial exactly when that of a representative is. -/
 theorem newton_mk_eq_mk_trivialCocharacter_iff {b : AlgebraicCocycle S H} :
-    newton (mk b) = Quotient.mk _ (trivialCocharacter k L H) ↔
-      b.newton = trivialCocharacter k L H := by
+    newton (mk b) = Quotient.mk _ (trivialCocharacter L (L ⊗[k] H)) ↔
+      b.newton = trivialCocharacter L (L ⊗[k] H) := by
   rw [newton_mk, TauCeti.MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq]
   simp [smul_eq_iff_eq_inv_smul]
 
@@ -192,8 +210,8 @@ theorem isBasic_of_isCocomm [Coalgebra.IsCocomm k H] (x : AlgebraicH1 S H) : x.I
   exact isBasic_mk_iff.mpr (HopfAlgebra.isCentralPoint_of_isCocomm (R := L) (H := L ⊗[k] H) _)
 
 /-- A class with trivial Newton point is basic. -/
-theorem isBasic_of_newton_eq {x : AlgebraicH1 S H}
-    (hx : x.newton = Quotient.mk _ (trivialCocharacter k L H)) : x.IsBasic := by
+theorem isBasic_of_newton_eq_mk_trivialCocharacter {x : AlgebraicH1 S H}
+    (hx : x.newton = Quotient.mk _ (trivialCocharacter L (L ⊗[k] H))) : x.IsBasic := by
   obtain ⟨b, rfl⟩ := mk_surjective x
   rw [isBasic_mk_iff, newton_mk_eq_mk_trivialCocharacter_iff.mp hx]
   convert HopfAlgebra.isCentralPoint_one (R := L) (H := L ⊗[k] H) (A := LaurentPolynomial L)
@@ -202,8 +220,9 @@ theorem isBasic_of_newton_eq {x : AlgebraicH1 S H}
 
 variable (S H) in
 /-- The base point is basic. -/
+@[simp]
 theorem isBasic_one : (1 : AlgebraicH1 S H).IsBasic :=
-  isBasic_of_newton_eq (by simp [← mk_one])
+  isBasic_of_newton_eq_mk_trivialCocharacter newton_one
 
 end Basic
 
@@ -255,7 +274,7 @@ if `L/k` is a finite extension of fields, the classes with trivial Newton point 
 from `H¹(Gal(L/k), G(L))`. -/
 theorem mem_range_ofNonabelianH1_iff [DiscreteTopology (L ≃ₐ[k] L)] {x : AlgebraicH1 S H} :
     x ∈ Set.range (ofNonabelianH1 : _ → AlgebraicH1 S H) ↔
-      x.newton = Quotient.mk _ (trivialCocharacter k L H) := by
+      x.newton = Quotient.mk _ (trivialCocharacter L (L ⊗[k] H)) := by
   constructor
   · rintro ⟨c, rfl⟩
     obtain ⟨c, rfl⟩ := NonabelianH1.mk_surjective c

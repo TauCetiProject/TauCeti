@@ -65,6 +65,8 @@ lands in the fixed points of `N` and assumes continuous cocycles for a `MulDistr
   `α'.comp (QuotientGroup.mk' P)`, inflation is restriction along the quotient map.
 * `TauCeti.CrossedCocycle.eq_descend_iff`: the descent is the unique crossed cocycle of `Γ ⧸ P`
   whose inflation is the given cocycle.
+* `TauCeti.CrossedCocycle.mem_range_comap_iff`: a crossed cocycle comes from the target of a
+  surjective homomorphism exactly when it is trivial on the kernel.
 * `TauCeti.CrossedCocycle.inflate_smul` and `TauCeti.CrossedCocycle.descend_smul`: inflation and
   descent commute with gauge.
 * `TauCeti.CrossedCocycle.inflateOfLE_injective`: inflation from `Γ ⧸ P` to `Γ ⧸ P'` is
@@ -201,6 +203,24 @@ theorem descend_smul (h : H) (c : CrossedCocycle α) (hc : ∀ p ∈ P, (h • c
     (h • c).descend hα hc = h • c.descend hα fun p hp ↦ by
       simpa using smul_apply_eq_one_of_mem (QuotientGroup.le_ker_of_forall_eq hα) hc h⁻¹ hp :=
   ((eq_descend_iff hα _).mpr (by simp)).symm
+
+/-- **Descent along a surjection.** A crossed cocycle of `Γ` for an action through a surjective
+homomorphism `f : Γ → Δ` comes from a crossed cocycle of `Δ` exactly when it is trivial on the
+kernel of `f`. -/
+theorem mem_range_comap_iff {Δ : Type*} [Group Δ] {β : Δ →* MulAut H} {f : Γ →* Δ}
+    (hf : Function.Surjective f) {c : CrossedCocycle (β.comp f)} :
+    c ∈ Set.range (fun d : CrossedCocycle β ↦ d.comap f) ↔ ∀ γ ∈ f.ker, c γ = 1 := by
+  refine ⟨?_, fun hc ↦ ?_⟩
+  · rintro ⟨d, rfl⟩ γ hγ
+    rw [comap_apply, MonoidHom.mem_ker.mp hγ, apply_one]
+  · let e := QuotientGroup.quotientKerEquivOfSurjective f hf
+    obtain ⟨d, hd⟩ : ∃ d : CrossedCocycle (β.comp e.toMonoidHom), ∀ γ : Γ, d γ = c γ :=
+      ⟨c.descend (fun _ ↦ rfl) hc, descend_apply _ c hc⟩
+    have he (γ : Γ) : e.symm (f γ) = γ := e.symm_apply_eq.mpr rfl
+    refine ⟨⟨fun δ ↦ d (e.symm δ), fun δ δ' ↦ ?_⟩, ext fun γ ↦ ?_⟩
+    · rw [map_mul, d.apply_mul, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+        e.apply_symm_apply]
+    · rw [comap_apply, coe_mk, he, hd]
 
 /-- Inflation is a bijection from the crossed cocycles of `Γ ⧸ P` for `α'` onto the crossed
 cocycles of `Γ` for `α` trivial on `P`, with inverse descent. -/

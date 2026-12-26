@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AlgebraicCocycle.Cohomology
-public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Galois
+public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Extension
 import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.GroupTheory.CrossedCocycle.Splitting
 
@@ -32,9 +32,6 @@ cocharacters of `G`.
 
 ## Main definitions
 
-* `TauCeti.ClassFieldTheory.WeilGroupReal.groupExtension`,
-  `TauCeti.ClassFieldTheory.WeilGroupComplex.groupExtension`: the Weil groups as extensions of
-  `Gal(ℂ/F)` by `ℂˣ`.
 * `TauCeti.ClassFieldTheory.WeilGroupReal.KottwitzSet H`,
   `TauCeti.ClassFieldTheory.WeilGroupComplex.KottwitzSet H`: the sets `B(ℝ, G)` and `B(ℂ, G)` of the
   affine group `G` with coordinate Hopf algebra `H`.
@@ -65,40 +62,33 @@ namespace TauCeti.ClassFieldTheory
 
 namespace WeilGroupReal
 
-/-- The Weil group of `ℝ` as an extension `1 → ℂˣ → W_ℝ → Gal(ℂ/ℝ) → 1`. -/
-noncomputable def groupExtension : GroupExtension ℂˣ WeilGroupReal Gal(ℂ/ℝ) where
-  inl := includeComplex
-  rightHom := toGalois
-  inl_injective := includeComplex_injective
-  range_inl_eq_ker_rightHom := ker_toGalois.symm
-  rightHom_surjective := toGalois_surjective
-
-@[simp]
-theorem groupExtension_inl : groupExtension.inl = includeComplex :=
-  (rfl)
-
-@[simp]
-theorem groupExtension_rightHom (w : WeilGroupReal) : groupExtension.rightHom w = toGalois w :=
-  (rfl)
-
-/-- `W_ℝ` acts on `ℂˣ` by conjugation as `Gal(ℂ/ℝ)` does. -/
-theorem groupExtension_mul_inl_mul_inv (w : WeilGroupReal) (z : ℂˣ) :
-    w * groupExtension.inl z * w⁻¹ = groupExtension.inl (groupExtension.rightHom w • z) := by
-  rw [groupExtension_inl, groupExtension_rightHom, mul_includeComplex_mul_inv]
-
-variable {H : Type*} [CommRing H] [HopfAlgebra ℝ H]
+variable {H : Type*} [CommSemiring H] [HopfAlgebra ℝ H]
 
 variable (H) in
 /-- **The Kottwitz set `B(ℝ, G)`** of the affine group `G` over `ℝ` with coordinate Hopf algebra
 `H`: the classes of algebraic 1-cocycles of the Weil group `W_ℝ` in `G(ℂ)`. -/
 abbrev KottwitzSet : Type _ := AlgebraicH1 groupExtension H
 
+/-- On `ℂˣ` an algebraic 1-cocycle of `W_ℝ` is given by its Newton point. -/
+@[simp]
+theorem algebraicCocycle_apply_includeComplex (b : AlgebraicCocycle groupExtension H) (z : ℂˣ) :
+    b.toCrossedCocycle (includeComplex z) = ofCocharacter b.newton z := by
+  rw [← groupExtension_inl, b.apply_inl]
+
+/-- The values of an algebraic 1-cocycle of `W_ℝ` conjugate the Galois conjugates of its Newton
+point to it. -/
+@[simp]
+theorem algebraicCocycle_apply_smul_scalarConjCocharacter (b : AlgebraicCocycle groupExtension H)
+    (w : WeilGroupReal) :
+    b.toCrossedCocycle w • b.newton.scalarConjCocharacter (toGalois w) = b.newton := by
+  rw [← groupExtension_rightHom, b.apply_smul_scalarConjCocharacter]
+
 /-- An algebraic 1-cocycle of `W_ℝ` is determined by its Newton point and its value at `j`. -/
 theorem algebraicCocycle_ext_j {b b' : AlgebraicCocycle groupExtension H}
     (h : b.newton = b'.newton) (hj : b.toCrossedCocycle j = b'.toCrossedCocycle j) : b = b' := by
   have hz (z : ℂˣ) : b.toCrossedCocycle (includeComplex z) =
       b'.toCrossedCocycle (includeComplex z) := by
-    rw [← groupExtension_inl, b.apply_inl, b'.apply_inl, h]
+    rw [algebraicCocycle_apply_includeComplex, algebraicCocycle_apply_includeComplex, h]
   refine AlgebraicCocycle.ext h (CrossedCocycle.ext fun w ↦ ?_)
   obtain ⟨z, rfl⟩ | ⟨z, rfl⟩ := exists_includeComplex_or_j_mul w
   · exact hz z
@@ -109,13 +99,13 @@ comes from `j² = -1`. -/
 theorem apply_j_mul_conj_smul_apply_j (b : AlgebraicCocycle groupExtension H) :
     b.toCrossedCocycle j * Complex.conjAe • b.toCrossedCocycle j =
       ofCocharacter b.newton (-1) := by
-  rw [← b.apply_inl, groupExtension_inl, ← j_mul_j, b.apply_mul, groupExtension_rightHom,
+  rw [← algebraicCocycle_apply_includeComplex, ← j_mul_j, b.apply_mul, groupExtension_rightHom,
     toGalois_j]
 
 /-- The relation `J σ(ν) J⁻¹ = ν` for the value `J` at `j` of an algebraic 1-cocycle of `W_ℝ`. -/
 theorem apply_j_smul_scalarConjCocharacter (b : AlgebraicCocycle groupExtension H) :
     b.toCrossedCocycle j • b.newton.scalarConjCocharacter Complex.conjAe = b.newton := by
-  simpa using b.apply_smul_scalarConjCocharacter j
+  simpa using algebraicCocycle_apply_smul_scalarConjCocharacter b j
 
 section OfJ
 
@@ -175,29 +165,18 @@ end WeilGroupReal
 
 namespace WeilGroupComplex
 
-/-- The Weil group of `ℂ` as an extension `1 → ℂˣ → W_ℂ → Gal(ℂ/ℂ) → 1`, with `W_ℂ = ℂˣ` and
-trivial Galois group. -/
-def groupExtension : GroupExtension ℂˣ WeilGroupComplex Gal(ℂ/ℂ) where
-  inl := .id _
-  rightHom := 1
-  inl_injective := Function.injective_id
-  range_inl_eq_ker_rightHom := by
-    rw [MonoidHom.ker_one, MonoidHom.range_eq_top_of_surjective _ Function.surjective_id]
-  rightHom_surjective := Function.surjective_to_subsingleton _
-
-@[simp]
-theorem groupExtension_inl : groupExtension.inl = .id ℂˣ :=
-  (rfl)
-
-@[simp]
-theorem groupExtension_rightHom : groupExtension.rightHom = 1 :=
-  (rfl)
-
-variable (H : Type*) [CommRing H] [HopfAlgebra ℂ H]
+variable (H : Type*) [CommSemiring H] [HopfAlgebra ℂ H]
 
 /-- **The Kottwitz set `B(ℂ, G)`** of the affine group `G` over `ℂ` with coordinate Hopf algebra
 `H`: the classes of algebraic 1-cocycles of the Weil group `W_ℂ = ℂˣ` in `G(ℂ)`. -/
 abbrev KottwitzSet : Type _ := AlgebraicH1 groupExtension H
+
+variable {H} in
+/-- An algebraic 1-cocycle of `W_ℂ = ℂˣ` is given by its Newton point. -/
+@[simp]
+theorem algebraicCocycle_apply (b : AlgebraicCocycle groupExtension H) (z : WeilGroupComplex) :
+    b.toCrossedCocycle z = ofCocharacter b.newton z := by
+  rw [← b.apply_inl, groupExtension_inl, MonoidHom.id_apply]
 
 /-- **`B(ℂ, G)` is the set of conjugacy classes of cocharacters of `G`**, by the Newton map. -/
 theorem kottwitzSet_newton_bijective :

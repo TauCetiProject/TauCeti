@@ -41,8 +41,9 @@ The antipode gives inverses of points and hence conjugation by the generic point
   is the constant Laurent coefficient (`WithConv.coeff_zero_ofPolyPoint_ofConv_apply`).
 * `TauCeti.Cocharacter.pointsHom` and `TauCeti.Cocharacter.genericPoint`: the map from
   multiplicative-group points and its generic value, which determines the cocharacter
-  (`TauCeti.Cocharacter.genericPoint_injective`). Over a domain, so does its value at one unit of
-  infinite order (`BialgHom.eq_of_pointsHom_eq`). The value of the generic point at a unit `u` is
+  (`TauCeti.Cocharacter.genericPoint_injective`). Over a domain, so do its values at infinitely
+  many units (`BialgHom.eq_of_infinite_setOf_pointsHom_eq`) and its value at one unit of infinite
+  order (`BialgHom.eq_of_pointsHom_eq`). The value of the generic point at a unit `u` is
   `BialgHom.mapValue_laurentEval_genericPoint`, and rescaling its variable by `u` multiplies it
   by `l(u)` (`BialgHom.mapValue_rescale_genericPoint`).
 * `BialgHom.oppositeCocharacter`: the opposite cocharacter, with its point formulas
@@ -370,17 +371,27 @@ theorem genericPoint_injective :
     AddMonoidAlgebra.mapAlgHom_id] at h
   exact BialgHom.ext fun x ↦ DFunLike.congr_fun h x
 
+/-- **A cocharacter is determined by infinitely many values.** Over a domain `A` containing `R`, two
+cocharacters with the same value at infinitely many units are equal. -/
+theorem _root_.BialgHom.eq_of_infinite_setOf_pointsHom_eq {A : Type*} [CommRing A] [IsDomain A]
+    [Algebra R A] (hA : Function.Injective (algebraMap R A)) {l l' : H →ₐc[R] LaurentPolynomial R}
+    (h : {u : Aˣ | pointsHom A l u = pointsHom A l' u}.Infinite) : l = l' := by
+  ext x : 1
+  refine RingHom.laurent_eval₂_family_injective (algebraMap R A) hA
+    (Subtype.val : {u : Aˣ | pointsHom A l u = pointsHom A l' u} → Aˣ)
+    (by rwa [Subtype.range_coe]) (funext fun u ↦ ?_)
+  simpa [pointsHom_apply, BialgHom.mapDomain_apply, laurentEval_eq_eval₂] using
+    DFunLike.congr_fun (congrArg WithConv.ofConv u.property) x
+
 /-- **A cocharacter is determined by one value.** Over a domain `A` containing `R`, two
 cocharacters with the same value at a unit of infinite order are equal. -/
 theorem _root_.BialgHom.eq_of_pointsHom_eq {A : Type*} [CommRing A] [IsDomain A] [Algebra R A]
     (hA : Function.Injective (algebraMap R A)) {l l' : H →ₐc[R] LaurentPolynomial R} {u : Aˣ}
     (hu : ¬IsOfFinOrder u) (h : pointsHom A l u = pointsHom A l' u) : l = l' := by
-  ext x : 1
-  refine RingHom.laurent_eval₂_family_injective (algebraMap R A) hA (fun n : ℕ ↦ u ^ n)
-    (Set.infinite_range_of_injective (injective_pow_iff_not_isOfFinOrder.2 hu)) (funext fun n ↦ ?_)
-  have hn : pointsHom A l (u ^ n) = pointsHom A l' (u ^ n) := by rw [map_pow, map_pow, h]
-  simpa [pointsHom_apply, BialgHom.mapDomain_apply, laurentEval_eq_eval₂] using
-    DFunLike.congr_fun (congrArg WithConv.ofConv hn) x
+  refine BialgHom.eq_of_infinite_setOf_pointsHom_eq hA <|
+    (Set.infinite_range_of_injective (injective_pow_iff_not_isOfFinOrder.2 hu)).mono ?_
+  rintro _ ⟨n, rfl⟩
+  rw [Set.mem_ofPred_eq, map_pow, map_pow, h]
 
 /-! ### Naturality in the value algebra -/
 

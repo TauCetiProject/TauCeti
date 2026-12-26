@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.ScalarConjugation
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
-import TauCeti.Algebra.Polynomial.Laurent.Detection
 
 /-!
 # Cocharacters over an extension and Galois points
@@ -26,7 +25,6 @@ Let `G` be an affine group over `k` with coordinate Hopf algebra `H`, and let `L
 ## Main definitions
 
 * `TauCeti.GaloisPoints.ofCocharacter`: the homomorphism `Lˣ → G(L)` of a cocharacter of `G_L`.
-* `TauCeti.GaloisPoints.trivialCocharacter`: the trivial cocharacter of `G_L`.
 * The action of `TauCeti.GaloisPoints k H L` on the cocharacters of `G_L` by conjugation.
 
 ## Main results
@@ -50,30 +48,6 @@ section Values
 variable [CommSemiring L] [Algebra k L] [Semiring H] [HopfAlgebra k H]
   [Semiring H'] [HopfAlgebra k H']
 
-variable (k L H) in
-/-- The trivial cocharacter of `G_L`. -/
-noncomputable abbrev trivialCocharacter : L ⊗[k] H →ₐc[L] LaurentPolynomial L :=
-  (Bialgebra.unitBialgHom L (LaurentPolynomial L)).comp (Bialgebra.counitBialgHom L (L ⊗[k] H))
-
-/-- The trivial cocharacter is defined over `k`: it is fixed by `Gal(L/k)`. -/
-@[simp]
-theorem scalarConjCocharacter_trivialCocharacter (σ : L ≃ₐ[k] L) :
-    (trivialCocharacter k L H).scalarConjCocharacter σ = trivialCocharacter k L H := by
-  have h₀ (r : k) : AddMonoidAlgebra.mapRingEquiv ℤ σ.toRingEquiv
-      (LaurentPolynomial.C (algebraMap k L r)) = LaurentPolynomial.C (algebraMap k L r) := by
-    rw [← LaurentPolynomial.single_eq_C, AddMonoidAlgebra.mapRingEquiv_single]
-    simp
-  refine BialgHom.coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun h ↦ ?_))
-  simp [Algebra.smul_def, h₀]
-
-/-- The image of the trivial cocharacter under a homomorphism `G → G'` over `k` is trivial. -/
-@[simp]
-theorem trivialCocharacter_comp (φ : H' →ₐc[k] H) :
-    (trivialCocharacter k L H).comp (Bialgebra.TensorProduct.map (BialgHom.id L L) φ) =
-      trivialCocharacter k L H' := by
-  refine BialgHom.coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun h ↦ ?_))
-  simp
-
 /-- The homomorphism `Lˣ → G(L)`, `z ↦ ν(z)`, of a cocharacter `ν : 𝔾ₘ → G_L`. -/
 noncomputable def ofCocharacter (ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L) :
     Lˣ →* GaloisPoints k H L :=
@@ -87,9 +61,9 @@ theorem ofCocharacter_apply (ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L) (z 
 /-- The trivial cocharacter has trivial values. -/
 @[simp]
 theorem ofCocharacter_trivialCocharacter (z : Lˣ) :
-    ofCocharacter (trivialCocharacter k L H) z = 1 := by
-  rw [ofCocharacter_apply, pointsHom_apply, BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom,
-    map_one]
+    ofCocharacter (trivialCocharacter L (L ⊗[k] H)) z = 1 := by
+  rw [ofCocharacter_apply, pointsHom_apply, trivialCocharacter_def,
+    BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom, map_one]
 
 /-- **The Galois action on the values of a cocharacter**: `σ(ν(z)) = (σν)(σ z)`. -/
 theorem smul_ofCocharacter (σ : L ≃ₐ[k] L) (ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L) (z : Lˣ) :
@@ -114,14 +88,11 @@ theorem ofCocharacter_injective [CommRing L] [IsDomain L] [Infinite Lˣ] [Algebr
     [HopfAlgebra k H] :
     Function.Injective
       (ofCocharacter : (L ⊗[k] H →ₐc[L] LaurentPolynomial L) → Lˣ →* GaloisPoints k H L) := by
-  intro ν ν' h
-  ext x : 1
-  refine RingHom.laurent_eval₂_family_injective (algebraMap L L) Function.injective_id
-    (id : Lˣ → Lˣ) (by simpa using Set.infinite_univ) (funext fun z ↦ ?_)
-  have hz : pointsHom L ν z = pointsHom L ν' z :=
-    (baseChangeEquiv k L H).symm.injective <| DFunLike.congr_fun h z
-  simpa [pointsHom_apply, BialgHom.mapDomain_apply, laurentEval_eq_eval₂] using
-    DFunLike.congr_fun (congrArg WithConv.ofConv hz) x
+  refine fun ν ν' h ↦ BialgHom.eq_of_infinite_setOf_pointsHom_eq (A := L) Function.injective_id <|
+    Set.infinite_univ.mono fun z _ ↦ ?_
+  rw [Set.mem_ofPred_eq]
+  apply (baseChangeEquiv k L H).symm.injective
+  rw [← ofCocharacter_apply, ← ofCocharacter_apply, h]
 
 section Conj
 
@@ -151,6 +122,7 @@ theorem ofCocharacter_smul (g : GaloisPoints k H L) (ν : L ⊗[k] H →ₐc[L] 
   simp [ofCocharacter_apply]
 
 /-- The values of a cocharacter centralize it. -/
+@[simp]
 theorem ofCocharacter_smul_self (ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L) (z : Lˣ) :
     ofCocharacter ν z • ν = ν := by
   rw [smul_cocharacter_def, BialgHom.conjCocharacter_eq_self_iff, ofCocharacter_apply,
@@ -176,7 +148,7 @@ theorem smul_cocharacter_comp (φ : H' →ₐc[k] H) (g : GaloisPoints k H L)
 /-- Conjugation fixes the trivial cocharacter. -/
 @[simp]
 theorem smul_trivialCocharacter (g : GaloisPoints k H L) :
-    g • trivialCocharacter k L H = trivialCocharacter k L H := by
+    g • trivialCocharacter L (L ⊗[k] H) = trivialCocharacter L (L ⊗[k] H) := by
   ext x : 1
   have h := CoalgHomClass.counit_comp_apply (R := L)
     (HopfAlgebra.pointConjugationBialgEquiv (baseChangeEquiv k L H g)).toBialgHom x
