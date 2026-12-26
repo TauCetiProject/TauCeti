@@ -26,6 +26,8 @@ for the derivations built by `Derivation.mk'`, the Leibniz rule implies the vani
 
 ## Main results
 
+* `AlternatingMap.curryLeft_mem_multiderivations`: fixing the first argument of a
+  multiderivation leaves a multiderivation.
 * `AlternatingMap.mem_multiderivations_of_leibniz`: for an alternating map to a cancellative
   module, the Leibniz rule in one argument implies that it is a multiderivation.
 * `AlternatingMap.restrictScalars_compLinearMap_mem_multiderivations`: an `A`-alternating map
@@ -83,6 +85,17 @@ def derivationAt [DecidableEq ι] (v : ι → A) (i : ι) : Derivation R A N whe
 theorem derivationAt_apply [DecidableEq ι] (v : ι → A) (i : ι) (a : A) :
     derivationAt D hD v i a = D (update v i a) := by
   simp [derivationAt]
+
+/-- Fixing the first argument of an alternating multiderivation leaves an alternating
+multiderivation of the remaining arguments. -/
+theorem curryLeft_mem_multiderivations {n : ℕ} {D : A [⋀^Fin (n + 1)]→ₗ[R] N}
+    (hD : D ∈ multiderivations R A N (Fin (n + 1))) (a : A) :
+    D.curryLeft a ∈ multiderivations R A N (Fin n) := by
+  rw [mem_multiderivations]
+  intro inst v i
+  obtain rfl : inst = instDecidableEqFin n := Subsingleton.elim _ _
+  simp only [curryLeft_apply_apply, Matrix.vecCons, Fin.cons_update]
+  exact mem_multiderivations.1 hD _ i.succ
 
 end Submodule
 

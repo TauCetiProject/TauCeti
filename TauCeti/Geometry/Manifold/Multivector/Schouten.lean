@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Tangent
 public import TauCeti.Geometry.Manifold.Multivector.Bivector
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Contract
+public import TauCeti.RingTheory.Derivation.Schouten
 import Mathlib.Data.Fin.Tuple.Reflection
 import TauCeti.Data.Fin.VecNotation
 import TauCeti.LinearAlgebra.Alternating.Basic
@@ -15,27 +16,39 @@ import TauCeti.LinearAlgebra.Alternating.OfCyclic
 import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 
 /-!
-# The Schouten bracket of bivector fields and Poisson bivector fields
+# The Schouten bracket of multivector fields and Poisson bivector fields
 
-The Schouten bracket of two bivector fields `π` and `σ` on a finite-dimensional Hausdorff real
-manifold `M` is the trivector field `[π, σ]` (`TauCeti.MultivectorField.schoutenBracket`) whose
-value on three covector fields `α`, `β`, `γ` is the cyclic sum over `(α, β, γ)` of
+The Schouten bracket of a `p`-vector field `P` and a `q`-vector field `Q` on a finite-dimensional
+Hausdorff real manifold `M` is the `(p + q - 1)`-vector field `[P, Q]`
+(`TauCeti.MultivectorField.schoutenBracket`) whose multiderivation is the Schouten bracket of the
+multiderivations `(f₁, …, fₖ) ↦ P(df₁, …, dfₖ)` of `P` and `Q`
+(`TauCeti.MultivectorField.multiderivation_schoutenBracket`, `AlternatingMap.schoutenBracket`). It
+is characterized by `[X, f] = X(f)` for a vector field `X` and a function `f`, and by the rule
+`ι_{df} [P, Q] = [ι_{df} P, Q] + (-1)^(p - 1) [P, ι_{df} Q]` for the interior product with `df`.
+The value of this bracket of multiderivations at a point only depends on the differentials of the
+functions there, so it defines a multivector field, without assuming the manifold boundaryless.
+
+The bracket is `ℝ`-bilinear (`TauCeti.MultivectorField.add_schoutenBracket` and its companions)
+and graded antisymmetric, `[P, Q] = -(-1)^((p - 1)(q - 1)) [Q, P]`
+(`TauCeti.MultivectorField.schoutenBracket_comm`). In low degrees:
+
+* `[X, f] = X(f)` for a vector field `X` and a function `f`
+  (`TauCeti.MultivectorField.degreeZeroEquiv_schoutenBracket_one_zero`);
+* `[X, Y]` is the Lie bracket `VectorField.mlieBracket` of vector fields
+  (`TauCeti.MultivectorField.degreeOneEquiv_schoutenBracket_one_one_apply`);
+* `[π, f] = -π♯df` for a bivector field `π`
+  (`TauCeti.MultivectorField.degreeOneEquiv_schoutenBracket_two_zero`), where `♯` is the sharp map
+  of `TauCeti.MultivectorField.sharp`.
+
+For two bivector fields `π` and `σ`, the trivector field `[π, σ]` takes three covector fields `α`,
+`β`, `γ` to the cyclic sum over `(α, β, γ)` of
 
 `α([π♯β, σ♯γ] + [σ♯β, π♯γ]) - (π♯α)(σ(β, γ)) - (σ♯α)(π(β, γ))`
 
-(`TauCeti.MultivectorField.schoutenBracket_apply`), where `♯` is the sharp map of
-`TauCeti.MultivectorField.sharp`, `[·, ·]` is the Lie bracket of vector fields and `(π♯α)(f)` is the
-derivative of `f` along `π♯α`. Each term is only `ℝ`-linear in the covector fields, but the terms
-differentiating a coefficient cancel by the antisymmetry of `π` and `σ`, so the cyclic sum is
-`C^∞(M)`-trilinear and alternating, and it defines a smooth trivector field through
-`ContMDiffSection.ofAlternating`. This is the component of the Schouten bracket of multivector
-fields in bidegree `(2, 2)`: it is symmetric (`TauCeti.MultivectorField.schoutenBracket_comm`), as
-graded antisymmetry `[P, Q] = -(-1)^((p-1)(q-1)) [Q, P]` requires in degrees `p = q = 2`. It is
-`ℝ`-bilinear (`TauCeti.MultivectorField.add_schoutenBracket`,
-`TauCeti.MultivectorField.const_smul_schoutenBracket` and their companions).
-
-On the differentials of smooth functions it is computed by the brackets of functions
-`{f, g} = π(df, dg)` (`TauCeti.MultivectorField.poissonBracket`):
+(`TauCeti.MultivectorField.schoutenBracket_apply`), where `[·, ·]` is the Lie bracket of vector
+fields and `(π♯α)(f)` is the derivative of `f` along `π♯α`. On the differentials of smooth
+functions it is computed by the brackets of functions `{f, g} = π(df, dg)`
+(`TauCeti.MultivectorField.poissonBracket`):
 
 * `[π, σ](df, dg, dh)` is the cyclic sum over `(f, g, h)` of `{f, {g, h}_σ}_π + {f, {g, h}_π}_σ`
   (`TauCeti.MultivectorField.evalAlternating_schoutenBracket_mvfderivDerivation`);
@@ -48,6 +61,17 @@ covectors at a point are differentials of smooth functions, this happens exactly
 satisfies the Jacobi identity (`TauCeti.MultivectorField.isPoisson_iff_jacobi`). Every bivector
 field on a manifold of dimension at most two is Poisson
 (`TauCeti.MultivectorField.isPoisson_of_finrank_le_two`), and so is the zero bivector field.
+
+## Implementation notes
+
+The value at a point of the bracket of the multiderivations of `P` and `Q` only depends on the
+differentials of the functions there, by induction on its degree. In degree one it is `[π, g]`,
+`[X, Y]` or `[g, π]` for a bivector field `π`, vector fields `X`, `Y` and a function `g`, and these
+are computed pointwise. In higher degree, fixing the first argument `f` gives brackets of the
+interior products of `P` and `Q` with `df`, which are again multiderivations of multivector fields,
+and the alternation moves any other argument to the front. The bracket of two bivector fields is
+then compared with the trilinear form on covector fields that gives its covector formula, on
+differentials of smooth functions.
 
 ## References
 
@@ -197,22 +221,356 @@ private theorem schoutenAlternating_apply (π σ : MultivectorField I M 2) (v : 
     schoutenAlternating π σ v = schoutenFun π σ (v 0) (v 1) (v 2) :=
   (rfl)
 
-/-! ### The Schouten bracket of two bivector fields -/
+/-! ### The Schouten bracket in all degrees -/
 
 variable [T2Space M]
 
-/-- The Schouten bracket `[π, σ]` of two bivector fields `π` and `σ`, a trivector field. On covector
-fields `α`, `β`, `γ` it is the cyclic sum over `(α, β, γ)` of
-`α([π♯β, σ♯γ] + [σ♯β, π♯γ]) - (π♯α)(σ(β, γ)) - (σ♯α)(π(β, γ))`
-(`TauCeti.MultivectorField.schoutenBracket_apply`); on the differentials of smooth functions `f`,
-`g`, `h` it is the cyclic sum of `{f, {g, h}_σ}_π + {f, {g, h}_π}_σ`
-(`TauCeti.MultivectorField.evalAlternating_schoutenBracket_mvfderivDerivation`). -/
-def schoutenBracket (π σ : MultivectorField I M 2) : MultivectorField I M 3 :=
-  ContMDiffSection.ofAlternating (schoutenAlternating π σ)
+/-- The value at `x` of `D` only depends on the differentials of its arguments at `x`. -/
+private def IsTensorial {n : ℕ} (D : C^∞⟮I, M; ℝ⟯ [⋀^Fin n]→ₗ[ℝ] C^∞⟮I, M; ℝ⟯) : Prop :=
+  ∀ ⦃f f' : Fin n → C^∞⟮I, M; ℝ⟯⦄ ⦃x : M⦄,
+    (∀ i, mvfderiv I (f i) x = mvfderiv I (f' i) x) → D f x = D f' x
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
+private theorem isTensorial_multiderivation {n : ℕ} (P : MultivectorField I M n) :
+    IsTensorial P.multiderivation := fun f f' x h ↦ by
+  simp only [multiderivation_apply]
+  exact congrArg (P x) (funext h)
+
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] in
+private theorem IsTensorial.add {n : ℕ} {D D' : C^∞⟮I, M; ℝ⟯ [⋀^Fin n]→ₗ[ℝ] C^∞⟮I, M; ℝ⟯}
+    (hD : IsTensorial D) (hD' : IsTensorial D') : IsTensorial (D + D') := fun _ _ _ h ↦ by
+  simp only [_root_.add_apply, ContMDiffMap.coe_add, Pi.add_apply, hD h, hD' h]
+
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] in
+private theorem IsTensorial.smul {n : ℕ} {D : C^∞⟮I, M; ℝ⟯ [⋀^Fin n]→ₗ[ℝ] C^∞⟮I, M; ℝ⟯}
+    (hD : IsTensorial D) (c : ℝ) : IsTensorial (c • D) := fun _ _ _ h ↦ by
+  simp only [_root_.smul_apply, ContMDiffMap.coe_smul, Pi.smul_apply, hD h]
+
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] in
+private theorem IsTensorial.neg {n : ℕ} {D : C^∞⟮I, M; ℝ⟯ [⋀^Fin n]→ₗ[ℝ] C^∞⟮I, M; ℝ⟯}
+    (hD : IsTensorial D) : IsTensorial (-D) := fun _ _ _ h ↦ by
+  simp only [_root_.neg_apply, ContMDiffMap.coe_neg, Pi.neg_apply, hD h]
+
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] in
+/-- An alternating map in at least two arguments is tensorial when it is so after fixing its first
+argument: the first argument is moved to the second slot by alternation. -/
+private theorem isTensorial_of_curryLeft {m : ℕ}
+    {D : C^∞⟮I, M; ℝ⟯ [⋀^Fin (m + 2)]→ₗ[ℝ] C^∞⟮I, M; ℝ⟯}
+    (hD : ∀ a, IsTensorial (D.curryLeft a)) : IsTensorial D := by
+  -- Tuples with the same first entry.
+  have key {f f' : Fin (m + 2) → C^∞⟮I, M; ℝ⟯} {x : M} (h0 : f 0 = f' 0)
+      (h : ∀ i, mvfderiv I (f i) x = mvfderiv I (f' i) x) : D f x = D f' x := by
+    rw [← Matrix.cons_head_tail f, ← Matrix.cons_head_tail f',
+      ← AlternatingMap.curryLeft_apply_apply,
+      ← AlternatingMap.curryLeft_apply_apply, Matrix.vecHead, Matrix.vecHead, h0]
+    exact hD _ fun i ↦ h i.succ
+  intro f f' x h
+  let g := Matrix.vecCons (f 0) (Matrix.vecTail f')
+  have hg : ∀ i, mvfderiv I (g i) x = mvfderiv I (f' i) x :=
+    Fin.cases (h 0) (fun _ ↦ rfl)
+  have hs (v : Fin (m + 2) → C^∞⟮I, M; ℝ⟯) : D v = -D (v ∘ Equiv.swap 0 1) := by
+    rw [D.map_swap v (Fin.zero_ne_one' (n := m + 1)).symm.symm, neg_neg]
+  rw [key (f := f) (f' := g) (Matrix.cons_val_zero _ _).symm fun i ↦ (h i).trans (hg i).symm,
+    hs g, hs f']
+  simp only [ContMDiffMap.coe_neg, Pi.neg_apply, neg_inj]
+  exact key (by simp [g, Matrix.vecTail]) fun i ↦ hg (Equiv.swap 0 1 i)
+
+omit [T2Space M] in
+/-- The derivative of `g` along the vector field of a degree-one multivector field `X`. -/
+private theorem multiderivation_one_eq_anchorDeriv (X : MultivectorField I M 1)
+    (g : C^∞⟮I, M; ℝ⟯) :
+    X.multiderivation ![g] = (LieAlgebroid.tangent I M).anchorDeriv (degreeOneEquiv I M X) g := by
+  ext x
+  rw [multiderivation_one_apply, LieAlgebroid.anchorDeriv_apply, LieAlgebroid.tangent_anchor_apply]
+
+/-- The bracket of the multiderivations of two vector fields `X` and `Y` differentiates along their
+Lie bracket. -/
+private theorem schoutenBracket_one_one_multiderivation_apply (X Y : MultivectorField I M 1)
+    (f : Fin 1 → C^∞⟮I, M; ℝ⟯) (x : M) :
+    AlternatingMap.schoutenBracket 1 1 1 X.multiderivation Y.multiderivation f x =
+      mvfderiv I (f 0) x
+        (mlieBracket I (degreeOneEquiv I M X) (degreeOneEquiv I M Y) x) := by
+  rw [AlternatingMap.schoutenBracket_one_one_apply, multiderivation_one_eq_anchorDeriv,
+    multiderivation_one_eq_anchorDeriv, multiderivation_one_eq_anchorDeriv,
+    multiderivation_one_eq_anchorDeriv, ← LieAlgebroid.anchorDeriv_bracket,
+    LieAlgebroid.anchorDeriv_apply, LieAlgebroid.tangent_anchor_apply,
+    LieAlgebroid.tangent_bracket_apply]
+
+/-- In degree one, the bracket of the multiderivations of multivector fields is tensorial. -/
+private theorem isTensorial_schoutenBracket_one (p q : ℕ) (P : MultivectorField I M p)
+    (Q : MultivectorField I M q) :
+    IsTensorial (AlternatingMap.schoutenBracket 1 p q P.multiderivation Q.multiderivation) := by
+  obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | hpq :
+      (p = 2 ∧ q = 0) ∨ (p = 1 ∧ q = 1) ∨ (p = 0 ∧ q = 2) ∨ p + q ≠ 1 + 1 := by omega
+  · intro f f' x h
+    rw [AlternatingMap.schoutenBracket_two_zero_apply,
+      AlternatingMap.schoutenBracket_two_zero_apply,
+      ← poissonBracket_eq_multiderivation, ← poissonBracket_eq_multiderivation,
+      poissonBracket_apply, poissonBracket_apply, h 0]
+  · intro f f' x h
+    rw [schoutenBracket_one_one_multiderivation_apply,
+      schoutenBracket_one_one_multiderivation_apply, h 0]
+  · intro f f' x h
+    rw [AlternatingMap.schoutenBracket_zero_two_apply,
+      AlternatingMap.schoutenBracket_zero_two_apply,
+      ← poissonBracket_eq_multiderivation, ← poissonBracket_eq_multiderivation,
+      poissonBracket_apply, poissonBracket_apply, h 0]
+  · rw [AlternatingMap.schoutenBracket_eq_zero_of_ne hpq, LinearMap.zero_apply,
+      LinearMap.zero_apply]
+    exact fun _ _ _ _ ↦ rfl
+
+/-- **The Schouten bracket of multiderivations of multivector fields is tensorial.** Fixing the
+first argument `f` of the bracket gives brackets of the interior products with `df`, which are again
+multiderivations of multivector fields. -/
+private theorem isTensorial_schoutenBracket (n p q : ℕ) (P : MultivectorField I M p)
+    (Q : MultivectorField I M q) :
+    IsTensorial (AlternatingMap.schoutenBracket n p q P.multiderivation Q.multiderivation) := by
+  induction n generalizing p q with
+  | zero => exact fun f f' x _ ↦ by rw [Subsingleton.elim f f']
+  | succ n ih =>
+    rcases n with _ | n
+    · exact isTensorial_schoutenBracket_one p q P Q
+    refine isTensorial_of_curryLeft fun a ↦ ?_
+    rcases p with _ | p <;> rcases q with _ | q
+    · rw [AlternatingMap.schoutenBracket_zero_zero, LinearMap.zero_apply, LinearMap.zero_apply,
+        AlternatingMap.curryLeft_zero]
+      exact fun _ _ _ _ ↦ rfl
+    · rw [AlternatingMap.curryLeft_schoutenBracket_zero_left, curryLeft_multiderivation]
+      exact (ih _ _ _ _).neg
+    · rw [AlternatingMap.curryLeft_schoutenBracket_zero_right, curryLeft_multiderivation]
+      exact ih _ _ _ _
+    · rw [AlternatingMap.curryLeft_schoutenBracket, curryLeft_multiderivation,
+        curryLeft_multiderivation]
+      exact (ih _ _ _ _).add ((ih _ _ _ _).smul _)
+
+/-- The **Schouten bracket** `[P, Q]` of a `p`-vector field `P` and a `q`-vector field `Q`, a
+`(p + q - 1)`-vector field. Its multiderivation is the Schouten bracket of the multiderivations
+of `P` and `Q` (`TauCeti.MultivectorField.multiderivation_schoutenBracket`): it is determined by
+`[X, f] = X(f)` for a vector field `X` and a function `f`, and by the rule
+`ι_{df} [P, Q] = [ι_{df} P, Q] + (-1)^(p - 1) [P, ι_{df} Q]`. -/
+def schoutenBracket {p q : ℕ} (P : MultivectorField I M p) (Q : MultivectorField I M q) :
+    MultivectorField I M (p + q - 1) :=
+  (AlternatingMap.schoutenBracket (p + q - 1) p q P.multiderivation
+    Q.multiderivation).toMultivectorFieldOfTensorial
+    (isTensorial_schoutenBracket (p + q - 1) p q P Q)
+
+/-- The multiderivation of the Schouten bracket `[P, Q]` is the Schouten bracket of the
+multiderivations of `P` and `Q`. -/
+@[simp]
+theorem multiderivation_schoutenBracket {p q : ℕ} (P : MultivectorField I M p)
+    (Q : MultivectorField I M q) :
+    (P.schoutenBracket Q).multiderivation =
+      AlternatingMap.schoutenBracket (p + q - 1) p q P.multiderivation Q.multiderivation :=
+  multiderivation_toMultivectorFieldOfTensorial _
+
+section Bilinear
+
+variable {p q : ℕ} (P P' : MultivectorField I M p) (Q Q' : MultivectorField I M q)
+
+@[simp]
+theorem zero_schoutenBracket : (0 : MultivectorField I M p).schoutenBracket Q = 0 :=
+  multiderivation_injective (by simp)
+
+@[simp]
+theorem schoutenBracket_zero : P.schoutenBracket (0 : MultivectorField I M q) = 0 :=
+  multiderivation_injective (by simp)
+
+@[simp]
+theorem add_schoutenBracket :
+    (P + P').schoutenBracket Q = P.schoutenBracket Q + P'.schoutenBracket Q :=
+  multiderivation_injective (by simp)
+
+@[simp]
+theorem schoutenBracket_add :
+    P.schoutenBracket (Q + Q') = P.schoutenBracket Q + P.schoutenBracket Q' :=
+  multiderivation_injective (by simp)
+
+@[simp]
+theorem neg_schoutenBracket : (-P).schoutenBracket Q = -P.schoutenBracket Q :=
+  multiderivation_injective (by simp)
+
+@[simp]
+theorem schoutenBracket_neg : P.schoutenBracket (-Q) = -P.schoutenBracket Q :=
+  multiderivation_injective (by simp)
+
+@[simp]
+theorem sub_schoutenBracket :
+    (P - P').schoutenBracket Q = P.schoutenBracket Q - P'.schoutenBracket Q :=
+  multiderivation_injective (by simp)
+
+@[simp]
+theorem schoutenBracket_sub :
+    P.schoutenBracket (Q - Q') = P.schoutenBracket Q - P.schoutenBracket Q' :=
+  multiderivation_injective (by simp)
+
+@[simp]
+theorem const_smul_schoutenBracket (c : ℝ) : (c • P).schoutenBracket Q = c • P.schoutenBracket Q :=
+  multiderivation_injective (by simp)
+
+@[simp]
+theorem schoutenBracket_const_smul (c : ℝ) : P.schoutenBracket (c • Q) = c • P.schoutenBracket Q :=
+  multiderivation_injective (by simp)
+
+end Bilinear
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
+/-- Transporting a multivector field to an equal degree precomposes its multiderivation with the
+cast of indices. -/
+private theorem multiderivation_cast {k l : ℕ} (h : k = l) (P : MultivectorField I M k)
+    (f : Fin l → C^∞⟮I, M; ℝ⟯) :
+    (LinearEquiv.cast (R := ℝ) (M := MultivectorField I M) h P).multiderivation f =
+      P.multiderivation (f ∘ Fin.cast h) := by
+  subst h
+  simp
+
+/-- **Graded antisymmetry of the Schouten bracket.** For a `p`-vector field `P` and a `q`-vector
+field `Q`, `[P, Q] = -(-1)^((p - 1)(q - 1)) [Q, P]`, where `(-1)^((p + 1)(q + 1))` is the same sign,
+and `[Q, P]` is transported from degree `q + p - 1` to degree `p + q - 1`. -/
+theorem schoutenBracket_comm {p q : ℕ} (P : MultivectorField I M p) (Q : MultivectorField I M q) :
+    P.schoutenBracket Q = -(-1 : ℝ) ^ ((p + 1) * (q + 1)) •
+      LinearEquiv.cast (R := ℝ) (M := MultivectorField I M) (congrArg (· - 1) (Nat.add_comm q p))
+        (Q.schoutenBracket P) := by
+  refine multiderivation_injective ?_
+  ext f : 1
+  have hcast {n m : ℕ} (h : n = m) (f : Fin m → C^∞⟮I, M; ℝ⟯) :
+      AlternatingMap.schoutenBracket n q p Q.multiderivation P.multiderivation (f ∘ Fin.cast h) =
+        AlternatingMap.schoutenBracket m q p Q.multiderivation P.multiderivation f := by
+    subst h
+    simp
+  rw [multiderivation_const_smul, _root_.smul_apply, multiderivation_cast,
+    multiderivation_schoutenBracket, multiderivation_schoutenBracket,
+    AlternatingMap.schoutenBracket_comm, _root_.smul_apply, hcast]
+
+/-! ### The Schouten bracket in low degrees -/
+
+/-- A degree-one multivector field whose multiderivation differentiates along a vector field `V`
+corresponds to `V`. -/
+private theorem degreeOneEquiv_eq_of_multiderivation (R : MultivectorField I M 1) (V : 𝔛)
+    (h : ∀ g x, R.multiderivation ![g] x = mvfderiv I g x (V x)) : degreeOneEquiv I M R = V := by
+  have hR : R = (degreeOneEquiv I M).symm V := multiderivation_injective <| by
+    ext f x
+    rw [show f = ![f 0] from funext fun i ↦ by rw [Matrix.cons_val_fin_one, Subsingleton.elim i 0],
+      h, multiderivation_one_apply,
+      LinearEquiv.apply_symm_apply]
+  rw [hR, LinearEquiv.apply_symm_apply]
+
+/-- The Schouten bracket `[X, f]` of a vector field `X` and a function `f` is the derivative
+`X(f)`. -/
+@[simp]
+theorem degreeZeroEquiv_schoutenBracket_one_zero (X : MultivectorField I M 1)
+    (f : MultivectorField I M 0) :
+    degreeZeroEquiv I M (X.schoutenBracket f) =
+      vectorFieldDerivation (degreeOneEquiv I M X) (degreeZeroEquiv I M f) := by
+  ext x
+  rw [← multiderivation_eq_degreeZeroEquiv _ ![], multiderivation_schoutenBracket,
+    AlternatingMap.schoutenBracket_one_zero_apply, multiderivation_eq_degreeZeroEquiv,
+    multiderivation_one_apply, ContMDiffSection.vectorFieldDerivation_apply_apply]
+
+/-- The Schouten bracket `[X, Y]` of vector fields `X` and `Y` is their Lie bracket. -/
+@[simp]
+theorem degreeOneEquiv_schoutenBracket_one_one_apply (X Y : MultivectorField I M 1) (x : M) :
+    degreeOneEquiv I M (X.schoutenBracket Y) x =
+      mlieBracket I (degreeOneEquiv I M X) (degreeOneEquiv I M Y) x := by
+  rw [← LieAlgebroid.tangent_bracket_apply]
+  refine congr($(degreeOneEquiv_eq_of_multiderivation _ _ fun g x ↦ ?_) x)
+  rw [multiderivation_schoutenBracket, schoutenBracket_one_one_multiderivation_apply,
+    LieAlgebroid.tangent_bracket_apply, Matrix.cons_val_zero]
+
+/-- The Schouten bracket `[π, f]` of a bivector field `π` and a function `f` is the vector field
+`-π♯df`. -/
+@[simp]
+theorem degreeOneEquiv_schoutenBracket_two_zero (π : MultivectorField I M 2)
+    (f : MultivectorField I M 0) :
+    degreeOneEquiv I M (π.schoutenBracket f) =
+      -π.sharp (mvfderivDerivation I M (degreeZeroEquiv I M f)) := by
+  refine degreeOneEquiv_eq_of_multiderivation _ _ fun g x ↦ ?_
+  rw [multiderivation_schoutenBracket, AlternatingMap.schoutenBracket_two_zero_apply,
+    multiderivation_eq_degreeZeroEquiv, ← poissonBracket_eq_multiderivation, ← poissonBracket_skew,
+    ContMDiffMap.coe_neg, Pi.neg_apply, poissonBracket_apply_eq_mvfderiv_sharp]
+  simp
+
+/-! ### The Schouten bracket of two bivector fields -/
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
+/-- On smooth functions `f`, `g`, `h`, the bracket of the multiderivations of
+bivector fields `π` and `σ` is the cyclic sum of `{f, {g, h}_σ}_π + {f, {g, h}_π}_σ`. -/
+private theorem schoutenBracket_two_two_multiderivation_apply (π σ : MultivectorField I M 2)
+    (f g h : C^∞⟮I, M; ℝ⟯) :
+    AlternatingMap.schoutenBracket 3 2 2 π.multiderivation σ.multiderivation ![f, g, h] =
+      π.poissonBracket f (σ.poissonBracket g h) + σ.poissonBracket f (π.poissonBracket g h) +
+        (π.poissonBracket g (σ.poissonBracket h f) + σ.poissonBracket g (π.poissonBracket h f)) +
+        (π.poissonBracket h (σ.poissonBracket f g) +
+          σ.poissonBracket h (π.poissonBracket f g)) := by
+  simp only [AlternatingMap.schoutenBracket_succ_succ_apply,
+    AlternatingMap.schoutenBracket_zero_succ_apply, AlternatingMap.schoutenBracket_succ_zero_apply,
+    AlternatingMap.schoutenBracket_one_zero_apply, AlternatingMap.schoutenBracket_zero_one_apply,
+    AlternatingMap.curryLeft_apply_apply, Nat.reduceAdd, Fin.tail, Matrix.cons_val_zero,
+    Matrix.cons_val_succ, pow_zero, pow_one, one_smul, neg_smul, neg_neg,
+    ← poissonBracket_eq_multiderivation]
+  rw [← poissonBracket_skew π h f, ← poissonBracket_skew σ h f, poissonBracket_neg_right,
+    poissonBracket_neg_right]
+  abel
+
+/-- On a Hausdorff manifold, a trivector field is determined by its values on triples of
+differentials of smooth functions. -/
+private theorem eq_of_evalAlternating_three_mvfderivDerivation_eq {P Q : MultivectorField I M 3}
+    (h : ∀ f g h : C^∞⟮I, M; ℝ⟯,
+      P.evalAlternating ![mvfderivDerivation I M f, mvfderivDerivation I M g,
+          mvfderivDerivation I M h] =
+        Q.evalAlternating ![mvfderivDerivation I M f, mvfderivDerivation I M g,
+          mvfderivDerivation I M h]) :
+    P = Q :=
+  eq_of_evalAlternating_mvfderivDerivation_eq fun v ↦ by
+    have hv : (fun i ↦ mvfderivDerivation I M (v i)) =
+        ![mvfderivDerivation I M (v 0), mvfderivDerivation I M (v 1),
+          mvfderivDerivation I M (v 2)] :=
+      (FinVec.etaExpand_eq _).symm
+    rw [hv, h]
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
+private theorem evalAlternating_mvfderivDerivation_vec3 (P : MultivectorField I M 3)
+    (f g h : C^∞⟮I, M; ℝ⟯) :
+    P.multiderivation ![f, g, h] = P.evalAlternating
+      ![mvfderivDerivation I M f, mvfderivDerivation I M g, mvfderivDerivation I M h] := by
+  rw [← evalAlternating_mvfderivDerivation]
+  congr 1
+  exact (FinVec.etaExpand_eq _).symm
+
+/-- On differentials, `schoutenFun π σ` is the cyclic sum of `{f, {g, h}_σ}_π + {f, {g, h}_π}_σ`. -/
+private theorem schoutenFun_mvfderivDerivation (π σ : MultivectorField I M 2)
+    (f g h : C^∞⟮I, M; ℝ⟯) :
+    schoutenFun π σ (mvfderivDerivation I M f) (mvfderivDerivation I M g)
+        (mvfderivDerivation I M h) =
+      π.poissonBracket f (σ.poissonBracket g h) + σ.poissonBracket f (π.poissonBracket g h) +
+        (π.poissonBracket g (σ.poissonBracket h f) + σ.poissonBracket g (π.poissonBracket h f)) +
+        (π.poissonBracket h (σ.poissonBracket f g) +
+          σ.poissonBracket h (π.poissonBracket f g)) := by
+  -- Read `α([X, Y])` for `α = df` as `X (Y f) - Y (X f)`; the inner brackets come in the wrong
+  -- order in half of the terms, which the antisymmetry of the bracket corrects.
+  have key (π σ : MultivectorField I M 2) (a b c : C^∞⟮I, M; ℝ⟯) :
+      π.poissonBracket a (σ.poissonBracket c b) = -π.poissonBracket a (σ.poissonBracket b c) := by
+    rw [← poissonBracket_skew σ b c, poissonBracket_neg_right, neg_neg]
+  simp only [schoutenFun, schoutenTerm, contractSection_mvfderivDerivation,
+    LieAlgebroid.anchorDeriv_bracket, anchorDeriv_sharp_mvfderivDerivation, ← poissonBracket_def]
+  rw [key σ π h f g, key π σ h f g, key σ π f g h, key π σ f g h, key σ π g h f, key π σ g h f]
+  ring
+
+/-- The Schouten bracket of two bivector fields is the trivector field of the trilinear form
+`schoutenAlternating`: both agree on differentials of smooth functions. -/
+private theorem schoutenBracket_eq_ofAlternating (π σ : MultivectorField I M 2) :
+    π.schoutenBracket σ = ContMDiffSection.ofAlternating (schoutenAlternating π σ) :=
+  eq_of_evalAlternating_three_mvfderivDerivation_eq fun f g h ↦ by
+    rw [← evalAlternating_mvfderivDerivation_vec3, multiderivation_schoutenBracket,
+      schoutenBracket_two_two_multiderivation_apply,
+      ContMDiffSection.evalAlternating_ofAlternating, schoutenAlternating_apply]
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
+      Matrix.tail_cons]
+    rw [schoutenFun_mvfderivDerivation]
 
 private theorem evalAlternating_schoutenBracket (π σ : MultivectorField I M 2) (α β γ : Ω¹) :
     (π.schoutenBracket σ).evalAlternating ![α, β, γ] = schoutenFun π σ α β γ := by
-  rw [schoutenBracket, ContMDiffSection.evalAlternating_ofAlternating, schoutenAlternating_apply]
+  rw [schoutenBracket_eq_ofAlternating, ContMDiffSection.evalAlternating_ofAlternating,
+    schoutenAlternating_apply]
   simp
 
 /-- **The Schouten bracket of two bivector fields on covector fields.** At `x`, `[π, σ]` takes the
@@ -247,16 +605,8 @@ theorem evalAlternating_schoutenBracket_mvfderivDerivation (π σ : MultivectorF
         (π.poissonBracket g (σ.poissonBracket h f) + σ.poissonBracket g (π.poissonBracket h f)) +
         (π.poissonBracket h (σ.poissonBracket f g) +
           σ.poissonBracket h (π.poissonBracket f g)) := by
-  -- Read `α([X, Y])` for `α = df` as `X (Y f) - Y (X f)`; the inner brackets come in the wrong
-  -- order in half of the terms, which the antisymmetry of the bracket corrects.
-  have key (π σ : MultivectorField I M 2) (a b c : C^∞⟮I, M; ℝ⟯) :
-      π.poissonBracket a (σ.poissonBracket c b) = -π.poissonBracket a (σ.poissonBracket b c) := by
-    rw [← poissonBracket_skew σ b c, poissonBracket_neg_right, neg_neg]
-  rw [evalAlternating_schoutenBracket]
-  simp only [schoutenFun, schoutenTerm, contractSection_mvfderivDerivation,
-    LieAlgebroid.anchorDeriv_bracket, anchorDeriv_sharp_mvfderivDerivation, ← poissonBracket_def]
-  rw [key σ π h f g, key π σ h f g, key σ π f g h, key π σ f g h, key σ π g h f, key π σ g h f]
-  ring
+  rw [← evalAlternating_mvfderivDerivation_vec3, multiderivation_schoutenBracket,
+    schoutenBracket_two_two_multiderivation_apply]
 
 /-- On the differentials of `f`, `g`, `h`, the Schouten square `[π, π]` of a bivector field is
 twice the Jacobiator `{f, {g, h}} + {g, {h, f}} + {h, {f, g}}` of its bracket. -/
@@ -270,93 +620,11 @@ theorem evalAlternating_schoutenBracket_self_mvfderivDerivation (π : Multivecto
   abel
 
 /-- The Schouten bracket of two bivector fields is symmetric. -/
-theorem schoutenBracket_comm (π σ : MultivectorField I M 2) :
+theorem schoutenBracket_comm_two (π σ : MultivectorField I M 2) :
     π.schoutenBracket σ = σ.schoutenBracket π := by
-  rw [schoutenBracket, schoutenBracket]
-  congr 1
-  exact AlternatingMap.ext fun v ↦ schoutenFun_comm π σ _ _ _
-
-/-- On a Hausdorff manifold, a trivector field is determined by its values on triples of
-differentials of smooth functions. -/
-private theorem eq_of_evalAlternating_three_mvfderivDerivation_eq {P Q : MultivectorField I M 3}
-    (h : ∀ f g h : C^∞⟮I, M; ℝ⟯,
-      P.evalAlternating ![mvfderivDerivation I M f, mvfderivDerivation I M g,
-          mvfderivDerivation I M h] =
-        Q.evalAlternating ![mvfderivDerivation I M f, mvfderivDerivation I M g,
-          mvfderivDerivation I M h]) :
-    P = Q :=
-  eq_of_evalAlternating_mvfderivDerivation_eq fun v ↦ by
-    have hv : (fun i ↦ mvfderivDerivation I M (v i)) =
-        ![mvfderivDerivation I M (v 0), mvfderivDerivation I M (v 1),
-          mvfderivDerivation I M (v 2)] :=
-      (FinVec.etaExpand_eq _).symm
-    rw [hv, h]
-
-@[simp]
-theorem zero_schoutenBracket (σ : MultivectorField I M 2) :
-    (0 : MultivectorField I M 2).schoutenBracket σ = 0 :=
-  eq_of_evalAlternating_three_mvfderivDerivation_eq fun f g h ↦ by
-    simp [evalAlternating_schoutenBracket_mvfderivDerivation]
-
-@[simp]
-theorem schoutenBracket_zero (π : MultivectorField I M 2) :
-    π.schoutenBracket 0 = 0 := by
-  rw [schoutenBracket_comm, zero_schoutenBracket]
-
-@[simp]
-theorem add_schoutenBracket (π π' σ : MultivectorField I M 2) :
-    (π + π').schoutenBracket σ = π.schoutenBracket σ + π'.schoutenBracket σ :=
-  eq_of_evalAlternating_three_mvfderivDerivation_eq fun f g h ↦ by
-    simp only [ContMDiffSection.evalAlternating_add, _root_.add_apply,
-      evalAlternating_schoutenBracket_mvfderivDerivation, add_poissonBracket,
-      poissonBracket_add_right]
-    abel
-
-@[simp]
-theorem schoutenBracket_add (π σ σ' : MultivectorField I M 2) :
-    π.schoutenBracket (σ + σ') = π.schoutenBracket σ + π.schoutenBracket σ' := by
-  rw [schoutenBracket_comm, add_schoutenBracket, schoutenBracket_comm σ, schoutenBracket_comm σ']
-
-@[simp]
-theorem neg_schoutenBracket (π σ : MultivectorField I M 2) :
-    (-π).schoutenBracket σ = -π.schoutenBracket σ :=
-  eq_of_evalAlternating_three_mvfderivDerivation_eq fun f g h ↦ by
-    simp only [ContMDiffSection.evalAlternating_neg, _root_.neg_apply,
-      evalAlternating_schoutenBracket_mvfderivDerivation, neg_poissonBracket,
-      poissonBracket_neg_right]
-    abel
-
-@[simp]
-theorem schoutenBracket_neg (π σ : MultivectorField I M 2) :
-    π.schoutenBracket (-σ) = -π.schoutenBracket σ := by
-  rw [schoutenBracket_comm, neg_schoutenBracket, schoutenBracket_comm]
-
-@[simp]
-theorem sub_schoutenBracket (π π' σ : MultivectorField I M 2) :
-    (π - π').schoutenBracket σ = π.schoutenBracket σ - π'.schoutenBracket σ :=
-  eq_of_evalAlternating_three_mvfderivDerivation_eq fun f g h ↦ by
-    simp only [ContMDiffSection.evalAlternating_sub, _root_.sub_apply,
-      evalAlternating_schoutenBracket_mvfderivDerivation, sub_poissonBracket,
-      poissonBracket_sub_right]
-    abel
-
-@[simp]
-theorem schoutenBracket_sub (π σ σ' : MultivectorField I M 2) :
-    π.schoutenBracket (σ - σ') = π.schoutenBracket σ - π.schoutenBracket σ' := by
-  rw [schoutenBracket_comm, sub_schoutenBracket, schoutenBracket_comm σ, schoutenBracket_comm σ']
-
-@[simp]
-theorem const_smul_schoutenBracket (c : ℝ) (π σ : MultivectorField I M 2) :
-    (c • π).schoutenBracket σ = c • π.schoutenBracket σ :=
-  eq_of_evalAlternating_three_mvfderivDerivation_eq fun f g h ↦ by
-    simp only [ContMDiffSection.evalAlternating_const_smul, _root_.smul_apply,
-      evalAlternating_schoutenBracket_mvfderivDerivation, const_smul_poissonBracket,
-      poissonBracket_smul_right, smul_add]
-
-@[simp]
-theorem schoutenBracket_const_smul (c : ℝ) (π σ : MultivectorField I M 2) :
-    π.schoutenBracket (c • σ) = c • π.schoutenBracket σ := by
-  rw [schoutenBracket_comm, const_smul_schoutenBracket, schoutenBracket_comm]
+  rw [schoutenBracket_comm]
+  norm_num
+  exact one_smul ℝ (σ.schoutenBracket π)
 
 /-! ### Poisson bivector fields -/
 
