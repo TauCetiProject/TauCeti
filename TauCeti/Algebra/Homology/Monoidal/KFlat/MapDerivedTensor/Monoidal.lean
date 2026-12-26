@@ -89,11 +89,8 @@ lemma mapDerivedUnitIso_hom_comp_mapDerivedCategoryFactors_hom_app :
 
 /-- The comparison of units for a left derived functor of `F`, applied to the derived functor of an
 exact functor `F`, is `mapDerivedUnitIso`. -/
-lemma leftDerivedUnitIso_mapDerivedCategoryFactors
-    [∀ X₂, PreservesColimit (Functor.empty.{0} C)
-      ((MonoidalCategory.curriedTensor C).flip.obj X₂)] :
-    F.mapDerivedCategory.leftDerivedUnitIso F.mapDerivedCategoryFactors.hom
-        (fun _ _ ↦ inferInstance) =
+lemma leftDerivedUnitIso_mapDerivedCategoryFactors :
+    F.mapDerivedCategory.leftDerivedUnitIso F.mapDerivedCategoryFactors.hom inferInstance =
       F.mapDerivedUnitIso := by
   ext
   -- The unit complex is the single complex of the unit: `DerivedCategory.Q_obj_single_obj`.

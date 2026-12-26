@@ -79,7 +79,6 @@ variable (LF : DerivedCategory C ⥤ DerivedCategory D) {F : C ⥤ D} [F.Additiv
   (α : DerivedCategory.Q ⋙ LF ⟶ F.mapHomologicalComplex (.up ℤ) ⋙ DerivedCategory.Q)
 
 variable
-  [∀ X₂, PreservesColimit (Functor.empty.{0} C) ((MonoidalCategory.curriedTensor C).flip.obj X₂)]
   [∀ (X₁ X₂ X₃ : GradedObject ℤ C), GradedObject.HasGoodTensor₁₂Tensor X₁ X₂ X₃]
   [∀ (X₁ X₂ X₃ : GradedObject ℤ C), GradedObject.HasGoodTensorTensor₂₃ X₁ X₂ X₃]
 
@@ -90,12 +89,12 @@ variable [MonoidalCategory D] [MonoidalPreadditive D] [F.Monoidal]
   [∀ (X₁ X₂ X₃ : GradedObject ℤ D), GradedObject.HasGoodTensor₁₂Tensor X₁ X₂ X₃]
   [∀ (X₁ X₂ X₃ : GradedObject ℤ D), GradedObject.HasGoodTensorTensor₂₃ X₁ X₂ X₃]
 
-/-- If `F` is monoidal and `α` is invertible on K-flat complexes, then `LF` sends the unit of `C` in
+/-- If `F` is monoidal and `α` is invertible at the unit complex, then `LF` sends the unit of `C` in
 degree `0` to the unit of `D` in degree `0`. -/
-def leftDerivedUnitIso (hα : ∀ (P : CochainComplex C ℤ) [P.IsKFlat], IsIso (α.app P)) :
+def leftDerivedUnitIso (hα : IsIso (α.app (𝟙_ (CochainComplex C ℤ)))) :
     (DerivedCategory.singleFunctor D 0).obj (𝟙_ D) ≅
       LF.obj ((DerivedCategory.singleFunctor C 0).obj (𝟙_ C)) :=
-  haveI := hα (𝟙_ _)
+  haveI := hα
   -- The unit complex is the single complex of the unit: `DerivedCategory.Q_obj_single_obj`.
   DerivedCategory.Q.mapIso F.mapCochainUnitIso ≪≫ (asIso (α.app (𝟙_ _))).symm
 
@@ -103,17 +102,16 @@ def leftDerivedUnitIso (hα : ∀ (P : CochainComplex C ℤ) [P.IsKFlat], IsIso 
 complexes. The unit complex is the single complex of the unit
 (`DerivedCategory.Q_obj_single_obj`). -/
 @[reassoc (attr := simp)]
-lemma leftDerivedUnitIso_hom_comp_app
-    (hα : ∀ (P : CochainComplex C ℤ) [P.IsKFlat], IsIso (α.app P)) :
+lemma leftDerivedUnitIso_hom_comp_app (hα : IsIso (α.app (𝟙_ (CochainComplex C ℤ)))) :
     (LF.leftDerivedUnitIso α hα).hom ≫ α.app (𝟙_ (CochainComplex C ℤ)) =
       DerivedCategory.Q.map F.mapCochainUnitIso.hom := by
-  have := hα (𝟙_ _)
   simp [leftDerivedUnitIso]
 
 end UnitIso
 
 variable
   [∀ X₁, PreservesColimit (Functor.empty.{0} C) ((MonoidalCategory.curriedTensor C).obj X₁)]
+  [∀ X₂, PreservesColimit (Functor.empty.{0} C) ((MonoidalCategory.curriedTensor C).flip.obj X₂)]
   [∀ (X₁ X₂ X₃ X₄ : GradedObject ℤ C), GradedObject.HasTensor₄ObjExt X₁ X₂ X₃ X₄]
 
 section Source
@@ -355,13 +353,13 @@ variable [F.Monoidal]
 comparison `leftDerivedUnitIso` of units. -/
 @[reassoc]
 theorem leftDerivedTensorComparison_left_unitality (X : DerivedCategory C) :
-    ((TauCeti.derivedTensor D).map (LF.leftDerivedUnitIso α hα).hom).app (LF.obj X) ≫
+    ((TauCeti.derivedTensor D).map (LF.leftDerivedUnitIso α (hα (𝟙_ _))).hom).app (LF.obj X) ≫
         ((LF.leftDerivedTensorComparison α F.mapCochainTensorCurriedIso.hom hα).app _).app X ≫
         LF.map ((TauCeti.derivedTensorLeftUnitor C).hom.app X) =
       (TauCeti.derivedTensorLeftUnitor D).hom.app (LF.obj X) := by
   let τ : LF ⋙ (TauCeti.derivedTensor D).obj ((DerivedCategory.singleFunctor D 0).obj (𝟙_ D)) ⟶
       LF :=
-    whiskerLeft LF ((TauCeti.derivedTensor D).map (LF.leftDerivedUnitIso α hα).hom) ≫
+    whiskerLeft LF ((TauCeti.derivedTensor D).map (LF.leftDerivedUnitIso α (hα (𝟙_ _))).hom) ≫
       (LF.leftDerivedTensorComparison α F.mapCochainTensorCurriedIso.hom hα).app _ ≫
       whiskerRight (TauCeti.derivedTensorLeftUnitor C).hom LF
   suffices h : τ = whiskerLeft LF (TauCeti.derivedTensorLeftUnitor D).hom from congr($(h).app X)
@@ -373,11 +371,11 @@ theorem leftDerivedTensorComparison_left_unitality (X : DerivedCategory C) :
   have hε := TauCeti.derivedTensorCounit_naturality F.mapCochainUnitIso.hom
     (𝟙 ((F.mapHomologicalComplex (.up ℤ)).obj K))
   -- The unit complex is the single complex of the unit: `DerivedCategory.Q_obj_single_obj`.
-  have hi : ((TauCeti.derivedTensor D).map (LF.leftDerivedUnitIso α hα).hom).app
+  have hi : ((TauCeti.derivedTensor D).map (LF.leftDerivedUnitIso α (hα (𝟙_ _))).hom).app
         (LF.obj (DerivedCategory.Q.obj K)) ≫
       ((TauCeti.derivedTensor D).map (α.app (𝟙_ (CochainComplex C ℤ)))).app _ =
       ((TauCeti.derivedTensor D).map (DerivedCategory.Q.map F.mapCochainUnitIso.hom)).app _ := by
-    rw [← LF.leftDerivedUnitIso_hom_comp_app α hα, Functor.map_comp]
+    rw [← LF.leftDerivedUnitIso_hom_comp_app α (hα (𝟙_ _)), Functor.map_comp]
     rfl
   dsimp [τ] at hu hl hε hi ⊢
   refine Eq.trans ?_ hu
@@ -398,14 +396,14 @@ theorem leftDerivedTensorComparison_left_unitality (X : DerivedCategory C) :
 comparison `leftDerivedUnitIso` of units. -/
 @[reassoc]
 theorem leftDerivedTensorComparison_right_unitality (X : DerivedCategory C) :
-    ((TauCeti.derivedTensor D).obj (LF.obj X)).map (LF.leftDerivedUnitIso α hα).hom ≫
+    ((TauCeti.derivedTensor D).obj (LF.obj X)).map (LF.leftDerivedUnitIso α (hα (𝟙_ _))).hom ≫
         ((LF.leftDerivedTensorComparison α F.mapCochainTensorCurriedIso.hom hα).app X).app _ ≫
         LF.map ((TauCeti.derivedTensorRightUnitor C).hom.app X) =
       (TauCeti.derivedTensorRightUnitor D).hom.app (LF.obj X) := by
   let γ := LF.leftDerivedTensorComparison α F.mapCochainTensorCurriedIso.hom hα
   let τ : LF ⋙ (TauCeti.derivedTensor D).flip.obj
       ((DerivedCategory.singleFunctor D 0).obj (𝟙_ D)) ⟶ LF :=
-    whiskerLeft LF ((TauCeti.derivedTensor D).flip.map (LF.leftDerivedUnitIso α hα).hom) ≫
+    whiskerLeft LF ((TauCeti.derivedTensor D).flip.map (LF.leftDerivedUnitIso α (hα (𝟙_ _))).hom) ≫
       ((flipFunctor _ _ _).map γ).app _ ≫
       whiskerRight (TauCeti.derivedTensorRightUnitor C).hom LF
   suffices h : τ = whiskerLeft LF (TauCeti.derivedTensorRightUnitor D).hom from congr($(h).app X)
@@ -418,13 +416,13 @@ theorem leftDerivedTensorComparison_right_unitality (X : DerivedCategory C) :
     (𝟙 ((F.mapHomologicalComplex (.up ℤ)).obj K)) F.mapCochainUnitIso.hom
   -- The unit complex is the single complex of the unit: `DerivedCategory.Q_obj_single_obj`.
   have hi : ((TauCeti.derivedTensor D).obj (LF.obj (DerivedCategory.Q.obj K))).map
-        (LF.leftDerivedUnitIso α hα).hom ≫ ((TauCeti.derivedTensor D).map (α.app K)).app
+        (LF.leftDerivedUnitIso α (hα (𝟙_ _))).hom ≫ ((TauCeti.derivedTensor D).map (α.app K)).app
           (LF.obj (DerivedCategory.Q.obj (𝟙_ (CochainComplex C ℤ)))) ≫
       ((TauCeti.derivedTensor D).obj _).map (α.app (𝟙_ (CochainComplex C ℤ))) =
       ((TauCeti.derivedTensor D).map (α.app K)).app _ ≫
         ((TauCeti.derivedTensor D).obj _).map
           (DerivedCategory.Q.map F.mapCochainUnitIso.hom) := by
-    rw [← LF.leftDerivedUnitIso_hom_comp_app α hα, Functor.map_comp]
+    rw [← LF.leftDerivedUnitIso_hom_comp_app α (hα (𝟙_ _)), Functor.map_comp]
     exact NatTrans.naturality_assoc _ _ _
   dsimp [τ, γ] at hu hl hε hi ⊢
   refine Eq.trans ?_ hu
