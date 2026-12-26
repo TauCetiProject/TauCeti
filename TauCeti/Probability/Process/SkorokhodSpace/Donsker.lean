@@ -13,7 +13,7 @@ public import TauCeti.Probability.Process.SkorokhodSpace.Continuous
 public import TauCeti.Probability.Process.SkorokhodSpace.SequenceStepPath
 import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Algebra.BigOperators.Intervals
-import TauCeti.MeasureTheory.Measure.Prokhorov
+import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.Probability.BrownianMotion.Basic
 import TauCeti.Probability.CentralLimitTheorem.Multivariate
 import TauCeti.Probability.Independence.InfinitePi
@@ -273,8 +273,7 @@ private theorem tendstoInDistribution_stepPath_of_measurable [IsProbabilityMeasu
   refine Cadlag.tendstoInDistribution_of_isTight ?_ dense_univ fun J _ ↦ hfdd J
   refine Cadlag.isTightMeasureSet_of_aldous hX dense_univ (fun t _ ↦ ?_) fun N τ δ hτ hN hδ ↦ ?_
   · have h := (hfdd {t}).continuous_comp (continuous_apply ⟨t, Finset.mem_singleton_self t⟩)
-    simpa only [Measure.coe_toProbabilityMeasure, Function.comp_def] using
-      isTightMeasureSet_range_of_tendsto h.tendsto
+    simpa only [Function.comp_def] using h.isTightMeasureSet_range_map
   · refine tendstoInProbability_dist_stepPath hξ hm (fun i ↦ (hident i).memLp_iff.2 hL2)
       (fun i ↦ (hident i).integral_eq.trans h0) (v := Var[ξ 0; P]) (fun i ↦ ?_) hτ hN hδ
     rw [variance_of_integral_eq_zero hL2.aemeasurable h0]
