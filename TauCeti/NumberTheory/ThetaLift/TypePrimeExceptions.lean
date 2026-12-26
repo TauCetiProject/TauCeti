@@ -190,8 +190,9 @@ theorem card_filter_not_disjoint_typePrimeExceptions_le {Y : ℝ} (hY : 1 ≤ Y)
 
 /-- A supply of at least `Y^(9/10)` candidates in `[Y, 2Y]` contains two distinct bases with
 disjoint type-prime exceptional sets outside any list of fewer than `Y^(9/10) / 2` exclusions,
-provided `0 < N` and `20 * N³ < Y^(3/20)`; these conditions force `1 ≤ Y`. In
-particular, a supply of primes gives two such primes. -/
+provided `0 < N` and `20 * N³ < Y^(3/20)`. Together with the bound on the number of exclusions,
+which makes `Y^(9/10)` positive, these conditions force `1 ≤ Y`. In particular, a supply of primes
+gives two such primes. -/
 theorem exists_disjoint_typePrimeExceptions {Y : ℝ} {N : ℕ} (hN : 0 < N)
     {S avoid : Finset ℕ} (hS : S ⊆ Icc ⌈Y⌉₊ ⌊2 * Y⌋₊) (hcard : Y ^ (9 / 10 : ℝ) ≤ (#S : ℝ))
     (havoid : (#avoid : ℝ) < Y ^ (9 / 10 : ℝ) / 2) (hsize : 20 * (N : ℝ) ^ 3 < Y ^ (3 / 20 : ℝ)) :
