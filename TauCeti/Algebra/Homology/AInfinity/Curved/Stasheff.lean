@@ -135,6 +135,18 @@ theorem curvatureInsertionSum_congr
     curvatureInsertionSum m x c n = curvatureInsertionSum m' x c n := by
   rw [curvatureInsertionSum_def, curvatureInsertionSum_def, h]
 
+/-- **Naturality of the curvature insertions.** Let the linear maps `f` on inputs and `g` on values
+intertwine two families of operations. Then `g` sends the curvature insertions of a family `c` to
+those of its image under `f`. -/
+theorem map_curvatureInsertionSum {B N' : Type*} [AddCommMonoid B] [Module R B]
+    [AddCommMonoid N'] [Module R N'] (f : A →ₗ[R] B) (g : N →ₗ[R] N')
+    (m' : ∀ k : ℕ, MultilinearMap (RingHom.id R) (fun _ : Fin k ↦ B) N')
+    (hf : ∀ (k : ℕ) (y : Fin k → A), g (m k y) = m' k fun i ↦ f (y i)) (c : ℕ → A) (n : ℕ) :
+    g (curvatureInsertionSum m x c n) =
+      curvatureInsertionSum m' (fun i ↦ f (x i)) (fun p ↦ f (c p)) n := by
+  simp only [curvatureInsertionSum_def, _root_.map_sum, map_smul, evalNat_def, hf,
+    apply_replaceBlock f]
+
 end AddCommMonoid
 
 section AddCommGroup
@@ -251,16 +263,6 @@ theorem map_curvedStasheffSum {B : Type*} [AddCommMonoid B] [Module R B] (f : A 
     (hf : ∀ (k : ℕ) (y : Fin k → A), f (m k y) = m' k fun i ↦ f (y i)) (n : ℕ) :
     f (curvedStasheffSum m d x n) = curvedStasheffSum m' d (fun i ↦ f (x i)) n := by
   simp only [curvedStasheffSum_def, stasheffTerm_def, _root_.map_sum, map_smul, evalNat_def, hf,
-    apply_replaceBlock f]
-
-/-- **Naturality of the curvature insertions.** A linear map which intertwines two families of
-operations sends the curvature insertions of a family `c` to those of its image. -/
-theorem map_curvatureInsertionSum {B : Type*} [AddCommMonoid B] [Module R B] (f : A →ₗ[R] B)
-    (m' : ∀ k : ℕ, MultilinearMap (RingHom.id R) (fun _ : Fin k ↦ B) B)
-    (hf : ∀ (k : ℕ) (y : Fin k → A), f (m k y) = m' k fun i ↦ f (y i)) (c : ℕ → A) (n : ℕ) :
-    f (curvatureInsertionSum m x c n) =
-      curvatureInsertionSum m' (fun i ↦ f (x i)) (fun p ↦ f (c p)) n := by
-  simp only [curvatureInsertionSum_def, _root_.map_sum, map_smul, evalNat_def, hf,
     apply_replaceBlock f]
 
 end CurvedStasheff
