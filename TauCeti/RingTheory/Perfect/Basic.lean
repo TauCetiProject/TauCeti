@@ -124,11 +124,8 @@ theorem PerfectRing.injective_pow_of_submonoidClass {A T : Type*} [Monoid A]
 /-- In a perfect commutative monoid, divisibility can be tested on `p`-th powers. -/
 @[simp]
 theorem PerfectRing.pow_dvd_pow_iff {M : Type*} [CommMonoid M] {p : ℕ} [PerfectRing M p] {a b : M} :
-    a ^ p ∣ b ^ p ↔ a ∣ b := by
-  refine ⟨fun ⟨c, hc⟩ ↦ ?_, fun h ↦ pow_dvd_pow_of_dvd h p⟩
-  have hM := PerfectRing.bijective_frobenius (R := M) (p := p)
-  obtain ⟨d, rfl⟩ := hM.surjective c
-  exact ⟨d, hM.injective (by simpa only [mul_pow] using hc)⟩
+    a ^ p ∣ b ^ p ↔ a ∣ b :=
+  map_dvd_iff (powMulEquiv M p)
 
 /-- The range of an algebra homomorphism between perfect rings is perfect. -/
 instance AlgHom.perfectRing_range {S R A : Type*} [CommSemiring S] [CommSemiring R]

@@ -8,8 +8,6 @@ module
 public import TauCeti.RingTheory.Valuation.Continuous.Basic
 public import TauCeti.RingTheory.Valuation.ExtendOfPowMulMem
 import Mathlib.Topology.Algebra.ConstMulAction
-import Mathlib.Topology.Algebra.OpenSubgroup
-import TauCeti.RingTheory.Valuation.LtAddSubgroup
 
 /-!
 # Continuity of the extension of a valuation from an open subring
@@ -48,18 +46,16 @@ theorem isContinuous_extendOfPowMulMem (hR : IsOpen (R : Set A)) (v : Valuation 
     (v.extendOfPowMulMem hs hcomm hpow h0).IsContinuous := by
   set w := v.extendOfPowMulMem hs hcomm hpow h0
   have hw (a : R) : w a = v a := v.extendOfPowMulMem_coe hs hcomm hpow h0 a
-  refine (isContinuous_iff_forall_ne_zero w).mpr fun b hb ↦ ?_
+  refine (isContinuous_iff_of_hasBasis_nhds_zero (nhds (0 : A)).basis_sets).mpr fun b hb ↦ ?_
   obtain ⟨k, hk⟩ := hpow b
   have hbk : v ⟨_, hk⟩ = v ⟨s, hs⟩ ^ k * w b := by rw [← hw, map_mul, map_pow, ← hw]
   obtain ⟨n, hn⟩ := hv ⟨_, hk⟩ (by rw [hbk]; exact mul_ne_zero (pow_ne_zero k h0) hb)
   have hlt : v ⟨s, hs⟩ ^ n < w b :=
     hn.trans_le (hbk.trans_le (mul_le_of_le_one_left' (pow_le_one₀ zero_le (hle _))))
-  -- the open set `s ^ n * R` lies in the additive subgroup of elements of value `< w b`
-  rw [← coe_ltAddSubgroupOfNeZero hb]
-  refine AddSubgroup.isOpen_of_mem_nhds _ (g := 0) (Filter.mem_of_superset
-    (((hu.pow n).isOpenMap_smul _ hR).mem_nhds ⟨0, R.zero_mem, smul_zero _⟩) ?_)
+  -- the neighbourhood `s ^ n * R` of `0` consists of elements of value `< w b`
+  refine ⟨_, ((hu.pow n).isOpenMap_smul _ hR).mem_nhds ⟨0, R.zero_mem, smul_zero _⟩, ?_⟩
   rintro _ ⟨a, ha, rfl⟩
-  simp only [coe_ltAddSubgroupOfNeZero, Set.mem_ofPred_eq, smul_eq_mul, map_mul, map_pow]
+  simp only [Set.mem_ofPred_eq, smul_eq_mul, map_mul, map_pow]
   rw [hw ⟨s, hs⟩, hw ⟨a, ha⟩]
   exact (mul_le_of_le_one_right' (hle _)).trans_lt hlt
 
