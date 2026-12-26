@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.CyclicallyTrivial
 import TauCeti.Algebra.Group.Exponent
-import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Restriction
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.CoprimeDescent
 
 /-!
 # Restriction to a subgroup and cyclically trivial first cohomology
@@ -35,17 +35,10 @@ variable {G M : Type*} [Group G] [TopologicalSpace G]
 If the cyclically trivial first cohomology of `S` vanishes, then that of `G` vanishes. -/
 theorem _root_.Subgroup.H1Cyc_eq_bot_of_bijective_index (S : Subgroup G)
     (hS : Function.Bijective fun m : M ↦ S.index • m) (h : H1Cyc S M = ⊥) : H1Cyc G M = ⊥ := by
-  refine (AddSubgroup.eq_bot_iff_forall _).2 fun x hx ↦ ?_
-  have h0 : explicitRes1 G M S x = 0 :=
-    (AddSubgroup.eq_bot_iff_forall _).1 h _ (S.explicitRes1_mem_H1Cyc hx)
-  induction x using QuotientAddGroup.induction_on with
-  | _ c =>
-    rw [explicitRes1_mk, H1pi_eq_zero_iff, mem_B1_iff] at h0
-    rw [H1pi_eq_zero_iff, mem_B1_iff]
-    refine (mem_Z1_iff.1 c.property).2.isCoboundary₁_of_restrict_of_bijective S ?_ hS
-    obtain ⟨m, hm⟩ := h0
-    -- The restricted cocycle takes the values of `c` on `S`.
-    exact ⟨m, fun g ↦ (hm g).trans (cocyclesMap1_apply ..)⟩
+  refine (AddSubgroup.eq_bot_iff_forall _).2 fun x hx ↦
+    S.explicitRes1_injective_of_bijective_index hS ?_
+  rw [map_zero]
+  exact (AddSubgroup.eq_bot_iff_forall _).1 h _ (S.explicitRes1_mem_H1Cyc hx)
 
 /-- If an integer `e` kills `M` and `S` is a subgroup of index prime to `e`, the cyclically trivial
 first cohomology of `G` vanishes as soon as that of `S` vanishes. -/

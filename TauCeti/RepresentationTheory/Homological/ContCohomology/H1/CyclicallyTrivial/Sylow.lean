@@ -51,8 +51,6 @@ theorem H1Cyc_eq_bot_of_isCyclic_sylow_quotient {p : ℕ} [Fact p.Prime] {n : �
     (htriv : ∀ g ∈ N, ∀ m : M, g • m = m) (P : Sylow p (G ⧸ N))
     [IsCyclic P] : H1Cyc G M = ⊥ := by
   let S : Subgroup G := (P : Subgroup (G ⧸ N)).comap (QuotientGroup.mk' N)
-  have hNS : N ≤ S := QuotientGroup.le_comap_mk' N P
-  have : S.FiniteIndex := Subgroup.finiteIndex_of_le hNS
   have hindex : S.index = (P : Subgroup (G ⧸ N)).index :=
     Subgroup.index_comap_of_surjective _ (QuotientGroup.mk'_surjective N)
   refine S.H1Cyc_eq_bot_of_coprime_index hM
