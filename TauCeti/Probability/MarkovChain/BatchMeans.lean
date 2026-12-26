@@ -16,6 +16,7 @@ import TauCeti.Probability.CentralLimitTheorem.Gordin
 import TauCeti.Probability.MarkovChain.RatioLimit
 import TauCeti.Probability.Martingale.Difference.Batch
 import TauCeti.Probability.Martingale.Difference.Series
+import TauCeti.Probability.Process.BlockAverage.Measurable
 
 /-!
 # Batch means: a consistent estimator of the asymptotic variance
@@ -51,6 +52,7 @@ steps divided by `a n`, whose mean is `O(1 / a)`.
 
 * `TauCeti.Probability.batchMeansVariance_eq_div_mul_sum`: its explicit formula.
 * `TauCeti.Probability.batchMeansVariance_nonneg`: it is nonnegative.
+* `TauCeti.Probability.measurable_batchMeansVariance`: it is measurable in the path.
 * `TauCeti.Probability.batchMeansVariance_eq_mul_sub`: its formula in terms of the centred batch
   sums.
 * `TauCeti.Probability.tendstoInMeasure_batchMeansVariance`: its consistency.
@@ -102,6 +104,14 @@ theorem batchMeansVariance_eq_div_mul_sum (f : S → ℝ) (a b : ℕ) (ω : ℕ 
 theorem batchMeansVariance_nonneg (f : S → ℝ) (a b : ℕ) (ω : ℕ → S) :
     0 ≤ batchMeansVariance f a b ω :=
   mul_nonneg b.cast_nonneg (sampleVariance_nonneg _)
+
+/-- The batch-means estimator of a measurable function is measurable in the path. -/
+@[fun_prop]
+theorem measurable_batchMeansVariance [MeasurableSpace S] {f : S → ℝ} (hf : Measurable f)
+    (a b : ℕ) : Measurable (batchMeansVariance f a b) := by
+  simp only [funext (batchMeansVariance_def f a b)]
+  refine (continuous_sampleVariance.measurable.comp <| Measurable.of_eval fun k ↦ ?_).const_mul _
+  exact measurable_blockAverage _ fun i ↦ hf.comp (measurable_pi_apply _)
 
 /-- The batch-means estimator with at most one batch is `0`. -/
 theorem batchMeansVariance_of_le_one (f : S → ℝ) {a : ℕ} (ha : a ≤ 1) (b : ℕ) (ω : ℕ → S) :
