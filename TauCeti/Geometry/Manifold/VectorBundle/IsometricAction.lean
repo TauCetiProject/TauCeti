@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Prod
 public import TauCeti.Topology.VectorBundle.IsometricAction.HermitianSum
-import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
 /-!
 # Smooth isometric actions on vector bundles
@@ -122,45 +122,6 @@ theorem IsContMDiff.contMDiffOn_linearIsometryEquiv_symm [LieGroup IG n G]
   · simpa only [mem_ofPred_eq, mem_preimage, Function.comp_apply, inv_inv, smul_inv_smul] using
       hp.symm
   · exact congrArg _ (Φ.linearIsometryEquiv_symm_apply_section p.1 (fun x ↦ t.symmL 𝕜 x v) p.2)
-
-/-- Let `A q : E (a q) → E (c q)` be linear maps between fibres, parametrized by a manifold `N`,
-whose expressions in the preferred trivializations at `a q₀` and `c q₀` are `C^n` at `q₀` for each
-fixed vector of the model fibre. If `c` and the family of vectors `v q ∈ E (a q)` are `C^n` at `q₀`,
-then so is `q ↦ A q (v q)`, as a map to the total space. -/
-private theorem contMDiffAt_mk_apply_of_symmL [IsScalarTower ℝ 𝕜 F] [FiniteDimensional 𝕜 F]
-    {EN HN : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN] [TopologicalSpace HN]
-    {J : ModelWithCorners ℝ EN HN} {N : Type*} [TopologicalSpace N] [ChartedSpace HN N]
-    {a c : N → M} {A : ∀ q, E (a q) →L[𝕜] E (c q)} {v : ∀ q, E (a q)} {q₀ : N}
-    (hA : ∀ w : F, ContMDiffAt J 𝓘(ℝ, F) n
-      (fun q ↦ (trivializationAt F E (c q₀)).continuousLinearMapAt 𝕜 (c q)
-        (A q ((trivializationAt F E (a q₀)).symmL 𝕜 (a q) w))) q₀)
-    (hc : ContMDiffAt J I n c q₀)
-    (hv : ContMDiffAt J (I.prod 𝓘(ℝ, F)) n (fun q ↦ TotalSpace.mk' F (a q) (v q)) q₀) :
-    ContMDiffAt J (I.prod 𝓘(ℝ, F)) n (fun q ↦ TotalSpace.mk' F (c q) (A q (v q))) q₀ := by
-  obtain ⟨ha, hw⟩ := contMDiffAt_totalSpace_iff.1 hv
-  refine contMDiffAt_totalSpace_iff.2 ⟨hc, ?_⟩
-  set t := trivializationAt F E (a q₀)
-  set t' := trivializationAt F E (c q₀)
-  have : FiniteDimensional ℝ F := FiniteDimensional.trans ℝ 𝕜 F
-  -- The chart expressions of the fibre maps, as real-linear maps, depend smoothly on `q` because
-  -- their values at each fixed vector do.
-  let X : N → F →L[ℝ] F := fun q ↦
-    (t'.continuousLinearMapAt 𝕜 (c q) ∘L A q ∘L t.symmL 𝕜 (a q)).restrictScalars ℝ
-  have hXv (q : N) (w : F) :
-      X q w = t'.continuousLinearMapAt 𝕜 (c q) (A q (t.symmL 𝕜 (a q) w)) := by
-    simp only [X, ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.comp_apply]
-  have hX : ContMDiffAt J 𝓘(ℝ, F →L[ℝ] F) n X q₀ :=
-    contMDiffAt_clm_apply.2 fun w ↦ by simpa only [hXv] using hA w
-  refine (hX.clm_apply hw).congr_of_eventuallyEq ?_
-  filter_upwards [ha.continuousAt.preimage_mem_nhds
-      (t.open_baseSet.mem_nhds (mem_baseSet_trivializationAt F E _)),
-    hc.continuousAt.preimage_mem_nhds
-      (t'.open_baseSet.mem_nhds (mem_baseSet_trivializationAt F E _))] with q hq hq'
-  -- In the chart `t'`, the image vector is the chart expression applied to the coordinates in `t`.
-  have hvq : v q = t.symmL 𝕜 (a q) (t (TotalSpace.mk' F (a q) (v q))).2 := by
-    rw [t.symmL_apply hq]
-    exact (t.symm_apply_apply_mk hq _).symm
-  rw [← t'.continuousLinearMapAt_apply_of_mem 𝕜 hq', hXv, ← hvq]
 
 /-- **A smooth action moves smooth sections smoothly.** If the isometric action `Φ` is `C^n` and
 `(g, x) ↦ g⁻¹ • x` is `C^n`, then for a `C^n` section `s` of `E` the moved section
