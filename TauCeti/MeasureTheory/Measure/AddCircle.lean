@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.Analysis.Fourier.AddCircle
+public import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.MeasureTheory.Measure.WithDensity
 public import TauCeti.Topology.Algebra.InfiniteSum.Automorphize
 public import TauCeti.Topology.Instances.AddCircle.Flow
@@ -74,10 +75,6 @@ protected theorem vadd_eq_add {T : ℝ} (t : ℝ) (x : AddCircle T) :
     t +ᵥ x = (t : AddCircle T) + x :=
   QuotientAddGroup.induction_on x fun y ↦ by
     rw [AddAction.Quotient.vadd_coe, vadd_eq_add, QuotientAddGroup.mk_add]
-
-/-- The translation action of `ℝ` on `AddCircle T` is jointly measurable. -/
-instance instMeasurableVAdd₂Real {T : ℝ} : MeasurableVAdd₂ ℝ (AddCircle T) :=
-  ⟨continuous_vadd.measurable⟩
 
 /-- The translation action of `ℝ` on `AddCircle T` preserves every additively left-invariant
 measure. -/
