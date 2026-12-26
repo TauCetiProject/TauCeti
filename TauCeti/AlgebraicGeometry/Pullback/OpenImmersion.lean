@@ -9,15 +9,19 @@ public import Mathlib.AlgebraicGeometry.Pullbacks
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 
 /-!
-# Pullback pasting along an open immersion into a fibre product
+# Pullbacks and open immersions
 
 For an open immersion `i : V ⟶ X ×_S U` and a morphism `ψ : U' ⟶ U`, the pullback of `V → U`
-along `ψ` is open in `X ×_S U'`, by pasting the two pullback squares.
+along `ψ` is open in `X ×_S U'`, by pasting the two pullback squares. If the images of a family of
+morphisms together are dense, so are those of their pullbacks along an open morphism, such as an
+open immersion.
 
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Pullback.exists_isOpenImmersion_pullback_of_isOpenImmersion`: the open
   immersion of `V ×_U U'` into `X ×_S U'`, compatible with both projections.
+* `AlgebraicGeometry.Scheme.Hom.dense_iUnion_range_pullback_snd`: the pullbacks along an open
+  morphism of a family of morphisms with jointly dense images have jointly dense images.
 -/
 
 public section
@@ -58,5 +62,15 @@ theorem Scheme.Pullback.opensRange_map {X Y S U V : Scheme.{u}}
   apply TopologicalSpace.Opens.ext
   exact Scheme.Pullback.range_map (i ≫ f) (j ≫ g) f g i j (𝟙 S)
     (Category.comp_id _) (Category.comp_id _)
+
+/-- The pullbacks along an open morphism `o : U ⟶ X`, for example an open immersion, of a family of
+morphisms to `X` whose images together are dense in `X` have images that together are dense in
+`U`. -/
+theorem Scheme.Hom.dense_iUnion_range_pullback_snd {X U : Scheme.{u}} (o : U ⟶ X)
+    (ho : IsOpenMap o) {J : Type*} {T : J → Scheme.{u}} (y : ∀ j, T j ⟶ X)
+    (hy : Dense (⋃ j, Set.range (y j))) :
+    Dense (⋃ j, Set.range (pullback.snd (y j) o)) := by
+  simpa only [Scheme.Pullback.range_snd, Set.preimage_iUnion] using
+    hy.preimage ho
 
 end AlgebraicGeometry

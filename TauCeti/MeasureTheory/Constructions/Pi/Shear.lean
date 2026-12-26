@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Logic.Function.DependsOn
 public import Mathlib.MeasureTheory.Constructions.Pi
-public import Mathlib.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!

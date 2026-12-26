@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Quotient
 import TauCeti.AlgebraicGeometry.Grassmannian.Comap
 import TauCeti.AlgebraicGeometry.Grassmannian.Plucker.BaseChange
+import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Comap.Classified
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
@@ -30,7 +31,9 @@ compatible with restriction because the Plücker morphism of a module commutes w
 modules (`IsBaseChange.grassmannianSchemeHom_comp_pluckerHom`).
 
 The target `G(1, ⋀ᵏ E)` parametrizes rank-one quotients of `⋀ᵏ E`, as the projective bundle of
-`⋀ᵏ E` does; this file does not compare the two.
+`⋀ᵏ E` does. The resulting embedding `G(k, E) ⟶ P(⋀ᵏ E)` is
+`AlgebraicGeometry.Scheme.Modules.pluckerEmbedding`, in
+`TauCeti.AlgebraicGeometry.Grassmannian.Relative.Plucker.ProjectiveBundle`.
 
 ## Main definitions
 
@@ -49,6 +52,8 @@ The target `G(1, ⋀ᵏ E)` parametrizes rank-one quotients of `⋀ᵏ E`, as th
   the point classifying `q : g^* E ⟶ Q` to the point classifying `g^* ⋀ᵏ E ⟶ ⋀ᵏ Q`.
 * `AlgebraicGeometry.Scheme.Modules.grassmannianPlucker_eq_grassmannianClassifyingHom`: it is the
   morphism classifying the determinant of the universal quotient.
+* `AlgebraicGeometry.Scheme.Modules.grassmannianPlucker_one`: for `k = 1` it is the isomorphism
+  `G(1, E) ⟶ G(1, ⋀¹ E)` induced by `⋀¹ E ≅ E`.
 
 ## References
 
@@ -285,6 +290,50 @@ end Classifying
 
 end AlgebraicGeometry.Scheme.Modules.Hom
 
+namespace AlgebraicGeometry.Scheme.Hom
+
+open Modules
+
+variable {X T : Scheme.{u}} {E : X.Modules} [E.IsQuasicoherent] {k : ℕ}
+  (g : T ⟶ X) (f : T ⟶ grassmannian E k) (hf : f ≫ grassmannianToBase E k = g)
+
+/-- Composing a Grassmannian point with the Plücker morphism classifies the determinant
+of its quotient. -/
+theorem comp_grassmannianPlucker_eq_grassmannianClassifyingHom :
+    f ≫ grassmannianPlucker E k =
+      ((E.pullbackExteriorPowerIso g k).hom ≫
+        (g.grassmannianClassifiedQuotientπ f hf).exteriorPowerFiniteLocallyFree
+          k).grassmannianClassifyingHom
+        (FiniteLocallyFreeSheaf.rank_exteriorPower_eq_one
+          (g.rank_grassmannianClassifiedQuotient f hf)) := by
+  rw [← Modules.Hom.grassmannianClassifyingHom_grassmannianPlucker _
+      (g.rank_grassmannianClassifiedQuotient f hf),
+    Modules.Hom.grassmannianClassifyingHom_grassmannianClassifiedQuotientπ]
+
+/-- The line classified by the Plücker image of a point is the top exterior power of the
+quotient classified by that point. -/
+def grassmannianClassifiedQuotientPluckerIso :
+    (g.grassmannianClassifiedQuotient (f ≫ grassmannianPlucker E k)
+      (by rw [Category.assoc, grassmannianPlucker_toBase, hf])).obj ≅
+      ((FiniteLocallyFreeSheaf.exteriorPower T k).obj
+        (g.grassmannianClassifiedQuotient f hf)).obj :=
+  Modules.Hom.grassmannianClassifiedQuotientIsoOfEq _ _ _ _
+    (g.comp_grassmannianPlucker_eq_grassmannianClassifyingHom f hf)
+
+/-- The Plücker comparison identifies the projection onto the classified line with the
+top exterior power of the original projection, via the pullback comparison. -/
+@[reassoc (attr := simp)]
+theorem grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientPluckerIso_hom :
+    g.grassmannianClassifiedQuotientπ (f ≫ grassmannianPlucker E k)
+        (by rw [Category.assoc, grassmannianPlucker_toBase, hf]) ≫
+      (g.grassmannianClassifiedQuotientPluckerIso f hf).hom =
+      (E.pullbackExteriorPowerIso g k).hom ≫
+        (g.grassmannianClassifiedQuotientπ f hf).exteriorPowerFiniteLocallyFree k :=
+  Modules.Hom.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIsoOfEq_hom _ _ _ _
+    (g.comp_grassmannianPlucker_eq_grassmannianClassifyingHom f hf)
+
+end AlgebraicGeometry.Scheme.Hom
+
 namespace AlgebraicGeometry.Scheme.Modules
 
 variable {X : Scheme.{u}} (E : X.Modules) [E.IsQuasicoherent] (k : ℕ)
@@ -299,8 +348,29 @@ theorem grassmannianPlucker_eq_grassmannianClassifyingHom :
           k).grassmannianClassifyingHom
         (FiniteLocallyFreeSheaf.rank_exteriorPower_eq_one
           (rank_grassmannianUniversalQuotient E k)) := by
-  rw [← Hom.grassmannianClassifyingHom_grassmannianPlucker _
-      (rank_grassmannianUniversalQuotient E k),
-    grassmannianClassifyingHom_grassmannianUniversalQuotientπ, Category.id_comp]
+  simpa only [Category.id_comp] using
+    (grassmannianToBase E k).comp_grassmannianPlucker_eq_grassmannianClassifyingHom
+      (𝟙 _) (Category.id_comp _)
+
+/-- **The Plücker morphism in degree one** is the isomorphism `G(1, E) ⟶ G(1, ⋀¹ E)` induced by
+`⋀¹ E ≅ E`. -/
+theorem grassmannianPlucker_one :
+    grassmannianPlucker E 1 = E.exteriorPowerOneIso.hom.grassmannianComap 1 := by
+  let e := eqToIso (FiniteLocallyFreeSheaf.exteriorPower_obj_obj 1
+    (grassmannianUniversalQuotient E 1)) ≪≫
+      (grassmannianUniversalQuotient E 1).obj.exteriorPowerOneIso
+  have he : ((E.pullbackExteriorPowerIso (grassmannianToBase E 1) 1).hom ≫
+      (grassmannianUniversalQuotientπ E 1).exteriorPowerFiniteLocallyFree 1) ≫ e.hom =
+      (pullback (grassmannianToBase E 1)).map E.exteriorPowerOneIso.hom ≫
+        grassmannianUniversalQuotientπ E 1 := by
+    refine (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·)
+      (Hom.exteriorPowerFiniteLocallyFree_one_comp_exteriorPowerOneIso_hom _)).trans ?_)
+    exact pullbackExteriorPowerIso_hom_comp_exteriorPowerOneIso_hom_assoc _ E _
+  have h := Hom.grassmannianClassifyingHom_grassmannianComap E.exteriorPowerOneIso.hom
+    (grassmannianUniversalQuotientπ E 1) (rank_grassmannianUniversalQuotient E 1)
+  rw [grassmannianClassifyingHom_grassmannianUniversalQuotientπ, Category.id_comp] at h
+  rw [grassmannianPlucker_eq_grassmannianClassifyingHom, h]
+  simp only [← he, Hom.grassmannianClassifyingHom_def]
+  exact congrArg (· ≫ _) (Hom.grassmannianSection_comp_iso _ _ e _).symm
 
 end AlgebraicGeometry.Scheme.Modules

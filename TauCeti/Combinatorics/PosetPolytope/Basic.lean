@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Basic.Real.Basic
-public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Order.Preorder.Chain
 
 /-!
@@ -60,8 +59,9 @@ theorem mem_orderPolytope [Preorder P] {f : P → ℝ} :
     f ∈ orderPolytope P ↔ (∀ x, 0 ≤ f x ∧ f x ≤ 1) ∧ Monotone f :=
   Iff.rfl
 
-/-- The order polytope is the set of monotone functions in the unit cube `Set.Icc 0 1`. -/
-theorem orderPolytope_eq_Icc_inter [Preorder P] :
+/-- The order polytope is the set of monotone functions in the unit cube `Set.Icc 0 1` of
+`P → ℝ`. -/
+theorem orderPolytope_eq_Icc_inter_setOf_monotone [Preorder P] :
     orderPolytope P = Set.Icc 0 1 ∩ {f | Monotone f} := by
   ext f
   simp [mem_orderPolytope, Pi.le_def, forall_and]
