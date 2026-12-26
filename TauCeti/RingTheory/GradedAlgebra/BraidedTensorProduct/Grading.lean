@@ -69,6 +69,8 @@ file equips `BraidedTensorProduct R 𝒜 ℬ χ` with:
 * `TauCeti.BraidedTensorProduct.assocSymmGraded_comp_assocGraded` and
   `TauCeti.BraidedTensorProduct.assocGraded_comp_assocSymmGraded`: `assocGraded` and
   `assocSymmGraded` are mutually inverse `GradedAlgHom`s.
+* `TauCeti.BraidedTensorProduct.coassoc_toTensorProduct_of_coassoc`: a braided coassociative graded
+  map is coassociative on the underlying tensor products.
 
 ## References
 
@@ -989,6 +991,37 @@ noncomputable def assocAlgEquiv :
     (assocAlgEquiv 𝒜 ℬ 𝒞 χ).symm z = assocSymmGraded 𝒜 ℬ 𝒞 χ z := by rfl
 
 end Assoc
+
+section Coassoc
+
+variable {R G H A : Type*} [CommSemiring R] [AddCommMonoid G] [DecidableEq G]
+  [Semiring H] [Algebra R H] [Semiring A] [Algebra R A]
+  {ℋ : G → Submodule R H} [GradedAlgebra ℋ] {𝒜 : G → Submodule R A} [GradedAlgebra 𝒜]
+  {χ : AddChar G (AddChar G R)}
+
+/-- A graded map `ρ : H → H ⊗_χ A` that is braided coassociative with respect to a graded map
+`Δ : A → A ⊗_χ A` is coassociative on the underlying tensor products. The case `ρ = Δ` is the
+coassociativity of a braided coproduct. -/
+theorem coassoc_toTensorProduct_of_coassoc {ρ : ℋ →ₐᵍ[R] grading ℋ 𝒜 χ}
+    {Δ : 𝒜 →ₐᵍ[R] grading 𝒜 𝒜 χ}
+    (hρ : ((assocGraded ℋ 𝒜 𝒜 χ).comp (mapGraded χ ρ (.id R 𝒜))).comp ρ =
+      (mapGraded χ (.id R ℋ) Δ).comp ρ) (x : H) :
+    TensorProduct.assoc R H A A
+        (((ofLinearEquiv ℋ 𝒜 χ).symm.toLinearMap ∘ₗ ρ.toAlgHom.toLinearMap).rTensor A
+          (ρ x).toTensorProduct) =
+      ((ofLinearEquiv 𝒜 𝒜 χ).symm.toLinearMap ∘ₗ Δ.toAlgHom.toLinearMap).lTensor H
+        (ρ x).toTensorProduct := by
+  have h := congrArg (fun z => ((ofLinearEquiv 𝒜 𝒜 χ).lTensor H).symm z.toTensorProduct)
+    (DFunLike.congr_fun hρ x)
+  simp only [GradedAlgHom.comp_apply, toTensorProduct_assocGraded, LinearEquiv.symm_apply_apply,
+    toTensorProduct_mapGraded, GradedAlgHom.id_toAlgHom, AlgHom.toLinearMap_id,
+    ← LinearMap.rTensor_def, ← LinearMap.lTensor_def] at h
+  rw [LinearMap.rTensor_comp_apply, LinearMap.lTensor_comp_apply, ← LinearEquiv.coe_rTensor,
+    ← LinearEquiv.coe_lTensor, ← LinearEquiv.symm_lTensor, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.coe_toLinearMap]
+  exact h
+
+end Coassoc
 
 end TotalGrading
 

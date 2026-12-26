@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.LoopAlgebra
-public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Bimodule
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Augmentation
 public import TauCeti.Topology.PathSpace.Moore.Between.Basic
 
 /-!
@@ -36,6 +36,8 @@ The chains are the module
 * `TauCeti.cubicalChainModuleLinearMap_moorePathBetweenMap_smul`,
   `TauCeti.cubicalChainModuleLinearMap_moorePathBetweenMap_op_smul`: pushing path chains forward
   along a continuous map `f` is semilinear for both actions, through `C_*(Ωf)`.
+* `TauCeti.cubicalChainModuleAugmentation_pathChainPoint`: the `0`-chain of a path has augmentation
+  `1`.
 
 ## References
 
@@ -101,6 +103,14 @@ theorem pathChainPoint_mem (δ : MoorePathBetween B b b') :
 theorem cubicalChainModuleDifferential_pathChainPoint (δ : MoorePathBetween B b b') :
     cubicalChainModuleDifferential _ _ R (pathChainPoint R δ) = 0 :=
   cubicalChainModuleDifferential_lof_zero _
+
+/-- The augmentation of the `0`-chain of a path is `1`. -/
+@[simp]
+theorem cubicalChainModuleAugmentation_pathChainPoint (δ : MoorePathBetween B b b') :
+    cubicalChainModuleAugmentation (MoorePathBetween B b b') (MooreLoopSpace B b') R
+      (pathChainPoint R δ) = 1 := by
+  rw [pathChainPoint_def, ← cubicalChainModulePoint_def,
+    cubicalChainModuleAugmentation_cubicalChainModulePoint]
 
 end Point
 

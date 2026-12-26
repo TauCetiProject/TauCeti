@@ -12,10 +12,12 @@ public import Mathlib.Algebra.QuadraticAlgebra.Discriminant
 -- about the dual lattice, `LinearMap.BilinForm.toMatrix` in those about the Gram matrix.
 public import Mathlib.LinearAlgebra.BilinearForm.DualLattice
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
+public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 -- The norm form, whose polar form is related to the reduced trace pairing.
 public import TauCeti.Algebra.Quaternion.NormForm
 -- Used only in proofs.
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.PerfectPairing.Basis
 
 /-!
 # The reduced trace pairing of a quaternion algebra
@@ -60,6 +62,8 @@ trace of the central simple algebra (`TauCeti.Algebra.reducedTrace_quaternionAlg
   `1, i, j, k`, and its diagonal form `diag(2, 2a, 2b, -2ab)` for `ℍ[R,a,b]`.
 * `QuaternionAlgebra.det_toMatrix_reducedTraceForm`: the Gram determinant is
   `-(c₃ (c₂² + 4 c₁))²`.
+* `QuaternionAlgebra.isPerfPair_reducedTraceForm_iff`: the pairing is perfect exactly when
+  `c₃ (c₂² + 4 c₁)` is a unit.
 * `QuaternionAlgebra.nondegenerate_reducedTraceForm_iff`: over a domain, the pairing is
   nondegenerate exactly when `c₃ (c₂² + 4 c₁) ≠ 0`.
 * `QuaternionAlgebra.dualBasis_reducedTraceForm` and
@@ -167,6 +171,17 @@ theorem nondegenerate_reducedTraceForm_iff [IsDomain R] :
     det_toMatrix_reducedTraceForm, neg_ne_zero, pow_ne_zero_iff two_ne_zero]
 
 end General
+
+/-- The reduced trace identifies a quaternion algebra with its dual precisely when
+the third parameter and the discriminant of the quadratic subalgebra are units. -/
+theorem isPerfPair_reducedTraceForm_iff {c₁ c₂ c₃ : R} :
+    (reducedTraceForm c₁ c₂ c₃).IsPerfPair ↔ IsUnit (c₃ * QuadraticAlgebra.discr c₁ c₂) := by
+  let v := basisOneIJK c₁ c₂ c₃
+  -- For a bilinear form, toMatrix is toMatrix₂ with the same basis in both slots.
+  have h : (reducedTraceForm c₁ c₂ c₃).IsPerfPair ↔
+      IsUnit (LinearMap.BilinForm.toMatrix v (reducedTraceForm c₁ c₂ c₃)).det :=
+    ⟨v.isUnit_det_of_isPerfPair v _, v.isPerfPair_of_isUnit_det v _⟩
+  rw [h, det_toMatrix_reducedTraceForm, IsUnit.neg_iff, isUnit_pow_iff two_ne_zero]
 
 section Symbol
 

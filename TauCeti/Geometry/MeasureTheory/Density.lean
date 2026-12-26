@@ -39,6 +39,9 @@ This file proves:
   `MeasureTheory.Measure.hasDensity_iff_tendsto_closedEBall`);
 * the density exists exactly when the lower and upper densities agree, densities are additive
   and positively homogeneous in the measure, and they only depend on the measure near the point;
+* the mass of a set `A ⊆ B_s(x)`, divided by `ω_k rᵏ`, is at most
+  `(s / r)ᵏ` times the density ratio at `x` and radius `s`
+  (`MeasureTheory.Measure.measure_div_le_ofReal_div_pow_mul_densityRatio`);
 * `x ↦ Θ^{*k}(μ, x)` is Borel measurable for every measure `μ`
   (`MeasureTheory.Measure.measurable_upperDensity`), since `x ↦ μ (B_r(x))` is lower
   semicontinuous (`MeasureTheory.Measure.lowerSemicontinuous_measure_eball`);
@@ -254,6 +257,26 @@ end Restrict
 
 section ClosedBall
 
+/-- The mass of a set `A ⊆ B_s(x)`, divided by `ω_k rᵏ` for a radius `r > 0`, is at most
+`(s / r)ᵏ` times the density ratio of `μ` at `x` and radius `s`. -/
+theorem measure_div_le_ofReal_div_pow_mul_densityRatio (μ : Measure X) (k : ℕ) {x : X}
+    {A : Set X} {r s : ℝ} (hA : A ⊆ eball x (ENNReal.ofReal s)) (hr : 0 < r) :
+    μ A / (unitBallVolume k * ENNReal.ofReal r ^ k) ≤
+      ENNReal.ofReal ((s / r) ^ k) * μ.densityRatio k x s := by
+  rcases le_or_gt s 0 with hs | hs
+  · simp [subset_empty_iff.1 (hA.trans_eq (by rw [ENNReal.ofReal_of_nonpos hs, eball_zero]))]
+  -- Write `s = c r`, so that `(s / r)ᵏ = cᵏ` cancels against the denominators.
+  obtain ⟨c, rfl⟩ : ∃ c, s = c * r := ⟨s / r, (div_mul_cancel₀ s hr.ne').symm⟩
+  have hc0 : 0 < c := (pos_iff_pos_of_mul_pos hs).2 hr
+  have hC0 : ENNReal.ofReal c ^ k ≠ 0 := pow_ne_zero _ (ENNReal.ofReal_pos.2 hc0).ne'
+  have hCtop : ENNReal.ofReal c ^ k ≠ ∞ := ENNReal.pow_ne_top ENNReal.ofReal_ne_top
+  calc _ ≤ μ (eball x (ENNReal.ofReal (c * r))) / (unitBallVolume k * ENNReal.ofReal r ^ k) :=
+        ENNReal.div_le_div_right (measure_mono hA) _
+    _ = _ := by
+        rw [mul_div_cancel_right₀ c hr.ne', ENNReal.ofReal_pow hc0.le, densityRatio_def,
+          ENNReal.ofReal_mul hc0.le, mul_pow, mul_left_comm (unitBallVolume k), ← mul_div_assoc,
+          ENNReal.mul_div_mul_left _ _ hC0 hCtop]
+
 /-- Enlarging the radius by a factor `c > 1`: the closed ball of radius `ρ` lies in the open ball
 of radius `c ρ`, so its ratio is at most `c ^ k` times the density ratio at `c ρ`. -/
 private lemma measure_closedEBall_div_le (μ : Measure X) (k : ℕ) (x : X) {c ρ : ℝ} (hc : 1 < c)
@@ -261,16 +284,11 @@ private lemma measure_closedEBall_div_le (μ : Measure X) (k : ℕ) (x : X) {c �
     μ (closedEBall x (ENNReal.ofReal ρ)) / (unitBallVolume k * ENNReal.ofReal ρ ^ k) ≤
       ENNReal.ofReal c ^ k * μ.densityRatio k x (c * ρ) := by
   have hc0 : 0 < c := zero_lt_one.trans hc
-  have hC0 : ENNReal.ofReal c ^ k ≠ 0 := pow_ne_zero _ (ENNReal.ofReal_pos.2 hc0).ne'
-  have hCtop : ENNReal.ofReal c ^ k ≠ ∞ := ENNReal.pow_ne_top ENNReal.ofReal_ne_top
   have hsub : closedEBall x (ENNReal.ofReal ρ) ⊆ eball x (ENNReal.ofReal (c * ρ)) := fun y hy ↦
     (mem_closedEBall.1 hy).trans_lt <| (ENNReal.ofReal_lt_ofReal_iff (mul_pos hc0 hρ)).2 <|
       lt_mul_of_one_lt_left hρ hc
-  calc _ ≤ μ (eball x (ENNReal.ofReal (c * ρ))) / (unitBallVolume k * ENNReal.ofReal ρ ^ k) :=
-        ENNReal.div_le_div_right (measure_mono hsub) _
-    _ = _ := by
-        rw [densityRatio_def, ENNReal.ofReal_mul hc0.le, mul_pow, mul_left_comm (unitBallVolume k),
-          ← mul_div_assoc, ENNReal.mul_div_mul_left _ _ hC0 hCtop]
+  simpa only [mul_div_cancel_right₀ c hρ.ne', ENNReal.ofReal_pow hc0.le] using
+    measure_div_le_ofReal_div_pow_mul_densityRatio μ k hsub hρ
 
 /-- The upper density may be computed with closed balls. -/
 theorem upperDensity_eq_limsup_closedEBall (μ : Measure X) (k : ℕ) (x : X) :

@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Calculus.LogDeriv
 import TauCeti.Analysis.Calculus.LogDeriv
 import TauCeti.Analysis.Complex.VerticalStrip.Line.Basic
 import Mathlib.NumberTheory.LSeries.Nonvanishing
+import TauCeti.Analysis.Meromorphic.Counting.Rectangle
 -- `re_mem_Ioo_of_riemannZeta_eq_zero` confines the zeros of `Λ` to the open critical strip.
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Meromorphic
 
@@ -35,6 +36,8 @@ from `0` and `1`, and has a simple pole, of order exactly `-1`, at each of `0` a
   `TauCeti.zero_lt_divisor_completedRiemannZeta_iff_mem_Ioo`: the points of positive divisor of
   `Λ` are the nontrivial zeros of `riemannZeta`, equivalently its zeros in the open critical strip
   `0 < re s < 1`.
+* `TauCeti.eventually_nhdsNE_forall_riemannZeta_ne_zero`: the ordinates of the zeros of
+  `riemannZeta` in the open critical strip are isolated.
 * `TauCeti.completedRiemannZeta_ne_zero_of_one_le_re`: `Λ` does not vanish on `1 ≤ re s`,
   including its totalized value at `s = 1`.
 * `TauCeti.analyticAt_logDeriv_completedRiemannZeta_of_one_le_re`,
@@ -212,6 +215,15 @@ theorem zero_lt_divisor_completedRiemannZeta_iff_mem_Ioo {s : ℂ} :
     exact (re_neg_two_mul_nat_add_one_lt_zero n).not_gt h0
   · rintro rfl
     norm_num at h1
+
+/-- **Discreteness of the zero ordinates.** Every height `T` has a punctured neighbourhood of
+heights `x` at which `ζ` has no zero `σ + ix` in the critical strip `0 < σ < 1`. -/
+theorem eventually_nhdsNE_forall_riemannZeta_ne_zero (T : ℝ) :
+    ∀ᶠ x : ℝ in 𝓝[≠] T, ∀ σ ∈ Ioo (0 : ℝ) 1, riemannZeta (σ + x * I) ≠ 0 := by
+  filter_upwards [eventually_nhdsNE_forall_divisor_eq_zero (f := completedRiemannZeta)
+    (σ₁ := 0) (σ₂ := 1) T (subset_univ _)] with x hx σ hσ hz
+  have hpos := zero_lt_divisor_completedRiemannZeta_iff_mem_Ioo.mpr ⟨hz, by simpa using hσ⟩
+  exact hpos.ne' (hx σ (Ioo_subset_Icc_self hσ))
 
 /-- The completed Riemann zeta function takes the value `π / 6` at `2`. -/
 @[simp]

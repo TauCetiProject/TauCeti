@@ -13,7 +13,7 @@ import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.RingTheory.ZMod
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.MvPolynomial.Eval
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.NewtonIdentities
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Generic
@@ -98,8 +98,9 @@ second.
   of `uⁿ` in `∏_{y ∈ t} (1 + a₁ y u + a₂ y² u² + ⋯)`, for arbitrary `a₁, a₂, …`.
 * `TauCeti.isWeightedHomogeneous_lambdaProductPoly_left`,
   `TauCeti.isWeightedHomogeneous_lambdaProductPoly_right`,
-  `TauCeti.isWeightedHomogeneous_lambdaIterationPoly`: `Pₙ` has degree `n` in each alphabet, and
-  `P_{n,m}` has degree `n * m`.
+  `TauCeti.isWeightedHomogeneous_lambdaIterationPoly`,
+  `TauCeti.isWeightedHomogeneous_lambdaAdamsPoly`: `Pₙ` has degree `n` in each alphabet, `P_{n,m}`
+  has degree `n * m`, and `Nₙ` has degree `n`.
 * `TauCeti.lambdaIterationPoly_two_two`: `P_{2,2} = a₁ a₃ - a₄`.
 * `TauCeti.lambdaProductPoly_one`, `TauCeti.lambdaIterationPoly_one_left`,
   `TauCeti.lambdaIterationPoly_one_right`: the identities in degree one.
@@ -520,6 +521,15 @@ theorem esymmAlgHom_lambdaAdamsPoly {n : ℕ} (hn : n ≠ 0) :
     SymmetricFunction.esymmAlgHom ℤ (lambdaAdamsPoly n) = DirectSum.of _ n (stablePsum ℤ hn) := by
   rw [← SymmetricFunction.esymmAlgEquiv_apply, lambdaAdamsPoly, AlgEquiv.apply_symm_apply,
     SymmetricFunction.psumOrZero_of_ne_zero ℤ hn]
+
+/-- **The universal Adams polynomial `Nₙ` has degree `n`**: it is weighted homogeneous of weight `n`
+when `X r`, standing for `e_(r + 1)`, has weight `r + 1`. -/
+theorem isWeightedHomogeneous_lambdaAdamsPoly (n : ℕ) :
+    IsWeightedHomogeneous (· + 1) (lambdaAdamsPoly n) n := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simpa using isWeightedHomogeneous_zero ℤ _ 0
+  rw [lambdaAdamsPoly, SymmetricFunction.psumOrZero_of_ne_zero ℤ hn]
+  exact SymmetricFunction.isWeightedHomogeneous_esymmAlgEquiv_symm_of _ _
 
 /-- **The defining identity of the universal Adams polynomial**: for every finite multiset `s` of
 elements of a commutative ring and `n ≠ 0`, `Nₙ(e₁(s), e₂(s), …) = ∑_{x ∈ s} xⁿ`. -/

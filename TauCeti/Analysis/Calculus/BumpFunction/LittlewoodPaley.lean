@@ -482,6 +482,13 @@ theorem littlewoodPaley_two_zpow_smul (j l : ℤ) (ξ : E) :
     φ.littlewoodPaley j ((2 : ℝ) ^ l • ξ) = φ.littlewoodPaley (j - l) ξ := by
   simpa [sub_eq_add_neg] using φ.littlewoodPaley_two_zpow_inv_smul j (-l) ξ
 
+/-- **Cutoffs of a dilated bump function.** If `φ' = φ (c ·)`, then `ψⱼ (c ξ) = ψ'ⱼ ξ` for the
+cutoffs `ψⱼ` of `φ` and `ψ'ⱼ` of `φ'`. -/
+theorem littlewoodPaley_smul_eq_of_eq_smul {φ φ' : ContDiffBump (0 : E)} {c : ℝ}
+    (hφ : ∀ ξ, φ' ξ = φ (c • ξ)) (j : ℤ) (ξ : E) :
+    φ.littlewoodPaley j (c • ξ) = φ'.littlewoodPaley j ξ := by
+  simp only [littlewoodPaley_apply, hφ, smul_comm c]
+
 /-- `Ψ` is invariant under the dilations by powers of `2`. -/
 theorem sumSqLittlewoodPaley_two_zpow_inv_smul (l : ℤ) (ξ : E) :
     φ.sumSqLittlewoodPaley (((2 : ℝ) ^ l)⁻¹ • ξ) = φ.sumSqLittlewoodPaley ξ := by

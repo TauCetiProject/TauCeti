@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.WithTop.Untop0
 public import TauCeti.Algebra.Module.Lattice.ValuationRing
 public import TauCeti.RingTheory.FittingIdeal.Degree
+import TauCeti.LinearAlgebra.Quotient.Subquotient
 import TauCeti.RingTheory.FittingIdeal.Determinant
 import TauCeti.RingTheory.Valuation.ValuationRing.Free
 
@@ -126,9 +127,8 @@ theorem fittingIndex_self (A : Submodule R V) : v.fittingIndex A A = 0 := by
 theorem fittingIndex_of_le (hv : ∀ x, 0 ≤ v x) {A B : Submodule R V} [Module.Finite R A]
     [Module.Finite R B] (h : B ≤ A) :
     v.fittingIndex A B = (v.fittingDegree (A ⧸ B.comap A.subtype)).untop₀ := by
-  have : Subsingleton (B ⧸ A.comap B.subtype) := by
-    rw [Submodule.Quotient.subsingleton_iff, Submodule.comap_subtype_eq_top]
-    exact h
+  have : Subsingleton (B ⧸ A.comap B.subtype) :=
+    Submodule.Subquotient.subsingleton_iff.2 h
   rw [fittingIndex_def, v.fittingDegree_eq_zero_of_subsingleton hv (M := B ⧸ A.comap B.subtype),
     WithTop.untop₀_zero, sub_zero]
 
@@ -282,8 +282,7 @@ theorem fittingIndex_eq_zero_iff_of_le (hv : ∀ x, 0 ≤ v x) (hsupp : ∀ x, v
     (hunit : ∀ x, v x = 0 → IsUnit x) [Module.Finite R A] [B.IsFullLattice K] (h : B ≤ A) :
     v.fittingIndex A B = 0 ↔ B = A := by
   rw [← WithTop.coe_eq_zero, v.coe_fittingIndex_of_le (K := K) hv hsupp h,
-    v.fittingDegree_eq_zero_iff hv hunit, Submodule.Quotient.subsingleton_iff,
-    Submodule.comap_subtype_eq_top]
+    v.fittingDegree_eq_zero_iff hv hunit, Submodule.Subquotient.subsingleton_iff]
   exact ⟨fun h' ↦ le_antisymm h h', fun h' ↦ h'.ge⟩
 
 /-- For a full lattice `B < A`, the index `χ(A, B)` is positive, if `v` vanishes only at units. -/

@@ -13,13 +13,15 @@ public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Data.Finset.Max
 import Mathlib.Data.Finset.Powerset
 import Mathlib.Order.Bounds.Basic
+import Mathlib.SetTheory.Cardinal.NatCard
 
 /-!
-# Extrema, injectivity and weights on finite chains, and counts of maximal chains
+# Extrema, injectivity and weights on finite chains, and counts of chains and maximal chains
 
 A chain need not have a greatest element, and a finite set need not have one either, but a finite
 chain always does: comparability upgrades a maximal element to a greatest one. Dually, a minimal
-element of a finite chain is least.
+element of a finite chain is least. Well-foundedness can replace finiteness: a nonempty chain has a
+greatest element if `>` is well-founded, and a least element if `<` is well-founded.
 
 For these extremum results (`IsChain.exists_isGreatest`, `IsChain.exists_isLeast` and
 `Finset.exists_max_image_of_forall_comparable`) the order is an arbitrary reflexive transitive `≤`
@@ -30,7 +32,7 @@ element for a reflexive transitive relation `r` written as such, for relations t
 `≤` of their type.
 
 The file also records that a function strictly monotone on a chain is injective on it and reflects
-the order on it; these lemmas assume a partial order on the domain. Finally, monotone Boolean
+the order on it; these lemmas assume a partial order on the domain. Moreover, monotone Boolean
 functions on a finite chain are compared by the number of elements where they are false.
 
 If a finite family meets each chain of a strict order in at most `k` points, weights `l x`
@@ -40,10 +42,20 @@ respectively. Together with the membership indicator at `x`, they sum to `k`.
 Maximal chains are elements of Mathlib's `Flag`. A bounded order has as many of them as its interval
 `[⊥, ⊤]`.
 
+Finally, `TauCeti.chainCount P j` counts the chains with `j` elements of a type `P` with a relation
+`≤`. These are the chains as finite sets, so in a preorder that is not a partial order a chain may
+contain distinct elements `x ≤ y ≤ x`.
+
+## Main definitions
+
+* `TauCeti.chainCount P j`: the number of chains of `P` with `j` elements.
+
 ## Main results
 
 * `IsChain.exists_isGreatest`: a nonempty finite chain has a greatest element.
 * `IsChain.exists_isLeast`: a nonempty finite chain has a least element.
+* `IsChain.exists_isLeast_of_wellFoundedLT`, `IsChain.exists_isGreatest_of_wellFoundedGT`: ends of
+  chains under well-foundedness hypotheses.
 * `IsChain.decidableFinset`: being a chain for a decidable relation is decidable on finite sets.
 * `IsChain.exists_embedding_mem_iff_subset`: for each set `F` in a finite chain strictly above `I`,
   choose a representative outside `I` that first appears at `F`.
@@ -60,6 +72,16 @@ Maximal chains are elements of Mathlib's `Flag`. A bounded order has as many of 
   greatest.
 * `TauCeti.natCard_flag_Icc_bot_top`: a bounded order has as many maximal chains as its interval
   `[⊥, ⊤]`.
+* `TauCeti.chainCount_eq_zero_of_card_lt`: a finite order has no chain with more elements than the
+  order.
+* `OrderIso.chainCount_eq`: isomorphic orders have the same numbers of chains.
+
+## References
+
+* `TauCeti.chainCount_eq_zero_of_card_lt` is adapted from the lemma of the same name for chains
+  between two elements in `EnumerativeCombinatorics/IncidenceAlgebra/ZetaPolynomial.lean` of
+  [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics) by
+  Colin Defant (Apache-2.0), commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`.
 -/
 
 public section
@@ -86,6 +108,18 @@ theorem exists_isLeast (hchain : IsChain (· ≤ ·) s) (hfin : s.Finite) (hne :
   exact ⟨a, hmin.prop, fun b hb => (hchain.total hmin.prop hb).elim id (hmin.le_of_le hb)⟩
 
 end IsChain
+
+/-- In a well-founded order every nonempty chain has a least element. -/
+theorem IsChain.exists_isLeast_of_wellFoundedLT {α : Type*} [Preorder α] [WellFoundedLT α]
+    {C : Set α} (hC : IsChain (· ≤ ·) C) (hne : C.Nonempty) : ∃ a, IsLeast C a := by
+  obtain ⟨a, ha⟩ := exists_minimal_of_wellFoundedLT (· ∈ C) hne
+  exact ⟨a, ha.prop, fun x hx => (hC.total ha.prop hx).elim id (ha.le_of_le hx)⟩
+
+/-- In an order with well-founded `>` every nonempty chain has a greatest element. -/
+theorem IsChain.exists_isGreatest_of_wellFoundedGT {α : Type*} [Preorder α] [WellFoundedGT α]
+    {C : Set α} (hC : IsChain (· ≤ ·) C) (hne : C.Nonempty) : ∃ a, IsGreatest C a := by
+  obtain ⟨a, ha⟩ := exists_maximal_of_wellFoundedGT (· ∈ C) hne
+  exact ⟨a, ha.prop, fun x hx => (hC.total hx ha.prop).elim id (ha.le_of_ge hx)⟩
 
 /-- The supremum of a finite chain is bottom or belongs to the chain. -/
 theorem IsChain.sSup_eq_bot_or_mem {α : Type*} [PartialOrder α] [OrderBot α] [OrderSupSet α]
@@ -226,5 +260,53 @@ namespace TauCeti
 theorem natCard_flag_Icc_bot_top (α : Type*) [Preorder α] [BoundedOrder α] :
     Nat.card (Flag (Set.Icc (⊥ : α) ⊤)) = Nat.card (Flag α) :=
   Nat.card_congr <| Flag.map <| (Set.orderIsoOfEq _ _ Set.Icc_bot_top).trans OrderIso.Set.univ
+
+open Finset
+
+section ChainCount
+
+variable (P : Type*) [LE P]
+
+/-- The number of chains of `P` with `j` elements, counted as finite sets. Being a `Nat.card`, it
+is `0` when there are infinitely many. -/
+noncomputable def chainCount (j : ℕ) : ℕ :=
+  Nat.card {C : Finset P // IsChain (· ≤ ·) (C : Set P) ∧ #C = j}
+
+/-- `chainCount P j` is the `Nat.card` of the type of chains of `P` with `j` elements. -/
+theorem chainCount_def (j : ℕ) :
+    chainCount P j = Nat.card {C : Finset P // IsChain (· ≤ ·) (C : Set P) ∧ #C = j} := (rfl)
+
+/-- The empty set is the only chain without elements. -/
+@[simp]
+theorem chainCount_zero : chainCount P 0 = 1 := by
+  rw [chainCount_def, Nat.card_eq_one_iff_exists]
+  exact ⟨⟨∅, by simp⟩, fun C => Subtype.ext (card_eq_zero.1 C.property.2)⟩
+
+/-- The chains with one element are the elements of `P`. -/
+@[simp]
+theorem chainCount_one : chainCount P 1 = Nat.card P := by
+  rw [chainCount_def]
+  refine (Nat.card_eq_of_bijective (fun x : P => ⟨{x}, by simp⟩) ⟨fun x y h => ?_,
+    fun C => ?_⟩).symm
+  · simpa using h
+  · obtain ⟨x, hx⟩ := card_eq_one.1 C.property.2
+    exact ⟨x, Subtype.ext hx.symm⟩
+
+/-- A finite order has no chain with more elements than the order. -/
+theorem chainCount_eq_zero_of_card_lt [Finite P] {j : ℕ} (hj : Nat.card P < j) :
+    chainCount P j = 0 := by
+  rw [chainCount_def, Nat.card_eq_zero]
+  exact Or.inl ⟨fun C => hj.not_ge (C.property.2 ▸ C.val.card_le_natCard)⟩
+
+variable {P} in
+/-- Isomorphic orders have the same numbers of chains. -/
+theorem _root_.OrderIso.chainCount_eq {Q : Type*} [LE Q] (e : P ≃o Q) (j : ℕ) :
+    chainCount P j = chainCount Q j := by
+  rw [chainCount_def, chainCount_def]
+  refine Nat.card_congr (e.toEquiv.finsetCongr.subtypeEquiv fun C => ?_)
+  rw [Equiv.finsetCongr_apply, coe_map, card_map]
+  exact and_congr_left' IsChain.image_iso_iff.symm
+
+end ChainCount
 
 end TauCeti

@@ -84,7 +84,8 @@ private theorem exists_nonempty_isotropicSplitting {ζ₄ ζ₇ : E} (h₄ : IsP
   obtain rfl : Sum.elim (Sum.elim (1 : p → ℤˣ) (-1)) s₀ ∘ e.symm = s := by
     rw [← he, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id]
   -- Landherr's theorem carries `H_p ⊕ V₀`, renumbered along `e`, to `V`.
-  obtain ⟨a, ha⟩ := exists_star_mul_gram_mul_eq h₄ h₇ (((hyperbolic p hc' hε).sum V₀).reindex e) V
+  obtain ⟨a, ha⟩ := exists_star_mul_gram_mul_eq
+    (((hyperbolic p hc' hε).sum V₀).reindex e) V
   rw [gram_reindex] at ha
   exact ⟨V₀, ⟨((IsotropicSplitting.removeHyperbolic hc' hε V₀ p).reindexAmbient e).pullback ha
     (x₀ := 1) (by simp)⟩⟩
