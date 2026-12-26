@@ -26,9 +26,9 @@ for all `ψ ∈ Ψ`.
 The main result is that, if `A` is finite-dimensional, the square of every element of this group
 lies in its identity component. For `z : ℂ` put `u_z = 1 + z (u - 1)` and `v_z = 1 + z (u⁻¹ - 1)`.
 Then `u_z v_z⁻¹` lies in the group whenever `u_z` and `v_z` are invertible
-(`TauCeti.mul_inv_mem_fixedInvertedUnits`). It is `1` at `z = 0` and `u²` at `z = 1`, and only
-finitely many `z` are excluded, since `u` has finite spectrum, so that the remaining ones form a
-connected subset of `ℂ`. No decomposition of `A` is used.
+(`TauCeti.one_add_smul_sub_one_mul_inv_mem_fixedInvertedUnits`). It is `1` at `z = 0`
+and `u²` at `z = 1`, and only finitely many `z` are excluded, since `u` has finite spectrum, so that
+the remaining ones form a connected subset of `ℂ`. No decomposition of `A` is used.
 
 ## Main definitions
 
@@ -80,7 +80,7 @@ theorem sq_mem_ambientConnectedComponentOfOne_fixedInvertedUnits [ContinuousSMul
       (((hc.comp ((continuous_const.sub continuous_subtypeVal).subtype_mk hT2)).mul
         continuous_const).inv)
   have hmem (z : ↥Tᶜ) : (hT1 z).unit * ((hT2 z).unit * u⁻¹)⁻¹ ∈ fixedInvertedUnits Φ Ψ :=
-    mul_inv_mem_fixedInvertedUnits hu (z := (z : ℂ)) (hT1 z).unit_spec <| by
+    one_add_smul_sub_one_mul_inv_mem_fixedInvertedUnits hu (z := (z : ℂ)) (hT1 z).unit_spec <| by
       simp only [Units.val_mul, IsUnit.unit_spec, add_mul, sub_mul, smul_mul_assoc, one_mul,
         Units.mul_inv, sub_smul, smul_sub, one_smul]
       abel

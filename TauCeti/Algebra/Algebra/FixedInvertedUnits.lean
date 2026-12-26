@@ -30,7 +30,8 @@ in the group whenever `u_z` and `v_z` are invertible.
 
 ## Main results
 
-* `TauCeti.mul_inv_mem_fixedInvertedUnits`: the element `u_z v_z⁻¹` lies in the group.
+* `TauCeti.one_add_smul_sub_one_mul_inv_mem_fixedInvertedUnits`: the element `u_z v_z⁻¹`
+  lies in the group.
 -/
 
 public section
@@ -72,7 +73,8 @@ theorem fixedInvertedUnits_anti (hΦ : Φ ⊆ Φ') (hΨ : Ψ ⊆ Ψ') :
 
 /-- If `u` is fixed by `Φ` and inverted by `Ψ`, so is `p * q⁻¹`, where `p = 1 + z (u - 1)` and
 `q = 1 + z (u⁻¹ - 1)` are assumed to be units. -/
-theorem mul_inv_mem_fixedInvertedUnits (hu : u ∈ fixedInvertedUnits Φ Ψ) {z : k} {p q : Aˣ}
+theorem one_add_smul_sub_one_mul_inv_mem_fixedInvertedUnits
+    (hu : u ∈ fixedInvertedUnits Φ Ψ) {z : k} {p q : Aˣ}
     (hp : (p : A) = 1 + z • ((u : A) - 1)) (hq : (q : A) = 1 + z • ((↑u⁻¹ : A) - 1)) :
     p * q⁻¹ ∈ fixedInvertedUnits Φ Ψ := by
   have hu' := inv_mem hu
