@@ -44,6 +44,8 @@ disjoint prescribed set are not.
 * `SimpleGraph.iIndepFun_mem_edgeSet_binomialRandom` — the edge indicators are independent;
 * `SimpleGraph.binomialRandom_setOf_subset_and_disjoint_edgeSet` — the finite pattern law
   `p ^ #A * (1 - p) ^ #B`;
+* `SimpleGraph.binomialRandom_Ici` — `G(V, p)` contains a graph with finitely many edges `e(H)`
+  with probability `p ^ e(H)`;
 * `SimpleGraph.binomialRandom_map_comap` — restriction along an injection, and
   `SimpleGraph.binomialRandom_map_restrictFin` — the initial windows of `G(ℕ, p)`;
 * `SimpleGraph.binomialRandom_setOf_comap_eq` — the probability of a prescribed induced graph;
@@ -168,6 +170,34 @@ theorem binomialRandom_real_setOf_subset_and_disjoint_edgeSet {A B : Finset (Sym
     G(V, p).real {G | (A : Set (Sym2 V)) ⊆ G.edgeSet ∧ Disjoint (B : Set (Sym2 V)) G.edgeSet} =
       (p : ℝ) ^ #A * (1 - p : ℝ) ^ #B := by
   simp [measureReal_def, binomialRandom_setOf_subset_and_disjoint_edgeSet p hA hB hAB]
+
+/-- The binomial random graph contains a graph `H` with finitely many edges with probability
+`p ^ e(H)`, where `e(H)` is the number of edges of `H`. -/
+@[simp]
+theorem binomialRandom_Ici {H : SimpleGraph V} (hH : H.edgeSet.Finite) :
+    G(V, p) (Set.Ici H) = (toNNReal p : ℝ≥0∞) ^ H.edgeSet.ncard := by
+  have hset : Set.Ici H = {G : SimpleGraph V | ((hH.toFinset : Finset (Sym2 V)) : Set (Sym2 V)) ⊆
+      G.edgeSet ∧ Disjoint ((∅ : Finset (Sym2 V)) : Set (Sym2 V)) G.edgeSet} := by
+    ext G
+    simp
+  rw [hset, binomialRandom_setOf_subset_and_disjoint_edgeSet p
+    (by simp) (by simp) (Finset.disjoint_empty_right _),
+    Set.ncard_eq_toFinset_card H.edgeSet hH]
+  simp
+
+/-- The binomial random graph contains a graph `H` with finitely many edges with probability
+`p ^ e(H)`, where `e(H)` is the number of edges of `H`. -/
+@[simp]
+theorem binomialRandom_real_Ici {H : SimpleGraph V} (hH : H.edgeSet.Finite) :
+    G(V, p).real (Set.Ici H) = (p : ℝ) ^ H.edgeSet.ncard := by
+  simp [measureReal_def, binomialRandom_Ici p hH]
+
+/-- For a positive edge probability, the binomial random graph contains a graph with finitely
+many edges with positive probability. -/
+theorem binomialRandom_Ici_ne_zero (hp : p ≠ 0) {H : SimpleGraph V} (hH : H.edgeSet.Finite) :
+    G(V, p) (Set.Ici H) ≠ 0 := by
+  rw [binomialRandom_Ici p hH]
+  exact pow_ne_zero _ (by simpa [← NNReal.coe_eq_zero] using hp)
 
 /-- Two distinct vertices of `G(V, p)` are adjacent with probability `p`. -/
 @[simp]
