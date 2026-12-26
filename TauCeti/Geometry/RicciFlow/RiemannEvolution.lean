@@ -5,9 +5,11 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
+public import TauCeti.Geometry.RicciFlow.Equation
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.FourTensor.RicciAction
 public import TauCeti.Geometry.RicciFlow.Curvature.Variation
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Family
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Family.Local
 
 /-!
 # Evolution of the lowered Riemann tensor
@@ -89,3 +91,67 @@ theorem hasDerivAt_metric_apply_curvatureTensor_of_ricciFlow
       0 hcov hg (g.hasDerivAt_add_zero_mul_metric_of_ricciFlow hflow) x u v z w
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetricFamily
+
+open Bundle CovariantDerivative Filter Set TauCeti.Manifold
+open scoped ContDiff InnerProductSpace Manifold Matrix Topology
+
+namespace TauCeti.IsRicciFlowOn
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+  {r : ℝ → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)}
+
+/-- The evolution of the metric-lowered curvature tensor at an interior time of a
+Ricci flow, evaluated on fixed tangent vectors. -/
+theorem hasDerivAt_inner_curvatureTensor {s : Set ℝ} (hf : IsRicciFlowOn r s)
+    {t : ℝ} (ht : t ∈ interior s) (x : M) (u v z w : TangentSpace I x) :
+    let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(r t).toRiemannianMetric⟩
+    let c := leviCivitaConnection I M
+    let R := c.curvatureFourTensor x
+    let A := FourTensor.ricciEndomorphism R
+    HasDerivAt (fun q ↦
+      let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(r q).toRiemannianMetric⟩
+      (r q).inner x ((leviCivitaConnection I M).curvatureTensor x u v w) z)
+      (-inner ℝ ((c.hom (c.hom (c.hom c))).roughLaplacian c c.curvatureTensorCLM x u v w) z +
+        FourTensor.reactionTensor R ![u, v, z, w] -
+        R.endomorphismSlotSum (LinearMap.toContinuousLinearMap A) ![u, v, z, w]) t := by
+  obtain ⟨r', g, hrr, hg⟩ :=
+    hf.isSmoothMetricFamilyOn.exists_nondegenerateMetricFamily_eventuallyEq ht
+  let cov (q : ℝ) : CovariantDerivative I E (TangentSpace I : M → Type _) :=
+    let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(r' q).toRiemannianMetric⟩
+    leviCivitaConnection I M
+  have hcov (q : ℝ) : (g.metric q).IsLeviCivitaConnection (cov q) := by
+    let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(r' q).toRiemannianMetric⟩
+    exact g.isLeviCivitaConnection_leviCivitaConnection_of_apply_eq_inner
+      (g.apply_eq_inner_of_metric_eq (hg q))
+  have (q : ℝ) : ContMDiffCovariantDerivative (cov q) ∞ := by
+    dsimp only [cov]
+    infer_instance
+  have hmetric (q : ℝ) (y : M) (u v : TangentSpace I y) : g (q, y) u v = (r' q).inner y u v := by
+    exact (g.apply_eq_inner_of_metric_eq (hg q) y u v).trans ((r' q).inner_eq y u v)
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(r' t).toRiemannianMetric⟩
+  have hd := g.hasDerivAt_metric_apply_curvatureTensor_of_ricciFlow (.of_forall hcov)
+    (fun y a b ↦ by rw [hmetric, (r' t).inner_eq])
+    (fun y a b ↦ by simpa only [hmetric, cov,
+      (r' t).ricciTensor_eq_ricciTensor_leviCivitaConnection rfl y] using
+        ((hf.isRicciFlowAt ht).congr_of_eventuallyEq hrr).hasDerivAt y a b) x u v z w
+  simp only [hmetric, cov] at hd
+  let evaluate (q : ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)) : ℝ :=
+    let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨q.toRiemannianMetric⟩
+    q.inner x ((leviCivitaConnection I M).curvatureTensor x u v w) z
+  let speed (q : ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)) : ℝ :=
+    let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨q.toRiemannianMetric⟩
+    let c := leviCivitaConnection I M
+    let R := c.curvatureFourTensor x
+    let A := FourTensor.ricciEndomorphism R
+    (-inner ℝ ((c.hom (c.hom (c.hom c))).roughLaplacian c c.curvatureTensorCLM x u v w) z) +
+      FourTensor.reactionTensor R ![u, v, z, w] -
+      R.endomorphismSlotSum (LinearMap.toContinuousLinearMap A) ![u, v, z, w]
+  -- Separate the curvature evaluation and its speed from the choice of the extended metric.
+  change HasDerivAt (fun q ↦ evaluate (r' q)) (speed (r' t)) t at hd
+  change HasDerivAt (fun q ↦ evaluate (r q)) (speed (r t)) t
+  rw [← hrr.eq_of_nhds]
+  exact hd.congr_of_eventuallyEq (hrr.symm.mono fun _ hq ↦ congrArg evaluate hq)
+
+end TauCeti.IsRicciFlowOn

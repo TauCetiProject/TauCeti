@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 public import Mathlib.Data.Fin.Tuple.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finite
 public import Mathlib.LinearAlgebra.Pi
+import TauCeti.Data.Fin.VecNotation
 import Mathlib.LinearAlgebra.StdBasis
 
 /-!
@@ -37,6 +38,13 @@ public section
 open Submodule Set
 
 variable {R V : Type*} {p q : ℕ}
+
+/-- A linear equivalence preserves and reflects linear independence of a pair. -/
+@[simp] theorem LinearEquiv.linearIndependent_pair_iff [Ring R] [AddCommGroup V] [Module R V]
+    {W : Type*} [AddCommGroup W] [Module R W] (A : V ≃ₗ[R] W) {u v : V} :
+    LinearIndependent R ![A u, A v] ↔ LinearIndependent R ![u, v] := by
+  rw [← Matrix.comp_vec2 A]
+  exact A.toLinearMap.linearIndependent_iff A.ker
 
 /-- The span of a concatenation is the sum of the two spans. -/
 theorem Submodule.span_range_fin_append [Semiring R] [AddCommMonoid V] [Module R V]
