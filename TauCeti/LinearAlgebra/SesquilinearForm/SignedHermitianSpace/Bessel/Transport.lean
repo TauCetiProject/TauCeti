@@ -246,7 +246,7 @@ acting by the identity on the orthogonal complements. -/
 theorem unitaryEmbedding_isometryGroupCongrOfSMul (hi : ∀ w, ψ (i w) = i' (φ w))
     (g : HW.form.isometryGroup) :
     f'.unitaryEmbedding ((φ.isometryGroupCongrOfSMul c
-          (f.form_apply_apply_eq_mul_of_intertwine f' φ ψ c hψ hi)) g) =
+          (form_apply_apply_eq_mul_of_intertwine f.map_app f'.map_app φ ψ c hψ hi)) g) =
       (ψ.isometryGroupCongrOfSMul c hψ) (f.unitaryEmbedding g) := by
   refine Subtype.ext (LinearEquiv.ext fun v ↦ ?_)
   -- Write `v = ψ (i w + z)` along the model `W ⊥ (H^r ⊥ ⟨h e e⟩) ≅ V` of `f`, with `z ⊥ i W`;
@@ -284,7 +284,7 @@ noncomputable def besselSubgroupCongr (hi : ∀ w, ψ (i w) = i' (φ w))
       f'.besselUnipotent ⋊[f'.besselAction] HW'.form.isometryGroup :=
   SemidirectProduct.congr (f.besselUnipotentCongr f' ψ c hψ hx)
     (φ.isometryGroupCongrOfSMul c
-      (f.form_apply_apply_eq_mul_of_intertwine f' φ ψ c hψ hi))
+      (form_apply_apply_eq_mul_of_intertwine f.map_app f'.map_app φ ψ c hψ hi))
     fun g ↦
       MulEquiv.ext fun n ↦ Subtype.ext <| by
         simp [unitaryEmbedding_isometryGroupCongrOfSMul f f' φ ψ c hψ hi]
@@ -303,7 +303,7 @@ theorem besselSubgroupCongr_right (hi : ∀ w, ψ (i w) = i' (φ w))
     (hx : ∀ k, ψ (f.x k) = f'.x k) (p : f.besselUnipotent ⋊[f.besselAction] HW.form.isometryGroup) :
     (f.besselSubgroupCongr f' φ ψ c hψ hi hx p).right =
       (φ.isometryGroupCongrOfSMul c
-        (f.form_apply_apply_eq_mul_of_intertwine f' φ ψ c hψ hi)) p.right :=
+        (form_apply_apply_eq_mul_of_intertwine f.map_app f'.map_app φ ψ c hψ hi)) p.right :=
   (rfl)
 
 /-- The inverse of the transport of the Bessel subgroup acts on `N'` by conjugation with `ψ⁻¹`. -/
@@ -323,7 +323,7 @@ theorem besselSubgroupCongr_symm_right (hi : ∀ w, ψ (i w) = i' (φ w))
     (p : f'.besselUnipotent ⋊[f'.besselAction] HW'.form.isometryGroup) :
     ((f.besselSubgroupCongr f' φ ψ c hψ hi hx).symm p).right =
       (φ.isometryGroupCongrOfSMul c
-        (f.form_apply_apply_eq_mul_of_intertwine f' φ ψ c hψ hi)).symm p.right :=
+        (form_apply_apply_eq_mul_of_intertwine f.map_app f'.map_app φ ψ c hψ hi)).symm p.right :=
   (rfl)
 
 /-- **Transport of the embedded Bessel subgroup.** The transport of the Bessel subgroup is the
@@ -334,7 +334,7 @@ theorem besselEmbedding_besselSubgroupCongr (hi : ∀ w, ψ (i w) = i' (φ w))
     f'.besselEmbedding (f.besselSubgroupCongr f' φ ψ c hψ hi hx p) =
       Prod.map (ψ.isometryGroupCongrOfSMul c hψ)
         (φ.isometryGroupCongrOfSMul c
-          (f.form_apply_apply_eq_mul_of_intertwine f' φ ψ c hψ hi))
+          (form_apply_apply_eq_mul_of_intertwine f.map_app f'.map_app φ ψ c hψ hi))
         (f.besselEmbedding p) := by
   simp [unitaryEmbedding_isometryGroupCongrOfSMul f f' φ ψ c hψ hi]
 
@@ -345,7 +345,8 @@ theorem range_besselEmbedding_eq_map (hi : ∀ w, ψ (i w) = i' (φ w))
     f'.besselEmbedding.range = f.besselEmbedding.range.map
       ((ψ.isometryGroupCongrOfSMul c hψ).toMonoidHom.prodMap
         (φ.isometryGroupCongrOfSMul c
-          (f.form_apply_apply_eq_mul_of_intertwine f' φ ψ c hψ hi)).toMonoidHom) := by
+          (form_apply_apply_eq_mul_of_intertwine f.map_app f'.map_app
+            φ ψ c hψ hi)).toMonoidHom) := by
   let e := f.besselSubgroupCongr f' φ ψ c hψ hi hx
   rw [MonoidHom.map_range, ← MonoidHom.range_comp_of_surjective _ e.toMonoidHom e.surjective]
   exact congrArg MonoidHom.range
