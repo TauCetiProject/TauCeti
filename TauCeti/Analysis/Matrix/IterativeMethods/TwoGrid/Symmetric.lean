@@ -10,10 +10,8 @@ public import TauCeti.Analysis.Matrix.IterativeMethods.Richardson
 public import TauCeti.Analysis.Matrix.IterativeMethods.WeightedApproximation
 import TauCeti.Algebra.Order.Field.Power
 import TauCeti.Analysis.CStarAlgebra.SelfAdjointSpectrumInterval
-import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Sqrt
-import TauCeti.LinearAlgebra.Matrix.PosDef.Smul
 
 /-!
 # Symmetric two-grid convergence in the energy norm
@@ -223,14 +221,9 @@ theorem symmetricTwoGrid_energyOpNorm {W : (ℓ : ℕ) → Matrix (Fin (H.size �
   set L := CFC.sqrt A
   set Y := L * (W (ℓ + 1))⁻¹ * L
   set B := (1 - Y) ^ m * (L * Q * L) * (1 - Y) ^ m
-  -- `M = L⁻¹ B L`, so `M` has the energy norm `‖B‖` and the spectrum of `B`.
+  -- `M = L⁻¹ B L`, so `M` has the energy norm `‖B‖`.
   have hnorm : energyOpNorm A (H.twoGridMatrix m m ℓ) = ‖B‖ := by
     rw [hpd.energyOpNorm_eq_l2_opNorm, hLM, Matrix.mul_nonsing_inv_cancel_right _ _ hdet]
-  have hspec : spectrum 𝕜 (H.twoGridMatrix m m ℓ) = spectrum 𝕜 B := by
-    have hLu : IsUnit L := (isUnit_iff_isUnit_det L).2 hdet
-    have h := spectrum.units_conjugate' (R := 𝕜) (a := B) (u := hLu.unit)
-    rwa [Matrix.coe_units_inv, IsUnit.unit_spec, Matrix.mul_assoc, ← hLM,
-      Matrix.nonsing_inv_mul_cancel_left _ _ hdet] at h
   -- The hypotheses of `TauCeti.norm_one_sub_pow_mul_mul_one_sub_pow_le` for `Y` and `L Q L`.
   have hY1 : (1 - Y).PosSemidef :=
     hWpd.posSemidef_one_sub_sqrt_mul_inv_mul_sqrt hW.posSemidef_sub
@@ -241,13 +234,15 @@ theorem symmetricTwoGrid_energyOpNorm {W : (ℓ : ℕ) → Matrix (Fin (H.size �
   have hB : B.IsHermitian := by
     have h := isHermitian_conjTranspose_mul_mul ((1 - Y) ^ m) hQ0.isHermitian
     rwa [(hY1.isHermitian.pow m).eq] at h
+  have hAM : (A * H.twoGridMatrix m m ℓ).IsHermitian := by
+    rw [← CFC.sqrt_mul_sqrt_self A hpd.posSemidef.nonneg, Matrix.mul_assoc, hLM, ← Matrix.mul_assoc]
+    exact isHermitian_sqrt_mul_mul_sqrt A hB
   let : NormedAlgebra ℝ (Matrix (Fin (H.size (ℓ + 1))) (Fin (H.size (ℓ + 1))) 𝕜) :=
     Matrix.l2OpNormedAlgebraReal
-  refine ⟨hspec ▸ hnorm ▸ hB.isGreatest_norm_spectrum, ?_, ?_⟩
+  refine ⟨hpd.isGreatest_energyOpNorm hAM, ?_, ?_⟩
   · rw [hnorm]
-    -- `C_A ≥ 0`, as `C_A W⁻¹ ≥ Q ≥ 0` with `W⁻¹` positive definite on a nonempty level.
     exact norm_one_sub_pow_mul_mul_one_sub_pow_le
-      (hWpd.inv.posSemidef_smul_iff.1 (sub_add_cancel (C_A • (W (ℓ + 1))⁻¹) Q ▸ hA.add hQ))
+      (hG.nonneg_of_posSemidef_smul_inv_sub hW hA hsize)
       (nonneg_iff_posSemidef.2 (PosSemidef.sqrt_mul_mul_sqrt A hWpd.inv.posSemidef))
       (Matrix.le_iff.2 hY1) (nonneg_iff_posSemidef.2 hQ0)
       (Matrix.le_iff.2 hG.posSemidef_one_sub_sqrt_mul_inv_sub_coarse_mul_sqrt)

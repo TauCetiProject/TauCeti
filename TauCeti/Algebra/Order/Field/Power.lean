@@ -56,21 +56,21 @@ theorem one_sub_le_pow_of_le {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsS
   exact (by linarith : 1 - p ≤ 1 + d * (c - 1)).trans (one_add_mul_sub_le_pow hc d)
 
 /-- For every `a ≥ 0`, `a ^ d (1 + d (1 - a)) ≤ 1`; equality holds at `a = 1`. -/
-theorem pow_mul_one_add_mul_one_sub_le_one {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
-    [IsStrictOrderedRing 𝕜] {a : 𝕜} (ha : 0 ≤ a) (d : ℕ) :
+theorem pow_mul_one_add_mul_one_sub_le_one {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {a : R} (ha : 0 ≤ a) (d : ℕ) :
     a ^ d * (1 + d * (1 - a)) ≤ 1 := by
   rcases le_or_gt a 2 with h2 | h2
   · -- By Bernoulli's inequality, `a ^ d (1 + d (1 - a)) ≤ (a (2 - a)) ^ d ≤ 1`.
     have hbern : 1 + d * (1 - a) ≤ (2 - a) ^ d := by
       simpa only [show 2 - a - 1 = 1 - a by linarith] using
-        one_add_mul_sub_le_pow (by linarith : (-1 : 𝕜) ≤ 2 - a) d
+        one_add_mul_sub_le_pow (by linarith : (-1 : R) ≤ 2 - a) d
     calc a ^ d * (1 + d * (1 - a)) ≤ a ^ d * (2 - a) ^ d := by gcongr
       _ = (a * (2 - a)) ^ d := (mul_pow _ _ _).symm
       _ ≤ 1 := pow_le_one₀ (by nlinarith) (by nlinarith [sq_nonneg (1 - a)])
   · rcases d.eq_zero_or_pos with rfl | hd
     · simp
     -- For `a > 2` and `d ≥ 1` the second factor is negative.
-    have hd' : (1 : 𝕜) ≤ d := by exact_mod_cast hd
+    have hd' : (1 : R) ≤ d := by exact_mod_cast hd
     have hneg : 1 + d * (1 - a) ≤ 0 := by nlinarith
     exact (mul_nonpos_of_nonneg_of_nonpos (pow_nonneg ha d) hneg).trans zero_le_one
 
