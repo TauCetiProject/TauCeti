@@ -237,7 +237,8 @@ theorem modifiedBlochGroup.ker_ofBlochGroup_zmod_seven :
     (ofBlochGroup (ZMod 7)).ker =
       zmultiples ⟨blochC (ZMod 7), blochC_mem_blochGroup⟩ := by
   rw [ker_ofBlochGroup, preBlochInvSubgroup_addSubgroupOf_eq_zmultiples
-    preBlochInvSymbol_neg_one_zmod_seven_ne_zero preBlochInvSymbol_neg_one_mem_blochGroup]
+    preBlochInvSymbol_neg_one_zmod_seven_ne_zero preBlochInvSymbol_neg_one_mem_blochGroup
+    (blochGroup_le_exteriorBlochGroup _)]
   simp only [preBlochInvSymbol_neg_one_zmod_seven]
 
 /-- `B_new(𝔽₇)` has two elements, while `B(𝔽₇)` has four. -/
@@ -281,8 +282,10 @@ theorem projExteriorBlochGroup.ker_ofBlochGroup_zmod_eleven :
     (ofBlochGroup (ZMod 11)).ker =
       zmultiples (3 • ⟨blochC (ZMod 11), blochC_mem_blochGroup⟩) := by
   rw [ker_ofBlochGroup, preBlochInvSubgroup_addSubgroupOf_eq_zmultiples
-    preBlochInvSymbol_neg_one_zmod_eleven_ne_zero preBlochInvSymbol_neg_one_mem_blochGroup]
-  exact congrArg _ (Subtype.ext (three_nsmul_blochC (by norm_num)).symm)
+    preBlochInvSymbol_neg_one_zmod_eleven_ne_zero preBlochInvSymbol_neg_one_mem_blochGroup
+    (blochGroup_le_exteriorBlochGroup _)]
+  exact congrArg _ (Subtype.ext (by
+    rw [AddSubgroupClass.coe_nsmul, three_nsmul_blochC (by norm_num)]))
 
 /-- `B_new(𝔽₁₁)` has three elements, while `B(𝔽₁₁)` has six. -/
 @[simp]

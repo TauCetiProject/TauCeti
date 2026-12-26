@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.BlochGroup.ModifiedBloch.Basic
+import TauCeti.RingTheory.BlochGroup.Exterior
 import TauCeti.LinearAlgebra.TensorProduct.ScaledInverse
 import TauCeti.SetTheory.Cardinal.Finite
 
@@ -50,8 +51,8 @@ surjective, and `𝔽₃`, where its kernel is infinite cyclic.
   `B(F) ∩ H` over every field.
 * `TauCeti.modifiedBlochGroup.two_nsmul_eq_zero_of_ofBlochGroup_eq_zero`: for `|F| ≥ 4` the kernel
   of `κ` is killed by two.
-* `TauCeti.modifiedBlochGroup.card_mul_two`: `|B_new(F)| * 2 = |B(F)|` if `|F| ≥ 4`, `P(F)` is
-  cyclic and `⟨-1⟩ ≠ 0`.
+* `TauCeti.modifiedBlochGroup.card_mul_two`: `|B_new(F)| * 2 = |B(F)|` if `|F| ≥ 4` and
+  `⟨-1⟩ ≠ 0`.
 * `TauCeti.modifiedBlochGroup.baseChange_ofBlochGroup_bijective`: for `|F| ≥ 4`, `κ` becomes an
   isomorphism over a ring in which two is invertible.
 * `TauCeti.modifiedBlochGroup.ofBlochGroup_blochC`: `κ(c) = [0]` if `|F| ≥ 3`.
@@ -276,14 +277,15 @@ theorem quotientBlochGroupEquiv_mk (hF : 3 ≤ ENat.card F) (β : blochGroup F) 
       ofBlochGroup F β :=
   QuotientAddGroup.liftEquiv_coe _ _ _ β
 
-/-- Let `F` have at least four elements. If `P(F)` is cyclic and `⟨-1⟩ ≠ 0`, the order of `B(F)` is
-twice that of `B_new(F)`: the kernel of `B(F) → B_new(F)` is `{0, ⟨-1⟩}`. -/
-theorem card_mul_two [IsAddCyclic (preBloch F)] (hF : 4 ≤ ENat.card F)
+/-- Let `F` have at least four elements. If `⟨-1⟩ ≠ 0`, the order of `B(F)` is twice that of
+`B_new(F)`: the kernel of `B(F) → B_new(F)` is `{0, ⟨-1⟩}`. -/
+theorem card_mul_two (hF : 4 ≤ ENat.card F)
     (h : preBlochInvSymbol (-1 : F) ≠ 0) :
     Nat.card (modifiedBlochGroup F) * 2 = Nat.card (blochGroup F) := by
   rw [← AddSubgroup.card_ker_mul_card_of_surjective
       (ofBlochGroup_surjective (le_trans (by norm_num) hF)), ker_ofBlochGroup,
-    card_preBlochInvSubgroup_addSubgroupOf hF h preBlochInvSymbol_neg_one_mem_blochGroup, mul_comm]
+    card_preBlochInvSubgroup_addSubgroupOf hF h preBlochInvSymbol_neg_one_mem_blochGroup
+      (blochGroup_le_exteriorBlochGroup F), mul_comm]
 
 variable (F) in
 /-- The homomorphism `B(F) + H → B_new(F)` induced by `[x] ↦ [x]`. It extends
