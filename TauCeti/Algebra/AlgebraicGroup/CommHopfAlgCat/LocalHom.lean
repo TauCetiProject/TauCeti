@@ -1,0 +1,188 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Basic
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+import TauCeti.Algebra.AlgebraicGroup.FaithfullyFlatDescent
+import TauCeti.RingTheory.Flat.FaithfullyFlat.Algebra
+
+/-!
+# Homomorphisms of affine groups given locally for the faithfully flat topology
+
+Let `H` and `K` be commutative Hopf algebras over a commutative ring `R`. A homomorphism of affine
+groups `Spec H → Spec K` is often described only on some points: those `p : H → A` which admit an
+auxiliary datum over `A`, such as a splitting of a form or a square root of a unit. The description
+is a relation `r` between points of `Spec H` and points of `Spec K` with values in the same
+`R`-algebra. This file shows that such a relation comes from a unique homomorphism when it is
+natural in the algebra, single-valued, multiplicative, and defined at the generic point of `Spec H`
+after a faithfully flat extension.
+
+The value at the generic point is defined over a faithfully flat `H`-algebra `B`, and its two
+pullbacks to `B ⊗[H] B` agree since `r` is natural and single-valued, so it descends to an algebra
+morphism `K → H`. Every point of `Spec H` is a specialization of the generic one, so this morphism
+describes `r` everywhere, and multiplicativity can be checked after faithfully flat extensions.
+
+## Main results
+
+* `TauCeti.CommHopfAlgCat.exists_forall_mapDomain_eq_of_local`: existence of the homomorphism.
+* `TauCeti.CommHopfAlgCat.eq_of_mapDomain_toAlgHom_eq`: uniqueness, since a homomorphism is
+  determined by its value at the generic point after an injective extension.
+
+## References
+
+* W. C. Waterhouse, *Introduction to Affine Group Schemes*, for faithfully flat descent.
+
+The argument generalizes the descent of the Dickson invariant of a flat-locally split quadratic form
+in `TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson.Descent`, which treats one point at a
+time.
+-/
+
+public section
+
+open CategoryTheory WithConv
+open scoped TensorProduct
+
+namespace TauCeti.CommHopfAlgCat
+
+universe u
+
+variable {R : Type u} [CommRing R] {H K : _root_.CommHopfAlgCat.{u} R}
+  {r : ∀ (A : Type u) [CommRing A] [Algebra R A],
+    WithConv (H →ₐ[R] A) → WithConv (K →ₐ[R] A) → Prop}
+
+/-- If `r` relates the generic point of `Spec H` over `B` to the point `k`, then `k` descends. -/
+private theorem exists_descends
+    (map : ∀ {A B : Type u} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B] (φ : A →ₐ[R] B)
+      {p : WithConv (H →ₐ[R] A)} {k : WithConv (K →ₐ[R] A)}, r A p k →
+        r B (AlgHom.mapValue (H := H) φ p) (AlgHom.mapValue (H := K) φ k))
+    (unique : ∀ {A : Type u} [CommRing A] [Algebra R A] {p : WithConv (H →ₐ[R] A)}
+      {k k' : WithConv (K →ₐ[R] A)}, r A p k → r A p k' → k = k')
+    {B : Type u} [CommRing B] [Algebra R B] [Algebra H B] [IsScalarTower R H B]
+    [Module.FaithfullyFlat H B] {k : WithConv (K →ₐ[R] B)}
+    (hk : r B (toConv (IsScalarTower.toAlgHom R H B)) k) :
+    ∃ f : K →ₐ[R] H, (IsScalarTower.toAlgHom R H B).comp f = k.ofConv := by
+  have hmem : k ∈ AlgHom.descentSubgroup (R := R) (H := K) H B := by
+    rw [AlgHom.mem_descentSubgroup_iff_mapValue_eq]
+    have h (φ : B →ₐ[R] B ⊗[H] B) := map φ hk
+    simp only [AlgHom.mapValue_apply (H := H)] at h
+    refine unique (h _) ?_
+    rw [AlgHom.includeLeft_comp_toAlgHom_eq_includeRight_comp_toAlgHom]
+    exact h _
+  refine ⟨((AlgHom.faithfullyFlatDescentMulEquiv (R := R) (H := K) H B).symm ⟨k, hmem⟩).ofConv, ?_⟩
+  exact congrArg ofConv
+    (AlgHom.mapValue_faithfullyFlatDescentMulEquiv_symm_apply (R := R) (H := K) H B ⟨k, hmem⟩)
+
+/-- Every point is related, after an injective extension of its value algebra, to its composite
+with the descended morphism. -/
+private theorem exists_injective_map
+    (map : ∀ {A B : Type u} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B] (φ : A →ₐ[R] B)
+      {p : WithConv (H →ₐ[R] A)} {k : WithConv (K →ₐ[R] A)}, r A p k →
+        r B (AlgHom.mapValue (H := H) φ p) (AlgHom.mapValue (H := K) φ k))
+    {B : Type u} [CommRing B] [Algebra R B] [Algebra H B] [IsScalarTower R H B]
+    [Module.FaithfullyFlat H B] {f : K →ₐ[R] H}
+    (hf : r B (toConv (IsScalarTower.toAlgHom R H B))
+      (toConv ((IsScalarTower.toAlgHom R H B).comp f)))
+    {A : Type u} [CommRing A] [Algebra R A] (p : WithConv (H →ₐ[R] A)) :
+    ∃ (C : Type u) (_ : CommRing C) (_ : Algebra R C) (φ : A →ₐ[R] C), Function.Injective φ ∧
+      r C (AlgHom.mapValue (H := H) φ p)
+        (AlgHom.mapValue (H := K) φ (toConv (p.ofConv.comp f))) := by
+  obtain ⟨C, _, _, φ, ψ, hφ, hφψ⟩ :=
+    Module.FaithfullyFlat.exists_injective_comp_toAlgHom_eq_comp (B := B) p.ofConv
+  refine ⟨C, inferInstance, inferInstance, φ, hφ, ?_⟩
+  have h := map ψ hf
+  rw [AlgHom.mapValue_apply, AlgHom.mapValue_apply, ofConv_toConv, ofConv_toConv, hφψ,
+    ← AlgHom.comp_assoc, hφψ, AlgHom.comp_assoc] at h
+  rwa [AlgHom.mapValue_apply, AlgHom.mapValue_apply, ofConv_toConv]
+
+/-- Composition of points with the descended morphism is multiplicative. -/
+private theorem toConv_mul_comp
+    (map : ∀ {A B : Type u} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B] (φ : A →ₐ[R] B)
+      {p : WithConv (H →ₐ[R] A)} {k : WithConv (K →ₐ[R] A)}, r A p k →
+        r B (AlgHom.mapValue (H := H) φ p) (AlgHom.mapValue (H := K) φ k))
+    (unique : ∀ {A : Type u} [CommRing A] [Algebra R A] {p : WithConv (H →ₐ[R] A)}
+      {k k' : WithConv (K →ₐ[R] A)}, r A p k → r A p k' → k = k')
+    (mul : ∀ {A : Type u} [CommRing A] [Algebra R A] {p p' : WithConv (H →ₐ[R] A)}
+      {k k' : WithConv (K →ₐ[R] A)}, r A p k → r A p' k' → r A (p * p') (k * k'))
+    {f : K →ₐ[R] H}
+    (hf : ∀ {A : Type u} [CommRing A] [Algebra R A] (p : WithConv (H →ₐ[R] A)),
+      ∃ (C : Type u) (_ : CommRing C) (_ : Algebra R C) (φ : A →ₐ[R] C), Function.Injective φ ∧
+        r C (AlgHom.mapValue (H := H) φ p)
+          (AlgHom.mapValue (H := K) φ (toConv (p.ofConv.comp f))))
+    {A : Type u} [CommRing A] [Algebra R A] (p p' : WithConv (H →ₐ[R] A)) :
+    (toConv ((p * p').ofConv.comp f) : WithConv (K →ₐ[R] A)) =
+      toConv (p.ofConv.comp f) * toConv (p'.ofConv.comp f) := by
+  have hcomp {B C : Type u} [CommRing B] [Algebra R B] [CommRing C] [Algebra R C]
+      (φ : B →ₐ[R] C) (x : WithConv (H →ₐ[R] B)) :
+      AlgHom.mapValue (H := K) φ (toConv (x.ofConv.comp f)) =
+        toConv ((AlgHom.mapValue (H := H) φ x).ofConv.comp f) := by
+    rw [AlgHom.mapValue_apply, AlgHom.mapValue_apply, ofConv_toConv, ofConv_toConv,
+      AlgHom.comp_assoc]
+  -- extend the value algebra until `p`, `p'` and `p p'` are all related to their composites
+  obtain ⟨A₁, _, _, φ₁, hφ₁, h₁⟩ := hf p
+  obtain ⟨A₂, _, _, φ₂, hφ₂, h₂⟩ := hf (AlgHom.mapValue (H := H) φ₁ p')
+  obtain ⟨A₃, _, _, φ₃, hφ₃, h₃⟩ :=
+    hf (AlgHom.mapValue (H := H) φ₂ (AlgHom.mapValue (H := H) φ₁ (p * p')))
+  apply AlgHom.mapValue_injective (H := K) hφ₁
+  apply AlgHom.mapValue_injective (H := K) hφ₂
+  apply AlgHom.mapValue_injective (H := K) hφ₃
+  have h := mul (map φ₃ (map φ₂ h₁)) (map φ₃ h₂)
+  simp only [← _root_.map_mul] at h
+  simp only [hcomp] at h h₃
+  have h' := unique h₃ (by simpa only [_root_.map_mul] using h)
+  simp only [_root_.map_mul, hcomp] at h' ⊢
+  exact h'
+
+/-- **A homomorphism of affine groups given locally.** Let `r` be a relation between points of
+`Spec H` and of `Spec K` with values in the same `R`-algebra, which is natural in the algebra,
+single-valued and multiplicative. If the generic point of `Spec H` is related to some point of
+`Spec K` over a faithfully flat `H`-algebra, there is a homomorphism `Spec H → Spec K` which sends
+`p` to `k` whenever `r` relates `p` to `k`. -/
+theorem exists_forall_mapDomain_eq_of_local
+    (map : ∀ {A B : Type u} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B] (φ : A →ₐ[R] B)
+      {p : WithConv (H →ₐ[R] A)} {k : WithConv (K →ₐ[R] A)}, r A p k →
+        r B (AlgHom.mapValue (H := H) φ p) (AlgHom.mapValue (H := K) φ k))
+    (unique : ∀ {A : Type u} [CommRing A] [Algebra R A] {p : WithConv (H →ₐ[R] A)}
+      {k k' : WithConv (K →ₐ[R] A)}, r A p k → r A p k' → k = k')
+    (mul : ∀ {A : Type u} [CommRing A] [Algebra R A] {p p' : WithConv (H →ₐ[R] A)}
+      {k k' : WithConv (K →ₐ[R] A)}, r A p k → r A p' k' → r A (p * p') (k * k'))
+    (generic : ∃ (B : Type u) (_ : CommRing B) (_ : Algebra R B) (_ : Algebra H B)
+      (_ : IsScalarTower R H B) (_ : Module.FaithfullyFlat H B) (k : WithConv (K →ₐ[R] B)),
+      r B (toConv (IsScalarTower.toAlgHom R H B)) k) :
+    ∃ f : K ⟶ H, ∀ (A : Type u) [CommRing A] [Algebra R A] (p : WithConv (H →ₐ[R] A))
+      (k : WithConv (K →ₐ[R] A)), r A p k → BialgHom.mapDomain (A := A) f.hom p = k := by
+  obtain ⟨B, _, _, _, _, _, k₀, hk₀⟩ := generic
+  obtain ⟨f, hf⟩ := exists_descends map unique hk₀
+  rw [← toConv_ofConv k₀, ← hf] at hk₀
+  have hloc {A : Type u} [CommRing A] [Algebra R A] (p : WithConv (H →ₐ[R] A)) :=
+    exists_injective_map map hk₀ p
+  let φ : K →ₐc[R] H := .ofAlgHom f
+    (by
+      -- the counit is the identity point, and composition with `f` is multiplicative on points
+      have h := toConv_mul_comp map unique mul hloc (1 : WithConv (H →ₐ[R] R)) 1
+      rw [mul_one] at h
+      simpa only [Bialgebra.ofConv_one_eq_counitAlgHom, toConv_ofConv] using
+        congrArg ofConv (mul_eq_left.mp h.symm))
+    (AlgHom.map_comp_comulAlgHom_of_mul f (toConv_mul_comp map unique mul hloc))
+  refine ⟨_root_.CommHopfAlgCat.ofHom φ, fun A _ _ p k hpk ↦ ?_⟩
+  obtain ⟨C, _, _, ψ, hψ, hC⟩ := hloc p
+  rw [BialgHom.mapDomain_apply]
+  exact AlgHom.mapValue_injective (H := K) hψ (unique hC (map ψ hpk))
+
+/-- **A homomorphism of affine groups is determined at the generic point**: two homomorphisms
+`Spec H → Spec K` which agree at the generic point of `Spec H` over an `H`-algebra into which `H`
+injects, for instance a faithfully flat one, are equal. -/
+theorem eq_of_mapDomain_toAlgHom_eq {B : Type*} [CommRing B] [Algebra R B] [Algebra H B]
+    [IsScalarTower R H B] [FaithfulSMul H B] {f f' : K ⟶ H}
+    (h : BialgHom.mapDomain (A := B) f.hom (toConv (IsScalarTower.toAlgHom R H B)) =
+      BialgHom.mapDomain (A := B) f'.hom (toConv (IsScalarTower.toAlgHom R H B))) :
+    f = f' := by
+  ext x
+  have hx := DFunLike.congr_fun (congrArg ofConv h) x
+  rw [BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply] at hx
+  exact FaithfulSMul.algebraMap_injective H B hx
+
+end TauCeti.CommHopfAlgCat
