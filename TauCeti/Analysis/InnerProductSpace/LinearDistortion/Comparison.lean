@@ -28,9 +28,10 @@ Let `V`, `W`, `X` be oriented real inner product spaces of the same finite dimen
   a reflection `R` of the plane has `‖R‖² = 1 ≤ (-1) J(R)` while `q_O(R) = ∞`.
 * **Comparison of the exponents.** `q_I(A) ≤ q_O(A)ⁿ⁻¹`, and `q_O(A) ≤ q_I(A)ⁿ⁻¹` if `J(A) > 0`:
   for such `A` both distortions lie between `‖A‖ / ℓ(A)` and its `(n - 1)`-st power.
-  In dimension `2` the two distortions of a map with `J(A) > 0` agree, and in every dimension
-  `q_I(A) = 1` iff `q_O(A) = 1`. For `J(A) > 0`, `q_I = q_Oⁿ⁻¹` exactly when the `n - 1` largest
-  singular values agree, and `q_O = q_Iⁿ⁻¹` exactly when the `n - 1` smallest ones agree.
+  In dimension `2` the two distortions of a map with `J(A) > 0` both equal `‖A‖ / ℓ(A)`.
+  In every dimension, `q_I(A) = 1` iff `q_O(A) = 1`. When `J(A) > 0`, `q_I = q_Oⁿ⁻¹` exactly when
+  the `n - 1` largest singular values agree, and `q_O = q_Iⁿ⁻¹` exactly when the `n - 1` smallest
+  singular values agree.
 
 ## Main declarations
 
@@ -50,6 +51,8 @@ Let `V`, `W`, `X` be oriented real inner product spaces of the same finite dimen
 * `Orientation.ofReal_innerDistortion_le_outerDistortion_pow`,
   `Orientation.outerDistortion_le_ofReal_innerDistortion_pow`: `q_I ≤ q_Oⁿ⁻¹` and `q_O ≤ q_Iⁿ⁻¹`.
 * `Orientation.outerDistortion_eq_ofReal_innerDistortion_of_fin_two`: `q_O = q_I` in dimension `2`.
+* `Orientation.innerDistortion_eq_norm_div_minimalStretch_of_fin_two` gives `q_I = ‖A‖ / ℓ(A)`
+  in dimension `2` when `J(A) > 0`.
 * `Orientation.innerDistortion_eq_one_iff_outerDistortion_eq_one`: `q_I(A) = 1` iff `q_O(A) = 1`.
 * `Orientation.ofReal_innerDistortion_eq_outerDistortion_pow_iff`,
   `Orientation.outerDistortion_eq_ofReal_innerDistortion_pow_iff`: the equality cases.
@@ -378,6 +381,16 @@ theorem outerDistortion_eq_ofReal_innerDistortion_of_fin_two [Fact (finrank ℝ 
     oV.outerDistortion oW A = ENNReal.ofReal (oV.innerDistortion oW A) :=
   le_antisymm ((oV.outerDistortion_le_ofReal_innerDistortion_pow oW h).trans_eq (by simp))
     ((oV.ofReal_innerDistortion_le_outerDistortion_pow oW A).trans_eq (by simp))
+
+omit [FiniteDimensional ℝ X] [Fact (finrank ℝ X = n)] in
+/-- In dimension `2`, a map of positive oriented Jacobian has inner distortion equal to the
+ratio of its operator norm to its minimal stretch. -/
+theorem innerDistortion_eq_norm_div_minimalStretch_of_fin_two [Fact (finrank ℝ V = 2)]
+    [Fact (finrank ℝ W = 2)] (oV : Orientation ℝ V (Fin 2)) (oW : Orientation ℝ W (Fin 2))
+    {A : V →ₗ[ℝ] W} (h : 0 < oV.orientedJacobian oW A) :
+    oV.innerDistortion oW A = ‖A.toContinuousLinearMap‖ / A.minimalStretch := by
+  refine le_antisymm ?_ (oV.norm_div_minimalStretch_le_innerDistortion oW h)
+  simpa using oV.innerDistortion_le_norm_div_minimalStretch_pow oW A
 
 omit [FiniteDimensional ℝ X] [Fact (finrank ℝ X = n)] in
 /-- The inner distortion is `1` exactly when the outer distortion is `1`. -/
