@@ -106,6 +106,12 @@ theorem puncturedCompletionEquivOfKer_awayMap (z : L) :
     (AdicCompletion.of (Ideal.span {t}) A a)).trans
       (congrArg (algebraMap R⟦X⟧ R⸨X⸩) (ε.completionEquivOfKer_of h ht a))
 
+@[simp]
+theorem puncturedCompletionEquivOfKer_symm_laurentExpansionOfKer (z : L) :
+    (ε.puncturedCompletionEquivOfKer P h ht).symm (ε.laurentExpansionOfKer L h ht z) =
+      IsLocalization.Away.map L P (algebraMap A (AdicCompletion (Ideal.span {t}) A)) t z :=
+  by rw [← puncturedCompletionEquivOfKer_awayMap (P := P), AlgEquiv.symm_apply_apply]
+
 /-- A regular formal expansion descends uniquely, with the prescribed power series. -/
 theorem laurentExpansionOfKer_eq_algebraMap_iff (z : L) (g : R⟦X⟧) :
     ε.laurentExpansionOfKer L h ht z = algebraMap R⟦X⟧ R⸨X⸩ g ↔
@@ -145,15 +151,24 @@ theorem laurentExpansionOfKer_injective_iff :
   simp only [laurentExpansionOfKer_algebraMap, hi.eq_iff, hj.eq_iff]
   exact ⟨fun H x y ↦ (H x y).mpr, fun H x y ↦ ⟨congrArg _, fun e ↦ H e⟩⟩
 
+/-- Clearing a power of the parameter multiplies the Laurent expansion by the
+corresponding monomial, giving the power series expansion of the numerator. -/
+theorem ofPowerSeries_expansionOfKer_eq_single_mul_laurentExpansionOfKer
+    {z : L} {n : ℕ} {a : A} (ha : z * algebraMap A L t ^ n = algebraMap A L a) :
+    HahnSeries.ofPowerSeries ℤ R (ε.expansionOfKer h ht a) =
+      HahnSeries.single (n : ℤ) 1 * ε.laurentExpansionOfKer L h ht z := by
+  have he := congrArg (ε.laurentExpansionOfKer L h ht) ha.symm
+  rw [map_mul, map_pow, laurentExpansionOfKer_algebraMap, laurentExpansionOfKer_algebraMap,
+    expansionOfKer_parameter, ← map_pow, LaurentSeries.coe_algebraMap,
+    HahnSeries.ofPowerSeries_X_pow, mul_comm] at he
+  exact he
+
 /-- For a fraction with denominator `t ^ n`, a lower bound on the Laurent order is
 a divisibility test on the numerator. The zero expansion has order `⊤`. -/
 theorem le_orderTop_laurentExpansionOfKer_iff {z : L} {n : ℕ} {a : A}
     (ha : z * algebraMap A L t ^ n = algebraMap A L a) (k : ℤ) :
     (k : WithTop ℤ) ≤ (ε.laurentExpansionOfKer L h ht z).orderTop ↔ t ^ (k + n).toNat ∣ a := by
-  have he := congrArg (ε.laurentExpansionOfKer L h ht) ha.symm
-  rw [map_mul, map_pow, laurentExpansionOfKer_algebraMap, laurentExpansionOfKer_algebraMap,
-    expansionOfKer_parameter, ← map_pow, LaurentSeries.coe_algebraMap,
-    HahnSeries.ofPowerSeries_X_pow, mul_comm] at he
+  have he := ε.ofPowerSeries_expansionOfKer_eq_single_mul_laurentExpansionOfKer h ht L ha
   rw [TauCeti.LaurentSeries.le_orderTop_iff_jet_eq_zero he, PowerSeries.jet_eq_zero_iff,
     X_pow_dvd_expansionOfKer_iff]
 
