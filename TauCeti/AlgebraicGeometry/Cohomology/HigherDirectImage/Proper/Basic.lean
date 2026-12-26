@@ -12,7 +12,6 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Restrict
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Modules.Restriction.FinitePresentation
-import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 
 /-!
 # Coherent higher direct images for proper morphisms
@@ -95,8 +94,6 @@ theorem isFiniteLocallyFree_higherDirectImage_of_isProper_of_field
     [IsProper (X ↘ Spec (.of k))] (M : X.Modules) [M.IsFinitePresentation] (q : ℕ) :
     isFiniteLocallyFree (Spec (.of k)) (((X ↘ Spec (.of k)).higherDirectImage q).obj M) := by
   have := finite_cohomology_of_isProper k M q
-  let N := ModuleCat.of (CommRingCat.of k) (Cohomology M q)
-  exact (isFiniteLocallyFree (Spec (.of k))).prop_of_iso (M.tildeCohomologyIsoHigherDirectImage k q)
-    ((isFiniteLocallyFree_tilde_iff N).mpr ⟨inferInstance, inferInstance⟩)
+  exact (isFiniteLocallyFree_higherDirectImage_Spec_iff M k q).mpr ⟨inferInstance, inferInstance⟩
 
 end AlgebraicGeometry.Scheme.Modules
