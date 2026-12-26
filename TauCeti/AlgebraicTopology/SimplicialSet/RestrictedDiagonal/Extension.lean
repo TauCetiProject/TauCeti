@@ -83,6 +83,26 @@ lemma inclusion_extend
     Equiv.apply_symm_apply]
   exact (objEquiv_homEquiv_symm_app_coe c x).symm
 
+@[simp]
+lemma extend_id (n : SimplexCategory) :
+    extend (𝟙 (compactificationBisimplex.{u}.obj n)) = 𝟙 _ := by
+  apply bisimplex_hom_ext
+  rw [inclusion_extend, Category.id_comp, Category.comp_id]
+
+@[simp]
+lemma extend_comp {k : SimplexCategory}
+    (φ : compactificationBisimplex.{u}.obj m ⟶ compactificationBisimplex.obj n)
+    (ψ : compactificationBisimplex.{u}.obj n ⟶ compactificationBisimplex.obj k) :
+    extend (φ ≫ ψ) = extend φ ≫ extend ψ := by
+  apply bisimplex_hom_ext
+  rw [inclusion_extend, inclusion_extend_assoc, Category.assoc, inclusion_extend]
+
+@[simp]
+lemma extend_map (θ : m ⟶ n) :
+    extend (compactificationBisimplex.{u}.map θ) = bisimplex.map θ := by
+  apply bisimplex_hom_ext
+  rw [inclusion_extend, compactificationBisimplexToBisimplex.naturality]
+
 variable {X : SimplexCategoryᵒᵖ × SimplexCategoryᵒᵖ ⥤ Type u}
 
 /-- A diagonal bisimplex of `X` defines a map to the diagonal of `X` from the restricted
@@ -95,12 +115,12 @@ def diagonalExtension (σ : bisimplex.obj n ⟶ X) :
     change compactificationBisimplex.obj p.unop ⟶ compactificationBisimplex.obj n at φ
     change extend (compactificationBisimplex.map θ.unop ≫ φ) ≫ σ =
       bisimplex.map θ.unop ≫ extend φ ≫ σ
-    rw [← Category.assoc]
-    apply congrArg (· ≫ σ)
-    apply bisimplex_hom_ext
-    rw [inclusion_extend, ← Category.assoc,
-      ← compactificationBisimplexToBisimplex.naturality, Category.assoc, Category.assoc,
-      inclusion_extend]
+    rw [extend_comp, extend_map, Category.assoc]
+
+lemma diagonalExtension_app_apply (σ : bisimplex.obj n ⟶ X) {p : SimplexCategoryᵒᵖ}
+    (φ : compactificationBisimplex.obj p.unop ⟶ compactificationBisimplex.obj n) :
+    (diagonalExtension σ).app p φ = extend φ ≫ σ :=
+  (rfl)
 
 /-- The extension is compatible with restriction of the given bisimplex. -/
 @[reassoc]
@@ -110,11 +130,7 @@ lemma diagonalExtension_naturality (θ : m ⟶ n) (σ : bisimplex.obj n ⟶ X) :
   ext p φ : 4
   change compactificationBisimplex.obj p.unop ⟶ compactificationBisimplex.obj m at φ
   change extend (φ ≫ compactificationBisimplex.map θ) ≫ σ = extend φ ≫ bisimplex.map θ ≫ σ
-  rw [← Category.assoc]
-  apply congrArg (· ≫ σ)
-  apply bisimplex_hom_ext
-  rw [inclusion_extend, inclusion_extend_assoc, Category.assoc,
-    compactificationBisimplexToBisimplex.naturality]
+  rw [extend_comp, extend_map, Category.assoc]
 
 /-- On the ordinary diagonal of `Cpt_n`, the extension is postcomposition with the
 restriction of the given bisimplex. -/
@@ -135,10 +151,7 @@ lemma restrictedDiagonalMap_diagonalExtension (σ : bisimplex.obj n ⟶ X) :
 /-- Evaluating the extension at the identity recovers the given bisimplex. -/
 lemma diagonalExtension_app_id (σ : bisimplex.obj n ⟶ X) :
     (diagonalExtension σ).app (op n) (𝟙 _) = σ := by
-  have h : extend (𝟙 (compactificationBisimplex.{u}.obj n)) = 𝟙 _ := by
-    apply bisimplex_hom_ext
-    rw [inclusion_extend, Category.id_comp, Category.comp_id]
-  change extend (𝟙 _) ≫ σ = σ
-  rw [h, Category.id_comp]
+  change extend (𝟙 (compactificationBisimplex.obj n)) ≫ σ = σ
+  rw [extend_id, Category.id_comp]
 
 end TauCeti.compactificationBisimplex

@@ -37,7 +37,6 @@ private lemma extend_family {ι : Type*} {Z : ι → SSet.{u}}
     ∃ l : X ⟶ Q, ∀ i, f i ≫ l = g i := by
   obtain ⟨φ, hφ⟩ := Subfunctor.exists_desc_iSup_range f g h
   let S := ⨆ i, Subcomplex.range (f i)
-  have : InnerFibration (terminal.from Q) := (quasicategory_iff_innerFibration Q).mp inferInstance
   have := ha _ (mem_innerFibrations (terminal.from Q))
   have sq : CommSq φ S.ι (terminal.from Q) (terminal.from X) := ⟨by simp⟩
   refine ⟨sq.lift, fun i ↦ ?_⟩
@@ -184,7 +183,6 @@ public theorem rlp_monomorphisms_whiskerRight_op_of_innerAnodyne (i : F ⟶ G)
   rintro _ _ _ ⟨n⟩
   obtain _ | n := n
   · refine ⟨fun {a b} _ ↦ ?_⟩
-    have : InnerFibration (terminal.from Q) := (quasicategory_iff_innerFibration Q).mp inferInstance
     have := h₀ _ (mem_innerFibrations (terminal.from Q))
     have sq : CommSq (SSet.yonedaEquiv b) (i.app ⦋0⦌) (terminal.from Q)
         (terminal.from _) := ⟨by simp⟩

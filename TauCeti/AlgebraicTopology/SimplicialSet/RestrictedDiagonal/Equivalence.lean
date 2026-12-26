@@ -56,6 +56,12 @@ public def diagramRestriction (Q : SSet.{u}) :
     { app n := restrictedDiagonalMap (compactificationBisimplex.obj n)
       naturality _ _ _ := (restrictedDiagonalMap_naturality _ _).symm }) (yoneda.obj Q)
 
+public lemma diagramRestriction_app_apply (Q : SSet.{u}) {n : SimplexCategoryᵒᵖ}
+    (φ : restrictedDiagonal (compactificationBisimplex.obj n.unop) ⟶ Q) :
+    (diagramRestriction Q).app n φ =
+      restrictedDiagonalMap (compactificationBisimplex.obj n.unop) ≫ φ :=
+  (rfl)
+
 /-- Restricting diagrams on the interval posets to the ordinary diagonals gives a trivial
 fibration for every quasicategory of values. -/
 public theorem rlp_monomorphisms_diagramRestriction (Q : SSet.{u}) [Q.Quasicategory] :
