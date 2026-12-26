@@ -25,9 +25,9 @@ Borel space, with a constant uniform in `μ` and `w`, together with its converse
 * `MeasureTheory.Measure.IsMuckenhouptAp.lintegral_rpow_uncenteredMaximalFunction_le_of_lt`: for
   `w ∈ A_q` and `q < p`, the bound
   `∫ (M_u f)^p w dμ ≤ 2^p * p / (p - q) * D^(2q) * [w]_{A_q} * ∫ ‖f‖^p w dμ` for every `f`.
-* `MeasureTheory.Measure.exists_lintegral_rpow_uncenteredMaximalFunction_le`: Muckenhoupt's
-  theorem, `∫ (M_u f)^p w dμ ≤ C * ∫ ‖f‖^p w dμ` for `w ∈ A_p`, with `C` depending only on `D`, `p`
-  and a bound for `[w]_{A_p}`.
+* `TauCeti.exists_lintegral_rpow_uncenteredMaximalFunction_le`: Muckenhoupt's theorem,
+  `∫ (M_u f)^p w dμ ≤ C * ∫ ‖f‖^p w dμ` for `w ∈ A_p`, with `C` depending only on `D`, `p` and
+  a bound for `[w]_{A_p}`.
 * `MeasureTheory.Measure.isMuckenhouptAp_iff_exists_lintegral_rpow_uncenteredMaximalFunction_le`:
   if `μ` is finite on every ball, `1 < p`, and `w` is a.e. measurable with `0 < w < ∞` a.e., then
   this inequality for some finite `C` and all `f : X → ℝ≥0` is equivalent to `w ∈ A_p`.
@@ -40,7 +40,7 @@ bound `M_u f ≤ ‖f‖_∞` are interpolated by the Marcinkiewicz theorem
 `TauCeti.lintegral_rpow_le_of_rpow_mul_meas_lt_le_rpow_of_le_eLpNormEssSup`. A function `f` that is
 not measurable is first replaced by a measurable minorant of `‖f‖` with the same integral over
 every set. For `w ∈ A_p` this applies with some `q < p`, by the openness of `A_p`
-(`MeasureTheory.Measure.exists_isMuckenhouptAp_sub`). The converse is
+(`TauCeti.exists_isMuckenhouptAp_sub`). The converse is
 `MeasureTheory.Measure.muckenhouptApConst_le_of_strongType`.
 
 ## References
@@ -52,8 +52,6 @@ every set. For `w ∈ A_p` this applies with some `q < p`, by the openness of `A
 
 public section
 
-namespace MeasureTheory.Measure
-
 open MeasureTheory Metric Set TauCeti
 open scoped ENNReal NNReal
 
@@ -61,6 +59,8 @@ universe u v
 
 variable {X F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X} {D : ℝ≥0}
   {p q : ℝ} {w : X → ℝ≥0∞}
+
+namespace MeasureTheory.Measure
 
 /-- The bound of `IsMuckenhouptAp.lintegral_rpow_uncenteredMaximalFunction_le_of_lt` for a
 measurable function `g : X → ℝ≥0∞`. -/
@@ -134,6 +134,10 @@ theorem IsMuckenhouptAp.lintegral_rpow_uncenteredMaximalFunction_le_of_lt [Opens
   gcongr with x
   exact hgf x
 
+end MeasureTheory.Measure
+
+namespace TauCeti
+
 /-- **Muckenhoupt's theorem.** For `D`, `p` and `K` there is a finite constant `C` such that for
 every doubling measure `μ` with constant `D` on a pseudometric Borel space (in a fixed universe),
 every `A_p` weight `w` with `[w]_{A_p} ≤ K` (so `1 < p`) and every `f`, measurable or
@@ -154,6 +158,10 @@ theorem exists_lintegral_rpow_uncenteredMaximalFunction_le (D : ℝ≥0) (p : �
   refine (hwq.lintegral_rpow_uncenteredMaximalFunction_le_of_lt hD (sub_lt_self p hδ) f).trans ?_
   rw [ENNReal.coe_mul, ENNReal.coe_mul, ENNReal.ofNNReal_toNNReal, ENNReal.coe_rpow_of_nonneg _ hq]
   gcongr
+
+end TauCeti
+
+namespace MeasureTheory.Measure
 
 /-- **Muckenhoupt's theorem as an equivalence.** Let `μ` be a doubling measure on a pseudometric
 Borel space that is finite on every ball, let `1 < p`, and let `w` be an a.e. measurable weight with

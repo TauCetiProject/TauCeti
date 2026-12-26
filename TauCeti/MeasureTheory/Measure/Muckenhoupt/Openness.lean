@@ -20,8 +20,8 @@ constant depend only on `p`, the doubling constant and a bound for `[w]_{A_p}`.
 * `MeasureTheory.Measure.muckenhouptApConst_le_of_setLAverage_rpow_le`: a reverse Hölder inequality
   with exponent `s` and constant `C` for the dual weight `w ^ (-(p - 1)⁻¹)`, `1 ≤ p`, gives
   `[w]_{A_q} ≤ C ^ (p - 1) * [w]_{A_p}` for `q = 1 + (p - 1) / s`.
-* `MeasureTheory.Measure.exists_isMuckenhouptAp_sub`: openness, uniformly over all doubling
-  measures with constant `D` and all weights with `[w]_{A_p} ≤ K`.
+* `TauCeti.exists_isMuckenhouptAp_sub`: openness, uniformly over all doubling measures with
+  constant `D` and all weights with `[w]_{A_p} ≤ K`.
 * `MeasureTheory.Measure.IsMuckenhouptAp.exists_lt_isMuckenhouptAp`: an `A_p` weight for a doubling
   measure is an `A_q` weight for some `q < p`.
 
@@ -41,12 +41,12 @@ a reverse Hölder inequality with some exponent `1 + ε`. Since `σ ^ (1 + ε) =
 
 public section
 
-namespace MeasureTheory.Measure
-
 open MeasureTheory Metric TauCeti
 open scoped ENNReal NNReal
 
 universe u
+
+namespace MeasureTheory.Measure
 
 /-- **A reverse Hölder inequality for the dual weight lowers the exponent of `A_p`.** Let `1 ≤ p`
 and `σ = w ^ (-(p - 1)⁻¹)`. If `(⨍_B σ ^ s dμ) ^ (1 / s) ≤ C ⨍_B σ dμ` for every open ball `B` of
@@ -74,6 +74,10 @@ theorem muckenhouptApConst_le_of_setLAverage_rpow_le {X : Type*} [PseudoMetricSp
         gcongr
         exact setLAverage_mul_setLAverage_rpow_le_muckenhouptApConst μ p w x r
 
+end MeasureTheory.Measure
+
+namespace TauCeti
+
 /-- **Openness of `A_p`, with uniform constants.** For `D`, `1 < p` and `K` there are
 `0 < δ < p - 1` and `K'` such that for every doubling measure `μ` with constant `D` on a
 pseudometric Borel space (in a fixed universe), every `A_p` weight `w` with `[w]_{A_p} ≤ K` is an
@@ -100,18 +104,22 @@ theorem exists_isMuckenhouptAp_sub (D : ℝ≥0) {p : ℝ} (hp : 1 < p) (K : ℝ
   rw [show p - (p - 1 - (p - 1) / (1 + ε)) = 1 + (p - 1) / (1 + ε) by ring]
   have hle : μ.muckenhouptApConst (1 + (p - 1) / (1 + ε)) w ≤ (C ^ (p - 1) * K : ℝ≥0) := by
     rw [ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ hp1.le]
-    refine (muckenhouptApConst_le_of_setLAverage_rpow_le hp.le fun x r _ ↦ ?_).trans
+    refine (Measure.muckenhouptApConst_le_of_setLAverage_rpow_le hp.le fun x r _ ↦ ?_).trans
       (mul_le_mul_right hK _)
     rw [← hdual]
-    refine hRH hD ((isMuckenhouptAp_rpow_one_sub_iff hpq).2 hw) ?_ x r
-    rw [muckenhouptApConst_rpow_one_sub hpq, ENNReal.coe_rpow_of_nonneg _ hq]
+    refine hRH hD ((Measure.isMuckenhouptAp_rpow_one_sub_iff hpq).2 hw) ?_ x r
+    rw [Measure.muckenhouptApConst_rpow_one_sub hpq, ENNReal.coe_rpow_of_nonneg _ hq]
     exact ENNReal.rpow_le_rpow hK hq
   exact ⟨⟨by linarith, hw.aemeasurable, hw.ae_pos, hw.ae_lt_top, hw.measure_ball_lt_top,
     hle.trans_lt ENNReal.coe_lt_top⟩, hle⟩
 
+end TauCeti
+
+namespace MeasureTheory.Measure
+
 /-- **Openness of `A_p`.** An `A_p` weight for a doubling measure on a pseudometric Borel space is
 an `A_q` weight for some `q < p`. For `q` depending only on `p`, the doubling constant and a bound
-for `[w]_{A_p}` see `MeasureTheory.Measure.exists_isMuckenhouptAp_sub`. -/
+for `[w]_{A_p}` see `TauCeti.exists_isMuckenhouptAp_sub`. -/
 theorem IsMuckenhouptAp.exists_lt_isMuckenhouptAp {X : Type*} [PseudoMetricSpace X]
     [MeasurableSpace X] [BorelSpace X] {μ : Measure X} {D : ℝ≥0} {p : ℝ} {w : X → ℝ≥0∞}
     (hw : μ.IsMuckenhouptAp p w) (hD : IsDoubling μ D) : ∃ q < p, μ.IsMuckenhouptAp q w := by
