@@ -32,7 +32,9 @@ harmonic models of `H¹` and of `H⁰ ⊕ H⁺`.
   realization `H^(s + 1) → H^s`. It agrees with `T` on smooth sections, is Fredholm
   (`TauCeti.SeibergWitten.isFredholm_abelianDeformationRealSobolev`), and is elliptically regular
   (`TauCeti.SeibergWitten.`
-  `exists_toSectionChartRealSobolevSpace_eq_of_abelianDeformationRealSobolev_eq`).
+  `exists_toSectionChartRealSobolevSpace_eq_of_abelianDeformationRealSobolev_eq`). Its realizations
+  at two Sobolev orders commute with the inclusions
+  (`TauCeti.SeibergWitten.abelianDeformationRealSobolev_sectionChartRealSobolevInclusion`).
 * **Kernel and cokernel.** By elliptic regularity the inclusion of smooth sections identifies the
   harmonic one-forms with the kernel of the realization
   (`TauCeti.SeibergWitten.abelianDeformationRealSobolevKerEquiv`), and the pairs of a harmonic
@@ -54,6 +56,10 @@ harmonic models of `H¹` and of `H⁰ ⊕ H⁺`.
 * `TauCeti.SeibergWitten.isSectionClassicalElliptic_complexifyLinearMap_abelianDeformationSection`:
   the complexified `T` is an elliptic classical pseudodifferential operator of order `1`.
 * `TauCeti.SeibergWitten.isFredholm_abelianDeformationRealSobolev`: the realization is Fredholm.
+* `TauCeti.SeibergWitten.abelianDeformationRealSobolev_sectionChartRealSobolevInclusion`,
+  `TauCeti.SeibergWitten.`
+  `exists_sectionChartRealSobolevInclusion_eq_of_abelianDeformationRealSobolev_eq`: the
+  realizations at two Sobolev orders and the inclusions form regularity squares.
 * `TauCeti.SeibergWitten.finrank_ker_abelianDeformationRealSobolev`,
   `TauCeti.SeibergWitten.finrank_quotient_range_abelianDeformationRealSobolev`: its kernel has
   dimension `b₁` and its cokernel dimension `b₀ + b₂⁺`.
@@ -150,6 +156,26 @@ def abelianDeformationRealSobolev (s : ℝ) :
     (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem
       (complexifyLinearMap_abelianDeformationSection_mem o) hψ hρψ (le_refl (s - 1)))
 
+/-- The realization of `T` is the real realization `TauCeti.sectionChartRealSobolevExtension` of the
+complexification of `T`, for any proofs `hP` and `hPext` of its two compatibility hypotheses (taken
+as binders, so that the statement carries no proof term). -/
+theorem abelianDeformationRealSobolev_def (s : ℝ) (hP : _) (hPext : _) :
+    abelianDeformationRealSobolev o he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ s =
+      sectionChartRealSobolevExtension he ψ τ ρ hρ b he' φ τ' χ hχ b' hb hb'
+        (P := complexifyLinearMap (abelianDeformationSection o)) (s := s) (q := s - 1) hP hPext :=
+  (rfl)
+
+/-- The realization of `T` acts as the extension of the complexification of `T`. -/
+@[simp]
+theorem coe_abelianDeformationRealSobolev_apply (s : ℝ)
+    (x : sectionChartRealSobolevSpace he ψ τ ρ hρ b hb s) :
+    (abelianDeformationRealSobolev o he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ s x :
+        sectionChartSobolevSpace he' φ (fun j ↦ (τ' j).complexification) χ hχ b' (s - 1)) =
+      sectionChartSobolevExtension he ψ (fun i ↦ (τ i).complexification) ρ hρ b
+        he' φ (fun j ↦ (τ' j).complexification) χ hχ b'
+          (complexifyLinearMap (abelianDeformationSection o)) s (s - 1) x :=
+  coe_sectionChartRealSobolevExtension_apply _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ x
+
 /-- **The realization of `T` agrees with `T` on smooth sections.** -/
 @[simp]
 theorem abelianDeformationRealSobolev_toSectionChartRealSobolevSpace (s : ℝ)
@@ -160,6 +186,18 @@ theorem abelianDeformationRealSobolev_toSectionChartRealSobolevSpace (s : ℝ)
       toSectionChartRealSobolevSpace he' φ τ' χ hχ b' hb' (s - 1) (abelianDeformationSection o u) :=
   sectionChartRealSobolevExtension_toSectionChartRealSobolevSpace he ψ τ ρ hρ b hb he' φ τ' χ hχ
     b' hb' (complexifyLinearMap_abelianDeformationSection_mem o) hψ hρψ s u
+
+/-- **The realizations of `T` commute with the inclusions** `H^u ⊆ H^s` and
+`H^(u - 1) ⊆ H^(s - 1)` of real Sobolev spaces, for `s ≤ u`. -/
+theorem abelianDeformationRealSobolev_sectionChartRealSobolevInclusion {s u : ℝ} (hsu : s ≤ u)
+    (x : sectionChartRealSobolevSpace he ψ τ ρ hρ b hb u) :
+    abelianDeformationRealSobolev o he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ s
+        (sectionChartRealSobolevInclusion he ψ τ ρ hρ b hb hsu x) =
+      sectionChartRealSobolevInclusion he' φ τ' χ hχ b' hb' (by linarith : s - 1 ≤ u - 1)
+        (abelianDeformationRealSobolev o he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ u x) :=
+  sectionChartRealSobolevExtension_sectionChartRealSobolevInclusion he ψ τ ρ hρ b hb he' φ τ' χ hχ
+    b' hb' (complexifyLinearMap_abelianDeformationSection_mem o) hψ hρψ hsu (by linarith) le_rfl
+    le_rfl x
 
 variable [CompactSpace M]
 
@@ -185,6 +223,20 @@ theorem exists_toSectionChartRealSobolevSpace_eq_of_abelianDeformationRealSobole
   (isSectionClassicalElliptic_complexifyLinearMap_abelianDeformationSection o
     ).exists_toSectionChartRealSobolevSpace_eq he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb'
     (complexifyLinearMap_abelianDeformationSection_mem o) hψ hρψ hφ hχφ h
+
+include hφ hχφ in
+/-- **Elliptic regularity for the realizations of `T` on the Sobolev scale.** For `s ≤ u`, an
+element of `H^s(M; Λ¹ T*M)` that the realization of `T` maps into
+`H^(u - 1)(M; Λ⁰ T*M ⊕ Λ⁺) ⊆ H^(s - 1)(M; Λ⁰ T*M ⊕ Λ⁺)` lies in `H^u(M; Λ¹ T*M)`. -/
+theorem exists_sectionChartRealSobolevInclusion_eq_of_abelianDeformationRealSobolev_eq
+    {s u : ℝ} (hsu : s ≤ u) (x : sectionChartRealSobolevSpace he ψ τ ρ hρ b hb s)
+    (y : sectionChartRealSobolevSpace he' φ τ' χ hχ b' hb' (u - 1))
+    (h : abelianDeformationRealSobolev o he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ s x =
+      sectionChartRealSobolevInclusion he' φ τ' χ hχ b' hb' (by linarith : s - 1 ≤ u - 1) y) :
+    ∃ x', sectionChartRealSobolevInclusion he ψ τ ρ hρ b hb hsu x' = x :=
+  (isSectionClassicalElliptic_complexifyLinearMap_abelianDeformationSection o
+    ).exists_sectionChartRealSobolevInclusion_eq he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb'
+    (complexifyLinearMap_abelianDeformationSection_mem o) hψ hρψ hφ hχφ hsu x y h
 
 include hφ hχφ in
 /-- **The kernel of the realization of `T` is the space of harmonic one-forms.** On a closed
@@ -265,13 +317,24 @@ theorem abelianDeformationRealSobolevCokerEquiv_apply (s : ℝ)
     abelianDeformationRealSobolevCokerEquiv o he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ hφ hχφ
         s p =
       Submodule.Quotient.mk (toSectionChartRealSobolevSpace he' φ τ' χ hχ b' hb' (s - 1)
-        (deformationTargetSectionEquiv o p)) :=
-  -- The equivalence sends `p` to the class of `p` modulo the range of `T`, then to the class of
-  -- its section, then to the class of that section in `H^(s - 1)`; the last step is the
-  -- characteristic lemma of the inclusion of the smooth cokernel.
-  (isSectionClassicalElliptic_complexifyLinearMap_abelianDeformationSection o
-    ).sectionChartRealSobolevCokerEquiv_mk he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb'
-    (complexifyLinearMap_abelianDeformationSection_mem o) hψ hρψ hφ hχφ s _
+        (deformationTargetSectionEquiv o p)) := by
+  have hc := (isCompl_range_abelianDeformationOperator_iff o).2
+    (isCompl_range_asdDeformationOperator_prod_harmonicForms o)
+  have hr : (range (abelianDeformationOperator o)).map
+      (deformationTargetSectionEquiv o).toLinearMap = range (abelianDeformationSection o) := by
+    rw [abelianDeformationSection_def, range_deformationOperatorSection]
+  -- On smooth sections, `p` goes to its class modulo the range of `T`, then to the class of its
+  -- section.
+  have h : Submodule.Quotient.equiv _ _ (deformationTargetSectionEquiv o) hr
+      ((Submodule.quotientEquivOfIsCompl _ _ hc).symm p) =
+        Submodule.Quotient.mk (deformationTargetSectionEquiv o p) := by
+    rw [(LinearEquiv.symm_apply_eq _).2 (Submodule.quotientEquivOfIsCompl_apply_mk_right hc p).symm,
+      Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap]
+  -- The equivalence is the composite of this step with the inclusion of the smooth cokernel.
+  exact (congrArg _ h).trans
+    ((isSectionClassicalElliptic_complexifyLinearMap_abelianDeformationSection o
+      ).sectionChartRealSobolevCokerEquiv_mk he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb'
+      (complexifyLinearMap_abelianDeformationSection_mem o) hψ hρψ hφ hχφ s _)
 
 include hφ hχφ in
 /-- **The cokernel of the realization of `T` has dimension `b₀ + b₂⁺`.** -/
