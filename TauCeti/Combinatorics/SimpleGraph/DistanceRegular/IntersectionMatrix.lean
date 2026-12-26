@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.DistanceRegular.AssociationScheme
+import TauCeti.Algebra.Regular.NatCast
 import TauCeti.LinearAlgebra.Matrix.Hessenberg.Basic
 
 /-!
@@ -110,13 +111,9 @@ theorem eq_zero_of_vecMul_intersectionMatrix_eq_smul [NonAssocSemiring R] [IsAdd
     (hv : v ᵥ* G.intersectionMatrix R = θ • v) (h0 : v 0 = 0) : v = 0 := by
   refine Matrix.IsUpperHessenberg.eq_zero_of_vecMul_eq_smul
     (Matrix.isUpperHessenberg_fin_iff.2 fun i j h ↦ intersectionMatrix_apply_eq_zero (.inr h))
-    (fun j x y hxy ↦ ?_) hv h0
-  -- The subdiagonal entry is the positive natural number `c_(j+1)`, cancellable in `R`.
-  rw [intersectionMatrix_apply_of_add_one_eq (i := j.succ) (j := j.castSucc) (by simp)] at hxy
-  dsimp only at hxy
-  rw [← nsmul_eq_mul', ← nsmul_eq_mul'] at hxy
-  exact (AddCommute.all x y).eq_of_nsmul_eq_nsmul
-    (intersectionC_pos (by simp) (by simp)).ne' hxy
+    (fun j ↦ ?_) hv h0
+  rw [intersectionMatrix_apply_of_add_one_eq (i := j.succ) (j := j.castSucc) (by simp)]
+  exact (isRegular_natCast_of_ne_zero (intersectionC_pos (by simp) (by simp)).ne').right
 
 namespace IsDistanceRegular
 
