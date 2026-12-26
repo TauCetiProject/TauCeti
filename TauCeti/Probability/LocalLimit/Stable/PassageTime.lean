@@ -13,8 +13,10 @@ public import TauCeti.Probability.RandomWalk.Simple
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import Mathlib.Probability.HasLawExists
 import TauCeti.Analysis.SpecialFunctions.Complex.OneSubSqrt
+import TauCeti.MeasureTheory.Measure.Map.Basic
 import TauCeti.Probability.Distributions.Stable.Levy
 import TauCeti.Probability.GeneratingFunction.Complex
+import TauCeti.Probability.LocalLimit.LargestProbability
 import TauCeti.Probability.LocalLimit.Stable.NormalAttraction
 import TauCeti.Probability.RandomWalk.PassageTime
 
@@ -36,7 +38,8 @@ the parity of `n`,
 `(n² / 2) · P(Tₙ = m) - g(m / n²) → 0`.
 
 The factor `1 / 2` is due to the maximal span `2` of the law of `T₁`: the probabilities vanish for
-the `m` of the other parity.
+the `m` of the other parity. Since `g` is largest at `1 / 3`, the largest probability satisfies
+`n² max_m P(Tₙ = m) → 2 g(1 / 3)`.
 
 ## Main results
 
@@ -45,6 +48,8 @@ the `m` of the other parity.
 * `TauCeti.Probability.IsSimpleRandomWalk.tendstoInDistribution_hittingAfter_div_sq`: `Tₙ / n²`
   converges in distribution to the Lévy law.
 * `TauCeti.Probability.IsSimpleRandomWalk.localLimit_hittingAfter`: the local limit theorem.
+* `TauCeti.Probability.IsSimpleRandomWalk.tendsto_sq_mul_iSup_measureReal_hittingAfter`: the limit
+  of `n² max_m P(Tₙ = m)`; with the suffix `_mem_Icc`, the limit of `n² sup_x P(x ≤ Tₙ ≤ x + t)`.
 
 ## References
 
@@ -180,15 +185,67 @@ theorem IsSimpleRandomWalk.localLimit_hittingAfter (h : IsSimpleRandomWalk P ξ)
   have hmn := hn m (by simpa using (Nat.modEq_iff_dvd.1 hm.symm))
   have hprob : P'.real {ω | ∑ i ∈ Finset.range n, (X i ω : ℤ) = m} =
       P.real {ω | hittingAfter (partialSum ξ · ω) {(n : ℤ)} 0 = m} := by
-    have hsum := h.identDistrib_sum_range_untopD_hittingAfter hX hident n
-    rw [measureReal_def, measureReal_def, ← h.map_untopD_hittingAfter_natCast_singleton,
-      ← hsum.map_eq, Measure.map_apply_of_aemeasurable hsum.aemeasurable_fst
-        (measurableSet_singleton m)]
-    congr 2
-    ext ω
-    simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_singleton_iff]
-    rw [← Nat.cast_sum, Nat.cast_inj]
+    have hsum := (h.identDistrib_sum_range_untopD_hittingAfter hX hident n).measure_mem_eq
+      (measurableSet_singleton m)
+    simpa [← h.measureReal_untopD_hittingAfter_singleton_eq, measureReal_def, ← Nat.cast_sum,
+      Set.preimage] using congrArg ENNReal.toReal hsum
   rw [hprob] at hmn
   simpa using hmn
+
+/-- **The largest probability of an interval for passage times.** Let `Tₙ` be the first time at
+which the simple random walk is at the level `n`, and let `g` be the density of the Lévy law
+`levyMeasure 0 1`. Then, for `t ≥ 0`, `n² sup_x P(x ≤ Tₙ ≤ x + t) → 2 (⌊t / 2⌋ + 1) g(1 / 3)`, where
+`g(1 / 3)` is the largest value of `g`. The event that the level is never reached, of probability
+`0`, is counted in `Tₙ = 0`. -/
+theorem IsSimpleRandomWalk.tendsto_sq_mul_iSup_measureReal_hittingAfter_mem_Icc
+    (h : IsSimpleRandomWalk P ξ) {t : ℝ} (ht : 0 ≤ t) :
+    Tendsto (fun n : ℕ ↦ (n : ℝ) ^ 2 * ⨆ x : ℝ, P.real {ω |
+        (((hittingAfter (partialSum ξ · ω) {(n : ℤ)} 0).untopD 0 : ℕ) : ℝ) ∈ Set.Icc x (x + t)})
+      atTop (𝓝 (2 * (⌊t / 2⌋₊ + 1) * levyPDFReal 0 1 (1 / 3))) := by
+  have := (h.hasLaw 0).isProbabilityMeasure
+  have hT (n : ℕ) := h.aemeasurable_untopD_hittingAfter {(n : ℤ)} 0 0
+  have hcast : Measurable (Nat.cast : ℕ → ℤ) := by fun_prop
+  have hsup : ⨆ y, levyPDFReal 0 1 y = levyPDFReal 0 1 (1 / 3) := by
+    simpa using iSup_levyPDFReal 0 1
+  have hlim := tendsto_mul_iSup_measureReal_intCast_mem_Icc_of_localLimit (P' := fun _ ↦ P)
+    (fun (n : ℕ) ω ↦ (((hittingAfter (partialSum ξ · ω) {(n : ℤ)} 0).untopD 0 : ℕ) : ℤ))
+    (l := atTop) (d := 2) (c := fun n : ℕ ↦ (n : ℤ)) (a := fun n : ℕ ↦ (n : ℝ) ^ 2) (b := 0)
+    (g := levyPDFReal 0 1)
+    (.of_forall fun n ↦ hcast.comp_aemeasurable (hT n)) two_ne_zero ?_
+    ((tendsto_pow_atTop two_ne_zero).comp tendsto_natCast_atTop_atTop)
+    (continuous_levyPDFReal 0 1) ⟨_, Set.forall_mem_range.2 (levyPDFReal_le_mode 0 1)⟩ ht ?_
+  · simpa only [hsup, Int.cast_natCast, Nat.cast_ofNat] using hlim
+  · filter_upwards [eventually_ne_atTop 0] with n hn
+    exact ae_of_ae_map (hT n)
+      (ae_of_ae_map hcast.aemeasurable (h.hasMaximalSpan_map_untopD_hittingAfter hn).ae_dvd_sub)
+  · intro ε hε
+    filter_upwards [h.localLimit_hittingAfter ε hε] with n hn k hk
+    obtain ⟨m, rfl⟩ | hk₀ := (le_or_gt 0 k).imp_left Int.eq_ofNat_of_zero_le
+    · have hm := hn m (Nat.modEq_iff_dvd.2 (by simpa using hk)).symm
+      rw [← h.measureReal_untopD_hittingAfter_singleton_eq] at hm
+      simpa using hm
+    · -- Both terms vanish for `k < 0`.
+      have hset :
+          {ω | (((hittingAfter (partialSum ξ · ω) {(n : ℤ)} 0).untopD 0 : ℕ) : ℤ) = k} = ∅ :=
+        Set.eq_empty_of_forall_notMem fun ω hω ↦ (Int.natCast_nonneg _).not_gt (hω ▸ hk₀)
+      have hneg : ((k : ℝ) - 0) / (n : ℝ) ^ 2 ≤ 0 :=
+        div_nonpos_of_nonpos_of_nonneg (by simpa using hk₀.le) (by positivity)
+      rw [hset, measureReal_empty, Pi.zero_apply, levyPDFReal_of_le hneg]
+      simpa using hε.le
+
+/-- **The largest probability of a value of a passage time.** Let `Tₙ` be the first time at which
+the simple random walk is at the level `n`, and let `g` be the density of the Lévy law
+`levyMeasure 0 1`. Then `n² max_m P(Tₙ = m) → 2 g(1 / 3)`, where `g(1 / 3)` is the largest value of
+`g`. -/
+theorem IsSimpleRandomWalk.tendsto_sq_mul_iSup_measureReal_hittingAfter
+    (h : IsSimpleRandomWalk P ξ) :
+    Tendsto (fun n : ℕ ↦ (n : ℝ) ^ 2 * ⨆ m : ℕ,
+        P.real {ω | hittingAfter (partialSum ξ · ω) {(n : ℤ)} 0 = m})
+      atTop (𝓝 (2 * levyPDFReal 0 1 (1 / 3))) := by
+  have hlim := h.tendsto_sq_mul_iSup_measureReal_hittingAfter_mem_Icc le_rfl
+  simp only [add_zero, Set.Icc_self, Set.mem_singleton_iff, zero_div, Nat.floor_zero,
+    Nat.cast_zero, zero_add, mul_one,
+    Measure.iSup_measureReal_comp_eq _ _ Nat.cast_injective] at hlim
+  simpa only [h.measureReal_untopD_hittingAfter_singleton_eq] using hlim
 
 end TauCeti.Probability
