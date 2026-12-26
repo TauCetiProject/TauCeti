@@ -11,7 +11,7 @@ public import Mathlib.NumberTheory.RamificationInertia.Galois
 public import Mathlib.RingTheory.Frobenius
 public import TauCeti.NumberTheory.NumberField.AutomorphismAction
 import TauCeti.NumberTheory.Chebotarev.Density.ResidueDegree
-import TauCeti.NumberTheory.Chebotarev.PrimesCongruent
+import TauCeti.NumberTheory.Chebotarev.Primes.Congruent
 import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
 import TauCeti.NumberTheory.NumberField.Frobenius.Restriction
 import TauCeti.NumberTheory.NumberField.ResidueDegree

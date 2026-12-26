@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Chebotarev.PrimesAboveRamifiedPrimes
+public import TauCeti.NumberTheory.Chebotarev.Primes.AboveRamifiedPrimes
 import TauCeti.NumberTheory.NumberField.Frobenius.FixedField.Inertia
 
 /-!
