@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.VectorBundle.InternalHom.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.Basic
-import TauCeti.AlgebraicGeometry.Modules.InternalHom.FinitePresentation
+public import TauCeti.AlgebraicGeometry.Modules.InternalHom.FinitePresentation
 
 /-!
 # Local lattices of the internal Hom bundle
@@ -30,27 +30,6 @@ universe u
 
 variable {X : Scheme.{u}} (E F : FiniteLocallyFreeSheaf X)
 
-/-- The stalk of the internal Hom identifies with linear maps between the stalks. -/
-def ihomStalkLinearEquiv (x : X) :
-    ((ihom E).obj F).obj.presheaf.stalk x ≃ₗ[X.presheaf.stalk x]
-      (E.obj.presheaf.stalk x →ₗ[X.presheaf.stalk x] F.obj.presheaf.stalk x) :=
-  letI : E.obj.IsFinitePresentation := inferInstance
-  SheafOfModules.ihomStalkEquiv (X := X.toTopCat) (R := X.sheaf) E.obj F.obj x
-
-/-- Evaluation of germs over a common open agrees with the germ of evaluation. -/
-@[simp↓] theorem ihomStalkLinearEquiv_germ_apply (x : X) (U : X.Opens) (hx : x ∈ U)
-    (s : Γ(((ihom E).obj F).obj, U)) (m : Γ(E.obj, U)) :
-    E.ihomStalkLinearEquiv F x (((ihom E).obj F).obj.presheaf.germ U x hx s)
-        (E.obj.presheaf.germ U x hx m) =
-      F.obj.presheaf.germ U x hx
-        (((E.obj.ihomObjEquiv F.obj U s).val.app (op (Over.mk (𝟙 U)))) m) := by
-  let : E.obj.IsFinitePresentation := inferInstance
-  refine (congrArg (· (E.obj.presheaf.germ U x hx m))
-    (SheafOfModules.ihomStalkEquiv_apply (X := X.toTopCat) (R := X.sheaf)
-      E.obj F.obj x (((ihom E).obj F).obj.presheaf.germ U x hx s))).trans ?_
-  exact SheafOfModules.ihomStalkComparison_germ_apply (X := X.toTopCat) (R := X.sheaf)
-    E.obj F.obj x U hx s U (𝟙 U) hx m
-
 variable [IsIntegral X]
 
 /-- The generic fiber of the internal Hom identifies with maps between the generic fibers. -/
@@ -58,7 +37,7 @@ def ihomGenericFiberEquiv :
     ((genericFiber X).obj ((ihom E).obj F)).obj ≃ₗ[X.functionField]
       (((genericFiber X).obj E).obj →ₗ[X.functionField] ((genericFiber X).obj F).obj) :=
   ((ihom E).obj F).genericStalkEquiv.symm.trans
-    ((E.ihomStalkLinearEquiv F (genericPoint X)).trans
+    ((Scheme.Modules.ihomStalkLinearEquiv E.obj F.obj (genericPoint X)).trans
       (E.genericStalkEquiv.arrowCongr F.genericStalkEquiv))
 
 /-- Evaluation of sections commutes with passage to the generic fiber. -/
@@ -68,8 +47,11 @@ def ihomGenericFiberEquiv :
         (E.sectionsToGenericFiber U m) =
       F.sectionsToGenericFiber U
         (((E.obj.ihomObjEquiv F.obj U s).val.app (op (Over.mk (𝟙 U)))) m) := by
-  simp only [← genericStalkEquiv_germ, ihomGenericFiberEquiv, LinearEquiv.trans_apply,
-    LinearEquiv.symm_apply_apply, LinearEquiv.arrowCongr_apply, ihomStalkLinearEquiv_germ_apply]
+  -- The underlying module of the internal Hom bundle is the sheaf internal Hom.
+  rw [← genericStalkEquiv_germ, ← genericStalkEquiv_germ, ihomGenericFiberEquiv]
+  erw [LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply, LinearEquiv.trans_apply,
+    LinearEquiv.arrowCongr_apply, LinearEquiv.symm_apply_apply,
+    Scheme.Modules.ihomStalkLinearEquiv_germ_apply]
   exact F.genericStalkEquiv_germ U _
 
 /-- Evaluation on stalks commutes with passage to the generic fiber. -/
@@ -77,15 +59,16 @@ def ihomGenericFiberEquiv :
     (s : ((ihom E).obj F).obj.presheaf.stalk x) (m : E.obj.presheaf.stalk x) :
     E.ihomGenericFiberEquiv F (((ihom E).obj F).stalkToGenericFiber x s)
         (E.stalkToGenericFiber x m) =
-      F.stalkToGenericFiber x (E.ihomStalkLinearEquiv F x s m) := by
+      F.stalkToGenericFiber x (Scheme.Modules.ihomStalkLinearEquiv E.obj F.obj x s m) := by
   obtain ⟨U, hx, s, rfl⟩ := ((ihom E).obj F).obj.presheaf.exists_germ_eq s
   obtain ⟨V, hy, m, rfl⟩ := E.obj.presheaf.exists_germ_eq m
   let W : X.Opens := U ⊓ V
   have h : x ∈ W := ⟨hx, hy⟩
   have : Nonempty W := ⟨⟨x, h⟩⟩
   rw [← ((ihom E).obj F).obj.presheaf.germ_res_apply (homOfLE inf_le_left) x h s,
-    ← E.obj.presheaf.germ_res_apply (homOfLE inf_le_right) x h m,
-    ihomStalkLinearEquiv_germ_apply]
+    ← E.obj.presheaf.germ_res_apply (homOfLE inf_le_right) x h m]
+  -- Use the stalk of the underlying internal Hom sheaf at the common open.
+  erw [Scheme.Modules.ihomStalkLinearEquiv_germ_apply]
   simp only [stalkToGenericFiber_germ, ihomGenericFiberEquiv_sectionsToGenericFiber]
   exact (F.stalkToGenericFiber_germ x W h _).symm
 
@@ -113,13 +96,19 @@ attribute [local instance] RingHomInvPair.of_ringEquiv in
       (fun _ hv ↦ h hv)
     let g : E.obj.presheaf.stalk x →ₗ[X.presheaf.stalk x] F.obj.presheaf.stalk x :=
       j.symm.toLinearMap ∘ₛₗ (l ∘ₛₗ i.toLinearMap)
-    obtain ⟨s, hs⟩ := (E.ihomStalkLinearEquiv F x).surjective g
+    obtain ⟨s, hs⟩ := (Scheme.Modules.ihomStalkLinearEquiv E.obj F.obj x).surjective g
     refine ⟨s, (E.ihomGenericFiberEquiv F).eq_symm_apply.mpr ?_⟩
     apply LinearMap.ext_on_range (E.span_range_stalkToGenericFiber_eq_top x)
     intro m
-    rw [ihomGenericFiberEquiv_stalkToGenericFiber, hs]
-    exact LinearEquiv.ofInjective_symm_apply (F.stalkToGenericFiber x)
-      (h := F.stalkToGenericFiber_injective x) (l (i m))
+    -- Here s is a germ of the underlying module of the internal Hom bundle.
+    erw [ihomGenericFiberEquiv_stalkToGenericFiber, hs]
+    have hl : (l (i m) : ((genericFiber X).obj F).obj) = f (E.stalkToGenericFiber x m) := by
+      dsimp only [l, i]
+      erw [LinearMap.coe_restrict_apply, LinearMap.restrictScalars_apply,
+        LinearEquiv.ofInjective_apply]
+    -- The transported map g first applies i, then l, and finally the inverse of j.
+    exact (LinearEquiv.ofInjective_symm_apply (F.stalkToGenericFiber x)
+      (h := F.stalkToGenericFiber_injective x) (l (i m))).trans hl
 
 /-- A rational map has a unique extension over an open iff it preserves the lattices there. -/
 theorem existsUnique_ihomSection_iff_forall_mem (U : X.Opens) [Nonempty U] :
@@ -130,6 +119,25 @@ theorem existsUnique_ihomSection_iff_forall_mem (U : X.Opens) [Nonempty U] :
     ← mem_range_sectionsToGenericFiber_iff]
   exact (((ihom E).obj F).sectionsToGenericFiber_injective U).existsUnique_iff_exists
 
+omit [IsIntegral X] in
+private theorem forall_mem_iff_forall_codimensionOnePoint_mem {U : X.Opens}
+    (hU : ∀ x ∈ U, Order.coheight x ≤ 1) (P : X → Prop)
+    (h0 : ∀ x, Order.coheight x = 0 → P x) :
+    (∀ x ∈ U, P x) ↔ ∀ p : CodimensionOnePoint X, (p : X) ∈ U → P p := by
+  refine ⟨fun h p ↦ h p, fun h x hx ↦ ?_⟩
+  rcases eq_or_lt_of_le (hU x hx) with h1 | hlt
+  · exact h ⟨x, h1⟩ hx
+  · exact h0 x (Order.lt_one_iff.mp hlt)
+
+private theorem forall_mapsTo_localLattice_iff_forall_codimensionOnePoint_mem {U : X.Opens}
+    (hU : ∀ x ∈ U, Order.coheight x ≤ 1) :
+    (∀ x ∈ U, Set.MapsTo f (E.localLattice x) (F.localLattice x)) ↔
+      ∀ p : CodimensionOnePoint X, (p : X) ∈ U →
+        Set.MapsTo f (E.localLattice p) (F.localLattice p) := by
+  refine forall_mem_iff_forall_codimensionOnePoint_mem hU _ fun x hx ↦ ?_
+  rw [F.localLattice_eq_top_of_coheight_eq_zero hx]
+  exact fun _ _ ↦ Submodule.mem_top
+
 /-- On an open of dimension at most one it suffices to check points of codimension one. -/
 theorem existsUnique_ihomSection_iff_forall_codimensionOnePoint_mem (U : X.Opens) [Nonempty U]
     (hU : ∀ x ∈ U, Order.coheight x ≤ 1) :
@@ -137,12 +145,8 @@ theorem existsUnique_ihomSection_iff_forall_codimensionOnePoint_mem (U : X.Opens
       E.ihomGenericFiberEquiv F (((ihom E).obj F).sectionsToGenericFiber U s) = f) ↔
       ∀ p : CodimensionOnePoint X, (p : X) ∈ U →
         Set.MapsTo f (E.localLattice p) (F.localLattice p) := by
-  rw [existsUnique_ihomSection_iff_forall_mem]
-  refine ⟨fun h p ↦ h p, fun h x hx ↦ ?_⟩
-  rcases eq_or_lt_of_le (hU x hx) with h1 | h0
-  · exact h ⟨x, h1⟩ hx
-  · rw [F.localLattice_eq_top_of_coheight_eq_zero (Order.lt_one_iff.mp h0)]
-    exact fun _ _ ↦ Submodule.mem_top
+  rw [existsUnique_ihomSection_iff_forall_mem,
+    forall_mapsTo_localLattice_iff_forall_codimensionOnePoint_mem E F f hU]
 
 /-- A section of the internal Hom acts on sections over each smaller nonempty open. -/
 theorem ihomGenericFiberEquiv_sectionsToGenericFiber_app {U V : X.Opens}
@@ -188,13 +192,17 @@ theorem existsUnique_overHom_iff_forall_mem (U : X.Opens) :
     exact (ihomGenericFiberEquiv_sectionsToGenericFiber_app E F (homOfLE i) s m).trans
       (h V (homOfLE i) m)
 
-/-- Maps of restrictions agree if they induce the same generic values on all local sections. -/
-theorem overHom_ext_of_genericFiber {U : X.Opens} {φ ψ : E.obj.over U ⟶ F.obj.over U}
-    (h : ∀ (V : X.Opens) [Nonempty V] (i : V ⟶ U) (m : Γ(E.obj, V)),
-      F.sectionsToGenericFiber V (φ.val.app (op (Over.mk i)) m) =
-        F.sectionsToGenericFiber V (ψ.val.app (op (Over.mk i)) m)) : φ = ψ := by
-  ext V m
-  exact F.section_ext_of_genericFiber V.unop.left fun _ ↦ h _ V.unop.hom m
+
+/-- In dimension at most one, lattice preservation in codimension one detects extension. -/
+theorem existsUnique_overHom_iff_forall_codimensionOnePoint_mem
+    (U : X.Opens) (hU : ∀ x ∈ U, Order.coheight x ≤ 1) :
+    (∃! φ : E.obj.over U ⟶ F.obj.over U, ∀ (V : X.Opens) [Nonempty V] (i : V ⟶ U)
+      (m : Γ(E.obj, V)), F.sectionsToGenericFiber V (φ.val.app (op (Over.mk i)) m) =
+        f (E.sectionsToGenericFiber V m)) ↔
+      ∀ p : CodimensionOnePoint X, (p : X) ∈ U →
+        Set.MapsTo f (E.localLattice p) (F.localLattice p) := by
+  rw [existsUnique_overHom_iff_forall_mem,
+    forall_mapsTo_localLattice_iff_forall_codimensionOnePoint_mem E F f hU]
 
 variable (e : ((genericFiber X).obj E).obj ≃ₗ[X.functionField] ((genericFiber X).obj F).obj)
 
@@ -242,4 +250,18 @@ theorem existsUnique_overIso_iff_forall_mem (U : X.Opens) :
       Set.LeftInvOn.mapsTo (fun y _ ↦ e.symm_apply_apply y) (h x hx).1
     exact ⟨⟨φ, ψ, E.overHom_comp_eq_id F e φ ψ hφ hψ,
       F.overHom_comp_eq_id E e.symm ψ φ hψ hφ⟩, hφ, fun χ hχ ↦ Iso.ext (hu χ.hom hχ)⟩
+
+/-- In dimension at most one, lattice equality in codimension one detects isomorphisms. -/
+theorem existsUnique_overIso_iff_forall_codimensionOnePoint_mem
+    (U : X.Opens) (hU : ∀ x ∈ U, Order.coheight x ≤ 1) :
+    (∃! φ : E.obj.over U ≅ F.obj.over U, ∀ (V : X.Opens) [Nonempty V] (i : V ⟶ U)
+      (m : Γ(E.obj, V)), F.sectionsToGenericFiber V (φ.hom.val.app (op (Over.mk i)) m) =
+        e (E.sectionsToGenericFiber V m)) ↔
+      ∀ p : CodimensionOnePoint X, (p : X) ∈ U →
+        e '' ↑(E.localLattice p) = F.localLattice p := by
+  rw [existsUnique_overIso_iff_forall_mem]
+  refine forall_mem_iff_forall_codimensionOnePoint_mem hU _ fun x hx ↦ ?_
+  rw [E.localLattice_eq_top_of_coheight_eq_zero hx, F.localLattice_eq_top_of_coheight_eq_zero hx]
+  simp
+
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf

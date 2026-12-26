@@ -109,16 +109,36 @@ instance isFinitePresentation_ihom [IsLocallyNoetherian X] (M N : X.Modules)
   exact (SheafOfModules.isFinitePresentation U.val.toScheme.ringCatSheaf).prop_of_iso
     (asIso (((restrictFunctor U.val.ι).ihomComparison M).app N)).symm hfp
 
+/-- The stalk of the internal Hom identifies with linear maps between the stalks. -/
+def ihomStalkLinearEquiv (M N : X.Modules) [M.IsFinitePresentation] (x : X) :
+    ((ihom M).obj N).presheaf.stalk x ≃ₗ[X.presheaf.stalk x]
+      (M.presheaf.stalk x →ₗ[X.presheaf.stalk x] N.presheaf.stalk x) :=
+  SheafOfModules.ihomStalkEquiv (X := X.toTopCat) (R := X.sheaf) M N x
+
+/-- Evaluation of germs over a common open agrees with the germ of evaluation. -/
+@[simp] theorem ihomStalkLinearEquiv_germ_apply (M N : X.Modules) [M.IsFinitePresentation]
+    (x : X) (U : X.Opens) (hx : x ∈ U)
+    (s : Γ((ihom M).obj N, U)) (m : Γ(M, U)) :
+    ihomStalkLinearEquiv M N x (((ihom M).obj N).presheaf.germ U x hx s)
+        (M.presheaf.germ U x hx m) =
+      N.presheaf.germ U x hx
+        (((M.ihomObjEquiv N U s).val.app (op (Over.mk (𝟙 U)))) m) := by
+  -- Scheme-module stalks and germs are those of the underlying sheaves over X.sheaf.
+  unfold ihomStalkLinearEquiv
+  refine (congrArg (· (M.presheaf.germ U x hx m))
+    (SheafOfModules.ihomStalkEquiv_apply (X := X.toTopCat) (R := X.sheaf)
+      M N x (((ihom M).obj N).presheaf.germ U x hx s))).trans ?_
+  exact SheafOfModules.ihomStalkComparison_germ_apply (X := X.toTopCat) (R := X.sheaf)
+    M N x U hx s U (𝟙 U) hx m
+
 /-- For a finitely presented `𝒪_X`-module `M`, the stalk of its dual `𝓗om(M, 𝒪_X)` at `x` is
 canonically linearly equivalent to `Module.Dual 𝒪_{X,x} M_x`. -/
 def dualStalkLinearEquiv (M : X.Modules) [M.IsFinitePresentation] (x : X) :
     ((ihom M).obj (𝟙_ X.Modules)).presheaf.stalk x ≃ₗ[X.presheaf.stalk x]
       Module.Dual (X.presheaf.stalk x) (M.presheaf.stalk x) :=
   letI := stalkModule (SheafOfModules.unit X.ringCatSheaf : X.Modules) x
-  let e : ((ihom M).obj (𝟙_ X.Modules)).presheaf.stalk x ≃ₗ[X.presheaf.stalk x]
-      (M.presheaf.stalk x →ₗ[X.presheaf.stalk x] (𝟙_ X.Modules).presheaf.stalk x) :=
-    SheafOfModules.ihomStalkEquiv (X := X.toTopCat) (R := X.sheaf) M (𝟙_ X.Modules) x
-  e.trans (LinearEquiv.congrRight (unitStalkLinearEquiv x).symm)
+  (ihomStalkLinearEquiv M (𝟙_ X.Modules) x).trans
+    (LinearEquiv.congrRight (unitStalkLinearEquiv x).symm)
 
 /-- Evaluating `dualStalkLinearEquiv` on a germ `s` of `𝓗om(M, 𝒪_X)` and a germ `m` of `M`
 over a common open `U` yields the germ of `s(m)` in `𝒪_{X,x}`. -/
@@ -130,11 +150,7 @@ theorem dualStalkLinearEquiv_germ_apply (M : X.Modules) [M.IsFinitePresentation]
       X.presheaf.germ U x hx
         (((M.ihomObjEquiv (𝟙_ X.Modules) U s).val.app (op (Over.mk (𝟙 U)))) m) := by
   let := stalkModule (SheafOfModules.unit X.ringCatSheaf : X.Modules) x
-  have h := (congrArg (fun φ ↦ φ (M.presheaf.germ U x hx m))
-    (SheafOfModules.ihomStalkEquiv_apply (X := X.toTopCat) (R := X.sheaf)
-      M (𝟙_ X.Modules) x (((ihom M).obj (𝟙_ X.Modules)).presheaf.germ U x hx s))).trans
-    (SheafOfModules.ihomStalkComparison_germ_apply (X := X.toTopCat) (R := X.sheaf)
-      M (𝟙_ X.Modules) x U hx s U (𝟙 U) hx m)
+  have h := ihomStalkLinearEquiv_germ_apply M (𝟙_ X.Modules) x U hx s m
   exact (congrArg (unitStalkLinearEquiv x).symm h).trans (unitStalkLinearEquiv_symm_germ x U hx _)
 
 /-- **The stalk of a restriction map is composition with the stalk.** For a morphism `φ : M ⟶ N` of
