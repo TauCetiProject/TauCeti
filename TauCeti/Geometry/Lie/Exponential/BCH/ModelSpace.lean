@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.Exponential.LocalInverse
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Normed.Operator.Surjective
+import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Basic
 import TauCeti.Geometry.Lie.Exponential.LocalInverse.ContMDiff
 import TauCeti.Geometry.Lie.Exponential.Smoothness
 
@@ -40,6 +41,8 @@ the origin, and surjectivity onto a finite-dimensional space is an open conditio
 * `TauCeti.exists_isOpen_mulInvariantLocalMul`: on an open neighbourhood of the origin the local
   group law is smooth, has surjective derivative, and exponentiates to the product of the
   exponentials.
+* `TauCeti.eventually_mulInvariantLocalMul_eq_add`: for a commutative group the local group law is
+  addition near the origin.
 -/
 
 public section
@@ -131,5 +134,18 @@ theorem exists_isOpen_mulInvariantLocalMul :
     (hsmooth.continuousOn_fderiv_of_isOpen hSopen (by simp)).isOpen_inter_preimage hSopen
       isOpen_setOf_surjective, ⟨h0S, fun z ↦ ⟨(0, z), congrArg (· z) hD0⟩⟩,
     hsmooth.mono inter_subset_left, fun p hp ↦ hp.2, fun p hp ↦ (hN _ hp.1).2⟩
+
+/-- For a commutative group the local group law is addition near the origin: `x ∗ y = x + y`,
+since the exponential is then a homomorphism and the logarithm inverts it near the origin. -/
+theorem eventually_mulInvariantLocalMul_eq_add [IsMulCommutative G] :
+    ∀ᶠ p in 𝓝 ((0 : E), (0 : E)), mulInvariantLocalMul I G p = p.1 + p.2 := by
+  have hadd : Tendsto (fun p : E × E ↦ p.1 + p.2) (𝓝 ((0 : E), (0 : E))) (𝓝 0) := by
+    simpa using (continuous_add (M := E)).tendsto ((0 : E), (0 : E))
+  filter_upwards [hadd.eventually (eventually_mulInvariantLog_exp (I := I) (G := G))] with p hp
+  have hexp : mulInvariantExp (I := I) (G := G) p.1 * mulInvariantExp (I := I) (G := G) p.2 =
+      mulInvariantExp (I := I) (G := G) (p.1 + p.2) :=
+    (GroupLieAlgebra.mulInvariantExp_add (I := I) (G := G) p.1 p.2).symm
+  rw [mulInvariantLocalMul_def, hexp]
+  exact hp
 
 end TauCeti
