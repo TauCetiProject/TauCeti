@@ -9,6 +9,7 @@ public import TauCeti.SetTheory.Cardinal.Partition.Basic
 public import Mathlib.SetTheory.Cardinal.Regular
 import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.SetTheory.Cardinal.Pigeonhole
+import TauCeti.SetTheory.Cardinal.Arithmetic
 import TauCeti.SetTheory.Cardinal.OrderEmbedding
 
 /-!
@@ -92,7 +93,8 @@ theorem infinite_pigeonhole_set_lift {β : Type u} {α : Type v} (f : β → α)
     (θ : Cardinal.{u}) (hθ : θ ≤ #s) (h₁ : ℵ₀ ≤ θ) (h₂ : lift.{u} #α < lift.{v} θ.ord.cof) :
     ∃ a, θ ≤ #(s ∩ f ⁻¹' {a} : Set β) := by
   -- Colour `s` as `f` does, with colours in the universe of `β`.
-  obtain ⟨D, q, hqs, hD, hq⟩ := exists_surjective_forall_apply_eq_iff fun x : s ↦ f x
+  obtain ⟨D, q, hqs, hD, hq⟩ :=
+    exists_surjective_lift_mk_le_and_apply_eq_iff_apply_eq fun x : s ↦ f x
   obtain ⟨d, hd⟩ := infinite_pigeonhole_card q θ hθ h₁ (lift_lt.1 (hD.trans_lt h₂))
   obtain ⟨x, rfl⟩ := hqs d
   refine ⟨f x, hd.trans ?_⟩

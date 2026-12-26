@@ -9,6 +9,7 @@ public import TauCeti.SetTheory.Cardinal.Partition.Basic
 import Mathlib.Data.Set.Card
 import Mathlib.Order.Fin.Tuple
 import Mathlib.Order.Interval.Finset.Nat
+import TauCeti.SetTheory.Cardinal.Arithmetic
 import TauCeti.SetTheory.Cardinal.OrderEmbedding
 
 /-!
@@ -79,7 +80,7 @@ theorem PartitionRelLTOmega.exists_subset_isHomogeneousOn {I : Type u} [LinearOr
     ∃ H' ⊆ H, lam ≤ #H' ∧ ∀ n, IsHomogeneousOn (c n) H' := by
   obtain ⟨S, hSH, hS⟩ := le_mk_iff_exists_subset.1 hH
   -- Colour the increasing tuples of `S` of all lengths with colours in `Type u`.
-  obtain ⟨D', q, -, hD', hq⟩ := exists_surjective_forall_apply_eq_iff
+  obtain ⟨D', q, -, hD', hq⟩ := exists_surjective_lift_mk_le_and_apply_eq_iff_apply_eq
     fun s : Σ n : ℕ, Fin n ↪o S ↦ c s.1 (s.2.trans (OrderEmbedding.subtype _))
   obtain ⟨G, hG, hc⟩ := h S D' hS (lift_le.1 (hD'.trans hD)) fun n s ↦ q ⟨n, s⟩
   have hG' (n : ℕ) : IsHomogeneousOn (fun s ↦ c n (s.trans (OrderEmbedding.subtype (· ∈ S)))) G :=
@@ -94,7 +95,7 @@ theorem PartitionRelLTOmega.exists_subset_isHomogeneousOn {I : Type u} [LinearOr
 theorem PartitionRelLTOmega.mono (h : PartitionRelLTOmega κ lam μ) (hκ : κ ≤ κ')
     (hlam : lam' ≤ lam) (hμ : μ' ≤ μ) : PartitionRelLTOmega κ' lam' μ' := by
   intro J _ D hJ hD c
-  obtain ⟨H, -, hH, hc⟩ := h.exists_subset_isHomogeneousOn (H := univ)
+  obtain ⟨H, -, hH, hc⟩ := h.exists_subset_isHomogeneousOn (H := Set.univ)
     (by rwa [mk_univ, hJ]) (lift_le.2 (hD.trans hμ)) c
   exact ⟨H, hlam.trans hH, hc⟩
 
@@ -176,7 +177,7 @@ private theorem not_partitionRelLTOmega_self_of_lt_aleph0 (h₂ : 2 ≤ κ) (h :
   classical
   obtain ⟨H, hH, hc⟩ := partitionRel_one_iff.1 hone J (ULift Bool) rfl (by simp)
     fun x ↦ ⟨decide (x = m)⟩
-  have hHuniv : H = univ := by
+  have hHuniv : H = Set.univ := by
     by_contra hne
     exact (ncard_lt_card hne).not_ge (by simpa using toNat_le_toNat hH (mk_lt_aleph0 _))
   simpa [hmy.symm] using hc m (hHuniv ▸ mem_univ m) y (hHuniv ▸ mem_univ y)
@@ -187,7 +188,7 @@ private theorem not_partitionRelLTOmega_aleph0 :
     ¬ PartitionRelLTOmega (ℵ₀ : Cardinal.{u}) ℵ₀ 2 := by
   intro h
   obtain ⟨H, -, hH, hc⟩ := h.exists_subset_isHomogeneousOn (I := ULift.{u} ℕ) (D := Bool)
-    (H := univ) (by simp) (by simp) fun n s ↦ decide (∀ k : Fin n, n ≤ (s k).down)
+    (H := Set.univ) (by simp) (by simp) fun n s ↦ decide (∀ k : Fin n, n ≤ (s k).down)
   obtain ⟨m, hm⟩ := (infinite_coe_iff.1 (aleph0_le_mk_iff.1 hH)).nonempty
   -- Compare an increasing `(m + 1)`-tuple from `H` that starts at `m` with one lying above `m`.
   have hfin : #(Iic m) < #H :=
