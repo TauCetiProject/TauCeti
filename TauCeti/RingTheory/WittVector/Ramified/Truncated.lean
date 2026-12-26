@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.TowerLimit
 public import TauCeti.RingTheory.WittVector.Ramified.Basic
 
 /-!
@@ -48,6 +49,8 @@ Mathlib's `p`-typical `TruncatedWittVector`.
   truncation and restriction commute with coefficient maps.
 * `TauCeti.RamifiedWittVector.ext_truncate`: a vector is determined by its truncations.
 * `TauCeti.RamifiedWittVector.lift_unique`: uniqueness in the universal property.
+* `TauCeti.RamifiedWittVector.isRingTowerLimit_truncate`: `W_O(A)` is the limit of the tower
+  `⋯ → W_{O,2}(A) → W_{O,1}(A)` of rings, in the sense of `TauCeti.IsRingTowerLimit`.
 
 ## References
 
@@ -499,6 +502,34 @@ theorem lift_unique (g : S →ₐ[O] W A) (hg : ∀ k, (truncate k).comp g = f k
   AlgHom.ext fun s ↦ ext_truncate fun k ↦ by rw [truncate_lift, ← hg k, AlgHom.comp_apply]
 
 end Lift
+
+/-- `W_O(A)` is the limit of the tower `⋯ → W_{O,3}(A) → W_{O,2}(A) → W_{O,1}(A)` of its
+truncations of positive length. The tower starts at length `1`, the first length at which the
+truncation `W_O(A) → W_{O,1}(A) ≃ A` can reflect units. -/
+theorem isRingTowerLimit_truncate :
+    IsRingTowerLimit
+      (fun n ↦ (TruncatedRamifiedWittVector.truncate (π := π) (A := A) (Nat.le_succ (n + 1)) :
+        TW (n + 2) A →+* TW (n + 1) A))
+      (fun n ↦ (truncate (π := π) (A := A) (n + 1) : W A →+* TW (n + 1) A)) where
+  comp_eq n := RingHom.ext (TruncatedRamifiedWittVector.truncate_ramifiedWittVector_truncate _)
+  existsUnique x hx := by
+    -- The family is compatible under all restrictions, not only the consecutive ones.
+    have hres {i k : ℕ} (hik : i ≤ k) :
+        TruncatedRamifiedWittVector.truncate (Nat.succ_le_succ hik) (x k) = x i := by
+      induction k, hik using Nat.le_induction with
+      | base => ext; simp
+      | succ k hik ih =>
+        rw [← ih, ← hx k, RingHom.coe_coe, TruncatedRamifiedWittVector.truncate_truncate]
+    -- The `k`-th coordinate of the limit is the last coordinate of `x k`.
+    have hy (n : ℕ) : truncate (n + 1) (mk fun k ↦ (x k).coeff (Fin.last k)) = x n := by
+      ext i
+      rw [coeff_truncate, coeff_mk, ← hres (Nat.lt_succ_iff.mp i.isLt),
+        TruncatedRamifiedWittVector.coeff_truncate]
+      exact congrArg _ (Fin.ext rfl)
+    refine ⟨_, hy, fun y hy' ↦ ext_truncate fun k ↦ ?_⟩
+    rw [← TruncatedRamifiedWittVector.truncate_ramifiedWittVector_truncate (Nat.le_succ k),
+      ← TruncatedRamifiedWittVector.truncate_ramifiedWittVector_truncate (Nat.le_succ k) (mk _)]
+    exact congrArg _ ((hy' k).trans (hy k).symm)
 
 /-- The first `n` coordinates of `x - y` lie in `J` if and only if those of `x` and `y` agree
 modulo `J`. -/
