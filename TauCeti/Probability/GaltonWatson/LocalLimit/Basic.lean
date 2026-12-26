@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.GaltonWatson.Kernel
 public import TauCeti.Probability.GaltonWatson.Tree
-public import TauCeti.Probability.LocalLimit.MaximalSpan.Basic
+public import TauCeti.Probability.LocalLimit.MaximalSpan.One
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import TauCeti.MeasureTheory.Measure.NatCast
@@ -39,11 +39,17 @@ infinite, the real variance `Var[·; ν]` is `0` by convention, the constant `d 
 * `MeasureTheory.Measure.hasMaximalSpan_map_natCast_offspringSpan`: for a law charging `0`, the
   greatest common divisor of the charged values is the maximal span of the lattice local limit
   theorem.
+* `MeasureTheory.Measure.hasMaximalSpanOne_map_natCast_sub`: for a law charging `0` of span `1`, the
+  steps `k - c` have maximal span one.
 * `MeasureTheory.Measure.hasMaximalSpan_map_natCast_eval_infinitePi`,
+  `MeasureTheory.Measure.hasMaximalSpan_map_sub_one_eval_infinitePi`,
   `MeasureTheory.Measure.infinitePi_real_setOf_sum_natCast_eq` and
   `MeasureTheory.Measure.integral_natCast_eval_infinitePi`: the span, the law of the sums and the
   mean of independent offspring numbers read as integers, the form in which the lattice local limit
-  theorems take them.
+  theorems take them, and the span of the steps `ω i - 1`.
+* `MeasureTheory.Measure.integral_sub_one_eval_infinitePi` and
+  `MeasureTheory.Measure.variance_sub_one_eval_infinitePi`: the mean and the variance of the steps
+  `ω i - 1`.
 * `MeasureTheory.Measure.localLimit_convolutionPower_offspringSpan_of_infinitePi`: a local limit
   theorem for the coordinates of `ν^ℕ`, read as integers, with any norming and any limit term, is
   one for the convolution powers of `ν`.
@@ -111,6 +117,17 @@ theorem hasMaximalSpan_map_natCast_eval_infinitePi [IsProbabilityMeasure ν] (h0
   rw [hlaw]
   exact hasMaximalSpan_map_natCast_offspringSpan h0 hd
 
+/-- For independent offspring numbers `ω i` of a law charging `0` and some `k ≠ 0`, each step
+`ω i - 1` of the walk exploring the trees has maximal span `d = ν.offspringSpan` on `-1 + dℤ`. -/
+theorem hasMaximalSpan_map_sub_one_eval_infinitePi [IsProbabilityMeasure ν] (h0 : ν {0} ≠ 0)
+    (hd : ν.offspringSpan ≠ 0) {ι : Type*} (i : ι) :
+    ((infinitePi fun _ : ι ↦ ν).map fun ω ↦ (ω i : ℤ) - 1).HasMaximalSpan (-1)
+      ν.offspringSpan := by
+  have h := (hasMaximalSpan_map_natCast_eval_infinitePi h0 hd i).map_add_const (-1)
+  rw [map_map (f := fun ω : ι → ℕ ↦ (ω i : ℤ)) .of_discrete
+    ((measurable_of_countable _).comp (measurable_pi_apply i))] at h
+  simpa only [Function.comp_def, ← sub_eq_add_neg, zero_sub] using h
+
 /-- The probability that finitely many numbers, indexed by `s`, of a family of independent numbers
 of law `ν` add up to `k`, with integer values. -/
 theorem infinitePi_real_setOf_sum_natCast_eq (ν : Measure ℕ) [IsProbabilityMeasure ν]
@@ -127,6 +144,38 @@ theorem integral_natCast_eval_infinitePi (ν : Measure ℕ) [IsProbabilityMeasur
     (i : ι) : ∫ ω : ι → ℕ, (ω i : ℝ) ∂infinitePi (fun _ : ι ↦ ν) = ∫ k, (k : ℝ) ∂ν :=
   ((ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ι)).hasLaw i).integral_comp
     (f := fun k : ℕ ↦ (k : ℝ)) .of_discrete
+
+/-- The steps `k - c` of a walk whose offspring law `ν` charges `0` and has span `1` have maximal
+span one, for every shift `c`. For `c = 1` these are the steps of the Łukasiewicz path. A
+probability law with `ν.offspringMean ≤ 1` other than `δ₁` charges `0`
+(`eq_dirac_one_of_offspringMean_le_one`). The hypothesis `ν {0} ≠ 0` cannot be dropped: the law
+uniform on `{1, 3}` has span `1`, but is carried by `1 + 2ℤ`. -/
+theorem hasMaximalSpanOne_map_natCast_sub (h0 : ν {0} ≠ 0) (hspan : ν.offspringSpan = 1) (c : ℤ) :
+    (ν.map fun k : ℕ ↦ (k : ℤ) - c).HasMaximalSpanOne := by
+  have h := hasMaximalSpan_map_natCast_offspringSpan h0 (by simp [hspan])
+  rw [hspan, hasMaximalSpan_one_iff, ← hasMaximalSpan_one_iff (c := c)] at h
+  have h' := h.hasMaximalSpanOne_map_sub_ediv
+  rw [map_map .of_discrete .of_discrete] at h'
+  simpa [Function.comp_def] using h'
+
+/-- For independent offspring numbers `ω i` of a law of finite mean, the mean of each step `ω i - 1`
+is the mean of the law minus `1`. -/
+theorem integral_sub_one_eval_infinitePi [IsProbabilityMeasure ν]
+    (hν : Integrable (fun k : ℕ ↦ (k : ℝ)) ν) {ι : Type*} (i : ι) :
+    ∫ ω : ι → ℕ, (((ω i : ℤ) - 1 : ℤ) : ℝ) ∂infinitePi (fun _ : ι ↦ ν) = ∫ k, (k : ℝ) ∂ν - 1 := by
+  have hlaw := (ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ι)).hasLaw i
+  have h := hlaw.integral_comp (f := fun k : ℕ ↦ (k : ℝ) - 1) .of_discrete
+  rw [integral_sub hν (integrable_const 1)] at h
+  simpa using h
+
+/-- For independent offspring numbers `ω i` of law `ν`, the variance of each step `ω i - 1` is that
+of `ν`. If `ν` has no finite second moment, both are `0` by the convention of `variance`. -/
+theorem variance_sub_one_eval_infinitePi (ν : Measure ℕ) [IsProbabilityMeasure ν] {ι : Type*}
+    (i : ι) : Var[fun ω : ι → ℕ ↦ (((ω i : ℤ) - 1 : ℤ) : ℝ); infinitePi fun _ : ι ↦ ν] =
+      Var[fun k : ℕ ↦ (k : ℝ); ν] := by
+  have h := (measurePreserving_eval_infinitePi (fun _ : ι ↦ ν) i).variance_fun_comp
+    (f := fun k : ℕ ↦ (k : ℝ) - 1) .of_discrete
+  simpa using h.trans (variance_sub_const (X := fun k : ℕ ↦ (k : ℝ)) .of_discrete 1)
 
 /-- **From independent integer variables to convolution powers.** Let `ν` be a law on `ℕ` of span
 `d`, and let `ξ₁, ξ₂, …` be the coordinates of the infinite product of copies of `ν`, read as

@@ -9,7 +9,8 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Microloc
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Parametrix
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.LowerExponent
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp.Basic
-import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
+import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # Pseudodifferential operators between vector bundles on the `H^{s,p}` scale

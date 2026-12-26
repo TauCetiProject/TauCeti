@@ -44,12 +44,13 @@ is the room needed to move a triple of points of the Tate curve into general pos
 The powers of a unit of norm different from one form a discrete subgroup of the units:
 the open annulus between the norms of the unit and its inverse singles out the identity.
 
-In a proper normed division ring, such as `ℝ`, `ℂ` or `ℚ_[p]`, the powers of a unit `u` form a
-relatively compact subgroup of the units exactly when `‖u‖ = 1`
-(`isCompact_closure_zpowers_iff_norm_eq_one`). Both positive and negative powers matter: the
-positive powers of `p` are bounded in `ℚ_[p]`, while its negative powers are not. More generally,
-a monoid homomorphism into the units has relatively compact image exactly when every value has
-norm one (`isCompact_closure_range_iff_norm_eq_one`).
+A nonzero element whose integer powers have bounded norms has norm one
+(`norm_eq_one_of_forall_norm_zpow_le`). In a proper normed division ring, such as `ℝ`, `ℂ` or
+`ℚ_[p]`, the powers of a unit `u` form a relatively compact subgroup of the units exactly when
+`‖u‖ = 1` (`isCompact_closure_zpowers_iff_norm_eq_one`). Both positive and negative powers matter:
+the positive powers of `p` are bounded in `ℚ_[p]`, while its negative powers are not. More
+generally, a monoid homomorphism into the units has relatively compact image exactly when every
+value has norm one (`isCompact_closure_range_iff_norm_eq_one`).
 -/
 
 public section
@@ -184,6 +185,17 @@ theorem unitsQuotientZPowersEquivAnnulus_apply_mk (q : Kˣ) (hq : ‖(q : K)‖ 
     unitsQuotientZPowersEquivAnnulus q hq (u : Kˣ ⧸ Subgroup.zpowers q) = ⟨u, hu⟩ :=
   (unitsQuotientZPowersEquivAnnulus q hq).apply_symm_apply ⟨u, hu⟩
 
+/-- A nonzero element whose integer powers have bounded norms has norm one. -/
+theorem norm_eq_one_of_forall_norm_zpow_le {u : K} (hu : u ≠ 0) {C : ℝ}
+    (hb : ∀ n : ℤ, ‖u ^ n‖ ≤ C) : ‖u‖ = 1 := by
+  have hu : 0 < ‖u‖ := norm_pos_iff.mpr hu
+  by_contra hne
+  rcases Ne.lt_or_gt hne with hlt | hgt
+  · obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt C (one_lt_inv₀ hu |>.mpr hlt)
+    exact (hb (-n)).not_gt (by simpa [norm_zpow, zpow_neg] using hn)
+  · obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt C hgt
+    exact (hb n).not_gt (by simpa [norm_zpow] using hn)
+
 /-- In a proper normed division ring the powers of a unit `u` form a relatively compact subgroup
 of the units exactly when `‖u‖ = 1`. -/
 theorem isCompact_closure_zpowers_iff_norm_eq_one [ProperSpace K] (u : Kˣ) :
@@ -192,16 +204,8 @@ theorem isCompact_closure_zpowers_iff_norm_eq_one [ProperSpace K] (u : Kˣ) :
   · intro h
     -- The norms `‖u‖ ^ n`, `n : ℤ`, are bounded on the compact closure, which forces `‖u‖ = 1`.
     obtain ⟨C, hC⟩ := h.exists_bound_of_continuousOn Units.continuous_val.continuousOn
-    have hb (n : ℤ) : ‖(u : K)‖ ^ n ≤ C := by
-      simpa [Units.val_zpow_eq_zpow_val, norm_zpow] using
-        hC _ (subset_closure (Subgroup.zpow_mem_zpowers u n))
-    have hu : 0 < ‖(u : K)‖ := norm_pos_iff.mpr u.ne_zero
-    by_contra hne
-    rcases Ne.lt_or_gt hne with hlt | hgt
-    · obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt C (one_lt_inv₀ hu |>.mpr hlt)
-      exact (hb (-n)).not_gt (by simpa [zpow_neg] using hn)
-    · obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt C hgt
-      exact (hb n).not_gt (by simpa using hn)
+    refine norm_eq_one_of_forall_norm_zpow_le (C := C) u.ne_zero fun n ↦ ?_
+    simpa [Units.val_zpow_eq_zpow_val] using hC _ (subset_closure (Subgroup.zpow_mem_zpowers u n))
   · intro hu
     refine isCompact_setOf_norm_val_eq_one.closure_of_subset ?_
     rintro _ ⟨n, rfl⟩

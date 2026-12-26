@@ -11,6 +11,8 @@ public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Coinvariants
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
 public import TauCeti.LinearAlgebra.RootSystem.Dominance.LeastDominant
 public import TauCeti.LinearAlgebra.RootSystem.HodgeInvariants
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
+import TauCeti.LinearAlgebra.RootSystem.Dominance.Majorant
 import TauCeti.LinearAlgebra.RootSystem.Flip
 
 /-!
@@ -60,6 +62,7 @@ dominance of coweights are those of the flipped pairing `P.flip` and base `b.fli
 
 ## Main results
 
+* `RootPairing.Base.twistedDual_basedPart`: `η` depends only on the based part of `σ`.
 * `RootPairing.Base.doubleFlat_rootLE_iff`: the universal property of `λ^♭♭`.
 * `RootPairing.Base.doubleFlat_rootLE_dominantRepresentative`: `λ^♭♭` lies below the dominant
   representative of `λ - r + u σ⁻¹ r` for every `u` in the Weyl group, for `λ` and `r` in `P^∨`.
@@ -71,6 +74,8 @@ dominance of coweights are those of the flipped pairing `P.flip` and base `b.fli
 * `RootPairing.Base.doubleFlat_rootLE_self_iff`: `λ^♭♭ ≤ λ` exactly when `r + η` is a natural
   combination of simple coroots, for `λ` dominant; `RootPairing.Base.doubleFlat_rootLE_self` is the
   case of `r` dominant and `r + η` in `Q^∨`.
+* `RootPairing.Base.rootConeLE_sub_twoWeylVector_doubleFlatOfWeyl`: `λ - 2ρ^∨ ≤ λ_w^♭♭` in cone
+  dominance.
 
 ## References
 
@@ -116,13 +121,24 @@ variable {b σ} in
 theorem root'_twistedDual (hσ : σ ∈ b.basedAut) {r : N}
     (hr : r ∈ dominantChamber P.flip b.flip) (i : ι) :
     P.root' i (b.twistedDual σ r) = P.root' (σ.indexEquiv (opposition P.flip b.flip i)) r := by
-  have hσr : σ.coweightEquiv r ∈ dominantChamber P.flip b.flip := by
-    -- The based automorphism of `P.flip` given by `σ` carries `σ⁻¹ r` to `r`.
-    refine (smul_mem_dominantChamber_iff_of_mem_basedAut
-      (autFlip_mem_basedAut_flip_iff.mpr hσ)).mp ?_
-    rwa [Equiv.autFlip_smul_coweight, LinearEquiv.symm_apply_apply]
-  rw [twistedDual_def, dominantRepresentative_neg, dominantRepresentative_eq_self_iff.mpr hσr,
+  rw [twistedDual_def, dominantRepresentative_neg, dominantRepresentative_eq_self_iff.mpr
+      ((coweightEquiv_apply_mem_dominantChamber_flip_iff hσ).mpr hr),
     ← flip_coroot', coroot'_oppositionAut_smul, flip_coroot', σ.root'_coweightEquiv_apply]
+
+/-- The twisted dual depends on `σ` only through its based part. -/
+@[simp]
+theorem twistedDual_basedPart [P.IsReduced] (r : N) :
+    b.twistedDual (b.basedPart σ) r = b.twistedDual σ r := by
+  -- Multiplying `σ` by an element of the Weyl group moves `-σ⁻¹ r` in its Weyl orbit.
+  obtain ⟨w, hw, h⟩ := b.exists_weylGroup_mul_eq_basedPart σ
+  have hsmul (g : P.Aut) : -g.coweightEquiv r = Equiv.autFlip P g⁻¹ • -r := by
+    rw [map_inv, eq_inv_smul_iff]
+    simp [Equiv.autFlip_smul_coweight]
+  rw [twistedDual_def, twistedDual_def, dominantRepresentative_eq_iff, ← h, hsmul, hsmul]
+  refine ⟨⟨Equiv.autFlip P (σ⁻¹ * w⁻¹ * σ), Equiv.autFlip_mem_weylGroup ?_⟩, ?_⟩
+  · simpa using P.weylGroup_normal.conj_mem w⁻¹ (inv_mem hw) σ⁻¹
+  · dsimp only
+    rw [Subgroup.mk_smul, ← mul_smul, ← map_mul, mul_inv_rev, mul_inv_cancel_right]
 
 /-- The twisted dual of an element of the coweight lattice is congruent to `-σ⁻¹ r` modulo the
 coroot lattice. -/
@@ -243,16 +259,9 @@ theorem coweightCoinvariantsMk_doubleFlat {Γ : Type*} [Monoid Γ] {μ : Γ →*
     (hr : r ∈ P.coweightLattice) :
     P.coweightCoinvariantsMk μ
         ⟨b.doubleFlat σ lam r, b.doubleFlat_mem_coweightLattice σ hlam hr⟩ =
-      P.coweightCoinvariantsMk μ ⟨lam, hlam⟩ := by
-  let r' : P.coweightLattice := ⟨_, σ.coweightEquiv_apply_mem_coweightLattice hr⟩
-  -- The class of `σ⁻¹ r` is that of `r`.
-  have hr' : P.coweightCoinvariantsMk μ r' = P.coweightCoinvariantsMk μ ⟨r, hr⟩ := by
-    rw [← P.coweightCoinvariantsMk_coweightLatticeHom hσ r']
-    exact congrArg _ (Subtype.ext (by simp [r']))
-  have h := coweightCoinvariantsMk_eq_zero_of_mem_corootSpan μ
-    (x := ⟨_, b.doubleFlat_mem_coweightLattice σ hlam hr⟩ - (⟨lam, hlam⟩ + (r' - ⟨r, hr⟩)))
-    (by simpa [r'] using b.doubleFlat_sub_mem_corootSpan σ lam hr)
-  rwa [map_sub, map_add, map_sub, hr', sub_self, add_zero, sub_eq_zero] at h
+      P.coweightCoinvariantsMk μ ⟨lam, hlam⟩ :=
+  coweightCoinvariantsMk_eq_of_sub_mem_corootSpan hσ hlam _ hr
+    (b.doubleFlat_sub_mem_corootSpan σ lam hr)
 
 variable {b σ} in
 /-- **The double-flat coweight lies below a dominant `λ` exactly when the correction `r + η` is a
@@ -355,6 +364,34 @@ theorem sub_sub_twistedDual_rootLE_doubleFlatOfWeyl (lam : N) :
       (b.doubleFlatOfWeyl σ y lam) :=
   b.sub_sub_twistedDual_rootLE_doubleFlat σ _ _
 
+/-- **`λ - 2ρ^∨ ≤ λ_w^♭♭` in cone dominance**, for every coweight `λ`. -/
+theorem rootConeLE_sub_twoWeylVector_doubleFlatOfWeyl (lam : N) :
+    P.flip.rootConeLE b.flip (lam - twoWeylVector P.flip b.flip) (b.doubleFlatOfWeyl σ y lam) := by
+  classical
+  let r := b.fundamentalCoweightSum ((weylCoxeterSystem P b).leftDescents y)
+  -- The correction `r + η` takes a value at most `2` on each simple root, and `2ρ^∨` takes the
+  -- value `2`.
+  have hdom : twoWeylVector P.flip b.flip - (r + b.twistedDual σ r) ∈
+      dominantChamber P.flip b.flip := by
+    have hr {i : ι} (hi : i ∈ b.support) : P.root' i r ≤ 1 := by
+      rw [b.root'_fundamentalCoweightSum _ ⟨i, hi⟩]
+      split_ifs <;> simp
+    refine (mem_dominantChamber_flip_iff P b _).mpr fun i hi ↦ ?_
+    have h2 : P.root' i (twoWeylVector P.flip b.flip) = 2 := by
+      rw [← flip_coroot']
+      exact coroot'_twoWeylVector P.flip b.flip (by rwa [flip_support])
+    have hi' := mem_basedAut_iff_forall_mem_support.mp (b.basedPart σ).property _
+      (b.flip_support ▸ opposition_mem_support P.flip b.flip (by rwa [flip_support]))
+    rw [map_sub, map_add, h2, ← twistedDual_basedPart,
+      root'_twistedDual (b.basedPart σ).property (b.fundamentalCoweightSum_mem_dominantChamber _)]
+    linarith [hr hi, hr hi']
+  refine P.flip.rootConeLE_trans b.flip ?_ (P.flip.rootConeLE_of_rootLE b.flip
+    (b.sub_sub_twistedDual_rootLE_doubleFlatOfWeyl σ y lam))
+  have h0 := rootConeLE_zero_of_mem_dominantChamber hdom (by simp)
+  rw [rootConeLE_iff_sub_mem_hull] at h0 ⊢
+  convert h0 using 1
+  abel
+
 variable {b σ y} in
 /-- **The universal property of `λ_w^♭♭`**: a dominant coweight `z` lies above `λ_w^♭♭` exactly when
 `λ ≤ z + (ρ_J^∨ + η_J^∨)`. -/
@@ -419,8 +456,8 @@ theorem hodgeSharp_doubleFlat {Γ X Y : Type*} [Monoid Γ] [AddCommGroup X] [Add
     rw [hodgeSharp_apply, (Submodule.Quotient.mk_eq_zero _).mpr hz, map_zero]
   have hσ : P.hodgeSharp μ ((μ γ).coweightEquiv r) = P.hodgeSharp μ r := by
     have h' := P.hodgeSharp_dualGaloisRepresentation μ γ ((μ γ).coweightEquiv r)
-    rwa [dualGaloisRepresentation_apply, dualGaloisAction_apply, Equiv.autFlip_smul_coweight,
-      LinearEquiv.symm_apply_apply, eq_comm] at h'
+    rwa [dualGaloisRepresentation_apply_eq_coweightEquiv_symm, LinearEquiv.symm_apply_apply,
+      eq_comm] at h'
   have := hzero h
   rwa [map_sub, map_add, map_sub, hσ, sub_self, add_zero, sub_eq_zero] at this
 

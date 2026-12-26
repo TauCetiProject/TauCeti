@@ -46,6 +46,9 @@ is `256I³/Δ(g)`, with `j - 1728 = 64J²/Δ(g)`. In the normalization of genus-
   `j - 1728 = 64J²/Δ(g)`.
 * `TauCeti.BinaryQuartic.smul_curveIJ`: the scaling `⟨u, 0, 0, 0⟩` carries `E_{I,J}` to
   `E_{u⁻⁴I, u⁻⁶J}`.
+* `TauCeti.BinaryQuartic.exists_smul_curveIJ_eq_iff`: where `2` and `3` are non-zero-divisors,
+  a change of variables carries `E_{I,J}` to `E_{I',J'}` exactly when `(I, J) = (u⁴I', u⁶J')`
+  for a unit `u`.
 
 ## Implementation notes
 
@@ -156,6 +159,19 @@ theorem curveIJ_invI_invJ_Δ (g : BinaryQuartic R) :
     (⟨u, 0, 0, 0⟩ : VariableChange R) • curveIJ I J = curveIJ (u⁻¹ ^ 4 * I) (u⁻¹ ^ 6 * J) := by
   simp only [curveIJ_eq_shortCurve, smul_shortCurve]
   congr 1 <;> ring
+
+/-- **Isomorphism of the curves `E_{I,J}`.** Where `2` and `3` are non-zero-divisors, a change of
+variables carries `E_{I,J}` to `E_{I',J'}` exactly when `(I, J) = (u⁴I', u⁶J')` for some unit `u`,
+and the scaling `⟨u, 0, 0, 0⟩` is then one. -/
+theorem exists_smul_curveIJ_eq_iff (h2 : IsRegular (2 : R)) (h3 : IsRegular (3 : R)) (I' J' : R) :
+    (∃ C : VariableChange R, C • curveIJ I J = curveIJ I' J') ↔
+      ∃ u : Rˣ, I = u ^ 4 * I' ∧ J = u ^ 6 * J' := by
+  have h27 : IsLeftRegular (27 : R) := (show (3 : R) ^ 3 = 27 by norm_num) ▸ (h3.pow 3).left
+  rw [curveIJ_eq_shortCurve, curveIJ_eq_shortCurve, exists_smul_shortCurve_eq_iff _ _ h2 h3]
+  refine exists_congr fun u ↦ and_congr ⟨fun h ↦ h27 ?_, fun h ↦ by rw [h]; ring⟩
+    ⟨fun h ↦ h27 ?_, fun h ↦ by rw [h]; ring⟩
+  · linear_combination -h
+  · linear_combination -h
 
 /-- **Ellipticity.** Where `2` and `3` are units, `E_{I,J}` is elliptic exactly when `4I³ - J²`
 is a unit. -/

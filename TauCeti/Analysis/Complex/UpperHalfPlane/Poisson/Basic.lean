@@ -406,6 +406,11 @@ theorem upperHalfPlanePoissonMeasure_univ :
     upperHalfPlanePoissonMeasure univ = ENNReal.ofReal π := by
   simp [upperHalfPlanePoissonMeasure_def]
 
+/-- The Poisson measure has total mass `π`, as a real number. -/
+@[simp]
+theorem upperHalfPlanePoissonMeasure_real_univ : upperHalfPlanePoissonMeasure.real univ = π := by
+  rw [measureReal_def, upperHalfPlanePoissonMeasure_univ, ENNReal.toReal_ofReal Real.pi_pos.le]
+
 /-- The Poisson measure is finite. -/
 instance instIsFiniteMeasureUpperHalfPlanePoissonMeasure :
     IsFiniteMeasure upperHalfPlanePoissonMeasure :=
