@@ -55,6 +55,8 @@ dimension is finite, and then it equals the Krull dimension.
   that of any faithfully flat algebra over it.
 * `TauCeti.globalDimension_eq_zero_iff`: a ring has global dimension zero exactly when it is a
   nonzero semisimple ring, for instance a field.
+* `TauCeti.globalDimension_eq_one_iff_not_isSemisimpleRing`: a ring of global dimension at most
+  one has global dimension one exactly when it is not semisimple.
 * `TauCeti.globalDimension_eq_globalDimension`: the global dimension does not depend on the
   universe of the modules.
 * `TauCeti.globalDimension_le_succ_iff_forall_hasProjectiveDimensionLE`: a ring has global
@@ -238,6 +240,22 @@ theorem globalDimension_eq_zero_iff [Small.{v} R] :
   · by_contra hR
     rw [not_nontrivial_iff_subsingleton, ← globalDimension_eq_bot_iff.{v}] at hR
     exact WithBot.bot_ne_zero (hR.symm.trans h)
+
+/-- **A left hereditary ring has global dimension one exactly when it is not semisimple.** If `R`
+has global dimension at most `1`, the only other values are `⊥`, for the zero ring
+(`TauCeti.globalDimension_eq_bot_iff`), and `0`, for nonzero semisimple rings
+(`TauCeti.globalDimension_eq_zero_iff`), so the global dimension is at most `0` exactly when `R`
+is semisimple. -/
+theorem globalDimension_eq_one_iff_not_isSemisimpleRing [Small.{v} R]
+    (h : globalDimension.{v} R ≤ 1) :
+    globalDimension.{v} R = 1 ↔ ¬ IsSemisimpleRing R := by
+  have h₀ : globalDimension.{v} R ≤ 0 ↔ IsSemisimpleRing R := by
+    rw [le_iff_lt_or_eq, WithBot.lt_zero_iff_eq_bot, globalDimension_eq_bot_iff,
+      globalDimension_eq_zero_iff]
+    exact ⟨Or.rec (fun _ ↦ inferInstance) And.left, fun _ ↦
+      (subsingleton_or_nontrivial R).imp_right (⟨‹_›, ·⟩)⟩
+  exact ⟨fun h₁ hR ↦ zero_lt_one.not_ge (h₁ ▸ h₀.2 hR), fun hR ↦
+    h.antisymm ((WithBot.one_le_iff_pos _).2 (not_le.1 (hR ∘ h₀.1)))⟩
 
 variable {R} in
 /-- **Submodules of projective modules lose one dimension.** If the global dimension of `R` is at

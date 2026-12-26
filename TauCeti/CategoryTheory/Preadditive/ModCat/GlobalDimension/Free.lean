@@ -193,8 +193,9 @@ theorem weakGlobalDimension_free : weakGlobalDimension (Free k α) = 1 :=
 `1`.** -/
 @[simp]
 theorem globalDimension_free : Abelian.globalDimension (ModCat.{max u w} (Free k α)) = 1 :=
-  le_antisymm (globalDimension_free_le_one k α)
-    ((weakGlobalDimension_free k α).symm.trans_le (weakGlobalDimension_le_globalDimension _))
+  have ⟨_, _, hab⟩ := exists_pair_lt α
+  globalDimension_eq_one_of_not_isVonNeumannRegularCategory (globalDimension_free_le_one k α)
+    (not_isVonNeumannRegularCategory_free k hab)
 
 /-- **The linearization of a nontrivial locally finite linear order has right global dimension
 `1`.** -/
