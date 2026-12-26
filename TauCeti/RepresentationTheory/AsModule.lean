@@ -40,6 +40,8 @@ representation with projective group-algebra module is a retract of Mathlib's fr
   so the `k[G]`-module of a finite-dimensional representation over a field has finite length.
 * `Representation.finite_asModule`: the `k[G]`-module of a representation on a finite `k`-module
   is finitely generated.
+* `Representation.finite_asModule_lift`: the module of a representation of a free monoid is finitely
+  generated if a finite set lies in no proper submodule stable under the generators.
 * `Representation.IntertwiningMap.equivLinearMapAsModule_surjective_iff`: an intertwining map
   is surjective exactly when its attached `k[G]`-linear map is.
 * `Representation.finrank_moduleCat_asModule`: bundling the attached module and restricting
@@ -225,6 +227,26 @@ instance _root_.Representation.isArtinian_asModule [IsArtinian k V] :
 instance _root_.Representation.finite_asModule [Module.Finite k V] :
     Module.Finite k[G] ρ.asModule :=
   .of_restrictScalars_finite k k[G] ρ.asModule
+
+/-- **Finite generation over a free monoid.** Let the endomorphisms `f i` act on `V`. If a finite
+subset of `V` lies in no proper submodule that is stable under each `f i`, then `V` is finitely
+generated over the monoid algebra of the free monoid on the index type. -/
+theorem _root_.Representation.finite_asModule_lift {ι : Type*} (f : ι → Module.End k V) {s : Set V}
+    (hs : s.Finite)
+    (h : ∀ P : Submodule k V, s ⊆ P → (∀ i, ∀ x ∈ P, f i x ∈ P) → P = ⊤) :
+    Module.Finite k[FreeMonoid ι] (_root_.Representation.asModule (FreeMonoid.lift f)) := by
+  let ρ : _root_.Representation k (FreeMonoid ι) V := FreeMonoid.lift f
+  let N := Submodule.span k[FreeMonoid ι] (ρ.asModuleEquiv.symm '' s)
+  let P : Subrepresentation ρ := Subrepresentation.ofSubmodule' N
+  have hf (i : ι) : ρ (.of i) = f i := FreeMonoid.lift_eval_of f i
+  have hN : P.toSubmodule = ⊤ := h P.toSubmodule
+    (fun v hv ↦ Subrepresentation.mem_ofSubmodule'_iff.2 (Submodule.subset_span ⟨v, hv, rfl⟩))
+    fun i x hx ↦ hf i ▸ P.apply_mem_toSubmodule (.of i) hx
+  refine ⟨Submodule.fg_def.2 ⟨ρ.asModuleEquiv.symm '' s, hs.image _,
+    Submodule.eq_top_iff'.2 fun (x : ρ.asModule) ↦ ?_⟩⟩
+  have hx : ρ.asModuleEquiv x ∈ P.toSubmodule := hN.symm ▸ Submodule.mem_top
+  have hxN := (Subrepresentation.mem_ofSubmodule'_iff (ρ := ρ) (N := N)).1 hx
+  exact hxN
 
 /-- **The action of `k[G]` on `V` is its action on `ρ.asModule`**, transported along
 `Representation.asModuleEquiv`. -/
