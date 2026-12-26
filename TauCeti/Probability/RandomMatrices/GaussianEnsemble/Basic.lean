@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Distribution.TemperateGrowth
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.RandomMatrix.Wigner.Basic
@@ -49,6 +50,9 @@ GOE (`β = 1`) or the GUE (`β = 2`). Realizations are Wigner matrices
   `TauCeti.Probability.lipschitzWith_gaussianEnsemble`: each entry has squared modulus at most
   `(g (i, j) ² + g (j, i) ²) / n`, so the matrix is `√2 / √n`-Lipschitz in the Euclidean
   coordinates of the array for the Frobenius norm.
+* `TauCeti.Probability.l2_opNorm_gaussianEnsemble_sub_le`: the matrix is also
+  `√2 / √n`-Lipschitz in the Euclidean coordinates of the array for the `L²` operator norm, which
+  the Frobenius norm dominates.
 * `TauCeti.Probability.hasLaw_gaussianEnsemble`: with independent `N(0, v)` coordinates the
   ensemble has the law of `√v` times the ensemble of standard Gaussian coordinates.
 * `TauCeti.Probability.gaussianEnsemble_one_zero_zero_hasLaw` and
@@ -388,6 +392,20 @@ theorem lipschitzWith_gaussianEnsemble (β n : ℕ) :
 
 end Norm
 
+open scoped Matrix.Norms.L2Operator in
+/-- In the Euclidean coordinates of the array `g`, the matrix `gaussianEnsemble β n g` is
+`√2 / √n`-Lipschitz for the `L²` operator norm, since the Frobenius norm of
+`TauCeti.Probability.lipschitzWith_gaussianEnsemble` dominates it. -/
+theorem l2_opNorm_gaussianEnsemble_sub_le (β n : ℕ) (x y : EuclideanSpace ℝ (Fin n × Fin n)) :
+    ‖gaussianEnsemble β n x.ofLp - gaussianEnsemble β n y.ofLp‖ ≤
+      (NNReal.sqrt 2 / NNReal.sqrt n : NNReal) * ‖x - y‖ := by
+  have hFrob : (open scoped Matrix.Norms.Frobenius in
+      ‖gaussianEnsemble β n x.ofLp - gaussianEnsemble β n y.ofLp‖) ≤
+        (NNReal.sqrt 2 / NNReal.sqrt n : NNReal) * ‖x - y‖ := by
+    open scoped Matrix.Norms.Frobenius in
+    exact lipschitzWith_iff_norm_sub_le.mp (lipschitzWith_gaussianEnsemble β n) x y
+  exact (l2_opNorm_le_frobenius_norm _).trans hFrob
+
 /-- **The law of a Gaussian ensemble with independent `N(0, v)` coordinates.** If the coordinates
 `g (i, j)` are independent with law `N(0, v)`, the ensemble has the law of `√v` times the ensemble
 of independent standard Gaussian coordinates: `√v` times the GOE (`β = 1`) or GUE (`β = 2`). -/
@@ -440,6 +458,12 @@ theorem isHermitian_gaussianEnsemble (β n : ℕ) (g : Fin n × Fin n → ℝ) :
   have := gaussianEnsemble_eq_wignerMatrix β n (fun p (_ : Unit) ↦ g p) ()
   rw [this]
   exact wignerMatrix_isHermitian _ _ _ n
+
+/-- A **deformed** Gaussian ensemble `D + s H`, with `D` Hermitian and `s` real, is Hermitian. -/
+theorem isHermitian_add_smul_gaussianEnsemble {n : ℕ} {D : Matrix (Fin n) (Fin n) ℂ}
+    (hD : D.IsHermitian) (β : ℕ) (s : ℝ) (g : Fin n × Fin n → ℝ) :
+    (D + s • gaussianEnsemble β n g).IsHermitian :=
+  hD.add ((isHermitian_gaussianEnsemble β n g).smul (.all s))
 
 /-- Every entry of the `β = 1` Gaussian ensemble has zero imaginary part. -/
 @[simp] theorem im_gaussianEnsemble_one {n : ℕ} (g : Fin n × Fin n → ℝ) (i j : Fin n) :

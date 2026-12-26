@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.HalfPlane
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 import TauCeti.Analysis.Sobolev.Local.HalfPlane
 import TauCeti.Analysis.Sobolev.Local.Morrey.HalfDisc.Higher
+import TauCeti.Data.ENNReal.Holder
 
 /-!
 # Smooth representatives of weak Cauchy–Riemann solutions up to the real axis
@@ -33,20 +34,6 @@ open scoped InnerProductSpace ComplexConjugate NNReal ENNReal ContDiff
 
 namespace TauCeti
 
-private theorem exists_boundaryCoefficientExponent (q : ℝ≥0) (hq : 1 < q) :
-    ∃ p : ℝ≥0, 2 < p ∧ q ≤ p ∧ (p : ℝ≥0∞)⁻¹ + (q : ℝ≥0∞)⁻¹ < 1 := by
-  have hqi : (q : ℝ≥0∞)⁻¹ < 1 := ENNReal.inv_lt_one.2 (by exact_mod_cast hq)
-  obtain ⟨n, hn⟩ := ENNReal.exists_inv_nat_lt (ne_of_gt (tsub_pos_of_lt hqi))
-  let p : ℝ≥0 := max 3 (max q n)
-  have hpn : (n : ℝ≥0∞) ≤ p := by
-    exact_mod_cast (le_max_right q (n : ℝ≥0)).trans (le_max_right 3 (max q n))
-  refine ⟨p, (by norm_num : (2 : ℝ≥0) < 3).trans_le (le_max_left ..),
-    (le_max_left q (n : ℝ≥0)).trans (le_max_right ..), ?_⟩
-  have hp : (p : ℝ≥0∞)⁻¹ < 1 - (q : ℝ≥0∞)⁻¹ := (ENNReal.inv_le_inv.2 hpn).trans_lt hn
-  calc
-    _ < (1 - (q : ℝ≥0∞)⁻¹) + (q : ℝ≥0∞)⁻¹ := ENNReal.add_lt_add_right hqi.ne_top hp
-    _ = 1 := tsub_add_cancel_of_le hqi.le
-
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {Ω : Opens ℂ} {Λ : Submodule ℝ V} {R : V ≃ₗᵢ[ℝ] V}
   {J S : ℂ → V →L[ℝ] V} {u η : ℂ → V}
@@ -64,7 +51,7 @@ theorem IsWeakCRSolutionHalf.memWkpLoc_of_contDiffOn {q : ℝ≥0} (hq : 1 < q)
     (hJR : ∀ s : ℝ, (s : ℂ) ∈ Ω → ∀ v, R (J s v) = -J s (R v))
     (hJ2 : ∀ z ∈ ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}), J z * J z = -1) (k : ℕ) :
     MemWkpLoc q ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) (k + 1) u := by
-  obtain ⟨p, hp, hqp, hrecip⟩ := exists_boundaryCoefficientExponent q hq
+  obtain ⟨p, hqp, hrecip⟩ := ENNReal.exists_le_and_inv_add_inv_lt_one hq
   have hJW :
       HasWeakFDerivOn volume (Opens.interior ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im})) J (fderiv ℝ J) :=
     (hJ.of_le (by simp : (1 : ℕ∞ω) ≤ (∞ : ℕ∞ω))).hasWeakFDerivOn_fderiv.mono
@@ -85,7 +72,7 @@ theorem IsWeakCRSolutionHalf.memWkpLoc_of_contDiffOn {q : ℝ≥0} (hq : 1 < q)
     (hS.of_le (by simp : (k : ℕ∞ω) ≤ (∞ : ℕ∞ω))).memWkpLoc_inter_setOf_im_nonneg Ω.isOpen
   have hηk : MemWkpLoc q ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) k η :=
     (hη.of_le (by simp : (k : ℕ∞ω) ≤ (∞ : ℕ∞ω))).memWkpLoc_inter_setOf_im_nonneg Ω.isOpen
-  exact hu.memWkpLoc_succ_of_hasWeakFDerivOn hR hΩ hΛ hJW hJC hJR hJD hp hJ2ae hrecip
+  exact hu.memWkpLoc_succ_of_hasWeakFDerivOn hR hΩ hΛ hJW hJC hJR hJD hJ2ae hrecip
     hqp hJk hSk hηk
 
 /-- **Smooth boundary regularity** (McDuff–Salamon, Appendix B.4, smooth case of

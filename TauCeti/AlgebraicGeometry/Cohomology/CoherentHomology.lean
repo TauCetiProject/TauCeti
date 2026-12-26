@@ -106,9 +106,9 @@ def dualCoefficientMap (φ : F ⟶ G) (a : O) (i : ℕ) :
 precomposition `Hom(G, Ωᵈ_{Y/O}) ⟶ Hom(F, Ωᵈ_{Y/O})` with `φ`. -/
 theorem dualCoefficientMap_apply (φ : F ⟶ G) (a : O) (i : ℕ) (x) :
     dualCoefficientMap d φ a i x =
-      (cohomologyFunctor Y i).map
-        (scalarQuotientMap ((pre φ).app (differentialForms O (Y ↘ Spec (.of O)) d)) _) x :=
-  cohomologyMapBaseLinear_apply ..
+      cohomologyMap
+        (scalarQuotientMap ((pre φ).app (differentialForms O (Y ↘ Spec (.of O)) d)) _) i x :=
+  congrFun (coe_cohomologyMapBaseLinear ..) x
 
 @[simp]
 theorem dualCoefficientMap_id (a : O) (i : ℕ) :

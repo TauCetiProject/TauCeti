@@ -29,7 +29,9 @@ equivalent:
   of a root of `Φ_n` under any ring homomorphism into a domain in which `n ≠ 0` is a primitive
   `n`th root of unity (`Polynomial.isPrimitiveRoot_map_of_isRoot_cyclotomic`). In particular,
   when `R` is nontrivial, every root of `Φ_n` in `R` is itself a primitive `n`th root of unity
-  (`Polynomial.isPrimitiveRoot_of_isRoot_cyclotomic`).
+  (`Polynomial.isPrimitiveRoot_of_isRoot_cyclotomic`). So two ring maps from a domain into such a
+  domain act on the `n`th roots of unity by powers of each other
+  (`IsPrimitiveRoot.exists_pow_eq_map_of_pow_eq_one`).
 
 The condition `ζ ^ n = 1` cannot be dropped from the last item: over `ℚ[ε]/(ε²)` the element
 `1 + ε` is a primitive first root of unity modulo the only prime ideal, but is not a root of
@@ -107,6 +109,28 @@ theorem isPrimitiveRoot_map_of_isRoot_cyclotomic {S : Type*} [CommRing S] [IsDom
     IsPrimitiveRoot (ψ ζ) n := by
   rw [← isRoot_cyclotomic_iff, ← map_cyclotomic n ψ]
   exact hζ.map (f := ψ)
+
+/-- **Ring maps act on roots of unity by powers.** If `ω` is a primitive `n`-th root of unity in a
+domain `R` and `φ`, `κ` are ring maps to a domain `S` in which `(n : S) ≠ 0`, there are `k` and `l`
+with `κ c = φ c ^ k` and `(φ c ^ k) ^ l = φ c` for every `c` with `c ^ n = 1`. -/
+theorem _root_.IsPrimitiveRoot.exists_pow_eq_map_of_pow_eq_one [IsDomain R] {S : Type*}
+    [CommRing S] [IsDomain S] [NeZero (n : S)] {ω : R} (hω : IsPrimitiveRoot ω n)
+    (φ κ : R →+* S) :
+    ∃ k l : ℕ, ∀ c : R, c ^ n = 1 → κ c = φ c ^ k ∧ (φ c ^ k) ^ l = φ c := by
+  have : NeZero n := NeZero.of_neZero_natCast S
+  have hroot := hω.isRoot_cyclotomic (NeZero.pos n)
+  have hφ := isPrimitiveRoot_map_of_isRoot_cyclotomic hroot φ
+  have hκ := isPrimitiveRoot_map_of_isRoot_cyclotomic hroot κ
+  -- `φ ω` and `κ ω` are primitive, so each is a power of the other
+  obtain ⟨k, -, hk⟩ := hφ.eq_pow_of_pow_eq_one hκ.pow_eq_one
+  obtain ⟨l, -, hl⟩ := hκ.eq_pow_of_pow_eq_one hφ.pow_eq_one
+  refine ⟨k, l, fun c hc ↦ ?_⟩
+  -- `c` is a power of `ω`
+  obtain ⟨a, -, rfl⟩ := hω.eq_pow_of_pow_eq_one hc
+  simp only [map_pow]
+  constructor
+  · rw [← hk, pow_right_comm]
+  · rw [pow_right_comm (φ ω) a k, hk, pow_right_comm, hl]
 
 /-- **Roots of `Φ_n` are the fibrewise primitive roots of unity.** If `n` is a unit in `R`, then
 `ζ` is a root of `Φ_n` if and only if `ζ ^ n = 1` and the image of `ζ` in `R ⧸ p` is a primitive

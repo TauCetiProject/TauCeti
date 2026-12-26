@@ -15,6 +15,8 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 /-!
 # Generic conditional-expectation facts
 
+- `eLpNorm_sub_le_two_mul_of_ae_eq_condExp`: conditioning approximates an integrable function
+  within twice the `Lᵖ` error of any integrable, conditionally measurable approximant, for `p ≥ 1`.
 - `condExp_comp_ae_eq_of_pair_law_eq`: if `(Y, Z)` and `(Y', Z)` have the same law, then for a
   Banach-valued observable `f` the conditional expectations of `f ∘ Y` and `f ∘ Y'` given `σ(Z)`
   agree a.e.
@@ -58,8 +60,11 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 - `integral_bilin_sub_condExp` and `integral_mul_sub_condExp`: the residual `g - μ[g | m]` of an
   integrable `g` is annihilated by pairing with every a.e. `m`-measurable `f` through a continuous
   bilinear map, in particular `∫ f * (g - μ[g | m]) = 0`.
+- `integral_bilin_condExp`: pairing with an a.e. `m`-measurable function through a continuous
+  bilinear map does not distinguish an integrable function from its conditional expectation.
+- `integral_norm_condExp_mono`: `∫ ‖μ[f | m]‖` increases with the σ-algebra `m`.
 - `integral_condExp_smul` and `integral_condExpL1CLM_smul`: integrating against an
-  a.e. `m`-measurable Banach-valued `g` does not distinguish an integrable real function, or a
+  a.e. `m`-measurable normed-space-valued `g` does not distinguish an integrable real function, or a
   class in `L¹(μ)`, from its conditional expectation, `∫ μ[f | m] • g = ∫ f • g`.
 - `integral_nonneg_of_sum_mul_le_of_condExp_eq_zero` and
   `integral_mul_nonneg_of_condExp_eq_zero`: if `μ[h i | m] = 0` and `∑ i, G i * h i ≤ v` almost
@@ -71,9 +76,12 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 All are generic conditional-expectation facts (no exchangeability/tail/directing-measure
 hypotheses), each the bridge for a downstream construction.
 
-The first two are adapted from `cameronfreer/exchangeability` (`Probability/CondExp.lean` and
-`Probability/Martingale/Convergence.lean`, pin `e0532e59ceff23edab44dda9ab0655debbc9cc22`); the
-third from `Graphon/LevyDownward.lean` in `cameronfreer/graphon` (Apache 2.0) at commit
+`condExp_comp_ae_eq_of_pair_law_eq` and
+`condExp_ae_eq_of_forall_condExp_ae_eq_of_tendsto_eLpNorm` are adapted from
+`cameronfreer/exchangeability` (`Probability/CondExp.lean` and
+`Probability/Martingale/Convergence.lean`, pin `e0532e59ceff23edab44dda9ab0655debbc9cc22`);
+`condExp_ae_eq_integral_of_forall_zero_or_one` is adapted from
+`Graphon/LevyDownward.lean` in `cameronfreer/graphon` (Apache 2.0) at commit
 `175911f9d2e053f2a33d966658dfce0e4ae2811d`. `lintegral_ofReal_posPart_condExp_sub_le` is adapted
 from `cameronfreer/exchangeability` (`Probability/Martingale/Crossings/Bounds.lean`, same pin).
 `integral_mul_eq_of_forall_setIntegral_eq` and
@@ -92,6 +100,27 @@ open scoped ENNReal Topology
 namespace TauCeti
 
 namespace MeasureTheory
+
+/-- A version `g` of the conditional expectation of `f` approximates `f` in `Lᵖ`, `p ≥ 1`,
+within twice the error of any integrable approximant `h` measurable for the conditioning
+σ-algebra. -/
+theorem eLpNorm_sub_le_two_mul_of_ae_eq_condExp {Ω E : Type*}
+    {m m₀ : MeasurableSpace Ω} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {μ : Measure Ω} {f g h : Ω → E} {p : ℝ≥0∞} (hm : m ≤ m₀)
+    [SigmaFinite (μ.trim hm)] (hf : Integrable f μ) (hh : Integrable h μ)
+    (hhm : AEStronglyMeasurable[m] h μ) (hg : g =ᵐ[μ] μ[f | m]) (hp : 1 ≤ p) :
+    eLpNorm (f - g) p μ ≤ 2 * eLpNorm (f - h) p μ := by
+  have hae : f - g =ᵐ[μ] (f - h) - μ[f - h | m] := by
+    filter_upwards [hg, condExp_sub hf hh m, condExp_of_aestronglyMeasurable' hm hhm hh]
+      with ω hgω hsub hhω
+    simp only [Pi.sub_apply] at hsub ⊢
+    rw [hgω, hsub, hhω, sub_sub_sub_cancel_right]
+  calc
+    eLpNorm (f - g) p μ = eLpNorm ((f - h) - μ[f - h | m]) p μ := eLpNorm_congr_ae hae
+    _ ≤ eLpNorm (f - h) p μ + eLpNorm (μ[f - h | m]) p μ := eLpNorm_sub_le hp
+    _ ≤ eLpNorm (f - h) p μ + eLpNorm (f - h) p μ :=
+      add_le_add le_rfl (eLpNorm_condExp_le_eLpNorm (m := m) (f - h) hp)
+    _ = 2 * eLpNorm (f - h) p μ := (two_mul _).symm
 
 /-- If the pairs `(Y, Z)` and `(Y', Z)` have the same law, then for a Banach-valued observable `f`
 that is a.e. strongly measurable for the law of `Y`, the conditional expectations of `f ∘ Y` and
@@ -496,21 +525,38 @@ theorem integral_mul_sub_condExp {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : M
     ∫ ω, f ω * (g ω - μ[g | m] ω) ∂μ = 0 :=
   integral_bilin_sub_condExp (ContinuousLinearMap.mul ℝ ℝ) hm hf hg
 
+/-- Pairing with an a.e. `m`-measurable function `f` through a continuous bilinear map does not
+distinguish an integrable function `g` from its conditional expectation:
+`∫ B f μ[g | m] = ∫ B f g`. -/
+theorem integral_bilin_condExp {Ω E F G : Type*} {m mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (B : F →L[ℝ] E →L[ℝ] G) (hm : m ≤ mΩ) [SigmaFinite (μ.trim hm)] {f : Ω → F} {g : Ω → E}
+    (hf : AEStronglyMeasurable[m] f μ) (hfg : Integrable (fun ω ↦ B (f ω) (g ω)) μ)
+    (hg : Integrable g μ) :
+    ∫ ω, B (f ω) (μ[g | m] ω) ∂μ = ∫ ω, B (f ω) (g ω) ∂μ := by
+  by_cases hG : CompleteSpace G
+  swap
+  · simp [integral_of_not_completeSpace hG]
+  rw [← integral_congr_ae (condExp_bilin_of_aestronglyMeasurable_left B hf hfg hg),
+    integral_condExp hm]
+
 /-- Integrating against an a.e. `m`-measurable function `g` does not distinguish an integrable real
 function `f` from its conditional expectation: `∫ μ[f | m] • g = ∫ f • g`. -/
 theorem integral_condExp_smul {Ω E : Type*} {m mΩ : MeasurableSpace Ω} {μ : Measure Ω}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] (hm : m ≤ mΩ)
+    [NormedAddCommGroup E] [NormedSpace ℝ E] (hm : m ≤ mΩ)
     [SigmaFinite (μ.trim hm)] {f : Ω → ℝ} {g : Ω → E} (hf : Integrable f μ)
     (hg : AEStronglyMeasurable[m] g μ) (hfg : Integrable (f • g) μ) :
-    ∫ ω, μ[f | m] ω • g ω ∂μ = ∫ ω, f ω • g ω ∂μ :=
-  calc ∫ ω, μ[f | m] ω • g ω ∂μ = ∫ ω, μ[f • g | m] ω ∂μ :=
-        integral_congr_ae (condExp_smul_of_aestronglyMeasurable_right hf hfg hg).symm
-    _ = ∫ ω, f ω • g ω ∂μ := integral_condExp hm
+    ∫ ω, μ[f | m] ω • g ω ∂μ = ∫ ω, f ω • g ω ∂μ := by
+  simpa only [ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply] using
+    integral_bilin_condExp (ContinuousLinearMap.lsmul ℝ ℝ).flip hm hg
+      (by simpa only [ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply,
+        Pi.smul_def'] using hfg) hf
 
 /-- Integrating against an a.e. `m`-measurable function `g` does not distinguish a class
 `f ∈ L¹(μ)` from its conditional expectation `condExpL1CLM ℝ hm μ f`. -/
 theorem integral_condExpL1CLM_smul {Ω E : Type*} {m mΩ : MeasurableSpace Ω} {μ : Measure Ω}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] (hm : m ≤ mΩ)
+    [NormedAddCommGroup E] [NormedSpace ℝ E] (hm : m ≤ mΩ)
     [SigmaFinite (μ.trim hm)] (f : Ω →₁[μ] ℝ) {g : Ω → E} (hg : AEStronglyMeasurable[m] g μ)
     (hfg : Integrable (⇑f • g) μ) :
     ∫ ω, condExpL1CLM ℝ hm μ f ω • g ω ∂μ = ∫ ω, f ω • g ω ∂μ := by
@@ -519,6 +565,15 @@ theorem integral_condExpL1CLM_smul {Ω E : Type*} {m mΩ : MeasurableSpace Ω} {
   refine integral_congr_ae ?_
   filter_upwards [condExp_ae_eq_condExpL1CLM hm hf] with ω hω
   rw [hω, Integrable.toL1_coeFn]
+
+/-- The `L¹` norm of the conditional expectation increases with the σ-algebra:
+`∫ ‖μ[f | m₁]‖ ≤ ∫ ‖μ[f | m₂]‖` for `m₁ ≤ m₂`. -/
+theorem integral_norm_condExp_mono {Ω E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {m₁ m₂ mΩ : MeasurableSpace Ω} {μ : Measure Ω} (hm₁₂ : m₁ ≤ m₂)
+    (hm₂ : m₂ ≤ mΩ) [SigmaFinite (μ.trim hm₂)] (f : Ω → E) :
+    ∫ ω, ‖μ[f | m₁] ω‖ ∂μ ≤ ∫ ω, ‖μ[f | m₂] ω‖ ∂μ := by
+  rw [← integral_congr_ae ((condExp_condExp_of_le hm₁₂ hm₂).mono fun ω hω ↦ congrArg norm hω)]
+  exact integral_norm_condExp_le _
 
 /-- **Comparison through finitely many conditionally centred differences.** Let `h i` be
 integrable with `μ[h i | m] = 0`, and let `G i` be almost everywhere `m`-measurable with

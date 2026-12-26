@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.GroupTheory.Abelianization.Defs
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Triangle.Group
 public import TauCeti.NumberTheory.Modular.Amalgam
 import Mathlib.Data.ZMod.Basic
@@ -56,6 +57,8 @@ has class `1`, a product of `n` conjugates of `T` equal to `1` forces `12 ∣ n`
 * `TauCeti.ModularGroup.sl2zAbelianization_pow_twelve_eq_one`, `apply_pow_twelve_eq_one`: every
   element of the abelianization of `SL(2, ℤ)`, and so every value of a homomorphism from
   `SL(2, ℤ)` to a commutative group, has order dividing `12`.
+* `TauCeti.ModularGroup.det_apply_pow_twelve_eq_one`: the determinants of a matrix representation
+  of `SL(2, ℤ)` have order dividing `12`.
 * `TauCeti.ModularGroup.sl2zAbelianizationMulEquiv_of_of_isConj`,
   `sl2zAbelianizationMulEquiv_of_prod`: every conjugate of `T` goes to `1`, so a product of `n`
   conjugates of `T` goes to `n`.
@@ -323,6 +326,14 @@ theorem apply_pow_twelve_eq_one {G : Type*} [CommGroup G] (f : SL(2, ℤ) →* G
     f g ^ 12 = 1 := by
   rw [← Group.Abelianization.lift_apply_of f, ← map_pow, sl2zAbelianization_pow_twelve_eq_one,
     map_one]
+
+/-- For a matrix representation `ρ` of `SL(2, ℤ)`, every determinant `det ρ(g)` has order
+dividing `12`, since `det ∘ ρ` is a homomorphism to a commutative group. -/
+theorem det_apply_pow_twelve_eq_one {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    (ρ : SL(2, ℤ) →* GL n R) (g : SL(2, ℤ)) : (ρ g : Matrix n n R).det ^ 12 = 1 := by
+  have h := congrArg Units.val
+    (apply_pow_twelve_eq_one (Matrix.GeneralLinearGroup.det.comp ρ) g)
+  simpa [Matrix.GeneralLinearGroup.val_det_apply] using h
 
 /-- Under the abelianization of `SL(2, ℤ)`, every conjugate of `T` goes to `1`. -/
 theorem sl2zAbelianizationMulEquiv_of_of_isConj {g : SL(2, ℤ)} (hg : IsConj T g) :

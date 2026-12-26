@@ -27,10 +27,8 @@ the composition maps `κ : L(x, z) × Ū(z) → Ū(x)`
 (`TauCeti.IsAdaptedPseudoGradient.morseLatourCellComp`). Representing cell chain systems of the
 Latour cells (`IsMorseSmale.exists_cellChainSystem_isRepresenting_of_subsingleton_units`) ask for
 `∂Ū(x)` to be a topological manifold of dimension `ind x - 1` and to be collared in `Ū(x)`. This
-file supplies the charts in index at most two, as
-`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Interior` and
-`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Corner` do for the trajectory spaces in index
-difference at most three.
+file supplies the charts in index at most two. For the trajectory spaces the charts of the boundary
+are in `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Corner.Chart`, in every index difference.
 
 **The once-broken half-trajectories.** In every index, the part of the boundary made of the
 half-trajectories broken exactly once
@@ -396,7 +394,7 @@ private theorem exists_arc_right [Countable ι] {x z : criticalPoints 𝓘(ℝ, 
     (mem_criticalPoints_iff_mfderiv_eq_zero.1 z.property) hz (c := c)
   -- Concatenation before the isolated `t` is open on the unbroken trajectories.
   obtain ⟨β, hβc, hβ0, hβi, hβ₁, hβo, O, hO, hvO, hβO⟩ := exists_arc_of_isCollared
-    (h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc (hdense x z) hxz) hv
+    (h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense x z) hv
     (Φ := fun u ↦ ⟨hX.morseLatourCellComp hc x z (u, t),
       hX.morseLatourCellComp_mem_morseLatourCellBoundary hc (hdense x z) _⟩)
     (((map_continuous _).comp (continuous_id.prodMk continuous_const)).subtype_mk _)

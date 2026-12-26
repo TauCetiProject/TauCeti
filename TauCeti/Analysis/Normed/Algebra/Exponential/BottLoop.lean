@@ -29,7 +29,8 @@ The exponential boundary of the cone extension is compared with the Bott map thr
 `H(r, s) = exp(2πi[s e + (1 − r)(1 − s) p]) exp(2πi r (1 − s) p)` for idempotents `e` and `p`
 (`TauCeti.bottHomotopy`), which is jointly continuous in `(r, s)`. Its four edges are
 `exp(2πi(s e + (1 − s) p))` at `r = 0`, `f_e(s) f_p(s)⁻¹` at `r = 1`, and `1` at `s = 0` and
-`s = 1`, and none of these identities assumes that `e` and `p` commute.
+`s = 1`, and none of these identities assumes that `e` and `p` commute. In a complete
+algebra its values are invertible (`TauCeti.isUnit_bottHomotopy`).
 
 ## References
 
@@ -163,5 +164,12 @@ theorem bottHomotopy_zero_right {e p : 𝔸} (hp : IsIdempotentElem p) (r : ℝ)
 theorem bottHomotopy_one_right {e : 𝔸} (he : IsIdempotentElem e) (p : 𝔸) (r : ℝ) :
     bottHomotopy e p r 1 = 1 := by
   simp [bottHomotopy_def, he.exp_two_pi_I_smul]
+
+/-- Every value of the homotopy is invertible. -/
+theorem isUnit_bottHomotopy [CompleteSpace 𝔸] (e p : 𝔸) (r s : ℝ) :
+    IsUnit (bottHomotopy e p r s) := by
+  let +nondep : NormedAlgebra ℚ 𝔸 := .restrictScalars ℚ ℂ 𝔸
+  rw [bottHomotopy_def]
+  exact (isUnit_exp _).mul (isUnit_exp _)
 
 end TauCeti

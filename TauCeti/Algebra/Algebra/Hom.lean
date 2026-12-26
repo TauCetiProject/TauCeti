@@ -43,7 +43,8 @@ several do.
 ## Powers equal to a scalar
 
 A power `α ^ n` of an element of an algebra into which the base ring embeds equals the image of a
-scalar `a ≠ 1` only when `n ≠ 0`.
+scalar `a ≠ 1` only when `n ≠ 0`. In particular `α ^ (e * n) = u * ϖ ^ e` with `ϖ` not a unit and
+`e ≠ 0` forces `n ≠ 0`.
 
 ## Main results
 
@@ -399,6 +400,15 @@ theorem Algebra.ne_zero_of_pow_eq_algebraMap_of_injective
     (hα : α ^ n = algebraMap R S a) : n ≠ 0 := by
   rintro rfl
   exact ha (hinj (by rw [map_one]; simpa using hα.symm))
+
+/-- If `R` embeds into `S`, `ϖ` is not a unit and `e ≠ 0`, then `α ^ (e * n)` can equal the image
+of `u * ϖ ^ e` only for `n ≠ 0`, since `u * ϖ ^ e` is not a unit. -/
+theorem Algebra.ne_zero_of_pow_mul_eq_algebraMap_mul_pow_of_injective
+    (hinj : Function.Injective (algebraMap R S))
+    {u ϖ : R} (hϖ : ¬IsUnit ϖ) {e n : ℕ} (he : e ≠ 0) {α : S}
+    (hα : α ^ (e * n) = algebraMap R S (u * ϖ ^ e)) : n ≠ 0 :=
+  right_ne_zero_of_mul (Algebra.ne_zero_of_pow_eq_algebraMap_of_injective hinj
+    (fun h ↦ hϖ ((isUnit_pow_iff he).mp (isUnit_of_mul_isUnit_right (h ▸ isUnit_one)))) hα)
 
 end PowEqAlgebraMap
 

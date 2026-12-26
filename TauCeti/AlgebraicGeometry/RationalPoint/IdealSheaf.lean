@@ -144,6 +144,19 @@ lemma kerSheafIsoNegPoint_hom_ι :
   SchemeWeilDivisor.sheafLift_ι _ _ _
 
 include hx hX in
+omit [IsLocallyNoetherian X] in
+/-- The ideal line-bundle class of a closed field-valued point is the class of its negative
+point divisor. This identifies the ideal-sheaf and Weil-divisor presentations in the Picard
+group. -/
+theorem toLineBundleClass_neg_ofPoint_eq_mk [IsNoetherian X]
+    (hI : s.ker.IsEffectiveCartier) :
+    SchemeWeilDivisor.toLineBundleClass hX (-WeilDivisor.ofPoint x) =
+      LineBundleClass.mk hI.toInvertibleSheaf := by
+  apply (SchemeWeilDivisor.toLineBundleClass_eq_mk_iff hX).mpr
+  exact ⟨eqToIso (SchemeWeilDivisor.toInvertibleSheaf_obj hX _) ≪≫
+    (kerSheafIsoNegPoint s hx hX).symm ≪≫ eqToIso hI.toInvertibleSheaf_obj.symm⟩
+
+include hx hX in
 /-- The ideal line bundle of a rational point on a proper regular integral curve has
 Euler-characteristic degree `-1`. -/
 theorem eulerDegree_ker [X.Over (Spec (.of k))] [IsProper (X ↘ Spec (.of k))]
