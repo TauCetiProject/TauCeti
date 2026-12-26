@@ -65,8 +65,9 @@ nonzero coefficients, zeroth homology of a nonempty space does not vanish
 With coefficients in a ring the class of a point spans zeroth homology
 (`TauCeti.singularHomology₀_eq_smul_singularHomology₀Section`). Since its augmentation is an
 isomorphism, every map out of a path-connected space is injective on zeroth homology
-(`TauCeti.mono_singularHomologyMap_zero_of_pathConnectedSpace`), and with coefficients in a
-ring with the strong rank condition that homology has rank one
+(`TauCeti.mono_singularHomologyMap_zero_of_pathConnectedSpace`), a map between path-connected spaces
+is an isomorphism there (`TauCeti.isIso_singularHomologyMap_zero_of_pathConnectedSpace`), and with
+coefficients in a ring with the strong rank condition that homology has rank one
 (`TauCeti.finrank_singularHomology₀_eq_one`).
 With coefficients in a ring with the strong rank condition, such as a field, the rank of reduced
 zeroth homology is therefore the number of path components other than that of the point
@@ -157,6 +158,13 @@ theorem singularHomology₀Section_apply_ne_zero (k : Type v) [Ring k]
   have hh := congrArg (X.singularHomology₀ε U) h
   rw [singularHomology₀Section_singularHomology₀ε_apply, map_zero] at hh
   exact hr hh
+
+/-- **A map between path-connected spaces induces an isomorphism on zeroth homology**, since both
+augmentations are isomorphisms. -/
+theorem isIso_singularHomologyMap_zero_of_pathConnectedSpace {X Y : TopCat.{w}}
+    [PathConnectedSpace X] [PathConnectedSpace Y] (f : X ⟶ Y) :
+    IsIso (((singularHomologyFunctor C 0).obj R).map f) :=
+  IsIso.of_isIso_fac_right (singularHomologyMap_singularHomology₀ε R f)
 
 /-- On a path-connected space the class of any point is also a left inverse to the augmentation,
 so it is the inverse of the augmentation isomorphism. -/

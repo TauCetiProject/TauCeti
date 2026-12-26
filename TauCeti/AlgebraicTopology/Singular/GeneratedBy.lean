@@ -34,7 +34,10 @@ topology of the refinement, does not change relative singular homology
 `TopPair.singularHomologyGeneratedByIso`), because relative homology only depends on the singular
 simplices of the ambient space and on which of them lie in the subspace. On a map of pairs from a
 generated space, the inverse isomorphism is the lift of the map to the refinement
-(`TopPair.singularHomologyMap_comp_singularHomologyGeneratedByIso_inv`).
+(`TopPair.singularHomologyMap_comp_singularHomologyGeneratedByIso_inv`). The products of such a pair
+with a space `Z` compare in the same way, so the homology of `Z × k(X)` maps onto that of
+`Z × (k(X), B)` when this holds for `X`
+(`TopPair.epi_singularHomologyπ_prodLeft_generatedBy`).
 
 When a common family `G` generates both standard simplices and finite cubes (for instance,
 `CompHaus`), this singular comparison and the normalized cubical comparison in
@@ -56,7 +59,7 @@ noncomputable section
 
 universe t u v w w'
 
-open CategoryTheory Convexity Topology TopCat
+open CategoryTheory Convexity MonoidalCategory Topology TopCat
 open scoped Simplicial
 
 namespace TauCeti.TopCat
@@ -403,6 +406,34 @@ theorem isIso_singularHomologyMap_ofSubsetMap_generatedByCounit {X : TopCat.{u}}
     exact TauCeti.TopCat.bijective_toSSet_map_generatedByCounit_app G X n
   · rw [ofSubsetMap_fst, range_ofSubset_map, range_ofSubset_map]
     rfl
+
+/-- For a subset `B` of `X` and a space `Z`, if the homology of `Z × X` maps onto that of
+`Z × (X, B)`, then the homology of `Z × k(X)` maps onto that of `Z × (k(X), B)`, where `k(X)` is the
+refinement of `X` by a family generating every standard simplex. -/
+theorem epi_singularHomologyπ_prodLeft_generatedBy {X : TopCat.{u}} (B : Set X) (Z : TopCat.{u})
+    {n : ℕ} (h : Epi (((ofSubset B).prodLeft Z).singularHomologyπ R n)) :
+    Epi (((ofSubset (X := TopCat.of (WithGeneratedByTopology G X))
+      (WithGeneratedByTopology.counit G X ⁻¹' B)).prodLeft Z).singularHomologyπ R n) := by
+  let c := ofSubsetMap (TopCat.ofHom (WithGeneratedByTopology.counit G X))
+    (Set.mapsTo_preimage (WithGeneratedByTopology.counit G X) B)
+  have hc : Hom.fst (prodLeftMap c (𝟙 Z)) =
+      Z ◁ (GeneratedByTopCat.adjCounit (X := G)).app X := by
+    rw [prodLeftMap_fst, ofSubsetMap_fst, id_tensorHom]
+    -- the source of the counit at `X` is by definition the space `WithGeneratedByTopology G X`
+    exact congrArg (Z ◁ ·) (TopCat.hom_ext (GeneratedByTopCat.adjCounit_app_hom G X).symm)
+  -- the products with `Z` have the same singular simplices
+  refine epi_singularHomologyπ_of_isIso_toSSet R (prodLeftMap c (𝟙 Z)) ?_ (fun x hx ↦ ?_) h
+  · have : IsIso (toSSet.map (Z ◁ (GeneratedByTopCat.adjCounit (X := G)).app X)) := by
+      rw [Functor.Monoidal.map_whiskerLeft]
+      infer_instance
+    -- by definition, the ambient spaces of the two pairs are the source and target of this map
+    exact hc ▸ this
+  · have hx' := (mem_range_prodLeft_map (P := ofSubset B)).1 hx
+    rw [range_ofSubset_map, prodLeftMap_fst, ofSubsetMap_fst] at hx'
+    refine (mem_range_prodLeft_map (x := x)).2 ?_
+    rw [range_ofSubset_map]
+    -- the second component of the image of `x` is by definition the counit applied to that of `x`
+    exact hx'
 
 /-- **The relative homology of a refinement**: the isomorphism `Hₙ(k(X), B; R) ≅ Hₙ(X, B; R)`
 induced by the identity `(k(X), B) ⟶ (X, B)` from the refinement of `X` by a family generating every

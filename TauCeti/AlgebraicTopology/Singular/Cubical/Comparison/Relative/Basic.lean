@@ -78,7 +78,9 @@ relative homotopy invariance of cubical homology is transported from the simplic
 * `TopPair.cubicalChainComplexMap_eq_zero_of_fac`: a map of pairs whose ambient map factors
   through the target subspace induces the zero map on relative cubical chains.
 * `TopPair.homologyMap_cubicalChainComplexMap_eq`: on relative cubical homology, a map of pairs
-  induces its relative singular homology map, conjugated by the comparison isomorphisms.
+  induces its relative singular homology map, conjugated by the comparison isomorphisms. So it
+  induces an isomorphism on one exactly when it does on the other
+  (`TopPair.isIso_homologyMap_cubicalChainComplexMap_iff`).
 * `TopPair.singularHomologyπ_singularCubicalHomologyIso_inv_eq_zero_iff`: the singular class of a
   cubical cycle of `X` vanishes in `Hₙ(X, S)` exactly when the cycle is a boundary modulo the
   chains supported in `S`.
@@ -1271,6 +1273,13 @@ theorem homologyMap_cubicalChainComplexMap_eq {P P' : TopPair.{u}} (f : P ⟶ P'
       (singularCubicalHomologyIso k P n).inv ≫ P.singularHomologyMap f (ModuleCat.of k k) n ≫
         (singularCubicalHomologyIso k P' n).hom := by
   rw [Iso.eq_inv_comp, singularCubicalHomologyIso_hom_naturality]
+
+/-- A map of pairs induces an isomorphism on relative cubical homology exactly when it induces one
+on relative singular homology. -/
+theorem isIso_homologyMap_cubicalChainComplexMap_iff {P P' : TopPair.{u}} (f : P ⟶ P') (n : ℕ) :
+    IsIso (HomologicalComplex.homologyMap (cubicalChainComplexMap k f) n) ↔
+      IsIso (P.singularHomologyMap f (ModuleCat.of k k) n) := by
+  rw [homologyMap_cubicalChainComplexMap_eq, isIso_comp_left_iff, isIso_comp_right_iff]
 
 /-- The inverse comparison isomorphisms of absolute and relative homology commute with the maps
 from absolute to relative homology: an absolute cubical class, read in relative cubical homology

@@ -179,9 +179,9 @@ theorem isIso_homologyKunneth_iff_of_homotopyEquiv (eK : HomotopyEquiv K K')
       (fun q ↦ homologyMap eL.hom q)) :=
     (GradedObject.Monoidal.tensorIso (GradedObject.isoMk _ _ fun p ↦ eK.toHomologyIso p)
       (GradedObject.isoMk _ _ fun q ↦ eL.toHomologyIso q)).isIso_hom
-  have : IsIso (homologyMap (tensorHom eK.hom eL.hom) n) := by
-    rw [tensorHom, ← HomotopyEquiv.mapBifunctor_hom (F := curriedTensor C) (c := c) eK eL]
-    exact ((HomotopyEquiv.mapBifunctor (curriedTensor C) c eK eL).toHomologyIso n).isIso_hom
+  have : IsIso (homologyMap (tensorHom eK.hom eL.hom) n) :=
+    (quasiIsoAt_iff_isIso_homologyMap _ _).1
+      (eK.quasiIsoAt_mapBifunctorMap (curriedTensor C) c eL n)
   rw [← isIso_comp_right_iff (homologyKunneth K L n) (homologyMap (tensorHom eK.hom eL.hom) n),
     ← e, isIso_comp_left_iff]
 

@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Corner
 import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ChainSystem.Coefficients
 import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Relative.TotallyDisconnected
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical.Coefficients
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical.Prod
 
 /-!
 # Fundamental classes of the Latour cells and representing cell chain systems
@@ -270,9 +271,7 @@ private theorem mapsTo_codRestrict_morseLatourCellComp (x y : criticalPoints �
   obtain rfl : p = (r.1.val, r.2.val) :=
     (hX.injective_morseLatourCellComp hc x y)
       ((ContinuousMap.coe_codRestrict_apply _ _ _ _).symm.trans hr.symm)
-  rcases hp with hp | hp <;> rw [TopPair.range_ofSubset_map] at hp
-  · exact hp (mem_range_self r.1)
-  · exact hp (mem_range_self r.2)
+  exact TopPair.mapsTo_prodSubspace_compl_range_prodMap hp ⟨r, rfl⟩
 
 omit hdense in
 /-- **The fundamental class of a Latour cell**, relative to any subset `B` equal to the boundary
