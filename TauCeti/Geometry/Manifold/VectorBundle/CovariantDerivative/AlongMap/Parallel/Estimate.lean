@@ -9,7 +9,7 @@ public import Mathlib.Geometry.Manifold.Riemannian.PathELength
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Parallel.Basic
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.ContDiff
-import TauCeti.Analysis.Normed.Group.ENorm
+import TauCeti.Analysis.SpecialFunctions.Pow.ENorm
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 import TauCeti.Geometry.Manifold.Riemannian.ShortCurve
@@ -112,7 +112,7 @@ private theorem norm_sectionCoord_sub_le {p : M} {N : Set M} {γ : ℝ → M} {W
     have hd := (hW.hasDerivAt_sectionCoord hs1 (hNb hsN) hsT).deriv
     rw [hφ] at hd
     rw [hd]
-    refine eNorm_le_coe_mul_eNorm ?_
+    refine (enorm_le_coe_mul_enorm_iff _ _ _).2 ?_
     simp only [D, coe_nnNorm, norm_neg, NNReal.coe_mul]
     calc _ ≤ CΓ.toNNReal * ‖w τ‖ * (CT * ‖mfderiv 𝓘(ℝ, ℝ) I γ s (1 : ℝ)‖) := by
           refine (ContinuousLinearMap.le_opNorm _ _).trans (mul_le_mul
@@ -201,7 +201,7 @@ theorem exists_forall_isParallelAlong_norm_sectionCoord_sub_le [FiniteDimensiona
   · have h := enorm_extChartAt_sub_le_mul_pathELength p zero_le_one hW.contMDiffOn_curve
       (fun t ht ↦ hNp (hγN t ht)) (C := CT) fun t ht ↦ by
         rw [← TangentBundle.continuousLinearMapAt_trivializationAt (hNp (hγN t ht))]
-        exact eNorm_le_coe_mul_eNorm (E := E) (hCT _ (hγN t ht) _)
+        exact (enorm_le_coe_mul_enorm_iff (E := E) _ _ _).2 (hCT _ (hγN t ht) _)
     have h' := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top hfin) h
     rw [ENNReal.toReal_mul, ENNReal.coe_toReal, toReal_eNorm, ← dist_eq_norm] at h'
     refine h'.trans (mul_le_mul_of_nonneg_right ?_ ENNReal.toReal_nonneg)

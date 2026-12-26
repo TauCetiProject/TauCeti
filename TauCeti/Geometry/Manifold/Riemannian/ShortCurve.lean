@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
-import TauCeti.Analysis.Normed.Group.ENorm
+import TauCeti.Analysis.SpecialFunctions.Pow.ENorm
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 
@@ -97,7 +97,7 @@ private theorem pathELength_symm_comp_lineMap_le {p : M} {y z : E} {C : ℝ≥0}
           (Icc_mem_nhds ht.1 ht.2)).symmL_fderiv_extChartAt_comp_apply (by simpa using hs) (1 : ℝ),
         fderiv_apply_one_eq_deriv, hline.deriv, e.symmL_apply hb]
     rw [hvel, edist_comm, eDist_eq_eNorm_sub]
-    exact eNorm_le_coe_mul_eNorm (hC t ht' _)
+    exact (enorm_le_coe_mul_enorm_iff _ _ _).2 (hC t ht' _)
   rw [pathELength_eq_lintegral_mfderiv_Ioo]
   refine (setLIntegral_mono' measurableSet_Ioo hspeed).trans ?_
   simp

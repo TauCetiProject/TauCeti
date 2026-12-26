@@ -15,9 +15,8 @@ import Mathlib.Topology.Instances.ENNReal.Lemmas
 
 In a seminormed additive commutative group the extended norm satisfies `‖u‖ₑ ≤ ‖v‖ₑ + ‖u - v‖ₑ`
 (`TauCeti.eNorm_le_eNorm_add_eNorm_sub'`), the extended-norm form of Mathlib's
-`norm_le_norm_add_norm_sub'`. A bound `‖x‖ ≤ C * ‖y‖` between real norms passes to the extended
-norms (`TauCeti.eNorm_le_coe_mul_eNorm`). For families `u v : ι → E` the suprema of the extended
-norms satisfy the same triangle inequalities (`TauCeti.iSup_eNorm_sub_le`,
+`norm_le_norm_add_norm_sub'`. For families `u v : ι → E` the suprema of the extended norms satisfy
+the same triangle inequalities (`TauCeti.iSup_eNorm_sub_le`,
 `TauCeti.iSup_eNorm_le_iSup_eNorm_add_iSup_eNorm_sub` and its primed form). Hence the suprema of the
 extended norms of `u i` tend to that of `v` when the suprema of the extended norms of `u i - v` tend
 to zero (`TauCeti.tendsto_iSup_eNorm_of_tendsto_iSup_eNorm_sub`). The extended norm of a limit is at
@@ -33,7 +32,7 @@ oscillation `⨆ j ≥ b, ‖g j - g b‖ₑ` after time `b` tends to zero as `b
 public section
 
 open Filter Topology
-open scoped ENNReal NNReal
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -42,14 +41,6 @@ variable {E ι : Type*} [SeminormedAddCommGroup E]
 /-- The extended norm of `u` is at most that of `v` plus that of `u - v`. -/
 theorem eNorm_le_eNorm_add_eNorm_sub' (u v : E) : ‖u‖ₑ ≤ ‖v‖ₑ + ‖u - v‖ₑ := by
   simpa using eNorm_add_le v (u - v)
-
-/-- A bound of a norm by a multiple of another, possibly in a different group, holds for the
-extended norms as well. -/
-theorem eNorm_le_coe_mul_eNorm {F : Type*} [SeminormedAddCommGroup F] {C : ℝ≥0} {x : E} {y : F}
-    (h : ‖x‖ ≤ C * ‖y‖) : ‖x‖ₑ ≤ C * ‖y‖ₑ := by
-  rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm, ← ENNReal.coe_mul, ENNReal.coe_le_coe,
-    ← NNReal.coe_le_coe, NNReal.coe_mul, coe_nnNorm, coe_nnNorm]
-  exact h
 
 /-- The supremum of the extended norms of `u - v` is at most the sum of the suprema of the extended
 norms of `u` and of `v`. -/
