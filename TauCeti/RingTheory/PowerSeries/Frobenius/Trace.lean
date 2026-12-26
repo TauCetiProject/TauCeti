@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.PowerSeries.Frobenius.Basis
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.RingTheory.PowerSeries.Dvd
 import TauCeti.RingTheory.PowerSeries.Substitution
+import TauCeti.RingTheory.Trace.PowersBasis
 
 /-!
 # Multiplication and trace in Frobenius coordinates
@@ -91,16 +92,17 @@ theorem leftMulMatrix_frobeniusBasis_apply (f : R⟦X⟧) (i j : Fin p) :
 @[simp]
 theorem leftMulMatrix_frobeniusBasis_apply_same (f : R⟦X⟧) (i : Fin p) :
     @Algebra.leftMulMatrix _ _ _ _ (frobeniusAlgebra R p) _ _ _ (frobeniusBasis R p hp)
-        f i i = coords f 0 := by
-  rw [leftMulMatrix_frobeniusBasis_apply]
-  simp [Nat.div_eq_of_lt i.isLt]
+        f i i = coords f 0 :=
+  letI := frobeniusAlgebra R p
+  (frobeniusBasis R p hp).leftMulMatrix_apply_same_of_pow_eq (frobeniusBasis_apply p hp)
+    ((frobeniusSubst_one_add_X p).symm.trans (algebraMap_frobeniusAlgebra_apply p _).symm) f i
 
 /-- The integral trace is `p` times the zeroth Frobenius coordinate. -/
 theorem trace_frobeniusAlgebra_eq_mul_repr_zero (f : R⟦X⟧) :
-    τ f = p * coords f 0 := by
-  let := frobeniusAlgebra R p
-  rw [Algebra.trace_eq_matrix_trace (frobeniusBasis R p hp)]
-  simp [Matrix.trace, nsmul_eq_mul]
+    τ f = p * coords f 0 :=
+  letI := frobeniusAlgebra R p
+  (frobeniusBasis R p hp).trace_eq_mul_repr_zero_of_pow_eq (frobeniusBasis_apply p hp)
+    ((frobeniusSubst_one_add_X p).symm.trans (algebraMap_frobeniusAlgebra_apply p _).symm) f
 
 include hp in
 /-- The trace admits a unique integral quotient by `p`. -/
