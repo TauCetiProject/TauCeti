@@ -11,6 +11,8 @@ public import TauCeti.RingTheory.Huber.Completion.Basic
 public import TauCeti.RingTheory.Huber.Normed
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.Bounded
 
+import TauCeti.RingTheory.Localization.Completion
+
 /-!
 # The ring of functions on a relative period annulus
 
@@ -55,6 +57,8 @@ uniform and its power-bounded elements form the unit ball.
 * `TauCeti.RamifiedWittVector.isPseudoUniformizer_algebraMap_self_intervalRing`,
   `TauCeti.RamifiedWittVector.isPseudoUniformizer_teichmuller_intervalRing`: `π` and `[a]` are
   pseudouniformizers.
+* `TauCeti.RamifiedWittVector.intervalRing_ringHom_ext`: continuous ring homomorphisms out of
+  `B_[r,s]` are determined by their values on bounded vectors.
 * `TauCeti.RamifiedWittVector.isPowMul_norm_intervalRing`: the norm is power-multiplicative.
 * `TauCeti.RamifiedWittVector.coe_powerBoundedSubring_intervalRing`,
   `TauCeti.RamifiedWittVector.isUniform_intervalRing`: the power-bounded subring is the unit ball,
@@ -159,6 +163,13 @@ theorem norm_algebraMap_self_mul (x : L) : ‖algebraMap O L π * x‖ = c * ‖
   exact RingSeminorm.localization_algebraMap_mul _ _
     (boundedSeminormIcc_algebraMap_self_mul _ _ hπ hpow hc.1 hc.2.le hr hs) x
 
+/-- Multiplication by `πⁿ` multiplies the norm by `cⁿ`. -/
+@[simp]
+theorem norm_algebraMap_self_pow_mul (n : ℕ) (x : L) :
+    ‖algebraMap O L π ^ n * x‖ = c ^ n * ‖x‖ :=
+  RingSeminorm.map_pow_mul_of_forall_map_mul_eq (p := normRingSeminorm L)
+    (norm_algebraMap_self_mul hpow hπ hc hr hs) n x
+
 instance : IsUltrametricDist L :=
   IsUltrametricDist.isUltrametricDist_of_isNonarchimedean_norm
     (RingSeminorm.isNonarchimedean_localization _ _
@@ -231,6 +242,21 @@ theorem norm_algebraMap_self_mul_intervalRing (x : B) : ‖algebraMap O B π * x
   | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
   | ih x => rw [Completion.algebraMap_def, ← Completion.coe_mul, Completion.norm_coe,
       Completion.norm_coe, IntervalLocalization.norm_algebraMap_self_mul]
+
+/-- Multiplication by `πⁿ` multiplies the norm of `B_[r,s]` by `cⁿ`. -/
+@[simp]
+theorem norm_algebraMap_self_pow_mul_intervalRing (n : ℕ) (x : B) :
+    ‖algebraMap O B π ^ n * x‖ = c ^ n * ‖x‖ :=
+  RingSeminorm.map_pow_mul_of_forall_map_mul_eq (p := normRingSeminorm B)
+    (norm_algebraMap_self_mul_intervalRing hpow hπ hc hr hs) n x
+
+/-- Continuous ring homomorphisms out of `B_[r,s]` are determined by their values on bounded
+vectors. -/
+theorem intervalRing_ringHom_ext {S : Type*} [Semiring S] [TopologicalSpace S] [T2Space S]
+    {g h : B →+* S} (hg : Continuous g) (hh : Continuous h)
+    (H : ∀ x, g (algebraMap Wᵇ B x) = h (algebraMap Wᵇ B x)) : g = h :=
+  completion_localization_ringHom_ext_of_continuous (.powers (algebraMap O Wᵇ π)) hg hh <|
+    RingHom.ext fun x ↦ by simpa [Completion.algebraMap_def] using H x
 
 /-- **`π` is a pseudouniformizer of `B_[r,s]`.** -/
 theorem isPseudoUniformizer_algebraMap_self_intervalRing :

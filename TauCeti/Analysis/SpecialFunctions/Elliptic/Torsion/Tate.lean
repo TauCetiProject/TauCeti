@@ -10,7 +10,6 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.TateUniformization
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.WeilPairing
 import TauCeti.Algebra.Group.Coprime
 import TauCeti.Algebra.Module.Torsion.Basic
-import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.WeilPairing
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.VariableChange
 
 /-!
@@ -138,13 +137,9 @@ theorem weilPairing_complexTateTorsionFrame (x y : Fin 2 → ZMod N) :
       ((τ.periodPair.torsionEquivCoordinates N).symm x)
       ((τ.periodPair.torsionEquivCoordinates N).symm y) := by
   let _ := isElliptic_complexTateCurve q.ne_zero (hq ▸ τ.norm_exp_two_pi_I_lt_one)
-  let φ := variableChangeIsogeny complexTateVariableChange
-    (τ.complexTateVariableChange_smul_weierstrassCurve hq)
-  have h (u : Fin 2 → ZMod N) : (Hom.ofIsogeny φ).pointMap
-      ((τ.periodPair.torsionEquivCoordinates N).symm u) = τ.complexTateTorsionFrame hq N u := by
-    rw [VariableChange.pointMap_ofIsogeny_variableChangeIsogeny, coe_complexTateTorsionFrame]
-  simpa only [φ, degree_variableChangeIsogeny, one_smul] using
-    φ.weilPairing_eq_degree_nsmul_weilPairing N (NeZero.ne _) (h x) (h y)
+  exact VariableChange.weilPairing_eq_of_smul_eq complexTateVariableChange
+    (τ.complexTateVariableChange_smul_weierstrassCurve hq) N (NeZero.ne _)
+    (τ.coe_complexTateTorsionFrame hq N x).symm (τ.coe_complexTateTorsionFrame hq N y).symm
 
 /-- **The Weil pairing of `(q^(1/N), ζ_N)` on the complex Tate curve is `ζ_N`.** -/
 @[simp]
@@ -173,10 +168,7 @@ theorem weilPairing_complexTateTorsionFrame_intCast (a b c d : ℤ) :
       (τ.complexTateTorsionFrame hq N ![a, b])
       (τ.complexTateTorsionFrame hq N ![c, d])).toMul : ℂˣ) : ℂ) =
       cexp (2 * π * I / N) ^ (a * d - b * c) := by
-  rw [weilPairing_complexTateTorsionFrame, weilPairing_periodPair, ← exp_intCast_mul]
-  push_cast
-  apply congrArg cexp
-  ring
+  rw [weilPairing_complexTateTorsionFrame, weilPairing_periodPair_eq_zpow]
 
 variable {N} in
 /-- Let `N = m * k` be positive. In `ℂˣ`, the Weil pairing of two integer rows in the

@@ -29,8 +29,10 @@ energy `h_ν(T) + ∫ φ dν` is affine on the invariant probabilities and bound
 the equilibrium states form a convex set (`TauCeti.convex_setOf_isEquilibriumState`), as a subset
 of `Measure X` over `ℝ≥0∞`. Suppose from now on that the topological entropy is finite. Then the
 equilibrium states are a face of the invariant probabilities
-(`TauCeti.isExtreme_setOf_isEquilibriumState`), and the extreme points of the set of equilibrium
-states are its ergodic members (`TauCeti.mem_extremePoints_setOf_isEquilibriumState_iff`).
+(`TauCeti.isExtreme_setOf_isEquilibriumState`): the normalization of an invariant summand of an
+equilibrium state is an equilibrium state (`TauCeti.IsEquilibriumState.of_eq_add`). The extreme
+points of the set of equilibrium states are its ergodic members
+(`TauCeti.mem_extremePoints_setOf_isEquilibriumState_iff`).
 
 An average of invariant probabilities over a probability kernel is an equilibrium state exactly when
 almost every one of them is (`TauCeti.isEquilibriumState_iff_ae_of_comp_eq`). In particular a
@@ -143,6 +145,55 @@ theorem isExtreme_setOf_isEquilibriumState (hT : Continuous T) (φ : C(X, ℝ))
     (ENNReal.toReal_add_toReal_eq_one hab)
   simp only [add_mul, one_mul] at hp
   linarith
+
+/-- **Normalized invariant summands of equilibrium states.** When the topological entropy is
+finite, let an equilibrium state `ν` be the sum `ν₁ + ν₂` of an invariant measure `ν₁` and another
+measure. Then the probability `ρ = (ν₁ univ)⁻¹ • ν₁` is an equilibrium state, since the equilibrium
+states are a face of the invariant probabilities. -/
+theorem IsEquilibriumState.of_eq_add (hT : Continuous T) {φ : C(X, ℝ)}
+    (hfin : coverEntropy T univ < ⊤) {ν : ProbabilityMeasure X} (hν : IsEquilibriumState T φ ν)
+    {ν₁ ν₂ : Measure X} (h₁T : MeasurePreserving T ν₁ ν₁) (hdec : (ν : Measure X) = ν₁ + ν₂)
+    {ρ : ProbabilityMeasure X} (hρ : (ρ : Measure X) = (ν₁ univ)⁻¹ • ν₁) :
+    IsEquilibriumState T φ ρ := by
+  have hνT := TauCeti.mem_invariantProbabilities.1 hν.mem_invariantProbabilities
+  have : IsFiniteMeasure ν₁ :=
+    isFiniteMeasure_of_le (ν : Measure X) (hdec ▸ Measure.le_add_right le_rfl)
+  have : IsFiniteMeasure ν₂ :=
+    isFiniteMeasure_of_le (ν : Measure X) (hdec ▸ Measure.le_add_left le_rfl)
+  have h₁0 : ν₁ univ ≠ 0 := fun h0 ↦ by
+    simpa [h0] using congrArg (· univ) hρ
+  -- The second summand is invariant too, as the difference of two invariant finite measures.
+  have h₂T : MeasurePreserving T ν₂ ν₂ := by
+    refine ⟨hT.measurable, Measure.ext fun s hs ↦ ?_⟩
+    have h := congrArg (· s) hνT.map_eq
+    have h₁s := congrArg (· s) h₁T.map_eq
+    simp only [hdec, Measure.map_apply hT.measurable hs, add_apply] at h h₁s ⊢
+    rw [h₁s] at h
+    exact (ENNReal.add_right_inj (measure_ne_top ν₁ s)).1 h
+  have hρT : ρ ∈ invariantProbabilities T :=
+    TauCeti.mem_invariantProbabilities.2 (hρ ▸ h₁T.smul_measure _)
+  have hcν : ν₁ univ + ν₂ univ = 1 := by rw [← add_apply, ← hdec, measure_univ]
+  rcases eq_or_ne (ν₂ univ) 0 with h₂0 | h₂0
+  · -- No second summand: `ρ = ν`.
+    have hρν : ρ = ν := by
+      refine ProbabilityMeasure.toMeasure_injective ?_
+      rw [h₂0, add_zero] at hcν
+      rw [hρ, hcν, inv_one, one_smul, hdec, Measure.measure_univ_eq_zero.1 h₂0, add_zero]
+    exact hρν ▸ hν
+  · -- Otherwise `ν` is a proper mixture of `ρ` and the normalized second summand `ρ₂`.
+    have : NeZero ν₂ := ⟨Measure.measure_univ_ne_zero.1 h₂0⟩
+    obtain ⟨ρ₂, hρ₂⟩ : ∃ ρ₂ : ProbabilityMeasure X, (ρ₂ : Measure X) = (ν₂ univ)⁻¹ • ν₂ :=
+      ⟨⟨_, inferInstance⟩, rfl⟩
+    have hρ₂T : ρ₂ ∈ invariantProbabilities T :=
+      TauCeti.mem_invariantProbabilities.2 (hρ₂ ▸ h₂T.smul_measure _)
+    have hmix : ν₁ univ • (ρ : Measure X) + ν₂ univ • (ρ₂ : Measure X) = ν := by
+      rw [hρ, hρ₂, smul_smul, smul_smul, ENNReal.mul_inv_cancel h₁0 (measure_ne_top _ _),
+        ENNReal.mul_inv_cancel h₂0 (measure_ne_top _ _), one_smul, one_smul, hdec]
+    obtain ⟨ρ', hρ', hρ'ρ⟩ :=
+      (isExtreme_setOf_isEquilibriumState hT φ hfin).left_mem_of_mem_openSegment
+        (mem_image_of_mem _ hρT) (mem_image_of_mem _ hρ₂T) (mem_image_of_mem _ hν)
+        ⟨_, _, pos_iff_ne_zero.2 h₁0, pos_iff_ne_zero.2 h₂0, hcν, hmix⟩
+    exact ProbabilityMeasure.toMeasure_injective hρ'ρ ▸ hρ'
 
 /-- **The extreme equilibrium states are the ergodic ones** when the topological entropy is
 finite. -/

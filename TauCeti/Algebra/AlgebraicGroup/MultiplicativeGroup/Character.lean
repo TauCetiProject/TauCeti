@@ -88,6 +88,12 @@ theorem groupLikeMulEquivBialgHom_apply_T_one (χ : GroupLike R H) :
     groupLikeMulEquivBialgHom χ (T 1) = χ.val := by
   simp
 
+/-- The algebra map underlying the bialgebra map attached to a character `χ` is evaluation at the
+unit `χ`. -/
+theorem toAlgHom_groupLikeMulEquivBialgHom (χ : GroupLike R H) :
+    (groupLikeMulEquivBialgHom χ).ofConv.toAlgHom = laurentEval (GroupLike.toUnits R χ) :=
+  algHom_ext <| by simp
+
 /-- The character attached to a bialgebra map `R[T;T⁻¹] → H` is the image of the coordinate
 character `T`. -/
 @[simp]
