@@ -8,12 +8,13 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.MeasureTheory.Constructions.Pi
+import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 import Mathlib.Analysis.Convex.Measure
+import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.FieldTheory.IsRealClosed.Real
 import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.Algebra.BigOperators.Fin
-import TauCeti.Algebra.Polynomial.Degree.IsMonicOfDegree
 import TauCeti.Analysis.Convex.CoordinateSimplex
 import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.SpecialFunctions.Gamma.Dirichlet.Simplex
@@ -21,7 +22,10 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Vandermonde
 import TauCeti.FieldTheory.RealClosure.IVT
 import TauCeti.LinearAlgebra.Lagrange
 import TauCeti.LinearAlgebra.Matrix.Determinant.Cauchy
+import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.Order.Fin.Interlacing
+import TauCeti.RingTheory.Polynomial.Roots
+import TauCeti.RingTheory.Polynomial.Vieta
 
 /-!
 # The Dixon–Anderson integral
@@ -88,13 +92,7 @@ private theorem strictMono_of_mem_interlacingBox (hx : x ∈ interlacingBox a) :
 
 private theorem ne_of_mem_interlacingBox (hx : x ∈ interlacingBox a) (j : Fin (n + 1))
     (i : Fin n) : a j ≠ x i :=
-  ne_of_strictInterlacing (interlacing_toDual hx) i j
-
-private theorem prod_sub_succAbove_eq_eval_derivative_nodal (a : Fin (n + 1) → ℝ)
-    (j : Fin (n + 1)) : ∏ i, (a j - a (j.succAbove i)) =
-      (derivative (Lagrange.nodal univ a)).eval (a j) := by
-  rw [Lagrange.eval_nodal_derivative_eval_node_eq (Finset.mem_univ j), Lagrange.eval_nodal,
-    ← Fin.prod_univ_succAbove_eq_erase]
+  ne_of_apply_ne OrderDual.toDual (ne_of_strictInterlacing (interlacing_toDual hx) i j)
 
 /-- The residues are the Lagrange weights of `∏ᵢ (X - xᵢ)` at the nodes, which are positive when `x`
 interlaces the nodes. -/
@@ -139,45 +137,25 @@ private theorem injOn_residue (ha : StrictMono a) :
     · rw [(monic_prod_X_sub_C x univ).leadingCoeff, (monic_prod_X_sub_C y univ).leadingCoeff]
     · have h := hres j
       simp only [residue, Finset.prod_div_distrib] at h
-      have hD : ∏ i, (a j - a (j.succAbove i)) ≠ 0 := Finset.prod_ne_zero_iff.2 fun i _ ↦
-        sub_ne_zero.2 (ha.injective.ne (Fin.succAbove_ne j i).symm)
-      simpa [eval_prod] using (div_left_inj₀ hD).1 h
-  funext i
-  have hroot : eval (x i) (∏ l, (X - C (y l))) = 0 := by
-    rw [← hpoly, eval_prod]
-    exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp)
-  rw [eval_prod, Finset.prod_eq_zero_iff] at hroot
-  obtain ⟨l, -, hl⟩ := hroot
-  have hxl : x i = y l := by simpa [sub_eq_zero] using hl
-  have hxi := hx i trivial
-  have hyl := hy l trivial
-  rcases lt_trichotomy i l with h | rfl | h
-  · linarith [hxi.2, hyl.1, ha.monotone (Fin.succ_le_castSucc_iff.2 h)]
-  · exact hxl
-  · linarith [hxi.1, hyl.2, ha.monotone (Fin.succ_le_castSucc_iff.2 h)]
-
-/-- The products of the gaps from two consecutive nodes to the others have opposite signs. -/
-private theorem prod_sub_succAbove_mul_neg (ha : StrictMono a) (i : Fin n) :
-    (∏ l, (a i.castSucc - a (i.castSucc.succAbove l))) *
-      ∏ l, (a i.succ - a (i.succ.succAbove l)) < 0 := by
-  rw [prod_sub_succAbove_eq_eval_derivative_nodal, prod_sub_succAbove_eq_eval_derivative_nodal]
-  have h := mul_pos (Lagrange.neg_one_pow_mul_eval_derivative_nodal_pos_of_strictMono ha i.castSucc)
-    (Lagrange.neg_one_pow_mul_eval_derivative_nodal_pos_of_strictMono ha i.succ)
-  -- The two signs are `(-1) ^ (m + 1)` and `(-1) ^ m` for `m = n - (i + 1)`.
-  have hi : n + 1 - 1 - (i.castSucc : ℕ) = n + 1 - 1 - (i.succ : ℕ) + 1 := by
-    simp only [Fin.val_castSucc, Fin.val_succ]
-    omega
-  rwa [hi, pow_succ, mul_neg_one, mul_mul_mul_comm, neg_mul, ← mul_pow, neg_one_mul, neg_neg,
-    one_pow, neg_one_mul, neg_pos] at h
+      rw [← Lagrange.eval_derivative_nodal_univ_eq_prod_succAbove, div_left_inj₀
+        (Lagrange.eval_derivative_nodal_ne_zero (Finset.mem_univ j) fun _ _ hij ↦
+          ha.injective.ne hij.symm)] at h
+      simpa [eval_prod] using h
+  -- The roots agree up to a permutation, and both `x` and `y` are increasing.
+  obtain ⟨σ, hσ⟩ := exists_perm_of_prod_X_sub_C_eq_prod_X_sub_C hpoly
+  obtain rfl : y = x ∘ σ := funext hσ
+  simpa using Tuple.unique_monotone (f := x) (σ := 1)
+    (by simpa using (strictMono_of_mem_interlacingBox hx).monotone)
+    (strictMono_of_mem_interlacingBox hy).monotone
 
 /-- Every point of the open simplex is the residue vector of an interlacing point. -/
 private theorem exists_residue_eq (ha : StrictMono a) {w : Fin (n + 1) → ℝ} (hw : ∀ j, 0 < w j)
     (hsum : ∑ j, w j = 1) : ∃ x ∈ interlacingBox a, residue a x = w := by
   -- The polynomial `P` with values `wⱼ ∏_{i ≠ j} (aⱼ - aᵢ)` at the nodes is monic of degree `n` and
   -- changes sign between consecutive nodes, so it is `∏ᵢ (X - xᵢ)` for an interlacing `x`.
-  set D : Fin (n + 1) → ℝ := fun j ↦ ∏ i, (a j - a (j.succAbove i))
-  have hD (j : Fin (n + 1)) : D j ≠ 0 := Finset.prod_ne_zero_iff.2 fun i _ ↦
-    sub_ne_zero.2 (ha.injective.ne (Fin.succAbove_ne j i).symm)
+  set D : Fin (n + 1) → ℝ := fun j ↦ (derivative (Lagrange.nodal univ a)).eval (a j)
+  have hD (j : Fin (n + 1)) : D j ≠ 0 :=
+    Lagrange.eval_derivative_nodal_ne_zero (Finset.mem_univ j) fun _ _ h ↦ ha.injective.ne h.symm
   set P : ℝ[X] := Lagrange.interpolate univ a fun j ↦ w j * D j
   have hPeval (j : Fin (n + 1)) : P.eval (a j) = w j * D j :=
     Lagrange.eval_interpolate_at_node _ ha.injective.injOn (Finset.mem_univ j)
@@ -188,28 +166,28 @@ private theorem exists_residue_eq (ha : StrictMono a) {w : Fin (n + 1) → ℝ} 
     rw [Finset.card_univ, Fintype.card_fin, Nat.add_sub_cancel] at h
     rw [h, ← hsum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [← Fin.prod_univ_succAbove_eq_erase, hPeval, mul_div_assoc, div_self (hD j), mul_one]
+    rw [← Fin.prod_univ_succAbove_eq_erase, ← Lagrange.eval_derivative_nodal_univ_eq_prod_succAbove,
+      hPeval, mul_div_assoc, div_self (hD j), mul_one]
   have hroot (i : Fin n) : ∃ t ∈ Ioo (a i.castSucc) (a i.succ), P.eval t = 0 := by
     refine P.exists_root_Ioo_of_mul_neg (ha i.castSucc_lt_succ) ?_
     rw [hPeval, hPeval, mul_mul_mul_comm]
-    exact mul_neg_of_pos_of_neg (mul_pos (hw _) (hw _)) (prod_sub_succAbove_mul_neg ha i)
+    exact mul_neg_of_pos_of_neg (mul_pos (hw _) (hw _))
+      (Lagrange.eval_derivative_nodal_castSucc_mul_eval_derivative_nodal_succ_neg ha i)
   choose x hx hx0 using hroot
   refine ⟨x, fun i _ ↦ hx i, ?_⟩
   have hxinj : Function.Injective x :=
     (strictMono_of_mem_interlacingBox fun i _ ↦ hx i).injective
-  have hPQ : P = ∏ i, (X - C (x i)) := by
-    refine Polynomial.eq_of_degree_sub_lt_of_eval_index_eq univ hxinj.injOn ?_ fun i _ ↦ ?_
-    · have hP : P.IsMonicOfDegree n := (isMonicOfDegree_iff P n).2
-        ⟨natDegree_le_of_degree_le ((Lagrange.degree_interpolate_le _
-          ha.injective.injOn).trans_eq (by simp)), hPcoeff⟩
-      have hQ : (∏ i, (X - C (x i))).IsMonicOfDegree n :=
-        ⟨by simp, monic_prod_X_sub_C x univ⟩
-      simpa using hP.degree_sub_lt hQ
-    · rw [hx0, eval_prod, Finset.prod_eq_zero (Finset.mem_univ i) (by simp)]
+  have hP : P.IsMonicOfDegree n := (isMonicOfDegree_iff P n).2
+    ⟨natDegree_le_of_degree_le ((Lagrange.degree_interpolate_le _
+      ha.injective.injOn).trans_eq (by simp)), hPcoeff⟩
+  have hPQ : P = ∏ i, (X - C (x i)) :=
+    eq_prod_X_sub_C_of_monic_of_isRoot hP.monic (by simp [hP.natDegree_eq]) hxinj.injOn
+      fun i _ ↦ hx0 i
   funext j
   have h := hPeval j
   rw [hPQ, eval_prod] at h
-  rw [residue, Finset.prod_div_distrib, div_eq_iff (hD j)]
+  rw [residue, Finset.prod_div_distrib, ← Lagrange.eval_derivative_nodal_univ_eq_prod_succAbove,
+    div_eq_iff (hD j)]
   simpa using h
 
 /-- The Jacobian matrix of the residues. -/
@@ -260,55 +238,6 @@ private theorem abs_det_residueJacobian (hx : x ∈ interlacingBox a) :
   simp only [← sub_eq_add_neg] at hne'
   field_simp
 
-/-- The product of the powered gaps from each node to the others, regrouped by pairs of nodes. -/
-private theorem prod_prod_succAbove_rpow (ha : Function.Injective a) (t : Fin (n + 1) → ℝ) :
-    ∏ j, (∏ l, |a j - a (j.succAbove l)|) ^ t j =
-      ∏ i, ∏ j ∈ Finset.Ioi i, |a i - a j| ^ (t i + t j) := by
-  have h := Finset.prod_prod_Ioi_mul_eq_prod_prod_off_diag fun j i ↦ |a i - a j| ^ t i
-  refine Eq.trans ?_ (h.symm.trans ?_)
-  · refine Finset.prod_congr rfl fun j _ ↦ ?_
-    rw [← Real.finsetProd_rpow _ _ fun _ _ ↦ abs_nonneg _, Finset.compl_singleton,
-      ← Fin.prod_univ_succAbove_eq_erase]
-  · refine Finset.prod_congr rfl fun i _ ↦ Finset.prod_congr rfl fun j hj ↦ ?_
-    have hij : 0 < |a i - a j| :=
-      abs_pos.2 (sub_ne_zero.2 (ha.ne (Finset.mem_Ioi.1 hj).ne))
-    rw [abs_sub_comm (a j), ← Real.rpow_add hij]
-
-/-- The powers of the gaps from the nodes and the Vandermonde determinant of the nodes combine to
-the pair product of the Dixon–Anderson integral. -/
-private theorem prod_prod_succAbove_rpow_mul_abs_det (ha : Function.Injective a)
-    (s : Fin (n + 1) → ℝ) :
-    (∏ j, (∏ l, |a j - a (j.succAbove l)|) ^ (s j - 1)) * |(vandermonde a).det| =
-      ∏ i, ∏ j ∈ Finset.Ioi i, |a i - a j| ^ (s i + s j - 1) := by
-  rw [prod_prod_succAbove_rpow ha, ← Real.rpow_one |(vandermonde a).det|,
-    abs_det_vandermonde_rpow_eq_prod, ← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl fun i _ ↦ ?_
-  rw [← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl fun j hj ↦ ?_
-  rw [← Real.rpow_add (abs_pos.2 (sub_ne_zero.2 (ha.ne (Finset.mem_Ioi.1 hj).ne)))]
-  congr 1
-  ring
-
-/-- The constant factor of the Jacobian determinant is the reciprocal of the Vandermonde
-determinant of all the nodes. -/
-private theorem abs_det_vandermonde_succ_div (ha : Function.Injective a) :
-    |(vandermonde (a ∘ Fin.succ)).det| / ∏ i : Fin n, ∏ l, |a i.succ - a (i.succ.succAbove l)| =
-      |(vandermonde a).det|⁻¹ := by
-  have hV0 : |(vandermonde a).det| =
-      (∏ l, |a 0 - a (Fin.succAbove 0 l)|) * |(vandermonde (a ∘ Fin.succ)).det| := by
-    simp only [det_vandermonde, Fin.prod_univ_succ, Fin.prod_Ioi_zero, Fin.prod_Ioi_succ, abs_mul,
-      Finset.abs_prod, Fin.zero_succAbove, Function.comp_apply, abs_sub_comm (a 0)]
-  have hsq : ∏ j, ∏ l, |a j - a (j.succAbove l)| = |(vandermonde a).det| ^ 2 := by
-    rw [← Real.rpow_two, abs_det_vandermonde_rpow_eq_prod, ← one_add_one_eq_two]
-    simpa only [Pi.one_apply, Real.rpow_one] using prod_prod_succAbove_rpow ha 1
-  rw [Fin.prod_univ_succ] at hsq
-  have hV : |(vandermonde a).det| ≠ 0 := abs_ne_zero.2 (det_vandermonde_ne_zero_iff.2 ha)
-  have hP : ∏ i : Fin n, ∏ l, |a i.succ - a (i.succ.succAbove l)| ≠ 0 :=
-    right_ne_zero_of_mul (hsq.trans_ne (pow_ne_zero 2 hV))
-  rw [div_eq_iff hP, eq_inv_mul_iff_mul_eq₀ hV]
-  refine mul_left_cancel₀ (left_ne_zero_of_mul (hV0.symm.trans_ne hV)) ?_
-  rw [hsq, mul_left_comm, ← hV0, sq]
-
 /-- The Jacobian determinant of the residues turns Dirichlet's integrand, evaluated at the residues,
 into the Dixon–Anderson integrand. -/
 private theorem abs_det_residueJacobian_mul (ha : StrictMono a) (hx : x ∈ interlacingBox a)
@@ -316,18 +245,23 @@ private theorem abs_det_residueJacobian_mul (ha : StrictMono a) (hx : x ∈ inte
     |(residueJacobian a x).det| * ∏ j, residue a x j ^ (s j - 1) =
       (∏ i, ∏ j ∈ Finset.Ioi i, |a i - a j| ^ (s i + s j - 1))⁻¹ *
         (|(vandermonde x).det| * ∏ i, ∏ j, |x i - a j| ^ (s j - 1)) := by
-  have hD (j : Fin (n + 1)) : 0 < ∏ l, |a j - a (j.succAbove l)| := Finset.prod_pos fun i _ ↦
-    abs_pos.2 (sub_ne_zero.2 (ha.injective.ne (Fin.succAbove_ne j i).symm))
   have hres (j : Fin (n + 1)) : residue a x j ^ (s j - 1) =
       (∏ i, |x i - a j| ^ (s j - 1)) / (∏ l, |a j - a (j.succAbove l)|) ^ (s j - 1) := by
     rw [← abs_of_pos (residue_pos hx j), residue, Finset.abs_prod]
     simp only [abs_div, Finset.prod_div_distrib]
-    rw [Real.div_rpow (Finset.prod_nonneg fun _ _ ↦ abs_nonneg _) (hD j).le,
+    rw [Real.div_rpow (Finset.prod_nonneg fun _ _ ↦ abs_nonneg _)
+        (Finset.prod_nonneg fun _ _ ↦ abs_nonneg _),
       ← Real.finsetProd_rpow _ _ fun _ _ ↦ abs_nonneg _]
     simp only [abs_sub_comm (a j) (x _)]
-  rw [abs_det_residueJacobian hx, abs_det_vandermonde_succ_div ha.injective,
-    Finset.prod_congr rfl fun j _ ↦ hres j, Finset.prod_div_distrib,
-    ← prod_prod_succAbove_rpow_mul_abs_det ha.injective, Finset.prod_comm, mul_inv]
+  have hV : |(vandermonde (a ∘ Fin.succ)).det| ≠ 0 := abs_ne_zero.2
+    (det_vandermonde_ne_zero_iff.2 (ha.injective.comp (Fin.succ_injective n)))
+  have hpair := prod_prod_abs_sub_succAbove_rpow_mul_abs_det_vandermonde_rpow ha.injective
+    (fun j ↦ s j - 1) 1
+  rw [Real.rpow_one] at hpair
+  simp only [show ∀ i j, s i - 1 + (s j - 1) + 1 = s i + s j - 1 from fun i j ↦ by ring] at hpair
+  rw [abs_det_residueJacobian hx, ← abs_det_vandermonde_mul_abs_det_vandermonde_comp_succ,
+    div_mul_cancel_right₀ hV, Finset.prod_congr rfl fun j _ ↦ hres j, Finset.prod_div_distrib,
+    ← hpair, Finset.prod_comm, mul_inv]
   ring
 
 /-- The residues at the nodes `a₁, …, aₙ` map the interlacing configurations onto the open

@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.MeasureTheory.Constructions.Pi
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Analysis.Matrix.MeasurableSpace
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Pow.Vandermonde
 import TauCeti.Data.Fin.Tuple.Spacing
 import TauCeti.LinearAlgebra.Vandermonde
@@ -222,10 +223,6 @@ private def pairWeight (α β γ : ℝ) (x : Fin (n + 1) → ℝ) (y : Fin n →
   selbergWeight α β x * |(vandermonde x).det| *
     (|(vandermonde y).det| * ∏ i, ∏ l, |x i - y l| ^ (γ - 1))
 
-private theorem rpow_two_mul_sub_one_mul_self {t : ℝ} (ht : 0 < t) (γ : ℝ) :
-    t ^ (2 * γ - 1) * t = t ^ (2 * γ) := by
-  rw [← Real.rpow_add_one ht.ne', sub_add_cancel]
-
 private theorem abs_det_vandermonde_pos {x : Fin n → ℝ} (hx : x ∈ selbergChamber n) :
     0 < |(vandermonde x).det| :=
   abs_pos.2 (det_vandermonde_ne_zero_iff.2 hx.1.injective)
@@ -269,7 +266,7 @@ private theorem lintegral_pairWeight_left (hγ : 0 < γ) :
     mul_nonneg (selbergWeight_nonneg hx) hV.le
   simp only [pairWeight, ENNReal.ofReal_mul hw]
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, setLIntegral_inner hx.1 hγ,
-    ← ENNReal.ofReal_mul hw, ← rpow_two_mul_sub_one_mul_self hV]
+    ← ENNReal.ofReal_mul hw, Real.rpow_eq_rpow_sub_one_mul hV.le (mul_pos two_pos hγ).ne']
   congr 1
   ring
 
@@ -289,7 +286,7 @@ private theorem lintegral_pairWeight_right (hα : 0 < α) (hβ : 0 < β) (hγ : 
     ring
   simp only [hcomm, ENNReal.ofReal_mul hV.le]
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, setLIntegral_outer hy hα hβ hγ,
-    ← ENNReal.ofReal_mul hV.le, ← rpow_two_mul_sub_one_mul_self hV]
+    ← ENNReal.ofReal_mul hV.le, Real.rpow_eq_rpow_sub_one_mul hV.le (mul_pos two_pos hγ).ne']
   congr 1
   ring
 

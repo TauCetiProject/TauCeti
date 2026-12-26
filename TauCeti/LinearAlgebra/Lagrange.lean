@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.FieldSimp
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Algebra.Order.Ring.Abs
@@ -59,6 +60,8 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
   nodes and `deg F < #s`, `∑ i ∈ s, q(x i) F(x i) / (p'(x i) q(x i)) = F.coeff (#s - 1)`.
 * `Lagrange.eval_derivative_nodal_ne_zero` and `Lagrange.eval_nodal_eq_mul_eval_nodal_erase`:
   `p'(x i) ≠ 0` when `x i` differs from the other nodes, and `p(c) = (c - x i) p_i(c)`.
+* `Lagrange.eval_derivative_nodal_univ_eq_prod_succAbove`: for nodes `x : Fin (n + 1) → R`,
+  `p'(x i) = ∏ j, (x i - x (i.succAbove j))`.
 * `Lagrange.eval_derivative_nodal_mul`: `(p q)'(x i) = p_i(x i) q(x i)` for a polynomial `q`.
 * `Lagrange.natDegree_nodal_erase` and `Lagrange.eval_nodal_erase_ne_zero`: `p_i` has degree
   `#s - 1`, and `p_i(x i) ≠ 0` when `x i` differs from the other nodes.
@@ -92,6 +95,8 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
   `Lagrange.abs_eval_derivative_nodal_mul_eval_nodal_of_antitone` combines the first with the
   sign of a second nodal polynomial `q` whose nodes lie at or above `x i`, as a formula for
   `|p'(x i) q(x i)|`.
+* `Lagrange.eval_derivative_nodal_castSucc_mul_eval_derivative_nodal_succ_neg`: for strictly
+  increasing nodes, `p'` has opposite signs at two consecutive nodes.
 * `Lagrange.basis_eq_zero_iff`: over a field, `basis s v i = 0` exactly when some `j ∈ s`,
   `j ≠ i`, has `v j = v i`.
 * `Lagrange.basis_insert_self`: adding the label `i` to `s` leaves `basis s v i` unchanged.
@@ -205,6 +210,14 @@ theorem eval_derivative_nodal_ne_zero [Nontrivial R] [NoZeroDivisors R] {i : ι}
   classical
   rw [eval_nodal_derivative_eval_node_eq hi]
   exact eval_nodal_erase_ne_zero hv
+
+/-- At a node `v i` of a tuple, the derivative of the nodal polynomial is the product of the
+differences from `v i` to the other nodes, indexed by `Fin.succAbove i`. -/
+theorem eval_derivative_nodal_univ_eq_prod_succAbove {n : ℕ} (v : Fin (n + 1) → R)
+    (i : Fin (n + 1)) :
+    (derivative (nodal univ v)).eval (v i) = ∏ j, (v i - v (i.succAbove j)) := by
+  rw [eval_nodal_derivative_eval_node_eq (mem_univ i), eval_nodal,
+    ← Fin.prod_univ_succAbove_eq_erase]
 
 /-- Removing one node lowers the degree of the nodal polynomial by one. -/
 theorem natDegree_nodal_erase [Nontrivial R] [DecidableEq ι] {i : ι} (hi : i ∈ s) :
@@ -362,6 +375,21 @@ theorem neg_one_pow_mul_eval_derivative_nodal_pos_of_strictMono (hx : StrictMono
   rw [neg_one_pow_sub_mul_eval_derivative_nodal_eq_prod_Ioi_mul_prod_Iio]
   exact mul_pos (prod_pos fun j hj ↦ sub_pos.2 (hx (mem_Ioi.1 hj)))
     (prod_pos fun j hj ↦ sub_pos.2 (hx (mem_Iio.1 hj)))
+
+/-- For strictly increasing nodes, the derivative of the nodal polynomial has opposite signs at two
+consecutive nodes. -/
+theorem eval_derivative_nodal_castSucc_mul_eval_derivative_nodal_succ_neg {n : ℕ}
+    {x : Fin (n + 1) → K} (hx : StrictMono x) (i : Fin n) :
+    (derivative (nodal univ x)).eval (x i.castSucc) *
+      (derivative (nodal univ x)).eval (x i.succ) < 0 := by
+  have h := mul_pos (neg_one_pow_mul_eval_derivative_nodal_pos_of_strictMono hx i.castSucc)
+    (neg_one_pow_mul_eval_derivative_nodal_pos_of_strictMono hx i.succ)
+  -- The two signs are `(-1) ^ (m + 1)` and `(-1) ^ m` for `m = n - (i + 1)`.
+  have hi : n + 1 - 1 - (i.castSucc : ℕ) = n + 1 - 1 - (i.succ : ℕ) + 1 := by
+    simp only [Fin.val_castSucc, Fin.val_succ]
+    omega
+  rwa [hi, pow_succ, mul_neg_one, mul_mul_mul_comm, neg_mul, ← mul_pow, neg_one_mul, neg_neg,
+    one_pow, neg_one_mul, neg_pos] at h
 
 /-- At a point `c` above all the nodes, the nodal polynomial `∏ i ∈ s, (X - v i)` is positive. -/
 theorem eval_nodal_pos_of_forall_lt (hc : ∀ i ∈ s, v i < c) : 0 < (nodal s v).eval c := by

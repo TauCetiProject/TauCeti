@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.SpectralIntegratio
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Determinantal
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Normalization
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Density
+import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Topology.Order.FiniteFamily
 
@@ -278,16 +279,6 @@ theorem eigenvalues₀_gaussianEnsemble_two_eq_orderedEigenvalues_gueMatrix
   congrArg (· ∘ Fin.cast (Fintype.card_fin n).symm)
     ((isHermitian_gaussianEnsemble 2 n g).eigenvalues₀_congr (coe_gueMatrix n g).symm _)
 
-/-- Reindexing a random vector along an equality of the numbers of coordinates carries a density
-that is given for every number of coordinates to the density of the same name. -/
-private theorem map_eq_withDensity_of_comp_cast {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    {m : ℕ} (h : m = n) {E₀ : Ω → Fin m → ℝ} {E : Ω → Fin n → ℝ} {D : ∀ k, (Fin k → ℝ) → ℝ≥0∞}
-    (hE : ∀ ω, E₀ ω ∘ Fin.cast h.symm = E ω) (hD : P.map E = volume.withDensity (D n)) :
-    P.map E₀ = volume.withDensity (D m) := by
-  subst h
-  simp only [Fin.cast_refl, Function.comp_id] at hE
-  rwa [funext hE]
-
 /-- **Ordered eigenvalue density of the Gaussian ensembles** (Anderson–Guionnet–Zeitouni,
 Theorem 2.5.2 and (2.5.4), rescaled by `√n`). For `β = 1` (GOE) and `β = 2` (GUE) and independent
 standard Gaussian coordinates, the decreasing eigenvalue vector of
@@ -318,11 +309,11 @@ theorem gaussianEnsemble_eigenvalue_density {β : ℕ} (hβ : β = 1 ∨ β = 2)
         Function.comp_def]
   rw [smul_restrict_setOf_strictAnti_hermiteBetaEnsemble_eq_withDensity,
     hermiteBetaPartition_eq_hermiteBetaSelbergConst β.cast_nonneg] at hlaw
-  refine (map_eq_withDensity_of_comp_cast (Fintype.card_fin n) (fun _ ↦ rfl) (D := fun k ↦
+  refine (Measure.map_eq_withDensity_of_map_comp_cast (μ := fun _ ↦ volume) (D := fun k ↦
     {x : Fin k → ℝ | StrictAnti x}.indicator fun x ↦
       ENNReal.ofReal (n ! / hermiteBetaSelbergConst β (β * n / 2) n *
         rexp (-(β * n / 4) * ∑ i, x i ^ 2) *
-          ∏ i, ∏ j ∈ Finset.Ioi i, |x i - x j| ^ (β : ℝ))) hlaw).trans ?_
+          ∏ i, ∏ j ∈ Finset.Ioi i, |x i - x j| ^ (β : ℝ))) (Fintype.card_fin n) hlaw).trans ?_
   -- The strictly decreasing chamber fills the decreasing one up to a null set of collisions.
   have hinj : ∀ᵐ x : Fin (Fintype.card (Fin n)) → ℝ, Function.Injective x := by
     simpa only [volume_pi] using ae_injective_pi fun _ ↦ (volume : Measure ℝ)
