@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import TauCeti.Analysis.Convex.Gauge.Translate
+import Mathlib.Analysis.Normed.Module.Ray
 
 /-!
 # Radial projection onto the frontier of a convex body
@@ -51,6 +52,9 @@ integrable in the centre `p`, and the average over the centre is controlled by
   `TauCeti.frontierRadialProjection_eq_self_of_mem_frontier`: it is a retraction of `E ∖ {p}`
   onto the frontier of a bounded convex neighbourhood of `p`.
 * `TauCeti.frontierRadialProjection_frontierRadialProjection`: it is idempotent.
+* `TauCeti.bijOn_frontierRadialProjection_sphere`: it maps spheres centred at `p` bijectively onto
+  the frontier.
+* `Convex.encard_frontier_inter_line`: a line through `p` meets the frontier in two points.
 * `TauCeti.norm_frontierRadialProjection_sub_le`: its values lie in `closedBall p R` when `K`
   does.
 * `TauCeti.continuousOn_frontierRadialProjection`: it is continuous away from `p`.
@@ -91,6 +95,13 @@ theorem frontierRadialProjection_def (K : Set E) (p x : E) :
 theorem frontierRadialProjection_self (K : Set E) (p : E) :
     frontierRadialProjection K p p = p := by
   simp [frontierRadialProjection]
+
+/-- The radial projection is constant along open rays from its centre. -/
+theorem frontierRadialProjection_add_smul (K : Set E) (p v : E) {t : ℝ} (ht : 0 < t) :
+    frontierRadialProjection K p (p + t • v) = frontierRadialProjection K p (p + v) := by
+  rw [frontierRadialProjection_def, frontierRadialProjection_def, add_sub_cancel_left,
+    add_sub_cancel_left, gauge_smul_of_nonneg ht.le, smul_eq_mul, smul_smul, mul_inv_rev,
+    inv_mul_cancel_right₀ ht.ne']
 
 /-- The displacement of the radial projection of `K` from `p` from its centre. -/
 theorem frontierRadialProjection_sub (K : Set E) (p x : E) :
@@ -175,6 +186,71 @@ theorem continuousOn_frontierRadialProjection (hK : Convex ℝ K) (hp : K ∈ �
     continuous_gauge (hK.translate_preimage_right p) (preimage_add_mem_nhds_zero hp)
   refine continuousOn_const.add (ContinuousOn.smul ?_ (by fun_prop))
   exact ((hg.comp (by fun_prop)).continuousOn).inv₀ fun x hx ↦ (gauge_sub_pos hp hb hx).ne'
+
+/-- For a bounded convex neighbourhood `K` of `p`, the radial projection of `K` from `p` maps every
+sphere of positive radius centred at `p` bijectively onto the frontier of `K`. -/
+theorem bijOn_frontierRadialProjection_sphere (hK : Convex ℝ K) (hp : K ∈ 𝓝 p)
+    (hb : Bornology.IsBounded K) (hr : 0 < r) :
+    BijOn (frontierRadialProjection K p) (sphere p r) (frontier K) := by
+  have hne {x : E} (hx : x ∈ sphere p r) : x ≠ p := ne_of_mem_sphere hx hr.ne'
+  refine ⟨fun x hx ↦ frontierRadialProjection_mem_frontier hp hb (hne hx),
+    fun x hx y hy hxy ↦ ?_, fun x hx ↦ ?_⟩
+  · -- Two points of the sphere on the same ray from `p` are equal.
+    have ha := inv_pos.2 (gauge_sub_pos hp hb (hne hx))
+    have hb := inv_pos.2 (gauge_sub_pos hp hb (hne hy))
+    rw [frontierRadialProjection_def, frontierRadialProjection_def, add_right_inj] at hxy
+    rw [mem_sphere_iff_norm] at hx hy
+    exact sub_left_injective <| SameRay.eq_of_norm_eq (.inr <| .inr ⟨_, _, ha, hb, hxy⟩)
+      (hx.trans hy.symm)
+  · -- A frontier point is the image of the point of the sphere on its ray.
+    have hxp : 0 < ‖x - p‖ := norm_pos_iff.2 <| sub_ne_zero.2 <| by
+      rintro rfl
+      exact hx.2 (mem_interior_iff_mem_nhds.2 hp)
+    refine ⟨p + (r / ‖x - p‖) • (x - p), ?_, ?_⟩
+    · rw [mem_sphere_iff_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg (by positivity),
+        div_mul_cancel₀ _ hxp.ne']
+    · rw [frontierRadialProjection_add_smul _ _ _ (by positivity), add_sub_cancel,
+        frontierRadialProjection_eq_self_of_mem_frontier hK hp hx]
+
+/-- A line through an interior point `p` of a bounded convex set `K` meets the frontier of `K` in
+exactly two points. -/
+theorem _root_.Convex.encard_frontier_inter_line (hK : Convex ℝ K) (hp : K ∈ 𝓝 p)
+    (hb : Bornology.IsBounded K) (hx : x ≠ p) : (frontier K ∩ line[ℝ, p, x]).encard = 2 := by
+  have hx' : p + -(x - p) ≠ p := by simpa [sub_eq_zero, eq_comm] using hx
+  -- The two points are the projections of `x` and of its reflection in `p`.
+  have heq : frontier K ∩ line[ℝ, p, x] =
+      {frontierRadialProjection K p x, frontierRadialProjection K p (p + -(x - p))} := by
+    ext y
+    simp only [mem_inter_iff, SetLike.mem_coe, mem_affineSpan_pair_iff_exists_lineMap_eq,
+      AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add, mem_insert_iff, mem_singleton_iff]
+    constructor
+    · rintro ⟨hy, t, rfl⟩
+      rw [add_comm] at hy ⊢
+      rcases lt_trichotomy t 0 with ht | rfl | ht
+      · right
+        rw [← frontierRadialProjection_add_smul K p _ (neg_pos.2 ht), neg_smul_neg,
+          frontierRadialProjection_eq_self_of_mem_frontier hK hp hy]
+      · rw [zero_smul, add_zero] at hy
+        exact absurd (mem_interior_iff_mem_nhds.2 hp) hy.2
+      · left
+        rw [← frontierRadialProjection_eq_self_of_mem_frontier hK hp hy,
+          frontierRadialProjection_add_smul K p _ ht, add_sub_cancel]
+    · rintro (rfl | rfl)
+      · exact ⟨frontierRadialProjection_mem_frontier hp hb hx, _,
+          (add_comm _ _).trans (frontierRadialProjection_def K p x).symm⟩
+      · refine ⟨frontierRadialProjection_mem_frontier hp hb hx',
+          -(gauge ((p + ·) ⁻¹' K) (p + -(x - p) - p))⁻¹, ?_⟩
+        rw [frontierRadialProjection_def, add_comm, add_sub_cancel_left, neg_smul, smul_neg]
+  rw [heq, encard_pair]
+  -- They lie on opposite sides of `p`.
+  intro h
+  have ha := inv_pos.2 (gauge_sub_pos hp hb hx)
+  have hb := inv_pos.2 (gauge_sub_pos hp hb hx')
+  rw [add_sub_cancel_left p (-(x - p))] at hb
+  rw [frontierRadialProjection_def, frontierRadialProjection_def, add_right_inj,
+    add_sub_cancel_left p (-(x - p)), smul_neg, eq_neg_iff_add_eq_zero, ← add_smul,
+    smul_eq_zero] at h
+  exact h.elim (add_pos ha hb).ne' (sub_ne_zero.2 hx)
 
 /-! ### Lipschitz bounds away from the centre -/
 
