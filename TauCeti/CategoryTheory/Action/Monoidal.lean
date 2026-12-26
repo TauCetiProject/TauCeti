@@ -46,6 +46,11 @@ rings in `TauCeti/RepresentationTheory/RepresentationRing/Restriction.lean`.
 * `CategoryTheory.Functor.mapActionResIso_isMonoidal`: the natural isomorphism
   `Functor.mapActionResIso` of `F.mapAction` with `Action.res` is monoidal when `F` is
   lax monoidal.
+* `Action.comp_forget_ε`, `Action.comp_forget_μ`, `Action.comp_comp_forget_ε`,
+  `Action.comp_comp_forget_μ`: the lax monoidal structure maps of a functor into actions,
+  followed by `Action.forget`, are the underlying morphisms of the structure maps of the functor.
+* `Action.comp_res_ε_hom`, `Action.comp_res_μ_hom`: restricting the actions does not change the
+  underlying morphisms of the structure maps of a functor into actions.
 * `Action.tensorUnit_hom_comp_ρ`, `Action.ρ_comp_tensorUnit_hom`: morphisms of actions out of and
   into the tensor unit are invariant, because the tensor unit carries the trivial action.
 -/
@@ -137,6 +142,61 @@ underlying object of `V`, being the inverse of `Action.res_μ_hom`. -/
 @[simp]
 theorem res_δ_hom (X Y : Action V H) : (δ (res V f) X Y).hom = 𝟙 (X.V ⊗ Y.V) :=
   (rfl)
+
+section Comp
+
+variable {V} {B C : Type*} [Category* B] [MonoidalCategory B] [Category* C] [MonoidalCategory C]
+
+-- The six lemmas below are not `simp` lemmas: `simp` rewrites their left sides with
+-- `Functor.LaxMonoidal.comp_ε` and `Functor.LaxMonoidal.comp_μ` first.
+
+/-- The unit map of a functor into actions, followed by forgetting the action, is the underlying
+morphism of the unit map of the functor. -/
+theorem comp_forget_ε (A : C ⥤ Action V G) [A.LaxMonoidal] :
+    ε (A ⋙ Action.forget V G) = (ε A).hom := by
+  simp only [Functor.LaxMonoidal.comp_ε, forget_ε, forget_map]
+  -- `Action.forget_obj` and `Action.tensorUnit_V` identify the objects of the identity.
+  exact Category.id_comp _
+
+/-- The tensor maps of a functor into actions, followed by forgetting the action, are the underlying
+morphisms of the tensor maps of the functor. -/
+theorem comp_forget_μ (A : C ⥤ Action V G) [A.LaxMonoidal] (X Y : C) :
+    μ (A ⋙ Action.forget V G) X Y = (μ A X Y).hom := by
+  simp only [Functor.LaxMonoidal.comp_μ, forget_μ, forget_map]
+  -- `Action.forget_obj` and `Action.tensorObj_V` identify the objects of the identity.
+  exact Category.id_comp _
+
+/-- The unit map of a composite functor into actions, followed by forgetting the action, is the
+underlying morphism of the unit map of the composite. -/
+theorem comp_comp_forget_ε (K : B ⥤ C) [K.LaxMonoidal] (A : C ⥤ Action V G) [A.LaxMonoidal] :
+    ε (K ⋙ A ⋙ Action.forget V G) = (ε (K ⋙ A)).hom := by
+  rw [Functor.LaxMonoidal.comp_ε K (A ⋙ Action.forget V G), comp_forget_ε,
+    Functor.LaxMonoidal.comp_ε K A, comp_hom, Functor.comp_map, forget_map]
+
+/-- The tensor maps of a composite functor into actions, followed by forgetting the action, are the
+underlying morphisms of the tensor maps of the composite. -/
+theorem comp_comp_forget_μ (K : B ⥤ C) [K.LaxMonoidal] (A : C ⥤ Action V G) [A.LaxMonoidal]
+    (X Y : B) : μ (K ⋙ A ⋙ Action.forget V G) X Y = (μ (K ⋙ A) X Y).hom := by
+  rw [Functor.LaxMonoidal.comp_μ K (A ⋙ Action.forget V G), comp_forget_μ,
+    Functor.LaxMonoidal.comp_μ K A, comp_hom, Functor.comp_map, forget_map]
+
+/-- Restricting the actions does not change the underlying morphism of the unit map of a functor
+into actions. -/
+theorem comp_res_ε_hom (A : C ⥤ Action V H) [A.LaxMonoidal] :
+    (ε (A ⋙ res V f)).hom = (ε A).hom := by
+  simp only [Functor.LaxMonoidal.comp_ε, comp_hom, res_ε_hom, res_map_hom]
+  -- `Action.res_obj_V` and `Action.tensorUnit_V` identify the objects of the identity.
+  exact Category.id_comp _
+
+/-- Restricting the actions does not change the underlying morphisms of the tensor maps of a functor
+into actions. -/
+theorem comp_res_μ_hom (A : C ⥤ Action V H) [A.LaxMonoidal] (X Y : C) :
+    (μ (A ⋙ res V f) X Y).hom = (μ A X Y).hom := by
+  simp only [Functor.LaxMonoidal.comp_μ, comp_hom, res_μ_hom, res_map_hom]
+  -- `Action.res_obj_V` and `Action.tensorObj_V` identify the objects of the identity.
+  exact Category.id_comp _
+
+end Comp
 
 -- In the three instances below, `exact (show … by simp)` restates the goal with `X.V` in place of
 -- `((res V f).obj X).V`, as in `Action.resMonoidal`. After the `simp only`, the composites contain
