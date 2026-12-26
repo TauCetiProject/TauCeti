@@ -10,8 +10,10 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Kernel
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Ample
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Translation.Basic
+import TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem
 
 /-!
 # The Néron–Severi group of an abelian variety
@@ -50,11 +52,18 @@ of an ample class `c` to an abelian variety `B` mapping into the kernel `K(c)` o
 shows that `B` has dimension zero (`AbelianVariety.dim_eq_zero_of_isAmple_of_mem_pairingKernel`);
 this is the input for the finiteness of `K(L)` for ample `L` (Mumford, §6, Application 1).
 
+The Néron–Severi group is torsion-free over every field: for `n ≠ 0`, `cⁿ ∈ Pic⁰(A)` implies
+`c ∈ Pic⁰(A)` (`AbelianVariety.zpow_mem_picZero_iff`). By the theorem of the cube, `cⁿ ∈ Pic⁰(A)`
+puts the surjective point `[n] : A ⟶ A` into the kernel `K(c)(A)` of the pairing of `c`, which
+forces `c ∈ Pic⁰(A)` by the seesaw principle. This does not use the dual abelian variety, through
+which the classical argument embeds `NS(A)` into `Hom(A, A^∨)`.
+
 ## References
 
 * D. Mumford, *Abelian Varieties*, §8, the definition of `Pic⁰` and Theorem 1 there, and (iv)
   (`[-1]^*L ≅ L⁻¹` for `L ∈ Pic⁰`); §6, Application 1 (`K(L)` is finite for ample `L`).
-* J. S. Milne, *Abelian Varieties* (2022 revision), Corollary 12.8.
+* J. S. Milne, *Abelian Varieties* (2022 revision), Corollary 12.8 (`NS(A)` is torsion-free and
+  finitely generated).
 * B. Conrad, *Polarizations*, the discussion of the `Pic⁰` kernel, p. 8.
 -/
 
@@ -129,5 +138,32 @@ theorem not_isOfFinOrder_mk_of_isAmple {A : AbelianVariety K} (hA : A.dim ≠ 0)
   rintro ⟨n, hn, h⟩
   rw [← map_pow, GroupScheme.MumfordQuotient.mk_eq_one_iff] at h
   exact hA (dim_eq_zero_of_isAmple_of_mem_picZero (ha.pow hn) h)
+
+/-! ### The Néron–Severi group is torsion-free -/
+
+/-- **`Pic⁰` is saturated in the Picard group.** For a nonzero integer `n`, a line-bundle class
+`c` on an abelian variety lies in `Pic⁰(A)` exactly when `cⁿ` does, over every field. -/
+theorem zpow_mem_picZero_iff {A : AbelianVariety K} {c : LineBundleClass A.toScheme} {n : ℤ}
+    (hn : n ≠ 0) : c ^ n ∈ A.picZero ↔ c ∈ A.picZero := by
+  refine ⟨fun h ↦ ?_, fun h ↦ zpow_mem h n⟩
+  -- `[n]` is surjective, and by the theorem of the cube the `A`-point `[n] = 𝟙 ^ n` lies in the
+  -- kernel `K(c)(A)` exactly when `𝟙` lies in `K(cⁿ)(A)`, which holds for `cⁿ ∈ Pic⁰(A)`.
+  have := (isIsogeny_mulBy A hn).surjective
+  rw [MonoidHom.mem_ker, GroupScheme.mumfordClass_eq_one_iff_mem_pairingKernel_of_isDominant
+    (Hom.toOverHom (mulBy A n)), ← Category.id_comp (Hom.toOverHom (mulBy A n)),
+    comp_toOverHom_mulBy, LineBundleClass.zpow_mem_pairingKernel_iff_of_cubeClass_eq_one
+      (LineBundleClass.cubeClass_eq_one c)]
+  exact (GroupScheme.forall_pairingKernel_eq_top_iff.mpr h _).ge (Subgroup.mem_top _)
+
+/-- **The Néron–Severi group of an abelian variety is torsion-free**, over every field: if `xⁿ = yⁿ`
+in `NS(A)` for some `n ≠ 0`, then `x = y`. -/
+instance (A : AbelianVariety K) : HasUniqueRoots A.NeronSeveri :=
+  have : IsMulTorsionFree A.NeronSeveri := .of_not_isOfFinOrder fun x hx hfin ↦ by
+    obtain ⟨c, rfl⟩ := GroupScheme.MumfordQuotient.mk_surjective x
+    obtain ⟨n, hn, h⟩ := isOfFinOrder_iff_pow_eq_one.mp hfin
+    rw [← map_pow, GroupScheme.MumfordQuotient.mk_eq_one_iff, ← zpow_natCast,
+      zpow_mem_picZero_iff (Int.natCast_ne_zero.mpr hn.ne')] at h
+    exact hx (GroupScheme.MumfordQuotient.mk_eq_one_iff.mpr h)
+  IsMulTorsionFree.hasUniqueRoots
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

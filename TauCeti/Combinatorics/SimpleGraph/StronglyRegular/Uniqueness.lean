@@ -12,7 +12,7 @@ public import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.Basic
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
-import TauCeti.Combinatorics.SimpleGraph.Clique.TriangleFree
+import TauCeti.Combinatorics.SimpleGraph.Clique.Triangle.Free
 import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.Moore
 
 /-!

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 public import TauCeti.Topology.Algebra.Module.BilinearForm
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 import TauCeti.Analysis.PDE.Ellipticity.BilinearForm
 
 /-!
@@ -20,6 +21,8 @@ The same constants work across all parameters and vectors, including in dimensio
 These uniform ellipticity bounds are used for segment-averaged inverse matrices. The statement for
 positive-definite families is adapted from the
 [KLS formalization](https://github.com/human-ai-mathematics/kls-lean/tree/e60bc39b18ef691263c66e2dba8d64726f18060d/formalization/FunctionalInequalities/Analysis/Matrix).
+For a family continuous and positive definite on a compact subset of a space of parameters, the
+lower bound is `IsCompact.exists_forall_mul_dotProduct_self_le`.
 
 For a single matrix, `Matrix.toQuadraticForm'_eq_mul_norm_sq` identifies `A.toQuadraticForm' ξ` on
 a one-dimensional index type with `A default default * ‖ξ‖²`, while
@@ -180,3 +183,18 @@ theorem exists_uniform_quadratic_bounds {ι X : Type*} [Fintype ι] [DecidableEq
         mul_le_mul_of_nonneg_right ((hM x (mem_univ x)).trans hMb) (sq_nonneg _)
 
 end TauCeti
+
+/-- A family of real matrices which is continuous and positive definite on a compact set of
+parameters has a common positive lower quadratic bound there: `c ξᵀ ξ ≤ ξᵀ A ξ` with `c > 0`. -/
+theorem IsCompact.exists_forall_mul_dotProduct_self_le {ι X : Type*} [Fintype ι]
+    [TopologicalSpace X] {s : Set X} (hs : IsCompact s) {A : X → Matrix ι ι ℝ}
+    (hA : ContinuousOn A s) (hpos : ∀ x ∈ s, (A x).PosDef) :
+    ∃ c, 0 < c ∧ ∀ x ∈ s, ∀ ξ : ι → ℝ, c * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ A x *ᵥ ξ := by
+  classical
+  have : CompactSpace s := isCompact_iff_compactSpace.1 hs
+  obtain ⟨c, _, hc, -, h⟩ := TauCeti.exists_uniform_quadratic_bounds (fun x : s ↦ A x)
+    hA.domRestrict fun x ↦ hpos x x.property
+  refine ⟨c, hc, fun x hx ξ ↦ ?_⟩
+  have hξ : ‖WithLp.toLp 2 ξ‖ ^ 2 = ξ ⬝ᵥ ξ := by
+    simpa using (EuclideanSpace.star_dotProduct_self_eq_norm_sq (WithLp.toLp 2 ξ)).symm
+  simpa only [hξ, Matrix.toQuadraticForm'_apply] using (h ⟨x, hx⟩ (WithLp.toLp 2 ξ)).1

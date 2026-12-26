@@ -6,6 +6,9 @@ Authors: Claude Code
 module
 
 import TauCeti.Probability.MarkovChain.Examples.HypercubeWalk
+import TauCeti.Probability.MarkovChain.LogSobolev.Redraw
+import TauCeti.Probability.MarkovChain.Product.LogSobolev
+import TauCeti.Probability.MarkovChain.Product.SpectralGap
 
 /-!
 # Examples for the lazy random walk on the hypercube
@@ -13,10 +16,11 @@ import TauCeti.Probability.MarkovChain.Examples.HypercubeWalk
 On the square, the bound `n (1 - 1/n) ^ t` for the separation distance is attained after two steps:
 the two picks miss a coordinate exactly when they agree, which has probability `1/2`. On the
 hypercube of dimension `0`, which is a point, there is no coordinate to pick, so the kernel is zero:
-without the hypothesis `n ≥ 1` it is not Markov.
+without the hypothesis `n ≥ 1` it is not Markov. The lazy walk on `{0, 1}^ι` has logarithmic Sobolev
+constant `1 / (2n)` and spectral gap `1 / n`, where `n = |ι|`.
 -/
 
-open MeasureTheory ProbabilityTheory TauCeti.Probability
+open MeasureTheory ProbabilityTheory ProbabilityTheory.Kernel TauCeti.Probability
 
 /-- After two steps on the square, the separation distance is `1/2` from every vertex. -/
 example (x : Fin 2 → Bool) : (hypercubeWalk 2).sepDist (uniformOn Set.univ) x 2 = 1 / 2 := by
@@ -35,3 +39,17 @@ example : ¬ IsMarkovKernel (hypercubeWalk 0) := fun h ↦ by
   rw [hypercubeWalk_apply, Set.univ_eq_empty_iff.2 inferInstance, uniformOn_empty_meas,
     Measure.map_zero] at h1
   exact h1.ne_zero _ rfl
+
+/-- The lazy walk on `{0, 1}^ι`, with `n = |ι| ≥ 1`, has `α = 1 / (2n)` and `γ = 1 / n`. -/
+example {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι] (π : Measure Bool)
+    [IsProbabilityMeasure π] (hπ : ∀ b, π.real {b} = 1 / 2) :
+    let κ := coordinateKernel (fun _ : ι ↦ (Fintype.card ι : NNReal)⁻¹) fun _ ↦ Kernel.const Bool π
+    κ.logSobolevConstant (Measure.pi fun _ ↦ π) = 1 / (2 * Fintype.card ι) ∧
+      κ.spectralGap (Measure.pi fun _ ↦ π) = 1 / Fintype.card ι := by
+  have h1 (b : Bool) : π.real {b} < 1 := by norm_num [hπ b]
+  intro κ
+  rw [logSobolevConstant_coordinateKernel _ _ _ fun _ ↦ h1,
+    spectralGap_coordinateKernel _ _ _ fun _ ↦ h1, ciInf_const, ciInf_const, spectralGap_const π h1,
+    logSobolevConstant_const π fun b ↦ by norm_num [hπ b]]
+  simp only [hπ, ciInf_const, Real.twoPointConstant_half, NNReal.coe_inv, NNReal.coe_natCast]
+  constructor <;> field_simp

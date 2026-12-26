@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.Finite.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.ClosedImmersion.Basic
+import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Chart
 import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.ClosedImmersion.Restrict
 
 /-!
@@ -17,8 +18,10 @@ A morphism of adic spaces which is a closed immersion of the underlying pre-adic
 
 The charts of a closed immersion are quotient morphisms `Spa(A ⧸ J) ⟶ Spa(A)` of Huber pairs which
 need not be complete, whereas the charts of a finite morphism are complete and Hausdorff. Over the
-rational subset `R({1}/1)`, which is the whole space, the quotient morphism is the morphism induced
-by a quotient mapping of the completed pairs, and a quotient mapping is finite.
+rational subset `R({1}/1)`, which is the whole space, the quotient morphism is induced by a quotient
+mapping between the Huber pairs of two complete affinoid opens
+(`TauCeti.ValuationSpectrum.exists_quotientComap_rationalSubset_square`), and a quotient mapping is
+finite.
 
 ## Main results
 
@@ -40,81 +43,53 @@ open Huber Huber.PairOfDefinition ValuationSpectrum PreAdicSpace
 
 universe u
 
-/-- **Finite complete model of a quotient morphism.** For a sheafy Huber pair `(A, A⁺)` and an
-ideal `J` with sheafy quotient pair, the quotient morphism `Spa(A ⧸ J) ⟶ Spa(A)` is isomorphic to
-the morphism induced by a finite morphism of complete Hausdorff Huber pairs. -/
-private theorem exists_isFinite_model_quotientComap {A : Type u} [CommRing A] [TopologicalSpace A]
-    [IsTopologicalRing A] [IsHuberRing A] (S : Pair A) (P : PairOfDefinition A)
-    (hP : P.ringOfDefinition ≤ S.plus) (J : Ideal A)
-    (hsheaf : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa (S.quotient J).plus))
-      (presentationLimitPresheaf (P.quotient J) (S.quotient J).plus))
-    (hsA : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa S.plus))
-      (presentationLimitPresheaf P S.plus)) :
-    ∃ (B : Type u) (_ : CommRing B) (_ : UniformSpace B) (_ : IsUniformAddGroup B)
-      (_ : IsTopologicalRing B) (_ : CompleteSpace B) (_ : T2Space B) (_ : IsHuberRing B)
-      (U : Pair B) (Q : PairOfDefinition B) (hQ : Q.ringOfDefinition ≤ U.plus)
-      (C : Type u) (_ : CommRing C) (_ : UniformSpace C) (_ : IsUniformAddGroup C)
-      (_ : IsTopologicalRing C) (_ : CompleteSpace C) (_ : T2Space C) (_ : IsHuberRing C)
-      (W : Pair C) (R : PairOfDefinition C) (hR : R.ringOfDefinition ≤ W.plus)
-      (φ : Pair.Hom U W) (_ : φ.IsFinite)
-      (hsW : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa W.plus))
-        (presentationLimitPresheaf R W.plus))
-      (e : presentationLimitPreAdicSpace Q U.plus
-          U.isRingOfIntegralElements.isPowerBounded_of_mem hQ ≅
-        presentationLimitPreAdicSpace P S.plus S.isRingOfIntegralElements.isPowerBounded_of_mem hP)
-      (e' : presentationLimitPreAdicSpace R W.plus
-          W.isRingOfIntegralElements.isPowerBounded_of_mem hR ≅
-        presentationLimitPreAdicSpace (P.quotient J) (S.quotient J).plus
-          (S.quotient J).isRingOfIntegralElements.isPowerBounded_of_mem
-          (P.quotient_ringOfDefinition_le_quotient_plus hP J)),
-      presentationLimitPreAdicSpaceComap φ.toRingHom φ.continuous_toRingHom φ.map_mem_plus
-          U.isRingOfIntegralElements.isPowerBounded_of_mem
-          W.isRingOfIntegralElements.isPowerBounded_of_mem hQ hR hsW ≫ e.hom =
-        e'.hom ≫ presentationLimitPreAdicSpaceQuotientComap S P hP J hsheaf := by
-  classical
-  -- Complete both pairs by the rational localisation `R({1}/1)`, which is the whole space.
-  obtain ⟨B, _, _, _, _, _, _, _, U, Q, hQ, C, _, _, _, _, _, _, _, W, R, hR, π, hπ, hsW,
-      v, u, _, _, hvr, hur, hsq⟩ :=
-    exists_quotientComap_rationalSubset_square S P hP J hsheaf (T := {1}) (s := 1) (by simp) hsA
-  -- A morphism onto the whole space has the same range as the identity.
-  have key : ∀ {X Y : PreAdicSpace.{u}} (w : X ⟶ Y), Set.range w.base = Set.univ →
-      Set.range w.base = Set.range (𝟙 Y : Y ⟶ Y).base := fun w hw ↦ by
-    rw [hw]
-    simp
-  have hv := key v <| (hvr.trans (congrArg SetLike.coe (spaBasicOpen_singleton_one _))).trans
-    TopologicalSpace.Opens.coe_top
-  rw [Finset.image_singleton, map_one] at hur
-  have hu := key u <| (hur.trans (congrArg SetLike.coe (spaBasicOpen_singleton_one _))).trans
-    TopologicalSpace.Opens.coe_top
-  refine ⟨B, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance, inferInstance, U, Q, hQ, C, inferInstance, inferInstance, inferInstance,
-    inferInstance, inferInstance, inferInstance, inferInstance, W, R, hR, π, hπ.isFinite, hsW,
-    IsOpenImmersion.isoOfRangeEq v (𝟙 _) hv, IsOpenImmersion.isoOfRangeEq u (𝟙 _) hu, ?_⟩
-  have he := IsOpenImmersion.isoOfRangeEq_hom_comp v (𝟙 _) hv
-  have he' := IsOpenImmersion.isoOfRangeEq_hom_comp u (𝟙 _) hu
-  rw [Category.comp_id] at he he'
-  rw [he, he']
-  exact hsq
-
 /-- **Closed immersions are finite** (Huber 1996, 1.4.5): a morphism of adic spaces which is a
 closed immersion of the underlying pre-adic spaces is finite. -/
 theorem IsFinite.of_isClosedImmersion {X Y : AdicSpace.{u}} {f : X ⟶ Y}
     (hf : PreAdicSpace.IsClosedImmersion f.hom) : IsFinite f := by
+  classical
   refine (isFinite_iff f).mpr <| (targetLocally_iff f).mpr fun y ↦ ?_
   obtain ⟨V, hyV, A, _, _, _, _, S, P, hP, J, -, hsheaf, eV, eU, hfac⟩ :=
     (isClosedImmersion_iff f.hom).mp hf y
   have hsA : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa S.plus))
       (presentationLimitPresheaf P S.plus) :=
     ObjectProperty.prop_of_iso isSheafy eV (isSheafy_restrict _ Y.property.isSheafy)
-  obtain ⟨B, _, _, _, _, _, _, _, U, Q, hQ, C, _, _, _, _, _, _, _, W, R, hR, φ, hφ, hsW,
-      e, e', hsq⟩ :=
-    exists_isFinite_model_quotientComap S P hP J hsheaf hsA
-  refine ⟨V, hyV, B, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance, inferInstance, U, Q, hQ, C, inferInstance, inferInstance, inferInstance,
-    inferInstance, inferInstance, inferInstance, inferInstance, W, R, hR, φ, hφ, hsW,
-    eV ≪≫ e.symm, eU ≪≫ e'.symm, ?_⟩
-  rw [hfac]
-  simp only [Iso.trans_hom, Iso.trans_inv, Iso.symm_hom, Iso.symm_inv, Category.assoc,
-    reassoc_of% hsq, Iso.inv_hom_id_assoc]
+  -- Over `R({1}/1)`, which is all of `Spa(A)`, `f` is induced by a quotient mapping `π` between the
+  -- Huber pairs of two complete affinoid opens `CY` and `CX`.
+  obtain ⟨CY, CX, π, hπ, hYr, hXr, hsq⟩ :=
+    exists_quotientComap_rationalSubset_square S P hP J hsheaf (f := f.hom) (T := {1}) (s := 1)
+      (eV.inv ≫ Y.obj.ofRestrict V.isOpenEmbedding)
+      (eU.inv ≫ X.obj.ofRestrict ((Opens.map f.hom.base).obj V).isOpenEmbedding)
+      (Eq.symm ((Category.assoc _ _ _).trans ((Iso.inv_comp_eq eU).mpr hfac))) (by simp) hsA
+  -- An isomorphism onto an open subspace, followed by the inclusion, has this open as its image.
+  have himage {Z W : PreAdicSpace.{u}} (U : Opens Z) (e : W ⟶ Z.restrict U.isOpenEmbedding)
+      [IsIso e] {R : Set W} (hR : R = Set.univ) :
+      (e ≫ Z.ofRestrict U.isOpenEmbedding).base '' R = (U : Set Z) := by
+    subst hR
+    have hrange : Set.range (e ≫ Z.ofRestrict U.isOpenEmbedding).base =
+        Set.range (Z.ofRestrict U.isOpenEmbedding).base :=
+      (PreAdicSpace.isHomeomorph_base_of_isIso e).surjective.range_comp
+        (⇑(Z.ofRestrict U.isOpenEmbedding).base)
+    exact Set.image_univ.trans (hrange.trans (Opens.set_range_inclusion' U))
+  -- Over `R({1}/1)` nothing is cut out, both in `Spa(A)` and in `Spa(A ⧸ J)`.
+  have hYtop : (spaBasicOpen S.plus {1} 1 : Set (spa S.plus)) = Set.univ :=
+    (congrArg SetLike.coe (spaBasicOpen_singleton_one _)).trans TopologicalSpace.Opens.coe_top
+  have hXopen : spaBasicOpen (S.quotient J).plus (({1} : Finset A).image (Ideal.Quotient.mk J))
+      (Ideal.Quotient.mk J 1) = ⊤ := by
+    rw [Finset.image_singleton, map_one, spaBasicOpen_singleton_one]
+  have hXtop : (spaBasicOpen (S.quotient J).plus (({1} : Finset A).image (Ideal.Quotient.mk J))
+      (Ideal.Quotient.mk J 1) : Set (spa (S.quotient J).plus)) = Set.univ :=
+    (congrArg SetLike.coe hXopen).trans TopologicalSpace.Opens.coe_top
+  -- So the images of `CY` and `CX` are `V` and `f⁻¹(V)`.
+  have hV : (V : Set Y.obj) = Set.range CY.hom.base :=
+    (hYr.trans (himage V eV.inv hYtop)).symm
+  have hU : ((Opens.map f.hom.base).obj V : Set X.obj) = Set.range CX.hom.base :=
+    (hXr.trans (himage ((Opens.map f.hom.base).obj V) eU.inv hXtop)).symm
+  obtain ⟨eU', eV', hfac'⟩ :=
+    CompleteAffinoidOpen.exists_ofRestrict_comp_eq_of_pairComap_comp_hom CY CX π hsq hU hV
+  exact ⟨V, hyV, CY.Ring, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
+    inferInstance, inferInstance, CY.pair, CY.pairOfDefinition, CY.le_plus, CX.Ring, inferInstance,
+    inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
+    CX.pair, CX.pairOfDefinition, CX.le_plus, π, hπ.isFinite, CX.isSheaf, eV', eU', hfac'⟩
 
 end TauCeti.AdicSpace
