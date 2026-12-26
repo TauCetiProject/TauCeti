@@ -136,6 +136,16 @@ theorem mvPolynomialMinor_ne_zero [Nontrivial R] {r : t → m} {c : t → n}
   rw [mvPolynomialMinor_eq_rename]
   exact (map_ne_zero_iff _ (rename_injective _ (hr.prodMap hc))).2 (det_mvPolynomialX_ne_zero t R)
 
+/-- Over a nontrivial coefficient ring, a generic minor is nonzero exactly when neither its rows
+nor its columns repeat. -/
+theorem mvPolynomialMinor_ne_zero_iff [Nontrivial R] {r : t → m} {c : t → n} :
+    mvPolynomialMinor R r c ≠ 0 ↔ r.Injective ∧ c.Injective := by
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun h ↦ mvPolynomialMinor_ne_zero h.1 h.2⟩
+  · by_contra hr
+    exact h (mvPolynomialMinor_eq_zero_of_not_injective_left hr c)
+  · by_contra hc
+    exact h (mvPolynomialMinor_eq_zero_of_not_injective_right r hc)
+
 /-- A generic minor on injective rows and columns is a non-zero-divisor over every commutative ring.
 -/
 theorem mvPolynomialMinor_mem_nonZeroDivisors {r : t → m} {c : t → n}
