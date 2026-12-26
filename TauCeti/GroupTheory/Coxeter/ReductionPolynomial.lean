@@ -226,8 +226,9 @@ theorem exists_add_length_add_two_mul_eq (h : cs.HasReductionPolynomials φ w f)
     (hn : (f x).coeff n ≠ 0) : ∃ k, n + ℓ x + 2 * k = ℓ w :=
   (h.hasReductionPath hn).exists_length_add_eq.imp fun _ _ ↦ by omega
 
-/-- **Reduction paths without steps `w ↦ s w` are reductions**, if `φ` maps simple reflections to
-simple reflections. -/
+/-- **The reduction paths without steps `w ↦ s w` are exactly the reductions**, if `φ` maps simple
+reflections to simple reflections. This hypothesis is only needed to turn a reduction into a path;
+the other direction is `MonoidHom.HasReductionPath.twistedReduces`. -/
 theorem _root_.CoxeterSystem.hasReductionPath_zero_iff_twistedReduces
     (hφ : ∀ i, ∃ j, φ (cs.simple i) = cs.simple j) :
     φ.HasReductionPath cs.length cs.simple 0 w x ↔ φ.TwistedReduces cs.length cs.simple w x := by

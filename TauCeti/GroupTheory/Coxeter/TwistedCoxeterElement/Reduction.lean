@@ -40,11 +40,11 @@ the finite Weyl group, `τ` is the Frobenius, `u` is the translation by a domina
 
 The proof keeps track of two words `L` and `l` without common orbits that together meet every orbit
 of `e`, where `l` meets each orbit at most once, and of the element `j (π L) * u * j (π l)`.
-Let `i` be the first letter of `L`. Suppose first that twisted conjugation by `s i` lowers the length
-by two. If the orbit of `i` is still represented in the rest of `L`, left multiplication by `s i`
-removes `i`; otherwise twisted conjugation by `s i` moves `i` to the end of `l`, as `e i`. If the
-length does not drop, then `e i` belongs to `I` and commutes with `π l`, and twisted conjugation by
-`s i` rotates `L`: it moves `i` to the end of `L`, as `e i`. If only rotations occur, the orbits
+Let `i` be the first letter of `L`. Suppose first that twisted conjugation by `s i` lowers the
+length by two. If the orbit of `i` is still represented in the rest of `L`, left multiplication by
+`s i` removes `i`; otherwise twisted conjugation by `s i` moves `i` to the end of `l`, as `e i`. If
+the length does not drop, then `e i` belongs to `I` and commutes with `π l`, and twisted conjugation
+by `s i` rotates `L`: it moves `i` to the end of `L`, as `e i`. If only rotations occur, the orbits
 represented in `L` form an `e`-stable union of components in `I`, which was excluded.
 
 The assumption on `ℓ'` makes `j` injective, so `e` preserves the Coxeter matrix; this is not a
