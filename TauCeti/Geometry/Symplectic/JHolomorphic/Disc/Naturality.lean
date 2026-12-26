@@ -143,11 +143,11 @@ private theorem discSource_map_eq {A : F ≃L[ℂ] F'} {Q : F → F →L[ℝ] F}
       rw [funext (discMap_mapSource A ξ f), ContinuousLinearEquiv.comp_fderiv_restrictScalars,
         wirtingerAtOne_apply, wirtingerAtOne_apply, ContinuousLinearMap.complexLinearPart_apply,
         ContinuousLinearMap.complexLinearPart_apply]
-      simp [← Complex.coe_smul]
+      simp [LinearMapClass.map_smul_of_tower A]
     rw [fixedPointMap_apply_of_small hξ' hQ' hs hz, mapSource_apply, hW, discMap_mapSource,
       hQQ' _ (mem_closedBall_zero_iff.2 (norm_discMap_le hξ hf hz))]
     conv_rhs => rw [← hfix, fixedPointMap_apply_of_small hξ hQ hf hz]
-    simp [← Complex.coe_smul]
+    simp [LinearMapClass.map_smul_of_tower A]
   · rw [mem_supportedHolderSubmodule_iff.mp (fixedPointMap _ _ _ _).property z hz,
       mem_supportedHolderSubmodule_iff.mp (mapSource A f).property z hz]
 

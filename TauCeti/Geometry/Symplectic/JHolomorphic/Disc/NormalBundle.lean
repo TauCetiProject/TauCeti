@@ -193,8 +193,8 @@ private theorem normalDiscMap_mk_eq_of_mem_baseSet {J : ∀ b, E b → E b →L[
     exact congrArg _ (e.symm_apply_apply_mk hv v.snd).symm
   have h2 : c • ν v.proj ((N : ℂ)⁻¹ • e.symm v.proj 1) =
       ν v.proj (e.symm v.proj ((c / N : ℝ) : ℂ)) := by
-    rw [hsymm ((c / N : ℝ) : ℂ), ← Complex.coe_smul, ← map_smul, smul_smul,
-      Complex.ofReal_div, div_eq_mul_inv]
+    rw [hsymm ((c / N : ℝ) : ℂ), ← LinearMapClass.map_smul_of_tower (ν v.proj),
+      ← Complex.coe_smul, smul_smul, Complex.ofReal_div, div_eq_mul_inv]
   have hcs : ‖c • ν v.proj ((N : ℂ)⁻¹ • e.symm v.proj 1)‖ ≤ c₀ := by
     rwa [norm_smul, hs1, mul_one, Real.norm_of_nonneg hc.le]
   rw [h1, normalDiscMap_mk_smul (hd.disc _ hcs).2.2.2 hs1, h2]

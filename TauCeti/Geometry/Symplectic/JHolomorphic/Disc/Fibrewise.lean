@@ -250,9 +250,7 @@ private theorem RescaledSmall.map {A : F ≃L[ℂ] F'} {M : ℝ} (hA : ‖(A : F
     mem_closedBall_zero_iff.2 (((S.le_of_opNorm_le hS x).trans_eq (one_mul _)).trans
       (mem_closedBall_zero_iff.1 hx))
   have hAS (x : F') : A (t • S x) = (s * t) • x := by
-    have : t • S x = ((s * t : ℝ) : ℂ) • A.symm x := by
-      simp [S, smul_smul, mul_comm s t, ← Complex.coe_smul]
-    rw [this, map_smul, A.apply_symm_apply, Complex.coe_smul]
+    simp [S, LinearMapClass.map_smul_of_tower A, smul_smul, mul_comm s t]
   -- The coefficient of `J'` is `T ∘ Q ∘ S`.
   have hQ : (fun x ↦ -cayleyCoord (ContinuousLinearMap.lsmul ℝ ℂ I) (J' ((s * t) • x))) =
       fun x ↦ T (Q (S x)) := funext fun x ↦ by
@@ -358,13 +356,11 @@ private theorem exists_pos_forall_pseudoholomorphicDisc_map (F : Type u) [Normed
           ∀ z, pseudoholomorphicDisc J' t (A ξ) z = A (pseudoholomorphicDisc J t ξ z) := by
   obtain ⟨η, hη, h⟩ := exists_pos_forall_beltramiDisc_apply_eq.{u, v} F M
   refine ⟨η, hη, fun A hA hA' J J' t hJ hJ' hJJ' ξ hξ hξ' z ↦ ?_⟩
-  have hA_smul (r : ℝ) (x : F) : A (r • x) = r • A x := by
-    rw [← Complex.coe_smul, map_smul, Complex.coe_smul]
-  rw [pseudoholomorphicDisc, pseudoholomorphicDisc, hA_smul,
+  rw [pseudoholomorphicDisc, pseudoholomorphicDisc, LinearMapClass.map_smul_of_tower A,
     h A hA hA' _ _ hJ.map_zero hJ.differentiableAt hJ'.differentiableAt
       hJ.norm_fderiv_le hJ'.norm_fderiv_le hJ.lipschitz_fderiv hJ'.lipschitz_fderiv
       (fun x hx v ↦ ?_) ξ hξ hξ']
-  rw [← hA_smul, ← conj_neg_cayleyCoord (hJJ' x hx)]
+  rw [← LinearMapClass.map_smul_of_tower A, ← conj_neg_cayleyCoord (hJJ' x hx)]
   simp
 
 /-- **Pseudoholomorphic discs are natural under complex-linear isomorphisms.** Let `J` be a field
@@ -407,7 +403,7 @@ theorem exists_pos_forall_pseudoholomorphicDisc_apply_eq [FiniteDimensional ℂ 
   refine h A hA hA' J J' t ((hJt t ⟨ht.1, htM.trans (div_le_self ht₀.le hM)⟩).mono hηM)
     (hsmall.congr fun y hy ↦ ?_) fun x hx ↦ hball _ ?_
   · refine (A.symm.continuous.continuousAt.eventually (isOpen_ball.mem_nhds ?_)).mono heq
-    rw [← Complex.coe_smul, map_smul, mem_ball_zero_iff, norm_smul, Complex.norm_real,
+    rw [LinearMapClass.map_smul_of_tower A.symm, mem_ball_zero_iff, norm_smul,
       Real.norm_of_nonneg ht.1.le]
     refine (mul_le_mul_of_nonneg_left ?_ ht.1.le).trans_lt htε
     exact ((A.symm : F' →L[ℂ] F).le_of_opNorm_le hA' y).trans
