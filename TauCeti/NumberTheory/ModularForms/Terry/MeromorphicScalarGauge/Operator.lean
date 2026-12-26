@@ -18,10 +18,10 @@ developed in the other files of this module.
 namespace ModularForm
 namespace MeromorphicScalarGauge
 
-@[expose] public noncomputable section
-
 open UpperHalfPlane
 open scoped Manifold MatrixGroups ModularForm
+
+@[expose] public noncomputable section
 
 /-! ### Native Serre calculus on the upper half-plane -/
 
@@ -223,6 +223,10 @@ theorem NativeMonicOperator.gaugeEval_apply_eq_zero_iff
   rw [congrFun (L.gaugeEval_eq_mul_eval_inv_mul k l hg hF hgne) z]
   simp [hgne z]
 
+end
+
+public noncomputable section
+
 /-- Native differential-polynomial coefficients in the triangular gauged-jet expansion. -/
 def nativeGaugeCoeff (q : ℍ → ℂ) : ℕ → ℕ → (ℍ → ℂ)
   | 0, j => if j = 0 then 1 else 0
@@ -231,6 +235,24 @@ def nativeGaugeCoeff (q : ℍ → ℂ) : ℕ → ℕ → (ℍ → ℂ)
           (nativeGaugeCoeff q n j) -
         q * nativeGaugeCoeff q n j +
           if j = 0 then 0 else nativeGaugeCoeff q n (j - 1)
+
+/-- The initial row of the native recurrence is supported at index zero. -/
+theorem nativeGaugeCoeff_zero (q : ℍ → ℂ) (j : ℕ) :
+    nativeGaugeCoeff q 0 j = if j = 0 then 1 else 0 := by
+  rw [nativeGaugeCoeff]
+
+/-- The next native recurrence row applies the weighted derivative and adds the shifted term. -/
+theorem nativeGaugeCoeff_succ (q : ℍ → ℂ) (n j : ℕ) :
+    nativeGaugeCoeff q (n + 1) j =
+      Derivative.serreDerivative ((2 * ((n : ℤ) - (j : ℤ)) : ℤ) : ℂ)
+          (nativeGaugeCoeff q n j) -
+        q * nativeGaugeCoeff q n j +
+          if j = 0 then 0 else nativeGaugeCoeff q n (j - 1) := by
+  rw [nativeGaugeCoeff]
+
+end
+
+@[expose] public noncomputable section
 
 @[simp] theorem nativeGaugeCoeff_zero_zero (q : ℍ → ℂ) :
     nativeGaugeCoeff q 0 0 = 1 := by simp [nativeGaugeCoeff]

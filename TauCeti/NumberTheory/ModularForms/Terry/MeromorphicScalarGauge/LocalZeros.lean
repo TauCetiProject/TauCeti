@@ -974,7 +974,7 @@ theorem nativeGaugeCoeff_comp_ofComplex_eventuallyEq
         (q ∘ ofComplex) n j := by
   induction n generalizing j with
   | zero =>
-      by_cases hj : j = 0 <;> simp [nativeGaugeCoeff, localGaugeCoeff, hj]
+      by_cases hj : j = 0 <;> simp [nativeGaugeCoeff_zero, localGaugeCoeff, hj]
   | succ n ih =>
       have hc := ih j
       have hserre := nativeSerreDerivative_comp_ofComplex_eventuallyEq
@@ -993,7 +993,7 @@ theorem nativeGaugeCoeff_comp_ofComplex_eventuallyEq
       · filter_upwards [hserre.filter_mono nhdsWithin_le_nhds, hcov, hc] with z hs hcv hcj
         simp only [Function.comp_apply] at hs hcj ⊢
         subst j
-        simp only [nativeGaugeCoeff, localGaugeCoeff, Pi.sub_apply, Pi.mul_apply,
+        simp only [nativeGaugeCoeff_succ, localGaugeCoeff, Pi.sub_apply, Pi.mul_apply,
           Pi.add_apply]
         rw [hs, hcv, hcj]
         rfl
@@ -1001,7 +1001,7 @@ theorem nativeGaugeCoeff_comp_ofComplex_eventuallyEq
         filter_upwards [hserre.filter_mono nhdsWithin_le_nhds, hcov, hc, hp]
           with z hs hcv hcj hpj
         simp only [Function.comp_apply] at hs hcj hpj ⊢
-        simp only [nativeGaugeCoeff, localGaugeCoeff, Pi.sub_apply, Pi.mul_apply,
+        simp only [nativeGaugeCoeff_succ, localGaugeCoeff, Pi.sub_apply, Pi.mul_apply,
           Pi.add_apply]
         rw [hs, hcv, hcj]
         simp only [hj]
