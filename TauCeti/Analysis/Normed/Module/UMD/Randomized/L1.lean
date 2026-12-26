@@ -29,8 +29,8 @@ where the `rᵢ` are independent fair signs on an auxiliary probability space an
 `K = TauCeti.kahaneConst 1 2` is the constant of Kahane's inequality between the first and the
 second Rademacher moments (`TauCeti.UMD.randomBound_lp_one`); the same holds for `ℓ¹(α; H)` over
 any index type. Every `L¹(ν; H)` is finitely representable in `ℓ¹(H)`, so it satisfies
-the same estimate (`TauCeti.UMD.randomBound_L1`); the real case is `H = ℝ`, and complex `L¹` is
-`H = ℂ`. Infinite-dimensional `L¹` spaces fail UMD
+the same estimate (`TauCeti.UMD.randomBound_bochner_one`); the real case is `H = ℝ`, and
+complex `L¹` is `H = ℂ`. Infinite-dimensional `L¹` spaces fail UMD
 (`TauCeti.UMD.beta_bochner_one_eq_top_of_not_finiteDimensional`), so by
 `TauCeti.UMD.beta_ne_top_iff_betaRandom_ne_top` their upper randomized constant is infinite: the
 lower randomized estimate alone does not characterize UMD.
@@ -38,7 +38,8 @@ lower randomized estimate alone does not characterize UMD.
 ## Main results
 
 * `TauCeti.UMD.randomBound_lp_one`: Garling's lower randomized estimate for `ℓ¹(α; H)`.
-* `TauCeti.UMD.randomBound_L1`: the same estimate for `L¹(ν; H)`, for an arbitrary measure `ν`.
+* `TauCeti.UMD.randomBound_bochner_one`: the same estimate for `L¹(ν; H)`, for an arbitrary
+  measure `ν`.
 
 ## Implementation notes
 
@@ -145,8 +146,8 @@ theorem randomBound_lp_one [CompleteSpace H] {α : Type*} {p : ℝ} (hp : 1 ≤ 
 /-- **Garling's lower randomized estimate for `L¹`.** For an arbitrary measure `ν` and a real
 Hilbert space `H`, `L¹(ν; H)` satisfies the lower randomized martingale bound at every exponent
 `1 ≤ p < ∞`, with the constant of `TauCeti.UMD.randomBound_lp_one`. -/
-theorem randomBound_L1 [CompleteSpace H] {α : Type*} [MeasurableSpace α] {ν : Measure α} {p : ℝ}
-    (hp : 1 ≤ p) :
+theorem randomBound_bochner_one [CompleteSpace H] {α : Type*} [MeasurableSpace α]
+    {ν : Measure α} {p : ℝ} (hp : 1 ≤ p) :
     RandomBound (Lp H 1 ν) false (.ofReal p) (.ofReal (339 / 2 * p) * kahaneConst 1 2) :=
   (randomBound_lp_one hp).finitelyRepresentable
     (finitelyRepresentable_Lp_lp ℝ H ENNReal.one_ne_top ν)
