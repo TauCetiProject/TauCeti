@@ -91,11 +91,11 @@ private theorem exists_basis_mul_basis_eq_add (hρ : Bialgebra.IsPrimitiveElem �
   -- `⟪ρ * β, ρ * β⟫ = ⟪ρ* (ρ * β), β⟫ = ⟪ρ * γ + β, β⟫ = ⟪γ, ρ* β⟫ + 1`.
   rw [Module.Basis.toDual_apply_eq_finsuppSum, ← inner_apply, ← inner_adjoint,
     P.adjoint_basis_basis_mul_self hρ, h, map_add, LinearMap.add_apply,
-    P.inner_comm, ← inner_adjoint, h]
+    ← inner_adjoint_right, h]
   simp
 
-/-- If `ρ * β` is the sum of two basis elements, then these are the only candidates for a basis
-element that `ρ*` lowers to `β`. -/
+/-- If `ρ * β` is the sum of the basis elements `α` and `α'`, then every basis element that `ρ*`
+lowers to `β` is `α` or `α'`. -/
 private theorem eq_or_eq_of_adjoint_eq {α α' β ε : Ω}
     (hadd : P.basis ρ * P.basis β = P.basis α + P.basis α')
     (h : P.adjoint (P.basis ρ) (P.basis ε) = P.basis β) : ε = α ∨ ε = α' := by
@@ -115,8 +115,8 @@ private theorem exists_basis_mul_basis_eq_basis_add
   · exact ⟨b', hne, hadd⟩
   · exact ⟨b, hne.symm, hadd.trans (add_comm _ _)⟩
 
-/-- The square of a primitive basis element `ρ` is the sum of two distinct basis elements, and
-these are the basis elements `α` with `ρ* α = ρ`. -/
+/-- The square of a primitive basis element `ρ` is the sum of two distinct basis elements, and `ρ*`
+lowers both of them to `ρ`. -/
 private theorem exists_basis_mul_self_eq_add (hρ : Bialgebra.IsPrimitiveElem ℤ (P.basis ρ)) :
     ∃ α α', α ≠ α' ∧ P.basis ρ * P.basis ρ = P.basis α + P.basis α' ∧
       P.adjoint (P.basis ρ) (P.basis α) = P.basis ρ ∧
@@ -197,7 +197,7 @@ namespace IsCanonicalSequence
 
 variable {P} {ρ : Ω} {x y z : ℕ → Ω}
 
-/-- The first term of a canonical sequence over `ρ` is `ρ`. -/
+/-- The term `x₁` of a canonical sequence `x` over `ρ` is `ρ`. -/
 theorem apply_one (hx : P.IsCanonicalSequence ρ x) : x 1 = ρ := by
   have h := repr_mul_basis_of_adjoint_eq (hx.adjoint_succ 0)
   rw [hx.apply_zero, P.basis_one, mul_one, Module.Basis.repr_self, zero_add] at h
@@ -214,20 +214,18 @@ theorem deg_apply (hx : P.IsCanonicalSequence ρ x) (n : ℕ) : P.deg (x n) = n 
     have hdeg := not_imp_comm.1 P.mul_repr_eq_zero_of_deg_ne (h ▸ one_ne_zero)
     rw [← hdeg, ih, Nat.succ_mul, add_comm]
 
-/-- Terms of equal degree of canonical sequences over a primitive basis element have equal
-indices. -/
-theorem eq_of_deg_eq (hρ : Bialgebra.IsPrimitiveElem ℤ (P.basis ρ))
-    (hx : P.IsCanonicalSequence ρ x) (hy : P.IsCanonicalSequence ρ y) {m n : ℕ}
-    (h : P.deg (x m) = P.deg (y n)) : m = n :=
-  Nat.eq_of_mul_eq_mul_right (P.isPrimitiveElem_basis_iff.1 hρ).1
-    (by rw [← hx.deg_apply, ← hy.deg_apply, h])
+/-- If two canonical sequences `x` and `y` over a basis element of positive degree have terms `xₘ`
+and `yₙ` of equal degree, then `m = n`. -/
+theorem eq_of_deg_eq (hρ : 0 < P.deg ρ) (hx : P.IsCanonicalSequence ρ x)
+    (hy : P.IsCanonicalSequence ρ y) {m n : ℕ} (h : P.deg (x m) = P.deg (y n)) : m = n :=
+  Nat.eq_of_mul_eq_mul_right hρ (by rw [← hx.deg_apply, ← hy.deg_apply, h])
 
-/-- The terms of a canonical sequence over a primitive basis element are distinct. -/
-theorem injective (hρ : Bialgebra.IsPrimitiveElem ℤ (P.basis ρ))
-    (hx : P.IsCanonicalSequence ρ x) : Function.Injective x := fun _ _ h =>
+/-- The terms of a canonical sequence over a basis element of positive degree are distinct. -/
+theorem injective (hρ : 0 < P.deg ρ) (hx : P.IsCanonicalSequence ρ x) :
+    Function.Injective x := fun _ _ h =>
   hx.eq_of_deg_eq hρ hx (congrArg P.deg h)
 
-/-- Two canonical sequences over `ρ` that agree at `n` agree below `n`. -/
+/-- Two canonical sequences over `ρ` that agree at `n` agree at every index `m ≤ n`. -/
 theorem apply_eq_of_le (hx : P.IsCanonicalSequence ρ x) (hy : P.IsCanonicalSequence ρ y)
     {m n : ℕ} (hmn : m ≤ n) (h : x n = y n) : x m = y m := by
   induction hmn using Nat.decreasingInduction with
@@ -235,7 +233,7 @@ theorem apply_eq_of_le (hx : P.IsCanonicalSequence ρ x) (hy : P.IsCanonicalSequ
   | of_succ k _ ih =>
     exact P.basis.injective (by rw [← hx.adjoint_succ, ih, hy.adjoint_succ])
 
-/-- A canonical sequence over a primitive basis element is determined by its second term. -/
+/-- Two canonical sequences `x` and `y` over a primitive basis element are equal if `x₂ = y₂`. -/
 theorem ext_of_apply_two (hρ : Bialgebra.IsPrimitiveElem ℤ (P.basis ρ))
     (hx : P.IsCanonicalSequence ρ x) (hy : P.IsCanonicalSequence ρ y) (h : x 2 = y 2) :
     x = y := by
@@ -255,7 +253,8 @@ theorem apply_ne_apply (hρ : Bialgebra.IsPrimitiveElem ℤ (P.basis ρ))
     (hn : 2 ≤ n) : x n ≠ y n := fun h =>
   hxy (hx.ext_of_apply_two hρ hy (hx.apply_eq_of_le hy hn h))
 
-/-- The square of `ρ` is `x₂ + y₂`, for the two canonical sequences `x` and `y` over `ρ`. -/
+/-- If `x` and `y` are two different canonical sequences over a primitive basis element `ρ`, then
+`ρ² = x₂ + y₂`. -/
 theorem basis_mul_self (hρ : Bialgebra.IsPrimitiveElem ℤ (P.basis ρ))
     (hx : P.IsCanonicalSequence ρ x) (hy : P.IsCanonicalSequence ρ y) (hxy : x ≠ y) :
     P.basis ρ * P.basis ρ = P.basis (x 2) + P.basis (y 2) := by
@@ -270,7 +269,8 @@ theorem basis_mul_self (hρ : Bialgebra.IsPrimitiveElem ℤ (P.basis ρ))
   · rw [hadd, h, h', add_comm]
   · exact absurd (h.trans h'.symm) hne
 
-/-- There are no canonical sequences over a primitive basis element besides two different ones. -/
+/-- If `x` and `y` are two different canonical sequences over a primitive basis element, then every
+canonical sequence over it is equal to `x` or to `y`. -/
 theorem eq_or_eq (hρ : Bialgebra.IsPrimitiveElem ℤ (P.basis ρ))
     (hx : P.IsCanonicalSequence ρ x) (hy : P.IsCanonicalSequence ρ y) (hxy : x ≠ y)
     (hz : P.IsCanonicalSequence ρ z) : z = x ∨ z = y :=
@@ -279,7 +279,8 @@ theorem eq_or_eq (hρ : Bialgebra.IsPrimitiveElem ℤ (P.basis ρ))
 
 end IsCanonicalSequence
 
-/-- Every basis element that `ρ*` lowers to `ρ` is the second term of a canonical sequence. -/
+/-- If `ρ` is a primitive basis element, then every basis element that `ρ*` lowers to `ρ` is the
+term `x₂` of a canonical sequence `x` over `ρ`. -/
 private theorem exists_isCanonicalSequence_apply_two {ρ α : Ω}
     (hρ : Bialgebra.IsPrimitiveElem ℤ (P.basis ρ))
     (hα : P.adjoint (P.basis ρ) (P.basis α) = P.basis ρ) :
@@ -330,8 +331,8 @@ variable {P} {ρ : Ω} {x y : ℕ → Ω}
 
 /-! ### The adjoint operators on a canonical sequence -/
 
-/-- The operators `σ*` of the primitive basis elements `σ ≠ ρ` kill the canonical sequences over
-`ρ`. -/
+/-- If `x` is a canonical sequence over a primitive basis element `ρ`, then `σ* xₙ = 0` for every
+primitive basis element `σ ≠ ρ` and every `n`. -/
 theorem adjoint_basis_apply_eq_zero_of_ne (hρ : Bialgebra.IsPrimitiveElem ℤ (P.basis ρ))
     (hx : P.IsCanonicalSequence ρ x) {σ : Ω} (hσ : Bialgebra.IsPrimitiveElem ℤ (P.basis σ))
     (hne : σ ≠ ρ) (n : ℕ) : P.adjoint (P.basis σ) (P.basis (x n)) = 0 := by
@@ -343,13 +344,13 @@ theorem adjoint_basis_apply_eq_zero_of_ne (hρ : Bialgebra.IsPrimitiveElem ℤ (
       (repr_mul_basis_of_adjoint_eq (hx.adjoint_succ n) ▸ one_ne_zero)
     rw [P.adjoint_basis_basis_mul_of_ne hσ hρ hne, ih, mul_zero]
 
-/-- The operator `y₂*` kills the canonical sequence `x ≠ y`. This is the case `m = 2` of
-`adjoint_apply_eq_zero_of_two_le`, from which the general case is deduced. -/
+/-- `y₂* xₙ = 0` for two different canonical sequences `x` and `y` over a primitive basis element.
+This is the case `m = 2` of `adjoint_apply_eq_zero_of_two_le`, whose proof uses it. -/
 private theorem adjoint_apply_two_eq_zero (hρ : Bialgebra.IsPrimitiveElem ℤ (P.basis ρ))
     (hx : P.IsCanonicalSequence ρ x) (hy : P.IsCanonicalSequence ρ y) (hxy : x ≠ y) (n : ℕ) :
     P.adjoint (P.basis (y 2)) (P.basis (x n)) = 0 := by
   have hne (k : ℕ) : y 2 ≠ x k := fun h => by
-    obtain rfl := hy.eq_of_deg_eq hρ hx (congrArg P.deg h)
+    obtain rfl := hy.eq_of_deg_eq (P.isPrimitiveElem_basis_iff.1 hρ).1 hx (congrArg P.deg h)
     exact hx.apply_ne_apply hρ hy hxy le_rfl h.symm
   induction n with
   | zero =>
@@ -369,9 +370,10 @@ private theorem adjoint_apply_two_eq_zero (hρ : Bialgebra.IsPrimitiveElem ℤ (
     · rw [hx.adjoint_basis_apply_eq_zero_of_ne hρ hσ hσρ, map_zero] at h
       exact h rfl
 
-/-- **Characterization of the terms of a canonical sequence**: they are the basis elements killed by
-`y₂*`, for the other canonical sequence `y`, and by `σ*` for all primitive basis elements
-`σ ≠ ρ`. The second condition is empty if `ρ` is the only primitive basis element. -/
+/-- **Characterization of the terms of a canonical sequence**: if `x` and `y` are two different
+canonical sequences over a primitive basis element `ρ`, then a basis element `α` is a term of `x` if
+and only if `y₂* α = 0` and `σ* α = 0` for all primitive basis elements `σ ≠ ρ`. The second
+condition is empty if `ρ` is the only primitive basis element. -/
 theorem exists_eq_iff (hρ : Bialgebra.IsPrimitiveElem ℤ (P.basis ρ))
     (hx : P.IsCanonicalSequence ρ x) (hy : P.IsCanonicalSequence ρ y) (hxy : x ≠ y) {α : Ω} :
     (∃ n, x n = α) ↔ P.adjoint (P.basis (y 2)) (P.basis α) = 0 ∧
@@ -423,8 +425,8 @@ theorem exists_eq_iff (hρ : Bialgebra.IsPrimitiveElem ℤ (P.basis ρ))
       exact P.basis.ne_zero (x m) (hβ.symm.trans h2)
     simp [hadd, Finsupp.single_eq_of_ne (Ne.symm hne), Finsupp.single_eq_of_ne hαβ.symm] at hδ
 
-/-- If `α` is a basis element with `α* xₙ ≠ 0`, then `α` is a term of the canonical sequence
-`x`. -/
+/-- If `x` is a canonical sequence over a primitive basis element and `α` is a basis element with
+`α* xₙ ≠ 0` for some `n`, then `α` is a term of `x`. -/
 theorem exists_eq_of_adjoint_ne_zero (hρ : Bialgebra.IsPrimitiveElem ℤ (P.basis ρ))
     (hx : P.IsCanonicalSequence ρ x) {α : Ω} {n : ℕ}
     (h : P.adjoint (P.basis α) (P.basis (x n)) ≠ 0) : ∃ m, x m = α := by
@@ -436,10 +438,11 @@ theorem exists_eq_of_adjoint_ne_zero (hρ : Bialgebra.IsPrimitiveElem ℤ (P.bas
   exact (hx.exists_eq_iff hρ hy hxy).2 ⟨hkill (hx.adjoint_apply_two_eq_zero hρ hy hxy n),
     fun σ hσ hne => hkill (hx.adjoint_basis_apply_eq_zero_of_ne hρ hσ hne n)⟩
 
-/-- `xₘ* xₘ₊ₙ = xₙ` for a canonical sequence `x`. -/
+/-- `xₘ* xₘ₊ₙ = xₙ` for a canonical sequence `x` over a primitive basis element. -/
 theorem adjoint_apply_add (hρ : Bialgebra.IsPrimitiveElem ℤ (P.basis ρ))
     (hx : P.IsCanonicalSequence ρ x) (m n : ℕ) :
     P.adjoint (P.basis (x m)) (P.basis (x (m + n))) = P.basis (x n) := by
+  have hd := (P.isPrimitiveElem_basis_iff.1 hρ).1
   -- Only `xₙ` can occur in `xₘ* xₘ₊ₙ`, by degrees.
   have hsupp (n : ℕ) {γ : Ω} (hγ : γ ≠ x n) :
       P.basis.repr (P.adjoint (P.basis (x m)) (P.basis (x (m + n)))) γ = 0 := by
@@ -449,7 +452,7 @@ theorem adjoint_apply_add (hρ : Bialgebra.IsPrimitiveElem ℤ (P.basis ρ))
     obtain ⟨k, rfl⟩ := hx.exists_eq_of_adjoint_ne_zero hρ (α := γ) (n := m + n)
       fun h0 => h (by rw [h0, map_zero, zero_apply])
     rw [hx.deg_apply, hx.deg_apply, ← add_mul, ← hx.deg_apply] at hdeg
-    exact hγ (congrArg x (Nat.add_left_cancel (hx.eq_of_deg_eq hρ hx hdeg)))
+    exact hγ (congrArg x (Nat.add_left_cancel (hx.eq_of_deg_eq hd hx hdeg)))
   have hsmul (n : ℕ) : P.adjoint (P.basis (x m)) (P.basis (x (m + n))) =
       P.basis.repr (P.adjoint (P.basis (x m)) (P.basis (x (m + n)))) (x n) • P.basis (x n) := by
     refine P.basis.ext_elem fun γ => ?_
@@ -469,44 +472,49 @@ theorem adjoint_apply_add (hρ : Bialgebra.IsPrimitiveElem ℤ (P.basis ρ))
       smul_eq_mul, mul_one] at h1
     rw [hsmul (n + 1), ← add_assoc, ← h1, one_smul]
 
-/-- `xₘ* xₙ = 0` for a canonical sequence `x` if `n < m`. -/
-theorem adjoint_apply_eq_zero_of_lt (hρ : Bialgebra.IsPrimitiveElem ℤ (P.basis ρ))
-    (hx : P.IsCanonicalSequence ρ x) {m n : ℕ} (h : n < m) :
+/-- `xₘ* xₙ = 0` for `n < m` and a canonical sequence `x` over a basis element of positive
+degree. -/
+theorem adjoint_apply_eq_zero_of_lt (hρ : 0 < P.deg ρ) (hx : P.IsCanonicalSequence ρ x) {m n : ℕ}
+    (h : n < m) :
     P.adjoint (P.basis (x m)) (P.basis (x n)) = 0 := by
   refine P.basis.ext_elem fun γ => ?_
   rw [map_zero, zero_apply]
   refine P.repr_adjoint_basis_eq_zero_of_deg_ne ?_
-  have := Nat.mul_lt_mul_of_pos_right h (P.isPrimitiveElem_basis_iff.1 hρ).1
+  have := Nat.mul_lt_mul_of_pos_right h hρ
   rw [hx.deg_apply, hx.deg_apply]
   omega
 
-/-- `xₘ₊₁* xₙ₊₁ = xₘ* xₙ` for a canonical sequence `x`. -/
+/-- `xₘ₊₁* xₙ₊₁ = xₘ* xₙ` for a canonical sequence `x` over a primitive basis element. -/
 theorem adjoint_succ_succ (hρ : Bialgebra.IsPrimitiveElem ℤ (P.basis ρ))
     (hx : P.IsCanonicalSequence ρ x) (m n : ℕ) :
     P.adjoint (P.basis (x (m + 1))) (P.basis (x (n + 1))) =
       P.adjoint (P.basis (x m)) (P.basis (x n)) := by
+  have hd := (P.isPrimitiveElem_basis_iff.1 hρ).1
   rcases lt_or_ge n m with h | h
-  · rw [hx.adjoint_apply_eq_zero_of_lt hρ h, hx.adjoint_apply_eq_zero_of_lt hρ (by omega)]
+  · rw [hx.adjoint_apply_eq_zero_of_lt hd h, hx.adjoint_apply_eq_zero_of_lt hd (by omega)]
   · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
     rw [hx.adjoint_apply_add hρ, add_right_comm, hx.adjoint_apply_add hρ]
 
-/-- `yₘ* xₙ = 0` for `m ≥ 2` and two different canonical sequences `x` and `y`. -/
+/-- `yₘ* xₙ = 0` for `m ≥ 2` and two different canonical sequences `x` and `y` over a primitive
+basis element. -/
 theorem adjoint_apply_eq_zero_of_two_le (hρ : Bialgebra.IsPrimitiveElem ℤ (P.basis ρ))
     (hx : P.IsCanonicalSequence ρ x) (hy : P.IsCanonicalSequence ρ y) (hxy : x ≠ y) {m : ℕ}
     (hm : 2 ≤ m) (n : ℕ) : P.adjoint (P.basis (y m)) (P.basis (x n)) = 0 := by
   by_contra h
   obtain ⟨k, hk⟩ := hx.exists_eq_of_adjoint_ne_zero hρ h
-  obtain rfl := hx.eq_of_deg_eq hρ hy (congrArg P.deg hk)
+  obtain rfl := hx.eq_of_deg_eq (P.isPrimitiveElem_basis_iff.1 hρ).1 hy (congrArg P.deg hk)
   exact hx.apply_ne_apply hρ hy hxy hm hk
 
 /-! ### Comultiplication and the alternating relation -/
 
-/-- **Comultiplication of a canonical sequence**: `Δ xₙ = ∑ᵢ₊ⱼ₌ₙ xᵢ ⊗ xⱼ`. -/
+/-- **Comultiplication of a canonical sequence** `x` over a primitive basis element:
+`Δ xₙ = ∑ᵢ₊ⱼ₌ₙ xᵢ ⊗ xⱼ`. -/
 theorem comul_basis_apply (hρ : Bialgebra.IsPrimitiveElem ℤ (P.basis ρ))
     (hx : P.IsCanonicalSequence ρ x) (n : ℕ) :
     Coalgebra.comul (R := ℤ) (P.basis (x n)) =
       ∑ p ∈ antidiagonal n, P.basis (x p.1) ⊗ₜ P.basis (x p.2) := by
   classical
+  have hd := (P.isPrimitiveElem_basis_iff.1 hρ).1
   refine (P.basis.tensorProduct P.basis).ext_elem fun ⟨α, β⟩ => ?_
   rw [P.comul_repr, ← repr_adjoint_basis]
   simp only [map_sum, sum_apply, Module.Basis.tensorProduct_repr_tmul_apply,
@@ -515,9 +523,9 @@ theorem comul_basis_apply (hρ : Bialgebra.IsPrimitiveElem ℤ (P.basis ρ))
   · obtain ⟨m, rfl⟩ := hα
     have hzero (p : ℕ × ℕ) (hp : p.1 ≠ m) : Finsupp.single (x p.2) (1 : ℤ) β *
         Finsupp.single (x p.1) 1 (x m) = 0 := by
-      rw [Finsupp.single_eq_of_ne ((hx.injective hρ).ne hp.symm), mul_zero]
+      rw [Finsupp.single_eq_of_ne ((hx.injective hd).ne hp.symm), mul_zero]
     rcases lt_or_ge n m with h | h
-    · rw [hx.adjoint_apply_eq_zero_of_lt hρ h, map_zero, zero_apply]
+    · rw [hx.adjoint_apply_eq_zero_of_lt hd h, map_zero, zero_apply]
       refine (sum_eq_zero fun p hp => hzero p ?_).symm
       have := mem_antidiagonal.1 hp
       omega
@@ -533,14 +541,14 @@ theorem comul_basis_apply (hρ : Bialgebra.IsPrimitiveElem ℤ (P.basis ρ))
     exact (sum_eq_zero fun p _ => by
       rw [Finsupp.single_eq_of_ne fun h => hα ⟨p.1, h.symm⟩, mul_zero]).symm
 
-/-- The operator `yₘ₊₁*` on a product `xₖ * b`, for two different canonical sequences `x` and
-`y`: in the Leibniz rule for `Δ yₘ₊₁` only the terms with `y₀` and `y₁ = ρ` on the first factor
-survive. -/
+/-- If `x` and `y` are two different canonical sequences over a primitive basis element `ρ`, then
+`yₘ₊₁* (xₖ * b) = xₖ * yₘ₊₁* b + (ρ* xₖ) * yₘ* b`. -/
 theorem adjoint_succ_apply_mul (hρ : Bialgebra.IsPrimitiveElem ℤ (P.basis ρ))
     (hx : P.IsCanonicalSequence ρ x) (hy : P.IsCanonicalSequence ρ y) (hxy : x ≠ y) (m k : ℕ)
     (b : H) : P.adjoint (P.basis (y (m + 1))) (P.basis (x k) * b) =
       P.basis (x k) * P.adjoint (P.basis (y (m + 1))) b +
         P.adjoint (P.basis ρ) (P.basis (x k)) * P.adjoint (P.basis (y m)) b := by
+  -- In the Leibniz rule for `Δ yₘ₊₁` only the terms with `y₀* xₖ` and `y₁* xₖ = ρ* xₖ` survive.
   rw [P.adjoint_apply_mul (hy.comul_basis_apply hρ (m + 1)), Nat.sum_antidiagonal_succ,
     sum_eq_single_of_mem (0, m) (by simp) fun p hp hne => ?_]
   · simp [hy.apply_zero, P.basis_one, hy.apply_one]
@@ -548,27 +556,29 @@ theorem adjoint_succ_apply_mul (hρ : Bialgebra.IsPrimitiveElem ℤ (P.basis ρ)
       hne (Prod.ext h (by have := mem_antidiagonal.1 hp; simp only; omega))
     rw [hx.adjoint_apply_eq_zero_of_two_le hρ hy hxy (by omega), zero_mul]
 
-/-- The operators `yₘ₊₁*` kill the alternating sum `∑ₖ (-1)ᵏ xₖ yₙ₋ₖ`: the two terms of
-`adjoint_succ_apply_mul` telescope. -/
+/-- If `x` and `y` are two different canonical sequences over a primitive basis element, then the
+operators `yₘ₊₁*` kill the alternating sum `∑ₖ (-1)ᵏ xₖ yₙ₋ₖ`. -/
 private theorem adjoint_succ_alternating_sum (hρ : Bialgebra.IsPrimitiveElem ℤ (P.basis ρ))
     (hx : P.IsCanonicalSequence ρ x) (hy : P.IsCanonicalSequence ρ y) (hxy : x ≠ y) (m n : ℕ) :
     P.adjoint (P.basis (y (m + 1)))
       (∑ p ∈ antidiagonal n, (-1 : ℤ) ^ p.1 • (P.basis (x p.1) * P.basis (y p.2))) = 0 := by
   have hy1 : P.adjoint (P.basis (y (m + 1))) 1 = 0 := by
-    rw [← P.basis_one, ← hy.apply_zero, hy.adjoint_apply_eq_zero_of_lt hρ m.succ_pos]
+    rw [← P.basis_one, ← hy.apply_zero,
+      hy.adjoint_apply_eq_zero_of_lt (P.isPrimitiveElem_basis_iff.1 hρ).1 m.succ_pos]
   have hρ1 : P.adjoint (P.basis ρ) 1 = 0 := by
     rw [adjoint_apply_one, hρ.counit_eq_zero, zero_smul]
   cases n with
   | zero => simp [hx.apply_zero, hy.apply_zero, P.basis_one, hy1]
   | succ n =>
+    -- The two summands of `adjoint_succ_apply_mul` telescope.
     simp only [map_sum, map_smul, hx.adjoint_succ_apply_mul hρ hy hxy, smul_add, sum_add_distrib]
     rw [Nat.sum_antidiagonal_succ', Nat.sum_antidiagonal_succ]
     simp only [hx.apply_zero, hy.apply_zero, P.basis_one, hy1, hρ1, zero_mul, mul_zero, smul_zero,
       zero_add, hx.adjoint_succ, hy.adjoint_succ_succ hρ, ← sum_add_distrib, ← add_smul, pow_succ]
     simp
 
-/-- **The alternating relation** between the two canonical sequences `x` and `y` over `ρ`:
-`∑ₖ (-1)ᵏ xₖ yₙ₋ₖ = 0` for `n ≥ 1`. -/
+/-- **The alternating relation** between two different canonical sequences `x` and `y` over a
+primitive basis element: `∑ₖ (-1)ᵏ xₖ yₙ₋ₖ = 0` for `n ≥ 1`. -/
 theorem sum_antidiagonal_neg_one_pow_smul_mul_eq_zero
     (hρ : Bialgebra.IsPrimitiveElem ℤ (P.basis ρ)) (hx : P.IsCanonicalSequence ρ x)
     (hy : P.IsCanonicalSequence ρ y) (hxy : x ≠ y) {n : ℕ} (hn : n ≠ 0) :
@@ -580,20 +590,19 @@ theorem sum_antidiagonal_neg_one_pow_smul_mul_eq_zero
   have htop : P.inner (∑ p ∈ antidiagonal (n + 1), (-1 : ℤ) ^ p.1 •
       (P.basis (x p.1) * P.basis (y p.2))) (P.basis (x (n + 1))) = 0 := by
     have hterm (k j : ℕ) : P.inner (P.basis (x k) * P.basis (y j)) (P.basis (x (n + 1))) =
-        P.inner (P.adjoint (P.basis (y j)) (P.basis (x (n + 1)))) (P.basis (x k)) := by
-      rw [inner_adjoint, P.inner_comm, P.mul_comm]
+        P.inner (P.basis (x k)) (P.adjoint (P.basis (y j)) (P.basis (x (n + 1)))) := by
+      rw [inner_adjoint_right, P.mul_comm]
     simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, hterm]
     rw [Nat.sum_antidiagonal_succ', sum_eq_single_of_mem (n, 0) (by simp) fun p hp hne => ?_]
     · simp [hy.apply_zero, P.basis_one, hy.apply_one, hx.adjoint_succ, pow_succ]
     · have hp2 : p.2 ≠ 0 := fun h =>
         hne (Prod.ext (by have := mem_antidiagonal.1 hp; simp only; omega) h)
-      rw [hx.adjoint_apply_eq_zero_of_two_le hρ hy hxy (by omega), map_zero, LinearMap.zero_apply,
-        smul_zero]
+      rw [hx.adjoint_apply_eq_zero_of_two_le hρ hy hxy (by omega), map_zero, smul_zero]
   generalize hS : ∑ p ∈ antidiagonal (n + 1), (-1 : ℤ) ^ p.1 •
     (P.basis (x p.1) * P.basis (y p.2)) = S at hker htop ⊢
   rw [← congr(P.inner S $hS), map_sum]
   refine sum_eq_zero fun p hp => ?_
-  rw [map_smul, P.inner_comm, P.mul_comm, P.inner_comm, ← inner_adjoint]
+  rw [map_smul, P.mul_comm, ← inner_adjoint]
   obtain ⟨k, j⟩ := p
   cases j with
   | zero =>

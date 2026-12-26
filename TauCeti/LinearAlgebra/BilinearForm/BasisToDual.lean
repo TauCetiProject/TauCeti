@@ -63,6 +63,8 @@ of the symmetric functions.
   symmetric and nondegenerate.
 * `Module.Basis.toDual_apply_eq_finsuppSum`, `Module.Basis.toDual_apply_eq_sum`: `b.toDual x y`
   is the dot product of the coordinates of `x` and `y`.
+* `Module.Basis.toDual_self_eq_finsuppSum_sq`: `b.toDual x x` is the sum of the squares of the
+  coordinates of `x`.
 * `Module.Basis.posDef_toQuadraticMap_toDual`: over a linearly ordered semiring, `b.toDual x x > 0`
   for every `x ≠ 0`.
 * `Module.Basis.toDual_pos`: over an ordered semiring, `b.toDual x y > 0` when `x` and `y` have
@@ -206,6 +208,12 @@ theorem toDual_apply_eq_finsuppSum (x y : M) :
     b.toDual x y = (b.repr x).sum fun i c => c * b.repr y i := by
   simpa using b.weightedToDual_apply_eq_finsuppSum (fun _ => 1) x y
 
+/-- **For the bilinear form of a basis, `b.toDual x x` is the sum of the squares of the coordinates
+of `x`**, summed over the support of the coordinates. -/
+theorem toDual_self_eq_finsuppSum_sq (x : M) :
+    b.toDual x x = (b.repr x).sum fun _ c => c ^ 2 := by
+  simp [toDual_apply_eq_finsuppSum, Finsupp.sum, sq]
+
 /-- **The bilinear form of a finite basis is the dot product of coordinates.** -/
 theorem toDual_apply_eq_sum [Fintype ι] (x y : M) :
     b.toDual x y = ∑ i, b.repr x i * b.repr y i :=
@@ -323,10 +331,6 @@ section AddCommMonoid
 -- A `ℤ`-module structure on an additive commutative monoid suffices here, so these lemmas also
 -- apply to `ℤ`-algebras given as semirings.
 variable {M ι : Type*} [AddCommMonoid M] [Module ℤ M] [DecidableEq ι] (b : Basis ι ℤ M)
-
-private theorem toDual_self_eq_finsuppSum_sq (x : M) :
-    b.toDual x x = (b.repr x).sum fun _ c => c ^ 2 := by
-  simp [toDual_apply_eq_finsuppSum, Finsupp.sum, sq]
 
 /-- **The vectors of norm two for the form of a basis over `ℤ` are the `± b i ± b j` with
 `i ≠ j`.** -/

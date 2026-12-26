@@ -33,6 +33,7 @@ structure theory. This file proves:
 * the general Leibniz rule: `x* (y * z) = ∑ᵢ aᵢ* y * bᵢ* z` if `Δ x = ∑ᵢ aᵢ ⊗ bᵢ`;
 * for a primitive element `p`, the operator `p*` is a derivation; in a commutative PSH-algebra it
   is a `Derivation ℤ H H`;
+* for a primitive element `p` and every `x`, `x* (p * y) = p * x* y + (p* x)* y`;
 * the Heisenberg (Weyl) relations: for primitive basis elements `ρ ≠ ρ'`, `ρ*` commutes with
   multiplication by `ρ'`, while `ρ* (ρ * x) = ρ * ρ* x + x`;
 * every nonzero nonnegative combination of basis elements of positive degree is not killed by all
@@ -43,8 +44,9 @@ Along the way we identify the counit with pairing against `1`.
 ## Main declarations
 
 * `TauCeti.PSHAlgebra.adjoint`: the adjoint multiplication operators `x ↦ x*`.
-* `TauCeti.PSHAlgebra.inner_adjoint`: `⟪x* y, z⟫ = ⟪y, x * z⟫`, and
-  `TauCeti.PSHAlgebra.eq_adjoint_iff`, which characterizes `x*` by it.
+* `TauCeti.PSHAlgebra.inner_adjoint`, `TauCeti.PSHAlgebra.inner_adjoint_right`:
+  `⟪x* y, z⟫ = ⟪y, x * z⟫` and `⟪y, x* z⟫ = ⟪x * y, z⟫`.
+* `TauCeti.PSHAlgebra.eq_adjoint_iff`: the first of these identities characterizes `x*`.
 * `TauCeti.PSHAlgebra.inner_one_left`: the counit is `⟪1, -⟫`.
 * `TauCeti.PSHAlgebra.isPrimitiveElem_basis_iff`: primitivity of a basis element in terms of the
   structure constants.
@@ -53,6 +55,8 @@ Along the way we identify the counit with pairing against `1`.
 * `TauCeti.PSHAlgebra.adjoint_apply_mul`: the general Leibniz rule.
 * `TauCeti.PSHAlgebra.adjoint_mul_of_isPrimitiveElem`, `TauCeti.PSHAlgebra.derivation`: `p*` is
   a derivation for primitive `p`.
+* `TauCeti.PSHAlgebra.adjoint_apply_mul_left_of_isPrimitiveElem`: the commutation of `x*` with
+  multiplication by a primitive element.
 * `TauCeti.PSHAlgebra.adjoint_basis_basis_mul_of_ne`,
   `TauCeti.PSHAlgebra.adjoint_basis_basis_mul_self`: the Heisenberg relations.
 * `TauCeti.PSHAlgebra.exists_isPrimitiveElem_adjoint_basis_ne_zero`,
@@ -111,6 +115,12 @@ theorem adjoint_apply (x y : H) :
 theorem inner_adjoint (x y z : H) : P.inner (P.adjoint x y) z = P.inner y (x * z) := by
   rw [adjoint_apply, inner_lid_rTensor, P.inner_comm y, inner_mul]
 
+/-- The mirror image of `inner_adjoint`, with the operator `x*` on the second argument of the form:
+`⟪y, x* z⟫ = ⟪x * y, z⟫`. -/
+@[simp]
+theorem inner_adjoint_right (x y z : H) : P.inner y (P.adjoint x z) = P.inner (x * y) z := by
+  rw [P.inner_comm, inner_adjoint, P.inner_comm]
+
 /-- `x*` is the unique operator adjoint to left multiplication by `x`. -/
 theorem eq_adjoint_iff {x : H} {f : Module.End ℤ H} :
     f = P.adjoint x ↔ ∀ y z, P.inner (f y) z = P.inner y (x * z) := by
@@ -149,7 +159,7 @@ theorem repr_adjoint_basis_eq_zero_of_deg_ne {ρ β γ : Ω} (h : P.deg ρ + P.d
   rw [repr_adjoint_basis]
   exact P.mul_repr_eq_zero_of_deg_ne h
 
-/-- The operators `x*` commute with each other, since `H` is commutative. -/
+/-- The operators `x*` commute with each other: `x* (y* z) = y* (x* z)`. -/
 theorem adjoint_adjoint_comm (x y z : H) :
     P.adjoint x (P.adjoint y z) = P.adjoint y (P.adjoint x z) := by
   rw [← LinearMap.comp_apply, ← adjoint_mul, P.mul_comm, adjoint_mul, LinearMap.comp_apply]
@@ -297,21 +307,20 @@ theorem adjoint_apply_mul {ι : Type*} {s : Finset ι} {x : H} {a b : ι → H}
 
 /-- **Leibniz rule.** For a primitive element `p`, the operator `p*` is a derivation. -/
 theorem adjoint_mul_of_isPrimitiveElem {p : H} (hp : Bialgebra.IsPrimitiveElem ℤ p) (x y : H) :
-    P.adjoint p (x * y) = P.adjoint p x * y + x * P.adjoint p y :=
-  -- Pair against `z`: `⟪x * y, p * z⟫ = ⟪x ⊗ y, (1 ⊗ p + p ⊗ 1) * Δ z⟫`.
-  P.ext_inner_right fun z => by
-    simp [inner_mul, Bialgebra.comul_mul, hp.comul_eq_tmul_add_tmul, add_mul,
-      tensorInner_tmul_mul, add_comm]
+    P.adjoint p (x * y) = P.adjoint p x * y + x * P.adjoint p y := by
+  -- `Δ p = 1 ⊗ p + p ⊗ 1` is a sum of two pure tensors.
+  have h : Coalgebra.comul (R := ℤ) p = ∑ i : Fin 2, ![1, p] i ⊗ₜ[ℤ] ![p, 1] i := by
+    simp [hp.comul_eq_tmul_add_tmul, Fin.sum_univ_two]
+  rw [P.adjoint_apply_mul h, Fin.sum_univ_two, add_comm]
+  simp
 
-/-- **Commutation relation**: for a primitive element `p`, the operator `x*` commutes with
-multiplication by `p` up to the operator `(p* x)*`. -/
+/-- **Commutation relation** of the operator `x*` with multiplication by a primitive element `p`:
+`x* (p * y) = p * x* y + (p* x)* y`. -/
 theorem adjoint_apply_mul_left_of_isPrimitiveElem {p : H} (hp : Bialgebra.IsPrimitiveElem ℤ p)
     (x y : H) : P.adjoint x (p * y) = p * P.adjoint x y + P.adjoint (P.adjoint p x) y :=
   P.ext_inner_right fun z => by
-    have h (a b c : H) : P.inner (a * b) c = P.inner b (P.adjoint a c) := by
-      rw [P.inner_comm, ← inner_adjoint, P.inner_comm]
-    rw [inner_adjoint, h, P.adjoint_mul_of_isPrimitiveElem hp, map_add, map_add,
-      LinearMap.add_apply, h, inner_adjoint, inner_adjoint, add_comm]
+    rw [inner_adjoint, ← inner_adjoint_right, P.adjoint_mul_of_isPrimitiveElem hp, map_add,
+      map_add, LinearMap.add_apply, ← inner_adjoint_right, inner_adjoint, inner_adjoint, add_comm]
 
 /-- **Heisenberg relation** for distinct primitive basis elements: `ρ*` commutes with
 multiplication by `ρ'`. -/
