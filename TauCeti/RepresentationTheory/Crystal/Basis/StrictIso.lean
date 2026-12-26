@@ -1,0 +1,175 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.Crystal.Basis.Crystal
+
+/-!
+# Strict isomorphisms between the crystals of crystal bases
+
+A crystal basis gives a crystal (`TauCeti.IsCrystalBasis.crystal`). This file constructs strict
+isomorphisms between such crystals. The two crystal bases may belong to different vector spaces,
+operators and local rings.
+
+## Main definitions
+
+* `TauCeti.IsCrystalBasis.strictIso`: a bijection between two crystal bases that preserves weights
+  and the relation `Fᵢ b ≡ b'` is a strict isomorphism of the crystals.
+* `TauCeti.IsCrystalBasis.strictIsoOfCongr`: two crystal bases of the same lattice with the same
+  classes have strictly isomorphic crystals.
+
+## Main results
+
+* `TauCeti.IsCrystalBasis.exists_pow_E_mem_of_equiv`,
+  `TauCeti.IsCrystalBasis.exists_pow_E_mem_of_congr`: nilpotency of the operators `Eᵢ` modulo `𝔪 L`,
+  which the crystal of the second basis needs, follows from the one for the first basis.
+* `TauCeti.IsCrystalBasis.sub_strictIsoOfCongr_mem`: `b` and its image under `strictIsoOfCongr` have
+  the same class.
+
+## References
+
+* M. Kashiwara, *On crystal bases*, in: Representations of groups (Banff, 1994), CMS Conf. Proc. 16,
+  1995, §4.2.
+-/
+
+public section
+
+noncomputable section
+
+open Module IsLocalRing
+
+namespace TauCeti.IsCrystalBasis
+
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {D : CartanDatum ι X Y}
+  {K O V : Type*} [Field K] [AddCommGroup V] [Module K V]
+  [CommRing O] [IsLocalRing O] [Algebra O K] [Module O V] [IsScalarTower O K V]
+  {F E : ι → End K V} {P : X → Submodule K V} {L : Submodule O V} {B : Set V}
+  (h : IsCrystalBasis F E P L B) (hP : iSupIndep P)
+  (hE : ∀ i μ, ∀ x ∈ P μ, E i x ∈ P (μ + D.root i))
+  (hnil : ∀ i, ∀ b ∈ B, ∃ n : ℕ, (E i ^ n) b ∈ maximalIdeal O • L)
+
+section Different
+
+variable {K' O' V' : Type*} [Field K'] [AddCommGroup V'] [Module K' V']
+  [CommRing O'] [IsLocalRing O'] [Algebra O' K'] [Module O' V'] [IsScalarTower O' K' V']
+  {F' E' : ι → End K' V'} {P' : X → Submodule K' V'} {L' : Submodule O' V'} {B' : Set V'}
+  (h' : IsCrystalBasis F' E' P' L' B') (hP' : iSupIndep P')
+  (hE' : ∀ i μ, ∀ x ∈ P' μ, E' i x ∈ P' (μ + D.root i)) (σ : B ≃ B')
+  (hσ : ∀ (b : B) μ, (b : V) ∈ P μ → (σ b : V') ∈ P' μ)
+  (hF : ∀ i (b b' : B), F i b - b' ∈ maximalIdeal O • L ↔
+    F' i (σ b) - σ b' ∈ maximalIdeal O' • L')
+
+omit [AddCommGroup X] in
+include h h' hF in
+private theorem pow_E_mem_of_equiv {i : ι} (n : ℕ) (b : B)
+    (hb : (E i ^ n) (b : V) ∈ maximalIdeal O • L) :
+    (E' i ^ n) (σ b : V') ∈ maximalIdeal O' • L' := by
+  have hE (b c : B) : E i b - c ∈ maximalIdeal O • L ↔ E' i (σ b) - σ c ∈ maximalIdeal O' • L' := by
+    rw [← h.F_sub_mem_iff i c c.property b b.property, hF,
+      h'.F_sub_mem_iff i _ (σ c).property _ (σ b).property]
+  induction n generalizing b with
+  | zero => exact absurd (by simpa using hb) (h.notMem_smul b.property)
+  | succ n ih =>
+    rw [pow_succ, mul_apply_eq_comp] at hb ⊢
+    rcases h'.E_mem_or_exists i _ (σ b).property with h0 | ⟨c', hc', hbc⟩
+    · exact (h'.pow_E_mem_iff_of_sub_mem i (y := 0) (by simpa using h0) n).2 (by simp)
+    · obtain ⟨c, hc⟩ := σ.surjective ⟨c', hc'⟩
+      obtain rfl : (σ c : V') = c' := congrArg Subtype.val hc
+      exact (h'.pow_E_mem_iff_of_sub_mem i hbc n).2 <|
+        ih c ((h.pow_E_mem_iff_of_sub_mem i ((hE b c).2 hbc) n).1 hb)
+
+omit [AddCommGroup X] in
+include h h' hnil hF in
+/-- Let `σ` be a bijection between two crystal bases such that `Fᵢ b ≡ b'` if and only if
+`Fᵢ (σ b) ≡ σ b'`. If the operators `Eᵢ` are nilpotent on the first basis modulo `𝔪 L`, then they
+are so on the second one. -/
+theorem exists_pow_E_mem_of_equiv (i : ι) (b' : V') (hb' : b' ∈ B') :
+    ∃ n : ℕ, (E' i ^ n) b' ∈ maximalIdeal O' • L' := by
+  obtain ⟨b, hb⟩ := σ.surjective ⟨b', hb'⟩
+  obtain rfl : (σ b : V') = b' := congrArg Subtype.val hb
+  exact (hnil i b b.property).imp fun n => h.pow_E_mem_of_equiv h' σ hF n b
+
+/-- **A strict isomorphism of the crystals of two crystal bases** from a bijection `σ` that
+preserves the weights and satisfies `Fᵢ b ≡ b'` if and only if `Fᵢ (σ b) ≡ σ b'`. -/
+def strictIso :
+    KashiwaraCrystal.StrictIso (h.crystal hP hE hnil)
+      (h'.crystal hP' hE' (h.exists_pow_E_mem_of_equiv hnil h' σ hF)) :=
+  (h.isUpperSeminormal_crystal hP hE hnil).strictIso (h'.isUpperSeminormal_crystal hP' hE' _) σ
+    (fun b => h'.crystal_wt_eq hP' hE' _ (hσ b _ (h.mem_crystal_wt hP hE hnil b)))
+    fun i b => by
+      refine Option.ext fun c => ?_
+      obtain ⟨c, rfl⟩ := σ.surjective c
+      rw [KashiwaraCrystal.e_eq_some_iff, h'.crystal_f_eq_some_iff, ← hF,
+        ← h.crystal_f_eq_some_iff hP hE hnil, ← KashiwaraCrystal.e_eq_some_iff]
+      simp
+
+@[simp]
+theorem strictIso_apply (b : B) : h.strictIso hP hE hnil h' hP' hE' σ hσ hF b = σ b :=
+  KashiwaraCrystal.IsUpperSeminormal.strictIso_apply ..
+
+end Different
+
+/-! ### Two crystal bases with the same classes -/
+
+variable {B₁ : Set V} (h₁ : IsCrystalBasis F E P L B₁)
+  (hB : (maximalIdeal O • L).mkQ '' B = (maximalIdeal O • L).mkQ '' B₁)
+
+omit [AddCommGroup X] in
+include h₁ hB in
+private theorem existsUnique_congr (b : B) : ∃! b' : B₁, (b : V) - b' ∈ maximalIdeal O • L := by
+  obtain ⟨b', hb', h2⟩ := hB ▸ Set.mem_image_of_mem (maximalIdeal O • L).mkQ b.property
+  have h3 := (Submodule.Quotient.eq _).1 h2.symm
+  exact ⟨⟨b', hb'⟩, h3, fun c hc => Subtype.ext <|
+    h₁.eq_of_sub_mem_smul c.property hb' (by simpa using sub_mem h3 hc)⟩
+
+omit [AddCommGroup X] in
+include h h₁ hB in
+private theorem bijective_congr :
+    Function.Bijective fun b : B => (h₁.existsUnique_congr hB b).choose := by
+  have hc (b : B) := (h₁.existsUnique_congr hB b).choose_spec.1
+  refine ⟨fun b c hbc => Subtype.ext <| h.eq_of_sub_mem_smul b.property c.property ?_, fun b => ?_⟩
+  · have h2 := hc b
+    beta_reduce at hbc
+    rw [hbc] at h2
+    simpa using sub_mem h2 (hc c)
+  · obtain ⟨c, hbc, -⟩ := h.existsUnique_congr hB.symm b
+    exact ⟨c, (h₁.existsUnique_congr hB c).unique (hc c) (by simpa using neg_mem hbc)⟩
+
+omit [AddCommGroup X] in
+include h hnil hB in
+/-- If the operators `Eᵢ` are nilpotent on a crystal basis modulo `𝔪 L`, then they are so on every
+set with the same classes modulo `𝔪 L`. -/
+theorem exists_pow_E_mem_of_congr (i : ι) (b : V) (hb : b ∈ B₁) :
+    ∃ n : ℕ, (E i ^ n) b ∈ maximalIdeal O • L := by
+  obtain ⟨c, hc, hcb⟩ := hB.symm ▸ Set.mem_image_of_mem (maximalIdeal O • L).mkQ hb
+  exact (hnil i c hc).imp fun n =>
+    (h.pow_E_mem_iff_of_sub_mem i ((Submodule.Quotient.eq _).1 hcb) n).1
+
+/-- **Two crystal bases of the same lattice with the same classes have strictly isomorphic
+crystals.** The isomorphism maps `b` to the member of the second basis in the class of `b`. -/
+def strictIsoOfCongr :
+    KashiwaraCrystal.StrictIso (h.crystal hP hE hnil)
+      (h₁.crystal hP hE (h.exists_pow_E_mem_of_congr hnil hB)) :=
+  h.strictIso hP hE hnil h₁ hP hE (.ofBijective _ (h.bijective_congr h₁ hB))
+    (fun b μ hμ => by
+      have hc := (h₁.existsUnique_congr hB b).choose_spec.1
+      obtain ⟨ν, hν⟩ := h₁.exists_mem _ (h₁.existsUnique_congr hB b).choose.property
+      rw [Equiv.ofBijective_apply]
+      rwa [h.index_eq_of_sub_mem hP hμ hν hc (h.notMem_smul b.property)])
+    fun i b b' => by
+      have h2 := h.F_mem_smul i (h₁.existsUnique_congr hB b).choose_spec.1
+      have h3 := (h₁.existsUnique_congr hB b').choose_spec.1
+      rw [map_sub] at h2
+      rw [Equiv.ofBijective_apply, Equiv.ofBijective_apply, ← Submodule.Quotient.eq,
+        ← Submodule.Quotient.eq, (Submodule.Quotient.eq _).2 h2, (Submodule.Quotient.eq _).2 h3]
+
+/-- `b` and its image under `strictIsoOfCongr` have the same class modulo `𝔪 L`. -/
+theorem sub_strictIsoOfCongr_mem (b : B) :
+    (b : V) - h.strictIsoOfCongr hP hE hnil h₁ hB b ∈ maximalIdeal O • L := by
+  rw [strictIsoOfCongr, strictIso_apply, Equiv.ofBijective_apply]
+  exact (h₁.existsUnique_congr hB b).choose_spec.1
+
+end TauCeti.IsCrystalBasis

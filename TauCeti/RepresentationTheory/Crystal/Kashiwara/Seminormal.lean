@@ -33,6 +33,8 @@ seminormal crystals inducing a bijection `B₁ ⊔ {0} → B₂ ⊔ {0}` is a st
 ## Main definitions
 
 * `TauCeti.KashiwaraCrystal.IsSeminormal`: seminormal crystals.
+* `TauCeti.KashiwaraCrystal.IsUpperSeminormal.strictIso`: the strict isomorphism of upper seminormal
+  crystals given by a bijection that preserves the weights and commutes with the raising operators.
 
 ## Main results
 
@@ -90,6 +92,32 @@ theorem isSeminormal_iff {c : KashiwaraCrystal D B} :
     exact ⟨he₁, he₂, hf₁, hf₂⟩
   · exact ⟨(h i x).1, (h i x).2.1⟩
   · exact ⟨(h i x).2.2.1, (h i x).2.2.2⟩
+
+/-- The transport of an upper seminormal crystal along a bijection is upper seminormal. -/
+theorem IsUpperSeminormal.transport {B' : Type*} {c : KashiwaraCrystal D B}
+    (hc : c.IsUpperSeminormal) (σ : B ≃ B') : (c.transport σ).IsUpperSeminormal :=
+  isUpperSeminormal_iff.2 fun i x => by simpa using isUpperSeminormal_iff.1 hc i (σ.symm x)
+
+/-- A bijection between upper seminormal crystals that preserves the weights and commutes with the
+raising operators is a **strict isomorphism**. -/
+def IsUpperSeminormal.strictIso {c₁ : KashiwaraCrystal D B₁} {c₂ : KashiwaraCrystal D B₂}
+    (hc₁ : c₁.IsUpperSeminormal) (hc₂ : c₂.IsUpperSeminormal) (σ : B₁ ≃ B₂)
+    (hwt : ∀ x, c₂.wt (σ x) = c₁.wt x) (he : ∀ i x, c₂.e i (σ x) = (c₁.e i x).map σ) :
+    StrictIso c₁ c₂ where
+  toEquiv := σ
+  wt_toFun := hwt
+  ε_toFun i x := by
+    have h : c₁.transport σ = c₂ := (hc₁.transport σ).ext hc₂
+      (funext fun y => by rw [transport_wt, ← hwt, Equiv.apply_symm_apply])
+      (funext₂ fun i y => by rw [transport_e, ← he, Equiv.apply_symm_apply])
+    simp [← h]
+  e_toFun := he
+
+@[simp]
+theorem IsUpperSeminormal.strictIso_apply {c₁ : KashiwaraCrystal D B₁} {c₂ : KashiwaraCrystal D B₂}
+    (hc₁ : c₁.IsUpperSeminormal) (hc₂ : c₂.IsUpperSeminormal) (σ : B₁ ≃ B₂)
+    (hwt : ∀ x, c₂.wt (σ x) = c₁.wt x) (he : ∀ i x, c₂.e i (σ x) = (c₁.e i x).map σ) (x : B₁) :
+    hc₁.strictIso hc₂ σ hwt he x = σ x := (rfl)
 
 namespace IsSeminormal
 

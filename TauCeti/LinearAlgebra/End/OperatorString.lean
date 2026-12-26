@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Group.Subgroup.Defs
+public import Mathlib.Algebra.Group.Submonoid.Basic
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Data.Set.Function
 import Mathlib.Algebra.Group.PowIterate
+import Mathlib.Algebra.Group.Submonoid.BigOperators
 
 /-!
 # Strings of a pair of operators
@@ -29,6 +31,9 @@ For a crystal lattice `L` over a local ring with maximal ideal `𝔪` this is us
 ## Main definitions
 
 * `TauCeti.IsOperatorString G H v N`: `v` is a string of length `N` for `G` and `H`.
+* `TauCeti.IsStringSum C x`: `x` is a sum of members of strings in a class `C`. In the examples `C`
+  says which weight the first vector has, and that the length is the pairing of this weight with a
+  coroot.
 
 ## Main results
 
@@ -44,6 +49,8 @@ For a crystal lattice `L` over a local ring with maximal ideal `𝔪` this is us
 * `TauCeti.IsOperatorString.pow_left_apply_mem_iff`,
   `TauCeti.IsOperatorString.pow_right_apply_mem_iff`: when the powers of `G` and `H` send a member
   of a string to a given set that contains `0` and is stable under `H`.
+* `TauCeti.IsStringSum.mem_closure`: a sum of members of strings that lies in a stable subgroup is a
+  sum of members of strings whose first vectors lie in the subgroup.
 
 ## References
 
@@ -210,5 +217,87 @@ theorem sum_sub_left_right_eq_apply_zero
 end AddCommGroup
 
 end IsOperatorString
+
+/-! ### Sums of members of strings in a class -/
+
+/-- `x` is a **sum of members of strings** in the class `C`: `x = ∑ n < m, w n n`, where each `w n`
+is zero or a sequence in `C` of a length `N n ≥ n`. There is one string for every position `n`. -/
+def IsStringSum (C : (ℕ → V) → ℕ → Prop) (x : V) : Prop :=
+  ∃ (m : ℕ) (w : ℕ → ℕ → V) (N : ℕ → ℕ),
+    (∀ n, w n = 0 ∨ C (w n) (N n) ∧ n ≤ N n) ∧ x = ∑ n ∈ range m, w n n
+
+theorem isStringSum_iff {C : (ℕ → V) → ℕ → Prop} {x : V} :
+    IsStringSum C x ↔ ∃ (m : ℕ) (w : ℕ → ℕ → V) (N : ℕ → ℕ),
+      (∀ n, w n = 0 ∨ C (w n) (N n) ∧ n ≤ N n) ∧ x = ∑ n ∈ range m, w n n :=
+  Iff.rfl
+
+namespace IsStringSum
+
+variable {C C' : (ℕ → V) → ℕ → Prop}
+
+/-- The empty sum. -/
+theorem zero (C : (ℕ → V) → ℕ → Prop) : IsStringSum C 0 :=
+  ⟨0, 0, 0, fun _ => .inl rfl, by simp⟩
+
+/-- A member of a string in `C` is a sum of members of strings in `C`. -/
+theorem of_apply {v : ℕ → V} {N n : ℕ} (hv : C v N) (hn : n ≤ N) : IsStringSum C (v n) := by
+  refine ⟨n + 1, fun k => if k = n then v else 0, fun _ => N, fun k => ?_, ?_⟩
+  · by_cases hk : k = n
+    · exact .inr ⟨by simpa [hk] using hv, hk ▸ hn⟩
+    · exact .inl (by simp [hk])
+  · rw [sum_eq_single n (fun k _ hk => by simp [hk])
+      (fun h => absurd (self_mem_range_succ n) h)]
+    simp
+
+/-- A larger class of strings has more sums. -/
+theorem mono (h : ∀ v N, C v N → C' v N) {x : V} (hx : IsStringSum C x) : IsStringSum C' x := by
+  obtain ⟨m, w, N, hw, rfl⟩ := hx
+  exact ⟨m, w, N, fun n => (hw n).imp_right (And.imp_left (h _ _)), rfl⟩
+
+private theorem isOperatorString (hC : ∀ v N, C v N → IsOperatorString G H v N)
+    {w : ℕ → ℕ → V} {N : ℕ → ℕ} (hw : ∀ n, w n = 0 ∨ C (w n) (N n) ∧ n ≤ N n) (n : ℕ) :
+    IsOperatorString G H (w n) (N n) := by
+  rcases hw n with h0 | h
+  · exact h0 ▸ .zero G H (N n)
+  · exact hC _ _ h.1
+
+/-- Some power of `H` kills a sum of members of strings. -/
+theorem exists_pow_right_apply_eq_zero (hC : ∀ v N, C v N → IsOperatorString G H v N) {x : V}
+    (hx : IsStringSum C x) : ∃ m, (H ^ m) x = 0 := by
+  obtain ⟨m, w, N, hw, rfl⟩ := hx
+  exact ⟨m, IsOperatorString.pow_right_apply_sum_eq_zero fun n _ => isOperatorString hC hw n⟩
+
+section AddCommGroup
+
+variable {R V : Type*} [Semiring R] [AddCommGroup V] [Module R V] {G H : End R V}
+  {C : (ℕ → V) → ℕ → Prop} {x : V}
+
+/-- If `x` is a sum of members of strings in `C`, then `x - G (H x)` is zero or the first vector of
+a string in `C`. -/
+theorem sub_left_right_eq_zero_or (hC : ∀ v N, C v N → IsOperatorString G H v N)
+    (hx : IsStringSum C x) : x - G (H x) = 0 ∨ ∃ v N, C v N ∧ x - G (H x) = v 0 := by
+  obtain ⟨m, w, N, hw, rfl⟩ := hx
+  rcases m with _ | m
+  · exact .inl (by simp)
+  · rw [IsOperatorString.sum_sub_left_right_eq_apply_zero fun n _ => isOperatorString hC hw n]
+    exact (hw 0).imp (fun h => by rw [h, Pi.zero_apply]) fun h => ⟨w 0, N 0, h.1, rfl⟩
+
+/-- If a sum of members of strings in `C` lies in an additive subgroup `S` stable under `G` and `H`,
+then it is a sum of members `v n` of strings `v` in `C` with `v 0 ∈ S`. -/
+theorem mem_closure (hC : ∀ v N, C v N → IsOperatorString G H v N) (hx : IsStringSum C x)
+    {S : AddSubgroup V} (hG : ∀ y ∈ S, G y ∈ S) (hH : ∀ y ∈ S, H y ∈ S) (hxS : x ∈ S) :
+    x ∈ AddSubmonoid.closure {y | ∃ v N n, C v N ∧ v 0 ∈ S ∧ n ≤ N ∧ v n = y} := by
+  obtain ⟨m, w, N, hw, rfl⟩ := hx
+  refine sum_mem fun n hn => ?_
+  rcases hw n with h0 | h
+  · rw [h0, Pi.zero_apply]
+    exact zero_mem _
+  · exact AddSubmonoid.subset_closure ⟨w n, N n, n, h.1,
+      IsOperatorString.apply_zero_mem_of_sum_mem (fun i _ => isOperatorString hC hw i) hG hH hxS
+        (mem_range.1 hn) fun _ => h.2, h.2, rfl⟩
+
+end AddCommGroup
+
+end IsStringSum
 
 end TauCeti

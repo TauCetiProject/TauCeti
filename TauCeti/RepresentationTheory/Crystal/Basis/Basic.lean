@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
+import Mathlib.Algebra.Group.PowIterate
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 import TauCeti.LinearAlgebra.LinearIndependent.Quotient.SMul
@@ -39,6 +40,9 @@ integrable module, has crystal bases for the operators defined by its own string
 
 * `TauCeti.IsCrystalBasis.comp_index`: restriction to fewer operators.
 * `TauCeti.IsCrystalBasis.symm`: the definition is symmetric in the `Fₖ` and `Eₖ`.
+* `TauCeti.IsCrystalBasis.pow_F_mem_iff_of_sub_mem`,
+  `TauCeti.IsCrystalBasis.pow_E_mem_iff_of_sub_mem`: whether a power of an operator maps a vector
+  into `𝔪 L` depends only on the class of the vector modulo `𝔪 L`.
 * `TauCeti.IsCrystalBasis.index_eq_of_sub_mem`: if the `P_μ` are independent, then members of `P_μ`
   and `P_ν` that agree modulo `𝔪 L` and are nonzero modulo `𝔪 L` have `μ = ν`.
 * `TauCeti.IsCrystalBasis.of_congr`: the set `B` can be replaced by other representatives in the
@@ -169,6 +173,22 @@ theorem F_mem_smul (h : IsCrystalBasis F E P L B) (k : κ) {x : V}
 theorem E_mem_smul (h : IsCrystalBasis F E P L B) (k : κ) {x : V}
     (hx : x ∈ maximalIdeal O • L) : E k x ∈ maximalIdeal O • L :=
   h.symm.F_mem_smul k hx
+
+/-- If `x ≡ y` modulo `𝔪 L`, then `Fₖʲ x ∈ 𝔪 L` exactly when `Fₖʲ y ∈ 𝔪 L`. -/
+theorem pow_F_mem_iff_of_sub_mem (h : IsCrystalBasis F E P L B) (k : κ) {x y : V}
+    (hxy : x - y ∈ maximalIdeal O • L) (j : ℕ) :
+    (F k ^ j) x ∈ maximalIdeal O • L ↔ (F k ^ j) y ∈ maximalIdeal O • L := by
+  have hj : (F k ^ j) x - (F k ^ j) y ∈ maximalIdeal O • L := by
+    rw [← map_sub, pow_apply_eq_iterate]
+    exact Set.MapsTo.iterate (s := ((maximalIdeal O • L : Submodule O V) : Set V))
+      (fun _ => h.F_mem_smul k) j hxy
+  exact ⟨fun hx => by simpa using sub_mem hx hj, fun hy => by simpa using add_mem hj hy⟩
+
+/-- If `x ≡ y` modulo `𝔪 L`, then `Eₖʲ x ∈ 𝔪 L` exactly when `Eₖʲ y ∈ 𝔪 L`. -/
+theorem pow_E_mem_iff_of_sub_mem (h : IsCrystalBasis F E P L B) (k : κ) {x y : V}
+    (hxy : x - y ∈ maximalIdeal O • L) (j : ℕ) :
+    (E k ^ j) x ∈ maximalIdeal O • L ↔ (E k ^ j) y ∈ maximalIdeal O • L :=
+  h.symm.pow_F_mem_iff_of_sub_mem k hxy j
 
 /-- `𝔪 L` is the sum of its intersections with the `P_μ`. -/
 theorem smul_le_iSup (h : IsCrystalBasis F E P L B) :
