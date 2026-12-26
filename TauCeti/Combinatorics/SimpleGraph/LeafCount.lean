@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Indicator
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import TauCeti.Combinatorics.SimpleGraph.Degree
+public import TauCeti.Combinatorics.SimpleGraph.IsolatedCount
 
 /-!
 # Counting the vertices of degree one
@@ -43,7 +44,10 @@ method*, Example 3.9 and Theorem 3.17).
   `SimpleGraph.neighborSet_eq_singleton_iff_adj_and_degree_eq_one`;
 * `SimpleGraph.sum_leafNeighborCount`: the counts by attachment vertex sum to `leafCount`;
 * `SimpleGraph.leafNeighborCount_eq_sum_indicator`: `leafNeighborCount G v` as a sum of
-  indicators.
+  indicators;
+* `SimpleGraph.IsIsolated.leafNeighborCount_eq_zero`: no vertex is attached to an isolated vertex;
+* `SimpleGraph.isolatedCount_deleteIncidenceSet_sub`: the number of isolated vertices gained by
+  erasing the edges at `v`.
 -/
 
 public section
@@ -95,6 +99,21 @@ theorem leafNeighborCount_eq_sum_indicator (v : V) {R : Type*} [AddCommMonoidWit
   rw [leafNeighborCount, card_filter, Nat.cast_sum]
   refine sum_congr rfl fun u _ => ?_
   by_cases h : G.neighborSet u = {v} <;> simp [h]
+
+/-- An isolated vertex is not the only neighbour of any vertex. -/
+theorem IsIsolated.leafNeighborCount_eq_zero {G : SimpleGraph V} {v : V} (h : G.IsIsolated v) :
+    G.leafNeighborCount v = 0 := by
+  classical
+  simp [leafNeighborCount, h.neighborSet_ne_singleton]
+
+/-- **Erasing the edges at a vertex.** Erasing the edges at `v` adds to the number of isolated
+vertices the number of neighbours of `v` of degree one, and one more if `v` is not isolated. -/
+theorem isolatedCount_deleteIncidenceSet_sub (v : V) {R : Type*} [AddCommGroupWithOne R] :
+    ((G.deleteIncidenceSet v).isolatedCount : R) - G.isolatedCount =
+      G.leafNeighborCount v + 1 - {H : SimpleGraph V | H.IsIsolated v}.indicator 1 G := by
+  rw [sub_eq_sub_iff_add_eq_add, isolatedCount_deleteIncidenceSet_add_indicator,
+    leafNeighborCount_eq_sum_indicator]
+  ac_rfl
 
 /-- Every vertex of degree one is attached to exactly one vertex, so the numbers of vertices of
 degree one attached to the vertices `v` sum to the number of vertices of degree one. -/
