@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Basic
+import TauCeti.LinearAlgebra.RootSystem.Base.CorootBasis
 import TauCeti.LinearAlgebra.RootSystem.Chamber
-import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
+import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Basis
 import TauCeti.LinearAlgebra.RootSystem.Flip
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Alcove
 
@@ -17,7 +18,8 @@ import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Alcove
 Let `P` be a finite, reduced, irreducible, crystallographic root pairing over a linearly ordered
 field, with a base `b`. If the determinant of the Cartan matrix is not `±1`, then there is a
 dominant coweight at which every positive root is `0` or `1` and some simple root is `1`
-(`RootPairing.Base.exists_minuscule_of_not_isUnit_det`). The roots need not span the weight space.
+(`RootPairing.Base.exists_minuscule_coweight_of_not_isUnit_det`). The roots need not
+span the weight space.
 
 The determinant is `±1` exactly when every integer valued function on the simple roots is given by
 an element of the coroot lattice. If some coweight `x` with integer values is not congruent to an
@@ -40,29 +42,20 @@ open Set
 namespace RootPairing.Base
 
 variable {ι K M N : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup M]
-  [Module K M] [AddCommGroup N] [Module K N] [Finite ι] [Nonempty ι] {P : RootPairing ι K M N}
+  [Module K M] [AddCommGroup N] [Module K N] [Finite ι] {P : RootPairing ι K M N}
   [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible] (b : P.Base)
-
-omit [LinearOrder K] [IsStrictOrderedRing K] [Finite ι] [Nonempty ι] [P.IsReduced]
-  [P.IsIrreducible] in
-/-- An element of the coroot lattice is an integral combination of the simple coroots, so the values
-of the simple roots on it are the product of the Cartan matrix with the vector of coefficients. -/
-private theorem exists_mulVec_eq_of_mem_corootSpan {t : N} (ht : t ∈ P.corootSpan ℤ) :
-    ∃ c : b.support → ℤ, ∀ i : b.support, P.root' i t = (b.cartanMatrix.mulVec c i : ℤ) := by
-  rw [corootSpan, ← b.span_int_coroot_support, Set.image_eq_range,
-    Submodule.mem_span_range_iff_exists_fun] at ht
-  obtain ⟨c, rfl⟩ := ht
-  refine ⟨c, fun i ↦ ?_⟩
-  simp [Matrix.mulVec, dotProduct, cartanMatrix, cartanMatrixIn_def, ← P.algebraMap_pairingIn ℤ,
-    mul_comm]
 
 /-- **A minuscule coweight exists if the determinant of the Cartan matrix is not `±1`**, for a
 finite, reduced, irreducible, crystallographic root pairing over a linearly ordered field: every
 positive root takes the value `0` or `1` at `x`, and some simple root takes the value `1`. -/
-theorem exists_minuscule_of_not_isUnit_det [DecidableEq b.support]
+theorem exists_minuscule_coweight_of_not_isUnit_det [DecidableEq b.support]
     (h : ¬ IsUnit b.cartanMatrix.det) :
     ∃ x : N, (∀ i, b.IsPos i → P.root' i x = 0 ∨ P.root' i x = 1) ∧
       ∃ i ∈ b.support, P.root' i x = 1 := by
+  have : Nonempty ι := by
+    by_contra hι
+    have : IsEmpty b.support := ⟨fun i ↦ hι ⟨i⟩⟩
+    exact h (by rw [Matrix.det_isEmpty]; exact isUnit_one)
   rw [← Matrix.isUnit_iff_isUnit_det, ← Matrix.mulVec_surjective_iff_isUnit] at h
   simp only [Function.Surjective, not_forall, not_exists] at h
   obtain ⟨f, hf⟩ := h
@@ -72,9 +65,7 @@ theorem exists_minuscule_of_not_isUnit_det [DecidableEq b.support]
     if hi : i ∈ b.support then (f ⟨i, hi⟩ : K) else 0
   replace hx (i : b.support) : P.root' i x = f i := by
     rw [hx i i.property, dite_eq_left i.property]
-  have hxint : x ∈ P.coweightLattice := P.mem_coweightLattice.mpr fun i ↦
-    P.flip.exists_intCast_eq_coroot'_of_forall_mem_support b.flip
-      (fun j hj ↦ ⟨f ⟨j, by simpa using hj⟩, hx ⟨j, by simpa using hj⟩⟩) i
+  have hxint : x ∈ P.coweightLattice := b.mem_coweightLattice_iff.mpr fun i ↦ ⟨f i, hx i⟩
   obtain ⟨g, hg, hgx⟩ := exists_mem_apply_mem_closedFundamentalAlcove_of_affineCoreflection_mem b
     (fun i _ ↦ by simpa using P.affineCoreflection_mem_affineWeylGroup i 0)
     (by simpa using P.affineCoreflection_mem_affineWeylGroup b.highestRoot 1)
@@ -101,10 +92,10 @@ theorem exists_minuscule_of_not_isUnit_det [DecidableEq b.support]
   refine ⟨g x, hval, ?_⟩
   by_contra! hne
   -- otherwise every simple root vanishes at `g x`, and `f` is in the image of the Cartan matrix
-  obtain ⟨c, hc⟩ := b.exists_mulVec_eq_of_mem_corootSpan (neg_mem hsub)
+  obtain ⟨c, hc⟩ := b.mem_corootSpan_int_iff_exists.mp (neg_mem hsub)
   refine hf c (funext fun i ↦ ?_)
-  have h1 := hc i
-  rw [neg_sub, map_sub, hx, (hval i (b.isPos_of_mem_support i.property)).resolve_right
+  have h1 := b.root'_sum_zsmul_coroot c i
+  rw [← hc, neg_sub, map_sub, hx, (hval i (b.isPos_of_mem_support i.property)).resolve_right
     (hne i i.property), sub_zero] at h1
   exact_mod_cast h1.symm
 

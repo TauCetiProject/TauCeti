@@ -25,7 +25,8 @@ of the level-`ℓ` pairing. Then for every dominant integral `x` with `x + ρ` o
 the fundamental alcove, there is a dominant integral `y` such that `y + ρ` lies on exactly one
 hyperplane, that hyperplane is below `x + ρ`, and no hyperplane separates `x + ρ` from `y + ρ`. So
 the alcove of `x + ρ` has a lower wall whose open facet contains `y + ρ`. That `ρ` lies in the
-fundamental alcove of the level-`ℓ` pairing follows from the existence of such an `x`.
+fundamental alcove of the level-`ℓ` pairing follows from the existence of such an `x`
+(`RootPairing.Base.weylVector_mem_fundamentalAlcove_levelPairing`).
 
 The symmetrizer `d` is arbitrary here. Under the standard normalization, `d = 1` on the short roots,
 the condition that `ρ` lies in the fundamental alcove is Sawin's bound on `ℓ`.
@@ -125,6 +126,21 @@ private theorem exists_integral_mem_facet
           mul_one]
         exact inv_pos.mpr (hl _)
 
+/-- **If some dominant integral `x + ρ` is on no wall of `W_ℓ`, then `ρ` lies in the fundamental
+alcove of `P_ℓ`**, for a finite, reduced, irreducible, crystallographic root pairing over a linearly
+ordered field and `ℓ > 0`: the orbit of `x + ρ` has a point `v + ρ` in that alcove, with `v`
+dominant integral. -/
+theorem weylVector_mem_fundamentalAlcove_levelPairing {x : M}
+    (hx : ∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i x = n)
+    (hreg : ∀ j (n : ℤ), P.coroot' j (x + weylVector P b) ≠ n * rootLevel d ℓ j) :
+    weylVector P b ∈ fundamentalAlcove (P.levelPairing hd ℓ) (b.levelPairing hd ℓ) := by
+  obtain ⟨v, ⟨hv, -⟩, -⟩ :=
+    b.existsUnique_dotAction_add_weylVector_mem_fundamentalAlcove_levelPairing hd
+      (fun i hi ↦ by obtain ⟨n, hn⟩ := hx i hi; exact ⟨n, by rw [hn, Int.cast_natCast]⟩) hreg
+  have h0 := nonempty_rootLevelAlcove_iff.mp
+    ⟨v, (mem_rootLevelAlcove_iff_add_weylVector_mem_fundamentalAlcove hd).mpr hv⟩
+  simpa using ((mem_rootLevelAlcove_iff_add_weylVector_mem_fundamentalAlcove hd).mp h0).2
+
 /-- **If the affine wall carries a dominant weight, then so does a lower wall of every alcove which
 meets the dominant weights and is not the fundamental one.** Let `P` be a finite, reduced,
 irreducible, crystallographic root pairing over a linearly ordered field and `ℓ > 0`. Suppose that
@@ -157,15 +173,10 @@ theorem exists_dominant_coroot'_add_weylVector_eq_mul_rootLevel {z : M}
   set ρ := weylVector P b
   have hl (j : ι) : (0 : K) < rootLevel d ℓ j := by exact_mod_cast rootLevel_pos j
   have hroot (j : ι) (v : M) := P.root'_levelPairing_eq_div hd ℓ j v
-  obtain ⟨v, ⟨⟨hv, hyA⟩, g, hg, hvg⟩, -⟩ :=
+  obtain ⟨v, ⟨⟨-, hyA⟩, g, hg, hvg⟩, -⟩ :=
     b.existsUnique_dotAction_add_weylVector_mem_fundamentalAlcove_levelPairing hd
       (fun i hi ↦ by obtain ⟨n, hn⟩ := hx i hi; exact ⟨n, by rw [hn, Int.cast_natCast]⟩) hreg
-  -- the orbit of `x + ρ` has a strictly dominant integral point `v + ρ` in the alcove, so that
-  -- alcove contains `ρ`
-  have hρ : ρ ∈ fundamentalAlcove (P.levelPairing hd ℓ) (b.levelPairing hd ℓ) := by
-    have h0 := nonempty_rootLevelAlcove_iff.mp
-      ⟨v, (mem_rootLevelAlcove_iff_add_weylVector_mem_fundamentalAlcove hd).mpr ⟨hv, hyA⟩⟩
-    simpa using ((mem_rootLevelAlcove_iff_add_weylVector_mem_fundamentalAlcove hd).mp h0).2
+  have hρ := b.weylVector_mem_fundamentalAlcove_levelPairing hd hx hreg
   rw [hvg, AffineEquiv.dotAction_apply, sub_add_cancel] at hyA
   have hinv : g⁻¹ (g (x + ρ)) = x + ρ := by
     rw [AffineEquiv.inv_def, AffineEquiv.symm_apply_apply]

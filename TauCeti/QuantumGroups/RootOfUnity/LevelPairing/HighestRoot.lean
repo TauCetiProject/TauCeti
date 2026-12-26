@@ -11,12 +11,13 @@ import TauCeti.LinearAlgebra.RootSystem.Chamber
 import TauCeti.LinearAlgebra.RootSystem.Flip
 import TauCeti.LinearAlgebra.RootSystem.HighestRoot.Recognition
 import TauCeti.LinearAlgebra.RootSystem.HighestRoot.Symmetrizer
+import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
 # The highest root of the level-`ℓ` pairing
 
-Let `P` be a finite, reduced, irreducible, crystallographic root pairing over a linearly ordered
-field, `d` a symmetrizer and `ℓ > 0`. The roots of the level-`ℓ` pairing `P_ℓ` are the
+Let `P` be a finite, reduced, irreducible, crystallographic root pairing over a field of
+characteristic zero, `d` a symmetrizer and `ℓ > 0`. The roots of the level-`ℓ` pairing `P_ℓ` are the
 `ℓ_β⁻¹ β^∨` with `ℓ_β = ℓ / gcd(ℓ, d_β)`. Its highest root is one of the following two:
 
 * `θ_s`, the highest short root of `P`, if all the numbers `ℓ_β` are equal
@@ -41,62 +42,76 @@ open TauCeti
 
 namespace RootPairing.Base
 
-variable {ι K M N : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup M]
+variable {ι K M N : Type*} [Field K] [CharZero K] [AddCommGroup M]
   [Module K M] [AddCommGroup N] [Module K N] [Finite ι] [Nonempty ι] {P : RootPairing ι K M N}
   [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible] {d : ι → ℕ} (hd : P.IsSymmetrizer d)
   {ℓ : ℕ} [NeZero ℓ] (b : P.Base)
 
-/-- If `β = αⱼ` maximizes `ℓ_β⁻¹ ⟨y, β^∨⟩` for every dominant `y`, then it is the highest root of
-`P_ℓ`. -/
-private theorem highestRoot_levelPairing_eq {j : ι}
-    (hj : ∀ y : M, (∀ i ∈ b.support, 0 ≤ P.coroot' i y) → ∀ i,
-      (rootLevel d ℓ i : K)⁻¹ * P.coroot' i y ≤ (rootLevel d ℓ j : K)⁻¹ * P.coroot' j y) :
-    (b.levelPairing hd ℓ).highestRoot = j := by
-  -- take `y` with `⟨y, αᵢ^∨⟩ = ℓᵢ` for the simple roots `αᵢ`
+omit [Nonempty ι] [P.IsIrreducible] in
+/-- At a weight `y` with `⟨y, αᵢ^∨⟩ = ℓᵢ` for the simple roots `αᵢ`, the number `ℓ_β⁻¹ ⟨y, β^∨⟩` is
+the height of `β` in `P_ℓ`. -/
+private theorem exists_height_levelPairing_eq :
+    ∃ y : M, (∀ i ∈ b.support, P.coroot' i y = rootLevel d ℓ i) ∧
+      ∀ i, ((b.levelPairing hd ℓ).height i : K) = (rootLevel d ℓ i : K)⁻¹ * P.coroot' i y := by
   obtain ⟨y, hy⟩ := b.flip.exists_forall_root'_eq fun i ↦ (rootLevel d ℓ i : K)
   replace hy : ∀ i ∈ b.support, P.coroot' i y = rootLevel d ℓ i := fun i hi ↦
     (P.flip_root' i ▸ hy i (by simpa using hi) :)
   have hroot (i : ι) : (P.levelPairing hd ℓ).toLinearMap.flip y ((P.levelPairing hd ℓ).root i) =
       (rootLevel d ℓ i : K)⁻¹ * P.coroot' i y := by simp [coroot']
-  refine highestRoot_eq_of_forall_apply_le ((P.levelPairing hd ℓ).toLinearMap.flip y) one_pos
-    (fun i hi ↦ ?_) fun i ↦ ?_
-  · rw [hroot, hy i (by simpa using hi), inv_mul_cancel₀ (rootLevel_cast_ne_zero i)]
-  · rw [hroot, hroot]
-    exact hj y (fun i hi ↦ by rw [hy i hi]; exact Nat.cast_nonneg _) i
+  refine ⟨y, hy, fun i ↦ ?_⟩
+  have h := (b.levelPairing hd ℓ).apply_root_eq_height_zsmul
+    ((P.levelPairing hd ℓ).toLinearMap.flip y) (c := 1) (fun j hj ↦ by
+      rw [hroot, hy j (by simpa using hj), inv_mul_cancel₀ (rootLevel_cast_ne_zero j)]) i
+  rw [← hroot, h, zsmul_one]
 
 /-- **If all the numbers `ℓ_β` are equal, the highest root of the level-`ℓ` pairing is the highest
-short root of `P`**, for a finite, reduced, irreducible, crystallographic root pairing over a
-linearly ordered field and `ℓ > 0`. -/
+short root of `P`**, for a finite, reduced, irreducible, crystallographic root pairing over a field
+of characteristic zero and `ℓ > 0`. -/
 theorem highestRoot_levelPairing_of_forall_rootLevel_eq
     (h : ∀ i, rootLevel d ℓ i = rootLevel d ℓ b.highestShortRoot) :
-    (b.levelPairing hd ℓ).highestRoot = b.highestShortRoot :=
-  b.highestRoot_levelPairing_eq hd fun y hy i ↦ by
-    rw [h i]
-    exact mul_le_mul_of_nonneg_left (b.coroot'_le_coroot'_highestShortRoot hy i)
-      (inv_nonneg.mpr (Nat.cast_nonneg _))
+    (b.levelPairing hd ℓ).highestRoot = b.highestShortRoot := by
+  have := P.flip_isReduced
+  obtain ⟨y, hy, hht⟩ := b.exists_height_levelPairing_eq hd (ℓ := ℓ)
+  rw [highestShortRoot_def]
+  refine highestRoot_eq_of_forall_height_eq fun i ↦ ?_
+  -- both heights are `ℓ_β⁻¹ ⟨y, β^∨⟩`
+  have h1 := b.flip.apply_root_eq_height_zsmul (P.toLinearMap y)
+    (c := (rootLevel d ℓ b.highestShortRoot : K))
+    (fun j hj ↦ (hy j (by simpa using hj)).trans (by rw [h j])) i
+  have h2 : P.coroot' i y = (b.flip.height i : K) * rootLevel d ℓ b.highestShortRoot := by
+    simpa [coroot'] using h1
+  have h3 := hht i
+  rw [h2, h i, mul_comm, mul_inv_cancel_right₀ (rootLevel_cast_ne_zero _)] at h3
+  exact_mod_cast h3
 
 /-- **If all the products `ℓ_β d_β` are equal, the highest root of the level-`ℓ` pairing is the
 highest root of `P`**, for a finite, reduced, irreducible, crystallographic root pairing over a
-linearly ordered field and `ℓ > 0`. -/
+field of characteristic zero and `ℓ > 0`. -/
 theorem highestRoot_levelPairing_of_forall_rootLevel_mul_eq
     (h : ∀ i, rootLevel d ℓ i * d i = rootLevel d ℓ b.highestRoot * d b.highestRoot) :
     (b.levelPairing hd ℓ).highestRoot = b.highestRoot := by
-  refine b.highestRoot_levelPairing_eq hd fun y hy i ↦ ?_
+  obtain ⟨y, hy, hht⟩ := b.exists_height_levelPairing_eq hd (ℓ := ℓ)
   obtain ⟨ψ, hψ, -⟩ := hd.exists_linearEquiv
-  have key := b.mul_coroot'_le_mul_coroot'_highestRoot (ψ := ψ.toLinearMap)
-    (d := fun i ↦ (d i : K)) hψ (fun i _ ↦ Nat.cast_nonneg _) hy i
-  -- `ℓ_β⁻¹ = c⁻¹ d_β` for the common value `c` of the products
-  have hinv (j : ι) : (rootLevel d ℓ j : K)⁻¹ =
-      ((rootLevel d ℓ b.highestRoot * d b.highestRoot : ℕ) : K)⁻¹ * d j := by
-    have hdj : (d j : K) ≠ 0 := Nat.cast_ne_zero.mpr (hd.pos j).ne'
-    rw [← h j, Nat.cast_mul, mul_inv, inv_mul_cancel_right₀ hdj]
-  rw [hinv i, hinv b.highestRoot, mul_assoc, mul_assoc]
-  exact mul_le_mul_of_nonneg_left key (inv_nonneg.mpr (Nat.cast_nonneg _))
+  refine highestRoot_eq_of_forall_height_eq fun i ↦ ?_
+  -- `ψ β = d_β β^∨`, so with `c = ℓ_β d_β` both heights are `c⁻¹ ⟨y, ψ β⟩`
+  have hval (j : ι) : (P.toLinearMap y ∘ₗ ψ.toLinearMap) (P.root j) = d j * P.coroot' j y := by
+    simp [hψ, coroot']
+  have h1 := b.apply_root_eq_height_zsmul (P.toLinearMap y ∘ₗ ψ.toLinearMap)
+    (c := (rootLevel d ℓ i * d i : K)) (fun j hj ↦ by
+      rw [hval, hy j hj, mul_comm]
+      exact_mod_cast (h j).trans (h i).symm) i
+  have hdi : (d i : K) ≠ 0 := Nat.cast_ne_zero.mpr (hd.pos i).ne'
+  have hli : (rootLevel d ℓ i : K) ≠ 0 := rootLevel_cast_ne_zero i
+  rw [hval, zsmul_eq_mul] at h1
+  have h2 : ((b.levelPairing hd ℓ).height i : K) = b.height i := by
+    rw [hht i, inv_mul_eq_iff_eq_mul₀ hli]
+    exact mul_left_cancel₀ hdi (h1.trans (by ring))
+  exact_mod_cast h2
 
 /-- **The highest root of the level-`ℓ` pairing is the highest short root or the highest root of
-`P`**, for a finite, reduced, irreducible, crystallographic root pairing over a linearly ordered
-field and `ℓ > 0`. In the first case all the numbers `ℓ_β` are equal. In the second case these two
-roots are different. -/
+`P`**, for a finite, reduced, irreducible, crystallographic root pairing over a field of
+characteristic zero and `ℓ > 0`. In the first case all the numbers `ℓ_β` are equal. In the
+second case these two roots are different. -/
 theorem highestRoot_levelPairing_eq_or :
     ((b.levelPairing hd ℓ).highestRoot = b.highestShortRoot ∧
         ∀ i, rootLevel d ℓ i = rootLevel d ℓ b.highestShortRoot) ∨
@@ -111,15 +126,12 @@ theorem highestRoot_levelPairing_eq_or :
   · refine .inr ⟨b.highestRoot_levelPairing_of_forall_rootLevel_mul_eq hd fun i ↦ ?_,
       fun heq ↦ h (by rw [heq])⟩
     obtain ⟨p, hp, hdp⟩ : ∃ p : ℕ, p.Prime ∧ d b.highestRoot = p * d b.highestShortRoot := by
-      have h1 := hd.apply_eq_or b.highestRoot b.highestShortRoot
-      have h2 := hd.apply_highestShortRoot_le b b.highestRoot
-      have h3 := hd.pos b.highestShortRoot
-      have h4 : d b.highestRoot ≠ d b.highestShortRoot := fun h' ↦ h (hlev h')
-      rcases h1 with h1 | h1 | h1 | h1 | h1
-      · exact absurd h1 h4
-      · exact ⟨2, Nat.prime_two, h1⟩
-      · exact ⟨3, Nat.prime_three, h1⟩
-      all_goals omega
+      have := Fintype.ofFinite ι
+      have h1 := hd.apply_highestRoot b
+      rcases b.lacingNumber_eq_one_or_two_or_three with hm | hm | hm <;> rw [hm] at h1
+      · exact absurd (hlev (by exact_mod_cast h1.trans (one_mul _))) h
+      · exact ⟨2, Nat.prime_two, by exact_mod_cast h1⟩
+      · exact ⟨3, Nat.prime_three, by exact_mod_cast h1⟩
     have hs := (rootLevel_eq_or_eq_mul (ℓ := ℓ) hp hdp).resolve_left fun h' ↦ h h'.1
     rcases hor i with hi | hi
     · rw [hlev hi, hi, hs, hdp]
