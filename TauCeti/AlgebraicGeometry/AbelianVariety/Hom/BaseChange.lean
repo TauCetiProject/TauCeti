@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
+import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
 import TauCeti.CategoryTheory.Comma.Over
 
 /-!
@@ -153,6 +154,24 @@ lemma isPullback_toSchemeHom_baseChange {A B : AbelianVariety K} (f : A ⟶ B)
       eqToIso.hom, Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
   · simp only [baseChangeπ, eqToIso.hom, Iso.refl_hom, Category.comp_id]
   · simp only [baseChangeπ, eqToIso.hom, Iso.refl_hom, Category.comp_id]
+
+/-- **Extension of the ground field is injective on homomorphisms.** Base change is pullback
+along the flat, surjective and quasi-compact morphism `Spec L → Spec K`, which is faithful
+(fpqc descent). -/
+theorem Hom.baseChange_injective (A B : AbelianVariety K) (L : Type u) [Field L] [Algebra K L] :
+    Function.Injective fun f : A ⟶ B ↦ Hom.baseChange f L := by
+  intro f g h
+  have h' := congrArg Hom.toOverHom h
+  simp only [Hom.toOverHom_baseChange, cancel_epi, cancel_mono] at h'
+  exact Hom.toOverHom_injective
+    ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).map_injective h')
+
+/-- Extension of the ground field cancels from an equation of homomorphisms
+(`AbelianVariety.Hom.baseChange_injective`). -/
+@[simp]
+theorem Hom.baseChange_inj {A B : AbelianVariety K} {f g : A ⟶ B} (L : Type u) [Field L]
+    [Algebra K L] : Hom.baseChange f L = Hom.baseChange g L ↔ f = g :=
+  ⟨fun h ↦ Hom.baseChange_injective A B L h, fun h ↦ h ▸ rfl⟩
 
 /-- A property invariant under isomorphisms holds for the underlying scheme morphism of a
 base-changed homomorphism exactly when it holds for the pullback morphism. -/
