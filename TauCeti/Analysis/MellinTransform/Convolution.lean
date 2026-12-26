@@ -12,6 +12,7 @@ public import TauCeti.Analysis.MellinTransform.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Calculus.ContDiff.Indicator
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 
 /-!
@@ -457,10 +458,7 @@ theorem integrable_rpow_neg_mconv {σ : ℝ} {μ ν : Measure ℝ} (hμ : μ (Ii
   refine (hμσ.mul_prod hνσ).congr ?_
   filter_upwards [Measure.quasiMeasurePreserving_fst.ae (measure_eq_zero_iff_ae_notMem.mp hμ)]
     with p hp
-  have hp : 0 ≤ p.1 := not_lt.mp hp
-  -- `(x y)^r = x^r y^r` for `x ≥ 0` and every real `y`, through the complex power
-  rw [Function.comp_apply, Real.rpow_def (p.1 * p.2), ofReal_mul, ofReal_mul_cpow hp,
-    ← ofReal_cpow hp, re_ofReal_mul, ← Real.rpow_def]
+  rw [Function.comp_apply, Real.mul_rpow_of_nonneg_left (not_lt.mp hp)]
 
 /-- **The Mellin transform of a multiplicative convolution.** For s-finite measures `μ`, `ν` on `ℝ`
 with `μ` carried by `[0, ∞)`, and every `s : ℂ`,
