@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Sl2.Centralizer
 public import TauCeti.Algebra.Lie.Sl2.Principal
 public import TauCeti.LinearAlgebra.RootSystem.HighestRoot.Basic
-import TauCeti.Algebra.Lie.Weights.Dimension
+import TauCeti.Algebra.Lie.Submodule.Finrank
 import TauCeti.Data.Multiset.CountLE
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Bases
 

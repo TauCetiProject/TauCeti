@@ -175,6 +175,7 @@ theorem toLinearMap_dualEval :
   (rfl)
 
 /-- The action on the double dual moves evaluation at `m` to evaluation at `⁅x, m⁆`. -/
+@[simp]
 theorem lie_eval (x : L) (m : M) :
     ⁅x, Module.Dual.eval R M m⁆ = Module.Dual.eval R M ⁅x, m⁆ :=
   ((dualEval R L M).map_lie x m).symm

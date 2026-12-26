@@ -50,6 +50,7 @@ variable [LieRing L] [LieAlgebra R L] [LieRingModule L M] [LieModule R L M]
 
 /-- **Equivariance**: the isomorphism `SymmetricAlgebra.dualBaseChangeEquiv` intertwines the
 extension of scalars of the action of `y : L` on `S(M*)` with the action of `1 ⊗ y`. -/
+@[simp]
 theorem lieModuleDerivation_dualBaseChangeEquiv (y : L)
     (z : A ⊗[R] _root_.SymmetricAlgebra R (Dual R M)) :
     lieModuleDerivation A (A ⊗[R] L) (Dual A (A ⊗[R] M)) (1 ⊗ₜ[R] y)

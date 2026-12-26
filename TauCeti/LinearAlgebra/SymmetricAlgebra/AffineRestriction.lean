@@ -122,6 +122,7 @@ theorem algebraMapInv_restrictAffine (e : M) (V : Submodule R M)
 /-- **Differentiation along the affine subspace.** The derivative of the restriction of `p` to
 `e + V` in the direction of `v : V` is the restriction of the derivative of `p` in that direction.
 -/
+@[simp]
 theorem pderiv_restrictAffine (e : M) (V : Submodule R M) (v : V)
     (p : SymmetricAlgebra R (Dual R M)) :
     pderiv (Dual.eval R V v) (restrictAffine e V p) =

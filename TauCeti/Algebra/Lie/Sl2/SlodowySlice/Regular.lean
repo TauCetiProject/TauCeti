@@ -10,13 +10,11 @@ public import TauCeti.Algebra.Lie.AdjointAction.Regular
 public import TauCeti.Algebra.Lie.Sl2.SlodowySlice.Restriction
 import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
-import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Algebra.Lie.HighestWeight.BasicInvariants
 import TauCeti.Algebra.Lie.Killing.BaseChange
 import TauCeti.Algebra.Lie.Killing.Basic
 import TauCeti.Algebra.Lie.Killing.Regular
 import TauCeti.Algebra.Lie.Sl2.BaseChange
-import TauCeti.Algebra.Lie.Sl2.Centralizer
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Evaluation
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.BaseChange
 import TauCeti.RingTheory.GradedAlgebra.AlgebraicIndependent

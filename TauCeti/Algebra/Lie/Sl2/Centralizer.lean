@@ -384,9 +384,9 @@ theorem sum_map_add_one_highestWeights (t : IsSl2Triple h e f) :
   let c (n : ℕ) : ℤ := (t.highestWeights K M).count n
   have hc (n : ℕ) : c n = d n - d (n + 2) := by
     have := t.count_highestWeights_add_finrank_eigenspace (K := K) (M := M) n
-    have hn : ((n + 2 : ℤ) : K) = ((n + 2 : ℕ) : K) := by push_cast; rfl
+    rw [Nat.cast_add, Nat.cast_ofNat] at this
     simp only [c, d, eq_sub_iff_add_eq]
-    rw [hn, Int.cast_natCast]
+    rw [Int.cast_add, Int.cast_natCast, Int.cast_ofNat]
     exact_mod_cast this
   have hint := TauCeti.isInternal_eigenspace_toEnd_intCast (K := K) (M := M) t
   have hfin := Submodule.finite_ne_bot_of_iSupIndep hint.submodule_iSupIndep
