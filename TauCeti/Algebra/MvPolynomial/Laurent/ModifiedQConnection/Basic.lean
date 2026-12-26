@@ -189,6 +189,12 @@ def unit (K : Type*) [DecidableEq K] (q : Bˣ) : ModifiedQConnection K q (Lauren
 theorem unit_gamma (q : Bˣ) (i : K) (f : LaurentRing B K) : (unit K q).gamma i f = qShift q i f :=
   (rfl)
 
+/-- The inverse operators of the unit are the coordinate `q⁻¹`-shifts. -/
+@[simp]
+theorem unit_gamma_symm (q : Bˣ) (i : K) (f : LaurentRing B K) :
+    ((unit K q).gamma i).symm f = qShift q⁻¹ i f := by
+  rw [LinearEquiv.symm_apply_eq, unit_gamma, ← qShift_symm, RingEquiv.apply_symm_apply]
+
 /-- The modified derivatives of the unit are `∇'_i f = x_i⁻¹ (σ_i f - f)`. -/
 theorem unit_nabla (q : Bˣ) (i : K) (f : LaurentRing B K) :
     (unit K q).nabla i f =
@@ -239,6 +245,15 @@ theorem tensor_gamma_tmul (Γ' : ModifiedQConnection K q N) (i : K) (m : M) (n :
 theorem tensor_gamma_symm_tmul (Γ' : ModifiedQConnection K q N) (i : K) (m : M) (n : N) :
     ((Γ.tensor Γ').gamma i).symm (m ⊗ₜ n) = (Γ.gamma i).symm m ⊗ₜ (Γ'.gamma i).symm n :=
   TensorProduct.congr_symm_tmul _ _ m n
+
+/-- The symmetry `M ⊗ N ≃ N ⊗ M` is horizontal. -/
+theorem comm_tensor_gamma (Γ' : ModifiedQConnection K q N) (i : K)
+    (x : M ⊗[LaurentRing B K] N) :
+    TensorProduct.comm (LaurentRing B K) M N ((Γ.tensor Γ').gamma i x) =
+      (Γ'.tensor Γ).gamma i (TensorProduct.comm (LaurentRing B K) M N x) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul m n => simp
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- **The Leibniz rule for tensor products**: `∇'_i (m ⊗ n) = ∇'_i m ⊗ Γ_i n + m ⊗ ∇'_i n`. -/
 theorem tensor_nabla_tmul [Module B M] [IsScalarTower B (LaurentRing B K) M] [Module B N]

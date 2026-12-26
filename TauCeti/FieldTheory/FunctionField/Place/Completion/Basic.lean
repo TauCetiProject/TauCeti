@@ -124,14 +124,23 @@ theorem completionEmbedding_mem_filtration_iff {a : ℤ} {x : F} :
     P.completionEmbedding x ∈ P.completionPlace.filtration a ↔ x ∈ P.filtration a := by
   simp only [mem_filtration_iff, completionPlace_valuation, valuation_completionEmbedding]
 
-/-- The valuation ring of the completed field is complete for the induced uniform structure. -/
-instance completeSpace_completionIntegers : CompleteSpace P.completionPlace.integers := by
-  have h : (P.completionPlace.integers : Set P.Completion) =
+/-- The valuation ring of the completed field is the valuation subring of its valuation. -/
+theorem coe_completionPlace_integers :
+    (P.completionPlace.integers : Set P.Completion) =
       ((Valued.v (R := P.Completion)).valuationSubring : Set P.Completion) := by
-    ext x
-    simp only [SetLike.mem_coe, mem_integers_iff, completionPlace_valuation,
-      Valuation.mem_valuationSubring_iff]
-  exact (h.symm ▸ Valued.isClosed_valuationSubring P.Completion).completeSpace_coe
+  ext x
+  simp only [SetLike.mem_coe, mem_integers_iff, completionPlace_valuation,
+    Valuation.mem_valuationSubring_iff]
+
+/-- The valuation ring of the completed field is complete for the induced uniform structure. -/
+instance completeSpace_completionIntegers : CompleteSpace P.completionPlace.integers :=
+  ((coe_completionPlace_integers P).symm ▸
+    Valued.isClosed_valuationSubring P.Completion).completeSpace_coe
+
+/-- The valuation ring of the completed field is open. -/
+theorem isOpen_completionPlace_integers :
+    IsOpen (P.completionPlace.integers : Set P.Completion) :=
+  (coe_completionPlace_integers P).symm ▸ Valued.isOpen_valuationSubring P.Completion
 
 /-- Each step of the order filtration of the completed field is closed. -/
 theorem isClosed_completionPlace_filtration (a : ℤ) :

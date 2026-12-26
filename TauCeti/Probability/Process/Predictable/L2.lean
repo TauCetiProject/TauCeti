@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+public import TauCeti.MeasureTheory.Function.Lp.OfMeasureLE
 public import TauCeti.Probability.Process.Predictable.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.Trim
+import TauCeti.MeasureTheory.Function.Lp.SetLIntegral
 
 /-!
 # The `L²` space of predictable processes
@@ -28,6 +29,8 @@ so operator-valued integrands are covered.
 ## Main definitions
 
 * `TauCeti.L2Predictable E 𝓕 ν`: the `L²` space of predictable processes for `ν`.
+* `TauCeti.L2Predictable.ofMeasureLE`: the contraction to a smaller measure, preserving
+  representatives and compatible with successive changes of measure.
 * `MeasureTheory.IsStronglyPredictable.toL2Predictable`: the class of a square-integrable
   predictable process.
 
@@ -39,6 +42,8 @@ so operator-valued integrands are covered.
   `L²(ν)` norm of `V`.
 * `TauCeti.L2Predictable.exists_toL2Predictable_eq`: every element is the class of a predictable
   process.
+* `TauCeti.L2Predictable.continuous_setLIntegral_eNorm_sq`: the integral of `‖V‖²` over a
+  predictable set is a continuous function of `V`.
 
 ## References
 
@@ -184,3 +189,34 @@ theorem TauCeti.L2Predictable.exists_toL2Predictable_eq (f : L2Predictable E �
     exact memLp_of_memLp_trim 𝓕.predictable_le_prod (Lp.memLp f)
   refine ⟨curry f, hV, hV_mem, Lp.ext ?_⟩
   simpa only [uncurry_curry] using hV.coeFn_toL2Predictable hV_mem
+
+namespace TauCeti.L2Predictable
+
+/-- The integral of `‖V‖²` over a predictable set is a continuous function of the predictable
+process `V ∈ L²(ν)`. -/
+theorem continuous_setLIntegral_eNorm_sq {S : Set (ι × Ω)} (hS : MeasurableSet[𝓕.predictable] S) :
+    Continuous fun V : L2Predictable E 𝓕 ν ↦ ∫⁻ q in S, ‖V q‖ₑ ^ 2 ∂ν := by
+  have h (V : L2Predictable E 𝓕 ν) : ∫⁻ q in S, ‖V q‖ₑ ^ 2 ∂ν =
+      ∫⁻ q in S, ‖V q‖ₑ ^ 2 ∂(ν.trim 𝓕.predictable_le_prod) :=
+    (setLIntegral_trim 𝓕.predictable_le_prod ((Lp.stronglyMeasurable V).eNorm.pow_const 2) hS).symm
+  simp_rw [h]
+  exact Lp.continuous_setLIntegral_eNorm_sq S
+
+variable [NormedSpace ℝ E] {μ : Measure (ι × Ω)}
+
+variable (E 𝓕) in
+/-- Pass to a smaller measure on time × sample space, keeping the same predictable process.
+For stochastic integration this transports an integrand to the measure of a stopped martingale. -/
+noncomputable abbrev ofMeasureLE (h : μ ≤ ν) :
+    L2Predictable E 𝓕 ν →L[ℝ] L2Predictable E 𝓕 μ :=
+  Lp.ofMeasureLE (trim_mono 𝓕.predictable_le_prod h)
+
+/-- Changing measure commutes with forming the class of a predictable process. -/
+@[simp]
+theorem ofMeasureLE_toL2Predictable (h : μ ≤ ν) (hV : IsStronglyPredictable 𝓕 V)
+    (hmem : MemLp (uncurry V) 2 ν) :
+    ofMeasureLE E 𝓕 h (hV.toL2Predictable hmem) =
+      hV.toL2Predictable (hmem.mono_measure h) := by
+  rw [ofMeasureLE, hV.toL2Predictable_def, hV.toL2Predictable_def, Lp.ofMeasureLE_toLp]
+
+end TauCeti.L2Predictable

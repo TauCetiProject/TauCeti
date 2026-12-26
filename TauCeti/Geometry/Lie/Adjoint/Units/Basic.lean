@@ -29,6 +29,8 @@ exponential.
   `Ad g X` is `g * X * g⁻¹`.
 * `groupLieAlgebra_units_ad_apply`: the tangent Lie bracket on algebra units is the associative
   commutator.
+* `groupLieAlgebraUnitsLieEquiv`: the canonical identification of the tangent Lie algebra with the
+  ambient algebra, as a Lie equivalence.
 * `unitsLieAlgebraLieEquiv`: the canonical units identification as a Lie equivalence.
 * `unitsLieAlgebraEquiv_ad`: the units identification transports the abstract adjoint operator to
   the bounded commutator operator.
@@ -169,42 +171,58 @@ theorem unitsLieAlgebraEquiv_Ad (g : Rˣ)
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
+/-- The canonical identification of the tangent Lie algebra of `Rˣ` with `R`, equipped with its
+associative commutator bracket. -/
+noncomputable def groupLieAlgebraUnitsLieEquiv : GroupLieAlgebra 𝓘(ℝ, R) Rˣ ≃ₗ⁅ℝ⁆ R :=
+  { groupLieAlgebraEquivModelVectorSpace (I := 𝓘(ℝ, R)) (G := Rˣ) with
+    map_lie' := fun {X Y} ↦
+      (groupLieAlgebra_units_ad_apply (R := R) X Y).trans
+        (LieRing.of_associative_ring_bracket (A := R) X Y).symm }
+
+/-- The tangent space of `Rˣ` at the identity is definitionally `R`, and
+`groupLieAlgebraUnitsLieEquiv` is the identity map. -/
+@[simp]
+theorem groupLieAlgebraUnitsLieEquiv_apply (x : R) :
+    groupLieAlgebraUnitsLieEquiv (x : GroupLieAlgebra 𝓘(ℝ, R) Rˣ) = x :=
+  (rfl)
+
+/-- The inverse of `groupLieAlgebraUnitsLieEquiv` is the identity map as well. -/
+@[simp]
+theorem groupLieAlgebraUnitsLieEquiv_symm_apply (x : R) :
+    groupLieAlgebraUnitsLieEquiv.symm x = (x : GroupLieAlgebra 𝓘(ℝ, R) Rˣ) :=
+  (rfl)
+
+/-- Forgetting the bracket, `groupLieAlgebraUnitsLieEquiv` is the identification of the tangent
+space at the identity with the model space. -/
+theorem groupLieAlgebraUnitsLieEquiv_toLinearEquiv :
+    (groupLieAlgebraUnitsLieEquiv (R := R)).toLinearEquiv =
+      groupLieAlgebraEquivModelVectorSpace (I := 𝓘(ℝ, R)) (G := Rˣ) :=
+  (rfl)
+
+/-- Under the canonical identification with `R`, the tangent adjoint action of `Rˣ` is
+conjugation. -/
+theorem groupLieAlgebraUnitsLieEquiv_tangentAd (g : Rˣ) (X : GroupLieAlgebra 𝓘(ℝ, R) Rˣ) :
+    groupLieAlgebraUnitsLieEquiv (tangentAd (I := 𝓘(ℝ, R)) g X) =
+      (g : R) * groupLieAlgebraUnitsLieEquiv X * ((g⁻¹ : Rˣ) : R) := by
+  obtain ⟨x, rfl⟩ := groupLieAlgebraUnitsLieEquiv.symm.surjective X
+  rw [LieEquiv.coe_toLieHom, LieEquiv.apply_symm_apply, groupLieAlgebraUnitsLieEquiv_symm_apply]
+  exact (groupLieAlgebraUnitsLieEquiv_apply _).trans (tangentAd_units g x)
+
 /-- The canonical identification of the Lie algebra of `Rˣ` with `R`, equipped with its associative
-commutator bracket. -/
+commutator bracket: the identification with the tangent Lie algebra, followed by
+`groupLieAlgebraUnitsLieEquiv`. -/
 noncomputable def unitsLieAlgebraLieEquiv :
     LeftInvariantDerivation 𝓘(ℝ, R) Rˣ ≃ₗ⁅ℝ⁆ R :=
-  { unitsLieAlgebraEquiv (R := R) with
-    map_lie' := by
-      intro X Y
-      let _ : T2Space Rˣ := ModelWithCorners.t2Space_of_lieGroup 𝓘(ℝ, R) ∞
-      let e := leftInvariantDerivationLieEquivGroupLieAlgebra
-        (I := 𝓘(ℝ, R)) (G := Rˣ) BoundarylessManifold.isInteriorPoint
-      have hmap := e.map_lie X Y
-      have hmapR := congrArg
-        (fun z : GroupLieAlgebra 𝓘(ℝ, R) Rˣ => show R from z) hmap
-      dsimp only [e] at hmapR
-      have hgroup := groupLieAlgebra_units_ad_apply (R := R)
-        (unitsLieAlgebraEquiv X) (unitsLieAlgebraEquiv Y)
-      have hcomm : ⁅unitsLieAlgebraEquiv X, unitsLieAlgebraEquiv Y⁆ =
-          unitsLieAlgebraEquiv X * unitsLieAlgebraEquiv Y -
-            unitsLieAlgebraEquiv Y * unitsLieAlgebraEquiv X := by
-        exact LieRing.of_associative_ring_bracket _ _
-      have hmapUnits : unitsLieAlgebraEquiv ⁅X, Y⁆ =
-          (show R from LieAlgebra.ad ℝ (GroupLieAlgebra 𝓘(ℝ, R) Rˣ)
-            (show GroupLieAlgebra 𝓘(ℝ, R) Rˣ from
-              (unitsLieAlgebraEquiv (R := R) X : R))
-            (show GroupLieAlgebra 𝓘(ℝ, R) Rˣ from
-              (unitsLieAlgebraEquiv (R := R) Y : R))) := by
-        rw [LieAlgebra.ad_apply]
-        simpa only [unitsLieAlgebraEquiv_apply,
-          leftInvariantDerivationLieEquivGroupLieAlgebra_apply] using hmapR
-      exact hmapUnits.trans (hgroup.trans hcomm.symm) }
+  (leftInvariantDerivationLieEquivGroupLieAlgebra (I := 𝓘(ℝ, R)) (G := Rˣ)
+    BoundarylessManifold.isInteriorPoint).trans groupLieAlgebraUnitsLieEquiv
 
 /-- The units Lie equivalence has the same forward map as the canonical linear equivalence. -/
 @[simp]
 theorem unitsLieAlgebraLieEquiv_apply (X : LeftInvariantDerivation 𝓘(ℝ, R) Rˣ) :
     unitsLieAlgebraLieEquiv X = unitsLieAlgebraEquiv X := by
-  rfl
+  rw [unitsLieAlgebraLieEquiv, LieEquiv.trans_apply,
+    leftInvariantDerivationLieEquivGroupLieAlgebra_apply, unitsLieAlgebraEquiv_apply]
+  exact groupLieAlgebraUnitsLieEquiv_apply _
 
 /-- The inverse units Lie equivalence has the same map as the inverse canonical linear
 equivalence. -/
@@ -212,13 +230,13 @@ equivalence. -/
 theorem unitsLieAlgebraLieEquiv_symm_apply (x : R) :
     (unitsLieAlgebraLieEquiv (R := R)).symm x =
       (unitsLieAlgebraEquiv (R := R)).symm x := by
-  rfl
+  rw [LinearEquiv.eq_symm_apply, ← unitsLieAlgebraLieEquiv_apply, LieEquiv.apply_symm_apply]
 
 /-- Forgetting the bracket-preserving structure recovers the canonical linear equivalence. -/
 @[simp]
 theorem unitsLieAlgebraLieEquiv_toLinearEquiv :
-    (unitsLieAlgebraLieEquiv (R := R)).toLinearEquiv = unitsLieAlgebraEquiv := by
-  rfl
+    (unitsLieAlgebraLieEquiv (R := R)).toLinearEquiv = unitsLieAlgebraEquiv :=
+  LinearEquiv.ext unitsLieAlgebraLieEquiv_apply
 
 local instance finiteDimensionalLeftInvariantDerivationAdjointUnits :
     FiniteDimensional ℝ (LeftInvariantDerivation 𝓘(ℝ, R) Rˣ) :=
@@ -242,12 +260,9 @@ theorem unitsLieAlgebraEquiv_ad (X : LeftInvariantDerivation 𝓘(ℝ, R) Rˣ) :
   -- linear; change only the wrapper so the explicit Lie-equivalence application lemmas can apply.
   change unitsLieAlgebraEquiv (LieAlgebra.ad ℝ _ X
     ((unitsLieAlgebraEquiv (R := R)).symm Y)) = continuousCommutator ℝ _ Y
-  rw [LieAlgebra.ad_apply]
-  change unitsLieAlgebraLieEquiv ⁅X, (unitsLieAlgebraLieEquiv (R := R)).symm Y⁆ =
-    continuousCommutator ℝ _ Y
-  rw [unitsLieAlgebraLieEquiv.map_lie, LieEquiv.apply_symm_apply,
-    LieRing.of_associative_ring_bracket, continuousCommutator_apply]
-  rfl
+  rw [LieAlgebra.ad_apply, ← unitsLieAlgebraLieEquiv_apply, ← unitsLieAlgebraLieEquiv_symm_apply,
+    LieEquiv.map_lie, LieEquiv.apply_symm_apply, LieRing.of_associative_ring_bracket,
+    continuousCommutator_apply, unitsLieAlgebraLieEquiv_apply]
 
 end FiniteDimensional
 

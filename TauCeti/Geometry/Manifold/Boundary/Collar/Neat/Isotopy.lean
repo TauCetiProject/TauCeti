@@ -32,6 +32,8 @@ jointly `C^k` in `(t, x)`.
 ## Main results
 
 * `TauCeti.SmoothCollar.IsNeatEmbedding.neatIsotopy`: every member is a neat embedding.
+* `TauCeti.SmoothCollar.IsNeatEmbedding.exists_neatIsotopy_apply_collar_eq`: a common collar
+  width for all members.
 * `TauCeti.SmoothCollar.neatIsotopy_of_nonpos`, `TauCeti.SmoothCollar.neatIsotopy_of_one_le`:
   the endpoints, the stabilized tangential coordinates of `Φ₀` and `Φ₁` paired with the global
   depth, which are the stabilizations of `Φ₀` and `Φ₁` when these are neat.
@@ -134,6 +136,22 @@ private theorem IsNeatEmbedding.isClosedEmbedding_neatIsotopy (h₀ : c.IsNeatEm
   exact .of_continuous_injective_isClosedMap hcont hinj
     (isProperMap_of_comp_of_t2 hcont hR (hRΦ ▸ hΦ.isProperMap)).isClosedMap
 
+/-- The spatial collar width can be chosen uniformly over the entire isotopy. -/
+theorem IsNeatEmbedding.exists_neatIsotopy_apply_collar_eq (h₀ : c.IsNeatEmbedding Φ₀)
+    (h₁ : c.IsNeatEmbedding Φ₁) :
+    ∃ ε > 0, ∀ (t : ℝ) (p : ↥B × normalIioOpens 1),
+      (p.2 : EuclideanHalfSpace 1).val 0 < ε →
+      c.neatIsotopy Φ₀ Φ₁ t (c p) =
+        ((c.neatIsotopy Φ₀ Φ₁ t p.1).1, (p.2 : EuclideanHalfSpace 1).val 0) := by
+  obtain ⟨ε₀, hε₀, hc₀⟩ := h₀.exists_apply_collar_eq
+  obtain ⟨ε₁, hε₁, hc₁⟩ := h₁.exists_apply_collar_eq
+  refine ⟨min ε₀ ε₁, lt_min hε₀ hε₁, fun t p hp ↦ ?_⟩
+  have e₀ := hc₀ p (hp.trans_le (min_le_left _ _))
+  have e₁ := hc₁ p (hp.trans_le (min_le_right _ _))
+  have hρp : c.globalDepth (c p) = (p.2 : EuclideanHalfSpace 1).val 0 := by
+    rw [← h₀.snd_apply, e₀]
+  simp only [neatIsotopy_def, stabilizationTrack_def, e₀, e₁, hρp]
+
 /-- **Members of the stabilized isotopy are neat embeddings.** Every member of the stabilized
 isotopy between two neat embeddings is a neat embedding. -/
 theorem IsNeatEmbedding.neatIsotopy (h₀ : c.IsNeatEmbedding Φ₀)
@@ -148,28 +166,22 @@ theorem IsNeatEmbedding.neatIsotopy (h₀ : c.IsNeatEmbedding Φ₀)
   have hinj : Injective (c.neatIsotopy Φ₀ Φ₁ t) :=
     (hd₀ ▸ h₀.isClosedEmbedding.injective).stabilizationTrack_prodMk
       (hd₁ ▸ h₁.isClosedEmbedding.injective) θ
-  obtain ⟨ε₀, hε₀, hc₀⟩ := h₀.exists_apply_collar_eq
-  obtain ⟨ε₁, hε₁, hc₁⟩ := h₁.exists_apply_collar_eq
+  obtain ⟨ε, hε, hc⟩ := h₀.exists_neatIsotopy_apply_collar_eq h₁
   refine ⟨hsm, h₀.isClosedEmbedding_neatIsotopy h₁ hsm.continuous hinj, fun x ↦ ?_, fun _ ↦ rfl,
-    ⟨min ε₀ ε₁, lt_min hε₀ hε₁, fun p hp ↦ ?_⟩⟩
-  · exact (hd₀ ▸ h₀.mfderiv_injective x).mfderiv_stabilizationTrack_prodMk
-      (hd₁ ▸ h₁.mfderiv_injective x) θ
-  · have e₀ := hc₀ p (hp.trans_le (min_le_left _ _))
-    have e₁ := hc₁ p (hp.trans_le (min_le_right _ _))
-    have hρp : c.globalDepth (c p) = (p.2 : EuclideanHalfSpace 1).val 0 := by
-      rw [← h₀.snd_apply, e₀]
-    simp only [neatIsotopy_def, stabilizationTrack_def, e₀, e₁, hρp]
+    ⟨ε, hε, hc t⟩⟩
+  exact (hd₀ ▸ h₀.mfderiv_injective x).mfderiv_stabilizationTrack_prodMk
+    (hd₁ ▸ h₁.mfderiv_injective x) θ
 
-/-- **Joint smoothness of the stabilized isotopy.** For `k ≤ ∞`, the stabilized isotopy between
-two `C^k` maps is jointly `C^k` in time and the source point, when the global depth is `C^k`. -/
-theorem contMDiff_neatIsotopy (hk : k ≤ ∞)
-    (h₀ : ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ, V × ℝ) k Φ₀) (h₁ : ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ, V × ℝ) k Φ₁)
-    (hd : ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ) k c.globalDepth) :
-    ContMDiff (𝓘(ℝ).prod (𝓡∂ (n + 1))) 𝓘(ℝ, (V × V) × ℝ) k
+/-- **Joint smoothness of the stabilized isotopy.** For `l ≤ ∞`, the stabilized isotopy between
+two `C^l` maps is jointly `C^l` in time and the source point, when the global depth is `C^l`. -/
+theorem contMDiff_neatIsotopy {l : WithTop ℕ∞} (hl : l ≤ ∞)
+    (h₀ : ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ, V × ℝ) l Φ₀) (h₁ : ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ, V × ℝ) l Φ₁)
+    (hd : ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ) l c.globalDepth) :
+    ContMDiff (𝓘(ℝ).prod (𝓡∂ (n + 1))) 𝓘(ℝ, (V × V) × ℝ) l
       fun p : ℝ × M ↦ c.neatIsotopy Φ₀ Φ₁ p.1 p.2 := by
-  have hσ : ContMDiff (𝓘(ℝ).prod (𝓡∂ (n + 1))) 𝓘(ℝ) k
+  have hσ : ContMDiff (𝓘(ℝ).prod (𝓡∂ (n + 1))) 𝓘(ℝ) l
       fun p : ℝ × M ↦ π / 2 * smoothTransition p.1 :=
-    ((contDiff_const.mul ((smoothTransition.contDiff (n := ⊤)).of_le hk)).contMDiff).comp
+    ((contDiff_const.mul ((smoothTransition.contDiff (n := ⊤)).of_le hl)).contMDiff).comp
       contMDiff_fst
   exact (((contDiff_fst.contMDiff.comp h₀).stabilizationTrack
     (contDiff_fst.contMDiff.comp h₁)).comp (hσ.prodMk contMDiff_snd)).prodMk_space

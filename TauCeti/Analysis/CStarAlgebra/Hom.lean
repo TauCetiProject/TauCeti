@@ -10,6 +10,8 @@ public import TauCeti.Topology.Algebra.Ring.TwoSidedIdeal.Basic
 public import Mathlib.Topology.MetricSpace.Equicontinuity
 public import TauCeti.Analysis.CStarAlgebra.Spectrum.Basic
 public import TauCeti.Analysis.Normed.Algebra.Spectrum
+import Mathlib.Topology.MetricSpace.UniformConvergence
+import TauCeti.Topology.UniformSpace.Equicontinuity.Cauchy
 
 /-!
 # Topological properties of C⋆-algebra homomorphisms and equivalences
@@ -255,22 +257,9 @@ converges pointwise on the whole source, and the pointwise limit is a `⋆`-homo
 theorem exists_tendsto_of_cauchySeq {f : ℕ → F} {S : Set A} (hS : Dense S)
     (hf : ∀ a ∈ S, CauchySeq fun n ↦ f n a) :
     ∃ θ : A →⋆ₙₐ[ℂ] B, ∀ a, Tendsto (fun n ↦ f n a) atTop (𝓝 (θ a)) := by
-  have hc (x : A) : CauchySeq fun n ↦ f n x := by
-    rw [Metric.cauchySeq_iff']
-    intro ε hε
-    obtain ⟨a, ha, hxa⟩ := hS.exists_dist_lt x (by positivity : 0 < ε / 3)
-    obtain ⟨N, hN⟩ := Metric.cauchySeq_iff'.mp (hf a ha) (ε / 3) (by positivity)
-    refine ⟨N, fun n hn ↦ ?_⟩
-    calc dist (f n x) (f N x)
-        ≤ dist (f n x) (f n a) + dist (f n a) (f N a) + dist (f N a) (f N x) :=
-          dist_triangle4 _ _ _ _
-      _ < ε / 3 + ε / 3 + ε / 3 := by
-        rw [dist_comm (f N a)]
-        gcongr
-        · exact (dist_apply_le (f n) x a).trans_lt hxa
-        · exact hN n hn
-        · exact (dist_apply_le (f N) x a).trans_lt hxa
-      _ = ε := by ring
+  have hc (x : A) : CauchySeq fun n ↦ f n x :=
+    (LipschitzWith.uniformEquicontinuous _ 1 fun n ↦ LipschitzWith.mk_one
+      (dist_apply_le (f n))).equicontinuous x |>.cauchy_map_of_mem_closure hf (hS x)
   choose g hg using fun x ↦ cauchySeq_tendsto_of_complete (hc x)
   have hlim := tendsto_pi_nhds.mpr hg
   have hlin : Tendsto (fun n x ↦ (f n : A →ₗ[ℂ] B) x) atTop (𝓝 g) := by

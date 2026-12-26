@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.StabilizerDimension
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Quotient
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Dimension
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
@@ -17,7 +19,9 @@ import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 The locally closed projective orbit scheme of a line in a finite-dimensional representation of
 a reduced affine group over an algebraically closed field is smooth over that field. No
 connectedness assumption on the group is needed. Its structural morphism is smooth of relative
-dimension `n` exactly when the orbit has dimension `n`.
+dimension `n` exactly when the orbit has dimension `n`. Since every homogeneous quotient `G/N` by
+a closed subgroup is realized as such an orbit, every scheme representing `G/N` is smooth over the
+field, whether or not `N` is smooth.
 
 These results concern the existing scheme-theoretic orbit image, not only its rational points.
 They apply to vector orbits using the line through `(v, 1)` in the projective completion, and in
@@ -33,6 +37,8 @@ local dimensions at closed orbit points with the global orbit dimension.
 * `TauCeti.Comodule.smooth_projectiveOrbitToSpec`: projective orbit schemes are smooth.
 * `TauCeti.Comodule.smoothOfRelativeDimension_projectiveOrbitToSpec_iff`: their relative dimension
   is their orbit dimension, also for disconnected groups.
+* `CommHopfAlgCat.smooth_overHom_of_fppfHomogeneousQuotient_iso`: every scheme representing a
+  homogeneous quotient `G/N` is smooth.
 
 ## References
 
@@ -82,3 +88,28 @@ theorem smoothOfRelativeDimension_projectiveOrbitToSpec_iff
       coheight_eq_topologicalKrullDim_of_mem_closedPoints m hm hy, hn]
 
 end TauCeti.Comodule
+
+namespace CommHopfAlgCat
+
+open TauCeti TauCeti.Comodule
+
+universe u
+
+variable {k : Type u} [Field k] [IsAlgClosed k] (H : _root_.CommHopfAlgCat.{u} k)
+  [Algebra.FiniteType k H] [_root_.IsReduced H] (I : HopfIdeal k H)
+  {X : Over (Spec (CommRingCat.of k))}
+
+/-- **Homogeneous quotients are smooth.** Let `G` be a reduced affine group of finite type over
+an algebraically closed field and let `N` be the closed subgroup cut out by `I`. Every scheme
+representing the fppf homogeneous quotient `G/N` is smooth over the field. No smoothness of `N`
+is required. -/
+theorem smooth_overHom_of_fppfHomogeneousQuotient_iso
+    (e : fppfHomogeneousQuotient H I ≅ CommAlgCat.pointsSheaf X) : Smooth X.hom := by
+  obtain ⟨M, _, _, _, _, m, hm, ⟨e'⟩⟩ :=
+    TauCeti.HopfIdeal.exists_fppfHomogeneousQuotient_iso_projectiveOrbitPoints I
+  -- Compare `X` with the projective orbit scheme representing the same quotient.
+  rw [← Over.w
+    (representedQuotientIso H I e (e' ≪≫ eqToIso (projectiveOrbitPointsSheaf_eq m hm))).hom]
+  exact MorphismProperty.comp_mem _ _ _ inferInstance (smooth_projectiveOrbitToSpec m hm)
+
+end CommHopfAlgCat

@@ -13,7 +13,9 @@ import Mathlib.LinearAlgebra.Finsupp.Span
 import Mathlib.LinearAlgebra.Quotient.Pi
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
 import Mathlib.RingTheory.Finiteness.Ideal
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.LinearAlgebra.Quotient.Basic
+import TauCeti.RingTheory.AdicCompletion.Exactness
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Ideal.Operations.Pi
 import TauCeti.RingTheory.Length
@@ -49,6 +51,14 @@ the length of `M` itself, which over a field `A ⧸ I` is its rank.
   `Ideal.isFiniteLength_quotient_pow_smul_top`: finite colength of `IM` implies finite length of
   `(JM)/I(JM)` for finitely generated `J`, and finite colength of all powers of finitely generated
   `I`.
+* `Ideal.min_length_le_length_quotient_pow_smul_top`: for `M` finitely generated and `I` in the
+  Jacobson radical, `M / I ^ k M` has length at least the minimum of `k` and the length of `M`.
+* `Ideal.length_quotient_smul_top_eq_length_quotient_comap_subtype_add`: for a submodule `N`,
+  `M / IM` is filtered by the image of `N` and by `(M / N) / I (M / N)`; so both have finite length
+  when `M / IM` does (`Ideal.isFiniteLength_quotient_comap_subtype_smul_top` and
+  `Ideal.isFiniteLength_quotient_quotient_smul_top`).
+* `Ideal.isFiniteLength_submodule_quotient_smul_top`: by Artin–Rees, over a noetherian ring and for
+  `M` finite, finite length of `M / IM` passes to `N / IN` for every submodule `N`.
 * `TauCeti.length_quotient_tensor`: the length of `(A ⧸ I) ⊗[A] M` over `A ⧸ I` is the length of
   `M ⧸ I • M` over `A`.
 * `TauCeti.rankAtStalk_quotient_tensor_eq_length`: for a maximal ideal `I` and `M` killed by `I`,
@@ -75,9 +85,8 @@ theorem length_quotient_smul_eq_length_quotient_smul_top_add (I : Ideal A) (N : 
 theorem length_quotient_smul_top_congr {N : Type*} [AddCommGroup N] [Module A N] (e : M ≃ₗ[A] N)
     (I : Ideal A) :
     Module.length A (M ⧸ I • (⊤ : Submodule A M)) =
-      Module.length A (N ⧸ I • (⊤ : Submodule A N)) := by
-  refine (Submodule.Quotient.equiv _ _ e ?_).length_eq
-  rw [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range]
+      Module.length A (N ⧸ I • (⊤ : Submodule A N)) :=
+  (e.quotientSMulTopCongr I).length_eq
 
 end Ring
 
@@ -148,6 +157,41 @@ theorem LinearMap.length_quotient_smul_top_le_card {R M ι : Type*} [CommRing R]
 
 namespace Ideal
 
+section Ring
+
+variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+
+/-- For a submodule `N`, the length of `M / IM` is that of the image `N / (IM ∩ N)` of `N` in it
+plus that of `(M / N) / I (M / N)`. -/
+theorem length_quotient_smul_top_eq_length_quotient_comap_subtype_add (I : Ideal R)
+    (N : Submodule R M) :
+    Module.length R (M ⧸ (I • (⊤ : Submodule R M))) =
+      Module.length R (↥N ⧸ (I • (⊤ : Submodule R M)).comap N.subtype) +
+        Module.length R ((M ⧸ N) ⧸ (I • (⊤ : Submodule R (M ⧸ N)))) := by
+  have h : (I • (⊤ : Submodule R (M ⧸ N))).comap N.mkQ = I • ⊤ ⊔ N := by
+    rw [← Submodule.range_mkQ N, ← Submodule.map_top, ← Submodule.map_smul'',
+      Submodule.comap_map_mkQ, sup_comm]
+  rw [TauCeti.length_quotient_eq_length_map_add_length_quotient_sup N, TauCeti.length_map_mkQ,
+    ← LinearMap.length_quotient_comap_of_surjective N.mkQ N.mkQ_surjective, h]
+
+/-- If `M / IM` has finite length, so does the image `N / (IM ∩ N)` of a submodule `N` in it. -/
+theorem isFiniteLength_quotient_comap_subtype_smul_top (I : Ideal R) (N : Submodule R M)
+    (hM : IsFiniteLength R (M ⧸ (I • (⊤ : Submodule R M)))) :
+    IsFiniteLength R (↥N ⧸ (I • (⊤ : Submodule R M)).comap N.subtype) := by
+  rw [← Module.length_ne_top_iff] at hM ⊢
+  rw [I.length_quotient_smul_top_eq_length_quotient_comap_subtype_add N] at hM
+  exact (WithTop.add_ne_top.mp hM).1
+
+/-- If `M / IM` has finite length, so does `(M / N) / I (M / N)`. -/
+theorem isFiniteLength_quotient_quotient_smul_top (I : Ideal R) (N : Submodule R M)
+    (hM : IsFiniteLength R (M ⧸ (I • (⊤ : Submodule R M)))) :
+    IsFiniteLength R ((M ⧸ N) ⧸ (I • (⊤ : Submodule R (M ⧸ N)))) := by
+  rw [← Module.length_ne_top_iff] at hM ⊢
+  rw [I.length_quotient_smul_top_eq_length_quotient_comap_subtype_add N] at hM
+  exact (WithTop.add_ne_top.mp hM).2
+
+end Ring
+
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
 /-- For ideals `I` and `J`, the quotient of `R ⧸ I` by `J` times itself is `R ⧸ (I ⊔ J)`, so the two
@@ -208,5 +252,48 @@ theorem isFiniteLength_quotient_pow_smul_top (I : Ideal R) (hI : I.FG)
       ⟨(Module.length_ne_top_iff.mpr
           (I.isFiniteLength_smul_top_quotient_smul_top hI.pow hM)).lt_top,
         (Module.length_ne_top_iff.mpr ih).lt_top⟩).ne
+
+/-- **A lower bound for the lengths of adic truncations.** If `M` is finitely generated
+and `I` is a finitely generated ideal contained in the Jacobson radical, then `M / I ^ k M` has
+length at least the minimum of `k` and the length of `M`: by Nakayama's lemma, the filtration by the
+`I ^ j M` is strictly decreasing until it reaches zero. -/
+theorem min_length_le_length_quotient_pow_smul_top [Module.Finite R M] {I : Ideal R} (hI : I.FG)
+    (hjac : I ≤ Ring.jacobson R) (k : ℕ) :
+    min (k : ℕ∞) (Module.length R M) ≤ Module.length R (M ⧸ (I ^ k • (⊤ : Submodule R M))) := by
+  have hFG (k : ℕ) : (I ^ k • (⊤ : Submodule R M)).FG :=
+    Submodule.FG.smul hI.pow Module.Finite.fg_top
+  have key (k : ℕ) : I ^ k • (⊤ : Submodule R M) = ⊥ ∨
+      k ≤ Module.length R (M ⧸ (I ^ k • (⊤ : Submodule R M))) := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [or_iff_not_imp_left]
+      intro hne
+      have hne' : I ^ k • (⊤ : Submodule R M) ≠ ⊥ := fun h ↦
+        hne (by rw [pow_succ', Submodule.mul_smul, h, Submodule.smul_bot])
+      rw [I.length_quotient_pow_succ_smul_top, Nat.cast_add, Nat.cast_one,
+        add_comm (Module.length R _)]
+      refine add_le_add (ih.resolve_left hne') (Order.one_le_iff_pos.mpr (pos_iff_ne_zero.mpr ?_))
+      rw [ne_eq, Module.length_eq_zero_iff, Submodule.Quotient.subsingleton_iff]
+      intro h
+      refine hne' (Submodule.eq_bot_of_le_smul_of_le_jacobson I _ (hFG k) ?_ hjac)
+      simpa [Submodule.map_smul''] using (congrArg (Submodule.map (Submodule.subtype _)) h).ge
+  rcases key k with h | h
+  · rw [((Submodule.quotEquivOfEq _ _ h).trans (Submodule.quotEquivOfEqBot ⊥ rfl)).length_eq]
+    exact min_le_right _ _
+  · exact (min_le_left _ _).trans h
+
+/-- Over a noetherian ring, for `M` finite with `M / IM` of finite length, every submodule `N` has
+`N / IN` of finite length. This is a consequence of the Artin–Rees lemma. -/
+theorem isFiniteLength_submodule_quotient_smul_top [IsNoetherianRing R] [Module.Finite R M]
+    (I : Ideal R) (N : Submodule R M) (hM : IsFiniteLength R (M ⧸ (I • (⊤ : Submodule R M)))) :
+    IsFiniteLength R (↥N ⧸ (I • (⊤ : Submodule R N))) := by
+  obtain ⟨k, hk⟩ := AdicCompletion.exists_comap_pow_add_smul_top_le I N.injective_subtype
+  have hfin := (I ^ (1 + k)).isFiniteLength_quotient_comap_subtype_smul_top N
+    (I.isFiniteLength_quotient_pow_smul_top (IsNoetherian.noetherian I) hM (1 + k))
+  rw [← Module.length_ne_top_iff] at hfin ⊢
+  refine ne_top_of_le_ne_top hfin ?_
+  have h := TauCeti.length_quotient_anti (hk 1)
+  rwa [pow_one] at h
 
 end Ideal

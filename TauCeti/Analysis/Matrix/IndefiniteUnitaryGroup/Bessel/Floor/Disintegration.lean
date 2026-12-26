@@ -25,6 +25,9 @@ of `V_b` preserves each of the quadric measures of floor `b`; such matrices are 
 
 ## Main results
 
+* `TauCeti.HyperbolicBasis.isDisintegration_map_quadricMeasure`: when `det T` is a unit of modulus
+  `1`, a hyperbolic basis carries quadric measures to a disintegration of the Haar measure of `A^μ`
+  along `T`.
 * `TauCeti.HyperbolicBasis.isDisintegration_floorQuadricMeasure`: when `det T` is a unit of
   modulus `1`, the quadric measures of floor `b` disintegrate the Haar measure of `V_b`.
 * `TauCeti.HyperbolicBasis.map_mulVec_floorQuadricMeasure`: when `det T` is a unit of modulus `1`,
@@ -41,7 +44,11 @@ Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 `New.Floors.HyperbolicBasis.isDisintegration_floorVolume`, and
 `grh/src/New/Spanning/Frames/Levels.lean`, declaration
 `New.Floors.PlaceData.measurePreserving_mulVec_orbitPoint`, whose step about the quadric measures
-of `V_b` is stated here for matrices.
+of `V_b` is stated here for matrices. `TauCeti.HyperbolicBasis.isDisintegration_map_quadricMeasure`
+is adapted from `New.Floors.IntegralPlace.isDisintegration_of_hyperbolic_basis` in
+`src/Lib/SiegelWeil/OneVector/StandardQuadrics.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0), which
+descends from grh-lean.
 -/
 
 public section
@@ -59,6 +66,23 @@ namespace HyperbolicBasis
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {T : Matrix μ μ A} {m : ℕ}
   (F : HyperbolicBasis T ι m) {b : ℕ} {u : Aˣ}
+
+/-- A hyperbolic basis `F` of `A^μ` for `T`, with `det T` a unit of modulus `1`, carries the
+quadric measures of its first hyperbolic plane plus the other basis vectors to a disintegration of
+the Haar measure of `A^μ` along `T`. -/
+theorem isDisintegration_map_quadricMeasure (hu : T.det = u) (h_mod : distribHaarChar A u = 1) :
+    P.IsDisintegration T volume fun β ↦
+      (P.quadricMeasure (splitGram m (1 : Matrix ι ι A)) β).map F.basisMatrix.mulVec := by
+  -- the Gram matrix of `F` has square one, which gives a left inverse of `F`
+  have h_left : splitGram 1 (splitGram m (1 : Matrix ι ι A)) * (F.basisMatrixᴴ * T) *
+      F.basisMatrix = 1 := by
+    rw [Matrix.mul_assoc, F.gram_eq, splitGram_mul_splitGram, splitGram_mul_splitGram]
+    simp [fromBlocks_one]
+  have h := (P.isDisintegration_quadricMeasure
+    (isHermitian_hyperbolicGram (κ := Fin m) (isHermitian_one (n := ι) (α := A)))).map P
+    F.gram_eq h_left
+  have h_vol := (F.measurePreserving_mulVec P hu h_mod).map_eq
+  rwa [h_vol] at h
 
 /-- For `b ≤ ϱ`, the quadric measures of floor `b` disintegrate the Haar measure of `V_b` along the
 split form, when `det T` is a unit of modulus `1`. -/

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
@@ -26,12 +27,19 @@ modules preserves weight spaces (`SatisfiesWeightLaws.map_mem_piece`,
 
 ## Main results
 
+* `TauCeti.QuantizedEnvelopingAlgebra.toralBinomial_eigenvalue_injective`: the eigenvalues of the
+  toral binomials separate the weights.
 * `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws.mem_piece_iff`: `M_μ` is the joint
   eigenspace of the toral binomials.
+* `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws.isHomogeneous_submodule`: every
+  `U_k`-submodule of a type-1 module is homogeneous.
 * `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws.unique`: a `U_k`-module has at most one
   type-1 grading.
 * `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws.isHomogeneous`: a `U_k`-linear map
   between type-1 modules is homogeneous of degree `0`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOne.submodule`,
+  `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOne.quotient`: submodules and quotients of type-1
+  modules are type-1.
 
 ## References
 
@@ -74,10 +82,33 @@ theorem exists_toralBinomial_eigenvalue_ne (R : Type*) [CommRing R] [Nontrivial 
     laurentQuantumBinomial_self, map_zero, map_one]
   exact zero_ne_one
 
+omit [DecidableEq ι] in
+variable (D) in
+/-- Different weights give different eigenvalue functions `(y, c, n) ↦ [⟨ν, y⟩ + c choose n]_q` of
+the toral binomials. -/
+theorem toralBinomial_eigenvalue_injective (R : Type*) [CommRing R] [Nontrivial R]
+    [Algebra ℤ[T;T⁻¹] R] : Function.Injective fun (ν : X) (t : Y × ℤ × ℕ) =>
+      algebraMap ℤ[T;T⁻¹] R (signedLaurentQuantumBinomial (D.pairing ν t.1 + t.2.1) t.2.2) := by
+  intro μ ν h
+  by_contra hne
+  obtain ⟨y, c, n, hy⟩ := exists_toralBinomial_eigenvalue_ne D R hne
+  exact hy (congrFun h (y, c, n))
+
 variable {M : Type*} [AddCommGroup M] [Module k M] [Module (IntegralFormBaseChange D k) M]
   [IsScalarTower k (IntegralFormBaseChange D k) M]
   {M' : Type*} [AddCommGroup M'] [Module k M'] [Module (IntegralFormBaseChange D k) M']
   [IsScalarTower k (IntegralFormBaseChange D k) M'] [DecidableEq X]
+
+omit [DecidableEq X] in
+/-- If a family `w` satisfies the weight laws, then `w μ` lies in the joint eigenspace of the toral
+binomials `[K_y; c choose n]` with eigenvalues `[⟨μ, y⟩ + c choose n]_q`. -/
+theorem SatisfiesWeightLaws.le_iInf_eigenspace {w : X → Submodule k M}
+    (h : SatisfiesWeightLaws D M w) (μ : X) :
+    w μ ≤ ⨅ t : Y × ℤ × ℕ, Module.End.eigenspace
+      (DistribSMul.toLinearMap k M (specializedToralBinomial D k t.1 t.2.1 t.2.2))
+      (algebraMap ℤ[T;T⁻¹] k (signedLaurentQuantumBinomial (D.pairing μ t.1 + t.2.1) t.2.2)) :=
+  fun _ hm => (Submodule.mem_iInf _).mpr fun t =>
+    Module.End.mem_eigenspace_iff.mpr (h.toralBinomial_smul hm t.1 t.2.1 t.2.2)
 
 /-- In a type-1 module, the weight space `M_μ` is the joint eigenspace of the toral binomials
 `[K_y; c choose n]` with eigenvalues `[⟨μ, y⟩ + c choose n]_q`. -/
@@ -85,19 +116,28 @@ theorem SatisfiesWeightLaws.mem_piece_iff {G : InternalGrading k M X}
     (h : SatisfiesWeightLaws D M G.piece) {μ : X} {m : M} :
     m ∈ G.piece μ ↔ ∀ (y : Y) (c : ℤ) (n : ℕ), specializedToralBinomial D k y c n • m =
       algebraMap ℤ[T;T⁻¹] k (signedLaurentQuantumBinomial (D.pairing μ y + c) n) • m := by
-  have key := iInf_eigenspace_eq_of_iSup_eq_top
-    (fun t : Y × ℤ × ℕ => (DistribSMul.toLinearMap k M
-      (specializedToralBinomial D k t.1 t.2.1 t.2.2) : Module.End k M)) (W := G.piece)
-    (g := fun ν t => algebraMap ℤ[T;T⁻¹] k
-      (signedLaurentQuantumBinomial (D.pairing ν t.1 + t.2.1) t.2.2))
-    (fun ν x hx => (Submodule.mem_iInf _).mpr fun t =>
-      Module.End.mem_eigenspace_iff.mpr (h.toralBinomial_smul hx t.1 t.2.1 t.2.2))
-    G.isInternal.submodule_iSup_eq_top (fun ν ν' hν => ?_) μ
-  · rw [← key, Submodule.mem_iInf]
-    simp only [Module.End.mem_eigenspace_iff, DistribSMul.toLinearMap_apply, Prod.forall]
-  · by_contra hne
-    obtain ⟨y, c, n, hy⟩ := exists_toralBinomial_eigenvalue_ne D k hne
-    exact hy (congrFun hν (y, c, n))
+  rw [← iInf_eigenspace_eq_of_iSup_eq_top _ h.le_iInf_eigenspace
+    G.isInternal.submodule_iSup_eq_top (toralBinomial_eigenvalue_injective D k) μ,
+    Submodule.mem_iInf]
+  simp only [Module.End.mem_eigenspace_iff, DistribSMul.toLinearMap_apply, Prod.forall]
+
+/-- Every `U_k`-submodule of a type-1 module is homogeneous: it contains the weight components of
+its elements. -/
+theorem SatisfiesWeightLaws.isHomogeneous_submodule {G : InternalGrading k M X}
+    (h : SatisfiesWeightLaws D M G.piece) (N : Submodule (IntegralFormBaseChange D k) M) :
+    DirectSum.SetLike.IsHomogeneous G.piece N := by
+  classical
+  intro μ m hm
+  by_cases hμ : μ ∈ (DirectSum.decompose G.piece m).support
+  · refine Submodule.mem_of_sum_mem_iInf_eigenspace (N.restrictScalars k)
+      (v := fun ν => (DirectSum.decompose G.piece m ν : M)) ?_
+      (toralBinomial_eigenvalue_injective D k).injOn
+      (fun ν _ => h.le_iInf_eigenspace ν (SetLike.coe_mem _)) ?_ hμ
+    · exact fun t x hx => N.smul_mem _ hx
+    · rw [DirectSum.sum_support_decompose]
+      exact hm
+  · rw [DFinsupp.notMem_support_iff.mp hμ]
+    exact N.zero_mem
 
 /-- A `U_k`-module carries at most one type-1 grading. -/
 theorem SatisfiesWeightLaws.unique {G H : InternalGrading k M X}
@@ -122,6 +162,32 @@ theorem SatisfiesWeightLaws.isHomogeneous {w : X → Submodule k M} {H : Interna
   LinearMap.isHomogeneous_def.mpr fun _ _ hm => by
     rw [add_zero]
     exact hG.map_mem_piece hH g hm
+
+/-! ### Submodules and quotients of type-1 modules -/
+
+/-- A `U_k`-submodule of a type-1 module is type-1. -/
+theorem IsTypeOne.submodule (h : IsTypeOne D k M)
+    (N : Submodule (IntegralFormBaseChange D k) M) : IsTypeOne D k N := by
+  obtain ⟨G, hG⟩ := isTypeOne_iff.1 h
+  exact (hG.submodule N (hG.isHomogeneous_submodule N)).isTypeOne
+
+/-- A quotient of a type-1 module by a `U_k`-submodule is type-1. -/
+theorem IsTypeOne.quotient (h : IsTypeOne D k M)
+    (N : Submodule (IntegralFormBaseChange D k) M) : IsTypeOne D k (M ⧸ N) := by
+  obtain ⟨G, hG⟩ := isTypeOne_iff.1 h
+  exact (hG.quotient N (hG.isHomogeneous_submodule N)).isTypeOne
+
+/-- A module with an injective `U_k`-linear map to a type-1 module is type-1. -/
+theorem IsTypeOne.of_injective (h : IsTypeOne D k M)
+    (g : M' →ₗ[IntegralFormBaseChange D k] M) (hg : Function.Injective g) :
+    IsTypeOne D k M' :=
+  (h.submodule (LinearMap.range g)).of_linearEquiv (LinearEquiv.ofInjective g hg).symm
+
+/-- A module with a surjective `U_k`-linear map from a type-1 module is type-1. -/
+theorem IsTypeOne.of_surjective (h : IsTypeOne D k M)
+    (g : M →ₗ[IntegralFormBaseChange D k] M') (hg : Function.Surjective g) :
+    IsTypeOne D k M' :=
+  (h.quotient (LinearMap.ker g)).of_linearEquiv (g.quotKerEquivOfSurjective hg)
 
 end QuantizedEnvelopingAlgebra
 

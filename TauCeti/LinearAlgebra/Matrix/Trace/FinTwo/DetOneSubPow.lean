@@ -19,7 +19,7 @@ import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 Let `A` be a `2 × 2` matrix over a linearly ordered commutative ring, with trace `τ` and
 determinant `δ = ± 1`. The condition `τ ≠ 0` and `1 + δ ≤ |τ|` determines the sign of
 `det (1 - A ^ n)` for every `n`. For a real matrix it holds when `A` is hyperbolic, which is
-`1 + δ < |τ|` (`Matrix.forall_mem_aroots_norm_ne_one_iff_fin_two`), and it also admits
+`1 + δ < |τ|` (`Matrix.isSpectrallyHyperbolic_iff_fin_two`), and it also admits
 `|τ| = 2` for `δ = 1`. With `σ` the sign of `τ`, the traces `sₙ = σⁿ tr (A ^ n)` of the powers
 of `σ A` satisfy `s₀ = 2`, `s₁ = |τ|` and `sₙ₊₂ = |τ| sₙ₊₁ - δ sₙ`, so `1 + δⁿ ≤ sₙ`. Since
 `det (1 - A ^ n) = 1 - tr (A ^ n) + δⁿ`, this gives
@@ -108,7 +108,7 @@ matrix `A` over a linearly ordered commutative ring has `|det A| = 1`, `trace A 
 `|det (1 - A ^ n)| = σⁿ (tr (A ^ n) - 1 - (det A)ⁿ)`.
 
 The condition holds when no complex eigenvalue of `A` has modulus one
-(`Matrix.forall_mem_aroots_norm_ne_one_iff_fin_two`), and also for `|trace A| = 2` when
+(`Matrix.isSpectrallyHyperbolic_iff_fin_two`), and also for `|trace A| = 2` when
 `det A = 1`. -/
 theorem abs_det_one_sub_pow_fin_two {A : Matrix (Fin 2) (Fin 2) R} (hdet : |A.det| = 1)
     (htr : A.trace ≠ 0) (h : 1 + A.det ≤ |A.trace|) (n : ℕ) :

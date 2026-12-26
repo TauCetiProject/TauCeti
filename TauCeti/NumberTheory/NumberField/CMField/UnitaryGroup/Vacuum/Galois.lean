@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.GaloisScaling
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.WeilRep
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.GaloisRatio
-import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Projective
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Scalar
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Units
 
 /-!
@@ -73,12 +73,10 @@ theorem exists_map_dataVacuum (hL : W.ScalesTranslations s σ b L)
         c • W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s g) (W.dataVacuum s) := by
   obtain ⟨u, a, hb, ha⟩ := exists_unitary_mul_unit hS
     (W.valued_mul_star_eq_one_of_forall_map_selfDualAddChar_eq hL.map_selfDualAddChar)
-  let g : finiteAdelicUnitaryGroup E n :=
-    unitarySubgroupUnitsEquiv.symm (UnitaryGroup.scalarHom n _ u)
+  let g : finiteAdelicUnitaryGroup E n := finiteAdelicUnitaryGroup.scalar E n u
   have hg : ((g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) = scalar n (u : 𝔸ᶠ[E]) := by
-    unfold g
-    rw [coe_unitarySubgroupUnitsEquiv_symm_apply,
-      Unitary.val_toUnits_apply, UnitaryGroup.coe_scalarHom]
+    rw [finiteAdelicUnitaryGroup.coe_scalar, GeneralLinearGroup.coe_scalar,
+      Unitary.val_toUnits_apply]
   refine ⟨u, a, g, hb, ha, hg, W.exists_eq_smul_dataWeilRep_ofFinite_dataVacuum h₄ h₇
     (hL.mapsTo_finitePart (W.dataVacuum_mem_finitePart s)) ?_⟩
   intro y hy

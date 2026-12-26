@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Linear
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Basic
 public import TauCeti.CategoryTheory.Monoidal.Scalar
+import TauCeti.CategoryTheory.Endomorphism
 
 /-!
 # Left and right traces in a pivotal category
@@ -32,8 +33,9 @@ under conjugation by an isomorphism; the right adjoint mate exchanges them, by t
 identity `φ_{Xᘁ} = (φ_X⁻¹)ᘁ`, so that the left dimension of `Xᘁ` is the right dimension of `X`;
 both are the identity on scalars `𝟙_ C ⟶ 𝟙_ C`, so that the unit has dimension `𝟙`; and both are
 compatible with extracting scalar actions from the outside of a loop; and both are additive, and
-`R`-linear in an `R`-linear monoidal category. The zero object has both dimensions zero in a
-preadditive monoidal category.
+`R`-linear in an `R`-linear monoidal category. Zero objects have both dimensions zero in a
+monoidal category with zero morphisms, so an object of nonzero dimension has a nontrivial
+endomorphism monoid.
 
 The traces depend on the pivotal structure only through an automorphism of `X`: if `φ` and `ψ`
 are the pivotal isomorphisms of two pivotal structures on `C`, the left trace of `f` for `φ` is
@@ -59,6 +61,8 @@ for `ψ` of `f ≫ φ_X ≫ ψ_X⁻¹`.
   `TauCeti.leftDim_unit`, `TauCeti.rightDim_unit`;
 * `TauCeti.leftTrace_add`, `TauCeti.leftTrace_smul` and their right-handed versions: additivity
   in a preadditive monoidal category, and `R`-linearity in an `R`-linear one;
+* `TauCeti.leftDim_eq_zero_of_isZero`, `TauCeti.nontrivial_end_of_leftDim_ne_zero` and their
+  right-handed versions: dimensions of zero objects;
 * `TauCeti.leftTrace_eq_leftTrace_comp` and `TauCeti.rightTrace_eq_rightTrace_comp`: changing
   the pivotal structure, with the corollaries `TauCeti.leftDim_eq_leftTrace` and
   `TauCeti.rightDim_eq_rightTrace` for the dimensions.
@@ -269,6 +273,14 @@ theorem leftTrace_zero (X : C) : leftTrace (0 : X ⟶ X) = 0 := by
 theorem leftDim_zero [HasZeroObject C] : leftDim (0 : C) = 0 := by
   rw [← leftTrace_id, id_zero, leftTrace_zero]
 
+/-- A zero object has left pivotal dimension zero. -/
+theorem leftDim_eq_zero_of_isZero {X : C} (hX : IsZero X) : leftDim X = 0 := by
+  rw [← leftTrace_id, (IsZero.iff_id_eq_zero X).mp hX, leftTrace_zero]
+
+/-- An object of nonzero left dimension has more than one endomorphism. -/
+theorem nontrivial_end_of_leftDim_ne_zero {X : C} (hX : leftDim X ≠ 0) : Nontrivial (End X) :=
+  nontrivial_end_of_not_isZero (mt leftDim_eq_zero_of_isZero hX)
+
 /-- The right trace of zero is zero. -/
 @[simp]
 theorem rightTrace_zero (X : C) : rightTrace (0 : X ⟶ X) = 0 := by
@@ -278,6 +290,14 @@ theorem rightTrace_zero (X : C) : rightTrace (0 : X ⟶ X) = 0 := by
 @[simp]
 theorem rightDim_zero [HasZeroObject C] : rightDim (0 : C) = 0 := by
   rw [← rightTrace_id, id_zero, rightTrace_zero]
+
+/-- A zero object has right pivotal dimension zero. -/
+theorem rightDim_eq_zero_of_isZero {X : C} (hX : IsZero X) : rightDim X = 0 := by
+  rw [← rightTrace_id, (IsZero.iff_id_eq_zero X).mp hX, rightTrace_zero]
+
+/-- An object of nonzero right dimension has more than one endomorphism. -/
+theorem nontrivial_end_of_rightDim_ne_zero {X : C} (hX : rightDim X ≠ 0) : Nontrivial (End X) :=
+  nontrivial_end_of_not_isZero (mt rightDim_eq_zero_of_isZero hX)
 
 end Zero
 

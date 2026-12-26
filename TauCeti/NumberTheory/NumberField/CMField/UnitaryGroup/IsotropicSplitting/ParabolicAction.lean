@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicAction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.AdelicVectors
 import TauCeti.LinearAlgebra.Matrix.CoordinateSubspace
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 
 /-!
 # Parabolic elements on the adelic vectors of an isotropic splitting
@@ -41,6 +42,8 @@ these conditions on `g` follow from conditions on its rational coordinates `x g 
   of `k`.
 * `TauCeti.IsotropicSplitting.exists_eq_adelicUnipotent_mul_adelicLevi`: an element mapping `k` to
   `k a` with core block `g₀` is `n(c, b) m(a, g₀)`.
+* `TauCeti.IsotropicSplitting.exists_eq_adelicUnipotent_mul_adelicLevi_of_mul_k`: an element
+  acting on the archimedean and finite adelic frames `k` by `a_∞` and `a_f` is `n(c, b) m(a, g₀)`.
 * `TauCeti.IsotropicSplitting.mul_k_of_smul_kVec`: if `g` maps the adelic frame `k` to `k a`, then
   `g x⁻¹ k = x⁻¹ k a` in each component.
 * `TauCeti.IsotropicSplitting.exists_mul_ι_of_smul_coreVec`: if `g` acts on the core modulo `k` by
@@ -51,6 +54,9 @@ these conditions on `g` follow from conditions on its rational coordinates `x g 
   `x⁻¹ k` to `x⁻¹ k a`, with `a` the block of `x g x⁻¹` on `{i // p i}`; if moreover `x g x⁻¹`
   agrees with `ι (x₀ g₀ x₀⁻¹)` on the core modulo that span, `g` acts on the core modulo `k` by
   `g₀`.
+* `IsotropicSplitting.inv_frame_snd_adelicUnipotent_mul_adelicLevi_smul_mul_fromCols_mul_fromBlocks`
+  says that, at `g = n(c, b) m(m, g₀)`, the finite coordinates `(x g)⁻¹ (k | ι)` differ from the
+  adelic frames `(x⁻¹ k | x⁻¹ ι x₀)` by a block triangular factor on the right.
 
 ## References
 
@@ -62,7 +68,12 @@ elements follows `New.Space.Splitting.exists_eq_radicalElement_iff` in
 `src/Lib/Weil/MixedModel/IsotropicSplitting.lean` of the same repository and commit.
 The coordinate-frame lemmas are ported from `New.Seesaw.kAdelic_mul_submatrix` and
 `New.Seesaw.actsOnFrame_submatrix_ratCoordMatrix` in `src/Lib/Weil/Periods/ConstantTerm.lean` of
-the same repository and commit.
+the same repository and commit. The frame at a parabolic element is ported from
+`New.Exchange.coordMatrix_mul_fromBlocks_eq_fromCols` in
+`src/New/Determinant/Exchange/LargeTriple.lean` of the same repository and commit.
+`exists_eq_adelicUnipotent_mul_adelicLevi_of_mul_k` plays the role of
+`New.Space.Splitting.exists_eq_radicalElement_mul_levi` of the same repository and commit.
+The repository is Copyright 2026 Anthropic, PBC.
 -/
 
 public section
@@ -311,6 +322,57 @@ theorem exists_mul_ι_of_smul_coreVec {g : adelicUnitaryGroup E s} {g₀ : adeli
     rw [hb, add_sub_cancel_left, mulVec_mulVec (M := D.finiteSplitting.kCoord), kCoord_mul_k,
       one_mulVec]
 
+/-! ### The frame of the isotropic space and the core at a parabolic element -/
+
+/-- **The frame `(k | ι)` at a point of the parabolic subgroup.** For `g = n(c, b) m(m, g₀)`, the
+finite coordinates `(x g)⁻¹ (k | ι)` of the frames `k` and `ι` in the moved space `V · g`, times the
+block triangular matrix with rows `(m, c* g₀)` and `(0, x₀ g₀)`, are the finite adelic frames
+`(x⁻¹ k | x⁻¹ ι x₀)`. So the two matrices differ by an invertible factor on the right. -/
+theorem inv_frame_snd_adelicUnipotent_mul_adelicLevi_smul_mul_fromCols_mul_fromBlocks
+    (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
+    (b : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E])
+    (m : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) (g₀ : adelicUnitaryGroup E s₀) :
+    (↑(MulOpposite.op (D.adelicUnipotent hj c b * D.adelicLevi (m, g₀)) • V).frame.2⁻¹ :
+        Matrix n n 𝔸ᶠ[E]) * (D.k.fromCols D.ι).map (algebraMap E 𝔸ᶠ[E]) *
+      fromBlocks (m.2 : Matrix p p 𝔸ᶠ[E])
+        (c.2ᴴ * ((g₀ : GL n₀ (InfiniteAdeleRing E) × GL n₀ 𝔸ᶠ[E]).2 : Matrix n₀ n₀ 𝔸ᶠ[E])) 0
+        ((V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E]) *
+          ((g₀ : GL n₀ (InfiniteAdeleRing E) × GL n₀ 𝔸ᶠ[E]).2 : Matrix n₀ n₀ 𝔸ᶠ[E])) =
+      D.finiteSplitting.k.fromCols D.finiteSplitting.ι := by
+  set g := D.adelicUnipotent hj c b * D.adelicLevi (m, g₀) with hg
+  set γ := (g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2 with hγ
+  -- `g` maps the span of the frames to itself, by the triangular matrix.
+  have h_image : (γ : Matrix n n 𝔸ᶠ[E]) * D.finiteSplitting.k.fromCols D.finiteSplitting.ι =
+      (↑V.frame.2⁻¹ : Matrix n n 𝔸ᶠ[E]) * (D.k.fromCols D.ι).map (algebraMap E 𝔸ᶠ[E]) *
+        fromBlocks (m.2 : Matrix p p 𝔸ᶠ[E])
+          (c.2ᴴ * ((g₀ : GL n₀ (InfiniteAdeleRing E) × GL n₀ 𝔸ᶠ[E]).2 : Matrix n₀ n₀ 𝔸ᶠ[E])) 0
+          ((V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E]) *
+            ((g₀ : GL n₀ (InfiniteAdeleRing E) × GL n₀ 𝔸ᶠ[E]).2 : Matrix n₀ n₀ 𝔸ᶠ[E])) := by
+    -- `γ` is the product of the finite components of `n(c, b)` and `m(m, g₀)`.
+    have h_factor : (γ : Matrix n n 𝔸ᶠ[E]) =
+        ((D.finiteSplitting.unipotent (Units.star_coe_map_eq_neg algebraMap_star_comm hj) c.2 b.2 :
+          GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) *
+          ((D.finiteSplitting.levi (m.2, MulEquiv.subgroupCongr unitaryGroupOf_one.symm
+            (adelicUnitaryGroup.finitePart E s₀ g₀)) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) := by
+      rw [hγ, hg, Subgroup.coe_mul, Prod.snd_mul, adelicUnipotent_snd, adelicLevi_snd,
+        Units.val_mul]
+    have hk : (γ : Matrix n n 𝔸ᶠ[E]) * D.finiteSplitting.k =
+        D.finiteSplitting.k * (m.2 : Matrix p p 𝔸ᶠ[E]) := by
+      rw [h_factor, Matrix.mul_assoc, levi_mul_k, ← Matrix.mul_assoc, unipotent_mul_k]
+    have hι : (γ : Matrix n n 𝔸ᶠ[E]) * D.finiteSplitting.ι =
+        (D.finiteSplitting.ι + D.finiteSplitting.k * c.2ᴴ) *
+          ((g₀ : GL n₀ (InfiniteAdeleRing E) × GL n₀ 𝔸ᶠ[E]).2 : Matrix n₀ n₀ 𝔸ᶠ[E]) := by
+      rw [h_factor, Matrix.mul_assoc, levi_mul_ι, ← Matrix.mul_assoc, unipotent_mul_ι,
+        Matrix.mul_one, MulEquiv.subgroupCongr_apply, adelicUnitaryGroup.coe_finitePart]
+    rw [mul_fromCols, hk, hι, fromCols_map, mul_fromCols, fromCols_mul_fromBlocks]
+    simp only [finiteSplitting_k, finiteSplitting_ι, coe_units_inv, Matrix.add_mul,
+      Matrix.mul_assoc, Matrix.mul_zero, add_zero]
+    rw [add_comm]
+  rw [FramedHermitianSpace.frame_smul, MulOpposite.unop_op, Prod.snd_mul, ← hγ, _root_.mul_inv_rev,
+    Units.val_mul, Matrix.mul_assoc, Matrix.mul_assoc,
+    ← Matrix.mul_assoc (↑V.frame.2⁻¹ : Matrix n n 𝔸ᶠ[E]), ← h_image, ← Matrix.mul_assoc,
+    Units.inv_mul, Matrix.one_mul]
+
 end IsotropicSplitting
 
 /-! ### Coordinate frames in rational coordinates -/
@@ -376,6 +438,53 @@ theorem exists_smul_coreVec_eq_of_k_eq_submatrix_one
   rw [mul_inv_mul_mul_eq_mul_add_submatrix_one_subtype_mul _ _ _ _ _ fun i j hi ↦ (h_core i j hi).1,
     mul_inv_mul_mul_eq_mul_add_submatrix_one_subtype_mul _ _ _ _ _ fun i j hi ↦ (h_core i j hi).2]
   simp only [add_mulVec, ← mulVec_mulVec, Prod.mk_add_mk]
+
+end IsotropicSplitting
+
+/-! ### The Levi decomposition of an element moving the adelic frames -/
+
+namespace IsotropicSplitting
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n n₀ p : Type*} [Fintype n]
+  [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p]
+  {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
+  (D : IsotropicSplitting V.gram V₀.gram p) {j : Eˣ} (hj : star (j : E) = -j)
+
+/-- **The Levi decomposition of an adelic point moving `k`**: if `g ∈ G(s)` acts on the archimedean
+and finite adelic frames `k` by `a_∞` and `a_f`, then `g = n(c, b) m(a, g₀)` for some adelic `c`,
+`b` and some `g₀ ∈ G(s₀)`. -/
+theorem exists_eq_adelicUnipotent_mul_adelicLevi_of_mul_k {g : adelicUnitaryGroup E s}
+    {a : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]}
+    (h₁ : ((adelicUnitaryGroup.infinitePart E s g : GL n (InfiniteAdeleRing E)) :
+      Matrix n n (InfiniteAdeleRing E)) * D.infiniteSplitting.k =
+        D.infiniteSplitting.k * (a.1 : Matrix p p (InfiniteAdeleRing E)))
+    (h₂ : ((adelicUnitaryGroup.finitePart E s g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) *
+      D.finiteSplitting.k = D.finiteSplitting.k * (a.2 : Matrix p p 𝔸ᶠ[E])) :
+    ∃ (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
+      (b : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) (g₀ : adelicUnitaryGroup E s₀),
+      g = D.adelicUnipotent hj c b * D.adelicLevi (a, g₀) := by
+  obtain ⟨c₁, b₁, x₁, hx₁, hx₁a, -⟩ := D.infiniteSplitting.exists_eq_unipotent_mul_levi
+    (Units.star_coe_map_eq_neg algebraMap_star_comm hj) (adelicUnitaryGroup.infinitePart E s g) h₁
+  obtain ⟨c₂, b₂, x₂, hx₂, hx₂a, -⟩ := D.finiteSplitting.exists_eq_unipotent_mul_levi
+    (Units.star_coe_map_eq_neg algebraMap_star_comm hj)
+    (MulEquiv.subgroupCongr unitaryGroupOf_one.symm (adelicUnitaryGroup.finitePart E s g))
+    (by rwa [MulEquiv.subgroupCongr_apply])
+  obtain ⟨⟨a₁, x₁₀⟩, rfl⟩ : ∃ y, y = x₁ := ⟨_, rfl⟩
+  obtain ⟨⟨a₂, x₂₀⟩, rfl⟩ : ∃ y, y = x₂ := ⟨_, rfl⟩
+  obtain rfl : a₁ = a.1 := Units.ext hx₁a
+  obtain rfl : a₂ = a.2 := Units.ext hx₂a
+  set g₀ : adelicUnitaryGroup E s₀ := (adelicUnitaryGroup.prodEquiv E s₀).symm
+    (x₁₀, (MulEquiv.subgroupCongr unitaryGroupOf_one.symm).symm x₂₀)
+  refine ⟨(c₁, c₂), (b₁, b₂), g₀, Subtype.ext (Prod.ext ?_ ?_)⟩
+  · have h := congrArg Subtype.val hx₁
+    rw [Subgroup.coe_mul, Prod.fst_mul, adelicUnipotent_fst, adelicLevi_fst,
+      adelicUnitaryGroup.infinitePart_prodEquiv_symm]
+    simpa only [adelicUnitaryGroup.coe_infinitePart, Subgroup.coe_mul] using h
+  · have h := congrArg Subtype.val hx₂
+    rw [Subgroup.coe_mul, Prod.snd_mul, adelicUnipotent_snd, adelicLevi_snd,
+      adelicUnitaryGroup.finitePart_prodEquiv_symm, MulEquiv.apply_symm_apply]
+    simpa only [MulEquiv.subgroupCongr_apply, adelicUnitaryGroup.coe_finitePart,
+      Subgroup.coe_mul] using h
 
 end IsotropicSplitting
 

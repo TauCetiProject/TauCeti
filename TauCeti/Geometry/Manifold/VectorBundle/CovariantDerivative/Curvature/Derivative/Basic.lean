@@ -43,6 +43,8 @@ identity `derivCurvatureTensor_cyclic_eq_zero`.
   fields and sections.
 * `CovariantDerivative.derivCurvatureTensor_apply_of_contMDiffOn`: evaluation on local smooth
   fields and sections, including local frames.
+* `CovariantDerivative.derivCurvatureTensor_congr_point`: for connections on the tangent bundle,
+  its values at equal base points on equal vectors agree.
 * `CovariantDerivative.derivCurvatureTensor_antisymm`: `∇R` is antisymmetric in its two curvature
   arguments.
 * `CovariantDerivative.derivCurvatureTensor_eq_zero_of_curvatureTensor_eq_zero`: `∇R = 0` for a
@@ -356,6 +358,20 @@ theorem derivCurvatureTensor_congr {cov' : CovariantDerivative I F V}
   rw [derivCurvatureTensor_apply cov covT x v hY hZ hσ,
     derivCurvatureTensor_apply cov' covT x v hY hZ hσ, hop,
     h _ (cov'.contMDiff_curvatureOperator hY hZ hσ) x, h σ hσ x, hR x]
+
+/-- For connections on the tangent bundle, the covariant derivative of curvature at equal base
+points agrees on equal vectors. Both tangent spaces are the model space, so vectors are compared
+there. -/
+theorem derivCurvatureTensor_congr_point
+    (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
+    [ContMDiffCovariantDerivative cov ∞]
+    (covT : CovariantDerivative I E (TangentSpace I : M → Type _)) {q p : M} (h : q = p)
+    {v' u' w' s' : TangentSpace I q} {v u w s : TangentSpace I p} (hv : (v' : E) = v)
+    (hu : (u' : E) = u) (hw : (w' : E) = w) (hs : (s' : E) = s) :
+    (cov.derivCurvatureTensor covT q v' u' w' s' : E) =
+      cov.derivCurvatureTensor covT p v u w s := by
+  subst h hv hu hw hs
+  rfl
 
 /-- The covariant curvature derivative evaluated on fields smooth only on a neighbourhood.
 This applies in particular to local frames, without choosing global frame extensions. -/

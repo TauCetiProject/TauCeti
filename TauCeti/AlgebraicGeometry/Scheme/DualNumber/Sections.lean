@@ -5,7 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Scheme.SectionsBaseChange
+public import TauCeti.AlgebraicGeometry.Scheme.Sections.BaseChange
 public import TauCeti.Algebra.DualNumber.Units
 public import TauCeti.AlgebraicGeometry.BaseChangeSection
 import Mathlib.Algebra.DualNumber
@@ -135,11 +135,8 @@ private theorem sectionRestriction_app_baseRingToStructurePresheaf_eps
     (i.sectionRestriction hi).app (op U)
       ((Y.baseRingToStructurePresheaf R[ε]).app (op (g ⁻¹ᵁ U)) ε) = 0 := by
   rw [Scheme.Hom.sectionRestriction_app]
-  have h := baseRingToStructurePresheaf_app_comp_appLE hi'
-    (preimage_preimage_of_comp_eq_id g hi U).ge
   have heps : (fstHom R R R : R[ε] →+* R) ε = 0 := fst_eps
-  simpa only [CommRingCat.comp_apply, CommRingCat.hom_ofHom, heps, map_zero] using
-    ConcreteCategory.congr_hom h (ε : R[ε])
+  rw [Scheme.baseRingToStructurePresheaf_app_comp_appLE_apply hi', heps, map_zero]
 
 /-- Pullback along the zero section of the trivial thickening takes the constant
 coefficient of a dual-number section. -/

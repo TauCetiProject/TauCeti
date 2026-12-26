@@ -9,6 +9,7 @@ public import Mathlib.Dynamics.SymbolicDynamics.Basic
 public import TauCeti.Dynamics.SymbolicDynamics.Language
 public import TauCeti.LinearAlgebra.Matrix.PathWeight
 public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
+public import Mathlib.Topology.Compactness.Compact
 import Mathlib.Data.Fintype.Pigeonhole
 
 /-!
@@ -38,6 +39,10 @@ counts of admissible words differ by at most the factor `card α ^ card α` afte
 
 * `TauCeti.pathWeight_sftTransitionMatrix`: the path weight of a word for the transition matrix is
   the indicator of its admissibility.
+* `TauCeti.isClosed_setOf_forall_rel_add_one`: over a discrete alphabet, the configurations indexed
+  by any type whose consecutive symbols are related form a closed set, compact over a finite
+  alphabet (`TauCeti.isCompact_setOf_forall_rel_add_one`). In particular `sftOneSided A` is closed
+  (`TauCeti.isClosed_sftOneSided`), and compact over a finite discrete alphabet.
 * `TauCeti.sftOneSided_true`: the relation that is always true defines the full shift.
 * `TauCeti.mapsTo_shift_sftOneSided`: the shift maps `sftOneSided A` into itself.
 * `TauCeti.exists_mem_sftOneSided_of_admissible`: if every symbol has a successor, every
@@ -140,6 +145,37 @@ theorem measurableSet_setOf_forall_rel_add_one {ι : Type*} [Countable ι] [Add 
 theorem measurableSet_sftOneSided [MeasurableSpace α] [MeasurableSingletonClass α] [Countable α]
     {A : α → α → Bool} : MeasurableSet (sftOneSided A) :=
   measurableSet_setOf_forall_rel_add_one A
+
+section Topology
+
+variable [TopologicalSpace α] [DiscreteTopology α] {A : α → α → Bool}
+
+/-- Configurations over a discrete alphabet whose consecutive symbols are all related form a
+closed set. -/
+theorem isClosed_setOf_forall_rel_add_one {ι : Type*} [Add ι] [One ι] (A : α → α → Bool) :
+    IsClosed {x : ι → α | ∀ k, A (x k) (x (k + 1))} := by
+  have h : {x : ι → α | ∀ k, A (x k) (x (k + 1))} =
+      ⋂ k, (fun x : ι → α ↦ (x k, x (k + 1))) ⁻¹' {ab | A ab.1 ab.2} := by
+    ext x
+    simp only [mem_ofPred_eq, mem_iInter, mem_preimage]
+  rw [h]
+  exact isClosed_iInter fun k ↦ (isClosed_discrete _).preimage (by fun_prop)
+
+/-- Configurations over a finite discrete alphabet whose consecutive symbols are all related form
+a compact set. -/
+theorem isCompact_setOf_forall_rel_add_one [Finite α] {ι : Type*} [Add ι] [One ι]
+    (A : α → α → Bool) : IsCompact {x : ι → α | ∀ k, A (x k) (x (k + 1))} :=
+  (isClosed_setOf_forall_rel_add_one A).isCompact
+
+/-- A one-sided subshift of finite type over a discrete alphabet is closed. -/
+theorem isClosed_sftOneSided : IsClosed (sftOneSided A) :=
+  isClosed_setOf_forall_rel_add_one A
+
+/-- A one-sided subshift of finite type over a finite discrete alphabet is compact. -/
+instance instCompactSpaceSftOneSided [Finite α] : CompactSpace (sftOneSided A) :=
+  isCompact_iff_compactSpace.1 (isCompact_setOf_forall_rel_add_one A)
+
+end Topology
 
 /-- The relation that is always true defines the full shift. -/
 @[simp]

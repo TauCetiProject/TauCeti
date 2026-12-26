@@ -18,17 +18,22 @@ parameter `q` is arbitrary: it may be a root of unity of any order, and `k` may 
 characteristic. The `k`-structure on a `U_k`-module is required to be the restriction of the
 `U_k`-structure (`IsScalarTower k U_k M`, a parameter of `SatisfiesWeightLaws`).
 
-A `U_k`-module `M` with an internal grading `G : InternalGrading k M X` by `k`-subspaces
-`M_μ = G.piece μ` is *type-1* when the pieces satisfy the weight laws
-(`SatisfiesWeightLaws D M G.piece`): for `m ∈ M_μ`,
+Let `M` be a `U_k`-module with a given internal grading `G : InternalGrading k M X` by `k`-subspaces
+`M_μ = G.piece μ`. The grading satisfies the *weight laws* (`SatisfiesWeightLaws D M G.piece`), and
+`M` is said to be type-1 for the grading `G`, when for `m ∈ M_μ`
 * `K_y m = q^⟨μ, y⟩ m` for every `y ∈ Y`;
 * `[K_y; c choose n] m = [⟨μ, y⟩ + c choose n]_q m` for every `y ∈ Y` and `c ∈ ℤ`, the signed
   Gaussian binomial `signedLaurentQuantumBinomial` specialized at `q`;
 * `[Kᵢ; 0 choose n] m = [⟨μ, hᵢ⟩ choose n]_(qᵢ) m`, the signed Gaussian binomial at `qᵢ = q^(dᵢ)`;
 * `Eᵢ^(r) M_μ ⊆ M_(μ + rαᵢ)` and `Fᵢ^(r) M_μ ⊆ M_(μ - rαᵢ)`.
 These are the images in `U_k` of the generators of `U_A`, so the laws pin down the action of the
-torus of `U_k` on each `M_μ` and the weight shifts of its divided powers. The grading is part of
-the data. Graded maps are the degree-zero `LinearMap.IsHomogeneous` maps, and their kernels and
+torus of `U_k` on each `M_μ` and the weight shifts of its divided powers.
+
+A `U_k`-module `M` is *type-1* (`IsTypeOne D k M`) when some grading of `M` satisfies the weight
+laws. Such a grading is unique (`SatisfiesWeightLaws.unique`, in `TypeOne/Graded.lean`), so being
+type-1 is a property of the module and not an additional structure.
+
+Graded maps are the degree-zero `LinearMap.IsHomogeneous` maps, and their kernels and
 images are homogeneous (`LinearMap.IsHomogeneous.isHomogeneous_ker`,
 `LinearMap.IsHomogeneous.isHomogeneous_range`).
 
@@ -36,13 +41,18 @@ images are homogeneous (`LinearMap.IsHomogeneous.isHomogeneous_ker`,
 
 * `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws`: the weight laws for a family of
   subspaces.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOne`: a `U_k`-module has a grading satisfying the weight
+  laws.
 
 ## Main results
 
+* `SatisfiesWeightLaws.k_pow_smul_mem`: the powers of `K_y` preserve the weight spaces.
 * `SatisfiesWeightLaws.submodule`, `SatisfiesWeightLaws.quotient`, `SatisfiesWeightLaws.prod`:
-  homogeneous `U_k`-submodules and quotients by homogeneous `U_k`-submodules of type-1 modules,
-  and products of two type-1 modules, are type-1, for the gradings `InternalGrading.submodule`,
+  the weight laws pass to homogeneous `U_k`-submodules, to quotients by homogeneous
+  `U_k`-submodules and to products of two modules, with the gradings `InternalGrading.submodule`,
   `InternalGrading.quotient` and `InternalGrading.prod`.
+* `IsTypeOne.of_linearEquiv`, `IsTypeOne.of_subsingleton`, `IsTypeOne.prod`: being type-1 is
+  invariant under `U_k`-linear equivalences, and holds for zero modules and products.
 
 ## References
 
@@ -86,6 +96,13 @@ variable [IsScalarTower k (IntegralFormBaseChange D k) M] {D M}
 
 variable {M' : Type*} [AddCommGroup M'] [Module k M'] [Module (IntegralFormBaseChange D k) M']
   [IsScalarTower k (IntegralFormBaseChange D k) M']
+
+/-- The powers of `K_y` preserve each `M_μ`. -/
+theorem SatisfiesWeightLaws.k_pow_smul_mem {w : X → Submodule k M} (h : SatisfiesWeightLaws D M w)
+    {μ : X} {m : M} (hm : m ∈ w μ) (y : Y) (n : ℕ) : specializedK D k y ^ n • m ∈ w μ := by
+  simpa [← map_pow] using (w μ).le_comap_pow_of_le_comap
+    (f := Algebra.lsmul k k M (specializedK D k y))
+    (fun m hm => by simpa [h.k_smul hm] using (w μ).smul_mem _ hm) n hm
 
 /-- The weight laws pass to the images under a `U_k`-linear map. -/
 theorem SatisfiesWeightLaws.map {w : X → Submodule k M} (h : SatisfiesWeightLaws D M w)
@@ -158,6 +175,50 @@ theorem SatisfiesWeightLaws.quotient {G : InternalGrading k M X}
     SatisfiesWeightLaws D (M ⧸ N) (G.quotient N hN).piece := by
   rw [funext (InternalGrading.quotient_piece G N hN)]
   exact h.map N.mkQ
+
+/-! ### Type-1 modules -/
+
+variable (D k M) in
+/-- A `U_k`-module is type-1 if it has a grading by `X` satisfying the weight laws. -/
+def IsTypeOne : Prop :=
+  ∃ G : InternalGrading k M X, SatisfiesWeightLaws D M G.piece
+
+/-- A module is type-1 exactly when it has a grading satisfying the weight laws. -/
+theorem isTypeOne_iff :
+    IsTypeOne D k M ↔ ∃ G : InternalGrading k M X, SatisfiesWeightLaws D M G.piece :=
+  Iff.rfl
+
+/-- A module with a grading satisfying the weight laws is type-1. -/
+theorem SatisfiesWeightLaws.isTypeOne {G : InternalGrading k M X}
+    (h : SatisfiesWeightLaws D M G.piece) : IsTypeOne D k M :=
+  ⟨G, h⟩
+
+/-- Being type-1 is invariant under `U_k`-linear equivalences. -/
+theorem IsTypeOne.of_linearEquiv (h : IsTypeOne D k M)
+    (e : M ≃ₗ[IntegralFormBaseChange D k] M') : IsTypeOne D k M' := by
+  obtain ⟨G, hG⟩ := h
+  refine ⟨G.map (e.restrictScalars k), ?_⟩
+  rw [funext (InternalGrading.map_piece G (e.restrictScalars k))]
+  exact hG.map e.toLinearMap
+
+/-- A zero module is type-1. -/
+theorem IsTypeOne.of_subsingleton [Subsingleton M] : IsTypeOne D k M := by
+  have hG : DirectSum.IsInternal fun _ : X => (⊥ : Submodule k M) :=
+    ⟨Function.injective_of_subsingleton _, fun x => ⟨0, Subsingleton.elim _ x⟩⟩
+  refine ⟨⟨_, hG⟩, ?_⟩
+  constructor
+  · exact fun _ _ => Subsingleton.elim _ _
+  · exact fun _ _ _ _ => Subsingleton.elim _ _
+  · exact fun _ _ _ => Subsingleton.elim _ _
+  · exact fun _ _ _ => (Submodule.mem_bot k).mpr (Subsingleton.elim _ _)
+  · exact fun _ _ _ => (Submodule.mem_bot k).mpr (Subsingleton.elim _ _)
+
+/-- The product of two type-1 modules is type-1. -/
+theorem IsTypeOne.prod (hM : IsTypeOne D k M) (hM' : IsTypeOne D k M') :
+    IsTypeOne D k (M × M') := by
+  obtain ⟨G, hG⟩ := hM
+  obtain ⟨H, hH⟩ := hM'
+  exact ⟨_, hG.prod hH⟩
 
 end QuantizedEnvelopingAlgebra
 

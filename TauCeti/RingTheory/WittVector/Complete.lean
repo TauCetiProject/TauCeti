@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.AdicCompletion.Topology
+public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 public import Mathlib.RingTheory.WittVector.TeichmullerSeries
 public import TauCeti.RingTheory.Valuation.Integers
 public import TauCeti.Topology.Algebra.Valued.NormedValued
-import Mathlib.RingTheory.AdicCompletion.Functoriality
+import TauCeti.RingTheory.AdicCompletion.Coordinates
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Sup
+import TauCeti.RingTheory.AdicCompletion.Surjective
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Ideal.Span.Pair
 import TauCeti.RingTheory.WittVector.Units
 
 /-!
@@ -26,6 +29,10 @@ nonarchimedean field `F` of characteristic `p` with pseudouniformiser `ϖ`, the 
 `𝒪_F` is perfect and `ϖ`-adically complete, and the result gives the completeness and separatedness
 of `A_inf = W(𝒪_F)` for its `(p, [ϖ])`-adic topology, the topology for which `A_inf` is a Huber ring
 with pair of definition `(A_inf, (p, [ϖ]))`.
+
+If `R` is a perfect field, then `𝕎 R` is a discrete valuation ring with maximal ideal `(p)`, and its
+`p`-adic completeness is recorded as completeness for the maximal ideal, the form in which results
+on complete local rings use it.
 
 ## Main results
 
@@ -57,6 +64,8 @@ with pair of definition `(A_inf, (p, [ϖ]))`.
   `(a, c)`-adically complete whenever `ϖ` divides the zeroth Witt coordinates of `a` and `c`.
 * `TauCeti.WittVector.completeSpace_and_t2Space_adicTopology_span_p_teichmuller`: under the same
   hypotheses, the `(p, [ϖ])`-adic topology on `𝕎 R` is complete and Hausdorff.
+* `TauCeti.WittVector.isAdicComplete_maximalIdeal`: the Witt vectors of a perfect field of
+  characteristic `p` are complete for their maximal ideal.
 * `TauCeti.WittVector.surjective_of_surjective_constantCoeff_comp`: if `R` is perfect of
   characteristic `p`, an additive endomorphism of `𝕎 R` that is surjective modulo `p`, that is,
   after composing with the zeroth coordinate, is surjective.
@@ -100,11 +109,7 @@ variable [CharP R p]
 theorem pow_dvd_coeff_of_mem_span_p_teichmuller_pow {ϖ : R} {x : 𝕎 R} {m n : ℕ}
     (hx : x ∈ span {(p : 𝕎 R), teichmuller p ϖ} ^ (m + n)) {i : ℕ} (hi : i < m) :
     ϖ ^ n ∣ x.coeff i := by
-  have hle : span {(p : 𝕎 R), teichmuller p ϖ} ^ (m + n) ≤
-      span {(p : 𝕎 R) ^ m, teichmuller p ϖ ^ n} := by
-    rw [span_insert, span_insert, ← span_singleton_pow, ← span_singleton_pow]
-    exact sup_pow_add_le_pow_sup_pow
-  obtain ⟨u, v, rfl⟩ := mem_span_pair.1 (hle hx)
+  obtain ⟨u, v, rfl⟩ := mem_span_pair.1 (span_pair_pow_add_le_span_pow_pair _ _ m n hx)
   -- Every coordinate of `v * [ϖ] ^ n = v * [ϖ ^ n]` is divisible by `ϖ ^ n`: reduce modulo
   -- `ϖ ^ n`, where `[ϖ ^ n]` becomes `[0] = 0`.
   have hv : (v * teichmuller p ϖ ^ n).coeff i ∈ span {ϖ ^ n} := by
@@ -229,27 +234,18 @@ This generalizes `New.Period.Witt.dvd_of_mem_of_constantCoeff_dvd` in
 theorem eq_span_singleton_of_coeff_zero_dvd (c : 𝕎 R) {I : Ideal (𝕎 R)} (hc : c ∈ I)
     (hsat : ∀ x, (p : 𝕎 R) * x ∈ I → x ∈ I) (hdvd : ∀ x ∈ I, c.coeff 0 ∣ x.coeff 0) :
     I = span {c} := by
-  -- Modulo `p`, every `y ∈ I` is `[t] * c + p * z` with `z ∈ I`; since `I` is `p`-adically
-  -- separated and `𝕎 R` is `p`-adically complete, these approximations give `I = (c)`.
-  refine le_antisymm (fun x hx ↦ ?_) ((span_singleton_le_iff_mem I).mpr hc)
-  let f : 𝕎 R →ₗ[𝕎 R] I := LinearMap.toSpanSingleton (𝕎 R) I ⟨c, hc⟩
-  have hsurj : Function.Surjective ((span {(p : 𝕎 R)} • ⊤ : Submodule (𝕎 R) I).mkQ ∘ₗ f) := by
-    intro y
-    obtain ⟨y, rfl⟩ := Submodule.mkQ_surjective _ y
-    obtain ⟨t, ht⟩ := hdvd y y.property
-    -- modulo `p`, the element `y` is `[t] * c`
-    obtain ⟨z, hz⟩ : (p : 𝕎 R) ∣ y - teichmuller p t * c := by
-      rw [← mem_span_singleton, mem_span_p_iff_coeff_zero_eq_zero]
-      simp [sub_coeff_zero, mul_coeff_zero, ht, mul_comm]
-    have hz' : z ∈ I := hsat z (hz ▸ I.sub_mem y.property (I.mul_mem_left _ hc))
-    refine ⟨teichmuller p t, ?_⟩
-    rw [LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq]
-    have he : f (teichmuller p t) - y = -((p : 𝕎 R) • (⟨z, hz'⟩ : I)) :=
-      Subtype.ext (by simp [f, ← hz])
-    rw [he]
-    exact neg_mem (Submodule.smul_mem_smul (mem_span_singleton_self _) trivial)
-  obtain ⟨b, hb⟩ := surjective_of_mkQ_comp_surjective hsurj ⟨x, hx⟩
-  exact mem_span_singleton'.mpr ⟨b, congrArg Subtype.val hb⟩
+  -- Modulo `p`, every `y ∈ I` is `[t] * c + p * z` with `z ∈ I`, so Nakayama's lemma applies.
+  refine le_antisymm ?_ ((span_singleton_le_iff_mem I).mpr hc)
+  refine Submodule.le_of_le_sup_smul_of_fg (I := span {(p : 𝕎 R)})
+    (Submodule.fg_span_singleton c) fun y hy ↦ ?_
+  obtain ⟨t, ht⟩ := hdvd y hy
+  obtain ⟨z, hz⟩ : (p : 𝕎 R) ∣ y - teichmuller p t * c := by
+    rw [← mem_span_singleton, mem_span_p_iff_coeff_zero_eq_zero]
+    simp [sub_coeff_zero, mul_coeff_zero, ht, mul_comm]
+  have hz' : z ∈ I := hsat z (hz ▸ I.sub_mem hy (I.mul_mem_left _ hc))
+  rw [sub_eq_iff_eq_add'.1 hz]
+  exact Submodule.add_mem_sup (mem_span_singleton'.2 ⟨_, rfl⟩)
+    (mul_mem_mul (mem_span_singleton_self _) hz')
 
 /-- Over a perfect ring `R` of characteristic `p`, a `p`-saturated ideal of `W(R)` whose
 elements all have zeroth Witt coordinate `0` is `⊥`. -/
@@ -263,39 +259,16 @@ theorem eq_bot_of_coeff_zero_eq_zero {I : Ideal (𝕎 R)}
 /-- If `R` is perfect of characteristic `p` and `ϖ`-adically precomplete, then `𝕎 R` is
 precomplete for the `(p, [ϖ])`-adic filtration. -/
 instance isPrecomplete_span_p_teichmuller (ϖ : R) [IsPrecomplete (span {ϖ}) R] :
-    IsPrecomplete (span {(p : 𝕎 R), teichmuller p ϖ}) (𝕎 R) where
-  prec' f hf := by
-    -- Adapt Jiang's coordinatewise diagonal construction for the `p`-adic case.
-    simp only [smul_eq_mul, mul_top, SModEq.sub_mem] at hf ⊢
-    -- The coordinates of `f (k + k)` and `f (l + l)` below `k` agree modulo `ϖ ^ k`.
-    have key {k l : ℕ} (hkl : k ≤ l) {i : ℕ} (hi : i < k) :
-        ϖ ^ k ∣ (f (k + k)).coeff i - (f (l + l)).coeff i :=
-      mem_span_singleton.1 <| (forall_coeff_sub_mem_iff _ _ (span {ϖ ^ k}) k).1
-        (fun _ hj ↦ mem_span_singleton.2 <|
-          pow_dvd_coeff_of_mem_span_p_teichmuller_pow (hf (by omega)) hj) i hi
-    -- Hence the `i`-th coordinate of `f (2 * (k + i + 1))` is `ϖ`-adically Cauchy in `k`.
-    choose L hL using fun i ↦ IsPrecomplete.prec ‹IsPrecomplete (span {ϖ}) R›
-      (f := fun k ↦ (f (k + i + 1 + (k + i + 1))).coeff i) fun {k l} hkl ↦ by
-        simp only [smul_eq_mul, mul_top, SModEq.sub_mem, span_singleton_pow, mem_span_singleton]
-        exact (pow_dvd_pow ϖ (by omega)).trans (key (by omega) (by omega))
-    simp only [smul_eq_mul, mul_top, SModEq.sub_mem, span_singleton_pow,
-      mem_span_singleton] at hL
-    -- The limit is computed coordinatewise from the `ϖ`-adic limits `L i` in `R`.
-    refine ⟨mk p L, fun n ↦ ?_⟩
-    -- Compare `f n` with `f N` for `N` large, and `f N` with the limit coordinatewise.
-    set M := n * p ^ n
-    set N := M + n + (M + n)
-    rw [← sub_add_sub_cancel _ (f N)]
-    refine add_mem (hf (by omega)) (mem_span_p_teichmuller_pow_of_pow_dvd_coeff fun i hi ↦ ?_)
-    have hM : (n - i) * p ^ i ≤ M :=
-      Nat.mul_le_mul (Nat.sub_le n i) (Nat.pow_le_pow_right hp.out.pos hi.le)
-    refine (pow_dvd_pow ϖ hM).trans (mem_span_singleton.1 <|
-      (forall_coeff_sub_mem_iff (f N) (mk p L) (span {ϖ ^ M}) n).2 (fun j hj ↦ ?_) i hi)
-    rw [mem_span_singleton, coeff_mk,
-      ← sub_add_sub_cancel _ ((f (M + j + 1 + (M + j + 1))).coeff j)]
-    refine dvd_add ?_ (hL j M)
-    rw [dvd_sub_comm]
-    exact (pow_dvd_pow ϖ (by omega)).trans (key (by omega) (by omega))
+    IsPrecomplete (span {(p : 𝕎 R), teichmuller p ϖ}) (𝕎 R) :=
+  .of_coeff_mem_pow (span {ϖ}) WittVector.coeff (WittVector.mk p) (fun _ _ ↦ rfl)
+    (fun x y m n ↦ forall_coeff_sub_mem_iff x y (span {ϖ} ^ m) n)
+    (fun _ _ _ hx _ hi ↦ by
+      simpa only [span_singleton_pow, mem_span_singleton] using
+        pow_dvd_coeff_of_mem_span_p_teichmuller_pow hx hi)
+    fun n ↦ ⟨n * p ^ n, fun _ hx ↦ mem_span_p_teichmuller_pow_of_pow_dvd_coeff fun i hi ↦
+      (pow_dvd_pow ϖ (Nat.mul_le_mul (Nat.sub_le n i)
+        (Nat.pow_le_pow_right hp.out.pos hi.le))).trans
+        (by simpa only [span_singleton_pow, mem_span_singleton] using hx i hi)⟩
 
 /-- If `R` is perfect of characteristic `p` and `ϖ`-adically complete, then `𝕎 R` is
 `(p, [ϖ])`-adically complete. -/
@@ -319,6 +292,14 @@ end WittVector
 
 namespace TauCeti.WittVector
 
+/-- The Witt vectors of a perfect field `k` of characteristic `p` are complete for their maximal
+ideal, which is generated by `p`. -/
+instance isAdicComplete_maximalIdeal (p : ℕ) [Fact p.Prime] (k : Type*) [Field k] [CharP k p]
+    [PerfectRing k p] : IsAdicComplete (IsLocalRing.maximalIdeal (_root_.WittVector p k))
+      (_root_.WittVector p k) := by
+  rw [(_root_.WittVector.irreducible p (k := k)).maximalIdeal_eq]
+  infer_instance
+
 /-- An additive endomorphism of the Witt vectors of a perfect ring of characteristic `p` is
 surjective if it is surjective modulo `p`, that is, after composing with the constant
 coefficient.
@@ -329,21 +310,14 @@ Apache 2.0, Copyright 2026 Anthropic, PBC), stated for an arbitrary additive map
 theorem surjective_of_surjective_constantCoeff_comp {p : ℕ} [Fact p.Prime] {R : Type*}
     [CommRing R] [CharP R p] [PerfectRing R p] (P : _root_.WittVector p R →+ _root_.WittVector p R)
     (h : Function.Surjective (_root_.WittVector.constantCoeff ∘ P)) : Function.Surjective P := by
-  let I : Ideal ℤ := Ideal.span {(p : ℤ)}
-  have hI : I.map (algebraMap ℤ (_root_.WittVector p R)) =
-      Ideal.span {(p : _root_.WittVector p R)} := by
-    simp [I, Ideal.map_span]
-  have : IsAdicComplete I (_root_.WittVector p R) :=
-    (IsAdicComplete.map_algebraMap_iff (R := ℤ) (S := _root_.WittVector p R) I
-      (_root_.WittVector p R)).mp (hI ▸ inferInstance)
-  apply surjective_of_mkQ_comp_surjective (I := I) (f := P.toIntLinearMap)
-  intro y
-  obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective (I • ⊤) y
-  obtain ⟨t, ht⟩ := h (_root_.WittVector.constantCoeff x)
-  refine ⟨t, (Submodule.Quotient.eq _).2 ?_⟩
-  rw [Ideal.smul_top_eq_map, hI, Submodule.restrictScalars_mem,
-    ← _root_.WittVector.ker_constantCoeff, RingHom.mem_ker, map_sub, sub_eq_zero]
-  exact ht
+  refine P.surjective_of_forall_exists_sub_eq_smul (a := (p : _root_.WittVector p R))
+    (b := (p : _root_.WittVector p R)) (fun x ↦ ?_) fun y ↦ ?_
+  · rw [smul_eq_mul, smul_eq_mul, ← nsmul_eq_mul, map_nsmul, nsmul_eq_mul]
+  · obtain ⟨t, ht⟩ := h (_root_.WittVector.constantCoeff y)
+    simp only [smul_eq_mul]
+    refine ⟨t, Ideal.mem_span_singleton.1 ?_⟩
+    rw [← _root_.WittVector.ker_constantCoeff, RingHom.mem_ker, map_sub, sub_eq_zero]
+    exact ht.symm
 
 variable (p : ℕ) [Fact p.Prime] {R : Type*} [CommRing R] [CharP R p] [PerfectRing R p]
 

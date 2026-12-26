@@ -290,12 +290,6 @@ theorem limUnder_atBot_mem_of_mem_biUnion_unstableSet [T2Space α] [Nonempty α]
   obtain ⟨x, hx, hyx⟩ := mem_iUnion₂.1 hy
   rwa [limUnder_atBot_eq_of_mem_unstableSet hyx]
 
-/-- Time reversal is an involution. -/
-@[simp]
-theorem reverse_reverse {τ : Type*} [TopologicalSpace τ] [SubtractionCommMonoid τ]
-    [ContinuousNeg τ] (φ : _root_.Flow τ α) : φ.reverse.reverse = φ :=
-  _root_.Flow.ext fun t _ ↦ by simp only [_root_.Flow.reverse_apply, neg_neg]
-
 /-- Time reversal exchanges stable and unstable sets. -/
 @[simp]
 theorem stableSet_reverse (φ : _root_.Flow ℝ α) (x : α) :
@@ -312,7 +306,7 @@ theorem stableSet_reverse (φ : _root_.Flow ℝ α) (x : α) :
 @[simp]
 theorem unstableSet_reverse (φ : _root_.Flow ℝ α) (x : α) :
     unstableSet φ.reverse x = stableSet φ x := by
-  rw [← stableSet_reverse φ.reverse x, reverse_reverse]
+  rw [← stableSet_reverse φ.reverse x, _root_.Flow.reverse_reverse]
 
 /-- **A positive time change keeps the stable sets.** For `c > 0` the flow `t ↦ φ (c * t)` has the
 same stable set as `φ` at every point. -/

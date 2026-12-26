@@ -72,12 +72,7 @@ theorem representableProperty_iff_of_sourceEquiv {P : MorphismProperty SchemePre
     refine ⟨hrep.1 hf'.1, fun T y H φ a hφ ha ↦ ?_⟩
     let m := twoFiberProduct.mapRight.{u + 1, u} y κ e
     let E := m.equivalenceOfIsEquivalence
-    have hφ' (U : LocallyDiscrete Scheme.{u}ᵒᵖ) :
-        (((φ ≫ E.inv).app U).toFunctor).IsEquivalence := by
-      have := hφ U
-      rw [Pseudofunctor.StrongTrans.comp_app, Cat.Hom.comp_toFunctor]
-      infer_instance
-    apply hf'.2 y (φ ≫ E.inv) a hφ'
+    apply hf'.2 y (φ ≫ E.inv) a (fun U ↦ have := hφ U; inferInstance)
     rw [← ha]
     exact Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete (α_ _ _ _ ≪≫
       whiskerLeftIso φ (whiskerLeftIso E.inv
@@ -87,10 +82,7 @@ theorem representableProperty_iff_of_sourceEquiv {P : MorphismProperty SchemePre
     refine ⟨hrep.2 hf.1, fun T y H φ a hφ ha ↦ ?_⟩
     let m := twoFiberProduct.mapRight.{u + 1, u} y κ e
     apply hf.2 y (φ ≫ m) a
-    · intro U
-      have := hφ U
-      rw [Pseudofunctor.StrongTrans.comp_app, Cat.Hom.comp_toFunctor]
-      infer_instance
+    · exact fun U ↦ have := hφ U; inferInstance
     · rw [← ha]
       exact Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete (α_ _ _ _ ≪≫
         whiskerLeftIso φ (twoFiberProduct.mapRightCompFst.{u + 1, u} y κ e))

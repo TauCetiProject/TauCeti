@@ -22,7 +22,7 @@ Ramsey number `ramseyNumber f` is the infimum in `ℕ` of the `n` with this prop
 two-colour Ramsey number `R(s, t)` is `ramseyNumber ![s, t]`.
 
 Sets of zero or one vertex count as monochromatic, so the degenerate values are fixed by the
-definition: for finitely many colours the number is `0` exactly when some demand is `0`
+definition: the number is `0` exactly when some demand is `0`, for finitely many colours
 (`TauCeti.ramseyNumber_eq_zero_iff`), `1` exactly when every demand is positive and one of them is
 `1` (`TauCeti.ramseyNumber_eq_one_iff`), `2` when there are no colours
 (`TauCeti.ramseyNumber_of_isEmpty`), the demand itself for one colour
@@ -93,6 +93,13 @@ theorem ramseyNumber_def (f : K → ℕ) : ramseyNumber f = sInf {n | RamseyProp
 /-- The Ramsey number is at most every number of vertices with the Ramsey property. -/
 theorem RamseyProp.ramseyNumber_le (h : RamseyProp f n) : ramseyNumber f ≤ n :=
   Nat.sInf_le h
+
+/-- If the Ramsey property holds on some number of vertices, then it holds on `ramseyNumber f`
+vertices. -/
+theorem RamseyProp.ramseyProp_ramseyNumber (h : RamseyProp f n) :
+    RamseyProp f (ramseyNumber f) := by
+  rw [ramseyNumber_def]
+  exact Nat.sInf_mem (s := {n | RamseyProp f n}) ⟨n, h⟩
 
 /-- If the Ramsey property holds on `m` vertices, then in every colouring of the edges of a complete
 graph, every set of at least `m` vertices contains, for some colour `k`, a set of `f k` vertices all
@@ -211,7 +218,7 @@ theorem exists_ramseyProp [Finite K] (f : K → ℕ) : ∃ n, RamseyProp f n := 
 
 /-- For finitely many colours, the Ramsey property holds on `ramseyNumber f` vertices. -/
 theorem ramseyProp_ramseyNumber [Finite K] (f : K → ℕ) : RamseyProp f (ramseyNumber f) :=
-  Nat.sInf_mem (s := {n | RamseyProp f n}) (exists_ramseyProp f)
+  (exists_ramseyProp f).choose_spec.ramseyProp_ramseyNumber
 
 /-- **The finite Ramsey theorem** for complete graphs: for finitely many colours, the Ramsey
 property holds on `n` vertices exactly when `n` is at least the Ramsey number. So the Ramsey number
@@ -253,20 +260,25 @@ most `1`. -/
 theorem ramseyNumber_le_one_iff [Finite K] : ramseyNumber f ≤ 1 ↔ ∃ k, f k ≤ 1 := by
   rw [← ramseyProp_iff_ramseyNumber_le, ramseyProp_one_iff]
 
-/-- For finitely many colours, the Ramsey number is `1` exactly when every demand is positive and
-some demand is `1`. -/
-theorem ramseyNumber_eq_one_iff [Finite K] :
-    ramseyNumber f = 1 ↔ (∀ k, f k ≠ 0) ∧ ∃ k, f k = 1 := by
+/-- The Ramsey number is `1` exactly when every demand is positive and some demand is `1`. -/
+theorem ramseyNumber_eq_one_iff : ramseyNumber f = 1 ↔ (∀ k, f k ≠ 0) ∧ ∃ k, f k = 1 := by
   constructor
   · intro h
-    have h0 (k : K) : f k ≠ 0 := fun hk ↦ by simpa [h] using ramseyNumber_eq_zero_iff.2 ⟨k, hk⟩
-    obtain ⟨k, hk⟩ := ramseyNumber_le_one_iff.1 h.le
+    have h0 (k : K) : f k ≠ 0 := fun hk ↦ by
+      simpa [h] using (ramseyProp_of_eq_zero (n := 0) hk).ramseyNumber_le
+    -- a positive infimum is attained, so the property holds on one vertex
+    have h1 : RamseyProp f 1 := by
+      obtain ⟨n, hn : RamseyProp f n⟩ : {n | RamseyProp f n}.Nonempty :=
+        Nat.nonempty_of_pos_sInf (by rw [← ramseyNumber_def, h]; exact Nat.one_pos)
+      exact h ▸ hn.ramseyProp_ramseyNumber
+    obtain ⟨k, hk⟩ := ramseyProp_one_iff.1 h1
     exact ⟨h0, k, by have := h0 k; omega⟩
   · rintro ⟨h0, k, hk⟩
-    have h1 := ramseyNumber_le_one_iff.2 ⟨k, hk.le⟩
+    have h1 : RamseyProp f 1 := ramseyProp_one_iff.2 ⟨k, hk.le⟩
     have h2 : ramseyNumber f ≠ 0 := fun h ↦
-      let ⟨j, hj⟩ := ramseyNumber_eq_zero_iff.1 h
+      let ⟨j, hj⟩ := ramseyProp_zero_iff.1 (h ▸ h1.ramseyProp_ramseyNumber)
       h0 j hj
+    have := h1.ramseyNumber_le
     omega
 
 /-- With no colours the Ramsey number is `2`. -/

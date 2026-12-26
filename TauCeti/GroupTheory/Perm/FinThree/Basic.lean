@@ -17,8 +17,10 @@ public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
 public import TauCeti.GroupTheory.TrivialIntersection
--- Non-public: `alternatingGroup.commutator_perm_le` bounds the commutator subgroup, and the cyclic
--- group API computes the exponent of the abelianization.
+-- Non-public: `alternatingGroup.commutator_perm_le` bounds the commutator subgroup, the cyclic
+-- group API computes the exponent of the abelianization, and `ConjFinite` makes a conjugacy class
+-- a finite type.
+import Mathlib.Algebra.Group.ConjFinite
 import Mathlib.Algebra.Group.IsCommutative
 import Mathlib.GroupTheory.SpecificGroups.Alternating.Centralizer
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
@@ -49,6 +51,8 @@ Frobenius complement and `S₃` as the smallest Frobenius group.
 * `Equiv.Perm.isSwap_fin_three_iff`: a permutation of three points is a transposition exactly when
   it is `(0 1)`, `(0 2)`, or `(1 2)`.
 * `TauCeti.setOf_isSwap_perm_fin_three`: the same, as an equality of sets.
+* `TauCeti.card_carrier_conjClasses_mk_swap_perm_fin_three`: the conjugacy class of `(0 1)` has
+  three elements.
 * `TauCeti.mem_stabilizer_perm_fin_three_iff`: a permutation of three points fixes `a` exactly
   when it is the identity or the transposition of the other two points.
 * `TauCeti.coe_stabilizer_perm_fin_three`: the same, as an equality of sets.
@@ -129,6 +133,12 @@ namespace TauCeti
 theorem setOf_isSwap_perm_fin_three :
     {σ : Equiv.Perm (Fin 3) | σ.IsSwap} = {Equiv.swap 0 1, Equiv.swap 0 2, Equiv.swap 1 2} :=
   Set.ext Equiv.Perm.isSwap_fin_three_iff
+
+/-- **The transposition `(0 1)` has three conjugates in `S₃`.** -/
+theorem card_carrier_conjClasses_mk_swap_perm_fin_three :
+    Nat.card (ConjClasses.mk (Equiv.swap (0 : Fin 3) 1)).carrier = 3 := by
+  rw [Nat.card_eq_fintype_card]
+  decide
 
 /-- **A permutation of three points fixing `a` is the identity or the transposition of the other
 two points.** Written with `a + 1` and `a + 2` so that the statement is uniform in `a`: those are

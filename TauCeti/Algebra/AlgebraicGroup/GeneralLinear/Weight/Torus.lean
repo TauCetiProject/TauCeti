@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Scheme.GeneralLinear
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Basic
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Relabel
@@ -17,6 +17,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Weight
 public import TauCeti.Algebra.Coalgebra.Comodule.GroupLike
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Basic
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.Basic
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RankOne
 
 /-!
 # Weight tori in the general linear group scheme
@@ -48,6 +49,8 @@ No faithfulness is asserted: an arbitrary weight family may have a common kernel
   represented weight torus.
 * `TauCeti.GeneralLinear.weightTorusCoordinateMap_surjective`: spanning weights make the
   coordinate morphism surjective.
+* `TauCeti.GeneralLinear.weightTorusCoordinateMap_apply_of_isEmpty`: a weight torus of rank zero is
+  trivial, so its coordinate morphism is the counit.
 * `TauCeti.GeneralLinear.map_genericMatrix_weightTorusCoordinateMap`: the generic matrix
   restricts along the weight torus to the diagonal matrix of the prescribed weight characters.
 * `TauCeti.GeneralLinear.weightTorusCoordinateBialgHom`: its direct diagonal-representation form,
@@ -213,12 +216,7 @@ theorem corestrict_standardComodule_weightTorusCoordinateBialgHom_eq_ofWeights [
   rw [Comodule.ofWeights_coact_basis, Pi.basisFun_apply,
     Comodule.corestrict_coact_apply, standardComodule_coact,
     standardCoact_apply_basisFun, map_sum]
-  have hlinear :
-      (weightTorusCoordinateBialgHom (S := S) wt).toCoalgHom.toLinearMap =
-        (weightTorusCoordinateBialgHom (S := S) wt).toAlgHom.toLinearMap :=
-    (_root_.BialgHom.toAlgHom_toLinearMap
-      (weightTorusCoordinateBialgHom (S := S) wt)).symm
-  rw [hlinear]
+  rw [_root_.BialgHom.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap]
   simp only [TensorProduct.map_tmul, LinearMap.id_coe, id_eq,
     AlgHom.toLinearMap_apply]
   calc
@@ -326,6 +324,20 @@ theorem weightTorusCoordinateMap_apply [Finite κ] (wt : Fin N → κ → ℤ)
         ((diagonalTorusCoordinateMap (R := R) (N := N)).hom x) := by
   rw [weightTorusCoordinateMap]
   rfl
+
+/-- **A weight torus of rank zero is trivial**: its coordinate map is the counit of `O(GL_N)`
+followed by the structure map of the coordinate algebra of the trivial group. -/
+theorem weightTorusCoordinateMap_apply_of_isEmpty [IsEmpty κ] (wt : Fin N → κ → ℤ)
+    (x : coordinateHopfAlgebra R N) :
+    (weightTorusCoordinateMap (R := R) wt).hom x =
+      algebraMap R (MonoidAlgebra R (Multiplicative (κ →₀ ℤ))) (Coalgebra.counit (R := R) x) := by
+  have hcounit (y : MonoidAlgebra R (Multiplicative (κ →₀ ℤ))) :
+      y = algebraMap R _ (Coalgebra.counit (R := R) y) := by
+    obtain ⟨c, rfl⟩ := (MonoidAlgebra.uniqueRingEquiv _).symm.surjective y
+    rw [MonoidAlgebra.uniqueRingEquiv_symm_apply, MonoidAlgebra.counit_single]
+    simp
+  exact (hcounit _).trans (congrArg _
+    (CoalgHomClass.counit_comp_apply (weightTorusCoordinateMap (R := R) wt).hom x))
 
 /-- A generic matrix entry restricts along the weight torus to the prescribed character on the
 diagonal, and to zero off the diagonal. -/
@@ -735,19 +747,11 @@ theorem weightDiagonalUnits_apply {A : Type v} [CommMonoid A] (w : Fin N → ℤ
     (t : Aˣ) (i : Fin N) : weightDiagonalUnits w t i = t ^ w i := by
   rw [weightDiagonalUnits, MonoidHom.pi_apply, zpowGroupHom_apply]
 
-/-- The rank-one character group algebra, presented as Laurent polynomials. -/
-private noncomputable def rankOneCharacterBialgEquiv :
-    MonoidAlgebra R (Multiplicative (ULift.{u} Unit →₀ ℤ)) ≃ₐc[R]
-      LaurentPolynomial R :=
-  (MonoidAlgebra.domCongrBialgEquiv R R
-      (AddEquiv.toMultiplicative (Finsupp.uniqueAddEquiv (ULift.up ())))).trans
-    (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).symm
-
 /-- The coordinate Hopf-algebra morphism of the cocharacter with weights `w`. -/
 private noncomputable def weightCocharacterCoordinateMap (w : Fin N → ℤ) :
     coordinateHopfAlgebra R N ⟶ _root_.CommHopfAlgCat.of R (LaurentPolynomial R) :=
   weightTorusCoordinateMap (R := R) (fun i _ ↦ w i) ≫
-    _root_.CommHopfAlgCat.ofHom (rankOneCharacterBialgEquiv (R := R)).toBialgHom
+    _root_.CommHopfAlgCat.ofHom (SplitTorus.rankOneBialgEquiv R (ULift.{u} Unit)).toBialgHom
 
 /-- The cocharacter of `GL_N` acting on the `i`-th coordinate with integer weight `w i`. -/
 noncomputable def weightCocharacter (w : Fin N → ℤ) :
@@ -773,23 +777,6 @@ theorem pointsMulEquiv_weightCocharacterPoints (w : Fin N → ℤ)
           (MultiplicativeGroup.pointsMulEquiv f)) := by
   simp [weightCocharacterPoints]
 
-private theorem rankOneCharacterBialgEquiv_single :
-    rankOneCharacterBialgEquiv (R := R)
-        (MonoidAlgebra.single
-          (Multiplicative.ofAdd (Finsupp.single (ULift.up ()) 1)) 1) =
-      LaurentPolynomial.T 1 := by
-  rw [rankOneCharacterBialgEquiv]
-  apply (AlgEquiv.symm_apply_eq
-    (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toAlgEquiv).mpr
-  -- `simp` does not unfold `domCongrBialgEquiv`, so expose its underlying `domCongr`.
-  change MonoidAlgebra.domCongr R R
-      (AddEquiv.toMultiplicative (Finsupp.uniqueAddEquiv (ULift.up ())))
-        (MonoidAlgebra.single
-          (Multiplicative.ofAdd (Finsupp.single (ULift.up ()) 1)) 1) =
-    (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toAlgEquiv (LaurentPolynomial.T 1)
-  simpa using
-    (AddMonoidAlgebra.toMultiplicativeBialgEquiv_single (R := R) (A := R) (M := ℤ) 1 1).symm
-
 private theorem mapPointsFunctor_weightCocharacterCoordinateMap_app (w : Fin N → ℤ)
     (A : CommAlgCat.{v} R) (f : WithConv (LaurentPolynomial R →ₐ[R] A)) :
     (CommHopfAlgCat.Hom.mapPointsFunctor
@@ -799,7 +786,7 @@ private theorem mapPointsFunctor_weightCocharacterCoordinateMap_app (w : Fin N �
       (MonoidAlgebra R (Multiplicative (ULift.{u} Unit →₀ ℤ)) →ₐ[R] A) :=
     (CommHopfAlgCat.Hom.mapPointsFunctor
       (_root_.CommHopfAlgCat.ofHom
-        (rankOneCharacterBialgEquiv (R := R)).toBialgHom)).app A f
+        (SplitTorus.rankOneBialgEquiv R (ULift.{u} Unit)).toBialgHom)).app A f
   rw [weightCocharacterCoordinateMap,
     CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply]
   -- Normalize the remaining functorial precomposition to the map induced by the weight torus;
@@ -816,7 +803,7 @@ private theorem mapPointsFunctor_weightCocharacterCoordinateMap_app (w : Fin N �
     simp only [q, CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
       WithConv.ofConv_toConv, AlgHom.comp_apply]
     congr 1
-    exact rankOneCharacterBialgEquiv_single (R := R)
+    simp
   apply (pointsMulEquiv (R := R) (A := A) N).injective
   rw [pointsMulEquiv_diagonalTorusPoints,
     pointsMulEquiv_weightCocharacterPoints]

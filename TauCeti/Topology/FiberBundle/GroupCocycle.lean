@@ -5,19 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Monoid
 public import Mathlib.Topology.Algebra.MulAction
-public import Mathlib.Topology.FiberBundle.Basic
+public import TauCeti.Topology.FiberBundle.Core
 public import TauCeti.Topology.FiberBundle.Principal.Basic
-import TauCeti.Topology.FiberBundle.Core
+import TauCeti.Topology.FiberBundle.Trivialization
 
 /-!
 # Fiber bundles from group-valued transition functions
 
-A continuous group action on an arbitrary topological fiber turns a continuous group-valued
-cocycle on an open cover into native `FiberBundleCore` data. The composition convention is
-`c j k b * c i j b = c i k b`: the transition from chart `i` to chart `j` acts on the left.
-Normalization and inverse identities follow from this cocycle equation.
+A continuous action of a left-cancellative monoid (in particular, a group) on an arbitrary
+topological fiber turns a continuous cocycle on an open cover into native `FiberBundleCore` data.
+The composition convention is `c j k b * c i j b = c i k b`: the transition from chart `i` to chart
+`j` acts on the left. Normalization (`c i i b = 1`) and, in a division monoid or group, the inverse
+identity (`c j i b = (c i j b)⁻¹`) follow from this cocycle equation.
 
 `TauCeti.fiberBundleCoreOfGroupCocycle` delegates the bundle topology, local trivializations,
 and joint coordinate changes to Mathlib's `FiberBundleCore` construction. Its transition
@@ -25,25 +25,30 @@ functions and inverses act jointly continuously on the base and fiber; no topolo
 homeomorphism group of the fiber, and no point in the fiber, is needed. The resulting core's
 native `localTriv` and `fiberBundle` provide the actual bundle and its charts.
 
-Changing the charts by a continuous `0`-cochain `h` replaces the cocycle `c` by the cohomologous
-cocycle `c' i j b = (h j b)⁻¹ * c i j b * h i b`, and does not change the bundle:
+For a group `G` with continuous inversion, if two cocycles `c` and `c'`, both continuous on
+overlaps, are cohomologous via a continuous `0`-cochain `h`
+(`c' i j b = (h j b)⁻¹ * c i j b * h i b` on `U i ∩ U j`), then they glue to homeomorphic bundles:
 `TauCeti.homeomorphOfCohomologous` is a homeomorphism between the two glued total spaces which
 covers the identity of the base and acts by `(h i b)⁻¹` on the fibre coordinates of chart `i`.
 
-When the fibre is the group itself, acted on by left multiplication, the right multiplication of
-the group on each fibre makes the glued bundle a principal bundle (the instance
-`TauCeti.principalBundle_fiberBundleCoreOfGroupCocycle`), and the homeomorphism between the bundles
-glued from cohomologous cocycles is equivariant. The local section `s j` of chart `j`, the point
-with fibre coordinate `1` there, has fibre coordinate `c j i b` in chart `i`
-(`TauCeti.fiberBundleCoreOfGroupCocycle_localTriv_symm_apply`); by equivariance of the charts, the
-local sections of the charts thus satisfy `s j = s i • c j i`. In terms of the cocycle
-`g i j = c j i`, they satisfy `s j = s i • g i j`, the cocycle condition reads
+The glued fibres inherit any scalar action of a type `M` on `F` commuting with the action of `G`
+(`[SMulCommClass G M F]`). In this case the action agrees in every chart
+(`TauCeti.fiberBundleCoreOfGroupCocycle_localTriv_smul`), and
+`TauCeti.homeomorphOfCohomologous` is `M`-equivariant
+(`TauCeti.homeomorphOfCohomologous_smul`). In particular, when the fibre is a group `H` whose left
+`G`-action commutes with right multiplication on `H` (for instance `H = G` acted on by left
+multiplication), right multiplication by `H` on each fibre makes the glued bundle a principal
+`H`-bundle (`TauCeti.principalBundle_fiberBundleCoreOfGroupCocycle`). For `H = G`, the local
+section `s j` of chart `j`, the point with fibre coordinate `1` there, has fibre coordinate
+`c j i b` in chart `i` (`TauCeti.fiberBundleCoreOfGroupCocycle_localTriv_symm_apply`); by
+equivariance of the charts, the local sections of the charts thus satisfy `s j = s i • c j i`. In
+terms of the cocycle `g i j = c j i`, they satisfy `s j = s i • g i j`, the cocycle condition reads
 `g i j * g j k = g i k`, and the cohomologous cocycle is `h i⁻¹ * g i j * h j`, the cocycle of the
 sections `s i • h i`.
 
 ## Main definitions
 
-* `TauCeti.fiberBundleCoreOfGroupCocycle`: the bundle glued from a group-valued cocycle.
+* `TauCeti.fiberBundleCoreOfGroupCocycle`: the bundle glued from a cocycle.
 * `TauCeti.homeomorphOfCohomologous`: the bundles glued from cohomologous cocycles are
   homeomorphic over the base.
 
@@ -64,6 +69,8 @@ open Bundle MulOpposite Set Topology
 
 namespace TauCeti
 
+/-! ### Algebraic cocycle identities -/
+
 /-- Transitions that are identity on overlaps satisfy the cocycle identity. -/
 lemma cocycle_comp_of_eqOn_one {ι B M : Type*} [MulOneClass M]
     {U : ι → Set B} {c : ι → ι → B → M}
@@ -72,23 +79,30 @@ lemma cocycle_comp_of_eqOn_one {ι B M : Type*} [MulOneClass M]
     c j k b * c i j b = c i k b := by
   rw [hOne j k ⟨hb.1.2, hb.2⟩, hOne i j hb.1, hOne i k ⟨hb.1.1, hb.2⟩, mul_one]
 
-variable {ι : Type u} {B : Type v} {G : Type w} [Group G]
+/-- A transition cocycle in a left-cancellative unital magma is the identity on each diagonal
+chart. -/
+lemma groupCocycle_self {ι : Type u} {B : Type v} {G : Type w} [MulOneClass G] [IsLeftCancelMul G]
     (U : ι → Set B) (c : ι → ι → B → G)
     (hc : ∀ i j k b, b ∈ U i ∩ U j ∩ U k → c j k b * c i j b = c i k b)
+    (i : ι) {b : B} (hb : b ∈ U i) : c i i b = 1 :=
+  mul_left_cancel ((hc i i i b ⟨⟨hb, hb⟩, hb⟩).trans (mul_one _).symm)
 
-include hc
+/-- Reversing an overlap transition inverts the cocycle value. -/
+lemma groupCocycle_symm {ι : Type u} {B : Type v} {G : Type w} [DivisionMonoid G]
+    [IsLeftCancelMul G] (U : ι → Set B) (c : ι → ι → B → G)
+    (hc : ∀ i j k b, b ∈ U i ∩ U j ∩ U k → c j k b * c i j b = c i k b)
+    (i j : ι) {b : B} (hb : b ∈ U i ∩ U j) :
+    c j i b = (c i j b)⁻¹ :=
+  eq_inv_of_mul_eq_one_left <| (hc i j i b ⟨hb, hb.1⟩).trans (groupCocycle_self U c hc i hb.1)
 
-/-- A group-valued transition cocycle is the identity on each diagonal chart. -/
-lemma groupCocycle_self (i : ι) {b : B} (hb : b ∈ U i) : c i i b = 1 :=
-  mul_eq_left.mp (hc i i i b ⟨⟨hb, hb⟩, hb⟩)
+/-! ### Gluing a fibre bundle core from a cocycle -/
 
-/-- Reversing an overlap transition inverts the group element. -/
-lemma groupCocycle_symm (i j : ι) {b : B} (hb : b ∈ U i ∩ U j) :
-    c j i b = (c i j b)⁻¹ := by
-  apply eq_inv_iff_mul_eq_one.mpr
-  exact (hc i j i b ⟨hb, hb.1⟩).trans (groupCocycle_self U c hc i hb.1)
+section Core
 
-variable [TopologicalSpace B] [TopologicalSpace G]
+variable {ι : Type u} {B : Type v} {G : Type w} [Monoid G] [IsLeftCancelMul G]
+    (U : ι → Set B) (c : ι → ι → B → G)
+    (hc : ∀ i j k b, b ∈ U i ∩ U j ∩ U k → c j k b * c i j b = c i k b)
+    [TopologicalSpace B] [TopologicalSpace G]
     (F : Type t) [TopologicalSpace F] [MulAction G F] [ContinuousSMul G F]
     (hU : ∀ i, IsOpen (U i)) (indexAt : B → ι) (hindex : ∀ b, b ∈ U (indexAt b))
     (hcontinuous : ∀ i j, ContinuousOn (c i j) (U i ∩ U j))
@@ -134,7 +148,7 @@ lemma trivializationAt_fiberBundleCoreOfGroupCocycle (b : B) :
       (fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).localTriv
         (indexAt b) := (rfl)
 
-/-- The core's coordinate change is the given group action. -/
+/-- The core's coordinate change is the given action. -/
 @[simp]
 lemma fiberBundleCoreOfGroupCocycle_coordChange (i j : ι) (b : B) (v : F) :
     (fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).coordChange i j b v =
@@ -146,24 +160,24 @@ lemma fiberBundleCoreOfGroupCocycle_localTriv_apply (i : ι) (b : B) (v : F) :
       ⟨b, v⟩ = (b, c (indexAt b) i b • v) := (rfl)
 
 /-- The joint forward coordinate change fixes the base and acts by the overlap cocycle. -/
+@[simp]
 lemma fiberBundleCoreOfGroupCocycle_trivChange_apply (i j : ι) (p : B × F) :
     (fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).trivChange i j p =
       (p.1, c i j p.1 • p.2) := (rfl)
 
-/-- On an overlap, the inverse joint coordinate change acts by the inverse group element. -/
-lemma fiberBundleCoreOfGroupCocycle_trivChange_symm_apply (i j : ι) (p : B × F)
-    (hp : p.1 ∈ U i ∩ U j) :
+/-- The inverse joint coordinate change fixes the base and acts by the reversed transition. -/
+@[simp]
+lemma fiberBundleCoreOfGroupCocycle_trivChange_symm_apply (i j : ι) (p : B × F) :
     ((fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).trivChange i j).symm
-        p = (p.1, (c i j p.1)⁻¹ • p.2) := by
-  exact congrArg (fun g : G ↦ (p.1, g • p.2)) (groupCocycle_symm U c hc i j hp)
+        p = (p.1, c j i p.1 • p.2) := (rfl)
 
-/-- The actual native bundle charts have the prescribed group-valued transition function. -/
+/-- The actual native bundle charts have the prescribed transition function. -/
 lemma fiberBundleCoreOfGroupCocycle_localTriv_coordChange (i j : ι) {b : B}
     (hb : b ∈ U i ∩ U j) (v : F) :
     ((fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).localTriv i).coordChange
       ((fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).localTriv j) b v =
-        c i j b • v :=
-  FiberBundleCore.localTriv_coordChange _ hb v
+        c i j b • v := by
+  rw [FiberBundleCore.localTriv_coordChange _ hb, fiberBundleCoreOfGroupCocycle_coordChange]
 
 /-- The point with fibre coordinate `v` in chart `j` has fibre coordinate `c j i b • v` in chart
 `i`. -/
@@ -176,17 +190,79 @@ lemma fiberBundleCoreOfGroupCocycle_localTriv_symm_apply (i j : ι) {b : B} (hb 
   simp only [FiberBundleCore.localTriv_symm_apply, fiberBundleCoreOfGroupCocycle_coordChange,
     fiberBundleCoreOfGroupCocycle_indexAt, smul_smul, hc j i (indexAt b) b ⟨⟨hb.2, hb.1⟩, hindex b⟩]
 
+-- In both instances `_comm` restricts inference to actions independent of the chosen chart.
+-- Acting on the stored coordinate alone never needs this proof.
+/-- A scalar action commuting with the transition group acts on the glued fibres. -/
+instance instSMulFiberBundleCoreOfGroupCocycleFiber {M : Type*} [SMul M F]
+    [_comm : SMulCommClass G M F] (b : B) :
+    SMul M ((fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).Fiber b) :=
+  (fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).smulFiber M b
+
+/-- A monoid action commuting with the transition group acts on the glued fibres. -/
+instance instMulActionFiberBundleCoreOfGroupCocycleFiber {M : Type*} [Monoid M] [MulAction M F]
+    [_comm : SMulCommClass G M F] (b : B) :
+    MulAction M ((fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).Fiber b) :=
+  (fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).mulActionFiber M b
+
+/-- Each chart of the glued bundle intertwines any scalar action commuting with `G`.
+This holds even outside the chart domain, since the formula for the chart is global. -/
+-- Rewrite before `FiberBundleCore.localTriv_apply` expands the chart in coordinates.
+@[simp↓]
+lemma fiberBundleCoreOfGroupCocycle_localTriv_smul {M : Type*} [SMul M F] [SMulCommClass G M F]
+    (i : ι) (m : M) (p : TotalSpace F
+      (fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).Fiber) :
+    (fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).localTriv i (m • p) =
+      Prod.map id (m • ·)
+        ((fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).localTriv i p) := by
+  obtain ⟨b, v⟩ := p
+  simp only [TotalSpace.smul_mk, FiberBundleCore.fiber_smul,
+    fiberBundleCoreOfGroupCocycle_localTriv_apply]
+  exact congrArg (Prod.mk b) (smul_comm (α := F) (c (indexAt b) i b) m v)
+
+/-- In a chart the fibre coordinate of `m • v` is `m` acting on the coordinate of `v`.
+This form applies after `TotalSpace.smul_mk` has pushed the action into the constructor. -/
+@[simp↓]
+lemma fiberBundleCoreOfGroupCocycle_localTriv_mk_smul {M : Type*} [SMul M F] [SMulCommClass G M F]
+    (i : ι) (b : B) (m : M)
+    (v : (fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).Fiber b) :
+    ((fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).localTriv i
+      ⟨b, m • v⟩).2 =
+      m • ((fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).localTriv i
+        ⟨b, v⟩).2 := by
+  rw [← TotalSpace.smul_mk, fiberBundleCoreOfGroupCocycle_localTriv_smul]
+  rfl
+
+end Core
+
+/-- On an overlap, the inverse joint coordinate change acts by the inverse cocycle value. -/
+lemma fiberBundleCoreOfGroupCocycle_trivChange_symm_apply_of_mem {ι : Type u} {B : Type v}
+    {G : Type w} [DivisionMonoid G] [IsLeftCancelMul G] (U : ι → Set B) (c : ι → ι → B → G)
+    (hc : ∀ i j k b, b ∈ U i ∩ U j ∩ U k → c j k b * c i j b = c i k b)
+    [TopologicalSpace B] [TopologicalSpace G]
+    (F : Type t) [TopologicalSpace F] [MulAction G F] [ContinuousSMul G F]
+    (hU : ∀ i, IsOpen (U i)) (indexAt : B → ι) (hindex : ∀ b, b ∈ U (indexAt b))
+    (hcontinuous : ∀ i j, ContinuousOn (c i j) (U i ∩ U j))
+    (i j : ι) (p : B × F) (hp : p.1 ∈ U i ∩ U j) :
+    ((fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).trivChange i j).symm
+        p = (p.1, (c i j p.1)⁻¹ • p.2) := by
+  rw [fiberBundleCoreOfGroupCocycle_trivChange_symm_apply, groupCocycle_symm U c hc i j hp]
+
 /-! ### Cohomologous cocycles -/
 
 section Cohomologous
 
-variable {F} (c' : ι → ι → B → G)
-    (hc' : ∀ i j k b, b ∈ U i ∩ U j ∩ U k → c' j k b * c' i j b = c' i k b)
-    (hcontinuous' : ∀ i j, ContinuousOn (c' i j) (U i ∩ U j))
-
 /-- A fibrewise map between bundles glued from `c` and `c'`, which acts by `k i b` on the fibre
 coordinates of chart `i`, is continuous when the `k i` are continuous on the charts. -/
-private lemma continuous_of_localTriv_snd
+private lemma continuous_of_localTriv_snd {ι : Type u} {B : Type v} {G : Type w} [Monoid G]
+    [IsLeftCancelMul G] (U : ι → Set B) (c : ι → ι → B → G)
+    (hc : ∀ i j k b, b ∈ U i ∩ U j ∩ U k → c j k b * c i j b = c i k b)
+    [TopologicalSpace B] [TopologicalSpace G]
+    {F : Type t} [TopologicalSpace F] [MulAction G F] [ContinuousSMul G F]
+    (hU : ∀ i, IsOpen (U i)) (indexAt : B → ι) (hindex : ∀ b, b ∈ U (indexAt b))
+    (hcontinuous : ∀ i j, ContinuousOn (c i j) (U i ∩ U j))
+    (c' : ι → ι → B → G)
+    (hc' : ∀ i j k b, b ∈ U i ∩ U j ∩ U k → c' j k b * c' i j b = c' i k b)
+    (hcontinuous' : ∀ i j, ContinuousOn (c' i j) (U i ∩ U j))
     (f : TotalSpace F (fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).Fiber →
       TotalSpace F (fiberBundleCoreOfGroupCocycle U c' hc' F hU indexAt hindex hcontinuous').Fiber)
     (k : ι → B → G) (hk : ∀ i, ContinuousOn (k i) (U i)) (hproj : ∀ p, (f p).proj = p.proj)
@@ -196,25 +272,31 @@ private lemma continuous_of_localTriv_snd
         k i b •
           ((fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).localTriv i
             ⟨b, v⟩).2) :
-    Continuous f := by
-  refine continuous_iff_continuousAt.2 fun p₀ ↦ (FiberBundle.continuousAt_totalSpace F f).2
-    ⟨?_, ?_⟩
-  · simp_rw [hproj]
-    exact (FiberBundle.continuous_proj F _).continuousAt
-  · -- The trivialization at the base point is the chart `i` chosen there.
-    set i := indexAt p₀.proj
-    have hU₀ : (fun p ↦ TotalSpace.proj p) ⁻¹' U i ∈ 𝓝 p₀ :=
-      (FiberBundle.continuous_proj F _).continuousAt.preimage_mem_nhds
-        ((hU i).mem_nhds (hindex _))
-    rw [hproj]
-    refine ContinuousAt.congr ?_ (Filter.eventually_of_mem hU₀ fun p hp ↦ (hf i _ p.snd hp).symm)
-    refine ContinuousAt.smul (((hk i).continuousAt ((hU i).mem_nhds (hindex _))).comp
-      (FiberBundle.continuous_proj F _).continuousAt) ?_
-    exact continuous_snd.continuousAt.comp
-      (((fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).localTriv
-        i).continuousAt ((Trivialization.mem_source _).2 (hindex _)))
+    Continuous f :=
+  FiberBundle.continuous_of_forall_trivialization f hproj fun p₀ ↦
+    -- Both local trivializations have base set `U i` by definition, so `hindex` works for both.
+    let i := indexAt p₀.proj
+    ⟨(fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).localTriv i,
+      (fiberBundleCoreOfGroupCocycle U c' hc' F hU indexAt hindex hcontinuous').localTriv i,
+      fun b v ↦ k i b • v, hindex p₀.proj, hindex p₀.proj,
+      (((hk i).continuousAt ((hU i).mem_nhds (hindex _))).comp
+        (FiberBundle.continuous_proj F _).continuousAt).smul
+        (continuous_snd.continuousAt.comp
+          (((fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).localTriv
+            i).continuousAt ((Trivialization.mem_source _).2 (hindex _)))),
+      fun q hq _ ↦ hf i q.proj q.snd hq⟩
 
-variable [IsTopologicalGroup G] (h : ι → B → G) (hh : ∀ i, ContinuousOn (h i) (U i))
+variable {ι : Type u} {B : Type v} {G : Type w} [Group G]
+    (U : ι → Set B) (c : ι → ι → B → G)
+    (hc : ∀ i j k b, b ∈ U i ∩ U j ∩ U k → c j k b * c i j b = c i k b)
+    [TopologicalSpace B] [TopologicalSpace G]
+    {F : Type t} [TopologicalSpace F] [MulAction G F] [ContinuousSMul G F]
+    (hU : ∀ i, IsOpen (U i)) (indexAt : B → ι) (hindex : ∀ b, b ∈ U (indexAt b))
+    (hcontinuous : ∀ i j, ContinuousOn (c i j) (U i ∩ U j))
+    (c' : ι → ι → B → G)
+    (hc' : ∀ i j k b, b ∈ U i ∩ U j ∩ U k → c' j k b * c' i j b = c' i k b)
+    (hcontinuous' : ∀ i j, ContinuousOn (c' i j) (U i ∩ U j))
+    [ContinuousInv G] (h : ι → B → G) (hh : ∀ i, ContinuousOn (h i) (U i))
     (hcc' : ∀ i j b, b ∈ U i ∩ U j → c' i j b = (h j b)⁻¹ * c i j b * h i b)
 
 /-- **Cohomologous cocycles glue to homeomorphic bundles.** If `c' i j = (h j)⁻¹ * c i j * h i` on
@@ -233,15 +315,13 @@ def homeomorphOfCohomologous :
   continuous_toFun := by
     refine continuous_of_localTriv_snd U c hc hU indexAt hindex hcontinuous c' hc' hcontinuous' _
       (fun i b ↦ (h i b)⁻¹) (fun i ↦ (hh i).inv) (fun _ ↦ rfl) fun i b v hb ↦ ?_
-    simp only [FiberBundleCore.localTriv_apply, fiberBundleCoreOfGroupCocycle_coordChange,
-      fiberBundleCoreOfGroupCocycle_indexAt, smul_smul, hcc' _ i b ⟨hindex b, hb⟩,
-      mul_inv_cancel_right]
+    simp only [fiberBundleCoreOfGroupCocycle_localTriv_apply, smul_smul,
+      hcc' _ i b ⟨hindex b, hb⟩, mul_inv_cancel_right]
   continuous_invFun := by
     refine continuous_of_localTriv_snd U c' hc' hU indexAt hindex hcontinuous' c hc hcontinuous _
       h hh (fun _ ↦ rfl) fun i b v hb ↦ ?_
-    simp only [FiberBundleCore.localTriv_apply, fiberBundleCoreOfGroupCocycle_coordChange,
-      fiberBundleCoreOfGroupCocycle_indexAt, smul_smul, hcc' _ i b ⟨hindex b, hb⟩, mul_assoc,
-      mul_inv_cancel_left]
+    simp only [fiberBundleCoreOfGroupCocycle_localTriv_apply, smul_smul,
+      hcc' _ i b ⟨hindex b, hb⟩, mul_assoc, mul_inv_cancel_left]
 
 @[simp]
 lemma homeomorphOfCohomologous_apply (b : B) (v : F) :
@@ -282,9 +362,8 @@ lemma localTriv_homeomorphOfCohomologous (i : ι) {b : B} (hb : b ∈ U i) (v : 
       (b, (h i b)⁻¹ •
         ((fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).localTriv i
           ⟨b, v⟩).2) := by
-  simp only [homeomorphOfCohomologous_apply, FiberBundleCore.localTriv_apply,
-    fiberBundleCoreOfGroupCocycle_coordChange, fiberBundleCoreOfGroupCocycle_indexAt, smul_smul,
-    hcc' _ i b ⟨hindex b, hb⟩, mul_inv_cancel_right]
+  simp only [homeomorphOfCohomologous_apply, fiberBundleCoreOfGroupCocycle_localTriv_apply,
+    smul_smul, hcc' _ i b ⟨hindex b, hb⟩, mul_inv_cancel_right]
 
 /-- Over the chart `i`, the inverse homeomorphism acts by `h i b` on the fibre coordinates of chart
 `i`. -/
@@ -295,9 +374,37 @@ lemma localTriv_homeomorphOfCohomologous_symm (i : ι) {b : B} (hb : b ∈ U i) 
       (b, h i b •
         ((fiberBundleCoreOfGroupCocycle U c' hc' F hU indexAt hindex hcontinuous').localTriv i
           ⟨b, v⟩).2) := by
-  simp only [homeomorphOfCohomologous_symm_apply, FiberBundleCore.localTriv_apply,
-    fiberBundleCoreOfGroupCocycle_coordChange, fiberBundleCoreOfGroupCocycle_indexAt, smul_smul,
-    hcc' _ i b ⟨hindex b, hb⟩, mul_assoc, mul_inv_cancel_left]
+  simp only [homeomorphOfCohomologous_symm_apply, fiberBundleCoreOfGroupCocycle_localTriv_apply,
+    smul_smul, hcc' _ i b ⟨hindex b, hb⟩, mul_assoc, mul_inv_cancel_left]
+
+/-- The homeomorphism between the bundles glued from cohomologous cocycles is equivariant for any
+scalar action on `F` that commutes with the action of `G`. -/
+@[simp]
+lemma homeomorphOfCohomologous_smul {M : Type*} [SMul M F] [SMulCommClass G M F]
+    (p : TotalSpace F (fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).Fiber)
+    (m : M) :
+    homeomorphOfCohomologous U c hc hU indexAt hindex hcontinuous c' hc' hcontinuous' h hh hcc'
+        (m • p) =
+      m • homeomorphOfCohomologous U c hc hU indexAt hindex hcontinuous c' hc' hcontinuous' h hh
+        hcc' p := by
+  obtain ⟨b, v⟩ := p
+  simp only [TotalSpace.smul_mk, FiberBundleCore.fiber_smul, homeomorphOfCohomologous_apply]
+  exact congrArg (TotalSpace.mk b) (smul_comm (α := F) (h (indexAt b) b)⁻¹ m v)
+
+/-- The inverse homeomorphism between the bundles glued from cohomologous cocycles is equivariant
+for any scalar action on `F` that commutes with the action of `G`. -/
+@[simp]
+lemma homeomorphOfCohomologous_symm_smul {M : Type*} [SMul M F] [SMulCommClass G M F]
+    (p : TotalSpace F
+      (fiberBundleCoreOfGroupCocycle U c' hc' F hU indexAt hindex hcontinuous').Fiber)
+    (m : M) :
+    (homeomorphOfCohomologous U c hc hU indexAt hindex hcontinuous c' hc' hcontinuous' h hh
+        hcc').symm (m • p) =
+      m • (homeomorphOfCohomologous U c hc hU indexAt hindex hcontinuous c' hc' hcontinuous' h hh
+        hcc').symm p := by
+  obtain ⟨b, v⟩ := p
+  simp only [TotalSpace.smul_mk, FiberBundleCore.fiber_smul, homeomorphOfCohomologous_symm_apply]
+  exact congrArg (TotalSpace.mk b) (smul_comm (α := F) (h (indexAt b) b) m v)
 
 end Cohomologous
 
@@ -305,43 +412,25 @@ end Cohomologous
 
 section Principal
 
-variable [ContinuousMul G]
+variable {ι : Type u} {B : Type v} {G : Type w} [Monoid G] [IsLeftCancelMul G]
+    (U : ι → Set B) (c : ι → ι → B → G)
+    (hc : ∀ i j k b, b ∈ U i ∩ U j ∩ U k → c j k b * c i j b = c i k b)
+    [TopologicalSpace B] [TopologicalSpace G]
+    (hU : ∀ i, IsOpen (U i)) (indexAt : B → ι) (hindex : ∀ b, b ∈ U (indexAt b))
+    (hcontinuous : ∀ i j, ContinuousOn (c i j) (U i ∩ U j))
 
-/-- The fibres of the bundle glued from a cocycle, with the group itself as fibre acted on by left
-multiplication, carry the right action of the group by right multiplication. -/
-instance (b : B) :
-    MulAction Gᵐᵒᵖ
-      ((fiberBundleCoreOfGroupCocycle U c hc G hU indexAt hindex hcontinuous).Fiber b) :=
-  inferInstanceAs (MulAction Gᵐᵒᵖ G)
-
-/-- The bundle glued from a cocycle, with the group itself as fibre acted on by left
-multiplication, is a principal bundle for the right multiplication on its fibres: the charts act
-on fibre coordinates by left multiplications, which commute with right multiplications. -/
-instance principalBundle_fiberBundleCoreOfGroupCocycle :
-    PrincipalBundle G (fiberBundleCoreOfGroupCocycle U c hc G hU indexAt hindex hcontinuous).Fiber
+/-- The bundle glued from a cocycle, with a group `H` as fibre whose left `G`-action commutes with
+right multiplication on `H` (in particular `H = G` acted on by left multiplication), is a principal
+`H`-bundle for right multiplication on its fibres. -/
+instance principalBundle_fiberBundleCoreOfGroupCocycle {H : Type t} [Group H] [TopologicalSpace H]
+    [MulAction G H] [ContinuousSMul G H] [SMulCommClass G Hᵐᵒᵖ H] :
+    PrincipalBundle H (fiberBundleCoreOfGroupCocycle U c hc H hU indexAt hindex hcontinuous).Fiber
     where
   isEquivariant_trivialization' e he := by
     obtain ⟨i, rfl⟩ := he.out
-    exact ⟨fun b _ v g ↦ (mul_assoc _ _ _).symm⟩
+    refine ⟨fun b _ v g ↦ ?_⟩
+    rw [fiberBundleCoreOfGroupCocycle_localTriv_mk_smul, op_smul_eq_mul]
 
 end Principal
-
-/-- The homeomorphism between the principal bundles glued from cohomologous cocycles is
-equivariant for the right actions on the fibres. -/
-lemma homeomorphOfCohomologous_mk_smul [IsTopologicalGroup G] (c' : ι → ι → B → G)
-    (hc' : ∀ i j k b, b ∈ U i ∩ U j ∩ U k → c' j k b * c' i j b = c' i k b)
-    (hcontinuous' : ∀ i j, ContinuousOn (c' i j) (U i ∩ U j)) (h : ι → B → G)
-    (hh : ∀ i, ContinuousOn (h i) (U i))
-    (hcc' : ∀ i j b, b ∈ U i ∩ U j → c' i j b = (h j b)⁻¹ * c i j b * h i b)
-    (p : TotalSpace G (fiberBundleCoreOfGroupCocycle U c hc G hU indexAt hindex hcontinuous).Fiber)
-    (g : G) :
-    homeomorphOfCohomologous U c hc hU indexAt hindex hcontinuous c' hc' hcontinuous' h hh hcc'
-        ⟨p.proj, op g • p.snd⟩ =
-      ⟨(homeomorphOfCohomologous U c hc hU indexAt hindex hcontinuous c' hc' hcontinuous' h hh
-          hcc' p).proj,
-        op g • (homeomorphOfCohomologous U c hc hU indexAt hindex hcontinuous c' hc' hcontinuous' h
-          hh hcc' p).snd⟩ :=
-  -- Left multiplication by `(h i b)⁻¹` commutes with right multiplication by `g`.
-  congrArg (TotalSpace.mk p.proj) (mul_assoc (h (indexAt p.proj) p.proj)⁻¹ (p.snd : G) g).symm
 
 end TauCeti

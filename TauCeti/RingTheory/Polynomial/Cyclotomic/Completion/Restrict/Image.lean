@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Restrict.Injective
+import TauCeti.RingTheory.Ideal.Quotient.Defs
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Comaximal
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Restrict.Basic
 
@@ -73,9 +74,7 @@ theorem restrict_not_surjective_of_cycloAdjIndex_coprime {S T : Set ℕ} (hTS : 
     (by rwa [Ne, Ideal.span_singleton_eq_top]) fun t ht ↦ ?_
   rw [isCoprime_cyclotomic_iff_isUnit_cycloAdjIndex (.inl hk0.ne')]
   -- `N` vanishes modulo `N`, so a Bézout relation of the index with `N` inverts the index.
-  have hN0 : (N : R ⧸ Ideal.span {(N : R)}) = 0 := by
-    rw [← map_natCast (Ideal.Quotient.mk _), Ideal.Quotient.mk_singleton_self]
-  simpa [hN0, isCoprime_zero_right] using
+  simpa [isCoprime_zero_right] using
     (Nat.isCoprime_iff_coprime.2 (hkT t ht)).map (Int.castRingHom (R ⧸ Ideal.span {(N : R)}))
 
 /-- **Habiro, Proposition 7.4(1).** Restriction from two adjacent orders `m` and `n` to `m` is
@@ -92,7 +91,7 @@ theorem restrict_pair_not_surjective {m n : ℕ} (h : CycloAdjacent R m n) {N : 
     exact hN (by simp [hmnN])
   -- Distinct adjacent orders differ by a factor `p ^ a` with `a > 0`, so they are positive.
   have hn : 0 < n := by
-    obtain ⟨p, hp, ⟨a, -, hm | hn⟩, -⟩ := (cycloAdjacent_iff_of_ne hmn).1 h
+    obtain ⟨p, hp, ⟨a, -, hm | hn⟩, -⟩ := (cycloAdjacent_iff_of_ne (R := R) hmn).1 h
     · exact Nat.pos_of_ne_zero fun hn ↦ hmn (by simp [hm, hn])
     · exact Nat.pos_of_ne_zero fun hn' ↦ hmn (by simpa [hn', hp.ne_zero, eq_comm] using hn)
   exact restrict_not_surjective_of_cycloAdjIndex_coprime _
@@ -144,7 +143,7 @@ theorem restrict_pos_not_surjective {p : ℕ} (hp : p.Prime)
     refine restrict_injective_of_chain _ fun n hn ↦ ?_
     rcases hn with rfl | hn
     · refine ⟨t₀, ht₀, .single ⟨Set.mem_insert_of_mem _ ht₀, Set.mem_insert _ _, ?_⟩⟩
-      rw [hk, cycloAdjacent_self_mul_prime_pow_iff (hTpos ht₀).ne' hp B.succ_ne_zero]
+      rw [hk, cycloAdjacent_self_mul_prime_pow_iff (R := R) (hTpos ht₀).ne' hp B.succ_ne_zero]
       exact hpR
     · exact ⟨n, hn, .refl⟩
   -- The adjacency index of `k` with an order `t` of `T` is `1` or `p`: `t < k`, so `k = t q ^ b`

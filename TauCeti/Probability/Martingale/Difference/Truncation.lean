@@ -199,14 +199,8 @@ private theorem tendsto_iSup_eNorm_truncateDifferences {ω : Ω}
     (hy : ∃ y, Tendsto (fun n ↦ f n ω) atTop (𝓝 y)) :
     Tendsto (fun t : ι × ι ↦ ⨆ n, ‖truncateDifferences x f t.1 t.2 n ω‖ₑ)
       (atBot ×ˢ atTop) (𝓝 (⨆ n, ‖f n ω‖ₑ)) := by
-  have hD := tendsto_iSup_eNorm_sub_truncateDifferences hx hy
-  -- The maximal functions differ by at most the maximal error, in both directions.
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le
-    (by simpa using ENNReal.Tendsto.sub tendsto_const_nhds hD (.inr ENNReal.zero_ne_top))
-    (by simpa using tendsto_const_nhds.add hD)
-    (fun t ↦ tsub_le_iff_right.2 <| iSup_eNorm_le_iSup_eNorm_add_iSup_eNorm_sub' _
-      fun n ↦ truncateDifferences x f t.1 t.2 n ω)
-    (fun t ↦ iSup_eNorm_le_iSup_eNorm_add_iSup_eNorm_sub (fun n ↦ f n ω) _)
+  refine tendsto_iSup_eNorm_of_tendsto_iSup_eNorm_sub ?_
+  simpa only [eNorm_sub_rev] using tendsto_iSup_eNorm_sub_truncateDifferences hx hy
 
 variable {p : ℝ≥0∞}
 

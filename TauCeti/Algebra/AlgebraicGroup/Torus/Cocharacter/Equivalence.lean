@@ -17,6 +17,14 @@ character-lattice functor. Over any field it is therefore an equivalence: contin
 integral Galois lattices classify tori covariantly, or their coordinate Hopf algebras
 contravariantly.
 
+## Main results
+
+* `TauCeti.TorusCommHopfAlgCat.cocharacterLatticeFunctor_isEquivalence`: the equivalence.
+* `TauCeti.TorusCommHopfAlgCat.exists_cocharacterLatticeRepresentation_iso`: every Galois lattice
+  is the cocharacter lattice of a torus.
+* `TauCeti.TorusCommHopfAlgCat.cocharacterLatticeRepresentationMap_surjective`: every equivariant
+  map of cocharacter lattices comes from a morphism of tori.
+
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), Theorem 12.23 and Corollary 12.24.
@@ -110,5 +118,27 @@ Its variance is contravariant here because the source consists of coordinate Hop
 noncomputable instance cocharacterLatticeFunctor_isEquivalence :
     (cocharacterLatticeFunctor (k := k)).IsEquivalence :=
   Functor.isEquivalence_of_iso (cocharacterLatticeFunctorIsoDual (k := k)).symm
+
+/-- Every Galois lattice is isomorphic to the cocharacter lattice of a torus. -/
+theorem exists_cocharacterLatticeRepresentation_iso (M : GaloisLatticeCat k) :
+    ∃ T : TorusCommHopfAlgCat k, Nonempty (cocharacterLatticeRepresentation T ≅ M.obj) :=
+  let X := (cocharacterLatticeFunctor (k := k)).objPreimage M
+  let e := (galoisLatticeProperty k).ι.mapIso (cocharacterLatticeFunctor.objObjPreimageIso M)
+  ⟨X.unop, ⟨(eqToIso (cocharacterLatticeFunctor_obj_obj X)).symm ≪≫ e⟩⟩
+
+/-- Every Galois-equivariant map between the cocharacter lattices of two tori is induced by a
+morphism of tori. -/
+theorem cocharacterLatticeRepresentationMap_surjective {S T : TorusCommHopfAlgCat k} :
+    Function.Surjective
+      (cocharacterLatticeRepresentationMap :
+        (S ⟶ T) → (cocharacterLatticeRepresentation T ⟶ cocharacterLatticeRepresentation S)) := by
+  intro g
+  let g' : (cocharacterLatticeFunctor (k := k)).obj (Opposite.op T) ⟶
+      cocharacterLatticeFunctor.obj (Opposite.op S) :=
+    ObjectProperty.homMk (eqToHom (cocharacterLatticeFunctor_obj_obj (Opposite.op T)) ≫ g ≫
+      eqToHom (cocharacterLatticeFunctor_obj_obj (Opposite.op S)).symm)
+  obtain ⟨f, hf⟩ := (cocharacterLatticeFunctor (k := k)).map_surjective g'
+  have h := (cocharacterLatticeFunctor_map_hom f).symm.trans (congrArg (fun q ↦ q.hom) hf)
+  exact ⟨f.unop, (cancel_mono _).1 ((cancel_epi _).1 h)⟩
 
 end TauCeti.TorusCommHopfAlgCat

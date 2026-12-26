@@ -95,6 +95,11 @@ theorem IsResolventAt.unique (h : IsResolventAt A lambda R) {R' : X →L[𝕜] X
     h.apply_smul_sub ⟨R' y, h'.mem_domain y⟩
   rwa [h'.smul_sub_apply y] at hy
 
+/-- Over the zero module, every continuous linear map inverts every shift. -/
+theorem IsResolventAt.of_subsingleton [Subsingleton X] : IsResolventAt A lambda R :=
+  ⟨fun y => by rw [Subsingleton.elim (R y) 0]; exact zero_mem _, fun _ => Subsingleton.elim _ _,
+    fun _ => Subsingleton.elim _ _⟩
+
 /-- `lambda • I - A` is injective on `D(A)` whenever it has a left inverse. -/
 theorem IsResolventAt.smul_sub_injective (h : IsResolventAt A lambda R) :
     Function.Injective fun x : A.domain => lambda • (x : X) - A x := by

@@ -21,6 +21,9 @@ of `C⁻¹ ∘ A` for any continuous linear equivalence `C : E ≃ F`, the targe
 in the transported basis. Above the
 top degree, continuous alternating maps on a finite-dimensional space over a division ring vanish,
 and so do their pullbacks along continuous linear maps of rank less than the degree.
+A top-degree form on `ι → R`, with values in any module, that is the determinant times a fixed
+vector vanishes exactly when that vector does
+(`ContinuousAlternatingMap.eq_zero_iff_of_apply_eq_det_smul`).
 A top-degree form on a product `V × W` that agrees with a product of top-degree forms on `V` and
 `W` on one block basis `((B₁, 0), (0, B₂))` agrees with it on every block family
 `((u, 0), (0, w))`.
@@ -108,6 +111,16 @@ omit [Fintype ι] [DecidableEq ι] in
 theorem map_basis_ne_zero_iff [Finite ι] (ω : E [⋀^ι]→L[R] R) (b : Module.Basis ι R E) :
     ω b ≠ 0 ↔ ω ≠ 0 :=
   not_congr (ω.map_basis_eq_zero_iff b)
+
+/-- A top-degree form on `ι → R` with values in any module, which is the determinant form times
+a fixed vector `c`, vanishes exactly when `c` does. -/
+theorem eq_zero_iff_of_apply_eq_det_smul {F : Type*} [AddCommGroup F] [Module R F]
+    [TopologicalSpace F] {ω : (ι → R) [⋀^ι]→L[R] F} {c : F}
+    (h : ∀ v, ω v = (Matrix.of v).det • c) : ω = 0 ↔ c = 0 := by
+  refine ⟨fun hω ↦ ?_, fun hc ↦ ext fun v ↦ by simp [h, hc]⟩
+  have hI : (Matrix.of fun i : ι ↦ (Pi.single i 1 : ι → R)) = 1 :=
+    Matrix.ext fun _ _ ↦ Matrix.one_eq_pi_single.symm
+  simpa [hω, hI] using (h fun i ↦ Pi.single i 1).symm
 
 section AboveTopDegree
 

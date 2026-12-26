@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Trace.Domain
 public import TauCeti.Analysis.CStarAlgebra.Trace.Matrix.Basic
-import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit
+import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit.Basic
 import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 
 /-!

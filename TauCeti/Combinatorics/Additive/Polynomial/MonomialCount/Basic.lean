@@ -21,8 +21,9 @@ the cutoff, for dimension bounds in polynomial-method arguments.
 `monomialCount_mono` gives monotonicity in the real cutoff. The endpoint formulas are
 `monomialCount_eq_zero_of_neg`, `monomialCount_eq_one_of_lt_one`, and
 `monomialCount_eq_pow_of_sub_one_mul_le`. Additional utilities include the upper bound
-`monomialCount_le_pow`, floor invariance `monomialCount_natFloor` for nonnegative cutoffs, and the
-complement bound `pow_sub_monomialCount_le`.
+`monomialCount_le_pow`, floor invariance `monomialCount_natFloor` for nonnegative cutoffs, the
+decidable form `monomialCount_natCast` at natural-number cutoffs, and the complement bound
+`pow_sub_monomialCount_le`.
 
 ## References
 
@@ -49,6 +50,15 @@ theorem monomialCount_eq_card_filter (q n : ℕ) (d : ℝ) :
     monomialCount q n d =
       (Finset.univ.filter fun e : Fin n → Fin q ↦ ((∑ i, (e i : ℕ) : ℕ) : ℝ) ≤ d).card := by
   rfl
+
+/-- At a natural-number cutoff `k`, `monomialCount` counts the exponent vectors whose total degree
+is at most `k` as natural numbers. Unlike the real comparison in `monomialCount_eq_card_filter`,
+this count is decidable, so small values can be computed by `decide`. -/
+theorem monomialCount_natCast (q n k : ℕ) :
+    monomialCount q n k =
+      (Finset.univ.filter fun e : Fin n → Fin q ↦ ∑ i, (e i : ℕ) ≤ k).card := by
+  classical
+  simp only [monomialCount_eq_card_filter, Nat.cast_le]
 
 /-- Increasing the degree cutoff cannot decrease `monomialCount`. -/
 theorem monomialCount_mono (q n : ℕ) : Monotone (monomialCount q n) := by

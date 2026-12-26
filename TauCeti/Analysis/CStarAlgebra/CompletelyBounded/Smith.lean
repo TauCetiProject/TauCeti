@@ -34,7 +34,8 @@ For Smith's lemma, the norm of `uₘ x ∈ M_m(M_n(ℂ)) ≅ M_{m × n}(ℂ)` is
 vectors `eₜ ∈ ℂᵐ`, each a unit vector or zero, spanning every `vᵣ`. So `v = e v'` with
 `v' ∈ ℂ^{n × n}` of the same norm, and likewise `w = f w'`. The pairing `⟪w, uₘ(x) v⟫` becomes
 `⟪w', uₙ(y) v'⟫` for the compression `y = [∑ k l, (eₜ k fₜ' l*) x k l]_{t t'} ∈ M_n(A)`, and
-`‖y‖ ≤ ‖x‖` because the maps `a ↦ (∑ t, eₜ k aₜ)ₖ` are contractions of Hilbert `A`-modules.
+`‖y‖ ≤ ‖x‖` because the scalar matrices `[eₜ k]` and `[fₜ l]`, with orthogonal rows of norm at most
+`1`, have norm at most `1`.
 
 ## References
 
@@ -45,7 +46,7 @@ vectors `eₜ ∈ ℂᵐ`, each a unit vector or zero, spanning every `vᵣ`. So
 
 public section
 
-open scoped ComplexOrder InnerProductSpace
+open scoped ComplexOrder InnerProductSpace Matrix
 open WithCStarModule CStarModule
 
 namespace LinearMap
@@ -83,16 +84,16 @@ private theorem sum_smul_eq_sum_smul_compress {κ ι : Type*} [Fintype κ] [Fint
     (x : CStarMatrix κ κ A) (r s : ι) :
     ∑ k, ∑ l, (v k r * star (w l s)) • x k l =
       ∑ t, ∑ t', (v' t r * star (w' t' s)) • CStarMatrix.compress e f x t t' := by
-  simp only [hv, hw, CStarMatrix.compress_apply, star_sum, star_mul, Finset.sum_mul, Finset.mul_sum,
-    Finset.sum_smul, Finset.smul_sum, smul_smul]
-  simp only [← Fintype.sum_prod_type']
-  -- reindex `(k, l, t', t) ↦ (t, t', k, l)`
-  exact Fintype.sum_equiv
-    ⟨fun p => (p.2.2.2, p.2.2.1, p.1, p.2.1), fun q => (q.2.2.1, q.2.2.2, q.2.1, q.1),
-      fun _ => rfl, fun _ => rfl⟩ _ _ fun _ => by
-    dsimp only [Equiv.coe_fn_mk]
-    congr 1
-    ring
+  have hl : (Matrix.of v')ᵀ * Matrix.of e = (Matrix.of v)ᵀ := by
+    ext r k
+    simp [Matrix.mul_apply, hv, mul_comm]
+  have hr : (Matrix.of f)ᴴ * (Matrix.of w').map star = (Matrix.of w).map star := by
+    ext l s
+    simp [Matrix.mul_apply, hw]
+  have h := Matrix.ext_iff.mpr (Matrix.scalarMulMul_scalarMulMul (Matrix.of v')ᵀ (Matrix.of e)
+    (CStarMatrix.ofMatrix.symm x) (Matrix.of f)ᴴ ((Matrix.of w').map star)) r s
+  rw [hl, hr] at h
+  simpa using h.symm
 
 /-- **Smith's lemma.** For a linear map `u : A → M_n(ℂ)`, a bound `‖uₙ y‖ ≤ c ‖y‖` on the
 level-`n` amplification bounds every amplification: `‖uₘ x‖ ≤ c ‖x‖` for `x ∈ M_κ(A)`. -/

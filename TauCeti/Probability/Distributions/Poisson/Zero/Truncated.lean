@@ -59,7 +59,8 @@ theorem poissonMeasure_cond_compl_zero_eq_zero_iff : Po(r)[|{0}ᶜ] = 0 ↔ r = 
 /-- The zero-truncated Poisson law of positive rate is a probability law. -/
 theorem isProbabilityMeasure_poissonMeasure_cond_compl_zero (hr : r ≠ 0) :
     IsProbabilityMeasure Po(r)[|{0}ᶜ] :=
-  isProbabilityMeasure_cond_compl_singleton (poissonMeasure_singleton_zero_ne_one hr)
+  isProbabilityMeasure_cond_compl_of_ne_one
+    (poissonMeasure_singleton_zero_ne_one hr)
 
 /-- The masses of the zero-truncated Poisson law away from zero are `r ^ k / (k! (exp r - 1))`. -/
 theorem poissonMeasure_cond_compl_zero_real_singleton {k : ℕ} (hk : k ≠ 0) :

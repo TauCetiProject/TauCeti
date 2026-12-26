@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.ConstantTerm
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.HomLocalDatum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.LocalDatum
+public import TauCeti.NumberTheory.ThetaLift.StandardData.ReadsAt
 public import TauCeti.NumberTheory.ThetaLift.StandardData.Tame
 
 /-!
@@ -110,9 +111,7 @@ composed with the projection `S′ → S` of the adapted frame of `D`, in the co
 It sends an `m′ × n′` matrix `x` to `χ⁻¹(det(y I^∨; x))` if the matrix with the rows of `y I^∨`
 and of `x` (columns in the order `σ`) lies in `GL_{n′}(O)`, and to `0` otherwise. -/
 def planeRowDatum : LocallyConstant.compactlySupported ℂ (m' × n' → F) ℂ :=
-  haveI := h.isTopologicalRing
-  O.standardRowSchwartzBruhat h.isOpen h.isCompact χ hχ σ
-    ((planeRow hD h σ y).submatrix id σ.symm)
+  h.standardRowSchwartzBruhat χ hχ σ ((planeRow hD h σ y).submatrix id σ.symm)
 
 /-- The plane row datum at `x` is the standard row datum of `y I^∨` at `x`, both read in the
 coordinates `σ`. -/
@@ -120,8 +119,7 @@ coordinates `σ`. -/
 theorem planeRowDatum_apply (x : m' × n' → F) :
     (planeRowDatum hD h σ y χ hχ : LocallyConstant (m' × n' → F) ℂ) x =
       O.standardRowDatum χ (planeRow hD h σ y) (Matrix.of fun i j ↦ x (i, σ j)) := by
-  have := h.isTopologicalRing
-  rw [planeRowDatum, Subring.standardRowSchwartzBruhat_apply, submatrix_submatrix,
+  rw [planeRowDatum, ReadsAt.standardRowSchwartzBruhat_apply, submatrix_submatrix,
     Equiv.symm_comp_self, Function.comp_id, submatrix_id_id]
 
 /-- The plane row datum vanishes at every `m′ × n′` matrix `X` with `X K = 0`, for the frame `K`

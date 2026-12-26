@@ -60,8 +60,8 @@ largest summand, so Mathlib's dominant-antidiagonal theorem applies.
   polyradius the norm is the largest coefficient norm, and it is attained.
 * `TauCeti.MvPowerSeries.exists_isUnit_and_norm_eq`: at unit polyradius over a division ring,
   the Gauss norm of a nonzero series is the norm of a unit.
-* `MvPowerSeries.norm_eq_norm_constantCoeff_of_norm_coeff_mul_prod_le`: a constant coefficient
-  dominating every other weighted coefficient attains the Gauss norm.
+* `MvPowerSeries.norm_eq_norm_constantCoeff_of_forall_le`: a constant coefficient dominating every
+  other weighted coefficient attains the Gauss norm.
 * `MvPowerSeries.IsRestricted.exists_achievesGaussNorm_max`: a nonzero restricted series has a
   largest norm-achieving exponent for any monomial order, and
   `MvPowerSeries.IsRestricted.norm_coeff_mul_norm_coeff_lt`: the product of the coefficients at
@@ -283,8 +283,7 @@ theorem norm_le_iff {f : IsRestricted.subring (R := R) c} {r : ℝ} :
 
 /-- A constant coefficient dominating the weighted norm of every other coefficient attains the
 Gauss norm. -/
-theorem norm_eq_norm_constantCoeff_of_norm_coeff_mul_prod_le
-    {f : IsRestricted.subring (R := R) c}
+theorem norm_eq_norm_constantCoeff_of_forall_le {f : IsRestricted.subring (R := R) c}
     (h : ∀ t ≠ 0, ‖coeff t (f : MvPowerSeries σ R)‖ * t.prod (c · ^ ·) ≤
       ‖constantCoeff (f : MvPowerSeries σ R)‖) :
     ‖f‖ = ‖constantCoeff (f : MvPowerSeries σ R)‖ := by

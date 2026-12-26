@@ -368,6 +368,13 @@ lemma objEquiv_apply {n : SimplexCategory} (σ : (slice p).obj (op n)) :
   rwa [← yonedaEquiv_comp, Category.id_comp, Equiv.apply_symm_apply, Equiv.symm_apply_apply,
     join.map_id, Category.id_comp] at h
 
+/-- The faces of the simplex of the slice given by a map `F : Δ[n + 1] ⟶ C_{/p}` are the
+restrictions of the corresponding map `Δ[n + 1] ⋆ K ⟶ C` along the faces of `Δ[n + 1]`. -/
+lemma objEquiv_δ_yonedaEquiv_coe {n : ℕ} (k : Fin (n + 2)) (F : Δ[n + 1] ⟶ slice p) :
+    (objEquiv ((slice p).δ k (yonedaEquiv F))).val =
+      join.map (stdSimplex.δ k) (𝟙 K) ≫ (homEquiv F).val := by
+  rw [← stdSimplex.yonedaEquiv_δ_comp, objEquiv_apply, Equiv.symm_apply_apply, homEquiv_comp_coe]
+
 /-- Maps to the slice are equal when the corresponding maps `X ⋆ K ⟶ C` are equal. -/
 lemma hom_ext {F G : X ⟶ slice p} (h : (homEquiv F).val = (homEquiv G).val) : F = G :=
   homEquiv.injective (Subtype.ext h)
@@ -422,6 +429,14 @@ lemma homEquiv_comp_map_coe (F : X ⟶ slice p) (i : L ⟶ K) (g : C ⟶ D) (h :
     rw [← homEquiv_comp_coe, Category.comp_id]
   rw [homEquiv_comp_coe, map, Equiv.apply_symm_apply, hF]
   simp only [Category.assoc, ← join.map_comp_assoc, Category.id_comp, Category.comp_id]
+
+/-- Postcomposition with a monomorphism induces a monomorphism of slices. -/
+instance mono_map_id {q' : K ⟶ D} (g : C ⟶ D) [Mono g] (h : 𝟙 K ≫ p ≫ g = q') :
+    Mono (map (𝟙 K) g h) where
+  right_cancellation f f' hf := by
+    apply hom_ext
+    apply (cancel_mono g).1
+    simpa using congrArg (fun F ↦ (homEquiv F).val) hf
 
 /-- Under the universal property of the slice, `SSet.slice.map i g h` corresponds to the
 universal map `C_{/p} ⋆ K ⟶ C` precomposed with `C_{/p} ⋆ i` and postcomposed with `g`. -/

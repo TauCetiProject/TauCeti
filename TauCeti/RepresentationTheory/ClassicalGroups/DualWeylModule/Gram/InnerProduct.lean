@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.PosDef
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product.Basic
 
 /-!
 # The Weyl module as a Hermitian inner product space
@@ -25,9 +25,12 @@ Its complexification makes the Weyl module a Hermitian inner product space.
 * `TauCeti.DualWeylModule.WeylCoord.toCoords`: the coordinates of a point of `WeylCoord N μ`, a
   linear equivalence with the function space.
 * `TauCeti.DualWeylModule.WeylCoord.innerCore`: the inner product core `xᴴ G y` in coordinates.
+* `TauCeti.DualWeylModule.WeylCoord.coordsDotProduct`: the linear form `v ↦ x ⬝ᵥ v.coords`.
 
 ## Main results
 
+* `TauCeti.DualWeylModule.WeylCoord.coords_arrowCongr_toLin'`: a matrix, as a linear map between two
+  coordinate spaces, multiplies the coordinates.
 * `TauCeti.DualWeylModule.WeylCoord.inner_eq` and `TauCeti.DualWeylModule.WeylCoord.norm_sq_eq`:
   `⟪x, y⟫ = star x ⬝ᵥ (G *ᵥ y)` and `‖x‖ ^ 2 = re (star x ⬝ᵥ (G *ᵥ x))` in coordinates.
 * `TauCeti.DualWeylModule.WeylCoord.inner_eq_map_rat`: the same with `G` the rational Gram matrix
@@ -86,6 +89,9 @@ instance : AddCommGroup (WeylCoord N μ) := (equivFun N μ).addCommGroup
 /-- The coordinatewise `ℂ`-module structure of `WeylCoord N μ`. -/
 noncomputable instance : Module ℂ (WeylCoord N μ) := (equivFun N μ).addEquiv.module ℂ
 
+/-- The coordinatewise `ℚ`-module structure of `WeylCoord N μ`. -/
+noncomputable instance : Module ℚ (WeylCoord N μ) := (equivFun N μ).addEquiv.module ℚ
+
 /-- The coordinates of a point of `WeylCoord N μ`, a linear equivalence with the function space
 `(∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ`. -/
 noncomputable def toCoords : WeylCoord N μ ≃ₗ[ℂ] ((∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ) :=
@@ -129,11 +135,39 @@ theorem coords_sub (x y : WeylCoord N μ) : (x - y).coords = x.coords - y.coords
 theorem coords_smul (c : ℂ) (x : WeylCoord N μ) : (c • x).coords = c • x.coords := by
   exact (toCoords N μ).map_smul c x
 
+/-- Coordinates are `ℚ`-linear. -/
+@[simp]
+theorem coords_rat_smul (q : ℚ) (x : WeylCoord N μ) : (q • x).coords = q • x.coords := by
+  simpa using map_rat_smul (toCoords N μ) q x
+
 /-- `WeylCoord N μ` is finite dimensional over `ℂ`. -/
 instance [Finite Φ] : FiniteDimensional ℂ (WeylCoord N μ) :=
   (toCoords N μ).symm.finiteDimensional
 
 variable [Fintype Φ] [DecidableEq Φ]
+
+/-- **A matrix as a linear map between coordinate spaces.** The linear map
+`WeylCoord N μ → WeylCoord N' μ'` that a matrix `M` gives through `WeylCoord.toCoords` multiplies
+the coordinates by `M`. -/
+theorem coords_arrowCongr_toLin' {N' : Φ → ℕ} {μ' : Φ → YoungDiagram}
+    [DecidableEq (∀ τ, BoundedSSYT (N τ) (μ τ))]
+    (M : Matrix (∀ τ, BoundedSSYT (N' τ) (μ' τ)) (∀ τ, BoundedSSYT (N τ) (μ τ)) ℂ)
+    (x : WeylCoord N μ) :
+    ((toCoords N μ).symm.arrowCongr (toCoords N' μ').symm (toLin' M) x).coords = M *ᵥ x.coords := by
+  rw [LinearEquiv.arrowCongr_apply, LinearEquiv.symm_symm, toLin'_apply', mulVecLin_apply,
+    toCoords_apply, toCoords_symm_apply]
+
+/-- The linear form `v ↦ x ⬝ᵥ v.coords` on the Weyl coordinate space, for a coordinate vector
+`x`. -/
+noncomputable def coordsDotProduct (x : (∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ) :
+    WeylCoord N μ →ₗ[ℂ] ℂ :=
+  dotProductBilin ℂ ℂ x ∘ₗ (toCoords N μ).toLinearMap
+
+/-- `coordsDotProduct x v = x ⬝ᵥ v.coords`. -/
+@[simp]
+theorem coordsDotProduct_apply (x : (∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ) (v : WeylCoord N μ) :
+    coordsDotProduct x v = x ⬝ᵥ v.coords := by
+  simp [coordsDotProduct]
 
 variable (N μ) in
 /-- The inner product core `⟪x, y⟫ = star x ⬝ᵥ (G *ᵥ y)` of `WeylCoord N μ` in coordinates, for

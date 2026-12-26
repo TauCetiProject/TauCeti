@@ -56,6 +56,8 @@ The trajectory and composition formulas below assume positive order.
 
 * `TauCeti.Diffeotopy.velocity_apply` evaluates the cylinder differential at `(y, t)`.
   At positive order this gives `X_t (φ_t y) = ∂ₜ φ_t y`.
+* `TauCeti.Diffeotopy.velocity_apply_eq_mfderiv`: the trajectory `s ↦ φ_s y` over `[0, 1]` has
+  derivative `X_t (φ_t y)` at every time `t`, endpoints included.
 * `TauCeti.Diffeotopy.curveVelocity_comp_eq_deriv_smul_velocity`: the velocity of the
   reparametrized trajectory `s ↦ φ_{β s} x` is `β' s • X_{β s} (φ_{β s} x)`.
 * `TauCeti.Diffeotopy.curveVelocity_projIcc_eq_velocity`: at interior times, the trajectory
@@ -118,6 +120,18 @@ theorem velocity_apply (t : I) (y : M) :
       ((0 : E), (1 : TangentSpace (𝓡∂ 1) t)) := by
   rw [velocity_def, symm_apply_mk_apply]
 
+/-- **The velocity field is the derivative of the trajectories.** At positive order, the trajectory
+`s ↦ φ_s y` over `[0, 1]` has at time `t` the derivative `X_t (φ_t y)` on the unit tangent vector,
+also at the endpoints. -/
+theorem velocity_apply_eq_mfderiv (hn : 1 ≤ n) (t : I) (y : M) :
+    Φ.velocity t (Φ (t, y)) = mfderiv (𝓡∂ 1) J (fun s : I ↦ Φ (s, y)) t 1 := by
+  have hΦ := Φ.contMDiff_cylinderMap.mdifferentiableAt (x := (y, t)) (one_pos.trans_le hn).ne'
+  have htraj : Function.curry Φ.cylinderMap y = fun s ↦ Φ (s, y) :=
+    funext fun s ↦ cylinderMap_apply Φ (y, s)
+  rw [velocity_apply]
+  rw [← Function.uncurry_curry Φ.cylinderMap] at hΦ ⊢
+  rw [hΦ.mfderiv_uncurry_apply_zero_mk, htraj]
+
 /-- **The velocity of a reparametrized trajectory.** For a time reparametrization
 `β : ℝ → [0, 1]` differentiable at `s`, the curve `r ↦ φ_{β r} x` has at `s` the velocity
 `β' s • X_{β s} (φ_{β s} x)`, also where `β` meets an end of `[0, 1]`. -/
@@ -173,15 +187,12 @@ theorem velocity_eq_eulerianField (hn : 1 ≤ n) {φ : ℝ → M ≃ M}
       exact (φ t).apply_symm_apply x
     rw [← hx, symm_apply_mk_apply]
   -- Along the time direction, the motion is the trajectory `u ↦ φ_u y` restricted to `[0, 1]`.
-  have htraj : Function.curry Φ.cylinderMap y = (fun u ↦ φ u y) ∘ Subtype.val :=
-    funext fun s ↦ by rw [Function.curry_apply, cylinderMap_apply, Function.comp_apply, hφ]
+  have htraj : (fun s : I ↦ Φ (s, y)) = (fun u ↦ φ u y) ∘ Subtype.val :=
+    funext fun s ↦ by rw [Function.comp_apply, hφ]
   have hval : MDifferentiableAt (𝓡∂ 1) 𝓘(ℝ) (Subtype.val : I → ℝ) t :=
     (contMDiff_subtypeVal_Icc (n := 1)).mdifferentiableAt one_ne_zero
-  rw [velocity_def, hy, eulerianField_def, Manifold.curveVelocity_apply]
-  have hΦ := Φ.contMDiff_cylinderMap.mdifferentiableAt (x := (y, t))
-    (zero_lt_one.trans_le (by exact_mod_cast hn)).ne'
-  rw [← Function.uncurry_curry Φ.cylinderMap] at hΦ ⊢
-  rw [hΦ.mfderiv_uncurry_apply_zero_mk, htraj]
+  rw [velocity_def, hy, ← velocity_apply, Φ.velocity_apply_eq_mfderiv hn, htraj, eulerianField_def,
+    Manifold.curveVelocity_apply]
   exact (mfderiv_comp_apply (t : I) hd hval (1 : TangentSpace (𝓡∂ 1) t)).trans
     (congrArg _ (mfderiv_subtypeVal_Icc_one t))
 

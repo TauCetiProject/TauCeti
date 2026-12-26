@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import TauCeti.Probability.Distributions.Semicircle.PDF
+import TauCeti.MeasureTheory.Function.PolynomialMemLp
 
 /-!
 # Semicircle laws with prescribed centre and variance
@@ -14,8 +16,8 @@ public import TauCeti.Probability.Distributions.Semicircle.PDF
 `x ↦ a + 2 * √v * x`. The factor two makes `v` the variance, rather than the squared radius.
 The construction includes the point mass at `a` when `v = 0`.
 
-We give normalization, measurability in the parameters, support, integrability, mean and
-variance, and transport under every real affine map. For positive variance its density is
+We give normalization, measurability in the parameters, support, integrability of polynomials, mean
+and variance, and transport under every real affine map. For positive variance its density is
 obtained from the existing unit-radius density by `affineDensity`; no new density is defined.
 These laws provide the centre/variance normalization used for limiting spectral distributions.
 The `ProbabilityTheory.HasLaw` interface transfers the carrier, natural-power integrability,
@@ -138,6 +140,11 @@ theorem integrable_pow_semicircleReal (a : ℝ) (v : ℝ≥0) (n : ℕ) :
   apply integrable_pow_of_mem_interior_integrableExpSet (X := id) _ n
   simp
 
+/-- Every real polynomial is integrable against a semicircle law. -/
+theorem integrable_eval_semicircleReal (a : ℝ) (v : ℝ≥0) (p : Polynomial ℝ) :
+    Integrable (fun x ↦ p.eval x) (semicircleReal a v) :=
+  integrable_eval_of_forall_integrable_pow (integrable_pow_semicircleReal a v) p
+
 /-- The mean of the centre/variance semicircle is its centre. -/
 @[simp]
 theorem integral_id_semicircleReal (a : ℝ) (v : ℝ≥0) :
@@ -177,6 +184,14 @@ theorem map_affine_semicircleReal (a b c : ℝ) (v : ℝ≥0) :
         rw [abs_of_neg (lt_of_not_ge hc)]
         ring
       _ = _ := by rw [map_neg_semicircleMeasure]
+
+/-- Scaling the standard semicircle law by `√v` gives the centred semicircle law of variance
+`v`. -/
+theorem map_sqrt_mul_semicircleReal_zero_one (v : ℝ≥0) :
+    (semicircleReal 0 1).map (fun x ↦ Real.sqrt v * x) = semicircleReal 0 v := by
+  have h := map_affine_semicircleReal 0 0 (Real.sqrt v) 1
+  simp_rw [zero_add, mul_zero, mul_one, Real.sq_sqrt v.coe_nonneg, Real.toNNReal_coe] at h
+  exact h
 
 /-- At positive variance the semicircle has density `(2πv)⁻¹ √(4v - (x - a)²)`.
 The real square root makes the density zero outside the support interval. -/

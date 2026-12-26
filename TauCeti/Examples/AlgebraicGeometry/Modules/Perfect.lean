@@ -8,7 +8,10 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Perfect.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Perfect.LocalRing
 import TauCeti.Algebra.Homology.ModuleCat.Perfect.Semisimple
+import TauCeti.Algebra.Homology.DerivedCategory.Grothendieck
 public import TauCeti.Examples.AlgebraicGeometry.Modules.StrictlyPerfect
+import TauCeti.AlgebraicGeometry.Modules.Perfect.Compact
+import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Compact
 import TauCeti.AlgebraicGeometry.Modules.Unit
 
 /-!
@@ -26,9 +29,15 @@ On the empty scheme every complex and every object of the derived category is pe
 On the spectrum of a field `K`, the perfect objects are the derived tildes of the objects of
 `D(K)` with finite-dimensional total cohomology. So the countable sum of copies of `K` in degree
 zero is not perfect, as its cohomology in degree zero is infinite-dimensional.
+
+On an affine scheme `𝒪_X` in degree zero is compact in `D_QCoh(𝒪_X)`. On the spectrum of a field
+the countable sum of copies of `𝒪` in degree zero lies in `D_QCoh` and is not compact there.
+On a countably infinite disjoint union of spectra of a field the structure sheaf is perfect but
+not compact, since it is the coproduct of the nonzero sheaves supported on its components.
 -/
 
 open CategoryTheory Limits ZeroObject MonoidalCategory DerivedCategory AlgebraicGeometry
+  TauCeti TauCeti.AlgebraicGeometry.Coherent
 
 namespace AlgebraicGeometry.Scheme.Modules
 
@@ -108,6 +117,44 @@ example {K : CommRingCat.{u}} (hK : IsField K) [HasDerivedCategory.{w} (Spec K).
   have : Module.Finite K (ℕ →₀ K) := Module.Finite.equiv e.toLinearEquiv
   have := Module.Finite.finite_basis (Finsupp.basisSingleOne : Module.Basis ℕ K (ℕ →₀ K))
   exact not_finite ℕ
+
+/-- On an affine scheme, `𝒪_X` in degree zero is compact in `D_QCoh(𝒪_X)`. -/
+example (X : Scheme.{u}) [IsAffine X] [HasDerivedCategory.{u} X.Modules] :
+    IsCompactForCoproducts (⟨(singleFunctor X.Modules 0).obj (𝟙_ X.Modules),
+      (DQCoh.singleFunctor_obj_mem_iff _ 0).2 inferInstance⟩ : (DQCoh X).FullSubcategory) :=
+  isCompactForCoproducts_of_isPerfect
+    (isPerfect_singleFunctor_obj (isFiniteLocallyFree X).prop_unit 0)
+
+/-- On the spectrum of a field, the countable sum of copies of `𝒪` in degree zero, a coproduct in
+`D_QCoh`, is not compact: it has infinitely many nonzero summands. -/
+example (k : Type u) [Field k] [HasDerivedCategory.{u} (Spec (.of k)).Modules] :
+    ¬ IsCompactForCoproducts (∐ fun _ : ULift.{u} ℕ ↦
+      (⟨(singleFunctor _ 0).obj (SheafOfModules.unit (Spec (.of k)).ringCatSheaf),
+        (DQCoh.singleFunctor_obj_mem_iff _ 0).2 inferInstance⟩ :
+          (DQCoh (Spec (.of k))).FullSubcategory)) := by
+  refine not_isCompactForCoproducts_sigma _ ?_
+  refine Set.infinite_univ.mono fun _ _ h ↦ not_isZero_unit (Spec (.of k)) ?_
+  exact IsZero.of_full_of_faithful_of_isZero (singleFunctor _ 0) _ ((DQCoh _).ι.map_isZero h)
+
+open scoped Function in
+/-- A countable disjoint union of spectra of a field has a perfect, noncompact structure sheaf. -/
+example (k : Type u) [Field k] :
+    let X := ∐ fun _ : ULift.{u} ℕ ↦ Spec (.of k)
+    letI := IsGrothendieckAbelian.hasDerivedCategory X.Modules
+    isPerfect X ((singleFunctor X.Modules 0).obj (unit X)) ∧
+      ¬ IsCompactForCoproducts (⟨(singleFunctor X.Modules 0).obj (unit X),
+        (DQCoh.singleFunctor_obj_mem_iff _ 0).2 inferInstance⟩ : (DQCoh X).FullSubcategory) := by
+  dsimp only
+  refine ⟨isPerfect_singleFunctor_obj (isFiniteLocallyFree _).prop_unit 0, ?_⟩
+  let g := fun _ : ULift.{u} ℕ ↦ Spec (CommRingCat.of k)
+  let U (i : ULift.{u} ℕ) := (Sigma.ι g i).opensRange
+  have hcover : ⨆ i, U i = ⊤ := (sigmaOpenCover g).iSup_opensRange
+  have hdisj : Pairwise (Disjoint on U) := fun _ _ h ↦ disjoint_opensRange_sigmaι g _ _ h
+  let (i : ULift.{u} ℕ) : Nonempty (U i).toScheme :=
+    ⟨(Sigma.ι g i).isoOpensRange.hom (Classical.arbitrary (Spec (.of k)))⟩
+  apply not_isCompactForCoproducts_unit_of_disjoint_cover_of_infinite_nonempty_members U hcover
+    hdisj
+  exact Set.infinite_univ.mono fun _ _ ↦ inferInstance
 
 end
 

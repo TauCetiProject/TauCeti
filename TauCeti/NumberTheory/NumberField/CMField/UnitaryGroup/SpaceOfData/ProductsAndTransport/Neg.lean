@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Ba
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Multiplier.Neg
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVacuum.Haar
 public import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
-public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Restriction
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
@@ -42,6 +41,7 @@ with `x ↦ h x g⁻¹`, the multipliers of `k = onHom (g, h)` and `k⁻ = onHom
 
 * `TauCeti.WeilData.negSource_realEquiv_apply`, `TauCeti.WeilData.negSource_finEquiv_apply`,
   `TauCeti.WeilData.negSource_equiv_apply`: `φ(x) = (x_∞, u⁻¹ x_f)`.
+* `TauCeti.WeilData.negSource_equiv_symm_apply`: `φ⁻¹(y) = (y_∞, u y_f)`.
 * `TauCeti.WeilData.negSource_realMap_polyVector`: `D_∞ v_P = v_{conj P}`, where `D_∞` is the
   transport of Fock vectors and `conj P` has the conjugate coefficients.
 * `TauCeti.WeilData.pairWeilRep_negSource`:
@@ -137,6 +137,12 @@ theorem negSource_equiv_apply (x : (ι → InfiniteAdeleRing E) × (ι → 𝔸�
   simp only [negSource_realEquiv_apply, negSource_finEquiv_apply, coordEquiv_apply, finCoord_apply,
     smul_comm u⁻¹ W.α]
 
+/-- The inverse of the isomorphism of the negation of the source is `φ⁻¹(y) = (y_∞, u y_f)`. -/
+@[simp]
+theorem negSource_equiv_symm_apply (y : (ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) :
+    (W.negSource hu ht).equiv.symm y = (y.1, u • y.2) := by
+  rw [ContinuousAddEquiv.symm_apply_eq, negSource_equiv_apply, inv_smul_smul]
+
 /-- The real part of the negation of the source carries the polynomial vector `v_P` of the signs
 `s` to the polynomial vector `v_{conj P}` of the signs `t = -s`, where `conj P` has the conjugate
 coefficients. -/
@@ -192,13 +198,10 @@ theorem pairWeilRep_negSource (g : adelicUnitaryGroup E s) (h : adelicUnitaryGro
       conj (pairCharacter s s' a b (g, h) : ℂ) * (W.υ (adelicUnitaryGroup.det E (pairSigns s' (-s))
         (adelicUnitaryGroup.onHom E (-s) s' (adelicUnitaryGroup.negEquiv E s g, h)) :
           IdeleGroup (𝓞 E) E) : ℂ) := by
-    simp only [pairCharacter_apply, adelicUnitaryGroup.det_onHom,
-      adelicUnitaryGroup.det_negEquiv, Units.val_mul, Units.val_inv_eq_inv_val, map_mul, map_inv,
-      map_inv₀, conj_val_apply_normOneAutomorphicCharacters, Subgroup.coe_mul,
-      InvMemClass.coe_inv, SubgroupClass.coe_pow, _root_.mul_apply, _root_.inv_apply,
-      _root_.pow_apply, normOneAutomorphicRestriction_apply, QuotientGroup.mk_mul,
-      QuotientGroup.mk_pow, QuotientGroup.mk_inv, map_pow, Units.val_pow_eq_pow_val]
-    ring
+    have h_pc : pairCharacter (-s) s' a b (adelicUnitaryGroup.negEquiv E s g, h) =
+        pairCharacter s s' a b (g, h) := by
+      simp only [pairCharacter_apply, adelicUnitaryGroup.det_negEquiv]
+    rw [coe_pairCharacter_inv_mul_pow, h_pc, Complex.inv_eq_conj (norm_pairCharacter a b _)]
   rw [pairWeilRep_apply, pairWeilRep_apply, map_smulₛₗ, hω, smul_smul, h_char]
 
 end WeilData

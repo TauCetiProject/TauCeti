@@ -27,6 +27,7 @@ homomorphism `⋀[R] M →+* ⋀[R'] M'` extending `a` on scalars and `f` on deg
   `ExteriorAlgebra.semilinearMapLinear`, `ExteriorAlgebra.semilinearMapLinear_apply`,
   `ExteriorAlgebra.semilinearMap_linearMap`, `ExteriorAlgebra.semilinearMap_id`,
   `ExteriorAlgebra.semilinearMap_comp`, `ExteriorAlgebra.semilinearMap_comp_apply`,
+  `ExteriorAlgebra.semilinearMapLinear_id`, `ExteriorAlgebra.semilinearMapLinear_comp`,
   `ExteriorAlgebra.map_semilinearMap`,
   `ExteriorAlgebra.semilinearMap_map`,
   `ExteriorAlgebra.semilinearMap_map_smul`,
@@ -139,6 +140,13 @@ theorem semilinearMap_comp_apply {R'' : Type u₃} {M'' : Type v₃} [CommRing R
     semilinearMap (g ∘ₛₗ f) x = semilinearMap g (semilinearMap f x) :=
   DFunLike.congr_fun (semilinearMap_comp g f) x
 
+/-- Composition law for `semilinearMapLinear` on two composable semilinear maps. -/
+theorem semilinearMapLinear_comp {R'' : Type u₃} {M'' : Type v₃} [CommRing R''] [AddCommGroup M'']
+    [Module R'' M''] {b : R' →+* R''} {c : R →+* R''} [RingHomCompTriple a b c]
+    (g : M' →ₛₗ[b] M'') (f : M →ₛₗ[a] M') :
+    semilinearMapLinear (g ∘ₛₗ f) = semilinearMapLinear g ∘ₛₗ semilinearMapLinear f :=
+  LinearMap.ext (semilinearMap_comp_apply g f)
+
 /-- `semilinearMap f` commutes with the grade involution `CliffordAlgebra.involute`. -/
 @[simp]
 theorem semilinearMap_involute (f : M →ₛₗ[a] M') (x : ExteriorAlgebra R M) :
@@ -226,6 +234,12 @@ variable {R : Type u₁} {M : Type v₁} [CommRing R] [AddCommGroup M] [Module R
 theorem semilinearMap_id :
     semilinearMap (LinearMap.id : M →ₗ[R] M) = RingHom.id (ExteriorAlgebra R M) := by
   simp
+
+/-- The identity linear map induces the identity linear map on `ExteriorAlgebra R M`. -/
+@[simp]
+theorem semilinearMapLinear_id :
+    semilinearMapLinear (LinearMap.id : M →ₗ[R] M) = LinearMap.id :=
+  LinearMap.ext fun x ↦ by simp
 
 end Id
 

@@ -15,6 +15,9 @@ An isomorphism of a larger-scalar span transports the original submodule to a su
 generating its target. When a scalar `r` takes one coefficient subalgebra into another,
 the same scalar takes the enlarged span back into the original submodule. These two facts
 let one control lattices over a smaller order from their spans over an overorder.
+
+The image under a semilinear map of the span of a set `s` has the same span over the larger scalars
+as the image of `s` (`Submodule.span_image_span`).
 -/
 
 public section
@@ -22,6 +25,17 @@ public section
 open Pointwise
 
 namespace Submodule
+
+/-- For a semilinear map `f`, the images under `f` of the span of a set `s` and of `s` itself have
+the same span, also over a scalar extension. In contrast to `Submodule.map_span`, the ring
+homomorphism defining semilinearity need not be surjective. -/
+@[simp]
+theorem span_image_span {R R' S M N : Type*} [Semiring R] [Semiring R'] [Semiring S] [SMul R' S]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R' N] [Module S N]
+    [IsScalarTower R' S N] {σ : R →+* R'} (f : M →ₛₗ[σ] N) (s : Set M) :
+    span S (f '' span R s) = span S (f '' s) :=
+  le_antisymm (span_le.mpr ((image_span_subset_span f s).trans (span_subset_span R' S _)))
+    (span_mono (Set.image_mono subset_span))
 
 /-- An isomorphism from the larger-scalar span of a submodule to `N` carries the
 original submodule to an isomorphic submodule spanning `N`. -/

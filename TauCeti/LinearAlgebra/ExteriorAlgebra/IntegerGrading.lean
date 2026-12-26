@@ -30,6 +30,9 @@ contraction lowers the degree by one, and left multiplication by a generator rai
 
 ## Main results
 
+* `TauCeti.ExteriorAlgebra.integerGrading_eq_bot_of_span_eq_top_of_card_lt`,
+  `TauCeti.ExteriorAlgebra.restrictScalarsIntegerGrading_eq_bot_of_span_eq_top_of_card_lt`: the
+  grading vanishes in degrees above the size of a finite spanning family of `M`.
 * `TauCeti.ExteriorAlgebra.involute_of_mem_integerGrading`: the grade involution is `p.negOnePow`
   on the piece of degree `p`.
 * `ExteriorAlgebra.map_involute_of_map_mem_integerGrading`: any additive map shifting the
@@ -79,6 +82,15 @@ theorem integerGrading_natCast (n : ℕ) : integerGrading R M n = ⋀[R]^n M :=
 /-- The integer grading vanishes in negative degrees. -/
 theorem integerGrading_of_neg {p : ℤ} (hp : p < 0) : integerGrading R M p = ⊥ :=
   Graded.extendByZero_of_neg _ hp
+
+/-- The integer grading vanishes in degrees above the size of a finite spanning family of `M`. -/
+theorem integerGrading_eq_bot_of_span_eq_top_of_card_lt {ι : Type*} [Finite ι] (v : ι → M)
+    (hv : Submodule.span R (Set.range v) = ⊤) {p : ℤ} (hp : Nat.card ι < p) :
+    integerGrading R M p = ⊥ := by
+  lift p to ℕ using by omega
+  have := exteriorPower.subsingleton_of_span_eq_top_of_card_lt v hv p (by exact_mod_cast hp)
+  rw [integerGrading_natCast, Submodule.eq_bot_iff]
+  exact fun x hx ↦ congrArg Subtype.val (Subsingleton.elim (⟨x, hx⟩ : ⋀[R]^p M) 0)
 
 /-- The generators have degree one. -/
 theorem ι_mem_integerGrading_one (m : M) : ExteriorAlgebra.ι R m ∈ integerGrading R M 1 := by
@@ -203,6 +215,14 @@ theorem restrictScalarsIntegerGrading_of_neg {p : ℤ} (hp : p < 0) :
     restrictScalarsIntegerGrading S R M p = ⊥ := by
   ext x
   simp [integerGrading_of_neg hp]
+
+/-- The restricted integer grading vanishes in degrees above the size of a finite spanning family
+of `M`. -/
+theorem restrictScalarsIntegerGrading_eq_bot_of_span_eq_top_of_card_lt {ι : Type*} [Finite ι]
+    (v : ι → M) (hv : Submodule.span R (Set.range v) = ⊤) {p : ℤ} (hp : Nat.card ι < p) :
+    restrictScalarsIntegerGrading S R M p = ⊥ := by
+  rw [restrictScalarsIntegerGrading_def, integerGrading_eq_bot_of_span_eq_top_of_card_lt v hv hp,
+    Submodule.restrictScalars_bot]
 
 /-- The grade involution acts on the piece of degree `p` of the restricted integer grading by
 `(-1) ^ p`. -/

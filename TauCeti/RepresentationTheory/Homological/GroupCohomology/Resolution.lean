@@ -41,6 +41,8 @@ sequence of `Hom(P, -)`: the identification respects the long exact sequences.
   by the inhomogeneous cochain comparison.
 * `TauCeti.Rep.inhomogeneousCochainsIso_inv_naturality`: the identification of `Hom(bar, A)` with
   the inhomogeneous cochains is natural in `A`.
+* `Rep.linearYonedaObjToInhomogeneousCochains`: the comparison `Hom(P, A) ⟶ Fun(G^•, A)`, a
+  natural quasi-isomorphism.
 * `TauCeti.Rep.groupCohomologyIso_hom_naturality`, `TauCeti.Rep.groupCohomologyIso_inv_naturality`:
   `groupCohomologyIso A n P` is natural in `A`.
 * `TauCeti.Rep.δ_comp_groupCohomologyIso_inv`,
@@ -131,22 +133,46 @@ theorem inhomogeneousCochainsIso_inv_naturality {B : Rep.{u} k G} (φ : A ⟶ B)
   exact congrArg (fun c ↦ ((groupCohomology.inhomogeneousCochainsIso B).inv.f i).hom c x)
     ((Rep.barComplex k G).linearYonedaObjMap_f_hom_apply k φ i g).symm
 
+/-- **The comparison of a projective resolution with the inhomogeneous cochains.** For a projective
+resolution `P` of the trivial representation `k`, it is the cochain map
+`Hom(P, A) ⟶ Hom(bar, A) ≅ Fun(G^•, A)`, precomposition with the comparison map from the bar
+resolution to `P` followed by the identification with the inhomogeneous cochains. -/
+noncomputable def _root_.Rep.linearYonedaObjToInhomogeneousCochains
+    (P : ProjectiveResolution (Rep.trivial k G k)) :
+    P.complex.linearYonedaObj k A ⟶ groupCohomology.inhomogeneousCochains A :=
+  (TauCeti.ChainComplex.linearYonedaFunctor k A).map
+      (ProjectiveResolution.lift (𝟙 _) (Rep.barResolution k G) P).op ≫
+    (groupCohomology.inhomogeneousCochainsIso A).inv
+
+/-- The comparison `Hom(P, A) ⟶ Fun(G^•, A)` as a composite. -/
+theorem _root_.Rep.linearYonedaObjToInhomogeneousCochains_def
+    (P : ProjectiveResolution (Rep.trivial k G k)) :
+    Rep.linearYonedaObjToInhomogeneousCochains A P =
+      (TauCeti.ChainComplex.linearYonedaFunctor k A).map
+          (ProjectiveResolution.lift (𝟙 _) (Rep.barResolution k G) P).op ≫
+        (groupCohomology.inhomogeneousCochainsIso A).inv :=
+  (rfl)
+
+/-- The inverse of `groupCohomologyIso A n P` is the map on cohomology induced by the comparison
+`Hom(P, A) ⟶ Fun(G^•, A)`. -/
+theorem _root_.Rep.groupCohomologyIso_inv_eq_homologyMap_linearYonedaObjToInhomogeneousCochains
+    (P : ProjectiveResolution (Rep.trivial k G k)) (n : ℕ) :
+    (groupCohomologyIso A n P).inv =
+      HomologicalComplex.homologyMap (Rep.linearYonedaObjToInhomogeneousCochains A P) n :=
+  -- `linearYonedaFunctor` is by definition the functor in `groupCohomologyIso_inv_eq_homologyMap`.
+  groupCohomologyIso_inv_eq_homologyMap A P _
+    ((ProjectiveResolution.lift_commutes_zero (𝟙 _) (Rep.barResolution k G) P).trans
+      (Category.comp_id _)) n
+
 variable {A} in
-/-- The comparison `Hom(P, -) ⟶ Hom(bar, -) ≅ Fun(G^•, -)` of cochain complexes, precomposition
-with the comparison map `ProjectiveResolution.lift` from the bar resolution to `P` followed by the
-identification with the inhomogeneous cochains, is natural in the coefficients: it commutes with
+/-- The comparison `Hom(P, A) ⟶ Fun(G^•, A)` is natural in the coefficients `A`: it commutes with
 postcomposition by `φ : A ⟶ B` and with Mathlib's `groupCohomology.cochainsMap (MonoidHom.id G) φ`.
 -/
 @[reassoc]
-theorem linearYonedaFunctor_map_lift_comp_inhomogeneousCochainsIso_inv_naturality
-    {B : Rep.{u} k G} (φ : A ⟶ B) (P : ProjectiveResolution (Rep.trivial k G k)) :
-    P.complex.linearYonedaObjMap k φ ≫
-        (TauCeti.ChainComplex.linearYonedaFunctor k B).map
-          (ProjectiveResolution.lift (𝟙 _) (Rep.barResolution k G) P).op ≫
-        (groupCohomology.inhomogeneousCochainsIso B).inv =
-      ((TauCeti.ChainComplex.linearYonedaFunctor k A).map
-          (ProjectiveResolution.lift (𝟙 _) (Rep.barResolution k G) P).op ≫
-        (groupCohomology.inhomogeneousCochainsIso A).inv) ≫
+theorem _root_.Rep.linearYonedaObjToInhomogeneousCochains_naturality {B : Rep.{u} k G} (φ : A ⟶ B)
+    (P : ProjectiveResolution (Rep.trivial k G k)) :
+    P.complex.linearYonedaObjMap k φ ≫ Rep.linearYonedaObjToInhomogeneousCochains B P =
+      Rep.linearYonedaObjToInhomogeneousCochains A P ≫
         groupCohomology.cochainsMap (MonoidHom.id G) φ :=
   -- Postcomposition with `φ` commutes with precomposition with the comparison map from the bar
   -- resolution to `P`, and then with the identification of `Hom(bar, -)` with the inhomogeneous
@@ -156,6 +182,21 @@ theorem linearYonedaFunctor_map_lift_comp_inhomogeneousCochainsIso_inv_naturalit
     (groupCohomology.inhomogeneousCochainsIso B).inv).trans <|
   (congrArg (_ ≫ ·) (inhomogeneousCochainsIso_inv_naturality φ).symm).trans
     (Category.assoc _ _ _).symm
+
+/-- The comparison `Hom(P, A) ⟶ Fun(G^•, A)` is a quasi-isomorphism. -/
+instance _root_.Rep.quasiIso_linearYonedaObjToInhomogeneousCochains
+    (P : ProjectiveResolution (Rep.trivial k G k)) :
+    QuasiIso (Rep.linearYonedaObjToInhomogeneousCochains A P) := by
+  -- The comparison map from the bar resolution to `P` is a homotopy equivalence.
+  have h := homotopyEquivalences_le_quasiIso _ _ _
+    (TauCeti.ChainComplex.homotopyEquivalences_linearYonedaFunctor_map k A
+      ⟨ProjectiveResolution.homotopyEquiv (Rep.barResolution k G) P, rfl⟩)
+  have h' : QuasiIso (groupCohomology.inhomogeneousCochainsIso A).inv := inferInstance
+  rw [Rep.linearYonedaObjToInhomogeneousCochains]
+  -- Instance search does not find `h` and `h'` for this composite, so they are given by hand: the
+  -- complex between the two maps is `linearYonedaFunctor k A` at the bar resolution in the first
+  -- map and `linearYonedaObj` in the second, and these agree only by unfolding.
+  exact quasiIso_comp (hφ := h) (hφ' := h')
 
 variable {A} in
 /-- **Group cohomology from a projective resolution is natural in the coefficients**, inverse
@@ -169,14 +210,10 @@ theorem groupCohomologyIso_inv_naturality {B : Rep.{u} k G} (φ : A ⟶ B)
     HomologicalComplex.homologyMap (P.complex.linearYonedaObjMap k φ) n ≫
         (groupCohomologyIso B n P).inv =
       (groupCohomologyIso A n P).inv ≫ groupCohomology.map (MonoidHom.id G) φ n := by
-  have hβ := (ProjectiveResolution.lift_commutes_zero (𝟙 _) (Rep.barResolution k G) P).trans
-    (Category.comp_id _)
-  rw [groupCohomologyIso_inv_eq_homologyMap A P _ hβ,
-    groupCohomologyIso_inv_eq_homologyMap B P _ hβ]
-  exact (HomologicalComplex.homologyMap_comp _ _ n).symm.trans
-    ((congrArg (HomologicalComplex.homologyMap · n)
-      (linearYonedaFunctor_map_lift_comp_inhomogeneousCochainsIso_inv_naturality φ P)).trans
-      (HomologicalComplex.homologyMap_comp _ _ n))
+  rw [Rep.groupCohomologyIso_inv_eq_homologyMap_linearYonedaObjToInhomogeneousCochains,
+    Rep.groupCohomologyIso_inv_eq_homologyMap_linearYonedaObjToInhomogeneousCochains,
+    ← HomologicalComplex.homologyMap_comp, Rep.linearYonedaObjToInhomogeneousCochains_naturality,
+    HomologicalComplex.homologyMap_comp]
 
 variable {A} in
 /-- **Group cohomology from a projective resolution is natural in the coefficients**: for a
@@ -209,29 +246,18 @@ theorem δ_comp_groupCohomologyIso_inv (i j : ℕ) (hij : i + 1 = j) :
     (P.complex.shortExact_map_linearYonedaObjFunctor k hX).δ i j hij ≫
         (groupCohomologyIso X.X₁ j P).inv =
       (groupCohomologyIso X.X₃ i P).inv ≫ groupCohomology.δ hX i j hij := by
-  have hβ := (ProjectiveResolution.lift_commutes_zero (𝟙 _) (Rep.barResolution k G) P).trans
-    (Category.comp_id _)
   -- The comparison maps of cochains form a morphism from the short exact sequence of the
   -- `Hom(P, Xᵢ)` to that of the inhomogeneous cochains of the `Xᵢ`, and Mathlib's
-  -- `groupCohomology.δ` is the connecting map of the latter. The components of `ψ` are the
-  -- cochain maps of `groupCohomologyIso_inv_eq_homologyMap`, written with `linearYonedaFunctor`.
+  -- `groupCohomology.δ` is the connecting map of the latter.
   let ψ : X.map (P.complex.linearYonedaObjFunctor k) ⟶
       X.map (groupCohomology.cochainsFunctor k G) :=
-    { τ₁ := (TauCeti.ChainComplex.linearYonedaFunctor k X.X₁).map
-          (ProjectiveResolution.lift (𝟙 _) (Rep.barResolution k G) P).op ≫
-        (groupCohomology.inhomogeneousCochainsIso X.X₁).inv
-      τ₂ := (TauCeti.ChainComplex.linearYonedaFunctor k X.X₂).map
-          (ProjectiveResolution.lift (𝟙 _) (Rep.barResolution k G) P).op ≫
-        (groupCohomology.inhomogeneousCochainsIso X.X₂).inv
-      τ₃ := (TauCeti.ChainComplex.linearYonedaFunctor k X.X₃).map
-          (ProjectiveResolution.lift (𝟙 _) (Rep.barResolution k G) P).op ≫
-        (groupCohomology.inhomogeneousCochainsIso X.X₃).inv
-      comm₁₂ :=
-        (linearYonedaFunctor_map_lift_comp_inhomogeneousCochainsIso_inv_naturality X.f P).symm
-      comm₂₃ :=
-        (linearYonedaFunctor_map_lift_comp_inhomogeneousCochainsIso_inv_naturality X.g P).symm }
-  rw [groupCohomologyIso_inv_eq_homologyMap X.X₁ P _ hβ,
-    groupCohomologyIso_inv_eq_homologyMap X.X₃ P _ hβ]
+    { τ₁ := Rep.linearYonedaObjToInhomogeneousCochains X.X₁ P
+      τ₂ := Rep.linearYonedaObjToInhomogeneousCochains X.X₂ P
+      τ₃ := Rep.linearYonedaObjToInhomogeneousCochains X.X₃ P
+      comm₁₂ := (Rep.linearYonedaObjToInhomogeneousCochains_naturality X.f P).symm
+      comm₂₃ := (Rep.linearYonedaObjToInhomogeneousCochains_naturality X.g P).symm }
+  rw [Rep.groupCohomologyIso_inv_eq_homologyMap_linearYonedaObjToInhomogeneousCochains,
+    Rep.groupCohomologyIso_inv_eq_homologyMap_linearYonedaObjToInhomogeneousCochains]
   exact HomologicalComplex.HomologySequence.δ_naturality ψ _ _ i j hij
 
 /-- **Group cohomology from a projective resolution respects the long exact sequences**: for a

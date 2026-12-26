@@ -75,9 +75,23 @@ theorem isString_toPos_iff (I : Ideal (pathAlgebra k Q)) (u : a ⟶ b) :
 @[simp]
 theorem isString_toNeg_iff (I : Ideal (pathAlgebra k Q)) (u : a ⟶ b) :
     IsString I u.toNeg.toPath ↔ (ofArrow u : pathAlgebra k Q) ∉ I := by
-  have hr : u.toPos.toPath.reverse = u.toNeg.toPath := Path.reverse_toPath _
-  rw [← hr]
+  rw [← Hom.reverse_toPos_toPath]
   exact IsString.reverse_iff.trans (isString_toPos_iff I u)
+
+/-- Over the zero semiring no letter survives, so every string is trivial. -/
+theorem IsString.length_eq_zero_of_subsingleton [Subsingleton k] {I : Ideal (pathAlgebra k Q)}
+    {x y : Symmetrify Q} {w : Path x y} (hw : IsString I w) : w.length = 0 := by
+  have hmem (z : pathAlgebra k Q) : z ∈ I := by
+    rw [(Module.subsingleton k (pathAlgebra k Q)).elim z 0]
+    exact I.zero_mem
+  cases w with
+  | nil => rfl
+  | cons p e =>
+    -- The final letter is a suffix since composing with a one-letter path appends it.
+    have hs : IsString I e.toPath := IsString.suffix (p := p) hw
+    cases e with
+    | inl e => exact ((isString_toPos_iff I e).mp hs (hmem _)).elim
+    | inr e => exact ((isString_toNeg_iff I e).mp hs (hmem _)).elim
 
 /-- Every nonempty directed word is a string exactly when the corresponding path survives.
 Two-sidedness propagates vanishing of a factor to the whole path. -/

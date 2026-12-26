@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Hadamard
+import TauCeti.Algebra.Field.LinearFractional
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Log
 import TauCeti.Analysis.Complex.VerticalStrip.Basic
@@ -36,6 +37,8 @@ variables behind the logarithmic boundary estimates for the complex interpolatio
   the closed strip.
 * `TauCeti.Complex.HadamardThreeLines.norm_stripToDisk_le_one`: the closed strip is sent into the
   closed unit disc.
+* `TauCeti.Complex.HadamardThreeLines.div_one_sub_stripToDisk`: the Möbius factor is inverted by
+  `w ↦ (a - conj a * w) / (1 - w)`, which recovers `exp (π i z)` from `stripToDisk θ z`.
 * `TauCeti.Complex.HadamardThreeLines.norm_stripToDisk_mul_I`,
   `TauCeti.Complex.HadamardThreeLines.norm_stripToDisk_one_add_mul_I`: the two boundary lines are
   sent into the unit circle.
@@ -82,6 +85,23 @@ theorem exp_pi_mul_I_mul_sub_conj_ne_zero (hθ : θ ∈ Ioo 0 1)
   TauCeti.sub_conj_ne_zero_of_im_nonneg
     (TauCeti.exp_pi_mul_I_mul_im_nonneg (mem_verticalClosedStrip_iff.mp hz))
     (exp_pi_mul_I_mul_ofReal_im_pos hθ)
+
+/-- The Möbius factor of `stripToDisk θ` is inverted by `w ↦ (a - conj a * w) / (1 - w)`, with
+`a = exp (π i θ)`: on the closed strip this recovers `exp (π i z)` from `stripToDisk θ z`. -/
+theorem div_one_sub_stripToDisk (hθ : θ ∈ Ioo 0 1) (hz : z ∈ verticalClosedStrip 0 1) :
+    (exp (π * I * θ) - conj (exp (π * I * θ)) * stripToDisk θ z) / (1 - stripToDisk θ z) =
+      exp (π * I * z) := by
+  have hpos := exp_pi_mul_I_mul_ofReal_im_pos hθ
+  have h := TauCeti.moebius_inv_moebius (a := (1 : ℂ)) (b := -exp (π * I * θ)) (c := 1)
+      (d := -conj (exp (π * I * θ)))
+      (by
+        convert TauCeti.sub_conj_ne_zero_of_im_nonneg hpos.le hpos using 1
+        ring)
+      (by simpa only [one_mul, sub_eq_add_neg] using exp_pi_mul_I_mul_sub_conj_ne_zero hθ hz)
+  simp only [one_mul, ← sub_eq_add_neg] at h
+  rw [stripToDisk_def]
+  convert h using 1
+  congr 1 <;> ring
 
 /-- `stripToDisk θ` is holomorphic at every point of the closed strip. -/
 theorem differentiableAt_stripToDisk (hθ : θ ∈ Ioo 0 1) (hz : z ∈ verticalClosedStrip 0 1) :

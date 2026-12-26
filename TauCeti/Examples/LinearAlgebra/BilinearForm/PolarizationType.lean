@@ -35,7 +35,7 @@ theorem isAlt_typeOneTwo : (Matrix.toBilin' typeOneTwo).IsAlt := fun x ↦ by
 
 /-- The determinant of `typeOneTwo` is `4`. -/
 theorem det_typeOneTwo : typeOneTwo.det = 4 := by
-  rw [det_fromBlocks_zero₁₁_zero₂₂, det_neg, det_diagonal]
+  rw [det_fromBlocks_zero₁₁, det_neg, det_diagonal]
   simp [Fin.prod_univ_two]
 
 /-- The form of `typeOneTwo` is nondegenerate. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.DiscreteSeries.GL2.GKModule
 public import TauCeti.RepresentationTheory.GL2.CompactWeight.Compatible
+public import TauCeti.RepresentationTheory.GL2.CompactWeight.WeightSpace.Compatible
 
 /-!
 # Compatibility of the discrete series of `GL₂(ℝ)`
@@ -18,6 +19,10 @@ action of `O(2)` is smooth, with differential the action of `Lie O(2) ⊆ 𝔤�
 ## Main results
 
 * `TauCeti.isCompatible_discreteSeriesGKModule`: `D_k(μ)` is a compatible `(𝔤𝔩₂(ℂ), O(2))`-module.
+* `TauCeti.hasCompactWeights_discreteSeriesGKModule`: it is spanned by its compact weight spaces, on
+  which `H_c` acts by the weight.
+* `TauCeti.GKModule.weightVector_mem_compactWeightSpace_discreteSeriesGKModule`: `v_ℓ` has compact
+  weight `ℓ`.
 
 ## References
 
@@ -40,10 +45,19 @@ of the discrete series: the action of `O(2)` is smooth with differential the act
 `Lie O(2) ⊆ 𝔤𝔩₂(ℂ)`. -/
 theorem isCompatible_discreteSeriesGKModule (k : ℕ) (μ : ℂ) :
     (discreteSeriesGKModule k μ).IsCompatible (orthogonalLieInclusion (Fin 2)) :=
-  (CompactWeightModule.isCompatible_gkModule (k : ℂ) μ).of_injective
-    ⟨(discreteSeries k μ).incl, fun g v ↦ by
-      rw [CompactWeightModule.gkModule_ρ]
-      exact discreteSeriesGKModule_ρ_apply_coe k μ g v⟩
-    Subtype.val_injective
+  CompactWeightModule.isCompatible_of_coe_ρ_apply_eq (δ := 0) (by simp)
+
+/-- **The discrete series `D_k(μ)` has compact weights**: it is spanned by its compact
+weight spaces, and `H_c` acts on that of weight `ℓ` by `ℓ`. -/
+theorem hasCompactWeights_discreteSeriesGKModule (k : ℕ) (μ : ℂ) :
+    (discreteSeriesGKModule k μ).HasCompactWeights :=
+  (isCompatible_discreteSeriesGKModule k μ).hasCompactWeights
+
+/-- The weight vector `v_ℓ` of `D_k(μ)` has compact weight `ℓ`. -/
+theorem GKModule.weightVector_mem_compactWeightSpace_discreteSeriesGKModule {k : ℕ} {μ : ℂ} {ℓ : ℤ}
+    (hℓ : ℓ ∈ discreteSeriesWeights k) :
+    (⟨CompactWeightModule.weightVector (k : ℂ) μ ℓ, weightVector_mem_discreteSeries hℓ⟩ :
+      discreteSeries k μ) ∈ (discreteSeriesGKModule k μ).compactWeightSpace ℓ :=
+  CompactWeightModule.weightVector_mem_compactWeightSpace (δ := 0) (by simp) _
 
 end TauCeti

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.LocallyConvex.WeakSpace.Liminf
 public import TauCeti.Probability.RandomSums.Norm
 import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
 import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
@@ -17,7 +18,9 @@ import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 The random norm `MeasureTheory.Measure.lawNorm ν s x` of a finite tuple `x` is lower
 semicontinuous in `x` for every coefficient law and every exponent, including laws without
 finite moments and `s = ∞`: this is Fatou's lemma for the pointwise convergent random sums
-(`MeasureTheory.Measure.lowerSemicontinuous_lawNorm`).
+(`MeasureTheory.Measure.lowerSemicontinuous_lawNorm`). In particular, the random norms of the
+values of strongly measurable functions depend measurably on the point
+(`MeasureTheory.Measure.measurable_lawNorm_apply`).
 
 For `1 ≤ s` the random norm is moreover weakly lower semicontinuous. If every coordinate of a
 net of tuples converges weakly, then the random norm of the limit is at most the lower limit of
@@ -63,6 +66,15 @@ theorem lowerSemicontinuous_lawNorm (ν : Measure 𝕜) (s : ℝ≥0∞) :
         simp only [lawNorm_def]
         exact Lp.eLpNorm_lim_le_liminf_eLpNorm (fun n ↦ hm (x n)) _ (hm y) (.of_forall hlim)
     _ ≤ b := liminf_le_of_frequently_le' (.of_forall hx)
+
+/-- The random norms of the values of finitely many strongly measurable functions depend
+measurably on the point, for every coefficient law and every exponent. -/
+theorem measurable_lawNorm_apply {T : Type*} [MeasurableSpace T] {ν : Measure 𝕜} {s : ℝ≥0∞}
+    {f : ι → T → E} (hf : ∀ i, StronglyMeasurable (f i)) :
+    Measurable fun t ↦ ν.lawNorm s fun i ↦ f i t := by
+  borelize (ι → E)
+  exact (lowerSemicontinuous_lawNorm ν s).measurable.comp
+    (StronglyMeasurable.of_eval hf).measurable
 
 end NormedField
 

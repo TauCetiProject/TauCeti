@@ -18,6 +18,8 @@ the distance between such a function and its mean on `[a, b]` by its variation t
 
 * `BoundedVariationOn.norm_sub_inv_smul_integral_le`: for `f : ℝ → E` with `E` a real Banach
   space, `a < b` and `y ∈ [a, b]`, `‖f y - (b - a)⁻¹ • ∫_a^b f‖ ≤ eVariationOn f [a, b]`.
+* `BoundedVariationOn.intervalIntegrable_comp_of_antitoneOn`: if `f` has bounded variation on `s`
+  and `φ` is antitone from `[a, b]` to `s`, then `f ∘ φ` is integrable on `[a, b]`.
 -/
 
 public section
@@ -44,3 +46,13 @@ theorem BoundedVariationOn.norm_sub_inv_smul_integral_le {E : Type*} [NormedAddC
   rw [abs_of_pos hba] at hint
   rw [heq, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.2 hba), inv_mul_le_iff₀ hba]
   exact hint.trans_eq (mul_comm _ _)
+
+/-- If `f` with values in a normed group has bounded variation on `s`, and `φ` is antitone on
+`uIcc a b` and maps it into `s`, then `f ∘ φ` is integrable there for a locally finite measure. -/
+theorem BoundedVariationOn.intervalIntegrable_comp_of_antitoneOn {α E : Type*} [LinearOrder α]
+    [NormedAddCommGroup E] {f : α → E} {φ : ℝ → α} {s : Set α} {a b : ℝ}
+    {μ : MeasureTheory.Measure ℝ} [MeasureTheory.IsLocallyFiniteMeasure μ]
+    (hf : BoundedVariationOn f s) (hφ : AntitoneOn φ (uIcc a b)) (hmap : MapsTo φ (uIcc a b) s) :
+    IntervalIntegrable (f ∘ φ) μ a b :=
+  BoundedVariationOn.intervalIntegrable
+    (ne_top_of_le_ne_top hf (eVariationOn.comp_le_of_antitoneOn f φ hφ hmap)) subset_rfl

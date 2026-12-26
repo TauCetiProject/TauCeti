@@ -89,7 +89,7 @@ variable {k : Type uk} [Field k] {A : Type uA} [Ring A] [Algebra k A] [Module.Fi
 local notation "bP" => gradedIdempotentProjectiveBasisOfPrimitive he
   (fun i ↦ Ideal.isHomogeneous_span_singleton 𝒜
     (SetLike.isHomogeneousElem_coe (Subtype.mk (e i) (he₀ i) : 𝒜 0)))
-  hprim hnoniso
+  hprim hnoniso hneg
 
 /-- The basis `[Sᵢ]` of `G₀^gr(mod A)`. -/
 local notation "bS" => gradedIdempotentHeadBasisOfPrimitive hneg he he₀ hprim hnoniso
@@ -115,7 +115,7 @@ omit [IsSemisimpleRing (𝒜 0)] in
 that it can be rewritten backwards. -/
 private theorem projective_eq_basis (i : I) :
     LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜) (P i) = (bP) i :=
-  (gradedIdempotentProjectiveBasisOfPrimitive_apply _ _ _ _ i).symm
+  (gradedIdempotentProjectiveBasisOfPrimitive_apply _ _ _ _ _ i).symm
 
 /-- **The graded projective/simple multiplicity pairing**
 `K₀^gr(proj A) × G₀^gr(mod A) → ℤ[q,q⁻¹]`. Pairing the class of `A eᵢ` with the class of a finite
@@ -150,7 +150,7 @@ theorem gradedProjectiveSimplePairing_of_left (i : I)
     gradedProjectiveSimplePairing hneg he he₀ hprim hnoniso (LaurentK0.of.{uA} _ (P i)) y =
       (bS).repr y i := by
   classical
-  rw [gradedProjectiveSimplePairing_apply, projective_eq_basis he he₀ hprim hnoniso,
+  rw [gradedProjectiveSimplePairing_apply, projective_eq_basis hneg he he₀ hprim hnoniso,
     Module.Basis.repr_self]
   simp [Finsupp.single_apply]
 
@@ -177,7 +177,7 @@ theorem gradedProjectiveSimplePairing_basis_shiftObj [DecidableEq I] (i j : I) (
               d⟩) =
       if i = j then T d else 0 := by
   rw [laurentK0_of_shiftObj (S j), map_smul, gradedProjectiveSimplePairing_of_right,
-    projective_eq_basis he he₀ hprim hnoniso,
+    projective_eq_basis hneg he he₀ hprim hnoniso,
     Module.Basis.repr_self, Finsupp.single_apply]
   split_ifs <;> simp_all
 
@@ -187,7 +187,7 @@ theorem gradedProjectiveSimplePairing_basis [DecidableEq I] (i j : I) :
     gradedProjectiveSimplePairing hneg he he₀ hprim hnoniso (LaurentK0.of.{uA} _ (P i))
         (LaurentK0.of.{uA} _ (S j)) =
       if i = j then 1 else 0 := by
-  rw [gradedProjectiveSimplePairing_of_right, projective_eq_basis he he₀ hprim hnoniso,
+  rw [gradedProjectiveSimplePairing_of_right, projective_eq_basis hneg he he₀ hprim hnoniso,
     Module.Basis.repr_self, Finsupp.single_apply]
   split_ifs <;> simp_all
 
@@ -310,8 +310,8 @@ theorem laurentEval_one_gradedProjectiveSimplePairing
     fun i ↦ isSimpleModule_gradedPositiveMulQuotient hneg (hprim i) (he₀ i)
   -- Forgetting the grading carries the specialized graded coordinates to the ordinary ones.
   have hx := Module.Basis.repr_map_eq_of_map_basis _ _ _
-    (gradedFiniteProjectiveModulesForgetK0_basis_gradedIdempotentProjectiveBasisOfPrimitive he he₀
-      hprim hnoniso)
+    (gradedFiniteProjectiveModulesForgetK0_basis_gradedIdempotentProjectiveBasisOfPrimitive
+      he he₀ hprim hnoniso hneg)
     (LaurentSpecialization.mk 1 x)
   have hy (i : I) := DFunLike.congr_fun (Module.Basis.repr_map_eq_of_map_basis _ _ _
     (gradedFiniteModulesForgetK0_basis_gradedIdempotentHeadBasisOfPrimitive hneg he he₀ hprim
