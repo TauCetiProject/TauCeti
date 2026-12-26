@@ -7,11 +7,13 @@ module
 
 public import Mathlib.Probability.Independence.Conditional
 import TauCeti.MeasureTheory.Constructions.Polish.FactorsThrough
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.Probability.Independence.Conditional
 
 /-!
 # Conditional independence from conditional distributions constant on fibres
 
+Let `φ` be measurable with `φ ∘ X` having countably separated range.
 Let the conditional distribution of `Y` given `X` at the point `X ω` depend on `ω`, outside a null
 set, only through the value `φ (X ω)` of a function of `X`. Then `Y` is conditionally independent of
 `X` given `φ ∘ X`. The function through which the conditional distribution factors is not assumed to
@@ -20,9 +22,9 @@ theorem.
 
 ## Main statements
 
-* `ProbabilityTheory.condIndepFun_comp_of_condDistrib_eq`: conditional independence of `Y` and `X`
+* `AEMeasurable.condIndepFun_comp_of_condDistrib_eq`: conditional independence of `Y` and `X`
   given `φ ∘ X`, when the conditional distribution of `Y` given `X` is almost surely determined by
-  the value of `φ ∘ X`.
+  the value of `φ ∘ X`. Here `φ` is measurable and `φ ∘ X` has countably separated range.
 
 ## References
 
@@ -38,11 +40,14 @@ namespace ProbabilityTheory
 
 variable {Ω β γ δ : Type*} {mΩ : MeasurableSpace Ω} [StandardBorelSpace Ω] {mβ : MeasurableSpace β}
   [StandardBorelSpace β] [Nonempty β] {mγ : MeasurableSpace γ} {mδ : MeasurableSpace δ}
-  [CountablySeparated δ] {μ : Measure Ω} [IsFiniteMeasure μ] {Y : Ω → β} {X : Ω → γ} {φ : γ → δ}
+  {μ : Measure Ω} [IsFiniteMeasure μ] {Y : Ω → β} {X : Ω → γ} {φ : γ → δ}
+  [CountablySeparated (range (φ ∘ X))]
 
-/-- If the conditional distribution of `Y` given `X` is determined by the value of `φ ∘ X` on a
+/-- Suppose `φ` is measurable and `φ ∘ X` has countably separated range.
+If the conditional distribution of `Y` given `X` is determined by the value of `φ ∘ X` on a
 set `s` of full measure, then `Y` and `X` are conditionally independent given `φ ∘ X`. -/
-theorem condIndepFun_comp_of_condDistrib_eq (hY : AEMeasurable Y μ) (hX : Measurable X)
+theorem _root_.AEMeasurable.condIndepFun_comp_of_condDistrib_eq
+    (hY : AEMeasurable Y μ) (hX : Measurable X)
     (hφ : Measurable φ) {s : Set Ω} (hs : s ∈ ae μ)
     (h : ∀ ω ∈ s, ∀ ω' ∈ s, φ (X ω) = φ (X ω') →
       condDistrib Y X μ (X ω) = condDistrib Y X μ (X ω')) :
@@ -52,9 +57,8 @@ theorem condIndepFun_comp_of_condDistrib_eq (hY : AEMeasurable Y μ) (hX : Measu
   · rw [condDistrib_congr_left hY.ae_eq_mk] at h
     exact (this hY.measurable_mk.aemeasurable h hY.measurable_mk).congr hY.ae_eq_mk.symm .rfl
   refine CondIndepFun.symm ?_
-  have hle : mδ.comap (φ ∘ X) ≤ mγ.comap X := by
-    rw [← comap_comp]
-    exact comap_mono hφ.comap_le
+  have hle : mδ.comap (φ ∘ X) ≤ mγ.comap X :=
+    MeasurableSpace.comap_le_comap_of_eq_comp φ hφ rfl
   refine (condIndepFun_iff_condIndep _ _ _ _ _).2 <|
     TauCeti.Probability.condIndep_of_indicator_condExp_eq hX.comap_le (hφ.comp hX).comap_le
       hYm.comap_le ?_
@@ -71,10 +75,7 @@ theorem condIndepFun_comp_of_condDistrib_eq (hY : AEMeasurable Y μ) (hX : Measu
   have hcond : μ⟦Y ⁻¹' S | mγ.comap X⟧ =ᵐ[μ] k ∘ φ ∘ X := by
     refine (condDistrib_ae_eq_condExp hX hYm hS).symm.trans ?_
     filter_upwards [compl_mem_ae_iff.2 hμt] with ω hω using hgk hω
-  refine hcond.trans ((condExp_condExp_of_le hle hX.comap_le).symm.trans
-    ((condExp_congr_ae hcond).trans ?_)).symm
-  rw [condExp_of_stronglyMeasurable (hφ.comp hX).comap_le
-    (hk.comp (comap_measurable (φ ∘ X))).stronglyMeasurable]
-  exact integrable_condExp.congr hcond
+  exact hcond.trans (TauCeti.MeasureTheory.condExp_ae_eq_of_le_of_condExp_ae_eq hle hX.comap_le
+    (hk.comp (comap_measurable (φ ∘ X))).stronglyMeasurable hcond).symm
 
 end ProbabilityTheory

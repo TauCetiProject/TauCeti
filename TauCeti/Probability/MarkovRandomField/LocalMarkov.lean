@@ -65,7 +65,7 @@ theorem IsMarkovRandomField.condIndepFun (h : IsMarkovRandomField ρ G π)
   -- Restrict the reference measures to sets on which they are σ-finite.
   have hfin : IsFiniteMeasure ((Measure.pi ρ).withDensity fun x ↦ (π x : ℝ≥0∞)) := by rwa [← hP]
   obtain ⟨T, -, hσ, hT, hline⟩ :=
-    Measure.exists_sigmaFinite_withDensity_pi_eq hπ.coe_nnreal_ennreal
+    hπ.coe_nnreal_ennreal.exists_sigmaFinite_withDensity_pi_eq
       (isFiniteMeasure_withDensity_iff.1 hfin)
   let ρ' (j : S) : Measure (E j) := (ρ j).restrict (T j)
   have hπ' : AEMeasurable π (Measure.pi ρ') :=
@@ -81,7 +81,7 @@ theorem IsMarkovRandomField.condIndepFun (h : IsMarkovRandomField ρ G π)
       siteNormalizer ρ' π i x = siteNormalizer ρ π i x := by
     rw [siteNormalizer_def, siteNormalizer_def]
     exact setLIntegral_eq_lintegral_of_ae_restrict_compl_eq_zero hx
-  have key := condIndepFun_comp_of_condDistrib_eq (μ := P) (Y := fun x ↦ x i)
+  have key := AEMeasurable.condIndepFun_comp_of_condDistrib_eq (μ := P) (Y := fun x ↦ x i)
     (X := fun x (j : {j // j ≠ i}) ↦ x j)
     (φ := fun (y : ∀ j : {j // j ≠ i}, E j) (j : {j // G.Adj i j}) ↦ y ⟨j, j.property.ne'⟩)
     (measurable_pi_apply i).aemeasurable (by fun_prop) (by fun_prop) hs

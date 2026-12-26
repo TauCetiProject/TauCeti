@@ -25,7 +25,7 @@ sides the factors are σ-finite.
 * `MeasureTheory.Measure.exists_sigmaFinite_restrict_subset_pi_union`: countably many sets of finite
   product measure are covered by a box with σ-finite sides and the preimages of null sets of the
   factors.
-* `MeasureTheory.Measure.exists_sigmaFinite_withDensity_pi_eq`: a density of finite integral against
+* `AEMeasurable.exists_sigmaFinite_withDensity_pi_eq`: a density of finite integral against
   `Measure.pi μ` gives the same measure against the product of the restrictions of the factors to
   suitable measurable sets with σ-finite restriction, and vanishes almost everywhere off these sets
   along almost every line parallel to an axis.
@@ -44,7 +44,8 @@ variable {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (
 /-- Countably many sets of finite measure for a product of arbitrary measures `μ i` are covered by
 the box of measurable sets `T i` on which `μ i` is σ-finite, together with the preimages of null
 sets `N i` of the factors. -/
-theorem exists_sigmaFinite_restrict_subset_pi_union {D : ℕ → Set (∀ i, α i)}
+theorem exists_sigmaFinite_restrict_subset_pi_union {κ : Type*} [Countable κ]
+    {D : κ → Set (∀ i, α i)}
     (hD : ∀ n, Measure.pi μ (D n) ≠ ∞) :
     ∃ T N : ∀ i, Set (α i), (∀ i, MeasurableSet (T i)) ∧
       (∀ i, SigmaFinite ((μ i).restrict (T i))) ∧ (∀ i, μ i (N i) = 0) ∧
@@ -61,14 +62,14 @@ theorem exists_sigmaFinite_restrict_subset_pi_union {D : ℕ → Set (∀ i, α 
     simpa [hk, piPremeasure] using ne_top_of_tsum_ne_top hsum.ne k
   choose t hsub hfin using hcover
   -- `T i` is the union of the hulls of the sides of finite measure, `N i` of the null sides.
-  let A (i : ι) (p : ℕ × ℕ) : Set (α i) := eval i '' t p.1 p.2
-  let H (i : ι) (p : ℕ × ℕ) : Set (α i) := ⋃ _ : μ i (A i p) ≠ ∞, toMeasurable (μ i) (A i p)
+  let A (i : ι) (p : κ × ℕ) : Set (α i) := eval i '' t p.1 p.2
+  let H (i : ι) (p : κ × ℕ) : Set (α i) := ⋃ _ : μ i (A i p) ≠ ∞, toMeasurable (μ i) (A i p)
   have hH (i p) : MeasurableSet (H i p) := .iUnion fun _ ↦ measurableSet_toMeasurable _ _
   have hμH (i p) : μ i (H i p) < ∞ := by
     by_cases h : μ i (A i p) = ∞
     · simp [H, h]
     · simpa [H, h] using lt_top_iff_ne_top.2 h
-  refine ⟨fun i ↦ ⋃ p, H i p, fun i ↦ ⋃ (p : ℕ × ℕ) (_ : μ i (A i p) = 0), A i p,
+  refine ⟨fun i ↦ ⋃ p, H i p, fun i ↦ ⋃ (p : κ × ℕ) (_ : μ i (A i p) = 0), A i p,
     fun i ↦ .iUnion (hH i), fun i ↦ ?_, fun i ↦ ?_, iUnion_subset fun n x hx ↦ ?_⟩
   · have hfinH (p) : IsFiniteMeasure ((μ i).restrict (H i p)) := ⟨by simpa using hμH i p⟩
     exact sigmaFinite_restrict_iUnion_of_sigmaFinite
@@ -87,13 +88,14 @@ theorem exists_sigmaFinite_restrict_subset_pi_union {D : ℕ → Set (∀ i, α 
 measures `μ i`. There are measurable sets `T i` on which `μ i` is σ-finite such that the measure
 with density `f` does not change when every `μ i` is restricted to `T i`. Moreover, along almost
 every line in direction `i`, the function `f` vanishes almost everywhere off `T i`. -/
-theorem exists_sigmaFinite_withDensity_pi_eq [DecidableEq ι] {f : (∀ i, α i) → ℝ≥0∞}
+theorem _root_.AEMeasurable.exists_sigmaFinite_withDensity_pi_eq [DecidableEq ι]
+    {f : (∀ i, α i) → ℝ≥0∞}
     (hf : AEMeasurable f (Measure.pi μ)) (hfi : ∫⁻ x, f x ∂Measure.pi μ ≠ ∞) :
     ∃ T : ∀ i, Set (α i), (∀ i, MeasurableSet (T i)) ∧ (∀ i, SigmaFinite ((μ i).restrict (T i))) ∧
       (Measure.pi μ).withDensity f = (Measure.pi fun i ↦ (μ i).restrict (T i)).withDensity f ∧
       ∀ i, ∀ᵐ x ∂Measure.pi μ, (f ∘ update x i) =ᵐ[(μ i).restrict (T i)ᶜ] 0 := by
   obtain ⟨T, N, hT, hσ, hN, hsub⟩ := exists_sigmaFinite_restrict_subset_pi_union (μ := μ)
-    (D := fun n ↦ {x | (n + 1 : ℝ≥0∞)⁻¹ ≤ f x}) fun n ↦
+    (D := fun n : ℕ ↦ {x | (n + 1 : ℝ≥0∞)⁻¹ ≤ f x}) fun n ↦
       ((meas_ge_le_lintegral_div hf (by simp) (by simp)).trans_lt
         (ENNReal.div_lt_top hfi (by simp))).ne
   have hzero {x} (hxT : x ∉ univ.pi T) (hxN : ∀ i, x i ∉ N i) : f x = 0 := by
@@ -109,9 +111,7 @@ theorem exists_sigmaFinite_withDensity_pi_eq [DecidableEq ι] {f : (∀ i, α i)
   · rw [← restrict_pi_pi_of_measurableSet μ hT, ← withDensity_indicator (.univ_pi hT)]
     refine withDensity_congr_ae ?_
     filter_upwards [hNae] with x hx
-    by_cases hxT : x ∈ univ.pi T
-    · rw [indicator_of_mem hxT]
-    · rw [indicator_of_notMem hxT, hzero hxT hx]
+    exact (Set.indicator_apply_eq_self.mpr fun hxT ↦ hzero hxT hx).symm
   · filter_upwards [hNae] with x hx
     filter_upwards [ae_restrict_mem (hT i).compl,
       ae_restrict_of_ae (measure_eq_zero_iff_ae_notMem.1 (hN i))] with a haT haN
