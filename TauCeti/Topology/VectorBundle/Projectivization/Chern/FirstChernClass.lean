@@ -42,8 +42,6 @@ classes of `f^* E`, hence of `E`, agree.
 
 ## Main results
 
-* `TauCeti.firstChernClass_hermitianSum`: `c₁(det (E₁ ⊕ E₂)) = c₁(det E₁) + c₁(det E₂)` for the
-  orthogonal direct sum.
 * `TauCeti.chernClass_one_eq_uliftIntegralCohomologyEquiv_firstChernClass`: the first Chern class
   of the projective relation is the first Chern class of the determinant line, in every rank.
 
@@ -73,34 +71,6 @@ attribute [local instance 1100] ModuleCat.instLinear
 /-- The even integral cohomology `i ↦ H²ⁱ(X; ℤ)`, graded by `i`. -/
 local macro "evenH(" X:term ")" : term => `(fun i : ℕ ↦
   (TopCat.singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) $X (2 * i) : Type))
-
-/-! ### Additivity on orthogonal direct sums -/
-
-section HermitianSum
-
-variable {B : Type} [TopologicalSpace B]
-  {F₁ : Type} [NormedAddCommGroup F₁] [NormedSpace ℂ F₁] [FiniteDimensional ℂ F₁]
-  {E₁ : B → Type} [∀ x, NormedAddCommGroup (E₁ x)] [∀ x, InnerProductSpace ℂ (E₁ x)]
-  [TopologicalSpace (TotalSpace F₁ E₁)] [FiberBundle F₁ E₁] [VectorBundle ℂ F₁ E₁]
-  {F₂ : Type} [NormedAddCommGroup F₂] [NormedSpace ℂ F₂] [FiniteDimensional ℂ F₂]
-  {E₂ : B → Type} [∀ x, NormedAddCommGroup (E₂ x)] [∀ x, InnerProductSpace ℂ (E₂ x)]
-  [TopologicalSpace (TotalSpace F₂ E₂)] [FiberBundle F₂ E₂] [VectorBundle ℂ F₂ E₂]
-
-/-- **The first Chern class of an orthogonal direct sum.** For complex vector bundles `E₁` and `E₂`
-with fibre inner products over any topological space, the first Chern class of the determinant line
-of their orthogonal direct sum is `c₁(E₁ ⊕ E₂) = c₁(E₁) + c₁(E₂)`. -/
-theorem firstChernClass_hermitianSum :
-    firstChernClass (F₁ × F₂) (HermitianSum ℂ E₁ E₂) =
-      firstChernClass F₁ E₁ + firstChernClass F₂ E₂ := by
-  -- `HermitianSum ℂ E₁ E₂` is a copy of `E₁ ×ᵇ E₂`, with the same fibre and total-space topologies.
-  let φ (x : B) : HermitianSum ℂ E₁ E₂ x ≃L[ℂ] (E₁ ×ᵇ E₂) x :=
-    { HermitianSum.toProd x with
-      continuous_toFun := continuous_id
-      continuous_invFun := continuous_id }
-  rw [← firstChernClass_prod_eq_add]
-  exact firstChernClass_eq_of_fiberwise (φ := φ) continuous_id
-
-end HermitianSum
 
 /-! ### The two first Chern classes agree -/
 

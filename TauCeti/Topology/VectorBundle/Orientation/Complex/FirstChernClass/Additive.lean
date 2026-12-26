@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass.Tensor
+public import TauCeti.Topology.VectorBundle.Riemannian.DirectSum
 import TauCeti.Topology.FiberBundle.Prod
 import TauCeti.Topology.VectorBundle.Determinant.Prod
 import TauCeti.Topology.VectorBundle.MayerVietoris.DirectedUnion
@@ -66,6 +67,8 @@ line `D ≃ g^* E ⊗ U`, `c₁(D) = g^* c₁(E) + c₁(U)`
   bundles over any base.
 * `TauCeti.firstChernClass_prod_eq_add`: `c₁(E₁ ⊕ E₂) = c₁(E₁) + c₁(E₂)` for complex vector
   bundles over any base.
+* `TauCeti.firstChernClass_hermitianSum`: the same for the orthogonal direct sum
+  `TauCeti.HermitianSum` of complex vector bundles with fibre inner products.
 * `TauCeti.firstChernClass_eq_singularCohomologyMap_add`: `c₁(D) = g^* c₁(E) + c₁(U)` for a line
   `D ≃ g^* E ⊗ U` twisted by the pullback of a line `E` along a continuous map `g`.
 
@@ -188,6 +191,31 @@ theorem firstChernClass_prod_eq_add :
     ← firstChernClass_eq_of_fiberwise (DetBundle.continuous_prodEquiv (K := ℂ) (F₁ := F₁)
       (E₁ := E₁) (F₂ := F₂) (E₂ := E₂))]
   exact firstChernClass_tensorProduct_eq_add (finrank_self ℂ) (finrank_self ℂ)
+
+section HermitianSum
+
+variable {F₁ : Type} [NormedAddCommGroup F₁] [NormedSpace ℂ F₁] [FiniteDimensional ℂ F₁]
+  {E₁ : B → Type} [∀ x, NormedAddCommGroup (E₁ x)] [∀ x, InnerProductSpace ℂ (E₁ x)]
+  [TopologicalSpace (TotalSpace F₁ E₁)] [FiberBundle F₁ E₁] [VectorBundle ℂ F₁ E₁]
+  {F₂ : Type} [NormedAddCommGroup F₂] [NormedSpace ℂ F₂] [FiniteDimensional ℂ F₂]
+  {E₂ : B → Type} [∀ x, NormedAddCommGroup (E₂ x)] [∀ x, InnerProductSpace ℂ (E₂ x)]
+  [TopologicalSpace (TotalSpace F₂ E₂)] [FiberBundle F₂ E₂] [VectorBundle ℂ F₂ E₂]
+
+/-- **The first Chern class of an orthogonal direct sum.** For complex vector bundles `E₁` and `E₂`
+with fibre inner products over any topological space, the first Chern class of the determinant line
+of their orthogonal direct sum is `c₁(E₁ ⊕ E₂) = c₁(E₁) + c₁(E₂)`. -/
+theorem firstChernClass_hermitianSum :
+    firstChernClass (F₁ × F₂) (HermitianSum ℂ E₁ E₂) =
+      firstChernClass F₁ E₁ + firstChernClass F₂ E₂ := by
+  -- `HermitianSum ℂ E₁ E₂` is a copy of `E₁ ×ᵇ E₂`, with the same fibre and total-space topologies.
+  let φ (x : B) : HermitianSum ℂ E₁ E₂ x ≃L[ℂ] (E₁ ×ᵇ E₂) x :=
+    { HermitianSum.toProd x with
+      continuous_toFun := continuous_id
+      continuous_invFun := continuous_id }
+  rw [← firstChernClass_prod_eq_add]
+  exact firstChernClass_eq_of_fiberwise (φ := φ) continuous_id
+
+end HermitianSum
 
 section Twist
 
