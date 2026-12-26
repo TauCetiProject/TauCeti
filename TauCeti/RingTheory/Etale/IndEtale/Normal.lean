@@ -7,8 +7,8 @@ module
 
 public import TauCeti.RingTheory.Etale.IndEtale
 public import TauCeti.RingTheory.Etale.Normal
-import Mathlib.RingTheory.Polynomial.UniversalFactorizationRing
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
+import TauCeti.RingTheory.Polynomial.Resultant.FreeMonic
 import TauCeti.RingTheory.Polynomial.ScaleRoots
 
 /-!
@@ -129,17 +129,8 @@ private theorem exists_etale_eval_scaleRoots_eq_zero [IndEtale R A] {p : A[X]} (
   let x : Fin n ⊕ Fin 2 → A := Sum.elim (fun i ↦ p.coeff i) ![a, b]
   have hx : MvPolynomial.aeval x P = 0 := by
     -- `Q` specializes to `p`, which is the universal property of the free monic polynomial.
-    have hpQ : Q.map (MvPolynomial.aeval x).toRingHom = p := by
-      rw [Polynomial.map_map, AlgHom.toRingHom_eq_coe, AlgHom.toRingHom_eq_coe,
-        ← AlgHom.comp_toRingHom, MvPolynomial.aeval_comp_rename]
-      -- Compare coefficients: below degree `n` they are the variables, sent to `p.coeff k`; at
-      -- `n` it is `1`, and above `n` it is `0`.
-      ext k
-      rw [coeff_map, coeff_freeMonic]
-      split_ifs with hk hk'
-      · simp [x]
-      · simp [hk', n, hp.coeff_natDegree]
-      · simp [coeff_eq_zero_of_natDegree_lt (lt_of_le_of_ne (not_lt.mp hk) (Ne.symm hk'))]
+    have hpQ : Q.map (MvPolynomial.aeval x).toRingHom = p :=
+      map_aeval_sumElim_map_rename_freeMonic hp rfl _
     have h := hP (MvPolynomial.aeval x).toRingHom
     rw [hpQ] at h
     simpa [x, hab] using h
