@@ -10,7 +10,6 @@ public import Mathlib.FieldTheory.Perfect
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 import Mathlib.GroupTheory.QuotientGroup.Basic
-import Mathlib.Tactic.Group
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Group.PowMonoidHom
 import TauCeti.FieldTheory.Perfect
@@ -132,15 +131,16 @@ theorem perfectField_residueField_of_finite_quotient_range_powMonoidHom
   TauCeti.perfectField_of_finite_quotient_range_powMonoidHom p
     (A.finite_quotient_range_powMonoidHom_residueField p hfin)
 
-/-- If `Kˣ` has finitely many classes modulo `p`-th powers for a prime `p` equal to the residue
-characteristic, then the values strictly between some `θ < 1` and `1` are `p`-th powers. Choose a
-principal unit in each class meeting the principal units, and let `θ` bound `|p|` and their
+/-- If `Kˣ` has finitely many classes modulo `p`-th powers for the residue characteristic `p`
+(which is then prime), then the values strictly between some `θ < 1` and `1` are `p`-th powers.
+Choose a principal unit in each class meeting the principal units, and let `θ` bound `|p|` and their
 distances to `1`. A value `|z|` above `θ` then has `1 + z = a y ^ p` for a chosen `a`, so
 `|y ^ p - 1| = |z|`, while `y ^ p - 1` is closer than that to `(y - 1) ^ p`. -/
 private theorem exists_lt_one_forall_exists_valuation_eq_pow [CharP (ResidueField A) p]
-    (hp : p.Prime) (hfin : Finite (Kˣ ⧸ (powMonoidHom p : Kˣ →* Kˣ).range)) :
+    (hfin : Finite (Kˣ ⧸ (powMonoidHom p : Kˣ →* Kˣ).range)) :
     ∃ θ < 1, ∀ z : K, θ < A.valuation z → A.valuation z < 1 →
       ∃ w : K, A.valuation z = A.valuation w ^ p := by
+  have hp := A.prime_of_finite_quotient_range_powMonoidHom hfin
   have : Fact p.Prime := ⟨hp⟩
   classical
   let g : Kˣ ⧸ (powMonoidHom p : Kˣ →* Kˣ).range → A.ValueGroup := fun q ↦
@@ -184,10 +184,17 @@ private theorem exists_lt_one_forall_exists_valuation_eq_pow [CharP (ResidueFiel
 /-- In an archimedean value group, if `|e| < 1` is a `p`-th power and so is every value in
 `(|e|, 1)`, then every value is a `p`-th power: it is `|e| ^ k` times a value in `(|e|, 1]`. -/
 private theorem forall_exists_valuation_eq_pow_of_lt [MulArchimedean A.ValueGroupˣ]
-    {e : K} (he0 : e ≠ 0) (he1 : A.valuation e < 1)
+    {e : K} (he1 : A.valuation e < 1)
     (h : ∀ z : K, A.valuation e ≤ A.valuation z → A.valuation z < 1 →
       ∃ w : K, A.valuation z = A.valuation w ^ p) (x : K) :
     ∃ y : K, A.valuation x = A.valuation y ^ p := by
+  -- For `e = 0` every value below `1` is a `p`-th power, hence so is every value.
+  rcases eq_or_ne e 0 with rfl | he0
+  · rcases lt_trichotomy (A.valuation x) 1 with hx | hx | hx
+    · exact h x (by simp) hx
+    · exact ⟨1, by simp [hx]⟩
+    · obtain ⟨w, hw⟩ := h x⁻¹ (by simp) (by rw [map_inv₀]; exact inv_lt_one_of_one_lt₀ hx)
+      exact ⟨w⁻¹, by rw [map_inv₀, inv_pow, ← hw, map_inv₀, inv_inv]⟩
   obtain ⟨we, hwe⟩ := h e le_rfl he1
   -- `p ≠ 0`, as `|e| < 1` is not a `0`-th power.
   have hp : p ≠ 0 := by
@@ -198,14 +205,8 @@ private theorem forall_exists_valuation_eq_pow_of_lt [MulArchimedean A.ValueGrou
   set ε := Units.mk0 (A.valuation e) (A.valuation.ne_zero_iff.2 he0)
   set γ := Units.mk0 (A.valuation x) (A.valuation.ne_zero_iff.2 hx)
   have hε : 1 < ε⁻¹ := one_lt_inv.2 (Units.val_lt_val.1 (by simpa [ε] using he1))
-  obtain ⟨k, hk1, hk2⟩ := (existsUnique_zpow_near_of_one_lt hε γ⁻¹).exists
-  have hr1 : γ * ε⁻¹ ^ k ≤ 1 := by
-    calc γ * ε⁻¹ ^ k ≤ γ * γ⁻¹ := by gcongr
-      _ = 1 := mul_inv_cancel γ
-  have hr2 : ε < γ * ε⁻¹ ^ k := by
-    calc ε = γ * γ⁻¹ * ε := by group
-      _ < γ * ε⁻¹ ^ (k + 1) * ε := by gcongr
-      _ = γ * ε⁻¹ ^ k := by group
+  obtain ⟨k, ⟨hr2, hr1⟩, -⟩ := existsUnique_add_zpow_mem_Ioc hε γ ε
+  rw [mul_inv_cancel] at hr1
   set r := x * e ^ (-k)
   have hr : A.valuation r = ((γ * ε⁻¹ ^ k : A.ValueGroupˣ) : A.ValueGroup) := by
     simp [r, γ, ε, map_zpow₀, zpow_neg]
@@ -227,9 +228,8 @@ discrete, or every value of `A` is a `p`-th power. -/
 theorem isPrincipal_maximalIdeal_or_forall_exists_valuation_eq_pow [CharP (ResidueField A) p]
     [MulArchimedean A.ValueGroupˣ] (hfin : Finite (Kˣ ⧸ (powMonoidHom p : Kˣ →* Kˣ).range)) :
     (maximalIdeal A).IsPrincipal ∨ ∀ x : K, ∃ y : K, A.valuation x = A.valuation y ^ p := by
-  have hp := A.prime_of_finite_quotient_range_powMonoidHom hfin
   refine or_iff_not_imp_left.2 fun hprin ↦ ?_
-  obtain ⟨θ, hθ, key⟩ := A.exists_lt_one_forall_exists_valuation_eq_pow hp hfin
+  obtain ⟨θ, hθ, key⟩ := A.exists_lt_one_forall_exists_valuation_eq_pow hfin
   -- As the maximal ideal is not principal, some value `|e|` lies strictly between `θ` and `1`.
   obtain ⟨t, ht⟩ := A.valuation_surjective θ
   have ht1 : A.valuation t < 1 := ht ▸ hθ
@@ -237,10 +237,7 @@ theorem isPrincipal_maximalIdeal_or_forall_exists_valuation_eq_pow [CharP (Resid
     by_contra! H
     exact hprin ⟨⟨⟨t, (A.valuation_le_one_iff t).1 ht1.le⟩,
       (span_eq_maximalIdeal_of_valuation_le ht1 fun y hy ↦ ht ▸ H y hy).symm⟩⟩
-  have he0 : e ≠ 0 := by
-    rintro rfl
-    simp at hte
-  exact A.forall_exists_valuation_eq_pow_of_lt he0 he1 fun z hz hz1 ↦
+  exact A.forall_exists_valuation_eq_pow_of_lt he1 fun z hz hz1 ↦
     key z (hte.trans_le hz) hz1
 
 /-- If `π ≠ 0` generates the maximal ideal and the residue characteristic is a prime `p`, then a
