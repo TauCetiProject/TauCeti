@@ -53,8 +53,8 @@ than `x`. Being a name code for a forcing notion coded in `M` is such a predicat
   its elements.
 * `ZFSet.IsTransitive.definable_eq_toZFSet_rank`: the graph of the rank is definable over it.
 * `ZFSet.IsTransitive.toZFSet_mem_iff`, `ZFSet.IsTransitive.mem_iff_mem_toZFSet_rank`,
-  `ZFSet.IsTransitive.sep_isOrdinal_eq`: its ordinals are exactly the ordinals smaller than its
-  rank.
+  `ZFSet.IsTransitive.mem_iff_rank_lt`, `ZFSet.IsTransitive.sep_isOrdinal_eq`: its ordinals are
+  exactly the ordinals smaller than its rank.
 * `ZFSet.IsTransitive.toZFSet_omega0_mem`: it contains `ω`.
 * `ZFSet.IsTransitive.inter_vonNeumann_rank_mem`,
   `ZFSet.IsTransitive.definable_eq_inter_vonNeumann_rank`,
@@ -166,6 +166,12 @@ ordinal. -/
 theorem IsTransitive.mem_iff_mem_toZFSet_rank {x : ZFSet.{u}} (hx : x.IsOrdinal) :
     x ∈ M ↔ x ∈ (rank M).toZFSet := by
   rw [← hx.toZFSet_rank_eq, hM.toZFSet_mem_iff, Ordinal.toZFSet_mem_toZFSet_iff]
+
+/-- **The ordinals of a transitive model of ZF.** A von Neumann ordinal `x` belongs to a
+transitive model `M` of ZF exactly when its rank is smaller than the rank of `M`. -/
+theorem IsTransitive.mem_iff_rank_lt {x : ZFSet.{u}} (hx : x.IsOrdinal) :
+    x ∈ M ↔ rank x < rank M := by
+  rw [← hx.toZFSet_rank_eq, hM.toZFSet_mem_iff, Ordinal.rank_toZFSet]
 
 /-- **The ordinals of a transitive model of ZF form an ordinal.** The von Neumann ordinals that
 belong to a transitive model `M` of ZF are exactly the elements of the rank of `M`, as a von
