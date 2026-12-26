@@ -27,14 +27,16 @@ configuration is a compatible configuration whose images cover every point
 of the point configurations. Without points this is the count of index-zero classes
 (`TauCeti.pointConfigurationCount_of_isEmpty`). The finiteness, area-cutoff and conditional
 comparison statements carry over, and the count does not depend on how the points are labelled
-(`TauCeti.pointConfigurationCount_map_equiv`). With at least one point, the count in class zero
-vanishes (`TauCeti.pointConfigurationCount_zero`), and with infinitely many points the count
-vanishes in every class (`TauCeti.pointConfigurationCount_eq_zero_of_infinite`). With finitely
-many points and finitely many configurations, inclusion–exclusion over the sets of points writes
-the count through the points as an alternating sum of counts without points, over the candidates
-avoiding each set of points (`TauCeti.pointConfigurationCount_eq_sum_neg_one_pow`). As for the
-count without points, the count vanishes in a class `A` that is not good, `A · S < -1` for an
-exceptional sphere `S` counted only with multiplicity one
+(`TauCeti.pointConfigurationCount_map_equiv`). If compatible candidates carry disjoint sets of
+points, the components of a point configuration partition the points
+(`TauCeti.sum_card_eq_card_of_mem_pointConfigurations`). With at least one point, the count in
+class zero vanishes (`TauCeti.pointConfigurationCount_zero`), and with infinitely many points the
+count vanishes in every class (`TauCeti.pointConfigurationCount_eq_zero_of_infinite`). With
+finitely many points and finitely many configurations, inclusion–exclusion over the sets of points
+writes the count through the points as an alternating sum of counts without points, over the
+candidates avoiding each set of points (`TauCeti.pointConfigurationCount_eq_sum_neg_one_pow`). As
+for the count without points, the count vanishes in a class `A` that is not good, `A · S < -1` for
+an exceptional sphere `S` counted only with multiplicity one
 (`TauCeti.pointConfigurationCount_eq_zero_of_apply_lt_neg_one`).
 
 The geometry of curves through generic points supplies three numerical facts about the classes
@@ -133,6 +135,19 @@ theorem pointConfigurations_eq_empty_of_infinite [Infinite P] :
   obtain ⟨p, hp⟩ := Infinite.exists_notMem_finset (l.support.biUnion pts)
   obtain ⟨c, hc, hpc⟩ := hl.2 p
   exact hp (Finset.mem_biUnion.2 ⟨c, hc, hpc⟩)
+
+/-- **The components of a point configuration partition the points** if compatible candidates
+carry disjoint sets of points: the numbers of points on the components add up to the number of
+points. -/
+theorem sum_card_eq_card_of_mem_pointConfigurations [Fintype P]
+    (hdisj : ∀ c ∈ s, ∀ d ∈ s, r c d → Disjoint (pts c) (pts d))
+    (hl : l ∈ pointConfigurations r cls pts s A) :
+    ∑ c ∈ l.support, (pts c).card = Fintype.card P := by
+  classical
+  have hl' := mem_compatibleConfigurations.1 hl.1
+  rw [← Finset.card_biUnion fun c hc d hd hcd ↦
+      hdisj c (hl'.1 hc) d (hl'.1 hd) (hl'.2.1 hc hd hcd),
+    Finset.eq_univ_of_forall fun p ↦ Finset.mem_biUnion.2 (hl.2 p), Finset.card_univ]
 
 /-- The components of a point configuration are candidates. -/
 private theorem mem_of_mem_pointConfigurations (hl : l ∈ pointConfigurations r cls pts s A)

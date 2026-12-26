@@ -36,12 +36,17 @@ Interval integrals of elementary functions in closed form or as series, continui
 ## Main declarations
 
 * `TauCeti.integral_div_pow`: `∫ s in 0..c, (s / c)^m = c / (m + 1)` for every real `c`.
+* `TauCeti.integral_rpow_sub_one_mul_pow`: the moments of `t ^ (a - 1)` from zero to any endpoint,
+  for `0 < a + n`.
 * `TauCeti.integral_Ioo_rpow_smul`: integrate `t ^ a • v` from zero to a nonnegative radius
   in a complete real normed space, for `-1 < a`.
 * `TauCeti.integral_mul_sub_add`: the affine function `x ↦ K (x - a) + D` integrates to
   `K (b - a)² / 2 + D (b - a)` over `[a, b]`.
 * `TauCeti.integral_sub_left_endpoint`, `TauCeti.integral_sub_mul_sub`: `x - a` and
   `(x - a) (b - x)` integrate to `(b - a)² / 2` and `(b - a)³ / 6` over `[a, b]`.
+* `TauCeti.integral_mul_sub_mul_sub_add_interpolant`: the quadratic `K (r - t) (t + h - r) / 2`
+  plus the linear interpolant between `p` at `t` and `q` at `t + h` integrates to
+  `K h³ / 12 + (p + q) h / 2` over `[t, t + h]`.
 
 * `TauCeti.intervalIntegrable_sub_const_rpow`: the weight `(x - c)^r` is interval integrable on
   every interval, for `r > -1`;
@@ -74,6 +79,9 @@ Interval integrals of elementary functions in closed form or as series, continui
   `Jₙ = ∫ x in -1..1, xⁿ √(1 - x²)` satisfy `(n + 4) Jₙ₊₂ = (n + 1) Jₙ`.
 * `TauCeti.integral_exp_mul`: `∫ x in a..b, exp (c x) = (exp (c b) - exp (c a)) / c` for
   `c ≠ 0`, the real counterpart of Mathlib's `integral_exp_mul_complex`.
+* `TauCeti.integral_smul_exp_mul_smul`:
+  `∫ ρ in t..s, a • exp (a * (ρ - t)) • v = (exp (a * (s - t)) - 1) • v` in a complete real
+  normed space, for every real `a`, including `a = 0`.
 * `TauCeti.integral_exp_mul_pos`, `TauCeti.integral_exp_mul_le`: the exponential integral
   `E_λ(T) = ∫₀ᵀ e^{λr} dr` is positive for `T > 0` and at most `T e^{|λ|T}`;
   `TauCeti.hasDerivAt_integral_exp_mul_sub`: `z ↦ E_λ(z - t)` has derivative `1` at `t`.
@@ -104,6 +112,8 @@ Interval integrals of elementary functions in closed form or as series, continui
   orthogonality of the characters of the torus.
 * `TauCeti.norm_integral_cexp_le`, `TauCeti.norm_integral_cexp_le_of_ne_zero`: the integral
   `∫ t in a..b, exp (t u i)` has modulus at most `|b - a|`, and at most `2 / |u|` for `u ≠ 0`.
+* `TauCeti.norm_average_integral_cexp_le_one`: the averages `T⁻¹ ∫ t in 0..T, exp (t u i)` have
+  modulus at most `1`.
 * `TauCeti.tendsto_average_integral_cexp`: the averages `T⁻¹ ∫ t in 0..T, exp (t u i)` tend to
   `1` at `u = 0` and to `0` elsewhere as `T → ∞`.
 * `TauCeti.integral_cos_pow_mul_cexp`: `∫ θ in -π..π, cosᵏ θ exp (n θ i)` in closed form, via the
@@ -136,6 +146,22 @@ public section
 open scoped Nat
 
 namespace TauCeti
+
+open MeasureTheory Set in
+/-- The moments `∫₀ˣ t ^ (a - 1) tⁿ dt = x ^ a xⁿ / (a + n)` for `0 < a + n`, where the
+integral converges. -/
+theorem integral_rpow_sub_one_mul_pow {a x : ℝ} (n : ℕ) (ha : 0 < a + n) :
+    ∫ t in (0 : ℝ)..x, t ^ (a - 1) * t ^ n = x ^ a * x ^ n / (a + n) := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · rcases eq_or_ne n 0 with rfl | hn
+    · simp [Real.zero_rpow (by simpa using ha.ne')]
+    · simp [zero_pow hn]
+  have hae : ∀ᵐ t : ℝ, t ∈ uIoc 0 x → t ^ (a - 1) * t ^ n = t ^ (a - 1 + n) := by
+    filter_upwards [Measure.ae_ne volume (0 : ℝ)] with t ht _
+    exact (Real.rpow_add_natCast ht _ _).symm
+  have he : a - 1 + n + 1 = a + n := by ring
+  rw [intervalIntegral.integral_congr_ae hae, integral_rpow (.inl (by linarith)), he,
+    Real.zero_rpow ha.ne', sub_zero, Real.rpow_add_natCast hx]
 
 open MeasureTheory Set in
 /-- Integrating a real power times a fixed vector from zero to a nonnegative radius gives
@@ -206,6 +232,26 @@ theorem integral_sub_mul_sub (a b : ℝ) : ∫ x in a..b, (x - a) * (b - x) = (b
     intervalIntegral.integral_const_mul, integral_sub_left_endpoint,
     intervalIntegral.integral_comp_sub_right (fun x ↦ x ^ 2), sub_self, integral_pow]
   ring
+
+/-- The quadratic `K (r - t) (t + h - r) / 2`, vanishing at both endpoints, plus the linear
+interpolant between the value `p` at `t` and the value `q` at `t + h` integrates to
+`K h³ / 12 + (p + q) h / 2` over `[t, t + h]`, for every real `h`. -/
+theorem integral_mul_sub_mul_sub_add_interpolant (K p q t h : ℝ) :
+    ∫ r in t..t + h, (K * (r - t) * (t + h - r) / 2 + (1 - (r - t) / h) * p + (r - t) / h * q) =
+      K * h ^ 3 / 12 + (p + q) * h / 2 := by
+  have hpoly : ∀ r, K * (r - t) * (t + h - r) / 2 + (1 - (r - t) / h) * p + (r - t) / h * q =
+      K / 2 * ((r - t) * (t + h - r)) + ((q - p) / h * (r - t) + p) := fun r ↦ by ring
+  simp_rw [hpoly]
+  rw [intervalIntegral.integral_add
+      ((by fun_prop : Continuous fun r : ℝ ↦
+        K / 2 * ((r - t) * (t + h - r))).intervalIntegrable _ _)
+      ((by fun_prop : Continuous fun r : ℝ ↦ (q - p) / h * (r - t) + p).intervalIntegrable _ _),
+    intervalIntegral.integral_const_mul, integral_sub_mul_sub, integral_mul_sub_add,
+    add_sub_cancel_left]
+  rcases eq_or_ne h 0 with rfl | hh
+  · simp
+  · field_simp
+    ring
 
 /-- The weight `(b - x)^r`, singular at `x = b`, is interval integrable between `a` and `b` for
 `r > -1`. -/
@@ -511,6 +557,22 @@ theorem integral_exp_mul {a b c : ℝ} (hc : c ≠ 0) :
   rw [intervalIntegral.integral_comp_mul_left (f := Real.exp) hc, integral_exp, smul_eq_mul,
     inv_mul_eq_div]
 
+/-- The integral of `ρ ↦ a e^(a (ρ - t)) v` from `t` to `s` is `(e^(a (s - t)) - 1) v`: the
+velocity of the exponential curve `ρ ↦ e^(a (ρ - t)) v` integrates to its increment. Unlike
+`integral_exp_mul`, this holds for every real `a`, including `a = 0`. -/
+theorem integral_smul_exp_mul_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] (a t s : ℝ) (v : E) :
+    ∫ ρ in t..s, a • Real.exp (a * (ρ - t)) • v = (Real.exp (a * (s - t)) - 1) • v := by
+  have hderiv (ρ : ℝ) : HasDerivAt (fun ρ ↦ Real.exp (a * (ρ - t)) • v)
+      (a • Real.exp (a * (ρ - t)) • v) ρ := by
+    have := ((((hasDerivAt_id ρ).sub_const t).const_mul a).exp).smul_const v
+    simp only [id_eq, mul_one] at this
+    convert this using 1
+    rw [smul_smul, mul_comm]
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun ρ _ ↦ hderiv ρ)
+    (Continuous.intervalIntegrable (by fun_prop) _ _)]
+  simp [sub_smul]
+
 open Set in
 /-- The exponential kernel `u ↦ exp (-k |s - u|)` integrates to
 `(2 - exp (-k s) - exp (-k (t - s))) / k` over `[0, t]`, for `k ≠ 0` and `0 ≤ s ≤ t`. -/
@@ -791,6 +853,12 @@ theorem norm_integral_cexp_le (u a b : ℝ) :
     (f := fun t ↦ Complex.exp (↑(t * u) * Complex.I))
     fun t _ ↦ (Complex.norm_exp_ofReal_mul_I _).le
   rwa [one_mul] at h
+
+/-- The averages `T⁻¹ ∫ t in 0..T, exp (t u i)` have modulus at most `1`. -/
+theorem norm_average_integral_cexp_le_one (u T : ℝ) :
+    ‖(T : ℂ)⁻¹ * ∫ t in (0 : ℝ)..T, Complex.exp (↑(t * u) * Complex.I)‖ ≤ 1 := by
+  rw [norm_mul, norm_inv, Complex.norm_real, Real.norm_eq_abs]
+  exact inv_mul_le_one_of_le₀ (by simpa using norm_integral_cexp_le u 0 T) (abs_nonneg T)
 
 /-- For `u ≠ 0` the interval integral `∫ t in a..b, exp (t u i)` has modulus at most `2 / |u|`,
 uniformly in `a` and `b`. -/

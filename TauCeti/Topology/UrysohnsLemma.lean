@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.RCLike.ContinuousMap
+public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import Mathlib.Topology.Separation.CompletelyRegular
 public import Mathlib.Topology.UrysohnsLemma
 public import Mathlib.Analysis.Normed.Module.Basic
@@ -21,7 +22,10 @@ on `K` and to `0` off an open `W ⊇ K` with `closure W ⊆ Ω`.
 In a locally compact regular space, a continuous map `ψ` into a real normed space tending to `0`
 at infinity is uniformly approximated by continuous compactly supported maps `χ • ψ` of no larger
 norm (`Continuous.exists_hasCompactSupport_norm_sub_le`), where `0 ≤ χ ≤ 1` is a compactly
-supported Urysohn cutoff equal to `1` on a compact set outside which `‖ψ‖ < ε`.
+supported Urysohn cutoff equal to `1` on a compact set outside which `‖ψ‖ < ε`. In the same way a
+nonnegative continuous real function agrees on each compact set `K` with a compactly supported
+continuous function lying between `0` and itself
+(`ContinuousMap.exists_compactlySupported_eqOn_nonneg_le`).
 
 Along a compact exhaustion `K` of an `R1Space`, Urysohn cutoffs `ψ n` equal to `1` on `K n` and
 with topological support in the interior of `K (n + 1)` increase with `n`
@@ -38,6 +42,7 @@ with `K ⊆ s ⊆ U` by at most the indicator of `U \ K`
 public section
 
 open Set Filter Topology
+open scoped CompactlySupported
 
 /-- A map continuous on an open set `Ω` of a normal space agrees on each closed subset `K ⊆ Ω` with
 a map continuous everywhere, namely its product with a Urysohn cutoff equal to `1` on `K` and to `0`
@@ -79,6 +84,20 @@ theorem Continuous.exists_hasCompactSupport_norm_sub_le {X E : Type*} [Topologic
         Real.norm_of_nonneg (sub_nonneg.2 (hχI x).2)]
       refine (mul_le_of_le_one_left (norm_nonneg _) (by linarith [(hχI x).1])).trans ?_
       exact (mem_ball_zero_iff.1 (hK hx)).le
+
+/-- In a locally compact regular space, a nonnegative continuous real function `f` agrees on a
+compact set `K` with a compactly supported continuous function lying between `0` and `f`: the
+product of `f` with a compactly supported Urysohn cutoff `0 ≤ φ ≤ 1` equal to `1` on `K`. -/
+theorem ContinuousMap.exists_compactlySupported_eqOn_nonneg_le {X : Type*} [TopologicalSpace X]
+    [RegularSpace X] [LocallyCompactSpace X] (f : C(X, ℝ)) (hf : 0 ≤ f) {K : Set X}
+    (hK : IsCompact K) :
+    ∃ ψ : C_c(X, ℝ), EqOn ψ f K ∧ (∀ x, 0 ≤ ψ x) ∧ ∀ x, ψ x ≤ f x := by
+  obtain ⟨φ, hφK, -, hφc, hφ01⟩ :=
+    exists_continuous_one_zero_of_isCompact hK isClosed_empty (disjoint_empty K)
+  refine ⟨⟨f * φ, hφc.mul_left⟩, fun x hx ↦ ?_, fun x ↦ ?_, fun x ↦ ?_⟩
+  · simp [hφK hx]
+  · simpa using mul_nonneg (ContinuousMap.le_def.1 hf x) (hφ01 x).1
+  · simpa using mul_le_of_le_one_right (ContinuousMap.le_def.1 hf x) (hφ01 x).2
 
 /-- Increasing Urysohn cutoffs along a compact exhaustion `K` of an `R1Space`: a
 monotone sequence of compactly supported continuous functions `ψ n` with values in `[0, 1]` such

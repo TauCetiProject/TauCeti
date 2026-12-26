@@ -63,6 +63,9 @@ presentation, so the geometric results about `TauCeti.FiniteSlopeData.slopeMulti
   finite slope of `f.newtonPolygon v` is rational.
 * `Polynomial.exists_isFiniteFace_newtonPolygon`: a nonempty Newton polygon has a finite face
   of every real slope.
+* `Polynomial.exists_isFiniteFace_newtonPolygon_isLeast_isGreatest`: a supporting line of the
+  coefficient heights that meets at least one of them gives a finite face of the same slope, whose
+  endpoints are the least and the greatest contact index.
 * `Polynomial.count_newtonSlopes_of_isFiniteFace`: the multiplicity of a slope `σ` is the
   width of the face of slope `σ`.
 * `Polynomial.left_eq_natTrailingDegree_add_card_filter_newtonSlopes_lt` and
@@ -84,6 +87,10 @@ presentation, so the geometric results about `TauCeti.FiniteSlopeData.slopeMulti
   coefficients have finite valuation, every finite slope equals `m` exactly when the leading
   point lies on the line of slope `m` through the trailing point and no coefficient point lies
   below that line.
+* `Polynomial.le_of_mem_newtonSlopes`: if the line of slope `σ` through the trailing point lies
+  on or below every coefficient point, every finite slope is at least `σ`.
+* `Polynomial.nonneg_of_mem_newtonSlopes`: if no coefficient has smaller valuation than the
+  trailing coefficient, every finite slope is nonnegative.
 * `Polynomial.newtonSlopes_eq_replicate_of_eisenstein`: an Eisenstein polynomial of degree `d`
   has `d` finite slopes, all equal to `-1 / d`.
 * `Polynomial.newtonSlopes_X_pow_sub_C` and `Polynomial.newtonSlopes_X_sub_C`: for `c` of finite
@@ -193,6 +200,28 @@ theorem exists_isFiniteFace_newtonPolygon (hf : f.newtonPolygon v ≠ ⊤) (σ :
     ∃ l u : ℕ, IsFiniteFace (f.newtonPolygon v) σ l u := by
   obtain ⟨d, hd⟩ := (exists_finiteSlopeData_heights_eq_iff f v).2 hf
   exact hd ▸ d.exists_isFiniteFace_heights σ
+
+/-- If a supporting line `c + σ n` of the coefficient heights of `f` meets at least one of them,
+then the Newton polygon has a finite face of slope `σ`, whose endpoints are the least and the
+greatest index at which the line meets the coefficient heights. -/
+theorem exists_isFiniteFace_newtonPolygon_isLeast_isGreatest {f : R[X]} {σ c : ℝ}
+    (hc : IsSupportingLine (fun n => v (f.coeff n)) σ c)
+    (hne : (supportingFace (fun n => v (f.coeff n)) σ c).Nonempty) :
+    ∃ l u, IsFiniteFace (f.newtonPolygon v) σ l u ∧
+      IsLeast (supportingFace (fun n => v (f.coeff n)) σ c) l ∧
+      IsGreatest (supportingFace (fun n => v (f.coeff n)) σ c) u := by
+  have he := f.isLowerConvexEnvelope_newtonPolygon v
+  obtain ⟨n, hn⟩ := hne
+  have htop : f.newtonPolygon v ≠ ⊤ := fun h => by
+    have hn' := he.supportingFace_subset hc hn
+    rw [mem_supportingFace, h] at hn'
+    exact WithTop.top_ne_coe hn'
+  obtain ⟨l, u, hface⟩ := exists_isFiniteFace_newtonPolygon htop σ
+  obtain ⟨d, hd, hl, hu⟩ := he.exists_isSupportingLine_isLeast_isGreatest_of_isFiniteFace hface
+  obtain rfl : c = d := EReal.coe_injective <|
+    (supportingValue_eq_coe_of_mem_supportingFace hc hn).symm.trans
+      (supportingValue_eq_coe_of_mem_supportingFace hd hu.1)
+  exact ⟨l, u, hface, hl, hu⟩
 
 /-- The multiplicity of a real slope `σ` among the finite slopes is the width `u - l` of the
 finite face of slope `σ`. The endpoints `l` and `u` are absolute indices, and a singleton face
@@ -551,6 +580,42 @@ theorem forall_mem_newtonSlopes_eq_iff (htr : v f.trailingCoeff ≠ ⊤)
         exact le_top
   · rintro ⟨hlead, hle⟩
     exact forall_mem_newtonSlopes_eq_of_forall_le htr hld hlead hle
+
+/-- **Lower bound for the slopes.** If the line of slope `σ` through the trailing point of `f` lies
+on or below every coefficient point, every finite Newton slope of `f` is at least `σ`. -/
+theorem le_of_mem_newtonSlopes {σ : ℝ}
+    (h : ∀ n : ℕ, v f.trailingCoeff + ((σ * ((n : ℝ) - f.natTrailingDegree) : ℝ) : WithTop ℝ) ≤
+      v (f.coeff n)) {m : ℝ} (hm : m ∈ f.newtonSlopes v) : σ ≤ m := by
+  obtain ⟨k, hk, rfl⟩ := (mem_newtonSlopes f v).mp hm
+  have hk' := mem_finiteEdges.mp hk
+  have hak : f.natTrailingDegree ≤ k := le_of_not_gt fun hka =>
+    hk'.1 (f.newtonPolygon_eq_top_of_lt_natTrailingDegree v hka)
+  have htr : v f.trailingCoeff ≠ ⊤ := fun htr =>
+    hk'.1 (top_le_iff.mp (le_newtonPolygon isConvexSeq_top (fun n => by simpa [htr] using h n) k))
+  have ha : f.newtonPolygon v f.natTrailingDegree ≠ ⊤ := by
+    rwa [newtonPolygon_natTrailingDegree]
+  have ha1 : f.newtonPolygon v (f.natTrailingDegree + 1) ≠ ⊤ :=
+    (f.isConvexSeq_newtonPolygon v).ne_top_of_le_of_le ha hk'.2 (Nat.le_succ _)
+      (Nat.succ_le_succ hak)
+  -- the line of slope `σ` through the trailing point supports the Newton polygon
+  have hline : IsSupportingLine (f.newtonPolygon v) σ
+      ((f.newtonPolygon v f.natTrailingDegree).untop₀ - σ * f.natTrailingDegree) := by
+    rw [(f.isLowerConvexEnvelope_newtonPolygon v).isSupportingLine_iff,
+      isSupportingLine_iff_forall, newtonPolygon_natTrailingDegree]
+    intro n
+    refine le_of_eq_of_le ?_ (h n)
+    obtain ⟨c, hc⟩ := WithTop.ne_top_iff_exists.mp htr
+    rw [← hc, WithTop.untop₀_coe, ← WithTop.coe_add]
+    congr 1
+    ring
+  exact ((((f.isConvexSeq_newtonPolygon v).isSupportingLine_iff_unitSlope ha σ).mp hline).2
+    ha1).trans ((f.isConvexSeq_newtonPolygon v).monotoneOn (mem_finiteEdges.mpr ⟨ha, ha1⟩) hk hak)
+
+/-- If no coefficient of `f` has smaller valuation than the trailing coefficient, every finite
+Newton slope of `f` is nonnegative. -/
+theorem nonneg_of_mem_newtonSlopes (h : ∀ n, v f.trailingCoeff ≤ v (f.coeff n)) {m : ℝ}
+    (hm : m ∈ f.newtonSlopes v) : 0 ≤ m :=
+  le_of_mem_newtonSlopes (fun n => by simpa using h n) hm
 
 /-- The line from `(0, 1)` to `(d, 0)` lies on or below every coefficient point of an Eisenstein
 polynomial. -/

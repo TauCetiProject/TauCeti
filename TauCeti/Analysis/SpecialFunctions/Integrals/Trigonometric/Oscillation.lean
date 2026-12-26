@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.MeanValue
 
 /-!
 # Oscillatory trigonometric integrals over arbitrary intervals
@@ -26,6 +27,9 @@ interval: for `n` large compared with `m`, the integral of
 Over a quarter period the two squares balance exactly: with `k = π / (2 (b - a))`, both
 `sin (k (x - a)) ^ 2` and `cos (k (x - a)) ^ 2` integrate to `(b - a) / 2` over `[a, b]`
 (`TauCeti.integral_sin_sq_and_integral_cos_sq_quarter_period`).
+
+For `p` nondecreasing on `[0, π]` and an integer `k ≥ 1`, `|∫ θ in 0..π, p θ * cos (k * θ)|` is at
+most `(p π - p 0) / k` (`MonotoneOn.abs_integral_mul_cos_nat_mul_le`).
 
 For power-damped oscillations `t ^ α * cos (c * t ^ p + φ)` on positive intervals `[x, R]`
 (`c ≠ 0`, `0 < p`), `TauCeti.integral_rpow_mul_cos_add` records finite-interval integration by
@@ -49,6 +53,33 @@ theorem abs_integral_cos_mul_add_le {k : ℝ} (hk : 0 < k) (a b c : ℝ) :
         abs_sub _ _
     _ ≤ 1 + 1 := add_le_add (abs_sin_le_one _) (abs_sin_le_one _)
     _ = 2 := by norm_num
+
+/-- If `p` is nondecreasing on `[0, π]`, then the integral of `p θ cos (k θ)` over `[0, π]` is at
+most `(p π - p 0) / k` in absolute value for every natural number `k ≠ 0`. -/
+theorem _root_.MonotoneOn.abs_integral_mul_cos_nat_mul_le {p : ℝ → ℝ}
+    (hp : MonotoneOn p (Set.Icc 0 π)) {k : ℕ} (hk : k ≠ 0) :
+    |∫ θ in 0..π, p θ * cos (k * θ)| ≤ (p π - p 0) / k := by
+  have hint (x : ℝ) : ∫ θ in x..π, cos (k * θ) = -sin (k * x) / k := by
+    simp [intervalIntegral.integral_comp_mul_left (fun t ↦ cos t) (Nat.cast_ne_zero.2 hk),
+      div_eq_inv_mul, integral_cos, sin_nat_mul_pi]
+  have hcos : Continuous fun θ : ℝ ↦ cos (k * θ) := by fun_prop
+  have hpi : IntervalIntegrable p volume 0 π :=
+    MonotoneOn.intervalIntegrable (Set.uIcc_of_le pi_pos.le ▸ hp)
+  have hp0 : 0 ≤ p π - p 0 :=
+    sub_nonneg.2 (hp (Set.left_mem_Icc.2 pi_pos.le) (Set.right_mem_Icc.2 pi_pos.le) pi_pos.le)
+  -- By the second mean value theorem the integral of `(p - p 0) cos (k ·)` is
+  -- `(p π - p 0) ∫ θ in ξ..π, cos (k θ)` for some `ξ`.
+  obtain ⟨ξ, -, h⟩ := exists_eq_const_mul_intervalIntegral_of_nonneg_of_monotoneOn
+    (f := fun θ ↦ p θ - p 0) pi_pos.le (sub_self _).ge
+    (fun x hx y hy hxy ↦ sub_le_sub_right (hp hx hy hxy) _) (hcos.intervalIntegrable _ _)
+  simp only [sub_mul] at h
+  rw [intervalIntegral.integral_sub (hpi.mul_continuousOn hcos.continuousOn)
+      ((hcos.intervalIntegrable _ _).const_mul _),
+    intervalIntegral.integral_const_mul, hint, hint, mul_zero, sin_zero, neg_zero, zero_div,
+    mul_zero, sub_zero, ← sub_mul] at h
+  rw [h, abs_mul, abs_of_nonneg hp0, abs_div, abs_neg, Nat.abs_cast, ← mul_div_assoc]
+  gcongr
+  exact mul_le_of_le_one_right hp0 (abs_sin_le_one _)
 
 /-- The integral of `sin (k * x + c) ^ 2` over `[a, b]` is at least `(b - a) / 2 - 1 / k`. -/
 theorem integral_sin_mul_add_sq_ge {k : ℝ} (hk : 0 < k) {a b : ℝ} (c : ℝ) :
