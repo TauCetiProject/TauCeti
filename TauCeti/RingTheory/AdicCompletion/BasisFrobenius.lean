@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.AdicCompletion.TopologicalBasis
+public import TauCeti.RingTheory.AdicCompletion.BasisReduction
 public import TauCeti.RingTheory.DeltaRing.Basic
 
 /-!
@@ -83,5 +83,27 @@ theorem isFrobeniusLift_of_basis [IsHausdorff I (B ⧸ P)] (hI : I.map φ ≤ I)
   have h := sub_mem (hred h₁) (hred h₂)
   rw [map_sub, map_sub, hz, sub_sub_sub_cancel_right] at h
   exact h
+
+include hφ ha in
+/-- A denominator regular modulo `p` can be cleared before testing the Frobenius
+congruence. This applies when the undivided monomials are sent to their p-th powers. -/
+theorem isFrobeniusLift_of_scaled_basis [IsHausdorff I (B ⧸ P)] (hI : I.map φ ≤ I)
+    (a : κ → A) (hr : ∀ i, IsLeftRegular (Ideal.Quotient.mk (span {(p : A)}) (a i)))
+    (he : ∀ i, ψ (a i • c.b i) = (a i • c.b i) ^ p) : IsFrobeniusLift p ψ := by
+  have hmap : (span {(p : A)}).map (algebraMap A B) = P := by
+    rw [Ideal.map_span, Set.image_singleton, map_natCast]
+  have : IsHausdorff I (B ⧸ (span {(p : A)}).map (algebraMap A B)) := by
+    rw [hmap]
+    infer_instance
+  refine c.isFrobeniusLift_of_basis hφ ψ ha (fun i ↦ ?_) hI
+  have hri := c.isLeftRegular_mk_algebraMap (hr i)
+  rw [hmap] at hri
+  have hs : π (ψ (algebraMap A B (a i))) = π (algebraMap A B (a i) ^ p) := by
+    rw [ha, Ideal.Quotient.eq, mem_span_singleton, ← map_pow, ← map_sub]
+    simpa only [map_natCast] using map_dvd (algebraMap A B) (hφ.dvd_sub_pow (a i))
+  have h := congrArg (π) (he i)
+  rw [Algebra.smul_def, map_mul, map_mul, hs, mul_pow, map_mul, map_pow] at h
+  rw [← mem_span_singleton, ← Ideal.Quotient.eq]
+  exact (hri.pow p) h
 
 end TauCeti.AdicBasis
