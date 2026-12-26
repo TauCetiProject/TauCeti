@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
 public import TauCeti.Algebra.Category.RelativeHopfModuleCat.Monoidal
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -140,9 +141,9 @@ instance : (baseChange.{w} (R := R) (H := H) A A').Additive where
 
 /-- The functor `baseChange A A'` is `R`-linear. -/
 instance : (baseChange.{w} (R := R) (H := H) A A').Linear R where
-  map_smul {_ _} f c := hom_ext <| by
+  map_smul {X Y} f c := hom_ext <| by
     have h : (c • f.hom).baseChange A' = c • f.hom.baseChange A' :=
-      TensorProduct.AlgebraTensorModule.ext fun a x ↦ TensorProduct.tmul_smul c a (f.hom x)
+      (LinearMap.baseChangeHom A A' X Y).map_smul_of_tower c f.hom
     rw [hom_smul, baseChange_map_hom, baseChange_map_hom, hom_smul]
     exact h
 
@@ -172,9 +173,7 @@ noncomputable def baseChangeId : baseChange.{max t w} (R := R) (H := H) A A ≅
     refine hom_ext ?_
     have h : (TensorProduct.lid A Y).toLinearMap ∘ₗ f.hom.baseChange A =
         f.hom ∘ₗ (TensorProduct.lid A X).toLinearMap :=
-      TensorProduct.ext' fun a x ↦ by
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.baseChange_tmul,
-          TensorProduct.lid_tmul, map_smul]
+      LinearMap.ext fun z ↦ LinearMap.lid_lTensor_apply f.hom z
     rw [hom_comp, hom_comp, baseChange_map_hom, baseChangeIdApp_hom_hom, baseChangeIdApp_hom_hom,
       Functor.id_map]
     exact h
@@ -223,14 +222,8 @@ private theorem coact_cancelBaseChange_apply (X : RelativeHopfModuleCat.{max t' 
       ((cancelBaseChange A A' A'' A'' X).toLinearMap.restrictScalars R).rTensor H (coact z) := by
   -- The two sides differ only in the ring over which `cancelBaseChange` is linear.
   have h : (baseTensorCancelBaseChange R H A A'' X A').toLinearMap =
-      (cancelBaseChange A A' A'' A'' X).toLinearMap.restrictScalars R := by
-    refine (baseTensorCancelBaseChange_toLinearMap ..).trans <| LinearMap.ext fun z ↦ ?_
-    induction z using TensorProduct.inductionOn with
-    | add z w hz hw => rw [map_add, map_add, hz, hw]
-    | tmul a y =>
-      induction y using TensorProduct.inductionOn with
-      | add y z hy hz => rw [TensorProduct.tmul_add, map_add, map_add, hy, hz]
-      | tmul b x => rfl
+      (cancelBaseChange A A' A'' A'' X).toLinearMap.restrictScalars R :=
+    baseTensorCancelBaseChange_toLinearMap ..
   exact Comodule.Hom.coact_apply_of_toLinearMap_eq _ h z
 
 /-- The component of `baseChangeComp` at `X`. -/
@@ -308,21 +301,13 @@ variable {R : Type u} {H : Type v} (A A' : Type w) [CommSemiring R] [CommSemirin
   [Bialgebra R H] [CommRing A] [Algebra R A] [ComoduleAlgebra R H A] [CommRing A'] [Algebra R A']
   [ComoduleAlgebra R H A'] [Algebra A A'] [IsScalarTower R A A'] [IsRelativeHopfModule R H A A']
 
-/-- The right unitor over `A'` has the function of the right unitor over `A`. -/
-private theorem baseTensorRid_toLinearMap_eq : (baseTensorRid R H A A').toLinearMap =
-    (TensorProduct.AlgebraTensorModule.rid A A' A').toLinearMap.restrictScalars R :=
-  baseTensorRid_toLinearMap.trans <| LinearMap.ext fun z ↦ by
-    induction z using TensorProduct.inductionOn with
-    | add z w hz hw => rw [map_add, map_add, hz, hw]
-    | tmul a b => rfl
-
 /-- The isomorphism `A' ≅ A' ⊗[A] A`. -/
 noncomputable def baseChangeUnitIso :
     𝟙_ (RelativeHopfModuleCat.{w} R H A') ≅ (baseChange A A').obj (𝟙_ _) :=
   (isoMk (R := R) (H := H) (M := A' ⊗[A] A) (N := A')
     (TensorProduct.AlgebraTensorModule.rid A A' A') <|
       (baseTensorRid R H A A').coact_apply_of_toLinearMap_eq
-        (baseTensorRid_toLinearMap_eq A A')).symm
+        baseTensorRid_toLinearMap).symm
 
 /-- The comparison `(A' ⊗[A] X) ⊗[A'] (A' ⊗[A] Y) → A' ⊗[A] (X ⊗[A] Y)` commutes with the diagonal
 coactions. -/
