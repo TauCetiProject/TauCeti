@@ -8,15 +8,15 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.MumfordTate.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.HopfAlgebra
 import Mathlib.Algebra.Algebra.Hom.Rat
-import Mathlib.LinearAlgebra.LinearIndependent.Basic
+import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.RealPoints
 
 /-!
 # Density of the complex points of the Deligne torus
 
 The complex points of the Deligne torus `S` are Zariski dense: a function on `S` vanishing at every
-complex point is zero, because the characters `(z₁, z₂) ↦ z₁ ^ p * z₂ ^ q` of `S(ℂ)` are linearly
-independent. So a homomorphism from `S` to the real form of an affine group over `ℚ` is determined
-by the values of the rational coordinate functions at the complex points of `S`.
+complex point vanishes in particular on the real points. Their density gives the result by
+injectivity of scalar extension. Hence the values of rational coordinate functions at complex
+points determine a homomorphism from `S` to the real form of an affine group over `ℚ`.
 
 ## Main results
 
@@ -41,32 +41,10 @@ namespace DeligneTorus
 complex point is zero. -/
 theorem eq_zero_of_forall_complexPoint_eq_zero {x : S}
     (h : ∀ g : WithConv (S →ₐ[ℝ] ℂ), g.ofConv x = 0) : x = 0 := by
-  set f := splittingBialgEquiv ((1 : ℂ) ⊗ₜ[ℝ] x) with hf
-  -- the characters of `S(ℂ)` are linearly independent, and `f` gives the combination of them
-  -- whose value at `g` is `g x`
-  have hind : LinearIndependent ℂ fun pq : Multiplicative (ℤ × ℤ) ↦
-      (fun g : WithConv (S →ₐ[ℝ] ℂ) ↦ (characterGroup ℂ pq g : ℂ)) := by
-    refine (linearIndependent_monoidHom (WithConv (S →ₐ[ℝ] ℂ)) ℂ).comp
-      (fun pq ↦ (Units.coeHom ℂ).comp (characterGroup ℂ pq)) fun pq pq' heq ↦ ?_
-    exact characterGroup_injective (MonoidHom.ext fun g ↦ Units.ext (DFunLike.congr_fun heq g))
-  have hval (f : MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ))) (g : WithConv (S →ₐ[ℝ] ℂ)) :
-      Finsupp.linearCombination ℂ (fun pq : Multiplicative (ℤ × ℤ) ↦
-        (fun g : WithConv (S →ₐ[ℝ] ℂ) ↦ (characterGroup ℂ pq g : ℂ))) f.coeff g =
-      AlgHom.liftEquiv ℝ ℂ S ℂ g.ofConv (splittingBialgEquiv.symm f) := by
-    induction f using MonoidAlgebra.induction_linear with
-    | zero => simp
-    | add f f' hf hf' => simp only [MonoidAlgebra.coeff_add, map_add, Pi.add_apply, hf, hf']
-    | single pq c =>
-      rw [← mul_one c, ← MonoidAlgebra.smul_single', map_smul, map_smul,
-        liftEquiv_splittingBialgEquiv_symm_single]
-      simp
-  have hf0 : f = 0 := by
-    rw [← MonoidAlgebra.coeff_eq_zero]
-    refine (linearIndependent_iff.mp hind) _ (funext fun g ↦ ?_)
-    rw [hval, hf, BialgEquiv.symm_apply_apply]
-    simpa using h g
-  refine splittingPoint_injective ?_
-  rw [map_zero, ← splittingBialgEquiv_one_tmul, ← hf, hf0]
+  apply Algebra.TensorProduct.includeRight_injective (algebraMap ℝ ℂ).injective
+  rw [map_zero]
+  exact eq_zero_of_forall_realPoint_eq_zero _ fun f ↦ by
+    simpa using h (AlgHom.mapValue (Algebra.ofId ℝ ℂ) f)
 
 /-- Two elements of `O(S)` with the same value at every complex point are equal. -/
 theorem ext_complexPoint {x y : S} (h : ∀ g : WithConv (S →ₐ[ℝ] ℂ), g.ofConv x = g.ofConv y) :
