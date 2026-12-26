@@ -8,7 +8,9 @@ module
 public import TauCeti.CategoryTheory.AlmostSplit.Uniqueness
 public import TauCeti.CategoryTheory.Minimal
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.CategoryTheory.Exact.YonedaExt.Minimal
 import TauCeti.CategoryTheory.Exact.Abelian
+import TauCeti.CategoryTheory.AlmostSplit.Kernel.Basic
 
 /-!
 # Minimal morphisms and almost-split sequences
@@ -22,11 +24,12 @@ The predicates `TauCeti.IsRightMinimal` and `TauCeti.IsLeftMinimal` assert that 
 endomorphism fixing the specified map is invertible.
 No finite-length or locality hypothesis is needed when minimality is supplied. If the opposite
 end has a local endomorphism ring, non-splitness already implies minimality, so a single
-almost-split lifting property suffices. Conversely, the maps of an almost-split sequence are
-always minimal, since its ends have local endomorphism rings by
-`TauCeti.IsLeftAlmostSplit.isLocalRing_end` and `TauCeti.IsRightAlmostSplit.isLocalRing_end`.
+almost-split lifting property suffices. Conversely, in a balanced preadditive category the two maps
+of an almost-split sequence are minimal by the radical criteria for kernels and cokernels.
 
-The pushout argument uses `TauCeti.shortExact_cobaseChange`.
+The completion criterion specializes the exact-category pushout argument to the abelian
+exact structure. Minimal left almost split maps with a common source and minimal right
+almost split maps with a common target are unique up to isomorphism.
 
 Minimality is invariant under composition with an isomorphism by
 `TauCeti.IsRightMinimal.iso_comp` and `TauCeti.IsLeftMinimal.comp_iso`.
@@ -49,39 +52,9 @@ variable {C : Type u} [Category.{v} C] [Abelian C] {S : ShortComplex C}
 /-- In a short exact sequence, right almost splitness and right minimality of the final
 map imply left almost splitness of the initial map. -/
 theorem IsRightAlmostSplit.isLeftAlmostSplit_of_minimal (hg : IsRightAlmostSplit S.g)
-    (hS : S.ShortExact) (hmin : IsRightMinimal S.g) : IsLeftAlmostSplit S.f := by
-  have := hS.mono_f
-  refine isLeftAlmostSplit_iff.mpr ⟨?_, fun X h hh ↦ ?_⟩
-  · exact fun hf ↦ hg.not_isSplitEpi (hS.isSplitMono_f_iff_isSplitEpi_g.mp hf)
-  · let sq := IsPushout.of_hasPushout S.f h
-    let q := cobaseChangeπ S sq
-    have hT := shortExact_cobaseChange hS sq
-    -- If the pushout splits, its retraction extends `h` across `S.f`.
-    by_cases hq : IsSplitEpi q
-    · let s := ShortComplex.Splitting.ofExactOfSection _ hT.exact
-        (section_ q) (IsSplitEpi.id q) hT.mono_f
-      exact ⟨pushout.inl S.f h ≫ s.r, by
-        rw [← Category.assoc, pushout.condition, Category.assoc, s.f_r, Category.comp_id]⟩
-    -- Otherwise factor its final map through `S.g`; minimality inverts the comparison.
-    · obtain ⟨t, ht⟩ := hg.factors (pushout S.f h) q hq
-      let b := pushout.inl S.f h ≫ t
-      have hb : b ≫ S.g = S.g := by
-        simp only [b, Category.assoc, ht, q, inl_cobaseChangeπ]
-      have := hmin.isIso b hb
-      have hinv : inv b ≫ S.g = S.g := by
-        calc
-          inv b ≫ S.g = inv b ≫ (b ≫ S.g) := congrArg (inv b ≫ ·) hb.symm
-          _ = S.g := by simp
-      have hz : (pushout.inr S.f h ≫ t ≫ inv b) ≫ S.g = 0 := by
-        simp only [Category.assoc, hinv, ht, q, inr_cobaseChangeπ]
-      obtain ⟨r, hr⟩ := hS.exact.lift' (pushout.inr S.f h ≫ t ≫ inv b) hz
-      have hhr : h ≫ r = 𝟙 S.X₁ := by
-        apply (cancel_mono S.f).mp
-        rw [Category.assoc, hr, ← Category.assoc h, ← pushout.condition]
-        have hinl : pushout.inl S.f h ≫ t ≫ inv b = 𝟙 S.X₂ := by
-          simpa only [b, Category.assoc] using IsIso.hom_inv_id b
-        simp only [Category.assoc, hinl, Category.comp_id, Category.id_comp]
-      exact (hh (IsSplitMono.mk' ⟨r, hhr⟩)).elim
+    (hS : S.ShortExact) (hmin : IsRightMinimal S.g) : IsLeftAlmostSplit S.f :=
+  ((ExactStructure.abelian C).isAlmostSplit_of_isRightAlmostSplit
+    ((ExactStructure.abelian_conflation S).mpr hS) hg hmin).isLeftAlmostSplit_f
 
 /-- In a short exact sequence, left almost splitness and left minimality of the initial
 map imply right almost splitness of the final map. -/
@@ -102,18 +75,15 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [Balanced C] {S : ShortCo
 
 namespace IsAlmostSplit
 
-/-- The final map of an almost-split sequence is right minimal. The left-hand end has a local
-endomorphism ring because the initial map is left almost split. -/
+/-- The final map of an almost-split sequence is right minimal. Its kernel map is left
+almost split and hence belongs to the radical. -/
 theorem isRightMinimal_g (hS : S.IsAlmostSplit) : TauCeti.IsRightMinimal S.g :=
-  have := hS.isLeftAlmostSplit_f.isLocalRing_end
-  TauCeti.IsRightMinimal.mk
-    (hS.shortExact.isIso_of_comp_g_eq hS.isLeftAlmostSplit_f.not_isSplitMono)
+  hS.shortExact.fIsKernel.isRightMinimal_of_isLeftAlmostSplit hS.isLeftAlmostSplit_f
 
-/-- The initial map of an almost-split sequence is left minimal. The right-hand end has a local
-endomorphism ring because the final map is right almost split. -/
+/-- The initial map of an almost-split sequence is left minimal. Its cokernel map is right
+almost split and hence belongs to the radical. -/
 theorem isLeftMinimal_f (hS : S.IsAlmostSplit) : TauCeti.IsLeftMinimal S.f :=
-  have := hS.isRightAlmostSplit_g.isLocalRing_end
-  TauCeti.IsLeftMinimal.mk (hS.shortExact.isIso_of_f_comp_eq hS.isRightAlmostSplit_g.not_isSplitEpi)
+  hS.shortExact.gIsCokernel.isLeftMinimal_of_isRightAlmostSplit hS.isRightAlmostSplit_g
 
 end IsAlmostSplit
 
@@ -171,5 +141,15 @@ theorem IsRightAlmostSplit.exists_iso_of_minimal {X X' Y : C}
   obtain ⟨b, hbf⟩ := hf.factors X' g hg.not_isSplitEpi
   have := hminf.isIso_of_factors hming hag hbf
   exact ⟨asIso a, hag⟩
+
+/-- Two left minimal left almost split maps with the same source are isomorphic under it. -/
+theorem IsLeftAlmostSplit.exists_iso_of_minimal {X Y Y' : C} {f : X ⟶ Y} {g : X ⟶ Y'}
+    (hf : IsLeftAlmostSplit f) (hg : IsLeftAlmostSplit g)
+    (hminf : IsLeftMinimal f) (hming : IsLeftMinimal g) :
+    ∃ e : Y ≅ Y', f ≫ e.hom = g := by
+  obtain ⟨e, he⟩ := (isRightAlmostSplit_op_iff.mpr hg).exists_iso_of_minimal
+    (isRightAlmostSplit_op_iff.mpr hf) ((isRightMinimal_op_iff _).mpr hming)
+    ((isRightMinimal_op_iff _).mpr hminf)
+  exact ⟨e.unop, congrArg Quiver.Hom.unop he⟩
 
 end TauCeti
