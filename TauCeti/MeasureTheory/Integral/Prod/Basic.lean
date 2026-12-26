@@ -115,6 +115,8 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
 * `MeasureTheory.integral_eq_of_probability_mean`: averaging a `μ`-integrable function over a
   probability space of `ν`-a.e. `μ`-preserving transformations leaves its Bochner integral
   unchanged.
+* `TauCeti.norm_integral_mul_le_of_mean`: if `m` is the mean of a family `W θ` over a probability
+  space, a bound `‖∫ h, G h * W θ h ∂μ‖ ≤ M` for almost every `θ` passes to `‖∫ h, G h * m h ∂μ‖`.
 
 ## References
 
@@ -129,6 +131,11 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
   `src/Lib/DiscreteSeries/Holomorphic/HighestVectorExtension.lean` of `grh-lean`
   (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC)
   from the Haar measure on `UnitAddCircle` to an arbitrary probability measure.
+* `TauCeti.norm_integral_mul_le_of_mean` generalizes the averaging step of
+  `norm_integral_mul_holMinorsPi_mul_le` in
+  `grh/src/New/OneLift/ComparisonOperator/ThetaKernelEstimates.lean` of `grh-lean`
+  (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC)
+  from the circle `UnitAddCircle` to an arbitrary probability space.
 
 -/
 
@@ -975,6 +982,35 @@ theorem integral_eq_of_probability_mean [IsProbabilityMeasure ν] {f g : Z → X
 end MeasureTheory
 
 end SkewProduct
+
+section ProbabilityMean
+
+namespace TauCeti
+
+open MeasureTheory
+
+variable {Θ H 𝕜 : Type*} [MeasurableSpace Θ] [MeasurableSpace H]
+  {ρ : Measure Θ} [IsProbabilityMeasure ρ] {μ : Measure H} [SFinite μ]
+  [NormedDivisionRing 𝕜] [NormedAlgebra ℝ 𝕜]
+
+/-- **Fubini probability-mean bound.** Let `ρ` be a probability measure and `μ` an s-finite
+measure. If `∫ θ, W θ h ∂ρ = m h` for `μ`-a.e. `h`, `G h * W θ h` is jointly integrable for
+`ρ.prod μ`, and `‖∫ h, G h * W θ h ∂μ‖ ≤ M` for `ρ`-a.e. `θ`, then `‖∫ h, G h * m h ∂μ‖ ≤ M`. -/
+theorem norm_integral_mul_le_of_mean {G m : H → 𝕜} {W : Θ → H → 𝕜} {M : ℝ}
+    (hW_mean : ∀ᵐ h ∂μ, ∫ θ : Θ, W θ h ∂ρ = m h)
+    (hprod : Integrable (Function.uncurry fun θ h ↦ G h * W θ h) (ρ.prod μ))
+    (hslice : ∀ᵐ θ ∂ρ, ‖∫ h : H, G h * W θ h ∂μ‖ ≤ M) :
+    ‖∫ h : H, G h * m h ∂μ‖ ≤ M := by
+  have hswap : ∫ h : H, G h * m h ∂μ = ∫ θ : Θ, ∫ h : H, G h * W θ h ∂μ ∂ρ := by
+    refine (integral_congr_ae (hW_mean.mono fun h hh ↦ ?_)).trans
+      (integral_integral_swap hprod.swap)
+    simpa only [smul_eq_mul, hh] using (integral_smul (μ := ρ) (G h) (fun θ : Θ ↦ W θ h)).symm
+  rw [hswap]
+  simpa only [probReal_univ, mul_one] using norm_integral_le_of_norm_le_const hslice
+
+end TauCeti
+
+end ProbabilityMean
 
 namespace MeasureTheory
 

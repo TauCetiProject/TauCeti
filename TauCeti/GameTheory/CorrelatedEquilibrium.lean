@@ -132,10 +132,8 @@ theorem deviationPayoff_apply (u : N → (∀ i, A i) → ℝ) (σ : ℕ → ∀
 is its expected utility under the mixed profile `σ t`. -/
 theorem dotProduct_deviationPayoff (u : N → (∀ i, A i) → ℝ) (σ : ℕ → ∀ i, A i → ℝ) (i : N)
     (t : ℕ) : σ t i ⬝ᵥ deviationPayoff u σ i t = expectedUtility u (σ t) i := by
-  have h := sum_prod_mul_update_eq u (σ t) i id
-  simp only [id_eq, update_eq_self] at h
-  simp only [dotProduct, deviationPayoff_apply]
-  rw [expectedUtility_def u (σ t) i, h]
+  simpa only [dotProduct, deviationPayoff_apply] using
+    (expectedUtility_eq_dotProduct u (σ t) i i).symm
 
 /-- The gain of player `i` from replacing each action `c` by `φ c` under the empirical
 distribution is `1 / T` times the sum over `t < T` of the `σ t i`-averages of the gains

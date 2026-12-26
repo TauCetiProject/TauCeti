@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Idempotents.Corner.Basic
 public import TauCeti.Data.Sym.Content
 
 import TauCeti.Data.Finsupp.Weight
+import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
 # Fixed-content summands of quiver Hecke algebras
@@ -216,6 +217,17 @@ theorem content_comp_perm (i : Fin n → I) (w : Equiv.Perm (Fin n)) :
   classical
   rw [Sym.content_eq_toFinsupp, Sym.content_eq_toFinsupp,
     ← Multiset.map_map, Multiset.map_univ_val_equiv]
+
+/-- Two sequences have the same content exactly when they differ by a permutation of the
+positions. -/
+theorem content_eq_content_iff {i j : Fin n → I} :
+    content i = content j ↔ ∃ w : Equiv.Perm (Fin n), i = j ∘ w := by
+  classical
+  refine ⟨fun h ↦ ?_, fun ⟨w, hw⟩ ↦ hw ▸ content_comp_perm j w⟩
+  rw [Sym.content_eq_toFinsupp, Sym.content_eq_toFinsupp] at h
+  obtain ⟨w, hw⟩ := Function.exists_perm_of_map_univ_eq (u := i) (v := j)
+    (Multiset.toFinsupp.injective h)
+  exact ⟨w, hw.symm⟩
 
 /-- Composing a colour sequence with a map of colours pushes its content forward. -/
 theorem content_comp (g : I → J) (i : Fin n → I) :

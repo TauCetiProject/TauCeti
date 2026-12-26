@@ -9,11 +9,14 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+import TauCeti.Analysis.RCLike.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
-# A constant bounded almost everywhere by a function in `Lᵖ`
+# Constants and almost-everywhere bounds in the `Lᵖ` seminorm
 
-Throughout this file, let `p ≠ 0`. If a real number `t` satisfies `t ≤ ‖u y‖` for almost every `y`
+In the averaging bounds of this file, let `p ≠ 0`. If a real number `t` satisfies
+`t ≤ ‖u y‖` for almost every `y`
 with respect to a nonzero measure `μ` and `u` has finite `Lᵖ(μ)` seminorm, then taking `Lᵖ(μ)`
 seminorms of both sides gives `t ≤ μ(X)^{-1/p} ‖u‖_{Lᵖ(μ)}`
 (`MeasureTheory.le_toReal_eLpNorm_div_of_ae_le`).
@@ -34,6 +37,11 @@ the atoms of `μ`, such as the points of a finite discrete space.
 For a planar disc `B(x, r) ⊆ ℂ` of radius `r > 0`, whose area `π r²` is at least `r²`, if `u` has
 finite `Lᵖ(B(x, r))` seminorm and `t ≤ ‖u y‖` almost everywhere on `B(x, r)`, then
 `t ≤ r^{-2/p} ‖u‖_{Lᵖ(B(x, r))}` (`Complex.le_rpow_neg_mul_toReal_eLpNorm_restrict_ball_of_ae_le`).
+
+The constant `μ(X)⁻¹` (`0` if `μ(X)` is `0` or `∞`) has `Lᵖ(μ)` seminorm at most `μ(X)^{1/p - 1}`,
+for every measure `μ` and every exponent `p`
+(`MeasureTheory.eLpNorm_const_inv_measure_univ_le`). This is the size bound of a ball atom with `X`
+in place of the ball, so it bounds the constant atom of a Hardy space.
 -/
 
 public section
@@ -100,6 +108,27 @@ theorem enorm_mul_measure_singleton_rpow_le_eLpNorm [MeasurableSingletonClass X]
         filter_upwards [ae_restrict_mem (measurableSet_singleton y)] with z hz
         rw [Set.mem_singleton_iff.1 hz]
     _ ≤ eLpNorm u p μ := eLpNorm_mono_measure _ Measure.restrict_le_self
+
+variable {𝕜 : Type*} [RCLike 𝕜] {q : ℝ≥0∞}
+
+/-- The constant function `(μ univ)⁻¹` (`0` if `μ univ` is `0` or `∞`) satisfies the size bound of a
+ball atom with `univ` in place of the ball: its `eLpNorm` for `q` and `μ` is at most
+`(μ univ) ^ (1 / q.toReal - 1)`, for every measure `μ` and every exponent `q`. -/
+theorem eLpNorm_const_inv_measure_univ_le :
+    eLpNorm (fun _ : X ↦ (RCLike.ofReal (μ Set.univ).toReal⁻¹ : 𝕜)) q μ ≤
+      μ Set.univ ^ (1 / q.toReal - 1) := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · simp [aestronglyMeasurable_const]
+  rcases eq_or_ne μ 0 with rfl | hμ
+  · simp
+  calc eLpNorm (fun _ : X ↦ (RCLike.ofReal (μ Set.univ).toReal⁻¹ : 𝕜)) q μ
+      = ‖(RCLike.ofReal (μ Set.univ).toReal⁻¹ : 𝕜)‖ₑ * μ Set.univ ^ (1 / q.toReal) :=
+        eLpNorm_const _ hq hμ
+    _ = μ Set.univ ^ (-1 : ℝ) * μ Set.univ ^ (1 / q.toReal) := by
+        rw [RCLike.eNorm_ofReal_inv_toReal (Measure.measure_univ_ne_zero.2 hμ),
+          ENNReal.rpow_neg_one]
+    _ ≤ μ Set.univ ^ (1 / q.toReal - 1) :=
+        (ENNReal.le_rpow_add _ _ _).trans_eq (by rw [neg_add_eq_sub])
 
 end MeasureTheory
 

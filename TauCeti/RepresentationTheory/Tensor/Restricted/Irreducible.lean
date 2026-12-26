@@ -16,6 +16,7 @@ import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Smooth.Admissible.IntertwiningMap
 import TauCeti.RepresentationTheory.Tensor.Pi.External
+import TauCeti.RepresentationTheory.Tensor.Restricted.Factor
 
 /-!
 # Irreducibility and factors of restricted tensor products
@@ -172,9 +173,9 @@ theorem IsIrreducible.nonempty_equiv_of_restrictedTensor_comp_mulSingle {U : Typ
     Nonempty (τ.Equiv (σ j)) := by
   obtain ⟨u, hu⟩ := DFunLike.ne_iff.1 hT
   replace hu : T u ≠ 0 := by simpa using hu
-  have h0 : {i | w' i = 0}.Finite := Set.not_infinite.1 fun h0 ↦
-    have := subsingleton_of_infinite_setOf_ref_eq_zero (R := k) h0
-    hu (Subsingleton.elim _ _)
+  have : Nontrivial (RestrictedTensor k W' w') := nontrivial_of_ne _ _ hu
+  have h0 : {i | w' i = 0}.Finite := by
+    simpa only [eventually_cofinite, ne_eq, not_not] using eventually_ref_ne_zero k (w := w')
   -- A stage `S` which contains `T u`, the index `j` and the places where the reference vanishes.
   obtain ⟨S₀, y₀, hy₀⟩ := exists_ofFinite (T u)
   let S := S₀ ∪ insert j h0.toFinset
@@ -205,23 +206,14 @@ factors. -/
 theorem Equiv.nonempty_equiv_of_restrictedTensor [Nontrivial (RestrictedTensor k W w)]
     (e : (Representation.restrictedTensor ρ w hw).Equiv (Representation.restrictedTensor σ w' hw'))
     (j : ι) [(ρ j).IsIrreducible] [(σ j).IsIrreducible] : Nonempty ((ρ j).Equiv (σ j)) := by
-  -- A stage `S` which contains `j` and has nonzero image, and a pure tensor `v` witnessing this.
-  obtain ⟨z, hz⟩ := exists_ne (0 : RestrictedTensor k W w)
-  obtain ⟨S₀, x₀, rfl⟩ := exists_ofFinite z
-  obtain ⟨S, hjS, hS⟩ : ∃ (S : Finset ι) (_ : j ∈ S), ofFinite k W w S ≠ 0 :=
-    ⟨insert j S₀, Finset.mem_insert_self j S₀, fun h ↦ hz <| by
-      rw [← ofFinite_stageMap (Finset.subset_insert j S₀), h, LinearMap.zero_apply]⟩
-  obtain ⟨v, hv⟩ : ∃ v, ofFinite k W w S (PiTensorProduct.tprod k v) ≠ 0 := by
-    by_contra! h
-    exact hS (PiTensorProduct.ext (MultilinearMap.ext h))
-  let T := (stageInclusion ρ w hw (⟨j, hjS⟩ : S)).comp
-    (piExternalTensorSlot (fun i : S ↦ ρ i) v ⟨j, hjS⟩)
+  obtain ⟨T, hT⟩ := exists_injective_intertwiningMap_restrictedTensor_comp_mulSingle hw j
+  have : Nontrivial (W j) := IsIrreducible.nontrivial (ρ := ρ j) inferInstance
+  obtain ⟨v, hv⟩ := exists_ne (0 : W j)
   refine IsIrreducible.nonempty_equiv_of_restrictedTensor_comp_mulSingle (hw' := hw')
     (T := (e.toIntertwiningMap.res (RestrictedProduct.mulSingleMonoidHom K j)).comp T) fun h ↦
-      hv ?_
-  have := DFunLike.congr_fun h (v ⟨j, hjS⟩)
-  rw [← stageInclusion_apply hw ⟨j, hjS⟩]
-  simpa [T] using this
+      hv (hT ?_)
+  rw [map_zero]
+  simpa using DFunLike.congr_fun h v
 
 omit [DecidableEq ι] in
 /-- **The reference line is unique at almost all places.** If for almost all `i` the reference
