@@ -418,7 +418,8 @@ This holds for every `p`: if `[m + 1]! = 0`, both vectors are `0` by definition.
 theorem flip_adString_eq_zero (hm : M.adString c (m + 1) = 0) :
     M.flip.adString c (m + 1) = 0 := by
   by_cases hf : quantumFactorial p (m + 1) = 0
-  · rw [adString_def, quantumDividedPower_def, hf, inv_zero, zero_smul, LinearMap.zero_apply]
+  · rw [adString_def, quantumDividedPower_eq_zero_of_quantumFactorial_eq_zero hf,
+      LinearMap.zero_apply]
   by_cases hc0 : c = 0
   · rw [hc0, adString_zero_left]
   have hmem := flip_mem_span hc hm (b := 0) (t := m + 1) (by rwa [zero_add])
@@ -426,8 +427,7 @@ theorem flip_adString_eq_zero (hm : M.adString c (m + 1) = 0) :
   obtain ⟨g, hg⟩ := exists_isCoord_iff_mem_span.2 hmem
   have h : M.removeLeft (M.flip.adString c (m + 1)) = 0 := by
     rw [← flip_removeRight]
-    refine (removeRight_adString_succ hf hc.flip.removeRight_eq_zero hc.flip.scale_eq).trans ?_
-    simp
+    exact hc.flip.adString_succ.removeRight_eq_zero
   rw [hg.eq_sum] at h ⊢
   simp only [map_sum, map_smul, removeLeft_stringVec_succ hf hc.removeLeft_eq_zero, smul_smul] at h
   have hf' := quantumFactorial_ne_zero_of_le m.le_succ hf
@@ -442,13 +442,13 @@ include hp
 /-- The operator `R` on a right string. -/
 private theorem removeRight_flip (b t : ℕ) :
     M.removeRight (M.flip.dividedLeft b (M.flip.adString c t)) =
-      if b = 0 then 0 else
-        p ^ (1 - b : ℤ) • M.flip.dividedLeft (b - 1) (M.flip.adString c t) := by
+      p ^ (1 - b : ℤ) •
+        if b = 0 then 0 else M.flip.dividedLeft (b - 1) (M.flip.adString c t) := by
   rcases b with _ | b
   · simpa using removeLeft_adString hc.flip.removeLeft_eq_zero t
-  · have h := M.flip.removeLeft_dividedLeft_succ (quantumFactorial_ne_zero hp (b + 1))
-      (M.flip.adString c t)
-    rw [removeLeft_adString hc.flip.removeLeft_eq_zero, map_zero, smul_zero, add_zero] at h
+  · have h := removeLeft_stringVec_succ (quantumFactorial_ne_zero hp (b + t + 1))
+      hc.flip.removeLeft_eq_zero t
+    rw [stringVec_add_self b t, Nat.add_right_comm, stringVec_add_self (b + 1) t] at h
     rw [ite_eq_right b.succ_ne_zero, Nat.add_sub_cancel, ← flip_removeLeft]
     refine h.trans ?_
     congr 2; push_cast; ring
@@ -456,31 +456,34 @@ private theorem removeRight_flip (b t : ℕ) :
 /-- The operator `L` on a right string. -/
 private theorem removeLeft_flip (b t : ℕ) :
     M.removeLeft (M.flip.dividedLeft b (M.flip.adString c t)) =
-      (if t = 0 then 0 else (p ^ (1 - t : ℤ) * (1 - p ^ (2 * ((m : ℤ) - t + 1)))) •
-          M.flip.dividedLeft b (M.flip.adString c (t - 1))) +
-        if b = 0 then 0 else p ^ ((m : ℤ) - 2 * t + 1 - b) •
-          M.flip.dividedLeft (b - 1) (M.flip.adString c t) := by
-  have ht : M.removeLeft (M.flip.adString c t) = if t = 0 then 0 else
-      (p ^ (1 - t : ℤ) * (1 - p ^ (2 * ((m : ℤ) - t + 1)))) • M.flip.adString c (t - 1) := by
-    rcases t with _ | t
+      (p ^ (1 - t : ℤ) * (1 - p ^ (2 * ((m : ℤ) - t + 1)))) •
+          (if t = 0 then 0 else M.flip.dividedLeft b (M.flip.adString c (t - 1))) +
+        p ^ ((m : ℤ) - 2 * t + 1 - b) •
+          if b = 0 then 0 else M.flip.dividedLeft (b - 1) (M.flip.adString c t) := by
+  rw [← flip_removeRight]
+  rcases t with _ | t
+  · rcases b with _ | b
     · simpa using hc.removeLeft_eq_zero
-    · rw [ite_eq_right t.succ_ne_zero, Nat.add_sub_cancel, ← flip_removeRight]
-      refine (removeRight_adString_succ (quantumFactorial_ne_zero hp (t + 1))
-        hc.flip.removeRight_eq_zero hc.flip.scale_eq).trans ?_
-      congr 3
+    · have h := removeRight_stringVec_zero (quantumFactorial_ne_zero hp (b + 1))
+        hc.flip.removeRight_eq_zero hc.flip.scale_eq
+      rw [stringVec_of_le b.zero_le, stringVec_of_le (b + 1).zero_le] at h
+      refine h.trans ?_
+      rw [ite_eq_left rfl, smul_zero, zero_add, ite_eq_right b.succ_ne_zero]
+      congr 2; push_cast; ring
+  · have h := removeRight_stringVec_succ (quantumFactorial_ne_zero hp (b + t + 1))
+      hc.flip.removeRight_eq_zero hc.flip.scale_eq t
+    rw [stringVec_add_self b t, Nat.add_assoc, stringVec_add_self b (t + 1)] at h
+    refine h.trans ?_
+    rw [ite_eq_right t.succ_ne_zero, Nat.add_sub_cancel]
+    congr 1
+    · congr 3
       · push_cast; ring
       · congr 2; push_cast; ring
-  rcases b with _ | b
-  · simpa using ht
-  · rw [← flip_removeRight]
-    refine (M.flip.removeRight_dividedLeft_succ (quantumFactorial_ne_zero hp (b + 1))
-      (M.flip.adString c t)).trans ?_
-    rw [scale_adString hc.flip.scale_eq, flip_removeRight, ht,
-      ite_eq_right b.succ_ne_zero,
-      Nat.add_sub_cancel, map_smul, smul_smul, ← zpow_add₀ hp.ne_zero]
-    congr 1
-    · split_ifs <;> simp
-    · congr 2; push_cast; ring
+    · rcases b with _ | b
+      · rw [stringVec_of_lt (by omega), ite_eq_left rfl, smul_zero, smul_zero]
+      · rw [Nat.succ_add_eq_add_succ, stringVec_add_self b (t + 1), ite_eq_right b.succ_ne_zero,
+          Nat.add_sub_cancel]
+        congr 2; push_cast; ring
 
 end Coordinates
 
@@ -498,6 +501,25 @@ variable (hc : M.IsPrimitive m c) (hp : IsGenericQuantumParameter p) (hc0 : c �
   {G : ℕ → ℕ → ℕ → K}
   (hG : ∀ b t, IsCoord M m c (b + t) (G b t) (M.flip.dividedLeft b (M.flip.adString c t)))
   {b t s k : ℕ} (hk : b + t = k + 1) (hs : s ≤ k) (hsm : s ≤ m)
+
+include hG hk in
+private theorem isCoord_pred_left :
+    IsCoord M m c k (if b = 0 then 0 else G (b - 1) t)
+      (if b = 0 then 0 else M.flip.dividedLeft (b - 1) (M.flip.adString c t)) := by
+  split_ifs with h
+  · exact .zero M m c k
+  · have := hG (b - 1) t
+    rwa [show b - 1 + t = k by omega] at this
+
+include hG hk in
+private theorem isCoord_pred_right :
+    IsCoord M m c k (if t = 0 then 0 else G b (t - 1))
+      (if t = 0 then 0 else M.flip.dividedLeft b (M.flip.adString c (t - 1))) := by
+  split_ifs with h
+  · exact .zero M m c k
+  · have := hG b (t - 1)
+    rwa [show b + (t - 1) = k by omega] at this
+
 include hc hp hc0 hG hk hs hsm
 
 /-- The recursion for the coordinates that comes from the left removal operator. -/
@@ -510,28 +532,14 @@ private theorem isCoord_left : G b t s = p ^ ((b : ℤ) - s) * (1 - p ^ (2 * ((m
   simp only [map_sum, map_smul, removeLeft_stringVec_succ (quantumFactorial_ne_zero hp (k + 1))
     hc.removeLeft_eq_zero, smul_smul] at h
   have h2 := coord_eq hc (quantumFactorial_ne_zero hp m) (quantumFactorial_ne_zero hp k) hc0
-    (f := fun s => G b t s * p ^ ((s : ℤ) - k))
-    (g := fun s => (p ^ (1 - t : ℤ) * (1 - p ^ (2 * ((m : ℤ) - t + 1)))) *
-        (if t = 0 then 0 else G b (t - 1) s) +
-      p ^ ((m : ℤ) - 2 * t + 1 - b) * (if b = 0 then 0 else G (b - 1) t s))
-    (h.trans ?_) hsm hs
-  · have h3 : G b t s = p ^ ((k : ℤ) - s) * (G b t s * p ^ ((s : ℤ) - k)) := by
-      rw [mul_left_comm, ← zpow_add₀ h0]; simp
-    rw [h3, h2, mul_add, ← mul_assoc, ← mul_assoc, ← mul_assoc, ← zpow_add₀ h0,
-      ← zpow_add₀ h0, show (k : ℤ) - s + (1 - t) = b - s by omega,
-      show (k : ℤ) - s + (m - 2 * t + 1 - b) = m - t - s by omega]
-  · simp only [add_smul, sum_add_distrib, mul_smul, ← smul_sum]
-    congr 1
-    · split_ifs with h4
-      · simp
-      · have := (hG b (t - 1)).eq_sum
-        rw [show b + (t - 1) = k by omega] at this
-        rw [this]
-    · split_ifs with h4
-      · simp
-      · have := (hG (b - 1) t).eq_sum
-        rw [show b - 1 + t = k by omega] at this
-        rw [this]
+    (f := fun s => G b t s * p ^ ((s : ℤ) - k)) (h.trans
+      (((isCoord_pred_right hG hk).smul _).add ((isCoord_pred_left hG hk).smul _)).eq_sum) hsm hs
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, ite_apply, Pi.zero_apply] at h2
+  have h3 : G b t s = p ^ ((k : ℤ) - s) * (G b t s * p ^ ((s : ℤ) - k)) := by
+    rw [mul_left_comm, ← zpow_add₀ h0]; simp
+  rw [h3, h2, mul_add, ← mul_assoc, ← mul_assoc, ← mul_assoc, ← zpow_add₀ h0,
+    ← zpow_add₀ h0, show (k : ℤ) - s + (1 - t) = b - s by omega,
+    show (k : ℤ) - s + (m - 2 * t + 1 - b) = m - t - s by omega]
 
 /-- The recursion for the coordinates that comes from the right removal operator. -/
 private theorem isCoord_right : (1 - p ^ (2 * ((m : ℤ) - s))) * G b t (s + 1) =
@@ -549,43 +557,34 @@ private theorem isCoord_right : (1 - p ^ (2 * ((m : ℤ) - s))) * G b t (s + 1) 
   have h2 := coord_eq hc (quantumFactorial_ne_zero hp m) (quantumFactorial_ne_zero hp k) hc0
     (f := fun s => G b t (s + 1) * (p ^ (-s : ℤ) * (1 - p ^ (2 * ((m : ℤ) - s)))) +
       G b t s * p ^ ((m : ℤ) - s - k))
-    (g := fun s => p ^ (1 - b : ℤ) * (if b = 0 then 0 else G (b - 1) t s)) ?_ hsm hs
-  · have e1 : p ^ (s : ℤ) * p ^ (-s : ℤ) = 1 := by rw [← zpow_add₀ h0]; simp
+    (Eq.trans ?_ (h.trans ((isCoord_pred_left hG hk).smul _).eq_sum)) hsm hs
+  · simp only [Pi.smul_apply, smul_eq_mul, ite_apply, Pi.zero_apply] at h2
+    have e1 : p ^ (s : ℤ) * p ^ (-s : ℤ) = 1 := by rw [← zpow_add₀ h0]; simp
     have e2 : p ^ (s : ℤ) * p ^ ((m : ℤ) - s - k) = p ^ ((m : ℤ) - k) := by
       rw [← zpow_add₀ h0]; congr 1; ring
     have e3 : p ^ (s : ℤ) * p ^ (1 - b : ℤ) = p ^ ((s : ℤ) + 1 - b) := by
       rw [← zpow_add₀ h0]; congr 1; ring
     rw [← e2, ← e3]
     linear_combination (p ^ (s : ℤ)) * h2 - (G b t (s + 1) * (1 - p ^ (2 * ((m : ℤ) - s)))) * e1
-  · refine Eq.trans ?_ (h.trans ?_)
-    · simp only [add_smul, sum_add_distrib]
-      rw [sum_range_succ (fun s => (G b t (s + 1) * _) • _),
-        (hG b t).eq_zero_of_weight_lt (m + 1) (by omega), zero_mul, zero_smul, add_zero,
-        sum_range_succ' (fun s => (G b t s * _) • _), add_assoc]
-      simp
-    · simp only [mul_smul, ← smul_sum]
-      split_ifs with h4
-      · simp
-      · have := (hG (b - 1) t).eq_sum
-        rw [show b - 1 + t = k by omega] at this
-        rw [this]
+  · simp only [add_smul, sum_add_distrib]
+    rw [sum_range_succ (fun s => (G b t (s + 1) * _) • _),
+      (hG b t).eq_zero_of_weight_lt (m + 1) (by omega), zero_mul, zero_smul, add_zero,
+      sum_range_succ' (fun s => (G b t s * _) • _), add_assoc]
+    simp
 
 end Recursion
 
 /-- For `p = 0` the divided powers `l^(n)`, `r^(n)` and the vectors `κ_n`, `κ*_n` vanish for
 `n > 0`, so that both families consist of `c` in degree `0` and of zero vectors in positive
 degree. -/
-private theorem flip_eq_sum_of_eq_zero (h0 : p = 0) (b : ℕ) {t : ℕ} (ht : t ≤ m) :
+private theorem flip_eq_stringVec_of_eq_zero (h0 : p = 0) (b : ℕ) {t : ℕ} (ht : t ≤ m) :
     M.flip.dividedLeft b (M.flip.adString c t) =
-      ∑ s ∈ range (m + 1), (if s = min b (m - t) then (1 : K) else 0) •
-        M.stringVec c (b + t) s := by
+      M.stringVec c (b + t) (min b (m - t)) := by
   subst h0
   have hd (N : TwoSidedBoson (0 : K) V) {n : ℕ} (hn : n ≠ 0) (x : V) : N.dividedLeft n x = 0 := by
     rw [N.dividedLeft_def, quantumDividedPower_zero_left_of_ne_zero _ hn, LinearMap.zero_apply]
   have hk (N : TwoSidedBoson (0 : K) V) {n : ℕ} (hn : n ≠ 0) : N.adString c n = 0 := by
     rw [N.adString_def, quantumDividedPower_zero_left_of_ne_zero _ hn, LinearMap.zero_apply]
-  simp only [ite_smul, one_smul, zero_smul, sum_ite_eq', mem_range]
-  rw [ite_eq_left (by omega)]
   rcases Nat.eq_zero_or_pos b with rfl | hb
   · rcases Nat.eq_zero_or_pos t with rfl | ht0
     · simp [stringVec_of_le]
@@ -593,9 +592,7 @@ private theorem flip_eq_sum_of_eq_zero (h0 : p = 0) (b : ℕ) {t : ℕ} (ht : t 
   · rw [hd _ hb.ne']
     rcases Nat.eq_zero_or_pos (min b (m - t)) with h | h
     · rw [h, stringVec_of_le (Nat.zero_le _), hd _ (by omega)]
-    · rcases le_or_gt (min b (m - t)) (b + t) with h' | h'
-      · rw [stringVec_of_le h', hk _ h.ne', map_zero]
-      · rw [stringVec_of_lt h']
+    · rw [stringVec_of_le (by omega), hk _ h.ne', map_zero]
 
 variable (A : Type*) [CommRing A] [IsLocalRing A] [Algebra A K]
 
@@ -611,23 +608,25 @@ theorem exists_isCoord_sub_mem_coeSubmodule
     ∃ g : ℕ → K, IsCoord M m c (b + t) g (M.flip.dividedLeft b (M.flip.adString c t)) ∧
       ∀ s, g s - (if s = min b (m - t) then 1 else 0) ∈
         IsLocalization.coeSubmodule K (IsLocalRing.maximalIdeal A) := by
+  have hsingle (h : M.flip.dividedLeft b (M.flip.adString c t) =
+      M.stringVec c (b + t) (min b (m - t))) :
+      ∃ g : ℕ → K, IsCoord M m c (b + t) g (M.flip.dividedLeft b (M.flip.adString c t)) ∧
+        ∀ s, g s - (if s = min b (m - t) then 1 else 0) ∈
+          IsLocalization.coeSubmodule K (IsLocalRing.maximalIdeal A) :=
+    ⟨Pi.single (min b (m - t)) 1, h ▸ isCoord_stringVec M c (by omega) (by omega),
+      fun s => by simp [Pi.single_apply]⟩
   by_cases hc0 : c = 0
-  · refine ⟨fun s => if s = min b (m - t) then 1 else 0, ⟨fun s hs => ite_eq_right (by omega),
-      fun s hs => ite_eq_right (by omega), ?_⟩, fun s => by simp⟩
-    simp [hc0]
+  · exact hsingle (by simp [hc0])
   by_cases h0 : p = 0
-  · refine ⟨fun s => if s = min b (m - t) then 1 else 0, ⟨fun s hs => ite_eq_right (by omega),
-      fun s hs => ite_eq_right (by omega), ?_⟩, fun s => by simp⟩
-    exact flip_eq_sum_of_eq_zero h0 b ht
+  · exact hsingle (flip_eq_stringVec_of_eq_zero h0 b ht)
   obtain ⟨a, ha, rfl⟩ := (IsLocalization.mem_coeSubmodule K _).1 hpA
   have hp := isGenericQuantumParameter_map_of_mem_maximalIdeal h0 ha
   choose G hG using fun b t => exists_isCoord_iff_mem_span.2
     (flip_mem_span hc hm (quantumFactorial_ne_zero hp (b + t)))
   refine ⟨G b t, hG b t, fun s => IsTransition.sub_mem ⟨?_, ?_, ?_, ?_, ?_⟩ h0 ha b t s ht⟩
-  · refine coord_eq hc (quantumFactorial_ne_zero hp m) (n := 0) (by simp) hc0
-      (f := G 0 0) (g := fun s => if s = 0 then 1 else 0)
-      ((hG 0 0).eq_sum.symm.trans ?_) (Nat.zero_le m) le_rfl
-    simp [stringVec_of_le]
+  · have h := (hG 0 0).unique hc (quantumFactorial_ne_zero hp m) (n := 0) (by simp) hc0
+      (by simpa [stringVec_of_le] using isCoord_stringVec M c (n := 0) le_rfl m.zero_le)
+    rw [h, Pi.single_eq_same]
   · exact fun b t => (hG b t).eq_zero_of_lt
   · exact fun b t => (hG b t).eq_zero_of_weight_lt
   · exact fun b t s k hk hs hsm => isCoord_left hc hp hc0 hG hk hs hsm
