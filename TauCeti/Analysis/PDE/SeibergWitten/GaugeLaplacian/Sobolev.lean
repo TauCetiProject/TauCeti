@@ -168,26 +168,6 @@ theorem sobolevGaugeAdjoint_inclusion (hs : finrank ℝ (CoordinateSpace n) < 2 
   rw [sobolevGaugeAdjoint_apply, ContinuousLinearMap.map_add, ContinuousLinearMap.map_smul,
     inclusion_sobolevFormalAdjointCLM, sobolevFormalAdjointCLM_inclusion]
 
-/-- Integration by parts for functions: `∫ ⟪df, a⟫ dV = ∫ f d*a dV` for `f ∈ H^(s + 1)` and a
-one-form `a ∈ H^(s + 1)(T*M)`. -/
-private theorem sobolevIntegralL_sobolevCovariantDerivativeCLM_eq_sobolevIntegralL_sobolevSMulL
-    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (f : A.sobolevSpace (s + 1))
-    (a : B.sobolevSpace (s + 1)) :
-    A.sobolevIntegralL s (B.sobolevBilinOfFinrankLtTwoMulL B A
-        (hilbertSchmidtRiemannianMetric I₀ M ∞ ℝ (Trivial M ℝ)).toBilinearSection hs
-        ((CovariantDerivative.trivial (I := I₀) (M := M) ℝ).sobolevCovariantDerivativeCLM A B
-          le_rfl f) (B.inclusion (lt_add_one s).le a)) =
-      A.sobolevIntegralL s (A.sobolevSMulL A hs (A.inclusion (lt_add_one s).le f)
-        ((CovariantDerivative.trivial (I := I₀) (M := M) ℝ).sobolevFormalAdjointCLM A B
-          (leviCivitaConnection I₀ M) le_rfl a)) := by
-  have h := IsMetricCompatible.sobolevIntegralL_sobolevInnerL_sobolevFormalAdjointCLM (A := A)
-    (B := A) (D := B) (isMetricCompatible_trivial (I := I₀) (M := M) (F := ℝ)) hs f a
-  rw [B.sobolevBilinOfFinrankLtTwoMulL_comm A (fun x v w ↦ by
-      simp only [ContMDiffRiemannianMetric.toBilinearSection_apply,
-        hilbertSchmidtRiemannianMetric_inner, ContinuousLinearMap.hilbertSchmidtInner_comm]),
-    sobolevInnerL_eq_sobolevSMulL, sobolevSMulL_comm] at h
-  exact h.symm
-
 /-- **`d₀*` is the `L²` adjoint of `d₀`.** Let `f ∈ H^(s + 1)`, let `a ∈ H^(s + 1)(T*M)` and
 `φ ∈ H^s(W)`, and let `g ∈ H^s` be the function `d₀*(a, φ) = -2 d*a + ⟪i ψ, φ⟫`. Then
 `∫ ⟪-2 df, a⟫ dV + ∫ ⟪f · i ψ, φ⟫ dV = ∫ f g dV`, where one-forms are paired by the
