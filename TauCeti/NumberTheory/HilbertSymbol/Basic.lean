@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Algebra.Quaternion.SplittingCriterion
 public import TauCeti.FieldTheory.SquareClassGroup.Multiplicative
+public import TauCeti.LinearAlgebra.QuadraticForm.Representation
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Ring.Hom
+import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
 
 /-!
 # The norm-equation Hilbert symbol
@@ -36,6 +38,8 @@ as expressed by `TauCeti.hilbertSymbol_inv_left` and `TauCeti.hilbertSymbol_inv_
 
 public section
 noncomputable section
+
+open QuadraticMap
 
 open scoped Quaternion
 
@@ -248,6 +252,18 @@ theorem hilbertSymbol_eq_one_iff_not_anisotropic_weightedSumSquares (a b : Kˣ) 
       ¬(QuadraticMap.weightedSumSquares K ![1, -(a : K), -(b : K)]).Anisotropic := by
   rw [hilbertSymbol_eq_one_iff_nonempty_algEquiv_matrix,
     QuaternionAlgebra.nonempty_algEquiv_matrix_iff_not_anisotropic_weightedSumSquares]
+
+/-- If the Hilbert symbol of `a` and `b` is `1`, the form `⟨a, b, -ab⟩` represents every scalar. -/
+theorem represents_weightedSumSquares_of_hilbertSymbol_eq_one {a b : Kˣ}
+    (h : hilbertSymbol a b = 1) (d : K) :
+    Represents (weightedSumSquares K ![(a : K), b, -(a * b)]) d := by
+  obtain ⟨x, y, hxy⟩ := (hilbertSymbol_eq_one_iff a b).1 h
+  refine represents_of_nondegenerate_of_not_anisotropic _
+    (nondegenerate_weightedSumSquares_iff.2 fun i ↦ ?_) (fun ha ↦ b.ne_zero ?_) d
+  · fin_cases i <;> simp [isRegular_iff_ne_zero]
+  · refine congrFun (ha ![(b : K), a * y, x] ?_) 0
+    simp only [weightedSumSquares_apply, Fin.sum_univ_three, Matrix.cons_val, smul_eq_mul]
+    linear_combination (a * b : K) * hxy
 
 /-- Isomorphic quaternion algebras have the same norm-equation sign. -/
 theorem hilbertSymbol_eq_of_nonempty_algEquiv {a b c d : Kˣ}

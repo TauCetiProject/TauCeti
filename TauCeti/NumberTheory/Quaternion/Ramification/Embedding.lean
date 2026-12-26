@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.Quaternion.Ramification.Basic
 import TauCeti.Algebra.QuadraticAlgebra.Extension
 import TauCeti.FieldTheory.IntermediateField.Quadratic
-import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
 import TauCeti.NumberTheory.LocalField.QuadraticForm.Isotropy
 import TauCeti.NumberTheory.QuadraticForm.Global.Isotropy
 import TauCeti.NumberTheory.Quaternion.Ramification.Subfield
@@ -52,36 +51,6 @@ open scoped Quaternion TensorProduct
 
 namespace TauCeti.QuaternionAlgebra
 
-/-- If the Hilbert symbol of `a` and `b` is `1`, the form `⟨a, b, -ab⟩` represents every scalar. -/
-private theorem represents_of_hilbertSymbol_eq_one {E : Type*} [Field E] [NeZero (2 : E)]
-    {a b : Eˣ} (h : hilbertSymbol a b = 1) (d : E) :
-    Represents (weightedSumSquares E ![(a : E), b, -(a * b)]) d := by
-  let : Invertible (2 : E) := invertibleOfNonzero two_ne_zero
-  obtain ⟨x, y, hxy⟩ := (hilbertSymbol_eq_one_iff a b).1 h
-  refine represents_of_nondegenerate_of_not_anisotropic _
-    (nondegenerate_weightedSumSquares_iff.2 fun i ↦ ?_) (fun ha ↦ b.ne_zero ?_) d
-  · fin_cases i <;> simp [isRegular_iff_ne_zero]
-  · refine congrFun (ha ![(b : E), a * y, x] ?_) 0
-    simp only [weightedSumSquares_apply, Fin.sum_univ_three, Matrix.cons_val, smul_eq_mul]
-    linear_combination (a * b : E) * hxy
-
-/-- Over a local field, the form `⟨a, b, -ab⟩` represents every scalar that is not a square. -/
-private theorem represents_of_not_isSquare {E : Type*} [Field E] [ValuativeRel E]
-    [TopologicalSpace E] [IsNonarchimedeanLocalField E] [NeZero (2 : E)] (a b : Eˣ) {d : E}
-    (hd : ¬IsSquare d) : Represents (weightedSumSquares E ![(a : E), b, -(a * b)]) d := by
-  let : Invertible (2 : E) := invertibleOfNonzero two_ne_zero
-  have hd0 : d ≠ 0 := fun h ↦ hd (h ▸ IsSquare.zero)
-  have h := neg_mem_unitValueSet_presentedForm_three_of_not_isSquare ![a, b, -(a * b)]
-    (-Units.mk0 d hd0) fun ⟨r, hr⟩ ↦ hd ⟨r / (a * b), by
-      have := congrArg Units.val hr
-      simp only [Matrix.cons_val, Units.val_mul, Units.val_neg, Units.val_mk0] at this
-      field_simp
-      linear_combination this⟩
-  obtain ⟨z, hz⟩ := (represents_iff _ _).1 (mem_unitValueSet.1 h)
-  refine (represents_iff _ _).2 ⟨z, ?_⟩
-  rw [presentedForm_eq_weightedSumSquares_coe] at hz
-  simpa [weightedSumSquares_apply, Fin.sum_univ_three] using hz
-
 section Places
 
 variable {F K : Type*} [Field F] [NumberField F] [Field K] [Algebra F K] {a b : Fˣ} {x : K} {d : F}
@@ -98,9 +67,11 @@ private theorem represents_unitAtFinitePlace (hx : x ∉ Set.range (algebraMap F
   by_cases h : IsRamifiedAt a b v
   · let : Finite (𝓞 F ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
     have := (hv h).isDomain
-    exact represents_of_not_isSquare _ _
+    let : Invertible (2 : v.adicCompletion F) := invertibleOfNonzero two_ne_zero
+    exact represents_weightedSumSquares_of_not_isSquare _ _
       (not_isSquare_algebraMap_of_isDomain_tensorProduct hx hxd (v.adicCompletion F))
-  · exact represents_of_hilbertSymbol_eq_one (not_isRamifiedAt_iff.1 h) _
+  · let : Invertible (2 : v.adicCompletion F) := invertibleOfNonzero two_ne_zero
+    exact represents_weightedSumSquares_of_hilbertSymbol_eq_one (not_isRamifiedAt_iff.1 h) _
 
 omit [NumberField F] in
 /-- At a real place where `ℍ[F,a,b]` is split or `K` does not split, the form `⟨a, b, -ab⟩`
@@ -121,7 +92,8 @@ private theorem represents_unitAtRealPlace (hx : x ∉ Set.range (algebraMap F K
       embedding_of_isReal w.property (a : F)), 0, 0], ?_⟩
     simp [weightedSumSquares_apply, Fin.sum_univ_three, unitAtRealPlace_apply,
       Real.mul_self_sqrt (div_nonneg_of_nonpos hd.le ha.le), mul_div_cancel₀ _ ha.ne]
-  · exact represents_of_hilbertSymbol_eq_one (not_isRamifiedAtReal_iff.1 h) _
+  · let : Invertible (2 : ℝ) := invertibleOfNonzero two_ne_zero
+    exact represents_weightedSumSquares_of_hilbertSymbol_eq_one (not_isRamifiedAtReal_iff.1 h) _
 
 end Places
 
@@ -139,20 +111,20 @@ theorem nonempty_algHom_iff_forall_isField_tensorProduct {F K : Type*} [Field F]
         IsField (ℝ ⊗[F] K)) := by
   refine ⟨fun ⟨f⟩ ↦ ⟨fun v hv ↦ isField_tensorProduct_of_isRamifiedAt f hv,
     fun w hw ↦ isField_tensorProduct_of_isRamifiedAtReal f hw⟩, fun ⟨hfin, hreal⟩ ↦ ?_⟩
-  obtain ⟨x, -, hx, ⟨d, hxd⟩, -⟩ :=
-    IntermediateField.exists_sq_mem_range_adjoin_simple_eq_of_finrank_eq_two
-      (E := (⊤ : IntermediateField F K)) (IntermediateField.finrank_top'.trans hK)
-  replace hx : x ∉ Set.range (algebraMap F K) := mt IntermediateField.mem_bot.2 hx
+  obtain ⟨x, d, hx, hxd⟩ := exists_sq_eq_algebraMap_units_of_finrank_eq_two hK
   rw [_root_.sq] at hxd
   -- It is enough that the ternary form `⟨a, b, -ab⟩` of the pure quaternions represents `d`.
-  refine (QuadraticAlgebra.nonempty_algHom_iff_exists_mul_self_eq hK hx hxd).2 ?_
-  suffices h : Represents (weightedSumSquares F ![(a : F), b, -(a * b)]) d by
+  have hxd' : x * x = (d : F) • 1 + (0 : F) • x := by
+    rw [hxd, zero_smul, add_zero, Algebra.algebraMap_eq_smul_one]
+  refine (QuadraticAlgebra.nonempty_algHom_iff_exists_mul_self_eq hK hx hxd').2 ?_
+  simp only [zero_smul, add_zero, ← Algebra.algebraMap_eq_smul_one]
+  suffices h : Represents (weightedSumSquares F ![(a : F), b, -(a * b)]) (d : F) by
     obtain ⟨z, hz⟩ := (represents_iff _ _).1 h
     refine ⟨⟨0, z 0, z 1, z 2⟩, ?_⟩
     simp only [weightedSumSquares_apply, Fin.sum_univ_three, Matrix.cons_val, smul_eq_mul] at hz
     ext <;> simp [← hz] <;> ring
-  refine (QuadraticForm.represents_iff_locallyRepresentsScalar _ d).2
-    ((QuadraticForm.locallyRepresentsScalar_iff _ d).2 ⟨fun v ↦ ?_, fun w ↦ ?_⟩)
+  refine (QuadraticForm.represents_iff_locallyRepresentsScalar _ (d : F)).2
+    ((QuadraticForm.locallyRepresentsScalar_iff _ (d : F)).2 ⟨fun v ↦ ?_, fun w ↦ ?_⟩)
   · rw [(QuadraticForm.atFinitePlaceWeightedSumSquares v _).represents_iff]
     have hcoeff : (fun i : Fin 3 ↦ algebraMap F (v.adicCompletion F)
         (![(a : F), b, -(a * b)] i)) = ![(v.unitAtFinitePlace a : v.adicCompletion F),
