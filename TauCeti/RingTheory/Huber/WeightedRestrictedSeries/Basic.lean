@@ -531,6 +531,13 @@ theorem mem_weightedSubring [NonarchimedeanRing A] {T : Fin k → Set A} {hT : I
     {R : Subring A} {f : weightedRestrictedSubring T hT} :
     f ∈ weightedSubring T hT R ↔ f ∈ weightedNhd T hT R.toAddSubgroup := (Iff.rfl)
 
+/-- The additive subgroup of `R⟨X⟩_T` consists of the series with the `R` bound on every
+coefficient. -/
+@[simp]
+theorem toAddSubgroup_weightedSubring [NonarchimedeanRing A] {T : Fin k → Set A}
+    {hT : IsWeightFamily T} {R : Subring A} :
+    (weightedSubring T hT R).toAddSubgroup = weightedNhd T hT R.toAddSubgroup := (rfl)
+
 /-- `R⟨X⟩_T` is monotone in `R`. -/
 theorem weightedSubring_mono [NonarchimedeanRing A] {T : Fin k → Set A} {hT : IsWeightFamily T}
     {R S : Subring A} (h : R ≤ S) : weightedSubring T hT R ≤ weightedSubring T hT S :=

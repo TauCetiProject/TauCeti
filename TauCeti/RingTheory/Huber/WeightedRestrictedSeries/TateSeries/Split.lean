@@ -176,8 +176,9 @@ theorem splitRingEquiv_mem_weightedNhd_iff {U : AddSubgroup A} {f : tateSeries (
 /-- The splitting identifies `R⟨X, Y⟩` with `R⟨X⟩⟨Y⟩` for a subring `R` of `A`. -/
 theorem splitRingEquiv_mem_tateSeriesPlus_iff {R : Subring A} {f : tateSeries (N + M) A} :
     splitRingEquiv f ∈ tateSeriesPlus M (tateSeries N A) (tateSeriesPlus N A R) ↔
-      f ∈ tateSeriesPlus (N + M) A R :=
-  splitRingEquiv_mem_weightedNhd_iff (U := R.toAddSubgroup) (f := f)
+      f ∈ tateSeriesPlus (N + M) A R := by
+  simpa only [mem_weightedSubring, toAddSubgroup_weightedSubring] using
+    splitRingEquiv_mem_weightedNhd_iff (U := R.toAddSubgroup) (f := f)
 
 /-- The splitting maps the subring `R⟨X, Y⟩` onto `R⟨X⟩⟨Y⟩` for a subring `R` of `A`. -/
 theorem map_splitRingEquiv_tateSeriesPlus (R : Subring A) :
