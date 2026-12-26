@@ -35,6 +35,8 @@ All declarations are in the namespace `MeasureTheory.Measure`.
 
 * `markovChainLaw_multiplicativeWalk_map_mul_left`: the coordinatewise left
   translate by `x` of the path law from `ν` is the path law from `ν.map (x * ·)`.
+* `markovChainLaw_dirac_multiplicativeWalk_map_mul_left`: the coordinatewise left
+  translate by `x` of the path law from `y` is the path law from `x * y`.
 * `markovChainLaw_dirac_multiplicativeWalk_eq_map`: the path law from `x`
   is the coordinatewise left translate by `x` of the path law from `1`.
 * `markovChainLaw_map_mul_left_multiplicativeWalk_apply`: on a group, the
@@ -52,7 +54,8 @@ All declarations are in the namespace `MeasureTheory.Measure`.
 ## References
 
 * R. Lyons and Y. Peres, *Probability on Trees and Networks*, Cambridge University Press, 2016,
-  Chapter 14, for random walks on groups and the tail and invariant σ-algebras of their paths.
+  Chapter 14, for random walks on groups and the tail and invariant σ-algebras of their paths; the
+  change of starting point is used in §14.2, in the proof of Theorem 14.20.
 -/
 
 public section
@@ -80,6 +83,18 @@ theorem markovChainLaw_multiplicativeWalk_map_mul_left (ν : Measure α) (x : α
       markovChainLaw (ν.map (x * ·)) μ.multiplicativeWalk :=
   ν.markovChainLaw_map_comp _ _ (measurable_const_mul x) (μ.multiplicativeWalk_map_mul_left x)
 
+/-- **Left translation of a random walk started at a point.** Multiplying every position of the
+walk on the left by `x` carries the path law of the walk started at `y` to the path law of the walk
+started at `x * y`. -/
+@[to_additive markovChainLaw_dirac_additiveWalk_map_add_left
+  /-- **Translation of a random walk started at a point.** Adding `x` to every position of the walk
+  carries the path law of the walk started at `y` to the path law of the walk started at
+  `x + y`. -/]
+theorem markovChainLaw_dirac_multiplicativeWalk_map_mul_left (x y : α) :
+    (markovChainLaw (dirac y) μ.multiplicativeWalk).map (fun ω n => x * ω n) =
+      markovChainLaw (dirac (x * y)) μ.multiplicativeWalk := by
+  rw [markovChainLaw_multiplicativeWalk_map_mul_left, map_dirac' (measurable_const_mul x)]
+
 end Semigroup
 
 section Monoid
@@ -95,8 +110,7 @@ identity. -/
 theorem markovChainLaw_dirac_multiplicativeWalk_eq_map (x : α) :
     markovChainLaw (dirac x) μ.multiplicativeWalk =
       (markovChainLaw (dirac 1) μ.multiplicativeWalk).map (fun ω n => x * ω n) := by
-  rw [markovChainLaw_multiplicativeWalk_map_mul_left, map_dirac' (measurable_const_mul x),
-    mul_one]
+  rw [markovChainLaw_dirac_multiplicativeWalk_map_mul_left, mul_one]
 
 end Monoid
 

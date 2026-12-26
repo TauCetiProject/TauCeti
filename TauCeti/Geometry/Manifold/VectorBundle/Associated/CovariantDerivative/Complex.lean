@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
 public import TauCeti.Topology.Algebra.Module.ComplexSmulI
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexLinear
 
 /-!
 # Multiplication by `i` is parallel for connections induced on complex associated bundles
@@ -54,15 +55,8 @@ connection that the covariant derivative induced by `A` defines on the endomorph
 theorem hom_smulIEquiv_eq_zero [ContMDiffVectorBundle 1 F (AssociatedBundle G P F) IB]
     (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) (x : B) :
     (covariantDerivative (F := F) A).hom (covariantDerivative A)
-      (fun y ↦ (Complex.smulIEquiv (AssociatedBundle G P F y)).toContinuousLinearMap) x = 0 := by
-  by_cases hJ : MDiffAt (fun y ↦ TotalSpace.mk' (F →L[ℝ] F)
-      (E := fun z ↦ AssociatedBundle G P F z →L[ℝ] AssociatedBundle G P F z) y
-      (Complex.smulIEquiv (AssociatedBundle G P F y)).toContinuousLinearMap) x
-  · ext v ψ
-    rw [CovariantDerivative.hom_apply_eq_extend _ _ hJ v ψ]
-    simp only [ContinuousLinearEquiv.coe_coe, Complex.smulIEquiv_apply]
-    rw [covariantDerivative_const_smul (𝕜 := ℂ) A (mdifferentiableAt_extend IB F ψ) Complex.I v]
-    simp
-  · exact CovariantDerivative.hom_eq_zero_of_not_mdifferentiableAt _ _ hJ
+      (fun y ↦ (Complex.smulIEquiv (AssociatedBundle G P F y)).toContinuousLinearMap) x = 0 :=
+  (covariantDerivative A).hom_smulIEquiv_eq_zero fun _ hσ ↦ ContinuousLinearMap.ext fun v ↦
+    covariantDerivative_const_smul (𝕜 := ℂ) A hσ Complex.I v
 
 end TauCeti.AssociatedBundle

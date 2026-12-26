@@ -155,7 +155,7 @@ private theorem exists_tsupport_enlargedLittlewoodPaley_sub_one_subset :
     exact Or.inl (mem_ball_zero_iff.2 hζ)
 
 /-- **Quantization of a block.** For a uniform symbol `a` of order `0` there is `C`, depending
-only on `a` and `φ`, with the following property. For `1 ≤ p ≤ ∞`, if the Fourier transform of
+only on `F`, `a` and `φ`, with the following property. For `1 ≤ p ≤ ∞`, if the Fourier transform of
 `f ∈ Lᵖ` vanishes off the spectrum of the `k`-th Littlewood–Paley piece, then `Op(a) f` is an `Lᵖ`
 function of norm at most `C ‖f‖_p`. -/
 private theorem IsUniform.exists_quantizeTempered_eq_and_norm_le_of_isVanishingOn
@@ -257,7 +257,7 @@ private theorem IsUniform.exists_iteratedLineDerivOp_quantizeTempered_eq_and_nor
     obtain ⟨C₁, hC₁, h₁⟩ := ih ha (Fin.init w)
     obtain ⟨C₂, hC₂, h₂⟩ := ih (ha.lineSpatialDeriv v) (Fin.init w)
     obtain ⟨CB, hCB, hB⟩ :=
-      exists_lineDerivOp_eq_and_norm_le_of_isVanishingOn_fourier (E := CoordinateSpace n) (F := F)
+      exists_lineDerivOp_eq_and_norm_le_of_isVanishingOn_fourier (E := CoordinateSpace n)
     have hrOut := φ.rOut_pos
     refine ⟨C₁ * (CB * φ.rOut * ‖v‖) + C₂, by positivity, fun k {p} _ f hf ↦ ?_⟩
     have h2k : (1 : ℝ) ≤ 2 ^ k := one_le_pow₀ one_le_two
@@ -361,9 +361,9 @@ private theorem IsUniform.exists_lowFrequencyBound_succ {a : Symbol n ℂ ℂ 0}
     (h' : ∀ i, LowFrequencyBound F φ (Symbol.spatialDeriv i a) (ha.spatialDeriv i) N (C' i)) :
     ∃ C'' : ℝ, LowFrequencyBound F φ a ha (N + 1) C'' := by
   set b := EuclideanSpace.basisFun (Fin n) ℝ
-  obtain ⟨c, -, hdec⟩ := b.exists_eq_sum_lineDerivOp_and_norm_le (F := F) (2 * φ.rOut / φ.rIn)
+  obtain ⟨c, -, hdec⟩ := b.exists_eq_sum_lineDerivOp_and_norm_le (2 * φ.rOut / φ.rIn)
   obtain ⟨CB, hCB, hB⟩ :=
-    exists_lineDerivOp_eq_and_norm_le_of_isVanishingOn_fourier (E := CoordinateSpace n) (F := F)
+    exists_lineDerivOp_eq_and_norm_le_of_isVanishingOn_fourier (E := CoordinateSpace n)
   have hrIn := φ.rIn_pos
   have hrOut := φ.rOut_pos
   refine ⟨∑ i, (CB * φ.rOut * C + C' i) * (c / φ.rIn), fun {p} _ j k f hf ↦ ?_⟩

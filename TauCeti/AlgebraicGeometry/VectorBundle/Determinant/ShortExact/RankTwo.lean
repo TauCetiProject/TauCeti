@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.InternalHom
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.ShortExact.Basic
+import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.DegreeOne
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Exact
 import TauCeti.AlgebraicGeometry.Modules.Tensor.HomExt
 
@@ -55,11 +56,6 @@ local notation "D[" d "," A "]" =>
 variable {L M : InvertibleSheaf X} {N N' E : X.Modules} {f : L.obj ⟶ E} {g : E ⟶ M.obj}
   {hz : f ≫ g = 0} (h : (ShortComplex.mk f g hz).ShortExact)
 
-/-- The identification `⋀¹ A ≅ A` in `X.Modules`. -/
-private def _root_.AlgebraicGeometry.Scheme.Modules.exteriorPowerOneIso (A : X.Modules) :
-    D[1,A] ≅ A :=
-  (SheafOfModules.exteriorPowerOneIso X.sheaf).app A
-
 /-- For a short exact sequence `0 → L → E → M → 0` with `L` and `M` line bundles, the isomorphism
 `L ⊗ M ≅ ⋀² E` sending `l ⊗ g(z)` to `f(l) ∧ z` (`exteriorPowerTwoShortExactIso_hom_app`). -/
 def exteriorPowerTwoShortExactIso : L.obj ⊗ M.obj ≅ D[2,E] :=
@@ -72,14 +68,15 @@ def exteriorPowerTwoShortExactIso : L.obj ⊗ M.obj ≅ D[2,E] :=
 theorem exteriorPowerTwoShortExactIso_hom_app {U : X.Opens} (l : Γ(L.obj, U)) (z : Γ(E, U)) :
     (exteriorPowerTwoShortExactIso h).hom.app U (tmulRight L.obj (g.app U z) l) =
       E.exteriorPowerSections U 2 (ModuleCat.exteriorPower.mk ![f.app U l, z]) := by
-  -- The components of `exteriorPowerOneIso` are those of `SheafOfModules.exteriorPowerOneIso`.
   have hL : (exteriorPowerOneIso L.obj).inv.app U l =
-      L.obj.exteriorPowerSections U 1 (ModuleCat.exteriorPower.mk ![l]) :=
-    exteriorPowerOneIso_inv_app_apply L.obj U l
+      L.obj.exteriorPowerSections U 1 (ModuleCat.exteriorPower.mk ![l]) := by
+    rw [exteriorPowerOneIso_def]
+    exact exteriorPowerOneIso_inv_app_apply L.obj U l
   have hg : ![g.app U z] = g.app U ∘ ![z] := FinVec.map_eq (g.app U) ![z]
   have hM : (exteriorPowerOneIso M.obj).inv.app U (g.app U z) =
-      M.obj.exteriorPowerSections U 1 (ModuleCat.exteriorPower.mk (g.app U ∘ ![z])) :=
-    (exteriorPowerOneIso_inv_app_apply M.obj U (g.app U z)).trans
+      M.obj.exteriorPowerSections U 1 (ModuleCat.exteriorPower.mk (g.app U ∘ ![z])) := by
+    rw [exteriorPowerOneIso_def]
+    exact (exteriorPowerOneIso_inv_app_apply M.obj U (g.app U z)).trans
       (congrArg (fun v ↦ M.obj.exteriorPowerSections U 1 (ModuleCat.exteriorPower.mk v)) hg)
   have ht := tensorHom_app_tmulRight _ (exteriorPowerOneIso L.obj).inv
     (exteriorPowerOneIso M.obj).inv (g.app U z) l
