@@ -108,11 +108,17 @@ theorem invariantsMulEquivEnd_symm_invariantsAction (r : invariants G X) :
     (invariantsMulEquivEnd A).symm (invariantsAction A r) = r := by
   rw [← invariantsMulEquivEnd_apply, MulEquiv.symm_apply_apply]
 
+/-- The action of the invariant function that corresponds to an endomorphism `f` is `f`. -/
+@[simp]
+theorem invariantsAction_invariantsMulEquivEnd_symm (f : End A) :
+    invariantsAction A ((invariantsMulEquivEnd A).symm f) = f := by
+  rw [← invariantsMulEquivEnd_apply, MulEquiv.apply_symm_apply]
+
 /-- An endomorphism is multiplication by the invariant function that corresponds to it. -/
 @[simp]
 theorem globalSectionsSmul_invariantsMulEquivEnd_symm (f : End A) :
     A.obj.globalSectionsSmul ((invariantsMulEquivEnd A).symm f) = f.asHom.hom := by
-  rw [← invariantsAction_apply_hom, ← invariantsMulEquivEnd_apply, MulEquiv.apply_symm_apply]
+  rw [← invariantsAction_apply_hom, invariantsAction_invariantsMulEquivEnd_symm]
 
 /-- The automorphisms of a linearised sheaf of modules whose underlying sheaf is invertible are
 the invariant units. -/
