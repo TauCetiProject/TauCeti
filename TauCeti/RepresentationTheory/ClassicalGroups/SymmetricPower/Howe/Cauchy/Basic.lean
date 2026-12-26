@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Decomposit
 public import TauCeti.RepresentationTheory.Rep.DirectSum.Basic
 import Mathlib.LinearAlgebra.DirectSum.Finite
 import TauCeti.Algebra.DirectSum.FiniteSupport
+import TauCeti.LinearAlgebra.TensorProduct.Separation
 import TauCeti.RepresentationTheory.Symmetric.Specht.Decomposition
 import TauCeti.RepresentationTheory.Symmetric.Specht.Ideal.Antipode
 import TauCeti.RepresentationTheory.Symmetric.Specht.Ideal.Character
@@ -66,6 +67,8 @@ product of the row symmetrizer and the column antisymmetrizer: `S(c) = b a`, `a�
 
 * `TauCeti.cauchyDecomposition_lof_tmul`: the decomposition on a pair of Weyl module vectors is the
   pairing `SymmetricPower.tmulTensorPower` followed by the identification with forms.
+* `TauCeti.cauchyDecomposition_lof_tmul_ne_zero`: the decomposition sends a tensor product of
+  nonzero Weyl module vectors to a nonzero form.
 * `TauCeti.coe_cauchyDecomposition_lof_tmul_of_eq_tprod`: on a pair of pure tensors `⨂ᵢ xᵢ` and
   `⨂ᵢ yᵢ`, the decomposition is the form `Z ↦ ∏ᵢ xᵢᵀ Z yᵢ`.
 
@@ -330,6 +333,24 @@ theorem cauchyDecomposition_lof_tmul (μ : {μ : d.Partition // μ.parts.card �
             PiTensorProduct.reindex k (fun _ => Fin n → k)
               (finCongr (YoungDiagram.card_ofPartition μ.val)) w)) := by
   simp [cauchyDecomposition, cauchyDecompositionAll, cauchyLinearEquiv_apply, cauchyMap_lof_tmul]
+
+variable {k m n d} in
+/-- The image of a tensor product of nonzero vectors of `𝕊^μ(kᵐ)` and `𝕊^μ(kⁿ)` is nonzero. -/
+theorem cauchyDecomposition_lof_tmul_ne_zero {μ : {μ : d.Partition // μ.parts.card ≤ min m n}}
+    {v : (weylModuleOfShape k m (YoungDiagram.ofPartition μ.val)).toSubmodule}
+    {w : (weylModuleOfShape k n (YoungDiagram.ofPartition μ.val)).toSubmodule}
+    (hv : v ≠ 0) (hw : w ≠ 0) :
+    cauchyDecomposition k m n d (DirectSum.lof k _ _ μ (v ⊗ₜ w)) ≠ 0 := by
+  intro h
+  have h0 := congrArg (DirectSum.component k _ _ μ)
+    ((LinearEquiv.map_eq_zero_iff (cauchyDecomposition k m n d).toLinearEquiv).mp h)
+  rw [DirectSum.component.lof_self, map_zero] at h0
+  -- Pass to the ambient tensor powers, which are free modules.
+  have h1 := congrArg (TensorProduct.map
+    (weylModuleOfShape k m (YoungDiagram.ofPartition μ.val)).toSubmodule.subtype
+    (weylModuleOfShape k n (YoungDiagram.ofPartition μ.val)).toSubmodule.subtype) h0
+  rw [TensorProduct.map_tmul, map_zero] at h1
+  exact tmul_ne_zero (by simpa using hv) (by simpa using hw) h1
 
 /-- **The Cauchy pairing on pure tensors.** When the two Weyl module vectors are pure tensors
 `v = ⨂ᵢ xᵢ` and `w = ⨂ᵢ yᵢ` of the tensor powers, the Cauchy decomposition sends `v ⊗ w` to the
