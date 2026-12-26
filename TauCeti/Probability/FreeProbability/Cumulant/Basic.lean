@@ -217,9 +217,10 @@ theorem freeCumulant_eq_sum_mu_mul_partitionMoment (s : Finset α) :
       ∑ π : NoncrossingPartition s, mu R π ⊤ * partitionMoment φ a π.val := by
   rw [freeCumulant_def, partitionCumulant_def, Iic_top]
 
-/-- Elements with the same scalar moments have the same free cumulants on constant words. -/
+/-- Elements with the same scalar moments up to order `#s` have the same free cumulants on the
+constant word on `s`. -/
 theorem freeCumulant_const_eq_of_apply_pow_eq {x y : A}
-    (h : ∀ k, φ (x ^ k) = φ (y ^ k)) (s : Finset α) :
+    (s : Finset α) (h : ∀ k ≤ #s, φ (x ^ k) = φ (y ^ k)) :
     freeCumulant φ (fun _ : α => x) s = freeCumulant φ (fun _ => y) s := by
   classical
   simp only [freeCumulant_eq_sum_mu_mul_partitionMoment, partitionMoment_def]
@@ -227,8 +228,8 @@ theorem freeCumulant_const_eq_of_apply_pow_eq {x y : A}
   ext π
   congr 1
   apply prod_congr rfl
-  intro B _
-  simpa using h #B
+  intro B hB
+  simpa using h #B (card_le_card (π.val.le hB))
 
 /-- The *moment–cumulant formula* for a word: a moment of a nonempty word is the sum of its free
 cumulants over all noncrossing partitions, `φ (a_{i₁} * ⋯ * a_{iₙ}) = ∑_{π ∈ NC(s)} κ_π(a)` for
