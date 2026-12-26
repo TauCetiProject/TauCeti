@@ -17,6 +17,7 @@ import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.UniformField
 import TauCeti.Analysis.Normed.Ring.MulUnit
 import TauCeti.Analysis.SpecialFunctions.Log.Base
 import TauCeti.RingTheory.Perfectoid.PseudoUniformizerRoots.Normed
+import TauCeti.Topology.Algebra.Field
 
 /-!
 # Complete uniform Tate fields of characteristic `p` are nonarchimedean fields
@@ -239,19 +240,17 @@ proof of Theorem 4.2). If `R` is not Hausdorff, the gauge vanishes identically. 
 @[simp]
 theorem gauge_mul [CompleteSpace R] [NeZero p] [CharP R p] (x y : R) :
     ϖ.gauge (x * y) = ϖ.gauge x * ϖ.gauge y := by
-  by_cases hR : T2Space R
+  by_cases hR : T1Space R
   · have : Fact p.Prime := ⟨CharP.char_prime_of_ne_zero R (NeZero.ne p)⟩
     exact ϖ.gauge_mul_of_t2Space x y
-  -- Otherwise some `a ≠ 0` lies in the closure of zero, hence so does every `z = (z / a) a`, and
-  -- the gauge vanishes on the closure of zero.
-  rw [IsTopologicalAddGroup.t2Space_iff_zero_closed, ← closure_subset_iff_isClosed] at hR
-  obtain ⟨a, ha, ha0⟩ := Set.not_subset.mp hR
+  -- Otherwise the topology is indiscrete, so the closure of zero, on which the gauge vanishes, is
+  -- all of `R`.
+  have := DivisionRing.indiscreteTopology_of_not_t1Space hR
   have h0 (z : R) : ϖ.gauge z = 0 := by
     rw [gauge_eq_spectralSeminorm]
     refine spectralSeminorm_eq_zero_of_mem_closure ϖ.normDatum ?_
-    rw [← div_mul_cancel₀ z (show a ≠ 0 from ha0)]
-    exact map_mem_closure (continuous_const.mul continuous_id) ha fun b hb ↦ by
-      rw [Set.mem_singleton_iff.mp hb, mul_zero, Set.mem_singleton_iff]
+    rw [closure_indiscrete (Set.singleton_nonempty 0)]
+    exact Set.mem_univ z
   simp [h0]
 
 end Uniform
