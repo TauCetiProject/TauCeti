@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.FiberBundle.Associated.Basic
+public import TauCeti.Topology.FiberBundle.Associated.Section
 
 /-!
 # Pullback of an associated bundle
@@ -168,5 +169,17 @@ theorem pullbackHomeomorph_symm_mk (x : B') (p : P (f x)) (v : F) :
       ⟨x, mk G (P := P) (F := F) p v⟩ =
         ⟨x, mk G (P := (f : B' → B) *ᵖ P) p v⟩ :=
   (pullbackHomeomorph f).symm_apply_eq.mpr (pullbackHomeomorph_mk f x p v).symm
+
+/-- In a frame on the pullback, the inverse trivialization recovers the fibre coordinate. -/
+theorem mk_snd_prodHomeomorphOfSection_pullback [ContinuousInv G]
+    {X : Type*} [TopologicalSpace X] (f : C(X, B))
+    (s : ∀ t, ((⇑f) *ᵖ P) t) (hs : Continuous fun t ↦ TotalSpace.mk' G t (s t))
+    (t : X) (q : AssociatedBundle G P F (f t)) :
+    mk G (P := P) (s t)
+      (((prodHomeomorphOfSection (F := F) s hs).trans
+        (pullbackHomeomorph f)).symm ⟨t, q⟩).2 = q := by
+  obtain ⟨v, rfl⟩ := (mk_bijective (G := G) (P := P) (F := F) (s t)).surjective q
+  -- A pullback fibre reduces to the original fibre at f t only at default transparency.
+  erw [Homeomorph.symm_trans_apply, pullbackHomeomorph_symm_mk, prodHomeomorphOfSection_symm_mk]
 
 end TauCeti.AssociatedBundle
