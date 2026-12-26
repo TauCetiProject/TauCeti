@@ -12,6 +12,7 @@ import Mathlib.Analysis.Complex.IsIntegral
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.MultiplicativeRank
 import TauCeti.NumberTheory.Transcendental.Baker.LinearIndependence
+import TauCeti.RingTheory.Algebraic.Basic
 
 /-!
 # Corollaries of Baker's theorem
@@ -134,21 +135,6 @@ private theorem exists_linearIndependent_eq_sum_mul {ι : Type*} [Finite ι] {l 
   simp only [Submodule.coe_sum, Submodule.coe_smul, Rat.smul_def] at h
   exact h
 
-/-- Rewriting a linear form `∑ᵢ βᵢλᵢ` in the `λᵢ = ∑ₖ cᵢₖ μₖ` as the linear form
-`∑ₖ (∑ᵢ βᵢ cᵢₖ) μₖ` in the `μₖ`. -/
-private theorem sum_mul_eq_sum_sum_mul {ι κ : Type*} [Fintype ι] [Fintype κ] {l : ι → ℂ}
-    {m : κ → ℂ} {c : ι → κ → ℚ} (h : ∀ i, l i = ∑ k, (c i k : ℂ) * m k) (β : ι → ℂ) :
-    ∑ i, β i * l i = ∑ k, (∑ i, β i * c i k) * m k := by
-  simp_rw [h, Finset.mul_sum, Finset.sum_mul]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ (mul_assoc _ _ _).symm
-
-/-- A rational combination `∑ᵢ βᵢ cᵢ` of algebraic numbers `βᵢ` is algebraic. -/
-private theorem isAlgebraic_sum_mul_ratCast {ι : Type*} [Fintype ι] {β : ι → ℂ}
-    (hβ : ∀ i, IsAlgebraic ℚ (β i)) (c : ι → ℚ) : IsAlgebraic ℚ (∑ i, β i * c i) :=
-  (Subalgebra.mem_algebraicClosure ℚ ℂ).1 <| Subalgebra.sum_mem _ fun i _ ↦
-    (Subalgebra.mem_algebraicClosure ℚ ℂ).2 <| (hβ i).mul (isAlgebraic_ratCast ℚ (c i))
-
 /-- **Baker's theorem on linear forms in logarithms** (Baker, Theorem 2.2). Let `λ₁, …, λₙ ∈ 𝓛`
 be logarithms of algebraic numbers and `β₁, …, βₙ` algebraic numbers. If `β₁λ₁ + ⋯ + βₙλₙ` is
 nonzero, then it is transcendental. No independence of the `λᵢ` is assumed. -/
@@ -157,9 +143,14 @@ theorem transcendental_sum_mul {ι : Type*} [Fintype ι] {l : ι → ℂ}
     (hΛ : ∑ i, β i * l i ≠ 0) : Transcendental ℚ (∑ i, β i * l i) := by
   -- Rewrite the linear form in a `ℚ`-basis `μ` of the span of the `λᵢ`.
   obtain ⟨r, m, c, hm, hind, hlc⟩ := exists_linearIndependent_eq_sum_mul hl
-  rw [sum_mul_eq_sum_sum_mul hlc] at hΛ ⊢
+  -- `∑ᵢ βᵢλᵢ = β ⬝ᵥ (c *ᵥ μ) = (β ᵥ* c) ⬝ᵥ μ = ∑ₖ (∑ᵢ βᵢ cᵢₖ) μₖ`.
+  have hsum : ∑ i, β i * l i = ∑ k, (∑ i, β i * c i k) * m k :=
+    (congrArg (β ⬝ᵥ ·) (funext hlc)).trans
+      (Matrix.dotProduct_mulVec β (.of fun i k ↦ (c i k : ℂ)) m)
+  rw [hsum] at hΛ ⊢
   refine transcendental_sum_mul_of_linearIndependent hm hind
-    (fun k ↦ isAlgebraic_sum_mul_ratCast hβ fun i ↦ c i k) fun h ↦ hΛ ?_
+    (fun k ↦ IsAlgebraic.sum fun i _ ↦ (hβ i).mul (isAlgebraic_ratCast ℚ (c i k)))
+    fun h ↦ hΛ ?_
   exact Finset.sum_eq_zero fun k _ ↦ by rw [congrFun h k, Pi.zero_apply, zero_mul]
 
 /-- **Baker's theorem**, inhomogeneous form (Baker, Theorem 2.2). Let `λ₁, …, λₙ ∈ 𝓛` be
@@ -211,9 +202,13 @@ theorem transcendental_exp_sum_mul {ι : Type*} [Fintype ι] {l β : ι → ℂ}
   obtain ⟨k, hk⟩ : ∃ k, c i₀ k ≠ 0 := by
     by_contra! h
     exact hi₀ (by simp [hlc i₀, h])
-  rw [sum_mul_eq_sum_sum_mul hlc]
+  have hsum : ∑ i, β i * l i = ∑ k, (∑ i, β i * c i k) * m k :=
+    (congrArg (β ⬝ᵥ ·) (funext hlc)).trans
+      (Matrix.dotProduct_mulVec β (.of fun i k ↦ (c i k : ℂ)) m)
+  rw [hsum]
   refine transcendental_exp_sum_mul_of_linearIndependent hm hind
-    (fun k ↦ isAlgebraic_sum_mul_ratCast hβ fun i ↦ c i k) ⟨k, fun q hq ↦ hk ?_⟩
+    (fun k ↦ IsAlgebraic.sum fun i _ ↦ (hβ i).mul (isAlgebraic_ratCast ℚ (c i k)))
+    ⟨k, fun q hq ↦ hk ?_⟩
   -- If `γₖ = q` were rational, then `-q · 1 + ∑ᵢ cᵢₖ βᵢ = 0` would be a nontrivial relation over
   -- `ℚ` between `1, β₁, …, βₙ`.
   refine Fintype.linearIndependent_iff.1 hβli (fun o ↦ o.elim (-q) fun i ↦ c i k) ?_ (some i₀)
