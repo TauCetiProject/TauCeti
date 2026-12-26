@@ -12,9 +12,9 @@ public import Mathlib.Algebra.Star.UnitaryStarAlgAut
 public import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 public import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import Mathlib.Topology.UniformSpace.Matrix
-import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Topology.Algebra.Module.Determinant
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
+import TauCeti.Analysis.RCLike.Basic
 
 /-!
 # Frobenius geometry and unitary conjugation on self-adjoint matrix subspaces
