@@ -236,6 +236,12 @@ theorem recordMeasure_def (weak : Bool) :
         fun w ↦ (-position 0 n w).toNNReal :=
   (rfl)
 
+variable (μ) in
+/-- The record measure of any increment law is s-finite: it is a sum of finite measures. -/
+instance sfinite_recordMeasure (weak : Bool) : SFinite (μ.recordMeasure weak) := by
+  rw [recordMeasure_def]
+  infer_instance
+
 theorem recordMeasure_apply (weak : Bool) {A : Set ℝ≥0} (hA : MeasurableSet A) :
     μ.recordMeasure weak A = ∑' n, infinitePi (fun _ : ℕ ↦ μ)
       (record weak n ∩ {w | (-position 0 n w).toNNReal ∈ A}) := by
