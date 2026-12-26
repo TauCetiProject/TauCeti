@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Transfer.Cyclic
+public import TauCeti.RepresentationTheory.Homological.GroupHomology.Transfer.Hall
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.ReducedSchurMultiplier
 import TauCeti.GroupTheory.Index.Prime.Basic
 import TauCeti.GroupTheory.OrderOfElement.Cauchy

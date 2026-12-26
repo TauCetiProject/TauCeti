@@ -6,7 +6,7 @@ Authors: Claude Code, Codex
 module
 
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.InfiniteCyclic
-public import TauCeti.RepresentationTheory.Homological.GroupHomology.Transfer.Hall
+public import TauCeti.RepresentationTheory.Homological.GroupHomology.Transfer.Basic
 
 import Mathlib.GroupTheory.SchurZassenhaus
 
