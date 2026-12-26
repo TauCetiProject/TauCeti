@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
+import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple.Map
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
@@ -527,6 +528,13 @@ theorem toSum_map (u : C.ComplexMethodSpace θ) :
     toSum (map θ T₀ T₁ h u) = C.sumLift (D.fstToSum.comp T₀) (D.sndToSum.comp T₁) h (toSum u) := by
   obtain ⟨g, rfl⟩ := mk_surjective u
   rw [map_mk, toSum_mk, toSum_mk, stripEval_stripTracesMap]
+
+/-- If `T₀` and `T₁` are both restrictions of one linear map `L` of the ambient spaces, the
+induced map of the interpolation spaces lies over `L`. -/
+theorem sumSpaceEmbed_toSum_map (L : V →ₗ[ℂ] W) (h₀ : ∀ x, D.embed₀ (T₀ x) = L (C.embed₀ x))
+    (h₁ : ∀ x, D.embed₁ (T₁ x) = L (C.embed₁ x)) (u : C.ComplexMethodSpace θ) :
+    D.sumSpaceEmbed (toSum (map θ T₀ T₁ h u)) = L (C.sumSpaceEmbed (toSum u)) := by
+  rw [toSum_map, sumSpaceEmbed_sumLift_of_embed_eq T₀ T₁ L h₀ h₁]
 
 @[simp] theorem toFst_map (u : C.ComplexMethodSpace 0) : toFst (map 0 T₀ T₁ h u) = T₀ (toFst u) :=
   toFst_analyticFamilyMap (IsBoundedAnalyticFamily.const T₀ T₁ h) u
