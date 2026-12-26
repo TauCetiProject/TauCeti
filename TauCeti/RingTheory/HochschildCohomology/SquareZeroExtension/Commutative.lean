@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.Extension.SquareZero.Basic
 public import TauCeti.RingTheory.HochschildCohomology.SquareZeroExtension.Classification
-import Mathlib.Tactic.Abel
 
 /-!
 # Commutative square-zero extensions and symmetric `2`-cocycles
@@ -74,17 +73,6 @@ theorem TwistedSqZeroExt.mul_comm_iff {f : (Fin 2 → A) →ₘₗ[R] M} :
     · rw [snd_mul, snd_mul, h y.fst x.fst, op_smul_eq_smul, op_smul_eq_smul,
         add_comm (x.fst • y.snd)]
 
-variable [IsScalarTower R A M] [IsScalarTower R Aᵐᵒᵖ M]
-
-/-- A `2`-coboundary of a commutative algebra with coefficients in a module is symmetric. -/
-theorem apply_swap_of_mem_hochschildBimoduleCoboundaries_two {f : (Fin 2 → A) →ₘₗ[R] M}
-    (hf : f ∈ hochschildBimoduleCoboundaries R A M 2) (a b : A) : f ![a, b] = f ![b, a] := by
-  obtain ⟨χ, rfl⟩ := mem_hochschildBimoduleCoboundaries_succ_iff.1 hf
-  obtain ⟨g, rfl⟩ := (MultilinearMap.ofSubsingleton (RingHom.id R) A M (0 : Fin 1)).surjective χ
-  simp only [hochschildBimoduleCoboundary_ofSubsingleton, Matrix.cons_val_zero,
-    Matrix.cons_val_one, op_smul_eq_smul, mul_comm b a]
-  abel
-
 end Cochain
 
 variable {R : Type u} {A : Type v} {M : Type t} [CommRing R] [CommRing A] [Algebra R A]
@@ -139,6 +127,18 @@ rings. -/
   exact := E.exact
   mul_ι := E.mul_ι
 
+@[simp]
+theorem toSquareZeroExtension_π (E : LinearlySplitSqZeroExt.{w} R A M)
+    (h : ∀ x y : E.Carrier, x * y = y * x) (x : E.Carrier) :
+    (E.toSquareZeroExtension h).π x = E.π x :=
+  rfl
+
+@[simp]
+theorem toSquareZeroExtension_ι (E : LinearlySplitSqZeroExt.{w} R A M)
+    (h : ∀ x y : E.Carrier, x * y = y * x) (m : M) :
+    (E.toSquareZeroExtension h).ι m = E.ι m :=
+  rfl
+
 /-- The splittings of the square-zero extension of commutative rings are the algebra sections of
 the projection. -/
 theorem nonempty_splitting_toSquareZeroExtension_iff (E : LinearlySplitSqZeroExt.{w} R A M)
@@ -191,6 +191,14 @@ linearly split square-zero extension. -/
     exact E.ι_mul m x
   exists_linear_section := h
 
+@[simp]
+theorem toLinearlySplitSqZeroExt_π (x : E.Ring) : (E.toLinearlySplitSqZeroExt h).π x = E.π x :=
+  rfl
+
+@[simp]
+theorem toLinearlySplitSqZeroExt_ι (m : M) : (E.toLinearlySplitSqZeroExt h).ι m = E.ι m :=
+  rfl
+
 /-- The linearly split extension of a square-zero extension of commutative rings is commutative. -/
 theorem toLinearlySplitSqZeroExt_mul_comm (x y : (E.toLinearlySplitSqZeroExt h).Carrier) :
     x * y = y * x :=
@@ -201,6 +209,14 @@ theorem toLinearlySplitSqZeroExt_mul_comm (x y : (E.toLinearlySplitSqZeroExt h).
 theorem toSquareZeroExtension_toLinearlySplitSqZeroExt :
     (E.toLinearlySplitSqZeroExt h).toSquareZeroExtension (E.toLinearlySplitSqZeroExt_mul_comm h) =
       E :=
+  rfl
+
+/-- Passing from a commutative linearly split extension to the square-zero extension of commutative
+rings and back recovers the linearly split extension. -/
+@[simp]
+theorem _root_.TauCeti.LinearlySplitSqZeroExt.toLinearlySplitSqZeroExt_toSquareZeroExtension
+    (E : LinearlySplitSqZeroExt.{w} R A M) (h : ∀ x y : E.Carrier, x * y = y * x) :
+    (E.toSquareZeroExtension h).toLinearlySplitSqZeroExt E.exists_linear_section = E :=
   rfl
 
 end SquareZeroExtension

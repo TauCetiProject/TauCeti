@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Epi
 public import Mathlib.Data.Matrix.Basis
 public import Mathlib.RingTheory.TensorProduct.Basic
 import Mathlib.RingTheory.TensorProduct.Maps
@@ -31,8 +32,8 @@ The ground ring `R` (with `e = 1 ⊗ 1`) and the matrix algebras `Matrix ι ι R
 
 ## Main results
 
-* `TauCeti.isSeparabilityIdempotent_one_tmul_one_of_surjective`: the separability idempotent
-  `1 ⊗ 1` of an algebra whose structure map is surjective.
+* `TauCeti.isSeparabilityIdempotent_one_tmul_one_of_isEpi`: the separability idempotent `1 ⊗ 1`
+  of an algebra whose structure map is an epimorphism, such as a quotient or a localization of `R`.
 * `TauCeti.isSeparabilityIdempotent_one_tmul_one`,
   `TauCeti.isSeparabilityIdempotent_matrix_sum_single`: separability idempotents for `R` and
   for matrix algebras over `R`.
@@ -66,21 +67,19 @@ structure IsSeparabilityIdempotent (e : A ⊗[R] A) : Prop where
   right. -/
   tmul_one_mul_eq_mul_one_tmul : ∀ a : A, (a ⊗ₜ[R] (1 : A)) * e = e * ((1 : A) ⊗ₜ[R] a)
 
-variable {R A} in
-/-- An algebra whose structure map is surjective, such as the ground ring or a quotient of it, has
-the separability idempotent `1 ⊗ 1`. -/
-theorem isSeparabilityIdempotent_one_tmul_one_of_surjective
-    (h : Function.Surjective (algebraMap R A)) :
+/-- An algebra `A` with `Algebra.IsEpi R A`, such as a quotient or a localization of the ground
+ring, has the separability idempotent `1 ⊗ 1`. -/
+theorem isSeparabilityIdempotent_one_tmul_one_of_isEpi [Algebra.IsEpi R A] :
     IsSeparabilityIdempotent R A ((1 : A) ⊗ₜ[R] (1 : A)) where
   mul'_eq_one := by simp
   tmul_one_mul_eq_mul_one_tmul a := by
-    obtain ⟨r, rfl⟩ := h a
-    simp [Algebra.algebraMap_eq_smul_one, smul_tmul]
+    simpa using ((Algebra.isEpi_iff_forall_one_tmul_eq R A).1 inferInstance a).symm
 
 /-- The ground ring has the separability idempotent `1 ⊗ 1`. -/
 theorem isSeparabilityIdempotent_one_tmul_one :
     IsSeparabilityIdempotent R R ((1 : R) ⊗ₜ[R] (1 : R)) :=
-  isSeparabilityIdempotent_one_tmul_one_of_surjective Function.surjective_id
+  have := Algebra.isEpi_of_surjective_algebraMap R R Function.surjective_id
+  isSeparabilityIdempotent_one_tmul_one_of_isEpi R R
 
 end Idempotent
 

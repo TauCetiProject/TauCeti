@@ -200,6 +200,16 @@ theorem comp_toAlgHom (f : E ⟶ F) (g : F ⟶ G) :
     (f ≫ g).toAlgHom = g.toAlgHom.comp f.toAlgHom :=
   (rfl)
 
+@[simp]
+theorem inv_toAlgHom_apply (f : E ⟶ F) (x : E.Carrier) :
+    (inv f).toAlgHom (f.toAlgHom x) = x :=
+  congr($(IsIso.hom_inv_id f).toAlgHom x)
+
+@[simp]
+theorem toAlgHom_inv_apply (f : E ⟶ F) (y : F.Carrier) :
+    f.toAlgHom ((inv f).toAlgHom y) = y :=
+  congr($(IsIso.inv_hom_id f).toAlgHom y)
+
 /-! ### The cocycle of a linear section -/
 
 section Section

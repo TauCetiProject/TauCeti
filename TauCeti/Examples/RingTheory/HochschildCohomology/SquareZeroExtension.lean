@@ -32,10 +32,10 @@ import TauCeti.RingTheory.HochschildCohomology.Separable
 * On `k[X]`, the coboundary of `p ↦ p₀` is a cocycle `f` with `f(1, 1) = 1`. For nonzero `k` the
   element `(1, 0)` is not the unit of the extension twisted by `f`
   (`TauCeti.inl_one_ne_one_constantCoeffCoboundary`).
-* If the structure map `R → A` is surjective, then `1 ⊗ 1` is a separability idempotent and
-  `HH²(A, M) = 0`. This applies to `R = ℤ` and `A = M = ℤ/2`, where nevertheless
-  `ℤ/4 → ℤ/2` is a square-zero extension of `ℤ/2` by `ℤ/2` which does not split
-  (`TauCeti.SquareZeroExtension.zmodFour`,
+* If the structure map `R → A` is an epimorphism (`Algebra.IsEpi`), for instance if it is
+  surjective, then `1 ⊗ 1` is a separability idempotent and `HH²(A, M) = 0`. This applies to
+  `R = ℤ` and `A = M = ℤ/2`, where nevertheless `ℤ/4 → ℤ/2` is a square-zero extension of `ℤ/2`
+  by `ℤ/2` which does not split (`TauCeti.SquareZeroExtension.zmodFour`,
   `TauCeti.SquareZeroExtension.zmodFour_extensionClass_ne_zero`). It has no `ℤ`-linear section
   (`TauCeti.SquareZeroExtension.not_exists_linear_section_zmodFour`), so it does not contradict the
   classification of the linearly split extensions by `HH²`.
@@ -248,7 +248,7 @@ theorem inl_one_ne_one_constantCoeffCoboundary [Nontrivial k] :
 
 end NotNormalized
 
-/-! ### Algebras with surjective structure map -/
+/-! ### Algebras whose structure map is an epimorphism -/
 
 /-- `HH²(R, M) = 0` for every module `M` over the ground ring `R`. -/
 example {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module Rᵐᵒᵖ M]
@@ -267,8 +267,9 @@ theorem SquareZeroExtension.not_exists_linear_section_zmodFour :
 /-- Over `ℤ`, the Hochschild cohomology `HH²(ℤ/2, ℤ/2)` is zero. -/
 theorem subsingleton_hochschildBimoduleCohomology_two_zmod :
     Subsingleton (hochschildBimoduleCohomology ℤ (ZMod 2) (ZMod 2) 2) :=
+  have := Algebra.isEpi_of_surjective_algebraMap ℤ (ZMod 2) ZMod.intCast_surjective
   hochschildBimoduleCohomology.subsingleton_succ_of_isSeparabilityIdempotent _
-    (isSeparabilityIdempotent_one_tmul_one_of_surjective ZMod.intCast_surjective) 1
+    (isSeparabilityIdempotent_one_tmul_one_of_isEpi ℤ (ZMod 2)) 1
 
 /-! ### A noncommutative extension of `k[X, Y]` -/
 

@@ -49,6 +49,8 @@ For `M = A` the same formula is the multiplication `TauCeti.infinitesimalDeforma
 
 * `TauCeti.TwistedSqZeroExt.mul_assoc_iff`: the multiplication is associative exactly when the
   cochain is a cocycle.
+* `TauCeti.TwistedSqZeroExt.shear_mul_iff`: the shear by `g` is multiplicative exactly when the
+  cochains differ by the coboundary of `g`.
 * `TauCeti.TwistedSqZeroExt.exists_algEquiv_iff`: isomorphisms over `A` and under `M` exist
   exactly when the cocycles differ by a coboundary.
 * `TauCeti.TwistedSqZeroExt.exists_section_iff`: the projection has an algebra section exactly
@@ -262,6 +264,30 @@ theorem mul_assoc_iff [SMulCommClass A Aᵐᵒᵖ M] :
       refine Eq.trans ?_ h₃
       abel
 
+/-- For a linear map `g : A → M`, the shear `(a, m) ↦ (a, m + g(a))` from `A ⊕_f M` to `A ⊕_{f'} M`
+is multiplicative exactly when `f - f'` is the Hochschild coboundary of `g`. -/
+theorem shear_mul_iff {f' : (Fin 2 → A) →ₘₗ[R] M} (g : A →ₗ[R] M) :
+    (∀ x y : TwistedSqZeroExt f,
+      (⟨(x * y).fst, (x * y).snd + g (x * y).fst⟩ : TwistedSqZeroExt f') =
+        ⟨x.fst, x.snd + g x.fst⟩ * ⟨y.fst, y.snd + g y.fst⟩) ↔
+      f - f' = hochschildBimoduleCoboundary R A M 1
+        (MultilinearMap.ofSubsingleton (RingHom.id R) A M 0 g) := by
+  refine ⟨fun h ↦ MultilinearMap.ext_vecCons fun a b ↦ ?_, fun h x y ↦ ?_⟩
+  · -- Compare the second components of the images of `(a, 0) (b, 0)`.
+    have h₂ := congrArg snd (h (inl f a) (inl f b))
+    simp only [snd_mul, fst_mul, fst_inl, snd_inl, smul_zero, zero_add] at h₂
+    simp only [sub_apply, hochschildBimoduleCoboundary_ofSubsingleton, Matrix.cons_val_zero,
+      Matrix.cons_val_one, eq_sub_of_add_eq h₂]
+    abel
+  · ext
+    · simp
+    · have h₂ : f ![x.fst, y.fst] = f' ![x.fst, y.fst] +
+          (x.fst • g y.fst - g (x.fst * y.fst) + op y.fst • g x.fst) := by
+        rw [← sub_eq_iff_eq_add', ← sub_apply, h, hochschildBimoduleCoboundary_ofSubsingleton]
+        simp
+      simp only [snd_mul, fst_mul, h₂, smul_add]
+      abel
+
 end Scalar
 
 end Mul
@@ -380,6 +406,16 @@ theorem snd_equivTrivSqZeroExt (h : φ.val = 0) (x : TwistedSqZeroExt φ.val) :
     (equivTrivSqZeroExt h x).snd = x.snd := by
   simp [equivTrivSqZeroExt]
 
+@[simp]
+theorem fst_equivTrivSqZeroExt_symm (h : φ.val = 0) (x : TrivSqZeroExt A M) :
+    ((equivTrivSqZeroExt h).symm x).fst = x.fst :=
+  (rfl)
+
+@[simp]
+theorem snd_equivTrivSqZeroExt_symm (h : φ.val = 0) (x : TrivSqZeroExt A M) :
+    ((equivTrivSqZeroExt h).symm x).snd = x.snd :=
+  (rfl)
+
 end Algebra
 
 section Shear
@@ -396,15 +432,7 @@ def shearEquiv (g : A →ₗ[R] M)
     invFun x := ⟨x.fst, x.snd - g x.fst⟩
     left_inv x := by ext <;> simp
     right_inv x := by ext <;> simp
-    map_mul' x y := by
-      ext
-      · simp
-      · have h' : φ.val ![x.fst, y.fst] = ψ.val ![x.fst, y.fst] +
-            (x.fst • g y.fst - g (x.fst * y.fst) + op y.fst • g x.fst) := by
-          rw [← sub_eq_iff_eq_add', ← sub_apply, h, hochschildBimoduleCoboundary_ofSubsingleton]
-          simp
-        simp only [snd_mul, fst_mul, h', smul_add]
-        abel
+    map_mul' := (shear_mul_iff g).2 h
     map_add' x y := by
       ext
       · simp
@@ -455,14 +483,7 @@ theorem exists_eq_shear (F : TwistedSqZeroExt φ.val →ₐ[R] TwistedSqZeroExt 
     · exact hfst x
     · conv_lhs => rw [← inl_fst_add_inr_snd x, map_add, hinr, snd_add, snd_inr, add_comm]
       rfl
-  refine ⟨g, hF, ?_⟩
-  refine MultilinearMap.ext_vecCons fun a b ↦ ?_
-  -- Compare the second components of `F ((a, 0) (b, 0))` and `F (a, 0) * F (b, 0)`.
-  have h := congrArg snd (map_mul F (inl φ.val a) (inl φ.val b))
-  simp only [hF, snd_mul, fst_mul, fst_inl, snd_inl, smul_zero, zero_add] at h
-  simp only [sub_apply, hochschildBimoduleCoboundary_ofSubsingleton, Matrix.cons_val_zero,
-    Matrix.cons_val_one, eq_sub_of_add_eq h]
-  abel
+  exact ⟨g, hF, (shear_mul_iff g).1 fun x y ↦ by rw [← hF, ← hF, ← hF, map_mul]⟩
 
 /-- **The twisted extensions of two cocycles are isomorphic, compatibly with the projections to `A`
 and the inclusions of `M`, exactly when the cocycles differ by a Hochschild coboundary.** -/
@@ -506,8 +527,8 @@ theorem exists_section_iff :
       (TrivSqZeroExt.inlAlgHom R A M),
       fun a ↦ ?_⟩
     rw [← hF]
-    simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.apply_symm_apply]
-    rw [← fst_equivTrivSqZeroExt (φ := 0) rfl, AlgEquiv.apply_symm_apply]
+    simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.apply_symm_apply,
+      fst_equivTrivSqZeroExt_symm]
     exact TrivSqZeroExt.fst_inl M a
 
 end Shear

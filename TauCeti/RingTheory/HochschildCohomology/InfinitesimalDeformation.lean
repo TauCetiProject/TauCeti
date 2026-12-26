@@ -351,19 +351,22 @@ section Cocycle
 
 variable {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
 
+/-- The identification of the twisted extension `A ⊕_φ A` with `A × A` carries the twisted
+multiplication to the deformed one. -/
+private theorem equivProd_mul (φ : (Fin 2 → A) →ₘₗ[R] A) (x y : TwistedSqZeroExt φ) :
+    TwistedSqZeroExt.equivProd φ (x * y) =
+      infinitesimalDeformationMul φ (TwistedSqZeroExt.equivProd φ x)
+        (TwistedSqZeroExt.equivProd φ y) := by
+  ext <;> simp
+
 /-- **Infinitesimal deformations are Hochschild `2`-cocycles**: the multiplication `μ + εφ` on
 `A[ε]` is associative exactly when `φ` is a Hochschild `2`-cocycle of `A` with coefficients
 in `A`. -/
 theorem isInfinitesimalDeformation_iff_mem_hochschildBimoduleCocycles
     {φ : (Fin 2 → A) →ₘₗ[R] A} :
     IsInfinitesimalDeformation φ ↔ φ ∈ hochschildBimoduleCocycles R A A 2 := by
-  -- `TwistedSqZeroExt.equivProd φ` carries the twisted multiplication to the deformed one.
-  have hmul (x y : TwistedSqZeroExt φ) : TwistedSqZeroExt.equivProd φ (x * y) =
-      infinitesimalDeformationMul φ (TwistedSqZeroExt.equivProd φ x)
-        (TwistedSqZeroExt.equivProd φ y) := by
-    ext <;> simp
   rw [← TwistedSqZeroExt.mul_assoc_iff, isInfinitesimalDeformation_iff]
-  simp only [← (TwistedSqZeroExt.equivProd φ).forall_congr_right, ← hmul,
+  simp only [← (TwistedSqZeroExt.equivProd φ).forall_congr_right, ← equivProd_mul,
     (TwistedSqZeroExt.equivProd φ).apply_eq_iff_eq]
 
 end Cocycle
@@ -371,14 +374,6 @@ end Cocycle
 section Equivalence
 
 variable {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
-
-/-- The coboundary of the `1`-cochain `g`, written with tuples `![a, b]`. -/
-private theorem hochschildBimoduleCoboundary_ofSubsingleton_vecCons (g : A →ₗ[R] A) (a b : A) :
-    hochschildBimoduleCoboundary R A A 1
-        (MultilinearMap.ofSubsingleton (RingHom.id R) A A 0 g) ![a, b] =
-      a * g b - g (a * b) + g a * b := by
-  rw [hochschildBimoduleCoboundary_ofSubsingleton]
-  simp
 
 /-- The map `a + εb ↦ a + ε(b + g a)` multiplies like an infinitesimal equivalence from `φ` to
 `ψ` exactly when `φ - ψ` is the coboundary of `g`. -/
@@ -389,23 +384,10 @@ private theorem map_mul_iff (φ ψ : (Fin 2 → A) →ₘₗ[R] A) (g : A →ₗ
         infinitesimalDeformationMul ψ (x.1, x.2 + g x.1) (y.1, y.2 + g y.1)) ↔
       φ - ψ = hochschildBimoduleCoboundary R A A 1
         (MultilinearMap.ofSubsingleton (RingHom.id R) A A 0 g) := by
-  refine ⟨fun h ↦ ?_, fun h x y ↦ ?_⟩
-  · ext v
-    rw [show v = ![v 0, v 1] from (FinVec.etaExpand_eq v).symm,
-      hochschildBimoduleCoboundary_ofSubsingleton_vecCons, sub_apply]
-    have h₂ := congrArg Prod.snd (h (v 0, 0) (v 1, 0))
-    simp only [infinitesimalDeformationMul_mk_zero_mk_zero, infinitesimalDeformationMul_snd,
-      zero_add] at h₂
-    rw [eq_sub_of_add_eq h₂]
-    abel
-  · have h₂ := congrArg (· ![x.1, y.1]) h
-    simp only [sub_apply,
-      hochschildBimoduleCoboundary_ofSubsingleton_vecCons] at h₂
-    refine Prod.ext rfl ?_
-    simp only [infinitesimalDeformationMul_snd, infinitesimalDeformationMul_fst, mul_add, add_mul]
-    rw [sub_eq_iff_eq_add] at h₂
-    rw [h₂]
-    abel
+  rw [← TwistedSqZeroExt.shear_mul_iff]
+  simp only [← (TwistedSqZeroExt.equivProd φ).forall_congr_right, ← equivProd_mul,
+    ← (TwistedSqZeroExt.equivProd ψ).apply_eq_iff_eq]
+  simp [Prod.ext_iff, add_mul]
 
 /-- The infinitesimal equivalences from `μ + εφ` to `μ + εψ` are the maps
 `a + εb ↦ a + ε(b + g a)` for the `R`-linear maps `g : A → A` whose Hochschild coboundary is
