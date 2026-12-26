@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
 public import TauCeti.Probability.RandomSums.Norm.Index
+import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 /-!
@@ -19,7 +20,8 @@ without a finite-moment assumption, because the comparison uses the defining rat
 
 At every positive length and nonzero sequence exponent, a nonzero space therefore
 has type constant at least the scalar moment and cotype constant at least its reciprocal.
-Length monotonicity allows bounds at block lengths to control all smaller lengths.
+Length monotonicity allows bounds at block lengths to control all smaller lengths, and a tuple
+that vanishes outside at most `m` indices passes the tests at length `m`.
 
 ## References
 
@@ -100,6 +102,30 @@ theorem cotypeAt_monotone [IsProbabilityMeasure ν] :
   refine iSup_le fun x ↦ ?_
   simpa only [lawNorm_extend_zero, PiLp.norm_toLp_extend_zero] using
     div_le_cotypeAt (ν := ν) (q := q) (s := s) (Function.extend (Fin.castLEEmb hmn) x 0)
+
+/-- A tuple vanishing outside a finite set of at most `m` indices passes the type test at
+length `m`. -/
+theorem lawNorm_le_typeAt_mul_of_support_subset [IsProbabilityMeasure ν] {S : Finset ι}
+    (hS : S.card ≤ m) {y : ι → E} (hy : Function.support y ⊆ S) :
+    lawNorm ν s y ≤ typeAt E ν p s m * ENNReal.ofReal ‖WithLp.toLp p y‖ := by
+  let e : S ↪ ι := Function.Embedding.subtype _
+  have hext : Function.extend e (y ∘ e) 0 = y :=
+    Function.extend_subtype_comp_eq_of_support_subset (s := (S : Set ι)) hy
+  rw [← hext, lawNorm_extend_zero, PiLp.norm_toLp_extend_zero]
+  refine (typeAt_card_le_iff.mp le_rfl (y ∘ e)).trans (mul_le_mul_left ?_ _)
+  exact typeAt_monotone (by simpa using hS)
+
+/-- With a finite scalar moment, a tuple vanishing outside a finite set of at most `m` indices
+passes the cotype test at length `m` whenever that constant is finite. -/
+theorem _root_.MeasureTheory.MemLp.ofReal_norm_toLp_le_cotypeAt_mul_of_support_subset
+    [IsProbabilityMeasure ν] (hν : MemLp id s ν) (hC : cotypeAt E ν q s m ≠ ∞) {S : Finset ι}
+    (hS : S.card ≤ m) {y : ι → E} (hy : Function.support y ⊆ S) :
+    ENNReal.ofReal ‖WithLp.toLp q y‖ ≤ cotypeAt E ν q s m * lawNorm ν s y := by
+  let e : S ↪ ι := Function.Embedding.subtype _
+  have hext : Function.extend e (y ∘ e) 0 = y :=
+    Function.extend_subtype_comp_eq_of_support_subset (s := (S : Set ι)) hy
+  rw [← hext, lawNorm_extend_zero, PiLp.norm_toLp_extend_zero]
+  exact (hν.cotypeAt_card_le_iff hC).mp (cotypeAt_monotone (by simpa using hS)) (y ∘ e)
 
 /-- At every positive length on a nonzero space, the scalar moment bounds the type constant
 from below. -/
