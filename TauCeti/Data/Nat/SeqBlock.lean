@@ -97,6 +97,15 @@ theorem seqBlock_update {b : ℕ → X} {i j : ℕ} (l : Fin j) (x : X) :
   · rw [Function.update_of_ne h, seqBlock_apply, seqBlock_apply,
       Function.update_of_ne (by simpa [Fin.ext_iff] using h)]
 
+/-- Appending an entry to a block sets the next entry of the sequence and lengthens the block. -/
+theorem snoc_seqBlock (b : ℕ → X) (i j : ℕ) (x : X) :
+    (Fin.snoc (seqBlock b i j) x : Fin (j + 1) → X) =
+      seqBlock (Function.update b (i + j) x) i (j + 1) := by
+  funext l
+  refine Fin.lastCases (by simp) (fun l => ?_) l
+  rw [Fin.snoc_castSucc, seqBlock_apply, seqBlock_apply, Fin.val_castSucc,
+    Function.update_of_ne (by omega)]
+
 /-! ### Replacing a block by one entry -/
 
 /-- Replace the block of `s` entries at position `p` of a natural-indexed family by `v`. -/

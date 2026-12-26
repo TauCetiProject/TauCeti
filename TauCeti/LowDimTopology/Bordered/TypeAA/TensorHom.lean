@@ -417,7 +417,8 @@ noncomputable def typeAABoxTensorHomotopyId [CharP R 2] (hd : IsUngradedDGAlgebr
   -- Both mapping cones over `N` are bounded by the heights on `N`, if these are given.
   have hC : ∀ {K : Matrix X X A} {hK : K ∈ morphisms N N} {hK' : morphismDifferential N N K = 0},
       (cone N N K hK hK').IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0 :=
-    hM.imp (fun ⟨_, _, hh, _⟩ => isBounded_cone hh hh) id
+    hM.imp (fun ⟨_, _, hh, _⟩ =>
+      isBounded_cone (N.isBounded_of_lt _ hh) (N.isBounded_of_lt _ hh)) id
   (typeAABoxTensorCompHomotopy h h' h hCF hCG (hC (hK := hFG) (hK' := hFG'))
       (hM.imp (fun ⟨h₁, h₂, hh₁, hh₂⟩ => ⟨h₁, h₂, h₁, hh₁, hh₂, hh₁⟩) id) hMm hι).trans <|
     (typeAABoxTensorHomotopy h h hMm hι (hC (hK := hFG) (hK' := hFG'))
