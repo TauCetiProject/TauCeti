@@ -23,11 +23,17 @@ the same family.
 
 * `WeierstrassCurve.equation_twoIsogenyForm_iff`: the affine points are the solutions of
   `y² = x(x² + cx + d)`.
+* `WeierstrassCurve.map_twoIsogenyForm`: base change of the curve.
 * `WeierstrassCurve.twoIsogenyForm_Δ`: the discriminant is `16 d² (c² - 4d)`.
 * `WeierstrassCurve.isElliptic_twoIsogenyForm_iff`: the curve is elliptic exactly when `2`, `d`
   and `c² - 4d` are units; then `Y² = X(X² - 2cX + c² - 4d)` is elliptic too.
 * `WeierstrassCurve.nonsingular_twoIsogenyForm_zero_iff`: the point `(0, 0)` is nonsingular
   exactly when `d ≠ 0`.
+
+## References
+
+* J. Silverman, *The Arithmetic of Elliptic Curves*, Graduate Texts in Mathematics 106, Springer
+  (2009).
 -/
 
 public section
@@ -72,7 +78,15 @@ theorem equation_twoIsogenyForm_iff (c d x y : R) :
   simp only [twoIsogenyForm, zero_mul, add_zero]
   constructor <;> intro h <;> linear_combination h
 
+/-- Base change along `φ` sends the curve with coefficients `c` and `d` to the curve with
+coefficients `φ c` and `φ d`. -/
+@[simp]
+theorem map_twoIsogenyForm {S : Type*} [CommRing S] (φ : R →+* S) (c d : R) :
+    (twoIsogenyForm c d).map φ = twoIsogenyForm (φ c) (φ d) := by
+  ext <;> simp
+
 /-- The discriminant of `y² = x(x² + cx + d)` is `16 d² (c² - 4d)`. -/
+@[simp]
 theorem twoIsogenyForm_Δ (c d : R) : (twoIsogenyForm c d).Δ = 16 * d ^ 2 * (c ^ 2 - 4 * d) := by
   rw [Δ]
   simp only [b₂, b₄, b₆, b₈, twoIsogenyForm]
@@ -97,8 +111,7 @@ instance [(twoIsogenyForm c d).IsElliptic] :
 /-- The point `(0, 0)` of `y² = x(x² + cx + d)` is nonsingular exactly when `d ≠ 0`. -/
 theorem nonsingular_twoIsogenyForm_zero_iff :
     (twoIsogenyForm c d).toAffine.Nonsingular 0 0 ↔ d ≠ 0 := by
-  rw [Affine.nonsingular_iff, equation_twoIsogenyForm_iff]
-  simp [eq_comm]
+  simp [Affine.nonsingular_zero]
 
 /-- The point `(0, 0)` of an elliptic curve `y² = x(x² + cx + d)` is nonsingular. -/
 theorem nonsingular_twoIsogenyForm_zero [Nontrivial R] [(twoIsogenyForm c d).IsElliptic] :
