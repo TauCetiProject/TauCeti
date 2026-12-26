@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
+public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 
@@ -31,15 +32,31 @@ bumps (`TauCeti.IsNormalizedBump`) only. This file produces them:
   finite-dimensional space, an order `N` and `l > φ.rOut`, the cutoffs `φ (s⁻¹ • (· - y))`, `s > 0`,
   are normalized bumps of order `N` at `y` of scale `l * s`, up to a constant that does not depend
   on `y` and `s`.
+* `TauCeti.IsNormalizedBump.compSubConstCLM_dilate`: if `φ` is a normalized bump of order `N` at
+  `x₀` of scale `R`, and `c ≠ 0`, then `u ↦ φ (c • (u - y))` is a normalized bump of order `N` at
+  `y + c⁻¹ • x₀` of scale `|c|⁻¹ * R`.
+* `SchwartzMap.exists_isNormalizedBump_inv_smul`: a Schwartz function with topological support in
+  `ball x₀ R`, `R > 0`, is a constant times a normalized bump of any given order at `x₀` of
+  scale `R`.
 
 In the proof of the `T(1)` theorem the form is applied to `(f - f y) * χ`, where `f` is a normalized
 bump and `χ` is a cutoff at `y` of a smaller scale. By these lemmas such a function is a normalized
 bump up to an explicit constant, so the weak boundedness property bounds the form on it.
 
+For a bilinear form `B` with the weak boundedness property of order `N`, and `χ`, `g` with compact
+support, `TauCeti.HasWeakBoundedness.exists_norm_apply_le_of_eq_mul` bounds the values `B θ g`
+uniformly in all Schwartz functions `θ = φ * χ`, where `φ` is a function whose derivatives of order
+`i ≤ N` have norm at most `1` everywhere. In the proof of the `T(1)` theorem the bumps at all points
+and scales are the translated dilates `u ↦ η (2 ^ j • (u - y))` of one function `η`. The bound
+`TauCeti.HasWeakBoundedness.exists_norm_apply_le_of_eq_mul`, with `φ` a normalized bump of scale at
+least `1` and `χ` equal to `1` near the support of `g`, is the local part of the form at the large
+scales.
+
 ## References
 
 * G. David, J.-L. Journé, *A boundedness criterion for generalized Calderón–Zygmund operators*,
   Ann. of Math. 120 (1984), 371–397.
+* E. M. Stein, *Harmonic Analysis*, Princeton University Press, 1993, Ch. VII, §3.
 -/
 
 public section
@@ -158,6 +175,27 @@ theorem inv_smul_of_eq_sub_mul (hψ : IsNormalizedBump ψ N y R) {f : V → ℂ}
         simp only [zpow_neg, zpow_natCast, div_pow]; field_simp
       _ ≤ _ := by gcongr; exact pow_le_of_le_one (by positivity) ((div_le_one hr0).2 hr) hi0
 
+/-- Let `φ` be a normalized bump of order `N` at `x₀` of scale `R`, and let `c ≠ 0`. Then
+`u ↦ φ (c • (u - y))` is a normalized bump of order `N` at `y + c⁻¹ • x₀` of scale `|c|⁻¹ * R`. -/
+theorem compSubConstCLM_dilate (h : IsNormalizedBump φ N x₀ R) {c : ℝ} (hc : c ≠ 0) (y : V) :
+    IsNormalizedBump ((φ.dilate hc).compSubConstCLM ℂ y) N (y + c⁻¹ • x₀) (|c|⁻¹ * R) := by
+  have hc' : 0 < |c|⁻¹ := inv_pos.2 (abs_pos.2 hc)
+  have hφ : ⇑((φ.dilate hc).compSubConstCLM ℂ y) = fun u ↦ φ (c • (u - y)) := by
+    ext u; simp
+  refine ⟨mul_pos hc' h.radius_pos, fun u hu ↦ ?_, fun k hk u ↦ ?_⟩
+  · rw [hφ] at hu
+    have hu' := h.tsupport_subset (tsupport_comp_subset_preimage φ
+      (f := fun u ↦ c • (u - y)) (by fun_prop) hu)
+    have he : u - (y + c⁻¹ • x₀) = c⁻¹ • (c • (u - y) - x₀) := by
+      rw [smul_sub, inv_smul_smul₀ hc, sub_sub]
+    rw [mem_ball_iff_norm] at hu' ⊢
+    rw [he, norm_smul, norm_inv, Real.norm_eq_abs]
+    gcongr
+  · rw [funext (compSubConstCLM_apply (𝕜 := ℂ) (φ.dilate hc) y), iteratedFDeriv_comp_sub,
+      iteratedFDeriv_dilate, norm_smul, norm_pow, Real.norm_eq_abs]
+    calc _ ≤ |c| ^ k * R ^ (-(k : ℤ)) := by gcongr; exact h.norm_iteratedFDeriv_le k hk _
+      _ = _ := by rw [mul_zpow, inv_zpow, zpow_neg (|c|), inv_inv, zpow_natCast]
+
 end TauCeti.IsNormalizedBump
 
 /-- Let `φ` be a `ContDiffBump` at `0` on a finite-dimensional space. For every order `N` and every
@@ -181,3 +219,47 @@ theorem ContDiffBump.exists_isNormalizedBump_inv_smul_cutoffAt [FiniteDimensiona
         gcongr
         exact (hC _ (Finset.mem_image_of_mem _ (Finset.mem_range_succ_iff.2 hm))).trans
           (le_max_left _ _)
+
+/-- A Schwartz function `θ` with topological support in `ball x₀ R`, `R > 0`, is up to a constant a
+normalized bump of any order `N` at `x₀` of scale `R`. -/
+theorem SchwartzMap.exists_isNormalizedBump_inv_smul (θ : 𝓢(V, ℂ)) (N : ℕ) {x₀ : V} {R : ℝ}
+    (hR : 0 < R) (hθ : tsupport θ ⊆ ball x₀ R) :
+    ∃ C : ℝ, 0 < C ∧ TauCeti.IsNormalizedBump (C⁻¹ • θ) N x₀ R := by
+  have h0 (k : ℕ) : 0 ≤ SchwartzMap.seminorm ℝ 0 k θ * R ^ k :=
+    mul_nonneg (apply_nonneg _ _) (by positivity)
+  refine ⟨1 + ∑ k ∈ Finset.range (N + 1), SchwartzMap.seminorm ℝ 0 k θ * R ^ k,
+    add_pos_of_pos_of_nonneg one_pos (Finset.sum_nonneg fun k _ ↦ h0 k),
+    .inv_smul_of_norm_iteratedFDeriv_le hR hθ fun k hk x _ ↦ ?_⟩
+  calc _ ≤ SchwartzMap.seminorm ℝ 0 k θ := θ.norm_iteratedFDeriv_le_seminorm ℝ k x
+    _ = SchwartzMap.seminorm ℝ 0 k θ * R ^ k * R ^ (-(k : ℤ)) := by
+      rw [zpow_neg, zpow_natCast, mul_inv_cancel_right₀ (by positivity)]
+    _ ≤ _ := by
+      gcongr
+      exact (Finset.single_le_sum (fun k _ ↦ h0 k) (Finset.mem_range_succ_iff.2 hk)).trans
+        (le_add_of_nonneg_left zero_le_one)
+
+/-- Let the bilinear form `B` have the weak boundedness property of order `N`, and let `χ` and `g`
+be Schwartz functions with compact support. Then there is `C` such that `‖B θ g‖ ≤ C` for every
+Schwartz function `θ = φ * χ`, where `φ : V → ℂ` is a function whose derivatives of order `i ≤ N`
+have norm at most `1` everywhere. A normalized bump of order `N` of scale `R ≥ 1`, at any point, is
+such a `φ`, and so is a constant of norm at most `1`. -/
+theorem TauCeti.HasWeakBoundedness.exists_norm_apply_le_of_eq_mul [FiniteDimensional ℝ V]
+    {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {N : ℕ} {C_W : ℝ}
+    (hB : TauCeti.HasWeakBoundedness B N C_W) {χ g : 𝓢(V, ℂ)} (hχ : HasCompactSupport χ)
+    (hg : HasCompactSupport g) :
+    ∃ C : ℝ, ∀ {φ : V → ℂ} {θ : 𝓢(V, ℂ)}, (∀ i ≤ N, ∀ u, ‖iteratedFDeriv ℝ i φ u‖ ≤ 1) →
+      (∀ u, θ u = φ u * χ u) → ‖B θ g‖ ≤ C := by
+  obtain ⟨S, hS1, hS⟩ := (hχ.isCompact.union hg.isCompact).isBounded.subset_ball_lt 1 0
+  have hS0 : 0 < S := one_pos.trans hS1
+  obtain ⟨a, ha, haχ⟩ := χ.exists_isNormalizedBump_inv_smul N hS0 (subset_union_left.trans hS)
+  obtain ⟨b, hb, hbg⟩ := g.exists_isNormalizedBump_inv_smul N hS0 (subset_union_right.trans hS)
+  refine ⟨2 ^ N * S ^ N * a * b * (C_W * S ^ Module.finrank ℝ V), fun {φ θ} hφ hθ ↦ ?_⟩
+  have h := haχ.inv_smul_of_eq_mul (θ := a⁻¹ • θ) (g := φ) (B := S ^ N) (fun i hi u _ ↦ ?_)
+    fun u ↦ by rw [smul_apply, smul_apply, hθ, mul_smul_comm]
+  · rw [smul_smul, ← mul_inv] at h
+    exact hB.norm_le_of_inv_smul (by positivity) hb h hbg
+  · calc _ ≤ 1 := hφ i hi u
+      _ ≤ S ^ N * S ^ (-(i : ℤ)) := by
+        rw [zpow_neg, zpow_natCast, ← div_eq_mul_inv, one_le_div (by positivity)]
+        gcongr
+        exact hS1.le

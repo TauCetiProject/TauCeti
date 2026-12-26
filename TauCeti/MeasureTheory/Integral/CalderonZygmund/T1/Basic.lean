@@ -40,6 +40,9 @@ For a standard kernel `K` and `μ (closedBall x₀ ρ) ≤ A ρⁿ`, `f` of comp
 `tsupport g ⊆ ball x₀ r` and `η = 1` on `ball x₀ (2 * r)`, `B f g` is the sum of
 `B ((f - c) * η) g`, `c * pairingOne B K μ x₀ η g` and an integral against `K`
 (`HasOffDiagKernel.apply_eq_add_mul_pairingOne_add_integral`).
+`HasPairingOneBMO` is the condition `T1 ∈ BMO`, tested on functions of integral zero in balls; with
+the constant `0` it says that `T1 = 0` (`hasPairingOneBMO_zero_iff`). Scalar multiples and, for
+standard kernels, sums and differences of forms with this condition satisfy it.
 
 ## References
 
@@ -699,5 +702,101 @@ theorem HasOffDiagKernel.apply_eq_add_mul_pairingOne_add_integral [OpensMeasurab
     ← integral_const_mul, add_assoc, add_assoc, add_assoc, ← integral_add (hF₁.const_mul c) hF₂]
   congr 2
   exact integral_congr_ae (.of_forall fun p ↦ by simp only [hρ]; ring)
+
+/-- **The condition `T1 ∈ BMO`** with constant `A`, for a bilinear form `B f g = ⟨Tf, g⟩` with
+off-diagonal kernel `K`: `‖⟨T1, g⟩‖ ≤ A * r ^ (n / 2) * ‖g‖₂` for every `g` with `∫ g = 0` and
+topological support in a ball of radius `r`, where `n = dim V`. The pairing is
+`TauCeti.pairingOne`, with any cutoff `η` of compact support that is `1` on the ball of twice the
+radius. The condition on `T*1` is `HasPairingOneBMO B.flip (fun x y ↦ K y x) μ A`. -/
+def HasPairingOneBMO (B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ) (K : V → V → ℂ) (μ : Measure V) (A : ℝ) :
+    Prop :=
+  ∀ {x : V} {r : ℝ} {η g : 𝓢(V, ℂ)}, HasCompactSupport η → (∀ u ∈ ball x (2 * r), η u = 1) →
+    tsupport g ⊆ ball x r → ∫ u, g u ∂μ = 0 →
+      ‖pairingOne B K μ x η g‖ ≤ A * √r ^ Module.finrank ℝ V * (eLpNorm g 2 μ).toReal
+
+/-- The definition of `TauCeti.HasPairingOneBMO`. -/
+theorem hasPairingOneBMO_iff {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K : V → V → ℂ} {μ : Measure V}
+    {A : ℝ} : HasPairingOneBMO B K μ A ↔
+      ∀ {x : V} {r : ℝ} {η g : 𝓢(V, ℂ)}, HasCompactSupport η → (∀ u ∈ ball x (2 * r), η u = 1) →
+        tsupport g ⊆ ball x r → ∫ u, g u ∂μ = 0 →
+          ‖pairingOne B K μ x η g‖ ≤ A * √r ^ Module.finrank ℝ V * (eLpNorm g 2 μ).toReal :=
+  Iff.rfl
+
+/-- `TauCeti.HasPairingOneBMO` with the constant `0` says that `⟨T1, g⟩ = 0` for all `g` of integral
+zero with compact support, that is `T1 = 0`. -/
+theorem hasPairingOneBMO_zero_iff {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K : V → V → ℂ}
+    {μ : Measure V} : HasPairingOneBMO B K μ 0 ↔
+      ∀ {x : V} {r : ℝ} {η g : 𝓢(V, ℂ)}, HasCompactSupport η → (∀ u ∈ ball x (2 * r), η u = 1) →
+        tsupport g ⊆ ball x r → ∫ u, g u ∂μ = 0 → pairingOne B K μ x η g = 0 := by
+  simp only [hasPairingOneBMO_iff, zero_mul, norm_le_zero_iff]
+
+namespace HasPairingOneBMO
+
+variable {B B₁ B₂ : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K K₁ K₂ : V → V → ℂ} {μ : Measure V}
+  {A A' A₁ A₂ : ℝ}
+
+/-- The condition `T1 ∈ BMO` is preserved by increasing the constant. -/
+theorem mono_const (h : HasPairingOneBMO B K μ A) (hA : A ≤ A') : HasPairingOneBMO B K μ A' :=
+  hasPairingOneBMO_iff.2 fun hηc hη hg hg0 ↦
+    (hasPairingOneBMO_iff.1 h hηc hη hg hg0).trans (by gcongr)
+
+/-- The zero form with the zero kernel satisfies the condition `T1 ∈ BMO` with constant `0`. -/
+@[simp]
+theorem zero : HasPairingOneBMO (0 : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ) 0 μ 0 :=
+  hasPairingOneBMO_zero_iff.2 fun _ _ _ _ ↦ pairingOne_zero
+
+/-- Negating a form and its kernel preserves the condition `T1 ∈ BMO` with the same constant. -/
+theorem neg (h : HasPairingOneBMO B K μ A) : HasPairingOneBMO (-B) (-K) μ A :=
+  hasPairingOneBMO_iff.2 fun hηc hη hg hg0 ↦ by
+    simpa only [pairingOne_neg, norm_neg] using hasPairingOneBMO_iff.1 h hηc hη hg hg0
+
+/-- Negating a form and its kernel preserves the condition `T1 ∈ BMO` with the same constant. -/
+@[simp]
+theorem neg_iff : HasPairingOneBMO (-B) (-K) μ A ↔ HasPairingOneBMO B K μ A := by
+  simp only [hasPairingOneBMO_iff, pairingOne_neg, norm_neg]
+
+/-- Scaling a form and its kernel by `c : ℂ` multiplies the constant in the condition `T1 ∈ BMO`
+by `‖c‖`. -/
+theorem smul (h : HasPairingOneBMO B K μ A) (c : ℂ) :
+    HasPairingOneBMO (c • B) (c • K) μ (‖c‖ * A) :=
+  hasPairingOneBMO_iff.2 fun hηc hη hg hg0 ↦ by
+    simpa only [pairingOne_smul, norm_mul, mul_assoc] using
+      mul_le_mul_of_nonneg_left (hasPairingOneBMO_iff.1 h hηc hη hg hg0) (norm_nonneg c)
+
+variable [OpensMeasurableSpace V] {n δ₁ δ₂ : ℝ} {C₁ C₂ D : ℝ≥0}
+
+/-- If two forms with standard kernels of the same growth exponent `n` satisfy the condition
+`T1 ∈ BMO`, so does their sum, with the sum of the constants. The measure satisfies
+`μ (closedBall x ρ) ≤ D ρⁿ` for all `x` and `ρ > 0`. -/
+theorem add (h₁ : HasPairingOneBMO B₁ K₁ μ A₁) (h₂ : HasPairingOneBMO B₂ K₂ μ A₂)
+    (hK₁ : IsStandardKernel K₁ n C₁ δ₁) (hK₂ : IsStandardKernel K₂ n C₂ δ₂)
+    (hμ : ∀ x ρ, 0 < ρ → μ (closedBall x ρ) ≤ D * ENNReal.ofReal (ρ ^ n)) :
+    HasPairingOneBMO (B₁ + B₂) (K₁ + K₂) μ (A₁ + A₂) := by
+  refine hasPairingOneBMO_iff.2 fun {x r η g} hηc hη hg hg0 ↦ ?_
+  -- In infinite dimension `η = 0`, so `g = 0`.
+  obtain h0 | hV := hηc.eq_zero_or_finiteDimensional ℝ η.continuous
+  · obtain rfl : g = 0 := SchwartzMap.ext fun u ↦ by_contra fun hu ↦ by
+      have h := hg (subset_tsupport g hu)
+      simpa [h0] using hη u (ball_subset_ball (by linarith [pos_of_mem_ball h]) h)
+    simp
+  have := μ.isLocallyFiniteMeasure_of_measure_closedBall_lt_top fun ρ hρ ↦
+    (hμ x ρ hρ).trans_lt (by finiteness)
+  rw [pairingOne_add (hK₁.integrable_pairingOne_tail (hμ x) hη hg)
+    (hK₂.integrable_pairingOne_tail (hμ x) hη hg), add_mul, add_mul]
+  exact norm_add_le_of_le (hasPairingOneBMO_iff.1 h₁ hηc hη hg hg0)
+    (hasPairingOneBMO_iff.1 h₂ hηc hη hg hg0)
+
+/-- If two forms with standard kernels of the same growth exponent `n` satisfy the condition
+`T1 ∈ BMO`, so does their difference, with the sum of the constants. The measure satisfies
+`μ (closedBall x ρ) ≤ D ρⁿ` for all `x` and `ρ > 0`. -/
+theorem sub (h₁ : HasPairingOneBMO B₁ K₁ μ A₁) (h₂ : HasPairingOneBMO B₂ K₂ μ A₂)
+    (hK₁ : IsStandardKernel K₁ n C₁ δ₁) (hK₂ : IsStandardKernel K₂ n C₂ δ₂)
+    (hμ : ∀ x ρ, 0 < ρ → μ (closedBall x ρ) ≤ D * ENNReal.ofReal (ρ ^ n)) :
+    HasPairingOneBMO (B₁ - B₂) (K₁ - K₂) μ (A₁ + A₂) := by
+  refine hasPairingOneBMO_iff.2 fun hηc hη hg hg0 ↦ ?_
+  simpa only [sub_eq_add_neg] using
+    hasPairingOneBMO_iff.1 (h₁.add h₂.neg hK₁ hK₂.neg hμ) hηc hη hg hg0
+
+end HasPairingOneBMO
 
 end TauCeti
