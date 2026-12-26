@@ -39,7 +39,7 @@ points `x b`. Suppose that `j t (u t) → x b` for some `u`, and near `x b` the 
 is `u t`, where `F t` has the value `G b`; and that for all large `t` every point of `S t` is near
 some `x b`. Then for all large `t` the sum of `F t` over `S t` is the sum of `G` over `R`. -/
 theorem eventually_finsum_mem_eq_finsum_mem_of_glue {α β γ Z A : Type*}
-    [Nonempty γ] [TopologicalSpace Z] [T2Space Z] [AddCommMonoid A] {l : Filter α} {R : Set β}
+    [TopologicalSpace Z] [T2Space Z] [AddCommMonoid A] {l : Filter α} {R : Set β}
     (hR : R.Finite) {x : β → Z} (hx : InjOn x R) {S : α → Set γ} {j : α → γ → Z}
     {F : α → γ → A} {G : β → A}
     (hglue : ∀ b ∈ R, ∃ u : α → γ, Tendsto (fun t ↦ j t (u t)) l (𝓝 (x b)) ∧
@@ -47,6 +47,11 @@ theorem eventually_finsum_mem_eq_finsum_mem_of_glue {α β γ Z A : Type*}
     (hcover : ∀ W : β → Set Z, (∀ b ∈ R, W b ∈ 𝓝 (x b)) →
       ∀ᶠ t in l, ∀ v ∈ S t, ∃ b ∈ R, j t v ∈ W b) :
     ∀ᶠ t in l, ∑ᶠ v ∈ S t, F t v = ∑ᶠ b ∈ R, G b := by
+  rcases isEmpty_or_nonempty γ with hγ | hγ
+  · -- Without points to glue there are no limits, and both sums are empty.
+    refine .of_forall fun t ↦ ?_
+    have hR₀ : R = ∅ := eq_empty_of_forall_notMem fun b hb ↦ hγ.elim ((hglue b hb).choose t)
+    simp [hR₀, eq_empty_of_isEmpty (S t)]
   choose! u hu hN hF using hglue
   choose! N hN hsing using hN
   -- Separate the limit points by disjoint open sets.

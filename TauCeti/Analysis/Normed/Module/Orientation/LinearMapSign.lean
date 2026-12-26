@@ -89,9 +89,12 @@ theorem eventually_bijective_and_linearMapSign_prod_eq_of_tendsto {G : Type*}
   -- The rescaled map is the map followed by the isomorphism `(x, y) ↦ (aₙ x, bₙ y)`.
   set e := (LinearEquiv.smulOfNeZero ℝ F (a n) (ha n).ne').prodCongr
     (LinearEquiv.smulOfNeZero ℝ G (b n) (hb n).ne')
-  have he : ⇑((a n • A n).prod (b n • B n)) = e ∘ (A n).prod (B n) := rfl
+  have he : ⇑((a n • A n).prod (b n • B n)) = e ∘ (A n).prod (B n) := by
+    funext v
+    simp [e]
   refine ⟨(Bijective.of_comp_iff' e.bijective _).1 (he ▸ hbij), ?_⟩
   rw [← hsign]
+  simp only [ContinuousLinearMap.coe_prod, ContinuousLinearMap.toLinearMap_smul]
   exact (linearMapSign_prod_smul_smul_of_pos
     (hι.trans (LinearEquiv.ofBijective L₀.toLinearMap hL₀).finrank_eq) (ha n) (hb n)).symm
 

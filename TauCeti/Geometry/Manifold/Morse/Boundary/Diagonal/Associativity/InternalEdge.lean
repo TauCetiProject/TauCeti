@@ -234,8 +234,6 @@ theorem eventually_bijective_and_morseTreeFixedLengthSign_eq_atTop {φe : MorseC
     (o₂ : Orientation ℝ ({i // φr.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₂ r)))
     (o₃ : Orientation ℝ ({i // φs.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₃ s)))
     (oₑ : Orientation ℝ ({i // φe.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) g' e)))
-    (hk : 1 + manifoldMorseIndex 𝓘(ℝ, E) f₀ p = 1 + (manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
-      (manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s)))
     (hpe : manifoldMorseIndex 𝓘(ℝ, E) f₀ p =
       manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) g' e)
     (her : manifoldMorseIndex 𝓘(ℝ, E) g' e =
@@ -248,7 +246,8 @@ theorem eventually_bijective_and_morseTreeFixedLengthSign_eq_atTop {φe : MorseC
     ∀ᶠ n in l, Bijective
         ((hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs (x n)).toLinearMap ∘ₗ
           LinearMap.inr ℝ ℝ ({i // φp.weight i < 0} → ℝ)) ∧
-      hX₀.morseTreeFixedLengthSign hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ o₂ o₃ hk (x n) =
+      hX₀.morseTreeFixedLengthSign hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ o₂ o₃
+          (by rw [hpe, her]) (x n) =
         hX₀.morseYSign hX₁ hY' φp φq φe o₀ o₁ oₑ hpe v *
           hY'.morseYSign hX₂ hX₃ φe φr φs oₑ o₂ o₃ her w := by
   obtain ⟨hvp, hvq, hve⟩ := (hX₀.mem_morseYSlice hX₁ hY').1 hv
@@ -297,8 +296,6 @@ theorem eventually_bijective_and_morseTreeFixedLengthSign_eq_atBot {φe : MorseC
     (o₂ : Orientation ℝ ({i // φr.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₂ r)))
     (o₃ : Orientation ℝ ({i // φs.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₃ s)))
     (oₑ : Orientation ℝ ({i // φe.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) g e)))
-    (hk : 1 + manifoldMorseIndex 𝓘(ℝ, E) f₀ p = 1 + (manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
-      (manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s)))
     (hpe : manifoldMorseIndex 𝓘(ℝ, E) f₀ p =
       manifoldMorseIndex 𝓘(ℝ, E) g e + manifoldMorseIndex 𝓘(ℝ, E) f₃ s)
     (heq : manifoldMorseIndex 𝓘(ℝ, E) g e =
@@ -311,7 +308,8 @@ theorem eventually_bijective_and_morseTreeFixedLengthSign_eq_atBot {φe : MorseC
     ∀ᶠ n in l, Bijective
         ((hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs (x n)).toLinearMap ∘ₗ
           LinearMap.inr ℝ ℝ ({i // φp.weight i < 0} → ℝ)) ∧
-      hX₀.morseTreeFixedLengthSign hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ o₂ o₃ hk (x n) =
+      hX₀.morseTreeFixedLengthSign hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ o₂ o₃
+          (by rw [hpe, heq, add_assoc]) (x n) =
         hX₀.morseYSign hY hX₃ φp φe φs o₀ oₑ o₃ hpe v *
           hY.morseYSign hX₁ hX₂ φe φq φr oₑ o₁ o₂ heq w := by
   obtain ⟨hvp, hve, hvs⟩ := (hX₀.mem_morseYSlice hY hX₃).1 hv
@@ -534,7 +532,6 @@ theorem eventually_finsum_mem_morseTreeFixedLengthSign_atTop (𝔬ₑ : MorseOri
       manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s) :=
     hR'.finite_morseYSlice hY's h₂ h₃ hg' hf₂ hf₃ he.le
   rw [← finsum_mem_morseRightBrokenTreeSign hg' hS hS']
-  have : Nonempty M := ⟨p⟩
   refine eventually_finsum_mem_eq_finsum_mem_of_glue (x := Prod.snd)
     (j := fun t v ↦ (v, hY'.flow t v)) (finite_morseRightBrokenTreeSet hg' p q r s hS hS')
     injOn_snd_morseRightBrokenTreeSet (fun b hb ↦ ?_) fun W hW ↦
@@ -551,7 +548,7 @@ theorem eventually_finsum_mem_morseTreeFixedLengthSign_atTop (𝔬ₑ : MorseOri
   rw [morseRightBrokenTreeSign_of_morseIndex_eq hpe her]
   exact (eventually_bijective_and_morseTreeFixedLengthSign_eq_atTop (𝔬₀.coord_mfderiv_chart p)
     (𝔬₁.coord_mfderiv_chart q) (𝔬₂.coord_mfderiv_chart r) (𝔬₃.coord_mfderiv_chart s)
-    (𝔬ₑ.coord_mfderiv_chart b.1) hR hR' hf₀ hg' _ _ _ _ _ hk hpe her hv hw hmem tendsto_id hu
+    (𝔬ₑ.coord_mfderiv_chart b.1) hR hR' hf₀ hg' _ _ _ _ _ hpe her hv hw hmem tendsto_id hu
     hu').mono fun _ ht ↦ ht.2
 
 /-- **The signed count of the trees of a very negative signed length.** Let `X₀`, `X₁`, `X₂`, `X₃`
@@ -577,7 +574,6 @@ theorem eventually_finsum_mem_morseTreeFixedLengthSign_atBot (𝔬ₑ : MorseOri
       manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r) :=
     hL'.finite_morseYSlice hYs h₁ h₂ hg hf₁ hf₂ he.le
   rw [← finsum_mem_morseLeftBrokenTreeSign hg hS hS']
-  have : Nonempty M := ⟨p⟩
   refine eventually_finsum_mem_eq_finsum_mem_of_glue (x := Prod.snd)
     (j := fun t v ↦ (v, hY.flow (-t) v)) (finite_morseLeftBrokenTreeSet hg p q r s hS hS')
     injOn_snd_morseLeftBrokenTreeSet (fun b hb ↦ ?_) fun W hW ↦
@@ -594,7 +590,7 @@ theorem eventually_finsum_mem_morseTreeFixedLengthSign_atBot (𝔬ₑ : MorseOri
   rw [morseLeftBrokenTreeSign_of_morseIndex_eq hpe heq]
   exact (eventually_bijective_and_morseTreeFixedLengthSign_eq_atBot (𝔬₀.coord_mfderiv_chart p)
     (𝔬₁.coord_mfderiv_chart q) (𝔬₂.coord_mfderiv_chart r) (𝔬₃.coord_mfderiv_chart s)
-    (𝔬ₑ.coord_mfderiv_chart b.1) hL hL' hf₀ hg _ _ _ _ _ hk hpe heq hv hw hmem tendsto_id hu
+    (𝔬ₑ.coord_mfderiv_chart b.1) hL hL' hf₀ hg _ _ _ _ _ hpe heq hv hw hmem tendsto_id hu
     hu').mono fun _ ht ↦ ht.2
 
 end Count
