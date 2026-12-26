@@ -11,6 +11,7 @@ public import Mathlib.Topology.OpenPartialHomeomorph.Basic
 public import Mathlib.Topology.Sets.Opens
 public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.Topology.PartialHomeomorph.Basic
+import Mathlib.Topology.OpenPartialHomeomorph.IsImage
 
 /-!
 # Basic properties of open partial homeomorphisms
@@ -37,6 +38,8 @@ or target are also sent to locally closed subsets of the ambient space.
   homeomorphism from a Hausdorff space maps compact subsets of its target to closed sets.
 * `OpenPartialHomeomorph.isClosed_image_of_closure_subset_target`: the image of a closed subset
   of the source is closed if its closure stays inside the target, without a compactness assumption.
+* `OpenPartialHomeomorph.frontier_image_of_closure_subset`: the image of the frontier
+  agrees with the frontier of the image when the closures stay in the source and target.
 * `OpenPartialHomeomorph.isLocallyClosed_image_of_subset_source`,
   `OpenPartialHomeomorph.isLocallyClosed_image_symm_of_subset_target`: an open partial homeomorphism
   and its inverse preserve locally closed subsets contained in their source or target.
@@ -82,6 +85,16 @@ theorem isClosed_image_of_closure_subset_target {s : Set X} (hs : IsClosed s)
     (hse : s ⊆ e.source) (hclosure : closure (e '' s) ⊆ e.target) :
     IsClosed (e '' s) :=
   e.toPartialHomeomorph.isClosed_image_of_closure_subset_target hs hse hclosure
+
+/-- An open partial homeomorphism maps the frontier of a set to the frontier of its image when
+the closures of the set and its image lie in the source and target, respectively. -/
+theorem frontier_image_of_closure_subset {s : Set X} (hs : closure s ⊆ e.source)
+    (ht : closure (e '' s) ⊆ e.target) : frontier (e '' s) = e '' frontier s := by
+  have himage : e.IsImage s (e '' s) := .of_image_eq (by
+    rw [Set.inter_eq_right.mpr (subset_closure.trans hs),
+      Set.inter_eq_right.mpr (subset_closure.trans ht)])
+  simpa only [Set.inter_eq_right.mpr (frontier_subset_closure.trans hs),
+    Set.inter_eq_right.mpr (frontier_subset_closure.trans ht)] using himage.frontier.image_eq.symm
 
 /-- The image under an open partial homeomorphism of a locally closed subset of its source is
 locally closed in the ambient target space. -/
