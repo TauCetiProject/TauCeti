@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
@@ -21,7 +22,9 @@ without installing a global `MeasureSpace ℝ≥0` instance. More generally, pul
 `ℝ` restricted to a nonnegative half-open interval `(a, b]` back to `ℝ≥0` commutes with
 restriction (`MeasureTheory.Measure.comap_coe_nnreal_restrict_Ioc`). The product of `nnvolume`
 with an s-finite measure `Q` gives a rectangle `(s, t] × A` the mass `(t - s) Q(A)`
-(`MeasureTheory.Measure.nnvolume_prod_Ioc`).
+(`MeasureTheory.Measure.nnvolume_prod_Ioc`), so integrating a function of the second coordinate
+over that rectangle gives `t - s` times its integral over `A`
+(`MeasureTheory.Measure.setIntegral_nnvolume_prod_Ioc_fun_snd`).
 
 Translations preserve the measure of every set (`TauCeti.nnvolume_image_const_add`).
 Translation by `s` maps `TauCeti.nnvolume` to its restriction to `[s, ∞)`
@@ -183,5 +186,15 @@ theorem nnvolume_prod_Ioc {E : Type*} [MeasurableSpace E] (Q : Measure E) [SFini
     (s t : ℝ≥0) (A : Set E) :
     (TauCeti.nnvolume.prod Q) (Ioc s t ×ˢ A) = ((t - s : ℝ≥0) : ℝ≥0∞) * Q A := by
   rw [Measure.prod_prod, TauCeti.nnvolume_Ioc]
+
+/-- Over a rectangle `(s, t] × A`, integrating a function of the second coordinate against the
+product of half-line Lebesgue measure with an s-finite measure `Q` gives `t - s` times its
+integral over `A` against `Q`. -/
+theorem setIntegral_nnvolume_prod_Ioc_fun_snd {X E : Type*} [MeasurableSpace X] (Q : Measure X)
+    [SFinite Q] [NormedAddCommGroup E] [NormedSpace ℝ E] (g : X → E) (s t : ℝ≥0) (A : Set X) :
+    ∫ p in Ioc s t ×ˢ A, g p.2 ∂(TauCeti.nnvolume.prod Q) =
+      ((t - s : ℝ≥0) : ℝ) • ∫ x in A, g x ∂Q := by
+  rw [← Measure.prod_restrict, integral_fun_snd, measureReal_def, Measure.restrict_apply_univ,
+    TauCeti.nnvolume_Ioc, ENNReal.coe_toReal]
 
 end MeasureTheory.Measure

@@ -39,6 +39,8 @@ the determinant formula `ζ(u) = det(1 - u B)⁻¹`.
 * `SimpleGraph.hashimotoMatrix_pow_map`: ring homomorphisms preserve Hashimoto matrix powers.
 * `SimpleGraph.sum_row_hashimotoMatrix`, `SimpleGraph.sum_col_hashimotoMatrix`: the row of a dart
   `a` sums to `deg a.snd - 1` and the column of a dart `b` sums to `deg b.fst - 1`.
+* `SimpleGraph.hashimotoMatrix_eq_zero_of_forall_degree_le_one`: `B = 0` when every degree is at
+  most `1`.
 * `SimpleGraph.hashimotoMatrix_add_dartSymmMatrix`: `B + J = Tᵀ S` for the dart start, end and
   reversal matrices `S`, `T`, `J`, the form in which Bass's three-term determinant formula
   (`SimpleGraph.bass_determinant_formula_of_add_dartSymmMatrix_eq`) applies to `B`.
@@ -223,6 +225,14 @@ theorem hashimotoMatrix_add_dartSymmMatrix [Fintype V] [NonAssocSemiring R] :
   rw [Matrix.add_apply, transpose_dartSndMatrix_mul_dartFstMatrix_apply, hashimotoMatrix_apply,
     dartSymmMatrix_apply]
   by_cases hb : b = a.symm <;> simp [hb]
+
+/-- The Hashimoto matrix of a graph of maximum degree at most `1` (for instance a perfect
+matching) is zero: a non-backtracking successor of a dart `a` needs a second neighbour of
+`a.snd`. -/
+theorem hashimotoMatrix_eq_zero_of_forall_degree_le_one [G.LocallyFinite] [Zero R] [One R]
+    (hG : ∀ v, G.degree v ≤ 1) : G.hashimotoMatrix R = 0 := Matrix.ext fun a b ↦ by
+  rw [hashimotoMatrix_apply, Matrix.zero_apply, ite_eq_right_iff]
+  exact fun h ↦ absurd (exists_nonBacktrackingDartAdj_iff.1 ⟨b, h⟩) (by have := hG a.snd; omega)
 
 variable [Fintype V] [DecidableRel G.Adj]
 

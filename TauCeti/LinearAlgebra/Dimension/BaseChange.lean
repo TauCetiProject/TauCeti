@@ -31,6 +31,9 @@ Mathlib proves the corresponding facts for the concrete tensor product (`Module.
 and the `Module.Finite` instance on `S ⊗[R] M`); transporting them along
 `IsBaseChange.equiv : S ⊗[R] M ≃ₗ[S] N` is all that is needed.
 
+The theorem `LinearEquiv.finrank_eq_of_baseChange` compares the original ranks of two free
+modules with linearly equivalent scalar extensions.
+
 We also record `Submodule.finrank_span_image_comp`: extending scalars of a subspace of `ι → K`
 entrywise along any ring homomorphism `φ : K →+* L` into an integral domain preserves `finrank`.
 
@@ -77,6 +80,23 @@ theorem finrank_span_image (hf : IsBaseChange S f) [Nontrivial S] (P : Submodule
   exact P.finrank_baseChange_of_isComplemented hP
 
 end IsBaseChange
+
+namespace LinearEquiv
+
+open scoped TensorProduct
+
+variable {R S M N : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
+  [StrongRankCondition S] [AddCommMonoid M] [Module R M] [Module.Free R M]
+  [AddCommMonoid N] [Module R N] [Module.Free R N]
+
+/-- Free modules whose scalar extensions to an algebra satisfying the strong rank condition are
+linearly equivalent have the same natural-number rank over the original semiring. -/
+theorem finrank_eq_of_baseChange (e : S ⊗[R] M ≃ₗ[S] S ⊗[R] N) :
+    Module.finrank R M = Module.finrank R N := by
+  have := (algebraMap R S).domain_nontrivial
+  simpa only [Module.finrank_baseChange] using e.finrank_eq
+
+end LinearEquiv
 
 namespace Submodule
 

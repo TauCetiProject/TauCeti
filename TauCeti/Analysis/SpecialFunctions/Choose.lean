@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Algebra.Module.Basic
@@ -22,6 +23,7 @@ import Mathlib.RingTheory.Polynomial.Pochhammer
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Topology.Algebra.GroupWithZero
+import TauCeti.Data.Finsupp.Weight
 
 /-!
 # Limits and exponential bounds for binomial coefficients
@@ -66,6 +68,8 @@ coefficients in the binomial basis.
   infinity.
 * `TauCeti.tendsto_choose_div_pow_of_tendsto_div` — the normalized fixed-order binomial
   coefficient along an asymptotically proportional sequence.
+* `Finsupp.tendsto_card_degree_lt_div_pow` — the number of monomials of degree less than `n` in `d`
+  variables is asymptotic to `n ^ d / d!`.
 * `TauCeti.tendsto_sqrt_choose_div_choose` — the square root of the ratio of fixed-order
   binomial coefficients tends to `1` when their upper indices are asymptotic to the index.
 * `TauCeti.tendsto_choose_mul_div_choose_of_tendsto_div` — the resulting limit of the ratio
@@ -118,6 +122,24 @@ theorem tendsto_choose_div_pow_of_tendsto_div {α 𝕜 : Type*} [Field 𝕜] [Ch
     ← sub_mul, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range]
   ring
 
+/-- The number of exponent vectors of degree less than `n` in `d = card σ` variables is asymptotic
+to `n ^ d / d!`: its ratio to `n ^ d` tends to `1 / d!`. -/
+theorem _root_.Finsupp.tendsto_card_degree_lt_div_pow (σ : Type*) [Fintype σ] :
+    Tendsto (fun n : ℕ ↦ (Nat.card {e : σ →₀ ℕ // e.degree < n} : ℝ) / (n : ℝ) ^ Fintype.card σ)
+      atTop (𝓝 (1 / (Fintype.card σ).factorial)) := by
+  have h : Tendsto (fun n : ℕ ↦ ((n - 1 + Fintype.card σ : ℕ) : ℝ) / n) atTop (𝓝 1) := by
+    have := (tendsto_const_div_atTop_nhds_zero_nat ((Fintype.card σ : ℝ) - 1)).const_add 1
+    rw [add_zero] at this
+    refine this.congr' ?_
+    filter_upwards [eventually_ge_atTop 1] with n hn
+    push_cast [Nat.cast_sub hn]
+    field_simp
+    ring
+  have := tendsto_choose_div_pow_of_tendsto_div h tendsto_inv_atTop_nhds_zero_nat (Fintype.card σ)
+  rw [one_pow] at this
+  refine this.congr' ?_
+  filter_upwards [eventually_ge_atTop 1] with n hn
+  simp only [← Finsupp.card_degree_le_eq_choose, Nat.le_sub_one_iff_lt hn]
 
 /-- The square root of the ratio of fixed-order binomial coefficients tends to `1` when
 both upper indices are asymptotic to the natural index. -/

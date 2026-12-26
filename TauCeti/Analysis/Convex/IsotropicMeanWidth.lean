@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Convex.Zonotope
+public import TauCeti.Analysis.Convex.Zonotope.MeanWidth
 public import TauCeti.Analysis.InnerProductSpace.Frame.Basic
 
 /-!

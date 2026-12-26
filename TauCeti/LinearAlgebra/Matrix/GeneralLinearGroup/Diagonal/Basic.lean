@@ -48,8 +48,9 @@ such as `𝔽₂`, the torus is trivial (`TauCeti.diagonalTorus_eq_bot`) while i
 whole of `GL n k` (`TauCeti.centralizer_diagonalTorus_eq_top`).
 
 A scalar matrix is central in `GL ι k` over any commutative semiring
-(`TauCeti.scalar_mem_center`), and `Matrix.GeneralLinearGroup.diagonal` sends a constant family to
-the corresponding scalar
+(`TauCeti.scalar_mem_center`), as is the scalar matrix of a unit of `k` in `GL ι A` for a
+`k`-algebra `A` (`TauCeti.scalar_algebraMap_mem_center`), and
+`Matrix.GeneralLinearGroup.diagonal` sends a constant family to the corresponding scalar
 element (`TauCeti.diagGL_const`).
 
 ## Main definitions
@@ -375,12 +376,18 @@ instance instIsMulCommutativeDiagonalTorus : IsMulCommutative (diagonalTorus k n
 
 section Scalar
 
+/-- The scalar matrix of the image of a unit of `k` in a `k`-algebra `A` is central in `GL ι A`. -/
+theorem scalar_algebraMap_mem_center {A : Type*} [Semiring A] [Algebra k A] (u : kˣ) :
+    Matrix.GeneralLinearGroup.scalar ι (Units.map (algebraMap k A : k →* A) u) ∈
+      Subgroup.center (GL ι A) :=
+  Subgroup.mem_center_iff.mpr fun g => Units.ext
+    (Matrix.scalar_commute _ (Algebra.commutes (u : k)) (g : Matrix ι ι A)).symm
+
 /-- **A scalar matrix is central in `GL ι k`**. Mathlib's
 `Matrix.GeneralLinearGroup.scalar_commute` asks for a commutative ring. -/
 theorem scalar_mem_center (u : kˣ) :
-    Matrix.GeneralLinearGroup.scalar ι u ∈ Subgroup.center (GL ι k) :=
-  Subgroup.mem_center_iff.mpr fun g => Units.ext
-    ((Matrix.scalar_commute (u : k) (fun _ => Commute.all _ _) (g : Matrix ι ι k)).symm.eq)
+    Matrix.GeneralLinearGroup.scalar ι u ∈ Subgroup.center (GL ι k) := by
+  simpa using scalar_algebraMap_mem_center (A := k) u
 
 /-- A scalar matrix in a subgroup of a general linear group is central in that subgroup. -/
 theorem _root_.Subgroup.scalar_mem_center {H : Subgroup (GL ι k)} {g : H} {u : kˣ}

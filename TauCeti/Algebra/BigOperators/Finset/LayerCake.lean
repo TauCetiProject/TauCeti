@@ -10,6 +10,7 @@ public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.Data.Int.Interval
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Data.Nat.Choose.Basic
@@ -33,7 +34,8 @@ cross terms of the `p`-mass, is `(n + 1) ∑ kᵢ`.
 * `Finset.sum_range_card_filter_lt`: `∑_{j < K} #{i ∈ s | j < kᵢ} = ∑_{i ∈ s} kᵢ` when every `kᵢ`
   is at most `K`.
 * `Finset.sum_Ioc_card_filter_le`: `∑_{a < j ≤ b} #{i ∈ s | j ≤ wᵢ} = ∑_{i ∈ s} (wᵢ - a)` for
-  integers `wᵢ` in `[a, b]`.
+  integers `wᵢ` in `[a, b]`; `Finset.sum_Ioc_sum_filter_le` is the version with a weight `dᵢ` for
+  each index.
 * `Finset.sum_sum_min_eq_sum_card_filter_mul_card_filter` counts pairs from two families at
   each level up to any bound on their pairwise minima.
 * `Finset.sum_sum_min_eq_sum_sq_card_filter` specializes this count to a single family,
@@ -58,14 +60,25 @@ theorem sum_range_card_filter_lt {K : ℕ} (hK : ∀ i ∈ s, k i ≤ K) :
   rw [← card_filter, show {j ∈ range K | j < k i} = range (k i) by
     ext j; simp only [mem_filter, mem_range]; have := hK i hi; omega, card_range]
 
+/-- **Layer-cake summation for integers.** If every `wᵢ` with `i ∈ s` lies in `[a, b]`, then
+summing at each level `j` with `a < j ≤ b` the terms `dᵢ` with `j ≤ wᵢ` gives
+`∑_{i ∈ s} (wᵢ - a) dᵢ`. -/
+theorem sum_Ioc_sum_filter_le {M : Type*} [AddCommGroup M] (d : ι → M) {w : ι → ℤ} {a b : ℤ}
+    (ha : ∀ i ∈ s, a ≤ w i) (hb : ∀ i ∈ s, w i ≤ b) :
+    ∑ j ∈ Ioc a b, ∑ i ∈ s with j ≤ w i, d i = ∑ i ∈ s, (w i - a) • d i := by
+  simp_rw [sum_filter]
+  rw [sum_comm]
+  refine sum_congr rfl fun i hi => ?_
+  have h := sum_Ioc_ite_le_eq_sub (R := ℤ) (ha i hi) (hb i hi)
+  rw [Int.cast_id, Int.cast_id] at h
+  simp_rw [← h, Finset.sum_smul, ite_smul, one_smul, zero_smul]
+
 /-- **Layer-cake counting for integers.** If every `wᵢ` with `i ∈ s` lies in `[a, b]`, then
 counting at each level `j` with `a < j ≤ b` the indices with `j ≤ wᵢ` gives `∑_{i ∈ s} (wᵢ - a)`. -/
 theorem sum_Ioc_card_filter_le {w : ι → ℤ} {a b : ℤ} (ha : ∀ i ∈ s, a ≤ w i)
     (hb : ∀ i ∈ s, w i ≤ b) :
     ∑ j ∈ Ioc a b, (#{i ∈ s | j ≤ w i} : ℤ) = ∑ i ∈ s, (w i - a) := by
-  simp_rw [card_filter, Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
-  rw [sum_comm]
-  exact sum_congr rfl fun i hi => sum_Ioc_ite_le_eq_sub (ha i hi) (hb i hi)
+  simpa using s.sum_Ioc_sum_filter_le (fun _ => (1 : ℤ)) ha hb
 
 /-- **Layer-cake counting for two families.** The sum of pairwise minima of two families of
 natural numbers is the sum over levels of the products of their counts above that level.
