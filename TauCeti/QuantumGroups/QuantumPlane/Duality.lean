@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.WeylLattice.BaseChange
 public import TauCeti.QuantumGroups.QuantumPlane.MonomialLattice
 import Mathlib.LinearAlgebra.Dual.Basis
-import TauCeti.QuantumGroups.QuantumPlane.HomogeneousForm
+import TauCeti.QuantumGroups.QuantumPlane.InvariantForm
 import Mathlib.Tactic.Ring
 
 /-!
