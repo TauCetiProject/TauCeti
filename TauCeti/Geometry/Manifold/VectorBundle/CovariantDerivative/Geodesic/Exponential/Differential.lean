@@ -188,7 +188,7 @@ section RadialVariation
 variable {F : ℝ → ℝ → M}
 
 /-- Each curve of the radial variation is a maximal geodesic. -/
-theorem radialVariation_eq_maximalGeodesic
+protected theorem radialVariation_eq_maximalGeodesic
     (hF : ∀ u t : ℝ, F u t = cov.exp p (t • (v + u • w))) (u : ℝ) :
     F u = cov.maximalGeodesic p (v + u • w) :=
   funext fun t ↦ (hF u t).trans (cov.exp_smul p (v + u • w) t)
@@ -196,7 +196,8 @@ theorem radialVariation_eq_maximalGeodesic
 omit [ContMDiffCovariantDerivative cov 1] in
 /-- The radial variation is as regular as the connection, wherever the exponential map is
 defined. -/
-theorem contMDiffAt_radialVariation {n : ℕ∞} (hn : 1 ≤ n) [ContMDiffCovariantDerivative cov n]
+protected theorem contMDiffAt_radialVariation {n : ℕ∞} (hn : 1 ≤ n)
+    [ContMDiffCovariantDerivative cov n]
     (hF : ∀ u t : ℝ, F u t = cov.exp p (t • (v + u • w))) {u t : ℝ}
     (hut : t • (v + u • w) ∈ cov.expDomain p) :
     ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I n (fun z : ℝ × ℝ ↦ F z.1 z.2) (u, t) := by
@@ -216,7 +217,7 @@ theorem contMDiffAt_radialVariation {n : ℕ∞} (hn : 1 ≤ n) [ContMDiffCovari
 
 /-- A time of the maximal geodesic interval of `v` stays in the maximal geodesic interval of
 `v + u w` for all `u` near `0`. -/
-theorem eventually_mem_geodesicInterval_add_smul (ht : t ∈ cov.geodesicInterval p v) :
+protected theorem eventually_mem_geodesicInterval_add_smul (ht : t ∈ cov.geodesicInterval p v) :
     ∀ᶠ u in 𝓝 (0 : ℝ), t ∈ cov.geodesicInterval p (v + u • w) := by
   have hcont : Continuous fun u : ℝ ↦ t • (v + u • w) := by fun_prop
   filter_upwards [hcont.continuousAt.preimage_mem_nhds
@@ -225,7 +226,7 @@ theorem eventually_mem_geodesicInterval_add_smul (ht : t ∈ cov.geodesicInterva
 
 /-- The covariant acceleration of each curve of the radial variation vanishes on its maximal
 interval. -/
-theorem acceleration_radialVariation_eq_zero
+protected theorem acceleration_radialVariation_eq_zero
     (hF : ∀ u t : ℝ, F u t = cov.exp p (t • (v + u • w))) {u : ℝ}
     (ht : t ∈ cov.geodesicInterval p (v + u • w)) : acceleration cov (F u) t = 0 := by
   rw [cov.radialVariation_eq_maximalGeodesic hF u]
@@ -234,14 +235,14 @@ theorem acceleration_radialVariation_eq_zero
 
 /-- At a time of the central geodesic, the curves of the radial variation near the central one have
 vanishing covariant acceleration. -/
-theorem eventually_acceleration_radialVariation_eq_zero
+protected theorem eventually_acceleration_radialVariation_eq_zero
     (hF : ∀ u t : ℝ, F u t = cov.exp p (t • (v + u • w))) (ht : t ∈ cov.geodesicInterval p v) :
     ∀ᶠ u in 𝓝 (0 : ℝ), acceleration cov (F u) t = 0 :=
   (cov.eventually_mem_geodesicInterval_add_smul ht).mono fun _ hu ↦
     cov.acceleration_radialVariation_eq_zero hF hu
 
 /-- **The variation field of the radial variation** at time `t` is `d(exp_p)_{t v} (t w)`. -/
-theorem variationField_radialVariation
+protected theorem variationField_radialVariation
     (hF : ∀ u t : ℝ, F u t = cov.exp p (t • (v + u • w))) (ht : t ∈ cov.geodesicInterval p v) :
     variationField I F t = cov.mfderivExp p (t • v) (t • w) := by
   have hcurve : (fun u ↦ F u t) = fun u ↦ cov.exp p (t • v + u • t • w) :=
