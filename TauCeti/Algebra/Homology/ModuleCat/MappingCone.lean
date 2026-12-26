@@ -38,7 +38,7 @@ namespace CochainComplex
 
 universe v u
 
-variable {R : Type u} [CommRing R] {C D : CochainComplex (ModuleCat.{v} R) ℤ}
+variable {R : Type u} [Ring R] {C D : CochainComplex (ModuleCat.{v} R) ℤ}
 
 /-- A scalar `r` kills the degree-`m` cohomology of the mapping cone of `φ : C ⟶ D` exactly when,
 for every cocycle `z` of `C` of degree `m + 1` whose image is the coboundary `d w`, there are `c`

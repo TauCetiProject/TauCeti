@@ -23,7 +23,8 @@ containing `f`. This lets one pass from almost quasi-isomorphisms to quasi-isomo
 
 * `CochainComplex.injective_homologyMap_moduleCatQuotSMulTopMap`: `φ` is injective on
   `Hⁿ(- / f)` if the ideal `J` annihilates the cohomology of the mapping cone of `φ` in degrees
-  `n - 1` and `n` and kills no nonzero element of `Hⁿ(C / f)`.
+  `n - 1` and `n` and kills no nonzero element of `Hⁿ(C / f)`. Here multiplication by `f` needs to
+  be injective only on `Cⁿ⁺²` and `Dⁿ⁺¹`.
 * `CochainComplex.quasiIsoAt_principalDecalageMap_of_injective`: `E_f(φ)` is a quasi-isomorphism
   in degree `n` if, in the degrees `n - 1` and `n`, `f` kills the cohomology of the mapping cone of
   `φ` and `φ` is injective on the cohomology modulo `f`.
@@ -65,13 +66,14 @@ private lemma exists_eq_d_add_smul (φ : C ⟶ D) {m n : ℤ} (hmn : m + 1 = n)
   obtain ⟨a, b, hb⟩ := (homologyπ_moduleCatQuotSMulTop_eq_zero_iff hm (w := c) (by simp [z])).1 hz
   exact ⟨a, b, by rw [hb, add_sub_cancel]⟩
 
-/-- Let `φ : C ⟶ D` be a map of complexes on whose terms multiplication by `f` is injective, and
-let `J` be an ideal that annihilates the cohomology of the mapping cone of `φ` in degrees `n - 1`
-and `n`. If no nonzero element of `Hⁿ(C / f)` is killed by `J`, then `φ` is injective on
-`Hⁿ(- / f)`. -/
-lemma injective_homologyMap_moduleCatQuotSMulTopMap (hC : ∀ n, IsSMulRegular (C.X n) f)
-    (hD : ∀ n, IsSMulRegular (D.X n) f) (φ : C ⟶ D) (J : Ideal R) {m n : ℤ}
-    (hmn : m + 1 = n) (hm : J ≤ Module.annihilator R ((mappingCone φ).homology m))
+/-- Let `φ : C ⟶ D` be a map of complexes such that multiplication by `f` is injective on `Cⁿ⁺²`
+and `Dⁿ⁺¹`, and let `J` be an ideal that annihilates the cohomology of the mapping cone of `φ` in
+degrees `n - 1` and `n`. If no nonzero element of `Hⁿ(C / f)` is killed by `J`, then `φ` is
+injective on `Hⁿ(- / f)`. -/
+lemma injective_homologyMap_moduleCatQuotSMulTopMap (φ : C ⟶ D) (J : Ideal R) {m n : ℤ}
+    (hmn : m + 1 = n) (hC : IsSMulRegular (C.X (n + 1 + 1)) f)
+    (hD : IsSMulRegular (D.X (n + 1)) f)
+    (hm : J ≤ Module.annihilator R ((mappingCone φ).homology m))
     (hn : J ≤ Module.annihilator R ((mappingCone φ).homology n))
     (hJ : Submodule.torsionBySet R ((C.moduleCatQuotSMulTop f).homology n) J = ⊥) :
     Function.Injective (homologyMap (moduleCatQuotSMulTopMap f φ) n) := by
@@ -86,9 +88,9 @@ lemma injective_homologyMap_moduleCatQuotSMulTopMap (hC : ∀ n, IsSMulRegular (
     (w := φ.f n w) (by rw [moduleCat_iCycles_cyclesMap_apply, ← hw,
       moduleCatQuotSMulTopMap_f_apply])] at hx
   obtain ⟨p, q, hq⟩ := hx
-  have hdt : C.d (n + 1) (n + 1 + 1) t = 0 := hC _ (by
+  have hdt : C.d (n + 1) (n + 1 + 1) t = 0 := hC (by
     simp only [← map_smul, ht, d_comp_d_apply, smul_zero])
-  have hφt : φ.f (n + 1) t = D.d n (n + 1) q := hD _ (by
+  have hφt : φ.f (n + 1) t = D.d n (n + 1) q := hD (by
     simp only [← map_smul, ht, hq, ← φ.comm_apply]
     simp [d_comp_d_apply])
   obtain ⟨c, v, hc, hv⟩ := (forall_smul_homology_mappingCone_eq_zero_iff φ j hmn rfl).1
@@ -105,12 +107,10 @@ lemma injective_homologyMap_moduleCatQuotSMulTopMap (hC : ∀ n, IsSMulRegular (
     homologyπ_moduleCatQuotSMulTop_eq_zero_iff hprev (w := j' • j • w) (by simp [hw])]
   exact ⟨b, j' • c, by rw [hb, smul_sub, sub_sub_cancel, smul_comm]⟩
 
-variable (hC : ∀ n, IsSMulRegular (C.X n) f) (hD : ∀ n, IsSMulRegular (D.X n) f)
-
-include hC in
-/-- If multiplication by `f` is injective on the terms of `C`, `f` kills `Hᵐ(mappingCone φ)` and
-`φ` is injective on `Hᵐ(- / f)`, then `φ` is injective on cohomology in the next degree. -/
+/-- If multiplication by `f` is injective on `Cᵐ⁺¹`, `f` kills `Hᵐ(mappingCone φ)` and `φ` is
+injective on `Hᵐ(- / f)`, then `φ` is injective on cohomology in degree `m + 1`. -/
 private lemma injective_homologyMap_of_smul_eq_zero (φ : C ⟶ D) {m n : ℤ} (hmn : m + 1 = n)
+    (hC : IsSMulRegular (C.X n) f)
     (hcone : ∀ x : (mappingCone φ).homology m, f • x = 0)
     (hφ : Function.Injective (homologyMap (moduleCatQuotSMulTopMap f φ) m)) :
     Function.Injective (homologyMap φ n) := by
@@ -125,7 +125,9 @@ private lemma injective_homologyMap_of_smul_eq_zero (φ : C ⟶ D) {m n : ℤ} (
     (sub_add_cancel m 1) rfl).1 hcone _ w (C.moduleCat_d_iCycles_apply _ _ z) hw.symm
   obtain ⟨a, b, rfl⟩ := exists_eq_d_add_smul φ (sub_add_cancel m 1) hφ hc (hv.trans (add_comm _ _))
   rw [moduleCat_homologyπ_eq_zero_iff_exists_d_eq _ hm]
-  exact ⟨b, hC _ (by simpa [d_comp_d_apply] using hc)⟩
+  exact ⟨b, hC (by simpa [d_comp_d_apply] using hc)⟩
+
+variable (hC : ∀ n, IsSMulRegular (C.X n) f) (hD : ∀ n, IsSMulRegular (D.X n) f)
 
 /-- Let `φ : C ⟶ D` be a map of complexes on whose terms multiplication by `f` is injective. If `f`
 kills the cohomology of the mapping cone of `φ` in degrees `n - 1` and `n`, and `φ` is injective on
@@ -143,7 +145,7 @@ theorem quasiIsoAt_principalDecalageMap_of_injective (φ : C ⟶ D) {m n : ℤ} 
     rw [← homologyMap_comp_homologyToPrincipalDecalage_apply,
       homologyToPrincipalDecalage_apply_eq_zero_iff, ← map_smul] at hx
     rw [homologyToPrincipalDecalage_apply_eq_zero_iff]
-    exact injective_homologyMap_of_smul_eq_zero hC φ hmn hm hφm (hx.trans (map_zero _).symm)
+    exact injective_homologyMap_of_smul_eq_zero φ hmn (hC n) hm hφm (hx.trans (map_zero _).symm)
   · obtain ⟨y, rfl⟩ := D.homologyToPrincipalDecalage_surjective hD n y
     obtain ⟨z, rfl⟩ := D.moduleCat_homologyπ_surjective n y
     obtain ⟨c, v, hc, hv⟩ := (forall_smul_homology_mappingCone_eq_zero_iff φ f hmn rfl).1 hn 0
@@ -173,8 +175,8 @@ theorem quasiIso_principalDecalageMap_of_le_annihilator (φ : C ⟶ D) (J : Idea
     (hJ : ∀ n, Submodule.torsionBySet R ((C.moduleCatQuotSMulTop f).homology n) J = ⊥) :
     QuasiIso (principalDecalageMap hC hD φ) where
   quasiIsoAt n :=
-    have hinj n := injective_homologyMap_moduleCatQuotSMulTopMap hC hD φ J (sub_add_cancel n 1)
-      (hφ _) (hφ _) (hJ n)
+    have hinj n := injective_homologyMap_moduleCatQuotSMulTopMap φ J (sub_add_cancel n 1)
+      (hC _) (hD _) (hφ _) (hφ _) (hJ n)
     have hcone n := Module.mem_annihilator.1 (hφ n hf)
     quasiIsoAt_principalDecalageMap_of_injective hC hD φ (sub_add_cancel n 1) (hcone _) (hcone _)
       (hinj _) (hinj _)
