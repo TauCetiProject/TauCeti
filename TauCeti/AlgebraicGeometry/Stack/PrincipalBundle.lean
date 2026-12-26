@@ -98,6 +98,7 @@ lemma principalBundleStack_obj (T : Over B) :
 
 /-- Base change in `Bun_𝒢(X/B)` along `g : T' ⟶ T` is the pullback of the stack of torsors under
 `𝒢` along the induced morphism `T' ×_B X ⟶ T ×_B X` of schemes over `X`. -/
+@[simp]
 lemma principalBundleStack_map_toFunctor {T T' : Over B} (g : T' ⟶ T) :
     ((principalBundleStack X G).map g.op.toLoc).toFunctor =
       ((GroupScheme.torsorPseudofunctor G).map ((Over.pullback X.hom).map g).op.toLoc).toFunctor :=
