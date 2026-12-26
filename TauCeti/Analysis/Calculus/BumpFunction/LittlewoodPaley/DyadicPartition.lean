@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Inhomogeneous
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Normed.Module.Ball
 
 /-!
 # Smooth inhomogeneous dyadic partitions
@@ -113,20 +114,15 @@ theorem exists_mul_eq_zero (hψ : IsDyadicPartition ψ) (hψ' : IsDyadicPartitio
       ∃ L : ℕ, ∀ L' ≥ L, ∀ j k : ℕ, j + L' ≤ k → ∀ ξ, ψ j ξ * ψ' k ξ = 0 := by
     obtain ⟨_, b, -, hb⟩ := hψ.exists_norm_le_and_le_norm
     obtain ⟨a, _, ha, ha'⟩ := hψ'.exists_norm_le_and_le_norm
-    obtain ⟨L, hL⟩ := pow_unbounded_of_one_lt (b / a) (one_lt_two (α := ℝ))
-    refine ⟨L + 1, fun L' hL' j k hjk ξ ↦ ?_⟩
-    by_contra h
-    have h1 := (hb j ξ (left_ne_zero_of_mul h)).1
-    have h2 := (ha' k ξ (right_ne_zero_of_mul h)).2 (by omega)
-    have h3 : (2 : ℝ) ^ (j + L) * a ≤ 2 ^ k * a := by
-      gcongr
-      · exact one_le_two
-      · omega
-    have h4 : (2 : ℝ) ^ j * b < 2 ^ j * (2 ^ L * a) := by
-      gcongr
-      exact (div_lt_iff₀ ha).1 hL
-    rw [pow_add, mul_assoc] at h3
-    linarith
+    obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt ((b + 1) / a) (one_lt_two (α := ℝ))
+    refine ⟨n + 1, fun L' hL' j k hjk ↦ mul_eq_zero_of_dyadic_support (a := j) (b := k)
+      (ρ := norm) ha.le ((div_lt_iff₀ ha).1 hn).le (fun ξ hξ ↦ ?_) (fun ξ hξ ↦ ?_) (by omega)⟩
+    · by_contra h
+      rw [zpow_natCast, mul_add_one] at hξ
+      linarith [(hb j ξ h).1, pow_pos (zero_lt_two' ℝ) j]
+    · by_contra h
+      rw [zpow_sub_one₀ two_ne_zero, zpow_natCast] at hξ
+      linarith [(ha' k ξ h).2 (by omega), mul_pos (pow_pos (zero_lt_two' ℝ) k) ha]
   obtain ⟨L₁, h₁⟩ := key hψ hψ'
   obtain ⟨L₂, h₂⟩ := key hψ' hψ
   refine ⟨max L₁ L₂, fun j k hjk ξ ↦ hjk.elim (fun h ↦ h₁ _ (le_max_left _ _) j k h ξ) fun h ↦ ?_⟩
@@ -154,9 +150,6 @@ section Telescope
 
 variable {χ : E → ℝ} {r R : ℝ} {ψ : ℕ → E → ℝ}
 
-private theorem norm_inv_two_pow_smul (j : ℕ) (ξ : E) : ‖((2 : ℝ) ^ j)⁻¹ • ξ‖ = ‖ξ‖ / 2 ^ j := by
-  rw [norm_smul, norm_inv, norm_pow, Real.norm_two, inv_mul_eq_div]
-
 /-- The support condition for the pieces `χ (2^{-(j+1)} ·) - χ (2^{-j} ·)`: above `2^{j+1} R` both
 terms vanish, and below `2^j r` both are `1`. -/
 private theorem norm_le_and_le_norm_of_telescope_ne_zero (hr : 0 < r) (h1 : ∀ ξ, ‖ξ‖ ≤ r → χ ξ = 1)
@@ -172,17 +165,17 @@ private theorem norm_le_and_le_norm_of_telescope_ne_zero (hr : 0 < r) (h1 : ∀ 
       simpa [h1 0 (by simpa using hr.le)] using h0 0 (by simpa using hR)
     refine hξ ?_
     rw [h0, h0, sub_zero]
-    · rw [norm_inv_two_pow_smul, lt_div_iff₀' (by positivity)]
+    · rw [norm_inv_smul_of_nonneg (by positivity), lt_div_iff₀' (by positivity)]
       exact (mul_le_mul_of_nonneg_right h2 hR).trans_lt h
-    · rwa [norm_inv_two_pow_smul, lt_div_iff₀' (by positivity)]
+    · rwa [norm_inv_smul_of_nonneg (by positivity), lt_div_iff₀' (by positivity)]
   · by_contra! h
     have h' : ‖ξ‖ ≤ 2 ^ j * r := by
       rw [pow_succ] at h
       linarith
     refine hξ ?_
     rw [h1, h1, sub_self]
-    · rwa [norm_inv_two_pow_smul, div_le_iff₀' (by positivity)]
-    · rw [norm_inv_two_pow_smul, div_le_iff₀' (by positivity)]
+    · rwa [norm_inv_smul_le_iff (by positivity)]
+    · rw [norm_inv_smul_le_iff (by positivity)]
       exact h'.trans (mul_le_mul_of_nonneg_right h2 hr.le)
 
 /-- The derivatives of order `k` of the pieces `χ (2^{-(j+1)} ·) - χ (2^{-j} ·)` are
@@ -192,17 +185,8 @@ private theorem norm_iteratedFDeriv_telescope_le {k : ℕ} {M : ℝ} (hχ : Cont
     ‖iteratedFDeriv ℝ k
         (fun ξ ↦ χ (((2 : ℝ) ^ (j + 1))⁻¹ • ξ) - χ (((2 : ℝ) ^ j)⁻¹ • ξ)) ξ‖ ≤
       (1 + 2 ^ k) * M / (2 ^ (j + 1)) ^ k := by
-  have hsmooth (c : ℝ) : ContDiff ℝ k fun ξ ↦ χ (c • ξ) := hχ.comp (contDiff_const_smul c)
-  -- Each term `χ (2^{-i} ·)` has `k`-th derivative at most `M / 2^{ik}`.
-  have hterm (i : ℕ) :
-      ‖iteratedFDeriv ℝ k (fun y ↦ χ (((2 : ℝ) ^ i)⁻¹ • y)) ξ‖ ≤ M / (2 ^ i) ^ k := by
-    rw [iteratedFDeriv_comp_const_smul _ hχ, norm_smul, norm_pow, norm_inv, norm_pow,
-      Real.norm_two, inv_pow, inv_mul_eq_div]
-    exact div_le_div_of_nonneg_right (hM _) (by positivity)
-  rw [fun_iteratedFDeriv_sub_apply (f := fun y ↦ χ (((2 : ℝ) ^ (j + 1))⁻¹ • y))
-    (g := fun y ↦ χ (((2 : ℝ) ^ j)⁻¹ • y)) (hsmooth _).contDiffAt (hsmooth _).contDiffAt]
-  refine (norm_sub_le _ _).trans ((add_le_add (hterm _) (hterm _)).trans_eq ?_)
-  rw [pow_succ, mul_pow]
+  refine (norm_iteratedFDeriv_comp_smul_sub_comp_smul_le hχ hM _ _ ξ).trans_eq ?_
+  simp only [norm_inv, norm_mul, norm_pow, Real.norm_two, pow_succ, inv_pow, mul_pow]
   field_simp
 
 /-- The pieces of the partition of a cutoff function sum to `1`: the partial sums telescope to
@@ -212,8 +196,8 @@ private theorem hasSum_telescope (hr : 0 < r) (h1 : ∀ ξ, ‖ξ‖ ≤ r → �
     HasSum (fun j ↦ ψ j ξ) 1 := by
   obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (‖ξ‖ / r) (one_lt_two (α := ℝ))
   have hone {j : ℕ} (hj : N ≤ j) : χ (((2 : ℝ) ^ j)⁻¹ • ξ) = 1 := by
-    refine h1 _ ?_
-    rw [norm_inv_two_pow_smul, div_le_iff₀ (by positivity), ← div_le_iff₀' hr]
+    refine h1 _ ((norm_inv_smul_le_iff (by positivity)).2 ?_)
+    rw [← div_le_iff₀ hr]
     exact hN.le.trans (pow_le_pow_right₀ one_le_two hj)
   have hsum (n : ℕ) : ∑ j ∈ Finset.range (n + 1), ψ j ξ = χ (((2 : ℝ) ^ n)⁻¹ • ξ) := by
     rw [Finset.sum_range_succ', hψ0]

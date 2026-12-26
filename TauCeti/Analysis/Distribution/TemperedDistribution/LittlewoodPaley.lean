@@ -14,6 +14,7 @@ public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.TemperedDistribution.Bernstein
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
+import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicPartition
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.Support
@@ -44,9 +45,11 @@ functions as `R → ∞` (`SchwartzMap.tendsto_smulLeftCLM_contDiffBump`).
 
 The blocks are almost orthogonal: there is `L`, depending only on `F` and `φ`, with `Δⱼ Δₖ = 0`
 whenever `|j - k| ≥ L`. The same holds between the blocks `Δⱼ` and `Δ'ₖ` built from two bump
-functions `φ` and `φ'`. That a dyadic description of a function space does not depend on the
-partition is shown for general dyadic partitions, in
-`TauCeti.IsDyadicPartition.exists_fourierMultiplierCLM_eq_sum_Ico`. When
+functions `φ` and `φ'`. For general dyadic partitions, each block of one is a finite sum of its
+compositions with the nearby blocks of the other
+(`TauCeti.IsDyadicPartition.exists_fourierMultiplierCLM_eq_sum_Ico`); the independence of the Besov
+spaces from the partition is deduced from this in
+`TauCeti.Analysis.FunctionalSpaces.BesovSpace.DyadicPartition`. When
 `φ.rOut ≤ 2 φ.rIn`, as for a bump function equal to `1` on the ball of radius `1` and supported in
 the ball of radius `2`, one can take `L = 2` for a single partition, and then the neighbouring
 blocks reproduce each block, `(Δ_{j-1} + Δⱼ + Δ_{j+1}) Δⱼ = Δⱼ`. Blocks far from the spectrum of `u`
@@ -903,15 +906,9 @@ theorem exists_littlewoodPaleyBlock_eq_and_norm_le [CompleteSpace F] :
     ∃ C : ℝ, ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℕ) (f : Lp F p (volume : Measure E)),
       ∃ g : Lp F p (volume : Measure E),
         littlewoodPaleyBlock F φ j (f : 𝓢'(E, F)) = g ∧ ‖g‖ ≤ C * ‖f‖ := by
-  -- The kernels `𝓕⁻ ψⱼ` are bounded in `L¹`: this is the zeroth moment bound.
-  obtain ⟨C, hC⟩ := φ.exists_integral_norm_pow_mul_norm_fourierInv_inhomogeneousLittlewoodPaley_le 0
-  refine ⟨C, fun {p} _ j f ↦ ?_⟩
-  have hK : ∫ x, ‖𝓕⁻ (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) x‖ ≤ C := by
-    simpa using hC j
-  obtain ⟨g, hg, hgf⟩ :=
-    exists_fourierMultiplierCLM_eq_and_norm_le (φ.inhomogeneousLittlewoodPaleySchwartz j) f
-  rw [φ.coe_inhomogeneousLittlewoodPaleySchwartz] at hg hgf
-  exact ⟨g, hg, hgf.trans (mul_le_mul_of_nonneg_right hK (norm_nonneg f))⟩
+  simpa only [littlewoodPaleyBlock_apply] using
+    φ.isDyadicPartition_inhomogeneousLittlewoodPaley.exists_fourierMultiplierCLM_eq_and_norm_le
+      (F := F)
 
 /-- **The enlarged Littlewood–Paley blocks are bounded on `Lᵖ` uniformly in `j` and `p`.** For
 every width `L`, there is `C ≥ 0`, depending only on `F`, `φ` and `L`, such that for every

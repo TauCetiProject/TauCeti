@@ -37,6 +37,8 @@ For the inhomogeneous partition `ψ₀ = φ, ψ₁, ψ₂, …` summing to `1` o
 * `TauCeti.mul_eq_zero_of_dyadic_support`: if `f` vanishes where `2 ^ a * R ≤ ρ ξ`, `g` vanishes
   where `ρ ξ ≤ 2 ^ (b - 1) * r`, and `R ≤ 2 ^ n * r` with `0 ≤ r`, then `f` and `g` have disjoint
   supports once `a + n + 1 ≤ b`.
+* `TauCeti.norm_iteratedFDeriv_comp_smul_sub_comp_smul_le`: if `‖D^k f‖ ≤ M`, then the `k`-th
+  derivative of `f (a ·) - f (b ·)` is at most `(‖a‖ ^ k + ‖b‖ ^ k) M`.
 * `ContDiffBump.exists_rOut_lt_two_pow_mul_rIn`: `φ.rOut < 2^N φ.rIn` for some `N`.
 * `ContDiffBump.littlewoodPaley`: the dyadic cutoff `ψⱼ`.
 * `ContDiffBump.littlewoodPaley_apply_eq_littlewoodPaley_zero_apply`: `ψⱼ` is the rescaling
@@ -111,6 +113,21 @@ theorem mul_eq_zero_of_dyadic_support {α : Type*} {f g ρ : α → ℝ} {a b : 
       _ = 2 ^ (a + n) * r := by rw [zpow_add₀ two_ne_zero, zpow_natCast, mul_assoc]
       _ ≤ 2 ^ (b - 1) * r :=
           mul_le_mul_of_nonneg_right (zpow_le_zpow_right₀ one_le_two (by omega)) hr
+
+/-- **Derivatives of a difference of rescalings.** If the `k`-th derivative of a `C^k` map `f` is
+bounded by `M`, then that of `y ↦ f (a • y) - f (b • y)` is bounded by
+`(‖a‖ ^ k + ‖b‖ ^ k) * M`. -/
+theorem norm_iteratedFDeriv_comp_smul_sub_comp_smul_le {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {f : E → F} {k : ℕ} {M : ℝ} (hf : ContDiff 𝕜 k f) (hM : ∀ x, ‖iteratedFDeriv 𝕜 k f x‖ ≤ M)
+    (a b : 𝕜) (x : E) :
+    ‖iteratedFDeriv 𝕜 k (fun y ↦ f (a • y) - f (b • y)) x‖ ≤ (‖a‖ ^ k + ‖b‖ ^ k) * M := by
+  have hsmooth (c : 𝕜) : ContDiff 𝕜 k fun y ↦ f (c • y) := hf.comp (contDiff_const_smul c)
+  have hterm (c : 𝕜) : ‖iteratedFDeriv 𝕜 k (fun y ↦ f (c • y)) x‖ ≤ ‖c‖ ^ k * M := by
+    rw [iteratedFDeriv_comp_const_smul c hf, norm_smul, norm_pow]
+    exact mul_le_mul_of_nonneg_left (hM _) (by positivity)
+  rw [fun_iteratedFDeriv_sub_apply (hsmooth a).contDiffAt (hsmooth b).contDiffAt, add_mul]
+  exact (norm_sub_le _ _).trans (add_le_add (hterm a) (hterm b))
 
 end TauCeti
 
@@ -534,24 +551,11 @@ theorem exists_norm_iteratedFDeriv_littlewoodPaley_le (k : ℕ) :
     (φ.hasCompactSupport.iteratedFDeriv k).norm
   simp only [norm_norm] at hM
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0)
-  -- Each term `φ (c • ξ)` has `k`-th derivative of norm at most `|c|^k M`.
-  have hterm : ∀ (c : ℝ) (ξ : E),
-      ‖iteratedFDeriv ℝ k (fun y ↦ φ (c • y)) ξ‖ ≤ |c| ^ k * M := fun c ξ ↦ by
-    rw [iteratedFDeriv_comp_const_smul c φ.contDiff, norm_smul, norm_pow, Real.norm_eq_abs]
-    exact mul_le_mul_of_nonneg_left (hM _) (by positivity)
   refine ⟨(1 + 2 ^ k) * M, by positivity, fun j ξ ↦ ?_⟩
-  have hsub : ‖iteratedFDeriv ℝ k (φ.littlewoodPaley j) ξ‖ ≤
-      ‖iteratedFDeriv ℝ k (fun y ↦ φ (((2 : ℝ) ^ j)⁻¹ • y)) ξ‖ +
-        ‖iteratedFDeriv ℝ k (fun y ↦ φ (((2 : ℝ) ^ (j - 1))⁻¹ • y)) ξ‖ := by
-    unfold littlewoodPaley
-    rw [fun_iteratedFDeriv_sub_apply (f := fun y ↦ φ (((2 : ℝ) ^ j)⁻¹ • y))
-        (g := fun y ↦ φ (((2 : ℝ) ^ (j - 1))⁻¹ • y))
-        ((φ.contDiff.comp (contDiff_const_smul _)).contDiffAt)
-        ((φ.contDiff.comp (contDiff_const_smul _)).contDiffAt)]
-    exact norm_sub_le _ _
-  refine hsub.trans ((add_le_add (hterm _ ξ) (hterm _ ξ)).trans_eq ?_)
+  refine (norm_iteratedFDeriv_comp_smul_sub_comp_smul_le (φ.contDiff.of_le (mod_cast le_top)) hM
+    ((2 : ℝ) ^ j)⁻¹ ((2 : ℝ) ^ (j - 1))⁻¹ ξ).trans_eq ?_
   rw [zpow_sub_one₀ two_ne_zero]
-  simp only [abs_inv, abs_mul, abs_zpow, abs_two, inv_pow, mul_pow]
+  simp only [norm_inv, norm_mul, norm_zpow, Real.norm_two, inv_pow, mul_pow]
   field_simp
 
 section Integral

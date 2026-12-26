@@ -32,8 +32,7 @@ Consequently the **window sums** `j ↦ ∑_{j - L ≤ k < j + L} f k` of a sequ
 a sum of `2 L` shifts, lie in `ℓᵖ`, and for `1 ≤ p` their norm is at most `2 L ‖f‖`
 (`Memℓp.sum_Ico_sub_add`, `lp.norm_le_of_forall_eq_sum_Ico_sub_add`); together, for `f ∈ ℓᵖ`
 they give an element of `ℓᵖ` with these entries and norm bound
-(`lp.exists_eq_sum_Ico_sub_add_and_norm_le`). The window sums of a sequence converging to `c`
-converge to `(2 L) • c` (`Filter.Tendsto.sum_Ico_sub_add`). Over an additive group the sums
+(`lp.exists_eq_sum_Ico_sub_add_and_norm_le`). Over an additive group the sums
 `j ↦ ∑_{i ∈ S} f (j + i)` of finitely many shifts satisfy the bound `#S ‖f‖`
 (`lp.exists_eq_sum_add_and_norm_le`), so over `ℤ` the window sums `j ↦ ∑_{-L ≤ i < L} f (j + i)`
 satisfy the same bound `2 L ‖f‖` (`lp.exists_eq_sum_Ico_add_and_norm_le`).
@@ -188,22 +187,6 @@ theorem Memℓp.sum_Ico_sub_add {f : ℕ → G} (hf : Memℓp f p) (L : ℕ) :
   simp_rw [Finset.sum_Ico_sub_add_eq_sum_range_indicator]
   exact Memℓp.finsetSum _ fun d _ ↦
     hf.indicator_comp fun _ hi _ hi' h ↦ add_right_cancel (tsub_inj_left hi hi' h)
-
-/-- **Limits of window sums.** If `f j → c`, then `∑_{j - L ≤ k < j + L} f k → (2 L) • c`; in
-particular the window sums of a null sequence tend to `0`. -/
-theorem Filter.Tendsto.sum_Ico_sub_add {M : Type*} [AddCommMonoid M] [TopologicalSpace M]
-    [ContinuousAdd M] {f : ℕ → M} {c : M} (hf : Filter.Tendsto f Filter.atTop (nhds c)) (L : ℕ) :
-    Filter.Tendsto (fun j ↦ ∑ k ∈ Finset.Ico (j - L) (j + L), f k) Filter.atTop
-      (nhds ((2 * L) • c)) := by
-  have h : Filter.Tendsto (fun j ↦ ∑ i ∈ Finset.range (2 * L), f (j - L + i)) Filter.atTop
-      (nhds (∑ _i ∈ Finset.range (2 * L), c)) :=
-    tendsto_finsetSum _ fun i _ ↦ hf.comp <| Filter.tendsto_atTop_mono
-      (fun j ↦ Nat.le_add_right (j - L) i) (Filter.tendsto_sub_atTop_nat L)
-  rw [Finset.sum_const, Finset.card_range] at h
-  -- For `j ≥ L` the window has the fixed length `2 L`.
-  refine h.congr' ?_
-  filter_upwards [Filter.eventually_ge_atTop L] with j hj
-  rw [Finset.sum_Ico_eq_sum_range, show j + L - (j - L) = 2 * L by omega]
 
 /-- **The norm of window sums.** For `1 ≤ p`, the sequence `j ↦ ∑_{j - L ≤ k < j + L} f k` has
 `ℓᵖ` norm at most `2 L ‖f‖`. -/

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicPartition
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Normed.Lp.Reindex
+import TauCeti.Topology.Algebra.Monoid.WindowSum
 
 /-!
 # Besov norms from an arbitrary smooth dyadic partition
