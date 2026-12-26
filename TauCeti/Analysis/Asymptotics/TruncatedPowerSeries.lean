@@ -27,6 +27,8 @@ coefficients that is `O(hᵐ)` as `h → 0` has no terms of degree below `m`.
 
 * `Polynomial.isBigO_eval_of_X_pow_dvd`: if `X ^ N ∣ p`, then `p.eval ∘ w = O(w ^ N)`, for
   coefficients in any seminormed ring.
+* `Polynomial.X_pow_dvd_of_isBigO_eval`: the converse, for coefficients in a normed field, if
+  `w ≠ 0`.
 * `Polynomial.isBigO_eval_algebraMap_of_X_pow_dvd`: if `X ^ n ∣ P` with coefficients in a normed
   algebra over `𝕂`, then `P.eval (algebraMap 𝕂 𝔸 t) = O(t ^ n)` as `t → 0`.
 * `Polynomial.isBigO_eval_pow_of_coeff_eq_zero`: if `p` has zero coefficients below degree `N`,
@@ -81,6 +83,28 @@ theorem isBigO_eval_pow_of_coeff_eq_zero (p : 𝕜[X]) {N : ℕ} (hw : Tendsto w
     (h : ∀ k < N, p.coeff k = 0) :
     (fun i ↦ p.eval (w i)) =O[l] fun i ↦ w i ^ N :=
   isBigO_eval_of_X_pow_dvd hw (X_pow_dvd_iff.mpr h)
+
+/-- Converse of `Polynomial.isBigO_eval_of_X_pow_dvd`: if `w → 0` with `w ≠ 0` and
+`p (w) = O(w ^ N)`, then `X ^ N` divides `p`. -/
+theorem X_pow_dvd_of_isBigO_eval [l.NeBot] (hw : Tendsto w l (𝓝 0)) (hw₀ : ∀ᶠ i in l, w i ≠ 0)
+    {N : ℕ} {p : 𝕜[X]} (hp : (fun i ↦ p.eval (w i)) =O[l] fun i ↦ w i ^ N) : X ^ N ∣ p := by
+  induction N with
+  | zero => simp
+  | succ N ih =>
+    have hw₁ : w =O[l] fun _ ↦ (1 : 𝕜) := hw.isBigO_one 𝕜
+    have hpow : (fun i ↦ w i ^ (N + 1)) =O[l] fun i ↦ w i ^ N := by
+      simpa only [pow_succ, mul_one] using (isBigO_refl (fun i ↦ w i ^ N) l).mul hw₁
+    obtain ⟨q, rfl⟩ := ih (hp.trans hpow)
+    have hq : (fun i ↦ q.eval (w i)) =O[l] w := by
+      refine (((isBigO_refl (fun i ↦ (w i ^ N)⁻¹) l).mul hp).congr' ?_ ?_)
+      · filter_upwards [hw₀] with i hi
+        rw [eval_mul, eval_pow, eval_X, inv_mul_cancel_left₀ (pow_ne_zero N hi)]
+      · filter_upwards [hw₀] with i hi
+        rw [pow_succ, inv_mul_cancel_left₀ (pow_ne_zero N hi)]
+    have h₀ : q.eval 0 = 0 :=
+      tendsto_nhds_unique ((q.continuous.tendsto 0).comp hw) (hq.trans_tendsto hw)
+    rw [pow_succ]
+    exact mul_dvd_mul_left _ (X_dvd_iff.2 (by rwa [coeff_zero_eq_eval_zero]))
 
 /-- A polynomial has itself as expansion to every order. -/
 theorem isBigO_eval_sub_eval_trunc_coe (hw : Tendsto w l (𝓝 0)) (N : ℕ) (p : 𝕜[X]) :

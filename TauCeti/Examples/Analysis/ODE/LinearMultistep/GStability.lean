@@ -50,6 +50,7 @@ open TauCeti TauCeti.LinearMultistepMethod Matrix
 /-! ### The trapezoidal rule -/
 
 /-- The trapezoidal rule `y (n + 1) - y n = h (f n + f (n + 1)) / 2`. -/
+@[expose]
 noncomputable def trapezoid : LinearMultistepMethod 1 := ⟨![-1, 1], ![1 / 2, 1 / 2]⟩
 
 /-- The trapezoidal rule is G-stable with `G = (1)`. -/
