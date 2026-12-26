@@ -10,8 +10,10 @@ public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
 public import Mathlib.RingTheory.Valuation.ValuativeRel.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
 import TauCeti.RingTheory.Henselian.Basic
+import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Valuation.NontrivialComap
 import TauCeti.RingTheory.Valuation.ValuativeRel.Discrete
+import TauCeti.RingTheory.Valuation.ValuativeRel.Extension
 
 /-!
 # Automatic valuation compatibility for Henselian valued fields
@@ -36,7 +38,10 @@ pullback `(valuation R).comap f` is either trivial or equivalent to `valuation K
 every integral `K`-algebra `R` carrying a nontrivial discrete archimedean valuative relation is
 automatically a `ValuativeExtension` of `K` (`ValuativeExtension.of_isIntegral`). For
 nonarchimedean local fields `K` and `R`, `IsNonarchimedeanLocalField` and
-`TauCeti.henselianLocalRing_integer` supply these hypotheses automatically.
+`TauCeti.henselianLocalRing_integer` supply these hypotheses automatically. For `K` with nontrivial
+valuation, archimedean or not, the same holds for every field extension `L` of `K`, algebraic or
+not, carrying a discrete archimedean valuative relation with finite residue field
+(`ValuativeExtension.of_finite_residueField`).
 
 ## Main results
 
@@ -56,6 +61,10 @@ nonarchimedean local fields `K` and `R`, `IsNonarchimedeanLocalField` and
   valuation (`[ValuativeRel.IsNontrivial K] [MulArchimedean (ValueGroupWithZero K)]`) and `R` is
   an integral `K`-algebra carrying a nontrivial discrete archimedean valuative relation, then `R` is
   a `ValuativeExtension` of `K`.
+* `ValuativeExtension.of_finite_residueField`: if `K` is a Henselian valued field with nontrivial
+  valuation (`[ValuativeRel.IsNontrivial K]`) and `L` is a field extension of `K` carrying a
+  discrete archimedean valuative relation with finite residue field, then `L` is a
+  `ValuativeExtension` of `K`.
 
 ## Implementation notes
 
@@ -196,9 +205,43 @@ theorem ValuativeExtension.of_isIntegral (K R : Type*) [Field K] [ValuativeRel K
     ValuativeExtension K R := by
   have hnt : ((valuation R).comap (algebraMap K R)).IsNontrivial :=
     (valuation R).isNontrivial_comap_algebraMap
-  have heq := (algebraMap K R).isEquiv_comap_valuation_iff_isNontrivial.2 hnt
-  refine ⟨fun {a b} ↦ ?_⟩
-  have hab : valuation R (algebraMap K R a) ≤ valuation R (algebraMap K R b) ↔
-      valuation K a ≤ valuation K b := by
-    simpa only [Valuation.comap_apply] using heq a b
-  exact (valuation R).vle_iff_le.trans (hab.trans (valuation K).vle_iff_le.symm)
+  exact .of_isEquiv_comap ((algebraMap K R).isEquiv_comap_valuation_iff_isNontrivial.2 hnt)
+
+/-- **Automatic valuation compatibility for finite residue fields.** If `K` is a Henselian valued
+field with nontrivial valuation and `L` is a field extension of `K`, algebraic or not, carrying a
+discrete archimedean valuative relation with finite residue field, then `L` is a
+`ValuativeExtension` of `K`. -/
+theorem ValuativeExtension.of_finite_residueField (K L : Type*) [Field K] [ValuativeRel K]
+    [HenselianRing 𝒪ᵥ[K] 𝓂ᵥ[K]] [IsNontrivial K]
+    [Field L] [ValuativeRel L] [IsDiscrete L] [MulArchimedean (ValueGroupWithZero L)]
+    [Finite (IsLocalRing.ResidueField 𝒪ᵥ[L])] [Algebra K L] :
+    ValuativeExtension K L := by
+  refine .of_isEquiv_comap (Valuation.isEquiv_iff_val_le_one.2 fun {x} ↦
+    ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩)
+  · rw [Valuation.comap_apply, ← Valuation.mem_integer_iff] at hx
+    by_contra! hgt
+    -- For `q` the order of the residue field of `L`, the image of `x ^ q - x` in `L` has
+    -- valuation less than one. But its inverse has valuation less than one in `K`, so at most
+    -- one in `L`.
+    set q := Nat.card (IsLocalRing.ResidueField 𝒪ᵥ[L])
+    let u : 𝒪ᵥ[L] := ⟨algebraMap K L x, hx⟩
+    have hu : u ^ q - u ∈ 𝓂ᵥ[L] :=
+      IsLocalRing.pow_natCard_residueField_sub_self_mem_maximalIdeal u
+    have hL : valuation L (algebraMap K L (x ^ q - x)) < 1 := by
+      simpa only [u, AddSubgroupClass.coe_sub, Subring.coe_pow, ← map_pow, ← map_sub] using
+        (valuation L).mem_maximalIdeal_iff.1 hu
+    have hlt : valuation K x < valuation K (x ^ q) := by
+      rw [map_pow]
+      exact lt_self_pow₀ hgt Finite.one_lt_card
+    have hK : 1 < valuation K (x ^ q - x) := by
+      rw [Valuation.map_sub_eq_of_lt_left _ hlt]
+      exact hgt.trans hlt
+    have h0 : 0 < valuation L (algebraMap K L (x ^ q - x)) :=
+      pos_iff_ne_zero.2 <| (valuation L).ne_zero_iff.2 <| (map_ne_zero _).2 <|
+        (valuation K).ne_zero_iff.1 (zero_lt_one.trans hK).ne'
+    have hinv := (algebraMap K L).valuation_map_le_one_of_valuation_lt_one
+      (m := (x ^ q - x)⁻¹) (by rw [map_inv₀]; exact inv_lt_one_of_one_lt₀ hK)
+    rw [map_inv₀, map_inv₀, inv_le_one₀ h0] at hinv
+    exact hinv.not_gt hL
+  · rw [Valuation.comap_apply]
+    exact (algebraMap K L).valuation_map_le_one_of_valuation_le_one hx
