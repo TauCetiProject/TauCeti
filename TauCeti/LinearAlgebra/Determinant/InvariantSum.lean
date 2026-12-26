@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Submodule.Invariant
 public import Mathlib.LinearAlgebra.Determinant
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import TauCeti.LinearAlgebra.End.Restrict
 import TauCeti.LinearAlgebra.Submodule.Compl
 
@@ -66,3 +67,30 @@ theorem det_restrict_congr (ha : ∀ x ∈ A, F x ∈ A) (hb : ∀ x ∈ B, F x 
   rfl
 
 end LinearMap
+
+namespace Module.End
+
+open LinearMap
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+  {F : End K V} {D : Submodule K V} [FiniteDimensional K D]
+
+/-- Adjoining an eigenvector outside a finite-dimensional invariant subspace multiplies
+the determinant of the restriction by the corresponding eigenvalue. -/
+theorem det_restrict_sup_span_singleton (hd : ∀ y ∈ D, F y ∈ D)
+    {x : V} {r : K} (hx : x ∉ D) (he : x ∈ F.eigenspace r) :
+    ∃ h : ∀ y ∈ D ⊔ K ∙ x, F y ∈ D ⊔ K ∙ x,
+      LinearMap.det (F.restrict h) = LinearMap.det (F.restrict hd) * r := by
+  have h0 : x ≠ 0 := by rintro rfl; exact hx D.zero_mem
+  have hm (y) (hy : y ∈ K ∙ x) : F y = r • y :=
+    mem_eigenspace_iff.mp ((Submodule.span_singleton_le_iff_mem x _).mpr he hy)
+  have h₁ (y) (hy : y ∈ K ∙ x) : F y ∈ K ∙ x := by
+    rw [hm y hy]
+    exact Submodule.smul_mem _ _ hy
+  have h₂ : F.restrict h₁ = r • (1 : End K (K ∙ x)) :=
+    LinearMap.ext fun y ↦ Subtype.ext (hm _ y.property)
+  refine ⟨invtSubmodule.sup_mem (f := F) (p := D) (q := K ∙ x) hd h₁, ?_⟩
+  rw [det_restrict_eq_mul hd h₁ ((Submodule.disjoint_span_singleton' h0).mpr hx) rfl,
+    h₂, LinearMap.det_smul, map_one, finrank_span_singleton h0, pow_one, mul_one]
+
+end Module.End
