@@ -22,9 +22,10 @@ structure `J` is covered through `J.toContMDiff n`. Hence, when `E` is finite-di
 tangent spaces, with `J` as multiplication by `i`, form a complex vector bundle
 `J.toContinuousComplexStructure.Fiber` over `M`, with model fibre any finite-dimensional complex
 normed space `G` with `finrank ℝ E = 2 * finrank ℂ G`
-(`TauCeti.Bundle.ContinuousComplexStructure.vectorPrebundle`), and its total space is the tangent
-bundle (`TauCeti.Bundle.ContinuousComplexStructure.totalSpaceHomeomorph`). When `J` is of class
-`C^n`, it is a `C^n` section of the endomorphism bundle of the tangent bundle
+(`TauCeti.Bundle.ContinuousComplexStructure.vectorPrebundle`), for example `ℂᵐ` with `2 m = dim M`
+(`TauCeti.AlmostComplexStructure.finrank_eq_two_mul_finrank_fin_fun`), and its total space is
+the tangent bundle (`TauCeti.Bundle.ContinuousComplexStructure.totalSpaceHomeomorph`). When `J` is
+of class `C^n`, it is a `C^n` section of the endomorphism bundle of the tangent bundle
 (`TauCeti.ContMDiffAlmostComplexStructure.contMDiff_toContinuousComplexStructure`), so the
 underlying real bundle of this complex vector bundle is `C^n`
 (`TauCeti.ContMDiffAlmostComplexStructure.contMDiffVectorBundle_fiber`).
