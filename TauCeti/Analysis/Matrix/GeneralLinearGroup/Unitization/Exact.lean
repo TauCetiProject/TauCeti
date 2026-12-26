@@ -28,6 +28,8 @@ Injectivity of `ι` and surjectivity of `π` cannot be dropped. Take `J = C(D)`,
 * `TauCeti.UnitizationKOne.map_comp_map_eq_one`: the composite `K₁(J) → K₁(A) → K₁(Q)` is
   trivial.
 * `TauCeti.UnitizationKOne.range_map_eq_ker_map`: `K₁(J) → K₁(A) → K₁(Q)` is exact at `K₁(A)`.
+* `TauCeti.UnitizationKOne.map_injective_iff_of_exact`: `K₁(A) → K₁(Q)` is injective exactly when
+  `K₁(J) → K₁(A)` is trivial.
 
 ## Implementation notes
 
@@ -91,6 +93,13 @@ theorem range_map_eq_ker_map {ι : J →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[�
   rw [coe_map, StableComponentGroup.map_mk, ← hu, hy, map_mul, map_inv,
     StableComponentGroup.mk_eq_one_of_mem_connectedComponentOfOne hw, inv_one, mul_one,
     StableComponentGroup.mk_stabilizeGL]
+
+/-- For an extension `0 → J → A → Q → 0`, the homomorphism `K₁(A) → K₁(Q)` is injective exactly when
+`K₁(J) → K₁(A)` is trivial. -/
+theorem map_injective_iff_of_exact {ι : J →⋆ₙₐ[ℂ] A} {π : A →⋆ₙₐ[ℂ] Q} (hι : Function.Injective ι)
+    (hπ : Function.Surjective π) (h : Function.Exact ι π) :
+    Function.Injective (map π) ↔ map ι = 1 := by
+  rw [← MonoidHom.ker_eq_bot_iff, ← range_map_eq_ker_map hι hπ h, MonoidHom.range_eq_bot_iff]
 
 end UnitizationKOne
 

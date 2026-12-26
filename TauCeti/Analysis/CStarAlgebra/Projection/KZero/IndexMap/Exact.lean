@@ -53,6 +53,9 @@ unitary `W` over `A⁺` lifts a block-diagonal unitary `diag(u, v)` with `v` arb
   any unitary lift of a block-diagonal unitary `diag(u, v)`.
 * `TauCeti.UnitizationKOne.range_indexMap_eq_ker_map`: exactness at `K₀(J)`.
 * `TauCeti.UnitizationKOne.range_map_eq_ker_indexMap`: exactness at `K₁(Q)`.
+* `TauCeti.UnitizationKOne.indexMap_injective_iff`,
+  `TauCeti.UnitizationKOne.indexMap_surjective_iff`: the index map is injective exactly when
+  `K₁(A) → K₁(Q)` is trivial, and surjective exactly when `K₀(J) → K₀(A)` is zero.
 * `TauCeti.UnitizationKOne.indexEquiv`: if `K₀(A) = K₁(A) = 0`, the index map is an isomorphism.
 * `TauCeti.UnitizationKZero.map_bijective_of_subsingleton_quotient`: if `K₀(Q) = K₁(Q) = 0`, then
   `K₀(J) → K₀(A)` is bijective.
@@ -367,19 +370,32 @@ theorem range_map_eq_ker_indexMap (hι : Function.Injective ι) (hπ : Function.
     coe_equivStableComponentGroup_symm_apply, StableComponentGroup.map_mk, hgu,
     StableComponentGroup.mk_stabilizeGL, hux]
 
+/-- The index map `δ₁ : K₁(Q) → K₀(J)` of `0 → J → A → Q → 0` is injective exactly when
+`K₁(A) → K₁(Q)` is trivial. -/
+theorem indexMap_injective_iff (hι : Function.Injective ι) (hπ : Function.Surjective π)
+    (h : Function.Exact ι π) :
+    Function.Injective (indexMap ι π hι hπ h) ↔ UnitizationKOne.map π = 1 := by
+  rw [← AddMonoidHom.ker_eq_bot_iff, ← range_map_eq_ker_indexMap, AddMonoidHom.range_eq_bot_iff]
+  simp [DFunLike.ext_iff]
+
+/-- The index map `δ₁ : K₁(Q) → K₀(J)` of `0 → J → A → Q → 0` is surjective exactly when
+`K₀(J) → K₀(A)` is zero. -/
+theorem indexMap_surjective_iff (hι : Function.Injective ι) (hπ : Function.Surjective π)
+    (h : Function.Exact ι π) :
+    Function.Surjective (indexMap ι π hι hπ h) ↔ UnitizationKZero.map ι = 0 := by
+  rw [← AddMonoidHom.range_eq_top, range_indexMap_eq_ker_map, AddMonoidHom.ker_eq_top_iff]
+
 /-- If `K₁(A) = 0`, the index map `δ₁ : K₁(Q) → K₀(J)` of `0 → J → A → Q → 0` is injective. -/
 theorem indexMap_injective [Subsingleton (UnitizationKOne ℂ A)] (hι : Function.Injective ι)
     (hπ : Function.Surjective π) (h : Function.Exact ι π) :
-    Function.Injective (indexMap ι π hι hπ h) := by
-  rw [← AddMonoidHom.ker_eq_bot_iff, ← range_map_eq_ker_indexMap, AddMonoidHom.range_eq_bot_iff]
-  exact Subsingleton.elim _ _
+    Function.Injective (indexMap ι π hι hπ h) :=
+  (indexMap_injective_iff hι hπ h).2 (Subsingleton.elim _ _)
 
 /-- If `K₀(A) = 0`, the index map `δ₁ : K₁(Q) → K₀(J)` of `0 → J → A → Q → 0` is surjective. -/
 theorem indexMap_surjective [Subsingleton (UnitizationKZero ℂ A)] (hι : Function.Injective ι)
     (hπ : Function.Surjective π) (h : Function.Exact ι π) :
-    Function.Surjective (indexMap ι π hι hπ h) := by
-  rw [← AddMonoidHom.range_eq_top, range_indexMap_eq_ker_map, AddMonoidHom.ker_eq_top_iff]
-  exact AddMonoidHom.ext fun _ ↦ Subsingleton.elim _ _
+    Function.Surjective (indexMap ι π hι hπ h) :=
+  (indexMap_surjective_iff hι hπ h).2 <| AddMonoidHom.ext fun _ ↦ Subsingleton.elim _ _
 
 variable (ι π) in
 /-- **The index isomorphism.** If `K₀(A) = 0` and `K₁(A) = 0`, the index map of
