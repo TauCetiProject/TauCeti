@@ -40,7 +40,8 @@ local systems on a space with fundamental group `G`. Pulling back the local syst
 map `f : Z → X` sending `z` to `x` gives the local system of `ρ` restricted along the induced
 homomorphism `π₁(Z, z) →* π₁(X, x)` (`ofRepresentationPullbackIso`). The local system of a
 trivial representation on `V` is the constant system with fibre `V`
-(`ofRepresentationIsoConstantOfIsTrivial`).
+(`ofRepresentationIsoConstantOfIsTrivial`), so a local system with trivial monodromy is constant
+(`isoConstantOfIsTrivial`).
 
 The functor out of the fundamental groupoid is `TauCeti.Groupoid.functorOfEndHom`, which only
 uses that every point is joined to `x`.
@@ -63,6 +64,8 @@ uses that every point is joined to `x`.
   a representation along a pointed map is the local system of its restriction.
 * `TauCeti.LocalCoefficientSystem.ofRepresentationIsoConstantOfIsTrivial`: the local system of a
   trivial representation is constant.
+* `TauCeti.LocalCoefficientSystem.isoConstantOfIsTrivial`: a local system with trivial monodromy
+  is constant.
 
 ## Main results
 
@@ -348,6 +351,79 @@ theorem ofRepresentationIsoConstantOfIsTrivial_inv_app
     (ρ : Representation R (FundamentalGroup X x) V) [ρ.IsTrivial] (y : FundamentalGroupoid X) :
     (ofRepresentationIsoConstantOfIsTrivial x ρ).inv.app y = 𝟙 (ModuleCat.of R V) :=
   (rfl)
+
+/-- **A local system with trivial monodromy is constant**: on a path-connected space, if
+`π₁(X, x)` acts trivially on the fibre of `L` over `x`, then `L` is isomorphic to the constant
+system at that fibre, by transport along paths from `x` (`isoConstantOfIsTrivial_inv_app`).
+On a contractible space, where the monodromy is always trivial, this is the comparison
+`TauCeti.LocalCoefficientSystem.isoConstantOfHomotopy` given by a null-homotopy of the identity. -/
+def isoConstantOfIsTrivial (L : LocalCoefficientSystem.{u, v, w} R X)
+    [(monodromyRepresentation L x).IsTrivial] :
+    L ≅ (constantFunctor X).obj (L.obj (FundamentalGroupoid.mk x)) :=
+  (ofRepresentationMonodromyIso x L).symm ≪≫
+    ofRepresentationIsoConstantOfIsTrivial x (monodromyRepresentation L x)
+
+/-- At a point `y`, the inverse of the comparison `isoConstantOfIsTrivial` is transport along any
+path from `x` to `y`: the monodromy at `x` is trivial, so all such paths act in the same way. -/
+theorem isoConstantOfIsTrivial_inv_app (L : LocalCoefficientSystem.{u, v, w} R X)
+    [(monodromyRepresentation L x).IsTrivial] {y : FundamentalGroupoid X}
+    (q : FundamentalGroupoid.mk x ⟶ y) : (isoConstantOfIsTrivial x L).inv.app y = L.map q := by
+  -- At `x` both isomorphisms composed in `isoConstantOfIsTrivial` are identities.
+  have hx : (isoConstantOfIsTrivial x L).inv.app (FundamentalGroupoid.mk x) = 𝟙 _ := by
+    rw [isoConstantOfIsTrivial, Iso.trans_inv, NatTrans.comp_app,
+      ofRepresentationIsoConstantOfIsTrivial_inv_app, Iso.symm_inv, ← Iso.app_hom,
+      ofRepresentationMonodromyIso_app_mk]
+    -- The identities sit between objects that are only definitionally equal, so the unit laws are
+    -- applied by `exact`.
+    exact Category.id_comp _
+  have h := (isoConstantOfIsTrivial x L).inv.naturality q
+  rw [hx, constantFunctor_obj_map] at h
+  -- Again the objects `((constantFunctor X).obj M).obj y` and `M` are only definitionally equal.
+  exact (Category.id_comp _).symm.trans (h.trans (Category.id_comp _))
+
+/-- The forward comparison transports back along the inverse path. -/
+theorem isoConstantOfIsTrivial_hom_app (L : LocalCoefficientSystem.{u, v, w} R X)
+    [(monodromyRepresentation L x).IsTrivial] {y : FundamentalGroupoid X}
+    (q : FundamentalGroupoid.mk x ⟶ y) :
+    (isoConstantOfIsTrivial x L).hom.app y = L.map (inv q) := by
+  apply (cancel_epi (L.map q)).mp
+  have h : L.map q ≫ L.map (inv q) = 𝟙 _ := by
+    rw [← L.map_comp, IsIso.hom_inv_id, L.map_id]
+  refine Eq.trans ?_ h.symm
+  -- The constant fibre is definitionally the base fibre, so use congrArg across that equality.
+  exact (congrArg (fun f ↦ f ≫ (isoConstantOfIsTrivial x L).hom.app y)
+      (isoConstantOfIsTrivial_inv_app x L q).symm).trans
+        ((isoConstantOfIsTrivial x L).app y).inv_hom_id
+
+/-- Transport to the basepoint in a constant local system is the identity. -/
+theorem isoConstantOfIsTrivial_constantFunctor_hom (M : ModuleCat.{w} R) :
+    (isoConstantOfIsTrivial x ((constantFunctor X).obj M)).hom = 𝟙 _ := by
+  refine NatTrans.ext (funext fun y ↦ ?_)
+  rw [isoConstantOfIsTrivial_hom_app x _ (pathFromBase x y)]
+  exact constantFunctor_obj_map X M _
+
+/-- Transport from the basepoint in a constant local system is the identity. -/
+theorem isoConstantOfIsTrivial_constantFunctor_inv (M : ModuleCat.{w} R) :
+    (isoConstantOfIsTrivial x ((constantFunctor X).obj M)).inv = 𝟙 _ := by
+  refine NatTrans.ext (funext fun y ↦ ?_)
+  rw [isoConstantOfIsTrivial_inv_app x _ (pathFromBase x y)]
+  exact constantFunctor_obj_map X M _
+
+/-- **The identification of a local system with trivial monodromy with a constant system is natural
+in the system**: a morphism `η : L ⟶ L'` corresponds to the constant morphism with value `η` at
+`x`. -/
+@[reassoc]
+theorem isoConstantOfIsTrivial_hom_naturality {L L' : LocalCoefficientSystem.{u, v, w} R X}
+    [(monodromyRepresentation L x).IsTrivial] [(monodromyRepresentation L' x).IsTrivial]
+    (η : L ⟶ L') :
+    η ≫ (isoConstantOfIsTrivial x L').hom =
+      (isoConstantOfIsTrivial x L).hom ≫
+        (constantFunctor X).map (η.app (FundamentalGroupoid.mk x)) := by
+  rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv]
+  refine NatTrans.ext (funext fun y ↦ ?_)
+  obtain ⟨q⟩ := FundamentalGroupoid.nonempty_hom (FundamentalGroupoid.mk x) y
+  simp only [NatTrans.comp_app, isoConstantOfIsTrivial_inv_app x _ q, constantFunctor_map_app]
+  exact η.naturality q
 
 section Pullback
 

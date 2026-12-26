@@ -65,6 +65,13 @@ def singularChainComplexFunctorObjCompMapIso :
       (singularChainComplexFunctor D).obj (F.obj R) :=
   Functor.isoWhiskerLeft TopCat.toSSet (SSet.chainComplexFunctorObjCompMapIso F R)
 
+/-- The comparison `F (C(X; R)) ≅ C(X; F R)` at a space `X` is Mathlib's simplicial comparison at
+the singular simplicial set of `X`. -/
+lemma singularChainComplexFunctorObjCompMapIso_hom_app (X : TopCat.{w}) :
+    (singularChainComplexFunctorObjCompMapIso F R).hom.app X =
+      (SSet.chainComplexFunctorObjCompMapIso F R).hom.app (TopCat.toSSet.obj X) :=
+  (rfl)
+
 /-- The inverse of `F (C(X; R)) ≅ C(X; F R)` at a space `X` is the inverse of Mathlib's simplicial
 comparison at the singular simplicial set of `X`. -/
 lemma singularChainComplexFunctorObjCompMapIso_inv_app (X : TopCat.{w}) :
