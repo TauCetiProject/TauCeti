@@ -72,6 +72,8 @@ Frobenius corresponding to `1`.
 * `TauCeti.coe_maximalUnramifiedFrobenius_apply_of_mem`,
   `TauCeti.coe_maximalUnramifiedFrobenius_zpow_apply_of_mem`: it and its integral powers restrict
   to the arithmetic Frobenius of each `K_f` and its powers.
+* `TauCeti.coe_unramifiedExtensionFrobenius_apply`: the Frobenius
+  `TauCeti.unramifiedExtensionFrobenius` of `K_f` is the restriction of the Frobenius of `K^{ur}`.
 * `TauCeti.fixedField_zpowers_maximalUnramifiedFrobenius`,
   `TauCeti.topologicalClosure_zpowers_maximalUnramifiedFrobenius`: it is a topological generator
   of `Gal(K^{ur}/K)`.
@@ -300,15 +302,6 @@ theorem _root_.AlgHom.map_maximalUnramifiedExtension_le {L : Type*} [Field L] [V
     (unramifiedExtension_le_restrictScalars_unramifiedExtension (K := K) L f
       (map_unramifiedExtension_le f τ ⟨x, hx, rfl⟩))
 
-/-- Two `K`-embeddings of `K_f` agreeing on the roots of `X^{q^f} − X` are equal. -/
-private theorem algHom_ext_unramifiedExtension {f : ℕ} {A : Type*} [Field A] [Algebra K A]
-    {φ ψ : unramifiedExtension K Ω f →ₐ[K] A}
-    (h : ∀ x : unramifiedExtension K Ω f, (x : Ω) ^ Nat.card 𝓀[K] ^ f = x → φ x = ψ x) :
-    φ = ψ := by
-  refine algHom_ext_of_eq_adjoin K (unramifiedExtension_def K Ω f) fun x hx ↦ h _ ?_
-  rw [Polynomial.mem_rootSet, map_sub, map_pow, aeval_X, sub_eq_zero] at hx
-  exact hx.2
-
 section IsSepClosed
 
 variable [IsSepClosed Ω]
@@ -358,29 +351,17 @@ theorem _root_.IntermediateField.le_maximalUnramifiedExtension_iff (E : Intermed
 
 /-! ### The arithmetic Frobenius of `K^{ur}` -/
 
-/-- The arithmetic Frobenius of the unramified extension of degree `n!`, for its canonical
-structure of nonarchimedean local field, as a `K`-embedding into `Ω`. -/
+/-- The arithmetic Frobenius of the unramified extension of degree `n!`, as a `K`-embedding into
+`Ω`. -/
 private def frobeniusFactorial (n : ℕ) : unramifiedExtension K Ω n.factorial →ₐ[K] Ω :=
-  letI := finiteIntermediateFieldValuativeRel K Ω (unramifiedExtension K Ω n.factorial)
-  letI := finiteIntermediateFieldTopology K Ω (unramifiedExtension K Ω n.factorial)
-  haveI := finiteIntermediateField_isNonarchimedeanLocalField K Ω
-    (unramifiedExtension K Ω n.factorial)
-  haveI := finiteIntermediateField_valuativeExtension K Ω (unramifiedExtension K Ω n.factorial)
-  haveI : IsUnramified K (unramifiedExtension K Ω n.factorial) :=
-    isUnramified_unramifiedExtension
-  (unramifiedExtension K Ω n.factorial).val.comp (frobeniusAlgEquiv (K := K)).toAlgHom
+  (unramifiedExtension K Ω n.factorial).val.comp
+    (unramifiedExtensionFrobenius K Ω n.factorial).toAlgHom
 
 private theorem frobeniusFactorial_apply {n g : ℕ} (hg : g ≠ 0)
     (x : unramifiedExtension K Ω n.factorial) (hx : (x : Ω) ^ Nat.card 𝓀[K] ^ g = x) :
     frobeniusFactorial K Ω n x = (x : Ω) ^ Nat.card 𝓀[K] := by
-  let L := unramifiedExtension K Ω n.factorial
-  let _ := finiteIntermediateFieldValuativeRel K Ω L
-  let _ := finiteIntermediateFieldTopology K Ω L
-  have := finiteIntermediateField_isNonarchimedeanLocalField K Ω L
-  have := finiteIntermediateField_valuativeExtension K Ω L
-  have : IsUnramified K L := isUnramified_unramifiedExtension
-  have h := frobeniusAlgEquiv_apply_of_pow_natCard_pow_eq_self (K := K) (L := L) hg
-    (x := x) (Subtype.ext (by rw [SubmonoidClass.coe_pow, hx]))
+  have h := unramifiedExtensionFrobenius_apply_of_pow_natCard_pow_eq_self hg (x := x)
+    (Subtype.ext (by rw [SubmonoidClass.coe_pow, hx]))
   exact (congrArg Subtype.val h).trans (SubmonoidClass.coe_pow x _)
 
 /-- The `K`-embedding of `K^{ur}` into `Ω` extending the Frobenius of every `K_{n!}`. -/
@@ -388,7 +369,7 @@ private def maximalUnramifiedFrobeniusAux : maximalUnramifiedExtension K Ω →�
   Subalgebra.iSupLift (fun n : ℕ ↦ (unramifiedExtension K Ω n.factorial).toSubalgebra)
     ((monotone_unramifiedExtension_factorial K Ω).directed_le.mono_comp _
       fun _ _ h ↦ toSubalgebra_le_toSubalgebra.2 h) (frobeniusFactorial K Ω)
-    (fun i j h ↦ algHom_ext_unramifiedExtension K Ω fun x hx ↦
+    (fun i j h ↦ algHom_ext_unramifiedExtension (K := K) (Ω := Ω) fun x hx ↦
       (frobeniusFactorial_apply K Ω i.factorial_ne_zero x hx).trans
         (frobeniusFactorial_apply K Ω i.factorial_ne_zero (inclusion h x) hx).symm)
     (maximalUnramifiedExtension K Ω).toSubalgebra
@@ -505,7 +486,7 @@ theorem coe_maximalUnramifiedFrobenius_apply_of_mem {f : ℕ}
     -- Elaborating the evaluation without an expected type keeps unification from unfolding
     -- `maximalUnramifiedFrobenius`.
     (DFunLike.congr_fun h ⟨x, hx⟩ :)
-  refine algHom_ext_unramifiedExtension K Ω fun y hy ↦ ?_
+  refine algHom_ext_unramifiedExtension fun y hy ↦ ?_
   have hy' : inclusion hle y ^ Nat.card 𝓀[K] ^ f = inclusion hle y :=
     Subtype.ext (by rw [SubmonoidClass.coe_pow]; exact hy)
   have hyL : y ^ Nat.card 𝓀[K] ^ f = y := Subtype.ext (by rw [SubmonoidClass.coe_pow, hy])
@@ -546,6 +527,20 @@ theorem coe_maximalUnramifiedFrobenius_zpow_apply_of_mem {f : ℕ}
   | pred n ih =>
     intro y
     rw [zpow_sub_one, zpow_sub_one, AlgEquiv.mul_apply, h₂, ih, AlgEquiv.mul_apply]
+
+variable {K Ω} in
+/-- The Frobenius of an unramified extension is the restriction of the arithmetic Frobenius of the
+maximal unramified extension. -/
+theorem coe_unramifiedExtensionFrobenius_apply {f : ℕ} (x : unramifiedExtension K Ω f) :
+    (unramifiedExtensionFrobenius K Ω f x : Ω) = maximalUnramifiedFrobenius K Ω
+      ⟨x, unramifiedExtension_le_maximalUnramifiedExtension K Ω f x.property⟩ := by
+  let := finiteIntermediateFieldValuativeRel K Ω (unramifiedExtension K Ω f)
+  let := finiteIntermediateFieldTopology K Ω (unramifiedExtension K Ω f)
+  have := finiteIntermediateField_isNonarchimedeanLocalField K Ω (unramifiedExtension K Ω f)
+  have := finiteIntermediateField_valuativeExtension K Ω (unramifiedExtension K Ω f)
+  have : IsUnramified K (unramifiedExtension K Ω f) := isUnramified_unramifiedExtension
+  rw [unramifiedExtensionFrobenius_eq_frobeniusAlgEquiv]
+  exact (coe_maximalUnramifiedFrobenius_apply_of_mem x.property).symm
 
 variable {K Ω} in
 /-- **Frobenius generates `Gal(K^{ur}/K)` topologically, algebraic form.** The elements of `K^{ur}`

@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.CrossedProduct.Cyclic
+public import TauCeti.Algebra.CrossedProduct.Cyclic.Basic
 public import TauCeti.Algebra.CrossedProduct.Splitting.Class
+import TauCeti.Algebra.CrossedProduct.Cyclic.Generator
 import TauCeti.FieldTheory.Galois.Cyclic
 
 /-!
@@ -83,19 +84,23 @@ theorem Algebra.IsSplittingField.exists_cyclic_generator
       ∀ y, ∃! c : Fin (finrank K L) → L, ∑ i, f (c i) * (u : A) ^ (i : ℕ) = y := by
   have := IsGalois.finiteDimensional_of_zpowers_eq_top g ((Subgroup.eq_top_iff' _).2 hg)
   obtain ⟨a, ⟨e⟩⟩ := h.exists_algEquiv_crossedProduct_cyclic hdim hg
-  obtain ⟨u, hmul, hpow, hbasis⟩ :=
-    CrossedProduct.exists_cyclic_generator hg (isOfFinOrder_of_finite g) a
   have ho := AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers hg
   have : NeZero (finrank K L) := ⟨finrank_pos.ne'⟩
-  obtain ⟨B, hB⟩ := CrossedProduct.exists_powBasis_apply_eq_pow hg ho fun i hi ↦
-    hbasis i (hi.trans_eq ho.symm)
-  refine ⟨a, e.symm.toAlgHom.comp (CrossedProduct.inc _), Units.map (e.symm : _ →* A) u, ⟨e⟩,
+  let B := CrossedProduct.cyclicPowBasis hg (TwoCocycle.cyclic hg a) ho
+  refine ⟨a, e.symm.toAlgHom.comp (CrossedProduct.inc _),
+    Units.map (e.symm : _ →* A) (CrossedProduct.isUnit_cyclicGenerator hg a).unit, ⟨e⟩,
     fun x ↦ (Units.mul_inv_eq_iff_eq_mul _).2 ?_, ?_, fun y ↦ ?_⟩
-  · simpa using congrArg e.symm (hmul x)
-  · simpa [ho] using congrArg e.symm hpow
+  · have h := congrArg e.symm (CrossedProduct.cyclicGenerator_mul_inc hg a x)
+    rw [map_mul, map_mul] at h
+    simpa using h
+  · simpa [ho] using congrArg e.symm
+      (CrossedProduct.cyclicGenerator_pow_orderOf hg a (isOfFinOrder_of_finite g))
   · have hsum (c : Fin (finrank K L) → L) : e.symm (B.equivFun.symm c) =
-        ∑ i, e.symm (CrossedProduct.inc _ (c i)) * e.symm u ^ (i : ℕ) := by
-      simp only [Basis.equivFun_symm_apply, map_sum, hB, CrossedProduct.smul_def, map_mul, map_pow]
+        ∑ i, e.symm (CrossedProduct.inc _ (c i)) *
+          e.symm (CrossedProduct.cyclicGenerator hg a) ^ (i : ℕ) := by
+      simp only [Basis.equivFun_symm_apply, map_sum, B,
+        CrossedProduct.cyclicPowBasis_apply_eq_cyclicGenerator_pow, CrossedProduct.smul_def,
+        map_mul, map_pow]
     have hbij := e.symm.bijective.comp B.equivFun.symm.bijective
     rw [Function.comp_def, funext hsum] at hbij
     simpa using hbij.existsUnique y

@@ -50,16 +50,18 @@ product of any cocycle, `u_g ^ orderOf g` commutes with `u_g` and lies in `L`, s
   `g` below `orderOf g`.
 * `TauCeti.TwoCocycle.cyclic_toFun_autCongr`: an isomorphism `L ≃ₐ[K] M` carries cyclic cocycles to
   cyclic cocycles.
+* `TauCeti.TwoCocycle.pow_cyclicLog_mul_pow_cyclicLog`: in a `K`-algebra with a map from `L`, the
+  powers of `u` with `u ^ orderOf g = b` multiply with the values of the cyclic cocycle of `b`.
 * `TauCeti.TwoCocycle.cohomologyClass_cyclic`: its class is the cyclic class of `b` at `g`.
 * `TauCeti.CrossedProduct.basis_one_eq_one_of_carry`, `TauCeti.CrossedProduct.basis_pow_of_lt`,
   `TauCeti.CrossedProduct.basis_pow_eq_algebraMap`: for a cocycle with the carry values of `b` at
   `g` below `d`, `u_1 = 1` when `0 < d`, `u_g ^ k = u_{gᵏ}` for `k < d`, and `u_g ^ d = b` when
   `1 < d` and `g ^ d = 1`.
-* `TauCeti.CrossedProduct.exists_cyclic_generator`: if `g` generates `Aut_K(L)` and has finite
-  order, the crossed product of the cyclic cocycle of `a` has a unit `u` with `u x = g(x) u`,
-  `u ^ orderOf g = a` and `u ^ i = u_{gⁱ}` for `i < orderOf g`, also when `g = 1`.
-* `TauCeti.CrossedProduct.exists_powBasis_apply_eq_pow`: if `g` generates `Aut_K(L)` and has finite
-  order `d`, and `u ^ i = u_{gⁱ}` for all `i < d`, then `1, u, …, u ^ (d - 1)` is an `L`-basis.
+* `TauCeti.CrossedProduct.cyclicPowBasis`: if `g` generates `Aut_K(L)` and has finite order
+  `d ≠ 0`, the basis elements `u_{gⁱ}` with `i < d` are an `L`-basis of the crossed product of every
+  cocycle.
+* `TauCeti.CrossedProduct.cyclicPowBasis_apply_eq_pow`: if moreover `u ^ i = u_{gⁱ}` for all
+  `i < d`, this basis is `1, u, …, u ^ (d - 1)`.
 * `TauCeti.TwoCocycle.cohomologous_cyclic_of_basis_pow_eq`: a cocycle with
   `u_g ^ orderOf g = b` is cohomologous to the cyclic cocycle of `b`.
 * `TauCeti.TwoCocycle.exists_cohomologous_cyclic`: every cocycle of a finite cyclic Galois
@@ -143,6 +145,24 @@ theorem cyclic_toFun_autCongr {M : Type*} [CommRing M] [Algebra K M] (e : L ≃�
   · simp
   · simp [-AlgEquiv.autCongr_apply]
 
+/-- **The exponents of a cyclic group carry like the cyclic cocycle.** Let `f : L → R` be a
+homomorphism of `K`-algebras, and let `u ∈ R` with `u ^ orderOf g = b`. The exponents of `σ` and `τ`
+with respect to `g` add up to that of `σ * τ`, up to one factor `u ^ orderOf g = b`. So the powers
+of `u` with these exponents multiply with the values of the cyclic cocycle of `b`. -/
+theorem pow_cyclicLog_mul_pow_cyclicLog [Finite (L ≃ₐ[K] L)] {R : Type*} [Semiring R] [Algebra K R]
+    (f : L →ₐ[K] R) {b : Kˣ} {u : R} (hu : u ^ orderOf g = algebraMap K R b) (σ τ : L ≃ₐ[K] L) :
+    u ^ cyclicLog g hg σ * u ^ cyclicLog g hg τ =
+      f ((cyclic hg b).toFun σ τ) * u ^ cyclicLog g hg (σ * τ) := by
+  have h := pow_mul_mul_pow_mul_eq hu (Nat.one_mul (orderOf g)) (cyclicLog_lt g hg σ)
+    (cyclicLog_lt g hg τ)
+  have hc := cyclic_toFun_pow hg b (cyclicLog_lt g hg σ) (cyclicLog_lt g hg τ)
+  simp only [one_mul] at h
+  rw [pow_cyclicLog, pow_cyclicLog] at hc
+  rw [h, hc, cyclicLog_mul]
+  split_ifs
+  · simpa using (Algebra.commutes (b : K) _).symm
+  · simp
+
 end TwoCocycle
 
 namespace CrossedProduct
@@ -186,45 +206,29 @@ end CrossedProduct
 
 namespace CrossedProduct
 
-variable {g : L ≃ₐ[K] L} (hg : ∀ σ, σ ∈ Subgroup.zpowers g)
+variable {g : L ≃ₐ[K] L} (hg : ∀ σ, σ ∈ Subgroup.zpowers g) (c : TwoCocycle K L) {d : ℕ}
+  [NeZero d] (ho : orderOf g = d)
 
-/-- **A generator of the cyclic algebra**: if `g` has finite order, the crossed product of the
-cyclic cocycle of `a` at `g` has a unit `u` with `u x = g(x) u` for `x ∈ L` and
-`u ^ orderOf g = a`, whose powers below `orderOf g` are the basis elements `u_{g ^ i}`. This
-includes the case `g = 1`. -/
-theorem exists_cyclic_generator (h : IsOfFinOrder g) (a : Kˣ) :
-    ∃ u : (CrossedProduct (TwoCocycle.cyclic hg a))ˣ,
-      (∀ x, (u : CrossedProduct (TwoCocycle.cyclic hg a)) * inc (TwoCocycle.cyclic hg a) x =
-        inc (TwoCocycle.cyclic hg a) (g x) * (u : CrossedProduct (TwoCocycle.cyclic hg a))) ∧
-      (u : CrossedProduct (TwoCocycle.cyclic hg a)) ^ orderOf g = algebraMap K _ (a : K) ∧
-      ∀ i < orderOf g, (u : CrossedProduct (TwoCocycle.cyclic hg a)) ^ i = basis _ (g ^ i) := by
-  have hc (i j : ℕ) (hi : i < orderOf g) (hj : j < orderOf g) :=
-    TwoCocycle.cyclic_toFun_pow hg a hi hj
-  obtain h1 | h1 := (Nat.one_le_iff_ne_zero.2 h.orderOf_pos.ne').eq_or_lt
-  · have hg1 : g = 1 := orderOf_eq_one_iff.1 h1.symm
-    refine ⟨Units.map (algebraMap K (CrossedProduct (TwoCocycle.cyclic hg a)) : K →* _) a,
-      fun x ↦ ?_, ?_, fun i hi ↦ ?_⟩
-    · have hx : g x = x := by rw [hg1, AlgEquiv.one_apply]
-      rw [hx]
-      exact Algebra.commutes (a : K) _
-    · rw [← h1, pow_one]
-      simp
-    · obtain rfl : i = 0 := by omega
-      rw [pow_zero, pow_zero, basis_one_eq_one_of_carry hc hi]
-  · refine ⟨(isUnit_basis _ g).unit, fun x ↦ ?_, ?_, fun i hi ↦ ?_⟩
-    · rw [IsUnit.unit_spec, basis_mul_inc]
-    · rw [IsUnit.unit_spec, basis_pow_eq_algebraMap hc h1 (pow_orderOf_eq_one g)]
-    · rw [IsUnit.unit_spec, basis_pow_of_lt hc hi]
+/-- **The basis of a crossed product indexed by the exponents of a generator**: if `g` generates
+`Aut_K(L)` and has order `d ≠ 0`, the basis elements `u_{g ^ i}` with `i < d` are an `L`-basis of
+the crossed product of every cocycle. -/
+noncomputable def cyclicPowBasis : Module.Basis (Fin d) L (CrossedProduct c) :=
+  (basis c).reindex (cyclicPowEquiv g hg ho).symm
 
-include hg in
-/-- **A basis of powers**: if `g` generates `Aut_K(L)` and has order `d ≠ 0`, and the powers of an
-element `u` below `d` are the basis elements `u_{g ^ i}`, then `1, u, …, u ^ (d - 1)` is an
-`L`-basis of the crossed product. -/
-theorem exists_powBasis_apply_eq_pow {c : TwoCocycle K L} {d : ℕ} [NeZero d] (ho : orderOf g = d)
-    {u : CrossedProduct c} (hu : ∀ i < d, u ^ i = basis c (g ^ i)) :
-    ∃ B : Module.Basis (Fin d) L (CrossedProduct c), ∀ i, B i = u ^ (i : ℕ) :=
-  ⟨(basis c).reindex (cyclicPowEquiv g hg ho).symm, fun i ↦ by
-    rw [Module.Basis.reindex_apply, Equiv.symm_symm, cyclicPowEquiv_apply, hu i i.isLt]⟩
+/-- The basis vectors of `cyclicPowBasis` are the basis elements `u_{g ^ i}`. -/
+@[simp]
+theorem cyclicPowBasis_apply (i : Fin d) :
+    cyclicPowBasis hg c ho i = basis c (g ^ (i : ℕ)) := by
+  rw [cyclicPowBasis, Module.Basis.reindex_apply, Equiv.symm_symm, cyclicPowEquiv_apply]
+
+variable {c} in
+/-- **A basis of powers**: if the powers of an element `u` below the order `d` of the generator `g`
+are the basis elements `u_{g ^ i}`, then the vectors of `cyclicPowBasis` are
+`1, u, …, u ^ (d - 1)`. -/
+theorem cyclicPowBasis_apply_eq_pow {u : CrossedProduct c}
+    (hu : ∀ i < d, u ^ i = basis c (g ^ i)) (i : Fin d) :
+    cyclicPowBasis hg c ho i = u ^ (i : ℕ) := by
+  rw [cyclicPowBasis_apply, hu i i.isLt]
 
 end CrossedProduct
 
@@ -236,27 +240,11 @@ theorem TwoCocycle.cohomologous_cyclic_of_basis_pow_eq [Finite (L ≃ₐ[K] L)] 
     (hb : CrossedProduct.basis z g ^ orderOf g = algebraMap K (CrossedProduct z) b) :
     z.Cohomologous (cyclic hg b) := by
   choose x hx using CrossedProduct.exists_basis_pow_eq_smul_basis z g
-  have hcyclic (σ τ : L ≃ₐ[K] L) : (cyclic hg b).toFun σ τ =
-      if orderOf g ≤ cyclicLog g hg σ + cyclicLog g hg τ then
-        Units.map (algebraMap K L : K →* L) b else 1 := by
-    simpa only [pow_cyclicLog] using
-      cyclic_toFun_pow hg b (cyclicLog_lt g hg σ) (cyclicLog_lt g hg τ)
-  -- the exponents of `σ` and `τ` add up to that of `σ * τ`, up to one factor `u_g ^ orderOf g = b`
-  have hadd (σ τ : L ≃ₐ[K] L) :
-      CrossedProduct.basis z g ^ (cyclicLog g hg σ + cyclicLog g hg τ) =
-        ((cyclic hg b).toFun σ τ : L) • CrossedProduct.basis z g ^ cyclicLog g hg (σ * τ) := by
-    have h := pow_mul_mul_pow_mul_eq hb (Nat.one_mul (orderOf g)) (cyclicLog_lt g hg σ)
-      (cyclicLog_lt g hg τ)
-    simp only [one_mul, ← pow_add] at h
-    rw [h, cyclicLog_mul, hcyclic, CrossedProduct.smul_def]
-    split_ifs
-    · simpa using (Algebra.commutes (b : K) _).symm
-    · simp
   refine cohomologous_iff.2 ⟨fun σ ↦ x (cyclicLog g hg σ), fun σ τ ↦ ?_⟩
-  -- compare the coefficients of `u_{σ τ}` in `hadd`
-  have h := hadd σ τ
-  rw [pow_add] at h
-  simp only [hx, pow_cyclicLog, CrossedProduct.smul_basis_mul_smul_basis, smul_smul] at h
+  -- compare the coefficients of `u_{σ τ}` in the product of the powers of `u_g`
+  have h := pow_cyclicLog_mul_pow_cyclicLog hg (CrossedProduct.inc z) hb σ τ
+  simp only [hx, pow_cyclicLog, CrossedProduct.smul_basis_mul_smul_basis,
+    ← CrossedProduct.smul_def, smul_smul] at h
   replace h := (CrossedProduct.basis z).linearIndependent.smul_left_injective (σ * τ) h
   rw [← Units.mul_inv_cancel_right ((cyclic hg b).toFun σ τ : L) (x (cyclicLog g hg (σ * τ))), ← h]
   ring
