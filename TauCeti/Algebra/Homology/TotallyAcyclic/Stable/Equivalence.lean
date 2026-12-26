@@ -28,6 +28,8 @@ triangle equivalence are not treated here; for a general Frobenius exact categor
 
 * `TauCeti.TotallyAcyclicComplex.stableCyclesEquivalence`: the equivalence given by the stable
   cycles in degree zero.
+* `TauCeti.TotallyAcyclicComplex.stableCyclesEquivalenceInverseObjIso` identifies the inverse
+  on a stable object with any specified complete resolution.
 
 ## Main results
 
@@ -35,6 +37,8 @@ triangle equivalence are not treated here; for a general Frobenius exact categor
   in some degree vanishes is null-homotopic.
 * `TauCeti.TotallyAcyclicComplex.stableCyclesFunctor` is full, faithful and an equivalence in
   every degree.
+* `TauCeti.TotallyAcyclicComplex.stableCyclesEquivalence_inverse_map_comp_inverseObjIso_hom`
+  computes the inverse on stable maps by lifting representatives.
 
 ## References
 
@@ -126,6 +130,63 @@ cycles in degree zero. The inverse sends a module to a complete resolution of it
 abbrev stableCyclesEquivalence : HomotopyCategory.{v} A ≌
     (GorensteinProjectiveModuleCat.exactStructure.{v} A).ProjectiveStableCategory :=
   (stableCyclesFunctor.{v} A 0).asEquivalence
+
+instance : (stableCyclesEquivalence.{v} A).functor.Additive := by
+  rw [stableCyclesEquivalence, Functor.asEquivalence_functor]
+  infer_instance
+
+section Inverse
+
+local notation "S" => ExactStructure.projectiveStableFunctor
+  (GorensteinProjectiveModuleCat.exactStructure A)
+
+variable {A} {P Q : TotallyAcyclicComplex.{v} A} {X Y : GorensteinProjectiveModuleCat.{v} A}
+
+/-- Any complete resolution of `X` computes the inverse equivalence on its stable class. -/
+def stableCyclesEquivalenceInverseObjIso (e : (cyclesFunctor A 0).obj P ≅ X) :
+    (stableCyclesEquivalence A).inverse.obj ((S).obj X) ≅ (quotient A).obj P :=
+  (stableCyclesEquivalence A).inverse.mapIso ((S).mapIso e.symm) ≪≫
+    (stableCyclesEquivalence A).unitIso.symm.app ((quotient A).obj P)
+
+/-- The comparison with a specified resolution uses the inverse equivalence on the
+identification of cycles, followed by the inverse of the unit. -/
+theorem stableCyclesEquivalenceInverseObjIso_hom (e : (cyclesFunctor A 0).obj P ≅ X) :
+    (stableCyclesEquivalenceInverseObjIso e).hom =
+      (stableCyclesEquivalence A).inverse.map ((S).map e.inv) ≫
+        (stableCyclesEquivalence A).unitIso.inv.app ((quotient A).obj P) :=
+  (rfl)
+
+/-- The inverse comparison applies the unit and then transports along the chosen
+identification of degree-zero cycles. -/
+theorem stableCyclesEquivalenceInverseObjIso_inv (e : (cyclesFunctor A 0).obj P ≅ X) :
+    (stableCyclesEquivalenceInverseObjIso e).inv =
+      (stableCyclesEquivalence A).unitIso.hom.app ((quotient A).obj P) ≫
+        (stableCyclesEquivalence A).inverse.map ((S).map e.hom) :=
+  (rfl)
+
+/-- In the chosen resolutions the inverse on a stable morphism is the homotopy class
+of the comparison map lifting a representative on degree-zero cycles. -/
+@[reassoc]
+theorem stableCyclesEquivalence_inverse_map_comp_inverseObjIso_hom
+    (e : (cyclesFunctor A 0).obj P ≅ X)
+    (e' : (cyclesFunctor A 0).obj Q ≅ Y) (g : X ⟶ Y) :
+    (stableCyclesEquivalence A).inverse.map ((S).map g) ≫
+        (stableCyclesEquivalenceInverseObjIso e').hom =
+      (stableCyclesEquivalenceInverseObjIso e).hom ≫ (quotient A).map (ObjectProperty.homMk
+        (P.property.lift Q.property (e.hom ≫ g ≫ e'.inv).hom)) := by
+  let f : P ⟶ Q := ObjectProperty.homMk
+    (P.property.lift Q.property (e.hom ≫ g ≫ e'.inv).hom)
+  have hf : (stableCyclesEquivalence A).functor.map ((quotient A).map f) =
+      (S).map (e.hom ≫ g ≫ e'.inv) :=
+    (stableCyclesFunctor_map_quotient_map A 0 f).trans
+      ((S).congr_map (cyclesFunctor_map_lift A (e.hom ≫ g ≫ e'.inv)))
+  have h := (stableCyclesEquivalence A).unitIso.inv.naturality ((quotient A).map f)
+  rw [Functor.comp_map, hf, Functor.id_map] at h
+  simp only [stableCyclesEquivalenceInverseObjIso_hom, Category.assoc]
+  rw [← h]
+  simp only [← Functor.map_comp_assoc, ← Functor.map_comp, Iso.inv_hom_id_assoc]
+
+end Inverse
 
 end TotallyAcyclicComplex
 

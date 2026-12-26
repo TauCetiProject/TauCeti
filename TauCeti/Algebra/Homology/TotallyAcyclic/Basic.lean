@@ -237,6 +237,24 @@ instance (A : Type u) [Ring A] : ObjectProperty.IsStableUnderShift
     (fun P : CochainComplex (ModuleCat.{v} A) ℤ ↦ P.IsTotallyAcyclic) ℤ where
   isStableUnderShiftBy n := ⟨fun _ hP ↦ hP.shift n⟩
 
+open ZeroObject in
+/-- The zero complex is totally acyclic, giving zero objects both before and after
+passing to homotopy classes. -/
+instance (A : Type u) [Ring A] : ObjectProperty.ContainsZero
+    (fun P : CochainComplex (ModuleCat.{v} A) ℤ ↦ P.IsTotallyAcyclic) where
+  exists_zero := by
+    let Z : CochainComplex (ModuleCat.{v} A) ℤ := 0
+    have hZ : IsZero Z := isZero_zero _
+    have hX (i : ℤ) : IsZero (Z.X i) := (HomologicalComplex.eval _ _ i).map_isZero hZ
+    refine ⟨Z, hZ, ?_, fun i ↦ (hX i).projective, HomologicalComplex.acyclic_of_isZero _ hZ, ?_⟩
+    · intro i
+      have := ModuleCat.subsingleton_of_isZero (hX i)
+      infer_instance
+    · intro i j k _ _ y
+      have := ModuleCat.subsingleton_of_isZero (hX j)
+      rw [Subsingleton.elim y 0]
+      exact ⟨fun _ ↦ ⟨0, map_zero _⟩, fun _ ↦ map_zero _⟩
+
 variable (A : Type u) [Ring A]
 
 /-- A module `M` is **Gorenstein-projective** when it is isomorphic to the degree-zero cycles
