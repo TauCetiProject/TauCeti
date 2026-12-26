@@ -6,14 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Action.TypeTags
-public import Mathlib.Analysis.SpecialFunctions.Exponential
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import TauCeti.Algebra.Group.AutomorphyFactor.Basic
-import Mathlib.Analysis.Complex.BranchLogRoot
-import Mathlib.Analysis.Normed.Module.Connected
+import Mathlib.Analysis.Convex.Contractible
+import Mathlib.Analysis.LocallyConvex.WithSeminorms
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Analysis.Complex.ContinuousLog.Basic
-import TauCeti.Analysis.Convex.SimplyConnected
+import TauCeti.Analysis.Complex.ContinuousLog.SimplyConnected
 
 /-!
 # The alternating form of a factor of automorphy
@@ -73,29 +72,6 @@ theorem apply_ofAdd_add (J : AutomorphyFactor (Multiplicative L) V ℂˣ) (l m :
 
 variable [NormedSpace ℝ V]
 
-/-- A continuous map from a real normed space to `ℂˣ` has a continuous logarithm, normalized as
-`exp (2πi f)`. -/
-theorem _root_.Continuous.exists_continuous_exp_two_pi_mul_I_eq {u : V → ℂˣ}
-    (hu : Continuous fun z ↦ (u z : ℂ)) :
-    ∃ f : V → ℂ, Continuous f ∧ ∀ z, exp (2 * π * I * f z) = u z := by
-  obtain ⟨g, hg, hgu⟩ := Complex.exists_continuousOn_eqOn_exp_comp
-    ((convex_univ (𝕜 := ℝ) (E := V)).isSimplyConnected Set.univ_nonempty) isOpen_univ
-    hu.continuousOn (by simp)
-  refine ⟨fun z ↦ (2 * π * I)⁻¹ * g z, continuous_const.mul (continuousOn_univ.1 hg), fun z ↦ ?_⟩
-  rw [mul_inv_cancel_left₀ two_pi_I_ne_zero]
-  exact hgu (Set.mem_univ z)
-
-/-- Two continuous functions on a real normed space with the same exponential `exp (2πi f)` differ
-by an integer. -/
-theorem _root_.Continuous.exists_int_forall_eq_add_of_exp_two_pi_mul_I_eq {f g : V → ℂ}
-    (hf : Continuous f) (hg : Continuous g)
-    (h : ∀ z, exp (2 * π * I * f z) = exp (2 * π * I * g z)) : ∃ n : ℤ, ∀ z, g z = f z + n := by
-  obtain ⟨n, hn⟩ := exists_int_forall_eq_add_of_exp_eq (u := fun z ↦ 2 * π * I * f z)
-    (v := fun z ↦ 2 * π * I * g z) (by fun_prop) (by fun_prop) h
-  refine ⟨n, fun z ↦ mul_left_cancel₀ two_pi_I_ne_zero ?_⟩
-  rw [hn z]
-  ring
-
 variable (J J' : AutomorphyFactor (Multiplicative L) V ℂˣ)
 
 /-- **Logarithms of a factor of automorphy** form a cocycle up to integers: if `f`, `g` and `h` are
@@ -116,6 +92,7 @@ private theorem exists_alternatingForm (hJ : ∀ g, Continuous fun z ↦ (J g z 
       (∀ z, exp (2 * π * I * g z) = J (ofAdd m) z) →
       ∀ z, (E l m : ℂ) = (g (z + l) - g z) - (f (z + m) - f z) := by
   choose f hf hfJ using fun l : L ↦ (hJ (ofAdd l)).exists_continuous_exp_two_pi_mul_I_eq
+      fun _ ↦ Units.ne_zero _
   choose n hn using fun l m : L ↦ J.exists_int_forall_log_add_eq (hf l) (hf m) (hf (l + m))
     (hfJ l) (hfJ m) (hfJ (l + m))
   -- The form of the chosen logarithms.
@@ -167,6 +144,7 @@ theorem coe_alternatingForm_eq {l m : L} {f g : V → ℂ} (hf : Continuous f) (
 /-- The alternating form of a factor of automorphy is alternating. -/
 theorem isAlt_alternatingForm : (J.alternatingForm hJ).IsAlt := fun l ↦ by
   obtain ⟨f, hf, hfJ⟩ := (hJ (ofAdd l)).exists_continuous_exp_two_pi_mul_I_eq
+      fun _ ↦ Units.ne_zero _
   have h := coe_alternatingForm_eq hJ hf hf hfJ hfJ 0
   rw [sub_self] at h
   exact_mod_cast h
@@ -176,9 +154,13 @@ theorem alternatingForm_mul (hJJ' : ∀ g, Continuous fun z ↦ ((J * J') g z : 
     (J * J').alternatingForm hJJ' = J.alternatingForm hJ + J'.alternatingForm hJ' := by
   ext l m
   obtain ⟨f, hf, hfJ⟩ := (hJ (ofAdd l)).exists_continuous_exp_two_pi_mul_I_eq
+      fun _ ↦ Units.ne_zero _
   obtain ⟨g, hg, hgJ⟩ := (hJ (ofAdd m)).exists_continuous_exp_two_pi_mul_I_eq
+      fun _ ↦ Units.ne_zero _
   obtain ⟨f', hf', hfJ'⟩ := (hJ' (ofAdd l)).exists_continuous_exp_two_pi_mul_I_eq
+      fun _ ↦ Units.ne_zero _
   obtain ⟨g', hg', hgJ'⟩ := (hJ' (ofAdd m)).exists_continuous_exp_two_pi_mul_I_eq
+      fun _ ↦ Units.ne_zero _
   have h := coe_alternatingForm_eq (l := l) (m := m) hJJ' (hf.add hf') (hg.add hg')
     (fun z ↦ by simp [mul_add, exp_add, hfJ, hfJ']) (fun z ↦ by simp [mul_add, exp_add, hgJ, hgJ'])
     0
@@ -195,9 +177,11 @@ theorem alternatingForm_changeFrame {u : V → ℂˣ} (hu : Continuous fun z ↦
     (hJu : ∀ g, Continuous fun z ↦ (J.changeFrame u g z : ℂ)) :
     (J.changeFrame u).alternatingForm hJu = J.alternatingForm hJ := by
   ext l m
-  obtain ⟨v, hv, hvu⟩ := hu.exists_continuous_exp_two_pi_mul_I_eq
+  obtain ⟨v, hv, hvu⟩ := hu.exists_continuous_exp_two_pi_mul_I_eq fun z ↦ (u z).ne_zero
   obtain ⟨f, hf, hfJ⟩ := (hJ (ofAdd l)).exists_continuous_exp_two_pi_mul_I_eq
+      fun _ ↦ Units.ne_zero _
   obtain ⟨g, hg, hgJ⟩ := (hJ (ofAdd m)).exists_continuous_exp_two_pi_mul_I_eq
+      fun _ ↦ Units.ne_zero _
   -- Logarithms of the new factor.
   have hlog {k : L} {w : V → ℂ} (hw : ∀ z, exp (2 * π * I * w z) = J (ofAdd k) z) (z : V) :
       exp (2 * π * I * (v (z + k) + w z - v z)) = J.changeFrame u (ofAdd k) z := by

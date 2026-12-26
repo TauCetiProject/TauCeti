@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import TauCeti.Analysis.Complex.AppellHumbert.Basic
 public import TauCeti.Analysis.Complex.LatticeFactor.AlternatingForm
-import Mathlib.Tactic.LinearCombination
+import Mathlib.Analysis.SpecialFunctions.Complex.Log
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
 /-!
 # The alternating form of an Appell–Humbert factor

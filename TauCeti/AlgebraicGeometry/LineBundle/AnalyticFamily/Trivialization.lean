@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Algebra.Group.AutomorphyFactor.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Basic
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily
@@ -43,6 +45,8 @@ another one, and the quotient is a holomorphic **factor of automorphy**
 * `TauCeti.SchemePointTopology.AnalyticTrivialization.translate`,
   `TauCeti.SchemePointTopology.AnalyticTrivialization.ofIso`: its translate by a period of the
   family, and its transport along an isomorphism of module sheaves.
+* `TauCeti.SchemePointTopology.AnalyticTrivialization.unit`: the trivialization of the structure
+  sheaf by the values of regular functions.
 
 ## Main results
 
@@ -135,6 +139,26 @@ noncomputable def ofIso (T : AnalyticTrivialization M φ) (e : M ≅ N) :
 @[simp]
 theorem ofIso_value (T : AnalyticTrivialization M φ) (e : M ≅ N) {U : X.Opens} (s : Γ(N, U))
     (z : V) : (T.ofIso e).value s z = T.value (e.inv.app U s) z := (rfl)
+
+/-- The trivialization of the structure sheaf along a holomorphic family: the value of a section, a
+regular function, is its value as a function. -/
+noncomputable def unit (hφ : ∀ z, IsAnalyticFamilyAt φ z) :
+    AnalyticTrivialization (SheafOfModules.unit X.ringCatSheaf) φ where
+  -- Sections of `SheafOfModules.unit X.ringCatSheaf` over `U` are by definition regular functions.
+  value {U} s z := (φ z).val.sectionValue (X := X) (U := U) s
+  value_add _ _ _ := Scheme.Hom.sectionValue_add _ _ _
+  value_smul _ _ _ := Scheme.Hom.sectionValue_mul _ _ _
+  value_res i _ _ hz :=
+    Scheme.Hom.sectionValue_res _ i (Scheme.preimage_eq_top_of_closedPoint_mem _ hz) _
+  analyticAt_value {U} _ {z} hz := isAnalyticFamilyAt_iff.1 (hφ z) U hz _
+  exists_value_ne_zero z := ⟨⊤, trivial, (1 : Γ(X, ⊤)), by
+    rw [Scheme.Hom.sectionValue_one _ rfl]
+    exact one_ne_zero⟩
+
+/-- The values of the trivialization of the structure sheaf are the values of regular functions. -/
+theorem unit_value (hφ : ∀ z, IsAnalyticFamilyAt φ z) {U : X.Opens} (r : Γ(X, U)) (z : V) :
+    (unit hφ).value (M := SheafOfModules.unit X.ringCatSheaf) (U := U) r z =
+      (φ z).val.sectionValue r := (rfl)
 
 /-- In a rank-one trivialization `t` of `M` over an open `O`, the value of a section at a
 parameter `z` with `φ z ∈ O` is its coordinate times the value of the basis section. -/

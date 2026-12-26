@@ -13,19 +13,23 @@ import Mathlib.Topology.Algebra.InfiniteSum.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.LatticePartition
 
 /-!
-# Smooth additive cocycles of a lattice are coboundaries
+# Smooth additive cocycles of a discrete subgroup are coboundaries
 
-Let `L` be a full lattice in a finite-dimensional real normed space `V`, and let `c l`, for
-`l ∈ L`, be `Cⁿ` functions on `V`, `n ≤ ∞`, with `c (l + m) z = c l (z + m) + c m z`. Then there is
-one `Cⁿ` function `θ` with `θ (z + l) - θ z = c l z` for all `l` and `z`
-(`ZLattice.exists_contDiff_forall_add_sub_eq_of_cocycle`): the first cohomology of `L` with values
-in the smooth functions on `V` vanishes. With `χ` a smooth function of compact support whose
-translates by `L` sum to `1`, the function `θ z = -∑ a, χ (z - a) • c (-a) z` works.
+Let `L` be a discrete subgroup of a finite-dimensional real normed space `V`, for instance a full
+lattice, and let `c l`, for `l ∈ L`, be `Cⁿ` functions on `V`, `n ≤ ∞`, with
+`c (l + m) z = c l (z + m) + c m z`. Then there is one `Cⁿ` function `θ` with
+`θ (z + l) - θ z = c l z` for all `l` and `z`
+(`Submodule.exists_contDiff_forall_add_sub_eq_of_cocycle`): the first cohomology of `L` with values
+in the smooth functions on `V` vanishes. With `χ` a smooth function whose translates by `L` are
+locally finite and sum to `1` (`Submodule.exists_contDiff_locallyFinite_finsum_translates_eq_one`),
+the function `θ z = -∑ a, χ (z - a) • c (-a) z` works.
 
 ## Main results
 
-* `ZLattice.exists_contDiff_forall_add_sub_eq_of_cocycle`: a `Cⁿ` additive cocycle of a full
-  lattice is a `Cⁿ` coboundary.
+* `Submodule.exists_contDiff_locallyFinite_finsum_translates_eq_one`: a smooth function whose
+  translates by a discrete subgroup are a partition of unity.
+* `Submodule.exists_contDiff_forall_add_sub_eq_of_cocycle`: a `Cⁿ` additive cocycle of a discrete
+  subgroup is a `Cⁿ` coboundary.
 
 ## References
 
@@ -37,14 +41,14 @@ public section
 open Function Set
 open scoped ContDiff Manifold
 
-/-- **Smooth additive cocycles of a full lattice are coboundaries.** If `c l` is `Cⁿ` for every `l`
-in the lattice `L`, and `c (l + m) z = c l (z + m) + c m z`, then there is a `Cⁿ` function `θ` with
-`θ (z + l) - θ z = c l z`. -/
-theorem ZLattice.exists_contDiff_forall_add_sub_eq_of_cocycle {V F : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] [FiniteDimensional ℝ V] [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (L : Submodule ℤ V) [DiscreteTopology L] [IsZLattice ℝ L] {n : ℕ∞} {c : L → V → F}
-    (hc : ∀ l, ContDiff ℝ n (c l)) (hcocycle : ∀ l m z, c (l + m) z = c l (z + m) + c m z) :
-    ∃ θ : V → F, ContDiff ℝ n θ ∧ ∀ (l : L) (z : V), θ (z + l) - θ z = c l z := by
+namespace Submodule
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+
+private theorem exists_translates_eq_one_of_isZLattice (L : Submodule ℤ V) [DiscreteTopology L]
+    [IsZLattice ℝ L] :
+    ∃ χ : V → ℝ, ContDiff ℝ ∞ χ ∧ (LocallyFinite fun a : L ↦ support fun z ↦ χ (z - a)) ∧
+      ∀ z, ∑ᶠ a : L, χ (z - a) = 1 := by
   have : ProperSpace V := FiniteDimensional.proper ℝ V
   obtain ⟨χ, hχ, hχc, -, hsum⟩ := ZLattice.exists_hasSum_translates_eq_one L
   -- Only finitely many translates of `χ` meet a given ball.
@@ -58,12 +62,50 @@ theorem ZLattice.exists_contDiff_forall_add_sub_eq_of_cocycle {V F : Type*} [Nor
     refine ((Metric.finite_isBounded_inter_isClosed DiscreteTopology.isDiscrete hK.isBounded
       hL).preimage Subtype.val_injective.injOn).subset ?_
     rintro a ⟨y, hy, hyB⟩
-    exact ⟨⟨(y, y - a), ⟨hyB, subset_tsupport _ hy⟩, sub_sub_cancel y (a : V)⟩,
-      a.property⟩
+    exact ⟨⟨(y, y - a), ⟨hyB, subset_tsupport _ hy⟩, sub_sub_cancel y (a : V)⟩, a.property⟩
+  exact ⟨χ, hχ, hlf, fun z ↦ by
+    rw [← tsum_eq_finsum (L := .unconditional L) (hlf.point_finite z), (hsum z).tsum_eq]⟩
+
+/-- **A partition of unity by translates.** For a discrete subgroup `L` of a finite-dimensional real
+normed space there is a smooth function whose translates by `L` are locally finite and sum
+to `1`. -/
+theorem exists_contDiff_locallyFinite_finsum_translates_eq_one (L : Submodule ℤ V)
+    [DiscreteTopology L] :
+    ∃ χ : V → ℝ, ContDiff ℝ ∞ χ ∧ (LocallyFinite fun a : L ↦ support fun z ↦ χ (z - a)) ∧
+      ∀ z, ∑ᶠ a : L, χ (z - a) = 1 := by
+  -- `L` is a full lattice in its real span `F`; compose with a projection `p` to `F`.
+  let F := span ℝ (L : Set V)
+  let L₀ := ZLattice.comap ℝ L F.subtype
+  have : DiscreteTopology L₀ :=
+    ZLattice.comap_discreteTopology ℝ L F.subtypeL.continuous F.injective_subtype
+  have : IsZLattice ℝ L₀ := ⟨by
+    rw [ZLattice.coe_comap, ← (map_injective_of_injective F.injective_subtype).eq_iff, map_span,
+      map_top, range_subtype, image_preimage_eq_of_subset fun x hx ↦ ⟨⟨x, subset_span hx⟩, rfl⟩]⟩
+  obtain ⟨p₀, hp₀⟩ := F.subtype.exists_leftInverse_of_injective F.ker_subtype
+  let p : V →L[ℝ] F := p₀.toContinuousLinearMap
+  let e : L ≃ L₀ :=
+    { toFun a := ⟨⟨a, subset_span a.property⟩, a.property⟩
+      invFun a := ⟨a, a.property⟩
+      left_inv _ := rfl
+      right_inv _ := rfl }
+  have hp (a : L) : p a = e a := LinearMap.congr_fun hp₀ (e a : F)
+  obtain ⟨χ, hχ, hlf, hsum⟩ := exists_translates_eq_one_of_isZLattice L₀
+  refine ⟨χ ∘ p, hχ.comp p.contDiff, ?_, fun z ↦ ?_⟩
+  · have h := (hlf.comp_injective e.injective).preimage_continuous p.continuous
+    simpa only [comp_apply, map_sub, hp, ← support_comp_eq_preimage, comp_def] using h
+  · simpa only [comp_apply, map_sub, hp] using
+      (finsum_comp_equiv e (f := fun a : L₀ ↦ χ (p z - a))).trans (hsum (p z))
+
+/-- **Smooth additive cocycles of a discrete subgroup are coboundaries.** If `c l` is `Cⁿ` for every
+`l` in the discrete subgroup `L`, and `c (l + m) z = c l (z + m) + c m z`, then there is a `Cⁿ`
+function `θ` with `θ (z + l) - θ z = c l z`. -/
+theorem exists_contDiff_forall_add_sub_eq_of_cocycle {W : Type*} [NormedAddCommGroup W]
+    [NormedSpace ℝ W] (L : Submodule ℤ V) [DiscreteTopology L] {n : ℕ∞} {c : L → V → W}
+    (hc : ∀ l, ContDiff ℝ n (c l)) (hcocycle : ∀ l m z, c (l + m) z = c l (z + m) + c m z) :
+    ∃ θ : V → W, ContDiff ℝ n θ ∧ ∀ (l : L) (z : V), θ (z + l) - θ z = c l z := by
+  obtain ⟨χ, hχ, hlf, hone⟩ := L.exists_contDiff_locallyFinite_finsum_translates_eq_one
   have hfin (z : V) : (support fun a : L ↦ χ (z - a)).Finite := hlf.point_finite z
-  have hone (z : V) : ∑ᶠ a : L, χ (z - a) = 1 := by
-    rw [← tsum_eq_finsum (L := .unconditional L) (hfin z), (hsum z).tsum_eq]
-  have hsmul (z : V) (g : L → F) : (support fun a : L ↦ χ (z - a) • g a).Finite :=
+  have hsmul (z : V) (g : L → W) : (support fun a : L ↦ χ (z - a) • g a).Finite :=
     (hfin z).subset (support_smul_subset_left _ _)
   refine ⟨fun z ↦ -∑ᶠ a : L, χ (z - a) • c (-a) z, ?_, fun l z ↦ ?_⟩
   · refine (contMDiff_iff_contDiff.1 (contMDiff_finsum (fun a ↦ ?_)
@@ -82,3 +124,5 @@ theorem ZLattice.exists_contDiff_forall_add_sub_eq_of_cocycle {V F : Type*} [Nor
     beta_reduce
     rw [h, finsum_sub_distrib (hsmul z _) (hsmul z _), ← finsum_smul' (hfin z), hone, one_smul]
     abel
+
+end Submodule

@@ -48,6 +48,8 @@ For an abelian scheme over `Spec ℂ` with its chosen uniformisation the form is
   is invariant under multiplication by `i`.
 * `TauCeti.SchemePointTopology.IsUniformization.lineBundleForm_eq_of_iso`: isomorphic line bundles
   have the same form.
+* `TauCeti.SchemePointTopology.IsUniformization.lineBundleForm_unit`: the form of the structure
+  sheaf is zero.
 
 ## References
 
@@ -170,6 +172,18 @@ theorem lineBundleForm_eq_of_iso {M N : A.left.Modules}
   rw [hE, h.lineBundleForm_eq_alternatingForm hL (T.ofIso i) hJ fun l U s z ↦ by
     simpa only [AnalyticTrivialization.ofIso_value] using hT l _ z]
 
+/-- The form of the structure sheaf is zero. -/
+@[simp]
+theorem lineBundleForm_unit :
+    h.lineBundleForm hL (SheafOfModules.unit A.left.ringCatSheaf) = 0 := by
+  rw [h.lineBundleForm_eq_alternatingForm hL (.unit h.isAnalyticFamilyAt_toMul) (J := 1)
+    (fun _ ↦ by simp) fun l U s z ↦ ?_, AutomorphyFactor.alternatingForm_one]
+  simp only [AutomorphyFactor.one_apply, Units.val_one, one_mul]
+  -- The values are those of a regular function at `e (z + l) = e z`.
+  exact (AnalyticTrivialization.unit_value _ s _).trans <|
+    (congrArg (fun x : Points (R := ℂ) A.hom ↦ x.val.sectionValue (X := A.left) (U := U) s)
+      (toMul_add_eq hL l l.property z)).trans (AnalyticTrivialization.unit_value _ s z).symm
+
 end TauCeti.SchemePointTopology.IsUniformization
 
 namespace TauCeti.AlgebraicGeometry.AbelianScheme
@@ -191,6 +205,17 @@ theorem lineBundleForm_def :
 /-- The form of a line bundle on a complex abelian scheme is alternating. -/
 theorem isAlt_lineBundleForm : (A.lineBundleForm M).IsAlt :=
   A.isUniformization_uniformization.isAlt_lineBundleForm _ M
+
+/-- The form of the structure sheaf of a complex abelian scheme is zero. -/
+@[simp]
+theorem lineBundleForm_unit :
+    A.lineBundleForm (_root_.SheafOfModules.unit A.toOver.left.ringCatSheaf) = 0 :=
+  A.isUniformization_uniformization.lineBundleForm_unit _
+
+/-- Isomorphic line bundles on a complex abelian scheme have the same form. -/
+theorem lineBundleForm_eq_of_iso {M N : A.toOver.left.Modules} [SheafOfModules.isInvertible _ M]
+    [SheafOfModules.isInvertible _ N] (i : M ≅ N) : A.lineBundleForm M = A.lineBundleForm N :=
+  A.isUniformization_uniformization.lineBundleForm_eq_of_iso _ i
 
 /-- **The first Riemann relation for a line bundle on a complex abelian scheme.** -/
 theorem realForm_lineBundleForm_I_smul

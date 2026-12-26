@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.Compactness.Paracompact
 public import Mathlib.Topology.Homotopy.Contractible
+import Mathlib.Analysis.Normed.Algebra.GelfandMazur
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Topology.VectorBundle.Contractible
 
 /-!
@@ -45,13 +47,18 @@ a contractible paracompact R₁ space, and let `g i j` be continuous and nowhere
 `U i ∩ U j`, with `g i j * g j k = g i k` on `U i ∩ U j ∩ U k`. Then there are functions `f i`,
 continuous and nowhere zero on `U i`, with `f i = g i j * f j` on `U i ∩ U j`. -/
 theorem exists_continuousOn_eq_mul_of_cocycle {𝕜 ι B : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAlgebra ℝ 𝕜] [CompleteSpace 𝕜] [TopologicalSpace B] [R1Space B] [ParacompactSpace B]
+    [NormedAlgebra ℝ 𝕜] [TopologicalSpace B] [R1Space B] [ParacompactSpace B]
     [ContractibleSpace B] {U : ι → Set B} (hU : ∀ i, IsOpen (U i)) (hcov : ⋃ i, U i = univ)
     {g : ι → ι → B → 𝕜} (hg : ∀ i j, ContinuousOn (g i j) (U i ∩ U j))
     (hg₀ : ∀ i j, ∀ x ∈ U i ∩ U j, g i j x ≠ 0)
     (hcocycle : ∀ i j k, ∀ x ∈ U i ∩ U j ∩ U k, g i j x * g j k x = g i k x) :
     ∃ f : ι → B → 𝕜, (∀ i, ContinuousOn (f i) (U i)) ∧ (∀ i, ∀ x ∈ U i, f i x ≠ 0) ∧
       ∀ i j, ∀ x ∈ U i ∩ U j, f i x = g i j x * f j x := by
+  -- By the Gelfand-Mazur theorem `𝕜` is `ℝ` or `ℂ`, so it is complete.
+  have : FiniteDimensional ℝ 𝕜 := (NormedAlgebra.Real.nonempty_algEquiv_or 𝕜).elim
+    (fun ⟨e⟩ ↦ .of_injective e.toLinearMap e.injective)
+    (fun ⟨e⟩ ↦ .of_injective e.toLinearMap e.injective)
+  have : CompleteSpace 𝕜 := FiniteDimensional.completeSpace ℝ 𝕜
   choose a ha using fun x ↦ mem_iUnion.1 (hcov.symm ▸ mem_univ x)
   -- The line bundle with transition functions `g`.
   let Z : VectorBundleCore 𝕜 B 𝕜 ι :=

@@ -13,6 +13,7 @@ import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Topology.EMetricSpace.Paracompact
 import TauCeti.Analysis.Complex.BranchLogRoot
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
