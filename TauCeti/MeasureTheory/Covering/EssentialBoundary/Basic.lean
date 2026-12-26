@@ -68,6 +68,7 @@ interior.
   interior, exterior and boundary at `x` only depend on the set near `x`.
 * `TauCeti.HasDensityZeroAt` and `TauCeti.IsDensityPoint`: `s` has density `0` at `x`, and `x`
   is a density point of `s` (`sᶜ` has density `0` at `x`).
+* `TauCeti.isDensityPoint_inter_iff`: density points of an intersection.
 * `TauCeti.essentialInterior_compl` and `TauCeti.essentialBoundary_compl`: complements.
 * `TauCeti.essentialBoundary_union_subset` and `TauCeti.essentialBoundary_inter_subset`.
 * `TauCeti.essentialInterior_preimage_add_right` and its companions: for a translation-invariant
@@ -496,6 +497,13 @@ theorem IsDensityPoint.mono (h : IsDensityPoint s x μ) (hst : s ≤ᵐ[μ] t) :
     IsDensityPoint t x μ :=
   HasDensityZeroAt.mono h hst.compl
 
+/-- A point is a density point of an intersection iff it is a density point of both sets. -/
+@[simp]
+theorem isDensityPoint_inter_iff :
+    IsDensityPoint (s ∩ t) x μ ↔ IsDensityPoint s x μ ∧ IsDensityPoint t x μ := by
+  simp only [isDensityPoint_iff_mem_essentialExterior, compl_inter, essentialExterior_union,
+    mem_inter_iff]
+
 section Compl
 
 variable [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
@@ -548,6 +556,11 @@ theorem subset_essentialExterior_of_measure_inter_eq_zero {U : Set α} (hU : IsO
   rw [← essentialExterior_congr_ae (sdiff_ae_eq_self.2 h)]
   refine fun x hx => compl_closure_subset_essentialExterior fun hcl => ?_
   exact closure_minimal (sdiff_subset_compl _ _) hU.isClosed_compl hcl hx
+
+/-- A `μ`-null set has density zero at every point. -/
+theorem hasDensityZeroAt_of_measure_eq_zero (hs : μ s = 0) (x : α) : HasDensityZeroAt s x μ :=
+  mem_essentialExterior.1 (subset_essentialExterior_of_measure_inter_eq_zero isOpen_univ
+    (by rwa [inter_univ]) (mem_univ x))
 
 /-- The essential interior of `s` lies in its closure. -/
 theorem essentialInterior_subset_closure : essentialInterior μ s ⊆ closure s := fun _ hx =>

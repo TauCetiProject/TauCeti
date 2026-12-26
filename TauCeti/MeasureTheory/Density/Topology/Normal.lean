@@ -11,7 +11,9 @@ import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 import Mathlib.Topology.Algebra.Module.Cardinality
 import Mathlib.Topology.Baire.CompleteMetrizable
 import Mathlib.Topology.Baire.Lemmas
-import TauCeti.MeasureTheory.Measure.BallSemicontinuity
+import TauCeti.MeasureTheory.Measure.Ball.Semicontinuity
+import TauCeti.MeasureTheory.Measure.InterBall
+import TauCeti.MeasureTheory.Measure.Regular
 
 /-!
 # The density topology is not normal
@@ -47,17 +49,6 @@ open Filter Metric MeasureTheory Set TopologicalSpace Topology
 open scoped ENNReal NNReal
 
 namespace TauCeti
-
-/-- A null set for an outer regular measure is contained in a null `Gδ` set. -/
-private theorem exists_isGδ_superset_measure_eq_zero {X : Type*} [TopologicalSpace X]
-    [MeasurableSpace X] {μ : Measure X} [μ.OuterRegular] {s : Set X} (hs : μ s = 0) :
-    ∃ t, s ⊆ t ∧ IsGδ t ∧ μ t = 0 := by
-  choose U hsU hUo hU using fun n : ℕ =>
-    s.exists_isOpen_lt_of_lt (μ := μ) ((n : ℝ≥0∞) + 1)⁻¹ (by simp [hs])
-  refine ⟨⋂ n, U n, subset_iInter hsU, .iInter_of_isOpen hUo, ?_⟩
-  refine le_antisymm (ge_of_tendsto' (ENNReal.tendsto_inv_nat_nhds_zero.comp
-    (tendsto_add_atTop_nat 1)) fun n => ?_) zero_le
-  simpa using (measure_mono (iInter_subset U n)).trans (hU n).le
 
 /-- If `s` has density zero at `x`, then in small closed balls around `x` it has at most a quarter
 of the measure of the ball. -/
@@ -122,7 +113,8 @@ private theorem not_separatedNhds_densityTopology [Nonempty α] {Q H : Set α} (
   let D (n : ℕ) : Set α := {x | ∀ r ∈ Ioo (0 : ℝ) (1 / (n + 1)),
     μ.restrict Vᶜ (ball x r) ≤ ((4⁻¹ : ℝ≥0) • μ) (closedBall x r)}
   have hDc (n : ℕ) : IsClosed (D n) :=
-    Measure.isClosed_setOf_forall_measure_ball_le_measure_closedBall _ _
+    Measure.isClosed_setOf_forall_measure_ball_le _ fun r _ =>
+      Measure.upperSemicontinuous_measure_closedBall _ r
   have hVD : V ⊆ ⋃ n, D n := fun x hx => by
     obtain ⟨ε, hε, hεs⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1
       (HasDensityZeroAt.eventually_measure_inter_le (isDensityPoint_iff.1
@@ -148,15 +140,15 @@ theorem not_normalSpace_densityTopology [Nonempty α] [NullSingletonClass μ] :
   intro h
   obtain ⟨Q, hQc, hQd⟩ := exists_countable_dense α
   have hQ0 : μ Q = 0 := hQc.measure_zero μ
-  obtain ⟨G, hQG, hG, hG0⟩ := exists_isGδ_superset_measure_eq_zero hQ0
-  -- The complement of `Q` is residual, since singletons are closed and null.
-  have hQr : Qᶜ ∈ residual α := by
-    rw [← biUnion_of_singleton Q, compl_iUnion₂]
-    refine (countable_bInter_mem hQc).2 fun q _ =>
-      residual_of_dense_open isOpen_compl_singleton (interior_eq_empty_iff_dense_compl.1 ?_)
-    exact μ.interior_eq_empty_of_null (measure_singleton q)
+  obtain ⟨G, hQG, hG, hG0⟩ :=
+    Measure.OuterRegular.exists_isGδ_superset_measure_eq_zero hQ0
+  -- `Q` is meagre, being σ-compact and null.
+  have hQm : IsMeagre Q := by
+    refine .of_isSigmaCompact_null (μ := μ) ?_ hQ0
+    rw [← biUnion_of_singleton Q]
+    exact isSigmaCompact_biUnion hQc fun _ _ => isCompact_singleton.isSigmaCompact
   exact not_separatedNhds_densityTopology hQd
-    (Filter.inter_mem (residual_of_dense_Gδ hG (hQd.mono hQG)) hQr)
+    (Filter.inter_mem (residual_of_dense_Gδ hG (hQd.mono hQG)) hQm)
     (@NormalSpace.normal α (densityTopology μ) h Q (G ∩ Qᶜ)
       (isClosed_densityTopology_of_measure_eq_zero hQ0)
       (isClosed_densityTopology_of_measure_eq_zero (measure_mono_null inter_subset_left hG0))

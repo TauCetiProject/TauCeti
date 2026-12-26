@@ -22,9 +22,10 @@ continuous at `x` for the density topology on the source, and the usual topology
 those approximately continuous at `x`.
 
 Densities are taken for outer measure and centred closed balls, so no measurability is assumed of
-density-open sets; it is a consequence of Lebesgue's density theorem that they are null-measurable.
-All notions default to the volume when the measure is omitted. The density topology is a plain
-definition rather than an instance, since it competes with the topology of the metric.
+density-open sets; it is a consequence of Lebesgue's density theorem that they are null-measurable
+for a locally finite measure on a second-countable metric space with the Besicovitch covering
+property. All notions default to the volume when the measure is omitted. The density topology is a
+plain definition rather than an instance, since it competes with the topology of the metric.
 
 ## Main definitions
 
@@ -33,17 +34,20 @@ definition rather than an instance, since it competes with the topology of the m
 
 ## Main results
 
-* `TauCeti.IsDensityOpen.nullMeasurableSet`: density-open sets are null-measurable.
+* `TauCeti.IsDensityOpen.nullMeasurableSet`: density-open sets are null-measurable, for a
+  locally finite measure on a second-countable metric space with the Besicovitch covering property.
 * `TauCeti.isOpen_densityTopology_iff`, `TauCeti.isClosed_densityTopology_iff`: open and closed
   sets of the density topology.
 * `TauCeti.isClosed_densityTopology_of_measure_eq_zero`: null sets are closed.
 * `TauCeti.densityTopology_le`, `TauCeti.densityTopology_lt`: the density topology is finer than
   the topology of the metric, strictly so for a nonzero measure without point masses on a separable
   space.
-* `TauCeti.not_separableSpace_densityTopology`: it is not separable.
-* `TauCeti.mem_nhds_densityTopology_iff`: its neighbourhoods.
+* `TauCeti.not_separableSpace_densityTopology`: it is not separable, for a nonzero measure
+  without point masses.
+* `TauCeti.mem_nhds_densityTopology_iff`: its neighbourhoods, in the same setting as
+  null-measurability.
 * `TauCeti.continuousAt_densityTopology_iff`: continuity for the density topology is approximate
-  continuity.
+  continuity, in the same setting.
 
 ## Proof
 
@@ -74,18 +78,6 @@ variable {α β : Type*} [PseudoMetricSpace α] [MeasurableSpace α] [PseudoMetr
   {μ : Measure α} {s t : Set α} {x : α}
 
 /-! ### Density-open sets -/
-
-/-- A `μ`-null set has density zero at every point. -/
-theorem hasDensityZeroAt_of_measure_eq_zero (hs : μ s = 0) (x : α) : HasDensityZeroAt s x μ :=
-  mem_essentialExterior.1 (subset_essentialExterior_of_measure_inter_eq_zero isOpen_univ
-    (by rwa [inter_univ]) (mem_univ x))
-
-/-- A point is a density point of an intersection iff it is a density point of both sets. -/
-@[simp]
-theorem isDensityPoint_inter_iff :
-    IsDensityPoint (s ∩ t) x μ ↔ IsDensityPoint s x μ ∧ IsDensityPoint t x μ := by
-  simp only [isDensityPoint_iff_mem_essentialExterior, compl_inter, essentialExterior_union,
-    mem_inter_iff]
 
 /-- A set is **density-open** with respect to `μ` (by default the volume) if each of its points is
 a density point of it. The set is not assumed to be measurable. -/
@@ -139,6 +131,7 @@ def densityTopology (μ : Measure α := by volume_tac) : TopologicalSpace α whe
   isOpen_sUnion _ := IsDensityOpen.sUnion
 
 /-- The open sets of the density topology are exactly the density-open sets. -/
+@[simp]
 theorem isOpen_densityTopology_iff : IsOpen[densityTopology μ] s ↔ IsDensityOpen s μ :=
   Iff.rfl
 
@@ -162,24 +155,11 @@ theorem isClosed_densityTopology_of_measure_eq_zero (hs : μ s = 0) :
 theorem densityTopology_le : densityTopology μ ≤ (inferInstance : TopologicalSpace α) :=
   fun _ hs => IsOpen.isDensityOpen hs
 
-/-- The density topology of a nonzero measure without point masses on a separable space is strictly
-finer than the topology of the metric: a countable dense set is null, hence closed in the density
-topology, but it is not closed in the topology of the metric. -/
-theorem densityTopology_lt [SeparableSpace α] [NullSingletonClass μ] [NeZero μ] :
-    densityTopology μ < (inferInstance : TopologicalSpace α) := by
-  refine densityTopology_le.lt_of_ne fun h => ?_
-  obtain ⟨Q, hQc, hQd⟩ := exists_countable_dense α
-  have hQ : IsClosed[densityTopology μ] Q :=
-    isClosed_densityTopology_of_measure_eq_zero (hQc.measure_zero μ)
-  rw [h] at hQ
-  have huniv : Q = univ := (IsClosed.closure_eq hQ).symm.trans hQd.closure_eq
-  exact NeZero.ne (μ univ) (huniv ▸ hQc.measure_zero μ)
-
-/-- The density topology of a nonzero measure without point masses is not separable: its countable
-sets are closed, and none of them is the whole space. -/
+/-- The density topology of a nonzero measure without point masses is not separable. -/
 theorem not_separableSpace_densityTopology [NullSingletonClass μ] [NeZero μ] :
     ¬ @SeparableSpace α (densityTopology μ) := by
   intro h
+  -- A countable dense set is null, hence closed, so it is the whole space, which is not null.
   obtain ⟨Q, hQc, hQd⟩ := @exists_countable_dense α (densityTopology μ) h
   have hQ : IsClosed[densityTopology μ] Q :=
     isClosed_densityTopology_of_measure_eq_zero (hQc.measure_zero μ)
@@ -187,6 +167,14 @@ theorem not_separableSpace_densityTopology [NullSingletonClass μ] [NeZero μ] :
     (@IsClosed.closure_eq α (densityTopology μ) Q hQ).symm.trans
       (@Dense.closure_eq α (densityTopology μ) Q hQd)
   exact NeZero.ne (μ univ) (huniv ▸ hQc.measure_zero μ)
+
+/-- The density topology of a nonzero measure without point masses on a separable space is strictly
+finer than the topology of the metric. -/
+theorem densityTopology_lt [SeparableSpace α] [NullSingletonClass μ] [NeZero μ] :
+    densityTopology μ < (inferInstance : TopologicalSpace α) :=
+  -- The topology of the metric is separable and the density topology is not.
+  densityTopology_le.lt_of_ne fun h =>
+    not_separableSpace_densityTopology (μ := μ) (by rw [h]; infer_instance)
 
 /-- A nonempty density-open set has positive measure, for a locally finite measure that charges
 every open set. -/

@@ -23,9 +23,10 @@ when it holds almost everywhere.
 
 * `TauCeti.baireSpace_densityTopology`: the density topology is a Baire space.
 * `TauCeti.isNowhereDense_densityTopology_iff`, `TauCeti.isMeagre_densityTopology_iff`: the
-  nowhere dense sets and the meagre sets of the density topology are the null sets.
+  nowhere dense sets and the meagre sets of the density topology are the null sets, if `μ` charges
+  every nonempty open set.
 * `TauCeti.residual_densityTopology`: the residual filter of the density topology is the
-  almost-everywhere filter of the measure.
+  almost-everywhere filter of the measure, if `μ` charges every nonempty open set.
 
 ## Proof
 
@@ -52,8 +53,7 @@ variable {α : Type*} [MetricSpace α] [MeasurableSpace α] [SecondCountableTopo
   [BorelSpace α] [HasBesicovitchCovering α] {μ : Measure α} [IsLocallyFiniteMeasure μ]
   {s : Set α}
 
-/-- A closed set of the density topology with empty interior is null: almost all of its points are
-density points of it, and those are interior points. -/
+/-- A closed set of the density topology with empty interior is null. -/
 theorem measure_eq_zero_of_interior_densityTopology_eq_empty
     (hs : IsClosed[densityTopology μ] s) (hint : @interior α (densityTopology μ) s = ∅) :
     μ s = 0 := by
@@ -118,6 +118,7 @@ variable [μ.IsOpenPosMeasure]
 
 /-- For a measure charging every open set, the sets nowhere dense in the density topology are
 exactly the null sets. -/
+@[simp]
 theorem isNowhereDense_densityTopology_iff :
     @IsNowhereDense α (densityTopology μ) s ↔ μ s = 0 :=
   ⟨measure_eq_zero_of_isNowhereDense_densityTopology, fun hs =>
@@ -126,12 +127,14 @@ theorem isNowhereDense_densityTopology_iff :
 
 /-- For a measure charging every open set, the sets meagre in the density topology are exactly the
 null sets. -/
+@[simp]
 theorem isMeagre_densityTopology_iff : @IsMeagre α (densityTopology μ) s ↔ μ s = 0 :=
   ⟨measure_eq_zero_of_isMeagre_densityTopology, fun hs =>
     @IsNowhereDense.isMeagre α (densityTopology μ) s (isNowhereDense_densityTopology_iff.2 hs)⟩
 
 /-- For a measure charging every open set, the residual sets of the density topology are exactly
 the conull sets. -/
+@[simp]
 theorem residual_densityTopology : @residual α (densityTopology μ) = ae μ := by
   ext s
   rw [mem_ae_iff, ← isMeagre_densityTopology_iff, @IsMeagre.eq_def α (densityTopology μ),

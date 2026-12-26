@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 public import Mathlib.Topology.MetricSpace.ProperSpace
 public import Mathlib.Topology.Semicontinuity.Defs
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
-import TauCeti.MeasureTheory.Measure.InterBall
 
 /-!
 # Semicontinuity of the measure of a closed ball in its centre
@@ -21,8 +20,9 @@ a closed ball `closedBall x r` is upper semicontinuous at `x` as soon as some la
 ball has finite measure: the closed balls `closedBall x R` decrease to `closedBall x r` as
 `R → r⁺`, and `closedBall y r ⊆ closedBall x R` for `y` close to `x`.
 
-Together, the two facts show that a comparison `ν (ball x r) ≤ μ (closedBall x r)` between two
-measures, required for all radii `r` in a fixed set, holds on a closed set of centres `x`.
+Together with `MeasureTheory.Measure.isClosed_setOf_forall_measure_ball_le`, this shows that a
+comparison `ν (ball x r) ≤ μ (closedBall x r)` between two measures, required for all radii `r` in
+a fixed set, holds on a closed set of centres `x`.
 
 ## Main results
 
@@ -30,8 +30,6 @@ measures, required for all radii `r` in a fixed set, holds on a closed set of ce
   point about which some larger ball has finite measure.
 * `MeasureTheory.Measure.upperSemicontinuous_measure_closedBall`: upper semicontinuity on a proper
   space, for a measure finite on compact sets.
-* `MeasureTheory.Measure.isClosed_setOf_forall_measure_ball_le_measure_closedBall`: the closed set
-  of centres at which the balls of one measure are dominated by the closed balls of another.
 -/
 
 public section
@@ -50,11 +48,7 @@ theorem upperSemicontinuousAt_measure_closedBall {x : X} {r R : ℝ} (hrR : r < 
     (hR : μ (closedBall x R) ≠ ∞) : UpperSemicontinuousAt (fun y ↦ μ (closedBall y r)) x := by
   intro a ha
   have hlim : Tendsto (fun R ↦ μ (closedBall x R)) (𝓝[>] r) (𝓝 (μ (closedBall x r))) := by
-    have hinter : closedBall x r = ⋂ R > r, closedBall x R := by
-      ext y
-      simp only [mem_closedBall, mem_iInter]
-      exact ⟨fun h R hR ↦ h.trans hR.le, fun h ↦ le_of_forall_gt_imp_ge_of_dense h⟩
-    rw [hinter]
+    rw [← biInter_gt_closedBall x r]
     exact tendsto_measure_biInter_gt (fun _ _ ↦ measurableSet_closedBall.nullMeasurableSet)
       (fun _ _ _ h ↦ closedBall_subset_closedBall h) ⟨R, hrR, hR⟩
   -- Choose a slightly larger concentric ball whose measure is still less than `a`.
@@ -71,20 +65,5 @@ variable (μ) in
 theorem upperSemicontinuous_measure_closedBall (r : ℝ) :
     UpperSemicontinuous fun x ↦ μ (closedBall x r) := fun _ ↦
   upperSemicontinuousAt_measure_closedBall (lt_add_one r) measure_closedBall_lt_top.ne
-
-/-- The centres `x` such that the open balls `ball x r`, with `r` in a given set of radii, have
-`ν`-measure at most the `μ`-measure of `closedBall x r` form a closed set. The measure `ν` is
-arbitrary; `μ` is finite on compact sets of a proper space. -/
-theorem isClosed_setOf_forall_measure_ball_le_measure_closedBall (ν : Measure X) (I : Set ℝ) :
-    IsClosed {x | ∀ r ∈ I, ν (ball x r) ≤ μ (closedBall x r)} := by
-  simp only [ofPred_forall]
-  refine isClosed_biInter fun r _ ↦ isOpen_compl_iff.1 (isOpen_iff_mem_nhds.2 fun x hx ↦ ?_)
-  rw [mem_compl_iff, mem_ofPred, not_le] at hx
-  obtain ⟨c, hμc, hcν⟩ := exists_between hx
-  have hν : ∀ᶠ y in 𝓝 x, c < ν (ball y r) := by
-    simpa only [eball_ofReal] using lowerSemicontinuous_measure_eball ν (ENNReal.ofReal r) x c
-      (by simpa only [eball_ofReal] using hcν)
-  filter_upwards [hν, upperSemicontinuous_measure_closedBall μ r x c hμc] with y hy hy'
-  exact not_le.2 (hy'.trans hy)
 
 end MeasureTheory.Measure

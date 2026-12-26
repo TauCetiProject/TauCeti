@@ -18,6 +18,7 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.Topology.MetricSpace.ProperSpace
 import TauCeti.Topology.Algebra.Order.Group
+import TauCeti.Topology.Semicontinuity.Basic
 
 /-!
 # The measure of a set in concentric balls
@@ -76,6 +77,8 @@ about a point tend to `0` with the radius
   arbitrarily close to `ρ` from the right extends to `ρ` for a right-continuous gauge.
 * `MeasureTheory.Measure.measure_ball_le_of_forall_lt`: a bound on the measures of the open balls
   of radius less than `ρ` bounds the open ball of radius `ρ`.
+* `MeasureTheory.Measure.isClosed_setOf_forall_measure_ball_le`: the centres at which the measures
+  of open balls are bounded by upper semicontinuous functions of the centre form a closed set.
 * `TauCeti.isClosed_setOf_forall_measure_inter_ball_le`: the points around which a set fills at
   most `K r` of every open ball of radius `r < ρ` form a closed set.
 * `MeasureTheory.Measure.measure_eball_eq_iSup_lt`: the measure of an open ball is the supremum of
@@ -280,6 +283,17 @@ theorem measure_ball_le_of_forall_lt (μ : Measure X) {x : X} {ρ : ℝ} {B : �
   rw [← ENNReal.ofReal_toReal hr.ne_top, eball_ofReal]
   exact h _ (ENNReal.toReal_lt_of_lt_ofReal hr)
 
+/-- If each `g r`, for `r ∈ I`, is upper semicontinuous, then the centres `x` such that
+`ν (ball x r) ≤ g r x` for every `r ∈ I` form a closed set. -/
+theorem isClosed_setOf_forall_measure_ball_le (ν : Measure X) {I : Set ℝ} {g : ℝ → X → ℝ≥0∞}
+    (hg : ∀ r ∈ I, UpperSemicontinuous (g r)) :
+    IsClosed {x | ∀ r ∈ I, ν (ball x r) ≤ g r x} := by
+  simp only [ofPred_forall]
+  refine isClosed_biInter fun r hr ↦ isOpen_compl_iff.1 ?_
+  have hν : LowerSemicontinuous fun x ↦ ν (ball x r) := by
+    simpa only [eball_ofReal] using lowerSemicontinuous_measure_eball ν (ENNReal.ofReal r)
+  simpa only [compl_ofPred, not_le] using (hg r hr).isOpen_lt hν
+
 end MeasureTheory.Measure
 
 
@@ -460,15 +474,8 @@ variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableS
 radius `r < ρ` form a closed set. -/
 theorem isClosed_setOf_forall_measure_inter_ball_le (μ : Measure X) (A : Set X) (ρ : ℝ)
     (K : ℝ → ℝ≥0∞) : IsClosed {x | ∀ r ∈ Ioo 0 ρ, μ (A ∩ ball x r) ≤ K r} := by
-  refine closure_subset_iff_isClosed.1 fun x hx r hr => ?_
-  have hrestr (z : X) (ρ' : ℝ) : μ (A ∩ ball z ρ') = μ.restrict A (ball z ρ') := by
-    rw [Measure.restrict_apply measurableSet_ball, inter_comm]
-  rw [hrestr]
-  refine Measure.measure_ball_le_of_forall_lt _ fun r' hr' => ?_
-  obtain ⟨x', hx', hxx'⟩ := Metric.mem_closure_iff.1 hx (r - r') (sub_pos.2 hr')
-  rw [← hrestr]
-  calc μ (A ∩ ball x r') ≤ μ (A ∩ ball x' r) :=
-        measure_mono (inter_subset_inter_right _ (ball_subset_ball' (by linarith)))
-    _ ≤ K r := hx' r hr
+  simpa only [Measure.restrict_apply measurableSet_ball, inter_comm] using
+    Measure.isClosed_setOf_forall_measure_ball_le (μ.restrict A) (I := Ioo 0 ρ)
+      (g := fun r _ => K r) fun _ _ => upperSemicontinuous_const
 
 end TauCeti
