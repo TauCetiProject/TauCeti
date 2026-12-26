@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Module.ZLattice.Family.Manifold
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
 
 import Mathlib.Topology.Separation.CompletelyRegular
+import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.Analysis.Complex.RiemannSurface.ComplexTorus
 
 /-!
@@ -113,10 +114,9 @@ theorem exists_units_forall_apply_eq_mul_of_injective [PreconnectedSpace Y] (hn 
     rw [← hu z]
     exact Submodule.smul_mem_pointwise_smul _ (u z) _ (LinearMap.mem_range_self _ l)
   -- A mark `l₀` with nonzero periods: the periods at `y` span `ℂ` over `ℝ`.
-  obtain ⟨l₀, hl₀⟩ : ∃ l₀, P y l₀ ≠ 0 := by
-    refine (DFunLike.ne_iff (f := P y) (g := 0)).mp fun h ↦ ?_
-    simpa [LinearMap.range_eq_bot.mpr h] using
-      IsZLattice.span_top (K := ℝ) (L := LinearMap.range (P y))
+  obtain ⟨l₀, hl₀⟩ : ∃ l₀, P y l₀ ≠ 0 :=
+    (DFunLike.ne_iff (f := P y) (g := 0)).mp fun h ↦
+      IsZLattice.ne_bot ℝ (LinearMap.range (P y)) (LinearMap.range_eq_bot.mpr h)
   have hne (z : Y) : P z l₀ ≠ 0 := fun h ↦
     hl₀ (by rw [(hinj z).eq_iff' (map_zero _) |>.mp h, map_zero])
   -- Each ratio `P z l / P z l₀` is continuous with values in the countable set `L / L`.
