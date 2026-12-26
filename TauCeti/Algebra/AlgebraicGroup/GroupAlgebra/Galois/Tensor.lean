@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.BaseChange
+import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.RepresentationTheory.GaloisDescent.Range
 import Mathlib.RingTheory.Flat.Basic
@@ -92,16 +93,12 @@ private noncomputable def tensorRepresentation
     (rho : Representation ℤ (L ≃ₐ[k] L) M) :
     Representation k (L ≃ₐ[k] L)
       (MonoidAlgebra L (Multiplicative M) ⊗[L] MonoidAlgebra L (Multiplicative M)) where
-  toFun σ :=
-    { toFun := groupAlgebraTensorActionSemilinearEquiv rho σ
-      map_add' := map_add _
-      map_smul' r x := by
-        rw [← IsScalarTower.algebraMap_smul L r x,
-          groupAlgebraTensorActionSemilinearEquiv_smul, σ.commutes,
-          IsScalarTower.algebraMap_smul]
-        rfl }
-  map_one' := by ext x; exact groupAlgebraTensorActionSemilinearEquiv_one rho x
-  map_mul' σ τ := by ext x; exact groupAlgebraTensorActionSemilinearEquiv_mul rho σ τ x
+  toFun σ := (groupAlgebraTensorActionSemilinearEquiv rho σ).toLinearMap.restrictScalarsₛₗ
+    (τ := .id k) (by simp)
+  map_one' := LinearMap.ext fun x ↦ by
+    simpa using groupAlgebraTensorActionSemilinearEquiv_one rho x
+  map_mul' σ τ := LinearMap.ext fun x ↦ by
+    simpa using groupAlgebraTensorActionSemilinearEquiv_mul rho σ τ x
 
 private theorem tensorInclusion_range (rho : Representation ℤ (L ≃ₐ[k] L) M) :
     LinearMap.range (tensorInclusion rho).toLinearMap =
