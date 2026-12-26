@@ -77,8 +77,9 @@ square of opposite rings.
   product in this sense, and `RingHom.existsUnique_op_pullbackFst_eq_and_op_pullbackSnd_eq`: so is
   its opposite ring, over the square `RingHom.op_pullback_comm_sq` of opposite rings.
 * `TauCeti.BalancedExtension.map_lid_comp_commSqEquiv`: the gluing isomorphism of a square whose
-  sides are identities is the identity, and `TauCeti.BalancedExtension.commSqEquiv_cube`: gluing
-  isomorphisms are compatible around a commutative cube.
+  sides are identities is the identity, and `TauCeti.BalancedExtension.commSqEquiv_paste` and
+  `TauCeti.BalancedExtension.commSqEquiv_cube`: gluing isomorphisms paste, and are compatible around
+  a commutative cube.
 
 ## References
 
@@ -450,6 +451,20 @@ theorem BalancedExtension.commSqEquiv_cube {f : A →+* B} {g : A →+* A'} {h :
       simp only [RingHom.comp_apply] at hs
       simp [hs]
     | add y y' hy hy' => simp only [tmul_add, _root_.map_add, hy, hy']
+
+/-- **The gluing isomorphisms paste.** Let `h ∘ f = f' ∘ g` and `h' ∘ f' = f'' ∘ g'` be squares
+pasted along `f'`. The gluing isomorphism of the pasted square `(h' ∘ h) ∘ f = f'' ∘ (g' ∘ g)` is
+the composite of the gluing isomorphisms of the two squares, read through the cancellations
+`B'' ⊗_{B'} (B' ⊗_B -) ≃ B'' ⊗_B -` and `A'' ⊗_{A'} (A' ⊗_A -) ≃ A'' ⊗_A -` of base change. -/
+theorem BalancedExtension.commSqEquiv_paste {f : A →+* B} {g : A →+* A'} {h : B →+* B'}
+    {f' : A' →+* B'} {g' : A' →+* A''} {h' : B' →+* B''} {f'' : A'' →+* B''}
+    (hsq : h.comp f = f'.comp g) (hsq' : h'.comp f' = f''.comp g')
+    (hpaste : (h'.comp h).comp f = f''.comp (g'.comp g)) :
+    map f'' (cancelBaseChange g g').symm.toLinearMap ∘ₗ (commSqEquiv hpaste X).toLinearMap =
+      ((commSqEquiv hsq' (BalancedExtension g X)).toLinearMap ∘ₗ
+          map h' (commSqEquiv hsq X).toLinearMap) ∘ₗ
+        (cancelBaseChange h h' (P := BalancedExtension f X)).symm.toLinearMap :=
+  hom_ext₂ fun _ ↦ by simp
 
 end Pasting
 

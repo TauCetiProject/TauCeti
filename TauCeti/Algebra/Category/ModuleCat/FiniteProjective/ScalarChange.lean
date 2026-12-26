@@ -48,6 +48,9 @@ The module-level statements are the `Module.Finite` and `Module.Projective` inst
   then `g₁` and along `f₂` then `g₂`, through extension along the common composite.
 * `RingHom.finiteProjectiveModulesExtendScalarsIdIso`: extension along a ring endomorphism equal to
   the identity is naturally isomorphic to the identity functor, through `A ⊗_A P ≃ P`.
+* `RingHom.finiteProjectiveModulesExtendScalarsOfCompIso`: extension along a composite `g ∘ f` is
+  naturally isomorphic to extension along `f` and then along `g`, through
+  `C ⊗_A P ≃ C ⊗_B (B ⊗_A P)`.
 * `RingHom.finiteProjectiveModulesRestrictScalars`: when `S` is a finitely generated projective
   `R`-module through `f`, restriction of scalars as an additive functor between the categories of
   finitely generated projective modules.
@@ -364,6 +367,57 @@ theorem finiteProjectiveModulesExtendScalarsIdIso_inv_app_hom_hom
   (rfl)
 
 end Identity
+
+section Composite
+
+variable {A B C : Type u} [Ring A] [Ring B] [Ring C] (f : A →+* B) (g : B →+* C) (k : A →+* C)
+  (hk : g.comp f = k)
+
+/-- **Extension of scalars along a composite.** Extending finitely generated projective `A`-modules
+along a ring homomorphism `k` equal to `g ∘ f` is naturally isomorphic to extending them along `f`
+and then along `g`, through the inverse of `C ⊗_B (B ⊗_A P) ≃ C ⊗_A P`,
+`t ⊗ (s ⊗ p) ↦ (t * g s) ⊗ p` (`TauCeti.BalancedExtension.cancelBaseChange`). The equation `hk`
+admits homomorphisms that are not syntactically the composite, such as
+`RingHom.op (g.comp f) : Rᵐᵒᵖ →+* Tᵐᵒᵖ`. This is the form of `TauCeti.BalancedExtension.functorComp`
+for finitely generated projective modules. -/
+noncomputable def finiteProjectiveModulesExtendScalarsOfCompIso :
+    k.finiteProjectiveModulesExtendScalars ≅
+      f.finiteProjectiveModulesExtendScalars ⋙ g.finiteProjectiveModulesExtendScalars :=
+  Iso.symm <| NatIso.ofComponents
+    (F := f.finiteProjectiveModulesExtendScalars ⋙ g.finiteProjectiveModulesExtendScalars)
+    (G := k.finiteProjectiveModulesExtendScalars)
+    (fun P ↦ ObjectProperty.isoMk _
+      ((BalancedExtension.cancelBaseChange f g (P := P.obj)).trans
+        (BalancedExtension.congrRingHom hk)).toModuleIso)
+    fun {P Q} φ ↦ ObjectProperty.hom_ext _ <| ModuleCat.hom_ext
+      -- On underlying linear maps this is naturality of `cancelBaseChange`.
+      (BalancedExtension.hom_ext₂ fun p ↦ by simp :
+        ((BalancedExtension.cancelBaseChange f g).trans
+              (BalancedExtension.congrRingHom hk)).toLinearMap ∘ₗ
+            BalancedExtension.map g (BalancedExtension.map f φ.hom.hom) =
+          BalancedExtension.map k φ.hom.hom ∘ₗ
+            ((BalancedExtension.cancelBaseChange f g).trans
+              (BalancedExtension.congrRingHom hk)).toLinearMap)
+
+/-- The component of `RingHom.finiteProjectiveModulesExtendScalarsOfCompIso` at `P` is, on
+underlying modules, `C ⊗_A P ≃ C ⊗_B (B ⊗_A P)`, `t ⊗ p ↦ t ⊗ (1 ⊗ p)`. -/
+theorem finiteProjectiveModulesExtendScalarsOfCompIso_hom_app_hom_hom
+    (P : (finiteProjectiveModules A).FullSubcategory) :
+    ((finiteProjectiveModulesExtendScalarsOfCompIso f g k hk).hom.app P).hom.hom =
+      ((BalancedExtension.cancelBaseChange f g (P := P.obj)).trans
+        (BalancedExtension.congrRingHom hk)).symm.toLinearMap :=
+  (rfl)
+
+/-- The inverse component of `RingHom.finiteProjectiveModulesExtendScalarsOfCompIso` at `P` is, on
+underlying modules, `C ⊗_B (B ⊗_A P) ≃ C ⊗_A P`, `t ⊗ (s ⊗ p) ↦ (t * g s) ⊗ p`. -/
+theorem finiteProjectiveModulesExtendScalarsOfCompIso_inv_app_hom_hom
+    (P : (finiteProjectiveModules A).FullSubcategory) :
+    ((finiteProjectiveModulesExtendScalarsOfCompIso f g k hk).inv.app P).hom.hom =
+      ((BalancedExtension.cancelBaseChange f g (P := P.obj)).trans
+        (BalancedExtension.congrRingHom hk)).toLinearMap :=
+  (rfl)
+
+end Composite
 
 /-- **Extension of scalars along a surjection is full on finitely generated projective modules.**
 If `f : R →+* S` is surjective, every `S`-linear map `S ⊗_R P → S ⊗_R Q` between extensions of

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Patching
-public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Map
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Preadditive
 public import TauCeti.RingTheory.Pullback
 
 /-!
@@ -26,8 +26,13 @@ When each cospan has a surjective leg, the patched modules `M(T)` therefore do t
 
 ## Main definitions
 
+* `RingHom.extendScalarsCospanTransform h₁ h₂`: extension of scalars along a map of cospans of
+  rings, as a transformation of cospans of categories.
 * `RingHom.patchingTriplesExtendScalars h₁ h₂`: extension of scalars of patching triples along a
   map of cospans.
+* `RingHom.patchingTriplesExtendScalarsIdIso h₁ h₂`,
+  `RingHom.patchingTriplesExtendScalarsCompIso h₁ h₂ h₁' h₂' h₁'' h₂''`: extension of scalars of
+  patching triples along the identity and along a composite of maps of cospans.
 * `RingHom.patchingFunctorCompExtendScalarsIso h₁ h₂`: the patching functors commute with
   extension of scalars.
 * `RingHom.patchedModuleFunctorCompExtendScalarsIso h₁ h₂ hπ hπ'`: the patched module functors
@@ -62,20 +67,31 @@ variable {A₁ A₂ Q A₁' A₂' Q' : Type u} [Ring A₁] [Ring A₂] [Ring Q] 
   {φ₁ : A₁ →+* A₁'} {φ₂ : A₂ →+* A₂'} {ψ : Q →+* Q'}
   (h₁ : π₁'.comp φ₁ = ψ.comp π₁) (h₂ : π₂'.comp φ₂ = ψ.comp π₂)
 
+/-- The transformation of cospans of categories given by extension of scalars along a map
+`(φ₁, φ₂, ψ)` of cospans of rings: its functors are the extensions of scalars along `φ₁`, `ψ` and
+`φ₂`, and its squares are the canonical isomorphisms `(Pⱼ ⊗ Q) ⊗ Q' ≅ (Pⱼ ⊗ Aⱼ') ⊗ Q'`. -/
+-- Exposed so that the functors of the transformation are definitionally extensions of scalars.
+@[expose, simps left base right squareLeft_iso squareRight_iso]
+def extendScalarsCospanTransform : CatCospanTransform
+    (RingHom.op π₁).finiteProjectiveModulesExtendScalars
+    (RingHom.op π₂).finiteProjectiveModulesExtendScalars
+    (RingHom.op π₁').finiteProjectiveModulesExtendScalars
+    (RingHom.op π₂').finiteProjectiveModulesExtendScalars where
+  left := (RingHom.op φ₁).finiteProjectiveModulesExtendScalars
+  base := (RingHom.op ψ).finiteProjectiveModulesExtendScalars
+  right := (RingHom.op φ₂).finiteProjectiveModulesExtendScalars
+  squareLeft := ⟨finiteProjectiveModulesExtendScalarsCompIso _ _ _ _
+    (op_comp_op_eq_op_comp_op h₁.symm)⟩
+  squareRight := ⟨finiteProjectiveModulesExtendScalarsCompIso _ _ _ _
+    (op_comp_op_eq_op_comp_op h₂.symm)⟩
+
 /-- **Extension of scalars of patching triples** along a map `(φ₁, φ₂, ψ)` of cospans of rings. It
 sends `(P₁, P₂, α)` to `(P₁ ⊗ A₁', P₂ ⊗ A₂', α')`, where `α'` is `α ⊗ Q'` read through the canonical
 isomorphisms `(Pⱼ ⊗ Aⱼ') ⊗ Q' ≅ (Pⱼ ⊗ Q) ⊗ Q'`, and a morphism to the pair of its extensions. -/
 -- Exposed so that the components of the image of a triple are definitionally its extensions.
 @[expose]
 def patchingTriplesExtendScalars : π₁.PatchingTriples π₂ ⥤ π₁'.PatchingTriples π₂' :=
-  CategoricalPullback.map
-    { left := (RingHom.op φ₁).finiteProjectiveModulesExtendScalars
-      base := (RingHom.op ψ).finiteProjectiveModulesExtendScalars
-      right := (RingHom.op φ₂).finiteProjectiveModulesExtendScalars
-      squareLeft := ⟨finiteProjectiveModulesExtendScalarsCompIso _ _ _ _
-        (op_comp_op_eq_op_comp_op h₁.symm)⟩
-      squareRight := ⟨finiteProjectiveModulesExtendScalarsCompIso _ _ _ _
-        (op_comp_op_eq_op_comp_op h₂.symm)⟩ }
+  CategoricalPullback.map (extendScalarsCospanTransform h₁ h₂)
 
 @[simp]
 theorem patchingTriplesExtendScalars_obj_fst (T : π₁.PatchingTriples π₂) :
@@ -115,7 +131,163 @@ theorem patchingTriplesExtendScalars_obj_iso (T : π₁.PatchingTriples π₂) :
 /-- Extension of scalars of patching triples along a map of cospans is additive. -/
 instance additive_patchingTriplesExtendScalars :
     (patchingTriplesExtendScalars h₁ h₂).Additive :=
+  have : (extendScalarsCospanTransform h₁ h₂).left.Additive :=
+    inferInstanceAs (RingHom.op φ₁).finiteProjectiveModulesExtendScalars.Additive
+  have : (extendScalarsCospanTransform h₁ h₂).right.Additive :=
+    inferInstanceAs (RingHom.op φ₂).finiteProjectiveModulesExtendScalars.Additive
   CategoricalPullback.additive_map _
+
+/-- The square of `RingHom.extendScalarsCospanTransform` over a leg `π`, for the identity map of
+cospans, corresponds to the identity square under the identification of extension of scalars along
+the identities with the identity functors. -/
+private theorem compIso_comp_whiskerRight_idIso {A Q : Type u} [Ring A] [Ring Q] {π : A →+* Q}
+    (h : π.comp (RingHom.id A) = (RingHom.id Q).comp π) :
+    (finiteProjectiveModulesExtendScalarsCompIso _ _ _ _ (op_comp_op_eq_op_comp_op h.symm)).hom ≫
+        Functor.whiskerRight (finiteProjectiveModulesExtendScalarsIdIso (RingHom.op (RingHom.id A))
+          (RingHom.ext fun _ ↦ rfl)).hom (RingHom.op π).finiteProjectiveModulesExtendScalars =
+      Functor.whiskerLeft (RingHom.op π).finiteProjectiveModulesExtendScalars
+          (finiteProjectiveModulesExtendScalarsIdIso (RingHom.op (RingHom.id Q))
+            (RingHom.ext fun _ ↦ rfl)).hom ≫
+        (CatCommSq.vId (RingHom.op π).finiteProjectiveModulesExtendScalars).iso.hom := by
+  refine NatTrans.ext (funext fun P ↦ ?_)
+  rw [NatTrans.comp_app, NatTrans.comp_app, CatCommSq.vId_iso_hom_app]
+  exact (finiteProjectiveModulesExtendScalarsCompIso_hom_app_comp_map_idIso _ _ _ _ P).trans
+    (Category.comp_id _).symm
+
+/-- The square of `RingHom.extendScalarsCospanTransform` over a leg `π`, for a composite of maps of
+cospans, corresponds to the pasted square under the identification of extension of scalars along
+the composites with repeated extension. -/
+private theorem compIso_comp_whiskerRight_ofCompIso {A Q A' Q' A'' Q'' : Type u} [Ring A] [Ring Q]
+    [Ring A'] [Ring Q'] [Ring A''] [Ring Q''] {π : A →+* Q} {π' : A' →+* Q'} {π'' : A'' →+* Q''}
+    {φ : A →+* A'} {φ' : A' →+* A''} {ψ : Q →+* Q'} {ψ' : Q' →+* Q''}
+    (h : π'.comp φ = ψ.comp π) (h' : π''.comp φ' = ψ'.comp π')
+    (h'' : π''.comp (φ'.comp φ) = (ψ'.comp ψ).comp π) :
+    (finiteProjectiveModulesExtendScalarsCompIso _ _ _ _ (op_comp_op_eq_op_comp_op h''.symm)).hom ≫
+        Functor.whiskerRight (finiteProjectiveModulesExtendScalarsOfCompIso (RingHom.op φ)
+          (RingHom.op φ') (RingHom.op (φ'.comp φ)) (RingHom.ext fun _ ↦ rfl)).hom
+            (RingHom.op π'').finiteProjectiveModulesExtendScalars =
+      Functor.whiskerLeft (RingHom.op π).finiteProjectiveModulesExtendScalars
+          (finiteProjectiveModulesExtendScalarsOfCompIso (RingHom.op ψ) (RingHom.op ψ')
+            (RingHom.op (ψ'.comp ψ)) (RingHom.ext fun _ ↦ rfl)).hom ≫
+        (CatCommSq.vComp'
+          ⟨finiteProjectiveModulesExtendScalarsCompIso _ _ _ _ (op_comp_op_eq_op_comp_op h.symm)⟩
+          ⟨finiteProjectiveModulesExtendScalarsCompIso _ _ _ _
+            (op_comp_op_eq_op_comp_op h'.symm)⟩).iso.hom := by
+  refine NatTrans.ext (funext fun P ↦ ?_)
+  rw [NatTrans.comp_app, NatTrans.comp_app, CatCommSq.vComp_iso_hom_app]
+  exact finiteProjectiveModulesExtendScalarsCompIso_paste _ _ _ _ _ P
+
+section Identity
+
+variable (h₁ : π₁.comp (RingHom.id A₁) = (RingHom.id Q).comp π₁)
+  (h₂ : π₂.comp (RingHom.id A₂) = (RingHom.id Q).comp π₂)
+
+/-- **Extension of scalars of patching triples along the identity map of cospans** is naturally
+isomorphic to the identity functor. The components are the canonical isomorphisms
+`Pⱼ ⊗_{Aⱼ} Aⱼ ≅ Pⱼ`. -/
+def patchingTriplesExtendScalarsIdIso :
+    patchingTriplesExtendScalars h₁ h₂ ≅ 𝟭 (π₁.PatchingTriples π₂) :=
+  CategoricalPullback.mapIsoOfIso (ψ := extendScalarsCospanTransform h₁ h₂) (ψ' := .id _ _)
+    (CatCospanTransform.mkIso
+      (finiteProjectiveModulesExtendScalarsIdIso _ (RingHom.ext fun _ ↦ rfl))
+      (finiteProjectiveModulesExtendScalarsIdIso _ (RingHom.ext fun _ ↦ rfl))
+      (finiteProjectiveModulesExtendScalarsIdIso _ (RingHom.ext fun _ ↦ rfl))
+      (compIso_comp_whiskerRight_idIso h₁) (compIso_comp_whiskerRight_idIso h₂)) ≪≫
+  CategoricalPullback.mapIdIso _ _
+
+@[simp]
+theorem patchingTriplesExtendScalarsIdIso_hom_app_fst (T : π₁.PatchingTriples π₂) :
+    ((patchingTriplesExtendScalarsIdIso h₁ h₂).hom.app T).fst =
+      (finiteProjectiveModulesExtendScalarsIdIso (RingHom.op (RingHom.id A₁))
+        (RingHom.ext fun _ ↦ rfl)).hom.app T.fst :=
+  (congr(_ ≫ $(CategoricalPullback.mapIdIso_hom_app_fst T)).trans (Category.comp_id _)).trans
+    (CategoricalPullback.mapIsoOfIso_hom_app_fst _ T)
+
+@[simp]
+theorem patchingTriplesExtendScalarsIdIso_hom_app_snd (T : π₁.PatchingTriples π₂) :
+    ((patchingTriplesExtendScalarsIdIso h₁ h₂).hom.app T).snd =
+      (finiteProjectiveModulesExtendScalarsIdIso (RingHom.op (RingHom.id A₂))
+        (RingHom.ext fun _ ↦ rfl)).hom.app T.snd :=
+  (congr(_ ≫ $(CategoricalPullback.mapIdIso_hom_app_snd T)).trans (Category.comp_id _)).trans
+    (CategoricalPullback.mapIsoOfIso_hom_app_snd _ T)
+
+@[simp]
+theorem patchingTriplesExtendScalarsIdIso_inv_app_fst (T : π₁.PatchingTriples π₂) :
+    ((patchingTriplesExtendScalarsIdIso h₁ h₂).inv.app T).fst =
+      (finiteProjectiveModulesExtendScalarsIdIso (RingHom.op (RingHom.id A₁))
+        (RingHom.ext fun _ ↦ rfl)).inv.app T.fst :=
+  (congr($(CategoricalPullback.mapIdIso_inv_app_fst T) ≫ _).trans (Category.id_comp _)).trans
+    (CategoricalPullback.mapIsoOfIso_inv_app_fst _ T)
+
+@[simp]
+theorem patchingTriplesExtendScalarsIdIso_inv_app_snd (T : π₁.PatchingTriples π₂) :
+    ((patchingTriplesExtendScalarsIdIso h₁ h₂).inv.app T).snd =
+      (finiteProjectiveModulesExtendScalarsIdIso (RingHom.op (RingHom.id A₂))
+        (RingHom.ext fun _ ↦ rfl)).inv.app T.snd :=
+  (congr($(CategoricalPullback.mapIdIso_inv_app_snd T) ≫ _).trans (Category.id_comp _)).trans
+    (CategoricalPullback.mapIsoOfIso_inv_app_snd _ T)
+
+end Identity
+
+section Composite
+
+variable {A₁'' A₂'' Q'' : Type u} [Ring A₁''] [Ring A₂''] [Ring Q''] {π₁'' : A₁'' →+* Q''}
+  {π₂'' : A₂'' →+* Q''} {φ₁' : A₁' →+* A₁''} {φ₂' : A₂' →+* A₂''} {ψ' : Q' →+* Q''}
+  (h₁' : π₁''.comp φ₁' = ψ'.comp π₁') (h₂' : π₂''.comp φ₂' = ψ'.comp π₂')
+  (h₁'' : π₁''.comp (φ₁'.comp φ₁) = (ψ'.comp ψ).comp π₁)
+  (h₂'' : π₂''.comp (φ₂'.comp φ₂) = (ψ'.comp ψ).comp π₂)
+
+/-- **Extension of scalars of patching triples along a composite of maps of cospans** is naturally
+isomorphic to extension along the first map and then along the second. The components are the
+canonical isomorphisms `Pⱼ ⊗_{Aⱼ} Aⱼ'' ≅ (Pⱼ ⊗_{Aⱼ} Aⱼ') ⊗_{Aⱼ'} Aⱼ''`. -/
+def patchingTriplesExtendScalarsCompIso :
+    patchingTriplesExtendScalars h₁'' h₂'' ≅
+      patchingTriplesExtendScalars h₁ h₂ ⋙ patchingTriplesExtendScalars h₁' h₂' :=
+  CategoricalPullback.mapIsoOfIso (ψ := extendScalarsCospanTransform h₁'' h₂'')
+    (ψ' := (extendScalarsCospanTransform h₁ h₂).comp (extendScalarsCospanTransform h₁' h₂'))
+    (CatCospanTransform.mkIso
+      (finiteProjectiveModulesExtendScalarsOfCompIso _ _ _ (RingHom.ext fun _ ↦ rfl))
+      (finiteProjectiveModulesExtendScalarsOfCompIso _ _ _ (RingHom.ext fun _ ↦ rfl))
+      (finiteProjectiveModulesExtendScalarsOfCompIso _ _ _ (RingHom.ext fun _ ↦ rfl))
+      (compIso_comp_whiskerRight_ofCompIso h₁ h₁' h₁'')
+      (compIso_comp_whiskerRight_ofCompIso h₂ h₂' h₂'')) ≪≫
+  CategoricalPullback.mapCompIso _ _
+
+@[simp]
+theorem patchingTriplesExtendScalarsCompIso_hom_app_fst (T : π₁.PatchingTriples π₂) :
+    ((patchingTriplesExtendScalarsCompIso h₁ h₂ h₁' h₂' h₁'' h₂'').hom.app T).fst =
+      (finiteProjectiveModulesExtendScalarsOfCompIso (RingHom.op φ₁) (RingHom.op φ₁')
+        (RingHom.op (φ₁'.comp φ₁)) (RingHom.ext fun _ ↦ rfl)).hom.app T.fst :=
+  (congr(_ ≫ $(CategoricalPullback.mapCompIso_hom_app_fst (extendScalarsCospanTransform h₁ h₂)
+    (extendScalarsCospanTransform h₁' h₂') T)).trans (Category.comp_id _)).trans
+    (CategoricalPullback.mapIsoOfIso_hom_app_fst _ T)
+
+@[simp]
+theorem patchingTriplesExtendScalarsCompIso_hom_app_snd (T : π₁.PatchingTriples π₂) :
+    ((patchingTriplesExtendScalarsCompIso h₁ h₂ h₁' h₂' h₁'' h₂'').hom.app T).snd =
+      (finiteProjectiveModulesExtendScalarsOfCompIso (RingHom.op φ₂) (RingHom.op φ₂')
+        (RingHom.op (φ₂'.comp φ₂)) (RingHom.ext fun _ ↦ rfl)).hom.app T.snd :=
+  (congr(_ ≫ $(CategoricalPullback.mapCompIso_hom_app_snd (extendScalarsCospanTransform h₁ h₂)
+    (extendScalarsCospanTransform h₁' h₂') T)).trans (Category.comp_id _)).trans
+    (CategoricalPullback.mapIsoOfIso_hom_app_snd _ T)
+
+@[simp]
+theorem patchingTriplesExtendScalarsCompIso_inv_app_fst (T : π₁.PatchingTriples π₂) :
+    ((patchingTriplesExtendScalarsCompIso h₁ h₂ h₁' h₂' h₁'' h₂'').inv.app T).fst =
+      (finiteProjectiveModulesExtendScalarsOfCompIso (RingHom.op φ₁) (RingHom.op φ₁')
+        (RingHom.op (φ₁'.comp φ₁)) (RingHom.ext fun _ ↦ rfl)).inv.app T.fst :=
+  (congr($(CategoricalPullback.mapCompIso_inv_app_fst _ _ T) ≫ _).trans (Category.id_comp _)).trans
+    (CategoricalPullback.mapIsoOfIso_inv_app_fst _ T)
+
+@[simp]
+theorem patchingTriplesExtendScalarsCompIso_inv_app_snd (T : π₁.PatchingTriples π₂) :
+    ((patchingTriplesExtendScalarsCompIso h₁ h₂ h₁' h₂' h₁'' h₂'').inv.app T).snd =
+      (finiteProjectiveModulesExtendScalarsOfCompIso (RingHom.op φ₂) (RingHom.op φ₂')
+        (RingHom.op (φ₂'.comp φ₂)) (RingHom.ext fun _ ↦ rfl)).inv.app T.snd :=
+  (congr($(CategoricalPullback.mapCompIso_inv_app_snd _ _ T) ≫ _).trans (Category.id_comp _)).trans
+    (CategoricalPullback.mapIsoOfIso_inv_app_snd _ T)
+
+end Composite
 
 /-- **The gluing isomorphism of an extended patching triple** is the extension of the gluing
 isomorphism, read through `(P₁ ⊗ Q) ⊗ Q' ≅ (P₁ ⊗ A₁') ⊗ Q'` and

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Map
 public import Mathlib.CategoryTheory.Preadditive.Comma
 public import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 
@@ -15,11 +15,12 @@ public import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 For additive functors `F : A ⥤ B` and `G : C ⥤ B` between preadditive categories, the categorical
 pullback `F ⊡ G` inherits a preadditive structure with componentwise addition and zero morphisms,
 and both projections `π₁ F G` and `π₂ F G` are additive. A functor into `F ⊡ G` is additive
-whenever its compositions with both projections are additive. The componentwise bicone is a
-bilimit under preservation of zero morphisms and of the two relevant biproducts, without
-additivity. When `A` and `C` have zero
-objects (respectively binary biproducts), so does `F ⊡ G`, computed componentwise using the
-preserved zero objects (respectively biproducts) in `B`. The fully faithful embedding
+whenever its compositions with both projections are additive; in particular the functor
+`CategoricalPullback.map` induced by a transformation of cospans is additive when its two outer
+functors are. The componentwise bicone is a bilimit under preservation of zero morphisms and of the
+two relevant biproducts, without additivity. When `A` and `C` have zero objects (respectively binary
+biproducts), so does `F ⊡ G`, computed componentwise using the preserved zero objects (respectively
+biproducts) in `B`. The fully faithful embedding
 `toComma F G` into the comma category is additive.
 -/
 
@@ -29,7 +30,7 @@ open scoped ZeroObject
 
 namespace CategoryTheory.Limits.CategoricalPullback
 
-universe v₁ v₂ v₃ v₄ u₁ u₂ u₃ u₄
+universe v₁ v₂ v₃ v₄ v₅ v₆ u₁ u₂ u₃ u₄ u₅ u₆
 
 variable {A : Type u₁} {B : Type u₂} {C : Type u₃}
   [Category.{v₁} A] [Category.{v₂} B] [Category.{v₃} C]
@@ -358,5 +359,20 @@ theorem _root_.CategoryTheory.Functor.additive_of_comp_π₁_of_comp_π₂
     (by
       rw [add_snd]
       exact (K ⋙ π₂ F G).map_add (f := f) (g := g))
+
+section Map
+
+variable {A' : Type u₄} {B' : Type u₅} {C' : Type u₆} [Category.{v₄} A'] [Category.{v₅} B']
+  [Category.{v₆} C'] {F' : A' ⥤ B'} {G' : C' ⥤ B'} (ψ : CatCospanTransform F G F' G')
+
+/-- The functor induced by a transformation of cospans of additive functors is additive when its
+two outer functors are. -/
+instance additive_map [Preadditive A'] [Preadditive B'] [Preadditive C'] [F'.Additive]
+    [G'.Additive] [ψ.left.Additive] [ψ.right.Additive] : (map ψ).Additive :=
+  have : (map ψ ⋙ π₁ F' G').Additive := inferInstanceAs (π₁ F G ⋙ ψ.left).Additive
+  have : (map ψ ⋙ π₂ F' G').Additive := inferInstanceAs (π₂ F G ⋙ ψ.right).Additive
+  Functor.additive_of_comp_π₁_of_comp_π₂ _
+
+end Map
 
 end CategoryTheory.Limits.CategoricalPullback
