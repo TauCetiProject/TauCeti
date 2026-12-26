@@ -129,7 +129,7 @@ theorem fundamentalRep_kInv : fundamentalRep q hq β (kInv q) = !![q⁻¹, 0; 0,
   simp [fundamentalRep, fundamentalTuple]
 
 /-- The fundamental representation is diagonal on products of powers of `K` and `K⁻¹`. -/
-theorem fundamentalRep_torus (a b : ℕ) :
+theorem fundamentalRep_k_pow_mul_kInv_pow (a b : ℕ) :
     fundamentalRep q hq β (k q ^ a * kInv q ^ b) =
       Matrix.diagonal ![q ^ a * q⁻¹ ^ b, q⁻¹ ^ a * q ^ b] := by
   rw [map_mul, map_pow, map_pow, fundamentalRep_k, fundamentalRep_kInv,

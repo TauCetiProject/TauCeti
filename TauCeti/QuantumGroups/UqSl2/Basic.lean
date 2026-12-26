@@ -208,7 +208,7 @@ theorem kInv_mul_kUnit_zpow (b : ℤ) :
   rw [← val_inv_kUnit, ← Units.val_mul, ← zpow_neg_one, ← zpow_add, neg_add_eq_sub]
 
 /-- An integer power of `K` is a product of natural powers of `K` and `K⁻¹`. -/
-theorem exists_kUnit_zpow (z : ℤ) :
+theorem exists_kUnit_zpow_eq_k_pow_mul_kInv_pow (z : ℤ) :
     ∃ a b : ℕ, ((kUnit q ^ z : (UqSl2 q)ˣ) : UqSl2 q) = k q ^ a * kInv q ^ b := by
   obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg z
   · exact ⟨m, 0, by simp [Units.val_pow_eq_pow_val, val_kUnit]⟩

@@ -10,7 +10,6 @@ public import TauCeti.QuantumGroups.OqSL2.PairedAction
 import TauCeti.QuantumGroups.QuantumInteger.Factorial
 import TauCeti.QuantumGroups.UqSl2.ComulPow
 import TauCeti.QuantumGroups.UqSl2.PBW
-import TauCeti.LinearAlgebra.TensorProduct.Separation
 import Mathlib.LinearAlgebra.Vandermonde
 
 /-!
@@ -101,7 +100,7 @@ private theorem IsTorus.isGroupLikeElem [Fact (q ≠ 0)] {t : UqSl2 q} (ht : IsT
 private theorem IsTorus.fundamentalRep (hq : q - q⁻¹ ≠ 0) (β : ℂˣ) {t : UqSl2 q}
     (ht : IsTorus t) : ∃ x y : ℂ, fundamentalRep q hq β t = !![x, 0; 0, y] := by
   obtain ⟨a, b, rfl⟩ := ht
-  exact ⟨_, _, by rw [fundamentalRep_torus, Matrix.diagonal_vec2]⟩
+  exact ⟨_, _, by rw [fundamentalRep_k_pow_mul_kInv_pow, Matrix.diagonal_vec2]⟩
 
 /-! ### The PBW spans `M(r, s)` -/
 
@@ -328,7 +327,8 @@ private theorem hopfPairing_torus_e_pow_b_pow (a b c d j : ℕ) :
       simp only [zero_add, Finset.sum_range_one, Nat.sub_self, mul_zero, pow_zero, pow_one,
         quantumBinomial_zero_right, one_mul, mul_one, Nat.add_sub_cancel, ih]
       rw [quantumBinomial_one_right hq, Nat.cast_succ, hopfPairing_b, ← mul_assoc (k q ^ j),
-        ← pow_add, map_mul, map_mul, fundamentalRep_torus, fundamentalRep_torus, fundamentalRep_e,
+        ← pow_add, map_mul, map_mul, fundamentalRep_k_pow_mul_kInv_pow,
+        fundamentalRep_k_pow_mul_kInv_pow, fundamentalRep_e,
         quantumFactorial_succ]
       simp only [Nat.succ_eq_add_one, Nat.reduceAdd, inv_pow, Fin.isValue,
         Matrix.mul_diagonal, Matrix.diagonal_mul, Matrix.cons_val_zero, Matrix.of_apply,
@@ -368,7 +368,7 @@ private theorem hopfPairing_f_pow_torus_c_pow (a b n : ℕ) :
       simp only [Nat.sub_self, mul_zero, pow_zero, pow_one, quantumBinomial_zero_right, one_mul,
         mul_one, Nat.add_sub_cancel, ih]
       rw [quantumBinomial_one_right hq, Nat.cast_succ, hopfPairing_c, kInv_pow_mul_torus, map_mul,
-        fundamentalRep_torus, fundamentalRep_f, quantumFactorial_succ]
+        fundamentalRep_k_pow_mul_kInv_pow, fundamentalRep_f, quantumFactorial_succ]
       simp only [Units.val_inv_eq_inv_val, inv_pow, Nat.succ_eq_add_one, Nat.reduceAdd,
         Fin.isValue, Matrix.mul_diagonal, Matrix.of_apply, Matrix.cons_val',
         Matrix.cons_val_zero, Matrix.cons_val_fin_one, Matrix.cons_val_one]
@@ -396,7 +396,7 @@ private theorem hopfPairing_k_pow_a_pow_d_pow (p : ℕ) (n : ℤ) :
     hopfPairing hq β (k q ^ p) (OqSL2.a q ^ n.toNat * OqSL2.d q ^ (-n).toNat) = (q ^ n) ^ p := by
   have ht : IsTorus (k q ^ p) := isTorus_k_pow p
   have hk : fundamentalRep q hq β (k q ^ p) = !![q ^ p, 0; 0, q⁻¹ ^ p] := by
-    simpa [Matrix.diagonal_vec2] using fundamentalRep_torus hq β p 0
+    simpa [Matrix.diagonal_vec2] using fundamentalRep_k_pow_mul_kInv_pow hq β p 0
   rw [hopfPairing_torus_mul ht, hopfPairing_torus_pow ht, hopfPairing_torus_pow ht,
     hopfPairing_a, hopfPairing_d, hk]
   obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg n
@@ -540,7 +540,7 @@ theorem hopfPairing_b_pow_eq_zero {n : ℕ} (hn : quantumFactorial q n = 0)
   induction hy using Submodule.span_induction with
   | mem y hy =>
     obtain ⟨⟨a, z, c⟩, rfl⟩ := hy
-    obtain ⟨α, γ, hz⟩ := exists_kUnit_zpow (q := q) z
+    obtain ⟨α, γ, hz⟩ := exists_kUnit_zpow_eq_k_pow_mul_kInv_pow (q := q) z
     rw [pbwBasis_apply, hz]
     by_cases h : c = n ∧ a = 0
     · obtain ⟨rfl, rfl⟩ := h
@@ -577,7 +577,7 @@ theorem tensor_eq_of_forall_tensorComponent_hopfPairing_eq (hgen : IsGenericQuan
       LinearMap.tensorComponent (hopfPairing hq β x) w') : w = w' := by
   let := Module.addCommMonoidToAddCommGroup ℂ (M := N)
   let := Module.Free.of_divisionRing ℂ N
-  exact TensorProduct.tensor_eq_of_forall_tensorComponent_family_eq
+  exact tensor_eq_of_forall_tensorComponent_family_eq
     (fun x => hopfPairing hq β x) (fun h => hopfPairing_flip_injective hq β hgen
       (LinearMap.ext fun x => h x)) h
 

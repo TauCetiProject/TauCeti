@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Coalgebra.Basic
-public import TauCeti.LinearAlgebra.TensorProduct.Basic
+public import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
 # Comodules over a coalgebra
@@ -30,6 +30,9 @@ point on a comodule over a coordinate Hopf algebra.
 * `TauCeti.Comodule.instSelf`: the regular right comodule of a coalgebra over itself.
 * `TauCeti.Comodule.coactComponent`: the component of a coaction selected by a linear
   functional on the coalgebra.
+* `TauCeti.Comodule.Hom.ofCoactComponent`: a linear map to a comodule with a projective
+  underlying module is a morphism if it commutes with a jointly separating family of
+  coaction components.
 * `LinearMap.coactComponentEndOfCentral`: a coaction component bundled as a comodule
   endomorphism when the two contractions agree.
 
@@ -373,6 +376,32 @@ theorem map_coactComponent (f : Hom R C M N) (φ : C →ₗ[R] R) (m : M) :
     f (coactComponent φ m) = coactComponent φ (f m) := by
   rw [coactComponent_apply, coactComponent_apply, ← f.map_coact_apply]
   simp only [LinearMap.tensorComponent_map, LinearMap.comp_id, coe_toLinearMap]
+
+/-- A linear map into a comodule with a projective underlying module is a comodule morphism
+if it commutes with a jointly separating family of coaction components. -/
+noncomputable def ofCoactComponent [Module.Projective R N] {ι : Type*}
+    (φ : ι → C →ₗ[R] R) (hφ : ∀ {x y : C}, (∀ i, φ i x = φ i y) → x = y)
+    (g : M →ₗ[R] N) (hg : ∀ i m, g (coactComponent (φ i) m) = coactComponent (φ i) (g m)) :
+    Hom R C M N where
+  toLinearMap := g
+  map_coact := LinearMap.ext fun m =>
+    tensor_eq_of_forall_tensorComponent_family_eq φ hφ fun i => by
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.tensorComponent_map,
+        LinearMap.comp_id, ← coactComponent_apply, ← coactComponent_apply, hg]
+
+@[simp]
+theorem ofCoactComponent_toLinearMap [Module.Projective R N] {ι : Type*}
+    (φ : ι → C →ₗ[R] R) (hφ : ∀ {x y : C}, (∀ i, φ i x = φ i y) → x = y)
+    (g : M →ₗ[R] N) (hg : ∀ i m, g (coactComponent (φ i) m) = coactComponent (φ i) (g m)) :
+    (ofCoactComponent φ hφ g hg).toLinearMap = g := (rfl)
+
+/-- Evaluating the comodule morphism constructed from coaction components gives the supplied map. -/
+@[simp]
+theorem ofCoactComponent_apply [Module.Projective R N] {ι : Type*}
+    (φ : ι → C →ₗ[R] R) (hφ : ∀ {x y : C}, (∀ i, φ i x = φ i y) → x = y)
+    (g : M →ₗ[R] N) (hg : ∀ i m, g (coactComponent (φ i) m) = coactComponent (φ i) (g m))
+    (m : M) : ofCoactComponent φ hφ g hg m = g m := by
+  rw [← coe_toLinearMap, ofCoactComponent_toLinearMap]
 
 variable (R C M) in
 /-- The identity morphism of a right comodule. -/
