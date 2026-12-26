@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.ObjectProperty.Equivalence
-public import TauCeti.RepresentationTheory.Rep.FiniteAdic
+public import TauCeti.RepresentationTheory.Continuous.FiniteAdic
 public import TauCeti.RepresentationTheory.TrivialKernelExtension.Forget
 import Mathlib.RingTheory.Finiteness.Prod
 import Mathlib.RingTheory.Noetherian.Basic

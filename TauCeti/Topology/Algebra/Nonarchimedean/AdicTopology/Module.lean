@@ -11,7 +11,7 @@ public import Mathlib.Topology.Maps.Strict.Basic
 public import TauCeti.RingTheory.Ideal.ArtinRees
 public import TauCeti.Topology.Algebra.Nonarchimedean.SubmodulesBasis
 import Mathlib.Topology.Algebra.Group.ClosedSubgroup
-import TauCeti.RingTheory.Ideal.Quotient.Index
+import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.Topology.Algebra.Module.Compact
 import TauCeti.Topology.Discrete
 
