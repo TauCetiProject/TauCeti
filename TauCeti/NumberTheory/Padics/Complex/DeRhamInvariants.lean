@@ -8,10 +8,9 @@ module
 public import Mathlib.FieldTheory.Galois.Infinite
 public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
-public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
+public import TauCeti.NumberTheory.Padics.Complex.TateTwist
 import Mathlib.Tactic.Ring
 import TauCeti.NumberTheory.Padics.Complex.FixedPoints
-import TauCeti.NumberTheory.Padics.Complex.TateTwist
 import TauCeti.RingTheory.LocalRing.Basic
 
 /-!
@@ -34,6 +33,9 @@ precisely the image of `K_Γ`.
 * `TauCeti.PadicComplex.maximalIdeal_le_ker_of_smul_eq_cyclotomicCharacter_mul`: in a DVR, when
   `j` has open image and a uniformizer transforms by the cyclotomic character through a section
   `ι` of an equivariant map `θ : R →+* ℂ_p`, the maximal ideal lies in `RingHom.ker θ`.
+* `TauCeti.PadicComplex.exists_mem_sub_algebraMap_mem_of_smul_sub_mem`: the same conclusion for any
+  `j` such that `ℂ_p` has no invariants in its nonzero Tate twists, with `a` in a given set of
+  `Γ`-invariants of `R` which `θ` maps onto the invariants of `ℂ_p`.
 * `TauCeti.PadicComplex.exists_sub_algebraMap_mem_of_smul_sub_mem`: `g • x - x ∈ S` implies
   `x - algebraMap R K (ι a) ∈ S` for some `a ∈ K_Γ`.
 * `TauCeti.PadicComplex.exists_sub_algebraMap_mem_of_fixedField_subset_range`: if `R` is
@@ -149,35 +151,48 @@ theorem maximalIdeal_le_ker_of_smul_eq_cyclotomicCharacter_mul {p : ℕ} [Fact p
     Ideal.span_singleton_le_iff_mem]
   exact map_eq_zero_of_smul_eq_cyclotomicCharacter_mul j hj θ hθ_smul ι hθ_ι ht_smul
 
-section DeRhamInvariants
+section TateVanishing
 
+/- The argument only uses that no nonzero element of `ℂ_p` is `Γ`-invariant in a nonzero Tate twist,
+and that the `Γ`-invariants of `ℂ_p` lift to `Γ`-invariants of `R`. -/
 variable {p : ℕ} [Fact p.Prime] {R K Γ : Type*}
   [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [Field K] [Algebra R K]
   [IsFractionRing R K] [Group Γ] [MulSemiringAction Γ R] [MulSemiringAction Γ K]
-  (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) (hj : Set.range j ∈ 𝓝 1)
+  (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p))
+  (hTate : ∀ n : ℤ, n ≠ 0 → ∀ y : ℂ_[p],
+    (∀ g : Γ, twist n (j g).toRingEquiv * j g • y = y) → y = 0)
   (hmap : ∀ (g : Γ) (r : R), g • algebraMap R K r = algebraMap R K (g • r))
   (θ : R →+* ℂ_[p]) (hθ_smul : ∀ (g : Γ) (r : R), θ (g • r) = j g • θ r)
   (ι : PadicAlgCl p →+* R) (hθ_ι : ∀ a : PadicAlgCl p, θ (ι a) = (a : ℂ_[p]))
-  (hι_smul : ∀ (g : Γ) (a : PadicAlgCl p), g • ι a = ι (j g a))
   {t : R} (ht : Irreducible t)
   (ht_smul : ∀ g : Γ, g • t = ι (algebraMap ℚ_[p] (PadicAlgCl p)
     ((cyclotomicCharacter (PadicAlgCl p) p (j g).toRingEquiv : ℤ_[p]) : ℚ_[p])) * t)
 
-include hj hmap hθ_smul hθ_ι hι_smul ht ht_smul
+include hTate hθ_smul hθ_ι ht ht_smul
+
+/-- The maximal ideal of `R` lies in the kernel of `θ`: the image of the uniformizer `t` is
+invariant in `ℂ_p(-1)`. -/
+private theorem maximalIdeal_le_ker_of_tate :
+    IsLocalRing.maximalIdeal R ≤ RingHom.ker θ := by
+  rw [(IsDiscreteValuationRing.irreducible_iff_uniformizer t).mp ht,
+    Ideal.span_singleton_le_iff_mem]
+  refine hTate (-1) (by decide) _ fun g ↦ ?_
+  rw [← hθ_smul, ht_smul, map_mul, map_cyclotomicCharacter θ ι hθ_ι, ← mul_assoc,
+    twist_neg_mul_twist, one_mul]
+
+include hmap
 
 private theorem exists_unit_eq_sub_of_smul_sub_mem (S : Submodule R K) {x : K}
-    (hx : ∀ g : Γ, g • x - x ∈ S) {a : PadicAlgCl p}
-    (ha_fix : a ∈ IntermediateField.fixedField j.range) (ha : x - algebraMap R K (ι a) ∉ S) :
-    ∃ u : Rˣ, x - algebraMap R K (ι a) = algebraMap R K u ∧
-      ∃ b ∈ IntermediateField.fixedField j.range, θ u = ((b : PadicAlgCl p) : ℂ_[p]) := by
-  have hle := maximalIdeal_le_ker_of_smul_eq_cyclotomicCharacter_mul j hj θ hθ_smul ι hθ_ι ht
-    ht_smul
-  -- Step 1: Decompose `x - ι a = u * t^n` in the DVR `R`.
-  have ha_smul : ∀ g : Γ, g • algebraMap R K (ι a) = algebraMap R K (ι a) := fun g ↦ by
-    rw [hmap, hι_smul, (IntermediateField.mem_fixedField_iff _ _).mp ha_fix (j g) ⟨g, rfl⟩]
+    (hx : ∀ g : Γ, g • x - x ∈ S) {a : R} (ha_fix : ∀ g : Γ, g • a = a)
+    (ha : x - algebraMap R K a ∉ S) :
+    ∃ u : Rˣ, x - algebraMap R K a = algebraMap R K u ∧ ∀ g : Γ, j g • θ u = θ u := by
+  have hle := maximalIdeal_le_ker_of_tate j hTate θ hθ_smul ι hθ_ι ht ht_smul
+  -- Step 1: Decompose `x - a = u * t^n` in the DVR `R`.
+  have ha_smul : ∀ g : Γ, g • algebraMap R K a = algebraMap R K a := fun g ↦ by
+    rw [hmap, ha_fix]
   obtain ⟨n, u, hu⟩ := IsDiscreteValuationRing.exists_units_eq_smul_zpow_of_irreducible
-    (K := K) ht (fun (h0 : x - algebraMap R K (ι a) = 0) ↦ ha (h0 ▸ S.zero_mem))
-  -- Step 2: Show `χ(g)^n * (g • u) - u` is a non-unit in `R`, else `x - ι a ∈ S`.
+    (K := K) ht (fun (h0 : x - algebraMap R K a = 0) ↦ ha (h0 ▸ S.zero_mem))
+  -- Step 2: Show `χ(g)^n * (g • u) - u` is a non-unit in `R`, else `x - a ∈ S`.
   have h_nonunit : ∀ g : Γ,
       ¬ IsUnit (((cyclotomicUnit ι (j g).toRingEquiv ^ n : Rˣ) : R) * (g • (u : R)) - (u : R)) := by
     intro g hunit
@@ -186,7 +201,7 @@ private theorem exists_unit_eq_sub_of_smul_sub_mem (S : Submodule R K) {x : K}
     have hdiff : g • x - x =
         (((cyclotomicUnit ι (j g).toRingEquiv ^ n : Rˣ) : R) * (g • (u : R)) - (u : R)) •
           (algebraMap R K t) ^ n := by
-      have hx_eq : x = algebraMap R K (ι a) + u • (algebraMap R K t) ^ n :=
+      have hx_eq : x = algebraMap R K a + u • (algebraMap R K t) ^ n :=
         (eq_add_of_sub_eq hu).trans (add_comm _ _)
       have ht_pow : g • (algebraMap R K t) ^ n =
           algebraMap R K ((cyclotomicUnit ι (j g).toRingEquiv ^ n : Rˣ) : R) *
@@ -210,33 +225,88 @@ private theorem exists_unit_eq_sub_of_smul_sub_mem (S : Submodule R K) {x : K}
       hθ_smul, sub_eq_zero] using h0
   -- Step 4: Force `n = 0` via Tate's vanishing theorem, since `θ u ≠ 0` for the unit `u`.
   obtain rfl : n = 0 := by_contra fun hn ↦ (IsLocalRing.isUnit_iff_map_ne_zero θ hle u).mp
-    u.isUnit <| eq_zero_of_forall_twist_mul_smul_eq hj hn fun g ↦ by
-      rw [twist_zero, one_mul]; exact h_res g
-  -- Step 5: With `n = 0`, `θ u` is `j.range`-fixed, so Ax–Sen–Tate lifts it to `K_Γ`.
-  obtain ⟨b, hb, hbu⟩ := exists_mem_fixedField_of_forall_smul_eq j.range hj <| by
-    rintro _ ⟨g, rfl⟩; simpa only [twist_zero, one_mul] using h_res g
+    u.isUnit <| hTate n hn _ h_res
   exact ⟨u, by simpa only [zpow_zero, Units.smul_def, Algebra.smul_def, mul_one] using hu,
-    b, hb, hbu.symm⟩
+    fun g ↦ by simpa only [twist_zero, one_mul] using h_res g⟩
+
+/-- A `Γ`-invariant element of `R` in the kernel of the residue map `θ` is zero. -/
+theorem eq_zero_of_forall_smul_eq_of_map_eq_zero {a : R} (ha : ∀ g : Γ, g • a = a)
+    (h : θ a = 0) : a = 0 := by
+  by_contra ha0
+  -- Otherwise `a` would be a unit of `R`.
+  obtain ⟨u, hu, -⟩ := exists_unit_eq_sub_of_smul_sub_mem j hTate hmap θ hθ_smul ι hθ_ι ht
+    ht_smul (⊥ : Submodule R K) (x := algebraMap R K a) (a := 0)
+    (fun g ↦ by rw [hmap, ha, sub_self]; exact zero_mem _) (fun g ↦ smul_zero g) <| by
+      rwa [map_zero, sub_zero, Submodule.mem_bot, map_eq_zero_iff _ (IsFractionRing.injective R K)]
+  rw [map_zero, sub_zero] at hu
+  exact (IsLocalRing.isUnit_iff_map_ne_zero θ
+    (maximalIdeal_le_ker_of_tate j hTate θ hθ_smul ι hθ_ι ht ht_smul) u).mp u.isUnit
+    (IsFractionRing.injective R K hu ▸ h)
+
+/-- **Invariants modulo a submodule from Tate's vanishing.** Let `R` be a de Rham-type discrete
+valuation ring with residue map `θ : R →+* ℂ_p`, such that no nonzero element of `ℂ_p` is
+`Γ`-invariant in a nonzero Tate twist, and let `F` be a set of `Γ`-invariant elements of `R` such
+that `θ` maps `F` onto the `Γ`-invariants of `ℂ_p`. If `g • x - x` lies in an `R`-submodule `S` of
+the fraction field for every `g : Γ`, then `x - a ∈ S` for some `a ∈ F`. -/
+theorem exists_mem_sub_algebraMap_mem_of_smul_sub_mem {F : Set R}
+    (hF : ∀ a ∈ F, ∀ g : Γ, g • a = a)
+    (hθF : ∀ y : ℂ_[p], (∀ g : Γ, j g • y = y) → ∃ a ∈ F, θ a = y)
+    (S : Submodule R K) {x : K} (hx : ∀ g : Γ, g • x - x ∈ S) :
+    ∃ a ∈ F, x - algebraMap R K a ∈ S := by
+  have h0 : (0 : R) ∈ F := by
+    obtain ⟨a, haF, ha⟩ := hθF 0 fun g ↦ algEquiv_smul_zero (j g)
+    exact eq_zero_of_forall_smul_eq_of_map_eq_zero j hTate hmap θ hθ_smul ι hθ_ι ht ht_smul
+      (hF a haF) ha ▸ haF
+  by_contra! hS
+  -- Call 1 (`a = 0`): `x ∉ S` forces `x = u ∈ Rˣ` and extracts a candidate `a ∈ F` from `θ u`.
+  obtain ⟨u, hu, hu'⟩ := exists_unit_eq_sub_of_smul_sub_mem j hTate hmap θ hθ_smul ι hθ_ι ht
+    ht_smul S hx (hF 0 h0) (hS 0 h0)
+  obtain ⟨a, ha, hres⟩ := hθF _ hu'
+  -- Call 2 (with this `a`): `x - a ∉ S` forces `x - a = v ∈ Rˣ`, so `u - a = v` is a unit.
+  obtain ⟨v, hv, -⟩ := exists_unit_eq_sub_of_smul_sub_mem j hTate hmap θ hθ_smul ι hθ_ι ht
+    ht_smul S hx (hF a ha) (hS a ha)
+  -- Yet `θ (u - a) = 0`, contradicting that `v` is a unit.
+  have huv : (u : R) - a = v :=
+    IsFractionRing.injective R K <| by rw [map_sub, ← hv, ← hu, map_zero, sub_zero]
+  exact (IsLocalRing.isUnit_iff_map_ne_zero θ
+    (maximalIdeal_le_ker_of_tate j hTate θ hθ_smul ι hθ_ι ht ht_smul) _).mp (huv ▸ v.isUnit)
+    (by rw [map_sub, hres, sub_self])
+
+end TateVanishing
+
+section DeRhamInvariants
+
+variable {p : ℕ} [Fact p.Prime] {R K Γ : Type*}
+  [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [Field K] [Algebra R K]
+  [IsFractionRing R K] [Group Γ] [MulSemiringAction Γ R] [MulSemiringAction Γ K]
+  (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) (hj : Set.range j ∈ 𝓝 1)
+  (hmap : ∀ (g : Γ) (r : R), g • algebraMap R K r = algebraMap R K (g • r))
+  (θ : R →+* ℂ_[p]) (hθ_smul : ∀ (g : Γ) (r : R), θ (g • r) = j g • θ r)
+  (ι : PadicAlgCl p →+* R) (hθ_ι : ∀ a : PadicAlgCl p, θ (ι a) = (a : ℂ_[p]))
+  (hι_smul : ∀ (g : Γ) (a : PadicAlgCl p), g • ι a = ι (j g a))
+  {t : R} (ht : Irreducible t)
+  (ht_smul : ∀ g : Γ, g • t = ι (algebraMap ℚ_[p] (PadicAlgCl p)
+    ((cyclotomicCharacter (PadicAlgCl p) p (j g).toRingEquiv : ℤ_[p]) : ℚ_[p])) * t)
+
+include hj hmap hθ_smul hθ_ι hι_smul ht ht_smul
 
 /-- **Galois invariants of a de Rham-type DVR modulo an `R`-submodule.** If `g • x - x ∈ S` for
 every `g : Γ`, then `x - algebraMap R K (ι a) ∈ S` for some `a ∈ K_Γ`. -/
 theorem exists_sub_algebraMap_mem_of_smul_sub_mem (S : Submodule R K) {x : K}
     (hx : ∀ g : Γ, g • x - x ∈ S) :
     ∃ a ∈ IntermediateField.fixedField j.range, x - algebraMap R K (ι a) ∈ S := by
-  have hle := maximalIdeal_le_ker_of_smul_eq_cyclotomicCharacter_mul j hj θ hθ_smul ι hθ_ι ht
-    ht_smul
-  by_contra! hS
-  -- Call 1 (`a = 0`): `x ∉ S` forces `x = u ∈ Rˣ` and extracts a candidate `a ∈ K_Γ` from `θ u`.
-  obtain ⟨u, hu, a, ha, hres⟩ := exists_unit_eq_sub_of_smul_sub_mem j hj hmap θ hθ_smul ι hθ_ι
-    hι_smul ht ht_smul S hx (zero_mem _) (hS 0 (zero_mem _))
-  -- Call 2 (with this `a`): `x - ι a ∉ S` forces `x - ι a = v ∈ Rˣ`, so `u - ι a = v` is a unit.
-  obtain ⟨v, hv, -⟩ := exists_unit_eq_sub_of_smul_sub_mem j hj hmap θ hθ_smul ι hθ_ι
-    hι_smul ht ht_smul S hx ha (hS a ha)
-  -- Yet `θ (u - ι a) = θ u - a = 0`, contradicting that `v` is a unit.
-  have huv : (u : R) - ι a = v :=
-    IsFractionRing.injective R K <| by rw [map_sub, ← hv, ← hu]; simp
-  exact (IsLocalRing.isUnit_iff_map_ne_zero θ hle _).mp (huv ▸ v.isUnit)
-    (by rw [map_sub, hres, hθ_ι, sub_self])
+  have hF : ∀ a ∈ ι '' (IntermediateField.fixedField j.range : Set (PadicAlgCl p)),
+      ∀ g : Γ, g • a = a := by
+    rintro _ ⟨a, ha, rfl⟩ g
+    rw [hι_smul, (IntermediateField.mem_fixedField_iff _ _).mp ha (j g) ⟨g, rfl⟩]
+  obtain ⟨_, ⟨a, ha, rfl⟩, h⟩ := exists_mem_sub_algebraMap_mem_of_smul_sub_mem j
+    (fun n hn y hy ↦ eq_zero_of_forall_twist_mul_smul_eq hj (u := n) (v := 0) hn fun g ↦ by
+      rw [twist_zero, one_mul, hy g]) hmap θ hθ_smul ι hθ_ι ht ht_smul hF (fun y hy ↦ by
+        obtain ⟨b, hb, rfl⟩ := exists_mem_fixedField_of_forall_smul_eq j.range hj <| by
+          rintro _ ⟨g, rfl⟩
+          exact hy g
+        exact ⟨_, ⟨b, hb, rfl⟩, hθ_ι b⟩) S hx
+  exact ⟨a, ha, h⟩
 
 /-- **Invariants modulo a submodule, with larger constants.** Let `R` be an algebra over `L` such
 that the image of `L` contains `ι(K_Γ)`. Modulo every `R`-submodule `S` of `K`, each `Γ`-invariant

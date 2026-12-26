@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 public import TauCeti.RingTheory.WittVector.Action
+import TauCeti.Algebra.Ring.Action.Invariant
+import TauCeti.RingTheory.AdicCompletion.Subalgebra
 
 /-!
 # Group actions on tilts and on Fontaine's map
@@ -44,6 +46,8 @@ with the inverse of the Frobenius of `A♭` (`MulSemiringAction.frobeniusEquiv_s
   of tilts.
 * `PreTilt.untilt_smul`: the sharp map is equivariant, `(g • x)♯ = g • x♯`.
 * `WittVector.fontaineTheta_smul`: Fontaine's map is equivariant, `θ (g • w) = g • θ w`.
+* `WittVector.exists_smul_eq_and_fontaineTheta_eq`: if the Frobenius is surjective modulo `p` on the
+  invariants `Aᴳ`, then every element of `Aᴳ` is `θ (w)` for some `G`-invariant `w`.
 * `WittVector.map_algebraMap_fractionRing_smul`: the inclusion `W(A♭) → W(Frac(A♭))` is
   equivariant (that `A♭ → Frac(A♭)` is equivariant is Mathlib's `algebraMap.coe_smul'`).
 
@@ -159,5 +163,37 @@ the `p`-adically complete ring `A` by ring endomorphisms. -/
 theorem fontaineTheta_smul (g : G) (w : WittVector p (PreTilt A p)) :
     fontaineTheta A p (g • w) = g • fontaineTheta A p w := by
   rw [smul_def, PreTilt.toRingHom_eq_map, theta_natural, MulSemiringAction.toRingHom_apply]
+
+open Ideal in
+/-- **Lifting invariants along Fontaine's map.** Let `A` be `p`-adically complete and `p`-torsion
+free, and suppose that every `G`-invariant element of `A` is congruent modulo `p` to the `p`-th
+power of a `G`-invariant element. Then every `G`-invariant element of `A` is the image under `θ` of
+a `G`-invariant element of `W(A♭)`. Indeed the ring of invariants `Aᴳ` satisfies the conditions
+under which its own Fontaine map is surjective, and `G` acts trivially on the image of `W((Aᴳ)♭)`.
+-/
+theorem exists_smul_eq_and_fontaineTheta_eq (hp : (p : A) ∈ nonZeroDivisors A)
+    (hF : ∀ x : A, (∀ g : G, g • x = x) → ∃ y : A, (∀ g : G, g • y = y) ∧ (p : A) ∣ x - y ^ p)
+    {x : A} (hx : ∀ g : G, g • x = x) :
+    ∃ w : WittVector p (PreTilt A p), (∀ g : G, g • w = w) ∧ fontaineTheta A p w = x := by
+  let R := FixedPoints.subring A G
+  have hpR : ((p : R) : A) = p := Subring.coe_natCast _ _
+  have : IsAdicComplete (span {((p : R) : A)}) A := by rwa [hpR]
+  have : IsAdicComplete (span {(p : R)}) R := FixedPoints.isAdicComplete_subring (by rwa [hpR])
+  have : Fact ¬IsUnit (p : R) :=
+    ⟨fun h ↦ (Fact.out : ¬IsUnit (p : A)) (by simpa using h.map R.subtype)⟩
+  have hsurj : Function.Surjective (_root_.frobenius (ModP R p) p) := fun y ↦ by
+    obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
+    obtain ⟨z, hz, h⟩ := hF y y.property
+    refine ⟨Ideal.Quotient.mk _ ⟨z, hz⟩, ?_⟩
+    rw [_root_.frobenius_def, ← map_pow, eq_comm, Ideal.Quotient.mk_eq_mk_iff_sub_mem,
+      Ideal.mem_span_singleton, ← TauCeti.coe_dvd_coe_fixedPoints_subring_iff_of_isLeftRegular
+        (by simpa [hpR] using (isRegular_iff_mem_nonZeroDivisors.mpr hp).left)]
+    simpa using h
+  obtain ⟨v, hv⟩ := surjective_fontaineTheta hsurj ⟨x, hx⟩
+  refine ⟨map (PreTilt.map p R.subtype) v, fun g ↦ ?_,
+    by rw [theta_natural, hv, Subring.subtype_apply]⟩
+  have h : (MulSemiringAction.toRingHom G A g).comp R.subtype = R.subtype :=
+    RingHom.ext fun a ↦ a.property g
+  rw [smul_def, PreTilt.toRingHom_eq_map, ← RingHom.comp_apply, ← map_comp, ← PreTilt.map_comp, h]
 
 end WittVector

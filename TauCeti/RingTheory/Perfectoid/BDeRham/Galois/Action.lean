@@ -22,6 +22,8 @@ preserves the filtration `Fil^n = t^n B_dR⁺` (`TauCeti.smul_mem_bDeRhamFil`).
 
 * `TauCeti.PadicComplexInt.smul_bDeRhamPlus_eq`, `TauCeti.PadicComplexInt.smul_bDeRham_eq`: `σ`
   acts by the maps induced by `galoisEquiv σ`.
+* `TauCeti.PadicComplexInt.restrictScalars_smul_bDeRhamPlus`: the action does not depend on the base
+  field.
 * `TauCeti.PadicComplexInt.bDeRhamPlusResidue_smul`: `θ : B_dR⁺ → ℂ_p` is Galois-equivariant.
 
 ## References
@@ -41,6 +43,17 @@ theorem smul_bDeRhamPlus_eq (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
     (x : BDeRhamPlus 𝓞_ℂ_[p] p) :
     σ • x = bDeRhamPlusMap p (galoisEquiv σ).toRingHom x := by
   rw [BDeRhamPlus.smul_def, toRingHom_eq_galoisEquiv]
+
+/-- Restricting the scalars of `σ ∈ Gal(PadicAlgCl p / L)` to a smaller base field `K` does not
+change its action on `B_dR⁺`. -/
+theorem restrictScalars_smul_bDeRhamPlus {L : Type*} [Field L] [Algebra ℚ_[p] L] [Algebra K L]
+    [Algebra L (PadicAlgCl p)] [IsScalarTower ℚ_[p] L (PadicAlgCl p)]
+    [IsScalarTower K L (PadicAlgCl p)] (σ : PadicAlgCl p ≃ₐ[L] PadicAlgCl p)
+    (x : BDeRhamPlus 𝓞_ℂ_[p] p) : σ.restrictScalars K • x = σ • x := by
+  have h : (σ.restrictScalars K).restrictScalars ℚ_[p] = σ.restrictScalars ℚ_[p] :=
+    AlgEquiv.ext fun a ↦ by simp only [AlgEquiv.restrictScalars_apply]
+  rw [smul_bDeRhamPlus_eq, smul_bDeRhamPlus_eq, ← AlgEquiv.galoisEquiv_restrictScalars, h,
+    AlgEquiv.galoisEquiv_restrictScalars]
 
 /-- `σ ∈ Gal(PadicAlgCl p / K)` acts on `B_dR` by the map induced by `galoisEquiv σ`. -/
 theorem smul_bDeRham_eq (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (x : BDeRham 𝓞_ℂ_[p] p) :

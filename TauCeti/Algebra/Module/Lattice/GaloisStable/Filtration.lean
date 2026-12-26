@@ -20,9 +20,11 @@ from its filtration: it is the `A`-span `∑ᵢ t ^ (-i) A ⊗ F^i`. Inclusions 
 therefore the same as inclusions of their filtrations.
 
 For `A = B_dR⁺`, this is the reason why a Galois-stable lattice in `B_dR ⊗ D` is determined by a
-filtration of `D`. The ring `B_dR⁺` is not instantiated here. For discrete valuation rings with its
-formal properties, `TauCeti.PadicComplex.exists_sub_algebraMap_mem_of_fixedField_subset_range`
-supplies the assumption on invariant classes.
+filtration of `D`. For the inertia group of a finite extension of `ℚ_p`,
+`TauCeti.PadicComplexInt.exists_sub_algebraMap_mem_of_fixedPoints_subset_range` supplies the
+assumption on invariant classes. For open subgroups of the absolute Galois group of `ℚ_p` and
+discrete valuation rings with the formal properties of `B_dR⁺`, this is
+`TauCeti.PadicComplex.exists_sub_algebraMap_mem_of_fixedField_subset_range`.
 
 ## Main results
 
