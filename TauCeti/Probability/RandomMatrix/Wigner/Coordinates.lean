@@ -126,40 +126,14 @@ theorem wignerMatrix_eq_sum_wignerCoordinateMatrix (ξ : StrictUpper → Ω → 
     (n : ℕ) (ω : Ω) :
     wignerMatrix ξ η n ω = ∑ k : WignerCoordinateIndex n, wignerCoordinateMatrix k
       (Sum.elim (fun u ↦ ξ u.toStrictUpper ω) (fun i : Fin n ↦ (η i.val ω : ℂ)) k) := by
-  rw [Fintype.sum_sum_type]
-  simp only [Sum.elim_inl, Sum.elim_inr, wignerCoordinateMatrix_inl, wignerCoordinateMatrix_inr,
-    ← smul_sum]
-  ext i j
-  simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.sum_apply, smul_eq_mul, ← mul_add]
-  rcases lt_trichotomy i j with h | rfl | h
-  · rw [wignerMatrix_apply_of_lt _ _ _ h, Fintype.sum_eq_single ⟨(i, j), h⟩, sum_eq_zero]
-    · simp [h.ne, h.ne']
-    · intro k _
-      simp only [single_apply]
-      exact ite_eq_right fun hk ↦ h.ne (hk.1.symm.trans hk.2)
-    · intro u hu
-      have h₁ : ¬(u.val.1 = i ∧ u.val.2 = j) := fun hk ↦ hu (Subtype.ext (Prod.ext hk.1 hk.2))
-      have h₂ : ¬(u.val.2 = i ∧ u.val.1 = j) := fun hk ↦
-        (u.prop.trans (hk.1 ▸ hk.2 ▸ h)).false
-      simp [h₁, h₂]
-  · rw [wignerMatrix_apply_self, sum_eq_zero, Fintype.sum_eq_single i]
-    · simp
-    · intro k hk
-      simp [hk]
-    · intro u _
-      have h₁ : ¬(u.val.1 = i ∧ u.val.2 = i) := fun hk ↦ u.prop.ne (hk.1.trans hk.2.symm)
-      have h₂ : ¬(u.val.2 = i ∧ u.val.1 = i) := fun hk ↦ u.prop.ne (hk.2.trans hk.1.symm)
-      simp [h₁, h₂]
-  · rw [wignerMatrix_apply_of_gt _ _ _ h, Fintype.sum_eq_single ⟨(j, i), h⟩, sum_eq_zero]
-    · simp [h.ne, h.ne']
-    · intro k _
-      simp only [single_apply]
-      exact ite_eq_right fun hk ↦ h.ne (hk.2.symm.trans hk.1)
-    · intro u hu
-      have h₁ : ¬(u.val.1 = i ∧ u.val.2 = j) := fun hk ↦
-        (u.prop.trans (hk.1 ▸ hk.2 ▸ h)).false
-      have h₂ : ¬(u.val.2 = i ∧ u.val.1 = j) := fun hk ↦ hu (Subtype.ext (Prod.ext hk.2 hk.1))
-      simp [h₁, h₂]
+  rw [matrix_eq_sum_single (wignerMatrix ξ η n ω), sum_sum_eq_sum_finStrictUpper_add_diag,
+    Fintype.sum_sum_type]
+  refine congrArg₂ (· + ·) (sum_congr rfl fun u _ ↦ ?_) (sum_congr rfl fun i _ ↦ ?_)
+  · rw [wignerMatrix_apply_of_lt _ _ _ u.prop, wignerMatrix_apply_of_gt _ _ _ u.prop, Sum.elim_inl,
+      wignerCoordinateMatrix_inl, smul_add, smul_single, smul_single, smul_eq_mul, smul_eq_mul,
+      show u.toStrictUpper = ⟨(u.val.1.val, u.val.2.val), u.prop⟩ from
+        Subtype.ext u.val_toStrictUpper]
+  · rw [wignerMatrix_apply_self, Sum.elim_inr, wignerCoordinateMatrix_inr, smul_single, smul_eq_mul]
 
 /-- The trace of a product with the matrix of a coordinate above the diagonal. -/
 theorem trace_wignerCoordinateMatrix_inl_mul (u : FinStrictUpper n) (z : ℂ)
