@@ -6,14 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.FiniteCWType
-public import TauCeti.LowDimTopology.Surface.HandlePolygon.Basic
-import TauCeti.LowDimTopology.Surface.HandlePolygon.CW
+public import TauCeti.LowDimTopology.Surface.HandlePolygon.CW
 
 /-!
 # Euler characteristic of the canonical handle polygon
 
-The CW structure gives the quotient finite CW type. Its topological Euler characteristic is
-`2 - 2 * g` for positive genus.
+At positive genus the finite CW structure gives topological Euler characteristic `2 - 2 * g`.
 
 ## Main result
 
@@ -36,13 +34,8 @@ open Set
 
 namespace TauCeti.HandlePolygon
 
-instance (g : ℕ) [NeZero g] : FiniteCWType (HandlePolygon g) := by
-  have hg := Nat.pos_of_ne_zero (NeZero.ne g)
-  let := cwComplex g hg
-  let := finite_cwComplex g hg
-  exact (Homeomorph.Set.univ (HandlePolygon g)).symm.finiteCWType
-
 /-- The Euler characteristic of the positive-genus handle polygon is `2 - 2 * g`. -/
+@[simp]
 theorem eulerChar_eq (g : ℕ) [NeZero g] :
     TauCeti.eulerChar (HandlePolygon g) = 2 - 2 * (g : ℤ) := by
   have hg := Nat.pos_of_ne_zero (NeZero.ne g)

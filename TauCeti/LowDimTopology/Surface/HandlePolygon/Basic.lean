@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Topology.UnitInterval
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
-import Mathlib.Order.Interval.Set.Union
+import TauCeti.Algebra.Order.Floor.Ring
+import TauCeti.Order.Interval.Set.Injective
+import TauCeti.Order.Monotone.Basic
 import TauCeti.Topology.Constructions.Basic
 import TauCeti.Topology.Separation.Quotient
 
@@ -23,6 +25,7 @@ consists of the diagonal, the reversed side pairs, and all pairs of vertices.
 ## Main definitions and results
 
 * `TauCeti.HandlePolygon` is the quotient of the closed disk by these side identifications.
+* `TauCeti.HandlePolygon.mk_def` identifies the disk projection with `Quotient.mk`.
 * `TauCeti.HandlePolygon.isQuotientMap_mk` gives the quotient map from the closed disk.
 * `TauCeti.HandlePolygon.mk_eq_mk_iff_gluingSetoid` characterizes equality by the gluing setoid,
   and `TauCeti.HandlePolygon.mk_eq_mk_iff` describes its classes explicitly.
@@ -119,40 +122,32 @@ private theorem clockPoint_injOn {g : ℕ} : InjOn (clockPoint g) (Ico 0 (period
   apply AddCircle.injective_toCircle hp.ne'
   exact Subtype.ext (congrArg (fun z : Disk ↦ (z : ℂ)) hxy)
 
-private theorem eq_of_clockPoint_eq_of_mem_Ioo {g : ℕ} {x y : ℝ}
-    (hx : x ∈ Ioo 0 (period g)) (hy : y ∈ Icc 0 (period g))
-    (h : clockPoint g x = clockPoint g y) : x = y := by
-  rcases hy.2.lt_or_eq with hy' | rfl
-  · exact clockPoint_injOn (Ioo_subset_Ico_self hx) ⟨hy.1, hy'⟩ h
-  · rw [clockPoint_period] at h
-    exact (hx.1.ne' (clockPoint_injOn (Ioo_subset_Ico_self hx)
-      ⟨le_rfl, hx.1.trans hx.2⟩ h)).elim
-
 /-- A point strictly between the endpoints of a side has unique side coordinates. -/
-theorem sidePoint_coordinates_eq_of_eq_of_mem_Ioo {g : ℕ} {d e : Side g} {t u : unitInterval}
+theorem sidePoint_coordinates_eq_of_mem_Ioo_of_eq {g : ℕ} {d e : Side g} {t u : unitInterval}
     (ht : t ∈ Ioo 0 1) (h : sidePoint d t = sidePoint e u) : d = e ∧ t = u := by
   have hd : ((finProdFinEquiv d).val : ℝ) + 1 ≤ period g := by
     exact_mod_cast (finProdFinEquiv d).isLt
   have he : ((finProdFinEquiv e).val : ℝ) + 1 ≤ period g := by
     exact_mod_cast (finProdFinEquiv e).isLt
-  have htime := eq_of_clockPoint_eq_of_mem_Ioo
-    (show (finProdFinEquiv d).val + t.val ∈ Ioo 0 (period g) from
-      ⟨add_pos_of_nonneg_of_pos (Nat.cast_nonneg _) (unitInterval.coe_pos.mpr ht.1),
-        (add_lt_add_of_le_of_lt (le_refl _) (unitInterval.coe_lt_one.mpr ht.2)).trans_le hd⟩)
-    (show (finProdFinEquiv e).val + u.val ∈ Icc 0 (period g) from
-      ⟨add_nonneg (Nat.cast_nonneg _) u.property.1,
-        (add_le_add (le_refl _) u.property.2).trans he⟩)
-    h
+  have hx : (finProdFinEquiv d).val + t.val ∈ Ioo 0 (period g) :=
+    ⟨add_pos_of_nonneg_of_pos (Nat.cast_nonneg _) (unitInterval.coe_pos.mpr ht.1),
+      (add_lt_add_of_le_of_lt le_rfl (unitInterval.coe_lt_one.mpr ht.2)).trans_le hd⟩
+  have hy : (finProdFinEquiv e).val + u.val ∈ Icc 0 (period g) :=
+    ⟨add_nonneg (Nat.cast_nonneg _) u.property.1,
+      (add_le_add le_rfl u.property.2).trans he⟩
+  have htime := (clockPoint_injOn.eq_of_mem_Ioo_of_mem_Icc
+    (clockPoint_period g).symm hx hy h.symm).symm
   have hindex : finProdFinEquiv d = finProdFinEquiv e := by
-    apply Fin.ext
-    rcases lt_trichotomy (finProdFinEquiv d).val (finProdFinEquiv e).val with hlt | heq | hgt
-    · have hstep : ((finProdFinEquiv d).val : ℝ) + 1 ≤ (finProdFinEquiv e).val := by
-        exact_mod_cast hlt
-      linarith only [hstep, htime, unitInterval.coe_lt_one.mpr ht.2, u.property.1]
-    · exact heq
-    · have hstep : ((finProdFinEquiv e).val : ℝ) + 1 ≤ (finProdFinEquiv d).val := by
-        exact_mod_cast hgt
-      linarith only [hstep, htime, unitInterval.coe_pos.mpr ht.1, u.property.2]
+    have hi : ((finProdFinEquiv e).val : ℤ) = (finProdFinEquiv d).val := by
+      refine ((Int.cast_mono (R := ℝ)).mem_Icc_iff_eq_of_mem_Ioo
+        (x := (finProdFinEquiv d).val + t.val) ?_).mp ?_
+      · push_cast
+        exact ⟨lt_add_of_pos_right _ (unitInterval.coe_pos.mpr ht.1),
+          add_lt_add_of_le_of_lt le_rfl (unitInterval.coe_lt_one.mpr ht.2)⟩
+      · rw [htime]
+        push_cast
+        exact ⟨le_add_of_nonneg_right u.property.1, add_le_add le_rfl u.property.2⟩
+    exact Fin.ext (by exact_mod_cast hi.symm)
   refine ⟨finProdFinEquiv.injective hindex, Subtype.ext ?_⟩
   rw [hindex] at htime
   exact add_left_cancel htime
@@ -183,8 +178,8 @@ theorem sidePoint_mem_vertices_iff {g : ℕ} (d : Side g) (t : unitInterval) :
     have ht : t ∈ Ioo 0 1 :=
       ⟨unitInterval.pos_iff_ne_zero.mpr hn.1, unitInterval.lt_one_iff_ne_one.mpr hn.2⟩
     rcases hz with ⟨e, he⟩ | ⟨e, he⟩
-    · exact hn.1 (sidePoint_coordinates_eq_of_eq_of_mem_Ioo ht he.symm).2
-    · exact hn.2 (sidePoint_coordinates_eq_of_eq_of_mem_Ioo ht he.symm).2
+    · exact hn.1 (sidePoint_coordinates_eq_of_mem_Ioo_of_eq ht he.symm).2
+    · exact hn.2 (sidePoint_coordinates_eq_of_mem_Ioo_of_eq ht he.symm).2
   · rintro (rfl | rfl)
     · exact Or.inl (mem_range_self d)
     · exact Or.inr (mem_range_self d)
@@ -195,29 +190,15 @@ theorem exists_sidePoint_eq_of_norm_eq_one {g : ℕ} (hg : 0 < g) {z : Disk}
   let : Fact (0 < period g) := ⟨period_pos hg⟩
   let w : Circle := ⟨z, mem_sphere_zero_iff_norm.mpr hz⟩
   let e := AddCircle.homeomorphCircle (period_pos hg).ne'
-  have hw : e.symm w ∈ ((↑) : ℝ → AddCircle (period g)) '' Ico 0 (0 + period g) := by
-    rw [AddCircle.coe_image_Ico_eq]
-    exact mem_univ _
-  obtain ⟨s, hs, hsw⟩ := hw
+  obtain ⟨s, hs, hsw⟩ := AddCircle.eq_coe_Ico (e.symm w)
   have hsz : clockPoint g s = z := by
     apply Subtype.ext
     exact congrArg (fun c : Circle ↦ (c : ℂ))
       ((AddCircle.homeomorphCircle_apply (period_pos hg).ne' s).symm.trans
         ((congrArg e hsw).trans (e.apply_symm_apply w)))
-  have hcover := Ico_subset_biUnion_Ico (g * 4) (fun i ↦ (i : ℝ))
-    (by simpa only [Nat.cast_zero, zero_add] using hs)
-  obtain ⟨i, hsi⟩ := mem_iUnion.mp hcover
-  obtain ⟨hi, his⟩ := mem_iUnion.mp hsi
-  let k : Fin (g * 4) := ⟨i, Finset.mem_range.mp hi⟩
-  let t : unitInterval := ⟨s - i,
-    ⟨sub_nonneg.mpr his.1, by linarith only [his.2, Nat.cast_succ (R := ℝ) i]⟩⟩
-  refine ⟨finProdFinEquiv.symm k, t, ?_⟩
-  rw [sidePoint, finProdFinEquiv.apply_symm_apply]
-  have ht : (k.val : ℝ) + t.val = s := by
-    change (i : ℝ) + (s - i) = s
-    ring
-  rw [ht]
-  exact hsz
+  obtain ⟨i, u, hu, hsu⟩ := TauCeti.exists_eq_natCast_add_of_mem_Ico (n := g * 4) hs
+  refine ⟨finProdFinEquiv.symm i, ⟨u, Ico_subset_Icc_self hu⟩, ?_⟩
+  simpa only [sidePoint, Equiv.apply_symm_apply, Subtype.coe_mk, hsu] using hsz
 
 /-- One gluing identifies a side point with the reversed parameter on its paired side. -/
 def sideIdent (g : ℕ) (x y : Disk) : Prop :=
@@ -251,6 +232,9 @@ namespace HandlePolygon
 
 /-- The projection from the closed disk to the handle polygon quotient. -/
 def mk (g : ℕ) : Disk → HandlePolygon g := Quotient.mk _
+
+/-- The disk projection is the quotient constructor for the gluing setoid. -/
+theorem mk_def (g : ℕ) (x : Disk) : mk g x = Quotient.mk (gluingSetoid g) x := (rfl)
 
 /-- The topology on the handle polygon is the quotient topology induced by `mk`. -/
 theorem isQuotientMap_mk (g : ℕ) : IsQuotientMap (mk g) :=
@@ -352,7 +336,7 @@ private theorem sideIdent_cancel {g : ℕ} {x y z : Disk}
   have ht : t ∈ Ioo 0 1 := by
     simpa only [mem_Ioo, sidePoint_mem_vertices_iff, not_or, unitInterval.pos_iff_ne_zero,
       unitInterval.lt_one_iff_ne_one] using hy
-  obtain ⟨rfl, rfl⟩ := sidePoint_coordinates_eq_of_eq_of_mem_Ioo ht he
+  obtain ⟨rfl, rfl⟩ := sidePoint_coordinates_eq_of_mem_Ioo_of_eq ht he
   rfl
 
 private def closedRelation (g : ℕ) (x y : Disk) : Prop :=
@@ -387,8 +371,7 @@ theorem mk_eq_mk_iff {g : ℕ} {x y : Disk} :
       x = y ∨ sideIdent g x y ∨ (x ∈ vertices g ∧ y ∈ vertices g) := by
   constructor
   · intro h
-    change closedRelation g x y
-    exact (closedRelation_equivalence g).eqvGen_iff.mp
+    simpa only [closedRelation] using (closedRelation_equivalence g).eqvGen_iff.mp
       (Relation.EqvGen.mono (p := closedRelation g) (fun _ _ hxy ↦ Or.inr (Or.inl hxy))
         x y (mk_eq_mk_iff_gluingSetoid.mp h))
   · rintro (rfl | ⟨d, t, rfl, rfl⟩ | ⟨hx, hy⟩)
@@ -441,7 +424,7 @@ theorem isClosedMap_mk (g : ℕ) : IsClosedMap (mk g) :=
   (gluingSetoid g).isClosedMap_quotient_mk_of_isClosed (isClosed_gluing g)
 
 /-- An interior disk point is the only point in its quotient fibre. -/
-theorem eq_of_mk_eq_of_norm_lt_one {g : ℕ} {x y : Disk} (hx : ‖(x : ℂ)‖ < 1)
+theorem eq_of_norm_lt_one_of_mk_eq {g : ℕ} {x y : Disk} (hx : ‖(x : ℂ)‖ < 1)
     (hxy : mk g x = mk g y) : x = y := by
   rcases mk_eq_mk_iff.mp hxy with h | ⟨d, t, rfl, _⟩ | ⟨h, _⟩
   · exact h
@@ -453,7 +436,7 @@ theorem isOpenEmbedding_mk_interior (g : ℕ) :
     IsOpenEmbedding ({z : Disk | ‖(z : ℂ)‖ < 1}.domRestrict (mk g)) :=
   (gluingSetoid g).isOpenEmbedding_domRestrict_quotient_mk_of_isOpen
     (isOpen_lt (continuous_norm.comp continuous_subtypeVal) continuous_const)
-    (fun _ _ hx hxy ↦ eq_of_mk_eq_of_norm_lt_one hx (mk_eq_mk_iff_gluingSetoid.mpr hxy))
+    (fun _ _ hx hxy ↦ eq_of_norm_lt_one_of_mk_eq hx (mk_eq_mk_iff_gluingSetoid.mpr hxy))
 
 /-- The fibre of an interior side point consists of it and its reversed mate. -/
 theorem mk_eq_mk_sidePoint_iff {g : ℕ} {d : Side g} {t : unitInterval}
@@ -465,7 +448,7 @@ theorem mk_eq_mk_sidePoint_iff {g : ℕ} {d : Side g} {t : unitInterval}
     rcases mk_eq_mk_iff.mp h with h | h | h
     · exact Or.inl h
     · obtain ⟨e, u, he, rfl⟩ := sideIdent_iff.mp h.symm
-      obtain ⟨rfl, rfl⟩ := sidePoint_coordinates_eq_of_eq_of_mem_Ioo ht he
+      obtain ⟨rfl, rfl⟩ := sidePoint_coordinates_eq_of_mem_Ioo_of_eq ht he
       exact Or.inr rfl
     · exact ((sidePoint_mem_vertices_iff d t).mp h.2).elim ht.1.ne' ht.2.ne |>.elim
   · rintro (rfl | rfl)

@@ -5,25 +5,32 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.CWComplex.Classical.Finite
 public import TauCeti.LowDimTopology.Surface.HandlePolygon.Basic
+public import TauCeti.Topology.CWComplex.Classical.FiniteCWType
 import TauCeti.Analysis.Complex.Coordinates
 import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
 import TauCeti.Analysis.Normed.Module.Ball.Retraction
+import TauCeti.Data.Fin.Basic
+import TauCeti.Topology.CWComplex.Classical.ClosedBall
 import TauCeti.Topology.MetricSpace.Pseudo.Pi
 import TauCeti.Topology.Separation.InvFunOn
 
 /-!
 # CW structure of the canonical handle polygon
 
-The vertices coalesce into one cell. The first two sides in each block parameterize the
-open edges, and the disk interior parameterizes the open face. The face's characteristic
-map takes the unit square onto the quotient, with its boundary in the closed edges.
+At positive genus the vertices coalesce into one cell. The first two sides in each block
+parameterize the open edges, and the disk interior parameterizes the open face. The face's
+characteristic map takes the closed sup-norm unit ball `[-1,1]²` onto the quotient and sends the
+sup-norm unit sphere into the closed edges. At genus zero the quotient is homeomorphic to the
+closed disk. The quotient has finite CW type for every genus.
 
 ## Main results
 
 * `TauCeti.HandlePolygon.cwComplex` gives the CW structure on the positive-genus quotient.
 * `TauCeti.HandlePolygon.finite_cwComplex` shows that this structure is finite.
+* `TauCeti.HandlePolygon.cellOneEquiv` indexes the edges by `Fin g × Fin 2`.
+* `TauCeti.HandlePolygon.openCell_zero`, `TauCeti.HandlePolygon.openCell_one`, and
+  `TauCeti.HandlePolygon.openCell_two` identify the vertex, open edges and open face.
 * `TauCeti.HandlePolygon.card_cell_zero` counts one vertex.
 * `TauCeti.HandlePolygon.card_cell_one` counts two edges per handle.
 * `TauCeti.HandlePolygon.card_cell_two` counts one face.
@@ -54,17 +61,17 @@ private def edgeSide {g : ℕ} (d : Edge g) : Side g := (d.1, Fin.castAdd 2 d.2)
 private theorem edgeSide_injective (g : ℕ) : Function.Injective (edgeSide (g := g)) :=
   Function.injective_id.prodMap (Fin.castAdd_injective 2 2)
 
-private theorem mate_edgeSide_val {g : ℕ} (d : Edge g) :
-    (mate (edgeSide d)).2.val = d.2.val + 2 := by
-  rw [mate_def, edgeSide, Fin.val_add, Fin.val_castAdd, Fin.val_two]
+private theorem mate_edgeSide {g : ℕ} (d : Edge g) :
+    mate (edgeSide d) = (d.1, Fin.natAdd 2 d.2) := by
+  rw [mate_def, edgeSide]
+  refine Prod.ext rfl (Fin.ext ?_)
+  rw [Fin.val_add, Fin.val_castAdd, Fin.val_two, Fin.val_natAdd, Nat.add_comm 2]
   exact Nat.mod_eq_of_lt (Nat.add_lt_add_right d.2.isLt 2)
 
 private theorem edgeSide_ne_mate {g : ℕ} (d e : Edge g) : edgeSide d ≠ mate (edgeSide e) := by
   intro h
-  have hv := congrArg (fun s : Side g ↦ s.2.val) h
-  rw [mate_edgeSide_val] at hv
-  simp only [edgeSide, Fin.val_castAdd] at hv
-  exact (not_lt_of_ge (hv.symm ▸ Nat.le_add_left 2 e.2.val)) d.2.isLt
+  rw [mate_edgeSide] at h
+  exact Fin.castAdd_ne_natAdd d.2 e.2 (congrArg Prod.snd h)
 
 private theorem exists_edgeSide_eq_or_mate {g : ℕ} (s : Side g) :
     ∃ d : Edge g, s = edgeSide d ∨ s = mate (edgeSide d) := by
@@ -72,10 +79,7 @@ private theorem exists_edgeSide_eq_or_mate {g : ℕ} (s : Side g) :
   refine Fin.addCases (m := 2) (n := 2)
     (motive := fun j ↦ ∃ d, (i, j) = edgeSide d ∨ (i, j) = mate (edgeSide d)) ?_ ?_ j
   · exact fun j ↦ ⟨(i, j), Or.inl rfl⟩
-  · intro j
-    refine ⟨(i, j), Or.inr (Prod.ext ?_ (Fin.ext ?_))⟩
-    · simp only [mate_def, edgeSide]
-    · rw [mate_edgeSide_val, Fin.val_natAdd, add_comm]
+  · exact fun j ↦ ⟨(i, j), Or.inr (mate_edgeSide (i, j)).symm⟩
 
 private def edgePath {g : ℕ} (d : Edge g) (t : unitInterval) : HandlePolygon g :=
   mk g (sidePoint (edgeSide d) t)
@@ -83,18 +87,18 @@ private def edgePath {g : ℕ} (d : Edge g) (t : unitInterval) : HandlePolygon g
 private theorem continuous_edgePath {g : ℕ} (d : Edge g) : Continuous (edgePath d) :=
   (continuous_mk g).comp (continuous_sidePoint _)
 
-private theorem edgePath_coordinates_eq_of_eq_of_mem_Ioo {g : ℕ} {d e : Edge g}
+private theorem edgePath_coordinates_eq_of_mem_Ioo_of_eq {g : ℕ} {d e : Edge g}
     {t u : unitInterval} (ht : t ∈ Ioo 0 1) (h : edgePath d t = edgePath e u) :
     d = e ∧ t = u := by
   rcases (mk_eq_mk_sidePoint_iff ht).mp h.symm with h | h
-  · obtain ⟨hde, htu⟩ := sidePoint_coordinates_eq_of_eq_of_mem_Ioo ht h.symm
+  · obtain ⟨hde, htu⟩ := sidePoint_coordinates_eq_of_mem_Ioo_of_eq ht h.symm
     exact ⟨edgeSide_injective g hde, htu⟩
   · have ht' : (t : ℝ) ∈ Ioo 0 1 :=
       ⟨unitInterval.coe_pos.mpr ht.1, unitInterval.coe_lt_one.mpr ht.2⟩
     have hs : (unitInterval.symm t : ℝ) ∈ Ioo 0 1 := by
       rw [unitInterval.coe_symm_eq]
       exact Set.Ioo.one_sub_mem ht'
-    have hm := (sidePoint_coordinates_eq_of_eq_of_mem_Ioo
+    have hm := (sidePoint_coordinates_eq_of_mem_Ioo_of_eq
       ⟨unitInterval.coe_pos.mp hs.1, unitInterval.coe_lt_one.mp hs.2⟩ h.symm).1
     exact (edgeSide_ne_mate e d hm.symm).elim
 
@@ -133,6 +137,16 @@ private theorem edgeParam_mem_Ioo {v : Fin 1 → ℝ} (hv : v ∈ ball 0 1) :
 private theorem edgeParam_edgeCoordinate (t : unitInterval) : edgeParam (edgeCoordinate t) = t := by
   rw [edgeParam_of_mem_closedBall (edgeCoordinate t).property, edgeCoordinate.symm_apply_apply]
 
+private theorem edgeParam_image_ball : edgeParam '' ball 0 1 = Ioo 0 1 := by
+  refine subset_antisymm (image_subset_iff.2 fun _ ↦ edgeParam_mem_Ioo) ?_
+  intro t ht
+  refine ⟨edgeCoordinate t, Pi.mem_ball_unique.mpr ?_, edgeParam_edgeCoordinate t⟩
+  have hcoord := edgeParam_val (edgeCoordinate t).property
+  rw [edgeParam_edgeCoordinate] at hcoord
+  rw [Real.ball_eq_Ioo, Pi.zero_apply, zero_sub, zero_add, mem_Ioo]
+  exact ⟨by linarith only [hcoord, unitInterval.coe_pos.mpr ht.1],
+    by linarith only [hcoord, unitInterval.coe_lt_one.mpr ht.2]⟩
+
 private def edgeMap {g : ℕ} (d : Edge g) : (Fin 1 → ℝ) → HandlePolygon g :=
   edgePath d ∘ edgeParam
 
@@ -145,7 +159,7 @@ private theorem continuous_edgeMap {g : ℕ} (d : Edge g) : Continuous (edgeMap 
 private theorem edgeMap_injOn_ball {g : ℕ} (d : Edge g) : InjOn (edgeMap d) (ball 0 1) := by
   intro v hv w hw h
   rw [edgeMap_apply, edgeMap_apply] at h
-  have ht := (edgePath_coordinates_eq_of_eq_of_mem_Ioo (edgeParam_mem_Ioo hv) h).2
+  have ht := (edgePath_coordinates_eq_of_mem_Ioo_of_eq (edgeParam_mem_Ioo hv) h).2
   rw [edgeParam_of_mem_closedBall (ball_subset_closedBall hv),
     edgeParam_of_mem_closedBall (ball_subset_closedBall hw)] at ht
   exact congrArg Subtype.val (edgeCoordinate.symm.injective ht)
@@ -207,6 +221,18 @@ private theorem norm_faceParam_eq_one_of_mem_sphere {v : Fin 2 → ℝ} (hv : v 
   rw [faceParam_val (sphere_subset_closedBall hv)]
   exact squareLinearEquiv.norm_unitBallHomeomorph_eq_one_iff.mpr (mem_sphere_zero_iff_norm.mp hv)
 
+private theorem faceParam_image_ball : faceParam '' ball 0 1 = {z : Disk | ‖(z : ℂ)‖ < 1} := by
+  ext z
+  constructor
+  · rintro ⟨v, hv, rfl⟩
+    exact norm_faceParam_lt_one hv
+  · intro hz
+    have hz' : (z : ℂ) ∈ squareLinearEquiv.unitBallHomeomorph '' ball 0 1 := by
+      rw [squareLinearEquiv.image_unitBallHomeomorph_ball]
+      exact mem_ball_zero_iff.mpr hz
+    obtain ⟨v, hv, heq⟩ := hz'
+    exact ⟨v, hv, Subtype.ext ((faceParam_val (ball_subset_closedBall hv)).trans heq)⟩
+
 private def faceMap (g : ℕ) : (Fin 2 → ℝ) → HandlePolygon g := mk g ∘ faceParam
 
 private theorem faceMap_apply (g : ℕ) (v : Fin 2 → ℝ) :
@@ -219,7 +245,7 @@ private theorem continuous_faceMap (g : ℕ) : Continuous (faceMap g) :=
 private theorem faceMap_injOn_ball (g : ℕ) : InjOn (faceMap g) (ball 0 1) := by
   intro v hv w hw h
   rw [faceMap_apply, faceMap_apply] at h
-  have hparam := eq_of_mk_eq_of_norm_lt_one (norm_faceParam_lt_one hv) h
+  have hparam := eq_of_norm_lt_one_of_mk_eq (norm_faceParam_lt_one hv) h
   apply squareLinearEquiv.unitBallHomeomorph.injective
   rw [← faceParam_val (ball_subset_closedBall hv),
     ← faceParam_val (ball_subset_closedBall hw), hparam]
@@ -234,7 +260,7 @@ private theorem faceMap_ne_mk_of_norm_eq_one (g : ℕ) {v : Fin 2 → ℝ} (hv :
   rw [faceMap_apply]
   intro h
   have hnorm := norm_faceParam_lt_one hv
-  rw [eq_of_mk_eq_of_norm_lt_one hnorm h, hz] at hnorm
+  rw [eq_of_norm_lt_one_of_mk_eq hnorm h, hz] at hnorm
   exact (lt_irrefl 1) hnorm
 
 private theorem continuousOn_faceCell_symm (g : ℕ) :
@@ -251,14 +277,12 @@ private theorem faceMap_image_closedBall (g : ℕ) : faceMap g '' closedBall 0 1
   apply eq_univ_of_forall
   intro q
   obtain ⟨z, rfl⟩ := mk_surjective g q
-  let v := squareLinearEquiv.unitBallHomeomorph.symm (z : ℂ)
-  have hv : v ∈ closedBall 0 1 := mem_closedBall_zero_iff.mpr
-    (squareLinearEquiv.norm_unitBallHomeomorph_symm_le_one_iff.mpr
-      (mem_closedBall_zero_iff.mp z.property))
+  have hz : (z : ℂ) ∈ closedBall 0 1 := z.property
+  rw [← squareLinearEquiv.image_unitBallHomeomorph_closedBall] at hz
+  obtain ⟨v, hv, heq⟩ := hz
   refine ⟨v, hv, ?_⟩
   rw [faceMap_apply]
-  exact congrArg (mk g) (Subtype.ext
-    ((faceParam_val hv).trans (squareLinearEquiv.unitBallHomeomorph.apply_symm_apply (z : ℂ))))
+  exact congrArg (mk g) (Subtype.ext ((faceParam_val hv).trans heq))
 
 private theorem faceMap_mem_closedEdge_of_mem_sphere {g : ℕ} (hg : 0 < g) {v : Fin 2 → ℝ}
     (hv : v ∈ sphere 0 1) : ∃ d : Edge g, faceMap g v ∈ edgeMap d '' closedBall 0 1 := by
@@ -309,7 +333,7 @@ private theorem disjoint_edge_edge {g : ℕ} {d e : Edge g} (hde : d ≠ e) :
   rw [coe_edgeCell, coe_edgeCell, disjoint_left]
   rintro _ ⟨v, hv, rfl⟩ ⟨w, _, h⟩
   rw [edgeMap_apply, edgeMap_apply] at h
-  exact hde (edgePath_coordinates_eq_of_eq_of_mem_Ioo (edgeParam_mem_Ioo hv) h.symm).1
+  exact hde (edgePath_coordinates_eq_of_mem_Ioo_of_eq (edgeParam_mem_Ioo hv) h.symm).1
 
 private abbrev Cell (g : ℕ) : ℕ → Type
   | 0 => PUnit
@@ -443,6 +467,46 @@ private theorem cwComplex_cell_eq (g : ℕ) (hg : 0 < g) (n : ℕ) :
   change @Topology.CWComplex.cell _ _ _ (cwComplex g hg) n = Cell g n
   simp only [CWComplex.mkFinite_cell, RelCWComplex.mkFinite_cell]
 
+private theorem cwComplex_map_eq (g : ℕ) (hg : 0 < g) (n : ℕ)
+    (i : letI := cwComplex g hg; RelCWComplex.cell (univ : Set (HandlePolygon g)) n) :
+    letI := cwComplex g hg
+    RelCWComplex.map (C := univ) n i = cellMap g n (Equiv.cast (cwComplex_cell_eq g hg n) i) :=
+  rfl
+
+/-- The `1`-cells are indexed by the handle and one of its first two sides. -/
+def cellOneEquiv (g : ℕ) (hg : 0 < g) :
+    letI := cwComplex g hg
+    RelCWComplex.cell (univ : Set (HandlePolygon g)) 1 ≃ Fin g × Fin 2 :=
+  Equiv.cast (cwComplex_cell_eq g hg 1)
+
+/-- The open `0`-cell is the singleton containing the common vertex. -/
+theorem openCell_zero (g : ℕ) (hg : 0 < g)
+    (i : letI := cwComplex g hg; RelCWComplex.cell (univ : Set (HandlePolygon g)) 0) :
+    letI := cwComplex g hg
+    RelCWComplex.openCell (C := univ) 0 i = {vertex g} := by
+  let := cwComplex g hg
+  rw [RelCWComplex.openCell_zero_eq_singleton, cwComplex_map_eq, cellMap_zero, coe_vertexCell]
+
+/-- The open `1`-cell is the image of the interior of its representative side. -/
+theorem openCell_one (g : ℕ) (hg : 0 < g)
+    (i : letI := cwComplex g hg; RelCWComplex.cell (univ : Set (HandlePolygon g)) 1) :
+    letI := cwComplex g hg
+    RelCWComplex.openCell (C := univ) 1 i = (mk g ∘
+      sidePoint ((cellOneEquiv g hg i).1, Fin.castAdd 2 (cellOneEquiv g hg i).2)) '' Ioo 0 1 := by
+  let := cwComplex g hg
+  rw [RelCWComplex.openCell, cwComplex_map_eq, cellMap_one, coe_edgeCell, edgeMap, image_comp,
+    edgeParam_image_ball]
+  rfl
+
+/-- The open `2`-cell is the image of the interior of the disk. -/
+theorem openCell_two (g : ℕ) (hg : 0 < g)
+    (i : letI := cwComplex g hg; RelCWComplex.cell (univ : Set (HandlePolygon g)) 2) :
+    letI := cwComplex g hg
+    RelCWComplex.openCell (C := univ) 2 i = mk g '' {z : Disk | ‖(z : ℂ)‖ < 1} := by
+  let := cwComplex g hg
+  rw [RelCWComplex.openCell, cwComplex_map_eq, cellMap_two, coe_faceCell, faceMap, image_comp,
+    faceParam_image_ball]
+
 /-- The positive-genus handle polygon has one vertex cell. -/
 theorem card_cell_zero (g : ℕ) (hg : 0 < g) :
     let _ := cwComplex g hg
@@ -453,7 +517,7 @@ theorem card_cell_zero (g : ℕ) (hg : 0 < g) :
 theorem card_cell_one (g : ℕ) (hg : 0 < g) :
     let _ := cwComplex g hg
     Nat.card (RelCWComplex.cell (univ : Set (HandlePolygon g)) 1) = 2 * g := by
-  simp [cwComplex_cell_eq g hg, Cell, mul_comm]
+  simp [Nat.card_congr (cellOneEquiv g hg), mul_comm]
 
 /-- The positive-genus handle polygon has one face cell. -/
 theorem card_cell_two (g : ℕ) (hg : 0 < g) :
@@ -466,5 +530,23 @@ theorem isEmpty_cell_of_three_le (g : ℕ) (hg : 0 < g) (n : ℕ) (hn : 3 ≤ n)
     let _ := cwComplex g hg
     IsEmpty (RelCWComplex.cell (univ : Set (HandlePolygon g)) n) := by
   simpa only [cwComplex_cell_eq g hg] using (cell_isEmpty (g := g) hn)
+
+private def diskHomeomorphZero : Disk ≃ₜ HandlePolygon 0 := by
+  have hinj : Function.Injective (mk 0) := by
+    intro x y h
+    apply eq_equivalence.eqvGen_iff.mp
+    refine Relation.EqvGen.mono (p := Eq) (fun _ _ hxy ↦ ?_) x y
+      (mk_eq_mk_iff_gluingSetoid.mp h)
+    obtain ⟨d, -, -, -⟩ := sideIdent_iff.mp hxy
+    exact d.1.elim0
+  exact (isHomeomorph_iff_isQuotientMap_injective.mpr
+    ⟨isQuotientMap_mk 0, hinj⟩).homeomorph (mk 0)
+
+instance (g : ℕ) : FiniteCWType (HandlePolygon g) := by
+  rcases Nat.eq_zero_or_pos g with rfl | hg
+  · exact diskHomeomorphZero.symm.finiteCWType
+  · let := cwComplex g hg
+    let := finite_cwComplex g hg
+    exact (Homeomorph.Set.univ (HandlePolygon g)).symm.finiteCWType
 
 end TauCeti.HandlePolygon
