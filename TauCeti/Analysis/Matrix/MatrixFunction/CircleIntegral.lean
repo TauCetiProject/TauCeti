@@ -9,9 +9,12 @@ public import Mathlib.MeasureTheory.Integral.CircleIntegral
 public import Mathlib.Analysis.Calculus.DiffContOnCl
 public import TauCeti.Analysis.Matrix.MatrixFunction
 public import TauCeti.LinearAlgebra.Matrix.JordanBlock.Resolvent
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.Complex.CauchyIntegral
+import Mathlib.Analysis.Normed.Algebra.GelfandFormula
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
+import TauCeti.Topology.MetricSpace.Pseudo.Defs
 import TauCeti.LinearAlgebra.Matrix.Block.Resolvent
 import TauCeti.LinearAlgebra.Matrix.JordanBlock.JordanForm
 import TauCeti.LinearAlgebra.Matrix.PrimaryFunction.Block
@@ -43,6 +46,9 @@ Toeplitz matrix of the jet of `f` at `μ`, which is `f(J_k(μ))`
   `TauCeti.of_circleIntegral_inv_smul_one_sub_eq_zero`: the circle integral of the resolvent
   `(z I - A)⁻¹` is `2πi I` when the spectrum of `A` lies in the disc, and `0` when it lies outside
   the closed disc.
+* `Matrix.matrixFunction_eq_smul_circleIntegral`: the Cauchy integral formula for `f(A)` as an
+  integral of matrices with the spectral norm, whose integrand is integrable by
+  `Matrix.circleIntegrable_smul_inv_smul_one_sub_of_spectrum_subset_ball`.
 
 ## References
 
@@ -157,9 +163,7 @@ theorem matrixFunction_eq_circleIntegral {n : Type*} [Fintype n] [DecidableEq n]
     rw [hidx]
     exact (hm k).trans_le (Finset.le_sup (Finset.mem_filter.2 ⟨Finset.mem_univ _, rfl⟩))
   -- The eigenvalues are not on the circle of integration.
-  have hμ' (k) : μ k ∉ sphere c |R| := by
-    rw [abs_of_pos (pos_of_mem_ball (hμ k))]
-    exact fun h ↦ (mem_ball.1 (hμ k)).ne (mem_sphere.1 h)
+  have hμ' (k) : μ k ∉ sphere c |R| := sphere_abs_disjoint_ball.notMem_of_mem_right (hμ k)
   have hsmul (w : ℂ) (B : ∀ k, Matrix (Fin (m k)) (Fin (m k)) ℂ) :
       w • (Z * reindex e e (blockDiagonal' B) * Z⁻¹) =
         Z * reindex e e (blockDiagonal' (w • B)) * Z⁻¹ := by
@@ -183,11 +187,8 @@ theorem matrixFunction_eq_circleIntegral {n : Type*} [Fintype n] [DecidableEq n]
     simp only [reindex_apply, submatrix_apply, blockDiagonal'_apply]
     by_cases h : (e.symm a).1 = (e.symm b).1
     · simp only [h, ↓reduceDIte]
-      have hs : sphere c |R| ⊆ closure (ball c R) := by
-        rw [abs_of_pos hR, closure_ball c hR.ne']
-        exact sphere_subset_closedBall
-      exact circleIntegrable_mul_inv_smul_one_sub_jordanBlock_apply (hf.continuousOn.mono hs)
-        (hμ' _) _ _
+      exact circleIntegrable_mul_inv_smul_one_sub_jordanBlock_apply
+        (hf.continuousOn_ball.mono (sphere_abs_subset_closedBall hR.le)) (hμ' _) _ _
     · simp only [h, ↓reduceDIte]
       exact circleIntegrable_const 0 c R
   rw [matrixFunction_def, primaryFunction_eq_conj_blockDiagonal A _ m μ e hZ hAJ, hint,
@@ -200,6 +201,8 @@ theorem matrixFunction_eq_circleIntegral {n : Type*} [Fintype n] [DecidableEq n]
 /-! ### The circle integral of the resolvent -/
 
 section Resolvent
+
+open scoped Matrix.Norms.L2Operator
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
@@ -240,6 +243,44 @@ theorem of_circleIntegral_inv_smul_one_sub_eq_zero (B : Matrix n n ℂ) {c : ℂ
   exact circleIntegral_eq_zero_of_differentiable_on_off_countable hR Set.countable_empty
     (fun z hz ↦ (h z hz).continuousAt.continuousWithinAt)
     fun z hz ↦ (h z (ball_subset_closedBall hz.1)).differentiableAt
+
+/-- The integrand `f(z) (z I - A)⁻¹` of the Cauchy integral for `f(A)` is integrable, as a function
+with values in matrices with the spectral norm, on a circle that avoids the spectrum of `A`, for
+`f` continuous on the circle. -/
+theorem _root_.Matrix.circleIntegrable_smul_inv_smul_one_sub (A : Matrix n n ℂ) {f : ℂ → ℂ}
+    {c : ℂ} {R : ℝ} (hf : ContinuousOn f (sphere c |R|))
+    (hA : ∀ z ∈ sphere c |R|, z ∉ spectrum ℂ A) :
+    CircleIntegrable (fun z ↦ f z • (z • (1 : Matrix n n ℂ) - A)⁻¹) c R :=
+  (hf.smul (continuousOn_inv_smul_one_sub hA)).circleIntegrable'
+
+/-- The integrand `f(z) (z I - A)⁻¹` of the Cauchy integral for `f(A)` is integrable, as a function
+with values in matrices with the spectral norm, on the boundary circle of a disc that contains the
+spectrum of `A`, for `f` holomorphic on the disc and continuous on its closure. -/
+theorem _root_.Matrix.circleIntegrable_smul_inv_smul_one_sub_of_spectrum_subset_ball
+    (A : Matrix n n ℂ) {f : ℂ → ℂ} {c : ℂ} {R : ℝ} (hf : DiffContOnCl ℂ f (ball c R))
+    (hA : spectrum ℂ A ⊆ ball c R) :
+    CircleIntegrable (fun z ↦ f z • (z • (1 : Matrix n n ℂ) - A)⁻¹) c R := by
+  rcases isEmpty_or_nonempty n with hn | hn
+  · exact (continuous_of_const fun _ _ ↦ Subsingleton.elim _ _).continuousOn.circleIntegrable'
+  obtain ⟨μ, hμ⟩ := Complex.nonempty_spectrum A
+  exact A.circleIntegrable_smul_inv_smul_one_sub
+    (hf.continuousOn_ball.mono (sphere_abs_subset_closedBall (pos_of_mem_ball (hA hμ)).le))
+    fun z hz h ↦ sphere_abs_disjoint_ball.notMem_of_mem_left hz (hA h)
+
+/-- **The Cauchy integral formula for matrix functions**, as an integral of matrices with the
+spectral norm. Let `f` be holomorphic on a disc and continuous on its closure, and let the
+spectrum of `A` lie in the disc. Then `f(A) = (2πi)⁻¹ ∮ f(z) (z I - A)⁻¹ dz` over the boundary
+circle. -/
+theorem _root_.Matrix.matrixFunction_eq_smul_circleIntegral (A : Matrix n n ℂ) {f : ℂ → ℂ}
+    {c : ℂ} {R : ℝ} (hf : DiffContOnCl ℂ f (ball c R)) (hA : spectrum ℂ A ⊆ ball c R) :
+    matrixFunction f A =
+      (2 * π * I)⁻¹ • ∮ z in C(c, R), f z • (z • (1 : Matrix n n ℂ) - A)⁻¹ := by
+  rw [matrixFunction_eq_circleIntegral A hf hA]
+  congr 1
+  ext i j
+  simpa using (LinearMap.toContinuousLinearMap
+    (entryLinearMap ℂ ℂ i j : Matrix n n ℂ →ₗ[ℂ] ℂ)).circleIntegral_comp_comm
+      (A.circleIntegrable_smul_inv_smul_one_sub_of_spectrum_subset_ball hf hA)
 
 end Resolvent
 
