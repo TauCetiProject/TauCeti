@@ -71,8 +71,9 @@ theorem kerSubalgebra_eq_of_adjoin_insert_eq_top {R A : Type*} [CommSemiring R]
     induction n generalizing P with
     | zero => rfl
     | succ n ih =>
-      rw [Function.iterate_succ_apply, Function.iterate_succ_apply, ← ih, ← hE, E.map_aeval, hE, hs,
-        smul_eq_mul, mul_one]
+      have hD : D (aeval s P) = aeval s (derivative P) := by
+        rw [← hE, E.map_aeval, hE, hs, smul_eq_mul, mul_one]
+      simp only [Function.iterate_succ_apply, hD, ih]
   -- Every element of `A` is a polynomial in `s` over `S`.
   obtain ⟨P, rfl⟩ : ∃ P : S[X], aeval s P = a := by
     have ha : a ∈ Algebra.adjoin R (insert s (S : Set A)) := h ▸ Algebra.mem_top

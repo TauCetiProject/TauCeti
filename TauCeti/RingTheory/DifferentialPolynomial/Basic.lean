@@ -111,7 +111,7 @@ theorem map_lift {C : Type*} [CommSemiring C] [Algebra k C] {E : Derivation k C 
 
 /-- Substituting the indeterminates themselves changes nothing. -/
 @[simp]
-theorem lift_X_zero : lift (deriv k ι) (fun j ↦ X (j, 0)) = AlgHom.id k _ :=
+theorem lift_X_left : lift (deriv k ι) (fun j ↦ X (j, 0)) = AlgHom.id k _ :=
   (eq_lift (by simp) (by simp)).symm
 
 end DifferentialPolynomial

@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.Defs
 import Mathlib.Algebra.TrivSqZeroExt.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.Algebra.Ring.Invertible
 import TauCeti.RingTheory.Derivation.Adjoin
 
 /-!
@@ -28,11 +29,11 @@ the differential polynomials themselves, on which translation then acts as `∇�
 
 So `Sᵢ` is the derivation with `Sᵢ yⱼ = A j i` and `Sᵢ ∂ = ∇ᵢ Sᵢ`. Its kernel consists of the
 differential polynomials that are invariant under the infinitesimal gauge transformations in the
-direction `i`. If `A i i = 2` and `k` has no additive torsion, then the kernel is again an algebra
-of differential polynomials: it is freely generated, as a differential algebra, by
-`q = (yᵢ / 2)² - (yᵢ / 2)'` and by `yⱼ - (A j i / 2) yᵢ` for `j ≠ i`. For the proof, `p = yᵢ / 2` is
-a slice of `Sᵢ`, that is, `Sᵢ p = 1`. Since `p' = p² - q`, the slice and these elements generate all
-differential polynomials.
+direction `i`. If `A i i = 2`, `2` is invertible in `k` and `k` has no additive torsion, then the
+kernel is again an algebra of differential polynomials: it is freely generated, as a differential
+algebra, by `q = (yᵢ / 2)² - (yᵢ / 2)'` and by `yⱼ - (A j i / 2) yᵢ` for `j ≠ i`. For the proof,
+`p = yᵢ / 2` is a slice of `Sᵢ`, that is, `Sᵢ p = 1`. Since `p' = p² - q`, the slice and these
+elements generate all differential polynomials.
 
 ## Main definitions
 
@@ -156,6 +157,14 @@ theorem screening_deriv (P : DifferentialPolynomial k ι) :
     ring
 
 variable {A i} in
+/-- The kernel of the screening derivation is stable under translation. -/
+theorem deriv_mem_kerSubalgebra_screening {P : DifferentialPolynomial k ι}
+    (hP : P ∈ (screening A i).kerSubalgebra) :
+    deriv k ι P ∈ (screening A i).kerSubalgebra := by
+  rw [Derivation.mem_kerSubalgebra] at hP ⊢
+  rw [screening_deriv, hP, map_zero]
+
+variable {A i} in
 /-- The screening derivation is the only derivation which commutes with translation and has the
 values `A j i` on the indeterminates. -/
 theorem eq_screening {S : Derivation k (DifferentialPolynomial k ι) (DifferentialPolynomial k ι)}
@@ -183,13 +192,64 @@ theorem lift_add_smul {B : Type*} [CommSemiring B] [Algebra k B] {D : Derivation
       rw [map_one, mul_one] at h
       rw [screening_X, map_smul, mul_smul_comm, ← h]
       simp only [← _root_.pow_apply_eq_iterate, ← Derivation.coeFn_coe, map_add, map_smul]
-    rw [map_mul, hP, lift_X, hp, map_mul, lift_X, Derivation.leibniz, map_add, smul_eq_mul,
-      smul_eq_mul, map_mul, map_mul, lift_X]
+    simp only [map_mul, map_add, lift_X, Derivation.leibniz, smul_eq_mul, hP, hp]
     calc
       _ = lift D y P * D^[p.2] (y p.1) + t * (lift D y P * lift D y (screening A i (X p)) +
             D^[p.2] (y p.1) * lift D y (screening A i P)) +
           t * t * (lift D y (screening A i P) * lift D y (screening A i (X p))) := by ring
-      _ = _ := by rw [ht2, zero_mul, add_zero]
+      _ = _ := by simp [ht2]
+
+variable (k) in
+/-- The derivation `P + Q ε ↦ ∂ P + (∇ᵢ Q) ε` of the square-zero extension of the differential
+polynomials by the exponential-charge module. The element `ε` is the universal infinitesimal
+solution of `D t = yᵢ t`. -/
+private def chargeExtDeriv : Derivation k
+    (TrivSqZeroExt (DifferentialPolynomial k ι) (DifferentialPolynomial k ι))
+    (TrivSqZeroExt (DifferentialPolynomial k ι) (DifferentialPolynomial k ι)) where
+  toLinearMap := (TrivSqZeroExt.inlAlgHom k _ _).toLinearMap ∘ₗ (deriv k ι).toLinearMap ∘ₗ
+      (TrivSqZeroExt.fstHom k _ _).toLinearMap +
+    (TrivSqZeroExt.inrHom _ _).restrictScalars k ∘ₗ chargeDeriv k i ∘ₗ
+      (TrivSqZeroExt.sndHom _ _).restrictScalars k
+  map_one_eq_zero' := by simp
+  leibniz' a b := by
+    ext : 1
+    · simp
+    · simp [chargeDeriv_apply]
+      ring
+
+@[simp]
+private theorem fst_chargeExtDeriv
+    (x : TrivSqZeroExt (DifferentialPolynomial k ι) (DifferentialPolynomial k ι)) :
+    (chargeExtDeriv k i x).fst = deriv k ι x.fst := by
+  simp [chargeExtDeriv, ← Derivation.coeFn_coe]
+
+@[simp]
+private theorem snd_chargeExtDeriv
+    (x : TrivSqZeroExt (DifferentialPolynomial k ι) (DifferentialPolynomial k ι)) :
+    (chargeExtDeriv k i x).snd = chargeDeriv k i x.snd := by
+  simp [chargeExtDeriv, ← Derivation.coeFn_coe]
+
+variable {A i} in
+/-- The kernel of the screening derivation consists of the differential polynomials which are
+invariant under the infinitesimal changes `yⱼ ↦ yⱼ + A j i • t`, where `D t = yᵢ t` and `t² = 0`. -/
+theorem screening_eq_zero_iff {P : DifferentialPolynomial k ι} :
+    screening A i P = 0 ↔ ∀ (B : Type (max u v)) [CommSemiring B] [Algebra k B]
+      (D : Derivation k B B) (y : ι → B) (t : B), D t = y i * t → t * t = 0 →
+        lift D (fun j ↦ y j + A j i • t) P = lift D y P := by
+  refine ⟨fun h B _ _ D y t ht ht2 ↦ by simp [lift_add_smul ht ht2, h], fun h ↦ ?_⟩
+  let φ := TrivSqZeroExt.inlAlgHom k (DifferentialPolynomial k ι) (DifferentialPolynomial k ι)
+  have hφ (Q) : φ Q = lift (chargeExtDeriv k i) (fun j ↦ φ (X (j, 0))) Q := by
+    simpa using map_lift (fun j ↦ X (j, 0)) φ (D := deriv k ι) (E := chargeExtDeriv k i)
+      (fun b ↦ by ext : 1 <;> simp [φ]) Q
+  have ht : chargeExtDeriv k i (.inr 1) = φ (X (i, 0)) * .inr 1 := by
+    ext : 1 <;> simp [φ, chargeDeriv_apply]
+  have ht2 : (.inr 1 * .inr 1 :
+      TrivSqZeroExt (DifferentialPolynomial k ι) (DifferentialPolynomial k ι)) = 0 :=
+    TrivSqZeroExt.inr_mul_inr _ _ _
+  -- The second component of the invariance of `P` under the change by `ε` is `Sᵢ P = 0`.
+  have h' := h _ (chargeExtDeriv k i) (fun j ↦ φ (X (j, 0))) (.inr 1) ht ht2
+  rw [lift_add_smul (A := A) (y := fun j ↦ φ (X (j, 0))) ht ht2, ← hφ, ← hφ] at h'
+  simpa [φ] using congrArg TrivSqZeroExt.snd h'
 
 end Screening
 
@@ -204,44 +264,6 @@ theorem lie_screening_deriv :
     rw [Derivation.commutator_apply, screening_deriv, chargeDeriv_apply, add_sub_cancel_left,
       _root_.smul_apply, smul_eq_mul]
 
-/-- The derivation `P + Q ε ↦ ∂ P + (∇ᵢ Q) ε` of the square-zero extension of the differential
-polynomials by the exponential-charge module. The element `ε` is the universal infinitesimal
-solution of `D t = yᵢ t`. -/
-private def chargeExtDeriv : Derivation k
-    (TrivSqZeroExt (DifferentialPolynomial k ι) (DifferentialPolynomial k ι))
-    (TrivSqZeroExt (DifferentialPolynomial k ι) (DifferentialPolynomial k ι)) :=
-  Derivation.mk'
-    ((TrivSqZeroExt.inlAlgHom k _ _).toLinearMap ∘ₗ (deriv k ι).toLinearMap ∘ₗ
-        (TrivSqZeroExt.fstHom k _ _).toLinearMap +
-      (TrivSqZeroExt.inrHom _ _).restrictScalars k ∘ₗ chargeDeriv k i ∘ₗ
-        (TrivSqZeroExt.sndHom _ _).restrictScalars k) fun a b ↦ by
-    ext : 1
-    · simp
-    · simp [chargeDeriv_apply]
-      ring
-
-variable {A i} in
-/-- The kernel of the screening derivation consists of the differential polynomials which are
-invariant under the infinitesimal changes `yⱼ ↦ yⱼ + A j i • t`, where `D t = yᵢ t` and `t² = 0`. -/
-theorem screening_eq_zero_iff {P : DifferentialPolynomial k ι} :
-    screening A i P = 0 ↔ ∀ (B : Type (max u v)) [CommRing B] [Algebra k B] (D : Derivation k B B)
-      (y : ι → B) (t : B), D t = y i * t → t * t = 0 →
-        lift D (fun j ↦ y j + A j i • t) P = lift D y P := by
-  refine ⟨fun h B _ _ D y t ht ht2 ↦ by rw [lift_add_smul ht ht2, h, map_zero, mul_zero, add_zero],
-    fun h ↦ ?_⟩
-  let φ := TrivSqZeroExt.inlAlgHom k (DifferentialPolynomial k ι) (DifferentialPolynomial k ι)
-  have hφ (Q) : φ Q = lift (chargeExtDeriv i) (fun j ↦ φ (X (j, 0))) Q := by
-    conv_lhs => rw [← AlgHom.id_apply (R := k) Q, ← lift_X_zero]
-    exact map_lift _ φ (fun b ↦ by ext : 1 <;> simp [φ, chargeExtDeriv]) Q
-  have ht : chargeExtDeriv (k := k) i (.inr 1) = φ (X (i, 0)) * .inr 1 := by
-    ext : 1 <;> simp [φ, chargeExtDeriv, chargeDeriv_apply]
-  have ht2 : (.inr 1 * .inr 1 :
-      TrivSqZeroExt (DifferentialPolynomial k ι) (DifferentialPolynomial k ι)) = 0 :=
-    TrivSqZeroExt.inr_mul_inr _ _ _
-  have h' := h _ (chargeExtDeriv i) (fun j ↦ φ (X (j, 0))) (.inr 1) ht ht2
-  rw [lift_add_smul (A := A) (y := fun j ↦ φ (X (j, 0))) ht ht2, add_eq_left, ← hφ] at h'
-  simpa [φ] using congrArg TrivSqZeroExt.snd h'
-
 end Ring
 
 /-! ### The kernel of the screening derivation -/
@@ -250,18 +272,7 @@ section Kernel
 
 variable {k : Type u} [CommRing k] (A : Matrix ι ι k) (i : ι)
 
-variable {A i} in
-/-- The kernel of the screening derivation is stable under translation. -/
-theorem deriv_mem_kerSubalgebra_screening {P : DifferentialPolynomial k ι}
-    (hP : P ∈ (screening A i).kerSubalgebra) :
-    deriv k ι P ∈ (screening A i).kerSubalgebra := by
-  rw [Derivation.mem_kerSubalgebra] at hP ⊢
-  rw [screening_deriv, hP, map_zero]
-
 variable [Invertible (2 : k)]
-
-private theorem C_invOf_two_mul_two {σ : Type*} : (C ⅟2 : MvPolynomial σ k) * 2 = 1 := by
-  rw [← map_ofNat C 2, ← C_mul, invOf_mul_self, C_1]
 
 open Classical in
 /-- The generators of the kernel of the screening derivation `Sᵢ` as a differential algebra:
@@ -270,14 +281,39 @@ def screeningKerGen (j : ι) : DifferentialPolynomial k ι :=
   if j = i then (C ⅟2 * X (i, 0)) ^ 2 - C ⅟2 * X (i, 1)
   else X (j, 0) - C (⅟2 * A j i) * X (i, 0)
 
+@[simp]
 theorem screeningKerGen_self :
     screeningKerGen A i i = (C ⅟2 * X (i, 0)) ^ 2 - C ⅟2 * X (i, 1) :=
   ite_eq_left rfl
 
 variable {i} in
+@[simp]
 theorem screeningKerGen_of_ne {j : ι} (hj : j ≠ i) :
     screeningKerGen A i j = X (j, 0) - C (⅟2 * A j i) * X (i, 0) :=
   ite_eq_right hj
+
+section Lift
+
+variable {B : Type*} [CommRing B] [Algebra k B] (D : Derivation k B B) {y : ι → B} {i : ι} {u : B}
+
+/-- The value of the generator `(yᵢ / 2)² - (yᵢ / 2)'` at a family with `yᵢ = 2 u`. -/
+theorem lift_screeningKerGen_self (hy : y i = 2 * u) :
+    lift D y (screeningKerGen A i i) = u ^ 2 - D u := by
+  have h2 : 2 * algebraMap k B ⅟2 = 1 := two_mul_map_invOf_two _
+  simp only [screeningKerGen_self, map_sub, map_pow, map_mul, algHom_C, lift_X, hy,
+    Function.iterate_zero, id_eq, Function.iterate_one, Derivation.leibniz, Derivation.map_ofNat,
+    smul_eq_mul]
+  linear_combination (u ^ 2 * (2 * algebraMap k B ⅟2 + 1) - D u) * h2
+
+/-- The value of the generator `yⱼ - (A j i / 2) yᵢ`, `j ≠ i`, at a family with `yᵢ = 2 u`. -/
+theorem lift_screeningKerGen_of_ne (hy : y i = 2 * u) {j : ι} (hj : j ≠ i) :
+    lift D y (screeningKerGen A i j) = y j - A j i • u := by
+  have h2 : 2 * algebraMap k B ⅟2 = 1 := two_mul_map_invOf_two _
+  simp only [screeningKerGen_of_ne A hj, map_sub, map_mul, algHom_C, lift_X, hy,
+    Function.iterate_zero, id_eq, Algebra.smul_def]
+  linear_combination -(algebraMap k B (A j i) * u) * h2
+
+end Lift
 
 /-- The elements `screeningKerGen A i j` and their derivatives are algebraically independent. -/
 theorem lift_screeningKerGen_injective :
@@ -292,21 +328,15 @@ theorem lift_screeningKerGen_injective :
     induction n with
     | zero => rfl
     | succ n ih => rw [Function.iterate_succ_apply', ih]; exact mkDerivation_X _ _ _
-  have h2 : (C ⅟2 : E) * 2 = 1 := C_invOf_two_mul_two
   -- The substitution has a left inverse with values in this extension.
-  let Ψ : DifferentialPolynomial k ι →ₐ[k] E := lift δ fun j ↦
-    if j = i then 2 * X none else X (some (j, 0)) + C (A j i) * X none
+  let y : ι → E := fun j ↦ if j = i then 2 * X none else X (some (j, 0)) + A j i • X none
+  have hy : y i = 2 * X none := ite_eq_left rfl
+  let Ψ : DifferentialPolynomial k ι →ₐ[k] E := lift δ y
   have hΨ (j : ι) : Ψ (screeningKerGen A i j) = X (some (j, 0)) := by
-    have hCΨ (a : k) : Ψ (C a) = C a := Ψ.commutes a
     rcases eq_or_ne j i with rfl | hj
-    · have h0 : Ψ (X (j, 0)) = 2 * X none := by simp [Ψ]
-      have h1 : Ψ (X (j, 1)) = 2 * (X none ^ 2 - X (some (j, 0))) := by simp [Ψ, hδ]
-      rw [screeningKerGen_self, map_sub, map_pow, map_mul, map_mul, hCΨ, h0, h1]
-      linear_combination (X none ^ 2 * C ⅟2 * 2 + X (some (j, 0)) : E) * h2
-    · have h0 : Ψ (X (i, 0)) = 2 * X none := by simp [Ψ]
-      have h1 : Ψ (X (j, 0)) = X (some (j, 0)) + C (A j i) * X none := by simp [Ψ, hj]
-      rw [screeningKerGen_of_ne A hj, map_sub, map_mul, hCΨ, h0, h1, C_mul]
-      linear_combination -(C (A j i) * X none : E) * h2
+    · rw [lift_screeningKerGen_self A δ hy, hδ, sub_sub_cancel]
+    · rw [lift_screeningKerGen_of_ne A δ hy hj, sub_eq_iff_eq_add]
+      exact ite_eq_right hj
   have hrename : (rename some : _ →ₐ[k] E) = lift δ fun j ↦ X (some (j, 0)) :=
     MvPolynomial.algHom_ext fun p ↦ by rw [rename_X, lift_X, hδn]
   refine .of_comp (f := Ψ) ?_
@@ -319,8 +349,8 @@ theorem lift_screeningKerGen_injective :
 
 variable {A i}
 
-/-- The screening derivation `Sᵢ` kills the differential algebra generated by the elements
-`screeningKerGen A i j`. -/
+/-- If `A i i = 2`, then the screening derivation `Sᵢ` kills the differential algebra generated by
+the elements `screeningKerGen A i j`. -/
 theorem range_lift_screeningKerGen_le (hA : A i i = 2) :
     (lift (deriv k ι) (screeningKerGen A i)).range ≤ (screening A i).kerSubalgebra := by
   rw [range_lift, Algebra.adjoin_le_iff]
@@ -328,20 +358,18 @@ theorem range_lift_screeningKerGen_le (hA : A i i = 2) :
   have hstable : Set.MapsTo (deriv k ι) (screening A i).kerSubalgebra
       (screening A i).kerSubalgebra := fun _ ↦ deriv_mem_kerSubalgebra_screening
   refine hstable.iterate n ?_
-  have h2 : (C ⅟2 : DifferentialPolynomial k ι) * 2 = 1 := C_invOf_two_mul_two
-  have hC (a : k) : screening A i (C a) = 0 := derivation_C _ _
+  have h2 : 2 * (C ⅟2 : DifferentialPolynomial k ι) = 1 := two_mul_map_invOf_two C
   have hX : screening A i (X (i, 0)) = 2 := by rw [screening_X_zero, hA, map_ofNat]
   rw [SetLike.mem_coe, Derivation.mem_kerSubalgebra]
   rcases eq_or_ne j i with rfl | hj
   · have hX1 : screening A j (X (j, 1)) = X (j, 0) * 2 := by
       rw [← deriv_X (j, 0), screening_deriv, hX, chargeDeriv_apply]
       simp
-    rw [screeningKerGen_self, map_sub, sq, Derivation.leibniz, Derivation.leibniz,
-      Derivation.leibniz, hC, hX, hX1]
-    simp only [smul_eq_mul]
-    linear_combination (C ⅟2 * X (j, 0) * 2 : DifferentialPolynomial k ι) * h2
-  · rw [screeningKerGen_of_ne A hj, map_sub, Derivation.leibniz, hC, hX, screening_X_zero, C_mul]
-    simp only [smul_eq_mul]
+    simp only [screeningKerGen_self, map_sub, sq, Derivation.leibniz, derivation_C, hX, hX1,
+      smul_eq_mul]
+    linear_combination (2 * C ⅟2 * X (j, 0) : DifferentialPolynomial k ι) * h2
+  · simp only [screeningKerGen_of_ne A hj, map_sub, Derivation.leibniz, derivation_C, hX,
+      screening_X_zero, C_mul, smul_eq_mul]
     linear_combination (-C (A j i) : DifferentialPolynomial k ι) * h2
 
 /-- **The kernel of a screening derivation.** If `A i i = 2` and `k` has no additive torsion, then
@@ -350,7 +378,7 @@ the kernel of `Sᵢ` is the differential algebra generated by the elements `scre
 after rescaling `A`. -/
 theorem kerSubalgebra_screening [HasUniqueDiv k] (hA : A i i = 2) :
     (screening A i).kerSubalgebra = (lift (deriv k ι) (screeningKerGen A i)).range := by
-  have h2 : (C ⅟2 : DifferentialPolynomial k ι) * 2 = 1 := C_invOf_two_mul_two
+  have h2 : 2 * (C ⅟2 : DifferentialPolynomial k ι) = 1 := two_mul_map_invOf_two C
   set S := (lift (deriv k ι) (screeningKerGen A i)).range
   set s : DifferentialPolynomial k ι := C ⅟2 * X (i, 0)
   have hgen (j : ι) : screeningKerGen A i j ∈ S := ⟨X (j, 0), by simp⟩
@@ -359,16 +387,14 @@ theorem kerSubalgebra_screening [HasUniqueDiv k] (hA : A i i = 2) :
     Algebra.subset_adjoin (.inr hP)
   refine (screening A i).kerSubalgebra_eq_of_adjoin_insert_eq_top (s := s) ?_
     (range_lift_screeningKerGen_le hA) ?_
-  · rw [Derivation.leibniz, screening_X_zero, hA, map_ofNat, derivation_C, smul_zero, add_zero,
-      smul_eq_mul, h2]
+  · simp [s, hA, derivation_C, ← C_mul]
   -- The subalgebra generated by `s` and the range is stable under translation.
   have hstable : Set.MapsTo (deriv k ι) (Algebra.adjoin k (insert s (S : Set _)))
       (Algebra.adjoin k (insert s (S : Set _))) := by
     refine (Derivation.mapsTo_adjoin_iff _ _).2 ?_
     rintro _ (rfl | ⟨P, rfl⟩)
     · have : deriv k ι s = s ^ 2 - screeningKerGen A i i := by
-        rw [screeningKerGen_self, sub_sub_cancel, Derivation.leibniz, deriv_X, derivation_C,
-          smul_zero, add_zero, smul_eq_mul]
+        simp [s, derivation_C]
       rw [this]
       exact sub_mem (pow_mem hs 2) (hS (hgen i))
     · exact hS ⟨deriv k ι P, lift_deriv _ _ P⟩
@@ -388,8 +414,8 @@ theorem kerSubalgebra_screening [HasUniqueDiv k] (hA : A i i = 2) :
     rw [this]
     exact add_mem (hS (hgen j)) (Subalgebra.smul_mem _ hs _)
 
-/-- If `A i i = 2`, then the kernel of the screening derivation `Sᵢ` is isomorphic to the algebra of
-differential polynomials, by `yⱼ ↦ screeningKerGen A i j`. -/
+/-- If `A i i = 2` and `k` has no additive torsion, then the kernel of the screening derivation `Sᵢ`
+is isomorphic to the algebra of differential polynomials, by `yⱼ ↦ screeningKerGen A i j`. -/
 def kerScreeningEquiv [HasUniqueDiv k] (hA : A i i = 2) :
     DifferentialPolynomial k ι ≃ₐ[k] (screening A i).kerSubalgebra :=
   (AlgEquiv.ofInjective _ (lift_screeningKerGen_injective A i)).trans
@@ -399,8 +425,16 @@ def kerScreeningEquiv [HasUniqueDiv k] (hA : A i i = 2) :
 theorem coe_kerScreeningEquiv_apply [HasUniqueDiv k] (hA : A i i = 2)
     (P : DifferentialPolynomial k ι) :
     (kerScreeningEquiv hA P : DifferentialPolynomial k ι) =
-      lift (deriv k ι) (screeningKerGen A i) P :=
-  (rfl)
+      lift (deriv k ι) (screeningKerGen A i) P := by
+  simp [kerScreeningEquiv]
+
+/-- Substituting a family `y` in the element of the kernel which corresponds to `P` amounts to
+substituting the values of the generators at `y` in `P`. -/
+theorem lift_kerScreeningEquiv [HasUniqueDiv k] (hA : A i i = 2) {B : Type*} [CommSemiring B]
+    [Algebra k B] (D : Derivation k B B) (y : ι → B) (P : DifferentialPolynomial k ι) :
+    lift D y (kerScreeningEquiv hA P : DifferentialPolynomial k ι) =
+      lift D (fun j ↦ lift D y (screeningKerGen A i j)) P := by
+  rw [coe_kerScreeningEquiv_apply, map_lift _ _ (lift_deriv D y)]
 
 end Kernel
 
