@@ -43,8 +43,8 @@ The minors are compared through divisibility in `O_v`, where a minor dividing al
 because divisibility is total. The perturbation bound is the bound for `D` itself
 (`Matrix.IsRectDiag.card_lt_abv_rectDiag_le_rank_of_abv_sub_le`), transported along `U⁻¹ · V⁻¹`,
 and the count of the nonzero entries is `Matrix.IsRectDiag.rectDiag_ne_zero_iff_lt_rank`, which
-holds for every such factorization over an integral domain. The perturbation bound is stated for a
-real absolute value, the other results for values in any linearly ordered semifield.
+holds for every such factorization over an integral domain. The absolute value may take values in
+any linearly ordered semifield.
 
 ## Main results
 
@@ -59,7 +59,7 @@ real absolute value, the other results for values in any linearly ordered semifi
 
 ## References
 
-* N. Jacobson, *Basic Algebra I*, second edition, W. H. Freeman, 1985, §3.9, for invariant factors
+* N. Jacobson, *Basic Algebra I*, second edition, W. H. Freeman, 1985, §3.7, for invariant factors
   and the greatest common divisors of minors over a principal ideal domain.
 -/
 
@@ -226,12 +226,10 @@ theorem rectDiag_ne_zero_iff_lt_rank_of_isNonarchimedean (hD : D.IsRectDiag)
 /-- **Perturbation of the elementary divisors.** If `M = U * D * V` with `U`, `V` invertible over
 the valuation ring and `D` rectangular diagonal, and every entry of `M - Z` has absolute value at
 most `ε ≥ 0`, then at most `rank Z` diagonal entries of `D` have absolute value larger than `ε`. -/
-theorem card_lt_abv_rectDiag_le_rank {v : AbsoluteValue K ℝ} (hv : IsNonarchimedean v)
-    {U : GL (Fin m) (v.valuationSubring hv)} {V : GL (Fin n) (v.valuationSubring hv)}
-    (hD : D.IsRectDiag)
+theorem card_lt_abv_rectDiag_le_rank (hD : D.IsRectDiag)
     (h : M = (GeneralLinearGroup.map (v.valuationSubring hv).subtype U).val * D *
       (GeneralLinearGroup.map (v.valuationSubring hv).subtype V).val)
-    {Z : Matrix (Fin m) (Fin n) K} {ε : ℝ} (hε : 0 ≤ ε) (hZ : ∀ i j, v (M i j - Z i j) ≤ ε) :
+    {Z : Matrix (Fin m) (Fin n) K} {ε : S} (hε : 0 ≤ ε) (hZ : ∀ i j, v (M i j - Z i j) ≤ ε) :
     #{i | ε < v (D.rectDiag i)} ≤ Z.rank := by
   set φ := GeneralLinearGroup.map (n := Fin m) (v.valuationSubring hv).subtype
   set ψ := GeneralLinearGroup.map (n := Fin n) (v.valuationSubring hv).subtype

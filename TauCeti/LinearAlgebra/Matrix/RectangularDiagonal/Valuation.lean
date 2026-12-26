@@ -6,13 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Ring.IsNonarchimedean
-public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.LinearAlgebra.Matrix.RectangularDiagonal.Basic
+import TauCeti.Analysis.AbsoluteValue.ValuationSubring
 import TauCeti.LinearAlgebra.Matrix.Determinant.Valuation
 import TauCeti.LinearAlgebra.Matrix.Rank
-import TauCeti.RingTheory.Valuation.AbsoluteValue
 
 /-!
 # Rectangular diagonal matrices and valuations
@@ -21,14 +20,15 @@ Let `v` be a valuation on a field `K` and `D` a rectangular diagonal matrix over
 of `D - Z` has valuation at most `ε`, then `Z` has rank at least the number of diagonal entries of
 `D` of valuation larger than `ε`: the minor of `Z` on their rows and columns has a diagonal that
 dominates every row, so it is nonzero (`Matrix.det_ne_zero_of_valuation_row`). The same holds for a
-nonarchimedean real absolute value and `ε ≥ 0`, which is a valuation with values in `ℝ≥0`.
+nonarchimedean absolute value with values in a linearly ordered semifield and `ε ≥ 0`, through the
+valuation of its valuation ring, which orders the elements of `K` in the same way.
 
 ## Main results
 
 * `Matrix.IsRectDiag.card_lt_valuation_rectDiag_le_rank_of_valuation_sub_le`: the rank bound for a
   valuation.
 * `Matrix.IsRectDiag.card_lt_abv_rectDiag_le_rank_of_abv_sub_le`: the rank bound for a
-  nonarchimedean real absolute value.
+  nonarchimedean absolute value.
 -/
 
 public section
@@ -41,8 +41,7 @@ variable {K : Type*} [Field K] {m n : ℕ} {D : Matrix (Fin m) (Fin n) K}
 
 /-- **Rank of a perturbed rectangular diagonal matrix.** A matrix whose entries differ from those of
 a rectangular diagonal matrix `D` by elements of valuation at most `ε` has rank at least the number
-of diagonal entries of `D` of valuation larger than `ε`: on those rows and the matching columns its
-minor has a dominant diagonal. -/
+of diagonal entries of `D` of valuation larger than `ε`. -/
 theorem IsRectDiag.card_lt_valuation_rectDiag_le_rank_of_valuation_sub_le {Γ₀ : Type*}
     [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation K Γ₀} (hD : D.IsRectDiag)
     {Z : Matrix (Fin m) (Fin n) K} {ε : Γ₀} (hE : ∀ i j, v (D i j - Z i j) ≤ ε) :
@@ -73,14 +72,23 @@ theorem IsRectDiag.card_lt_valuation_rectDiag_le_rank_of_valuation_sub_le {Γ₀
     (fun a b hba ↦ (hoff a b hba.ne').le) fun a b hab ↦ hoff a b hab.ne⟩
 
 /-- **Rank of a perturbed rectangular diagonal matrix, for an absolute value.** For a nonarchimedean
-real absolute value, a matrix entrywise within `ε ≥ 0` of a rectangular diagonal matrix `D` has rank
+absolute value, a matrix entrywise within `ε ≥ 0` of a rectangular diagonal matrix `D` has rank
 at least the number of diagonal entries of `D` of absolute value larger than `ε`. -/
-theorem IsRectDiag.card_lt_abv_rectDiag_le_rank_of_abv_sub_le {v : AbsoluteValue K ℝ}
-    (hD : D.IsRectDiag) (hv : IsNonarchimedean v) {Z : Matrix (Fin m) (Fin n) K} {ε : ℝ}
+theorem IsRectDiag.card_lt_abv_rectDiag_le_rank_of_abv_sub_le {S : Type*} [Semifield S]
+    [LinearOrder S] [IsStrictOrderedRing S] {v : AbsoluteValue K S} (hD : D.IsRectDiag)
+    (hv : IsNonarchimedean v) {Z : Matrix (Fin m) (Fin n) K} {ε : S}
     (hε : 0 ≤ ε) (hE : ∀ i j, v (D i j - Z i j) ≤ ε) :
     #{i | ε < v (D.rectDiag i)} ≤ Z.rank := by
-  lift ε to NNReal using hε
-  simp only [← AbsoluteValue.coe_toValuation_apply hv, NNReal.coe_le_coe, NNReal.coe_lt_coe] at hE ⊢
-  exact hD.card_lt_valuation_rectDiag_le_rank_of_valuation_sub_le hE
+  -- the bound for the valuation `w` of the valuation ring, at the largest `w (D i j - Z i j)`
+  set w := (v.valuationSubring hv).valuation
+  let δ := univ.sup fun p : Fin m × Fin n ↦ w (D p.1 p.2 - Z p.1 p.2)
+  refine (card_le_card fun i hi ↦ ?_).trans
+    (hD.card_lt_valuation_rectDiag_le_rank_of_valuation_sub_le (v := w) (ε := δ) fun i j ↦
+      le_sup (f := fun p : Fin m × Fin n ↦ w (D p.1 p.2 - Z p.1 p.2)) (mem_univ (i, j)))
+  rw [mem_filter_univ] at hi ⊢
+  have hi0 : D.rectDiag i ≠ 0 := v.pos_iff.1 (hε.trans_lt hi)
+  refine (Finset.sup_lt_iff (bot_lt_iff_ne_bot.2 (w.ne_zero_iff.2 hi0))).2 fun p _ ↦ ?_
+  exact (lt_iff_lt_of_le_iff_le (v.valuation_valuationSubring_le_iff hv)).2
+    ((hE p.1 p.2).trans_lt hi)
 
 end Matrix
