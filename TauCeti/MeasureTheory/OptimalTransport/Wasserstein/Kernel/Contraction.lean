@@ -24,14 +24,16 @@ weakly to `π` from every state `x`.
 
 The convergence from every state gives uniqueness among *all* probability measures, also among those
 at infinite Wasserstein distance from `π`: if `ν` is invariant and `f` is bounded and continuous,
-then `∫ f ∂ν = ∫ (∫ f ∂κ ^ n x) ∂ν(x)` for every `n`, and the right-hand side tends to `∫ f ∂π`.
+then `∫ f ∂ν = ∫ (∫ f ∂κ ^ n x) ∂ν(x)` for every `n`, and the right-hand side tends to `∫ f ∂π`. As
+the distances increase with the exponent, existence and uniqueness also hold for `p = ∞`, and they
+need a finite moment of order `1` only.
 
 ## Main results
 
 * `ProbabilityTheory.Kernel.exists_invariant_of_wassersteinEDist_le`: an invariant law with finite
   `p`-moment, to which the chain converges weakly from every state.
 * `ProbabilityTheory.Kernel.existsUnique_invariant_of_wassersteinEDist_le`: there is exactly one
-  invariant probability measure.
+  invariant probability measure, for `1 ≤ p ≤ ∞` and a row with a finite first moment.
 * `ProbabilityTheory.Kernel.Invariant.hasFiniteMoment_of_wassersteinEDist_le`: every invariant
   probability measure has a finite `p`-moment.
 
@@ -86,14 +88,16 @@ theorem exists_invariant_of_wassersteinEDist_le (hp1 : 1 ≤ p) (hp : p ≠ ∞)
     have := ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 hlim f
     simpa only [Function.comp_apply, hiter] using this
 
-/-- **Existence and uniqueness of the invariant law.** Under the hypotheses of
-`ProbabilityTheory.Kernel.exists_invariant_of_wassersteinEDist_le`, the kernel `κ` has exactly one
-invariant probability measure, among all probability measures and with no moment condition. -/
-theorem existsUnique_invariant_of_wassersteinEDist_le (hp1 : 1 ≤ p) (hp : p ≠ ∞) (hc : c < 1)
+/-- **Existence and uniqueness of the invariant law.** Let the rows of `κ` satisfy
+`W_p (κ x, κ y) ≤ c * edist x y` with `c < 1` and `1 ≤ p ≤ ∞`, and let some row have a finite first
+moment. Then `κ` has exactly one invariant probability measure, among all probability measures and
+with no moment condition. -/
+theorem existsUnique_invariant_of_wassersteinEDist_le (hp1 : 1 ≤ p) (hc : c < 1)
     (hκ : ∀ x y, wassersteinEDist p (κ x) (κ y) ≤ c * edist x y)
-    (hκ₀ : ∃ x, HasFiniteMoment p (κ x)) :
+    (hκ₀ : ∃ x, HasFiniteMoment 1 (κ x)) :
     ∃! π : Measure X, IsProbabilityMeasure π ∧ κ.Invariant π := by
-  obtain ⟨π, hπ, -, hlim⟩ := exists_invariant_of_wassersteinEDist_le hp1 hp hc hκ hκ₀
+  obtain ⟨π, hπ, -, hlim⟩ := exists_invariant_of_wassersteinEDist_le le_rfl ENNReal.one_ne_top hc
+    (fun x y ↦ (wassersteinEDist_mono_exponent hp1 _ _).trans (hκ x y)) hκ₀
   refine ⟨π, ⟨inferInstance, hπ⟩, fun ν ⟨hν, hνκ⟩ ↦ ?_⟩
   refine ext_of_forall_integral_eq_of_IsFiniteMeasure fun f ↦ ?_
   have hstat (n : ℕ) : ∫ x, ∫ y, f y ∂(κ ^ n) x ∂ν = ∫ y, f y ∂ν :=
@@ -114,7 +118,9 @@ theorem Invariant.hasFiniteMoment_of_wassersteinEDist_le (hp1 : 1 ≤ p) (hp : p
     (hκ₀ : ∃ x, HasFiniteMoment p (κ x)) {π : Measure X} [IsProbabilityMeasure π]
     (hπ : κ.Invariant π) : HasFiniteMoment p π := by
   obtain ⟨π', hπ', hp', -⟩ := exists_invariant_of_wassersteinEDist_le hp1 hp hc hκ hκ₀
-  rwa [(existsUnique_invariant_of_wassersteinEDist_le hp1 hp hc hκ hκ₀).unique
+  have hκ₁ : ∃ x, HasFiniteMoment 1 (κ x) := hκ₀.imp fun x h ↦
+    hasFiniteMoment_def.2 ((hasFiniteMoment_def.1 h).imp fun _ h ↦ h.mono_exponent hp1)
+  rwa [(existsUnique_invariant_of_wassersteinEDist_le hp1 hc hκ hκ₁).unique
     ⟨inferInstance, hπ⟩ ⟨inferInstance, hπ'⟩]
 
 end ProbabilityTheory.Kernel
