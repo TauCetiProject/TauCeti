@@ -20,7 +20,8 @@ potential `P_·(τ_x < τ_B)` into estimates of the mean time `E_x τ_B`. The po
 at the vertices from which the walk typically visits `x` before `B`, the valley of `x`, and close to
 `0` at those from which it typically enters `B` first. The renewal bound
 `TauCeti.ElectricalNetwork.hitBefore_le_capacity_div` measures both in capacities from a single
-vertex:
+vertex (`TauCeti.ElectricalNetwork.one_sub_le_hitBefore_of_capacity_le` and
+`TauCeti.ElectricalNetwork.hitBefore_le_of_capacity_le`):
 
 * if `cap({y}, B) ≤ δ * cap({y}, {x})`, then `P_y(τ_x < τ_B) ≥ 1 - δ`;
 * if `cap({y}, {x}) ≤ δ * cap({y}, B)`, then `P_y(τ_x < τ_B) ≤ δ`.
@@ -39,9 +40,6 @@ edge, with `U = {x}` and `B = {z}`, the product `cap({x}, B) * E_x τ_B` is `1 =
 
 ## Main results
 
-* `TauCeti.ElectricalNetwork.one_sub_le_hitBefore_singleton_of_capacity_le`: the lower estimate of
-  the equilibrium potential through capacities. The upper estimate is
-  `TauCeti.ElectricalNetwork.hitBefore_le_of_capacity_le`.
 * `TauCeti.ElectricalNetwork.le_capacity_mul_meanHittingTime`: the lower bound.
 * `TauCeti.ElectricalNetwork.capacity_mul_meanHittingTime_le`: the upper bound.
 
@@ -59,29 +57,6 @@ namespace TauCeti.ElectricalNetwork
 
 variable {V : Type*} [Fintype V] [MeasurableSpace V] [MeasurableSingletonClass V]
   {N : ElectricalNetwork V} {B U W : Finset V} {x y : V} {δ : ℝ}
-
-/-- If `y` can reach `B` and `cap({y}, B) ≤ δ * cap({y}, {x})`, the walk from `y ∉ B` enters `x`
-before `B` with probability at least `1 - δ`. -/
-theorem one_sub_le_hitBefore_singleton_of_capacity_le (hyB : y ∉ B)
-    (hy : ∃ b ∈ B, N.graph.Reachable y b)
-    (h : N.capacity {y} B ≤ δ * N.capacity {y} {x}) : 1 - δ ≤ N.hitBefore {x} B y := by
-  obtain ⟨b, hb, hyb⟩ := hy
-  have hcap := capacity_pos_of_reachable (disjoint_singleton_left.2 hyB) (mem_singleton_self y)
-    hb hyb
-  -- The capacity to `B` is positive, so the capacity to `x` does not vanish either.
-  have hcapx : 0 < N.capacity {y} {x} :=
-    (capacity_nonneg _ _).lt_of_ne' fun h0 => by simp [h0] at h; exact h.not_gt hcap
-  by_cases hxB : x ∈ B
-  · -- Then `cap({y}, {x}) ≤ cap({y}, B) ≤ δ * cap({y}, {x})`, so `1 ≤ δ`.
-    have hmono := (capacity_mono_right (N := N) (disjoint_singleton_left.2 hyB)
-      (singleton_subset_iff.2 hxB)).trans h
-    linarith [N.hitBefore_nonneg {x} B y, (le_mul_iff_one_le_left hcapx).1 hmono]
-  have hle : N.hitBefore B {x} y ≤ δ := by
-    refine le_of_mul_le_mul_right (le_trans ?_ h) hcapx
-    simpa using hitBefore_mul_capacity_le (N := N) B {x} y
-  have hadd := hitBefore_add_hitBefore (N := N) (A := {x}) (B := (B : Set V)) (x := y)
-    (Set.disjoint_singleton_left.2 (mem_coe.not.2 hxB)) ⟨b, Or.inr hb, hyb⟩
-  linarith
 
 /-- **Lower bound on the mean exit time** (after Bovier–Eckhoff–Gayrard–Klein, Theorem 3.5).
 Suppose every vertex can reach `B`, as on a connected network with `B` nonempty, and `x ∉ B`. Let
@@ -106,9 +81,9 @@ theorem le_capacity_mul_meanHittingTime (hB : ∀ v, ∃ b ∈ B, N.graph.Reacha
     rw [capacity_of_subset (singleton_subset_iff.2 hyB), sum_singleton] at h
     rw [hitBefore_eq_zero_of_mem (mem_coe.2 hyB)]
     linarith
-  · exact mul_le_mul_of_nonneg_left
-      (one_sub_le_hitBefore_singleton_of_capacity_le hyB (hB y) (hU y hy hyx))
-      (N.weight_nonneg y)
+  · rw [← coe_singleton]
+    exact mul_le_mul_of_nonneg_left
+      (one_sub_le_hitBefore_of_capacity_le hyB (hB y) (hU y hy hyx)) (N.weight_nonneg y)
 
 /-- **Upper bound on the mean exit time** (after Bovier–Eckhoff–Gayrard–Klein, Theorem 3.5).
 Suppose every vertex can reach `B`, as on a connected network with `B` nonempty. Let `W` be a set
