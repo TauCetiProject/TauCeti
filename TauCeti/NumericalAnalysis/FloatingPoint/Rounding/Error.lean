@@ -14,6 +14,7 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
+import TauCeti.Analysis.Matrix.BackwardError
 
 /-!
 # Accumulated rounding factors
@@ -494,25 +495,28 @@ with `|θᵢ| ≤ g`. -/
 theorem exists_eq_sum_one_add_mul_of_abs_sub_sum_le {ι : Type*} (s : Finset ι) {f : ι → ℝ}
     {a g : ℝ} (hg : 0 ≤ g) (h : |a - ∑ i ∈ s, f i| ≤ g * ∑ i ∈ s, |f i|) :
     ∃ θ : ι → ℝ, a = ∑ i ∈ s, (1 + θ i) * f i ∧ ∀ i, |θ i| ≤ g := by
-  set E := ∑ i ∈ s, |f i|
-  have hE : 0 ≤ E := Finset.sum_nonneg fun i _ ↦ abs_nonneg _
-  -- spread the relative error evenly, with the signs of the terms
-  refine ⟨fun i ↦ (a - ∑ i ∈ s, f i) / E * SignType.sign (f i), ?_, fun i ↦ ?_⟩
-  · have hsum : ∑ i ∈ s, (a - ∑ i ∈ s, f i) / E * SignType.sign (f i) * f i =
-        (a - ∑ i ∈ s, f i) / E * E := by
-      simp only [mul_assoc, sign_mul_self, ← Finset.mul_sum, E]
-    simp only [add_mul, one_mul, Finset.sum_add_distrib, hsum]
-    rcases hE.eq_or_lt with h0 | hpos
-    · rw [← h0, mul_zero, abs_nonpos_iff] at h
-      simp [← h0, sub_eq_zero.1 h]
-    · field_simp
-      ring
-  · rw [abs_mul]
-    have h₁ : |(a - ∑ i ∈ s, f i) / E| ≤ g := by
-      rw [abs_div, abs_of_nonneg hE]
-      exact div_le_of_le_mul₀ hE hg h
-    have h₂ : |((SignType.sign (f i) : SignType) : ℝ)| ≤ 1 := by
-      rcases lt_trichotomy (f i) 0 with h | h | h <;> simp [h]
-    simpa using mul_le_mul h₁ h₂ (abs_nonneg _) hg
+  classical
+  -- the system with the single equation `∑ xᵢ = a`, whose right-hand side is not perturbed
+  let A : Matrix Unit s ℝ := .of fun _ _ ↦ 1
+  have hr (i : Unit) : ((fun _ ↦ a) - A.mulVec (fun j ↦ f j) : Unit → ℝ) i = a - ∑ i ∈ s, f i := by
+    simp [A, Matrix.mulVec, dotProduct, Finset.sum_attach s f]
+  have hD (i : Unit) : ∑ j, A i j * ‖f j‖ + (0 : Unit → ℝ) i = ∑ i ∈ s, |f i| := by
+    simp [A, Finset.sum_attach s fun i ↦ |f i|]
+  obtain ⟨Δ, Δb, hΔ, hΔb, hsum⟩ := Matrix.exists_norm_le_div_mul_and_add_mulVec_eq_add
+    A (fun j ↦ f j) (fun _ ↦ a) A 0 (fun _ _ ↦ zero_le_one) (fun _ ↦ le_rfl) fun i h0 ↦ by
+      rw [hD] at h0
+      simpa [hr, h0] using h
+  simp only [hr, hD] at hΔ hΔb
+  refine ⟨fun i ↦ if hi : i ∈ s then Δ () ⟨i, hi⟩ else 0, ?_, fun i ↦ ?_⟩
+  · have hb : Δb () = 0 := by simpa using hΔb ()
+    have := congrFun hsum ()
+    rw [Pi.add_apply, hb, add_zero] at this
+    rw [← this, ← Finset.sum_coe_sort s]
+    simp [A, Matrix.mulVec, dotProduct]
+  · dsimp only
+    split_ifs with hi
+    · refine le_trans (by simpa [A] using hΔ () ⟨i, hi⟩)
+        (div_le_of_le_mul₀ (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _) hg h)
+    · simpa using hg
 
 end TauCeti
