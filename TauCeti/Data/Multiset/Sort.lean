@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Multiset.Defs
+public import Mathlib.Data.Multiset.Dedup
 public import Mathlib.Data.Multiset.Sort
 import Mathlib.Data.List.Pairwise
 
@@ -41,6 +42,9 @@ ordered monomials.
 
 In a linear order, the increasing sort of a multiset is weakly increasing
 (`Multiset.sortedLE_sort`).
+
+The sorted list of a multiset has as many distinct entries as the multiset
+(`Multiset.length_dedup_sort`).
 -/
 
 public section
@@ -91,6 +95,12 @@ of a multiset is the sum over the multiset. -/]
 theorem prod_map_sort {M : Type*} [CommMonoid M] (g : α → M) (s : Multiset α) :
     ((s.sort r).map g).prod = (s.map g).prod := by
   rw [← prod_coe, ← map_coe, sort_eq]
+
+/-- The sorted list of a multiset has as many distinct entries as the multiset. -/
+@[simp]
+theorem length_dedup_sort [DecidableEq α] (s : Multiset α) :
+    (s.sort r).dedup.length = card s.dedup := by
+  rw [← coe_card, ← coe_dedup, sort_eq]
 
 /-- Reversing the list obtained by sorting a multiset with respect to the swapped relation gives
 the sorted list for the original relation. -/

@@ -83,6 +83,15 @@ theorem eigenangles_C (a : ℂ) : (C a).eigenangles = 0 := by
   simp [eigenangles_def]
 
 @[simp]
+theorem eigenangles_one : (1 : ℂ[X]).eigenangles = 0 := by
+  simp [eigenangles_def]
+
+/-- The only eigenangle of `X`, whose root is `0`, is `0`. -/
+@[simp]
+theorem eigenangles_X : (X : ℂ[X]).eigenangles = {0} := by
+  simp [eigenangles_def]
+
+@[simp]
 theorem eigenangles_X_sub_C (z : ℂ) :
     (X - C z).eigenangles = {toIcoMod two_pi_pos 0 (arg z)} := by
   simp [eigenangles_def]

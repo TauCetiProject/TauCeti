@@ -61,12 +61,19 @@ noncomputable def cyclicGaps : List ℝ → List ℝ
 theorem cyclicGaps_nil : ([] : List ℝ).cyclicGaps = [] :=
   (rfl)
 
+/-- The cyclic gaps of a list with first entry `a` are the differences of its consecutive entries,
+closed up by `a + 2π`. -/
+@[simp]
+theorem cyclicGaps_cons (a : ℝ) (l : List ℝ) :
+    (a :: l).cyclicGaps = zipWith (· - ·) (l ++ [a + 2 * π]) (a :: l) :=
+  (rfl)
+
 /-- The cyclic gaps of a nonempty list are the differences of its consecutive entries, closed up
 by its first entry shifted by `2π`. -/
 theorem cyclicGaps_of_ne_nil {l : List ℝ} (hl : l ≠ []) :
     l.cyclicGaps = zipWith (· - ·) (l.tail ++ [l.head hl + 2 * π]) l := by
   obtain ⟨a, l, rfl⟩ := exists_cons_of_ne_nil hl
-  rfl
+  exact cyclicGaps_cons a l
 
 /-- The gap at index `i` is the difference from the `i`-th entry to the next one, or for the last
 index the wrap-around gap from the last entry to the first one shifted by `2π`. -/
@@ -77,9 +84,8 @@ theorem getElem_cyclicGaps {l : List ℝ} (hl : l ≠ []) {i : ℕ} (hi : i < l.
   rw [getElem_zipWith_sub_tail_append_singleton]
 
 /-- A single angle leaves one gap, the full circle. -/
-@[simp]
 theorem cyclicGaps_singleton (a : ℝ) : [a].cyclicGaps = [2 * π] := by
-  simp [cyclicGaps]
+  simp
 
 /-- A list has as many cyclic gaps as entries. -/
 @[simp]
@@ -174,16 +180,15 @@ theorem nonneg_of_mem_cyclicGaps {θ : Multiset ℝ} (h : ∀ x ∈ θ, ∀ y �
 copy of each distinct angle: each repetition of an angle gives a zero gap. -/
 theorem card_sub_card_toFinset_le_count_zero_cyclicGaps (θ : Multiset ℝ) :
     card θ - θ.toFinset.card ≤ θ.cyclicGaps.count 0 := by
-  have := List.length_sub_length_dedup_le_count_zero_cyclicGaps (sortedLE_sort θ)
-  rwa [length_sort, ← cyclicGaps_def, ← coe_card, ← coe_dedup, sort_eq, ← card_toFinset] at this
+  simpa [cyclicGaps_def, card_toFinset] using
+    List.length_sub_length_dedup_le_count_zero_cyclicGaps (sortedLE_sort θ)
 
 /-- If any two angles are less than `2π` apart, for instance if all angles lie in one half-open
 period, then the zero cyclic gaps number the angles minus the distinct angles: each repetition of
 an angle gives one zero gap, and the wrap-around gap is positive. -/
 theorem count_zero_cyclicGaps {θ : Multiset ℝ} (h : ∀ x ∈ θ, ∀ y ∈ θ, x < y + 2 * π) :
     θ.cyclicGaps.count 0 = card θ - θ.toFinset.card := by
-  rw [cyclicGaps_def, List.count_zero_cyclicGaps (sortedLE_sort θ)
-    (fun x hx y hy ↦ h x ((mem_sort _).mp hx) y ((mem_sort _).mp hy)), card_toFinset]
-  conv_rhs => rw [← sort_eq θ (· ≤ ·), coe_dedup, coe_card, coe_card]
+  simpa [cyclicGaps_def, card_toFinset] using
+    List.count_zero_cyclicGaps (sortedLE_sort θ) (by simpa using h)
 
 end Multiset
