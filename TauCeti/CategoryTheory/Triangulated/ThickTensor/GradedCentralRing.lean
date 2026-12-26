@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Monoidal.GradedCentralRing.Annihilator
 public import TauCeti.CategoryTheory.Monoidal.InvertibleObject
 public import TauCeti.CategoryTheory.Triangulated.ThickTensor.Ideal
+import TauCeti.CategoryTheory.Monoidal.Shift
 import TauCeti.CategoryTheory.Monoidal.ZeroMorphisms
 import TauCeti.CategoryTheory.Triangulated.ThickTensor.InvertibleCone
 
@@ -99,24 +100,17 @@ instance isThickTensorIdeal_isNilpotentOn [∀ X : C, (tensorLeft X).Additive]
   have : (isNilpotentOn x).IsStableUnderRetracts := ⟨fun r h ↦ by
     obtain ⟨n, hn⟩ := isNilpotentOn_iff.1 h
     exact isNilpotentOn_iff.2 ⟨n, annihilator_le_of_retract r hn⟩⟩
+  have : ObjectProperty.TensorLE ⊤ (isNilpotentOn x) (isNilpotentOn x) := ⟨fun _ _ _ h ↦ by
+    obtain ⟨n, hn⟩ := isNilpotentOn_iff.1 h
+    exact isNilpotentOn_iff.2 ⟨n, annihilator_le_annihilator_tensorObj_left bot_le hn⟩⟩
   { exists_zero := ⟨_, isZero_zero C, isNilpotentOn_iff.2 ⟨0,
       mem_annihilator_iff.2 fun _ ↦ MorphismIdeal.mem_bot.2 <|
         ((isZero_zero C).of_iso (ρ_ _)).eq_of_src _ _⟩⟩
-    isStableUnderShiftBy a := ⟨fun X h ↦ by
-      -- The shift `X⟦a⟧` is isomorphic to `(𝟙_ C)⟦a⟧ ⊗ X`.
-      let e : (𝟙_ C)⟦a⟧ ⊗ X ≅ X⟦a⟧ :=
-        ((tensorRight X).commShiftIso a).app (𝟙_ C) ≪≫ (shiftFunctor C a).mapIso (λ_ X)
-      obtain ⟨n, hn⟩ := isNilpotentOn_iff.1 h
-      rw [ObjectProperty.prop_shift_iff, isNilpotentOn_iff]
-      exact ⟨n, ((annihilator_le_annihilator_tensorObj_left bot_le).trans_eq
-        (annihilator_congr e)) hn⟩⟩
+    toIsStableUnderShift := ObjectProperty.isStableUnderShift_of_tensorLE_top _
     toIsTriangulatedClosed₂ := .mk' fun _ hT h₁ h₃ ↦ by
       obtain ⟨m, hm⟩ := isNilpotentOn_iff.1 h₁
       obtain ⟨n, hn⟩ := isNilpotentOn_iff.1 h₃
-      exact isNilpotentOn_iff.2 ⟨m + n, pow_add x m n ▸ mul_mem_annihilator_of_distTriang hT hm hn⟩
-    prop_tensor _ _ _ h := by
-      obtain ⟨n, hn⟩ := isNilpotentOn_iff.1 h
-      exact isNilpotentOn_iff.2 ⟨n, annihilator_le_annihilator_tensorObj_left bot_le hn⟩ }
+      exact isNilpotentOn_iff.2 ⟨m + n, pow_add x m n ▸ mul_mem_annihilator_of_distTriang hT hm hn⟩ }
 
 end Nilpotent
 

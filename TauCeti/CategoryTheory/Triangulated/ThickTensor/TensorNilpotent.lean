@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Nilpotent
 public import TauCeti.CategoryTheory.Triangulated.ThickTensor.Ideal
+import TauCeti.CategoryTheory.Monoidal.Shift
 import TauCeti.CategoryTheory.Monoidal.ZeroMorphisms
 import TauCeti.CategoryTheory.Triangulated.ThickPower
 
@@ -128,21 +129,17 @@ variable [∀ X : C, (tensorRight X).CommShift ℤ]
 the functors `- ⊗ X` commute with the shifts and the functors `X ⊗ -` preserve zero morphisms. -/
 instance _root_.Quiver.Hom.isThickTensorIdeal_isTensorNilpotentOn
     [∀ X : C, (tensorLeft X).PreservesZeroMorphisms] (f : I ⟶ 𝟙_ C) :
-    f.isTensorNilpotentOn.IsThickTensorIdeal where
-  exists_zero := ⟨0, isZero_zero C, Quiver.Hom.isTensorNilpotentOn_iff.2
-    ⟨0, ((isZero_zero C).of_iso (ρ_ _)).eq_zero_of_src _⟩⟩
-  isStableUnderShiftBy a := ⟨fun X hX ↦ by
-    rw [ObjectProperty.prop_shift_iff]
-    -- The shift of `X` is isomorphic to the shift of the unit tensored with `X`.
-    exact f.isTensorNilpotentOn.prop_of_iso
-      (((tensorRight X).commShiftIso a).app (𝟙_ C) ≪≫ (shiftFunctor C a).mapIso (λ_ X))
-      (Quiver.Hom.isTensorNilpotentOn_tensor _ hX)⟩
-  toIsTriangulatedClosed₂ := .mk' fun _ hT h₁ h₃ ↦ by
-    obtain ⟨a, ha⟩ := Quiver.Hom.isTensorNilpotentOn_iff.1 h₁
-    obtain ⟨b, hb⟩ := Quiver.Hom.isTensorNilpotentOn_iff.1 h₃
-    exact Quiver.Hom.isTensorNilpotentOn_iff.2
-      ⟨a + b, whiskerLeft_tensorPowMap_add_eq_zero_of_distTriang hT ha hb⟩
-  prop_tensor _ Y _ hY := Quiver.Hom.isTensorNilpotentOn_tensor _ hY
+    f.isTensorNilpotentOn.IsThickTensorIdeal :=
+  have : ObjectProperty.TensorLE ⊤ f.isTensorNilpotentOn f.isTensorNilpotentOn :=
+    ⟨fun _ _ _ hY ↦ Quiver.Hom.isTensorNilpotentOn_tensor _ hY⟩
+  { exists_zero := ⟨0, isZero_zero C, Quiver.Hom.isTensorNilpotentOn_iff.2
+      ⟨0, ((isZero_zero C).of_iso (ρ_ _)).eq_zero_of_src _⟩⟩
+    toIsStableUnderShift := ObjectProperty.isStableUnderShift_of_tensorLE_top _
+    toIsTriangulatedClosed₂ := .mk' fun _ hT h₁ h₃ ↦ by
+      obtain ⟨a, ha⟩ := Quiver.Hom.isTensorNilpotentOn_iff.1 h₁
+      obtain ⟨b, hb⟩ := Quiver.Hom.isTensorNilpotentOn_iff.1 h₃
+      exact Quiver.Hom.isTensorNilpotentOn_iff.2
+        ⟨a + b, whiskerLeft_tensorPowMap_add_eq_zero_of_distTriang hT ha hb⟩ }
 
 variable [∀ X : C, (tensorLeft X).CommShift ℤ] [∀ X : C, (tensorLeft X).IsTriangulated]
 

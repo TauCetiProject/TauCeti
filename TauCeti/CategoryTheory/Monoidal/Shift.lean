@@ -6,19 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Category
+public import Mathlib.CategoryTheory.Monoidal.Subcategory
+public import Mathlib.CategoryTheory.ObjectProperty.Shift
 public import Mathlib.CategoryTheory.Shift.CommShift
 import Mathlib.CategoryTheory.Monoidal.CoherenceLemmas
+import TauCeti.CategoryTheory.Monoidal.Subcategory
 
 /-!
-# Whiskering on shifted objects
+# Shifts in monoidal categories
 
-Let `C` be a monoidal category with shifts by an additive monoid, whose tensor product commutes with
-the shifts in its first variable: the functors `- ⊗ Y` commute with the shifts, and the
-transformations `- ◁ f` respect the comparison isomorphisms. This file expresses the whiskering
-`X⟦a⟧ ◁ f` on a shifted object by a shifted morphism.
+Let `C` be a monoidal category with shifts by an additive monoid, and suppose that the functors
+`- ⊗ Y` commute with the shifts. Then `X⟦a⟧` is isomorphic to `(𝟙_ C)⟦a⟧ ⊗ X`, so a class of objects
+that is closed under tensoring is stable under the shifts. If the transformations `- ◁ f` respect
+the comparison isomorphisms, then the whiskering `X⟦a⟧ ◁ f` on a shifted object is expressed by a
+shifted morphism.
 
 ## Main results
 
+* `CategoryTheory.ObjectProperty.isStableUnderShift_of_tensorLE_top`: a class of objects closed under
+  isomorphisms and arbitrary left tensoring is stable under the shifts;
 * `CategoryTheory.MonoidalCategory.shift_whiskerLeft`: `X⟦a⟧ ◁ f` is conjugate to `(X ◁ f)⟦a⟧'`;
 * `CategoryTheory.MonoidalCategory.shift_tensorUnit_whiskerLeft`: for a morphism `f` from the unit,
   `(𝟙_ C)⟦a⟧ ◁ f` agrees with `f⟦a⟧'` up to isomorphisms.
@@ -26,7 +32,22 @@ transformations `- ◁ f` respect the comparison isomorphisms. This file express
 
 public section
 
-namespace CategoryTheory.MonoidalCategory
+namespace CategoryTheory
+
+open MonoidalCategory
+
+/-- Suppose that the functors `- ⊗ Y` commute with the shifts. Then a class of objects closed under
+isomorphisms and arbitrary left tensoring is stable under the shifts. -/
+lemma ObjectProperty.isStableUnderShift_of_tensorLE_top {C A : Type*} [Category* C]
+    [MonoidalCategory C] [AddMonoid A] [HasShift C A] [∀ Y : C, (tensorRight Y).CommShift A]
+    (P : ObjectProperty C) [P.IsClosedUnderIsomorphisms] [TensorLE (⊤ : ObjectProperty C) P P] :
+    P.IsStableUnderShift A where
+  isStableUnderShiftBy a := ⟨fun X hX ↦ (P.prop_shift_iff a X).2 <|
+    -- The shift of `X` is isomorphic to the shift of the unit tensored with `X`.
+    P.prop_of_iso (((tensorRight X).commShiftIso a).app (𝟙_ C) ≪≫ (shiftFunctor C a).mapIso (λ_ X))
+      (prop_tensor_of_tensorLE_top _ hX)⟩
+
+namespace MonoidalCategory
 
 variable {C A : Type*} [Category* C] [MonoidalCategory C] [AddMonoid A] [HasShift C A]
   [∀ Y : C, (tensorRight Y).CommShift A]
@@ -52,4 +73,6 @@ lemma shift_tensorUnit_whiskerLeft (a : A) {U : C} (f : 𝟙_ C ⟶ U) :
   rw [shift_whiskerLeft, h₂, Functor.map_comp, Category.assoc, ← reassoc_of% h₁,
     whiskerRight_id_assoc]
 
-end CategoryTheory.MonoidalCategory
+end MonoidalCategory
+
+end CategoryTheory

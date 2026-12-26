@@ -14,7 +14,8 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
 The zero preservation law for a right tensoring functor also applies in whiskering notation.
 Likewise, left whiskering sends zero to zero when tensoring on the right preserves zero
 morphisms. If `Y ◁ g = 0` and a morphism `i ≫ p` factors through `Y`, then `(i ≫ p) ⊗ₘ g = 0`.
-Similarly, `Z ◁ (f ⊗ₘ g) = 0` if `Z ◁ f` factors through an object on which `g` acts as zero.
+Similarly, `Z ◁ (f ⊗ₘ g) = 0` if `Z ◁ f` factors through an object on which `g` acts as zero. If
+`Y ◁ f = 0` and `X ⊗ -` preserves zero morphisms, then `(X ⊗ Y) ◁ f = 0`.
 -/
 
 public section
@@ -41,6 +42,12 @@ theorem whiskerLeft_zero_of_preservesZeroMorphisms {C : Type u} [Category.{v} C]
     {Y Z : C} : X ◁ (0 : Y ⟶ Z) = 0 := by
   have h := congr_app ((tensoringRight C).map_zero Y Z) X
   simpa only [Functor.flip_map_app, curriedTensor_obj_map, zero_app] using h
+
+/-- If `Y ◁ f = 0` and `X ⊗ -` preserves zero morphisms, then `(X ⊗ Y) ◁ f = 0`. -/
+theorem _root_.CategoryTheory.MonoidalCategory.tensor_whiskerLeft_eq_zero {C : Type*} [Category* C]
+    [MonoidalCategory C] [HasZeroMorphisms C] (X : C) [(tensorLeft X).PreservesZeroMorphisms]
+    {Y A B : C} {f : A ⟶ B} (hf : Y ◁ f = 0) : (X ⊗ Y) ◁ f = 0 := by
+  rw [tensor_whiskerLeft, hf, ← curriedTensor_obj_map, Functor.map_zero, zero_comp, comp_zero]
 
 /-- If `Y ◁ g = 0` and a morphism `i ≫ p` factors through `Y`, then `(i ≫ p) ⊗ₘ g = 0`, written
 here with whiskerings. -/

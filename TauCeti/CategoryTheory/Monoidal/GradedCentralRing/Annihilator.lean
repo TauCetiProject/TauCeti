@@ -158,6 +158,14 @@ def isNilpotentOn [∀ X : C, (tensorLeft X).Additive] (x : GradedCentralRing φ
 lemma isNilpotentOn_iff [∀ X : C, (tensorLeft X).Additive] {x : GradedCentralRing φ} {X : C} :
     isNilpotentOn x X ↔ ∃ n : ℕ, x ^ n ∈ annihilator φ ⊥ X := Iff.rfl
 
+/-- A positive power of `x` acts nilpotently on `X` exactly when `x` does. -/
+@[simp]
+lemma isNilpotentOn_pow_iff [∀ X : C, (tensorLeft X).Additive] {x : GradedCentralRing φ} {X : C}
+    {n : ℕ} (hn : n ≠ 0) : isNilpotentOn (x ^ n) X ↔ isNilpotentOn x X := by
+  simp only [isNilpotentOn_iff, ← pow_mul]
+  exact ⟨fun ⟨k, hk⟩ ↦ ⟨n * k, hk⟩, fun ⟨k, hk⟩ ↦
+    ⟨k, Ideal.pow_mem_of_pow_mem _ hk (Nat.le_mul_of_pos_left k (Nat.pos_of_ne_zero hn))⟩⟩
+
 section Shift
 
 variable {A : Type*} [AddGroup A] [HasShift C A] [∀ a : A, (shiftFunctor C a).Additive]

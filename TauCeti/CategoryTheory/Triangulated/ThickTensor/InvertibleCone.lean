@@ -98,10 +98,8 @@ private lemma prop_tensor_of_prop_tensor_tensor (hT : Triangle.mk f g h ∈ dist
     (hX : P ((X ⊗ Z) ⊗ Z)) : P (X ⊗ Z) := by
   -- The cone of `(X ⊗ Z) ◁ f` is `(X ⊗ Z) ⊗ Z`.
   have hf : P.trW ((X ⊗ Z) ◁ f) := .mk P ((tensorLeft (X ⊗ Z)).map_distinguished _ hT) hX
-  have := monoidalPreadditive_of_braided C
-  have h₀ : (X ⊗ Z) ◁ (f ⊗ₘ f) = 0 := by
-    rw [tensor_whiskerLeft, whiskerLeft_tensorHom_self_eq_zero_of_distTriang hT,
-      MonoidalPreadditive.whiskerLeft_zero, zero_comp, comp_zero]
+  have h₀ : (X ⊗ Z) ◁ (f ⊗ₘ f) = 0 :=
+    tensor_whiskerLeft_eq_zero X (whiskerLeft_tensorHom_self_eq_zero_of_distTriang hT)
   exact ObjectProperty.FactorsThrough.prop_of_whiskerLeft
     (.of_whiskerLeft_tensorHom (h₀ ▸ .zero P _ _) hf) hf
 
@@ -184,9 +182,8 @@ theorem prop_tensor_of_trW_add {U : C} [IsInvertible U] {f g : 𝟙_ C ⟶ U} (h
     (hT₂ : Triangle.mk g a₂ b₂ ∈ distTriang C) : P (Z₁ ⊗ Z₂) := by
   have := monoidalPreadditive_of_braided C
   -- The squares of `f` and of `g` act as zero on the tensor product of the cones.
-  have h₀ {X Y A B : C} {a : A ⟶ B} (ha : Y ◁ a = 0) : P.FactorsThrough ((X ⊗ Y) ◁ a) := by
-    rw [tensor_whiskerLeft, ha, MonoidalPreadditive.whiskerLeft_zero, zero_comp, comp_zero]
-    exact .zero P _ _
+  have h₀ {X Y A B : C} {a : A ⟶ B} (ha : Y ◁ a = 0) : P.FactorsThrough ((X ⊗ Y) ◁ a) :=
+    tensor_whiskerLeft_eq_zero X ha ▸ .zero P _ _
   have hg : P.FactorsThrough ((Z₁ ⊗ Z₂) ◁ (g ⊗ₘ g)) :=
     h₀ (whiskerLeft_tensorHom_self_eq_zero_of_distTriang hT₂)
   have hf : P.FactorsThrough ((Z₁ ⊗ Z₂) ◁ (f ⊗ₘ f)) := by
