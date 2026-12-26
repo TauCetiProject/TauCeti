@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Contour.LogDerivFTC
 import Mathlib.Analysis.Meromorphic.NormalForm
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import TauCeti.Analysis.Contour.Cauchy.Goursat
+import TauCeti.Topology.MetricSpace.Pseudo.Defs
 
 /-!
 # The argument principle
@@ -173,8 +174,8 @@ private theorem circleIntegral_logDeriv_toMeromorphicNFOn {f : ℂ → ℂ} {c :
       = circleIntegral (logDeriv (toMeromorphicNFOn f (Metric.closedBall c R))) c R := by
   set F := toMeromorphicNFOn f (Metric.closedBall c R)
   refine circleIntegral.circleIntegral_congr_codiscreteWithin ?_ hR.ne'
-  have hspU : Metric.sphere c |R| ⊆ Metric.closedBall c R := by
-    rw [abs_of_pos hR]; exact Metric.sphere_subset_closedBall
+  have hspU : Metric.sphere c |R| ⊆ Metric.closedBall c R :=
+    Metric.sphere_abs_subset_closedBall hR.le
   filter_upwards [(toMeromorphicNFOn_eqOn_codiscrete hf).filter_mono
       (Filter.codiscreteWithin_mono hspU), self_mem_codiscreteWithin (Metric.sphere c |R|)]
     with z hz_eq hz_mem
