@@ -17,6 +17,15 @@ the structure map `R → End X` is bijective. Then the automorphisms of `X` are 
 ## Main definitions
 
 * `CategoryTheory.Aut.unitsEquivAut`: the group isomorphism `Rˣ ≃* Aut X`.
+
+## Main statements
+
+* `CategoryTheory.Aut.unitsEquivAut_apply_asIso_hom` and
+  `CategoryTheory.Aut.unitsEquivAut_apply_asIso_inv`: the automorphism of a unit `u` is
+  multiplication by `u`, and its inverse is multiplication by `u⁻¹`.
+* `CategoryTheory.Aut.unitsEquivAut_symm_apply_smul_id` and
+  `CategoryTheory.Aut.inv_unitsEquivAut_symm_apply_smul_id`: an automorphism is multiplication by
+  its unit, and its inverse is multiplication by the inverse of that unit.
 -/
 
 public section
@@ -45,5 +54,18 @@ theorem unitsEquivAut_apply_asIso_hom (u : Rˣ) :
 theorem unitsEquivAut_apply_asIso_inv (u : Rˣ) :
     (unitsEquivAut h u).asIso.inv = ((u⁻¹ : Rˣ) : R) • 𝟙 X := by
   rw [← unitsEquivAut_apply_asIso_hom h, map_inv, inv_asIso, Iso.symm_hom]
+
+/-- An automorphism `f` is multiplication by the unit that corresponds to it. -/
+@[simp]
+theorem unitsEquivAut_symm_apply_smul_id (f : Aut X) :
+    (((unitsEquivAut h).symm f : Rˣ) : R) • 𝟙 X = f.asIso.hom := by
+  rw [← unitsEquivAut_apply_asIso_hom h, MulEquiv.apply_symm_apply]
+
+/-- The inverse of an automorphism `f` is multiplication by the inverse of the unit that corresponds
+to `f`. -/
+@[simp]
+theorem inv_unitsEquivAut_symm_apply_smul_id (f : Aut X) :
+    ((((unitsEquivAut h).symm f)⁻¹ : Rˣ) : R) • 𝟙 X = f.asIso.inv := by
+  rw [← unitsEquivAut_apply_asIso_inv h, MulEquiv.apply_symm_apply]
 
 end CategoryTheory.Aut

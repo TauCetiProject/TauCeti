@@ -89,9 +89,8 @@ theorem exists_congrIso_eq_smul_iff (g : N.gaugeGroup R) :
       rw [inv_eq_one, MulEquiv.map_eq_one_iff, hu]
       exact Aut.ext (Aut.one_asIso _).symm
     refine ⟨⟨η, hη⟩, φ.smul_left_injective ?_⟩
-    refine (φ.congrIso_eq_coboundary_smul ⟨η, hη⟩ e fun a ↦ ?_).symm.trans he
-    have h := Aut.unitsEquivAut_apply_asIso_inv (φ.bijective_algebraMap a) ((E a).symm (.of (e a)))
-    rwa [MulEquiv.apply_symm_apply] at h
+    exact (φ.congrIso_eq_coboundary_smul ⟨η, hη⟩ e fun a ↦
+      (Aut.inv_unitsEquivAut_symm_apply_smul_id _ (.of (e a))).symm).symm.trans he
   · rintro ⟨η, rfl⟩
     refine ⟨fun a ↦ (E a (η.val a)⁻¹).asIso,
       φ.congrIso_eq_coboundary_smul η _ fun a ↦ ?_⟩
