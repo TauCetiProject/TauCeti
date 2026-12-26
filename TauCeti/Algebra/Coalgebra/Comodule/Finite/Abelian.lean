@@ -100,10 +100,6 @@ instance forget_reflectsIsomorphisms {R : Type u} [CommSemiring R] {C : Type v} 
   -- The forgetful functor factors through the inclusion into all comodules, by definition.
   inferInstanceAs (incl ⋙ forget (ComoduleCat.{u, v, w} R C)).ReflectsIsomorphisms
 
-/-- The underlying-module functor on finite comodules reflects finite limits. -/
-instance : ReflectsFiniteLimits (forget₂ (FGComoduleCat.{u, v, w} R C) (ModuleCat.{w} R)) where
-  reflects _ _ _ := reflectsLimitsOfShape_of_reflectsIsomorphisms
-
 omit [IsNoetherianRing R] [Module.Flat R C] in
 /-- The underlying-module functor on finite comodules reflects finite colimits. -/
 instance : ReflectsFiniteColimits (forget₂ (FGComoduleCat.{u, v, w} R C) (ModuleCat.{w} R)) := by
@@ -111,7 +107,7 @@ instance : ReflectsFiniteColimits (forget₂ (FGComoduleCat.{u, v, w} R C) (Modu
     Preadditive.hasCoequalizers_of_hasCokernels
   have : HasFiniteColimits (FGComoduleCat.{u, v, w} R C) :=
     hasFiniteColimits_of_hasCoequalizers_and_finite_coproducts
-  exact { reflects _ _ _ := reflectsColimitsOfShape_of_reflectsIsomorphisms }
+  exact reflectsFiniteColimits_of_reflectsIsomorphisms _
 
 omit [IsNoetherianRing R] [Module.Flat R C] in
 /-- An epimorphism of finite comodules is surjective. -/
@@ -151,11 +147,11 @@ theorem shortExact_iff (S : ShortComplex (FGComoduleCat.{u, v, w} R C)) :
 theorem isZero_iff_subsingleton {R : Type u} [CommSemiring R] {C : Type v} [AddCommMonoid C]
     [Module R C] [Coalgebra R C] {M : FGComoduleCat.{u, v, w} R C} :
     IsZero M ↔ Subsingleton M := by
-  refine ⟨fun h ↦ subsingleton_of_forall_eq 0 fun m ↦ ?_, fun _ ↦
-    ⟨fun N ↦ ⟨⟨⟨0⟩, fun f ↦ ConcreteCategory.hom_ext _ _ fun m ↦ ?_⟩⟩,
-      fun N ↦ ⟨⟨⟨0⟩, fun f ↦ ConcreteCategory.hom_ext _ _ fun _ ↦ Subsingleton.elim _ _⟩⟩⟩⟩
+  refine ⟨fun h ↦ subsingleton_of_forall_eq 0 fun m ↦ ?_, fun h ↦ ?_⟩
   · simpa using ConcreteCategory.congr_hom (h.eq_of_src (𝟙 M) 0) m
-  · rw [Subsingleton.elim m 0, map_zero, map_zero]
+  · -- The carrier of `M` is that of the ambient comodule `M.obj`, by definition.
+    have : Subsingleton M.obj := h
+    exact .of_full_of_faithful_of_isZero incl M (ComoduleCat.isZero_of_subsingleton R C M.obj)
 
 end FGComoduleCat
 

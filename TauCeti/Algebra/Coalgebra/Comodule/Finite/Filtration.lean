@@ -65,13 +65,11 @@ theorem projective_of_hasFiniteFlag [AddCommMonoid H] [Module R H] [Coalgebra R 
     {M : FGComoduleCat.{u, v, w} R H}
     (hM : (ExactStructure.abelian _).hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure M) :
     Module.Projective R M := by
-  rw [← isProjective_iff]
-  refine hM.induction_on (motive := isProjective R H) (fun {Z} hZ ↦ ?_) fun {S} hS h₁ h₃ ↦ ?_
-  · have := isZero_iff_subsingleton.mp hZ
-    exact (isProjective_iff _).mpr inferInstance
-  · obtain ⟨_, ⟨i⟩, ⟨e⟩⟩ := h₃
-    exact (isProjective R H).prop_X₂_of_shortExact ((ExactStructure.abelian_conflation S).mp hS) h₁
-      ((isProjective R H).prop_of_iso e.symm ((isProjective_iff _).mpr inferInstance))
+  have h : (ObjectProperty.ofObj Θ).isoClosure ≤ isProjective R H := by
+    rw [ObjectProperty.isoClosure_le_iff, ObjectProperty.ofObj_le_iff]
+    exact fun i ↦ (isProjective_iff _).mpr inferInstance
+  exact (isProjective_iff _).mp
+    (ExactStructure.hasFiniteFlag_le_of_isClosedUnderExtensions h M hM)
 
 section Dual
 

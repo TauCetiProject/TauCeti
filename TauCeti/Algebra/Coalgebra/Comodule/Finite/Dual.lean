@@ -100,15 +100,13 @@ noncomputable def dualMapIso (e : M ≅ N) : dual k H N ≅ dual k H M where
   hom := ofHom e.hom.hom.dualMap
   inv := ofHom e.inv.hom.dualMap
   hom_inv_id := by
-    refine hom_ext_toLinearMap ?_
-    rw [toLinearMap_comp, toLinearMap_id, ofHom_dualMap_toLinearMap,
-      ofHom_dualMap_toLinearMap, LinearMap.dualMap_comp_dualMap,
-      ← toLinearMap_comp, e.inv_hom_id, toLinearMap_id, LinearMap.dualMap_id]
+    -- Composition and identities in `FGComoduleCat` are those of comodule morphisms, by definition.
+    have h : e.hom.hom.comp e.inv.hom = Comodule.Hom.id k H N := congrArg (·.hom) e.inv_hom_id
+    rw [← ofHom_comp, ← Comodule.Hom.dualMap_comp, h, Comodule.Hom.dualMap_id, ofHom_id]
   inv_hom_id := by
-    refine hom_ext_toLinearMap ?_
-    rw [toLinearMap_comp, toLinearMap_id, ofHom_dualMap_toLinearMap,
-      ofHom_dualMap_toLinearMap, LinearMap.dualMap_comp_dualMap,
-      ← toLinearMap_comp, e.hom_inv_id, toLinearMap_id, LinearMap.dualMap_id]
+    -- Composition and identities in `FGComoduleCat` are those of comodule morphisms, by definition.
+    have h : e.inv.hom.comp e.hom.hom = Comodule.Hom.id k H M := congrArg (·.hom) e.hom_inv_id
+    rw [← ofHom_comp, ← Comodule.Hom.dualMap_comp, h, Comodule.Hom.dualMap_id, ofHom_id]
 
 /-- The transpose of an isomorphism is given by the transpose of its forward morphism. -/
 @[simp]
