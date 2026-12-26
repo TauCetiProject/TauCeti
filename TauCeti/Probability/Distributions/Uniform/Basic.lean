@@ -61,7 +61,8 @@ probability-normalized statements use `a < b`.
 * `uniformPDF_eq_ofReal_uniformPDFReal` — the bridge between that density and the real-valued one;
 * `integrable_uniformMeasure` and `integral_uniformMeasure` — integrability on the interval gives
   integrability for the uniform law, and integrals against it are interval averages;
-* `memLp_uniformMeasure_of_continuous` — continuous functions are in every `Lᵖ` for the uniform law;
+* `memLp_uniformMeasure` and `memLp_uniformMeasure_of_continuous` — `Lᵖ` on the interval gives `Lᵖ`
+  for the uniform law, and continuous functions are in every `Lᵖ`;
 * `cdf_uniformMeasure` — the cdf is `0` below `a`, `1` above `b`, and `(x - a) / (b - a)` between;
 * `integral_id_uniformMeasure` — the mean is `(a + b) / 2`;
 * `variance_id_uniformMeasure` — the variance is `(b - a) ^ 2 / 12`;
@@ -306,23 +307,26 @@ theorem cdf_uniformMeasure {a b : ℝ} (hab : a < b) (x : ℝ) :
       ← ENNReal.ofReal_mul (by positivity), ENNReal.toReal_ofReal (by positivity)]
     field_simp
 
-/-- A function integrable on `Set.Ioc a b` is integrable for the uniform measure on that
-interval. No hypothesis on the endpoints is needed. -/
-theorem integrable_uniformMeasure {E : Type*} [NormedAddCommGroup E] {a b : ℝ} {g : ℝ → E}
-    (hg : IntegrableOn g (Set.Ioc a b)) : Integrable g (uniformMeasure a b) := by
+/-- A function in `Lᵖ` on `Set.Ioc a b` is in `Lᵖ` for the uniform measure on that interval. No
+hypothesis on the endpoints is needed. -/
+theorem memLp_uniformMeasure {E : Type*} [NormedAddCommGroup E] {a b : ℝ} {g : ℝ → E} {p : ℝ≥0∞}
+    (hg : MemLp g p (volume.restrict (Set.Ioc a b))) : MemLp g p (uniformMeasure a b) := by
   rcases lt_or_ge a b with hab | hba
   · rw [uniformMeasure_eq_smul]
     exact hg.smul_measure (by simpa using hab)
   · simp [uniformMeasure_eq_zero_of_le hba]
 
+/-- A function integrable on `Set.Ioc a b` is integrable for the uniform measure on that
+interval. No hypothesis on the endpoints is needed. -/
+theorem integrable_uniformMeasure {E : Type*} [NormedAddCommGroup E] {a b : ℝ} {g : ℝ → E}
+    (hg : IntegrableOn g (Set.Ioc a b)) : Integrable g (uniformMeasure a b) :=
+  memLp_one_iff_integrable.1 (memLp_uniformMeasure (memLp_one_iff_integrable.2 hg))
+
 /-- A continuous function is in every `Lᵖ` for the uniform measure on an interval. No hypothesis on
 the endpoints is needed. -/
 theorem memLp_uniformMeasure_of_continuous {E : Type*} [NormedAddCommGroup E] {a b : ℝ} {g : ℝ → E}
-    (hg : Continuous g) (p : ℝ≥0∞) : MemLp g p (uniformMeasure a b) := by
-  rcases lt_or_ge a b with hab | hba
-  · rw [uniformMeasure_eq_smul]
-    exact (hg.memLp_restrict_Ioc p).smul_measure (by simpa using hab)
-  · simp [uniformMeasure_eq_zero_of_le hba]
+    (hg : Continuous g) (p : ℝ≥0∞) : MemLp g p (uniformMeasure a b) :=
+  memLp_uniformMeasure (hg.memLp_restrict_Ioc p)
 
 /-- The integral against the uniform measure on `Set.Ioc a b` is the average
 `(b - a)⁻¹ • ∫ x in a..b, g x` of `g` over the interval. -/

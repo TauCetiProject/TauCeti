@@ -10,6 +10,7 @@ public import Mathlib.Probability.Moments.Covariance
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Algebra.Order.Group.MinMax
+import TauCeti.Data.Real.Truncation
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.Probability.Moments.Covariance.Basic
 import TauCeti.Probability.Moments.Covariance.Chebyshev
@@ -144,10 +145,9 @@ private theorem continuous_clamp (n : ℕ) : Continuous (clamp n) :=
 private theorem norm_clamp_le (n : ℕ) (t : ℝ) : ‖clamp n t‖ ≤ n :=
   (abs_max_min_le _ _).trans_eq n.abs_cast
 
-private theorem tendsto_clamp (t : ℝ) : Tendsto (fun n ↦ clamp n t) atTop (𝓝 t) := by
-  refine tendsto_const_nhds.congr' ?_
-  filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop |t|] with n hn
-  exact (max_neg_min_eq_self_of_abs_le hn).symm
+private theorem tendsto_clamp (t : ℝ) : Tendsto (fun n ↦ clamp n t) atTop (𝓝 t) :=
+  tendsto_const_nhds.congr' ((Real.eventually_max_neg_min_eq t).mono fun n h ↦ by
+    simpa only [clamp, min_comm] using h.symm)
 
 section Pi
 

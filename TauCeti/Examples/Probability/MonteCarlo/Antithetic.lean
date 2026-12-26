@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Uniform.Basic
 public import TauCeti.Probability.MonteCarlo.Antithetic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Probability.Distributions.LogUniform.Basic
 import TauCeti.Probability.Distributions.Uniform.Affine
 
 /-!
@@ -62,14 +63,11 @@ example : Var[fun x ↦ (x + (1 - x)) / 2; uniformMeasure 0 1] = 0 := by
 
 theorem variance_exp_uniform :
     Var[Real.exp; uniformMeasure 0 1] = (Real.exp 1 ^ 2 - 1) / 2 - (Real.exp 1 - 1) ^ 2 := by
-  have h : ∫ x in (0 : ℝ)..1, Real.exp x ^ 2 = (Real.exp 1 ^ 2 - 1) / 2 := by
-    simp_rw [← Real.exp_natCast_mul]
-    rw [intervalIntegral.integral_comp_mul_left (fun x ↦ Real.exp x) (by norm_num), integral_exp]
-    simp
-    ring
-  rw [variance_eq_sub (memLp_uniformMeasure_of_continuous Real.continuous_exp 2)]
-  simp only [Pi.pow_apply, integral_uniformMeasure zero_le_one, sub_zero, inv_one, one_smul, h,
-    integral_exp, Real.exp_zero]
+  -- The image of the uniform law under `exp` is the log-uniform law on `(1, e]`.
+  have h1 : (1 : ℝ) < Real.exp 1 := Real.one_lt_exp_iff.2 one_pos
+  have h := variance_id_logUniformMeasure one_pos h1
+  rw [logUniformMeasure_of_pos one_pos h1, variance_id_map Real.measurable_exp.aemeasurable] at h
+  simpa using h
 
 theorem covariance_exp_uniform :
     cov[Real.exp, fun x ↦ Real.exp (1 - x); uniformMeasure 0 1] =
