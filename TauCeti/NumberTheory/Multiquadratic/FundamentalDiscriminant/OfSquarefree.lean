@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.Filter.TendstoCofinite
 public import TauCeti.Data.Rat.SquarefreePart
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Basic
 import TauCeti.Algebra.Group.Even
@@ -94,6 +95,10 @@ theorem fundamentalDiscriminant_injective : Function.Injective fundamentalDiscri
   intro d₁ d₂ h
   rw [fundamentalDiscriminant_def, fundamentalDiscriminant_def] at h
   split_ifs at h <;> omega
+
+/-- The preimage of a finite set under `fundamentalDiscriminant` is finite. -/
+instance : Filter.TendstoCofinite fundamentalDiscriminant :=
+  Filter.tendstoCofinite_of_injective fundamentalDiscriminant_injective
 
 /-- `fundamentalDiscriminant` is injective, stated as an equality equivalence for `simp`. -/
 @[simp] theorem fundamentalDiscriminant_inj {d₁ d₂ : ℤ} :
