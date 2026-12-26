@@ -57,14 +57,17 @@ namespace TauCeti.MooreLoopSpace
 
 universe u
 
-/-- **Double loops of a homotopy retract.** If a pointed map `s : (X, x) → (Q, q)` has a pointed
-left inverse `r` up to homotopy relative to `x`, then `Ω²s : Ω²X → Ω²Q`, on Moore double loop
-spaces, is injective on singular homology in every degree and with any coefficients. -/
+/-- **Double loops of a homotopy retract.** If a pointed map `s : (X, x) → (Q, q)` has a left
+inverse `r` up to homotopy relative to `x`, then `r` is pointed and `Ω²s : Ω²X → Ω²Q`, on
+Moore double loop spaces, is injective on singular homology in every degree and with any
+coefficients. -/
 theorem injective_singularHomologyMap_map_map_of_homotopicRel {X Q : Type u} [TopologicalSpace X]
-    [TopologicalSpace Q] {x : X} {q : Q} {s : C(X, Q)} {r : C(Q, X)} (hs : s x = q) (hr : r q = x)
+    [TopologicalSpace Q] {x : X} {q : Q} {s : C(X, Q)} {r : C(Q, X)} (hs : s x = q)
     (h : (r.comp s).HomotopicRel (ContinuousMap.id X) {x}) (k : Type u) [Ring k] (m : ℕ) :
     Function.Injective (ContinuousMap.singularHomologyMap k m
       (map (map s hs).toContinuousMap (map_one (map s hs))).toContinuousMap) :=
+  -- The homotopy is constant at `x`, so `r q = r (s x) = x`.
+  have hr : r q = x := hs ▸ h.fst_eq_snd rfl
   -- `Ω²r ∘ Ω²s` is homotopic to the identity, so `(Ω²s)_*` has a left inverse.
   ContinuousMap.injective_singularHomologyMap_of_homotopic_comp_id k m
     (homotopicRel_comp_map_id (homotopicRel_comp_map_id h hs hr) (map_one (map s hs))
@@ -100,6 +103,6 @@ theorem injective_singularHomologyMap_map_map_of_surjective_singularHomologyMap 
     exact (a.toHomotopyEquiv.bijective_singularHomologyMap ℤ (n + 2)).2.comp h)
   -- Then `r = δ ∘ a ∘ c` is a pointed left homotopy inverse of `s`: `r ∘ s = δ ∘ δ`.
   exact injective_singularHomologyMap_map_map_of_homotopicRel hs
-    (r := ((A.comp c).comp s).comp (A.comp c)) (by simp [A, ha, hs]) hδδ k m
+    (r := ((A.comp c).comp s).comp (A.comp c)) hδδ k m
 
 end TauCeti.MooreLoopSpace
