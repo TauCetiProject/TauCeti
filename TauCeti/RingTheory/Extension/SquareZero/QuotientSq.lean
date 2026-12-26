@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Extension.Basic
 public import TauCeti.RingTheory.Extension.SquareZero.Basic
 public import TauCeti.RingTheory.Ideal.Cotangent.Basic
 
@@ -116,7 +115,7 @@ of `B` by the conormal module `I/I²`. -/
       ((SetLike.ext_iff.mp P.ker_infinitesimal z).trans (Set.ext_iff.mp hι z).symm)
   mul_ι x m := by
     obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective x
-    -- The algebra structure of `P/I²` over `B` is `(Algebra.ofId P.Ring B).kerSquareLift`.
+    -- `B` is a `P/I²`-algebra through the projection `(Algebra.ofId P.Ring B).kerSquareLift`.
     have hπ : algebraMap P.infinitesimal.Ring B (Ideal.Quotient.mk (P.ker ^ 2) z) =
         algebraMap P.Ring B z :=
       AlgHom.kerSquareLift_mk (Algebra.ofId P.Ring B) z
@@ -129,7 +128,7 @@ of `B` by the conormal module `I/I²`. -/
 @[simp]
 theorem toSquareZeroExtension_π_mk (z : P.Ring) :
     P.toSquareZeroExtension.π (Ideal.Quotient.mk (P.ker ^ 2) z) = algebraMap P.Ring B z :=
-  -- The algebra structure of `P/I²` over `B` is `(Algebra.ofId P.Ring B).kerSquareLift`.
+  -- `B` is a `P/I²`-algebra through the projection `(Algebra.ofId P.Ring B).kerSquareLift`.
   AlgHom.kerSquareLift_mk (Algebra.ofId P.Ring B) z
 
 /-- The kernel inclusion of `toSquareZeroExtension` sends the class of `z ∈ I` to the class of `z`

@@ -210,6 +210,7 @@ theorem conormalMap_ofConormalMap
   rw [ofConormalMap, conormalMap_pushout, conormalMap_toSquareZeroExtension, LinearMap.comp_id]
 
 /-- An extension and the extension built from its conormal map have the same class. -/
+@[simp]
 theorem extensionClass_ofConormalMap_conormalMap (E : SquareZeroExtension.{max u t} A B M) :
     (ofConormalMap h (E.conormalMap h)).extensionClass = E.extensionClass := by
   -- The map `A → E` kills `I²`, so it factors through `A/I²`; the factorization induces a
