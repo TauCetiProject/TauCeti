@@ -26,6 +26,7 @@ namespace TauCeti
 universe u
 
 /-- The value `ν(u)` of a cocharacter `ν` at a unit `u` centralizes it: `Ad(ν(u)) ∘ ν = ν`. -/
+@[simp]
 theorem Cocharacter.innerConjugationIso_pointsHom_comp {R : Type u} [CommRing R]
     {G : CommHopfAlgCat.{u} R} (ν : G ⟶ CommHopfAlgCat.of R (LaurentPolynomial R)) (u : Rˣ) :
     (G.innerConjugationIso (pointsHom R ν.hom u)).hom ≫ ν = ν := by

@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CocharacterClass.Gal
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Conjugation
 public import TauCeti.GroupTheory.CrossedCocycle.Basic
+import TauCeti.GroupTheory.GroupExtension.Basic
 
 /-!
 # Algebraic cocycles of an extension of a Galois group by the multiplicative group
@@ -73,6 +74,13 @@ theorem GaloisPoints.scalarConjCocharacter_conjIso_hom_comp (σ : L ≃ₐ[k] L)
       (conjIso (σ • g)).hom ≫ scalarConjCocharacter σ ν := by
   rw [conjIso_def, conjIso_def, scalarConjCocharacter_innerConjugation,
     toPointsAut_standard_baseChangeEquiv]
+
+/-- The cocharacter `Ad(g) ∘ ν` has the conjugacy class of `ν`. -/
+@[simp]
+theorem GaloisPoints.ofHom_conjIso_hom_comp (g : GaloisPoints k H L)
+    (ν : baseChange (K := L) H ⟶ _root_.CommHopfAlgCat.of L (LaurentPolynomial L)) :
+    ofHom ((conjIso g).hom ≫ ν) = ofHom ν := by
+  rw [conjIso_def, ofHom_innerConjugation]
 
 /-- An **algebraic 1-cocycle** of the extension `1 → Lˣ → E → Gal(L/k) → 1` in the affine group `G`
 over `k` with coordinate Hopf algebra `H`: a cocharacter `ν` of `G_L` and a 1-cocycle `x` of `E` in
@@ -149,17 +157,12 @@ section OfCocharacter
 
 variable [Subsingleton (L ≃ₐ[k] L)]
 
-private theorem inl_surjective (S : GroupExtension Lˣ E (L ≃ₐ[k] L)) :
-    Function.Surjective S.inl := fun w ↦ by
-  rw [← MonoidHom.mem_range, S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker]
-  exact Subsingleton.elim _ _
-
 /-- For trivial `Gal(L/k)`, the algebraic 1-cocycle `(ν, x)` with `x(z) = ν(z)` of a cocharacter
 `ν`. -/
 noncomputable def ofCocharacter
     (ν : baseChange (K := L) H ⟶ _root_.CommHopfAlgCat.of L (LaurentPolynomial L)) :
     AlgebraicCocycle S H :=
-  let e : Lˣ ≃* E := MulEquiv.ofBijective S.inl ⟨S.inl_injective, inl_surjective S⟩
+  let e : Lˣ ≃* E := MulEquiv.ofBijective S.inl ⟨S.inl_injective, S.inl_surjective⟩
   let x : E →* GaloisPoints k H L := (baseChangeEquiv k L H).symm.toMonoidHom.comp
     ((pointsHom L ν.hom).comp e.symm.toMonoidHom)
   have hx (z : Lˣ) : x (S.inl z) = (baseChangeEquiv k L H).symm (pointsHom L ν.hom z) := by
@@ -172,7 +175,7 @@ noncomputable def ofCocharacter
     baseChangeEquiv_cocycle_inl := fun z ↦ by
       rw [CrossedCocycle.ofMonoidHom_apply, hx, MulEquiv.apply_symm_apply]
     conjIso_cocycle_comp := fun w ↦ by
-      obtain ⟨z, rfl⟩ := inl_surjective S w
+      obtain ⟨z, rfl⟩ := S.inl_surjective w
       rw [CrossedCocycle.ofMonoidHom_apply, hx, S.rightHom_inl, scalarConjCocharacter_one,
         conjIso_def, MulEquiv.apply_symm_apply, innerConjugationIso_pointsHom_comp] }
 
@@ -186,7 +189,7 @@ theorem ofCocharacter_cocharacter
 theorem cocharacter_injective :
     Function.Injective (cocharacter : AlgebraicCocycle S H → _) := fun b b' hν ↦ by
   refine ext hν (CrossedCocycle.ext fun w ↦ ?_)
-  obtain ⟨z, rfl⟩ := inl_surjective S w
+  obtain ⟨z, rfl⟩ := S.inl_surjective w
   apply (baseChangeEquiv k L H).injective
   rw [baseChangeEquiv_cocycle_inl, baseChangeEquiv_cocycle_inl, hν]
 
@@ -247,7 +250,7 @@ theorem lift_mk {α : Sort*} (f : AlgebraicCocycle S H → α)
 /-- **The Newton map**: the conjugacy class of the cocharacter `ν` of `(ν, x)`. -/
 noncomputable def newton : AlgebraicH1 S H → CocharacterClass (baseChange (K := L) H) :=
   lift (fun b ↦ ofHom b.cocharacter) fun g b ↦ by
-    rw [AlgebraicCocycle.smul_cocharacter, conjIso_def, ofHom_innerConjugation]
+    simp
 
 @[simp]
 theorem newton_mk (b : AlgebraicCocycle S H) : newton (mk b) = ofHom b.cocharacter :=
@@ -260,7 +263,7 @@ theorem smul_newton (σ : L ≃ₐ[k] L) (c : AlgebraicH1 S H) : σ • newton c
   induction c using induction_on with | h b =>
   obtain ⟨w, rfl⟩ := S.rightHom_surjective σ
   have h := congrArg ofHom (b.conjIso_cocycle_comp w)
-  rwa [conjIso_def, ofHom_innerConjugation, ← smul_ofHom, ← newton_mk] at h
+  rwa [ofHom_conjIso_hom_comp, ← smul_ofHom, ← newton_mk] at h
 
 /-- If `Gal(L/k)` is trivial, an algebraic 1-cocycle is the same as a cocharacter, by
 `TauCeti.AlgebraicCocycle.ofCocharacter`, and the **Newton map is bijective**. -/
