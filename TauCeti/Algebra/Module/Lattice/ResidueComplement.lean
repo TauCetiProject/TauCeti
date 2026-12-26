@@ -18,28 +18,40 @@ Let `O` be an `R`-algebra with an element `u` such that `O = R + u O`, that is, 
 surjective. The main examples are discrete valuation rings with a uniformizer `u` and a field `R` of
 representatives of the residue field, such as `K⟦X⟧` with `u = X`. Let `L` be an `O`-submodule of a
 module `V` and `E` an `R`-submodule of `L`. This file compares bases of `E` over `R` with bases of
-`L` over `O`, and of `V` over an `O`-algebra `F` each element of which is moved into `O` by a power
-of `u`.
+`L` over `O`, and of `V` over a commutative `O`-algebra `F`.
 
-If a family in `V` is linearly independent over `O`, then its `R`-span meets `u` times its `O`-span
-only in zero, and the two together are the `O`-span. Conversely, suppose that no nonzero element of
-`E` lies in `u L`. Then elements of `E` that are linearly independent over `R` are linearly
-independent over `F`, and a basis of `V` over `F` consisting of elements of `E` spans `L` over `O`.
-No finiteness is assumed.
+The `O`-span of any family in `V` is the sum of its `R`-span and `u` times its `O`-span; this needs
+only `O = R + u O`. If moreover `R` is a field, `u` is not a unit of `O` and the family is linearly
+independent over `O`, then its `R`-span meets `u` times its `O`-span only in zero.
+
+Conversely, let `F` be a domain in which `u` is nonzero and each element of which is moved into `O`
+by a power of `u`, and suppose that no nonzero element of `E` lies in `u L`. Then a basis of `V`
+over `F` consisting of elements of `E` spans `L` over `O`. If `F` is a field, then elements of `E`
+that are linearly independent over `R` are linearly independent over `F`. No finiteness is assumed.
 
 Both conditions together, `E ∩ u L = 0` and `L = E + u L`, say that `E → L / u L` is bijective, by
 `QuotSMulTop.bijective_iff_of_coe_inclusion`.
 
 ## Main results
 
-* `LinearIndependent.eq_zero_of_mem_span_range_of_eq_smul` and
-  `Submodule.exists_eq_add_smul_of_mem_span`: the `R`-span of a family is a complement of `u` times
-  its `O`-span. `Module.Basis.eq_zero_and_exists_eq_add_smul` is the case of a basis of `L`.
-* `Submodule.exists_algebraMap_eq_of_sum_smul_mem`: if an `F`-combination of independent elements of
-  `E` lies in `L`, then its coefficients lie in `O`.
-* `Submodule.linearIndependent_coe_of_forall_eq_smul`: independence over `R` implies independence
-  over `F`.
-* `Submodule.span_range_eq_of_forall_eq_smul`: a basis of `V` in `E` spans `L`.
+* `Submodule.exists_eq_add_smul_of_mem_span`: if `O = R + u O`, then the `O`-span of a set is the
+  sum of its `R`-span and `u` times its `O`-span.
+* `LinearIndependent.eq_zero_of_mem_span_range_of_eq_smul`: if `R` is a field and `u` is not a unit,
+  then the `R`-span of a family that is linearly independent over `O` meets `u` times its `O`-span
+  only in zero.
+* `Module.Basis.eq_zero_and_exists_eq_add_smul`: under all these hypotheses, the `R`-span of a basis
+  of `L` is a complement of `u L` in `L`.
+
+The other results assume that `O = R + u O`, that `F` is a domain in which `u` is nonzero, that
+every element of `F` is moved into `O` by a power of `u`, and that `E ⊆ L` has no nonzero element in
+`u L`.
+
+* `Submodule.exists_algebraMap_eq_of_sum_smul_mem`: if an `F`-combination of elements of `E` that
+  are linearly independent over `R` lies in `L`, then its coefficients lie in `O`.
+* `Submodule.span_range_eq_of_forall_eq_smul`: a basis of `V` over `F` consisting of elements of `E`
+  spans `L` over `O`.
+* `Submodule.linearIndependent_coe_of_forall_eq_smul`: if `F` is a field, then elements of `E` that
+  are linearly independent over `R` are linearly independent over `F`.
 -/
 
 public section
@@ -112,8 +124,8 @@ variable {F : Type*} [CommRing F] [IsDomain F] [Algebra O F] [Module F V] [IsSca
 
 include hres hfin hu hE hinj
 
-/-- The common step of the results below. It needs independence over `R` only up to the kernel of
-`R → F`. -/
+/-- The common step of the results below, under the same hypotheses. It needs independence over `R`
+only up to the kernel of `R → F`. -/
 private theorem exists_algebraMap_eq_of_forall {v : ι → V} (hvE : ∀ i, v i ∈ E) {s : Finset ι}
     (hv : ∀ c : ι → R, ∑ i ∈ s, c i • v i = 0 →
       ∀ i ∈ s, algebraMap O F (algebraMap R O (c i)) = 0)
@@ -143,9 +155,10 @@ private theorem exists_algebraMap_eq_of_forall {v : ι → V} (hvE : ∀ i, v i 
   refine key (∑ i ∈ s, n (f i)) fun i hi => ⟨u ^ (∑ j ∈ s.erase i, n (f j)) * r (f i), ?_⟩
   rw [map_mul, map_pow, ← hr, ← mul_assoc, ← pow_add, Finset.sum_erase_add _ _ hi]
 
-/-- Let `O = R + u O`, let every element of `F` be moved into `O` by a power of `u`, and let
-`E ⊆ L` be such that no nonzero element of `E` lies in `u L`. If an `F`-combination of elements of
-`E` that are linearly independent over `R` lies in `L`, then its coefficients lie in `O`. -/
+/-- Let `O = R + u O`, let `F` be a domain in which `u` is nonzero and every element of which is
+moved into `O` by a power of `u`, and let `E ⊆ L` be such that no nonzero element of `E` lies in
+`u L`. If an `F`-combination of elements of `E` that are linearly independent over `R` lies in `L`,
+then its coefficients lie in `O`. -/
 theorem exists_algebraMap_eq_of_sum_smul_mem {v : ι → E} (hv : LinearIndependent R v)
     {s : Finset ι} {f : ι → F} (hf : ∑ i ∈ s, f i • (v i : V) ∈ L) :
     ∀ i ∈ s, ∃ r : O, algebraMap O F r = f i :=
@@ -154,9 +167,9 @@ theorem exists_algebraMap_eq_of_sum_smul_mem {v : ι → E} (hv : LinearIndepend
       rw [linearIndependent_iff'.1 hv s c (Subtype.ext (by simpa using hc)) i hi, map_zero,
         map_zero]) hf
 
-/-- Let `O = R + u O`, let every element of `F` be moved into `O` by a power of `u`, and let
-`E ⊆ L` be such that no nonzero element of `E` lies in `u L`. If a basis of `V` over `F` consists of
-elements of `E`, then it spans `L` over `O`. -/
+/-- Let `O = R + u O`, let `F` be a domain in which `u` is nonzero and every element of which is
+moved into `O` by a power of `u`, and let `E ⊆ L` be such that no nonzero element of `E` lies in
+`u L`. If a basis of `V` over `F` consists of elements of `E`, then it spans `L` over `O`. -/
 theorem span_range_eq_of_forall_eq_smul (B : Module.Basis ι F V) (hB : ∀ i, B i ∈ E) :
     span O (Set.range B) = L := by
   refine le_antisymm (span_le.2 (Set.range_subset_iff.2 fun i => hE (hB i))) fun x hx => ?_
@@ -170,9 +183,10 @@ theorem span_range_eq_of_forall_eq_smul (B : Module.Basis ι F V) (hB : ∀ i, B
 
 end Domain
 
-/-- Let `O = R + u O`, let every element of the field `F` be moved into `O` by a power of `u`, and
-let `E ⊆ L` be such that no nonzero element of `E` lies in `u L`. Then elements of `E` that are
-linearly independent over `R` are linearly independent over `F`. -/
+/-- Let `O = R + u O`, let `F` be a field in which `u` is nonzero and every element of which is
+moved into `O` by a power of `u`, and let `E ⊆ L` be such that no nonzero element of `E` lies in
+`u L`. Then elements of `E` that are linearly independent over `R` are linearly independent over
+`F`. -/
 theorem linearIndependent_coe_of_forall_eq_smul {F : Type*} [Field F] [Algebra O F] [Module F V]
     [IsScalarTower O F V] {L : Submodule O V} {E : Submodule R V}
     (hres : ∀ r : O, ∃ (c : R) (g : O), r = algebraMap R O c + u * g)

@@ -30,7 +30,8 @@ these statements needs `V` to be finite-dimensional.
 
 ## Main definitions
 
-* `TauCeti.IsBalancedTriple.basis`: the basis of `V` given by a `K`-basis of `E`.
+* `TauCeti.IsBalancedTriple.basis`: for a balanced triple, the basis of `V` given by a `K`-basis of
+  `E`.
 
 ## Main results
 
@@ -232,8 +233,8 @@ private theorem eq_zero_of_eq_X_smul :
     ∀ e ∈ latticeSections Q L₀ L_inf, ∀ w ∈ L₀, e = (RatFunc.X : RatFunc K) • w → e = 0 :=
   (bijective_latticeSectionsToZeroLattice_iff.1 h.bijective_latticeSectionsToZeroLattice).1
 
-/-- Elements of `E` that are linearly independent over `K` are linearly independent over
-`K(T)`. -/
+/-- In a balanced triple, elements of `E = Q ∩ L₀ ∩ L_∞` that are linearly independent over `K`
+are linearly independent over `K(T)`. -/
 theorem linearIndependent_coe {v : ι → latticeSections Q L₀ L_inf} (hv : LinearIndependent K v) :
     LinearIndependent (RatFunc K) fun i => (v i : V) :=
   linearIndependent_coe_of_zeroLattice h.eq_zero_of_eq_X_smul hv
@@ -243,8 +244,8 @@ private theorem span_range_coe_eq_form (b : Module.Basis ι K (latticeSections Q
   conv_rhs => rw [← h.span_latticeSections_eq_form, ← b.span_range_coe]
   exact (Submodule.span_span_of_tower K _ _).symm
 
-/-- **The basis of a balanced triple.** A `K`-basis of `E = Q ∩ L₀ ∩ L_∞` is a basis of `V` over
-`K(T)`. -/
+/-- **The basis of a balanced triple.** For a balanced triple, a `K`-basis of `E = Q ∩ L₀ ∩ L_∞` is
+a basis of `V` over `K(T)`. -/
 noncomputable def basis (b : Module.Basis ι K (latticeSections Q L₀ L_inf)) :
     Module.Basis ι (RatFunc K) V :=
   .mk (h.linearIndependent_coe b.linearIndependent) <| by
