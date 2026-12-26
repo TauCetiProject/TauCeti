@@ -61,6 +61,7 @@ abbrev logComplex (ι : Type*) [LinearOrder ι] :=
 
 /-- The chain map induced by the power substitution, divided by `[p]_q` in the
 target differential. -/
+@[expose]
 def dividedPowerMap (ι : Type*) [LinearOrder ι] (hp : IsSMulRegular R (qInteger (q : R) p)) :
     logComplex (q ^ p) ι ⟶ (logComplex q ι).principalDecalage (qInteger (q : R) p)
       (isSMulRegular_koszulCochainComplex_X _ _ (isSMulRegular_torus hp)) :=
