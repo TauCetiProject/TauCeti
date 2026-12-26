@@ -214,12 +214,13 @@ theorem addMonoidHom_ext {N : Type*} [AddCommGroup N] {φ ψ : DiagonalTensorPow
 theorem nsmul_eq_zero {n : ℕ} (hM : ∀ x : M, n • x = 0) (hh : h ≠ 0)
     (t : DiagonalTensorPower G M h) : n • t = 0 := by
   refine DFunLike.congr_fun (addMonoidHom_ext (φ := nsmulAddMonoidHom n) (ψ := 0) fun x ↦ ?_) t
-  have := (PiTensorProduct.tprod ℤ).map_update_smul x ⟨0, Nat.pos_of_ne_zero hh⟩ (n : ℤ)
-    (x ⟨0, Nat.pos_of_ne_zero hh⟩)
-  rw [natCast_zsmul, hM, MultilinearMap.map_update_zero, Function.update_eq_self,
-    RingHom.id_apply, natCast_zsmul] at this
-  rw [nsmulAddMonoidHom_apply, zero_apply, ← equiv_tprod, ← map_nsmul, ← this,
-    map_zero]
+  let i : Fin h := ⟨0, Nat.pos_of_ne_zero hh⟩
+  -- a pure tensor is linear in its factor `x i`, so `n` can be moved there, where it gives `0`
+  have hx : n • PiTensorProduct.tprod ℤ x =
+      PiTensorProduct.tprod ℤ (Function.update x i (n • x i)) := by
+    simp [← natCast_zsmul]
+  rw [nsmulAddMonoidHom_apply, zero_apply, ← equiv_tprod, ← map_nsmul, hx, hM,
+    MultilinearMap.map_update_zero, map_zero]
 
 /-! ### The diagonal action -/
 
