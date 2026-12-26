@@ -43,7 +43,8 @@ on tangent fibers rather than restating the linear algebra.
   hyperbolic partner for every nonzero vector.
 * `TauCeti.SymplecticForm.Tames`: the positivity condition `0 < ω v (J v)` for `v ≠ 0`.
 * `TauCeti.SymplecticForm.ofTames`: an alternating form `B` with `B v (J v) > 0` for every
-  nonzero `v` is a symplectic form, which tames `J` (`TauCeti.SymplecticForm.tames_ofTames`).
+  nonzero `v` is a symplectic form, which tames `J` (`TauCeti.SymplecticForm.tames_ofTames`),
+  and is compatible with `J` if `B` is `J`-invariant (`TauCeti.SymplecticForm.compatible_ofTames`).
 * `TauCeti.SymplecticForm.Compatible`: `J`-invariance plus positivity of `ω(·, J ·)`.
 * `TauCeti.SymplecticForm.exists_tames_not_compatible`: a tame pair on `ℝ⁴` which is not
   compatible, so taming is strictly weaker than compatibility.
@@ -1058,6 +1059,12 @@ lemma compatible_iff (ω : SymplecticForm V) (J : AlmostComplexStructure V) :
 lemma Compatible.of_tames {ω : SymplecticForm V} {J : AlmostComplexStructure V}
     (hinvariant : ω.Invariant J) (htames : ω.Tames J) : ω.Compatible J :=
   (ω.compatible_iff J).mpr ⟨hinvariant, htames⟩
+
+/-- A `J`-invariant alternating form tamed by `J` is a symplectic form compatible with `J`. -/
+theorem compatible_ofTames {B : LinearMap.BilinForm ℝ V} {J : AlmostComplexStructure V}
+    (hB : B.IsAlt) (hJ : ∀ v, v ≠ 0 → 0 < B v (J v)) (hinv : ∀ v w, B (J v) (J w) = B v w) :
+    (ofTames B hB hJ).Compatible J :=
+  .of_tames ((invariant_iff _ _).mpr hinv) (tames_ofTames hB hJ)
 
 lemma Compatible.tames {ω : SymplecticForm V} {J : AlmostComplexStructure V}
     (h : ω.Compatible J) : ω.Tames J :=

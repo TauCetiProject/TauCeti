@@ -51,8 +51,8 @@ from (2) (`TauCeti.IntegralPELDatum.nondegenerate_real`).
 * `TauCeti.IntegralPELDatum.symplecticForm`: the real pairing, as a symplectic form.
 * `TauCeti.IntegralPELDatum.ofCompatible`: the datum of a compatible `O`-linear almost complex
   structure.
-* `TauCeti.IntegralPELDatum.ofRat`: the datum of a rational complex structure on `V` which commutes
-  with `O`, preserves the pairing and is tamed by it.
+* `TauCeti.IntegralPELDatum.ofRatComplexStructure`: the datum of a rational complex structure on
+  `V` which commutes with `O`, preserves the pairing and is tamed by it.
 * `TauCeti.IntegralPELDatum.zero`: the datum on the zero lattice.
 
 ## Main results
@@ -197,9 +197,7 @@ theorem nondegenerate_real (D : IntegralPELDatum L) : (L.baseChange ℝ).Nondege
 /-- **The real pairing is compatible with `J`**: it is `J`-invariant and `⟨x, J x⟩ > 0` for
 `x ≠ 0`. -/
 theorem compatible : D.symplecticForm.Compatible D.J :=
-  .of_tames ((SymplecticForm.invariant_iff _ _).mpr fun x y ↦ by
-    simpa only [symplecticForm_toBilinForm] using D.baseChange_J_J x y)
-    (SymplecticForm.tames_ofTames _ _)
+  SymplecticForm.compatible_ofTames _ _ D.baseChange_J_J
 
 /-- **Negative definiteness for the wrong sign**: replacing `J = h(√−1)` by `-J`, the form
 `(x, y) ↦ ⟨x, -J y⟩` is negative definite. -/
@@ -264,7 +262,7 @@ end OfCompatible
 
 /-! ### Data from rational complex structures -/
 
-section OfRat
+section OfRatComplexStructure
 
 variable (hB : ∀ x : B, x ≠ 0 → 0 < Algebra.semisimpleReducedTrace ℚ B (x * star x))
   (J : V →ₗ[ℚ] V) (hJ : ∀ v, J (J v) = -v) (hJO : ∀ (a : O) (v : V), J (a • v) = a • J v)
@@ -321,24 +319,22 @@ private theorem baseChange_realJ_realJ (x y : ℝ ⊗[ℤ] L.lattice) :
 a `ℚ`-linear `J : V → V` with `J² = -1`, commuting with `O`, preserving the pairing and with
 `⟨v, J v⟩ > 0` for `v ≠ 0`, extends to `L ⊗ ℝ = ℝ ⊗[ℚ] V` as the complex structure of an integral
 PEL datum. -/
-def ofRat : IntegralPELDatum L :=
+def ofRatComplexStructure : IntegralPELDatum L :=
   ofCompatible hB (realJ J hJ) (commute_realJ J hJ hJO)
     (SymplecticForm.ofTames (J := realJ J hJ) (L.baseChange ℝ) (L.baseChange_isAlt ℝ)
       fun _ hx ↦ baseChange_realJ_pos J hJ hpos hx)
     (SymplecticForm.ofTames_toBilinForm _ _)
-    (.of_tames ((SymplecticForm.invariant_iff _ _).mpr fun x y ↦ by
-      simpa only [SymplecticForm.ofTames_toBilinForm] using baseChange_realJ_realJ J hJ hinv x y)
-      (SymplecticForm.tames_ofTames _ _))
+    (SymplecticForm.compatible_ofTames _ _ (baseChange_realJ_realJ J hJ hinv))
 
-/-- The complex structure of `IntegralPELDatum.ofRat` is the real extension of the rational one,
-read through `L ⊗ ℝ = ℝ ⊗[ℚ] V`. -/
-theorem baseChangeEquiv_J_ofRat (x : ℝ ⊗[ℤ] L.lattice) :
-    L.baseChangeEquiv ℝ ((ofRat hB J hJ hJO hinv hpos).J x) =
+/-- The complex structure of `IntegralPELDatum.ofRatComplexStructure` is the real extension of the
+rational one, read through `L ⊗ ℝ = ℝ ⊗[ℚ] V`. -/
+theorem baseChangeEquiv_J_ofRatComplexStructure (x : ℝ ⊗[ℤ] L.lattice) :
+    L.baseChangeEquiv ℝ ((ofRatComplexStructure hB J hJ hJO hinv hpos).J x) =
       J.baseChange ℝ (L.baseChangeEquiv ℝ x) := by
-  have hJ' : (ofRat hB J hJ hJO hinv hpos).J = realJ J hJ := J_ofCompatible ..
+  have hJ' : (ofRatComplexStructure hB J hJ hJO hinv hpos).J = realJ J hJ := J_ofCompatible ..
   rw [hJ', baseChangeEquiv_realJ]
 
-end OfRat
+end OfRatComplexStructure
 
 /-! ### The zero datum -/
 

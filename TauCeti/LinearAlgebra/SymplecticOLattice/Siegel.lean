@@ -213,7 +213,7 @@ variable (ι) in
 /-- The **principal Siegel datum** of genus `|ι|`: the Siegel lattice, over the integer order of
 `ℚ` with the identity involution, with the complex structure `J e_i = -f_i`, `J f_i = e_i`. -/
 def siegel : IntegralPELDatum (siegel ι) :=
-  ofRat (fun x hx ↦ by simpa [Algebra.trace_self_apply] using mul_self_pos.2 hx)
+  ofRatComplexStructure (fun x hx ↦ by simpa [Algebra.trace_self_apply] using mul_self_pos.2 hx)
     (siegelComplexStructure ι) siegelComplexStructure_siegelComplexStructure
     (fun a v ↦ by simp only [setLike_smul_def StarOrder.int, map_smul])
     siegelPairing_siegelComplexStructure_siegelComplexStructure
@@ -223,7 +223,7 @@ def siegel : IntegralPELDatum (siegel ι) :=
 theorem baseChangeEquiv_J_siegel (x : ℝ ⊗[ℤ] (SymplecticOLattice.siegel ι).lattice) :
     (SymplecticOLattice.siegel ι).baseChangeEquiv ℝ ((siegel ι).J x) =
       (siegelComplexStructure ι).baseChange ℝ ((SymplecticOLattice.siegel ι).baseChangeEquiv ℝ x) :=
-  baseChangeEquiv_J_ofRat ..
+  baseChangeEquiv_J_ofRatComplexStructure ..
 
 /-- For the Siegel datum, `h(√−1) e_i = -f_i`. -/
 @[simp]
