@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.NumberTheory.Zsqrtd.GaussianInt
 public import Mathlib.Topology.Instances.ZMultiples
-import Mathlib.Analysis.Complex.ReImTopology
 import Mathlib.Analysis.RCLike.Extend
 import TauCeti.Data.Int.Interval
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
@@ -133,18 +132,11 @@ theorem exists_finset_card_le_of_norm_le {h : ℝ} (hh : 0 ≤ h) (R : ℝ) :
       _ ≤ (2 * (R / h) + 3) ^ 2 := pow_le_pow_left₀ (by positivity) (by linarith) 2
 
 /-- The Gaussian integers form a closed subset of `ℂ`. -/
-theorem isClosed_range_toComplex : IsClosed (range ((↑) : GaussianInt → ℂ)) := by
-  have h : range ((↑) : GaussianInt → ℂ) = range ((↑) : ℤ → ℝ) ×ℂ range ((↑) : ℤ → ℝ) := by
-    ext z
-    simp only [Complex.mem_reProdIm, mem_range]
-    constructor
-    · rintro ⟨g, rfl⟩
-      exact ⟨⟨g.re, intCast_re g⟩, g.im, intCast_im g⟩
-    · rintro ⟨⟨a, ha⟩, b, hb⟩
-      exact ⟨⟨a, b⟩, Complex.ext (by simpa using ha) (by simpa using hb)⟩
-  rw [h]
-  exact Int.isClosedEmbedding_coe_real.isClosed_range.reProdIm
-    Int.isClosedEmbedding_coe_real.isClosed_range
+theorem isClosed_range_toComplex : IsClosed (range ((↑) : GaussianInt → ℂ)) :=
+  Metric.isClosed_of_pairwise_le_dist one_pos <| by
+    rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩ h
+    rw [dist_eq_norm, ← toComplex_sub]
+    exact one_le_norm_toComplex (sub_ne_zero.mpr (ne_of_apply_ne _ h))
 
 end GaussianInt
 
