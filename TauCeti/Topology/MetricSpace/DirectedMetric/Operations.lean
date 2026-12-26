@@ -94,15 +94,15 @@ theorem isPositiveDirectedMetric_dist [PseudoMetricSpace X] :
   triangle x y z := by exact_mod_cast dist_triangle x y z
 
 /-- Potential differences telescope along any two-step path, even when costs are negative. -/
-theorem directedMetric_sub_triangle_eq (u : X → ℝ) (x y z : X) :
+theorem coe_sub_eq_coe_sub_add_coe_sub (u : X → ℝ) (x y z : X) :
     ((u z - u x : ℝ) : EReal) = ↑(u y - u x) + ↑(u z - u y) := by
   rw [← EReal.coe_add, add_comm, sub_add_sub_cancel]
 
-/-- Potential differences give a positive directed metric with equality in every triangle. -/
+/-- Potential differences give a positive directed metric. -/
 theorem isPositiveDirectedMetric_sub (u : X → ℝ) :
     IsPositiveDirectedMetric (fun x y ↦ ↑(u y - u x)) where
   self x := by simp
   ne_bot _ _ := EReal.coe_ne_bot _
-  triangle x y z := (directedMetric_sub_triangle_eq u x y z).le
+  triangle x y z := (coe_sub_eq_coe_sub_add_coe_sub u x y z).le
 
 end TauCeti
