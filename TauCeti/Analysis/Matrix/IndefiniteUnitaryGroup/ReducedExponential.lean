@@ -13,9 +13,11 @@ public import TauCeti.LinearAlgebra.Matrix.Triangular.BlockStrictPart
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Star.Projection.Conjugate
 import TauCeti.Analysis.Matrix.Exponential.Compression
+import TauCeti.Analysis.Matrix.Frobenius.Commutator
 import TauCeti.Analysis.Matrix.Trace.Projection
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.LinearAlgebra.Matrix.Diagonal.Sign
+import TauCeti.LinearAlgebra.Matrix.Minor.Compression
 import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.CoordinateProjection
 
@@ -64,6 +66,7 @@ these minors.
 
 [short-proof]: https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src
 -/
+
 public section
 
 open scoped ComplexConjugate Matrix.Norms.Frobenius

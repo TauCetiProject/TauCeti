@@ -149,9 +149,7 @@ and the inner product together.
   (`Matrix.frobenius_norm_lie_diagonal_sq`); for the coordinate projection onto the indices
   satisfying `p` it is the sum of the squared norms of the two off-diagonal blocks of `A`
   (`Matrix.frobenius_norm_lie_diagonal_ite_sq`), equivalently the sum of `‖A i j‖ ^ 2` over the
-  pairs `(i, j)` separated by `p` (`Matrix.frobenius_norm_lie_diagonal_ite_sq_eq_sum_ite`). It
-  is therefore monotone in the norms of the entries of `A`
-  (`Matrix.frobenius_norm_lie_diagonal_le_of_norm_le`).
+  pairs `(i, j)` separated by `p` (`Matrix.frobenius_norm_lie_diagonal_ite_sq_eq_sum_ite`).
 * `Matrix.re_trace_toBlock_mul_conjTranspose_self` — the real trace of a diagonal block of the
   Gram matrix `A * Aᴴ` is the sum of the squared norms of the blocks of `A` on the same rows.
 * `Matrix.frobenius_norm_sq_eq_card_add_of_conjTranspose_mul_self_eq` — if `Aᴴ * A = 1 + Bᴴ * B`,
@@ -724,17 +722,6 @@ theorem frobenius_norm_lie_diagonal_sq {K : Type*} [NonUnitalSeminormedCommRing 
     ‖⁅diagonal d, A⁆‖ ^ 2 = ∑ i, ∑ j, ‖d i - d j‖ ^ 2 * ‖A i j‖ ^ 2 := by
   simp only [frobenius_norm_lie_diagonal_sq_eq_sum_norm_sq, mul_comm (A _ _), ← sub_mul,
     norm_mul, mul_pow]
-
-/-- If every entry of `A` has norm at most that of the corresponding entry of `B`, the same holds
-for the Frobenius norms of their commutators with a diagonal matrix:
-`‖⁅diagonal d, A⁆‖ ≤ ‖⁅diagonal d, B⁆‖`. -/
-theorem frobenius_norm_lie_diagonal_le_of_norm_le {K : Type*} [NonUnitalSeminormedCommRing K]
-    [NormMulClass K] [DecidableEq n] (d : n → K) {A B : Matrix n n K}
-    (h : ∀ i j, ‖A i j‖ ≤ ‖B i j‖) : ‖⁅diagonal d, A⁆‖ ≤ ‖⁅diagonal d, B⁆‖ := by
-  rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), frobenius_norm_lie_diagonal_sq,
-    frobenius_norm_lie_diagonal_sq]
-  gcongr with i _ j _
-  exact h i j
 
 /-- The squared Frobenius norm of the block of `A` on rows `p` and columns `q` is the sum of the
 squared norms of the entries of `A` in these rows and columns. -/
