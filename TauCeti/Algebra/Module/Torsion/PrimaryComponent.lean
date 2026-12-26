@@ -9,6 +9,7 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.Module.Submodule.Defs
 public import Mathlib.Algebra.Module.Torsion.PrimaryComponent
+public import Mathlib.GroupTheory.PGroup
 public import Mathlib.GroupTheory.Torsion
 import TauCeti.Algebra.Group.Primary.Basic
 
@@ -549,22 +550,28 @@ theorem mem_iSup_primaryComponent_iff (hp : Pairwise (_root_.IsCoprime on p)) {x
 
 end Coprime
 
+/-- Torsion by the ideal power `(r) ^ n` means annihilation by its generator `r ^ n`. -/
+theorem mem_torsionBySet_span_singleton_pow_iff {N : Type*} [AddCommMonoid N] [Module R N]
+    (r : R) (n : ℕ) {x : N} :
+    x ∈ torsionBySet R N ↑(span {r} ^ n) ↔ r ^ n • x = 0 := by
+  rw [span_singleton_pow, torsionBySet_ideal_span_singleton_eq, mem_torsionBy_iff]
+
 end Ideal
 
 namespace TauCeti
 
-variable (p : ℕ) {B : Type*} [AddCommGroup B] [Module ℤ B]
+variable {R : Type*} [CommRing R] (p : ℕ) {B : Type*} [AddCommMonoid B] [Module R B]
 
 /-- Torsion by the `n`th power of the ideal `(p)` means annihilation by `p ^ n`. -/
 theorem mem_torsionBySet_pow_iff (b : B) (n : ℕ) :
-    b ∈ Submodule.torsionBySet ℤ B ↑(Ideal.span {(p : ℤ)} ^ n) ↔ p ^ n • b = 0 := by
-  rw [Ideal.span_singleton_pow, Submodule.torsionBySet_ideal_span_singleton_eq,
-    Submodule.mem_torsionBy_iff, ← Nat.cast_pow, Nat.cast_smul_eq_nsmul ℤ]
+    b ∈ Submodule.torsionBySet R B ↑(Ideal.span {(p : R)} ^ n) ↔ p ^ n • b = 0 := by
+  rw [Ideal.mem_torsionBySet_span_singleton_pow_iff, ← Nat.cast_pow, Nat.cast_smul_eq_nsmul R]
 
 /-- The `(p)`-primary submodule consists of elements killed by some natural power of `p`. -/
 theorem mem_primaryComponent_iff_exists_pow_nsmul (b : B) :
-    b ∈ (Ideal.span {(p : ℤ)}).primaryComponent B ↔ ∃ n : ℕ, p ^ n • b = 0 := by
-  simp only [Ideal.primaryComponent_mem, mem_torsionBySet_pow_iff]
+    b ∈ (Ideal.span {(p : R)}).primaryComponent B ↔ ∃ n : ℕ, p ^ n • b = 0 := by
+  simp only [Ideal.mem_primaryComponent_span_singleton_iff, ← Nat.cast_pow,
+    Nat.cast_smul_eq_nsmul R]
 
 /-- The additive `p`-primary component is the `(p)`-primary submodule over the integers. -/
 theorem primaryComponent_toIntSubmodule_eq (A : Type*) [AddCommGroup A] (p : ℕ) :
@@ -572,7 +579,19 @@ theorem primaryComponent_toIntSubmodule_eq (A : Type*) [AddCommGroup A] (p : ℕ
       (Ideal.span {(p : ℤ)}).primaryComponent A := by
   ext x
   rw [← SetLike.mem_coe, AddSubgroup.coe_toIntSubmodule, SetLike.mem_coe]
-  simp only [AddCommGroup.mem_primaryComponent,
-    Ideal.mem_primaryComponent_span_singleton_iff, ← Int.natCast_pow, natCast_zsmul]
+  simp only [AddCommGroup.mem_primaryComponent, mem_primaryComponent_iff_exists_pow_nsmul]
 
 end TauCeti
+
+open TauCeti in
+/-- A single power of `p` kills every value of a homomorphism from a finitely generated
+abelian group to an additive `p`-group. -/
+theorem IsAddPGroup.exists_pow_nsmul_addMonoidHom_eq_zero {p : ℕ} {A B : Type*}
+    [AddCommGroup A] [Module.Finite ℤ A] [AddCommGroup B] (hB : IsAddPGroup p B) (f : A →+ B) :
+    ∃ n : ℕ, p ^ n • f = 0 := by
+  let I := Ideal.span {(p : ℤ)}
+  have h (x : B) : x ∈ I.primaryComponent B :=
+    (mem_primaryComponent_iff_exists_pow_nsmul (R := ℤ) p x).mpr (hB x)
+  obtain ⟨n, hn⟩ := (mem_primaryComponent_iff_exists_pow_nsmul (R := ℤ) p _).mp
+    (I.mem_primaryComponent_linearMap_of_finite h f.toIntLinearMap)
+  exact ⟨n, AddMonoidHom.ext fun x ↦ DFunLike.congr_fun hn x⟩

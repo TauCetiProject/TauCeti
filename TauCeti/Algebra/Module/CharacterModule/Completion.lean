@@ -77,7 +77,21 @@ theorem adicCharacterEquiv_symm_apply_of_eval_eq
   have ha : a.val • χ = 0 := Subtype.ext (hχ a)
   rw [← Submodule.coe_smul_of_tower, ← map_smul, ha, _root_.map_zero, Submodule.coe_zero]
 
-variable [∀ n : ℕ, Finite (M ⧸ (I ^ n • ⊤ : Submodule R M))]
+variable {M} {N : Type*} [AddCommGroup N] [Module R N]
+
+/-- Restricting characters commutes with pullback along a map of completions. -/
+@[simp] theorem adicCharacterEquiv_map (g : M →ₗ[R] N)
+    (χ : I.primaryComponent (CharacterModule (AdicCompletion I N))) :
+    hI.adicCharacterEquiv M (Ideal.primaryComponent.map I (dual (AdicCompletion.map I g)) χ) =
+      Ideal.primaryComponent.map I (dual g) (hI.adicCharacterEquiv N χ) := by
+  apply Subtype.ext
+  ext m
+  rw [adicCharacterEquiv_apply, Ideal.primaryComponent.map_apply_coe,
+    Ideal.primaryComponent.map_apply_coe]
+  change χ.val (AdicCompletion.map I g (of I M m)) = (hI.adicCharacterEquiv N χ).val (g m)
+  rw [AdicCompletion.map_of, adicCharacterEquiv_apply]
+
+variable (M) [∀ n : ℕ, Finite (M ⧸ (I ^ n • ⊤ : Submodule R M))]
 
 /-- For finite reductions, the completion is dual to the ideal-power torsion characters. -/
 def adicCompletionEquivCharacterBidual :
@@ -112,5 +126,19 @@ theorem adicCompletionEquivCharacterBidual_apply_of_eval_eq (x : AdicCompletion 
     (χ : I.primaryComponent (CharacterModule M)) :
     hI.adicCompletionEquivCharacterBidual M (of I M m) χ = χ.val m := by
   rw [adicCompletionEquivCharacterBidual_apply, adicCharacterEquiv_symm_apply_of]
+
+variable {M} [∀ n : ℕ, Finite (N ⧸ (I ^ n • ⊤ : Submodule R N))]
+
+/-- Mapping a completed element pairs it with the pullback of the character. -/
+@[simp] theorem adicCompletionEquivCharacterBidual_map (g : M →ₗ[R] N)
+    (x : AdicCompletion I M) (χ : I.primaryComponent (CharacterModule N)) :
+    hI.adicCompletionEquivCharacterBidual N (AdicCompletion.map I g x) χ =
+      hI.adicCompletionEquivCharacterBidual M x (Ideal.primaryComponent.map I (dual g) χ) := by
+  have h := hI.adicCharacterEquiv_map g ((hI.adicCharacterEquiv N).symm χ)
+  rw [LinearEquiv.apply_symm_apply] at h
+  rw [adicCompletionEquivCharacterBidual_apply, adicCompletionEquivCharacterBidual_apply,
+    ← h, LinearEquiv.symm_apply_apply, Ideal.primaryComponent.map_apply_coe]
+  -- The dual map acts by precomposition.
+  rfl
 
 end Ideal.FG

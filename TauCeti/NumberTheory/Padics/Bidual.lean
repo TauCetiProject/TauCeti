@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.CharacterModule.Completion
 public import TauCeti.NumberTheory.Padics.Completion
 public import TauCeti.NumberTheory.Padics.PruferQuotient
+import TauCeti.Algebra.Group.Primary.Basic
 import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 import TauCeti.RingTheory.Finiteness.Cardinality
 import TauCeti.RingTheory.Ideal.Span.Basic
@@ -72,8 +73,10 @@ attribute [local instance high] CharacterModule.instModule Submodule.module
 
 private theorem bounded_character (f : A →+ D) :
     circleComp p A f ∈ (𝔭).primaryComponent (CharacterModule A) := by
-  obtain ⟨n, hn⟩ := f.exists_pow_nsmul_eq_zero_padicQuotient p
-  refine (mem_primaryComponent_iff_exists_pow_nsmul p _).mpr ⟨n, ?_⟩
+  have hD := (AddCommGroup.primaryComponent.isAddPGroup (AddCircle (1 : ℚ)) p).of_equiv
+    (ratCirclePrimaryEquivPadicQuotient p)
+  obtain ⟨n, hn⟩ := hD.exists_pow_nsmul_addMonoidHom_eq_zero f
+  refine (mem_primaryComponent_iff_exists_pow_nsmul (R := ℤ) p _).mpr ⟨n, ?_⟩
   rw [← map_nsmul, hn, map_zero]
 
 private def padicCharacterEquiv :
@@ -81,7 +84,7 @@ private def padicCharacterEquiv :
   refine AddEquiv.ofBijective ((circleComp p A).codRestrict _ (bounded_character p A))
     ⟨fun _ _ h ↦ circleComp_injective p A (congrArg Subtype.val h), ?_⟩
   intro χ
-  obtain ⟨n, hn⟩ := (mem_primaryComponent_iff_exists_pow_nsmul p _).mp χ.property
+  obtain ⟨n, hn⟩ := (mem_primaryComponent_iff_exists_pow_nsmul (R := ℤ) p _).mp χ.property
   obtain ⟨f, hf⟩ := exists_circleLift p A χ.val fun x ↦
     AddCommGroup.mem_primaryComponent.mpr ⟨n, DFunLike.congr_fun hn x⟩
   exact ⟨f, Subtype.ext hf⟩
@@ -96,7 +99,7 @@ private def outerEquiv :
   refine AddEquiv.ofBijective (circleComp p _) ⟨circleComp_injective p _, ?_⟩
   intro χ
   refine exists_circleLift p _ χ fun x ↦ ?_
-  obtain ⟨n, hn⟩ := (mem_primaryComponent_iff_exists_pow_nsmul p _).mp x.property
+  obtain ⟨n, hn⟩ := (mem_primaryComponent_iff_exists_pow_nsmul (R := ℤ) p _).mp x.property
   apply AddCommGroup.mem_primaryComponent.mpr
   refine ⟨n, ?_⟩
   rw [← map_nsmul]
@@ -146,5 +149,25 @@ theorem padicCompletionEquivBidual_apply_of_eval_eq (x : PadicCompletion p A) (f
   rw [circleEmbedding_padicCompletionEquivBidual p A h,
     h.adicCompletionEquivCharacterBidual_apply_of_eval_eq A x _ hχ ha,
     padicCharacterEquiv_apply, circleEmbedding_apply]
+
+variable {A} {B : Type*} [AddCommGroup B] [Module.Finite ℤ B]
+
+/-- Mapping a completed element corresponds to precomposing the character. -/
+@[simp] theorem padicCompletionEquivBidual_map (g : A →+ B) (x : PadicCompletion p A)
+    (f : B →+ D) :
+    padicCompletionEquivBidual p B (AdicCompletion.map 𝔭 g.toIntLinearMap x) f =
+      padicCompletionEquivBidual p A x (f.comp g) := by
+  let h : (𝔭).FG := Submodule.fg_span_singleton _
+  have pullback : Ideal.primaryComponent.map 𝔭 (CharacterModule.dual g.toIntLinearMap)
+      (padicCharacterEquiv p B f) = padicCharacterEquiv p A (f.comp g) := by
+    apply Subtype.ext
+    ext a
+    rw [Ideal.primaryComponent.map_apply_coe]
+    change (padicCharacterEquiv p B f).val (g a) = (padicCharacterEquiv p A (f.comp g)).val a
+    simp only [padicCharacterEquiv_apply, AddMonoidHom.comp_apply]
+  apply circleEmbedding_injective p
+  rw [circleEmbedding_padicCompletionEquivBidual p B h,
+    circleEmbedding_padicCompletionEquivBidual p A h, h.adicCompletionEquivCharacterBidual_map,
+    pullback]
 
 end TauCeti

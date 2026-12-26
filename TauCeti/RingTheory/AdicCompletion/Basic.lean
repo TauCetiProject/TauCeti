@@ -218,15 +218,23 @@ theorem ker_of (M : Type*) [AddCommGroup M] [Module R M] :
     simpa [of_apply, Submodule.Quotient.mk_eq_zero] using this
   · simpa [of_apply, Submodule.Quotient.mk_eq_zero] using hx n
 
+variable {I} in
+/-- A completed element is congruent modulo the corresponding ideal power to the image
+of any representative of its residue. -/
+theorem _root_.Ideal.FG.smodEq_of_eval_eq (hI : I.FG) (M : Type*) [AddCommGroup M] [Module R M]
+    {n : ℕ} {x : AdicCompletion I M} {m : M}
+    (hm : eval I M n x = Submodule.Quotient.mk m) :
+    x ≡ of I M m [SMOD (I ^ n • ⊤ : Submodule R (AdicCompletion I M))] := by
+  rw [SModEq.sub_mem, pow_smul_top_eq_ker_eval hI, LinearMap.mem_ker, map_sub, eval_of,
+    Submodule.mkQ_apply, hm, sub_self]
+
 /-- For a finitely generated ideal `I`, the image of `M` and `I M̂` span the `I`-adic
 completion `M̂`. -/
 theorem range_of_sup_smul_top_eq_top {I : Ideal R} (hI : I.FG) (M : Type*) [AddCommGroup M]
     [Module R M] : LinearMap.range (of I M) ⊔ I • ⊤ = ⊤ := by
   refine eq_top_iff.mpr fun y _ ↦ ?_
   obtain ⟨m, hm⟩ := Submodule.Quotient.mk_surjective _ (eval I M 1 y)
-  have hy : y - of I M m ∈ I ^ 1 • (⊤ : Submodule R (AdicCompletion I M)) := by
-    rw [pow_smul_top_eq_ker_eval hI, LinearMap.mem_ker, map_sub, eval_of, ← hm, mkQ_apply,
-      sub_self]
+  have hy := SModEq.sub_mem.mp (hI.smodEq_of_eval_eq M hm.symm)
   simpa using add_mem_sup (LinearMap.mem_range_self (of I M) m) hy
 
 /-- For a finitely generated ideal `I`, an element of `M` whose image in the `I`-adic completion
@@ -270,14 +278,3 @@ variable {I} in
 ideal. -/
 theorem Ideal.subsingleton_adicCompletion_iff : Subsingleton (AdicCompletion I R) ↔ I = ⊤ := by
   rw [AdicCompletion.subsingleton_iff, smul_eq_mul, Ideal.mul_top]
-
-open AdicCompletion in
-variable {I} in
-/-- A completed element is congruent modulo the corresponding ideal power to the image
-of any representative of its residue. -/
-theorem Ideal.FG.smodEq_of_eval_eq (hI : I.FG) (M : Type*) [AddCommGroup M] [Module R M]
-    {n : ℕ} {x : AdicCompletion I M} {m : M}
-    (hm : eval I M n x = Submodule.Quotient.mk m) :
-    x ≡ of I M m [SMOD (I ^ n • ⊤ : Submodule R (AdicCompletion I M))] := by
-  rw [SModEq.sub_mem, pow_smul_top_eq_ker_eval hI, LinearMap.mem_ker, map_sub, eval_of,
-    Submodule.mkQ_apply, hm, sub_self]

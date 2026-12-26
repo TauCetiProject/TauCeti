@@ -39,20 +39,16 @@ example : Subsingleton (PadicCompletion p ℚ) :=
 
 local notation "D" => ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])
 
-private theorem surjective_nsmul_padicQuotient : Function.Surjective (fun x : D ↦ p • x) := by
-  let : IsDivisibleBy D ℕ :=
-    QuotientAddGroup.isDivisibleBy (1 : Submodule ℤ_[p] ℚ_[p]).toAddSubgroup
-  exact fun x ↦ IsDivisibleBy.exists_div x (Fact.out : p.Prime).ne_zero
-
 /-- The Prüfer group has zero completion. -/
 theorem subsingleton_padicQuotient : Subsingleton (PadicCompletion p D) :=
-  subsingleton_iff_surjective_nsmul.mpr (surjective_nsmul_padicQuotient p)
+  subsingleton_iff_surjective_nsmul.mpr fun x ↦
+    IsDivisibleBy.exists_div x (Fact.out : p.Prime).ne_zero
 
 /-- Every reduction of the Prüfer group is trivial. -/
 theorem subsingleton_padicQuotient_quotient_span_pow_smul_top (n : ℕ) :
     Subsingleton (D ⧸ (Ideal.span {(p : ℤ)} ^ n • ⊤ : Submodule ℤ D)) :=
   subsingleton_quotient_span_pow_smul_top_of_surjective_nsmul
-    (surjective_nsmul_padicQuotient p) n
+    (fun x ↦ IsDivisibleBy.exists_div x (Fact.out : p.Prime).ne_zero) n
 
 /-- The `ℚ_p/ℤ_p`-valued character double dual of the Prüfer group is nonzero,
 although its completion vanishes (`subsingleton_padicQuotient`). -/
