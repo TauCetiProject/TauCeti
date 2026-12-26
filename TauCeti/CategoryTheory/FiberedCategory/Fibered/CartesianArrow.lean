@@ -249,6 +249,27 @@ theorem baseChangeMap_comp_baseChangeHom :
     X.baseChangeMap h h' q hq ≫ X.baseChangeHom h = X.baseChangeHom h' :=
   lift_comp _ _ _ _
 
+/-- On total spaces, `baseChangeMap` is the morphism of fibre products `X ×_S T' ⟶ X ×_S T` induced
+by `q`. -/
+@[simp]
+theorem baseChangeMap_total :
+    (X.baseChangeMap h h' q hq).total =
+      pullback.lift (pullback.fst X.hom h') (pullback.snd X.hom h' ≫ q)
+        (by rw [Category.assoc, hq, pullback.condition]) := by
+  have h₁ : (X.baseChangeMap h h' q hq).total ≫ (X.baseChangeHom h).total =
+      (X.baseChangeHom h').total := by
+    rw [← comp_total, baseChangeMap_comp_baseChangeHom]
+  have h₂ : (X.baseChangeMap h h' q hq).total ≫ (X.baseChange h).hom =
+      (X.baseChange h').hom ≫ q := by
+    rw [w, baseChangeMap_base]
+    -- The two composites with `q` are formed at `(X.baseChange h).base` and at `T`, which are equal
+    -- by `baseChange_base`.
+    rfl
+  -- By `baseChangeHom_total` and `baseChange_hom`, `h₁` and `h₂` compute the composites with the
+  -- projections `pullback.fst X.hom h` and `pullback.snd X.hom h`.
+  exact pullback.hom_ext (h₁.trans (pullback.lift_fst _ _ _).symm)
+    (h₂.trans (pullback.lift_snd _ _ _).symm)
+
 @[simp]
 theorem baseChangeMap_id : X.baseChangeMap h h (𝟙 T) (Category.id_comp h) = 𝟙 _ :=
   hom_ext_of_comp (X.baseChangeHom h) (by simp) <| by
