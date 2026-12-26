@@ -38,6 +38,9 @@ Mapping a sorted multiset by a function preserving its sorting relation on the m
 the sorted image, even when distinct elements merge (`Multiset.map_sort_of_imp`). In particular,
 a monotone function maps an increasing sort to the increasing sort of its image, reindexing
 ordered monomials.
+
+In a linear order, the increasing sort of a multiset is weakly increasing
+(`Multiset.sortedLE_sort`).
 -/
 
 public section
@@ -107,5 +110,9 @@ theorem map_sort_of_imp {β : Type*} (r' : β → β → Prop) [DecidableRel r']
     ((pairwise_sort s r).imp_of_mem fun {a b} ha hb hab ↦
       hs a ((mem_sort _).1 ha) b ((mem_sort _).1 hb) hab), by
       rw [← map_coe, sort_eq]⟩
+
+/-- In a linear order, the increasing sort of a multiset is weakly increasing. -/
+theorem sortedLE_sort [LinearOrder α] (s : Multiset α) : (s.sort (· ≤ ·)).SortedLE :=
+  (pairwise_sort s _).sortedLE
 
 end Multiset

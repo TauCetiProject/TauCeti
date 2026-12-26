@@ -45,7 +45,7 @@ which no absolutely continuous spacing law (such as the GUE spacing law) can mat
 ## References
 
 * M. Lipnowski and J. Tsimerman, *How large is A_g(𝔽_q)?*, Duke Math. J. 167 (2018);
-  arXiv:1610.07279, Corollary 5.14 and its proof.
+  arXiv:1511.02212v1, Corollary 5.14 and its proof.
 -/
 
 public section
@@ -122,8 +122,9 @@ theorem integral_spacingMeasure {θ : Multiset ℝ} (hθ : θ ≠ 0) :
       fun g ↦ by ring]
     rw [List.sum_map_mul_right, List.map_id', sum_cyclicGaps hθ]
     field_simp
-  rw [Finset.sum_eq_multiset_sum, map_univ_coe, Multiset.card_coe, sum_coe, coe_card,
-    List.length_map, length_cyclicGaps, hsum, smul_eq_mul, inv_mul_cancel₀ hN]
+  simp only [Finset.sum_eq_multiset_sum, map_univ_coe, Multiset.card_coe, sum_coe, coe_card,
+    List.length_map, length_cyclicGaps, smul_eq_mul]
+  rw [hsum, inv_mul_cancel₀ hN]
 
 /-- If no angle exceeds another by more than `2π`, for instance if all angles lie in one closed
 period, the normalized spacing measure is carried by `[0, ∞)`. -/

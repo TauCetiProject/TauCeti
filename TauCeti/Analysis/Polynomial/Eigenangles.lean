@@ -25,6 +25,7 @@ spacings are compared with random-matrix predictions through `Multiset.spacingMe
 
 ## Main results
 
+* `Polynomial.mem_eigenangles`: the eigenangles are the reduced arguments of the roots.
 * `Polynomial.card_eigenangles`: a complex polynomial of degree `n` has `n` eigenangles, counted
   with multiplicity.
 * `Polynomial.mem_Ico_of_mem_eigenangles`: every eigenangle lies in `[0, 2π)`.
@@ -50,6 +51,13 @@ theorem eigenangles_def (p : ℂ[X]) :
     p.eigenangles = p.roots.map fun z ↦ toIcoMod two_pi_pos 0 (arg z) :=
   (rfl)
 
+/-- A real number is an eigenangle of `p` exactly when it is the reduced argument of a root of
+`p`. -/
+@[simp]
+theorem mem_eigenangles {p : ℂ[X]} {θ : ℝ} :
+    θ ∈ p.eigenangles ↔ ∃ z ∈ p.roots, toIcoMod two_pi_pos 0 (arg z) = θ :=
+  Multiset.mem_map
+
 /-- A complex polynomial of degree `n` has `n` eigenangles, counted with multiplicity. -/
 @[simp]
 theorem card_eigenangles (p : ℂ[X]) : p.eigenangles.card = p.natDegree := by
@@ -58,8 +66,7 @@ theorem card_eigenangles (p : ℂ[X]) : p.eigenangles.card = p.natDegree := by
 /-- Every eigenangle lies in `[0, 2π)`. -/
 theorem mem_Ico_of_mem_eigenangles {p : ℂ[X]} {θ : ℝ} (hθ : θ ∈ p.eigenangles) :
     θ ∈ Set.Ico 0 (2 * π) := by
-  rw [eigenangles_def, Multiset.mem_map] at hθ
-  obtain ⟨z, -, rfl⟩ := hθ
+  obtain ⟨z, -, rfl⟩ := mem_eigenangles.mp hθ
   simpa using toIcoMod_mem_Ico two_pi_pos 0 (arg z)
 
 /-- Two eigenangles of a complex polynomial are less than `2π` apart. -/

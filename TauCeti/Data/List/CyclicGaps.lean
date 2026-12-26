@@ -10,6 +10,7 @@ public import Mathlib.Data.Multiset.Sort
 import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Algebra.Order.Group.List
 import TauCeti.Data.List.Zip
+import TauCeti.Data.Multiset.Sort
 
 /-!
 # Cyclic gaps of angles
@@ -39,7 +40,7 @@ the Frobenius eigenangles of abelian varieties over finite fields with random-ma
 ## References
 
 * M. Lipnowski and J. Tsimerman, *How large is A_g(𝔽_q)?*, Duke Math. J. 167 (2018);
-  arXiv:1610.07279, proof of Corollary 5.14.
+  arXiv:1511.02212v1, proof of Corollary 5.14.
 -/
 
 public section
@@ -139,10 +140,6 @@ noncomputable def cyclicGaps (θ : Multiset ℝ) : List ℝ :=
 
 theorem cyclicGaps_def (θ : Multiset ℝ) : θ.cyclicGaps = (θ.sort (· ≤ ·)).cyclicGaps :=
   (rfl)
-
-/-- The sorted list of a multiset of reals is weakly increasing. -/
-private theorem sortedLE_sort (θ : Multiset ℝ) : (θ.sort (· ≤ ·)).SortedLE :=
-  List.sortedLE_iff_pairwise.mpr (pairwise_sort _ _)
 
 @[simp]
 theorem cyclicGaps_zero : (0 : Multiset ℝ).cyclicGaps = [] := by
