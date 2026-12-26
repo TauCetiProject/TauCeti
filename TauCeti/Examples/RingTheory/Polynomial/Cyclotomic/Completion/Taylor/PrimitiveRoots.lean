@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.PrimitiveRoots
 import TauCeti.NumberTheory.Cyclotomic.Aut
 import TauCeti.RingTheory.AdicCompletion.Finite
-import TauCeti.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Injective
 import TauCeti.RingTheory.RootsOfUnity.CyclotomicUnits
@@ -49,9 +48,8 @@ example {R B : Type*} [CommRing R] [IsDomain R] [CommRing B] [IsDomain B] [Algeb
     [FaithfulSMul R B] {n p : ℕ} [NeZero n] {ζ : B} (hζ : IsPrimitiveRoot ζ n)
     (hp : IsHausdorff (Ideal.span {(p : R)}) R) :
     IsHausdorff (Ideal.span {(p : Algebra.adjoin R {ζ})}) (Algebra.adjoin R {ζ}) := by
-  have hint : IsIntegral R ζ :=
-    ⟨cyclotomic n R, cyclotomic.monic n R, by rw [← aeval_def, hζ.aeval_cyclotomic]⟩
-  have : Module.Finite R (Algebra.adjoin R {ζ}) := Algebra.finite_adjoin_simple_of_isIntegral hint
+  have : Module.Finite R (Algebra.adjoin R {ζ}) :=
+    Algebra.finite_adjoin_simple_of_isIntegral (hζ.isIntegral (NeZero.pos n))
   have := hp.of_finite_of_isTorsionFree (M := Algebra.adjoin R {ζ})
   rwa [← IsHausdorff.map_algebraMap_iff (S := Algebra.adjoin R {ζ}), Ideal.map_span,
     Set.image_singleton, map_natCast] at this
@@ -95,8 +93,8 @@ example (h3 : IsUnit (3 : A)) (hζ : IsPrimitiveRoot ζ 3) : ¬IsDomain (CycloCo
 
 variable [Algebra R ℚ] [FaithfulSMul R ℚ] [Algebra R A] [FaithfulSMul R A]
 
-/-- *test_cube_roots_conjugate*: `ζ` and `ζ²` are conjugate over `R`, even if `3` is a unit of `R`,
-when `ζ - ζ²` is a unit. -/
+/-- *test_cube_roots_conjugate*: if `3` is a unit of `R`, then `ζ - ζ²` is a unit, and still
+`ζ` and `ζ²` are conjugate over `R`. -/
 example [IsCyclotomicExtension {3} R A] (h3 : IsUnit (3 : R)) (hζ : IsPrimitiveRoot ζ 3) :
     IsUnit (ζ - ζ ^ 2) ∧ ∃! σ : A ≃ₐ[R] A, σ ζ = ζ ^ 2 := by
   have hζ2 := hζ.pow_of_coprime 2 (by decide)
@@ -127,7 +125,8 @@ example (σ : A ≃ₐ[R] A) (hζ : IsPrimitiveRoot ζ 3) (x : CycloCompletion R
           (hζ.map_of_injective σ.injective).aeval_cyclotomic (map (σ : A →+* A) {3} y) =
         PowerSeries.map (σ : A →+* A)
           (taylorAt (Set.mem_singleton 3) ζ hζ.aeval_cyclotomic y) :=
-  ⟨map_algHom_map_algebraMap σ.toAlgHom x, taylorAt_map (ψ := (σ : A →+* A)) _ rfl _ y⟩
+  ⟨by rw [CycloCompletion.map_map, ← AlgEquiv.toAlgHom_toRingHom, AlgHom.comp_algebraMap],
+    taylorAt_map (ψ := (σ : A →+* A)) _ (by simp) _ y⟩
 
 end CubeRoots
 

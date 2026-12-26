@@ -10,8 +10,7 @@ public import TauCeti.RingTheory.Polynomial.Cyclotomic.Adjacency
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Basic
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.Algebra.GroupWithZero.Pi
-import TauCeti.Algebra.Polynomial.RingDivision
-import TauCeti.Algebra.Polynomial.Roots
+import TauCeti.LinearAlgebra.HermiteInterpolation
 import TauCeti.NumberTheory.Cyclotomic.Aut
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Restrict.Injective
@@ -38,10 +37,10 @@ algebra `∏_ξ A`, and the expansion at this root has the expansions at the `ξ
 order, `TauCeti.CycloCompletion.taylorAt_singleton_injective`.
 
 Over `R = A` and at the single order `n`, the joint expansion is surjective exactly when the
-differences of the primitive `n`-th roots of unity are units. Then `A[q]^{n}` is the product of the
-rings `A⟦q - ξ⟧`, one for each `ξ`, and it is not a domain if there are at least two of them. This
-happens for instance if `n` is a unit of `A`
-(`TauCeti.CycloCompletion.pairwise_isUnit_sub_primitiveRoots`).
+differences of the primitive `n`-th roots of unity are units, for instance if `n` is a unit of `A`
+(`TauCeti.CycloCompletion.pairwise_isUnit_sub_primitiveRoots`). If moreover `A` contains a primitive
+`n`-th root of unity, `A[q]^{n}` is the product of the rings `A⟦q - ξ⟧`, one for each `ξ`, and it is
+not a domain if there are at least two of them.
 
 The completion over a smaller ring `R` can be a domain all the same, by descent. Suppose that `A` is
 an `n`-th cyclotomic extension of `R` and that `Φ_n` is irreducible over an integrally closed domain
@@ -58,7 +57,8 @@ domain, while over `ℤ[1/3, ζ₃]` it becomes a product of two power series ri
 * `TauCeti.CycloCompletion.taylorAtPrimitiveRoots`: the joint Taylor expansion of `R[q]^S` at the
   primitive `n`-th roots of unity of `A`.
 * `TauCeti.CycloCompletion.taylorAtPrimitiveRootsEquiv`: the isomorphism of `A[q]^{n}` with a
-  product of power series rings if the differences of the primitive `n`-th roots of unity are units.
+  product of power series rings if `A` contains a primitive `n`-th root of unity and the differences
+  of the primitive `n`-th roots of unity are units.
 
 ## Main results
 
@@ -156,18 +156,13 @@ private theorem aeval_derivative_primitiveRoots_val_mem_nonZeroDivisors :
   exact fun η hη ↦ sub_ne_zero.2 (Finset.ne_of_mem_erase hη).symm
 
 omit [NeZero n] in
-/-- `Φ_n` divides every polynomial over `R ⊆ A` vanishing at all primitive `n`-th roots of unity of
-`A`, if there are any. -/
+/-- `Φ_n` divides every polynomial over `R ⊆ A` vanishing at the root `(ξ)_ξ`, if `A` contains a
+primitive `n`-th root of unity. -/
 private theorem cyclotomic_dvd_of_aeval_primitiveRoots_val_eq_zero [FaithfulSMul R A] {ζ : A}
     (hζ : IsPrimitiveRoot ζ n) {p : R[X]}
-    (hp : aeval (fun ξ : primitiveRoots n A ↦ (ξ : A)) p = 0) : cyclotomic n R ∣ p := by
-  rw [← map_dvd_map (algebraMap R A) (FaithfulSMul.algebraMap_injective R A)
-    (cyclotomic.monic n R), map_cyclotomic, cyclotomic_eq_prod_X_sub_primitiveRoots hζ,
-    Finset.prod_X_sub_C_dvd_iff]
-  intro ξ hξ
-  rw [IsRoot.def, eval_map_algebraMap]
-  rw [aeval_pi_apply] at hp
-  exact congrFun hp ⟨ξ, hξ⟩
+    (hp : aeval (fun ξ : primitiveRoots n A ↦ (ξ : A)) p = 0) : cyclotomic n R ∣ p :=
+  hζ.cyclotomic_dvd_iff_forall_aeval_eq_zero.2 fun ξ hξ ↦ by
+    simpa [aeval_pi_apply] using congrFun hp ⟨ξ, hξ⟩
 
 /-! ### Injectivity -/
 
@@ -343,7 +338,8 @@ theorem exists_algEquiv_taylorAt_eq_map [IsCyclotomicExtension {n} R A]
       taylorAt hn ω hω.aeval_cyclotomic x =
         PowerSeries.map (σ : A →+* A) (taylorAt hn ζ hζ.aeval_cyclotomic x) := by
   obtain ⟨σ, rfl, -⟩ := hζ.existsUnique_algEquiv_apply_eq (R := R) hirr hω
-  exact ⟨σ, rfl, taylorAt_algHom_apply hn hζ.aeval_cyclotomic σ.toAlgHom⟩
+  exact ⟨σ, rfl, fun x ↦ by
+    simpa using taylorAt_algHom_apply hn hζ.aeval_cyclotomic (σ : A →ₐ[R] A) x⟩
 
 /-- **One root detects the elements of the original completion.** Let `A` be a domain containing
 `R`, and let `Φ_n` be irreducible over an integrally closed domain containing `R`. Then an element
@@ -359,8 +355,7 @@ theorem taylorAt_eq_zero_iff_taylorAtPrimitiveRoots_eq_zero (hirr : Irreducible 
     have hξ := isPrimitiveRoot_of_mem_primitiveRoots ξ.property
     let B := Algebra.adjoin R {ζ}
     have : IsCyclotomicExtension {n} R B := hζ.adjoin_isCyclotomicExtension R
-    have : FaithfulSMul R B := (faithfulSMul_iff_algebraMap_injective R B).2 fun _ _ hab ↦
-      FaithfulSMul.algebraMap_injective R A (congrArg Subtype.val hab)
+    have : FaithfulSMul R B := FaithfulSMul.tower_bot R B A
     have hζB : IsPrimitiveRoot (⟨ζ, Algebra.self_mem_adjoin_singleton R ζ⟩ : B) n :=
       IsPrimitiveRoot.coe_submonoidClass_iff.1 hζ
     have hξB : IsPrimitiveRoot
@@ -370,11 +365,10 @@ theorem taylorAt_eq_zero_iff_taylorAtPrimitiveRoots_eq_zero (hirr : Irreducible 
     have h0 : taylorAt hn _ hζB.aeval_cyclotomic x = 0 :=
       PowerSeries.map_injective (B.val : B →+* A) Subtype.val_injective <| by
         rw [← taylorAt_algHom_apply hn hζB.aeval_cyclotomic B.val, map_zero]
-        exact h
+        simpa [Subalgebra.val_apply] using h
     have hval := taylorAt_algHom_apply hn hξB.aeval_cyclotomic B.val x
     rw [hσ, h0, map_zero, map_zero] at hval
-    rw [taylorAtPrimitiveRoots_apply, Pi.zero_apply]
-    exact hval
+    simpa [Subalgebra.val_apply] using hval
   · simpa using congrFun h ⟨ζ, (mem_primitiveRoots (NeZero.pos n)).2 hζ⟩
 
 end Descent

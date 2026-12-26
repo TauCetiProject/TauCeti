@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.RingDivision
-import Mathlib.RingTheory.Ideal.Quotient.Operations
+import Mathlib.RingTheory.Ideal.Operations
 -- Non-public: `IsCoprime.wronskian_eq_zero_iff` in the proof of
 -- `Polynomial.coeff_one_mul_coeff_zero_sub_ne_zero_of_isCoprime_of_max_natDegree_eq_one` only.
 import Mathlib.RingTheory.Polynomial.Wronskian
@@ -21,9 +21,7 @@ binomials `X ^ n - C a` and `X ^ n - C b`. More generally, over any commutative 
 is coprime to a polynomial `p` exactly when `p.eval a` is a unit
 (`Polynomial.isCoprime_X_sub_C_iff_isUnit_eval`). A unit difference from a chosen root also
 gives a polynomial congruent to one modulo its linear factor power and zero modulo the other
-linear factor powers (`Polynomial.exists_X_sub_C_pow_dvd_sub_one_and_forall_dvd`). Every function
-on finitely many points is a polynomial function exactly when the pairwise differences of the points
-are units (`Polynomial.forall_exists_forall_eval_eq_iff_pairwise_isUnit_sub`).
+linear factor powers (`Polynomial.exists_X_sub_C_pow_dvd_sub_one_and_forall_dvd`).
 
 Over a ring without zero divisors, if `p = a X + b` and `q = c X + d` are coprime polynomials with
 `max p.natDegree q.natDegree = 1`, then the determinant `a d - b c` of their coefficient matrix is
@@ -72,25 +70,6 @@ theorem exists_X_sub_C_pow_dvd_sub_one_and_forall_dvd {κ : Type*} [Finite κ]
   · rw [← heq, sub_add_cancel_left]
     exact (J c).neg_mem hq
   · exact Ideal.mem_iInf.mp (Ideal.mem_iInf.mp hp d) (Finset.mem_erase.mpr ⟨hd, Finset.mem_univ _⟩)
-
-/-- **Interpolation at points with unit differences.** Over any commutative ring, every function
-on finitely many points `a i` is given by a polynomial if and only if the pairwise differences of
-the points are units. -/
-theorem forall_exists_forall_eval_eq_iff_pairwise_isUnit_sub {κ : Type*} [Finite κ] {a : κ → R} :
-    (∀ f : κ → R, ∃ p : R[X], ∀ i, p.eval (a i) = f i) ↔
-      Pairwise fun i j ↦ IsUnit (a i - a j) := by
-  refine ⟨fun h i j hij ↦ ?_, fun h f ↦ ?_⟩
-  · classical
-    -- `a i - a j` divides `p (a i) - p (a j)`, which is `1` for a suitable `p`.
-    obtain ⟨p, hp⟩ := h (Pi.single i 1)
-    have hdvd := sub_dvd_eval_sub (a i) (a j) p
-    rw [hp, hp, Pi.single_eq_same, Pi.single_eq_of_ne' hij, sub_zero] at hdvd
-    exact isUnit_of_dvd_one hdvd
-  · obtain ⟨p, hp⟩ := Ideal.exists_forall_sub_mem_ideal (I := fun i ↦ Ideal.span {X - C (a i)})
-      (fun i j hij ↦ (Ideal.isCoprime_span_singleton_iff _ _).2
-        (isCoprime_X_sub_C_of_isUnit_sub (h hij))) fun i ↦ C (f i)
-    refine ⟨p, fun i ↦ ?_⟩
-    simpa [dvd_iff_isRoot, sub_eq_zero] using Ideal.mem_span_singleton.1 (hp i)
 
 /-- Over a ring without zero divisors, if `p` and `q` are coprime and
 `max p.natDegree q.natDegree = 1`, then `p.coeff 1 * q.coeff 0 - p.coeff 0 * q.coeff 1 ≠ 0`; for

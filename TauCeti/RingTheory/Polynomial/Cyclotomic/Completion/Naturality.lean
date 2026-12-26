@@ -46,8 +46,6 @@ of their inputs. The equations below hold for all completed elements, not only f
   `B[X]/(Φ_n) → B'[X]/(Φ_n)`, carries the expansion at the root to the expansion at the root.
 * `TauCeti.CycloCompletion.evalRoot_map_algebraMap`,
   `TauCeti.CycloCompletion.taylorAt_map_algebraMap`: naturality in the coefficient ring.
-* `TauCeti.CycloCompletion.map_algHom_map_algebraMap`: `R`-algebra maps between coefficient rings
-  preserve the images of `R[q]^S`.
 * `TauCeti.CycloCompletion.evalRoot_restrict`, `TauCeti.CycloCompletion.taylorAt_restrict`:
   naturality in the set of orders.
 * `TauCeti.CycloCompletion.taylorAt_eq_zero_iff_restrict_eq_zero`: if the expansion of `R[q]^T` at
@@ -154,8 +152,9 @@ theorem map_evalRingHom_taylorAt {ι : Type*} {C : ι → Type*} [∀ i, CommRin
     [∀ i, Algebra R (C i)] {ζ : ∀ i, C i} (hζ : aeval ζ (cyclotomic n R) = 0)
     (x : CycloCompletion R S) (i : ι) :
     PowerSeries.map (Pi.evalRingHom C i) (taylorAt hn ζ hζ x) =
-      taylorAt hn (ζ i) (by rw [← aeval_pi_apply₂, hζ, Pi.zero_apply]) x :=
-  (taylorAt_algHom_apply hn hζ (Pi.evalAlgHom R C i) x).symm
+      taylorAt hn (ζ i) (by rw [← aeval_pi_apply₂, hζ, Pi.zero_apply]) x := by
+  simpa using (taylorAt_map (φ := RingHom.id R) (ψ := Pi.evalRingHom C i) hn (by ext; simp) hζ
+    x).symm
 
 /-- The Taylor expansion at a root `ζ` of `Φ_n` is the image of the Taylor expansion at the
 universal root of `AdjoinRoot (cyclotomic n R)` under the evaluation of that quotient at `ζ`. -/
@@ -187,13 +186,6 @@ section Coefficients
 
 variable {R' : Type*} [CommRing R'] [Algebra R R'] (hn : n ∈ S)
 
-/-- An `R`-algebra map `g : R' →ₐ[R] R''` carries the image of `x` in `R'[q]^S` to its image in
-`R''[q]^S`. In particular an `R`-algebra automorphism of `R'` fixes the image of `R[q]^S`. -/
-theorem map_algHom_map_algebraMap {R'' : Type*} [CommRing R''] [Algebra R R''] (g : R' →ₐ[R] R'')
-    (x : CycloCompletion R S) :
-    map (g : R' →+* R'') S (map (algebraMap R R') S x) = map (algebraMap R R'') S x := by
-  rw [map_map, AlgHom.comp_algebraMap]
-
 /-- Evaluation commutes with coefficient change: evaluating the image of `x` in `R'[q]^S` at `ζ` is
 evaluating `x` at `ζ`. -/
 @[simp]
@@ -201,8 +193,9 @@ theorem evalRoot_map_algebraMap [Semiring B] [Algebra R' B] [Algebra R B] [IsSca
     {ζ : B} (hζ : aeval ζ (cyclotomic n R') = 0) (x : CycloCompletion R S) :
     evalRoot hn ζ hζ (map (algebraMap R R') S x) =
       evalRoot hn ζ (by rwa [← map_cyclotomic n (algebraMap R R'), aeval_map_algebraMap] at hζ)
-        x :=
-  evalRoot_map (ψ := RingHom.id B) hn (IsScalarTower.algebraMap_eq R R' B).symm _ x
+        x := by
+  simpa using evalRoot_map (ψ := RingHom.id B) hn (IsScalarTower.algebraMap_eq R R' B).symm
+    (by rwa [← map_cyclotomic n (algebraMap R R'), aeval_map_algebraMap] at hζ) x
 
 /-- The Taylor expansion commutes with coefficient change: expanding the image of `x` in
 `R'[q]^S` at `ζ` is expanding `x` at `ζ`. -/
