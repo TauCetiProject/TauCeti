@@ -251,8 +251,9 @@ private theorem torusSubgroup_le_normalizer_rootClosure (hι : 3 ≤ Fintype.car
     obtain ⟨δ, hδ⟩ := exists_mul_x_mul_inv_of_mem_torusSubgroup hι hd
     rw [hδ]
     exact x_mem_rootClosure hkl hs (I.mul_mem_right _ (I.mul_mem_left _ hq))
-  refine fun d hd ↦ mem_normalizer_rootClosure fun k l hkl hs q hq ↦ ⟨key hd hkl hs q hq, ?_⟩
-  simpa using key (inv_mem hd) hkl hs q hq
+  rw [rootClosure_def, Subgroup.le_normalizer_closure_iff, ← rootClosure_def]
+  rintro d hd _ ⟨k, l, hkl, hs, q, hq, rfl⟩
+  exact key hd hkl hs q hq
 
 /-- The commutator of `x_{ij}(a)` with an element `d` of `torusSubgroup ι I` lies in the root
 subgroup of `I`: `x_{ij}(a) d x_{ij}(a)⁻¹ = d x_{ij}(c)` with `c ∈ I`. -/
@@ -274,8 +275,8 @@ private theorem exists_toGL_eq_diagonal_of_mem_torusSubgroup [DecidableEq ι]
     {d : IndexedSteinbergGroup ι R}
     (hd : d ∈ torusSubgroup ι I) :
     ∃ δ : ι → Rˣ, toGL d = Matrix.GeneralLinearGroup.diagonal δ := by
-  have hle : torusSubgroup ι I ≤ (Matrix.GeneralLinearGroup.diagonal.range).comap toGL := by
-    exact sup_le (diagonalSubgroup_le_iff.2 fun i j hij u _ ↦ ⟨_, (toGL_h hij u).symm⟩)
+  have hle : torusSubgroup ι I ≤ (Matrix.GeneralLinearGroup.diagonal.range).comap toGL :=
+    sup_le (diagonalSubgroup_le_iff.2 fun i j hij u _ ↦ ⟨_, (toGL_h hij u).symm⟩)
       fun p hp ↦ ⟨1, by
         rw [map_one, MonoidHom.mem_ker.1 (dennisSteinSubgroup_le_ker_toGL hp)]⟩
   obtain ⟨δ, hδ⟩ := hle hd
@@ -353,10 +354,11 @@ private theorem normalizer_isLDU_eq_top [LinearOrder ι] (hι : 3 ≤ Fintype.ca
   have mem {i j : ι} (hij : i ≠ j) (h : ∀ (a : R) (g : IndexedSteinbergGroup ι R),
       IsLDU (· < ·) I g → IsLDU (· < ·) I (x hij a * g * (x hij a)⁻¹)) (a : R) :
       x hij a ∈ Subgroup.normalizer {g : IndexedSteinbergGroup ι R | IsLDU (· < ·) I g} := by
-    refine Subgroup.mem_set_normalizer_iff.2 fun g ↦ ⟨h a g, fun hg ↦ ?_⟩
-    have := h (-a) _ hg
-    rwa [← x_inv, inv_inv, ← mul_assoc, ← mul_assoc, inv_mul_cancel, one_mul,
-      inv_mul_cancel_right] at this
+    refine Subgroup.le_set_normalizer_iff (H := (xHom hij).range).2 ?_
+      ⟨Multiplicative.ofAdd a, by rw [xHom_apply, toAdd_ofAdd]⟩
+    rintro _ ⟨b, rfl⟩ g hg
+    rw [xHom_apply]
+    exact h _ g hg
   let := Fintype.toLocallyFiniteOrder (α := ι)
   refine subgroup_eq_top_of_covBy (fun i j hij a ↦ mem _ (fun a g hg ↦
     isLDU_x_mul_mul_inv hι hI hij.lt.ne hij.lt (fun k ↦ hij.2 (c := k)) a hg) a)

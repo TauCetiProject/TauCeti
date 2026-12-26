@@ -356,8 +356,9 @@ theorem mem_symbolNormalClosure_of_mem_diagonalSubgroup (hι : 3 ≤ Fintype.car
   -- The image of `x` in `GL ι R` is `diag(d)`, so `d = 1` and `x` is trivial modulo the closure.
   obtain ⟨d, hd, hxd⟩ := exists_toGL_eq_diagGL_and_mk_eq_pivotProd
     (ENat.natCast_le_card_iff.2 hι) k₀ hx
-  have hd₁ : d = 1 := funext fun k ↦ Subtype.ext <| congrFun
-    (Matrix.GeneralLinearGroup.diagonal_injective (hd.symm.trans (hx₁.trans (map_one _).symm))) k
+  have h : (fun k ↦ (d k : Rˣ)) = 1 :=
+    Matrix.GeneralLinearGroup.diagonal_injective (by rw [← hd, hx₁, map_one])
+  have hd₁ : d = 1 := funext fun k ↦ Subtype.ext (by simpa using congrFun h k)
   rwa [hd₁, map_one, QuotientGroup.eq_one_iff] at hxd
 
 end FiniteIndex
