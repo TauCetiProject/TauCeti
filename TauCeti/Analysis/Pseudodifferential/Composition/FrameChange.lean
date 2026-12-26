@@ -162,10 +162,9 @@ theorem sum_frameChange {ι : Type*} (s : Finset ι) (a : ι → Symbol n V W m)
 theorem IsAsymptoticSum.frameChange {m : ℕ → ℝ} {b : Symbol n V W (m 0)}
     {a : ∀ j, Symbol n V W (m j)} (h : b.IsAsymptoticSum a) :
     (b.frameChange Φ Ψ hΦ hΨ hΨc).IsAsymptoticSum fun j ↦ (a j).frameChange Φ Ψ hΦ hΨ hΨc :=
-  h.map_of_inclusion (fun _ ↦
-    { toFun := fun a ↦ a.frameChange Φ Ψ hΦ hΨ hΨc
-      map_add' := add_frameChange hΦ hΨ hΨc
-      map_smul' := smul_frameChange hΦ hΨ hΨc }) fun hμ c ↦ inclusion_frameChange hΦ hΨ hΨc hμ c
+  h.map_of_inclusion
+    (fun _ ↦ AddMonoidHom.mk' (fun a ↦ a.frameChange Φ Ψ hΦ hΨ hΨc) (add_frameChange hΦ hΨ hΨc))
+    fun hμ c ↦ inclusion_frameChange hΦ hΨ hΨc hμ c
 
 /-- The frame change is additive in the output transition map. -/
 theorem frameChange_add_left {Φ' : CoordinateSpace n → W →L[ℂ] W'} (hΦ' : ContDiff ℝ ∞ Φ') :

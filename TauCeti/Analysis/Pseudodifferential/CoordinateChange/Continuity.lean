@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Distribution.TestFunction
 public import TauCeti.Analysis.Pseudodifferential.CoordinateChange.Chart
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Topology
-import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Extension
 import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
 import TauCeti.Analysis.Pseudodifferential.Quantization.Continuity
 import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Complete
@@ -274,7 +273,7 @@ theorem IsAsymptoticSum.coordinateChangeCLM {m : ℕ → ℝ} {b : Symbol n V W 
     {a : ∀ j, Symbol n V W (m j)} (h : b.IsAsymptoticSum a) :
     (coordinateChangeCLM hκ hκ' φ ψ b).IsAsymptoticSum
       fun j ↦ coordinateChangeCLM hκ hκ' φ ψ (a j) :=
-  h.map_of_inclusion (fun _ ↦ (Symbol.coordinateChangeCLM hκ hκ' φ ψ).toLinearMap)
+  h.map_of_inclusion (fun _ ↦ (Symbol.coordinateChangeCLM hκ hκ' φ ψ).toLinearMap.toAddMonoidHom)
     fun hμ c ↦ coordinateChangeCLM_inclusion hκ hκ' φ ψ hμ c
 
 /-- **Changes of coordinates compose.** Changing coordinates by `κ₂` with the cutoffs `φ₂`, `ψ₂` and
@@ -435,30 +434,36 @@ private theorem exists_toSymbol_eq_coordinateChangeCLM (a : ClassicalSymbol n V 
     φ.hasCompactSupport φ.tsupport_subset ψ.contDiff ψ.hasCompactSupport ψ.tsupport_subset
   ⟨b, Symbol.ext (Symbol.coefficient_eq_coefficient_coordinateChangeCLM hκ hκ' φ ψ hop), hb⟩
 
+/-- The change of coordinates of classical symbols as a linear map: the lift of the change of
+coordinates of their full symbols through the injective map `toSymbol`. -/
+private def coordinateChangeLinearMap :
+    ClassicalSymbol n V W m →ₗ[ℂ] ClassicalSymbol n V W m :=
+  ((Symbol.coordinateChangeCLM hκ hκ' φ ψ).toLinearMap ∘ₗ
+    (toSymbolCLM n V W m).toLinearMap).codRestrictOfInjective (toSymbolCLM n V W m).toLinearMap
+      (fun a b h ↦ toSymbol_injective (by simpa using h))
+      fun a ↦ let ⟨b, hb, _⟩ := exists_toSymbol_eq_coordinateChangeCLM hκ hκ' φ ψ a
+        ⟨b, by simpa using hb⟩
+
+private theorem toSymbol_coordinateChangeLinearMap (a : ClassicalSymbol n V W m) :
+    (coordinateChangeLinearMap hκ hκ' φ ψ a).toSymbol =
+      Symbol.coordinateChangeCLM hκ hκ' φ ψ a.toSymbol := by
+  have h : (toSymbolCLM n V W m).toLinearMap (coordinateChangeLinearMap hκ hκ' φ ψ a) =
+      ((Symbol.coordinateChangeCLM hκ hκ' φ ψ).toLinearMap ∘ₗ
+        (toSymbolCLM n V W m).toLinearMap) a :=
+    LinearMap.codRestrictOfInjective_comp_apply _ _ _ _ a
+  simpa using h
+
 /-- **The change of coordinates of classical symbols**, as a continuous linear map for the topology
 of the classical symbols: every homogeneous term and every remainder of the classical expansion of
 the transformed symbol depends continuously on the homogeneous terms and the remainders of the
 symbol. Its full symbol is the change of coordinates `TauCeti.Symbol.coordinateChangeCLM`. -/
 def coordinateChangeCLM : ClassicalSymbol n V W m →L[ℂ] ClassicalSymbol n V W m :=
-  let L : ClassicalSymbol n V W m →ₗ[ℂ] ClassicalSymbol n V W m :=
-    { toFun a := (exists_toSymbol_eq_coordinateChangeCLM hκ hκ' φ ψ a).choose
-      map_add' a b := ClassicalSymbol.ext <|
-        (exists_toSymbol_eq_coordinateChangeCLM hκ hκ' φ ψ (a + b)).choose_spec.1.trans <| by
-          rw [toSymbol_add, toSymbol_add, map_add,
-            (exists_toSymbol_eq_coordinateChangeCLM hκ hκ' φ ψ a).choose_spec.1,
-            (exists_toSymbol_eq_coordinateChangeCLM hκ hκ' φ ψ b).choose_spec.1]
-      map_smul' c a := ClassicalSymbol.ext <|
-        (exists_toSymbol_eq_coordinateChangeCLM hκ hκ' φ ψ (c • a)).choose_spec.1.trans <| by
-          rw [RingHom.id_apply, toSymbol_smul, toSymbol_smul, map_smul,
-            (exists_toSymbol_eq_coordinateChangeCLM hκ hκ' φ ψ a).choose_spec.1] }
-  { L with
-    cont := continuous_of_forall_continuous_coefficient L fun p ↦
+  { coordinateChangeLinearMap hκ hκ' φ ψ with
+    cont := continuous_of_forall_continuous_coefficient _ fun p ↦
       ((Symbol.continuous_coefficient_apply p).comp
         ((Symbol.coordinateChangeCLM hκ hκ' φ ψ).continuous.comp continuous_toSymbol)).congr
-        fun a ↦ by
-          rw [Function.comp_apply, Function.comp_apply,
-            ← (exists_toSymbol_eq_coordinateChangeCLM hκ hκ' φ ψ a).choose_spec.1]
-          simp only [L, LinearMap.coe_mk, AddHom.coe_mk] }
+        fun a ↦ congrArg (fun b ↦ b.coefficient p)
+          (toSymbol_coordinateChangeLinearMap hκ hκ' φ ψ a).symm }
 
 /-- The full symbol of the change of coordinates of a classical symbol is the change of coordinates
 of its full symbol. -/
@@ -466,7 +471,7 @@ of its full symbol. -/
 theorem toSymbol_coordinateChangeCLM (a : ClassicalSymbol n V W m) :
     (coordinateChangeCLM hκ hκ' φ ψ a).toSymbol =
       Symbol.coordinateChangeCLM hκ hκ' φ ψ a.toSymbol :=
-  (exists_toSymbol_eq_coordinateChangeCLM hκ hκ' φ ψ a).choose_spec.1
+  toSymbol_coordinateChangeLinearMap hκ hκ' φ ψ a
 
 /-- **The principal symbol transforms by the cotangent map**:
 `σ(b)(x, ξ) = φ(x) ψ(x) σ(a)(κ x, (Dκ(x)*)⁻¹ ξ)` for the change of coordinates `b` of `a`. -/
@@ -475,8 +480,9 @@ theorem coefficient_principal_coordinateChangeCLM (a : ClassicalSymbol n V W m)
     (x ξ : CoordinateSpace n) :
     (coordinateChangeCLM hκ hκ' φ ψ a).principal.coefficient (x, ξ) =
       (φ x * ψ x) • a.principal.coefficient
-        (κ x, ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ κ x)) ξ) :=
-  (exists_toSymbol_eq_coordinateChangeCLM hκ hκ' φ ψ a).choose_spec.2 x ξ
+        (κ x, ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ κ x)) ξ) := by
+  obtain ⟨b, hb, hp⟩ := exists_toSymbol_eq_coordinateChangeCLM hκ hκ' φ ψ a
+  rw [toSymbol_injective ((toSymbol_coordinateChangeCLM hκ hκ' φ ψ a).trans hb.symm), hp]
 
 end ClassicalSymbol
 

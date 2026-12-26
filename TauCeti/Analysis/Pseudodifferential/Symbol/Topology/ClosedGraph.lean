@@ -54,7 +54,7 @@ existence of a symbol of the resulting operator, satisfies seminorm estimates au
 
 public section
 
-open Filter Topology
+open Topology
 open TopologicalSpace (Compacts)
 open scoped SchwartzMap
 
@@ -73,9 +73,8 @@ complete metrizable topological vector space, to the symbols of order `m` is con
 every value `(L t)(x, ξ)` of the coefficient depends continuously on `t`. -/
 theorem continuous_of_forall_continuous_coefficient (L : A →ₗ[ℂ] Symbol n V W m)
     (hL : ∀ p, Continuous fun t ↦ (L t).coefficient p) : Continuous L :=
-  L.continuous_of_seq_closed_graph_of_hasZeroSequenceOfUnits fun _ t₀ _ ht hb ↦
-    Symbol.ext <| funext fun p ↦ tendsto_nhds_unique
-      (((continuous_coefficient_apply p).tendsto _).comp hb) (((hL p).tendsto t₀).comp ht)
+  L.continuous_of_injective_comp_eq (continuous_pi hL) (continuous_pi continuous_coefficient_apply)
+    coefficient_injective fun _ ↦ rfl
 
 /-- **Automatic continuity for symbols, through the quantized operators.** A linear map `L` from a
 Fréchet space, or more generally a complete metrizable topological vector space, to the symbols of
@@ -85,10 +84,14 @@ theorem continuous_of_forall_continuous_quantizeSchwartzValue [CompleteSpace V]
     (L : A →ₗ[ℂ] Symbol n V W m)
     (hL : ∀ u : 𝓢(CoordinateSpace n, V), HasCompactSupport u → ∀ x,
       Continuous fun t ↦ quantizeSchwartzValue (L t).coefficient u x) : Continuous L :=
-  L.continuous_of_seq_closed_graph_of_hasZeroSequenceOfUnits fun _ t₀ _ ht hb ↦
-    Symbol.ext <| coefficient_eq_of_forall_quantizeSchwartzValue_eq fun u hu ↦ funext fun x ↦
-      tendsto_nhds_unique (((continuous_quantizeSchwartzValue_apply u x).tendsto _).comp hb)
-        (((hL u hu x).tendsto t₀).comp ht)
+  L.continuous_of_injective_comp_eq
+    (g := fun b (u : {u : 𝓢(CoordinateSpace n, V) // HasCompactSupport u}) ↦
+      quantizeSchwartzValue b.coefficient u)
+    (continuous_pi fun u ↦ continuous_pi (hL u u.property))
+    (continuous_pi fun u ↦ continuous_pi (continuous_quantizeSchwartzValue_apply u.val))
+    (fun _ _ h ↦ Symbol.ext <| coefficient_eq_of_forall_quantizeSchwartzValue_eq fun u hu ↦
+      congrFun h ⟨u, hu⟩)
+    fun _ ↦ rfl
 
 /-- **Linear maps into symbols from their coefficients.** Let `F` be a linear map from a Fréchet
 space, or more generally a complete metrizable topological vector space, to the functions on
@@ -99,22 +102,20 @@ noncomputable def clmOfCoefficient
     (F : A →ₗ[ℂ] CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W)
     (hF : ∀ t, ∃ b : Symbol n V W m, b.coefficient = F t) (hc : ∀ p, Continuous fun t ↦ F t p) :
     A →L[ℂ] Symbol n V W m :=
-  let L : A →ₗ[ℂ] Symbol n V W m :=
-    { toFun t := (hF t).choose
-      map_add' s t := Symbol.ext <| (hF (s + t)).choose_spec.trans <| by
-        rw [coefficient_add, (hF s).choose_spec, (hF t).choose_spec, map_add]
-      map_smul' c t := Symbol.ext <| (hF (c • t)).choose_spec.trans <| by
-        rw [RingHom.id_apply, coefficient_smul, (hF t).choose_spec, map_smul] }
-  { L with
-    cont := continuous_of_forall_continuous_coefficient L fun p ↦
-      (hc p).congr fun t ↦ (congrFun (hF t).choose_spec p).symm }
+  let i : Symbol n V W m →ₗ[ℂ] CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W :=
+    { toFun := coefficient, map_add' := coefficient_add, map_smul' := coefficient_smul }
+  { F.codRestrictOfInjective i coefficient_injective hF with
+    cont := continuous_of_forall_continuous_coefficient _ fun p ↦ (hc p).congr fun t ↦
+      (congrFun (F.codRestrictOfInjective_comp_apply i coefficient_injective hF t) p).symm }
 
 @[simp]
 theorem coefficient_clmOfCoefficient
     (F : A →ₗ[ℂ] CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W)
     (hF : ∀ t, ∃ b : Symbol n V W m, b.coefficient = F t) (hc : ∀ p, Continuous fun t ↦ F t p)
     (t : A) : (clmOfCoefficient F hF hc t).coefficient = F t :=
-  (hF t).choose_spec
+  F.codRestrictOfInjective_comp_apply
+    { toFun := coefficient, map_add' := coefficient_add, map_smul' := coefficient_smul }
+    coefficient_injective hF t
 
 end Symbol
 
@@ -126,10 +127,9 @@ continuous, in all the seminorms of the homogeneous terms and of the remainders,
 value `(L t)(x, ξ)` of the full symbol depends continuously on `t`. -/
 theorem continuous_of_forall_continuous_coefficient (L : A →ₗ[ℂ] ClassicalSymbol n V W m)
     (hL : ∀ p, Continuous fun t ↦ (L t).toSymbol.coefficient p) : Continuous L :=
-  L.continuous_of_seq_closed_graph_of_hasZeroSequenceOfUnits fun _ t₀ _ ht hb ↦
-    ClassicalSymbol.ext <| Symbol.ext <| funext fun p ↦ tendsto_nhds_unique
-      ((((Symbol.continuous_coefficient_apply p).comp continuous_toSymbol).tendsto _).comp hb)
-      (((hL p).tendsto t₀).comp ht)
+  L.continuous_of_injective_comp_eq (continuous_pi hL)
+    (continuous_pi fun p ↦ (Symbol.continuous_coefficient_apply p).comp continuous_toSymbol)
+    (Symbol.coefficient_injective.comp toSymbol_injective) fun _ ↦ rfl
 
 /-- **Automatic continuity for classical symbols, through the quantized operators.** A linear map
 `L` from a Fréchet space, or more generally a complete metrizable topological vector space, to the

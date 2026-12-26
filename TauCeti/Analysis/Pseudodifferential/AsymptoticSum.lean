@@ -99,8 +99,8 @@ homogeneous symbols of degrees `m - j`.
 * `TauCeti.Symbol.IsAsymptoticSum`: `b` is an asymptotic sum of the symbols `aⱼ`.
 * `TauCeti.Symbol.IsAsymptoticSum.isAsymptoticSum_iff_isSmoothing_sub`: asymptotic sums are unique
   modulo smoothing symbols.
-* `TauCeti.Symbol.IsAsymptoticSum.map_of_inclusion`: linear operations on symbols that commute with
-  the inclusions of orders preserve asymptotic sums.
+* `TauCeti.Symbol.IsAsymptoticSum.map_of_inclusion`: additive operations on symbols that commute
+  with the inclusions of orders preserve asymptotic sums.
 * `TauCeti.Symbol.IsContinuousAsymptoticSum`: `b` is a continuous asymptotic sum of the families
   of symbols `aⱼ`; `TauCeti.Symbol.IsContinuousSmoothing`: a continuous family of smoothing symbols.
 * `Symbol.IsContinuousAsymptoticSum.isContinuousAsymptoticSum_iff_isContinuousSmoothing_sub`:
@@ -765,12 +765,12 @@ theorem IsAsymptoticSum.smulLeft {m : ℕ → ℝ} {b : Symbol n V W (m 0)}
   refine ⟨Symbol.smulLeft hψ r, funext fun p ↦ ?_⟩
   simp [← congrFun hr p, smul_sub, Finset.smul_sum]
 
-/-- **Linear operations on symbols preserve asymptotic sums** when they are defined in every order
+/-- **Additive operations on symbols preserve asymptotic sums** when they are defined in every order
 and commute with the inclusions of orders: if `b ∼ ∑ⱼ aⱼ`, then `T b ∼ ∑ⱼ T aⱼ`. -/
 theorem IsAsymptoticSum.map_of_inclusion {m : ℕ → ℝ} {V' W' : Type*} [NormedAddCommGroup V']
     [NormedSpace ℂ V'] [NormedAddCommGroup W'] [NormedSpace ℂ W'] {b : Symbol n V W (m 0)}
     {a : ∀ j, Symbol n V W (m j)} (h : b.IsAsymptoticSum a)
-    (T : ∀ μ : ℝ, Symbol n V W μ →ₗ[ℂ] Symbol n V' W' μ)
+    (T : ∀ μ : ℝ, Symbol n V W μ →+ Symbol n V' W' μ)
     (hT : ∀ {μ μ' : ℝ} (hμ : μ ≤ μ') (c : Symbol n V W μ),
       T μ' (inclusion hμ c) = inclusion hμ (T μ c)) :
     (T _ b).IsAsymptoticSum fun j ↦ T _ (a j) := fun N ↦ by
