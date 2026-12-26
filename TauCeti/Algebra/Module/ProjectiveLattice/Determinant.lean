@@ -323,11 +323,12 @@ theorem integral_baseChange [Finite ι] (h : Λ ≤ standard B K ι) :
   refine Set.image_congr fun v _ ↦ funext fun i ↦ ?_
   simp [← IsScalarTower.algebraMap_apply]
 
-/-- The ideal of maximal minors of the base change of a lattice `Λ ⊆ B^ι` along `B → B'` is the
-extension of the ideal of maximal minors of `Λ`. -/
-theorem minorsIdeal_integral_baseChange (h : Λ ≤ standard B K ι) :
-    (Λ.baseChange B' S (.finitePow ι (.linearMap K K'))).integral.minorsIdeal (Fintype.card ι) =
-      (Λ.integral.minorsIdeal (Fintype.card ι)).map (algebraMap B B') := by
+omit [Fintype ι] in
+/-- The ideal of `k × k` minors of the base change of a lattice `Λ ⊆ B^ι` along `B → B'` is the
+extension of the ideal of `k × k` minors of `Λ`. -/
+theorem minorsIdeal_integral_baseChange [Finite ι] (h : Λ ≤ standard B K ι) (k : ℕ) :
+    (Λ.baseChange B' S (.finitePow ι (.linearMap K K'))).integral.minorsIdeal k =
+      (Λ.integral.minorsIdeal k).map (algebraMap B B') := by
   rw [integral_baseChange S h, (IsBaseChange.finitePow ι
     (IsBaseChange.linearMap B B')).minorsIdeal_span_image]
 
@@ -343,20 +344,21 @@ theorem HasDeterminant.baseChange (h : Λ.HasDeterminant d) :
 
 end BaseChange
 
-/-- The ideal of maximal minors of the base change of a lattice `Λ ⊆ B^ι` in `B[1/n]^ι` along a ring
-map `f : B →+* B'` is the extension of the ideal of maximal minors of `Λ`. -/
-theorem minorsIdeal_integral_awayNatCastBaseChange {B' : Type*} [CommRing B'] {n : ℕ} (f : B →+* B')
-    [FaithfulSMul B (Localization.Away (n : B))] [FaithfulSMul B' (Localization.Away (n : B'))]
+omit [Fintype ι] in
+/-- The ideal of `k × k` minors of the base change of a lattice `Λ ⊆ B^ι` in `B[1/n]^ι` along a ring
+map `f : B →+* B'` is the extension of the ideal of `k × k` minors of `Λ`. -/
+theorem minorsIdeal_integral_awayNatCastBaseChange [Finite ι] {B' : Type*} [CommRing B'] {n : ℕ}
+    (f : B →+* B') [FaithfulSMul B (Localization.Away (n : B))]
+    [FaithfulSMul B' (Localization.Away (n : B'))]
     {Λ : ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B))}
-    (h : Λ ≤ standard _ _ ι) :
-    (Λ.awayNatCastBaseChange f).integral.minorsIdeal (Fintype.card ι) =
-      (Λ.integral.minorsIdeal (Fintype.card ι)).map f := by
+    (h : Λ ≤ standard _ _ ι) (k : ℕ) :
+    (Λ.awayNatCastBaseChange f).integral.minorsIdeal k = (Λ.integral.minorsIdeal k).map f := by
   let := f.toAlgebra
   let := (Localization.awayNatCastMap n f).toAlgebra
   have := Localization.isScalarTower_awayNatCastMap n f
   have := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
   rw [awayNatCastBaseChange_eq_baseChange]
-  simpa only [RingHom.algebraMap_toAlgebra] using minorsIdeal_integral_baseChange (B' := B') _ h
+  simpa only [RingHom.algebraMap_toAlgebra] using minorsIdeal_integral_baseChange (B' := B') _ h k
 
 /-- Base change of lattices in `B[1/n]^ι` along a ring map `f : B →+* B'` preserves determinants: if
 `Λ` has determinant `d`, its base change has determinant `f d`. -/

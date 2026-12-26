@@ -170,7 +170,7 @@ theorem hasDeterminant_natCast_pow_awayNatCastBaseChange_iff {ι : Type*} [Finty
   have hb : Λ.IsBoundedBy ((n : A) ^ N) := by
     rw [← isBoundedBy_awayNatCastBaseChange_iff f hf, map_pow, map_natCast]
     exact h.isBoundedBy
-  have hI := (minorsIdeal_integral_awayNatCastBaseChange f hle).symm.trans
+  have hI := (minorsIdeal_integral_awayNatCastBaseChange f hle _).symm.trans
     (hasDeterminant_iff.mp h).2
   -- The ideal `I` of maximal minors of `Λ` divides some `(n ^ M)`, say `I * J = (n ^ M)`.
   obtain ⟨J, k, hJ⟩ := hb.exists_minorsIdeal_integral_mul_eq_span_pow hle

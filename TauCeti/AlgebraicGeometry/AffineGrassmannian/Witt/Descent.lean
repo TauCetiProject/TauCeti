@@ -296,8 +296,14 @@ theorem isSheaf_determinantWittLatticeSubfunctor (N : ℕ) :
       (WittVector.bijective_pi_map (p := p) (f := Pi.evalRingHom fun i ↦ (B i).obj)
         Function.bijective_id)]
   intro i
-  have := (Subfunctor.mem_whiskerLeft_obj_iff _ _ _).mp (hB i)
-  rw [awayNatCastBaseChange_map_comp, map_pow, map_natCast]
-  exact mem_determinantWittLatticeSubfunctor.mp this
+  -- The component of `W(g)` at `i` is `W(f i)`, and the map of `unopUnop _ ⋙ F` along the opposite
+  -- of `f i` is by definition the map of `F` along `f i`.
+  have hg : (Pi.evalRingHom (fun i ↦ (B i).obj) i).comp g.hom.hom = (f i).hom.hom :=
+    RingHom.ext fun _ ↦ rfl
+  have hi : (perfectWittLatticeFunctor p n).map (f i) Λ ∈
+      (determinantWittLatticeSubfunctor p n N).obj (B i) :=
+    (Subfunctor.mem_whiskerLeft_obj_iff _ _ _).mp (hB i)
+  rw [perfectWittLatticeFunctor_map_apply, mem_determinantWittLatticeSubfunctor] at hi
+  rwa [awayNatCastBaseChange_map_comp, hg, map_pow, map_natCast]
 
 end TauCeti.AffineGrassmannian
