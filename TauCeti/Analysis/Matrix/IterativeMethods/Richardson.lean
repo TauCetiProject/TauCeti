@@ -31,6 +31,7 @@ on the spectrum of `a`; matrices with the `ℓ²` operator norm are a special ca
 * `TauCeti.richardsonEta ν`: the smoothing function `η₀(ν) = ν ^ ν / (ν + 1) ^ (ν + 1)`.
 * `TauCeti.isGreatest_richardsonEta`: `η₀(ν)` is the greatest value of `x (1 - x) ^ ν` on
   `[0, 1]`.
+* `TauCeti.mul_richardsonEta_lt_one`: `c η₀(ν) < 1` for `ν ≥ 1` and `c ≤ 1 + ν`.
 * `TauCeti.tendsto_richardsonEta`: `η₀(ν) → 0` as `ν → ∞`.
 * `TauCeti.exists_abs_richardsonEta_sub_le`: `η₀(ν) = 1 / (e ν) + O(ν⁻²)`.
 * `TauCeti.norm_mul_one_sub_pow_le_of_le`: if `0 ≤ a ≤ Γ • 1`, then
@@ -128,6 +129,18 @@ theorem richardsonEta_le_inv (ν : ℕ) : richardsonEta ν ≤ ((ν : ℝ) + 1)�
   rw [richardsonEta_eq_inv_mul_one_sub_inv_pow]
   exact mul_le_of_le_one_right (by positivity)
     (pow_le_one₀ (sub_nonneg.2 h) (sub_le_self _ (by positivity)))
+
+/-- For `ν ≥ 1` and `c ≤ 1 + ν`, `c η₀(ν) < 1`, since `(1 + ν) η₀(ν) = (ν / (ν + 1)) ^ ν`. -/
+theorem mul_richardsonEta_lt_one {c : ℝ} {ν : ℕ} (hν : 1 ≤ ν) (hc : c ≤ 1 + ν) :
+    c * richardsonEta ν < 1 := by
+  have hinv : ((ν : ℝ) + 1)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by simp)
+  calc c * richardsonEta ν ≤ ((ν : ℝ) + 1) * richardsonEta ν := by
+        rw [add_comm] at hc
+        exact mul_le_mul_of_nonneg_right hc (richardsonEta_pos ν).le
+    _ = (1 - ((ν : ℝ) + 1)⁻¹) ^ ν := by
+        rw [richardsonEta_eq_inv_mul_one_sub_inv_pow, ← mul_assoc,
+          mul_inv_cancel₀ (by positivity), one_mul]
+    _ < 1 := pow_lt_one₀ (sub_nonneg.2 hinv) (sub_lt_self _ (by positivity)) (by omega)
 
 /-- `η₀(ν)` tends to `0` as `ν → ∞`. -/
 theorem tendsto_richardsonEta : Tendsto richardsonEta atTop (𝓝 0) :=
