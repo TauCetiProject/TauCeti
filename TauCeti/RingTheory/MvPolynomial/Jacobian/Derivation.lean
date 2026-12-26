@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.Ideal.Height
-public import Mathlib.RingTheory.Localization.FractionRing
+public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import TauCeti.RingTheory.MvPolynomial.Jacobian.Basic
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.Algebra.MvPolynomial.Division
@@ -25,7 +25,7 @@ polynomial in the `cₖ`. It kills every `Pᵢ (c)` and is not zero, as it sends
 
 So if every `K`-derivation `S → L` vanishing on the `Pᵢ (c)` is zero, the Jacobian of `P` at `c`
 is nonzero under `φ` (`TauCeti.algebraMap_aeval_jacobian_ne_zero`). Applied to a residue map
-`φ : S → Frac (S ⧸ Q)` it says that the Jacobian lies outside the prime `Q`; this is how the
+`φ : S → κ(Q)` it says that the Jacobian lies outside the prime `Q`; this is how the
 vanishing of derivations into residue fields, an unramifiedness statement, is turned into a
 statement about Jacobians. If this holds at every height-one prime, the Jacobian lies in no
 height-one prime of the Noetherian domain `S ≅ K[σ]`, so it is a unit by Krull's principal ideal
@@ -76,8 +76,8 @@ theorem algebraMap_aeval_jacobian_ne_zero {c : σ → S} (hc : Function.Bijectiv
     simp only [Derivation.leibniz, smul_eq_mul, map_add, map_mul]
     ring
   have hδ (q : MvPolynomial σ K) :
-      δ (aeval c q) = ∑ k, v k * algebraMap S L (aeval c (pderiv k q)) :=
-    hd q
+      δ (aeval c q) = ∑ k, v k * algebraMap S L (aeval c (pderiv k q)) := by
+    rw [Derivation.coe_mk', hd]
   -- `δ` kills every `Pᵢ (c)`, the entries of the kernel equation, so it is zero; but `δ cₖ = vₖ`.
   have hδ0 := h δ fun i ↦ by
     simpa [hδ, Matrix.mulVec, dotProduct, mul_comm] using congrFun hv i
@@ -89,25 +89,19 @@ theorem algebraMap_aeval_jacobian_ne_zero {c : σ → S} (hc : Function.Bijectiv
 omit [CommRing L] [IsDomain L] [Algebra S L] [Algebra K L] [IsScalarTower K S L] in
 /-- **A Jacobian criterion for units.** Let `c : σ → S` be polynomial generators of the
 `K`-algebra `S`, over a Noetherian domain `K`, and let `P : σ → K[σ]` be a square family. If, for
-every height-one prime `Q` of `S`, every `K`-derivation of `S` into the fraction field of `S ⧸ Q`
-vanishing on the `Pᵢ (c)` is zero, then the Jacobian determinant of `P` is a unit.
-
-By `TauCeti.algebraMap_aeval_jacobian_ne_zero` the Jacobian, evaluated at `c`, lies in no
-height-one prime; in the Noetherian domain `S ≅ K[σ]` it is then a unit, by Krull's principal
-ideal theorem. -/
+every height-one prime `Q` of `S`, every `K`-derivation of `S` into the residue field of `Q`
+vanishing on the `Pᵢ (c)` is zero, then the Jacobian determinant of `P` is a unit. -/
 theorem isUnit_jacobian_of_forall_height_eq_one [IsDomain K] [IsNoetherianRing K] {c : σ → S}
     (hc : Function.Bijective (aeval (R := K) c)) (P : σ → MvPolynomial σ K)
-    (h : ∀ (Q : Ideal S) [Q.IsPrime], Q.height = 1 → ∀ δ : Derivation K S (FractionRing (S ⧸ Q)),
+    (h : ∀ (Q : Ideal S) [Q.IsPrime], Q.height = 1 → ∀ δ : Derivation K S Q.ResidueField,
       (∀ i, δ (aeval c (P i)) = 0) → δ = 0) :
     IsUnit (jacobian P) := by
   let e := AlgEquiv.ofBijective _ hc
   have : IsNoetherianRing S := isNoetherianRing_of_ringEquiv _ e.toRingEquiv
   have : IsDomain S := e.symm.toMulEquiv.isDomain
   -- The Jacobian, evaluated at `c`, lies in no height-one prime.
-  have hQ (Q : Ideal S) [Q.IsPrime] (hQ : Q.height = 1) : aeval c (jacobian P) ∉ Q := fun hJ ↦ by
-    refine algebraMap_aeval_jacobian_ne_zero (L := FractionRing (S ⧸ Q)) hc P (h Q hQ) ?_
-    have : algebraMap S (S ⧸ Q) (aeval c (jacobian P)) = 0 := Ideal.Quotient.eq_zero_iff_mem.2 hJ
-    rw [IsScalarTower.algebraMap_apply S (S ⧸ Q), this, map_zero]
+  have hQ (Q : Ideal S) [Q.IsPrime] (hQ : Q.height = 1) : aeval c (jacobian P) ∉ Q := fun hJ ↦
+    algebraMap_aeval_jacobian_ne_zero hc P (h Q hQ) (Ideal.algebraMap_residueField_eq_zero.2 hJ)
   -- It is not zero: otherwise `σ` is nonempty, so `S` is not a field and has a height-one prime.
   have h0 : aeval c (jacobian P) ≠ 0 := by
     intro hJ
