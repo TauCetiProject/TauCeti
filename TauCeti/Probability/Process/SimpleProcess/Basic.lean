@@ -66,6 +66,8 @@ semimartingales extend.
   path from `⊥`.
 * `TauCeti.SimpleProcess.integral_apply_sub_integral_apply_eq_sum`: the increments of the elementary
   integral over `(s, t]` only involve the increments of `X` inside `(s, t]`.
+* `TauCeti.SimpleProcess.integral_apply_sub_integral_apply_of_covBy`: the increment between two
+  consecutive times `s ⋖ t` is `B (V t) (X t - X s)`.
 * `TauCeti.SimpleProcess.stoppedProcess_integral`, `TauCeti.SimpleProcess.stopIndicator_integral`:
   the elementary integral commutes with stopping at any random time `τ`, with or without the
   indicator of `{⊥ < τ}`.
@@ -683,6 +685,22 @@ theorem integral_apply_sub_integral_apply_eq_sum (V : SimpleProcess E 𝓕) (X :
   refine Finset.sum_congr rfl fun p _ ↦ congrArg _ ?_
   rw [sub_sub_sub_comm, key, key, sub_sub_sub_cancel_right]
 
+/-- If `t` is the immediate successor of `s`, the increment of the elementary integral from `s` to
+`t` is the value of `V` at `t` paired with the increment of `X`. -/
+theorem integral_apply_sub_integral_apply_of_covBy (V : SimpleProcess E 𝓕) (X : ι → Ω → F) {s t : ι}
+    (hst : s ⋖ t) (ω : Ω) :
+    (V ●[B] X) t ω - (V ●[B] X) s ω = B (V t ω) (X t ω - X s ω) := by
+  rw [V.integral_apply_sub_integral_apply_eq_sum X hst.le, V.apply_of_ne_bot hst.lt.ne_bot, map_sum,
+    sum_apply]
+  refine Finset.sum_congr rfl fun p hp ↦ ?_
+  have hp12 := V.le_of_mem_support_value p hp
+  -- the three positions of `t` with respect to the interval `(p.1, p.2]`
+  rcases le_or_gt t p.1 with h1 | h1
+  · simp [h1, h1.trans hp12]
+  rcases le_or_gt t p.2 with h2 | h2
+  · simp [h1, h2, h1.le, hst.le, hst.le_of_lt h1]
+  · simp [h1.le, h2.le, h2.not_ge, hst.le_of_lt h1, hst.le_of_lt h2]
+
 /-- The elementary integral at a fixed time and `ω` is continuous for the pointwise convergence
 of the paths of the integrator. -/
 theorem tendsto_integral_apply (V : SimpleProcess E 𝓕) {α : Type*} {l : Filter α}
@@ -974,16 +992,7 @@ theorem integral_apply_eq_sum_range (V : SimpleProcess E 𝓕) (X : ℕ → Ω �
   refine (Finset.sum_range_induction _ (fun k ↦ (V ●[B] X) k ω)
     (by simpa only [Nat.bot_eq_zero, Pi.zero_apply] using congrFun (V.integral_bot X) ω)
     t fun k _ ↦ ?_).symm
-  rw [← sub_eq_iff_eq_add', V.integral_apply_sub_integral_apply_eq_sum X k.le_succ,
-    V.apply_of_ne_bot (by simp : k + 1 ≠ ⊥), map_sum, _root_.sum_apply]
-  refine Finset.sum_congr rfl fun p hp ↦ ?_
-  have hp := V.le_of_mem_support_value p hp
-  by_cases h : k + 1 ∈ Set.Ioc p.1 p.2
-  · rw [Set.indicator_of_mem h, show max k (min p.2 (k + 1)) = k + 1 by grind,
-      show max k (min p.1 (k + 1)) = k by grind]
-  · rw [Set.indicator_of_notMem h,
-      show max k (min p.2 (k + 1)) = max k (min p.1 (k + 1)) by grind]
-    simp
+  rw [← sub_eq_iff_eq_add', V.integral_apply_sub_integral_apply_of_covBy X (Order.covBy_add_one k)]
 
 omit [NormedSpace ℝ E] in
 /-- The heights of `ofNat W n` at `p`: `W (k + 1)` at `(k, k + 1)` for `k < n`, and `0`
