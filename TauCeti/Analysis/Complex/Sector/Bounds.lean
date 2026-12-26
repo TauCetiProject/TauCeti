@@ -10,6 +10,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Topology.Bornology.BoundedOperation
 import TauCeti.Analysis.Complex.NormSq
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
 # Norm and argument bounds in complex sectors
@@ -65,7 +66,8 @@ wider sector at infinity. In particular, such translations eventually lie in the
 `π < δ` (`Complex.setOf_abs_arg_le_pi_sub_eq_empty_iff`), and its filter at infinity is
 nontrivial exactly when `δ ≤ π` (`Complex.cobounded_inf_principal_abs_arg_le_pi_sub_neBot_iff`).
 The positive real ray tends to infinity in every such nonempty sector
-(`Complex.tendsto_ofReal_atTop_cobounded_sector`).
+(`Complex.tendsto_ofReal_atTop_cobounded_sector`), and the ray `x e^{iθ}` does so in every closed
+sector `|arg z| ≤ θ'` with `|θ| ≤ θ'` (`Complex.tendsto_ofReal_mul_exp_mul_I_cobounded_sector`).
 
 Multiplication by `u ≠ 0` carries infinity along a set to infinity in a closed sector as soon as
 it carries the nonzero points of the set into the sector
@@ -508,6 +510,19 @@ theorem tendsto_ofReal_atTop_cobounded_sector {δ : ℝ} (hδ : δ ≤ π) :
   · filter_upwards [eventually_ge_atTop (0 : ℝ)] with x hx
     simp only [arg_ofReal_of_nonneg hx, abs_zero]
     linarith
+
+/-- The ray `x e^{iθ}` tends to infinity in every closed sector `|arg z| ≤ θ'` with `|θ| ≤ θ'`. -/
+theorem tendsto_ofReal_mul_exp_mul_I_cobounded_sector {θ θ' : ℝ} (hθ : |θ| ≤ θ') :
+    Tendsto (fun x : ℝ => (x : ℂ) * exp (θ * I)) atTop
+      (cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z| ≤ θ'}) := by
+  refine tendsto_inf.2 ⟨?_, tendsto_principal.2 ?_⟩
+  · rw [← tendsto_norm_atTop_iff_cobounded]
+    simpa only [norm_mul, norm_exp_ofReal_mul_I, mul_one, norm_real] using
+      tendsto_norm_atTop_atTop
+  · filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
+    rcases le_total |θ| π with h | h
+    · exact (abs_arg_ofReal_mul_exp_mul_I hx h).trans_le hθ
+    · exact (abs_arg_le_pi _).trans (h.trans hθ)
 
 /-- The filter at infinity in the closed sector `|arg z| ≤ π - δ` is nontrivial exactly
 when `δ ≤ π`, including the positive real ray at `δ = π`. -/

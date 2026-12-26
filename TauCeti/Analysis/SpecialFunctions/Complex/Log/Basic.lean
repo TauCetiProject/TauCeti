@@ -34,6 +34,8 @@ coordinates, including one-sided approaches to the branch cut.
 * `Complex.log_div_of_re_pos`: if `0 < x.re` and `0 < y.re`, then `log (x / y) = log x - log y`.
 * `Complex.log_sq`: `log (z ^ 2) = 2 * log z` for `-π/2 < arg z ≤ π/2`.
 * `Complex.log_div_ofReal`: `log (x / r) = log x - Real.log r` for `x ≠ 0` and `r > 0`.
+* `Complex.log_ofReal_mul_exp_mul_I`: `log (r e^{iθ}) = Real.log r + θ i` for `r > 0` and
+  `-π < θ ≤ π`.
 * `Complex.log_neg_eq_log_sub_pi_mul_I_iff`: `log (-z) = log z - π I` exactly when `z` lies in
   the open upper half-plane or on the negative real axis.
 * `Real.re_log_one_sub_exp_ofReal_mul_I` gives the real part of the logarithm of a chord from
@@ -103,6 +105,11 @@ theorem log_neg_eq_log_sub_pi_mul_I_iff {z : ℂ} :
 theorem log_ofReal_mul_neg_I {r : ℝ} (hr : 0 < r) :
     log ((r : ℂ) * (-I)) = Real.log r - π / 2 * I := by
   rw [log_ofReal_mul hr (neg_ne_zero.mpr I_ne_zero), log_neg_I, neg_mul, sub_eq_add_neg]
+
+/-- The point `r e^{iθ}` with `r > 0` and `-π < θ ≤ π` has principal logarithm `log r + θ i`. -/
+theorem log_ofReal_mul_exp_mul_I {r θ : ℝ} (hr : 0 < r) (hθ : θ ∈ Set.Ioc (-π) π) :
+    log (r * exp (θ * I)) = Real.log r + θ * I := by
+  rw [log_ofReal_mul hr (exp_ne_zero _), log_exp (by simpa using hθ.1) (by simpa using hθ.2)]
 
 /-- The principal logarithm of a square is twice the principal logarithm for `-π/2 < arg z ≤ π/2`,
 the arguments for which `2 arg z` stays in `(-π, π]`. At `z = 0` both sides are `0`. -/

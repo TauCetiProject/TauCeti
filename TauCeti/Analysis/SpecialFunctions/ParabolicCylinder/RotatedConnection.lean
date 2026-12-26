@@ -244,20 +244,6 @@ private theorem exp_mul_parabolicCylinderU_zero_sq (a : ℝ) :
   linear_combination (-S * (A + I * B)) * hW - (A + I * B) * g * u * h -
     g ^ 2 * e * u ^ 2 * (B ^ 2 * hic + A * B * c * I_sq - A * B * I * hic) - d * e * u ^ 2 * hG
 
-/-- `W(a, 0)` is continuous in `a`. -/
-private theorem continuous_parabolicCylinderWZero : Continuous parabolicCylinderWZero := by
-  have h (a : ℝ) : parabolicCylinderWZero a =
-      √(√(2 * π / (rexp (π * a) + rexp (-(π * a)))) * ‖parabolicCylinderU (I * a) 0‖ ^ 2 /
-        √(2 * π)) := by
-    rw [← norm_Gamma_half_sq_mul a, mul_div_cancel_right₀ _ (by positivity),
-      Real.sqrt_sq (norm_nonneg _), norm_Gamma_half_sq_mul, ← sqrt_mul_parabolicCylinderWZero_sq,
-      mul_div_cancel_left₀ _ (by positivity), Real.sqrt_sq (parabolicCylinderWZero_pos a).le]
-  have hU : Continuous fun a : ℝ => parabolicCylinderU (I * a) 0 :=
-    (differentiable_parabolicCylinderU_left 0).continuous.comp (by fun_prop)
-  rw [funext h]
-  refine Continuous.sqrt (((Continuous.sqrt ?_).mul (hU.norm.pow 2)).div_const _)
-  exact continuous_const.div (by fun_prop) fun a => by positivity
-
 /-- The left side of the comparison of values at `0`: `√2 e^{πa/4} e^{iρ} U(ia, 0)` with
 `ρ = π/8 + φ₂(a)/2`. -/
 private def rotatedU (a : ℝ) : ℂ :=

@@ -8,9 +8,10 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Gamma.CriticalLine.Phase
 public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Functions
 public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.RealSolutions
-import Mathlib.Analysis.SpecificLimits.RCLike
+import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.LaplaceTransform.Watson.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.LaplaceIntegral
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.LaplaceForm
@@ -155,12 +156,11 @@ private theorem hasAsymptoticExpansion_parabolicCylinderU_of_re {a : ℂ} (ha : 
 
 /-! ### The amplitude -/
 
-/-- On the ray `arg z = −π/4`, `log (x e^{−iπ/4}) = log x − iπ/4`. -/
-private theorem log_ofReal_mul_exp_neg_pi_mul_I_div_four {x : ℝ} (hx : 0 < x) :
-    Complex.log (x * cexp (-(π * I / 4))) = log x - π * I / 4 := by
-  have him : (-(π * I / 4) : ℂ).im = -(π / 4) := by simp
-  rw [Complex.log_ofReal_mul hx (Complex.exp_ne_zero _), Complex.log_exp, ← sub_eq_add_neg] <;>
-    rw [him] <;> linarith [Real.pi_pos]
+/-- `e^{−iπ/4}` as the exponential of a real multiple of `i`. -/
+private theorem exp_neg_pi_mul_I_div_four_eq :
+    cexp (-(π * I / 4)) = cexp ((-(π / 4) : ℝ) * I) := by
+  push_cast
+  ring_nf
 
 /-- **The amplitude of `W(a, ±x)` through `U`**: for `x > 0`, with
 `k = √(1 + e^{2πa}) − e^{πa}`, `ω = x²/4 − a log x + π/4 + φ₂(a)/2` and `z = x e^{−iπ/4}`,
@@ -174,7 +174,11 @@ theorem exp_mul_parabolicCylinderW_add_eq (a : ℝ) {x : ℝ} (hx : 0 < x) :
       cexp (z ^ 2 / 4) * z ^ (I * a + 1 / 2) * parabolicCylinderU (I * a) z := by
   intro k ω z
   have hz : z ≠ 0 := mul_ne_zero (ofReal_ne_zero.2 hx.ne') (Complex.exp_ne_zero _)
-  have hlog : Complex.log z = log x - π * I / 4 := log_ofReal_mul_exp_neg_pi_mul_I_div_four hx
+  have hlog : Complex.log z = log x - π * I / 4 := by
+    rw [show z = x * cexp ((-(π / 4) : ℝ) * I) by rw [← exp_neg_pi_mul_I_div_four_eq],
+      log_ofReal_mul_exp_mul_I hx ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩]
+    push_cast
+    ring
   have hz2 : z ^ 2 = -I * x ^ 2 := by
     rw [mul_pow, exp_neg_pi_mul_I_div_four_sq]
     ring
@@ -262,19 +266,6 @@ theorem parabolicCylinderW_neg_eq_sqrt_mul_sin_add_cos (a : ℝ) {x : ℝ} (hx :
 
 /-! ### The expansion -/
 
-/-- The ray `x e^{−iπ/4}` tends to infinity inside the sector `|arg z| ≤ π/2 − π/4`. -/
-private theorem tendsto_ofReal_mul_exp_neg_pi_mul_I_div_four :
-    Tendsto (fun x : ℝ => (x : ℂ) * cexp (-(π * I / 4))) atTop
-      (cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ π / 2 - π / 4}) := by
-  refine tendsto_inf.2 ⟨?_, tendsto_principal.2 ?_⟩
-  · exact (tendsto_mul_right_cobounded (Complex.exp_ne_zero _)).comp
-      (RCLike.tendsto_ofReal_atTop_cobounded ℂ)
-  · filter_upwards [eventually_gt_atTop 0] with x hx
-    have him : (log x - π * I / 4 : ℂ).im = -(π / 4) := by simp
-    rw [← Complex.log_im, log_ofReal_mul_exp_neg_pi_mul_I_div_four hx, him, abs_neg,
-      abs_of_pos (by positivity)]
-    linarith
-
 /-- **The large-`x` expansion of `W(a, ±x)`** (DLMF 12.14.17–12.14.23): with
 `k = √(1 + e^{2πa}) − e^{πa}` and `ω = x²/4 − a log x + π/4 + φ₂(a)/2`, for every `N`,
 `e^{−iω} (√(x/(2k)) W(a, x) + i √(kx/2) W(a, −x)) = ∑_{r<N} (−i)^r (½ + ia)_{2r} / (2^r r! x^{2r})
@@ -289,10 +280,13 @@ theorem isBigO_parabolicCylinderW_sub_sum (a : ℝ) (N : ℕ) :
           (2 ^ r * (r ! : ℂ) * (x : ℂ) ^ (2 * r)))
       =O[atTop] fun x : ℝ => x ^ (-(2 * N : ℝ)) := by
   intro k
+  -- the ray `x e^{−iπ/4}` lies in the sector `|arg z| ≤ π/2 − π/4`
+  have hray := tendsto_ofReal_mul_exp_mul_I_cobounded_sector (θ := -(π / 4)) (θ' := π / 2 - π / 4)
+    (by rw [abs_neg, abs_of_pos (by positivity)]; linarith)
+  rw [← exp_neg_pi_mul_I_div_four_eq] at hray
   have h := ((hasAsymptoticExpansion_parabolicCylinderU_of_re (a := I * a)
     (by rw [re_mul_ofReal, I_re, zero_mul]; norm_num)
-    (show 0 < π / 4 by positivity)).comp_tendsto
-      tendsto_ofReal_mul_exp_neg_pi_mul_I_div_four).isBigO N
+    (show 0 < π / 4 by positivity)).comp_tendsto hray).isBigO N
   have hc (r : ℕ) (x : ℂ) : (x * cexp (-(π * I / 4))) ^ (2 * r) = (-I) ^ r * x ^ (2 * r) := by
     rw [mul_pow, pow_mul (cexp _), exp_neg_pi_mul_I_div_four_sq, mul_comm]
   refine (h.congr' ?_ .rfl).trans (.of_bound 1 ?_)
