@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.EMetricSpace.Diam
 public import TauCeti.Analysis.Normed.Order.ScalarQuotient
 public import TauCeti.Analysis.QuantumMetric.Topology
+import TauCeti.LinearAlgebra.Dual.Line
 
 /-!
 # The radius of the state space
@@ -73,10 +74,11 @@ theorem image_mk_centeredUnitBall {φ : WeakDual ℝ E} (hφ : φ e = 1) :
       Submodule.Quotient.mk (p := ℝ ∙ e) '' {a | L a ≤ 1} := by
   refine (image_mono fun a ha => (L.mem_centeredUnitBall.1 ha).1).antisymm ?_
   rintro _ ⟨a, ha, rfl⟩
-  refine ⟨a - φ a • e, L.mem_centeredUnitBall.2
-    ⟨(L.map_sub_smul_self a (φ a)).trans_le ha, by simp [hφ]⟩, ?_⟩
-  rw [Submodule.Quotient.eq, sub_sub_cancel_left, neg_mem_iff]
-  exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self e)
+  let f : Module.Dual ℝ E := (WeakDual.toStrongDual φ).toLinearMap
+  refine ⟨f.lineSection hφ (Submodule.Quotient.mk a),
+    L.mem_centeredUnitBall.2 ⟨?_, f.apply_lineSection hφ _⟩, f.mk_lineSection hφ _⟩
+  rw [f.lineSection_mk hφ]
+  exact (L.map_sub_smul_self a (φ a)).trans_le ha
 
 variable [Preorder E]
 

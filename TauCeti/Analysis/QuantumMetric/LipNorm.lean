@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Group.Quotient
 public import TauCeti.Analysis.QuantumMetric.Radius
 import TauCeti.Analysis.Normed.Module.Quotient
+import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.Topology.Algebra.Module.Spaces.WeakDual
 import TauCeti.Topology.MetricSpace.Equicontinuity
 
@@ -87,9 +88,8 @@ theorem isLipNorm_iff_totallyBounded_centeredUnitBall (hφ : φ e = 1) :
   refine ⟨fun h => ?_, fun h => h.image (ℝ ∙ e).mkQL.uniformContinuous⟩
   -- The centered section `q a ↦ a - φ a • e` of the quotient map is continuous and linear.
   let f : E →L[ℝ] E := .id ℝ E - (WeakDual.toStrongDual φ).smulRight e
-  have hf : ℝ ∙ e ≤ f.ker := by
-    rw [Submodule.span_singleton_le_iff_mem, LinearMap.mem_ker]
-    simp [f, hφ]
+  have hf : ℝ ∙ e ≤ f.ker :=
+    (Module.Dual.ker_id_sub_smulRight (WeakDual.toStrongDual φ).toLinearMap hφ).ge
   refine (h.image ((ℝ ∙ e).liftQL f hf).uniformContinuous).subset fun a ha => ?_
   refine ⟨Submodule.Quotient.mk a, mem_image_of_mem _ ha, ?_⟩
   simp [f, (L.mem_centeredUnitBall.1 ha).2]
