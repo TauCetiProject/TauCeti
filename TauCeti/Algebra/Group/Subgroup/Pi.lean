@@ -44,8 +44,11 @@ an element of the subgroup supported at that coordinate.
   then `Subgroup.pi Set.univ H = Subgroup.pi I H`.
 * `Subgroup.comap_pi_sup_zpowers`: adjoining an element can enlarge a single coordinate of
   a product subgroup pulled back along a homomorphism, even if the map is not surjective.
+* `Subgroup.pi_normal`: a product of normal subgroups is normal.
 * `Subgroup.pi_inf`, `Subgroup.pi_sup`: products of subgroups commute with intersections, and with
   joins when one family is normal.
+* `Subgroup.forall_exists_mul_inv_comp_mem_iff`: tuples of cosets of `P` pull back surjectively
+  along a map of index types `ζ` exactly if `P` is the whole group or `ζ` is injective.
 * `Subgroup.map_piMap_pi`, `MonoidHom.ker_piMap`, `MonoidHom.range_piMap` (and additive forms):
   images, kernels and ranges under a product of homomorphisms `MonoidHom.piMap` are computed
   coordinatewise.
@@ -104,6 +107,12 @@ section PiMap
 
 variable {η : Type*} {f : η → Type*} [∀ i, Group (f i)]
 
+/-- A product of normal subgroups is normal. -/
+@[to_additive /-- A product of normal additive subgroups is normal. -/]
+instance pi_normal (I : Set η) (H : ∀ i, Subgroup (f i)) [hH : ∀ i, (H i).Normal] :
+    (pi I H).Normal :=
+  ⟨fun x hx y i hi ↦ (hH i).conj_mem (x i) (hx i hi) (y i)⟩
+
 /-- The product of the intersections of two families of subgroups is the intersection of their
 products. -/
 @[to_additive /-- The product of the intersections of two families of additive subgroups is the
@@ -137,6 +146,29 @@ theorem map_piMap_pi (φ : ∀ i, f i →* g i) (H : ∀ i, Subgroup (f i)) :
   SetLike.coe_injective (Set.piMap_image_univ_pi (fun i ↦ φ i) fun i ↦ H i)
 
 end PiMap
+
+/-- For a subgroup `P` of `L` and a map `ζ : I → J`, every tuple of right cosets `P g i` indexed by
+`I` is of the form `P l (ζ i)` for a tuple `l` indexed by `J` if and only if `P = L` or `ζ` is
+injective. -/
+@[to_additive
+/-- For an additive subgroup `P` of `L` and a map `ζ : I → J`, every tuple of right cosets
+`P + g i` indexed by `I` is of the form `P + l (ζ i)` for a tuple `l` indexed by `J` if and only if
+`P = L` or `ζ` is injective. -/]
+theorem forall_exists_mul_inv_comp_mem_iff {L I J : Type*} [Group L] {P : Subgroup L} {ζ : I → J} :
+    (∀ g : I → L, ∃ l : J → L, ∀ i, g i * (l (ζ i))⁻¹ ∈ P) ↔ P = ⊤ ∨ Function.Injective ζ := by
+  classical
+  constructor
+  · refine fun h ↦ or_iff_not_imp_right.mpr fun hinj ↦ (eq_top_iff' P).mpr fun x ↦ ?_
+    obtain ⟨i, i', hi, hne⟩ := Function.not_injective_iff.mp hinj
+    obtain ⟨l, hl⟩ := h (Pi.mulSingle i x)
+    have h₁ := hl i
+    have h₂ := hl i'
+    rw [Pi.mulSingle_eq_same] at h₁
+    rw [Pi.mulSingle_eq_of_ne hne.symm, one_mul, ← hi] at h₂
+    exact (P.mul_mem_cancel_right h₂).mp h₁
+  · rintro (rfl | hinj) g
+    · exact ⟨1, fun i ↦ mem_top _⟩
+    · exact ⟨Function.extend ζ g 1, fun i ↦ by simp [hinj.extend_apply]⟩
 
 /-- Adjoining `z` to the inverse image of a product of subgroups enlarges only `H i` if
 `ρ z j` belongs to `H j` at every index `j ≠ i` and `ρ z i` normalizes `H i`.

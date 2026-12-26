@@ -28,6 +28,12 @@ with the reduced homology of the boundary sphere.  Dually, the quotient map
 `TauCeti.singularHomologyIsoOfSubsetSingleton : Hₖ₊₁(X) ≅ Hₖ₊₁(X, {x})`. The connecting morphism
 `Hₖ₊₁(X, A) ⟶ Hₖ(A)` then vanishes (`TopPair.singularHomologyδ_eq_zero_of_contractibleSpace`).
 
+Reduced homology is the kernel of the map induced by a map into a contractible space
+(`TauCeti.isLimitReducedSingularHomologyιOfContractibleSpace`). A point `x` of `X` therefore
+determines a projection `Hₙ(X) ⟶ H~ₙ(X)` in every degree (`TauCeti.reducedSingularHomologyπ`), a
+retraction of the inclusion whose composite with it is the identity minus the map induced by the
+constant map at `x`.
+
 Coefficients are an object `R` of an abelian category with coproducts, as everywhere in relative
 singular homology.
 
@@ -161,6 +167,56 @@ def isLimitReducedSingularHomologyιOfContractibleSpace {X Y : TopCat.{w}} [Cont
     exact KernelFork.IsLimit.ofι _ _
       (fun k _ ↦ k ≫ inv ((reducedSingularHomologyι R (n + 1)).app X))
       (fun _ _ ↦ by simp) (fun _ _ m hm ↦ by simp [← hm])
+
+/-- A constant map kills reduced homology: it factors through a point. -/
+@[reassoc (attr := simp)]
+theorem reducedSingularHomologyι_app_comp_map_const_eq_zero {X Y : TopCat.{w}} (y : Y) (n : ℕ) :
+    (reducedSingularHomologyι R n).app X ≫
+      ((singularHomologyFunctor C n).obj R).map (TopCat.ofHom (ContinuousMap.const X y)) = 0 := by
+  -- a constant map and its factorization through the point have the same values by definition
+  have h : TopCat.ofHom (ContinuousMap.const X y) = TopCat.isTerminalPUnit.from X ≫
+      TopCat.ofHom (ContinuousMap.const PUnit y) := rfl
+  rw [h, Functor.map_comp, reducedSingularHomologyι_app_comp_map_eq_zero_of_contractibleSpace_assoc,
+    zero_comp]
+
+/-- The projection `Hₙ(X) ⟶ H~ₙ(X)` onto reduced homology determined by a point `x` of `X`: the
+identity minus the map induced by the constant map at `x`
+(`TauCeti.reducedSingularHomologyπ_comp_ι`). It is a retraction of the inclusion of reduced
+homology (`TauCeti.reducedSingularHomologyι_comp_π`). -/
+def reducedSingularHomologyπ {X : TopCat.{w}} (x : X) (n : ℕ) :
+    ((singularHomologyFunctor C n).obj R).obj X ⟶ (reducedSingularHomologyFunctor R n).obj X :=
+  (isLimitReducedSingularHomologyιOfContractibleSpace R (TopCat.isTerminalPUnit.from X) n).lift
+    (KernelFork.ofι (𝟙 (((singularHomologyFunctor C n).obj R).obj X) -
+      ((singularHomologyFunctor C n).obj R).map
+        (TopCat.ofHom (ContinuousMap.const X x) : X ⟶ X)) (by
+          rw [Preadditive.sub_comp, Category.id_comp, sub_eq_zero, ← Functor.map_comp]
+          exact congrArg _ (TopCat.isTerminalPUnit.hom_ext _ _)))
+
+/-- The projection onto reduced homology at `x`, followed by the inclusion, is the identity minus
+the map induced by the constant map at `x`. -/
+@[reassoc (attr := simp)]
+theorem reducedSingularHomologyπ_comp_ι {X : TopCat.{w}} (x : X) (n : ℕ) :
+    reducedSingularHomologyπ R x n ≫ (reducedSingularHomologyι R n).app X =
+      𝟙 _ - ((singularHomologyFunctor C n).obj R).map (TopCat.ofHom (ContinuousMap.const X x)) :=
+  (isLimitReducedSingularHomologyιOfContractibleSpace R (TopCat.isTerminalPUnit.from X) n).fac _
+    WalkingParallelPair.zero
+
+/-- The projection onto reduced homology at a point is a retraction of the inclusion. -/
+@[reassoc (attr := simp)]
+theorem reducedSingularHomologyι_comp_π {X : TopCat.{w}} (x : X) (n : ℕ) :
+    (reducedSingularHomologyι R n).app X ≫ reducedSingularHomologyπ R x n = 𝟙 _ := by
+  simp [← cancel_mono ((reducedSingularHomologyι R n).app X), Preadditive.comp_sub]
+
+/-- The projection onto reduced homology is natural in pointed maps. -/
+@[reassoc]
+theorem reducedSingularHomologyπ_naturality {X Y : TopCat.{w}} (f : X ⟶ Y) (x : X) (n : ℕ) :
+    ((singularHomologyFunctor C n).obj R).map f ≫ reducedSingularHomologyπ R (f x) n =
+      reducedSingularHomologyπ R x n ≫ (reducedSingularHomologyFunctor R n).map f := by
+  -- both composites are constant with value `f x`, by definition
+  have h : f ≫ TopCat.ofHom (ContinuousMap.const Y (f x)) =
+      TopCat.ofHom (ContinuousMap.const X x) ≫ f := rfl
+  rw [← cancel_mono ((reducedSingularHomologyι R n).app Y)]
+  simp [Preadditive.comp_sub, Preadditive.sub_comp, ← Functor.map_comp, h]
 
 end Contractible
 

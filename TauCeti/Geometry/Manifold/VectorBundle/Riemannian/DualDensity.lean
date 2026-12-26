@@ -61,6 +61,8 @@ the dual-density tests (`TauCeti.BundleTest.dualDensityCLE g hμ`).
   preserve closed supports.
 * `TauCeti.integralDensity_dualDensitySectionEquiv_riemannianDensitySection`: for the Riemannian
   density, the pairing of `g(t, ·) ρ` with `s` integrates to `∫ g(t, s) dV`.
+* `Bundle.ContMDiffRiemannianMetric.integralDensity_inner_smul_riemannianDensitySection`: the same
+  for the density `g(t, s) ρ`, `∫ g(t, s) ρ = ∫ g(t, s) dV`.
 * `TauCeti.integralDensity_inner_smul_riemannianDensitySection`: the same for fibres carrying
   their own inner products, `∫ ⟪s, t⟫ ρ = ∫ ⟪s, t⟫ dV`.
 * `TauCeti.BundleTest.integralDensity_dualDensityCLE_riemannianDensitySection`: for a fibre
@@ -288,6 +290,21 @@ theorem integralDensity_dualDensitySectionEquiv_riemannianDensitySection
   congr 1
   funext x
   simp [e]
+
+/-- For a smooth fibre metric `g`, the density `g(t, s) ρ`, for the Riemannian density `ρ`,
+integrates to `∫ g(t, s) dV` against the Riemannian volume, provided `t` or `s` has compact support.
+This is `TauCeti.integralDensity_dualDensitySectionEquiv_riemannianDensitySection` stated for
+`g.inner` itself. -/
+theorem _root_.Bundle.ContMDiffRiemannianMetric.integralDensity_inner_smul_riemannianDensitySection
+    (g : ContMDiffRiemannianMetric I ∞ F V) {t s : Cₛ^∞⟮I; F, V⟯}
+    (h : IsCompact t.tsupport ∨ IsCompact s.tsupport) :
+    integralDensity (fun x ↦ g.inner x (t x) (s x) • riemannianDensitySection I M x) =
+      ∫ x, g.inner x (t x) (s x) ∂riemannianVolume I M := by
+  -- Unfold the dual density `g(t, ·) ρ` and the fibre metric of `WithFiberMetric`.
+  simpa only [riemannianDensitySection_apply, dualDensitySectionEquiv_apply_apply,
+    WithFiberMetric.contMDiffSectionEquiv_apply, WithFiberMetric.inner_toWithFiberMetric,
+    ContMDiffRiemannianMetric.toContinuousRiemannianMetric_inner] using
+    TauCeti.integralDensity_dualDensitySectionEquiv_riemannianDensitySection g h
 
 /-- For a bundle whose fibres are inner product spaces, forming a continuous Riemannian bundle,
 the pairing of smooth sections `s` and `t` integrates the same against the Riemannian density `ρ`

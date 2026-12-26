@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.NumberField.Units.Basic
 public import TauCeti.NumberTheory.ThetaLift.StepWeights
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
-import TauCeti.NumberTheory.NumberField.Units.Torsion
+import TauCeti.NumberTheory.NumberField.Units.Torsion.Basic
 
 /-!
 # Correcting step weights on roots of unity

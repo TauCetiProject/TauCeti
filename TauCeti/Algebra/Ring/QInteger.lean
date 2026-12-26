@@ -9,8 +9,11 @@ public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.RingTheory.Ideal.Span
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
 
+import TauCeti.Algebra.Group.Basic
 import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.Data.Nat.GCD
+import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -30,7 +33,11 @@ If a ring endomorphism `φ` sends `q` to `q ^ p`, as the Frobenius lift of the `
 does, the product `[p]_q · φ([p]_q) ⋯ φ^(r - 1)([p]_q)` telescopes to `[p ^ r]_q`
 (`TauCeti.QCrys.prod_pow_apply_qInteger`). In every commutative ring
 `n ∈ ([n]_q, [n]_{q ^ n})` (`TauCeti.QCrys.natCast_mem_span_qInteger_qInteger_pow`), since
-`[n]_q` divides `[n]_{q ^ n} - n`.
+`[n]_q` divides `[n]_{q ^ n} - n`. An additive map `V` with `V(q x) = r V(x)` satisfies
+`V([n]_{q ^ k} x) = [n]_{r ^ k} V(x)` (`TauCeti.QCrys.apply_qInteger_pow_mul`).
+If `e ∣ d`, `k ≠ 0` and `q ^ gcd(d, k) - 1` kills `y`, then
+`[d/e]_{q ^ e} y = (lcm(d, k) / lcm(e, k)) [gcd(d, k) / gcd(e, k)]_{q ^ gcd(e, k)} y`
+(`TauCeti.QCrys.qInteger_pow_mul_eq_of_pow_gcd_sub_one_mul_eq_zero`).
 
 ## References
 
@@ -40,7 +47,7 @@ does, the product `[p]_q · φ([p]_q) ⋯ φ^(r - 1)([p]_q)` telescopes to `[p ^
 
 public section
 
-open Finset
+open Finset Polynomial
 
 namespace TauCeti
 
@@ -78,6 +85,13 @@ theorem map_qInteger {F : Type*} [FunLike F R S] [RingHomClass F R S] (f : F) (q
     f (qInteger q n) = qInteger (f q) n := by
   simp [qInteger]
 
+/-- If an additive map `V` satisfies `V(q x) = r V(x)` for all `x`, then
+`V([n]_{q ^ k} x) = [n]_{r ^ k} V(x)`. -/
+theorem apply_qInteger_pow_mul {F : Type*} [FunLike F R S] [AddMonoidHomClass F R S] (V : F)
+    {q : R} {r : S} (h : ∀ x, V (q * x) = r * V x) (k n : ℕ) (x : R) :
+    V (qInteger (q ^ k) n * x) = qInteger (r ^ k) n * V x := by
+  simp only [qInteger, sum_mul, map_sum, ← pow_mul, apply_pow_mul_eq_pow_mul h]
+
 end Semiring
 
 /-- The `q`-factorial `TauCeti.qFactorial` is the product of the `q`-integers:
@@ -101,6 +115,12 @@ theorem prod_pow_apply_qInteger [CommSemiring R] {φ : R →+* R} {q : R} {p : �
 theorem qInteger_mul_sub_one [Ring R] (q : R) (n : ℕ) : qInteger q n * (q - 1) = q ^ n - 1 :=
   geom_sum_mul q n
 
+/-- `[n]_q ≡ n` modulo `q - 1`, in every ring. -/
+theorem sub_one_dvd_qInteger_sub_natCast [Ring R] (q : R) (n : ℕ) : q - 1 ∣ qInteger q n - n := by
+  have h : qInteger q n - n = ∑ i ∈ range n, (q ^ i - 1) := by
+    simp [qInteger_eq_sum, sum_sub_distrib]
+  exact h ▸ dvd_sum fun i _ ↦ sub_one_dvd_pow_sub_one q i
+
 /-- The difference of two powers of `q` factors through a `q`-integer: for `m ≤ k`,
 `q ^ m - q ^ k = (1 - q) · q ^ m · [k - m]_q`, in every ring. -/
 theorem pow_sub_pow_eq_one_sub_mul_pow_mul_qInteger [Ring R] (q : R) {m k : ℕ} (h : m ≤ k) :
@@ -122,6 +142,28 @@ theorem natCast_mem_span_qInteger_qInteger_pow [CommRing R] (q : R) (n : ℕ) :
   obtain ⟨c, hc⟩ := geom_sum_dvd_geom_sum_pow_sub q n n
   simp only [← qInteger_eq_sum] at hc
   exact Ideal.mem_span_pair.mpr ⟨-c, 1, by linear_combination hc⟩
+
+/-- Let `e ∣ d` and `k ≠ 0`. If `q ^ gcd(d, k) - 1` kills `y`, then
+`[d/e]_{q ^ e} y = (lcm(d, k) / lcm(e, k)) [gcd(d, k) / gcd(e, k)]_{q ^ gcd(e, k)} y`. -/
+theorem qInteger_pow_mul_eq_of_pow_gcd_sub_one_mul_eq_zero [Ring R] {q y : R} {d e k : ℕ}
+    (hed : e ∣ d) (hk : 0 < k) (hy : (q ^ d.gcd k - 1) * y = 0) :
+    qInteger (q ^ e) (d / e) * y =
+      (d.lcm k / e.lcm k : ℕ) * (qInteger (q ^ e.gcd k) (d.gcd k / e.gcd k) * y) := by
+  obtain rfl | he := Nat.eq_zero_or_pos e
+  · simp [Nat.zero_dvd.1 hed]
+  have hdvd : e.gcd k ∣ d.gcd k := Nat.gcd_dvd_gcd_of_dvd_left k hed
+  have hcop : (e / e.gcd k).Coprime (d.gcd k / e.gcd k) := by
+    rw [Nat.Coprime, Nat.gcd_div (Nat.gcd_dvd_left e k) hdvd, ← Nat.gcd_assoc,
+      Nat.gcd_eq_left hed, Nat.div_self (Nat.gcd_pos_of_pos_left _ he)]
+  -- The two `q`-integers are congruent modulo `X ^ gcd(d, k) - 1` in the commutative ring `ℤ[X]`.
+  obtain ⟨z, hz⟩ := pow_sub_one_dvd_geom_sum_range_mul_pow_sub_of_coprime
+    ((X : ℤ[X]) ^ e.gcd k) hcop (d.lcm k / e.lcm k)
+  rw [← pow_mul, ← pow_mul, Nat.mul_div_cancel' hdvd, Nat.mul_div_cancel' (Nat.gcd_dvd_left e k),
+    Nat.gcd_div_gcd_mul_lcm_div_lcm hed hk, ← qInteger_eq_sum, ← qInteger_eq_sum,
+    sub_eq_iff_eq_add, mul_comm] at hz
+  have hq := congrArg (aeval q) hz
+  simp only [map_add, map_mul, map_sub, map_one, map_natCast, map_qInteger, map_pow, aeval_X] at hq
+  rw [hq, add_mul, mul_assoc, hy, mul_zero, zero_add, mul_assoc]
 
 end QCrys
 
