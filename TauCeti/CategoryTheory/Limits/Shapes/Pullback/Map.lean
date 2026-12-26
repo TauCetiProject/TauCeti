@@ -20,7 +20,8 @@ changes along `f : S' ⟶ S`. Then the fibre product `X' ×_{S'} Y'` is the base
 (`CategoryTheory.IsPullback.pullback_map`). In other words, base change preserves fibre
 products over the base. The first step needs only `Y' ⟶ S'` to be a base change: for any
 `X' ⟶ X` over `f`, `X' ×_{S'} Y'` is the base change of the first projection `X ×_S Y ⟶ X` along
-`X' ⟶ X` (`CategoryTheory.IsPullback.pullback_map_fst`). Likewise a morphism `X' ⟶ Y'` over `S'`
+`X' ⟶ X` (`CategoryTheory.IsPullback.pullback_map_fst`), and symmetrically
+(`CategoryTheory.IsPullback.pullback_map_snd`). Likewise a morphism `X' ⟶ Y'` over `S'`
 lying over a morphism `X ⟶ Y` over `S` is its base change
 (`CategoryTheory.IsPullback.of_bot_of_comp_eq`). The canonical comparison isomorphism
 `CategoryTheory.Limits.pullbackBaseChangeIso` has explicit projection formulas and is natural
@@ -87,6 +88,17 @@ theorem pullback_map_fst [HasPullback pX pY] [HasPullback pX' pY'] (wX : pX' ≫
   refine .of_right (h₁₂ := pullback.snd pX pY) ?_ (by simp)
     (IsPullback.of_hasPullback pX pY).flip
   simpa [wX] using (IsPullback.of_hasPullback pX' pY').flip.paste_horiz hY.flip
+
+/-- If `X' ⟶ S'` is the base change of `X ⟶ S` along `f : S' ⟶ S`, then for any `Y' ⟶ Y` over
+`f`, the morphism `X' ×_{S'} Y' ⟶ X ×_S Y` induced by `X' ⟶ X` and `Y' ⟶ Y` is the base change of
+`Y' ⟶ Y` along the second projection `X ×_S Y ⟶ Y`. This is `pullback_map_fst` with the roles of
+the two factors exchanged. -/
+theorem pullback_map_snd [HasPullback pX pY] [HasPullback pX' pY'] (hX : IsPullback pX' iX f pX)
+    (wY : pY' ≫ f = iY ≫ pY) :
+    IsPullback (pullback.map pX' pY' pX pY iX iY f hX.w wY)
+      (pullback.snd pX' pY') (pullback.snd pX pY) iY := by
+  refine .of_right (h₁₂ := pullback.fst pX pY) ?_ (by simp) (IsPullback.of_hasPullback pX pY)
+  simpa [wY] using (IsPullback.of_hasPullback pX' pY').paste_horiz hX.flip
 
 /-- **Base change preserves fibre products.** If `X' ⟶ S'` and `Y' ⟶ S'` are the base changes of
 `X ⟶ S` and `Y ⟶ S` along `f : S' ⟶ S`, then `X' ×_{S'} Y'`, as an object over `S'`, is the base
