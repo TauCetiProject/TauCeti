@@ -17,6 +17,7 @@ import TauCeti.Analysis.PDE.EnergyForm.Measurability
 import TauCeti.Analysis.Sobolev.W1p.Density
 import TauCeti.Analysis.Sobolev.W1p.Exponent
 import TauCeti.Data.ENNReal.Holder
+import TauCeti.MeasureTheory.Function.Lp.Complete
 import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.Lp.Exhaustion
 import TauCeti.MeasureTheory.Function.SimpleFunc.Lp
@@ -939,19 +940,16 @@ theorem exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_setAverage_le_o
     simpa using ENNReal.Tendsto.mul_const (ENNReal.tendsto_ofReal
       (tendsto_const_nhds.div_atTop (tendsto_atTop_add_const_right _ 1
         tendsto_natCast_atTop_atTop))) (Or.inr hK)
-  have h1 := eLpNorm_le_of_ae_tendsto_of_eLpNorm_le_add hgm.aestronglyMeasurable
+  have h1 := eLpNorm_le_of_ae_tendsto_of_eLpNorm_le_add (g := (W1p.gradient u : E → E))
     (Φ := fun k x => ψ k x • W1p.gradient u x)
-    (fun k => (hψ k).continuous.aestronglyMeasurable.smul hgm.aestronglyMeasurable)
     (ae_of_all _ fun x => tendsto_const_nhds.congr' (by
-      filter_upwards [hev x] with k hk using by simp [hk])) hε fun k => (hb k).1
-  have h2 := eLpNorm_le_of_ae_tendsto_of_eLpNorm_le_add
-    (hum.aestronglyMeasurable.const_smul √κ)
+      filter_upwards [hev x] with k hk using by simp [hk])) hε (.of_forall fun k => (hb k).1)
+  have h2 := eLpNorm_le_of_ae_tendsto_of_eLpNorm_le_add (g := √κ • (W1p.value u : E → ℝ))
     (Φ := fun k => √κ • fun x => ψ k x * W1p.value u x)
-    (fun k => ((hψ k).continuous.aestronglyMeasurable.mul hum.aestronglyMeasurable).const_smul _)
     (ae_of_all _ fun x => tendsto_const_nhds.congr' (by
-      filter_upwards [hev x] with k hk using by simp [hk])) hε fun k => by
+      filter_upwards [hev x] with k hk using by simp [hk])) hε (.of_forall fun k => by
       rw [eLpNorm_const_smul, Real.eNorm_of_nonneg (Real.sqrt_nonneg κ)]
-      exact (hb k).2
+      exact (hb k).2)
   rw [eLpNorm_const_smul, Real.eNorm_of_nonneg (Real.sqrt_nonneg κ)] at h2
   calc _ ≤ C * (eLpNorm G p volume + ENNReal.ofReal (√κ)⁻¹ * eLpNorm f p volume) +
         C * (eLpNorm G p volume + ENNReal.ofReal (√κ)⁻¹ * eLpNorm f p volume) := add_le_add h1 h2

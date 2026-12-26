@@ -11,9 +11,9 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
-import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import TauCeti.Analysis.Complex.JensenFormula
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
+import TauCeti.MeasureTheory.Function.Lp.Complete
 import TauCeti.MeasureTheory.Integral.Lebesgue.ReProdIm
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
@@ -132,20 +132,10 @@ theorem upperHalfPlaneHardyNorm_le_of_tendsto {ι : Type*} {l : Filter ι}
     [l.IsCountablyGenerated] {G : ι → ℂ → ℂ} {C : ℝ≥0∞}
     (hlim : ∀ z ∈ upperHalfPlaneSet, Tendsto (fun i ↦ G i z) l (𝓝 (F z)))
     (hC : ∃ᶠ i in l, upperHalfPlaneHardyNorm p (G i) ≤ C) :
-    upperHalfPlaneHardyNorm p F ≤ C := by
-  rcases eq_or_ne C ∞ with rfl | hC'
-  · exact le_top
-  obtain ⟨v, hv, hvC⟩ := exists_seq_forall_of_frequently hC
-  refine upperHalfPlaneHardyNorm_le_iff.2 fun y hy ↦ ?_
-  have hle (n : ℕ) : eLpNorm (fun x : ℝ ↦ G (v n) (x + y * I)) p ≤ C :=
-    (eLpNorm_le_upperHalfPlaneHardyNorm p hy).trans (hvC n)
-  -- A finite seminorm includes almost everywhere strong measurability.
-  have hm (n : ℕ) : AEStronglyMeasurable fun x : ℝ ↦ G (v n) (x + y * I) :=
-    aestronglyMeasurable_of_eLpNorm_ne_top (ne_top_of_le_ne_top hC' (hle n))
-  have ht : ∀ᵐ x : ℝ, Tendsto (fun n ↦ G (v n) (x + y * I)) atTop (𝓝 (F (x + y * I))) :=
-    .of_forall fun x ↦ (hlim _ (by simpa [upperHalfPlaneSet] using hy)).comp hv
-  exact Lp.eLpNorm_le_of_ae_tendsto (.of_forall hle) hm
-    (aestronglyMeasurable_of_tendsto_ae atTop hm ht) ht
+    upperHalfPlaneHardyNorm p F ≤ C :=
+  upperHalfPlaneHardyNorm_le_iff.2 fun y hy ↦ eLpNorm_le_of_ae_tendsto_of_frequently_le
+    (.of_forall fun x ↦ hlim _ (by simpa [upperHalfPlaneSet] using hy))
+    (hC.mono fun _ hi ↦ (eLpNorm_le_upperHalfPlaneHardyNorm p hy).trans hi)
 
 /-- The Hardy norm depends only on the values of `F` on the upper half-plane. -/
 theorem upperHalfPlaneHardyNorm_congr {G : ℂ → ℂ} (h : EqOn F G upperHalfPlaneSet) :

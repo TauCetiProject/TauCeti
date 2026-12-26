@@ -254,8 +254,8 @@ theorem _root_.HasCompactSupport.wirtingerDeriv_cauchyTransform_ae_eq_beurlingL2
     simp only [R]
     linarith
   have hzero := ae_eq_zero_of_tendsto_of_eLpNorm_le two_ne_zero (.of_forall hlim)
-    (fun n ↦ eLpNorm_beurlingL2_sub_smul_wirtingerDeriv_cauchyTransform_le hc hf hCb (hχs n ⊤)
-      (hχc n) (hχf n) (hb n)) htend
+    (.of_forall fun n ↦ eLpNorm_beurlingL2_sub_smul_wirtingerDeriv_cauchyTransform_le hc hf hCb
+      (hχs n ⊤) (hχc n) (hχf n) (hb n)) htend
   filter_upwards [hzero] with x hx
   exact (sub_eq_zero.1 hx).symm
 
