@@ -10,8 +10,8 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.PrimeCounting
 import Mathlib.NumberTheory.EulerProduct.DirichletLSeries
 import Mathlib.NumberTheory.Harmonic.ZetaAsymp
-import Mathlib.NumberTheory.LSeries.Nonvanishing
 import TauCeti.NumberTheory.EulerProduct.NormSum
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Meromorphic
 
 /-!
 # Prime sums of Satake parameters from the analytic behaviour of an Euler product
@@ -59,13 +59,6 @@ open scoped Topology
 namespace TauCeti
 
 variable {ι : Type*} [Fintype ι] {α : Nat.Primes → ι → ℂ}
-
-/-- `riemannZeta₁ = (s - 1) ζ(s)` does not vanish on the closed half-plane `Re s ≥ 1`. -/
-private lemma riemannZeta₁_ne_zero_of_one_le_re {s : ℂ} (hs : 1 ≤ s.re) : riemannZeta₁ s ≠ 0 := by
-  rcases eq_or_ne s 1 with rfl | hs1
-  · simp [riemannZeta₁_one]
-  · intro h
-    exact riemannZeta_ne_zero_of_one_le_re hs (by rw [riemannZeta_eq_inv_sub_mul hs1, h, mul_zero])
 
 /-- **Prime sums of Satake parameters from the Euler product** (Kedlaya, Theorem 24.2, for the
 sequence indexed by the rational primes). Let `α p j`, `j ∈ ι`, be complex numbers of modulus at

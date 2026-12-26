@@ -41,6 +41,8 @@ other zero lies in the open critical strip `0 < Re s < 1`.
 * `TauCeti.analyticOnNhd_riemannZeta_closedBall`: analyticity on `closedBall c r` for
   `r < |Im c|`.
 * `TauCeti.re_lt_one_of_riemannZeta_eq_zero`: every zero of `riemannZeta` has `Re s < 1`.
+* `TauCeti.riemannZeta₁_ne_zero_of_one_le_re`: the entire function `riemannZeta₁ = (s - 1) ζ(s)`
+  has no zero on `Re s ≥ 1`.
 * `TauCeti.re_neg_two_mul_nat_add_one_lt_zero`: the trivial zeros `-2(n + 1)` have negative
   real part.
 * `TauCeti.re_mem_Ioo_of_riemannZeta_eq_zero`: every nontrivial zero of `riemannZeta` lies in
@@ -129,6 +131,14 @@ theorem analyticOnNhd_riemannZeta_closedBall {c : ℂ} {r : ℝ} (hr : r < |c.im
 /-- Every zero of the Riemann zeta function lies in the open half-plane `Re s < 1`. -/
 theorem re_lt_one_of_riemannZeta_eq_zero {s : ℂ} (h : riemannZeta s = 0) : s.re < 1 :=
   not_le.mp fun hs ↦ riemannZeta_ne_zero_of_one_le_re hs h
+
+/-- The entire function `riemannZeta₁`, equal to `(s - 1) ζ(s)` for `s ≠ 1` and to `1` at `1`, does
+not vanish on the closed half-plane `Re s ≥ 1`. -/
+theorem riemannZeta₁_ne_zero_of_one_le_re {s : ℂ} (hs : 1 ≤ s.re) : riemannZeta₁ s ≠ 0 := by
+  rcases eq_or_ne s 1 with rfl | hs1
+  · simp [riemannZeta₁_one]
+  · intro h
+    exact riemannZeta_ne_zero_of_one_le_re hs (by rw [riemannZeta_eq_inv_sub_mul hs1, h, mul_zero])
 
 /-- The trivial zeros `-2(n + 1)` of `riemannZeta` have negative real part. -/
 theorem re_neg_two_mul_nat_add_one_lt_zero (n : ℕ) : (-2 * (n + 1) : ℂ).re < 0 := by

@@ -14,6 +14,8 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.NumberTheory.LSeries.Deriv
 import Mathlib.NumberTheory.LSeries.Linearity
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex.OfReal
+import TauCeti.Analysis.SpecificLimits.WeightedGeometric
 import TauCeti.NumberTheory.LSeries.WienerIkehara.Smoothed
 
 /-!
@@ -61,6 +63,14 @@ finiteness of each set `{i | N i ≤ x}`, all follow from the hypothesis on the 
 * `TauCeti.tendsto_finsum_mul_log_div_of_hasProd_inv_prod_one_sub`: under the hypotheses above,
   `(∑_{N i ≤ x} ∑ j, α i j) · log x / x → c`.
 * `TauCeti.tendsto_ncard_mul_log_div_of_hasProd_inv_one_sub`: `#{i | N i ≤ x} · log x / x → 1`.
+
+## Implementation notes
+
+The identification of the Euler product with the exponential of a Dirichlet series
+(`hasProd_exp_LSeries`) follows Mathlib's `DirichletCharacter.eulerProduct_log_eq_LSeries`: the
+Taylor series of `-log (1 - z)` at each local root, regrouped over the indices and exponentiated.
+Here each factor has the `#ι` local roots `α i j N i ^ (-s)` in place of a single character value,
+and the norms `N i` are arbitrary integers rather than the primes.
 
 ## References
 
@@ -125,26 +135,6 @@ private lemma finite_setOf_pow_le (hN : ∀ i, 2 ≤ N i) (hfin : ∀ n : ℕ, {
   simp only [Set.mem_prod, Set.mem_ofPred_eq, Set.mem_Iic]
   omega
 
-/-- Geometric tails: if `0 ≤ r i ≤ q < 1`, `w ≥ 0` and `∑ᵢ w i r i` converges, then so does
-`∑_{(i, k)} w i r i ^ (k + 1)`. -/
-private lemma summable_mul_pow_succ {w r : I → ℝ} {q : ℝ} (hw : ∀ i, 0 ≤ w i)
-    (hr : ∀ i, 0 ≤ r i) (hrq : ∀ i, r i ≤ q) (hq : q < 1) (h : Summable fun i ↦ w i * r i) :
-    Summable fun p : I × ℕ ↦ w p.1 * r p.1 ^ (p.2 + 1) := by
-  have hr1 (i : I) : r i < 1 := (hrq i).trans_lt hq
-  refine (summable_prod_of_nonneg fun p ↦ by have := hw p.1; have := hr p.1; positivity).mpr
-    ⟨fun i ↦ ?_, ?_⟩
-  · exact ((summable_geometric_of_lt_one (hr i) (hr1 i)).mul_left (w i * r i)).congr
-      fun k ↦ by ring
-  · have hsum (i : I) : ∑' k : ℕ, w i * r i ^ (k + 1) = w i * r i * (1 - r i)⁻¹ := by
-      simp_rw [pow_succ', ← mul_assoc]
-      rw [tsum_mul_left, tsum_geometric_of_lt_one (hr i) (hr1 i)]
-    simp only [hsum]
-    refine (h.mul_right (1 - q)⁻¹).of_nonneg_of_le (fun i ↦ ?_) fun i ↦ ?_
-    · have := hw i; have := hr i; have := sub_pos.2 (hr1 i); positivity
-    · have := hw i; have := hr i
-      gcongr
-      exact hrq i
-
 /-- The coefficient at `n` of the Dirichlet series `∑_{(i, k)} b (i, k) (N i ^ (k + 1)) ^ (-s)`:
 the sum of `b` over the indices `(i, k)` with `N i ^ (k + 1) = n`. -/
 private noncomputable def fiberSum {R : Type*} [AddCommMonoid R] [TopologicalSpace R]
@@ -157,10 +147,6 @@ private lemma preimage_zero_eq_empty (hN : ∀ i, 2 ≤ N i) :
   simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_empty_iff_false, iff_false]
   exact pow_ne_zero _ (by have := hN p.1; omega)
 
-private lemma cpow_neg_pow_succ (n k : ℕ) (s : ℂ) :
-    ((n : ℂ) ^ (-s)) ^ (k + 1) = (((n ^ (k + 1) : ℕ) : ℂ) ^ s)⁻¹ := by
-  rw [← cpow_nat_mul, Nat.cast_pow, ← natCast_cpow_natCast_mul, mul_neg, cpow_neg]
-
 /-- A double series `∑_{(i, k)} b (i, k) (N i ^ (-s)) ^ (k + 1)` is the Dirichlet series of the
 fibre sums `fiberSum N b`. -/
 private lemma LSeriesHasSum_fiberSum (hN : ∀ i, 2 ≤ N i) {b : I × ℕ → ℂ} {s L : ℂ}
@@ -172,7 +158,7 @@ private lemma LSeriesHasSum_fiberSum (hN : ∀ i, 2 ≤ N i) {b : I × ℕ → �
   · rw [LSeries.term_of_ne_zero hn, fiberSum, ← tsum_div_const]
     refine tsum_congr fun ⟨p, hp⟩ ↦ ?_
     simp only [Set.mem_preimage, Set.mem_singleton_iff] at hp
-    rw [cpow_neg_pow_succ, hp, div_eq_mul_inv]
+    rw [natCast_cpow_neg_pow, hp, div_eq_mul_inv]
 
 private lemma norm_natCast_cpow_neg_le_half (hN : ∀ i, 2 ≤ N i) {s : ℂ} (hs : 1 < s.re) (i : I) :
     (N i : ℝ) ^ (-s.re) ≤ 1 / 2 := by
@@ -215,11 +201,15 @@ private lemma summable_logCoeff_mul (hN : ∀ i, 2 ≤ N i)
     (hsum : ∀ σ : ℝ, 1 < σ → Summable fun i ↦ (N i : ℝ) ^ (-σ)) (hα : ∀ i j, ‖α i j‖ ≤ 1)
     {s : ℂ} (hs : 1 < s.re) :
     Summable fun p : I × ℕ ↦ logCoeff α p * ((N p.1 : ℂ) ^ (-s)) ^ (p.2 + 1) := by
-  refine Summable.of_norm_bounded (summable_mul_pow_succ (w := fun _ ↦ (Fintype.card ι : ℝ))
-    (r := fun i ↦ (N i : ℝ) ^ (-s.re)) (fun _ ↦ Nat.cast_nonneg _) (fun _ ↦ by positivity)
-    (norm_natCast_cpow_neg_le_half hN hs) (by norm_num) ((hsum _ hs).mul_left _)) fun p ↦ ?_
-  have hN0 : 0 < N p.1 := by have := hN p.1; omega
-  rw [norm_mul, norm_pow, norm_natCast_cpow_of_pos hN0, neg_re]
+  have hnorm (i : I) : ‖(N i : ℂ) ^ (-s)‖ = (N i : ℝ) ^ (-s.re) := by
+    rw [norm_natCast_cpow_of_pos (by have := hN i; omega), neg_re]
+  have hle (i : I) : ‖(N i : ℂ) ^ (-s)‖ ≤ 1 - 1 / 2 :=
+    (hnorm i).trans_le ((norm_natCast_cpow_neg_le_half hN hs i).trans_eq (by norm_num))
+  refine Summable.of_norm_bounded (summable_mul_norm_pow_succ (w := fun _ ↦ (Fintype.card ι : ℝ))
+    (r := fun i ↦ (N i : ℂ) ^ (-s)) ⟨1 / 2, one_half_pos, .of_forall fun i _ ↦ hle i⟩
+    (by simpa only [hnorm] using (hsum _ hs).mul_left (Fintype.card ι : ℝ))
+    fun i _ ↦ (hle i).trans_lt (by norm_num)) fun p ↦ ?_
+  rw [norm_mul, norm_pow]
   exact mul_le_mul_of_nonneg_right (norm_logCoeff_le hα p) (by positivity)
 
 private lemma LSeriesHasSum_fiberSum_logCoeff (hN : ∀ i, 2 ≤ N i)
@@ -466,8 +456,13 @@ private lemma summable_rankinTerm (hN : ∀ i, 2 ≤ N i)
           rw [div_div_eq_mul_div, div_one, mul_comm _ (16 : ℝ), mul_assoc,
             ← Real.rpow_add (by linarith [hN1 i])]
           norm_num
-  refine (summable_mul_pow_succ (fun i ↦ by have := hlog0 i; have := ht0 i; positivity) ht0 htq hq
-    hw).of_nonneg_of_le (rankinTerm_nonneg hN) fun p ↦ ?_
+  have hnorm (i : I) : ‖t i‖ = t i := Real.norm_of_nonneg (ht0 i)
+  have hgeom := summable_mul_norm_pow_succ (w := fun i ↦ Real.log (N i) * t i ^ 2) (r := t)
+    ⟨1 - 2 ^ (-(3 / 8 : ℝ)), sub_pos.2 hq, .of_forall fun i _ ↦ by
+      rw [hnorm, sub_sub_cancel]; exact htq i⟩ (by simpa only [hnorm] using hw)
+    fun i _ ↦ by rw [hnorm]; exact (htq i).trans_lt hq
+  simp only [hnorm] at hgeom
+  refine hgeom.of_nonneg_of_le (rankinTerm_nonneg hN) fun p ↦ ?_
   unfold rankinTerm
   split_ifs with hk
   · have := hlog0 p.1; have := ht0 p.1; positivity
@@ -561,6 +556,11 @@ private lemma mem_toFinset_le_iff (hfin : ∀ n : ℕ, {i | N i ≤ n}.Finite) {
     {i : I} : i ∈ (hfin ⌊x⌋₊).toFinset ↔ (N i : ℝ) ≤ x := by
   rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Nat.le_floor_iff hx]
 
+private lemma one_le_div_of_mem_toFinset (hN : ∀ i, 2 ≤ N i) (hfin : ∀ n : ℕ, {i | N i ≤ n}.Finite)
+    {x : ℝ} (hx : 0 ≤ x) {i : I} (hi : i ∈ (hfin ⌊x⌋₊).toFinset) : 1 ≤ x / N i := by
+  rw [le_div_iff₀ (by exact_mod_cast (by have := hN i; omega : 0 < N i)), one_mul]
+  exact (mem_toFinset_le_iff hfin hx).1 hi
+
 /-- Summing `log_div_le`: `∑_{N i ≤ x} log (x / N i)` is at most
 `2 δ ∑_{N i ≤ x} log (N i) + (log x / log 2) ∑_{N i ≤ x ^ (1 - δ)} log (N i)`. -/
 private lemma sum_log_div_le (hN : ∀ i, 2 ≤ N i) (hfin : ∀ n : ℕ, {i | N i ≤ n}.Finite)
@@ -588,9 +588,8 @@ private lemma tendsto_sum_log_div_div (hN : ∀ i, 2 ≤ N i) (hfin : ∀ n : �
   have hnonneg : ∀ᶠ x : ℝ in atTop,
       0 ≤ (∑ i ∈ (hfin ⌊x⌋₊).toFinset, Real.log (x / N i)) / x := by
     filter_upwards [eventually_gt_atTop 0] with x hx
-    refine div_nonneg (sum_nonneg fun i hi ↦ Real.log_nonneg ?_) hx.le
-    rw [le_div_iff₀ (by exact_mod_cast (by have := hN i; omega : 0 < N i)), one_mul]
-    exact (mem_toFinset_le_iff hfin hx.le).1 hi
+    exact div_nonneg (sum_nonneg fun i hi ↦
+      Real.log_nonneg (one_le_div_of_mem_toFinset hN hfin hx.le hi)) hx.le
   refine tendsto_order.2 ⟨fun a ha ↦ hnonneg.mono fun x hx ↦ ha.trans_le hx, fun ε hε ↦ ?_⟩
   set δ : ℝ := min (1 / 2) (ε / (4 * (|C| + 1)))
   have hδ0 : 0 < δ := lt_min (by norm_num) (by positivity)
@@ -634,10 +633,8 @@ private lemma tendsto_sum_mul_log_div (hN : ∀ i, 2 ≤ N i) (hfin : ∀ n : �
     refine squeeze_zero_norm' ?_
       (mul_zero D ▸ (tendsto_sum_log_div_div hN hfin hθ).const_mul D)
     filter_upwards [eventually_gt_atTop 0] with x hx
-    have hNx {i : I} (hi : i ∈ (hfin ⌊x⌋₊).toFinset) : 1 ≤ x / N i := by
-      rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Nat.le_floor_iff hx.le] at hi
-      rw [le_div_iff₀ (by exact_mod_cast (by have := hN i; omega : 0 < N i)), one_mul]
-      exact hi
+    have hNx {i : I} (hi : i ∈ (hfin ⌊x⌋₊).toFinset) : 1 ≤ x / N i :=
+      one_le_div_of_mem_toFinset hN hfin hx.le hi
     rw [norm_div, Complex.norm_real, Real.norm_of_nonneg hx.le, ← mul_div_assoc]
     gcongr
     calc ‖(∑ i ∈ (hfin ⌊x⌋₊).toFinset, a i) * (Real.log x : ℂ) -
@@ -695,7 +692,7 @@ private lemma finsum_le_eq_sum (hfin : ∀ n : ℕ, {i | N i ≤ n}.Finite) {x :
     (f : I → ℂ) : ∑ᶠ (i) (_ : (N i : ℝ) ≤ x), f i = ∑ i ∈ (hfin ⌊x⌋₊).toFinset, f i := by
   rw [← finsum_mem_coe_finset]
   refine finsum_congr fun i ↦ ?_
-  rw [Finset.mem_coe, Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Nat.le_floor_iff hx]
+  rw [Finset.mem_coe, mem_toFinset_le_iff hfin hx]
 
 /-- **Character sums from Euler products over a family with integer norms** (Kedlaya,
 Theorem 24.2). Let `N i` be positive integers indexed by `i : I`, and suppose that the scalar Euler
@@ -761,8 +758,7 @@ theorem tendsto_ncard_mul_log_div_of_hasProd_inv_one_sub (hN : ∀ i, N i ≠ 0)
   filter_upwards [eventually_ge_atTop 0] with x hx
   have hset : {i | (N i : ℝ) ≤ x} = ↑(hfin ⌊x⌋₊).toFinset := by
     ext i
-    rw [Set.mem_ofPred_eq, Finset.mem_coe, Set.Finite.mem_toFinset, Set.mem_ofPred_eq,
-      Nat.le_floor_iff hx]
+    exact (Finset.mem_coe.trans (mem_toFinset_le_iff hfin hx)).symm
   rw [Function.comp_apply, finsum_le_eq_sum hfin hx, hset, Set.ncard_coe_finset]
   simp [← Complex.ofReal_natCast, ← Complex.ofReal_mul, ← Complex.ofReal_div]
 
