@@ -34,7 +34,8 @@ whenever the integrand is not integrable against the realization.
 
 As the rate `r` tends to infinity, for a real response `g` integrable and square integrable
 against `volume.prod ν`, the finite-dimensional characteristic functions of the standardised
-signal `(X t - r ∫ g) / √r` converge to those of the centred Gaussian process with covariance
+signal `(markedShotNoise g N t - r * ∫ g) / √r` converge to those of the centred Gaussian process
+with covariance
 `(s, t) ↦ ∫ g (a, m) g (a + (t - s), m)`
 (`IsPoissonRandomMeasure.tendsto_integral_cexp_standardized_markedShotNoise`).
 
@@ -111,8 +112,9 @@ variable {ι : Type*} {l : Filter ι} {Ω : ι → Type*} [∀ i, MeasurableSpac
 
 /-- **The Gaussian limit of shot noise at high density.** Along rates `r i → ∞`, for a response
 `g` integrable and square integrable against `volume.prod ν`, the characteristic functions of the
-standardised shot noise `(X t - r i * ∫ g) / √(r i)` at finitely many times converge to those of
-the centred Gaussian process with covariance `(s, t) ↦ ∫ g (a, m) g (a + (t - s), m)`. -/
+standardised shot noise `(markedShotNoise g (N i) t - r i * ∫ g) / √(r i)` at finitely many times
+converge to those of the centred Gaussian process with covariance
+`(s, t) ↦ ∫ g (a, m) g (a + (t - s), m)`. -/
 theorem IsPoissonRandomMeasure.tendsto_integral_cexp_standardized_markedShotNoise
     (h : ∀ i, IsPoissonRandomMeasure (P i) (N i) (r i • volume.prod ν))
     (hr : Tendsto r l atTop) (hg : Integrable g (volume.prod ν)) (hg₂ : MemLp g 2 (volume.prod ν))
