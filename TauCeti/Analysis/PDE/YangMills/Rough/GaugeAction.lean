@@ -15,6 +15,7 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Dilation
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
 import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Basic
+import TauCeti.Data.ENNReal.NatCastDiv
 import TauCeti.MeasureTheory.Function.Gluing
 
 /-!
@@ -289,18 +290,20 @@ private theorem exists_hasWeakFDerivOn_matrixGaugeTransform
         (D x v * (A x w : Matrix n n ℂ) + O x * (DA x v w : Matrix n n ℂ) - D₂ x v w) * (O x)⁻¹ -
           (O x * (A x w : Matrix n n ℂ) - D x w) * ((O x)⁻¹ * D x v * (O x)⁻¹) := by
   have hd1 : (1 : ℝ≥0∞) < finrank ℝ E := Nat.one_lt_cast.2 (by omega)
+  have hd2 := ENNReal.one_lt_natCast_div_two_iff.2 hd
   have hO₁ := ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank one_le_two (by omega) hO
   have hΦA := MemW1pLoc.clm_comp (isRoughPotential_iff.1 hA)
     (ContinuousLinearMap.compL ℝ E S.NormedLieAlgebra _ S.toMatrixCLM)
   -- First `O A - D`, then its product with `O⁻¹`.
   have hN := (hO₁.memW1pLoc_bilin hd ((ContinuousLinearMap.mul ℝ (Matrix n n ℂ)).precompR E)
     hΦA).sub (hO.memW1pLoc_weakDeriv hD)
-  have hDN := (hO₁.hasWeakFDerivOn_bilin hd ((ContinuousLinearMap.mul ℝ (Matrix n n ℂ)).precompR E)
+  have hDN := (hO₁.hasWeakFDerivOn_bilin hd2 (by omega)
+    ((ContinuousLinearMap.mul ℝ (Matrix n n ℂ)).precompR E)
     hD (hDA.clm_comp (ContinuousLinearMap.compL ℝ E S.NormedLieAlgebra _ S.toMatrixCLM)) hΦA).sub
       hD₂
   have hM := hO₁.inv.memW1pLoc_bilin hd ((ContinuousLinearMap.mul ℝ (Matrix n n ℂ)).precompL E).flip
     hN
-  have hDM := hO₁.inv.hasWeakFDerivOn_bilin hd
+  have hDM := hO₁.inv.hasWeakFDerivOn_bilin hd2 (by omega)
     ((ContinuousLinearMap.mul ℝ (Matrix n n ℂ)).precompL E).flip
     (hO₁.hasWeakFDerivOn_inv hd1 hD) hDN hN
   -- The product is `matrixGaugeTransform O A D`.

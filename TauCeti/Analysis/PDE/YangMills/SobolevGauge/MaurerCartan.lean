@@ -12,7 +12,6 @@ import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Approximation
 import TauCeti.Analysis.Sobolev.GraphStep.Derivative
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.Basic
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding
-import TauCeti.Data.ENNReal.Holder
 import TauCeti.Data.ENNReal.NatCastDiv
 
 /-!
@@ -31,7 +30,7 @@ Let `G` be a closed subgroup of `U(n)` with Lie algebra `𝔤`, let `d` be the d
   `L^∞`. If `B` has values in `𝔤`, so does `Ad(O) B`, for every class `G^{k,p}_loc`
   (`ClosedSubgroup.MemWkpLoc.ae_conj_mem_matrixLieAlgebra`);
 * `∂ᵥ(Ad(O) B) = Ad(O) ∂ᵥB + [O;v, Ad(O) B]` almost everywhere, for `O ∈ G^{1,d}_loc` and
-  `B ∈ W^{1,d/m}_loc` with `1 ≤ m < d`, where `B` is locally bounded if `m = 1`.
+  `B ∈ W^{1,p}_loc` with `p > 1`, in dimension `d ≥ 2`.
 
 The regularity statements are proved on bounded Lipschitz domains, and for the local classes on
 arbitrary open sets. They are instances of the products of `G^{k,d/k}` with Sobolev functions
@@ -393,31 +392,21 @@ theorem MemWkpLoc.tendstoWkpLoc_conj (hjk : j ≤ k) (hkd : k ≤ finrank ℝ E)
     (hO₀.memWkp_of_isCompact_closure hV hVΩ) (hOt.tendstoWkp hV hVΩ) (fun h => hBb h V hV hVΩ)
     (hB V hV hVΩ) (hB₀ V hV hVΩ) (hBt.tendstoWkp hV hVΩ)⟩
 
-/-- **The Leibniz rule for the adjoint action of `G^{1,d}_loc`.** Let `1 ≤ m < d`. Let
-`O ∈ G^{1,d}_loc(Ω)` and `B ∈ W^{1,d/m}_loc(Ω; M_n(𝕜))` have weak derivatives `D` and `DB`, with `B`
-locally bounded in case `m = 1`, and let `D'` be a weak derivative of `Ad(O) B = O B O⁻¹`. Then
+/-- **The Leibniz rule for the adjoint action of `G^{1,d}_loc`.** In dimension `d ≥ 2`, let `p > 1`,
+let `O ∈ G^{1,d}_loc(Ω)` and `B ∈ W^{1,p}_loc(Ω; M_n(𝕜))` have weak derivatives `D` and `DB`, and
+let `D'` be a weak derivative of `Ad(O) B = O B O⁻¹`. Then
 `∂ᵥ(Ad(O) B) = Ad(O) ∂ᵥB + [O;v, Ad(O) B]` almost everywhere on `Ω`, where `O;v = (D v) O⁻¹`. This
 applies to `O ∈ G^{k,d/k}_loc(Ω)` for `1 ≤ k ≤ d`, by
 `ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank`. -/
-theorem MemWkpLoc.ae_weakDeriv_conj (hm : 1 ≤ m) (hmd : m < finrank ℝ E)
-    (h : G.MemWkpLoc 1 (finrank ℝ E) Ω O₀ μ) {D DB D'}
-    (hB : TauCeti.MemW1pLoc (finrank ℝ E / m) Ω B₀ μ) (hB₀ : m = 1 → TauCeti.MemLpLoc ∞ Ω B₀ μ)
+theorem MemWkpLoc.ae_weakDeriv_conj {p : ℝ≥0∞} (hp : 1 < p) (hd : 2 ≤ finrank ℝ E)
+    (h : G.MemWkpLoc 1 (finrank ℝ E) Ω O₀ μ) {D DB D'} (hB : TauCeti.MemW1pLoc p Ω B₀ μ)
     (hD : TauCeti.HasWeakFDerivOn μ Ω O₀ D) (hDB : TauCeti.HasWeakFDerivOn μ Ω B₀ DB)
     (hD' : TauCeti.HasWeakFDerivOn μ Ω (fun x => O₀ x * B₀ x * (O₀ x)⁻¹) D') :
     ∀ᵐ x ∂μ.restrict Ω, ∀ v, D' x v = O₀ x * DB x v * (O₀ x)⁻¹ +
       (D x v * (O₀ x)⁻¹ * (O₀ x * B₀ x * (O₀ x)⁻¹) -
         O₀ x * B₀ x * (O₀ x)⁻¹ * (D x v * (O₀ x)⁻¹)) := by
-  -- By the Sobolev embedding, `B ∈ L^{d/(m-1)}_loc`.
-  have hBt : TauCeti.MemLpLoc (finrank ℝ E / (m - 1 : ℕ)) Ω B₀ μ := by
-    obtain rfl | hm1 := hm.eq_or_lt
-    · simpa [ENNReal.div_zero (Nat.cast_ne_zero.2 (by omega : finrank ℝ E ≠ 0))] using hB₀ rfl
-    · exact hB.memLpLoc_finrank_div_sub_one hm1 hmd.le
-  have : ENNReal.HolderTriple (finrank ℝ E : ℝ≥0∞) (finrank ℝ E / (m - 1 : ℕ))
-      (finrank ℝ E / m) := by
-    simpa only [Nat.add_sub_cancel' hm, Nat.cast_one, div_one] using
-      ENNReal.HolderTriple.natCast_div (by omega : finrank ℝ E ≠ 0) 1 (m - 1)
-  exact h.ae_weakDeriv_conj_of_holderTriple (ENNReal.one_lt_natCast_div_natCast_iff.2 hmd) hB hBt
-    hD hDB hD'
+  obtain ⟨r, q, hr, hrp, _, hBq⟩ := hB.exists_holderTriple_memLpLoc hp hd
+  exact h.ae_weakDeriv_conj_of_holderTriple hr (hB.mono_exponent hrp) hBq hD hDB hD'
 
 end Conj
 

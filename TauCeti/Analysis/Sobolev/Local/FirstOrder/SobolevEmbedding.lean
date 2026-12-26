@@ -29,6 +29,8 @@ these embeddings and the classes of higher order.
 * `TauCeti.MemW1pLoc.memLpLoc_finrank_div_sub_one`: the critical cases
   `W^{1,d/k}_loc ⊆ L^{d/(k-1)}_loc`, `1 < k ≤ d`.
 * `TauCeti.MemW1pLoc.memLpLoc_finrank`: the case `W^{1,d/2}_loc ⊆ L^d_loc`.
+* `TauCeti.MemW1pLoc.exists_holderTriple_memLpLoc`: for `p > 1` and `d ≥ 2`, a map in `W^{1,p}_loc`
+  can be multiplied with functions in `L^d_loc`, with product in `L^r_loc` for some `r > 1`.
 
 ## References
 
@@ -103,5 +105,31 @@ theorem MemW1pLoc.memLpLoc_finrank [FiniteDimensional ℝ F] {u : E → F}
       (memLpLoc_one_iff_locallyIntegrableOn Ω.isOpen.isLocallyClosed).2 hD.locallyIntegrableOn
     exact h1.mono_exponent (by exact_mod_cast Nat.lt_succ_iff.1 hd)
   simpa using MemW1pLoc.memLpLoc_finrank_div_sub_one one_lt_two hd (by simpa using hu)
+
+/-- **Hölder exponents for products of `L^d_loc` and `W^{1,p}_loc`** in dimension `d ≥ 2`, for
+`p > 1`. If `u ∈ W^{1,p}_loc`, there are `r` with `1 < r ≤ p` and `q` with `1/d + 1/q = 1/r` and
+`u ∈ L^q_loc`, so that products of `u` with functions in `L^d_loc` are in `L^r_loc`. -/
+theorem MemW1pLoc.exists_holderTriple_memLpLoc [FiniteDimensional ℝ F] {u : E → F} {p : ℝ≥0∞}
+    (hu : MemW1pLoc p Ω u μ) (hp : 1 < p) (hd : 2 ≤ finrank ℝ E) :
+    ∃ r q : ℝ≥0∞, 1 < r ∧ r ≤ p ∧ ENNReal.HolderTriple (finrank ℝ E) q r ∧ MemLpLoc q Ω u μ := by
+  -- Any finite exponent `r < d` with `1 < r ≤ p` works.
+  obtain ⟨r, hr1, hr⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1
+    (lt_min hp (by exact_mod_cast hd : (1 : ℝ≥0∞) < finrank ℝ E))
+  have hr1' : 1 < r := by exact_mod_cast hr1
+  have hrd : r < finrank ℝ E := by exact_mod_cast hr.trans_le (min_le_right _ _)
+  have hr0 : 0 < r := one_pos.trans hr1'
+  have hlt : (finrank ℝ E : ℝ≥0)⁻¹ < r⁻¹ := inv_strictAnti₀ hr0 hrd
+  have hinv : 0 < r⁻¹ - (finrank ℝ E : ℝ≥0)⁻¹ := tsub_pos_of_lt hlt
+  let q : ℝ≥0 := (r⁻¹ - (finrank ℝ E : ℝ≥0)⁻¹)⁻¹
+  have hsum : (finrank ℝ E : ℝ≥0)⁻¹ + q⁻¹ = r⁻¹ := by
+    rw [inv_inv, add_tsub_cancel_of_le hlt.le]
+  refine ⟨r, q, hr1, (hr.trans_le (min_le_left _ _)).le, ⟨?_⟩,
+    (hu.mono_exponent (hr.trans_le (min_le_left _ _)).le).memLpLoc_of_inv_sub_inv_le hr1'.le
+      ((le_inv_comm₀ hr0 hinv).2 tsub_le_self) (le_of_eq ?_)⟩
+  · rw [← ENNReal.coe_natCast, ← ENNReal.coe_inv (by positivity), ← ENNReal.coe_inv
+      (inv_pos.2 hinv).ne', ← ENNReal.coe_inv hr0.ne', ← ENNReal.coe_add, hsum]
+  · have := congrArg ((↑) : ℝ≥0 → ℝ) hsum
+    push_cast at this
+    linarith
 
 end TauCeti
