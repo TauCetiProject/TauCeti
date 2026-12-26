@@ -387,10 +387,11 @@ theorem rootConeLE_sub_twoWeylVector_doubleFlatOfWeyl (lam : N) :
       rw [b.root'_fundamentalCoweightSum _ ⟨i, hi⟩]
       split_ifs <;> simp
     refine (mem_dominantChamber_flip_iff P b _).mpr fun i hi ↦ ?_
-    have h2 : P.root' i (twoWeylVector P.flip b.flip) = 2 :=
-      coroot'_twoWeylVector P.flip b.flip hi
+    have h2 : P.root' i (twoWeylVector P.flip b.flip) = 2 := by
+      rw [← flip_coroot']
+      exact coroot'_twoWeylVector P.flip b.flip (by rwa [flip_support])
     have hi' := mem_basedAut_iff_forall_mem_support.mp (b.basedPart σ).property _
-      (opposition_mem_support P.flip b.flip hi)
+      (b.flip_support ▸ opposition_mem_support P.flip b.flip (by rwa [flip_support]))
     rw [map_sub, map_add, h2, ← twistedDual_basedPart,
       root'_twistedDual (b.basedPart σ).property (b.fundamentalCoweightSum_mem_dominantChamber _)]
     linarith [hr hi, hr hi']

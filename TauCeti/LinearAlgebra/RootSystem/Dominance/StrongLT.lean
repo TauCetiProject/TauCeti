@@ -36,7 +36,7 @@ the centre of every proper standard Levi subgroup.
 
 ## Main results
 
-* `RootPairing.convex_setOf_rootConeStrongLT`: the weights `y` with `x ≪ y` form a convex set.
+* `RootPairing.convex_setOf_rootConeStrongLT_right`: the weights `y` with `x ≪ y` form a convex set.
 * `RootPairing.rootConeStrongLT_of_rootConeLE_of_rootConeStrongLT` and
   `RootPairing.rootConeStrongLT_of_rootConeStrongLT_of_rootConeLE`: transitivity with cone
   dominance.
@@ -100,6 +100,7 @@ theorem rootConeStrongLT_neg_iff (x y : M) :
   simp [rootConeStrongLT, sub_eq_add_neg, add_comm]
 
 /-- `x ≪ y` exactly when `0 ≪ y - x`. -/
+@[simp]
 theorem rootConeStrongLT_zero_sub_iff {x y : M} :
     P.rootConeStrongLT b 0 (y - x) ↔ P.rootConeStrongLT b x y := by
   simp [rootConeStrongLT]
@@ -121,6 +122,7 @@ theorem Base.rootConeStrongLT_smul_smul_iff_of_mem_basedAut {g : P.Aut} (hg : g 
 
 /-- **Strong cone dominance in simple-root coordinates**: `∑ᵢ dᵢ αᵢ ≫ 0` exactly when every
 coefficient `dᵢ` is positive, as the simple roots are linearly independent. -/
+@[simp]
 theorem rootConeStrongLT_zero_sum_smul_root_iff (d : ι → R) :
     P.rootConeStrongLT b 0 (∑ i ∈ b.support, d i • P.root i) ↔ ∀ i ∈ b.support, 0 < d i := by
   refine ⟨fun ⟨c, hc, hdc⟩ i hi ↦ ?_, fun hd ↦ ⟨d, hd, sub_zero _⟩⟩
@@ -147,7 +149,25 @@ theorem sub_notMem_span_of_rootConeStrongLT {x y : M} (h : P.rootConeStrongLT b 
   rw [Finsupp.notMem_support_iff.mp fun hj' ↦ hj (hd hj')] at h
   exact (hc j j.property).ne h
 
-variable [IsStrictOrderedRing R]
+variable {P b} in
+/-- If there is at least one simple root, then `x ≪ y` implies `x ≠ y`. -/
+theorem ne_of_rootConeStrongLT (hb : b.support.Nonempty) {x y : M}
+    (h : P.rootConeStrongLT b x y) : x ≠ y := by
+  have := hb.to_subtype
+  rintro rfl
+  exact sub_notMem_span_of_rootConeStrongLT h Set.empty_ne_univ (by simp)
+
+section IsOrderedRing
+
+variable [IsOrderedRing R]
+
+/-- Strong cone dominance is compatible with adding comparisons. -/
+theorem rootConeStrongLT_add {x₁ y₁ x₂ y₂ : M} (h₁ : P.rootConeStrongLT b x₁ y₁)
+    (h₂ : P.rootConeStrongLT b x₂ y₂) : P.rootConeStrongLT b (x₁ + x₂) (y₁ + y₂) := by
+  obtain ⟨c, hc, h₁⟩ := h₁
+  obtain ⟨d, hd, h₂⟩ := h₂
+  refine ⟨c + d, fun i hi ↦ add_pos_of_pos_of_nonneg (hc i hi) (hd i hi).le, ?_⟩
+  simp only [Pi.add_apply, add_smul, sum_add_distrib, ← h₁, ← h₂, add_sub_add_comm]
 
 /-- Strong cone dominance implies cone dominance. -/
 theorem rootConeLE_of_rootConeStrongLT {x y : M} (h : P.rootConeStrongLT b x y) :
@@ -176,6 +196,17 @@ theorem rootConeStrongLT_trans {x y z : M} (hxy : P.rootConeStrongLT b x y)
   P.rootConeStrongLT_of_rootConeStrongLT_of_rootConeLE b hxy
     (P.rootConeLE_of_rootConeStrongLT b hyz)
 
+end IsOrderedRing
+
+variable [IsStrictOrderedRing R]
+
+/-- Scaling both endpoints by a positive scalar preserves strong cone dominance. -/
+theorem rootConeStrongLT_smul {c : R} (hc : 0 < c) {x y : M} (h : P.rootConeStrongLT b x y) :
+    P.rootConeStrongLT b (c • x) (c • y) := by
+  obtain ⟨d, hd, h⟩ := h
+  exact ⟨c • d, fun i hi ↦ mul_pos hc (hd i hi), by
+    simp only [← smul_sub, h, smul_sum, Pi.smul_apply, smul_assoc]⟩
+
 /-- **If `x + 2ρ ≤ y`, then `x ≪ y`**, since every simple root occurs in `2ρ`, the sum of the
 positive roots, with a positive coefficient. -/
 theorem rootConeStrongLT_of_add_twoWeylVector_rootConeLE [Finite ι] {x y : M}
@@ -194,7 +225,7 @@ theorem rootConeStrongLT_of_add_twoWeylVector_rootConeLE [Finite ι] {x y : M}
   exact sum_root_mem_posRootCone_of_subset P b sdiff_subset
 
 /-- The weights strongly above a given weight form a convex set. -/
-theorem convex_setOf_rootConeStrongLT (x : M) : Convex R {y | P.rootConeStrongLT b x y} := by
+theorem convex_setOf_rootConeStrongLT_right (x : M) : Convex R {y | P.rootConeStrongLT b x y} := by
   rintro y ⟨c, hc, hy⟩ z ⟨d, hd, hz⟩ s t hs ht hst
   refine ⟨s • c + t • d, fun i hi ↦ ?_, ?_⟩
   · exact convex_Ioi (0 : R) (hc i hi) (hd i hi) hs ht hst
@@ -203,6 +234,15 @@ theorem convex_setOf_rootConeStrongLT (x : M) : Convex R {y | P.rootConeStrongLT
     rw [sub_add_sub_comm, ← add_smul, hst, one_smul]
 
 end PartialOrder
+
+/-- Over an ordered field, a positive scalar can be cancelled from both endpoints of a strong cone
+dominance comparison. -/
+@[simp]
+theorem rootConeStrongLT_smul_iff {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    [Module K M] [Module K N] (P : RootPairing ι K M N) (b : P.Base) {c : K} (hc : 0 < c)
+    (x y : M) : P.rootConeStrongLT b (c • x) (c • y) ↔ P.rootConeStrongLT b x y :=
+  ⟨fun h ↦ by simpa [smul_smul, hc.ne'] using P.rootConeStrongLT_smul b (inv_pos.mpr hc) h,
+    P.rootConeStrongLT_smul b hc⟩
 
 /-! ### Dominant weights -/
 
@@ -215,8 +255,8 @@ namespace Base
 omit [Finite ι] in
 /-- If `αⱼ` does not occur in a nonnegative combination `x` of simple roots, then
 `⟨x, αⱼ^∨⟩ ≤ cᵢ ⟨αᵢ, αⱼ^∨⟩` for the coefficient `cᵢ` of every simple root `αᵢ`. -/
-theorem coroot'_sum_smul_root_le_mul_pairing {c : ι → R} (hc : ∀ i ∈ b.support, 0 ≤ c i) {i j : ι}
-    (hi : i ∈ b.support) (hj : j ∈ b.support) (hcj : c j = 0) :
+private theorem coroot'_sum_smul_root_le_mul_pairing {c : ι → R} (hc : ∀ i ∈ b.support, 0 ≤ c i)
+    {i j : ι} (hi : i ∈ b.support) (hj : j ∈ b.support) (hcj : c j = 0) :
     P.coroot' j (∑ k ∈ b.support, c k • P.root k) ≤ c i * P.pairing i j := by
   classical
   simp only [map_sum, map_smul, smul_eq_mul, root_coroot'_eq_pairing]
@@ -274,6 +314,7 @@ theorem rootConeStrongLT_zero_of_forall_component [P.IsCrystallographic] {x : M}
   obtain ⟨k, hk, hck⟩ := exists_ne_zero_of_sum_ne_zero (by simpa only [map_sum] using hne)
   refine Base.pos_of_sum_smul_root_mem_dominantChamber hx hk hj ?_
     ((Base.nonneg_of_sum_smul_root_mem_dominantChamber hx hk).lt_of_ne' fun h ↦ hck (by simp [h]))
+  rw [SimpleGraph.ConnectedComponent.mem_supp_iff] at hi
   refine (P.componentOf_eq_of_pairing_ne_zero fun h ↦ hck ?_).trans hi
   rw [map_smul, root_coroot'_eq_pairing, h, smul_zero]
 
@@ -289,6 +330,6 @@ theorem rootConeStrongLT_zero_of_mem_dominantChamber {K V W : Type*} [Field K] [
   obtain ⟨i, hi⟩ := not_forall.mp (P.eq_zero_iff_forall_coroot'_eq_zero.not.mp h0)
   refine rootConeStrongLT_zero_of_forall_component hx (by simp) fun C ↦ ⟨i, ?_, hi⟩
   have := (P.isIrreducible_iff_connected_nonorthogonalGraph.mp ‹_›).preconnected
-  exact this.subsingleton_connectedComponent.elim _ _
+  exact (C.mem_supp_iff i).mpr (this.subsingleton_connectedComponent.elim _ _)
 
 end RootPairing

@@ -42,6 +42,8 @@ usual one.
 
 * `RootPairing.Base.leviKottwitz_eq_iff`: two elements have the same value exactly when their
   translation parts differ by an element of `Q_J∨ + ⟨γ v - v⟩`.
+* `RootPairing.Base.leviKottwitz_eq_one_iff` and `RootPairing.Base.leviKottwitz_surjective`: the
+  kernel, and surjectivity.
 * `RootPairing.Base.leviKottwitz_constVAdd_mul`: the value at `t_x w` is the class of `x`.
 * `RootPairing.Base.leviKottwitz_conj`: invariance under conjugation by an element of `Γ`.
 * `RootPairing.Base.leviKottwitzKer_univ`: for the set of all simple roots the target is that of
@@ -106,7 +108,7 @@ theorem mk_leviKottwitzKer_coweightLatticeHom (γ : Γ) (v : P.coweightLattice) 
 variable [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic] [P.IsReduced]
 
 /-- The group `W_J` acts trivially on the target of the Kottwitz homomorphism. -/
-theorem mk_leviKottwitzKer_weylGroup {w : P.weylGroup}
+theorem mk_leviKottwitzKer_coweightLatticeHom_of_mem_parabolic {w : P.weylGroup}
     (hw : w ∈ (weylCoxeterSystem P b).parabolic J) (v : P.coweightLattice) :
     (Submodule.Quotient.mk (P.coweightLatticeHom w v) : _ ⧸ b.leviKottwitzKer J μ) =
       Submodule.Quotient.mk v := by
@@ -142,7 +144,7 @@ theorem exists_mk_leviKottwitzKer_apply_eq {f : N ≃ᵃ[R] N}
   have h : (AffineEquiv.constVAdd R N x * P.coweightAffineHom w) v =
       x + P.coweightLatticeHom w v := by simp
   refine ⟨h ▸ add_mem hx (Subtype.property _), ?_⟩
-  rw [← mk_leviKottwitzKer_weylGroup hw v, ← Submodule.Quotient.mk_add]
+  rw [← mk_leviKottwitzKer_coweightLatticeHom_of_mem_parabolic hw v, ← Submodule.Quotient.mk_add]
   exact congrArg _ (Subtype.ext (by simp))
 
 variable (b J μ) in
@@ -174,13 +176,43 @@ theorem leviKottwitz_eq_iff {f g : b.leviExtendedAffineWeylGroup J} :
           P.coweightLattice) ∈ b.leviKottwitzKer J μ := by
   rw [leviKottwitz_apply, leviKottwitz_apply, EmbeddingLike.apply_eq_iff_eq, Submodule.Quotient.eq]
 
+/-- **The kernel of the Kottwitz homomorphism** consists of the elements whose translation part lies
+in `Q_J∨ + ⟨γ v - v⟩`. -/
+theorem leviKottwitz_eq_one_iff {f : b.leviExtendedAffineWeylGroup J} :
+    b.leviKottwitz J μ f = 1 ↔
+      (⟨(f : N ≃ᵃ[R] N) 0, leviExtendedAffineWeylGroup_apply_zero_mem f.property⟩ :
+        P.coweightLattice) ∈ b.leviKottwitzKer J μ := by
+  rw [leviKottwitz_apply, ofAdd_eq_one, Submodule.Quotient.mk_eq_zero]
+
 /-- **The Kottwitz homomorphism at `t_x w`** is the class of `x`. -/
+@[simp]
 theorem leviKottwitz_constVAdd_mul {x : N} {w : P.weylGroup}
     (h : AffineEquiv.constVAdd R N x * P.coweightAffineHom w ∈ b.leviExtendedAffineWeylGroup J) :
     b.leviKottwitz J μ ⟨_, h⟩ = .ofAdd (Submodule.Quotient.mk
       ⟨x, (constVAdd_mul_coweightAffineHom_mem_leviExtendedAffineWeylGroup_iff.mp h).1⟩) := by
-  rw [leviKottwitz_apply]
-  exact congrArg (Multiplicative.ofAdd ∘ Submodule.Quotient.mk) (Subtype.ext (by simp))
+  simp [leviKottwitz_apply]
+
+/-- The Kottwitz homomorphism at the translation by `x` is the class of `x`. -/
+@[simp]
+theorem leviKottwitz_constVAdd {x : N}
+    (h : AffineEquiv.constVAdd R N x ∈ b.leviExtendedAffineWeylGroup J) :
+    b.leviKottwitz J μ ⟨_, h⟩ = .ofAdd (Submodule.Quotient.mk
+      ⟨x, constVAdd_mem_leviExtendedAffineWeylGroup_iff.mp h⟩) := by
+  simp [leviKottwitz_apply]
+
+/-- The Kottwitz homomorphism is trivial on `W_J`. -/
+@[simp]
+theorem leviKottwitz_coweightAffineHom {w : P.weylGroup}
+    (h : P.coweightAffineHom w ∈ b.leviExtendedAffineWeylGroup J) :
+    b.leviKottwitz J μ ⟨_, h⟩ = 1 := by
+  rw [leviKottwitz_eq_one_iff]
+  convert zero_mem (b.leviKottwitzKer J μ)
+  simp
+
+/-- The Kottwitz homomorphism is surjective, already on the translations. -/
+theorem leviKottwitz_surjective : Function.Surjective (b.leviKottwitz J μ) := fun q ↦ by
+  obtain ⟨x, hx⟩ := Submodule.Quotient.mk_surjective _ q.toAdd
+  exact ⟨⟨_, constVAdd_mem_leviExtendedAffineWeylGroup_iff.mpr x.property⟩, by simp [hx]⟩
 
 /-- **The Kottwitz homomorphism is invariant under `Γ`**: conjugating an element of `W_{ext,J}` by
 the action of `γ` does not change its value, if the conjugate is again in `W_{ext,J}`. This is
@@ -204,9 +236,9 @@ theorem exists_mk_leviKottwitzKer_pow_apply_zero (z : b.leviExtendedAffineWeylGr
         n • (b.leviKottwitz J μ z).toAdd := by
   induction n with
   | zero =>
-    refine ⟨by simp, ?_⟩
-    rw [zero_smul, Submodule.Quotient.mk_eq_zero]
-    exact zero_mem _
+    have h : (((z : N ≃ᵃ[R] N) * P.coweightAffineHom (μ γ)) ^ 0) 0 ∈ P.coweightLattice := by simp
+    have h0 : (⟨_, h⟩ : P.coweightLattice) = 0 := Subtype.ext (by simp)
+    exact ⟨h, by rw [h0, zero_smul, Submodule.Quotient.mk_zero]⟩
   | succ n ih =>
     obtain ⟨h, ih⟩ := ih
     obtain ⟨h', hz⟩ := exists_mk_leviKottwitzKer_apply_eq (μ := μ) z.property

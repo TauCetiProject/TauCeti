@@ -20,11 +20,11 @@ its finite `Γ`-orbit (`Representation.smoothAverage`). This file compares avera
 defined by the cone of the simple coroots, that is, in the cone dominance of `P.flip`.
 
 Averaging preserves cone dominance, strong cone dominance and dominance. It can also create strict
-positivity. Let `Γ` permute the irreducible components of `P` transitively and let `x` be a nonzero
-dominant coweight. Then every simple coroot occurs in `x^◇` with a positive coefficient
-(`RootPairing.rootConeStrongLT_zero_smoothAverage`), although `x` itself may be supported in one
-component. An example is `A₁ × A₁` with the two factors exchanged, where the average of `(α^∨, 0)`
-is `(α^∨ / 2, α^∨ / 2)`.
+positivity. Let `P` be a finite crystallographic root system, let `Γ` permute its irreducible
+components transitively and let `x` be a nonzero dominant coweight. Then every simple coroot occurs
+in `x^◇` with a positive coefficient (`RootPairing.rootConeStrongLT_zero_smoothAverage`), although
+`x` itself may be supported in one component. An example is `A₁ × A₁` with the two factors
+exchanged, where the average of `(α^∨, 0)` is `(α^∨ / 2, α^∨ / 2)`.
 
 ## Main results
 
@@ -79,14 +79,15 @@ theorem rootConeStrongLT_smoothAverage {x y : N} (h : P.flip.rootConeStrongLT b.
     P.flip.rootConeStrongLT b.flip ((P.dualGaloisRepresentation μ).smoothAverage hΓ x)
       ((P.dualGaloisRepresentation μ).smoothAverage hΓ y) := by
   rw [← rootConeStrongLT_zero_sub_iff, ← map_sub]
-  refine (P.flip.convex_setOf_rootConeStrongLT b.flip 0).smoothAverage_mem hΓ fun γ ↦ ?_
+  refine (P.flip.convex_setOf_rootConeStrongLT_right b.flip 0).smoothAverage_mem hΓ fun γ ↦ ?_
   rw [Set.mem_ofPred_eq, map_sub, rootConeStrongLT_zero_sub_iff, dualGaloisRepresentation_apply,
     dualGaloisRepresentation_apply]
   exact (Base.rootConeStrongLT_smul_smul_iff_of_mem_basedAut
     (dualGaloisAction_preserves_dualBase hμ γ)).mpr h
 
-/-- **The average of a nonzero dominant coweight is `≫ 0`** when `Γ` permutes the irreducible
-components transitively: every simple coroot occurs in it with a positive coefficient. -/
+/-- **The average of a nonzero dominant coweight of a root system is `≫ 0`** when `Γ` permutes the
+irreducible components transitively: every simple coroot occurs in it with a positive
+coefficient. -/
 theorem rootConeStrongLT_zero_smoothAverage [Finite ι] [P.IsCrystallographic] [P.IsRootSystem]
     (htrans : ∀ C D : P.Component, ∃ γ, (μ γ).componentEquiv C = D) {x : N}
     (hx : x ∈ dominantChamber P.flip b.flip) (h0 : x ≠ 0) :
@@ -108,20 +109,23 @@ theorem rootConeStrongLT_zero_smoothAverage [Finite ι] [P.IsCrystallographic] [
   have hx' := (mem_dominantChamber_flip_iff P b x).mp hx
   obtain ⟨j, hj, hjx⟩ := b.flip.exists_coroot'_pos_of_mem_dominantChamber hx fun h ↦
     h0 (P.flip.eq_zero_iff_forall_coroot'_eq_zero.mpr (mem_corootKer.mp h))
+  rw [Base.flip_support] at hj
+  rw [flip_coroot'] at hjx
   obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero
     (hsum.trans_ne (Finset.sum_pos' hx' ⟨j, hj, hjx⟩).ne')
   refine rootConeStrongLT_zero_of_forall_component
     (smoothAverage_mem_dominantChamber hΓ hμ hx) (by simp) fun C ↦ ?_
-  obtain ⟨k, rfl⟩ := C.exists_rep
+  induction C using SimpleGraph.ConnectedComponent.ind with | _ k => ?_
   obtain ⟨γ, hγ⟩ := htrans (P.componentOf i) (P.componentOf k)
   rw [Equiv.componentEquiv_componentOf] at hγ
   refine ⟨(μ γ).indexEquiv i, ?_, ?_⟩
   · -- The components of `P.flip` are those of `P`.
-    have h := SimpleGraph.ConnectedComponent.exact hγ
-    rw [← P.nonorthogonalGraph_flip] at h
-    exact SimpleGraph.ConnectedComponent.sound h
+    rw [SimpleGraph.ConnectedComponent.mem_supp_iff, SimpleGraph.ConnectedComponent.eq,
+      P.nonorthogonalGraph_flip]
+    exact SimpleGraph.ConnectedComponent.exact hγ
   · have h := hroot γ i y
     rw [apply_smoothAverage_apply] at h
+    rw [flip_coroot']
     exact h.trans_ne hi
 
 end RootPairing
