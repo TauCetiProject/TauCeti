@@ -146,8 +146,8 @@ theorem evalInvariantWord_ι_wordTrace {Γ : Type w} [Group Γ] {A : Type a} [Co
       (wordTrace (k := k) (Q := Q) (d := d) w)) = (ρ (FreeGroup.lift γ w)).val.trace := by
   rw [ι_wordTrace, evalInvariantWord_ι_traceInvariant]
 
-/-- If a map of the value algebra acts on a point as the conjugation by the point `p`, then it acts
-on its matrix as the conjugation by the matrix of `p`. -/
+/-- For the trivial action of `Q`: if a map of the value algebra acts on a point as the conjugation
+by the point `p`, then it acts on its matrix as the conjugation by the matrix of `p`. -/
 private theorem map_pointsMulEquiv_eq_conj {R : CommAlgCat.{a} k} {θ : R ⟶ R}
     {p : (pointsFunctor (H := coordinateHopfAlgebra k d)).obj R}
     {y : (points (pointsFunctor (H := coordinateHopfAlgebra k d))

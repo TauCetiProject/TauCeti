@@ -56,9 +56,10 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
 * `TauCeti.inl_mul_inl_mul_inr_mul_inv`: conjugating `inl a * inr g` by `inl x` replaces
   `a` by `x * a * (φ g x)⁻¹`; `TauCeti.inl_mul_inl_mul_inr_mul_inv_eq_of_eq` reads it backwards.
 * `SemidirectProduct.conj_inl_mk`: the conjugate of `(n, s)` by `g` in `N`, in coordinates.
-* `SemidirectProduct.conj_inl_left`: the coordinate in `N` of a conjugate by `g` in `N`.
-* `SemidirectProduct.conj_inl_right` and `SemidirectProduct.conj_inl_left_of_one`: the two
-  coordinates of such a conjugate.
+* `SemidirectProduct.conj_inl_left` and `SemidirectProduct.conj_inl_right`: the two coordinates of
+  the conjugate of an element by `g` in `N`.
+* `SemidirectProduct.conj_inl_left_of_one`: the coordinate in `N` of such a conjugate, when the
+  action is trivial.
 * `SemidirectProduct.inl_left_of_right_eq_one`: recover an element with trivial acting coordinate.
 * `SemidirectProduct.commute_inr_iff`: commuting with `inr a` in coordinates.
 * `SemidirectProduct.inl_mem_center_iff`: `inl n` is central exactly when `n` is central in the

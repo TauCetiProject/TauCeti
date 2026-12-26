@@ -19,7 +19,8 @@ after a conjugation by a point of `GL_d`, for the trivial action.
 ## Main results
 
 * `TauCeti.GeneralLinear.pointsMulEquiv_points_map_left`: naturality in the value algebra.
-* `TauCeti.GeneralLinear.pointsMulEquiv_conj_inl_left`: conjugation by a point of `GL_d`.
+* `TauCeti.GeneralLinear.pointsMulEquiv_conj_inl_left`: conjugation by a point of `GL_d`, when
+  `Q` acts trivially.
 -/
 
 public section
@@ -49,7 +50,8 @@ theorem pointsMulEquiv_points_map_left
   (congrArg (pointsMulEquiv d) (points_map_left _ _ _ f y)).trans
     (pointsMulEquiv_pointsFunctor_map d f y.left)
 
-/-- Conjugation by a point of the normal factor conjugates the matrix of the normal coordinate. -/
+/-- When `Q` acts trivially, conjugation by a point of the normal factor conjugates the matrix of
+the normal coordinate. -/
 theorem pointsMulEquiv_conj_inl_left {R : CommAlgCat.{a} k}
     (g : (pointsFunctor (H := coordinateHopfAlgebra k d)).obj R)
     (y : (pointsFunctor (H := coordinateHopfAlgebra k d)).obj R ⋊[(1 : Q →* MulAut _)] Q) :
