@@ -102,6 +102,14 @@ private theorem frobenius_eq_comp (E : RationalDifferenceConnection σ) :
       E.connectionIso.inv.hom ∘ pullbackGenericSemilinear σ.hom E.bundle :=
   funext (toFrobeniusModule_frobenius_apply_eq_connectionIso_inv_pullbackGenericSemilinear E)
 
+/-- The inverse image of the pullback lattice under the connection is the
+Frobenius image of the lattice at the next point. -/
+theorem image_frobenius_localLattice (A : RationalDifferenceConnection σ) (x : X) :
+    A.toFrobeniusModule.obj.frobenius '' (A.bundle.localLattice (σ.hom x) : Set _) =
+      (modifiedLattice A.connectionIso x : Set _) := by
+  rw [modifiedLattice_def, Submodule.map_coe, LinearMap.coe_restrictScalars,
+    frobenius_eq_comp, Set.image_comp, localLattice_pullback_set]
+
 /-- `A⁻¹` preserves local lattices iff `Φ` sends `localLattice (σ x)` into `localLattice x`. -/
 theorem mapsTo_connectionIso_inv_localLattice_iff_mapsTo_frobenius
     (E : RationalDifferenceConnection σ) (x : X) :
