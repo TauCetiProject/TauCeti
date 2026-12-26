@@ -50,10 +50,6 @@ theorem ext_schwartzMap_smul_toLp
     exact congrArg (fun L ↦ L φ) he
   have hd := Submodule.dense_iff_topologicalClosure_eq_top.mpr
     (Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top (𝕜 := 𝕂) (E := F) (μ := μ) hp_top)
-  apply ContinuousLinearMap.ext
-  exact fun f ↦ hd.induction
-    (LinearMap.eqOn_span' (f := A.toLinearMap) (g := B.toLinearMap)
-      (by rintro g ⟨φ, x, rfl⟩; exact ht φ x))
-    (isClosed_eq A.continuous B.continuous) f
+  exact ContinuousLinearMap.ext_on hd (by rintro _ ⟨φ, x, rfl⟩; exact ht φ x)
 
 end ContinuousLinearMap

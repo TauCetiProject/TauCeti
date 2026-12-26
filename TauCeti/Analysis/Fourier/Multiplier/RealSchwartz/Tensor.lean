@@ -29,14 +29,14 @@ public noncomputable section
 open MeasureTheory
 open scoped ENNReal NNReal FourierTransform SchwartzMap
 
-namespace ContinuousLinearMap
-
-open TauCeti
-
 variable {V X : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
   [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
   {p : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (p ≠ ∞)] {m : V → ℂ}
+
+namespace ContinuousLinearMap
+
+open TauCeti
 
 /-- A real operator identified on scalar real Schwartz tensors has the norm of the bounded
 Gaussian realization of its conjugate-symmetric symbol. Tensor tests suffice even on an
@@ -81,7 +81,30 @@ theorem enorm_eq_fourierMultiplierNorm_of_real_schwartz_smul
     (fun _ hb hbp ↦ (hC.memLp_and_eLpNorm_le hb hbp).2)
   have hn := T.norm_eq_of_real_schwartz_smul A (by
     simpa only [smul_apply, id_apply] using hT) hs hA
-  rw [← ofReal_norm, ← hn, ofReal_norm]
+  rw [← eNorm_eq_iff_norm_eq.mpr hn]
   exact T.opENorm_eq_fourierMultiplierNorm (Fact.out : p ≠ ∞) hC.isFourierSymbol hT
 
 end ContinuousLinearMap
+
+namespace TauCeti
+
+/-- A conjugate-symmetric symbol with finite Gaussian multiplier norm admits a unique bounded
+real operator satisfying the multiplier formula on scalar Schwartz tensors. -/
+theorem existsUnique_real_schwartz_smul_of_fourierMultiplierNorm_ne_top
+    (hm : fourierMultiplierNorm p
+      (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ (GaussianComplexification p X)) ≠ ∞)
+    (hs : ∀ᵐ ξ ∂volume, m (-ξ) = star (m ξ)) :
+    ∃! A : Lp X p (volume : Measure V) →L[ℝ] Lp X p (volume : Measure V),
+      ∀ (φ : 𝓢(V, ℝ)) (u : X),
+        (A ((φ.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ u)).toLp p volume) : V → X)
+          =ᵐ[volume] fun x ↦ (𝓕⁻ (fun ξ ↦ m ξ * 𝓕 (fun y : V ↦ (φ y : ℂ)) ξ) x).re • u := by
+  obtain ⟨T, A, -, -, hT, hA⟩ :=
+    (fourierMultiplierBound_norm_toNNReal hm).exists_extension_and_real_restriction hs
+  have ht := A.apply_real_schwartz_smul_of_fourier T hT (fun f ↦ (hA f).symm)
+  refine ⟨A, ht, ?_⟩
+  intro B hB
+  apply ContinuousLinearMap.ext_schwartzMap_smul_toLp (Fact.out : p ≠ ∞)
+  intro φ u
+  exact Lp.ext ((hB φ u).trans (ht φ u).symm)
+
+end TauCeti
