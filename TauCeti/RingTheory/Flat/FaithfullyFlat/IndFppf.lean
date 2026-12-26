@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.CommAlgCat.FinitePresentation
 public import TauCeti.RingTheory.Syntomic.IndSyntomic
 import Mathlib.Algebra.MvPolynomial.Supported
 import TauCeti.RingTheory.Flat.AlgHomFactorization
+import TauCeti.RingTheory.Flat.FaithfullyFlat.Algebra
 
 /-!
 # Ind-fppf algebras

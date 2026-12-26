@@ -34,8 +34,6 @@ a faithfully flat algebra, so that `I = R`.
   presented algebra to `S` factors through a flat algebra.
 * `Module.FaithfullyFlat.of_forall_exists_algHom_factorization`: `S` is faithfully flat if every map
   from a finitely presented algebra to `S` factors through a faithfully flat algebra.
-* `Module.FaithfullyFlat.of_algHom`: a flat `R`-algebra with an algebra map to a faithfully flat
-  `R`-algebra is faithfully flat.
 
 ## References
 
@@ -46,11 +44,39 @@ a faithfully flat algebra, so that `I = R`.
 
 public section
 
-universe u v w
+universe u u' v w
 
 variable {R : Type u} {S : Type v} [CommRing R] [CommRing S] [Algebra R S]
 
 namespace Module
+
+/-- The construction behind both criteria. A polynomial relation `r` satisfied by `x : ι → S`
+defines the map `R[Xᵢ : i ∈ ι] ⧸ (r) → S` sending `Xᵢ` to `xᵢ`. If it factors through an
+`R`-algebra `T` with property `P`, the images `yᵢ ∈ T` of the `Xᵢ` satisfy `r` and map to the
+`xᵢ`. -/
+private theorem exists_aeval_eq_zero_of_forall_exists_algHom_factorization {ι : Type u'}
+    [Finite ι] (P : ∀ (T : Type w) [CommRing T] [Algebra R T], Prop)
+    (H : ∀ (B : Type (max u u')) [CommRing B] [Algebra R B] [Algebra.FinitePresentation R B]
+      (f : B →ₐ[R] S), ∃ (T : Type w) (_ : CommRing T) (_ : Algebra R T), P T ∧
+        ∃ (g : B →ₐ[R] T) (h : T →ₐ[R] S), h.comp g = f)
+    (r : MvPolynomial ι R) (x : ι → S) (hr : MvPolynomial.aeval x r = 0) :
+    ∃ (T : Type w) (_ : CommRing T) (_ : Algebra R T), P T ∧ ∃ (y : ι → T) (h : T →ₐ[R] S),
+      MvPolynomial.aeval y r = 0 ∧ ∀ i, h (y i) = x i := by
+  let π := Ideal.Quotient.mkₐ R (Ideal.span {r})
+  have : Algebra.FinitePresentation R (MvPolynomial ι R ⧸ Ideal.span {r}) :=
+    Algebra.FinitePresentation.quotient (Submodule.fg_span_singleton r)
+  have hker : ∀ a ∈ Ideal.span {r}, MvPolynomial.aeval x a = 0 := fun a ha ↦ by
+    obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.mp ha
+    simp [hr]
+  obtain ⟨T, _, _, hT, g, h, hgh⟩ :=
+    H _ (Ideal.Quotient.liftₐ (Ideal.span {r}) (MvPolynomial.aeval x) hker)
+  have hhgπ : (h.comp g).comp π = MvPolynomial.aeval x := hgh ▸ Ideal.Quotient.liftₐ_comp _ _ _
+  refine ⟨T, inferInstance, inferInstance, hT, fun i ↦ g (π (MvPolynomial.X i)), h, ?_,
+    fun i ↦ by simpa using DFunLike.congr_fun hhgπ (MvPolynomial.X i)⟩
+  have hgπ : g.comp π = MvPolynomial.aeval fun i ↦ g (π (MvPolynomial.X i)) :=
+    MvPolynomial.algHom_ext fun i ↦ by simp
+  rw [← hgπ, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
+    Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self r), map_zero]
 
 /-- If every `R`-algebra map from a finitely presented `R`-algebra to `S` factors through a flat
 `R`-algebra, then `S` is flat over `R`. -/
@@ -61,46 +87,16 @@ theorem Flat.of_forall_exists_algHom_factorization
     Module.Flat R S := by
   -- By the equational criterion, every relation `∑ fᵢ xᵢ = 0` in `S` must be shown trivial.
   refine Module.Flat.of_forall_isTrivialRelation fun {l f x} hfx ↦ ?_
-  -- The universal relation `∑ fᵢ Xᵢ` and the finitely presented algebra it cuts out.
-  let r : MvPolynomial (Fin l) R := ∑ i, f i • MvPolynomial.X i
-  let π := Ideal.Quotient.mkₐ R (Ideal.span {r})
-  have : Algebra.FinitePresentation R (MvPolynomial (Fin l) R ⧸ Ideal.span {r}) :=
-    Algebra.FinitePresentation.quotient (Submodule.fg_span_singleton r)
-  have hr : MvPolynomial.aeval x r = 0 := by simpa [r] using hfx
-  have hker : ∀ a ∈ Ideal.span {r}, MvPolynomial.aeval x a = 0 := fun a ha ↦ by
-    obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.mp ha
-    simp [hr]
-  let φ := Ideal.Quotient.liftₐ (Ideal.span {r}) (MvPolynomial.aeval x) hker
-  obtain ⟨T, _, _, _, g, h, hgh⟩ := H _ φ
-  -- In the flat algebra `T` the image of the universal relation is trivial.
-  let y : Fin l → T := fun i ↦ g (π (MvPolynomial.X i))
-  have hy : ∑ i, f i • y i = 0 := by
-    have : g (π r) = 0 := by
-      rw [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem.mpr
-        (Ideal.mem_span_singleton_self r), map_zero]
-    simpa [y, r] using this
-  obtain ⟨k, a, z, hyz, ha⟩ := Module.Flat.isTrivialRelation_of_sum_smul_eq_zero hy
+  -- In a flat algebra `T` through which the universal relation `∑ fᵢ Xᵢ` factors, the image of
+  -- that relation is trivial.
+  obtain ⟨T, _, _, _, y, h, hy, hyx⟩ :=
+    exists_aeval_eq_zero_of_forall_exists_algHom_factorization.{u, 0, v, w}
+      (fun T _ _ ↦ Module.Flat R T) H (∑ i, f i • MvPolynomial.X i) x (by simpa using hfx)
+  obtain ⟨k, a, z, hyz, ha⟩ :=
+    Module.Flat.isTrivialRelation_of_sum_smul_eq_zero (by simpa using hy)
   -- Mapping a trivialization in `T` to `S` along `h` trivializes the relation in `S`.
   refine ⟨k, a, h ∘ z, fun i ↦ ?_, ha⟩
-  have hx : x i = h (y i) := by
-    have hXi := DFunLike.congr_fun hgh (π (MvPolynomial.X i))
-    rw [AlgHom.comp_apply] at hXi
-    simp only [y, hXi]
-    -- The goal is `x i = φ (π (X i))`, and `φ (π (X i))` is `aeval x (X i)` by definition of
-    -- the quotient lift (`Ideal.Quotient.lift_mk` holds by `rfl`).
-    exact (MvPolynomial.aeval_X x i).symm
-  simp [hx, hyz i]
-
-/-- A flat `R`-algebra `T` admitting an `R`-algebra map to a faithfully flat `R`-algebra is
-faithfully flat: an ideal of `R` generating the unit ideal of `T` generates that of `S`. -/
-theorem FaithfullyFlat.of_algHom {T : Type w} [CommRing T] [Algebra R T] [Module.Flat R T]
-    [Module.FaithfullyFlat R S] (h : T →ₐ[R] S) : Module.FaithfullyFlat R T := by
-  refine (Module.FaithfullyFlat.iff_flat_and_ideal_smul_eq_top R T).mpr
-    ⟨inferInstance, fun I hI ↦ ?_⟩
-  rw [Ideal.smul_top_eq_map, Submodule.restrictScalars_eq_top_iff] at hI
-  have hS : I.map (algebraMap R S) = ⊤ := by
-    rw [← h.comp_algebraMap, ← Ideal.map_map, hI, Ideal.map_top]
-  rw [← Ideal.comap_map_eq_self_of_faithfullyFlat (B := S) I, hS, Ideal.comap_top]
+  simp [← hyx i, hyz i]
 
 /-- If every `R`-algebra map from a finitely presented `R`-algebra to `S` factors through a
 faithfully flat `R`-algebra, then `S` is faithfully flat over `R`. -/
@@ -117,29 +113,19 @@ theorem FaithfullyFlat.of_forall_exists_algHom_factorization
   rw [Ideal.smul_top_eq_map, Submodule.restrictScalars_eq_top_iff] at hI
   have h1 : (1 : S) ∈ I.map (algebraMap R S) := hI ▸ Submodule.mem_top
   obtain ⟨t, htI, c, hc⟩ := (Submodule.mem_span_image_iff_exists_fun S).mp h1
-  -- The universal such equation `∑ a Xₐ = 1` and the finitely presented algebra it cuts out.
-  let r : MvPolynomial t R := ∑ a : t, MvPolynomial.C (a : R) * MvPolynomial.X a - 1
-  let π := Ideal.Quotient.mkₐ R (Ideal.span {r})
-  have : Algebra.FinitePresentation R (MvPolynomial t R ⧸ Ideal.span {r}) :=
-    Algebra.FinitePresentation.quotient (Submodule.fg_span_singleton r)
-  have hr : MvPolynomial.aeval c r = 0 := by
-    simp only [r, map_sub, map_sum, map_mul, MvPolynomial.aeval_C, MvPolynomial.aeval_X, map_one]
+  -- The universal such equation `∑ a Xₐ = 1` holds in a faithfully flat algebra `T`.
+  have hr : MvPolynomial.aeval c
+      (∑ a : t, MvPolynomial.C (a : R) * MvPolynomial.X a - 1) = 0 := by
+    simp only [map_sub, map_sum, map_mul, MvPolynomial.aeval_C, MvPolynomial.aeval_X, map_one]
     rw [sub_eq_zero, ← hc]
     exact Finset.sum_congr rfl fun a _ ↦ by rw [smul_eq_mul, mul_comm]
-  have hker : ∀ x ∈ Ideal.span {r}, MvPolynomial.aeval c x = 0 := fun x hx ↦ by
-    obtain ⟨d, rfl⟩ := Ideal.mem_span_singleton'.mp hx
-    simp [hr]
-  obtain ⟨T, _, _, _, g, -, -⟩ :=
-    H _ (Ideal.Quotient.liftₐ (Ideal.span {r}) (MvPolynomial.aeval c) hker)
-  -- In the faithfully flat algebra `T` the same equation shows that `I` generates the unit ideal.
+  obtain ⟨T, _, _, _, y, -, hy, -⟩ :=
+    exists_aeval_eq_zero_of_forall_exists_algHom_factorization.{u, u, v, w}
+      (fun T _ _ ↦ Module.FaithfullyFlat R T) H _ c hr
+  -- In `T` the same equation shows that `I` generates the unit ideal.
   have hT : (1 : T) ∈ I.map (algebraMap R T) := by
-    have hπ : π (∑ a : t, MvPolynomial.C (a : R) * MvPolynomial.X a) = π 1 := by
-      rw [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq]
-      exact Ideal.mem_span_singleton_self r
-    have hsum : ∑ a : t, algebraMap R T a * g (π (MvPolynomial.X a)) = 1 := by
-      have := congrArg g hπ
-      simpa only [map_sum, map_mul, map_one, ← MvPolynomial.algebraMap_eq, AlgHom.commutes]
-        using this
+    have hsum : ∑ a : t, algebraMap R T a * y a = 1 := by
+      simpa [sub_eq_zero, MvPolynomial.aeval_C] using hy
     rw [← hsum]
     exact sum_mem fun a _ ↦
       Ideal.mul_mem_right _ _ (Ideal.mem_map_of_mem _ (htI a.property))
