@@ -38,8 +38,9 @@ of their inputs. The equations below hold for all completed elements, not only f
   compatible maps of the coefficient ring and the root algebra.
 * `TauCeti.CycloCompletion.evalRoot_algHom_apply`, `TauCeti.CycloCompletion.taylorAt_algHom_apply`:
   naturality in the root algebra.
-* `TauCeti.CycloCompletion.map_evalRingHom_taylorAt`: the components of the Taylor expansion at a
-  root in a product algebra are the expansions at its components.
+* `TauCeti.CycloCompletion.evalRoot_pi_apply`, `TauCeti.CycloCompletion.map_evalRingHom_taylorAt`:
+  the components of the value and of the Taylor expansion at a root in a product algebra are those
+  at its components.
 * `TauCeti.CycloCompletion.taylorAt_eq_map_taylorAt_root`: every Taylor expansion at a root of
   `Φ_n` is the image of the expansion at the universal root.
 * `TauCeti.CycloCompletion.map_taylorAt_root`: an `R`-algebra map `B →ₐ[R] B'`, extended to
@@ -132,6 +133,17 @@ theorem evalRoot_algHom_apply (x : CycloCompletion R S) :
     evalRoot hn (g ζ) (by rw [aeval_algHom_apply, hζ, map_zero]) x = g (evalRoot hn ζ hζ x) := by
   simpa using evalRoot_map (φ := RingHom.id R) (ψ := (g : B →+* B')) hn (by simp) hζ x
 
+/-- A root `ζ` of `Φ_n` in a product algebra `∏ i, C i` is a family of roots `ζ i`, and the
+component at `i` of the value at `ζ` is the value at `ζ i`. -/
+@[simp]
+theorem evalRoot_pi_apply {ι : Type*} {C : ι → Type*} [∀ i, Semiring (C i)]
+    [∀ i, Algebra R (C i)] {ζ : ∀ i, C i} (hζ : aeval ζ (cyclotomic n R) = 0)
+    (x : CycloCompletion R S) (i : ι) :
+    evalRoot hn ζ hζ x i =
+      evalRoot hn (ζ i) (by rw [← aeval_pi_apply₂, hζ, Pi.zero_apply]) x := by
+  simpa using (evalRoot_map (φ := RingHom.id R) (ψ := Pi.evalRingHom C i) hn (by ext; simp) hζ
+    x).symm
+
 end Eval
 
 section Taylor
@@ -148,6 +160,7 @@ theorem taylorAt_algHom_apply (g : B →ₐ[R] B') (x : CycloCompletion R S) :
 
 /-- A root `ζ` of `Φ_n` in a product algebra `∏ i, C i` is a family of roots `ζ i`, and the
 component at `i` of the Taylor expansion at `ζ` is the expansion at `ζ i`. -/
+@[simp]
 theorem map_evalRingHom_taylorAt {ι : Type*} {C : ι → Type*} [∀ i, CommRing (C i)]
     [∀ i, Algebra R (C i)] {ζ : ∀ i, C i} (hζ : aeval ζ (cyclotomic n R) = 0)
     (x : CycloCompletion R S) (i : ι) :

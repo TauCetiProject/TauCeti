@@ -100,7 +100,7 @@ example [IsCyclotomicExtension {3} R A] (h3 : IsUnit (3 : R)) (hζ : IsPrimitive
   have hζ2 := hζ.pow_of_coprime 2 (by decide)
   refine ⟨isUnit_sub_of_pow_eq_one hζ.pow_eq_one hζ2.pow_eq_one (fun h ↦ ?_)
     (mod_cast map_ofNat (algebraMap R A) 3 ▸ h3.map (algebraMap R A)),
-    hζ.existsUnique_algEquiv_apply_eq (F := ℚ) (cyclotomic.irreducible_rat (by decide)) hζ2⟩
+    hζ.existsUnique_algEquiv_apply_eq R (F := ℚ) (cyclotomic.irreducible_rat (by decide)) hζ2⟩
   simpa using hζ.pow_inj (i := 1) (j := 2) (by decide) (by decide) (by simpa using h)
 
 /-- *test_base_completion_isDomain*: the completion at the order `3` over `R` is a domain. -/

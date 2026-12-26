@@ -74,6 +74,7 @@ variable {n : ℕ} {R F L : Type*} [CommRing R] [CommRing F] [IsDomain F] [IsInt
   [Algebra R F] [FaithfulSMul R F] [CommRing L] [IsDomain L] [Algebra R L] [FaithfulSMul R L]
   [IsCyclotomicExtension {n} R L] {ζ : L}
 
+variable (R) in
 /-- **`R[X] ⧸ (Φ_n)` is the `n`-th cyclotomic extension when `Φ_n` is irreducible.** Let `L` be an
 `n`-th cyclotomic extension of `R`, a domain containing `R`, and let `Φ_n` be irreducible over an
 integrally closed domain `F` containing `R`, for example over `R` itself if it is a field, or over
@@ -101,14 +102,14 @@ noncomputable def IsPrimitiveRoot.adjoinRootCyclotomicEquiv (hζ : IsPrimitiveRo
 @[simp]
 theorem IsPrimitiveRoot.adjoinRootCyclotomicEquiv_root (hζ : IsPrimitiveRoot ζ n)
     (hirr : Irreducible (cyclotomic n F)) :
-    hζ.adjoinRootCyclotomicEquiv hirr (AdjoinRoot.root (cyclotomic n R)) = ζ :=
+    hζ.adjoinRootCyclotomicEquiv R hirr (AdjoinRoot.root (cyclotomic n R)) = ζ :=
   (AlgEquiv.ofBijective_apply _ _ _).trans (AdjoinRoot.algHomEquiv_symm_apply_root _)
 
 /-- The inverse isomorphism `L ≃ₐ[R] R[X] ⧸ (Φ_n)` sends `ζ` to the adjoined root. -/
 @[simp]
 theorem IsPrimitiveRoot.adjoinRootCyclotomicEquiv_symm_self (hζ : IsPrimitiveRoot ζ n)
     (hirr : Irreducible (cyclotomic n F)) :
-    (hζ.adjoinRootCyclotomicEquiv hirr).symm ζ = AdjoinRoot.root (cyclotomic n R) := by
+    (hζ.adjoinRootCyclotomicEquiv R hirr).symm ζ = AdjoinRoot.root (cyclotomic n R) := by
   rw [AlgEquiv.symm_apply_eq, adjoinRootCyclotomicEquiv_root]
 
 end AdjoinRoot

@@ -29,7 +29,7 @@ group `(ZMod n)ˣ` through the action on a primitive `n`-th root of unity, so it
 primitive `n`-th root of unity in `L` is sent to any primitive `n`-th root of unity in a domain
 containing `K` by exactly one `K`-algebra map. This and the resulting conjugacy of the primitive
 `n`-th roots of unity need only a base ring `R` such that `Φ_n` is irreducible over an integrally
-closed domain containing `R`, for example `ℤ[1/Δ]`.
+closed domain containing `R`, for example any subring `R` of `ℚ`, such as `ℤ[1/3]`.
 
 At a two-power level `2 ^ ν` the image of the Galois group in `(ZMod (2 ^ ν))ˣ` is noncyclic
 exactly when it contains `-1`, the class of the automorphisms inverting the roots of unity, and
@@ -198,6 +198,7 @@ variable {n : ℕ} {R F L : Type*} [CommRing R] [CommRing F] [IsDomain F] [IsInt
   [Algebra R F] [FaithfulSMul R F] [CommRing L] [IsDomain L] [Algebra R L] [FaithfulSMul R L]
   [IsCyclotomicExtension {n} R L] {ζ : L}
 
+variable (R) in
 /-- Let `Φ_n` be irreducible over an integrally closed domain `F` containing `R`, for example over
 `R` itself if it is a field. Then a primitive `n`-th root of unity in an `n`-th cyclotomic extension
 `L` of `R`, a domain containing `R`, is sent to any given primitive `n`-th root of unity in an
@@ -207,11 +208,12 @@ theorem existsUnique_algHom_apply_eq (hζ : IsPrimitiveRoot ζ n)
     {ω : C} (hω : IsPrimitiveRoot ω n) : ∃! ι : L →ₐ[R] C, ι ζ = ω := by
   have : NeZero n := ⟨ne_zero_of_irreducible_cyclotomic hirr⟩
   refine ⟨((AdjoinRoot.algHomEquiv C (cyclotomic n R)).symm ⟨ω, hω.aeval_cyclotomic⟩).comp
-    (hζ.adjoinRootCyclotomicEquiv (R := R) hirr).symm.toAlgHom, by simp, fun ι hι ↦ ?_⟩
+    (hζ.adjoinRootCyclotomicEquiv R hirr).symm.toAlgHom, by simp, fun ι hι ↦ ?_⟩
   refine AlgHom.ext_of_adjoin_eq_top
     (IsCyclotomicExtension.adjoin_primitive_root_eq_top (A := R) hζ) ?_
   simp [hι]
 
+variable (R) in
 /-- **The primitive `n`-th roots of unity are conjugate.** Let `Φ_n` be irreducible over an
 integrally closed domain containing `R`, and let `L` and `L'` be `n`-th cyclotomic extensions of
 `R`, domains containing `R`. For primitive `n`-th roots of unity `ζ ∈ L` and `ω ∈ L'`, exactly one
@@ -221,11 +223,11 @@ theorem existsUnique_algEquiv_apply_eq (hζ : IsPrimitiveRoot ζ n)
     (hirr : Irreducible (cyclotomic n F)) {L' : Type*} [CommRing L'] [IsDomain L'] [Algebra R L']
     [FaithfulSMul R L'] [IsCyclotomicExtension {n} R L'] {ω : L'} (hω : IsPrimitiveRoot ω n) :
     ∃! σ : L ≃ₐ[R] L', σ ζ = ω := by
-  let e := (hζ.adjoinRootCyclotomicEquiv (R := R) hirr).symm.trans
-    (hω.adjoinRootCyclotomicEquiv hirr)
+  let e := (hζ.adjoinRootCyclotomicEquiv R hirr).symm.trans
+    (hω.adjoinRootCyclotomicEquiv R hirr)
   have he : e ζ = ω := by simp [e]
   exact ⟨e, he, fun σ hσ ↦ AlgEquiv.coe_toAlgHom_injective <|
-    (hζ.existsUnique_algHom_apply_eq hirr hω).unique hσ he⟩
+    (hζ.existsUnique_algHom_apply_eq R hirr hω).unique hσ he⟩
 
 end Conjugate
 

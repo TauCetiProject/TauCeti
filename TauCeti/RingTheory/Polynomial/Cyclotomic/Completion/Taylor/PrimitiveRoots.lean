@@ -14,11 +14,10 @@ import TauCeti.LinearAlgebra.HermiteInterpolation
 import TauCeti.NumberTheory.Cyclotomic.Aut
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Restrict.Injective
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Injective
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Singleton
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Topology
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Derivative
-import TauCeti.RingTheory.RootsOfUnity.Adjoin
-import TauCeti.RingTheory.RootsOfUnity.CyclotomicUnits
 
 /-!
 # Taylor expansions at all primitive roots of unity
@@ -38,8 +37,8 @@ order, `TauCeti.CycloCompletion.taylorAt_singleton_injective`.
 
 Over `R = A` and at the single order `n`, the joint expansion is surjective exactly when the
 differences of the primitive `n`-th roots of unity are units, for instance if `n` is a unit of `A`
-(`TauCeti.CycloCompletion.pairwise_isUnit_sub_primitiveRoots`). If moreover `A` contains a primitive
-`n`-th root of unity, `A[q]^{n}` is the product of the rings `A⟦q - ξ⟧`, one for each `ξ`, and it is
+(`TauCeti.pairwise_isUnit_sub_primitiveRoots`). If moreover `A` contains a primitive `n`-th root of
+unity, `A[q]^{n}` is the product of the rings `A⟦q - ξ⟧`, one for each `ξ`, and it is
 not a domain if there are at least two of them.
 
 The completion over a smaller ring `R` can be a domain all the same, by descent. Suppose that `A` is
@@ -238,14 +237,6 @@ theorem taylorAtPrimitiveRoots_singleton_surjective_iff :
     refine ⟨x, funext fun ξ ↦ PowerSeries.ext fun k ↦ ?_⟩
     rw [coeff_taylorAtPrimitiveRoots, hx, PowerSeries.coeff_mk]
 
-omit [NeZero n] in
-/-- If `n` is a unit of the domain `A`, the pairwise differences of the primitive `n`-th roots of
-unity of `A` are units. -/
-theorem pairwise_isUnit_sub_primitiveRoots (hn : IsUnit (n : A)) :
-    Pairwise fun ξ η : primitiveRoots n A ↦ IsUnit (ξ - η : A) := fun ξ η h ↦
-  isUnit_sub_of_pow_eq_one (isPrimitiveRoot_of_mem_primitiveRoots ξ.property).pow_eq_one
-    (isPrimitiveRoot_of_mem_primitiveRoots η.property).pow_eq_one (Subtype.coe_ne_coe.2 h) hn
-
 /-- If `A` contains a primitive `n`-th root of unity and the pairwise differences of the primitive
 `n`-th roots of unity are units, then `A[q]^{n}` is the product of the power series rings `A⟦X⟧`,
 `X = q - ξ`, over the primitive `n`-th roots of unity `ξ`. -/
@@ -266,6 +257,20 @@ theorem taylorAtPrimitiveRootsEquiv_apply (x : CycloCompletion A {n}) :
     taylorAtPrimitiveRootsEquiv hζ h x = taylorAtPrimitiveRoots A (Set.mem_singleton n) x :=
   AlgEquiv.ofBijective_apply _ _ x
 
+/-- The inverse of the splitting into linear factors is a section of the joint Taylor expansion. -/
+@[simp]
+theorem taylorAtPrimitiveRoots_taylorAtPrimitiveRootsEquiv_symm (g : primitiveRoots n A → A⟦X⟧) :
+    taylorAtPrimitiveRoots A (Set.mem_singleton n) ((taylorAtPrimitiveRootsEquiv hζ h).symm g) =
+      g := by
+  rw [← taylorAtPrimitiveRootsEquiv_apply hζ h, AlgEquiv.apply_symm_apply]
+
+/-- The inverse of the splitting into linear factors sends the expansions of `x` to `x`. -/
+@[simp]
+theorem taylorAtPrimitiveRootsEquiv_symm_taylorAtPrimitiveRoots (x : CycloCompletion A {n}) :
+    (taylorAtPrimitiveRootsEquiv hζ h).symm (taylorAtPrimitiveRoots A (Set.mem_singleton n) x) =
+      x := by
+  rw [← taylorAtPrimitiveRootsEquiv_apply hζ h, AlgEquiv.symm_apply_apply]
+
 /-- The element with prescribed Taylor expansions `g ξ` has these expansions. -/
 @[simp]
 theorem taylorAt_taylorAtPrimitiveRootsEquiv_symm (g : primitiveRoots n A → A⟦X⟧)
@@ -273,8 +278,7 @@ theorem taylorAt_taylorAtPrimitiveRootsEquiv_symm (g : primitiveRoots n A → A�
     taylorAt (Set.mem_singleton n) (ξ : A)
       (isPrimitiveRoot_of_mem_primitiveRoots ξ.property).aeval_cyclotomic
       ((taylorAtPrimitiveRootsEquiv hζ h).symm g) = g ξ := by
-  rw [← taylorAtPrimitiveRoots_apply, ← taylorAtPrimitiveRootsEquiv_apply hζ h,
-    AlgEquiv.apply_symm_apply]
+  rw [← taylorAtPrimitiveRoots_apply, taylorAtPrimitiveRoots_taylorAtPrimitiveRootsEquiv_symm]
 
 include h in
 /-- If `A` contains two different primitive `n`-th roots of unity, and the pairwise differences of
@@ -289,6 +293,15 @@ theorem not_isDomain_of_pairwise_isUnit_sub (hne : (primitiveRoots n A).Nontrivi
   have h0 : (Pi.single ⟨ξ, hξ⟩ 1 : primitiveRoots n A → A⟦X⟧) * Pi.single ⟨η, hη⟩ 1 = 0 :=
     Pi.single_mul_single_of_ne (fun h ↦ hξη (congrArg Subtype.val h)) _ _
   simpa using mul_eq_zero.1 h0
+
+open scoped PowerSeries.WithPiTopology in
+/-- The splitting into linear factors is continuous for the product topology on the coefficients,
+whatever the topology on `A`. -/
+@[fun_prop, continuity]
+theorem continuous_taylorAtPrimitiveRootsEquiv [TopologicalSpace A] :
+    Continuous (taylorAtPrimitiveRootsEquiv hζ h) :=
+  (continuous_taylorAtPrimitiveRoots _).congr fun x ↦
+    (taylorAtPrimitiveRootsEquiv_apply hζ h x).symm
 
 open scoped PowerSeries.WithPiTopology in
 /-- When `A` is discrete, the inverse of the splitting into linear factors is continuous for the
@@ -311,8 +324,7 @@ theorem continuous_taylorAtPrimitiveRootsEquiv_symm [TopologicalSpace A] [Discre
   filter_upwards [hev] with g hg
   have hdvd := (forall_X_pow_dvd_taylorAtPrimitiveRoots_iff hζ (k := k)
     (x := (taylorAtPrimitiveRootsEquiv hζ h).symm g)).1 fun ξ ↦ by
-      rw [← taylorAtPrimitiveRootsEquiv_apply hζ h, AlgEquiv.apply_symm_apply,
-        PowerSeries.X_pow_dvd_iff]
+      rw [taylorAtPrimitiveRoots_taylorAtPrimitiveRootsEquiv_symm, PowerSeries.X_pow_dvd_iff]
       exact fun m hm ↦ hg ξ m (Finset.mem_range.2 hm)
   rw [← map_pow] at hdvd
   exact (proj_eq_zero_iff_dvd f _).2 ((_root_.map_dvd (fromPoly A {n}) hk).trans hdvd)
@@ -326,6 +338,7 @@ section Descent
 variable [FaithfulSMul R A] {F : Type*} [CommRing F] [IsDomain F] [IsIntegrallyClosed F]
   [Algebra R F] [FaithfulSMul R F] {ζ ω : A}
 
+variable (R) in
 /-- **Expansions at primitive roots are conjugate.** Let `A` be an `n`-th cyclotomic extension of
 `R`, a domain containing `R`, and let `Φ_n` be irreducible over an integrally closed domain
 containing `R`. For primitive `n`-th roots of unity `ζ`, `ω` of `A`, some `R`-algebra automorphism
@@ -337,38 +350,32 @@ theorem exists_algEquiv_taylorAt_eq_map [IsCyclotomicExtension {n} R A]
     ∃ σ : A ≃ₐ[R] A, σ ζ = ω ∧ ∀ x : CycloCompletion R S,
       taylorAt hn ω hω.aeval_cyclotomic x =
         PowerSeries.map (σ : A →+* A) (taylorAt hn ζ hζ.aeval_cyclotomic x) := by
-  obtain ⟨σ, rfl, -⟩ := hζ.existsUnique_algEquiv_apply_eq (R := R) hirr hω
+  obtain ⟨σ, rfl, -⟩ := hζ.existsUnique_algEquiv_apply_eq R hirr hω
   exact ⟨σ, rfl, fun x ↦ by
     simpa using taylorAt_algHom_apply hn hζ.aeval_cyclotomic (σ : A →ₐ[R] A) x⟩
 
 /-- **One root detects the elements of the original completion.** Let `A` be a domain containing
 `R`, and let `Φ_n` be irreducible over an integrally closed domain containing `R`. Then an element
 of `R[q]^S` has zero expansion at one primitive `n`-th root of unity of `A` exactly when its
-expansions at all of them vanish. This fails for the elements of `A[q]^S`: by
-`TauCeti.CycloCompletion.taylorAtPrimitiveRootsEquiv` the expansions at the different roots can be
-independent of each other. -/
+expansions at all of them vanish. This can fail for the elements of `A[q]^S`: if `A` has two
+primitive `n`-th roots of unity and the pairwise differences of all of them are units, the
+expansions of the elements of `A[q]^{n}` at the different roots are independent of each other, by
+`TauCeti.CycloCompletion.taylorAtPrimitiveRootsEquiv`. -/
 theorem taylorAt_eq_zero_iff_taylorAtPrimitiveRoots_eq_zero (hirr : Irreducible (cyclotomic n F))
     (hn : n ∈ S) (hζ : IsPrimitiveRoot ζ n) {x : CycloCompletion R S} :
     taylorAt hn ζ hζ.aeval_cyclotomic x = 0 ↔ taylorAtPrimitiveRoots A hn x = 0 := by
   refine ⟨fun h ↦ funext fun ξ ↦ ?_, fun h ↦ ?_⟩
-  · -- Both roots lie in the cyclotomic extension `B = R[ζ]` of `R`, over which they are conjugate.
-    have hξ := isPrimitiveRoot_of_mem_primitiveRoots ξ.property
-    let B := Algebra.adjoin R {ζ}
-    have : IsCyclotomicExtension {n} R B := hζ.adjoin_isCyclotomicExtension R
-    have : FaithfulSMul R B := FaithfulSMul.tower_bot R B A
-    have hζB : IsPrimitiveRoot (⟨ζ, Algebra.self_mem_adjoin_singleton R ζ⟩ : B) n :=
-      IsPrimitiveRoot.coe_submonoidClass_iff.1 hζ
-    have hξB : IsPrimitiveRoot
-        (⟨ξ, hζ.mem_algebraAdjoin_of_pow_eq_one hξ.pow_eq_one⟩ : B) n :=
-      IsPrimitiveRoot.coe_submonoidClass_iff.1 hξ
-    obtain ⟨σ, -, hσ⟩ := exists_algEquiv_taylorAt_eq_map (R := R) hirr hn hζB hξB
-    have h0 : taylorAt hn _ hζB.aeval_cyclotomic x = 0 :=
-      PowerSeries.map_injective (B.val : B →+* A) Subtype.val_injective <| by
-        rw [← taylorAt_algHom_apply hn hζB.aeval_cyclotomic B.val, map_zero]
-        simpa [Subalgebra.val_apply] using h
-    have hval := taylorAt_algHom_apply hn hξB.aeval_cyclotomic B.val x
-    rw [hσ, h0, map_zero, map_zero] at hval
-    simpa [Subalgebra.val_apply] using hval
+  · -- The expansion at `ζ` is injective on `R[q]^{n}`, so the restriction of `x` to `{n}` is zero.
+    let K := FractionRing F
+    have : FaithfulSMul R K := .trans R F K
+    have hirrK : Irreducible (cyclotomic n K) := by
+      rw [← map_cyclotomic n (algebraMap F K)]
+      exact (cyclotomic.monic n F).irreducible_iff_irreducible_map_fraction_map.1 hirr
+    have h0 : restrict R (Set.singleton_subset_iff.2 hn) x = 0 :=
+      taylorAt_injective_of_irreducible (Relation.isChainConnectedOn_singleton n)
+        (Set.mem_singleton n) hirrK hζ.aeval_cyclotomic (by rw [taylorAt_restrict, h, map_zero])
+    rw [taylorAtPrimitiveRoots_apply, Pi.zero_apply,
+      ← taylorAt_restrict (Set.singleton_subset_iff.2 hn) (Set.mem_singleton n), h0, map_zero]
   · simpa using congrFun h ⟨ζ, (mem_primitiveRoots (NeZero.pos n)).2 hζ⟩
 
 end Descent
