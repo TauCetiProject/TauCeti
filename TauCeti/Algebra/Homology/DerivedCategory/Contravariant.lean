@@ -28,7 +28,9 @@ are adjoint on the right too. A duality is the case `F = G`, and the unit is the
 * `CategoryTheory.Functor.mapDerivedCategoryLeftOpCompHomologyFunctorIso`: its homology in degree
   `n` is `F` applied to the homology in degree `-n`. On complexes it is computed by
   `CategoryTheory.Functor.mapDerivedCategoryLeftOpCompHomologyFunctorIso_hom_app_op_Q_obj`.
-* `CategoryTheory.Functor.mapDerivedCategoryLeftOpSingleIso`: its value on a single complex.
+* `CategoryTheory.Functor.mapDerivedCategoryLeftOpSingleIso`: its value on single complexes,
+  naturally in the object. It is computed by
+  `CategoryTheory.Functor.mapDerivedCategoryLeftOpSingleIso_hom_app`.
 * `CategoryTheory.Functor.mapDerivedCategoryLeftOpRightOpIso`: the comparison with the covariant
   functor `F.mapDerivedCategory` into the derived category of `Dᵒᵖ`.
 * `CategoryTheory.Adjunction.mapDerivedCategoryLeftOp`: the adjunction on the right.
@@ -84,13 +86,39 @@ noncomputable def mapDerivedCategoryLeftOpCompHomologyFunctorIso (n : ℤ) :
     isoWhiskerLeft _ (F.leftOp.mapDerivedCategoryCompHomologyFunctorIso n) ≪≫
     (associator _ _ _).symm ≪≫ isoWhiskerRight (opEquivalenceCompHomologyFunctorIso C n) _
 
-/-- The contravariant functor induced by `F` sends the object `X` placed in degree `n` to its image
-under `F` placed in degree `-n`. -/
-noncomputable def mapDerivedCategoryLeftOpSingleIso (n : ℤ) (X : C) :
-    F.mapDerivedCategoryLeftOp.obj (op ((singleFunctor C n).obj X)) ≅
-      (singleFunctor D (-n)).obj (F.obj X).unop :=
-  F.leftOp.mapDerivedCategory.mapIso (opEquivalenceSingleIso C n X) ≪≫
-    (F.leftOp.mapDerivedCategorySingleFunctor (-n)).app (op X)
+/-- The contravariant functor induced by `F` sends an object placed in degree `n` to its image
+under `F` placed in degree `-n`, naturally in the object. -/
+noncomputable def mapDerivedCategoryLeftOpSingleIso (n : ℤ) :
+    (singleFunctor C n).op ⋙ F.mapDerivedCategoryLeftOp ≅ F.leftOp ⋙ singleFunctor D (-n) :=
+  NatIso.ofComponents
+    (fun X ↦ F.mapDerivedCategoryLeftOpFactors.app
+        (op ((HomologicalComplex.single C (.up ℤ) n).obj X.unop)) ≪≫
+      Q.mapIso ((F.leftOp.mapHomologicalComplex (.up ℤ)).mapIso
+          (CochainComplex.opEquivalenceSingleIso n X.unop) ≪≫
+        (HomologicalComplex.singleMapHomologicalComplex F.leftOp (.up ℤ) (-n)).app X))
+    (fun {X Y} f ↦ by
+      have h₁ := F.mapDerivedCategoryLeftOpFactors.hom.naturality
+        ((HomologicalComplex.single C (.up ℤ) n).map f.unop).op
+      have h₂ := congr(Q.map ((F.leftOp.mapHomologicalComplex (.up ℤ)).map
+        $(CochainComplex.opEquivalenceSingleIso_hom_naturality n f.unop)))
+      have h₃ := congr(Q.map $((HomologicalComplex.singleMapHomologicalComplex F.leftOp (.up ℤ)
+        (-n)).hom.naturality f))
+      simp only [map_comp] at h₂ h₃
+      simp at h₁ h₂ h₃
+      simp [reassoc_of% h₁, reassoc_of% h₂, h₃])
+
+/-- `mapDerivedCategoryLeftOpSingleIso` is induced by an isomorphism of complexes: reverse the
+degrees of the single complex (`CochainComplex.opEquivalenceSingleIso`), then apply `F` to its only
+nonzero term. -/
+@[reassoc]
+lemma mapDerivedCategoryLeftOpSingleIso_hom_app (n : ℤ) (X : Cᵒᵖ) :
+    (F.mapDerivedCategoryLeftOpSingleIso n).hom.app X =
+      F.mapDerivedCategoryLeftOpFactors.hom.app
+          (op ((HomologicalComplex.single C (.up ℤ) n).obj X.unop)) ≫
+        Q.map ((F.leftOp.mapHomologicalComplex (.up ℤ)).map
+            (CochainComplex.opEquivalenceSingleIso n X.unop).hom ≫
+          (HomologicalComplex.singleMapHomologicalComplex F.leftOp (.up ℤ) (-n)).hom.app X) :=
+  (rfl)
 
 /-- The components of `mapDerivedCategoryLeftOpFactors`, from its definition. -/
 private lemma mapDerivedCategoryLeftOpFactors_hom_app (K : (CochainComplex C ℤ)ᵒᵖ) :

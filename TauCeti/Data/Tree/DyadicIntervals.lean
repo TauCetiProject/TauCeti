@@ -9,6 +9,7 @@ public import Mathlib.Data.Finset.Defs
 public import Mathlib.Data.Tree.Basic
 public import Mathlib.Order.Filter.AtTopBot.Basic
 public import TauCeti.Data.List.DyadicSubdivision
+public import TauCeti.Data.Tree.Basic
 public import TauCeti.Data.Tree.Perfect
 public import Mathlib.Data.Set.Finite.Basic
 import Mathlib.Data.Fintype.Order
@@ -42,6 +43,7 @@ interval: those of the perfect tree `BinaryTree.perfect n` do for every large en
   subdivision of `[0, 1]`.
 * `BinaryTree.exists_eq_of_mem_dyadicIntervals`: every interval of a tree is
   `[a / 2 ^ n, (a + 1) / 2 ^ n]` with `a < 2 ^ n`.
+* `BinaryTree.map_sub_dyadicIntervals`: the interval of a leaf of depth `d` has length `1 / 2 ^ d`.
 * `BinaryTree.dyadicIntervals_injective`: a tree without labels is determined by its intervals.
 * `List.IsDyadicSubdivision.existsUnique_leafIntervals_eq`,
   `List.IsDyadicSubdivision.existsUnique_dyadicIntervals_eq`,
@@ -213,6 +215,24 @@ theorem dyadicIntervals_injective [Subsingleton α] :
   intro S T h
   rw [dyadicIntervals_def, dyadicIntervals_def] at h
   exact leafIntervals_injective isDyadicInterval_zero_one h
+
+/-- When the root has the interval `[a, b]`, a leaf of depth `d` has an interval of length
+`(b - a) / 2 ^ d`. -/
+theorem map_sub_leafIntervals (T : BinaryTree α) (a b : ℝ) :
+    (T.leafIntervals a b).map (fun I ↦ I.2 - I.1) =
+      T.leafDepths.map fun d ↦ (b - a) / 2 ^ d := by
+  induction T generalizing a b with
+  | nil => simp
+  | node v l r hl hr =>
+    rw [leafIntervals_node, List.map_append, hl, hr, leafDepths_node, List.map_map,
+      List.map_append]
+    congr 1 <;> refine List.map_congr_left fun d _ ↦ ?_ <;>
+      simp only [Function.comp_apply, pow_succ] <;> ring
+
+/-- A leaf of depth `d` has an interval of length `1 / 2 ^ d` in the subdivision of `[0, 1]`. -/
+theorem map_sub_dyadicIntervals (T : BinaryTree α) :
+    T.dyadicIntervals.map (fun I ↦ I.2 - I.1) = T.leafDepths.map fun d ↦ 1 / 2 ^ d := by
+  rw [dyadicIntervals_def, map_sub_leafIntervals, sub_zero]
 
 /-- For each depth there is a tree with all leaf intervals of the corresponding length. -/
 theorem exists_forall_mem_dyadicIntervals_sub_eq_one_div_two_pow (n : ℕ) :

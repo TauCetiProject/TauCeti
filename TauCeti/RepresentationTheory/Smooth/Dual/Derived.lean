@@ -25,7 +25,7 @@ isomorphism exactly when all homology representations of `X` are admissible.
   with the degrees reversed.
 * `TauCeti.SmoothRep.derivedSmoothDualCompHomologyFunctorIso`: `Hⁿ(𝔻 X) ≅ (H⁻ⁿ X)^∨`.
 * `TauCeti.SmoothRep.derivedSmoothDualSingleIso`: the value of `𝔻` on a representation placed in
-  one degree.
+  one degree, naturally in the representation.
 * `TauCeti.SmoothRep.derivedSmoothDualAdjunction`: the natural bijection
   `Hom(Y, 𝔻 X) ≃ Hom(X, 𝔻 Y)`, whose unit is the natural map `X → 𝔻 𝔻 X`.
 
@@ -103,12 +103,26 @@ theorem derivedSmoothDualCompHomologyFunctorIso_hom_app_op_Q_obj (n : ℤ)
   (smoothDualFunctor.{w} k G).mapDerivedCategoryLeftOpCompHomologyFunctorIso_hom_app_op_Q_obj n K
 
 /-- The derived smooth dual of a smooth representation `V` placed in degree `n` is `V^∨` placed in
-degree `-n`. -/
-noncomputable def derivedSmoothDualSingleIso (n : ℤ) (V : SmoothRep.{max u w} k G) :
-    (derivedSmoothDual.{w₁, w₂, w} hG).obj (op ((singleFunctor _ n).obj V)) ≅
-      (singleFunctor _ (-n)).obj (smoothDualObj V) :=
+degree `-n`, naturally in `V`. -/
+noncomputable def derivedSmoothDualSingleIso (n : ℤ) :
+    (singleFunctor _ n).op ⋙ derivedSmoothDual.{w₁, w₂, w} hG ≅
+      (smoothDualFunctor.{w} k G).leftOp ⋙ singleFunctor _ (-n) :=
   have := preservesFiniteLimits_smoothDualFunctor.{w} hG
-  (smoothDualFunctor.{w} k G).mapDerivedCategoryLeftOpSingleIso n V
+  (smoothDualFunctor.{w} k G).mapDerivedCategoryLeftOpSingleIso n
+
+/-- `derivedSmoothDualSingleIso` is induced by an isomorphism of complexes: reverse the degrees of
+the single complex (`CochainComplex.opEquivalenceSingleIso`), then apply the smooth dual to its only
+nonzero term. -/
+theorem derivedSmoothDualSingleIso_hom_app (n : ℤ) (V : (SmoothRep.{max u w} k G)ᵒᵖ) :
+    (derivedSmoothDualSingleIso.{w₁, w₂, w} hG n).hom.app V =
+      (derivedSmoothDualFactors.{w₁, w₂, w} hG).hom.app
+          (op ((HomologicalComplex.single _ (.up ℤ) n).obj V.unop)) ≫
+        Q.map (((smoothDualFunctor.{w} k G).leftOp.mapHomologicalComplex (.up ℤ)).map
+            (CochainComplex.opEquivalenceSingleIso n V.unop).hom ≫
+          (HomologicalComplex.singleMapHomologicalComplex (smoothDualFunctor.{w} k G).leftOp
+            (.up ℤ) (-n)).hom.app V) :=
+  have := preservesFiniteLimits_smoothDualFunctor.{w} hG
+  (smoothDualFunctor.{w} k G).mapDerivedCategoryLeftOpSingleIso_hom_app n V
 
 /-- **Derived smooth duality is adjoint to itself on the right**: `Hom(Y, 𝔻 X) ≃ Hom(X, 𝔻 Y)`,
 naturally in the unbounded complexes `X` and `Y`. The unit is the natural map `X → 𝔻 𝔻 X`. -/

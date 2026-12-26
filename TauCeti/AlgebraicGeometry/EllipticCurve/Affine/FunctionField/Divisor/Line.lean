@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.PointPlace
 -- Proof-only: the divisor of a prime of the coordinate ring, in terms of multiplicities.
 import TauCeti.FieldTheory.FunctionField.Divisor.AffineModel
+-- Proof-only: a principal divisor has degree zero.
+import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
 
 /-!
 # The divisor of a line on an elliptic curve
@@ -26,8 +28,16 @@ A line meets an elliptic curve in three points, counted with multiplicity, whose
   (`WeierstrassCurve.Affine.CoordinateRing.YIdeal_linePolynomial_slope_eq_mul`); at `O` the function
   `y` has a triple pole.
 
+The points in which a line meets the curve need not be rational. The divisor of any polynomial
+function, such as the equation of a line, is determined by enough of its zeros, of any degree: the
+number of its zeros, counted with degree and multiplicity, is the order of its pole at `O`. This
+needs no ellipticity.
+
 ## Main results
 
+* `WeierstrassCurve.Affine.principal_eq_sum_ofPoint_sub`: the divisor of a polynomial function with
+  a pole of order `n` at infinity is `∑ (Q) - n(O)` as soon as the `Q` are distinct zeros of total
+  degree at least `n`.
 * `WeierstrassCurve.Affine.principal_eq_of_eq_genericX_sub_algebraMap`: the divisor of `x - x₀`.
 * `WeierstrassCurve.Affine.principal_eq_of_eq_genericY_sub_line`: the divisor of
   `y - (ℓ (x - x₁) + y₁)`.
@@ -44,7 +54,50 @@ namespace WeierstrassCurve.Affine
 open TauCeti AlgebraicGeometry IsDedekindDomain Polynomial
 open scoped WithZero
 
-variable {F : Type*} [Field F] (W : WeierstrassCurve.Affine F) [W.IsElliptic]
+variable {F : Type*} [Field F]
+
+section PolynomialFunction
+
+variable {W : WeierstrassCurve.Affine F}
+
+/-- **The divisor of a polynomial function from enough of its zeros**: if `z` is given by an element
+of the coordinate ring, has a pole of order `n` at infinity, and vanishes at distinct places of
+total degree at least `n`, then these places are all its zeros, they are simple, and
+`div z = ∑ (Q) - n(O)`. -/
+theorem principal_eq_sum_ofPoint_sub {z : W.FunctionFieldˣ} {r : W.CoordinateRing}
+    (hr : (z : W.FunctionField) = algebraMap W.CoordinateRing W.FunctionField r) {n : ℕ}
+    (hn : (Place.infinity W).ord (z : W.FunctionField) = -(n : ℤ))
+    (S : Finset (Place F W.FunctionField)) (hS : ∀ Q ∈ S, 0 < Q.ord (z : W.FunctionField))
+    (hdeg : n ≤ ∑ Q ∈ S, Q.degree) :
+    Divisor.principal W.isFunctionField z =
+      ∑ Q ∈ S, WeilDivisor.ofPoint Q -
+        (n : ℤ) • WeilDivisor.ofPoint (Place.infinity W) := by
+  classical
+  set D := ∑ Q ∈ S, WeilDivisor.ofPoint Q -
+    (n : ℤ) • WeilDivisor.ofPoint (Place.infinity W)
+  have hD (Q : Place F W.FunctionField) : D.coeff Q =
+      (if Q ∈ S then 1 else 0) - n * if Q = Place.infinity W then 1 else 0 := by
+    have := WeilDivisor.coeff_sum_ofPoint {Place.infinity W} Q
+    rw [Finset.sum_singleton] at this
+    simp [D, this]
+  have hle : D ≤ Divisor.principal W.isFunctionField z := WeilDivisor.le_iff.2 fun Q ↦ by
+    rw [hD, Divisor.coeff_principal]
+    have hSQ := hS Q
+    rcases eq_or_ne Q (Place.infinity W) with rfl | hQ
+    · split_ifs with h <;> grind
+    · have hreg := Place.valuation_algebraMap_le_one_of_ne_infinity hQ r
+      rw [← hr, ← Place.mem_integers_iff, Place.mem_integers_iff_ord_nonneg] at hreg
+      split_ifs with h <;> grind
+  have hdegD : Divisor.degree D = (∑ Q ∈ S, Q.degree : ℕ) - (n : ℤ) := by
+    simp [D, map_sum]
+  refine (Divisor.eq_of_le_of_degree_eq W.isFunctionField hle (le_antisymm
+    (Divisor.degree_le_of_le hle) ?_)).symm
+  rw [Divisor.degree_principal, hdegD]
+  omega
+
+end PolynomialFunction
+
+variable (W : WeierstrassCurve.Affine F) [W.IsElliptic]
 
 /-- **The divisor of a vertical line**: for a point `P = (x₀, y₀)`, the function `x - x₀` has
 divisor `(P) + (-P) - 2(O)`. For `P` of order two this is `2(P) - 2(O)`. -/
@@ -63,8 +116,7 @@ theorem principal_eq_of_eq_genericX_sub_algebraMap {x y : F} (h : W.Nonsingular 
   · rw [WeilDivisor.coeff_ofPoint_self,
       WeilDivisor.coeff_ofPoint_of_ne (Place.infinity_ne_ofPrime _),
       WeilDivisor.coeff_ofPoint_of_ne (Place.infinity_ne_ofPrime _),
-      Place.ord_eq_iff_valuation_eq_exp_neg _ (sub_ne_zero.2 (W.genericX_ne_algebraMap x)),
-      Place.valuation_infinity, infinityPlace_genericX_sub_algebraMap]
+      Place.ord_infinity_genericX_sub_algebraMap]
     norm_num
   · -- the ideal of `x - x₀` is the product of the ideals of `P` and `-P`
     rw [WeilDivisor.coeff_ofPoint_of_ne (Place.infinity_ne_ofPrime _).symm, ← algebraMap_XClass,

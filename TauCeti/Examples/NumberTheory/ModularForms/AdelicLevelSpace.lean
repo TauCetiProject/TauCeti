@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
 public import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Level.Congruence
 import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.PrincipalLevel
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Determinant
 
 /-!
 # Checks for the adelic quotients for `GL₂` over `ℚ`
@@ -40,12 +39,9 @@ theorem exists_homeomorph_levelSpace_integralGL :
         LevelSpace (integralGL ℚ (Fin 2) (R := ℤ)).range,
       ∀ z : ℍ, e (Quotient.mk _ z) = Quotient.mk (levelSetoid _) (z, 1) := by
   have hU : IsOpen ((integralGL ℚ (Fin 2) (R := ℤ)).range :
-      Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))) := by
-    rw [← level0_top]
-    exact isOpen_level0 ℚ top_ne_bot
-  have hdet : integralUnits ℤ ℚ ≤
-      (integralGL ℚ (Fin 2) (R := ℤ)).range.map GeneralLinearGroup.det := by
-    rw [← level0_top, map_det_level0]
+      Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))) :=
+    (isOpenEmbedding_integralGL ℚ (Fin 2)).isOpen_range
+  have hdet := (map_det_range_integralGL (R := ℤ) ℚ (Fin 2)).ge
   have hΓ : componentGroupReal (integralGL ℚ (Fin 2) (R := ℤ)).range 1 =
       (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℝ).range := by
     have h := componentGroupReal_principalLevel 1 (one_mem _)
