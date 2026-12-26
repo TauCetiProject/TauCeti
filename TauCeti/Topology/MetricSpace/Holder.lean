@@ -81,7 +81,10 @@ A family of maps that are Hölder near each point of a set, with a common consta
 positive exponent, is equicontinuous on that set
 (`TauCeti.equicontinuousOn_of_forall_holderOnWith`). A map that is Hölder of positive exponent on
 every compact subset of an open subset of a locally compact space is continuous on that open set
-(`TauCeti.continuousOn_of_forall_isCompact_holderOnWith`).
+(`TauCeti.continuousOn_of_forall_isCompact_holderOnWith`). A map with a Hölder bound of positive
+real exponent on a set, stated with `dist` and a real constant, is continuous on that set
+(`TauCeti.continuousOn_of_dist_le_mul_rpow`, and its norm form for functions on `ℝ`,
+`TauCeti.continuousOn_of_norm_sub_le_mul_rpow`).
 
 ## Main declarations
 
@@ -1289,5 +1292,25 @@ theorem continuousOn_of_forall_isCompact_holderOnWith {X Y : Type*} [PseudoEMetr
   obtain ⟨K, hKx, hKU, hK⟩ := local_compact_nhds (hU.mem_nhds hx)
   obtain ⟨C, hC⟩ := hf K hKU hK
   exact ((hC.continuousOn hr).continuousAt hKx).continuousWithinAt
+
+/-- A map with a Hölder bound `dist (f x) (f y) ≤ C * dist x y ^ α`, `α > 0`, between all points
+of a set `s` is continuous on `s`. This is Mathlib's `HolderOnWith.continuousOn` for a real
+constant `C` and a real exponent `α`. -/
+theorem continuousOn_of_dist_le_mul_rpow {X Y : Type*} [PseudoMetricSpace X]
+    [PseudoMetricSpace Y] {f : X → Y} {s : Set X} {α C : ℝ} (hα : 0 < α)
+    (hf : ∀ x ∈ s, ∀ y ∈ s, dist (f x) (f y) ≤ C * dist x y ^ α) : ContinuousOn f s := by
+  refine (HolderOnWith.of_dist_le (C := C.toNNReal) (r := α.toNNReal)
+    fun x hx y hy ↦ ?_).continuousOn (Real.toNNReal_pos.2 hα)
+  rw [Real.coe_toNNReal _ hα.le]
+  exact (hf x hx y hy).trans (by gcongr; exact Real.le_coe_toNNReal C)
+
+/-- A function `f : ℝ → E` with a Hölder bound `‖f t - f s‖ ≤ C * |t - s| ^ α`, `α > 0`, between
+all points of a set `S` is continuous on `S`: the norm form of
+`TauCeti.continuousOn_of_dist_le_mul_rpow`. -/
+theorem continuousOn_of_norm_sub_le_mul_rpow {E : Type*} [SeminormedAddCommGroup E] {f : ℝ → E}
+    {S : Set ℝ} {α C : ℝ} (hα : 0 < α)
+    (hf : ∀ s ∈ S, ∀ t ∈ S, ‖f t - f s‖ ≤ C * |t - s| ^ α) : ContinuousOn f S :=
+  continuousOn_of_dist_le_mul_rpow hα fun x hx y hy ↦ by
+    simpa only [dist_eq_norm, Real.norm_eq_abs] using hf y hy x hx
 
 end TauCeti
