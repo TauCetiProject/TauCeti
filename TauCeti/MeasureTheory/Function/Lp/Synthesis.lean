@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.MeasureTheory.Integral.Bochner.SimpleFunc
 import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.Normed.Lp.Weak.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
@@ -39,10 +40,9 @@ theorem eLpNorm_sum_smul_le_add_of_eLpNorm_sub_le {p δ : ℝ≥0∞} (hp : 1 �
   let L := (EuclideanSpace.basisFun ι 𝕜).toBasis.constrL x
   have hL : ‖L‖ ≤ ‖WithLp.toLp 2 x‖ := by
     refine L.opNorm_le_bound (norm_nonneg _) fun a ↦ ?_
-    rw [EuclideanSpace.basisFun_toBasis_constrL_apply, mul_comm]
-    refine (norm_sum_le _ _).trans ?_
-    simpa only [norm_smul, PiLp.norm_eq_of_L2, WithLp.ofLp_toLp] using
-      Real.sum_mul_le_sqrt_mul_sqrt Finset.univ (fun i ↦ ‖a i‖) (fun i ↦ ‖x i‖)
+    rw [EuclideanSpace.basisFun_toBasis_constrL_apply]
+    exact (TauCeti.norm_sum_smul_le_weakLpNorm_mul (p := 2) (q := 2) x a).trans
+      (mul_le_mul_of_nonneg_right (TauCeti.weakLpNorm_le_norm 2 x) (norm_nonneg _))
   have he := L.eLpNorm_comp_le (u := F - G) (p := p) (μ := μ)
   rw [← ofReal_norm] at he
   have hsum := eLpNorm_add_le (μ := μ) (f := fun ω ↦ L (G ω))
@@ -54,6 +54,21 @@ theorem eLpNorm_sum_smul_le_add_of_eLpNorm_sub_le {p δ : ℝ≥0∞} (hp : 1 �
   rw [mul_comm δ]
   simpa only [L, EuclideanSpace.basisFun_toBasis_constrL_apply] using
     hsum.trans (add_le_add le_rfl (he.trans (mul_le_mul' (ENNReal.ofReal_le_ofReal hL) h)))
+
+/-- A positive scalar lower bound makes synthesis injective at zero on vector tuples.
+Testing against continuous linear functionals requires no completeness assumption. -/
+theorem eq_zero_of_eLpNorm_sum_smul_eq_zero {p B : ℝ≥0∞} {f : ι → Ω → 𝕜} {x : ι → E}
+    (hB : B ≠ 0) (h : ∀ a : EuclideanSpace 𝕜 ι,
+      B * ENNReal.ofReal ‖a‖ ≤ eLpNorm (fun ω ↦ ∑ i, f i ω * a i) p μ)
+    (h0 : eLpNorm (fun ω ↦ ∑ i, f i ω • x i) p μ = 0) : x = 0 := by
+  funext i
+  refine SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := 𝕜) fun φ ↦ ?_
+  let a : EuclideanSpace 𝕜 ι := WithLp.toLp 2 fun j ↦ φ (x j)
+  have hφ := φ.eLpNorm_comp_le (u := fun ω ↦ ∑ j, f j ω • x j) (μ := μ) (p := p)
+  rw [h0, mul_zero] at hφ
+  simp only [map_sum, map_smul, smul_eq_mul] at hφ
+  have ha : a = 0 := by simpa [hB] using (h a).trans hφ
+  simpa [a] using congrArg (fun v : EuclideanSpace 𝕜 ι ↦ v i) ha
 
 /-- The `L²` seminorm of synthesis with simple coefficients is the `ℓ²` norm of the
 row combinations weighted by square roots of fibre masses. The rows depend only on
