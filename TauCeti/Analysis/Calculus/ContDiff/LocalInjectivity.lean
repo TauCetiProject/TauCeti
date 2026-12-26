@@ -141,17 +141,19 @@ theorem ContDiffAt.exists_mem_nhds_injOn_fst_prodMk {z₀ : E}
   rw [Prod.mk.injEq, ← sub_eq_zero (a := z), ← norm_le_zero_iff]
   exact ⟨rfl, by linarith⟩
 
-/-- **Double points do not appear away from old ones.** Let `(x, z) ↦ u x z` be `C^n`, `n ≠ 0`, and
-let `Q` be a compact set of pairs such that every `(z, w) ∈ Q` with `u x₀ z = u x₀ w` is a diagonal
-pair `z = w` at which `u x₀` has injective derivative. Then for `x` near `x₀` every `(z, w) ∈ Q`
-with `u x z = u x w` is diagonal. -/
+/-- **Double points do not appear away from old ones.** Let `Q` be a compact set of pairs such that
+`(x, z) ↦ u x z` is `C^n`, `n ≠ 0`, at `(x₀, z)` and at `(x₀, w)` for every `(z, w) ∈ Q`, and such
+that every `(z, w) ∈ Q` with `u x₀ z = u x₀ w` is a diagonal pair `z = w` at which `u x₀` has
+injective derivative. Then for `x` near `x₀` every `(z, w) ∈ Q` with `u x z = u x w` is
+diagonal. -/
 theorem IsCompact.eventually_forall_eq_of_apply_eq {Q : Set (E × E)} (hQ : IsCompact Q)
-    (hu : ContDiff 𝕜 n (uncurry u)) (hn : n ≠ 0)
+    (hu : ∀ q ∈ Q, ContDiffAt 𝕜 n (uncurry u) (x₀, q.1) ∧ ContDiffAt 𝕜 n (uncurry u) (x₀, q.2))
+    (hn : n ≠ 0)
     (h₀ : ∀ q ∈ Q, u x₀ q.1 = u x₀ q.2 → q.1 = q.2 ∧ Injective (fderiv 𝕜 (u x₀) q.1)) :
     ∀ᶠ x in 𝓝 x₀, ∀ q ∈ Q, u x q.1 = u x q.2 → q.1 = q.2 :=
   hQ.eventually_forall_eq_of_injOn_fst_prodMk (φ := uncurry u)
-    (fun _ _ ↦ ⟨hu.continuous.continuousAt, hu.continuous.continuousAt⟩) fun q hq h ↦
-      (h₀ q hq h).imp_right (hu.contDiffAt.exists_mem_nhds_injOn_fst_prodMk hn)
+    (fun q hq ↦ ⟨(hu q hq).1.continuousAt, (hu q hq).2.continuousAt⟩) fun q hq h ↦
+      (h₀ q hq h).imp_right ((hu q hq).1.exists_mem_nhds_injOn_fst_prodMk hn)
 
 end Family
 

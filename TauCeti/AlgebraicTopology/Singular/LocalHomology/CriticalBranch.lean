@@ -474,7 +474,8 @@ theorem eventually_forall_mem_ball_of_criticalBranchSplitting_eq (hk : k ≠ 0)
     contDiff_uncurry_criticalBranchSplitting β k hpC
   have hQ : IsCompact ((K ×ˢ K) \ (ball (0 : ℂ) r ×ˢ ball (0 : ℂ) r)) :=
     (hK.prod hK).diff (isOpen_ball.prod isOpen_ball)
-  refine (hQ.eventually_forall_eq_of_apply_eq (x₀ := 0) hu one_ne_zero ?_).mono
+  refine (hQ.eventually_forall_eq_of_apply_eq (x₀ := 0)
+    (fun _ _ ↦ ⟨hu.contDiffAt, hu.contDiffAt⟩) one_ne_zero ?_).mono
     fun ε hε z hz w hw hzw h ↦ by_contra fun hzw' ↦ hzw (hε (z, w) ⟨⟨hz, hw⟩, hzw'⟩ h)
   -- For `ε = 0` the branch is injective on `K` and immersed away from the origin.
   rintro ⟨z, w⟩ ⟨⟨hz, hw⟩, hzw⟩ h
@@ -641,9 +642,11 @@ theorem eventually_finite_and_finsum_localIndex_criticalBranchSplitting (hk : 2 
   let v (ε z : ℂ) : ℂ × ℂ := (∏ j ∈ range k, (z + j * ε)) • ((1 : ℂ), p z)
   have hv₀ : v 0 = fun z ↦ z ^ k • ((1 : ℂ), p z) := by ext1 z; simp [v]
   obtain ⟨hvd, hvc⟩ := differentiable_and_continuous_deriv_prod_smul (k := k) hp
-  have hcount := o.eventually_finite_and_finsum_localIndex_eq hn (u := v) (x₀ := 0) hvd hvc hr
+  have hcount := o.eventually_finite_and_finsum_localIndex_eq hn (u := v) (x₀ := 0) isOpen_univ
+    (fun ε ↦ (hvd ε).differentiableOn) hvc.continuousOn hr (Set.subset_univ _)
     (by rw [hv₀]; exact hinj.mono hrK)
-    (fun z _ ↦ by rw [hv₀]; exact deriv_pow_smul_prodMk_eq_zero_iff hk hp) (by rwa [hv₀])
+    (fun z _ ↦ by rw [hv₀]; exact deriv_pow_smul_prodMk_eq_zero_iff hk hp)
+    (fun q _ ↦ by rw [hv₀]; exact hD q)
   filter_upwards [nhdsWithin_le_nhds hcount,
     nhdsWithin_le_nhds (eventually_forall_mem_ball_of_criticalBranchSplitting_eq β hk₀ hp hK hinj
       hr), eventually_forall_injective_fderiv_criticalBranchSplitting β k hk₀ hp
@@ -723,15 +726,17 @@ private theorem finsum_localIndex_criticalBranchSplitting_eq {F : C(ℂ × ℂ, 
       exact ⟨⟨hroot hi, hroot hj, hne⟩,
         (criticalBranchSplitting_eq_criticalBranchSplitting_iff_of_ne hε hinj (hroot hi) (hroot hj)
           hne).2 ⟨⟨i, hi, rfl⟩, j, hj, rfl⟩⟩
-  rw [finsum_mem_congr hS fun _ _ ↦ rfl, finsum_mem_coe_finset, sum_image hφ.injOn,
-    sum_congr rfl fun i hi ↦ ?_, sum_const, offDiag_card, card_range, nsmul_one,
-    Nat.cast_sub (Nat.le_mul_self k)]
-  · push_cast
-    ring
-  · obtain ⟨hi₁, hi₂, hij⟩ := mem_offDiag.1 hi
+  -- Each pair of distinct roots is a transverse double point, so it counts `1`.
+  have hone : ∀ i ∈ (range k).offDiag, o.localIndex o F (φ i) = 1 := by
+    intro i hi
+    obtain ⟨hi₁, hi₂, hij⟩ := mem_offDiag.1 hi
     rw [mem_range] at hi₁ hi₂
     exact o.localIndex_eq_one_of_apply_eq_sub_criticalBranchSplitting hn hF hε₀ hε hi₁ hi₂ (hp _)
       (hp _) fun h ↦ hij (by simpa [hε₀] using hinj (hroot hi₁) (hroot hi₂) h)
+  rw [finsum_mem_congr hS fun _ _ ↦ rfl, finsum_mem_coe_finset, sum_image hφ.injOn,
+    sum_congr rfl hone]
+  simp [offDiag_card, Nat.cast_sub (Nat.le_mul_self k)]
+  ring
 
 /-- **The local index of a critical branch with `p' 0 ≠ 0` is `k (k - 1)`.** Let `k ≥ 2` and let `p`
 be holomorphic with `p' 0 ≠ 0`. Then the divided difference `D (z, w) = (u w - u z) / (w - z)` of
