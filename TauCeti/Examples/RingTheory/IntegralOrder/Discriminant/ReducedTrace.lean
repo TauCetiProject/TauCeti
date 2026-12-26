@@ -64,7 +64,7 @@ theorem coe_basisAdjoinOmega_one : (basisAdjoinOmega 1 : QuadraticAlgebra ℚ (-
 /-- **The discriminant of `ℤ[i]` is `-4`.** -/
 theorem discr_adjoin_omega : isOrder_adjoin_omega.discr = -4 := by
   apply Int.cast_injective (α := ℚ)
-  rw [isOrder_adjoin_omega.cast_discr_eq_det basisAdjoinOmega, Matrix.det_fin_two]
+  rw [isOrder_adjoin_omega.intCast_discr_eq_det basisAdjoinOmega, Matrix.det_fin_two]
   norm_num [QuadraticAlgebra.trace_def]
 
 /-- `ℤ[2i]` is an order in `ℚ(i)`. -/
@@ -121,7 +121,7 @@ theorem coe_basisMatrix (n : ℕ) (p : Fin n × Fin n) :
 reduced trace form in the matrix units is the matrix of the permutation `Eᵢⱼ ↦ Eⱼᵢ`. -/
 theorem discr_matrix (n : ℕ) : (isOrder_matrix n).discr = (-1) ^ n.choose 2 := by
   apply Int.cast_injective (α := ℚ)
-  rw [(isOrder_matrix n).cast_discr_eq_det (basisMatrix n)]
+  rw [(isOrder_matrix n).intCast_discr_eq_det (basisMatrix n)]
   have h : (Matrix.of fun p q ↦ semisimpleReducedTrace ℚ (Matrix (Fin n) (Fin n) ℚ)
       ((basisMatrix n p : Matrix (Fin n) (Fin n) ℚ) * basisMatrix n q)) =
         Equiv.Perm.permMatrix ℚ (Equiv.prodComm (Fin n) (Fin n)) := by
@@ -144,7 +144,7 @@ divides it, although it does not divide the reduced trace discriminant. -/
 theorem regularDiscr_matrix_two :
     Algebra.regularDiscr ℚ (fun p ↦ (basisMatrix 2 p : Matrix (Fin 2) (Fin 2) ℚ)) = -16 := by
   rw [TauCeti.Algebra.regularDiscr_eq_deg_pow_mul_semisimpleReducedTraceDiscr,
-    ← (isOrder_matrix 2).cast_discr_eq_semisimpleReducedTraceDiscr, discr_matrix,
+    ← (isOrder_matrix 2).intCast_discr_eq_semisimpleReducedTraceDiscr, discr_matrix,
     TauCeti.Algebra.deg_matrix, TauCeti.Algebra.deg_self]
   norm_num
 

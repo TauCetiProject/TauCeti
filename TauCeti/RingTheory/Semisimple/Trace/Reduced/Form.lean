@@ -178,7 +178,7 @@ variable {F}
 
 /-- Isomorphisms of algebras preserve reduced trace discriminants. -/
 @[simp]
-theorem semisimpleReducedTraceDiscr_algEquiv_comp [FiniteDimensional F B] [IsSemisimpleRing B]
+theorem semisimpleReducedTraceDiscr_comp_algEquiv [FiniteDimensional F B] [IsSemisimpleRing B]
     {B' : Type*} [Ring B'] [Algebra F B'] (e : B ≃ₐ[F] B') (v : ι → B) :
     semisimpleReducedTraceDiscr F (e ∘ v) = semisimpleReducedTraceDiscr F v := by
   simpa only [semisimpleReducedTraceDiscr_eq_gramDet, Function.comp_def,

@@ -72,7 +72,7 @@ often called the reduced discriminant of the order.
 
 * `TauCeti.IntegralOrder.IsOrder.discrIdeal_eq_span_singleton`: the discriminant ideal is generated
   by the reduced trace discriminant of any `R`-basis.
-* `TauCeti.IntegralOrder.IsOrder.cast_discr_eq_semisimpleReducedTraceDiscr`: `discr Λ` is the
+* `TauCeti.IntegralOrder.IsOrder.intCast_discr_eq_semisimpleReducedTraceDiscr`: `discr Λ` is the
   reduced trace discriminant of every `ℤ`-basis of `Λ`.
 * `TauCeti.IntegralOrder.IsOrder.relIndex_inverseDifferent_eq_natAbs_discr`:
   `[Diff⁻¹ : Λ] = |discr Λ|`.
@@ -456,8 +456,8 @@ instance (hΛ : IsOrder ℚ Λ) : hΛ.toIntegralLattice.IsNondegenerate :=
 
 /-- The **reduced trace discriminant** of a `ℤ`-order `Λ` in a finite-dimensional semisimple
 `ℚ`-algebra `B`: the integer `det (Trd_{B/ℚ}(bᵢ bⱼ))` for any `ℤ`-basis `b` of `Λ`
-(`IsOrder.cast_discr_eq_semisimpleReducedTraceDiscr`). It is the signed determinant of the integral
-lattice `IsOrder.toIntegralLattice`. -/
+(`IsOrder.intCast_discr_eq_semisimpleReducedTraceDiscr`). It is the signed determinant of the
+integral lattice `IsOrder.toIntegralLattice`. -/
 noncomputable def discr (hΛ : IsOrder ℚ Λ) : ℤ :=
   hΛ.toIntegralLattice.determinant
 
@@ -467,7 +467,7 @@ theorem discr_def (hΛ : IsOrder ℚ Λ) : hΛ.discr = hΛ.toIntegralLattice.det
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- **The reduced trace discriminant of an order is computed in any `ℤ`-basis.** -/
-theorem cast_discr_eq_semisimpleReducedTraceDiscr (hΛ : IsOrder ℚ Λ) (b : Basis ι ℤ Λ) :
+theorem intCast_discr_eq_semisimpleReducedTraceDiscr (hΛ : IsOrder ℚ Λ) (b : Basis ι ℤ Λ) :
     (hΛ.discr : ℚ) = semisimpleReducedTraceDiscr ℚ fun i ↦ (b i : B) := by
   let b' : Basis ι ℤ hΛ.toIntegralLattice := (b.map Λ.toSubmoduleEquiv.symm).map
     (LinearEquiv.ofEq _ _ hΛ.toIntegralLattice_carrier.symm)
@@ -481,9 +481,9 @@ theorem cast_discr_eq_semisimpleReducedTraceDiscr (hΛ : IsOrder ℚ Λ) (b : Ba
 
 /-- The reduced trace discriminant of an order is the determinant of the Gram matrix of the reduced
 trace form in any `ℤ`-basis. -/
-theorem cast_discr_eq_det (hΛ : IsOrder ℚ Λ) (b : Basis ι ℤ Λ) : (hΛ.discr : ℚ) =
+theorem intCast_discr_eq_det (hΛ : IsOrder ℚ Λ) (b : Basis ι ℤ Λ) : (hΛ.discr : ℚ) =
     (Matrix.of fun i j ↦ semisimpleReducedTrace ℚ B ((b i : B) * b j)).det := by
-  rw [hΛ.cast_discr_eq_semisimpleReducedTraceDiscr b, Algebra.semisimpleReducedTraceDiscr_def]
+  rw [hΛ.intCast_discr_eq_semisimpleReducedTraceDiscr b, Algebra.semisimpleReducedTraceDiscr_def]
 
 /-- **Isomorphisms preserve the reduced trace discriminant** of an order. -/
 theorem discr_map {B' : Type*} [Ring B'] [Algebra ℚ B'] [FiniteDimensional ℚ B']
@@ -511,7 +511,7 @@ theorem discrIdeal_eq_span_discr (hΛ : IsOrder ℚ Λ) : discrIdeal ℚ Λ = Id
   have := hΛ.free
   have := hΛ.finite
   exact hΛ.discrIdeal_eq_span_singleton (finBasis ℤ Λ) (by
-    simpa using hΛ.cast_discr_eq_semisimpleReducedTraceDiscr (finBasis ℤ Λ))
+    simpa using hΛ.intCast_discr_eq_semisimpleReducedTraceDiscr (finBasis ℤ Λ))
 
 /-- **The discriminant is the index of the order in its inverse different**:
 `[Diff⁻¹ : Λ] = |discr Λ|`. -/
@@ -577,7 +577,7 @@ theorem discr_eq_numberField_discr {K : Type*} [Field K] [NumberField K]
   classical
   apply Int.cast_injective (α := ℚ)
   -- `𝓞 K` is by definition the type `integralClosure ℤ K`, so a basis of `𝓞 K` is a basis of it.
-  rw [h.cast_discr_eq_semisimpleReducedTraceDiscr (NumberField.RingOfIntegers.basis K),
+  rw [h.intCast_discr_eq_semisimpleReducedTraceDiscr (NumberField.RingOfIntegers.basis K),
     NumberField.coe_discr, Algebra.semisimpleReducedTraceDiscr_eq_discr]
   congr 1
   ext i
