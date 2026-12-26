@@ -187,7 +187,8 @@ def positiveLoopOrderQuotientRepresentation (M : ℤ) :
   ((Submodule.Quotient.restrictScalarsEquiv R (orderLeftIdeal Φ hΦ hΦs a M)).conjRingEquiv :
     _ →* _).comp <| ρ.quotient ((orderLeftIdeal Φ hΦ hΦs a M).restrictScalars R)
       fun g x hx ↦ by
-        rw [Submodule.mem_comap, MonoidHom.toRepresentation_apply]
+        rw [Submodule.restrictScalars_mem] at hx
+        rw [Submodule.mem_comap, MonoidHom.toRepresentation_apply, Submodule.restrictScalars_mem]
         exact envelopingAut_positiveLoopHom_mem_orderLeftIdeal g hx
 
 /-- A positive loop `g` sends the class of `x` in `U / I_M` to the class of `g · x`. -/
@@ -196,9 +197,8 @@ theorem positiveLoopOrderQuotientRepresentation_apply_mk (M : ℤ)
     (g : positiveLoopFormStabilizer R H Φ) (x : UK) :
     positiveLoopOrderQuotientRepresentation hΦ hΦs a M g (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk
-        ((loopMaurerCartanAction R H Φ).envelopingAut hΦ hΦs a (positiveLoopHom R H Φ g) x) :=
-  -- `restrictScalarsEquiv` is the identity on classes, and `mapQ` is computed on representatives.
-  congrArg Submodule.Quotient.mk (MonoidHom.toRepresentation_apply _ g x)
+        ((loopMaurerCartanAction R H Φ).envelopingAut hΦ hΦs a (positiveLoopHom R H Φ g) x) := by
+  simp [positiveLoopOrderQuotientRepresentation]
 
 /-- The action of a positive loop on `U / I_M` is semilinear over its action on `U`. -/
 theorem positiveLoopOrderQuotientRepresentation_apply_smul (M : ℤ)
@@ -268,8 +268,8 @@ theorem positiveLoopOrderQuotientEquivariantObject_iso_hom_twistElem (M : ℤ)
         ((αP).twistElem g (X := ModuleCat.of _ (_ ⧸ orderLeftIdeal Φ hΦ hΦs a M)) q) =
       positiveLoopOrderQuotientRepresentation hΦ hΦs a M g.as q := by
   obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-  exact (positiveLoopOrderQuotientEquivariantObject_iso_hom_twistElem_mk hΦ hΦs a M g x).trans
-    (positiveLoopOrderQuotientRepresentation_apply_mk hΦ hΦs a M g.as x).symm
+  rw [positiveLoopOrderQuotientRepresentation_apply_mk]
+  exact positiveLoopOrderQuotientEquivariantObject_iso_hom_twistElem_mk hΦ hΦs a M g x
 
 /-- **Direct sums of congruence quotients are equivariant for the positive loops preserving `Φ`**,
 with the isomorphisms of `TauCeti.CurrentAlgebra.positiveLoopOrderQuotientEquivariantObject` on the

@@ -296,8 +296,9 @@ theorem exists_mem_fg_submodule_orbit_mem_regularFunctions (M : ℤ) (q : Q[M]) 
   -- Lift `q` to `U / I_M'` for some `M' ≥ 0`, and project a depth submodule.
   let f :=
     (Submodule.factor (orderLeftIdeal_antitone Φ hΦ hΦs a (le_max_left M 0))).restrictScalars R
-  obtain ⟨p, rfl⟩ : ∃ p, f p = q :=
-    Submodule.factor_surjective (orderLeftIdeal_antitone Φ hΦ hΦs a (le_max_left M 0)) q
+  obtain ⟨p, rfl⟩ : ∃ p, f p = q := by
+    simpa only [f, LinearMap.restrictScalars_apply] using
+      Submodule.factor_surjective (orderLeftIdeal_antitone Φ hΦ hΦs a (le_max_left M 0)) q
   obtain ⟨n, hp⟩ := exists_mem_depthSubmodule (le_max_right M 0) p
   refine ⟨_, Submodule.mem_map_of_mem hp, (depthSubmodule_fg Φ hΦ hΦs a _ n).map f,
     (n + 1).toNat, ?_⟩
