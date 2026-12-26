@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Presentable.Adjunction
 public import Mathlib.CategoryTheory.Presentable.Dense
 public import Mathlib.CategoryTheory.Presentable.PreservesCardinalPresentable
 public import Mathlib.CategoryTheory.Presentable.Type
+public import TauCeti.CategoryTheory.Limits.Pi
 
 /-!
 # Accessible products of categories
@@ -31,20 +32,6 @@ namespace Pi
 variable {I : Type t} {C : I → Type u} [∀ i, Category.{v} (C i)]
 variable {J : Type j} [Category.{j'} J] {F : J ⥤ ∀ i, C i}
 
-/-- The component of a cocone in a product category, with the family index and diagram shape
-allowed to live in independent universes (unlike the same-universe API in
-`Mathlib/CategoryTheory/Limits/Pi.lean`). -/
-@[expose] def componentCocone (c : Cocone F) (i : I) : Cocone (F ⋙ Pi.eval C i) where
-  pt := c.pt i
-  ι :=
-    { app := fun j => c.ι.app j i
-      naturality := fun _ _ f => congr($(c.ι.naturality f) i) }
-
-@[simp] lemma componentCocone_pt (c : Cocone F) (i : I) : (componentCocone c i).pt = c.pt i := rfl
-
-@[simp] lemma componentCocone_ι_app (c : Cocone F) (i : I) (j : J) :
-    (componentCocone c i).ι.app j = c.ι.app j i := rfl
-
 /-- Assemble componentwise cocones into a cocone in a product category, with the family index and
 diagram shape in independent universes. -/
 @[expose] def coconeOfComponents (c : ∀ i, Cocone (F ⋙ Pi.eval C i)) : Cocone F where
@@ -61,34 +48,13 @@ diagram shape in independent universes. -/
 @[simp] lemma coconeOfComponents_ι_app (c : ∀ i, Cocone (F ⋙ Pi.eval C i)) (j : J) (i : I) :
     (coconeOfComponents c).ι.app j i = (c i).ι.app j := rfl
 
-/-- A product of componentwise colimit cocones is a colimit cocone, generalized to independent
-family-index and diagram-shape universes. -/
-def isColimitCoconeOfComponents {c : ∀ i, Cocone (F ⋙ Pi.eval C i)}
-    (hc : ∀ i, IsColimit (c i)) : IsColimit (coconeOfComponents c) where
-  desc s i := (hc i).desc (componentCocone s i)
-  fac s j := by
-    funext i
-    exact (hc i).fac (componentCocone s i) j
-  uniq s m hm := by
-    funext i
-    exact (hc i).uniq (componentCocone s i) (m i) fun j => congr($(hm j) i)
-
-/-- Evaluation at a component preserves a colimit cocone when all component colimits exist. -/
-noncomputable def isColimitComponentCocone [∀ i, HasColimit (F ⋙ Pi.eval C i)]
-    (c : Cocone F) (hc : IsColimit c) (i : I) : IsColimit (componentCocone c i) := by
-  let d := coconeOfComponents (fun i => colimit.cocone (F ⋙ Pi.eval C i))
-  let hd : IsColimit d := isColimitCoconeOfComponents (fun i => colimit.isColimit _)
-  let e : c ≅ d := hc.uniqueUpToIso hd
-  apply (colimit.isColimit (F ⋙ Pi.eval C i)).ofIsoColimit
-  exact Cocone.ext (Pi.isoApp ((Cocone.forget F).mapIso e.symm) i)
-    (fun j => congr($(e.inv.w j) i))
-
 /-- Colimits in product categories may be computed componentwise, generalized to independent
 family-index and diagram-shape universes. -/
 theorem hasColimitOfHasColimitCompEval [∀ i, HasColimit (F ⋙ Pi.eval C i)] : HasColimit F :=
   HasColimit.mk
     { cocone := coconeOfComponents fun _ => colimit.cocone _
-      isColimit := isColimitCoconeOfComponents fun _ => colimit.isColimit _ }
+      -- The component at `i` of the assembled cocone is by definition the chosen cocone at `i`.
+      isColimit := (coconeOfComponents _).isColimitOfPiEval fun _ => colimit.isColimit _ }
 
 /-- The product of componentwise object properties, represented by their product of
 representatives. -/
@@ -129,22 +95,19 @@ end Pi
 
 variable {κ : Cardinal.{w}} [Fact κ.IsRegular]
 
-/-- A family in a product of fewer than `κ` categories with `κ`-filtered colimits is
-`κ`-presentable
-if all of its components are `κ`-presentable. -/
+/-- A family in a product of fewer than `κ` categories is `κ`-presentable if all of its components
+are `κ`-presentable. -/
 theorem isCardinalPresentable_pi_of_forall {I : Type t} {C : I → Type u}
     [∀ i, Category.{v} (C i)] (hI : HasCardinalLT I κ)
-    [∀ i, HasCardinalFilteredColimits (C i) κ] (X : ∀ i, C i)
+    (X : ∀ i, C i)
     (hX : ∀ i, IsCardinalPresentable (X i) κ) : IsCardinalPresentable X κ := by
   apply IsCardinalPresentable.mk
   intro J _ _ F c hc
-  have : ∀ i, HasColimitsOfShape J (C i) := fun i =>
-    HasCardinalFilteredColimits.hasColimitsOfShape (C i) κ J
-  have hci (i) := Pi.isColimitComponentCocone c hc i
+  have hci (i) := isColimitOfPreserves (Pi.eval C i) hc
   constructor
   · intro g
     have hfactor (i : I) : ∃ (j : J) (f : X i ⟶ (F ⋙ Pi.eval C i).obj j),
-        f ≫ (Pi.componentCocone c i).ι.app j = g i := by
+        f ≫ ((Pi.eval C i).mapCocone c).ι.app j = g i := by
       have := hX i
       exact IsCardinalPresentable.exists_hom_of_isColimit κ (hci i) (g i)
     choose j f hf using hfactor
@@ -174,11 +137,11 @@ theorem isCardinalPresentable_pi_of_forall {I : Type t} {C : I → Type u}
       Category.assoc, Pi.comp_apply] using hk'
 
 /-- Products of componentwise filtered generators are filtered generators on a product of fewer
-than `κ` categories with `κ`-filtered colimits. Smallness of the resulting generator additionally
+than `κ` categories. Smallness of the resulting generator additionally
 requires a small index and small component generators. -/
 theorem isCardinalFilteredGenerator_piGenerator {I : Type t} {C : I → Type u}
     [∀ i, Category.{v} (C i)] (hI : HasCardinalLT I κ)
-    [∀ i, HasCardinalFilteredColimits (C i) κ] {Q : ∀ i, ObjectProperty (C i)}
+    {Q : ∀ i, ObjectProperty (C i)}
     (hQ : ∀ i, (Q i).IsCardinalFilteredGenerator κ) :
     (Pi.generator Q).IsCardinalFilteredGenerator κ := by
   refine .mk' (fun X hX => ?_) (fun X => ?_)
@@ -199,8 +162,8 @@ theorem isCardinalFilteredGenerator_piGenerator {I : Type t} {C : I → Type u}
         diag := Functor.pi (fun i => (p i).diag)
         ι := (Pi.coconeOfComponents (F := Functor.pi (fun i => (p i).diag))
           (fun i => (q i).cocone)).ι
-        isColimit := Pi.isColimitCoconeOfComponents
-          (F := Functor.pi (fun i => (p i).diag)) (fun i => (q i).isColimit)
+        isColimit := (Pi.coconeOfComponents (F := Functor.pi (fun i => (p i).diag))
+          (fun i => (q i).cocone)).isColimitOfPiEval (fun i => (q i).isColimit)
         prop_diag_obj := fun j => (Pi.mem_generator_iff _).mpr
           ⟨fun i => ⟨(p i).diag.obj (j i), (p i).prop_diag_obj (j i)⟩, rfl⟩ }⟩⟩
 
@@ -258,22 +221,6 @@ namespace Pi
 
 variable {I : Type t} {C : I → Type u} [∀ i, Category.{v} (C i)]
 
-/-- Evaluation on a product preserves any colimits possessed by every component. -/
-lemma eval_preservesColimitsOfShape (J : Type w) [SmallCategory J]
-    [∀ i, HasColimitsOfShape J (C i)] (i : I) :
-    PreservesColimitsOfShape J (Pi.eval C i) := by
-  refine ⟨fun {F} => ⟨fun {c} hc => ?_⟩⟩
-  exact ⟨Pi.isColimitComponentCocone c hc i⟩
-
-/-- Evaluation on a product of accessible categories is accessible. -/
-lemma eval_isCardinalAccessible (κ : Cardinal.{w}) [Fact κ.IsRegular]
-    [∀ i, IsCardinalAccessibleCategory (C i) κ] (i : I) :
-    (Pi.eval C i).IsCardinalAccessible κ := by
-  refine ⟨fun J _ _ => ?_⟩
-  let _ : ∀ i, HasColimitsOfShape J (C i) := fun i =>
-    HasCardinalFilteredColimits.hasColimitsOfShape (C i) κ J
-  exact eval_preservesColimitsOfShape J i
-
 /-- Evaluation on a small product preserves presentable objects. -/
 lemma eval_preservesCardinalPresentable (κ : Cardinal.{w}) [Fact κ.IsRegular]
     (hI : HasCardinalLT I κ) [∀ i, IsCardinalAccessibleCategory (C i) κ] (i : I) :
@@ -282,86 +229,55 @@ lemma eval_preservesCardinalPresentable (κ : Cardinal.{w}) [Fact κ.IsRegular]
 
 end Pi
 
-
 universe v₁ v₂ v₃ u₁ u₂ u₃
 
 section BinaryProducts
 
 attribute [local instance] uliftCategory
 
-/-- A binary product of `κ`-accessible categories is `κ`-accessible. The hypothesis
-`Cardinal.aleph0 ≤ κ` ensures that the two-element index has cardinality below `κ`. -/
-theorem isCardinalAccessibleCategory_prod {C : Type u₁} [Category.{v₁} C]
-    {D : Type u₂} [Category.{v₂} D] (κ : Cardinal.{w}) [Fact κ.IsRegular]
-    (hκ : Cardinal.aleph0 ≤ κ) [IsCardinalAccessibleCategory C κ]
-    [IsCardinalAccessibleCategory D κ] : IsCardinalAccessibleCategory (C × D) κ := by
-  let cat (b : Bool) : Category.{max v₁ v₂}
-      (Bool.rec (ULiftHom.{v₂} (ULift.{u₂} C)) (ULiftHom.{v₁} (ULift.{u₁} D)) b) :=
-    Bool.rec inferInstance inferInstance b
-  let _ (b : Bool) := cat b
-  let eC : C ≌ ULiftHom.{v₂} (ULift.{u₂} C) := ULiftHomULiftCategory.equiv C
-  let eD : D ≌ ULiftHom.{v₁} (ULift.{u₁} D) := ULiftHomULiftCategory.equiv D
-  let accC : IsCardinalAccessibleCategory (ULiftHom.{v₂} (ULift.{u₂} C)) κ :=
-    eC.isCardinalAccessibleCategory κ
-  let accD : IsCardinalAccessibleCategory (ULiftHom.{v₁} (ULift.{u₁} D)) κ :=
-    eD.isCardinalAccessibleCategory κ
-  let acc (b : Bool) : IsCardinalAccessibleCategory
-      (Bool.rec (ULiftHom.{v₂} (ULift.{u₂} C)) (ULiftHom.{v₁} (ULift.{u₁} D)) b) κ :=
-    Bool.rec accC accD b
-  let _ : IsCardinalAccessibleCategory
-      (∀ b : Bool, Bool.rec (ULiftHom.{v₂} (ULift.{u₂} C))
-        (ULiftHom.{v₁} (ULift.{u₁} D)) b) κ :=
-    @isCardinalAccessibleCategory_pi κ inferInstance Bool _ cat
-      (hasCardinalLT_of_finite _ _ hκ) acc
-  let e : C × D ≌ ∀ b : Bool, Bool.rec (ULiftHom.{v₂} (ULift.{u₂} C))
-      (ULiftHom.{v₁} (ULift.{u₁} D)) b :=
-    (eC.prod eD).trans (Pi.boolEquivalence (fun b : Bool => Bool.rec
-      (ULiftHom.{v₂} (ULift.{u₂} C)) (ULiftHom.{v₁} (ULift.{u₁} D)) b)).symm
-  exact e.symm.isCardinalAccessibleCategory κ
+variable (C : Type u₁) [Category.{v₁} C] (D : Type u₂) [Category.{v₂} D]
 
-/-- Presentability in a binary product is componentwise. The infinite bound on `κ` is used for
-presentability of the two-element index and for accessibility of the lifted factors. -/
-theorem isCardinalPresentable_prod_iff {C : Type u₁} [Category.{v₁} C]
-    {D : Type u₂} [Category.{v₂} D] (κ : Cardinal.{w}) [Fact κ.IsRegular]
-    (hκ : Cardinal.aleph0 ≤ κ) [IsCardinalAccessibleCategory C κ]
-    [IsCardinalAccessibleCategory D κ] (X : C × D) :
+/-- The categories `C` and `D`, lifted to common universes, as a family indexed by `Bool`. -/
+private abbrev LiftedPair (b : Bool) : Type (max u₁ u₂) :=
+  Bool.rec (ULiftHom.{v₂} (ULift.{u₂} C)) (ULiftHom.{v₁} (ULift.{u₁} D)) b
+
+private instance categoryLiftedPair (b : Bool) : Category.{max v₁ v₂} (LiftedPair C D b) :=
+  Bool.rec inferInstance inferInstance b
+
+/-- The product of two categories is the product of the family `LiftedPair C D`. -/
+private def prodEquivalenceLiftedPair : C × D ≌ ∀ b, LiftedPair C D b :=
+  ((ULiftHomULiftCategory.equiv C).prod (ULiftHomULiftCategory.equiv D)).trans
+    (Pi.boolEquivalence (LiftedPair C D)).symm
+
+variable (κ : Cardinal.{w}) [Fact κ.IsRegular]
+  [IsCardinalAccessibleCategory C κ] [IsCardinalAccessibleCategory D κ]
+
+private instance isCardinalAccessibleCategory_liftedPair (b : Bool) :
+    IsCardinalAccessibleCategory (LiftedPair C D b) κ :=
+  Bool.rec ((ULiftHomULiftCategory.equiv C).isCardinalAccessibleCategory κ)
+    ((ULiftHomULiftCategory.equiv D).isCardinalAccessibleCategory κ) b
+
+omit [IsCardinalAccessibleCategory C κ] [IsCardinalAccessibleCategory D κ] in
+private lemma hasCardinalLT_bool : HasCardinalLT Bool κ :=
+  hasCardinalLT_of_finite _ _ (Cardinal.IsRegular.aleph0_le Fact.out)
+
+/-- A binary product of `κ`-accessible categories is `κ`-accessible. -/
+theorem isCardinalAccessibleCategory_prod : IsCardinalAccessibleCategory (C × D) κ :=
+  have := isCardinalAccessibleCategory_pi (C := LiftedPair C D) (hasCardinalLT_bool κ)
+  (prodEquivalenceLiftedPair C D).symm.isCardinalAccessibleCategory κ
+
+variable {C D} in
+/-- An object of a product of two `κ`-accessible categories is `κ`-presentable exactly when both of
+its components are. -/
+theorem isCardinalPresentable_prod_iff (X : C × D) :
     IsCardinalPresentable X κ ↔
       IsCardinalPresentable X.1 κ ∧ IsCardinalPresentable X.2 κ := by
-  let cat (b : Bool) : Category.{max v₁ v₂}
-      (Bool.rec (ULiftHom.{v₂} (ULift.{u₂} C)) (ULiftHom.{v₁} (ULift.{u₁} D)) b) :=
-    Bool.rec inferInstance inferInstance b
-  let _ (b : Bool) := cat b
-  let eC : C ≌ ULiftHom.{v₂} (ULift.{u₂} C) := ULiftHomULiftCategory.equiv C
-  let eD : D ≌ ULiftHom.{v₁} (ULift.{u₁} D) := ULiftHomULiftCategory.equiv D
-  let accC : IsCardinalAccessibleCategory (ULiftHom.{v₂} (ULift.{u₂} C)) κ :=
-    eC.isCardinalAccessibleCategory κ
-  let accD : IsCardinalAccessibleCategory (ULiftHom.{v₁} (ULift.{u₁} D)) κ :=
-    eD.isCardinalAccessibleCategory κ
-  let acc (b : Bool) : IsCardinalAccessibleCategory
-      (Bool.rec (ULiftHom.{v₂} (ULift.{u₂} C)) (ULiftHom.{v₁} (ULift.{u₁} D)) b) κ :=
-    Bool.rec accC accD b
-  let hBool : HasCardinalLT Bool κ := hasCardinalLT_of_finite _ _ hκ
-  let e : C × D ≌ ∀ b : Bool, Bool.rec (ULiftHom.{v₂} (ULift.{u₂} C))
-      (ULiftHom.{v₁} (ULift.{u₁} D)) b :=
-    (eC.prod eD).trans (Pi.boolEquivalence (fun b : Bool => Bool.rec
-      (ULiftHom.{v₂} (ULift.{u₂} C)) (ULiftHom.{v₁} (ULift.{u₁} D)) b)).symm
-  constructor
-  · intro hX
-    have hX' : IsCardinalPresentable (e.functor.obj X) κ :=
-      (isCardinalPresentable_iff_of_isEquivalence X κ e.functor).2 hX
-    have h := (@isCardinalPresentable_pi_iff κ inferInstance Bool _ cat hBool acc
-      (e.functor.obj X)).1 hX'
-    exact ⟨(isCardinalPresentable_iff_of_isEquivalence X.1 κ eC.functor).1 (h false),
-      (isCardinalPresentable_iff_of_isEquivalence X.2 κ eD.functor).1 (h true)⟩
-  · rintro ⟨h₁, h₂⟩
-    have h₁' : IsCardinalPresentable (eC.functor.obj X.1) κ :=
-      (isCardinalPresentable_iff_of_isEquivalence X.1 κ eC.functor).2 h₁
-    have h₂' : IsCardinalPresentable (eD.functor.obj X.2) κ :=
-      (isCardinalPresentable_iff_of_isEquivalence X.2 κ eD.functor).2 h₂
-    have hX' : IsCardinalPresentable (e.functor.obj X) κ :=
-      (@isCardinalPresentable_pi_iff κ inferInstance Bool _ cat hBool acc
-        (e.functor.obj X)).2 (fun b => Bool.rec h₁' h₂' b)
-    exact (isCardinalPresentable_iff_of_isEquivalence X κ e.functor).1 hX'
+  rw [← isCardinalPresentable_iff_of_isEquivalence X κ (prodEquivalenceLiftedPair C D).functor,
+    isCardinalPresentable_pi_iff (hasCardinalLT_bool κ), Bool.forall_bool,
+    ← isCardinalPresentable_iff_of_isEquivalence X.1 κ (ULiftHomULiftCategory.equiv C).functor,
+    ← isCardinalPresentable_iff_of_isEquivalence X.2 κ (ULiftHomULiftCategory.equiv D).functor]
+  -- The components of the lifted object are by definition the lifts of `X.1` and `X.2`.
+  exact Iff.rfl
 
 end BinaryProducts
 
@@ -370,25 +286,17 @@ theorem hasColimit_prod {A : Type u₂} {C : Type u₃}
     [Category.{v₂} A] [Category.{v₃} C]
     {J : Type j} [Category.{j'} J] (D : J ⥤ A × C)
     [HasColimit (D ⋙ Prod.fst A C)] [HasColimit (D ⋙ Prod.snd A C)] : HasColimit D := by
-  let cF := colimit.cocone (D ⋙ Prod.fst A C)
-  let cG := colimit.cocone (D ⋙ Prod.snd A C)
-  have hF := colimit.isColimit (D ⋙ Prod.fst A C)
-  have hG := colimit.isColimit (D ⋙ Prod.snd A C)
-  exact HasColimit.mk {
-    cocone := {
-      pt := (cF.pt, cG.pt)
-      ι := {
-        app := fun j => (cF.ι.app j, cG.ι.app j)
-        naturality := fun _ _ f => Prod.hom_ext (cF.ι.naturality f) (cG.ι.naturality f) } }
-    isColimit := {
-      desc := fun s => (hF.desc ((Prod.fst _ _).mapCocone s),
-        hG.desc ((Prod.snd _ _).mapCocone s))
-      fac := fun s j => Prod.hom_ext (hF.fac _ j) (hG.fac _ j)
-      uniq := fun s m hm => Prod.hom_ext
-        (hF.uniq ((Prod.fst _ _).mapCocone s) m.1
-          (fun j => congrArg _root_.Prod.fst (hm j)))
-        (hG.uniq ((Prod.snd _ _).mapCocone s) m.2
-          (fun j => congrArg _root_.Prod.snd (hm j))) } }
+  let c : Cocone D :=
+    { pt := (colimit (D ⋙ Prod.fst A C), colimit (D ⋙ Prod.snd A C))
+      ι :=
+        { app := fun j => Prod.mkHom (colimit.ι (D ⋙ Prod.fst A C) j)
+            (colimit.ι (D ⋙ Prod.snd A C) j)
+          naturality := fun _ _ f => Prod.hom_ext
+            ((colimit.cocone (D ⋙ Prod.fst A C)).ι.naturality f)
+            ((colimit.cocone (D ⋙ Prod.snd A C)).ι.naturality f) } }
+  -- Both projections of `c` are by definition the chosen colimit cocones.
+  exact HasColimit.mk ⟨c, c.isColimitOfProd (colimit.isColimit (D ⋙ Prod.fst A C))
+    (colimit.isColimit (D ⋙ Prod.snd A C))⟩
 
 /-- A binary product of categories with colimits of shape `J` has such colimits. -/
 instance hasColimitsOfShape_prod {A : Type u₂} {C : Type u₃}
@@ -399,7 +307,7 @@ instance hasColimitsOfShape_prod {A : Type u₂} {C : Type u₃}
 namespace Functor
 
 /-- A functor into a binary product preserves colimits of a given shape when both components
-do. The proof assembles the descents and checks them componentwise. -/
+do. -/
 lemma preservesColimitsOfShape_prod'
     {K : Type u₁} {A : Type u₂} {C : Type u₃}
     [Category.{v₁} K] [Category.{v₂} A] [Category.{v₃} C]
@@ -407,17 +315,8 @@ lemma preservesColimitsOfShape_prod'
     [PreservesColimitsOfShape J F] [PreservesColimitsOfShape J G] :
     PreservesColimitsOfShape J (F.prod' G) := by
   refine ⟨fun {D} => ⟨fun {c} hc => ?_⟩⟩
-  have hcF := isColimitOfPreserves F hc
-  have hcG := isColimitOfPreserves G hc
-  exact ⟨{
-    desc := fun s => (hcF.desc ((Prod.fst _ _).mapCocone s),
-      hcG.desc ((Prod.snd _ _).mapCocone s))
-    fac := fun s j => Prod.hom_ext (hcF.fac _ j) (hcG.fac _ j)
-    uniq := fun s m hm => Prod.hom_ext
-      (hcF.uniq ((Prod.fst _ _).mapCocone s) m.1
-        (fun j => congrArg _root_.Prod.fst (hm j)))
-      (hcG.uniq ((Prod.snd _ _).mapCocone s) m.2
-        (fun j => congrArg _root_.Prod.snd (hm j))) }⟩
+  exact ⟨((F.prod' G).mapCocone c).isColimitOfProd (isColimitOfPreserves F hc)
+    (isColimitOfPreserves G hc)⟩
 
 /-- A functor into a binary product is `κ`-accessible when both components are. -/
 lemma isCardinalAccessible_prod'
@@ -431,30 +330,25 @@ lemma isCardinalAccessible_prod'
   have := G.preservesColimitsOfShape_of_isCardinalAccessible κ J
   exact preservesColimitsOfShape_prod' F G J
 
-/-- A product of `κ`-accessible functors is `κ`-accessible when the component source categories
-have `κ`-filtered colimits. Preservation is checked on the component cocones. -/
+/-- A product of `κ`-accessible functors is `κ`-accessible. -/
 lemma isCardinalAccessible_pi {I : Type t} {C : I → Type u₁} {D : I → Type u₂}
     [∀ i, Category.{v₁} (C i)] [∀ i, Category.{v₂} (D i)]
     (F : ∀ i, C i ⥤ D i) (κ : Cardinal.{w}) [Fact κ.IsRegular]
-    [∀ i, HasCardinalFilteredColimits (C i) κ] [∀ i, (F i).IsCardinalAccessible κ] :
+    [∀ i, (F i).IsCardinalAccessible κ] :
     (Functor.pi F).IsCardinalAccessible κ := by
   refine ⟨fun J _ _ => ⟨fun {G} => ⟨fun {c} hc => ?_⟩⟩⟩
-  let _ : ∀ i, HasColimitsOfShape J (C i) := fun i =>
-    HasCardinalFilteredColimits.hasColimitsOfShape (C i) κ J
-  have hc' (i : I) := Pi.isColimitComponentCocone c hc i
   have (i : I) := Functor.preservesColimitsOfShape_of_isCardinalAccessible (F i) κ J
-  exact ⟨Pi.isColimitCoconeOfComponents (F := G ⋙ Functor.pi F)
-    (fun i => isColimitOfPreserves (F i) (hc' i))⟩
+  exact ⟨((Functor.pi F).mapCocone c).isColimitOfPiEval fun i =>
+    isColimitOfPreserves (F i) (isColimitOfPreserves (Pi.eval C i) hc)⟩
 
 /-- A functor into a product category preserves colimits of a given shape when every component
-does. The component cocones are assembled with `Pi.isColimitCoconeOfComponents`. -/
+does. -/
 lemma preservesColimitsOfShape_pi' {I : Type t} {C : I → Type u₂}
     [∀ i, Category.{v₂} (C i)] {A : Type u₁} [Category.{v₁} A] (F : ∀ i, A ⥤ C i)
     (J : Type j) [Category.{j'} J] [∀ i, PreservesColimitsOfShape J (F i)] :
     PreservesColimitsOfShape J (Functor.pi' F) := by
   refine ⟨fun {D} => ⟨fun {c} hc => ?_⟩⟩
-  exact ⟨Pi.isColimitCoconeOfComponents (F := D ⋙ Functor.pi' F)
-    (c := fun i => (F i).mapCocone c) (fun i => isColimitOfPreserves (F i) hc)⟩
+  exact ⟨((Functor.pi' F).mapCocone c).isColimitOfPiEval fun i => isColimitOfPreserves (F i) hc⟩
 
 /-- A functor into a product category is `κ`-accessible when all its components are. -/
 lemma isCardinalAccessible_pi' {I : Type t} {C : I → Type u₂}
@@ -480,8 +374,6 @@ lemma preservesCardinalPresentable_pi' {I : Type t} {C : I → Type u₂}
     exact Functor.le_inverseImage_isCardinalPresentable (F i) κ X hX
 
 end Functor
-
-
 
 namespace AlephZeroCounterexample
 
@@ -527,16 +419,13 @@ lemma finiteSupportCocone_ι_app (A : HasCardinalLT.Set ℕ Cardinal.aleph0.{0})
 
 /-- The finite-support subfamilies have the constant singleton family as their filtered colimit. -/
 noncomputable def isColimitFiniteSupportCocone : IsColimit finiteSupportCocone := by
-  refine (Pi.isColimitCoconeOfComponents
-    (c := Pi.componentCocone finiteSupportCocone) ?_).ofIsoColimit ?_
-  · intro n
-    refine Types.FilteredColimit.isColimitOf' _ _ (fun x => ?_) (fun A x y _ => ?_)
-    · let A : HasCardinalLT.Set ℕ Cardinal.aleph0.{0} := ⟨{n}, by
-        rw [hasCardinalLT_aleph0_iff]
-        exact Set.finite_coe_iff.mpr (Set.finite_singleton n)⟩
-      exact ⟨A, ⟨PUnit.unit, by simp [A]⟩, by cases x; rfl⟩
-    · exact ⟨A, 𝟙 _, by cases x; cases y; rfl⟩
-  · exact Cocone.ext (Iso.refl _) (fun A => by ext n x; rfl)
+  refine finiteSupportCocone.isColimitOfPiEval fun n => ?_
+  refine Types.FilteredColimit.isColimitOf' _ _ (fun x => ?_) (fun A x y _ => ?_)
+  · let A : HasCardinalLT.Set ℕ Cardinal.aleph0.{0} := ⟨{n}, by
+      rw [hasCardinalLT_aleph0_iff]
+      exact Set.finite_coe_iff.mpr (Set.finite_singleton n)⟩
+    exact ⟨A, ⟨PUnit.unit, by simp [A]⟩, by cases x; rfl⟩
+  · exact ⟨A, 𝟙 _, by cases x; cases y; rfl⟩
 
 /-- At every finite stage there is a coordinate outside the support. -/
 lemma exists_not_mem (A : HasCardinalLT.Set ℕ Cardinal.aleph0.{0}) :
