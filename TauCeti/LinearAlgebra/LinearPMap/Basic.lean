@@ -14,6 +14,9 @@ General lemmas on `LinearPMap` that Mathlib does not provide.
 
 ## Main results
 
+* `LinearPMap.domRestrict_domain_le`: the actual restriction domain lies in the restricting
+  submodule, for a partial semilinear map.
+
 * `LinearPMap.toLinearMap_toPMap_top` and `LinearPMap.graph_toLinearMap`: converting a
   full-domain partial linear map preserves its action and graph over arbitrary rings and modules.
 
@@ -70,6 +73,20 @@ theorem Submodule.toLinearPMap_apply_eq_zero_of_not_forall {R E F : Type*} [Ring
   exact LinearMap.zero_apply _
 
 namespace LinearPMap
+
+section DomainRestriction
+
+variable {R S E F : Type*} [Ring R] [Ring S] {σ : R →+* S}
+  [AddCommGroup E] [Module R E] [AddCommGroup F] [Module S F]
+
+/-- The domain of a domain restriction lies in the restricting submodule. -/
+theorem domRestrict_domain_le (f : E →ₛₗ.[σ] F) (D : Submodule R E) :
+    (f.domRestrict D).domain ≤ D := by
+  rw [domRestrict_domain]
+  exact inf_le_left
+
+end DomainRestriction
+
 
 variable {R S E F : Type*} [Ring R] [Ring S] {σ : R →+* S} [AddCommGroup E] [Module R E]
   [AddCommGroup F] [Module S F]

@@ -6,17 +6,22 @@ Authors: Simon Halvdansson
 module
 
 public import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
+public import TauCeti.LinearAlgebra.LinearPMap.Basic
 public import Mathlib.Analysis.Normed.Group.Uniform
 public import Mathlib.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
-# Norm comparison on a graph core
+# Norm comparison on graph-dense restrictions and cores
 
 If the norm of a closed partial operator with complete target is bounded on a graph core by the
 norm of the first operator, its domain contains the first operator's domain. Equality of norms
-on the core extends to equality on that domain.
+on the core extends to equality on that domain. More generally, if `A.graph` lies in the closure
+of `T.graph`, a norm bound by `T` admits every vector of `A.domain` to the closed comparison map
+and approximates the pair of output values by pairs coming from `T.domain`. For semilinear
+maps the graph is the set of pairs `(x, T x)` with `x ∈ T.domain`. Both the norm
+bound and equality of norms on `T.domain` therefore extend to `A.domain`.
 
 A partial operator `A` is also identified by a norm bound: if bounded maps `ι : X → H` and
 `T : X → Z` out of a complete space send every `x` to a pair `(ι x, T x)` of the graph of `A`, the
@@ -24,11 +29,136 @@ range of `ι` contains a core of `A`, and the norm of `X` is bounded by the grap
 subset, then the graph of `A` consists exactly of these pairs
 (`LinearPMap.HasCore.mem_graph_iff_of_norm_le`). For `A` out of an `L²` product `H₀ × H₁` and
 `ι = ι₀ × ι₁`, a bound on squared norms suffices (`LinearPMap.HasCore.mem_graph_iff_of_norm_sq_le`).
+
+## Main results
+
+* `LinearPMap.coe_graph_eq_range`: the linear graph as a set of input-output pairs.
+* `LinearPMap.exists_tendsto_apply_of_mem_closure_graph`: graph approximation with a
+  convergent comparison image whenever that image is Cauchy along the graph filter.
+* `LinearPMap.exists_mem_domain_mem_closure_of_graph_subset_closure`: domain admission and
+  approximation of both output values under a norm inequality on a graph-dense partial map.
+* `LinearPMap.exists_mem_domain_norm_le_of_graph_subset_closure`: the norm bound on the
+  original domain.
+* `LinearPMap.exists_mem_domain_norm_eq_of_graph_subset_closure`: norm equality on the
+  original domain from equal norms on the graph-dense partial map.
+* `LinearPMap.HasCore.domain_le_of_norm_le`: the norm-inequality comparison on a core.
+* `LinearPMap.HasCore.norm_apply_eq_of_norm_eq`: the norm-equality comparison on a core.
 -/
 
 public section
 
 open Filter Topology
+
+namespace LinearPMap
+
+/-- The graph of a partial linear map consists of its input-output pairs. -/
+theorem coe_graph_eq_range {R E F : Type*} [Ring R] [AddCommGroup E] [Module R E]
+    [AddCommGroup F] [Module R F] (A : E →ₗ.[R] F) :
+    (A.graph : Set (E × F)) = Set.range (fun x : A.domain ↦ ((x : E), A x)) := by
+  ext p
+  exact A.mem_graph_iff'
+
+section GraphLimit
+
+variable {R S U E F G : Type*} [Ring R] [Ring S] [Ring U]
+  {σ : R →+* S} {τ : R →+* U}
+  [AddCommGroup E] [TopologicalSpace E] [Module R E]
+  [AddCommGroup F] [TopologicalSpace F] [Module U F]
+  [AddCommGroup G] [UniformSpace G] [Module S G] [CompleteSpace G]
+
+/-- A point in the closure of a partial map's graph is approached along a nontrivial filter on
+its domain. If the comparison values are Cauchy along this filter, the closed comparison graph
+contains the limiting input and the comparison values converge to its value there. -/
+theorem exists_tendsto_apply_of_mem_closure_graph {B : E →ₛₗ.[σ] G} {T : E →ₛₗ.[τ] F}
+    (hBT : T.domain ≤ B.domain) (hB : _root_.IsClosed (Set.range fun s : B.domain ↦ ((s : E), B s)))
+    {x : E} {y : F} (hxy : (x, y) ∈ _root_.closure (Set.range fun s : T.domain ↦ ((s : E), T s)))
+    (hC : ∀ l : Filter T.domain, l.NeBot →
+      Tendsto (fun s : T.domain ↦ (s : E)) l (𝓝 x) →
+      Tendsto T l (𝓝 y) → Cauchy (l.map fun s : T.domain ↦ B ⟨s, hBT s.property⟩)) :
+    ∃ l : Filter T.domain, l.NeBot ∧ Tendsto (fun s : T.domain ↦ (s : E)) l (𝓝 x) ∧
+      Tendsto T l (𝓝 y) ∧ ∃ hx : x ∈ B.domain,
+        Tendsto (fun s : T.domain ↦ B ⟨s, hBT s.property⟩) l (𝓝 (B ⟨x, hx⟩)) := by
+  let l := comap (fun s : T.domain ↦ ((s : E), T s)) (𝓝 (x, y))
+  have hl : l.NeBot := comap_neBot_iff_frequently.2 (mem_closure_iff_frequently.1 hxy)
+  have hlim : Tendsto (fun s : T.domain ↦ ((s : E), T s)) l (𝓝 (x, y)) := tendsto_comap
+  obtain ⟨v, hv⟩ := cauchy_map_iff_exists_tendsto.mp (hC l hl hlim.fst_nhds hlim.snd_nhds)
+  have hgraph := hB.mem_of_tendsto (hlim.fst_nhds.prodMk_nhds hv)
+    (.of_forall fun s : T.domain ↦ ⟨⟨s, hBT s.property⟩, rfl⟩)
+  obtain ⟨u, hu⟩ := hgraph
+  change ((u : E), B u) = (x, v) at hu
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj hu
+  exact ⟨l, hl, hlim.fst_nhds, hlim.snd_nhds, u.property, hv⟩
+
+end GraphLimit
+
+section GraphDensity
+
+variable {R S U E F G : Type*} [Ring R] [Ring S] [Ring U]
+  {σ : R →+* S} {τ : R →+* U}
+  [AddCommGroup E] [TopologicalSpace E] [Module R E]
+  [SeminormedAddCommGroup F] [Module U F]
+  [SeminormedAddCommGroup G] [Module S G] [CompleteSpace G]
+
+/-- A norm bound on a graph-dense partial map admits each original-domain vector to the
+closed comparison map and approximates the pair of output values from the dense graph. -/
+theorem exists_mem_domain_mem_closure_of_graph_subset_closure
+    (A : E →ₛₗ.[τ] F) {B : E →ₛₗ.[σ] G} {T : E →ₛₗ.[τ] F}
+    (hBT : T.domain ≤ B.domain)
+    (hT : Set.range (fun s : A.domain ↦ ((s : E), A s)) ⊆
+      _root_.closure (Set.range fun s : T.domain ↦ ((s : E), T s)))
+    (hB : _root_.IsClosed (Set.range fun s : B.domain ↦ ((s : E), B s)))
+    (hnorm : ∀ u : T.domain, ‖B ⟨u, hBT u.property⟩‖ ≤ ‖T u‖)
+    (x : A.domain) : ∃ hx : (x : E) ∈ B.domain,
+      (A x, B ⟨x, hx⟩) ∈ _root_.closure
+        (Set.range fun u : T.domain ↦ (T u, B ⟨u, hBT u.property⟩)) := by
+  have hdist (u v : T.domain) :
+      dist (B ⟨u, hBT u.property⟩) (B ⟨v, hBT v.property⟩) ≤ dist (T u) (T v) := by
+    rw [dist_eq_norm, dist_eq_norm, ← B.map_sub, ← T.map_sub]
+    exact hnorm (u - v)
+  obtain ⟨_, hl, _, ht, hx, hb⟩ :=
+    exists_tendsto_apply_of_mem_closure_graph hBT hB (hT ⟨x, rfl⟩)
+      (fun _ hl _ ht ↦ let := hl; ht.cauchy_map.map_of_dist_le hdist)
+  let := hl
+  exact ⟨hx, mem_closure_of_tendsto (ht.prodMk_nhds hb) (.of_forall fun u ↦ ⟨u, rfl⟩)⟩
+
+/-- An upper bound on the comparison norm on a graph-dense partial map extends to every point
+of the original domain when the comparison graph is closed and its target is complete. -/
+theorem exists_mem_domain_norm_le_of_graph_subset_closure
+    (A : E →ₛₗ.[τ] F) {B : E →ₛₗ.[σ] G} {T : E →ₛₗ.[τ] F}
+    (hBT : T.domain ≤ B.domain)
+    (hT : Set.range (fun s : A.domain ↦ ((s : E), A s)) ⊆
+      _root_.closure (Set.range fun s : T.domain ↦ ((s : E), T s)))
+    (hB : _root_.IsClosed (Set.range fun s : B.domain ↦ ((s : E), B s)))
+    (hnorm : ∀ u : T.domain, ‖B ⟨u, hBT u.property⟩‖ ≤ ‖T u‖)
+    (x : A.domain) : ∃ hx : (x : E) ∈ B.domain, ‖B ⟨x, hx⟩‖ ≤ ‖A x‖ := by
+  obtain ⟨hx, h⟩ := A.exists_mem_domain_mem_closure_of_graph_subset_closure hBT hT hB hnorm x
+  refine ⟨hx, ?_⟩
+  apply closure_minimal (t := {p : F × G | ‖p.2‖ ≤ ‖p.1‖}) _
+    (isClosed_le (continuous_norm.comp continuous_snd) (continuous_norm.comp continuous_fst)) h
+  rintro _ ⟨u, rfl⟩
+  exact hnorm u
+
+/-- Equal output norms on a graph-dense partial map extend to the original domain when the
+comparison graph is closed and its target is complete. -/
+theorem exists_mem_domain_norm_eq_of_graph_subset_closure
+    (A : E →ₛₗ.[τ] F) {B : E →ₛₗ.[σ] G} {T : E →ₛₗ.[τ] F}
+    (hBT : T.domain ≤ B.domain)
+    (hT : Set.range (fun s : A.domain ↦ ((s : E), A s)) ⊆
+      _root_.closure (Set.range fun s : T.domain ↦ ((s : E), T s)))
+    (hB : _root_.IsClosed (Set.range fun s : B.domain ↦ ((s : E), B s)))
+    (hnorm : ∀ u : T.domain, ‖B ⟨u, hBT u.property⟩‖ = ‖T u‖)
+    (x : A.domain) : ∃ hx : (x : E) ∈ B.domain, ‖B ⟨x, hx⟩‖ = ‖A x‖ := by
+  obtain ⟨hx, h⟩ := A.exists_mem_domain_mem_closure_of_graph_subset_closure
+    hBT hT hB (fun u ↦ (hnorm u).le) x
+  refine ⟨hx, ?_⟩
+  apply closure_minimal (t := {p : F × G | ‖p.2‖ = ‖p.1‖}) _
+    (isClosed_eq (continuous_norm.comp continuous_snd) (continuous_norm.comp continuous_fst)) h
+  rintro _ ⟨u, rfl⟩
+  exact hnorm u
+
+end GraphDensity
+
+end LinearPMap
 
 namespace LinearPMap.HasCore
 
@@ -41,50 +171,38 @@ variable {R E F G : Type*} [CommRing R] [TopologicalSpace R]
 
 include hT hU hle
 
-private theorem exists_mem_domain_mem_closure
-    (hn : ∀ x : S, ‖U ⟨x, hle x.property⟩‖ ≤ ‖T ⟨x, hT.le_domain x.property⟩‖) (x : T.domain) :
-    ∃ hx : (x : E) ∈ U.domain, (T x, U ⟨x, hx⟩) ∈ _root_.closure (Set.range fun z : S ↦
-      (T ⟨z, hT.le_domain z.property⟩, U ⟨z, hle z.property⟩)) := by
-  let Γ := ((T.domRestrict S).graph : Set (E × F))
-  let l := Filter.comap ((↑) : Γ → E × F) (𝓝 ((x : E), T x))
-  have : l.NeBot := mem_closure_iff_comap_neBot.mp
-    (hT.graph_subset_of_isClosed isClosed_closure subset_closure (T.mem_graph x))
-  have hlim : Tendsto ((↑) : Γ → E × F) l (𝓝 ((x : E), T x)) := tendsto_comap
-  have hmem (p : Γ) := (T.domRestrict S).mem_graph_iff.mp p.property
-  choose z hz₁ hz₂ using hmem
-  let t (p : Γ) : T.domain := ⟨z p, (z p).property.2⟩
-  let u (p : Γ) : U.domain := ⟨z p, hle (z p).property.1⟩
-  have hx : Tendsto (fun p ↦ (u p : E)) l (𝓝 (x : E)) :=
-    hlim.fst_nhds.congr fun p ↦ (hz₁ p).symm
-  have ht : Tendsto (fun p ↦ T (t p)) l (𝓝 (T x)) :=
-    hlim.snd_nhds.congr fun p ↦ (hz₂ p).symm.trans (domRestrict_apply rfl)
-  have hd (i j : Γ) : dist (U (u i)) (U (u j)) ≤ dist (T (t i)) (T (t j)) := by
-    rw [dist_eq_norm, dist_eq_norm, ← U.map_sub, ← T.map_sub]
-    exact hn ⟨_, S.sub_mem (z i).property.1 (z j).property.1⟩
-  have hc : Cauchy (l.map fun p ↦ U (u p)) :=
-    ht.cauchy_map.map_of_dist_le hd
-  obtain ⟨v, hv⟩ := cauchy_map_iff_exists_tendsto.mp hc
-  obtain ⟨hm, he⟩ := hU.mem_domain_of_tendsto (fun p ↦ (u p).property) hx hv
-  refine ⟨hm, ?_⟩
-  rw [he]
-  exact mem_closure_of_tendsto (ht.prodMk_nhds hv)
-    (.of_forall fun p ↦ ⟨⟨_, (z p).property.1⟩, rfl⟩)
-
 /-- A norm bound on a graph core forces domain inclusion for a closed comparison operator. -/
 theorem domain_le_of_norm_le
     (hn : ∀ x : S, ‖U ⟨x, hle x.property⟩‖ ≤ ‖T ⟨x, hT.le_domain x.property⟩‖) :
     T.domain ≤ U.domain :=
-  fun x hx ↦ (exists_mem_domain_mem_closure hT hU hle hn ⟨x, hx⟩).choose
+  fun x hx ↦ (T.exists_mem_domain_norm_le_of_graph_subset_closure
+    (T := T.domRestrict S)
+    (fun _ hz ↦ hle (domRestrict_domain_le T S hz))
+    (by simpa only [coe_graph_eq_range] using
+      hT.graph_subset_of_isClosed isClosed_closure subset_closure)
+    (by rw [← coe_graph_eq_range]; exact hU)
+    (fun z ↦ by
+      have hz := domRestrict_apply (f := T) (x := z)
+        (y := ⟨z, (Submodule.mem_inf.1 z.property).2⟩) rfl
+      rw [hz]
+      exact hn ⟨z, domRestrict_domain_le T S z.property⟩) ⟨x, hx⟩).choose
 
 /-- Equality of the output norms on a graph core extends to every domain vector. -/
 theorem norm_apply_eq_of_norm_eq
     (hn : ∀ x : S, ‖T ⟨x, hT.le_domain x.property⟩‖ = ‖U ⟨x, hle x.property⟩‖) (x : T.domain) :
     ‖T x‖ = ‖U ⟨x, hT.domain_le_of_norm_le hU hle (fun z ↦ (hn z).ge) x.property⟩‖ := by
-  obtain ⟨hx, h⟩ := exists_mem_domain_mem_closure hT hU hle (fun z ↦ (hn z).ge) x
-  apply closure_minimal (t := {p : F × G | ‖p.1‖ = ‖p.2‖}) _
-    (isClosed_eq (continuous_norm.comp continuous_fst) (continuous_norm.comp continuous_snd)) h
-  rintro _ ⟨z, rfl⟩
-  exact hn z
+  obtain ⟨_, h⟩ := T.exists_mem_domain_norm_eq_of_graph_subset_closure
+    (T := T.domRestrict S)
+    (fun _ hz ↦ hle (domRestrict_domain_le T S hz))
+    (by simpa only [coe_graph_eq_range] using
+      hT.graph_subset_of_isClosed isClosed_closure subset_closure)
+    (by rw [← coe_graph_eq_range]; exact hU)
+    (fun z ↦ by
+      have hz := domRestrict_apply (f := T) (x := z)
+        (y := ⟨z, (Submodule.mem_inf.1 z.property).2⟩) rfl
+      rw [hz]
+      exact (hn ⟨z, domRestrict_domain_le T S z.property⟩).symm) x
+  exact h.symm
 
 omit hT hU hle
 

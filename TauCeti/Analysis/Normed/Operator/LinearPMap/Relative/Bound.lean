@@ -40,6 +40,8 @@ and scalar multiplication.
 * `LinearPMap.IsRelativelyBounded.norm_sub_apply_le`: the relative bound for a difference.
 * `LinearPMap.IsRelativelyBounded.tendsto_apply`: an `A`-bounded `V` is continuous for the graph
   norm of `A`.
+* `LinearPMap.IsRelativelyBounded.cauchy_map_apply`: Cauchy vector and `A`-image filters
+  have Cauchy images under an `A`-bounded `V`, without a core or completeness assumption.
 * `LinearPMap.IsRelativelyBounded.add`, `.sub`, `.neg`, `.smul`: the linear calculus.
 * `LinearPMap.IsRelativelyBounded.isRelativelyBounded_self_add`: for `A`-bound `b < 1`, `A` is
   `(A + V)`-bounded.
@@ -122,6 +124,21 @@ theorem tendsto_apply (h : V.IsRelativelyBounded A a b) {ι : Type*} {l : Filter
   rw [tendsto_iff_norm_sub_tendsto_zero] at hu hAu ⊢
   refine squeeze_zero (fun i ↦ norm_nonneg _) (fun i ↦ h.norm_sub_apply_le (u i) x) ?_
   simpa using (hu.const_mul a).add (hAu.const_mul b)
+
+open Filter Topology in
+/-- An `A`-bounded partial map preserves Cauchy images along any indexing filter,
+provided both the original vectors and their `A`-images are Cauchy. -/
+theorem cauchy_map_apply (h : V.IsRelativelyBounded A a b) {ι : Type*} {l : Filter ι}
+    (z : ι → A.domain) (hz : Cauchy (Filter.map (fun i ↦ (z i : E)) l))
+    (hAz : Cauchy (Filter.map (fun i ↦ A (z i)) l)) :
+    Cauchy (Filter.map (fun i ↦ V ⟨z i, h.domain_le (z i).property⟩) l) := by
+  have : NeBot l := (Filter.map_neBot_iff (fun i ↦ (z i : E))).1 hz.1
+  have hE := tendsto_uniformity_iff_dist_tendsto_zero.mp (cauchy_map_iff'.mp hz)
+  have hF := tendsto_uniformity_iff_dist_tendsto_zero.mp (cauchy_map_iff'.mp hAz)
+  exact cauchy_map_iff'.2 <| tendsto_uniformity_iff_dist_tendsto_zero.2 <|
+    squeeze_zero (fun _ ↦ dist_nonneg) (fun p ↦ by
+      simpa only [dist_eq_norm] using h.norm_sub_apply_le (z p.1) (z p.2))
+      (by simpa [dist_eq_norm] using (hE.const_mul a).add (hF.const_mul b))
 
 /-- Relative bounds add under the sum of two partial linear maps. -/
 theorem add (hV : V.IsRelativelyBounded A a b) (hW : W.IsRelativelyBounded A a' b') :
