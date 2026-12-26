@@ -147,7 +147,8 @@ theorem TreeConditions.orderConditions (hc : ∀ i, T.c i = ∑ j, T.A i j)
     (hT : T.TreeConditions p) : T.OrderConditions p := by
   have hB := fun q hq ↦ simplifyingB_iff.1 (hT.simplifyingB hc) q hq
   have hc' : (T.A *ᵥ fun _ ↦ 1) = T.c := by ext i; simp [mulVec, dotProduct, hc]
-  have hA (i : Fin s) : ∑ l, T.A i l * T.c l = (T.A *ᵥ T.c) i := rfl
+  have hA (i : Fin s) : ∑ l, T.A i l * T.c l = (T.A *ᵥ T.c) i := by
+    simp only [mulVec, dotProduct]
   refine ⟨fun h ↦ ?_, fun h ↦ ?_, fun h ↦ ⟨?_, ?_⟩, fun h ↦ ⟨?_, ?_, ?_, ?_⟩⟩
   · simpa using hB 0 (by omega)
   · simpa [one_add_one_eq_two] using hB 1 (by omega)
@@ -158,15 +159,10 @@ theorem TreeConditions.orderConditions (hc : ∀ i, T.c i = ∑ j, T.A i j)
     simpa [dotProduct, Nat.factorial] using this
   · rw [hB 3 (by omega)]
     norm_num
-  · have := treeConditions_iff.1 hT (.node {.node 0, .tall 1}) (by simp; omega)
-    rw [ButcherTree.weight_node] at this
-    simp only [Multiset.insert_eq_cons, Multiset.map_cons, Multiset.map_singleton,
-      Multiset.prod_cons, Multiset.prod_singleton] at this
-    simp [ButcherTree.stageWeight_out_node, ← hc, ButcherTree.tall_succ, hA] at this
-    simpa [mul_assoc] using this
-  · have := treeConditions_iff.1 hT (.node {.bushy 2}) (by simp; omega)
-    simp [ButcherTree.weight_node, ← hc] at this
-    simpa [mulVec, dotProduct] using this
+  · have := treeConditions_iff.1 hT (.node {.node 0, .tall 1}) (h.trans' <| by simp)
+    simpa [ButcherTree.tall_succ, ← hc, hA, mul_assoc] using this
+  · have := treeConditions_iff.1 hT (.node {.bushy 2}) (h.trans' <| by simp)
+    simpa [mulVec, dotProduct, ← hc] using this
   · have := hT.dotProduct_pow_mulVec_one (k := 3) (by omega)
     rw [pow_succ', pow_two, ← mulVec_mulVec, ← mulVec_mulVec, hc'] at this
     simpa [dotProduct, Nat.factorial] using this

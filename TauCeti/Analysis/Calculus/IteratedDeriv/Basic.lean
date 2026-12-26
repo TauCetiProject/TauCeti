@@ -43,6 +43,8 @@ This file collects general results about `iteratedDeriv`:
   function, `r < n`, is its `(r + 1)`-th iterated derivative.
 * `ContDiff.iteratedDeriv_right`: the `i`-th iterated derivative of a `C^n` function is `C^m` for
   `m + i ≤ n`.
+* `ContDiff.continuous_iteratedDeriv_snd`: for a `C^n` function `f` on `P × 𝕜`, the `k`-th
+  derivative of `t ↦ f (p, t)`, `k ≤ n`, is jointly continuous in `(p, t)`.
 * `ContDiffOn.differentiableOn_iteratedDeriv`: on an open set, every iterated derivative of order
   `< n` of a `C^n` function is differentiable.
 * `TauCeti.iterate_smul_deriv_smul_eqOn_of_tower`: the same tower principle for the operator
@@ -231,6 +233,25 @@ theorem ContDiff.iteratedDeriv_right {f : 𝕜 → F} {n m : ℕ∞ω} {i : ℕ}
   rw [this]
   exact (ContinuousMultilinearMap.apply 𝕜 (fun _ : Fin i ↦ 𝕜) F fun _ ↦ 1).contDiff.comp
     (hf.iteratedFDeriv_right hmn)
+
+/-- For a `C^n` function `f` on a product `P × 𝕜` and `k ≤ n`, the `k`-th derivative of
+`t ↦ f (p, t)` in the scalar variable is jointly continuous in `(p, t)`. -/
+theorem ContDiff.continuous_iteratedDeriv_snd {P : Type*} [NormedAddCommGroup P]
+    [NormedSpace 𝕜 P] {f : P × 𝕜 → F} {n : ℕ∞ω} {k : ℕ} (hf : ContDiff 𝕜 n f) (hk : k ≤ n) :
+    Continuous fun q : P × 𝕜 ↦ iteratedDeriv k (fun t ↦ f (q.1, t)) q.2 := by
+  replace hf := hf.of_le hk
+  clear hk
+  induction k generalizing f with
+  | zero => simpa using hf.continuous
+  | succ k ih =>
+    have hd (q : P × 𝕜) : HasDerivAt (fun t ↦ f (q.1, t)) (fderiv 𝕜 f q (0, 1)) q.2 :=
+      ((hf.differentiable (by simp)).differentiableAt (x := q)).hasFDerivAt.comp_hasDerivAt q.2
+        ((hasDerivAt_const q.2 q.1).prodMk (hasDerivAt_id q.2))
+    have hf' : ContDiff 𝕜 k fun q ↦ fderiv 𝕜 f q (0, 1) :=
+      (hf.fderiv_right (m := k) (by simp)).clm_apply contDiff_const
+    refine (ih hf').congr fun q ↦ ?_
+    rw [iteratedDeriv_succ']
+    exact congrArg (fun g ↦ iteratedDeriv k g q.2) (funext fun t ↦ ((hd (q.1, t)).deriv).symm)
 
 end ContDiff
 

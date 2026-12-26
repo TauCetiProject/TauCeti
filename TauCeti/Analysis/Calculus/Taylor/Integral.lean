@@ -12,6 +12,7 @@ public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
@@ -53,6 +54,10 @@ remainder bound `TauCeti.abs_sub_taylorWithinEval_le` along the segment `[0, 1]`
   `C ‖y‖ ^ (n + α) / n!`.
 * `ContDiffAt.isBigO_sub_sum_iteratedFDeriv` and `ContDiffAt.isBigO_sub_taylor_three`: asymptotic
   `O(‖x' - x‖ ^ (n + 1))` and third-order `O(‖x' - x‖ ^ 4)` Taylor expansions at a point.
+* `ContDiffAt.isBigO_sub_sum_iteratedDeriv`: the expansion of a `C^n` curve at a point, with
+  remainder `O((t - x) ^ n)`.
+* `ContDiffAt.isBigO_sub_sub_sum_iteratedDeriv_of_hasDerivAt`: the expansion of a primitive of a
+  `C^n` curve, in terms of the derivatives of that curve.
 -/
 
 public section
@@ -375,6 +380,42 @@ theorem ContDiffAt.isBigO_sub_taylor_three {f : E → F} {x : E} (hf : ContDiffA
     iteratedFDeriv_zero_apply, iteratedFDeriv_one_apply, iteratedFDeriv_two_apply,
     TauCeti.iteratedFDeriv_three_apply]
   module
+
+/-- **Taylor's theorem for a curve, with remainder `O((t - x) ^ n)`.** If `f : ℝ → F` is `C^n` at
+`x`, then `f t - ∑ k < n, (t - x) ^ k • (k!)⁻¹ • f⁽ᵏ⁾(x) = O((t - x) ^ n)` as `t → x`. -/
+theorem ContDiffAt.isBigO_sub_sum_iteratedDeriv {f : ℝ → F} {x : ℝ} {n : ℕ}
+    (hf : ContDiffAt ℝ n f x) :
+    (fun t ↦ f t - ∑ k ∈ Finset.range n, (t - x) ^ k • (k ! : ℝ)⁻¹ • iteratedDeriv k f x)
+      =O[𝓝 x] fun t ↦ (t - x) ^ n := by
+  cases n with
+  | zero => simpa using hf.continuousAt.tendsto.isBigO_one ℝ
+  | succ n =>
+    refine Asymptotics.IsBigO.of_norm_right
+      ((hf.isBigO_sub_sum_iteratedFDeriv (n := n)).congr (fun t ↦ ?_) fun t ↦ ?_)
+    · simp only [iteratedFDeriv_apply_eq_iteratedDeriv_mul_prod, Finset.prod_const,
+        Finset.card_univ, Fintype.card_fin, smul_comm ((t - x) ^ _)]
+    · rw [norm_pow]
+
+/-- **Taylor's theorem for a primitive.** If `u' = v` near `x` and `v` is `C^n` at `x`, then
+`u t - u x - ∑ k < n, (t - x) ^ (k + 1) • ((k + 1)!)⁻¹ • v⁽ᵏ⁾(x) = O((t - x) ^ (n + 1))` as
+`t → x`. -/
+theorem ContDiffAt.isBigO_sub_sub_sum_iteratedDeriv_of_hasDerivAt {u v : ℝ → F} {x : ℝ} {n : ℕ}
+    (hv : ContDiffAt ℝ n v x) (hu : ∀ᶠ t in 𝓝 x, HasDerivAt u (v t) t) :
+    (fun t ↦ u t - u x - ∑ k ∈ Finset.range n,
+      (t - x) ^ (k + 1) • ((k + 1)! : ℝ)⁻¹ • iteratedDeriv k v x)
+      =O[𝓝 x] fun t ↦ (t - x) ^ (n + 1) := by
+  have hu' : ContDiffAt ℝ (n + 1 : ℕ) u x := by
+    rw [Nat.cast_add, Nat.cast_one]
+    exact contDiffAt_succ_iff_hasFDerivAt.2 ⟨fun t ↦ .toSpanSingleton ℝ (v t),
+      ⟨_, hu, fun t ht ↦ HasDerivAt.hasFDerivAt ht⟩,
+      (ContinuousLinearMap.toSpanSingletonCLE (𝕜 := ℝ) (E := F)).contDiff.contDiffAt.comp x hv⟩
+  have hd (k : ℕ) : iteratedDeriv (k + 1) u x = iteratedDeriv k v x := by
+    rw [iteratedDeriv_succ']
+    exact Filter.EventuallyEq.iteratedDeriv_eq k (hu.mono fun t ht ↦ ht.deriv)
+  refine hu'.isBigO_sub_sum_iteratedDeriv.congr_left fun t ↦ ?_
+  simp only [Finset.sum_range_succ', hd, iteratedDeriv_zero, pow_zero, Nat.factorial_zero,
+    Nat.cast_one, inv_one, one_smul]
+  abel
 
 end RemainderBound
 

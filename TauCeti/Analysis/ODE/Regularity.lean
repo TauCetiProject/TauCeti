@@ -19,7 +19,9 @@ import TauCeti.Analysis.Calculus.ContDiff.Prod
 This file contains the basic regularity theorem that a solution of a first-order equation gains one
 derivative over a right-hand side that is already differentiable on its range. The parameter
 set is arbitrary, so the result also applies at closed interval endpoints. It holds over any
-nontrivially normed field and for finite or infinite order of differentiability.
+nontrivially normed field and for finite or infinite order of differentiability. At a single
+point, a solution near `t₀` of `f' = v(f)` is `C^(n + 1)` at `t₀` when `v` is `C^n` at `f t₀`
+(`TauCeti.contDiffAt_succ_of_hasDerivAt_comp`).
 A solution of a time-dependent equation `x' = X(t, x)` with a jointly `C^n` right-hand side is
 `C^(n + 1)` (`TauCeti.contDiff_succ_of_hasDerivAt`); in particular it is `C¹` when the right-hand
 side is jointly continuous (`TauCeti.contDiff_one_of_hasDerivAt`).
@@ -42,7 +44,7 @@ a separate uniform Lipschitz bound `L` on the field in the state variable.
 public section
 
 open Set
-open scoped ContDiff NNReal
+open scoped ContDiff NNReal Topology
 
 /-- On a convex time set, a solution with speed at most `B` has `(K + L * B)`-Lipschitz
 velocity if the field is `K`-Lipschitz in time and `L`-Lipschitz in state along the solution's
@@ -150,6 +152,23 @@ theorem contDiffOn_succ_of_hasDerivWithinAt_comp {𝕜 F : Type*} [NontriviallyN
   · exact contDiffOn_const.smulRight (hv.comp contDiffOn_snd fun _ hx ↦ hx.2)
   · exact fun t ht ↦ ⟨mem_univ t, hfu ht⟩
   · exact fun t ht ↦ (hasDerivWithinAt_iff_hasFDerivWithinAt.mp (hf t ht))
+
+/-- A solution near `t₀` of a first-order equation `f' = v(f)` is `C^(n + 1)` at `t₀` when `v` is
+`C^n` at `f t₀`. The order `n` may be infinite. -/
+theorem contDiffAt_succ_of_hasDerivAt_comp {𝕜 F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {n : ℕ∞} {f : 𝕜 → F} {v : F → F} {t₀ : 𝕜}
+    (hv : ContDiffAt 𝕜 n v (f t₀)) (hf : ∀ᶠ t in 𝓝 t₀, HasDerivAt f (v (f t)) t) :
+    ContDiffAt 𝕜 (n + 1) f t₀ := by
+  -- at a finite order `v` is regular on a neighbourhood of `f t₀`
+  have key (m : ℕ) (hm : m ≤ n) : ContDiffAt 𝕜 (m + 1) f t₀ := by
+    obtain ⟨u, hu, hvu⟩ := (hv.of_le (mod_cast hm)).contDiffOn (m := m) le_rfl (by simp)
+    have hs := hf.and (hf.self_of_nhds.continuousAt.eventually_mem hu)
+    exact (contDiffOn_succ_of_hasDerivWithinAt_comp (n := m)
+      (s := {t | HasDerivAt f (v (f t)) t ∧ f t ∈ u}) hvu (fun t ht ↦ ht.2)
+      fun t ht ↦ ht.1.hasDerivWithinAt).contDiffAt hs
+  cases n with
+  | top => exact contDiffAt_infty.2 fun m ↦ (key m le_top).of_le (mod_cast m.le_succ)
+  | coe m => exact key m le_rfl
 
 /-- A solution of a time-dependent first-order equation `x' = X(t, x)` with a jointly `C^n`
 right-hand side is `C^(n + 1)`: the curve `t ↦ (t, x t)` solves the autonomous equation of the

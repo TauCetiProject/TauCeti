@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import TauCeti.Analysis.ODE.OneStep.Basic
-import Mathlib.Analysis.Calculus.Taylor
-import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import TauCeti.Analysis.Asymptotics.TruncatedPowerSeries
+import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
+import TauCeti.Analysis.Calculus.Taylor.Basic
 
 /-!
 # Uniform bounds for the defect of a one-step method
@@ -42,41 +42,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- The `n`-th derivative of a `C^n` map in its last, real, variable is jointly continuous. -/
-private theorem continuous_iteratedDeriv_right {P : Type*} [NormedAddCommGroup P]
-    [NormedSpace ℝ P] {n : ℕ} {G : P × ℝ → E} (hG : ContDiff ℝ n G) :
-    Continuous fun q : P × ℝ ↦ iteratedDeriv n (fun h ↦ G (q.1, h)) q.2 := by
-  induction n generalizing G with
-  | zero => simpa using hG.continuous
-  | succ n ih =>
-    have hd (q : P × ℝ) : HasDerivAt (fun h ↦ G (q.1, h)) (fderiv ℝ G q (0, 1)) q.2 :=
-      ((hG.differentiable (by simp)).differentiableAt (x := q)).hasFDerivAt.comp_hasDerivAt q.2
-        ((hasDerivAt_const q.2 q.1).prodMk (hasDerivAt_id q.2))
-    have hG' : ContDiff ℝ n fun q ↦ fderiv ℝ G q (0, 1) :=
-      (hG.fderiv_right (m := n) (by simp)).clm_apply contDiff_const
-    refine (ih hG').congr fun q ↦ ?_
-    rw [iteratedDeriv_succ']
-    exact congrArg (fun g ↦ iteratedDeriv n g q.2) (funext fun h ↦ ((hd (q.1, h)).deriv).symm)
-
-/-- Taylor's theorem on `[a, b]` with the terms of order below `n` and a remainder bounded by the
-`n`-th derivative. -/
-private theorem norm_sub_sum_range_le {g : ℝ → E} {a b h C : ℝ} {n : ℕ}
-    (hg : ContDiffOn ℝ n g (Icc a b)) (hh : 0 ≤ h) (hb : a + h ≤ b)
-    (hC : ∀ x ∈ Icc a b, ‖iteratedDerivWithin n g (Icc a b) x‖ ≤ C) :
-    ‖g (a + h) - ∑ m ∈ Finset.range n,
-      h ^ m • ((m ! : ℝ)⁻¹ • iteratedDerivWithin m g (Icc a b) a)‖ ≤ C * h ^ n := by
-  have hx : a + h ∈ Icc a b := ⟨by linarith, hb⟩
-  cases n with
-  | zero => simpa using hC _ hx
-  | succ n =>
-    have hC₀ : 0 ≤ C := (norm_nonneg _).trans (hC _ hx)
-    have := taylor_mean_remainder_bound (by exact_mod_cast hg) hx hC
-    rw [taylor_within_apply] at this
-    simp only [add_sub_cancel_left] at this
-    refine (le_of_eq_of_le ?_ this).trans (div_le_self (by positivity) ?_)
-    · simp only [smul_smul, mul_comm]
-    · exact_mod_cast Nat.one_le_iff_ne_zero.2 n.factorial_ne_zero
-
 /-- At a time `t < b` where the defect is `O(h ^ (p + 1))` as `h → 0`, `h > 0`, it is bounded for
 all steps inside `[t, b]` by the bounds of the derivatives of the curve and of the increment. -/
 private theorem norm_oneStepDefect_le_of_isBigO {p : ℕ} {Φ : ℝ → E → ℝ → E} {y : ℝ → E}
@@ -93,18 +58,25 @@ private theorem norm_oneStepDefect_le_of_isBigO {p : ℕ} {Φ : ℝ → E → �
   have hrem {h : ℝ} (hh : 0 ≤ h) (hb : t + h ≤ b) :
       ‖oneStepDefect Φ y t h - ∑ m ∈ Finset.range (p + 1), h ^ m • c m‖ ≤
         (M₁ + M₂) * h ^ (p + 1) := by
-    have h1 := norm_sub_sum_range_le hy hh hb hM₁
-    have h2 := norm_sub_sum_range_le (a := 0) (h := h) (hΦ.contDiffOn (s := Icc 0 (b - t))) hh
-      (by linarith) fun x hx ↦ by
+    have hfac {C : ℝ} (hC : 0 ≤ C) (n : ℕ) : C * h ^ n / n ! ≤ C * h ^ n :=
+      div_le_self (by positivity) (mod_cast Nat.one_le_iff_ne_zero.2 n.factorial_ne_zero)
+    have h1 := norm_sub_sum_range_iteratedDerivWithin_Icc_le hy (x := t + h)
+      ⟨by linarith, hb⟩ hM₁
+    have h2 := norm_sub_sum_range_iteratedDerivWithin_Icc_le (a := 0) (x := h)
+      (hΦ.contDiffOn (s := Icc 0 (b - t))) ⟨hh, by linarith⟩ fun x hx ↦ by
         rw [iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Icc (by linarith))
           hΦ.contDiffAt hx]
         exact hM₂ x hx
+    simp only [add_sub_cancel_left] at h1
+    simp only [sub_zero] at h2
+    replace h1 := h1.trans (hfac ((norm_nonneg _).trans (hM₁ t ⟨le_rfl, htb.le⟩)) _)
+    replace h2 := h2.trans (hfac ((norm_nonneg _).trans (hM₂ 0 ⟨le_rfl, by linarith⟩)) _)
     have hsplit : oneStepDefect Φ y t h - ∑ m ∈ Finset.range (p + 1), h ^ m • c m =
         (y (t + h) - ∑ m ∈ Finset.range (p + 1), h ^ m • A m) -
-          h • (Φ t (y t) (0 + h) - ∑ m ∈ Finset.range p, h ^ m • B m) := by
+          h • (Φ t (y t) h - ∑ m ∈ Finset.range p, h ^ m • B m) := by
       have hc₀ : c 0 = A 0 - y t := rfl
       have hc₁ (m : ℕ) : c (m + 1) = A (m + 1) - B m := rfl
-      simp only [oneStepDefect_def, Finset.sum_range_succ', hc₀, hc₁, zero_add, pow_zero, one_smul,
+      simp only [oneStepDefect_def, Finset.sum_range_succ', hc₀, hc₁, pow_zero, one_smul,
         smul_sub, Finset.sum_sub_distrib, Finset.smul_sum, smul_smul, ← pow_succ']
       abel
     rw [hsplit, add_mul]
@@ -169,7 +141,7 @@ theorem exists_norm_oneStepDefect_le_of_isBigO {p : ℕ} {Φ : ℝ → E → ℝ
     hΦ.comp (contDiff_fst.fst.prodMk (contDiff_fst.snd.prodMk contDiff_snd))
   obtain ⟨M₂, hM₂⟩ := (isCompact_Icc (a := a) (b := b)).prod (isCompact_Icc (a := 0) (b := b - a))
     |>.exists_bound_of_continuousOn (f := fun q ↦ iteratedDeriv p (Φ q.1 (y q.1)) q.2)
-      ((continuous_iteratedDeriv_right hG).comp_continuousOn
+      ((hG.continuous_iteratedDeriv_snd le_rfl).comp_continuousOn
         (f := fun q : ℝ × ℝ ↦ ((q.1, y q.1), q.2)) ((continuousOn_fst.prodMk
           (hy.continuousOn.comp continuousOn_fst fun _ hq ↦ (mem_prod.1 hq).1)).prodMk
             continuousOn_snd))

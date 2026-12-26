@@ -109,6 +109,8 @@ resolvent-type functions, which are `O(1 / y)` there.
   `f(σ) = O((σ - a)⁻¹)` along it.
 * `Asymptotics.isBigO_norm_pow_norm_pow_nhds_zero_of_le`: `‖x‖ ^ m = O(‖x‖ ^ n)` at the origin
   whenever `n ≤ m`.
+* `Asymptotics.isBigO_pow_pow_nhds_zero_of_le`: `x ^ m = O(x ^ n)` at the origin of a normed
+  division ring whenever `n ≤ m`.
 * `Asymptotics.IsBigO.norm_pow_of_tendsto_zero`: if `f = O(g)` and `g → 0`, then
   `‖f‖ ^ m = O(g ^ n)` for `n ≤ m`.
 * `Asymptotics.isBigO_norm_of_isBigO_sub_norm_pow`: `w x - x = O(‖x‖ ^ k)` at the origin with
@@ -229,6 +231,13 @@ theorem isBigO_norm_pow_norm_pow_nhds_zero_of_le {E : Type*} [SeminormedAddGroup
   filter_upwards [Metric.closedBall_mem_nhds (0 : E) one_pos] with x hx
   simp only [one_mul, norm_pow, Real.norm_of_nonneg (norm_nonneg x)]
   exact pow_le_pow_of_le_one (norm_nonneg x) (by simpa [Metric.mem_closedBall] using hx) h
+
+/-- In a normed division ring `x ^ m = O(x ^ n)` at the origin whenever `n ≤ m`. For `n < m`
+Mathlib's `Asymptotics.isLittleO_pow_pow` gives little-o. -/
+theorem isBigO_pow_pow_nhds_zero_of_le {𝕜 : Type*} [NormedDivisionRing 𝕜] {m n : ℕ}
+    (h : n ≤ m) : (fun x : 𝕜 ↦ x ^ m) =O[𝓝 0] fun x ↦ x ^ n :=
+  isBigO_norm_norm.1 <| by
+    simpa only [norm_pow] using isBigO_norm_pow_norm_pow_nhds_zero_of_le (E := 𝕜) h
 
 /-- **A map within `O(‖x‖ ^ k)` of the identity is `O(‖x‖)` at the origin.** If
 `w x - x = O(‖x‖ ^ k)` near `0` for some `k ≥ 1`, then `w x = O(‖x‖)` near `0`. -/

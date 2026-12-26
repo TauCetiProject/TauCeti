@@ -84,7 +84,7 @@ private theorem oneStepDefect_rk4 {E : Type*} [NormedAddCommGroup E] [NormedSpac
   simp only [oneStepDefect_def, increment_def, hst, Fin.sum_univ_four, smul_smul, ← add_smul,
     ← sub_smul]
   congr 1
-  simp
+  simp only [rk4_b, rk4_c, Matrix.cons_val]
   ring
 
 /-- **The classical Runge–Kutta method has order four and no higher.** -/
@@ -100,9 +100,9 @@ theorem rk4_hasOrder_iff {p : ℕ} : rk4.HasOrder p ↔ p ≤ 4 := by
     have := hC 0 h le_rfl h0.le (by simpa using h1)
     rw [oneStepDefect_rk4, norm_smul, norm_neg, Real.norm_of_nonneg (by positivity)] at this
     have hv : ‖v‖ = 1 := by simp [v]
-    rw [hv, mul_one, pow_succ h 5, mul_comm (h ^ 5) h, ← mul_assoc, div_eq_mul_one_div, mul_comm]
-      at this
-    exact le_of_mul_le_mul_right this (by positivity)
+    rw [hv, mul_one] at this
+    have h5 : 0 < h ^ 5 := by positivity
+    exact le_of_mul_le_mul_right (by linarith [pow_succ h 5]) h5
   have hC0 : 0 < C := by linarith [hbd one_pos le_rfl]
   have := hbd (h := min 1 (1 / (240 * C))) (by positivity) (min_le_left _ _)
   have h2 : C * min 1 (1 / (240 * C)) ≤ C * (1 / (240 * C)) := by gcongr; exact min_le_right _ _

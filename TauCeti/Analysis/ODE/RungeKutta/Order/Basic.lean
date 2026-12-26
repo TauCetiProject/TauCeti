@@ -54,6 +54,9 @@ coincide.
   space, not only on `ℝ^d`.
 * `TauCeti.ButcherTableau.HasLocalOrder.hasAutonomousOrder`: local order implies autonomous
   order.
+* `TauCeti.ButcherTableau.eventually_hasDerivAt_autonomous`,
+  `TauCeti.ButcherTableau.isStage_autonomous_iff`: the solutions and, under `c i = ∑ j, A i j`,
+  the stages of the autonomous system `(t, y)' = (1, f(t, y))`.
 * `TauCeti.ButcherTableau.hasLocalOrder_iff_hasAutonomousOrder`: under `c i = ∑ j, A i j` the
   local and the autonomous order coincide.
 * `TauCeti.ButcherTableau.hasLocalOrder_one_iff`,
@@ -129,14 +132,12 @@ theorem hasLocalOrder_iff {p : ℕ} :
 /-- Autonomous order is antitone in `p`. -/
 theorem HasAutonomousOrder.mono {p q : ℕ} (hT : T.HasAutonomousOrder p) (hqp : q ≤ p) :
     T.HasAutonomousOrder q := fun d f u k hf hu hk hstage ↦
-  (hT d f u k hf hu hk hstage).trans <| isBigO_norm_norm.1 <| by
-    simpa only [norm_pow] using isBigO_norm_pow_norm_pow_nhds_zero_of_le (E := ℝ) (by omega)
+  (hT d f u k hf hu hk hstage).trans (isBigO_pow_pow_nhds_zero_of_le (by omega))
 
 /-- Local order is antitone in `p`. -/
 theorem HasLocalOrder.mono {p q : ℕ} (hT : T.HasLocalOrder p) (hqp : q ≤ p) :
     T.HasLocalOrder q := fun d f u k t₀ hf hu hk hstage ↦
-  (hT d f u k t₀ hf hu hk hstage).trans <| isBigO_norm_norm.1 <| by
-    simpa only [norm_pow] using isBigO_norm_pow_norm_pow_nhds_zero_of_le (E := ℝ) (by omega)
+  (hT d f u k t₀ hf hu hk hstage).trans (isBigO_pow_pow_nhds_zero_of_le (by omega))
 
 /-- **Local order implies autonomous order**: an autonomous field is a non-autonomous one that
 does not depend on time, with the same solutions and stage equations. -/
@@ -205,25 +206,40 @@ theorem HasAutonomousOrder.isBigO {p : ℕ} (hT : T.HasAutonomousOrder p) {F : T
 
 /-! ### Local and autonomous order -/
 
+/-- **The autonomous form of a non-autonomous equation.** If `u' = f(t, u)` near `t₀`, the curve
+`τ ↦ (t₀ + τ, u (t₀ + τ))` solves the autonomous system `(t, y)' = (1, f(t, y))` near `0`. -/
+theorem eventually_hasDerivAt_autonomous {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : ℝ → E → E} {u : ℝ → E} {t₀ : ℝ} (hu : ∀ᶠ t in 𝓝 t₀, HasDerivAt u (f t (u t)) t) :
+    ∀ᶠ τ in 𝓝 (0 : ℝ), HasDerivAt (fun τ ↦ (t₀ + τ, u (t₀ + τ)))
+      ((1 : ℝ), uncurry f (t₀ + τ, u (t₀ + τ))) τ := by
+  have : Tendsto (t₀ + ·) (𝓝 (0 : ℝ)) (𝓝 t₀) :=
+    (continuous_const_add t₀).tendsto' 0 t₀ (add_zero t₀)
+  filter_upwards [this.eventually hu] with τ hτ
+  exact ((hasDerivAt_id τ).const_add t₀).prodMk (hτ.comp_const_add t₀ τ)
+
+/-- **The stages of the autonomous form.** Under the row-sum condition `c i = ∑ j, A i j`, the
+vectors `(1, k i)` solve the stage equations of the autonomous system `(t, y)' = (1, f(t, y))` from
+`(t, y)` exactly when the `k i` solve those of `y' = f(t, y)`. -/
+theorem isStage_autonomous_iff {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (hc : ∀ i, T.c i = ∑ j, T.A i j) {f : ℝ → E → E} {t t' h : ℝ} {y : E} {k : Fin s → E} :
+    T.IsStage (fun _ z ↦ ((1 : ℝ), uncurry f z)) t' (t, y) h (fun i ↦ ((1 : ℝ), k i)) ↔
+      T.IsStage f t y h k := by
+  have hz (i : Fin s) : (t, y) + h • ∑ j, T.A i j • ((1 : ℝ), k j) =
+      (t + T.c i * h, y + h • ∑ j, T.A i j • k j) := by
+    ext <;> simp [Prod.fst_sum, Prod.snd_sum, hc i, mul_comm]
+  simp only [isStage_iff, hz, uncurry_apply_pair, Prod.mk.injEq, true_and]
+
 /-- **Autonomous order implies local order under the row-sum condition.** If `c i = ∑ j, A i j`
 for every stage, the non-autonomous equation `y' = f(t, y)` becomes the autonomous system
 `(t, y)' = (1, f(t, y))`, whose Runge–Kutta step reproduces the non-autonomous step. -/
 theorem HasAutonomousOrder.hasLocalOrder (hc : ∀ i, T.c i = ∑ j, T.A i j) {p : ℕ}
     (hT : T.HasAutonomousOrder p) : T.HasLocalOrder p := by
   intro d f u k t₀ hf hu hk hstage
-  have hU : ∀ᶠ τ in 𝓝 (0 : ℝ), HasDerivAt (fun τ ↦ (t₀ + τ, u (t₀ + τ)))
-      ((1 : ℝ), f (t₀ + τ) (u (t₀ + τ))) τ := by
-    have : Tendsto (t₀ + ·) (𝓝 (0 : ℝ)) (𝓝 t₀) :=
-      (continuous_const_add t₀).tendsto' 0 t₀ (add_zero t₀)
-    filter_upwards [this.eventually hu] with τ hτ
-    exact ((hasDerivAt_id τ).const_add t₀).prodMk (hτ.comp_const_add t₀ τ)
   have H := hT.isBigO (f := fun z : ℝ × EuclideanSpace ℝ (Fin d) ↦ ((1 : ℝ), uncurry f z))
     (u := fun τ ↦ (t₀ + τ, u (t₀ + τ))) (k := fun h i ↦ ((1 : ℝ), k h i))
-    (contDiff_const.prodMk hf) hU
+    (contDiff_const.prodMk hf) (eventually_hasDerivAt_autonomous hu)
     (continuousAt_pi.2 fun i ↦ continuousAt_const.prodMk (continuousAt_pi.1 hk i))
-    (hstage.mono fun h hh ↦ isStage_iff.2 fun i ↦ by
-      rw [isStage_iff.1 hh i, uncurry_def]
-      simp [Prod.fst_sum, Prod.snd_sum, hc i, mul_comm])
+    (hstage.mono fun h hh ↦ (isStage_autonomous_iff hc).2 (by simpa using hh))
   simpa [Prod.snd_sum] using
     (ContinuousLinearMap.snd ℝ ℝ (EuclideanSpace ℝ (Fin d))).isBigO_comp _ _ |>.trans H
 
