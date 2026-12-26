@@ -6,12 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Ring.FilteredColimits
-public import TauCeti.RingTheory.AdicCompletion.Frobenius
 public import TauCeti.RingTheory.Perfectoid.Away
 public import TauCeti.RingTheory.Perfectoid.Integral.Basic
-import Mathlib.RingTheory.AdicCompletion.LocalRing
 import TauCeti.Algebra.Category.Ring.FilteredColimits
-import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.Ideal.Quotient.Frobenius.Colimit
 import TauCeti.RingTheory.Perfectoid.Integral.Completion
 
@@ -30,13 +27,9 @@ complete, and the transition maps are not assumed to be injective or flat.
 
 ## Main results
 
-* `TauCeti.Perfectoid.isPerfectoidTateRing_adicCompletion_of_bijective_frobeniusModPow`: if `π` is
-  a nonzerodivisor of a ring `A₀` with `π ^ p ∣ p` and the relative Frobenius
-  `A₀ ⧸ π → A₀ ⧸ π ^ p` is bijective, then `Â₀[1/π]`, for `Â₀` the `π`-adic completion, is a
-  perfectoid Tate ring.
 * `TauCeti.Perfectoid.isIntegralPerfectoid_adicCompletion_of_isColimit_tower`: under these
   hypotheses, `Â` is integral perfectoid.
-* `TauCeti.Perfectoid.isPerfectoidTateRing_adicCompletion_of_isColimit_tower`: under these
+* `TauCeti.Perfectoid.isPerfectoidTateRing_away_adicCompletion_of_isColimit_tower`: under these
   hypotheses, `Â[1/ϖ]` with its `ϖ`-adic topology is a perfectoid Tate ring.
 
 ## References
@@ -56,33 +49,6 @@ universe u
 namespace TauCeti.Perfectoid
 
 variable {p : ℕ} [Fact p.Prime]
-
-/-- **Perfectoid Tate rings from completions.** Let `π ∈ A₀` be a nonzerodivisor with `π ^ p ∣ p`
-and bijective relative Frobenius `A₀ ⧸ (π) → A₀ ⧸ (π ^ p)`; the ring `A₀` need not be `π`-adically
-complete. Let `Â₀` be its `π`-adic completion. Then `A = Â₀[1/π]` with its `π`-adic topology is a
-complete Hausdorff Tate ring and a perfectoid Tate ring. -/
-theorem isPerfectoidTateRing_adicCompletion_of_bijective_frobeniusModPow {A₀ : Type*} [CommRing A₀]
-    {π : A₀} {A : Type*} [CommRing A]
-    [Algebra (AdicCompletion (span {π}) A₀) A]
-    [IsLocalization.Away (algebraMap A₀ (AdicCompletion (span {π}) A₀) π) A]
-    [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
-    (h : (𝓝 (0 : A)).HasBasis (fun _ : ℕ ↦ True) fun n ↦
-      (awayNhd (algebraMap A₀ (AdicCompletion (span {π}) A₀) π) A n : Set A))
-    (hdvd : π ^ p ∣ (p : A₀)) (hπ : π ∈ A₀⁰)
-    (hbij : Function.Bijective (frobeniusModPow p hdvd)) :
-    ∃ (_ : IsTateRing A) (_ : CompleteSpace A) (_ : T2Space A), IsPerfectoidTateRing p A := by
-  have hdvd' : algebraMap A₀ (AdicCompletion (span {π}) A₀) π ^ p ∣
-      (p : AdicCompletion (span {π}) A₀) := by
-    simpa using map_dvd (algebraMap A₀ (AdicCompletion (span {π}) A₀)) hdvd
-  have : IsAdicComplete (span {algebraMap A₀ (AdicCompletion (span {π}) A₀) π})
-      (AdicCompletion (span {π}) A₀) := by
-    simpa [map_span] using
-      AdicCompletion.isAdicComplete_self (span {π}) (Submodule.fg_span_singleton π)
-  have hπ' := isRegular_iff_mem_nonZeroDivisors.mp
-    (isRegular_iff_mem_nonZeroDivisors.mpr hπ).adicCompletion
-  exact ⟨isTateRing_of_hasBasis h, completeSpace_of_hasBasis h hπ', t2Space_of_hasBasis h hπ',
-    isPerfectoidTateRing_of_bijective_frobeniusModPow h hπ'
-      ((frobeniusModPow_adicCompletion_bijective_iff hdvd hdvd').mpr hbij)⟩
 
 variable {F : ℕ ⥤ CommRingCat.{u}} {c : Cocone F} {π : ∀ m, F.obj m} {ϖ : c.pt} {m₀ : ℕ}
   {w : ∀ m, m₀ ≤ m → (F.obj (m + 1) ⧸ span {π (m + 1)} →+* F.obj m ⧸ span {π m ^ p})}
@@ -121,7 +87,7 @@ theorem isIntegralPerfectoid_adicCompletion_of_isColimit_tower (hc : IsColimit c
 `F (m + 1)` and `w (m + 1) ∘ t (m + 1) = t m ∘ w m`. Let `Â` be the `ϖ`-adic completion of the
 colimit, for `ϖ` the common image of the `π m`. Then `R = Â[1/ϖ]` with its `ϖ`-adic topology is a
 complete Hausdorff Tate ring and a perfectoid Tate ring. -/
-theorem isPerfectoidTateRing_adicCompletion_of_isColimit_tower (hc : IsColimit c)
+theorem isPerfectoidTateRing_away_adicCompletion_of_isColimit_tower (hc : IsColimit c)
     (hπ : ∀ ⦃i j⦄ (a : i ⟶ j), F.map a (π i) = π j) (hϖ : ∀ j, c.ι.app j (π j) = ϖ)
     (hreg : ∀ m, π m ∈ (F.obj m)⁰) (hw : ∀ m (hm : m₀ ≤ m), Function.Bijective (w m hm))
     (hfrob : ∀ m (hm : m₀ ≤ m),
@@ -140,7 +106,7 @@ theorem isPerfectoidTateRing_adicCompletion_of_isColimit_tower (hc : IsColimit c
   have := preservesFilteredColimitsOfSize_shrink.{0, u, 0, u} (forget CommRingCat.{u})
   have hdvd : ϖ ^ p ∣ (p : c.pt) := by
     simpa only [map_pow, map_natCast, hϖ] using map_dvd (c.ι.app 0).hom (h 0)
-  exact isPerfectoidTateRing_adicCompletion_of_bijective_frobeniusModPow hR hdvd
+  exact isPerfectoidTateRing_away_adicCompletion_of_bijective_frobeniusModPow hR hdvd
     (CommRingCat.mem_nonZeroDivisors_of_isColimit hc hπ hϖ hreg)
     (frobeniusModPow_bijective_of_isColimit_tower hc hπ hϖ hw hfrob hcomm hdvd)
 
