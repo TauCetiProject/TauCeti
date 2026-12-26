@@ -87,17 +87,21 @@ theorem coe_complexNormCharacter_apply (a : Kˣ) :
   rw [complexNormCharacter, ContinuousRep.coe_unitsMapCharacter_apply,
     ContinuousMonoidHom.coe_mk, algebraMap_int_eq, eq_intCast]
 
+/-- As a homomorphism, the norm character read in `ℂˣ` is the inclusion `ℤˣ → ℂˣ` composed with
+the norm character. -/
+theorem coe_complexNormCharacter :
+    (complexNormCharacter K L : Kˣ →* ℂˣ) =
+      (Units.map (Int.castRingHom ℂ).toMonoidHom).comp (normCharacter K L) := by
+  ext a
+  simp
+
 /-- **The norm character read in `ℂˣ` has the kernel of the norm character**, since the inclusion
 `ℤˣ → ℂˣ` is injective. -/
 @[simp]
 theorem ker_complexNormCharacter :
     (complexNormCharacter K L : Kˣ →* ℂˣ).ker = (normCharacter K L).ker := by
-  have h : (complexNormCharacter K L : Kˣ →* ℂˣ) =
-      (Units.map (Int.castRingHom ℂ).toMonoidHom).comp (normCharacter K L) :=
-    MonoidHom.ext fun a ↦ Units.ext <| by
-      rw [MonoidHom.coe_ofClass, coe_complexNormCharacter_apply, MonoidHom.comp_apply,
-        Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, eq_intCast]
-  rw [h, MonoidHom.ker_comp_of_injective _ _ (Units.map_injective Int.cast_injective)]
+  rw [coe_complexNormCharacter,
+    MonoidHom.ker_comp_of_injective _ _ (Units.map_injective Int.cast_injective)]
 
 end Separable
 
