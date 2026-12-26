@@ -12,8 +12,11 @@ public import TauCeti.RingTheory.DeltaRing.Basic
 public import TauCeti.RingTheory.DeltaRing.Distinguished
 public import TauCeti.RingTheory.DeltaRing.QDividedPower
 public import TauCeti.RingTheory.PowerSeries.Frobenius.Basis
+import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.Algebra.Module.Rat
 import TauCeti.RingTheory.PowerSeries.Dvd
 import TauCeti.RingTheory.PowerSeries.Ideal
+import TauCeti.RingTheory.PowerSeries.QInteger
 
 /-!
 # Frobenius lifts on power series rings
@@ -58,6 +61,9 @@ Substituting `(1 + X) ^ p - 1` instead gives a second `δ`-structure on `A⟦X�
 `δ q = 0`, on `A⟦q - 1⟧`; the constants and `q ↦ 1` are again `δ`-maps, and a power series is again
 distinguished exactly when its constant coefficient is.
 
+If `A` is a `ℚ`-algebra, `[p]_q` is a unit of `A⟦X⟧`, so for every `δ`-structure on `A⟦X⟧` the
+`q`-divided power `γ_q f = φ f / [p]_q - δ f` (`TauCeti.QCrys.gamma`) is defined for all `f`.
+
 ## Main definitions
 
 * `TauCeti.DeltaRing.powerSeries`: the `δ`-structure on `A⟦X⟧` with `φ(X) = X ^ p`.
@@ -92,6 +98,10 @@ distinguished exactly when its constant coefficient is.
 * `TauCeti.DeltaRing.isDistinguished_powerSeries_iff`,
   `TauCeti.DeltaRing.isDistinguished_powerSeriesOneAddX_iff`,
   `TauCeti.DeltaRing.isDistinguished_of_constantCoeff_eq_mul`: distinguished power series.
+* `TauCeti.QCrys.qInteger_mul_gamma_add_delta`, `TauCeti.QCrys.constantCoeff_gamma_one_add_X`,
+  `TauCeti.QCrys.coeff_one_gamma_algebraMap`: over a `ℚ`-algebra `A`, the relation
+  `[p]_q (γ_q f + δ f) = φ f`, the constant coefficient `a ^ p / p` of `γ_q f`, where `a` is that
+  of `f`, and the coefficient of `X` in `γ_q x` for constants `x`.
 
 ## References
 
@@ -354,3 +364,53 @@ theorem isDistinguished_powerSeriesOneAddX_iff (f : A⟦X⟧) :
   exact (isDistinguished_map_iff (isDeltaMap_constantCoeff_powerSeriesOneAddX hA)).symm
 
 end TauCeti.DeltaRing
+
+/-! ### The operation `γ_q` at `q = 1 + X` -/
+
+namespace TauCeti.QCrys
+
+open DeltaRing _root_.PowerSeries
+
+variable {p : ℕ} [hp : Fact p.Prime] {A : Type*} [CommRing A] [Algebra ℚ A] [DeltaRing p A⟦X⟧]
+
+/-- The defining relation `[p]_q (γ_q f + δ f) = φ f` at `q = 1 + X`. It holds for every `f`, as
+`[p]_q` is a unit of `A⟦X⟧`. -/
+theorem qInteger_mul_gamma_add_delta (f : A⟦X⟧) :
+    qInteger (1 + X) p * (gamma p (1 + X) f + delta p f) = frobenius p A⟦X⟧ f :=
+  pAnalog_mul_gamma <| mem_frobeniusPreimageIdeal.2 <| IsUnit.dvd <|
+    isUnit_qInteger_one_add_X_iff.2 (isUnit_natCast_of_ne_zero ℚ hp.out.ne_zero)
+
+/-- Modulo `X`, that is at `q = 1`, the operation `γ_q` is `a ↦ a ^ p / p`. -/
+@[simp]
+theorem constantCoeff_gamma_one_add_X (f : A⟦X⟧) :
+    constantCoeff (gamma p (1 + X) f) = (p : ℚ)⁻¹ • constantCoeff f ^ p := by
+  have h := congrArg constantCoeff (qInteger_mul_gamma_add_delta (p := p) f)
+  simp only [map_mul, constantCoeff_qInteger_one_add_X, frobenius_apply, map_add, map_pow,
+    map_natCast, mul_add] at h
+  rw [← add_right_cancel h, inv_natCast_smul_natCast_mul hp.out.ne_zero]
+
+/-- If `D → A⟦X⟧` is a `δ`-map, then for `x ∈ D` the coefficient of `X` in `γ_q x`, where
+`q = 1 + X`, is `-((p - 1) / 2) φ x / p`. -/
+theorem coeff_one_gamma_algebraMap {D : Type*} [CommRing D] [DeltaRing p D] [Algebra D A]
+    (hE : IsDeltaMap p (algebraMap D A⟦X⟧)) (x : D) :
+    coeff 1 (gamma p (1 + X) (algebraMap D A⟦X⟧ x)) =
+      -((p - 1) / 2 : ℚ) • (p : ℚ)⁻¹ • algebraMap D A (frobenius p D x) := by
+  have hp0 : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hp.out.ne_zero
+  set g := gamma p (1 + X) (algebraMap D A⟦X⟧ x) + delta p (algebraMap D A⟦X⟧ x) with hg
+  have h : qInteger (1 + X) p * g = C (algebraMap D A (frobenius p D x)) := by
+    rw [hg, qInteger_mul_gamma_add_delta, ← hE.map_frobenius, PowerSeries.algebraMap_apply]
+  have hsmul (m : ℕ) (z : A) : (m : A) * z = (m : ℚ) • z := by simp [Algebra.smul_def]
+  have h0 : (p : ℚ) • coeff 0 g = algebraMap D A (frobenius p D x) := by
+    simpa [coeff_mul, qInteger_one_add_X_eq_cyclotomicSeries, hsmul] using congrArg (coeff 0) h
+  have h1 : (p : ℚ) • coeff 1 g + (p.choose 2 : ℚ) • coeff 0 g = 0 := by
+    simpa [coeff_mul, qInteger_one_add_X_eq_cyclotomicSeries, hsmul,
+      Finset.Nat.antidiagonal_succ] using congrArg (coeff 1) h
+  have hδ : coeff 1 (delta p (algebraMap D A⟦X⟧ x)) = 0 := by
+    rw [← hE.map_delta, PowerSeries.algebraMap_apply, coeff_C, ite_eq_right one_ne_zero]
+  have h2 : coeff 1 (gamma p (1 + X) (algebraMap D A⟦X⟧ x)) = coeff 1 g := by simp [hg, hδ]
+  rw [Nat.cast_choose_two] at h1
+  rw [h2, ← h0, inv_smul_smul₀ hp0]
+  refine smul_right_injective A hp0 ?_
+  linear_combination (norm := module) h1
+
+end TauCeti.QCrys
