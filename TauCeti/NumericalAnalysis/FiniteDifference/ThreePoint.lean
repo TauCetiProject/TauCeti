@@ -24,7 +24,9 @@ the uniform boundedness of the `ℓ²` operator norms of the powers of the step 
   with weight `w` and mesh ratio `μ ≥ 0`, where `Δ` is the second difference with coefficients
   `1, -2, 1`, is stable exactly when `2 (1 - 2w) μ ≤ 1`. For `w = 0` (the explicit scheme) this is
   `μ ≤ 1/2`, and Crank–Nicolson (`w = 1/2`) and implicit Euler (`w = 1`) are stable for every
-  `μ ≥ 0`.
+  `μ ≥ 0`. If `2 (1 - 2w) μ ≤ 1`, the implicit matrix is invertible on every grid. Otherwise it
+  may be singular on some grids, where the step matrix is `0` by Mathlib's convention for the
+  inverse; the scheme is then unstable on other grids.
 * For the transport equation `u_t + a u_x = 0` with Courant number `ν`, the upwind scheme is
   stable exactly when `0 ≤ ν ≤ 1`, the Lax–Wendroff scheme exactly when `|ν| ≤ 1`, and the centred
   explicit scheme only when `ν = 0`.
@@ -40,6 +42,8 @@ the uniform boundedness of the `ℓ²` operator norms of the powers of the step 
 
 * `TauCeti.stencilMatrix_threePointStencil_mulVec_apply`, `TauCeti.stencilSymbol_threePointStencil`:
   the action and the symbol of a three-point stencil.
+* `TauCeti.isUnit_stencilMatrix_heatStepStencil`: the implicit matrix of the weighted heat scheme
+  is invertible on every periodic grid when `2 (1 - 2w) μ ≤ 1`.
 * `TauCeti.weightedHeat_exists_forall_norm_pow_le_iff`: the weighted heat scheme is stable on
   periodic grids exactly when `2 (1 - 2w) μ ≤ 1`.
 * `TauCeti.upwind_exists_forall_norm_pow_le_iff`: the upwind scheme is stable exactly when
@@ -136,9 +140,27 @@ theorem stencilSymbol_heatStepStencil (r θ : ℝ) :
   push_cast
   ring
 
+/-- If `μ ≥ 0` and `2 (1 - 2w) μ ≤ 1`, the matrix of the implicit part `δ₀ - wμΔ` of the weighted
+heat scheme is invertible on every periodic grid. -/
+theorem isUnit_stencilMatrix_heatStepStencil {N : ℕ} [NeZero N] {w μ : ℝ} (hμ : 0 ≤ μ)
+    (h : 2 * (1 - 2 * w) * μ ≤ 1) : IsUnit (stencilMatrix (heatStepStencil (-w * μ)) N) := by
+  refine isUnit_stencilMatrix_of_forall_ne_zero fun θ => ?_
+  rw [stencilSymbol_heatStepStencil, heatStepSymbol_def, Complex.ofReal_ne_zero]
+  rcases hμ.eq_or_lt with rfl | hpos
+  · simp
+  · -- The symbol is at least `(1 + cos θ) / 2 + μ (1 - cos θ)`, with equality at the threshold.
+    have hc := sub_nonneg.2 (cos_le_one θ)
+    have hle := mul_le_mul_of_nonneg_right h hc
+    refine ne_of_gt ?_
+    rcases (neg_one_le_cos θ).eq_or_lt with hθ | hθ
+    · rw [← hθ] at hle ⊢
+      linarith
+    · linarith [mul_nonneg hμ hc]
+
 /-- **Stability of the weighted heat scheme.** For a real weight `w` and a mesh ratio `μ ≥ 0`, the
 scheme `(δ₀ - wμΔ) uⁿ⁺¹ = (δ₀ + (1 - w)μΔ) uⁿ` is stable on periodic grids exactly when
-`2 (1 - 2w) μ ≤ 1`. -/
+`2 (1 - 2w) μ ≤ 1`. Under this condition the implicit matrix is invertible on every grid
+(`TauCeti.isUnit_stencilMatrix_heatStepStencil`), so the bound concerns the scheme itself. -/
 theorem weightedHeat_exists_forall_norm_pow_le_iff (w : ℝ) {μ : ℝ} (hμ : 0 ≤ μ) :
     (∃ K : ℝ, ∀ (N : ℕ) [NeZero N] (n : ℕ),
       ‖toEuclideanCLM (n := ZMod N) (𝕜 := ℂ) (((stencilMatrix (heatStepStencil (-w * μ)) N)⁻¹ *
