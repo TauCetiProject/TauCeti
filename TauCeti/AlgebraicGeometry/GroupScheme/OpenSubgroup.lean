@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.CategoryTheory.Monoidal.Grp.Subobject
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
+import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 
 /-!
 # Open subgroup schemes
@@ -204,13 +205,14 @@ theorem isOpenSubgroup_of_eq_connectedComponent [PreconnectedSpace S] {U : G.X.l
     (hU : (U : Set G.X.left) = connectedComponent (η[G.X].left s))
     (hUU : PreconnectedSpace ↥(pullback (U.ι ≫ G.X.hom) (U.ι ≫ G.X.hom))) :
     G.IsOpenSubgroup U := by
-  have h1 : Set.range η[G.X].left ⊆ U := by
-    have : PreconnectedSpace (𝟙_ (Over S)).left := ‹PreconnectedSpace S›
-    exact hU ▸ range_subset_connectedComponent_of_comp_eq_one η[G.X] (𝟙 _) (Category.id_comp _)
+  have h1 : Set.range η[G.X].left ⊆ U :=
+    hU ▸ range_subset_connectedComponent_of_comp_eq_one η[G.X] (𝟙 _) (Category.id_comp _)
   have h1ι := G.openOverLift_openOverι η[G.X] h1
   have : PreconnectedSpace (G.openOver U).left := isPreconnected_iff_preconnectedSpace.mp
     (hU ▸ isPreconnected_connectedComponent)
-  have : PreconnectedSpace (G.openOver U ⊗ G.openOver U).left := hUU
+  have : PreconnectedSpace (G.openOver U ⊗ G.openOver U).left := by
+    rw [Over.tensorObj_left]
+    exact hUU
   refine ⟨h1, fun {T a b} ha hb ↦ ?_, fun {T a} ha ↦ ?_⟩
   · let m : G.openOver U ⊗ G.openOver U ⟶ G.X :=
       (fst _ _ ≫ G.openOverι U) * (snd _ _ ≫ G.openOverι U)

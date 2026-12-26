@@ -11,10 +11,10 @@ import TauCeti.AlgebraicGeometry.GroupScheme.Cokernel
 import TauCeti.AlgebraicGeometry.GroupScheme.Rank
 import TauCeti.AlgebraicGeometry.GroupScheme.TranslationQuotient
 import TauCeti.AlgebraicGeometry.GroupScheme.Unramified
-import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.FiniteFlatDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.SurjectiveDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
+import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Connected
 import TauCeti.CategoryTheory.Monoidal.Grp.KernelPair
@@ -65,21 +65,6 @@ namespace TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme
 
 variable {S : Scheme.{u}} {A G Q H : FiniteFlatCommGroupScheme S}
 
-/-- A homomorphism of finite flat group schemes is finite. -/
-instance isFinite_hom_hom_hom_left (f : G ⟶ H) : IsFinite f.hom.hom.hom.left :=
-  have : IsFinite (f.hom.hom.hom.left ≫ H.structureMap) := by
-    rw [show f.hom.hom.hom.left ≫ H.structureMap = G.structureMap from Over.w f.hom.hom.hom]
-    infer_instance
-  .of_comp _ H.structureMap
-
-/-- A homomorphism of finite flat group schemes is locally of finite presentation. -/
-instance locallyOfFinitePresentation_hom_hom_hom_left (f : G ⟶ H) :
-    LocallyOfFinitePresentation f.hom.hom.hom.left :=
-  have : LocallyOfFinitePresentation (f.hom.hom.hom.left ≫ H.structureMap) := by
-    rw [show f.hom.hom.hom.left ≫ H.structureMap = G.structureMap from Over.w f.hom.hom.hom]
-    infer_instance
-  locallyOfFinitePresentation_of_comp _ H.structureMap
-
 /-- A sequence `A ⟶ G ⟶ Q` of finite flat commutative group schemes is **short exact** if `G ⟶ Q` is
 flat and surjective and `A` is the fibre of `G ⟶ Q` over the unit section, that is, its
 scheme-theoretic kernel. -/
@@ -128,8 +113,9 @@ theorem isIso_kernel_lift : IsIso (kernel.lift p.hom i.hom h.hom_comp_hom_eq_zer
     exact congrArg (fun f ↦ f.hom.hom) (kernel.lift_ι p.hom i.hom h.hom_comp_hom_eq_zero)
   -- The forgetful functor `Grp ⥤ Mon ⥤ Over` reflects isomorphisms.
   have : IsIso ((Grp.forget₂Mon _ ⋙ Mon.forget _).map
-      (kernel.lift p.hom i.hom h.hom_comp_hom_eq_zero)) :=
-    show IsIso (kernel.lift p.hom i.hom h.hom_comp_hom_eq_zero).hom.hom from he ▸ e.isIso_hom
+      (kernel.lift p.hom i.hom h.hom_comp_hom_eq_zero)) := by
+    rw [Functor.comp_map, Mon.forget_map, Grp.forget₂Mon_map_hom, he]
+    exact e.isIso_hom
   exact isIso_of_reflects_iso _ (Grp.forget₂Mon _ ⋙ Mon.forget _)
 
 /-- **The universal property of the kernel.** A homomorphism to `G` factors uniquely through `A` if
@@ -155,10 +141,9 @@ if and only if it kills `A`. -/
 theorem existsUnique_comp_eq_right_iff (f : G ⟶ H) :
     (∃! g : Q ⟶ H, p ≫ g = f) ↔ i.hom ≫ f.hom = 0 := by
   have := h.isIso_kernel_lift
-  have : Flat ((toGrp S).map p).hom.hom.left := h.flat
-  have : Surjective ((toGrp S).map p).hom.hom.left := h.surjective
-  have : QuasiCompact ((toGrp S).map p).hom.hom.left :=
-    inferInstanceAs (QuasiCompact p.hom.hom.hom.left)
+  have : Flat ((toGrp S).map p).hom.hom.left := by rw [toGrp_map]; exact h.flat
+  have : Surjective ((toGrp S).map p).hom.hom.left := by rw [toGrp_map]; exact h.surjective
+  have : QuasiCompact ((toGrp S).map p).hom.hom.left := by rw [toGrp_map]; infer_instance
   rw [GroupScheme.existsUnique_comp_eq_iff_kernel_ι_comp_eq_zero_of_fullyFaithful
     (fullyFaithfulToGrp S), toGrp_map, toGrp_map,
     ← cancel_epi (kernel.lift p.hom i.hom h.hom_comp_hom_eq_zero), kernel.lift_ι_assoc, comp_zero]
@@ -232,7 +217,6 @@ theorem hom_eq_zero_of_etale [PreconnectedSpace H.carrier] [Etale Q.structureMap
     exact (isInitialOfIsEmpty (X := H.carrier)).hom_ext _ _
   | inr _ =>
     -- Both homomorphisms agree on the unit section of `H`.
-    have hS : Nonempty (𝟙_ (Over S)).left := ‹Nonempty S›
     exact ext_of_preconnectedSpace_of_formallyUnramified (X := H.carrier) Q.structureMap
       ((Over.w f.hom.hom.hom).trans (Over.w (toUnit H.toOver ≫ η[Q.toOver])).symm)
       η[H.toOver].left (by

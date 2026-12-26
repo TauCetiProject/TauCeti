@@ -41,7 +41,7 @@ theorem formallyUnramified_hom_iff_isOpenImmersion_one {S : Scheme.{u}} (G : Ove
     [LocallyOfFiniteType G.hom] : FormallyUnramified G.hom ↔ IsOpenImmersion η[G].left := by
   refine ⟨fun _ ↦ ?_, fun h ↦ ?_⟩
   · have : TauCeti.AlgebraicGeometry.Unramified G.hom := ⟨⟩
-    exact η[G].left.isOpenImmersion_of_comp_eq_id (Over.w η[G])
+    exact η[G].left.isOpenImmersion_of_comp_eq_id ((Over.w η[G]).trans Over.tensorUnit_hom)
   · -- The diagonal is the inverse image of the unit section under `(x, y) ↦ y⁻¹x`.
     have : IsOpenImmersion (pullback.diagonal G.hom) :=
       MorphismProperty.of_isPullback (isPullback_diagonal_one G).flip h

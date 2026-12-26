@@ -9,9 +9,10 @@ public import Mathlib.RingTheory.Henselian
 public import TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat.ShortExact
 import TauCeti.AlgebraicGeometry.GroupScheme.OpenSubgroup
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.Finite.ConnectedComponents
+import TauCeti.AlgebraicGeometry.Morphisms.Finite.Flat.ConnectedComponents
 import TauCeti.AlgebraicGeometry.Morphisms.Integral.Henselian
-import TauCeti.RingTheory.Idempotents.Connected.Spectrum
+import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
+import TauCeti.AlgebraicGeometry.Scheme.Connected.Basic
 
 /-!
 # The connected–étale sequence
@@ -62,17 +63,11 @@ noncomputable section
 
 variable {R : CommRingCat.{u}} [HenselianLocalRing R]
 
-private instance connectedSpace_spec : ConnectedSpace (Spec R) :=
-  inferInstanceAs (ConnectedSpace (PrimeSpectrum R))
-
 /-! ### The identity component -/
 
 section IdentityComponent
 
 variable (G : FiniteFlatCommGroupScheme (Spec R))
-
-private instance connectedSpace_tensorUnit : ConnectedSpace (𝟙_ (Over (Spec R))).left :=
-  connectedSpace_spec
 
 /-- The image of the closed point under the unit section. -/
 private def unitPoint : G.carrier := η[G.toOver].left (closedPoint R)
@@ -99,7 +94,7 @@ private theorem isOpenSubgroup_identityOpen :
   let e : Spec R ⟶ G.identityOpen.toScheme := IsOpenImmersion.lift _ _ h1
   have he : e ≫ G.identityOpen.ι ≫ G.structureMap = 𝟙 _ := by
     rw [IsOpenImmersion.lift_fac_assoc]
-    exact Over.w η[G.toOver]
+    exact (Over.w η[G.toOver]).trans Over.tensorUnit_hom
   have hes : (G.identityOpen.ι ≫ G.structureMap) (e (closedPoint R)) = closedPoint R :=
     congrArg (fun k : Spec R ⟶ Spec R ↦ k (closedPoint R)) he
   have hconn : ConnectedSpace ↥(pullback (G.identityOpen.ι ≫ G.structureMap)
@@ -125,16 +120,21 @@ private theorem identityGrpι_left_comp :
     G.identityGrpι.hom.hom.left ≫ G.structureMap = G.identityGrp.X.hom :=
   Over.w G.identityGrpι.hom.hom
 
+private instance : IsCommMonObj G.identityGrp.X :=
+  haveI : IsCommMonObj (Grp.mk G.toOver).X := G.comm
+  Grp.isCommMonObj_openSubgroup ..
+
+private instance : IsFinite G.identityGrp.X.hom := G.identityGrpι_left_comp ▸ inferInstance
+
+private instance : Flat G.identityGrp.X.hom := G.identityGrpι_left_comp ▸ inferInstance
+
+private instance : LocallyOfFinitePresentation G.identityGrp.X.hom :=
+  G.identityGrpι_left_comp ▸ inferInstance
+
 /-- **The identity component** `G⁰` of a finite locally free commutative group scheme `G` over a
 henselian local ring: the connected component of the closed point of the unit section, an open and
 closed subgroup scheme. -/
 def identityComponent : FiniteFlatCommGroupScheme (Spec R) :=
-  haveI : IsCommMonObj (Grp.mk G.toOver).X := G.comm
-  haveI : IsCommMonObj G.identityGrp.X := Grp.isCommMonObj_openSubgroup ..
-  haveI : IsFinite G.identityGrp.X.hom := G.identityGrpι_left_comp ▸ inferInstance
-  haveI : Flat G.identityGrp.X.hom := G.identityGrpι_left_comp ▸ inferInstance
-  haveI : LocallyOfFinitePresentation G.identityGrp.X.hom :=
-    G.identityGrpι_left_comp ▸ inferInstance
   ofGrp G.identityGrp
 
 /-- The inclusion of the identity component. -/
@@ -159,11 +159,12 @@ theorem range_identityComponentι : Set.range G.identityComponentι.hom.hom.hom.
 
 /-- The identity component is connected. -/
 instance connectedSpace_identityComponent : ConnectedSpace G.identityComponent.carrier := by
-  have h := isConnected_connectedComponent (x := η[G.toOver].left (closedPoint R))
-  rw [← range_identityComponentι, ← Set.image_univ] at h
-  have := G.identityComponentι.hom.hom.hom.left.isOpenEmbedding.isInducing.isPreconnected_image.mp
-    h.isPreconnected
-  exact { isPreconnected_univ := this, toNonempty := h.nonempty.of_image.to_type }
+  have h : G.identityComponent.toOver = Over.mk (G.identityOpen.ι ≫ G.structureMap) :=
+    (ofGrp_toOver G.identityGrp).trans (Grp.openSubgroup_X ..)
+  have : ConnectedSpace G.identityComponent.toOver.left := by
+    rw [h]
+    exact inferInstanceAs (ConnectedSpace G.identityOpen.toScheme)
+  exact this
 
 /-- The inclusion of the identity component is a monomorphism of schemes over the base. -/
 instance mono_identityComponentι_hom_hom_hom : Mono G.identityComponentι.hom.hom.hom :=
@@ -342,24 +343,25 @@ end IsShortExact
 
 section BaseChange
 
-variable {R' : CommRingCat.{u}} [HenselianLocalRing R'] (φ : R ⟶ R') [IsLocalHom φ.hom]
+variable {R' : CommRingCat.{u}} (φ : R ⟶ R') [IsLocalHom φ.hom]
   (G : FiniteFlatCommGroupScheme (Spec R))
 
-/-- The identity component stays connected after base change along a local homomorphism of henselian
-local rings. -/
-theorem connectedSpace_baseChange_identityComponent :
+/-- The identity component stays connected after base change along a local homomorphism from `R` to
+any local ring. -/
+instance connectedSpace_baseChange_identityComponent [IsLocalRing R'] :
     ConnectedSpace (G.identityComponent.baseChange (Spec.map φ)).carrier := by
   have : ConnectedSpace G.identityComponent.toOver.left := G.connectedSpace_identityComponent
   have : IsIntegralHom G.identityComponent.toOver.hom :=
     inferInstanceAs (IsIntegralHom G.identityComponent.structureMap)
   exact connectedSpace_of_isPullback_of_henselianLocalRing (t₀ := closedPoint R')
-    (Over.w η[G.identityComponent.toOver]) (comap_closedPoint φ.hom) specializes_closedPoint
-    (G.identityComponent.isPullback_baseChangeπ (Spec.map φ))
+    ((Over.w η[G.identityComponent.toOver]).trans Over.tensorUnit_hom) (comap_closedPoint φ.hom)
+    specializes_closedPoint (G.identityComponent.isPullback_baseChangeπ (Spec.map φ))
+
+variable [HenselianLocalRing R']
 
 /-- **The identity component commutes with local base change.** -/
 def identityComponentBaseChangeIso :
     G.identityComponent.baseChange (Spec.map φ) ≅ (G.baseChange (Spec.map φ)).identityComponent :=
-  have := G.connectedSpace_baseChange_identityComponent φ
   IsShortExact.identityComponentIso (A := G.identityComponent.baseChange (Spec.map φ))
     (Q := G.etaleQuotient.baseChange (Spec.map φ))
     (G.isShortExact_connectedEtale.baseChange (Spec.map φ))
@@ -369,16 +371,22 @@ def identityComponentBaseChangeIso :
 theorem identityComponentBaseChangeIso_hom_identityComponentι :
     (G.identityComponentBaseChangeIso φ).hom ≫ (G.baseChange (Spec.map φ)).identityComponentι =
       (baseChangeFunctor (Spec.map φ)).map G.identityComponentι :=
-  have := G.connectedSpace_baseChange_identityComponent φ
   IsShortExact.identityComponentIso_hom_identityComponentι
     (A := G.identityComponent.baseChange (Spec.map φ))
     (Q := G.etaleQuotient.baseChange (Spec.map φ))
     (G.isShortExact_connectedEtale.baseChange (Spec.map φ))
 
+/-- The inverse comparison of identity components is compatible with the inclusions. -/
+@[reassoc (attr := simp)]
+theorem identityComponentBaseChangeIso_inv_comp :
+    (G.identityComponentBaseChangeIso φ).inv ≫
+        (baseChangeFunctor (Spec.map φ)).map G.identityComponentι =
+      (G.baseChange (Spec.map φ)).identityComponentι := by
+  rw [Iso.inv_comp_eq, identityComponentBaseChangeIso_hom_identityComponentι]
+
 /-- **The étale quotient commutes with local base change.** -/
 def etaleQuotientBaseChangeIso :
     G.etaleQuotient.baseChange (Spec.map φ) ≅ (G.baseChange (Spec.map φ)).etaleQuotient :=
-  have := G.connectedSpace_baseChange_identityComponent φ
   IsShortExact.etaleQuotientIso (A := G.identityComponent.baseChange (Spec.map φ))
     (Q := G.etaleQuotient.baseChange (Spec.map φ))
     (G.isShortExact_connectedEtale.baseChange (Spec.map φ))
@@ -388,10 +396,16 @@ def etaleQuotientBaseChangeIso :
 theorem baseChangeFunctor_map_etaleQuotientπ_etaleQuotientBaseChangeIso_hom :
     (baseChangeFunctor (Spec.map φ)).map G.etaleQuotientπ ≫ (G.etaleQuotientBaseChangeIso φ).hom =
       (G.baseChange (Spec.map φ)).etaleQuotientπ :=
-  have := G.connectedSpace_baseChange_identityComponent φ
   IsShortExact.comp_etaleQuotientIso_hom (A := G.identityComponent.baseChange (Spec.map φ))
     (Q := G.etaleQuotient.baseChange (Spec.map φ))
     (G.isShortExact_connectedEtale.baseChange (Spec.map φ))
+
+/-- The inverse comparison of étale quotients is compatible with the projections. -/
+@[reassoc (attr := simp)]
+theorem etaleQuotientπ_etaleQuotientBaseChangeIso_inv :
+    (G.baseChange (Spec.map φ)).etaleQuotientπ ≫ (G.etaleQuotientBaseChangeIso φ).inv =
+      (baseChangeFunctor (Spec.map φ)).map G.etaleQuotientπ := by
+  rw [Iso.comp_inv_eq, baseChangeFunctor_map_etaleQuotientπ_etaleQuotientBaseChangeIso_hom]
 
 end BaseChange
 

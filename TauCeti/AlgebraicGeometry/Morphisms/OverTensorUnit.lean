@@ -18,7 +18,8 @@ itself, with structure morphism the identity `𝟙 S` (`CategoryTheory.Over.tens
 file records, as instances, that this structure morphism is proper, smooth and geometrically
 integral, so the monoidal unit is a group scheme over `S` satisfying the hypotheses of abelian
 varieties and abelian schemes. It also records that the underlying scheme of the monoidal unit
-inherits reducedness and having at most one point from `S`, as is the case for `S = Spec K`.
+inherits reducedness, being nonempty, being preconnected, and having at most one point from `S`, as
+is the case for `S = Spec K`.
 -/
 
 public section
@@ -66,5 +67,14 @@ instance isReduced_tensorUnit_left {S : Scheme.{u}} [IsReduced S] :
 instance subsingleton_tensorUnit_left {S : Scheme.{u}} [Subsingleton S] :
     Subsingleton (𝟙_ (Over S)).left :=
   inferInstanceAs (Subsingleton S)
+
+/-- The tensor unit of schemes over a nonempty base is nonempty. -/
+instance nonempty_tensorUnit_left {S : Scheme.{u}} [Nonempty S] : Nonempty (𝟙_ (Over S)).left := by
+  rwa [tensorUnit_left]
+
+/-- The tensor unit of schemes over a preconnected base is preconnected. -/
+instance preconnectedSpace_tensorUnit_left {S : Scheme.{u}} [PreconnectedSpace S] :
+    PreconnectedSpace (𝟙_ (Over S)).left := by
+  rwa [tensorUnit_left]
 
 end CategoryTheory.Over
