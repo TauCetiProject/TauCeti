@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorField.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import TauCeti.Topology.IsLocalHomeomorph.Basic
 import TauCeti.Topology.Order.Interval.Basic
 
@@ -362,6 +363,21 @@ theorem contMDiffOn_riemannianExp_tangentBundle [T2Space M] :
       {z | z.snd ∈ expDomain I M z.proj} := by
   simp only [riemannianExp_eq_exp_leviCivitaConnection, expDomain_eq_expDomain_leviCivitaConnection]
   exact (leviCivitaConnection I M).contMDiffOn_exp_tangentBundle (n := ⊤) le_top
+
+/-- The exponential map read in a tangent trivialization is jointly smooth in the base point
+and the fibre coordinates at vectors in its domain. -/
+theorem contMDiffAt_exp_in_trivialization [T2Space M]
+    (τ : Trivialization E (TotalSpace.proj : TangentBundle I M → M)) [MemTrivializationAtlas τ]
+    {q : M} {v : E} (hq : q ∈ τ.baseSet) (hv : τ.symmL ℝ q v ∈ expDomain I M q) :
+    ContMDiffAt (I.prod 𝓘(ℝ, E)) I ∞
+      (fun p : M × E ↦ riemannianExp I M p.1 (τ.symmL ℝ p.1 p.2)) (q, v) := by
+  let L (p : M × E) : TangentBundle I M := ⟨p.1, τ.symmL ℝ p.1 p.2⟩
+  have hL : ContMDiffAt (I.prod 𝓘(ℝ, E)) I.tangent ∞ L (q, v) := by
+    exact (τ.contMDiffOn_symmL_comp contMDiff_fst.contMDiffOn contMDiff_snd.contMDiffOn
+      (s := τ.baseSet ×ˢ univ) (fun _ hp ↦ hp.1)).contMDiffAt
+        ((τ.open_baseSet.prod isOpen_univ).mem_nhds ⟨hq, mem_univ v⟩)
+  exact (contMDiffOn_riemannianExp_tangentBundle.contMDiffAt
+    (isOpen_setOfPred_mem_expDomain.mem_nhds hv)).comp (q, v) hL
 
 /-- The exponential map is continuous on the open subset of the tangent bundle where it is
 naturally defined. -/

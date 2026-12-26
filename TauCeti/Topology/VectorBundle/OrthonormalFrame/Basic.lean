@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Topology.Algebra.Star.Unitary
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import TauCeti.Topology.FiberBundle.Proper
 public import TauCeti.Topology.VectorBundle.GramSchmidt
 import Mathlib.Analysis.RCLike.Lemmas
@@ -313,6 +314,14 @@ variable [NormedAddCommGroup F] [TopologicalSpace B] [FiberBundle F E]
 theorem continuous_proj : Continuous (proj : OrthonormalFrameBundle 𝕜 F E V → B) :=
   (FiberBundle.continuous_proj F E).comp (continuous_totalSpaceMk_frame 0)
 
+open Filter Topology in
+/-- Frames converging to a frame over a trivialization's base set eventually lie over that set. -/
+theorem eventually_proj_mem_baseSet {ι : Type*} {l : Filter ι}
+    {c : ι → OrthonormalFrameBundle 𝕜 F E V} {c₀ : OrthonormalFrameBundle 𝕜 F E V}
+    {τ : Trivialization F (π F E)} (hc : Tendsto c l (𝓝 c₀)) (h : c₀.proj ∈ τ.baseSet) :
+    ∀ᶠ i in l, (c i).proj ∈ τ.baseSet :=
+  ((continuous_proj.tendsto c₀).comp hc).eventually (τ.open_baseSet.mem_nhds h)
+
 variable [NormedSpace 𝕜 F] [VectorBundle 𝕜 F E]
 
 /-- The frame at `p`, read as a linear map `V →L[𝕜] F` in the linear trivialization `e`. Over
@@ -331,6 +340,31 @@ theorem coord_apply {e : Trivialization F (π F E)} [e.IsLinear 𝕜]
   simp only [coord, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
     LinearIsometryEquiv.coe_toContinuousLinearEquiv]
   exact e.continuousLinearMapAt_apply_of_mem (R := 𝕜) hp _
+
+omit [VectorBundle 𝕜 F E] in
+/-- Reading a frame in a linear trivialization and applying the inverse fibre map gives
+the original frame. -/
+theorem symmL_coord (τ : Trivialization F (π F E)) [τ.IsLinear 𝕜]
+    (e : OrthonormalFrameBundle 𝕜 F E V) (he : e.proj ∈ τ.baseSet) (v : V) :
+    τ.symmL 𝕜 e.proj (OrthonormalFrameBundle.coord τ e v) = e.frame v := by
+  rw [OrthonormalFrameBundle.coord_apply he, τ.symmL_apply he, τ.symm_apply_apply_mk he]
+
+omit [VectorBundle 𝕜 F E] in
+/-- The coordinate map of a frame over a linear trivialization is invertible. -/
+theorem isInvertible_coord (τ : Trivialization F (π F E)) [τ.IsLinear 𝕜]
+    (e : OrthonormalFrameBundle 𝕜 F E V) (he : e.proj ∈ τ.baseSet) :
+    (OrthonormalFrameBundle.coord τ e).IsInvertible := by
+  rw [coord, ← τ.coe_continuousLinearEquivAt_eq' he]
+  exact ContinuousLinearMap.isInvertible_equiv.comp ContinuousLinearMap.isInvertible_equiv
+
+omit [VectorBundle 𝕜 F E] in
+/-- The inverse of a frame coordinate map reads a fibre vector in the frame. -/
+theorem inverse_coord_apply (τ : Trivialization F (π F E)) [τ.IsLinear 𝕜]
+    (e : OrthonormalFrameBundle 𝕜 F E V) (he : e.proj ∈ τ.baseSet) (w : E e.proj) :
+    (OrthonormalFrameBundle.coord τ e).inverse (τ ⟨e.proj, w⟩).2 = e.frame.symm w := by
+  have h := isInvertible_coord τ e he
+  apply h.injective
+  rw [h.self_apply_inverse, OrthonormalFrameBundle.coord_apply he, e.frame.apply_symm_apply]
 
 omit [VectorBundle 𝕜 F E] in
 /-- The frames read in a linear trivialization `e` form a continuous family of linear maps over

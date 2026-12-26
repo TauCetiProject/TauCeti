@@ -34,9 +34,9 @@ The smoothness of `log_x` in `y` alone, for a fixed `x`, is
 
 At `(x, log_x y)` the map `F(x, v) = (x, exp_x v)` is a local diffeomorphism
 (`TauCeti.Manifold.isLocalDiffeomorphAt_prodMk_proj_riemannianExp`). Its smooth local inverse
-takes values of norm less than `r` near `(x, y)`. For nearby pairs in `normalDomainPairs I M r`,
-injectivity of the exponential map on each tangent ball identifies this inverse with
-`(x, y) ↦ (x, log_x y)`.
+takes values of norm less than `r` near `(x, y)`. So the nearby pairs whose first point has a normal
+tangent ball of radius `r` belong to `normalDomainPairs I M r`, and there injectivity of the
+exponential map on each tangent ball identifies this inverse with `(x, y) ↦ (x, log_x y)`.
 
 When the distance is the Riemannian one, the normal neighbourhood `exp_x '' B(0, r)` is the
 metric ball of radius `r` about `x` (`TauCeti.Manifold.IsNormalDomain.image_riemannianExp_ball`),
@@ -56,7 +56,8 @@ smoothly varying segments interpolate broken geodesics through finitely many nea
 ## Main results
 
 * `TauCeti.Manifold.exists_contMDiffAt_eventuallyEq_riemannianLog`: near each normal pair the
-  logarithm agrees on nearby normal pairs with a smooth local inverse.
+  logarithm agrees with a smooth local inverse wherever the tangent ball at the first point is
+  normal.
 * `TauCeti.Manifold.contMDiffOn_totalSpaceMk_riemannianLog_normalDomainPairs`,
   `TauCeti.Manifold.contMDiffOn_totalSpaceMk_riemannianLog`: the logarithm is jointly smooth
   on all normal pairs of radius `r` and on their restriction to any set of normal centres.
@@ -124,13 +125,14 @@ omit [I.Boundaryless] [T2Space M] in
     y ∈ normalDomainPairs I M r ↔ IsNormalDomain I M y.1 (Metric.ball 0 r) ∧
       y.2 ∈ riemannianExp I M y.1 '' Metric.ball 0 r := Iff.rfl
 
-/-- Near a normal pair `(q, p)` the logarithm agrees with a smooth local map on all nearby
-normal pairs of the same radius. -/
+/-- Near a normal pair `(q, p)` the logarithm agrees with a smooth local map at all nearby pairs
+whose first point has a normal tangent ball of the same radius. The second point of such a pair is
+automatically in the exponential image of that ball. -/
 theorem exists_contMDiffAt_eventuallyEq_riemannianLog {q p : M}
     (hq : IsNormalDomain I M q (Metric.ball 0 r))
     (hp : p ∈ riemannianExp I M q '' Metric.ball 0 r) :
     ∃ L : M × M → TangentBundle I M, ContMDiffAt (I.prod I) I.tangent ∞ L (q, p) ∧
-      L =ᶠ[𝓝[normalDomainPairs I M r] (q, p)]
+      L =ᶠ[𝓝[{y | IsNormalDomain I M y.1 (Metric.ball 0 r)}] (q, p)]
         fun y ↦ ⟨y.1, riemannianLog I M y.1 (Metric.ball 0 r) y.2⟩ := by
   let F (z : TangentBundle I M) := (z.proj, riemannianExp I M z.proj z.snd)
   let z : TangentBundle I M := ⟨q, riemannianLog I M q (Metric.ball 0 r) p⟩
@@ -152,13 +154,17 @@ theorem exists_contMDiffAt_eventuallyEq_riemannianLog {q p : M}
   have hright : ∀ᶠ y in 𝓝 (q, p), F (L y) = y := hF ▸ he.localInverse_eventuallyEq_right
   refine ⟨L, hL, ?_⟩
   filter_upwards [self_mem_nhdsWithin, hnorm.filter_mono nhdsWithin_le_nhds,
-    hright.filter_mono nhdsWithin_le_nhds] with y hy hynorm hyF
+    hright.filter_mono nhdsWithin_le_nhds]
+    with y (hy : IsNormalDomain I M y.1 (Metric.ball 0 r)) hynorm hyF
   have hproj : (L y).proj = y.1 := congrArg Prod.fst hyF
+  have hyimg : y.2 ∈ riemannianExp I M y.1 '' Metric.ball 0 r := by
+    rw [← hyF]
+    exact ⟨(L y).snd, mem_ball_zero_iff.2 hynorm, rfl⟩
   have hFy : F ⟨y.1, riemannianLog I M y.1 (Metric.ball 0 r) y.2⟩ = y :=
-    Prod.ext rfl (riemannianExp_riemannianLog hy.2)
+    Prod.ext rfl (riemannianExp_riemannianLog hyimg)
   exact (injOn_prodMk_proj_riemannianExp
       (W := {x | IsNormalDomain I M x (Metric.ball 0 r)}) (fun _ hx ↦ hx.injOn))
-    ⟨hproj ▸ hy.1, hynorm⟩ ⟨hy.1, mem_ball_zero_iff.1 (riemannianLog_mem hy.2)⟩
+    ⟨hproj ▸ hy, hynorm⟩ ⟨hy, mem_ball_zero_iff.1 (riemannianLog_mem hyimg)⟩
     (hyF.trans hFy.symm)
 
 /-- The logarithm is jointly smooth within the set of all normal pairs of radius `r`. -/
@@ -168,7 +174,10 @@ theorem contMDiffOn_totalSpaceMk_riemannianLog_normalDomainPairs :
       (normalDomainPairs I M r) := by
   intro y hy
   obtain ⟨L, hL, hLlog⟩ := exists_contMDiffAt_eventuallyEq_riemannianLog hy.1 hy.2
-  exact hL.contMDiffWithinAt.congr_of_eventuallyEq_of_mem hLlog.symm hy
+  have hsub : normalDomainPairs I M r ⊆ {y | IsNormalDomain I M y.1 (Metric.ball 0 r)} :=
+    fun _ hz ↦ hz.1
+  exact hL.contMDiffWithinAt.congr_of_eventuallyEq_of_mem
+    (hLlog.filter_mono (nhdsWithin_mono _ hsub)).symm hy
 
 /-- **The Riemannian logarithm is smooth in both points.** For a set `W` of points at which
 the tangent ball of radius `r` is a normal domain, the map `(x, y) ↦ (x, log_x y)` to the tangent
