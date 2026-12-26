@@ -126,6 +126,11 @@ noncomputable def wordCoupon (g : S.Coupon) :
     S.boundaryWord ⟨S.src g⟩ ⟶ S.boundaryWord ⟨S.tgt g⟩ :=
   S.toWordModel.map (FreeMonoidal.coupon g)
 
+/-- Normalization sends each generating coupon to the coupon with its word boundaries. -/
+@[simp]
+theorem toWordModel_map_coupon (g : S.Coupon) :
+    S.toWordModel.map (FreeMonoidal.coupon g) = S.wordCoupon g := (rfl)
+
 @[simp]
 theorem wordCoupon_hom (g : S.Coupon) :
     (S.wordCoupon g).hom =
