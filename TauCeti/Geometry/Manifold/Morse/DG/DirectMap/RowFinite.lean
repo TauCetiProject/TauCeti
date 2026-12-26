@@ -221,15 +221,20 @@ theorem dgMorseComplexRowFiniteDirectHom_naturality {P : Type u} {indP : P → �
         ((DGLocalSystem.pullback R g hg).map α) ≫
         hX₀.dgMorseComplexRowFiniteDirectHom hf₀ hc₀ hdense₀ hθ₀ g hg ψ 𝓖 =
       hX₀.dgMorseComplexRowFiniteDirectHom hf₀ hc₀ hdense₀ hθ₀ g hg ψ 𝓕 ≫
-        m.coefficientCochainComplexMap _ _ α :=
+        m.coefficientCochainComplexMap _ _ α := by
+  rw [dgMorseComplexFunctor_map, dgMorseComplexRowFiniteDirectHom_def,
+    dgMorseComplexRowFiniteDirectHom_def]
   -- Move the identification with the row-finite complex past the coefficient map, then use the
-  -- naturality of the direct map of `ψ`.
-  ((hX₀.barraudCorneaCocycle hf₀ hdense₀ hθ₀ hc₀
+  -- naturality of the direct map of `ψ`. The composites are stated through `dgMorseComplex`, and
+  -- the two squares through the twisted complex it is by definition (`dgMorseComplex_def`), so
+  -- `rw` cannot rewrite with the squares and they are pasted as terms.
+  exact ((hX₀.barraudCorneaCocycle hf₀ hdense₀ hθ₀ hc₀
       S₀).twistedCochainComplexIsoToRowFinite_hom_coefficientCochainComplexMap_assoc
     ((DGLocalSystem.pullback R g hg).obj 𝓕).isDGRightModule
     ((DGLocalSystem.pullback R g hg).obj 𝓖).isDGRightModule
     ((DGLocalSystem.pullback R g hg).map α) (ψ.directMap 𝓖)).symm.trans
-    (whisker_eq _ (ψ.coefficientCochainComplexMap_pullback_map_comp_directMap α))
+    ((whisker_eq _ (ψ.coefficientCochainComplexMap_pullback_map_comp_directMap α)).trans
+      (Category.assoc _ _ _).symm)
 
 omit [Countable ι] [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] in
 /-- **Naturality of the direct map out of a DG Morse complex in the coefficients, in homology**: the
@@ -249,7 +254,9 @@ theorem homologyMap_dgMorseComplexRowFiniteDirectHom_naturality {P : Type u} {in
       HomologicalComplex.homologyMap
           (hX₀.dgMorseComplexRowFiniteDirectHom hf₀ hc₀ hdense₀ hθ₀ g hg ψ 𝓕) n ≫
         HomologicalComplex.homologyMap (m.coefficientCochainComplexMap _ _ α) n :=
-  -- As in the chain-level statement, the objects differ in form, so the equation is pasted.
+  -- The objects are stated partly through `dgMorseComplex` and partly through the twisted complex
+  -- it is by definition (`dgMorseComplex_def`), so `rw` cannot apply `homologyMap_comp` and the
+  -- equation is pasted.
   (HomologicalComplex.homologyMap_comp _ _ n).symm.trans
     ((congrArg (HomologicalComplex.homologyMap · n)
       (hX₀.dgMorseComplexRowFiniteDirectHom_naturality hf₀ hc₀ hdense₀ hθ₀ g hg ψ α)).trans
@@ -376,9 +383,9 @@ theorem dgMorseComplexRowFiniteDirectHom_rowFiniteMorseDirectCocycle
       hX₀.dgMorseComplexDirectHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
           T 𝓕 ≫
         ((hX₁.barraudCorneaCocycle hf₁ hdense₁ hθ hc₁ S₁).twistedCochainComplexIsoToRowFinite
-          𝓕.isDGRightModule).hom :=
-  (hX₀.dgMorseComplexDirectHom_twistedCochainComplexIsoToRowFinite_hom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
-    hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓕).symm
+          𝓕.isDGRightModule).hom := by
+  rw [dgMorseComplexRowFiniteDirectHom_def,
+    dgMorseComplexDirectHom_twistedCochainComplexIsoToRowFinite_hom]
 
 /-- **The direct map out of the DG Morse complex along the cocycle of the direct map, in homology**:
 the homology form of `dgMorseComplexRowFiniteDirectHom_rowFiniteMorseDirectCocycle`. -/
@@ -392,7 +399,9 @@ theorem homologyMap_dgMorseComplexRowFiniteDirectHom_rowFiniteMorseDirectCocycle
           hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓕) n ≫
         HomologicalComplex.homologyMap ((hX₁.barraudCorneaCocycle hf₁ hdense₁ hθ hc₁
           S₁).twistedCochainComplexIsoToRowFinite 𝓕.isDGRightModule).hom n :=
-  -- As in the chain-level statement, the objects differ in form, so the equation is pasted.
+  -- The objects are stated partly through `dgMorseComplex` and partly through the twisted complex
+  -- it is by definition (`dgMorseComplex_def`), so `rw` cannot apply `homologyMap_comp` and the
+  -- equation is pasted.
   (congrArg (HomologicalComplex.homologyMap · n)
     (hX₀.dgMorseComplexRowFiniteDirectHom_rowFiniteMorseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
       hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓕)).trans (HomologicalComplex.homologyMap_comp _ _ n)
