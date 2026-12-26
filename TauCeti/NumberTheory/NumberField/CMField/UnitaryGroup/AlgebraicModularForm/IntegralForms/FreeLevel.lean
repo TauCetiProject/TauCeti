@@ -94,7 +94,7 @@ theorem range_formOfIntegralValues
     (hfree : ∀ q, mackeySubgroup (c q) K (X).finiteRationalPoints = ⊥)
     (hKp : K ≤ integralOn E (Fin n) 𝔓)
     (hcp : ∀ q, c q ∈ integralOn E (Fin n) 𝔓) :
-    (Φ.formOfIntegralValues μ e j hK hc hfree).range = Φ.integralFormsOfLevel μ e p j K := by
+    (Φ.formOfIntegralValues μ e j hK hc hfree).range = Φ.integralFormsOfLevel μ e p j K 1 := by
   ext φ
   rw [LinearMap.mem_range, Φ.mem_integralFormsOfLevel_iff_forall_rep μ e p j hKp hc hcp]
   refine ⟨?_, fun h ↦ ⟨fun q A ↦ ⟨_, h q A⟩, ?_⟩⟩

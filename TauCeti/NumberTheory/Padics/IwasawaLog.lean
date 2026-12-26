@@ -5,9 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.Normed.Algebra.Logarithm
-public import Mathlib.NumberTheory.Padics.PadicNumbers
+public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
+public import TauCeti.NumberTheory.Padics.Basic
+public import TauCeti.NumberTheory.Padics.Distribution.Amice.Norm
 public import TauCeti.NumberTheory.Padics.LogarithmBranch
+public import TauCeti.RingTheory.Polynomial.Gauss.Norm
+import Mathlib.Algebra.Category.Grp.Injective
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.CharP.Frobenius
 import Mathlib.Analysis.Normed.Algebra.Ultra
@@ -15,9 +20,11 @@ import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Algebra.GroupWithZero.MapMul
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Naturality
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Ultrametric
-import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.Analysis.Normed.Field.UnitsBall
+import TauCeti.Analysis.Normed.Field.ZPowers
 import TauCeti.Analysis.Normed.Ring.UnitBall
-import TauCeti.NumberTheory.Padics.Basic
+import TauCeti.GroupTheory.Divisible.Basic
+import TauCeti.NumberTheory.Padics.Exp.Disc
 import TauCeti.NumberTheory.Padics.FermatLittle
 
 /-!
@@ -45,14 +52,16 @@ lemmas of `TauCeti.IsLogBranch` apply to it.
 The field `ℚ_[p]` has the decomposition: every nonzero `x` is `p ^ v u` with `u` a unit of `ℤ_[p]`,
 and `u ^ (p - 1)` is a principal unit by Fermat's little theorem. The same holds for every finite
 extension of `ℚ_[p]` and for `ℂ_[p]` (not proved in this file), but not for every complete normed
-field over `ℚ_[p]`: in the completion of `ℚ_[p](T)` for the Gauss norm, no power of `T` is a power
-of `p` times a principal unit.
+field over `ℚ_[p]`: in the completion of `ℚ_[p](T)` for the Gauss norm, no positive power of `T` is
+a power of `p` times a principal unit. We prove this obstruction assuming the norm of every
+polynomial value at `t` dominates its Gauss norm at a fixed nonzero real parameter `c`. The
+completion gives equality for `t = T` and `c = 1`. We do not construct it here.
 
 The branch comparison `TauCeti.IsIwasawaLog.natCast_mul_eq_of_map_mul` describes the other
 extensions: a function `ℓ` that is additive on nonzero products and agrees with the series on the
 disc satisfies `N ℓ x = N log_p x + m ℓ p` for every admissible pair `(N, m)` of `x`, so it differs
-from `log_p` only through its value at `p`. In particular two branches of the logarithm with the
-same parameter agree away from `0` on a field with the decomposition
+from `log_p` on `Kˣ` only through its value at `p` when the field has the decomposition. In
+particular two branches of the logarithm with the same parameter agree away from `0` on such a field
 (`TauCeti.IsLogBranch.eqOn_of_hasIwasawaDecomposition`).
 
 ## Main definitions
@@ -75,11 +84,20 @@ same parameter agree away from `0` on a field with the decomposition
 * `TauCeti.hasIwasawaDecomposition_iff`: the defining property of the decomposition.
 * `TauCeti.mul_natCast_eq_mul_natCast_of_norm_pow_mul_zpow_sub_one_lt_one`: the ratio `m / N` of an
   admissible pair `(N, m)` of `x` depends only on `x`.
+* `TauCeti.localIwasawaLog_exp`: on a complete field over `ℚ_[p]`, the logarithm inverts the
+  exponential for `‖x‖ < amiceRadius p 0`, even without the Iwasawa decomposition.
 * `TauCeti.localIwasawaLog_one`: `log_p 1 = 0`.
 * `TauCeti.localIwasawaLog_eq`: the value of `log_p` through any admissible pair;
   `TauCeti.localIwasawaLog_of_not_exists`: the junk value without one.
 * `TauCeti.isIwasawaLog_localIwasawaLog` and `TauCeti.existsUnique_isIwasawaLog`: existence and
   uniqueness for a complete normed field over `ℚ_[p]` with the decomposition.
+* `TauCeti.exists_addMonoidHom_apply_eq_and_eq_log_of_not_exists`: in a complete field the
+  logarithm on principal units extends to a homomorphism on `Kˣ` with independently prescribed
+  values at `p` and at a unit without an admissible pair.
+* `TauCeti.not_hasIwasawaDecomposition_of_gaussNorm_le_norm_aeval`: the Gauss bound at `t` for
+  `c ≠ 0` rules out the Iwasawa decomposition.
+* `TauCeti.exists_addMonoidHom_apply_eq_and_eq_log_of_gaussNorm_le_norm_aeval`: in a complete
+  field the Gauss bound at a unit `t` suffices to prescribe both values, even for `c = 0`.
 * `TauCeti.hasIwasawaDecomposition_padic`: `ℚ_[p]` has the decomposition.
 
 ## References
@@ -403,6 +421,14 @@ theorem localIwasawaLog_of_norm_sub_one_lt_one {x : K} (hx : ‖x - 1‖ < 1) :
   rw [localIwasawaLog_eq (N := 1) (m := 0) one_pos (by simpa using hx)]
   simp
 
+/-- Over a complete normed extension of `ℚ_[p]`, the Iwasawa logarithm inverts the exponential
+on the open disc of radius `p ^ (-1 / (p - 1))` about zero. -/
+theorem localIwasawaLog_exp {x : K} (hx : ‖x‖ < amiceRadius p 0) :
+    localIwasawaLog p K (exp x) = x := by
+  have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := K)
+  have hu := (norm_exp_sub_one_of_norm_lt hx).trans_lt (hx.trans (amiceRadius_lt_one 0))
+  exact (localIwasawaLog_of_norm_sub_one_lt_one hu).trans (log_exp_of_norm_lt hx)
+
 /-- The Iwasawa logarithm vanishes at `p`. -/
 @[simp]
 theorem localIwasawaLog_natCast_p : localIwasawaLog p K p = 0 := by
@@ -447,7 +473,113 @@ theorem existsUnique_isIwasawaLog (hK : HasIwasawaDecomposition p K) :
   ⟨localIwasawaLog p K, isIwasawaLog_localIwasawaLog hK,
     fun _ hL ↦ (isIwasawaLog_localIwasawaLog hK).eq_of_hasIwasawaDecomposition hK hL⟩
 
+open Additive in
+/-- In a complete normed field `K` over `ℚ_[p]`, if `t` has no admissible pair, the logarithm
+on principal units extends to a homomorphism on `Kˣ` with any prescribed values `a` at `t`
+and `b` at `p`. Taking `b = 0` gives the Iwasawa normalization. -/
+theorem exists_addMonoidHom_apply_eq_and_eq_log_of_not_exists {t : Kˣ}
+    (ht : ¬ ∃ N : ℕ, 0 < N ∧ ∃ m : ℤ, ‖(t : K) ^ N * (p : K) ^ (-m) - 1‖ < 1)
+    (a b : K) :
+    ∃ L : Additive Kˣ →+ K, L (ofMul t) = a ∧
+      L (ofMul (Units.mk0 (p : K) natCast_p_ne_zero)) = b ∧
+      ∀ u : Kˣ, ‖(u : K) - 1‖ < 1 → L (ofMul u) = log (u : K) := by
+  have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
+  have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := K)
+  -- Extend the series from the principal units by Baer’s criterion.
+  let S := (unitsBallSubgroup K one_pos le_rfl).toAddSubgroup
+  have mem (u : Additive Kˣ) : u ∈ S ↔ ‖(u.toMul : K) - 1‖ < 1 := by simp [S]
+  let g : S →+ K := AddMonoidHom.mk' (fun u ↦ log (u.val.toMul : K)) fun u v ↦ by
+    rw [AddSubgroup.coe_add, toMul_add, Units.val_mul]
+    exact log_mul_of_norm_sub_one_lt_one ((mem _).mp u.property) ((mem _).mp v.property)
+  obtain ⟨L, hL⟩ := (Module.Baer.of_isDivisibleBy K).extension_property_addMonoidHom
+    S.subtype S.subtype_injective g
+  -- No nonzero power of p has norm one, so we can correct L at p while fixing S.
+  let P := ofMul (Units.mk0 (p : K) natCast_p_ne_zero)
+  have hP (n : ℤ) : ((n • P).toMul : K) = (p : K) ^ n := by simp [P]
+  have hp := (norm_natCast_eq_norm_padic (K := K) p).trans_lt (Padic.norm_p_lt_one (p := p))
+  have hp' (n : ℤ) (hn : n ≠ 0) : n • P ∉ S := by
+    rw [mem, hP, norm_sub_rev, not_lt]
+    exact one_le_norm_one_sub_of_norm_ne_one (norm_zpow_ne_one hp.ne hn)
+  obtain ⟨v, hv, hvp⟩ := S.exists_addMonoidHom_eq_zero_and_apply_eq hp' (b - L P)
+  -- No nonzero power of t belongs to the subgroup generated by S and p.
+  let T := S ⊔ AddSubgroup.zmultiples P
+  have hd (n : ℤ) (hn : n ≠ 0) : n • ofMul t ∉ T := by
+    intro h
+    -- Invert a negative power to obtain a positive exponent for the admissible pair.
+    have h' : n.natAbs • ofMul t ∈ T := by
+      obtain ⟨k, rfl | rfl⟩ := n.eq_nat_or_neg <;> simpa using h
+    obtain ⟨u, hu, y, hy, he⟩ := AddSubgroup.mem_sup.mp h'
+    obtain ⟨m, rfl⟩ := AddSubgroup.mem_zmultiples_iff.mp hy
+    rw [eq_sub_iff_add_eq.mpr he, sub_eq_add_neg, ← neg_smul, mem] at hu
+    refine ht ⟨n.natAbs, Int.natAbs_pos.mpr hn, m, ?_⟩
+    simpa only [toMul_add, Units.val_mul, hP, toMul_nsmul, toMul_ofMul,
+      Units.val_pow_eq_pow_val] using hu
+  obtain ⟨w, hw, hwt⟩ := T.exists_addMonoidHom_eq_zero_and_apply_eq hd (a - (v + L) (ofMul t))
+  refine ⟨w + (v + L), by rw [add_apply, hwt, sub_add_cancel], ?_, fun u hu ↦ ?_⟩
+  · have hwP := hw P (AddSubgroup.mem_sup_right (AddSubgroup.mem_zmultiples P))
+    rw [add_apply, hwP, zero_add, add_apply, hvp, sub_add_cancel]
+  · have hu' := (mem (ofMul u)).mpr hu
+    rw [add_apply, hw _ (AddSubgroup.mem_sup_left hu'), zero_add, add_apply, hv _ hu', zero_add]
+    simpa only [g, AddMonoidHom.comp_apply, AddSubgroup.subtype_apply, AddMonoidHom.mk'_apply,
+      toMul_ofMul] using DFunLike.congr_fun hL ⟨ofMul u, hu'⟩
+
 end Construction
+
+section Gauss
+open Polynomial Additive
+
+variable {p : ℕ} [Fact p.Prime] {c : ℝ}
+
+/-- Under the Gauss bound at `t`, subtracting `1` from a positive power of `t` scaled by a
+power of `p` gives an element of norm at least one. -/
+private theorem one_le_norm_pow_mul_p_zpow_sub_one {K : Type*} [DivisionRing K] [Norm K]
+    [Algebra ℚ_[p] K] {t : K}
+    (ht : ∀ f : ℚ_[p][X], f.gaussNorm (NormedField.toAbsoluteValue ℚ_[p]) c ≤ ‖aeval t f‖)
+    {n : ℕ} (hn : 0 < n) (m : ℤ) :
+    1 ≤ ‖t ^ n * (p : K) ^ (-m) - 1‖ := by
+  simpa only [map_zpow₀, map_natCast] using
+    one_le_norm_pow_mul_algebraMap_sub_one_of_gaussNorm_le_norm_aeval ht hn ((p : ℚ_[p]) ^ (-m))
+
+variable {K : Type*} [NormedField K] [Algebra ℚ_[p] K]
+
+/-- If the norm of each polynomial over `ℚ_[p]` evaluated at `t` dominates its Gauss norm
+at a nonzero parameter `c`, then the normed field `K` fails the Iwasawa decomposition at `p`. -/
+theorem not_hasIwasawaDecomposition_of_gaussNorm_le_norm_aeval {t : K} (hc : c ≠ 0)
+    (ht : ∀ f : ℚ_[p][X], f.gaussNorm (NormedField.toAbsoluteValue ℚ_[p]) c ≤ ‖aeval t f‖) :
+    ¬HasIwasawaDecomposition p K := by
+  intro h
+  have ht₀ : t ≠ 0 := by
+    rintro rfl
+    have h₂ : c ^ 2 ≤ 0 := by simpa [aeval_monomial] using ht (monomial 2 1)
+    exact (sq_pos_of_ne_zero hc).not_ge h₂
+  obtain ⟨n, hn, m, hm⟩ := hasIwasawaDecomposition_iff.mp h t ht₀
+  exact (one_le_norm_pow_mul_p_zpow_sub_one ht hn m).not_gt hm
+
+/-- Suppose the norm of each polynomial over `ℚ_[p]` evaluated at `t` in a complete normed
+field `K` dominates its Gauss norm at `c`. A homomorphism from `Kˣ` to the additive group
+of `K` can take independently prescribed values at `t` and `p` while agreeing with the logarithm
+on principal units. -/
+theorem exists_addMonoidHom_apply_eq_and_eq_log_of_gaussNorm_le_norm_aeval
+    [CompleteSpace K] {t : Kˣ}
+    (ht : ∀ f : ℚ_[p][X], f.gaussNorm (NormedField.toAbsoluteValue ℚ_[p]) c ≤ ‖aeval (t : K) f‖)
+    (a b : K) :
+    ∃ L : Additive Kˣ →+ K, L (ofMul t) = a ∧
+      L (ofMul (Units.mk0 (p : K) natCast_p_ne_zero)) = b ∧
+      ∀ u : Kˣ, ‖(u : K) - 1‖ < 1 → L (ofMul u) = log (u : K) := by
+  -- The lower bound on inverse constants gives the upper bound on scalars.
+  let _ : NormedAlgebra ℚ_[p] K := .mk fun r x ↦ by
+    rw [Algebra.smul_def, norm_mul]
+    apply mul_le_mul_of_nonneg_right _ (norm_nonneg x)
+    obtain rfl | hr := eq_or_ne r 0
+    · simp
+    have h : ‖r⁻¹‖ ≤ ‖algebraMap ℚ_[p] K r⁻¹‖ := by
+      simpa only [aeval_C, gaussNorm_C, NormedField.toAbsoluteValue_apply] using ht (C r⁻¹)
+    simpa only [map_inv₀, norm_inv, inv_inv] using inv_anti₀ (norm_pos_iff.mpr (inv_ne_zero hr)) h
+  refine exists_addMonoidHom_apply_eq_and_eq_log_of_not_exists (p := p) ?_ a b
+  rintro ⟨n, hn, m, hm⟩
+  exact (one_le_norm_pow_mul_p_zpow_sub_one ht hn m).not_gt hm
+
+end Gauss
 
 variable (p : ℕ) [Fact p.Prime]
 

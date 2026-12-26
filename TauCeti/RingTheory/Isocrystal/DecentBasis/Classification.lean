@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import Mathlib.Algebra.Field.Subfield.Basic
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.LinearAlgebra.Basis.LinearMap
 import TauCeti.LinearAlgebra.LinearMap.FixedPoints
 import TauCeti.LinearAlgebra.Matrix.DetDescent

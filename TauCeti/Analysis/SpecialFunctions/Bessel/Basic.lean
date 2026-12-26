@@ -43,6 +43,8 @@ the spherical Bessel functions. The operator `z⁻¹ d/dz` is written
 
 * `Complex.hasDerivAt_besselJ`: `J_ν′(z) = (ν / z) J_ν(z) − J_{ν+1}(z)` on the slit plane, and
   `Complex.hasDerivAt_besselJ'`: `J_ν′(z) = J_{ν−1}(z) − (ν / z) J_ν(z)` (DLMF 10.6.2).
+* `Complex.hasDerivAt_besselJ_const_mul`, `Complex.hasDerivAt_besselJ_const_mul'`: the same two
+  formulas for `w ↦ J_ν(aw)`, where `aw` lies on the slit plane.
 * `Complex.besselJ_sub_one_add_besselJ_add_one`, `Complex.besselJ_sub_one_sub_besselJ_add_one`:
   `J_{ν−1}(z) + J_{ν+1}(z) = (2ν/z) J_ν(z)` and `J_{ν−1}(z) − J_{ν+1}(z) = 2 J_ν′(z)`
   (DLMF 10.6.1).
@@ -120,6 +122,25 @@ theorem hasDerivAt_besselJ' (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
   have h := two_mul_self_mul_besselJ ν z
   field_simp
   linear_combination h
+
+/-- The derivative of `w ↦ J_ν(aw)` at `z`, for `az` on the slit plane. -/
+theorem hasDerivAt_besselJ_const_mul (ν : ℂ) {a z : ℂ} (h : a * z ∈ slitPlane) :
+    HasDerivAt (fun w => besselJ ν (a * w))
+      (ν / z * besselJ ν (a * z) - a * besselJ (ν + 1) (a * z)) z := by
+  have h0 := slitPlane_ne_zero h
+  refine ((hasDerivAt_besselJ ν h).comp z ((hasDerivAt_id' z).const_mul a)).congr_deriv ?_
+  have ha := left_ne_zero_of_mul h0
+  have hz := right_ne_zero_of_mul h0
+  field_simp
+
+/-- The derivative of `w ↦ J_ν(aw)` on the slit plane for `aw`, expressed using `J_{ν−1}`. -/
+theorem hasDerivAt_besselJ_const_mul' (ν : ℂ) {a z : ℂ} (h : a * z ∈ slitPlane) :
+    HasDerivAt (fun w => besselJ ν (a * w))
+      (a * besselJ (ν - 1) (a * z) - ν / z * besselJ ν (a * z)) z := by
+  have ha := left_ne_zero_of_mul (slitPlane_ne_zero h)
+  have hz := right_ne_zero_of_mul (slitPlane_ne_zero h)
+  refine ((hasDerivAt_besselJ' ν h).comp z ((hasDerivAt_id' z).const_mul a)).congr_deriv ?_
+  field_simp
 
 /-- The derivative of the Bessel function of the first kind on the slit plane, as a value of
 `deriv`: `J_ν′(z) = (ν / z) J_ν(z) − J_{ν+1}(z)`. -/

@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.Topology.Algebra.Ring.Ideal
 public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
+import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 
 /-!
 # Power-bounded and topologically nilpotent elements
@@ -71,6 +72,8 @@ a prior formalisation of this theory; its proofs were not used.
   `TauCeti.Huber.isIntegrallyClosedIn_powerBoundedSubring` (Wedhorn Proposition 5.30(4)): `A°` is
   integrally closed in `A`, elementwise and as a Mathlib instance.
 * `TauCeti.Huber.IsPowerBounded.of_isTopologicallyNilpotent`: `A°° ⊆ A°`.
+* `Subring.not_isUnit_of_isTopologicallyNilpotent`: a topologically nilpotent element of a subring
+  consisting of power-bounded elements, such as `A°`, is not invertible in that subring.
 * `TauCeti.Huber.IsPowerBounded.of_sub_pow`: an approximate root with power-bounded input
   and power-bounded error is power-bounded.
 * `TauCeti.Huber.isPowerBounded_iff_mem_of_isReduced_quotient` and
@@ -91,6 +94,8 @@ a prior formalisation of this theory; its proofs were not used.
   `TauCeti.Huber.isPowerBounded_completion_coe_iff`: in a uniform topological ring, an element is
   power-bounded exactly when its image in the completion is (Wedhorn's Lemma 7.47(1) at the level
   of elements, that `A⁰` is the preimage of `Â⁰`).
+* `TauCeti.Huber.IsPowerBounded.of_map_of_isInducing`: an element whose image under an inducing
+  morphism is power-bounded is power-bounded.
 * `TauCeti.Huber.isPowerBounded_ringEquiv_iff`,
   `TauCeti.Huber.isTopologicallyNilpotent_ringEquiv_iff`: both constructions transport along a
   topological ring isomorphism.
@@ -234,6 +239,18 @@ theorem IsPowerBounded.isTopologicallyNilpotent_mul {a b : R} (ha : IsPowerBound
   ha.isTopologicallyNilpotent_mul_of_commute (Commute.all ..) hb
 
 end CommMonoidWithZero
+
+/-- A topologically nilpotent element of a subring `S` consisting of power-bounded elements, for
+instance of `A°` or of a bounded subring, is not a unit of `S`, unless the topology of `A` is
+indiscrete: the product with an inverse in `S` would be topologically nilpotent. -/
+theorem _root_.Subring.not_isUnit_of_isTopologicallyNilpotent {A : Type*} [Ring A]
+    [TopologicalSpace A] [SeparatelyContinuousAdd A] [SeparatelyContinuousMul A]
+    [NontrivialTopology A] (S : Subring A) (hS : ∀ x ∈ S, IsPowerBounded x) {a : S}
+    (ha : IsTopologicallyNilpotent (a : A)) : ¬IsUnit a := by
+  rintro ⟨u, rfl⟩
+  have h := (hS _ (u⁻¹).val.property).isTopologicallyNilpotent_mul_of_commute
+    (congrArg Subtype.val (Commute.refl u).inv_left.units_val) ha
+  exact not_isTopologicallyNilpotent_one A (by simpa [← Subring.coe_mul] using h)
 
 section ContinuousConstSMul
 
@@ -684,6 +701,15 @@ theorem IsPowerBounded.map_of_isOpenMap {F : Type*} [FunLike F M N] [MonoidWithZ
     IsPowerBounded (f a) :=
   ha.map hf fun _ hV ↦ map_zero f ▸ hf₀.image_mem_nhds hV
 
+/-- **An inducing morphism reflects power-boundedness.** -/
+theorem IsPowerBounded.of_map_of_isInducing {F : Type*} [FunLike F M N]
+    [MonoidWithZeroHomClass F M N] {f : F} (hf : IsInducing f) {a : M}
+    (ha : IsPowerBounded (f a)) : IsPowerBounded a := by
+  refine isPowerBounded_iff.mpr
+    (.of_image_of_isInducing hf ((isPowerBounded_iff.mp ha).subset ?_))
+  rintro _ ⟨_, ⟨n, rfl⟩, rfl⟩
+  exact ⟨n, (map_pow f a n).symm⟩
+
 /-- **Continuous ring automorphisms preserve power-boundedness**: if a group acts on a topological
 semiring by continuous ring automorphisms, then `g • a` is power-bounded whenever `a` is. -/
 theorem IsPowerBounded.smul {G R : Type*} [Group G] [Semiring R] [TopologicalSpace R]
@@ -830,15 +856,8 @@ theorem isPowerBounded_completion_coe_of_isPowerBounded {a : A}
 /-- **The converse of `isPowerBounded_completion_coe_of_isPowerBounded`.** An element of `A` whose
 image in `Â` is power-bounded was already power-bounded. -/
 theorem isPowerBounded_of_isPowerBounded_completion_coe {a : A}
-    (ha : IsPowerBounded ((a : Completion A))) : IsPowerBounded a := by
-  have hcoe : ∀ k : ℕ, ((a : Completion A)) ^ k = ((a ^ k : A) : Completion A) :=
-    fun k ↦ (map_pow Completion.coeRingHom a k).symm
-  have h : Set.range (((a : Completion A)) ^ · : ℕ → Completion A)
-      = ((↑) : A → Completion A) '' Set.range (a ^ · : ℕ → A) := by
-    simpa only [hcoe] using Set.range_comp' (((↑) : A → Completion A)) (a ^ · : ℕ → A)
-  rw [isPowerBounded_iff] at ha ⊢
-  rw [h] at ha
-  exact isBounded_of_isBounded_image_completion_coe ha
+    (ha : IsPowerBounded ((a : Completion A))) : IsPowerBounded a :=
+  .of_map_of_isInducing (f := Completion.coeRingHom) Completion.isDenseInducing_coe.toIsInducing ha
 
 /-- **Wedhorn Lemma 7.47(1), at the level of elements: `A⁰` is the preimage of `Â⁰`.** An element of
 `A` is power-bounded exactly when its image in the completion is. -/

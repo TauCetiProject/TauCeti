@@ -34,6 +34,8 @@ a nonzero nilpotent element is not uniform.
 * `TauCeti.Huber.isUniform_iff_of_ringEquiv`: uniformity transports along topological ring
   isomorphisms; `CategoryTheory.Iso.isUniform_iff` is the same statement for isomorphisms in
   `TopCommRingCat`.
+* `TauCeti.Huber.IsUniform.of_isInducing`: a topological ring with a pseudouniformiser and an
+  inducing ring homomorphism into a uniform ring is uniform.
 * `TauCeti.Huber.IsUniform.nilradical_le_closure_bot`: in a uniform Tate ring every nilpotent
   element lies in the closure of zero.
 * `TauCeti.Huber.IsUniform.isReduced`: a Hausdorff uniform Tate ring is reduced.
@@ -89,6 +91,15 @@ theorem isUniform_iff : IsUniform A ↔ IsBounded {a : A | IsPowerBounded a} :=
 /-- **Discrete rings are uniform**: in the discrete topology every set is bounded. -/
 instance (priority := 100) IsUniform.of_discreteTopology [DiscreteTopology A] : IsUniform A :=
   ⟨isBounded_of_discreteTopology _⟩
+
+/-- **Uniformity descends along an inducing morphism** out of a topological monoid with zero that
+has a pseudouniformiser. -/
+theorem IsUniform.of_isInducing {B F : Type*} [MonoidWithZero B] [TopologicalSpace B]
+    [ContinuousMul B] [IsUniform B] [FunLike F A B] [MonoidWithZeroHomClass F A B] {ϖ : A}
+    (hϖ : IsPseudoUniformizer ϖ) {f : F} (hf : IsInducing f) : IsUniform A := by
+  refine ⟨.of_image_of_isInducing hf (IsUniform.isBounded_setOf_isPowerBounded.subset ?_)⟩
+  rintro _ ⟨a, ha, rfl⟩
+  exact ha.map_of_isPseudoUniformizer hϖ hf.continuous.continuousAt
 
 end Defs
 

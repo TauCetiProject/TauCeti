@@ -10,6 +10,7 @@ public import Mathlib.SetTheory.Cardinal.Regular
 public import Mathlib.SetTheory.Descriptive.Tree
 public import Mathlib.SetTheory.Ordinal.Rank
 import Mathlib.Data.Fin.Tuple.Take
+import Mathlib.Data.Set.Finite.List
 import Mathlib.Topology.MetricSpace.PiNat
 import Mathlib.Topology.MetricSpace.Polish
 import TauCeti.Order.Monotone.Basic
@@ -57,6 +58,8 @@ at `z*`.
 * `Descriptive.Tree.isWellFounded_iff_forall_exists_notMem` and
   `Descriptive.Tree.not_isWellFounded_iff`: a tree is well-founded iff every `f : ℕ → A` has a
   finite prefix outside `T`.
+* `Descriptive.Tree.finite_iff_exists_forall_length_notMem`: over a finite alphabet, a tree is
+  finite iff some level contains no nodes.
 * `Descriptive.Tree.IsWellFounded.rank_eq_succ_iSup` and
   `Descriptive.Tree.IsWellFounded.rank_subAt_eq_succ_iSup`: the subtree recursion for `rank`.
 * `Descriptive.Tree.isWellFounded_iff_rank_pos`: a nonempty tree is well-founded iff its rank is
@@ -212,6 +215,23 @@ theorem isWellFounded_iff_forall_isWellFounded_subAt :
   obtain ⟨f, hf⟩ := not_isWellFounded_iff.1 hT
   refine not_isWellFounded_iff.2 ⟨fun n => f (n + 1), fun n => ?_⟩ (h (f 0) (by simpa using hf 1))
   simpa [List.ofFn_succ] using hf (n + 1)
+
+/-- Over a finite alphabet, a descriptive tree is finite if and only if some level contains no
+nodes of the tree. -/
+theorem finite_iff_exists_forall_length_notMem [Finite A] (T : tree A) :
+    (T : Set (List A)).Finite ↔ ∃ m : ℕ, ∀ w : List A, w.length = m → w ∉ T := by
+  constructor
+  · intro hfin
+    obtain ⟨m, hm⟩ := (hfin.image List.length).bddAbove
+    exact ⟨m + 1, fun w hlen hw => by
+      have := hm ⟨w, hw, rfl⟩
+      omega⟩
+  · rintro ⟨m, hm⟩
+    refine (List.finite_length_lt A m).subset fun w hw => ?_
+    rw [Set.mem_ofPred_eq]
+    by_contra hle
+    push Not at hle
+    exact hm (w.take m) (List.length_take_of_le hle) (mem_of_prefix (w.take_prefix m) hw)
 
 /-! ### Ordinal rank of a descriptive tree -/
 

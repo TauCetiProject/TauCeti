@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.CategoryTheory.Functor.Flat
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Germ
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Submodule
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Monoidal
@@ -49,7 +51,12 @@ schemes, such as formal schemes.
 * `SheafOfModules.annihilator_le_annihilator_tensorObj_left` and its `right` version: a tensor
   product is killed by the annihilators of both factors;
 * `SheafOfModules.mem_annihilator_sections_pushforward` and
-  `SheafOfModules.app_mem_annihilator_sections_pullback`: direct and inverse images.
+  `SheafOfModules.app_mem_annihilator_sections_pullback`: direct and inverse images;
+* `SheafOfModules.mem_annihilator_sections_iff_forall_germ_smul`: on a topological space, a section
+  kills `M` exactly when its germs kill the stalks of `M`;
+* `SheafOfModules.mem_annihilator_homology_sections_iff`: on a topological space, a section kills
+  the homology of a complex of sheaves of modules exactly when its germs carry the cycles of the
+  stalk complexes to boundaries.
 -/
 
 public section
@@ -259,7 +266,6 @@ lemma annihilator_unit : (unit (ringCatSheaf R)).annihilator = ⊥ :=
 section Exact
 
 variable [HasSheafify J AddCommGrpCat.{v}]
-  [J.HasSheafCompose (CategoryTheory.forget AddCommGrpCat.{v})]
   [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
 
 /-- **Annihilators in exact sequences.** In an exact sequence `M₁ ⟶ M₂ ⟶ M₃` of sheaves of
@@ -286,7 +292,6 @@ end Exact
 /-- The annihilator of the quotient `R ⧸ N` of the sheaf of rings by an ideal sheaf `N` is `N`. -/
 @[simp]
 theorem annihilator_cokernel_ι [HasSheafify J AddCommGrpCat.{u}]
-    [J.HasSheafCompose (CategoryTheory.forget AddCommGrpCat.{u})]
     [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
     (N : (unit (ringCatSheaf R)).Submodule) : (cokernel N.ι).annihilator = N := by
   -- the image `π 1` of the unit section, and the exactness of `N ⟶ R ⟶ R ⧸ N`
@@ -435,5 +440,91 @@ theorem app_mem_annihilator_sections_pullback {M : SheafOfModules.{v} (ringCatSh
   exact smul_restrictₛₗ_comp_eq_zero _ _ X.hom.op h
 
 end PushforwardPullback
+
+section Stalk
+
+open TopologicalSpace TopCat.Presheaf
+
+/-- On a topological space, a section of `R` over `U` kills `M` exactly when its germs at the points
+of `U` kill the stalks of `M`. -/
+theorem mem_annihilator_sections_iff_forall_germ_smul {X : TopCat.{u}}
+    {R : Sheaf (Opens.grothendieckTopology X) CommRingCat.{u}}
+    {M : SheafOfModules.{u} (ringCatSheaf R)} {U : Opens X} {s : R.obj.obj (op U)} :
+    s ∈ (annihilator (R := R) M).sections (op U) ↔ ∀ (x : X) (hx : x ∈ U)
+      (m : ↑(stalk M.val.presheaf x)), TopCat.Presheaf.germ R.obj U x hx s • m = 0 := by
+  refine (mem_annihilator_sections_iff (R := R)).trans ⟨fun h x hx m ↦ ?_, fun h V f m ↦ ?_⟩
+  · obtain ⟨V, hVU, hxV, m, rfl⟩ := exists_le_germ_eq M.val.presheaf m hx
+    rw [← germ_res_apply R.obj (homOfLE hVU) x hxV s]
+    refine (M.val.germ_smul (R := R.obj) x V hxV _ m).symm.trans ?_
+    exact (congrArg _ (h (homOfLE hVU).op m)).trans (map_zero _)
+  · refine TopCat.Presheaf.section_ext ⟨M.val.presheaf, M.isSheaf⟩ _ _ _ fun x hx ↦ ?_
+    have hs : TopCat.Presheaf.germ R.obj V.unop x hx (R.obj.map f s) =
+        TopCat.Presheaf.germ R.obj U x (f.unop.le hx) s :=
+      germ_res_apply R.obj f.unop x hx s
+    refine (M.val.germ_smul (R := R.obj) x _ hx _ m).trans ?_
+    exact (congrArg (· • TopCat.Presheaf.germ M.val.presheaf _ x hx m) hs).trans <|
+      (h x (f.unop.le hx) _).trans (map_zero _).symm
+
+variable {X : TopCat.{u}} {R : Sheaf (Opens.grothendieckTopology X) CommRingCat.{u}}
+
+/-- A section `s` of `R` over `U` kills the homology of a short complex `M₁ ⟶ M₂ ⟶ M₃` of sheaves of
+modules exactly when, at every point `x` of `U`, the germ of `s` carries the kernel of
+`(M₂)_x → (M₃)_x` into the image of `(M₁)_x → (M₂)_x`. -/
+theorem _root_.CategoryTheory.ShortComplex.mem_annihilator_homology_sections_iff
+    {S : ShortComplex (SheafOfModules.{u} (ringCatSheaf R))} {U : Opens X}
+    {s : R.obj.obj (op U)} :
+    s ∈ (annihilator (R := R) S.homology).sections (op U) ↔
+      ∀ (x : X) (hx : x ∈ U) (z : (stalkFunctor R x).obj S.X₂), (stalkFunctor R x).map S.g z = 0 →
+        ∃ w, (stalkFunctor R x).map S.f w = TopCat.Presheaf.germ R.obj U x hx s • z := by
+  refine mem_annihilator_sections_iff_forall_germ_smul.trans (forall₂_congr fun x hx ↦ ?_)
+  -- on stalks, `M₁ ⟶ Z ⟶ H ⟶ 0` and `0 ⟶ Z ⟶ M₂ ⟶ M₃` are exact, for the cycles `Z` and the
+  -- homology `H` of the short complex; on objects `stalkFunctor R x` is by definition the stalk
+  let F := stalkFunctor R x
+  have hF {M N : SheafOfModules.{u} (ringCatSheaf R)} (φ : M ⟶ N) :
+      ⇑(F.map φ) = PresheafOfModules.stalkMapCommRing (S := R.obj) x φ.val :=
+    funext (stalkFunctor_map_apply φ)
+  have h₁ : Function.Exact (F.map S.toCycles) (F.map S.homologyπ) := by
+    rw [hF, hF]
+    exact exact_stalkMapCommRing_of_exact (S := .mk _ _ S.toCycles_comp_homologyπ)
+      (ShortComplex.exact_of_g_is_cokernel _ S.homologyIsCokernel) x
+  have h₂ : Function.Exact (F.map S.iCycles) (F.map S.g) := by
+    rw [hF, hF]
+    exact exact_stalkMapCommRing_of_exact (S := .mk _ _ S.iCycles_g)
+      (ShortComplex.exact_of_f_is_kernel _ S.cyclesIsKernel) x
+  have hπ : Function.Surjective (F.map S.homologyπ) := by
+    rw [hF]
+    exact stalkMapCommRing_surjective_of_epi _ x
+  have hi : Function.Injective (F.map S.iCycles) := by
+    rw [hF]
+    exact (mono_iff_forall_injective_stalkMapCommRing _).mp inferInstance x
+  have hf (w) : F.map S.f w = F.map S.iCycles (F.map S.toCycles w) := by
+    rw [← ModuleCat.comp_apply, ← F.map_comp, S.toCycles_i]
+  constructor
+  · intro h z hz
+    obtain ⟨ζ, rfl⟩ := (h₂ z).mp hz
+    obtain ⟨w, hw⟩ := (h₁ (TopCat.Presheaf.germ R.obj U x hx s • ζ)).mp
+      (by rw [map_smul]; exact h _)
+    exact ⟨w, (hf w).trans (by rw [hw, map_smul])⟩
+  · intro h m
+    obtain ⟨ζ, rfl⟩ := hπ m
+    obtain ⟨w, hw⟩ := h (F.map S.iCycles ζ) (h₂.apply_apply_eq_zero ζ)
+    have hw' := (hf w).symm.trans (hw.trans (map_smul _ _ ζ).symm)
+    exact (map_smul _ _ ζ).symm.trans (hi hw' ▸ h₁.apply_apply_eq_zero w)
+
+/-- A section `s` of `R` over `U` kills the homology in degree `i` of a cochain complex `K` of
+sheaves of modules exactly when, at every point `x` of `U`, the germ of `s` carries the cycles of
+degree `i` of the stalk complex `K_x` to boundaries. -/
+theorem mem_annihilator_homology_sections_iff
+    {K : CochainComplex (SheafOfModules.{u} (ringCatSheaf R)) ℤ} {i : ℤ} {U : Opens X}
+    {s : R.obj.obj (op U)} :
+    s ∈ (annihilator (R := R) (K.homology i)).sections (op U) ↔
+      ∀ (x : X) (hx : x ∈ U) (z : (stalkFunctor R x).obj (K.X i)),
+        (stalkFunctor R x).map (K.d i (i + 1)) z = 0 →
+          ∃ w, (stalkFunctor R x).map (K.d (i - 1) i) w =
+            TopCat.Presheaf.germ R.obj U x hx s • z := by
+  rw [annihilator_eq_of_iso (R := R) (K.homologyIsoSc' (i - 1) i (i + 1) (by simp) (by simp))]
+  exact ShortComplex.mem_annihilator_homology_sections_iff
+
+end Stalk
 
 end SheafOfModules

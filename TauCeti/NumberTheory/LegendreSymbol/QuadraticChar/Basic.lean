@@ -103,19 +103,9 @@ theorem sum_quadraticChar_mul_sub (hF : ringChar F ≠ 2) (c : F) :
 theorem sum_quadraticChar_add_mul_add (hF : ringChar F ≠ 2) (b c : F) :
     ∑ u : F, quadraticChar F (u + b) * quadraticChar F (u + c) =
       if b = c then (Fintype.card F : ℤ) - 1 else -1 := by
-  -- Shift `t = u + b`: then `(u + b) (u + c) = -(t ((b - c) - t))`.
-  have h := sum_quadraticChar_mul_sub hF (b - c)
-  have hη : quadraticChar F (-1) * quadraticChar F (-1) = 1 := by
-    rw [← sq, quadraticChar_sq_one (neg_ne_zero.mpr one_ne_zero)]
-  calc ∑ u : F, quadraticChar F (u + b) * quadraticChar F (u + c)
-      = ∑ t : F, quadraticChar F (-1) * quadraticChar F (t * (b - c - t)) := by
-        refine Fintype.sum_equiv (Equiv.addRight b) _ _ fun u ↦ ?_
-        simp only [Equiv.coe_addRight, ← map_mul]
-        congr 1
-        ring
-    _ = _ := by
-        rw [← mul_sum, h, ← mul_assoc, hη, one_mul]
-        simp only [sub_eq_zero]
+  -- The quadratic character is its own inverse.
+  have h := MulChar.sum_apply_add_mul_inv_apply_add (quadraticChar_ne_one hF) b c
+  rwa [(quadraticChar_isQuadratic F).inv] at h
 
 /-- **Counting the `s ∉ {0, -c}`**: `∑ₛ (χ(s) χ(s + c))² = q - 2` for `c ≠ 0`, in every
 characteristic, since `(χ(s) χ(s + c))²` is `0` at `s = 0` and `s = -c` and `1` elsewhere. -/

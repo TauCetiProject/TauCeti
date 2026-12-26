@@ -9,7 +9,8 @@ public import TauCeti.Analysis.BoundedVariation.Simplex
 public import TauCeti.Analysis.MvPolynomial.RaviartThomas.Trace
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Analysis.BoundedVariation.Simplex.IntegrationByParts
-import TauCeti.Topology.Algebra.Module.Trace
+import TauCeti.Analysis.MvPolynomial.Divergence
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
 
 /-!
 # The commuting property of the Raviart–Thomas degrees of freedom
@@ -33,8 +34,8 @@ degree less than `k`.
 * `Affine.Simplex.setIntegral_trace_fderiv_sub_polyDivergence_sq_le_of_raviartThomas_moments`: if
   `div v` has degree at most `k`, then it is a best approximation of `div u` in `L²(K)`.
 
-The normal component, smoothness and divergence of the vector field of a polynomial vector field
-are in `TauCeti.Analysis.MvPolynomial.RaviartThomas.Trace`.
+See `TauCeti.Analysis.MvPolynomial.RaviartThomas.Trace` for normal components and
+`TauCeti.Analysis.MvPolynomial.Divergence` for smoothness and divergence of polynomial fields.
 
 ## References
 
@@ -105,12 +106,12 @@ theorem setIntegral_polyDivergence_mul_eq_of_raviartThomas_moments {n : ℕ} [Ne
     · obtain ⟨c, rfl⟩ : ∃ c, q = C c := ⟨_, totalDegree_eq_zero_iff_eq_C.1 (by lia)⟩
       simp
     · exact hcell _ fun l ↦ by have := q.totalDegree_pderiv_le l; lia
-  have h := K.setIntegral_mul_trace_fderiv_congr
+  have h := K.setIntegral_trace_fderiv_mul_congr
     (φ := polynomialEvalₗ ι q) (v := u) (fun _ _ ↦ q.contDiff_polynomialEvalₗ.contDiffAt)
     (fun _ _ ↦ (contDiff_toLp_polynomialEvalₗ v).contDiffAt) hu
-    (fun i ↦ by simpa only [inner_toLp_polynomialEvalₗ, mul_comm] using hfacet i q hq)
+    (fun i ↦ by simpa only [normalComp_eq_inner] using hfacet i q hq)
     (by simpa only [fderiv_polynomialEvalₗ_apply, mul_comm] using hgrad)
-  simpa only [trace_fderiv_toLp_polynomialEvalₗ, mul_comm] using h
+  simpa only [trace_fderiv_toLp_polynomialEvalₗ] using h
 
 /-- **The divergence of the Raviart–Thomas interpolant is a best approximation in `L²`.** In the
 setting of `Affine.Simplex.setIntegral_polyDivergence_mul_eq_of_raviartThomas_moments`, suppose
@@ -141,11 +142,8 @@ theorem setIntegral_trace_fderiv_sub_polyDivergence_sq_le_of_raviartThomas_momen
     (Submodule.sub_mem _ hv hp)
   rw [map_sub] at horth
   simp only [Pi.sub_apply] at horth
-  have hD : ContinuousOn (fun x ↦ LinearMap.trace ℝ (EuclideanSpace ℝ ι)
-      (fderiv ℝ u x : EuclideanSpace ℝ ι →ₗ[ℝ] EuclideanSpace ℝ ι)) K.closedInterior := fun x hx ↦
-    (TauCeti.continuous_trace.continuousAt.comp
-      ((hu x hx).continuousAt_fderiv one_ne_zero)).continuousWithinAt
-  exact setIntegral_sub_sq_le_of_setIntegral_mul_sub_eq K.isCompact_closedInterior hD
+  exact setIntegral_sub_sq_le_of_setIntegral_mul_sub_eq K.isCompact_closedInterior
+    (continuousOn_trace_fderiv hu)
     (contDiff_polynomialEvalₗ (n := 0) _).continuous.continuousOn
     (contDiff_polynomialEvalₗ (n := 0) _).continuous.continuousOn horth
 

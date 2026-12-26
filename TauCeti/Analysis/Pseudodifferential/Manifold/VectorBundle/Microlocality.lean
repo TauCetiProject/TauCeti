@@ -17,6 +17,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.LittleBesov
 import TauCeti.Geometry.Manifold.IsManifold.MaximalAtlas
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Dual
 
 /-!
 # Pseudodifferential operators between bundles do not enlarge wave front sets
@@ -405,11 +406,7 @@ private theorem IsMicrolocallyAt.sectionPseudodifferentialDualCLM [SigmaCompactS
     IsMicrolocallyAt Qr (sectionPseudodifferentialDualCLM P hP T) x ξ := by
   classical
   -- The model space is nontrivial, since it carries the nonzero covector `ξ`.
-  obtain ⟨u, hu⟩ := DFunLike.ne_iff.1 hξ
-  have : Nontrivial (CoordinateSpace n) :=
-    nontrivial_of_ne (α := CoordinateSpace n) u 0 fun h ↦ hu (by
-      rw [_root_.zero_apply, h]
-      exact ξ.map_zero)
+  have : Nontrivial (CoordinateSpace n) := nontrivial_of_covector_ne_zero hξ
   -- A chart `c` at `x` over which `E` is trivial, and a cutoff `χ` equal to `1` near `c x`.
   obtain ⟨c, hc, hxc, hcE, -⟩ :=
     exists_mem_maximalAtlas_source_subset_baseSet 𝓘(ℝ, CoordinateSpace n) ∞ V E W F x

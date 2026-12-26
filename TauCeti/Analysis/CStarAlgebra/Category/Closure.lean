@@ -37,10 +37,16 @@ closures agree exactly when the pairing is standard, and so do the two functiona
 * `CategoryTheory.ExactPairing.partialCoevaluationClosure`,
   `CategoryTheory.ExactPairing.partialEvaluationClosure`: the partial closures
   `End (A ⊗ X) → End A` and `End (X ⊗ A) → End A`;
+* `CategoryTheory.ExactPairing.coevaluationClosure_tensor`,
+  `CategoryTheory.ExactPairing.evaluationClosure_tensor`: the closures for a tensor product of
+  pairings close one factor at a time;
 * `CategoryTheory.ExactPairing.isStandard_iff_coevaluationClosure_eq`: a pairing is standard
   exactly when its two closures agree;
 * `CategoryTheory.ExactPairing.coevaluationFunctional`,
-  `CategoryTheory.ExactPairing.evaluationFunctional`: the scalar-valued closures.
+  `CategoryTheory.ExactPairing.evaluationFunctional`: the scalar-valued closures;
+* `CategoryTheory.ExactPairing.coevaluationFunctional_tensor_tensorHom`,
+  `CategoryTheory.ExactPairing.evaluationFunctional_tensor_tensorHom`: the functionals are
+  multiplicative on tensor products.
 
 ## References
 
@@ -306,6 +312,30 @@ theorem partialEvaluationClosure_one_pos (h : ¬Limits.IsZero (X ⊗ A)) :
     0 < P.partialEvaluationClosure A 1 :=
   Functor.compression_one_pos P.eq_zero_of_partial_dagger_evaluation_comp h
 
+/-- The coevaluation closure for a tensor product of pairings closes the right factor first and then
+the left one. -/
+theorem coevaluationClosure_tensor {X₁ X₂ Y₁ Y₂ : C} (P : ExactPairing X₁ Y₁)
+    (Q : ExactPairing X₂ Y₂) (a : End (X₁ ⊗ X₂)) :
+    (ExactPairing.tensor : ExactPairing (X₁ ⊗ X₂) (Y₂ ⊗ Y₁)).coevaluationClosure a =
+      P.coevaluationClosure (Q.partialCoevaluationClosure X₁ a) := by
+  ext
+  simp only [coevaluationClosure_asHom, partialCoevaluationClosure_asHom,
+    tensor_coevaluation_eq_comp, dagger_comp, dagger_whiskerLeft, dagger_whiskerRight,
+    dagger_associator_hom, dagger_associator_inv, dagger_rightUnitor_inv, Category.assoc]
+  monoidal
+
+/-- The evaluation closure for a tensor product of pairings closes the left factor first and then
+the right one. -/
+theorem evaluationClosure_tensor {X₁ X₂ Y₁ Y₂ : C} (P : ExactPairing X₁ Y₁)
+    (Q : ExactPairing X₂ Y₂) (a : End (X₁ ⊗ X₂)) :
+    (ExactPairing.tensor : ExactPairing (X₁ ⊗ X₂) (Y₂ ⊗ Y₁)).evaluationClosure a =
+      Q.evaluationClosure (P.partialEvaluationClosure X₂ a) := by
+  ext
+  simp only [evaluationClosure_asHom, partialEvaluationClosure_asHom,
+    tensor_evaluation_eq_comp, dagger_comp, dagger_whiskerLeft, dagger_whiskerRight,
+    dagger_associator_hom, dagger_associator_inv, dagger_leftUnitor_hom, Category.assoc]
+  monoidal
+
 end Partial
 
 /-! ### Scalar-valued closures -/
@@ -392,6 +422,51 @@ theorem isStandard_iff_coevaluationFunctional_eq :
   · rw [coevaluationFunctional, h, evaluationFunctional]
   · ext1 a
     exact CStarAlgebra.scalarPart_injective hC (DFunLike.congr_fun h a)
+
+/-- Over a scalar unit, the partial coevaluation closure of `a ⊗ₘ b` is `a` scaled by the
+coevaluation functional of `b`. -/
+theorem partialCoevaluationClosure_tensorHom {A : C} (a : End A) (b : End X) :
+    P.partialCoevaluationClosure A (End.of (a.asHom ⊗ₘ b.asHom)) =
+      P.coevaluationFunctional hC b • a := by
+  have hb := congrArg End.asHom (CStarAlgebra.algebraMap_scalarPart hC (P.coevaluationClosure b))
+  have hab : End.of (a.asHom ⊗ₘ b.asHom) =
+      End.of ((1 : End A).asHom ▷ X) * End.of (A ◁ b.asHom) * End.of (a.asHom ▷ X) := by
+    ext; simp [tensorHom_def]
+  rw [hab, partialCoevaluationClosure_whiskerRight_mul_mul,
+    partialCoevaluationClosure_whiskerLeft, ← hb, coevaluationFunctional_apply]
+  ext; simp [Algebra.algebraMap_eq_smul_one]
+
+/-- Over a scalar unit, the partial evaluation closure of `b ⊗ₘ a` is `a` scaled by the evaluation
+functional of `b`. -/
+theorem partialEvaluationClosure_tensorHom {A : C} (b : End X) (a : End A) :
+    P.partialEvaluationClosure A (End.of (b.asHom ⊗ₘ a.asHom)) =
+      P.evaluationFunctional hC b • a := by
+  have hb := congrArg End.asHom (CStarAlgebra.algebraMap_scalarPart hC (P.evaluationClosure b))
+  have hab : End.of (b.asHom ⊗ₘ a.asHom) =
+      End.of (X ◁ a.asHom) * End.of (b.asHom ▷ A) * End.of (X ◁ (1 : End A).asHom) := by
+    ext; simp [tensorHom_def]
+  rw [hab, partialEvaluationClosure_whiskerLeft_mul_mul,
+    partialEvaluationClosure_whiskerRight, ← hb, evaluationFunctional_apply]
+  ext; simp [Algebra.algebraMap_eq_smul_one]
+
+/-- The coevaluation functional for a tensor product of pairings is multiplicative. -/
+@[simp] theorem coevaluationFunctional_tensor_tensorHom {X₁ X₂ Y₁ Y₂ : C} (P : ExactPairing X₁ Y₁)
+    (Q : ExactPairing X₂ Y₂) (a : End X₁) (b : End X₂) :
+    (ExactPairing.tensor : ExactPairing (X₁ ⊗ X₂) (Y₂ ⊗ Y₁)).coevaluationFunctional hC
+      (End.of (a.asHom ⊗ₘ b.asHom)) =
+      P.coevaluationFunctional hC a * Q.coevaluationFunctional hC b := by
+  rw [coevaluationFunctional_apply, coevaluationClosure_tensor,
+    Q.partialCoevaluationClosure_tensorHom hC, ← coevaluationFunctional_apply, map_smul,
+    smul_eq_mul, mul_comm]
+
+/-- The evaluation functional for a tensor product of pairings is multiplicative. -/
+@[simp] theorem evaluationFunctional_tensor_tensorHom {X₁ X₂ Y₁ Y₂ : C} (P : ExactPairing X₁ Y₁)
+    (Q : ExactPairing X₂ Y₂) (a : End X₁) (b : End X₂) :
+    (ExactPairing.tensor : ExactPairing (X₁ ⊗ X₂) (Y₂ ⊗ Y₁)).evaluationFunctional hC
+      (End.of (a.asHom ⊗ₘ b.asHom)) =
+      P.evaluationFunctional hC a * Q.evaluationFunctional hC b := by
+  rw [evaluationFunctional_apply, evaluationClosure_tensor,
+    P.partialEvaluationClosure_tensorHom hC, ← evaluationFunctional_apply, map_smul, smul_eq_mul]
 
 end Functional
 

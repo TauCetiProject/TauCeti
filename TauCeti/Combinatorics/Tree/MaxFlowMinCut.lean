@@ -96,6 +96,14 @@ theorem IsFlow.apply_eq_sum (hθ : T.IsFlow θ) {x : List ℕ} (hx : T.IsVertex 
     θ x = ∑ j ∈ Finset.Icc 1 (T.val x), θ (x ++ [j]) :=
   isFlow_iff.1 hθ x hx hx0
 
+/-- A constant multiple of a flow is a flow. -/
+theorem IsFlow.const_mul (hθ : T.IsFlow θ) (a : ℝ≥0) : T.IsFlow fun x ↦ a * θ x :=
+  isFlow_iff.2 fun x hx hx0 ↦ by rw [hθ.apply_eq_sum hx hx0, Finset.mul_sum]
+
+/-- The strength of a constant multiple. -/
+theorem strength_const_mul (a : ℝ≥0) : T.strength (fun x ↦ a * θ x) = a * T.strength θ := by
+  simp only [strength_eq, Finset.mul_sum]
+
 /-- A flow restricts to a flow on the subtree at a child `[j]` of the root. -/
 theorem IsFlow.child (hθ : T.IsFlow θ) (j : ℕ) : (T.child j).IsFlow fun u ↦ θ (j :: u) := by
   refine isFlow_iff.2 fun u hu hu0 ↦ ?_

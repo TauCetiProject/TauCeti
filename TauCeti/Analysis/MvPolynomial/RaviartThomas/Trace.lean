@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
-public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.RingTheory.MvPolynomial.RaviartThomas
-import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.Calculus.FDeriv.EuclideanTrace
 
 /-!
 # Normal traces of Raviart–Thomas fields
@@ -27,10 +24,9 @@ pp. 163–164). For `v = p + x q` with `p ∈ P_k^d` and `q` homogeneous of degr
 
 ## Main results
 
-* `TauCeti.inner_toLp_polynomialEvalₗ`, `TauCeti.contDiff_toLp_polynomialEvalₗ` and
-  `TauCeti.trace_fderiv_toLp_polynomialEvalₗ`: the normal component, smoothness and divergence of
-  the vector field of a polynomial vector field; the divergence is the function of its formal
-  divergence.
+* `TauCeti.normalComp_eq_inner`: evaluated as a vector field on `EuclideanSpace ℝ ι`, a real
+  polynomial field has normal component `normalComp v n`. This identifies the facet terms of
+  Green's formula on a cell.
 * `TauCeti.exists_normalComp_eq_of_mem_raviartThomas`: the normal component of a real field of
   `RT_k` on the hyperplane `⟪n, x⟫ = c` of `EuclideanSpace ℝ ι` is a polynomial function of
   total degree at most `k`.
@@ -96,29 +92,11 @@ theorem continuous_normalComp (v : ι → MvPolynomial ι ℝ) (n : EuclideanSpa
   exact continuous_finsetSum _ fun l _ ↦
     continuous_const.mul ((v l).contDiff_polynomialEvalₗ (n := 0)).continuous
 
-/-- The inner product of the field of a polynomial vector field `v` with `n` is the normal
-component `normalComp v n`. -/
-theorem inner_toLp_polynomialEvalₗ (v : ι → MvPolynomial ι ℝ) (n x : EuclideanSpace ℝ ι) :
-    ⟪WithLp.toLp 2 fun l ↦ polynomialEvalₗ ι (v l) x, n⟫_ℝ = normalComp v n x := by
-  simp [normalComp_def, PiLp.inner_apply]
-
-/-- The vector field of a polynomial vector field is smooth. -/
-theorem contDiff_toLp_polynomialEvalₗ {m : WithTop ℕ∞} (v : ι → MvPolynomial ι ℝ) :
-    ContDiff ℝ m fun x ↦ (WithLp.toLp 2 fun l ↦ polynomialEvalₗ ι (v l) x : EuclideanSpace ℝ ι) :=
-  contDiff_euclidean.2 fun l ↦ (v l).contDiff_polynomialEvalₗ
-
-/-- The divergence of the vector field of a polynomial vector field is the function of its formal
-divergence. -/
-theorem trace_fderiv_toLp_polynomialEvalₗ (v : ι → MvPolynomial ι ℝ) (x : EuclideanSpace ℝ ι) :
-    LinearMap.trace ℝ (EuclideanSpace ℝ ι) (fderiv ℝ (fun y ↦
-      (WithLp.toLp 2 fun l ↦ polynomialEvalₗ ι (v l) y : EuclideanSpace ℝ ι)) x :
-        EuclideanSpace ℝ ι →ₗ[ℝ] EuclideanSpace ℝ ι) = polynomialEvalₗ ι (polyDivergence v) x := by
-  classical
-  rw [trace_fderiv_eq_sum_fderiv_apply_single
-    ((contDiff_toLp_polynomialEvalₗ (m := 1) v).differentiable one_ne_zero x),
-    polyDivergence_apply, map_sum, Finset.sum_apply]
-  -- The `j`-th coordinate of the field is `polynomialEvalₗ ι (v j)` by definition of `toLp`.
-  exact Finset.sum_congr rfl fun j _ ↦ fderiv_polynomialEvalₗ_single (v j) x j
+/-- The normal component is the inner product of the evaluated field with the direction. -/
+theorem normalComp_eq_inner (v : ι → MvPolynomial ι ℝ) (n x : EuclideanSpace ℝ ι) :
+    normalComp v n x = ⟪WithLp.toLp 2 fun l ↦ polynomialEvalₗ ι (v l) x, n⟫_ℝ := by
+  rw [normalComp_def, PiLp.inner_apply]
+  exact Finset.sum_congr rfl fun l _ ↦ by simp
 
 /-- **Normal traces of Raviart–Thomas fields** (Ern and Guermond, Lemma 14.7): on every affine
 hyperplane `⟪n, x⟫ = c` of `EuclideanSpace ℝ ι`, the normal component `normalComp v n` of a field

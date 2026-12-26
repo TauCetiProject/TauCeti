@@ -37,13 +37,17 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
 * `TauCeti.preimage_one_subset_tsupport`: the set where a function equals one lies in its
   topological support.
 * `TauCeti.eq_zero_of_notMem_tsupport_norm`: a section of a family of normed groups vanishes off
-  the topological support of its fibre norm, and `TauCeti.tsupport_norm_smul_subset_left`: the
-  topological support of the fibre norm of `c • X` lies in that of `c`.
+  the topological support of its fibre norm, `TauCeti.tsupport_norm_eq_closure_setOf_ne_zero`:
+  that support is the closure of the set where the section does not vanish, and
+  `TauCeti.tsupport_norm_smul_subset_left`: the topological support of the fibre norm of `c • X`
+  lies in that of `c`.
 * `Continuous.smul_of_continuousOn_of_tsupport_subset`: a continuous function supported
   in `U`, times a function continuous on `U`, is continuous.
 * `Continuous.continuousOn_smul_comp_snd_of_continuousAt`: for `f` continuous,
   `(x, y) ↦ F (x, y) • f y` is continuous on `s ×ˢ univ` when `F` is continuous at every `(x, y)`
   with `x ∈ s` and `y ∈ tsupport f`.
+* `Continuous.lt_of_support_subset_Icc_of_ne_zero`: a nonzero continuous function supported in
+  `[a, b]`, in a partially ordered space where `a` is not isolated, forces `a < b`.
 * `TauCeti.tsupport_snd_smul_fst_subset`: the topological support of `(x, y) ↦ f y • g x` lies in
   `tsupport g ×ˢ tsupport f`.
 * `IsClosed.tsupport_subset_iff`: a function has topological support in a closed set `s` exactly
@@ -170,6 +174,13 @@ theorem eq_zero_of_notMem_tsupport_norm {B : Type*} [TopologicalSpace B] {E : B 
     (hx : x ∉ tsupport fun x ↦ ‖X x‖) : X x = 0 :=
   norm_eq_zero.1 (image_eq_zero_of_notMem_tsupport (f := fun x ↦ ‖X x‖) hx)
 
+/-- The closed support of the fibre norm of a section of a family of normed groups is the closure
+of the set where the section does not vanish. -/
+theorem tsupport_norm_eq_closure_setOf_ne_zero {B : Type*} [TopologicalSpace B] {E : B → Type*}
+    [∀ x, NormedAddGroup (E x)] (X : ∀ x, E x) :
+    tsupport (fun x ↦ ‖X x‖) = closure {x | X x ≠ 0} := by
+  simp only [tsupport, Function.support, norm_ne_zero_iff]
+
 /-- The closed support of the fibre norm of `c • X`, for a section `X` of a family of seminormed
 groups with a scalar action, lies in the closed support of `c`. -/
 theorem tsupport_norm_smul_subset_left {B R : Type*} [TopologicalSpace B] [Zero R]
@@ -232,6 +243,17 @@ theorem continuousOn_smul_comp_snd_of_continuousAt {X Y 𝕜 M : Type*} [Topolog
     refine (continuousAt_const (y := (0 : M))).congr ?_
     filter_upwards [continuousAt_snd.eventually h0] with p hp
     simp only [hp, smul_zero]
+
+open scoped Topology in
+/-- If a nonzero continuous function on a partially ordered topological space, with values in a
+T₁ space, is supported in `[a, b]` and `a` is not an isolated point, then `a < b`. -/
+theorem lt_of_support_subset_Icc_of_ne_zero {X M : Type*} [TopologicalSpace X] [PartialOrder X]
+    [Zero M] [TopologicalSpace M] [T1Space M] {f : X → M} {a b : X} [(𝓝[≠] a).NeBot]
+    (hf : Continuous f) (hs : Function.support f ⊆ Set.Icc a b) (hne : f ≠ 0) : a < b := by
+  have hn := Function.support_nonempty_iff.mpr hne
+  refine (Set.nonempty_Icc.mp (hn.mono hs)).lt_of_ne fun h ↦ not_isOpen_singleton a ?_
+  rw [← h, Set.Icc_self, hn.subset_singleton_iff] at hs
+  exact hs ▸ hf.isOpen_support
 
 end Continuous
 
