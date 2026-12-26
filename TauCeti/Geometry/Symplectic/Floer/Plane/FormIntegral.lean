@@ -142,11 +142,9 @@ private theorem IsNondegenerate.exists_forall_norm_rectangleIntegral_endLoopMap_
   have hJa (t : ℝ) : J (realChart positive.cylindricalEndLift (a, t)) = Jend t :=
     funext fun x ↦ hJe a t x ha₀
   have hJend (α : M) : ContDiffOn ℝ 2 (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ Jend z.2)
-      (univ ×ˢ (extChartAt I α).target) := by
-    rw [funext (almostComplexInChartAt_comp (I := I) (α := α) (J := Jend) fun z : ℝ × ℝ ↦ z.2)]
-    exact (contDiffOn_almostComplexInChartAt_end (hJ α) hJe).comp
-      ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd).contDiffOn
-      fun _ hq ↦ ⟨mem_univ _, hq.2⟩
+      (univ ×ˢ (extChartAt I α).target) :=
+    contDiffOn_almostComplexInChartAt_uncurry_const
+      (contDiffOn_almostComplexInChartAt_end (hJ α) hJe) fun _ hq ↦ ⟨mem_univ _, hq.2⟩
   obtain ⟨C, hC⟩ := hω.exists_forall_norm_rectangleIntegral_le_of_floer hφ hdφ hHs hH hJend
     (fun t ↦ by rw [← hJa, ← hJa]; exact periodic_comp_realChart_cylindricalEndLift _ J a t)
     (fun t x ↦ by rw [← hJa]; exact hJt _ x) hiso E₀

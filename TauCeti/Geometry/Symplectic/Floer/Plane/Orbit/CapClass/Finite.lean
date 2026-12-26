@@ -8,8 +8,11 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.CapClass
 import TauCeti.Geometry.Manifold.SmoothSingular.Sphere
 import TauCeti.Geometry.Symplectic.Floer.Cap.Finite
+import TauCeti.Geometry.Symplectic.Floer.Curvature.CompactSupport
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.Geometry.Symplectic.Floer.Plane.FormIntegral
 import TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.CompactCore
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Topology.Instances.Real.Periodic
 
 /-!
@@ -74,6 +77,39 @@ namespace TauCeti
 
 open Floer Floer.PSSPlane
 
+/-- **A plane converging along its end caps its asymptotic loop smoothly.** If the end loops of a
+continuous plane `v` converge to `γ`, and converge in `C¹` through a chart `Φ` to a smooth periodic
+`ξ`, then `γ = Φ⁻¹ ∘ ξ` is smooth, and it is null-homotopic since `v` caps it, so `γ` has a smooth
+based cap. -/
+private theorem Floer.PSSPlane.exists_isSmoothBasedCap {E HM V : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace HM] {I : ModelWithCorners ℝ E HM}
+    [I.Boundaryless] {M : Type*} [TopologicalSpace M] [ChartedSpace HM M]
+    [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [T2Space M] [NormedAddCommGroup V]
+    [NormedSpace ℝ V] {y : M} {γ : Path y y} {v : ℝ × ℝ → M} (p : PSSPlane) (hv : Continuous v)
+    (hγ : ∀ t : unitInterval, Tendsto (p.endLoopMap v) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (hend : ∃ (Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ((⊤ : ℕ∞) : WithTop ℕ∞)) (ξ : ℝ → V),
+      ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ ∧ Periodic ξ 1 ∧ (∀ t, ξ t ∈ Φ.target) ∧
+        (∀ᶠ s in atTop, ∀ t, p.endLoopMap v (s, t) ∈ Φ.source) ∧
+        ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (p.endLoopMap v (s, t)) - ξ t‖ +
+          ‖fderiv ℝ (Φ ∘ p.endLoopMap v) (s, t) -
+            (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε) :
+    ∃ w, IsSmoothBasedCap I γ w := by
+  obtain ⟨Φ, ξ, hξ, hξp, hξΦ, hsrc, hconv⟩ := hend
+  refine exists_isSmoothBasedCap_iff.2 ⟨RawCap.nonempty_iff.1 ⟨p.rawCap hv hγ⟩,
+    fun t ↦ Φ.symm (ξ t), Φ.symm.contMDiffOn.comp_contMDiff hξ.contMDiff hξΦ,
+    fun t ↦ by simp only [hξp t], fun t ↦ ?_⟩
+  -- Along the end, `v` is `Φ⁻¹` of `Φ ∘ v`, which tends to `ξ`.
+  have hΦ : Tendsto (fun s ↦ Φ (p.endLoopMap v (s, t))) atTop (𝓝 (ξ t)) :=
+    Metric.tendsto_nhds.2 fun ε hε ↦ (hconv (ε / 2) (half_pos hε)).mono fun s hs ↦ by
+      rw [dist_eq_norm]
+      linarith [hs t, norm_nonneg (fderiv ℝ (Φ ∘ p.endLoopMap v) (s, t) -
+        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t))]
+  refine tendsto_nhds_unique (((Φ.symm.contMDiffOn.continuousOn.continuousAt
+    (Φ.open_target.mem_nhds (hξΦ t))).tendsto.comp hΦ).congr' ?_)
+    ((hγ t).comp (tendsto_id.prodMk tendsto_const_nhds))
+  filter_upwards [hsrc] with s hs
+  exact Φ.left_inv (hs t)
+
 /-- **Bounded integrals bound the area of the cap of a plane.** If the integrals of `v^* φ` over the
 discs of a plane `v` whose end loops converge to `γ` in `C¹` are at most `C`, then the area of the
 raw cap of the plane for the closed two-form `φ` is at most `C` in absolute value. -/
@@ -128,8 +164,8 @@ the PSS plane `p` given by a `C³` Hamiltonian `H` of period one with isolated o
 and the structure is `J_∞(t)`: for either sign of `p`, `J(ℓ(s, t), x) = J_∞(t, x)` for `s ≥ T₀`,
 where `ℓ` is the end lift of the positive plane in real coordinates. Let `v_i` be smooth solutions
 of the Floer equation `(dv - X_K)^{0,1} = 0` of energy at most `E₀`, whose end loops converge to a
-contractible loop `γ`, in `C¹` through charts of `M`. Then the planes `v_i` have only finitely many
-cap classes.
+loop `γ`, in `C¹` through charts of `M`. Then the planes `v_i` have only finitely many cap
+classes.
 
 The homomorphisms `a` and `c` on `H₂(M; ℤ)` that define the cap classes are arbitrary; in
 particular the periods of `a` may be dense, and `ω` need not be closed. -/
@@ -160,9 +196,13 @@ theorem finite_range_capClass_of_floer (hω : ω.IsNondegenerate) (p : PSSPlane)
         (∀ᶠ s in atTop, ∀ t, p.endLoopMap (v i) (s, t) ∈ Φ.source) ∧
         ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (p.endLoopMap (v i) (s, t)) - ξ t‖ +
           ‖fderiv ℝ (Φ ∘ p.endLoopMap (v i)) (s, t) -
-            (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε)
-    (h : ∃ w, IsSmoothBasedCap I γ w) :
+            (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε) :
     (range fun i ↦ p.capClass a c (hv i).continuous (hγ i)).Finite := by
+  rcases isEmpty_or_nonempty ι with hι | ⟨⟨i₀⟩⟩
+  · rw [range_eq_empty]
+    exact finite_empty
+  -- The loop `γ` is smooth and capped by the planes.
+  have h := p.exists_isSmoothBasedCap (hv i₀).continuous (hγ i₀) (hend i₀)
   -- Every closed two-form has bounded integrals over the discs of the solutions.
   have hsm (φ : closedForms I M 2) : IsSmoothForm I 1 (φ.val : RoughForm I M ℝ 2) :=
     φ.val.isSmoothForm.of_le (by simp)
@@ -177,16 +217,160 @@ theorem finite_range_capClass_of_floer (hω : ω.IsNondegenerate) (p : PSSPlane)
   exact ⟨_, (p.capClass_def a c (hv i).continuous (hγ i)).symm, fun φ ↦ p.abs_area_rawCap_le (hsm φ)
     (hcl φ) (hv i) (hγ i) (hend i) h (hC φ ((hv i).of_le (by simp)) (hfloer i) (hE i))⟩
 
+omit [I.Boundaryless] [CompactSpace M] [T2Space M] in
+/-- **The energy identity on discs of a PSS plane with a core perturbation.** Let `K` be the
+perturbation of the PSS plane `p` given by a period-one `C¹` Hamiltonian `H`, and `δ` a `C¹`
+perturbation vanishing off a set `D` contained in a set `U` of the pole disc. For a `C¹` map `u`
+whose curvature for `K + δ` is integrable and `R ≥ 1`, over the disc `D_R = {‖w‖ ≤ exp (2πR)}`,
+which contains `D`, the energy of `u` for `K + δ` is its area, plus `ε β(R - 1)` times the integral
+of `H` along the boundary circle, minus the integrated curvature of `K + δ`, as for `K`
+(`IsNondegenerate.integral_floerEnergyDensity_pssPlanePerturbation_closedBall`). -/
+private theorem setIntegral_closedBall_floerEnergyDensity_pssPlanePerturbation_add
+    (hω : ω.IsNondegenerate) (p : PSSPlane) (hH : Periodic H 1)
+    (hHs : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H)) {δs δt : ℝ × ℝ → M → ℝ}
+    (hδs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry δs))
+    (hδt : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry δt)) {D U : Set (ℝ × ℝ)}
+    (hDU : D ⊆ U)
+    (hcore : ∀ z ∈ U, ‖Complex.equivRealProdCLM.symm z‖ ≤ Real.exp (2 * π))
+    (hs : ∀ z ∉ D, δs z = 0) (ht : ∀ z ∉ D, δt z = 0) {u : ℝ × ℝ → M}
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
+    (hR' : Integrable fun z ↦ ω.hamiltonianCurvature
+      (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
+      (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x) z (u z))
+    {R : ℝ} (hR : 1 ≤ R) :
+    ∫ z in Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * π * R)),
+        ω.floerEnergyDensity
+          (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
+          (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x) u z =
+      (∫ z in Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * π * R)),
+          ω.val (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)]) +
+        p.endSign * smoothTransition (R - 1) * (∫ t in (0 : ℝ)..1,
+          H t (u (Complex.equivRealProdCLM
+            (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I))))) -
+        ∫ z in Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * π * R)),
+          ω.hamiltonianCurvature
+            (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
+            (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x) z
+            (u z) := by
+  have hDR : IsCompact
+      (Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall (0 : ℂ) (Real.exp (2 * π * R))) :=
+    Complex.equivRealProdCLM.symm.toHomeomorph.isCompact_preimage.2 (isCompact_closedBall _ _)
+  have hKs := contMDiff_uncurry_perturbation (p := p) hH hHs 1
+  have hKt := contMDiff_uncurry_perturbation (p := p) hH hHs Complex.I
+  have hKs' : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry fun z x ↦
+      p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x) := hKs.add hδs
+  have hKt' : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry fun z x ↦
+      p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x) := hKt.add hδt
+  have hRK := ω.integrable_hamiltonianCurvature_pssPlanePerturbation (p := p) hH hHs hu.continuous
+  -- Off the disc `D_R`, which contains `D`, the datum `K + δ` is `K`.
+  have hoff (w : ℂ) {δ : ℝ × ℝ → M → ℝ} (hδ : ∀ z ∉ D, δ z = 0) :
+      EqOn (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x w)
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x w + δ z x)
+        (univ \ Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * π * R))) :=
+    fun z hz ↦ funext fun x ↦ by
+      have hzD : z ∉ D := fun h ↦ hz.2 (mem_closedBall_zero_iff.2 ((hcore z (hDU h)).trans
+        (Real.exp_le_exp.2 (le_mul_of_one_le_right Real.two_pi_pos.le hR))))
+      simp [hδ z hzD]
+  -- So the energy plus the integrated curvature over `D_R` is the same for both data.
+  have h := hω.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn isOpen_univ
+    hu.contMDiffOn hKs.contMDiffOn hKt.contMDiffOn hKs'.contMDiffOn hKt'.contMDiffOn hDR
+    (subset_univ _) (hoff 1 hs) (hoff Complex.I ht)
+    (hω.integrableOn_floerEnergyDensity isOpen_univ hu.contMDiffOn hKs.contMDiffOn
+      hKt.contMDiffOn hDR (subset_univ _) hRK.integrableOn) hRK.integrableOn
+    (hω.integrableOn_floerEnergyDensity isOpen_univ hu.contMDiffOn hKs'.contMDiffOn
+      hKt'.contMDiffOn hDR (subset_univ _) hR'.integrableOn) hR'.integrableOn
+  have hK := hω.integral_floerEnergyDensity_pssPlanePerturbation_closedBall (p := p) hH hHs hu hR
+  simp only [eval₂_mfderiv_stdComplexLine ω] at hK
+  linarith
+
+omit [I.Boundaryless] [T2Space M] in
+/-- **Floer PSS planes of integrable area have integrable energy.** Let `K` be the perturbation of
+the PSS plane `p` given by a period-one `C¹` Hamiltonian `H`, and `δ` a `C¹` perturbation vanishing
+off a compact set `D` contained in an open set `U` of the pole disc. If `u` solves the Floer
+equation `(du - X_{K + δ})^{0,1} = 0` for tamed structures and its area density is integrable, then
+so is its energy density. Over a disc `D_R` containing `D`, the energy is the area, plus a boundary
+term of `H` bounded by `sup |H|`, minus the integrated curvature, which is integrable
+(`setIntegral_closedBall_floerEnergyDensity_pssPlanePerturbation_add`). -/
+private theorem integrable_floerEnergyDensity_pssPlanePerturbation_add_of_floer
+    (hω : ω.IsNondegenerate) (p : PSSPlane) (hH : Periodic H 1)
+    (hHs : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H)) {δs δt : ℝ × ℝ → M → ℝ}
+    (hδs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry δs))
+    (hδt : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry δt)) {D U : Set (ℝ × ℝ)}
+    (hD : IsCompact D) (hU : IsOpen U) (hDU : D ⊆ U)
+    (hcore : ∀ z ∈ U, ‖Complex.equivRealProdCLM.symm z‖ ≤ Real.exp (2 * π))
+    (hs : ∀ z ∉ D, δs z = 0) (ht : ∀ z ∉ D, δt z = 0)
+    (hJt : ∀ z x, (hω.symplecticFormAt x).Tames (J z x)) {u : ℝ × ℝ → M}
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
+    (hfloer : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (ω.perturbedMFDeriv
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x)
+        u z).toLinearMap)
+    (hA : Integrable fun z ↦ ω.val (u z)
+      ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)]) :
+    Integrable (ω.floerEnergyDensity
+      (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
+      (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x) u) := by
+  -- The curvature of `K + δ`, the sum of those of `K` and `δ`, is integrable.
+  have hR' : Integrable fun z ↦ ω.hamiltonianCurvature
+      (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
+      (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x) z (u z) :=
+    ((ω.integrable_hamiltonianCurvature_pssPlanePerturbation (p := p) hH hHs hu.continuous).add
+      (hω.integrable_hamiltonianCurvature_of_isCompact hδs hδt hD hs ht
+        hu.continuous.continuousOn)).congr (Eventually.of_forall fun z ↦
+        (ω.hamiltonianCurvature_add_of_eq_zero_on hD.isClosed hU hDU
+          (fun _ ↦ perturbation_eq_zero_of_forall_norm_le hcore 1)
+          (fun _ ↦ perturbation_eq_zero_of_forall_norm_le hcore Complex.I) hs ht z (u z)).symm)
+  have hE (R : ℝ) := hω.integrableOn_floerEnergyDensity isOpen_univ hu.contMDiffOn
+    (Ks := fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
+    (Kt := fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x)
+    ((contMDiff_uncurry_perturbation (p := p) hH hHs 1).add hδs).contMDiffOn
+    ((contMDiff_uncurry_perturbation (p := p) hH hHs Complex.I).add hδt).contMDiffOn
+    (Complex.equivRealProdCLM.symm.toHomeomorph.isCompact_preimage.2
+      (isCompact_closedBall (0 : ℂ) (Real.exp (2 * π * R)))) (subset_univ _) hR'.integrableOn
+  obtain ⟨B, hB⟩ := hH.exists_bound_of_continuous_uncurry one_ne_zero hHs.continuous
+  -- The energy over the discs `D_R` is bounded, and the discs exhaust the plane.
+  refine (aecover_preimage_closedBall (μ := volume) (x₀ := (0 : ℂ))
+    (r := fun R ↦ Real.exp (2 * π * R)) Complex.equivRealProdCLM.symm.continuous
+    (Real.tendsto_exp_atTop.comp (tendsto_id.const_mul_atTop Real.two_pi_pos))
+    ).integrable_of_integral_bounded_of_nonneg_ae
+    ((∫ z, |ω.val (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)]|) +
+      B + ∫ z, |ω.hamiltonianCurvature
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x) z
+        (u z)|) hE
+    (.of_forall fun z ↦ floerEnergyDensity_nonneg hω (hJt z _) (hfloer z)) ?_
+  filter_upwards [eventually_ge_atTop 1] with R hR
+  have h₁ := setIntegral_closedBall_floerEnergyDensity_pssPlanePerturbation_add hω p hH hHs hδs hδt
+    hDU hcore hs ht hu hR' hR
+  have habs {f : ℝ × ℝ → ℝ} (hf : Integrable f) :
+      |∫ z in Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * π * R)), f z| ≤
+        ∫ z, |f z| :=
+    abs_integral_le_integral_abs.trans
+      (setIntegral_le_integral hf.abs (.of_forall fun _ ↦ abs_nonneg _))
+  -- The boundary term is at most `sup |H|`.
+  have h₄ (g : ℝ → M) : p.endSign * smoothTransition (R - 1) * (∫ t in (0 : ℝ)..1, H t (g t)) ≤
+      B := by
+    have hI := intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := 1) (C := B)
+      (f := fun t ↦ H t (g t)) fun t _ ↦ hB t _
+    rw [sub_zero, abs_one, mul_one, Real.norm_eq_abs] at hI
+    refine (le_abs_self _).trans ?_
+    rw [abs_mul, abs_mul, abs_endSign, one_mul, abs_of_nonneg (smoothTransition.nonneg _)]
+    exact (mul_le_of_le_one_left (abs_nonneg _) (smoothTransition.le_one _)).trans hI
+  linarith [(abs_le.1 (habs hA)).2, (abs_le.1 (habs hR')).1,
+    h₄ fun t ↦ u (Complex.equivRealProdCLM
+      (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))]
+
 /-- **Finitely many classes of Floer PSS planes below every area level.** Let `ω` be a closed
 nondegenerate two-form on a closed manifold `M`, and `a` a homomorphism on `H₂(M; ℤ)` which is the
-integral of `ω` on spherical classes at the base point of a contractible loop `γ`. Let `K` be the
+integral of `ω` on spherical classes at the base point of a loop `γ`. Let `K` be the
 perturbation of the PSS plane `p` given by a `C³` Hamiltonian `H` of period one with isolated
 one-periodic orbits, and `δ = δ_s ds + δ_t dt` a `C¹` perturbation vanishing off a compact set `D`
 contained in an open set `U` of the pole disc `‖w‖ ≤ exp (2π)`. Let `J(z, x)` be almost complex
 structures tamed by `ω`, `C²` in the charts of `M`, and equal to `J_∞(t)` beyond the height `T₀` of
 the end: for either sign of `p`, `J(ℓ(s, t), x) = J_∞(t, x)` for `s ≥ T₀`, where `ℓ` is the end lift
 of the positive plane in real coordinates. Let `v_i` be smooth solutions of the Floer equation
-`(dv - X_{K + δ})^{0,1} = 0` with integrable energy and area densities, whose end loops converge to
+`(dv - X_{K + δ})^{0,1} = 0` with integrable area densities, whose end loops converge to
 `γ` in `C¹` through charts of `M`, and let `κ` be a cap class of `γ`. Then for every `L` only
 finitely many classes `A` in the spherical period group with `ε a(A) < L`, where `ε` is the sign of
 the end of `p`, are represented by a solution, that is, of the form `A = κ -ᵥ u_i` for the cap class
@@ -215,9 +399,6 @@ theorem finite_setOf_vsub_capClass_area_lt_of_floer
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x)
         (v i) z).toLinearMap)
-    (hE : ∀ i, Integrable (ω.floerEnergyDensity
-      (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
-      (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x) (v i)))
     (hA : ∀ i, Integrable fun z ↦ ω.val (v i z)
       ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (v i) z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I (v i) z (0, 1)])
     (hγ : ∀ i, ∀ t : unitInterval,
@@ -229,9 +410,12 @@ theorem finite_setOf_vsub_capClass_area_lt_of_floer
           ‖fderiv ℝ (Φ ∘ p.endLoopMap (v i)) (s, t) -
             (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε)
     (ha : ∀ b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ hdσ b)
-    (h : ∃ w, IsSmoothBasedCap I γ w) (κ : SphericalCapClass a c γ) (L : ℝ) :
+    (κ : SphericalCapClass a c γ) (L : ℝ) :
     {A : SphericalPeriodGroup a c | (∃ i, κ -ᵥ p.capClass a c (hv i).continuous (hγ i) = A) ∧
       p.endSign * PeriodGroup.area _ _ A < L}.Finite := by
+  rcases isEmpty_or_nonempty ι with hι | ⟨⟨i₀⟩⟩
+  · exact finite_empty.subset fun _ ⟨⟨i, _⟩, _⟩ ↦ isEmptyElim i
+  have h := p.exists_isSmoothBasedCap (hv i₀).continuous (hγ i₀) (hend i₀)
   have hHs₁ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H) := hHs.of_le (by norm_num)
   obtain ⟨B, hB⟩ := hH.exists_bound_of_continuous_uncurry one_ne_zero hHs.continuous
   -- A solution whose class has `ε a(A) < L` has energy at most a constant.
@@ -251,10 +435,12 @@ theorem finite_setOf_vsub_capClass_area_lt_of_floer
       ENNReal.ofReal (p.endSign * SphericalCapClass.action hσ hdσ ha H h κ + L + (B + C)) := by
     obtain ⟨i, hi⟩ := i
     obtain ⟨Φ, ξ, hξ, hξp, hξΦ, hsrc, hconv⟩ := hend i
-    rw [← ofReal_integral_eq_lintegral_ofReal (hE i) (.of_forall fun z ↦
+    have hE := integrable_floerEnergyDensity_pssPlanePerturbation_add_of_floer hω p hH hHs₁ hδs
+      hδt hD hU hDU hcore hs ht hJt ((hv i).of_le (by simp)) (hfloer i) (hA i)
+    rw [← ofReal_integral_eq_lintegral_ofReal hE (.of_forall fun z ↦
       floerEnergyDensity_nonneg hω (hJt z _) (hfloer i z))]
     refine ENNReal.ofReal_le_ofReal ((hC 0 rfl y γ (v i) (hv i) (hγ i) Φ ξ hξ hξp hξΦ hsrc hconv ha
-      h (hE i) (hA i) κ).trans ?_)
+      h hE (hA i) κ).trans ?_)
     rw [mul_add]
     gcongr
   -- Off the pole disc the datum is that of the plane.
@@ -272,7 +458,7 @@ theorem finite_setOf_vsub_capClass_area_lt_of_floer
     ((contMDiff_uncurry_perturbation (n := 1) hH hHs₁ 1).add hδs)
     ((contMDiff_uncurry_perturbation (n := 1) hH hHs₁ Complex.I).add hδt) (hoff hs 1)
     (hoff ht Complex.I) hJ hJt hH hHs (fun s t x hst ↦ hJe s t x ((le_max_left _ _).trans hst))
-    hiso (fun i ↦ hv i) (fun i ↦ hfloer i) hbound (fun i ↦ hγ i) (fun i ↦ hend i) h).image
+    hiso (fun i ↦ hv i) (fun i ↦ hfloer i) hbound (fun i ↦ hγ i) (fun i ↦ hend i)).image
       (κ -ᵥ ·)).subset ?_
   rintro _ ⟨⟨i, rfl⟩, hi⟩
   exact ⟨_, ⟨⟨i, hi⟩, rfl⟩, rfl⟩
