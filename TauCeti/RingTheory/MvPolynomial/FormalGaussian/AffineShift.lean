@@ -40,7 +40,7 @@ formula for `M` follows from it.
   `⟨exp (u w · X)⟩ = exp (½ u² wᵀ C w)`.
 * `Matrix.IsSymm.formalGaussianSeries_rescale_exp_mul_aeval`: completing the square, in terms of
   the covariance.
-* `Matrix.IsSymm.formalGaussianSeries_nonsing_inv_rescale_exp_mul_aeval`: completing the square, in
+* `Matrix.IsSymm.formalGaussianSeries_inv_rescale_exp_mul_aeval`: completing the square, in
   terms of the quadratic matrix `M`.
 
 ## References
@@ -171,7 +171,7 @@ theorem IsSymm.formalGaussianSeries_rescale_exp_mul_aeval {C : Matrix σ σ R} (
 /-- **Completing the square**, in terms of the quadratic matrix: for symmetric invertible `M`,
 `⟨exp (-u gᵀ M X) P(X + u g)⟩_M = exp (½ u² gᵀ M g) ⟨P⟩_M` as power series in `u`, where `⟨·⟩_M` is
 the formal Gaussian functional of covariance `M⁻¹`. -/
-theorem IsSymm.formalGaussianSeries_nonsing_inv_rescale_exp_mul_aeval [DecidableEq σ]
+theorem IsSymm.formalGaussianSeries_inv_rescale_exp_mul_aeval [DecidableEq σ]
     {M : Matrix σ σ R} (hM : M.IsSymm) (hdet : IsUnit M.det) (g : σ → R) (P : MvPolynomial σ R) :
     M⁻¹.formalGaussianSeries
         (PowerSeries.rescale (-∑ i, (M *ᵥ g) i • X i) (PowerSeries.exp (MvPolynomial σ R)) *

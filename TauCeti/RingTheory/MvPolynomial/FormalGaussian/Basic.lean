@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.MvPolynomial.Harmonic
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import TauCeti.Algebra.Module.Basic
 import TauCeti.Algebra.MvPolynomial.Degrees
+import TauCeti.Algebra.Ring.Commutator
 import TauCeti.LinearAlgebra.End.LocallyNilpotent
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.MvPolynomial.Basic
@@ -31,8 +32,8 @@ and invertible, the normalised Gaussian bracket `⟨·⟩_M` is the functional o
 needs it to be invertible.
 
 The central identity is integration by parts, `⟨Xᵢ P⟩ = ∑ⱼ Cᵢⱼ ⟨∂ⱼ P⟩` for symmetric `C`. Together
-with `⟨1⟩ = 1` it characterises the functional. The matrix `C` enters only through its symmetric
-part `½ (C + Cᵀ)`, and the general form of integration by parts is stated with this symmetric part.
+with `⟨1⟩ = 1` it characterises the functional. For general `C` integration by parts holds with the
+symmetric part `½ (C + Cᵀ)` in place of `C`.
 
 ## Main definitions
 
@@ -186,17 +187,16 @@ private theorem wickContraction_pow_succ_X_mul (C : Matrix σ σ R) (i : σ) (k 
     (P : MvPolynomial σ R) :
     (C.wickContraction ^ (k + 1)) (X i * P) = X i * (C.wickContraction ^ (k + 1)) P +
       (k + 1) • ∑ j, (C i j + C j i) • (C.wickContraction ^ k) (pderiv j P) := by
-  have hcomm (k : ℕ) (j : σ) : pderiv j ((C.wickContraction ^ k) P) =
-      (C.wickContraction ^ k) (pderiv j P) :=
-    (LinearMap.congr_fun ((C.commute_wickContraction_pderiv j).pow_left k).eq P).symm
-  induction k with
-  | zero => simp [wickContraction_X_mul]
-  | succ k ih =>
-    rw [pow_succ', mul_apply_eq_comp, ih, map_add, wickContraction_X_mul, ← mul_apply_eq_comp,
-      ← pow_succ', add_assoc]
-    congr 1
-    simp only [hcomm, map_nsmul, map_sum, map_smul, ← mul_apply_eq_comp, ← pow_succ']
-    rw [succ_nsmul' _ (k + 1)]
+  have hxy : C.wickContraction * LinearMap.mulLeft R (X i) =
+      LinearMap.mulLeft R (X i) * C.wickContraction +
+        ∑ j, (C i j + C j i) • (pderiv j).toLinearMap := by
+    refine LinearMap.ext fun P ↦ ?_
+    simp [mul_apply_eq_comp, wickContraction_X_mul]
+  have hxz : Commute C.wickContraction (∑ j, (C i j + C j i) • (pderiv j).toLinearMap) :=
+    Commute.sum_right _ _ _ fun j _ ↦ (C.commute_wickContraction_pderiv j).smul_right _
+  have h := LinearMap.congr_fun
+    (TauCeti.Associative.pow_mul_eq_mul_pow_add_nsmul_of_commutator_eq hxy hxz (k + 1)) P
+  simpa [mul_apply_eq_comp, -nsmul_eq_mul] using h
 
 /-- Substituting linear forms for the variables turns the contraction with `C` into the contraction
 with `A C Aᵀ`. -/
@@ -466,21 +466,17 @@ theorem formalGaussian_X_pow_add_two (C : Matrix σ σ R) (i : σ) (n : ℕ) :
     rw [pderiv_pow, pderiv_X_of_ne hj.symm, mul_zero, map_zero, mul_zero, smul_zero]
   · simp
 
-/-- The even moments of a variable: `⟨Xᵢ ^ (2 r)⟩ = (2 r - 1)‼ Cᵢᵢ ^ r`. -/
+/-- The even moments of a variable: `⟨Xᵢ ^ (2 r)⟩ = (2 r - 1)‼ Cᵢᵢ ^ r`. The odd moments vanish by
+`MvPolynomial.IsHomogeneous.formalGaussian_eq_zero_of_odd`. -/
 theorem formalGaussian_X_pow_two_mul (C : Matrix σ σ R) (i : σ) (r : ℕ) :
     C.formalGaussian (X i ^ (2 * r)) = (2 * r - 1)‼ * C i i ^ r := by
   induction r with
   | zero => simp
   | succ r ih =>
-    rw [mul_add, mul_one, formalGaussian_X_pow_add_two, ih]
-    rcases r with _ | r
-    · simp
-    · have : 2 * (r + 1) + 2 - 1 = 2 * r + 1 + 2 := by omega
-      rw [this, Nat.doubleFactorial_add_two]
-      have : 2 * (r + 1) - 1 = 2 * r + 1 := by omega
-      rw [this]
-      push_cast
-      ring
+    rw [mul_add, mul_one, formalGaussian_X_pow_add_two, ih,
+      show 2 * r + 2 - 1 = 2 * r + 1 by omega, Nat.doubleFactorial_add_one]
+    push_cast
+    ring
 
 /-- The even moments of a linear form: `⟨(v · X) ^ (2 r)⟩ = (2 r - 1)‼ (vᵀ C v) ^ r`. -/
 theorem formalGaussian_sum_smul_X_pow_two_mul (C : Matrix σ σ R) (v : σ → R) (r : ℕ) :

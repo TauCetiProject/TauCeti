@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import TauCeti.RingTheory.PowerSeries.Operator
+import TauCeti.Data.Nat.Factorial.Field
 import TauCeti.RingTheory.PowerSeries.Exp.Basic
 
 /-!
@@ -115,9 +116,7 @@ theorem mapCoeffsPowerSeries_rescale_exp {A : Type*} [CommRing A] [Algebra R A] 
   | zero => simp
   | succ n =>
     have hfac : (1 / (n + 1).factorial : ℚ) * (n + 1 : ℕ) = 1 / n.factorial := by
-      rw [Nat.factorial_succ]
-      push_cast
-      field_simp
+      rw [Nat.cast_add_one, mul_comm, Nat.natCast_add_one_mul_div_factorial_succ]
     simp only [coeff_succ_X_mul, coeff_rescale_exp, ← hfac, Nat.add_sub_cancel, smul_eq_mul,
       mul_comm (D a), smul_mul_assoc]
     module
