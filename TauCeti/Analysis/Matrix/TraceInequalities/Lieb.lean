@@ -33,7 +33,9 @@ Ando's convexity theorem is the convex counterpart: for `α ∈ [-1, 0] ∪ [1, 
 `(A, B) ↦ A ^ α ⊗ₖ B ^ (1 - α)` is jointly convex on pairs of positive definite matrices, and so
 is `(A, B) ↦ re Tr (Kᴴ A ^ α K B ^ (1 - α))`. Together the two theorems make Hasegawa's
 divergences `(re Tr (A ^ α B ^ (1 - α)) - re Tr A) / (α (α - 1))` jointly convex for every
-`α ∈ [-1, 2]`.
+`α ∈ [-1, 2]` other than `0` and `1`; at those two points the divergence is defined as a limit
+(the relative entropy), which is not treated here, and the Lean statement holds trivially since
+its denominator vanishes and `x / 0 = 0`.
 
 ## Main results
 
@@ -245,6 +247,25 @@ theorem kronecker_rpow_jointly_concave {p q : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q)
   exact kronecker_rpow_jointly_concave_of_posDef hp hq hpq (PosDef.posSemidef_add hA₀ hι)
     (PosDef.posSemidef_add hA₁ hι) (PosDef.posSemidef_add hB₀ hκ) (PosDef.posSemidef_add hB₁ hκ) ht
 
+omit [DecidableEq ι] [DecidableEq κ] in
+/-- Pairing with the vectorization `vec K`, where
+`Tr (Kᴴ X K Y) = ⟨vec K, (Yᵀ ⊗ₖ X) vec K⟩` (`Matrix.star_vec_dotProduct_kronecker_mulVec_vec`),
+turns a Loewner inequality between real combinations of tensors `Yᵀ ⊗ₖ X` into the corresponding
+inequality of the real parts `re Tr (Kᴴ X K Y)`. -/
+private theorem re_trace_le_of_kronecker_le (K : Matrix ι κ ℂ) {X₀ X₁ X₂ X₃ : Matrix ι ι ℂ}
+    {Y₀ Y₁ Y₂ Y₃ : Matrix κ κ ℂ} {a b c d : ℝ}
+    (h : a • (Y₀ᵀ ⊗ₖ X₀) + b • (Y₁ᵀ ⊗ₖ X₁) ≤ c • (Y₂ᵀ ⊗ₖ X₂) + d • (Y₃ᵀ ⊗ₖ X₃)) :
+    a * (Kᴴ * X₀ * K * Y₀).trace.re + b * (Kᴴ * X₁ * K * Y₁).trace.re ≤
+      c * (Kᴴ * X₂ * K * Y₂).trace.re + d * (Kᴴ * X₃ * K * Y₃).trace.re := by
+  have hvec (X : Matrix ι ι ℂ) (Y : Matrix κ κ ℂ) :
+      (Kᴴ * X * K * Y).trace = star (vec K) ⬝ᵥ ((Yᵀ ⊗ₖ X) *ᵥ vec K) := by
+    rw [star_vec_dotProduct_kronecker_mulVec_vec, transpose_transpose]
+  have h' := (Complex.le_def.1 ((Matrix.le_iff.1 h).dotProduct_mulVec_nonneg (vec K))).1
+  simp only [hvec, sub_mulVec, add_mulVec, smul_mulVec, dotProduct_sub, dotProduct_add,
+    dotProduct_smul, Complex.sub_re, Complex.add_re, Complex.smul_re, smul_eq_mul,
+    Complex.zero_re] at h' ⊢
+  linarith
+
 /-- **Lieb's concavity theorem, trace form.** For `p, q ≥ 0` with `p + q ≤ 1` and a rectangular
 matrix `K`, the map `(A, B) ↦ re Tr (Kᴴ A ^ p K B ^ q)` is jointly concave on pairs of positive
 semidefinite matrices: for `t ∈ [0, 1]`,
@@ -258,17 +279,12 @@ theorem re_trace_lieb_jointly_concave {p q : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q) 
         t * (Kᴴ * cfc (fun x : ℝ ↦ x ^ p) A₁ * K * cfc (fun x : ℝ ↦ x ^ q) B₁).trace.re ≤
       (Kᴴ * cfc (fun x : ℝ ↦ x ^ p) ((1 - t) • A₀ + t • A₁) * K *
         cfc (fun x : ℝ ↦ x ^ q) ((1 - t) • B₀ + t • B₁)).trace.re := by
-  -- `Tr (Kᴴ X K Y) = ⟨vec K, (Yᵀ ⊗ₖ X) vec K⟩`
-  have hvec (X : Matrix ι ι ℂ) (Y : Matrix κ κ ℂ) :
-      (Kᴴ * X * K * Y).trace = star (vec K) ⬝ᵥ ((Yᵀ ⊗ₖ X) *ᵥ vec K) := by
-    rw [star_vec_dotProduct_kronecker_mulVec_vec, transpose_transpose]
   have h := kronecker_rpow_jointly_concave hq hp (by linarith) hB₀.transpose hB₁.transpose hA₀ hA₁
     ht
   simp only [← transpose_smul, ← transpose_add, cfc_transpose] at h
-  have h' := (Complex.le_def.1 ((Matrix.le_iff.1 h).dotProduct_mulVec_nonneg (vec K))).1
-  simp only [hvec, sub_mulVec, add_mulVec, smul_mulVec, dotProduct_sub, dotProduct_add,
-    dotProduct_smul, Complex.sub_re, Complex.add_re, Complex.smul_re, smul_eq_mul,
-    Complex.zero_re] at h' ⊢
+  -- Write the single tensor as `(1 - t) • P + t • P` and pair with `vec K`.
+  have h' := re_trace_le_of_kronecker_le K
+    (h.trans_eq (Convex.combo_self (sub_add_cancel 1 t) _).symm)
   linarith
 
 /-- **Ando's convexity theorem, tensor form.** For `α ∈ [-1, 0] ∪ [1, 2]`, the map
@@ -306,10 +322,6 @@ theorem re_trace_ando_jointly_convex {α : ℝ} (hα : α ∈ Icc (-1 : ℝ) 0 �
           cfc (fun x : ℝ ↦ x ^ (1 - α)) B₀).trace.re +
         t * (Kᴴ * cfc (fun x : ℝ ↦ x ^ α) A₁ * K *
           cfc (fun x : ℝ ↦ x ^ (1 - α)) B₁).trace.re := by
-  -- `Tr (Kᴴ X K Y) = ⟨vec K, (Yᵀ ⊗ₖ X) vec K⟩`
-  have hvec (X : Matrix ι ι ℂ) (Y : Matrix κ κ ℂ) :
-      (Kᴴ * X * K * Y).trace = star (vec K) ⬝ᵥ ((Yᵀ ⊗ₖ X) *ᵥ vec K) := by
-    rw [star_vec_dotProduct_kronecker_mulVec_vec, transpose_transpose]
   -- The range of exponents is symmetric under `α ↦ 1 - α`.
   have hα' : 1 - α ∈ Icc (-1 : ℝ) 0 ∪ Icc 1 2 := by
     rcases hα with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
@@ -317,10 +329,9 @@ theorem re_trace_ando_jointly_convex {α : ℝ} (hα : α ∈ Icc (-1 : ℝ) 0 �
     · exact .inl ⟨by linarith, by linarith⟩
   have h := kronecker_rpow_jointly_convex hα' hB₀.transpose hB₁.transpose hA₀ hA₁ ht
   simp only [sub_sub_cancel, ← transpose_smul, ← transpose_add, cfc_transpose] at h
-  have h' := (Complex.le_def.1 ((Matrix.le_iff.1 h).dotProduct_mulVec_nonneg (vec K))).1
-  simp only [hvec, sub_mulVec, add_mulVec, smul_mulVec, dotProduct_sub, dotProduct_add,
-    dotProduct_smul, Complex.sub_re, Complex.add_re, Complex.smul_re, smul_eq_mul,
-    Complex.zero_re] at h' ⊢
+  -- Write the single tensor as `(1 - t) • P + t • P` and pair with `vec K`.
+  have h' := re_trace_le_of_kronecker_le K
+    ((Convex.combo_self (sub_add_cancel 1 t) _).trans_le h)
   linarith
 
 /-- **Hasegawa's divergences are jointly convex.** For `α ∈ [-1, 2]`, the map
