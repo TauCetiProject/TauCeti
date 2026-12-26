@@ -282,6 +282,16 @@ theorem rayClassArtinEquiv_apply (x : RayClassGroup 𝔪) :
     rayClassArtinEquiv 𝔪 x = rayClassArtinMap 𝔪 (isAdmissibleModulus_rayClassField 𝔪) x :=
   (rfl)
 
+variable {𝔪} in
+/-- **Restriction of the ray-class Artin symbol to a subextension**: if `𝔪` is admissible for a
+finite abelian extension `L/K` embedded by `j` in the ray class field of `𝔪`, the Artin symbol of a
+ray class in the ray class field restricts along `j` to its Artin symbol in `L`. -/
+theorem _root_.AlgHom.restrictNormalHom_rayClassArtinEquiv (h : IsAdmissibleModulus K L 𝔪)
+    (j : L →ₐ[K] rayClassField 𝔪) (x : RayClassGroup 𝔪) :
+    j.restrictNormalHom (rayClassArtinEquiv 𝔪 x) = rayClassArtinMap 𝔪 h x := by
+  rw [rayClassArtinEquiv_apply, algHom_restrictNormalHom_rayClassArtinMap (Modulus.dvd_refl 𝔪) h,
+    classMap_refl_apply]
+
 /-- The Galois group of the ray class field of `𝔪` is the ray class group of `𝔪`, through the
 inverse of `rayClassArtinEquiv 𝔪`. -/
 theorem gal_rayClassField_equiv_rayClassGroup :
