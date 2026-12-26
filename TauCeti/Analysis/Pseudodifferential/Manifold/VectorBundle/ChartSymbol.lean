@@ -49,6 +49,8 @@ Names without a prefix are in `TauCeti.sectionClassicalPseudodifferentialOperato
   symbol.
 * `continuous_smul_comp_smul_complexCutoffPullback`: the localizations of a family of operators to a
   chart are continuous if their chart symbols are.
+* `continuous_chartCompressionSymbol_entry`: so are then the scalar chart symbols of their matrix
+  entries, in all trivializations.
 
 ## References
 
@@ -250,6 +252,34 @@ theorem continuous_smul_comp_smul_complexCutoffPullback
   exact e.sectionChartQuantization_eq_smul_comp_comp_smul he t t' hE hF
     (e.quantizeSchwartzValue_sectionChartCompressionSymbol he t hE t' hF φ ψ (P y))
     (fun z hz ↦ hχ.self_of_nhdsSet z (Or.inl hz)) fun z hz ↦ hχ.self_of_nhdsSet z (Or.inr hz)
+
+/-- **The scalar chart symbols of the entries.** If the matrix-valued symbols of a family of
+operators in a trivializing chart are continuous, so are the scalar symbols in that chart of all its
+matrix entries, in arbitrary trivializations. -/
+theorem continuous_chartCompressionSymbol_entry {c : OpenPartialHomeomorph M
+      (CoordinateSpace n)} (hc : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (T : Trivialization V (π V E)) [MemTrivializationAtlas T] (hcE : c.source ⊆ T.baseSet)
+    (T' : Trivialization W (π W F)) [MemTrivializationAtlas T'] (hcF : c.source ⊆ T'.baseSet)
+    (φ ψ : 𝓓(⟨c.target, c.open_target⟩, ℝ))
+    {P : X → sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
+      (F := F) m}
+    (hP : Continuous fun y ↦ c.sectionChartCompressionSymbol hc T hcE T' hcF φ ψ (P y))
+    (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
+    (ψ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ₀ : tsupport ψ₀ ⊆ t₀.baseSet) (v : V)
+    (t₀' : Trivialization W (π W F)) [MemTrivializationAtlas t₀']
+    (χ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ₀ : tsupport χ₀ ⊆ t₀'.baseSet) (ℓ : W →L[ℂ] ℂ) :
+    Continuous fun y ↦ c.chartCompressionSymbol hc φ ψ (entry t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ (P y)) := by
+  -- The symbol does not change when the operator is localized by `φ` and `ψ` and read through
+  -- larger cutoffs.
+  obtain ⟨θ, hθ⟩ := φ.exists_eventually_eq_one_nhdsSet_tsupport_union (n := ⊤) ψ
+  refine ((classicalPseudodifferentialOperators.continuous_chartCompressionSymbol hc θ θ).comp
+    ((continuous_entry t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ).comp
+      (continuous_smul_comp_smul_complexCutoffPullback hc T hcE T' hcF φ ψ hP))).congr fun y ↦ ?_
+  refine (c.chartCompressionSymbol_eq_iff hc θ θ).2 fun u x ↦ ?_
+  rw [c.quantizeSchwartzValue_chartCompressionSymbol, Function.comp_apply, coe_entry_apply,
+    coe_entry_apply, sectionEntry_smul_comp_smul,
+    c.complexChartCompression_mulLeft_comp_comp_mulLeft_of_eq_one hc
+      (fun z hz ↦ hθ.self_of_nhdsSet z (Or.inl hz)) fun z hz ↦ hθ.self_of_nhdsSet z (Or.inr hz)]
 
 end sectionClassicalPseudodifferentialOperators
 

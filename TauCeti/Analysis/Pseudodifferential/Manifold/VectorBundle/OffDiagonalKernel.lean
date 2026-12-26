@@ -104,24 +104,6 @@ variable [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M] {μ : Measure 
   {χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hχ : tsupport χ ⊆ t'.baseSet)
   (hχc : HasCompactSupport χ) (hχψ : Disjoint (tsupport χ) (tsupport ψ))
 
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
-  [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M] [NeZero n] in
-/-- Cutoffs equal to `1` on the supports of `χ` and `ψ` do not change the entry. -/
-private theorem mul_entry_apply_mul {f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
-    (hf : EqOn f 1 (tsupport χ)) (hg : EqOn g 1 (tsupport ψ))
-    (P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F) m)
-    (v : V) (ℓ : W →L[ℂ] ℂ) (h : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M) :
-    f x * (entry t ψ hψ v t' χ hχ ℓ P).val (g * h) x = (entry t ψ hψ v t' χ hχ ℓ P).val h x := by
-  have hgh : (g * h) • t.cutoffFrameSection ψ hψ v = h • t.cutoffFrameSection ψ hψ v :=
-    ContMDiffSection.ext fun z ↦ by
-      by_cases hz : ψ z = 0
-      · simp [hz]
-      · simp [hg (subset_tsupport _ hz)]
-  rw [coe_entry_apply, sectionEntry_apply, sectionEntry_apply, hgh]
-  by_cases hx : χ x = 0
-  · simp [hx]
-  · simp [hf (subset_tsupport _ hx)]
-
 /-- The scalar off-diagonal kernel of the matrix entry `h ↦ χ ℓ(t' (P (h ψ t⁻¹ v)))` of `P`, as a
 linear function of `P`, for some cutoffs equal to `1` on the supports of `χ` and `ψ`. -/
 private def entryKernel (v : V) (ℓ : W →L[ℂ] ℂ) :
@@ -145,7 +127,7 @@ private theorem entry_apply_eq_integral_entryKernel (v : V) (ℓ : W →L[ℂ] �
     hψc.isCompact hχψ).choose_spec.choose_spec
   rw [entryKernel, LinearMap.comp_apply,
     ← classicalPseudodifferentialOperators.mul_apply_mul_eq_integral_offDiagonalKernel,
-    mul_entry_apply_mul t hψ t' hχ
+    mul_entry_apply_mul t ψ hψ v t' χ hχ ℓ
       (fun x hx ↦ (ContMDiffMap.ofReal_apply _ x).trans
         (congrArg Complex.ofReal (hs.2.2.2.1.self_of_nhdsSet x hx)))
       fun x hx ↦ (ContMDiffMap.ofReal_apply _ x).trans
@@ -315,7 +297,7 @@ theorem apply_offDiagonalKernel_apply_eq_offDiagonalKernel_entry
   rw [← clmApplyLinearMap_evalL_apply]
   refine DFunLike.congr_fun ((classicalPseudodifferentialOperators.offDiagonalKernel_eq_iff hμ hf
     hg hfg).2 fun u _ x ↦ ?_).symm z
-  rw [mul_entry_apply_mul t hψ t' hχ hf1 hg1,
+  rw [mul_entry_apply_mul t ψ hψ v t' χ hχ ℓ hf1 hg1,
     entry_apply_eq_integral_offDiagonalKernel hμ t hψ hψc t' hχ hχc hχψ]
   simp only [clmApplyLinearMap_evalL_apply]
 
@@ -327,29 +309,23 @@ theorem tsupport_offDiagonalKernel_subset
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   have := ChartedSpace.locallyCompactSpace (CoordinateSpace n) M
   refine closure_minimal (fun z hz ↦ ?_) ((isClosed_tsupport χ).prod (isClosed_tsupport ψ))
-  by_contra hχψz
-  refine hz (ContinuousLinearMap.ext fun v ↦
-    (SeparatingDual.eq_iff_forall_dual_eq (R := ℂ)).2 fun ℓ ↦ ?_)
-  rw [zero_apply, map_zero]
-  -- All the pairings of `ℓ(K(x, ·) v)` vanish when `χ(x) = 0`, and those with functions supported
-  -- off the support of `ψ` always do.
-  obtain ⟨U, hU, hzU, hχU⟩ : ∃ U : Set M, IsOpen U ∧ z.2 ∈ U ∧
-      (χ z.1 = 0 ∨ Disjoint U (tsupport ψ)) := by
-    rcases not_and_or.1 hχψz with h | h
-    · exact ⟨univ, isOpen_univ, mem_univ _, .inl (image_eq_zero_of_notMem_tsupport h)⟩
-    · exact ⟨_, (isClosed_tsupport ψ).isOpen_compl, h, .inr disjoint_compl_left⟩
-  refine apply_eq_zero_of_forall_integral_contMDiffMap_mul_eq_zero (I := 𝓘(ℝ, CoordinateSpace n))
-    (μ := μ) (h := fun y ↦ ℓ (offDiagonalKernel m hμ t hψ hψc t' hχ hχc hχψ P (z.1, y) v))
-    ((ℓ.continuous.comp (((ContMDiffMap.contMDiff _).continuous.comp
-      (continuous_const.prodMk continuous_id)).clm_apply continuous_const)).continuousOn) hU
-      (fun h _ hhU ↦ ?_) hzU
-  simp_rw [mul_comm (h _)]
-  rw [← entry_apply_eq_integral_offDiagonalKernel, coe_entry_apply, sectionEntry_apply]
-  rcases hχU with h0 | hdisj
-  · rw [h0, zero_smul]
-  · have h0 : h • t.cutoffFrameSection ψ hψ v = 0 := ContMDiffSection.ext fun y ↦ by
+  -- Some entry `ℓ(K(·) v)` does not vanish at `z`; it is supported in the product.
+  obtain ⟨v, hv⟩ : ∃ v, offDiagonalKernel m hμ t hψ hψc t' hχ hχc hχψ P z v ≠ 0 := by
+    by_contra! h
+    exact hz (ContinuousLinearMap.ext h)
+  obtain ⟨ℓ, hℓ⟩ := SeparatingDual.exists_ne_zero (R := ℂ) hv
+  refine tsupport_subset_prod_of_forall_integral_mul_eq_zero (I := 𝓘(ℝ, CoordinateSpace n)) (μ := μ)
+    (k := fun z ↦ ℓ (offDiagonalKernel m hμ t hψ hψc t' hχ hχc hχψ P z v))
+    (ℓ.continuous.comp ((ContMDiffMap.contMDiff _).continuous.clm_apply continuous_const))
+    (isClosed_tsupport χ) (isClosed_tsupport ψ) (fun x hx h _ ↦ ?_) (fun x h _ hhψ ↦ ?_)
+    (subset_tsupport _ hℓ)
+  all_goals rw [← entry_apply_eq_integral_offDiagonalKernel, coe_entry_apply, sectionEntry_apply]
+  · -- The pairings vanish when `χ(x) = 0`,
+    rw [image_eq_zero_of_notMem_tsupport hx, zero_smul]
+  · -- and those with functions supported off the support of `ψ` always do.
+    have h0 : h • t.cutoffFrameSection ψ hψ v = 0 := ContMDiffSection.ext fun y ↦ by
       by_cases hy : y ∈ tsupport ψ
-      · simp [image_eq_zero_of_notMem_tsupport fun h' ↦ hdisj.notMem_of_mem_left (hhU h') hy]
+      · simp [image_eq_zero_of_notMem_tsupport fun h' ↦ hhψ h' hy]
       · simp [image_eq_zero_of_notMem_tsupport hy]
     simp [h0]
 
@@ -405,7 +381,7 @@ theorem offDiagonalKernel_apply_of_forall_apply_eq_integral
     rw [sectionEntry_smul_comp_smul, ← coe_entry_apply] at hE
     simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, ContMDiffMap.coe_mul,
       Pi.mul_apply] at hE
-    rw [mul_entry_apply_mul t hψ t' hχ hf hg,
+    rw [mul_entry_apply_mul t ψ hψ v t' χ hχ ℓ hf hg,
       entry_apply_eq_integral_offDiagonalKernel hμ t hψ hψc t' hχ hχc hχψ] at hE
     simpa only [mul_comm (h _), smul_eq_mul] using hE
 
@@ -462,41 +438,6 @@ variable {ι : Type*} {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
   (hE : ∀ i, (e i).source ⊆ (t i).baseSet)
   (t' : ι → Trivialization W (π W F)) [∀ i, MemTrivializationAtlas (t' i)]
   (hF : ∀ i, (e i).source ⊆ (t' i).baseSet)
-
-section Symbols
-
-variable {X : Type*} [TopologicalSpace X]
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- If the matrix-valued symbols of a family of operators in a trivializing chart are continuous,
-so are the scalar symbols in that chart of all its matrix entries, in arbitrary trivializations. -/
-private theorem continuous_chartCompressionSymbol_entry {c : OpenPartialHomeomorph M
-      (CoordinateSpace n)} (hc : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    (T : Trivialization V (π V E)) [MemTrivializationAtlas T] (hcE : c.source ⊆ T.baseSet)
-    (T' : Trivialization W (π W F)) [MemTrivializationAtlas T'] (hcF : c.source ⊆ T'.baseSet)
-    (φ ψ : 𝓓(⟨c.target, c.open_target⟩, ℝ))
-    {P : X → sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
-      (F := F) m}
-    (hP : Continuous fun y ↦ c.sectionChartCompressionSymbol hc T hcE T' hcF φ ψ (P y))
-    (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
-    (ψ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ₀ : tsupport ψ₀ ⊆ t₀.baseSet) (v : V)
-    (t₀' : Trivialization W (π W F)) [MemTrivializationAtlas t₀']
-    (χ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ₀ : tsupport χ₀ ⊆ t₀'.baseSet) (ℓ : W →L[ℂ] ℂ) :
-    Continuous fun y ↦ c.chartCompressionSymbol hc φ ψ (entry t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ (P y)) := by
-  -- The symbol does not change when the operator is localized by `φ` and `ψ` and read through
-  -- larger cutoffs.
-  obtain ⟨θ, hθ⟩ := φ.exists_eventually_eq_one_nhdsSet_tsupport_union (n := ⊤) ψ
-  refine ((classicalPseudodifferentialOperators.continuous_chartCompressionSymbol hc θ θ).comp
-    ((continuous_entry t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ).comp
-      (continuous_smul_comp_smul_complexCutoffPullback hc T hcE T' hcF φ ψ hP))).congr fun y ↦ ?_
-  refine (c.chartCompressionSymbol_eq_iff hc θ θ).2 fun u x ↦ ?_
-  rw [c.quantizeSchwartzValue_chartCompressionSymbol, Function.comp_apply, coe_entry_apply,
-    coe_entry_apply,
-    sectionEntry_smul_comp_smul,
-    c.complexChartCompression_mulLeft_comp_comp_mulLeft_of_eq_one hc
-      (fun z hz ↦ hθ.self_of_nhdsSet z (Or.inl hz)) fun z hz ↦ hθ.self_of_nhdsSet z (Or.inr hz)]
-
-end Symbols
 
 variable [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M] {μ : Measure M}
   [IsFiniteMeasureOnCompacts μ] (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ) [NeZero n]
