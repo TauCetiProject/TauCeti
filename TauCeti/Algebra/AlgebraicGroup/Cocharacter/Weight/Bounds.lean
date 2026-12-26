@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 import TauCeti.Algebra.Module.Filtration.Finrank
+import TauCeti.Algebra.Module.GradedModule.Finite.Rank
 
 /-!
 # Bounds for the weight filtration of a cocharacter
@@ -17,11 +18,13 @@ filtration `Fᵃ V = ⨁_{n ≥ a} Vₙ` (`BialgHom.weightFiltration`).
 * The filtration is exhaustive, `⋃ₐ Fᵃ V = V` (`BialgHom.iSup_weightFiltration_eq_top`), and
   separated, `⋂ₐ Fᵃ V = 0` (`BialgHom.iInf_weightFiltration_eq_bot`), for every `V`.
 * If `V` is finitely generated as a module, then only finitely many weights occur
-  (`BialgHom.finite_setOf_cocharacterWeightSpace_ne_bot`), so `Fᵃ V = V` for all sufficiently
-  small `a` (`BialgHom.eventually_weightFiltration_eq_top`) and `Fᵃ V = 0` for all sufficiently
-  large `a` (`BialgHom.eventually_weightFiltration_eq_bot`).
+  (`BialgHom.finite_setOf_cocharacterWeightSpace_ne_bot`), and, over a nontrivial semiring, only
+  finitely many weight spaces have nonzero rank
+  (`BialgHom.finite_support_finrank_cocharacterWeightSpace`). So `Fᵃ V = V` for all
+  sufficiently small `a` (`BialgHom.eventually_weightFiltration_eq_top`) and `Fᵃ V = 0` for all
+  sufficiently large `a` (`BialgHom.eventually_weightFiltration_eq_bot`).
 
-Finite generation is needed for these three statements. The Laurent polynomials over a nonzero
+Finite generation is needed for these statements. The Laurent polynomials over a nonzero
 ring, as the regular representation of the multiplicative group, have every integer as a weight,
 so none of the filtration steps is zero or everything.
 
@@ -61,6 +64,12 @@ theorem finite_setOf_cocharacterWeightSpace_ne_bot [Module.Finite R V] :
     {n | l.cocharacterWeightSpace V n ≠ ⊥}.Finite := by
   simp only [cocharacterWeightSpace_def]
   exact (finite_setOf_weightSpace_ne_bot V _).preimage Multiplicative.ofAdd.injective.injOn
+
+/-- Only finitely many weight spaces of a finitely generated comodule over a nontrivial semiring
+have nonzero `Module.finrank`. (Over the zero ring, `Module.finrank` is `1`.) -/
+theorem finite_support_finrank_cocharacterWeightSpace [Nontrivial R] [Module.Finite R V] :
+    (Function.support fun n ↦ Module.finrank R (l.cocharacterWeightSpace V n)).Finite :=
+  (InternalGrading.mk _ (l.isInternal_cocharacterWeightSpace V)).finite_support_finrank_piece
 
 /-- For a finitely generated comodule, every sufficiently small filtration step is the whole
 comodule. -/

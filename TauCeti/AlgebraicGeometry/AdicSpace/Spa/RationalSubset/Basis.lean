@@ -51,6 +51,10 @@ the basis arguments uses it.
 
 ## Main results
 
+* `TauCeti.ValuationSpectrum.exists_span_eq_top_and_mem_rationalSubset_insert_pow`: if `A` has a
+  pseudo-uniformiser, then at a point `x` of `Spa(A,A⁺)` finitely many elements bounded by
+  `d ∉ supp x` are among the numerators of a rational subset `R(T/d)` containing `x`, with
+  `T · A = A`.
 * `TauCeti.ValuationSpectrum.val_preimage_rationalSubset_mem_spaRationalFamily_of_isUnit_mem`:
   if some numerator `u ∈ T` is a unit, then `R(T/s)` belongs to the rational family.
 * `TauCeti.ValuationSpectrum.val_preimage_rationalSubset_mem_spaRationalFamily_of_isUnit`: a
@@ -541,6 +545,26 @@ theorem exists_finite_spaRationalFamily_refinement [IsHuberRing A] {Aplus : Subr
     by simpa [Set.sUnion_eq_biUnion] using h𝒲cov⟩
 
 /-! ### Standard rational covers -/
+
+omit [IsTopologicalRing A] in
+/-- **A rational neighbourhood with prescribed numerators.** Let `x ∈ Spa(A, A⁺)`, let `ϖ` be a
+pseudo-uniformiser, and let `d` be outside `supp x`. If `x.valuation a ≤ x.valuation d` for every
+`a ∈ F`, then for some `n` the numerators `F` and `ϖ ^ n` generate the unit ideal and
+`R((F ∪ {ϖ ^ n}) / d)` contains `x`. -/
+theorem exists_span_eq_top_and_mem_rationalSubset_insert_pow [DecidableEq A] {Aplus : Subring A}
+    {x : Spv A} (hx : x ∈ spa Aplus) {ϖ : A} (hϖ : IsPseudoUniformizer ϖ) {F : Finset A} {d : A}
+    (hd : x.valuation d ≠ 0) (hF : ∀ a ∈ F, x.valuation a ≤ x.valuation d) :
+    ∃ n : ℕ, Ideal.span ((insert (ϖ ^ n) F : Finset A) : Set A) = ⊤ ∧
+      x ∈ rationalSubset Aplus (insert (ϖ ^ n) F) d := by
+  have hv : x.IsContinuous := ((mem_spa_iff _ _).mp hx).1
+  obtain ⟨n, hn⟩ := hv.exists_pow_vlt_of_isTopologicallyNilpotent hϖ.isTopologicallyNilpotent
+    (f := d) (fun h0 ↦ hd ((mem_supp_iff_valuation_eq_zero x d).mp h0))
+  refine ⟨n, Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (Finset.mem_insert_self _ _))
+    (hϖ.isUnit.pow n), (mem_rationalSubset_iff _ _ _ _).mpr ⟨hx, fun a ha ↦ ?_, fun h0 ↦ hd ?_⟩⟩
+  · rcases Finset.mem_insert.mp ha with rfl | ha
+    · exact (x.toValuativeRel.vle_total _ _).resolve_right hn
+    · exact (valuation_le_iff x a d).mp (hF a ha)
+  · rwa [← valuation_le_iff, map_zero, nonpos_iff_eq_zero] at h0
 
 section Tate
 
