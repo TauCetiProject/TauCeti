@@ -30,6 +30,10 @@ depend on the continuous-valuation API.
 * `TauCeti.ValuationSpectrum.valued_residueFieldCompletionMap` and
   `TauCeti.ValuationSpectrum.valued_comap_residueFieldCompletionMap`: the canonical map to the
   completed residue field still computes the original valuation, pointwise and as a valuation.
+* `TauCeti.ValuationSpectrum.exists_eq_algebraMap_div_algebraMap`: every element of `κ(v)` is a
+  fraction of images of elements of `A`.
+* `TauCeti.ValuationSpectrum.dense_setOf_mul_residueFieldCompletionMap_eq`: these fractions are
+  dense in the completed residue field.
 
 ## References
 
@@ -57,6 +61,25 @@ theorem valued_algebraMap_residueFieldValuation (v : Spv A) (a : A) :
   rw [WithVal.algebraMap_right_apply, WithVal.valued_toVal]
   exact (residueFieldValuation_algebraMap v (Ideal.Quotient.mk _ a)).trans <|
     DFunLike.congr_fun (quotientValuation_comap_quotientMk v) a
+
+/-- Every element of the residue field `κ(v)`, with the topology of its valuation, is a fraction
+`a / s` of images of elements of `A`, with `s` nonzero in `κ(v)`. -/
+theorem exists_eq_algebraMap_div_algebraMap (v : Spv A)
+    (w : WithVal (residueFieldValuation v)) :
+    ∃ a s : A, algebraMap A (WithVal (residueFieldValuation v)) s ≠ 0 ∧
+      w = algebraMap A _ a / algebraMap A _ s := by
+  obtain ⟨a', s', hs', h⟩ := IsFractionRing.div_surjective (A := A ⧸ v.supp) w.ofVal
+  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a'
+  obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective s'
+  refine ⟨a, s, ?_, WithVal.ofVal_injective _ ?_⟩
+  · rw [← (Valued.v : Valuation (WithVal (residueFieldValuation v)) _).ne_zero_iff,
+      valued_algebraMap_residueFieldValuation, Ne, ← mem_supp_iff_valuation_eq_zero,
+      ← Ideal.Quotient.eq_zero_iff_mem]
+    exact nonZeroDivisors.ne_zero hs'
+  · simp only [WithVal.ofVal_div, WithVal.algebraMap_right_apply,
+      IsScalarTower.algebraMap_apply A (A ⧸ v.supp) v.supp.ResidueField,
+      Ideal.Quotient.algebraMap_eq]
+    exact h.symm
 
 /-- **A continuous point maps continuously to its residue field.** If `v : Spv A` is continuous
 then the canonical map `A → WithVal (residueFieldValuation v)` is continuous, `κ(v)` carrying
@@ -129,23 +152,11 @@ theorem dense_setOf_mul_residueFieldCompletionMap_eq (v : Spv A) :
         k * residueFieldCompletionMap v s = residueFieldCompletionMap v a} := by
   refine UniformSpace.Completion.denseRange_coe.mono ?_
   rintro _ ⟨w, rfl⟩
-  obtain ⟨a', s', hs', h⟩ := IsFractionRing.div_surjective (A := A ⧸ v.supp) w.ofVal
-  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a'
-  obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective s'
-  have hs : residueFieldCompletionMap v s ≠ 0 := by
-    rw [Ne, ← RingHom.mem_ker, ker_residueFieldCompletionMap, ← Ideal.Quotient.eq_zero_iff_mem]
-    exact nonZeroDivisors.ne_zero hs'
-  refine ⟨a, s, isUnit_iff_ne_zero.mpr hs, ?_⟩
-  rw [residueFieldCompletionMap_apply, residueFieldCompletionMap_apply,
-    ← UniformSpace.Completion.coe_mul]
-  congr 1
-  apply WithVal.ofVal_injective
-  have hne : algebraMap (A ⧸ v.supp) v.supp.ResidueField (Ideal.Quotient.mk _ s) ≠ 0 :=
-    (map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr (nonZeroDivisors.ne_zero hs')
-  simp only [WithVal.ofVal_mul, WithVal.algebraMap_right_apply, WithVal.ofVal_toVal,
-    IsScalarTower.algebraMap_apply A (A ⧸ v.supp) v.supp.ResidueField,
-    Ideal.Quotient.algebraMap_eq]
-  rw [← h, div_mul_cancel₀ _ hne]
+  obtain ⟨a, s, hs, rfl⟩ := exists_eq_algebraMap_div_algebraMap v w
+  refine ⟨a, s, isUnit_iff_ne_zero.mpr ?_, ?_⟩
+  · rwa [residueFieldCompletionMap_apply, Ne, UniformSpace.Completion.coe_eq_zero_iff]
+  · rw [residueFieldCompletionMap_apply, residueFieldCompletionMap_apply,
+      ← UniformSpace.Completion.coe_mul, div_mul_cancel₀ _ hs]
 
 /-- The canonical map to the completed residue field of a continuous point is continuous. -/
 theorem continuous_residueFieldCompletionMap [TopologicalSpace A] [IsSemitopologicalRing A]
