@@ -175,10 +175,11 @@ lemma trW_whiskerLeft [TensorLE (⊤ : ObjectProperty C) P P] (X : C) [(tensorLe
   simpa using trW.mk P ((tensorLeft X).map_distinguished _ hT)
     (by simpa using prop_tensor_of_tensorLE_top X hK)
 
-/-- If `f` acts on `X` as a morphism that factors through a thick tensor ideal `P`, and `P` contains
-the cone of `X ◁ f`, then `P` contains `X`. -/
-lemma FactorsThrough.prop_of_whiskerLeft {P : ObjectProperty C} [P.IsThickTensorIdeal] {X U : C}
-    {f : 𝟙_ C ⟶ U} (h : P.FactorsThrough (X ◁ f)) (hf : P.trW (X ◁ f)) : P X :=
+/-- Let `P` be closed under fibres and retracts, for example a thick subcategory. If `P` contains
+the cone of `X ◁ f`, and `X ◁ f` factors through an object of `P`, then `P` contains `X`. -/
+lemma FactorsThrough.prop_of_whiskerLeft {P : ObjectProperty C} [P.IsTriangulatedClosed₁]
+    [P.IsStableUnderRetracts] {X U : C} {f : 𝟙_ C ⟶ U} (h : P.FactorsThrough (X ◁ f))
+    (hf : P.trW (X ◁ f)) : P X :=
   P.prop_of_iso (ρ_ X) ((P.factorsThrough_iff_of_trW hf).1 h)
 
 /-- **Passage to an intermediate algebra.** If the unit of an algebra object `A` factors as `u ≫ φ`
@@ -241,15 +242,20 @@ instance isThickTensorIdeal_inverseImage_tensorLeft [P.IsThickTensorIdeal] (X : 
     ((α_ Y X Z).symm ≪≫ whiskerRightIso (β_ Y X) Z ≪≫ α_ X Y Z)
     (prop_tensor_of_tensorLE_top Y hZ)
 
-/-- In a braided category, if the cone of `X ◁ f` lies in a thick tensor ideal, then so does the
-cone of `X ◁ A ◁ f`. -/
-lemma trW_whiskerLeft_whiskerLeft [P.IsThickTensorIdeal] (X A : C) [(tensorLeft X).CommShift ℤ]
-    [(tensorLeft X).IsTriangulated] [(tensorLeft A).CommShift ℤ] [(tensorLeft A).IsTriangulated]
-    {Y Z : C} {f : Y ⟶ Z} (hf : P.trW (X ◁ f)) : P.trW (X ◁ A ◁ f) := by
-  -- The functor `tensorLeft X` acts on morphisms by left whiskering, by definition.
-  have h {Y Z : C} (g : Y ⟶ Z) : (P.inverseImage (tensorLeft X)).trW g ↔ P.trW (X ◁ g) :=
-    P.inverseImage_trW_iff (tensorLeft X) g
-  exact (h _).1 (trW_whiskerLeft _ A ((h f).2 hf))
+/-- In a braided category, if `P` absorbs left tensor factors and contains the cone of `X ◁ f`, then
+it contains the cone of `X ◁ A ◁ f`. -/
+lemma trW_whiskerLeft_whiskerLeft [TensorLE (⊤ : ObjectProperty C) P P] (X A : C)
+    [(tensorLeft A).CommShift ℤ] [(tensorLeft A).IsTriangulated] {Y Z : C} {f : Y ⟶ Z}
+    (hf : P.trW (X ◁ f)) : P.trW (X ◁ A ◁ f) := by
+  -- The two sides of the braiding of `X` and `A`.
+  let e (Y : C) : X ⊗ A ⊗ Y ≅ A ⊗ X ⊗ Y :=
+    (α_ X A Y).symm ≪≫ whiskerRightIso (β_ X A) Y ≪≫ α_ A X Y
+  have h : X ◁ A ◁ f = (e Y).hom ≫ A ◁ X ◁ f ≫ (e Z).inv := by
+    rw [← Category.assoc, Iso.eq_comp_inv]
+    simp only [e, Iso.trans_hom, Iso.symm_hom, whiskerRightIso_hom, Category.assoc,
+      ← associator_naturality_right, whisker_exchange_assoc, associator_inv_naturality_right_assoc]
+  rw [h, P.trW.cancel_left_of_respectsIso, P.trW.cancel_right_of_respectsIso]
+  exact P.trW_whiskerLeft A hf
 
 end Braided
 

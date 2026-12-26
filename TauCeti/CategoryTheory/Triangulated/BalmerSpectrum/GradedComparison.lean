@@ -84,28 +84,36 @@ private def gradedComparisonComponent (P : Spc C) (m : M) : AddSubgroup (𝟙_ C
     exact this.elim (fun h ↦ hf (trW.mk _ hX h)) (fun h ↦ hg (trW.mk _ hY h))
   neg_mem' {f} hf h := hf <| (P.asIdeal.smul_mem_trW_iff f (-1)).1 (by simpa using h)
 
+omit [AddMonoid M] [DecidableEq M] [φ.Monoidal] in
+private lemma mem_gradedComparisonComponent_iff {P : Spc C} {m : M} {f : 𝟙_ C ⟶ φ.obj ⟨m⟩} :
+    f ∈ gradedComparisonComponent φ P m ↔ ¬ P.asIdeal.trW f := Iff.rfl
+
 /-- **The graded comparison map** (Balmer 2010, Definition 5.1) from the Balmer spectrum to the
 homogeneous spectrum of the graded central ring of a family `φ` of invertible objects. It takes a
 prime `P` to the ideal whose homogeneous elements are the morphisms `𝟙_ C ⟶ φ m` whose cone does not
 lie in `P`. -/
 def gradedComparisonMap (P : Spc C) : HomogeneousSpectrum (grading φ) where
-  asHomogeneousIdeal := homogeneousIdeal (gradedComparisonComponent φ P)
-    fun _ _ _ h _ _ hg H ↦ hg ((trW_homMul_iff h).1 H).2
-  isTwoSided := isTwoSided_of_forall_homMul_mem fun g hf ↦
-    of_mem_homogeneousIdeal_iff.2 fun H ↦
-      of_mem_homogeneousIdeal_iff.1 hf ((trW_homMul_iff rfl).1 H).1
+  asHomogeneousIdeal := DirectSum.homogeneousIdealOfComponents ℤ (gradedComparisonComponent φ P)
+    fun _ _ f g hg ↦ by
+      rw [mem_gradedComparisonComponent_iff] at hg ⊢
+      rw [gMul_def, trW_homMul_iff]
+      exact fun h ↦ hg h.2
+  isTwoSided := DirectSum.isTwoSided_homogeneousIdealOfComponents fun _ _ f hf g ↦ by
+    rw [mem_gradedComparisonComponent_iff] at hf ⊢
+    rw [gMul_def, trW_homMul_iff]
+    exact fun h ↦ hf h.1
   ne_top h := by
     rw [← HomogeneousIdeal.toIdeal_eq_top, Ideal.eq_top_iff_one, HomogeneousIdeal.mem_iff,
-      one_def] at h
-    exact of_mem_homogeneousIdeal_iff.1 h (P.asIdeal.trW_of_isIso _)
+      one_def, DirectSum.of_mem_homogeneousIdealOfComponents_iff,
+      mem_gradedComparisonComponent_iff] at h
+    exact h (P.asIdeal.trW_of_isIso _)
   mem_or_mem {x y} hx hy hxy := by
     obtain ⟨m, hx⟩ := hx
     obtain ⟨n, hy⟩ := hy
     obtain ⟨f, rfl⟩ := DirectSum.mem_summand.1 hx
     obtain ⟨g, rfl⟩ := DirectSum.mem_summand.1 hy
-    rw [of_mul_of' φ rfl] at hxy
-    exact (not_and_or.1 (mt (trW_homMul_iff rfl).2 (of_mem_homogeneousIdeal_iff.1 hxy))).imp
-      of_mem_homogeneousIdeal_iff.2 of_mem_homogeneousIdeal_iff.2
+    simpa only [of_mul_of' φ rfl, DirectSum.of_mem_homogeneousIdealOfComponents_iff,
+      mem_gradedComparisonComponent_iff, trW_homMul_iff, not_and_or] using hxy
 
 variable {φ} {m : M} {f : 𝟙_ C ⟶ φ.obj ⟨m⟩}
 
@@ -113,14 +121,15 @@ variable {φ} {m : M} {f : 𝟙_ C ⟶ φ.obj ⟨m⟩}
 of its components do not lie in the prime. -/
 lemma mem_gradedComparisonMap_iff {P : Spc C} {x : GradedCentralRing φ} :
     x ∈ (gradedComparisonMap φ P).asHomogeneousIdeal ↔ ∀ m, ¬ P.asIdeal.trW (x m) :=
-  mem_homogeneousIdeal_iff
+  DirectSum.mem_homogeneousIdealOfComponents_iff.trans <|
+    forall_congr' fun _ ↦ mem_gradedComparisonComponent_iff φ
 
 /-- A homogeneous element lies in the image of a prime under the graded comparison map exactly when
 its cone does not lie in the prime. -/
 @[simp]
 lemma of_mem_gradedComparisonMap_iff {P : Spc C} :
     of φ m f ∈ (gradedComparisonMap φ P).asHomogeneousIdeal ↔ ¬ P.asIdeal.trW f :=
-  of_mem_homogeneousIdeal_iff
+  DirectSum.of_mem_homogeneousIdealOfComponents_iff.trans (mem_gradedComparisonComponent_iff φ)
 
 /-- A homogeneous element lies in the image of a prime under the graded comparison map exactly when
 the third object of a distinguished triangle on the element does not lie in the prime. -/

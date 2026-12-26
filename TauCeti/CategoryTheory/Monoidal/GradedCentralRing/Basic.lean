@@ -6,14 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Types.Coyoneda
-public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import Mathlib.RingTheory.GradedAlgebra.RingHom
 public import TauCeti.Algebra.DirectSum.Ring
 public import TauCeti.CategoryTheory.Monoidal.Functor.Discrete
 public import TauCeti.CategoryTheory.Monoidal.Scalar.Center
 public import TauCeti.RingTheory.GradedAlgebra.DirectSum
-import TauCeti.Algebra.DirectSum.Internal
-import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Ideal
 
 /-!
 # The graded central ring of a family of objects
@@ -45,8 +42,6 @@ if `φ` is monoidal, they are all the elements of degree zero.
   `End (𝟙_ C)`;
 * `TauCeti.GradedCentralRing.gradeZeroRingEquiv φ`: if the unit map `𝟙_ C ⟶ φ 0` is an isomorphism,
   the central ring is the degree-zero part;
-* `TauCeti.GradedCentralRing.homogeneousIdeal`: the homogeneous ideal given by its homogeneous
-  components;
 * `TauCeti.GradedCentralRing.map F φ`: functoriality along additive lax monoidal functors.
 
 ## References
@@ -320,65 +315,6 @@ omit [AddMonoid M] [φ.LaxMonoidal] in
 lemma isHomogeneousElem_of {m : M} (f : 𝟙_ C ⟶ φ.obj ⟨m⟩) :
     SetLike.IsHomogeneousElem (grading φ) (of φ m f) :=
   ⟨m, DirectSum.mem_summand.2 ⟨f, rfl⟩⟩
-
-/-! ### Homogeneous ideals -/
-
-section HomogeneousIdeal
-
-variable {φ} {S : ∀ m : M, AddSubgroup (𝟙_ C ⟶ φ.obj ⟨m⟩)}
-
-omit [AddMonoid M] [φ.LaxMonoidal] in
-private lemma of_mem_piSubmodule {m : M} {f : 𝟙_ C ⟶ φ.obj ⟨m⟩} (hf : f ∈ S m) :
-    of φ m f ∈ DirectSum.piSubmodule fun m ↦ (S m).toIntSubmodule := by
-  rw [of, ← DirectSum.lof_eq_of ℤ]
-  exact DirectSum.lof_mem_piSubmodule (fun m ↦ (S m).toIntSubmodule) m ⟨f, hf⟩
-
-/-- A homogeneous ideal of the graded central ring, given by its components: a subgroup `S m` of the
-group of morphisms `𝟙_ C ⟶ φ m` for each `m`, such that left multiplication by morphisms
-`𝟙_ C ⟶ φ m` takes `S n` to `S (m + n)`. -/
-def homogeneousIdeal (S : ∀ m : M, AddSubgroup (𝟙_ C ⟶ φ.obj ⟨m⟩))
-    (hS : ∀ ⦃m n k : M⦄ (h : m + n = k) (f : 𝟙_ C ⟶ φ.obj ⟨m⟩) ⦃g : 𝟙_ C ⟶ φ.obj ⟨n⟩⦄,
-      g ∈ S n → homMul φ h f g ∈ S k) : HomogeneousIdeal (grading φ) where
-  toAddSubmonoid := (DirectSum.piSubmodule fun m ↦ (S m).toIntSubmodule).toAddSubmonoid
-  smul_mem' r x hx := by
-    classical
-    replace hx := (DirectSum.mem_piSubmodule_iff _ x).1 hx
-    rw [smul_eq_mul, ← DirectSum.sum_support_of r, ← DirectSum.sum_support_of x,
-      Finset.sum_mul_sum]
-    refine Submodule.sum_mem _ fun m _ ↦ Submodule.sum_mem _ fun n _ ↦ ?_
-    rw [of_mul_of' φ rfl]
-    exact of_mem_piSubmodule (hS rfl _ (hx n))
-  is_homogeneous' m x hx := by
-    rw [DirectSum.coe_decompose_summand]
-    exact of_mem_piSubmodule ((DirectSum.mem_piSubmodule_iff _ x).1 hx m)
-
-variable {hS : ∀ ⦃m n k : M⦄ (h : m + n = k) (f : 𝟙_ C ⟶ φ.obj ⟨m⟩) ⦃g : 𝟙_ C ⟶ φ.obj ⟨n⟩⦄,
-  g ∈ S n → homMul φ h f g ∈ S k}
-
-/-- An element lies in `TauCeti.GradedCentralRing.homogeneousIdeal` exactly when its components lie
-in the given subgroups. -/
-lemma mem_homogeneousIdeal_iff {x : GradedCentralRing φ} :
-    x ∈ homogeneousIdeal S hS ↔ ∀ m, x m ∈ S m :=
-  DirectSum.mem_piSubmodule_iff (fun m ↦ (S m).toIntSubmodule) x
-
-/-- A morphism `𝟙_ C ⟶ φ m` lies in `TauCeti.GradedCentralRing.homogeneousIdeal` exactly when it
-lies in the given subgroup. -/
-@[simp]
-lemma of_mem_homogeneousIdeal_iff {m : M} {f : 𝟙_ C ⟶ φ.obj ⟨m⟩} :
-    of φ m f ∈ homogeneousIdeal S hS ↔ f ∈ S m :=
-  ⟨fun h ↦ by simpa using mem_homogeneousIdeal_iff.1 h m, of_mem_piSubmodule⟩
-
-/-- A homogeneous ideal of the graded central ring is two-sided if right multiplication by
-homogeneous elements preserves its homogeneous elements. -/
-lemma isTwoSided_of_forall_homMul_mem {I : HomogeneousIdeal (grading φ)}
-    (h : ∀ {m n : M} {f : 𝟙_ C ⟶ φ.obj ⟨m⟩} (g : 𝟙_ C ⟶ φ.obj ⟨n⟩),
-      of φ m f ∈ I → of φ (m + n) (homMul φ rfl f g) ∈ I) : I.toIdeal.IsTwoSided :=
-  I.isHomogeneous.isTwoSided_of_forall_homogeneous fun _ _ ⟨_, hx⟩ ⟨_, hy⟩ hxI ↦ by
-    obtain ⟨f, rfl⟩ := DirectSum.mem_summand.1 hx
-    obtain ⟨g, rfl⟩ := DirectSum.mem_summand.1 hy
-    exact of_mul_of' φ rfl f g ▸ h g hxI
-
-end HomogeneousIdeal
 
 end Ring
 

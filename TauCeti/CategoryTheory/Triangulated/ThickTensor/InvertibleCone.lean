@@ -98,16 +98,15 @@ end TauCeti
 
 namespace CategoryTheory.ObjectProperty.FactorsThrough
 
-variable {P : ObjectProperty C} {X A A' : C} {a : A ⟶ A'}
-  [HasZeroObject C] [Pretriangulated C] [BraidedCategory C] [P.IsThickTensorIdeal]
-variable [∀ X : C, (tensorLeft X).CommShift ℤ] [∀ X : C, (tensorLeft X).IsTriangulated]
-
-/-- **Cancellation of morphisms with cone in a thick tensor ideal.** Let `P` be a thick tensor ideal
-that contains the cone of the action `X ◁ f` of a morphism `f` from the unit, for example because it
-contains the cone of `f`. If `a ⊗ f` acts on `X` as a morphism that factors through `P`, then so
-does `a`. -/
-theorem of_whiskerLeft_tensorHom {U : C} {f : 𝟙_ C ⟶ U}
-    (h : P.FactorsThrough (X ◁ (a ⊗ₘ f))) (hf : P.trW (X ◁ f)) : P.FactorsThrough (X ◁ a) := by
+/-- **Cancellation of morphisms with cone in a tensor ideal.** Let `P` be closed under fibres and
+absorb tensor factors, for example a thick tensor ideal. Let `f` be a morphism from the unit such
+that `P` contains the cone of `X ◁ f`, for example because it contains the cone of `f`. If `a ⊗ f`
+acts on `X` as a morphism that factors through `P`, then so does `a`. -/
+theorem of_whiskerLeft_tensorHom [HasZeroObject C] [Pretriangulated C] [BraidedCategory C]
+    {P : ObjectProperty C} [P.IsTriangulatedClosed₁] [TensorLE (⊤ : ObjectProperty C) P P]
+    {X A A' U : C} [(tensorLeft A').CommShift ℤ] [(tensorLeft A').IsTriangulated] {a : A ⟶ A'}
+    {f : 𝟙_ C ⟶ U} (h : P.FactorsThrough (X ◁ (a ⊗ₘ f))) (hf : P.trW (X ◁ f)) :
+    P.FactorsThrough (X ◁ a) := by
   rw [MonoidalCategory.tensorHom_def, MonoidalCategory.whiskerLeft_comp] at h
   have ha : a = (ρ_ A).inv ≫ a ▷ 𝟙_ C ≫ (ρ_ A').hom := by simp
   exact ha ▸ (h.of_comp_of_trW (P.trW_whiskerLeft_whiskerLeft X A' hf)).whiskerLeft_comp_comp _ _

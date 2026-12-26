@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Shift.CommShiftTwo
 public import TauCeti.CategoryTheory.Monoidal.GradedCentralRing.Basic
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.FactorThrough
+public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Ideal
 import TauCeti.CategoryTheory.Shift.CommShift.Two
 
 /-!
@@ -59,9 +60,10 @@ elements of the graded central ring all of whose components `f : 𝟙_ C ⟶ φ 
 morphism `X ◁ f` in `I`. -/
 def annihilator (I : MorphismIdeal C) (X : C) [(tensorLeft X).Additive] :
     HomogeneousIdeal (grading φ) :=
-  homogeneousIdeal (fun _ ↦ (I.comap (tensorLeft X)).hom _ _) fun _ _ _ h f g hg ↦ by
-    rw [homMul_eq_comp_whiskerRight]
-    exact (I.comap (tensorLeft X)).comp_mem_right _ hg
+  DirectSum.homogeneousIdealOfComponents ℤ (fun _ ↦ (I.comap (tensorLeft X)).hom _ _)
+    fun _ _ f g hg ↦ by
+      rw [gMul_def, homMul_eq_comp_whiskerRight]
+      exact (I.comap (tensorLeft X)).comp_mem_right _ hg
 
 variable {φ} {I J : MorphismIdeal C} {X Y : C} [(tensorLeft X).Additive] [(tensorLeft Y).Additive]
 
@@ -69,20 +71,20 @@ variable {φ} {I J : MorphismIdeal C} {X Y : C} [(tensorLeft X).Additive] [(tens
 lemma mem_annihilator_iff {x : GradedCentralRing φ} :
     x ∈ annihilator φ I X ↔ ∀ m, X ◁ x m ∈ I.hom _ _ :=
   -- The functor `tensorLeft X` acts on morphisms by left whiskering, by definition.
-  mem_homogeneousIdeal_iff.trans <| forall_congr' fun _ ↦ MorphismIdeal.mem_comap_hom _ _
+  DirectSum.mem_homogeneousIdealOfComponents_iff.trans <|
+    forall_congr' fun _ ↦ MorphismIdeal.mem_comap_hom _ _
 
 /-- A homogeneous element `f` annihilates `X` modulo `I` exactly when `X ◁ f` lies in `I`. -/
 @[simp]
 lemma of_mem_annihilator_iff {m : M} {f : 𝟙_ C ⟶ φ.obj ⟨m⟩} :
     of φ m f ∈ annihilator φ I X ↔ X ◁ f ∈ I.hom _ _ :=
   -- The functor `tensorLeft X` acts on morphisms by left whiskering, by definition.
-  of_mem_homogeneousIdeal_iff.trans (MorphismIdeal.mem_comap_hom _ _)
+  DirectSum.of_mem_homogeneousIdealOfComponents_iff.trans (MorphismIdeal.mem_comap_hom _ _)
 
 instance isTwoSided_annihilator : (annihilator φ I X).toIdeal.IsTwoSided :=
-  isTwoSided_of_forall_homMul_mem fun g hf ↦ by
-    rw [of_mem_annihilator_iff] at hf ⊢
-    rw [homMul_eq_comp_whiskerLeft, MonoidalCategory.whiskerLeft_comp]
-    exact I.comp_mem_right _ hf
+  DirectSum.isTwoSided_homogeneousIdealOfComponents fun _ _ f hf g ↦ by
+    rw [gMul_def, homMul_eq_comp_whiskerLeft]
+    exact (I.comap (tensorLeft X)).comp_mem_right _ hf
 
 /-- Annihilators grow with the morphism ideal. -/
 @[gcongr]
