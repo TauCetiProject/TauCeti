@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.Antitranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.AbelianizedStabilizer
+public import TauCeti.LinearAlgebra.Pi.NegFunLeft
 import TauCeti.GroupTheory.GroupAction.ConjAct
 
 /-!
@@ -61,7 +62,8 @@ conjugacy classes.
   `TauCeti.UpperUnitriangularGroup.adjacentHom_reversal`: the involution induced on `A`.
 * `TauCeti.UpperUnitriangularGroup.stabilizerReversal` and
   `TauCeti.UpperUnitriangularGroup.stabilizerHom_superdiagonalReversal`: the involution induced on
-  `B`.
+  `B`. Both are negated pullbacks along an involution of the coordinates
+  (`LinearEquiv.negFunLeft`).
 * `TauCeti.UpperUnitriangularGroup.stabilizerReversal_stabilizerRep`: `τ(a • b) = τ(a) • τ(b)`.
 * `TauCeti.UpperUnitriangularGroup.isConj_superdiagonalReversal_conjNormal` and
   `TauCeti.UpperUnitriangularGroup.isConj_conjNormal_sparseLift_adjacentReversal`: compatibility on
@@ -222,36 +224,30 @@ variable (R n) in
 /-- The involution `τ(a)ᵢ = -a_{rev i}` of the adjacent quotient `A = Rⁿ` induced by the reversal
 (`TauCeti.UpperUnitriangularGroup.adjacentHom_reversal`). -/
 def adjacentReversal : (Fin n → R) ≃ₗ[R] (Fin n → R) :=
-  LinearEquiv.ofInvolutive (-LinearMap.funLeft R R Fin.rev) fun a ↦ by
-    ext i
-    simp [LinearMap.funLeft_apply]
+  LinearEquiv.negFunLeft R R Fin.rev_involutive
 
 /-- The `i`-th coordinate of `τ(a)` is `-a_{rev i}`. -/
 @[simp]
 theorem adjacentReversal_apply (a : Fin n → R) (i : Fin n) :
     adjacentReversal R n a i = -a i.rev :=
-  (rfl)
+  LinearEquiv.negFunLeft_apply _ a i
 
 /-- The involution of the adjacent quotient sends the basis vector `c eᵢ` to `-c e_{rev i}`. -/
 @[simp]
 theorem adjacentReversal_single (i : Fin n) (c : R) :
-    adjacentReversal R n (Pi.single i c) = Pi.single i.rev (-c) := by
-  ext j
-  rw [adjacentReversal_apply, ← Pi.neg_apply, ← Pi.single_neg]
-  exact congrFun (Pi.single_comp_equiv Fin.revPerm i (-c)) j
+    adjacentReversal R n (Pi.single i c) = Pi.single i.rev (-c) :=
+  LinearEquiv.negFunLeft_single _ i c
 
 /-- The involution of the adjacent quotient is an involution. -/
 @[simp]
 theorem adjacentReversal_adjacentReversal (a : Fin n → R) :
-    adjacentReversal R n (adjacentReversal R n a) = a := by
-  ext i
-  simp
+    adjacentReversal R n (adjacentReversal R n a) = a :=
+  LinearEquiv.negFunLeft_negFunLeft _ a
 
 /-- The involution of the adjacent quotient is its own inverse. -/
 @[simp]
 theorem adjacentReversal_symm : (adjacentReversal R n).symm = adjacentReversal R n :=
-  LinearEquiv.ext fun a ↦ by
-    rw [LinearEquiv.symm_apply_eq, adjacentReversal_adjacentReversal]
+  LinearEquiv.negFunLeft_symm _
 
 /-- The reversal `(i, j) ↦ (rev j, rev i)` of a position of distance two or three, which preserves
 the distance. -/
@@ -278,38 +274,31 @@ variable (R n) in
 `B = U^2 ⧸ U^4` induced by the reversal
 (`TauCeti.UpperUnitriangularGroup.stabilizerHom_superdiagonalReversal`). -/
 def stabilizerReversal : (StabilizerPosition n → R) ≃ₗ[R] (StabilizerPosition n → R) :=
-  LinearEquiv.ofInvolutive (-LinearMap.funLeft R R StabilizerPosition.rev) fun b ↦ by
-    ext p
-    simp [LinearMap.funLeft_apply]
+  LinearEquiv.negFunLeft R R StabilizerPosition.rev_rev
 
 /-- The coordinate of `τ(b)` at `(i, j)` is `-b_{rev j, rev i}`. -/
 @[simp]
 theorem stabilizerReversal_apply (b : StabilizerPosition n → R) (p : StabilizerPosition n) :
     stabilizerReversal R n b p = -b p.rev :=
-  (rfl)
+  LinearEquiv.negFunLeft_apply _ b p
 
 /-- The involution of the abelianized stabilizer sends the basis vector `c e_{ij}` to
 `-c e_{rev j, rev i}`. -/
 @[simp]
 theorem stabilizerReversal_single (p : StabilizerPosition n) (c : R) :
-    stabilizerReversal R n (Pi.single p c) = Pi.single p.rev (-c) := by
-  ext q
-  rw [stabilizerReversal_apply, ← Pi.neg_apply, ← Pi.single_neg]
-  exact congrFun (Pi.single_comp_equiv
-    (Function.Involutive.toPerm _ StabilizerPosition.rev_rev) p (-c)) q
+    stabilizerReversal R n (Pi.single p c) = Pi.single p.rev (-c) :=
+  LinearEquiv.negFunLeft_single _ p c
 
 /-- The involution of the abelianized stabilizer is an involution. -/
 @[simp]
 theorem stabilizerReversal_stabilizerReversal (b : StabilizerPosition n → R) :
-    stabilizerReversal R n (stabilizerReversal R n b) = b := by
-  ext p
-  simp
+    stabilizerReversal R n (stabilizerReversal R n b) = b :=
+  LinearEquiv.negFunLeft_negFunLeft _ b
 
 /-- The involution of the abelianized stabilizer is its own inverse. -/
 @[simp]
 theorem stabilizerReversal_symm : (stabilizerReversal R n).symm = stabilizerReversal R n :=
-  LinearEquiv.ext fun b ↦ by
-    rw [LinearEquiv.symm_apply_eq, stabilizerReversal_stabilizerReversal]
+  LinearEquiv.negFunLeft_symm _
 
 end Ring
 
