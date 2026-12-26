@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.Algebra.DualNumber.Polynomial
-public import TauCeti.RingTheory.PowerSeries.Jet
+public import TauCeti.RingTheory.PowerSeries.Jet.Basic
 import Mathlib.Tactic.Ring
 
 /-!

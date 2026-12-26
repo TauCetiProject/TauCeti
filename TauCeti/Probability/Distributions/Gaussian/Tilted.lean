@@ -97,27 +97,26 @@ theorem tilted {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Measurabl
     HasGaussianLaw X (P.tilted ψ) := by
   have hX : AEMeasurable X (P.tilted ψ) :=
     h.fst.aemeasurable.mono_ac (tilted_absolutelyContinuous P ψ)
-  refine ⟨hX, ⟨fun L ↦ ?_⟩⟩
+  refine ⟨hX, isGaussian_of_isGaussian_map fun L ↦ ?_⟩
   -- Every continuous linear form of `X` is jointly Gaussian with `ψ`.
   have hL : HasGaussianLaw (L ∘ X) (P.tilted ψ) :=
     (h.map_fun ((L.comp (.fst ℝ E ℝ)).prod (.snd ℝ E ℝ))).hasLaw_tilted.hasGaussianLaw
-  rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hX, hL.map_eq_gaussianReal,
-    integral_map hX (by fun_prop), variance_map (by fun_prop) hX]
-  rfl
+  rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hX]
+  exact hL.isGaussian_map
 
 variable {X Y ψ : Ω → ℝ}
 
 /-- If `(X, ψ)` is jointly Gaussian under `P`, then `X` has mean `E X + cov(X, ψ)` under the
 probability measure with density `exp ψ / E[exp ψ]`. -/
 theorem integral_tilted (h : HasGaussianLaw (fun ω ↦ (X ω, ψ ω)) P) :
-    (P.tilted ψ)[X] = P[X] + cov[X, ψ; P] := by
-  rw [h.hasLaw_tilted.integral_eq, integral_id_gaussianReal]
+    (P.tilted ψ)[X] = P[X] + cov[X, ψ; P] :=
+  h.hasLaw_tilted.integral_gaussianReal
 
 /-- If `(X, ψ)` is jointly Gaussian under `P`, then `X` has the same variance under `P` and under
 the probability measure with density `exp ψ / E[exp ψ]`. -/
 theorem variance_tilted (h : HasGaussianLaw (fun ω ↦ (X ω, ψ ω)) P) :
     Var[X; P.tilted ψ] = Var[X; P] := by
-  rw [h.hasLaw_tilted.variance_eq, variance_id_gaussianReal, coe_toNNReal _ (variance_nonneg X P)]
+  rw [h.hasLaw_tilted.variance_gaussianReal, coe_toNNReal _ (variance_nonneg X P)]
 
 /-- If `((X, Y), ψ)` is jointly Gaussian under `P`, then `X` and `Y` have the same covariance under
 `P` and under the probability measure with density `exp ψ / E[exp ψ]`. -/

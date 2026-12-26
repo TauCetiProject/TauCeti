@@ -26,7 +26,7 @@ derivative `∂_{bᵢ} f` lies in the inhomogeneous Besov space `B^s_{p,q}`, the
 
 `‖f‖_{B^{s+1}_{p,q}} ≤ C (‖f‖_p + ∑ᵢ ‖∂_{bᵢ} f‖_{B^s_{p,q}})`,
 
-where `C` depends only on the bump function and on `b`, not on `s`, `p` or `q`
+where `C` depends only on `F`, the bump function and `b`, not on `s`, `p` or `q`
 (`TauCeti.BesovSpace.exists_toDistr_eq_and_norm_le_of_lineDerivOp_eq`). One derivative more in
 every direction is one order more on the Besov scale. Applied repeatedly, this recognises the
 Besov regularity of a function of class `C^k` from that of its derivatives of order `k`.
@@ -113,16 +113,17 @@ orthonormal basis `b`, with the following property. If the block `Δ_{j+1} f` of
 `s ∈ ℝ` the weighted block `2^{(j+1)(s+1)} ‖g‖_p` is at most `c ∑ᵢ 2^{(j+1)s} ‖hᵢ‖_p`. -/
 private theorem exists_rpow_mul_norm_littlewoodPaleyBlock_succ_le (φ : ContDiffBump (0 : E))
     {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E) :
-    ∃ c : ℝ, 0 ≤ c ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (s : ℝ) (f : Lp F p (volume : Measure E))
+    ∃ c : ℝ, 0 ≤ c ∧ ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+      {p : ℝ≥0∞} [Fact (1 ≤ p)] (s : ℝ) (f : Lp F p (volume : Measure E))
       (j : ℕ) (g : Lp F p (volume : Measure E)) (h : ι → Lp F p (volume : Measure E)),
       littlewoodPaleyBlock F φ (j + 1) (f : 𝓢'(E, F)) = g →
       (∀ i, ∂_{b i} (g : 𝓢'(E, F)) = h i) →
       2 ^ ((s + 1) * ((j + 1 : ℕ) : ℝ)) * ‖g‖ ≤
         c * ∑ i, 2 ^ (s * ((j + 1 : ℕ) : ℝ)) * ‖h i‖ := by
   obtain ⟨Cr, hCr, hrev⟩ :=
-    b.exists_norm_le_div_mul_sum_norm_of_lineDerivOp_eq (F := F) (2 * φ.rOut / φ.rIn)
+    b.exists_norm_le_div_mul_sum_norm_of_lineDerivOp_eq (2 * φ.rOut / φ.rIn)
   have hrIn := φ.rIn_pos
-  refine ⟨2 * Cr / φ.rIn, by positivity, fun {p} _ s f j g h hg hh ↦ ?_⟩
+  refine ⟨2 * Cr / φ.rIn, by positivity, fun {F} _ _ _ {p} _ s f j g h hg hh ↦ ?_⟩
   -- The block `g` has Fourier transform carried by the annulus
   -- `2^j φ.rIn ≤ ‖ξ‖ ≤ 2^{j+1} φ.rOut`, where the reverse Bernstein inequality applies.
   have hR : (0 : ℝ) < 2 ^ j * φ.rIn := by positivity
@@ -146,7 +147,7 @@ private theorem exists_rpow_mul_norm_littlewoodPaleyBlock_succ_le (φ : ContDiff
         field_simp
 
 /-- **Besov regularity from the first derivatives.** Let `b` be an orthonormal basis of `E`. There
-is `C`, depending only on `φ` and `b`, with the following property. Let `s ∈ ℝ`,
+is `C`, depending only on `F`, `φ` and `b`, with the following property. Let `s ∈ ℝ`,
 `1 ≤ p, q ≤ ∞` and `f ∈ Lᵖ`. If every directional derivative `∂_{bᵢ} f` is an element `vᵢ` of
 `B^s_{p,q}`, then `f` is an element of `B^{s+1}_{p,q}` of norm at most
 `C (‖f‖_p + ∑ᵢ ‖vᵢ‖)`. -/
@@ -157,7 +158,7 @@ theorem exists_toDistr_eq_and_norm_le_of_lineDerivOp_eq (φ : ContDiffBump (0 : 
       (∀ i, ∂_{b i} (f : 𝓢'(E, F)) = (v i).toDistr) →
       ∃ w : BesovSpace F φ (s + 1) p q, w.toDistr = f ∧ ‖w‖ ≤ C * (‖f‖ + ∑ i, ‖v i‖) := by
   obtain ⟨CΔ, hΔ⟩ := exists_littlewoodPaleyBlock_eq_and_norm_le (F := F) φ
-  obtain ⟨c, hc, hblock⟩ := exists_rpow_mul_norm_littlewoodPaleyBlock_succ_le (F := F) φ b
+  obtain ⟨c, hc, hblock⟩ := exists_rpow_mul_norm_littlewoodPaleyBlock_succ_le φ b
   refine ⟨max CΔ 0 + c, by positivity, fun {s p q} _ _ f v hv ↦ ?_⟩
   -- The blocks of `f` are `Lᵖ` functions, and their derivatives are the blocks of the `vᵢ`.
   choose g hg hgn using fun j ↦ hΔ j f

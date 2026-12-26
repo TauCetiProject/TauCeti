@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Analysis.Matrix.IterativeMethods.TwoGrid.Basic
+import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
 
 /-!
@@ -20,7 +21,9 @@ This is the positivity needed in the energy-norm analysis of symmetric multigrid
 ## Main results
 
 * `TauCeti.LevelHierarchy.IsGalerkinProduct`: the invertible Galerkin coarse matrix.
-* `TauCeti.LevelHierarchy.IsGalerkinProduct.prol_mulVec_injective`: prolongation is injective.
+* `TauCeti.LevelHierarchy.IsGalerkinProduct.prol_mulVec_injective`: prolongation is injective,
+  so `TauCeti.LevelHierarchy.IsGalerkinProduct.size_le`: over a nontrivial ring, the coarse level
+  is not larger than the fine one.
 * `TauCeti.LevelHierarchy.IsGalerkinProduct.coarseCorrection_mul_prol` and
   `TauCeti.LevelHierarchy.IsGalerkinProduct.coarseCorrection_mul_self`: the coarse correction
   annihilates the range of prolongation and is idempotent.
@@ -30,6 +33,10 @@ This is the positivity needed in the energy-norm analysis of symmetric multigrid
   semidefinite.
 * `TauCeti.LevelHierarchy.IsGalerkinLevel.posSemidef_mul_coarseCorrection`: the correction
   multiplied on the left by the fine matrix is positive semidefinite.
+* `TauCeti.LevelHierarchy.IsGalerkinLevel.mul_coarseCorrection_eq_sub`: the same product written as
+  the fine matrix minus a compression of the coarse matrix.
+* `TauCeti.LevelHierarchy.IsGalerkinLevel.conjTranspose_coarseCorrection_add_mul_mul`: the energy
+  orthogonality of the coarse correction to the range of prolongation, as a Pythagorean identity.
 
 ## References
 
@@ -40,7 +47,7 @@ This is the positivity needed in the energy-norm analysis of symmetric multigrid
 
 public section
 
-open scoped Matrix
+open Matrix
 
 namespace TauCeti.LevelHierarchy
 
@@ -63,6 +70,12 @@ theorem IsGalerkinProduct.prol_mulVec_injective {ℓ : ℕ} (hG : H.IsGalerkinPr
   intro x y hxy
   apply hC
   simp only [hG.coarse_eq, ← Matrix.mulVec_mulVec, hxy]
+
+/-- At a Galerkin level over a nontrivial ring, the coarse level has at most as many unknowns as the
+fine level. -/
+theorem IsGalerkinProduct.size_le [Nontrivial R] {ℓ : ℕ} (hG : H.IsGalerkinProduct ℓ) :
+    H.size ℓ ≤ H.size (ℓ + 1) :=
+  le_of_fin_injective R (H.prol ℓ).mulVecLin hG.prol_mulVec_injective
 
 /-- The Galerkin coarse correction annihilates all prolongated coarse vectors. -/
 @[simp]
@@ -119,5 +132,45 @@ theorem IsGalerkinLevel.posSemidef_mul_coarseCorrection {ℓ : ℕ} (hG : H.IsGa
   rw [H.coarseCorrection_eq_sub_mul ℓ hG.posDef_fine.isUnit, ← Matrix.mul_assoc]
   simpa only [hG.posDef_fine.isHermitian.eq] using
     (posSemidef_inv_sub_coarse hG).conjTranspose_mul_mul_same (H.A (ℓ + 1))
+
+/-- At a Galerkin level, `A_{ℓ+1} K = A_{ℓ+1} - Yᴴ A_ℓ Y` for the coarse-grid correction `K` and
+`Y = A_ℓ⁻¹ r A_{ℓ+1}`. -/
+theorem IsGalerkinLevel.mul_coarseCorrection_eq_sub {ℓ : ℕ} (hG : H.IsGalerkinLevel ℓ) :
+    H.A (ℓ + 1) * H.coarseCorrection ℓ = H.A (ℓ + 1) -
+      ((H.A ℓ)⁻¹ * H.restr ℓ * H.A (ℓ + 1))ᴴ * H.A ℓ * ((H.A ℓ)⁻¹ * H.restr ℓ * H.A (ℓ + 1)) := by
+  have hdet : IsUnit (H.A ℓ).det := (isUnit_iff_isUnit_det _).1 hG.isUnit_coarse
+  simp only [H.coarseCorrection_def, conjTranspose_mul, hG.restr_eq, conjTranspose_conjTranspose,
+    hG.posDef_fine.isHermitian.eq, hG.posDef_coarse.isHermitian.inv.eq, Matrix.mul_sub,
+    Matrix.mul_one, Matrix.mul_assoc, mul_nonsing_inv_cancel_left _ _ hdet]
+
+/-- At a Galerkin level, the coarse-grid correction `K` is the energy-orthogonal projection along
+the range of the prolongation `p`, so
+`(K + p X)ᴴ A_{ℓ+1} (K + p X) = A_{ℓ+1} K + Xᴴ A_ℓ X` for every `X`. -/
+theorem IsGalerkinLevel.conjTranspose_coarseCorrection_add_mul_mul {ℓ : ℕ}
+    (hG : H.IsGalerkinLevel ℓ) (X : Matrix (Fin (H.size ℓ)) (Fin (H.size (ℓ + 1))) K) :
+    (H.coarseCorrection ℓ + H.prol ℓ * X)ᴴ * H.A (ℓ + 1) * (H.coarseCorrection ℓ + H.prol ℓ * X) =
+      H.A (ℓ + 1) * H.coarseCorrection ℓ + Xᴴ * H.A ℓ * X := by
+  have hK : (H.coarseCorrection ℓ)ᴴ * H.A (ℓ + 1) = H.A (ℓ + 1) * H.coarseCorrection ℓ :=
+    hG.posDef_fine.isHermitian.conjTranspose_mul_eq_mul_of_isHermitian_mul
+      hG.posSemidef_mul_coarseCorrection.isHermitian
+  have hKp : (H.coarseCorrection ℓ)ᴴ * H.A (ℓ + 1) * H.prol ℓ = 0 := by
+    rw [hK, Matrix.mul_assoc, hG.coarseCorrection_mul_prol, Matrix.mul_zero]
+  have hpK : (H.prol ℓ)ᴴ * H.A (ℓ + 1) * H.coarseCorrection ℓ = 0 := by
+    simpa only [conjTranspose_mul, conjTranspose_conjTranspose, conjTranspose_zero,
+      hG.posDef_fine.isHermitian.eq, Matrix.mul_assoc] using congrArg conjTranspose hKp
+  have hKK : (H.coarseCorrection ℓ)ᴴ * H.A (ℓ + 1) * H.coarseCorrection ℓ =
+      H.A (ℓ + 1) * H.coarseCorrection ℓ := by
+    rw [hK, Matrix.mul_assoc, hG.coarseCorrection_mul_self]
+  have hpp : (H.prol ℓ)ᴴ * H.A (ℓ + 1) * H.prol ℓ = H.A ℓ := by
+    rw [← hG.restr_eq, ← hG.coarse_eq]
+  calc
+    _ = (H.coarseCorrection ℓ)ᴴ * H.A (ℓ + 1) * H.coarseCorrection ℓ +
+          Xᴴ * ((H.prol ℓ)ᴴ * H.A (ℓ + 1) * H.coarseCorrection ℓ) +
+          (H.coarseCorrection ℓ)ᴴ * H.A (ℓ + 1) * H.prol ℓ * X +
+          Xᴴ * ((H.prol ℓ)ᴴ * H.A (ℓ + 1) * H.prol ℓ) * X := by
+      simp only [conjTranspose_add, conjTranspose_mul, Matrix.add_mul, Matrix.mul_add,
+        Matrix.mul_assoc, add_assoc]
+    _ = _ := by
+      simp only [hKK, hKp, hpK, hpp, Matrix.zero_mul, Matrix.mul_zero, add_zero]
 
 end TauCeti.LevelHierarchy

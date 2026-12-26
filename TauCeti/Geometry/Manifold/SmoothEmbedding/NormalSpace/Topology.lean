@@ -15,7 +15,8 @@ public import Mathlib.Topology.VectorBundle.Constructions
 Give the total space of intrinsic normal classes the quotient topology from the ambient
 tangent bundle pulled back along the embedding. This construction uses no metric or
 complement, and applies to embeddings in arbitrary ambient manifolds. Its projection and
-zero section are continuous.
+zero section are continuous, and the inclusion of each normal space is a closed embedding
+(`TauCeti.SmoothEmbedding.isClosedEmbedding_normalBundle_mk`).
 
 A commuting square with C¹ ambient map induces a continuous map of these total spaces: the
 ambient tangent map descends through the quotient. This is
@@ -100,6 +101,42 @@ theorem continuous_normalBundle_zeroSection (f : SmoothEmbedding I J n M N) (hn 
   funext x
   simp only [Function.comp_apply, zeroSection, normalQuotientMap_apply]
   exact congrArg (TotalSpace.mk x) (f.isImmersion.normalClass x hn).map_zero.symm
+
+/-- The fibre of the intrinsic normal bundle over `x` is a closed subspace of the total space:
+the inclusion of the normal space at `x` is a closed embedding. -/
+theorem isClosedEmbedding_normalBundle_mk (f : SmoothEmbedding I J n M N) (hn : n ≠ 0) (x : M) :
+    IsClosedEmbedding
+      (TotalSpace.mk' K (E := fun y => f.isImmersion.NormalSpace y hn) x) := by
+  have := I.t1Space M
+  have hq := f.isImmersion.isQuotientMap_normalClassL x hn
+  have hcont : Continuous (f.isImmersion.normalClass x hn) :=
+    hq.continuous.congr (f.isImmersion.normalClassL_apply x hn)
+  -- Bundle `f` as a continuous map, to install the fibre bundle structure on the pullback.
+  let g : C(M, N) := ⟨f, f.contMDiff.continuous⟩
+  have hT : IsClosedEmbedding (TotalSpace.mk' F (E := (f : M → N) *ᵖ (TangentSpace J)) x) :=
+    FiberBundle.totalSpaceMk_isClosedEmbedding F ((g : M → N) *ᵖ (TangentSpace J)) x
+  refine .of_continuous_injective_isClosedMap ?_
+    (TotalSpace.mk_injective (F := K) (E := fun y => f.isImmersion.NormalSpace y hn) x)
+    fun C hC => ?_
+  · rw [hq.continuous_iff]
+    refine ((f.isQuotientMap_normalQuotientMap (K := K) hn).continuous.comp hT.continuous).congr
+      fun v => ?_
+    exact congrArg (TotalSpace.mk x) (f.isImmersion.normalClassL_apply x hn v).symm
+  rw [← (f.isQuotientMap_normalQuotientMap (K := K) hn).isClosed_preimage]
+  have heq : f.normalQuotientMap (K := K) hn ⁻¹'
+        (TotalSpace.mk' K (E := fun y => f.isImmersion.NormalSpace y hn) x '' C) =
+      TotalSpace.mk' F (E := (f : M → N) *ᵖ (TangentSpace J)) x ''
+        (f.isImmersion.normalClass x hn ⁻¹' C) := by
+    ext ⟨y, v⟩
+    constructor
+    · rintro ⟨w, hw, h⟩
+      cases h
+      exact ⟨v, hw, rfl⟩
+    · rintro ⟨u, hu, h⟩
+      cases h
+      exact ⟨_, hu, rfl⟩
+  rw [heq]
+  exact hT.isClosedMap _ (hC.preimage hcont)
 
 section Map
 

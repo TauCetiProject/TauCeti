@@ -36,6 +36,9 @@ Over `ℂ` as a real plane, multiplication by `-(w ^ 2)⁻¹` commutes with `I`,
 the Cauchy--Riemann equation `∂ₜu = A ∂ₛu` for an operator `A` with `A² = -1`
 (`TauCeti.fderiv_comp_inv_apply_I_eq`).
 
+The derivative of `z ↦ (g z)⁻¹` is bounded by `B / c²` when `c ≤ ‖g‖` and `‖dg‖ ≤ B`
+(`TauCeti.norm_fderiv_inv_le`).
+
 The map `w ↦ -w⁻¹` has derivative `(w ^ 2)⁻¹` at `w ≠ 0` (`TauCeti.hasDerivAt_neg_inv`). Unlike
 the inversion, over `ℂ` it maps the closed upper half-plane to itself, so it is the coordinate in
 which the end at infinity of a half-plane is read off near zero, with derivatives taken within sets
@@ -109,6 +112,24 @@ theorem fderiv_comp_inv_apply_I_eq {E : Type*} [NormedAddCommGroup E] [NormedSpa
     fderiv ℝ (fun w ↦ u w⁻¹) w Complex.I = A (fderiv ℝ (fun w ↦ u w⁻¹) w 1) := by
   rw [fderiv_comp_inv_apply hw, fderiv_comp_inv_apply hw, mul_one]
   exact (fderiv ℝ u w⁻¹ : ℂ →ₗ[ℝ] E).apply_mul_I_eq_of_apply_I_eq (A := A) hCR hA _
+
+/-- **The derivative of `1 / g`.** If `c ≤ ‖g z‖` with `c > 0` and `‖dg z‖ ≤ B`, then the
+derivative of `z ↦ (g z)⁻¹` at `z` is at most `B / c²`. -/
+theorem norm_fderiv_inv_le {g : F → 𝕜'} {z : F} {c B : ℝ} (hc : 0 < c) (hlow : c ≤ ‖g z‖)
+    (hB : ‖fderiv 𝕜 g z‖ ≤ B) :
+    ‖fderiv 𝕜 (fun z ↦ (g z)⁻¹) z‖ ≤ (c ^ 2)⁻¹ * B := by
+  have hne : g z ≠ 0 := norm_pos_iff.1 (hc.trans_le hlow)
+  by_cases hg : DifferentiableAt 𝕜 g z
+  · have hd := (hasDerivAt_inv hne).comp_hasFDerivAt z hg.hasFDerivAt
+    rw [show (fun z ↦ (g z)⁻¹) = Inv.inv ∘ g from rfl, hd.fderiv, norm_smul, norm_neg, norm_inv,
+      norm_pow]
+    gcongr
+  -- Otherwise `g⁻¹` is not differentiable either, since `g = (g⁻¹)⁻¹`, and both derivatives vanish.
+  · have hg' : ¬DifferentiableAt 𝕜 (fun z ↦ (g z)⁻¹) z := fun h ↦
+      hg (by simpa only [Pi.inv_def, inv_inv] using h.inv (inv_ne_zero hne))
+    rw [fderiv_zero_of_not_differentiableAt hg, norm_zero] at hB
+    rw [fderiv_zero_of_not_differentiableAt hg', norm_zero]
+    positivity
 
 /-- The map `w ↦ -w⁻¹` has derivative `(w ^ 2)⁻¹` at `w ≠ 0`. -/
 theorem hasDerivAt_neg_inv {w : 𝕜'} (hw : w ≠ 0) : HasDerivAt (fun w : 𝕜' ↦ -w⁻¹) (w ^ 2)⁻¹ w :=

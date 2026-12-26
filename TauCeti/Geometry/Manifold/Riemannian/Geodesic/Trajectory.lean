@@ -31,7 +31,6 @@ to define the Riemannian exponential map by evaluation at time one.
   defined maximal domains.
 * `TauCeti.Manifold.maximalGeodesic_eq_maximalGeodesic_leviCivitaConnection` identifies the
   maximal geodesics with those of the Levi-Civita connection, `CovariantDerivative.maximalGeodesic`.
-  On a manifold without boundary,
   `TauCeti.Manifold.geodesicInterval_eq_geodesicInterval_leviCivitaConnection` also identifies
   their intervals with `CovariantDerivative.geodesicInterval`, so that the results proved there for
   an arbitrary connection apply here.
@@ -109,8 +108,6 @@ theorem maximalGeodesic_eq_maximalGeodesic_leviCivitaConnection (p : M) (v : Tan
   funext t
   rw [maximalGeodesic_def, CovariantDerivative.maximalGeodesic_def]
 
-variable [I.Boundaryless]
-
 /-- The maximal integral-curve domain of the geodesic spray through `(p, v)` is the maximal
 geodesic interval with initial data `(p, v)`. -/
 theorem maximalIntegralCurveInterval_geodesicSpray (p : M) (v : TangentSpace I p) :
@@ -141,8 +138,8 @@ theorem maximalIntegralCurveInterval_geodesicSpray (p : M) (v : TangentSpace I p
       simpa only [curveVelocityLiftWithin_apply] using hγ.initial_eq
     exact hlift.subset_maximalIntegralCurveInterval hγ.zero_mem hinitial ht
 
-/-- On a manifold without boundary, the maximal interval of a Riemannian geodesic is that of the
-geodesic of the Levi-Civita connection with the same initial data. -/
+/-- The maximal interval of a Riemannian geodesic is that of the geodesic of the Levi-Civita
+connection with the same initial data. -/
 theorem geodesicInterval_eq_geodesicInterval_leviCivitaConnection (p : M) (v : TangentSpace I p) :
     geodesicInterval I M p v = (leviCivitaConnection I M).geodesicInterval p v := by
   rw [← maximalIntegralCurveInterval_geodesicSpray, CovariantDerivative.geodesicInterval_def]
@@ -172,7 +169,7 @@ theorem exists_Ioo_subset_geodesicInterval_of_isGLB {p : M} {v : TangentSpace I 
     rwa [maximalIntegralCurveInterval_geodesicSpray]
   rw [maximalGeodesic, maximalIntegralCurve_eq_of_not_mem ht']
 
-variable [T2Space M]
+variable [I.Boundaryless] [T2Space M]
 
 /-- The maximal geodesic has the prescribed initial data on its maximal interval. -/
 theorem isGeodesicCurveOnFrom_maximalGeodesic (p : M) (v : TangentSpace I p) :

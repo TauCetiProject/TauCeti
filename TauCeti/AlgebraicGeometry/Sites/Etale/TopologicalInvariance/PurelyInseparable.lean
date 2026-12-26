@@ -10,7 +10,7 @@ public import Mathlib.FieldTheory.PurelyInseparable.Basic
 public import Mathlib.FieldTheory.SeparableClosure
 public import TauCeti.AlgebraicGeometry.Fibers.FieldTower
 public import TauCeti.AlgebraicGeometry.Sites.Etale.BaseChange
-import TauCeti.AlgebraicGeometry.Frobenius.Iterate
+import TauCeti.AlgebraicGeometry.Frobenius.Basic
 import TauCeti.AlgebraicGeometry.Sites.Etale.TopologicalInvariance.CharP
 
 /-!

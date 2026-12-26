@@ -25,7 +25,8 @@ of the presheaf adjunction followed by the sheafification of the presheaf invers
 canonical map `(f_* f⁻¹ F)_(f x) ⟶ (f⁻¹ F)_x` is the identification `TopCat.Sheaf.stalkPullbackIso`
 (`TopCat.Sheaf.stalkFunctor_map_unit_comp_stalkPushforward`): the germ at `x` of the image of a
 section `s` under the unit is the germ of `s` at `f x`
-(`TopCat.Sheaf.pullbackPushforwardAdjunction_unit_app_hom_app_germ`).
+(`TopCat.Sheaf.pullbackPushforwardAdjunction_unit_app_hom_app_germ`). In particular the unit is a
+monomorphism if `f` is surjective (`TopCat.Sheaf.mono_pullbackPushforwardAdjunction_unit_app`).
 -/
 
 public section
@@ -151,5 +152,15 @@ theorem stalkFunctor_map_unit_comp_stalkPushforward (f : X ⟶ Y) (F : Y.Sheaf A
     (stalkFunctor_map_germ_assoc V (f x) hx _ _).trans
       (((congrArg (_ ≫ ·) (stalkPushforward_germ A f _ V x hx))).trans
         (pullbackPushforwardAdjunction_unit_app_hom_app_germ A f F V x hx))
+
+/-- If `f` is surjective, the unit `F ⟶ f_* f⁻¹ F` of the adjunction between inverse and direct
+images of sheaves is a monomorphism. -/
+theorem mono_pullbackPushforwardAdjunction_unit_app (f : X ⟶ Y) (hf : Function.Surjective f)
+    (F : Y.Sheaf A) : Mono ((pullbackPushforwardAdjunction A f).unit.app F) := by
+  have (y : Y) : Mono ((stalkFunctor A y).map
+      ((pullbackPushforwardAdjunction A f).unit.app F).hom) := by
+    obtain ⟨x, rfl⟩ := hf y
+    exact mono_of_mono_fac (stalkFunctor_map_unit_comp_stalkPushforward A f F x)
+  exact mono_of_stalk_mono _
 
 end TopCat.Sheaf

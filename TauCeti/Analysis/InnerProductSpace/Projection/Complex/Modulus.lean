@@ -61,6 +61,16 @@ public theorem projectionSubModulus_sq :
     CFC.sqrt_mul_sqrt_self _ K.projectionSum_nonneg,
     CFC.sqrt_mul_sqrt_self _ (sub_nonneg.mpr K.projectionSum_le_two)]
 
+/-- The square of the halved modulus is `P (1 - P)` for the complex-linear part `P`
+of the real projection. -/
+public theorem inv_two_smul_projectionSubModulus_sq :
+    ((2 : ℝ)⁻¹ • K.projectionSubModulus) ^ 2 =
+      K.toSubmodule.starProjection.complexLinearPart *
+        (1 - K.toSubmodule.starProjection.complexLinearPart) := by
+  rw [smul_pow, projectionSubModulus_sq, pow_two, ← smul_mul_smul_comm, smul_sub]
+  rw [projectionSum_def, inv_smul_smul₀ two_ne_zero,
+    ← one_add_one_eq_two (R := H →L[ℂ] H), ← two_smul ℝ, inv_smul_smul₀ two_ne_zero]
+
 /-- The product of the two positive square roots restricts to the real modulus. -/
 public theorem restrictScalars_projectionSubModulus :
     K.projectionSubModulus.restrictScalars ℝ =

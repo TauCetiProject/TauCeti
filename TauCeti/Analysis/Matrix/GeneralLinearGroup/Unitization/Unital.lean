@@ -33,6 +33,8 @@ of `TauCeti.UnitizationKZero.unitalEquiv`.
 * `TauCeti.UnitizationKOne.unitalProdEquiv`: `π₀GL_∞(A⁺) ≃* π₀GL_∞(A) × π₀GL_∞(𝕜)` for unital
   `A`.
 * `TauCeti.UnitizationKOne.unitalEquiv`: `K₁(A) ≃* π₀GL_∞(A)` for unital `A`.
+* `TauCeti.UnitizationKOne.ofUnits`: the class in `K₁(A)` of a unit of a unital algebra `A`. It is
+  natural in `A` (`TauCeti.UnitizationKOne.map_ofUnits`).
 
 ## References
 
@@ -43,6 +45,8 @@ of `TauCeti.UnitizationKZero.unitalEquiv`.
 public section
 
 noncomputable section
+
+open Matrix
 
 namespace TauCeti
 
@@ -110,6 +114,10 @@ def unitalEquiv : UnitizationKOne 𝕜 A ≃* StableComponentGroup A where
   right_inv a := by simp only [MulEquiv.apply_symm_apply]
   map_mul' x y := by simp only [Subgroup.coe_mul, map_mul, Prod.fst_mul]
 
+/-- If the stable component group of a unital algebra `A` is trivial, so is `K₁(A)`. -/
+instance [Subsingleton (StableComponentGroup A)] : Subsingleton (UnitizationKOne 𝕜 A) :=
+  (unitalEquiv 𝕜 A).toEquiv.subsingleton
+
 /-- The isomorphism `K₁(A) ≃* π₀GL_∞(A)` is induced by the map `A⁺ → A`, `(r, a) ↦ r • 1 + a`, the
 lift of the identity of `A`. -/
 @[simp]
@@ -126,6 +134,70 @@ theorem coe_unitalEquiv_symm_apply (a : StableComponentGroup A) :
     ((unitalEquiv 𝕜 A).symm a : StableComponentGroup (Unitization 𝕜 A)) =
       (unitalProdEquiv 𝕜 A).symm (a, 1) :=
   (rfl)
+
+variable (𝕜 A) in
+/-- **The class of a unit in `K₁`**: for unital `A`, the homomorphism `Aˣ →* K₁(A)` which, under
+`K₁(A) ≃* π₀GL_∞(A)`, sends a unit `u` to the class of the `1 × 1` matrix `(u)`. -/
+def ofUnits : Aˣ →* UnitizationKOne 𝕜 A :=
+  (unitalEquiv 𝕜 A).symm.toMonoidHom.comp
+    ((StableComponentGroup.mk A 1).comp (GeneralLinearGroup.scalar (Fin 1)))
+
+/-- Under `K₁(A) ≃* π₀GL_∞(A)`, the class of a unit `u` is the class of the `1 × 1` matrix `(u)`. -/
+theorem unitalEquiv_ofUnits (u : Aˣ) :
+    unitalEquiv 𝕜 A (ofUnits 𝕜 A u) =
+      StableComponentGroup.mk A 1 (GeneralLinearGroup.scalar (Fin 1) u) :=
+  (unitalEquiv 𝕜 A).apply_symm_apply _
+
+/-- The class of a unit `u` of `A` in `π₀GL_∞(A⁺)` is the class of the `1 × 1` matrix whose entry is
+the unit `1 + (u - 1)` of `A⁺`. -/
+theorem coe_ofUnits {u : Aˣ} {w : (Unitization 𝕜 A)ˣ}
+    (hw : (w : Unitization 𝕜 A) = 1 + ((u - 1 : A) : Unitization 𝕜 A)) :
+    (ofUnits 𝕜 A u : StableComponentGroup (Unitization 𝕜 A)) =
+      StableComponentGroup.mk _ 1 (GeneralLinearGroup.scalar (Fin 1) w) := by
+  rw [ofUnits, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, coe_unitalEquiv_symm_apply,
+    MulEquiv.symm_apply_eq]
+  refine Prod.ext ?_ ?_
+  · rw [unitalProdEquiv_apply_fst, StableComponentGroup.map_mk, MonoidHom.comp_apply]
+    refine congrArg (StableComponentGroup.mk A 1) ?_
+    ext i j
+    simp [Subsingleton.elim i j, hw]
+  · rw [unitalProdEquiv_apply_snd, StableComponentGroup.map_mk,
+      ← map_one (StableComponentGroup.mk 𝕜 1)]
+    refine congrArg (StableComponentGroup.mk 𝕜 1) ?_
+    ext i j
+    simp [Subsingleton.elim i j, hw]
+
+section CStarAlgebra
+
+open scoped CStarAlgebra
+
+variable {A B : Type*} [CStarAlgebra A] [CStarAlgebra B]
+
+/-- The isomorphism `K₁(A) ≃* π₀GL_∞(A)` is natural for unital star homomorphisms of C⋆-algebras. -/
+theorem unitalEquiv_map (φ : A →⋆ₐ[ℂ] B) (x : UnitizationKOne ℂ A) :
+    unitalEquiv ℂ B (map φ.toNonUnitalStarAlgHom x) =
+      StableComponentGroup.map (φ : A →+* B) (by simpa using map_continuous φ)
+        (unitalEquiv ℂ A x) := by
+  have h : (Unitization.lift (NonUnitalAlgHom.id ℂ B) : Unitization ℂ B →+* B).comp
+      (Unitization.starMap φ.toNonUnitalStarAlgHom : Unitization ℂ A →+* Unitization ℂ B) =
+        (φ : A →+* B).comp (Unitization.lift (NonUnitalAlgHom.id ℂ A) : Unitization ℂ A →+* A) :=
+    RingHom.ext fun x ↦ by simp [Algebra.algebraMap_eq_smul_one]
+  rw [unitalEquiv_apply, unitalEquiv_apply, coe_map, StableComponentGroup.map_map,
+    StableComponentGroup.map_map]
+  simp_rw [h]
+
+/-- **Naturality of the class of a unit**: a unital star homomorphism `φ : A → B` of C⋆-algebras
+sends the class of `u` to the class of `φ u`. -/
+@[simp]
+theorem map_ofUnits (φ : A →⋆ₐ[ℂ] B) (u : Aˣ) :
+    map φ.toNonUnitalStarAlgHom (ofUnits ℂ A u) = ofUnits ℂ B (Units.map φ u) := by
+  apply (unitalEquiv ℂ B).injective
+  rw [unitalEquiv_map, unitalEquiv_ofUnits, unitalEquiv_ofUnits, StableComponentGroup.map_mk]
+  congr 1
+  ext i j
+  simp [Subsingleton.elim i j]
+
+end CStarAlgebra
 
 end UnitizationKOne
 

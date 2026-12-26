@@ -21,7 +21,8 @@ A pure Shimura datum consists of a connected reductive rational group and a full
 conjugacy class of algebraic homomorphisms from the Deligne torus satisfying SV1–SV3.
 We use the represented quotient by the scheme-theoretic center to test the Cartan and
 rational nontriviality conditions. Morphisms are rational group homomorphisms preserving
-the marked conjugacy class, and their maps on points are given by composition.
+the marked conjugacy class, and their maps on points are given by composition. The rational points
+of the group act on the conjugacy class by conjugation through `G(ℚ) → G(ℝ)`.
 
 See J. S. Milne, *Introduction to Shimura Varieties*, Definitions 5.5 and 5.15.
 -/
@@ -278,6 +279,18 @@ theorem comp_mapPoint (f : D ⟶ E) (g : E ⟶ F) (h : D.Point) :
   apply Subtype.ext
   rw [Hom.coe_mapPoint, Hom.coe_mapPoint, Hom.coe_mapPoint, comp_comap,
     (Fℝ).map_comp, Category.assoc]
+
+/-- The group `G(ℚ)` of rational points of a pure Shimura datum `(G, X)`. -/
+abbrev RationalPoints (D : PureDatum) : Type := WithConv (D.G.obj.obj →ₐ[ℚ] ℚ)
+
+/-- The rational points act on the conjugacy class by conjugation through `G(ℚ) → G(ℝ)`. -/
+instance : MulAction D.RationalPoints D.Point :=
+  MulAction.compHom _ (AlgHom.pointsBaseChange (A := D.G.obj.obj) ℝ)
+
+/-- A rational point acts through its image in the real points. -/
+theorem rational_smul_def (γ : D.RationalPoints) (x : D.Point) :
+    γ • x = AlgHom.pointsBaseChange (A := D.G.obj.obj) ℝ γ • x :=
+  (rfl)
 
 end PureDatum
 

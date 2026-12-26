@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Convex.Subdifferential.Eps
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
+import TauCeti.Analysis.Convex.FenchelMoreau
 import TauCeti.Analysis.Convex.Subdifferential.Sum.Basic
 import TauCeti.Topology.Instances.EReal
 import TauCeti.Topology.MetricSpace.Ekeland
@@ -32,6 +33,10 @@ for subdifferentials, applicable because the norm is continuous, splits `0` into
 * `Convex.exists_mem_subdifferential_norm_sub_le`: a minimizer of `f - y₀ + c ‖· - z‖` carries a
   subgradient of `f` within `c` of `y₀`.
 * `Convex.exists_mem_subdifferential_near`: the Brøndsted–Rockafellar theorem.
+* `Convex.exists_mem_subdifferential_le_add`: near every point where `f` is finite there is a point
+  with a subgradient at which `f` is not much larger.
+* `Convex.exists_mem_subdifferential_lt_add`: `f` is the supremum of the affine functions
+  `f x + y (· - x)` with `y ∈ ∂f(x)`.
 * `Convex.setOf_ne_top_subset_closure_setOf_subdifferential_nonempty`: density of the
   subdifferential domain in the effective domain.
 
@@ -121,6 +126,72 @@ theorem _root_.Convex.exists_mem_subdifferential_near [CompleteSpace E] {f : E �
       rwa [add_assoc, ← EReal.coe_add, dist_eq_norm] at h
   exact ⟨z, y, hy, by rwa [← dist_eq_norm], hyy₀⟩
 
+/-- **Approximation by points with a subgradient.** Let `f` be a convex, lower semicontinuous
+function on a complete seminormed real space, finite at `p`. For every `δ > 0` there are a point
+`x` within `δ` of `p` and a subgradient `y` of `f` at `x` with `f x ≤ f p + δ` and
+`|y (x - p)| ≤ δ`. -/
+theorem _root_.Convex.exists_mem_subdifferential_le_add [CompleteSpace E] {f : E → EReal}
+    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hlsc : LowerSemicontinuous f) {p : E}
+    (hbot : f p ≠ ⊥) (htop : f p ≠ ⊤) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ x : E, ∃ y ∈ subdifferential (topDualPairing ℝ E).flip f x,
+      ‖x - p‖ ≤ δ ∧ f x ≤ f p + δ ∧ |y (x - p)| ≤ δ := by
+  -- Apply the theorem to a `δ / 2`-subgradient `u` at `p`, with a radius that is small
+  -- compared with `(1 + ‖u‖)⁻¹`.
+  obtain ⟨u, hu⟩ := hf.epsSubdifferential_nonempty hlsc hbot htop (half_pos hδ)
+  have hu1 : 0 < 1 + ‖u‖ := by positivity
+  set r := δ / 2 / (1 + ‖u‖)
+  have hr : 0 < r := by positivity
+  have hru : r * (1 + ‖u‖) = δ / 2 := div_mul_cancel₀ _ hu1.ne'
+  obtain ⟨x, y, hy, hxp, hyu⟩ := hf.exists_mem_subdifferential_near hlsc hr hu
+  have hyn : ‖y‖ ≤ ‖u‖ + δ / 2 / r := by linarith [norm_le_norm_add_norm_sub' y u]
+  have hyxp : |y (x - p)| ≤ δ :=
+    calc |y (x - p)| ≤ ‖y‖ * ‖x - p‖ := y.le_opNorm _
+      _ ≤ (‖u‖ + δ / 2 / r) * r := by gcongr
+      _ = ‖u‖ * r + δ / 2 := by rw [add_mul, div_mul_cancel₀ _ hr.ne']
+      _ ≤ δ := by linarith
+  refine ⟨x, y, hy, hxp.trans (by nlinarith [mul_nonneg hr.le (norm_nonneg u)]), ?_, hyxp⟩
+  -- The subgradient inequality at `p` reads `f x + y (p - x) ≤ f p`.
+  have hxtop := ne_top_of_mem_subdifferential _ hy
+  have h := toReal_add_le_toReal_of_mem_subdifferential _ hy htop
+  rw [LinearMap.flip_apply, topDualPairing_apply, ← neg_sub x p, map_neg] at h
+  rw [← EReal.coe_toReal hxtop (ne_bot_of_mem_subdifferential _ hy),
+    ← EReal.coe_toReal htop hbot, ← EReal.coe_add, EReal.coe_le_coe_iff]
+  linarith [(abs_le.1 hyxp).2]
+
+/-- **A closed convex function is the supremum of its supporting affine functions.** Let `f` be a
+convex, lower semicontinuous function on a complete seminormed real space that never takes the value
+`⊥` and is not identically `⊤`. For every real `r < f w` there is a subgradient `y` of `f` at some
+point `x` with `r < f x + y (w - x)`. The value `f w = ⊤` is allowed. -/
+theorem _root_.Convex.exists_mem_subdifferential_lt_add [CompleteSpace E] {f : E → EReal}
+    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hlsc : LowerSemicontinuous f)
+    (hbot : ∀ x, f x ≠ ⊥) (hdom : ∃ x, f x ≠ ⊤) {w : E} {r : ℝ} (hr : (r : EReal) < f w) :
+    ∃ x : E, ∃ y ∈ subdifferential (topDualPairing ℝ E).flip f x,
+      (r : EReal) < f x + (y (w - x) : EReal) := by
+  -- Take an affine minorant `ℓ + c` of `f` with `ℓ w + c = t > r`.
+  obtain ⟨t, hrt, htw⟩ := EReal.lt_iff_exists_real_btwn.1 hr
+  rw [EReal.coe_lt_coe_iff] at hrt
+  obtain ⟨ℓ, c, hle, hℓw⟩ := exists_affine_le_of_lt hf hlsc hbot htw
+  -- Its slope is an `ε`-subgradient at some `p`; perturb it at the scale of `‖w - p‖`.
+  set ε := (t - r) / 3 with hε_def
+  have hε : 0 < ε := by linarith
+  obtain ⟨p, hp⟩ := exists_mem_epsSubdifferential_of_forall_add_le (topDualPairing ℝ E).flip
+    (y := ℓ) hle hdom hε
+  set R := ‖w - p‖ + 1
+  have hR : 0 < R := by positivity
+  obtain ⟨x, y, hy, hxp, hyℓ⟩ := hf.exists_mem_subdifferential_near hlsc hR hp
+  refine ⟨x, y, hy, lt_of_lt_of_le ?_ (add_le_add_left (hle x) _)⟩
+  have hwx : ‖w - x‖ ≤ 2 * R := by
+    have := norm_sub_le_norm_sub_add_norm_sub w p x
+    rw [norm_sub_rev p x] at this
+    linarith
+  have hdiff : |(y - ℓ) (w - x)| ≤ 2 * ε :=
+    calc |(y - ℓ) (w - x)| ≤ ‖y - ℓ‖ * ‖w - x‖ := (y - ℓ).le_opNorm _
+      _ ≤ ε / R * (2 * R) := by gcongr
+      _ = 2 * ε := by field_simp
+  rw [sub_apply] at hdiff
+  rw [← EReal.coe_add, EReal.coe_lt_coe_iff]
+  linarith [(abs_le.1 hdiff).1, map_sub ℓ w x]
+
 /-- The domain of the subdifferential of a lower semicontinuous convex function on a complete
 seminormed real space, such as a real Banach space, is dense in its effective domain, provided
 the function never takes the value `⊥`. -/
@@ -129,9 +200,8 @@ theorem _root_.Convex.setOf_ne_top_subset_closure_setOf_subdifferential_nonempty
     (hlsc : LowerSemicontinuous f) (hbot : ∀ x, f x ≠ ⊥) :
     {x | f x ≠ ⊤} ⊆ closure {x | (subdifferential (topDualPairing ℝ E).flip f x).Nonempty} := by
   intro x hx
-  obtain ⟨y, hy⟩ := hf.epsSubdifferential_nonempty hlsc (hbot x) hx zero_lt_one
   refine Metric.mem_closure_iff.2 fun r hr ↦ ?_
-  obtain ⟨z, u, hu, hz, _⟩ := hf.exists_mem_subdifferential_near hlsc (half_pos hr) hy
+  obtain ⟨z, u, hu, hz, _⟩ := hf.exists_mem_subdifferential_le_add hlsc (hbot x) hx (half_pos hr)
   exact ⟨z, ⟨u, hu⟩, by rw [dist_comm, dist_eq_norm]; exact hz.trans_lt (half_lt_self hr)⟩
 
 end TauCeti

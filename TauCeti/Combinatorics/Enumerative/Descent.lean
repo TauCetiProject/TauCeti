@@ -11,6 +11,7 @@ public import Mathlib.Order.Interval.Finset.Nat
 public import Mathlib.Order.OrderDual
 public import TauCeti.Data.Fin.Tuple.Standardize
 import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Data.Fintype.BigOperators
 
 /-!
 # Descent sets of words, the major index and the comajor index
@@ -37,13 +38,18 @@ word backwards, with the order of the letters reversed, exchanges the two
 * `TauCeti.maj D`: the major index `∑_(i ∈ D) (i + 1)` of a set `D` of positions.
 * `TauCeti.comaj D n`: the comajor index `∑_(i ∈ D) (n - 1 - i)` of a set `D` of positions in a
   word of length `n`.
+* `Equiv.Perm.imaj σ`: the major index of the word of `σ⁻¹`, for a permutation `σ` of `Fin n`.
 
 ## Main results
 
 * `TauCeti.mem_descentSet`, `TauCeti.mem_descentSet_iff_lt`,
   `TauCeti.mem_descentSet_iff_succ_lt`: membership in the descent set.
+* `TauCeti.descentSet_comp_cast`, `TauCeti.descentSubset_comp_cast`: reindexing along an equality of
+  lengths preserves the descent set.
+* `TauCeti.descentSet_eq_iff`: which finite set is the descent set of a word.
 * `TauCeti.descentSet_subset_range`, `TauCeti.descentSubset_subset_Icc`: the descent set of a word
   of length `n` lies in `{0, …, n - 2}`, and in `{1, …, n - 1}` with positions counted from `1`.
+  So it has at most `n - 1` elements (`TauCeti.card_descentSet_le`).
 * `StrictMono.descentSet_comp`: relabelling the letters along a strictly monotone map preserves the
   descent set.
 * `TauCeti.lt_of_mem_descentSet`: a descent `i` satisfies `i + 1 < n`.
@@ -51,6 +57,8 @@ word backwards, with the order of the letters reversed, exchanges the two
 * `TauCeti.maj_le_choose_two`, `TauCeti.maj_descentSet_le_choose_two`: the major index of a
   set of positions in `{0, …, n - 2}`, such as the descent set of a word of length `n`, is at most
   `C(n, 2)`. The comajor index of any set of positions is too (`Finset.comaj_le_choose_two`).
+* `Finset.sum_card_filter_lt_eq_comaj`: `comaj(D)` is the sum over the positions `i < n` of the
+  number of elements of `D` below `i`.
 * `TauCeti.maj_add_comaj`: `maj(D) + comaj(D) = n |D|` for positions below `n`.
 * `TauCeti.maj_add_maj_sdiff`, `Finset.comaj_add_comaj_sdiff`: the major indices, and the comajor
   indices, of complementary subsets of `{0, …, n - 2}` add up to `n (n - 1) / 2`. The statement for
@@ -75,8 +83,9 @@ word backwards, with the order of the letters reversed, exchanges the two
   and Volume 2, §7.23 (reading a word backwards, and the comajor index).
 * AxiomMath/EnumerativeCombinatorics, `EnumerativeCombinatorics/Definitions.lean`, commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Colin Defant, Apache-2.0): its `descentSet` counts
-  positions from `1`, as `TauCeti.descentSubset` does. The statements on `descentSubset` and on the
-  major index follow `descentSet_subset_Icc` (`Permutation/CompatibleFunction.lean`),
+  positions from `1`, as `TauCeti.descentSubset` does, and its `imaj` is `Equiv.Perm.imaj`. The
+  statements on `descentSubset` and on the major index follow
+  `descentSet_subset_Icc` (`Permutation/CompatibleFunction.lean`),
   `descentSet_revPerm_mul_mul_revPerm`, `comaj_eq_maj_revPerm_mul_mul_revPerm`
   (`Permutation/DoubleEulerian.lean`), `descentSet_complPerm` and the first steps of
   `pOmegaMajPoly_complLabeling` (`PPartition/Reciprocity.lean`) there, all but the first of which
@@ -126,11 +135,36 @@ theorem mem_descentSet_iff_succ_lt {k : ℕ} {u : Fin (k + 1) → L} {i : Fin k}
     (i : ℕ) ∈ descentSet u ↔ u i.succ < u i.castSucc :=
   mem_descentSet_iff_lt (i := i.castSucc) (j := i.succ) (by simp)
 
+/-- Reindexing a word along an equality of lengths does not change its descent set. -/
+@[simp]
+theorem descentSet_comp_cast {m n : ℕ} (h : m = n) (u : Fin n → L) :
+    descentSet (u ∘ Fin.cast h) = descentSet u := by
+  subst h
+  rfl
+
 /-- The descents of a word of length `n` are among the positions `0, …, n - 2`. -/
 theorem descentSet_subset_range {n : ℕ} (u : Fin n → L) :
     descentSet u ⊆ Finset.range (n - 1) := fun i hi => by
   have := lt_of_mem_descentSet hi
   exact Finset.mem_range.mpr (by omega)
+
+/-- A word of length `n` has at most `n - 1` descents. -/
+theorem card_descentSet_le {n : ℕ} (u : Fin n → L) : (descentSet u).card ≤ n - 1 := by
+  simpa using Finset.card_le_card (descentSet_subset_range u)
+
+/-- **Recognizing a descent set**: `D` is the descent set of a word `u` of length `k + 1` exactly
+when it consists of steps `i < k`, and contains `i` just when `u` decreases from `i.castSucc` to
+`i.succ`. For a concrete word both conditions are finite checks. -/
+theorem descentSet_eq_iff {k : ℕ} {u : Fin (k + 1) → L} {D : Finset ℕ} :
+    descentSet u = D ↔
+      D ⊆ Finset.range k ∧ ∀ i : Fin k, (i : ℕ) ∈ D ↔ u i.succ < u i.castSucc := by
+  refine ⟨?_, fun ⟨hD, h⟩ => Finset.ext fun i => ?_⟩
+  · rintro rfl
+    exact ⟨descentSet_subset_range u, fun _ => mem_descentSet_iff_succ_lt⟩
+  · by_cases hi : i < k
+    · exact (mem_descentSet_iff_succ_lt (i := ⟨i, hi⟩)).trans (h ⟨i, hi⟩).symm
+    · exact iff_of_false (fun h' => hi (Nat.lt_of_succ_lt_succ (lt_of_mem_descentSet h')))
+        fun h' => hi (Finset.mem_range.mp (hD h'))
 
 /-- Relabelling the letters along a strictly monotone map `f` preserves the descent set of a
 word. -/
@@ -187,6 +221,13 @@ theorem card_descentSubset {n : ℕ} (u : Fin n → L) :
     (descentSubset u).card = (descentSet u).card := by
   rw [descentSubset_def, Finset.card_image_of_injective _ (add_left_injective 1)]
 
+/-- Reindexing a word along an equality of lengths does not change its descent set, with positions
+counted from `1`. -/
+@[simp]
+theorem descentSubset_comp_cast {m n : ℕ} (h : m = n) (u : Fin n → L) :
+    descentSubset (u ∘ Fin.cast h) = descentSubset u := by
+  rw [descentSubset_def, descentSubset_def, descentSet_comp_cast]
+
 /-- Relabelling the letters along a strictly monotone map `f` preserves the descent set of a word,
 with positions counted from `1`. -/
 theorem _root_.StrictMono.descentSubset_comp {L L' : Type*} [LinearOrder L] [Preorder L']
@@ -223,6 +264,22 @@ def comaj (D : Finset ℕ) (n : ℕ) : ℕ :=
 theorem comaj_def (D : Finset ℕ) (n : ℕ) : comaj D n = ∑ i ∈ D, (n - 1 - i) := by
   rfl
 
+/-- **The comajor index by double counting**: the numbers of positions of `D` before `i`, summed
+over the positions `i` of a word of length `n`, add up to `comaj D n`, since a position `k` lies
+before `n - 1 - k` others. -/
+theorem _root_.Finset.sum_card_filter_lt_eq_comaj (D : Finset ℕ) (n : ℕ) :
+    ∑ i : Fin n, (D.filter (· < (i : ℕ))).card = comaj D n := by
+  simp only [Finset.card_filter, comaj_def]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [Fin.sum_univ_eq_sum_range (fun i => if k < i then 1 else 0), ← Finset.card_filter]
+  have : (Finset.range n).filter (k < ·) = Finset.Ioo k n := by
+    ext i
+    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ioo]
+    omega
+  rw [this, Nat.card_Ioo]
+  omega
+
 /-- The comajor index of a word of length `n` is the sum of `n - s` over its descent positions `s`
 counted from `1`. -/
 theorem sum_sub_descentSubset {n : ℕ} (u : Fin n → L) :
@@ -256,6 +313,27 @@ theorem maj_le_choose_two {D : Finset ℕ} {n : ℕ} (hD : D ⊆ Finset.range (n
 theorem maj_descentSet_le_choose_two {n : ℕ} (u : Fin n → L) :
     maj (descentSet u) ≤ n.choose 2 :=
   maj_le_choose_two (descentSet_subset_range u)
+
+/-- The **inverse major index** `imaj(σ) = maj(σ⁻¹)` of a permutation `σ` of `Fin n`: the major
+index of the word of the inverse permutation. -/
+def _root_.Equiv.Perm.imaj {n : ℕ} (σ : Equiv.Perm (Fin n)) : ℕ :=
+  maj (descentSet ⇑σ⁻¹)
+
+/-- The inverse major index of `σ` is the major index of the word of `σ⁻¹`. -/
+theorem _root_.Equiv.Perm.imaj_def {n : ℕ} (σ : Equiv.Perm (Fin n)) :
+    σ.imaj = maj (descentSet ⇑σ⁻¹) :=
+  (rfl)
+
+/-- The inverse major index of `σ⁻¹` is the major index of the word of `σ`. -/
+@[simp]
+theorem _root_.Equiv.Perm.imaj_inv {n : ℕ} (σ : Equiv.Perm (Fin n)) :
+    σ⁻¹.imaj = maj (descentSet σ) := by
+  rw [Equiv.Perm.imaj_def, inv_inv]
+
+/-- The inverse major index of a permutation of `Fin n` is at most `C(n, 2)`. -/
+theorem _root_.Equiv.Perm.imaj_le_choose_two {n : ℕ} (σ : Equiv.Perm (Fin n)) :
+    σ.imaj ≤ n.choose 2 :=
+  maj_descentSet_le_choose_two ⇑σ⁻¹
 
 /-- **The comajor indices of complementary sets of positions**, in a word of length `n`, add up to
 `n (n - 1) / 2`: for every finite set `D`, the comajor indices of `D` and of its complement in

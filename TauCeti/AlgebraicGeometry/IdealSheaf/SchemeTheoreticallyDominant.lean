@@ -26,6 +26,13 @@ along `g` reflects inclusion of ideal sheaves
 This is how equalities of closed subschemes descend along flat surjective morphisms, see
 `TauCeti.AlgebraicGeometry.IdealSheaf.FaithfullyFlat`.
 
+For a commutative square `a ≫ ι = j ≫ σ` with `j` scheme-theoretically dominant, the closure along
+`ι` of the scheme-theoretic image of `a` is the scheme-theoretic image of `σ`
+(`AlgebraicGeometry.Scheme.IdealSheafData.map_ker_eq_ker_of_comp_eq`), and likewise for the union of
+two images (`AlgebraicGeometry.Scheme.IdealSheafData.map_ker_inf_ker_eq`). For `j` the generic point
+of an integral scheme and `σ` a section, this says that the closure of a point of the generic fibre
+that extends to a section is the section.
+
 ## Main results
 
 * `AlgebraicGeometry.Scheme.IdealSheafData.comap_le_ker_iff_of_isSchemeTheoreticallyDominant`:
@@ -37,6 +44,10 @@ This is how equalities of closed subschemes descend along flat surjective morphi
   `comap_injective_of_universally_isSchemeTheoreticallyDominant`, in the namespace
   `AlgebraicGeometry.Scheme.IdealSheafData`: inverse images along a universally
   scheme-theoretically dominant morphism reflect inclusion and are injective.
+* `AlgebraicGeometry.Scheme.IdealSheafData.map_ker_eq_ker_of_comp_eq` and
+  `AlgebraicGeometry.Scheme.IdealSheafData.map_ker_inf_ker_eq`: the closure of the image of a
+  morphism, and of the union of two images, through a commutative square with a
+  scheme-theoretically dominant side.
 -/
 
 public section
@@ -91,5 +102,32 @@ theorem comap_injective_of_universally_isSchemeTheoreticallyDominant
     Function.Injective (comap · g) := fun _ _ h ↦
   le_antisymm ((comap_le_comap_iff_of_universally_isSchemeTheoreticallyDominant g hg).mp h.le)
     ((comap_le_comap_iff_of_universally_isSchemeTheoreticallyDominant g hg).mp h.ge)
+
+section Closure
+
+variable {X' Y' : Scheme.{u}} {ι : Y' ⟶ Y} {j : X' ⟶ X} {σ τ : X ⟶ Y} {a b : X' ⟶ Y'}
+
+/-- For a commutative square `a ≫ ι = j ≫ σ`, the closure along `ι` of the scheme-theoretic image
+of `a` is contained in the scheme-theoretic image of `σ`. -/
+theorem ker_le_map_ker_of_comp_eq (ha : a ≫ ι = j ≫ σ) : σ.ker ≤ a.ker.map ι := by
+  rw [map_ker, ha]
+  exact Scheme.Hom.le_ker_comp j σ
+
+/-- **Closure of an image through a scheme-theoretically dominant morphism.** For a commutative
+square `a ≫ ι = j ≫ σ` with `j` scheme-theoretically dominant, the closure along `ι` of the
+scheme-theoretic image of `a` is the scheme-theoretic image of `σ`. -/
+theorem map_ker_eq_ker_of_comp_eq [IsSchemeTheoreticallyDominant j]
+    (ha : a ≫ ι = j ≫ σ) : a.ker.map ι = σ.ker := by
+  rw [map_ker, ha, Scheme.Hom.ker_comp_of_isSchemeTheoreticallyDominant]
+
+/-- For commutative squares `a ≫ ι = j ≫ σ` and `b ≫ ι = j ≫ τ` with `j` scheme-theoretically
+dominant, the closure along `ι` of the union of the scheme-theoretic images of `a` and `b` is the
+union of those of `σ` and `τ`. -/
+theorem map_ker_inf_ker_eq [IsSchemeTheoreticallyDominant j]
+    (ha : a ≫ ι = j ≫ σ) (hb : b ≫ ι = j ≫ τ) :
+    (a.ker ⊓ b.ker).map ι = σ.ker ⊓ τ.ker := by
+  rw [map_inf, map_ker_eq_ker_of_comp_eq ha, map_ker_eq_ker_of_comp_eq hb]
+
+end Closure
 
 end AlgebraicGeometry.Scheme.IdealSheafData

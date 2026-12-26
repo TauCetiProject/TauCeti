@@ -66,6 +66,19 @@ theorem zpow_pairing_simpleTorus (i j : ι) :
     q ^ D.pairing (D.root j) (D.simpleTorus i) = (q ^ D.symmetrizer i) ^ D.cartan i j := by
   rw [zpow_pairing_simpleTorus_eq, D.pairing_root_coroot]
 
+/-- The toral direction `Kᵢ = K_(dᵢhᵢ)` scales `Fⱼ` by `q^(-⟨αⱼ, dᵢhᵢ⟩) = qᵢ^(-aᵢⱼ)`. -/
+theorem zpow_neg_pairing_simpleTorus (i j : ι) :
+    q ^ (-D.pairing (D.root j) (D.simpleTorus i)) = (q ^ D.symmetrizer i) ^ (-D.cartan i j) := by
+  rw [zpow_neg, zpow_pairing_simpleTorus, ← zpow_neg]
+
+/-- `q^⟨αᵢ, dⱼhⱼ + s dᵢhᵢ⟩ = qᵢ^(aᵢⱼ + 2s)` for every integer `s`. -/
+theorem zpow_pairing_simpleTorus_add_zsmul (i j : ι) (s : ℤ) :
+    q ^ D.pairing (D.root i) (D.simpleTorus j + s • D.simpleTorus i) =
+      (q ^ D.symmetrizer i) ^ (D.cartan i j + 2 * s) := by
+  rw [map_add, map_zsmul, D.pairing_root_simpleTorus, D.pairing_root_simpleTorus_self,
+    ← zpow_natCast, ← zpow_mul]
+  congr 1; simp only [smul_eq_mul]; ring
+
 variable {D q} in
 /-- The generator norms `(qᵢ - qᵢ⁻¹)⁻¹` are units if `q ≠ 0` and `qᵢ² ≠ 1`. -/
 theorem isUnit_inv_pow_symmetrizer_sub_inv (hq : q ≠ 0)
@@ -113,6 +126,17 @@ theorem cartanBraiding_inv_mul_cancel (D : CartanDatum ι X Y) {q : K} (hq : q �
     cartanBraiding D q⁻¹ i j * cartanBraiding D q i j = 1 := by
   rw [cartanBraiding_apply, cartanBraiding_apply, inv_pow, inv_zpow]
   exact inv_mul_cancel₀ (zpow_ne_zero _ (pow_ne_zero _ hq))
+
+/-- A homomorphism of fields maps the bicharacter at `q` to the bicharacter at the image of `q`. -/
+theorem map_cartanBraiding (D : CartanDatum ι X Y) {L : Type*} [Field L] (φ : K →+* L) (q : K)
+    (i j : ι) : φ (cartanBraiding D q i j) = cartanBraiding D (φ q) i j := by
+  rw [cartanBraiding_apply, cartanBraiding_apply, map_zpow₀, map_pow]
+
+/-- An endomorphism of `K` that inverts `q ≠ 0` inverts the bicharacter at `q`. -/
+theorem map_cartanBraiding_mul_cartanBraiding (D : CartanDatum ι X Y) {q : K} {σ : K →+* K}
+    (hq : q ≠ 0) (hσ : σ q = q⁻¹) (i j : ι) :
+    σ (cartanBraiding D q i j) * cartanBraiding D q i j = 1 := by
+  rw [map_cartanBraiding, hσ, cartanBraiding_inv_mul_cancel D hq]
 
 variable {X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y']
   {D : CartanDatum ι X Y} {D' : CartanDatum ι X' Y'}
