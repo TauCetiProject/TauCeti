@@ -45,6 +45,8 @@ Huber pair `S.weighted isWeightFamily_one_weight`, whose plus ring equals
 
 * `TauCeti.Huber.tateSeries.pderiv_aeval_X`: on polynomials, `∂/∂Tⱼ` is the partial derivative of
   polynomials.
+* `TauCeti.Huber.tateSeries.jacobian_algebraMap_mul_X_sub_algebraMap`: the Jacobian of the system
+  `aᵢ Tᵢ - bᵢ` is the product of the `aᵢ`.
 * `TauCeti.Huber.mem_tateSeriesPlus_iff`: `f ∈ tateSeriesPlus N A Aplus` iff every coefficient of
   `f` lies in `Aplus`.
 * `TauCeti.Huber.tateSeries.pderiv_mem_tateSeriesPlus` and
@@ -281,6 +283,22 @@ theorem tateSeries.jacobian_fin_zero (F : Fin 0 → tateSeries 0 A) :
 theorem tateSeries.jacobian_fin_one (F : Fin 1 → tateSeries 1 A) :
     tateSeries.jacobian F = tateSeries.pderiv 0 (F 0) := by
   rw [tateSeries.jacobian_def, Matrix.det_fin_one, tateSeries.jacobianMatrix_apply]
+
+/-- The Jacobian determinant of the diagonal linear system `aᵢ Tᵢ - bᵢ` in `N` variables is the
+product of the `aᵢ`. -/
+theorem tateSeries.jacobian_algebraMap_mul_X_sub_algebraMap (a b : Fin N → A) :
+    tateSeries.jacobian (fun i ↦ algebraMap A (tateSeries N A) (a i) * tateSeries.X N A i -
+      algebraMap A (tateSeries N A) (b i)) = ∏ i, algebraMap A (tateSeries N A) (a i) := by
+  have hM : tateSeries.jacobianMatrix (fun i ↦ algebraMap A (tateSeries N A) (a i) *
+      tateSeries.X N A i - algebraMap A (tateSeries N A) (b i)) =
+      Matrix.diagonal fun i ↦ algebraMap A (tateSeries N A) (a i) := by
+    refine Matrix.ext fun i j ↦ ?_
+    rw [tateSeries.jacobianMatrix_apply, Matrix.diagonal_apply, ← Algebra.smul_def, map_sub,
+      map_smul, tateSeries.pderiv_algebraMap, sub_zero]
+    split_ifs with h
+    · rw [h, tateSeries.pderiv_X_self, Algebra.algebraMap_eq_smul_one]
+    · rw [tateSeries.pderiv_X_of_ne h, smul_zero]
+  rw [tateSeries.jacobian_def, hM, Matrix.det_diagonal]
 
 end Jacobian
 
