@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Determinant
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subgroups
+import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.GroupTheory.IndexNormal
 
 /-!
@@ -58,7 +59,7 @@ theorem normal_and_ne_bot_and_ne_top_iff_odd_natCard_and_eq_range_toPGL_fin_two
     have hle := ((normal_iff_eq_bot_or_range_toPGL_le N h).mp hn).resolve_left hb
     have ho := proper.mp fun he ↦ ht (top_unique (he.ge.trans hle))
     have hi : (toPGL (n := Fin 2) (R := F)).range.index = 2 := by
-      rw [index_range_toPGL_eq_gcd, Fintype.card_fin, Nat.gcd_eq_right_iff_dvd]
+      rw [index_range_toPGL_eq_gcd, Nat.card_units, Fintype.card_fin, Nat.gcd_eq_right_iff_dvd]
       rw [Nat.odd_iff] at ho
       omega
     refine ⟨ho, (hle.eq_or_lt.resolve_right fun hlt ↦ ?_).symm⟩
