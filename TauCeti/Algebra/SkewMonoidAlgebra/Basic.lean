@@ -26,7 +26,9 @@ commuting with scalars, they are the hypotheses on the module structure of `A �
 corner of `A ⋊ G` is a `k`-algebra (`IsIdempotentElem.Corner.instAlgebra`).
 Monomials with unit exponent and unit coefficient are units (`SkewMonoidAlgebra.isUnit_single`),
 and equivariant coefficient ring homomorphisms lift entrywise
-(`SkewMonoidAlgebra.mapRingHom`).
+(`SkewMonoidAlgebra.mapRingHom`); an injective one lifts to an injective one
+(`SkewMonoidAlgebra.mapRingHom_injective`). The inclusion of the coefficients is an algebra
+homomorphism (`SkewMonoidAlgebra.singleOneAlgHom`).
 A skew monoid algebra over an infinite monoid is infinite-dimensional over its coefficients, so
 its `Module.finrank` is zero (`SkewMonoidAlgebra.finrank_eq_zero_of_infinite`).
 -/
@@ -165,5 +167,25 @@ theorem coeff_mapRingHom {R S G : Type*} [Semiring R] [Semiring S] [Monoid G]
     rw [mapRingHom_single, coeff_single_apply, coeff_single_apply]
     split_ifs <;> simp
   | add P Q hP hQ => simp [hP, hQ]
+
+/-- An injective equivariant ring homomorphism induces an injective homomorphism of skew monoid
+algebras. -/
+theorem mapRingHom_injective {R S G : Type*} [Semiring R] [Semiring S] [Monoid G]
+    [MulSemiringAction G R] [MulSemiringAction G S] {f : R →+*[G] S}
+    (hf : Function.Injective f) : Function.Injective (mapRingHom f) := fun P Q h ↦
+  ext fun g ↦ hf (by rw [← coeff_mapRingHom, ← coeff_mapRingHom, h])
+
+/-- The inclusion `a ↦ single 1 a` of a `k`-algebra `A` in its skew monoid algebra, as a
+homomorphism of `k`-algebras. -/
+noncomputable def singleOneAlgHom {k A G : Type*} [CommSemiring k] [Semiring A] [Algebra k A]
+    [Monoid G] [MulSemiringAction G A] [SMulCommClass G k A] : A →ₐ[k] SkewMonoidAlgebra A G where
+  __ := singleOneRingHom
+  commutes' r := by simp [singleOneRingHom]
+
+@[simp]
+theorem singleOneAlgHom_apply {k A G : Type*} [CommSemiring k] [Semiring A] [Algebra k A]
+    [Monoid G] [MulSemiringAction G A] [SMulCommClass G k A] (a : A) :
+    (singleOneAlgHom (k := k) a : SkewMonoidAlgebra A G) = single 1 a := by
+  rfl
 
 end SkewMonoidAlgebra
