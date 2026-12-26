@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.Normalization.Regular
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.FunctionField
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 import Mathlib.Algebra.Algebra.Hom.Rat
-import TauCeti.AlgebraicGeometry.Morphisms.Modification.Finite
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 
@@ -20,8 +19,7 @@ import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 
 The normalization of the rational plane curve in its function field is a regular curve, smooth over
 `ℚ`, finite over the plane curve and an isomorphism over a dense open. Its function field is
-generated over `ℚ` by $j(τ)$ and $j(nτ)$. At level one the equation is the diagonal, so the
-normalization maps isomorphically to the plane curve.
+generated over `ℚ` by $j(τ)$ and $j(nτ)$.
 
 ## References
 
@@ -91,13 +89,5 @@ on pullbacks of rational functions. -/
       ((η).fromNormalization.functionFieldMap x) =
       modularPolynomialPlaneFunctionFieldEquiv n ℚ x := by
   simp [rationalModularPolynomialNormalizationFunctionFieldEquiv]
-
-/-- At level one the normalization of the rational modular equation is already an isomorphism. -/
-instance : IsIso ((modularPolynomialPlane 1 ℚ).fromSpecStalk
-    (genericPoint (modularPolynomialPlane 1 ℚ))).fromNormalization := by
-  have : IsNormalScheme (modularPolynomialPlane 1 ℚ) :=
-    (isNormalScheme_Spec_iff _).mpr
-      (.of_equiv (modularPolynomialCoordinateRingOneEquiv ℚ).symm.toRingEquiv)
-  exact AlgebraicGeometry.IsModification.isIso_of_isFinite _
 
 end TauCeti.ModularForm

@@ -30,6 +30,8 @@ suspension leaves the underlying module unchanged and reindexes its homogeneous 
 
 * `TauCeti.InternalGrading.mem_shift_piece_neg_of_mem_zero`: a degree-zero element has degree `-c`
   after shifting by `c`.
+* `TauCeti.InternalGrading.shift_koszulTwist_mem_of_isHomogeneous`: the Koszul twist of a shifted
+  grading preserves the submodules homogeneous for the original grading.
 * `LinearMap.isHomogeneous_shift_piece_iff`: shifting both gradings preserves degrees.
 
 ## References
@@ -113,6 +115,15 @@ theorem koszulTwist_shift {R : Type u} {M : Type v} [CommRing R] [AddCommMonoid 
     smul_smul, ← Int.cast_mul, ← Units.val_mul, mul_sub, Int.negOnePow_sub]
   congr 3
   exact mul_comm _ _
+
+/-- The Koszul twists of the shifted gradings preserve every submodule that is homogeneous for the
+original grading. -/
+theorem shift_koszulTwist_mem_of_isHomogeneous {R : Type u} {M : Type v} [CommRing R]
+    [AddCommMonoid M] [Module R M] (G : InternalGrading R M ℤ) {p : Submodule R M}
+    (hp : DirectSum.SetLike.IsHomogeneous G.piece p) (c q : ℤ) {x : M} (hx : x ∈ p) :
+    (G.shift c).koszulTwist q x ∈ p := by
+  rw [koszulTwist_shift, LinearMap.smul_apply]
+  exact Submodule.smul_mem _ _ (G.koszulTwist_mem_of_isHomogeneous hp q hx)
 
 /-- The degree-one Koszul twist of the suspended grading is the negative of the unsuspended one. -/
 theorem koszulTwist_one_shift_one {R : Type u} {M : Type v} [CommRing R] [AddCommGroup M]

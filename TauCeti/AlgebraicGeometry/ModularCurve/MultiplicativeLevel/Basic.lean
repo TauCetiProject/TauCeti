@@ -159,6 +159,22 @@ instance isMonHom_muHomPullback [IsMonHom α] : IsMonHom (muHomPullback N hg h0 
       Over.tensorHom_left,
       mul_left_torsionMap, pullback.map_comp_assoc]
 
+omit hg h0 in
+/-- Base change along the identity does not change `α`. -/
+@[simp]
+theorem muHomPullback_id :
+    muHomPullback N (f := 𝟙 S) (g := 𝟙 E.carrier) (.of_horiz_isIso ⟨by simp⟩) (by simp) α = α :=
+  ((eq_muHomPullback_iff _ _ _ _ _).mpr (by simp)).symm
+
+/-- Base change along a composite is iterated base change. -/
+theorem muHomPullback_comp {S'' : Scheme.{u}} {E'' : EllipticCurveGeom S''}
+    {g' : E''.carrier ⟶ E'.carrier} {f' : S'' ⟶ S'}
+    (hg' : IsPullback g' E''.structureMap E'.structureMap f') (h0' : E''.zero ≫ g' = f' ≫ E'.zero) :
+    muHomPullback N (hg'.paste_horiz hg) (by rw [reassoc_of% h0', h0, Category.assoc]) α =
+      muHomPullback N hg' h0' (muHomPullback N hg h0 α) :=
+  ((eq_muHomPullback_iff _ _ _ _ _).mpr
+    (by simp [GroupScheme.diagonalizableBaseChangeMap_comp])).symm
+
 /-- Base change commutes with precomposition by the power maps of `μ_N`. -/
 theorem muHomPullback_muPow (a : ZMod N) :
     muHomPullback N hg h0 ((GroupScheme.muPow S N a).hom.hom ≫ α) =
@@ -198,12 +214,11 @@ noncomputable def multiplicativeLevel : ModuliProblem B where
       exact ⟨inferInstance, inferInstance⟩⟩⟩
   map_id X := by
     ext α
-    exact congrArg Over.Hom.left ((EllipticCurveGeom.eq_muHomPullback_iff _ _ _ _ _).mpr
-      (by simp)).symm
+    exact congrArg Over.Hom.left (EllipticCurveGeom.muHomPullback_id N α.down.val)
   map_comp φ ψ := by
     ext α
-    exact congrArg Over.Hom.left ((EllipticCurveGeom.eq_muHomPullback_iff _ _ _ _ _).mpr
-      (by simp [GroupScheme.diagonalizableBaseChangeMap_comp])).symm
+    exact congrArg Over.Hom.left (EllipticCurveGeom.muHomPullback_comp N φ.unop.isPullback
+      φ.unop.zero_total α.down.val ψ.unop.isPullback ψ.unop.zero_total)
 
 variable {B N}
 
