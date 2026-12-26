@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
 public import TauCeti.Probability.BrownianMotion.Integral.Simple
+import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Probability.BrownianMotion.Integral.Process
 import TauCeti.Probability.Finance.SimpleStrategy.Energy
@@ -41,6 +42,9 @@ constructs the Itô integral of `H` against `W`, identifies it with the terminal
   `eLpNorm_simpleGains_sub_eq`, `integral_mul`, `integral_sub_sq`: `L²(P)` membership, the Itô
   isometry (in `L²` norm, Bochner square, polarized, `(s, t]`-increment, and elementary-strategy
   comparison forms).
+* `TauCeti.Probability.IsItoIntegral.integral_mul_eq_inner_l2Integral`: for Itô integrals `I`
+  against `W` and `J` against a second pre-Brownian motion `W'` relative to the same filtration,
+  `E[I T · J T]` is the `L²(P)` inner product of the two terminal `L²` integrals.
 
 The integral is the limit of the elementary integrals of bounded simple holdings approximating
 `H` in `L²` of the trimmed predictable measure on every finite horizon, identified via
@@ -292,21 +296,31 @@ theorem eLpNorm_simpleGains_sub_eq (hW : IsFilteredPreBrownianReal ℱ W P)
     hW.eLpNorm_l2Integral_sub T (Finance.isStronglyPredictable_simpleHolding ha)
       hK.isStronglyPredictable hHm (hK.memLp_predictableMeasure T)
 
+/-- At every horizon `T`, an Itô integral `I` of `H` against `W` and an Itô integral `J` of `K`
+against a second pre-Brownian motion `W'` relative to the same filtration satisfy
+`E[I T · J T] = ⟪hW.l2Integral T H, hW'.l2Integral T K⟫` in `L²(P)`, without assuming path
+continuity of `W` or `W'`. -/
+theorem integral_mul_eq_inner_l2Integral {W' : ℝ≥0 → Ω → ℝ}
+    (hW : IsFilteredPreBrownianReal ℱ W P) (hW' : IsFilteredPreBrownianReal ℱ W' P)
+    (hH : BrownianIntegrable ℱ P H) (hK : BrownianIntegrable ℱ P K)
+    (hI : IsItoIntegral ℱ P W H I) (hJ : IsItoIntegral ℱ P W' K J) (T : ℝ≥0) :
+    ∫ ω, I T ω * J T ω ∂P =
+      ⟪hW.l2Integral T ((hH.memLp_predictableMeasure T).toLp (Function.uncurry H)),
+        hW'.l2Integral T ((hK.memLp_predictableMeasure T).toLp (Function.uncurry K))⟫_ℝ := by
+  rw [← hI.toLp_eq_l2Integral hW hH T, ← hJ.toLp_eq_l2Integral hW' hK T,
+    L2.toLp_inner_of_ae_eq (hI.memLp hW hH T) (hJ.memLp hW' hK T).coeFn_toLp]
+  simp only [RCLike.inner_apply, conj_trivial, mul_comm]
+
 /-- **Polarized Itô isometry**: `E[I T · J T] = E[∫_{(0, T]} H K]` for `BrownianIntegrable`
 integrands `H` and `K`, without assuming path continuity of `W`. -/
 theorem integral_mul (hW : IsFilteredPreBrownianReal ℱ W P)
     (hH : BrownianIntegrable ℱ P H) (hK : BrownianIntegrable ℱ P K)
     (hI : IsItoIntegral ℱ P W H I) (hJ : IsItoIntegral ℱ P W K J) (T : ℝ≥0) :
     ∫ ω, I T ω * J T ω ∂P = ∫ p, H p.1 p.2 * K p.1 p.2 ∂(timeMeasure T).prod P := by
-  have hmap := (hW.l2Integral T).inner_map_map
-    ((hK.memLp_predictableMeasure T).toLp (Function.uncurry K))
-    ((hH.memLp_predictableMeasure T).toLp (Function.uncurry H))
-  rw [← hJ.toLp_eq_l2Integral hW hK T, ← hI.toLp_eq_l2Integral hW hH T,
-    L2.inner_def, L2.inner_def] at hmap
-  simp only [RCLike.inner_apply, conj_trivial] at hmap
-  rw [← integral_congr_ae (((hI.memLp hW hH T).coeFn_toLp.and (hJ.memLp hW hK T).coeFn_toLp).mono
-      fun _ ⟨h1, h2⟩ ↦ congrArg₂ (· * ·) h1 h2), hmap,
-    integral_congr_ae (((hH.memLp_predictableMeasure T).coeFn_toLp.and
+  rw [hI.integral_mul_eq_inner_l2Integral hW hW hH hK hJ T, real_inner_comm,
+    (hW.l2Integral T).inner_map_map, L2.inner_def]
+  simp only [RCLike.inner_apply, conj_trivial]
+  rw [integral_congr_ae (((hH.memLp_predictableMeasure T).coeFn_toLp.and
       (hK.memLp_predictableMeasure T).coeFn_toLp).mono fun _ ⟨h1, h2⟩ ↦ congrArg₂ (· * ·) h1 h2)]
   exact ℱ.integral_predictableMeasure P (hH.isStronglyPredictable.mul hK.isStronglyPredictable) T
 
