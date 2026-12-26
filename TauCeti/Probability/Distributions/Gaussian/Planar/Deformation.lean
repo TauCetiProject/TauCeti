@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Gaussian.Quantile
-import TauCeti.Probability.Cdf.Density
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 
@@ -71,27 +70,25 @@ private theorem integrable_cdf_comp_mul_gaussianPDFReal {f : ℝ → ℝ} (hf : 
       rw [Real.norm_eq_abs, abs_of_nonneg (cdf_nonneg _ _)]
       exact cdf_le_one _ _)
 
-private theorem cdf_gaussianReal_sub_eq_intervalIntegral (a b : ℝ) :
-    cdf (gaussianReal 0 1) b - cdf (gaussianReal 0 1) a =
-      ∫ t in a..b, gaussianPDFReal 0 1 t :=
-  cdf_sub_cdf_eq_integral_of_eq_withDensity
-    (by rw [gaussianReal_of_var_ne_zero 0 one_ne_zero, gaussianPDF_def])
-    (measurable_gaussianPDFReal 0 1).aemeasurable
-    (ae_of_all _ (gaussianPDFReal_nonneg 0 1)) a b
+private theorem cdf_comp_mul_gaussianPDFReal_nonneg (f : ℝ → ℝ) (t : ℝ) :
+    0 ≤ cdf (gaussianReal 0 1) (f t) * gaussianPDFReal 0 1 t :=
+  mul_nonneg (cdf_nonneg _ _) (gaussianPDFReal_nonneg _ _ _)
 
-/-- The strip CDF level lies between the CDF values at the two endpoints, in either order. -/
-theorem stripLevel_mem_uIcc {w x : ℝ} {f : ℝ → ℝ} (hf : Measurable f) :
+/-- The strip CDF level lies between the CDF values at the two endpoints, in either order.
+The profile is arbitrary: no measurability is needed. -/
+theorem stripLevel_mem_uIcc (w : ℝ) (f : ℝ → ℝ) (x : ℝ) :
     stripLevel w f x ∈ uIcc (cdf (gaussianReal 0 1) x) (cdf (gaussianReal 0 1) w) := by
   have ordered {w x : ℝ} (hx : x ≤ w) :
       stripLevel w f x ∈ Icc (cdf (gaussianReal 0 1) x) (cdf (gaussianReal 0 1) w) := by
-    have hi := (integrable_cdf_comp_mul_gaussianPDFReal hf).intervalIntegrable (a := x) (b := w)
-    have hφ := (integrable_gaussianPDFReal 0 1).intervalIntegrable (a := x) (b := w)
     have hnonneg : 0 ≤ ∫ t in x..w, cdf (gaussianReal 0 1) (f t) * gaussianPDFReal 0 1 t :=
-      intervalIntegral.integral_nonneg hx fun t _ ↦
-        mul_nonneg (cdf_nonneg _ _) (gaussianPDFReal_nonneg _ _ _)
-    have hle := intervalIntegral.integral_mono_on hx hi hφ
-      (fun t _ ↦ mul_le_of_le_one_left (gaussianPDFReal_nonneg _ _ _) (cdf_le_one _ _))
-    have heq := (cdf_gaussianReal_sub_eq_intervalIntegral x w).symm
+      intervalIntegral.integral_nonneg hx fun t _ ↦ cdf_comp_mul_gaussianPDFReal_nonneg f t
+    have hle : ∫ t in x..w, cdf (gaussianReal 0 1) (f t) * gaussianPDFReal 0 1 t ≤
+        ∫ t in x..w, gaussianPDFReal 0 1 t := by
+      simp only [intervalIntegral.integral_of_le hx]
+      exact integral_mono_of_nonneg (ae_of_all _ (cdf_comp_mul_gaussianPDFReal_nonneg f))
+        (integrable_gaussianPDFReal 0 1).integrableOn
+        (ae_of_all _ fun t ↦ mul_le_of_le_one_left (gaussianPDFReal_nonneg _ _ _) (cdf_le_one _ _))
+    rw [← cdf_gaussianReal_sub_eq_intervalIntegral 0 one_ne_zero x w] at hle
     rw [stripLevel_def]
     constructor <;> linarith
   rcases le_total x w with hx | hx
@@ -102,57 +99,58 @@ theorem stripLevel_mem_uIcc {w x : ℝ} {f : ℝ → ℝ} (hf : Measurable f) :
     apply mem_uIcc_of_ge <;> linarith [hb.1, hb.2]
 
 /-- When `x ≤ w`, the strip CDF level lies between the inner and outer strip CDF levels. -/
-theorem stripLevel_mem_Icc {w x : ℝ} {f : ℝ → ℝ} (hf : Measurable f) (hx : x ≤ w) :
+theorem stripLevel_mem_Icc {w x : ℝ} (f : ℝ → ℝ) (hx : x ≤ w) :
     stripLevel w f x ∈ Icc (cdf (gaussianReal 0 1) x) (cdf (gaussianReal 0 1) w) := by
-  simpa only [uIcc_of_le ((monotone_cdf _) hx)] using stripLevel_mem_uIcc (w := w) (x := x) hf
+  simpa only [uIcc_of_le ((monotone_cdf _) hx)] using stripLevel_mem_uIcc w f x
 
 /-- A profile nonincreasing on `[x,w)` bounds the strip CDF level by the mixture of the inner
-and outer strip CDF levels, with mixing weight `Φ(f(x))`. No condition is imposed on `f w`. -/
-theorem stripLevel_le_of_antitoneOn {w x : ℝ} {f : ℝ → ℝ} (hf : Measurable f) (hx : x ≤ w)
+and outer strip CDF levels, with mixing weight `Φ(f(x))`. No condition is imposed on `f`
+outside `[x,w)`. -/
+theorem stripLevel_le_of_antitoneOn {w x : ℝ} {f : ℝ → ℝ} (hx : x ≤ w)
     (hanti : AntitoneOn f (Ico x w)) :
     stripLevel w f x ≤ cdf (gaussianReal 0 1) (f x) * cdf (gaussianReal 0 1) w +
       (1 - cdf (gaussianReal 0 1) (f x)) * cdf (gaussianReal 0 1) x := by
-  have hi := (integrable_cdf_comp_mul_gaussianPDFReal hf).intervalIntegrable (a := x) (b := w)
-  have hφ := (integrable_gaussianPDFReal 0 1).intervalIntegrable (a := x) (b := w)
-  have hle := intervalIntegral.integral_mono_on_of_le_Ioo hx hi
-    (hφ.const_mul (cdf (gaussianReal 0 1) (f x))) fun t ht ↦
-      mul_le_mul_of_nonneg_right ((monotone_cdf _)
-        (hanti ⟨le_rfl, ht.1.trans ht.2⟩ ⟨ht.1.le, ht.2⟩ ht.1.le))
-        (gaussianPDFReal_nonneg _ _ _)
+  have hle : ∫ t in x..w, cdf (gaussianReal 0 1) (f t) * gaussianPDFReal 0 1 t ≤
+      ∫ t in x..w, cdf (gaussianReal 0 1) (f x) * gaussianPDFReal 0 1 t := by
+    simp only [intervalIntegral.integral_of_le hx, integral_Ioc_eq_integral_Ioo]
+    refine integral_mono_of_nonneg (ae_of_all _ (cdf_comp_mul_gaussianPDFReal_nonneg f))
+      ((integrable_gaussianPDFReal 0 1).const_mul _).integrableOn
+      ((ae_restrict_mem measurableSet_Ioo).mono fun t ht ↦ ?_)
+    exact mul_le_mul_of_nonneg_right
+      ((monotone_cdf _) (hanti ⟨le_rfl, ht.1.trans ht.2⟩ ⟨ht.1.le, ht.2⟩ ht.1.le))
+      (gaussianPDFReal_nonneg _ _ _)
   rw [intervalIntegral.integral_const_mul,
-    ← cdf_gaussianReal_sub_eq_intervalIntegral x w] at hle
+    ← cdf_gaussianReal_sub_eq_intervalIntegral 0 one_ne_zero x w] at hle
   rw [stripLevel_def]
   linarith
 
-/-- The strip CDF level is strictly between zero and one for every real input. -/
-theorem stripLevel_mem_Ioo {w x : ℝ} {f : ℝ → ℝ} (hf : Measurable f) :
-    stripLevel w f x ∈ Ioo 0 1 := by
-  rcases mem_uIcc.mp (stripLevel_mem_uIcc (w := w) (x := x) hf) with h | h
+/-- The strip CDF level is strictly between zero and one for every profile and real input. -/
+theorem stripLevel_mem_Ioo (w : ℝ) (f : ℝ → ℝ) (x : ℝ) : stripLevel w f x ∈ Ioo 0 1 := by
+  rcases mem_uIcc.mp (stripLevel_mem_uIcc w f x) with h | h
   · exact ⟨(cdf_gaussianReal_pos 0 one_ne_zero x).trans_le h.1,
       h.2.trans_lt (cdf_gaussianReal_lt_one 0 one_ne_zero w)⟩
   · exact ⟨(cdf_gaussianReal_pos 0 one_ne_zero w).trans_le h.1,
       h.2.trans_lt (cdf_gaussianReal_lt_one 0 one_ne_zero x)⟩
 
 /-- The Gaussian CDF at the equal-mass strip radius is the strip CDF level. -/
-@[simp] theorem cdf_stripRadius {w x : ℝ} {f : ℝ → ℝ} (hf : Measurable f) :
+@[simp] theorem cdf_stripRadius (w : ℝ) (f : ℝ → ℝ) (x : ℝ) :
     cdf (gaussianReal 0 1) (stripRadius w f x) = stripLevel w f x := by
   rw [stripRadius_def]
-  exact cdf_quantile_gaussianReal 0 one_ne_zero (stripLevel_mem_Ioo hf)
+  exact cdf_quantile_gaussianReal 0 one_ne_zero (stripLevel_mem_Ioo w f x)
 
 /-- The strip radius lies between the two endpoints, in either order. -/
-theorem stripRadius_mem_uIcc {w x : ℝ} {f : ℝ → ℝ} (hf : Measurable f) :
-    stripRadius w f x ∈ uIcc x w := by
+theorem stripRadius_mem_uIcc (w : ℝ) (f : ℝ → ℝ) (x : ℝ) : stripRadius w f x ∈ uIcc x w := by
   have hmono := strictMono_cdf_gaussianReal 0 one_ne_zero
-  have hb := stripLevel_mem_uIcc (w := w) (x := x) hf
-  rw [← cdf_stripRadius hf] at hb
+  have hb := stripLevel_mem_uIcc w f x
+  rw [← cdf_stripRadius] at hb
   rcases mem_uIcc.mp hb with h | h
   · exact mem_uIcc_of_le (hmono.le_iff_le.mp h.1) (hmono.le_iff_le.mp h.2)
   · exact mem_uIcc_of_ge (hmono.le_iff_le.mp h.1) (hmono.le_iff_le.mp h.2)
 
 /-- The radius of the equal-mass strip lies between the inner and outer radii. -/
-theorem stripRadius_mem_Icc {w x : ℝ} {f : ℝ → ℝ} (hf : Measurable f) (hx : x ≤ w) :
+theorem stripRadius_mem_Icc {w x : ℝ} (f : ℝ → ℝ) (hx : x ≤ w) :
     stripRadius w f x ∈ Icc x w := by
-  simpa only [uIcc_of_le hx] using stripRadius_mem_uIcc (w := w) (x := x) hf
+  simpa only [uIcc_of_le hx] using stripRadius_mem_uIcc w f x
 
 /-- The radius of the final strip is its original half-width. -/
 @[simp] theorem stripRadius_self (w : ℝ) (f : ℝ → ℝ) : stripRadius w f w = w := by
@@ -177,7 +175,7 @@ theorem continuous_stripRadius (w : ℝ) {f : ℝ → ℝ} (hf : Measurable f) :
     Continuous (stripRadius w f) := by
   refine continuous_iff_continuousAt.mpr fun x ↦ ?_
   simp only [stripRadius_def]
-  exact (hasDerivAt_quantile_gaussianReal 0 1 (stripLevel_mem_Ioo hf)).continuousAt.comp
+  exact (hasDerivAt_quantile_gaussianReal 0 1 (stripLevel_mem_Ioo w f x)).continuousAt.comp
     (continuous_stripLevel w hf).continuousAt
 
 /-- The rate of increase of the strip CDF level is the Gaussian density of the new vertical
@@ -208,7 +206,7 @@ theorem hasDerivAt_stripRadius {w x : ℝ} {f : ℝ → ℝ} (hf : Measurable f)
         gaussianPDFReal 0 1 (stripRadius w f x)) x := by
   simp only [stripRadius_def]
   simpa only [Function.comp_def, div_eq_mul_inv, mul_comm] using
-    (hasDerivAt_quantile_gaussianReal 0 1 (stripLevel_mem_Ioo hf)).comp x
+    (hasDerivAt_quantile_gaussianReal 0 1 (stripLevel_mem_Ioo w f x)).comp x
       (hasDerivAt_stripLevel hf hfx)
 
 /-- The Gaussian boundary integral above the two unfilled intervals, divided by two.
@@ -303,7 +301,7 @@ theorem tendsto_boundaryIntegral_nhdsLT {w b : ℝ} {f : ℝ → ℝ} (hb : b < 
 
 /-- If the profile tends to minus infinity at its outer endpoint, the weighted boundary
 comparison tends to zero there. This includes profiles with an improper boundary integral. -/
-theorem tendsto_perimeterGap_nhdsLT {w b : ℝ} {f : ℝ → ℝ} (hf : Measurable f) (hb : b < w)
+theorem tendsto_perimeterGap_nhdsLT {w b : ℝ} {f : ℝ → ℝ} (hb : b < w)
     (hlim : Tendsto f (𝓝[<] w) atBot)
     (hi : IntervalIntegrable (fun t ↦ gaussianPDFReal 0 1 t * gaussianPDFReal 0 1 (f t) *
       Real.sqrt (1 + (deriv f t) ^ 2)) volume b w) :
@@ -311,9 +309,10 @@ theorem tendsto_perimeterGap_nhdsLT {w b : ℝ} {f : ℝ → ℝ} (hf : Measurab
   have hx : Tendsto (fun x : ℝ ↦ x) (𝓝[<] w) (𝓝 w) := nhdsWithin_le_nhds
   have hφ := (hasDerivAt_gaussianPDFReal 0 1 w).continuousAt.tendsto.mono_left
     (nhdsWithin_le_nhds : 𝓝[<] w ≤ 𝓝 w)
-  have ha := (continuous_stripRadius w hf).continuousAt.tendsto.mono_left
-    (nhdsWithin_le_nhds : 𝓝[<] w ≤ 𝓝 w)
-  rw [stripRadius_self] at ha
+  have ha : Tendsto (stripRadius w f) (𝓝[<] w) (𝓝 w) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le' hx tendsto_const_nhds
+      (eventually_mem_nhdsWithin.mono fun _ h ↦ (stripRadius_mem_Icc f (le_of_lt h)).1)
+      (eventually_mem_nhdsWithin.mono fun _ h ↦ (stripRadius_mem_Icc f (le_of_lt h)).2)
   have hφa := (hasDerivAt_gaussianPDFReal 0 1 w).continuousAt.tendsto.comp ha
   have hT := (tendsto_const_nhds (x := (1 : ℝ))).sub
     ((tendsto_cdf_atBot (gaussianReal 0 1)).comp hlim)
