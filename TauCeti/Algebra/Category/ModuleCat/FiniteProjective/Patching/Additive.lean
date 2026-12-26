@@ -32,6 +32,7 @@ summand: it consists of the pairs whose components are fixed by the idempotents.
 
 * `RingHom.additive_patchingFunctor`, `RingHom.additive_patchedModuleFunctor`: the two functors
   are additive.
+* `RingHom.isIdempotentComplete_patchingTriples`: idempotents of patching triples split.
 * `RingHom.mem_range_patchedModuleFunctor_map_iff_of_idempotent`: for an idempotent endomorphism
   `e = (e₁, e₂)` of `T`, the image of `M(e)` is `{(x, y) ∈ M(T) | e₁ x = x, e₂ y = y}`.
 
@@ -54,11 +55,16 @@ variable {A₁ A₂ Q : Type u} [Ring A₁] [Ring A₂] [Ring Q] (π₁ : A₁ �
 
 /-- **The patching functor is additive**, for every pair of ring homomorphisms. -/
 instance additive_patchingFunctor : (patchingFunctor π₁ π₂).Additive :=
+  -- The projections of the patching functor are by definition the two extensions of scalars.
   have : (patchingFunctor π₁ π₂ ⋙ CategoricalPullback.π₁ _ _).Additive :=
     inferInstanceAs (RingHom.op (π₁.pullbackFst π₂)).finiteProjectiveModulesExtendScalars.Additive
   have : (patchingFunctor π₁ π₂ ⋙ CategoricalPullback.π₂ _ _).Additive :=
     inferInstanceAs (RingHom.op (π₁.pullbackSnd π₂)).finiteProjectiveModulesExtendScalars.Additive
   Functor.additive_of_comp_π₁_of_comp_π₂ _
+
+/-- **Idempotents of patching triples split**, componentwise. -/
+instance isIdempotentComplete_patchingTriples : IsIdempotentComplete (π₁.PatchingTriples π₂) :=
+  CategoricalPullback.isIdempotentComplete
 
 variable (hπ : Function.Surjective π₁ ∨ Function.Surjective π₂)
 
@@ -77,9 +83,11 @@ theorem mem_range_patchedModuleFunctor_map_iff {T T' : π₁.PatchingTriples π�
     {r : T' ⟶ T} (h : i ≫ r ≫ i = i)
     {x : PatchedModule (op_pullback_comm_sq π₁ π₂) T'.gluing.toLinearMap} :
     x ∈ ((patchedModuleFunctor π₁ π₂ hπ).map i).hom.hom.range ↔
-      i.fst.hom.hom (r.fst.hom.hom x.fst) = x.fst ∧ i.snd.hom.hom (r.snd.hom.hom x.snd) = x.snd :=
-  PatchedModule.mem_range_map_iff (PatchingTriples.gluing_map i) (PatchingTriples.gluing_map r)
-    (fun x ↦ congr($(h).fst.hom.hom x)) (fun x ↦ congr($(h).snd.hom.hom x))
+      i.fst.hom.hom (r.fst.hom.hom x.fst) = x.fst ∧ i.snd.hom.hom (r.snd.hom.hom x.snd) = x.snd := by
+  rw [patchedModuleFunctor_map_hom_hom]
+  exact PatchedModule.mem_range_map_iff (PatchingTriples.gluing_map i)
+    (PatchingTriples.gluing_map r) (fun x ↦ congr($(h).fst.hom.hom x))
+    (fun x ↦ congr($(h).snd.hom.hom x))
 
 /-- **Patched modules are compatible with idempotent images.** For an idempotent endomorphism
 `e = (e₁, e₂)` of a patching triple `T`, the image of the idempotent `M(e)` of `M(T)` consists of

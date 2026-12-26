@@ -31,7 +31,7 @@ When each cospan has a surjective leg, the patched modules `M(T)` therefore do t
 * `RingHom.patchingTriplesExtendScalars h₁ h₂`: extension of scalars of patching triples along a
   map of cospans.
 * `RingHom.patchingTriplesExtendScalarsIdIso h₁ h₂`,
-  `RingHom.patchingTriplesExtendScalarsCompIso h₁ h₂ h₁' h₂' h₁'' h₂''`: extension of scalars of
+  `RingHom.patchingTriplesExtendScalarsOfCompIso h₁ h₂ h₁' h₂' h₁'' h₂''`: extension of scalars of
   patching triples along the identity and along a composite of maps of cospans.
 * `RingHom.patchingFunctorCompExtendScalarsIso h₁ h₂`: the patching functors commute with
   extension of scalars.
@@ -42,8 +42,8 @@ When each cospan has a surjective leg, the patched modules `M(T)` therefore do t
 
 * `RingHom.gluing_patchingTriplesExtendScalars_commSqEquiv`: the gluing isomorphism of an extended
   patching triple.
-* `RingHom.fst_patchedModuleFunctorCompExtendScalarsIso_hom_app_tmul` and
-  `RingHom.snd_patchedModuleFunctorCompExtendScalarsIso_hom_app_tmul`: the isomorphism
+* `RingHom.fst_patchedModuleFunctorCompExtendScalarsIso_hom_app_one_tmul` and
+  `RingHom.snd_patchedModuleFunctorCompExtendScalarsIso_hom_app_one_tmul`: the isomorphism
   `M(T) ⊗_D D' ≅ M(T')` sends `(x, y) ⊗ 1` to `(x ⊗ 1, y ⊗ 1)`.
 
 ## References
@@ -200,6 +200,8 @@ theorem patchingTriplesExtendScalarsIdIso_hom_app_fst (T : π₁.PatchingTriples
     ((patchingTriplesExtendScalarsIdIso h₁ h₂).hom.app T).fst =
       (finiteProjectiveModulesExtendScalarsIdIso (RingHom.op (RingHom.id A₁))
         (RingHom.ext fun _ ↦ rfl)).hom.app T.fst :=
+  -- By definition the component of the composite isomorphism is the composite of the components of
+  -- `mapIsoOfIso` and `mapIdIso`, the latter an identity. The next three proofs are the same.
   (congr(_ ≫ $(CategoricalPullback.mapIdIso_hom_app_fst T)).trans (Category.comp_id _)).trans
     (CategoricalPullback.mapIsoOfIso_hom_app_fst _ T)
 
@@ -240,7 +242,7 @@ variable {A₁'' A₂'' Q'' : Type u} [Ring A₁''] [Ring A₂''] [Ring Q''] {π
 /-- **Extension of scalars of patching triples along a composite of maps of cospans** is naturally
 isomorphic to extension along the first map and then along the second. The components are the
 canonical isomorphisms `Pⱼ ⊗_{Aⱼ} Aⱼ'' ≅ (Pⱼ ⊗_{Aⱼ} Aⱼ') ⊗_{Aⱼ'} Aⱼ''`. -/
-def patchingTriplesExtendScalarsCompIso :
+def patchingTriplesExtendScalarsOfCompIso :
     patchingTriplesExtendScalars h₁'' h₂'' ≅
       patchingTriplesExtendScalars h₁ h₂ ⋙ patchingTriplesExtendScalars h₁' h₂' :=
   CategoricalPullback.mapIsoOfIso (ψ := extendScalarsCospanTransform h₁'' h₂'')
@@ -254,17 +256,19 @@ def patchingTriplesExtendScalarsCompIso :
   CategoricalPullback.mapCompIso _ _
 
 @[simp]
-theorem patchingTriplesExtendScalarsCompIso_hom_app_fst (T : π₁.PatchingTriples π₂) :
-    ((patchingTriplesExtendScalarsCompIso h₁ h₂ h₁' h₂' h₁'' h₂'').hom.app T).fst =
+theorem patchingTriplesExtendScalarsOfCompIso_hom_app_fst (T : π₁.PatchingTriples π₂) :
+    ((patchingTriplesExtendScalarsOfCompIso h₁ h₂ h₁' h₂' h₁'' h₂'').hom.app T).fst =
       (finiteProjectiveModulesExtendScalarsOfCompIso (RingHom.op φ₁) (RingHom.op φ₁')
         (RingHom.op (φ₁'.comp φ₁)) (RingHom.ext fun _ ↦ rfl)).hom.app T.fst :=
+  -- By definition the component of the composite isomorphism is the composite of the components of
+  -- `mapIsoOfIso` and `mapCompIso`, the latter an identity. The next three proofs are the same.
   (congr(_ ≫ $(CategoricalPullback.mapCompIso_hom_app_fst (extendScalarsCospanTransform h₁ h₂)
     (extendScalarsCospanTransform h₁' h₂') T)).trans (Category.comp_id _)).trans
     (CategoricalPullback.mapIsoOfIso_hom_app_fst _ T)
 
 @[simp]
-theorem patchingTriplesExtendScalarsCompIso_hom_app_snd (T : π₁.PatchingTriples π₂) :
-    ((patchingTriplesExtendScalarsCompIso h₁ h₂ h₁' h₂' h₁'' h₂'').hom.app T).snd =
+theorem patchingTriplesExtendScalarsOfCompIso_hom_app_snd (T : π₁.PatchingTriples π₂) :
+    ((patchingTriplesExtendScalarsOfCompIso h₁ h₂ h₁' h₂' h₁'' h₂'').hom.app T).snd =
       (finiteProjectiveModulesExtendScalarsOfCompIso (RingHom.op φ₂) (RingHom.op φ₂')
         (RingHom.op (φ₂'.comp φ₂)) (RingHom.ext fun _ ↦ rfl)).hom.app T.snd :=
   (congr(_ ≫ $(CategoricalPullback.mapCompIso_hom_app_snd (extendScalarsCospanTransform h₁ h₂)
@@ -272,16 +276,16 @@ theorem patchingTriplesExtendScalarsCompIso_hom_app_snd (T : π₁.PatchingTripl
     (CategoricalPullback.mapIsoOfIso_hom_app_snd _ T)
 
 @[simp]
-theorem patchingTriplesExtendScalarsCompIso_inv_app_fst (T : π₁.PatchingTriples π₂) :
-    ((patchingTriplesExtendScalarsCompIso h₁ h₂ h₁' h₂' h₁'' h₂'').inv.app T).fst =
+theorem patchingTriplesExtendScalarsOfCompIso_inv_app_fst (T : π₁.PatchingTriples π₂) :
+    ((patchingTriplesExtendScalarsOfCompIso h₁ h₂ h₁' h₂' h₁'' h₂'').inv.app T).fst =
       (finiteProjectiveModulesExtendScalarsOfCompIso (RingHom.op φ₁) (RingHom.op φ₁')
         (RingHom.op (φ₁'.comp φ₁)) (RingHom.ext fun _ ↦ rfl)).inv.app T.fst :=
   (congr($(CategoricalPullback.mapCompIso_inv_app_fst _ _ T) ≫ _).trans (Category.id_comp _)).trans
     (CategoricalPullback.mapIsoOfIso_inv_app_fst _ T)
 
 @[simp]
-theorem patchingTriplesExtendScalarsCompIso_inv_app_snd (T : π₁.PatchingTriples π₂) :
-    ((patchingTriplesExtendScalarsCompIso h₁ h₂ h₁' h₂' h₁'' h₂'').inv.app T).snd =
+theorem patchingTriplesExtendScalarsOfCompIso_inv_app_snd (T : π₁.PatchingTriples π₂) :
+    ((patchingTriplesExtendScalarsOfCompIso h₁ h₂ h₁' h₂' h₁'' h₂'').inv.app T).snd =
       (finiteProjectiveModulesExtendScalarsOfCompIso (RingHom.op φ₂) (RingHom.op φ₂')
         (RingHom.op (φ₂'.comp φ₂)) (RingHom.ext fun _ ↦ rfl)).inv.app T.snd :=
   (congr($(CategoricalPullback.mapCompIso_inv_app_snd _ _ T) ≫ _).trans (Category.id_comp _)).trans
@@ -395,9 +399,20 @@ theorem patchedModuleFunctorCompExtendScalarsIso_hom_app (T : π₁.PatchingTrip
     ⟨patchingFunctorCompExtendScalarsIso h₁ h₂⟩ T).trans
       (congrArg (_ ≫ ·) ((patchedModuleFunctor π₁' π₂' hπ').map_comp _ _).symm)
 
+/-- For a commuting square of rings, an element `p` of `P` and a linear map `c` out of the extension
+of `P` along `f₁`, the inverse of `RingHom.finiteProjectiveModulesExtendScalarsCompIso` followed by
+the extension of `c` sends `1 ⊗ (1 ⊗ p)` to `1 ⊗ c (1 ⊗ p)`. -/
+private theorem map_compIso_inv_app_one_tmul_one_tmul {A B C D : Type u} [Ring A] [Ring B] [Ring C]
+    [Ring D] {f₁ : A →+* B} {g₁ : B →+* D} {f₂ : A →+* C} {g₂ : C →+* D}
+    (h : g₁.comp f₁ = g₂.comp f₂) (P : (finiteProjectiveModules A).FullSubcategory) {N : Type*}
+    [AddCommGroup N] [Module B N] (c : BalancedExtension f₁ P.obj →ₗ[B] N) (p : P.obj) :
+    map g₁ c (((finiteProjectiveModulesExtendScalarsCompIso f₁ g₁ f₂ g₂ h).inv.app P).hom.hom
+        (tmul g₂ 1 (tmul f₂ 1 p))) = tmul g₁ 1 (c (tmul f₁ 1 p)) := by
+  rw [finiteProjectiveModulesExtendScalarsCompIso_inv_app_hom_one_tmul_one_tmul, map_tmul]
+
 /-- The isomorphism `M(T) ⊗_D D' ≅ M(T')` sends `(x, y) ⊗ 1` to `(x ⊗ 1, y ⊗ 1)`: its first
 component. Not `@[simp]`: `simp` first rewrites the types of the objects in the left-hand side. -/
-theorem fst_patchedModuleFunctorCompExtendScalarsIso_hom_app_tmul (T : π₁.PatchingTriples π₂)
+theorem fst_patchedModuleFunctorCompExtendScalarsIso_hom_app_one_tmul (T : π₁.PatchingTriples π₂)
     (x : PatchedModule (op_pullback_comm_sq π₁ π₂) T.gluing.toLinearMap) :
     (((patchedModuleFunctorCompExtendScalarsIso h₁ h₂ hπ hπ').hom.app T).hom.hom
       (tmul (RingHom.op (π₁.pullbackMap π₂ π₁' π₂' φ₁ φ₂ ψ h₁ h₂)) 1 x)).fst =
@@ -405,6 +420,7 @@ theorem fst_patchedModuleFunctorCompExtendScalarsIso_hom_app_tmul (T : π₁.Pat
   rw [patchedModuleFunctorCompExtendScalarsIso_hom_app]
   -- The unit sends `(x, y) ⊗ 1` to the pair with first component `((x, y) ⊗ 1) ⊗ 1`, which the
   -- canonical isomorphism sends to `((x, y) ⊗ 1) ⊗ 1` and the comparison map to `x ⊗ 1`.
+  -- By definition the composite applies the unit and then a map `M(g)`, which acts by components.
   calc _ = _ := PatchedModule.fst_map _ _ _ _
     _ = _ := congrArg _ (fst_patchingUnitIso_hom hπ' _ _)
     _ = map (RingHom.op φ₁) (patchingCounitIso hπ T).hom.fst.hom.hom
@@ -413,16 +429,15 @@ theorem fst_patchedModuleFunctorCompExtendScalarsIso_hom_app_tmul (T : π₁.Pat
               (tmul (RingHom.op (π₁.pullbackMap π₂ π₁' π₂' φ₁ φ₂ ψ h₁ h₂)) 1 x))) :=
       -- Extension of scalars of a composite applies the extended maps one after the other.
       (rfl)
-    _ = map (RingHom.op φ₁) (PatchedModule.compareFst _ T.gluing.toLinearMap)
-          (tmul (RingHom.op φ₁) 1 (tmul (RingHom.op (π₁.pullbackFst π₂)) 1 x)) := by
+    _ = tmul (RingHom.op φ₁) 1 (PatchedModule.compareFst _ T.gluing.toLinearMap
+          (tmul (RingHom.op (π₁.pullbackFst π₂)) 1 x)) := by
       rw [patchingFunctorCompExtendScalarsIso_inv_app_fst, patchingCounitIso_hom_fst_hom_hom]
-      exact congrArg _ (finiteProjectiveModulesExtendScalarsCompIso_inv_app_hom_one_tmul_one_tmul
-        _ _ _ _ _ ((patchedModuleFunctor π₁ π₂ hπ).obj T) x)
+      exact map_compIso_inv_app_one_tmul_one_tmul _ ((patchedModuleFunctor π₁ π₂ hπ).obj T) _ x
     _ = _ := by simp
 
 /-- The isomorphism `M(T) ⊗_D D' ≅ M(T')` sends `(x, y) ⊗ 1` to `(x ⊗ 1, y ⊗ 1)`: its second
 component. Not `@[simp]`: `simp` first rewrites the types of the objects in the left-hand side. -/
-theorem snd_patchedModuleFunctorCompExtendScalarsIso_hom_app_tmul (T : π₁.PatchingTriples π₂)
+theorem snd_patchedModuleFunctorCompExtendScalarsIso_hom_app_one_tmul (T : π₁.PatchingTriples π₂)
     (x : PatchedModule (op_pullback_comm_sq π₁ π₂) T.gluing.toLinearMap) :
     (((patchedModuleFunctorCompExtendScalarsIso h₁ h₂ hπ hπ').hom.app T).hom.hom
       (tmul (RingHom.op (π₁.pullbackMap π₂ π₁' π₂' φ₁ φ₂ ψ h₁ h₂)) 1 x)).snd =
@@ -430,6 +445,7 @@ theorem snd_patchedModuleFunctorCompExtendScalarsIso_hom_app_tmul (T : π₁.Pat
   rw [patchedModuleFunctorCompExtendScalarsIso_hom_app]
   -- The unit sends `(x, y) ⊗ 1` to the pair with second component `((x, y) ⊗ 1) ⊗ 1`, which the
   -- canonical isomorphism sends to `((x, y) ⊗ 1) ⊗ 1` and the comparison map to `y ⊗ 1`.
+  -- By definition the composite applies the unit and then a map `M(g)`, which acts by components.
   calc _ = _ := PatchedModule.snd_map _ _ _ _
     _ = _ := congrArg _ (snd_patchingUnitIso_hom hπ' _ _)
     _ = map (RingHom.op φ₂) (patchingCounitIso hπ T).hom.snd.hom.hom
@@ -438,11 +454,10 @@ theorem snd_patchedModuleFunctorCompExtendScalarsIso_hom_app_tmul (T : π₁.Pat
               (tmul (RingHom.op (π₁.pullbackMap π₂ π₁' π₂' φ₁ φ₂ ψ h₁ h₂)) 1 x))) :=
       -- Extension of scalars of a composite applies the extended maps one after the other.
       (rfl)
-    _ = map (RingHom.op φ₂) (PatchedModule.compareSnd _ T.gluing.toLinearMap)
-          (tmul (RingHom.op φ₂) 1 (tmul (RingHom.op (π₁.pullbackSnd π₂)) 1 x)) := by
+    _ = tmul (RingHom.op φ₂) 1 (PatchedModule.compareSnd _ T.gluing.toLinearMap
+          (tmul (RingHom.op (π₁.pullbackSnd π₂)) 1 x)) := by
       rw [patchingFunctorCompExtendScalarsIso_inv_app_snd, patchingCounitIso_hom_snd_hom_hom]
-      exact congrArg _ (finiteProjectiveModulesExtendScalarsCompIso_inv_app_hom_one_tmul_one_tmul
-        _ _ _ _ _ ((patchedModuleFunctor π₁ π₂ hπ).obj T) x)
+      exact map_compIso_inv_app_one_tmul_one_tmul _ ((patchedModuleFunctor π₁ π₂ hπ).obj T) _ x
     _ = _ := by simp
 
 end RingHom

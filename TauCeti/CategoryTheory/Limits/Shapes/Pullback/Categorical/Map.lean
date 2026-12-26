@@ -124,31 +124,20 @@ variable (F G) in
 /-- The identity transformation of a cospan induces the identity functor of `F ⊡ G`, up to the
 natural isomorphism whose components are identities. -/
 def mapIdIso : map (CatCospanTransform.id F G) ≅ 𝟭 (F ⊡ G) :=
-  mkNatIso (Iso.refl (π₁ F G)) (Iso.refl (π₂ F G)) <|
-    mkNatIso_coherence (map (.id F G)) (𝟭 _) _ _ fun x ↦ by
-      have key : ((map (.id F G)).obj x).iso.hom = x.iso.hom := by
-        rw [map_obj_iso_hom]
-        exact (congr($(CatCommSq.vId_iso_inv_app F x.fst) ≫ x.iso.hom ≫
-          $(CatCommSq.vId_iso_hom_app G x.snd))).trans (by simp)
-      -- The components of `Iso.refl (π₁ F G)` and `Iso.refl (π₂ F G)` are identities.
-      change F.map (𝟙 x.fst) ≫ x.iso.hom = _ ≫ G.map (𝟙 x.snd)
-      rw [key, F.map_id, G.map_id, Category.id_comp, Category.comp_id]
+  (CatCommSqOver.toFunctorToCategoricalPullback F G (F ⊡ G)).mapIso
+    ((CatCommSqOver.transformObjId (F ⊡ G) F G).app ⟨π₁ F G, π₂ F G, CatCommSq.iso _ _ _ _⟩)
 
 @[simp] theorem mapIdIso_hom_app_fst (x : F ⊡ G) :
-    ((mapIdIso F G).hom.app x).fst = 𝟙 x.fst :=
-  mkNatIso_hom_app_fst _ _ _ x
+    ((mapIdIso F G).hom.app x).fst = 𝟙 x.fst := (rfl)
 
 @[simp] theorem mapIdIso_hom_app_snd (x : F ⊡ G) :
-    ((mapIdIso F G).hom.app x).snd = 𝟙 x.snd :=
-  mkNatIso_hom_app_snd _ _ _ x
+    ((mapIdIso F G).hom.app x).snd = 𝟙 x.snd := (rfl)
 
 @[simp] theorem mapIdIso_inv_app_fst (x : F ⊡ G) :
-    ((mapIdIso F G).inv.app x).fst = 𝟙 x.fst :=
-  mkNatIso_inv_app_fst _ _ _ x
+    ((mapIdIso F G).inv.app x).fst = 𝟙 x.fst := (rfl)
 
 @[simp] theorem mapIdIso_inv_app_snd (x : F ⊡ G) :
-    ((mapIdIso F G).inv.app x).snd = 𝟙 x.snd :=
-  mkNatIso_inv_app_snd _ _ _ x
+    ((mapIdIso F G).inv.app x).snd = 𝟙 x.snd := (rfl)
 
 section MapCompIso
 
@@ -158,44 +147,20 @@ variable {A'' : Type u₇} {B'' : Type u₈} {C'' : Type u₉} [Category.{v₇} 
 /-- A composite of transformations of cospans induces the composite of the induced functors, up to
 the natural isomorphism whose components are identities. -/
 def mapCompIso : map (ψ.comp ψ') ≅ map ψ ⋙ map ψ' :=
-  mkNatIso (Iso.refl (π₁ F G ⋙ ψ.left ⋙ ψ'.left)) (Iso.refl (π₂ F G ⋙ ψ.right ⋙ ψ'.right)) <|
-    mkNatIso_coherence (map (ψ.comp ψ')) (map ψ ⋙ map ψ') _ _ fun x ↦ by
-      let := ψ.squareLeft
-      let := ψ'.squareLeft
-      let := ψ.squareRight
-      let := ψ'.squareRight
-      -- The components of `(map ψ).obj x` are by definition `ψ.left.obj x.fst` and
-      -- `ψ.right.obj x.snd`, at which the squares of `ψ.comp ψ'` evaluate those of `ψ'`.
-      have h : ((map ψ').obj ((map ψ).obj x)).iso.hom =
-          ψ'.squareLeft.iso.inv.app (ψ.left.obj x.fst) ≫
-            ψ'.base.map (ψ.squareLeft.iso.inv.app x.fst ≫ ψ.base.map x.iso.hom ≫
-              ψ.squareRight.iso.hom.app x.snd) ≫
-            ψ'.squareRight.iso.hom.app (ψ.right.obj x.snd) :=
-        (map_obj_iso_hom ψ' _).trans congr(_ ≫ ψ'.base.map $(map_obj_iso_hom ψ x) ≫ _)
-      have key : ((map (ψ.comp ψ')).obj x).iso.hom = ((map ψ').obj ((map ψ).obj x)).iso.hom := by
-        rw [map_obj_iso_hom, h]
-        exact congr($(CatCommSq.vComp_iso_inv_app ψ.left ψ'.left F F' F'' ψ.base ψ'.base x.fst) ≫
-          ψ'.base.map (ψ.base.map x.iso.hom) ≫ $(CatCommSq.vComp_iso_hom_app ψ.right ψ'.right
-            G G' G'' ψ.base ψ'.base x.snd)).trans (by simp)
-      -- The components of the two identity isomorphisms are identities.
-      change F''.map (𝟙 _) ≫ ((map ψ').obj ((map ψ).obj x)).iso.hom = _ ≫ G''.map (𝟙 _)
-      rw [key, F''.map_id, G''.map_id, Category.id_comp, Category.comp_id]
+  (CatCommSqOver.toFunctorToCategoricalPullback F'' G'' (F ⊡ G)).mapIso
+    ((CatCommSqOver.transformObjComp (F ⊡ G) ψ ψ').app ⟨π₁ F G, π₂ F G, CatCommSq.iso _ _ _ _⟩)
 
 @[simp] theorem mapCompIso_hom_app_fst (x : F ⊡ G) :
-    ((mapCompIso ψ ψ').hom.app x).fst = 𝟙 (ψ'.left.obj (ψ.left.obj x.fst)) :=
-  mkNatIso_hom_app_fst _ _ _ x
+    ((mapCompIso ψ ψ').hom.app x).fst = 𝟙 (ψ'.left.obj (ψ.left.obj x.fst)) := (rfl)
 
 @[simp] theorem mapCompIso_hom_app_snd (x : F ⊡ G) :
-    ((mapCompIso ψ ψ').hom.app x).snd = 𝟙 (ψ'.right.obj (ψ.right.obj x.snd)) :=
-  mkNatIso_hom_app_snd _ _ _ x
+    ((mapCompIso ψ ψ').hom.app x).snd = 𝟙 (ψ'.right.obj (ψ.right.obj x.snd)) := (rfl)
 
 @[simp] theorem mapCompIso_inv_app_fst (x : F ⊡ G) :
-    ((mapCompIso ψ ψ').inv.app x).fst = 𝟙 (ψ'.left.obj (ψ.left.obj x.fst)) :=
-  mkNatIso_inv_app_fst _ _ _ x
+    ((mapCompIso ψ ψ').inv.app x).fst = 𝟙 (ψ'.left.obj (ψ.left.obj x.fst)) := (rfl)
 
 @[simp] theorem mapCompIso_inv_app_snd (x : F ⊡ G) :
-    ((mapCompIso ψ ψ').inv.app x).snd = 𝟙 (ψ'.right.obj (ψ.right.obj x.snd)) :=
-  mkNatIso_inv_app_snd _ _ _ x
+    ((mapCompIso ψ ψ').inv.app x).snd = 𝟙 (ψ'.right.obj (ψ.right.obj x.snd)) := (rfl)
 
 end MapCompIso
 

@@ -380,6 +380,7 @@ variable {A' : Type u₄} {B' : Type u₅} {C' : Type u₆} [Category.{v₄} A']
 two outer functors are. -/
 instance additive_map [Preadditive A'] [Preadditive B'] [Preadditive C'] [F'.Additive]
     [G'.Additive] [ψ.left.Additive] [ψ.right.Additive] : (map ψ).Additive :=
+  -- The projections of `map ψ` are `π₁ F G ⋙ ψ.left` and `π₂ F G ⋙ ψ.right` by definition.
   have : (map ψ ⋙ π₁ F' G').Additive := inferInstanceAs (π₁ F G ⋙ ψ.left).Additive
   have : (map ψ ⋙ π₂ F' G').Additive := inferInstanceAs (π₂ F G ⋙ ψ.right).Additive
   Functor.additive_of_comp_π₁_of_comp_π₂ _
