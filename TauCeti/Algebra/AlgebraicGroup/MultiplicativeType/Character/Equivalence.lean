@@ -25,9 +25,9 @@ of the absolute Galois group. On the group schemes this is the usual anti-equiva
 
 Faithfulness holds because geometric characters span the coordinate algebra after extension to
 the algebraic closure. Fullness is descent of equivariant character maps through the separable
-closure. For essential surjectivity, the action on a finitely generated module factors through one finite Galois
-extension `L/k`. The group algebra over `L` descends along this action, and its geometric
-characters recover the module.
+closure. For essential surjectivity, the action on a finitely generated module factors through one
+finite Galois extension `L/k`. The group algebra over `L` descends along this action, and its
+geometric characters recover the module.
 
 The corresponding equivalence for tori and finite free modules is the functor
 `TauCeti.TorusCommHopfAlgCat.characterLatticeFunctor`.
