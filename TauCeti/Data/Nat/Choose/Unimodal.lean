@@ -8,6 +8,10 @@ module
 public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Algebra.Order.Group.Unbundled.Abs
 public import Mathlib.Data.Nat.Choose.Basic
+public import TauCeti.Data.List.Unimodal
+
+import Mathlib.Algebra.Order.SuccPred
+import Mathlib.Order.SuccPred.Nat
 import Mathlib.Tactic.Ring
 
 /-!
@@ -24,6 +28,8 @@ The total variation is the sum of the absolute values of the coefficients of the
 `(1 - X) (1 + X) ^ n` other than its two extreme ones `1` and `-X ^ (n + 1)`, which is how it enters
 Reusken's smoothing estimate.
 
+It also records that the row `(List.range (n + 1)).map n.choose` is unimodal in the sense of
+`List.IsUnimodal` (`List.isUnimodal_choose`).
 -/
 
 public section
@@ -61,3 +67,21 @@ theorem sum_range_abs_choose_succ_sub_choose (n : ℕ) :
   ring
 
 end Nat
+
+namespace List
+
+/-- **Rows of Pascal's triangle are unimodal.** For every `n`, the list of binomial coefficients
+`C(n, 0), C(n, 1), …, C(n, n)` is unimodal. -/
+theorem isUnimodal_choose (n : ℕ) :
+    ((List.range (n + 1)).map n.choose).IsUnimodal := by
+  have h : (List.range (n + 1)).map n.choose = List.ofFn fun i : Fin (n + 1) ↦ n.choose i := by
+    apply List.ext_getElem
+    · simp
+    · intro i hi _
+      simp only [getElem_map, getElem_range, List.getElem_ofFn]
+  rw [h]
+  refine isUnimodal_ofFn_of_symm n n.choose (fun i hi ↦ Nat.choose_symm hi) ?_
+  exact monotoneOn_of_le_add_one Set.ordConnected_Iic fun a _ _ ha ↦
+    Nat.choose_le_succ_of_lt_half_left (Nat.lt_of_succ_le (Set.mem_Iic.1 ha))
+
+end List
