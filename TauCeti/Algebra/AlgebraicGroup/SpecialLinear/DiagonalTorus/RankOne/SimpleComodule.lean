@@ -45,9 +45,10 @@ All of the following are in the namespace `TauCeti.SpecialLinear`.
 * `map_torusNormalizerWeylPoint_cocharacterWeightSpace`: the Weyl point acts by inversion on the
   weights.
 * `torusNormalizer_coact_of_mem_cocharacterWeightSpace`: the coaction on vectors of weight `n ≥ 1`.
-* `powerRepresentationLift`: the morphism `W_n → V` given by a vector of weight `n`.
-* `powerRepresentation_hom_ext`: a morphism out of `W_n` is determined by that vector.
-* `isSimpleOrder_powerRepresentation`: `W_n` is simple.
+* `torusNormalizerPowerRepresentationLift`: the morphism `W_n → V` given by a vector of weight `n`.
+* `torusNormalizerPowerRepresentation_hom_ext`: a morphism out of `W_n` is determined by that
+  vector.
+* `isSimpleOrder_torusNormalizerPowerRepresentation`: `W_n` is simple.
 * `torusNormalizer_exists_hom_bijective_of_isSimpleOrder`: the classification.
 * `torusNormalizer_existsUnique_cocharacterWeightSpace_ne_bot`: a simple representation has a single
   highest weight.
@@ -78,8 +79,8 @@ variable {k : Type u} [Field k]
 
 section Coaction
 
-variable {V : Type v} [AddCommGroup V] [Module k V] [Comodule k (torusNormalizer k) V]
-  {n : ℤ} {v : V}
+variable {V : Type v} [AddCommGroup V] [Module k V]
+  [Comodule k (diagonalTorusNormalizerCoordinateHopfAlgebra k) V] {n : ℤ} {v : V}
 
 /-- **The Weyl point acts by inversion on the weights of the torus**: it sends a vector of weight
 `n` to a vector of weight `-n`. -/
@@ -142,12 +143,12 @@ theorem torusNormalizer_exists_mem_cocharacterWeightSpace_ne_zero [Nontrivial V]
 `v ⊗ Tⁿ` at the generic diagonal point and value `w v ⊗ T⁻ⁿ` at the generic antidiagonal point. -/
 theorem torusNormalizer_coact_eq_of_mem_cocharacterWeightSpace
     (hv : v ∈ (torusNormalizerCocharacter k).cocharacterWeightSpace V n)
-    {z : V ⊗[k] torusNormalizer k}
+    {z : V ⊗[k] diagonalTorusNormalizerCoordinateHopfAlgebra k}
     (h : (torusNormalizerCocharacter k).toLinearMap.lTensor V z = v ⊗ₜ LaurentPolynomial.T n)
     (h' : (torusNormalizerAntidiagonal k).ofConv.toLinearMap.lTensor V z =
       Comodule.basePointsRepresentation V (torusNormalizerWeylPoint k) v ⊗ₜ
         LaurentPolynomial.T (-n)) :
-    Comodule.coact (R := k) (C := torusNormalizer k) v = z := by
+    Comodule.coact (R := k) (C := diagonalTorusNormalizerCoordinateHopfAlgebra k) v = z := by
   have hinj : Function.Injective ((torusNormalizerCocharacter k).toLinearMap.prod
       (torusNormalizerAntidiagonal k).ofConv.toLinearMap) := fun x y hxy ↦
     eq_of_torusNormalizerCocharacter_eq_of_torusNormalizerAntidiagonal_eq
@@ -162,7 +163,7 @@ theorem torusNormalizer_coact_eq_of_mem_cocharacterWeightSpace
 /-- The coaction of a vector `v` of weight `n ≥ 1` is `v ⊗ aⁿ + w v ⊗ cⁿ`. -/
 theorem torusNormalizer_coact_of_mem_cocharacterWeightSpace {n : ℕ} (hn : n ≠ 0)
     (hv : v ∈ (torusNormalizerCocharacter k).cocharacterWeightSpace V n) :
-    Comodule.coact (R := k) (C := torusNormalizer k) v =
+    Comodule.coact (R := k) (C := diagonalTorusNormalizerCoordinateHopfAlgebra k) v =
       v ⊗ₜ[k] (torusNormalizerMatrix k 0 0 ^ n) +
         Comodule.basePointsRepresentation V (torusNormalizerWeylPoint k) v ⊗ₜ[k]
           (torusNormalizerMatrix k 1 0 ^ n) := by
@@ -173,7 +174,7 @@ theorem torusNormalizer_coact_of_mem_cocharacterWeightSpace {n : ℕ} (hn : n �
 /-- The coaction of a vector `v` of weight `-n`, for `n ≥ 1`, is `(-1)ⁿ w v ⊗ bⁿ + v ⊗ dⁿ`. -/
 theorem torusNormalizer_coact_of_mem_cocharacterWeightSpace_neg {n : ℕ} (hn : n ≠ 0)
     (hv : v ∈ (torusNormalizerCocharacter k).cocharacterWeightSpace V (-n)) :
-    Comodule.coact (R := k) (C := torusNormalizer k) v =
+    Comodule.coact (R := k) (C := diagonalTorusNormalizerCoordinateHopfAlgebra k) v =
       ((-1 : k) ^ n • Comodule.basePointsRepresentation V (torusNormalizerWeylPoint k) v) ⊗ₜ[k]
           (torusNormalizerMatrix k 0 1 ^ n) + v ⊗ₜ[k] (torusNormalizerMatrix k 1 1 ^ n) := by
   refine torusNormalizer_coact_eq_of_mem_cocharacterWeightSpace hv ?_ ?_
@@ -186,7 +187,7 @@ theorem torusNormalizer_coact_of_mem_cocharacterWeightSpace_neg {n : ℕ} (hn : 
 /-- The coaction of a vector `v` of weight `0` is `v ⊗ a d - w v ⊗ b c`. -/
 theorem torusNormalizer_coact_of_mem_cocharacterWeightSpace_zero
     (hv : v ∈ (torusNormalizerCocharacter k).cocharacterWeightSpace V 0) :
-    Comodule.coact (R := k) (C := torusNormalizer k) v =
+    Comodule.coact (R := k) (C := diagonalTorusNormalizerCoordinateHopfAlgebra k) v =
       v ⊗ₜ[k] (torusNormalizerMatrix k 0 0 * torusNormalizerMatrix k 1 1) -
         Comodule.basePointsRepresentation V (torusNormalizerWeylPoint k) v ⊗ₜ[k]
           (torusNormalizerMatrix k 0 1 * torusNormalizerMatrix k 1 0) := by
@@ -200,14 +201,15 @@ theorem torusNormalizer_coact_of_mem_cocharacterWeightSpace_zero
 
 /-- **The morphism `W_n → V` given by a vector `v` of weight `n`.** It sends the first basis vector
 of `W_n` to `v` and the second to `w v`, for the Weyl point `w`. -/
-noncomputable def powerRepresentationLift (n : ℕ+) (v : V)
+noncomputable def torusNormalizerPowerRepresentationLift (n : ℕ+) (v : V)
     (hv : v ∈ (torusNormalizerCocharacter k).cocharacterWeightSpace V (n : ℕ)) :
-    Comodule.Hom k (torusNormalizer k) (powerRepresentation k n) V where
-  toLinearMap := (powerRepresentationBasis k n).constr k
+    Comodule.Hom k (diagonalTorusNormalizerCoordinateHopfAlgebra k)
+      (torusNormalizerPowerRepresentation k n) V where
+  toLinearMap := (torusNormalizerPowerRepresentationBasis k n).constr k
     ![v, Comodule.basePointsRepresentation V (torusNormalizerWeylPoint k) v]
   map_coact := by
-    refine (powerRepresentationBasis k n).ext fun j ↦ ?_
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, coact_powerRepresentationBasis,
+    refine (torusNormalizerPowerRepresentationBasis k n).ext fun j ↦ ?_
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, coact_torusNormalizerPowerRepresentationBasis,
       Basis.constr_basis]
     fin_cases j
     · simp [torusNormalizer_coact_of_mem_cocharacterWeightSpace n.ne_zero hv]
@@ -217,62 +219,70 @@ noncomputable def powerRepresentationLift (n : ℕ+) (v : V)
 
 /-- The morphism `W_n → V` given by `v` sends the first basis vector to `v`. -/
 @[simp]
-theorem powerRepresentationLift_powerRepresentationBasis_zero (n : ℕ+) (v : V)
-    (hv : v ∈ (torusNormalizerCocharacter k).cocharacterWeightSpace V (n : ℕ)) :
-    powerRepresentationLift n v hv (powerRepresentationBasis k n 0) = v :=
-  (powerRepresentationBasis k n).constr_basis k _ 0
+theorem torusNormalizerPowerRepresentationLift_torusNormalizerPowerRepresentationBasis_zero (n : ℕ+)
+    (v : V) (hv : v ∈ (torusNormalizerCocharacter k).cocharacterWeightSpace V (n : ℕ)) :
+    torusNormalizerPowerRepresentationLift n v hv (torusNormalizerPowerRepresentationBasis k n 0) =
+      v :=
+  (torusNormalizerPowerRepresentationBasis k n).constr_basis k _ 0
 
 /-- The morphism `W_n → V` given by `v` sends the second basis vector to `w v`. -/
 @[simp]
-theorem powerRepresentationLift_powerRepresentationBasis_one (n : ℕ+) (v : V)
-    (hv : v ∈ (torusNormalizerCocharacter k).cocharacterWeightSpace V (n : ℕ)) :
-    powerRepresentationLift n v hv (powerRepresentationBasis k n 1) =
+theorem torusNormalizerPowerRepresentationLift_torusNormalizerPowerRepresentationBasis_one (n : ℕ+)
+    (v : V) (hv : v ∈ (torusNormalizerCocharacter k).cocharacterWeightSpace V (n : ℕ)) :
+    torusNormalizerPowerRepresentationLift n v hv (torusNormalizerPowerRepresentationBasis k n 1) =
       Comodule.basePointsRepresentation V (torusNormalizerWeylPoint k) v :=
-  (powerRepresentationBasis k n).constr_basis k _ 1
+  (torusNormalizerPowerRepresentationBasis k n).constr_basis k _ 1
 
 end Coaction
 
 /-- The Weyl point sends the first basis vector of `W_n` to the second. -/
 @[simp]
-theorem basePointsRepresentation_powerRepresentationBasis_zero (n : ℕ+) :
-    Comodule.basePointsRepresentation (powerRepresentation k n) (torusNormalizerWeylPoint k)
-      (powerRepresentationBasis k n 0) = powerRepresentationBasis k n 1 := by
+theorem basePointsRepresentation_torusNormalizerPowerRepresentationBasis_zero (n : ℕ+) :
+    Comodule.basePointsRepresentation (torusNormalizerPowerRepresentation k n)
+      (torusNormalizerWeylPoint k) (torusNormalizerPowerRepresentationBasis k n 0) =
+        torusNormalizerPowerRepresentationBasis k n 1 := by
   rw [Comodule.basePointsRepresentation_apply, Comodule.endOfPoint_tmul,
-    coact_powerRepresentationBasis]
+    coact_torusNormalizerPowerRepresentationBasis]
   simp [Fin.sum_univ_two, zero_pow n.ne_zero]
 
 /-- The Weyl point sends the second basis vector of `W_n` to `(-1)ⁿ` times the first. -/
 @[simp]
-theorem basePointsRepresentation_powerRepresentationBasis_one (n : ℕ+) :
-    Comodule.basePointsRepresentation (powerRepresentation k n) (torusNormalizerWeylPoint k)
-      (powerRepresentationBasis k n 1) = (-1 : k) ^ (n : ℕ) • powerRepresentationBasis k n 0 := by
+theorem basePointsRepresentation_torusNormalizerPowerRepresentationBasis_one (n : ℕ+) :
+    Comodule.basePointsRepresentation (torusNormalizerPowerRepresentation k n)
+      (torusNormalizerWeylPoint k) (torusNormalizerPowerRepresentationBasis k n 1) =
+        (-1 : k) ^ (n : ℕ) • torusNormalizerPowerRepresentationBasis k n 0 := by
   rw [Comodule.basePointsRepresentation_apply, Comodule.endOfPoint_tmul,
-    coact_powerRepresentationBasis]
+    coact_torusNormalizerPowerRepresentationBasis]
   simp [Fin.sum_univ_two, zero_pow n.ne_zero]
 
 /-- A morphism out of `W_n` is determined by its value on the first basis vector. -/
-theorem powerRepresentation_hom_ext {V : Type v} [AddCommMonoid V] [Module k V]
-    [Comodule k (torusNormalizer k) V] {n : ℕ+}
-    {f g : Comodule.Hom k (torusNormalizer k) (powerRepresentation k n) V}
-    (h : f (powerRepresentationBasis k n 0) = g (powerRepresentationBasis k n 0)) : f = g := by
-  refine Comodule.Hom.toLinearMap_injective ((powerRepresentationBasis k n).ext
+theorem torusNormalizerPowerRepresentation_hom_ext {V : Type v} [AddCommMonoid V] [Module k V]
+    [Comodule k (diagonalTorusNormalizerCoordinateHopfAlgebra k) V] {n : ℕ+}
+    {f g : Comodule.Hom k (diagonalTorusNormalizerCoordinateHopfAlgebra k)
+      (torusNormalizerPowerRepresentation k n) V}
+    (h : f (torusNormalizerPowerRepresentationBasis k n 0) =
+      g (torusNormalizerPowerRepresentationBasis k n 0)) : f = g := by
+  refine Comodule.Hom.toLinearMap_injective ((torusNormalizerPowerRepresentationBasis k n).ext
     (Fin.forall_fin_two.mpr ⟨h, ?_⟩))
-  rw [← basePointsRepresentation_powerRepresentationBasis_zero, Comodule.Hom.coe_toLinearMap,
-    Comodule.Hom.coe_toLinearMap, Comodule.Hom.map_basePointsRepresentation,
-    Comodule.Hom.map_basePointsRepresentation, h]
+  rw [← basePointsRepresentation_torusNormalizerPowerRepresentationBasis_zero,
+    Comodule.Hom.coe_toLinearMap, Comodule.Hom.coe_toLinearMap,
+    Comodule.Hom.map_basePointsRepresentation, Comodule.Hom.map_basePointsRepresentation, h]
 
 /-! ### Simplicity -/
 
 /-- **The representation `W_n` is simple**, for every `n ≥ 1` and over every field. -/
-instance isSimpleOrder_powerRepresentation (n : ℕ+) :
-    IsSimpleOrder (Subcomodule k (torusNormalizer k) (powerRepresentation k n)) := by
-  let b := powerRepresentationBasis k n
-  have : Nontrivial (Subcomodule k (torusNormalizer k) (powerRepresentation k n)) :=
+instance isSimpleOrder_torusNormalizerPowerRepresentation (n : ℕ+) :
+    IsSimpleOrder (Subcomodule k (diagonalTorusNormalizerCoordinateHopfAlgebra k)
+      (torusNormalizerPowerRepresentation k n)) := by
+  let b := torusNormalizerPowerRepresentationBasis k n
+  have : Nontrivial (Subcomodule k (diagonalTorusNormalizerCoordinateHopfAlgebra k)
+      (torusNormalizerPowerRepresentation k n)) :=
     Subcomodule.nontrivial_iff.mpr ⟨b 0, 0, b.ne_zero 0⟩
   refine ⟨fun N ↦ or_iff_not_imp_left.mpr fun hN ↦ ?_⟩
   -- A nonzero subrepresentation contains a nonzero vector `p` of nonnegative weight `m`.
   obtain ⟨m, p, hpN, hp0, hp⟩ : ∃ m : ℕ, ∃ p ∈ N, p ≠ 0 ∧
-      p ∈ (torusNormalizerCocharacter k).cocharacterWeightSpace (powerRepresentation k n) m := by
+      p ∈ (torusNormalizerCocharacter k).cocharacterWeightSpace
+        (torusNormalizerPowerRepresentation k n) m := by
     obtain ⟨q, hqN, hq0⟩ := Subcomodule.ne_bot_iff.mp hN
     have : Nontrivial N := ⟨⟨q, hqN⟩, 0, fun h ↦ hq0 (congrArg Subtype.val h)⟩
     obtain ⟨m, v, hv, hv0⟩ := torusNormalizer_exists_mem_cocharacterWeightSpace_ne_zero k N
@@ -283,59 +293,66 @@ instance isSimpleOrder_powerRepresentation (n : ℕ+) :
   have hm : m = n := by
     by_contra h
     exact hp0 ((Submodule.eq_bot_iff _).mp
-      ((cocharacterWeightSpace_powerRepresentation_eq_bot_iff n m).mpr h) p hp)
+      ((cocharacterWeightSpace_torusNormalizerPowerRepresentation_eq_bot_iff n m).mpr h) p hp)
   subst hm
-  have hfin := finrank_cocharacterWeightSpace_powerRepresentation (k := k) n (n : ℕ)
+  have hfin := finrank_cocharacterWeightSpace_torusNormalizerPowerRepresentation (k := k) n (n : ℕ)
   rw [Int.natAbs_natCast, ite_eq_left rfl] at hfin
   obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' (⟨p, hp⟩ : (torusNormalizerCocharacter
-    k).cocharacterWeightSpace (powerRepresentation k n) (n : ℕ))
+    k).cocharacterWeightSpace (torusNormalizerPowerRepresentation k n) (n : ℕ))
       fun h ↦ hp0 (congrArg Subtype.val h)).mp hfin
-        ⟨b 0, powerRepresentationBasis_mem_cocharacterWeightSpace n 0⟩
+        ⟨b 0, torusNormalizerPowerRepresentationBasis_mem_cocharacterWeightSpace n 0⟩
   have h0 : b 0 ∈ N := by
     have hc' : c • p = b 0 := congrArg Subtype.val hc
     exact hc' ▸ SMulMemClass.smul_mem c hpN
   -- The Weyl point sends `b 0` to `b 1`.
   have h1 := Comodule.basePointsRepresentation_mem N (torusNormalizerWeylPoint k) h0
-  rw [basePointsRepresentation_powerRepresentationBasis_zero] at h1
+  rw [basePointsRepresentation_torusNormalizerPowerRepresentationBasis_zero] at h1
   refine Subcomodule.toSubmodule_eq_top.mp (top_unique ?_)
   rw [← b.span_eq, Submodule.span_le]
   exact Set.range_subset_iff.mpr (Fin.forall_fin_two.mpr ⟨h0, h1⟩)
 
 section Classification
 
-variable {L : Type v} [AddCommGroup L] [Module k L] [Comodule k (torusNormalizer k) L]
-  [IsSimpleOrder (Subcomodule k (torusNormalizer k) L)]
+variable {L : Type v} [AddCommGroup L] [Module k L]
+  [Comodule k (diagonalTorusNormalizerCoordinateHopfAlgebra k) L]
+  [IsSimpleOrder (Subcomodule k (diagonalTorusNormalizerCoordinateHopfAlgebra k) L)]
 
 /-- A nonzero vector of weight `n ≥ 1` in a simple representation `L` of the normalizer of the
 diagonal torus gives an isomorphism from `W_n` to `L`. -/
-theorem powerRepresentationLift_bijective (n : ℕ+) {v : L} (hv0 : v ≠ 0)
+theorem torusNormalizerPowerRepresentationLift_bijective (n : ℕ+) {v : L} (hv0 : v ≠ 0)
     (hv : v ∈ (torusNormalizerCocharacter k).cocharacterWeightSpace L (n : ℕ)) :
-    Function.Bijective (powerRepresentationLift n v hv) :=
+    Function.Bijective (torusNormalizerPowerRepresentationLift n v hv) :=
   Comodule.Hom.bijective_of_ne_zero fun h ↦ hv0 <| by
-    rw [← powerRepresentationLift_powerRepresentationBasis_zero n v hv, h, Comodule.Hom.zero_apply]
+    rw [← torusNormalizerPowerRepresentationLift_torusNormalizerPowerRepresentationBasis_zero n v
+      hv, h, Comodule.Hom.zero_apply]
 
 variable (L) in
 /-- **The simple representations of the normalizer of the diagonal torus of `SL₂`.** Over every
 field, a simple representation of `N(T)` is isomorphic to the trivial character, to the sign
 character or to the two-dimensional representation `W_n` for some `n ≥ 1`. -/
 theorem torusNormalizer_exists_hom_bijective_of_isSimpleOrder :
-    (∃ f : Comodule.Hom k (torusNormalizer k)
-        (1 : GroupLike k (torusNormalizer k)).line L, Function.Bijective f) ∨
-      (∃ f : Comodule.Hom k (torusNormalizer k) (torusNormalizerSign k).line L,
-        Function.Bijective f) ∨
-      ∃ (n : ℕ+) (f : Comodule.Hom k (torusNormalizer k) (powerRepresentation k n) L),
+    (∃ f : Comodule.Hom k (diagonalTorusNormalizerCoordinateHopfAlgebra k)
+        (1 : GroupLike k (diagonalTorusNormalizerCoordinateHopfAlgebra k)).line L,
+          Function.Bijective f) ∨
+      (∃ f : Comodule.Hom k (diagonalTorusNormalizerCoordinateHopfAlgebra k)
+          (torusNormalizerSign k).line L, Function.Bijective f) ∨
+      ∃ (n : ℕ+) (f : Comodule.Hom k (diagonalTorusNormalizerCoordinateHopfAlgebra k)
+          (torusNormalizerPowerRepresentation k n) L),
         Function.Bijective f := by
-  have := Comodule.nontrivial_of_isSimpleOrder k (torusNormalizer k) L
+  have := Comodule.nontrivial_of_isSimpleOrder k (diagonalTorusNormalizerCoordinateHopfAlgebra k) L
   obtain ⟨n, v, hv, hv0⟩ := torusNormalizer_exists_mem_cocharacterWeightSpace_ne_zero k L
   by_cases hn : n = 0
   swap
   · lift n to ℕ+ using Nat.pos_of_ne_zero hn
-    exact .inr (.inr ⟨n, _, powerRepresentationLift_bijective n hv0 hv⟩)
+    exact .inr (.inr ⟨n, _, torusNormalizerPowerRepresentationLift_bijective n hv0 hv⟩)
   subst hn
   -- A nonzero morphism from a line is an isomorphism.
-  have hline (g : GroupLike k (torusNormalizer k)) (x : L) (hx0 : x ≠ 0)
-      (hx : Comodule.coact (R := k) (C := torusNormalizer k) x = x ⊗ₜ (g : torusNormalizer k)) :
-      ∃ f : Comodule.Hom k (torusNormalizer k) g.line L, Function.Bijective f := by
+  have hline (g : GroupLike k (diagonalTorusNormalizerCoordinateHopfAlgebra k)) (x : L)
+      (hx0 : x ≠ 0)
+      (hx : Comodule.coact (R := k) (C := diagonalTorusNormalizerCoordinateHopfAlgebra k) x =
+        x ⊗ₜ (g : diagonalTorusNormalizerCoordinateHopfAlgebra k)) :
+      ∃ f : Comodule.Hom k (diagonalTorusNormalizerCoordinateHopfAlgebra k) g.line L,
+        Function.Bijective f := by
     refine ⟨g.lineHom x hx, Comodule.Hom.bijective_of_ne_zero fun h ↦ hx0 ?_⟩
     have h1 := g.lineHom_apply x hx (g.lineEquiv.symm 1)
     rwa [h, Comodule.Hom.zero_apply, LinearEquiv.apply_symm_apply, one_smul, eq_comm] at h1
@@ -375,7 +392,7 @@ theorem torusNormalizer_exists_forall_cocharacterWeightSpace_ne_bot_iff :
     simp
   · refine ⟨n, fun m ↦ ?_⟩
     rw [Ne, ← BialgHom.cocharacterWeightSpace_eq_bot_iff_of_bijective _ f hf,
-      cocharacterWeightSpace_powerRepresentation_eq_bot_iff, not_not]
+      cocharacterWeightSpace_torusNormalizerPowerRepresentation_eq_bot_iff, not_not]
 
 variable (L) in
 /-- **A simple representation of the normalizer of the diagonal torus of `SL₂` has a single
@@ -386,8 +403,9 @@ theorem torusNormalizer_existsUnique_cocharacterWeightSpace_ne_bot :
   exact ⟨n, (hn n).mpr (Int.natAbs_natCast n), fun m hm ↦ by simpa using (hn m).mp hm⟩
 
 /-- The representations `W_m` and `W_n` are isomorphic exactly when `m = n`. -/
-theorem exists_hom_powerRepresentation_bijective_iff {m n : ℕ+} :
-    (∃ f : Comodule.Hom k (torusNormalizer k) (powerRepresentation k m) (powerRepresentation k n),
+theorem exists_hom_torusNormalizerPowerRepresentation_bijective_iff {m n : ℕ+} :
+    (∃ f : Comodule.Hom k (diagonalTorusNormalizerCoordinateHopfAlgebra k)
+        (torusNormalizerPowerRepresentation k m) (torusNormalizerPowerRepresentation k n),
       Function.Bijective f) ↔ m = n := by
   constructor
   · rintro ⟨f, hf⟩
@@ -400,29 +418,33 @@ theorem exists_hom_powerRepresentation_bijective_iff {m n : ℕ+} :
 fixed by the torus is isomorphic to the trivial character or to the sign character. -/
 theorem torusNormalizer_exists_hom_line_bijective
     (hL : (torusNormalizerCocharacter k).cocharacterWeightSpace L 0 ≠ ⊥) :
-    (∃ f : Comodule.Hom k (torusNormalizer k)
-        (1 : GroupLike k (torusNormalizer k)).line L, Function.Bijective f) ∨
-      ∃ f : Comodule.Hom k (torusNormalizer k) (torusNormalizerSign k).line L,
-        Function.Bijective f := by
+    (∃ f : Comodule.Hom k (diagonalTorusNormalizerCoordinateHopfAlgebra k)
+        (1 : GroupLike k (diagonalTorusNormalizerCoordinateHopfAlgebra k)).line L,
+          Function.Bijective f) ∨
+      ∃ f : Comodule.Hom k (diagonalTorusNormalizerCoordinateHopfAlgebra k)
+          (torusNormalizerSign k).line L, Function.Bijective f := by
   rcases torusNormalizer_exists_hom_bijective_of_isSimpleOrder (k := k) L with h | h | ⟨n, f, hf⟩
   · exact .inl h
   · exact .inr h
   · rw [Ne, ← BialgHom.cocharacterWeightSpace_eq_bot_iff_of_bijective _ f hf,
-      cocharacterWeightSpace_powerRepresentation_eq_bot_iff, not_not] at hL
+      cocharacterWeightSpace_torusNormalizerPowerRepresentation_eq_bot_iff, not_not] at hL
     exact absurd hL.symm n.ne_zero
 
 /-- **Simple representations with the same highest weight.** Two simple representations of the
 normalizer of the diagonal torus of `SL₂` with a common weight `n ≥ 0` are isomorphic if `n` is
 positive or the characteristic is two. -/
 theorem torusNormalizer_exists_hom_bijective_of_ne_bot {L' : Type w} [AddCommGroup L']
-    [Module k L'] [Comodule k (torusNormalizer k) L']
-    [IsSimpleOrder (Subcomodule k (torusNormalizer k) L')] {n : ℕ} (hn : n ≠ 0 ∨ (2 : k) = 0)
+    [Module k L'] [Comodule k (diagonalTorusNormalizerCoordinateHopfAlgebra k) L']
+    [IsSimpleOrder (Subcomodule k (diagonalTorusNormalizerCoordinateHopfAlgebra k) L')] {n : ℕ}
+    (hn : n ≠ 0 ∨ (2 : k) = 0)
     (hL : (torusNormalizerCocharacter k).cocharacterWeightSpace L n ≠ ⊥)
     (hL' : (torusNormalizerCocharacter k).cocharacterWeightSpace L' n ≠ ⊥) :
-    ∃ f : Comodule.Hom k (torusNormalizer k) L L', Function.Bijective f := by
+    ∃ f : Comodule.Hom k (diagonalTorusNormalizerCoordinateHopfAlgebra k) L L',
+      Function.Bijective f := by
   -- It is enough to have isomorphisms from one representation to both.
-  suffices h : ∃ (M : FGComoduleCat.{u, u, u} k (torusNormalizer k))
-      (f : Comodule.Hom k (torusNormalizer k) M L) (g : Comodule.Hom k (torusNormalizer k) M L'),
+  suffices h : ∃ (M : FGComoduleCat.{u, u, u} k (diagonalTorusNormalizerCoordinateHopfAlgebra k))
+      (f : Comodule.Hom k (diagonalTorusNormalizerCoordinateHopfAlgebra k) M L)
+      (g : Comodule.Hom k (diagonalTorusNormalizerCoordinateHopfAlgebra k) M L'),
         Function.Bijective f ∧ Function.Bijective g by
     obtain ⟨M, f, g, hf, hg⟩ := h
     exact ⟨g.comp (f.inverse hf), hg.comp (f.inverse_bijective hf)⟩
@@ -439,14 +461,15 @@ theorem torusNormalizer_exists_hom_bijective_of_ne_bot {L' : Type w} [AddCommGro
   · lift n to ℕ+ using Nat.pos_of_ne_zero h0
     obtain ⟨v, hv, hv0⟩ := (Submodule.ne_bot_iff _).mp hL
     obtain ⟨v', hv', hv0'⟩ := (Submodule.ne_bot_iff _).mp hL'
-    exact ⟨_, _, _, powerRepresentationLift_bijective n hv0 hv,
-      powerRepresentationLift_bijective n hv0' hv'⟩
+    exact ⟨_, _, _, torusNormalizerPowerRepresentationLift_bijective n hv0 hv,
+      torusNormalizerPowerRepresentationLift_bijective n hv0' hv'⟩
 
 end Classification
 
 /-- **The trivial and the sign character are isomorphic exactly in characteristic two.** -/
 theorem exists_hom_line_one_line_torusNormalizerSign_bijective_iff :
-    (∃ f : Comodule.Hom k (torusNormalizer k) (1 : GroupLike k (torusNormalizer k)).line
+    (∃ f : Comodule.Hom k (diagonalTorusNormalizerCoordinateHopfAlgebra k)
+      (1 : GroupLike k (diagonalTorusNormalizerCoordinateHopfAlgebra k)).line
       (torusNormalizerSign k).line, Function.Bijective f) ↔ (2 : k) = 0 := by
   rw [GroupLike.exists_hom_line_bijective_iff, eq_comm, torusNormalizerSign_eq_one_iff]
 
@@ -454,12 +477,13 @@ theorem exists_hom_line_one_line_torusNormalizerSign_bijective_iff :
 `SL₂` exactly in characteristic two.** In every other characteristic the trivial and the sign
 character are different simple representations with highest weight `0`. -/
 theorem torusNormalizer_forall_exists_hom_bijective_iff :
-    (∀ (L L' : FGComoduleCat.{u, u, u} k (torusNormalizer k))
-      [IsSimpleOrder (Subcomodule k (torusNormalizer k) L)]
-      [IsSimpleOrder (Subcomodule k (torusNormalizer k) L')] (n : ℕ),
+    (∀ (L L' : FGComoduleCat.{u, u, u} k (diagonalTorusNormalizerCoordinateHopfAlgebra k))
+      [IsSimpleOrder (Subcomodule k (diagonalTorusNormalizerCoordinateHopfAlgebra k) L)]
+      [IsSimpleOrder (Subcomodule k (diagonalTorusNormalizerCoordinateHopfAlgebra k) L')] (n : ℕ),
         (torusNormalizerCocharacter k).cocharacterWeightSpace L n ≠ ⊥ →
         (torusNormalizerCocharacter k).cocharacterWeightSpace L' n ≠ ⊥ →
-          ∃ f : Comodule.Hom k (torusNormalizer k) L L', Function.Bijective f) ↔ (2 : k) = 0 := by
+          ∃ f : Comodule.Hom k (diagonalTorusNormalizerCoordinateHopfAlgebra k) L L',
+            Function.Bijective f) ↔ (2 : k) = 0 := by
   refine ⟨fun h ↦ ?_, fun h2 L L' _ _ n hL hL' ↦
     torusNormalizer_exists_hom_bijective_of_ne_bot (.inr h2) hL hL'⟩
   refine exists_hom_line_one_line_torusNormalizerSign_bijective_iff.mp (h _ _ 0 ?_ ?_)
