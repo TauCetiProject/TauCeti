@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import TauCeti.Algebra.Lie.Killing.SymmetricAlgebra
-public import TauCeti.RingTheory.JetAlgebra.Derivation
+public import TauCeti.RingTheory.JetAlgebra.Basic
 import Mathlib.RingTheory.AlgebraicIndependent.Basic
 import TauCeti.RingTheory.MvPolynomial.Triangular
 import TauCeti.RingTheory.PowerSeries.Hensel
@@ -18,8 +18,9 @@ import TauCeti.RingTheory.PowerSeries.Hensel
 Let `L` be a finite-dimensional Lie algebra over a field `K` with nondegenerate Killing form `κ`.
 The formal currents `L⟦u⟧` act on the arc algebra of the symmetric algebra `S(L)`, the algebra of
 functions on `L*⟦u⟧`. The jet coordinates `Ω⁽ᵏ⁾` of the quadratic Casimir element
-`Ω = ∑ᵢ xᵢ yᵢ ∈ S²(L)` (`TauCeti.symmetricCasimir`) are invariants of this action. We show that they
-are algebraically independent away from characteristic two.
+`Ω = ∑ᵢ xᵢ yᵢ ∈ S²(L)` (`TauCeti.symmetricCasimir`) are invariants of this action, by
+`TauCeti.ArcAlgebra.jetCoord_mem_currentInvariants`. We show that they are
+algebraically independent away from characteristic two, for nontrivial `L`.
 
 For the proof, choose `v` in `L` with `κ(v, v) ≠ 0` and a power series `f`. The specialisation
 `x⁽ᵏ⁾ ↦ κ(v, x) fₖ` sends `Ω⁽ᵏ⁾` to `κ(v, v)` times the coefficient of `f ²` in degree `k`. Every
@@ -28,9 +29,8 @@ not two is a square, so these coefficients can be made algebraically independent
 
 ## Main results
 
-* `TauCeti.jetCoord_symmetricCasimir_mem_currentInvariants`: the jet coordinates of the quadratic
-  Casimir element are invariant under the formal currents.
-* `TauCeti.algebraicIndependent_jetCoord_symmetricCasimir`: they are algebraically independent.
+* `TauCeti.algebraicIndependent_jetCoord_symmetricCasimir`: the jet coordinates of the quadratic
+  Casimir element are algebraically independent.
 
 ## References
 
@@ -46,13 +46,6 @@ open HasseSchmidtAlgebra
 
 variable (K L : Type*) [Field K] [LieRing L] [LieAlgebra K L] [FiniteDimensional K L]
   [LieAlgebra.IsKilling K L]
-
-/-- The jet coordinates of the quadratic Casimir element are invariant under the formal currents. -/
-theorem jetCoord_symmetricCasimir_mem_currentInvariants (k : ℕ) :
-    jetCoord K ⊤ (symmetricCasimir K L) k ∈
-      ArcAlgebra.currentInvariants (SymmetricAlgebra.lieModuleDerivation K L L) :=
-  ArcAlgebra.jetCoord_mem_currentInvariants
-    (SymmetricAlgebra.mem_lieInvariants.1 (symmetricCasimir_mem_lieInvariants K L)) k
 
 /-- **The jet coordinates of the quadratic Casimir element are algebraically independent**, away
 from characteristic two and for nontrivial `L`. -/

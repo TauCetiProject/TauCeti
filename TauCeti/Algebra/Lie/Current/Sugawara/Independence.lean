@@ -32,8 +32,8 @@ as `n → ∞`, there is a continuous homomorphism
 `lim_N K[q_j : j ≥ -N] → Z(Û)`, `q_j ↦ S_{-j-2}`,
 
 from the coordinate algebra of the space of Laurent series `q = ∑ⱼ q_j tʲ` to the center of `Û`
-(`TauCeti.CurrentAlgebra.sugawaraCenterHom`). The image of `x` vanishes in `U / I_N` exactly when
-the projection of `x` to the polynomial ring `K[q_j : j ≥ -2 N]` is zero
+(`TauCeti.CurrentAlgebra.sugawaraCenterHom`). Let `L` be nontrivial. Then the image of `x` vanishes
+in `U / I_N` exactly when the projection of `x` to the polynomial ring `K[q_j : j ≥ -2 N]` is zero
 (`TauCeti.CurrentAlgebra.sugawaraCenterHom_mem_centerOrderIdeal_iff`), so the homomorphism is
 injective and a homeomorphism onto a closed subalgebra
 (`TauCeti.CurrentAlgebra.isClosedEmbedding_sugawaraCenterHom`). In other words the Segal--Sugawara
@@ -101,19 +101,6 @@ theorem sugawaraMode_mem_completedOrderLeftIdeal {n : ℤ} {N : ℕ} (h : 2 * (N
   exact Submodule.sum_mem _ fun _ _ ↦ normalOrderedMode_mem_completedOrderLeftIdeal h _ _
 
 local notation "E" => LieAlgebra.ofTwoCocycle (twoCocycleOfBilinear K L Φ hΦ hΦs)
-local notation "UE" => UniversalEnvelopingAlgebra K E
-
-omit [FiniteDimensional K L] [LieAlgebra.IsKilling K L] in
-/-- An element of `U(ĝ)` whose image in `Û` vanishes in `U / I_N` lies in the left ideal induced
-from the character of the currents of order at least `N`. -/
-private theorem mem_span_of_toCompletedEnveloping_mk_mem {N : ℕ}
-    {u : UE} (hu : toCompletedEnveloping Φ hΦ hΦs a (CentralQuotient.mk (centralElement _) a u) ∈
-      completedOrderLeftIdeal Φ hΦ hΦs a N) :
-    u ∈ Submodule.span UE (Set.range fun x : orderExtensionLieSubalgebra Φ hΦ hΦs N ↦
-      UniversalEnvelopingAlgebra.ι K (x : E) -
-        algebraMap K UE (orderCharacter Φ hΦ hΦs a N x)) :=
-  (mk_mem_orderLeftIdeal_iff Φ hΦ hΦs a).1
-    (toCompletedEnveloping_mem_completedOrderLeftIdeal_iff.1 hu)
 
 /-- **The symbols of the Segal--Sugawara modes are independent.** Modulo the currents of order at
 least `N`, the modes `Sₙ` with `n ≤ 2 N - 2` have representatives of filtration degree two with
@@ -149,7 +136,7 @@ theorem sugawaraMode_mem_completedOrderLeftIdeal_iff {n : ℤ} {N : ℕ} :
     (a := a) N
   have hu := sub_mem hS (hw ⟨n, by omega⟩)
   rw [sub_sub_cancel] at hu
-  replace hu := mem_span_of_toCompletedEnveloping_mk_mem hu
+  replace hu := toCompletedEnveloping_mk_mem_completedOrderLeftIdeal_iff.1 hu
   exact hind.ne_zero ⟨n, by omega⟩
     ((LieCharacter.map_mkQ_pbwSymbol_eq_zero_iff _ _).2 (Submodule.mem_sup_left hu))
 
@@ -222,7 +209,7 @@ private theorem aeval_sugawaraMode_mem_iff {σ : Type*} {n : σ → ℤ} (hn : F
   exact LieCharacter.aeval_mem_iff_eq_zero_of_algebraicIndependent (orderCharacter Φ hΦ hΦs a N)
     (f := (toCompletedEnveloping Φ hΦ hΦs a).comp (CentralQuotient.mk (centralElement _) a))
     (I := completedOrderLeftIdeal Φ hΦ hΦs a N)
-    (fun u hu ↦ mem_span_of_toCompletedEnveloping_mk_mem hu) _ (fun _ ↦ 2)
+    (fun _ ↦ toCompletedEnveloping_mk_mem_completedOrderLeftIdeal_iff.1) _ (fun _ ↦ 2)
     (fun i ↦ w ⟨n i, hnN i⟩) (fun i ↦ hw ⟨n i, hnN i⟩)
     (hind.comp (fun i ↦ ⟨n i, hnN i⟩) fun i j hij ↦ hn (Subtype.mk.inj hij))
 

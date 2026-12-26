@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Current.Center
-public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Symbol
+public import TauCeti.Algebra.Lie.Current.Positive
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.Module
 public import TauCeti.RingTheory.JetAlgebra.Derivation
-import TauCeti.Algebra.Lie.UniversalEnveloping.Induced.Symbol
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.RingTheory.Derivation.TwistedLeibniz
 
@@ -48,8 +47,6 @@ elements of `U / I_N` are compared with functions on arcs.
   `x tⁿ` with `n ≥ 0`.
 * `TauCeti.CurrentAlgebra.orderExtensionArcEquiv_mem_currentInvariants_iff`: the elements of the
   symmetric algebra corresponding to invariants on arcs.
-* `TauCeti.CurrentAlgebra.orderExtensionArcEquiv_symbol_mem_currentInvariants`: the symbols of
-  central elements of the completed enveloping algebra are invariants on arcs.
 
 ## References
 
@@ -63,8 +60,7 @@ public section
 noncomputable section
 
 open scoped TensorProduct LaurentSeries LaurentPolynomial
-open LieAlgebra TauCeti.UniversalEnvelopingAlgebra
-open LieAlgebra.ofTwoCocycle (centralElement envelopingι envelopingι_apply)
+open LieAlgebra
 
 -- Match the coefficientwise algebra structure used by formal currents.
 attribute [local instance 1100] HahnSeries.instAlgebra
@@ -78,23 +74,6 @@ open HasseSchmidtAlgebra PowerSeries
 section Current
 
 variable (R L : Type*) [CommRing R] [LieRing L] [LieAlgebra R L]
-
-variable {R L} in
-/-- Two linear maps from the currents modulo those of order at least `N` agree as soon as they
-agree on the modes `tᵐ ⊗ x` with `m < N`. -/
-theorem quotient_orderSubmodule_hom_ext {N : ℤ} {M : Type*} [AddCommMonoid M] [Module R M]
-    {f g : (currentAlgebra R L ⧸ orderSubmodule R L N) →ₗ[R] M}
-    (h : ∀ m < N, ∀ x : L, f ((orderSubmodule R L N).mkQ (HahnSeries.single m (1 : R) ⊗ₜ[R] x)) =
-      g ((orderSubmodule R L N).mkQ (HahnSeries.single m (1 : R) ⊗ₜ[R] x))) : f = g := by
-  suffices h' : LinearMap.eqLocus (f ∘ₗ (orderSubmodule R L N).mkQ)
-      (g ∘ₗ (orderSubmodule R L N).mkQ) = ⊤ from
-    LinearMap.ext ((orderSubmodule R L N).mkQ_surjective.forall.2
-      (LinearMap.congr_fun (LinearMap.eqLocus_eq_top.1 h')))
-  rw [eq_top_iff, ← (isCompl_truncSubmodule_orderSubmodule R L N).sup_eq_top, truncSubmodule_def]
-  refine sup_le (Submodule.span_le.2 ?_) fun u hu ↦ ?_
-  · rintro _ ⟨m, hm, x, rfl⟩
-    exact h m hm x
-  · simp [(Submodule.Quotient.mk_eq_zero _).2 hu]
 
 /-- The linear map from the currents modulo those of order at least `N` to the arc algebra sending
 the class of `x tᵐ`, for `m < N`, to the jet coordinate `x⁽ᴺ⁻¹⁻ᵐ⁾`. -/
@@ -274,44 +253,5 @@ theorem orderExtensionArcEquiv_mem_currentInvariants_iff {N : ℕ} {s : Symmetri
   simp
 
 end Extension
-
-/-! ### Symbols of central elements -/
-
-section Center
-
-variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
-  {Φ : LinearMap.BilinForm K L} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm} {a : K}
-
-local notation "c" => twoCocycleOfBilinear K L Φ hΦ hΦs
-local notation "E" => LieAlgebra.ofTwoCocycle c
-local notation "B" => orderExtensionLieSubalgebra Φ hΦ hΦs
-local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
-local notation "Z" => Subalgebra.center K Û
-
-/-- **Symbols of central elements are invariants on arcs.** If an element `z` of the center of `Û`
-is represented in `U / I_N` by an element `w` of `U(ĝ)` of filtration degree `n`, then the symbol
-of `w` in degree `n`, read in the arc algebra of `S(L)`, is invariant under the formal currents
-`L⟦u⟧`. -/
-theorem orderExtensionArcEquiv_symbol_mem_currentInvariants {N n : ℕ} (z : Z)
-    (w : pbwFiltration K E n)
-    (hw : (z : Û) - toCompletedEnveloping Φ hΦ hΦs a (CentralQuotient.mk (centralElement c) a w) ∈
-      completedOrderLeftIdeal Φ hΦ hΦs a N) :
-    orderExtensionArcEquiv Φ hΦ hΦs N
-        (SymmetricAlgebra.map K (B N).toSubmodule.mkQ (pbwSymbol K E n w)) ∈
-      ArcAlgebra.currentInvariants (SymmetricAlgebra.lieModuleDerivation K L L) := by
-  rw [orderExtensionArcEquiv_mem_currentInvariants_iff]
-  intro m x
-  refine LieCharacter.map_mkQ_lieModuleDerivation_pbwSymbol_eq_zero (orderCharacter Φ hΦ hΦs a N)
-    (f := (toCompletedEnveloping Φ hΦ hΦs a).comp (CentralQuotient.mk (centralElement c) a))
-    (I := completedOrderLeftIdeal Φ hΦ hΦs a N) (a := z) ?_ ?_ ?_ w hw
-  · exact fun u hu ↦ (mk_mem_orderLeftIdeal_iff Φ hΦ hΦs a).1
-      (toCompletedEnveloping_mem_completedOrderLeftIdeal_iff.1 hu)
-  · intro y hy
-    have := mul_toCompletedEnveloping_envelopingι_mem_completedOrderLeftIdeal
-      (single_tmul_mem_orderSubmodule K L (Int.natCast_nonneg m) 1 x) hy
-    simpa [envelopingι_apply, CentralQuotient.ι_apply] using this
-  · exact (Subalgebra.mem_center_iff.1 z.property _).symm
-
-end Center
 
 end TauCeti.CurrentAlgebra

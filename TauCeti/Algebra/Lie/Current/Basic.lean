@@ -677,6 +677,23 @@ theorem isCompl_truncSubmodule_orderSubmodule (N : ℤ) :
     exact Submodule.add_mem_sup (ofLoop_trunc_mem_truncSubmodule R L N u)
       (sub_ofLoop_trunc_mem_orderSubmodule R L N u)
 
+variable {R L} in
+/-- Two linear maps from the currents modulo those of order at least `N` agree as soon as they
+agree on the modes `tᵐ ⊗ x` with `m < N`. -/
+theorem quotient_orderSubmodule_hom_ext {N : ℤ} {M : Type*} [AddCommMonoid M] [Module R M]
+    {f g : (currentAlgebra R L ⧸ orderSubmodule R L N) →ₗ[R] M}
+    (h : ∀ m < N, ∀ x : L, f ((orderSubmodule R L N).mkQ (HahnSeries.single m (1 : R) ⊗ₜ[R] x)) =
+      g ((orderSubmodule R L N).mkQ (HahnSeries.single m (1 : R) ⊗ₜ[R] x))) : f = g := by
+  suffices h' : LinearMap.eqLocus (f ∘ₗ (orderSubmodule R L N).mkQ)
+      (g ∘ₗ (orderSubmodule R L N).mkQ) = ⊤ from
+    LinearMap.ext ((orderSubmodule R L N).mkQ_surjective.forall.2
+      (LinearMap.congr_fun (LinearMap.eqLocus_eq_top.1 h')))
+  rw [eq_top_iff, ← (isCompl_truncSubmodule_orderSubmodule R L N).sup_eq_top, truncSubmodule_def]
+  refine sup_le (Submodule.span_le.2 ?_) fun u hu ↦ ?_
+  · rintro _ ⟨m, hm, x, rfl⟩
+    exact h m hm x
+  · simp [(Submodule.Quotient.mk_eq_zero _).2 hu]
+
 /-- **The polynomial currents with orders in a window.** A polynomial current of order below `N`
 and at least `P` is a combination of the modes `t^m ⊗ x` with `P ≤ m < N`. -/
 theorem truncSubmodule_inf_orderSubmodule (N P : ℤ) :
