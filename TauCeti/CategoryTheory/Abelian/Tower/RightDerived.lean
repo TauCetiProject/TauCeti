@@ -51,28 +51,41 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [HasCountableProducts C]
 variable (C) in
 /-- The inclusion of the limit of a tower into the product of its terms. -/
 private def limToTowerProd : lim ⟶ towerProdFunctor C where
-  app F := Pi.lift fun n ↦ limit.π F (op n)
-  naturality F G f := Pi.hom_ext _ _ fun n ↦ by simp [towerProdFunctor]
+  app F := Pi.lift (fun n ↦ limit.π F (op n)) ≫ (towerProdFunctorObjIso F).inv
+  naturality F G f := by
+    rw [← cancel_mono (towerProdFunctorObjIso G).hom]
+    exact Pi.hom_ext _ _ fun n ↦ by simp
 
 variable (C) in
 /-- The product–difference map, as a natural transformation. -/
 private def towerDifferenceNatTrans : towerProdFunctor C ⟶ towerProdFunctor C where
-  app F := F.towerDifference
-  naturality _ _ f := (towerDifference_naturality f).symm
+  app F := (towerProdFunctorObjIso F).hom ≫ F.towerDifference ≫ (towerProdFunctorObjIso F).inv
+  naturality F G f := by
+    rw [← cancel_mono (towerProdFunctorObjIso G).hom]
+    simp [towerDifference_naturality]
 
 /-- The inclusion of the limit of a tower into the product of its terms is a monomorphism. -/
 private instance (F : ℕᵒᵖ ⥤ C) : Mono ((limToTowerProd C).app F) :=
-  mono_of_isLimit_fork (isLimitKernelForkOfIsLimit (limit.isLimit F))
+  have : Mono (Pi.lift fun n ↦ limit.π F (op n)) :=
+    mono_of_isLimit_fork (isLimitKernelForkOfIsLimit (limit.isLimit F))
+  mono_comp' this inferInstance
 
 /-- The inclusion of the limit composed with the product–difference map is zero. -/
 private lemma limToTowerProd_comp_towerDifference (F : ℕᵒᵖ ⥤ C) :
-    (limToTowerProd C).app F ≫ (towerDifferenceNatTrans C).app F = 0 :=
-  F.lift_π_app_towerDifference (limit.cone F)
+    (limToTowerProd C).app F ≫ (towerDifferenceNatTrans C).app F = 0 := by
+  have h : Pi.lift (fun n ↦ limit.π F (op n)) ≫ F.towerDifference = 0 :=
+    F.lift_π_app_towerDifference (limit.cone F)
+  simp [limToTowerProd, towerDifferenceNatTrans, reassoc_of% h]
 
 /-- The limit of a tower is the kernel of the product–difference map. -/
 private lemma exact_limToTowerProd (F : ℕᵒᵖ ⥤ C) :
-    (ShortComplex.mk _ _ (limToTowerProd_comp_towerDifference F)).Exact :=
-  ShortComplex.exact_of_f_is_kernel _ (isLimitKernelForkOfIsLimit (limit.isLimit F))
+    (ShortComplex.mk _ _ (limToTowerProd_comp_towerDifference F)).Exact := by
+  have h : (ShortComplex.mk (Pi.lift fun n ↦ limit.π F (op n)) F.towerDifference
+      (F.lift_π_app_towerDifference (limit.cone F))).Exact :=
+    ShortComplex.exact_of_f_is_kernel _ (isLimitKernelForkOfIsLimit (limit.isLimit F))
+  refine ShortComplex.exact_of_iso ?_ h
+  exact ShortComplex.isoMk (Iso.refl _) (towerProdFunctorObjIso F).symm
+    (towerProdFunctorObjIso F).symm (by simp [limToTowerProd]) (by simp [towerDifferenceNatTrans])
 
 omit [HasLimitsOfShape ℕᵒᵖ C] in
 /-- On an injective tower the product–difference map is an epimorphism. -/
@@ -82,7 +95,7 @@ private lemma epi_towerDifference_of_injective (I : ℕᵒᵖ ⥤ C) [Injective 
     I.isSplitEpi_map_of_injective _
   have := I.isSplitEpi_towerDifference (fun n ↦ section_ (I.map (homOfLE (Nat.le_succ n)).op))
     fun n ↦ IsSplitEpi.id _
-  exact inferInstanceAs (Epi I.towerDifference)
+  exact epi_comp _ _
 
 variable [EnoughInjectives C]
 
@@ -96,7 +109,9 @@ product–difference map. The isomorphism is computed through lifts by
 def rightDerivedOneLimIsoTowerLimOne (F : ℕᵒᵖ ⥤ C) :
     ((lim : (ℕᵒᵖ ⥤ C) ⥤ C).rightDerived 1).obj F ≅ F.towerLimOne :=
   lim.rightDerivedOneIsoCokernelApp exact_limToTowerProd
-    (fun I _ ↦ epi_towerDifference_of_injective I) F
+      (fun I _ ↦ epi_towerDifference_of_injective I) F ≪≫
+    cokernel.mapIso _ _ (towerProdFunctorObjIso F) (towerProdFunctorObjIso F)
+      (by simp [towerDifferenceNatTrans])
 
 /-- **The isomorphism `R¹lim F₁ ≅ lim¹ F₁` through lifts.** Let `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` be a short
 exact sequence of towers with `F₂` injective, so that `R¹lim F₁` is the cokernel of
@@ -110,18 +125,33 @@ theorem comp_π_rightDerivedOneLimIsoTowerLimOne_hom {S : ShortComplex (ℕᵒ�
     (h₁ : x₁ ≫ Limits.Pi.map (fun n ↦ S.f.app (op n)) = x₂ ≫ S.X₂.towerDifference) :
     x₃ ≫ cokernel.π (lim.map S.g) ≫ (lim.rightDerivedOneIsoCokernel hS).inv ≫
         (rightDerivedOneLimIsoTowerLimOne S.X₁).hom =
-      x₁ ≫ cokernel.π S.X₁.towerDifference :=
-  lim.comp_π_rightDerivedOneIsoCokernelApp_hom exact_limToTowerProd
-    (fun I _ ↦ epi_towerDifference_of_injective I) hS x₃ x₂ x₁ h₂ h₁
+      x₁ ≫ cokernel.π S.X₁.towerDifference := by
+  -- `x₂` and `x₁` as morphisms to the values of `towerProdFunctor C`.
+  have h := lim.comp_π_rightDerivedOneIsoCokernelApp_hom exact_limToTowerProd
+    (fun I _ ↦ epi_towerDifference_of_injective I) hS x₃
+    (x₂ ≫ (towerProdFunctorObjIso S.X₂).inv) (x₁ ≫ (towerProdFunctorObjIso S.X₁).inv)
+    (by
+      rw [← cancel_mono (towerProdFunctorObjIso S.X₃).hom]
+      simpa [limToTowerProd] using h₂)
+    (by
+      rw [← cancel_mono (towerProdFunctorObjIso S.X₂).hom]
+      simpa [towerDifferenceNatTrans] using h₁)
+  rw [rightDerivedOneLimIsoTowerLimOne, Iso.trans_hom, reassoc_of% h]
+  simp
 
 /-- The isomorphism `R¹lim F ≅ lim¹ F` is natural in the tower `F`. -/
 @[reassoc]
 lemma rightDerivedOneLimIsoTowerLimOne_hom_naturality {F G : ℕᵒᵖ ⥤ C} (f : F ⟶ G) :
     ((lim : (ℕᵒᵖ ⥤ C) ⥤ C).rightDerived 1).map f ≫ (rightDerivedOneLimIsoTowerLimOne G).hom =
       (rightDerivedOneLimIsoTowerLimOne F).hom ≫ towerLimOneMap f := by
-  rw [← Iso.eq_comp_inv, Category.assoc, ← Iso.inv_comp_eq]
-  exact (lim.rightDerivedOneIsoCokernelApp_inv_naturality exact_limToTowerProd
-    (fun I _ ↦ epi_towerDifference_of_injective I) f).symm
+  have h := lim.rightDerivedOneIsoCokernelApp_inv_naturality exact_limToTowerProd
+    (fun I _ ↦ epi_towerDifference_of_injective I) f
+  rw [Iso.eq_inv_comp, ← Category.assoc, Iso.comp_inv_eq] at h
+  rw [rightDerivedOneLimIsoTowerLimOne, rightDerivedOneLimIsoTowerLimOne, Iso.trans_hom,
+    Iso.trans_hom, ← reassoc_of% h, Category.assoc]
+  congr 1
+  rw [← cancel_epi (cokernel.π _)]
+  simp
 
 /-- **The derived functors of the limit of a tower vanish in degrees at least two.** -/
 theorem isZero_rightDerived_add_two_lim (n : ℕ) (F : ℕᵒᵖ ⥤ C) :

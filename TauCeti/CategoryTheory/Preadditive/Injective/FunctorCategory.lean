@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Adjunction.Evaluation
 public import Mathlib.CategoryTheory.Preadditive.Injective.Basic
+public import TauCeti.CategoryTheory.Adjunction.Evaluation
 import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Products
 import TauCeti.CategoryTheory.Limits.Shapes.Products
 import TauCeti.CategoryTheory.Preadditive.Projective.FunctorCategory
@@ -50,34 +50,6 @@ section LeftAdjoint
 
 variable [∀ a b : J, HasCoproductsOfShape (a ⟶ b) C]
 
-/-- The inclusion of the summand of `g : a ⟶ t` into the value `∐ fun _ : a ⟶ t ↦ X` at `t` of the
-left adjoint of evaluation at `a`. -/
--- The value `((evaluationLeftAdjoint C a).obj X).obj t` is this coproduct only after unfolding
--- `evaluationLeftAdjoint`. This definition and the next two lemmas are typed with the value itself,
--- so that `rw` applies in the proofs below without this unfolding.
-private noncomputable def ιEvaluationLeftAdjoint (X : C) {a t : J} (g : a ⟶ t) :
-    X ⟶ ((evaluationLeftAdjoint C a).obj X).obj t :=
-  Sigma.ι (fun _ : a ⟶ t ↦ X) g
-
-/-- The left adjoint of evaluation sends `x : b ⟶ t` to the map reindexing the summands along
-composition with `x`. -/
-@[reassoc]
-private lemma ιEvaluationLeftAdjoint_map (X : C) {a b t : J} (g : a ⟶ b) (x : b ⟶ t) :
-    ιEvaluationLeftAdjoint X g ≫ ((evaluationLeftAdjoint C a).obj X).map x =
-      ιEvaluationLeftAdjoint X (g ≫ x) :=
-  Sigma.ι_comp_desc (fun g : a ⟶ b ↦ Sigma.ι (fun _ : a ⟶ t ↦ X) (g ≫ x)) g
-
-/-- The adjunct of `φ` under evaluation at `a` is the component of `φ` at `a`, restricted to the
-summand of `𝟙 a`. -/
-private lemma evaluationAdjunctionRight_homEquiv_apply {a : J} {X : C} {F : J ⥤ C}
-    (φ : (evaluationLeftAdjoint C a).obj X ⟶ F) :
-    (evaluationAdjunctionRight C a).homEquiv X F φ =
-      ιEvaluationLeftAdjoint X (𝟙 a) ≫ φ.app a := by
-  rw [evaluationAdjunctionRight, Adjunction.mkOfHomEquiv_homEquiv]
-  -- The equivalence given to `mkOfHomEquiv` has this value by definition, with `Sigma.ι` in place
-  -- of `ιEvaluationLeftAdjoint`. Mathlib has lemmas only for the unit and the counit.
-  rfl
-
 variable [HasZeroMorphisms C]
 
 /-- If `C` has zero morphisms and coproducts indexed by the hom-types of `J`, a morphism between the
@@ -85,10 +57,7 @@ functors left adjoint to evaluation at `b` and at `a` which sends the summand of
 summand of an epimorphism `f : a ⟶ b` is a monomorphism. -/
 theorem mono_of_ι_comp_app_evaluationLeftAdjoint (X : C) {a b : J} (f : a ⟶ b) [Epi f]
     (i : (evaluationLeftAdjoint C b).obj X ⟶ (evaluationLeftAdjoint C a).obj X)
-    (hi : Sigma.ι (fun _ : b ⟶ b ↦ X) (𝟙 b) ≫ i.app b =
-      Sigma.ι (fun _ : a ⟶ b ↦ X) f) : Mono i := by
-  -- `hi` with the typed inclusions, which are `Sigma.ι` by definition.
-  replace hi : ιEvaluationLeftAdjoint X (𝟙 b) ≫ i.app b = ιEvaluationLeftAdjoint X f := hi
+    (hi : ιEvaluationLeftAdjoint X (𝟙 b) ≫ i.app b = ιEvaluationLeftAdjoint X f) : Mono i := by
   have (t : J) : Mono (i.app t) := by
     have hix (x : b ⟶ t) :
         ιEvaluationLeftAdjoint X x ≫ i.app t = ιEvaluationLeftAdjoint X (f ≫ x) := by
@@ -104,7 +73,9 @@ theorem mono_of_ι_comp_app_evaluationLeftAdjoint (X : C) {a b : J} (f : a ⟶ b
     let r : (∐ fun _ : b ⟶ t ↦ X) ⟶ ∐ fun _ : a ⟶ t ↦ X := Sigma.map' (f ≫ ·) fun _ ↦ 𝟙 X
     have hr (x : b ⟶ t) : Sigma.ι (fun _ : b ⟶ t ↦ X) x ≫ r = Sigma.ι (fun _ ↦ X) (f ≫ x) := by
       simp [r]
-    have hir : i.app t = r := Sigma.hom_ext _ _ fun x ↦ (hix x).trans (hr x).symm
+    have hir : i.app t = r := evaluationLeftAdjoint_hom_ext fun x ↦ by
+      rw [hix, ιEvaluationLeftAdjoint_eq, ιEvaluationLeftAdjoint_eq]
+      exact (hr x).symm
     have : IsSplitMono r := TauCeti.isSplitMono_sigmaMap' (fun _ : a ⟶ t ↦ X) (f ≫ ·)
       fun _ _ h ↦ (cancel_epi f).1 h
     exact hir ▸ (inferInstance : Mono r)
@@ -118,14 +89,15 @@ theorem isSplitEpi_map_of_injective (F : J ⥤ C) [Injective F] {a b : J} (f : a
     ((evaluationLeftAdjoint C a).obj (F.obj b))).surjective (ιEvaluationLeftAdjoint (F.obj b) f)
   obtain ⟨e, he⟩ :=
     ((evaluationAdjunctionRight C b).homEquiv (F.obj b) F).surjective (𝟙 (F.obj b))
-  rw [evaluationAdjunctionRight_homEquiv_apply] at hi he
+  simp only [evaluation_obj_obj, evaluationAdjunctionRight_homEquiv_apply] at hi he
   have := mono_of_ι_comp_app_evaluationLeftAdjoint (F.obj b) f i hi
   let e' := Injective.factorThru e i
   refine IsSplitEpi.mk' ⟨(evaluationAdjunctionRight C a).homEquiv _ F e', ?_⟩
   calc (evaluationAdjunctionRight C a).homEquiv _ F e' ≫ F.map f
     _ = ιEvaluationLeftAdjoint (F.obj b) (𝟙 a) ≫
           ((evaluationLeftAdjoint C a).obj (F.obj b)).map f ≫ e'.app b := by
-      rw [evaluationAdjunctionRight_homEquiv_apply, Category.assoc, e'.naturality]
+      simp only [evaluation_obj_obj, evaluationAdjunctionRight_homEquiv_apply, Category.assoc,
+        e'.naturality]
     _ = (ιEvaluationLeftAdjoint (F.obj b) (𝟙 b) ≫ i.app b) ≫ e'.app b := by
       rw [ιEvaluationLeftAdjoint_map_assoc, Category.id_comp, hi]
     _ = 𝟙 (F.obj b) := by
