@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.Probability.RandomField.Basic
+import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
@@ -32,6 +33,10 @@ from it is therefore the one for second-order fields.
 
 * `TauCeti.IsSecondOrderField.canonicalDist_eq_dist`: for a second-order field, `d(s, t)` is the
   distance in `L²(P)` between `f s` and `f t`.
+* `TauCeti.IsSecondOrderField.eLpNorm_sub_eq_ofReal_canonicalDist`: the same in `ℝ≥0∞`, as the
+  `L²(P)` seminorm of the increment `f s − f t`.
+* `TauCeti.IsSecondOrderField.ae_eq_of_tendsto_canonicalDist`: if `d(a n, t) → 0` and the values
+  `f (a n)` converge almost surely to `y`, then `y = f t` almost surely.
 * `TauCeti.IsSecondOrderField.canonicalDist_triangle`: the triangle inequality.
 * `TauCeti.IsSecondOrderField.canonicalDist_sq_eq_variance_add`: under a probability measure,
   `d(s, t)² = Var(f s − f t) + (E f s − E f t)²`.
@@ -81,6 +86,13 @@ theorem canonicalDist_comm (f : T → Ω → ℝ) (P : Measure Ω) (s t : T) :
     canonicalDist f P s t = canonicalDist f P t s := by
   simp only [canonicalDist_def, ← neg_sub (f t _), neg_sq]
 
+/-- Reindexing a field along a map `g : S → T` reindexes its canonical distance; for instance,
+the canonical distance of the field restricted to a subset is that of the field. -/
+@[simp]
+theorem canonicalDist_comp {S : Type*} (f : T → Ω → ℝ) (P : Measure Ω) (g : S → T) (s t : S) :
+    canonicalDist (fun x ↦ f (g x)) P s t = canonicalDist f P (g s) (g t) :=
+  (rfl)
+
 /-- The square of the canonical distance is the mean square increment. -/
 theorem canonicalDist_sq (f : T → Ω → ℝ) (P : Measure Ω) (s t : T) :
     canonicalDist f P s t ^ 2 = ∫ ω, (f s ω - f t ω) ^ 2 ∂P :=
@@ -95,6 +107,28 @@ theorem canonicalDist_eq_dist (hf : IsSecondOrderField f P) (s t : T) :
   rw [canonicalDist_def, dist_eq_norm, ← MemLp.toLp_sub]
   simp (disch := positivity) [Lp.norm_toLp, ENNReal.toReal_ofReal, Real.sqrt_eq_rpow,
     ((hf.memLp s).sub (hf.memLp t)).eLpNorm_eq_integral_rpow_norm two_ne_zero ENNReal.ofNat_ne_top]
+
+/-- For a second-order field, the `L²(P)` seminorm of an increment `f s − f t` is the canonical
+distance `d(s, t)`. -/
+theorem eLpNorm_sub_eq_ofReal_canonicalDist (hf : IsSecondOrderField f P) (s t : T) :
+    eLpNorm (f s - f t) 2 P = ENNReal.ofReal (canonicalDist f P s t) := by
+  rw [hf.canonicalDist_eq_dist, ← edist_dist, Lp.edist_toLp_toLp]
+
+open Filter Topology in
+/-- If points `a n` converge to `t` for the canonical distance of a second-order field and the
+values `f (a n)` converge almost surely to `y`, then `y = f t` almost surely: convergence in
+`L²(P)` passes to an almost surely convergent subsequence. -/
+theorem ae_eq_of_tendsto_canonicalDist (hf : IsSecondOrderField f P) {a : ℕ → T} {t : T}
+    (ha : Tendsto (fun n ↦ canonicalDist f P (a n) t) atTop (𝓝 0)) {y : Ω → ℝ}
+    (hy : ∀ᵐ ω ∂P, Tendsto (fun n ↦ f (a n) ω) atTop (𝓝 (y ω))) :
+    y =ᵐ[P] f t := by
+  have hL2 : Tendsto (fun n ↦ eLpNorm (f (a n) - f t) 2 P) atTop (𝓝 0) := by
+    simp only [hf.eLpNorm_sub_eq_ofReal_canonicalDist]
+    simpa using ENNReal.tendsto_ofReal ha
+  obtain ⟨ns, hns, hae⟩ :=
+    (tendstoInMeasure_of_tendsto_eLpNorm two_ne_zero hL2).exists_seq_tendsto_ae
+  filter_upwards [hae, hy] with ω hω hyω
+  exact tendsto_nhds_unique (hyω.comp hns.tendsto_atTop) hω
 
 /-- The **triangle inequality** for the canonical distance of a second-order field. -/
 theorem canonicalDist_triangle (hf : IsSecondOrderField f P) (r s t : T) :

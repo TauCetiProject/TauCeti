@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 public import TauCeti.Algebra.Homology.DerivedCategory.Bounded.Functor
 public import TauCeti.Algebra.Homology.DerivedCategory.Grothendieck
 public import TauCeti.Algebra.Homology.DerivedCategory.Heart
-public import TauCeti.Algebra.Homology.DerivedCategory.HomologyIn.Bounded
+public import TauCeti.Algebra.Homology.DerivedCategory.Homology.In.Bounded
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Constructible.ExtensionByZero
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Constructible.Extensions
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Constructible.Kernels

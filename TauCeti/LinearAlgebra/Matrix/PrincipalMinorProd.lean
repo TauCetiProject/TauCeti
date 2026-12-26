@@ -201,6 +201,23 @@ theorem principalMinorProd_transpose (g : Matrix ι ι K) (w : ι → ℤ) :
     gᵀ.principalMinorProd w = g.principalMinorProd w := by
   simp [principalMinorProd_def]
 
+/-- The product of principal minors is unchanged by a renumbering of the indices. -/
+@[simp]
+theorem principalMinorProd_submatrix_equiv {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (g : Matrix ι ι K) (e : κ ≃ ι) (w : ι → ℤ) :
+    (g.submatrix e e).principalMinorProd (w ∘ e) = g.principalMinorProd w := by
+  have hsup : (univ.sup fun a ↦ ((w ∘ e) a).natAbs) = univ.sup fun a ↦ (w a).natAbs := by
+    rw [← map_univ_equiv e, sup_map]
+    rfl
+  rw [principalMinorProd_def, principalMinorProd_def, hsup, det_submatrix_equiv_self]
+  refine prod_congr rfl fun t _ ↦ ?_
+  have hset : (univ.filter fun a ↦ t ≤ w a) =
+      (univ.filter fun a ↦ t ≤ (w ∘ e) a).map e.toEmbedding := by
+    ext a
+    simp
+  rw [hset, ← principalMinor_submatrix]
+  rfl
+
 /-- A field homomorphism carries the product of principal minors to the product of principal
 minors of the mapped matrix. -/
 @[simp]

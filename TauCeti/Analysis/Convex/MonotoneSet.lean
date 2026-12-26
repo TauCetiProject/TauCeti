@@ -8,6 +8,9 @@ module
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Data.EReal.Basic
 public import Mathlib.Order.Minimal
+public import Mathlib.Order.Monotone.Monovary
+
+import Mathlib.Algebra.Order.Monovary
 
 /-!
 # Monotone sets and the Fitzpatrick function
@@ -18,10 +21,12 @@ product of a real Hilbert space these are the graphs of monotone operators, and 
 monotone sets is Mathlib's `Maximal`. Maximal monotone sets are the operators whose resolvents
 are defined everywhere (Minty's theorem), which drives the proximal and splitting methods.
 
-This file develops the pairing-independent part of the theory:
+This file develops the part of the theory that uses only the bilinearity of the pairing:
 
 * `TauCeti.maximal_isMonotoneSet_iff_forall_mem`: a monotone set is maximal exactly when it
   contains every point monotonically related to all of its points.
+* `TauCeti.isMonotoneSet_iff_monovaryOn`: for a pairing of the form `B x y = φ x * ψ y`, such as
+  multiplication on `ℝ`, a set is monotone exactly when `φ x` and `ψ y` vary together on it.
 * `TauCeti.maximal_isMonotoneSet_preimage_iff`: maximal monotonicity is invariant under the affine
   substitutions `(x, y) ↦ (x + a, t • y + b)` with `0 < t`, which shift and rescale an operator.
 * `TauCeti.fitzpatrick`: the Fitzpatrick function `(x, u) ↦ ⨆ (y, v) ∈ Γ, B x v + B y u - B y v`.
@@ -68,6 +73,17 @@ theorem IsMonotoneSet.nonneg (h : IsMonotoneSet B Γ) {p q : E × F} (hp : p ∈
 /-- A subset of a monotone set is monotone. -/
 theorem IsMonotoneSet.mono (h : IsMonotoneSet B Γ) (h' : Γ' ⊆ Γ) : IsMonotoneSet B Γ' :=
   fun p hp q hq ↦ h p (h' hp) q (h' hq)
+
+/-- For a pairing of the form `B x y = φ x * ψ y`, a set `Γ` is monotone exactly when `φ x` and
+`ψ y` vary together on it: `ψ y₁ < ψ y₂` implies `φ x₁ ≤ φ x₂` for `(x₁, y₁), (x₂, y₂) ∈ Γ`. -/
+theorem isMonotoneSet_iff_monovaryOn {φ : E → ℝ} {ψ : F → ℝ} (h : ∀ x y, B x y = φ x * ψ y) :
+    IsMonotoneSet B Γ ↔ MonovaryOn (fun p : E × F ↦ φ p.1) (fun p ↦ ψ p.2) Γ := by
+  have hgap (p q : E × F) :
+      B (p.1 - q.1) (p.2 - q.2) = (φ p.1 - φ q.1) * (ψ p.2 - ψ q.2) := by
+    simp only [map_sub, LinearMap.sub_apply, h]
+    ring
+  simp only [isMonotoneSet_iff, monovaryOn_iff_forall_mul_nonneg, hgap]
+  exact ⟨fun h p hp q hq ↦ h q hq p hp, fun h _ hp _ hq ↦ h hq hp⟩
 
 /-- The monotonicity gap `B (x₁ - x₂) (y₁ - y₂)` of `p = (x₁, y₁)` and `q = (x₂, y₂)` is the
 pairing `B x₁ y₁` minus the affine minorant `B x₁ y₂ + B x₂ y₁ - B x₂ y₂` that `q` contributes to

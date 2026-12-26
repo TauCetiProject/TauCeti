@@ -51,6 +51,8 @@ the length of `M` itself, which over a field `A ⧸ I` is its rank.
   `Ideal.isFiniteLength_quotient_pow_smul_top`: finite colength of `IM` implies finite length of
   `(JM)/I(JM)` for finitely generated `J`, and finite colength of all powers of finitely generated
   `I`.
+* `Ideal.min_length_le_length_quotient_pow_smul_top`: for `M` finitely generated and `I` in the
+  Jacobson radical, `M / I ^ k M` has length at least the minimum of `k` and the length of `M`.
 * `Ideal.length_quotient_smul_top_eq_length_quotient_comap_subtype_add`: for a submodule `N`,
   `M / IM` is filtered by the image of `N` and by `(M / N) / I (M / N)`; so both have finite length
   when `M / IM` does (`Ideal.isFiniteLength_quotient_comap_subtype_smul_top` and
@@ -250,6 +252,36 @@ theorem isFiniteLength_quotient_pow_smul_top (I : Ideal R) (hI : I.FG)
       ⟨(Module.length_ne_top_iff.mpr
           (I.isFiniteLength_smul_top_quotient_smul_top hI.pow hM)).lt_top,
         (Module.length_ne_top_iff.mpr ih).lt_top⟩).ne
+
+/-- **A lower bound for the lengths of adic truncations.** If `M` is finitely generated
+and `I` is a finitely generated ideal contained in the Jacobson radical, then `M / I ^ k M` has
+length at least the minimum of `k` and the length of `M`: by Nakayama's lemma, the filtration by the
+`I ^ j M` is strictly decreasing until it reaches zero. -/
+theorem min_length_le_length_quotient_pow_smul_top [Module.Finite R M] {I : Ideal R} (hI : I.FG)
+    (hjac : I ≤ Ring.jacobson R) (k : ℕ) :
+    min (k : ℕ∞) (Module.length R M) ≤ Module.length R (M ⧸ (I ^ k • (⊤ : Submodule R M))) := by
+  have hFG (k : ℕ) : (I ^ k • (⊤ : Submodule R M)).FG :=
+    Submodule.FG.smul hI.pow Module.Finite.fg_top
+  have key (k : ℕ) : I ^ k • (⊤ : Submodule R M) = ⊥ ∨
+      k ≤ Module.length R (M ⧸ (I ^ k • (⊤ : Submodule R M))) := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [or_iff_not_imp_left]
+      intro hne
+      have hne' : I ^ k • (⊤ : Submodule R M) ≠ ⊥ := fun h ↦
+        hne (by rw [pow_succ', Submodule.mul_smul, h, Submodule.smul_bot])
+      rw [I.length_quotient_pow_succ_smul_top, Nat.cast_add, Nat.cast_one,
+        add_comm (Module.length R _)]
+      refine add_le_add (ih.resolve_left hne') (Order.one_le_iff_pos.mpr (pos_iff_ne_zero.mpr ?_))
+      rw [ne_eq, Module.length_eq_zero_iff, Submodule.Quotient.subsingleton_iff]
+      intro h
+      refine hne' (Submodule.eq_bot_of_le_smul_of_le_jacobson I _ (hFG k) ?_ hjac)
+      simpa [Submodule.map_smul''] using (congrArg (Submodule.map (Submodule.subtype _)) h).ge
+  rcases key k with h | h
+  · rw [((Submodule.quotEquivOfEq _ _ h).trans (Submodule.quotEquivOfEqBot ⊥ rfl)).length_eq]
+    exact min_le_right _ _
+  · exact (min_le_left _ _).trans h
 
 /-- Over a noetherian ring, for `M` finite with `M / IM` of finite length, every submodule `N` has
 `N / IN` of finite length. This is a consequence of the Artin–Rees lemma. -/

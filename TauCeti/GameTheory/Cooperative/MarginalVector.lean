@@ -14,7 +14,7 @@ import Mathlib.Data.Fintype.Fin
 import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
 # Orders and marginal vectors of cooperative games

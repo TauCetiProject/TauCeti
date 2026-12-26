@@ -202,6 +202,16 @@ theorem toExteriorPower_quadraticTwoFormHom_apply (ψ : o.HalfSpinModel hQ b ρ 
       (quadraticTwoForm o ρ hkl (toPositiveHalfSpinors o hQ b ρ hρ ψ) : ⋀[ℝ]^2 V) := by
   rw [quadraticTwoFormHom_apply, LinearIsometryEquiv.apply_symm_apply]
 
+/-- The model polarization is the second difference of the model quadratic two-form:
+`q'(ψ, φ) = q(ψ + φ) - q(ψ) - q(φ)`. -/
+theorem quadraticTwoFormPolarL_eq_sub (ψ φ : o.HalfSpinModel hQ b ρ hρ 1) :
+    quadraticTwoFormPolarL o hQ b ρ hρ ψ φ = quadraticTwoFormHom o hQ b ρ hρ (ψ + φ) -
+      quadraticTwoFormHom o hQ b ρ hρ ψ - quadraticTwoFormHom o hQ b ρ hρ φ := by
+  apply (toExteriorPower (hQ := hQ) (b := b)).injective
+  simp only [map_sub, map_add, toExteriorPower_quadraticTwoFormPolarL_apply_apply,
+    toExteriorPower_quadraticTwoFormHom_apply, quadraticTwoForm_add, Submodule.coe_add]
+  abel
+
 /-- The model quadratic two-form is a smooth map of the underlying real vector spaces. -/
 theorem contDiff_quadraticTwoFormHom {n : WithTop ℕ∞} :
     ContDiff ℝ n (quadraticTwoFormHom o hQ b ρ hρ) :=

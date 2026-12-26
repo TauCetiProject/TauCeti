@@ -188,6 +188,23 @@ private theorem rotateHom_iterate_eq_equiv (n m k : ℕ) (f : (of n : TLCat R δ
       simp [pow_succ', Equiv.Perm.mul_apply]
     exact LinearEquiv.congr_fun heq f
 
+/-- The `k`-fold rotation of a basis morphism is the basis morphism of the matching rotated `k`
+times. -/
+@[simp]
+theorem rotateHom_iterate_diagBasis (n m k : ℕ) (x : PlanarMatching (n + m)) :
+    (rotateHom (R := R) (δ := δ) n m)^[k] (diagBasis (of n) (of m) x) =
+      diagBasis (of n) (of m) ((PlanarMatching.rotate (n + m) ^ k) x) := by
+  rw [rotateHom_iterate_eq_equiv, Module.Basis.equiv_apply]
+
+/-- The `k`-fold rotation of the image of a diagram is the image of the diagram rotated `k`
+times. -/
+@[simp]
+theorem rotateHom_iterate_linearize_map (n m k : ℕ) (f : TLDiagCat.of n ⟶ .of m) :
+    (rotateHom (R := R) (δ := δ) n m)^[k] ((linearize R δ).map f) =
+      (linearize R δ).map (TLDiagCat.Hom.mk ((TLDiagram.rotate n m ^ k) f.diagram)) := by
+  rw [linearize_map, rotateHom_iterate_eq_equiv, map_smul, Module.Basis.equiv_apply]
+  simp [linearize_map]
+
 /-- Rotating `n + m` times around the boundary of `of n ⟶ of m` is the identity. -/
 @[simp]
 theorem rotateHom_iterate_self (n m : ℕ) (f : (of n : TLCat R δ) ⟶ of m) :

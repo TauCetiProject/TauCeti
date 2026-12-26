@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Ring.Defs
+public import Mathlib.Data.Finset.Interval
 public import Mathlib.Data.Finset.NoncommProd
 public import Mathlib.Data.Finset.Powerset
 public import Mathlib.Data.Nat.Choose.Basic
@@ -31,6 +32,9 @@ linear terms, the mixed terms, and the top-degree term.
 A product over the `n + 1`-element subsets of `insert a s`, with `a ∉ s`, splits into the
 product over the `n + 1`-element subsets of `s` and the product over the sets `insert a t` with `t`
 an `n`-element subset of `s`. This is the inductive step for elementary symmetric sums.
+
+For `s ⊆ t`, the sets between `s` and `t` are the sets `s ∪ u` for `u ⊆ t \ s`, each obtained once,
+so a product over the interval `[s, t]` is a product over the subsets of `t \ s`.
 
 A pair of an `n`-element subset `t` of `s` and an element `a ∈ s \ t` is the same as a pair of an
 `n + 1`-element subset `u` of `s` and an element `a ∈ u`, with `t = u.erase a`. This reindexes a
@@ -59,6 +63,8 @@ Over a commutative ring without zero divisors in which `2 ≠ 0`, the sign chara
   disjoint union as a double product or sum over the subsets of its two parts.
 * `Finset.prod_powersetCard_succ_insert`, `Finset.sum_powersetCard_succ_insert`: splitting over
   the `n + 1`-element subsets of `insert a s`.
+* `Finset.prod_Icc_eq_prod_powerset_sdiff`, `Finset.sum_Icc_eq_sum_powerset_sdiff`: a product or
+  sum over the interval `[s, t]` as one over the subsets of `t \ s`.
 * `Finset.sum_powerset_insert_neg_one_pow_smul`: a signed sum over the subsets of `insert a s` as a
   signed sum of the differences `f (insert a t) - f t` over the subsets of `s`; with ring
   multiplication in place of integer scalars, `Finset.sum_powerset_insert_neg_one_pow_mul`.
@@ -67,6 +73,9 @@ Over a commutative ring without zero divisors in which `2 ≠ 0`, the sign chara
 * `Finset.prod_powersetCard_prod_sdiff`, `Finset.sum_powersetCard_sum_sdiff`: reindexing the pairs
   of an `n`-element subset `t` and an element of `s \ t` by the `n + 1`-element subsets and their
   elements.
+* `Finset.prod_powersetCard_prod_powersetCard_sdiff`,
+  `Finset.sum_powersetCard_sum_powersetCard_sdiff`: double counting the pairs of disjoint subsets
+  with `m` and `n` elements.
 * `Finset.sum_noncommProd_powersetCard_eq_indicator`: sums of noncommutative products over
   `n`-element subsets, rewritten with the family extended by zero.
 * `Finset.sum_noncommProd_powersetCard_succ_insert`: the recursion for the sum of the products
@@ -191,6 +200,16 @@ theorem prod_powersetCard_succ_insert [DecidableEq α] {s : Finset α} {a : α} 
       notMem_mono (mem_powersetCard.1 ht).1 ha
   · aesop (add simp [disjoint_left, insert_subset_iff, mem_powersetCard])
 
+/-- For `s ⊆ t`, the interval `[s, t]` is the image of the subsets of `t \ s` under the injection
+`u ↦ s ∪ u`, so a product over `[s, t]` is a product over these subsets. -/
+@[to_additive /-- For `s ⊆ t`, the interval `[s, t]` is the image of the subsets of `t \ s` under
+the injection `u ↦ s ∪ u`, so a sum over `[s, t]` is a sum over these subsets. -/]
+theorem prod_Icc_eq_prod_powerset_sdiff [DecidableEq α] {s t : Finset α} (h : s ⊆ t)
+    (f : Finset α → β) : ∏ u ∈ Icc s t, f u = ∏ u ∈ (t \ s).powerset, f (s ∪ u) := by
+  rw [Icc_eq_image_powerset h, prod_image fun u hu v hv huv =>
+    (union_left_inj (disjoint_sdiff.mono_right (mem_powerset.1 hu))
+      (disjoint_sdiff.mono_right (mem_powerset.1 hv))).1 (by rwa [union_comm u, union_comm v])]
+
 /-- **A signed sum over the subsets of `insert a s` is a signed sum of differences.** For `a ∉ s`,
 the sets `t ∌ a` and `insert a t` pair up: `∑_{t ⊆ insert a s} (-1)^{|insert a s| - |t|} f t`
 is `∑_{t ⊆ s} (-1)^{|s| - |t|} (f (insert a t) - f t)`.
@@ -259,6 +278,26 @@ theorem prod_powersetCard_prod_sdiff [DecidableEq α] (s : Finset α) (n : ℕ)
   · rw [erase_insert h.2.2]
   · rw [insert_erase h.2]
   · rw [erase_insert h.2.2]
+
+/-- **Double counting over disjoint pairs of subsets**: each `n`-element subset `t` of `s` is
+disjoint from `(#s - n).choose m` of the `m`-element subsets `u` of `s`, so the product over `u` of
+the products over the `n`-element subsets of `s \ u` is
+`(∏ t ∈ s.powersetCard n, f t) ^ (#s - n).choose m`. -/
+@[to_additive /-- **Double counting over disjoint pairs of subsets**: each `n`-element subset `t` of
+`s` is disjoint from `(#s - n).choose m` of the `m`-element subsets `u` of `s`, so the sum over `u`
+of the sums over the `n`-element subsets of `s \ u` is
+`(#s - n).choose m • ∑ t ∈ s.powersetCard n, f t`. -/]
+theorem prod_powersetCard_prod_powersetCard_sdiff [DecidableEq α] (s : Finset α) (m n : ℕ)
+    (f : Finset α → β) :
+    ∏ u ∈ s.powersetCard m, ∏ t ∈ (s \ u).powersetCard n, f t =
+      (∏ t ∈ s.powersetCard n, f t) ^ (#s - n).choose m := by
+  rw [prod_comm' (t' := s.powersetCard n) (s' := fun t ↦ (s \ t).powersetCard m), ← prod_pow]
+  · refine prod_congr rfl fun t ht ↦ ?_
+    obtain ⟨hts, rfl⟩ := mem_powersetCard.1 ht
+    rw [prod_const, card_powersetCard, card_sdiff_of_subset hts]
+  · intro u t
+    simp only [mem_powersetCard, subset_sdiff, disjoint_comm (a := t)]
+    tauto
 
 /-- For `u ⊆ s` and a family commuting pairwise on `s`, the sum of the products over the
 `n`-element subsets of `u` is the corresponding sum for the family extended by zero outside `s`. -/

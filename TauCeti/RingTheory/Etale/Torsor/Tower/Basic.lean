@@ -5,13 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Etale.FiniteEtaleSplit.Colimit
-public import TauCeti.RingTheory.Etale.Torsor.PiTensorProduct
-public import TauCeti.RingTheory.Etale.Torsor.Splitting
-
-import TauCeti.Algebra.Group.Pi.Finset
-import TauCeti.Algebra.Group.Pi.Lemmas
-import TauCeti.RingTheory.Etale.Small
+public import Mathlib.Algebra.Colimit.Ring
+public import TauCeti.RingTheory.Etale.FiniteEtaleSplit.Basic
+public import TauCeti.RingTheory.Etale.Torsor.Basic
 
 /-!
 # Towers of finite étale torsors
@@ -27,20 +23,9 @@ base, which need not cover it. Its colimit is the ring-theoretic analogue of a s
 of a field, but it need not be a field even when `A` is one. The tower is purely algebraic and no
 topology is involved.
 
-Every commutative ring has a finite étale torsor tower
-(`TauCeti.FiniteEtaleTorsorTower.nonempty_tower`). Choose, for each finite étale quotient
-presentation `S = A[X_1, …, X_n] ⧸ I` (`TauCeti.FiniteEtaleSkeleton A`, a small family in which
-isomorphic algebras may repeat), a finite étale torsor `P(S)` under a finite group `G(S)` over
-which `S` becomes totally split (`TauCeti.Algebra.exists_isFiniteEtaleTorsor_isTotallySplit`).
-The levels are indexed by the finite sets `F` of finite étale quotient presentations, ordered by
-inclusion: the level at `F` is `⨂_{S ∈ F} P(S)`, a torsor under `∏_{S ∈ F} G(S)`
-(`TauCeti.Algebra.IsFiniteEtaleTorsor.piTensorProduct`), and the transition maps are the
-inclusions of tensor factors (`PiTensorProduct.finsetInclusion`) and the restrictions of group
-elements (`Finset.restrict₂MonoidHom`). Every finite étale `A`-algebra is of finite type, hence
-isomorphic to one of the finite étale quotient presentations
-(`TauCeti.FiniteEtaleSkeleton.exists_algEquiv`), so it becomes totally split over some level, and
-the colimit has no nonsplit finite étale covers
-(`Ring.DirectLimit.isFiniteEtaleSplit_of_forall_exists_isTotallySplit`).
+Every commutative ring has one, built from finite tensor products of splitting torsors
+(`TauCeti.FiniteEtaleTorsorTower.nonempty_tower`, in
+`TauCeti.RingTheory.Etale.Torsor.Tower.Canonical`).
 
 For `i ≤ j`, the transition map makes `A_j` a finite étale torsor over `A_i` under the kernel of
 `G_j → G_i` (`TauCeti.FiniteEtaleTorsorTower.transition_isFiniteEtaleTorsor`); in particular the
@@ -56,8 +41,6 @@ transition maps are injective and faithfully flat.
 
 ## Main results
 
-* `TauCeti.FiniteEtaleTorsorTower.nonempty_tower`: every commutative ring has a finite étale torsor
-  tower.
 * `TauCeti.FiniteEtaleTorsorTower.transition_isFiniteEtaleTorsor`: for `i ≤ j`, `A_j` is a finite
   étale torsor over `A_i` under the kernel of `G_j → G_i`.
 * `TauCeti.FiniteEtaleTorsorTower.transition_injective`,
@@ -77,8 +60,6 @@ public section
 
 universe u v w₁ w₂
 
-open TensorProduct PiTensorProduct
-
 namespace TauCeti
 
 /-- A *finite étale torsor tower* over a commutative ring `A`: a directed system, indexed by a
@@ -89,8 +70,8 @@ that the colimit `colim_i level i` has no nonsplit finite étale covers.
 
 The groups form an inverse system and the levels a directed system: `π` and `transition` are the
 identity at `i ≤ i` and compatible with composition. The index set, the groups and the levels may
-live in universes independent of that of `A`; `nonempty_tower` constructs a tower with all of them
-in the universe of `A`. -/
+live in universes independent of that of `A`; `FiniteEtaleTorsorTower.nonempty_tower` constructs a
+tower with all of them in the universe of `A`. -/
 structure FiniteEtaleTorsorTower (A : Type u) [CommRing A] where
   /-- The index set. -/
   ι : Type v
@@ -185,6 +166,20 @@ theorem transition_comp_transition (hij : i ≤ j) (hjk : j ≤ k) :
   AlgHom.ext (T.transition_transition hij hjk)
 
 end Functoriality
+
+section Level
+
+variable {A : Type u} [CommRing A] (T : FiniteEtaleTorsorTower A)
+
+/-- The levels of a finite étale torsor tower are finite modules over the base. -/
+instance finite_level (i : T.ι) : Module.Finite A (T.level i) :=
+  Algebra.IsFiniteEtaleTorsor.finite (G := T.G i)
+
+/-- The levels of a finite étale torsor tower are étale over the base. -/
+instance etale_level (i : T.ι) : _root_.Algebra.Etale A (T.level i) :=
+  Algebra.IsFiniteEtaleTorsor.etale (G := T.G i)
+
+end Level
 
 section Colimit
 
@@ -289,127 +284,6 @@ theorem toColim_injective (i : T.ι) : Function.Injective (T.toColim i) := by
     (fun _ _ h ↦ T.transition_injective h) i
 
 end Transition
-
-section OfSplittingFamily
-
-attribute [local instance] piMulSemiringAction
-
-variable {A : Type u} [CommRing A] {τ : Type u} (G : τ → Type u) [∀ t, Group (G t)]
-  (P : τ → Type u) [∀ t, CommRing (P t)] [∀ t, _root_.Algebra A (P t)]
-
-/-- If an `A`-algebra `S` becomes totally split over `P t`, then it becomes totally split over the
-singleton level `⨂_{s ∈ {t}} P s`. -/
-private theorem isTotallySplit_singleton (t : τ) (S : Type u) [CommRing S]
-    [_root_.Algebra A S] (hS : Algebra.IsTotallySplit (P t) (P t ⊗[A] S)) :
-    Algebra.IsTotallySplit (⨂[A] s : ({t} : Finset τ), P s)
-      ((⨂[A] s : ({t} : Finset τ), P s) ⊗[A] S) := by
-  classical
-  let incl := singleAlgHom (R := A) (A := fun s : ({t} : Finset τ) ↦ P s)
-    ⟨t, Finset.mem_singleton_self t⟩
-  let := incl.toAlgebra
-  have : IsScalarTower A (P t) (⨂[A] s : ({t} : Finset τ), P s) := .of_algHom incl
-  exact hS.tensorProduct_of_isScalarTower
-
-open scoped Classical in
-variable (A) [∀ t, Finite (G t)] [∀ t, MulSemiringAction (G t) (P t)]
-  [∀ t, SMulCommClass (G t) A (P t)] [∀ t, Algebra.IsFiniteEtaleTorsor (G t) A (P t)] in
-/-- The finite étale torsor tower of finite tensor products of a family of finite étale torsors
-`P t` over `A` under finite groups `G t`, over which every finite étale `A`-algebra becomes totally
-split. Its levels are indexed by the finite subsets `F` of the index type: the level at `F` is
-`⨂_{t ∈ F} P t`, a torsor under `∏_{t ∈ F} G t`; the transition maps are the inclusions of tensor
-factors and the restrictions of group elements. -/
-private noncomputable def ofSplittingFamily
-    (hsplit : ∀ (S : Type u) [CommRing S] [_root_.Algebra A S] [_root_.Algebra.Etale A S]
-      [Module.Finite A S], ∃ t, Algebra.IsTotallySplit (P t) (P t ⊗[A] S)) :
-    FiniteEtaleTorsorTower.{u, u, u, u} A where
-  ι := Finset τ
-  G F := ∀ t : F, G t
-  π _ _ h := Finset.restrict₂MonoidHom (fun t ↦ G t) h
-  inverseSystem :=
-    { map_self _ g := DFunLike.congr_fun (Finset.restrict₂MonoidHom_refl (fun t ↦ G t)) g
-      map_map _ _ _ h₁ h₂ g :=
-        DFunLike.congr_fun (Finset.restrict₂MonoidHom_comp_restrict₂MonoidHom _ h₁ h₂) g }
-  π_surjective F F' h := by
-    -- Restriction is evaluation at the points of the injective inclusion `F → F'`.
-    rw [Finset.coe_restrict₂MonoidHom]
-    exact MonoidHom.pi_evalMonoidHom_surjective_of_injective
-      (f := fun t : F ↦ (⟨t, h t.property⟩ : F')) fun _ _ hst ↦
-        Subtype.ext (Subtype.mk.inj hst)
-  level F := ⨂[A] t : F, P t
-  transition _ _ h := finsetInclusion A P h
-  transition_smul F F' h g x := by
-    -- Restriction is `g ↦ fun t ↦ g (f t)` for the inclusion `f`, as `fiberwiseMul` expects.
-    rw [Finset.coe_restrict₂MonoidHom, finsetInclusion_def]
-    exact fiberwiseMul_piMulSemiringAction_smul (A := fun t : F' ↦ P t)
-      (fun t : F ↦ (⟨t, h t.property⟩ : F')) g x
-  isFiniteEtaleSplit := by
-    have (F : Finset τ) : _root_.Algebra.Etale A (⨂[A] t : F, P t) :=
-      Algebra.IsFiniteEtaleTorsor.etale (G := ∀ t : F, G t)
-    have (F : Finset τ) : Module.Finite A (⨂[A] t : F, P t) :=
-      Algebra.IsFiniteEtaleTorsor.finite (G := ∀ t : F, G t)
-    refine Ring.DirectLimit.isFiniteEtaleSplit_of_forall_exists_isTotallySplit fun S _ _ _ _ ↦ ?_
-    obtain ⟨t, ht⟩ := hsplit S
-    exact ⟨{t}, isTotallySplit_singleton P t S ht⟩
-
-end OfSplittingFamily
-
-section Existence
-
-variable (A : Type u) [CommRing A]
-
-/-- A finite étale torsor over `A`, with group and algebra in the universe of `A`, over which `S`
-becomes totally split. -/
-private structure SplittingTorsor (S : Type*) [CommRing S] [_root_.Algebra A S] where
-  /-- The group. -/
-  G : Type u
-  /-- The group structure. -/
-  [group : Group G]
-  /-- The group is finite. -/
-  [finite : Finite G]
-  /-- The torsor. -/
-  P : Type u
-  /-- The ring structure of the torsor. -/
-  [commRing : CommRing P]
-  /-- The `A`-algebra structure of the torsor. -/
-  [algebra : _root_.Algebra A P]
-  /-- The action of the group on the torsor. -/
-  [mulSemiringAction : MulSemiringAction G P]
-  /-- The group acts by `A`-algebra automorphisms. -/
-  [smulCommClass : SMulCommClass G A P]
-  /-- `P` is a finite étale `G`-torsor over `A`. -/
-  [isFiniteEtaleTorsor : Algebra.IsFiniteEtaleTorsor G A P]
-  /-- `S` becomes totally split over `P`. -/
-  isTotallySplit : Algebra.IsTotallySplit P (P ⊗[A] S)
-
-attribute [instance] SplittingTorsor.group SplittingTorsor.finite SplittingTorsor.commRing
-  SplittingTorsor.algebra SplittingTorsor.mulSemiringAction SplittingTorsor.smulCommClass
-  SplittingTorsor.isFiniteEtaleTorsor
-
-/-- A chosen splitting torsor of each finite étale quotient presentation. -/
-private noncomputable def splittingTorsor (t : FiniteEtaleSkeleton A) :
-    SplittingTorsor A t.toFGAlgCatSkeleton.eval.obj :=
-  Classical.choice <|
-    have ⟨G, _, _, P, _, _, _, _, _, hP⟩ := Algebra.exists_isFiniteEtaleTorsor_isTotallySplit A
-      t.toFGAlgCatSkeleton.eval.obj
-    ⟨⟨G, P, hP⟩⟩
-
-/-- Every finite étale `A`-algebra becomes totally split over the chosen splitting torsor of one
-of the finite étale quotient presentations. -/
-private theorem exists_isTotallySplit_splittingTorsor (S : Type u) [CommRing S]
-    [_root_.Algebra A S] [_root_.Algebra.Etale A S] [Module.Finite A S] :
-    ∃ t : FiniteEtaleSkeleton A,
-      Algebra.IsTotallySplit (splittingTorsor A t).P ((splittingTorsor A t).P ⊗[A] S) := by
-  obtain ⟨t, ⟨e⟩⟩ := FiniteEtaleSkeleton.exists_algEquiv A S
-  let P := (splittingTorsor A t).P
-  exact ⟨t, (splittingTorsor A t).isTotallySplit.of_algEquiv
-    (Algebra.TensorProduct.congr (AlgEquiv.refl : P ≃ₐ[P] P) e.symm)⟩
-
-/-- **Every commutative ring has a finite étale torsor tower.** -/
-theorem nonempty_tower : Nonempty (FiniteEtaleTorsorTower.{u, u, u, u} A) :=
-  ⟨ofSplittingFamily A (fun t ↦ (splittingTorsor A t).G) (fun t ↦ (splittingTorsor A t).P)
-    (exists_isTotallySplit_splittingTorsor A)⟩
-
-end Existence
 
 end FiniteEtaleTorsorTower
 

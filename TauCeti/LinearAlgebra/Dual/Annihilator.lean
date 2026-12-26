@@ -30,6 +30,9 @@ complementary in the dual
 (`Submodule.isCompl_dualAnnihilator`), as Mathlib's `Subspace.isCompl_dualAnnihilator` says for
 vector spaces.
 
+Over a field, a finite-dimensional subspace of a dual space whose functionals have no common
+zero other than `0` is the whole dual (`Submodule.dualCoannihilator_eq_bot_iff`).
+
 The dual map `f^* : N^* → M^*` of a linear map `f : M → N` exchanges kernel and cokernel up to
 duality. Over any commutative ring, `ker f^*` is the space of functionals vanishing on `range f`,
 which is `(coker f)^*` (`LinearMap.kerDualMapEquiv`). Over a field, `coker f^* = M^* ⧸ range f^*`
@@ -142,6 +145,14 @@ theorem dualAnnihilator_map_dualMap_eq (S : Submodule k W) (f : V →ₗ[k] W) :
     S.dualAnnihilator.map f.dualMap = (S.comap f).dualAnnihilator := by
   rw [← S.range_dualMap_mkQ_eq, ← LinearMap.range_comp, LinearMap.dualMap_comp_dualMap,
     LinearMap.range_dualMap_eq_dualAnnihilator_ker, LinearMap.ker_comp, ker_mkQ]
+
+/-- Over a field, the functionals of a finite-dimensional subspace `Φ` of a dual space have no
+common zero other than `0` exactly when `Φ` is the whole dual. -/
+@[simp]
+theorem dualCoannihilator_eq_bot_iff {Φ : Submodule k (Module.Dual k V)}
+    [FiniteDimensional k Φ] : Φ.dualCoannihilator = ⊥ ↔ Φ = ⊤ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ dualCoannihilator_top⟩
+  rw [← Subspace.dualCoannihilator_dualAnnihilator_eq (W := Φ), h, dualAnnihilator_bot]
 
 end Submodule
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.FiberBundle.Associated.Principal
 public import TauCeti.Topology.FiberBundle.Associated.Pullback
-public import TauCeti.Topology.FiberBundle.Principal.Equiv
+public import TauCeti.Topology.FiberBundle.Principal.Equivariant
 
 /-!
 # Extension of the structure group of a principal bundle
@@ -342,6 +342,19 @@ variable {Q : B → Type*} [TopologicalSpace (TotalSpace H Q)] [∀ b, Topologic
   (hφ : ∀ b (p : P b) (g : G), φ b (op g • p) = op (ρ g) • φ b p)
   (hφc : Continuous fun x : TotalSpace G P ↦ TotalSpace.mk' H x.proj (φ x.proj x.snd))
 
+/-- The comparison `TauCeti.PrincipalBundle.Equiv.ofEquivariant` of `Extend P ρ hρ` and `Q`, which
+both receive `ρ`-equivariant maps from `P`, is the fibrewise equivalence of the universal
+property. -/
+private theorem ofEquivariant_toEquiv :
+    (PrincipalBundle.Equiv.ofEquivariant (fun _ ↦ ρ) (fun _ ↦ inl ρ hρ) φ
+      (fun _ ↦ inl_smul ρ hρ) hφ (continuous_inl P ρ hρ) hφc).toEquiv =
+      equivOfEquivariant ρ hρ φ hφ := by
+  refine funext fun b ↦ _root_.Equiv.ext fun z ↦ ?_
+  obtain ⟨p, h, rfl⟩ := exists_mk z
+  rw [← smul_inl, PrincipalBundle.Equiv.map_smul,
+    PrincipalBundle.Equiv.ofEquivariant_toEquiv_apply_map, equivOfEquivariant_smul,
+    equivOfEquivariant_inl]
+
 /-- **Universal comparison homeomorphism.** If `φ : ∀ b, P b → Q b` is a continuous
 `ρ`-equivariant map into a principal `H`-bundle `Q` and `H` is a topological group, then
 `[p, h] ↦ φ b p • h` is an `H`-equivariant homeomorphism `Extend P ρ hρ ≃ₜ Q` over `B`. -/
@@ -350,24 +363,16 @@ noncomputable def homeomorphOfEquivariant : TotalSpace H (Extend P ρ hρ) ≃�
   invFun q := ⟨q.proj, (equivOfEquivariant ρ hρ φ hφ q.proj).symm q.snd⟩
   left_inv z := by simp
   right_inv q := by simp
+  -- Both directions are those of the comparison of principal bundles receiving `ρ`-equivariant
+  -- maps from `P`.
   continuous_toFun := by
-    rw [(isOpenQuotientMap_totalSpaceMk_mk P ρ hρ).isQuotientMap.continuous_iff]
-    refine (Continuous.totalSpaceMk_smul (G := H) (P := Q)
-      (f := fun x : TotalSpace G P × H ↦ x.1.proj) (p := fun x ↦ φ x.1.proj x.1.snd)
-      (hφc.comp continuous_fst) continuous_snd).congr fun ⟨⟨b, p⟩, h⟩ ↦
-        congrArg (TotalSpace.mk b) (equivOfEquivariant_mk ρ hρ φ hφ p h).symm
+    have h := (PrincipalBundle.Equiv.ofEquivariant (fun _ ↦ ρ) (fun _ ↦ inl ρ hρ) φ
+      (fun _ ↦ inl_smul ρ hρ) hφ (continuous_inl P ρ hρ) hφc).continuous_toFun
+    rwa [ofEquivariant_toEquiv] at h
   continuous_invFun := by
-    have := nonempty_fiber_of_nonempty G P
-    refine continuous_iff_continuousAt.2 fun q₀ ↦ ?_
-    set b₀ := q₀.proj; set eP := trivializationAt G P b₀
-    have hσq : ContinuousAt (fun q : TotalSpace H Q ↦ TotalSpace.mk' G q.proj (eP.symm q.proj 1))
-        q₀ := (eP.continuousAt_totalSpaceMk_symm (mem_baseSet_trivializationAt G P b₀) 1).comp
-      (FiberBundle.continuous_proj H Q).continuousAt
-    refine (hσq.totalSpaceMk_extendMk hρ
-      ((hφc.continuousAt.comp hσq).division (f := TotalSpace.proj) (q := fun q ↦ q.snd)
-        continuousAt_id)).congr_of_eventuallyEq
-      (Eventually.of_forall fun ⟨b, y⟩ ↦
-        congrArg (TotalSpace.mk b) (equivOfEquivariant_symm_apply ρ hρ φ hφ (eP.symm b 1) y))
+    have h := (PrincipalBundle.Equiv.ofEquivariant (fun _ ↦ ρ) (fun _ ↦ inl ρ hρ) φ
+      (fun _ ↦ inl_smul ρ hρ) hφ (continuous_inl P ρ hρ) hφc).continuous_invFun
+    rwa [ofEquivariant_toEquiv] at h
 
 theorem homeomorphOfEquivariant_apply (z : TotalSpace H (Extend P ρ hρ)) :
     homeomorphOfEquivariant ρ hρ φ hφ hφc z =

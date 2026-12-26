@@ -12,7 +12,6 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 import TauCeti.Analysis.SpecialFunctions.Log.Base
 import TauCeti.MeasureTheory.Covering.Vitali
-import TauCeti.Topology.MetricSpace.SeparatedBalls
 
 /-!
 # Doubling measures
@@ -28,7 +27,19 @@ open sets, this is the defining property of a space of homogeneous type.
   ball of positive radius is σ-finite.
 * `TauCeti.IsDoubling.measure_ball_le_mul_div_rpow_logb_mul`: the growth bound
   `μ(B(x, R)) ≤ D (R / r) ^ (log₂ D) μ(B(x, r))` for `0 < r ≤ R`.
+* `TauCeti.IsDoubling.measure_ball_le_sq_mul_div_rpow_logb_mul_of_mem_closedBall`: the growth bound
+  `μ(B(x, R)) ≤ D² (R / r) ^ (log₂ D) μ(B(y, r))` for `0 < r ≤ R` and
+  `dist y x ≤ R`.
+* `TauCeti.IsDoubling.isOpenPosMeasure`: a nonzero doubling measure is positive on nonempty open
+  sets.
+* `TauCeti.IsDoubling.isLocallyFiniteMeasure_of_measure_ball_ne_top`: a doubling measure that is
+  finite on one ball of positive radius is locally finite.
 * `TauCeti.IsDoubling.measure_ball_ne_top`: a locally finite doubling measure is finite on balls.
+* `TauCeti.IsDoubling.encard_le_of_ball_subset_of_subset_ball`: **packing bound**. If `μ` is
+  doubling, locally finite and positive on nonempty open sets, the sets `E i`, `i ∈ S`, are
+  measurable, pairwise disjoint and contained in `ball x A`, and each contains `ball (f i) ρ` for a
+  point `f i` of `closedBall x R`, where `0 < ρ ≤ A + R`, then `S` has at most
+  `D ((A + R) / ρ) ^ (log₂ D)` elements.
 * `TauCeti.IsDoubling.encard_le_of_le_dist_of_subset_closedBall`: **metric doubling**. If open sets
   are measurable and `μ` is doubling, locally finite and positive on nonempty open sets, then points
   of `closedBall x R` at mutual distance at least `r > 0` are at most `D (1 + 4 R / r) ^ (log₂ D)`
@@ -96,6 +107,23 @@ theorem measure_ball_two_pow_mul_le (hD : IsDoubling μ D) (x : X) (r : ℝ) (k 
       _ ≤ D * (D ^ k * μ (ball x r)) := by gcongr
       _ = D ^ (k + 1) * μ (ball x r) := by rw [pow_succ']; ring
 
+/-- A nonzero doubling measure is positive on every nonempty open set. -/
+theorem isOpenPosMeasure (hD : IsDoubling μ D) (hμ : μ ≠ 0) : μ.IsOpenPosMeasure := by
+  refine ⟨fun U hU ⟨x, hx⟩ h0 ↦ hμ (Measure.measure_univ_eq_zero.1 ?_)⟩
+  obtain ⟨ε, hε, hεU⟩ := Metric.isOpen_iff.1 hU x hx
+  refine measure_mono_null (fun y _ ↦ ?_) (measure_iUnion_null fun k : ℕ ↦ nonpos_iff_eq_zero.1 <|
+    (hD.measure_ball_two_pow_mul_le x ε k).trans (by simp [measure_mono_null hεU h0]))
+  obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt (dist y x / ε) one_lt_two
+  exact mem_iUnion.2 ⟨k, (div_lt_iff₀ hε).1 hk⟩
+
+/-- A doubling measure that is finite on one ball of positive radius is locally finite. -/
+theorem isLocallyFiniteMeasure_of_measure_ball_ne_top (hD : IsDoubling μ D) {x : X} {r : ℝ}
+    (hr : 0 < r) (h : μ (ball x r) ≠ ∞) : IsLocallyFiniteMeasure μ := by
+  refine ⟨fun y ↦ ?_⟩
+  obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt (dist y x / r) one_lt_two
+  exact ⟨ball x (2 ^ k * r), isOpen_ball.mem_nhds ((div_lt_iff₀ hr).1 hk),
+    (hD.measure_ball_two_pow_mul_le x r k).trans_lt (ENNReal.mul_lt_top (by simp) h.lt_top)⟩
+
 /-- A doubling measure with constant `D < 1` assigns measure `0` or `∞` to every ball. -/
 theorem measure_ball_eq_zero_or_top_of_lt_one (hD : IsDoubling μ D) (hD1 : D < 1) (x : X)
     (r : ℝ) : μ (ball x r) = 0 ∨ μ (ball x r) = ∞ := by
@@ -145,6 +173,18 @@ theorem measure_ball_le_mul_div_rpow_logb_mul (hD : IsDoubling μ D) (x : X) {r 
   · rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.2 (by positivity)).ne']
     exact le_top
 
+/-- **Growth bound for balls with different centres.** For a doubling measure with constant `D`,
+`0 < r ≤ R` and `dist y x ≤ R`, `μ(B(x, R)) ≤ D² (R / r) ^ (log₂ D) μ(B(y, r))`. -/
+theorem measure_ball_le_sq_mul_div_rpow_logb_mul_of_mem_closedBall (hD : IsDoubling μ D)
+    {x y : X} {r R : ℝ} (hr : 0 < r) (hR : r ≤ R) (hy : y ∈ closedBall x R) :
+    μ (ball x R) ≤ ENNReal.ofReal (D ^ 2 * (R / r) ^ Real.logb 2 D) * μ (ball y r) :=
+  calc μ (ball x R) ≤ μ (ball y (2 * R)) :=
+        measure_mono (ball_subset_ball' (by linarith [mem_closedBall'.1 hy]))
+    _ ≤ D * (ENNReal.ofReal (D * (R / r) ^ Real.logb 2 D) * μ (ball y r)) :=
+        (hD y R).trans (by gcongr; exact hD.measure_ball_le_mul_div_rpow_logb_mul y hr hR)
+    _ = ENNReal.ofReal (D ^ 2 * (R / r) ^ Real.logb 2 D) * μ (ball y r) := by
+        simp only [sq, mul_assoc, ENNReal.ofReal_mul D.coe_nonneg, ENNReal.ofReal_coe_nnreal]
+
 /-- A locally finite doubling measure is finite on every ball. -/
 theorem measure_ball_ne_top [IsLocallyFiniteMeasure μ] (hD : IsDoubling μ D) (x : X) (r : ℝ) :
     μ (ball x r) ≠ ∞ := by
@@ -155,6 +195,39 @@ theorem measure_ball_ne_top [IsLocallyFiniteMeasure μ] (hD : IsDoubling μ D) (
   refine ne_top_of_le_ne_top ?_ ((measure_mono (ball_subset_ball hr)).trans
     (hD.measure_ball_two_pow_mul_le x ε k))
   exact ENNReal.mul_ne_top (by simp) (measure_mono hεs |>.trans_lt hμs).ne
+
+/-- **Packing bound.** Let `μ` be a locally finite measure that is positive on nonempty open sets
+and doubling with constant `D`. If the sets `E i`, `i ∈ S`, are measurable, pairwise disjoint and
+contained in `ball x A`, and each contains `ball (f i) ρ` for a point `f i` of `closedBall x R`,
+where `0 < ρ ≤ A + R`, then `S` has at most `D ((A + R) / ρ) ^ (log₂ D)` elements. -/
+theorem encard_le_of_ball_subset_of_subset_ball [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
+    (hD : IsDoubling μ D) {I : Type*} {f : I → X} {E : I → Set X} {S : Set I} {x : X} {ρ A R : ℝ}
+    (hρ : 0 < ρ) (hρA : ρ ≤ A + R) (hdisj : S.PairwiseDisjoint E)
+    (hmeas : ∀ i ∈ S, MeasurableSet (E i)) (hsub : ∀ i ∈ S, ball (f i) ρ ⊆ E i)
+    (hA : ∀ i ∈ S, E i ⊆ ball x A) (hball : ∀ i ∈ S, f i ∈ closedBall x R) :
+    S.encard ≤ ENNReal.ofReal (D * ((A + R) / ρ) ^ Real.logb 2 D) := by
+  rcases S.eq_empty_or_nonempty with rfl | ⟨i₀, hi₀⟩
+  · simp
+  have hA0 : 0 < A := pos_of_mem_ball (hA i₀ hi₀ (hsub i₀ hi₀ (mem_ball_self hρ)))
+  set C := ENNReal.ofReal (D * ((A + R) / ρ) ^ Real.logb 2 D)
+  -- By the growth bound at `f i`, each `E i` has at least the measure of `B(x, A)` over `C`.
+  have hle (i : S) : μ (ball x A) ≤ C * μ (E i) :=
+    calc μ (ball x A) ≤ μ (ball (f i) (A + R)) := measure_mono (ball_subset_ball'
+          (by linarith [mem_closedBall'.1 (hball i i.property)]))
+      _ ≤ C * μ (ball (f i) ρ) := hD.measure_ball_le_mul_div_rpow_logb_mul (f i) hρ hρA
+      _ ≤ C * μ (E i) := by gcongr; exact hsub i i.property
+  have key : S.encard * μ (ball x A) ≤ C * μ (ball x A) :=
+    calc S.encard * μ (ball x A) = ∑' _ : S, μ (ball x A) := by
+          rw [ENNReal.tsum_const, ENat.card_coe_set_eq]
+      _ ≤ ∑' i : S, C * μ (E i) := tsum_le_tsum hle
+      _ = C * ∑' i : S, μ (E i) := ENNReal.tsum_mul_left
+      _ ≤ C * μ (ball x A) := by
+          gcongr
+          exact (tsum_meas_le_meas_iUnion_of_disjoint μ (fun i : S ↦ hmeas i i.property)
+            fun i j hij ↦ hdisj i.property j.property (Subtype.coe_injective.ne hij)).trans
+            (measure_mono (iUnion_subset fun i ↦ hA i i.property))
+  exact (ENNReal.mul_le_mul_iff_left (measure_ball_pos μ x hA0).ne'
+    (hD.measure_ball_ne_top x _)).1 key
 
 /-- **Metric doubling.** Let `μ` be a locally finite measure that is positive on nonempty open sets
 and doubling with constant `D`, on a space whose open sets are measurable. If the points `f i`,
@@ -168,31 +241,13 @@ theorem encard_le_of_le_dist_of_subset_closedBall [OpensMeasurableSpace X]
   rcases S.eq_empty_or_nonempty with rfl | ⟨i₀, hi₀⟩
   · simp
   have hR := nonneg_of_mem_closedBall (hball i₀ hi₀)
-  set C := ENNReal.ofReal (D * (1 + 4 * R / r) ^ Real.logb 2 D)
   -- The balls `B(f i, r / 2)` are disjoint and lie in `B(x, R + r / 2)`.
-  have hdisj := pairwise_disjoint_ball_of_two_mul_le_dist (θ := fun i : S ↦ f i) (s := r / 2)
-    fun i j hij ↦ (mul_div_cancel₀ r two_ne_zero).trans_le (hf.subtype _ _ hij)
-  have hsub : ⋃ i : S, ball (f i) (r / 2) ⊆ ball x (R + r / 2) := iUnion_subset fun i ↦
-    ball_subset_ball' (by linarith [mem_closedBall.1 (hball i i.property)])
-  -- By the growth bound at `f i`, each has at least the measure of `B(x, R + r / 2)` over `C`.
-  have hratio : (2 * R + r / 2) / (r / 2) = 1 + 4 * R / r := by field_simp; ring
-  have hle (i : S) : μ (ball x (R + r / 2)) ≤ C * μ (ball (f i) (r / 2)) := by
-    have h := hD.measure_ball_le_mul_div_rpow_logb_mul (f i) (half_pos hr)
-      (by linarith : r / 2 ≤ 2 * R + r / 2)
-    rw [hratio] at h
-    exact (measure_mono (ball_subset_ball'
-      (by linarith [mem_closedBall'.1 (hball i i.property)]))).trans h
-  have key : S.encard * μ (ball x (R + r / 2)) ≤ C * μ (ball x (R + r / 2)) :=
-    calc S.encard * μ (ball x (R + r / 2)) = ∑' _ : S, μ (ball x (R + r / 2)) := by
-          rw [ENNReal.tsum_const, ENat.card_coe_set_eq]
-      _ ≤ ∑' i : S, C * μ (ball (f i) (r / 2)) := tsum_le_tsum hle
-      _ = C * ∑' i : S, μ (ball (f i) (r / 2)) := ENNReal.tsum_mul_left
-      _ ≤ C * μ (ball x (R + r / 2)) := by
-          gcongr
-          exact (tsum_meas_le_meas_iUnion_of_disjoint μ (fun _ ↦ measurableSet_ball) hdisj).trans
-            (measure_mono hsub)
-  exact (ENNReal.mul_le_mul_iff_left (measure_ball_pos μ x (by positivity)).ne'
-    (hD.measure_ball_ne_top x _)).1 key
+  have h := hD.encard_le_of_ball_subset_of_subset_ball (E := fun i ↦ ball (f i) (r / 2))
+    (A := R + r / 2) (half_pos hr) (by linarith)
+    (fun i hi j hj hij ↦ ball_disjoint_ball ((add_halves r).trans_le (hf hi hj hij)))
+    (fun _ _ ↦ measurableSet_ball) (fun _ _ ↦ Subset.rfl)
+    (fun i hi ↦ ball_subset_ball' (by linarith [mem_closedBall.1 (hball i hi)])) hball
+  rwa [show (R + r / 2 + R) / (r / 2) = 1 + 4 * R / r by field_simp; ring] at h
 
 /-- Let `μ` be a locally finite measure that is positive on nonempty open sets and doubling, on a
 space whose open sets are measurable. If the points `f i`, `i ∈ S`, lie in `closedBall x R` and are

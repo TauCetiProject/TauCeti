@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.FormalScheme.Morphism
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Quotient
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
 # Schemes over a formal spectrum
@@ -35,6 +36,8 @@ thickening does not depend on the thickening.
 
 * `TauCeti.FormalScheme.toSpec_injective`: a morphism from a scheme to `Spf A` is determined by
   its underlying morphism of schemes.
+* `TauCeti.FormalScheme.mem_range_toSpec_iff`: the morphisms `W ⟶ Spec A` underlying a morphism to
+  `Spf A` are those with image in `V(I)`, for an ideal of definition `I`.
 * `TauCeti.FormalScheme.exists_ofScheme_map_comp_specQuotientι_eq_iff`: a morphism `f` from a
   scheme to `Spf A` factors through `Spec (A ⧸ J)` iff `J` maps to zero in the global functions.
 * `TauCeti.FormalScheme.continuousOnAffines_ofScheme_iff`: on a quasi-compact scheme, a ring map
@@ -121,6 +124,36 @@ theorem toSpec_injective : Function.Injective (toSpec (W := W) (A := A)) := fun 
   have h' := ΓSpecIso_inv_toSpec_appTop f₁
   rw [h, ΓSpecIso_inv_toSpec_appTop] at h'
   exact sectionsHom_injective (congrArg CommRingCat.Hom.hom h').symm
+
+/-- A morphism of schemes `f : W ⟶ Spec A` underlies a morphism `W ⟶ Spf A` exactly when its image
+lies in the zero locus of an ideal of definition `I` of `A`. -/
+theorem mem_range_toSpec_iff (hI : IsAdic I) {f : W ⟶ Spec (.of A)} :
+    f ∈ Set.range (toSpec (W := W) (A := A)) ↔ Set.range f ⊆ PrimeSpectrum.zeroLocus I := by
+  let φ : A →+* (ofScheme.obj W).presheaf.obj (op ⊤) :=
+    ((Scheme.ΓSpecIso (.of A)).inv ≫ f.appTop).hom
+  -- `φ a` vanishes at `x` exactly when `a` lies in the prime `f x`.
+  have hφ (a : A) (x : W) :
+      a ∈ (f x).asIdeal ↔ W.toLocallyRingedSpace.Γevaluation x (φ a) = 0 := by
+    rw [← f.ker_Γevaluation_residueFieldMap x, Scheme.Γevaluation_naturality, RingHom.mem_ker,
+      ← Category.assoc, CommRingCat.hom_comp, RingHom.comp_apply]
+    -- `φ` is by definition the ring map of `(Scheme.ΓSpecIso _).inv ≫ f.appTop`; the sides differ
+    -- only in writing `Γ(W, ⊤)` for the global functions of `ofScheme.obj W`.
+    rfl
+  have hcont : ContinuousOnAffines (ofScheme.obj W) A φ ↔
+      Set.range f ⊆ PrimeSpectrum.zeroLocus I :=
+    (continuousOnAffines_iff_residue hI φ).trans
+      ⟨fun h _ ⟨x, hx⟩ a ha ↦ hx ▸ (hφ a x).2 (h a ha x),
+        fun h a ha x ↦ (hφ a x).1 (h ⟨x, rfl⟩ ha)⟩
+  refine ⟨?_, fun h ↦ ⟨homOfContinuousOnAffines φ (hcont.2 h), ?_⟩⟩
+  · rintro ⟨g, rfl⟩
+    refine hcont.1 ?_
+    have : φ = sectionsHom g := congrArg CommRingCat.Hom.hom (ΓSpecIso_inv_toSpec_appTop g)
+    exact this ▸ continuousOnAffines_sectionsHom g
+  · refine ext_of_isAffine ((cancel_epi (Scheme.ΓSpecIso (.of A)).inv).1 ?_)
+    rw [ΓSpecIso_inv_toSpec_appTop, sectionsHom_homOfContinuousOnAffines]
+    -- Again `φ` is by definition the ring map of the right side, and the sides differ only in
+    -- writing `Γ(W, ⊤)` for the global functions of `ofScheme.obj W`.
+    exact CommRingCat.ofHom_hom ((Scheme.ΓSpecIso (.of A)).inv ≫ f.appTop)
 
 /-- Precomposing a morphism `f : W' ⟶ Spf A` with a morphism of schemes `g : W ⟶ W'` precomposes
 the underlying morphism to `Spec A` with `g`. -/

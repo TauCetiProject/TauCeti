@@ -8,6 +8,10 @@ module
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Even
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Dimension
+public import Mathlib.Algebra.Module.Projective
+-- Private: `QuadraticMap.exists_isometry_comp_eq_id_of_projective` proves
+-- `CliffordAlgebra.instProjective`.
+import TauCeti.LinearAlgebra.QuadraticForm.Projective
 -- Private: `CliffordAlgebra.nonempty_evenOddEquivAddOne` is used only inside the proof that the
 -- two halves of the `ℤ/2`-grading are equidimensional, and
 -- `CliffordAlgebra.even_eq_top_of_subsingleton` handles the zero-dimensional case of
@@ -37,7 +41,8 @@ quadratic form. Deforming the form therefore deforms the multiplication and noth
 underlying module of `CliffordAlgebra Q` is as free, and as large, as the exterior algebra of `M`.
 
 This file records that. Over every commutative ring, `CliffordAlgebra Q` is a free `R`-module
-whenever `M` is free and a finite `R`-module whenever `M` is finite (`CliffordAlgebra.instFree`,
+whenever `M` is free, a projective `R`-module whenever `M` is projective, and a finite `R`-module
+whenever `M` is finite (`CliffordAlgebra.instFree`, `CliffordAlgebra.instProjective`,
 `CliffordAlgebra.instFinite`), and it has rank `2 ^ finrank R M` whenever `R` is nontrivial and `M`
 is finite free: for free `M` the quadratic form `-Q` is that of a bilinear form, so
 `CliffordAlgebra.changeFormEquiv` identifies `CliffordAlgebra Q` linearly with the exterior algebra
@@ -87,8 +92,9 @@ isomorphism `gr (CliffordAlgebra Q) ≅ ExteriorAlgebra R M` for the degree filt
   `CliffordAlgebra.finrank_eq_finrank_exteriorAlgebra`: the rank of `CliffordAlgebra Q`
   is the rank of `ExteriorAlgebra R M`. The right-hand sides do not mention `Q`, so this is the
   statement that the size of a Clifford algebra does not depend on the quadratic form.
-* `CliffordAlgebra.instFree` and `CliffordAlgebra.instFinite`: the Clifford algebra
-  of a free module is free, and of a finite module is finite.
+* `CliffordAlgebra.instFree`, `CliffordAlgebra.instProjective` and `CliffordAlgebra.instFinite`:
+  the Clifford algebra of a free module is free, of a projective module is projective, and of a
+  finite module is finite.
 * `CliffordAlgebra.finrank_eq_two_pow`: `finrank R (CliffordAlgebra Q) = 2 ^ finrank R M` over
   every commutative ring, with `CliffordAlgebra.finrank_eq_sum_choose` the same count as a sum of
   binomial coefficients.
@@ -132,6 +138,14 @@ instance instFree [Module.Free R M] : Module.Free R (CliffordAlgebra Q) := by
   -- identifies the algebra linearly with the exterior algebra, with no division by `2`.
   obtain ⟨B, hB⟩ := LinearMap.BilinMap.toQuadraticMap_surjective (-Q)
   exact Module.Free.of_equiv (changeFormEquiv (hB.trans (zero_sub Q).symm)).symm
+
+/-- The Clifford algebra of a projective module is a projective module, over every commutative
+ring. -/
+instance instProjective [Module.Projective R M] : Module.Projective R (CliffordAlgebra Q) := by
+  -- It is a retract of the Clifford algebra of a form on a free module.
+  obtain ⟨Q', i, s, h⟩ := Q.exists_isometry_comp_eq_id_of_projective
+  exact .of_split (map i).toLinearMap (map s).toLinearMap
+    (by rw [← AlgHom.comp_toLinearMap, map_comp_map, h, map_id, AlgHom.toLinearMap_id])
 
 /-- The Clifford algebra of a finite module is a finite module, over every commutative ring. -/
 instance instFinite [Module.Finite R M] : Module.Finite R (CliffordAlgebra Q) := by

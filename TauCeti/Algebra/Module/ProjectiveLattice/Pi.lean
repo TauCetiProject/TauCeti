@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.ProjectiveLattice.AwayNatCast
+public import TauCeti.Algebra.Module.ProjectiveLattice.Determinant
 import TauCeti.Algebra.Module.Projective.Pi
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # Lattices over a finite product of rings
@@ -22,6 +23,8 @@ finite projective `B k`-lattices in the `(B k)[1/n]^ι`, by base change along th
   lattice exactly when all its components lie in the base changes.
 * `TauCeti.ProjectiveLattice.existsUnique_forall_awayNatCastBaseChange_eq`: every family of lattices
   over the factors comes from a unique lattice over `A`.
+* `TauCeti.ProjectiveLattice.hasDeterminant_iff_forall_awayNatCastBaseChange`: a lattice has
+  determinant `d` exactly when its base changes have determinant the components of `d`.
 -/
 
 public section
@@ -141,5 +144,28 @@ theorem existsUnique_forall_awayNatCastBaseChange_eq (hf : Function.Bijective (R
     rwa [hv', Pi.single_eq_same] at hvk
   · rw [mem_iff_forall_compLeft_mem_awayNatCastBaseChange hf, h₀]
     simp only [h]
+
+/-- If `f k : A →+* B k` identify `A` with a finite product and `n` is a nonzerodivisor on each
+`B k`, a lattice over `A` has determinant `d` exactly when its base change to each `B k` has
+determinant `f k d`. -/
+theorem hasDeterminant_iff_forall_awayNatCastBaseChange {ι : Type*} [Fintype ι]
+    [FaithfulSMul A (Localization.Away (n : A))] (hf : Function.Bijective (RingHom.pi f)) {d : A}
+    {Λ : ProjectiveLattice A (Localization.Away (n : A)) (ι → Localization.Away (n : A))} :
+    Λ.HasDeterminant d ↔ ∀ k, (Λ.awayNatCastBaseChange (f k)).HasDeterminant (f k d) := by
+  refine ⟨fun h k ↦ h.awayNatCastBaseChange (f k), fun h ↦ ?_⟩
+  have hle : Λ ≤ standard _ _ ι := fun v hv ↦
+    (mem_iff_forall_compLeft_mem_awayNatCastBaseChange hf).mpr fun k ↦ by
+      rw [awayNatCastBaseChange_standard]
+      exact (h k).le_standard (compLeft_mem_awayNatCastBaseChange (f k) hv)
+  refine hasDeterminant_iff.mpr ⟨hle, ?_⟩
+  -- An ideal of a finite product is determined by its extensions to the factors.
+  let e := RingEquiv.ofBijective _ hf
+  have hinj : Function.Injective (Ideal.map (e : A →+* ∀ k, B k)) :=
+    e.idealComapOrderIso.symm.injective
+  have he (k : κ) : (Pi.evalRingHom B k).comp (e : A →+* ∀ k, B k) = f k := RingHom.ext fun _ ↦ rfl
+  refine hinj <| (Ideal.map_eq_pi_of_map_evalRingHom _ _ (fun k ↦ Ideal.span {f k d})
+    fun k ↦ ?_).trans (Ideal.map_eq_pi_of_map_evalRingHom _ _ _ fun k ↦ ?_).symm
+  · rw [he, ← minorsIdeal_integral_awayNatCastBaseChange (f k) hle, (hasDeterminant_iff.mp (h k)).2]
+  · rw [he, Ideal.map_span, Set.image_singleton]
 
 end TauCeti.ProjectiveLattice
