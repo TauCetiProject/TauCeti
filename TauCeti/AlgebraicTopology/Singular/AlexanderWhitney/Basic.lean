@@ -241,6 +241,7 @@ variable {R' S' T' : C}
 
 /-- If `c ≫ u = u' ≫ (a ⊗ b)`, the singular Alexander–Whitney diagonals commute with
 the chain maps induced by `a`, `b` and `c`. -/
+@[reassoc]
 theorem alexanderWhitneyDiagonal_coefficient_naturality (X : TopCat.{w})
     (u : T ⟶ R ⊗ S) (u' : T' ⟶ R' ⊗ S')
     (a : R' ⟶ R) (b : S' ⟶ S) (c : T' ⟶ T)

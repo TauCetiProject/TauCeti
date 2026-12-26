@@ -151,6 +151,7 @@ lemma alexanderWhitneyDiagonal_comp_tensorHom (K : SSet.{w}) (u : T ⟶ R ⊗ S)
 
 /-- If `c ≫ u = u' ≫ (a ⊗ b)`, the Alexander–Whitney diagonals along `u` and `u'` commute with the
 chain maps induced by `a`, `b` and `c`. -/
+@[reassoc]
 theorem alexanderWhitneyDiagonal_coefficient_naturality (K : SSet.{w}) {R' S' T' : C}
     (u : T ⟶ R ⊗ S) (u' : T' ⟶ R' ⊗ S') (a : R' ⟶ R) (b : S' ⟶ S) (c : T' ⟶ T)
     (hu : c ≫ u = u' ≫ (a ⊗ₘ b)) :
