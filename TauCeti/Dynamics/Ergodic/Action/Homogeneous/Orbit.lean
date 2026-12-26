@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.Action.Homogeneous.Measure
+public import TauCeti.Dynamics.Ergodic.Action.Homogeneous.FiniteVolume
 public import Mathlib.MeasureTheory.Integral.IntervalAverage
 
 /-!
@@ -36,17 +37,19 @@ variable {G X : Type*} [Group G] [TopologicalSpace G] [TopologicalSpace X]
 the acting subgroup. This orbit carries an invariant probability. -/
 def HasHomogeneousOrbitClosure (U : Subgroup G) (x : X) : Prop :=
   ∃ L : Subgroup G, U ≤ L ∧ IsClosed (L : Set G) ∧ ConnectedSpace L ∧
-    closure (orbit U x) = orbit L x ∧
-    ∃ ν : Measure X, IsProbabilityMeasure ν ∧ ν (orbit L x)ᶜ = 0 ∧
-      ∀ l : L, MeasurePreserving (fun y : X ↦ l • y) ν ν
+    closure (orbit U x) = orbit L x ∧ L.HasClosedFiniteVolumeOrbit x
 
 theorem hasHomogeneousOrbitClosure_iff {U : Subgroup G} {x : X} :
     HasHomogeneousOrbitClosure U x ↔
       ∃ L : Subgroup G, U ≤ L ∧ IsClosed (L : Set G) ∧ ConnectedSpace L ∧
         closure (orbit U x) = orbit L x ∧
         ∃ ν : Measure X, IsProbabilityMeasure ν ∧ ν (orbit L x)ᶜ = 0 ∧
-          ∀ l : L, MeasurePreserving (fun y : X ↦ l • y) ν ν :=
-  Iff.rfl
+          ∀ l : L, MeasurePreserving (fun y : X ↦ l • y) ν ν := by
+  constructor
+  · rintro ⟨L, hu, hc, hl, he, hv⟩
+    exact ⟨L, hu, hc, hl, he, hv.exists_isProbabilityMeasure⟩
+  · rintro ⟨L, hu, hc, hl, he, hv⟩
+    exact ⟨L, hu, hc, hl, he, he ▸ isClosed_closure, hv⟩
 
 /-- The trajectory is dense in a closed homogeneous orbit, and its time averages
 converge to the integrals for an invariant probability on this orbit. -/
