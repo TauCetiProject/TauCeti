@@ -50,8 +50,9 @@ readings above, and the ones in the docstrings below, are only the intended inte
 identifying these complexes with the homology of the pairs needs, besides regularity of the levels,
 twisting and continuation chain systems representing the trajectory and continuation spaces with
 orientations compatible with the dualities (automatic in characteristic two), and in general the
-dualities are twisted by the orientation local systems. That comparison, and the twisted versions,
-are not treated here.
+dualities are twisted by the orientation local systems. That comparison is not treated here; the
+twisted versions of the two maps are constructed in
+`TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Relative.Twisted`.
 
 **The pair sequences.** The Umkehr map of the superlevels, the Umkehr map and the relative Umkehr
 map of the sublevels form a morphism from the short exact sequence
