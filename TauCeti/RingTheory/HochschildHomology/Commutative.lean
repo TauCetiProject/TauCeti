@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.RingTheory.HochschildHomology.Basic
 public import TauCeti.RingTheory.HochschildHomology.Functoriality
+import TauCeti.Algebra.Homology.HomologicalComplex.MapHomologyFunctorIso
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 
 /-!
@@ -42,6 +43,8 @@ theorem identifies `HHₙ(R, R)` with the module of differential `n`-forms for s
 * `TauCeti.hochschildCommHomologyRestrictScalarsIso`: restricting scalars along `k → R` recovers
   Hochschild homology over `k`.
 * `TauCeti.hochschildCommTmulCycle`: the Hochschild `1`-cycle `r₀ ⊗ r` of a commutative algebra.
+* `LinearMap.hochschildCommChainComplexMap`: the `R`-linear chain map induced by a bimodule
+  homomorphism.
 
 ## Main results
 
@@ -310,5 +313,112 @@ theorem iCycles_hochschildCommTmulCycle (r₀ r : R) :
     (hochschildCommChainComplex k R R).iCycles 1 (hochschildCommTmulCycle k r₀ r) =
       r₀ ⊗ₜ tprod k ![r] :=
   HomologicalComplex.iCycles_moduleCatCyclesMk _ _ _ _ _ _
+
+section Coefficients
+
+variable {k R M} {N : Type u} [AddCommGroup N] [Module k N] [Module R N] [Module Rᵐᵒᵖ N]
+  [IsScalarTower k R N] [IsScalarTower k Rᵐᵒᵖ N] [SMulCommClass R Rᵐᵒᵖ N]
+
+/-- A bimodule homomorphism induces an `R`-linear map of Hochschild chain complexes. -/
+noncomputable def _root_.LinearMap.hochschildCommChainComplexMap (f : M →ₗ[R] N)
+    (hr : ∀ (a : R) (m : M), f (op a • m) = op a • f m) :
+    hochschildCommChainComplex k R M ⟶ hochschildCommChainComplex k R N :=
+  ChainComplex.ofHom (fun n ↦ ModuleCat.ofHom
+    (TensorProduct.AlgebraTensorModule.rTensor k (⨂[k]^n R) f)) fun n ↦ by
+    rw [hochschildCommChainComplex_d, hochschildCommChainComplex_d]
+    apply ModuleCat.hom_ext
+    have h := hochschildBoundary_comp_hochschildChainsMap (AlgHom.id k R)
+      (f.restrictScalars k) (fun a m ↦ f.map_smul a m) hr n
+    rw [hochschildChainsMap_id_eq_rTensor, hochschildChainsMap_id_eq_rTensor] at h
+    refine LinearMap.ext fun x ↦ ?_
+    -- The component types of the complex only unfold at semireducible transparency, so
+    -- the bundled-morphism evaluation lemmas cannot rewrite the original goal.
+    change hochschildCommBoundary k R N n
+        (TensorProduct.AlgebraTensorModule.rTensor k (⨂[k]^(n + 1) R) f x) =
+      TensorProduct.AlgebraTensorModule.rTensor k (⨂[k]^n R) f
+        (hochschildCommBoundary k R M n x)
+    simp only [hochschildCommBoundary_apply, TensorProduct.AlgebraTensorModule.coe_rTensor]
+    exact LinearMap.congr_fun h x
+
+/-- The coefficient map induces its tensor product with the identity in each degree. -/
+@[simp]
+theorem _root_.LinearMap.hochschildCommChainComplexMap_f (f : M →ₗ[R] N)
+    (hr : ∀ (a : R) (m : M), f (op a • m) = op a • f m) (n : ℕ) :
+    (f.hochschildCommChainComplexMap hr).f n = ModuleCat.ofHom
+      (TensorProduct.AlgebraTensorModule.rTensor k (⨂[k]^n R) f) :=
+  (rfl)
+
+/-- The identity on coefficients induces the identity on the `R`-linear Hochschild complex. -/
+@[simp]
+theorem _root_.LinearMap.hochschildCommChainComplexMap_id :
+    (LinearMap.id : M →ₗ[R] M).hochschildCommChainComplexMap (k := k) (fun _ _ ↦ rfl) =
+      𝟙 (hochschildCommChainComplex k R M) := by
+  apply HomologicalComplex.hom_ext
+  intro n
+  simp only [LinearMap.hochschildCommChainComplexMap_f,
+    TensorProduct.AlgebraTensorModule.rTensor_id, HomologicalComplex.id_f]
+  exact ModuleCat.ofHom_id
+
+variable {P : Type u} [AddCommGroup P] [Module k P] [Module R P] [Module Rᵐᵒᵖ P]
+  [IsScalarTower k R P] [IsScalarTower k Rᵐᵒᵖ P] [SMulCommClass R Rᵐᵒᵖ P]
+
+/-- The `R`-linear maps of Hochschild chain complexes compose. -/
+theorem _root_.LinearMap.hochschildCommChainComplexMap_comp (f : M →ₗ[R] N) (g : N →ₗ[R] P)
+    (hf : ∀ (a : R) (m : M), f (op a • m) = op a • f m)
+    (hg : ∀ (a : R) (m : N), g (op a • m) = op a • g m) :
+    (g ∘ₗ f).hochschildCommChainComplexMap (k := k) (fun a m ↦ by simp [hf, hg]) =
+      f.hochschildCommChainComplexMap hf ≫ g.hochschildCommChainComplexMap hg := by
+  apply HomologicalComplex.hom_ext
+  intro n
+  simp only [LinearMap.hochschildCommChainComplexMap_f,
+    TensorProduct.AlgebraTensorModule.rTensor_comp, HomologicalComplex.comp_f]
+  exact ModuleCat.ofHom_comp _ _
+
+/-- Restricting scalars of the coefficient chain map recovers the classical coefficient map. -/
+@[reassoc]
+theorem _root_.LinearMap.hochschildCommChainComplexRestrictScalarsIso_hom_naturality
+    (f : M →ₗ[R] N) (hr : ∀ (a : R) (m : M), f (op a • m) = op a • f m) :
+    ((ModuleCat.restrictScalars (algebraMap k R)).mapHomologicalComplex _).map
+        (f.hochschildCommChainComplexMap hr) ≫
+        (hochschildCommChainComplexRestrictScalarsIso k R N).hom =
+      (hochschildCommChainComplexRestrictScalarsIso k R M).hom ≫
+        hochschildChainComplexMap (AlgHom.id k R) (f.restrictScalars k)
+          (fun a m ↦ f.map_smul a m) hr := by
+  apply HomologicalComplex.hom_ext
+  intro n
+  apply ConcreteCategory.hom_ext
+  intro x
+  simp only [HomologicalComplex.comp_f, ModuleCat.comp_apply, Functor.mapHomologicalComplex_map_f,
+    LinearMap.hochschildCommChainComplexMap_f]
+  -- The comparison acts as the identity on the underlying tensors. Apply this fact directly
+  -- since the carrier of a restriction of scalars does not simplify to the unrestricted carrier.
+  refine (hochschildCommChainComplexRestrictScalarsIso_hom_f_apply n _).trans ?_
+  refine (ModuleCat.restrictScalars.map_apply _ _ x).trans ?_
+  -- The component types of the complex only unfold at semireducible transparency.
+  erw [ModuleCat.ofHom_apply]
+  rw [TensorProduct.AlgebraTensorModule.coe_rTensor]
+  have h := hochschildChainComplexMap_id_f_hom
+    (f.restrictScalars k) (fun a m ↦ f.map_smul a m) hr n
+  exact (LinearMap.congr_fun h x).symm.trans
+    (congrArg _ (hochschildCommChainComplexRestrictScalarsIso_hom_f_apply n x).symm)
+
+/-- The restriction-of-scalars comparison on Hochschild homology is natural in the coefficients. -/
+@[reassoc]
+theorem _root_.LinearMap.hochschildCommHomologyRestrictScalarsIso_hom_naturality
+    (f : M →ₗ[R] N) (hr : ∀ (a : R) (m : M), f (op a • m) = op a • f m) (n : ℕ) :
+    (ModuleCat.restrictScalars (algebraMap k R)).map
+        (HomologicalComplex.homologyMap (f.hochschildCommChainComplexMap hr) n) ≫
+        (hochschildCommHomologyRestrictScalarsIso k R N n).hom =
+      (hochschildCommHomologyRestrictScalarsIso k R M n).hom ≫ ModuleCat.ofHom
+        (hochschildHomologyMap (AlgHom.id k R) (f.restrictScalars k)
+          (fun a m ↦ f.map_smul a m) hr n) := by
+  -- Use semireducible transparency for the intertwining hypotheses of the classical map.
+  erw [hochschildHomologyMap_def, ModuleCat.ofHom_hom]
+  exact (Functor.map_homologyMap_comp_mapHomologicalComplexCompHomologyFunctorIso_inv
+    (ModuleCat.restrictScalars (algebraMap k R)) _ _ _ _
+      (f.hochschildCommChainComplexRestrictScalarsIso_hom_naturality hr) n).trans
+    (Category.assoc _ _ _).symm
+
+end Coefficients
 
 end TauCeti

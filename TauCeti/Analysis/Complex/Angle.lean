@@ -22,6 +22,8 @@ height of a horizontal step (`Complex.im_exp_neg_mul_mul_sub`).
 * `Complex.angle_self_mul_right`: `angle a (a * w) = arccos (w.re / ‖w‖)` for `a ≠ 0`.
 * `Complex.angle_ofReal_of_im_pos`: the angle from an upper-half-plane point to a positive real
   number equals the argument of the point.
+* `Complex.exists_arg_sub_arg_neg_eq`: for `u, w ≠ 0`, `arg u - arg (-w)` is `±angle u w` up to an
+  odd multiple of `π`.
 * `Complex.im_exp_neg_mul_mul_ofReal_mul_exp`: `(exp (-θ I) * (r * exp (θ I))).im = 0`.
 * `Complex.im_exp_neg_mul_mul_sub`: the height of a horizontal step `y - x` (`x.im = y.im`) rotated
   by `exp (-θ * I)` is its signed length `(y - x).re` times `sin (-θ)`.
@@ -54,6 +56,23 @@ theorem angle_ofReal_of_im_pos {z : ℂ} {r : ℝ} (hz : 0 < z.im) (hr : 0 < r) 
   have hz₀ : z ≠ 0 := fun h ↦ hz.ne' ((congrArg Complex.im h).trans zero_im)
   rw [angle_eq_abs_arg hz₀ (ofReal_ne_zero.mpr hr.ne'), arg_div_ofReal _ hr,
     abs_of_nonneg (arg_nonneg_iff.mpr hz.le)]
+
+open scoped Real in
+/-- The difference of the arguments of `u` and `-w` is the angle between `u` and `w`, up to sign and
+up to an odd multiple of `π`. -/
+theorem exists_arg_sub_arg_neg_eq {u w : ℂ} (hu : u ≠ 0) (hw : w ≠ 0) :
+    ∃ k : ℤ, arg u - arg (-w) = InnerProductGeometry.angle u w + (2 * k + 1) * π ∨
+      arg u - arg (-w) = -InnerProductGeometry.angle u w + (2 * k + 1) * π := by
+  have h : ((arg u - arg (-w) : ℝ) : Real.Angle) = ((arg (u / w) - π : ℝ) : Real.Angle) := by
+    rw [Real.Angle.coe_sub, Real.Angle.coe_sub, arg_neg_coe_angle hw, arg_div_coe_angle hu hw,
+      sub_add_eq_sub_sub]
+  obtain ⟨k, hk⟩ := Real.Angle.angle_eq_iff_two_pi_dvd_sub.1 h
+  refine ⟨k - 1, ?_⟩
+  rw [angle_eq_abs_arg hu hw]
+  push_cast
+  rcases abs_choice (arg (u / w)) with h | h <;> rw [h]
+  · exact .inl (by linarith)
+  · exact .inr (by linarith)
 
 /-- Rotating a real multiple of `exp (θ I)` by `exp (-θ I)` gives a real number. -/
 theorem im_exp_neg_mul_mul_ofReal_mul_exp (θ r : ℝ) :
