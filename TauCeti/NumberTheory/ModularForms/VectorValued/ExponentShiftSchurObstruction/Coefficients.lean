@@ -205,7 +205,8 @@ noncomputable def shiftedIndexEquiv {I : Type*} (m : I → ℤ) :
 
 /-- Splitting the shifted index adds its component shift to the integer label. -/
 theorem sum_elim_shiftedIndexEquiv {I : Type*} (m : I → ℤ)
-    (p : PrincipalIndex I) : Sum.elim (fun c : CommonIndex m => c.val) (fun a : AddedIndex m => a.val)
+    (p : PrincipalIndex I) :
+    Sum.elim (fun c : CommonIndex m => c.val) (fun a : AddedIndex m => a.val)
       (shiftedIndexEquiv m p) =
       (p.val.fst, p.val.snd + m p.val.fst) := by
   unfold shiftedIndexEquiv
