@@ -9,8 +9,8 @@ public import TauCeti.CategoryTheory.Abelian.Subobject.JordanHolder
 public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.SliceAbelian
 public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.Stable
 public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.SupportProperty
-import TauCeti.Algebra.BigOperators.Fin
-import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.CategoryTheory.Filtration.FiniteFlag.Class
+import TauCeti.CategoryTheory.Filtration.FiniteFlag.Subobject
 import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 import TauCeti.CategoryTheory.ObjectProperty.StrictSubobject
 
@@ -66,6 +66,14 @@ the classes of the factors.
 * A. Bayer, M. Lahoz, E. Macrì, H. Nuer, A. Perry, P. Stellari, *Stability conditions in
   families*, Publ. Math. IHÉS 133 (2021), Remark 12.3: finite length of the slices from the
   support property.
+* `derived-alg-geo-lean`, https://github.com/chris-dare-dev/derived-alg-geo-lean, at commit
+  `0f72cbc2`, file `JordanHolder.lean` of the folder
+  `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/MassHom/` (MIT licence). Its
+  `IsLocallyFinite.hasJordanHolderFiltrations` also gives Jordan–Hölder filtrations of semistable
+  objects with stable factors, but from local finiteness, by strict-Noetherian and strict-Artinian
+  induction on the strict subobjects in a thin interval category. Here the filtrations are
+  composition series in the abelian category `P(φ)`, whose finite length comes from a bound on the
+  length of chains of subobjects by `|Z|`, using the support property.
 -/
 
 public section
@@ -160,27 +168,17 @@ theorem triangulatedK0_of_eq_sum_cokernel {X : (σ.slicing.P φ).FullSubcategory
     (h₁ : s (Fin.last n) = ⊤) :
     TriangulatedK0.of X.obj = ∑ i : Fin n, TriangulatedK0.of
       (cokernel (Subobject.ofLE (s i.castSucc) (s i.succ) (hs i.castSucc_le_succ))).obj := by
-  let g (j : Fin (n + 1)) : TriangulatedK0 C :=
-    TriangulatedK0.of (s j : (σ.slicing.P φ).FullSubcategory).obj
-  -- Each step `s i ⟶ s (i + 1) ⟶ s (i + 1) / s i` is a distinguished triangle of `C`.
-  have step (i : Fin n) : TriangulatedK0.of
-      (cokernel (Subobject.ofLE (s i.castSucc) (s i.succ) (hs i.castSucc_le_succ))).obj =
-        g i.succ - g i.castSucc := by
-    obtain ⟨δ, hT⟩ := σ.exists_distTriang_of_shortExact _
-      (cokernelSequence_shortExact (Subobject.ofLE (s i.castSucc) (s i.succ)
-        (hs i.castSucc_le_succ)))
-    exact eq_sub_of_add_eq' (TriangulatedK0.of_eq_add_of_distTriang hT).symm
-  have hlast : g (Fin.last n) = TriangulatedK0.of X.obj := by
-    dsimp only [g]
-    rw [h₁]
-    exact TriangulatedK0.of_congr ((σ.slicing.P φ).ι.mapIso (asIso (⊤ : Subobject X).arrow))
-  have hzero : g 0 = 0 := by
-    dsimp only [g]
-    rw [h₀]
-    exact TriangulatedK0.of_eq_zero_of_isZero ((σ.slicing.P φ).ι.map_isZero
-      ((isZero_zero _).of_iso Subobject.botCoeIsoZero))
-  rw [Finset.sum_congr rfl fun i _ ↦ step i, Fin.sum_univ_succ_sub_castSucc, hlast, hzero,
-    sub_zero]
+  -- `X ↦ [X]` is additive on the short exact sequences of `P(φ)`, which are distinguished
+  -- triangles of `C`, so it sums over the finite flag of the chain `s`.
+  simpa only [ExactStructure.FiniteFlag.piece_ofSubobjects] using
+    (ExactStructure.FiniteFlag.ofSubobjects (Q := ⊤)
+      (P := (⊤ : ObjectProperty (σ.slicing.P φ).FullSubcategory)) ⟨fun _ _ _ ↦ trivial⟩
+      (X := ⟨X, trivial⟩) s hs (fun _ ↦ trivial) h₀ h₁ fun _ ↦ trivial).obj_eq_sum_piece
+      ⟨fun Y ↦ TriangulatedK0.of Y.obj.obj, fun S hS ↦
+        have ⟨_, hT⟩ := σ.exists_distTriang_of_shortExact _ <|
+          (ExactStructure.abelian_conflation _).1 <|
+            (ExactStructure.fullSubcategory_conflation_iff _ _).1 hS
+        TriangulatedK0.of_eq_add_of_distTriang hT⟩
 
 end PreStabilityCondition
 
