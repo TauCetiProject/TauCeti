@@ -118,6 +118,11 @@ space by them.
   every compact neighbourhood of a nonempty closed `L`.
 * `TauCeti.exists_finset_connectedComponentIn_compl_eq`: only finitely many components of `X \ K`
   cross the frontier of a compact neighbourhood of a closed set `K`.
+* `Set.Nonempty.exists_mem_closure_connectedComponentIn_compl_inter_frontier`: in a preconnected,
+  locally connected space, the closure of a complementary component of a nonempty set meets the
+  frontier of the set.
+* `IsPreconnected.union_connectedComponentIn_compl`: in a preconnected, locally connected space, a
+  preconnected set together with a complementary component is preconnected.
 * `TauCeti.connectedComponentIn_eq_of_lt`: a preconnected set on which a function stays on one
   side of a value it never takes is a connected component.
 * `TauCeti.connectedComponentIn_compl_Icc_eq_Ioi`, `TauCeti.connectedComponentIn_compl_Icc_eq_Iio`:
@@ -602,6 +607,55 @@ theorem nonempty_frontier_connectedComponentIn_compl [PreconnectedSpace X] {A : 
   obtain ⟨a, ha⟩ := hA
   exact connectedComponentIn_subset Aᶜ x (heq.symm ▸ mem_univ a) ha
 
+/-- The closure of a connected component in a set meets that set exactly in the component. -/
+@[simp]
+theorem _root_.Set.closure_connectedComponentIn_inter_self (s : Set X) (x : X) :
+    closure (connectedComponentIn s x) ∩ s = connectedComponentIn s x := by
+  by_cases hx : x ∈ s
+  · refine Subset.antisymm (fun y hy ↦ ?_)
+      (subset_inter subset_closure (connectedComponentIn_subset s x))
+    have hcc : (⟨y, hy.2⟩ : s) ∈ closure (connectedComponent (⟨x, hx⟩ : s)) := by
+      rw [closure_subtype, ← connectedComponentIn_eq_image hx]
+      exact hy.1
+    rw [connectedComponentIn_eq_image hx]
+    exact ⟨⟨y, hy.2⟩, isClosed_connectedComponent.closure_subset hcc, rfl⟩
+  · simp [connectedComponentIn_eq_empty hx]
+
+/-- The closure of a complementary component of a nonempty set in a preconnected, locally connected
+space meets the frontier of the set. -/
+theorem _root_.Set.Nonempty.exists_mem_closure_connectedComponentIn_compl_inter_frontier
+    [LocallyConnectedSpace X] [PreconnectedSpace X] {K : Set X} (hK : K.Nonempty) {y : X}
+    (hy : y ∈ Kᶜ) :
+    ∃ a, a ∈ closure (connectedComponentIn Kᶜ y) ∩ frontier K := by
+  obtain ⟨a, ha⟩ := nonempty_frontier_connectedComponentIn_compl hK hy
+  exact ⟨a, frontier_subset_closure ha,
+    frontier_connectedComponentIn_compl_subset_frontier (A := K) y ha⟩
+
+/-- In a preconnected, locally connected space, a preconnected set together with any complementary
+component is preconnected. -/
+theorem _root_.IsPreconnected.union_connectedComponentIn_compl [LocallyConnectedSpace X]
+    [PreconnectedSpace X] {K : Set X} (hKpre : IsPreconnected K) (y : X) :
+    IsPreconnected (K ∪ connectedComponentIn Kᶜ y) := by
+  by_cases hyK : y ∈ K
+  · rw [connectedComponentIn_eq_empty (by simpa using hyK), union_empty]
+    exact hKpre
+  by_cases hKne : K.Nonempty
+  · obtain ⟨a, haCl, haFrontK⟩ :=
+      hKne.exists_mem_closure_connectedComponentIn_compl_inter_frontier hyK
+    have haKU : a ∈ K ∪ connectedComponentIn Kᶜ y := by
+      by_cases haK : a ∈ K
+      · exact Or.inl haK
+      · exact Or.inr ((Set.closure_connectedComponentIn_inter_self Kᶜ y).subset
+          ⟨haCl, by simpa using haK⟩)
+    have hKa : IsPreconnected (insert a K) :=
+      hKpre.subset_closure (subset_insert a K)
+        (insert_subset (frontier_subset_closure haFrontK) subset_closure)
+    have h := hKa.union_of_mem_of_mem_closure isPreconnected_connectedComponentIn
+      (mem_insert_iff.mpr (Or.inl rfl)) haCl
+    rwa [insert_union, insert_eq_of_mem haKU] at h
+  · rw [Set.not_nonempty_iff_eq_empty.mp hKne]
+    simpa [connectedComponentIn_univ] using isPreconnected_univ
+
 /-- A component of a larger set contained in a smaller set is a component of the smaller set. -/
 theorem connectedComponentIn_eq_of_mem_of_subset {S T : Set X} {x y : X}
     (hST : S ⊆ T) (hx : x ∈ connectedComponentIn T y) (hC : connectedComponentIn T y ⊆ S) :
@@ -726,20 +780,6 @@ theorem _root_.Continuous.range_eq_connectedComponentIn_of_eq_inter
     (mem_range_self q) hU hrange.symm ?_).symm
   rw [(isCompact_range he).isClosed.closure_eq]
   exact inter_subset_left
-
-/-- The closure of a connected component in a set meets that set exactly in the component. -/
-@[simp]
-theorem _root_.Set.closure_connectedComponentIn_inter_self (s : Set X) (x : X) :
-    closure (connectedComponentIn s x) ∩ s = connectedComponentIn s x := by
-  by_cases hx : x ∈ s
-  · refine Subset.antisymm (fun y hy ↦ ?_)
-      (subset_inter subset_closure (connectedComponentIn_subset s x))
-    have hcc : (⟨y, hy.2⟩ : s) ∈ closure (connectedComponent (⟨x, hx⟩ : s)) := by
-      rw [closure_subtype, ← connectedComponentIn_eq_image hx]
-      exact hy.1
-    rw [connectedComponentIn_eq_image hx]
-    exact ⟨⟨y, hy.2⟩, isClosed_connectedComponent.closure_subset hcc, rfl⟩
-  · simp [connectedComponentIn_eq_empty hx]
 
 /-- If every nonempty clopen set contains one of two fixed points, every connected component
 is the component of one of those points. -/

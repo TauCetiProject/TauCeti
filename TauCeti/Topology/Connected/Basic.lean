@@ -23,6 +23,9 @@ A union of a directed family of preconnected sets is preconnected
 (`IsPreconnected.iUnion_of_directed`). In particular, a directed family of preconnected sets
 covering the space makes the space preconnected (`TauCeti.preconnectedSpace_of_directed_iUnion`).
 
+A union of two preconnected sets is preconnected when one contains a point in the closure of the
+other (`IsPreconnected.union_of_mem_of_mem_closure`).
+
 A preconnected set meeting an open parametrized image lies in that image when it admits
 continuous coordinates which are a left inverse of the parametrization
 (`IsPreconnected.subset_image_of_leftInvOn`).
@@ -617,5 +620,17 @@ theorem of_subset_closure_of_isPreconnected_inter {D : Set X} (hD : IsPreconnect
     obtain ⟨w, hw, hwuv⟩ :=
       hconn u v hu hv (inter_subset_right.trans hcover) ⟨y, ⟨hyU, hyS⟩, hyu⟩ ⟨z, ⟨hzU, hzS⟩, hzv⟩
     exact ⟨w, hw.2, hwuv⟩
+
+/-- If a preconnected set `A` contains a point `a` in the closure of a preconnected set `B`, then
+`A ∪ B` is preconnected: the two pieces attach at `a`. -/
+theorem union_of_mem_of_mem_closure {A B : Set X} {a : X}
+    (hA : IsPreconnected A) (hB : IsPreconnected B) (haA : a ∈ A) (haB : a ∈ closure B) :
+    IsPreconnected (A ∪ B) := by
+  have hB' : IsPreconnected (insert a B) :=
+    hB.subset_closure (subset_insert a B) (insert_subset haB subset_closure)
+  have hEq : A ∪ insert a B = A ∪ B := by
+    rw [union_insert, insert_eq_of_mem (Or.inl haA)]
+  rw [← hEq]
+  exact hA.union' ⟨a, haA, mem_insert_iff.mpr (Or.inl rfl)⟩ hB'
 
 end IsPreconnected

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Complex.Basic
-public import TauCeti.Topology.FilledIn
+public import TauCeti.Topology.FilledIn.Basic
 import TauCeti.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.Complex.Runge.Rational.Basic
 
