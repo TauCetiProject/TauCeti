@@ -44,7 +44,9 @@ finiteness of energies to the growth of `μ` on balls, and hence to Hausdorff me
 * `TauCeti.lowerSemicontinuous_lintegral_edist_rpow_neg`: the potential is lower semicontinuous.
 * `TauCeti.hausdorffMeasure_eq_top_of_energy_ne_top`: the energy criterion.
 * `TauCeti.le_dimH_of_energy_ne_top`: its consequence `ENNReal.ofReal s ≤ dimH A`.
-* `TauCeti.lintegral_edist_rpow_neg_le`: the potential bound from a power bound on small balls.
+* `TauCeti.lintegral_edist_rpow_neg_le`: the potential bound from a power bound on small balls;
+  `TauCeti.measure_univ_add_mul_two_rpow_mul_inv_ne_top`: this bound is finite for a finite measure
+  and `t < s`.
 * `TauCeti.lintegral_lintegral_edist_rpow_neg_le` and
   `TauCeti.lintegral_lintegral_edist_rpow_neg_ne_top`: the corresponding bound on the energy, and
   its finiteness for a finite measure and `t < s`.
@@ -200,6 +202,17 @@ theorem le_dimH_of_energy_ne_top {A : Set X} (hA : μ A ≠ 0) {s : ℝ} (hs : 0
 
 end EMetricSpace
 
+/-- The bound of `TauCeti.lintegral_edist_rpow_neg_le` on the `t`-potential is finite for a finite
+measure `μ`, if `C ≠ ∞` and `t < s`. -/
+theorem measure_univ_add_mul_two_rpow_mul_inv_ne_top {X : Type*} [MeasurableSpace X]
+    {μ : Measure X} [IsFiniteMeasure μ] {C : ℝ≥0∞} (hC : C ≠ ∞) {s t : ℝ} (hts : t < s) :
+    μ univ + C * 2 ^ t * (1 - 2 ^ (t - s))⁻¹ ≠ ∞ := by
+  have hlt : (2 : ℝ≥0∞) ^ (t - s) < 1 :=
+    ENNReal.rpow_lt_one_of_one_lt_of_neg ENNReal.one_lt_two (by linarith)
+  have h2 : (2 : ℝ≥0∞) ^ t ≠ ∞ := by simp [ENNReal.rpow_eq_top_iff]
+  exact ENNReal.add_ne_top.2 ⟨measure_ne_top _ _, ENNReal.mul_ne_top (ENNReal.mul_ne_top hC h2)
+    (ENNReal.inv_ne_top.2 (tsub_pos_iff_lt.2 hlt).ne')⟩
+
 section PseudoMetricSpace
 
 variable {X : Type*} [PseudoMetricSpace X]
@@ -292,14 +305,10 @@ where `C ≠ ∞`, has finite `t`-energy for every `0 ≤ t < s`. -/
 theorem lintegral_lintegral_edist_rpow_neg_ne_top [IsFiniteMeasure μ] {C : ℝ≥0∞} (hC : C ≠ ∞)
     {s t : ℝ} (ht : 0 ≤ t) (hts : t < s)
     (h : ∀ᵐ x ∂μ, ∀ r : ℝ, 0 < r → r ≤ 1 → μ (closedBall x r) ≤ C * ENNReal.ofReal r ^ s) :
-    ∫⁻ x, ∫⁻ y, edist x y ^ (-t) ∂μ ∂μ ≠ ∞ := by
-  refine ne_top_of_le_ne_top ?_ (lintegral_lintegral_edist_rpow_neg_le ht h)
-  have hlt : (2 : ℝ≥0∞) ^ (t - s) < 1 :=
-    ENNReal.rpow_lt_one_of_one_lt_of_neg ENNReal.one_lt_two (by linarith)
-  have h2 : (2 : ℝ≥0∞) ^ t ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg ht ENNReal.ofNat_ne_top
-  exact ENNReal.mul_ne_top (measure_ne_top _ _) (ENNReal.add_ne_top.2 ⟨measure_ne_top _ _,
-    ENNReal.mul_ne_top (ENNReal.mul_ne_top hC h2)
-      (ENNReal.inv_ne_top.2 (tsub_pos_iff_lt.2 hlt).ne')⟩)
+    ∫⁻ x, ∫⁻ y, edist x y ^ (-t) ∂μ ∂μ ≠ ∞ :=
+  ne_top_of_le_ne_top (ENNReal.mul_ne_top (measure_ne_top _ _)
+    (measure_univ_add_mul_two_rpow_mul_inv_ne_top hC hts))
+    (lintegral_lintegral_edist_rpow_neg_le ht h)
 
 end PseudoMetricSpace
 
