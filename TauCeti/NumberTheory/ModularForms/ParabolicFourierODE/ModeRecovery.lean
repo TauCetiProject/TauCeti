@@ -234,7 +234,6 @@ theorem IsRealAnalytic.hasSumUniformlyOn_modeVelocity_mulVec_modeCoeff_of_Icc
     simp only [L, M, B, c, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coprod_apply,
       ContinuousLinearMap.id_apply, Matrix.mulVecCLM_apply, Matrix.smul_mulVec,
       Matrix.mulVec_smul]
-    module
   have hmap' := hmap.congr (.of_forall fun t p _ ↦ Finset.sum_congr rfl
     (fun n _ ↦ hterms n p))
   exact hmap'.congr_right fun p hp ↦
@@ -290,9 +289,10 @@ theorem IsRealAnalytic.hasSumUniformlyOn_modeAcceleration_mulVec_modeCoeff_of_Ic
       modeAcceleration (modeMatrix w A n) p.1 *ᵥ
         modeCoeff w (modeMatrix w A n) F p.2 := by
     rw [modeAcceleration_modeMatrix_mulVec]
-    simp only [L, M, M2, B, c, ContinuousLinearMap.comp_apply,
+    have hadd (u : ι → ℂ) : (M + M) u = M u + M u := rfl
+    simp only [L, hadd, M, M2, B, c, ContinuousLinearMap.comp_apply,
       ContinuousLinearMap.coprod_apply, ContinuousLinearMap.id_apply,
-      ContinuousLinearMap.add_apply, Matrix.mulVecCLM_apply, Matrix.smul_mulVec,
+      Matrix.mulVecCLM_apply, Matrix.smul_mulVec,
       Matrix.mulVec_smul, Matrix.mulVec_add]
     module
   have hmap' := hmap.congr (.of_forall fun t p _ ↦ Finset.sum_congr rfl
