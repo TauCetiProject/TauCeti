@@ -184,6 +184,15 @@ theorem span_range_mk : Submodule.span O (Set.range (mk δ θ)) = ⊤ := by
     refine Submodule.smul_mem _ c (Submodule.subset_span ⟨δ.asModuleEquiv x, ?_⟩)
     rw [mk_eq_tmul, LinearEquiv.symm_apply_apply]
 
+/-- The images of a family spanning `M` over `R` span the `θ`-coinvariants over `O`. -/
+theorem span_image_mk {s : Set M} (hs : Submodule.span R s = ⊤) :
+    Submodule.span O (mk δ θ '' s) = ⊤ := by
+  rw [eq_top_iff, ← span_range_mk, Submodule.span_le]
+  rintro _ ⟨m, rfl⟩
+  refine Submodule.span_le_restrictScalars R O _ ?_
+  rw [← Submodule.map_span]
+  exact Submodule.mem_map_of_mem (hs ▸ Submodule.mem_top)
+
 variable {δ θ}
 
 /-- Two `O`-linear maps out of the `θ`-coinvariants that agree on the image of `M` are equal. -/
@@ -425,6 +434,15 @@ section PrimePower
 
 variable {k : Type*} [CommRing k] [IsReduced k] [Algebra O k]
 
+/-- A character `ψ` of order dividing `p ^ n` becomes trivial in a reduced `O`-algebra `k` of
+exponential characteristic `p`, so `θ * ψ` and `θ` have the same image in `k`. -/
+theorem _root_.MonoidHom.algebraMap_mul_apply_of_pow_eq_one (p n : ℕ) [ExpChar k p] {ψ : A →* O}
+    (hψ : ψ ^ p ^ n = 1) (a : A) : algebraMap O k ((θ * ψ) a) = algebraMap O k (θ a) := by
+  have h : algebraMap O k (ψ a) ^ (p ^ n * 1) = 1 := by
+    rw [mul_one, ← map_pow, ← pow_apply, hψ, one_apply, map_one]
+  rw [ExpChar.pow_prime_pow_mul_eq_one_iff, pow_one] at h
+  rw [mul_apply, map_mul, h, mul_one]
+
 /-- **A factor of `p`-power order disappears modulo `p`**: if `ψ` has order dividing `p ^ n` and
 `k` is a reduced `O`-algebra of exponential characteristic `p`, then `k ⊗[O] M_(θψ)` and
 `k ⊗[O] M_θ` are equivalent representations of `G`. -/
@@ -432,11 +450,7 @@ def charCoinvariantsResidualEquivOfPowEqOne (p n : ℕ) [ExpChar k p] {ψ : A �
     (hψ : ψ ^ p ^ n = 1) :
     ((charCoinvariantsRep ρ δ hρδ (θ * ψ)).baseChange k).Equiv
       ((charCoinvariantsRep ρ δ hρδ θ).baseChange k) :=
-  charCoinvariantsResidualEquiv ρ δ hρδ fun a ↦ by
-    have h : algebraMap O k (ψ a) ^ (p ^ n * 1) = 1 := by
-      rw [mul_one, ← map_pow, ← pow_apply, hψ, one_apply, map_one]
-    rw [ExpChar.pow_prime_pow_mul_eq_one_iff, pow_one] at h
-    rw [mul_apply, map_mul, h, mul_one]
+  charCoinvariantsResidualEquiv ρ δ hρδ (θ.algebraMap_mul_apply_of_pow_eq_one p n hψ)
 
 @[simp]
 theorem charCoinvariantsResidualEquivOfPowEqOne_tmul_mk (p n : ℕ) [ExpChar k p] {ψ : A →* O}
@@ -575,6 +589,56 @@ theorem charEigenspaceRepEquivCharCoinvariantsRep_apply (hA : IsUnit (Nat.card A
       (mk δ ((Units.coeHom O).comp χ)).liftBaseChange O (v : O ⊗[R] M) := by
   rw [charEigenspaceRepEquivCharCoinvariantsRep, Equiv.mk_apply,
     charEigenspaceEquivCharCoinvariants_apply]
+
+section Rational
+
+variable {S : Type*} [CommRing S] [Algebra R S] [Algebra S O] [IsScalarTower R S O]
+  (θ : A →* S) (h : ∀ a, algebraMap S O (θ a) = χ a)
+
+/-- **The coinvariants realize the eigensubmodule after extension of scalars.** If `χ : A →* Oˣ`
+is the image of a character `θ : A →* S` under `S → O`, and the order of `A` is a unit in `O`, then
+`O ⊗[S] M_θ` is the `χ`-eigensubmodule of `O ⊗[R] M`, compatibly with the action of `G`. For `S`
+the valuation ring of a finite extension `O` of `ℚ_ℓ`, this says that the lattice `M_θ` realizes
+the `χ`-eigenspace once `ℓ` is inverted, also when `ℓ` divides the order of `A`. -/
+def charCoinvariantsRepBaseChangeEquiv (hA : IsUnit (Nat.card A : O)) :
+    ((charCoinvariantsRep ρ δ hρδ θ).baseChange O).Equiv
+      ((ρ.baseChange O).subrepresentation _ (charEigenspace_baseChange_le_comap δ χ ρ hρδ)) :=
+  (charCoinvariantsBaseChangeEquiv ρ δ hρδ θ ((Units.coeHom O).comp χ) fun a ↦ by
+    rw [h, MonoidHom.comp_apply, Units.coeHom_apply]).trans
+    (charEigenspaceRepEquivCharCoinvariantsRep δ χ ρ hρδ hA).symm
+
+/-- The order of `A` times the image of `c ⊗ mk m` under
+`Representation.charCoinvariantsRepBaseChangeEquiv` is `c` times the character sum of `1 ⊗ m`. -/
+theorem natCard_smul_charCoinvariantsRepBaseChangeEquiv_tmul_mk [Fintype A]
+    (hA : IsUnit (Nat.card A : O)) (c : O) (m : M) :
+    Nat.card A • ((charCoinvariantsRepBaseChangeEquiv δ χ ρ hρδ θ h hA (c ⊗ₜ mk δ θ m) :
+      (δ.baseChange O).charEigenspace χ) : O ⊗[R] M) =
+      c • (δ.baseChange O).charSum χ (1 ⊗ₜ m) := by
+  have h₁ : (charEigenspaceRepEquivCharCoinvariantsRep δ χ ρ hρδ hA).symm (mk δ _ m) =
+      (charEigenspaceEquivCharCoinvariants δ χ hA).symm (mk δ _ m) := by
+    rw [LinearEquiv.eq_symm_apply, charEigenspaceEquivCharCoinvariants_apply,
+      ← charEigenspaceRepEquivCharCoinvariantsRep_apply δ χ ρ hρδ hA, Equiv.apply_symm_apply]
+  rw [charCoinvariantsRepBaseChangeEquiv, Equiv.trans_apply,
+    charCoinvariantsBaseChangeEquiv_tmul_mk, map_smul, Submodule.coe_smul, smul_comm, h₁,
+    natCard_smul_charEigenspaceEquivCharCoinvariants_symm_mk]
+
+/-- The inverse of `Representation.charCoinvariantsRepBaseChangeEquiv` sends a pure tensor
+`c ⊗ m` of the `χ`-eigensubmodule to `c ⊗ mk m`. -/
+@[simp]
+theorem charCoinvariantsRepBaseChangeEquiv_symm_apply_tmul (hA : IsUnit (Nat.card A : O))
+    (c : O) (m : M) (hm : c ⊗ₜ[R] m ∈ (δ.baseChange O).charEigenspace χ) :
+    (charCoinvariantsRepBaseChangeEquiv δ χ ρ hρδ θ h hA).symm ⟨c ⊗ₜ m, hm⟩ =
+      c ⊗ₜ mk δ θ m := by
+  have h₁ : charEigenspaceRepEquivCharCoinvariantsRep δ χ ρ hρδ hA ⟨c ⊗ₜ m, hm⟩ =
+      c • mk δ _ m := by
+    simp
+  have h₂ : charCoinvariantsRepBaseChangeEquiv δ χ ρ hρδ θ h hA (c ⊗ₜ mk δ θ m) =
+      ⟨c ⊗ₜ m, hm⟩ := by
+    rw [charCoinvariantsRepBaseChangeEquiv, Equiv.trans_apply,
+      charCoinvariantsBaseChangeEquiv_tmul_mk, ← h₁, Equiv.symm_apply_apply]
+  rw [← h₂, Equiv.symm_apply_apply]
+
+end Rational
 
 end Eigenspace
 
