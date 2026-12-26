@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 import Mathlib.Probability.Kernel.MeasurableLIntegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.ExpNeg
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
+import TauCeti.Probability.RandomMeasure.Determination
 
 /-!
 # Markings of a random measure, as a property of laws
@@ -22,8 +23,9 @@ Let `N` be a random measure on `X` and `K : Kernel X Y` a Markov kernel. A rando
 
 `𝔼[e^{-∫ g dM}; N ∈ C] = 𝔼[exp(-∫ m_g dN); N ∈ C]`, `e^{-m_g(x)} = ∫ e^{-g(x, y)} K(x, dy)`,
 
-for all measurable sets `C` of measures and all measurable `g ≥ 0`. For a point process
-`N = ∑ₙ δ_{Xₙ}` the right side is `𝔼[∏ₙ ∫ e^{-g(Xₙ, y)} K(Xₙ, dy); N ∈ C]`, so the condition says
+for all measurable sets `C` of measures and all measurable `g ≥ 0`. For finite `P` and
+a point process `N = ∑ₙ δ_{Xₙ}` the right side is
+`𝔼[∏ₙ ∫ e^{-g(Xₙ, y)} K(Xₙ, dy); N ∈ C]`, so the condition says
 that given `N` the marks are independent with laws `K(x, ·)`. It only involves the joint law of
 `N` and `M`: no enumeration of the points and no construction of the marks enters.
 
@@ -46,6 +48,8 @@ an enumerated point process that are conditionally independent given the points
   `TauCeti.Probability.isMarking_of_condDistrib`: the two constructions.
 * `TauCeti.Probability.IsMarking.of_identDistrib`, `TauCeti.Probability.IsMarking.congr`: being a
   marking depends only on the joint law of `N` and `M`.
+* `TauCeti.Probability.IsMarking.identDistrib`: for finite `P`, the law of `N` and the kernel `K`
+  determine the joint law of `N` and its marking.
 * `TauCeti.Probability.isMarking_deterministic`: the image of `N` under `x ↦ (x, h x)` is a
   marking of `N` for the deterministic kernel `δ_{h(x)}`.
 * `TauCeti.Probability.IsMarking.ae_lintegral_fst_eq`,
@@ -124,8 +128,8 @@ theorem markExponent_comp_fst [IsMarkovKernel K] (f : X → ℝ≥0∞) (x : X) 
 
 /-- `M` is a **`K`-marking** of the random measure `N` under `P`: both are measurable, and on every
 event `{N ∈ C}` the integral of `e^{-∫ g dM}` is that of `exp(-∫ m_g dN)`, for every measurable
-`g ≥ 0`. For a point process this says that given `N` the marks are independent with laws
-`K(x, ·)`. -/
+`g ≥ 0`. For finite `P`, a Markov kernel `K` and a point process `N`, this says that given `N`
+the marks are independent with laws `K(x, ·)`. -/
 def IsMarking (P : Measure Ω) (N : Ω → Measure X) (M : Ω → Measure (X × Y)) (K : Kernel X Y) :
     Prop :=
   Measurable N ∧ Measurable M ∧
@@ -179,6 +183,35 @@ theorem IsMarking.of_identDistrib [IsSFiniteKernel K] {Ω' : Type*} [MeasurableS
         key (fun p ↦ ENNReal.expNeg (∫⁻ z, g z ∂p.2)) (by fun_prop)
     _ = _ := hM.setLIntegral_expNeg_eq hC hg
     _ = _ := (key (fun p ↦ ENNReal.expNeg (∫⁻ x, markExponent K g x ∂p.1)) (by fun_prop)).symm
+
+/-- Equally distributed random measures marked by the same kernel have the same joint law
+with their markings. Finiteness of the first base measure suffices. -/
+theorem IsMarking.identDistrib [IsFiniteMeasure P] [IsSFiniteKernel K]
+    {Ω' : Type*} [MeasurableSpace Ω'] {P' : Measure Ω'}
+    {N' : Ω' → Measure X} {M' : Ω' → Measure (X × Y)}
+    (hM : IsMarking P N M K) (hM' : IsMarking P' N' M' K) (h : IdentDistrib N N' P P') :
+    IdentDistrib (fun ω ↦ (N ω, M ω)) (fun ω ↦ (N' ω, M' ω)) P P' := by
+  have hm := hM.measurable_left.prodMk hM.measurable_right
+  have hm' := hM'.measurable_left.prodMk hM'.measurable_right
+  refine ⟨hm.aemeasurable, hm'.aemeasurable, Measure.ext_prod ?_⟩
+  intro C D hC hD
+  have hN : IdentDistrib N N' (P.restrict (N ⁻¹' C)) (P'.restrict (N' ⁻¹' C)) := by
+    refine ⟨hM.measurable_left.aemeasurable, hM'.measurable_left.aemeasurable, ?_⟩
+    rw [← Measure.restrict_map hM.measurable_left hC,
+      ← Measure.restrict_map hM'.measurable_left hC, h.map_eq]
+  have heq : (P.restrict (N ⁻¹' C)).map M = (P'.restrict (N' ⁻¹' C)).map M' := by
+    apply Measure.map_eq_of_laplaceFunctional_eq hM.measurable_right.aemeasurable
+      hM'.measurable_right.aemeasurable
+    intro g hg
+    rw [Measure.laplaceFunctional_def, Measure.laplaceFunctional_def,
+      hM.setLIntegral_expNeg_eq hC hg, hM'.setLIntegral_expNeg_eq hC hg]
+    simpa only [Measure.laplaceFunctional_def] using
+      hN.laplaceFunctional_eq (measurable_markExponent (K := K) hg)
+  rw [Measure.map_apply hm (hC.prod hD), Measure.map_apply hm' (hC.prod hD),
+    mk_preimage_prod, mk_preimage_prod, inter_comm, inter_comm (N' ⁻¹' C),
+    ← Measure.restrict_apply (hM.measurable_right hD),
+    ← Measure.restrict_apply (hM'.measurable_right hD),
+    ← Measure.map_apply hM.measurable_right hD, ← Measure.map_apply hM'.measurable_right hD, heq]
 
 /-- A marking stays a marking when `N` and `M` are replaced by measurable versions that agree with
 them almost surely. -/
