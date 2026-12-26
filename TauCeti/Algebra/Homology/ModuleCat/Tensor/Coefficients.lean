@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
+public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
@@ -29,6 +30,8 @@ module `N` over an `A`-algebra `S` can be computed over `S`, from the extension 
 ## Main results
 
 * `HomologicalComplex.shortExact_map_tensorCoefficients`: exactness for `P` with flat terms.
+* `HomologicalComplex.exactAt_tensorCoefficients_restrictScalars_iff`: `N ⊗_A P` is exact in a given
+  degree if and only if `N ⊗_S (S ⊗_A P)` is.
 -/
 
 public section
@@ -81,5 +84,21 @@ theorem tensorCoefficientsRestrictScalarsIso_inv_f {S : Type u} [CommRing S] (f 
     (P.tensorCoefficientsRestrictScalarsIso f N).inv.f i =
       (ModuleCat.extendScalarsCompTensorLeftIso f N).inv.app (P.X i) :=
   (rfl)
+
+/-- **Exactness under change of rings.** For a homomorphism `f : A → S` of commutative rings and an
+`S`-module `N`, the complex `N ⊗_A P` is exact in degree `i` if and only if `N ⊗_S (S ⊗_A P)` is. -/
+theorem exactAt_tensorCoefficients_restrictScalars_iff {S : Type u} [CommRing S] (f : A →+* S)
+    (N : ModuleCat.{u} S) (i : ι) :
+    (P.tensorCoefficients.obj ((ModuleCat.restrictScalars f).obj N)).ExactAt i ↔
+      ((((ModuleCat.extendScalars.{u, u, u} f).mapHomologicalComplex c).obj
+        P).tensorCoefficients.obj N).ExactAt i := by
+  let e := P.tensorCoefficientsRestrictScalarsIso f N
+  let K := (((ModuleCat.extendScalars.{u, u, u} f).mapHomologicalComplex c).obj
+    P).tensorCoefficients.obj N
+  -- Restriction of scalars is exact and faithful, so it neither creates nor destroys exactness.
+  have h : (((ModuleCat.restrictScalars.{u} f).mapHomologicalComplex c).obj K).ExactAt i ↔
+      K.ExactAt i :=
+    (K.sc i).exact_map_iff_of_faithful (ModuleCat.restrictScalars.{u} f)
+  exact ⟨fun hP ↦ h.1 (hP.of_iso e.symm), fun hK ↦ (h.2 hK).of_iso e⟩
 
 end HomologicalComplex

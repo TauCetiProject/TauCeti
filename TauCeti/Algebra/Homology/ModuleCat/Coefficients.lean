@@ -39,7 +39,7 @@ The functor `N ↦ N ⊗_A P` is `HomologicalComplex.tensorCoefficients P`, in
   through the coefficients.
 * `CochainComplex.homologyCoefficients_map_subtype_mem_smul_top`: for a finitely generated
   projective ideal `I`, the image of `Hⁿ(I ⊗_A P)` in `Hⁿ(A ⊗_A P)` lies in `I Hⁿ(A ⊗_A P)`.
-* `CochainComplex.isZero_homologyCoefficients_restrictScalars`: vanishing under change of rings.
+* `CochainComplex.isZero_homologyCoefficients_restrictScalars_iff`: vanishing under change of rings.
 * `CochainComplex.exact_homologyCoefficients` and
   `CochainComplex.exists_exact_exact_homologyCoefficients`: the long exact sequence.
 * `CochainComplex.isZero_homologyCoefficients_X₂` and
@@ -180,17 +180,16 @@ theorem smul_homologyCoefficients_eq_zero {N : ModuleCat.{u} A} {f : A}
   rw [← homologyCoefficients_map_smul_id, h, Functor.map_zero]
   simp
 
-variable {P} in
-/-- **Change of rings.** Let `f : A → S` be a ring homomorphism and `N` an `S`-module. If the
-cohomology of the extension of scalars of `P` with coefficients in `N` vanishes in degree `n`, so
-does the cohomology of `P` with coefficients in the restriction of `N` to `A`. -/
-theorem isZero_homologyCoefficients_restrictScalars {S : Type u} [CommRing S] (f : A →+* S)
-    (N : ModuleCat.{u} S) {n : ℤ}
-    (h : IsZero ((((complexBaseChange f).obj P).homologyCoefficients n).obj N)) :
-    IsZero ((P.homologyCoefficients n).obj ((ModuleCat.restrictScalars f).obj N)) :=
-  (((HomologicalComplex.exactAt_iff_isZero_homology _ n).2 h).map
-    (ModuleCat.restrictScalars f)).of_iso (P.tensorCoefficientsRestrictScalarsIso f N)
-      |>.isZero_homology
+/-- **Change of rings.** Let `f : A → S` be a ring homomorphism and `N` an `S`-module. The cohomology
+of `P` with coefficients in the restriction of `N` to `A` vanishes in degree `n` if and only if the
+cohomology of the extension of scalars of `P` with coefficients in `N` does. -/
+theorem isZero_homologyCoefficients_restrictScalars_iff {S : Type u} [CommRing S] (f : A →+* S)
+    (N : ModuleCat.{u} S) (n : ℤ) :
+    IsZero ((P.homologyCoefficients n).obj ((ModuleCat.restrictScalars f).obj N)) ↔
+      IsZero ((((complexBaseChange f).obj P).homologyCoefficients n).obj N) :=
+  (HomologicalComplex.exactAt_iff_isZero_homology _ n).symm.trans <|
+    (P.exactAt_tensorCoefficients_restrictScalars_iff f N n).trans <|
+      HomologicalComplex.exactAt_iff_isZero_homology _ n
 
 /-! ### The long exact sequence -/
 

@@ -10,8 +10,8 @@ public import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.Basic
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Category.ModuleCat.Quotient
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
+import TauCeti.Algebra.Homology.ModuleCat.KFlat.BaseChange
 import TauCeti.Algebra.Homology.ModuleCat.KFlat.Basic
-import TauCeti.Algebra.Homology.ModuleCat.KFlat.ProjectionFormula
 import TauCeti.Algebra.Module.Torsion.IdealPower
 
 /-!
@@ -76,10 +76,11 @@ theorem isZero_homologyCoefficients_of_isCompletelyFlat [P.IsKFlat]
         ((DerivedCategory.singleFunctorIsoCompQ _ 0).app _) ≪≫
       derivedTensorKFlatLeftIso P' L ≪≫
       Q.mapIso (β_ P' L ≪≫ (P'.tensorCoefficientsIsoSingleTensor _).symm)
-  have := isZero_homologyCoefficients_restrictScalars (algebraMap A (A ⧸ I)) (.of (A ⧸ I) N)
-    (((torAmplitude_iff.1 (hasCompleteTorAmplitude_iff.1 h.hasCompleteTorAmplitude) _ n
-      (by lia)).of_iso ((DerivedCategory.homologyFunctor _ n).mapIso e).symm).of_iso
-        ((homologyFunctorFactors _ n).app _).symm)
+  have := (P.isZero_homologyCoefficients_restrictScalars_iff (algebraMap A (A ⧸ I))
+    (.of (A ⧸ I) N) n).2 <|
+      ((torAmplitude_iff.1 (hasCompleteTorAmplitude_iff.1 h.hasCompleteTorAmplitude) _ n
+        (by lia)).of_iso ((DerivedCategory.homologyFunctor _ n).mapIso e).symm).of_iso
+          ((homologyFunctorFactors _ n).app _).symm
   exact this.of_iso ((P.homologyCoefficients n).mapIso
     (ModuleCat.restrictScalarsAlgebraMapIso (R := A) (S := A ⧸ I) N).symm)
 

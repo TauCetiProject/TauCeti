@@ -20,7 +20,6 @@ import Mathlib.CategoryTheory.Monoidal.Limits.Preserves
 import Mathlib.RingTheory.Flat.Tensor
 import TauCeti.Algebra.Category.ModuleCat.AB
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
-import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
 import TauCeti.Algebra.Homology.ModuleCat.Tensor.Coefficients
 import TauCeti.CategoryTheory.Abelian.LeftDerived
 import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
@@ -433,15 +432,7 @@ theorem isZero_Tor_restrictScalars_iff (hf : f.Flat) (M : ModuleCat.{u} B) (N : 
   let Q' := (extendScalars.{u, u, u} f).mapProjectiveResolution Q
   rw [isZero_Tor_iff Q, isZero_Tor_iff Q', ← HomologicalComplex.exactAt_iff_isZero_homology,
     ← HomologicalComplex.exactAt_iff_isZero_homology]
-  -- Restricting scalars in `M ⊗[B] (B ⊗[A] Q)` gives `M ⊗[A] Q`, and restriction of scalars is
-  -- exact and faithful, so it neither creates nor destroys exactness.
-  let e := Q.complex.tensorCoefficientsRestrictScalarsIso f M
-  have hR : (((restrictScalars.{u} f).mapHomologicalComplex _).obj
-      (Q'.complex.tensorCoefficients.obj M)).ExactAt n ↔
-        (Q'.complex.tensorCoefficients.obj M).ExactAt n :=
-    ((Q'.complex.tensorCoefficients.obj M).sc n).exact_map_iff_of_faithful (restrictScalars.{u} f)
-  rw [← hR]
-  exact ⟨fun h ↦ h.of_iso e.symm, fun h ↦ h.of_iso e⟩
+  exact Q.complex.exactAt_tensorCoefficients_restrictScalars_iff f M n
 
 /-- If `Torₙ^A(B, N) = 0` along `f : A →+* B`, then `Torₙ^A(P, N) = 0` for every projective
 `B`-module `P`: `P` is a retract of a free `B`-module, and restriction of scalars and `Torₙ^A(-, N)`
