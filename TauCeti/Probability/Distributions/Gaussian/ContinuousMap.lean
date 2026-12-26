@@ -11,7 +11,9 @@ import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Analysis.Convex.PartitionOfUnity
 import TauCeti.MeasureTheory.Constructions.BorelSpace.ContinuousMap
+import TauCeti.MeasureTheory.Measure.Comap
 import TauCeti.Probability.Distributions.Gaussian.Limit
+import TauCeti.Probability.RandomField.GaussianField.Basic
 
 /-!
 # Continuous Gaussian processes as Gaussian vectors in the space of continuous maps
@@ -27,10 +29,17 @@ The proof approximates a path `x` by the finite combinations `∑ i, ρ i • x 
 where `ρ` is a partition of unity subordinate to a cover by small balls centred at the `t i`
 (`ContinuousMap.exists_tendsto_sum_smul_eval`).
 
+The law on `C(T, ℝ)` of a random continuous map whose evaluations form a real Gaussian process is
+determined by the means and covariances of these evaluations; here `T` is second countable and
+locally compact, but need not be compact.
+
 ## Main results
 
 * `ProbabilityTheory.IsGaussianProcess.hasGaussianLaw_continuousMap`: a continuous Gaussian process
   has a Gaussian law on `C(K, F)`.
+* `ProbabilityTheory.IsGaussianProcess.map_continuousMap_eq`: two continuous real Gaussian processes
+  with the same means and covariances have the same law on `C(T, ℝ)`, for `T` second countable and
+  locally compact.
 -/
 
 public section
@@ -61,3 +70,26 @@ theorem ProbabilityTheory.IsGaussianProcess.hasGaussianLaw_continuousMap {K F : 
   exact hasGaussianLaw_of_ae_tendsto (fun n ↦ (hX.hasGaussianLaw (J n)).map_fun (L n))
     (ContinuousMap.aemeasurable_iff_eval.2 hX.aemeasurable)
     (ae_of_all P fun ω ↦ hρ (X ω))
+
+/-- **The law of a continuous Gaussian process is determined by its means and covariances.** Let `X`
+and `X'` be random continuous real maps on a second countable locally compact space, possibly on
+different probability spaces. If their evaluations form Gaussian processes with the same means and
+the same covariances, then `X` and `X'` have the same law on `C(T, ℝ)`. -/
+theorem ProbabilityTheory.IsGaussianProcess.map_continuousMap_eq {T : Type*} [TopologicalSpace T]
+    [SecondCountableTopology T] [LocallyCompactSpace T] {Ω Ω' : Type*} {mΩ : MeasurableSpace Ω}
+    {mΩ' : MeasurableSpace Ω'} {P : Measure Ω} {P' : Measure Ω'} {X : Ω → C(T, ℝ)}
+    {X' : Ω' → C(T, ℝ)} (hX : IsGaussianProcess (fun t ω ↦ X ω t) P)
+    (hX' : IsGaussianProcess (fun t ω ↦ X' ω t) P')
+    (hmean : ∀ t, ∫ ω, X ω t ∂P = ∫ ω, X' ω t ∂P')
+    (hcov : ∀ s t, cov[fun ω ↦ X ω s, fun ω ↦ X ω t; P] =
+      cov[fun ω ↦ X' ω s, fun ω ↦ X' ω t; P']) :
+    P.map X = P'.map X' := by
+  have hm : AEMeasurable X P := ContinuousMap.aemeasurable_iff_eval.2 hX.aemeasurable
+  have hm' : AEMeasurable X' P' := ContinuousMap.aemeasurable_iff_eval.2 hX'.aemeasurable
+  have hcoe : Measurable fun γ : C(T, ℝ) ↦ (γ : T → ℝ) := ContinuousMap.measurable_coeFun
+  -- It suffices that the laws agree on `T → ℝ`, where they are laws of Gaussian fields.
+  refine Measure.map_injective_of_comap ContinuousMap.measurableSpace_eq_comap_coe ?_
+  rw [AEMeasurable.map_map_of_aemeasurable hcoe.aemeasurable hm,
+    AEMeasurable.map_map_of_aemeasurable hcoe.aemeasurable hm']
+  exact TauCeti.map_eq_of_isGaussianProcess (hcoe.comp_aemeasurable hm)
+    (hcoe.comp_aemeasurable hm') hX hX' hmean hcov

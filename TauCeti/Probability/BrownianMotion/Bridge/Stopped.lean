@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.BrownianMotion.Bridge.Standard
 public import TauCeti.Topology.ContinuousMap.Stopped
@@ -12,8 +13,10 @@ import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Independence
 import TauCeti.MeasureTheory.Constructions.BorelSpace.ContinuousMap
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.ContinuousMap
 import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.PDF
 import TauCeti.Probability.RandomField.GaussianField.Basic
 
@@ -43,6 +46,12 @@ law of the bridge at time `a`.
   is the law of Brownian motion with density `p_{1-a}(f a, 0) / p_1(0, 0)`.
 * `TauCeti.IsBrownianBridge.absolutelyContinuous_map_stopAt`: before time `a < 1`, the law of the
   bridge is absolutely continuous with respect to the law of Brownian motion.
+* `TauCeti.IsBrownianBridge.integral_stopAt_eq`: the same comparison for the means of a function of
+  the path stopped at `a < 1`.
+* `MeasureTheory.TendstoInDistribution.tendsto_integral_stopAt_mul_gaussianPDFReal`: if random paths
+  `X i` converge in distribution to Brownian motion, then for every bounded continuous `F` and every
+  `a < 1`, the means of `F (stopAt a (X i))`, weighted by `p_{1-a}(X i a, 0) / p_1(0, 0)`, converge
+  to the mean of `F` of the bridge stopped at `a`.
 
 ## References
 
@@ -52,8 +61,8 @@ law of the bridge at time `a`.
 
 public section
 
-open MeasureTheory ProbabilityTheory unitInterval
-open scoped NNReal ENNReal
+open Filter MeasureTheory ProbabilityTheory unitInterval
+open scoped BoundedContinuousFunction ENNReal NNReal Topology
 
 namespace TauCeti
 
@@ -300,5 +309,67 @@ theorem IsBrownianBridge.absolutelyContinuous_map_stopAt {Ω Ω' : Type*} [Measu
     (hb : IsBrownianBridge b P) (hB : IsBrownianOnUnit B P') {a : I} (ha : (a : ℝ) < 1) :
     P.map (fun ω ↦ stopAt a (b ω)) ≪ P'.map (fun ω ↦ stopAt a (B ω)) :=
   hb.map_stopAt_eq_withDensity hB ha ▸ withDensity_absolutelyContinuous _ _
+
+/-- The weight `f ↦ p_{1-a}(f a, 0) / p_1(0, 0)` is a continuous function of the path. -/
+private lemma continuous_gaussianPDFReal_apply_div (a : I) : Continuous fun f : C(I, ℝ) ↦
+    gaussianPDFReal (f a) (1 - (a : ℝ)).toNNReal 0 / gaussianPDFReal 0 1 0 := by
+  simp only [gaussianPDFReal]
+  fun_prop
+
+/-- Integral form of `TauCeti.IsBrownianBridge.map_stopAt_eq_withDensity`: before time `a < 1`, the
+mean of a function `F` of the stopped bridge is the mean of `F` of the stopped Brownian motion,
+weighted by `p_{1-a}(B a, 0) / p_1(0, 0)`. If `F` is not integrable, both sides are `0`. -/
+theorem IsBrownianBridge.integral_stopAt_eq {Ω Ω' E : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace Ω'] [NormedAddCommGroup E] [NormedSpace ℝ E] {b : Ω → C(I, ℝ)} {P : Measure Ω}
+    {B : Ω' → C(I, ℝ)} {P' : Measure Ω'} (hb : IsBrownianBridge b P) (hB : IsBrownianOnUnit B P')
+    {a : I} (ha : (a : ℝ) < 1) {F : C(I, ℝ) → E}
+    (hF : AEStronglyMeasurable F (P'.map fun ω ↦ stopAt a (B ω))) :
+    ∫ ω, F (stopAt a (b ω)) ∂P =
+      ∫ ω, (gaussianPDFReal (B ω a) (1 - (a : ℝ)).toNNReal 0 / gaussianPDFReal 0 1 0) •
+        F (stopAt a (B ω)) ∂P' := by
+  have hsb : AEMeasurable (fun ω ↦ stopAt a (b ω)) P :=
+    (continuous_stopAt a).measurable.comp_aemeasurable hb.aemeasurable
+  have hsB : AEMeasurable (fun ω ↦ stopAt a (B ω)) P' :=
+    (continuous_stopAt a).measurable.comp_aemeasurable hB.aemeasurable
+  have hD := (continuous_gaussianPDFReal_apply_div a).measurable
+  rw [← integral_map hsb (hF.mono_ac (hb.absolutelyContinuous_map_stopAt hB ha)),
+    hb.map_stopAt_eq_withDensity hB ha,
+    MeasureTheory.integral_withDensity_ofReal hD.aemeasurable (.of_forall fun _ ↦
+      div_nonneg (gaussianPDFReal_nonneg _ _ _) (gaussianPDFReal_nonneg _ _ _)),
+    integral_map hsB (hD.aestronglyMeasurable.fun_smul hF)]
+  simp
+
+/-- **From Brownian motion to the bridge before time `a < 1`.** Let `B` be a Brownian motion on
+`[0, 1]` and `b` a Brownian bridge. If the random paths `X i` converge in distribution to `B`, then
+for every bounded continuous `F` the means of `F (stopAt a (X i))`, weighted by
+`p_{1-a}(X i a, 0) / p_1(0, 0)`, converge to the mean of `F (stopAt a b)`. Here `p_t(x, y)` is the
+Gaussian density `gaussianPDFReal x t y`, and the weight is that of
+`TauCeti.IsBrownianBridge.map_stopAt_eq_withDensity`. -/
+theorem _root_.MeasureTheory.TendstoInDistribution.tendsto_integral_stopAt_mul_gaussianPDFReal
+    {ι : Type*} {l : Filter ι} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
+    {μ : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)] {Ω₁ Ω₂ : Type*} [MeasurableSpace Ω₁]
+    [MeasurableSpace Ω₂] {P₁ : Measure Ω₁} [IsProbabilityMeasure P₁] {P₂ : Measure Ω₂}
+    {X : ∀ i, Ω i → C(I, ℝ)} {B : Ω₁ → C(I, ℝ)} {b : Ω₂ → C(I, ℝ)}
+    (hX : TendstoInDistribution X l B μ P₁) (hB : IsBrownianOnUnit B P₁)
+    (hb : IsBrownianBridge b P₂) {a : I} (ha : (a : ℝ) < 1) (F : C(I, ℝ) →ᵇ ℝ) :
+    Tendsto (fun i ↦ ∫ ω, F (stopAt a (X i ω)) *
+        (gaussianPDFReal (X i ω a) (1 - (a : ℝ)).toNNReal 0 / gaussianPDFReal 0 1 0) ∂μ i) l
+      (𝓝 (∫ ω, F (stopAt a (b ω)) ∂P₂)) := by
+  -- The weight is a bounded continuous function `D` of the path.
+  let D (f : C(I, ℝ)) : ℝ :=
+    gaussianPDFReal (f a) (1 - (a : ℝ)).toNNReal 0 / gaussianPDFReal 0 1 0
+  have hD0 (f : C(I, ℝ)) : 0 ≤ D f :=
+    div_nonneg (gaussianPDFReal_nonneg _ _ _) (gaussianPDFReal_nonneg _ _ _)
+  have hDc : Continuous D := continuous_gaussianPDFReal_apply_div a
+  let G : C(I, ℝ) →ᵇ ℝ := F.compContinuous ⟨stopAt a, continuous_stopAt a⟩ *
+    .ofNormedAddCommGroup D hDc _ fun f ↦ (Real.norm_of_nonneg (hD0 f)).trans_le
+      (div_le_div_of_nonneg_right (Probability.gaussianPDFReal_le _ _ _)
+        (gaussianPDFReal_nonneg _ _ _))
+  have hG (f : C(I, ℝ)) : G f = F (stopAt a f) * D f := by simp [G]
+  have hlim := (tendstoInDistribution_iff_forall_integral_rclike_tendsto ℝ hX.forall_aemeasurable
+    hB.aemeasurable).1 hX G
+  -- In the limit, the weight is the density of the stopped bridge.
+  rw [hb.integral_stopAt_eq hB ha F.continuous.aestronglyMeasurable]
+  simpa only [hG, D, smul_eq_mul, mul_comm] using hlim
 
 end TauCeti
