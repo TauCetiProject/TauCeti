@@ -224,13 +224,6 @@ theorem indicator_mul_mem (hp : p ∈ elementaryWalsh ℱ t₀ W) {u v : ℝ≥0
 
 /-! ### Isometry -/
 
-/-- The increment over `(r, r']` stopped at `T` is an increment that starts at `r`. -/
-private theorem cylindricalWiener_min_sub_min (W : Lp ℝ 2 ((volume : Measure ℝ).prod ν) → Ω → ℝ)
-    (t₀ : ℝ) {r r' : ℝ≥0} (hr : r ≤ r') (T : ℝ≥0) (φ : Lp ℝ 2 ν) (ω : Ω) :
-    cylindricalWiener W t₀ (min r' T) φ ω - cylindricalWiener W t₀ (min r T) φ ω =
-      cylindricalWiener W t₀ (max r (min r' T)) φ ω - cylindricalWiener W t₀ r φ ω := by
-  grind
-
 /-- Elementary integrals are square integrable. -/
 theorem memLp_two_integral (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
     (hp : p ∈ elementaryWalsh ℱ t₀ W) (T : ℝ≥0) : MemLp (p.2 T) 2 P := by
@@ -238,7 +231,8 @@ theorem memLp_two_integral (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
   induction hp using elementaryWalsh.induction_on with
   | step r r' hr a haC ha A hA hνA =>
     obtain ⟨C, hC⟩ := haC
-    simp only [martingaleMeasure_eq_cylindricalWiener, cylindricalWiener_min_sub_min W t₀ hr]
+    simp only [martingaleMeasure_eq_cylindricalWiener,
+      fun φ ω ↦ apply_min_sub_apply_min (cylindricalWiener W t₀ · φ ω) hr T]
     exact hW.memLp_two_mul_cylindricalWiener_sub (le_max_left _ _) ha
       (.of_bound (ha.mono (ℱ.le r) le_rfl).aestronglyMeasurable C (.of_forall hC)) _
   | zero => exact MemLp.zero
@@ -251,7 +245,8 @@ theorem integral_eq_zero (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
   have := hW.isProbabilityMeasure
   induction hp using elementaryWalsh.induction_on with
   | step r r' hr a _ ha A hA hνA =>
-    simp only [martingaleMeasure_eq_cylindricalWiener, cylindricalWiener_min_sub_min W t₀ hr]
+    simp only [martingaleMeasure_eq_cylindricalWiener,
+      fun φ ω ↦ apply_min_sub_apply_min (cylindricalWiener W t₀ · φ ω) hr T]
     exact hW.integral_mul_cylindricalWiener_sub_eq_zero (le_max_left _ _) ha _
   | zero => simp
   | add p q hp' hq' hp hq =>
@@ -312,8 +307,9 @@ private theorem integral_mul_integral_step [SFinite ν] (hW : IsSpaceTimeWhiteNo
   have := hW.isProbabilityMeasure
   obtain ⟨C, hC⟩ := haC
   obtain ⟨D, hD⟩ := hbC
-  simp only [martingaleMeasure_eq_cylindricalWiener, cylindricalWiener_min_sub_min W t₀ hr,
-    cylindricalWiener_min_sub_min W t₀ hu]
+  simp only [martingaleMeasure_eq_cylindricalWiener,
+    fun φ ω ↦ apply_min_sub_apply_min (cylindricalWiener W t₀ · φ ω) hr T,
+    fun φ ω ↦ apply_min_sub_apply_min (cylindricalWiener W t₀ · φ ω) hu T]
   rw [hW.integral_mul_cylindricalWiener_sub_mul (le_max_left _ _) (le_max_left _ _) ha hb
     (.of_bound (ha.mono (ℱ.le r) le_rfl).aestronglyMeasurable C (.of_forall hC))
     (.of_bound (hb.mono (ℱ.le u) le_rfl).aestronglyMeasurable D (.of_forall hD)), inner_timeTensor,

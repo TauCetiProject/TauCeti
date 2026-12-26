@@ -10,6 +10,7 @@ public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Topology.Order.Cadlag
 import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.Data.Finsupp.Single
+import TauCeti.Algebra.Order.Interval.Increment
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Topology.Order.Cadlag
@@ -580,9 +581,7 @@ theorem integral_apply_sub_integral_apply_eq_sum (V : SimpleProcess E 𝓕) (X :
     (V ●[B] X) t ω - (V ●[B] X) s ω = ∑ p ∈ V.value.support,
       B (V.value p ω) (X (max s (min p.2 t)) ω - X (max s (min p.1 t)) ω) := by
   have key (a : ι) : X (min a t) ω - X (min a s) ω = X (max s (min a t)) ω - X s ω := by
-    rcases le_total a s with h | h
-    · simp [min_eq_left h, min_eq_left (h.trans hst), max_eq_left h]
-    · rw [min_eq_right h, max_eq_right (le_min h hst)]
+    simpa only [min_comm a] using apply_min_sub_apply_min (X · ω) hst a
   simp only [integral_apply, ← Finset.sum_sub_distrib, ← map_sub]
   refine Finset.sum_congr rfl fun p _ ↦ congrArg _ ?_
   rw [sub_sub_sub_comm, key, key, sub_sub_sub_cancel_right]
