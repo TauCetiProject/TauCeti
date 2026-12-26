@@ -31,7 +31,9 @@ to be finite. For `p = 2` this says that the discarded second absolute moment
 `E[‖X‖²; R < ‖X‖]` tends to zero as the cutoff `R` tends to infinity
 (`MeasureTheory.MemLp.tendsto_integral_indicator_norm_sq`). The cut-off function is bounded by
 the level itself (`TauCeti.norm_indicator_setOf_norm_le_le`), and is measurable when the original
-function is (`Measurable.indicator_setOf_norm_le`).
+function is (`Measurable.indicator_setOf_norm_le`). Every strongly measurable function is the
+pointwise limit of its cutoffs at the levels `n : ℕ`, which are strongly measurable, bounded by `n`
+and dominated by the function (`MeasureTheory.StronglyMeasurable.exists_seq_tendsto_norm_le`).
 
 Similarly, for `f ∈ Lᵖ` the part `(‖f‖ - L)⁺` of `‖f‖` above a level `L` has `p`-th power
 integral tending to zero as `L → ∞` (`MeasureTheory.MemLp.tendsto_integral_max_norm_sub_rpow`).
@@ -89,6 +91,32 @@ theorem MemLp.integral_sq_le_sq_add_integral_indicator [IsProbabilityMeasure P]
     _ = ε ^ 2 + ∫ ω, ({ω | ε ≤ |X ω|}.indicator fun ω ↦ X ω ^ 2) ω ∂P := by
         rw [integral_add (integrable_const _) h]
         simp
+
+/-- Cutting off a strongly measurable function at a real norm level preserves strong
+measurability. -/
+theorem StronglyMeasurable.ite_norm_le {E : Type*} [SeminormedAddGroup E] {f : Ω → E}
+    (hf : StronglyMeasurable f) (R : ℝ) :
+    StronglyMeasurable (fun x ↦ if ‖f x‖ ≤ R then f x else 0) :=
+  .ite ((continuous_norm.comp_stronglyMeasurable hf).measurableSet_le stronglyMeasurable_const)
+    hf stronglyMeasurable_const
+
+/-- A strongly measurable function is the pointwise limit of strongly measurable functions `g n`,
+each equal at every point to the function or to zero, and bounded in norm by `n` and by the norm of
+the function. -/
+theorem StronglyMeasurable.exists_seq_tendsto_norm_le {E : Type*} [SeminormedAddGroup E]
+    {f : Ω → E} (hf : StronglyMeasurable f) :
+    ∃ g : ℕ → Ω → E, (∀ n, StronglyMeasurable (g n)) ∧ (∀ n x, g n x = f x ∨ g n x = 0) ∧
+      (∀ n x, ‖g n x‖ ≤ n) ∧ (∀ n x, ‖g n x‖ ≤ ‖f x‖) ∧
+      ∀ x, Tendsto (fun n ↦ g n x) atTop (𝓝 (f x)) := by
+  refine ⟨fun n x ↦ if ‖f x‖ ≤ n then f x else 0, fun n ↦ hf.ite_norm_le n,
+    fun n x ↦ ite_eq_or_eq _ _ _, fun n x ↦ ?_, fun n x ↦ ?_, fun x ↦ ?_⟩
+  · simpa only [indicator_apply, mem_ofPred_eq] using
+      TauCeti.norm_indicator_setOf_norm_le_le f n.cast_nonneg x
+  · dsimp only
+    split_ifs <;> simp
+  · refine tendsto_const_nhds.congr' ?_
+    filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop ‖f x‖] with n hn
+    exact (ite_eq_left hn).symm
 
 /-- Cutting off an almost-everywhere strongly measurable function at a real norm level
 preserves almost-everywhere strong measurability. -/

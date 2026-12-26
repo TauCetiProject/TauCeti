@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Prod
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
+import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.Probability.Process.StoppedValue
 
 /-!
@@ -62,7 +63,9 @@ the class. They are the main tool for constructing compensators.
 * `MeasureTheory.ProjectionSetting.IsCompatible.exists_isProjection`: let `ι` be a linear order with
   a second-countable order topology and its Borel σ-algebra. For a finite measure and a compatible
   setting with measurable times, if the indicators of the rectangles `[a, b] × G` have projections,
-  then every bounded strongly measurable process with values in a Banach space has a projection.
+  then every bounded strongly measurable process with values in a Banach space has a projection. By
+  `MeasureTheory.ProjectionSetting.IsCompatible.exists_isProjection_of_integrable`, it is enough
+  that the values of the process at the times of `S` are integrable.
 
 ## Implementation notes
 
@@ -512,6 +515,34 @@ theorem exists_isProjection [CompleteSpace E] (hS : S.IsCompatible)
     (fun n ↦ (hX.approxBounded (max C 0) n).stronglyMeasurable)
     (fun n t ω ↦ hX.norm_approxBounded_le (le_max_right _ _) n (t, ω))
     fun t ω ↦ hX.tendsto_approxBounded_of_norm_le ((hC t ω).trans (le_max_left _ _))⟩
+
+/-- *Existence of the projection, for processes integrable at the times of the setting.* Let `ι` be
+a linear order with a second-countable order topology and its Borel σ-algebra. For a compatible
+setting with measurable times and a finite measure, if the indicators of the rectangles `[a, b] × G`
+have projections, then every strongly measurable process with values in a Banach space has a
+projection, provided that its values at the times of `S`, set to `0` where the time is infinite, are
+integrable. -/
+theorem exists_isProjection_of_integrable [CompleteSpace E] (hS : S.IsCompatible)
+    (hτ : ∀ τ ∈ S.times, Measurable τ)
+    (h_Icc : ∀ (a b : ι) {G : Set Ω}, a ≤ b → MeasurableSet G →
+      ∃ Y, IsProjection S P (curry ((Icc a b ×ˢ G).indicator fun _ ↦ (1 : ℝ))) Y)
+    (hX : StronglyMeasurable (uncurry X))
+    (hXi : ∀ τ ∈ S.times, Integrable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ)) P) :
+    ∃ Y, IsProjection S P X Y := by
+  -- the truncations `X 1_{‖X‖ ≤ n}` are bounded, and dominated by `X` at the times of `S`
+  obtain ⟨Z, hZ, -, hZn, hZX, hlim⟩ := hX.exists_seq_tendsto_norm_le
+  have hZn' (n : ℕ) (t : ι) (ω : Ω) : ‖curry (Z n) t ω‖ ≤ n := hZn n (t, ω)
+  choose Y hY using fun n ↦ hS.exists_isProjection (X := curry (Z n)) hτ h_Icc (hZ n) (hZn' n)
+  refine ⟨_, .limUnder hY (fun n τ h ↦ (integrable_indicator_stoppedValue_of_norm_le
+    (X := curry (Z n)) (hZ n) (hZn' n) (hτ τ h)).aestronglyMeasurable)
+    (fun τ h ↦ ⟨_, (hXi τ h).norm, fun n ↦ ae_of_all _ fun ω ↦ ?_⟩)
+    fun τ _ ↦ ae_of_all _ fun ω ↦ ?_⟩
+  · by_cases hω : τ ω = ⊤
+    · simp [hω]
+    · simpa [hω, stoppedValue] using hZX n (_, ω)
+  · by_cases hω : τ ω = ⊤
+    · simp [hω]
+    · simpa [hω, stoppedValue] using hlim (_, ω)
 
 end ProjectionSetting.IsCompatible
 

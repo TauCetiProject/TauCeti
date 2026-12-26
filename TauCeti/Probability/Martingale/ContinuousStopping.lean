@@ -11,6 +11,7 @@ import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.Probability.Process.StoppedValue
 import TauCeti.Probability.Process.Stopping
 import TauCeti.Probability.Process.StoppingApproximation
+import TauCeti.Topology.Order.WithTop
 
 /-!
 # Optional sampling for right-continuous martingales
@@ -41,6 +42,9 @@ optional sampling theorem hold, for stopping times of arbitrary range:
   `τ ≤ t`;
 * `MeasureTheory.Martingale.stoppedValue_min_ae_eq_condExp'`: `M_{min τ σ} = E[M_τ | ℱ_σ]` for `τ`
   bounded and `σ` arbitrary;
+* `MeasureTheory.IsStronglyProgressive.stoppedValue_ae_eq_condExp_of_ae_eq_condExp`: if `M` is
+  closed by `ξ`, that is `M_t = E[ξ | ℱ_t]` for every `t`, then `M_τ = E[ξ | ℱ_τ]` on `{τ < ∞}` for
+  every stopping time `τ`, bounded or not;
 * `MeasureTheory.Martingale.stoppedProcess`: the stopped process `M^τ` is a martingale for every
   stopping time `τ`, and so is `1_{⊥ < τ} M^τ`
   (`MeasureTheory.Martingale.stopIndicator`), the form used in localization.
@@ -255,6 +259,36 @@ protected theorem stoppedProcess (hM : Martingale M ℱ μ) (hprog : IsStronglyP
     ((isStoppingTime_const ℱ t).min hτ) (fun _ ↦ min_le_left _ _) s
   rw [stoppedProcess_eq_stoppedValue] at h ⊢
   simpa only [← min_assoc, min_eq_left (WithTop.coe_le_coe.2 hst)] using h
+
+/-- **Optional sampling for a closed martingale**, at a stopping time `τ` of arbitrary range, not
+necessarily bounded or finite. If `M` is strongly progressive with almost surely right-continuous
+paths and `M_t = E[ξ | ℱ_t]` almost surely for every `t`, then `M_τ = E[ξ | ℱ_τ]` almost surely on
+the event that `τ` is finite. -/
+theorem _root_.MeasureTheory.IsStronglyProgressive.stoppedValue_ae_eq_condExp_of_ae_eq_condExp
+    (hprog : IsStronglyProgressive ℱ M) (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω)) {ξ : Ω → E}
+    (hM : ∀ t, M t =ᵐ[μ] μ[ξ | ℱ t]) (hτ : IsStoppingTime ℱ τ) :
+    ∀ᵐ ω ∂μ, τ ω ≠ ⊤ → stoppedValue M τ ω = (μ[ξ | hτ.measurableSpace]) ω := by
+  have hMm : Martingale M ℱ μ :=
+    (martingale_condExp ξ ℱ μ).congr hprog.stronglyAdapted fun t ↦ (hM t).symm
+  -- on `{τ ≤ t}`, sample at the bounded stopping time `min τ t`
+  have key (t : ι) : ∀ᵐ ω ∂μ, τ ω ≤ t → stoppedValue M τ ω = (μ[ξ | hτ.measurableSpace]) ω := by
+    have hle : (hτ.min_const t).measurableSpace ≤ ℱ t :=
+      (hτ.min_const t).measurableSpace_le_of_le_const fun _ ↦ min_le_right _ _
+    have h := hMm.stoppedValue_ae_eq_condExp_of_le_const' hprog hcont (hτ.min_const t)
+      fun _ ↦ min_le_right _ _
+    filter_upwards [h, condExp_congr_ae (m := (hτ.min_const t).measurableSpace) (hM t),
+      condExp_condExp_of_le (f := ξ) (μ := μ) hle (ℱ.le t),
+      (ae_restrict_iff' (ℱ.le t _ (hτ.measurableSet_le t))).1
+        (condExp_min_stopping_time_ae_eq_restrict_le_const (f := ξ) (μ := μ) hτ t)]
+      with ω h₁ h₂ h₃ h₄ hω
+    rw [← h₄ hω, ← h₃, ← h₂, ← h₁]
+    simp only [stoppedValue, min_eq_left hω]
+  -- countably many times are enough to exhaust the event that `τ` is finite
+  obtain ⟨S, hS, hcof⟩ := WithTop.exists_countable_forall_lt_exists_mem ι
+  filter_upwards [(ae_ball_iff hS).2 fun t _ ↦ key t] with ω hω hτω
+  obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.1 hτω
+  obtain ⟨q, hq, hsq, -⟩ := hcof s ⊤ (WithTop.coe_lt_top s)
+  exact hω q hq (hs ▸ WithTop.coe_le_coe.2 hsq)
 
 end Nonempty
 
