@@ -52,7 +52,7 @@ theorem Convex.exists_lipschitzWith_injOn_image_eq_frontier (hK : Convex ℝ K)
   have hL : Convex ℝ L := hK.linear_preimage e.toLinearMap
   have hLb : Bornology.IsBounded L := e.antilipschitzWith.isBounded_preimage hb
   have hLf : e '' frontier L = frontier K := by
-    rw [← e.coe_toHomeomorph, e.toHomeomorph.image_frontier]
+    rw [← e.coe_toHomeomorph, e.toHomeomorph.image_frontier, e.coe_toHomeomorph]
     exact congrArg frontier (e.surjective.image_preimage K)
   obtain ⟨q, hq⟩ := hint
   have hp : L ∈ 𝓝 (e.symm q) := e.continuous.continuousAt.preimage_mem_nhds <| by
@@ -66,7 +66,7 @@ theorem Convex.exists_lipschitzWith_injOn_image_eq_frontier (hK : Convex ℝ K)
     ((lipschitzWith_circleMap p 1).lipschitzOnWith (s := univ))
     fun θ _ ↦ by simp [mem_sphere.1 (hcs θ)]
   refine ⟨e ∘ TauCeti.frontierRadialProjection L p ∘ circleMap p 1, _,
-    (e : ℂ →L[ℝ] E).lipschitzWith.comp (lipschitzOnWith_univ.1 hlip), fun θ ↦ ?_, ?_, ?_⟩
+    e.lipschitzWith.comp (lipschitzOnWith_univ.1 hlip), fun θ ↦ ?_, ?_, ?_⟩
   · simp only [Function.comp_apply, periodic_circleMap p 1 θ]
   · refine e.injective.comp_injOn (hbij.injOn.comp ?_ fun θ _ ↦ hcs θ)
     exact injOn_circleMap_of_abs_sub_le' one_ne_zero (by simp)

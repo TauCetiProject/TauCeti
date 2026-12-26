@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Euclidean.Volume.Measure
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Convex.Hyperplane
 import TauCeti.Analysis.Convex.Radial.Planar
+import TauCeti.Analysis.InnerProductSpace.Lipschitz
 import TauCeti.MeasureTheory.Function.MetricDerivative.Variation
 import TauCeti.Probability.Distributions.Uniform.Sphere.AbsInner
 import TauCeti.Topology.EMetricSpace.CurveLength
@@ -88,18 +89,20 @@ theorem Convex.eVariationOn_inner_eq_ofReal_two_mul_widthFunction (hK : Convex �
     by_cases hy : y ∈ Ioo (sInf A) (sSup A)
     · obtain ⟨_, ⟨x₁, hx₁, rfl⟩, h₁⟩ := exists_lt_of_csInf_lt hA hy.1
       obtain ⟨_, ⟨x₂, hx₂, rfl⟩, h₂⟩ := exists_lt_of_lt_csSup hA hy.2
-      have hu0 : (innerₗ E).flip u ≠ 0 := fun h ↦ (h₁.trans h₂).ne <|
-        (LinearMap.congr_fun h x₁).trans (LinearMap.congr_fun h x₂).symm
-      have h2 := hK.encard_frontier_inter_setOf_apply_eq hE hb hu0
-        (hK.exists_mem_interior_eq hint hu ⟨x₁, hx₁, h₁⟩ ⟨x₂, hx₂, h₂⟩)
-      simp only [LinearMap.flip_apply, innerₗ_apply_apply] at h2
+      have happ (x : E) : (innerₗ E).flip u x = ⟪x, u⟫ := by
+        rw [LinearMap.flip_apply, innerₗ_apply_apply]
+      have hu0 : (innerₗ E).flip u ≠ 0 := fun h ↦ (h₁.trans h₂).ne <| by
+        simp only [← happ, h, LinearMap.zero_apply]
+      have h2 := hK.encard_frontier_inter_setOf_apply_eq hE hb hu0 (t := y) <| by
+        simpa only [happ] using
+          hK.exists_mem_interior_eq hint hu ⟨x₁, hx₁, h₁⟩ ⟨x₂, hx₂, h₂⟩
+      simp only [happ] at h2
       rw [indicator_of_mem hy, h2, ENat.toENNReal_ofNat]
     · have hempty : frontier K ∩ {x | ⟪x, u⟫ = y} = ∅ := by
         refine eq_empty_of_forall_notMem ?_
         rintro x ⟨hx, rfl⟩
-        have hKA : K ⊆ (fun x ↦ ⟪x, u⟫) ⁻¹' Icc (sInf A) (sSup A) := fun z hz ↦
-          ⟨csInf_le hAb.bddBelow (mem_image_of_mem _ hz),
-            le_csSup hAb.bddAbove (mem_image_of_mem _ hz)⟩
+        have hKA : K ⊆ (fun x ↦ ⟪x, u⟫) ⁻¹' Icc (sInf A) (sSup A) :=
+          image_subset_iff.1 hAb.subset_Icc_sInf_sSup
         have hxA : ⟪x, u⟫ ∈ Icc (sInf A) (sSup A) :=
           closure_minimal hKA (isClosed_Icc.preimage hu) (frontier_subset_closure hx)
         exact hy ⟨hxA.1.lt_of_ne' hyi, hxA.2.lt_of_ne hys⟩
@@ -126,10 +129,9 @@ theorem Convex.euclideanHausdorffMeasure_frontier (hK : Convex ℝ K) (hE : finr
   -- The variation of the projection to the direction `u` is the integral of the projected speed.
   have hdir (u : E) : eVariationOn (fun t ↦ ⟪γ t, u⟫) (uIcc 0 (2 * Real.pi)) =
       ∫⁻ t in uIoc 0 (2 * Real.pi), ‖⟪deriv γ t, u⟫‖ₑ := by
-    have hu : LipschitzWith (‖innerSL ℝ u‖₊ * C) fun t ↦ ⟪γ t, u⟫ := by
-      simpa only [Function.comp_def, innerSL_apply_apply, real_inner_comm] using
-        (innerSL ℝ u).lipschitzWith.comp hγ
-    rw [hu.lipschitzOnWith.absolutelyContinuousOnInterval.eVariationOn_eq_lintegral_enorm_deriv]
+    have hu := (hγ.lipschitzOnWith.inner_const (𝕜 := ℝ) u).absolutelyContinuousOnInterval
+      (a := 0) (b := 2 * Real.pi)
+    rw [hu.eVariationOn_eq_lintegral_enorm_deriv]
     refine lintegral_congr_ae (ae_restrict_of_ae ?_)
     filter_upwards [hγ.ae_differentiableAt_real] with t ht
     rw [(ht.hasDerivAt.inner ℝ (hasDerivAt_const t u)).deriv, inner_zero_right, zero_add]
