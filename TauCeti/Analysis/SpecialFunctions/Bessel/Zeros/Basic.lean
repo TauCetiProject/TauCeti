@@ -21,8 +21,8 @@ strictly increasing sequence `j_{ν,1} < j_{ν,2} < ⋯` that tends to infinity 
 `m`th one is `Real.besselJZero ν m`, counted from `m = 1`.
 
 *Simple zeros.* If `J_ν` and `J_ν′` vanish at a point `z` of the slit plane, then so does `J_{ν+1}`.
-If two consecutive orders vanish at `z ≠ 0`, the three-term recurrence gives `J_{ν+n}(z) = 0` for
-every `n`. But `J_{ν+n}(z) ≠ 0` for large `n`. This argument holds for every complex order.
+For `z ≠ 0`, the minimal solution `n ↦ J_{ν+n}(z)` of the three-term recurrence is nonzero,
+so its first two terms cannot both vanish.
 
 *Infinitely many zeros.* Bessel's equation is `(x y′)′ + (x - ν²/x) y = 0`. It is compared with
 `(x u′)′ + u/x = 0`, which is solved by `u = sin (log (x / a))` with zeros `a` and `e^π a`. The
@@ -76,16 +76,9 @@ namespace Complex
 theorem besselJ_add_one_ne_zero_of_eq_zero {ν z : ℂ} (hz : z ≠ 0) (h : besselJ ν z = 0) :
     besselJ (ν + 1) z ≠ 0 := by
   intro h₁
-  have hall (n : ℕ) : besselJ (ν + n) z = 0 ∧ besselJ (ν + n + 1) z = 0 := by
-    induction n with
-    | zero => simpa using ⟨h, h₁⟩
-    | succ n ih =>
-      have hrec := besselJ_sub_one_add_besselJ_add_one (ν + n + 1) hz
-      rw [add_sub_cancel_right, ih.1, ih.2, mul_zero, zero_add] at hrec
-      rw [Nat.cast_add_one, ← add_assoc]
-      exact ⟨ih.2, hrec⟩
-  obtain ⟨n, hn⟩ := (eventually_besselJ_add_natCast_ne_zero ν hz).exists
-  exact hn (hall n).1
+  have hJ := isMinimalSolution_besselJ ν hz
+  exact hJ.ne_zero (hJ.isRecurrenceSolution.eq_zero_of_zero_of_one
+    (by simpa using h) (by simpa using h₁))
 
 /-- The zeros of `J_ν` in the slit plane are simple, for every complex order `ν`. -/
 theorem deriv_besselJ_ne_zero_of_eq_zero {ν z : ℂ} (hz : z ∈ slitPlane) (h : besselJ ν z = 0) :
