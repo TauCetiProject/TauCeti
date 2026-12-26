@@ -130,7 +130,7 @@ theorem ae_fieldEnergy_lt_top [SFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T 
   by_contra h
   refine hω ?_
   have hle := Measure.fieldEnergy_sub_le_two_mul (ν := ν) (h := (p n).1 - g) (T := T)
-    ((elementaryWalsh.isPredictableField (hp n)).measurable_section ω)
+    ((elementaryWalsh.isPredictableField (hp n)).measurable_section ω).aemeasurable
   rw [sub_sub_cancel] at hle
   exact hle.trans_lt (ENNReal.mul_lt_top ENNReal.ofNat_lt_top (ENNReal.add_lt_top.2
     ⟨elementaryWalsh.fieldEnergy_lt_top (hp n) T ω, (not_le.1 h).trans ENNReal.one_lt_top⟩))
@@ -179,7 +179,8 @@ protected theorem add (hI : IsWalshIntegral ℱ t₀ W P T g I)
   obtain ⟨hg, p, hp, hpg, hpI⟩ := hI
   obtain ⟨hh, q, hq, hqh, hqJ⟩ := hJ
   exact ⟨hg.add hh, fun n ↦ p n + q n, fun n ↦ add_mem (hp n) (hq n),
-    hpg.add (fun n ↦ ((elementaryWalsh.isPredictableField (hp n)).sub hg).measurable) hqh,
+    hpg.add (.of_forall fun n ω ↦ (((elementaryWalsh.isPredictableField (hp n)).sub
+      hg).measurable_section ω).aemeasurable) hqh,
     hpI.add hqJ⟩
 
 /-- The Walsh integral is homogeneous in the integrand. -/
@@ -224,8 +225,8 @@ private theorem measure_abs_ge_le_of_mem_Ioo [SFinite ν] (hI : IsWalshIntegral 
         {ω | ENNReal.ofReal (s ^ 2) ≤ ν.fieldEnergy ((p n).1 - g) T ω} := fun ω hω ↦ by
     by_contra hn
     simp only [mem_union, mem_ofPred_eq, not_or, not_lt, not_le] at hω hn
-    have h := Measure.fieldEnergy_add_le_sq (hg.measurable_section ω) (hn.1.trans_eq hδ)
-      (hn.2.le.trans_eq (ENNReal.ofReal_pow hs.1.le 2))
+    have h := Measure.fieldEnergy_add_le_sq (hg.measurable_section ω).aemeasurable
+      (hn.1.trans_eq hδ) (hn.2.le.trans_eq (ENNReal.ofReal_pow hs.1.le 2))
     rw [add_sub_cancel, ← ENNReal.ofReal_add (Real.sqrt_nonneg δ) hs.1.le,
       ← ENNReal.ofReal_pow (add_nonneg (Real.sqrt_nonneg δ) hs.1.le)] at h
     exact h.not_gt hω
@@ -308,8 +309,8 @@ private theorem exists_elementary_seq {G : ℕ → ℝ≥0 → E → Ω → ℝ}
       filter_upwards [hr₀.eventually_le_const hε] with n hn
       simp only [sub_zero]
       exact (measure_mono fun ω hω ↦ hn.trans hω).trans (hqG n)
-    simpa using h₀.add (fun n ↦ (((elementaryWalsh.isPredictableField (hq n)).sub
-      (hK n).1).sub .zero).measurable) hG
+    simpa using h₀.add (.of_forall fun n ω ↦ ((((elementaryWalsh.isPredictableField (hq n)).sub
+      (hK n).1).sub .zero).measurable_section ω).aemeasurable) hG
   · refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hr₀ (fun _ ↦ zero_le)
       fun n ↦ (measure_mono fun ω hω ↦ ?_).trans (hqK n)
     rw [mem_ofPred_eq, Pi.zero_apply, edist_zero_right, Pi.sub_apply, ← eDist_eq_eNorm_sub] at hω
@@ -343,7 +344,7 @@ private theorem indicator_mul_of_bdd [SFinite ν] {u v : ℝ≥0}
     fun n ↦ elementaryWalsh.indicator_mul_mem (hp n) huv hF ⟨C, hC⟩, ?_, ?_⟩
   · refine (hpg.bdd_mul (H := fun s _ ω ↦ (Ioc u v).indicator 1 s * F ω) (C := C)
       fun s _ ω ↦ ?_).of_forall_eq_zero hv
-      (fun n s y ω hs ↦ by simp [hs.not_ge]) fun s y ω hs ↦ by simp [hs.not_ge]
+      (.of_forall fun n s y ω hs ↦ by simp [hs.not_ge]) fun s y ω hs ↦ by simp [hs.not_ge]
     by_cases hs : s ∈ Ioc u v
     · simpa [hs] using hC ω
     · simpa [hs] using (abs_nonneg _).trans (hC ω)
@@ -370,11 +371,12 @@ theorem indicator_mul [SFinite ν] {u v : ℝ≥0}
     exact indicator_of_mem (Nat.ceil_le.1 hn) F
   have hg := (IsPredictableField.of_isStronglyPredictable
     (isStronglyPredictable_indicator_Ioc_mul hF.stronglyMeasurable v)).mul hI.isPredictableField
-  refine of_tendsto hcut hg (tendstoInFieldEnergy_of_ae_tendsto (fun n ↦ ?_)
+  refine of_tendsto hcut hg (tendstoInFieldEnergy_of_ae_tendsto (.of_forall fun n ↦ ?_)
     (.of_forall fun ω ↦ tendsto_nhds_of_eventually_eq ((hev ω).mono fun n hn ↦ ?_)))
     (tendstoInMeasure_of_tendsto_ae (fun n ↦ (hcut n).aestronglyMeasurable hW.toIsIsonormal)
       (.of_forall fun ω ↦ tendsto_const_nhds.congr' ((hev ω).mono fun n hn ↦ by simp [hn])))
   · exact (((hcut n).isPredictableField.sub hg).measurable_fieldEnergy T).mono (ℱ.le T) le_rfl
+      |>.aemeasurable
   · simp [Measure.fieldEnergy_def, hn]
 
 /-- **Factors known at a time.** If `F` is known at the time `r` and `g` vanishes up to `r`, then

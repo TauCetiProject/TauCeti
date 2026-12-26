@@ -383,7 +383,7 @@ theorem lintegral_enorm_snd_apply_sq [SFinite ν] (hW : IsSpaceTimeWhiteNoise �
     (hp : p ∈ elementaryWalsh ℱ t₀ W) (T : ℝ≥0) :
     ∫⁻ ω, ‖p.2 T ω‖ₑ ^ 2 ∂P = ∫⁻ ω, ν.fieldEnergy p.1 T ω ∂P := by
   have := hW.isProbabilityMeasure
-  rw [← eLpNorm_two_sq_eq_lintegral_fieldEnergy (isPredictableField hp).measurable,
+  rw [← eLpNorm_two_sq_eq_lintegral_fieldEnergy (isPredictableField hp).measurable.aemeasurable,
     ← eLpNorm_snd_apply hW hp,
     eLpNorm_two_sq_eq_lintegral
       (measurable_snd_apply hW.toIsIsonormal hp T).aestronglyMeasurable]
@@ -428,8 +428,8 @@ private theorem exists_lintegral_section_le (hp : p ∈ elementaryWalsh ℱ t₀
 theorem fieldEnergy_lt_top [SFinite ν] (hp : p ∈ elementaryWalsh ℱ t₀ W) (T : ℝ≥0) (ω : Ω) :
     ν.fieldEnergy p.1 T ω < ∞ := by
   obtain ⟨K, hK⟩ := exists_lintegral_section_le hp
-  refine (Measure.fieldEnergy_le_add_mul ((isPredictableField hp).measurable_section ω) (hK · ω)
-    (zero_le (a := T))).trans_lt ?_
+  refine (Measure.fieldEnergy_le_add_mul (zero_le (a := T))
+    ((isPredictableField hp).measurable_section ω).aemeasurable (hK · ω)).trans_lt ?_
   simp [ENNReal.mul_lt_top]
 
 /-- **Cutting off on a grid.** The elementary integrand is switched off at the first grid point
@@ -477,8 +477,8 @@ private theorem exists_mem_cutoff [SFinite ν] (hp : p ∈ elementaryWalsh ℱ t
           · simp [hz]
         refine hle.trans (le_min le_rfl ?_)
         rw [← hsub]
-        exact (Measure.fieldEnergy_le_add_mul (hpm.measurable_section ω) (hK · ω) huv).trans
-          (add_le_add_left hωF _)
+        exact (Measure.fieldEnergy_le_add_mul huv (hpm.measurable_section ω).aemeasurable
+          (hK · ω)).trans (add_le_add_left hωF _)
       · simpa [hωF] using ⟨(hen ω).trans ((min_le_left _ _).trans
           (ν.monotone_fieldEnergy p.1 ω huv)), (hen ω).trans (min_le_right _ _)⟩
 

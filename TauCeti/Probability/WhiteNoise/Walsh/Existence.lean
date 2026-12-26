@@ -142,7 +142,8 @@ theorem exists_mem_lintegral_fieldEnergy_sub_lt [IsFiniteMeasure P] [SigmaFinite
   have hgL : MemLp (fun z : (ℝ≥0 × Ω) × E ↦ g z.1.1 z.2 z.1.2) 2 (μ.trim hm) := by
     rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
       eLpNorm_trim hm (isPredictableField_iff.1 hg).stronglyMeasurable]
-    exact ((memLp_two_iff_lintegral_fieldEnergy_ne_top hg.measurable P T).2 hfin).eLpNorm_lt_top
+    exact ((memLp_two_iff_lintegral_fieldEnergy_ne_top
+      hg.measurable.aemeasurable).2 hfin).eLpNorm_lt_top
   obtain ⟨v, hv, hvu⟩ := ℱ.isCountablySpanning_elementarySets.prod
     ν.isCountablySpanning_measurableSet_measure_lt_top
   have hvfin (n : ℕ) : μ.trim hm (v n) < ∞ := by
@@ -160,7 +161,7 @@ theorem exists_mem_lintegral_fieldEnergy_sub_lt [IsFiniteMeasure P] [SigmaFinite
     simp only [uncurryIntegrand_apply, Pi.sub_apply]
   rw [hsub, eLpNorm_trim hm (isPredictableField_iff.1 hpg').stronglyMeasurable] at hpg
   refine ⟨p, hp, ?_⟩
-  rw [← eLpNorm_two_sq_eq_lintegral_fieldEnergy hpg'.measurable P T]
+  rw [← eLpNorm_two_sq_eq_lintegral_fieldEnergy hpg'.measurable.aemeasurable]
   exact (ENNReal.pow_lt_pow_left two_ne_zero hpg).trans_le
     ((pow_le_of_le_one zero_le (min_le_right _ _) two_ne_zero).trans (min_le_left _ _))
 
@@ -193,7 +194,9 @@ theorem IsWalshIntegral.exists_of_tendsto [SFinite ν] {ι : Type*} {l : Filter 
     (u := fun n ↦ K (x n)) (fun n ↦ (hK (x n)).aestronglyMeasurable hW.toIsIsonormal)
     fun A _ _ ε hε ↦ by
       have hdiff := (hGx.comp tendsto_fst).sub
-        (fun n ↦ ((hK (x n.1)).isPredictableField.sub hg).measurable) (hGx.comp tendsto_snd)
+        (.of_forall fun n ω ↦
+          (((hK (x n.1)).isPredictableField.sub hg).measurable_section ω).aemeasurable)
+        (hGx.comp tendsto_snd)
       have h := tendstoInMeasure_iff_dist.1 (IsWalshIntegral.zero.tendstoInMeasure hW
         (fun n : ℕ × ℕ ↦ (hK (x n.1)).sub (hK (x n.2)))
         (by simpa [prod_atTop_atTop_eq] using hdiff)) ε hε
@@ -213,7 +216,8 @@ theorem exists_isWalshIntegral [SigmaFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ 
   have := hW.isProbabilityMeasure
   have hcut (n : ℕ) : ∫⁻ ω, ν.fieldEnergy (ν.fieldEnergyCutoff n g) T ω ∂P ≠ ∞ :=
     ne_top_of_le_ne_top (ENNReal.natCast_ne_top n) ((lintegral_mono fun ω ↦
-      Measure.fieldEnergy_fieldEnergyCutoff_le (hg.measurable_section ω) n T).trans (by simp))
+      Measure.fieldEnergy_fieldEnergyCutoff_le
+        (hg.measurable_section ω).aemeasurable n).trans (by simp))
   -- the cutoffs have finite mean energy, so they are limits of elementary integrands
   have hK (n : ℕ) : ∃ K, IsWalshIntegral ℱ t₀ W P T (ν.fieldEnergyCutoff n g) K := by
     have hgn := hg.fieldEnergyCutoff (ν := ν) n
@@ -221,8 +225,9 @@ theorem exists_isWalshIntegral [SigmaFinite ν] (hW : IsSpaceTimeWhiteNoise ℱ 
       elementaryWalsh.exists_seq_tendsto_lintegral_fieldEnergy_sub W t₀ hgn (hcut n)
     obtain ⟨K, -, hK⟩ := IsWalshIntegral.exists_of_tendsto
       (fun m ↦ isWalshIntegral_of_mem (hp m) T) hW hgn
-      (tendstoInFieldEnergy_of_tendsto_lintegral (fun m ↦ ((((elementaryWalsh.isPredictableField
-        (hp m)).sub hgn).measurable_fieldEnergy T).mono (ℱ.le T) le_rfl).aemeasurable) hpg)
+      (tendstoInFieldEnergy_of_tendsto_lintegral (.of_forall fun m ↦
+        ((((elementaryWalsh.isPredictableField (hp m)).sub hgn).measurable_fieldEnergy T).mono
+          (ℱ.le T) le_rfl).aemeasurable) hpg)
     exact ⟨K, hK⟩
   choose K hK using hK
   exact IsWalshIntegral.exists_of_tendsto hK hW hg (hg.tendstoInFieldEnergy_fieldEnergyCutoff hfin)
@@ -257,13 +262,13 @@ private theorem tendsto_eLpNorm_sub_of_mem [SFinite ν] (hI : IsWalshIntegral �
   set N := fun f : ℝ≥0 → E → Ω → ℝ ↦ eLpNorm (fun z : (ℝ≥0 × Ω) × E ↦ f z.1.1 z.2 z.1.2) 2
     (((Probability.timeMeasure T).prod P).prod ν)
   have hN := tendsto_eLpNorm_sub_of_tendsto_lintegral_fieldEnergy
-    (fun n ↦ ((hpm n).sub hg).measurable) h
+    (.of_forall fun n ↦ ((hpm n).sub hg).measurable.aemeasurable) h
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hN
     (fun _ ↦ zero_le) fun n ↦ ?_
   have hlim : TendstoInMeasure P (fun m ↦ (p n).2 T - (p m).2 T) atTop ((p n).2 T - I) :=
     (tendstoInMeasure_const _).sub (hI.tendstoInMeasure hW
       (fun m ↦ isWalshIntegral_of_mem (hp m) T)
-      (tendstoInFieldEnergy_of_tendsto_lintegral (fun m ↦ ((((hpm m).sub
+      (tendstoInFieldEnergy_of_tendsto_lintegral (.of_forall fun m ↦ ((((hpm m).sub
         hg).measurable_fieldEnergy T).mono (ℱ.le T) le_rfl).aemeasurable) h))
   refine ENNReal.le_of_forall_pos_le_add fun δ hδ _ ↦ ?_
   refine hlim.eLpNorm_le (.of_forall fun m ↦
@@ -289,8 +294,9 @@ theorem eLpNorm_eq [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
   set N := fun f : ℝ≥0 → E → Ω → ℝ ↦ eLpNorm (fun z : (ℝ≥0 × Ω) × E ↦ f z.1.1 z.2 z.1.2) 2
     (((Probability.timeMeasure T).prod P).prod ν)
   have hd := hI.tendsto_eLpNorm_sub_of_mem hW hp hpg
-  have hN := tendsto_eLpNorm_sub_of_tendsto_lintegral_fieldEnergy (fun n ↦
-    ((elementaryWalsh.isPredictableField (hp n)).sub hI.isPredictableField).measurable) hpg
+  have hN := tendsto_eLpNorm_sub_of_tendsto_lintegral_fieldEnergy (.of_forall fun n ↦
+    ((elementaryWalsh.isPredictableField (hp n)).sub
+      hI.isPredictableField).measurable.aemeasurable) hpg
   have h₁ : Tendsto (fun n ↦ eLpNorm ((p n).2 T) 2 P) atTop (𝓝 (eLpNorm I 2 P)) := by
     simpa using tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub (Y := 0)
       (hd.congr fun n ↦ eLpNorm_sub_comm _ _ _ _)
@@ -310,8 +316,8 @@ theorem tendsto_eLpNorm_sub [SigmaFinite ν] {ι : Type*} {l : Filter ι}
     (h : Tendsto (fun i ↦ ∫⁻ ω, ν.fieldEnergy (G i - g) T ω ∂P) l (𝓝 0)) :
     Tendsto (fun i ↦ eLpNorm (K i - I) 2 P) l (𝓝 0) := by
   have := hW.isProbabilityMeasure
-  refine (tendsto_eLpNorm_sub_of_tendsto_lintegral_fieldEnergy (fun i ↦
-    ((hK i).isPredictableField.sub hI.isPredictableField).measurable) h).congr' ?_
+  refine (tendsto_eLpNorm_sub_of_tendsto_lintegral_fieldEnergy (.of_forall fun i ↦
+    ((hK i).isPredictableField.sub hI.isPredictableField).measurable.aemeasurable) h).congr' ?_
   filter_upwards [h.eventually_ne ENNReal.zero_ne_top] with i hi
   exact (((hK i).sub hI).eLpNorm_eq hW hi).symm
 
@@ -321,7 +327,7 @@ theorem lintegral_enorm_sq [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T
     (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (hfin : ∫⁻ ω, ν.fieldEnergy g T ω ∂P ≠ ∞) :
     ∫⁻ ω, ‖I ω‖ₑ ^ 2 ∂P = ∫⁻ ω, ν.fieldEnergy g T ω ∂P := by
   have := hW.isProbabilityMeasure
-  rw [← eLpNorm_two_sq_eq_lintegral_fieldEnergy hI.isPredictableField.measurable,
+  rw [← eLpNorm_two_sq_eq_lintegral_fieldEnergy hI.isPredictableField.measurable.aemeasurable,
     ← hI.eLpNorm_eq hW hfin,
     eLpNorm_two_sq_eq_lintegral (hI.aestronglyMeasurable hW.toIsIsonormal)]
 
@@ -332,7 +338,7 @@ theorem memLp_two [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
   have := hW.isProbabilityMeasure
   rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, hI.eLpNorm_eq hW hfin]
   exact ((memLp_two_iff_lintegral_fieldEnergy_ne_top
-    hI.isPredictableField.measurable P T).2 hfin).eLpNorm_lt_top
+    hI.isPredictableField.measurable.aemeasurable).2 hfin).eLpNorm_lt_top
 
 /-- The Walsh integral of a field of finite mean energy has mean zero. -/
 theorem integral_eq_zero [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
@@ -356,7 +362,8 @@ theorem integral_sq [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
   have := hW.isProbabilityMeasure
   rw [integral_sq_eq_toReal_lintegral_enorm (hI.aestronglyMeasurable hW.toIsIsonormal),
     integral_sq_eq_toReal_lintegral_enorm hI.isPredictableField.measurable.aestronglyMeasurable,
-    hI.lintegral_enorm_sq hW hfin, lintegral_fieldEnergy hI.isPredictableField.measurable]
+    hI.lintegral_enorm_sq hW hfin,
+    lintegral_fieldEnergy hI.isPredictableField.measurable.aemeasurable]
 
 /-- **The isometry in polarized form.** The covariance of the Walsh integrals of two fields of
 finite mean energy is the scalar product of the fields in `L²((0, T] × Ω × E)`. -/
@@ -368,12 +375,14 @@ theorem integral_mul [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
   have := hW.isProbabilityMeasure
   have hgm := hI.isPredictableField
   have hhm := hJ.isPredictableField
-  have hgL := (memLp_two_iff_lintegral_fieldEnergy_ne_top hgm.measurable P T).2 hg
-  have hhL := (memLp_two_iff_lintegral_fieldEnergy_ne_top hhm.measurable P T).2 hh
+  have hgL := (memLp_two_iff_lintegral_fieldEnergy_ne_top hgm.measurable.aemeasurable).2 hg
+  have hhL := (memLp_two_iff_lintegral_fieldEnergy_ne_top hhm.measurable.aemeasurable).2 hh
   have hadd := (hI.add hJ).integral_sq hW
-    ((memLp_two_iff_lintegral_fieldEnergy_ne_top (hgm.add hhm).measurable P T).1 (hgL.add hhL))
+    ((memLp_two_iff_lintegral_fieldEnergy_ne_top
+      (hgm.add hhm).measurable.aemeasurable).1 (hgL.add hhL))
   have hsub := (hI.sub hJ).integral_sq hW
-    ((memLp_two_iff_lintegral_fieldEnergy_ne_top (hgm.sub hhm).measurable P T).1 (hgL.sub hhL))
+    ((memLp_two_iff_lintegral_fieldEnergy_ne_top
+      (hgm.sub hhm).measurable.aemeasurable).1 (hgL.sub hhL))
   simp only [Pi.add_apply, Pi.sub_apply] at hadd hsub
   rw [(hI.memLp_two hW hg).integral_mul_eq_integral_sq_sub_integral_sq_div_four
       (hJ.memLp_two hW hh),

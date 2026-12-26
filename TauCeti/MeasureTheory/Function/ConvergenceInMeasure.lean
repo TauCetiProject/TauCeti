@@ -546,17 +546,10 @@ theorem tendstoInMeasure_of_tendsto_lintegral_enorm_sq {Ω E ι : Type*}
     (hm : ∀ᶠ k in l, AEMeasurable (fun ω ↦ ‖f k ω - g ω‖ₑ) μ)
     (hlim : Tendsto (fun k ↦ ∫⁻ ω, ‖f k ω - g ω‖ₑ ^ 2 ∂μ) l (𝓝 0)) :
     TendstoInMeasure μ f l g := by
-  refine tendstoInMeasure_iff_eNorm.2 fun ε hε hε_top ↦ ?_
-  have hε2 : ε ^ 2 ≠ 0 := pow_ne_zero 2 hε.ne'
-  have hbound := ENNReal.Tendsto.div_const hlim (Or.inr hε2)
-  rw [ENNReal.zero_div] at hbound
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hbound
-    (.of_forall fun _ ↦ zero_le) ?_
-  filter_upwards [hm] with k hk
-  refine le_trans (measure_mono fun ω hω ↦ ?_)
-    (meas_ge_le_lintegral_div (hk.pow_const 2) hε2 (ENNReal.pow_ne_top hε_top))
-  rw [Set.mem_ofPred_eq] at hω ⊢
-  gcongr
+  refine tendstoInMeasure_iff_eNorm.2 fun ε hε _ ↦ ?_
+  simpa only [ENNReal.pow_le_pow_left_iff two_ne_zero] using
+    tendsto_measure_ge_of_tendsto_lintegral (hm.mono fun _ hk ↦ hk.pow_const 2) hlim
+      (ENNReal.pow_pos hε 2)
 
 /-- Convergence in mean square implies convergence in measure, for any measure and filter.
 Integrability of the squared deviations is needed only eventually. -/

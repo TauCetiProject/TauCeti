@@ -106,13 +106,6 @@ theorem _root_.MeasureTheory.Filtration.isPiSystem_image2_prod_elementarySets {�
   ℱ.isPiSystem_elementarySets.prod
     fun _ hA _ hB _ ↦ ⟨hA.1.inter hB.1, (measure_mono inter_subset_left).trans_lt hA.2⟩
 
-/-- The sections of a jointly measurable field at a sample point are measurable in time and
-space. -/
-private theorem measurable_section_of_measurable
-    (hg : Measurable fun p : (ℝ≥0 × Ω) × E ↦ g p.1.1 p.2 p.1.2) (ω : Ω) :
-    Measurable fun z : ℝ≥0 × E ↦ g z.1 z.2 ω :=
-  hg.comp ((measurable_fst.prodMk measurable_const).prodMk measurable_snd)
-
 namespace IsPredictableField
 
 /-- A predictable process, constant in space, is a predictable field. -/
@@ -170,7 +163,7 @@ theorem measurable (hg : IsPredictableField ℱ g) :
 /-- The sections of a predictable field at a sample point are measurable in time and space. -/
 theorem measurable_section (hg : IsPredictableField ℱ g) (ω : Ω) :
     Measurable fun z : ℝ≥0 × E ↦ g z.1 z.2 ω :=
-  measurable_section_of_measurable hg.measurable ω
+  hg.measurable.comp ((measurable_fst.prodMk measurable_const).prodMk measurable_snd)
 
 /-- A predictable field at the time `s` is known at the time `s`, jointly with its dependence on the
 point of `E`. -/
@@ -232,13 +225,13 @@ theorem fieldEnergy_zero (ν : Measure E) (T : ℝ≥0) (ω : Ω) : ν.fieldEner
 
 /-- The energy of a difference is at most twice the sum of the energies. -/
 theorem fieldEnergy_sub_le_two_mul {T : ℝ≥0} {ω : Ω}
-    (hg : Measurable fun z : ℝ≥0 × E ↦ g z.1 z.2 ω) :
+    (hg : AEMeasurable (fun z : ℝ≥0 × E ↦ g z.1 z.2 ω) ((Probability.timeMeasure T).prod ν)) :
     ν.fieldEnergy (g - h) T ω ≤ 2 * (ν.fieldEnergy g T ω + ν.fieldEnergy h T ω) := by
   simp only [fieldEnergy_def]
   simpa only [Pi.sub_apply, Pi.zero_apply, sub_zero] using lintegral_enorm_sub_sq_le_two_mul
     (μ := (Probability.timeMeasure T).prod ν) (f := fun z ↦ g z.1 z.2 ω)
     (g := fun z ↦ h z.1 z.2 ω) (h := 0)
-    (by simpa only [Pi.zero_apply, sub_zero] using (hg.eNorm.pow_const 2).aemeasurable)
+    (by simpa only [Pi.zero_apply, sub_zero] using hg.eNorm.pow_const 2)
 
 /-- There is no energy up to the time zero. -/
 @[simp]
@@ -260,14 +253,15 @@ theorem fieldEnergy_neg (ν : Measure E) (g : ℝ≥0 → E → Ω → ℝ) (T :
 
 /-- The square root of the energy is subadditive: if the energies of `g` and `h` are at most `a²`
 and `b²`, then the energy of `g + h` is at most `(a + b)²`. Only `g` needs to be
-measurable. -/
-theorem fieldEnergy_add_le_sq {T : ℝ≥0} {ω : Ω} (hg : Measurable fun z : ℝ≥0 × E ↦ g z.1 z.2 ω)
+almost everywhere measurable. -/
+theorem fieldEnergy_add_le_sq {T : ℝ≥0} {ω : Ω}
+    (hg : AEMeasurable (fun z : ℝ≥0 × E ↦ g z.1 z.2 ω) ((Probability.timeMeasure T).prod ν))
     {a b : ℝ≥0∞} (hga : ν.fieldEnergy g T ω ≤ a ^ 2) (hhb : ν.fieldEnergy h T ω ≤ b ^ 2) :
     ν.fieldEnergy (g + h) T ω ≤ (a + b) ^ 2 := by
   rw [fieldEnergy_def] at hga hhb ⊢
   rw [add_comm a]
   refine (lintegral_mono fun z ↦ ?_).trans
-    (lintegral_add_sq_le_of_le hg.eNorm.aemeasurable hhb hga)
+    (lintegral_add_sq_le_of_le hg.eNorm hhb hga)
   gcongr
   rw [add_comm]
   exact eNorm_add_le _ _
@@ -304,10 +298,10 @@ theorem fieldEnergyCutoff_of_le [SFinite ν] {c : ℝ≥0∞} {s T : ℝ≥0} (h
 variable [SFinite ν]
 
 /-- The energy as an iterated integral. -/
-theorem fieldEnergy_eq_setLIntegral {ω : Ω} (hg : Measurable fun z : ℝ≥0 × E ↦ g z.1 z.2 ω)
-    (T : ℝ≥0) : ν.fieldEnergy g T ω = ∫⁻ s in Ioc 0 T, ∫⁻ y, ‖g s y ω‖ₑ ^ 2 ∂ν ∂nnvolume := by
-  rw [fieldEnergy_def,
-    lintegral_prod _ (hg.eNorm.pow_const 2).aemeasurable,
+theorem fieldEnergy_eq_setLIntegral {T : ℝ≥0} {ω : Ω}
+    (hg : AEMeasurable (fun z : ℝ≥0 × E ↦ g z.1 z.2 ω) ((Probability.timeMeasure T).prod ν)) :
+    ν.fieldEnergy g T ω = ∫⁻ s in Ioc 0 T, ∫⁻ y, ‖g s y ω‖ₑ ^ 2 ∂ν ∂nnvolume := by
+  rw [fieldEnergy_def, lintegral_prod _ (hg.eNorm.pow_const 2),
     Probability.timeMeasure_eq_nnvolume_restrict]
 
 /-- The energy up to `v` is the energy up to `u ≤ v` plus the energy over the times in `(u, v]`. -/
@@ -329,21 +323,27 @@ theorem fieldEnergy_eq_of_forall_eq_zero {S T : ℝ≥0} (hST : S ≤ T) {ω : �
 
 /-- If the sections of a field at fixed times have squared `L²(ν)` norm at most `K`, its energy
 grows at most at the rate `K`. -/
-theorem fieldEnergy_le_add_mul {ω : Ω} (hg : Measurable fun z : ℝ≥0 × E ↦ g z.1 z.2 ω) {K : ℝ≥0∞}
-    (hK : ∀ s, ∫⁻ y, ‖g s y ω‖ₑ ^ 2 ∂ν ≤ K) {u v : ℝ≥0} (huv : u ≤ v) :
+theorem fieldEnergy_le_add_mul {u v : ℝ≥0} (huv : u ≤ v) {ω : Ω}
+    (hg : AEMeasurable (fun z : ℝ≥0 × E ↦ g z.1 z.2 ω) ((Probability.timeMeasure v).prod ν))
+    {K : ℝ≥0∞} (hK : ∀ s, ∫⁻ y, ‖g s y ω‖ₑ ^ 2 ∂ν ≤ K) :
     ν.fieldEnergy g v ω ≤ ν.fieldEnergy g u ω + K * (v - u : ℝ≥0) := by
+  rw [Probability.timeMeasure_eq_nnvolume_restrict] at hg
+  have hg' := hg.mono_measure (Measure.prod_mono
+    (Measure.restrict_mono_set nnvolume (Ioc_subset_Ioc_left (zero_le (a := u)))) (le_refl ν))
   rw [← fieldEnergy_add_setLIntegral_prod g huv, ← Measure.restrict_prod_eq_prod_univ,
-    lintegral_prod _ (hg.eNorm.pow_const 2).aemeasurable]
+    lintegral_prod _ (hg'.eNorm.pow_const 2)]
   gcongr
   exact (lintegral_mono hK).trans_eq (by simp)
 
 /-- The energy of the cutoff field is at most the level, at every horizon. -/
-theorem fieldEnergy_fieldEnergyCutoff_le {ω : Ω}
-    (hg : Measurable fun z : ℝ≥0 × E ↦ g z.1 z.2 ω) (c : ℝ≥0∞) (T : ℝ≥0) :
+theorem fieldEnergy_fieldEnergyCutoff_le {T : ℝ≥0} {ω : Ω}
+    (hg : AEMeasurable (fun z : ℝ≥0 × E ↦ g z.1 z.2 ω) ((Probability.timeMeasure T).prod ν))
+    (c : ℝ≥0∞) :
     ν.fieldEnergy (ν.fieldEnergyCutoff c g) T ω ≤ c := by
   let L : Set ℝ≥0 := {s | ν.fieldEnergy g s ω ≤ c}
   have hL : IsLowerSet L := fun s t hts hs ↦ (ν.monotone_fieldEnergy g ω hts).trans hs
-  have hcut : Measurable fun z : ℝ≥0 × E ↦ ν.fieldEnergyCutoff c g z.1 z.2 ω := by
+  have hcut : AEMeasurable (fun z : ℝ≥0 × E ↦ ν.fieldEnergyCutoff c g z.1 z.2 ω)
+      ((Probability.timeMeasure T).prod ν) := by
     convert hg.indicator (hL.ordConnected.measurableSet.preimage measurable_fst) using 1
     ext z
     simp [fieldEnergyCutoff_apply, indicator, L]
@@ -356,7 +356,8 @@ theorem fieldEnergy_fieldEnergyCutoff_le {ω : Ω}
         rw [setLIntegral_indicator hL.ordConnected.measurableSet, inter_assoc, Iic_inter_Ioi]
     _ ≤ c := by
         rw [(hL.inter (IsLowerSet.Iic T)).setLIntegral_inter_Ioi_eq_iSup]
-        exact iSup₂_le fun t ht ↦ (fieldEnergy_eq_setLIntegral hg t).symm.trans_le ht.1
+        exact iSup₂_le fun t ht ↦ (fieldEnergy_eq_setLIntegral (hg.mono_measure
+          (Measure.prod_mono (Probability.timeMeasure_mono ht.2) le_rfl))).symm.trans_le ht.1
 
 end MeasureTheory.Measure
 
@@ -364,32 +365,39 @@ namespace TauCeti
 
 variable [SFinite ν]
 
-/-- The mean energy of a jointly measurable field is its squared `L²` norm in time, sample point and
-space. -/
-theorem lintegral_fieldEnergy
-    (hg : Measurable fun p : (ℝ≥0 × Ω) × E ↦ g p.1.1 p.2 p.1.2)
-    (P : Measure Ω) [SFinite P] (T : ℝ≥0) : ∫⁻ ω, ν.fieldEnergy g T ω ∂P =
+/-- The mean energy of an almost everywhere jointly measurable field is its squared `L²` norm in
+time, sample point and space. -/
+theorem lintegral_fieldEnergy {P : Measure Ω} [SFinite P] {T : ℝ≥0}
+    (hg : AEMeasurable (fun z : (ℝ≥0 × Ω) × E ↦ g z.1.1 z.2 z.1.2)
+      (((Probability.timeMeasure T).prod P).prod ν)) : ∫⁻ ω, ν.fieldEnergy g T ω ∂P =
       ∫⁻ z, ‖g z.1.1 z.2 z.1.2‖ₑ ^ 2 ∂((Probability.timeMeasure T).prod P).prod ν := by
-  have hm := hg.eNorm.pow_const 2
-  rw [lintegral_prod _ hm.aemeasurable, lintegral_prod_symm' _ hm.lintegral_prod_right']
-  refine lintegral_congr fun ω ↦ ?_
-  rw [Measure.fieldEnergy_def,
-    lintegral_prod _ ((measurable_section_of_measurable hg ω).eNorm.pow_const 2).aemeasurable]
+  -- exchange the sample point and the point of `E`
+  let e : (ℝ≥0 × E) × Ω ≃ᵐ (ℝ≥0 × Ω) × E := MeasurableEquiv.prodAssoc.trans
+    (((MeasurableEquiv.refl ℝ≥0).prodCongr .prodComm).trans MeasurableEquiv.prodAssoc.symm)
+  have he : MeasurePreserving e (((Probability.timeMeasure T).prod ν).prod P)
+      (((Probability.timeMeasure T).prod P).prod ν) :=
+    ((measurePreserving_prodAssoc _ _ _).symm _).comp
+      (((MeasurePreserving.id _).prod Measure.measurePreserving_swap).comp
+        (measurePreserving_prodAssoc _ _ _))
+  simp only [Measure.fieldEnergy_def]
+  rw [← he.lintegral_comp_emb e.measurableEmbedding]
+  exact (lintegral_prod_symm _
+    ((hg.comp_quasiMeasurePreserving he.quasiMeasurePreserving).eNorm.pow_const 2)).symm
 
-/-- The squared `L²` norm of a jointly measurable field in time, sample point and space is its mean
-energy. -/
-theorem eLpNorm_two_sq_eq_lintegral_fieldEnergy
-    (hg : Measurable fun p : (ℝ≥0 × Ω) × E ↦ g p.1.1 p.2 p.1.2)
-    (P : Measure Ω) [SFinite P] (T : ℝ≥0) :
+/-- The squared `L²` norm of an almost everywhere jointly measurable field in time, sample point and
+space is its mean energy. -/
+theorem eLpNorm_two_sq_eq_lintegral_fieldEnergy {P : Measure Ω} [SFinite P] {T : ℝ≥0}
+    (hg : AEMeasurable (fun z : (ℝ≥0 × Ω) × E ↦ g z.1.1 z.2 z.1.2)
+      (((Probability.timeMeasure T).prod P).prod ν)) :
     eLpNorm (fun z : (ℝ≥0 × Ω) × E ↦ g z.1.1 z.2 z.1.2) 2
       (((Probability.timeMeasure T).prod P).prod ν) ^ 2 = ∫⁻ ω, ν.fieldEnergy g T ω ∂P := by
   rw [eLpNorm_two_sq_eq_lintegral hg.aestronglyMeasurable, lintegral_fieldEnergy hg]
 
-/-- A jointly measurable field is square integrable in time, sample point and space exactly when its
-mean energy is finite. -/
-theorem memLp_two_iff_lintegral_fieldEnergy_ne_top
-    (hg : Measurable fun p : (ℝ≥0 × Ω) × E ↦ g p.1.1 p.2 p.1.2)
-    (P : Measure Ω) [SFinite P] (T : ℝ≥0) :
+/-- An almost everywhere jointly measurable field is square integrable in time, sample point and
+space exactly when its mean energy is finite. -/
+theorem memLp_two_iff_lintegral_fieldEnergy_ne_top {P : Measure Ω} [SFinite P] {T : ℝ≥0}
+    (hg : AEMeasurable (fun z : (ℝ≥0 × Ω) × E ↦ g z.1.1 z.2 z.1.2)
+      (((Probability.timeMeasure T).prod P).prod ν)) :
     MemLp (fun z : (ℝ≥0 × Ω) × E ↦ g z.1.1 z.2 z.1.2) 2
       (((Probability.timeMeasure T).prod P).prod ν) ↔ ∫⁻ ω, ν.fieldEnergy g T ω ∂P ≠ ∞ := by
   rw [hg.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top, lintegral_fieldEnergy hg,
@@ -408,7 +416,7 @@ theorem IsPredictableField.measurable_uncurry_fieldEnergy (hg : IsPredictableFie
   have h := (hF.isStronglyProgressive.isProgressive.isStronglyPredictable_setLIntegral_Iic
     nnvolume).stronglyMeasurable_uncurry.measurable
   convert h using 2 with p
-  rw [Measure.fieldEnergy_eq_setLIntegral (hg.measurable_section _)]
+  rw [Measure.fieldEnergy_eq_setLIntegral (hg.measurable_section _).aemeasurable]
   exact setLIntegral_congr ((Ioc_ae_eq_Icc (μ := nnvolume)).trans (by rw [← bot_eq_zero, Icc_bot]))
 
 /-- The energy up to the time `T` is known at the time `T`. -/
@@ -452,39 +460,41 @@ theorem tendstoInFieldEnergy_const (g : ℝ≥0 → E → Ω → ℝ) :
 /-- Convergence of the mean energies of the differences to zero implies convergence in energy, in
 probability. -/
 theorem tendstoInFieldEnergy_of_tendsto_lintegral
-    (hfg : ∀ i, AEMeasurable (ν.fieldEnergy (f i - g) T) P)
+    (hfg : ∀ᶠ i in l, AEMeasurable (ν.fieldEnergy (f i - g) T) P)
     (h : Tendsto (fun i ↦ ∫⁻ ω, ν.fieldEnergy (f i - g) T ω ∂P) l (𝓝 0)) :
     TendstoInFieldEnergy P ν T f l g := fun _ hε ↦
-  tendsto_measure_ge_of_tendsto_lintegral (.of_forall hfg) h hε
+  tendsto_measure_ge_of_tendsto_lintegral hfg h hε
 
 /-- If the mean energies of the differences tend to zero, the fields converge in `L²`, in time,
 sample point and space. -/
 theorem tendsto_eLpNorm_sub_of_tendsto_lintegral_fieldEnergy [SFinite P] [SFinite ν]
-    (hfg : ∀ i, Measurable fun p : (ℝ≥0 × Ω) × E ↦ (f i - g) p.1.1 p.2 p.1.2)
+    (hfg : ∀ᶠ i in l, AEMeasurable (fun z : (ℝ≥0 × Ω) × E ↦ (f i - g) z.1.1 z.2 z.1.2)
+      (((Probability.timeMeasure T).prod P).prod ν))
     (h : Tendsto (fun i ↦ ∫⁻ ω, ν.fieldEnergy (f i - g) T ω ∂P) l (𝓝 0)) :
     Tendsto (fun i ↦ eLpNorm (fun z : (ℝ≥0 × Ω) × E ↦ (f i - g) z.1.1 z.2 z.1.2) 2
       (((Probability.timeMeasure T).prod P).prod ν)) l (𝓝 0) := by
   have h' := ((ENNReal.continuous_rpow_const (y := ((2 : ℕ) : ℝ)⁻¹)).tendsto 0).comp h
   rw [ENNReal.zero_rpow_of_pos (by positivity)] at h'
-  refine h'.congr fun i ↦ ?_
-  rw [Function.comp_apply, ← eLpNorm_two_sq_eq_lintegral_fieldEnergy (hfg i) P T,
+  refine h'.congr' (hfg.mono fun i hi ↦ ?_)
+  rw [Function.comp_apply, ← eLpNorm_two_sq_eq_lintegral_fieldEnergy hi,
     ENNReal.pow_rpow_inv_natCast two_ne_zero]
 
 /-- If the energies of the differences tend to zero almost surely, the fields converge in energy, in
 probability. -/
 theorem tendstoInFieldEnergy_of_ae_tendsto [IsFiniteMeasure P] [l.IsCountablyGenerated]
-    (hfg : ∀ i, Measurable (ν.fieldEnergy (f i - g) T))
+    (hfg : ∀ᶠ i in l, AEMeasurable (ν.fieldEnergy (f i - g) T) P)
     (h : ∀ᵐ ω ∂P, Tendsto (fun i ↦ ν.fieldEnergy (f i - g) T ω) l (𝓝 0)) :
     TendstoInFieldEnergy P ν T f l g := fun _ hε ↦
-  tendsto_measure_ge_of_ae_tendsto_zero (.of_forall fun i ↦ (hfg i).aemeasurable) h hε.ne'
+  tendsto_measure_ge_of_ae_tendsto_zero hfg h hε.ne'
 
 /-- The cutoffs of a predictable field at the levels `n` converge to it in energy, in probability,
 if its energy is almost surely finite: almost surely they are eventually inactive. -/
 theorem IsPredictableField.tendstoInFieldEnergy_fieldEnergyCutoff [SFinite ν] [IsFiniteMeasure P]
     (hg : IsPredictableField ℱ g) (hfin : ∀ᵐ ω ∂P, ν.fieldEnergy g T ω < ∞) :
     TendstoInFieldEnergy P ν T (fun n : ℕ ↦ ν.fieldEnergyCutoff n g) atTop g := by
-  refine tendstoInFieldEnergy_of_ae_tendsto (fun n ↦
-    (((hg.fieldEnergyCutoff n).sub hg).measurable_fieldEnergy T).mono (ℱ.le T) le_rfl) ?_
+  refine tendstoInFieldEnergy_of_ae_tendsto (.of_forall fun n ↦
+    (((hg.fieldEnergyCutoff n).sub hg).measurable_fieldEnergy T).mono (ℱ.le T) le_rfl
+      |>.aemeasurable) ?_
   filter_upwards [hfin] with ω hω
   refine tendsto_nhds_of_eventually_eq ?_
   filter_upwards [ENNReal.tendsto_nat_nhds_top.eventually (eventually_ge_nhds hω)] with n hn
@@ -510,22 +520,26 @@ theorem mono_horizon [SFinite ν] (h : TendstoInFieldEnergy P ν T f l g) {S : �
 /-- For fields that vanish after `S`, convergence in energy up to `S` gives convergence up to all
 larger horizons. -/
 theorem of_forall_eq_zero [SFinite ν] {S : ℝ≥0} (h : TendstoInFieldEnergy P ν S f l g)
-    (hS : S ≤ T) (hf : ∀ i s y ω, S < s → f i s y ω = 0) (hg : ∀ s y ω, S < s → g s y ω = 0) :
-    TendstoInFieldEnergy P ν T f l g := fun ε hε ↦ (h ε hε).congr fun i ↦ by
+    (hS : S ≤ T) (hf : ∀ᶠ i in l, ∀ s y ω, S < s → f i s y ω = 0)
+    (hg : ∀ s y ω, S < s → g s y ω = 0) :
+    TendstoInFieldEnergy P ν T f l g := fun ε hε ↦
+  (h ε hε).congr' <| hf.mono fun i hi ↦ by
   have h' (ω : Ω) : ν.fieldEnergy (f i - g) T ω = ν.fieldEnergy (f i - g) S ω :=
     Measure.fieldEnergy_eq_of_forall_eq_zero hS fun s y hs ↦ by
-      simp only [Pi.sub_apply, hf i s y ω hs, hg s y ω hs, sub_zero]
+      simp only [Pi.sub_apply, hi s y ω hs, hg s y ω hs, sub_zero]
   simp only [h']
 
-/-- Fields that converge in energy may be added. -/
+/-- Fields that converge in energy may be added. Only the differences for one of the two families
+need to be measurable, eventually and at each sample point. -/
 protected theorem add
-    (hfg : ∀ i, Measurable fun p : (ℝ≥0 × Ω) × E ↦ (f i - g) p.1.1 p.2 p.1.2)
+    (hfg : ∀ᶠ i in l, ∀ ω, AEMeasurable (fun z : ℝ≥0 × E ↦ (f i - g) z.1 z.2 ω)
+      ((Probability.timeMeasure T).prod ν))
     (h₁ : TendstoInFieldEnergy P ν T f l g) (h₂ : TendstoInFieldEnergy P ν T f' l h) :
     TendstoInFieldEnergy P ν T (fun i ↦ f i + f' i) l (g + h) := fun ε hε ↦ by
   simp only [TendstoInFieldEnergy, Measure.fieldEnergy_def] at h₁ h₂
   simp only [add_sub_add_comm, Measure.fieldEnergy_def]
-  exact tendsto_measure_lintegral_enorm_add_sq (.of_forall fun i ω ↦
-    ((measurable_section_of_measurable (hfg i) ω).eNorm.pow_const 2).aemeasurable) h₁ h₂ hε
+  exact tendsto_measure_lintegral_enorm_add_sq
+    (hfg.mono fun _ hi ω ↦ (hi ω).eNorm.pow_const 2) h₁ h₂ hε
 
 /-- Multiplying by a bounded field that does not depend on the index preserves convergence in
 energy. -/
@@ -550,9 +564,10 @@ protected theorem neg (h : TendstoInFieldEnergy P ν T f l g) :
     TendstoInFieldEnergy P ν T (fun i ↦ -f i) l (-g) := by
   simpa using h.const_smul (-1)
 
-/-- Fields that converge in energy may be subtracted. -/
+/-- Fields that converge in energy may be subtracted, with measurability as for sums. -/
 protected theorem sub
-    (hfg : ∀ i, Measurable fun p : (ℝ≥0 × Ω) × E ↦ (f i - g) p.1.1 p.2 p.1.2)
+    (hfg : ∀ᶠ i in l, ∀ ω, AEMeasurable (fun z : ℝ≥0 × E ↦ (f i - g) z.1 z.2 ω)
+      ((Probability.timeMeasure T).prod ν))
     (h₁ : TendstoInFieldEnergy P ν T f l g) (h₂ : TendstoInFieldEnergy P ν T f' l h) :
     TendstoInFieldEnergy P ν T (fun i ↦ f i - f' i) l (g - h) := by
   simpa only [sub_eq_add_neg] using h₁.add hfg h₂.neg
