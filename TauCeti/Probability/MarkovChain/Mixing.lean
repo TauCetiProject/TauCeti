@@ -70,8 +70,8 @@ of `ℕ∞`, with value `⊤` if there is no such time.
   between starts are summable with sum at most `2 T`.
 * `Kernel.summable_tvToStationary`: for an invariant probability measure with
   `t_mix(1/4) ≤ T`, the distances to stationarity are summable.
-* `Kernel.tsum_tvToStationary_add_le`: under the same hypotheses, the distances to stationarity
-  from time `B` on sum to at most `2 T / 2 ^ (B / T)`.
+* `Kernel.Invariant.tsum_tvToStationary_add_le`: under the same hypotheses, the distances to
+  stationarity from time `B` on sum to at most `2 T / 2 ^ (B / T)`.
 
 ## References
 
@@ -593,7 +593,7 @@ theorem summable_tvToStationary [IsProbabilityMeasure π] (hπ : κ.Invariant π
 
 /-- For an invariant probability measure `π` with `t_mix(1/4) ≤ T`, the distances to stationarity
 from time `B` on sum to at most `2 T / 2 ^ (B / T)`, with natural division in the exponent. -/
-theorem tsum_tvToStationary_add_le [IsProbabilityMeasure π] (hπ : κ.Invariant π) {T : ℕ}
+theorem Invariant.tsum_tvToStationary_add_le [IsProbabilityMeasure π] (hπ : κ.Invariant π) {T : ℕ}
     (hT : κ.mixingTime π (1 / 4) ≤ T) (B : ℕ) :
     ∑' t, κ.tvToStationary π (B + t) ≤ 2 * T / 2 ^ (B / T) := by
   have hle (t : ℕ) :

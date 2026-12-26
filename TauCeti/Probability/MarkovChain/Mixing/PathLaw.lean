@@ -32,8 +32,8 @@ the chain started from a probability measure `π`. No finiteness of the state sp
   a burn-in of `r` steps, path probabilities are within `d(r)` of those of the chain started from
   `π`.
 * `ProbabilityTheory.Kernel.abs_integral_comp_eval_markovChainLaw_sub_integral_le`: the
-  mean of `g (X t)` is within `c d(t)` of the mean of `g` under `π` when `g` has oscillation at
-  most `c`.
+  mean of `g (X t)` is within `c d(t)` of the mean of `g` under `π` when `g` is measurable and has
+  oscillation at most `c`.
 
 ## References
 
@@ -84,6 +84,7 @@ theorem abs_measureReal_preimage_shift_iterate_sub_le_tvToStationary {B : Set (�
     _ = tvDist ((κ ^ r) x) π / 2 := by rw [tvDist_markovChainLaw]
     _ ≤ κ.tvToStationary π r := κ.tvDist_pow_apply_div_two_le_tvToStationary_of_isFiniteKernel x
 
+variable (κ) in
 /-- **The bias of one sample.** For a measurable function `g` with `|g x - g y| ≤ c` and any
 initial probability law `ν`, the mean of `g` at time `t` is within `c d(t)` of its mean under a
 probability measure `π`, where `d(t)` is the worst-case distance of the chain to `π`. -/

@@ -14,7 +14,6 @@ public import TauCeti.MeasureTheory.Function.L2Space.MeanZero
 public import TauCeti.MeasureTheory.Function.Lp.Norm
 public import TauCeti.MeasureTheory.Integral.Lebesgue.SetOfEqZero
 public import TauCeti.Probability.Moments.Mixture
-import TauCeti.Data.Real.Supremum
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Const
 import TauCeti.MeasureTheory.Function.Lp.Iterated
@@ -144,8 +143,6 @@ deviation `√Var[X]`.
 * `TauCeti.integral_sub_integral_div_sqrt_variance` and
   `TauCeti.integral_sub_integral_div_sqrt_variance_sq`: the standardized variable
   `(X - E[X]) / √Var[X]` has mean `0` and, when the variance is nonzero, second moment `1`.
-* `TauCeti.variance_le_sq_of_abs_sub_le`: Popoviciu's inequality `Var X ≤ (c / 2) ^ 2` for a
-  function `X` of oscillation at most `c` on a probability space.
 * `TauCeti.integral_abs_sub_integral_le_sqrt_variance`: the mean absolute deviation is at most
   the standard deviation, `E|X - E[X]| ≤ √Var[X]`.
 -/
@@ -571,13 +568,6 @@ theorem integral_sub_integral_div_sqrt_variance_sq {X : Ω → ℝ} (hX : AEMeas
   rw [integral_div, ← variance_eq_integral hX, Real.sq_sqrt (variance_nonneg _ _), div_self hvar]
 
 end VarianceNeZero
-
-/-- **Popoviciu's inequality for the oscillation.** On a probability space the variance of a
-function of oscillation at most `c` is at most `(c / 2) ^ 2`. -/
-theorem variance_le_sq_of_abs_sub_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    [IsProbabilityMeasure μ] {X : Ω → ℝ} {c : ℝ} (hX : AEMeasurable X μ)
-    (hc : ∀ x y, |X x - X y| ≤ c) : Var[X; μ] ≤ (c / 2) ^ 2 := by
-  simpa using variance_le_sq_of_bounded (ae_of_all μ (Real.mem_Icc_iInf_of_abs_sub_le hc)) hX
 
 /-- The mean absolute deviation of a square-integrable real random variable is at most its
 standard deviation: `E|X - E[X]| ≤ √Var[X]`. -/

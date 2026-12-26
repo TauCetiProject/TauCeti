@@ -36,7 +36,8 @@ mass is the excess of the larger one.
   `(b - a) * (tvDist μ ν / 2)`, the length of the interval times the total variation distance in
   the probabilists' normalization `tvDist μ ν / 2`;
 * `MeasureTheory.abs_integral_sub_integral_le_mul_tvDist_div_two_of_abs_sub_le`: the same
-  bound with `b - a` replaced by any bound `c` on the oscillation `|g x - g y|`;
+  bound with `b - a` replaced by any bound `c` on the oscillation `|g x - g y|`, for `g` almost
+  everywhere strongly measurable for both measures;
 * `MeasureTheory.FiniteMeasure.tendsto_of_tendsto_tvDist` and
   `MeasureTheory.ProbabilityMeasure.tendsto_of_tendsto_tvDist`: convergence in total variation
   implies weak convergence of finite and probability measures.
@@ -121,8 +122,9 @@ theorem abs_integral_sub_integral_le_mul_tvDist_div_two [IsFiniteMeasure μ]
     _ = (b - a) * (tvDist μ ν / 2) := by ring
 
 /-- **Total variation controls means of functions of bounded oscillation.** If `|g x - g y| ≤ c`
-for all points, the integrals of `g` against a finite measure `μ` and a measure `ν` of the same
-total mass (e.g. two probability measures) differ by at most `c * (tvDist μ ν / 2)`. -/
+for all points, and `g` is almost everywhere strongly measurable for `μ` and `ν`, the integrals of
+`g` against a finite measure `μ` and a measure `ν` of the same total mass (e.g. two probability
+measures) differ by at most `c * (tvDist μ ν / 2)`. -/
 theorem abs_integral_sub_integral_le_mul_tvDist_div_two_of_abs_sub_le [IsFiniteMeasure μ]
     (h : μ univ = ν univ) {g : α → ℝ} {c : ℝ} (hgμ : AEStronglyMeasurable g μ)
     (hgν : AEStronglyMeasurable g ν) (hg : ∀ x y, |g x - g y| ≤ c) :

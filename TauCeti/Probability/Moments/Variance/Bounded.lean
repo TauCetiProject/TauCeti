@@ -6,13 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Moments.Variance
+import TauCeti.Data.Real.Supremum
 
 /-!
 # Variance bounds for bounded random variables
 
 For an almost everywhere measurable random variable with values in `[0, b]` almost surely under a
 probability measure, `TauCeti.variance_le_mul_integral_of_ae_mem_Icc` bounds its variance by `b`
-times its mean.
+times its mean. For an almost everywhere measurable function of oscillation at most `c`, Popoviciu's
+inequality bounds the variance by `(c / 2) ^ 2` (`AEMeasurable.variance_le_sq_of_abs_sub_le`).
 -/
 
 public section
@@ -31,3 +33,9 @@ theorem TauCeti.variance_le_mul_integral_of_ae_mem_Icc [IsProbabilityMeasure μ]
     _ ≤ b * μ[X] := by
       rw [sub_zero]
       exact mul_le_mul_of_nonneg_right (sub_le_self _ h0) h0
+
+/-- **Popoviciu's inequality for the oscillation.** On a probability space the variance of an almost
+everywhere measurable function of oscillation at most `c` is at most `(c / 2) ^ 2`. -/
+theorem AEMeasurable.variance_le_sq_of_abs_sub_le [IsProbabilityMeasure μ] {X : Ω → ℝ} {c : ℝ}
+    (hX : AEMeasurable X μ) (hc : ∀ x y, |X x - X y| ≤ c) : Var[X; μ] ≤ (c / 2) ^ 2 := by
+  simpa using variance_le_sq_of_bounded (ae_of_all μ (Real.mem_Icc_iInf_of_abs_sub_le hc)) hX
