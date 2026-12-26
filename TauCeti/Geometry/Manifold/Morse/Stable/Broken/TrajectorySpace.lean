@@ -67,9 +67,9 @@ empty unless `y` has smaller index than `x`
   `IsAdaptedPseudoGradient.IsMorseSmale.natCard_morseBrokenTrajectorySpace`,
   `IsAdaptedPseudoGradient.IsMorseSmale.finite_coe_morseBrokenTrajectorySpace`: between distinct
   points of consecutive index, a trajectory space is made of the records of unbroken
-  trajectories, has empty boundary, is finite (also when the indices differ by less), and, when some level of `c` lies strictly between
-  the values at its ends, has as many points as there are unparametrized trajectories; and the
-  unbroken trajectories are open in the trajectory space
+  trajectories, has empty boundary, is finite (also when the indices differ by less), and, when
+  some level of `c` lies strictly between the values at its ends, has as many points as there are
+  unparametrized trajectories; and the unbroken trajectories are open in the trajectory space
   (`isOpenEmbedding_subtypeVal_compl_morseBrokenTrajectorySpaceBoundary_of_le_add_one` in the
   namespace `IsAdaptedPseudoGradient.IsMorseSmale`).
 * `IsAdaptedPseudoGradient.morseBrokenTrajectorySpace_eq_morseTrajectoryRecords_of_forall_notMem`,
