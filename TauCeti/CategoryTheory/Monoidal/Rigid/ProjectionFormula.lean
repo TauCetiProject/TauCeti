@@ -38,6 +38,8 @@ a finite locally free sheaf `Y`, it is
   the dualizable object.
 * `CategoryTheory.Adjunction.tensorUnitComparisonIso_hom`: the forward tensor-unit component is
   `CategoryTheory.Adjunction.tensorUnitComparison`.
+* `CategoryTheory.Adjunction.isIso_tensorUnitComparison`: the tensor-unit comparison is invertible
+  at every object with a right dual.
 
 ## References
 
@@ -136,5 +138,12 @@ theorem tensorUnitComparisonIso_hom [R.LaxMonoidal] [adj.IsMonoidal] :
     Functor.mapIso_hom, tensorIdentityIso_hom_app, tensorUnitComparison_def,
     Functor.rightUnitAction_def]
   exact Category.assoc _ _ _
+
+/-- The tensor-unit comparison of a monoidal adjunction is invertible at an object with a right
+dual. -/
+instance isIso_tensorUnitComparison [R.LaxMonoidal] [adj.IsMonoidal]
+    (Y : D) [HasRightDual Y] : IsIso (adj.tensorUnitComparison Y) := by
+  rw [← adj.tensorUnitComparisonIso_hom Y Yᘁ]
+  infer_instance
 
 end CategoryTheory.Adjunction
