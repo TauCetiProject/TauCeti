@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Algebra.Group.AutomorphyFactor.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Basic
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily
+import TauCeti.Algebra.GroupAction.TypeTags
 import TauCeti.AlgebraicGeometry.LineBundle.CoordinateValue
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.Cousin.WholeSpace
@@ -248,7 +249,7 @@ theorem exists_automorphyFactor (hφ : ∀ z, IsAnalyticFamilyAt φ z) {L : Subm
   refine ⟨⟨fun g z ↦ u (toAdd g) z, fun z ↦ ?_, fun g h z ↦ ?_⟩, fun g ↦ hud _,
     fun l U s z ↦ hu l s z⟩
   · simpa using hadd 0 0 z
-  · rw [toAdd_mul, hadd, AutomorphyFactor.smul_eq_add_toAdd]
+  · rw [toAdd_mul, hadd, Submodule.multiplicative_smul_eq_add, add_comm z]
 
 end Line
 

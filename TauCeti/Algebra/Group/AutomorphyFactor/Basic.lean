@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Group.Pi.Lemmas
 public import Mathlib.Algebra.Module.Equiv.Defs
 public import Mathlib.Algebra.Module.Pi
 public import Mathlib.Algebra.Module.Submodule.Basic
+import TauCeti.Algebra.GroupAction.TypeTags
 
 /-!
 # Automorphy factors
@@ -284,20 +285,16 @@ open Multiplicative
 
 variable {R V H : Type*} [Semiring R] [AddCommMonoid V] [Module R V] {L : Submodule R V}
 
-/-- The action of a submodule `L` of `V` on `V` by translations, written multiplicatively. -/
-theorem smul_eq_add_toAdd (g : Multiplicative L) (z : V) : g • z = z + (toAdd g : L) := by
-  rw [← toAdd_vadd, Submodule.vadd_def, vadd_eq_add, add_comm]
-
 /-- The cocycle law of an automorphy factor for translations, written additively. -/
 theorem apply_ofAdd_add [Monoid H] (J : AutomorphyFactor (Multiplicative L) V H) (l m : L)
     (z : V) : J (ofAdd (l + m)) z = J (ofAdd l) (z + m) * J (ofAdd m) z := by
-  rw [ofAdd_add, J.map_mul, smul_eq_add_toAdd, toAdd_ofAdd]
+  rw [ofAdd_add, J.map_mul, Submodule.multiplicative_smul_eq_add, toAdd_ofAdd, add_comm z]
 
 /-- The change of frame of an automorphy factor for translations, written additively. -/
 theorem changeFrame_apply_ofAdd [Group H] (J : AutomorphyFactor (Multiplicative L) V H)
     (u : V → H) (l : L) (z : V) :
     J.changeFrame u (ofAdd l) z = u (z + l) * J (ofAdd l) z * (u z)⁻¹ := by
-  rw [changeFrame_apply, smul_eq_add_toAdd, toAdd_ofAdd]
+  rw [changeFrame_apply, Submodule.multiplicative_smul_eq_add, toAdd_ofAdd, add_comm z]
 
 end Translation
 

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.AppellHumbert.Basic
 public import TauCeti.Analysis.Complex.LatticeFactor.AlternatingForm
 import Mathlib.Analysis.SpecialFunctions.Complex.Log
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Algebra.GroupAction.TypeTags
 
 /-!
 # The alternating form of an Appell–Humbert factor
@@ -57,7 +58,7 @@ noncomputable def automorphyFactor : AutomorphyFactor (Multiplicative L) V ℂˣ
   map_mul' g h z := by
     ext
     rw [Units.val_mul, Units.val_mk0, Units.val_mk0, Units.val_mk0, toAdd_mul,
-      AutomorphyFactor.smul_eq_add_toAdd, D.factor_cocycle]
+      Submodule.multiplicative_smul_eq_add, add_comm _ z, D.factor_cocycle]
 
 /-- The values of the factor of automorphy of an Appell–Humbert datum. -/
 @[simp]
