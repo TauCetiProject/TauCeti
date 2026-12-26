@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Grassmannian
 import TauCeti.Algebra.Module.PseudoCoherent.RegularSequence
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.Algebra.Regular.SMul
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.Flat.QuotientIdeal
@@ -106,23 +107,28 @@ theorem comapMkQ_inj {x y : Grassmannian (A ⧸ I) (M ⧸ I • (⊤ : Submodule
     x.comapMkQ = y.comapMkQ ↔ x = y :=
   comapMkQ_injective.eq_iff
 
+/-- The map `M → (M ⧸ I • M) ⧸ x` is surjective with kernel `x.comapMkQ`. -/
+private theorem exists_surjective_ker_eq_comapMkQ
+    (x : Grassmannian (A ⧸ I) (M ⧸ I • (⊤ : Submodule A M)) k) :
+    ∃ g : M →ₗ[A] (M ⧸ I • (⊤ : Submodule A M)) ⧸ x.toSubmodule,
+      Function.Surjective g ∧ LinearMap.ker g = x.comapMkQ := by
+  refine ⟨(x.toSubmodule.mkQ.restrictScalars A) ∘ₗ (I • ⊤ : Submodule A M).mkQ,
+    (Submodule.mkQ_surjective _).comp (Submodule.mkQ_surjective _), ?_⟩
+  ext m
+  simp
+
 /-- The kernel `x.comapMkQ` of a point `x` of the Grassmannian of `M ⧸ I • M` is finitely generated
 when `M` and `I` are, since its cokernel `(M ⧸ I • M) ⧸ x` is finitely presented over `A ⧸ I`, hence
 over `A`. -/
 theorem fg_comapMkQ [Module.Finite A M] (hI : I.FG)
     (x : Grassmannian (A ⧸ I) (M ⧸ I • (⊤ : Submodule A M)) k) : x.comapMkQ.FG := by
-  let g : M →ₗ[A] (M ⧸ I • (⊤ : Submodule A M)) ⧸ x.toSubmodule :=
-    (x.toSubmodule.mkQ.restrictScalars A) ∘ₗ (I • ⊤ : Submodule A M).mkQ
+  obtain ⟨g, hg, hker⟩ := x.exists_surjective_ker_eq_comapMkQ
   have : Module.FinitePresentation A (A ⧸ I) :=
     Module.finitePresentation_of_surjective I.mkQ I.mkQ_surjective (by rwa [Submodule.ker_mkQ])
   have := Module.finitePresentation_of_projective (A ⧸ I)
     ((M ⧸ I • (⊤ : Submodule A M)) ⧸ x.toSubmodule)
   have := Module.FinitePresentation.trans A ((M ⧸ I • (⊤ : Submodule A M)) ⧸ x.toSubmodule) (A ⧸ I)
-  have hg : LinearMap.ker g = x.comapMkQ := by
-    ext m
-    simp [g]
-  exact hg ▸ Module.FinitePresentation.fg_ker g
-    ((Submodule.mkQ_surjective _).comp (Submodule.mkQ_surjective _))
+  exact hker ▸ Module.FinitePresentation.fg_ker g hg
 
 /-- The kernel `x.comapMkQ` of a point `x` of the Grassmannian of `M ⧸ ϖ M` is a finite projective
 module when `M` is and `ϖ` is a nonzerodivisor of `A`, since its cokernel is finite projective over
@@ -131,17 +137,12 @@ theorem finite_projective_comapMkQ [Module.Finite A M] [Module.Projective A M] {
     (hϖ : ϖ ∈ nonZeroDivisors A)
     (x : Grassmannian (A ⧸ Ideal.span {ϖ}) (M ⧸ Ideal.span {ϖ} • (⊤ : Submodule A M)) k) :
     Module.Finite A x.comapMkQ ∧ Module.Projective A x.comapMkQ := by
-  let g : M →ₗ[A] (M ⧸ Ideal.span {ϖ} • (⊤ : Submodule A M)) ⧸ x.toSubmodule :=
-    (x.toSubmodule.mkQ.restrictScalars A) ∘ₗ (Ideal.span {ϖ} • ⊤ : Submodule A M).mkQ
-  have hg : LinearMap.ker g = x.comapMkQ := by
-    ext m
-    simp [g]
+  obtain ⟨g, hg, hker⟩ := x.exists_surjective_ker_eq_comapMkQ
   have h : TauCeti.Module.IsFPD A
       ((M ⧸ Ideal.span {ϖ} • (⊤ : Submodule A M)) ⧸ x.toSubmodule) (0 + 1) :=
     .trans .of_projective (TauCeti.Module.isFPD_quotient_span_singleton
       ((TauCeti.isSMulRegular_iff_mem_nonZeroDivisors ϖ).mpr hϖ))
-  rw [TauCeti.Module.IsFPD.succ_iff_ker (f := g)
-    ((Submodule.mkQ_surjective _).comp (Submodule.mkQ_surjective _)), hg] at h
+  rw [TauCeti.Module.IsFPD.succ_iff_ker hg, hker] at h
   exact TauCeti.Module.IsFPD.zero_iff.mp h
 
 section OfSMulTopLE
@@ -207,9 +208,8 @@ variable (I) in
 noncomputable def _root_.LinearEquiv.grassmannianCongrSMulTop (e : M ≃ₗ[A] M') :
     Grassmannian (A ⧸ I) (M ⧸ I • (⊤ : Submodule A M)) k ≃
       Grassmannian (A ⧸ I) (M' ⧸ I • (⊤ : Submodule A M')) k :=
-  (LinearEquiv.extendScalarsOfSurjective Ideal.Quotient.mk_surjective
-    (Submodule.Quotient.equiv _ _ e (by
-      rw [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range]))).grassmannianCongr
+  ((e.quotientSMulTopCongr I).extendScalarsOfSurjective
+    Ideal.Quotient.mk_surjective).grassmannianCongr
 
 /-- The kernel in `M'` of the transport of `x` along `e` is the image of the kernel of `x`. -/
 @[simp]
@@ -217,14 +217,10 @@ theorem comapMkQ_grassmannianCongrSMulTop (e : M ≃ₗ[A] M')
     (x : Grassmannian (A ⧸ I) (M ⧸ I • (⊤ : Submodule A M)) k) :
     (e.grassmannianCongrSMulTop I x).comapMkQ = x.comapMkQ.map e.toLinearMap := by
   ext m
-  obtain ⟨m, rfl⟩ := e.surjective m
-  let E := LinearEquiv.extendScalarsOfSurjective (Ideal.Quotient.mk_surjective (I := I))
-    (Submodule.Quotient.equiv (I • ⊤ : Submodule A M) (I • ⊤ : Submodule A M') e (by
-      rw [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range]))
-  have hE : E (Submodule.Quotient.mk m) = Submodule.Quotient.mk (e m) := by simp [E]
   rw [mem_comapMkQ, LinearEquiv.grassmannianCongrSMulTop,
-    LinearEquiv.toSubmodule_grassmannianCongr_apply, ← hE]
-  exact (E.injective.mem_set_image).trans (e.injective.mem_set_image (s := x.comapMkQ)).symm
+    LinearEquiv.toSubmodule_grassmannianCongr_apply, Submodule.mem_map_equiv,
+    Submodule.mem_map_equiv, mem_comapMkQ, LinearEquiv.extendScalarsOfSurjective_symm,
+    LinearEquiv.extendScalarsOfSurjective_apply, LinearEquiv.quotientSMulTopCongr_symm_mk]
 
 end Congr
 
@@ -296,14 +292,10 @@ theorem lTensor_subtype_comapMkQ_injective {A' : Type*} [CommRing A'] [Algebra A
     (x : G(k, M ⧸ I • (⊤ : Submodule A M); A ⧸ I))
     (hI : Function.Injective (I.subtype.lTensor A')) :
     Function.Injective (x.comapMkQ.subtype.lTensor A') := by
-  let g : M →ₗ[A] (M ⧸ I • (⊤ : Submodule A M)) ⧸ x.toSubmodule :=
-    (x.toSubmodule.mkQ.restrictScalars A) ∘ₗ (I • ⊤ : Submodule A M).mkQ
-  have hg : Function.Surjective g :=
-    (Submodule.mkQ_surjective _).comp (Submodule.mkQ_surjective _)
-  refine LinearMap.lTensor_injective_of_exact_of_projective_quotient I hI g hg _
-    (Submodule.injective_subtype _) (LinearMap.exact_iff.2 ?_)
-  ext m
-  simp [g]
+  obtain ⟨g, hg, hker⟩ := x.exists_surjective_ker_eq_comapMkQ
+  exact LinearMap.lTensor_injective_of_exact_of_projective_quotient I hI g hg _
+    (Submodule.injective_subtype _)
+    (LinearMap.exact_iff.2 (hker.trans (Submodule.range_subtype _).symm))
 
 section ReductionBaseChange
 

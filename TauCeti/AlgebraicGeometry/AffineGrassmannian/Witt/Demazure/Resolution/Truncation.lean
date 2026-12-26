@@ -77,6 +77,7 @@ noncomputable def wittDemazureResolutionTruncation :
   naturality _ _ f := by
     apply ConcreteCategory.hom_ext
     intro x
+    -- By definition both functors act on maps by base change (`wittDemazureResolution_map_apply`).
     exact DemazureSublattice.truncate_awayNatCastBaseChange (WittVector.map f.hom.hom)
       (awayNatCastBaseChange_standard _) _ _ x
 
@@ -132,6 +133,15 @@ private noncomputable def fiberEquiv (T : PerfectFpAlgCat.{u} p S.obj) :
     (DemazureSublattice.truncateFiberAwayNatCastEquiv (WittVector.map (algebraMap S.obj T.obj))
       (awayNatCastBaseChange_standard _) WittVector.p_mem_nonZeroDivisors_of_isReduced hμ y)
 
+/-- `fiberEquiv` is `truncateFiberAwayNatCastEquiv` after the inverse of `wittReductionEquiv`. -/
+private theorem fiberEquiv_apply (T : PerfectFpAlgCat.{u} p S.obj)
+    (g : (wittDemazureResolutionFiber μ m y).obj T) :
+    fiberEquiv hμ y T g =
+      DemazureSublattice.truncateFiberAwayNatCastEquiv (WittVector.map (algebraMap S.obj T.obj))
+        (awayNatCastBaseChange_standard _) WittVector.p_mem_nonZeroDivisors_of_isReduced hμ y
+        ((Grassmannian.wittReductionEquiv T _ (Ideal.map_span_natCast _ p)).symm g) :=
+  Equiv.trans_apply ..
+
 /-- The structure map `S → T` of a perfect `S`-algebra acts on the points of the Demazure resolution
 by base change along `W(S) → W(T)`. -/
 private theorem map_perfectStructureMap_apply {μ : Fin n → ℕ} (T : PerfectFpAlgCat.{u} p S.obj)
@@ -157,8 +167,9 @@ private theorem fiberEquiv_map {T T' : PerfectFpAlgCat.{u} p S.obj} (χ : T ⟶ 
     RingHom.ext fun w ↦ wittVector_map_hom_apply p χ.hom w
   refine Eq.trans ?_ (congrArg (fun f : 𝕎 T.obj →+* 𝕎 T'.obj ↦
     (fiberEquiv hμ y T g).val.awayNatCastBaseChange f (awayNatCastBaseChange_standard _)) hχ)
-  -- By definition `fiberEquiv` is `truncateFiberAwayNatCastEquiv` after the inverse of
-  -- `wittReductionEquiv`, whose kernels are known.
+  rw [fiberEquiv_apply, fiberEquiv_apply]
+  -- By definition `(wittVector p S.obj).obj T.obj` is the ring `W(T)`, on which `W(S)` acts through
+  -- `WittVector.map`.
   exact DemazureSublattice.coe_truncateFiberAwayNatCastEquiv_of_comapMkQ_eq
     (WittVector.map (algebraMap S.obj T.obj)) (awayNatCastBaseChange_standard _)
     WittVector.p_mem_nonZeroDivisors_of_isReduced hμ y (WittVector.map (algebraMap S.obj T'.obj))
@@ -185,6 +196,11 @@ noncomputable def wittDemazureResolutionFiberMap :
     intro g
     exact fiberEquiv_map hμ y χ g
 
+private theorem wittDemazureResolutionFiberMap_app_apply (T : PerfectFpAlgCat.{u} p S.obj)
+    (g : (wittDemazureResolutionFiber μ m y).obj T) :
+    (wittDemazureResolutionFiberMap hμ y).app T g = (fiberEquiv hμ y T g).val :=
+  (rfl)
+
 /-- After the index `m`, the chain attached to a point `g` of the Grassmannian of `T ⊗ Λ` consists
 of the image in `W(T)[1/p]ⁿ` of the preimage of the kernel of `g` under `W(T) ⊗ Λ → T ⊗ Λ`. -/
 theorem mem_step_wittDemazureResolutionFiberMap_iff {T : PerfectFpAlgCat.{u} p S.obj}
@@ -196,12 +212,16 @@ theorem mem_step_wittDemazureResolutionFiberMap_iff {T : PerfectFpAlgCat.{u} p S
       ∃ z : (wittVector p S.obj).obj T.obj ⊗[𝕎 S.obj] y.lattice.toSubmodule,
         ((wittVectorConstantCoeff p S.obj).app T.obj).hom.toLinearMap.rTensor _ z ∈ g.toSubmodule ∧
           (y.lattice.awayNatCastBaseChangeEquiv (B' := 𝕎 T.obj)
-            (WittVector.map (algebraMap S.obj T.obj)) z : Fin n → _) = v :=
-  (DemazureSublattice.mem_step_truncateFiberAwayNatCastEquiv_iff
+            (WittVector.map (algebraMap S.obj T.obj)) z : Fin n → _) = v := by
+  rw [wittDemazureResolutionFiberMap_app_apply, fiberEquiv_apply]
+  -- By definition `(wittVector p S.obj).obj T.obj` is the ring `W(T)`, on which `W(S)` acts through
+  -- `WittVector.map`.
+  refine (iff_of_eq (congrArg (v ∈ ·) (DemazureSublattice.step_truncateFiberAwayNatCastEquiv_of_lt
     (WittVector.map (algebraMap S.obj T.obj)) (awayNatCastBaseChange_standard _)
-      WittVector.p_mem_nonZeroDivisors_of_isReduced hμ y hi _).trans <|
-    exists_congr fun _ ↦ and_congr_left' <|
-      Grassmannian.mem_comapMkQ_wittReductionEquiv_symm_iff (Ideal.map_span_natCast _ p)
+    WittVector.p_mem_nonZeroDivisors_of_isReduced hμ y hi _))).trans <|
+      Submodule.mem_map.trans <| exists_congr fun z ↦ and_congr
+        (Grassmannian.mem_comapMkQ_wittReductionEquiv_symm_iff (Ideal.map_span_natCast _ p)) ?_
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.subtype_apply]
 
 /-- **The fibres of the truncation are Grassmannians.** Let all parts of `μ` be at most `m + 1` and
 let `y` be a point of `D_{min(μ, m)}` with values in a perfect `k`-algebra `S`. The fibre over `y`
@@ -210,14 +230,17 @@ which are finite projective of rank `#{j | m < μ j}` over `T`, where `Λ` is th
 theorem isFiber_wittDemazureResolutionFiberMap :
     FunctorOfPoints.Perfect.IsFiber (perfectAlgebraWittDemazureResolutionTruncation p n μ m k) y
       (wittDemazureResolutionFiberMap hμ y) where
-  injective T := Subtype.val_injective.comp (fiberEquiv hμ y T).injective
+  injective T := by
+    simpa only [← wittDemazureResolutionFiberMap_app_apply, Function.comp_def] using
+      Subtype.val_injective.comp (fiberEquiv hμ y T).injective
   mem_range_iff {T x} := by
     rw [map_perfectStructureMap_apply]
     refine ⟨?_, fun hx ↦ ?_⟩
     · rintro ⟨g, rfl⟩
+      rw [wittDemazureResolutionFiberMap_app_apply]
       exact (fiberEquiv hμ y T g).property
     · obtain ⟨g, hg⟩ := (fiberEquiv hμ y T).surjective ⟨x, hx⟩
-      exact ⟨g, congrArg Subtype.val hg⟩
+      exact ⟨g, (wittDemazureResolutionFiberMap_app_apply hμ y T g).trans (congrArg Subtype.val hg)⟩
 
 end Fiber
 

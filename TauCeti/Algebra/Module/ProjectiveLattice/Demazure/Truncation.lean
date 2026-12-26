@@ -324,9 +324,7 @@ noncomputable def lastStep (x : DemazureSublattice (Ideal.span {ϖ}) μ Λ₀)
   have hgr : IsGraded (Ideal.span {ϖ}) y.lattice.toSubmodule (x.step (m + 1)) #{j | m < μ j} :=
     lattice_eq_step_of_truncate_eq m hϖ h ▸ x.finite_projective_rankAtStalk_stepQuotient m
   .ofSMulTopLE ((x.step (m + 1)).comap y.lattice.toSubmodule.subtype)
-    (Submodule.map_le_iff_le_comap.mp <| by
-      rw [Submodule.map_smul'', Submodule.map_subtype_top, lattice_eq_step_of_truncate_eq m hϖ h]
-      exact x.smul_step_le m) hgr.1 hgr.2.1 hgr.2.2
+    (lattice_eq_step_of_truncate_eq m hϖ h ▸ x.smul_top_le_comap_step m) hgr.1 hgr.2.1 hgr.2.2
 
 /-- The kernel of the last step is `L (m + 1)`, as a submodule of `Λ = L m`. -/
 @[simp]
@@ -400,21 +398,22 @@ noncomputable def truncateFiberAwayNatCastEquiv :
 
 /-- After the index `m`, the chain of the point attached to `x` consists of the image in
 `B'[1/n]^κ` of the kernel of `B' ⊗ Λ → ((B' ⊗ Λ) ⧸ n) ⧸ x`. -/
-theorem mem_step_truncateFiberAwayNatCastEquiv_iff {i : ℕ} (hi : m < i)
-    {v : κ → Localization.Away (n : B')} :
+theorem step_truncateFiberAwayNatCastEquiv_of_lt {i : ℕ} (hi : m < i) :
     letI := f.toAlgebra
     ∀ x : G(#{j | m < μ j}, (B' ⊗[B] y.lattice.toSubmodule) ⧸
         Ideal.span {(n : B')} • (⊤ : Submodule B' (B' ⊗[B] y.lattice.toSubmodule));
         B' ⧸ Ideal.span {(n : B')}),
-      v ∈ (truncateFiberAwayNatCastEquiv f h hn' hμ y x).val.step i ↔
-        ∃ z ∈ x.comapMkQ, (y.lattice.awayNatCastBaseChangeEquiv f z :
-          κ → Localization.Away (n : B')) = v := by
+      (truncateFiberAwayNatCastEquiv f h hn' hμ y x).val.step i =
+        x.comapMkQ.map ((y.lattice.awayNatCastBaseChange f).toSubmodule.subtype ∘ₗ
+          (y.lattice.awayNatCastBaseChangeEquiv f).toLinearMap) := by
   let := f.toAlgebra
   intro x
   rw [truncateFiberAwayNatCastEquiv, Equiv.trans_apply, coe_truncateFiberEquiv_symm_apply,
     step_snoc_of_lt _ _ _ _ _ hi, Grassmannian.comapMkQ_grassmannianCongrSMulTop,
     ← Submodule.map_comp]
-  rfl
+  refine congrArg (x.comapMkQ.map ·) (LinearMap.ext fun z ↦ ?_)
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
+    Submodule.subtype_apply, LinearEquiv.coe_ofEq_apply]
 
 /-- **The fibre of truncation is natural.** Let `φ : B' → B''` be a map of `B`-algebras, for the
 algebra structures defined by `f : B →+* B'` and `f' : B →+* B''`. If the kernel of `x'` in
@@ -447,22 +446,12 @@ theorem coe_truncateFiberAwayNatCastEquiv_of_comapMkQ_eq {B'' : Type*} [CommRing
       truncate_awayNatCastBaseChange _ hφ hn' hn'',
       (truncateFiberAwayNatCastEquiv f h hn' hμ y x).property, ← awayNatCastBaseChange_comp]
     simp only [hf]
-  · let u := (y.lattice.awayNatCastBaseChange f).toSubmodule.subtype ∘ₗ
-      (y.lattice.awayNatCastBaseChangeEquiv f).toLinearMap
-    let u' := (y.lattice.awayNatCastBaseChange f').toSubmodule.subtype ∘ₗ
-      (y.lattice.awayNatCastBaseChangeEquiv f').toLinearMap
-    have hu : (truncateFiberAwayNatCastEquiv f h hn' hμ y x).val.step (m + 1) =
-        x.comapMkQ.map u :=
-      Submodule.ext fun v ↦ mem_step_truncateFiberAwayNatCastEquiv_iff f h hn' hμ y
-        m.lt_succ_self x
-    have hu' : (truncateFiberAwayNatCastEquiv f' h' hn'' hμ y x').val.step (m + 1) =
-        x'.comapMkQ.map u' :=
-      Submodule.ext fun v ↦ mem_step_truncateFiberAwayNatCastEquiv_iff f' h' hn'' hμ y
-        m.lt_succ_self x'
-    rw [step_awayNatCastBaseChange, hu, hu', hx, Submodule.map_span, Submodule.map_coe,
-      Set.image_image, Set.image_image]
-    exact congrArg _ (Set.image_congr fun z _ ↦
-      awayNatCastBaseChangeEquiv_rTensor f f' y.lattice φ z)
+  · rw [step_awayNatCastBaseChange,
+      step_truncateFiberAwayNatCastEquiv_of_lt _ _ _ _ _ m.lt_succ_self,
+      step_truncateFiberAwayNatCastEquiv_of_lt _ _ _ _ _ m.lt_succ_self, hx, Submodule.map_span,
+      Submodule.map_coe, Set.image_image, Set.image_image]
+    refine congrArg _ (Set.image_congr fun z _ ↦ ?_)
+    simpa using awayNatCastBaseChangeEquiv_rTensor f f' y.lattice φ z
 
 end AwayNatCast
 
