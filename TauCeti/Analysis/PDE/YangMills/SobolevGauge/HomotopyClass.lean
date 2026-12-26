@@ -33,7 +33,8 @@ Let `G` be a closed subgroup of `U(n)`, let `E` be a real inner product space of
   `[O] = G.sphereClass a b O`, an element of the group `[S, G]` of free homotopy classes
   (`TauCeti.HomotopyClassGroup`);
 * `[O]` does not change under perturbations of `O` that are small in `W^{1,d}` of the annulus
-  (`ClosedSubgroup.MemWkpLoc.exists_pos_forall_sphereClass_eq`), nor, for `O ∈ G^{2,d/2}_loc`, under
+  (`ClosedSubgroup.MemWkpLoc.exists_pos_forall_sphereClass_eq`), or only in `W^{1,p}` for some
+  `p > d - 1` (`ClosedSubgroup.MemWkpLoc.exists_pos_forall_sphereClass_eq_of_lt_add_one`), nor, for `O ∈ G^{2,d/2}_loc`, under
   perturbations that are small in `W^{2,d/2}` there
   (`ClosedSubgroup.MemWkpLoc.exists_pos_forall_sphereClass_eq_of_two`);
 * `[1] = 1`, `[O₁ O₂] = [O₁] [O₂]` and `[O⁻¹] = [O]⁻¹` (`ClosedSubgroup.sphereClass_one`,
@@ -525,8 +526,8 @@ theorem MemWkpLoc.sphereClass_mul (h₁ : G.MemWkpLoc 1 (finrank ℝ E) Ω O₁ 
   exact ((h₁.hasSphereClass_sphereClass ha hΩ).mul
     (h₂.hasSphereClass_sphereClass ha hΩ)).sphereClass_eq hab
 
-/-- `ClosedSubgroup.MemWkpLoc.exists_pos_forall_sphereClass_eq` for `a < a'` and `b' < b`, with the
-`W^{1,p}` norm for any `d - 1 < p ≤ d`. -/
+/-- `ClosedSubgroup.MemWkpLoc.exists_pos_forall_sphereClass_eq_of_lt_add_one` for `a < a'`, `b' < b`
+and `p ≤ d`. -/
 private theorem MemWkpLoc.exists_pos_forall_sphereClass_eq_of_lt {p : ℝ≥0}
     (hp : (finrank ℝ E : ℝ≥0) < p + 1) (hpd : p ≤ finrank ℝ E)
     (h : G.MemWkpLoc 1 (finrank ℝ E) Ω O μ) (ha : 0 ≤ a) (haa' : a < a') (hab' : a' < b')
@@ -564,10 +565,15 @@ private theorem MemWkpLoc.exists_pos_forall_sphereClass_eq_of_lt {p : ℝ≥0}
     ← h.sphereClass_eq_of_le ha hΩ haa'.le hab' hbb'.le, (hc k).sphereClass_eq hab',
     hOc₀.sphereClass_eq hab', (hVc k).unique hk hab']
 
-/-- `ClosedSubgroup.MemWkpLoc.exists_pos_forall_sphereClass_eq` with the `W^{1,p}` norm for any
-`d - 1 < p ≤ d`: shrink the annulus `a' < ‖x‖ < b'` and apply the case `a < a'`, `b' < b`. -/
-private theorem MemWkpLoc.exists_pos_forall_sphereClass_eq_of_le {p : ℝ≥0}
-    (hp : (finrank ℝ E : ℝ≥0) < p + 1) (hpd : p ≤ finrank ℝ E)
+/-- **The class is locally constant in the topology of `W^{1,p}` for `p > d - 1`.** In dimension `d`,
+let `O ∈ G^{1,d}_loc(Ω)`, where `Ω` contains the annulus `a < ‖x‖ < b`, and let `a ≤ a' < b' ≤ b`.
+For every field `D` of linear maps on `E` (in applications, the weak derivative of `O`) there is
+`ε > 0` such that every `O' ∈ G^{1,d}_loc(Ω)`, with weak derivative `D'`, for which `O' - O` and
+`D' - D` have `Lᵖ` norm less than `ε` on the annulus `a' < ‖x‖ < b'` has the same class as `O` on
+`a < ‖x‖ < b`. The case `p = d` is
+`ClosedSubgroup.MemWkpLoc.exists_pos_forall_sphereClass_eq`. -/
+theorem MemWkpLoc.exists_pos_forall_sphereClass_eq_of_lt_add_one {p : ℝ≥0∞}
+    (hp : (finrank ℝ E : ℝ≥0∞) < p + 1)
     (h : G.MemWkpLoc 1 (finrank ℝ E) Ω O μ) (ha : 0 ≤ a) (haa' : a ≤ a') (hab' : a' < b')
     (hbb' : b' ≤ b) (hΩ : (fun x : E ↦ ‖x‖) ⁻¹' Ioo a b ⊆ Ω) (D : E → _) :
     ∃ ε > 0, ∀ {O' : E → Matrix n n 𝕜} {D'}, G.MemWkpLoc 1 (finrank ℝ E) Ω O' μ →
@@ -577,12 +583,36 @@ private theorem MemWkpLoc.exists_pos_forall_sphereClass_eq_of_le {p : ℝ≥0}
         G.sphereClass a b O' μ = G.sphereClass a b O μ := by
   obtain ⟨a'', haa'', hab''⟩ := exists_between hab'
   obtain ⟨b'', hab''', hbb''⟩ := exists_between hab''
-  have hsub := Measure.restrict_mono_set μ
-    (preimage_mono (f := fun x : E ↦ ‖x‖) (Ioo_subset_Ioo haa''.le hbb''.le))
-  obtain ⟨ε, hε, hεO⟩ := h.exists_pos_forall_sphereClass_eq_of_lt hp hpd ha
+  -- Shrink the annulus and lower the exponent to `q = min p d`.
+  obtain ⟨q, hq⟩ := ENNReal.ne_top_iff_exists.1
+    (min_lt_of_right_lt (a := p) (ENNReal.natCast_lt_top (finrank ℝ E))).ne
+  have hqd : q ≤ finrank ℝ E := by exact_mod_cast hq.trans_le (min_le_right _ _)
+  have hdq : (finrank ℝ E : ℝ≥0) < q + 1 := by
+    have : (finrank ℝ E : ℝ≥0∞) < q + 1 := by
+      rw [hq, ← min_add_add_right]
+      exact lt_min hp (ENNReal.lt_add_right (ENNReal.natCast_ne_top _) one_ne_zero)
+    exact_mod_cast this
+  have hfin : μ ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a'' b'') ≠ ∞ :=
+    measure_ne_top_of_subset subset_closure isCompact_closure_preimage_norm_Ioo.measure_ne_top
+  have hsub : (fun x : E ↦ ‖x‖) ⁻¹' Ioo a'' b'' ⊆ (fun x : E ↦ ‖x‖) ⁻¹' Ioo a' b' :=
+    preimage_mono (Ioo_subset_Ioo haa''.le hbb''.le)
+  obtain ⟨C₀, hC₀⟩ := MeasureTheory.exists_eLpNorm_restrict_le_mul_eLpNorm_restrict
+    (E := Matrix n n 𝕜) hfin hsub (hq.trans_le (min_le_left _ _))
+  -- The matrices carry the topology of the norm, as in the comment at the head of this section.
+  obtain ⟨C₁, hC₁⟩ := MeasureTheory.exists_eLpNorm_restrict_le_mul_eLpNorm_restrict
+    (E := @ContinuousLinearMap ℝ ℝ _ _ (RingHom.id ℝ) E _ _ (Matrix n n 𝕜)
+      PseudoMetricSpace.toUniformSpace.toTopologicalSpace _ _ _)
+    hfin hsub (hq.trans_le (min_le_left _ _))
+  obtain ⟨ε, hε, hεO⟩ := h.exists_pos_forall_sphereClass_eq_of_lt hdq hqd ha
     (haa'.trans_lt haa'') hab''' (hbb''.trans_le hbb') hΩ D
-  exact ⟨ε, hε, fun hO' hD' h₀ h₁ ↦ hεO hO' hD' ((eLpNorm_mono_measure _ hsub).trans_lt h₀)
-    ((eLpNorm_mono_measure _ hsub).trans_lt h₁)⟩
+  obtain ⟨δ, hδ, hδε⟩ := ENNReal.exists_nnreal_pos_mul_lt
+    (ENNReal.coe_ne_top (r := C₀ + C₁)) hε.ne'
+  have hbound {C : ℝ≥0} (hC : C ≤ C₀ + C₁) {s : ℝ≥0∞} (hs : s < δ) : C * s < ε := by
+    refine lt_of_le_of_lt ?_ hδε
+    rw [mul_comm]
+    gcongr
+  exact ⟨δ, by exact_mod_cast hδ, fun hO' hD' h₀ h₁ ↦ hεO hO' hD'
+    ((hC₀ _).trans_lt (hbound le_self_add h₀)) ((hC₁ _).trans_lt (hbound le_add_self h₁))⟩
 
 /-- **The class is locally constant in the critical topology.** Let `O ∈ G^{1,d}_loc(Ω)`, where `Ω`
 contains the annulus `a < ‖x‖ < b`, and let `a ≤ a' < b' ≤ b`. For every field `D` of linear maps on
@@ -596,9 +626,9 @@ theorem MemWkpLoc.exists_pos_forall_sphereClass_eq
       TauCeti.HasWeakFDerivOn μ Ω O' D' →
       eLpNorm (O' - O) (finrank ℝ E) (μ.restrict ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a' b')) < ε →
       eLpNorm (D' - D) (finrank ℝ E) (μ.restrict ((fun x : E ↦ ‖x‖) ⁻¹' Ioo a' b')) < ε →
-        G.sphereClass a b O' μ = G.sphereClass a b O μ := by
-  simpa only [ENNReal.coe_natCast] using h.exists_pos_forall_sphereClass_eq_of_le
-    (p := finrank ℝ E) (lt_add_one _) le_rfl ha haa' hab' hbb' hΩ D
+        G.sphereClass a b O' μ = G.sphereClass a b O μ :=
+  h.exists_pos_forall_sphereClass_eq_of_lt_add_one
+    (ENNReal.lt_add_right (ENNReal.natCast_ne_top _) one_ne_zero) ha haa' hab' hbb' hΩ D
 
 /-- `ClosedSubgroup.MemWkpLoc.exists_pos_forall_sphereClass_eq_of_two` in dimension `d ≥ 2`. -/
 private theorem MemWkpLoc.exists_pos_forall_sphereClass_eq_of_two_le (hd : 2 ≤ finrank ℝ E)
@@ -664,11 +694,11 @@ theorem MemWkpLoc.exists_pos_forall_sphereClass_eq_of_two
     exact ⟨1, one_pos, fun _ _ _ _ _ _ ↦ Subsingleton.elim _ _⟩
   -- In dimension one, `d/2 > d - 1`, and the norms of `O' - O` and `D' - D` suffice.
   have hd1 : finrank ℝ E = 1 := le_antisymm (by omega) finrank_pos
-  have hp : ((finrank ℝ E : ℝ≥0∞) / 2) = ((finrank ℝ E / 2 : ℝ≥0) : ℝ≥0∞) := by
-    rw [ENNReal.coe_div two_ne_zero]; norm_num
-  obtain ⟨ε, hε, hεO⟩ := h.memWkpLoc_one_finrank.exists_pos_forall_sphereClass_eq_of_le
-    (p := finrank ℝ E / 2) (by rw [hd1]; norm_num) (half_le_self zero_le) ha haa' hab' hbb' hΩ D
-  rw [← hp] at hεO
+  have hp : (finrank ℝ E : ℝ≥0∞) < finrank ℝ E / 2 + 1 := by
+    rw [hd1, Nat.cast_one, add_comm]
+    exact ENNReal.lt_add_right ENNReal.one_ne_top (by simp)
+  obtain ⟨ε, hε, hεO⟩ := h.memWkpLoc_one_finrank.exists_pos_forall_sphereClass_eq_of_lt_add_one
+    hp ha haa' hab' hbb' hΩ D
   exact ⟨ε, hε, fun hO' hD' _ h₀ h₁ _ ↦ hεO hO'.memWkpLoc_one_finrank hD' h₀ h₁⟩
 
 /-- **A critical gauge transformation on the whole ball has the class of a constant map.** If
