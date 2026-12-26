@@ -61,6 +61,7 @@ such a relative separation there is no uniform improvement.
 * `ENNReal.le_two_rpow_mul_add_of_rpow_le`: for `0 < ρ ≤ 1`, the `ρ`-triangle inequality
   `c ^ ρ ≤ a ^ ρ + b ^ ρ` in `ℝ≥0∞` gives `c ≤ 2 ^ (ρ⁻¹ - 1) * (a + b)`, by the power mean
   inequality `ENNReal.rpow_add_le_mul_rpow_add_rpow` with the exponent `ρ⁻¹ ≥ 1`.
+* `ENNReal.add_sq_le`: the square of a sum in `ℝ≥0∞` is at most twice the sum of the squares.
 -/
 
 public section
@@ -253,6 +254,13 @@ theorem le_mul_sum_rpow_rpow_of_le_sum_mul {ι : Type*} {s : Finset ι} {a b : �
 end Real
 
 namespace ENNReal
+
+/-- The square of a sum in `ℝ≥0∞` is at most twice the sum of the squares. Mathlib's `add_sq_le` is
+the same inequality in an ordered ring, which `ℝ≥0∞` is not. -/
+theorem add_sq_le (a b : ℝ≥0∞) : (a + b) ^ 2 ≤ 2 * (a ^ 2 + b ^ 2) := by
+  have h := rpow_add_le_mul_rpow_add_rpow a b one_le_two
+  norm_num [rpow_two] at h
+  exact h
 
 /-- For `0 < ρ ≤ 1`, the constant `2 ^ (ρ⁻¹ - 1)` of the power mean inequality with the exponent
 `ρ⁻¹` is at least `1`. -/

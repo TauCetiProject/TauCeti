@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.Average
 import Mathlib.Analysis.Convex.Integral
 import TauCeti.Analysis.Convex.Continuous
+import TauCeti.Analysis.MeanInequalities.Pow
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
@@ -596,9 +597,9 @@ theorem setLAverage_enorm_sq_le_of_ae_eq_zero {E : Type*} [NormedAddCommGroup E]
     have h1 : ‖f x‖ₑ ≤ ‖f x - c‖ₑ + ‖c‖ₑ := by
       simpa using eNorm_add_le (f x - c) c
     calc ‖f x‖ₑ ^ (2 : ℝ) ≤ (‖f x - c‖ₑ + ‖c‖ₑ) ^ (2 : ℝ) := by gcongr
-      _ ≤ 2 ^ ((2 : ℝ) - 1) * (‖f x - c‖ₑ ^ (2 : ℝ) + ‖c‖ₑ ^ (2 : ℝ)) :=
-        ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ one_le_two
-      _ = _ := by rw [show (2 : ℝ) - 1 = 1 by norm_num, ENNReal.rpow_one]; ring
+      _ ≤ 2 * (‖f x - c‖ₑ ^ (2 : ℝ) + ‖c‖ₑ ^ (2 : ℝ)) := by
+        simpa only [ENNReal.rpow_two] using ENNReal.add_sq_le _ _
+      _ = _ := mul_add _ _ _
   calc ⨍⁻ x in s, ‖f x‖ₑ ^ (2 : ℝ) ∂μ
       ≤ ⨍⁻ x in s, (2 * ‖f x - c‖ₑ ^ (2 : ℝ) + 2 * ‖c‖ₑ ^ (2 : ℝ)) ∂μ :=
         setLAverage_mono_ae s (Filter.Eventually.of_forall hpt)

@@ -51,7 +51,11 @@ map measurable at each time induces a measurable map of predictable sigma-algebr
 
 A strongly adapted process with values in a completely metrizable space, whose paths satisfy these
 conditions almost surely, has a predictable indistinguishable version, even when the filtration is
-neither complete nor right-continuous. This does not assert literal predictability of the original
+neither complete nor right-continuous. More generally, a modification of a strongly adapted process
+which need not be adapted itself, but whose paths satisfy these conditions almost surely, is
+indistinguishable from a predictable process
+(`MeasureTheory.StronglyAdapted.exists_isStronglyPredictable_indist_of_forall_ae_eq_of_covBy`).
+This does not assert literal predictability of the original
 process or everywhere left continuity of the selected version.
 
 The time projection is measurable for the predictable sigma-algebra, so deterministic Borel
@@ -573,6 +577,28 @@ theorem isStronglyPredictable_of_isLeftContinuous_of_covBy [PseudoMetrizableSpac
     (tendsto_pi_nhds.2 fun p ↦ (hc p.2 p.1).tendsto_comp_leftStep
       (fun q ↦ hcov p.2 q p.1) (fun q ↦ hs q p.1) (hs' p.1))
 
+/-- Let `u` be a strongly adapted process and `Y` a modification of `u`, not assumed adapted, whose
+sample paths are almost surely left-continuous without jumps at the times that cover another time.
+Then `Y` is indistinguishable from a predictable process on the same raw filtration. -/
+theorem exists_isStronglyPredictable_indist_of_forall_ae_eq_of_covBy
+    [IsCompletelyMetrizableSpace E] {P : Measure Ω} {Y : ι → Ω → E}
+    (hu : StronglyAdapted ℱ u) (hY : ∀ t, u t =ᵐ[P] Y t)
+    (hc : ∀ᵐ ω ∂P, IsLeftContinuous (fun t ↦ Y t ω))
+    (hcov : ∀ᵐ ω ∂P, ∀ s t, s ⋖ t → Y t ω = Y s ω) :
+    ∃ v : ι → Ω → E, IsStronglyPredictable ℱ v ∧ v ≡ᵐ[P] Y := by
+  rcases isEmpty_or_nonempty E with hE | hE
+  · exact ⟨Y, .of_subsingleton_cod, .rfl⟩
+  obtain ⟨s, -, hs, hs'⟩ := exists_seq_finset_tendsto_leftStep ι
+  refine ⟨fun t ω ↦ limUnder atTop (fun n ↦ u ((s n).leftStep t) ω), ?_, ?_⟩
+  · let : MeasurableSpace (ι × Ω) := ℱ.predictable
+    exact StronglyMeasurable.limUnder fun n ↦ hu.isStronglyPredictable_comp_leftStep (s n)
+  · have hD : (⋃ n, (↑(insert ⊥ (s n)) : Set ι)).Countable :=
+      countable_iUnion fun n ↦ (insert ⊥ (s n)).countable_toSet
+    filter_upwards [hc, hcov, (ae_ball_iff hD).2 fun t _ ↦ hY t] with ω hω hcovω huω t
+    have h := (hω t).tendsto_comp_leftStep (fun p ↦ hcovω p t) (fun p ↦ hs p t) (hs' t)
+    refine (h.congr fun n ↦ (huω _ (mem_iUnion.2 ⟨n, ?_⟩)).symm).limUnder_eq
+    exact Finset.mem_coe.2 (Finset.leftStep_mem_insert_bot _ _)
+
 /-- A strongly adapted process whose sample paths are almost surely left-continuous without jumps at
 the times that cover another time has a predictable indistinguishable version on the same raw
 filtration. No completeness or right continuity of the filtration is required. The selected version
@@ -581,15 +607,8 @@ theorem exists_isStronglyPredictable_indist_of_ae_isLeftContinuous_of_covBy
     [IsCompletelyMetrizableSpace E] {P : Measure Ω}
     (hu : StronglyAdapted ℱ u) (hc : ∀ᵐ ω ∂P, IsLeftContinuous (fun t ↦ u t ω))
     (hcov : ∀ᵐ ω ∂P, ∀ s t, s ⋖ t → u t ω = u s ω) :
-    ∃ v : ι → Ω → E, IsStronglyPredictable ℱ v ∧ v ≡ᵐ[P] u := by
-  rcases isEmpty_or_nonempty E with hE | hE
-  · exact ⟨u, .of_subsingleton_cod, .rfl⟩
-  obtain ⟨s, -, hs, hs'⟩ := exists_seq_finset_tendsto_leftStep ι
-  refine ⟨fun t ω ↦ limUnder atTop (fun n ↦ u ((s n).leftStep t) ω), ?_, ?_⟩
-  · let : MeasurableSpace (ι × Ω) := ℱ.predictable
-    exact StronglyMeasurable.limUnder fun n ↦ hu.isStronglyPredictable_comp_leftStep (s n)
-  · filter_upwards [hc, hcov] with ω hω hcovω t
-    exact ((hω t).tendsto_comp_leftStep (fun p ↦ hcovω p t) (fun p ↦ hs p t) (hs' t)).limUnder_eq
+    ∃ v : ι → Ω → E, IsStronglyPredictable ℱ v ∧ v ≡ᵐ[P] u :=
+  hu.exists_isStronglyPredictable_indist_of_forall_ae_eq_of_covBy (fun _ ↦ .rfl) hc hcov
 
 variable [DenselyOrdered ι]
 
