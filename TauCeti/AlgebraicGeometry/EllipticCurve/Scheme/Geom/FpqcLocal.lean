@@ -12,6 +12,7 @@ public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Descent
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.GroupLaw
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Local
+import TauCeti.CategoryTheory.Monoidal.Grp.Translation.BaseChange
 
 /-!
 # Pointed schemes which are elliptic curves on a cover
@@ -60,8 +61,9 @@ pointed Weierstrass atlas over `S`. The origin of `E` need not lie over `s`. -/
 theorem nonempty_pointedWeierstrassAtlas_of_isFpqcCover [IsFpqcCover p] (hs : s ≫ π = 𝟙 S)
     (E : EllipticCurveGeom S') {g : E.carrier ⟶ X} (H : IsPullback g E.structureMap π p) :
     Nonempty (PointedWeierstrassAtlas π s) := by
-  obtain ⟨g, H, h₀⟩ := E.exists_isPullback_and_zero_comp_eq (x := p ≫ s) H
-    (by rw [Category.assoc, hs, Category.comp_id])
+  obtain ⟨g, H, h₀⟩ := GrpObj.exists_isPullback_and_one_left_comp_eq (Over.mk E.structureMap)
+    (x := p ≫ s) H (by rw [Category.assoc, hs, Category.comp_id])
+  rw [E.one_left] at h₀
   -- `E` carries the canonical descent datum of the base change of `X`
   let e : Over.mk E.structureMap ≅ (Over.pullback p).obj (Over.mk π) :=
     Over.isoMk H.isoPullback H.isoPullback_hom_snd

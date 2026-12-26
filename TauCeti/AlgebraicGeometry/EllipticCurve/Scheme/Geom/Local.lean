@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Basic
 
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.GroupLaw
+import TauCeti.CategoryTheory.Monoidal.Grp.Translation.BaseChange
 
 /-!
 # Recognising elliptic curves on an open cover
@@ -37,8 +38,9 @@ theorem nonempty_pointedWeierstrassAtlas_of_openCover (hs : s ≫ π = 𝟙 S) (
     Nonempty (PointedWeierstrassAtlas π s) := by
   replace h (i) :=
     let ⟨E, _, H⟩ := h i
-    Exists.intro E (E.exists_isPullback_and_zero_comp_eq (x := 𝒰.f i ≫ s) H
-      (by rw [Category.assoc, hs, Category.comp_id]))
+    Exists.intro E (GrpObj.exists_isPullback_and_one_left_comp_eq (Over.mk E.structureMap)
+      (x := 𝒰.f i ≫ s) H (by rw [Category.assoc, hs, Category.comp_id]))
+  simp only [EllipticCurveGeom.one_left, Over.mk_left, Over.mk_hom] at h
   choose E g H h₀ using fun x : S ↦ h (𝒰.idx x)
   let A (x : S) := (E x).localModel.some
   choose y hy using fun x : S ↦ 𝒰.covers x

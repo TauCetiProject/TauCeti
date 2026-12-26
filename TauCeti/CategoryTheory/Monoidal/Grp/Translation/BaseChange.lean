@@ -29,6 +29,9 @@ comparison map between base changes along `x` and along `b ≫ x`.
   along a composite `b ≫ x`, through the comparison map `G ×_S T' ⟶ G ×_S T`.
 * `TauCeti.leftTranslation_hom_left_comp_pullback_fst`: the same for left translations of a group
   object.
+* `TauCeti.GrpObj.exists_isPullback_and_one_left_comp_eq`: if a pullback carries a group
+  structure over the new base, a projection can be chosen to send its identity to any lift
+  of the base map.
 
 ## References
 
@@ -144,5 +147,25 @@ theorem leftTranslation_hom_left_comp_pullback_fst [GrpObj G] {z : 𝟙_ (Over S
     (leftTranslation z').hom.left ≫ pullback.fst G.hom t =
       pullback.fst G.hom t ≫ (leftTranslation z).hom.left := by
   simpa only [leftTranslation_hom] using MonObj.mulLeft_left_comp_pullback_fst t hz
+
+/-- If `G` is a group object over `S'` whose underlying object is the pullback of `π` along `p`,
+the pullback projection can be chosen to send the identity section to any lift `x` of `p`
+through `π`. -/
+theorem GrpObj.exists_isPullback_and_one_left_comp_eq {X : C} {π : X ⟶ S} {p : S' ⟶ S}
+    (G : Over S') [GrpObj G] {g : G.left ⟶ X} {x : S' ⟶ X} (H : IsPullback g G.hom π p)
+    (hx : x ≫ π = p) :
+    ∃ g' : G.left ⟶ X, IsPullback g' G.hom π p ∧ η[G].left ≫ g' = x := by
+  let P : 𝟙_ (Over S') ⟶ G :=
+    Over.homMk (H.lift x (𝟙 S') (by simp [hx])) (H.lift_snd _ _ _)
+  let e := leftTranslation P
+  refine ⟨e.hom.left ≫ g, ?_, ?_⟩
+  · have he : IsPullback e.hom.left G.hom G.hom (𝟙 S') :=
+      .of_horiz_isIso ⟨(Over.w e.hom).trans (Category.comp_id _).symm⟩
+    simpa only [Category.id_comp] using he.paste_horiz H
+  · have hP : η[G].left ≫ e.hom.left = P.left := by
+      simpa only [Hom.one_def, toUnit_unit, Category.id_comp, Over.comp_left] using
+        congrArg Over.Hom.left (one_comp_leftTranslation_hom P)
+    rw [← Category.assoc, hP]
+    exact H.lift_fst _ _ _
 
 end TauCeti
