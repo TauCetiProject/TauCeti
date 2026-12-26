@@ -176,14 +176,15 @@ theorem PosSemidef.forall_dotProduct_mulVec_div_two_sub_le_iff {M : Matrix ι ι
     simp only [star_trivial] at hnn
     linarith
 
-/-- **The conjugate of a positive semidefinite quadratic form.** For a real positive semidefinite
-matrix `M`, the function `v ↦ b ⬝ᵥ v - v ⬝ᵥ M *ᵥ v / 2` is bounded above by `r` exactly when `b`
-has a preimage `w` under `M` with `w ⬝ᵥ M *ᵥ w / 2 ≤ r`. In particular, the function is unbounded
-above when `b` is not in the range of `M`. -/
-theorem PosSemidef.forall_dotProduct_sub_dotProduct_mulVec_div_two_le_iff {M : Matrix ι ι ℝ}
-    (hM : M.PosSemidef) {b : ι → ℝ} {r : ℝ} :
+/-- **The conjugate of a positive semidefinite quadratic form.** For a positive semidefinite matrix
+`M` over a linearly ordered field, the function `v ↦ b ⬝ᵥ v - v ⬝ᵥ M *ᵥ v / 2` is bounded above
+by `r` exactly when `b` has a preimage `w` under `M` with `w ⬝ᵥ M *ᵥ w / 2 ≤ r`. In particular, the
+function is unbounded above when `b` is not in the range of `M`. -/
+theorem PosSemidef.forall_dotProduct_sub_dotProduct_mulVec_div_two_le_iff {K : Type*} [Field K]
+    [LinearOrder K] [IsStrictOrderedRing K] [StarRing K] [TrivialStar K] {M : Matrix ι ι K}
+    (hM : M.PosSemidef) {b : ι → K} {r : K} :
     (∀ v, b ⬝ᵥ v - v ⬝ᵥ M *ᵥ v / 2 ≤ r) ↔ ∃ w, M *ᵥ w = b ∧ w ⬝ᵥ M *ᵥ w / 2 ≤ r := by
-  have hself {w : ι → ℝ} (hw : M *ᵥ w = b) : b ⬝ᵥ w = w ⬝ᵥ M *ᵥ w := by
+  have hself {w : ι → K} (hw : M *ᵥ w = b) : b ⬝ᵥ w = w ⬝ᵥ M *ᵥ w := by
     rw [hw, dotProduct_comm]
   refine ⟨fun h ↦ ?_, fun ⟨w, hw, hr⟩ v ↦ ?_⟩
   · -- `b` is orthogonal to the kernel of `M`, along which the function is linear.
@@ -196,7 +197,10 @@ theorem PosSemidef.forall_dotProduct_sub_dotProduct_mulVec_div_two_le_iff {M : M
       linarith
     rw [mulVecLin_apply] at hw
     exact ⟨w, hw, by linarith [h w, hself hw]⟩
-  · linarith [(hM.forall_dotProduct_mulVec_div_two_sub_le_iff b w).2 hw v, hself hw]
+  · have hsq := hM.isHermitian.isSymm.dotProduct_mulVec_div_two_sub_sub hw v
+    have hnonneg : 0 ≤ (v - w) ⬝ᵥ M *ᵥ (v - w) := by
+      simpa only [star_trivial] using hM.dotProduct_mulVec_nonneg (v - w)
+    linarith [hself hw]
 
 /-- A quadratic form with nonnegative values is convex. The matrix need not be symmetric. -/
 theorem convexOn_dotProduct_mulVec_self {R : Type*} [CommRing R] [PartialOrder R]
