@@ -8,31 +8,33 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.LinearAlgebra.Dimension.RankNullity
+import Mathlib.Algebra.Module.LocalizedModule.Submodule
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.Dimension.Finite
 
 /-!
 # Matrix rank over a domain and its fraction field
 
-Passing to the fraction field preserves the rank of the column span. Consequently
-transposition preserves rank over a domain with arbitrary index types.
+Passing to the total quotient ring preserves the rank of the column span, even
+over a ring with zero divisors. For a domain, passage to the fraction field then
+shows that transposition preserves rank with arbitrary index types.
 This gives rank-nullity for the left kernel without a freeness assumption on the kernel.
 -/
 
 public section
 
-open Module Submodule
+open Module Submodule nonZeroDivisors
 
 namespace Matrix
 
 variable {R : Type*} [CommRing R] [IsDomain R] {m n : Type*}
 
 omit [IsDomain R] in
-/-- Extending scalars to the fraction field preserves the extended rank of a matrix.
-The field embedding already forces the coefficient ring to be a domain. -/
-theorem eRank_map_of_isFractionRing (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K]
+/-- Extending scalars to the total quotient ring preserves the extended rank of a
+matrix. The index types may be infinite and the ring may have zero divisors. -/
+theorem eRank_map_of_isFractionRing (K : Type*) [CommRing K] [Algebra R K]
+    [IsFractionRing R K]
     (A : Matrix m n R) : (A.map (algebraMap R K)).eRank = A.eRank := by
-  have : IsDomain R := .of_faithfulSMul R K
   let f := (Algebra.linearMap R K).compLeft m
   have hf : Function.Injective f := by
     intro v w h
@@ -47,13 +49,23 @@ theorem eRank_map_of_isFractionRing (K : Type*) [Field K] [Algebra R K] [IsFract
   rw [Submodule.map_span] at he
   unfold eRank cRank
   rw [hc, Set.range_comp, he]
-  rw [← span_span_of_tower R K (f '' Set.range A.col)]
-  exact congrArg Cardinal.toENat (rank_span_eq_rank_of_linearIndepOn _ fun _ _ ↦
-    (LinearIndependent.iff_fractionRing R K).mp)
+  -- The K-span in the localized ambient space is the localization of the R-span.
+  have := isLocalizedModule_id R⁰ (m → K) K
+  let S := f '' Set.range A.col
+  let i : (m → K) →ₗ[R] (m → K) := LinearMap.id
+  have hs : (span R S).localized' K R⁰ i = span K S := by
+    rw [localized'_span]
+    exact congrArg (span K) (Set.image_id S)
+  have hr : Module.rank K ((span R S).localized' K R⁰ i) = Module.rank R (span R S) :=
+    (IsFractionRing.rank_right_eq R K _).trans
+      (IsLocalizedModule.rank_eq R⁰ le_rfl ((span R S).toLocalized' K R⁰ i))
+  rw [hs] at hr
+  exact congrArg Cardinal.toENat hr
 
 omit [IsDomain R] in
-/-- Passing to a fraction field also preserves the natural-number rank. -/
-theorem rank_map_of_isFractionRing (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K]
+/-- Passing to the total quotient ring also preserves the natural-number rank. -/
+theorem rank_map_of_isFractionRing (K : Type*) [CommRing K] [Algebra R K]
+    [IsFractionRing R K]
     (A : Matrix m n R) : (A.map (algebraMap R K)).rank = A.rank := by
   rw [← eRank_toNat_eq_rank, eRank_map_of_isFractionRing, eRank_toNat_eq_rank]
 
