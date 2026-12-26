@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-public import Mathlib.MeasureTheory.Measure.OpenPos
+public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Integral.MeanInequalities
@@ -20,6 +20,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.Lebesgue.Truncation
 import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Function.EssSup.Basic
 
 /-!
 # Minkowski's integral inequality
@@ -459,29 +460,25 @@ theorem eLpNorm_integral_le_lintegral_eLpNorm_of_ne_top {E : Type*} [NormedAddCo
 
 /-- **Minkowski's integral inequality for Bochner integrals.** Let `1 ≤ p ≤ ∞` and let
 `F : α → β → E` be jointly a.e. strongly measurable, and continuous in `x` for every `y`, where `μ`
-is positive on nonempty open sets. Then the `Lᵖ(μ)` seminorm of `x ↦ ∫ y, F x y ∂ν` is at most the
-integral over `ν` of the `Lᵖ(μ)` seminorms of the functions `x ↦ F x y`. Continuity is used only
-for `p = ∞`, where it turns the almost-everywhere bound `‖F x y‖ ≤ ‖F · y‖_∞` into a bound at
-every `x`, uniformly in `y`; for `p < ∞` see
+has conull support. Then the `Lᵖ(μ)` seminorm of `x ↦ ∫ y, F x y ∂ν` is at most the integral
+over `ν` of the `Lᵖ(μ)` seminorms of the functions `x ↦ F x y`. Continuity is used only for
+`p = ∞`, where it turns the almost-everywhere bound `‖F x y‖ ≤ ‖F · y‖_∞` into a bound on the
+support, uniformly in `y`; for `p < ∞` see
 `TauCeti.eLpNorm_integral_le_lintegral_eLpNorm_of_ne_top`. -/
 theorem eLpNorm_integral_le_lintegral_eLpNorm {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [TopologicalSpace α] [μ.IsOpenPosMeasure] [SFinite μ] [SFinite ν]
-    {F : α → β → E} (hF : AEStronglyMeasurable (uncurry F) (μ.prod ν))
+    [NormedSpace ℝ E] [TopologicalSpace α] [SFinite μ] [SFinite ν]
+    (hμ : μ.support ∈ ae μ) {F : α → β → E} (hF : AEStronglyMeasurable (uncurry F) (μ.prod ν))
     (hc : ∀ y, Continuous fun x ↦ F x y) {p : ℝ≥0∞} (hp : 1 ≤ p) :
     eLpNorm (fun x ↦ ∫ y, F x y ∂ν) p μ ≤ ∫⁻ y, eLpNorm (fun x ↦ F x y) p μ ∂ν := by
   rcases eq_or_ne p ∞ with rfl | hp_top
   · have hint : AEStronglyMeasurable (fun x ↦ ∫ y, F x y ∂ν) μ := hF.integral_prod_right'
     rw [eLpNorm_exponent_top hint]
-    refine eLpNormEssSup_le_of_ae_eNorm_bound (.of_forall fun x ↦ ?_)
+    apply eLpNormEssSup_le_of_ae_eNorm_bound
+    filter_upwards [hμ] with x hx
     refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun y ↦ ?_)
     refine le_trans ?_ eLpNormEssSup_le_eLpNorm_top
-    -- The bound holds almost everywhere, on a closed set by continuity, hence everywhere.
-    have hcl : IsClosed {x | ‖F x y‖ₑ ≤ eLpNormEssSup (fun x ↦ F x y) μ} :=
-      isClosed_le (hc y).eNorm continuous_const
-    have hd := μ.dense_of_ae (ae_le_eLpNormEssSup (f := fun x ↦ F x y))
-    have hx : x ∈ closure {x | ‖F x y‖ₑ ≤ eLpNormEssSup (fun x ↦ F x y) μ} :=
-      hd.closure_eq ▸ Set.mem_univ x
-    rwa [hcl.closure_eq, Set.mem_ofPred_eq] at hx
+    rw [eLpNormEssSup_eq_essSup_eNorm]
+    exact le_essSup_of_lowerSemicontinuousAt ((hc y).eNorm.lowerSemicontinuous x) hx
   · exact eLpNorm_integral_le_lintegral_eLpNorm_of_ne_top hF hp hp_top
 
 /-- **Minkowski's integral inequality with a weight.** Let `1 ≤ p ≤ ∞`, let `f` and `K` be a.e.

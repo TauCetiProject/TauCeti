@@ -31,6 +31,8 @@ the map is injective equals the volume of that set for the pullback metric.
 
 * `TauCeti.WithMetric.measurePreserving_ofWithMetric`: `ofWithMetric` carries the volume of
   `WithMetric g` to the volume of `M` with `g` installed.
+* `TauCeti.WithMetric.isPositiveDensityMeasure_map_ofWithMetric`: the volume of `WithMetric g`,
+  transported to `M`, is a positive continuous density measure.
 * `TauCeti.WithMetric.integral_comp_ofWithMetric`: `∫ φ ∘ ofWithMetric` against the volume of
   `WithMetric g` is `∫ φ` against the volume of `g` on `M`.
 * `TauCeti.riemannianVolume_image_eq_pullback`: image volume under an equal-dimensional immersion
@@ -74,6 +76,16 @@ theorem measurePreserving_ofWithMetric :
   · intro x v w
     rw [coe_homeomorph]
     exact (inner_def x v w).symm
+
+/-- The volume of a metric `g`, transported from the copy of `M` carrying `g` to `M`, is a positive
+continuous density measure. -/
+theorem isPositiveDensityMeasure_map_ofWithMetric [MeasurableSpace E] [BorelSpace E] :
+    IsPositiveDensityMeasure I ((riemannianVolume I (WithMetric g)).map ofWithMetric) := by
+  let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+  let _ : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+    instIsContinuousRiemannianBundle g.toContinuousRiemannianMetric
+  rw [(measurePreserving_ofWithMetric g).map_eq]
+  exact isPositiveDensityMeasure_riemannianVolume
 
 /-- Integration against the volume of the metric-indexed copy `WithMetric g` is integration
 against the volume of `g` on `M`: `∫ φ ∘ ofWithMetric dV_{WithMetric g} = ∫ φ dV_g`. -/

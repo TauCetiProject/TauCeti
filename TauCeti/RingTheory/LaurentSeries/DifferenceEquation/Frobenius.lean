@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.LaurentSeries.CoefficientFrobenius
 import Mathlib.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.DiscreteValuationRing.DifferenceEquation
 import TauCeti.RingTheory.PowerSeries.Adic.Complete
-import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.RingTheory.PowerSeries.ResidueField
 
 /-!
 # Difference equations for coefficient Frobenius on Laurent series
@@ -40,20 +40,12 @@ of the same coefficient automorphism. -/
 theorem surjective_sum_mul_coefficientFrobenius {f : ℕ} (hf : 0 < f) {s : Finset ℕ}
     (a : ℕ → k⸨X⸩) (ha : ∃ i ∈ s, a i ≠ 0) :
     Surjective (fun x : k⸨X⸩ => ∑ i ∈ s, a i * (coefficientFrobenius p f)^[i] x) := by
-  let e : k ≃+* ResidueField k⟦X⟧ := PowerSeries.residueFieldOfPowerSeries.symm
-  have : CharP (ResidueField k⟦X⟧) p :=
-    charP_of_injective_ringHom (f := (e : k →+* ResidueField k⟦X⟧)) e.injective p
-  have : IsAlgClosed (ResidueField k⟦X⟧) := .of_ringEquiv k _ e
-  have hσ (x : k⟦X⟧) :
-      (coefficientFrobenius (k := k) p f : k⸨X⸩ →+* k⸨X⸩) (algebraMap k⟦X⟧ k⸨X⸩ x) =
-        algebraMap k⟦X⟧ k⸨X⸩ (PowerSeries.map (iterateFrobenius k p f) x) := by
-    simpa only [LaurentSeries.coe_algebraMap, RingHom.coe_coe] using coefficientFrobenius_coe p f x
-  have hφ (x : k⟦X⟧) : residue k⟦X⟧ (PowerSeries.map (iterateFrobenius k p f) x) =
-      residue k⟦X⟧ x ^ p ^ f := by
-    rw [← map_pow, ← sub_eq_zero, ← map_sub, residue_eq_zero_iff,
-      ← PowerSeries.ker_coeff_eq_max_ideal, RingHom.mem_ker]
-    simp [iterateFrobenius_def]
-  exact IsDiscreteValuationRing.surjective_sum_mul_iterate hσ hf.ne' hφ
-    PowerSeries.irreducible_X (PowerSeries.map_X _) s a ha
+  have hσ (x : k⟦X⟧) : (coefficientFrobenius (k := k) p f : k⸨X⸩ →+* k⸨X⸩)
+      (algebraMap k⟦X⟧ k⸨X⸩ x) =
+        algebraMap k⟦X⟧ k⸨X⸩ (PowerSeries.map (iterateFrobenius k p f) x) :=
+    coefficientFrobenius_algebraMap p f x
+  exact IsDiscreteValuationRing.surjective_sum_mul_iterate hσ hf.ne'
+    (PowerSeries.residue_map_iterateFrobenius p f) PowerSeries.irreducible_X
+    (PowerSeries.map_X _) s a ha
 
 end TauCeti.LaurentSeries

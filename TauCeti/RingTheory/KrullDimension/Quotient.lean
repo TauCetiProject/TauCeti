@@ -15,6 +15,7 @@ import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import TauCeti.RingTheory.Catenary
 import TauCeti.RingTheory.Ideal.Height
+import TauCeti.RingTheory.Ideal.LiesOver
 import TauCeti.RingTheory.Ideal.MinimalPrime.Finite
 import TauCeti.Order.KrullDimension
 import TauCeti.Topology.KrullDimension.ClosedCover
@@ -99,6 +100,8 @@ many.
   `I` lies in no minimal prime exactly when `ht (m / I) < ht m` for every maximal ideal `m ⊇ I`.
 * `Ideal.height_map_quotientMk_span_singleton_add_one`: in a noetherian ring, quotienting by a
   non-zero-divisor in a prime `p` lowers the height of `p` by one.
+* `Ideal.ringKrullDim_localization_quotient_span_singleton_add_one`: the same in terms of the
+  Krull dimensions of the local rings.
 * `Ideal.height_map_quotientMk_le`: quotienting by an ideal contained in a prime `p` does not
   increase the height of `p`.
 * `Ideal.height_add_height_map_quotientMk_le`: `ht I + ht (p / I) ≤ ht p` for ideals `I ≤ p`.
@@ -404,6 +407,22 @@ theorem height_map_quotientMk_span_singleton_add_one [IsNoetherianRing R] {r : R
   have := hP.1.1
   have hrP : r ∈ P := hP.1.2 hrp
   exact (iInf₂_le P hP).trans (height_le_height_add_one_of_mem hrP)
+
+open scoped nonZeroDivisors in
+/-- For a non-zero-divisor `r` of a noetherian ring `R` and a prime `Q` of `R ⧸ (r)` lying over the
+prime `p` of `R`, the Krull dimension of `(R ⧸ (r))_Q` is one less than that of `R_p`. -/
+theorem ringKrullDim_localization_quotient_span_singleton_add_one [IsNoetherianRing R] {r : R}
+    (hr : r ∈ R⁰) (p : Ideal R) [p.IsPrime] (Q : Ideal (R ⧸ span {r})) [Q.IsPrime]
+    [Q.LiesOver p] :
+    ringKrullDim (Localization.AtPrime Q) + 1 = ringKrullDim (Localization.AtPrime p) := by
+  have hQ : p.map (Quotient.mk (span {r})) = Q := by
+    rw [over_def Q p, under_def, Quotient.algebraMap_eq,
+      map_comap_of_surjective _ Quotient.mk_surjective]
+  rw [IsLocalization.AtPrime.ringKrullDim_eq_height Q,
+    IsLocalization.AtPrime.ringKrullDim_eq_height p,
+    ← height_map_quotientMk_span_singleton_add_one hr p
+      ((span_singleton_le_iff_mem p).mp (le_of_liesOver_quotient Q)), hQ, WithBot.coe_add,
+    WithBot.coe_one]
 
 /-- The prime case of `Ideal.height_add_height_map_quotientMk_le`: a chain of primes of `R ⧸ I`
 ending at the image of `p` pulls back to a chain of primes containing `I` ending at `p`, whose first

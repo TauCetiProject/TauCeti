@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Representation.Nondegenerate
 public import TauCeti.Analysis.InnerProductSpace.Compression
 public import TauCeti.Analysis.InnerProductSpace.PartialIsometry
-import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Small
+import TauCeti.Analysis.InnerProductSpace.Small
 import TauCeti.Topology.Sequences.Small
 
 /-!
@@ -24,8 +24,9 @@ multiplier algebra is the compression of the multiplier extension,
 
 Every vector `ξ ∈ H` lies in such an invariant range with `K` in the universe of `D`, whatever the
 universe of `H`, `AlgHom.exists_isometry_mapsTo_mem_range`: the closure of the orbit `D ξ` is
-invariant, and it is small in the universe of `D`, so it has a Hilbert basis indexed there. This is
-the universe control for universal C⋆-norms defined as suprema over representations.
+invariant and small in the universe of `D`. By `Submodule.exists_linearIsometry_range_eq`, it is
+the range of a linear isometry from a Hilbert space in that universe. This is the universe control
+for universal C⋆-norms defined as suprema over representations.
 -/
 
 public section

@@ -13,7 +13,10 @@ public import TauCeti.Combinatorics.ElectricalNetwork.EffectiveResistance
 
 The factor `(5/3)^m` in the renormalised energy is the common conductance of the edges
 of `levelNetwork m`. Its graph is connected, so the finite network Dirichlet problem and
-effective resistance apply. Its Laplacian is the same multiple of the graph Laplacian.
+effective resistance apply. Its Laplacian is the same multiple of the graph Laplacian. In
+particular, values at the three corners and a right-hand side at the other vertices of `V_m`
+determine a unique solution of the level-`m` Poisson equation; these level solutions are the
+finite approximations to the Dirichlet problem for the Laplacian on the gasket.
 
 See J. Kigami, *Harmonic calculus on p.c.f. self-similar sets* (1993), Example 8.2.
 -/
@@ -22,7 +25,7 @@ public section
 
 noncomputable section
 
-open scoped NNReal
+open scoped Matrix NNReal
 
 namespace TauCeti.SierpinskiGasket
 
@@ -64,5 +67,28 @@ theorem levelNetwork_laplacian (m : ℕ) [DecidableEq ↥(vertices m)]
   simp
   -- The graph was given classical decidability inside the network construction.
   congr 1
+
+/-- The Laplacian of the level network at a vertex `x` is `(5/3)^m` times the sum of the
+differences `f x - f y` over the neighbours `y` of `x`, the vertices `y` with `s(x, y)` an edge of
+level `m`. -/
+theorem levelNetwork_laplacian_mulVec_apply (m : ℕ) [DecidableEq ↥(vertices m)]
+    (f : ↥(vertices m) → ℝ) (x : ↥(vertices m)) :
+    ((levelNetwork m).laplacian *ᵥ f) x =
+      (5 / 3 : ℝ) ^ m * ∑ y with s(x.val, y.val) ∈ edges m, (f x - f y) := by
+  rw [ElectricalNetwork.laplacian_mulVec_apply]
+  simp only [levelNetwork_cond, ite_mul, zero_mul]
+  rw [← Finset.sum_filter, ← Finset.mul_sum]
+
+/-- **The Dirichlet problem for Poisson's equation at level `m`.** For any values `φ` and any
+right-hand side `ρ` on `V_m`, there is exactly one function on `V_m` equal to `φ` at the corners
+`V₀` whose Laplacian in `levelNetwork m` equals `ρ` at every vertex of `V_m` outside `V₀`. -/
+theorem existsUnique_levelNetwork_laplacian_mulVec_eq (m : ℕ) [DecidableEq ↥(vertices m)]
+    (φ ρ : ↥(vertices m) → ℝ) :
+    ∃! g : ↥(vertices m) → ℝ, (∀ x : ↥(vertices m), ↑x ∈ vertices 0 → g x = φ x) ∧
+      ∀ x : ↥(vertices m), ↑x ∉ vertices 0 → ((levelNetwork m).laplacian *ᵥ g) x = ρ x :=
+  (levelNetwork m).existsUnique_eqOn_laplacian_mulVec_eq
+    (B := {x : ↥(vertices m) | (x : Plane) ∈ vertices 0})
+    (fun v ↦ ⟨⟨corner 0, corner_mem_vertices m 0⟩, corner_mem_vertices 0 0,
+      (connected_levelNetwork m).preconnected v _⟩) φ ρ
 
 end TauCeti.SierpinskiGasket

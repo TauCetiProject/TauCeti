@@ -270,15 +270,27 @@ theorem trace_eq_finrank_range_of_isIdempotentElem {f : Module.End A N}
 
 end LocalRing
 
-open scoped TensorProduct in
-/-- On a finite free rank-two module over a nontrivial commutative ring, the range of an idempotent
-of trace one is an invertible module: after localizing at any maximal ideal the rank of the range
-is at most `2` and casts to `1`, so it is free of rank one. -/
-private theorem invertible_range_of_isIdempotentElem_of_trace_eq_one {R M : Type*} [CommRing R]
-    [Nontrivial R] [AddCommGroup M] [Module R M] [Module.Free R M] [Module.Finite R M]
-    (hM : finrank R M = 2) {P : Module.End R M} (hP : IsIdempotentElem P)
+/-- A module of `finrank` two with an endomorphism of trace one is finite free over a nontrivial
+semiring. -/
+private theorem nontrivial_and_free_and_finite_of_trace_eq_one {R M : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] (hM : finrank R M = 2) {P : Module.End R M}
     (htr : LinearMap.trace R M P = 1) :
+    Nontrivial R ∧ Module.Free R M ∧ Module.Finite R M := by
+  have : Nontrivial R := not_subsingleton_iff_nontrivial.mp fun _ ↦ by
+    simp [finrank_subsingleton] at hM
+  obtain ⟨_, ⟨b₀⟩⟩ := TauCeti.LinearMap.exists_basis_of_trace_ne_zero (R := R) (f := P)
+    (by rw [htr]; exact one_ne_zero)
+  exact ⟨this, .of_basis b₀, .of_basis b₀⟩
+
+open scoped TensorProduct in
+/-- On a module of `finrank` two over a commutative ring, the range of an idempotent of trace one
+is an invertible module: after localizing at any maximal ideal the rank of the range is at most `2`
+and casts to `1`, so it is free of rank one. -/
+private theorem invertible_range_of_isIdempotentElem_of_trace_eq_one {R M : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] (hM : finrank R M = 2) {P : Module.End R M}
+    (hP : IsIdempotentElem P) (htr : LinearMap.trace R M P = 1) :
     Module.Invertible R (LinearMap.range P) := by
+  have ⟨_, _, _⟩ := nontrivial_and_free_and_finite_of_trace_eq_one hM htr
   refine Module.Invertible.of_isLocalized_maximal
     (fun m _ ↦ Localization.AtPrime m)
     (fun m _ ↦ Localization.AtPrime m ⊗[R] LinearMap.range P)
@@ -324,14 +336,7 @@ theorem isIdempotentElem_and_trace_eq_one_iff_exists_basis_toMatrix_eq {R M : Ty
     IsIdempotentElem P ∧ LinearMap.trace R M P = 1 ↔
       ∃ b : Basis (Fin 2) R M, LinearMap.toMatrix b b P = !![1, 0; 0, 0] := by
   refine ⟨fun ⟨hP, htr⟩ ↦ ?_, fun ⟨b, hb⟩ ↦ ⟨?_, ?_⟩⟩
-  · have : Nontrivial R := not_subsingleton_iff_nontrivial.mp fun _ ↦ by
-      simp [finrank_subsingleton] at hM
-    obtain ⟨s, ⟨b₀⟩⟩ : ∃ s : Finset M, Nonempty (Basis s R M) := by
-      by_contra H
-      rw [TauCeti.LinearMap.trace_eq_zero_of_not_exists_basis H, LinearMap.zero_apply] at htr
-      exact zero_ne_one htr
-    have : Module.Free R M := .of_basis b₀
-    have : Module.Finite R M := .of_basis b₀
+  · have ⟨_, _, _⟩ := nontrivial_and_free_and_finite_of_trace_eq_one hM htr
     have htr' : LinearMap.trace R M (1 - P) = 1 := by
       rw [map_sub, LinearMap.trace_one, hM, htr]
       push_cast

@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
-public import TauCeti.Data.Fintype.Fiber
+public import TauCeti.Data.Fintype.Fiber.Basic
 import Mathlib.Data.Finset.Fin
 import TauCeti.Combinatorics.Enumerative.GaleRyser
+import TauCeti.Combinatorics.Enumerative.MarginMatrix
 
 /-!
 # The Gale–Ryser theorem
@@ -289,48 +290,23 @@ theorem zeroOneMatrixCount_eq_card {τ : Type*} [Fintype τ] [DecidableEq τ] (�
     (hw₀ : ∀ k, k ∉ Set.range g → w k = 0) :
     zeroOneMatrixCount μ ν = #{A ∈ Fintype.piFinset fun i : Fin μ.parts.card =>
       powersetCard ((YoungDiagram.ofPartition μ).rowLen i) univ | ∀ k, #{i | k ∈ A i} = w k} := by
-  -- In such a family every set consists of letters naming parts of `ν`, as a letter of weight
-  -- `0` lies in none of the sets, so each set is the image of the parts whose letters it holds.
-  have hmap {A : Fin μ.parts.card → Finset τ} (hA : ∀ k, #{i | k ∈ A i} = w k)
-      (i : Fin μ.parts.card) : ({j | g j ∈ A i} : Finset _).map ⟨g, hg⟩ = A i := by
-    ext k
-    simp only [mem_map, mem_filter, mem_univ, true_and, Function.Embedding.coeFn_mk]
-    refine ⟨fun ⟨_, hj, hjk⟩ => hjk ▸ hj, fun hk => ?_⟩
-    by_cases h : k ∈ Set.range g
-    · obtain ⟨j, rfl⟩ := h
-      exact ⟨j, hk, rfl⟩
-    · have hzero := (hA k).trans (hw₀ k h)
-      rw [Finset.card_eq_zero, filter_eq_empty_iff] at hzero
-      exact absurd hk (hzero (mem_univ i))
-  rw [zeroOneMatrixCount_def, ← Nat.card_eq_finsetCard]
-  refine Nat.card_congr
-    { toFun B := ⟨fun i => ({j | B.val i j} : Finset _).map ⟨g, hg⟩, ?_⟩
-      invFun A := ⟨fun i j => decide (g j ∈ A.val i), ?_⟩
-      left_inv B := ?_
-      right_inv A := ?_ }
-  · obtain ⟨B, hrow, hcol⟩ := B
-    simp only [mem_filter, Fintype.mem_piFinset, mem_powersetCard_univ, card_map, hrow,
-      implies_true, true_and]
-    intro k
-    by_cases hk : k ∈ Set.range g
-    · obtain ⟨j, rfl⟩ := hk
-      simp only [mem_map, mem_filter, mem_univ, true_and, Function.Embedding.coeFn_mk, hg.eq_iff,
-        exists_eq_right, hw j, hcol j]
-    · rw [hw₀ k hk, Finset.card_eq_zero, filter_eq_empty_iff]
-      simp only [mem_map, Function.Embedding.coeFn_mk, not_exists, not_and]
-      exact fun i _ j _ hj => hk ⟨j, hj⟩
-  · obtain ⟨A, hA⟩ := A
-    simp only [mem_filter, Fintype.mem_piFinset, mem_powersetCard_univ] at hA
-    refine ⟨fun i => ?_, fun j => by simp only [decide_eq_true_eq, hA.2, hw j]⟩
-    rw [← hA.1 i, ← hmap hA.2 i, card_map]
-    simp only [decide_eq_true_eq]
-  · ext i j
-    simp
-  · obtain ⟨A, hA⟩ := A
-    simp only [mem_filter] at hA
-    ext1
-    funext i
-    simpa only [decide_eq_true_eq] using hmap hA.2 i
+  -- Extending matrices by zero to all letters compares the families of sets of parts of `ν` with
+  -- the families of sets of letters.
+  have hsupp : ↑(Finsupp.equivFunOnFinite.symm w).support ⊆ Set.range g :=
+    Finsupp.support_subset_iff.2 (by simpa using hw₀)
+  let r := Finsupp.equivFunOnFinite.symm fun i : Fin μ.parts.card =>
+    (YoungDiagram.ofPartition μ).rowLen i
+  have key := (Finsupp.natCard_margins_and_forall r _ (.refl _) ⟨g, hg⟩ (fun i _ => ⟨i, rfl⟩) hsupp
+    (· ≤ 1) zero_le_one).symm.trans <| Finsupp.natCard_margins_and_forall r _ (.refl _) (.refl τ)
+      (fun i _ => ⟨i, rfl⟩) (fun k _ => ⟨k, rfl⟩) (· ≤ 1) zero_le_one
+  simp only [r, TauCeti.natCard_hasMarginals_and_le_one, Finsupp.coe_equivFunOnFinite_symm,
+    Function.Embedding.coe_refl, Function.Embedding.coeFn_mk, Function.comp_apply, hw, id] at key
+  rw [← key, zeroOneMatrixCount_def, ← Nat.card_eq_finsetCard]
+  exact Nat.card_congr
+    { toFun B := ⟨fun i => {j | B.val i j}, by simpa using B.property⟩
+      invFun S := ⟨fun i j => decide (j ∈ S.val i), by simpa using S.property⟩
+      left_inv B := by ext; simp
+      right_inv S := by ext; simp }
 
 /-- Transposition matches the matrices counted by `M_{μν}` with those counted by `M_{νμ}`. -/
 theorem zeroOneMatrixCount_comm (μ ν : n.Partition) :

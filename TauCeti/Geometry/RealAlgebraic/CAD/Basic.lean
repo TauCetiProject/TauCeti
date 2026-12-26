@@ -215,16 +215,9 @@ theorem isLocallyClosed (h : IsCAD n 𝒞) {E : Set (Fin n → ℝ)} (hE : E ∈
   | zero =>
     rw [mem_singleton_iff.1 hE]
     exact isClosed_univ.isLocallyClosed
-  | @succ n 𝒟 k θ _ hθ ih =>
+  | succ k θ _ hθ ih =>
     obtain ⟨C, hC, hE⟩ := mem_iUnion₂.1 hE
-    -- The cylinder over the locally closed cell `C` is an embedding with locally closed range.
-    have hrange : IsLocallyClosed (range (cylinder C)) := by
-      rw [range_cylinder]
-      exact (ih hC).preimage (continuous_pi fun i ↦ continuous_apply i.succ)
-    have hcyl := isEmbedding_cylinder (S := C) |>.isInducing
-    rcases mem_stackCells.1 hE with ⟨i, rfl⟩ | ⟨j, rfl⟩
-    · exact (isClosed_sectionSet ((hθ C hC).continuous i)).isLocallyClosed.image hcyl hrange
-    · exact (isOpen_sectorSet (hθ C hC).continuous j).isLocallyClosed.image hcyl hrange
+    exact (ih hC).of_mem_stackCells (hθ C hC).continuous hE
 
 /-- Every cell `E` of a cylindrical algebraic decomposition of `ℝ ^ n` is mapped homeomorphically
 onto an open subset of some `ℝ ^ d` by a coordinate projection `x ↦ x ∘ ι`, with `ι : Fin d → Fin n`

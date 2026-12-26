@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
+public import TauCeti.Analysis.InnerProductSpace.Isometry
 
 /-!
 # The real part of an inner product
@@ -18,25 +19,12 @@ instance. It also records `TauCeti.re_inner_smul_eq_real_inner_lsmul`, which rew
 `Re ⟪c • x, y⟫` as a real inner product against the real-linear map `x ↦ c • x`, and
 `TauCeti.re_inner_real_smul_right`, which pulls a real scalar out of `Re ⟪x, t • y⟫`, and
 the weighted coercivity lower bound `TauCeti.sub_le_re_inner_smul_add`.
-
-Over `𝕜 = ℝ` or `ℂ`, a real-linear isometry from a real inner product space to an inner product
-space over `𝕜` carries the real inner product to the real part of the inner product
-(`LinearIsometry.re_inner_map_map`).
 -/
 
 public section
 
 open Complex
 open scoped InnerProductSpace
-
-/-- **A real-linear isometry preserves the real part of the inner product.** -/
-@[simp]
-theorem LinearIsometry.re_inner_map_map {𝕜 H K : Type*} [RCLike 𝕜] [SeminormedAddCommGroup H]
-    [InnerProductSpace ℝ H] [SeminormedAddCommGroup K] [InnerProductSpace 𝕜 K] [Module ℝ K]
-    (j : H →ₗᵢ[ℝ] K) (x y : H) : RCLike.re ⟪j x, j y⟫_𝕜 = ⟪x, y⟫_ℝ := by
-  rw [re_inner_eq_norm_add_mul_self_sub_norm_sub_mul_self_div_four, ← j.map_add, ← j.map_sub,
-    j.norm_map, j.norm_map, ← re_inner_eq_norm_add_mul_self_sub_norm_sub_mul_self_div_four (𝕜 := ℝ),
-    RCLike.re_to_real]
 
 namespace TauCeti
 

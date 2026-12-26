@@ -51,6 +51,8 @@ section `TauCeti.FiniteProjectiveModules.rankSection`, and their scalar-extensio
 * `TauCeti.FiniteProjectiveModules.rankSection_eq_sum_of_partition` and
   `TauCeti.FiniteProjectiveModules.rankSection_map_natCast`: partition and clopen-glued module
   formulas for `rankSection`.
+* `TauCeti.FiniteProjectiveModules.mem_reducedK0_iff_exists`: the elements of reduced `K₀` are the
+  differences `[P] - n` for `P` of constant rank `n ≥ 1`.
 * `TauCeti.FiniteProjectiveModules.reducedK0_eq_bot_of_rankSection_comp_rank`: kernel vanishing
   when `rankSection R` is a left inverse to `rank R`.
 * `TauCeti.FiniteProjectiveModules.reducedK0_eq_bot_of_finite_maximalSpectrum` and
@@ -69,7 +71,7 @@ section `TauCeti.FiniteProjectiveModules.rankSection`, and their scalar-extensio
 
 public section
 
-open CategoryTheory MonoidalCategory TopologicalSpace
+open CategoryTheory Limits MonoidalCategory TopologicalSpace
 open PrimeSpectrum (isIdempotentElemEquivClopens)
 open scoped Pointwise
 
@@ -212,6 +214,32 @@ theorem mem_reducedK0_iff_forall_localization
       (algebraMap R (Localization.AtPrime p.asIdeal)).finiteProjectiveModulesSplitK0Extend x =
         0 :=
   mem_reducedK0_iff.trans (rank_eq_zero_iff_forall_extend_eq_zero x)
+
+variable {R} in
+/-- **Normal form in reduced `K₀`.** The elements of reduced `K₀` are the differences `[P] - n` for
+`P` of constant rank `n ≥ 1`. -/
+theorem mem_reducedK0_iff_exists {x : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory} :
+    x ∈ reducedK0 R ↔ ∃ (n : ℕ) (P : (finiteProjectiveModules R).FullSubcategory), n ≠ 0 ∧
+      rank R (SplitK0.of.{u} P) = n ∧ SplitK0.of.{u} P - n = x := by
+  refine ⟨fun hx ↦ ?_, ?_⟩
+  · obtain ⟨P, n, rfl⟩ := exists_of_sub_nsmul_of_finiteProjectiveModulesRegular_eq R x
+    rw [splitK0_of_finiteProjectiveModulesRegular, nsmul_one] at hx ⊢
+    have hP : rank R (SplitK0.of.{u} P) = n := by
+      rwa [mem_reducedK0_iff, map_sub, map_natCast, sub_eq_zero] at hx
+    -- add a free summand of rank one to make the rank positive
+    have hQ : SplitK0.of.{u} (P ⊞ freeProjective R 1) = SplitK0.of.{u} P + 1 := by
+      rw [SplitK0.of_biprod, splitK0_of_fin, Nat.cast_one]
+    refine ⟨n + 1, P ⊞ freeProjective R 1, n.succ_ne_zero, ?_, ?_⟩
+    · rw [hQ, map_add, hP, map_one, Nat.cast_succ]
+    · rw [hQ, Nat.cast_succ, add_sub_add_right_eq_sub]
+  · rintro ⟨n, P, -, hP, rfl⟩
+    rw [mem_reducedK0_iff, map_sub, hP, map_natCast, sub_self]
+
+variable {R} in
+/-- The class `[L] - 1` of an invertible module `L` has rank zero. -/
+theorem of_invertible_sub_one_mem_reducedK0 (L : Type u) [AddCommGroup L] [Module R L]
+    [Module.Invertible R L] : SplitK0.of.{u} (of R L) - 1 ∈ reducedK0 R := by
+  simp
 
 /-- **Splitting of `K₀(proj R)`.** The rank homomorphism and its clopen section split
 `K₀(proj R)` additively into `LocallyConstant (PrimeSpectrum R) ℤ × reducedK0 R`. -/

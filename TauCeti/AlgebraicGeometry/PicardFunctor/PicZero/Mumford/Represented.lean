@@ -152,15 +152,13 @@ theorem eq_mumfordPicardZeroMorphism_iff (d : G ⟶ P) :
   have hM :=
     nonempty_rigidifiedIso_pullback_rigidifiedPicardZeroUniversalBundle_mumfordPicardZeroMorphism
       hP hc
-  constructor
-  · rintro rfl
-    exact hM
-  · intro hIso
-    have hclasses := (RigidifiedLineBundleClass.mk_eq_mk_iff.mpr hIso).trans
-      (RigidifiedLineBundleClass.mk_eq_mk_iff.mpr hM).symm
-    rw [mk_pullback_rigidifiedPicardZeroUniversalBundle,
-      mk_pullback_rigidifiedPicardZeroUniversalBundle] at hclasses
-    exact hP.homEquiv'.injective (rigidifiedPicardZeroFunctorι_app_injective G (op G) hclasses)
+  refine (hP.eq_iff_nonempty_rigidifiedIso_pullback
+    (Functor.whiskerRight (rigidifiedPicardZeroFunctorι G) (forget CommGrpCat))
+    (rigidifiedPicardZeroFunctorι_app_injective G (op G))
+    hP.mk_pullback_rigidifiedPicardZeroUniversalBundle
+    (RigidifiedLineBundleClass.mk_eq_mk_iff.mpr hM).symm d).trans ?_
+  exact RigidifiedLineBundleClass.mk_eq_mk_iff.symm.trans
+    (eq_comm.trans RigidifiedLineBundleClass.mk_eq_mk_iff)
 
 end
 

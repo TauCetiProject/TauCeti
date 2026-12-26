@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Monoid.Unbundled.WithTop
+public import Mathlib.Data.Set.Card
 public import Mathlib.Logic.Equiv.Defs
 public import TauCeti.NumberTheory.NumericalSemigroup.SemiModule
 import Mathlib.Algebra.Order.Monoid.WithTop
@@ -17,6 +18,9 @@ import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Ring
+import TauCeti.Combinatorics.Hall.Threshold
+import TauCeti.Order.WithBot
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Extended semi-modules
@@ -61,6 +65,9 @@ extended semi-module for exactly the rearrangements of the type `TauCeti.semiMod
 
 ## Main results
 
+* `TauCeti.exists_isSequenceDecomposition`: a decomposition into sequences exists as soon as the
+  level sets of `φ` have the sizes prescribed by `μ` and satisfy a counting inequality above every
+  threshold.
 * `TauCeti.ExtendedSemiModule.ext`: an extended semi-module is determined by `φ`.
 * `TauCeti.ExtendedSemiModule.IsCyclic.ext` and `TauCeti.ExtendedSemiModule.IsCyclic.eq_cyclic`:
   a cyclic extended semi-module is determined by `A`, and is the cyclic extended semi-module of `A`.
@@ -113,6 +120,225 @@ theorem IsSequenceDecomposition.φ_seq {seq : Fin h → ℕ → ℤ}
   | zero => simpa using hn
   | succ j ih => rw [hseq.φ_succ, ih]; norm_cast
 
+/-! ### Existence of decompositions into sequences -/
+
+section Existence
+
+open Finset Function
+
+/-- Suppose that the level sets of `φ` are finite and that, for every `n` and `c`, at least as many
+integers `≥ c` have height `n + 1` as there are `a ≥ c - h` of height `n`. Then there is an
+injective successor function on the set where `φ` is finite, raising `φ` by one, which sends `a` to
+`a + h` when `φ (a + h) = φ a + 1` and beyond `a + h` otherwise. -/
+private theorem exists_successor
+    (hfin : ∀ n : ℕ, {a | φ a = n}.Finite)
+    (hle : ∀ (n : ℕ) (c : ℤ),
+      {a | φ a = n ∧ c ≤ a + h}.encard ≤ {a | φ a = (n + 1 : ℕ) ∧ c ≤ a}.encard) :
+    ∃ s : ℤ → ℤ, Set.InjOn s {a | φ a ≠ ⊥} ∧ ∀ a, φ a ≠ ⊥ →
+      φ (s a) = φ a + 1 ∧ a + h ≤ s a ∧ (φ (a + h) = φ a + 1 → s a = a + h) := by
+  -- Match the translate by `h` of the level set `φ = n` with the level set `φ = n + 1`.
+  have hall (n : ℕ) : ∃ f : ℤ → ℤ, (∀ a, φ a = n → φ (f (a + h)) = (n + 1 : ℕ)) ∧
+      (∀ a b, φ a = n → φ b = n → f (a + h) = f (b + h) → a = b) ∧
+      (∀ a, φ a = n → a + h ≤ f (a + h)) ∧
+      ∀ a, φ a = n → φ (a + h) = (n + 1 : ℕ) → f (a + h) = a + h := by
+    obtain ⟨f, hmaps, hinj, hf, hfix⟩ := Finset.exists_injOn_forall_le_of_forall_card_le
+      (s := (hfin n).toFinset.map (addRightEmbedding (h : ℤ))) (t := (hfin (n + 1)).toFinset)
+      fun c => by
+        have := hle n c
+        rw [filter_map, card_map, ← Nat.cast_le (α := ℕ∞), ← Set.encard_coe_eq_coe_finsetCard,
+          ← Set.encard_coe_eq_coe_finsetCard]
+        simpa [Set.ofPred_and] using this
+    have hmem {a : ℤ} (ha : φ a = n) :
+        a + h ∈ (hfin n).toFinset.map (addRightEmbedding (h : ℤ)) := by simpa using ha
+    refine ⟨f, fun a ha => by simpa using hmaps (hmem ha), fun a b ha hb hab => ?_,
+      fun a ha => hf _ (hmem ha), fun a ha hah => hfix _ (hmem ha) (by simpa using hah)⟩
+    simpa using hinj (hmem ha) (hmem hb) hab
+  choose f hφ hinj hf hfix using hall
+  have hs {a : ℤ} (ha : φ a ≠ ⊥) : ∃ n : ℕ, φ a = n ∧ (φ a).unbotD 0 = n := by
+    obtain ⟨n, hn⟩ := WithBot.ne_bot_iff_exists_natCast.mp ha
+    exact ⟨n, hn, by rw [hn, Nat.cast_withBot, WithBot.unbotD_coe]⟩
+  refine ⟨fun a => f ((φ a).unbotD 0) (a + h), fun a ha b hb hab => ?_, fun a ha => ?_⟩
+  · obtain ⟨n, hn, hn'⟩ := hs ha
+    obtain ⟨k, hk, hk'⟩ := hs hb
+    simp only [hn', hk'] at hab
+    have h1 := hφ n a hn
+    rw [hab, hφ k b hk] at h1
+    obtain rfl : k = n := Nat.succ_injective (by exact_mod_cast h1)
+    exact hinj k a b hn hk hab
+  · obtain ⟨n, hn, hn'⟩ := hs ha
+    simp only [hn']
+    rw [hn]
+    exact ⟨by simpa using hφ n a hn, hf n a hn, fun h' => hfix n a hn (by simpa using h')⟩
+
+/-- Let `s` be an injective successor function raising `φ` by one. If `μ i ≤ n` for as many `i` as
+there are integers of height `n`, then `μ i = n` for as many `i` as there are integers of height `n`
+which are not successors. -/
+private theorem encard_setOf_eq_sdiff_image (hcard : ∀ n : ℕ, {a | φ a = n}.encard = #{i | μ i ≤ n})
+    {s : ℤ → ℤ} (hinj : Set.InjOn s {a | φ a ≠ ⊥}) (hs : ∀ a, φ a ≠ ⊥ → φ (s a) = φ a + 1) (n : ℕ) :
+    ({a | φ a = n} \ s '' {a | φ a ≠ ⊥}).encard = #{i | μ i = n} := by
+  have hadd := Set.encard_sdiff_add_encard_inter {a | φ a = n} (s '' {a | φ a ≠ ⊥})
+  cases n with
+  | zero =>
+    have : {a | φ a = (0 : ℕ)} ∩ s '' {a | φ a ≠ ⊥} = ∅ := by
+      refine Set.eq_empty_of_forall_notMem ?_
+      rintro _ ⟨ha, b, hb, rfl⟩
+      obtain ⟨k, hk⟩ := WithBot.ne_bot_iff_exists_natCast.mp hb
+      rw [Set.mem_ofPred_eq, hs b hb, hk] at ha
+      exact k.succ_ne_zero (by exact_mod_cast ha)
+    rw [this, Set.encard_empty, add_zero, hcard] at hadd
+    simpa using hadd
+  | succ n =>
+    -- The elements of height `n + 1` in the image are the successors of those of height `n`.
+    have himage : {a | φ a = (n + 1 : ℕ)} ∩ s '' {a | φ a ≠ ⊥} = s '' {a | φ a = n} := by
+      ext a
+      constructor
+      · rintro ⟨ha, b, hb, rfl⟩
+        obtain ⟨k, hk⟩ := WithBot.ne_bot_iff_exists_natCast.mp hb
+        rw [Set.mem_ofPred_eq, hs b hb, hk] at ha
+        obtain rfl : k = n := Nat.succ_injective (by exact_mod_cast ha)
+        exact ⟨b, hk, rfl⟩
+      · rintro ⟨b, hb, rfl⟩
+        have hb' : φ b ≠ ⊥ := by rw [hb]; exact WithBot.natCast_ne_bot _
+        exact ⟨by rw [Set.mem_ofPred_eq, hs b hb', hb]; norm_cast, b, hb', rfl⟩
+    have hsplit : #{i | μ i ≤ n + 1} = #{i | μ i = n + 1} + #{i | μ i ≤ n} := by
+      rw [← card_union_of_disjoint (disjoint_filter.mpr fun _ _ h₁ h₂ => by omega), ← filter_or]
+      congr 1
+      ext i
+      simp
+      omega
+    have hsub : {a | φ a = n} ⊆ {a | φ a ≠ ⊥} := fun a ha =>
+      Eq.trans_ne ha (WithBot.natCast_ne_bot _)
+    rw [himage, (hinj.mono hsub).encard_image, hcard, hcard, hsplit, Nat.cast_add] at hadd
+    exact ENat.add_left_injective_of_ne_top (ENat.natCast_ne_top _) hadd
+
+/-- Under the hypotheses of `encard_setOf_eq_sdiff_image`, the integers which are not successors can
+be labelled by `Fin h` so that the one labelled `i` has height `μ i`. -/
+private theorem exists_start (hcard : ∀ n : ℕ, {a | φ a = n}.encard = #{i | μ i ≤ n})
+    {s : ℤ → ℤ} (hinj : Set.InjOn s {a | φ a ≠ ⊥}) (hs : ∀ a, φ a ≠ ⊥ → φ (s a) = φ a + 1) :
+    ∃ b : Fin h → ℤ, Injective b ∧ (∀ i, φ (b i) = μ i) ∧
+      Set.range b = {a | φ a ≠ ⊥} \ s '' {a | φ a ≠ ⊥} := by
+  set S := {a | φ a ≠ ⊥} \ s '' {a | φ a ≠ ⊥}
+  -- For every height there are as many labels as non-successors of that height.
+  have hfiber (w : WithBot ℕ) : Nonempty ({i // (μ i : WithBot ℕ) = w} ≃ {b : S // φ b = w}) := by
+    rcases eq_or_ne w ⊥ with rfl | hw
+    · have : IsEmpty {i // (μ i : WithBot ℕ) = ⊥} := ⟨fun i => WithBot.natCast_ne_bot _ i.property⟩
+      have : IsEmpty {b : S // φ b = ⊥} := ⟨fun b => b.val.property.1 b.property⟩
+      exact ⟨Equiv.equivOfIsEmpty _ _⟩
+    · obtain ⟨n, rfl⟩ := WithBot.ne_bot_iff_exists_natCast.mp hw
+      have hset : {a | a ∈ S ∧ φ a = n} = {a | φ a = n} \ s '' {a | φ a ≠ ⊥} := by
+        ext a
+        exact ⟨fun ha => ⟨ha.2, ha.1.2⟩,
+          fun ha => ⟨⟨Eq.trans_ne ha.1 (WithBot.natCast_ne_bot _), ha.2⟩, ha.1⟩⟩
+      have hn := encard_setOf_eq_sdiff_image hcard hinj hs n
+      rw [← hset] at hn
+      have hcard' : ENat.card {i // μ i = n} = ENat.card {a | a ∈ S ∧ φ a = n} := by
+        rw [ENat.card_coe_set_eq, hn, ENat.card_eq_coe_fintype_card, Fintype.card_subtype]
+      exact (TauCeti.nonempty_equiv_of_enatCard_eq hcard').map fun e =>
+        ((Equiv.subtypeEquivRight fun _ => Nat.cast_inj).trans e).trans
+          (Equiv.subtypeSubtypeEquivSubtypeInter _ _).symm
+  let e := Equiv.ofFiberEquiv fun w => (hfiber w).some
+  refine ⟨fun i => e i, Subtype.val_injective.comp e.injective,
+    fun i => Equiv.ofFiberEquiv_map (g := fun b : S => φ b) _ i, ?_⟩
+  rw [Set.range_comp' Subtype.val e, e.surjective.range_eq, Set.image_univ, Subtype.range_coe]
+
+section Iterate
+
+/-! In this section `s` is injective on the set `D` where `φ` is finite and raises `φ` by one there,
+and `b` labels the elements of `D` which are not successors. -/
+
+variable {s : ℤ → ℤ} {b : Fin h → ℤ}
+
+/-- The successor of an integer of finite height has finite height. -/
+private theorem mapsTo_successor (hs : ∀ a, φ a ≠ ⊥ → φ (s a) = φ a + 1) :
+    Set.MapsTo s {a | φ a ≠ ⊥} {a | φ a ≠ ⊥} := fun a ha => by
+  rw [Set.mem_ofPred_eq, hs a ha]
+  exact WithBot.add_ne_bot.mpr ⟨ha, WithBot.one_ne_bot⟩
+
+/-- Iterated successors of non-successors are pairwise distinct. -/
+private theorem iterate_start_injective (hinj : Set.InjOn s {a | φ a ≠ ⊥})
+    (hs : ∀ a, φ a ≠ ⊥ → φ (s a) = φ a + 1) (hb : Injective b)
+    (hrange : Set.range b = {a | φ a ≠ ⊥} \ s '' {a | φ a ≠ ⊥}) :
+    Injective fun p : Fin h × ℕ => s^[p.2] (b p.1) := by
+  have hne (l : Fin h) (j : ℕ) : φ (s^[j] (b l)) ≠ ⊥ :=
+    (mapsTo_successor hs).iterate j (hrange.subset ⟨l, rfl⟩).1
+  -- Two equal terms at steps `j ≤ j'` have equal predecessors at steps `0` and `j' - j`, and a
+  -- term at step `0` is not a successor.
+  have key (l l' : Fin h) (j k : ℕ) (hk : s^[j] (b l) = s^[j + k] (b l')) : l = l' ∧ k = 0 := by
+    induction j with
+    | zero =>
+      cases k with
+      | zero => exact ⟨hb (by simpa using hk), rfl⟩
+      | succ k =>
+        refine absurd ⟨_, hne l' k, ?_⟩ (hrange.subset ⟨l, rfl⟩).2
+        rw [Nat.zero_add, iterate_zero_apply, iterate_succ_apply'] at hk
+        exact hk.symm
+    | succ j ih =>
+      rw [Nat.add_right_comm, iterate_succ_apply', iterate_succ_apply'] at hk
+      exact ih (hinj (hne _ _) (hne _ _) hk)
+  rintro ⟨l, j⟩ ⟨l', j'⟩ hjj'
+  wlog hle : j ≤ j' generalizing l j l' j'
+  · exact (this l' j' l j hjj'.symm (le_of_not_ge hle)).symm
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hle
+  obtain ⟨rfl, rfl⟩ := key l l' j k hjj'
+  rfl
+
+/-- Every integer of finite height is an iterated successor of a non-successor. -/
+private theorem range_iterate_start (hs : ∀ a, φ a ≠ ⊥ → φ (s a) = φ a + 1)
+    (hrange : Set.range b = {a | φ a ≠ ⊥} \ s '' {a | φ a ≠ ⊥}) :
+    Set.range (fun p : Fin h × ℕ => s^[p.2] (b p.1)) = {a | φ a ≠ ⊥} := by
+  refine subset_antisymm (Set.range_subset_iff.mpr fun p =>
+    (mapsTo_successor hs).iterate p.2 (hrange.subset ⟨p.1, rfl⟩).1) fun a ha => ?_
+  obtain ⟨n, hn⟩ := WithBot.ne_bot_iff_exists_natCast.mp ha
+  induction n using Nat.strong_induction_on generalizing a with
+  | _ n ih =>
+    by_cases has : a ∈ s '' {a | φ a ≠ ⊥}
+    · obtain ⟨c, hc, rfl⟩ := has
+      obtain ⟨k, hk⟩ := WithBot.ne_bot_iff_exists_natCast.mp hc
+      have hkn : k + 1 = n := by
+        rw [hs c hc, hk] at hn
+        exact_mod_cast hn
+      obtain ⟨⟨l, j⟩, rfl⟩ := ih k (by omega) c hc hk
+      exact ⟨(l, j + 1), iterate_succ_apply' _ _ _⟩
+    · obtain ⟨l, rfl⟩ := hrange.superset ⟨ha, has⟩
+      exact ⟨(l, 0), rfl⟩
+
+end Iterate
+
+/-- **Existence of a decomposition into sequences.** Let `φ : ℤ → ℕ ∪ {-∞}` be `-∞` exactly off
+`A`. Suppose that there are as many integers of height `n` as `i` with `μ i ≤ n`, and that at least
+as many integers `≥ c` have height `n + 1` as there are `a ≥ c - h` of height `n`. Then `A`
+decomposes into `h` sequences for `φ` with initial values `μ`. -/
+theorem exists_isSequenceDecomposition (hbot : ∀ a, φ a = ⊥ ↔ a ∉ A)
+    (hcard : ∀ n : ℕ, {a | φ a = n}.encard = #{i | μ i ≤ n})
+    (hle : ∀ (n : ℕ) (c : ℤ),
+      {a | φ a = n ∧ c ≤ a + h}.encard ≤ {a | φ a = (n + 1 : ℕ) ∧ c ≤ a}.encard) :
+    ∃ seq, IsSequenceDecomposition h μ A φ seq := by
+  obtain ⟨s, hinj, hs⟩ := exists_successor
+    (fun n => Set.encard_ne_top_iff.mp (by rw [hcard]; exact ENat.natCast_ne_top _)) hle
+  obtain ⟨b, hb, hφb, hrange⟩ := exists_start hcard hinj fun a ha => (hs a ha).1
+  have hne (l : Fin h) (j : ℕ) : φ (s^[j] (b l)) ≠ ⊥ :=
+    (mapsTo_successor fun a ha => (hs a ha).1).iterate j (hrange.subset ⟨l, rfl⟩).1
+  refine ⟨fun l j => s^[j] (b l), ?_⟩
+  exact
+    { injective := iterate_start_injective hinj (fun a ha => (hs a ha).1) hb hrange
+      range_eq := by
+        rw [range_iterate_start (fun a ha => (hs a ha).1) hrange]
+        ext a
+        simp [hbot]
+      φ_succ := fun l j => by rw [iterate_succ_apply', (hs _ (hne l j)).1]
+      succ_eq := fun l j => by
+        rw [iterate_succ_apply']
+        exact (hs _ (hne l j)).2.2
+      add_lt_succ := fun l j hj => by
+        rw [iterate_succ_apply']
+        refine lt_of_le_of_ne (hs _ (hne l j)).2.1 fun heq => hj ?_
+        rw [heq, (hs _ (hne l j)).1]
+      exists_perm := ⟨1, hφb⟩ }
+
+end Existence
+
+/-! ### Extended semi-modules -/
+
 /-- An *extended semi-module* for `m`, `h` and an `h`-tuple `μ` ([Vie06, Definition 3.4]): a
 normalized semi-module `A ⊆ ℤ` with a function `φ : ℤ → WithBot ℕ`, where `⊥` stands for `-∞`,
 that is `⊥` exactly off `A`, rises by at least one under adding `h`, is bounded on `A` by the jump
@@ -143,7 +369,7 @@ theorem φ_ne_bot_iff : E.φ a ≠ ⊥ ↔ a ∈ E.A := by
 
 /-- On `A`, `φ` takes a value in `ℕ`. -/
 theorem exists_φ_eq_coe (ha : a ∈ E.A) : ∃ n : ℕ, E.φ a = n :=
-  WithBot.ne_bot_iff_exists.mp ((E.φ_ne_bot_iff).mpr ha) |>.imp fun _ => Eq.symm
+  WithBot.ne_bot_iff_exists_natCast.mp ((E.φ_ne_bot_iff).mpr ha)
 
 /-- The semi-module `A` is the set where `φ` is finite. -/
 theorem A_eq : E.A = {a | E.φ a ≠ ⊥} := by

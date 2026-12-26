@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.PDF
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Affine
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Independence.Pi
@@ -22,6 +23,10 @@ This identifies independent-entry matrix models with the multivariate Gaussian m
 their unitary invariance, including empty coordinate types and singular linear images. In
 particular a linear combination `∑ i, a i * Z i` of independent standard coordinates is a standard
 coordinate scaled by `√(∑ i, ‖a i‖ ^ 2)`, also when stated for independent random variables.
+
+The product law has the density `π ^ (-N) exp (-∑ i, ‖w i‖ ^ 2)` with respect to Lebesgue measure,
+where `N` is the number of coordinates, and a function `F` is integrable for it if and only if
+`exp (-∑ i, ‖w i‖ ^ 2) • F w` is integrable for Lebesgue measure.
 
 ## References
 
@@ -57,6 +62,33 @@ theorem properComplexGaussianMeasure_zero_one_eq_pi :
   funext z
   simp only [properComplexGaussianPDF_one_eq_prod, Pi.zero_apply, sub_zero, f]
 
+omit [DecidableEq ι] in
+/-- The law of independent standard proper complex Gaussian coordinates has density
+`π ^ (-N) exp (-∑ i, ‖w i‖ ^ 2)` with respect to Lebesgue measure, where `N` is the number of
+coordinates. -/
+theorem pi_properComplexGaussianScalar_eq_withDensity :
+    (Measure.pi fun _ : ι ↦ properComplexGaussianScalar) = volume.withDensity
+      fun w ↦ ENNReal.ofReal (Real.exp (-∑ i, ‖w i‖ ^ 2) / Real.pi ^ Fintype.card ι) := by
+  classical
+  rw [← properComplexGaussianMeasure_zero_one_eq_pi,
+    properComplexGaussianMeasure_eq_withDensity _ Matrix.PosDef.one]
+  congr 1
+  ext w
+  simp [properComplexGaussianPDF_one]
+
+omit [DecidableEq ι] in
+/-- A function `F` is integrable for the law of independent standard proper complex Gaussian
+coordinates if and only if `exp (-∑ i, ‖w i‖ ^ 2) • F w` is integrable for Lebesgue measure. -/
+theorem integrable_pi_properComplexGaussianScalar_iff {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {F : (ι → ℂ) → E} :
+    Integrable F (Measure.pi fun _ : ι ↦ properComplexGaussianScalar) ↔
+      Integrable fun w ↦ Real.exp (-∑ i, ‖w i‖ ^ 2) • F w := by
+  rw [pi_properComplexGaussianScalar_eq_withDensity,
+    MeasureTheory.integrable_withDensity_ofReal_iff (Continuous.aemeasurable (by fun_prop))
+      (.of_forall fun w ↦ by positivity)]
+  simp_rw [div_eq_inv_mul, mul_smul]
+  exact integrable_smul_iff (by positivity) _
+
 /-- Pairing independent standard real Gaussian coordinates and scaling each pair by
 `1 / √2` gives the centered proper complex Gaussian law with identity covariance. -/
 theorem properComplexGaussianMeasure_zero_one_eq_map_pi_gaussianReal :
@@ -77,8 +109,7 @@ theorem properComplexGaussianMeasure_zero_one_eq_map_pi_gaussianReal :
         (multivariateGaussian (0 : EuclideanSpace ℝ (ι ⊕ ι)) 1).map (fun z ↦ σ • z) := by
     rw [hcov]
     simpa only [smul_zero, add_zero, zero_add] using
-      (map_add_smul_multivariateGaussian (0 : EuclideanSpace ℝ (ι ⊕ ι))
-        Matrix.PosSemidef.one 0 σ).symm
+      (map_add_smul_multivariateGaussian (0 : EuclideanSpace ℝ (ι ⊕ ι)) 1 0 σ).symm
   rw [properComplexGaussianMeasure_def, map_zero, hreal, hstd]
   rw [Measure.map_map (by fun_prop) (by fun_prop),
     Measure.map_map (by fun_prop) (by fun_prop)]

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.GeometryOfNumbers.Doubling
+import TauCeti.NumberTheory.Zsqrtd.GaussianInt
 
 /-!
 # A concrete rank-two lattice exercising the geometry-of-numbers engine
@@ -65,38 +66,16 @@ theorem mem_gaussianLattice {x : Fin 1 → ℂ} :
     x ∈ gaussianLattice ↔ ∃ m n : ℤ, x 0 = (m : ℂ) + (n : ℂ) * Complex.I := Iff.rfl
 
 /-- **Minimal distance of the Gaussian lattice.** A nonzero Gaussian integer has norm at
-least `1`, since its squared norm `m² + n²` is a positive integer. This is the separation
-input the packing lemma needs. -/
+least `1` (`GaussianInt.one_le_norm_toComplex`). This is the separation input the packing lemma
+needs. -/
 theorem one_le_norm_of_mem_gaussianLattice_of_ne_zero {x : Fin 1 → ℂ}
     (hx : x ∈ gaussianLattice) (hne : x ≠ 0) : 1 ≤ ‖x 0‖ := by
   obtain ⟨m, n, hmn⟩ := hx
+  rw [← GaussianInt.toComplex_def'] at hmn
+  rw [hmn]
   -- A point of `Fin 1 → ℂ` is determined by its coordinate, so `x ≠ 0` forces `x 0 ≠ 0`.
-  have hx0 : x 0 ≠ 0 := by
-    intro h
-    refine hne (funext fun i => ?_)
-    rw [Subsingleton.elim i 0, Pi.zero_apply]
-    exact h
-  -- Hence not both integer parts vanish.
-  have hmn0 : m ≠ 0 ∨ n ≠ 0 := by
-    by_contra h
-    push Not at h
-    exact hx0 (by rw [hmn, h.1, h.2]; simp)
-  -- A nonzero integer has square at least one.
-  have key : ∀ k : ℤ, k ≠ 0 → 1 ≤ k * k := fun k hk => by
-    nlinarith [Int.one_le_abs hk, abs_mul_abs_self k, abs_nonneg k]
-  have hz : (1 : ℤ) ≤ m * m + n * n := by
-    rcases hmn0 with hm | hn
-    · nlinarith [key m hm, mul_self_nonneg n]
-    · nlinarith [key n hn, mul_self_nonneg m]
-  -- The squared norm is exactly `m² + n²`.
-  have hre : (x 0).re = (m : ℝ) := by rw [hmn]; simp
-  have him : (x 0).im = (n : ℝ) := by rw [hmn]; simp
-  have hsq : 1 ≤ ‖x 0‖ ^ 2 := by
-    rw [Complex.sq_norm, Complex.normSq_apply, hre, him]
-    exact_mod_cast hz
-  by_contra hlt
-  push Not at hlt
-  nlinarith [hsq, hlt, mul_nonneg (by linarith : (0 : ℝ) ≤ 1 - ‖x 0‖) (norm_nonneg (x 0))]
+  refine GaussianInt.one_le_norm_toComplex fun h ↦ hne (funext fun i ↦ ?_)
+  rw [Subsingleton.elim i 0, hmn, h, GaussianInt.toComplex_zero, Pi.zero_apply]
 
 /-- The separation hypothesis the packing lemma consumes: every nonzero lattice point
 escapes the box of scale `1/2`. -/

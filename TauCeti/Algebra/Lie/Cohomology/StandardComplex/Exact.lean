@@ -17,8 +17,8 @@ import TauCeti.RingTheory.GradedAlgebra.Basic
 /-!
 # Exactness of the standard complex
 
-Let `L` be a Lie algebra over a commutative ring `R` that is free of finite rank as an
-`R`-module, and `U = U(L)`. The standard complex `U ⊗ ⋀• L` is exact in positive degrees
+Let `L` be a Lie algebra over a commutative ring `R` that is free as an `R`-module, of any rank,
+and `U = U(L)`. The standard complex `U ⊗ ⋀• L` is exact in positive degrees
 (`TauCeti.LieAlgebra.standardComplex_exactAt`). Together with exactness in degree zero
 (`TauCeti.LieAlgebra.standardComplex.exact_d_zero_ε`), this makes the standard complex,
 augmented by the counit, a resolution of the trivial module `R`.
@@ -31,9 +31,8 @@ only the first sum survives. Through the PBW symbol `U_{≤ n} → Sym L`
 the differential becomes the Koszul differential of `Sym L ⊗ ⋀ L`, which is exact in positive
 degrees (`TauCeti.exact_baseChangeKoszulDifferential_symmetricAlgebra`). Exactness on graded
 pieces then gives exactness (`TauCeti.exact_of_exact_gradedPiece_map`). Freeness of `L` is used
-three times: for the PBW theorem, for the exactness of the Koszul complex of `Sym L`, which is the
-only step that uses finite rank, and to make `⋀ʲ L` flat, so that `U_{≤ n} ⊗ ⋀ʲ L` is a submodule of
-`U ⊗ ⋀ʲ L`.
+for the PBW theorem, and to make `⋀ʲ L` flat, so that `U_{≤ n} ⊗ ⋀ʲ L` is a submodule of
+`U ⊗ ⋀ʲ L`. The Koszul complex of `Sym L` is exact for every flat `L`.
 
 ## Main definitions
 
@@ -229,7 +228,7 @@ private theorem exists_rTensor_subtype_eq_d (n k : ℕ)
 `TauCeti.exact_of_exact_gradedPiece_map`: an element `y` of the filtration in degree `p` whose
 differential lies in degree `p - 1` is, up to degree `p - 1`, the differential of an element of
 degree `p`. -/
-private theorem exists_d_sub_mem_filtration [Module.Finite R L] (k : ℕ) {p : ℤ}
+private theorem exists_d_sub_mem_filtration (k : ℕ) {p : ℤ}
     {y : U ⊗[R] ⋀[R]^(k + 1) L} (hy : y ∈ filtration R L (k + 1) p)
     (hdy : d R L k y ∈ filtration R L k (p - 1)) :
     ∃ x ∈ filtration R L (k + 1 + 1) p, d R L (k + 1) x - y ∈ filtration R L (k + 1) (p - 1) := by
@@ -277,9 +276,8 @@ private theorem exists_d_sub_mem_filtration [Module.Finite R L] (k : ℕ) {p : �
         (SymmetricAlgebra.ι_mem_homogeneousSubmodule R L), ht, hdeg, sub_self]
 
 /-- **The differentials of the standard complex are exact.** For a Lie algebra `L` that is free
-of finite rank over `R`, the differentials `U(L) ⊗ ⋀ᵏ⁺² L → U(L) ⊗ ⋀ᵏ⁺¹ L → U(L) ⊗ ⋀ᵏ L` are
-exact. -/
-theorem exact_d [Module.Finite R L] (k : ℕ) : Function.Exact (d R L (k + 1)) (d R L k) := by
+over `R`, the differentials `U(L) ⊗ ⋀ᵏ⁺² L → U(L) ⊗ ⋀ᵏ⁺¹ L → U(L) ⊗ ⋀ᵏ L` are exact. -/
+theorem exact_d (k : ℕ) : Function.Exact (d R L (k + 1)) (d R L k) := by
   have hgf : (d R L k).restrictScalars R ∘ₗ (d R L (k + 1)).restrictScalars R = 0 := by
     rw [← LinearMap.restrictScalars_comp, d_comp_d, LinearMap.restrictScalars_zero]
   have h := exact_of_exact_gradedPiece_map (filtration_le_comap_d R L (k + 1))
@@ -302,10 +300,10 @@ end TauCeti.LieAlgebra.standardComplex
 
 namespace TauCeti.LieAlgebra
 
-/-- **The standard complex is exact in positive degrees** for a Lie algebra that is free of finite
-rank as a module. -/
+/-- **The standard complex is exact in positive degrees** for a Lie algebra that is free as a
+module, of any rank. -/
 theorem standardComplex_exactAt (R : Type u) (L : Type v) [CommRing R] [LieRing L]
-    [LieAlgebra R L] [Module.Free R L] [Module.Finite R L] (k : ℕ) :
+    [LieAlgebra R L] [Module.Free R L] (k : ℕ) :
     (standardComplex R L).ExactAt (k + 1) :=
   (standardComplex_exactAt_succ_iff R L k).2 (standardComplex.exact_d k)
 

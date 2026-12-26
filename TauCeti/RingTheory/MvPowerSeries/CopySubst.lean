@@ -290,10 +290,8 @@ theorem killCompl_prodMap_copySubst {τ : Type*} (e : τ ↪ σ) (a : K → R) (
   ext γ'
   -- Both sides are coefficients of `F (∑ a_k z_k)` at exponents in the range of `e`.
   have hγ : ∀ y ∈ (Finsupp.embDomain (e.prodMap (Function.Embedding.refl K)) γ').support,
-      y.1 ∈ Set.range e := by
-    simp only [Finsupp.support_embDomain, mem_map]
-    rintro _ ⟨y, -, rfl⟩
-    simp [Function.Embedding.coe_prodMap]
+      y.1 ∈ Set.range e :=
+    fun y hy ↦ (Finsupp.mem_range_embDomain_prodMap_iff.1 ⟨γ', rfl⟩ y hy).1
   rw [coeff_killCompl, ← coeff_copySubst_rename_killCompl e a F hγ, copySubst_rename]
   simpa [Function.Embedding.coe_prodMap, Function.Embedding.coe_refl] using
     coeff_embDomain_rename (e.prodMap (Function.Embedding.refl K)) (copySubst a (killCompl e F)) γ'
@@ -394,8 +392,6 @@ theorem coeff_prod_sum_smul_X_pow {S : Type*} [CommSemiring S] [DecidableEq σ] 
   let e₂ : d.support × K ↪ σ × K := e.prodMap (Function.Embedding.refl K)
   have h_e₂ (x : d.support) (k : K) : e₂ (x, k) = ((x : σ), k) := by
     simp [e₂, e, Function.Embedding.coe_prodMap]
-  have h_comm : Prod.fst ∘ e₂ = e ∘ Prod.fst := funext fun y ↦ by
-    simp [e₂, Function.Embedding.coe_prodMap]
   have hd : Finsupp.embDomain e (d.subtypeDomain (· ∈ d.support)) = d := by
     rw [Finsupp.embDomain_eq_mapDomain, Function.Embedding.coe_subtype]
     exact Finsupp.mapDomain_subtypeDomain_eq_self_iff.2 subset_rfl
@@ -411,8 +407,8 @@ theorem coeff_prod_sum_smul_X_pow {S : Type*} [CommSemiring S] [DecidableEq σ] 
     have h_apply (x : d.support) (k : K) : Finsupp.embDomain e₂ γ' ((x : σ), k) = γ' (x, k) := by
       rw [← h_e₂, Finsupp.embDomain_apply_self]
     have h_fst : (Finsupp.embDomain e₂ γ').mapDomain Prod.fst =
-        Finsupp.embDomain e (γ'.mapDomain Prod.fst) := by
-      simp only [Finsupp.embDomain_eq_mapDomain, ← Finsupp.mapDomain_comp, h_comm]
+        Finsupp.embDomain e (γ'.mapDomain Prod.fst) :=
+      Finsupp.mapDomain_fst_embDomain_prodMap ..
     simp_rw [← Finsupp.subtypeDomain_apply (p := (· ∈ d.support)) (v := d)]
     rw [coeff_embDomain_rename, coeff_prod_sum_smul_X_pow_of_fintype]
     by_cases h : γ'.mapDomain Prod.fst = d.subtypeDomain (· ∈ d.support)
@@ -434,9 +430,7 @@ theorem coeff_prod_sum_smul_X_pow {S : Type*} [CommSemiring S] [DecidableEq σ] 
       simp only [h, h₂, ↓reduceIte]
   · -- A copy of a variable outside `d.support` occurs in `γ`, so both sides vanish.
     have h₂ : γ.mapDomain Prod.fst ≠ d := fun h₂ ↦ hγ <| Finsupp.mem_range_embDomain_subtype_prodMap
-      fun y hy ↦ by
-        rw [← h₂, Finsupp.mapDomain_support_of_subsingletonAddUnits]
-        exact mem_image_of_mem _ hy
+      fun y hy ↦ h₂ ▸ (mem_product.1 (Finsupp.support_subset_product_support_mapDomain γ hy)).1
     rw [coeff_rename_eq_zero]
     · simp only [h₂, ↓reduceIte]
     · exact fun ⟨γ', hγ'⟩ ↦ hγ ⟨γ', by rw [Finsupp.embDomain_eq_mapDomain, hγ']⟩

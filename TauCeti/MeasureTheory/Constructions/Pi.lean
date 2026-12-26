@@ -157,6 +157,8 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
   points of a pair is measure preserving;
 * `TauCeti.measurePreserving_piCurry` — currying a product measure over a sigma type is measure
   preserving;
+* `TauCeti.measurePreserving_flip`: exchanging the two arguments of a function of two finite
+  arguments is measure preserving;
 * `TauCeti.measurePreserving_pi_fiberwise` — applying measure-preserving maps to disjoint fibres
   gives the product of their laws;
 * `TauCeti.measurePreserving_eval_pair` — reading off two distinct coordinates is measure
@@ -172,9 +174,14 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
 * `TauCeti.pi_sub_mem_sub_mem_le` — the assignments whose coordinates `j` and `k` lie in a set `S`
   relative to the coordinate `i` and all of whose values lie in `K` have measure at most
   `μ K ^ (card ι - 2) * μ S ^ 2`;
+* `TauCeti.map_update_prod_pi_update`, `TauCeti.measurePreserving_update_prod_pi_update` —
+  overwriting one coordinate by an independent draw from another σ-finite measure replaces the
+  factor at that coordinate, and scales the product measure by the total mass of the old factor;
 * `TauCeti.map_update_prod_pi`, `TauCeti.measurePreserving_update_prod_pi` — a one-coordinate
   refresh scales the product measure by the total mass of the refreshed factor, and so is measure
   preserving for a probability factor;
+* `TauCeti.measurePreserving_update_eval_swap` — exchanging a coordinate with an independent copy
+  preserves the law of the pair;
 * `TauCeti.measurePreserving_update_update` — the two-coordinate refresh is measure
   preserving;
 * `TauCeti.measurable_piecewise_snd_fst` — reading the coordinates in a set `s` from the second
@@ -470,6 +477,21 @@ theorem measurePreserving_curry {ι κ α : Type*} [Fintype ι] [Fintype κ]
   exact (Equiv.piCongrLeft_symm_apply (fun _ : ι × κ ↦ α)
     (Equiv.sigmaEquivProd ι κ) z ⟨i, j⟩).symm
 
+/-- Exchanging the two arguments of a function of two finite arguments (`flip`) preserves the
+product measures, for σ-finite measures depending on both arguments. -/
+theorem measurePreserving_flip {ι κ α : Type*} [Fintype ι] [Fintype κ] [MeasurableSpace α]
+    (μ : ι → κ → Measure α) [∀ i j, SigmaFinite (μ i j)] :
+    MeasurePreserving (flip : (ι → κ → α) → κ → ι → α) (Measure.pi fun i ↦ Measure.pi (μ i))
+      (Measure.pi fun j ↦ Measure.pi fun i ↦ μ i j) := by
+  convert (measurePreserving_curry (ι := κ) (κ := ι) fun j i ↦ μ i j).comp
+    (((measurePreserving_piCongrLeft (fun p : ι × κ ↦ μ p.1 p.2) (Equiv.prodComm κ ι)).symm _).comp
+      ((measurePreserving_curry μ).symm _)) using 1
+  ext f k i
+  simp only [Function.comp_apply, MeasurableEquiv.coe_curry, MeasurableEquiv.coe_curry_symm,
+    MeasurableEquiv.piCongrLeft, MeasurableEquiv.symm_mk, MeasurableEquiv.coe_mk,
+    Equiv.piCongrLeft_symm_apply, Function.curry_apply, Equiv.prodComm_apply, Prod.swap_prod_mk,
+    Function.uncurry_apply_pair, flip]
+
 /-- Applying a measure-preserving map to each fibre of a finite coordinate map gives the product
 of the fibre laws. The coordinate measures and the fibre laws need only be σ-finite. -/
 theorem measurePreserving_pi_fiberwise {ι κ : Type*} [Fintype ι] [Fintype κ]
@@ -645,39 +667,85 @@ theorem pi_sub_mem_sub_mem_le {β : Type*} [MeasurableSpace β] [AddGroup β] [M
       simp only [Measure.pi_pi, box, apply_ite μ, Finset.prod_ite, Finset.prod_const, hcard,
         hcard', mul_comm]
 
+/-- **Replacing one coordinate.** Overwriting the `i`-th coordinate of a product sample by an
+independent draw from a σ-finite measure `ν` pushes `Measure.pi μ ⊗ ν` forward to `μ i univ` times
+the product measure whose `i`-th factor is `ν` and whose other factors are those of `μ`: the
+discarded old coordinate contributes its total mass, which may be infinite. -/
+theorem map_update_prod_pi_update (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] (i : ι)
+    (ν : Measure (α i)) [SigmaFinite ν] :
+    Measure.map (fun q : (∀ j, α j) × α i => Function.update q.1 i q.2) ((Measure.pi μ).prod ν) =
+      μ i Set.univ • Measure.pi (Function.update μ i ν) := by
+  let e := MeasurableEquiv.piSplitAt i α
+  let rest := Measure.pi fun j : {j // j ≠ i} => μ j
+  have (j : ι) : SigmaFinite (update μ i ν j) :=
+    (forall_update_iff μ fun _ m ↦ SigmaFinite m).2 ⟨inferInstance, fun _ _ ↦ inferInstance⟩ j
+  have hfun : (fun q : (∀ j, α j) × α i => Function.update q.1 i q.2) =
+      (e.symm ∘ Prod.swap) ∘ Prod.map (Prod.snd ∘ e) id := by
+    ext1 ⟨x, b⟩
+    conv_lhs => rw [← e.symm_apply_apply x]
+    exact MeasurableEquiv.update_piSplitAt_symm i (e x) b
+  -- First split off the old coordinate and discard it, which leaves its total mass as a factor.
+  have hdrop : MeasurePreserving (Prod.snd ∘ e) (Measure.pi μ) (μ i Set.univ • rest) :=
+    MeasurePreserving.comp ⟨measurable_snd, Measure.map_snd_prod⟩ (measurePreserving_piSplitAt μ i)
+  have hkeep : MeasurePreserving (Prod.map (Prod.snd ∘ e) id) ((Measure.pi μ).prod ν)
+      (μ i Set.univ • rest.prod ν) := by
+    simpa only [Measure.prod_smul_left] using hdrop.prod (MeasurePreserving.id ν)
+  -- Then insert the new coordinate.
+  have hsplit : MeasurePreserving e (Measure.pi (update μ i ν)) (ν.prod rest) := by
+    have hrest : (fun j : {j // j ≠ i} => update μ i ν j) = fun j : {j // j ≠ i} => μ j :=
+      funext fun j => update_of_ne j.property _ _
+    simpa only [update_self, hrest] using measurePreserving_piSplitAt (update μ i ν) i
+  have hinsert : MeasurePreserving (e.symm ∘ Prod.swap) (rest.prod ν) (Measure.pi (update μ i ν)) :=
+    (hsplit.symm e).comp Measure.measurePreserving_swap
+  rw [hfun]
+  exact ((hinsert.smul_measure (μ i Set.univ)).comp hkeep).map_eq
+
 /-- **Resampling one coordinate.** Overwriting the `i`-th coordinate of a product sample by an
 independent draw from `μ i` pushes `Measure.pi μ ⊗ μ i` forward to `μ i univ • Measure.pi μ`: the
 discarded old coordinate contributes its total mass, which may be infinite. -/
 theorem map_update_prod_pi (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] (i : ι) :
     Measure.map (fun q : (∀ j, α j) × α i => Function.update q.1 i q.2)
       ((Measure.pi μ).prod (μ i)) = μ i Set.univ • Measure.pi μ := by
-  -- The refresh splits off the old coordinate, discards it and inserts the new one.
-  let e := MeasurableEquiv.piSplitAt i α
-  have hsplit := measurePreserving_piSplitAt μ i
-  have hfun : (fun q : (∀ j, α j) × α i => Function.update q.1 i q.2) =
-      e.symm ∘ Prod.swap ∘ Prod.map Prod.snd id ∘ Prod.map e id := by
-    ext1 ⟨x, b⟩
-    conv_lhs => rw [← e.symm_apply_apply x]
-    exact MeasurableEquiv.update_piSplitAt_symm i (e x) b
-  have hdrop : MeasurePreserving (Prod.snd : α i × (∀ j : {j // j ≠ i}, α j) → _)
-      ((μ i).prod (Measure.pi fun j : {j // j ≠ i} => μ j))
-      (μ i Set.univ • Measure.pi fun j : {j // j ≠ i} => μ j) :=
-    ⟨measurable_snd, Measure.map_snd_prod⟩
-  rw [hfun, ← Measure.map_map e.symm.measurable (by fun_prop),
-    ← Measure.map_map measurable_swap (by fun_prop),
-    ← Measure.map_map (measurable_snd.prodMap measurable_id) (e.measurable.prodMap measurable_id),
-    (hsplit.prod (MeasurePreserving.id (μ i))).map_eq,
-    (hdrop.prod (MeasurePreserving.id (μ i))).map_eq, Measure.prod_smul_left, Measure.map_smul,
-    Measure.prod_swap, Measure.map_smul, (MeasurePreserving.symm e hsplit).map_eq]
-  exacts [e.symm.measurable.aemeasurable, measurable_swap.aemeasurable]
+  rw [map_update_prod_pi_update, update_eq_self]
+
+/-- Overwriting the probability coordinate `i` of a sample of `Measure.pi μ` by an independent draw
+from `ν` gives a sample of the product measure whose `i`-th factor is `ν` and whose other factors
+are those of `μ`. -/
+theorem measurePreserving_update_prod_pi_update (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)]
+    (i : ι) [IsProbabilityMeasure (μ i)] (ν : Measure (α i)) [SigmaFinite ν] :
+    MeasurePreserving (fun q : (∀ j, α j) × α i => Function.update q.1 i q.2)
+      ((Measure.pi μ).prod ν) (Measure.pi (Function.update μ i ν)) :=
+  ⟨measurable_update', by rw [map_update_prod_pi_update, measure_univ, one_smul]⟩
 
 /-- Resampling one probability coordinate of a product sample from an independent draw of that
 coordinate's law preserves the product measure. -/
 theorem measurePreserving_update_prod_pi (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)]
     (i : ι) [IsProbabilityMeasure (μ i)] :
     MeasurePreserving (fun q : (∀ j, α j) × α i => Function.update q.1 i q.2)
-      ((Measure.pi μ).prod (μ i)) (Measure.pi μ) :=
-  ⟨measurable_update', by rw [map_update_prod_pi, measure_univ, one_smul]⟩
+      ((Measure.pi μ).prod (μ i)) (Measure.pi μ) := by
+  simpa only [update_eq_self] using measurePreserving_update_prod_pi_update μ i (μ i)
+
+/-- **Exchanging a coordinate with an independent copy preserves the law.** Over a finite product
+of σ-finite measures, the exchange `(x, z) ↦ (update x i z, x i)` preserves
+`Measure.pi μ ⊗ μ i`. -/
+theorem measurePreserving_update_eval_swap (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)]
+    (i : ι) :
+    MeasurePreserving (fun q : (∀ j, α j) × α i => (Function.update q.1 i q.2, q.1 i))
+      ((Measure.pi μ).prod (μ i)) ((Measure.pi μ).prod (μ i)) := by
+  -- Split off the `i`-th coordinate, `x = (a, r)`, and exchange `a` with `z`.
+  let e := MeasurableEquiv.piSplitAt i α
+  have hsplit := measurePreserving_piSplitAt μ i
+  have hfun : (fun q : (∀ j, α j) × α i => (Function.update q.1 i q.2, q.1 i)) =
+      Prod.map e.symm id ∘ Prod.map Prod.swap id ∘ Prod.swap ∘ MeasurableEquiv.prodAssoc ∘
+        Prod.map e id := by
+    ext1 ⟨x, b⟩
+    conv_lhs => rw [← e.symm_apply_apply x]
+    simp [e, MeasurableEquiv.prodAssoc]
+  rw [hfun]
+  exact ((MeasurePreserving.symm e hsplit).prod (MeasurePreserving.id (μ i))).comp
+    (((Measure.measurePreserving_swap.prod (MeasurePreserving.id (μ i))).comp
+      Measure.measurePreserving_swap).comp
+      ((measurePreserving_prodAssoc _ _ _).comp (hsplit.prod (MeasurePreserving.id (μ i)))))
 
 /-- Overwriting the coordinates `a` and `b` of a product-distributed assignment by an independent
 pair leaves the product law unchanged. The coordinates need not be distinct: for `a = b` the second

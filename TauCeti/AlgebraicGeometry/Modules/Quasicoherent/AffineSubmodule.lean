@@ -14,7 +14,9 @@ public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Cokernels
 import Mathlib.Algebra.Module.LocalizedModule.Away
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Submodule
 import Mathlib.AlgebraicGeometry.Morphisms.Flat
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
+import TauCeti.AlgebraicGeometry.Modules.Epi
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.RingTheory.Flat.IsBaseChange
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
@@ -109,6 +111,8 @@ the sheaf inclusion induced by `SheafOfModules.Submodule.homOfLE` gives the shor
 * `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.isIso_desc`: an epimorphism out of `M`
   onto a quasi-coherent module whose kernel over the members of an affine open cover is the given
   submodule induces an isomorphism from the quotient.
+* `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.exact_ι_of_ker_appₗ_eq`: a morphism
+  `f : M ⟶ P` whose kernel over every affine open is the given submodule makes `N ⟶ M ⟶ P` exact.
 * `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.sections_inf` and
   `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.toSubmodule_submoduleSheaf_inf`: the
   submodule determined by `D₁ ⊓ D₂` is the intersection of those determined by `D₁` and `D₂`.
@@ -116,6 +120,9 @@ the sheaf inclusion induced by `SheafOfModules.Submodule.homOfLE` gives the shor
   taking sections commutes with the inverse image along the inclusion of `V`.
 * `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.shortExact_subquotient`: for nested
   families the sequence `0 ⟶ U ⟶ V ⟶ V/U ⟶ 0` is exact.
+* `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.subquotientMap`: the morphism of
+  subquotients induced by an inclusion `V ≤ V'`, a monomorphism when `U' ∩ V` lies in `U`
+  (`AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.mono_subquotientMap`).
 
 ## Affine ranges
 
@@ -462,6 +469,10 @@ theorem hom_ext {P : X.Modules} {g h : D.quotient ⟶ P} (e : D.π ≫ g = D.π 
 instance : Epi D.π :=
   inferInstanceAs (Epi (cokernel.π D.ι))
 
+/-- The sequence `0 ⟶ N ⟶ M ⟶ M / N ⟶ 0` is short exact. -/
+theorem shortExact_ι_π : (ShortComplex.mk D.ι D.π D.ι_π).ShortExact :=
+  ⟨D.exact_ι_π⟩
+
 /-- The quotient by the submodule determined by `D` is quasi-coherent. -/
 instance isQuasicoherent_quotient : D.quotient.IsQuasicoherent :=
   inferInstanceAs (cokernel D.ι).IsQuasicoherent
@@ -513,6 +524,27 @@ theorem comp_π_eq_zero_iff {G : X.Modules} (g : G ⟶ M) :
     refine hom_ext_of_isAffineOpen fun W hW ↦ ?_
     ext s
     exact (key ⟨W, hW⟩ s).mpr (he ⟨W, hW⟩ s)
+
+/-- A morphism out of `M` kills the submodule exactly when its kernel contains the given
+submodule on every affine open. -/
+theorem ι_comp_eq_zero_iff {P : X.Modules} (f : M ⟶ P) :
+    U.ι ≫ f = 0 ↔ ∀ W : X.affineOpens, U.submodule W ≤ LinearMap.ker (f.appₗ W) := by
+  have h : U.ι ≫ f = 0 ↔ ∃ r, U.π ≫ r = f :=
+    ⟨fun h ↦ ⟨U.desc f h, U.π_desc f h⟩, by rintro ⟨r, rfl⟩; rw [ι_π_assoc, zero_comp]⟩
+  rw [h, Hom.exists_comp_eq_iff_ker_appₗ_le_of_isBasis _ _ X.isBasis_range_affineOpens]
+  simp [IsMemLE.le_iff_mem_imp_mem]
+
+/-- **Recognising the submodule as a kernel.** If the kernel of `f : M ⟶ P` on every affine open
+is the given submodule, then `N ⟶ M ⟶ P` is exact. The module `P` need not be quasi-coherent. -/
+theorem exact_ι_of_ker_appₗ_eq {P : X.Modules} {f : M ⟶ P} (hf : U.ι ≫ f = 0)
+    (h : ∀ W : X.affineOpens, LinearMap.ker (f.appₗ W) = U.submodule W) :
+    (ShortComplex.mk U.ι f hf).Exact :=
+  ShortComplex.exact_of_f_is_kernel _ (KernelFork.IsLimit.ofι' _ hf fun k hk ↦
+    have hk' : k ≫ U.π = 0 := (U.comp_π_eq_zero_iff k).mpr fun W s ↦ by
+      have hs := ConcreteCategory.congr_hom (congrArg (Hom.app · W) hk) s
+      rw [← h]
+      simpa using hs
+    ⟨U.exact_ι_π.lift k hk', U.exact_ι_π.lift_f k hk'⟩)
 
 /-- If the submodule is the whole module on each affine open, its inclusion is an isomorphism. -/
 theorem isIso_ι_of_top (ht : ∀ W, U.submodule W = ⊤) : IsIso U.ι := by
@@ -660,6 +692,12 @@ theorem comp_submoduleOf_π_eq_zero_iff {G : X.Modules} (g : G ⟶ V.sheaf) :
   simp only [comp_π_eq_zero_iff, submodule_submoduleOf, Submodule.mem_comap, Hom.appₗ_apply,
     Hom.comp_app, ConcreteCategory.comp_apply]
 
+/-- Over an affine open, a section of `V` vanishes in the subquotient `V / (V ∩ U)` exactly when it
+lies in `U`. -/
+theorem submoduleOf_π_app_eq_zero_iff (W : X.affineOpens) (s : Γ(V.sheaf, W)) :
+    (U.submoduleOf V).π.app W s = 0 ↔ V.ι.app W s ∈ U.submodule W := by
+  rw [π_app_eq_zero_iff, sections_eq, submodule_submoduleOf, Submodule.mem_comap, Hom.appₗ_apply]
+
 variable (h : ∀ W, U.submodule W ≤ V.submodule W)
 
 /-- The inclusion between the sheaves of two nested families of affine submodules. -/
@@ -706,6 +744,53 @@ theorem shortExact_subquotient : (ShortComplex.mk _ _ (U.inclusion_π V h)).Shor
   refine ⟨U.exact_ι_π.lift (g ≫ V.ι) hg', ?_⟩
   rw [← cancel_mono V.ι, Category.assoc, inclusion_ι]
   exact U.exact_ι_π.lift_f _ _
+
+/-- The morphism of subquotients `V / (V ∩ U) ⟶ V' / (V' ∩ U')` induced by the inclusion `V ≤ V'`,
+when `V ∩ U` lies in `U'`. -/
+def subquotientMap (U V U' V' : M.AffineSubmoduleData)
+    (hU : ∀ W, U.submodule W ⊓ V.submodule W ≤ U'.submodule W)
+    (hV : ∀ W, V.submodule W ≤ V'.submodule W) :
+    (U.submoduleOf V).quotient ⟶ (U'.submoduleOf V').quotient :=
+  (U.submoduleOf V).desc (V.inclusion V' hV ≫ (U'.submoduleOf V').π) <| by
+    rw [← Category.assoc, comp_submoduleOf_π_eq_zero_iff,
+      Category.assoc (U.submoduleOf V).ι, inclusion_ι, comp_π_eq_zero_iff]
+    intro W s
+    rw [Hom.comp_app, ConcreteCategory.comp_apply]
+    refine hU W ⟨?_, V.ι_app_mem_submodule W _⟩
+    simpa using (U.submoduleOf V).ι_app_mem_submodule W s
+
+variable {U V} {U' V' : M.AffineSubmoduleData}
+  (hU : ∀ W, U.submodule W ⊓ V.submodule W ≤ U'.submodule W)
+  (hV : ∀ W, V.submodule W ≤ V'.submodule W)
+
+/-- The induced morphism of subquotients is compatible with the projections. -/
+@[reassoc (attr := simp)]
+theorem π_subquotientMap :
+    (U.submoduleOf V).π ≫ subquotientMap U V U' V' hU hV =
+      V.inclusion V' hV ≫ (U'.submoduleOf V').π :=
+  π_desc _ _ _
+
+/-- The induced morphism of subquotients `V / (V ∩ U) ⟶ V' / (V' ∩ U')` is a monomorphism when
+`U' ∩ V` lies in `U`. -/
+theorem mono_subquotientMap (hinf : ∀ W, U'.submodule W ⊓ V.submodule W ≤ U.submodule W) :
+    Mono (subquotientMap U V U' V' hU hV) := by
+  refine Preadditive.mono_of_cancel_zero _ fun {G} g hg ↦ hom_ext_of_isAffineOpen fun W hW ↦ ?_
+  ext s
+  -- Lift the section `g s` of the subquotient to a section `t` of `V`.
+  obtain ⟨t, ht⟩ := (U.submoduleOf V).π.app_surjective_of_epi_of_isAffineOpen W hW (g.app W s)
+  have hπ : (subquotientMap U V U' V' hU hV).app W ((U.submoduleOf V).π.app W t) =
+      (U'.submoduleOf V').π.app W ((V.inclusion V' hV).app W t) := by
+    simpa only [Hom.comp_app, ConcreteCategory.comp_apply] using
+      congrArg (·.app W t) (π_subquotientMap hU hV)
+  have hg0 : (subquotientMap U V U' V' hU hV).app W (g.app W s) = 0 := by
+    simpa only [Hom.comp_app, ConcreteCategory.comp_apply, Hom.zero_app,
+      AddCommGrpCat.zero_apply] using congrArg (·.app W s) hg
+  -- The image of `t` in `V'` lies in `U'`, so `t` lies in `U' ∩ V`, hence in `U`.
+  have ht' : V.ι.app W t ∈ U'.submodule ⟨W, hW⟩ := by
+    rw [← V.ι_app_inclusion_app V' hV, ← submoduleOf_π_app_eq_zero_iff U' V' ⟨W, hW⟩, ← hπ, ht, hg0]
+  rw [Hom.zero_app, AddCommGrpCat.zero_apply, ← ht]
+  exact (U.submoduleOf_π_app_eq_zero_iff V ⟨W, hW⟩ t).mpr
+    (hinf _ ⟨ht', V.ι_app_mem_submodule ⟨W, hW⟩ t⟩)
 
 end Subquotient
 

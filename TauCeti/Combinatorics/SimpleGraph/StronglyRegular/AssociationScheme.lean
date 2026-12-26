@@ -46,6 +46,8 @@ strongly regular graphs, with `μ = 0`, are admitted.
   `A` and `J`.
 * `SimpleGraph.IsSRGWith.mul_mem_bmAlgebra_srgClass`: for a strongly regular graph it is closed
   under multiplication.
+* `SimpleGraph.IsSRGWith.adjMatrix_pow_mem_bmAlgebra_srgClass`: in particular it contains the
+  powers of `A`.
 * `SimpleGraph.IsSRGWith.isAssocScheme_srgClass`: the classes of a strongly regular graph that is
   neither complete nor edgeless form a scheme with two classes.
 * `SimpleGraph.exists_isSRGWith_of_isAssocScheme_srgClass`: a graph whose classes form a scheme
@@ -248,6 +250,16 @@ theorem IsSRGWith.mul_mem_bmAlgebra_srgClass (h : G.IsSRGWith n k ℓ μ) {M N :
     exact Submodule.smul_mem _ _ hJ
   · rw [of_one_mul_of_one]
     exact Submodule.smul_mem _ _ hJ
+
+/-- For a strongly regular graph, the Bose–Mesner algebra of its classes contains every power of
+the adjacency matrix. -/
+theorem IsSRGWith.adjMatrix_pow_mem_bmAlgebra_srgClass (h : G.IsSRGWith n k ℓ μ) (m : ℕ) :
+    G.adjMatrix ℝ ^ m ∈ bmAlgebra G.srgClass := by
+  induction m with
+  | zero => simpa using one_mem_bmAlgebra_srgClass
+  | succ m ih =>
+    rw [pow_succ]
+    exact h.mul_mem_bmAlgebra_srgClass ih adjMatrix_mem_bmAlgebra_srgClass
 
 /-! ### Strongly regular graphs and schemes with two classes -/
 

@@ -26,6 +26,14 @@ of these groups, functorially and additively in the morphism.
 
 * `TauCeti.ContinuousCohomology.map_mem_tateShafarevich`: a morphism of representations preserves
   the everywhere locally trivial classes.
+* `TauCeti.ContinuousCohomology.tateShafarevichMap_id`,
+  `TauCeti.ContinuousCohomology.tateShafarevichMap_comp`,
+  `TauCeti.ContinuousCohomology.tateShafarevichMap_add` and
+  `TauCeti.ContinuousCohomology.tateShafarevichMap_zsmul`: functoriality and additivity.
+
+## References
+
+* J. S. Milne, *Arithmetic Duality Theorems*, second edition (2006), Chapter I, §6.
 -/
 
 public section
@@ -75,6 +83,7 @@ theorem tateShafarevichMap_id : tateShafarevichMap f n (𝟙 A) = .id _ :=
     exact ConcreteCategory.id_apply _
 
 /-- The map of Tate–Shafarevich groups is functorial in the representation. -/
+@[simp]
 theorem tateShafarevichMap_comp (φ : A ⟶ B) (ψ : B ⟶ C) :
     tateShafarevichMap f n (φ ≫ ψ) = (tateShafarevichMap f n ψ).comp (tateShafarevichMap f n φ) :=
   AddMonoidHom.ext fun x ↦ Subtype.ext <| by
@@ -96,5 +105,13 @@ theorem tateShafarevichMap_zero : tateShafarevichMap f n (0 : A ⟶ B) = 0 :=
   AddMonoidHom.ext fun x ↦ Subtype.ext <| by
     rw [zero_apply, AddSubgroup.coe_zero, coe_tateShafarevichMap, Functor.map_zero,
       TopModuleCat.hom_zero_apply]
+
+/-- An integer multiple of a morphism of representations induces the same multiple of its map of
+Tate–Shafarevich groups. -/
+@[simp]
+theorem tateShafarevichMap_zsmul (k : ℤ) (φ : A ⟶ B) :
+    tateShafarevichMap f n (k • φ) = k • tateShafarevichMap f n φ :=
+  map_zsmul (AddMonoidHom.mk' (tateShafarevichMap f n (A := A) (B := B))
+    (tateShafarevichMap_add f n)) k φ
 
 end TauCeti.ContinuousCohomology

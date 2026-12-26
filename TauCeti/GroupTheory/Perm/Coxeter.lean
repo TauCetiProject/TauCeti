@@ -287,6 +287,22 @@ theorem isLeftDescent_permCoxeterSystem_iff {σ : Equiv.Perm (Fin n)} {i : Fin (
     (permCoxeterSystem n).IsLeftDescent σ i ↔ σ⁻¹ (strandSucc i) < σ⁻¹ (strand i) := by
   rw [← CoxeterSystem.isRightDescent_inv_iff, isRightDescent_permCoxeterSystem_iff]
 
+/-- Prepending a letter `r` to a word `ω` of `w`, with reduced result, adds to the inversions the
+pair of strands which `w` carries to the positions `r` and `r + 1`. -/
+theorem inversions_permCoxeterSystem_wordProd_cons {r : Fin (n - 1)} {ω : List (Fin (n - 1))}
+    (hω : (permCoxeterSystem n).IsReduced (r :: ω)) :
+    Finset.univ.inversions ((permCoxeterSystem n).wordProd (r :: ω)) =
+      insert (((permCoxeterSystem n).wordProd ω).symm (strand r),
+          ((permCoxeterSystem n).wordProd ω).symm (strandSucc r))
+        (Finset.univ.inversions ((permCoxeterSystem n).wordProd ω)) := by
+  have hdesc := isLeftDescent_permCoxeterSystem_iff.mp hω.isLeftDescent_wordProd_cons
+  simp only [CoxeterSystem.wordProd_cons, permCoxeterSystem_simple] at hdesc ⊢
+  set w := (permCoxeterSystem n).wordProd ω
+  have hab : w.symm (strand r) < w.symm (strandSucc r) := by
+    simpa [Equiv.Perm.inv_def] using hdesc
+  have hcover : strand r ⋖ strandSucc r := Fin.covBy_of_val_add_one_eq (by simp)
+  rw [transposition_eq_swap, w.inversions_swap_mul_of_lt hcover hab, Equiv.Perm.inv_def]
+
 /-- **The Coxeter length of a permutation is its number of inversions**, the pairs of letters
 `x < y` with `σ y < σ x`. -/
 theorem permCoxeterSystem_length_eq_card_inversion (σ : Equiv.Perm (Fin n)) :

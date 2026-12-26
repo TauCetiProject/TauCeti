@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.LpDual
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.BochnerDual
+import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.RestrictScalars
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Submodule
@@ -57,6 +59,8 @@ and the integral pairing is onto by `TauCeti.HasRNP.bochnerDualMap_surjective`.
   property.
 * `TauCeti.HasRNP.of_finiteDimensional`: a finite-dimensional real normed space has the
   Radon–Nikodým property.
+* `TauCeti.HasRNP.of_innerProductSpace`: a real or complex Hilbert space has the Radon–Nikodým
+  property.
 * `TauCeti.bochnerDualMap_surjective_of_surjective_inclusionInDoubleDual`: for a reflexive space
   `X` and `1 ≤ p < ∞`, the integral pairing `L^q(μ; X⋆) → (Lᵖ(μ; X))⋆` is onto, if `1 < p` or the
   measure `μ` is σ-finite.
@@ -123,6 +127,14 @@ theorem HasRNP.of_finiteDimensional {X : Type*} [NormedAddCommGroup X] [NormedSp
     [FiniteDimensional ℝ X] : HasRNP X :=
   hasRNP_of_surjective_inclusionInDoubleDual (𝕜 := ℝ)
     surjective_inclusionInDoubleDual_of_finiteDimensional
+
+/-- A real or complex Hilbert space has the Radon–Nikodým property, since it is reflexive. It need
+not be separable. -/
+theorem HasRNP.of_innerProductSpace (𝕜 : Type*) {H : Type*} [RCLike 𝕜] [NormedAddCommGroup H]
+    [InnerProductSpace 𝕜 H] [CompleteSpace H] [NormedSpace ℝ H] [IsScalarTower ℝ 𝕜 H] :
+    HasRNP H :=
+  hasRNP_of_surjective_inclusionInDoubleDual (𝕜 := 𝕜)
+    surjective_inclusionInDoubleDual_of_innerProductSpace
 
 variable {𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
 

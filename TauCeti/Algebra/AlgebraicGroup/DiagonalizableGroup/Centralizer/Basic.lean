@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Shrink
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Character
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Representability
@@ -66,6 +67,8 @@ and contains `D(X)` itself. The main instance is the common kernel `D(X ⧸ S) �
   centralizer.
 * `BialgHom.centralizerHopfIdeal_eq_bot_iff_isCentral`: the centralizer is the whole group exactly
   when the diagonalizable subgroup is central.
+* `BialgHom.centralizerHopfIdeal_eq_bot_iff_isCentralPoint`: the same criterion for an arbitrary
+  homomorphism `D(X) → G`, in terms of its coordinate map as a point of `G`.
 * `BialgHom.centralizerHopfIdeal_comp_le`: the centralizer of a composite `D(Y) → D(X) → G`
   contains the centralizer of `D(X)`.
 * `BialgHom.centralizerHopfIdeal_mapDomainBialgHom_comp_eq_of_leftInverse`: a split injection
@@ -443,46 +446,55 @@ theorem centralizerHopfIdeal_le_kerOfSurjective (hπ : Function.Surjective π) :
   rw [HopfIdeal.mem_kerOfSurjective]
   exact RingHom.mem_ker.mp (hle (HopfIdeal.mem_toIdeal.mpr hx))
 
+/-- **The centralizer is the whole group exactly when the coordinate map `π` is a central point of
+`G`**, with values in `R[X]`. Here `D(X) → G` need not be a closed immersion; for a closed subgroup
+see `BialgHom.centralizerHopfIdeal_eq_bot_iff_isCentral`. -/
+theorem centralizerHopfIdeal_eq_bot_iff_isCentralPoint :
+    centralizerHopfIdeal π = ⊥ ↔ HopfAlgebra.IsCentralPoint (toConv π.toAlgHom) := by
+  -- Test both sides on the universal point of `G`.
+  have hbot : centralizerHopfIdeal π = ⊥ ↔ (centralizerHopfIdeal π).toIdeal ≤
+      RingHom.ker ((toConv (AlgHom.id R H)).ofConv : H →+* H) := by
+    rw [← HopfIdeal.toIdeal_le_toIdeal.trans le_bot_iff, HopfIdeal.bot_toIdeal,
+      ofConv_toConv, AlgHom.id_toRingHom,
+      (RingHom.injective_iff_ker_eq_bot _).mp Function.injective_id]
+  rw [hbot, centralizerHopfIdeal_le_ker_iff_commute_of_injective π (toConv (AlgHom.id R H))
+    (Algebra.TensorProduct.comm R H (MonoidAlgebra R X)).toAlgHom
+    (Algebra.TensorProduct.comm R H (MonoidAlgebra R X)).injective,
+    HopfAlgebra.isCentralPoint_iff_commute_includeRight, Commute.symm_iff]
+  have hleft : AlgHom.mapValue (H := H)
+      ((Algebra.TensorProduct.comm R H (MonoidAlgebra R X)).toAlgHom.comp
+        Algebra.TensorProduct.includeLeft) (toConv (AlgHom.id R H)) =
+      toConv Algebra.TensorProduct.includeRight := by
+    apply ofConv_injective
+    ext x
+    simp [AlgHom.mapValue_apply]
+  have hright : BialgHom.mapDomain π (toConv
+      ((Algebra.TensorProduct.comm R H (MonoidAlgebra R X)).toAlgHom.comp
+        Algebra.TensorProduct.includeRight)) =
+      AlgHom.mapValue Algebra.TensorProduct.includeLeft (toConv π.toAlgHom) := by
+    apply ofConv_injective
+    ext x
+    simp [AlgHom.mapValue_apply, BialgHom.mapDomain_apply]
+  rw [hleft, hright]
+
 /-- **The centralizer is the whole group exactly when the diagonalizable subgroup is central.**
 -/
 theorem centralizerHopfIdeal_eq_bot_iff_isCentral (hπ : Function.Surjective π) :
     centralizerHopfIdeal π = ⊥ ↔ (HopfIdeal.kerOfSurjective π hπ).IsCentral := by
+  rw [centralizerHopfIdeal_eq_bot_iff_isCentralPoint]
   constructor
   · intro h
     rw [CommHopfAlgCat.isCentral_iff_forall_isCentralPoint (CommHopfAlgCat.of R H)]
     intro A g hg
     obtain ⟨t, rfl⟩ : g ∈ (BialgHom.mapDomain (A := A) π).range :=
       HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range π hπ A ▸ hg
-    rw [HopfAlgebra.isCentralPoint_def]
-    intro B _ _ φ u
-    have hu : (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker (u.ofConv : H →+* B) := by
-      rw [h, HopfIdeal.bot_toIdeal]
-      exact bot_le
-    have hcomm := commute_mapValue_mapDomain_of_centralizerHopfIdeal_le_ker π hu (AlgHom.id R B)
-      (AlgHom.mapValue φ t)
-    rw [AlgHom.mapValue_id, MonoidHom.id_apply, ← MonoidHom.comp_apply,
-      BialgHom.mapValue_mapDomain, MonoidHom.comp_apply] at hcomm
-    exact hcomm.symm
+    rw [BialgHom.mapDomain_apply, ← ofConv_toConv π.toAlgHom, ← AlgHom.mapValue_apply]
+    exact h.mapValue t.ofConv
   · intro hI
-    let A := CommAlgCat.of R (H ⊗[R] MonoidAlgebra R X)
-    have hmem : BialgHom.mapDomain π (toConv ((AlgHom.id R _).comp
-        (Algebra.TensorProduct.includeRight : MonoidAlgebra R X →ₐ[R] A))) ∈
-        CommHopfAlgCat.quotientPointsSubgroup (CommHopfAlgCat.of R H)
-          (HopfIdeal.kerOfSurjective π hπ) A := by
-      rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-      intro x hx
-      rw [HopfIdeal.mem_kerOfSurjective] at hx
-      simp [BialgHom.mapDomain_apply, hx]
-    have hid : (centralizerHopfIdeal π).toIdeal ≤
-        RingHom.ker ((toConv (AlgHom.id R H)).ofConv : H →+* H) :=
-      (centralizerHopfIdeal_le_ker_iff_commute_of_injective π (toConv (AlgHom.id R H))
-        (AlgHom.id R _) Function.injective_id).mpr
-        ((CommHopfAlgCat.isCentralPoint_of_mem_quotientPointsSubgroup (CommHopfAlgCat.of R H) _
-          hI A hmem).commute _).symm
-    rw [eq_bot_iff]
-    intro x hx
-    rw [HopfIdeal.mem_bot]
-    exact RingHom.mem_ker.mp (hid (HopfIdeal.mem_toIdeal.mpr hx))
+    refine CommHopfAlgCat.isCentralPoint_of_mem_quotientPointsSubgroup (CommHopfAlgCat.of R H) _ hI
+      (CommAlgCat.of R (MonoidAlgebra R X)) ?_
+    exact (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mpr fun x hx ↦
+      (HopfIdeal.mem_kerOfSurjective ..).mp hx
 
 /-! ## Composites `D(Y) → D(X) → G` -/
 
@@ -529,6 +541,13 @@ theorem centralizerHopfIdeal_mapDomainBialgHom_comp_eq_of_leftInverse
           ((MonoidAlgebra.mapDomainBialgHom R f).comp π)) :=
       congrArg BialgHom.centralizerHopfIdeal hπ.symm
     _ ≤ _ := BialgHom.centralizerHopfIdeal_comp_le _ _
+
+/-- Relabelling the characters by a small model of their group does not change the centralizer. -/
+theorem centralizerHopfIdeal_mapDomainBialgHom_shrink_comp [Small.{y} X] :
+    centralizerHopfIdeal ((MonoidAlgebra.mapDomainBialgHom R
+      (Shrink.mulEquiv.symm : X ≃* Shrink.{y} X).toMonoidHom).comp π) = centralizerHopfIdeal π :=
+  centralizerHopfIdeal_mapDomainBialgHom_comp_eq_of_leftInverse π _ Shrink.mulEquiv.toMonoidHom
+    (MonoidHom.ext Shrink.mulEquiv.apply_symm_apply)
 
 /-- **The diagonalizable subgroup `D(X)` lies in the centralizer of any composite
 `D(Y) → D(X) → G`**, being commutative. -/

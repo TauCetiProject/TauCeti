@@ -29,7 +29,8 @@ For `F` holomorphic and bounded on `ℂ₊`, by `‖F‖ ≤ S` say:
 * Hence `F = P[F*]` on `ℂ₊`
   (`TauCeti.eq_upperHalfPlanePoissonIntegralFun_upperHalfPlaneBoundaryFun`) and `‖F*‖ ≤ S`
   almost everywhere (`TauCeti.ae_norm_upperHalfPlaneBoundaryFun_le`), so
-  `‖F*‖_∞ ≤ sup_{ℂ₊} ‖F‖`. In particular `F* ∈ L^∞(ℝ)`
+  `‖F*‖_∞ ≤ sup_{ℂ₊} ‖F‖`; conversely an almost everywhere bound of `F*` bounds `F` on `ℂ₊`
+  (`DifferentiableOn.norm_le_of_ae_norm_upperHalfPlaneBoundaryFun_le`). In particular `F* ∈ L^∞(ℝ)`
   (`TauCeti.memLp_top_upperHalfPlaneBoundaryFun`) and `F* ∈ L¹(Π)`
   (`TauCeti.integrable_upperHalfPlanePoissonMeasure_upperHalfPlaneBoundaryFun`).
 * `F ↦ F*` is linear and multiplicative almost everywhere on bounded holomorphic functions
@@ -180,6 +181,22 @@ theorem eq_upperHalfPlanePoissonIntegralFun_upperHalfPlaneBoundaryFun
   obtain ⟨w, -, -, hFw, hw⟩ := exists_ae_eq_upperHalfPlaneBoundaryFun hF hS
   rw [hFw z hz]
   exact upperHalfPlanePoissonIntegralFun_congr_ae (hw.mono fun x hx ↦ hx.1.symm) z
+
+/-- A bounded holomorphic function on `ℂ₊` is bounded by any almost everywhere bound of its
+boundary function, because it is the Poisson integral of the latter. Conversely see
+`TauCeti.ae_norm_upperHalfPlaneBoundaryFun_le`. -/
+theorem _root_.DifferentiableOn.norm_le_of_ae_norm_upperHalfPlaneBoundaryFun_le
+    (hF : DifferentiableOn ℂ F upperHalfPlaneSet) (hS : ∀ z ∈ upperHalfPlaneSet, ‖F z‖ ≤ S)
+    (hT : ∀ᵐ x, ‖upperHalfPlaneBoundaryFun F x‖ ≤ T) {z : ℂ} (hz : 0 < z.im) : ‖F z‖ ≤ T := by
+  rw [eq_upperHalfPlanePoissonIntegralFun_upperHalfPlaneBoundaryFun hF hS hz,
+    upperHalfPlanePoissonIntegralFun_def]
+  refine (norm_integral_le_of_norm_le
+    ((isPoissonFinite_volume.integrable_upperHalfPlanePoissonKernel z).mul_const T)
+    (hT.mono fun x hx ↦ ?_)).trans_eq ?_
+  · have h0 := upperHalfPlanePoissonKernel_nonneg hz.le x
+    rw [norm_smul, Real.norm_of_nonneg h0]
+    gcongr
+  · rw [integral_mul_const, integral_upperHalfPlanePoissonKernel hz, one_mul]
 
 /-- On bounded holomorphic functions, `F ↦ F*` is additive almost everywhere. -/
 theorem upperHalfPlaneBoundaryFun_add_ae_eq (hF : DifferentiableOn ℂ F upperHalfPlaneSet)

@@ -49,10 +49,15 @@ form on `Hom W₁ W₂`, positive definite since only the zero map has degree ze
 * `TauCeti.Isogeny.Hom.dual_two_nsmul_sub_polar_smul_one`: `2f - t` is anti-self-dual.
 * `TauCeti.Isogeny.Hom.mul_self_eq_neg_degree_of_dual_eq_neg`: an anti-self-dual endomorphism
   squares to minus its degree.
+* `TauCeti.Isogeny.Hom.sq_polar_degree_le_four_mul_degree_mul_degree`: the Cauchy–Schwarz
+  inequality `⟨f, g⟩² ≤ 4 deg f deg g` for the degree polarisation `⟨f, g⟩`.
+* `TauCeti.Isogeny.Hom.sq_polar_degree_le_four_mul_degree` and
+  `TauCeti.Isogeny.Hom.abs_polar_degree_le_two_of_degree_eq_one`: the trace `t` of an endomorphism
+  `f` satisfies `t² ≤ 4 deg f`, so `|t| ≤ 2` when `f` has degree one.
 
 ## References
 
-* [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], III.6.2–3.
+* [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], III.6.2–3 and V.1.2.
 -/
 
 public section
@@ -108,6 +113,20 @@ theorem degreeForm_apply (f : Hom W₁ W₂) : degreeForm W₁ W₂ f = f.degree
 /-- **The degree form is positive definite**: every nonzero morphism has positive degree. -/
 theorem degreeForm_posDef : (degreeForm W₁ W₂).PosDef := fun f hf ↦ by
   simpa [Nat.pos_iff_ne_zero] using hf
+
+/-- **The Cauchy–Schwarz inequality for the degree**: `⟨f, g⟩² ≤ 4 deg f deg g`, where
+`⟨f, g⟩ = deg (f + g) - deg f - deg g` is the degree polarisation (Silverman V.1.2). -/
+theorem sq_polar_degree_le_four_mul_degree_mul_degree (f g : Hom W₁ W₂) :
+    QuadraticMap.polar (fun h : Hom W₁ W₂ ↦ (h.degree : ℤ)) f g ^ 2 ≤
+      4 * f.degree * g.degree := by
+  -- Cauchy–Schwarz for the polar bilinear form of the degree form, whose diagonal is `2 deg`
+  have h := LinearMap.BilinForm.apply_sq_le_of_symm (degreeForm W₁ W₂).polarBilin
+    (fun h ↦ by simp [QuadraticMap.polar_self]) ⟨fun x y ↦ QuadraticMap.polar_comm _ x y⟩ f g
+  simp only [QuadraticMap.polarBilin_apply_apply, QuadraticMap.polar_self, degreeForm_apply,
+    nsmul_eq_mul, Nat.cast_ofNat] at h
+  have hform : ⇑(degreeForm W₁ W₂) = fun h : Hom W₁ W₂ ↦ (h.degree : ℤ) := funext degreeForm_apply
+  rw [hform] at h
+  linarith
 
 section Endomorphism
 
@@ -183,6 +202,22 @@ theorem mul_self_eq_neg_degree_of_dual_eq_neg {x : Hom W W} (hx : x.dual = -x) :
   have h := x.comp_dual_self
   rw [hx, comp_neg, ← mul_def, ← one_def, ← natCast_zsmul] at h
   rw [← h, neg_neg]
+
+/-- **The trace of an endomorphism is bounded by its degree**: `t² ≤ 4 deg f`, where `t` is the
+trace of `f`. This is the Cauchy–Schwarz inequality for the degree at `f` and `1`
+(Silverman V.1.2). -/
+theorem sq_polar_degree_le_four_mul_degree (f : Hom W W) :
+    QuadraticMap.polar (fun h : Hom W W ↦ (h.degree : ℤ)) f 1 ^ 2 ≤ 4 * f.degree := by
+  have h := sq_polar_degree_le_four_mul_degree_mul_degree f 1
+  rwa [one_def, degree_id, Nat.cast_one, mul_one, ← one_def] at h
+
+/-- **An endomorphism of degree one has trace of absolute value at most two**: `|t| ≤ 2`, as
+`t² ≤ 4 deg f = 4`. This applies to every automorphism. -/
+theorem abs_polar_degree_le_two_of_degree_eq_one {f : Hom W W} (hf : f.degree = 1) :
+    |QuadraticMap.polar (fun h : Hom W W ↦ (h.degree : ℤ)) f 1| ≤ 2 := by
+  have h := sq_polar_degree_le_four_mul_degree f
+  rw [hf, Nat.cast_one, mul_one] at h
+  exact abs_le.2 ⟨by nlinarith, by nlinarith⟩
 
 end Endomorphism
 

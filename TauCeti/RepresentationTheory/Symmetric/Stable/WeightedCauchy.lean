@@ -83,7 +83,7 @@ self-adjoint for `⟨·, ·⟩_(q,t)`.
   criterion for self-adjoint operators.
 
 The statements follow those for the weight `1` in
-`TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Cauchy`, in particular
+`TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Cauchy.Basic`, in particular
 `TauCeti.forall_lid_rTensor_stableHallInner_eq_iff` and
 `TauCeti.sum_tmul_eq_stableCauchy_iff_stableHallInner`. If `c(r) d(r) = 1` for all `r ≥ 1`, then
 `Kₙ(d)` is the Casimir `LinearMap.casimir` of `⟨·, ·⟩_c` in degree `n`, and the criteria are those

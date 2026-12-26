@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialSet.Fiber
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Over
 import TauCeti.AlgebraicTopology.SimplicialSet.FrontFace
+import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.OfEdge
 import TauCeti.CategoryTheory.Types.Basic
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 
@@ -41,6 +42,8 @@ The names below that start with `weightedNerve` are in the namespace `CategoryTh
 * `weightedNerve.ι`, `weightedNerve.fiberIso`: the inclusion of `Φ.obj b`, and the isomorphism of
   the fibre over `b` with it.
 * `weightedNerve.vertexEquiv`, `weightedNerve.edgeEquiv`: the vertices and the edges.
+* `weightedNerve.cylinder Φ f`: for `f : b ⟶ b'`, the homotopy `Φ.obj b ⊗ Δ[1] ⟶ weightedNerve Φ`
+  over `f` from the inclusion of `Φ.obj b` to `Φ.map f` followed by the inclusion of `Φ.obj b'`.
 * `weightedNerve.constIso`: the weighted nerve of a constant diagram is a product.
 * `SSet.toWeightedNerve p`: for `p : E ⟶ nerve B`, the comparison map from `E` to the weighted nerve
   of the diagram `SSet.overPullback p`, which is `b ↦ E ×_{N(B)} N(B/b)`.
@@ -56,6 +59,8 @@ The names below that start with `weightedNerve` are in the namespace `CategoryTh
 * `weightedNerve.fiberIso_hom_naturality`: the isomorphism of the fibres is natural in `Φ`.
 * `weightedNerve.isIso_ι`: over a category with one object and one morphism the weighted nerve is
   the value of the diagram.
+* `weightedNerve.ι₀_cylinder`, `weightedNerve.ι₁_cylinder`, `weightedNerve.cylinder_map`: the ends
+  of the homotopy `cylinder Φ f`, and its naturality in `Φ`.
 * `SSet.toWeightedNerve_π`: the comparison map is a map over `nerve B`.
 
 ## References
@@ -594,6 +599,147 @@ lemma edgeMk_edgeEquiv (e : (weightedNerve Φ).Edge ((ι Φ b).app _ x) ((ι Φ 
   edgeEquiv.symm_apply_apply e
 
 end VerticesAndEdges
+
+section Cylinder
+
+/-- The maps of the diagram compose on simplices. -/
+private lemma map_app_map_app {c d e : B} {u : c ⟶ d} {v : d ⟶ e} {w : c ⟶ e} (h : u ≫ v = w)
+    {n : SimplexCategoryᵒᵖ} (x : (Φ.obj c).obj n) :
+    (Φ.map v).app n ((Φ.map u).app n x) = (Φ.map w).app n x := by
+  rw [← h, Φ.map_comp, NatTrans.comp_app_apply]
+
+variable (Φ) {b b' : B} (f : b ⟶ b')
+
+/-- For a morphism `f : b ⟶ b'`, the homotopy `Φ.obj b ⊗ Δ[1] ⟶ weightedNerve Φ` from the inclusion
+of `Φ.obj b` to `Φ.map f` followed by the inclusion of `Φ.obj b'`. It sends a pair of a simplex `x`
+and an operator `g : ⦋n⦌ ⟶ ⦋1⦌` to the reindexing of the arrow `f` along `g`, with the images of the
+front faces of `x`. -/
+-- As for the other maps to the weighted nerve, the string must reduce, so that the simplices of the
+-- family have their stated types.
+@[expose]
+def cylinder : Φ.obj b ⊗ Δ[1] ⟶ weightedNerve Φ where
+  app n := ↾fun p ↦
+    { base := (ComposableArrows.mk₁ f).whiskerLeft
+        (SimplexCategory.toCat.map (stdSimplex.objEquiv p.2)).toFunctor
+      fib j := (Φ.map ((ComposableArrows.mk₁ f).map (homOfLE (Fin.zero_le _)))).app _
+        ((Φ.obj b).map
+          (SimplexCategory.subinterval 0 j ((Nat.zero_add _).trans_le j.is_le)).op p.1)
+      map_app_fib {i j} hij := by
+        refine .trans ?_ ((Φ.map _).naturality_apply _ _)
+        refine .trans ?_ (congrArg _ (map_subinterval_map_subinterval (Φ.obj b) _ _ p.1).symm)
+        exact map_app_map_app ((ComposableArrows.mk₁ f).map_comp (homOfLE (Fin.zero_le _))
+          (homOfLE ((stdSimplex.objEquiv p.2).toOrderHom.monotone hij))).symm _ }
+  naturality m n g := ConcreteCategory.hom_ext _ _ fun p ↦ by
+    refine Simplex.ext rfl fun j ↦ congr(($(Φ.map_id _)).app _ _).trans ?_
+    refine (congrArg _ (map_restrictFront_map_subinterval (Φ.obj b) g.unop j p.1).symm).trans ?_
+    exact (Φ.map _).naturality_apply _ _
+
+@[simp]
+lemma cylinder_app_base {n : SimplexCategoryᵒᵖ} (p : (Φ.obj b ⊗ Δ[1]).obj n) :
+    dsimp% ((cylinder Φ f).app n p).base = (ComposableArrows.mk₁ f).whiskerLeft
+      (SimplexCategory.toCat.map (stdSimplex.objEquiv p.2)).toFunctor := (rfl)
+
+@[simp]
+lemma cylinder_app_fib {n : SimplexCategoryᵒᵖ} (p : (Φ.obj b ⊗ Δ[1]).obj n)
+    (j : Fin (n.unop.len + 1)) :
+    dsimp% ((cylinder Φ f).app n p).fib j =
+      (Φ.map ((ComposableArrows.mk₁ f).map (homOfLE (Fin.zero_le _)))).app _
+        ((Φ.obj b).map
+          (SimplexCategory.subinterval 0 j ((Nat.zero_add _).trans_le j.is_le)).op p.1) := (rfl)
+
+/-- The homotopy `cylinder Φ f` lies over the edge of `f`. -/
+@[reassoc (attr := simp)]
+lemma cylinder_π : cylinder Φ f ≫ π Φ = snd _ _ ≫ SSet.yonedaEquiv.symm (nerve.edgeMk f).edge := by
+  ext n p
+  exact π_app _
+
+/-- The homotopies `cylinder Φ f` are natural in the diagram. -/
+@[reassoc]
+lemma cylinder_map (α : Φ ⟶ Ψ) : cylinder Φ f ≫ map α = α.app b ▷ Δ[1] ≫ cylinder Ψ f := by
+  ext n p
+  exact Simplex.mk_congr fun j ↦ congr(($(α.naturality _)).app _ _).trans
+    (congrArg _ ((α.app b).naturality_apply _ p.1))
+
+/-- Over the vertex `0` of `Δ[1]`, the simplices of the family of `cylinder Φ f` at `(x, g)` are the
+front faces of `x`. -/
+private lemma map_eqToHom_cylinder_app_fib_zero {n : ℕ} (p : (Φ.obj b ⊗ Δ[1]) _⦋n⦌)
+    (j : Fin (n + 1)) (hj : (stdSimplex.objEquiv p.2).toOrderHom j = 0)
+    (h : (ComposableArrows.mk₁ f).obj ((stdSimplex.objEquiv p.2).toOrderHom j) = b) :
+    (Φ.map (eqToHom h)).app _ (((cylinder Φ f).app _ p).fib j) = (Φ.obj b).map
+      (SimplexCategory.subinterval 0 j ((Nat.zero_add _).trans_le j.is_le)).op p.1 := by
+  have key {k : Fin 2} (hk : k = 0) (h : (ComposableArrows.mk₁ f).obj k = b) :
+      (ComposableArrows.mk₁ f).map (homOfLE (Fin.zero_le k)) ≫ eqToHom h = 𝟙 b := by
+    subst hk
+    rw [eqToHom_refl, Category.comp_id]
+    exact (ComposableArrows.mk₁ f).map_id 0
+  exact (map_app_map_app (key hj h) _).trans congr(($(Φ.map_id b)).app _ _)
+
+/-- Over the vertex `1` of `Δ[1]`, the simplices of the family of `cylinder Φ f` at `(x, g)` are the
+images of the front faces of `x` under `Φ.map f`. -/
+private lemma map_eqToHom_cylinder_app_fib_one {n : ℕ} (p : (Φ.obj b ⊗ Δ[1]) _⦋n⦌)
+    (j : Fin (n + 1)) (hj : (stdSimplex.objEquiv p.2).toOrderHom j = 1)
+    (h : (ComposableArrows.mk₁ f).obj ((stdSimplex.objEquiv p.2).toOrderHom j) = b') :
+    (Φ.map (eqToHom h)).app _ (((cylinder Φ f).app _ p).fib j) = (Φ.map f).app _ ((Φ.obj b).map
+      (SimplexCategory.subinterval 0 j ((Nat.zero_add _).trans_le j.is_le)).op p.1) := by
+  have key {k : Fin 2} (hk : k = 1) (h : (ComposableArrows.mk₁ f).obj k = b') :
+      (ComposableArrows.mk₁ f).map (homOfLE (Fin.zero_le k)) ≫ eqToHom h = f := by
+    subst hk
+    rw [eqToHom_refl, Category.comp_id]
+    -- The arrow of `mk₁ f` from `0` to `1` is `f` by definition.
+    rfl
+  exact map_app_map_app (key hj h) _
+
+/-- The homotopy `cylinder Φ f` starts at the inclusion of `Φ.obj b`. -/
+@[reassoc (attr := simp)]
+lemma ι₀_cylinder : ι₀ ≫ cylinder Φ f = ι Φ b := by
+  have h : ι₀ ≫ cylinder Φ f ≫ π Φ = ι Φ b ≫ π Φ := by
+    rw [cylinder_π, ι_π]
+    exact (nerve.edgeMk f).ι₀_snd_yonedaEquiv_symm_edge
+  ext n x
+  refine Simplex.ext ((π_app _).symm.trans (congr(($h).app n x).trans (π_app _))) fun j ↦ ?_
+  exact map_eqToHom_cylinder_app_fib_zero Φ f (n := n.unop.len) (ι₀.app n x) j
+    (ι₀_app_snd_apply (m := n.unop.len) x j) _
+
+/-- The homotopy `cylinder Φ f` ends at `Φ.map f`, followed by the inclusion of `Φ.obj b'`. -/
+@[reassoc (attr := simp)]
+lemma ι₁_cylinder : ι₁ ≫ cylinder Φ f = Φ.map f ≫ ι Φ b' := by
+  have h : ι₁ ≫ cylinder Φ f ≫ π Φ = Φ.map f ≫ ι Φ b' ≫ π Φ := by
+    rw [cylinder_π, ι_π]
+    exact (nerve.edgeMk f).ι₁_snd_yonedaEquiv_symm_edge.trans (comp_const _ _).symm
+  ext n x
+  refine Simplex.ext ((π_app _).symm.trans (congr(($h).app n x).trans (π_app _))) fun j ↦ ?_
+  exact (map_eqToHom_cylinder_app_fib_one Φ f (n := n.unop.len) (ι₁.app n x) j
+    (ι₁_app_snd_apply (m := n.unop.len) x j) _).trans ((Φ.map f).naturality_apply _ x)
+
+/-- On `{x} × Δ[1]` the homotopy `cylinder Φ f` is the edge given by `f` and the degenerate edge at
+the image of `x`. -/
+@[simp]
+lemma yonedaEquiv_lift_const_cylinder (x : (Φ.obj b) _⦋0⦌) :
+    SSet.yonedaEquiv (lift (SSet.const x) (𝟙 Δ[1]) ≫ cylinder Φ f) =
+      (edgeMk f (Edge.id ((Φ.map f).app _ x))).edge := by
+  have h : (π Φ).app _ (SSet.yonedaEquiv (lift (SSet.const x) (𝟙 Δ[1]) ≫ cylinder Φ f)) =
+      ComposableArrows.mk₁ f := by
+    rw [← SSet.yonedaEquiv_comp, Category.assoc, cylinder_π, lift_snd_assoc, Category.id_comp,
+      Equiv.apply_symm_apply, nerve.edgeMk_edge]
+  -- The value of the homotopy is that of `cylinder Φ f` at the pair `p` of the degenerate edge at
+  -- `x` and the identity of `⦋1⦌`.
+  let p : (Φ.obj b ⊗ Δ[1]) _⦋1⦌ := SSet.yonedaEquiv (lift (SSet.const x) (𝟙 Δ[1]))
+  have hp (j : Fin 2) : (stdSimplex.objEquiv p.2).toOrderHom j = j :=
+    stdSimplex.yonedaEquiv_id_apply.{max u v} 1 j
+  refine Simplex.ext ((π_app _).symm.trans h) fun j ↦ ?_
+  match j with
+  | ⟨0, _⟩ =>
+    refine (map_eqToHom_cylinder_app_fib_zero Φ f p 0 (hp 0) _).trans ?_
+    refine ((Φ.obj b).map_comp_apply (⦋1⦌.const ⦋0⦌ 0).op _ x).symm.trans ?_
+    rw [← op_comp, Subsingleton.elim (_ ≫ ⦋1⦌.const ⦋0⦌ 0) (𝟙 ⦋0⦌)]
+    exact (Φ.obj b).map_id_apply _ x
+  | ⟨1, _⟩ =>
+    refine (map_eqToHom_cylinder_app_fib_one Φ f p 1 (hp 1) _).trans ?_
+    refine (congrArg _ (map_subinterval_self (Φ.obj b) _)).trans ?_
+    exact ((Φ.map f).naturality_apply (⦋1⦌.const ⦋0⦌ 0).op x).trans
+      congr((Φ.obj b').map (Quiver.Hom.op $(Subsingleton.elim (α := ⦋1⦌ ⟶ ⦋0⦌) _ _)) _)
+
+end Cylinder
 
 section Const
 

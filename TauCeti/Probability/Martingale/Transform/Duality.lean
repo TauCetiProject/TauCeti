@@ -38,9 +38,7 @@ variable {Ω 𝕜 X : Type*} [RCLike 𝕜] {m : MeasurableSpace Ω}
   [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedSpace ℝ X]
   [CompleteSpace X]
   {μ : Measure Ω} [IsFiniteMeasure μ] {p q : ℝ≥0∞}
-  [Fact (1 ≤ p)] [Fact (1 ≤ q)]
-
-variable [IsScalarTower ℝ 𝕜 X] [q.HolderConjugate p]
+  [Fact (1 ≤ p)] [Fact (1 ≤ q)] [q.HolderConjugate p]
 
 /-- A finite deterministic transform transposes to the same scalar transform on the
 Bochner space with dual fibre and conjugate exponent. No complex conjugation is needed
@@ -51,7 +49,7 @@ theorem bochnerDualMap_scalarTransformLpCLM (F : Filtration ℕ m) (c : ℕ → 
       TauCeti.bochnerDualMap 𝕜 X μ p q g (F.scalarTransformLpCLM μ p c n f) := by
   simp only [scalarTransformLpCLM_apply, map_add, map_sum, map_smul, map_sub,
     add_apply, sum_apply, smul_apply, sub_apply]
-  simp_rw [TauCeti.bochnerDualMap_condExpLpCLM (F.le _)]
+  simp_rw [TauCeti.bochnerDualMap_condExpLpCLM]
 
 /-- Finite deterministic transforms have equal operator norms on a fibre and its
 continuous dual at conjugate exponents, including the endpoints. Reflexivity of the

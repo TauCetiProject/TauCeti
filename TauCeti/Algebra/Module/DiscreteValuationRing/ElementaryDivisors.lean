@@ -105,6 +105,9 @@ injection.
   `M ≃ ∏ i, R ⧸ 𝔪 ^ e i` computes the elementary divisors, as its positive exponents.
 * `TauCeti.IsDiscreteValuationRing.exists_linearEquiv_pi_elementaryDivisors`: a module of finite
   length decomposes with its elementary divisors as exponents.
+* `length_quotient_pow_maximalIdeal_smul_top_eq_sum_map_min` and
+  `nonempty_linearEquiv_iff_forall_length_eq` (same namespace): truncation lengths can be
+  computed from the multiset of elementary divisors and classify finite-length modules.
 * `nonempty_linearEquiv_pi_quotient_pow_iff_forall_length_eq` (same namespace): a module of finite
   length is `∏ i, R ⧸ 𝔪 ^ e i` exactly when `M ⧸ 𝔪 ^ k M` has length `∑ i, min k (e i)` for
   every `k`.
@@ -120,6 +123,8 @@ injection.
   `TauCeti.IsDiscreteValuationRing.card_elementaryDivisors` and
   `TauCeti.IsDiscreteValuationRing.natCard_eq_pow_sum_elementaryDivisors`: length, minimal number
   of generators and cardinality.
+* `TauCeti.IsDiscreteValuationRing.elementaryDivisors_eq_zero_of_not_isFiniteLength`: a module that
+  is not of finite length has no elementary divisors.
 * `TauCeti.IsDiscreteValuationRing.forall_mem_elementaryDivisors_le_one_iff`: the elementary
   divisors are all `1` exactly when `𝔪` kills the module.
 * `TauCeti.IsDiscreteValuationRing.spanFinrank_pow_maximalIdeal_smul_top`: for
@@ -472,6 +477,37 @@ theorem exists_linearEquiv_pi_elementaryDivisors (hM : IsFiniteLength R M) :
   rw [elementaryDivisors_eq_of_linearEquiv g, eq_comm, Multiset.filter_eq_self]
   simp [he]
 
+/-- The length of a truncation in terms of the intrinsic elementary divisors. -/
+theorem length_quotient_pow_maximalIdeal_smul_top_eq_sum_map_min (hM : IsFiniteLength R M) (k : ℕ) :
+    length R (M ⧸ (maximalIdeal R ^ k • ⊤ : Submodule R M)) =
+      ((elementaryDivisors R M).map (min k)).sum := by
+  obtain ⟨n, e, he, ⟨f⟩⟩ := exists_linearEquiv_pi_elementaryDivisors hM
+  rw [length_quotient_pow_maximalIdeal_smul_top f, ← he, Multiset.map_map,
+    Finset.sum_eq_multiset_sum]
+  rfl
+
+/-- Two finite-length modules over a DVR are isomorphic exactly when all their
+maximal-ideal truncations have equal lengths. -/
+theorem nonempty_linearEquiv_iff_forall_length_eq {N : Type*} [AddCommGroup N] [Module R N]
+    (hM : IsFiniteLength R M) (hN : IsFiniteLength R N) :
+    Nonempty (M ≃ₗ[R] N) ↔ ∀ k : ℕ,
+      length R (M ⧸ (maximalIdeal R ^ k • ⊤ : Submodule R M)) =
+      length R (N ⧸ (maximalIdeal R ^ k • ⊤ : Submodule R N)) := by
+  refine ⟨fun ⟨f⟩ k ↦ length_quotient_smul_top_congr f _, fun h ↦ ?_⟩
+  obtain ⟨n, d, hd, ⟨f⟩⟩ := exists_linearEquiv_pi_elementaryDivisors hM
+  obtain ⟨m, e, he, ⟨g⟩⟩ := exists_linearEquiv_pi_elementaryDivisors hN
+  have hd' (i) : 0 < d i :=
+    pos_of_mem_elementaryDivisors (hd ▸ Multiset.mem_map_of_mem d (Finset.mem_univ_val i))
+  have he' (i) : 0 < e i :=
+    pos_of_mem_elementaryDivisors (he ▸ Multiset.mem_map_of_mem e (Finset.mem_univ_val i))
+  obtain ⟨σ, hσ⟩ := Fintype.exists_equiv_of_forall_sum_min_eq hd' he' fun k ↦ by
+    have hk := h k
+    rw [length_quotient_pow_maximalIdeal_smul_top f,
+      length_quotient_pow_maximalIdeal_smul_top g] at hk
+    exact_mod_cast hk
+  obtain rfl : d = e ∘ σ := funext hσ
+  exact ⟨f.trans <| (LinearEquiv.piCongrLeft R (fun j ↦ R ⧸ maximalIdeal R ^ e j) σ).trans g.symm⟩
+
 /-- **The lengths of the truncations determine the type.** A module `M` of finite length is
 isomorphic to `∏ i, R ⧸ 𝔪 ^ e i` exactly when `M ⧸ 𝔪 ^ k M` has length `∑ i, min k (e i)` for every
 `k`. Zero exponents are allowed. -/
@@ -479,27 +515,25 @@ theorem nonempty_linearEquiv_pi_quotient_pow_iff_forall_length_eq (hM : IsFinite
     {ι : Type*} [Fintype ι] {e : ι → ℕ} :
     Nonempty (M ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ e i) ↔
       ∀ k, length R (M ⧸ (maximalIdeal R ^ k • ⊤ : Submodule R M)) = (∑ i, min k (e i) : ℕ) := by
-  refine ⟨fun ⟨f⟩ ↦ length_quotient_pow_maximalIdeal_smul_top f, fun h ↦ ?_⟩
-  -- Write both sides as products with positive exponents.
-  have : Subsingleton (R ⧸ maximalIdeal R ^ 0) := by simp
-  obtain ⟨n, d, -, ⟨f⟩⟩ := exists_linearEquiv_pi_elementaryDivisors hM
-  obtain ⟨m, d', hd', -, ⟨g⟩⟩ := LinearEquiv.exists_pi_pos R (fun k ↦ R ⧸ maximalIdeal R ^ k) d
-  obtain ⟨m', e', he', -, ⟨g'⟩⟩ := LinearEquiv.exists_pi_pos R (fun k ↦ R ⧸ maximalIdeal R ^ k) e
-  obtain ⟨σ, hσ⟩ := Fintype.exists_equiv_of_forall_sum_min_eq hd' he' fun k ↦ by
-    have h₁ := length_quotient_pow_maximalIdeal_smul_top (f.trans g) k
-    have h₂ := length_quotient_pow_maximalIdeal_smul_top g' k
-    rw [length_quotient_pow_maximalIdeal_smul_top (LinearEquiv.refl R _)] at h₂
-    rw [h] at h₁
-    exact_mod_cast h₁.symm.trans h₂
-  obtain rfl : d' = e' ∘ σ := funext hσ
-  exact ⟨f.trans <| g.trans <|
-    (LinearEquiv.piCongrLeft R (fun j ↦ R ⧸ maximalIdeal R ^ e' j) σ).trans g'.symm⟩
+  have h : IsFiniteLength R (∀ i, R ⧸ maximalIdeal R ^ e i) :=
+    .pi fun i ↦ isFiniteLength_quotient_maximalIdeal_pow (e i)
+  rw [nonempty_linearEquiv_iff_forall_length_eq hM h]
+  simp only [length_quotient_pow_maximalIdeal_smul_top (LinearEquiv.refl R _) (e := e)]
 
 /-- **The length of a module of finite length** is the sum of its elementary divisors. -/
 theorem length_eq_sum_elementaryDivisors (hM : IsFiniteLength R M) :
     length R M = (elementaryDivisors R M).sum := by
   obtain ⟨n, e, he, ⟨f⟩⟩ := exists_linearEquiv_pi_elementaryDivisors hM
   rw [f.length_eq, length_pi_quotient_pow_maximalIdeal, ← he, Finset.sum_eq_multiset_sum]
+
+/-- A module that is not of finite length has no elementary divisors, since every product
+`∏ i, R ⧸ 𝔪 ^ e i` has finite length. -/
+theorem elementaryDivisors_eq_zero_of_not_isFiniteLength (hM : ¬IsFiniteLength R M) :
+    elementaryDivisors R M = 0 := by
+  refine elementaryDivisors_eq_zero_of_not fun ⟨_, e, _, ⟨f⟩⟩ ↦
+    hM <| Module.length_ne_top_iff.1 ?_
+  rw [f.length_eq, length_pi_quotient_pow_maximalIdeal]
+  exact ENat.natCast_ne_top _
 
 /-- **The number of elementary divisors** of a module of finite length is its minimal number of
 generators, the dimension of `M ⧸ 𝔪 M` over the residue field. -/
@@ -578,13 +612,10 @@ theorem nonempty_linearEquiv_iff_elementaryDivisors_eq {N : Type*} [AddCommGroup
     (hM : IsFiniteLength R M) (hN : IsFiniteLength R N) :
     Nonempty (M ≃ₗ[R] N) ↔ elementaryDivisors R M = elementaryDivisors R N := by
   refine ⟨fun ⟨f⟩ ↦ elementaryDivisors_congr f, fun h ↦ ?_⟩
-  -- Both modules are products over the same number of factors, with increasing exponents.
-  obtain ⟨e, he, ⟨f⟩⟩ := exists_monotone_linearEquiv_pi_quotient_pow hM le_rfl
-  obtain ⟨e', he', ⟨f'⟩⟩ := exists_monotone_linearEquiv_pi_quotient_pow hN
-    (n := (⊤ : Submodule R M).spanFinrank)
-    (by rw [← card_elementaryDivisors hM, h, card_elementaryDivisors hN])
-  obtain rfl := eq_of_monotone_of_linearEquiv he he' h f f'
-  exact ⟨f.trans f'.symm⟩
+  rw [nonempty_linearEquiv_iff_forall_length_eq hM hN]
+  intro k
+  rw [length_quotient_pow_maximalIdeal_smul_top_eq_sum_map_min hM,
+    length_quotient_pow_maximalIdeal_smul_top_eq_sum_map_min hN, h]
 
 /-- A module of finite length has no elementary divisors exactly when it is trivial. -/
 theorem elementaryDivisors_eq_zero_iff (hM : IsFiniteLength R M) :

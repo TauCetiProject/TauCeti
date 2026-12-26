@@ -479,7 +479,8 @@ theorem f4ChevalleySpecialIsogeny_torusPoints (s : Fin F4.rank → Kˣ) :
 
 /-- **The character map of the exceptional isogeny of type `F₄`.** On the torus of `G_sc(F₄)` in
 its elementary subgroup, `τ` pulls characters back by the weight map of the special isogeny
-`TauCeti.DynkinType.f4SpecialIsogeny` of the root datum. -/
+`TauCeti.DynkinType.f4SpecialIsogeny` of the root datum, which sends a character `χ` to the
+character with coordinates `(χ₃, χ₂, 2 χ₁, 2 χ₀)` in fundamental-weight coordinates. -/
 theorem isCharacterMap_f4ChevalleySpecialIsogeny :
     IsCharacterMap (F4.scElementaryTorusPoints ht K) (f4ChevalleySpecialIsogeny ht K)
       f4SpecialIsogeny.weightMap :=

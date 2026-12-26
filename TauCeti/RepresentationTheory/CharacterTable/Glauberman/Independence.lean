@@ -8,9 +8,11 @@ module
 public import TauCeti.RepresentationTheory.CharacterTable.Glauberman.CompositionSeries
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.CompositionSeries.Diamond
+import TauCeti.GroupTheory.CoprimeAction.FixedPoints
 import TauCeti.GroupTheory.Index.Basic
 import TauCeti.GroupTheory.Solvable.Composition.Series
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Quotient.Inf
+import TauCeti.Logic.Function.Extend
 import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Cyclic.Transport
 import TauCeti.RepresentationTheory.CharacterTable.Glauberman.PGroup
 import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Step
@@ -18,7 +20,7 @@ import TauCeti.RepresentationTheory.CharacterTable.ModPrime
 import TauCeti.RingTheory.IntegralClosure.ModPrime
 
 /-!
-# Independence of Glauberman's construction from the composition series
+# Independence of Glauberman's construction from the composition series, and its consequences
 
 Let a finite solvable group `S` act on a finite group `Γ` with coprime orders. Glauberman's
 character `Λ(θ)` of `Γ`, for an irreducible character `θ` of `C_Γ(S)`, is defined along a
@@ -32,6 +34,13 @@ For cyclic `S` this follows from the composition of two steps inside a cyclic fa
 `S ⧸ (U₁ ⊓ U₂)` is cyclic and both routes from `S` to `U₁ ⊓ U₂` are the step of that cyclic factor;
 if they are the same prime `p`, both routes restrict to `± θ` modulo `p`, which determines `θ`.
 
+Independence has the consequences of Glauberman 1968, Corollaries 7–9, pp. 1479–1480. An
+automorphism of the action carries a series to another series, so `Λ` is compatible with
+automorphisms; conjugation by `b ∈ S` fixes `C_Γ(S)`, so `Λ(θ)` is `S`-invariant. Going up a
+series, each `S_{i+1}`-invariant irreducible character of `C_Γ(S_i)` is reached by one cyclic step,
+so `Λ` maps the irreducible characters of `C_Γ(S)` onto the `S`-invariant irreducible characters
+of `Γ`.
+
 ## Main results
 
 * `TauCeti.GroupCompositionSeries.glaubermanLift_eq_glaubermanLift`: the character `Λ(θ)` is the
@@ -40,11 +49,22 @@ if they are the same prime `p`, both routes restrict to `± θ` modulo `p`, whic
   is the inverse cyclic correspondent of `θ`, for every composition series.
 * `TauCeti.GroupCompositionSeries.glaubermanLift_apply_of_smul_eq`: for the trivial action,
   `Λ(θ) = θ`.
+* `TauCeti.GroupCompositionSeries.glaubermanLift_comp_mulEquiv`: `Λ` is compatible with
+  automorphisms `e` of `S` and `f` of `Γ` satisfying `f (s • g) = e s • f g`.
+* `TauCeti.GroupCompositionSeries.glaubermanLift_mem_invariantIrreducibleCharacters`: `Λ(θ)` is an
+  `S`-invariant irreducible character of `Γ`.
+* `TauCeti.GroupCompositionSeries.glaubermanLift_bijOn`: `Λ` maps the irreducible characters of
+  `C_Γ(S)` bijectively onto the `S`-invariant irreducible characters of `Γ`.
+* `TauCeti.natCard_invariantIrreducibleCharacters_eq_natCard_irreducibleCharacters` and
+  `TauCeti.natCard_invariantIrreducibleCharacters_eq_natCard_invariant_conjClasses`: `S` fixes as
+  many irreducible characters of `Γ` as `C_Γ(S)` has irreducible characters, and as `S` fixes
+  conjugacy classes of `Γ`.
 
 ## References
 
 * G. Glauberman, *Correspondences of characters for relatively prime operator groups*,
-  Canad. J. Math. 20 (1968), 1465–1488, Theorem 4 (b), (c), p. 1478.
+  Canad. J. Math. 20 (1968), 1465–1488, Theorem 4 (b), (c), p. 1478, and Corollaries 7–9,
+  pp. 1479–1480.
 -/
 
 public section
@@ -276,6 +296,91 @@ private theorem GlaubermanChain.eq_glaubermanStep_bot [Finite S] [IsCyclic S]
     rw [ih (glaubermanStep_mem_irreducibleCharacters h.lt.le (hcopT T) hμ),
       glaubermanStep_glaubermanStep bot_le h.lt.le (hcopT T) (pow_one _).symm hμ]
 
+/-- A chain transports along automorphisms `e` of `S` and `f` of `Γ` with
+`f (s • g) = e s • f g`. -/
+private theorem GlaubermanChain.comp_mulEquiv [Finite S] [Group.IsSolvable S]
+    (hcop : (Nat.card Γ).Coprime (Nat.card S)) {e : S ≃* S} {f : Γ ≃* Γ}
+    (hf : ∀ (s : S) (g : Γ), f (s • g) = e s • f g) {T : Subgroup S} {μ ν : Γ → k}
+    (hμ : (fun x : FixedPoints.subgroup T Γ ↦ μ x) ∈
+      irreducibleCharacters k (FixedPoints.subgroup T Γ))
+    (h : GlaubermanChain T μ ν) :
+    GlaubermanChain (T.comap e.toMonoidHom) (μ ∘ f) (ν ∘ f) := by
+  induction h with
+  | bot μ =>
+    rw [MonoidHom.comap_bot, (MonoidHom.ker_eq_bot_iff _).2 e.injective]
+    exact .bot _
+  | @step U T h μ ν _ ih =>
+    have := h.normal
+    have := h.isCyclic_quotient
+    have h' := h.comap e.toMonoidHom e.surjective
+    have hcopT := hcop.coprime_dvd_right T.card_subgroup_dvd_card
+    refine .step h' ?_
+    rw [glaubermanStep_comp_mulEquiv h.lt.le hcopT e.surjective hf hμ]
+    exact ih (glaubermanStep_mem_irreducibleCharacters h.lt.le hcopT hμ)
+
+/-- Two chains from `T` with the same end start with characters agreeing on `C_Γ(T)`. -/
+private theorem GlaubermanChain.eqOn [Finite S] [Group.IsSolvable S]
+    (hcop : (Nat.card Γ).Coprime (Nat.card S)) {T : Subgroup S} {μ μ' ν : Γ → k}
+    (hμ : (fun x : FixedPoints.subgroup T Γ ↦ μ x) ∈
+      irreducibleCharacters k (FixedPoints.subgroup T Γ))
+    (hμ' : (fun x : FixedPoints.subgroup T Γ ↦ μ' x) ∈
+      irreducibleCharacters k (FixedPoints.subgroup T Γ))
+    (h : GlaubermanChain T μ ν) (h' : GlaubermanChain T μ' ν) :
+    Set.EqOn μ μ' (FixedPoints.subgroup T Γ) := by
+  induction h generalizing μ' with
+  | bot μ =>
+    cases h' with
+    | bot => exact fun _ _ ↦ rfl
+    | step h₂ => exact absurd h₂.lt not_lt_bot
+  | @step U T h μ ν _ ih =>
+    have := h.normal
+    have := h.isCyclic_quotient
+    have hcopT := hcop.coprime_dvd_right T.card_subgroup_dvd_card
+    -- Continue the step of `μ'` along some chain from `U`; its end is that of `h'`.
+    obtain ⟨s, hs0, hsl⟩ := exists_relSeries_isCompositionStep_between
+      (bot_le : (⊥ : Subgroup S) ≤ U) inferInstance
+    obtain ⟨ν', hν'⟩ := exists_glaubermanChain s hs0 (Fin.last _) (glaubermanStep U T μ')
+    rw [RelSeries.last] at hsl
+    rw [hsl] at hν'
+    rw [(GlaubermanChain.step h hν').eq hcop hμ' h'] at hν'
+    exact eqOn_of_eqOn_glaubermanStep h.lt.le hcopT hμ hμ'
+      (ih (glaubermanStep_mem_irreducibleCharacters h.lt.le hcopT hμ)
+        (glaubermanStep_mem_irreducibleCharacters h.lt.le hcopT hμ') hν')
+
+/-- **Every invariant character ends a chain from each term of a series.** An irreducible
+character `ν` of `Γ` invariant under the term `S_i` of a composition series is the end of a chain
+from `S_i` starting at a function vanishing off `C_Γ(S_i)` and irreducible there. -/
+private theorem exists_glaubermanChain_of_smul_eq [Finite S] [Group.IsSolvable S]
+    (hcop : (Nat.card Γ).Coprime (Nat.card S)) (s : GroupCompositionSeries S)
+    (i : Fin (s.length + 1)) {ν : Γ → k} (hν : ν ∈ irreducibleCharacters k Γ)
+    (hinv : ∀ t ∈ s i, ∀ x, ν (t • x) = ν x) :
+    ∃ μ : Γ → k, (fun x : FixedPoints.subgroup (s i) Γ ↦ μ x) ∈
+        irreducibleCharacters k (FixedPoints.subgroup (s i) Γ) ∧
+      (∀ x ∉ FixedPoints.subgroup (s i) Γ, μ x = 0) ∧ GlaubermanChain (s i) μ ν := by
+  induction i using Fin.induction with
+  | zero =>
+    have h0 : FixedPoints.subgroup (s 0) Γ = ⊤ := by rw [s.apply_zero, FixedPoints.subgroup_bot]
+    refine ⟨ν, ?_, fun x hx ↦ (hx (h0 ▸ mem_top x)).elim, s.apply_zero ▸ .bot ν⟩
+    rw [restrict_mem_irreducibleCharacters_congr h0]
+    exact (topEquiv (G := Γ)).comp_mem_irreducibleCharacters_iff.2 hν
+  | succ i ih =>
+    have := s.isCyclic_quotient i
+    have hle := (s.step i).lt.le
+    have hcopT := hcop.coprime_dvd_right (s i.succ).card_subgroup_dvd_card
+    obtain ⟨μ, hμ, hμ0, hch⟩ := ih fun t ht ↦ hinv t (hle ht)
+    -- `μ` is invariant under `S_{i+1}`: twisting the chain by `t ∈ S_{i+1}` keeps its end.
+    have hμinv (t : S) (ht : t ∈ s i.succ) (x : Γ)
+        (hx : x ∈ FixedPoints.subgroup (s i.castSucc) Γ) : μ (t • x) = μ x := by
+      have htn : t ∈ normalizer (s i.castSucc) :=
+        (normal_subgroupOf_iff_le_normalizer hle).1 inferInstance ht
+      have hc := hch.comp_mulEquiv hcop (e := MulAut.conj t)
+        (f := MulDistribMulAction.toMulEquiv Γ t) (fun s g ↦ by simp [← mul_smul]) hμ
+      rw [mem_normalizer_iff_comap_conj_eq.1 htn,
+        show ν ∘ MulDistribMulAction.toMulEquiv Γ t = ν from funext fun x ↦ hinv t ht x] at hc
+      exact hc.eqOn hcop (comp_smul_mem_irreducibleCharacters htn hμ) hμ hch hx
+    obtain ⟨μ', hμ', hμ'0, hμ'μ⟩ := exists_glaubermanStep_eq hle hcopT hμ hμinv hμ0
+    exact ⟨μ', hμ', hμ'0, .step (s.step i) (by rw [hμ'μ]; exact hch)⟩
+
 namespace GroupCompositionSeries
 
 omit [IsAlgClosed k] [CharZero k] [Finite Γ] in
@@ -370,6 +475,135 @@ theorem glaubermanLift_apply_of_smul_eq [Group.IsSolvable S] (s : GroupCompositi
         (s.glaubermanStage_mem_irreducibleCharacters hcop hθ i.succ) (hmem _ _), ih]
   exact key 0
 
+/-- **Glauberman's character is compatible with automorphisms of the action** (Glauberman 1968,
+Corollary 7, p. 1479): let automorphisms `e` of `S` and `f` of `Γ` satisfy
+`f (s • g) = e s • f g`, so that `f` maps `C_Γ(S)` onto itself. If the irreducible characters
+`θ'` and `θ` of `C_Γ(S)` correspond under `f`, then `Λ(θ') = Λ(θ) ∘ f`. -/
+theorem glaubermanLift_comp_mulEquiv [Group.IsSolvable S] (s : GroupCompositionSeries S)
+    (hcop : (Nat.card Γ).Coprime (Nat.card S)) {e : S ≃* S} {f : Γ ≃* Γ}
+    (hf : ∀ (s : S) (g : Γ), f (s • g) = e s • f g) {θ θ' : FixedPoints.subgroup S Γ → k}
+    (hθ : θ ∈ irreducibleCharacters k (FixedPoints.subgroup S Γ))
+    (h : ∀ x x' : FixedPoints.subgroup S Γ, f x = x' → θ' x = θ x') :
+    s.glaubermanLift θ' = s.glaubermanLift θ ∘ f := by
+  have := s.finite
+  have hmem (x : Γ) := FixedPoints.apply_mem_subgroup_iff (φ := e.toMonoidHom) e.surjective hf x
+  have hθ' : θ' ∈ irreducibleCharacters k (FixedPoints.subgroup S Γ) := by
+    convert (Subgroup.congrOfMapEq f (FixedPoints.map_subgroup (φ := e.toMonoidHom)
+      e.surjective hf)).comp_mem_irreducibleCharacters_iff.2 hθ using 1
+    funext x
+    exact h x _ (Subgroup.coe_congrOfMapEq_apply _ _ x).symm
+  -- Transport the chain of `θ` along `(e, f)`; its start is the extension by zero of `θ'`.
+  have hc := (s.glaubermanChain_top θ).comp_mulEquiv hcop hf (extend_mem_irreducibleCharacters hθ)
+  rw [comap_top] at hc
+  have hext : Function.extend (fun x : FixedPoints.subgroup S Γ ↦ (x : Γ)) θ 0 ∘ f =
+      Function.extend (fun x : FixedPoints.subgroup S Γ ↦ (x : Γ)) θ' 0 := by
+    symm
+    have hrestrict : θ' = (Function.extend
+        (fun x : FixedPoints.subgroup S Γ ↦ (x : Γ)) θ 0 ∘ f) ∘ Subtype.val := by
+      funext x
+      rw [Function.comp_apply, Function.comp_apply,
+        Subtype.val_injective.extend_apply θ 0 ⟨f x, (hmem x).2 x.property⟩]
+      exact h x _ rfl
+    rw [hrestrict]
+    apply Function.extend_comp_eq_of_forall_notMem_range
+    intro x hx
+    rw [Function.comp_apply, Function.extend_apply' _ _ _
+      (fun ⟨y, hy⟩ ↦ hx ⟨⟨x, (hmem x).1 (hy ▸ y.property)⟩, rfl⟩)]
+    rfl
+  rw [hext] at hc
+  exact (s.glaubermanChain_top θ').eq hcop (extend_mem_irreducibleCharacters hθ') hc
+
+/-- **Glauberman's character is invariant** (Glauberman 1968, Corollary 8, p. 1479): for `S`
+solvable of order coprime to `|Γ|`, `Λ(θ)` is `S`-invariant for every composition series of `S`. -/
+theorem glaubermanLift_smul [Group.IsSolvable S] (s : GroupCompositionSeries S)
+    (hcop : (Nat.card Γ).Coprime (Nat.card S)) {θ : FixedPoints.subgroup S Γ → k}
+    (hθ : θ ∈ irreducibleCharacters k (FixedPoints.subgroup S Γ)) (b : S) (x : Γ) :
+    s.glaubermanLift θ (b • x) = s.glaubermanLift θ x := by
+  refine (congrFun (s.glaubermanLift_comp_mulEquiv hcop (e := MulAut.conj b)
+    (f := MulDistribMulAction.toMulEquiv Γ b) (fun s g ↦ by simp [← mul_smul]) hθ
+    fun y y' hy ↦ ?_) x).symm
+  rw [show y' = y from
+    Subtype.ext (hy.symm.trans ((FixedPoints.mem_subgroup S Γ _).1 y.property b))]
+
+/-- **Glauberman's character is an invariant irreducible character** (Glauberman 1968,
+Corollary 8, p. 1479), for every composition series of a solvable `S` of order coprime to
+`|Γ|`. -/
+theorem glaubermanLift_mem_invariantIrreducibleCharacters [Group.IsSolvable S]
+    (s : GroupCompositionSeries S) (hcop : (Nat.card Γ).Coprime (Nat.card S))
+    {θ : FixedPoints.subgroup S Γ → k}
+    (hθ : θ ∈ irreducibleCharacters k (FixedPoints.subgroup S Γ)) :
+    s.glaubermanLift θ ∈ invariantIrreducibleCharacters k S Γ :=
+  have := s.finite
+  mem_invariantIrreducibleCharacters_iff.2
+    ⟨s.glaubermanLift_mem_irreducibleCharacters hcop hθ, s.glaubermanLift_smul hcop hθ⟩
+
+/-- **Glauberman's construction is onto the invariant characters** (Glauberman 1968,
+Corollary 8, p. 1479): for `S` solvable of order coprime to `|Γ|` and any composition series of
+`S`, every `S`-invariant irreducible character of `Γ` is `Λ(θ)` for an irreducible character `θ`
+of `C_Γ(S)`. -/
+theorem glaubermanLift_surjOn [Group.IsSolvable S] (s : GroupCompositionSeries S)
+    (hcop : (Nat.card Γ).Coprime (Nat.card S)) :
+    Set.SurjOn (s.glaubermanLift (k := k) (Γ := Γ))
+      (irreducibleCharacters k (FixedPoints.subgroup S Γ))
+      (invariantIrreducibleCharacters k S Γ) := by
+  intro χ hχ
+  have := s.finite
+  obtain ⟨hχirr, hχinv⟩ := mem_invariantIrreducibleCharacters_iff.1 hχ
+  obtain ⟨μ, hμ, hμ0, hch⟩ := exists_glaubermanChain_of_smul_eq hcop s (Fin.last _) hχirr
+    fun t _ x ↦ hχinv t x
+  rw [s.apply_last] at hμ hμ0 hch
+  rw [FixedPoints.subgroup_top] at hμ0
+  have hθ := (restrict_mem_irreducibleCharacters_congr (FixedPoints.subgroup_top S Γ)).1 hμ
+  refine ⟨_, hθ, ?_⟩
+  -- The extension by zero of `μ` restricted to `C_Γ(S)` is `μ`.
+  have hext : Function.extend (fun x : FixedPoints.subgroup S Γ ↦ (x : Γ))
+      (fun x : FixedPoints.subgroup S Γ ↦ μ x) 0 = μ := by
+    apply Function.extend_comp_eq_of_forall_notMem_range
+    intro x hx
+    exact hμ0 x fun hmem ↦ hx ⟨⟨x, hmem⟩, rfl⟩
+  have h := s.glaubermanChain_top fun x : FixedPoints.subgroup S Γ ↦ μ x
+  rw [hext] at h
+  exact h.eq hcop hμ hch
+
+/-- **Glauberman's construction is a bijection** (Glauberman 1968, Corollary 8, p. 1479): for `S`
+solvable of order coprime to `|Γ|` and any composition series of `S`, `θ ↦ Λ(θ)` maps the
+irreducible characters of `C_Γ(S)` bijectively onto the `S`-invariant irreducible characters of
+`Γ`. -/
+theorem glaubermanLift_bijOn [Group.IsSolvable S] (s : GroupCompositionSeries S)
+    (hcop : (Nat.card Γ).Coprime (Nat.card S)) :
+    Set.BijOn (s.glaubermanLift (k := k) (Γ := Γ))
+      (irreducibleCharacters k (FixedPoints.subgroup S Γ))
+      (invariantIrreducibleCharacters k S Γ) :=
+  have := s.finite
+  ⟨fun _ hθ ↦ s.glaubermanLift_mem_invariantIrreducibleCharacters hcop hθ,
+    s.glaubermanLift_injOn hcop, s.glaubermanLift_surjOn hcop⟩
+
 end GroupCompositionSeries
+
+variable [Finite S] [Group.IsSolvable S]
+
+/-- **Invariant characters are counted by `C_Γ(S)`** (Glauberman 1968, Corollary 9, p. 1480): a
+solvable group `S` acting on `Γ` with coprime orders fixes as many irreducible characters of `Γ`
+as `C_Γ(S)` has irreducible characters. -/
+theorem natCard_invariantIrreducibleCharacters_eq_natCard_irreducibleCharacters
+    (hcop : (Nat.card Γ).Coprime (Nat.card S)) :
+    Nat.card (invariantIrreducibleCharacters k S Γ) =
+      Nat.card (irreducibleCharacters k (FixedPoints.subgroup S Γ)) :=
+  have s := (nonempty_groupCompositionSeries (G := S)).some
+  (Nat.card_congr ((s.glaubermanLift_bijOn hcop).equiv _)).symm
+
+/-- **Brauer's permutation lemma for a coprime solvable action** (Glauberman 1968, Corollary 9,
+p. 1480): a solvable group `S` acting on `Γ` with coprime orders fixes as many irreducible
+characters of `Γ` as conjugacy classes of `Γ`. -/
+theorem natCard_invariantIrreducibleCharacters_eq_natCard_invariant_conjClasses
+    (hcop : (Nat.card Γ).Coprime (Nat.card S)) :
+    Nat.card (invariantIrreducibleCharacters k S Γ) =
+      Nat.card {K : ConjClasses Γ // ∀ s : S, MulDistribMulAction.toMulAut S Γ s • K = K} := by
+  let _ : Invertible (Nat.card (FixedPoints.subgroup S Γ) : k) :=
+    invertibleOfNonzero (Nat.cast_ne_zero.2 Nat.card_pos.ne')
+  rw [natCard_invariantIrreducibleCharacters_eq_natCard_irreducibleCharacters hcop,
+    card_irreducibleCharacters,
+    natCard_conjClasses_fixedPoints_subgroup_eq_natCard_invariant_conjClasses_of_coprime
+      hcop.symm (Or.inl inferInstance)]
 
 end TauCeti

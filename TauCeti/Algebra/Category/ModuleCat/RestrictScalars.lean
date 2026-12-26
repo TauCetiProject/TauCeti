@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.Finiteness.Basic
+public import TauCeti.Algebra.Category.ModuleCat.Basic
 
 /-!
 # Semilinear maps, finite generation and projectivity under restriction of scalars
@@ -38,6 +39,10 @@ and lets `b` act as `f b`. So an additive isomorphism `g : Z ≃ W` onto a `B`-m
 `g (f b • z) = b • g z` is an isomorphism of `B`-modules from the restricted module to `W`. Along a
 surjective homomorphism of `R`-algebras `σ : Γ → Γ'`, restriction of scalars does not change which
 additive endomorphisms of a `Γ'`-module are linear, so it keeps the endomorphism algebra.
+
+For a functor `Φ : C ⥤ ModuleCat S` and `f : S' →+* S`, restricting scalars does not change the
+underlying abelian-group functor (`CategoryTheory.Functor.moduleCoeff_comp_restrictScalars`), and
+`s : S'` acts on it as `f s` (`CategoryTheory.Functor.moduleScalarAction_comp_restrictScalars`).
 
 The API is dot notation on the ring homomorphism, respectively the ring isomorphism: use
 `f.finite_restrictScalars_iff hf M` and `e.projective_restrictScalars_iff M`.
@@ -76,6 +81,9 @@ The API is dot notation on the ring homomorphism, respectively the ring isomorph
 
 * `RingHom.finite_restrictScalars_iff` and `RingHom.isFG_restrictScalars_iff`: finite generation
   is invariant under restriction of scalars along a surjective ring homomorphism.
+* `RingHom.full_restrictScalars_of_forall_exists_isUnit`: restriction of scalars along `f : R →+* S`
+  is full if every element of `S` becomes an element of the image of `f` after multiplication by a
+  unit `f r`.
 * `RingHom.full_restrictScalars`: restriction of scalars along a surjective ring homomorphism is
   full.
 * `RingHom.finite_restrictScalars_iff_of_finite`: finite generation is invariant under
@@ -127,19 +135,31 @@ theorem finite_restrictScalars_iff (f : R →+* S) (hf : Function.Surjective f)
   LinearMap.finite_iff_of_bijective (f.restrictScalarsSemilinearMap M)
     Function.bijective_id
 
+/-- **Restriction of scalars along a ring homomorphism with denominators is full.** Suppose that for
+every `s : S` there is `r : R` such that `f r` is a unit and `f r * s` lies in the image of `f`.
+Then every `R`-linear map between `S`-modules is `S`-linear. Surjective homomorphisms and
+localizations of commutative rings satisfy the hypothesis. -/
+theorem full_restrictScalars_of_forall_exists_isUnit (f : R →+* S)
+    (hf : ∀ s, ∃ r, IsUnit (f r) ∧ f r * s ∈ Set.range f) :
+    (ModuleCat.restrictScalars.{v} f).Full where
+  map_surjective {M N} g := by
+    -- `g` as an additive map between `M` and `N` themselves: restriction of scalars keeps the
+    -- underlying additive groups.
+    let φ : M →+ N := g.hom.toAddMonoidHom
+    have hφ (r : R) (m : M) : φ (f r • m) = f r • φ m := by
+      rw [← ModuleCat.restrictScalars.smul_def' f r m]
+      exact (g.hom.map_smul r m).trans (ModuleCat.restrictScalars.smul_def f r (g.hom m))
+    have hφ' (s : S) (m : M) : φ (s • m) = s • φ m := by
+      obtain ⟨r, hr, q, hq⟩ := hf s
+      rw [← hr.smul_left_cancel, ← hφ, smul_smul, smul_smul, ← hq, hφ]
+    exact ⟨ModuleCat.ofHom { φ with map_smul' := hφ' }, rfl⟩
+
 /-- **Restriction of scalars along a surjective ring homomorphism is full.** An `R`-linear map
 between `S`-modules with scalars restricted along a surjective `f : R →+* S` is `S`-linear, since
 every scalar of `S` is the image of a scalar of `R`. -/
 theorem full_restrictScalars (f : R →+* S) (hf : Function.Surjective f) :
-    (ModuleCat.restrictScalars.{v} f).Full where
-  map_surjective {M N} g :=
-    ⟨ModuleCat.ofHom
-      { toFun := g
-        map_add' := map_add g.hom
-        map_smul' := fun s m ↦ by
-          obtain ⟨r, rfl⟩ := hf s
-          rw [RingHom.id_apply, ← ModuleCat.restrictScalars.smul_def' f r m, map_smul,
-            ModuleCat.restrictScalars.smul_def] }, rfl⟩
+    (ModuleCat.restrictScalars.{v} f).Full :=
+  f.full_restrictScalars_of_forall_exists_isUnit fun s ↦ ⟨1, by simp, by simpa using hf s⟩
 
 /-- Restricting scalars along a surjective ring homomorphism preserves and reflects the object
 property of being finitely generated. -/
@@ -588,3 +608,29 @@ theorem moduleEndRestrictScalarsAlgEquiv_symm_apply (ψ : Module.End Γ' W) (w :
 end AlgHom
 
 end Iso
+
+namespace CategoryTheory.Functor
+
+universe w v' u'
+
+variable {C : Type u'} [Category.{v'} C] {S S' : Type*} [Ring S] [Ring S']
+
+/-- Restricting scalars does not change the underlying abelian-group functor. -/
+@[simp]
+theorem moduleCoeff_comp_restrictScalars (Φ : C ⥤ ModuleCat.{w} S) (f : S' →+* S) :
+    moduleCoeff (Φ ⋙ ModuleCat.restrictScalars.{w} f) = moduleCoeff Φ :=
+  -- `ModuleCat.restrictScalars f` keeps the underlying abelian group of each module
+  (rfl)
+
+/-- The scalar action restricted along `f` is the scalar action of `Φ` composed with `f`. -/
+@[simp]
+theorem moduleScalarAction_comp_restrictScalars (Φ : C ⥤ ModuleCat.{w} S) (f : S' →+* S)
+    (s : S') :
+    moduleScalarAction (Φ ⋙ ModuleCat.restrictScalars.{w} f) s = moduleScalarAction Φ (f s) :=
+  End.ext (by
+    ext c x
+    exact (moduleScalarAction_app_apply _ s c x).trans
+      ((ModuleCat.restrictScalars.smul_def f (M := Φ.obj c) s x).trans
+        (moduleScalarAction_app_apply Φ (f s) c x).symm))
+
+end CategoryTheory.Functor

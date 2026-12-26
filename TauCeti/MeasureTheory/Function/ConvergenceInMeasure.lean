@@ -69,6 +69,9 @@ with families converging in measure
   countably generated filter, with measurability required only eventually.
 * `MeasureTheory.TendstoInMeasure.bdd_smul`: pointwise scalar multiplication by a uniformly
   bounded function preserves convergence in measure without measurability or finiteness.
+* `MeasureTheory.TendstoInMeasure.of_norm_le_mul`: a family dominated, eventually in the filter
+  and almost everywhere, by a constant multiple of a real family tending to `0` in measure tends
+  to `0` in measure, without measurability or finiteness.
 * `MeasureTheory.tendstoInMeasure_of_tendsto_integral_norm_sq`: convergence in mean square
   implies convergence in measure for any measure and filter.
 * `MeasureTheory.tendsto_measure_compl_of_ae_eventually_mem`: on a finite measure space, the
@@ -141,8 +144,6 @@ with families converging in measure
 * `MeasureTheory.TendstoInMeasure.uniformContinuous_comp` and
   `MeasureTheory.TendstoInMeasure.uniformContinuous₂_comp`: post-composition with uniformly
   continuous unary and binary maps on arbitrary measure spaces.
-* `MeasureTheory.TendstoInMeasure.tendsto_measure_dist_ge_prod`: a family converging in measure
-  is Cauchy in measure, by composing with the distance.
 * `MeasureTheory.TendstoInMeasure.add`, `neg`, `sub`, `const_smul`: uniform-group and constant
   scalar operations on arbitrary measure spaces.
 * `MeasureTheory.tendsto_measure_dist_ge_atTop`: distance tightness of almost-everywhere strongly
@@ -685,18 +686,6 @@ theorem TendstoInMeasure.uniformContinuous₂_comp [PseudoEMetricSpace E₁] [Ps
     TendstoInMeasure μ (fun i x ↦ Ψ (f₁ i x) (f₂ i x)) l (fun x ↦ Ψ (g₁ x) (g₂ x)) :=
   (hf₁.prodMk hf₂).uniformContinuous_comp hΨ
 
-/-- A family converging in measure is Cauchy in measure: for every `ε > 0`, the measure of the
-set where two of its members are at least `ε` apart tends to `0` as both indices tend along `l`.
-No measurability or finiteness assumption is needed. -/
-theorem TendstoInMeasure.tendsto_measure_dist_ge_prod [PseudoMetricSpace E] {f : ι → α → E}
-    {g : α → E} (h : TendstoInMeasure μ f l g) {ε : ℝ} (hε : 0 < ε) :
-    Tendsto (fun p : ι × ι ↦ μ {x | ε ≤ dist (f p.1 x) (f p.2 x)}) (l ×ˢ l) (𝓝 0) := by
-  have hd : TendstoInMeasure μ (fun p x ↦ dist (f p.1 x) (f p.2 x)) (l ×ˢ l)
-      (fun x ↦ dist (g x) (g x)) :=
-    TendstoInMeasure.uniformContinuous₂_comp (Ψ := fun a b : E ↦ dist a b) uniformContinuous_dist
-      (h.comp tendsto_fst) (h.comp tendsto_snd)
-  simpa only [dist_self, Real.dist_0_eq_abs, abs_dist] using tendstoInMeasure_iff_dist.1 hd ε hε
-
 /-- Pointwise addition preserves convergence in measure in any uniform additive group and on
 any measure space. -/
 theorem TendstoInMeasure.add [AddGroup E] [PseudoEMetricSpace E] [IsUniformAddGroup E]
@@ -753,6 +742,27 @@ theorem TendstoInMeasure.bdd_smul [SeminormedAddCommGroup 𝕜] [PseudoMetricSpa
         hx.trans ((dist_smul_pair (c x) (f i x) (g x)).trans <| by
           rw [dist_zero_right]
           exact mul_le_mul_of_nonneg_right ((hc x).trans (le_max_left C 1)) dist_nonneg)
+
+/-- A family dominated, eventually in the filter and almost everywhere, by a constant multiple of
+a real family tending to `0` in measure tends to `0` in measure, with no measurability or
+finite-measure assumptions. -/
+theorem TendstoInMeasure.of_norm_le_mul [SeminormedAddCommGroup E] {f : ι → α → E}
+    {g : ι → α → ℝ} {K : ℝ} (hg : TendstoInMeasure μ g l 0)
+    (hle : ∀ᶠ i in l, ∀ᵐ x ∂μ, ‖f i x‖ ≤ K * g i x) :
+    TendstoInMeasure μ f l 0 := by
+  rw [tendstoInMeasure_iff_norm] at hg ⊢
+  intro ε hε
+  have hK : 0 < |K| + 1 := by positivity
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    (hg (ε / (|K| + 1)) (div_pos hε hK)) (.of_forall fun _ ↦ zero_le) ?_
+  filter_upwards [hle] with i hi
+  refine measure_mono_ae (hi.mono fun x hx hεx ↦ ?_)
+  simp only [Set.mem_ofPred_eq, Pi.zero_apply, sub_zero] at hεx ⊢
+  rw [div_le_iff₀ hK]
+  calc ε ≤ ‖f i x‖ := hεx
+    _ ≤ K * g i x := hx
+    _ ≤ |K| * ‖g i x‖ := by rw [Real.norm_eq_abs, ← abs_mul]; exact le_abs_self _
+    _ ≤ ‖g i x‖ * (|K| + 1) := by nlinarith [norm_nonneg (g i x)]
 
 /-- Finite sums preserve convergence in measure in any uniform additive commutative group and on
 any measure space. -/

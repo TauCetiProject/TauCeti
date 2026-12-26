@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.SelfAdjointFiniteAdele.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.StandardFiniteAdeleHaar
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.NumberTheory.NumberField.Countable
 
 /-!
@@ -50,6 +51,8 @@ convergence of the double integral.
 * `MeasureTheory.Measure.conj_normDensity`: the complex conjugate of `δ(Φ₀, α)` is
   `δ(conj ∘ Φ₀, α)`; so `δ(Φ₀, α)` is real for real `Φ₀`
   (`MeasureTheory.Measure.im_normDensity_ofReal`).
+* `MeasureTheory.Measure.normDensity_comp_equiv`: `δ` does not depend on the indexing of the
+  coordinates.
 
 ## References
 
@@ -57,6 +60,14 @@ convergence of the double integral.
   527–606.
 * A. Weil, *Sur la formule de Siegel dans la théorie des groupes classiques*, Acta Math. 113
   (1965), 1–87.
+
+## Attribution
+
+`MeasureTheory.Measure.normDensity_comp_equiv` is a step of `classSum_eq_mul_normDensity` in
+`src/Lib/SiegelWeil/OneVector/SiegelClassSum.lean` of
+https://github.com/leanprover-community/riemann-hypothesis
+at commit `bc0e48a9c6` (Apache 2.0), which descends from
+https://github.com/lsernau/grh-lean (Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -161,5 +172,26 @@ theorem im_normDensity_ofReal (μ : Measure 𝔸ᶠ[E]) (Φ₀ : (ι → 𝔸ᶠ
     (normDensity E μ (fun x ↦ (Φ₀ x : ℂ)) α).im = 0 := by
   rw [← Complex.conj_eq_iff_im, conj_normDensity]
   simp
+
+/-- **The density at a norm does not depend on the indexing of the coordinates**: for
+`e : ι ≃ ι'`, the density of `y ↦ Φ₀(y ∘ e)` on `𝔸_f^{ι'}` is that of `Φ₀` on `𝔸_f^ι`. -/
+theorem normDensity_comp_equiv {ι' : Type*} [Fintype ι'] (μ : Measure 𝔸ᶠ[E])
+    (e : ι ≃ ι') (Φ₀ : (ι → 𝔸ᶠ[E]) → ℂ) (α : 𝔸ᶠ[E]) :
+    normDensity E μ (fun y ↦ Φ₀ (y ∘ e)) α = normDensity E μ Φ₀ α := by
+  rw [normDensity_def, normDensity_def]
+  refine integral_congr_ae (.of_forall fun z ↦ ?_)
+  -- reindexing the coordinates by `e`, as a measurable equivalence
+  let e' : (ι' → 𝔸ᶠ[E]) ≃ᵐ (ι → 𝔸ᶠ[E]) :=
+    MeasurableEquiv.arrowCongr' e.symm (MeasurableEquiv.refl _)
+  have he' : ⇑e' = fun x i ↦ x (e i) := MeasurableEquiv.coe_arrowCongr'_symm_refl e
+  have hmp : MeasurePreserving e' (Measure.pi fun _ ↦ μ) (Measure.pi fun _ ↦ μ) := by
+    rw [he']
+    exact measurePreserving_pi_comp_equiv (fun _ ↦ μ) e
+  dsimp only
+  rw [← hmp.integral_comp']
+  refine integral_congr_ae (.of_forall fun y ↦ ?_)
+  have hdot : star (fun i ↦ y (e i)) ⬝ᵥ (fun i ↦ y (e i)) = star y ⬝ᵥ y :=
+    comp_equiv_dotProduct_comp_equiv (star y) y e
+  simp only [he', hdot, Function.comp_def]
 
 end MeasureTheory.Measure

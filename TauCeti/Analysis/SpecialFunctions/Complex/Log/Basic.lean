@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
+import Mathlib.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
@@ -27,6 +28,7 @@ coordinates, including one-sided approaches to the branch cut.
 
 ## Main results
 
+* `Complex.continuousAt_log_iff`: the principal logarithm is continuous exactly on the slit plane.
 * `Complex.log_div_eq_sub_log_iff`: `log (x / y) = log x - log y` exactly when
   `arg x - arg y ∈ (-π, π]`.
 * `Complex.log_div_of_re_pos`: if `0 < x.re` and `0 < y.re`, then `log (x / y) = log x - log y`.
@@ -52,6 +54,26 @@ open Filter Topology
 open scoped Real
 
 namespace Complex
+
+/-- The principal logarithm is continuous exactly off the nonpositive real axis. -/
+theorem continuousAt_log_iff {z : ℂ} : ContinuousAt log z ↔ z ∈ slitPlane := by
+  refine ⟨fun h ↦ mem_slitPlane_iff_arg.mpr ⟨?_, ?_⟩, continuousAt_clog⟩
+  · intro hπ
+    obtain ⟨hre, him⟩ := arg_eq_pi_iff.mp hπ
+    have : NeBot (𝓝[{w : ℂ | w.im < 0}] z) := by
+      rw [← mem_closure_iff_nhdsWithin_neBot, closure_setOfPred_im_lt]
+      exact him.le
+    have ha : ContinuousAt arg z :=
+      (continuous_im.continuousAt.comp h).congr (Eventually.of_forall log_im)
+    have he := tendsto_nhds_unique ha.continuousWithinAt.tendsto
+      (tendsto_arg_nhdsWithin_im_neg_of_re_neg_of_im_zero hre him)
+    linarith [Real.pi_pos]
+  · rintro rfl
+    have hr : ContinuousAt Real.log 0 :=
+      (continuous_re.continuousAt.comp
+        (h.comp_of_eq continuous_ofReal.continuousAt ofReal_zero)).congr
+          (Eventually.of_forall log_ofReal_re)
+    exact Real.continuousAt_log_iff.mp hr rfl
 
 /-- The principal logarithm of a quotient is the difference of the principal logarithms exactly
 when the difference of the arguments lies in `(-π, π]`. -/

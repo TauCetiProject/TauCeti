@@ -133,6 +133,11 @@ theorem heart_tStructure : (s.tStructure a).heart = s.interval (Ioc a (a + 1)) :
   ext X
   simp [TStructure.mem_heart_iff, ← Ioi_inter_Iic]
 
+/-- The objects of the heart of `s.tStructure a` lie in `P((a, a + 1])`. -/
+lemma interval_Ioc_obj {a : ℝ} (X : (s.tStructure a).heart.FullSubcategory) :
+    s.interval (Ioc a (a + 1)) X.obj := by
+  simpa using X.property
+
 /-- A nonzero object is `≤ n` for `s.tStructure a` exactly when `a - n < φ⁻(E)`. -/
 theorem isLE_tStructure_iff_lt_phiMinus {E : C} (hE : ¬ IsZero E) (n : ℤ) :
     (s.tStructure a).IsLE E n ↔ a - n < s.phiMinus E := by

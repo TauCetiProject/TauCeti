@@ -13,7 +13,8 @@ public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Mk
 
 An additive functor acts termwise on bounded complexes and hence on their bounded homotopy
 categories. This action commutes with suspension and preserves distinguished triangles.
-An additive equivalence induces an equivalence of bounded homotopy categories. In particular,
+A fully faithful additive functor induces a fully faithful functor, and
+an additive equivalence induces an equivalence of bounded homotopy categories. In particular,
 an internal grading shift lifts termwise without shifting the cohomological degree.
 
 The construction and the composition isomorphism follow Mathlib's corresponding development
@@ -118,6 +119,14 @@ theorem mapHomotopyCategoryBounded_map_hom {K L : TauCeti.HomotopyCategory.Bound
   simp [mapHomotopyCategoryBounded]
 
 instance : F.mapHomotopyCategoryBounded.Additive := by
+  dsimp only [mapHomotopyCategoryBounded]
+  infer_instance
+
+instance [F.Full] [F.Faithful] : F.mapHomotopyCategoryBounded.Full := by
+  dsimp only [mapHomotopyCategoryBounded]
+  infer_instance
+
+instance [F.Full] [F.Faithful] : F.mapHomotopyCategoryBounded.Faithful := by
   dsimp only [mapHomotopyCategoryBounded]
   infer_instance
 

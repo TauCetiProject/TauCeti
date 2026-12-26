@@ -1,0 +1,314 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Lie.Current.MaurerCartan.Action
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.ScalarExtension
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.FormStabilizer
+public import TauCeti.Algebra.Lie.RestrictScalars
+public import TauCeti.RingTheory.LaurentSeries.Derivative
+public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
+
+/-!
+# The affine action of the formal loop group
+
+Let `G` be an affine group over a commutative ring `R` with commutative coordinate Hopf algebra
+`H`, whose augmentation cotangent space is finite projective, so that its Lie algebra is
+`𝔤 = Module.Dual R (Bialgebra.CotangentSpace R H)`. A loop `g ∈ G(R⸨t⸩)`, a point
+`H →ₐ[R] R⸨t⸩`, acts on the formal currents `𝔤⸨t⸩ = R⸨t⸩ ⊗[R] 𝔤` by its adjoint action
+(`TauCeti.CurrentAlgebra.loopAdjoint`, from `Derivation.adjointLieAut`): the
+currents are the tangent vectors of `G` with values in `R⸨t⸩`
+(`Derivation.tangentScalarExtensionLieEquiv`), on which `g` acts by convolution conjugation
+(`Derivation.adDerivation`). Its logarithmic derivative `dlog g = (dg/dt) g⁻¹`
+(`Derivation.scalarExtensionLogDeriv`) is a current (`TauCeti.CurrentAlgebra.loopLogDeriv`), and the
+two satisfy the Maurer–Cartan equation
+
+`d/dt (Ad g u) = Ad g (d/dt u) + ⁅dlog g, Ad g u⁆`
+
+(`TauCeti.CurrentAlgebra.vectorFieldDerivation_one_loopAdjoint`), the case `A = 0` of the gauge
+covariance of the adjoint connection (`Derivation.rTensor_derivation_adjointLieAut`). With the
+crossed-homomorphism law `dlog (g h) = dlog g + Ad g (dlog h)`
+(`TauCeti.CurrentAlgebra.loopLogDeriv_mul`) this makes `(Ad g, dlog g)` a Maurer–Cartan pair
+for every form `Φ` on `𝔤` whose `R⸨t⸩`-bilinear extension `g` preserves
+(`TauCeti.CurrentAlgebra.isMaurerCartanPair_loopAdjoint`). Such loops form a subgroup
+(`Derivation.adjointFormStabilizer`), and for an invariant symmetric form `Φ` it acts on
+the residue central extension `ĝ = 𝔤⸨t⸩ ⊕ R K` by Lie automorphisms
+
+`g · (u + a K) = Ad g u + (a - Res Φ(dlog g, Ad g u)) K`,
+
+the lift `TauCeti.CurrentAlgebra.MaurerCartanAction.lift` of the Maurer–Cartan action
+`TauCeti.CurrentAlgebra.loopMaurerCartanAction` of these loops, a group homomorphism lying over
+`Ad g` and fixing `K`. For the level `κ = -Φ` the central correction is
+`Res κ(dlog g, Ad g u) = Res κ(g⁻¹ dg, u)`, where `g⁻¹ dg = -dlog (g⁻¹)` is the left logarithmic
+derivative (`TauCeti.CurrentAlgebra.residueProductPairing_loopLogDeriv_loopAdjoint`); this is the
+affine action of the loop group on the affine Kac–Moody algebra.
+
+The stabilizer condition is a genuine hypothesis: invariance of `Φ` under the Lie algebra does
+not give invariance under a disconnected group, and over an arbitrary ring of coefficients
+connectedness is not available. For instance the semidirect product of `𝔾ₐ²` with the swap of
+its factors has abelian Lie algebra, so every form is invariant, while the swap does not preserve
+`Φ(x, y) = x₁ y₁`. For a commutative group the adjoint action is trivial
+(`TauCeti.CurrentAlgebra.loopAdjoint_eq_one_of_isCocomm`), every loop preserves every form, and
+the lift is the spectral flow `u + a K ↦ u + (a - Res Φ(dlog g, u)) K`
+(`TauCeti.CurrentAlgebra.lift_loopMaurerCartanAction_ofProd_of_isCocomm`).
+
+The adjoint action of a loop is linear over the Laurent series and `𝔤` is finitely generated, so it
+shifts the orders of currents by a bounded amount
+(`TauCeti.CurrentAlgebra.exists_forall_loopAdjoint_mem_orderSubmodule`), and both it and the affine
+action are continuous (`TauCeti.CurrentAlgebra.MaurerCartanAction.continuous_lift`).
+
+Nothing here needs `R` to be a field or `Φ` to be nondegenerate.
+
+## Main definitions
+
+* `TauCeti.CurrentAlgebra.loopAdjoint R H`: the adjoint action of `G(R⸨t⸩)` on `𝔤⸨t⸩`, as a group
+  homomorphism into the Lie automorphisms.
+* `TauCeti.CurrentAlgebra.loopLogDeriv R H g`: the logarithmic derivative of a loop, as a current.
+* `TauCeti.CurrentAlgebra.loopMaurerCartanAction`: the adjoint action and the logarithmic derivative
+  of the loops preserving `Φ`, as a Maurer–Cartan action. Its actions on the residue central
+  extension, on the enveloping algebra and on the completed enveloping algebra are
+  `TauCeti.CurrentAlgebra.MaurerCartanAction.lift`,
+  `TauCeti.CurrentAlgebra.MaurerCartanAction.envelopingAut` and
+  `TauCeti.CurrentAlgebra.MaurerCartanAction.completedEnvelopingAut`.
+
+## Main results
+
+* `TauCeti.CurrentAlgebra.vectorFieldDerivation_one_loopAdjoint`: the Maurer–Cartan equation.
+* `TauCeti.CurrentAlgebra.isMaurerCartanPair_loopAdjoint`: `(Ad g, dlog g)` is a Maurer–Cartan
+  pair for every loop preserving `Φ`.
+* `TauCeti.CurrentAlgebra.exists_forall_loopAdjoint_mem_orderSubmodule`: the order estimate for the
+  adjoint action.
+* `TauCeti.CurrentAlgebra.lift_loopMaurerCartanAction_ofProd_of_isCocomm`: the affine action for a
+  commutative group.
+
+## References
+
+* E. Frenkel, *Langlands Correspondence for Loop Groups*, Cambridge Stud. Adv. Math. 103 (2007),
+  §1.3.6, pp. 29–30, for the action of the loop group on the affine Kac–Moody algebra.
+* V. G. Kac, *Infinite-Dimensional Lie Algebras*, 3rd ed., Chapter 7, for the affine Kac–Moody
+  algebra as a central extension of the loop algebra.
+-/
+
+public section
+
+noncomputable section
+
+open scoped LaurentSeries TensorProduct
+open LieAlgebra LieModule.Cohomology WithConv
+
+-- The coefficientwise algebra structure matches the module used by the tensor product, and is the
+-- `R`-algebra structure on loops of `TauCeti.HopfAlgebra.loopGroup`.
+attribute [local instance 1100] HahnSeries.instAlgebra
+
+namespace TauCeti.CurrentAlgebra
+
+variable (R H : Type*) [CommRing R] [CommRing H] [HopfAlgebra R H]
+  [Module.Finite R (Bialgebra.CotangentSpace R H)]
+  [Module.Projective R (Bialgebra.CotangentSpace R H)]
+
+local notation "𝔤" => Module.Dual R (Bialgebra.CotangentSpace R H)
+local notation "C" => currentAlgebra R 𝔤
+local notation "e" => Derivation.tangentScalarExtensionEquiv (R := R) (A := H) (B := R⸨X⸩)
+
+/-! ### The adjoint action and the logarithmic derivative of a loop -/
+
+/-- **The adjoint action of the formal loop group** `G(R⸨t⸩)` on the formal currents `𝔤⸨t⸩` of
+the Lie algebra of `G`: the adjoint action `Derivation.adjointLieAut` of `R⸨t⸩`-valued points,
+with its scalars restricted to `R`. -/
+def loopAdjoint : WithConv (H →ₐ[R] R⸨X⸩) →* (C ≃ₗ⁅R⁆ C) :=
+  (LieEquiv.restrictScalarsHom R R⸨X⸩ C).comp (Derivation.adjointLieAut R H R⸨X⸩)
+
+variable {R H}
+
+/-- The adjoint action of a loop on currents is its adjoint Lie automorphism over `R⸨t⸩`. -/
+theorem loopAdjoint_apply (g : WithConv (H →ₐ[R] R⸨X⸩)) (u : C) :
+    loopAdjoint R H g u = Derivation.adjointLieAut R H R⸨X⸩ g u := by
+  rw [loopAdjoint, MonoidHom.comp_apply, LieEquiv.restrictScalarsHom_apply,
+    LieEquiv.restrictScalars_apply]
+
+/-- `Derivation.tangentScalarExtensionEquiv` intertwines the adjoint actions of a loop. -/
+@[simp]
+theorem tangentScalarExtensionEquiv_loopAdjoint (g : WithConv (H →ₐ[R] R⸨X⸩)) (u : C) :
+    e (loopAdjoint R H g u) =
+      Derivation.adDerivation R⸨X⸩ ((Bialgebra.CounitAlgebra.pointsMulEquiv R H R⸨X⸩).symm g)
+        (e u) := by
+  rw [loopAdjoint_apply, Derivation.tangentScalarExtensionEquiv_adjointLieAut]
+
+/-- The adjoint action of a loop is linear over the Laurent series. -/
+theorem loopAdjoint_smul (g : WithConv (H →ₐ[R] R⸨X⸩)) (f : R⸨X⸩) (u : C) :
+    loopAdjoint R H g (f • u) = f • loopAdjoint R H g u := by
+  rw [loopAdjoint_apply, loopAdjoint_apply, map_smul]
+
+/-- The identity loop acts trivially on currents. -/
+theorem loopAdjoint_one_apply (u : C) : loopAdjoint R H 1 u = u := by
+  rw [map_one, LieEquiv.one_eq_refl, LieEquiv.refl_apply]
+
+/-- The adjoint action of a product of loops is the composite of the adjoint actions. -/
+theorem loopAdjoint_mul_apply (g h : WithConv (H →ₐ[R] R⸨X⸩)) (u : C) :
+    loopAdjoint R H (g * h) u = loopAdjoint R H g (loopAdjoint R H h u) := by
+  rw [map_mul, mul_apply_eq_comp]
+
+/-- The inverse loop undoes the adjoint action of a loop. -/
+theorem loopAdjoint_inv_apply_loopAdjoint (g : WithConv (H →ₐ[R] R⸨X⸩)) (u : C) :
+    loopAdjoint R H g⁻¹ (loopAdjoint R H g u) = u := by
+  rw [← loopAdjoint_mul_apply, inv_mul_cancel, loopAdjoint_one_apply]
+
+/-- A loop undoes the adjoint action of its inverse. -/
+theorem loopAdjoint_loopAdjoint_inv_apply (g : WithConv (H →ₐ[R] R⸨X⸩)) (u : C) :
+    loopAdjoint R H g (loopAdjoint R H g⁻¹ u) = u := by
+  rw [← loopAdjoint_mul_apply, mul_inv_cancel, loopAdjoint_one_apply]
+
+/-- **The adjoint action of a loop shifts orders by a bounded amount**: for one integer `M`, it
+carries the currents of order at least `N` to currents of order at least `M + N`, for every `N`. -/
+theorem exists_forall_loopAdjoint_mem_orderSubmodule (g : WithConv (H →ₐ[R] R⸨X⸩)) :
+    ∃ M : ℤ, ∀ N : ℤ, ∀ u ∈ orderSubmodule R 𝔤 N,
+      loopAdjoint R H g u ∈ orderSubmodule R 𝔤 (M + N) := by
+  simp only [loopAdjoint_apply]
+  exact exists_forall_map_mem_orderSubmodule
+    (Derivation.adjointLieAut R H R⸨X⸩ g).toLinearEquiv.toLinearMap
+
+/-- The adjoint action of a loop is continuous for the order topology of the currents. -/
+theorem continuous_loopAdjoint (g : WithConv (H →ₐ[R] R⸨X⸩)) : Continuous (loopAdjoint R H g) :=
+  (continuous_linearMap (Derivation.adjointLieAut R H R⸨X⸩ g).toLinearEquiv.toLinearMap).congr
+    fun u ↦ (loopAdjoint_apply g u).symm
+
+/-- For a commutative group the adjoint action is trivial. -/
+theorem loopAdjoint_eq_one_of_isCocomm [Coalgebra.IsCocomm R H] (g : WithConv (H →ₐ[R] R⸨X⸩)) :
+    loopAdjoint R H g = 1 :=
+  LieEquiv.ext fun u ↦ by
+    rw [loopAdjoint_apply, Derivation.adjointLieAut_eq_one_of_isCocomm, one_apply_eq_self,
+      one_apply_eq_self]
+
+variable (R H) in
+/-- **The logarithmic derivative of a loop** `dlog g = (dg/dt) g⁻¹`, the right logarithmic
+derivative `Derivation.scalarExtensionLogDeriv` along `d/dt`, as a current. -/
+def loopLogDeriv (g : WithConv (H →ₐ[R] R⸨X⸩)) : C :=
+  (relativeLaurentSeriesDerivation R R).scalarExtensionLogDeriv g
+
+/-- The logarithmic derivative of a loop is `Derivation.scalarExtensionLogDeriv` along `d/dt`. -/
+theorem loopLogDeriv_def (g : WithConv (H →ₐ[R] R⸨X⸩)) :
+    loopLogDeriv R H g = (relativeLaurentSeriesDerivation R R).scalarExtensionLogDeriv g :=
+  (rfl)
+
+/-- The logarithmic derivative of a loop is the right logarithmic derivative along `d/dt`, read on
+the currents. -/
+@[simp]
+theorem tangentScalarExtensionEquiv_loopLogDeriv (g : WithConv (H →ₐ[R] R⸨X⸩)) :
+    e (loopLogDeriv R H g) = (relativeLaurentSeriesDerivation R R).pointRightLogDeriv g :=
+  Derivation.tangentScalarExtensionEquiv_scalarExtensionLogDeriv _ g
+
+/-- The identity loop has zero logarithmic derivative. -/
+@[simp]
+theorem loopLogDeriv_one : loopLogDeriv R H 1 = 0 := by
+  rw [loopLogDeriv_def, Derivation.scalarExtensionLogDeriv_one]
+
+/-- **The logarithmic derivative is a crossed homomorphism** for the adjoint action:
+`dlog (g h) = dlog g + Ad g (dlog h)`. -/
+theorem loopLogDeriv_mul (g h : WithConv (H →ₐ[R] R⸨X⸩)) :
+    loopLogDeriv R H (g * h) = loopLogDeriv R H g + loopAdjoint R H g (loopLogDeriv R H h) := by
+  simp only [loopLogDeriv_def, loopAdjoint_apply, Derivation.scalarExtensionLogDeriv_mul]
+
+/-- The logarithmic derivative of an inverse: `dlog g⁻¹ = -Ad g⁻¹ (dlog g)`. -/
+theorem loopLogDeriv_inv (g : WithConv (H →ₐ[R] R⸨X⸩)) :
+    loopLogDeriv R H g⁻¹ = -loopAdjoint R H g⁻¹ (loopLogDeriv R H g) := by
+  simp only [loopLogDeriv_def, loopAdjoint_apply, Derivation.scalarExtensionLogDeriv_inv]
+
+/-! ### The Maurer–Cartan equation -/
+
+/-- The derivative `d/dt` of currents is the derivative of Laurent-valued tangent vectors. -/
+@[simp]
+theorem tangentScalarExtensionEquiv_vectorFieldDerivation_one (u : C) :
+    e (vectorFieldDerivation R 𝔤 1 u) =
+      (relativeLaurentSeriesDerivation R R).tangentDeriv (e u) := by
+  rw [vectorFieldDerivation_one_apply, ← Lie.Derivation.ofDerivation_apply,
+    Derivation.tangentScalarExtensionEquiv_ofDerivation]
+
+/-- **The Maurer–Cartan equation** for the adjoint action of a loop on currents:
+`d/dt (Ad g u) = Ad g (d/dt u) + ⁅dlog g, Ad g u⁆`. -/
+theorem vectorFieldDerivation_one_loopAdjoint (g : WithConv (H →ₐ[R] R⸨X⸩)) (u : C) :
+    vectorFieldDerivation R 𝔤 1 (loopAdjoint R H g u) =
+      loopAdjoint R H g (vectorFieldDerivation R 𝔤 1 u) +
+        ⁅loopLogDeriv R H g, loopAdjoint R H g u⁆ := by
+  simp only [vectorFieldDerivation_one_apply, loopAdjoint_apply, loopLogDeriv_def,
+    Derivation.rTensor_derivation_adjointLieAut]
+
+/-! ### Loops preserving a form -/
+
+-- The local notation `𝔤` does not elaborate in a `variable` binder, so the type is spelled out.
+variable {Φ : LinearMap.BilinForm R (Module.Dual R (Bialgebra.CotangentSpace R H))}
+
+/-- A loop lies in `Derivation.adjointFormStabilizer` exactly when its action
+`TauCeti.CurrentAlgebra.loopAdjoint` on currents preserves the `R⸨t⸩`-bilinear extension of `Φ`. -/
+theorem mem_adjointFormStabilizer_iff_loopAdjoint {g : WithConv (H →ₐ[R] R⸨X⸩)} :
+    g ∈ Derivation.adjointFormStabilizer R⸨X⸩ Φ ↔
+      (LinearMap.BilinForm.baseChange R⸨X⸩ Φ).IsOrthogonal (loopAdjoint R H g) := by
+  simp only [Derivation.mem_adjointFormStabilizer_iff, LinearMap.IsOrthogonal, loopAdjoint_apply]
+
+/-- A loop preserving `Φ` preserves the residue product pairing. -/
+theorem residueProductPairing_loopAdjoint {g : WithConv (H →ₐ[R] R⸨X⸩)}
+    (hg : g ∈ Derivation.adjointFormStabilizer R⸨X⸩ Φ) (u v : C) :
+    residueProductPairing R 𝔤 Φ (loopAdjoint R H g u) (loopAdjoint R H g v) =
+      residueProductPairing R 𝔤 Φ u v := by
+  rw [residueProductPairing_apply_eq_coeff_baseChange,
+    residueProductPairing_apply_eq_coeff_baseChange,
+    mem_adjointFormStabilizer_iff_loopAdjoint.1 hg u v]
+
+/-- **Loops are Maurer–Cartan pairs.** The adjoint action of a loop preserving `Φ` and its
+logarithmic derivative form a Maurer–Cartan pair for `Φ`. -/
+theorem isMaurerCartanPair_loopAdjoint {g : WithConv (H →ₐ[R] R⸨X⸩)}
+    (hg : g ∈ Derivation.adjointFormStabilizer R⸨X⸩ Φ) :
+    IsMaurerCartanPair Φ (loopAdjoint R H g) (loopLogDeriv R H g) where
+  residueProductPairing_map_map := residueProductPairing_loopAdjoint hg
+  vectorFieldDerivation_one_apply := vectorFieldDerivation_one_loopAdjoint g
+
+/-- The central correction in terms of the left logarithmic derivative `g⁻¹ dg = -dlog (g⁻¹)`:
+`Res Φ(dlog g, Ad g u) = Res Φ(g⁻¹ dg, u)`. -/
+theorem residueProductPairing_loopLogDeriv_loopAdjoint {g : WithConv (H →ₐ[R] R⸨X⸩)}
+    (hg : g ∈ Derivation.adjointFormStabilizer R⸨X⸩ Φ) (u : C) :
+    residueProductPairing R 𝔤 Φ (loopLogDeriv R H g) (loopAdjoint R H g u) =
+      residueProductPairing R 𝔤 Φ (-loopLogDeriv R H g⁻¹) u := by
+  rw [loopLogDeriv_inv, neg_neg, ← residueProductPairing_loopAdjoint (inv_mem hg),
+    loopAdjoint_inv_apply_loopAdjoint]
+
+/-! ### The affine action on the residue central extension -/
+
+variable (R H Φ) in
+/-- **Loops form a Maurer–Cartan action.** The loops preserving `Φ` act on the currents by the
+Maurer–Cartan action `(Ad, dlog)`. For an invariant symmetric form `Φ` its lift
+`TauCeti.CurrentAlgebra.MaurerCartanAction.lift` is the affine action
+`u + a K ↦ Ad g u + (a - Res Φ(dlog g, Ad g u)) K` on the residue central extension
+`ĝ = 𝔤⸨t⸩ ⊕ R K`. -/
+def loopMaurerCartanAction : MaurerCartanAction (Derivation.adjointFormStabilizer R⸨X⸩ Φ) Φ where
+  toMonoidHom := (loopAdjoint R H).comp (Derivation.adjointFormStabilizer R⸨X⸩ Φ).subtype
+  logDeriv g := loopLogDeriv R H g
+  logDeriv_mul g h := loopLogDeriv_mul (g : WithConv (H →ₐ[R] R⸨X⸩)) h
+  isMaurerCartanPair g := isMaurerCartanPair_loopAdjoint g.property
+  exists_forall_mem_orderSubmodule g :=
+    exists_forall_loopAdjoint_mem_orderSubmodule (g : WithConv (H →ₐ[R] R⸨X⸩))
+
+/-- The Maurer–Cartan action of a loop on the currents is its adjoint action. -/
+@[simp]
+theorem loopMaurerCartanAction_toMonoidHom_apply (g : Derivation.adjointFormStabilizer R⸨X⸩ Φ) :
+    (loopMaurerCartanAction R H Φ).toMonoidHom g = loopAdjoint R H g :=
+  (rfl)
+
+/-- The crossed homomorphism of the Maurer–Cartan action of loops is the logarithmic derivative. -/
+@[simp]
+theorem loopMaurerCartanAction_logDeriv (g : Derivation.adjointFormStabilizer R⸨X⸩ Φ) :
+    (loopMaurerCartanAction R H Φ).logDeriv g = loopLogDeriv R H g :=
+  (rfl)
+
+/-- **Spectral flow.** For a commutative group the affine action of a loop fixes the currents up
+to the central shift `u + a K ↦ u + (a - Res Φ(dlog g, u)) K`. -/
+theorem lift_loopMaurerCartanAction_ofProd_of_isCocomm [Coalgebra.IsCocomm R H]
+    (hΦ : Φ.lieInvariant 𝔤) (hΦs : Φ.IsSymm) (g : Derivation.adjointFormStabilizer R⸨X⸩ Φ)
+    (u : C) (a : TrivialLieModule R C R) :
+    (loopMaurerCartanAction R H Φ).lift hΦ hΦs g (ofProd _ (u, a)) =
+      ofProd _ (u, a + (TrivialLieModule.equiv R C R).symm
+        (-residueProductPairing R 𝔤 Φ (loopLogDeriv R H g) u)) := by
+  simp [loopAdjoint_eq_one_of_isCocomm, LieEquiv.one_eq_refl]
+
+end TauCeti.CurrentAlgebra

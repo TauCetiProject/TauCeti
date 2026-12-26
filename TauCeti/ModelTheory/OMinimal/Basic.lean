@@ -48,6 +48,8 @@ first factor are read in `Fin.append` coordinates.
   coordinate `0`, preserves definability.
 * `TauCeti.OMinimalStructure.Definable.preimage_append`: the fibre `{y | Fin.append x y ∈ A}` of a
   definable set over a point `x` is definable.
+* `TauCeti.OMinimalStructure.Definable.setOf_cons_mem`: the vertical fibre `{t | Fin.cons t y ∈ A}`
+  of a definable set over a point `y` is definable.
 * `TauCeti.OMinimalStructure.definable_singleton`, `TauCeti.OMinimalStructure.definable_of_finite`:
   points, hence finite sets, are definable, so definability allows parameters from `R`.
 * `TauCeti.OMinimalStructure.DefinableMapOn.definable_image`,
@@ -57,8 +59,9 @@ first factor are read in `Fin.append` coordinates.
   definable maps compose.
 * `TauCeti.OMinimalStructure.definableMapOn_iff_forall_definableFunOn`: on a definable set, a map
   into `Rᵏ` is definable exactly when each of its coordinates is.
-* `TauCeti.OMinimalStructure.DefinableFunOn.definable_inter_setOf_lt`: the part of `A` where one
-  function definable on `A` is smaller than another is definable.
+* `TauCeti.OMinimalStructure.DefinableFunOn.definable_inter_setOf_lt`,
+  `TauCeti.OMinimalStructure.DefinableFunOn.definable_inter_setOf_eq`: the part of `A` where one
+  function definable on `A` is smaller than another, or equal to it, is definable.
 * `TauCeti.OMinimalStructure.DefinableFunOn.definable_setOf_map_lt_map`: for `f : R → R` definable
   on the line, `f x < f y` is a definable condition on `(x, y)`.
 * `TauCeti.OMinimalStructure.DefinableFunOn.exists_eqOn_univ`,
@@ -607,6 +610,14 @@ theorem DefinableMapOn.comp {l : ℕ} {S : OMinimalStructure R} {g : (Fin k → 
     · simp [ι₁₃, hx']
     · simp [ι₁₃, hgy, hxy]
 
+/-- A map definable on `A`, read as a map on the cylinder over `A` that does not depend on
+coordinate `0`, is definable on that cylinder. -/
+theorem DefinableMapOn.comp_tail {S : OMinimalStructure R} {f : (Fin m → R) → Fin k → R}
+    {A : Set (Fin m → R)} (hf : S.DefinableMapOn f A) :
+    S.DefinableMapOn (fun x => f (Fin.tail x)) {x : Fin (m + 1) → R | Fin.tail x ∈ A} := by
+  simpa only [Function.comp_def, Fin.tail_def] using
+    hf.comp (definableMapOn_precomp hf.definable.setOf_tail_mem Fin.succ) fun _ hx => hx
+
 /-! ### Definable functions -/
 
 section Functions
@@ -689,6 +700,12 @@ theorem comp {g : (Fin k → R) → R} {f : (Fin m → R) → Fin k → R} {B : 
     S.DefinableFunOn (g ∘ f) A :=
   definableFunOn_def.mpr <| (definableFunOn_def.mp hg).comp hf hfA
 
+/-- A function definable on `A`, read as a function on the cylinder over `A` that does not depend on
+coordinate `0`, is definable on that cylinder. -/
+theorem comp_tail (hf : S.DefinableFunOn f A) :
+    S.DefinableFunOn (fun x => f (Fin.tail x)) {x : Fin (m + 1) → R | Fin.tail x ∈ A} :=
+  definableFunOn_def.mpr (definableFunOn_def.mp hf).comp_tail
+
 end DefinableFunOn
 
 /-- A coordinate function `x ↦ x i` is definable on every definable set. -/
@@ -763,12 +780,35 @@ theorem DefinableFunOn.definableMapOn_vecCons {f₁ f₂ : (Fin m → R) → R}
     S.DefinableMapOn (fun x => ![f₁ x, f₂ x]) A :=
   (definableMapOn_iff_forall_definableFunOn hf₁.definable).mpr fun i => by fin_cases i <;> simpa
 
+/-- Adjoining a function definable on `A`, as the new coordinate `0`, to a map definable on `A`
+gives a map definable on `A`. -/
+theorem DefinableFunOn.definableMapOn_finCons {f : (Fin m → R) → R} {g : (Fin m → R) → Fin k → R}
+    (hf : S.DefinableFunOn f A) (hg : S.DefinableMapOn g A) :
+    S.DefinableMapOn (fun x => (Fin.cons (f x) (g x) : Fin (k + 1) → R)) A :=
+  (definableMapOn_iff_forall_definableFunOn hf.definable).mpr <|
+    Fin.cases (by simpa using hf) fun i => by simpa using hg.definableFunOn_apply i
+
+/-- The vertical fibre `{t | Fin.cons t y ∈ s}` of a definable set over a point `y`, read as a
+subset of `R¹`, is definable. -/
+theorem Definable.setOf_cons_mem {s : Set (Fin (n + 1) → R)} (hs : S.Definable (n + 1) s)
+    (y : Fin n → R) : S.Definable 1 {x | (Fin.cons (x 0) y : Fin (n + 1) → R) ∈ s} := by
+  have huniv := S.definable_univ 1
+  simpa [preimage] using ((definableFunOn_apply huniv 0).definableMapOn_finCons
+    (definableMapOn_const huniv y)).definable_inter_preimage hs
+
 /-- The part of `A` where one function definable on `A` is smaller than another is definable. -/
 theorem DefinableFunOn.definable_inter_setOf_lt {f₁ f₂ : (Fin m → R) → R}
     (hf₁ : S.DefinableFunOn f₁ A) (hf₂ : S.DefinableFunOn f₂ A) :
     S.Definable m (A ∩ {x | f₁ x < f₂ x}) := by
   simpa [preimage] using
     (hf₁.definableMapOn_vecCons hf₂).definable_inter_preimage (S.definable_setOf_lt 0 1)
+
+/-- The part of `A` where two functions definable on `A` agree is definable. -/
+theorem DefinableFunOn.definable_inter_setOf_eq {f₁ f₂ : (Fin m → R) → R}
+    (hf₁ : S.DefinableFunOn f₁ A) (hf₂ : S.DefinableFunOn f₂ A) :
+    S.Definable m (A ∩ {x | f₁ x = f₂ x}) := by
+  simpa [preimage] using
+    (hf₁.definableMapOn_vecCons hf₂).definable_inter_preimage (S.definable_setOf_eq 2 0 1)
 
 /-- For a function `f` definable on the line, `f x < f y` is a definable condition on `(x, y)`. -/
 theorem DefinableFunOn.definable_setOf_map_lt_map {f : R → R}

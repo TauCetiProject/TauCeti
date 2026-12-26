@@ -44,8 +44,9 @@ standard subgroups of `GL n R` cut out by entry conditions.
   homomorphism, a matrix is block upper unitriangular exactly when its image is.
 * `TauCeti.unitriangularSubgroup_le_blockTriangularGroup`: block upper unitriangular matrices
   are block upper triangular.
-* `TauCeti.conj_mem_unitriangularSubgroup`: block upper triangular matrices normalize the block
-  upper unitriangular subgroup.
+* `TauCeti.conj_mem_unitriangularSubgroup`,
+  `TauCeti.blockTriangularGroup_le_normalizer_unitriangularSubgroup`: block upper triangular
+  matrices normalize the block upper unitriangular subgroup.
 * `TauCeti.comap_generalLinearGroupMap_blockTriangularGroup` and
   `TauCeti.comap_generalLinearGroupMap_residue_blockTriangularGroup`: preimage of the block lower
   triangular subgroup under `GeneralLinearGroup.map f` (and under `IsLocalRing.residue R`) is the
@@ -183,6 +184,13 @@ theorem conj_mem_unitriangularSubgroup {u d : GL n R} (hd : d ∈ blockTriangula
   simpa [mem_unitriangularSubgroup, Matrix.map_id] using
     (RingHom.id R).blockUnitriangular_map_conj ((blockTriangularGroup R lev).inv_mem hd)
       (mem_unitriangularSubgroup _ |>.mp hu)
+
+variable (R lev) in
+/-- The block upper triangular matrices normalize the block upper unitriangular matrices. -/
+theorem blockTriangularGroup_le_normalizer_unitriangularSubgroup :
+    blockTriangularGroup R lev ≤ Subgroup.normalizer (unitriangularSubgroup lev R : Set (GL n R)) :=
+  Subgroup.le_normalizer_iff.2 fun p hp u hu ↦ by
+    simpa using conj_mem_unitriangularSubgroup (inv_mem hp) hu
 
 /-- **Unitriangular reduction.** Let `N - 1` be strictly block triangular for the level `lev`
 (its entry `(i, l)` vanishes unless `lev i < lev l`), and let `q a` shift every `a : S` into `A`,

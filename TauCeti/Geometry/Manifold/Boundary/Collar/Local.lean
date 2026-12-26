@@ -58,6 +58,8 @@ boundary, which is what Hirsch's bump-function argument does and what this file 
 
 * `TauCeti.EuclideanHalfSpace.exists_normalIio_subset`: the segments `[0, ε)` are a neighbourhood
   basis of the origin of the one-dimensional half-space model.
+* `TauCeti.EuclideanHalfSpace.setOf_normalCoord_lt_mem_nhds`: the points of depth less than `δ > 0`
+  form a neighbourhood of the zero slice of a cylinder `B × [0, ε)`.
 * `TauCeti.EuclideanHalfSpace.isCompact_setOf_normalCoord_le`: the part `[0, t]` of the open
   segment `[0, 1)` is compact for `t < 1`.
 * `TauCeti.EuclideanHalfSpace.isLocalDiffeomorphAt_normalRay`: the normal ray is a local
@@ -135,6 +137,12 @@ def normalIioOpens (ε : ℝ) : TopologicalSpace.Opens (EuclideanHalfSpace 1) :=
 @[simp]
 theorem mem_normalIioOpens {ε : ℝ} {t : EuclideanHalfSpace 1} :
     t ∈ normalIioOpens ε ↔ t.val 0 < ε := mem_normalIio
+
+/-- The normal coordinate of a point of the open initial segment `normalIioOpens ε` lies in
+`[0, ε)`. -/
+theorem val_zero_mem_Ico_of_mem_normalIioOpens {ε : ℝ} {t : EuclideanHalfSpace 1}
+    (ht : t ∈ normalIioOpens ε) : t.val 0 ∈ Set.Ico (0 : ℝ) ε :=
+  ⟨t.property, mem_normalIioOpens.1 ht⟩
 
 /-- An initial segment of positive height contains the origin.
 
@@ -220,6 +228,15 @@ theorem exists_forall_prod_mem_of_normalIioOpensZero_mem {B : Type*} [Topologica
       fun x _ ↦ (hO.preimage continuous_swap).mem_nhds (h0 x))
   obtain ⟨δ, hδ, hδε, h⟩ := exists_forall_mem_of_normalIioOpensZero_mem hε hW h0W
   exact ⟨δ, hδ, hδε, fun p hp ↦ hWO _ (h p.2 hp) p.1 (mem_univ _)⟩
+
+/-- The points of the cylinder `B × [0, ε)` of depth less than `δ > 0` form a neighbourhood of every
+point of the zero slice. -/
+theorem setOf_normalCoord_lt_mem_nhds {B : Type*} [TopologicalSpace B] {ε δ : ℝ} (hε : 0 < ε)
+    (hδ : 0 < δ) (x : B) :
+    {p : B × normalIioOpens ε | (p.2 : EuclideanHalfSpace 1).val 0 < δ} ∈
+      𝓝 (x, normalIioOpensZero hε) :=
+  (((isOpen_normalIio δ).preimage continuous_subtypeVal).preimage continuous_snd).mem_nhds
+    (zero_mem_normalIio hδ)
 
 /-- The open initial segment `normalIioOpens ε`, read by its normal coordinate as the real
 interval `[0, ε)`. Its underlying set is `normalIio ε`, so this is `homeomorphNormalIio ε` with

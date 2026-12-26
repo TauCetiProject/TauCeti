@@ -29,6 +29,8 @@ An automorphism that is not inner may move the centre: for `L = K` abelian of di
 * `TauCeti.UniversalEnvelopingAlgebra.map_taylorExp`: the endomorphism of `U(L)` induced by the
   exponential of a locally nilpotent derivation `D` is the exponential of the derivation extending
   `D`.
+* `TauCeti.UniversalEnvelopingAlgebra.map_expAd_eq_locallyNilpotentExp`: the endomorphism of `U(L)`
+  induced by `exp (ad x)` is the exponential of the adjoint action of `x` on `U(L)`.
 * `TauCeti.UniversalEnvelopingAlgebra.map_eq_self_of_mem_intLieAlgebra`: inner automorphisms of `L`
   fix the centre of `U(L)` pointwise.
 
@@ -73,6 +75,17 @@ theorem map_taylorExp [Module ℚ L] [Module ℚ U] (D : LieDerivation K L L)
     rw [map_mul, ha, hb,
       Module.End.locallyNilpotentExp_mul_of_leibniz (envelopingDerivation_mul K L D)]
 
+/-- The endomorphism of `U(L)` induced by the inner automorphism `exp (ad x)` of `L`, for `x` with
+locally nilpotent `ad x`, is the exponential of the adjoint action of `x` on `U(L)`. -/
+theorem map_expAd_eq_locallyNilpotentExp [LieAlgebra ℚ L] [Module ℚ U] {x : L}
+    (hx : ∀ y, ∃ n, ((LieAlgebra.ad K L x) ^ n) y = 0) (u : U) :
+    map K (expAd x hx).toLieHom u =
+      Module.End.locallyNilpotentExp
+        (LieAlgebra.ad K U (_root_.UniversalEnvelopingAlgebra.ι K x))
+        (exists_ad_ι_pow_apply_eq_zero hx) u := by
+  rw [expAd_eq_taylorExp x hx, map_taylorExp]
+  simp only [envelopingDerivation_ad, coe_innerDerivation]
+
 variable [LieAlgebra ℚ L] [Algebra ℚ K]
 
 /-- **The automorphism `exp (ad x)` fixes the centre of the enveloping algebra**, for `x` with
@@ -81,10 +94,9 @@ theorem map_expAd_eq_self_of_mem_center {x : L}
     (hx : ∀ y, ∃ n, ((LieAlgebra.ad K L x) ^ n) y = 0) {u : U}
     (hu : u ∈ Subalgebra.center K U) : map K (expAd x hx).toLieHom u = u := by
   let _ : Module ℚ U := Module.compHom U (algebraMap ℚ K)
-  rw [expAd_eq_taylorExp x hx, map_taylorExp,
-    Module.End.locallyNilpotentExp_apply_eq_sum _ _ (k := 1)
-    (by rw [envelopingDerivation_ad, pow_one, coe_innerDerivation, LieAlgebra.ad_apply, ← lie_skew,
-      (mem_center_iff_forall_lie_ι K L).1 hu, neg_zero])]
+  rw [map_expAd_eq_locallyNilpotentExp hx, Module.End.locallyNilpotentExp_apply_eq_sum _ _ (k := 1)
+    (by rw [pow_one, LieAlgebra.ad_apply, ← lie_skew, (mem_center_iff_forall_lie_ι K L).1 hu,
+      neg_zero])]
   simp
 
 /-- **Inner automorphisms fix the centre of the enveloping algebra pointwise.** If the endomorphism

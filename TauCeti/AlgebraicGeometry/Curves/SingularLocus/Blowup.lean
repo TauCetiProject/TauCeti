@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.SingularLocus.Smooth
 public import TauCeti.AlgebraicGeometry.Blowup.Restriction
 public import TauCeti.AlgebraicGeometry.Blowup.Pullback
+public import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
 import TauCeti.AlgebraicGeometry.Curves.SingularLocus.Etale
 import TauCeti.AlgebraicGeometry.Restrict
 
@@ -63,6 +64,16 @@ theorem isIso_blowupToBase_singularLocus_restrict_smoothLocus
   apply IdealSheafData.isIso_blowupToBase_restrict_of_disjoint_support
   rw [X.support_singularLocus_eq_compl_smoothLocus]
   exact disjoint_compl_right
+
+/-- The smooth locus of a syntomic relative curve lies in the iso locus of the blowup along its
+singular subscheme. -/
+theorem range_smoothLocus_ι_subset_isoLocus_blowupToBase
+    {R : Type u} [CommRing R] (X : Scheme.{u}) [X.Over (Spec (.of R))]
+    [SyntomicOfRelativeDimension 1 (X ↘ Spec (.of R))] :
+    Set.range (X ↘ Spec (.of R)).smoothLocus.ι ⊆ (X.singularLocus R).blowupToBase.isoLocus := by
+  rw [Opens.range_ι]
+  exact (X.singularLocus R).blowupToBase.le_isoLocus_iff.mpr
+    X.isIso_blowupToBase_singularLocus_restrict_smoothLocus
 
 /-- **Blowing up the singular subscheme is injective over the smooth locus.** Two points of the
 blowup of a syntomic relative curve along its singular subscheme with the same smooth image are

@@ -46,6 +46,8 @@ The quantum Casimir is also built from the `Θ_ν`.
   are multiplications by generators on the second,
   `cᵢ (Lᵢ ⊗ 1) Θ_(ν + αᵢ) = (1 ⊗ θᵢ ·) Θ_ν` and `cᵢ (Rᵢ ⊗ 1) Θ_(ν + αᵢ) = (1 ⊗ · θᵢ) Θ_ν`.
   The versions ending in `_eq_zero` treat the degrees in which `αᵢ` does not occur.
+* `TauCeti.lTensor_halfRemove_halfCanonicalElement` and
+  `TauCeti.lTensor_halfRemoveRight_halfCanonicalElement`: the same with the two factors exchanged.
 
 ## References
 
@@ -73,13 +75,13 @@ local notation "π" => GradedAlgebra.proj (halfGradedPiece χ hχ)
 /-- The canonical element `Θ_ν = ∑_b b* ⊗ b` of the form with generator norms `c` on the
 multidegree component `ν`: the Casimir of the form on `f_ν`, in `f ⊗ f`. -/
 def halfCanonicalElement (ν : I →₀ ℕ) : Half χ hχ ⊗[K] Half χ hχ :=
-  haveI := isPerfPair_halfPairingWithNorms_restrict χ hχ c hc ν
+  haveI := isPerfPair_halfPairingWithNorms_restrict χ hχ hc ν
   TensorProduct.map (V ν).subtype (V ν).subtype ((B).restrict (V ν)).casimir
 
 /-- The canonical element `Θ_ν` is the image in `f ⊗ f` of the Casimir of the form on `f_ν`. -/
 theorem halfCanonicalElement_def (ν : I →₀ ℕ) :
     halfCanonicalElement χ hχ c hc ν =
-      haveI := isPerfPair_halfPairingWithNorms_restrict χ hχ c hc ν
+      haveI := isPerfPair_halfPairingWithNorms_restrict χ hχ hc ν
       TensorProduct.map (V ν).subtype (V ν).subtype ((B).restrict (V ν)).casimir :=
   (rfl)
 
@@ -108,7 +110,7 @@ degree-`ν` component of `x`. -/
 theorem lid_rTensor_halfCanonicalElement (ν : I →₀ ℕ) (x : Half χ hχ) :
     TensorProduct.lid K _ ((B x).rTensor (Half χ hχ) (halfCanonicalElement χ hχ c hc ν)) =
       π ν x := by
-  have := isPerfPair_halfPairingWithNorms_restrict χ hχ c hc ν
+  have := isPerfPair_halfPairingWithNorms_restrict χ hχ hc ν
   have h : B x ∘ₗ (V ν).subtype = (B).restrict (V ν) (DirectSum.decompose (V) x ν) :=
     LinearMap.ext (apply_eq_restrict_decompose ν x)
   rw [halfCanonicalElement, ← LinearMap.lTensor_comp_rTensor, LinearMap.comp_apply,
@@ -140,7 +142,7 @@ theorem halfCanonicalElement_eq_sum {ν : I →₀ ℕ} {κ : Type*} [Fintype κ
       ∑ i, (((B).restrict (V ν)).dualBasis
         (halfPairingWithNorms_restrict_nondegenerate χ hχ c hc ν) b i : Half χ hχ) ⊗ₜ[K]
           (b i : Half χ hχ) := by
-  have := isPerfPair_halfPairingWithNorms_restrict χ hχ c hc ν
+  have := isPerfPair_halfPairingWithNorms_restrict χ hχ hc ν
   have h := (((B).restrict (V ν)).sum_tmul_eq_casimir_iff b
     (((B).restrict (V ν)).dualBasis (halfPairingWithNorms_restrict_nondegenerate χ hχ c hc ν) b)
     b).mpr fun i j => LinearMap.BilinForm.apply_dualBasis_right _
@@ -164,13 +166,21 @@ theorem halfCanonicalElement_zero : halfCanonicalElement χ hχ c hc 0 = 1 ⊗�
 theorem comm_halfCanonicalElement (ν : I →₀ ℕ) :
     TensorProduct.comm K _ _ (halfCanonicalElement χ hχ c hc ν) =
       halfCanonicalElement χ hχ c hc ν := by
-  have := isPerfPair_halfPairingWithNorms_restrict χ hχ c hc ν
+  have := isPerfPair_halfPairingWithNorms_restrict χ hχ hc ν
   have hflip : LinearMap.flip ((B).restrict (V ν)) = (B).restrict (V ν) :=
     LinearMap.ext₂ fun x y => ((isSymm_halfPairingWithNorms χ hχ c).restrict (V ν)).eq y x
   -- `rw [hflip]` fails under `casimir`, because its `IsPerfPair` instance depends on the form.
   have h (r : LinearMap.BilinForm K (V ν)) [r.IsPerfPair] (hr : r = (B).restrict (V ν)) :
       r.casimir = ((B).restrict (V ν)).casimir := by subst hr; rfl
   rw [halfCanonicalElement, ← TensorProduct.map_comm, ← LinearMap.casimir_flip, h _ hflip]
+
+/-- An endomorphism of the second factor of `Θ_ν` is the interchange of the same endomorphism of
+the first. -/
+theorem lTensor_halfCanonicalElement (g : Module.End K (Half χ hχ)) (ν : I →₀ ℕ) :
+    g.lTensor (Half χ hχ) (halfCanonicalElement χ hχ c hc ν) =
+      TensorProduct.comm K _ _ (g.rTensor (Half χ hχ) (halfCanonicalElement χ hχ c hc ν)) := by
+  conv_lhs => rw [← comm_halfCanonicalElement]
+  exact LinearMap.lTensor_comm g _
 
 /-- **Adjoint maps on the two factors.** If `F` is adjoint to `G` for the form, and the
 degree-`μ` component of `F x` is `H` applied to the degree-`ν` component of `x`, then
@@ -209,6 +219,26 @@ theorem rTensor_halfRemoveRight_halfCanonicalElement (ν : I →₀ ℕ) (i : I)
     (fun x y => by simp [halfPairingWithNorms_mul_generator_left])
     fun x => proj_mul_halfGenerator χ hχ ν i x
 
+/-- The left skew derivative on the second factor is left multiplication on the first:
+`cᵢ (1 ⊗ Lᵢ) Θ_(ν + αᵢ) = (θᵢ · ⊗ 1) Θ_ν`. -/
+theorem lTensor_halfRemove_halfCanonicalElement (ν : I →₀ ℕ) (i : I) :
+    c i • (halfRemove χ hχ i).toLinearMap.lTensor (Half χ hχ)
+        (halfCanonicalElement χ hχ c hc (ν + Finsupp.single i 1)) =
+      (LinearMap.mulLeft K (halfGenerator χ hχ i)).rTensor (Half χ hχ)
+        (halfCanonicalElement χ hχ c hc ν) := by
+  rw [lTensor_halfCanonicalElement, ← map_smul, rTensor_halfRemove_halfCanonicalElement,
+    lTensor_halfCanonicalElement, TensorProduct.comm_comm]
+
+/-- The right skew derivative on the second factor is right multiplication on the first:
+`cᵢ (1 ⊗ Rᵢ) Θ_(ν + αᵢ) = (· θᵢ ⊗ 1) Θ_ν`. -/
+theorem lTensor_halfRemoveRight_halfCanonicalElement (ν : I →₀ ℕ) (i : I) :
+    c i • (halfRemoveRight χ hχ i).lTensor (Half χ hχ)
+        (halfCanonicalElement χ hχ c hc (ν + Finsupp.single i 1)) =
+      (LinearMap.mulRight K (halfGenerator χ hχ i)).rTensor (Half χ hχ)
+        (halfCanonicalElement χ hχ c hc ν) := by
+  rw [lTensor_halfCanonicalElement, ← map_smul, rTensor_halfRemoveRight_halfCanonicalElement,
+    lTensor_halfCanonicalElement, TensorProduct.comm_comm]
+
 /-- The left skew derivative `Lᵢ` kills the first factor of `Θ_ν` when `αᵢ` does not occur in
 `ν`. -/
 @[simp]
@@ -234,5 +264,21 @@ theorem rTensor_halfRemoveRight_halfCanonicalElement_eq_zero {ν : I →₀ ℕ}
       (fun x y => by simp [halfPairingWithNorms_mul_generator_left])
       fun x => proj_mul_halfGenerator_eq_zero χ hχ hν x]
   simp
+
+/-- The left skew derivative `Lᵢ` kills the second factor of `Θ_ν` when `αᵢ` does not occur in
+`ν`. -/
+@[simp]
+theorem lTensor_halfRemove_halfCanonicalElement_eq_zero {ν : I →₀ ℕ} {i : I} (hν : ν i = 0) :
+    (halfRemove χ hχ i).toLinearMap.lTensor (Half χ hχ) (halfCanonicalElement χ hχ c hc ν) = 0 := by
+  rw [lTensor_halfCanonicalElement, rTensor_halfRemove_halfCanonicalElement_eq_zero hc hν, map_zero]
+
+/-- The right skew derivative `Rᵢ` kills the second factor of `Θ_ν` when `αᵢ` does not occur in
+`ν`. -/
+@[simp]
+theorem lTensor_halfRemoveRight_halfCanonicalElement_eq_zero {ν : I →₀ ℕ} {i : I}
+    (hν : ν i = 0) :
+    (halfRemoveRight χ hχ i).lTensor (Half χ hχ) (halfCanonicalElement χ hχ c hc ν) = 0 := by
+  rw [lTensor_halfCanonicalElement, rTensor_halfRemoveRight_halfCanonicalElement_eq_zero hc hν,
+    map_zero]
 
 end TauCeti

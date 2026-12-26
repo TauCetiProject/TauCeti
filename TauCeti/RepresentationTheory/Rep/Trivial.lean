@@ -12,7 +12,7 @@ public import TauCeti.RepresentationTheory.Rep.TensorInvariant
 import Mathlib.CategoryTheory.Abelian.ShortExact
 
 /-!
-# Trivial representations: short exact sequences and algebras
+# Trivial representations: short exact sequences, elements and algebras
 
 Equipping a module with the trivial action of a monoid `G` is a functor
 `Rep.trivialFunctor k G : ModuleCat k ⥤ Rep k G`. It is additive, and it carries a short exact
@@ -26,6 +26,9 @@ sequence `0 → ℤ/n → ℤ/n² → ℤ/n → 0` of multiplication by `n` and 
 `n ≠ 0`, whose connecting maps in Tate cohomology are the Bockstein operations
 (`TauCeti.TateCohomology.bockstein`).
 
+An element `a` of a `k`-module `A` with trivial action gives the morphism `r ↦ r • a` from the
+trivial representation `k` to `A` (`Rep.trivialToSpanSingleton`).
+
 For a commutative ring `k` and a `k`-algebra `R` on which `G` acts trivially, multiplication
 `R ⊗ R → R` and the algebra map `k → R` are morphisms of trivial representations
 (`Rep.trivialMul`, `Rep.trivialAlgebraMap`). Multiplication is associative, and commutative when
@@ -38,6 +41,7 @@ for a group `G`, tensoring with the invariant `1 ∈ R` is a two-sided unit of m
   representations of `G`.
 * `Rep.bocksteinShortComplex`: the short complex `ℤ/n → ℤ/n² → ℤ/n` of trivial integral
   representations of `G`.
+* `Rep.trivialToSpanSingleton`: the morphism `k ⟶ A`, `r ↦ r • a`, of trivial representations.
 * `Rep.trivialMul`: multiplication `R ⊗ R ⟶ R` as a morphism of trivial representations.
 * `Rep.trivialAlgebraMap`: the algebra map `k ⟶ R` as a morphism of trivial representations.
 
@@ -52,6 +56,8 @@ for a group `G`, tensoring with the invariant `1 ∈ R` is a two-sided unit of m
   as a sequence of trivial representations.
 * `Rep.bocksteinShortComplex_f_hom_apply`, `Rep.bocksteinShortComplex_g_hom_apply`: its maps are
   multiplication by `n` and reduction modulo `n`.
+* `Rep.trivialToSpanSingleton_comp_trivialFunctor_map`: the morphism `r ↦ r • a` is
+  compatible with linear maps.
 * `Rep.whiskerRight_trivialMul_trivialMul`, `Rep.braiding_hom_trivialMul`: multiplication is
   associative, and commutative for commutative `R`.
 * `Rep.whiskerLeft_trivialAlgebraMap_trivialMul`, `Rep.whiskerRight_trivialAlgebraMap_trivialMul`:
@@ -160,6 +166,33 @@ theorem bocksteinShortComplex_g_hom_apply (y : ZMod (n * n)) :
   rfl
 
 end Bockstein
+
+section SpanSingleton
+
+variable {A B : Type u} [AddCommGroup A] [Module k A] [AddCommGroup B] [Module k B]
+
+-- The definition is reducible, so that the lemmas about the image of a morphism of modules under
+-- `trivialFunctor` apply to it.
+/-- The morphism of trivial representations `k ⟶ A` given by `r ↦ r • a`. -/
+abbrev trivialToSpanSingleton (a : A) : trivial k G k ⟶ trivial k G A :=
+  (trivialFunctor k G).map (ModuleCat.ofHom (LinearMap.toSpanSingleton k A a))
+
+-- Not `@[simp]`: `simp` already evaluates the map through `Rep.trivialFunctor_map_hom` and
+-- `ModuleCat.hom_ofHom`.
+/-- `Rep.trivialToSpanSingleton` sends `r` to `r • a`. -/
+theorem trivialToSpanSingleton_hom_apply (a : A) (r : k) :
+    (trivialToSpanSingleton G a).hom r = r • a :=
+  rfl
+
+/-- The morphism `r ↦ r • a` followed by `f` is the morphism `r ↦ r • f a`. -/
+theorem trivialToSpanSingleton_comp_trivialFunctor_map (f : A →ₗ[k] B) (a : A) :
+    trivialToSpanSingleton G a ≫ (trivialFunctor k G).map (ModuleCat.ofHom f) =
+      trivialToSpanSingleton G (f a) := by
+  symm
+  rw [trivialToSpanSingleton, ← LinearMap.comp_toSpanSingleton, ModuleCat.ofHom_comp,
+    Functor.map_comp]
+
+end SpanSingleton
 
 end Rep
 

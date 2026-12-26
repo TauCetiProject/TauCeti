@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Exact.Basic
+import Mathlib.LinearAlgebra.Isomorphisms
 
 /-!
 # Splitting maps of a split exact sequence
@@ -19,7 +20,11 @@ inverse of `f`, then `y ↦ (l y, g y)` is a bijection `N → M × P`
 For a submodule `F ⊂ M` and a section `s` of the quotient map `M → M ⧸ F`, the first bijection is
 the splitting `F × M ⧸ F ≃ M`, `(x, y) ↦ x + s y` (`Submodule.prodEquivOfSection`).
 
-Both are read off from Mathlib's `Function.Exact.splitSurjectiveEquiv` and
+Up to a scalar `r`, retractions of `f` and sections of `g` still correspond: a map `p` with
+`p ∘ f = r • id` exists iff a map `s` with `g ∘ s = r • id` exists
+(`Function.Exact.exists_comp_eq_smul_id_iff`).
+
+The two bijections are read off from Mathlib's `Function.Exact.splitSurjectiveEquiv` and
 `Function.Exact.splitInjectiveEquiv`, whose underlying linear equivalences are
 `LinearEquiv.ofBijective` of these maps (up to `symm`); the lemmas record this once so that callers
 do not depend on how those equivalences are built.
@@ -44,6 +49,37 @@ theorem bijective_coprod_of_comp_eq_id (h : Exact f g) (hf : Injective f) {l : P
 theorem bijective_prod_of_comp_eq_id (h : Exact f g) (hg : Surjective g) {l : N →ₗ[R] M}
     (hl : l ∘ₗ f = LinearMap.id) : Bijective (l.prod g) :=
   (h.splitInjectiveEquiv hg ⟨l, hl⟩).val.bijective
+
+section Scalar
+
+variable {R M N P : Type*} [CommRing R] [AddCommGroup M] [AddCommGroup N] [AddCommGroup P]
+  [Module R M] [Module R N] [Module R P] {f : M →ₗ[R] N} {g : N →ₗ[R] P}
+
+/-- In a short exact sequence `0 → M → N → P → 0`, multiplication by `r` on `M` extends to `N` iff
+multiplication by `r` on `P` lifts to `N`. For `r = 1` this is the equivalence of retractions and
+sections. -/
+theorem exists_comp_eq_smul_id_iff (hfg : Exact f g) (hf : Injective f) (hg : Surjective g)
+    (r : R) :
+    (∃ p : N →ₗ[R] M, p ∘ₗ f = r • LinearMap.id) ↔
+      ∃ s : P →ₗ[R] N, g ∘ₗ s = r • LinearMap.id := by
+  constructor
+  · rintro ⟨p, hp⟩
+    -- `r • id - f ∘ p` kills `M`, so it descends to `P`.
+    have h : LinearMap.ker g ≤ LinearMap.ker (r • LinearMap.id - f ∘ₗ p) := by
+      intro x hx
+      obtain ⟨y, rfl⟩ := (hfg x).mp hx
+      simp [← LinearMap.comp_apply p f, hp]
+    refine ⟨g.liftOfSurjective hg ⟨_, h⟩, LinearMap.cancel_right hg |>.mp
+      (LinearMap.ext fun x ↦ ?_)⟩
+    simp [hfg.apply_apply_eq_zero]
+  · rintro ⟨s, hs⟩
+    -- `r • id - s ∘ g` takes values in `M`.
+    have h (x : N) : (r • LinearMap.id - s ∘ₗ g : N →ₗ[R] N) x ∈ LinearMap.range f :=
+      (hfg _).mp (by simp [← LinearMap.comp_apply g s, hs])
+    refine ⟨LinearMap.codRestrictOfInjective _ f hf h, LinearMap.ext fun x ↦ hf ?_⟩
+    simp [hfg.apply_apply_eq_zero]
+
+end Scalar
 
 end Function.Exact
 

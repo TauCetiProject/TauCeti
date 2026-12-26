@@ -92,9 +92,7 @@ local notation "𝔼*" => (besselDualCols 0 0 : Matrix (BesselIndex ϱ κ) (Fin 
 local notation "X₀" => (besselInclusionMatrix : Matrix (BesselIndex ϱ κ) κ ℂ)
 local notation "E₁" => Matrix.submatrix (fromCols 𝔼 𝔼*) id finSumFinEquiv.symm
 local notation "X₀[" τ "]" => Matrix.submatrix X₀ id (Equiv.symm τ)
-local notation "F" => (Matrix.submatrix (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) id
-  (Sum.elim Sum.inl fun i : κ ↦ Sum.inr (Sum.inl (Sum.inl i))) :
-    Matrix (BesselIndex ϱ κ) (Fin ϱ ⊕ κ) ℂ)
+local notation "F" => (besselComplementMatrix : Matrix (BesselIndex ϱ κ) (Fin ϱ ⊕ κ) ℂ)
 
 section Dual
 
@@ -110,15 +108,10 @@ private theorem isLeFiberMeasure_dual :
       ((((2 : ℝ≥0∞) ^ ϱ)⁻¹ • besselU0Volume ϱ κ 1).map
         fun u : besselU0 ϱ (middleGram (κ := κ) (1 : ℂ)) ↦ mat(u.val) * 𝔼*) := by
   have hJ : (J).IsHermitian := isHermitian_splitGram_middleGram_one
-  have hE : (J * 𝔼)ᴴ * (J * 𝔼) = 1 := by
-    rw [conjTranspose_mul, hJ.eq, Matrix.mul_assoc, ← Matrix.mul_assoc J,
-      splitGram_middleGram_one_mul_self, Matrix.one_mul, besselFrameMatrix_conjTranspose_mul_self]
-  have hF : Fᴴ * F = 1 := by
-    ext (i | i) (j | j) <;> simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
-  have hEF : (J * 𝔼)ᴴ * F = 0 := by
-    rw [conjTranspose_mul, hJ.eq]
-    ext i (j | j) <;> induction i using Fin.lastCases <;>
-      simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+  have hE := conjTranspose_mul_self_splitGram_mul_besselFrameMatrix (ϱ := ϱ) (κ := κ) (R := ℂ)
+  have hF := besselComplementMatrix_conjTranspose_mul_self (ϱ := ϱ) (κ := κ) (R := ℂ)
+  have hEF := conjTranspose_splitGram_mul_besselFrameMatrix_mul_besselComplementMatrix (ϱ := ϱ)
+    (κ := κ) (R := ℂ)
   have hcols (p : Matrix (Fin ϱ) (Fin ϱ) ℂ × Matrix κ (Fin ϱ) ℂ) :
       besselDualCols p.1 p.2 = J * 𝔼 * ((J * 𝔼)ᴴ * 𝔼*) + F * fromRows p.1 p.2 := by
     rw [conjTranspose_mul, hJ.eq]
@@ -142,23 +135,34 @@ private theorem isLeFiberMeasure_dual :
 
 end Dual
 
+omit [Fintype κ] in
+/-- The columns of the identity matrix at the indices `e, z, e*` are the Bessel frame followed by
+the dual vectors. -/
+theorem submatrix_besselFrameDualIndex {R : Type*} [Zero R] [One R] :
+    (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id besselFrameDualIndex =
+      (fromCols besselFrameMatrix (besselDualCols 0 0)).submatrix id finSumFinEquiv.symm := by
+  ext i j
+  induction j using Fin.addCases with
+  | left j => rcases i with a | (i | ⟨⟩) | a <;> simp [besselDualCols_def, Matrix.one_apply]
+  | right j => rcases i with a | (i | ⟨⟩) | a <;> simp [besselDualCols_def, Matrix.one_apply]
+
 /-- An enumeration of the Bessel index set in the order `e, z, e*, x`, the `x_i` in the order of an
 enumeration `τ` of `κ`. -/
 private noncomputable def frameDualEquiv {k : ℕ} (τ : κ ≃ Fin k) :
     Fin (ϱ + 1 + ϱ) ⊕ Fin k ≃ BesselIndex ϱ κ :=
-  (finSumFinEquiv.symm.sumCongr τ.symm).trans <|
-    .ofBijective (Sum.elim (Sum.elim besselFrame fun a ↦ .inr (.inr a))
-      fun i ↦ .inr (.inl (.inl i))) <| (Fintype.bijective_iff_injective_and_card _).2
-        ⟨by simp [Function.Injective, Fin.forall_fin_succ'], by simp; lia⟩
+  ((Equiv.refl _).sumCongr τ.symm).trans <|
+    .ofBijective (Sum.elim besselFrameDualIndex fun i ↦ .inr (.inl (.inl i))) <|
+      (Fintype.bijective_iff_injective_and_card _).2
+        ⟨besselFrameDualIndex_injective.sumElim (fun _ _ h ↦ by simpa using h) fun a _ ↦ by
+          induction a using Fin.addCases with
+          | left a => induction a using Fin.lastCases <;> simp
+          | right a => simp, by simp; lia⟩
 
-/-- The columns `e, z, e*` in the order of `frameDualEquiv`. -/
-private theorem submatrix_frameDualEquiv_inl {k : ℕ} (τ : κ ≃ Fin k) :
-    (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ).submatrix id (frameDualEquiv τ ∘ Sum.inl) =
-      E₁ := by
-  ext i j
-  obtain ⟨j, rfl⟩ := finSumFinEquiv.surjective j
-  rcases j with j | j <;> rcases i with a | (i | ⟨⟩) | a <;>
-    simp [frameDualEquiv, besselDualCols_def, Matrix.one_apply]
+omit [DecidableEq κ] in
+/-- The indices `e, z, e*` of `frameDualEquiv`. -/
+private theorem frameDualEquiv_comp_inl {k : ℕ} (τ : κ ≃ Fin k) :
+    frameDualEquiv τ ∘ Sum.inl = besselFrameDualIndex (ϱ := ϱ) :=
+  rfl
 
 /-- The columns `x_i` in the order of `frameDualEquiv`. -/
 private theorem submatrix_frameDualEquiv_inr {k : ℕ} (τ : κ ≃ Fin k) :
@@ -258,7 +262,8 @@ theorem mconv_splitInclusion_le {r : ℕ} (e : BesselIndex ϱ κ ≃ Fin r)
       smul_smul, ENNReal.mul_inv_cancel hV hV', one_smul]
   have hle := mconv_le_inv_two_pow_smul_cayleyMeasure (μ := m) (η := V • μ.map (splitInclusion ϱ 1))
     isHermitian_splitGram_middleGram_one splitGram_middleGram_one_mul_self (frameDualEquiv τ) e
-  simp only [submatrix_frameDualEquiv_inl, submatrix_frameDualEquiv_inr] at hle
+  simp only [frameDualEquiv_comp_inl, submatrix_besselFrameDualIndex,
+    submatrix_frameDualEquiv_inr] at hle
   calc
     _ = V⁻¹ • (m ∗ₘ (V • μ.map (splitInclusion ϱ 1))) := by
       rw [Measure.mconv_smul_right, smul_smul, ENNReal.inv_mul_cancel hV hV', one_smul]

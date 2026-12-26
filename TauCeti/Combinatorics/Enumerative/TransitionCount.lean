@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Data.List.Zip
-public import TauCeti.Data.Fintype.Fiber
+public import TauCeti.Data.Fintype.Fiber.Basic
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Data.List.GetD
 

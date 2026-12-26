@@ -8,9 +8,10 @@ module
 public import TauCeti.Analysis.Matrix.OperatorMonotone.Basic
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Order
+import TauCeti.Analysis.Matrix.OperatorMonotone.BendatSherman
 
 /-!
-# The powers `t ↦ t ^ r` with `0 ≤ r ≤ 1` are operator monotone and operator concave
+# Operator monotone, operator concave and operator convex powers `t ↦ t ^ r`
 
 On Hermitian matrices with spectrum in `[0, ∞)`, that is on positive semidefinite matrices, the
 functional calculus of `t ↦ t ^ r` is the real power `A ^ r`. Mathlib proves that `a ↦ a ^ r` is
@@ -24,6 +25,7 @@ operator concavity of `t ↦ t ^ r` on `[0, ∞)`.
   `[0, ∞)`.
 * `TauCeti.isOperatorConcaveOn_rpow`: for `r ∈ [0, 1]`, `t ↦ t ^ r` is operator concave on
   `[0, ∞)`.
+* `TauCeti.isOperatorConvexOn_rpow`: for `r ∈ [1, 2]`, `t ↦ t ^ r` is operator convex on `[0, ∞)`.
 
 ## References
 
@@ -65,5 +67,13 @@ theorem isOperatorConcaveOn_rpow {r : ℝ} (hr : r ∈ Icc (0 : ℝ) 1) :
   -- on positive semidefinite matrices the functional calculus of `t ↦ t ^ r` is the real power
   rw [← CFC.rpow_eq_cfc_real hA0, ← CFC.rpow_eq_cfc_real hB0, ← CFC.rpow_eq_cfc_real hC0]
   exact hconc.2 hA0 hB0 (sub_nonneg.2 ht.2) ht.1 (sub_add_cancel 1 t)
+
+/-- **The powers `t ↦ t ^ r` with `1 ≤ r ≤ 2` are operator convex** on `[0, ∞)`. -/
+theorem isOperatorConvexOn_rpow {r : ℝ} (hr : r ∈ Icc (1 : ℝ) 2) :
+    IsOperatorConvexOn (fun x : ℝ ↦ x ^ r) (Ici 0) :=
+  ((isOperatorConvexOn_Ici_iff
+    (Real.continuous_rpow_const (zero_le_one.trans hr.1)).continuousOn).2
+    (((isOperatorMonotoneOn_rpow ⟨sub_nonneg.2 hr.1, by linarith [hr.2]⟩).mono
+      Ioi_subset_Ici_self).congr fun _ hx ↦ Real.rpow_sub_one (ne_of_gt hx) r)).1
 
 end TauCeti

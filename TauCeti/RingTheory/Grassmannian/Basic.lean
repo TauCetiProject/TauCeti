@@ -7,12 +7,10 @@ module
 
 public import Mathlib.RingTheory.Grassmannian
 public import TauCeti.LinearAlgebra.TensorProduct.Kernel
-public import TauCeti.RingTheory.Ideal.Maps
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 import Mathlib.RingTheory.Flat.LocallyFree
 import TauCeti.Algebra.Module.Projective.Complement
-import TauCeti.LinearAlgebra.Unimodular
 import TauCeti.RingTheory.Spectrum.Prime.Rank.Exact
 -- Proof-only: the body of `Module.Grassmannian.baseChangeMkQ` is not exposed.
 import all Mathlib.RingTheory.Grassmannian
@@ -50,9 +48,6 @@ of `M`, naturally in `A`. This is the functorial form of base change of the Gras
   gives a point of `G(k, V; K)`, even if `V` is infinite-dimensional.
 * `Module.Grassmannian.comap`: a surjection `M → P` pulls a point of `G(k, P; R)` back to
   a point of `G(k, M; R)`.
-* `Module.Grassmannian.ofRow`: the point of `G(1, A ⊗[R] R^ι; A)` with homogeneous coordinates a
-  row `U : ι → A` whose entries generate the unit ideal, the kernel of the linear form
-  `Module.Grassmannian.rowForm R U`.
 * `Module.Grassmannian.uniqueZero`: `G(0, M; R)` has unique point `⊤`.
 * `Module.Grassmannian.uniqueOfRankAtStalkEq`: for finite projective `M` of constant rank `n`,
   `G(n, M; R)` has unique point `⊥`.
@@ -91,10 +86,6 @@ of `M`, naturally in `A`. This is the functorial form of base change of the Gras
 * `Module.Grassmannian.rTensor_mem_map_iff_of_injective` and
   `Module.Grassmannian.map_injective`: along an injective map, a point is recovered from its base
   change.
-* `Module.Grassmannian.map_ofRow`: base change of a point given by homogeneous coordinates.
-* `Module.Grassmannian.map_toSubmodule_ofRow_le_iff`: a linear map carries one rank-one point into
-  another exactly when it pulls the row of the second back to a multiple of the row of the first.
-* `Module.Grassmannian.ofRow_eq_ofRow_iff`: homogeneous coordinates are unique up to a unit.
 * `LinearEquiv.toSubmodule_grassmannianCongr_le_iff` and
   `Module.Grassmannian.toSubmodule_baseChangeEquiv_le_iff`: transport along a linear
   equivalence, in particular `baseChangeEquiv`, preserves and reflects containment of kernels
@@ -425,115 +416,6 @@ theorem map_injective {f : A →ₐ[R] B} (hf : Function.Injective f) :
   rw [← rTensor_mem_map_iff_of_injective hf, h, rTensor_mem_map_iff_of_injective hf]
 
 end BaseChange
-
-section Row
-
-variable {A B : Type w} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
-  {ι κ : Type*} [Fintype ι] [Fintype κ]
-
-variable (R) in
-/-- The `A`-linear form on `A ⊗[R] R^ι` with coefficients `U`, sending `b ⊗ x` to
-`b * ∑ k, x k • U k`. -/
-noncomputable def rowForm (U : ι → A) : A ⊗[R] (ι → R) →ₗ[A] A :=
-  (Fintype.linearCombination R U).liftBaseChange A
-
-/-- The value of the linear form of a row on a pure tensor. -/
-@[simp]
-theorem rowForm_tmul (U : ι → A) (b : A) (x : ι → R) :
-    rowForm R U (b ⊗ₜ x) = b * ∑ k, x k • U k := by
-  simp [rowForm, Fintype.linearCombination_apply]
-
-/-- The linear form of a row takes the entries of the row as values on the standard basis. -/
-@[simp high]
-theorem rowForm_tmul_single [DecidableEq ι] (U : ι → A) (b : A) (k : ι) :
-    rowForm R U (b ⊗ₜ Pi.single k 1) = b * U k := by
-  simp [Pi.single_apply, ite_smul]
-
-/-- Every linear form on `A ⊗[R] R^ι` is given by its row of values on the standard basis. -/
-theorem rowForm_fun_apply_tmul_single [DecidableEq ι] (φ : A ⊗[R] (ι → R) →ₗ[A] A) :
-    rowForm R (fun k ↦ φ (1 ⊗ₜ Pi.single k 1)) = φ :=
-  ((Pi.basisFun R ι).baseChange A).ext fun k ↦ by
-    rw [Basis.baseChange_apply, Pi.basisFun_apply, rowForm_tmul_single, one_mul]
-
-/-- The linear form of a row is natural in the algebra. -/
-theorem rowForm_rTensor (f : A →ₐ[R] B) (U : ι → A) (x : A ⊗[R] (ι → R)) :
-    rowForm R (f ∘ U) (f.toLinearMap.rTensor (ι → R) x) = f (rowForm R U x) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul b x => simp
-  | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, map_add]
-
-/-- The linear form of a row whose entries generate the unit ideal is surjective. -/
-theorem rowForm_surjective {U : ι → A} (hU : Ideal.span (Set.range U) = ⊤) :
-    Function.Surjective (rowForm R U) := by
-  classical
-  rw [← LinearMap.range_eq_top, ← top_le_iff, ← hU, Ideal.span, Submodule.span_le]
-  rintro _ ⟨k, rfl⟩
-  exact ⟨1 ⊗ₜ Pi.single k 1, by rw [rowForm_tmul_single, one_mul]⟩
-
-variable (R) in
-/-- The point of `G(1, A ⊗[R] R^ι; A)` with homogeneous coordinates `U`: the kernel of the linear
-form with coefficients `U`, for a row `U` whose entries generate the unit ideal. -/
-noncomputable def ofRow (U : ι → A) (hU : Ideal.span (Set.range U) = ⊤) :
-    G(1, A ⊗[R] (ι → R); A) :=
-  ofSurjective (rowForm R U) (rowForm_surjective hU) fun p ↦ by
-    have := p.nontrivial
-    rw [rankAtStalk_self, Pi.one_apply]
-
-/-- The point with homogeneous coordinates `U` consists of the zeros of the linear form of `U`. -/
-@[simp]
-theorem toSubmodule_ofRow (U : ι → A) (hU : Ideal.span (Set.range U) = ⊤) :
-    (ofRow R U hU).toSubmodule = LinearMap.ker (rowForm R U) :=
-  toSubmodule_ofSurjective _ _ _
-
-/-- Base change of a point given by a row applies the algebra map to its entries. -/
-@[simp]
-theorem map_ofRow (f : A →ₐ[R] B) (U : ι → A) (hU : Ideal.span (Set.range U) = ⊤) :
-    map f (ofRow R U hU) = ofRow R (f ∘ U) (Ideal.span_range_comp_eq_top f hU) := by
-  refine eq_of_le ?_
-  rw [map_toSubmodule_eq_span, Submodule.span_le, toSubmodule_ofRow, toSubmodule_ofRow]
-  rintro _ ⟨x, hx, rfl⟩
-  rw [SetLike.mem_coe, LinearMap.mem_ker, rowForm_rTensor, LinearMap.mem_ker.1 hx, map_zero]
-
-/-- A linear map `α` carries the point with homogeneous coordinates `V` into the point with
-homogeneous coordinates `U` exactly when the pullback of the row `U` along `α` is a multiple of
-`V`. -/
-theorem map_toSubmodule_ofRow_le_iff [DecidableEq κ]
-    (α : A ⊗[R] (κ → R) →ₗ[A] A ⊗[R] (ι → R)) {U : ι → A} {V : κ → A}
-    (hU : Ideal.span (Set.range U) = ⊤) (hV : Ideal.span (Set.range V) = ⊤) :
-    (ofRow R V hV).toSubmodule.map α ≤ (ofRow R U hU).toSubmodule ↔
-      ∃ c : A, ∀ k, rowForm R U (α (1 ⊗ₜ Pi.single k 1)) = c * V k := by
-  rw [toSubmodule_ofRow, toSubmodule_ofRow, Submodule.map_le_iff_le_comap, ← LinearMap.ker_comp]
-  refine ⟨fun H ↦ ?_, fun ⟨c, hc⟩ ↦ ?_⟩
-  · obtain ⟨v, hv⟩ := rowForm_surjective (R := R) hV 1
-    refine ⟨rowForm R U (α v), fun k ↦ ?_⟩
-    have := H (x := 1 ⊗ₜ Pi.single k 1 - V k • v) <| by
-      rw [LinearMap.mem_ker, map_sub, map_smul, rowForm_tmul_single, hv, one_mul, smul_eq_mul,
-        mul_one, sub_self]
-    rwa [LinearMap.mem_ker, map_sub, map_smul, sub_eq_zero, smul_eq_mul, mul_comm] at this
-  · have : rowForm R U ∘ₗ α = c • rowForm R V :=
-      ((Pi.basisFun R κ).baseChange A).ext fun k ↦ by
-        rw [Basis.baseChange_apply, Pi.basisFun_apply, LinearMap.comp_apply, hc,
-          LinearMap.smul_apply, rowForm_tmul_single, one_mul, smul_eq_mul]
-    rw [this]
-    exact LinearMap.ker_le_ker_smul _ c
-
-/-- **Homogeneous coordinates are unique up to a unit.** Two rows give the same point exactly when
-one is a unit multiple of the other. -/
-theorem ofRow_eq_ofRow_iff {U V : ι → A} {hU : Ideal.span (Set.range U) = ⊤}
-    {hV : Ideal.span (Set.range V) = ⊤} :
-    ofRow R U hU = ofRow R V hV ↔ ∃ u : Aˣ, u • U = V := by
-  classical
-  refine ⟨fun H ↦ ?_, fun ⟨u, hu⟩ ↦ eq_of_le ?_⟩
-  · obtain ⟨c, hc⟩ := (map_toSubmodule_ofRow_le_iff (R := R) .id hV hU).1
-      (by rw [Submodule.map_id, H])
-    replace hc (k : ι) : V k = c * U k := by simpa using hc k
-    obtain ⟨u, hu⟩ := (TauCeti.forall_mul_eq_mul_iff_exists_units hU hV).1 fun i j ↦ by
-      rw [hc i, hc j, mul_right_comm]
-    exact ⟨u, funext fun k ↦ (hu k).symm⟩
-  · rw [← Submodule.map_id (ofRow R U hU).toSubmodule, map_toSubmodule_ofRow_le_iff]
-    exact ⟨u, fun k ↦ by simp [← hu, Units.smul_def]⟩
-
-end Row
 
 section Congr
 

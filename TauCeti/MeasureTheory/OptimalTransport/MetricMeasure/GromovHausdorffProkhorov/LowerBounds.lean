@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Distance
 import TauCeti.Topology.MetricSpace.GromovHausdorff.Diameter
 import TauCeti.Topology.MetricSpace.GromovHausdorff.MetricCoupling.Distance
+import TauCeti.Topology.UnitInterval.Distance
 
 /-!
 # Lower bounds for the Gromov–Hausdorff–Prokhorov distance
@@ -16,6 +17,10 @@ Forgetting the measures cannot increase distance: `TauCeti.ghDist_le_ghpDist` co
 Gromov–Hausdorff distance of the whole carriers with the Gromov–Hausdorff–Prokhorov distance.
 In particular the diameters differ by at most twice the latter distance. Neither bound needs
 full support, nor even a relation between the two total masses.
+
+Dropping the Hausdorff distance of the carriers cannot increase it either: by
+`TauCeti.gromovProkhorovEDist_le_ghpEDist`, the Gromov–Prokhorov distance of the measures is at most
+the Gromov–Hausdorff–Prokhorov distance, for arbitrary measures on extended pseudometric spaces.
 
 For a space carrying a single atom of mass one, `TauCeti.ghpEDist_dirac_dirac_of_subsingleton`
 computes the distance to a point. It distinguishes the cost of matching the atom from the cost
@@ -39,6 +44,15 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {X Y : Type*}
+
+/-- The Gromov–Prokhorov distance of two measures is at most their extended
+Gromov–Hausdorff–Prokhorov distance, for arbitrary measures on extended pseudometric spaces. -/
+theorem gromovProkhorovEDist_le_ghpEDist [PseudoEMetricSpace X] [MeasurableSpace X]
+    [PseudoEMetricSpace Y] [MeasurableSpace Y] (μ : Measure X) (ν : Measure Y) :
+    gromovProkhorovEDist μ ν ≤ ghpEDist μ ν := by
+  refine le_ghpEDist_iff.mpr fun f hf ↦ ?_
+  rw [ghpCost_def]
+  exact (gromovProkhorovEDist_le_levyProkhorovEDist_map_inl_inr hf μ ν).trans le_add_self
 
 section Comparison
 
@@ -110,5 +124,13 @@ theorem ghpEDist_dirac_dirac_of_subsingleton [MetricSpace X] [CompactSpace X] [M
     refine iSup_le fun z ↦ (hf.edist_left_le x z y).trans (add_le_add le_rfl ?_)
     simp only [ciInf_subsingleton y]
     exact (le_iSup (fun z ↦ f z y) z).trans (le_max_left _ _)
+
+/-- The closed unit interval with the point mass at `0` is at Gromov–Hausdorff–Prokhorov distance
+`1` from a point. The Gromov–Hausdorff distance of the carriers is only `1 / 2`
+(`TauCeti.ghDist_unitInterval_unit`). -/
+@[simp]
+theorem ghpEDist_dirac_zero_unitInterval_unit :
+    ghpEDist (Measure.dirac (0 : unitInterval)) (Measure.dirac ()) = 1 := by
+  rw [ghpEDist_dirac_dirac_of_subsingleton, unitInterval.iSup_edist_zero, min_eq_left le_add_self]
 
 end TauCeti

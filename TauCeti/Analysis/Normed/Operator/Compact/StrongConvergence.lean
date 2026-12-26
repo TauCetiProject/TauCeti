@@ -19,8 +19,10 @@ and Arzelà–Ascoli upgrades pointwise to uniform convergence on compact sets. 
 family an eventual bound suffices, and then the norms tend to zero uniformly on compact sets
 (`ContinuousLinearMap.tendstoUniformlyOn_norm_apply_of_isCompact`). Consequently a
 uniformly norm-bounded family converging strongly to zero converges in operator norm after
-precomposition with a compact operator. This is the compact-set uniformity principle used to
-control compact remainders in finite-section methods.
+precomposition with a compact operator. More generally, if an eventually norm-bounded family `A i`
+converges strongly to `A₀` and `K` is compact, then `A i ∘L K` converges to `A₀ ∘L K` in operator
+norm (`ContinuousLinearMap.tendsto_comp_of_isCompactOperator`). This is the compact-set uniformity
+principle used to control compact remainders in finite-section methods.
 -/
 
 public section
@@ -107,5 +109,20 @@ theorem tendsto_comp_zero_of_isCompactOperator {l : Filter ι} {A : ι → F →
       le_of_lt (by simpa using hi (K x) hmem)
     _ = (ε / 2) * (1 / ‖c‖) := by ring
     _ ≤ (ε / 2) * ‖x‖ := mul_le_mul_of_nonneg_left hcx (le_of_lt (half_pos hε))
+
+/-- If the operators `A i` are eventually norm-bounded and converge strongly to `A₀`, and `K` is a
+compact operator, then `A i ∘L K` converges to `A₀ ∘L K` in operator norm. No completeness
+assumption is needed. -/
+theorem tendsto_comp_of_isCompactOperator {l : Filter ι} {A : ι → F →L[𝕜] G} {A₀ : F →L[𝕜] G}
+    {C : ℝ} (hA : ∀ᶠ i in l, ‖A i‖ ≤ C) (hlim : ∀ x, Tendsto (fun i ↦ A i x) l (𝓝 (A₀ x)))
+    {K : E →L[𝕜] F} (hK : IsCompactOperator K) :
+    Tendsto (fun i ↦ A i ∘L K) l (𝓝 (A₀ ∘L K)) := by
+  -- Restrict to the indices at which the bound holds.
+  have hs : range ((↑) : {i | ‖A i‖ ≤ C} → ι) ∈ l := by rwa [Subtype.range_coe]
+  rw [← tendsto_sub_nhds_zero_iff, ← tendsto_comap'_iff hs]
+  simp only [Function.comp_def, ← sub_comp]
+  refine tendsto_comp_zero_of_isCompactOperator (C := C + ‖A₀‖)
+    (fun i ↦ (norm_sub_le _ _).trans (add_le_add_left i.property _)) (fun x ↦ ?_) K hK
+  simpa using ((hlim x).comp tendsto_comap).sub_const (A₀ x)
 
 end ContinuousLinearMap
