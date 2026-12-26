@@ -51,7 +51,7 @@ theorem classicalAction_constantFunctor (a : loopChainAlgebra X x R) :
     rw [MonoidAlgebra.lift_single, LocalCoefficientSystem.fiberRightAction_apply, unop_smul,
       unop_op, MonoidAlgebra.augmentation_single,
       LocalCoefficientSystem.constant_monodromyRepresentation]
-    rfl
+    exact congrArg (r • ·) (Representation.isTrivial_def (Representation.trivial R _ N) g⁻¹)
 
 /-- **The chains on the Moore loops act on a constant local system through their augmentation**, on
 elements of the fibre. -/

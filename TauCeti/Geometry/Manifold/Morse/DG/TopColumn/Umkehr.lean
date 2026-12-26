@@ -10,8 +10,6 @@ public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.TopColumn.Shi
 public import TauCeti.Algebra.Ring.Int.Units
 public import TauCeti.Geometry.Manifold.Morse.DG.TopColumn
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr
-import TauCeti.Algebra.Homology.DG.Module.Right.Cohomology.Unit
-import TauCeti.Algebra.Homology.DG.Module.Right.Restriction.Functor.CohomologyGrading
 
 /-!
 # The component at the maximum under the Umkehr map
@@ -324,14 +322,12 @@ theorem shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_forall_eq
     hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓕 hxmax hzmax hν hu α
 
 include hxmax hzmax in
-/-- **The Umkehr map of the inclusion of a point is the component at the maximum, up to
-isomorphisms.** Under the hypotheses of
+/-- **The Umkehr map of the inclusion of a point is bijective exactly when the component at the
+maximum is.** Under the hypotheses of
 `TauCeti.IsAdaptedPseudoGradient.shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_forall_eq`, the
 shriek map `i_!` is bijective on DG Morse homology in degree `k` exactly when the component at the
 maximum of `-f₁` is bijective there, from the DG Morse homology of `M'` in degree `k` onto the
-cohomology of `𝓕` in degree `k + n'`. Indeed the component at the point is bijective, and the class
-of the entry `νᵀ z_max x_max`, a unit of degree zero, acts bijectively on each degree of the
-cohomology of `𝓕`. -/
+cohomology of `𝓕` in degree `k + n'`. -/
 theorem bijective_shiftMap_dgMorseComplexUmkehrHom_iff_of_forall_eq
     (hall : ∀ x : criticalPoints 𝓘(ℝ, E) (-f₀), x = xmax)
     (hν : ∀ z : criticalPoints 𝓘(ℝ, E') (-f₁),
@@ -358,6 +354,7 @@ theorem bijective_shiftMap_dgMorseComplexUmkehrHom_iff_of_forall_eq
           (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
           (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
           (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) 𝓕 hzmax k) := by
+  -- The component at the point `x_max`, the only critical point of `-f₀`, is bijective.
   have hb₀ := (hX₀.neg hf₀).bijective_dgMorseMaxComponent_of_forall_eq hf₀.neg
     (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₀
       (Set.equivOfEq criticalPoints_neg x) y : Ioo ((-f₀) y) ((-f₀) x) ⊆ closure (range (-c₀))))

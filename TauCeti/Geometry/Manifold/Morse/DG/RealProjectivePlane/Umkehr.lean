@@ -34,8 +34,9 @@ coefficients in the orientation local system.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`:
 
-* `bijective_shiftMap_projectiveMomentFunction_real`: the shriek map of a point, twisted by the
-  orientation local systems, is bijective on the top homology of `ℝℙ²`.
+* `bijective_shiftMap_dgMorseComplexOrientationUmkehrHom_projectiveMomentFunction_real`: the
+  shriek map of a point, twisted by the orientation local systems, is bijective on the top homology
+  of `ℝℙ²`.
 
 ## References
 
@@ -125,6 +126,8 @@ variable {R : Type} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f₀)]
             (hdense₁ x y) hxy t))
   (V : ModuleCat.{v} R)
 
+namespace IsMorseSmaleMap
+
 include h hxmax hzmax hS₁ in
 /-- **The twisted fundamental class of `ℝℙ²` lives over the fundamental class.** Let `-f₀` have a
 single critical point `x_max`, as when `M` is a point, let the chain system `S₁` of the moment
@@ -133,7 +136,7 @@ represent classes `μ` of the continuation spaces, fundamental from `x_max` to t
 `-f₁`, whose basin contains `φ x_max`. Then the shriek map `i_!` twisted by the orientation local
 systems is bijective from degree `-2`, on `H₂(ℝℙ²; V ⊗ o)`. For `V = ℤ` it sends a generator
 `[ℝℙ²]_or` to a generator, while `H₂(ℝℙ²; ℤ) = 0`. -/
-theorem IsMorseSmaleMap.bijective_shiftMap_projectiveMomentFunction_real
+theorem bijective_shiftMap_dgMorseComplexOrientationUmkehrHom_projectiveMomentFunction_real
     (hall : ∀ x : criticalPoints 𝓘(ℝ, E) (-f₀), x = xmax)
     (hT : T.IsRepresenting
       (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀)
@@ -152,20 +155,13 @@ theorem IsMorseSmaleMap.bijective_shiftMap_projectiveMomentFunction_real
             (classicalDGLocalSystem y₀
               ((LocalCoefficientSystem.constantFunctor (TopCat.of ℝℙ²)).obj V))))
         (-2) (-2 + ((finrank ℝ (Fin 2 → ℝ) : ℤ) - finrank ℝ E)) (add_comm _ _)).hom := by
-  have hw := isMorse_projectiveMomentFunction_iff.1 hf₁
-  -- A critical point of index `2` for `-f₁` is one of index `0` for `f₁`, which has one minimum.
-  have hmin (z : criticalPoints 𝓘₂ (-projectiveMomentFunction ℝ w))
-      (hz : manifoldMorseIndex 𝓘₂ (-projectiveMomentFunction ℝ w) z = finrank ℝ (Fin 2 → ℝ)) :
-      (z : ℝℙ²) ∈ {x | mfderiv 𝓘₂ 𝓘(ℝ) (projectiveMomentFunction ℝ w) x = 0 ∧
-        manifoldMorseIndex 𝓘₂ (projectiveMomentFunction ℝ w) x = 0} :=
-    ⟨mem_criticalPoints_iff_mfderiv_eq_zero.1 (Set.equivOfEq criticalPoints_neg z).property,
-      hf₁.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hz⟩
   exact h.bijective_shiftMap_dgMorseComplexOrientationUmkehrHom h₀ _ hf₀ hf₁ hc₀ hc₁ hdense₀
     hdense₁ hθ₀ hθφ hθ g hg H Tm T hd (finrank_fin_fun ℝ (n := 2)) hxmax hzmax 𝔬 hS₁ V hall hT hμ hφ
-    (fun z hz ↦ Subtype.ext
-      (subsingleton_setOf_manifoldMorseIndex_projectiveMomentFunction_real hw 0
-        (hmin z hz) (hmin zmax hzmax)))
+    (fun _ hz ↦ eq_of_manifoldMorseIndex_neg_projectiveMomentFunction_real_eq_finrank
+      (isMorse_projectiveMomentFunction_iff.1 hf₁) hz hzmax)
     (by simp)
+
+end IsMorseSmaleMap
 
 end IsAdaptedPseudoGradient
 

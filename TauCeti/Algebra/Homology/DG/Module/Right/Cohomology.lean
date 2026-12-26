@@ -63,6 +63,8 @@ This development adapts the left-module construction in
   `H(M)` adds degrees.
 * `TauCeti.IsDGRightModule.injective_cohomologyAction_of_isUnit`: a unit of `H(A)` acts
   injectively on `H(M)`.
+* `TauCeti.IsDGRightModule.bijective_cohomologyGradingAction_of_isUnit`: a unit of degree zero acts
+  bijectively on each `H^p(M)`.
 * `TauCeti.IsDGRightModule.mem_range_of_cohomologyGrading_eq_bot`: a homogeneous cycle of a degree
   in which the cohomology vanishes is a boundary.
 
@@ -475,6 +477,24 @@ theorem coe_cohomologyGradingAction_apply (hM : IsDGRightModule h ℳ dM) {c : h
     (hc : c ∈ h.cohomologyGrading 0) (p : ℤ) (x : hM.cohomologyGrading p) :
     (hM.cohomologyGradingAction hc p x : hM.Cohomology) = (hM.cohomologyAction c).unop x :=
   (rfl)
+
+/-- **A unit of degree zero acts bijectively on each degree of module cohomology**: the component
+of degree `p` of a preimage of a class of degree `p` is again a preimage. -/
+theorem bijective_cohomologyGradingAction_of_isUnit (hM : IsDGRightModule h ℳ dM)
+    {c : h.Cohomology} (hc : c ∈ h.cohomologyGrading 0) (hu : IsUnit c) (p : ℤ) :
+    Function.Bijective (hM.cohomologyGradingAction hc p) := by
+  refine ⟨fun x y hxy ↦ Subtype.ext (hM.injective_cohomologyAction_of_isUnit hu ?_), fun y ↦ ?_⟩
+  · rw [← coe_cohomologyGradingAction_apply hM hc, hxy, coe_cohomologyGradingAction_apply]
+  · obtain ⟨x, hx⟩ :=
+      (Module.End.isUnit_iff _ |>.1 (hu.map hM.cohomologyAction).unop).surjective (y : _)
+    -- The component of degree `p` of a preimage `x` of `y` is a preimage of `y` of degree `p`.
+    refine ⟨DirectSum.decompose hM.cohomologyGrading x p, Subtype.ext ?_⟩
+    have hd := DirectSum.map_decompose_shift hM.cohomologyGrading hM.cohomologyGrading
+      (hM.cohomologyAction c).unop.toAddMonoidHom id Function.injective_id
+      (fun q w hw ↦ by simpa using hM.cohomologyAction_apply_mem_cohomologyGrading hc hw) p x
+    rw [coe_cohomologyGradingAction_apply]
+    refine hd.trans ?_
+    rw [LinearMap.toAddMonoidHom_coe, hx, id, DirectSum.decompose_coe, DirectSum.of_eq_same]
 
 end CohomologyGrading
 

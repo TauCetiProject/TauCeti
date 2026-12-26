@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.RankOneTwist
 public import TauCeti.Geometry.Manifold.Morse.DG.TopColumn
-import TauCeti.Algebra.Homology.DG.Module.Right.Restriction.Functor.CohomologyGrading
+import TauCeti.Algebra.Homology.DG.Module.Right.Restriction.Functor
 
 /-!
 # The component at the maximum and rank-one twists
@@ -24,7 +24,7 @@ given by `L`, so the two targets have the same underlying cohomology. This file 
 isomorphism of complexes respects the components under this identification. Hence the component
 at the maximum with coefficients in `𝓕 ⊗ L` vanishes on a class, or is bijective in a degree,
 exactly when the component for the twisted chain system does. Twisting the chain system by `L` and
-the coefficients by an inverse `L'` of `L` therefore changes neither property.
+the coefficients by an inverse `L'` of `L` therefore preserves bijectivity.
 
 ## Main results
 
