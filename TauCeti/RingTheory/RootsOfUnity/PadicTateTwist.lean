@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.RootsOfUnity.TateModule
 import Mathlib.NumberTheory.Padics.ProperSpace
 import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.Data.ZMod.Pow
+import TauCeti.FieldTheory.KrullTopology
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.RootsOfUnity.PPower
@@ -370,6 +371,31 @@ theorem _root_.RingEquiv.tateModuleMap_eq_smul {p : ℕ} [Fact p.Prime]
 section Galois
 
 variable {p : ℕ} {F K : Type*} [Field F] [Field K] [Algebra F K] [Fact p.Prime]
+
+section Action
+
+open scoped TateModule
+
+omit [Fact p.Prime] in
+/-- `Gal(K/F)` acts on `ℤ_p(1)` componentwise. This is the action of a group on a Tate module
+defined in `TauCeti.TateModule`, as a global instance for Galois groups. -/
+instance : DistribMulAction (K ≃ₐ[F] K) (PadicTateTwist p K) := inferInstance
+
+/-- The Galois action on `ℤ_p(1)` is `ℤ_p`-linear. -/
+instance : SMulCommClass (K ≃ₐ[F] K) ℤ_[p] (PadicTateTwist p K) := inferInstance
+
+omit [Fact p.Prime] in
+/-- For an algebraic extension `K/F`, the action of `Gal(K/F)` on `ℤ_p(1)` is jointly continuous:
+`Kˣ` is a discrete Galois module. For a prime `p` no hypothesis on the extension is needed, see
+`TauCeti.PadicTateTwist.continuous_galoisRepresentation`. -/
+instance [Algebra.IsIntegral F K] : ContinuousSMul (K ≃ₐ[F] K) (PadicTateTwist p K) :=
+  letI : TopologicalSpace (Additive Kˣ) := ⊥
+  haveI : DiscreteTopology (Additive Kˣ) := ⟨rfl⟩
+  haveI : ContinuousSMul (K ≃ₐ[F] K) (Additive Kˣ) := continuousSMul_iff_stabilizer_isOpen.2
+    fun x ↦ x.toMul.stabilizer_isOpen_of_isIntegral (Algebra.IsIntegral.isIntegral _)
+  inferInstance
+
+end Action
 
 /-- The componentwise action of `Gal(K/F)` on the `p`-adic Tate twist, as a representation. -/
 def galoisRepresentation : Representation ℤ_[p] (K ≃ₐ[F] K) (PadicTateTwist p K) :=

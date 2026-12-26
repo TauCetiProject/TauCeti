@@ -58,6 +58,8 @@ noncomputable section
 
 namespace TauCeti.ContCohomology
 
+open scoped TateModule
+
 universe u v w
 
 /-- A set `S` of pairs of elements of a `G`-module `A` **has transfer division by `p` over `G`** if

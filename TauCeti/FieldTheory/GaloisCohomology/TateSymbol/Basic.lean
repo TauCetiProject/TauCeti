@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.GaloisCohomology.GaloisSymbol.Basic
 public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Adic
 public import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist.Two
 import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.Algebra.Algebra.Units.Action
 import TauCeti.FieldTheory.GaloisCohomology.TateSymbol.Steinberg
 import TauCeti.NumberTheory.Padics.PadicInt.ModuleTopology
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Naturality
@@ -90,7 +91,8 @@ theorem adicKummerCup_eq_zero_of_add_eq_one (hℓ : IsUnit (ℓ : K)) {a b : Kˣ
   have hn : (ℓ : SeparableClosure K) ≠ 0 := hℓ.natCast_ne_zero_of_algebra
   rw [adicKummerCup, toAdd_adicKummerMap, toAdd_adicKummerMap]
   refine explicitCup11_tateKummerMap_eq_zero _ _ _ _
-    (fun U _ _ ↦ hasTransferDivision_add_eq_one hn fun _ _ ↦ rfl) ?_
+    (fun U _ _ ↦ hasTransferDivision_add_eq_one hn fun g x ↦ by
+      rw [Subgroup.smul_def, Subgroup.smul_def, AlgEquiv.coe_toMul_smul, AlgEquiv.smul_def]) ?_
   rw [Set.mem_ofPred_eq, toMul_coe_baseUnitsEquivInvariants, toMul_coe_baseUnitsEquivInvariants]
   simpa using congrArg (algebraMap K (SeparableClosure K)) hab
 

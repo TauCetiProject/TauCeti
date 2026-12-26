@@ -51,6 +51,8 @@ noncomputable section
 
 namespace TauCeti.ContCohomology
 
+open scoped TateModule
+
 universe u v w
 
 variable {p : ℕ} {G : Type u} [Group G] {A : Type v} [AddCommGroup A] [DistribMulAction G A]

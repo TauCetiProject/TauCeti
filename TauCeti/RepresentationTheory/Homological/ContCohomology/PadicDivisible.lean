@@ -11,7 +11,7 @@ import TauCeti.RingTheory.Huber.Padic.Basic
 import TauCeti.Topology.Algebra.TopologicallyNilpotent.CompactModule
 
 /-!
-# Continuous cohomology of compact `ℤ_p`-modules has no infinitely `p`-divisible classes
+# `H²` of a compact `ℤ_p`-module has no infinitely `p`-divisible classes
 
 Let `M` be a compact Hausdorff topological `ℤ_p`-module with a continuous additive action of a
 topological group (or monoid) `G`. If classes `x₀, x₁, …` in `H²(G, M)` satisfy `xₙ = p xₙ₊₁` for

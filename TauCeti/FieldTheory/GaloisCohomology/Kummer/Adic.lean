@@ -90,16 +90,21 @@ theorem kummerCoeffIncl_padicTateTwistProj (r : ℕ) (x : PadicTateTwist ℓ (Se
     kummerCoeffIncl K (ℓ ^ r) (PadicTateTwist.proj r x) = (TateModule.proj r x : UnitsCoeff K) :=
   Additive.toMul.injective <| by rw [toMul_kummerCoeffIncl, PadicTateTwist.coe_proj]
 
+-- `PadicTateTwist.proj_galoisRepresentation` is not used here, since `ℓ` need not be prime
+private theorem proj_smul_absoluteGaloisGroup (r : ℕ) (g : AbsoluteGaloisGroup K)
+    (x : PadicTateTwist ℓ (SeparableClosure K)) :
+    (PadicTateTwist.proj r (g • x) : KummerCoeff K (ℓ ^ r)) = g • PadicTateTwist.proj r x :=
+  kummerCoeffIncl_injective K _ <| by
+    rw [kummerCoeffIncl_padicTateTwistProj, TateModule.coe_proj_smul, kummerCoeffIncl_equivariant,
+      kummerCoeffIncl_padicTateTwistProj]
+
 variable (ℓ K) in
 /-- The `G_K`-equivariant projection `ℤ_ℓ(1) → μ_{ℓʳ}`. -/
 def tateTwistProj (r : ℕ) :
     PadicTateTwist ℓ (SeparableClosure K) →+[AbsoluteGaloisGroup K] KummerCoeff K (ℓ ^ r) :=
   { PadicTateTwist.proj r with
-    -- `PadicTateTwist.proj_galoisRepresentation` is not available, since `ℓ` need not be prime
-    map_smul' := fun g x ↦ kummerCoeffIncl_injective K _ <|
-      (kummerCoeffIncl_padicTateTwistProj r _).trans <| (TateModule.coe_proj_smul g x r).trans <| by
-        rw [kummerCoeffIncl_equivariant]
-        exact congrArg _ (kummerCoeffIncl_padicTateTwistProj r x).symm }
+    -- the underlying function of the additive map is `PadicTateTwist.proj r`
+    map_smul' := proj_smul_absoluteGaloisGroup r }
 
 @[simp]
 theorem tateTwistProj_apply (r : ℕ) (x : PadicTateTwist ℓ (SeparableClosure K)) :
@@ -127,8 +132,10 @@ theorem explicitCoeff1_tateTwistProj_adicKummerMap (hℓ : IsUnit (ℓ : K)) (r 
     kummerCocycleClass_def]
   refine congrArg _ <| Subtype.ext <| funext fun g ↦ kummerCoeffIncl_injective K _ ?_
   rw [kummerCoeffIncl_kummerCocycle]
-  exact (congrArg _ (cocyclesMap1_apply ..)).trans <|
-    (kummerCoeffIncl_padicTateTwistProj r _).trans (coe_proj_tateKummerCocycle hα _ g r)
+  -- `rw` cannot be used here: the equivariance proof inside `cocyclesMap1` is stated for `g • x`,
+  -- not for `ContinuousMonoidHom.id _ g • x`
+  refine (congrArg _ (cocyclesMap1_apply ..)).trans ?_
+  simp
 
 end TauCeti
 

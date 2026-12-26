@@ -154,7 +154,7 @@ instance : Module.Finite ℤ_[p] (PadicTateTwistTwo p Ω) :=
 instance : T2Space (PadicTateTwistTwo p Ω) := t2Space_moduleTopology
 
 instance : CompactSpace (PadicTateTwistTwo p Ω) :=
-  isCompact_univ_iff.1 (Submodule.isCompact_of_fg (R := ℤ_[p]) Module.Finite.fg_top)
+  Module.Finite.compactSpace ℤ_[p] _
 
 variable {p Ω}
 
@@ -163,8 +163,7 @@ theorem continuous_tmul :
     Continuous fun q : PadicTateTwist p Ω × PadicTateTwist p Ω ↦ tmul p Ω q.1 q.2 := by
   have : IsModuleTopology ℤ_[p] (PadicTateTwist p Ω) := isModuleTopology_of_finite_of_compactSpace
   let B : PadicTateTwist p Ω →ₗ[ℤ_[p]] PadicTateTwist p Ω →ₗ[ℤ_[p]] PadicTateTwistTwo p Ω :=
-    LinearMap.mk₂ ℤ_[p] (fun x y ↦ tmul p Ω x y) (by simp)
-      (fun a x y ↦ (smul_tmul' a x y).symm) (by simp) tmul_smul
+    TensorProduct.mk ℤ_[p] _ _
   exact IsModuleTopology.continuous_bilinear_of_finite_left B
 
 end Domain
@@ -175,36 +174,23 @@ variable {p Ω}
 
 variable {F : Type*} [Field F] [Field Ω] [Algebra F Ω]
 
-/-- `Gal(Ω/F)` acts diagonally on `ℤ_p(2)`: `σ (x ⊗ y) = σ x ⊗ σ y`. -/
-instance : DistribSMul (Ω ≃ₐ[F] Ω) (PadicTateTwistTwo p Ω) where
-  smul σ := lift (((tmul p Ω).comp (DistribSMul.toAddMonoidHom _ σ)).compl₂
-    (DistribSMul.toAddMonoidHom _ σ)) fun a x y ↦ by
-      simp only [AddMonoidHom.compl₂_apply, AddMonoidHom.comp_apply,
-        DistribSMul.toAddMonoidHom_apply, smul_comm σ a, ← smul_tmul', tmul_smul]
-  smul_zero _ := map_zero (lift _ _)
-  smul_add _ := map_add (lift _ _)
+/-- `Gal(Ω/F)` acts diagonally on `ℤ_p(2)`, `σ (x ⊗ y) = σ x ⊗ σ y`: this is the tensor square of
+the Galois representation on `ℤ_p(1)`. -/
+instance : DistribMulAction (Ω ≃ₐ[F] Ω) (PadicTateTwistTwo p Ω) :=
+  letI : DistribMulAction (Ω ≃ₐ[F] Ω) (PadicTateTwist p Ω ⊗[ℤ_[p]] PadicTateTwist p Ω) :=
+    DistribMulAction.compHom _ (Representation.tprod
+      (PadicTateTwist.galoisRepresentation (p := p) (F := F) (K := Ω))
+      PadicTateTwist.galoisRepresentation)
+  inferInstanceAs (DistribMulAction (Ω ≃ₐ[F] Ω) (PadicTateTwist p Ω ⊗[ℤ_[p]] PadicTateTwist p Ω))
 
 /-- The Galois action on `ℤ_p(2)` is diagonal. -/
+@[simp]
 theorem tmul_galois_smul (σ : Ω ≃ₐ[F] Ω) (x y : PadicTateTwist p Ω) :
     tmul p Ω (σ • x) (σ • y) = σ • tmul p Ω x y := by
-  -- unfold the action, which is defined by `lift`
-  change _ = lift _ _ (tmul p Ω x y)
-  rw [lift_tmul]
-  simp only [AddMonoidHom.compl₂_apply, AddMonoidHom.comp_apply,
-    DistribSMul.toAddMonoidHom_apply]
-
-instance : DistribMulAction (Ω ≃ₐ[F] Ω) (PadicTateTwistTwo p Ω) where
-  smul_zero := smul_zero
-  smul_add := smul_add
-  one_smul z := by
-    induction z using induction_on with
-    | tmul x y => rw [← tmul_galois_smul, one_smul (Ω ≃ₐ[F] Ω) x, one_smul (Ω ≃ₐ[F] Ω) y]
-    | add z w hz hw => rw [smul_add, hz, hw]
-  mul_smul σ τ z := by
-    induction z using induction_on with
-    | tmul x y =>
-      rw [← tmul_galois_smul, ← tmul_galois_smul, ← tmul_galois_smul, mul_smul σ τ x, mul_smul σ τ y]
-    | add z w hz hw => rw [smul_add, smul_add, smul_add, hz, hw]
+  rw [← PadicTateTwist.galoisRepresentation_apply, ← PadicTateTwist.galoisRepresentation_apply]
+  -- the instance is `DistribMulAction.compHom` of the tensor square of the representation, which
+  -- is `TensorProduct.map` on underlying maps
+  rfl
 
 /-- **`Gal(Ω/F)` acts on `ℤ_p(2)` through the square of the cyclotomic character.** -/
 theorem smul_eq_cyclotomicCharacter_sq_smul (σ : Ω ≃ₐ[F] Ω) (z : PadicTateTwistTwo p Ω) :

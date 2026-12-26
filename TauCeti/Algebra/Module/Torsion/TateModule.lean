@@ -56,7 +56,8 @@ introducing an elliptic-curve-specific copy of the inverse-limit machinery.
   all its finite-level components are locally constant.
 * `TauCeti.TateModule.continuous_map_apply`: a family of homomorphisms moving each torsion point
   locally constantly acts jointly continuously on Tate modules. In particular a continuous action
-  of a topological group on a discrete group `A` gives a continuous `ℤ_p`-linear action on `T_p A`.
+  of a topological group on a discrete group `A` gives a continuous `ℤ_p`-linear action on `T_p A`,
+  whose instances are scoped in `TauCeti.TateModule`.
 * `TauCeti.TateModule.exists_coe_proj_eq`: a compatible system of `p`-power divisions of `0` is a
   point of the Tate module; `TauCeti.exists_forall_smul_succ_eq` gives such systems when `p` acts
   surjectively.
@@ -463,14 +464,12 @@ variable {G : Type*} [Group G] [DistribMulAction G A]
 absolute Galois group of a field and `A` the multiplicative group of a separable closure, this is
 the Galois action on the Tate twist `ℤ_p(1)`.
 
-The components are written out, rather than quoted from `map`, so that for a subgroup `U` of `G`
-the action of `U` defined here and the restriction to `U` of the action of `G` agree by unfolding
-instances. The action is defined for groups only: for a monoid such as `ℕ` or `ℤ_p` it would be a
-second scalar action besides the one of the additive group or the `ℤ_p`-module `T_p A`. If `A` is a
-`ℤ_p`-module, there is such a second action for the group `G = ℤ_pˣ`: units also act through the
-`ℤ_p`-module `T_p A`, by the same componentwise formula but not by definition. Do not use this
-instance for that group; write the action of a unit `u` as that of the scalar `(u : ℤ_p)`. -/
-instance : SMul G (TateModule p A) where
+The instance is scoped in `TauCeti.TateModule`: as a global instance it would give `ℤˣ`, and `ℤ_pˣ`
+when `A` is a `ℤ_p`-module, a second action on `T_p A` besides the one through scalars, equal to it
+but not by definition. The components are written out, rather than quoted from `map`, so that for a
+subgroup `U` of `G` the action of `U` defined here and the restriction to `U` of the action of `G`
+agree by unfolding instances. -/
+scoped instance : SMul G (TateModule p A) where
   smul g x := mk
     (fun n ↦ ⟨g • (proj n x : A), by
       simpa using (levelMap (DistribSMul.toAddMonoidHom A g) n (proj n x)).property⟩)
@@ -488,14 +487,14 @@ theorem coe_proj_smul (g : G) (x : TateModule p A) (n : ℕ) :
     (proj n (g • x) : A) = g • (proj n x : A) :=
   (rfl)
 
-instance : DistribMulAction G (TateModule p A) where
+scoped instance : DistribMulAction G (TateModule p A) where
   one_smul x := ext fun n ↦ Subtype.ext <| by simp
   mul_smul g h x := ext fun n ↦ Subtype.ext <| by simp [mul_smul]
   smul_zero g := ext fun n ↦ Subtype.ext <| by simp
   smul_add g x y := ext fun n ↦ Subtype.ext <| by simp [smul_add]
 
 /-- The action on the Tate module is `ℤ_p`-linear. -/
-instance [Fact p.Prime] : SMulCommClass G ℤ_[p] (TateModule p A) where
+scoped instance [Fact p.Prime] : SMulCommClass G ℤ_[p] (TateModule p A) where
   smul_comm g a x := by
     simpa only [smul_eq_map, mapLinearMap_apply] using
       (mapLinearMap (DistribSMul.toAddMonoidHom A g)).map_smul a x
@@ -605,7 +604,7 @@ theorem continuous_map_apply {G : Type*} [TopologicalSpace G] {B : Type*} [AddCo
 
 /-- **A continuous action on a discrete group `A` induces a continuous action on its Tate module.**
 -/
-instance {G : Type*} [Group G] [TopologicalSpace G] [DistribMulAction G A] [TopologicalSpace A]
+scoped instance {G : Type*} [Group G] [TopologicalSpace G] [DistribMulAction G A] [TopologicalSpace A]
     [DiscreteTopology A] [ContinuousSMul G A] : ContinuousSMul G (TateModule p A) where
   continuous_smul := continuous_map_apply (f := DistribSMul.toAddMonoidHom A) fun _ _ ↦
     (IsLocallyConstant.iff_continuous _).2 (continuous_id.smul continuous_const)
