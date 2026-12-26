@@ -201,17 +201,10 @@ theorem bijective_shiftMap_dgMorseComplexTwistedUmkehrHom_iff
             (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
             (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
             (hX₁.negMorseRankOneTwist hf₁ hdense₁ hθ hc₁ L₁ S₁) 𝓕 hzmax k) := by
-  obtain ⟨⟨u, c, hu, hc⟩, hz⟩ := h.exists_chain_eq_single_and_chain_eq_zero h₀ h₁ hf₀ hf₁ hc₀
-    hc₁ T hxmax hT hμ hφ
   rw [bijective_shiftMap_dgMorseComplexTwistedUmkehrHom_iff_shiftMap_dgMorseComplexUmkehrHom]
-  refine (hX₀.bijective_shiftMap_dgMorseComplexUmkehrHom_iff_of_forall_eq φ hX₁ h₀ h₁ hf₀ hf₁ hc₀
-    hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T (L₁.tensor.obj 𝓕) hxmax hzmax hall
-    (fun z _ hne ↦ morseDirectCochainCocycle_ν_eq_zero_of_chain_eq_zero hX₀ φ hX₁ h₀ h₁ hf₀ hf₁
-      hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T
-      (hf₀.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hxmax) (hz z hne))
-    (isUnit_indexClassicalClass_morseDirectCochainCocycle_ν_of_eq_single hX₀ φ hX₁ h₀ h₁ hf₀ hf₁ hc₀
-      hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hxmax hzmax hu hc) k).trans ?_
-  exact (hX₁.neg hf₁).bijective_dgMorseMaxComponent_tensor_iff hf₁.neg _ _ _ _ L₁ 𝓕 hzmax k
+  exact (h.bijective_shiftMap_dgMorseComplexUmkehrHom_iff h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀
+    hθφ hθ g hg H Tm T (L₁.tensor.obj 𝓕) hxmax hzmax hall hT hμ hφ k).trans
+      ((hX₁.neg hf₁).bijective_dgMorseMaxComponent_tensor_iff hf₁.neg _ _ _ _ L₁ 𝓕 hzmax k)
 
 include h hxmax hzmax in
 /-- **The top column detects classes living over the fundamental class, with twisted

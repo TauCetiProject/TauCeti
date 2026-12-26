@@ -478,8 +478,8 @@ theorem coe_cohomologyGradingAction_apply (hM : IsDGRightModule h ℳ dM) {c : h
     (hM.cohomologyGradingAction hc p x : hM.Cohomology) = (hM.cohomologyAction c).unop x :=
   (rfl)
 
-/-- **A unit of degree zero acts bijectively on each degree of module cohomology**: the component
-of degree `p` of a preimage of a class of degree `p` is again a preimage. -/
+/-- **A unit of degree zero acts bijectively on each degree of module cohomology**: for a unit `c`
+in `H⁰(A)`, the map `x ↦ x · c` is a bijection of `H^p(M)` onto itself. -/
 theorem bijective_cohomologyGradingAction_of_isUnit (hM : IsDGRightModule h ℳ dM)
     {c : h.Cohomology} (hc : c ∈ h.cohomologyGrading 0) (hu : IsUnit c) (p : ℤ) :
     Function.Bijective (hM.cohomologyGradingAction hc p) := by
