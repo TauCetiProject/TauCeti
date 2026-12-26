@@ -11,7 +11,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import Mathlib.LinearAlgebra.TensorProduct.Projective
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.Algebra.Category.ModuleCat.Colimits
-public import TauCeti.CategoryTheory.GradedObject.FiniteSupport
+public import TauCeti.CategoryTheory.GradedObject.FiniteSupport.Basic
 
 /-!
 # Finiteness and projectivity of graded modules under convolution

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Basic
 public import TauCeti.Algebra.HopfAlgebra.Integral
+import TauCeti.Algebra.Coalgebra.Comodule.Antipode
 
 /-!
 # The retraction of a coaction that an integral defines
@@ -81,21 +82,10 @@ theorem integralRetraction_rTensor {g : P →ₗ[R] Q}
 @[simp]
 theorem integralRetraction_coact (p : P) :
     integralRetraction P φ (coact (R := R) (C := H) p) = φ 1 • p := by
-  have h₁ : integralRetraction P φ (coact (R := R) (C := H) p) =
-      TensorProduct.rid R P ((φ ∘ₗ LinearMap.mul' R H).lTensor P (TensorProduct.assoc R P H H
-        ((coact (R := R) (C := H)).rTensor H ((antipode R).lTensor P (coact p))))) := by
-    rw [← LinearMap.comp_apply (LinearMap.rTensor _ _), LinearMap.rTensor_comp_lTensor]
-    simp only [integralRetraction, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-  have h₂ := lTensor_map_comp_comul_rTensor_coact (R := R) (C := H) (.id : P →ₗ[R] P)
-    (.id : H →ₗ[R] H) (antipode R) p
-  rw [TensorProduct.map_id, LinearMap.id_comp, LinearMap.rTensor_id, LinearMap.id_apply] at h₂
-  have h₃ : (φ ∘ₗ LinearMap.mul' R H) ∘ₗ TensorProduct.map .id (antipode R) ∘ₗ comul =
-      φ 1 • counit := by
-    ext x
-    simp [← LinearMap.lTensor_def, mul_antipode_lTensor_comul_apply,
-      Algebra.algebraMap_eq_smul_one, mul_comm]
-  rw [h₁, ← h₂, ← LinearMap.lTensor_comp_apply, h₃, LinearMap.lTensor_smul, LinearMap.smul_apply,
-    map_smul, rid_lTensor_counit_coact]
+  have h := congrArg (fun t ↦ TensorProduct.rid R P (φ.lTensor P t))
+    (lTensor_mul_map_coact_antipode_coact (R := R) (H := H) p)
+  simpa only [integralRetraction, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearMap.lTensor_comp, LinearMap.lTensor_tmul, TensorProduct.rid_tmul] using h
 
 end Semiring
 

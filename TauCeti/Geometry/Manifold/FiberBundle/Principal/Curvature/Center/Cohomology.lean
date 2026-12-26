@@ -33,7 +33,11 @@ in degree two.
   and the quotient is `H^k(B; 𝔷_P)` (`TauCeti.PrincipalBundle.adCenterCohomology`). Neither space
   refers to a connection; for any connection form `A`, the exact central two-forms are the
   covariant derivatives `d_A a` of central tensorial one-forms
-  (`TauCeti.PrincipalBundle.mem_adCenterExactForms_iff_adCovariantExtDeriv`).
+  (`TauCeti.PrincipalBundle.mem_adCenterExactForms_iff_adCovariantExtDeriv`), the exact central
+  one-forms are the covariant derivatives of the sections with central values
+  (`TauCeti.PrincipalBundle.mem_adCenterExactForms_iff_adCovariantDeriv`), and the closed central
+  one-forms are the central one-forms `b` with `d_A b = 0`
+  (`TauCeti.PrincipalBundle.mem_adCenterClosedForms_one_iff`).
 * **The gauge action.** Pulling back along the automorphism `Φ_u : x ↦ x · u(x)` of a gauge
   transformation `u` preserves both spaces, so it induces a linear automorphism of `H^k(B; 𝔷_P)`
   (`TauCeti.PrincipalBundle.adCenterCohomology.gaugeEquiv`), and these form a right action of
@@ -380,6 +384,38 @@ theorem range_adCovariantExtDeriv_le_comap_adCenterExactForms (hA : IsConnection
   rw [Submodule.mem_comap, adCenterProjection_adCovariantExtDeriv,
     mem_adCenterExactForms_iff_adCovariantExtDeriv hβ hA]
   exact ⟨b, rfl⟩
+
+omit [IB.Boundaryless] in
+/-- The exact central one-forms are the covariant derivatives `d_A (p_𝔷 ξ)` of the sections of
+`ad P` with central values, for any connection form `A`. -/
+theorem mem_adCenterExactForms_iff_adCovariantDeriv (hA : IsConnectionForm A)
+    {η : adTensorialForms G P IB IG 1} :
+    η ∈ adCenterExactForms G P IB IG 1 ↔
+      ∃ ξ : adTensorialForms G P IB IG 0,
+        adCovariantDeriv hβ hA (adCenterProjection G P IB IG 0 ξ) = η := by
+  simp only [mem_adCenterExactForms, Subtype.ext_iff,
+    coe_adCovariantDeriv_adCenterProjection hβ hA]
+
+/-- The closed central one-forms are the one-forms `b` with `d_A b = 0` and `p_𝔷 b = b`, for any
+connection form `A`. -/
+theorem mem_adCenterClosedForms_one_iff (hA : IsConnectionForm A)
+    {b : adTensorialForms G P IB IG 1} :
+    b ∈ adCenterClosedForms G P IB IG 1 ↔
+      b ∈ LinearMap.ker (adCovariantExtDeriv hβ hA) ∧ adCenterProjection G P IB IG 1 b = b := by
+  rw [mem_adCenterClosedForms, and_comm, LinearMap.mem_ker]
+  refine and_congr_left fun hp ↦ ?_
+  have h := coe_adCovariantExtDeriv_adCenterProjection hβ hA b
+  rw [← coe_adCenterProjection, hp] at h
+  rw [← h, ZeroMemClass.coe_eq_zero]
+
+/-- The central part of a one-form `b` with `d_A b = 0` is a closed central one-form. -/
+theorem adCenterProjection_mem_adCenterClosedForms_one_of_mem_ker
+    (hA : IsConnectionForm A) {b : adTensorialForms G P IB IG 1}
+    (hb : b ∈ LinearMap.ker (adCovariantExtDeriv hβ hA)) :
+    adCenterProjection G P IB IG 1 b ∈ adCenterClosedForms G P IB IG 1 :=
+  (mem_adCenterClosedForms_one_iff hβ hA).2
+    ⟨by rw [LinearMap.mem_ker, ← adCenterProjection_adCovariantExtDeriv, LinearMap.mem_ker.1 hb,
+      map_zero], adCenterProjection_adCenterProjection b⟩
 
 /-- The **central curvature** `F^𝔷_A = p_𝔷 ∘ F_A` of a connection form is a closed central
 two-form. -/

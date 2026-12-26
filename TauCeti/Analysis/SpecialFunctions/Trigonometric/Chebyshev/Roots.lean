@@ -31,6 +31,11 @@ extreme points of `T n` on `[-1, 1]`.
 * `TauCeti.eval_T_real_chebyshevRoot`: for `n ≠ 0`, every `chebyshevRoot n i` is a zero of
   `T n`.
 * `TauCeti.chebyshevRoot_injOn`: the points `chebyshevRoot n i`, `i < n`, are distinct.
+* `TauCeti.strictAntiOn_chebyshevRoot`: for `i < n` the points `chebyshevRoot n i` decrease in `i`.
+* `TauCeti.chebyshevRoot_sub_one_sub`: the points are symmetric about `0`,
+  `chebyshevRoot n (n - 1 - i) = -chebyshevRoot n i` for `i < n`.
+* `TauCeti.abs_chebyshevRoot_le_chebyshevRoot_zero`: `chebyshevRoot n 0` is the largest of the
+  points in absolute value.
 * `TauCeti.chebyshevRoot_mem_Icc`: every `chebyshevRoot n i` lies in `[-1, 1]`.
 * `TauCeti.two_mul_add_one_mul_pi_div_four_mul_mem_Ioo`: for `i < n`, the half angle
   `(2 i + 1) π / (4 n)` lies in `(0, π / 2)`.
@@ -121,6 +126,31 @@ theorem chebyshevRoot_injOn (n : ℕ) : Set.InjOn (chebyshevRoot n) (Finset.rang
   rw [funext (chebyshevRoot_def n)]
   exact (Finset.range n).nodup_map_iff_injOn.mp (roots_T_real_nodup n)
 
+/-- The Chebyshev points `chebyshevRoot n i`, `i < n`, are strictly decreasing in `i`. -/
+theorem strictAntiOn_chebyshevRoot (n : ℕ) : StrictAntiOn (chebyshevRoot n) (Finset.range n) := by
+  have hmem {i : ℕ} (hi : i < n) : (2 * i + 1) * π / (2 * n) ∈ Set.Icc 0 π := by
+    obtain ⟨h₀, h₁⟩ := two_mul_add_one_mul_pi_div_four_mul_mem_Ioo hi
+    have h : (2 * i + 1) * π / (2 * n) = 2 * ((2 * i + 1) * π / (4 * n)) := by ring
+    constructor <;> linarith
+  intro i hi j hj hij
+  rw [Finset.coe_range, Set.mem_Iio] at hi hj
+  have hn : (0 : ℝ) < n := Nat.cast_pos.mpr (by omega)
+  rw [chebyshevRoot_def, chebyshevRoot_def]
+  refine strictAntiOn_cos (hmem hi) (hmem hj) ?_
+  gcongr
+
+/-- The Chebyshev points `chebyshevRoot n i`, `i < n`, are symmetric about `0`: reversing their
+order changes their sign. -/
+theorem chebyshevRoot_sub_one_sub {n i : ℕ} (hi : i < n) :
+    chebyshevRoot n (n - 1 - i) = -chebyshevRoot n i := by
+  have hn : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+  have hcast : ((n - 1 - i : ℕ) : ℝ) = n - 1 - i := by
+    rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega), Nat.cast_one]
+  rw [chebyshevRoot_def, chebyshevRoot_def, ← cos_pi_sub, hcast]
+  congr 1
+  field_simp
+  ring
+
 /-- The roots of `T n` over `ℝ` are the Chebyshev points `chebyshevRoot n i`, `i < n`, each with
 multiplicity one. -/
 theorem roots_T_real_eq_map_chebyshevRoot (n : ℕ) :
@@ -136,6 +166,24 @@ theorem eval_T_real_chebyshevRoot {n : ℕ} (hn : n ≠ 0) (i : ℕ) :
   field_simp
   push_cast
   ring
+
+/-- The Chebyshev point `chebyshevRoot n 0 = cos (π / (2 n))` is the largest in absolute value. -/
+theorem abs_chebyshevRoot_le_chebyshevRoot_zero (n i : ℕ) :
+    |chebyshevRoot n i| ≤ chebyshevRoot n 0 := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  -- Every `chebyshevRoot n i` is a root of `T n`, hence one of the points with index below `n`.
+  have hroot : chebyshevRoot n i ∈ (T ℝ n).roots := by
+    rw [mem_roots (T_ne_zero ℝ n)]
+    exact eval_T_real_chebyshevRoot hn i
+  rw [roots_T_real_eq_map_chebyshevRoot, Multiset.mem_map] at hroot
+  obtain ⟨j, hj, hji⟩ := hroot
+  rw [Multiset.mem_range] at hj
+  have hle {k : ℕ} (hk : k < n) : chebyshevRoot n k ≤ chebyshevRoot n 0 :=
+    (strictAntiOn_chebyshevRoot n).antitoneOn (by simpa using hn.bot_lt) (by simpa using hk)
+      k.zero_le
+  rw [← hji, abs_le', ← chebyshevRoot_sub_one_sub hj]
+  exact ⟨hle hj, hle (by omega)⟩
 
 /-- **Discrete orthogonality of the Chebyshev polynomials.** For `0 < k < 2 n`, the values of
 `T k` at the `n` Chebyshev points `chebyshevRoot n i`, `i < n`, sum to zero. -/

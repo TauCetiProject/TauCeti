@@ -181,11 +181,8 @@ theorem exists_retract_tensorPowDet [CharZero K]
   have hred : Coalgebra.IsLinearlyReductive.{u, u, u} K (coordinateHopfAlgebra K n) :=
     (linearlyReductiveCommHopfAlgProperty_iff K _).1
       (linearlyReductiveCommHopfAlgProperty_coordinateHopfAlgebra K n)
-  have : IsSplitMono i :=
-    FGComoduleCat.isSplitMono_of_isCompletelyReducible hred.isCompletelyReducible i
-  have : IsSplitEpi p := (FGComoduleCat.incl.isSplitEpi_iff p).mp
-    (ComoduleCat.isSplitEpi_of_isLinearlyReductive hred (FGComoduleCat.incl.map p))
-  exact ⟨ι, hι, g, ⟨{ i := section_ p ≫ i, r := retraction i ≫ p, retract := by simp }⟩⟩
+  exact ⟨ι, hι, g,
+    FGComoduleCat.nonempty_retract_of_isCompletelyReducible hred.isCompletelyReducible i p⟩
 
 end Field
 
