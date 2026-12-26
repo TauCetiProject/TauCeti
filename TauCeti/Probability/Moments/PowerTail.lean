@@ -34,8 +34,9 @@ The moments below the exponent `a` are finite even when the limit is `0`.
   integrability of a real-valued function when `a > 1`.
 * `integrable_rpow_iff_of_tendsto_weighted_tail` gives the nonnegative-function criterion.
 * `integrable_abs_rpow_iff_of_tendsto_tails` gives the two-sided absolute-moment criterion.
-* `AEMeasurable.integrable_abs_rpow_of_tendsto_tails` gives the finite absolute moments of order
-  `0 ≤ p < a` from the two tails, for any finite limits.
+* `AEMeasurable.integrable_rpow_of_isBigO_weighted_tail` and
+  `AEMeasurable.integrable_abs_rpow_of_isBigO_tails` give the finiteness of the moments below the
+  exponent when the tails are only bounded by a multiple of the power.
 * `AEMeasurable.tendsto_rpow_mul_measureReal_lt_abs`: the constants of the two tails add up to the
   constant of the tail of the absolute value.
 -/
@@ -107,8 +108,27 @@ theorem integrable_rpow_iff_of_tendsto_weighted_tail
     ((integrable_rpow_iff_integrableAtFilter_weighted_tail hf hfn hp).1 h))
   linarith
 
-/-- The power-law constants of the right and left tails add up to that of the absolute value. The
-constants may be `0`, and the exponent `a` is any real number. -/
+/-- If the tail of a nonnegative function is `O(t ^ (-a))`, its moments of order `0 ≤ p < a` are
+finite. -/
+theorem _root_.AEMeasurable.integrable_rpow_of_isBigO_weighted_tail
+    (hf : AEMeasurable f μ) (hfn : 0 ≤ᵐ[μ] f) (hp : 0 ≤ p) (hpa : p < a)
+    (htail : (fun t : ℝ ↦ t ^ a * μ.real {x | t < f x}) =O[atTop] fun _ ↦ (1 : ℝ)) :
+    Integrable (fun x ↦ f x ^ p) μ := by
+  rcases hp.eq_or_lt with rfl | hp
+  · simp
+  rw [integrable_rpow_iff_integrableAtFilter_weighted_tail hf hfn hp]
+  have hO : (fun t : ℝ ↦ μ.real {x | t < f x} * t ^ (p - 1)) =O[atTop]
+      fun t ↦ t ^ (p - a - 1) := by
+    refine (htail.mul (isBigO_refl (fun t : ℝ ↦ t ^ (p - a - 1)) atTop)).congr'
+      ?_ (by simp)
+    filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
+    rw [mul_right_comm, ← rpow_add ht, mul_comm]
+    ring_nf
+  exact hO.integrableAtFilter
+    (measurable_weighted_tail f p).aestronglyMeasurable.stronglyMeasurableAtFilter
+    (integrableAtFilter_rpow_atTop_iff.2 (by linarith))
+
+/-- The power-law constants of the right and left tails add up to that of the absolute value. -/
 theorem _root_.AEMeasurable.tendsto_rpow_mul_measureReal_lt_abs
     (hf : AEMeasurable f μ) {cRight cLeft : ℝ}
     (hplus : Tendsto (fun t : ℝ ↦ t ^ a * μ.real {x | t < f x}) atTop (𝓝 cRight))
@@ -141,17 +161,21 @@ theorem integrable_abs_rpow_iff_of_tendsto_tails
     (ae_of_all _ fun x ↦ abs_nonneg (f x)) hp hc
     (hf.tendsto_rpow_mul_measureReal_lt_abs hplus hminus)
 
-/-- Finite power-law constants for the right and left tails, which may both be `0`, make the
-absolute moments of every order `0 ≤ p < a` finite. For `p > 0` and constants with nonzero sum the
-condition `p < a` is also necessary, see `integrable_abs_rpow_iff_of_tendsto_tails`. -/
-theorem _root_.AEMeasurable.integrable_abs_rpow_of_tendsto_tails
-    (hf : AEMeasurable f μ) (hp : 0 ≤ p) (hpa : p < a) {cRight cLeft : ℝ}
-    (hplus : Tendsto (fun t : ℝ ↦ t ^ a * μ.real {x | t < f x}) atTop (𝓝 cRight))
-    (hminus : Tendsto (fun t : ℝ ↦ t ^ a * μ.real {x | f x < -t}) atTop (𝓝 cLeft)) :
+/-- If both tails of `f` are `O(t ^ (-a))` at infinity, then its absolute moments of order
+`0 ≤ p < a` are finite. -/
+theorem _root_.AEMeasurable.integrable_abs_rpow_of_isBigO_tails
+    (hf : AEMeasurable f μ) (hp : 0 ≤ p) (hpa : p < a)
+    (hplus : (fun t : ℝ ↦ t ^ a * μ.real {x | t < f x}) =O[atTop] fun _ ↦ (1 : ℝ))
+    (hminus : (fun t : ℝ ↦ t ^ a * μ.real {x | f x < -t}) =O[atTop] fun _ ↦ (1 : ℝ)) :
     Integrable (fun x ↦ |f x| ^ p) μ := by
   have habs : AEMeasurable (fun x ↦ |f x|) μ := by
     simpa only [Real.norm_eq_abs] using hf.norm
-  exact habs.integrable_rpow_of_tendsto_weighted_tail (ae_of_all _ fun x ↦ abs_nonneg (f x)) hp hpa
-    (hf.tendsto_rpow_mul_measureReal_lt_abs hplus hminus)
+  refine habs.integrable_rpow_of_isBigO_weighted_tail (ae_of_all _ fun x ↦ abs_nonneg (f x)) hp hpa
+    (.trans (.of_norm_eventuallyLE ?_) (hplus.add hminus))
+  filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
+  rw [Real.norm_of_nonneg (by positivity), ← mul_add]
+  gcongr
+  refine (measureReal_mono fun x hx ↦ ?_).trans (measureReal_union_le _ _)
+  simpa only [mem_ofPred_eq, mem_union, lt_abs, lt_neg] using hx
 
 end TauCeti

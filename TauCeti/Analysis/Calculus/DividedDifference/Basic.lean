@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.DSlope
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 public import Mathlib.LinearAlgebra.Lagrange
 import TauCeti.LinearAlgebra.Lagrange
+import TauCeti.Order.Fin.Basic
 
 /-!
 # Divided differences
@@ -38,6 +39,8 @@ difference of `f` is `f' 0`, and the nodal weights vanish.
   difference is `f⁽ⁿ⁾(x₀) / n!`.
 * `TauCeti.dividedDifference_eq_iteratedDeriv_of_forall_eq`: on a single repeated node `c`, the
   divided difference is `f⁽ⁿ⁾(c) / n!`.
+* `Monotone.dividedDifference_congr`: on nondecreasing nodes the divided difference depends only on
+  the derivatives of order less than `m` at each node of multiplicity `m`.
 * `TauCeti.dividedDifference_const`, `TauCeti.dividedDifference_add`,
   `TauCeti.dividedDifference_const_mul`: the divided difference is linear in the function, for
   functions that are `n` times continuously differentiable at the nodes.
@@ -129,6 +132,30 @@ theorem dividedDifference_of_last_eq {n : ℕ} {x : Fin (n + 1) → 𝕜} (h : x
 theorem dividedDifference_eq_iteratedDeriv_of_forall_eq {n : ℕ} {x : Fin (n + 1) → 𝕜} {c : 𝕜}
     (h : ∀ i, x i = c) : dividedDifference f n x = iteratedDeriv n f c / n.factorial := by
   rw [dividedDifference_of_last_eq f ((h _).trans (h _).symm), h]
+
+open scoped Classical in
+/-- **A divided difference depends only on the Hermite data at its nodes.** If at every node of
+multiplicity `m` among the nodes `x₀ ≤ ⋯ ≤ xₙ`, nondecreasing for a partial order on `𝕜`, the
+derivatives of `f` and `g` of every order `r < m` agree, then `[x₀, …, xₙ] f = [x₀, …, xₙ] g`. No
+differentiability is assumed. -/
+theorem _root_.Monotone.dividedDifference_congr [PartialOrder 𝕜] {f g : 𝕜 → 𝕜} {n : ℕ}
+    {x : Fin (n + 1) → 𝕜} (hx : Monotone x)
+    (h : ∀ i, ∀ r < #{l | x l = x i}, iteratedDeriv r f (x i) = iteratedDeriv r g (x i)) :
+    dividedDifference f n x = dividedDifference g n x := by
+  induction n with
+  | zero => simpa using h 0 0 (card_pos.2 ⟨0, by simp⟩)
+  | succ n ih =>
+    by_cases h0 : x 0 = x (Fin.last (n + 1))
+    · have hc := hx.eq_apply_zero_of_zero_eq_last h0
+      rw [dividedDifference_succ_of_eq f h0, dividedDifference_succ_of_eq g h0,
+        h 0 (n + 1) (by simp [hc])]
+    · -- Dropping the first or the last node does not increase a multiplicity.
+      have hsub {e : Fin (n + 1) → Fin (n + 2)} (he : StrictMono e) :
+          dividedDifference f n (fun i ↦ x (e i)) = dividedDifference g n (fun i ↦ x (e i)) :=
+        ih (hx.comp he.monotone) fun i r hr ↦ h (e i) r <| hr.trans_le <|
+          card_le_card_of_injOn e (fun l hl ↦ by simpa using hl) he.injective.injOn
+      rw [dividedDifference_succ_of_ne f h0, dividedDifference_succ_of_ne g h0]
+      simp only [Fin.tail_def, Fin.init_def, hsub Fin.strictMono_succ, hsub Fin.strictMono_castSucc]
 
 /-- The divided difference of a constant function is the constant on one node and `0` on more
 nodes. -/

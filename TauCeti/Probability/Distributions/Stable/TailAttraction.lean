@@ -255,7 +255,8 @@ private theorem tendsto_charFun_pow_of_tendsto_tails
   refine squeeze_zero' (.of_forall fun _ ↦ dist_nonneg) ?_
     (tendsto_natCast_mul_sq_norm_charFun_sub_one (μ := μ) hα
       (fun p hp hpα ↦
-        aemeasurable_id'.integrable_abs_rpow_of_tendsto_tails hp.le hpα hright hleft) t)
+        aemeasurable_id'.integrable_abs_rpow_of_isBigO_tails hp.le hpα (hright.isBigO_one ℝ)
+          (hleft.isBigO_one ℝ)) t)
   filter_upwards [eventually_gt_atTop 0] with n hn
   have hsplit : Complex.exp ((rowTriplet μ n ((n : ℝ) ^ α⁻¹) (b n)).exponent t) =
       Complex.exp (-(b n / ((n : ℝ) ^ α⁻¹ : ℝ) * t) * Complex.I) *
