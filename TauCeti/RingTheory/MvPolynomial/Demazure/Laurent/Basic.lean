@@ -550,15 +550,12 @@ theorem adjDemazureLusztig_mem_demazureLusztigSubalgebra (t : R) (n : ℕ) (i : 
 theorem mulLeft_mem_demazureLusztigSubalgebra (t : R) {n : ℕ} (p : LaurentRing R (Fin n)) :
     LinearMap.mulLeft R p ∈ demazureLusztigSubalgebra t n := by
   rw [← Algebra.lsmul_eq_mulLeft]
-  induction p using AddMonoidAlgebra.induction_linear with
-  | zero => rw [map_zero]; exact zero_mem _
+  induction p using AddMonoidAlgebra.induction_on with
+  | of m =>
+    rw [Algebra.lsmul_eq_mulLeft, AddMonoidAlgebra.of_apply]
+    exact Algebra.subset_adjoin (.inr ⟨m, rfl⟩)
   | add p q hp hq => rw [map_add]; exact add_mem hp hq
-  | single m r =>
-    have hm : LinearMap.mulLeft R (AddMonoidAlgebra.single m 1 : LaurentRing R (Fin n)) ∈
-        demazureLusztigSubalgebra t n := Algebra.subset_adjoin (.inr ⟨m, rfl⟩)
-    rw [← mul_one r, ← smul_eq_mul, ← AddMonoidAlgebra.smul_single, map_smul,
-      Algebra.lsmul_eq_mulLeft]
-    exact Subalgebra.smul_mem _ hm r
+  | smul r p hp => rw [map_smul]; exact Subalgebra.smul_mem _ hp r
 
 /-- A subalgebra contains the algebra of operators if and only if it contains the adjacent
 Demazure–Lusztig operators and the multiplications by Laurent polynomials. -/

@@ -70,6 +70,11 @@ variable (R : Type*) {B : Type*} [CommSemiring R] [Semiring B] [Algebra R B]
 def lmulCentralizer (ℱ : Set (Module.End R B)) : Subalgebra R B :=
   (centralizer R ℱ).comap (Algebra.lmul R B)
 
+/-- The left-multiplication centralizer is the preimage of the endomorphism centralizer. -/
+theorem lmulCentralizer_def (ℱ : Set (Module.End R B)) :
+    lmulCentralizer R ℱ = (centralizer R ℱ).comap (Algebra.lmul R B) :=
+  (rfl)
+
 /-- An element `y : B` lies in `lmulCentralizer R ℱ` if and only if `G (y * x) = y * G x` for
 every `G ∈ ℱ` and `x : B`. -/
 theorem mem_lmulCentralizer_iff {y : B} :

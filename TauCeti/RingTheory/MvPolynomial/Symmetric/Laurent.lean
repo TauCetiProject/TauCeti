@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.MvPolynomial.Localization.Rename
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
 
+import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.GroupTheory.Perm.AdjacentSwap.Closure
 
 /-!
@@ -120,24 +121,6 @@ theorem mem_symmetricLaurentSubalgebra {x : S} :
     x ∈ symmetricLaurentSubalgebra σ R S ↔ ∀ e : Equiv.Perm σ, laurentRenameEquiv R S e x = x :=
   Iff.rfl
 
-/-- In the Laurent ring `TauCeti.LaurentRing R (Fin n)`, a Laurent polynomial is symmetric if and
-only if exchanging any two adjacent variables fixes it. -/
-theorem mem_symmetricLaurentSubalgebra_iff_rename_adjacent_swap_eq {n : ℕ}
-    {p : LaurentRing R (Fin n)} :
-    p ∈ symmetricLaurentSubalgebra (Fin n) R (LaurentRing R (Fin n)) ↔
-      ∀ i : Fin (n - 1),
-        LaurentRing.rename (Equiv.swap (⟨i, by omega⟩ : Fin n) ⟨i + 1, by omega⟩) p = p := by
-  simp only [mem_symmetricLaurentSubalgebra, laurentRenameEquiv_laurentRing,
-    LaurentRing.renameEquiv_apply]
-  refine ⟨fun hp i ↦ hp _, fun hp w ↦ ?_⟩
-  have hw := (Equiv.Perm.mclosure_swap_adjacent n).ge (Submonoid.mem_top w)
-  induction hw using Submonoid.closure_induction with
-  | mem w hw =>
-    obtain ⟨i, rfl⟩ := hw
-    exact hp i
-  | one => simp
-  | mul a b _ _ ha hb => rw [Equiv.Perm.coe_mul, ← LaurentRing.rename_rename, hb, ha]
-
 /-- A polynomial is a symmetric Laurent polynomial exactly when it is a symmetric polynomial. -/
 @[simp]
 theorem algebraMap_mem_symmetricLaurentSubalgebra_iff {p : MvPolynomial σ R} :
@@ -216,6 +199,26 @@ instance isLocalization_symmetricLaurentSubalgebra :
     exact y.property
 
 end Semiring
+
+/-- A Laurent polynomial is symmetric if and only if exchanging any two adjacent variables
+fixes it. This is the Laurent analogue of `MvPolynomial.isSymmetric_iff_rename_adjacent_swap_eq`. -/
+theorem mem_symmetricLaurentSubalgebra_iff_rename_adjacent_swap_eq {n : ℕ} {R S : Type*}
+    [CommSemiring R] [CommSemiring S] [Algebra (MvPolynomial (Fin n) R) S] [Algebra R S]
+    [IsScalarTower R (MvPolynomial (Fin n) R) S]
+    [IsLocalization.Away (∏ i, X i : MvPolynomial (Fin n) R) S] {p : S} :
+    p ∈ symmetricLaurentSubalgebra (Fin n) R S ↔
+      ∀ i : Fin (n - 1),
+        laurentRenameEquiv R S (Equiv.swap (⟨i, by omega⟩ : Fin n) ⟨i + 1, by omega⟩) p = p := by
+  let action : MulAction (Equiv.Perm (Fin n)) S :=
+    { smul := fun e x ↦ laurentRenameEquiv R S e x
+      one_smul := fun x ↦ show laurentRenameEquiv R S 1 x = x by simp
+      mul_smul := fun e e' x ↦ show
+        laurentRenameEquiv R S (e * e') x = laurentRenameEquiv R S e (laurentRenameEquiv R S e' x)
+        by simp }
+  rw [mem_symmetricLaurentSubalgebra]
+  simpa only [Set.forall_mem_range, HSMul.hSMul, SMul.smul, action] using
+    (Submonoid.forall_smul_eq_self_iff_of_closure_eq_top
+      (Equiv.Perm.mclosure_swap_adjacent n) (x := p))
 
 /-! ### Symmetric Laurent polynomials in the elementary symmetric polynomials -/
 

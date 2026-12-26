@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Algebra.Subalgebra.LmulCentralizer
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Laurent.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Laurent
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Algebra.Bilinear
+import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
 import TauCeti.Algebra.MvPolynomial.Laurent.End
 
 /-!
@@ -26,16 +28,16 @@ every `t`, because the coefficient of `X_{i+1}` is a unit, so `∂_i p = 0` and 
 exchange of `X_i` and `X_{i+1}`. No hypothesis on `R` or `t` is needed.
 
 An algebra acting faithfully on the Laurent ring with this algebra of operators as its image has
-the same centre: `TauCeti.LaurentRing.symmetricLaurentEquivCenter` identifies it with the
+the same centre: `AlgHom.symmetricLaurentEquivCenter` identifies it with the
 symmetric Laurent polynomials, a central element acting by multiplication by the corresponding
 symmetric Laurent polynomial. This is the form of Bernstein's description of the centre of the
-affine Hecke algebra of `GL_n`, in its polynomial representation. The symmetric Laurent
-polynomials are in turn `R[e_1, …, e_{n-1}, e_n^{±1}]`, by `TauCeti.symmetricLaurentEquiv`.
+affine Hecke algebra of `GL_n`, in its polynomial representation. For `n ≥ 1`, these polynomials
+form `R[e_1, …, e_{n-1}, e_n^{±1}]`, by `TauCeti.symmetricLaurentEquiv`.
 
 ## Main definitions
 
-* `TauCeti.LaurentRing.symmetricLaurentEquivCenter`: the symmetric Laurent polynomials are the
-  centre of every algebra acting faithfully through the algebra of operators.
+* `AlgHom.symmetricLaurentEquivCenter`: the symmetric Laurent polynomials are the
+  centre of any algebra acting faithfully with image equal to the algebra of operators.
 
 ## Main results
 
@@ -53,6 +55,10 @@ polynomials are in turn `R[e_1, …, e_{n-1}, e_n^{±1}]`, by `TauCeti.symmetric
 * I. G. Macdonald, *Affine Hecke Algebras and Orthogonal Polynomials*, Cambridge Tracts in
   Mathematics 157, Cambridge University Press, 2003, §4.2, (4.2.10), for the centre of the affine
   Hecke algebra, and §4.3 for its action by Demazure–Lusztig operators.
+* The proof follows the polynomial nilHecke calculation in
+  `TauCeti.RingTheory.MvPolynomial.Demazure.Centralizer`, in particular
+  `MvPolynomial.commute_mulLeft_demazure_iff` and
+  `TauCeti.centralizer_mulLeft_X_union_adjDemazure`.
 -/
 
 public section
@@ -88,6 +94,7 @@ theorem lmulCentralizer_range_adjDemazureLusztig (t : R) (n : ℕ) :
       symmetricLaurentSubalgebra (Fin n) R (LaurentRing R (Fin n)) := by
   ext p
   simp only [mem_symmetricLaurentSubalgebra_iff_rename_adjacent_swap_eq,
+    laurentRenameEquiv_laurentRing, LaurentRing.renameEquiv_apply,
     Subalgebra.mem_lmulCentralizer_iff, Set.forall_mem_range]
   refine forall_congr' fun i ↦ ?_
   have hi : (⟨i, by omega⟩ : Fin n) ≠ ⟨i + 1, by omega⟩ := by simp [Fin.ext_iff]
@@ -103,21 +110,7 @@ theorem centralizer_range_mulLeft_X_union_range_adjDemazureLusztig (t : R) (n : 
       (Set.range (fun i : Fin n ↦ LinearMap.mulLeft R (X i : LaurentRing R (Fin n))) ∪
         Set.range (adjDemazureLusztig t n)) =
       (symmetricLaurentSubalgebra (Fin n) R (LaurentRing R (Fin n))).map (Algebra.lmul R _) := by
-  rw [← lmulCentralizer_range_adjDemazureLusztig t n]
-  ext f
-  simp only [Subalgebra.mem_centralizer_iff, Set.mem_union, or_imp, forall_and,
-    Set.forall_mem_range, Subalgebra.mem_map]
-  constructor
-  · rintro ⟨hX, hT⟩
-    have hf : f = LinearMap.mulLeft R (f 1) := commute_mulLeft_X_iff.mp fun i ↦ (hX i).symm
-    refine ⟨f 1, (Subalgebra.mem_lmulCentralizer_iff R).mpr ?_, hf.symm⟩
-    rintro _ ⟨i, rfl⟩ g
-    have h := LinearMap.congr_fun (hT i) g
-    rw [hf] at h
-    simpa using h
-  · rintro ⟨p, hp, rfl⟩
-    refine ⟨fun i ↦ LinearMap.ext fun g ↦ by simp [mul_left_comm], fun i ↦ LinearMap.ext fun g ↦ ?_⟩
-    simpa using (Subalgebra.mem_lmulCentralizer_iff R).mp hp _ ⟨i, rfl⟩ g
+  rw [centralizer_range_mulLeft_X_union, lmulCentralizer_range_adjDemazureLusztig]
 
 /-- The commutant of the algebra of Demazure–Lusztig operators and multiplications, inside the
 `R`-linear endomorphisms of the Laurent ring, consists of the multiplications by symmetric
@@ -129,26 +122,33 @@ theorem centralizer_demazureLusztigSubalgebra (t : R) (n : ℕ) :
   · rw [← centralizer_range_mulLeft_X_union_range_adjDemazureLusztig t n]
     refine Subalgebra.centralizer_le R _ _ (Set.union_subset ?_ ?_) <;>
       rintro _ ⟨i, rfl⟩ <;> simp
-  · rintro _ ⟨p, hp, rfl⟩
-    have hle : demazureLusztigSubalgebra t n ≤
-        Subalgebra.centralizer R {Algebra.lmul R (LaurentRing R (Fin n)) p} := by
-      rw [demazureLusztigSubalgebra_le_iff]
-      simp only [Subalgebra.mem_centralizer_iff, Set.mem_singleton_iff, forall_eq]
-      refine ⟨fun i ↦ LinearMap.ext fun g ↦ ?_, fun q ↦ LinearMap.ext fun g ↦ by
-        simp [mul_left_comm]⟩
-      rw [← lmulCentralizer_range_adjDemazureLusztig t n] at hp
-      simpa using ((Subalgebra.mem_lmulCentralizer_iff R).mp hp _ ⟨i, rfl⟩ g).symm
-    exact (Subalgebra.mem_centralizer_iff R).mpr fun g hg ↦
-      ((Subalgebra.mem_centralizer_iff R).mp (hle hg) _ rfl).symm
+  · rw [demazureLusztigSubalgebra_def, Subalgebra.centralizer_adjoin]
+    intro f hf
+    rw [Subalgebra.mem_map] at hf
+    obtain ⟨p, hp, rfl⟩ := hf
+    rw [← lmulCentralizer_range_adjDemazureLusztig t n, Subalgebra.lmulCentralizer_def,
+      Subalgebra.mem_comap] at hp
+    rw [Subalgebra.mem_centralizer_iff] at hp ⊢
+    rintro _ (⟨i, rfl⟩ | ⟨m, rfl⟩)
+    · exact hp _ ⟨i, rfl⟩
+    · have h := Subalgebra.apply_mem_centralizer_range R (Algebra.lmul R (LaurentRing R (Fin n))) p
+      rw [Subalgebra.mem_centralizer_iff] at h
+      simpa only [Algebra.lmul_eq_lsmul, Algebra.lsmul_eq_mulLeft] using
+        h _ ⟨AddMonoidAlgebra.single m 1, rfl⟩
 
-section Faithful
+end TauCeti.LaurentRing
 
+namespace AlgHom
+
+open TauCeti TauCeti.LaurentRing
+
+variable {R : Type*} [CommRing R]
 variable {A : Type*} [Semiring A] [Algebra R A] {t : R} {n : ℕ}
   (ρ : A →ₐ[R] Module.End R (LaurentRing R (Fin n)))
 
-/-- In an algebra acting faithfully on the Laurent ring through the algebra of Demazure–Lusztig
-operators and multiplications, the central elements are exactly those acting by multiplication by
-a symmetric Laurent polynomial. -/
+/-- In a faithful action with image equal to the algebra of Demazure–Lusztig operators and
+multiplications, the central elements are exactly those acting by multiplication by a symmetric
+Laurent polynomial. -/
 theorem map_center_eq_map_symmetricLaurentSubalgebra (hρ : Function.Injective ρ)
     (hr : ρ.range = demazureLusztigSubalgebra t n) :
     (Subalgebra.center R A).map ρ =
@@ -161,8 +161,10 @@ theorem map_center_eq_map_symmetricLaurentSubalgebra (hρ : Function.Injective �
     simpa using congrArg ρ (Subalgebra.mem_center_iff.mp hz a)
   · intro hf
     obtain ⟨z, rfl⟩ : f ∈ ρ.range := by
+      rw [Subalgebra.mem_map] at hf
       obtain ⟨p, -, rfl⟩ := hf
-      exact hr ▸ mulLeft_mem_demazureLusztigSubalgebra t p
+      rw [hr, TauCeti.Algebra.lmul_eq_lsmul, TauCeti.Algebra.lsmul_eq_mulLeft]
+      exact mulLeft_mem_demazureLusztigSubalgebra t p
     rw [← centralizer_demazureLusztigSubalgebra t n, Subalgebra.mem_centralizer_iff] at hf
     refine ⟨z, Subalgebra.mem_center_iff.mpr fun a ↦ hρ ?_, rfl⟩
     simpa using hf (ρ a) (hr ▸ ⟨a, rfl⟩)
@@ -182,8 +184,10 @@ noncomputable def symmetricLaurentEquivCenter (hρ : Function.Injective ρ)
 theorem apply_symmetricLaurentEquivCenter (hρ : Function.Injective ρ)
     (hr : ρ.range = demazureLusztigSubalgebra t n)
     (p : symmetricLaurentSubalgebra (Fin n) R (LaurentRing R (Fin n))) :
-    ρ (symmetricLaurentEquivCenter ρ hρ hr p) = LinearMap.mulLeft R (p : LaurentRing R (Fin n)) :=
-  congrArg Subtype.val ((Subalgebra.equivMapOfInjective _ ρ hρ).apply_symm_apply _)
+    ρ (symmetricLaurentEquivCenter ρ hρ hr p) =
+      LinearMap.mulLeft R (p : LaurentRing R (Fin n)) := by
+  rw [← TauCeti.Algebra.lsmul_eq_mulLeft, ← TauCeti.Algebra.lmul_eq_lsmul]
+  exact congrArg Subtype.val ((Subalgebra.equivMapOfInjective _ ρ hρ).apply_symm_apply _)
 
 /-- The symmetric Laurent polynomial of a central element is the value of its action at one. -/
 @[simp]
@@ -193,7 +197,11 @@ theorem coe_symmetricLaurentEquivCenter_symm_apply (hρ : Function.Injective ρ)
   obtain ⟨p, rfl⟩ := (symmetricLaurentEquivCenter ρ hρ hr).surjective z
   simp
 
-end Faithful
+end AlgHom
+
+namespace TauCeti.LaurentRing
+
+variable {R : Type*} [CommRing R]
 
 /-- **The centre of the algebra of Demazure–Lusztig operators.** An operator in the algebra
 generated by the adjacent Demazure–Lusztig operators and the multiplications is central in it
@@ -201,7 +209,7 @@ if and only if it is multiplication by a symmetric Laurent polynomial. -/
 theorem map_val_center_demazureLusztigSubalgebra (t : R) (n : ℕ) :
     (Subalgebra.center R (demazureLusztigSubalgebra t n)).map (demazureLusztigSubalgebra t n).val =
       (symmetricLaurentSubalgebra (Fin n) R (LaurentRing R (Fin n))).map (Algebra.lmul R _) :=
-  map_center_eq_map_symmetricLaurentSubalgebra (demazureLusztigSubalgebra t n).val
+  (demazureLusztigSubalgebra t n).val.map_center_eq_map_symmetricLaurentSubalgebra
     Subtype.val_injective (Subalgebra.range_val _)
 
 end TauCeti.LaurentRing
