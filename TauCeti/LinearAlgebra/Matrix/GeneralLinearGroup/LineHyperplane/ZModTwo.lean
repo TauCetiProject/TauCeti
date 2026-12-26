@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.FieldTheory.Finiteness
 import TauCeti.GroupTheory.GroupAction.Transitive
 import TauCeti.GroupTheory.GroupAction.SubMulAction
+import TauCeti.LinearAlgebra.FixedSubmodule
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 import TauCeti.LinearAlgebra.Span.Basic
 
@@ -44,11 +45,6 @@ theorem lineStabilizer_zmod_two (i : n) :
     exact ((smul_ne_zero_iff_ne g).mpr (Pi.single_ne_zero_iff.mpr one_ne_zero) hc).elim
   · rwa [one_smul] at hc
 
-private theorem mulVecLin_sub_one_apply {R : Type*} [CommRing R] (g : GL n R) (v : n → R) :
-    ((g : Matrix n n R).mulVecLin - 1) v = g • v - v := by
-  rw [LinearMap.sub_apply, one_apply_eq_self, Matrix.mulVecLin_apply, Units.smul_def,
-    Matrix.smul_eq_mulVec]
-
 /-- The projective permutation character over the binary field counts the nonzero vectors
 in the fixed space. -/
 theorem natCard_fixedBy_quotient_lineStabilizer_zmod_two (i : n) (g : GL n (ZMod 2)) :
@@ -67,18 +63,18 @@ theorem natCard_fixedBy_quotient_lineStabilizer_zmod_two (i : n) (g : GL n (ZMod
     rw [Nat.card_coe_set_eq, Set.ncard_sdiff_singleton_of_mem S.zero_mem,
       ← Nat.card_coe_set_eq]
     rfl
+  have hfix (v : n → ZMod 2) : v ∈ S ↔ g • v = v := by
+    dsimp only [S]
+    rw [Module.End.mem_ker_sub_one_iff, Matrix.mulVecLin_apply, Units.smul_def,
+      Matrix.smul_eq_mulVec]
   rw [← hcard, ← hn]
   refine Nat.card_congr
     { toFun := fun x ↦ ⟨x.val.val, ?_, x.val.property⟩
       invFun := fun x ↦ ⟨⟨x.val, x.property.2⟩, ?_⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
-  · apply LinearMap.mem_ker.mpr
-    rw [mulVecLin_sub_one_apply, sub_eq_zero]
-    exact congrArg Subtype.val (mem_fixedBy.mp x.property)
-  · have hx := LinearMap.mem_ker.mp x.property.1
-    rw [mulVecLin_sub_one_apply, sub_eq_zero] at hx
-    exact mem_fixedBy.mpr (Subtype.ext hx)
+  · exact (hfix _).mpr (congrArg Subtype.val (mem_fixedBy.mp x.property))
+  · exact mem_fixedBy.mpr (Subtype.ext ((hfix _).mp x.property.1))
 
 /-- The number of fixed hyperplanes over the binary field equals the number of nonzero
 fixed vectors. -/

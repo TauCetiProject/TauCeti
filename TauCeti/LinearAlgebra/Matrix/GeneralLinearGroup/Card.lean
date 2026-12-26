@@ -88,6 +88,7 @@ unit, together with an arbitrary lower block, so such matrices number
 * `TauCeti.natCard_GL_fin_two`: `|GL₂(𝔽_q)| = (q - 1)² · q(q + 1)`.
 * `TauCeti.natCard_GL_fin_two_eq_sq_sub_one_mul`: `|GL₂(𝔽_q)| = (q² - 1) · q(q - 1)`.
 * `TauCeti.natCard_GL_fin_two_of_card_eq_two`: `|GL₂(𝔽₂)| = 6`.
+* `TauCeti.natCard_GL_fin_three_of_card_eq_two`: `|GL₃(𝔽₂)| = 168`.
 * `TauCeti.prod_range_pow_sub_pow_div_pow`: `∏_{i=0}^{n-1} (q^n - q^i) / q^{n²} = (q⁻¹; q⁻¹)_n`
   in a field, the proportion of invertible matrices over `𝔽_q`.
 * `TauCeti.sq_prod_range_pow_sub_one_div_natCard_GL`: the squared prime-to-characteristic factor
@@ -215,6 +216,13 @@ variable {F} in
 theorem natCard_GL_fin_two_of_card_eq_two (hF : Nat.card F = 2) :
     Nat.card (GL (Fin 2) F) = 6 := by
   rw [natCard_GL_fin_two F, hF]
+  norm_num
+
+variable {F} in
+/-- Over a field with two elements, the general linear group in dimension three has order 168. -/
+theorem natCard_GL_fin_three_of_card_eq_two (hF : Nat.card F = 2) :
+    Nat.card (GL (Fin 3) F) = 168 := by
+  rw [natCard_GL_fin_succ F 2, natCard_GL_fin_two_of_card_eq_two hF, hF]
   norm_num
 
 variable {F} in
