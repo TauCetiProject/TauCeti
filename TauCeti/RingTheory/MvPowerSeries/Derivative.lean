@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.MvPowerSeries.Order
 public import Mathlib.RingTheory.MvPowerSeries.Rename
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Substitution
+public import TauCeti.RingTheory.Derivation.LogDeriv
 import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import TauCeti.RingTheory.MvPowerSeries.Substitution
 
@@ -45,6 +46,8 @@ series only; here the substituted series may have any number of variables.
 * `MvPowerSeries.coeff_X_mul_pderiv`: the Euler operator `Xᵢ ∂ᵢ` multiplies the coefficient of
   `Xⁿ` by `nᵢ`.
 * `MvPowerSeries.X_mul_pderiv_comm`: the Euler operators `Xᵢ ∂ᵢ` and `Xⱼ ∂ⱼ` commute.
+* `MvPowerSeries.logDeriv_map_map`: the logarithmic derivatives of units for the Euler operators
+  commute with coefficient homomorphisms.
 * `MvPowerSeries.coeff_pderiv_mem`: partial derivatives keep the coefficients in an additive
   submonoid, such as a subring.
 * `MvPowerSeries.succ_le_order_iff`: `n + 1 ≤ f.order` if and only if the constant coefficient of
@@ -113,6 +116,16 @@ theorem X_mul_pderiv_comm [CommSemiring R] (i j : σ) (f : MvPowerSeries σ R) :
   simp only [coeff_X_mul_pderiv, mul_left_comm]
 
 attribute [simp] pderiv_map
+
+/-- The logarithmic derivatives of units for the Euler operators `Xᵢ ∂ᵢ` commute with coefficient
+homomorphisms. -/
+theorem logDeriv_map_map {S : Type*} [CommSemiring R] [CommSemiring S] (φ : R →+* S) (i : σ)
+    (u : (MvPowerSeries σ R)ˣ) :
+    ((X i : MvPowerSeries σ S) • pderiv i).logDeriv
+        (.ofMul (Units.map (map (σ := σ) φ : MvPowerSeries σ R →* MvPowerSeries σ S) u)) =
+      map φ (((X i : MvPowerSeries σ R) • pderiv i).logDeriv (.ofMul u)) := by
+  rw [Derivation.logDeriv_map ((X i : MvPowerSeries σ R) • pderiv i) _
+    (T := (map φ).toSemilinearMap) (by simp [_root_.smul_apply]), RingHom.coe_toSemilinearMap]
 
 /-- Setting the variables outside the range of an embedding `e` to zero commutes with the partial
 derivative in a variable `e i` of that range. -/

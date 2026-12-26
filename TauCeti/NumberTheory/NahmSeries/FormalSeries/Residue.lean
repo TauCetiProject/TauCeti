@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NahmSeries.FormalSeries.ShiftRatio
 public import TauCeti.NumberTheory.NahmSeries.ResiduePotential
 import TauCeti.RingTheory.LaurentSeries.SimplePole
 import TauCeti.RingTheory.MvPowerSeries.Basic
+import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Expand
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 
@@ -149,7 +150,7 @@ private theorem exists_coeff_subst_log_formalNahmSeries_eq {A : Matrix ι ι ℤ
   have hj' : (n j : K) ≠ 0 := Nat.cast_ne_zero.2 hj
   have h := (hA.coeff_logDeriv_nahmShiftRatioUnit hunit (Pi.single j 1) j n).symm
   rw [single_one_dotProduct, zpow_natCast, Units.val_pow_eq_pow_val] at h
-  rw [← hpq, ← hA.map_coeff_logDeriv_nahmShiftRatioUnit, hpq, hq] at h
+  rw [← hpq, ← hA.map_nahmShiftRatioUnit, logDeriv_map_map, coeff_map, hpq, hq] at h
   rw [← map_pow, ← map_one (HahnSeries.ofPowerSeries ℤ K), ← map_sub] at h
   -- Compare coefficients, and divide by `n j`.
   have hc := LaurentSeries.exists_eq_single_add_ofPowerSeries_iff.1
@@ -162,7 +163,7 @@ private theorem exists_coeff_subst_log_formalNahmSeries_eq {A : Matrix ι ι ℤ
   split_ifs with hdvd
   · have hm' : (m : K) ≠ 0 := Nat.cast_ne_zero.2 hm
     have h' := natCast_sq_mul_coeff_logDeriv hA hm (ζ := Units.mk0 ζ hζ0) (by simpa using hζ) hdvd
-    rw [← hpζ, ← hA.map_coeff_logDeriv_nahmShiftRatioUnit] at h'
+    rw [← hpζ, ← hA.map_nahmShiftRatioUnit, logDeriv_map_map, coeff_map] at h'
     field_simp
     linear_combination h'
   · rw [coeff_expand_of_not_dvd m hm _ hdvd, mul_zero, mul_zero]

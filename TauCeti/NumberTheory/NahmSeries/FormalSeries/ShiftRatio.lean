@@ -61,8 +61,9 @@ solution `z` (`TauCeti.deformedNahmSolution`).
 * `Matrix.IsSymm.coeff_logDeriv_nahmShiftRatioUnit`: the logarithmic form of this equation,
   `Θ_i R_a / R_a = (σ^a - 1) Θ_i log F_A` with `Θ_i = t i * ∂/∂t i`.
 * `Matrix.IsSymm.eq_nahmShiftRatio_iff`: the characterization by the equations above.
-* `Matrix.IsSymm.coeff_nahmShiftRatio_mem`, `Matrix.IsSymm.map_nahmShiftRatio`: integrality, and
-  specialization along ring homomorphisms.
+* `Matrix.IsSymm.coeff_nahmShiftRatio_mem`, `Matrix.IsSymm.map_nahmShiftRatio`,
+  `Matrix.IsSymm.map_nahmShiftRatioUnit`: integrality, and specialization along ring
+  homomorphisms.
 * `Matrix.IsSymm.nahmShiftRatio_nsmul`: the orbit product telescopes.
 * `Matrix.IsSymm.sum_gaussianBinomial_mul_nahmShiftRatio`: the iterated `q`-difference equation.
 * `Matrix.IsSymm.nahmShiftRatio_nsmul_eq_expand`: `R_{m a}(t, ζ) = R_a(t ^ m, 1)` at a root `ζ` of
@@ -418,19 +419,13 @@ theorem val_inv_nahmShiftRatioUnit (a : ι → ℤ) :
       torusScale q a (hA.nahmShiftRatio q (-a)) :=
   (rfl)
 
-/-- The logarithmic derivatives of the shift ratios for the Euler operators `X i * ∂ i` commute with
-coefficient homomorphisms. -/
-theorem map_coeff_logDeriv_nahmShiftRatioUnit (φ : R →+* S) (a : ι → ℤ) (i : ι) (n : ι →₀ ℕ) :
-    φ (coeff n (((X i : MvPowerSeries ι R) • pderiv i).logDeriv
-        (.ofMul (hA.nahmShiftRatioUnit q a)))) =
-      coeff n (((X i : MvPowerSeries ι S) • pderiv i).logDeriv
-        (.ofMul (hA.nahmShiftRatioUnit (Units.map (φ : R →* S) q) a))) := by
-  have h : Units.map (MvPowerSeries.map (σ := ι) φ : MvPowerSeries ι R →* MvPowerSeries ι S)
-      (hA.nahmShiftRatioUnit q a) = hA.nahmShiftRatioUnit (Units.map (φ : R →* S) q) a :=
-    Units.ext (by simp)
-  rw [← h, ← coeff_map, Derivation.logDeriv_map ((X i : MvPowerSeries ι R) • pderiv i) _
-    (T := (MvPowerSeries.map φ).toSemilinearMap) (by simp [_root_.smul_apply, ← pderiv_map]),
-    RingHom.coe_toSemilinearMap]
+/-- The units given by the shift ratios commute with ring homomorphisms. -/
+@[simp]
+theorem map_nahmShiftRatioUnit (φ : R →+* S) (a : ι → ℤ) :
+    Units.map (MvPowerSeries.map (σ := ι) φ : MvPowerSeries ι R →* MvPowerSeries ι S)
+        (hA.nahmShiftRatioUnit q a) =
+      hA.nahmShiftRatioUnit (Units.map (φ : R →* S) q) a :=
+  Units.ext (by simp)
 
 variable {q} in
 /-- If `q ^ m = 1`, then `a ↦ R_{m a}` is multiplicative with values in the units. -/
