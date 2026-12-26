@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem
 public import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
+import TauCeti.AlgebraicGeometry.EqualizerCarrier
 
 /-!
 # The open locus of equality of two unramified level structures
