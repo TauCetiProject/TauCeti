@@ -22,7 +22,8 @@ exponent function `k : G → ℤ` with `k (x * u) = k x + 1`.
 
 * `TauCeti.isOfFinOrder_zpow_iff`: `x ^ n` has finite order if and only if `x` has or `n = 0`.
 * `TauCeti.isOfFinOrder_natCast_iff`: in characteristic zero, the cast of a natural number `n` has
-  finite multiplicative order if and only if `n = 1`.
+  finite multiplicative order if and only if `n = 1`; `TauCeti.not_isOfFinOrder_ofNat` is the form
+  for numerals.
 * `TauCeti.exists_apply_mul_eq_add_one_of_not_isOfFinOrder`: the exponent function.
 -/
 
@@ -50,6 +51,13 @@ theorem isOfFinOrder_natCast_iff {R : Type*} [Semiring R] [CharZero R] {n : ℕ}
     IsOfFinOrder (n : R) ↔ n = 1 :=
   (Injective.isOfFinOrder_iff (f := (Nat.castRingHom R).toMonoidHom) Nat.cast_injective).trans
     (isOfFinOrder_iff_eq_one n)
+
+/-- In a semiring of characteristic zero, a numeral `n ≥ 2` has infinite multiplicative order. -/
+@[simp]
+theorem not_isOfFinOrder_ofNat {R : Type*} [Semiring R] [CharZero R] {n : ℕ} [n.AtLeastTwo] :
+    ¬IsOfFinOrder (ofNat(n) : R) := by
+  rw [← Nat.cast_ofNat, isOfFinOrder_natCast_iff]
+  exact Nat.AtLeastTwo.ne_one
 
 /-- An infinite-order element has at most one integer exponent giving a prescribed value. -/
 theorem subsingleton_zpow_eq_of_not_isOfFinOrder {G : Type*} [Group G] {u : G}

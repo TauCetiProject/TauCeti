@@ -13,7 +13,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.Equivariance
 public import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Unipotent.Exponential
 import TauCeti.Algebra.AlgebraicGroup.Representation.Kernel
-import TauCeti.FieldTheory.Minpoly
+import TauCeti.LinearAlgebra.Eigenspace.AlgHom
 
 /-!
 # Tangent matrices of representations

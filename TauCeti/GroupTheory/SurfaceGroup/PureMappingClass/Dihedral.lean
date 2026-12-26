@@ -279,9 +279,7 @@ theorem exists_hasFiniteConjugacyOrbitUnder_isAbsolutelyIrreducible_not_finite_r
       HasFiniteConjugacyOrbitUnder (pureMappingClassAut 1 (m + 1)) ρ ∧
         (Representation.ofGL ρ).IsAbsolutelyIrreducible ∧
         (∀ γ, Matrix.GeneralLinearGroup.det (ρ γ) = 1) ∧ ¬Finite ρ.range := by
-  have h2 : ¬IsOfFinOrder (Units.mk0 (2 : K) two_ne_zero) := by
-    simpa [← Units.isOfFinOrder_val] using
-      (isOfFinOrder_natCast_iff (R := K) (n := 2)).not.2 (by decide)
+  have h2 : ¬IsOfFinOrder (Units.mk0 (2 : K) two_ne_zero) := by simp [← Units.isOfFinOrder_val]
   exact ⟨dihedralRep m _, hasFiniteConjugacyOrbitUnder_pureMappingClassAut_dihedralRep _,
     isAbsolutelyIrreducible_ofGL_dihedralRep fun h ↦
       h2 (isOfFinOrder_iff_pow_eq_one.2 ⟨2, two_pos, h⟩),
