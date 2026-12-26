@@ -50,6 +50,8 @@ finite-colimit exactness.
   lifts, up to isomorphism of the middle term, is essentially surjective.
 * `TauCeti.ExactStructure.isConflationExact_split`: every additive functor preserves split
   conflations.
+* `TauCeti.ExactStructure.isConflationExact_of_isZero`: a functor whose values are zero objects is
+  conflation-exact.
 * `TauCeti.ExactStructure.isConflationExact_id_split` and
   `TauCeti.ExactStructure.reflectsConflations_id_split_iff`: the identity functor from the split
   structure to an exact structure `E` is conflation-exact, and reflects conflations exactly when
@@ -234,6 +236,17 @@ theorem isConflationExact_split (F : C ⥤ D) [F.Additive] :
   map_conflation {S} hS := by
     obtain ⟨s⟩ := (split_conflation S).mp hS
     exact (split_conflation (S.map F)).mpr ⟨s.map F⟩
+
+/-- An additive functor whose values are zero objects is conflation-exact, for any two exact
+structures. -/
+theorem isConflationExact_of_isZero {E : ExactStructure C} {E' : ExactStructure D} {F : C ⥤ D}
+    [F.Additive] (h : ∀ X, IsZero (F.obj X)) : E.IsConflationExact E' F where
+  map_conflation _ := E'.conflation_of_splitting
+    { r := 0
+      s := 0
+      f_r := (h _).eq_of_src _ _
+      s_g := (h _).eq_of_src _ _
+      id := (h _).eq_of_src _ _ }
 
 /-- **The identity functor from the split exact structure to any exact structure `E` is
 conflation-exact**: a split short complex is a conflation of every exact structure. -/

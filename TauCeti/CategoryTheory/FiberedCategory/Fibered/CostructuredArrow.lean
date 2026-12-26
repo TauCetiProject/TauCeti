@@ -29,6 +29,12 @@ to one in `W`. So a functor out of the fibre that inverts the morphisms in `W` i
 composition with `G`, all marked morphisms. This is the input needed to compare localizations of
 `CostructuredArrow p S` at the marked morphisms with localizations of the fibre at `W`.
 
+The file also reflects `CostructuredArrow p S` onto the larger subcategory of the arrows
+`p.obj x ⟶ S` in a class `R` of morphisms of `𝒮`. Suppose that every `f : p.obj x ⟶ S` factors as a
+morphism in a class `L` with a strongly cocartesian lift, followed by a morphism in `R`, and that
+the morphisms in `L` have unique liftings against those in `R`. Then the full subcategory on the
+arrows in `R` is reflective, and the lifts are the units.
+
 ## Main definitions
 
 * `CategoryTheory.Functor.Fiber.toCostructuredArrowHomEquiv`: morphisms `X ⟶ (a, 𝟙 S)` are the
@@ -54,6 +60,8 @@ composition with `G`, all marked morphisms. This is the input needed to compare 
   kinds of marked morphisms.
 * `CategoryTheory.Functor.costructuredArrowMarking_isInvertedBy_comp`: a functor out of the fibre
   that inverts the morphisms in `W` inverts the images of all marked morphisms.
+* `CategoryTheory.Functor.isRightAdjoint_ι_costructuredArrow`: the costructured arrows in a class
+  `R` form a reflective subcategory.
 
 ## References
 
@@ -289,6 +297,52 @@ theorem isoClosure_map_of_left {W : MorphismProperty 𝒳}
 end Adjunction
 
 end Fiber
+
+/-! ### Reflecting costructured arrows along a factorization -/
+
+/-- Let `φ : X.left ⟶ b` be strongly cocartesian over `p.map φ`, and let `r : p.obj b ⟶ S` be such
+that `p.map φ ≫ r` is the structure arrow of `X`. If `p.map φ` has unique liftings against the
+structure arrow of `Y`, then every morphism `X ⟶ Y` of `CostructuredArrow p S` factors uniquely
+through the morphism `X ⟶ (b, r)` given by `φ`. -/
+theorem existsUnique_costructuredArrow_homMk_comp {S : 𝒮} {X Y : CostructuredArrow p S} {b : 𝒳}
+    (φ : X.left ⟶ b) [p.IsStronglyCocartesian (p.map φ) φ] {r : p.obj b ⟶ S}
+    (hr : p.map φ ≫ r = X.hom)
+    (hY : ∀ u : p.obj X.left ⟶ p.obj Y.left, u ≫ Y.hom = p.map φ ≫ r →
+      ∃! d : p.obj b ⟶ p.obj Y.left, p.map φ ≫ d = u ∧ d ≫ Y.hom = r) (f : X ⟶ Y) :
+    ∃! g : CostructuredArrow.mk r ⟶ Y, CostructuredArrow.homMk φ hr ≫ g = f := by
+  obtain ⟨d, ⟨hd, hd'⟩, huniq⟩ := hY (p.map f.left) ((CostructuredArrow.w f).trans hr.symm)
+  obtain ⟨χ, ⟨rfl, hχ⟩, hχuniq⟩ := isStronglyCocartesian_map_iff.1 ‹_› d f.left hd.symm
+  refine ⟨CostructuredArrow.homMk χ hd', by ext; simpa using hχ, fun g hg ↦ ?_⟩
+  have hg' : φ ≫ g.left = f.left := by simpa using congr_arg CostructuredArrow.Hom.left hg
+  ext
+  exact hχuniq _ ⟨huniq _ ⟨by rw [← hg', p.map_comp], CostructuredArrow.w g⟩, hg'⟩
+
+/-- **Reflecting costructured arrows along a factorization.** Let `L` and `R` be classes of
+morphisms of `𝒮` such that every `p.obj a ⟶ S` factors as the image, in `L`, of a strongly
+cocartesian morphism followed by a morphism in `R`, and such that the morphisms in `L` have unique
+liftings against the morphisms in `R` with target `S`. Then the inclusion of the full subcategory of
+`CostructuredArrow p S` on the arrows `p.obj a ⟶ S` in `R` has a left adjoint. -/
+theorem isRightAdjoint_ι_costructuredArrow {S : 𝒮} {L R : MorphismProperty 𝒮}
+    (hfac : ∀ ⦃a : 𝒳⦄ (f : p.obj a ⟶ S), ∃ (b : 𝒳) (φ : a ⟶ b) (r : p.obj b ⟶ S),
+      p.IsStronglyCocartesian (p.map φ) φ ∧ L (p.map φ) ∧ R r ∧ p.map φ ≫ r = f)
+    (hlift : ∀ ⦃T U V : 𝒮⦄ (l : T ⟶ U) (r : V ⟶ S) (u : T ⟶ V) (v : U ⟶ S), L l → R r →
+      u ≫ r = l ≫ v → ∃! d : U ⟶ V, l ≫ d = u ∧ d ≫ r = v) :
+    (ObjectProperty.ι fun X : CostructuredArrow p S ↦ R X.hom).IsRightAdjoint := by
+  let P : ObjectProperty (CostructuredArrow p S) := fun X ↦ R X.hom
+  have (X : CostructuredArrow p S) : HasInitial (StructuredArrow X P.ι) := by
+    obtain ⟨b, φ, r, _, hL, hR, hr⟩ := hfac X.hom
+    let Z : P.FullSubcategory := ⟨.mk r, hR⟩
+    let η : X ⟶ P.ι.obj Z := CostructuredArrow.homMk φ hr
+    have key (Y : P.FullSubcategory) (f : X ⟶ Y.obj) : ∃! g : Z.obj ⟶ Y.obj, η ≫ g = f :=
+      existsUnique_costructuredArrow_homMk_comp φ hr
+        (fun u ↦ hlift _ Y.obj.hom u r hL Y.property) f
+    refine (IsInitial.ofUniqueHom (X := StructuredArrow.mk η)
+      (fun s ↦ StructuredArrow.homMk (ObjectProperty.homMk (key s.right s.hom).choose)
+        (key s.right s.hom).choose_spec.1) fun s m ↦ ?_).hasInitial
+    apply StructuredArrow.ext
+    apply ObjectProperty.hom_ext
+    exact (key s.right s.hom).choose_spec.2 _ (StructuredArrow.w m)
+  exact isRightAdjointOfStructuredArrowInitials _
 
 /-! ### The left adjoint given by a cocleavage -/
 
