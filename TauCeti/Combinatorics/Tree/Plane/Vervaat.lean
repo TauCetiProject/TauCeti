@@ -13,7 +13,9 @@ public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
 For a word `w` of natural numbers, `List.vervaatIndex w` is the first time in `[1, w.length]` at
 which the Łukasiewicz path of `w` attains its minimum on that interval. The exceptional value for
 the empty word is `1`. `List.vervaatIndex_eq_iff` characterizes the index by strict inequalities
-before it and weak inequalities after it.
+before it and weak inequalities after it. If `w.sum < w.length`, the path is negative at this index,
+which is therefore also its first minimum over `[0, w.length]`
+(`List.lukasiewiczPath_vervaatIndex_lt`).
 
 If `w.sum + 1 = w.length`, then `List.isForestCode_one_rotate_vervaatIndex` says that rotation by
 the Vervaat index codes a tree, and `List.isForestCode_one_rotate_iff` identifies this as the only
@@ -112,6 +114,18 @@ theorem vervaatIndex_eq_iff {w : List ℕ} (hw : w ≠ []) {m : ℕ} :
 /-- For a nonempty word, the Vervaat index is at most its length. -/
 theorem vervaatIndex_le_length {w : List ℕ} (hw : w ≠ []) : w.vervaatIndex ≤ w.length :=
   ((vervaatIndex_eq_iff hw).1 rfl).2.1
+
+/-- If the letters of a word add up to less than its length, the value of its Łukasiewicz path at
+the Vervaat index is less than all earlier values, including the value `0` at time `0`. -/
+theorem lukasiewiczPath_vervaatIndex_lt {w : List ℕ} (hw : w.sum < w.length) {j : ℕ}
+    (hj : j < w.vervaatIndex) : w.lukasiewiczPath w.vervaatIndex < w.lukasiewiczPath j := by
+  obtain ⟨-, hn, hlt, hle⟩ := (vervaatIndex_eq_iff (length_pos_iff.1 (Nat.zero_lt_of_lt hw))).1 rfl
+  rcases j.eq_zero_or_pos with rfl | hj0
+  · have hend := hle _ hn le_rfl
+    rw [lukasiewiczPath_length] at hend
+    rw [lukasiewiczPath_zero]
+    omega
+  · exact hlt j hj0 hj
 
 /-- Under the sum condition, rotating a word by its Vervaat index codes a tree. At the endpoint
 index `w.length`, this rotation is the word itself. -/
