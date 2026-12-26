@@ -65,13 +65,14 @@ theorem exp_scalar {R : Type*} [Ring R] [Algebra ℚ R] [TopologicalSpace R]
   congr 1
   funext i
   rw [NormedSpace.exp_eq_tsum_rat, NormedSpace.exp_eq_tsum_rat]
+  -- Powers and scalar multiples of a constant function are computed pointwise.
   change (∑' m : ℕ, (m.factorial : ℚ)⁻¹ • (fun _ : n ↦ β) ^ m) i =
     ∑' m : ℕ, (m.factorial : ℚ)⁻¹ • β ^ m
-  by_cases h : Summable (fun m : ℕ ↦ (m.factorial : ℚ)⁻¹ • β ^ m)
-  · exact Pi.tsum_apply (Pi.summable.mpr fun _ ↦ h)
-  · have hp : ¬Summable (fun m : ℕ ↦ (m.factorial : ℚ)⁻¹ • (fun _ : n ↦ β) ^ m) :=
-      fun hs ↦ h (Pi.summable.mp hs i)
-    rw [tsum_eq_zero_of_not_summable hp, tsum_eq_zero_of_not_summable h]
-    rfl
+  let g : R →+ (n → R) :=
+    { toFun := fun r _ ↦ r, map_zero' := rfl, map_add' := fun _ _ ↦ rfl }
+  have hleft : Function.LeftInverse (fun f : n → R ↦ f i) g := fun _ ↦ rfl
+  have hsum := hleft.map_tsum (L := .unconditional ℕ) (fun m : ℕ ↦ (m.factorial : ℚ)⁻¹ • β ^ m)
+    (continuous_pi fun _ ↦ continuous_id) (continuous_apply i)
+  exact (congrFun hsum i).symm
 
 end Matrix

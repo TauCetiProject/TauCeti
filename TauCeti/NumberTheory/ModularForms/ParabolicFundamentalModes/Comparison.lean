@@ -91,46 +91,47 @@ theorem phase_solution_unique_of_eq (k : ℝ) (B : Block ι)
 
 variable [DecidableEq ι]
 
-/-- Under the nilpotence bound, every twice differentiable solution of the mode equation on
-positive heights is the normalized vector solution whose coefficients are recovered from its
-height-one Cauchy data. -/
-theorem eq_normalizedVectorSolution_of_vectorModeODE (k : ℝ) (β : ℂ) (N : Block ι)
-    (ell : ℕ) (hN : N ^ ell = 0) {f f' f'' : ℝ → (ι → ℂ)}
+/-- Every twice differentiable solution on positive heights is the fundamental combination
+with its height-one Cauchy data, for any commuting primitive of the reduction kernel. -/
+theorem eq_vectorSolution_of_vectorModeODE (k : ℝ) (B : Block ι) (J : ℝ → Block ι)
+    (hJ : ∀ y, 0 < y → ∀ i j,
+      HasDerivAt (fun t ↦ J t i j) (reductionKernel k B y i j) y)
+    (hBJ : ∀ y, 0 < y → Commute B (J y)) {f f' f'' : ℝ → (ι → ℂ)}
     (hf : ∀ y, 0 < y → HasDerivAt f (f' y) y)
     (hf' : ∀ y, 0 < y → HasDerivAt f' (f'' y) y)
-    (hode : ∀ y, 0 < y → vectorModeODE k y (exponentBlock β N)
+    (hode : ∀ y, 0 < y → vectorModeODE k y B
       (f y) (f' y) (f'' y) = 0) :
     ∀ y, 0 < y → (f y, f' y) =
-      (normalizedVectorSolution k β N ell
-        (normalizedHeightOneVectorCoefficients k β N ell (f 1, f' 1)).1
-        (normalizedHeightOneVectorCoefficients k β N ell (f 1, f' 1)).2 y,
-      normalizedVectorSolutionDeriv k β N ell
-        (normalizedHeightOneVectorCoefficients k β N ell (f 1, f' 1)).1
-        (normalizedHeightOneVectorCoefficients k β N ell (f 1, f' 1)).2 y) := by
-  let ab := normalizedHeightOneVectorCoefficients k β N ell (f 1, f' 1)
+      (vectorSolution B J
+        (heightOneVectorCoefficients B J (f 1, f' 1)).1
+        (heightOneVectorCoefficients B J (f 1, f' 1)).2 y,
+      vectorSolutionDeriv k B J
+        (heightOneVectorCoefficients B J (f 1, f' 1)).1
+        (heightOneVectorCoefficients B J (f 1, f' 1)).2 y) := by
+  let ab := heightOneVectorCoefficients B J (f 1, f' 1)
   have hphase : ∀ y, 0 < y → HasDerivAt (fun t ↦ (f t, f' t))
-      (parabolicPhaseField k y (exponentBlock β N) (f y, f' y)) y := by
+      (parabolicPhaseField k y B (f y, f' y)) y := by
     exact fun y hy ↦ hasDerivAt_phase_of_vectorModeODE (hf y hy) (hf' y hy) (hode y hy)
   have hnormalized : ∀ y, 0 < y →
       HasDerivAt
-        (fun t ↦ (normalizedVectorSolution k β N ell ab.1 ab.2 t,
-          normalizedVectorSolutionDeriv k β N ell ab.1 ab.2 t))
-        (parabolicPhaseField k y (exponentBlock β N)
-          (normalizedVectorSolution k β N ell ab.1 ab.2 y,
-            normalizedVectorSolutionDeriv k β N ell ab.1 ab.2 y)) y := by
+        (fun t ↦ (vectorSolution B J ab.1 ab.2 t,
+          vectorSolutionDeriv k B J ab.1 ab.2 t))
+        (parabolicPhaseField k y B
+          (vectorSolution B J ab.1 ab.2 y,
+            vectorSolutionDeriv k B J ab.1 ab.2 y)) y := by
     intro y hy
     exact hasDerivAt_phase_of_vectorModeODE
-      (hasDerivAt_normalizedVectorSolution k β N ell ab.1 ab.2 hy)
-      (hasDerivAt_normalizedVectorSolutionDeriv k β N ell ab.1 ab.2 hy hN)
-      (vectorModeODE_normalizedVectorSolution_eq_zero k β N ell ab.1 ab.2 hy hN)
-  have hnormalized₁ : (normalizedVectorSolution k β N ell ab.1 ab.2 1,
-      normalizedVectorSolutionDeriv k β N ell ab.1 ab.2 1) = (f 1, f' 1) := by
-    simpa only [normalizedHeightOneVectorInitialDataEquiv_apply,
-      normalizedHeightOneVectorInitialDataEquiv_symm_apply,
-      normalizedHeightOneVectorInitialData_apply, ab] using
-      (normalizedHeightOneVectorInitialDataEquiv k β N ell hN).apply_symm_apply (f 1, f' 1)
+      (hasDerivAt_vectorSolution k B J ab.1 ab.2 (hJ y hy))
+      (hasDerivAt_vectorSolutionDeriv k B J ab.1 ab.2 hy.ne' (hJ y hy))
+      (vectorModeODE_vectorSolution_eq_zero k B J ab.1 ab.2 hy.ne' (hBJ y hy))
+  have hnormalized₁ : (vectorSolution B J ab.1 ab.2 1,
+      vectorSolutionDeriv k B J ab.1 ab.2 1) = (f 1, f' 1) := by
+    simpa only [heightOneVectorInitialDataEquiv_apply,
+      heightOneVectorInitialDataEquiv_symm_apply,
+      heightOneVectorInitialData_apply, ab] using
+      (heightOneVectorInitialDataEquiv k B J).apply_symm_apply (f 1, f' 1)
   intro y hy
-  exact phase_solution_unique_of_eq k (exponentBlock β N) hphase hnormalized
+  exact phase_solution_unique_of_eq k B hphase hnormalized
     zero_lt_one hnormalized₁.symm hy
 
 end ParabolicFundamentalModes
