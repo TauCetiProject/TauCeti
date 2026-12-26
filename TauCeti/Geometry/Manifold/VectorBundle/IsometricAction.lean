@@ -43,6 +43,8 @@ here is the one in which the averages of operators over a compact group take the
   the fibre maps are `C^n` in trivializations.
 * `TauCeti.IsometricBundleAction.IsContMDiff.contMDiff_apply_section`: `(g, x) ↦ (g · s)(x)` is
   `C^n` for a `C^n` section `s`.
+* `TauCeti.IsometricBundleAction.IsContMDiff.contMDiff_mk_linearIsometryEquiv_symm`:
+  `(g, v) ↦ g⁻¹ • v` is `C^n` on `G × TotalSpace F E`.
 * `TauCeti.IsometricBundleAction.isContMDiff_trivial`,
   `TauCeti.IsometricBundleAction.IsContMDiff.prod` and
   `TauCeti.IsometricBundleAction.IsContMDiff.hermitianSum`: smoothness of the actions on trivial
@@ -159,6 +161,52 @@ theorem IsContMDiff.contMDiff_apply_section [IsScalarTower ℝ 𝕜 F] [FiniteDi
     rw [t.symmL_apply hp.2]
     exact (t.symm_apply_apply_mk hp.2 _).symm
   rw [← t'.continuousLinearMapAt_apply_of_mem 𝕜 hp.1, hsw, hXv]
+
+/-- **A smooth action is smooth on the total space.** If the isometric action `Φ` is `C^n`, then so
+is the map `(g, v) ↦ g⁻¹ • v` on `G × TotalSpace F E`, which sends a vector `v` over `x` to
+`(Φ g x)⁻¹ v` over `g⁻¹ • x`. -/
+theorem IsContMDiff.contMDiff_mk_linearIsometryEquiv_symm [IsScalarTower ℝ 𝕜 F]
+    [FiniteDimensional 𝕜 F] [LieGroup IG n G] [ContMDiffSMul IG I n G M]
+    (h : Φ.IsContMDiff IG I n) :
+    ContMDiff (IG.prod (I.prod 𝓘(ℝ, F))) (I.prod 𝓘(ℝ, F)) n
+      fun q : G × TotalSpace F E ↦ TotalSpace.mk' F (q.1⁻¹ • q.2.proj)
+        ((Φ.linearIsometryEquiv q.1 q.2.proj).symm q.2.snd) := by
+  intro q₀
+  have hproj : ContMDiff (IG.prod (I.prod 𝓘(ℝ, F))) (IG.prod I) n
+      fun q : G × TotalSpace F E ↦ (q.1, q.2.proj) :=
+    contMDiff_fst.prodMk ((contMDiff_proj E).comp contMDiff_snd)
+  have hsmul := contMDiff_inv_smul (G := G) (M := M) IG I n
+  refine contMDiffAt_totalSpace_iff.2 ⟨(hsmul.comp hproj) q₀, ?_⟩
+  set t := trivializationAt F E q₀.2.proj
+  set t' := trivializationAt F E (q₀.1⁻¹ • q₀.2.proj)
+  -- The coordinates in `t` of the vector.
+  have hw : ContMDiffAt (IG.prod (I.prod 𝓘(ℝ, F))) 𝓘(ℝ, F) n
+      (fun q : G × TotalSpace F E ↦ (t q.2).2) q₀ :=
+    (contMDiffAt_totalSpace_iff.1 (contMDiff_snd q₀)).2
+  have : FiniteDimensional ℝ F := FiniteDimensional.trans ℝ 𝕜 F
+  have hU : {p : G × M | p.2 ∈ t.baseSet ∧ p.1⁻¹ • p.2 ∈ t'.baseSet} ∈
+      nhds (q₀.1, q₀.2.proj) :=
+    ((t.open_baseSet.preimage continuous_snd).inter
+      (t'.open_baseSet.preimage hsmul.continuous)).mem_nhds
+        ⟨mem_baseSet_trivializationAt F E _, mem_baseSet_trivializationAt F E _⟩
+  -- The chart expressions of the inverse fibre maps, as real-linear maps, depend smoothly on
+  -- `(g, x)` because their values at each fixed vector do.
+  let X : G × M → F →L[ℝ] F := fun p ↦ (t'.continuousLinearMapAt 𝕜 (p.1⁻¹ • p.2) ∘L
+    (Φ.linearIsometryEquiv p.1 p.2).symm.toContinuousLinearEquiv.toContinuousLinearMap ∘L
+      t.symmL 𝕜 p.2).restrictScalars ℝ
+  have hXv (p : G × M) (v : F) : X p v = t'.continuousLinearMapAt 𝕜 (p.1⁻¹ • p.2)
+      ((Φ.linearIsometryEquiv p.1 p.2).symm (t.symmL 𝕜 p.2 v)) := rfl
+  have hX : ContMDiffAt (IG.prod I) 𝓘(ℝ, F →L[ℝ] F) n X (q₀.1, q₀.2.proj) :=
+    contMDiffAt_clm_apply.2 fun v ↦ by
+      simpa only [hXv] using (h.contMDiffOn_linearIsometryEquiv_symm t t' v).contMDiffAt hU
+  refine ((hX.comp q₀ (hproj q₀)).clm_apply hw).congr_of_eventuallyEq ?_
+  filter_upwards [hproj.continuous.continuousAt.preimage_mem_nhds hU] with q hq
+  -- In the chart `t'`, the moved vector is the chart expression applied to the coordinates.
+  have hv : q.2.snd = t.symmL 𝕜 q.2.proj (t q.2).2 := by
+    rw [t.symmL_apply hq.1]
+    exact (t.symm_apply_apply_mk hq.1 _).symm
+  rw [← t'.continuousLinearMapAt_apply_of_mem 𝕜 hq.2, Function.comp_apply, hXv]
+  exact congrArg _ (congrArg _ hv)
 
 /-- A `C^n` isometric action moves continuous sections continuously: for a continuous section `s`,
 the moved section `(g, x) ↦ Φ g x (s (g⁻¹ • x))` is jointly continuous. -/
