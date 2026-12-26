@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Monoid
+import TauCeti.Algebra.Group.Prod
 
 /-!
 # Products and coproducts of continuous monoid homomorphisms
@@ -56,6 +57,45 @@ theorem coe_snd : (snd A B : A × B →* B) = MonoidHom.snd A B :=
   rfl
 
 end Projections
+
+section FirstFactor
+
+variable {A B E : Type*} [Monoid A] [Monoid B] [Monoid E]
+  [TopologicalSpace A] [TopologicalSpace B] [TopologicalSpace E]
+
+/-- A map on a product comes from its restriction to the first factor precisely when
+it kills the second factor. -/
+theorem comp_inl_comp_fst_eq_iff (f : A × B →ₜ* E) :
+    (f.comp (inl A B)).comp (fst A B) = f ↔ ∀ b : B, f (1, b) = 1 := by
+  constructor
+  · intro h b
+    rw [← h, coe_comp, Function.comp_apply, fst_toFun, map_one]
+  · intro h
+    ext x
+    rw [coe_comp, Function.comp_apply, fst_toFun, coe_comp, Function.comp_apply, inl_toFun]
+    exact (f.toMonoidHom.apply_eq_apply_symm_fst_of_forall (MulEquiv.refl _) h x).symm
+
+variable (A B E) in
+/-- Extension by the first projection identifies maps on the first factor with maps
+on the product trivial on the second factor. The inverse restricts along the inclusion. -/
+def compFstEquiv : (A →ₜ* E) ≃ {f : A × B →ₜ* E // ∀ b : B, f (1, b) = 1} where
+  toFun g := ⟨g.comp (fst A B), fun b ↦ by
+    rw [coe_comp, Function.comp_apply, fst_toFun, map_one]⟩
+  invFun f := f.val.comp (inl A B)
+  left_inv g := by
+    ext x
+    simp only [coe_comp, Function.comp_apply, inl_toFun, fst_toFun]
+  right_inv f := Subtype.ext ((comp_inl_comp_fst_eq_iff f.val).mpr f.property)
+
+@[simp]
+theorem coe_compFstEquiv_apply (g : A →ₜ* E) :
+    (compFstEquiv A B E g).val = g.comp (fst A B) := (rfl)
+
+@[simp]
+theorem compFstEquiv_symm_apply (f : {f : A × B →ₜ* E // ∀ b : B, f (1, b) = 1}) :
+    (compFstEquiv A B E).symm f = f.val.comp (inl A B) := (rfl)
+
+end FirstFactor
 
 section Coprod
 

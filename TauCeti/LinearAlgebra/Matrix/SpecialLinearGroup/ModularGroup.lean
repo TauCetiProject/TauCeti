@@ -116,6 +116,15 @@ theorem coe_S_mul_mul_S_inv {R : Type*} [CommRing R] (γ : SL(2, R)) :
     inv_mul_cancel_right] at h
   rw [h, Matrix.transpose_transpose]
 
+/-- The modular inversion conjugates every symmetric determinant-one matrix to its inverse.
+In particular this applies to the diagonal torus. -/
+theorem S_mul_mul_S_inv_of_isSymm {R : Type*} [CommRing R] {γ : SL(2, R)}
+    (hγ : γ.val.IsSymm) :
+    (_root_.ModularGroup.S : SL(2, R)) * γ * (_root_.ModularGroup.S : SL(2, R))⁻¹ = γ⁻¹ := by
+  apply Subtype.ext
+  rw [coe_S_mul_mul_S_inv, coe_inv]
+  exact hγ.adjugate.eq
+
 end Matrix.SpecialLinearGroup
 
 namespace TauCeti.Matrix.SpecialLinearGroup

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Langlands.NormDiagonal
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
+public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Prod
 
 /-!
 # Restriction along the Arthur diagonal
@@ -31,19 +31,6 @@ public section
 noncomputable section
 
 open scoped MatrixGroups
-
-namespace TauCeti.Langlands
-
-/-- The Weyl representative exchanges the two diagonal entries of the norm diagonal. -/
-theorem modularGroup_S_conj_normDiagonal (r : Units.posSubgroup ℝ) :
-    (ModularGroup.S : SL(2, ℂ)) * normDiagonal r * (ModularGroup.S : SL(2, ℂ))⁻¹ =
-      (normDiagonal r)⁻¹ := by
-  apply Subtype.ext
-  rw [Matrix.SpecialLinearGroup.coe_S_mul_mul_S_inv, ← map_inv, normDiagonal_val]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp
-
-end TauCeti.Langlands
 
 namespace ContinuousMonoidHom
 
@@ -72,43 +59,46 @@ theorem arthurRestriction_apply (ψ : L × SL(2, ℂ) →ₜ* G) (x : L) :
 theorem arthurRestriction_comp_fst (φ : L →ₜ* G) :
     arthurRestriction norm (φ.comp (fst L SL(2, ℂ))) = φ := by
   ext x
-  rw [arthurRestriction_apply]
-  rfl
+  rw [arthurRestriction_apply, coe_comp, Function.comp_apply, fst_toFun]
+
+/-- Restriction commutes with a change of target, in particular with conjugation
+by any continuous inner automorphism. -/
+theorem arthurRestriction_comp {H : Type*} [Monoid H] [TopologicalSpace H]
+    (f : G →ₜ* H) (ψ : L × SL(2, ℂ) →ₜ* G) :
+    arthurRestriction norm (f.comp ψ) = f.comp (arthurRestriction norm ψ) := by
+  ext x
+  simp only [arthurRestriction_apply, coe_comp, Function.comp_apply]
+
+/-- When the Arthur factor acts trivially, diagonal restriction is just restriction
+along the first inclusion, independently of the norm. -/
+theorem arthurRestriction_eq_comp_inl (ψ : L × SL(2, ℂ) →ₜ* G)
+    (h : ∀ s : SL(2, ℂ), ψ (1, s) = 1) :
+    arthurRestriction norm ψ = ψ.comp (inl L SL(2, ℂ)) := by
+  simpa only [arthurRestriction_comp_fst] using
+    congrArg (arthurRestriction norm) ((comp_inl_comp_fst_eq_iff ψ).mpr h).symm
 
 /-- Extending the associated homomorphism trivially recovers the original precisely when
 the Arthur factor acts trivially. -/
-theorem arthurRestriction_comp_fst_eq_iff (ψ : L × SL(2, ℂ) →ₜ* G) :
+theorem comp_fst_arthurRestriction_eq_iff (ψ : L × SL(2, ℂ) →ₜ* G) :
     (arthurRestriction norm ψ).comp (fst L SL(2, ℂ)) = ψ ↔ ∀ s : SL(2, ℂ), ψ (1, s) = 1 := by
   constructor
   · intro h s
-    rw [← h]
-    exact map_one (arthurRestriction norm ψ)
+    rw [← h, coe_comp, Function.comp_apply, fst_toFun, map_one]
   · intro h
-    ext ⟨x, s⟩
-    have he (t : SL(2, ℂ)) : ψ (x, t) = ψ (x, 1) := by
-      rw [show (x, t) = (x, 1) * (1, t) by simp, map_mul, h, mul_one]
-    change arthurRestriction norm ψ x = _
-    rw [arthurRestriction_apply]
-    exact (he (normDiagonal (norm x))).trans (he s).symm
-
-/-- Continuous homomorphisms on the Langlands group correspond to those on its product
-with the Arthur group that kill the Arthur factor. The inverse is diagonal restriction. -/
-def trivialArthurEquiv :
-    (L →ₜ* G) ≃ {ψ : L × SL(2, ℂ) →ₜ* G // ∀ s : SL(2, ℂ), ψ (1, s) = 1} where
-  toFun φ := ⟨φ.comp (fst L SL(2, ℂ)), fun _ ↦ map_one φ⟩
-  invFun ψ := arthurRestriction norm ψ.val
-  left_inv := arthurRestriction_comp_fst norm
-  right_inv ψ := Subtype.ext ((arthurRestriction_comp_fst_eq_iff norm ψ.val).mpr ψ.property)
+    rw [arthurRestriction_eq_comp_inl norm ψ h]
+    exact (comp_inl_comp_fst_eq_iff ψ).mpr h
 
 end Monoid
 
 /-- Reversing the two weights in the Arthur diagonal conjugates the associated parameter by
 the image of the Weyl representative in the Arthur factor, independently of `x`. -/
-theorem arthurRestriction_conj [Group G] (ψ : L × SL(2, ℂ) →ₜ* G) (x : L) :
+theorem modularGroup_S_conj_arthurRestriction_apply [Group G]
+    (ψ : L × SL(2, ℂ) →ₜ* G) (x : L) :
     ψ (1, (ModularGroup.S : SL(2, ℂ))) * arthurRestriction norm ψ x *
       (ψ (1, (ModularGroup.S : SL(2, ℂ))))⁻¹ = ψ (x, (normDiagonal (norm x))⁻¹) := by
-  have hi (s : SL(2, ℂ)) : (ψ (1, s))⁻¹ = ψ (1, s⁻¹) :=
-    (map_inv (ψ.comp (inr L SL(2, ℂ))) s).symm
+  have hi (s : SL(2, ℂ)) : (ψ (1, s))⁻¹ = ψ (1, s⁻¹) := by
+    apply inv_eq_of_mul_eq_one_right
+    rw [← map_mul, Prod.mk_mul_mk, one_mul, mul_inv_cancel, Prod.mk_one_one, map_one]
   rw [arthurRestriction_apply, hi, ← map_mul, ← map_mul, Prod.mk_mul_mk, Prod.mk_mul_mk,
     one_mul, mul_one, modularGroup_S_conj_normDiagonal]
 
