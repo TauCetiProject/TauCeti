@@ -149,8 +149,8 @@ open UniqueFactorizationMonoid
 open scoped Classical in
 /-- **The places of the power map over `t = 1`**: if `n` is invertible in `k`, the places of
 `k(t)[Y] / (Y ^ n - t)` over `t = 1` correspond to the monic irreducible factors `q` of
-`X ^ n - 1` in `k[X]`. The place attached to `q` is the one at which `q (y)` vanishes, for the root
-`y` of `Y ^ n - t`, and it has relative degree `deg q`. They are
+`X ^ n - 1` in `k[X]`. For the root `y` of `Y ^ n - t`, `q (y)` vanishes at the place attached to
+`q`, and that place has relative degree `deg q`. These places are
 unramified (`TauCeti.ramificationIdx_adjoinRoot_X_pow_sub_C_X_eq_one`), so the local data of the
 power map over `t = 1` is `{(1, deg q)}`.
 

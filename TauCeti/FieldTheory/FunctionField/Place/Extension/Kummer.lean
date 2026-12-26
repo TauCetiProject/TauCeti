@@ -647,9 +647,9 @@ Let `P` be a place of an algebraic function field `F / k` and let `y` generate t
 extension `F' / F`, a root of a monic `φ ∈ 𝒪_P[X]` whose image in `F[X]` is the minimal
 polynomial of `y`.  If the reduction of `φ` modulo `P` is the product of pairwise distinct monic
 irreducible polynomials `γ i`, then the places of `F' / k'` over `P` correspond to the factors
-`γ i`: the place attached to `γ i` is the one at which `g (y)` vanishes for every lift `g` of
-`γ i` to `𝒪_P[X]`, and it has relative degree `deg (γ i)`.  Every one of them is
-unramified over `P` (`TauCeti.Place.ramificationIdx_eq_one_of_prod_eq_map_residue`).
+`γ i`: for every lift `g` of `γ i` to `𝒪_P[X]`, `g (y)` vanishes at the place attached to `γ i`,
+and that place has relative degree `deg (γ i)`.  Every one of these places is unramified over `P`
+(`TauCeti.Place.ramificationIdx_eq_one_of_prod_eq_map_residue`).
 
 Unlike `TauCeti.Place.restrictEquivNormalizedFactors`, no monogenicity of the integral closure of
 `𝒪_P` is assumed: the absence of repeated factors is what determines the splitting. -/
