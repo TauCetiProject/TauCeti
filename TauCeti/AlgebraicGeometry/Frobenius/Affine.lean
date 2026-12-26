@@ -1,0 +1,50 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Frobenius.Relative
+
+/-!
+# The relative Frobenius of an affine scheme
+
+Let `f : A → B` be a homomorphism of rings of characteristic `p`, and let `T` be the pushout
+`B ⊗_{A, F_A} A` of `f` along the Frobenius of `A`. The Frobenius twist of `Spec B` over `Spec A`
+is `Spec T`, and the relative Frobenius is `Spec` of the homomorphism `T → B`, `b ⊗ a ↦ b ^ p f a`.
+-/
+
+public section
+
+open CategoryTheory Limits
+
+universe u
+
+namespace AlgebraicGeometry.Scheme
+
+variable {A B T : CommRingCat.{u}} (f : A ⟶ B) {p : ℕ} [Fact p.Prime] (hA : (p : A) = 0)
+
+/-- **The Frobenius twist of an affine scheme** is `Spec` of the pushout along the Frobenius. -/
+theorem isPullback_frobenius_Spec {i : B ⟶ T} {j : A ⟶ T}
+    (h : IsPushout f (CommRingCat.ofHom (TauCeti.powRingHom A p hA)) i j) :
+    IsPullback (Spec.map i) (Spec.map j) (Spec.map f)
+      ((Spec A).frobenius p (by simpa using congr((ΓSpecIso A).inv $hA))) := by
+  rw [← Spec_map_powRingHom A hA]
+  exact isPullback_SpecMap_of_isPushout _ _ _ _ h
+
+/-- **The relative Frobenius of an affine scheme** is `Spec` of the homomorphism `φ` from the
+pushout given by `b ↦ b ^ p` on `B` and by `f` on `A`. -/
+theorem relativeFrobenius_Spec_map {i : B ⟶ T} {j : A ⟶ T}
+    (h : IsPushout f (CommRingCat.ofHom (TauCeti.powRingHom A p hA)) i j) {φ : T ⟶ B}
+    (hi : i ≫ φ = CommRingCat.ofHom (TauCeti.powRingHom B p (by simpa using congr(f.hom $hA))))
+    (hj : j ≫ φ = f) :
+    (Spec.map f).relativeFrobenius p (by simpa using congr((ΓSpecIso A).inv $hA)) =
+      Spec.map φ ≫ (isPullback_frobenius_Spec f hA h).isoPullback.hom := by
+  ext1
+  · rw [Hom.relativeFrobenius_fst, Category.assoc, IsPullback.isoPullback_hom_fst, ← Spec.map_comp,
+      hi, Spec_map_powRingHom]
+  · rw [Hom.relativeFrobenius_snd, Category.assoc, IsPullback.isoPullback_hom_snd, ← Spec.map_comp,
+      hj]
+
+end AlgebraicGeometry.Scheme
