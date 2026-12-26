@@ -8,14 +8,17 @@ module
 public import Mathlib.NumberTheory.Cyclotomic.Gal
 public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.NumberTheory.Cyclotomic.CompatibleTower
+public import TauCeti.NumberTheory.NumberField.Cyclotomic.CircularUnits.Basic
 
 import Mathlib.RingTheory.Norm.Transitivity
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 import TauCeti.NumberTheory.Cyclotomic.Aut
 import TauCeti.NumberTheory.Cyclotomic.DistributionRelation
 import TauCeti.NumberTheory.Cyclotomic.NormRelation
+import TauCeti.RingTheory.IntegralClosure.IsIntegralClosure.Units
 import TauCeti.RingTheory.Norm.Basic
 import TauCeti.RingTheory.Norm.Equiv
+import TauCeti.RingTheory.RootsOfUnity.CyclotomicUnits
 
 /-!
 # The `p`-extended cyclotomic numbers
@@ -62,6 +65,17 @@ action, the family `c^+` satisfies the same Euler-system relations as `c`:
 `N(c_{mℓ}^+) = c_m^+` if `ℓ ∣ mp`, and `N(c_{mℓ}^+) * σ_ℓ⁻¹(c_m^+) = c_m^+` for a prime `ℓ ∤ mp`,
 with `σ_ℓ` restricted to the real field.
 
+For an automorphism `σ` of `K(ζ_m) / K`, the **smoothed** number `σ(c_m) / c_m`, written
+multiplicatively `c_m ^ (σ - 1)`, is the value of a unit of the ring of integers of `K(ζ_m)` (the
+integral closure of `ℤ`) unless `m = p = 1`, even when `c_m` itself is not a unit; this needs no
+irreducibility of a cyclotomic polynomial. If `σ` raises `ζ_m` to the power `a`, `p ∣ m` and
+`Φ_{mp}` is irreducible over `K`, it is the cyclotomic ratio `(ζ_m ^ a - 1) / (ζ_m - 1)`. Since
+the norms between levels commute with restriction of automorphisms, the smoothed numbers attached
+to an automorphism `τ` of `K(ζ_{mℓ}) / K` and to its restriction `σ` to `K(ζ_m)` satisfy the norm
+relations of `c` when `Φ_{mℓp}` is irreducible over `K`, with the same Euler factor `1 - σ_ℓ⁻¹`
+at a prime `ℓ ∤ mp`. This applies to the automorphisms raising `ζ_{mℓ}` and `ζ_m` to the same
+power `a`.
+
 ## Main definitions
 
 * `TauCeti.CompatibleCyclotomicTower.extendedCyclotomicNumber`: the number `c_m ∈ K(ζ_m)`.
@@ -105,12 +119,23 @@ with `σ_ℓ` restricted to the real field.
   `norm_realExtendedCyclotomicNumber_mul_mul_restrictNormal_apply` with its quotient form
   `norm_realExtendedCyclotomicNumber_mul_eq_div_restrictNormal_apply` (in the namespace
   `TauCeti.CompatibleCyclotomicTower`): the norm relations of `c^+`.
+* `apply_extendedCyclotomicNumber_div_eq_cyclotomicRatio_of_dvd` (in the namespace
+  `TauCeti.CompatibleCyclotomicTower`): `σ(c_m) / c_m = (ζ_m ^ a - 1) / (ζ_m - 1)` if `p ∣ m`,
+  `σ ζ_m = ζ_m ^ a` and `Φ_{mp}` is irreducible over `K`.
+* `TauCeti.CompatibleCyclotomicTower.isIntegral_apply_extendedCyclotomicNumber_div` and
+  `TauCeti.CompatibleCyclotomicTower.exists_unit_eq_apply_extendedCyclotomicNumber_div`: the
+  smoothed numbers are integral over `ℤ`, and unless `m = p = 1` they are units of the ring of
+  integers.
+* `TauCeti.CompatibleCyclotomicTower.norm_apply_extendedCyclotomicNumber_div_of_dvd`,
+  `norm_apply_extendedCyclotomicNumber_div_mul_autEquivPow_symm_inv_apply` and its quotient form
+  `norm_apply_extendedCyclotomicNumber_div_eq_div_autEquivPow_symm_inv_apply` (in the namespace
+  `TauCeti.CompatibleCyclotomicTower`): the norm relations of the smoothed numbers.
 
 ## References
 
 * K. Rubin, *Euler Systems*, Annals of Mathematics Studies 147, Chapter III, §2.1 and Remark 2.1.
 * J. Rodrigues Jacinto and C. Williams, *An introduction to p-adic L-functions*,
-  arXiv:2309.15692v2, §10.5.
+  arXiv:2309.15692v2, §10.2 (the smoothed units `c_n(a)`, Lemma 10.3) and §10.5.
 -/
 
 public section
@@ -450,6 +475,145 @@ theorem norm_realExtendedCyclotomicNumber_mul_eq_div_restrictNormal_apply {ℓ :
   eq_div_of_mul_eq (by simpa using T.realExtendedCyclotomicNumber_ne_zero K m hmp)
     (T.norm_realExtendedCyclotomicNumber_mul_mul_restrictNormal_apply K m hirr h hcop hp)
 
+/-! ### The smoothed cyclotomic numbers
+
+For an automorphism `σ` of `K(ζ_m) / K`, the quotient `σ(c_m) / c_m` is the smoothing
+`c_m ^ (σ - 1)` of `c_m`. When `σ` raises `ζ_m` to the power `a`, `p ∣ m` and `Φ_{mp}` is
+irreducible over `K`, it is the cyclotomic ratio `(ζ_m ^ a - 1) / (ζ_m - 1)`. Unless `m = p = 1` it
+is a unit of the integral closure of `ℤ`, with no irreducibility hypothesis. When `Φ_{mℓp}` is
+irreducible over `K`, the smoothed numbers attached to an automorphism of `K(ζ_{mℓ}) / K` and to its
+restriction to `K(ζ_m)` satisfy the same norm relations as `c`, since the norm commutes with
+restriction. By `TauCeti.CompatibleCyclotomicTower.restrictNormal_eq_of_apply_zeta`, this covers
+the automorphisms raising `ζ_{mℓ}` and `ζ_m` to the same power `a`. -/
+
+/-- **The smoothed number when `p ∣ m`.** If `p` divides `m` and `σ` is an automorphism of
+`K(ζ_m) / K` with `σ ζ_m = ζ_m ^ a`, then `σ(c_m) / c_m` is the cyclotomic ratio
+`(ζ_m ^ a - 1) / (ζ_m - 1)`, provided `Φ_{mp}` is irreducible over `K`. For `m = p ^ n` this is the
+smoothed unit `c_n(a) = (ζ_{p^n} ^ a - 1) / (ζ_{p^n} - 1)` of Rodrigues Jacinto and Williams. -/
+theorem apply_extendedCyclotomicNumber_div_eq_cyclotomicRatio_of_dvd
+    (hirr : Irreducible (cyclotomic (m * p) K)) (h : p ∣ m)
+    {σ : T.field K m ≃ₐ[K] T.field K m} {a : ℕ} (hσ : σ (T.zeta K m) = T.zeta K m ^ a) :
+    σ (T.extendedCyclotomicNumber K p m) / T.extendedCyclotomicNumber K p m =
+      cyclotomicRatio (T.zeta K m) a := by
+  rw [T.extendedCyclotomicNumber_of_dvd K m hirr h, map_sub, map_one, hσ,
+    cyclotomicRatio_eq_one_sub_div]
+
+/-- **The smoothed numbers are integral**: `σ(c_m) / c_m` is integral over `ℤ` for every
+automorphism `σ` of `K(ζ_m) / K`. No irreducibility of a cyclotomic polynomial is needed. -/
+theorem isIntegral_apply_extendedCyclotomicNumber_div (σ : T.field K m ≃ₐ[K] T.field K m) :
+    IsIntegral ℤ (σ (T.extendedCyclotomicNumber K p m) / T.extendedCyclotomicNumber K p m) := by
+  let _ := T.fieldAlgebra K (dvd_mul_right m p)
+  have := T.isScalarTower_fieldAlgebra K (dvd_mul_right m p)
+  -- Lift `σ` to `τ` on `K(ζ_{mp})`: then `σ(c_m) / c_m = N((1 - τ ζ_{mp}) / (1 - ζ_{mp}))`.
+  set τ := σ.liftNormal (T.field K (m * p))
+  have hτ : τ (T.zeta K (m * p)) ^ (m * p) = 1 := by
+    rw [← map_pow, (T.isPrimitiveRoot_zeta K (m * p)).pow_eq_one, map_one]
+  have key : σ (T.extendedCyclotomicNumber K p m) / T.extendedCyclotomicNumber K p m =
+      Algebra.norm (T.field K m) ((1 - τ (T.zeta K (m * p))) / (1 - T.zeta K (m * p))) := by
+    rw [extendedCyclotomicNumber_def, ← AlgEquiv.norm_liftNormal_apply, Algebra.norm_div, map_sub,
+      map_one]
+  rw [key]
+  exact Algebra.isIntegral_norm _
+    ((T.isPrimitiveRoot_zeta K (m * p)).isIntegral_one_sub_div_one_sub hτ)
+
+open scoped NumberField in
+/-- **The smoothed numbers are units**: unless `m = p = 1`, for every automorphism `σ` of
+`K(ζ_m) / K` the quotient `σ(c_m) / c_m` is the value of a unit of the ring of integers
+`𝓞 K(ζ_m)`, the integral closure of `ℤ` in `K(ζ_m)`. -/
+theorem exists_unit_eq_apply_extendedCyclotomicNumber_div (h : m * p ≠ 1)
+    (σ : T.field K m ≃ₐ[K] T.field K m) :
+    ∃ u : (𝓞 (T.field K m))ˣ, ((u : 𝓞 (T.field K m)) : T.field K m) =
+      σ (T.extendedCyclotomicNumber K p m) / T.extendedCyclotomicNumber K p m := by
+  set c := T.extendedCyclotomicNumber K p m
+  have hc : c ≠ 0 := T.extendedCyclotomicNumber_ne_zero K p m h
+  have hσc : σ c ≠ 0 := (map_ne_zero σ).2 hc
+  -- The inverse `c / σ(c)` is the image under `σ` of the smoothing of `c` by `σ⁻¹`.
+  have hinv : (σ c / c)⁻¹ = σ (σ.symm c / c) := by
+    rw [map_div₀, σ.apply_symm_apply, inv_div]
+  have hinvint : IsIntegral ℤ (σ (σ.symm c / c)) :=
+    (T.isIntegral_apply_extendedCyclotomicNumber_div K m σ.symm).map (σ.toAlgHom.restrictScalars ℤ)
+  obtain ⟨u, hu⟩ := (IsIntegralClosure.mem_range_unitsMap_algebraMap_iff ℤ
+    (A := 𝓞 (T.field K m)) (x := Units.mk0 _ (div_ne_zero hσc hc))).2
+    ⟨T.isIntegral_apply_extendedCyclotomicNumber_div K m σ, by
+      rwa [Units.val_inv_eq_inv_val, Units.val_mk0, hinv]⟩
+  exact ⟨u, by simpa using congrArg Units.val hu⟩
+
+/-- **The norm relation for the smoothed numbers when `ℓ ∣ mp`.** Let `τ` be an automorphism of
+`K(ζ_{mℓ}) / K` whose restriction to `K(ζ_m)` is `σ`, for instance the automorphisms raising
+`ζ_{mℓ}` and `ζ_m` to the same power `a` (by
+`TauCeti.CompatibleCyclotomicTower.restrictNormal_eq_of_apply_zeta`). If `ℓ` divides `m * p`, then
+`N_{K(ζ_{mℓ})/K(ζ_m)}(τ(c_{mℓ}) / c_{mℓ}) = σ(c_m) / c_m`, provided `Φ_{mℓp}` is irreducible over
+`K`. For `ℓ = p` this is the tower relation of the smoothed numbers. -/
+theorem norm_apply_extendedCyclotomicNumber_div_of_dvd {ℓ : ℕ} [NeZero ℓ]
+    (hirr : Irreducible (cyclotomic (m * ℓ * p) K)) (h : ℓ ∣ m * p)
+    {τ : T.field K (m * ℓ) ≃ₐ[K] T.field K (m * ℓ)} {σ : T.field K m ≃ₐ[K] T.field K m}
+    (hτσ : letI := T.fieldAlgebra K (dvd_mul_right m ℓ)
+      haveI := T.isScalarTower_fieldAlgebra K (dvd_mul_right m ℓ)
+      τ.restrictNormal (T.field K m) = σ) :
+    letI := T.fieldAlgebra K (dvd_mul_right m ℓ)
+    Algebra.norm (T.field K m)
+        (τ (T.extendedCyclotomicNumber K p (m * ℓ)) / T.extendedCyclotomicNumber K p (m * ℓ)) =
+      σ (T.extendedCyclotomicNumber K p m) / T.extendedCyclotomicNumber K p m := by
+  let _ := T.fieldAlgebra K (dvd_mul_right m ℓ)
+  have := T.isScalarTower_fieldAlgebra K (dvd_mul_right m ℓ)
+  rw [Algebra.norm_div, ← AlgEquiv.restrictNormal_norm, hτσ,
+    T.norm_extendedCyclotomicNumber_mul_of_dvd K m hirr h]
+
+/-- **The auxiliary-prime relation for the smoothed numbers.** Let `τ` be an automorphism of
+`K(ζ_{mℓ}) / K` whose restriction to `K(ζ_m)` is `σ`, for instance the automorphisms raising
+`ζ_{mℓ}` and `ζ_m` to the same power `a`, and write `s_m = σ(c_m) / c_m`. For a prime `ℓ` coprime
+to `m` and to `p`, `N_{K(ζ_{mℓ})/K(ζ_m)}(s_{mℓ}) * σ_ℓ⁻¹(s_m) = s_m`, provided `Φ_{mℓp}` is
+irreducible over `K`. Here `σ_ℓ ∈ Gal(K(ζ_m)/K)` is the arithmetic Frobenius `ζ_m ↦ ζ_m ^ ℓ`,
+as in `norm_extendedCyclotomicNumber_mul_mul_autEquivPow_symm_inv_apply`. Multiplicatively,
+`N(s_{mℓ}) = s_m ^ (1 - σ_ℓ⁻¹)`. -/
+theorem norm_apply_extendedCyclotomicNumber_div_mul_autEquivPow_symm_inv_apply {ℓ : ℕ}
+    [Fact ℓ.Prime] (hirr : Irreducible (cyclotomic (m * ℓ * p) K))
+    (h : Irreducible (cyclotomic m K)) (hcop : ℓ.Coprime m) (hp : ℓ.Coprime p)
+    {τ : T.field K (m * ℓ) ≃ₐ[K] T.field K (m * ℓ)} {σ : T.field K m ≃ₐ[K] T.field K m}
+    (hτσ : letI := T.fieldAlgebra K (dvd_mul_right m ℓ)
+      haveI := T.isScalarTower_fieldAlgebra K (dvd_mul_right m ℓ)
+      τ.restrictNormal (T.field K m) = σ) :
+    letI := T.fieldAlgebra K (dvd_mul_right m ℓ)
+    Algebra.norm (T.field K m)
+          (τ (T.extendedCyclotomicNumber K p (m * ℓ)) / T.extendedCyclotomicNumber K p (m * ℓ)) *
+        (IsCyclotomicExtension.autEquivPow (T.field K m) h).symm (ZMod.unitOfCoprime ℓ hcop)⁻¹
+          (σ (T.extendedCyclotomicNumber K p m) / T.extendedCyclotomicNumber K p m) =
+      σ (T.extendedCyclotomicNumber K p m) / T.extendedCyclotomicNumber K p m := by
+  let _ := T.fieldAlgebra K (dvd_mul_right m ℓ)
+  have := T.isScalarTower_fieldAlgebra K (dvd_mul_right m ℓ)
+  set φ := (IsCyclotomicExtension.autEquivPow (T.field K m) h).symm (ZMod.unitOfCoprime ℓ hcop)⁻¹
+  have hrel := T.norm_extendedCyclotomicNumber_mul_mul_autEquivPow_symm_inv_apply K m hirr h hcop hp
+  -- `σ` commutes with `φ`, since `Gal(K(ζ_m) / K)` is abelian.
+  have hcomm : σ (φ (T.extendedCyclotomicNumber K p m)) =
+      φ (σ (T.extendedCyclotomicNumber K p m)) := by
+    have := IsCyclotomicExtension.isMulCommutative {m} K (T.field K m)
+    rw [← AlgEquiv.mul_apply, mul_comm' σ φ, AlgEquiv.mul_apply]
+  -- Both sides are `σ(N(c_{mℓ}) * φ(c_m)) / (N(c_{mℓ}) * φ(c_m))`.
+  rw [Algebra.norm_div, ← AlgEquiv.restrictNormal_norm, hτσ, map_div₀, div_mul_div_comm,
+    ← hcomm, ← map_mul, hrel]
+
+/-- **The auxiliary-prime relation for the smoothed numbers as a quotient**: in the setting of
+`norm_apply_extendedCyclotomicNumber_div_mul_autEquivPow_symm_inv_apply`,
+`N_{K(ζ_{mℓ})/K(ζ_m)}(s_{mℓ}) = s_m / σ_ℓ⁻¹(s_m)` for `s_m = σ(c_m) / c_m`, whenever `m * p ≠ 1`. -/
+theorem norm_apply_extendedCyclotomicNumber_div_eq_div_autEquivPow_symm_inv_apply {ℓ : ℕ}
+    [Fact ℓ.Prime] (hirr : Irreducible (cyclotomic (m * ℓ * p) K))
+    (h : Irreducible (cyclotomic m K)) (hcop : ℓ.Coprime m) (hp : ℓ.Coprime p) (hmp : m * p ≠ 1)
+    {τ : T.field K (m * ℓ) ≃ₐ[K] T.field K (m * ℓ)} {σ : T.field K m ≃ₐ[K] T.field K m}
+    (hτσ : letI := T.fieldAlgebra K (dvd_mul_right m ℓ)
+      haveI := T.isScalarTower_fieldAlgebra K (dvd_mul_right m ℓ)
+      τ.restrictNormal (T.field K m) = σ) :
+    letI := T.fieldAlgebra K (dvd_mul_right m ℓ)
+    Algebra.norm (T.field K m)
+        (τ (T.extendedCyclotomicNumber K p (m * ℓ)) / T.extendedCyclotomicNumber K p (m * ℓ)) =
+      σ (T.extendedCyclotomicNumber K p m) / T.extendedCyclotomicNumber K p m /
+        (IsCyclotomicExtension.autEquivPow (T.field K m) h).symm (ZMod.unitOfCoprime ℓ hcop)⁻¹
+          (σ (T.extendedCyclotomicNumber K p m) / T.extendedCyclotomicNumber K p m) := by
+  have hc := T.extendedCyclotomicNumber_ne_zero K p m hmp
+  refine eq_div_of_mul_eq ?_
+    (T.norm_apply_extendedCyclotomicNumber_div_mul_autEquivPow_symm_inv_apply K m hirr h hcop hp
+      hτσ)
+  rw [_root_.map_ne_zero]
+  exact div_ne_zero ((map_ne_zero σ).2 hc) hc
 
 end TauCeti.CompatibleCyclotomicTower
 
@@ -545,5 +709,41 @@ example : ((T.realExtendedCyclotomicNumber ℚ 3 3 : T.realField ℚ 3) : Ω) = 
     linear_combination hζ.pow_eq_one - hsum
   rw [← T.coe_algebraMap_realField, h, h3']
   norm_cast
+
+/-! For `p = 5`, `m = 5` and `σ ζ_5 = ζ_5 ^ 2`, the smoothed number `σ(c_5) / c_5` is `1 + ζ_5`,
+which has rational norm `1` and infinite order; for `σ ζ_5 = ζ_5 ^ 4` it is the root of unity
+`-ζ_5⁻¹`, although `4 > 1`. -/
+
+example {σ : T.field ℚ 5 ≃ₐ[ℚ] T.field ℚ 5} (hσ : σ (T.zeta ℚ 5) = T.zeta ℚ 5 ^ 2) :
+    σ (T.extendedCyclotomicNumber ℚ 5 5) / T.extendedCyclotomicNumber ℚ 5 5 = 1 + T.zeta ℚ 5 := by
+  rw [T.apply_extendedCyclotomicNumber_div_eq_cyclotomicRatio_of_dvd ℚ 5
+      (cyclotomic.irreducible_rat (by norm_num)) dvd_rfl hσ,
+    TauCeti.cyclotomicRatio_eq_geom_sum ((T.isPrimitiveRoot_zeta ℚ 5).ne_one (by norm_num))]
+  simp [Finset.sum_range_succ]
+
+example {σ : T.field ℚ 5 ≃ₐ[ℚ] T.field ℚ 5} (hσ : σ (T.zeta ℚ 5) = T.zeta ℚ 5 ^ 4) :
+    σ (T.extendedCyclotomicNumber ℚ 5 5) / T.extendedCyclotomicNumber ℚ 5 5 =
+      -(T.zeta ℚ 5)⁻¹ := by
+  have hζ := T.isPrimitiveRoot_zeta ℚ 5
+  have h1 : T.zeta ℚ 5 - 1 ≠ 0 := sub_ne_zero.2 (hζ.ne_one (by norm_num))
+  have h0 : T.zeta ℚ 5 ≠ 0 := hζ.ne_zero (by norm_num)
+  rw [T.apply_extendedCyclotomicNumber_div_eq_cyclotomicRatio_of_dvd ℚ 5
+      (cyclotomic.irreducible_rat (by norm_num)) dvd_rfl hσ, TauCeti.cyclotomicRatio_def,
+    div_eq_iff h1]
+  field_simp
+  linear_combination hζ.pow_eq_one
+
+/-! For `p = ℓ = m = 5`, automorphisms raising `ζ_25` and `ζ_5` to the same power `a` satisfy the
+tower relation of the smoothed numbers, since the first restricts to the second. -/
+
+example {τ : T.field ℚ (5 * 5) ≃ₐ[ℚ] T.field ℚ (5 * 5)} {σ : T.field ℚ 5 ≃ₐ[ℚ] T.field ℚ 5}
+    {a : ℕ} (hτ : τ (T.zeta ℚ (5 * 5)) = T.zeta ℚ (5 * 5) ^ a)
+    (hσ : σ (T.zeta ℚ 5) = T.zeta ℚ 5 ^ a) :
+    letI := T.fieldAlgebra ℚ (dvd_mul_right 5 5)
+    Algebra.norm (T.field ℚ 5)
+        (τ (T.extendedCyclotomicNumber ℚ 5 (5 * 5)) / T.extendedCyclotomicNumber ℚ 5 (5 * 5)) =
+      σ (T.extendedCyclotomicNumber ℚ 5 5) / T.extendedCyclotomicNumber ℚ 5 5 :=
+  T.norm_apply_extendedCyclotomicNumber_div_of_dvd ℚ 5 (cyclotomic.irreducible_rat (by norm_num))
+    (dvd_mul_right 5 5) (T.restrictNormal_eq_of_apply_zeta ℚ (dvd_mul_right 5 5) hτ hσ)
 
 end Examples

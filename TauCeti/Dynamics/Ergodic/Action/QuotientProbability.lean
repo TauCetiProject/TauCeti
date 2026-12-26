@@ -18,9 +18,13 @@ import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 /-!
 # Invariant measures on stabilizer quotients
 
-An invariant measure carried by an orbit lifts to the quotient by the
-point stabilizer. The orbit can fail to be closed. This is the measure
-transfer step before the closed orbit argument in Ratner's theorem.
+Let a Polish group `G` act on a Hausdorff space `X`. Give `X` and the quotient
+by the stabilizer of `y : X` their Borel σ-algebras. Assume that the orbit map
+`g ↦ g • y` is continuous.
+
+An invariant measure carried by the orbit of `y` lifts to an invariant measure
+on the quotient. The orbit need not be closed. This is the measure transfer
+step before the closed orbit argument in Ratner's theorem.
 -/
 
 public section
@@ -37,8 +41,9 @@ variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 variable {y : X} [MeasurableSpace (G ⧸ stabilizer G y)]
   [BorelSpace (G ⧸ stabilizer G y)]
 
-/-- Any invariant measure carried by the orbit of `y` lifts to an invariant measure
-on the quotient by its stabilizer. -/
+/-- If the orbit map at `y` is continuous, an invariant measure carried by the orbit
+of `y` lifts to an invariant measure on the quotient by the stabilizer of `y`.
+The induced map from the quotient to `X` preserves these measures. -/
 theorem exists_smulInvariantMeasure_measurePreserving_ofQuotientStabilizer
     [SMulInvariantMeasure G X μ] (hc : Continuous (fun g : G ↦ g • y))
     (hy : μ (orbit G y)ᶜ = 0) :
@@ -51,9 +56,10 @@ theorem exists_smulInvariantMeasure_measurePreserving_ofQuotientStabilizer
   exact (hf.exists_smulInvariantMeasure_measurePreserving_iff
     (ν := μ) (ofQuotientStabilizer_smul G y)).mpr (by rw [hr]; exact hy)
 
-/-- An invariant probability on an orbit gives an invariant probability
-on the quotient by the point stabilizer. The orbit map preserves these measures
-even when the orbit is not closed. -/
+/-- If the orbit map at `y` is continuous, an invariant probability carried by the orbit
+of `y` lifts to an invariant probability on the quotient by the stabilizer of `y`.
+The induced map from the quotient to `X` preserves these measures even if the orbit
+is not closed. -/
 theorem exists_isProbabilityMeasure_measurePreserving_ofQuotientStabilizer
     [IsProbabilityMeasure μ]
     [SMulInvariantMeasure G X μ] (hc : Continuous (fun g : G ↦ g • y))

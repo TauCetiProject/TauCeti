@@ -448,6 +448,22 @@ theorem prolongation_waldschmidtDifferentialTranslateIdeal
     have heq : k - N + min k N = k := by omega
     simpa only [heq] using hmem
 
+/-- Translating by a point of `B` sends the differential-translation ideal indexed by `A`
+into the one indexed by `A + B`, without consuming derivative budget. -/
+theorem waldschmidtDifferentialTranslateIdeal_le_comap
+    (α : Fin (n + 1) → Rˣ) (b : Fin (n + 1) → R)
+    (F : MvPolynomial (Option (Fin (n + 1))) R)
+    (A : Set (Fin (n + 1) → ℤ)) {B : Set (Fin (n + 1) → ℤ)}
+    {s : Fin (n + 1) → ℤ} (hs : s ∈ B) (N : ℕ) :
+    waldschmidtDifferentialTranslateIdeal α b F A N ≤
+      (waldschmidtDifferentialTranslateIdeal α b F (A + B) N).comap
+        (waldschmidtTranslate α b s) := by
+  rw [waldschmidtDifferentialTranslateIdeal_le_iff]
+  intro t ht k hk
+  rw [Ideal.mem_comap, RingHom.coe_coe, ← AlgHom.comp_apply, ← waldschmidtTranslate_add]
+  exact waldschmidtTranslate_iterate_mem_waldschmidtDifferentialTranslateIdeal α b F
+    (Set.add_mem_add ht hs) hk
+
 end Translation
 
 /-- A component of the `r`-th ideal in the sumset chain which survives in the
