@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Analytic.Submanifold.Immersion
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Comp
+import Mathlib.Analysis.Calculus.FDeriv.Const
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import TauCeti.Topology.LocallyClosed
 
@@ -62,11 +63,7 @@ theorem IsAnalyticChart.finrank_le_of_injective_fderiv
     (hc : IsAnalyticChart d T c) {φ : E → Fin n → 𝕜} {u : E}
     (hinj : Function.Injective (fderiv 𝕜 φ u))
     (hu : φ u ∈ c.source) (hT : ∀ᶠ v in 𝓝 u, φ v ∈ T) : Module.finrank 𝕜 E ≤ d := by
-  by_cases hφ : DifferentiableAt 𝕜 φ u
-  swap
-  · -- The derivative is zero, so its injectivity makes `E` trivial.
-    have : Subsingleton E := ⟨fun v w ↦ hinj (by simp [fderiv_zero_of_not_differentiableAt hφ])⟩
-    simp [Module.finrank_zero_of_subsingleton]
+  have hφ : DifferentiableAt 𝕜 φ u := differentiableAt_of_fderiv_injective hinj
   let q := fun v ↦ firstCoords 𝕜 n d (c (φ v))
   let ψ := fun w ↦ c.symm (firstCoords 𝕜 d n w)
   have hq : DifferentiableAt 𝕜 q u :=
