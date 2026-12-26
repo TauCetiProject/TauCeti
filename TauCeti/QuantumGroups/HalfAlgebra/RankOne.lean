@@ -41,12 +41,6 @@ section Pairing
 variable {R I : Type*} [CommRing R] [DecidableEq I] (χ : I → I → R)
 variable (hχ : ∀ i j, χ i j = χ j i)
 
-/-- The left skew derivative at `i` sends `θᵢⁿ⁺¹` to `(1 + χᵢᵢ + ⋯ + χᵢᵢⁿ) θᵢⁿ`. -/
-theorem halfRemove_generator_pow_succ (i : I) (n : ℕ) :
-    halfRemove χ hχ i (halfGenerator χ hχ i ^ (n + 1)) =
-      (∑ m ∈ Finset.range (n + 1), χ i i ^ m) • halfGenerator χ hχ i ^ n := by
-  rw [← halfMk_ι, ← map_pow, halfRemove_halfMk, freeRemove_ι_pow_succ, map_smul, map_pow]
-
 /-- Pairing with the `n`th power of a simple generator extracts the `n`th coefficient of a
 polynomial in that generator, weighted by the norm of the power. -/
 theorem halfPairing_generator_pow_aeval (i : I) (n : ℕ) (p : Polynomial R) :
