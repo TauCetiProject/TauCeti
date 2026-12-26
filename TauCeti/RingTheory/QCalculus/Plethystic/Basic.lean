@@ -168,25 +168,8 @@ theorem plethysticLogSum_sub_C_constantCoeff (F : (A⸨X⸩)⟦X⟧) :
 /-- Combined Adams dilation commutes with `plethysticLogSum`. -/
 theorem adamsExpand_plethysticLogSum (m : ℕ+) (F : (A⸨X⸩)⟦X⟧) :
     adamsExpand A m (plethysticLogSum F) = plethysticLogSum (adamsExpand A m F) := by
-  apply PowerSeries.ext; intro k
-  rcases eq_or_ne k 0 with rfl | hk0
-  · simp [coeff_zero_eq_constantCoeff_apply]
-  by_cases hmd : (m : ℕ) ∣ k
-  · obtain ⟨d, rfl⟩ := hmd
-    rw [coeff_adamsExpand_mul, coeff_plethysticLogSum, map_sum, coeff_plethysticLogSum]
-    refine Finset.sum_subset_zero_on_sdiff (range_mono (Nat.le_mul_of_pos_left d m.pos))
-      (fun n hn ↦ ?_) (fun n _ ↦ ?_)
-    · simp only [mem_sdiff, mem_range, not_lt] at hn
-      have hlt : (m : ℕ) * d < (n + 1) * (m : ℕ) := by
-        rw [mul_comm (n + 1)]; exact Nat.mul_lt_mul_of_pos_left (by omega) m.pos
-      rw [adamsExpand_adamsExpand, coeff_adamsExpand_of_not_dvd (n.succPNat * m) F
-        (Nat.not_dvd_of_pos_of_lt (Nat.pos_of_ne_zero hk0) hlt), smul_zero]
-    · rw [map_rat_smul (LaurentSeries.expand A m), ← coeff_adamsExpand_mul m,
-        adamsExpand_adamsExpand, adamsExpand_adamsExpand, mul_comm m]
-  · rw [coeff_adamsExpand_of_not_dvd m _ hmd, coeff_plethysticLogSum]
-    symm; refine Finset.sum_eq_zero fun n _ ↦ ?_
-    rw [adamsExpand_adamsExpand, coeff_adamsExpand_of_not_dvd (n.succPNat * m) F
-      (fun h ↦ hmd (dvd_trans (dvd_mul_left _ _) h)), smul_zero]
+  simp only [adamsExpand_eq_mvPowerSeries_adamsExpand, plethysticLogSum_eq_adamsSum,
+    MvPowerSeries.adamsSum_adamsExpand]
 
 /-- Coefficientwise ring homomorphisms between `ℚ`-algebras commute with `plethysticLogSum`. -/
 theorem map_plethysticLogSum (φ : A →+* B) (F : (A⸨X⸩)⟦X⟧) :

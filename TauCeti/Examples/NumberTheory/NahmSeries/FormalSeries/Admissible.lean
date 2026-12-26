@@ -50,9 +50,9 @@ theorem plethysticCoeff_formalNahmSeries_one_single [DecidableEq ι]
   have hX : (1 - C (q : R) * X j : MvPowerSeries ι R) = 1 - monomial (single j 1) (q : R) := by
     rw [X_def, ← monomial_zero_eq_C_apply, monomial_mul_monomial, zero_add, mul_one]
   rw [hX] at hR
+  have hc := Matrix.isSymm_one.constantCoeff_nahmShiftRatio q (Pi.single j 1)
   have hlog := congrArg (plethysticLog ψ) hR
-  rw [plethysticLog_mul ψ (Matrix.IsSymm.constantCoeff_nahmShiftRatio _ q _)
-      (constantCoeff_one_sub_monomial (by simp) _),
+  rw [plethysticLog_mul ψ hc (by simpa [hc] using congrArg constantCoeff hR),
     plethysticLog_one_sub_monomial ψ (by simp) hψ, plethysticLog_one, add_neg_eq_zero] at hlog
   rw [hlog] at h
   simpa using h

@@ -16,11 +16,11 @@ This file defines the combined Adams substitution `PowerSeries.adamsExpand R n` 
 power series with Laurent-series coefficients `(R⸨X⸩)⟦X⟧`, dilating both the inner Laurent
 variable `q ↦ q ^ n` (via `LaurentSeries.expand`) and the outer power-series variable `t ↦ t ^ n`
 (via `PowerSeries.expand`), over any commutative ring `R`. It is the case of one variable of
-`MvPowerSeries.adamsExpand`, for the action of the positive integers on `R⸨X⸩` by `q ↦ q ^ n`.
+`MvPowerSeries.adamsExpand`, for the action `LaurentSeries.expandMonoidHom` of the positive
+integers on `R⸨X⸩` by `q ↦ q ^ n`.
 
 ## Main definitions
 
-* `LaurentSeries.expandMonoidHom R`: the substitutions `q ↦ q ^ n` as an action of `ℕ+` on `R⸨X⸩`.
 * `PowerSeries.adamsExpand R n`: `R`-algebra endomorphism `ψ ^ n` of `(R⸨X⸩)⟦X⟧`.
 
 ## Main results
@@ -39,19 +39,6 @@ public section
 
 open HahnSeries
 open scoped LaurentSeries PowerSeries
-
-/-- The substitutions `X ↦ X ^ n` as an action of the multiplicative monoid of positive integers on
-`R⸨X⸩` by ring endomorphisms. -/
-noncomputable def LaurentSeries.expandMonoidHom (R : Type*) [CommSemiring R] :
-    ℕ+ →* (R⸨X⸩ →+* R⸨X⸩) where
-  toFun n := expand R n
-  map_one' := RingHom.ext fun f ↦ by simp
-  map_mul' m n := RingHom.ext fun f ↦ (expand_expand m n f).symm
-
-@[simp]
-theorem LaurentSeries.expandMonoidHom_apply {R : Type*} [CommSemiring R] (n : ℕ+) (f : R⸨X⸩) :
-    expandMonoidHom R n f = expand R n f :=
-  (rfl)
 
 namespace PowerSeries
 

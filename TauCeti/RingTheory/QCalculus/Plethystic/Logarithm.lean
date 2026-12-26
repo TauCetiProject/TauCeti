@@ -202,6 +202,30 @@ theorem adamsSum_torusScale {q : Rˣ} (hq : ∀ r : ℕ+, ψ r q = (q : R) ^ (r 
       _root_.zpow_mul, zpow_natCast, Units.map_val_zpow (v := q ^ (r.toPNat' : ℕ)) (hq _)]
   · rw [h, h, mul_zero]
 
+/-- Weighted sums commute with the action of the positive integers. -/
+theorem adamsSum_adamsExpand (w : ArithmeticFunction ℚ) (r : ℕ+) (f : MvPowerSeries σ R) :
+    adamsSum ψ w (adamsExpand ψ r f) = adamsExpand ψ r (adamsSum ψ w f) := by
+  have hcomm (s : ℕ+) : adamsExpand ψ s (adamsExpand ψ r f) =
+      adamsExpand ψ r (adamsExpand ψ s f) := by
+    rw [← RingHom.comp_apply, ← RingHom.comp_apply, ← RingHom.mul_def, ← RingHom.mul_def,
+      ← map_mul, ← map_mul, mul_comm]
+  ext n
+  simp only [coeff_adamsSum, hcomm]
+  obtain ⟨k, rfl⟩ | h := exists_nsmul_eq_or_coeff_adamsExpand_eq_zero ψ r n
+  · rcases eq_or_ne k 0 with rfl | hk
+    · simp
+    have hk' : k.degree ≠ 0 := mt (Finsupp.degree_eq_zero_iff k).1 hk
+    simp only [coeff_adamsExpand_nsmul, coeff_adamsSum, map_sum, map_rat_smul]
+    -- Only the divisors of `|k|` contribute to the sum over the divisors of `r |k|`.
+    refine (sum_subset (Nat.divisors_subset_of_dvd (by simp [hk']) (by simp))
+      fun s hs hs' ↦ ?_).symm
+    rw [coeff_adamsExpand_eq_zero ψ ?_ f, map_zero, smul_zero]
+    rintro l rfl
+    refine hs' (Nat.mem_divisors.2 ⟨?_, hk'⟩)
+    rw [map_nsmul, PNat.toPNat'_coe (Nat.pos_of_mem_divisors hs), smul_eq_mul]
+    exact dvd_mul_right _ _
+  · simp [h]
+
 end Sum
 
 section Log
@@ -276,13 +300,20 @@ theorem plethysticLog_torusScale {q : Rˣ} (hq : ∀ r : ℕ+, ψ r q = (q : R) 
   rw [plethysticLog, torusScale_def, logOf_rescale _ hF, ← torusScale_def,
     adamsSum_torusScale ψ hq, plethysticLog]
 
+/-- The plethystic logarithm commutes with the action of the positive integers. -/
+theorem plethysticLog_adamsExpand (r : ℕ+) {F : MvPowerSeries σ R} (hF : constantCoeff F = 1) :
+    plethysticLog ψ (adamsExpand ψ r F) = adamsExpand ψ r (plethysticLog ψ F) := by
+  rw [plethysticLog, logOf_adamsExpand ψ r hF, adamsSum_adamsExpand, plethysticLog]
+
 /-- If `ψ_r c = c ^ r` for all `r`, then `Log (1 - c t ^ k) = -c t ^ k`. -/
 theorem plethysticLog_one_sub_monomial {k : σ →₀ ℕ} (hk : k ≠ 0) {c : R}
     (hc : ∀ r : ℕ+, ψ r c = c ^ (r : ℕ)) :
     plethysticLog ψ (1 - monomial k c) = -monomial k c := by
   classical
-  have h1 := constantCoeff_one_sub_monomial hk c
-  refine (plethysticLog_eq_iff ψ h1).2 ⟨by simpa using h1, ?_⟩
+  have h0 : constantCoeff (monomial k c) = 0 := by
+    simp [← coeff_zero_eq_constantCoeff_apply, -coeff_zero_eq_constantCoeff,
+      coeff_monomial_ne hk.symm]
+  refine (plethysticLog_eq_iff ψ (by simp [h0])).2 ⟨by simp [h0], ?_⟩
   ext n
   rw [coeff_logOf_one_sub_monomial hk, map_neg, map_neg, coeff_adamsSum_zeta]
   refine congrArg Neg.neg ?_
@@ -382,7 +413,9 @@ private theorem exists_plethysticLog_eq_monomial {s : Set R}
       Submonoid.closure_le (S := MonoidHom.eqLocusM (ψ r : R →* R) (powMonoidHom r)).2
         (fun c hc ↦ hs c hc r) hc
     rw [← neg_neg c]
-    refine hinv _ ⟨1 - monomial k ⟨c, hcs⟩, constantCoeff_one_sub_monomial hk _, ?_⟩
+    refine hinv _ ⟨1 - monomial k ⟨c, hcs⟩, by
+      simp [← coeff_zero_eq_constantCoeff_apply, -coeff_zero_eq_constantCoeff,
+        coeff_zero_one, coeff_monomial_ne hk.symm], ?_⟩
     rw [map_sub, map_one, map_monomial, Subring.subtype_apply,
       plethysticLog_one_sub_monomial ψ hk hψ, map_neg]
   · rintro c d _ _ ⟨E, hE, h⟩ ⟨E', hE', h'⟩
