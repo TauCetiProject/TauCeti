@@ -273,7 +273,7 @@ private theorem norm_finsuppToComplexMethod_le (hθ : θ ≤ 1) (hlam : ∀ k, 0
     ‖finsuppToComplexMethod hA h hpos hker hb θ hθ hlam c‖ ≤
       1 * ‖Finsupp.linearCombination ℂ b c‖ := by
   rw [one_mul]
-  refine (ComplexMethodSpace.norm_le_of_isBoundedStripFunction (mem_Icc_coe hθ)
+  refine (ComplexMethodSpace.norm_le_of_isBoundedStripFunction
     (isBoundedStripFunction_powSum hA h hpos hker hb hlam c) ?_).trans ?_
   · rw [toSum_finsuppToComplexMethod, powSum_ofReal hA h hb hlam]
   · exact norm_prod_le_iff.2 ⟨norm_powTrace_le b hlam c, norm_powTrace_le b hlam c⟩

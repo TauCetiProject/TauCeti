@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
@@ -36,11 +37,11 @@ spaces `[X₀, X₁]_θ` (`TauCeti.CompatibleCouple.ComplexMethodSpace`), define
   (`IsBoundedAnalyticFamily.sum_smul`).
 * `ComplexMethodSpace.map`: the constant families (`IsBoundedAnalyticFamily.const`). Continuous
   linear maps `T₀ : X₀ → Y₀`, `T₁ : X₁ → Y₁` that agree on the intersection, with norms at most
-  `M₀, M₁ ≥ 0`, induce a map `[X₀, X₁]_θ → [Y₀, Y₁]_θ` of norm at most `M₀ ^ (1 - θ) * M₁ ^ θ`
+  `M₀, M₁`, induce a map `[X₀, X₁]_θ → [Y₀, Y₁]_θ` of norm at most `M₀ ^ (1 - θ) * M₁ ^ θ`
   (`ComplexMethodSpace.norm_map_le`), in particular of norm at most
   `‖T₀‖ ^ (1 - θ) * ‖T₁‖ ^ θ` (`ComplexMethodSpace.opNorm_map_le_opNorm`). The construction
   preserves identities and composition (`ComplexMethodSpace.map_id`, `ComplexMethodSpace.map_comp`)
-  and commutes with the inclusions of the intersections (`ComplexMethodSpace.map_ofInter`). Thus
+  and commutes with the canonical maps of the intersections (`ComplexMethodSpace.map_ofInter`). Thus
   the complex method is an exact interpolation functor of exponent `θ`. Endpoint contractions
   induce a contraction (`ComplexMethodSpace.norm_map_le_of_norm_le`).
   Compatible endpoint maps also preserve bounded-boundary strip functions
@@ -49,15 +50,18 @@ spaces `[X₀, X₁]_θ` (`TauCeti.CompatibleCouple.ComplexMethodSpace`), define
   `‖x‖_θ ≤ ‖x‖_{X₀}^{1 - θ} ‖x‖_{X₁}^θ` (`ComplexMethodSpace.norm_ofInter_le_rpow_mul_rpow`),
   and on `X₀ ∩ X₁` the interpolation norm at `θ = 0` or `1` equals `‖x‖_{X₀}` or `‖x‖_{X₁}`
   (`ComplexMethodSpace.norm_ofInter_zero`, `ComplexMethodSpace.norm_ofInter_one`).
-* Retracts: if `P₀ ∘ I₀ = id` and `P₁ ∘ I₁ = id` for maps of couples `(I₀, I₁)` from `(X₀, X₁)`
-  to `(Y₀, Y₁)` and `(P₀, P₁)` back, the induced map of `P` is a left inverse of that of `I`
+* Retracts: for maps of couples `(I₀, I₁)` from `(X₀, X₁)` to `(Y₀, Y₁)` and `(P₀, P₁)` back, if
+  `P₀ ∘ I₀ = id` or `P₁ ∘ I₁ = id`, the induced map of `P` is a left inverse of that of `I`
   (`ComplexMethodSpace.leftInverse_map`), so the norms of `u` and `I u` are equivalent
-  (`ComplexMethodSpace.norm_le_mul_norm_map_of_leftInverse`). An element `u` of the sum space lies
+  (`ComplexMethodSpace.norm_le_mul_norm_map_of_leftInverse`). If both identities hold, an element
+  `u` of the sum space lies
   in `[X₀, X₁]_θ` exactly when `I u` lies in `[Y₀, Y₁]_θ`
   (`ComplexMethodSpace.range_toSum_eq_comap_of_leftInverse`), and `[X₀, X₁]_θ` is the image of
   `[Y₀, Y₁]_θ` under `P` (`ComplexMethodSpace.range_toSum_eq_map_of_leftInverse`).
 * `ComplexMethodSpace.mapEquiv`: isomorphisms of the endpoints that, as do their inverses, agree on
-  the intersections induce an isomorphism of the complex interpolation spaces, isometric when the
+  the intersections induce an isomorphism of the complex interpolation spaces. If the endpoint
+  isomorphisms multiply norms by constants `a`, `b`, it multiplies norms by
+  `a ^ (1 - θ) * b ^ θ` (`ComplexMethodSpace.norm_mapEquiv_eq_mul`), so it is isometric when the
   endpoint isomorphisms are (`ComplexMethodSpace.norm_mapEquiv`).
 
 ## References
@@ -350,7 +354,7 @@ theorem toSum_analyticFamilyMap (hT : IsBoundedAnalyticFamily T T₀ T₁)
 `scaleFactor M₀ M₁ θ • analyticFamilyMap θ hT u` has norm at most that of any representative of
 `u`. -/
 private theorem norm_scaleFactor_smul_analyticFamilyMap_mk_le
-    (hT : IsBoundedAnalyticFamily T T₀ T₁) (hθ : θ ∈ Icc 0 1) {M₀ M₁ : ℝ} (hM₀ : 0 < M₀)
+    (hT : IsBoundedAnalyticFamily T T₀ T₁) {M₀ M₁ : ℝ} (hM₀ : 0 < M₀)
     (hM₁ : 0 < M₁) (h₀ : ∀ t x, ‖T₀ t x‖ ≤ M₀ * ‖x‖) (h₁ : ∀ t x, ‖T₁ t x‖ ≤ M₁ * ‖x‖)
     (g : C.stripTraces) :
     ‖scaleFactor M₀ M₁ θ • analyticFamilyMap θ hT (mk θ g)‖ ≤ ‖g‖ := by
@@ -375,7 +379,7 @@ private theorem norm_scaleFactor_smul_analyticFamilyMap_mk_le
   have hg' := (hT.isStripFunction_apply (C.isStripFunction_stripFunction g)).smul
     hc.diffContOnCl (fun z hz => norm_scaleFactor_le hz) (g' := (G₀ (g : C₀(ℝ, X₀) × C₀(ℝ, X₁)).1,
       G₁ (g : C₀(ℝ, X₀) × C₀(ℝ, X₁)).2)) (fun t => by simp [G₀]) (fun t => by simp [G₁])
-  refine (norm_le_of_toSum_eq hθ hg'
+  refine (norm_le_of_toSum_eq hg'
     (by rw [map_smul, toSum_analyticFamilyMap, toSum_mk, stripEval_apply])).trans
     (norm_prod_le_iff.2 ⟨?_, ?_⟩)
   · simpa using ((ZeroAtInftyContinuousMap.norm_compLeftFamily_apply_le _ _ _ hS₀ _).trans_eq
@@ -385,7 +389,7 @@ private theorem norm_scaleFactor_smul_analyticFamilyMap_mk_le
 
 /-- `ComplexMethodSpace.norm_analyticFamilyMap_le` for strictly positive bounds. -/
 private theorem norm_analyticFamilyMap_le_of_pos (hT : IsBoundedAnalyticFamily T T₀ T₁)
-    (hθ : θ ∈ Icc 0 1) {M₀ M₁ : ℝ} (hM₀ : 0 < M₀) (hM₁ : 0 < M₁)
+    {M₀ M₁ : ℝ} (hM₀ : 0 < M₀) (hM₁ : 0 < M₁)
     (h₀ : ∀ t x, ‖T₀ t x‖ ≤ M₀ * ‖x‖) (h₁ : ∀ t x, ‖T₁ t x‖ ≤ M₁ * ‖x‖)
     (u : C.ComplexMethodSpace θ) : ‖analyticFamilyMap θ hT u‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖u‖ := by
   set K := M₀ ^ (1 - θ) * M₁ ^ θ
@@ -397,29 +401,38 @@ private theorem norm_analyticFamilyMap_le_of_pos (hT : IsBoundedAnalyticFamily T
       = K * ‖scaleFactor M₀ M₁ θ • analyticFamilyMap θ hT (mk θ g)‖ := by
         rw [norm_smul, ← mul_assoc, mul_comm K, norm_scaleFactor_mul_rpow hM₀ hM₁, one_mul]
     _ ≤ K * ‖g‖ := mul_le_mul_of_nonneg_left
-        (norm_scaleFactor_smul_analyticFamilyMap_mk_le hT hθ hM₀ hM₁ h₀ h₁ g) hKpos.le
+        (norm_scaleFactor_smul_analyticFamilyMap_mk_le hT hM₀ hM₁ h₀ h₁ g) hKpos.le
 
 /-- **Stein's interpolation theorem for bounded analytic families.** If the boundary operators of a
-bounded analytic family `T` satisfy `‖T₀ t x‖ ≤ M₀ ‖x‖` and `‖T₁ t x‖ ≤ M₁ ‖x‖` with
-`M₀, M₁ ≥ 0`, then `T θ` maps `[X₀, X₁]_θ` to `[Y₀, Y₁]_θ` with
-`‖T θ u‖_θ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖u‖_θ` for `0 ≤ θ ≤ 1`. -/
-theorem norm_analyticFamilyMap_le (hT : IsBoundedAnalyticFamily T T₀ T₁) (hθ : θ ∈ Icc 0 1)
-    {M₀ M₁ : ℝ} (hM₀ : 0 ≤ M₀) (hM₁ : 0 ≤ M₁) (h₀ : ∀ t x, ‖T₀ t x‖ ≤ M₀ * ‖x‖)
+bounded analytic family `T` satisfy `‖T₀ t x‖ ≤ M₀ ‖x‖` and `‖T₁ t x‖ ≤ M₁ ‖x‖`, then `T θ`
+maps `[X₀, X₁]_θ` to `[Y₀, Y₁]_θ` with `‖T θ u‖_θ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖u‖_θ`. For `θ`
+outside `[0, 1]` both sides are zero. -/
+theorem norm_analyticFamilyMap_le (hT : IsBoundedAnalyticFamily T T₀ T₁)
+    {M₀ M₁ : ℝ} (h₀ : ∀ t x, ‖T₀ t x‖ ≤ M₀ * ‖x‖)
     (h₁ : ∀ t x, ‖T₁ t x‖ ≤ M₁ * ‖x‖) (u : C.ComplexMethodSpace θ) :
-    ‖analyticFamilyMap θ hT u‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖u‖ :=
+    ‖analyticFamilyMap θ hT u‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖u‖ := by
+  by_cases hu : u = 0
+  · simp [hu]
+  have hθ : θ ∈ Icc 0 1 := by_contra fun h => hu (eq_zero_of_notMem h u)
+  -- as `u ≠ 0`, both endpoint spaces are nonzero, so the bounds force `M₀, M₁ ≥ 0`
+  obtain ⟨_, _⟩ := nontrivial_of_ne_zero hu
+  have hM₀ : 0 ≤ M₀ :=
+    (subsingleton_or_nonneg_of_norm_le (h₀ 0)).resolve_left (not_subsingleton X₀)
+  have hM₁ : 0 ≤ M₁ :=
+    (subsingleton_or_nonneg_of_norm_le (h₁ 0)).resolve_left (not_subsingleton X₁)
   -- apply the bound for the positive constants `M₀ + ε`, `M₁ + ε` and let `ε → 0`
-  le_rpow_mul_rpow_mul_of_forall_pos hθ fun _ hε =>
-    norm_analyticFamilyMap_le_of_pos hT hθ (by positivity) (by positivity)
+  exact le_rpow_mul_rpow_mul_of_forall_pos hθ fun _ hε =>
+    norm_analyticFamilyMap_le_of_pos hT (by positivity) (by positivity)
       (fun t x => (h₀ t x).trans (by gcongr; linarith))
       (fun t x => (h₁ t x).trans (by gcongr; linarith)) u
 
 /-- The operator norm form of `ComplexMethodSpace.norm_analyticFamilyMap_le`. -/
-theorem opNorm_analyticFamilyMap_le (hT : IsBoundedAnalyticFamily T T₀ T₁) (hθ : θ ∈ Icc 0 1)
+theorem opNorm_analyticFamilyMap_le (hT : IsBoundedAnalyticFamily T T₀ T₁)
     {M₀ M₁ : ℝ} (hM₀ : 0 ≤ M₀) (hM₁ : 0 ≤ M₁) (h₀ : ∀ t x, ‖T₀ t x‖ ≤ M₀ * ‖x‖)
     (h₁ : ∀ t x, ‖T₁ t x‖ ≤ M₁ * ‖x‖) :
     ‖analyticFamilyMap θ hT‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ :=
   ContinuousLinearMap.opNorm_le_bound _ (by positivity)
-    (norm_analyticFamilyMap_le hT hθ hM₀ hM₁ h₀ h₁)
+    (norm_analyticFamilyMap_le hT h₀ h₁)
 
 end ComplexMethodSpace
 
@@ -562,44 +575,45 @@ theorem map_comp :
 
 end Comp
 
-/-- For `0 ≤ θ ≤ 1`, the induced map commutes with the inclusions of the intersections: it sends
-the class of `x ∈ X₀ ∩ X₁` to the class of the element `y ∈ Y₀ ∩ Y₁` with first coordinate
-`T₀ x`. -/
-theorem map_ofInter (hθ : θ ∈ Icc 0 1) {x : C.inter} {y : D.inter}
+/-- The induced map commutes with the canonical maps of the intersections: it sends the class of
+`x ∈ X₀ ∩ X₁` to the class of the element `y ∈ Y₀ ∩ Y₁` with first coordinate `T₀ x`. -/
+theorem map_ofInter {x : C.inter} {y : D.inter}
     (hy : D.interFst y = T₀ (C.interFst x)) : map θ T₀ T₁ h (ofInter θ x) = ofInter θ y := by
+  by_cases hθ : θ ∈ Icc 0 1
+  swap
+  · exact (eq_zero_of_notMem hθ _).trans (eq_zero_of_notMem hθ _).symm
   ext
   rw [toSum_map, toSum_ofInter hθ, toSum_ofInter hθ, hy]
   exact C.sumLift_fstToSum _ _ h _
 
-/-- **Exact interpolation of exponent `θ`.** If `‖T₀ x‖ ≤ M₀ ‖x‖` and `‖T₁ x‖ ≤ M₁ ‖x‖` with
-`M₀, M₁ ≥ 0`, the induced map `[X₀, X₁]_θ → [Y₀, Y₁]_θ` satisfies
-`‖T u‖_θ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖u‖_θ` for `0 ≤ θ ≤ 1`. -/
-theorem norm_map_le (hθ : θ ∈ Icc 0 1) {M₀ M₁ : ℝ} (hM₀ : 0 ≤ M₀) (hM₁ : 0 ≤ M₁)
+/-- **Exact interpolation of exponent `θ`.** If `‖T₀ x‖ ≤ M₀ ‖x‖` and `‖T₁ x‖ ≤ M₁ ‖x‖`, then
+the induced map `T : [X₀, X₁]_θ → [Y₀, Y₁]_θ` satisfies
+`‖T u‖_θ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖u‖_θ`. For `θ` outside `[0, 1]` both sides are zero. -/
+theorem norm_map_le {M₀ M₁ : ℝ}
     (h₀ : ∀ x, ‖T₀ x‖ ≤ M₀ * ‖x‖) (h₁ : ∀ x, ‖T₁ x‖ ≤ M₁ * ‖x‖) (u : C.ComplexMethodSpace θ) :
-    ‖map θ T₀ T₁ h u‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖u‖ :=
-  norm_analyticFamilyMap_le (IsBoundedAnalyticFamily.const T₀ T₁ h) hθ hM₀ hM₁ (fun _ => h₀)
-    (fun _ => h₁) u
+    ‖map θ T₀ T₁ h u‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖u‖ := by
+  rw [← analyticFamilyMap_const]
+  exact norm_analyticFamilyMap_le (IsBoundedAnalyticFamily.const T₀ T₁ h)
+    (fun _ => h₀) (fun _ => h₁) u
 
 /-- The operator norm form of `ComplexMethodSpace.norm_map_le`. -/
-theorem opNorm_map_le (hθ : θ ∈ Icc 0 1) {M₀ M₁ : ℝ} (hM₀ : 0 ≤ M₀) (hM₁ : 0 ≤ M₁)
+theorem opNorm_map_le {M₀ M₁ : ℝ} (hM₀ : 0 ≤ M₀) (hM₁ : 0 ≤ M₁)
     (h₀ : ∀ x, ‖T₀ x‖ ≤ M₀ * ‖x‖) (h₁ : ∀ x, ‖T₁ x‖ ≤ M₁ * ‖x‖) :
     ‖map θ T₀ T₁ h‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ :=
-  ContinuousLinearMap.opNorm_le_bound _ (by positivity) (norm_map_le T₀ T₁ h hθ hM₀ hM₁ h₀ h₁)
+  ContinuousLinearMap.opNorm_le_bound _ (by positivity) (norm_map_le T₀ T₁ h h₀ h₁)
 
 /-- **Exact interpolation of exponent `θ`**, in terms of operator norms:
-`‖T‖_θ ≤ ‖T₀‖ ^ (1 - θ) * ‖T₁‖ ^ θ` for `0 ≤ θ ≤ 1`. -/
-theorem opNorm_map_le_opNorm (hθ : θ ∈ Icc 0 1) :
+`‖T‖_θ ≤ ‖T₀‖ ^ (1 - θ) * ‖T₁‖ ^ θ`. -/
+theorem opNorm_map_le_opNorm :
     ‖map θ T₀ T₁ h‖ ≤ ‖T₀‖ ^ (1 - θ) * ‖T₁‖ ^ θ :=
-  opNorm_map_le T₀ T₁ h hθ (norm_nonneg _) (norm_nonneg _) T₀.le_opNorm T₁.le_opNorm
+  opNorm_map_le T₀ T₁ h (norm_nonneg _) (norm_nonneg _) T₀.le_opNorm T₁.le_opNorm
 
 /-- **Exact interpolation of exponent `θ`** for contractions: if `T₀` and `T₁` do not increase
 norms, neither does the induced map `[X₀, X₁]_θ → [Y₀, Y₁]_θ`. -/
 theorem norm_map_le_of_norm_le (h₀ : ∀ x, ‖T₀ x‖ ≤ ‖x‖) (h₁ : ∀ x, ‖T₁ x‖ ≤ ‖x‖)
     (u : C.ComplexMethodSpace θ) : ‖map θ T₀ T₁ h u‖ ≤ ‖u‖ := by
-  by_cases hθ : θ ∈ Icc 0 1
-  · simpa using norm_map_le T₀ T₁ h hθ zero_le_one zero_le_one (fun x => by simpa using h₀ x)
-      (fun x => by simpa using h₁ x) u
-  · simp [eq_zero_of_notMem hθ u]
+  simpa using norm_map_le T₀ T₁ h (M₀ := 1) (M₁ := 1) (fun x => by simpa using h₀ x)
+    (fun x => by simpa using h₁ x) u
 
 end ComplexMethodSpace
 
@@ -607,9 +621,10 @@ end Map
 
 namespace ComplexMethodSpace
 
-/-- **Log-convexity of the complex interpolation norm on `X₀ ∩ X₁`.** For `0 ≤ θ ≤ 1` and
-`x ∈ X₀ ∩ X₁`, `‖x‖_θ ≤ ‖x‖_{X₀} ^ (1 - θ) * ‖x‖_{X₁} ^ θ`. -/
-theorem norm_ofInter_le_rpow_mul_rpow {θ : ℝ} (hθ : θ ∈ Icc 0 1) (x : C.inter) :
+/-- **Log-convexity of the complex interpolation norm on `X₀ ∩ X₁`.** For
+`x ∈ X₀ ∩ X₁`, `‖x‖_θ ≤ ‖x‖_{X₀} ^ (1 - θ) * ‖x‖_{X₁} ^ θ`. For `θ` outside `[0, 1]` the left-hand
+side is zero. -/
+theorem norm_ofInter_le_rpow_mul_rpow (θ : ℝ) (x : C.inter) :
     ‖ofInter θ x‖ ≤ ‖C.interFst x‖ ^ (1 - θ) * ‖C.interSnd x‖ ^ θ := by
   let T₀ : ℂ →L[ℂ] X₀ := (ContinuousLinearMap.id ℂ ℂ).smulRight (C.interFst x)
   let T₁ : ℂ →L[ℂ] X₁ := (ContinuousLinearMap.id ℂ ℂ).smulRight (C.interSnd x)
@@ -618,20 +633,20 @@ theorem norm_ofInter_le_rpow_mul_rpow {θ : ℝ} (hθ : θ ∈ Icc 0 1) (x : C.i
     have hy : (y : ℂ × ℂ).1 = (y : ℂ × ℂ).2 := by simpa using (refl ℂ ℂ).mem_inter_iff.1 y.property
     simpa [T₀, T₁, hy] using congrArg ((y : ℂ × ℂ).2 • ·) (C.fstToSum_interFst x)
   let e : (refl ℂ ℂ).inter := ⟨(1, 1), by simp⟩
-  rw [← map_ofInter T₀ T₁ h hθ (x := e) (y := x) (by simp [T₀, e])]
-  exact (norm_map_le T₀ T₁ h hθ (norm_nonneg _) (norm_nonneg _)
+  rw [← map_ofInter T₀ T₁ h (x := e) (y := x) (by simp [T₀, e])]
+  exact (norm_map_le T₀ T₁ h (M₀ := ‖C.interFst x‖) (M₁ := ‖C.interSnd x‖)
     (fun _ => by simp [T₀, norm_smul, mul_comm]) (fun _ => by simp [T₁, norm_smul, mul_comm])
     (ofInter θ e)).trans (mul_le_of_le_one_right (by positivity)
-      ((norm_ofInter_le hθ e).trans_eq (by simp [e])))
+      ((norm_ofInter_le θ e).trans_eq (by simp [e])))
 
 /-- On `X₀ ∩ X₁`, the `[X₀, X₁]_0` norm coincides with the `X₀` norm. -/
 @[simp] theorem norm_ofInter_zero (x : C.inter) : ‖ofInter 0 x‖ = ‖C.interFst x‖ :=
-  le_antisymm ((norm_ofInter_le_rpow_mul_rpow ⟨le_rfl, zero_le_one⟩ x).trans_eq (by simp))
+  le_antisymm ((norm_ofInter_le_rpow_mul_rpow 0 x).trans_eq (by simp))
     ((congrArg norm (toFst_ofInter x)).symm.trans_le (norm_toFst_le _))
 
 /-- On `X₀ ∩ X₁`, the `[X₀, X₁]_1` norm coincides with the `X₁` norm. -/
 @[simp] theorem norm_ofInter_one (x : C.inter) : ‖ofInter 1 x‖ = ‖C.interSnd x‖ :=
-  le_antisymm ((norm_ofInter_le_rpow_mul_rpow ⟨zero_le_one, le_rfl⟩ x).trans_eq (by simp))
+  le_antisymm ((norm_ofInter_le_rpow_mul_rpow 1 x).trans_eq (by simp))
     ((congrArg norm (toSnd_ofInter x)).symm.trans_le (norm_toSnd_le _))
 
 end ComplexMethodSpace
@@ -650,28 +665,28 @@ variable {Y₀ Y₁ W : Type*} [NormedAddCommGroup Y₀] [NormedSpace ℂ Y₀] 
 
 namespace ComplexMethodSpace
 
-/-- **Retracts.** If `P₀`, `P₁` are left inverses of `I₀`, `I₁`, the map
+/-- **Retracts.** If `P₀` is a left inverse of `I₀` or `P₁` is a left inverse of `I₁`, the map
 `[Y₀, Y₁]_θ → [X₀, X₁]_θ` induced by `P₀`, `P₁` is a left inverse of the map
 `[X₀, X₁]_θ → [Y₀, Y₁]_θ` induced by `I₀`, `I₁`. -/
-theorem leftInverse_map (hPI₀ : Function.LeftInverse P₀ I₀) (hPI₁ : Function.LeftInverse P₁ I₁) :
+theorem leftInverse_map (hPI : Function.LeftInverse P₀ I₀ ∨ Function.LeftInverse P₁ I₁) :
     Function.LeftInverse (map θ P₀ P₁ hP) (map θ I₀ I₁ hI) := fun u => by
-  ext
-  rw [toSum_map, toSum_map]
-  exact leftInverse_sumLift I₀ I₁ hI P₀ P₁ hP hPI₀ hPI₁ _
+  obtain ⟨g, rfl⟩ := mk_surjective u
+  rw [map_mk, map_mk, ← sub_eq_zero, ← map_sub]
+  -- One trace of the difference vanishes, so its class is zero.
+  refine mk_eq_zero_of_fst_eq_zero_or_snd_eq_zero θ (hPI.imp (fun h => ?_) fun h => ?_) <;>
+    ext t <;> simp [h _]
 
 include hP in
-/-- **Retracts.** If `P₀`, `P₁` are left inverses of `I₀`, `I₁`, and `‖P₀ y‖ ≤ N₀ ‖y‖`,
-`‖P₁ y‖ ≤ N₁ ‖y‖` with `N₀, N₁ ≥ 0`, then `‖u‖_θ ≤ N₀ ^ (1 - θ) * N₁ ^ θ * ‖I u‖_θ`, where `I`
+/-- **Retracts.** If `P₀` is a left inverse of `I₀` or `P₁` is a left inverse of `I₁`, and
+`‖P₀ y‖ ≤ N₀ ‖y‖`, `‖P₁ y‖ ≤ N₁ ‖y‖`, then `‖u‖_θ ≤ N₀ ^ (1 - θ) * N₁ ^ θ * ‖I u‖_θ`, where `I`
 is the map induced by `I₀`, `I₁`. With `norm_map_le` for `I`, the norm of the retract
 `[X₀, X₁]_θ` is equivalent to the norm of its image in `[Y₀, Y₁]_θ`. -/
-theorem norm_le_mul_norm_map_of_leftInverse (hPI₀ : Function.LeftInverse P₀ I₀)
-    (hPI₁ : Function.LeftInverse P₁ I₁) {N₀ N₁ : ℝ} (hN₀ : 0 ≤ N₀) (hN₁ : 0 ≤ N₁)
+theorem norm_le_mul_norm_map_of_leftInverse
+    (hPI : Function.LeftInverse P₀ I₀ ∨ Function.LeftInverse P₁ I₁) {N₀ N₁ : ℝ}
     (h₀ : ∀ y, ‖P₀ y‖ ≤ N₀ * ‖y‖) (h₁ : ∀ y, ‖P₁ y‖ ≤ N₁ * ‖y‖) (u : C.ComplexMethodSpace θ) :
     ‖u‖ ≤ N₀ ^ (1 - θ) * N₁ ^ θ * ‖map θ I₀ I₁ hI u‖ := by
-  by_cases hθ : θ ∈ Icc 0 1
-  · conv_lhs => rw [← leftInverse_map I₀ I₁ hI P₀ P₁ hP hPI₀ hPI₁ u]
-    exact norm_map_le P₀ P₁ hP hθ hN₀ hN₁ h₀ h₁ _
-  · simp [eq_zero_of_notMem hθ u]
+  conv_lhs => rw [← leftInverse_map I₀ I₁ hI P₀ P₁ hP hPI u]
+  exact norm_map_le P₀ P₁ hP h₀ h₁ _
 
 include hP in
 /-- **Retracts.** If `P₀`, `P₁` are left inverses of `I₀`, `I₁`, an element `x₀ + x₁` of the sum
@@ -730,18 +745,19 @@ variable (θ) in
 `e₁ : X₁ ≃L[ℂ] Y₁` that agree on the intersections, as do their inverses, induce an isomorphism
 `[X₀, X₁]_θ ≃L[ℂ] [Y₀, Y₁]_θ`, lying over the map `x₀ + x₁ ↦ e₀ x₀ + e₁ x₁` of sum spaces
 (`toSum_mapEquiv`). The norms of `e₀`, `e₁` and of their inverses bound its norm and the norm of
-its inverse by `norm_map_le`; if `e₀` and `e₁` preserve norms, so does it (`norm_mapEquiv`). -/
+its inverse by `norm_map_le`; if `e₀` and `e₁` rescale norms by `a` and `b`, it rescales them by
+`a ^ (1 - θ) * b ^ θ` (`norm_mapEquiv_eq_mul`). -/
 def mapEquiv : C.ComplexMethodSpace θ ≃L[ℂ] D.ComplexMethodSpace θ :=
   ContinuousLinearEquiv.ofContinuousLinearMap (map θ e₀ e₁ h) (map θ e₀.symm e₁.symm hsymm)
     (ContinuousLinearMap.ext fun x ↦ by
       rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply]
       exact leftInverse_map (e₀.symm : Y₀ →L[ℂ] X₀) (e₁.symm : Y₁ →L[ℂ] X₁) hsymm
-        (e₀ : X₀ →L[ℂ] Y₀) (e₁ : X₁ →L[ℂ] Y₁) h e₀.apply_symm_apply e₁.apply_symm_apply x)
+        (e₀ : X₀ →L[ℂ] Y₀) (e₁ : X₁ →L[ℂ] Y₁) h (Or.inl e₀.apply_symm_apply) x)
     (ContinuousLinearMap.ext fun x ↦ by
       rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply]
       exact leftInverse_map (e₀ : X₀ →L[ℂ] Y₀) (e₁ : X₁ →L[ℂ] Y₁) h
-        (e₀.symm : Y₀ →L[ℂ] X₀) (e₁.symm : Y₁ →L[ℂ] X₁) hsymm e₀.symm_apply_apply
-        e₁.symm_apply_apply x)
+        (e₀.symm : Y₀ →L[ℂ] X₀) (e₁.symm : Y₁ →L[ℂ] X₁) hsymm
+        (Or.inl e₀.symm_apply_apply) x)
 
 theorem mapEquiv_apply (u : C.ComplexMethodSpace θ) :
     mapEquiv θ e₀ e₁ h hsymm u = map θ e₀ e₁ h u :=
@@ -765,16 +781,43 @@ theorem toSum_mapEquiv_symm (v : D.ComplexMethodSpace θ) :
         (C.sndToSum.comp (e₁.symm : Y₁ →L[ℂ] X₁)) hsymm (toSum v) :=
   toSum_map _ _ hsymm v
 
+variable {e₀ e₁ h hsymm} in
+/-- **Endpoint isomorphisms that rescale norms.** If the endpoint isomorphisms satisfy
+`‖e₀ x‖ = a ‖x‖` and `‖e₁ x‖ = b ‖x‖`, the induced isomorphism of complex
+interpolation spaces satisfies `‖e u‖_θ = a ^ (1 - θ) * b ^ θ * ‖u‖_θ`. -/
+theorem norm_mapEquiv_eq_mul {a b : ℝ} (h₀ : ∀ x, ‖e₀ x‖ = a * ‖x‖)
+    (h₁ : ∀ x, ‖e₁ x‖ = b * ‖x‖) (u : C.ComplexMethodSpace θ) :
+    ‖mapEquiv θ e₀ e₁ h hsymm u‖ = a ^ (1 - θ) * b ^ θ * ‖u‖ := by
+  obtain rfl | hu := eq_or_ne u 0
+  · simp
+  -- as `u ≠ 0`, both endpoint spaces are nonzero, so the norm identities force `a, b > 0`
+  obtain ⟨_, _⟩ := nontrivial_of_ne_zero hu
+  have ha : 0 < a :=
+    e₀.norm_pos.trans_eq ((e₀ : X₀ →L[ℂ] Y₀).homothety_norm h₀)
+  have hb : 0 < b :=
+    e₁.norm_pos.trans_eq ((e₁ : X₁ →L[ℂ] Y₁).homothety_norm h₁)
+  have hsymm₀ := ContinuousLinearEquiv.homothety_inverse a ha e₀.toLinearEquiv h₀
+  have hsymm₁ := ContinuousLinearEquiv.homothety_inverse b hb e₁.toLinearEquiv h₁
+  have hup := norm_map_le (e₀ : X₀ →L[ℂ] Y₀) (e₁ : X₁ →L[ℂ] Y₁) h
+    (fun x => (h₀ x).le) (fun x => (h₁ x).le) u
+  rw [← mapEquiv_apply (hsymm := hsymm)] at hup
+  refine le_antisymm hup ?_
+  -- Exactness for the inverse isomorphism bounds `‖u‖_θ` by the norm of its image.
+  have hle := norm_map_le (e₀.symm : Y₀ →L[ℂ] X₀) (e₁.symm : Y₁ →L[ℂ] X₁) hsymm
+    (fun y => (hsymm₀ y).le)
+    (fun y => (hsymm₁ y).le) (mapEquiv θ e₀ e₁ h hsymm u)
+  rw [← mapEquiv_symm_apply (h := h), ContinuousLinearEquiv.symm_apply_apply,
+    Real.inv_rpow ha.le, Real.inv_rpow hb.le] at hle
+  have hpos : 0 < a ^ (1 - θ) * b ^ θ := by positivity
+  rw [← le_div_iff₀' hpos]
+  simpa only [div_eq_inv_mul, mul_inv] using hle
+
 /-- If the endpoint isomorphisms `e₀` and `e₁` preserve norms, then so does the induced
 isomorphism of complex interpolation spaces. -/
 theorem norm_mapEquiv (h₀ : ∀ x, ‖e₀ x‖ = ‖x‖) (h₁ : ∀ x, ‖e₁ x‖ = ‖x‖)
     (u : C.ComplexMethodSpace θ) : ‖mapEquiv θ e₀ e₁ h hsymm u‖ = ‖u‖ := by
-  refine le_antisymm (norm_map_le_of_norm_le _ _ h (fun x => (h₀ x).le) (fun x => (h₁ x).le) u)
-    ?_
-  conv_lhs => rw [← (mapEquiv θ e₀ e₁ h hsymm).symm_apply_apply u, mapEquiv_symm_apply]
-  refine norm_map_le_of_norm_le _ _ hsymm (fun y => ?_) (fun y => ?_) _
-  · rw [ContinuousLinearEquiv.coe_coe, ← h₀ (e₀.symm y), ContinuousLinearEquiv.apply_symm_apply]
-  · rw [ContinuousLinearEquiv.coe_coe, ← h₁ (e₁.symm y), ContinuousLinearEquiv.apply_symm_apply]
+  simpa using norm_mapEquiv_eq_mul (h := h) (hsymm := hsymm) (a := 1) (b := 1)
+    (fun x => by simpa using h₀ x) (fun x => by simpa using h₁ x) u
 
 end ComplexMethodSpace
 

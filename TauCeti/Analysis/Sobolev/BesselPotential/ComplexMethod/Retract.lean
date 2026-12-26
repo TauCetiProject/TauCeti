@@ -244,7 +244,7 @@ private theorem sumSpaceEmbed_toSum_eq_retraction
     (besselPotentialRangeClosure L hL s₀ s₁).sumSpaceEmbed (ComplexMethodSpace.toSum u) =
       R (min s₀ s₁) Y := by
   rw [← ComplexMethodSpace.leftInverse_map _ _ (fstToSum_subtypeL_eq L hL) (R s₀) (R s₁)
-      (fstToSum_retraction_eq L hL R hR) (hRL s₀) (hRL s₁) u,
+      (fstToSum_retraction_eq L hL R hR) (Or.inl (hRL s₀)) u,
     ComplexMethodSpace.toSum_map]
   exact sumSpaceEmbed_sumLiftRetraction L hL R hR _ Y hY
 

@@ -23,7 +23,8 @@ This file proves Bergh–Löfström §4.2 (Lemmas 4.2.1 and 4.2.3, Theorem 4.2.2
   of `z ↦ exp (δ z² + ω z) x`, `δ > 0`, `ω : ℝ`, `x ∈ X₀ ∩ X₁`) is dense in `stripTraces`, so
   `X₀ ∩ X₁` is dense in `[X₀, X₁]_θ`, feeding endpoint identifications and regularization.
 * **Maps from elementary traces:** a continuous linear map `L` of the ambient spaces restricts to
-  a map `[X₀, X₁]_θ → [Y₀, Y₁]_θ` of norm at most `K` as soon as every elementary admissible
+  a map `[X₀, X₁]_θ → [Y₀, Y₁]_θ` of norm at most `K`, for `K ≥ 0`, as soon as every elementary
+  admissible
   function `G` is matched by a bounded-boundary strip function with value `L (G θ)` at `θ` and
   traces of norm at most `K ‖G‖`
   (`TauCeti.CompatibleCouple.ComplexMethodSpace.exists_map_of_forall_elementaryStripTraces`). This
@@ -67,12 +68,12 @@ theorem exists_toSum_eq_iff_isBoundedStripFunction (hθ : θ ∈ Icc 0 1) {u : C
   obtain ⟨g', hg', -⟩ := hF.exists_isStripFunction_stripGaussian_smul_and_norm_le one_pos θ
   exact ⟨_, g', hg', by simp⟩
 
-/-- **Bergh–Löfström, Lemma 4.2.1.** For `0 ≤ θ ≤ 1`, the quotient norm on `[X₀, X₁]_θ` coincides
-with the infimum over bounded-boundary strip functions. -/
-theorem norm_lt_iff_exists_isBoundedStripFunction (hθ : θ ∈ Icc 0 1) {u : C.ComplexMethodSpace θ}
-    {r : ℝ} : ‖u‖ < r ↔ ∃ F g, C.IsBoundedStripFunction F g ∧ toSum u = F θ ∧ ‖g‖ < r := by
+/-- **Bergh–Löfström, Lemma 4.2.1.** The quotient norm on `[X₀, X₁]_θ` coincides with the infimum
+over bounded-boundary strip functions. -/
+theorem norm_lt_iff_exists_isBoundedStripFunction {u : C.ComplexMethodSpace θ} {r : ℝ} :
+    ‖u‖ < r ↔ ∃ F g, C.IsBoundedStripFunction F g ∧ toSum u = F θ ∧ ‖g‖ < r := by
   refine ⟨fun hr => ?_, fun ⟨_, _, hF, hu, hg⟩ =>
-    (norm_le_of_isBoundedStripFunction hθ hF hu).trans_lt hg⟩
+    (norm_le_of_isBoundedStripFunction hF hu).trans_lt hg⟩
   obtain ⟨g, rfl, hg⟩ := norm_lt_iff.1 hr
   exact ⟨C.stripFunction g, ((g : C₀(ℝ, X₀) × C₀(ℝ, X₁)).1.toBCF,
       (g : C₀(ℝ, X₀) × C₀(ℝ, X₁)).2.toBCF),
@@ -464,11 +465,12 @@ variable {Y₀ Y₁ W : Type*} [NormedAddCommGroup Y₀] [NormedSpace ℂ Y₀] 
   [T2Space W] {D : CompatibleCouple ℂ Y₀ Y₁ W}
 
 /-- **Maps of complex interpolation spaces defined by elementary traces.** Let `(X₀, X₁)` and
-`(Y₀, Y₁)` be Banach couples in Hausdorff ambient spaces `V` and `W`, let `L : V →L[ℂ] W` and
-`0 ≤ θ ≤ 1`. Suppose that every elementary admissible function `G` of `(X₀, X₁)`
+`(Y₀, Y₁)` be Banach couples in Hausdorff ambient spaces `V` and `W`, let `L : V →L[ℂ] W`,
+`θ : ℝ` and `K ≥ 0`. Suppose that every elementary admissible function `G` of `(X₀, X₁)`
 (`CompatibleCouple.elementaryStripTraces`) is matched by a bounded-boundary strip function `Ψ` of
 `(Y₀, Y₁)` with `Ψ θ = L (G θ)` in `W`, whose boundary traces have norm at most `K` times those of
 `G`. Then `L` restricts to a map `[X₀, X₁]_θ → [Y₀, Y₁]_θ` of norm at most `K`.
+For `θ` outside `[0, 1]` the space `[X₀, X₁]_θ` is zero.
 
 This is the density and extension step of Stein's interpolation theorem for analytic families
 `z ↦ T z` defined only on `X₀ ∩ X₁`. It does not construct the strip functions: the caller
@@ -477,13 +479,16 @@ supplies, for each elementary admissible function `G`, a strip function `Ψ`, ty
 (`CompatibleCouple.dense_elementaryStripTraces`) then extends the estimate to all admissible
 functions. -/
 theorem exists_map_of_forall_elementaryStripTraces [CompleteSpace X₀]
-    [CompleteSpace X₁] [CompleteSpace Y₀] [CompleteSpace Y₁] {θ : ℝ} (hθ : θ ∈ Icc 0 1)
+    [CompleteSpace X₁] [CompleteSpace Y₀] [CompleteSpace Y₁] {θ : ℝ}
     (L : V →L[ℂ] W) {K : ℝ} (hK : 0 ≤ K)
     (h : ∀ G ∈ C.elementaryStripTraces, ∃ (Ψ : ℂ → D.SumSpace) (g : (ℝ →ᵇ Y₀) × (ℝ →ᵇ Y₁)),
       D.IsBoundedStripFunction Ψ g ∧ D.sumSpaceEmbed (Ψ θ) = L (C.sumSpaceEmbed (C.stripEval θ G)) ∧
         ‖g‖ ≤ K * ‖G‖) :
     ∃ T : C.ComplexMethodSpace θ →L[ℂ] D.ComplexMethodSpace θ, ‖T‖ ≤ K ∧
       ∀ u, D.sumSpaceEmbed (toSum (T u)) = L (C.sumSpaceEmbed (toSum u)) := by
+  by_cases hθ : θ ∈ Icc 0 1
+  swap
+  · exact ⟨0, by simpa using hK, fun u => by simp [eq_zero_of_notMem hθ u]⟩
   set S := C.elementaryStripTraces
   -- `J` embeds `[Y₀, Y₁]_θ` injectively into `W`.
   set J : D.ComplexMethodSpace θ →L[ℂ] W := D.sumSpaceEmbed ∘L toSum
@@ -494,7 +499,7 @@ theorem exists_map_of_forall_elementaryStripTraces [CompleteSpace X₀]
     obtain ⟨Ψ, g, hΨ, hΨθ, hg⟩ := h G hG
     obtain ⟨v, hv⟩ := (exists_toSum_eq_iff_isBoundedStripFunction hθ).2 ⟨Ψ, g, hΨ, rfl⟩
     exact ⟨v, by simpa [J, hv] using hΨθ,
-      (norm_le_of_isBoundedStripFunction hθ hΨ hv).trans hg⟩
+      (norm_le_of_isBoundedStripFunction hΨ hv).trans hg⟩
   choose φ hφ hφn using hex
   -- `φ` is linear since `J` is injective; extend it from the dense subspace `S` by continuity.
   have hdense : DenseRange (Subtype.val : S → C.stripTraces) := by

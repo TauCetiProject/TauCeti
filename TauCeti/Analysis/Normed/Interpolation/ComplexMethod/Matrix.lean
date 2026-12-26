@@ -291,8 +291,8 @@ private theorem norm_toLp_weightedMatrix_le [Fact (1 ≤ q)] (hθ : θ ∈ Ioo 0
   rw [← LinearIsometryEquiv.norm_map (ComplexMethodSpace.piLpEquiv (C := C) hθ hq), hAy,
     ← LinearIsometryEquiv.norm_map (ComplexMethodSpace.piLpEquiv (C := C) hθ hq)
       (WithLp.toLp q y), NNReal.coe_mul, NNReal.coe_rpow, NNReal.coe_rpow]
-  exact ComplexMethodSpace.norm_analyticFamilyMap_le hT (Ioo_subset_Icc_self hθ) C₀.coe_nonneg
-    C₁.coe_nonneg (fun t x => norm_matrixCLM_weightedMatrix_le q₀ X₀ k (hw _ q₀ (by simp)) h₀ x)
+  exact ComplexMethodSpace.norm_analyticFamilyMap_le hT
+    (fun t x => norm_matrixCLM_weightedMatrix_le q₀ X₀ k (hw _ q₀ (by simp)) h₀ x)
     (fun t x => norm_matrixCLM_weightedMatrix_le q₁ X₁ k (hw _ q₁ (by simp)) h₁ x) _
 
 end Weighted

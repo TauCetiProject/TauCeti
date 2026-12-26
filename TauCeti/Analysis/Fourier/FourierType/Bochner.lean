@@ -144,7 +144,7 @@ theorem exists_fourier_bochnerComplexMethod
         ‖T₁ x‖ ≤ (A₁ : ℝ) * ‖x‖ := by
       rw [← Submodule.norm_coe, hT₁]
       exact U₁.le_of_opNorm_le hA₁ x
-    exact (norm_map_le U₀ T₁ hc hθ A₀.coe_nonneg A₁.coe_nonneg
+    exact (norm_map_le U₀ T₁ hc
       (U₀.le_of_opNorm_le hA₀) hbound _).trans
       (mul_le_mul_of_nonneg_left (C.norm_lpToBochnerComplexMethod_le hθ hp hp' f) (by positivity))
   · rw [ContinuousLinearMap.comp_apply, toSum_map]
