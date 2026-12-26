@@ -24,7 +24,8 @@ import TauCeti.MeasureTheory.Integral.RpowLaplace
 This file extends Mathlib's improper-integral estimates with a bound on tail integrals of
 functions dominated by `C * t ^ r`, `r < -1`, an Abelian limit for the averages
 `ε ∫_a^∞ t ^ (-ε - 1) g t`, integrability characterizations for
-`(x ^ 2 + c ^ 2)⁻¹`, `(√(a ^ 2 + t ^ 2) * √(b ^ 2 + t ^ 2))⁻¹`,
+`(x ^ 2 + c ^ 2)⁻¹` (also with complex `c` off the imaginary axis),
+`(√(a ^ 2 + t ^ 2) * √(b ^ 2 + t ^ 2))⁻¹`,
 `t ^ a * log t`, `exp (-t) / t`, `exp u / u`, `w ^ a √(w / (w - 1))`, and
 `x ^ (-(alpha + 1)) * sin x`, integrability at infinity of `(t (1 + log t) ^ 2)⁻¹`, and the
 closed forms `∫_A^∞ dy / y² = 1 / A`, `∫_{-∞}^c e^{a s} ds = e^{a c} / a`,
@@ -75,6 +76,10 @@ zero and one.
   `∫ t in Ioi c, t ^ a * log t = c ^ (a + 1) * (1 - (a + 1) * log c) / (a + 1) ^ 2` for
   `a ≤ -1` and `0 ≤ c`.
 * `TauCeti.integrable_inv_sq_add_sq_iff`: `(x ^ 2 + c ^ 2)⁻¹` is integrable iff `c ≠ 0`.
+* `TauCeti.abs_re_mul_sq_add_norm_sq_le`, `TauCeti.ofReal_sq_add_sq_ne_zero` and
+  `TauCeti.integrable_inv_ofReal_sq_add_sq`: for complex `a` with `re a ≠ 0`, the quadratic
+  `x ^ 2 + a ^ 2` is bounded below by `|re a| (x ^ 2 + ‖a‖ ^ 2) / ‖a‖`, has no real zero, and its
+  inverse is integrable on `ℝ`.
 * `TauCeti.one_div_sqrt_mul_sqrt_le_inv_min_sq_add_sq` and
   `TauCeti.integrable_one_div_sqrt_mul_sqrt_iff`: the inverse product of two quadratic square
   roots is dominated by a Cauchy integrand at `min |a| |b|`, and it is integrable on `ℝ` iff
@@ -462,6 +467,44 @@ theorem integrable_inv_sq_add_sq_iff {c : ℝ} :
   · rintro rfl
     exact (integrableOn_Ioi_inv_sq_iff.1 (by simpa using h.integrableOn (s := Ioi 0))).false
   · simpa only [Real.rpow_neg_one] using integrable_sq_add_sq_rpow (s := 1) hc (by norm_num)
+
+/-- A lower bound for the quadratic `x ^ 2 + a ^ 2` with a complex parameter `a` and real `x`:
+`|re a| (x ^ 2 + ‖a‖ ^ 2) ≤ ‖a‖ ‖x ^ 2 + a ^ 2‖`. -/
+theorem abs_re_mul_sq_add_norm_sq_le (a : ℂ) (x : ℝ) :
+    |a.re| * (x ^ 2 + ‖a‖ ^ 2) ≤ ‖a‖ * ‖(x : ℂ) ^ 2 + a ^ 2‖ := by
+  -- Pairing with `conj a`: `re (conj a * (x ^ 2 + a ^ 2)) = re a * (x ^ 2 + ‖a‖ ^ 2)`.
+  have hre : (starRingEnd ℂ a * ((x : ℂ) ^ 2 + a ^ 2)).re = a.re * (x ^ 2 + ‖a‖ ^ 2) := by
+    rw [Complex.sq_norm, Complex.normSq_apply]
+    simp only [sq, mul_add, Complex.add_re, Complex.mul_re, Complex.mul_im, Complex.conj_re,
+      Complex.conj_im, Complex.ofReal_re, Complex.ofReal_im]
+    ring
+  rw [← abs_of_nonneg (by positivity : 0 ≤ x ^ 2 + ‖a‖ ^ 2), ← abs_mul, ← hre,
+    ← Complex.norm_conj a, ← norm_mul]
+  exact Complex.abs_re_le_norm _
+
+/-- The quadratic `x ^ 2 + a ^ 2` with a complex parameter `a` off the imaginary axis has no real
+zero. -/
+theorem ofReal_sq_add_sq_ne_zero {a : ℂ} (ha : a.re ≠ 0) (x : ℝ) : (x : ℂ) ^ 2 + a ^ 2 ≠ 0 := by
+  intro h
+  have hle := abs_re_mul_sq_add_norm_sq_le a x
+  rw [h, norm_zero, mul_zero] at hle
+  have ha0 : 0 < ‖a‖ := norm_pos_iff.2 fun h ↦ ha (by rw [h, Complex.zero_re])
+  exact hle.not_gt (by positivity)
+
+/-- The inverse quadratic `x ↦ (x ^ 2 + a ^ 2)⁻¹` with a complex parameter `a` off the imaginary
+axis is integrable on `ℝ`. -/
+theorem integrable_inv_ofReal_sq_add_sq {a : ℂ} (ha : a.re ≠ 0) :
+    Integrable (fun x : ℝ ↦ ((x : ℂ) ^ 2 + a ^ 2)⁻¹) := by
+  have ha0 : 0 < ‖a‖ := norm_pos_iff.2 fun h ↦ ha (by rw [h, Complex.zero_re])
+  refine ((integrable_inv_sq_add_sq_iff.2 ha0.ne').const_mul (‖a‖ / |a.re|)).mono'
+    (by fun_prop) (.of_forall fun x ↦ ?_)
+  have hpos : 0 < |a.re| * (x ^ 2 + ‖a‖ ^ 2) := by positivity
+  have heq : ‖a‖ / |a.re| * (x ^ 2 + ‖a‖ ^ 2)⁻¹ * ‖(x : ℂ) ^ 2 + a ^ 2‖ =
+      ‖a‖ * ‖(x : ℂ) ^ 2 + a ^ 2‖ / (|a.re| * (x ^ 2 + ‖a‖ ^ 2)) := by
+    field_simp
+  rw [norm_inv, ← one_div, div_le_iff₀ (norm_pos_iff.2 (ofReal_sq_add_sq_ne_zero ha x)), heq,
+    one_le_div hpos]
+  exact abs_re_mul_sq_add_norm_sq_le a x
 
 /-- The inverse product of two quadratic square roots is bounded by the Cauchy integrand
 at the smaller of the two absolute radii. -/
