@@ -493,8 +493,7 @@ private theorem deriv_deriv_log_add_eq_zero {α₁ α₂ c ζ fζ gζ : ℂ} {N 
   have eq2 := deriv_deriv_cpow_mul_add_eq_zero hT hζs hζ hζf hζg hF hG
     (hasSum_log_forcing (c := c) (N := N) (hasSum_log_coeff (α := α₁) hS hζ hζf hF)) hb
   have hL1 := Complex.deriv_mul_log (h1.differentiableAt hUn) hζs
-  have hL2 := Complex.deriv_deriv_mul_log (eventually_of_mem hUn fun y hy ↦
-    h1.differentiableAt (hU.mem_nhds hy)) ((h1.deriv hU).differentiableAt hUn) hζs
+  have hL2 := Complex.deriv_deriv_mul_log (h1.eventually_differentiableAt hUn) hζs
   have hW₁ : deriv W₁ ζ = α₁ * ζ ^ (α₁ - 1) * S ζ + ζ ^ α₁ * deriv S ζ :=
     (hasDerivAt_cpow_mul hS hζs hζ).deriv
   -- `w = W₂ + c L`, so its derivatives split

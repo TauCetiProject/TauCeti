@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Valuation.ValuationRing
+public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 
 import Mathlib.RingTheory.Valuation.Integral
@@ -47,6 +48,8 @@ that this square remains a descent square after base change to a valuation ring.
   image divides the image of every element of the ideal.
 * `Ideal.mem_map_iff_exists_dvd`: for a map into a valuation ring, an element lies in `I.map f`
   if and only if it is divisible by the image of an element of `I`.
+* `ValuationSubring.codRestrict_mem_map_iff_exists_valuation_le`: for a valuation subring `V` of a
+  field, containing the image of `R`, membership in `I V` in terms of the valuation of `V`.
 * `Ideal.isPrime_map_of_ne_top`: if `V` is absolutely integrally closed and `W` is a valuation
   domain, then a proper extension `p.map f` of a radical ideal `p`, such as a prime, is prime.
 * `Ideal.comap_map_eq_self_of_ker_le_of_ne_top`: if `V` is a valuation ring, `W` is a domain,
@@ -72,6 +75,18 @@ theorem mem_map_iff_exists_dvd {R S : Type*} [CommSemiring R] [CommSemiring S]
     [PreValuationRing S] (f : R →+* S) {I : Ideal R} {x : S} :
     x ∈ I.map f ↔ ∃ a ∈ I, f a ∣ x :=
   mem_map_iff_exists_dvd_of_dvd_total f fun _ _ _ _ ↦ ValuationRing.dvd_total _ _
+
+/-- For a valuation subring `V` containing the image of `R`, an element of `R` lies in `I V` if and
+only if its value is at most that of some element of `I`. -/
+theorem _root_.ValuationSubring.codRestrict_mem_map_iff_exists_valuation_le {R K : Type*}
+    [CommSemiring R] [Field K] [Algebra R K] (V : ValuationSubring K)
+    (hV : ∀ r, algebraMap R K r ∈ V) {I : Ideal R} {x : R} :
+    (algebraMap R K).codRestrict V hV x ∈ I.map ((algebraMap R K).codRestrict V hV) ↔
+      ∃ a ∈ I, V.valuation (algebraMap R K x) ≤ V.valuation (algebraMap R K a) := by
+  rw [mem_map_iff_exists_dvd]
+  refine exists_congr fun a ↦ and_congr_right fun _ ↦ ?_
+  rw [V.valuation_le_iff]
+  exact exists_congr fun c ↦ by simp [Subtype.ext_iff, mul_comm, eq_comm]
 
 /-- **Minimal generator in a valuation ring.** A finitely generated ideal `I` mapped into a
 prevaluation ring admits an element `a ∈ I` whose image divides `φ x` for all `x ∈ I`. -/

@@ -741,6 +741,38 @@ theorem coeffMap_eqToHom {X Y : TopRep R G} (e : X = Y) (n : ℕ) :
 
 end Elementwise
 
+section ResMapZero
+
+/-- A class that restricts to zero also has image zero under a morphism of coefficients along the
+same group homomorphism. -/
+theorem resMap_hom_eq_zero {k : Type w} {G H : Type u} [Ring k] [TopologicalSpace k]
+    [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Group H] [TopologicalSpace H]
+    [IsTopologicalGroup H] (φ : H →ₜ* G) {X : TopRep k G} {W : TopRep k H}
+    (F : TopRep.res (φ : H →* G) X ⟶ W) (n : ℕ) {z : continuousCohomology n X}
+    (hz : (_root_.ContinuousCohomology.resMap φ (𝟙 _) n).hom z = 0) :
+    (_root_.ContinuousCohomology.resMap φ F n).hom z = 0 := by
+  rw [← _root_.ContinuousCohomology.resNatTrans_app_eq_resMap] at hz
+  rw [_root_.ContinuousCohomology.resMap_eq_comp, TopModuleCat.hom_comp,
+    ContinuousLinearMap.comp_apply, hz, map_zero]
+
+/-- **A morphism of coefficients preserves the classes that restrict to zero** along a group
+homomorphism `φ : H → G`: if `z ∈ Hⁿ(G, X)` restricts to zero in `Hⁿ(H, X)`, then its image under
+`a : X ⟶ X'` restricts to zero in `Hⁿ(H, X')`. -/
+theorem resMap_id_coeffMap_eq_zero {k : Type w} {G H : Type u} [Ring k] [TopologicalSpace k]
+    [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Group H] [TopologicalSpace H]
+    [IsTopologicalGroup H] (φ : H →ₜ* G) {X X' : TopRep k G} (a : X ⟶ X') (n : ℕ)
+    {z : continuousCohomology n X}
+    (hz : (_root_.ContinuousCohomology.resMap φ (𝟙 _) n).hom z = 0) :
+    (_root_.ContinuousCohomology.resMap φ (𝟙 _) n).hom
+      (((continuousCohomologyFunctor k G n).map a).hom z) = 0 := by
+  have h := congr(($(map_comp_coeffMap φ (𝟙 _) (𝟙 _) a ((TopRep.resFunctor (φ : H →* G)).map a)
+    ((Category.comp_id _).trans (Category.id_comp _).symm) n)).hom z)
+  rw [TopModuleCat.hom_comp, TopModuleCat.hom_comp, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.comp_apply, hz, map_zero] at h
+  exact h.symm
+
+end ResMapZero
+
 end ContinuousCohomology
 
 end TauCeti

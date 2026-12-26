@@ -130,7 +130,8 @@ theorem exists_span_eq_top_forall_rationalSubset_subset [IsHuberRing A] [IsHense
     exact Set.mem_iUnion.mpr ⟨⟨i, hi⟩, hvi⟩
   -- no point of the spectrum kills every denominator of the finite subcover
   have hs : Ideal.span (Set.range fun i : t ↦ s i) = ⊤ := by
-    refine (span_eq_top_iff_forall_mem_spa_exists_notMem_supp Aplus hplus).mpr fun v hv ↦ ?_
+    refine (span_eq_top_iff_forall_mem_spa_exists_notMem_supp Aplus
+      hplus.le_powerBoundedSubring).mpr fun v hv ↦ ?_
     obtain ⟨l, hl⟩ := Set.mem_iUnion.mp (hcov' hv)
     exact ⟨_, ⟨l, rfl⟩, mt (mem_supp_iff v _).mp ((mem_rationalSubset_iff _ _ _ v).mp hl).2.2⟩
   -- Huber's products over the finite subcover
