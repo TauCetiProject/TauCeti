@@ -13,9 +13,10 @@ import TauCeti.CategoryTheory.Monoidal.Braided.Balanced.SelfDualTwist
 # The Temperley–Lieb category is ribbon
 
 Let `A` be a unit of a commutative ring `R` and `δ = -(A ^ 2 + A⁻¹ ^ 2)`. The Temperley–Lieb
-category `TauCeti.TLCat R δ` with the Kauffman braiding and the twist of its pivotal structure is a
-ribbon category (`Units.kauffmanRibbon`): the twist `θ` satisfies `θ_{Xᘁ} = (θ_X)ᘁ` for every
-object `X`. On one strand `θ` is the scalar `-A ^ 3`, and the condition passes to tensor products
+category `TauCeti.TLCat R δ` with the Kauffman braiding and the twist of its pivotal structure
+(`Units.kauffmanBalanced`) is a ribbon category (`Units.ribbonCategory_kauffmanBalanced`): the
+twist `θ` satisfies `θ_{Xᘁ} = (θ_X)ᘁ` for every object `X`. On one strand `θ` is the scalar
+`-A ^ 3`, and the condition passes to tensor products
 (`TauCeti.BalancedCategory.hasSelfDualTwist_tensorObj`).
 
 ## References
@@ -61,7 +62,7 @@ private theorem hasSelfDualTwist_of (n : ℕ) :
 
 /-- **The Temperley–Lieb category with the Kauffman braiding is a ribbon category**, for a unit `A`
 with `δ = -(A ^ 2 + A⁻¹ ^ 2)` and the twist with value `-A ^ 3` on one strand. -/
-theorem kauffmanRibbon :
+theorem ribbonCategory_kauffmanBalanced :
     letI := A.kauffmanBraiding hA
     letI := A.kauffmanBalanced hA
     RibbonCategory (TLCat R δ) := by
