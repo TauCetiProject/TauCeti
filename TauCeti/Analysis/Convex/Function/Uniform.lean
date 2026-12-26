@@ -14,7 +14,8 @@ import TauCeti.Algebra.Order.Field.Basic
 # Affine-segment bounds for uniformly convex functions
 
 The affine-segment inequality gives a lower bound in terms of the modulus at
-a constrained minimizer, and controls the midpoint gap above a lower bound.
+a constrained minimizer, and controls the midpoint gap above a lower bound. The minimizer of a
+uniformly convex function satisfies a bound in terms of its modulus under Lipschitz perturbations.
 -/
 
 public section
@@ -47,6 +48,38 @@ theorem StrongConvexOn.mul_norm_sub_sq_le_sub_of_isMinOn (hf : StrongConvexOn s 
     (hx : x ∈ s) (hmin : IsMinOn f s x) (hy : y ∈ s) :
     μ / 2 * ‖x - y‖ ^ 2 ≤ f y - f x :=
   le_sub_iff_add_le'.2 (UniformConvexOn.add_le_of_isMinOn hf hx hmin hy)
+
+/-- **Perturbation of a minimizer.** Let `f` be `φ`-uniformly convex on `s` with minimizer `x` over
+`s`, and let `y` minimize over `s` a function `g`, which need not be convex. If `f - g` decreases
+from `y` to every point `z` of `s` by at most `C * ‖y - z‖`, for instance because it is
+`C`-Lipschitz on `s`, then `2 * φ ‖x - y‖ ≤ C * ‖x - y‖`. -/
+theorem UniformConvexOn.two_mul_modulus_le_of_isMinOn_of_isMinOn {g : E → ℝ} {C : ℝ}
+    (hf : UniformConvexOn s φ f) (hx : x ∈ s) (hy : y ∈ s) (hfx : IsMinOn f s x)
+    (hgy : IsMinOn g s y) (hfg : ∀ z ∈ s, f y - g y - (f z - g z) ≤ C * ‖y - z‖) :
+    2 * φ ‖x - y‖ ≤ C * ‖x - y‖ := by
+  have hgrow := hf.add_le_of_isMinOn hx hfx hy
+  -- `y` minimizes `f` up to the linear error `C * ‖y - z‖`
+  have hy' : f y + φ ‖y - x‖ ≤ f x + C * ‖y - x‖ := by
+    refine TauCeti.add_le_of_le_affine_sub fun t ht ↦ ?_
+    have ht' := Ioo_subset_Icc_self ht
+    have hz := hf.1.lineMap_mem hy hx ht'
+    have hseg := UniformConvexOn.map_lineMap_le hf hy hx ht'
+    have herr := hfg _ hz
+    rw [← dist_eq_norm y, dist_left_lineMap, Real.norm_of_nonneg ht'.1, dist_eq_norm] at herr
+    linarith [isMinOn_iff.1 hgy _ hz]
+  rw [norm_sub_rev y x] at hy'
+  linarith
+
+/-- **Perturbation of a minimizer.** Let `f` be `μ`-strongly convex on `s` with minimizer `x` over
+`s`, and let `y` minimize over `s` a function `g`, which need not be convex. If `f - g` decreases
+from `y` to every point `z` of `s` by at most `C * ‖y - z‖`, for instance because it is
+`C`-Lipschitz on `s`, then `μ * ‖x - y‖ ^ 2 ≤ C * ‖x - y‖`. -/
+theorem StrongConvexOn.mul_norm_sub_sq_le_of_isMinOn_of_isMinOn {g : E → ℝ} {C : ℝ}
+    (hf : StrongConvexOn s μ f) (hx : x ∈ s) (hy : y ∈ s) (hfx : IsMinOn f s x)
+    (hgy : IsMinOn g s y) (hfg : ∀ z ∈ s, f y - g y - (f z - g z) ≤ C * ‖y - z‖) :
+    μ * ‖x - y‖ ^ 2 ≤ C * ‖x - y‖ := by
+  have h := UniformConvexOn.two_mul_modulus_le_of_isMinOn_of_isMinOn hf hx hy hfx hgy hfg
+  rwa [← mul_assoc, mul_div_cancel₀ _ two_ne_zero] at h
 
 /-- A lower bound at the midpoint gives an upper bound on one quarter of the modulus
 at the distance between the endpoints. -/
