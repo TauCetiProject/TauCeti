@@ -32,12 +32,18 @@ strongly cartesian.
   dense, hence cocontinuous for the restricted topology
   (`CategoryTheory.Functor.isCocontinuous_restrictedTopology`).
 * `CategoryTheory.Functor.isContinuous_restrictedTopology_of_isFiberedInGroupoids`: a functor
-  fibred in groupoids is continuous for the inherited topology.
-* `CategoryTheory.Functor.restrictedTopology_eq_inducedTopology_of_isFiberedInGroupoids`: for a
-  functor fibred in groupoids, the inherited topology is the finest one for which it is continuous.
+  fibred in groupoids is continuous for the inherited topology. So Mathlib's
+  `CategoryTheory.Functor.restrictedTopology_eq_inducedTopology` applies: the inherited topology is
+  the finest one for which `p` is continuous.
 
 ## References
 
+* `Mathlib.CategoryTheory.Sites.DenseSubsite.InducedTopology`: cover preservation and the
+  description of covering sieves are the analogues of
+  `CategoryTheory.Functor.coverPreserving_restrictedTopology` and
+  `CategoryTheory.Functor.mem_restrictedTopology_iff`, and their proofs are adapted from there.
+  Those results assume that the functor is locally cover dense, locally full and locally faithful;
+  here it is fibred in groupoids.
 * [Stacks Project, Section 06NT](https://stacks.math.columbia.edu/tag/06NT)
 -/
 
@@ -84,7 +90,9 @@ instance locallyCoverDense_of_isPreFibered [p.IsPreFibered] : p.LocallyCoverDens
 
 variable [p.IsFiberedInGroupoids]
 
-/-- A functor fibred in groupoids preserves covers for the restricted topology. -/
+/-- A functor fibred in groupoids preserves covers for the restricted topology. This is the analogue
+of Mathlib's `CategoryTheory.Functor.coverPreserving_restrictedTopology` for locally cover dense,
+locally full and locally faithful functors, and the proof is adapted from there. -/
 theorem coverPreserving_restrictedTopology_of_isFiberedInGroupoids :
     CoverPreserving (p.restrictedTopology K) K p where
   cover_preserve hS := by
@@ -103,7 +111,9 @@ theorem coverPreserving_restrictedTopology_of_isFiberedInGroupoids :
 
 variable {p K} in
 /-- If `p` is fibred in groupoids, a sieve on `x` covers for the restricted topology exactly when
-its image generates a covering sieve on `p.obj x`. -/
+its image generates a covering sieve on `p.obj x`. This is the analogue of Mathlib's
+`CategoryTheory.Functor.mem_restrictedTopology_iff` for locally cover dense, locally full and
+locally faithful functors. -/
 @[simp]
 theorem mem_restrictedTopology_iff_of_isFiberedInGroupoids {x : 𝒳} {S : Sieve x} :
     S ∈ p.restrictedTopology K x ↔ S.functorPushforward p ∈ K (p.obj x) :=
@@ -125,17 +135,13 @@ theorem compatiblePreserving_of_isFiberedInGroupoids : CompatiblePreserving K p 
     have hf₂ : f₂ = e.hom ≫ p.map χ₂ := by simp [hχ₂]
     simp only [hf₁, hf₂, op_comp, Functor.map_comp, types_comp_apply, hx']
 
-/-- A functor fibred in groupoids is continuous for the restricted topology. -/
+/-- A functor fibred in groupoids is continuous for the restricted topology. So by Mathlib's
+`CategoryTheory.Functor.restrictedTopology_eq_inducedTopology`, the restricted topology is the
+finest one for which the functor is continuous. -/
 instance isContinuous_restrictedTopology_of_isFiberedInGroupoids :
     p.IsContinuous (p.restrictedTopology K) K :=
   isContinuous_of_coverPreserving (p.compatiblePreserving_of_isFiberedInGroupoids K)
     (p.coverPreserving_restrictedTopology_of_isFiberedInGroupoids K)
-
-/-- For a functor fibred in groupoids, the restricted topology is the finest topology for which it
-is continuous. -/
-theorem restrictedTopology_eq_inducedTopology_of_isFiberedInGroupoids :
-    p.restrictedTopology K = p.inducedTopology K :=
-  restrictedTopology_eq_inducedTopology
 
 end Functor
 

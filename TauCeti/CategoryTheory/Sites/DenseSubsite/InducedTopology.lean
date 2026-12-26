@@ -56,8 +56,9 @@ namespace CategoryTheory.Functor
 
 variable {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D) (K : GrothendieckTopology D)
 
-/-- A locally cover dense functor is cocontinuous for the restricted topology. Mathlib's instance
-also assumes that the functor is locally full and locally faithful. -/
+/-- A locally cover dense functor is cocontinuous for the restricted topology. Mathlib's instance in
+`Mathlib.CategoryTheory.Sites.DenseSubsite.InducedTopology`, whose proof is used here, also assumes
+that the functor is locally full and locally faithful. -/
 instance isCocontinuous_restrictedTopology [F.LocallyCoverDense K] :
     F.IsCocontinuous (F.restrictedTopology K) K where
   cover_lift hS := F.mem_restrictedTopology_of_functorPushforward_mem
