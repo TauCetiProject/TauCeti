@@ -47,7 +47,7 @@ variable [Semiring H] [HopfAlgebra R H] {M N : FGComoduleCat.{u, v, w} R H}
 
 /-- The linear map underlying the transpose `N* ⟶ M*` of a morphism `f : M ⟶ N` is the transpose of
 the linear map underlying `f`. -/
-@[simp]
+-- Not a `simp` lemma: `simp` proves it from `Comodule.Hom.dualMap_toLinearMap`.
 theorem ofHom_dualMap_toLinearMap (f : M ⟶ N) :
     (ofHom f.hom.dualMap : dual R H N ⟶ dual R H M).hom.toLinearMap =
       f.hom.toLinearMap.dualMap :=
