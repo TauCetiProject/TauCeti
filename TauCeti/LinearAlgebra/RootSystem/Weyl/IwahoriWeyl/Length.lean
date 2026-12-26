@@ -353,7 +353,6 @@ theorem iwahoriWeylLength_cocharacterTranslation_of_mem_dominantChamber {x : N}
   rw [iwahoriWeylLength_cocharacterTranslation_eq_sum_natAbs, twoWeylVector_def, map_sum,
     LinearMap.sum_apply, Nat.cast_sum]
   have := P.flip_isReduced
-  have := P.flip.flip_isReduced
   refine Finset.sum_congr rfl fun i hi ↦ ?_
   have h := coroot'_nonneg_of_mem_posRoots P.flip b.flip hx (i := i) (by
     simpa [isPos_flip_iff] using hi)

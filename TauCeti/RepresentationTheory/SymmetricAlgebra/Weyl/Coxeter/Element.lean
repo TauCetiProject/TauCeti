@@ -66,7 +66,7 @@ theorem exists_isPrimitiveRoot_charpoly_bipartiteCoxeterElement_eq_prod [Fintype
     ∃ ζ : K, IsPrimitiveRoot ζ (orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement c)) ∧
       (P.weylGroupRootRep ((weylCoxeterSystem P b).bipartiteCoxeterElement c)).charpoly =
         ∏ k, (X - C (ζ ^ (d k - 1))) := by
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   obtain ⟨x, μ, hx, hgx, hμ⟩ :=
     P.exists_isRegularWeight_bipartiteCoxeterElement_smul_eq_smul_isPrimitiveRoot b c
   have hμ0 : μ ≠ 0 := hμ.ne_zero (orderOf_pos _).ne'

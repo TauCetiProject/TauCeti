@@ -12,7 +12,6 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Set.Finite.List
 import TauCeti.Data.Rat.BoundedDen
 import TauCeti.Data.Rat.Cast.Order
-import TauCeti.LinearAlgebra.RootSystem.Reduced
 import TauCeti.LinearAlgebra.RootSystem.Weyl.IntervalBondGcd
 
 /-!
@@ -355,7 +354,6 @@ every LS path of shape `χ` equals `straight χ`. -/
 theorem eq_straight_of_forall_coroot'_eq_zero {χ : M}
     (hχ : ∀ i ∈ b.support, P.coroot' i χ = 0) (π : LSPath P b χ) :
     π = straight χ := by
-  have := P.flip_isReduced
   rw [eq_straight_iff_dir_zero_eq_one]
   exact eq_of_isMinimalCosetRep_of_smul_eq
     (mem_dominantChamber_of_forall_coroot'_eq_zero P b hχ) (π.dir 0).property
@@ -577,7 +575,7 @@ private theorem exists_den_le_natAbs_reflectionBond (hlam : lam ∈ dominantCham
 directions strictly decrease in the finite parabolic quotient `W / W_λ`, and the times are
 rationals in `[0, 1]` whose denominators are bounded by the bonds `b_λ(x, y)`. -/
 theorem finite (hlam : lam ∈ dominantChamber P b) : Finite (LSPath P b lam) := by
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   -- The bonds `b_λ(x, y)` take finitely many values, so they are bounded by some `B`.
   obtain ⟨B, hB⟩ := (Set.finite_range fun xy : P.weylGroup × P.weylGroup ↦
     (P.reflectionBond b (xy.1 • lam) (xy.2 • lam)).natAbs).bddAbove
@@ -618,7 +616,7 @@ theorem finite (hlam : lam ∈ dominantChamber P b) : Finite (LSPath P b lam) :=
 
 /-- For any weight `λ` (not necessarily dominant), `LSPath P b lam` is countable. -/
 instance instCountable : Countable (LSPath P b lam) := by
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   exact Function.Injective.countable
     (f := fun π : LSPath P b lam ↦ (List.ofFn π.dir, List.ofFn π.time))
     (fun π₁ π₂ h ↦ ext (Prod.ext_iff.mp h).1 (Prod.ext_iff.mp h).2)

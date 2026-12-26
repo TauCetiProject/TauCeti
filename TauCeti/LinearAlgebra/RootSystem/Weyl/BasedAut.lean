@@ -265,7 +265,7 @@ theorem smul_openDominantChamber_of_mem_basedAut [Preorder R] (h : g ∈ b.based
 /-- **An automorphism is based exactly when it preserves the open dominant chamber**, over a
 linearly ordered coefficient ring. -/
 theorem mem_basedAut_iff_smul_openDominantChamber [LinearOrder R] [IsStrictOrderedRing R]
-    [Finite ι] [P.IsCrystallographic] [P.IsReduced] [P.flip.IsReduced] :
+    [Finite ι] [P.IsCrystallographic] [P.IsReduced] :
     g ∈ b.basedAut ↔ g • openDominantChamber P b = openDominantChamber P b := by
   refine ⟨smul_openDominantChamber_of_mem_basedAut, fun h ↦ ?_⟩
   -- The Weyl-group element `w` carrying `b` to `b.map g` preserves the open dominant chamber, so

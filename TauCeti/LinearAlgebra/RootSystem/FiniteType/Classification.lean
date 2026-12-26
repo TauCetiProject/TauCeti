@@ -143,7 +143,7 @@ theorem existsUnique_dynkinType (b : P.Base) :
     rw [Set.range_eq_empty, Submodule.span_empty] at htop
     exact bot_ne_top htop
   obtain ⟨t, ⟨ht, e, he⟩, -⟩ :=
-    (isFiniteType_cartanMatrix b).existsUnique_dynkinType
+    b.isFiniteType_cartanMatrix.existsUnique_dynkinType
       (connected_diagramGraph_cartanMatrix b)
   exact ((hasCartanType_iff b t).mpr ⟨e, he⟩).existsUnique_of_valid ht
 

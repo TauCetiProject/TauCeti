@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.AlcoveShift
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.NewtonPoint
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Algebra.BigOperators.Ring.Int
-import TauCeti.LinearAlgebra.RootSystem.Inversions.Length
 import TauCeti.LinearAlgebra.RootSystem.Inversions.StrongExchange
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.BaseChange
 
@@ -238,7 +237,7 @@ theorem isStraight_iff_forall_alcoveShift_nonneg (hδ : δ ∈ b.basedAut)
     (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup δ f) (hw : w ∈ periodicPts σ) :
     σ.IsStraight b.iwahoriWeylLength w ↔
       ∀ j, 0 ≤ (P.baseChange ℚ).root' j ν → 0 ≤ b.alcoveShift w j := by
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   obtain ⟨n, x, h⟩ := exists_isNormTranslation hw
   simp only [root'_newtonPoint_nonneg_iff h]
   exact ⟨fun hs j ↦ alcoveShift_nonneg_of_iwahoriWeylLength_twistedNorm_eq hδ hσ h
@@ -346,7 +345,7 @@ theorem isStraight_iff_iwahoriWeylLength_eq (hδ : δ ∈ b.basedAut)
     σ.IsStraight b.iwahoriWeylLength w ↔ (b.iwahoriWeylLength w : ℚ) =
       (P.baseChange ℚ).toLinearMap (twoWeylVector (P.baseChange ℚ) (b.baseChange ℚ))
         (b.dominantNewtonPoint σ w) := by
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   obtain ⟨n, x, h⟩ := exists_isNormTranslation hw
   have hn : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr h.ne_zero
   have hl := b.iwahoriWeylLength_twistedNorm_of_isNormTranslation h

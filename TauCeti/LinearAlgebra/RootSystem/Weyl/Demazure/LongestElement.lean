@@ -275,7 +275,7 @@ theorem weylCharacter_eq_prod_map_demazureOperator {ω : List b.support}
     (lam : M) :
     weylCharacter P b lam =
       (ω.map fun m : b.support ↦ P.demazureOperator m).prod (single lam 1) :=
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   let _ := Fintype.ofFinite P.weylGroup
   ((eq_weylCharacter_iff P b).mpr
     (weylDenominator_mul_prod_map_demazureOperator P b hω hdesc _)).symm
@@ -285,7 +285,7 @@ omit [Fintype P.weylGroup] in
 identity. -/
 @[simp]
 theorem weylCharacter_zero : weylCharacter P b 0 = 1 := by
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   let _ := Fintype.ofFinite P.weylGroup
   refine ((eq_weylCharacter_iff P b).mpr ?_).symm
   rw [mul_one, ← one_def, dotAlternatization_one]
@@ -294,7 +294,7 @@ omit [Fintype P.weylGroup] in
 /-- **The Weyl character of a weight that pairs to `-1` with a simple coroot is zero.** -/
 theorem weylCharacter_eq_zero_of_coroot'_eq_neg_one {i : ι} (hi : i ∈ b.support) {x : M}
     (hx : P.coroot' i x = -1) : weylCharacter P b x = 0 := by
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   let _ := Fintype.ofFinite P.weylGroup
   refine ((eq_weylCharacter_iff P b).mpr ?_).symm
   rw [mul_zero, dotAlternatization_single_eq_zero_of_coroot'_eq_neg_one P b hi hx]
@@ -304,7 +304,7 @@ omit [Fintype P.weylGroup] in
 `χ(λ + z) = e^z χ(λ)` for a weight `z` killed by every coroot, which the Weyl group fixes. -/
 theorem weylCharacter_add_of_mem_corootKer {z : M} (hz : z ∈ P.corootKer) (lam : M) :
     weylCharacter P b (lam + z) = single z 1 * weylCharacter P b lam := by
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   let _ := Fintype.ofFinite P.weylGroup
   have hinv : IsWeylInvariant P (single z (1 : ℤ)) := by
     classical
@@ -325,7 +325,7 @@ dominant. -/
 theorem _root_.TauCeti.IsWeylInvariant.weylCharacter_mul_eq_sum {f : AddMonoidAlgebra ℤ M}
     (hf : IsWeylInvariant P f) (lam : M) :
     weylCharacter P b lam * f = ∑ ν ∈ f.coeff.support, f.coeff ν • weylCharacter P b (lam + ν) := by
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   let _ := Fintype.ofFinite P.weylGroup
   have hsum : f * single lam 1 = ∑ ν ∈ f.coeff.support, f.coeff ν • single (lam + ν) 1 := by
     conv_lhs => rw [← sum_coeff_single f, Finsupp.sum, Finset.sum_mul]

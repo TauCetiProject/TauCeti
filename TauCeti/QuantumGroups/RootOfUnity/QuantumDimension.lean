@@ -248,7 +248,7 @@ private theorem qWeylDimension_mul_prod_T_sub_T_neg (hsymm : ∀ x y, B x y = B 
         (T (P.shiftedPairing b d 0 i) - T (-P.shiftedPairing b d 0 i)) =
       ∏ i ∈ posRootsFinset P b,
         (T (P.shiftedPairing b d lam i) - T (-P.shiftedPairing b d lam i)) := by
-  have := P.finite_weylGroup_of_base b
+  have := P.finite_weylGroup_of_isCrystallographic
   let _ := Fintype.ofFinite P.weylGroup
   apply castExponent_injective
   -- the specialization along `(2ρ, -)` factors through `ℤ[v, v⁻¹]`

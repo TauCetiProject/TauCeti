@@ -27,11 +27,11 @@ theory of finite Weyl groups:
   `R` with `2 ≠ 0`, when `P.IsRootSystem` holds, every algebraically independent homogeneous
   invariant in `Sym(M*)^W` has degree at least `2` (and hence none has degree `1`).
 * **Chevalley's theorem** (`exists_bijective_aeval_weylGroupRootRep_dual`,
-  `exists_bijective_aeval_weylGroupRootRep_dual_of_base`): over a field `K` with `2 ≠ 0`, when `M`
-  is finite-dimensional and `Nat.card P.weylGroup` is nonzero in `K`, the invariant
-  subalgebra `Sym(M*)^W` is a polynomial algebra on `finrank K M` homogeneous invariants of positive
-  degree. Over a field of characteristic zero with `M` finite-dimensional, a base `b : P.Base` of a
-  finite reduced crystallographic pairing suffices.
+  `exists_bijective_aeval_weylGroupRootRep_dual_of_isCrystallographic`): over a field `K` with
+  `2 ≠ 0`, when `M` is finite-dimensional and `Nat.card P.weylGroup` is nonzero in `K`, the
+  invariant subalgebra `Sym(M*)^W` is a polynomial algebra on `finrank K M` homogeneous invariants
+  of positive degree. Over a field of characteristic zero with `M` finite-dimensional, it suffices
+  that the pairing is finite and crystallographic.
 * **Rank and degree-one invariants**
   (`natCard_eq_finrank_of_bijective_aeval_weylGroupRootRep_dual`,
   `card_filter_eq_one_of_bijective_aeval_weylGroupRootRep_dual`): over a field `K`, for a finite
@@ -165,17 +165,16 @@ theorem exists_bijective_aeval_weylGroupRootRep_dual
     |>.exists_bijective_aeval_symmetricAlgebraInvariants_dual_of_pseudoreflectionSubgroup_eq_top
       P.pseudoreflectionSubgroup_weylGroupRootRep_eq_top
 
-/-- **Chevalley's theorem in characteristic zero** for a finite reduced crystallographic root
-pairing on a finite-dimensional space `M` with a base. -/
-theorem exists_bijective_aeval_weylGroupRootRep_dual_of_base
-    [CharZero K] [FiniteDimensional K M] [Finite ι] [P.IsCrystallographic] [P.IsReduced]
-    (b : P.Base) :
+/-- **Chevalley's theorem in characteristic zero** for a finite crystallographic root pairing on a
+finite-dimensional space `M`. -/
+theorem exists_bijective_aeval_weylGroupRootRep_dual_of_isCrystallographic
+    [CharZero K] [FiniteDimensional K M] [Finite ι] [P.IsCrystallographic] :
     ∃ f : Fin (Module.finrank K M) → P.weylGroupRootRep.dual.symmetricAlgebraInvariants,
       (∀ i, ∃ d, 0 < d ∧
         (f i : SymmetricAlgebra K (Module.Dual K M)) ∈
           homogeneousSubmodule K (Module.Dual K M) d) ∧
         Function.Bijective (MvPolynomial.aeval (R := K) f) := by
-  let _ : Finite P.weylGroup := P.finite_weylGroup_of_base b
+  let _ : Finite P.weylGroup := P.finite_weylGroup_of_isCrystallographic
   exact P.exists_bijective_aeval_weylGroupRootRep_dual
     (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
 
@@ -242,7 +241,7 @@ theorem sum_sub_one_eq_ncard_posRoots_of_bijective_aeval_weylGroupRootRep_dual
       homogeneousSubmodule K (Module.Dual K M) (d k))
     (hbij : Function.Bijective (MvPolynomial.aeval (R := K) f)) :
     ∑ k, (d k - 1) = (posRoots P b).ncard := by
-  let _ : Finite P.weylGroup := P.finite_weylGroup_of_base b
+  let _ : Finite P.weylGroup := P.finite_weylGroup_of_isCrystallographic
   let _ : Fintype P.weylGroup := Fintype.ofFinite P.weylGroup
   rw [P.weylGroupRootRep.sum_sub_one_eq_card_of_bijective_aeval_symmetricAlgebraInvariants_dual
       P.weylGroupRootRep_injective hf hbij,
@@ -259,7 +258,7 @@ theorem sum_eq_finrank_add_ncard_posRoots_of_bijective_aeval_weylGroupRootRep_du
       homogeneousSubmodule K (Module.Dual K M) (d k))
     (hbij : Function.Bijective (MvPolynomial.aeval (R := K) f)) :
     ∑ k, d k = Module.finrank K M + (posRoots P b).ncard := by
-  let _ : Finite P.weylGroup := P.finite_weylGroup_of_base b
+  let _ : Finite P.weylGroup := P.finite_weylGroup_of_isCrystallographic
   let _ : Fintype P.weylGroup := Fintype.ofFinite P.weylGroup
   rw [P.weylGroupRootRep.sum_eq_finrank_add_card_of_bijective_aeval_symmetricAlgebraInvariants_dual
       P.weylGroupRootRep_injective hf hbij,
@@ -281,7 +280,7 @@ theorem exists_jacobian_eq_algebraMap_mul_prod_posRootsFinset
         algebraMap K _ c *
           ∏ α ∈ posRootsFinset P b, SymmetricAlgebra.ι K (Module.Dual K M) (P.coroot' α) := by
   classical
-  let _ : Finite P.weylGroup := P.finite_weylGroup_of_base b
+  let _ : Finite P.weylGroup := P.finite_weylGroup_of_isCrystallographic
   let _ := P.weylGroupRootRep.dual.symmetricAlgebraMulSemiringAction
   let e := P.posRootsEquivReflectingHyperplanes b
   let ℓ (H : P.weylGroupRootRep.reflectingHyperplanes) : Module.Dual K M := P.coroot' (e.symm H).val
@@ -320,7 +319,7 @@ theorem lift_jacobian_eq_zero_iff_not_isRegularWeight
     lift (Module.Dual.eval K M x)
         (jacobian B (fun k ↦ (f k : SymmetricAlgebra K (Module.Dual K M)))) = 0 ↔
       ¬ P.IsRegularWeight x := by
-  let _ : Finite P.weylGroup := P.finite_weylGroup_of_base b
+  let _ : Finite P.weylGroup := P.finite_weylGroup_of_isCrystallographic
   exact (P.weylGroupRootRep.lift_jacobian_eq_zero_iff_exists_mem_reflectingHyperplanes
     P.weylGroupRootRep_injective B hf hbij x).trans
     (P.exists_mem_reflectingHyperplanes_weylGroupRootRep_iff b x)
@@ -355,7 +354,7 @@ theorem charpoly_weylGroupRootRep_of_isRegularWeight_of_smul_eq
     (P.weylGroupRootRep w).charpoly =
       ∏ k, (Polynomial.X - Polynomial.C ((↑(c⁻¹) : K) ^ (d k - 1))) := by
   classical
-  let _ : Finite P.weylGroup := P.finite_weylGroup_of_base b
+  let _ : Finite P.weylGroup := P.finite_weylGroup_of_isCrystallographic
   have hcard : Fintype.card κ = Module.finrank K (Module.Dual K M) := by
     rw [← Nat.card_eq_fintype_card,
       P.natCard_eq_finrank_of_bijective_aeval_weylGroupRootRep_dual hbij, Subspace.dual_finrank_eq]

@@ -152,9 +152,8 @@ reflection.** -/
 theorem exists_latticeDotAction_mem_dominantChamber_or (x : M) :
     ∃ w : P.weylGroup, latticeDotAction P b w x ∈ dominantChamber P b ∨
       ∃ i ∈ b.support, P.coroot' i (latticeDotAction P b w x) = -1 := by
-  have := P.finite_weylGroup_of_base b
   obtain ⟨w, hw⟩ :=
-    exists_mem_dominantChamber_of_finite_weylGroup P b ((2 : ℤ) • x + twoWeylVector P b)
+    exists_mem_dominantChamber P b ((2 : ℤ) • x + twoWeylVector P b)
   rw [← two_smul_latticeDotAction_add] at hw
   refine ⟨w, or_iff_not_imp_left.mpr fun h ↦ ?_⟩
   obtain ⟨i, hi, hlt⟩ : ∃ i ∈ b.support, P.coroot' i (latticeDotAction P b w x) < 0 := by

@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Form
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.SlopeTuple
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
-import TauCeti.LinearAlgebra.RootSystem.Inversions.Length
 import TauCeti.LinearAlgebra.RootSystem.Weyl.DominantIntegral
 
 /-!
@@ -73,10 +72,9 @@ theorem dominates_slopeTuple_of_eq_add_sum_coroot' {ι Y : Type*} [Finite ι] [A
     Comodule.Corestrict (M := V) π.toCoalgHom
   refine Comodule.dominates_slopeTuple_of_forall_exists_mulEquiv fun g ↦ ?_
   have := b.isReduced
-  have : Finite P.weylGroup := P.finite_weylGroup_of_base b
   -- Move the weight `x` to a dominant weight `w • x`.
   obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective g
-  obtain ⟨w, hw⟩ := P.exists_mem_dominantChamber_of_finite_weylGroup b x
+  obtain ⟨w, hw⟩ := P.exists_mem_dominantChamber b x
   rw [RootPairing.mem_dominantChamber] at hw
   obtain ⟨σ, hσ, hσx⟩ := exists_mem_weylGroup_forall_ofAdd_smul π hπ b hW w
   refine ⟨σ, mapDomain_formalCharacter_of_mem_weylGroup π hπ V hσ, ?_⟩

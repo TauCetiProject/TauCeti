@@ -255,14 +255,12 @@ theorem mem_plusCompatibleStrata_iff_stratumTorusWeight :
   rw [stratumTorusWeight_add_weylVector, mem_plusCompatibleStrata]
 
 /-- **A regular `κ + ρ` has at most one stratum compatible with `κ` for the `-` supports.** -/
-theorem minusCompatibleStrata_subsingleton [P.flip.IsReduced]
-    (hκ : IsRegularWeight P (κ + weylVector P b)) :
+theorem minusCompatibleStrata_subsingleton (hκ : IsRegularWeight P (κ + weylVector P b)) :
     (minusCompatibleStrata P b J κ).Subsingleton := fun _ hw _ hw' ↦
   inv_injective (eq_of_smul_mem_dominantChamber_of_isRegularWeight P b hκ hw.2 hw'.2)
 
 /-- **A regular `κ + ρ` has at most one stratum compatible with `κ` for the `+` supports.** -/
-theorem plusCompatibleStrata_subsingleton [P.flip.IsReduced]
-    (hκ : IsRegularWeight P (κ + weylVector P b)) :
+theorem plusCompatibleStrata_subsingleton (hκ : IsRegularWeight P (κ + weylVector P b)) :
     (plusCompatibleStrata P b J w₀ κ).Subsingleton := by
   intro w hw w' hw'
   have hreg : IsRegularWeight P (-(w₀ • (κ + weylVector P b))) := by
@@ -293,8 +291,6 @@ theorem minusCompatibleStrata_serreDualWeight (κ : M) :
     serreDualWeight_add_weylVector hw₀ hmax, smul_neg, smul_smul]
 
 /-! ### The Kostant involution -/
-
-variable [P.flip.IsReduced]
 
 include hw₀ hmax in
 /-- **The Kostant involution exchanges the two theories at a fixed weight**: `w₀,M w w₀` is
@@ -368,8 +364,7 @@ theorem mem_plusCompatibleStrata_iff_of_forall_coroot'_pos
 positive on `κ + ρ`, as it is for an `M`-dominant `κ`. -/
 theorem minusCompatibleStrata_nonempty (hκ : ∀ j ∈ J, 0 < P.coroot' j (κ + weylVector P b)) :
     (minusCompatibleStrata P b J κ).Nonempty := by
-  have := P.finite_weylGroup_of_base b
-  obtain ⟨u, hu⟩ := exists_mem_dominantChamber_of_finite_weylGroup P b (κ + weylVector P b)
+  obtain ⟨u, hu⟩ := exists_mem_dominantChamber P b (κ + weylVector P b)
   exact ⟨u⁻¹, (mem_minusCompatibleStrata_iff_of_forall_coroot'_pos hκ).mpr (by rwa [inv_inv])⟩
 
 include hw₀ hmax in

@@ -144,8 +144,7 @@ dominant, and `χ - μ` is a nonnegative combination of the simple roots; `χ` i
 be dominant, and the roots need not span the weight space. -/
 theorem mem_convexHull_orbit_weylGroup_of_rootConeLE {χ μ : M} (hμ : μ ∈ dominantChamber P b)
     (h : P.rootConeLE b μ χ) : μ ∈ convexHull 𝕜 (MulAction.orbit P.weylGroup χ) := by
-  have := P.finite_weylGroup_of_base b
-  have := P.flip.finite_weylGroup_of_base b.flip
+  have := P.finite_weylGroup_of_isCrystallographic
   have hfin : (MulAction.orbit P.weylGroup χ).Finite :=
     Finite.finite_mulAction_orbit χ
   rw [hfin.mem_convexHull_iff_forall_exists_apply_le]
@@ -154,7 +153,7 @@ theorem mem_convexHull_orbit_weylGroup_of_rootConeLE {χ μ : M} (hμ : μ ∈ d
   obtain ⟨c, rfl⟩ : ∃ c : N, P.toLinearMap.flip c = f :=
     ⟨_, P.toLinearMap.flip.apply_symm_toPerfPair_self f⟩
   -- A Weyl translate `c'` of `c` is dominant for the flipped root pairing.
-  obtain ⟨u, hu⟩ := exists_mem_dominantChamber_of_finite_weylGroup P.flip b.flip c
+  obtain ⟨u, hu⟩ := exists_mem_dominantChamber P.flip b.flip c
   obtain ⟨w, rfl⟩ := (weylGroupFlipEquiv P).surjective u
   have hc : ∀ i ∈ b.support, 0 ≤ P.root' i (weylGroupFlipEquiv P w • c) :=
     (mem_dominantChamber_flip_iff P b _).mp hu
@@ -172,8 +171,7 @@ need not be dominant. -/
 theorem mem_convexHull_orbit_weylGroup_of_forall_rootConeLE {χ ν : M}
     (h : ∀ w : P.weylGroup, P.rootConeLE b (w • ν) χ) :
     ν ∈ convexHull 𝕜 (MulAction.orbit P.weylGroup χ) := by
-  have := P.finite_weylGroup_of_base b
-  obtain ⟨u, hu⟩ := exists_mem_dominantChamber_of_finite_weylGroup P b ν
+  obtain ⟨u, hu⟩ := exists_mem_dominantChamber P b ν
   have hmem := Set.smul_mem_smul_set (a := u⁻¹)
     (P.mem_convexHull_orbit_weylGroup_of_rootConeLE b hu (h u))
   rwa [MulAction.smul_convexHull_orbit, inv_smul_smul] at hmem

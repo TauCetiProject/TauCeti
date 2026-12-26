@@ -362,8 +362,6 @@ lemma dominantChamber_subset_openDotDominantChamber :
 lemma zero_mem_openDotDominantChamber : (0 : M) ∈ openDotDominantChamber P b :=
   dominantChamber_subset_openDotDominantChamber P b (zero_mem_dominantChamber P b)
 
-variable [P.flip.IsReduced]
-
 /-! ### Freeness on the open chamber of the dot action -/
 
 /-- **The dot action is free on its own open dominant chamber**: a Weyl-group element fixing a
