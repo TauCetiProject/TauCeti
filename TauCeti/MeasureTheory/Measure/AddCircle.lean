@@ -13,6 +13,7 @@ public import TauCeti.Topology.Instances.AddCircle.Flow
 import TauCeti.Algebra.Group.ZMultiples
 import TauCeti.Analysis.ODE.PeriodicAveraging.Primitive
 import TauCeti.MeasureTheory.Function.ToIntervalMod
+import TauCeti.MeasureTheory.Integral.Lebesgue.Map
 
 /-!
 # Densities on the additive circle
@@ -56,6 +57,9 @@ measure (`AddCircle.measurePreserving_translationFlow`). Over one period, the in
 along an orbit of this flow is its integral over the circle
 (`AddCircle.intervalIntegral_translationFlow_period`), so over `[0, t]` it differs from `t` times
 the average by a bounded amount (`AddCircle.norm_intervalIntegral_translationFlow_sub_le`).
+
+Multiplication by a nonzero integer on the circle preserves the lower integral of every function,
+measurable or not (`AddCircle.lintegral_comp_zsmul`).
 
 For the normalized Haar measure, the closed ball of radius `r ≥ 0` has mass `min T (2 * r) / T`
 (`AddCircle.measureReal_haarAddCircle_closedBall`), and the Fourier mode `fourier n` has integral
@@ -115,6 +119,12 @@ theorem map_volume_eq_of_lift {q : ℝ} {φ : AddCircle T → AddCircle q} {F : 
     measurable_from_quotient.2 (he.symm ▸ AddCircle.measurable_mk'.comp hF)
   rw [← (AddCircle.measurePreserving_mk T a).map_eq, Measure.map_map hm AddCircle.measurable_mk',
     Measure.map_map AddCircle.measurable_mk' hF, he]
+
+/-- Multiplication by a nonzero integer on the circle `ℝ / Tℤ` preserves the lower integral of
+every function, measurable or not. -/
+theorem lintegral_comp_zsmul (g : AddCircle T → ℝ≥0∞) {n : ℤ} (hn : n ≠ 0) :
+    ∫⁻ y : AddCircle T, g (n • y) = ∫⁻ y : AddCircle T, g y :=
+  (Measure.measurePreserving_zsmul volume hn).lintegral_comp_of_standardBorel g
 
 /-- The normalized Haar measure of a closed ball of radius `r ≥ 0` in `AddCircle T`. -/
 theorem measureReal_haarAddCircle_closedBall (x : AddCircle T) {r : ℝ} (hr : 0 ≤ r) :
