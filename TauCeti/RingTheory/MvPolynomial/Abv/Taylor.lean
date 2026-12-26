@@ -64,29 +64,24 @@ open Finset MvPolynomial
 
 variable {ι R : Type*} [Fintype ι] [CommRing R]
 
-/-- The Taylor coefficients of a polynomial with partial degrees `degreeOf i P ≤ L i` and
-weighted index at least `t` at `a` are supported on multi-indices `d ≤ L` of weight at least
-`t`, and `P(x)` is the sum of the terms `(∂^d P)(a) (x - a)^d` over them. -/
-private theorem eval_eq_sum_taylor {P : MvPolynomial ι R} {L : ι → ℕ}
+/-- The value of `P` at `x` is the value of its Taylor expansion at `a` at `x - a`. If `P` has
+partial degrees `degreeOf i P ≤ L i` and weighted index at least `t` at `a`, that expansion is
+supported on multi-indices `d ≤ L` of weight at least `t`. -/
+private theorem eval_eq_eval_taylor {P : MvPolynomial ι R} {L : ι → ℕ}
     (hL : ∀ i, P.degreeOf i ≤ L i) {a : ι → R} {t : ℝ}
     (ht : ENNReal.ofReal t ≤ weightedIndex L a P) (x : ι → R) :
-    (eval x P = ∑ d ∈ (taylor a P).support,
-      eval a (hasseDeriv d P) * ∏ i, (x i - a i) ^ d i) ∧
-    ∀ d ∈ (taylor a P).support, (∀ i, d i ≤ L i) ∧ t ≤ ∑ i, (d i : ℝ) / L i := by
+    eval x P = eval (fun i ↦ x i - a i) (taylor a P) ∧
+      ∀ d ∈ (taylor a P).support, (∀ i, d i ≤ L i) ∧ t ≤ ∑ i, (d i : ℝ) / L i := by
   refine ⟨?_, fun d hd ↦ ?_⟩
   · have hx : x = (fun i ↦ x i - a i) + a := by
       ext i
       simp
-    conv_lhs => rw [hx, ← eval_taylor, eval_eq']
-    simp only [coeff_taylor]
+    conv_lhs => rw [hx, ← eval_taylor]
   · rw [mem_support_iff, coeff_taylor] at hd
     exact le_sum_div_of_le_weightedIndex hL ht hd
 
-variable [Nontrivial R]
-
 namespace AbsoluteValue
 
-omit [Nontrivial R] in
 /-- **The jets of a polynomial.** If `P` has partial degrees `degreeOf i P ≤ L i` and
 coefficients of absolute value at most `B`, then every Hasse derivative of `P` satisfies
 `v((∂^d P)(a)) ≤ B ∏ i, (L i + 1) ∏ i, (2 max(v(a_i), 1)) ^ L i`. -/
@@ -114,15 +109,17 @@ theorem apply_eval_le_of_le_weightedIndex (v : AbsoluteValue R ℝ) {P : MvPolyn
     v (eval x P) ≤
       B * (∏ i, ((L i : ℝ) + 1)) ^ 2 * (∏ i, (2 * max (v (a i)) 1) ^ L i) * E := by
   have hB0 : 0 ≤ B := (v.nonneg _).trans (hB 0)
-  obtain ⟨heval, hT⟩ := eval_eq_sum_taylor hL ht x
+  obtain ⟨heval, hT⟩ := eval_eq_eval_taylor hL ht x
   rw [heval]
-  refine (v.sum_le _ _).trans <| (Finsupp.sum_le_prod_mul_of_forall_le (fun d hd ↦ (hT d hd).1)
-    (C := B * (∏ i, ((L i : ℝ) + 1)) * (∏ i, (2 * max (v (a i)) 1) ^ L i) * E) (fun d hd ↦ ?_)
-    (by positivity)).trans_eq (by ring)
-  rw [v.map_mul, map_prod]
-  simp only [v.map_pow]
-  exact mul_le_mul (v.apply_eval_hasseDeriv_le hL hB a d) (hE d (hT d hd).1 (hT d hd).2)
-    (by positivity) (by positivity)
+  refine (v.apply_eval_le_card_support_mul
+    (M := B * (∏ i, ((L i : ℝ) + 1)) * (∏ i, (2 * max (v (a i)) 1) ^ L i) * E)
+    fun d hd ↦ ?_).trans ?_
+  · rw [coeff_taylor]
+    exact mul_le_mul (v.apply_eval_hasseDeriv_le hL hB a d) (hE d (hT d hd).1 (hT d hd).2)
+      (by positivity) (by positivity)
+  have hcard : (#(taylor a P).support : ℝ) ≤ ∏ i, ((L i : ℝ) + 1) := by
+    exact_mod_cast Finsupp.card_le_prod_of_forall_le fun d hd ↦ (hT d hd).1
+  exact (mul_le_mul_of_nonneg_right hcard (by positivity)).trans_eq (by ring)
 
 omit [Fintype ι] in
 /-- Along an absolute value `w` of `F` lying over `v`, the value `v(P(x))` of a polynomial over
@@ -147,7 +144,7 @@ degrees `degreeOf i P ≤ L i` and coefficients with `v`-value at most `B`. If t
 `0 ≤ E` for every multi-index `d ≤ L` of weight at least `t`, then
 `v(P(x)) ≤ B (∏ i, (L i + 1))² ∏ i, (2 max(w(a_i), 1)) ^ L i · E` for `x : ι → K`. -/
 theorem LiesOver.apply_eval_le_of_le_weightedIndex {K F : Type*} [CommRing K] [CommRing F]
-    [Nontrivial F] [Algebra K F] [FaithfulSMul K F] (w : AbsoluteValue F ℝ)
+    [Algebra K F] [FaithfulSMul K F] (w : AbsoluteValue F ℝ)
     (v : AbsoluteValue K ℝ) [w.LiesOver v] {P : MvPolynomial ι K} {L : ι → ℕ}
     (hL : ∀ i, P.degreeOf i ≤ L i) {B : ℝ} (hB : ∀ s, v (P.coeff s) ≤ B) {a : ι → F} {t : ℝ}
     (ht : ENNReal.ofReal t ≤ weightedIndex L a (P.map (algebraMap K F))) (x : ι → K) {E : ℝ}
@@ -177,14 +174,10 @@ theorem apply_eval_le_of_le_weightedIndex {v : AbsoluteValue R ℝ} (hv : IsNona
       ∏ i, v (x i - a i) ^ d i ≤ E) :
     v (eval x P) ≤ B * (∏ i, max (v (a i)) 1 ^ L i) * E := by
   have hB0 : 0 ≤ B := (v.nonneg _).trans (hB 0)
-  obtain ⟨heval, hT⟩ := eval_eq_sum_taylor hL ht x
+  obtain ⟨heval, hT⟩ := eval_eq_eval_taylor hL ht x
   rw [heval]
-  rcases (taylor a P).support.eq_empty_or_nonempty with hP | hP
-  · rw [hP, sum_empty, v.map_zero]
-    positivity
-  refine (hv.apply_sum_le_sup hP).trans <| sup'_le _ _ fun d hd ↦ ?_
-  rw [v.map_mul, map_prod]
-  simp only [v.map_pow]
+  refine hv.apply_eval_le_of_forall_mem_support (by positivity) fun d hd ↦ ?_
+  rw [coeff_taylor]
   refine mul_le_mul ?_ (hE d (hT d hd).1 (hT d hd).2) (by positivity) (by positivity)
   exact hv.apply_eval_le (degreeOf_hasseDeriv_le_of_le hL d)
     (fun s ↦ (abv_coeff_hasseDeriv_le_of_isNonarchimedean hv d s P).trans (hB _)) a
@@ -200,7 +193,7 @@ absolute value.** Let `w` be a nonarchimedean absolute value of `F` lying over t
 `a : ι → F`, and `∏ i, w(x_i - a_i) ^ d i ≤ E` with `0 ≤ E` for every multi-index `d ≤ L` of
 weight at least `t`, then `v(P(x)) ≤ B ∏ i, max(w(a_i), 1) ^ L i · E` for `x : ι → K`. -/
 theorem LiesOver.apply_eval_le_of_le_weightedIndex_of_isNonarchimedean {K F : Type*} [CommRing K]
-    [CommRing F] [Nontrivial F] [Algebra K F] [FaithfulSMul K F] {w : AbsoluteValue F ℝ}
+    [CommRing F] [Algebra K F] [FaithfulSMul K F] {w : AbsoluteValue F ℝ}
     (hw : IsNonarchimedean w) (v : AbsoluteValue K ℝ) [w.LiesOver v] {P : MvPolynomial ι K}
     {L : ι → ℕ} (hL : ∀ i, P.degreeOf i ≤ L i) {B : ℝ} (hB : ∀ s, v (P.coeff s) ≤ B)
     {a : ι → F} {t : ℝ} (ht : ENNReal.ofReal t ≤ weightedIndex L a (P.map (algebraMap K F)))
