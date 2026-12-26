@@ -171,6 +171,26 @@ private theorem exists_halfCylinder_comp_realChart_positive_of_floer (hH : Perio
       (ha2.trans (le_max_right _ _)) ((hud k).mono fun z hz ↦ (hsub' hz).2)).trans
       (lintegral_mono_set fun z hz ↦ (hsub' hz).1)
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
+/-- The reversed Hamiltonian `-H(-t)`, whose perturbation of the positive plane is that of `H` for
+the negative plane (`TauCeti.Floer.PSSPlane.perturbation_negative`), is period-one and `C³` with
+isolated one-periodic orbits when `H` is: its orbits are those of `H` run backwards. -/
+private theorem periodic_contMDiff_isolated_reverse (hH : Periodic H 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H))
+    (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+      ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+        x' 0 = y → x' = x) :
+    Periodic (fun t x ↦ -H (-t) x) 1 ∧
+      ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry fun t x ↦ -H (-t) x) ∧
+      ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H (-t) y)) 1,
+        ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions
+          (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H (-t) y)) 1, x' 0 = y → x' = x := by
+  -- These are the facts for `ε H(ε t)` with the end sign `ε = -1` of the negative plane.
+  simpa only [endSign_negative, neg_one_mul] using
+    And.intro (negative.periodic_endSign_mul hH) <| And.intro
+      (contMDiff_uncurry_const_mul_comp_const_mul negative.endSign hHs)
+      (negative.forall_mem_periodicSolutions_endSign_mul_eventually_eq hiso)
+
 /-- `IsNondegenerate.tendstoUniformlyOn_setOf_exp_le_norm_of_floer_pssPlanePerturbation` for the
 positive plane and an arbitrary Hamiltonian; the negative plane is reduced to it. -/
 private theorem tendstoUniformlyOn_setOf_exp_le_norm_of_floer_positive [FiniteDimensional ℝ F]
@@ -290,13 +310,7 @@ theorem tendstoUniformlyOn_setOf_exp_le_norm_of_floer_pssPlanePerturbation [Fini
   -- The negative plane is the positive plane for the reversed Hamiltonian `-H(-t)`, whose orbits
   -- are those of `H` run backwards, so they are isolated as well.
   rw [perturbation_negative] at hfloer hE
-  have hH' : Periodic (fun t x ↦ -H (-t) x) 1 := by
-    simpa only [endSign_negative, neg_one_mul] using negative.periodic_endSign_mul hH
-  have hHs' : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry fun t x ↦ -H (-t) x) := by
-    simpa only [endSign_negative, neg_one_mul] using
-      contMDiff_uncurry_const_mul_comp_const_mul negative.endSign hHs
-  have hiso' := negative.forall_mem_periodicSolutions_endSign_mul_eventually_eq hiso
-  simp only [endSign_negative, neg_one_mul] at hiso'
+  obtain ⟨hH', hHs', hiso'⟩ := periodic_contMDiff_isolated_reverse hH hHs hiso
   exact tendstoUniformlyOn_setOf_exp_le_norm_of_floer_positive hω hH' hHs' hJe hJend he he_inj hde
     hc hJc hiso' hu hfloer hE hloc hV
     (tendstoUniformly_positive_of_negative (f := fun z ↦ e (v z)) hv) hR
@@ -411,13 +425,7 @@ theorem eventually_eq_of_floer_pssPlanePerturbation [FiniteDimensional ℝ F]
   -- The negative plane is the positive plane for the reversed Hamiltonian `-H(-t)`, whose orbits
   -- are those of `H` run backwards: the orbits `y_k` and `y`, run backwards, are its orbits.
   rw [perturbation_negative] at hfloer hE
-  have hH' : Periodic (fun t x ↦ -H (-t) x) 1 := by
-    simpa only [endSign_negative, neg_one_mul] using negative.periodic_endSign_mul hH
-  have hHs' : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry fun t x ↦ -H (-t) x) := by
-    simpa only [endSign_negative, neg_one_mul] using
-      contMDiff_uncurry_const_mul_comp_const_mul negative.endSign hHs
-  have hiso' := negative.forall_mem_periodicSolutions_endSign_mul_eventually_eq hiso
-  simp only [endSign_negative, neg_one_mul] at hiso'
+  obtain ⟨hH', hHs', hiso'⟩ := periodic_contMDiff_isolated_reverse hH hHs hiso
   have hrev {x : ℝ → M} (hx : x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1) :
       (fun t ↦ x (-t)) ∈
         periodicSolutions (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H (-t) y)) 1 :=

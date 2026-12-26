@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.CapClass
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Geometry.Symplectic.Floer.Cap.Finite
 import TauCeti.Geometry.Symplectic.Floer.Plane.FormIntegral
 import TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.CompactCore
@@ -72,17 +73,6 @@ open scoped Topology _root_.Manifold
 namespace TauCeti
 
 open Floer Floer.PSSPlane
-
-/-- If `f(s, ·) - ξ` and an error term `g(s, ·)` tend to zero uniformly as `s → ∞`, then `f(s, ·)`
-converges to `ξ` pointwise. For the end loops of a plane in a chart, `g` is the error of the
-derivative. -/
-private theorem tendsto_of_forall_eventually_norm_sub_add_norm_le {V W : Type*}
-    [NormedAddCommGroup V] [SeminormedAddCommGroup W] {f : ℝ → ℝ → V} {g : ℝ → ℝ → W} {ξ : ℝ → V}
-    (h : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖f s t - ξ t‖ + ‖g s t‖ ≤ ε) (t : ℝ) :
-    Tendsto (fun s ↦ f s t) atTop (𝓝 (ξ t)) :=
-  Metric.tendsto_nhds.2 fun ε hε ↦ (h (ε / 2) (half_pos hε)).mono fun s hs ↦ by
-    rw [dist_eq_norm]
-    linarith [hs t, norm_nonneg (g s t)]
 
 namespace SmoothTwoForm.IsNondegenerate
 

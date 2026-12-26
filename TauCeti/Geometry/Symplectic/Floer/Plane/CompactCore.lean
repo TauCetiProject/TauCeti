@@ -96,11 +96,7 @@ theorem lintegral_enorm_hamiltonianCurvature_pssPlanePerturbation_add_le (ω : S
 a PSS plane given by a period-one `C¹` Hamiltonian `H` with `|H| ≤ B`, and `δ` a `C¹` perturbation
 vanishing off a compact set `D` contained in an open set `U` of the pole disc. If `u` solves the
 Floer equation `(du - X_{K + δ})^{0,1} = 0` for tamed structures and its area density is integrable,
-then so is its energy density. Over a disc `D_R` containing `D`, the energy for `K + δ` is the
-energy for `K` minus the integrated curvature of `δ`
-(`IsNondegenerate.setIntegral_floerEnergyDensity_add_of_eq_zero_on`), and the energy for `K` is the
-area, plus a boundary term of `H` bounded by `B`, minus the integrated curvature of `K`, which
-is integrable (`IsNondegenerate.integral_floerEnergyDensity_pssPlanePerturbation_closedBall`). -/
+then so is its energy density. -/
 theorem IsNondegenerate.integrable_floerEnergyDensity_pssPlanePerturbation_add_of_floer
     [FiniteDimensional ℝ E] (hω : ω.IsNondegenerate) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) (hB : ∀ t x, |H t x| ≤ B)
@@ -145,7 +141,8 @@ theorem IsNondegenerate.integrable_floerEnergyDensity_pssPlanePerturbation_add_o
       |∫ z, ω.hamiltonianCurvature δs δt z (u z)|) hE
     (.of_forall fun z ↦ floerEnergyDensity_nonneg hω (hJ z) (hfloer z)) ?_
   filter_upwards [eventually_ge_atTop 1] with R hR
-  -- The disc `D_R` contains `D`, so the energy for `K + δ` is the one for `K` minus `∫ R_δ`.
+  -- The disc `D_R` contains `D`, so the energy for `K + δ` is the one for `K` minus `∫ R_δ`. The
+  -- energy for `K` is the area, plus a boundary term of `H` bounded by `B`, minus `∫ R_K`.
   have hDS : D ⊆ Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * π * R)) :=
     fun z hz ↦ mem_closedBall_zero_iff.2 ((hcore z (hDU hz)).trans
       (Real.exp_le_exp.2 (le_mul_of_one_le_right Real.two_pi_pos.le hR)))
