@@ -63,6 +63,36 @@ theorem tildeFunctor_obj_obj_X (A : AlgCat.{u} R) :
     ((tildeFunctor R).obj A).obj.X = (tilde.functor R).obj (ModuleCat.of R A) :=
   (rfl)
 
+/-- The unit of `A~` is the image under `M ↦ M~` of the structure map `R ⟶ A`, preceded by the
+identification of the structure sheaf with `R~` and transported along `tildeFunctor_obj_obj_X`. -/
+@[simp]
+theorem tildeFunctor_obj_obj_one (A : AlgCat.{u} R) :
+    η[((tildeFunctor R).obj A).obj.X] =
+      (tildeSelf (R := R)).inv ≫ (tilde.functor R).map (ModuleCat.ofHom (Algebra.linearMap R A)) ≫
+        eqToHom (tildeFunctor_obj_obj_X R A).symm := by
+  rw [← tilde_ε]
+  -- The unit of `F.mapMon.obj M` is `ε F ≫ F.map η` by definition, and the transport is an identity
+  -- here, where `tildeFunctor` unfolds.
+  exact congrArg (Functor.LaxMonoidal.ε (tilde.functor R) ≫ ·)
+    (Category.comp_id (obj := (Spec R).Modules) _).symm
+
+/-- The multiplication of `A~` is the image under `M ↦ M~` of the multiplication `A ⊗ A ⟶ A`,
+preceded by the tensor comparison and transported along `tildeFunctor_obj_obj_X`. -/
+@[simp]
+theorem tildeFunctor_obj_obj_mul (A : AlgCat.{u} R) :
+    μ[((tildeFunctor R).obj A).obj.X] =
+      (eqToHom (tildeFunctor_obj_obj_X R A) ⊗ₘ eqToHom (tildeFunctor_obj_obj_X R A)) ≫
+        Functor.LaxMonoidal.μ (tilde.functor R) (ModuleCat.of R A) (ModuleCat.of R A) ≫
+          (tilde.functor R).map (ModuleCat.ofHom (LinearMap.mul' R A)) ≫
+            eqToHom (tildeFunctor_obj_obj_X R A).symm := by
+  -- The multiplication of `F.mapMon.obj M` is `μ F ≫ F.map μ` by definition, and the transports are
+  -- identities here, where `tildeFunctor` unfolds.
+  let F := tilde.functor R
+  let M := ModuleCat.of R A
+  let m : M ⊗ M ⟶ M := ModuleCat.ofHom (LinearMap.mul' R A)
+  exact (by simp : (𝟙 (F.obj M) ⊗ₘ 𝟙 (F.obj M)) ≫ Functor.LaxMonoidal.μ F M M ≫ F.map m ≫ 𝟙 _ =
+    Functor.LaxMonoidal.μ F M M ≫ F.map m).symm
+
 /-- The underlying morphism of modules of the image of an algebra homomorphism `f` is the morphism
 of sheaves associated with the linear map `f`, transported along `tildeFunctor_obj_obj_X`. -/
 @[simp]
@@ -130,6 +160,28 @@ lemma ofAlgebra_def (A : Type u) [Ring A] [Algebra R A] :
 theorem ofAlgebra_obj_X (A : Type u) [Ring A] [Algebra R A] :
     (ofAlgebra R A).obj.X = (tilde.functor (.of R)).obj (ModuleCat.of R A) :=
   (rfl)
+
+/-- The unit of `ofAlgebra R A` is the image under `M ↦ M~` of the structure map `R ⟶ A`, preceded
+by the identification of the structure sheaf with `R~` and transported along `ofAlgebra_obj_X`. -/
+@[simp]
+theorem ofAlgebra_obj_one (A : Type u) [Ring A] [Algebra R A] :
+    η[(ofAlgebra R A).obj.X] =
+      (tildeSelf (R := .of R)).inv ≫
+        (tilde.functor (.of R)).map (ModuleCat.ofHom (Algebra.linearMap R A)) ≫
+          eqToHom (ofAlgebra_obj_X R A).symm :=
+  tildeFunctor_obj_obj_one (.of R) (.of R A)
+
+/-- The multiplication of `ofAlgebra R A` is the image under `M ↦ M~` of the multiplication
+`A ⊗ A ⟶ A`, preceded by the tensor comparison and transported along `ofAlgebra_obj_X`. -/
+@[simp]
+theorem ofAlgebra_obj_mul (A : Type u) [Ring A] [Algebra R A] :
+    letI : (tilde.functor (.of R)).Braided := tildeBraided
+    μ[(ofAlgebra R A).obj.X] =
+      (eqToHom (ofAlgebra_obj_X R A) ⊗ₘ eqToHom (ofAlgebra_obj_X R A)) ≫
+        Functor.LaxMonoidal.μ (tilde.functor (.of R)) (ModuleCat.of R A) (ModuleCat.of R A) ≫
+          (tilde.functor (.of R)).map (ModuleCat.ofHom (LinearMap.mul' R A)) ≫
+            eqToHom (ofAlgebra_obj_X R A).symm :=
+  tildeFunctor_obj_obj_mul (.of R) (.of R A)
 
 /-- The identification of `ofAlgebra R A` with the value of `tildeFunctor` at the bundled
 algebra. -/
@@ -267,6 +319,28 @@ private theorem pullbackTildeFunctorObjIso_hom_hom_hom {R S : CommRingCat.{u}} (
   -- `simp` and `rw` cannot apply `Category.id_comp`.
   exact congrArg (_ ≫ ·) ((Category.id_comp _).trans (congrArg (_ ≫ ·) (Category.id_comp _)))
 
+-- As in `pullbackTildeFunctorObjIso_hom_hom_hom`, to rewrite with naturality squares.
+attribute [local implicit_reducible] Functor.mapMon inverse in
+/-- `pullbackTildeFunctorObjIso` is natural: it takes the pullback of the image of `f : A ⟶ A'` to
+the image of `g : B ⟶ B'`, if `g` corresponds to the extension of scalars of `f`. -/
+private theorem pullback_map_comp_pullbackTildeFunctorObjIso_hom {R S : CommRingCat.{u}} (φ : R ⟶ S)
+    {A A' : AlgCat.{u} R} {B B' : AlgCat.{u} S}
+    (e : (ModuleCat.extendScalars.{u, u, u} φ.hom).mapMon.obj (inverse.obj A) ≅ inverse.obj B)
+    (e' : (ModuleCat.extendScalars.{u, u, u} φ.hom).mapMon.obj (inverse.obj A') ≅ inverse.obj B')
+    (f : A ⟶ A') (g : B ⟶ B')
+    (h : (ModuleCat.extendScalars.{u, u, u} φ.hom).map (ModuleCat.ofHom f.hom.toLinearMap) ≫
+      e'.hom.hom = e.hom.hom ≫ ModuleCat.ofHom g.hom.toLinearMap) :
+    (pullback (Spec.map φ)).map ((tildeFunctor R).map f) ≫
+        (pullbackTildeFunctorObjIso φ A' B' e').hom =
+      (pullbackTildeFunctorObjIso φ A B e).hom ≫ (tildeFunctor S).map g := by
+  have c := (tildeFunctorCompPullbackIso φ).hom.naturality (ModuleCat.ofHom f.hom.toLinearMap)
+  simp only [Functor.comp_map] at c
+  refine hom_ext_of_hom ?_
+  simp only [ObjectProperty.FullSubcategory.comp_hom, Mon.comp_hom', pullback_map_hom_hom,
+    tildeFunctor_map_hom_hom, pullbackTildeFunctorObjIso_hom_hom_hom, Functor.map_comp, eqToHom_map,
+    Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+  rw [reassoc_of% c, ← Functor.map_comp_assoc, h, Functor.map_comp_assoc]
+
 variable (R S : Type u) [CommRing R] [CommRing S] [Algebra R S] (A : Type u) [Ring A] [Algebra R A]
 
 /-- **Pullback of sheaves of algebras along `Spec S ⟶ Spec R` is base change.** The pullback of the
@@ -302,28 +376,19 @@ theorem pullback_map_ofAlgebraHom_comp_pullbackOfAlgebraIso_hom (f : A →ₐ[R]
         (pullbackOfAlgebraIso R S B).hom =
       (pullbackOfAlgebraIso R S A).hom ≫
         ofAlgebraHom (Algebra.TensorProduct.map (AlgHom.id S S) f) := by
-  let F := tilde.functor (.of S)
-  let G := Scheme.Modules.pullback (Spec.map (CommRingCat.ofHom (algebraMap R S)))
-  let c := (tildeFunctorCompPullbackIso (CommRingCat.ofHom (algebraMap R S))).hom
-  let f' : ModuleCat.of R A ⟶ ModuleCat.of R B := ModuleCat.ofHom f.toLinearMap
-  let ε (M : ModuleCat.{u} R) := (ModuleCat.extendScalarsAlgebraMapIso (S := S) M).hom
-  let g : ModuleCat.of S (S ⊗[R] A) ⟶ ModuleCat.of S (S ⊗[R] B) :=
-    ModuleCat.ofHom (Algebra.TensorProduct.map (AlgHom.id S S) f).toLinearMap
-  -- The two comparisons that make up `pullbackOfAlgebraIso` are natural in the module.
-  have hε : (ModuleCat.extendScalars (algebraMap R S)).map f' ≫ ε _ = ε _ ≫ g :=
-    (ModuleCat.extendScalarsAlgebraMapIso_hom_naturality f').trans <|
-      congrArg (ε _ ≫ ·) <| ModuleCat.hom_ext <| TensorProduct.AlgebraTensorModule.ext fun _ _ ↦ rfl
-  have h : G.map ((tilde.functor (.of R)).map f') ≫ c.app _ ≫ F.map (ε _) =
-      c.app _ ≫ F.map (ε _) ≫ F.map g := by
-    refine (Category.assoc _ _ _).symm.trans
-      ((congrArg (· ≫ F.map (ε _)) (c.naturality f')).trans ?_)
-    refine (Category.assoc _ _ _).trans (congrArg (c.app _ ≫ ·) ?_)
-    exact (F.map_comp _ _).symm.trans ((congrArg F.map hε).trans (F.map_comp _ _))
-  refine hom_ext_of_hom ?_
-  simp only [ObjectProperty.FullSubcategory.comp_hom, Mon.comp_hom', pullback_map_hom_hom,
-    ofAlgebraHom_hom_hom, pullbackOfAlgebraIso_hom_hom_hom, Functor.map_comp, eqToHom_map,
-    Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-  exact congrArg (eqToHom _ ≫ ·) (by simpa only [Category.assoc] using congrArg (· ≫ eqToHom _) h)
+  have h : (ModuleCat.extendScalars.{u, u, u} (algebraMap R S)).map
+      (ModuleCat.ofHom f.toLinearMap) ≫ (AlgCat.extendScalarsMapMonIso R B S).hom.hom =
+        (AlgCat.extendScalarsMapMonIso R A S).hom.hom ≫
+          ModuleCat.ofHom (Algebra.TensorProduct.map (AlgHom.id S S) f).toLinearMap := by
+    rw [AlgCat.extendScalarsMapMonIso_hom_hom, AlgCat.extendScalarsMapMonIso_hom_hom]
+    refine (ModuleCat.extendScalarsAlgebraMapIso_hom_naturality (ModuleCat.ofHom _)).trans ?_
+    -- Both linear maps underlying `S ⊗[R] f` are `s ⊗ₜ a ↦ s ⊗ₜ f a`.
+    exact congrArg (_ ≫ ·) (ModuleCat.hom_ext (TensorProduct.AlgebraTensorModule.ext fun _ _ ↦ rfl))
+  -- `ofAlgebraHom` is the value of `tildeFunctor` at the bundled homomorphism by definition.
+  exact pullback_map_comp_pullbackTildeFunctorObjIso_hom (CommRingCat.ofHom (algebraMap R S))
+    (A := .of R A) (A' := .of R B) (B := .of S (S ⊗[R] A)) (B' := .of S (S ⊗[R] B))
+    (AlgCat.extendScalarsMapMonIso R A S) (AlgCat.extendScalarsMapMonIso R B S) (AlgCat.ofHom f)
+    (AlgCat.ofHom (Algebra.TensorProduct.map (AlgHom.id S S) f)) h
 
 end BaseChange
 

@@ -29,6 +29,9 @@ matrix algebra with the pullback of the integer matrices along any morphism to `
 * `TauCeti.AlgebraicGeometry.SheafAlgebra.pullbackMatrixIso`: pullback of matrix algebras.
 * `TauCeti.AlgebraicGeometry.SheafAlgebra.matrixSpecIso`: `Mat_n(𝒪_{Spec R})` is the sheaf of
   algebras of `Matrix n n R`.
+* `TauCeti.AlgebraicGeometry.SheafAlgebra.nonempty_pullback_comp_iso_matrix` and
+  `TauCeti.AlgebraicGeometry.SheafAlgebra.nonempty_pullback_ofAlgebra_iso_matrix_iff`: when a
+  pullback is a matrix algebra.
 * `TauCeti.AlgebraicGeometry.SheafAlgebra.matrixTensorIso`,
   `TauCeti.AlgebraicGeometry.SheafAlgebra.matrixOppositeIso`,
   `TauCeti.AlgebraicGeometry.SheafAlgebra.matrixReindexIso`: tensor products are Kronecker products,
@@ -118,6 +121,14 @@ theorem pullbackIntMatrixIso_hom_comp_pullbackMatrixIso_hom (f : Y ⟶ X)
   obtain rfl := specULiftZIsTerminal.hom_ext g (specULiftZIsTerminal.from X)
   simp [pullbackMatrixIso, ← Functor.map_comp_assoc]
 
+variable {X n} in
+/-- A sheaf of algebras isomorphic to a matrix algebra over `U ⟶ X` is isomorphic to a matrix
+algebra of the same size over every `V ⟶ X` factoring through `U`. -/
+theorem nonempty_pullback_comp_iso_matrix {A : SheafAlgebra X} {U V : Scheme.{u}} {f : U ⟶ X}
+    (h : Nonempty ((pullback f).obj A ≅ matrix U n)) (g : V ⟶ U) :
+    Nonempty ((pullback (g ≫ f)).obj A ≅ matrix V n) :=
+  h.map fun e ↦ ((pullbackComp g f).app A).symm ≪≫ (pullback g).mapIso e ≪≫ pullbackMatrixIso n g
+
 /-- On `Spec R` the matrix algebra is the sheaf of algebras associated with `Matrix n n R`. -/
 def matrixSpecIso (R : Type u) [CommRing R] :
     matrix (Spec (.of R)) n ≅ ofAlgebra R (Matrix n n R) :=
@@ -135,6 +146,17 @@ theorem pullbackIntMatrixIso_hom_comp_matrixSpecIso_hom (R : Type u) [CommRing R
       (pullbackOfAlgebraIso (ULift.{u} ℤ) R (Matrix n n (ULift.{u} ℤ))).hom ≫
         (ofAlgebraIso (Algebra.matrixBaseChangeAlgEquiv (ULift.{u} ℤ) R n)).hom := by
   simp [matrixSpecIso]
+
+/-- The restriction of the sheaf of algebras of `C` along `Spec S ⟶ Spec R` is a matrix algebra if
+and only if `S ⊗[R] C` is an algebra of matrices over `S`. -/
+theorem nonempty_pullback_ofAlgebra_iso_matrix_iff {R C : Type u} [CommRing R] [Ring C]
+    [Algebra R C] (S : Type u) [CommRing S] [Algebra R S] :
+    Nonempty ((pullback (Spec.map (CommRingCat.ofHom (algebraMap R S)))).obj (ofAlgebra R C) ≅
+      matrix (Spec (.of S)) n) ↔ Nonempty (S ⊗[R] C ≃ₐ[S] Matrix n n S) :=
+  Iff.trans
+    ⟨Nonempty.map fun e ↦ (pullbackOfAlgebraIso R S C).symm ≪≫ e ≪≫ matrixSpecIso n S,
+      Nonempty.map fun e ↦ pullbackOfAlgebraIso R S C ≪≫ e ≪≫ (matrixSpecIso n S).symm⟩
+    nonempty_ofAlgebra_iso_iff
 
 variable {m n} in
 /-- A bijection between the index types induces an isomorphism of matrix algebras. -/

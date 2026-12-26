@@ -43,7 +43,6 @@ are the sheaves of algebras associated with the Azumaya algebras over `R`, in th
 public section
 
 open CategoryTheory MonoidalCategory
-open scoped TensorProduct
 
 namespace TauCeti.AlgebraicGeometry.SheafAlgebra
 
@@ -75,13 +74,6 @@ theorem isAzumaya_iff_forall_exists_etale : A.IsAzumaya ↔
     exact ⟨_, 𝒰.f i, hétale i, hi, h𝒰 i⟩
   · choose U f hf hx h using h
     exact ⟨.mkOfCovers X U f (fun x ↦ ⟨x, hx x⟩) hf, h⟩
-
-/-- A sheaf of algebras isomorphic to a matrix algebra over `U ⟶ X` is isomorphic to a matrix
-algebra of the same size over every `V ⟶ X` factoring through `U`. -/
-theorem nonempty_pullback_comp_iso_matrix {U V : Scheme.{u}} {f : U ⟶ X} {n : Type} [Fintype n]
-    [DecidableEq n] (h : Nonempty ((pullback f).obj A ≅ matrix U n)) (g : V ⟶ U) :
-    Nonempty ((pullback (g ≫ f)).obj A ≅ matrix V n) :=
-  h.map fun e ↦ ((pullbackComp g f).app A).symm ≪≫ (pullback g).mapIso e ≪≫ pullbackMatrixIso n g
 
 namespace IsAzumaya
 
@@ -148,17 +140,6 @@ section Affine
 
 variable {R : Type u} [CommRing R] {C : Type u} [Ring C] [Algebra R C]
 
-/-- The restriction of the sheaf of algebras of `C` along `Spec S ⟶ Spec R` is a matrix algebra if
-and only if `S ⊗[R] C` is an algebra of matrices over `S`. -/
-theorem nonempty_pullback_ofAlgebra_iso_matrix_iff (S : Type u) [CommRing S] [Algebra R S]
-    (n : Type) [Fintype n] [DecidableEq n] :
-    Nonempty ((pullback (Spec.map (CommRingCat.ofHom (algebraMap R S)))).obj (ofAlgebra R C) ≅
-      matrix (Spec (.of S)) n) ↔ Nonempty (S ⊗[R] C ≃ₐ[S] Matrix n n S) :=
-  Iff.trans
-    ⟨Nonempty.map fun e ↦ (pullbackOfAlgebraIso R S C).symm ≪≫ e ≪≫ matrixSpecIso n S,
-      Nonempty.map fun e ↦ pullbackOfAlgebraIso R S C ≪≫ e ≪≫ (matrixSpecIso n S).symm⟩
-    nonempty_ofAlgebra_iso_iff
-
 /-- **On an affine scheme, Azumaya sheaves of algebras are Azumaya algebras.** The sheaf of algebras
 on `Spec R` associated with an `R`-algebra `C` is étale-locally a matrix algebra of positive size if
 and only if `C` is an Azumaya algebra over `R`. -/
@@ -179,13 +160,13 @@ theorem isAzumaya_ofAlgebra_iff : (ofAlgebra R C).IsAzumaya ↔ _root_.IsAzumaya
     have hét : Etale (Spec.map φ) := hφ ▸ inferInstance
     refine ⟨d, hd, S, inferInstance, inferInstance,
       ((HasRingHomProperty.Spec_iff (P := @Etale)).mp hét).toAlgebra, ⟨y, ?_⟩,
-      (nonempty_pullback_ofAlgebra_iso_matrix_iff S (Fin d)).mp h'⟩
+      (nonempty_pullback_ofAlgebra_iso_matrix_iff (Fin d) S).mp h'⟩
     -- `algebraMap R S` is `φ.hom`, and `Spec.map φ` is `PrimeSpectrum.comap φ.hom` on points.
     exact (Spec.map_apply φ y).symm.trans <| congr($hφ y).trans <|
       (Scheme.Hom.comp_apply g f y).trans <| (congrArg f hy).trans hu
   · refine ⟨_, Spec.map (CommRingCat.ofHom (algebraMap R S)),
       (HasRingHomProperty.Spec_iff (P := @Etale)).mpr ?_, hp, d, hd,
-      (nonempty_pullback_ofAlgebra_iso_matrix_iff S (Fin d)).mpr h⟩
+      (nonempty_pullback_ofAlgebra_iso_matrix_iff (Fin d) S).mpr h⟩
     exact RingHom.etale_algebraMap.mpr hS
 
 end Affine

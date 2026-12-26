@@ -443,7 +443,7 @@ theorem ofAlgebraTensorIso_hom_naturality (f : A →ₐ[R] A') (g : B →ₐ[R] 
   have h' : ModuleCat.ofHom f.toLinearMap ⊗ₘ ModuleCat.ofHom g.toLinearMap =
       ModuleCat.ofHom (Algebra.TensorProduct.map f g).toLinearMap :=
     ModuleCat.hom_ext (TensorProduct.ext' fun _ _ ↦ rfl)
-  exact congrArg (fun t ↦ _ ≫ _ ≫ (tilde.functor (.of R)).map t ≫ _) h'
+  rw [h']
 
 variable (R A)
 

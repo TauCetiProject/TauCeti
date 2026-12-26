@@ -158,10 +158,18 @@ private theorem leftUnitor_inv_comp_tensorHom_one :
       η[(inverse.obj (AlgCat.of R (A ⊗[R] B))).X] := by
   refine ModuleCat.hom_ext (LinearMap.ext_ring ?_)
   rw [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.MonoidalCategory.leftUnitor_inv_apply,
-    ModuleCat.MonoidalCategory.tensorHom_tmul, one_inverse_apply, one_inverse_apply,
-    map_one, map_one]
-  exact ((one_inverse_apply R (A ⊗[R] B) 1).trans
-    ((map_one (algebraMap R (A ⊗[R] B))).trans Algebra.TensorProduct.one_def)).symm
+    ModuleCat.MonoidalCategory.tensorHom_tmul]
+  -- The carriers of `inverse.obj (AlgCat.of R A)` and of `𝟙_ (ModuleCat R)` agree with `A` and `R`
+  -- only after unfolding, so `rw` with `one_inverse_apply` fails or leaves a goal that is not
+  -- syntactically an equality of the same terms. The three units are evaluated by terms instead.
+  change η[(inverse.obj (AlgCat.of R A)).X] (1 : R) ⊗ₜ[R]
+      η[(inverse.obj (AlgCat.of R B)).X] (1 : R) =
+    η[(inverse.obj (AlgCat.of R (A ⊗[R] B))).X] (1 : R)
+  have h (C : Type u) [Ring C] [Algebra R C] :
+      @Eq C (η[(inverse.obj (AlgCat.of R C)).X] (1 : R)) 1 :=
+    (one_inverse_apply R C 1).trans (map_one (algebraMap R C))
+  exact (congrArg₂ (fun (a : A) (b : B) ↦ a ⊗ₜ[R] b) (h A) (h B)).trans
+    (Algebra.TensorProduct.one_def.symm.trans (h (A ⊗[R] B)).symm)
 
 /-- The multiplication of the monoid object of `A ⊗[R] B` is
 `(a ⊗ₜ b) ⊗ₜ (a' ⊗ₜ b') ↦ (a * a') ⊗ₜ (b * b')`, that of a tensor product of monoid objects. -/
@@ -172,7 +180,16 @@ private theorem tensorμ_comp_tensorHom_mul :
       μ[(inverse.obj (AlgCat.of R (A ⊗[R] B))).X] := by
   rw [ModuleCat.MonoidalCategory.tensorμ_eq_tensorTensorTensorComm]
   refine ModuleCat.hom_ext (TensorProduct.ext_fourfold' fun (a : A) (b : B) a' b' ↦ ?_)
-  exact (Algebra.TensorProduct.tmul_mul_tmul (R := R) a a' b b').symm
+  -- Evaluate both composites on `(a ⊗ₜ b) ⊗ₜ (a' ⊗ₜ b')`. As the carriers agree with `A` and `B`
+  -- only after unfolding, `rw` cannot do this with `TensorProduct.tensorTensorTensorComm_tmul` and
+  -- `ModuleCat.MonoidalCategory.tensorHom_tmul`, nor evaluate the multiplications afterwards.
+  change μ[(inverse.obj (AlgCat.of R A)).X] (a ⊗ₜ[R] a') ⊗ₜ[R]
+      μ[(inverse.obj (AlgCat.of R B)).X] (b ⊗ₜ[R] b') =
+    μ[(inverse.obj (AlgCat.of R (A ⊗[R] B))).X] ((a ⊗ₜ[R] b) ⊗ₜ[R] (a' ⊗ₜ[R] b'))
+  exact (congrArg₂ (fun (a : A) (b : B) ↦ a ⊗ₜ[R] b) (mul_inverse_tmul R A a a')
+    (mul_inverse_tmul R B b b')).trans <|
+      (Algebra.TensorProduct.tmul_mul_tmul (R := R) a a' b b').symm.trans
+        (mul_inverse_tmul R (A ⊗[R] B) (a ⊗ₜ b) (a' ⊗ₜ b')).symm
 
 /-- The monoid object of the tensor product of two `R`-algebras is the tensor product of their
 monoid objects. -/
