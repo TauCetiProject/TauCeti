@@ -33,9 +33,10 @@ which substitutes `(1 + t) ^ p - 1` for `t`, so that `φ(q) = q ^ p`. For this `
 
 ## Main results
 
-* `TauCeti.DeltaRing.frobenius_qDeRham`, `TauCeti.DeltaRing.natCast_mul_delta_qDeRham`,
-  `TauCeti.DeltaRing.delta_one_add_X_qDeRham`: `φ`, `p * δ f = φ f - f ^ p` and `δ(q) = 0`.
-* `TauCeti.DeltaRing.isDeltaMap_constantCoeff_qDeRham`: `q ↦ 1` is a `δ`-map.
+* `TauCeti.DeltaRing.frobenius_qDeRham`, `TauCeti.DeltaRing.delta_one_add_X_qDeRham`: `φ` is the
+  cyclotomic Frobenius, and `δ(q) = 0`.
+* `TauCeti.DeltaRing.isDistinguished_qDeRham_iff`: a power series is distinguished exactly when its
+  constant coefficient is.
 * `TauCeti.DeltaRing.isDistinguished_qInteger_qDeRham`: `[p]_q` is distinguished.
 
 ## References
@@ -70,32 +71,11 @@ theorem frobenius_qDeRham :
   rw [frobenius_powerSeriesOneAddX, frobenius_padicInt,
     cyclotomicFrobenius_eq_frobeniusSubst_comp_map, AlgHom.id_toRingHom]
 
-/-- For `TauCeti.DeltaRing.qDeRham`, `φ(q) = q ^ p`. -/
-theorem frobenius_one_add_X_qDeRham :
-    letI := qDeRham p
-    frobenius p ℤ_[p]⟦X⟧ (1 + PowerSeries.X) = (1 + PowerSeries.X) ^ p :=
-  frobenius_one_add_X_powerSeriesOneAddX _
-
-/-- For `TauCeti.DeltaRing.qDeRham`, `δ f` is characterised by `p * δ f = φ f - f ^ p`, where `φ`
-is the cyclotomic Frobenius. -/
-theorem natCast_mul_delta_qDeRham (f : ℤ_[p]⟦X⟧) :
-    letI := qDeRham p
-    (p : ℤ_[p]⟦X⟧) * delta p f = cyclotomicFrobenius p (AlgHom.id ℤ_[p] ℤ_[p]) f - f ^ p := by
-  let := qDeRham p
-  rw [← frobenius_qDeRham, frobenius_sub_pow]
-
 /-- For `TauCeti.DeltaRing.qDeRham`, `δ(q) = 0`. -/
 theorem delta_one_add_X_qDeRham :
     letI := qDeRham p
     delta p (1 + PowerSeries.X : ℤ_[p]⟦X⟧) = 0 :=
   delta_one_add_X_powerSeriesOneAddX _
-
-/-- For `TauCeti.DeltaRing.qDeRham`, the constant coefficient `ℤ_[p]⟦q - 1⟧ → ℤ_[p]`, that is
-`q ↦ 1`, is a `δ`-map. -/
-theorem isDeltaMap_constantCoeff_qDeRham :
-    letI := qDeRham p
-    IsDeltaMap p (PowerSeries.constantCoeff (R := ℤ_[p])) :=
-  isDeltaMap_constantCoeff_powerSeriesOneAddX _
 
 /-- For `TauCeti.DeltaRing.qDeRham`, a power series is distinguished exactly when its constant
 coefficient is. -/
