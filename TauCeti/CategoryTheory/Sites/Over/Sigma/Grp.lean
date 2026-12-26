@@ -333,11 +333,6 @@ private lemma sigmaPoint_left_app_id (s : P.obj (op Y)) :
   let x : Sec P (op Y.left) := ⟨Y.hom, s⟩
   yonedaEquiv.apply_symm_apply x
 
-private lemma hom_ext_id {P : (Over S)ᵒᵖ ⥤ Type v} {Y : Over S}
-    {g g' : (Over.post yoneda).obj Y ⟶ sigmaOver P}
-    (h : g.left.app (op Y.left) (𝟙 Y.left) = g'.left.app (op Y.left) (𝟙 Y.left)) : g = g' :=
-  Over.OverMorphism.ext (yonedaEquiv.injective h)
-
 private lemma bijective_sigmaPoint : Function.Bijective (sigmaPoint P Y) := by
   refine ⟨fun s s' h ↦ ?_, fun g ↦ ?_⟩
   · have := (sigmaPoint_left_app_id P Y s).symm.trans
@@ -347,14 +342,14 @@ private lemma bijective_sigmaPoint : Function.Bijective (sigmaPoint P Y) := by
       g.left.app (op Y.left) (𝟙 Y.left) = ⟨h, s⟩ := ⟨_, _, rfl⟩
     obtain rfl : Y.hom = h := (Category.id_comp _).symm.trans
       ((sigmaOver_left_app_fst g _ _).symm.trans (congrArg Sigma.fst hs))
-    exact ⟨s, hom_ext_id ((sigmaPoint_left_app_id P Y s).trans hs.symm)⟩
+    exact ⟨s, sigmaOver_hom_ext ((sigmaPoint_left_app_id P Y s).trans hs.symm)⟩
 
 /-- **The points of the group object of `P`.** The group of points of the group object of `P` with
 values in `Y : Over S` is `P Y`. -/
 def sigmaPointsMulEquiv :
     ((Over.post yoneda).obj Y ⟶ sigmaOver (P ⋙ CategoryTheory.forget GrpCat)) ≃* P.obj (op Y) :=
   (MulEquiv.ofBijective
-    (MulHom.mk (sigmaPoint P Y) fun s s' ↦ hom_ext_id ((sigmaPoint_left_app_id P Y _).trans
+    (MulHom.mk (sigmaPoint P Y) fun s s' ↦ sigmaOver_hom_ext ((sigmaPoint_left_app_id P Y _).trans
       (sigmaOver_mul_left_app_of_eq _ _ _ _ (sigmaPoint_left_app_id P Y s)
         (sigmaPoint_left_app_id P Y s')).symm))
     (bijective_sigmaPoint P Y)).symm
@@ -458,13 +453,14 @@ variable (P : (Over S)ᵒᵖ ⥤ GrpCat.{v}) (q : S' ⟶ S)
 `q : S' ⟶ S`, the total presheaf of the restriction to `Over S'` of a presheaf of groups `P` is the
 base change along `q` of the total presheaf of `P`. It is `sigmaOverRestrictIso` for the presheaf of
 sets underlying `P`; here the source has the group law of the restriction of `P`. -/
-def sigmaGrpRestrictIsoX : sigmaOver (((Over.map q).op ⋙ P) ⋙ CategoryTheory.forget GrpCat) ≅
-    (Over.pullback (yoneda.map q)).obj (sigmaOver (P ⋙ CategoryTheory.forget GrpCat)) :=
+private def sigmaGrpRestrictIsoX :
+    sigmaOver (((Over.map q).op ⋙ P) ⋙ CategoryTheory.forget GrpCat) ≅
+      (Over.pullback (yoneda.map q)).obj (sigmaOver (P ⋙ CategoryTheory.forget GrpCat)) :=
   sigmaOverRestrictIso (P ⋙ CategoryTheory.forget GrpCat) q
 
 /-- The identification of the total presheaf of the restriction of `P` along `q` with a base change
 is a homomorphism of group objects over `h_{S'}`. -/
-instance isMonHom_sigmaGrpRestrictIsoX_hom : IsMonHom (sigmaGrpRestrictIsoX P q).hom := by
+private instance isMonHom_sigmaGrpRestrictIsoX_hom : IsMonHom (sigmaGrpRestrictIsoX P q).hom := by
   let e := (sigmaGrpRestrictIsoX P q).hom
   have h {A : Over (yoneda.obj S')}
       (a b : A ⟶ sigmaOver (((Over.map q).op ⋙ P) ⋙ CategoryTheory.forget GrpCat)) :

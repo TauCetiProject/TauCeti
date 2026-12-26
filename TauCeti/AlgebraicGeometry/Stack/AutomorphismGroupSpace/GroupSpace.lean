@@ -294,12 +294,11 @@ lemma groupSpaceMap_comp_baseChangeIso_hom (hY : IsRepresentableBySpaces (diagon
         (Over.sigmaGrp T').map (Functor.whiskerLeft (Over.map q).op m) := by
     rw [← Functor.map_comp, ← Functor.map_comp, h₁, Functor.map_comp]
   have h₃ := Over.sigmaGrpRestrictIso_hom_naturality q m
-  -- `baseChangeIso` is the image of `eX.inv` or `eY.inv` followed by `Over.sigmaGrpRestrictIso`.
-  change (Over.sigmaGrp T').map m' ≫ (Over.sigmaGrp T').map c ≫ (Over.sigmaGrp T').map eY.inv ≫
-    (Over.sigmaGrpRestrictIso _ q).hom = ((Over.sigmaGrp T').map eX.inv ≫
-      (Over.sigmaGrpRestrictIso _ q).hom) ≫
-        (Over.pullback (yoneda.map q)).mapGrp.map ((Over.sigmaGrp T).map m)
-  rw [Category.assoc, ← h₃, reassoc_of% h₂]
+  rw [groupSpaceMap_def, groupSpaceMap_def, groupSpaceIso, baseChangeIso, baseChangeIso]
+  -- The composites are still formed between the objects `(groupSpace _ _).toGrp`, which are the
+  -- values of `Over.sigmaGrp T'` only by definition (`toGrp_groupSpace`). So `rw` cannot match
+  -- `Iso.trans_hom` or `Category.assoc` here, and the two squares are composed as terms.
+  exact ((reassoc_of% h₂) _).trans ((congrArg (_ ≫ ·) h₃).trans (Category.assoc _ _ _).symm)
 
 end Iso
 

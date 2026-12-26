@@ -80,6 +80,13 @@ lemma sigmaOver_left_app_fst {Q : (Over S)ᵒᵖ ⥤ Type v} {A : Over (yoneda.o
     (T : Cᵒᵖ) (t : A.left.obj T) : (a.left.app T t).1 = A.hom.app T t :=
   congr($(Over.w a).app T t)
 
+/-- Two points of `sigmaOver P` with values in `Y : Over S`, that is, two morphisms over `h_S` from
+the presheaf represented by `Y`, are equal when they agree on the universal section `𝟙 Y.left`. -/
+lemma sigmaOver_hom_ext {P : (Over S)ᵒᵖ ⥤ Type v} {Y : Over S}
+    {g g' : (Over.post yoneda).obj Y ⟶ sigmaOver P}
+    (h : g.left.app (op Y.left) (𝟙 Y.left) = g'.left.app (op Y.left) (𝟙 Y.left)) : g = g' :=
+  Over.OverMorphism.ext (yonedaEquiv.injective h)
+
 /-- The morphism over `h_S` of total presheaves induced by a morphism of presheaves of sets. -/
 abbrev sigmaOverMap {P Q : (Over S)ᵒᵖ ⥤ Type v} (φ : P ⟶ Q) : sigmaOver P ⟶ sigmaOver Q :=
   Over.homMk (sigmaPresheafMap φ) (sigmaPresheafMap_comp_sigmaPresheafFst φ)
@@ -116,12 +123,11 @@ lemma sigmaPresheafMap_whiskerLeft_comp_sigmaPresheafRestrict (q : S' ⟶ S)
     sigmaPresheafMap (Functor.whiskerLeft (Over.map q).op φ) ≫ sigmaPresheafRestrict q Q =
       sigmaPresheafRestrict q P ≫ sigmaPresheafMap φ := by
   ext T x
-  -- `simp` applies the two lemmas to explicit pairs only when it is given the pairs.
-  simp [sigmaPresheafRestrict_app_apply q Q T ⟨x.1, _⟩,
-    sigmaPresheafMap_app_apply φ T ⟨x.1 ≫ q, x.2⟩]
-  -- Both sides are now `φ` applied to `x.2`, over `(Over.map q).obj (mk x.1)` and `mk (x.1 ≫ q)`,
-  -- which are equal by definition.
-  rfl
+  -- Both sides send `⟨h, s⟩` to `⟨h ≫ q, φ s⟩`.
+  exact ((congrArg _ (sigmaPresheafMap_app_apply _ T x)).trans
+    (sigmaPresheafRestrict_app_apply q Q T _)).trans
+      ((congrArg _ (sigmaPresheafRestrict_app_apply q P T x)).trans
+        (sigmaPresheafMap_app_apply φ T _)).symm
 
 /-- **Base change of the total presheaf.** For `q : S' ⟶ S`, the total presheaf of the restriction
 of `P` to `Over S'` is the fibre product over `S` of `S'` and the total presheaf of `P`. -/

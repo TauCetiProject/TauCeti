@@ -34,6 +34,8 @@ homomorphism.
 * `CategoryTheory.isMonHom_iff_forall_one_comp_mul_comp`: `IsMonHom f` holds exactly when
   postcomposition with `f` preserves the unit and multiplication of all point monoids. Its
   additive form is `CategoryTheory.isAddMonHom_iff_forall_zero_comp_add_comp`.
+* `CategoryTheory.mul_hom_of_forall_mul_comp`: a morphism of monoid objects which preserves the
+  multiplication of points is compatible with the multiplications.
 * `CategoryTheory.isMonHom_iff_mul_hom`: a morphism into a group object is a monoid homomorphism
   exactly when it is compatible with the multiplications. On points this is
   `CategoryTheory.isMonHom_iff_forall_mul_comp`.
@@ -77,11 +79,11 @@ instance instIsMonHomOne (X Y : C) [MonObj X] [MonObj Y] : IsMonHom (1 : X ⟶ Y
   rw [Hom.one_def]
   infer_instance
 
-/-- A morphism which preserves the multiplication of points is compatible with the
-multiplications. -/
-@[to_additive /-- A morphism which preserves the addition of points is compatible with the
-additions. -/]
-private theorem mul_hom_of_forall_mul_comp {M N : C} [MonObj M] [MonObj N] (f : M ⟶ N)
+/-- A morphism of monoid objects which, for every test object `X`, preserves the multiplication of
+`X`-valued points is compatible with the multiplications. -/
+@[to_additive /-- A morphism of additive monoid objects which, for every test object `X`, preserves
+the addition of `X`-valued points is compatible with the additions. -/]
+theorem mul_hom_of_forall_mul_comp {M N : C} [MonObj M] [MonObj N] (f : M ⟶ N)
     (h : ∀ (X : C) (x y : X ⟶ M), (x * y) ≫ f = (x ≫ f) * (y ≫ f)) :
     μ ≫ f = (f ⊗ₘ f) ≫ μ := by
   -- The multiplication is the product of the two universal points `fst` and `snd`.
