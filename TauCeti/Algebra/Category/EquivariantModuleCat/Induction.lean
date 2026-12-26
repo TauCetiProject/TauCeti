@@ -8,9 +8,7 @@ module
 public import TauCeti.Algebra.Category.EquivariantModuleCat.Basic
 public import TauCeti.Algebra.Category.ModuleCat.BalancedExtension
 import TauCeti.Algebra.Algebra.SMulDistribClass
-import TauCeti.Algebra.SkewMonoidAlgebra.Basic
 public import Mathlib.GroupTheory.Index
-import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 
 /-!
 # Induction and restriction of equivariant modules
@@ -296,7 +294,7 @@ side mentions composite functors, which `simp` unfolds. -/
 theorem induceCompIso_hom_app_apply (X : EquivariantModuleCat.{v} A G) (x : (induce hφ).obj X) :
     ((induceCompIso hφ).hom.app X).hom x = induceAddEquiv hφ X x := by
   simp only [induceCompIso, Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app,
-    counitNatIso_hom_app]
+    ModuleCat.counitNatIso_hom_app]
   exact counitIso_hom_hom_apply _ x
 
 /-- The inverse of `induceCompIso` is the inverse of `induceAddEquiv` on elements. -/
@@ -304,7 +302,7 @@ theorem induceCompIso_inv_app_apply (X : EquivariantModuleCat.{v} A G)
     (m : BalancedExtension (SkewMonoidAlgebra.mapDomainRingHom hφ) X) :
     induceAddEquiv hφ X (((induceCompIso hφ).inv.app X).hom m) = m := by
   simp only [induceCompIso, Functor.isoWhiskerLeft_inv, Functor.whiskerLeft_app,
-    counitNatIso_inv_app]
+    ModuleCat.counitNatIso_inv_app]
   exact counitIso_inv_hom_apply
     (.of _ (BalancedExtension (SkewMonoidAlgebra.mapDomainRingHom hφ) X)) m
 
@@ -356,7 +354,7 @@ theorem restrictAddEquiv_induceAdjunction_unit (X : EquivariantModuleCat.{max v 
           (ofModuleSkewMonoidAlgebra_map_hom_apply u (v.hom x)))))).trans ?_
   refine (congrArg (fun z : X ↦ induceAddEquiv hφ X (w.hom (u.hom z))) hv).trans ?_
   refine (congrArg (fun k : M ⟶ .of _ (ofModule A H M) ↦ induceAddEquiv hφ X (k.hom (u.hom x)))
-    (adjunctionOfModuleSkewMonoidAlgebra_unit_app M)).trans ?_
+    (ModuleCat.adjunctionOfModuleSkewMonoidAlgebra_unit_app M)).trans ?_
   exact (counitIso_inv_hom_apply M (u.hom x)).trans
     (BalancedExtension.adjunction_unit_app_apply φ' (.of _ X) x)
 

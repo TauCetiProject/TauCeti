@@ -528,15 +528,17 @@ def counitNatIso :
       𝟭 (ModuleCat.{v} (SkewMonoidAlgebra A Γ)) :=
   NatIso.ofComponents counitIso fun _ ↦ by exact rfl
 
+open TauCeti TauCeti.EquivariantModuleCat in
 /-- The components of `counitNatIso` are those of `counitIso`. -/
 @[simp]
-theorem counitNatIso_hom_app (M : ModuleCat.{v} (SkewMonoidAlgebra A Γ)) :
+theorem _root_.ModuleCat.counitNatIso_hom_app (M : ModuleCat.{v} (SkewMonoidAlgebra A Γ)) :
     (counitNatIso A Γ).hom.app M = (counitIso M).hom :=
   (rfl)
 
+open TauCeti TauCeti.EquivariantModuleCat in
 /-- The inverse components of `counitNatIso` are those of `counitIso`. -/
 @[simp]
-theorem counitNatIso_inv_app (M : ModuleCat.{v} (SkewMonoidAlgebra A Γ)) :
+theorem _root_.ModuleCat.counitNatIso_inv_app (M : ModuleCat.{v} (SkewMonoidAlgebra A Γ)) :
     (counitNatIso A Γ).inv.app M = (counitIso M).inv :=
   (rfl)
 
@@ -588,8 +590,9 @@ def adjunctionOfModuleSkewMonoidAlgebra :
     ofModuleSkewMonoidAlgebra.{v} A Γ ⊣ toModuleSkewMonoidAlgebra.{v} A Γ :=
   (equivalenceModuleSkewMonoidAlgebra A Γ).symm.toAdjunction
 
+open TauCeti TauCeti.EquivariantModuleCat in
 /-- The unit of this adjunction is the inverse of the canonical round-trip comparison. -/
-@[simp] theorem adjunctionOfModuleSkewMonoidAlgebra_unit_app
+@[simp] theorem _root_.ModuleCat.adjunctionOfModuleSkewMonoidAlgebra_unit_app
     (M : ModuleCat.{v} (SkewMonoidAlgebra A Γ)) :
     (adjunctionOfModuleSkewMonoidAlgebra A Γ).unit.app M = (counitIso M).inv :=
   (rfl)
