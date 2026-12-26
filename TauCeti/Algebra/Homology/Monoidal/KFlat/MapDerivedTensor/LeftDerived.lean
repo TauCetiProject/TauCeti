@@ -21,7 +21,9 @@ A natural map `χ : F K ⊗ F L ⟶ F (K ⊗ L)` of complexes then induces a com
 `LF X ⊗ᴸ LF Y ⟶ LF (X ⊗ᴸ Y)`, natural in `X` and `Y`
 (`CategoryTheory.Functor.leftDerivedTensorComparison`). It comes from the universal property of the
 left derived bifunctor `(X, Y) ↦ LF (X ⊗ᴸ Y)`, so it does not depend on resolutions. It is an
-isomorphism if `F` preserves K-flat complexes and `χ` is a quasi-isomorphism on them.
+isomorphism if `F` preserves K-flat complexes and `χ` is a quasi-isomorphism on them; more
+generally, it suffices to have suitable replacements of the left inputs
+(`CategoryTheory.Functor.isIso_leftDerivedTensorComparison_of_exists_quasiIso_isKFlat_map`).
 
 The main case is that of a lax monoidal functor `F` with invertible tensorators
 `F X ⊗ F Y ⟶ F (X ⊗ Y)` which preserves the coproducts in the tensor product of cochain complexes,
@@ -92,10 +94,12 @@ def leftDerivedUnitIso (hα : ∀ (P : CochainComplex C ℤ) [P.IsKFlat], IsIso 
     (DerivedCategory.singleFunctor D 0).obj (𝟙_ D) ≅
       LF.obj ((DerivedCategory.singleFunctor C 0).obj (𝟙_ C)) :=
   haveI := hα (𝟙_ _)
+  -- The unit complex is the single complex of the unit: `DerivedCategory.Q_obj_single_obj`.
   DerivedCategory.Q.mapIso F.mapCochainUnitIso ≪≫ (asIso (α.app (𝟙_ _))).symm
 
 /-- The comparison of units `leftDerivedUnitIso`, followed by `α`, is the comparison of unit
-complexes. -/
+complexes. The unit complex is the single complex of the unit
+(`DerivedCategory.Q_obj_single_obj`). -/
 @[reassoc (attr := simp)]
 lemma leftDerivedUnitIso_hom_comp_app
     (hα : ∀ (P : CochainComplex C ℤ) [P.IsKFlat], IsIso (α.app P)) :
@@ -241,29 +245,45 @@ theorem leftDerivedTensorComparison_unique
     leftDerivedTensorComparison_fac_app_app]
   exact hγ P R
 
+/-- Suppose every left input has a replacement `P` such that `F P` is K-flat, `α` is invertible at
+`P` and at `P ⊗ L`, and `χ` is a quasi-isomorphism at `(P, L)`, for every K-flat second input `L`.
+Then the comparison `LF X ⊗ᴸ LF Y ⟶ LF (X ⊗ᴸ Y)` is an isomorphism. The replacements need neither be
+functorial nor K-flat before applying `F`. -/
+theorem isIso_leftDerivedTensorComparison_of_exists_quasiIso_isKFlat_map
+    (h : ∀ K : CochainComplex C ℤ, ∃ (P : CochainComplex C ℤ) (f : P ⟶ K),
+      QuasiIso f ∧ IsIso (α.app P) ∧
+        CochainComplex.IsKFlat ((F.mapHomologicalComplex (.up ℤ)).obj P) ∧
+        ∀ L : CochainComplex C ℤ, L.IsKFlat →
+          IsIso (α.app (P ⊗ L)) ∧ QuasiIso ((χ.app P).app L)) :
+    IsIso (LF.leftDerivedTensorComparison α χ hα) := by
+  let Φ := CochainComplex.KFlat.localizerMorphism C
+  rw [Φ.isIso_iff_of_hasLeftResolutions DerivedCategory.Q]
+  intro K
+  rw [CochainComplex.KFlat.localizerMorphism_functor, ObjectProperty.ι_obj]
+  obtain ⟨P, f, hf, hαP, hFP, hP⟩ := h K.obj
+  -- Transport the first variable along the chosen replacement `f : P ⟶ K.obj`.
+  refine (NatTrans.isIso_app_iff_of_iso (LF.leftDerivedTensorComparison α χ hα)
+    (asIso (DerivedCategory.Q.map f))).1 ?_
+  rw [Φ.isIso_iff_of_hasLeftResolutions DerivedCategory.Q]
+  intro L
+  rw [CochainComplex.KFlat.localizerMorphism_functor, ObjectProperty.ι_obj]
+  have := (CochainComplex.kFlat_iff _).1 L.property
+  have := hα L.obj
+  obtain ⟨_, _⟩ := hP L.obj inferInstance
+  refine IsIso.of_isIso_fac_right
+    (LF.leftDerivedTensorComparison_fac_app_app α χ hα P L.obj) (hh := ?_)
+  infer_instance
+
 /-- If `χ` is a quasi-isomorphism on pairs of K-flat complexes and `F` preserves K-flat complexes,
 then the comparison `LF X ⊗ᴸ LF Y ⟶ LF (X ⊗ᴸ Y)` is an isomorphism. -/
 theorem isIso_leftDerivedTensorComparison
     (hF : ∀ (P : CochainComplex C ℤ) [P.IsKFlat],
       CochainComplex.IsKFlat ((F.mapHomologicalComplex (.up ℤ)).obj P))
     (hχ : ∀ (P R : CochainComplex C ℤ) [P.IsKFlat] [R.IsKFlat], QuasiIso ((χ.app P).app R)) :
-    IsIso (LF.leftDerivedTensorComparison α χ hα) := by
-  let Φ := CochainComplex.KFlat.localizerMorphism C
-  rw [Φ.isIso_iff_of_hasLeftResolutions DerivedCategory.Q]
-  intro P
-  rw [Φ.isIso_iff_of_hasLeftResolutions DerivedCategory.Q]
-  intro R
-  rw [CochainComplex.KFlat.localizerMorphism_functor, ObjectProperty.ι_obj, ObjectProperty.ι_obj]
-  have := (CochainComplex.kFlat_iff _).1 P.property
-  have := (CochainComplex.kFlat_iff _).1 R.property
-  have := hα P.obj
-  have := hα R.obj
-  have := hα (P.obj ⊗ R.obj)
-  have := hF P.obj
-  have := hχ P.obj R.obj
-  refine IsIso.of_isIso_fac_right
-    (LF.leftDerivedTensorComparison_fac_app_app α χ hα P.obj R.obj) (hh := ?_)
-  infer_instance
+    IsIso (LF.leftDerivedTensorComparison α χ hα) :=
+  LF.isIso_leftDerivedTensorComparison_of_exists_quasiIso_isKFlat_map α χ hα fun K ↦ by
+    obtain ⟨P, f, hf, _⟩ := CochainComplex.exists_quasiIso_isKFlat_of_hasLeftResolutions K
+    exact ⟨P, f, hf, hα P, hF P, fun L _ ↦ ⟨hα (P ⊗ L), hχ P L⟩⟩
 
 end Comparison
 

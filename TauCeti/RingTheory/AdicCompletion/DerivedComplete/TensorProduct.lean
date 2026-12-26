@@ -435,27 +435,27 @@ theorem derivedCompleteAtTensorRightUnitor_hom_app_hom
 /-- For a derived `S`-complete object `M`, the left unitor `A ⊗^L M ≅ M` factors through the
 completed tensor product `L_S A ⊗̂ M`. -/
 @[reassoc]
-theorem derivedCompletionAtUnit_app_comp_derivedCompleteAtTensorLeftUnitor_hom_app_hom
+theorem derivedCompleteAtTensorLeftUnitor_fac
     (M : (derivedCompleteAt.{w} S).FullSubcategory) :
     ((derivedTensor (ModuleCat.{u} A)).map ((derivedCompletionAtUnit S).app
           ((singleFunctor (ModuleCat.{u} A) 0).obj (𝟙_ (ModuleCat.{u} A))))).app M.obj ≫
         (derivedCompletionAtUnit S).app _ ≫
         ((derivedCompleteAtTensorLeftUnitor S).hom.app M).hom =
       (derivedTensorLeftUnitor (ModuleCat.{u} A)).hom.app M.obj :=
-  (reflectorAdjunction (derivedCompleteAt S).ι).unit_app_comp_map_reflectedLeftUnitor_hom_app
+  (reflectorAdjunction (derivedCompleteAt S).ι).reflectedLeftUnitor_fac
     (derivedTensorLeftUnitor (ModuleCat.{u} A)) M
 
 /-- For a derived `S`-complete object `M`, the right unitor `M ⊗^L A ≅ M` factors through the
 completed tensor product `M ⊗̂ L_S A`. -/
 @[reassoc]
-theorem derivedCompletionAtUnit_app_comp_derivedCompleteAtTensorRightUnitor_hom_app_hom
+theorem derivedCompleteAtTensorRightUnitor_fac
     (M : (derivedCompleteAt.{w} S).FullSubcategory) :
     ((derivedTensor (ModuleCat.{u} A)).obj M.obj).map ((derivedCompletionAtUnit S).app
           ((singleFunctor (ModuleCat.{u} A) 0).obj (𝟙_ (ModuleCat.{u} A)))) ≫
         (derivedCompletionAtUnit S).app _ ≫
         ((derivedCompleteAtTensorRightUnitor S).hom.app M).hom =
       (derivedTensorRightUnitor (ModuleCat.{u} A)).hom.app M.obj :=
-  (reflectorAdjunction (derivedCompleteAt S).ι).unit_app_comp_map_reflectedRightUnitor_hom_app
+  (reflectorAdjunction (derivedCompleteAt S).ι).reflectedRightUnitor_fac
     (derivedTensorRightUnitor (ModuleCat.{u} A)) M
 
 /-- The isomorphism `derivedTensorCompReflectorIso` intertwines the braidings. -/

@@ -92,9 +92,11 @@ exact functor `F`, is `mapDerivedUnitIso`. -/
 lemma leftDerivedUnitIso_mapDerivedCategoryFactors
     [∀ X₂, PreservesColimit (Functor.empty.{0} C)
       ((MonoidalCategory.curriedTensor C).flip.obj X₂)] :
-    F.mapDerivedCategory.leftDerivedUnitIso F.mapDerivedCategoryFactors.hom (fun _ _ ↦ inferInstance) =
+    F.mapDerivedCategory.leftDerivedUnitIso F.mapDerivedCategoryFactors.hom
+        (fun _ _ ↦ inferInstance) =
       F.mapDerivedUnitIso := by
   ext
+  -- The unit complex is the single complex of the unit: `DerivedCategory.Q_obj_single_obj`.
   rw [← cancel_mono (F.mapDerivedCategoryFactors.hom.app (𝟙_ (CochainComplex C ℤ)))]
   exact (F.mapDerivedCategory.leftDerivedUnitIso_hom_comp_app _ _).trans
     F.mapDerivedUnitIso_hom_comp_mapDerivedCategoryFactors_hom_app.symm
@@ -134,8 +136,8 @@ theorem mapDerivedTensorComparison_left_unitality (X : DerivedCategory C) :
       (TauCeti.derivedTensorLeftUnitor D).hom.app (F.mapDerivedCategory.obj X) := by
   rw [← F.leftDerivedUnitIso_mapDerivedCategoryFactors,
     mapDerivedTensorComparison_eq_leftDerivedTensorComparison]
-  exact F.mapDerivedCategory.leftDerivedTensorComparison_left_unitality F.mapDerivedCategoryFactors.hom
-    (fun _ _ ↦ inferInstance) X
+  exact F.mapDerivedCategory.leftDerivedTensorComparison_left_unitality
+    F.mapDerivedCategoryFactors.hom (fun _ _ ↦ inferInstance) X
 
 /-- The canonical derived tensor comparison of an exact monoidal functor is compatible with the
 right unitors of the derived tensor products. -/
@@ -147,7 +149,7 @@ theorem mapDerivedTensorComparison_right_unitality (X : DerivedCategory C) :
       (TauCeti.derivedTensorRightUnitor D).hom.app (F.mapDerivedCategory.obj X) := by
   rw [← F.leftDerivedUnitIso_mapDerivedCategoryFactors,
     mapDerivedTensorComparison_eq_leftDerivedTensorComparison]
-  exact F.mapDerivedCategory.leftDerivedTensorComparison_right_unitality F.mapDerivedCategoryFactors.hom
-    (fun _ _ ↦ inferInstance) X
+  exact F.mapDerivedCategory.leftDerivedTensorComparison_right_unitality
+    F.mapDerivedCategoryFactors.hom (fun _ _ ↦ inferInstance) X
 
 end CategoryTheory.Functor

@@ -162,7 +162,7 @@ theorem reflectedLeftUnitor_hom_app (M : C) :
 /-- For an object `M` of the reflective subcategory, the left unitor `T U M ≅ M` factors through the
 left unitor of the reflected bifunctor. -/
 @[reassoc]
-theorem unit_app_comp_map_reflectedLeftUnitor_hom_app (M : C) :
+theorem reflectedLeftUnitor_fac (M : C) :
     (T.map (adj.unit.app U)).app (R.obj M) ≫ adj.unit.app _ ≫
         R.map ((adj.reflectedLeftUnitor e).hom.app M) = e.hom.app (R.obj M) := by
   refine (adj.homEquiv _ _).symm.injective ?_
@@ -223,7 +223,7 @@ theorem reflectedRightUnitor_hom_app (M : C) :
 /-- For an object `M` of the reflective subcategory, the right unitor `T M U ≅ M` factors through
 the right unitor of the reflected bifunctor. -/
 @[reassoc]
-theorem unit_app_comp_map_reflectedRightUnitor_hom_app (M : C) :
+theorem reflectedRightUnitor_fac (M : C) :
     (T.obj (R.obj M)).map (adj.unit.app U) ≫ adj.unit.app _ ≫
         R.map ((adj.reflectedRightUnitor e).hom.app M) = e.hom.app (R.obj M) := by
   refine (adj.homEquiv _ _).symm.injective ?_

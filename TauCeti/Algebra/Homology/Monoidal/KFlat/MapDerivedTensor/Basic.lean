@@ -14,8 +14,8 @@ public import Mathlib.Algebra.Homology.DerivedCategory.ExactFunctor
 An exact additive functor equipped with a comparison for unbounded cochain tensor products
 has a canonical morphism from the derived tensor of its images to the image of the derived
 tensor. It is the comparison `Functor.leftDerivedTensorComparison` for functors that are only left
-derived, applied to the derived functor of the exact functor. The supplied cochain comparison has components
-`F(K) ⊗ F(L) ⟶ F(K ⊗ L)` and need not be invertible.
+derived, applied to the derived functor of the exact functor. The supplied cochain comparison has
+components `F(K) ⊗ F(L) ⟶ F(K ⊗ L)` and need not be invertible.
 
 For the derived comparison to be invertible, it suffices to choose, for each left input, a
 quasi-isomorphic replacement `P` such that `F(P)` is K-flat and the component map
@@ -84,13 +84,15 @@ unbounded derived tensor. The cochain map `χ` has components
 `F(K) ⊗ F(L) ⟶ F(K ⊗ L)` and need not be invertible. No compatible K-flat
 replacement is needed to define the comparison. -/
 def mapDerivedTensorComparison : derivedTensorOfMap F ⟶ mapDerivedTensor F :=
-  F.mapDerivedCategory.leftDerivedTensorComparison F.mapDerivedCategoryFactors.hom χ fun _ _ ↦ inferInstance
+  F.mapDerivedCategory.leftDerivedTensorComparison F.mapDerivedCategoryFactors.hom χ
+    fun _ _ ↦ inferInstance
 
 /-- The comparison for an exact functor is the comparison `leftDerivedTensorComparison` for its
 derived functor. -/
 lemma mapDerivedTensorComparison_eq_leftDerivedTensorComparison :
     F.mapDerivedTensorComparison χ =
-      F.mapDerivedCategory.leftDerivedTensorComparison F.mapDerivedCategoryFactors.hom χ fun _ _ ↦ inferInstance :=
+      F.mapDerivedCategory.leftDerivedTensorComparison F.mapDerivedCategoryFactors.hom χ
+        fun _ _ ↦ inferInstance :=
   (rfl)
 
 /-- On localized complexes, the canonical comparison followed by the image of the source tensor
@@ -184,18 +186,9 @@ theorem isIso_mapDerivedTensorComparison_of_exists_quasiIso_isKFlat_map
         CochainComplex.IsKFlat ((F.mapHomologicalComplex (.up ℤ)).obj P) ∧
         ∀ L : CochainComplex C ℤ, L.IsKFlat → QuasiIso ((χ.app P).app L)) :
     IsIso (F.mapDerivedTensorComparison χ) := by
-  let Φ := CochainComplex.KFlat.localizerMorphism C
-  rw [Φ.isIso_iff_of_hasLeftResolutions DerivedCategory.Q]
-  intro K
-  rw [CochainComplex.KFlat.localizerMorphism_functor, ObjectProperty.ι_obj]
-  obtain ⟨P, f, hf, hFP, hχ⟩ := h K.obj
-  -- Transport the first variable along the chosen replacement `f : P ⟶ K.obj`.
-  refine (NatTrans.isIso_app_iff_of_iso (F.mapDerivedTensorComparison χ)
-    (asIso (DerivedCategory.Q.map f))).1 ?_
-  rw [Φ.isIso_iff_of_hasLeftResolutions DerivedCategory.Q]
-  intro L
-  rw [CochainComplex.KFlat.localizerMorphism_functor, ObjectProperty.ι_obj]
-  have := hχ L.obj ((CochainComplex.kFlat_iff L.obj).1 L.property)
-  exact isIso_mapDerivedTensorComparison_app_app F χ P L.obj
+  rw [mapDerivedTensorComparison_eq_leftDerivedTensorComparison]
+  refine isIso_leftDerivedTensorComparison_of_exists_quasiIso_isKFlat_map _ _ _ _ fun K ↦ ?_
+  obtain ⟨P, f, hf, hFP, hχ⟩ := h K
+  exact ⟨P, f, hf, inferInstance, hFP, fun L hL ↦ ⟨inferInstance, hχ L hL⟩⟩
 
 end CategoryTheory.Functor
