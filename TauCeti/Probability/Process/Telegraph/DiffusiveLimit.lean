@@ -33,7 +33,7 @@ and the second to `0`.
 ## References
 
 * A. D. Kolesnik, *The explicit probability distribution of the sum of two telegraph processes*,
-  Section 1, which records the limit.
+  arXiv:1402.6866v1, Section 1, which records the limit.
 -/
 
 public section
@@ -111,8 +111,9 @@ private theorem tendsto_exp_add_exp {a c e ρ : ℕ → ℝ} {s ξ t : ℝ} (ha�
         (neg_nonpos.2 (add_nonneg (mul_nonneg (ha₀ m) (hρ₀ m)) (ha₀ m))) ht)
     · simpa using (((tendsto_const_nhds (x := (1 : ℂ))).sub hinv.ofReal).sub
         (hca.ofReal.const_mul Complex.I)).div_const (2 : ℂ)
-  convert h₁.add h₂ using 2
-  norm_num
+  have h := h₁.add h₂
+  rwa [show (Real.exp (-(s * ξ ^ 2 / 2) * t) : ℂ) * ((1 + ((1 : ℝ)⁻¹ : ℝ) + Complex.I * (0 : ℝ)) / 2) +
+    0 = Real.exp (-(s * ξ ^ 2 / 2) * t) by norm_num] at h
 
 /-- **The diffusive limit of the telegraph process.** For each `m` let the holding times `T m` be
 independent with exponential law of rate `a m`, and let the initial sign `σ m = ±1` be independent
@@ -122,14 +123,16 @@ variance `s t`. -/
 theorem tendstoInDistribution_telegraphPosition {Ω : ℕ → Type*} [∀ m, MeasurableSpace (Ω m)]
     {P : ∀ m, Measure (Ω m)} [∀ m, IsProbabilityMeasure (P m)] {a : ℕ → ℝ≥0} {c : ℕ → ℝ} {s : ℝ≥0}
     (ha : Tendsto a atTop atTop) (hc : Tendsto (fun m ↦ c m ^ 2 / a m) atTop (𝓝 s))
-    {T : ∀ m, ℕ → Ω m → ℝ≥0} (hT : ∀ m n, Measurable (T m n)) (hindep : ∀ m, iIndepFun (T m) (P m))
+    {T : ∀ m, ℕ → Ω m → ℝ≥0} (hindep : ∀ m, iIndepFun (T m) (P m))
     (hlaw : ∀ m n, HasLaw (fun ω ↦ (T m n ω : ℝ)) (expMeasure (a m)) (P m))
     {σ : ∀ m, Ω m → ℝ} (hσm : ∀ m, AEMeasurable (σ m) (P m))
     (hσ : ∀ m, ∀ᵐ ω ∂P m, σ m ω = 1 ∨ σ m ω = -1)
     (hσT : ∀ m, IndepFun (σ m) (fun ω n ↦ T m n ω) (P m)) {t : ℝ} (ht : 0 ≤ t) :
     TendstoInDistribution (fun m ↦ telegraphPosition (c m) (σ m) (T m) t) atTop id P
       (gaussianReal 0 (s * t.toNNReal)) := by
-  refine .of_tendsto_charFun (fun m ↦ aemeasurable_telegraphPosition (hT m) (hσm m) _ _)
+  have hT (m n : ℕ) : AEMeasurable (T m n) (P m) :=
+    aemeasurable_coe_nnreal_real_iff.1 (hlaw m n).aemeasurable
+  refine .of_tendsto_charFun (fun m ↦ aemeasurable_telegraphPosition (hT m) (hσm m) _)
     aemeasurable_id fun ξ ↦ ?_
   rw [Measure.map_id, charFun_gaussianReal]
   have haR : Tendsto (fun m ↦ (a m : ℝ)) atTop atTop := NNReal.tendsto_coe_atTop.2 ha
@@ -154,7 +157,7 @@ theorem tendstoInDistribution_telegraphPosition {Ω : ℕ → Type*} [∀ m, Mea
   filter_upwards [haR.eventually_gt_atTop 0, hρ.eventually (lt_mem_nhds one_pos)] with m hm hρm
   have hsq : ρ m ^ 2 = 1 - c m ^ 2 / a m * ξ ^ 2 / a m := Real.sq_sqrt (Real.sqrt_pos.1 hρm).le
   have hr : ((a m * ρ m : ℝ) : ℂ) ≠ 0 := by exact_mod_cast (mul_pos hm hρm).ne'
-  rw [charFun_map_telegraphPosition (hT m) (hindep m) (hlaw m) (hσm m) (hσ m) (hσT m) (c m) ξ ht
+  rw [charFun_map_telegraphPosition (hindep m) (hlaw m) (hσm m) (hσ m) (hσT m) (c m) ξ ht
     (r := (a m * ρ m : ℝ)) ?_, ite_eq_right hr]
   · exact (exp_mul_cosh_add_eq hm hρm hsq).symm
   · have : (a m * ρ m) ^ 2 = (a m : ℝ) ^ 2 - c m ^ 2 * ξ ^ 2 := by

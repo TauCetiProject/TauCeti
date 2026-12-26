@@ -318,4 +318,38 @@ theorem measurable_uncurry_telegraphPosition (hT : ∀ n, Measurable (T n)) (hσ
   measurable_uncurry_of_continuous_of_measurable (continuous_telegraphPosition c σ T)
     (measurable_telegraphPosition hT hσ)
 
+variable {P : Measure Ω} {σ' : Ω → ℝ} {T' : ℕ → Ω → ℝ≥0}
+
+/-- If the holding times and the signs agree almost everywhere, then almost everywhere the
+velocities agree at all times. -/
+theorem telegraphVelocity_congr_ae (hT : ∀ n, T n =ᵐ[P] T' n) (hσ : σ =ᵐ[P] σ') (c : ℝ) :
+    ∀ᵐ ω ∂P, ∀ t, telegraphVelocity c σ T t ω = telegraphVelocity c σ' T' t ω := by
+  filter_upwards [renewalCountNat_congr_ae hT, hσ] with ω hω hs t
+  simp only [telegraphVelocity_def, hω, hs]
+
+/-- If the holding times and the signs agree almost everywhere, then almost everywhere the
+positions agree at all times. -/
+theorem telegraphPosition_congr_ae (hT : ∀ n, T n =ᵐ[P] T' n) (hσ : σ =ᵐ[P] σ') (c : ℝ) :
+    ∀ᵐ ω ∂P, ∀ t, telegraphPosition c σ T t ω = telegraphPosition c σ' T' t ω := by
+  filter_upwards [telegraphVelocity_congr_ae hT hσ c] with ω hω t
+  simp only [telegraphPosition_def, hω]
+
+/-- For almost everywhere measurable holding times and sign, the velocity at each time is almost
+everywhere measurable. -/
+@[fun_prop]
+theorem aemeasurable_telegraphVelocity (hT : ∀ n, AEMeasurable (T n) P) (hσ : AEMeasurable σ P)
+    (t : ℝ) : AEMeasurable (telegraphVelocity c σ T t) P :=
+  (measurable_telegraphVelocity (fun n ↦ (hT n).measurable_mk) hσ.measurable_mk t).aemeasurable
+    |>.congr <| (telegraphVelocity_congr_ae (fun n ↦ (hT n).ae_eq_mk.symm)
+      hσ.ae_eq_mk.symm c).mono fun _ h ↦ h t
+
+/-- For almost everywhere measurable holding times and sign, the position at each time is almost
+everywhere measurable. -/
+@[fun_prop]
+theorem aemeasurable_telegraphPosition (hT : ∀ n, AEMeasurable (T n) P) (hσ : AEMeasurable σ P)
+    (t : ℝ) : AEMeasurable (telegraphPosition c σ T t) P :=
+  (measurable_telegraphPosition (fun n ↦ (hT n).measurable_mk) hσ.measurable_mk t).aemeasurable
+    |>.congr <| (telegraphPosition_congr_ae (fun n ↦ (hT n).ae_eq_mk.symm)
+      hσ.ae_eq_mk.symm c).mono fun _ h ↦ h t
+
 end TauCeti.Probability

@@ -63,6 +63,9 @@ to this event multiplies the integral of a nonnegative function of the first var
 (`ProbabilityTheory.IndepFun.setLIntegral_comp_le_mul_lintegral`).
 Independent sections also transfer probability bounds to an independent random parameter
 (`ProbabilityTheory.IndepFun.measureReal_preimage_le`).
+If a parameter has two values and is independent of `Y`, the expectation of a function of the
+parameter and of `Y` is the mixture of the expectations at the two values
+(`ProbabilityTheory.IndepFun.integral_comp_eq_add_of_ae_eq_or_eq`).
 
 For an independent family `Y`, the expectation of a finite product of functions of members of
 `Y`, several factors possibly reading the same member, is the product over the members of the
@@ -499,6 +502,43 @@ theorem measure_preimage_prodMk_le_of_forall
     exact h a
   exact (lintegral_mono hsection).trans_eq (by
     simp [Measure.map_apply_of_aemeasurable hX MeasurableSet.univ])
+
+/-- **Expectation over an independent parameter with two values.** Let the random parameter `X` be
+almost surely `x` or `y`, two different points, and let it be independent of `Y`. If `H x (Y ω)`
+and `H y (Y ω)` are integrable, the expectation of `H (X ω) (Y ω)` is the mixture of their
+expectations with the weights `P(X = x)` and `P(X = y)`. -/
+theorem integral_comp_eq_add_of_ae_eq_or_eq {Ω α β E : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace α] [MeasurableSingletonClass α] [MeasurableSpace β] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] {P : Measure Ω} {X : Ω → α} {Y : Ω → β}
+    {x y : α} (hXY : X ⟂ᵢ[P] Y) (hX : AEMeasurable X P) (hxy : x ≠ y)
+    (hX' : ∀ᵐ ω ∂P, X ω = x ∨ X ω = y) {H : α → β → E} (hHx : Measurable (H x))
+    (hHy : Measurable (H y)) (hx : Integrable (fun ω ↦ H x (Y ω)) P)
+    (hy : Integrable (fun ω ↦ H y (Y ω)) P) :
+    ∫ ω, H (X ω) (Y ω) ∂P = P.real {ω | X ω = x} • ∫ ω, H x (Y ω) ∂P +
+      P.real {ω | X ω = y} • ∫ ω, H y (Y ω) ∂P := by
+  have hind (z : α) : Measurable (Set.indicator {z} (1 : α → ℝ)) :=
+    measurable_one.indicator (measurableSet_singleton z)
+  have hint (z : α) (hz : Integrable (fun ω ↦ H z (Y ω)) P) :
+      Integrable (fun ω ↦ Set.indicator {z} (1 : α → ℝ) (X ω) • H z (Y ω)) P :=
+    hz.bdd_smul 1 ((hind z).comp_aemeasurable hX).aestronglyMeasurable
+      (.of_forall fun ω ↦ by by_cases h : X ω = z <;> simp [h])
+  have hterm (z : α) (hHz : Measurable (H z)) (hz : Integrable (fun ω ↦ H z (Y ω)) P) :
+      ∫ ω, Set.indicator {z} (1 : α → ℝ) (X ω) • H z (Y ω) ∂P =
+        P.real {ω | X ω = z} • ∫ ω, H z (Y ω) ∂P := by
+    refine ((hXY.comp (hind z) hHz).integral_fun_smul_eq_smul_integral
+      ((hind z).comp_aemeasurable hX).aestronglyMeasurable hz.aestronglyMeasurable).trans ?_
+    congr 1
+    simp only [Function.comp_apply]
+    rw [← integral_map (f := Set.indicator {z} (1 : α → ℝ)) hX (hind z).aestronglyMeasurable,
+      integral_indicator_one (measurableSet_singleton z),
+      map_measureReal_apply_of_aemeasurable hX (measurableSet_singleton z)]
+    simp only [Set.preimage, Set.mem_singleton_iff]
+  rw [← hterm x hHx hx, ← hterm y hHy hy, ← integral_add (hint x hx) (hint y hy)]
+  refine integral_congr_ae ?_
+  filter_upwards [hX'] with ω hω
+  rcases hω with h | h
+  · simp [h, hxy]
+  · simp [h, hxy.symm]
 
 end ProbabilityTheory.IndepFun
 

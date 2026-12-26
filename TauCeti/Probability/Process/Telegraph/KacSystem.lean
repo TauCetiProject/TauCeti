@@ -39,12 +39,14 @@ the motion of the line itself.
 
 ## Main statements
 
+The first three statements are for the position `X` with any bounded initial sign.
+
 * `TauCeti.Probability.continuous_integral_comp_telegraphPosition`: for a continuous `g`, the
-  expectation `E g(y + X^c_s)` is jointly continuous in `(s, y)`.
+  expectation `E g(y + X_s)` is jointly continuous in `(s, y)`.
 * `TauCeti.Probability.hasDerivAt_integral_comp_add_telegraphPosition`: for a continuously
-  differentiable `f`, `∂_y E f(y + X^c_s) = E f′(y + X^c_s)`.
+  differentiable `f`, `∂_y E f(y + X_s) = E f′(y + X_s)`.
 * `TauCeti.Probability.hasDerivAt_deriv_integral_comp_add_telegraphPosition`: for a twice
-  continuously differentiable `f`, `∂²_y E f(y + X^c_s) = E f''(y + X^c_s)`.
+  continuously differentiable `f`, `∂²_y E f(y + X_s) = E f''(y + X_s)`.
 * `TauCeti.Probability.hasDerivWithinAt_integral_comp_telegraphPosition`: Kac's first-order
   system.
 
@@ -67,80 +69,88 @@ namespace TauCeti.Probability
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {T : ℕ → Ω → ℝ≥0} {a : ℝ≥0}
 
 omit [MeasurableSpace Ω] in
-/-- A continuous function is bounded on the values `y + X^c_s` of the shifted telegraph position
-for `|y| ≤ R` and `|s| ≤ R`. -/
-private theorem exists_bound_comp_add_telegraphPosition {g : ℝ → ℝ} (hg : Continuous g)
-    (T : ℕ → Ω → ℝ≥0) (c R : ℝ) : ∃ M, ∀ y s ω, |y| ≤ R → |s| ≤ R →
-      |g (y + telegraphPosition c (fun _ ↦ 1) T s ω)| ≤ M := by
-  obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℝ) (R + |c| * R)).exists_bound_of_continuousOn
+/-- A continuous function is bounded on the values `y + X_s` of the shifted telegraph position for
+`|y| ≤ R`, `|s| ≤ R` and an initial sign of absolute value at most `C`. -/
+theorem exists_bound_comp_add_telegraphPosition {g : ℝ → ℝ} (hg : Continuous g)
+    (σ : Ω → ℝ) (T : ℕ → Ω → ℝ≥0) (c C R : ℝ) : ∃ M, ∀ y s ω, |y| ≤ R → |s| ≤ R → |σ ω| ≤ C →
+      |g (y + telegraphPosition c σ T s ω)| ≤ M := by
+  obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℝ) (R + |c| * C * R)).exists_bound_of_continuousOn
     hg.continuousOn
-  refine ⟨M, fun y s ω hy hs ↦ hM _ (mem_closedBall_zero_iff.2 ?_)⟩
+  refine ⟨M, fun y s ω hy hs hω ↦ hM _ (mem_closedBall_zero_iff.2 ?_)⟩
   rw [Real.norm_eq_abs]
-  refine (abs_add_telegraphPosition_le c (fun _ ↦ 1) T y s ω).trans ?_
-  rw [mul_one]
-  exact add_le_add hy (mul_le_mul_of_nonneg_left hs (abs_nonneg c))
+  refine (abs_add_telegraphPosition_le c σ T y s ω).trans (add_le_add hy ?_)
+  rw [abs_mul]
+  exact mul_le_mul (mul_le_mul_of_nonneg_left hω (abs_nonneg c)) hs (abs_nonneg s)
+    (mul_nonneg (abs_nonneg c) ((abs_nonneg _).trans hω))
 
-/-- For measurable holding times and a measurable `g`, the map `ω ↦ g (y + X^c_s ω)` is almost
-everywhere strongly measurable. -/
-private theorem aestronglyMeasurable_comp_add_telegraphPosition (hT : ∀ n, Measurable (T n))
-    {g : ℝ → ℝ} (hg : Measurable g) (c s y : ℝ) :
-    AEStronglyMeasurable (fun ω ↦ g (y + telegraphPosition c (fun _ ↦ 1) T s ω)) P :=
-  (hg.comp (measurable_const.add
-    (measurable_telegraphPosition hT measurable_const s))).aestronglyMeasurable
+variable {σ : Ω → ℝ} {C : ℝ}
 
-/-- For a finite measure, measurable holding times and a continuous `g`, the expectation
-`E g(y + X^c_s)` is jointly continuous in the time `s` and the starting point `y`. -/
+/-- For a finite measure, almost everywhere measurable holding times and initial sign, a bounded
+sign and a continuous `g`, the function `g` of the shifted telegraph position is integrable. -/
+theorem integrable_comp_add_telegraphPosition [IsFiniteMeasure P] (hT : ∀ n, AEMeasurable (T n) P)
+    (hσm : AEMeasurable σ P) (hσ : ∀ᵐ ω ∂P, |σ ω| ≤ C) {g : ℝ → ℝ} (hg : Continuous g)
+    (c s y : ℝ) : Integrable (fun ω ↦ g (y + telegraphPosition c σ T s ω)) P := by
+  obtain ⟨M, hM⟩ := exists_bound_comp_add_telegraphPosition hg σ T c C (|y| + |s|)
+  refine .of_bound (by fun_prop) M ?_
+  filter_upwards [hσ] with ω hω
+  rw [Real.norm_eq_abs]
+  exact hM _ _ ω (by linarith [abs_nonneg s]) (by linarith [abs_nonneg y]) hω
+
+/-- For a finite measure, almost everywhere measurable holding times and initial sign, a bounded
+sign and a continuous `g`, the expectation `E g(y + X_s)` is jointly continuous in the time `s` and
+the starting point `y`. -/
 theorem continuous_integral_comp_telegraphPosition [IsFiniteMeasure P]
-    (hT : ∀ n, Measurable (T n)) {g : ℝ → ℝ} (hg : Continuous g) (c : ℝ) :
-    Continuous fun p : ℝ × ℝ ↦ ∫ ω, g (p.2 + telegraphPosition c (fun _ ↦ 1) T p.1 ω) ∂P := by
+    (hT : ∀ n, AEMeasurable (T n) P) (hσm : AEMeasurable σ P) (hσ : ∀ᵐ ω ∂P, |σ ω| ≤ C)
+    {g : ℝ → ℝ} (hg : Continuous g) (c : ℝ) :
+    Continuous fun p : ℝ × ℝ ↦ ∫ ω, g (p.2 + telegraphPosition c σ T p.1 ω) ∂P := by
   refine continuous_iff_continuousAt.2 fun p₀ ↦ ?_
-  obtain ⟨M, hM⟩ := exists_bound_comp_add_telegraphPosition hg T c (|p₀.1| + |p₀.2| + 1)
+  obtain ⟨M, hM⟩ := exists_bound_comp_add_telegraphPosition hg σ T c C (|p₀.1| + |p₀.2| + 1)
   refine continuousAt_of_dominated (bound := fun _ ↦ M) (Eventually.of_forall fun p ↦ ?_) ?_
     (integrable_const M) (ae_of_all _ fun ω ↦ ?_)
-  · exact aestronglyMeasurable_comp_add_telegraphPosition hT hg.measurable c p.1 p.2
+  · exact (integrable_comp_add_telegraphPosition hT hσm hσ hg c p.1 p.2).aestronglyMeasurable
   · filter_upwards [Metric.ball_mem_nhds p₀ one_pos] with p hp
     rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff, Real.dist_eq, Real.dist_eq] at hp
-    refine ae_of_all _ fun ω ↦ ?_
+    filter_upwards [hσ] with ω hω
     rw [Real.norm_eq_abs]
     exact hM _ _ ω (by linarith [abs_sub_abs_le_abs_sub p.2 p₀.2, abs_nonneg p₀.1])
-      (by linarith [abs_sub_abs_le_abs_sub p.1 p₀.1, abs_nonneg p₀.2])
+      (by linarith [abs_sub_abs_le_abs_sub p.1 p₀.1, abs_nonneg p₀.2]) hω
   · exact (hg.comp (continuous_snd.add
       ((continuous_telegraphPosition c _ T ω).comp continuous_fst))).continuousAt
 
-/-- For a finite measure, measurable holding times and a continuously differentiable `f`, the
-expectation `E f(y + X^c_s)` is differentiable in the starting point `y`, with derivative
-`E f′(y + X^c_s)`. -/
+/-- For a finite measure, almost everywhere measurable holding times and initial sign, a bounded
+sign and a continuously differentiable `f`, the expectation `E f(y + X_s)` is differentiable in the
+starting point `y`, with derivative `E f′(y + X_s)`. -/
 theorem hasDerivAt_integral_comp_add_telegraphPosition [IsFiniteMeasure P]
-    (hT : ∀ n, Measurable (T n)) {f : ℝ → ℝ} (hf : ContDiff ℝ 1 f) (c s y : ℝ) :
-    HasDerivAt (fun y ↦ ∫ ω, f (y + telegraphPosition c (fun _ ↦ 1) T s ω) ∂P)
-      (∫ ω, deriv f (y + telegraphPosition c (fun _ ↦ 1) T s ω) ∂P) y := by
-  have hmeas (g : ℝ → ℝ) (hg : Continuous g) (z : ℝ) :=
-    aestronglyMeasurable_comp_add_telegraphPosition (P := P) hT hg.measurable c s z
+    (hT : ∀ n, AEMeasurable (T n) P) (hσm : AEMeasurable σ P) (hσ : ∀ᵐ ω ∂P, |σ ω| ≤ C)
+    {f : ℝ → ℝ} (hf : ContDiff ℝ 1 f) (c s y : ℝ) :
+    HasDerivAt (fun y ↦ ∫ ω, f (y + telegraphPosition c σ T s ω) ∂P)
+      (∫ ω, deriv f (y + telegraphPosition c σ T s ω) ∂P) y := by
   have hf' := hf.continuous_deriv le_rfl
-  obtain ⟨M, hM⟩ := exists_bound_comp_add_telegraphPosition hf' T c (|y| + |s| + 1)
-  obtain ⟨M₀, hM₀⟩ := exists_bound_comp_add_telegraphPosition hf.continuous T c (|y| + |s|)
+  obtain ⟨M, hM⟩ := exists_bound_comp_add_telegraphPosition hf' σ T c C (|y| + |s| + 1)
   refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (Metric.ball_mem_nhds y one_pos)
-    (F' := fun z ω ↦ deriv f (z + telegraphPosition c (fun _ ↦ 1) T s ω))
-    (bound := fun _ ↦ M) (Eventually.of_forall (hmeas f hf.continuous))
-    (Integrable.of_bound (hmeas f hf.continuous y) M₀ (ae_of_all _ fun ω ↦ ?_))
-    (hmeas _ hf' y) (ae_of_all _ fun ω z hz ↦ ?_) (integrable_const M)
-    (ae_of_all _ fun ω z _ ↦ ?_)).2
-  · rw [Real.norm_eq_abs]
-    exact hM₀ _ _ ω (by linarith [abs_nonneg s]) (by linarith [abs_nonneg y])
-  · rw [Metric.mem_ball, Real.dist_eq] at hz
+    (F' := fun z ω ↦ deriv f (z + telegraphPosition c σ T s ω)) (bound := fun _ ↦ M)
+    (Eventually.of_forall fun z ↦ (integrable_comp_add_telegraphPosition hT hσm hσ
+      hf.continuous c s z).aestronglyMeasurable)
+    (integrable_comp_add_telegraphPosition hT hσm hσ hf.continuous c s y)
+    (integrable_comp_add_telegraphPosition hT hσm hσ hf' c s y).aestronglyMeasurable ?_
+    (integrable_const M) (ae_of_all _ fun ω z _ ↦ ?_)).2
+  · filter_upwards [hσ] with ω hω z hz
+    rw [Metric.mem_ball, Real.dist_eq] at hz
     rw [Real.norm_eq_abs]
     exact hM _ _ ω (by linarith [abs_sub_abs_le_abs_sub z y, abs_nonneg s])
-      (by linarith [abs_nonneg y])
+      (by linarith [abs_nonneg y]) hω
   · exact ((hf.differentiable one_ne_zero).differentiableAt.hasDerivAt).comp_add_const _ _
 
-/-- For a finite measure, measurable holding times and a twice continuously differentiable `f`,
-the second derivative of `E f(y + X^c_s)` in the starting point `y` is `E f''(y + X^c_s)`. -/
+/-- For a finite measure, almost everywhere measurable holding times and initial sign, a bounded
+sign and a twice continuously differentiable `f`, the second derivative of `E f(y + X_s)` in the
+starting point `y` is `E f''(y + X_s)`. -/
 theorem hasDerivAt_deriv_integral_comp_add_telegraphPosition [IsFiniteMeasure P]
-    (hT : ∀ n, Measurable (T n)) {f : ℝ → ℝ} (hf : ContDiff ℝ 2 f) (c s y : ℝ) :
-    HasDerivAt (deriv fun z ↦ ∫ ω, f (z + telegraphPosition c (fun _ ↦ 1) T s ω) ∂P)
-      (∫ ω, deriv (deriv f) (y + telegraphPosition c (fun _ ↦ 1) T s ω) ∂P) y := by
-  rw [deriv_eq (hasDerivAt_integral_comp_add_telegraphPosition (P := P) hT hf.of_succ c s)]
-  exact hasDerivAt_integral_comp_add_telegraphPosition hT hf.deriv' c s y
+    (hT : ∀ n, AEMeasurable (T n) P) (hσm : AEMeasurable σ P) (hσ : ∀ᵐ ω ∂P, |σ ω| ≤ C)
+    {f : ℝ → ℝ} (hf : ContDiff ℝ 2 f) (c s y : ℝ) :
+    HasDerivAt (deriv fun z ↦ ∫ ω, f (z + telegraphPosition c σ T s ω) ∂P)
+      (∫ ω, deriv (deriv f) (y + telegraphPosition c σ T s ω) ∂P) y := by
+  rw [deriv_eq (hasDerivAt_integral_comp_add_telegraphPosition hT hσm hσ hf.of_succ c s)]
+  exact hasDerivAt_integral_comp_add_telegraphPosition hT hσm hσ hf.deriv' c s y
 
 /-- **Kac's equation along the characteristics.** For independent exponential holding times of
 rate `a` and a continuous `f`, along the line `y = x - c (s - t)` the function
@@ -155,12 +165,14 @@ private theorem hasDerivWithinAt_integral_comp_sub_mul_add_telegraphPosition
       (a * (∫ ω, f (x + telegraphPosition (-c) (fun _ ↦ 1) T t ω) ∂P -
         ∫ ω, f (x + telegraphPosition c (fun _ ↦ 1) T t ω) ∂P)) (Ici 0) t := by
   have := hindep.isProbabilityMeasure
+  have hTm (n : ℕ) : AEMeasurable (T n) P := (hT n).aemeasurable
   -- The integrand of the first-switch equation, read along the line.
   set k : ℝ → ℝ := fun r ↦ a * Real.exp (a * r) *
     ∫ ω, f (x + c * t - c * r + telegraphPosition (-c) (fun _ ↦ 1) T r ω) ∂P with hk_def
   have hk : Continuous k := (continuous_const.mul (Real.continuous_exp.comp
     (continuous_const.mul continuous_id))).mul
-      ((continuous_integral_comp_telegraphPosition hT hf (-c)).comp
+      ((continuous_integral_comp_telegraphPosition (C := 1) hTm aemeasurable_const
+        (.of_forall fun _ ↦ by simp) hf (-c)).comp
         (continuous_id.prodMk (continuous_const.sub (continuous_const.mul continuous_id))))
   -- The first-switch equation along the line, with the substitution `r ↦ s - r`.
   have heq (s : ℝ) (hs : s ∈ Ici (0 : ℝ)) :
@@ -209,7 +221,10 @@ theorem hasDerivWithinAt_integral_comp_telegraphPosition (hT : ∀ n, Measurable
   have := hindep.isProbabilityMeasure
   -- Read `u_c(s, x)` as `u_c(s, y - c (s - t))` on the curve `y = x + c (s - t)`: the chain rule
   -- along that curve adds the derivative along the line to the transport term.
-  have hD := continuous_integral_comp_telegraphPosition (P := P) hT (hf.continuous_deriv le_rfl) c
+  have hTm (n : ℕ) : AEMeasurable (T n) P := (hT n).aemeasurable
+  have hσ : ∀ᵐ _ ∂P, |(1 : ℝ)| ≤ 1 := .of_forall fun _ ↦ by simp
+  have hD := continuous_integral_comp_telegraphPosition hTm aemeasurable_const hσ
+    (hf.continuous_deriv le_rfl) c
   have hcurve : HasDerivWithinAt (fun s ↦ x + c * (s - t)) (c * 1) (Ici 0) t :=
     (((hasDerivAt_id t).sub_const t).const_mul c).const_add x |>.hasDerivWithinAt
   have hline := hasDerivWithinAt_integral_comp_sub_mul_add_telegraphPosition hT hindep hlaw
@@ -219,8 +234,8 @@ theorem hasDerivWithinAt_integral_comp_telegraphPosition (hT : ∀ n, Measurable
     (f' := fun s y ↦ ContinuousLinearMap.toSpanSingleton ℝ
       (∫ ω, deriv f (y - c * (s - t) + telegraphPosition c (fun _ ↦ 1) T s ω) ∂P))
     hcurve (by simpa only [sub_self, mul_zero, add_zero] using hline)
-    (Eventually.of_forall fun p ↦ ((hasDerivAt_integral_comp_add_telegraphPosition hT hf c p.1
-      (p.2 - c * (p.1 - t))).comp_sub_const p.2 (c * (p.1 - t))).hasFDerivAt)
+    (Eventually.of_forall fun p ↦ ((hasDerivAt_integral_comp_add_telegraphPosition hTm
+      aemeasurable_const hσ hf c p.1 (p.2 - c * (p.1 - t))).comp_sub_const p.2 (c * (p.1 - t))).hasFDerivAt)
     (((ContinuousLinearMap.toSpanSingletonLIE ℝ ℝ).continuous.comp (hD.comp
       (continuous_fst.prodMk (continuous_snd.sub
         (continuous_const.mul (continuous_fst.sub continuous_const)))))).continuousWithinAt)
