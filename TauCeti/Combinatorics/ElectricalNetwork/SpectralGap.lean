@@ -98,6 +98,14 @@ theorem sum_weight_mul_sq_le_mul_dirichletEnergy {T : ℝ}
   rwa [integral_stationaryMeasure, dirichletForm_walk, ← mul_div_assoc,
     div_le_div_iff_of_pos_right hpos] at h
 
+/-- The supremum of a finite family of finite extended nonnegative reals is a real number `T ≥ 0`
+bounding each of them. -/
+private theorem exists_iSup_eq_ofReal {ι : Type*} [Finite ι] {g : ι → ℝ≥0∞}
+    (hg : ∀ i, g i ≠ ⊤) :
+    ∃ T : ℝ, 0 ≤ T ∧ ⨆ i, g i = ENNReal.ofReal T ∧ ∀ i, g i ≤ ENNReal.ofReal T := by
+  have hT := (ENNReal.ofReal_toReal (iSup_ne_top hg)).symm
+  exact ⟨_, ENNReal.toReal_nonneg, hT, fun i => (le_iSup g i).trans_eq hT⟩
+
 /-- **Barta's bound for a network.** On a finite network in which every vertex can reach `B`,
 `∑ x, c x * f x ^ 2 ≤ (max_y E_y τ_B) * D(f)` for every `f` vanishing on `B`. When a single vertex
 lies outside `B` this is an equality. -/
@@ -106,12 +114,11 @@ theorem sum_weight_mul_sq_le_iSup_meanHittingTime_mul
     ENNReal.ofReal (∑ x, N.weight x * f x ^ 2) ≤
       (⨆ y, N.walk.meanHittingTime (Measure.dirac y) B) *
         ENNReal.ofReal (N.dirichletEnergy f) := by
-  have hfin : ⨆ y, N.walk.meanHittingTime (Measure.dirac y) B ≠ ⊤ :=
-    iSup_ne_top fun y => N.meanHittingTime_walk_ne_top_of_forall_reachable hB y
-  rw [← ENNReal.ofReal_toReal hfin, ← ENNReal.ofReal_mul ENNReal.toReal_nonneg]
-  refine ENNReal.ofReal_le_ofReal (N.sum_weight_mul_sq_le_mul_dirichletEnergy (fun x _ => ?_) hf)
-  rw [ENNReal.ofReal_toReal hfin]
-  exact le_iSup (fun y => N.walk.meanHittingTime (Measure.dirac y) B) x
+  obtain ⟨T, hT0, hT, hle⟩ := exists_iSup_eq_ofReal fun y =>
+    N.meanHittingTime_walk_ne_top_of_forall_reachable hB y
+  rw [hT, ← ENNReal.ofReal_mul hT0]
+  exact ENNReal.ofReal_le_ofReal
+    (N.sum_weight_mul_sq_le_mul_dirichletEnergy (fun x _ => hle x) hf)
 
 /-- **The Poincaré inequality of a network from hitting times.** On a finite preconnected network,
 for every vertex `z` and every `f`, with `m = (∑ x, c x * f x) / c_G` the weighted average of `f`,
@@ -123,14 +130,11 @@ theorem sum_weight_mul_sq_le_meanHittingTime_mul (hN : N.graph.Preconnected) (z 
   rcases N.totalWeight_nonneg.eq_or_lt with h0 | hpos
   · simp [N.totalWeight_eq_zero_iff.1 h0.symm]
   have := N.isProbabilityMeasure_stationaryMeasure hpos
-  have hfin : ⨆ y, N.walk.meanHittingTime (Measure.dirac y) {z} ≠ ⊤ :=
-    iSup_ne_top fun y => N.meanHittingTime_walk_ne_top hN y z
-  rw [← ENNReal.ofReal_toReal hfin, ← ENNReal.ofReal_mul ENNReal.toReal_nonneg]
+  obtain ⟨T, hT0, hT, hle⟩ := exists_iSup_eq_ofReal fun y =>
+    N.meanHittingTime_walk_ne_top hN y z
+  rw [hT, ← ENNReal.ofReal_mul hT0]
   refine ENNReal.ofReal_le_ofReal ?_
-  have h := N.isReversible_walk.variance_le_mul_dirichletForm (z := z)
-    (T := (⨆ y, N.walk.meanHittingTime (Measure.dirac y) {z}).toReal) (fun x _ => by
-      rw [ENNReal.ofReal_toReal hfin]
-      exact le_iSup (fun y => N.walk.meanHittingTime (Measure.dirac y) {z}) x) f
+  have h := N.isReversible_walk.variance_le_mul_dirichletForm (fun x _ => hle x) f
   rwa [variance_stationaryMeasure, dirichletForm_walk, ← mul_div_assoc,
     div_le_div_iff_of_pos_right hpos] at h
 
@@ -146,20 +150,17 @@ theorem one_le_spectralGap_mul_iSup_meanHittingTime [Nontrivial V] (hN : N.graph
   have hpos : 0 < N.totalWeight :=
     (N.weight_pos_of_preconnected hN z).trans_le (N.weight_le_totalWeight z)
   have := N.isProbabilityMeasure_stationaryMeasure hpos
-  have hfin : ⨆ y, N.walk.meanHittingTime (Measure.dirac y) {z} ≠ ⊤ :=
-    iSup_ne_top fun y => N.meanHittingTime_walk_ne_top hN y z
-  rw [← ENNReal.ofReal_toReal hfin, ← ENNReal.ofReal_mul Kernel.spectralGap_nonneg,
-    ENNReal.one_le_ofReal]
+  obtain ⟨T, -, hT, hle⟩ := exists_iSup_eq_ofReal fun y =>
+    N.meanHittingTime_walk_ne_top hN y z
+  rw [hT, ← ENNReal.ofReal_mul Kernel.spectralGap_nonneg, ENNReal.one_le_ofReal]
   -- No vertex carries the whole weight, so some function has nonzero variance.
   have hlt (x : V) : N.stationaryMeasure.real {x} < 1 := by
     obtain ⟨y, hy⟩ := exists_ne x
     rw [measureReal_stationaryMeasure_singleton, div_lt_one hpos, totalWeight_def]
     exact single_lt_sum hy (mem_univ x) (mem_univ y) (N.weight_pos_of_preconnected hN y)
       fun w _ _ => N.weight_nonneg w
-  refine N.isReversible_walk.one_le_spectralGap_mul
-    (exists_variance_ne_zero_of_forall_measureReal_singleton_lt_one _ hlt) (z := z) fun x _ => ?_
-  rw [ENNReal.ofReal_toReal hfin]
-  exact le_iSup (fun y => N.walk.meanHittingTime (Measure.dirac y) {z}) x
+  exact N.isReversible_walk.one_le_spectralGap_mul
+    (exists_variance_ne_zero_of_forall_measureReal_singleton_lt_one _ hlt) fun x _ => hle x
 
 /-- **An energy bound from the spectral gap.** On every finite network, for the spectral gap `γ` of
 the walk and its stationary measure `π`, `γ * π(B) * ∑ x, c x * f x ^ 2 ≤ D(f)` for every `f`

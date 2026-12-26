@@ -41,8 +41,7 @@ theorem sum_weight_mul_sq_loopEdge :
       loopEdge.walk.meanHittingTime (Measure.dirac 0) {1} *
         ENNReal.ofReal (loopEdge.dirichletEnergy ![1, 0]) := by
   rw [ElectricalNetworkHittingTime.meanHittingTime_loopEdge]
-  simp [weight_eq_sum, loopEdge_cond, dirichletEnergy_def]
-  norm_num
+  norm_num [weight_eq_sum, loopEdge_cond, dirichletEnergy_def]
 
 /-- On the triangle the mean hitting times of `2` are `16 / 11` from `0` and `15 / 11` from `1`. -/
 theorem toReal_meanHittingTime_triangle :
@@ -50,16 +49,14 @@ theorem toReal_meanHittingTime_triangle :
       ![16 / 11, 15 / 11, 0] := by
   have hw : ∀ x, 0 < triangle.weight x := by
     intro x
-    fin_cases x <;> simp [weight_eq_sum, triangle_cond, Fin.sum_univ_three] <;> norm_num
+    fin_cases x <;> norm_num [weight_eq_sum, triangle_cond, Fin.sum_univ_three]
   refine ((Kernel.eq_toReal_meanHittingTime_iff fun x => ?_).2 ⟨by simp, fun x hx => ?_⟩).symm
   · exact (Kernel.reaches_def x 2).1
       (triangle.reaches_walk_of_reachable (preconnected_triangle x 2))
   · simp_rw [measureReal_def, triangle.toReal_walk_apply_singleton (hw x)]
     fin_cases x
-    · simp [weight_eq_sum, triangle_cond, Fin.sum_univ_three]
-      norm_num
-    · simp [weight_eq_sum, triangle_cond, Fin.sum_univ_three]
-      norm_num
+    · norm_num [weight_eq_sum, triangle_cond, Fin.sum_univ_three]
+    · norm_num [weight_eq_sum, triangle_cond, Fin.sum_univ_three]
     · simp at hx
 
 /-- **The spectral gap of the triangle** is at least `11 / 16 = 1 / max_y E_y τ_2`. -/

@@ -69,6 +69,9 @@ reversible chain and Cheeger's inequality.
   `E(f) = ⟨f, f⟩_π - ⟨f, P f⟩_π`.
 * `ProbabilityTheory.Kernel.IsReversible.dirichletBilinForm_eq_sum_sub_sum_mulVec`: for a
   reversible `π`, `E(f, g) = ⟨f, g⟩_π - ⟨f, P g⟩_π`.
+* `ProbabilityTheory.Kernel.IsReversible.sum_mul_sq_div_le_dirichletForm`: for a reversible `π`,
+  if `u ≥ 0`, `f` vanishes wherever `u` does, and `w + P u ≤ u` where `f ≠ 0`, then
+  `Σ_x π {x} w x f x ² / u x ≤ E(f)`.
 * `ProbabilityTheory.Kernel.IsReversible.dirichletForm_sub`: for a reversible `π`,
   `E(g - u) = E(g) - 2 ⟨u - P u, g⟩_π + E(u)`.
 * `ProbabilityTheory.Kernel.Invariant.dirichletForm_eq_zero_of_ae_eq_const`: an observable
@@ -115,6 +118,8 @@ reversible chain and Cheeger's inequality.
   inequality implies hypercontractivity.
 * N. Th. Varopoulos, *Hardy–Littlewood theory for semigroups*, Journal of Functional Analysis
   63 (1985), 240–260.
+* J. Barta, *Sur la vibration fondamentale d'une membrane*, Comptes Rendus de l'Académie des
+  Sciences 204 (1937), 472–473, for the supersolution argument.
 -/
 
 public section
@@ -464,6 +469,26 @@ theorem IsReversible.dirichletBilinForm_eq_sum_sub_sum_mulVec (hrev : κ.IsRever
   rw [hrev.invariant.dirichletBilinForm_eq_sum_sub_sum_mulVec,
     hrev.sum_transitionMatrix_mulVec_mul f g]
   ring
+
+/-- **A weighted `L²` bound from a supersolution.** Let `κ` be reversible with respect to `π`, let
+`u ≥ 0`, and let `f` vanish wherever `u` does. If `w x + (P u) x ≤ u x` at every state `x` with
+`f x ≠ 0`, then `Σ_x π {x} w x f x ² / u x ≤ E(f)`. -/
+theorem IsReversible.sum_mul_sq_div_le_dirichletForm (hrev : κ.IsReversible π)
+    {f u w : S → ℝ} (hu : 0 ≤ u) (hfu : ∀ x, u x = 0 → f x = 0)
+    (hw : ∀ x, f x ≠ 0 → w x + (κ.transitionMatrix *ᵥ u) x ≤ u x) :
+    ∑ x, π.real {x} * (w x * f x ^ 2 / u x) ≤ κ.dirichletForm π f := by
+  refine le_trans ?_ (dirichletBilinForm_sq_div_le_dirichletForm κ π hu hfu)
+  rw [hrev.dirichletBilinForm_eq_sum_sub_sum_mulVec, ← Finset.sum_sub_distrib]
+  refine Finset.sum_le_sum fun x _ => ?_
+  rcases eq_or_ne (f x) 0 with hx | hx
+  · simp [hx]
+  calc π.real {x} * (w x * f x ^ 2 / u x) = π.real {x} * (f x ^ 2 / u x) * w x := by ring
+    _ ≤ π.real {x} * (f x ^ 2 / u x) * (u x - (κ.transitionMatrix *ᵥ u) x) := by
+        have := hu x
+        gcongr
+        · exact mul_nonneg measureReal_nonneg (div_nonneg (sq_nonneg _) this)
+        · linarith [hw x hx]
+    _ = _ := by ring
 
 /-- For a Markov kernel reversible with respect to `π`, the Dirichlet form is the quadratic form
 of the self-adjoint operator `1 - P` on `ℓ²(π)`, so

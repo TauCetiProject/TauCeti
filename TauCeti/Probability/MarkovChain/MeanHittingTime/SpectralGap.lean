@@ -33,9 +33,6 @@ is at least `1 / T` as soon as some function has nonzero variance.
 
 ## Main results
 
-* `ProbabilityTheory.Kernel.IsReversible.sum_mul_sq_div_le_dirichletForm`: if `u ≥ 0`,
-  `f` vanishes wherever `u` does, and `w + P u ≤ u` where `f ≠ 0`, then
-  `Σ_x π {x} w x f x ² / u x ≤ E(f)`.
 * `ProbabilityTheory.Kernel.IsReversible.integral_sq_le_mul_dirichletForm`: `∫ f² dπ ≤ T · E(f)`
   for `f` vanishing on `B`, when `E_x τ_B ≤ T` off `B`.
 * `ProbabilityTheory.Kernel.IsReversible.variance_le_mul_dirichletForm`: the Poincaré inequality
@@ -54,7 +51,6 @@ is at least `1 / T` as soon as some function has nonzero variance.
 public section
 
 open MeasureTheory
-open scoped ENNReal Matrix
 
 namespace ProbabilityTheory.Kernel
 
@@ -64,26 +60,6 @@ variable {S : Type*} [Fintype S] [MeasurableSpace S] [MeasurableSingletonClass S
 section IsReversible
 
 variable [IsMarkovKernel κ]
-
-/-- **A weighted `L²` bound from a supersolution.** Let `κ` be reversible with respect to `π`, let
-`u ≥ 0`, and let `f` vanish wherever `u` does. If `w x + (P u) x ≤ u x` at every state `x` with
-`f x ≠ 0`, then `Σ_x π {x} w x f x ² / u x ≤ E(f)`. -/
-theorem IsReversible.sum_mul_sq_div_le_dirichletForm [IsFiniteMeasure π] (hrev : κ.IsReversible π)
-    {f u w : S → ℝ} (hu : 0 ≤ u) (hfu : ∀ x, u x = 0 → f x = 0)
-    (hw : ∀ x, f x ≠ 0 → w x + (κ.transitionMatrix *ᵥ u) x ≤ u x) :
-    ∑ x, π.real {x} * (w x * f x ^ 2 / u x) ≤ κ.dirichletForm π f := by
-  refine le_trans ?_ (dirichletBilinForm_sq_div_le_dirichletForm κ π hu hfu)
-  rw [hrev.dirichletBilinForm_eq_sum_sub_sum_mulVec, ← Finset.sum_sub_distrib]
-  refine Finset.sum_le_sum fun x _ => ?_
-  rcases eq_or_ne (f x) 0 with hx | hx
-  · simp [hx]
-  calc π.real {x} * (w x * f x ^ 2 / u x) = π.real {x} * (f x ^ 2 / u x) * w x := by ring
-    _ ≤ π.real {x} * (f x ^ 2 / u x) * (u x - (κ.transitionMatrix *ᵥ u) x) := by
-        have := hu x
-        gcongr
-        · exact mul_nonneg measureReal_nonneg (div_nonneg (sq_nonneg _) this)
-        · linarith [hw x hx]
-    _ = _ := by ring
 
 /-- **An `L²` bound from mean hitting times.** Let `κ` be reversible with respect to `π`. If the
 mean hitting time of `B` is at most `T` from every state outside `B`, then `∫ f² dπ ≤ T · E(f)` for
@@ -141,7 +117,8 @@ theorem IsReversible.variance_le_mul_dirichletForm (hrev : κ.IsReversible π) {
     _ ≤ ∫ x, (f x - f z) ^ 2 ∂π :=
         variance_le_expectation_sq Measurable.of_discrete.aestronglyMeasurable
     _ ≤ T * κ.dirichletForm π (fun x => f x - f z) :=
-        hrev.integral_sq_le_mul_dirichletForm (fun x hx => hT x hx) (by simp)
+        hrev.integral_sq_le_mul_dirichletForm
+          (fun x hx => hT x (Set.mem_singleton_iff.not.1 hx)) (by simp)
     _ = T * κ.dirichletForm π f := by rw [dirichletForm_sub_const]
 
 /-- **The spectral gap from mean hitting times.** Let `κ` be reversible with respect to the
