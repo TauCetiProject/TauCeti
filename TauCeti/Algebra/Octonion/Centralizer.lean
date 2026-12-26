@@ -501,13 +501,10 @@ theorem fixedPoints_map_range_specialLinearAut_of_isIrreducible
     have hw : dotProductEquiv K (Fin 3) x.w ∈
         (Representation.dual ((stdSLRep K 3).comp τ)).invariants := by
       refine Representation.mem_invariants_dual_iff.2 fun γ u => ?_
-      have h := congrArg Octonion.w (he γ)
-      rw [specialLinearAut_apply_w] at h
-      nth_rw 1 [← h]
-      simp only [MonoidHom.comp_apply, stdSLRep_apply_apply, dotProductEquiv_apply_apply,
-        dotProduct_mulVec]
-      rw [← mulVec_transpose, mulVec_mulVec, ← transpose_mul, adjugate_mul, (τ γ).det_coe,
-        one_smul, transpose_one, one_mulVec]
+      -- Pair the fixed octonion `x` with `⟨0, 0, u, 0⟩` in the invariant polar form of the norm.
+      have h := polar_map_of_mem_automorphismGroup (specialLinearAut (τ γ)).property x ⟨0, 0, u, 0⟩
+      rw [he γ] at h
+      simpa [polar_normQuadraticForm, stdSLRep_apply_apply, dotProduct_comm] using h
     rw [Representation.IsIrreducible.invariants_eq_bot_of_finrank_ne_one ‹_› (by simp),
       Submodule.mem_bot] at hv
     rw [(Representation.IsIrreducible.dual ‹_›).invariants_eq_bot_of_finrank_ne_one (by simp),
@@ -531,15 +528,6 @@ theorem centralizer_range_specialLinearAut_comp_inf_range [IsAlgClosed K]
     simpa using Subgroup.mem_centralizer_iff.mp hg _ ⟨γ, rfl⟩
   · rw [← centralizer_range_specialLinearAut]
     exact Subgroup.centralizer_le fun _ ⟨γ, h⟩ => ⟨τ γ, h⟩
-
-/-- Conjugation by `specialLinearAut A * graphAut` on the long-root `SL₃` is the pinned graph
-automorphism followed by conjugation by `A`. -/
-private theorem conj_specialLinearAut_mul_graphAut (A B : SpecialLinearGroup (Fin 3) K) :
-    MulAut.conj (specialLinearAut A * graphAut) (specialLinearAut B) =
-      specialLinearAut (MulAut.conj A (SpecialLinearGroup.typeAGraphAutomorphism 2 K B)) := by
-  rw [map_mul, MulAut.mul_apply, MulAut.conj_apply graphAut, graphAut_inv,
-    graphAut_mul_specialLinearAut_mul_graphAut]
-  simp [MulAut.conj_apply]
 
 /-- Conjugation by `specialLinearAut A * graphAut` inverts the centre of the long-root `SL₃`. -/
 private theorem conj_specialLinearAut_mul_graphAut_of_mem_center (A : SpecialLinearGroup (Fin 3) K)
@@ -625,8 +613,9 @@ theorem coe_centralizerRangeSpecialLinearAutCompEquiv_symm_apply [IsAlgClosed K]
       ((stdSLDualRep K 3).comp τ)))
     (ζ : rootsOfUnity 3 K) :
     ((centralizerRangeSpecialLinearAutCompEquiv hd).symm ζ :
-        automorphismGroup K (Octonion K)) = centralizerRangeSpecialLinearAutEquiv.symm ζ :=
-  (rfl)
+        automorphismGroup K (Octonion K)) = centralizerRangeSpecialLinearAutEquiv.symm ζ := by
+  rw [centralizerRangeSpecialLinearAutCompEquiv, MulEquiv.symm_trans_apply,
+    MulEquiv.subgroupCongr_symm_apply]
 
 /-- An element of the centralizer of an irreducible homomorphism outside the long-root `SL₃` is
 an involution. -/
