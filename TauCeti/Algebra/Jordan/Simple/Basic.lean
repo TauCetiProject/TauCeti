@@ -29,8 +29,9 @@ submodule is a complemented minimal nonzero ideal is simple as an algebra in its
 (`NonUnitalSubalgebra.isSimpleJordan_of_isMinimalNonzeroIdeal`). Conversely, a subalgebra that is
 a Jordan ideal and simple as an algebra is a minimal nonzero ideal.
 
-In a finite-dimensional formally real Jordan algebra over a real closed field every Jordan ideal
-is complemented by its orthogonal complement for the trace form
+In a finite-dimensional formally real Jordan algebra over a real closed field every submodule is
+complemented by its orthogonal complement for the trace form
+(`Submodule.isCompl_orthogonal_traceForm`), which is a Jordan ideal when the submodule is one
 (`Submodule.IsJordanIdeal.exists_isCompl`). So a subalgebra that is a Jordan ideal is simple
 exactly when it is a minimal nonzero ideal
 (`NonUnitalSubalgebra.isSimpleJordan_iff_isMinimalNonzeroIdeal`). In particular each summand of
@@ -144,23 +145,33 @@ end NonUnitalSubalgebra
 
 section FormallyReal
 
+attribute [local instance] IsScalarTower.of_commMagma
+
+/-- In a finite-dimensional formally real Jordan algebra over a real closed field, every submodule
+is complementary to its orthogonal complement for the trace form. -/
+theorem Submodule.isCompl_orthogonal_traceForm {K : Type*} [Field K] [IsRealClosed K]
+    {J : Type*} [NonUnitalNonAssocCommRing J] [Module K J] [SMulCommClass K J J]
+    [IsCommJordan J] [Module.Finite K J] [IsFormallyReal J] (I : Submodule K J) :
+    IsCompl I (LinearMap.BilinForm.orthogonal (traceForm K) I) := by
+  -- Trace positivity uses an order on `K` compatible with its operations.
+  obtain ⟨_, _⟩ := IsSemireal.exists_linearOrder (K := K)
+  exact LinearMap.BilinForm.isCompl_orthogonal_of_anisotropic
+    (fun x y h ↦ (traceForm_comm K x y).symm.trans h) (posDef_traceForm K).anisotropic I
+
 variable {K : Type*} [Field K] [IsRealClosed K] {J : Type*}
   [NonUnitalNonAssocCommSemiring J] [Module K J] [SMulCommClass K J J]
   [IsCommJordan J] [Module.Finite K J] [IsFormallyReal J]
 
 /-- In a finite-dimensional formally real Jordan algebra over a real closed field, every Jordan
-ideal has a complementary Jordan ideal: its orthogonal complement for the trace form. -/
+ideal has a complementary Jordan ideal: its orthogonal complement for the trace form
+(`Submodule.isCompl_orthogonal_traceForm`). -/
 theorem Submodule.IsJordanIdeal.exists_isCompl {I : Submodule K J} (hI : I.IsJordanIdeal) :
     ∃ T : Submodule K J, T.IsJordanIdeal ∧ IsCompl I T := by
-  -- Trace positivity uses additive inverses and an order on `K` compatible with its operations.
+  -- The trace form is defined using additive inverses.
   let : NonUnitalNonAssocCommRing J :=
     { ‹NonUnitalNonAssocCommSemiring J›,
       Module.addCommMonoidToAddCommGroup K (M := J) with }
-  obtain ⟨_, _⟩ := IsSemireal.exists_linearOrder (K := K)
-  let : IsScalarTower K J J := IsScalarTower.of_commMagma K J
-  exact ⟨_, hI.orthogonal (traceForm_assoc K),
-    LinearMap.BilinForm.isCompl_orthogonal_of_anisotropic
-      (fun x y h ↦ (traceForm_comm K x y).symm.trans h) (posDef_traceForm K).anisotropic I⟩
+  exact ⟨_, hI.orthogonal (traceForm_assoc K), I.isCompl_orthogonal_traceForm⟩
 
 /-- In a finite-dimensional formally real Jordan algebra over a real closed field, a subalgebra
 that is a Jordan ideal is simple as an algebra exactly when it is a minimal nonzero ideal. -/
