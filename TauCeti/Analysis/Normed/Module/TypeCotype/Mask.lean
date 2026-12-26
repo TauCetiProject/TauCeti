@@ -229,6 +229,20 @@ theorem maskConst_le_iff [ν.IsNegInvariant] (hν : ∀ᵐ z ∂ν, ‖z‖ = 1)
   ⟨fun h _ x _ ha ↦ (doubleNorm_smul_le_maskConst_mul hν x ha).trans (mul_le_mul_left h _),
     maskConst_le_of_forall⟩
 
+/-- For a sign-symmetric unimodular probability law and a nonzero moment, every mask constant of a
+nontrivial space is at least one, by arrays with a single entry. -/
+theorem one_le_maskConst [Nontrivial E] [ν.IsNegInvariant] (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) (hs : s ≠ 0) :
+    1 ≤ maskConst E M ν s := by
+  obtain ⟨v, hv⟩ := exists_ne (0 : E)
+  let x : Fin 1 × Fin 1 → E := fun _ ↦ v
+  have ha : M.Allowed (1 : Fin 1 × Fin 1 → 𝕜) := by
+    cases M <;> simp [Subsingleton.elim _ (0 : Fin 1)]
+  have h0 : doubleNorm ν s x ≠ 0 := fun h ↦
+    hv (congrFun ((doubleNorm_eq_zero_iff_of_ae_norm_eq_one hν hs).1 h) (0, 0))
+  have h := div_le_maskConst (ν := ν) (s := s) x ha
+  rwa [one_smul, ENNReal.div_self h0
+    (doubleNorm_ne_top_of_ae_norm_le_one (hν.mono fun _ hz ↦ hz.le) x)] at h
+
 omit [IsProbabilityMeasure ν] in
 /-- For a unit law, the entry coefficients are almost surely full multipliers, and so are their
 entrywise inverses. -/

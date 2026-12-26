@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Scale
 import TauCeti.Analysis.InnerProductSpace.Operator.OrthogonalSum
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Schmidt
+import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Invariance
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Pinching
 
 /-!
@@ -27,6 +28,10 @@ operator `X` along two orthonormal families satisfy
 `Σ_{i ∈ s} ⟪fᵢ, X eᵢ⟫ fᵢ ⊗ eᵢ*` is a pinching of `X`. These two statements reduce trace duality
 between Schatten classes to the duality of `ℓᵖ` and `ℓ^q`.
 
+An operator of rank at most one has a single approximation number, so all its Schatten gauges,
+including the compact endpoint, are its operator norm (`TauCeti.schattenGauge_of_rank_le_one`). In
+particular `‖x ⊗ y*‖_p = ‖x‖ ‖y‖` for every `p` (`TauCeti.schattenGauge_rankOne`).
+
 ## References
 
 * B. Simon, *Trace Ideals and Their Applications*, second edition, AMS, 2005, Chapter 2.
@@ -38,6 +43,37 @@ noncomputable section
 
 open ContinuousLinearMap InnerProductSpace TauCeti
 open scoped ENNReal InnerProductSpace
+
+namespace TauCeti
+
+variable {𝕜 : Type*} [RCLike 𝕜] (p : ℝ≥0∞) [Fact (1 ≤ p)] {E F : Type*}
+  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
+  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
+
+/-- Every Schatten gauge of an operator of rank at most one is its operator norm. -/
+theorem schattenGauge_of_rank_le_one {X : E →L[𝕜] F} (hX : X.rank ≤ 1) :
+    schattenGauge p X = ‖X‖ₑ := by
+  rcases eq_or_ne p ∞ with rfl | hp
+  · exact schattenGauge_top_of_rank_le (k := 1) (by simpa using hX)
+  have hp0 : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hp
+  rw [schattenGauge_eq_tsum_of_ne_top p hp, tsum_eq_single 0 fun n hn ↦ ?_,
+    X.singularValue_zero, ← ENNReal.rpow_mul, mul_one_div_cancel hp0.ne', ENNReal.rpow_one,
+    eNorm_eq_nnNorm]
+  rw [X.singularValue_eq_zero_of_rank_le
+    (hX.trans (by exact_mod_cast Nat.one_le_iff_ne_zero.2 hn)), ENNReal.coe_zero,
+    ENNReal.zero_rpow_of_pos hp0]
+
+/-- Every Schatten gauge of the rank-one operator `z ↦ ⟪y, z⟫ x` is `‖x‖ ‖y‖`. -/
+@[simp]
+theorem schattenGauge_rankOne (x : F) (y : E) :
+    schattenGauge p (rankOne 𝕜 x y) = ‖x‖ₑ * ‖y‖ₑ := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp [schattenGauge_eq_zero_iff]
+  rcases eq_or_ne y 0 with rfl | hy
+  · simp [schattenGauge_eq_zero_iff]
+  rw [schattenGauge_of_rank_le_one p (rank_rankOne hx hy).le, eNorm_rankOne]
+
+end TauCeti
 
 namespace Orthonormal
 
