@@ -35,12 +35,6 @@ public section
 
 namespace TauCeti
 
-/-- The kernel of multiplication by `n` is the `n`-torsion subgroup. -/
-private theorem ker_nsmul_eq_torsionBy (G : Type*) [AddCommGroup G] (n : ℕ) :
-    (nsmulAddMonoidHom (α := G) n).ker = AddSubgroup.torsionBy G (n : ℤ) := by
-  ext x
-  rw [AddMonoidHom.mem_ker, nsmulAddMonoidHom_apply, AddSubgroup.torsionBy.nsmul_iff]
-
 /-- **`Q` of multiplication by `n`.** On a finitely generated abelian group `M` and an abelian
 group `D` it is `n ^ rank M · #M[n] · #D[n]`. -/
 theorem indexMulCardKer_nsmul (M D : Type*) [AddCommGroup M] [AddGroup.FG M] [AddCommGroup D]
@@ -49,7 +43,8 @@ theorem indexMulCardKer_nsmul (M D : Type*) [AddCommGroup M] [AddGroup.FG M] [Ad
       n ^ Module.finrank ℤ M * Nat.card (AddSubgroup.torsionBy M (n : ℤ)) *
         Nat.card (AddSubgroup.torsionBy D (n : ℤ)) := by
   rw [AddMonoidHom.indexMulCardKer_def, AddSubgroup.index_range_nsmul_of_fg,
-    ker_nsmul_eq_torsionBy M, ker_nsmul_eq_torsionBy D]
+    ker_nsmulAddMonoidHom_eq_torsionBy M,
+    ker_nsmulAddMonoidHom_eq_torsionBy D]
 
 /-- **`Q` of multiplication by a prime power `p ^ m`** on a finite free `ℤ`-module `M` and on
 `(ℚ_p ⧸ ℤ_p) ^ ι` with `ι` finite is `(p ^ m) ^ (rank M + #ι)`. -/
@@ -60,8 +55,8 @@ theorem indexMulCardKer_nsmul_padicQuotient (M ι : Type*) [AddCommGroup M] [Mod
       (p ^ m) ^ (Module.finrank ℤ M + Nat.card ι) := by
   have h := TateModule.natCard_tateModuleLevel_padicQuotient p m
   simp only [TateModuleLevel] at h
-  rw [AddMonoidHom.indexMulCardKer_def, AddSubgroup.index_range_nsmul, ker_nsmul_eq_torsionBy,
-    pow_add, Nat.card_congr (AddSubgroup.torsionByPiEquiv
+  rw [AddMonoidHom.indexMulCardKer_def, AddSubgroup.index_range_nsmul,
+    ker_nsmulAddMonoidHom_eq_torsionBy, pow_add, Nat.card_congr (AddSubgroup.torsionByPiEquiv
       (fun _ : ι ↦ ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])) _).toEquiv, Nat.card_fun, h]
 
 end TauCeti
