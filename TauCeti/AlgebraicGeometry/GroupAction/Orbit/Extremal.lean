@@ -23,7 +23,8 @@ In the reconstruction of a homomorphism `Γ → H(k)` from a pseudocharacter, `G
 `Γ`, and `p` forgets the last entry. The unique extension of an extremal tuple by one entry is then
 the value of the homomorphism.
 
-The extremal member has an orbit of the largest dimension and, among these, a minimal stabilizer.
+The extremal member has an orbit of the largest dimension and, among these, a stabilizer that is
+minimal as a closed subset of `G`.
 The classical argument uses the dimension and the number of components of the stabilizer. Here the
 stabilizers are closed subsets of a Noetherian space, so a minimal one exists for the inclusion,
 and components are not necessary.
@@ -35,8 +36,8 @@ and components are not necessary.
 * `TauCeti.SchemeAction.isClosed_orbit_of_topologicalKrullDim_orbit_le`: a point `y` has a closed
   orbit if its image `x` under an equivariant morphism has a closed orbit and the orbit of `y` has
   at most the dimension of the orbit of `x`.
-* `TauCeti.SchemeAction.isClosed_orbit_of_forall_smul_eq`: the same conclusion if the stabilizer of
-  `x` fixes `y`.
+* `TauCeti.SchemeAction.isClosed_orbit_of_forall_smul_eq`: the same conclusion if each rational
+  point of `G` that fixes `x` also fixes `y`.
 * `TauCeti.SchemeAction.exists_smul_eq_of_topologicalKrullDim_orbit_le`: if `y'` satisfies these
   conditions and `y` lies in the closure of its orbit, then `y'` is a translate of `y`.
 
@@ -111,8 +112,8 @@ theorem exists_smul_eq_of_topologicalKrullDim_orbit_le (y y' : 𝟙_ (Over (Spec
 end Closed
 
 /-- Let `x` lie in the closure of the orbit of the image of `y`, let the orbit of `x` have at least
-the dimension of the orbit of this image, and let the stabilizer of `x` fix each translate of `y`
-above `x`. Then exactly one translate of `y` lies above `x`. -/
+the dimension of the orbit of this image, and let each rational point of `G` that fixes `x` also fix
+each translate of `y` above `x`. Then exactly one translate of `y` lies above `x`. -/
 theorem existsUnique_comp_eq_and_smul_eq (x : 𝟙_ (Over (Spec (.of k))) ⟶ X)
     (y : 𝟙_ (Over (Spec (.of k))) ⟶ Y) {a : (𝟙_ (Over (Spec (.of k)))).left}
     (hx : x.left a ∈ orbitClosure G (y ≫ p))
@@ -125,9 +126,12 @@ theorem existsUnique_comp_eq_and_smul_eq (x : 𝟙_ (Over (Spec (.of k))) ⟶ X)
   rw [← IsModHom.map_smul] at hg
   refine ⟨g • y, ⟨hg, g, rfl⟩, ?_⟩
   rintro _ ⟨hw, g', rfl⟩
-  have := hstab g hg (g' * g⁻¹) (by
-    rw [← hg, ← IsModHom.map_smul, smul_smul, inv_mul_cancel_right, hw, hg])
-  rwa [smul_smul, inv_mul_cancel_right] at this
+  have hfix : (g' * g⁻¹) • x = x :=
+    calc (g' * g⁻¹) • x = (g' * g⁻¹) • ((g • y) ≫ p) := by rw [hg]
+      _ = (g' • y) ≫ p := by rw [← IsModHom.map_smul, smul_smul, inv_mul_cancel_right]
+      _ = x := hw
+  calc g' • y = (g' * g⁻¹) • g • y := by rw [smul_smul, inv_mul_cancel_right]
+    _ = g • y := hstab g hg _ hfix
 
 end Equivariant
 
@@ -138,7 +142,8 @@ variable {I : Type v} [Nonempty I] (Z : I → Over (Spec (.of k))) [∀ i, ModOb
   (z : ∀ i, 𝟙_ (Over (Spec (.of k))) ⟶ Z i)
 
 /-- A family of rational points on schemes with an action of `G` has a member whose orbit has the
-largest dimension and whose stabilizer contains no smaller stabilizer of a member. -/
+largest dimension and whose stabilizer is minimal, as a closed subset of `G`, among the stabilizers
+of the members. -/
 theorem exists_topologicalKrullDim_orbit_le_and_forall_smul_eq :
     ∃ i, (∀ j, topologicalKrullDim (orbit G (z j)) ≤ topologicalKrullDim (orbit G (z i))) ∧
       ∀ j, (∀ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • z j = z j → g • z i = z i) →
@@ -166,7 +171,7 @@ theorem exists_topologicalKrullDim_orbit_le_and_forall_smul_eq :
 /-- **One-entry extension.** A family of rational points on schemes with an action of `G` has a
 member `i` with this property: for each member `j` and each equivariant `p : Z j ⟶ Z i` such that
 `z i` lies in the closure of the orbit of the image of `z j`, exactly one translate of `z j` lies
-above `z i`, and the stabilizer of `z i` fixes it. -/
+above `z i`, and each rational point of `G` that fixes `z i` also fixes it. -/
 theorem exists_forall_existsUnique_comp_eq :
     ∃ i, ∀ (j : I) (p : Z j ⟶ Z i) [IsModHom G p] (a : (𝟙_ (Over (Spec (.of k)))).left),
       (z i).left a ∈ orbitClosure G (z j ≫ p) →
@@ -181,13 +186,21 @@ theorem exists_forall_existsUnique_comp_eq :
   have hstab (g : 𝟙_ (Over (Spec (.of k))) ⟶ G) (hg : (g • z j) ≫ p = z i)
       (f : 𝟙_ (Over (Spec (.of k))) ⟶ G) (hf : f • z i = z i) :
       f • g • z j = g • z j := by
+    -- Minimality applies to the translate `h * g` of `z j`, which lies above `h • z i`.
+    have habove : ((h * g) • z j) ≫ p = h • z i := by rw [mul_smul, IsModHom.map_smul, hg]
+    have hconj : (h * f * h⁻¹) • h • z i = h • z i :=
+      calc (h * f * h⁻¹) • h • z i = h • f • z i := by
+            rw [smul_smul, inv_mul_cancel_right, mul_smul]
+        _ = h • z i := by rw [hf]
     have h₁ : (h * f * h⁻¹) • (h * g) • z j = (h * g) • z j :=
-      hmin (j, h * g) (fun f' (hf' : f' • (h * g) • z j = (h * g) • z j) ↦ by
-        have := congrArg (· ≫ p) hf'
-        simpa only [IsModHom.map_smul, mul_smul, hg] using this) (h * f * h⁻¹)
-        (by rw [smul_smul, inv_mul_cancel_right, mul_smul, hf])
+      hmin (j, h * g) (fun f' (hf' : f' • (h * g) • z j = (h * g) • z j) ↦
+        calc f' • h • z i = (f' • (h * g) • z j) ≫ p := by rw [IsModHom.map_smul, habove]
+          _ = h • z i := by rw [hf', habove]) _ hconj
     refine smul_left_cancel h ?_
-    simpa only [mul_smul, inv_smul_smul] using h₁
+    calc h • f • g • z j = (h * f * h⁻¹) • (h * g) • z j := by
+          simp only [mul_smul, inv_smul_smul]
+      _ = (h * g) • z j := h₁
+      _ = h • g • z j := mul_smul _ _ _
   have h₁ : topologicalKrullDim (orbit G ((1 : 𝟙_ (Over (Spec (.of k))) ⟶ G) • z j)) ≤
       topologicalKrullDim (orbit G (h • z i)) := hdim (j, 1)
   rw [orbit_smul, orbit_smul] at h₁

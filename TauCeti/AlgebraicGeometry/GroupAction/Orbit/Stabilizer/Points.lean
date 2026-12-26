@@ -13,10 +13,11 @@ import TauCeti.AlgebraicGeometry.RationalPoint.Image
 # Rational points of stabilizers
 
 Let a group scheme `G` locally of finite type over an algebraically closed field act on `X` and on
-`Y`, and let `x` and `y` be rational points of `X` and `Y`. The stabilizer of `x` is a closed subset
-of `G`, and its rational points determine it. So if each rational point of `G` that fixes `x` also
-fixes `y`, then the stabilizer of `x` lies in the stabilizer of `y`. The points `x` and `y` can lie
-on different schemes, and no equivariant morphism between these schemes is necessary.
+`Y`, and let `x` and `y` be rational points of `X` and `Y`. The underlying set of the stabilizer of
+`x` is a closed subset of `G`, and its rational points determine it. So if each rational point of
+`G` that fixes `x` also fixes `y`, then this closed subset for `x` lies in the one for `y`. The
+points `x` and `y` can lie on different schemes, and no equivariant morphism between these schemes
+is necessary.
 
 The stabilizer is not assumed to be reduced: only its underlying closed subset is used.
 
@@ -25,8 +26,8 @@ The stabilizer is not assumed to be reduced: only its underlying closed subset i
 * `TauCeti.SchemeAction.left_apply_mem_range_orbitFiber_incl_iff`: a rational point `g` of `G` lies
   in the orbit fibre of `x` over `y` exactly when `g • x = y`. For `y = x`, it lies in the
   stabilizer of `x` exactly when it fixes `x`.
-* `TauCeti.SchemeAction.range_stabilizer_incl_subset_iff`: inclusions of stabilizers are tested on
-  rational points.
+* `TauCeti.SchemeAction.range_stabilizer_incl_subset_iff`: inclusions of the underlying closed
+  subsets of stabilizers are tested on rational points.
 
 ## References
 
@@ -65,8 +66,9 @@ section AlgClosed
 variable {k : Type u} [Field k] [IsAlgClosed k] (G : Over (Spec (.of k)))
   {X Y : Over (Spec (.of k))} [GrpObj G] [ModObj G X] [ModObj G Y] [LocallyOfFiniteType G.hom]
 
-/-- The stabilizer of `x` lies in the stabilizer of `y` exactly when each rational point of `G`
-that fixes `x` also fixes `y`. The two points can lie on different schemes. -/
+/-- The underlying closed subset of the stabilizer of `x` lies in that of the stabilizer of `y`
+exactly when each rational point of `G` that fixes `x` also fixes `y`. The two
+points can lie on different schemes. -/
 theorem range_stabilizer_incl_subset_iff (x : 𝟙_ (Over (Spec (.of k))) ⟶ X)
     (y : 𝟙_ (Over (Spec (.of k))) ⟶ Y) :
     Set.range (stabilizer.incl G x).left ⊆ Set.range (stabilizer.incl G y).left ↔
