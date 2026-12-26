@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ChartQuantization
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology
-import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Complete
-import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # Matrix-valued chart symbols of pseudodifferential operators between bundles
@@ -189,24 +187,6 @@ variable {X : Type*} [TopologicalSpace X]
 
 /-! ### Continuity in the operator -/
 
-/-- Applying a complex-linear map to the coefficients of classical symbols is continuous, by the
-closed graph theorem: the full symbols of the images converge. -/
-private theorem continuous_map_of_map_smul {V₁ W₁ V₂ W₂ : Type*} [NormedAddCommGroup V₁]
-    [NormedSpace ℂ V₁] [NormedAddCommGroup W₁] [NormedSpace ℂ W₁] [CompleteSpace W₁]
-    [NormedAddCommGroup V₂] [NormedSpace ℂ V₂] [NormedAddCommGroup W₂] [NormedSpace ℂ W₂]
-    [CompleteSpace W₂] (Φ : (V₁ →L[ℂ] W₁) →L[ℝ] (V₂ →L[ℂ] W₂))
-    (hΦ : ∀ (c : ℂ) (T : V₁ →L[ℂ] W₁), Φ (c • T) = c • Φ T) :
-    Continuous fun a : ClassicalSymbol n V₁ W₁ m ↦ a.map Φ := by
-  let L : ClassicalSymbol n V₁ W₁ m →ₗ[ℂ] ClassicalSymbol n V₂ W₂ m :=
-    { toFun a := a.map Φ
-      map_add' a b := ClassicalSymbol.ext <| Symbol.ext <| funext fun z ↦ by simp
-      map_smul' c a := ClassicalSymbol.ext <| Symbol.ext <| funext fun z ↦ by simp [hΦ] }
-  refine L.continuous_of_seq_closed_graph_of_hasZeroSequenceOfUnits fun a a₀ b ha hb ↦ ?_
-  refine ClassicalSymbol.ext (tendsto_nhds_unique
-    ((ClassicalSymbol.continuous_toSymbol.tendsto b).comp hb) ?_)
-  simpa only [L, Function.comp_def, LinearMap.coe_mk, AddHom.coe_mk, ClassicalSymbol.toSymbol_map]
-    using (((Symbol.continuous_map Φ).comp ClassicalSymbol.continuous_toSymbol).tendsto a₀).comp ha
-
 /-- **The matrix-valued symbol of a chart compression depends continuously on the operator**, for
 the coefficient and remainder seminorms of classical symbols. -/
 theorem continuous_sectionChartCompressionSymbol {e : OpenPartialHomeomorph M (CoordinateSpace n)}
@@ -219,7 +199,7 @@ theorem continuous_sectionChartCompressionSymbol {e : OpenPartialHomeomorph M (C
   refine Continuous.congr ?_ fun P ↦ (sectionChartCompressionSymbol_eq_sum he t hE t' hF φ ψ
     (finBasis ℂ V) (finBasis ℂ W) (hρs.trans hE) (hρs.trans hF) hρ P).symm
   exact continuous_finsetSum _ fun i _ ↦ continuous_finsetSum _ fun j _ ↦
-    (continuous_map_of_map_smul _ fun c T ↦ by ext; simp).comp
+    (ClassicalSymbol.continuous_map _).comp
       ((classicalPseudodifferentialOperators.continuous_chartCompressionSymbol he φ ψ).comp
         (continuous_entry ..))
 
@@ -300,9 +280,8 @@ theorem continuous_sectionChartQuantization {e : OpenPartialHomeomorph M (Coordi
     (continuous_toSpanSingleton_comp_comp_cutoffFrameCoeff (m := m) t ρ hρ
       ((finBasis ℂ V).coord i).toContinuousLinearMap
       (t'.cutoffFrameSection ρ' hρ' (finBasis ℂ W j))).comp
-        ((e.chartQuantizationCLM he φ ψ).continuous.comp (continuous_map_of_map_smul
-          (Symbol.entryMap ((finBasis ℂ W).coord j).toContinuousLinearMap (finBasis ℂ V i))
-          fun c T ↦ by ext; simp))
+        ((e.chartQuantizationCLM he φ ψ).continuous.comp (ClassicalSymbol.continuous_map
+          (Symbol.entryMap ((finBasis ℂ W).coord j).toContinuousLinearMap (finBasis ℂ V i))))
   refine (continuous_finsetSum Finset.univ fun i _ ↦
     continuous_finsetSum Finset.univ fun j _ ↦ h i j).congr fun a ↦ Subtype.ext ?_
   refine Eq.trans ?_ (e.sectionChartQuantization_eq_sum he t t' φ ψ hφ hψ a (finBasis ℂ V)
