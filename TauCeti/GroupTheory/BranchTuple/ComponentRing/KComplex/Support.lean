@@ -41,7 +41,8 @@ open HomologicalComplex
 
 variable {k : Type*} {G : Type*} [Group G] {c : ConjClasses G}
 
-private theorem gen_smul_mem [CommSemiring k] (g : c.carrier) {p : ℕ}
+/-- Each Hurwitz generator raises the length grading of the regular module by one. -/
+theorem gen_smul_mem_lengthGrade [CommSemiring k] (g : c.carrier) {p : ℕ}
     {x : ComponentRing k c.carrier}
     (hx : x ∈ (InternalGrading.ofDecomposition (lengthGrade k c.carrier)).piece p) :
     gen k g • x ∈ (InternalGrading.ofDecomposition (lengthGrade k c.carrier)).piece (p + 1) := by
@@ -59,7 +60,15 @@ def kHomologyGrading (q : ℕ) :
       (ComponentRing k c.carrier)).homology q) ℕ :=
   (kComplex k (gen k) (isHurwitzFamily_gen c) (ComponentRing k c.carrier)).homologyGrading
     (KComplex.grading c (InternalGrading.ofDecomposition (lengthGrade k c.carrier)) 1)
-    (KComplex.isHomogeneous_kComplex_d gen_smul_mem (isHurwitzFamily_gen c)) q
+    (KComplex.isHomogeneous_kComplex_d gen_smul_mem_lengthGrade (isHurwitzFamily_gen c)) q
+
+/-- The regular K-homology grading is induced by the length grading with tuple shift one. -/
+theorem kHomologyGrading_def (q : ℕ) :
+    kHomologyGrading k c q =
+      (kComplex k (gen k) (isHurwitzFamily_gen c) (ComponentRing k c.carrier)).homologyGrading
+        (KComplex.grading c (InternalGrading.ofDecomposition (lengthGrade k c.carrier)) 1)
+        (KComplex.isHomogeneous_kComplex_d gen_smul_mem_lengthGrade (isHurwitzFamily_gen c)) q :=
+  (rfl)
 
 /-- A class has internal degree `p + q` precisely when it has a cycle representative with
 coefficients homogeneous of length `p`. -/
@@ -72,25 +81,17 @@ theorem mem_kHomologyGrading_piece_add_iff {q p : ℕ}
          ∀ w, y w ∈ lengthGrade k c.carrier p) ∧
           (kComplex k (gen k) (isHurwitzFamily_gen c)
             (ComponentRing k c.carrier)).moduleCatKerHomologyClass rfl z = x := by
-  -- Use the tuple modules exposed by kComplex to read the grading on its terms.
-  erw [kHomologyGrading, mem_homologyGrading_piece_iff]
-  refine exists_congr fun z ↦ and_congr_left' ?_
-  simpa only [Nat.nsmul_eq_mul, mul_one, InternalGrading.ofDecomposition_piece] using!
-    KComplex.mem_grading_piece_add_iff c
-      (InternalGrading.ofDecomposition (lengthGrade k c.carrier)) 1 (p := p) (q := q) (x := z.val)
+  rw [kHomologyGrading_def]
+  simpa only [Nat.nsmul_eq_mul, mul_one, InternalGrading.ofDecomposition_piece] using
+    KComplex.mem_homologyGrading_piece_add_iff gen_smul_mem_lengthGrade
+      (isHurwitzFamily_gen c) (p := p) (x := x)
 
 /-- There are no classes below the chain degree. -/
 theorem kHomologyGrading_piece_eq_bot_of_lt (k : Type*) [CommRing k] (c : ConjClasses G)
     {q n : ℕ} (hn : n < q) : (kHomologyGrading k c q).piece n = ⊥ := by
-  rw [eq_bot_iff]
-  intro x hx
-  -- Use the tuple modules exposed by kComplex to read the grading on its terms.
-  erw [kHomologyGrading, mem_homologyGrading_piece_iff] at hx
-  obtain ⟨z, hz, rfl⟩ := hx
-  erw [KComplex.grading_piece_eq_bot _ _ _ (fun p ↦ by simp; omega), Submodule.mem_bot] at hz
-  have he : z = 0 := Subtype.ext hz
-  rw [he, map_zero]
-  exact zero_mem _
+  rw [kHomologyGrading_def]
+  exact KComplex.homologyGrading_piece_eq_bot gen_smul_mem_lengthGrade (isHurwitzFamily_gen c)
+    (fun p ↦ by simp; omega)
 
 /-- If right multiplication by an element of the augmentation ideal covers coefficient
 degree `n` from degree `p` and is injective in degree `p + 1`, then internal degree `n + q`
@@ -106,7 +107,7 @@ theorem kHomologyGrading_piece_eq_bot_of_surjOn_mul {u : ComponentRing k c.carri
     rw [LinearMap.toSpanSingleton_apply, smul_eq_mul]
   have h := KComplex.homologyGrading_piece_le_range_homologyMap_kComplexMap
     (𝓥 := 𝓡) (𝓦 := 𝓡) (δ := 1) (n := n) (p := p) (isHurwitzFamily_gen c)
-    (LinearMap.toSpanSingleton _ _ u) gen_smul_mem gen_smul_mem q
+    (LinearMap.toSpanSingleton _ _ u) gen_smul_mem_lengthGrade gen_smul_mem_lengthGrade q
     (by simpa only [𝓡, InternalGrading.ofDecomposition_piece, hf] using hs)
     (by simpa only [𝓡, InternalGrading.ofDecomposition_piece, hf] using hi)
   have hz := homologyMap_kComplexMulRight_eq_zero hu q
@@ -116,11 +117,13 @@ theorem kHomologyGrading_piece_eq_bot_of_surjOn_mul {u : ComponentRing k c.carri
     rw [kComplexMulRight_f, kComplexMap_f]
   rw [he] at hz
   rw [hz, ModuleCat.hom_zero, LinearMap.range_zero, Nat.nsmul_eq_mul, mul_one] at h
-  exact eq_bot_iff.mpr h
+  rw [kHomologyGrading_def, eq_bot_iff]
+  exact h
 
 /-- **Linear support of regular K-homology** (Ellenberg–Venkatesh–Westerland, Proposition 4.12).
-If multiplication by the stabilization sum of block length `m` is bijective in source degrees
-above `A₁`, then `H_q K(R)` vanishes in internal degrees above `A₁ + m + q`. -/
+Let `m` be a positive block length with `a ^ m = 1` for every `a ∈ c`. If multiplication by the
+stabilization sum of block length `m` is bijective in source degrees above `A₁`, then `H_q K(R)`
+vanishes in internal degrees above `A₁ + m + q`. -/
 theorem kHomologyGrading_piece_eq_bot_of_bijOn_stabilizationSum_mul
     [Fintype c.carrier] {m A₁ : ℕ} (hm : m ≠ 0) (hp : ∀ a ∈ c.carrier, a ^ m = 1)
     (hU : ∀ p > A₁, Set.BijOn (stabilizationSum k c.carrier m * ·)

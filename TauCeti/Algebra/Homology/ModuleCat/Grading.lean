@@ -66,6 +66,44 @@ theorem mem_homologyGrading_piece_iff {i : ι} {p : Γ} {x : K.homology i} :
         z.val ∈ (G i).piece p ∧ K.moduleCatKerHomologyClass rfl z = x := by
   simp only [homologyGrading, Submodule.mem_map, InternalGrading.mem_ker_piece]
 
+/-- The class of a degree-`p` cycle has degree `p` in homology. -/
+theorem moduleCatKerHomologyClass_mem_homologyGrading_piece {i : ι} {p : Γ}
+    {z : LinearMap.ker (K.d i (c.next i)).hom} (hz : z.val ∈ (G i).piece p) :
+    K.moduleCatKerHomologyClass rfl z ∈ (K.homologyGrading G hd i).piece p :=
+  (K.mem_homologyGrading_piece_iff G hd).mpr ⟨z, hz, rfl⟩
+
+/-- Projecting a class to degree `p` amounts to projecting its cycle representative. -/
+@[simp]
+theorem decompose_moduleCatKerHomologyClass {i : ι}
+    (z : LinearMap.ker (K.d i (c.next i)).hom) (p : Γ) :
+    (_root_.DirectSum.decompose (K.homologyGrading G hd i).piece
+      (K.moduleCatKerHomologyClass rfl z) p : K.homology i) =
+      K.moduleCatKerHomologyClass rfl (_root_.DirectSum.decompose ((G i).ker (hd i _)).piece z p) :=
+  (_root_.DirectSum.map_decompose_shift ((G i).ker (hd i _)).piece
+    (K.homologyGrading G hd i).piece (K.moduleCatKerHomologyClass (n := i) rfl).toAddMonoidHom
+    _root_.id Function.injective_id (fun _ _ hz ↦
+      K.moduleCatKerHomologyClass_mem_homologyGrading_piece G hd
+        (((G i).mem_ker_piece (hd i _)).mp hz)) p z).symm
+
+/-- Homology vanishes in each internal degree where the corresponding term vanishes. -/
+theorem homologyGrading_piece_eq_bot {i : ι} {p : Γ} (h : (G i).piece p = ⊥) :
+    (K.homologyGrading G hd i).piece p = ⊥ := by
+  simp only [homologyGrading, (G i).ker_piece_eq_bot (hd i _) h, Submodule.map_bot]
+
+/-- A chain map homogeneous of degree `a` in every term induces a map of degree `a` on homology. -/
+theorem isHomogeneous_homologyMap {L : HomologicalComplex (ModuleCat R) c}
+    (H : ∀ i, InternalGrading R (L.X i) Γ)
+    (hd' : ∀ i j, LinearMap.IsHomogeneous (L.d i j).hom (H i).piece (H j).piece 0)
+    (φ : K ⟶ L) {a : Γ}
+    (hφ : ∀ i, LinearMap.IsHomogeneous (φ.f i).hom (G i).piece (H i).piece a) (i : ι) :
+    LinearMap.IsHomogeneous (homologyMap φ i).hom (K.homologyGrading G hd i).piece
+      (L.homologyGrading H hd' i).piece a := by
+  refine LinearMap.isHomogeneous_def.mpr fun p x hx ↦ ?_
+  obtain ⟨z, hz, rfl⟩ := (K.mem_homologyGrading_piece_iff G hd).mp hx
+  -- The underlying linear map acts by the ModuleCat morphism on classes.
+  erw [homologyMap_moduleCatKerHomologyClass]
+  exact L.moduleCatKerHomologyClass_mem_homologyGrading_piece H hd' ((hφ i).map_mem hz)
+
 /-- A homogeneous piece of homology lies in the image of a chain map if representatives lift
 to a submodule whose differentials are detected by the map in the next term. -/
 theorem homologyGrading_piece_le_range_homologyMap

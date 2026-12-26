@@ -54,6 +54,17 @@ theorem grading_piece_eq_bot {q : ℕ} {n : Γ} (h : ∀ p, p + q • δ ≠ n) 
   rw [grading, InternalGrading.coarsen_piece, eq_bot_iff, coarsenGrading_le_iff]
   exact fun p hp ↦ (h p hp).elim
 
+variable [AddMonoid Γ] (𝓜 : InternalGrading k M Γ) (δ : Γ) in
+/-- A single tuple with coefficient of degree `p` has internal degree `p + q • δ`. -/
+theorem single_mem_grading_piece {q : ℕ} (w : Fin q → c.carrier) {p : Γ} {m : M}
+    (hm : m ∈ 𝓜.piece p) : Finsupp.single w m ∈ (grading c 𝓜 δ q).piece (p + q • δ) := by
+  classical
+  rw [grading, InternalGrading.coarsen_piece]
+  apply mem_coarsenGrading_of_mem
+  rw [InternalGrading.mem_map_piece_iff, LinearEquiv.symm_symm, finsuppLEquivDirectSum_single,
+    InternalGrading.directSum_piece]
+  exact InternalGrading.lof_mem_directSumPiece (fun _ ↦ 𝓜) p w ⟨m, hm⟩
+
 variable [AddRightCancelMonoid Γ] (𝓜 : InternalGrading k M Γ) (δ : Γ)
 
 /-- Membership in a shifted piece is tested on each coefficient. -/
@@ -115,6 +126,27 @@ theorem isHomogeneous_kComplex_d (h : IsHurwitzFamily r) (i j : ℕ) :
 
 open HomologicalComplex
 
+/-- A class in `H_q K(M)` has degree `p + q • δ` precisely when it has a cycle representative
+whose coefficients all have degree `p`. -/
+theorem mem_homologyGrading_piece_add_iff (h : IsHurwitzFamily r) {q : ℕ} {p : Γ}
+    {x : (kComplex k r h M).homology q} :
+    x ∈ ((kComplex k r h M).homologyGrading (grading c 𝓜 δ)
+      (isHomogeneous_kComplex_d hr h) q).piece (p + q • δ) ↔
+      ∃ z : LinearMap.ker ((kComplex k r h M).d q ((ComplexShape.down ℕ).next q)).hom,
+        (let y : (Fin q → c.carrier) →₀ M := z.val
+         ∀ w, y w ∈ 𝓜.piece p) ∧ (kComplex k r h M).moduleCatKerHomologyClass rfl z = x := by
+  -- By kComplex_X the underlying cycle is a finitely supported function on tuples.
+  erw [mem_homologyGrading_piece_iff]
+  refine exists_congr fun z ↦ and_congr_left' ?_
+  exact mem_grading_piece_add_iff c 𝓜 δ (x := z.val)
+
+/-- Homology vanishes outside the image of the coefficient degree shift. -/
+theorem homologyGrading_piece_eq_bot (h : IsHurwitzFamily r) {q : ℕ} {n : Γ}
+    (hn : ∀ p, p + q • δ ≠ n) :
+    ((kComplex k r h M).homologyGrading (grading c 𝓜 δ)
+      (isHomogeneous_kComplex_d hr h) q).piece n = ⊥ :=
+  HomologicalComplex.homologyGrading_piece_eq_bot _ _ _ (grading_piece_eq_bot c 𝓜 δ hn)
+
 universe v
 
 section Map
@@ -124,13 +156,36 @@ variable {V W : Type v} [AddCommGroup V] [Module k V] [Module A V] [IsScalarTowe
   {𝓥 : InternalGrading k V Γ} {𝓦 : InternalGrading k W Γ}
   (h : IsHurwitzFamily r) (f : V →ₗ[A] W) {p n : Γ}
 
+/-- A coefficient map of degree `a` induces a map of degree `a` on each term of the
+K-complex when `a` commutes with the tuple shift `δ`. -/
+theorem isHomogeneous_kComplexMap_f {a : Γ}
+    (hf : LinearMap.IsHomogeneous f 𝓥.piece 𝓦.piece a) (ha : AddCommute δ a) (q : ℕ) :
+    LinearMap.IsHomogeneous ((kComplexMap (k := k) (hr := h) f).f q).hom
+      (grading c 𝓥 δ q).piece (grading c 𝓦 δ q).piece a := by
+  rw [kComplexMap_f]
+  -- kComplex_X identifies the terms with tuple modules, so we can state homogeneity
+  -- on the underlying linear map without transporting submodules along equalities.
+  change LinearMap.IsHomogeneous (Finsupp.mapRange.linearMap (f.restrictScalars k))
+    (grading c 𝓥 δ q).piece (grading c 𝓦 δ q).piece a
+  rw [LinearMap.isHomogeneous_def]
+  intro n x hx
+  by_cases hn : ∃ p, p + q • δ = n
+  · obtain ⟨p, rfl⟩ := hn
+    rw [mem_grading_piece_add_iff] at hx
+    rw [add_assoc, (ha.nsmul_left q).eq, ← add_assoc, mem_grading_piece_add_iff]
+    intro w
+    simpa only [Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_apply,
+      LinearMap.restrictScalars_apply] using hf.map_mem (hx w)
+  · rw [grading_piece_eq_bot c 𝓥 δ (not_exists.mp hn), Submodule.mem_bot] at hx
+    simp [hx]
+
 /-- A coefficient map surjecting onto one piece induces a surjection onto the corresponding
 shifted piece in each term of the K-complex. -/
 theorem surjOn_kComplexMap_f (hs : Set.SurjOn f (𝓥.piece p) (𝓦.piece n)) (δ : Γ) (q : ℕ) :
     Set.SurjOn ((kComplexMap (k := k) (hr := h) f).f q)
       (SetLike.coe ((grading c 𝓥 δ q).piece (p + q • δ)))
       (SetLike.coe ((grading c 𝓦 δ q).piece (n + q • δ))) := by
-  classical
+  -- By kComplex_X the terms are the tuple modules.
   intro (x : (Fin q → c.carrier) →₀ W) hx
   have hx' := (mem_grading_piece_add_iff c 𝓦 δ).mp hx
   let F := Finsupp.mapRange.linearMap (α := Fin q → c.carrier) (f.restrictScalars k)
@@ -138,17 +193,11 @@ theorem surjOn_kComplexMap_f (hs : Set.SurjOn f (𝓥.piece p) (𝓦.piece n)) (
     rw [← Finsupp.sum_single x]
     refine Submodule.finsuppSum_mem k _ _ _ fun w _ ↦ ?_
     obtain ⟨y, hy, he⟩ := hs (hx' w)
-    refine Submodule.mem_map.mpr ⟨Finsupp.single w y, ?_, ?_⟩
-    · rw [mem_grading_piece_add_iff]
-      intro v
-      rw [Finsupp.single_apply]
-      split
-      · exact hy
-      · exact zero_mem _
-    · simp [F, he]
+    refine Submodule.mem_map.mpr ⟨Finsupp.single w y, single_mem_grading_piece c 𝓥 δ w hy, ?_⟩
+    simp [F, he]
   rw [kComplexMap_f]
   obtain ⟨y, hy, he⟩ := Submodule.mem_map.mp hmem
-  exact ⟨y, hy, he⟩
+  exact ⟨y, hy, (ModuleCat.ofHom_apply F y).trans he⟩
 
 /-- Injectivity on a coefficient piece passes to the corresponding shifted chain group. -/
 theorem injOn_kComplexMap_f (hi : Set.InjOn f (𝓥.piece p)) (δ : Γ) (q : ℕ) :
@@ -161,8 +210,9 @@ theorem injOn_kComplexMap_f (hi : Set.InjOn f (𝓥.piece p)) (δ : Γ) (q : ℕ
     ((mem_grading_piece_add_iff c 𝓥 δ).mp hy w)
     (congrArg (fun t : (Fin q → c.carrier) →₀ W ↦ t w) hxy)
 
-/-- A surjection in coefficient degree `p` lifts cycles if the map is injective one
-generator degree higher. In chain degree zero there is no injectivity requirement. -/
+/-- If `f` maps the degree-`p` piece onto the degree-`n` piece and, when `q ≠ 0`, is injective
+on the degree-`p + δ` piece, then the internal degree `n + q • δ` piece of `H_q K(W)` lies
+in the image of `H_q K(V)`. -/
 theorem homologyGrading_piece_le_range_homologyMap_kComplexMap
     (hv : ∀ (g : c.carrier) ⦃i⦄ ⦃x : V⦄, x ∈ 𝓥.piece i → r g • x ∈ 𝓥.piece (i + δ))
     (hw : ∀ (g : c.carrier) ⦃i⦄ ⦃x : W⦄, x ∈ 𝓦.piece i → r g • x ∈ 𝓦.piece (i + δ))
