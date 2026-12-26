@@ -16,7 +16,6 @@ import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Immersion.Family
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.LocalInjectivity
-import TauCeti.Topology.Perfect
 import TauCeti.Topology.Separation.Hausdorff
 
 /-!
@@ -229,20 +228,19 @@ theorem setOf_isInjectivePoint_mem_codiscreteWithin [CompactSpace S] [T2Space N]
     subset_union_left
 
 /-- **A closed curve of branch degree one is somewhere injective.** Let `u : S → N` be a `C²`
-pseudoholomorphic map from a compact connected Riemann surface into a Hausdorff almost complex
+pseudoholomorphic map from a nonempty compact Riemann surface into a Hausdorff almost complex
 manifold such that the branch of `u` at a point factors holomorphically through the branch of `u`
 at no other point. Then `u` has an injective point. -/
 theorem isSomewhereInjective_of_forall_germFactorsThrough_imp_eq [CompactSpace S]
-    [ConnectedSpace S] [T2Space N] (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
+    [Nonempty S] [T2Space N] (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
     (hd : ∀ z ζ, GermFactorsThrough u z u ζ → ζ = z) : IsSomewhereInjective 𝓘(ℝ, ℂ) I u := by
   have : PerfectSpace S := ChartedSpace.perfectSpace (H := ℂ)
-  have : Nontrivial S := PerfectSpace.nontrivial S
-  obtain ⟨x₁⟩ := (ConnectedSpace.toNonempty : Nonempty S)
-  -- The critical points of the nonconstant map `u` are isolated, so `u` is immersed somewhere.
-  obtain ⟨z₀, hz₀⟩ := Filter.nonempty_of_mem (mem_codiscrete_iff_forall_mem_nhdsNE.1
-    (setOf_mfderiv_ne_zero_mem_codiscrete_of_isPseudoholomorphic (hu.of_le one_le_two) hJu
-      (exists_apply_ne_of_forall_germFactorsThrough_imp_eq hd)) x₁)
+  obtain ⟨x₁⟩ := ‹Nonempty S›
+  -- The critical points of `u` near `x₁` are isolated, so `u` is immersed somewhere.
+  obtain ⟨z₀, hz₀⟩ := (eventually_nhdsNE_mfderiv_ne_zero_of_isPseudoholomorphic
+    (hu.of_le one_le_two) hJu
+    (frequently_apply_ne_of_forall_germFactorsThrough_imp_eq (hd x₁))).exists
   obtain ⟨z, hz⟩ :=
     (eventually_isInjectivePoint_of_forall_germFactorsThrough_imp_eq hu hJu
       (fun ζ h ↦ (hd ζ z₀ h).symm) hz₀).exists
@@ -294,37 +292,40 @@ theorem isSomewhereInjective_iff_forall_ncard_setOf_germFactorsThrough_eq_one [C
   · exact eq_of_germFactorsThrough_of_forall_ncard_eq_one (hu.of_le one_le_two) hJu hne h hzζ
 
 /-- **A closed curve of branch degree one has countably many noninjective points.** Let
-`u : S → N` be a `C²` pseudoholomorphic map from a compact connected Riemann surface into a
+`u : S → N` be a `C²` pseudoholomorphic map from a compact Riemann surface into a
 Hausdorff almost complex manifold such that the branch of `u` at a point factors holomorphically
 through the branch of `u` at no other point. Then the points at which `du` vanishes or which share
 their value with another point form a countable set. -/
-theorem countable_setOf_not_isInjectivePoint [CompactSpace S] [ConnectedSpace S] [T2Space N]
+theorem countable_setOf_not_isInjectivePoint [CompactSpace S] [T2Space N]
     (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
     (hd : ∀ z ζ, GermFactorsThrough u z u ζ → ζ = z) :
     {z | ¬IsInjectivePoint 𝓘(ℝ, ℂ) I u z}.Countable := by
-  have : PerfectSpace S := ChartedSpace.perfectSpace (H := ℂ)
-  have : Nontrivial S := PerfectSpace.nontrivial S
   have : SecondCountableTopology S := ChartedSpace.secondCountable_of_sigmaCompact ℂ S
-  -- Off the finitely many critical points, the noninjective points form a discrete set.
+  -- By compactness there are finitely many critical points.
+  have hcrit : (univ \ {z | mfderiv 𝓘(ℝ, ℂ) I u z ≠ 0}).Finite :=
+    isCompact_univ.finite_sdiff_of_mem_codiscreteWithin <|
+      mem_codiscrete_iff_forall_mem_nhdsNE.2 fun z ↦
+        eventually_nhdsNE_mfderiv_ne_zero_of_isPseudoholomorphic (hu.of_le one_le_two) hJu
+          (frequently_apply_ne_of_forall_germFactorsThrough_imp_eq (hd z))
+  -- Off these points, the noninjective points form a discrete set.
   have hdisc : IsDiscrete ({z | ¬IsInjectivePoint 𝓘(ℝ, ℂ) I u z} ∩
       {z | mfderiv 𝓘(ℝ, ℂ) I u z ≠ 0}) :=
     isDiscrete_of_codiscreteWithin (by
       simpa only [compl_ofPred, not_not] using
         setOf_isInjectivePoint_mem_codiscreteWithin hu hJu hd)
   refine (((HereditarilyLindelofSpace.isLindelof _).countable_of_isDiscrete hdisc).union
-    (finite_setOf_mfderiv_eq_zero_of_isPseudoholomorphic (hu.of_le one_le_two) hJu
-      (exists_apply_ne_of_forall_germFactorsThrough_imp_eq hd)).countable).mono fun z hz ↦ ?_
+    hcrit.countable).mono fun z hz ↦ ?_
   by_cases h0 : mfderiv 𝓘(ℝ, ℂ) I u z = 0
-  · exact Or.inr h0
+  · exact Or.inr ⟨mem_univ z, not_not.2 h0⟩
   · exact Or.inl ⟨hz, h0⟩
 
 /-- **The injective points of a closed curve of branch degree one are dense.** Let `u : S → N` be a
-`C²` pseudoholomorphic map from a compact connected Riemann surface into a Hausdorff almost complex
+`C²` pseudoholomorphic map from a compact Riemann surface into a Hausdorff almost complex
 manifold such that the branch of `u` at a point factors holomorphically through the branch of `u`
 at no other point. Then the injective points of `u` are dense in `S`: the noninjective points are
 countably many (`TauCeti.countable_setOf_not_isInjectivePoint`), and no nonempty open subset of a
 Riemann surface is countable. -/
-theorem dense_setOf_isInjectivePoint [CompactSpace S] [ConnectedSpace S] [T2Space N]
+theorem dense_setOf_isInjectivePoint [CompactSpace S] [T2Space N]
     (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
     (hd : ∀ z ζ, GermFactorsThrough u z u ζ → ζ = z) :
     Dense {z | IsInjectivePoint 𝓘(ℝ, ℂ) I u z} := by

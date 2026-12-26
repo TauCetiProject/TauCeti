@@ -122,6 +122,8 @@ common value; the local factor `φ'` of the coordinate expressions gives the fac
   nonconstant curve is not constant near the chart image of any point.
 * `TauCeti.setOf_ne_mem_codiscrete_of_isPseudoholomorphic`: the fibres of a nonconstant
   pseudoholomorphic map are discrete.
+* `TauCeti.eventually_nhdsNE_mfderiv_ne_zero_of_isPseudoholomorphic`: near a point where a `C¹`
+  pseudoholomorphic map is not locally constant there are no other critical points.
 * `TauCeti.setOf_mfderiv_ne_zero_mem_codiscrete_of_isPseudoholomorphic`: the critical points of a
   nonconstant `C¹` pseudoholomorphic map are isolated.
 * `TauCeti.finite_preimage_singleton_of_isPseudoholomorphic`,
@@ -368,16 +370,20 @@ theorem setOf_ne_mem_codiscrete_of_isPseudoholomorphic [PreconnectedSpace S]
   · have := I.t1Space N
     exact nhdsWithin_le_nhds (hu.continuous.continuousAt.eventually_ne hxy)
 
-/-- **The critical points of a pseudoholomorphic curve are isolated.** On a connected Riemann
-surface, the critical points of a nonconstant `C¹` pseudoholomorphic map into an almost complex
-manifold, the points where its manifold derivative vanishes, form a discrete subset. -/
-theorem setOf_mfderiv_ne_zero_mem_codiscrete_of_isPseudoholomorphic [PreconnectedSpace S]
-    (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
-    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) : {x | mfderiv 𝓘(ℝ, ℂ) I u x ≠ 0} ∈ codiscrete S := by
-  refine mem_codiscrete_iff_forall_mem_nhdsNE.2 fun x ↦ ?_
+/-- **Critical points do not accumulate where a pseudoholomorphic curve is not locally constant.**
+If a `C¹` pseudoholomorphic map from a Riemann surface into an almost complex manifold is not
+constant near `x`, then its manifold derivative does not vanish at the points near `x` other than
+`x`. -/
+theorem eventually_nhdsNE_mfderiv_ne_zero_of_isPseudoholomorphic (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) {x : S}
+    (hx : ∃ᶠ y in 𝓝 x, u y ≠ u x) : ∀ᶠ y in 𝓝[≠] x, mfderiv 𝓘(ℝ, ℂ) I u y ≠ 0 := by
   obtain ⟨B, hBo, hBc, hxB, -, hBs, hcd, hJ, hCR⟩ := exists_chartBall 1 hu hJu x
-  obtain ⟨z, hz, hzne⟩ :=
-    exists_writtenInExtChartAt_ne_of_isPseudoholomorphic hu hJu hne hBo hxB hBs
+  -- The coordinate expression is not constant on `B`, as `u` is not constant near `x`.
+  obtain ⟨z, hz, hzne⟩ : ∃ z ∈ B,
+      writtenInExtChartAt 𝓘(ℝ, ℂ) I x u z ≠ extChartAt I (u x) (u x) := by
+    by_contra! h
+    exact hx ((eventually_eq_of_writtenInExtChartAt (mem_extChartAt_source (u x)) hBo hBs
+      (mem_extChartAt_source x) hxB h).mono fun _ hy ↦ not_not.2 hy)
   have hdisc := setOf_fderiv_ne_zero_mem_codiscreteWithin_of_cauchyRiemann_comp hBo hBc
     (fun z hz ↦ (hJ z hz).1) (fun z hz ↦ (hJ z hz).2) hcd hCR
     ⟨z, hz, _, hxB, by rwa [writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)]⟩
@@ -388,6 +394,19 @@ theorem setOf_mfderiv_ne_zero_mem_codiscrete_of_isPseudoholomorphic [Preconnecte
     hs ((extChartAt 𝓘(ℝ, ℂ) x).left_inv hs ▸ hBs _ hx'B)).not
   rw [ModelWithCorners.range_eq_univ, fderivWithin_univ] at h
   exact h.1 hx'
+
+/-- **The critical points of a pseudoholomorphic curve are isolated.** On a connected Riemann
+surface, the critical points of a nonconstant `C¹` pseudoholomorphic map into an almost complex
+manifold, the points where its manifold derivative vanishes, form a discrete subset. -/
+theorem setOf_mfderiv_ne_zero_mem_codiscrete_of_isPseudoholomorphic [PreconnectedSpace S]
+    (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
+    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) : {x | mfderiv 𝓘(ℝ, ℂ) I u x ≠ 0} ∈ codiscrete S := by
+  refine mem_codiscrete_iff_forall_mem_nhdsNE.2 fun x ↦
+    eventually_nhdsNE_mfderiv_ne_zero_of_isPseudoholomorphic hu hJu fun h ↦ ?_
+  have hux : ∀ᶠ y in 𝓝 x, u y = u x := h.mono fun _ hy ↦ not_not.1 hy
+  obtain ⟨x₁, x₂, h₁₂⟩ := hne
+  exact h₁₂ ((eq_of_isPseudoholomorphic_of_eventually_eq hu hJu hux x₁).trans
+    (eq_of_isPseudoholomorphic_of_eventually_eq hu hJu hux x₂).symm)
 
 /-! ### Coincident branches -/
 
