@@ -74,7 +74,8 @@ The statements in the namespace `IsMorseSmale` are in `TauCeti.IsAdaptedPseudoGr
 ## Main results
 
 * `IsMorseSmale.existsUnique_isFundamentalClassRel_morseLatourCell`: over a commutative ring whose
-  only unit is `1`, a Latour cell has exactly one fundamental class relative to its boundary.
+  only unit is `1`, the Latour cell of `x` has exactly one fundamental class relative to its
+  boundary, for levels `c` dense between `f x` and every lower critical value.
 * `IsMorseSmale.isUnit_augment_of_isFundamentalClassRel_morseLatourCell`: a fundamental chain of
   the Latour cell of a critical point of index `0`, a point, has unit augmentation.
 * `IsMorseSmale.augment_chain_eq_one_of_isRepresenting`: so a representing cell chain system has
@@ -300,7 +301,8 @@ private theorem existsUnique_isFundamentalClassRel_of_compl_range_eq [Countable 
 
 omit hdense in
 /-- **The fundamental class of a Latour cell relative to its boundary.** Let `k` be a commutative
-ring whose only unit is `1`, such as `ZMod 2`, and `x` a critical point with Latour cell `Ū(x)`.
+ring whose only unit is `1`, such as `ZMod 2`, and `x` a critical point with Latour cell `Ū(x)`,
+where the levels `c` are dense between `f x` and every lower critical value `f y` (`hdense`).
 Then exactly one class of `H_{ind x}(Ū(x), ∂Ū(x); k)` is a fundamental class relative to the
 boundary: its image in the local homology `H(Ū(x), Ū(x) ∖ {r}; k)` generates it at every unbroken
 half-trajectory `r`. This is `TauCeti.existsUnique_isFundamentalClassRel` for the unbroken

@@ -271,8 +271,8 @@ private theorem eventually_isGlued {D : MorseBoxChain hX n} (h : Follows hc D w)
   obtain ⟨h0, horb⟩ := h.levels_mem hf hdense hub
   obtain ⟨τ, hτ, hg⟩ := hw'' h0.1 horb
   obtain ⟨T, hT⟩ := horb (Fin.last n)
-  exact ⟨τ, hτ, hg 0 ((hn''.mem_stableSet_iff (Fin.last n)).1
-    (hT ▸ (Flow.apply_mem_stableSet_iff _ T).2 h0.2))⟩
+  exact ⟨τ, hτ, hg 0 fun k ↦ (hn''.mem_stableSet_iff (Fin.last n)).1
+    (hT ▸ (Flow.apply_mem_stableSet_iff _ T).2 h0.2) k k.property⟩
 
 include hf hdense in
 /-- **The gluing parameters vanish exactly at the breaks.** -/
@@ -373,9 +373,11 @@ private theorem exists_coordinates (hMS : hX.IsMorseSmale) [Countable ι]
   obtain ⟨O, hO, hwO, hsub, hOinj⟩ :=
     hMS.exists_isOpen_injOn_morseLevelPoint hc (hdense p r) hf w (A := range (f ∘ D.m)) hA
   -- The solutions with the value `0` at the end.
-  have hj : Continuous fun l : Fin (n + 1) → M ↦ ((0 : Fin (finrank ℝ E) → ℝ), l) := by fun_prop
-  have hj' : Tendsto (fun s : (Fin n → ℝ) × F ↦ ((s.1, (0 : Fin (finrank ℝ E) → ℝ)), s.2)) (𝓝 0)
-      (𝓝 0) := Continuous.tendsto' (by fun_prop) _ _ rfl
+  have hj : Continuous fun l : Fin (n + 1) → M ↦
+      ((0 : {k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ), l) := by fun_prop
+  have hj' : Tendsto (fun s : (Fin n → ℝ) × F ↦
+      ((s.1, (0 : {k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ)), s.2)) (𝓝 0) (𝓝 0) :=
+    Continuous.tendsto' (by fun_prop) _ _ rfl
   replace hL := hL.comp hj'
   replace hLs := hj'.eventually hLs
   replace hU := hj.continuousAt.preimage_mem_nhds hU
@@ -393,8 +395,8 @@ private theorem exists_coordinates (hMS : hX.IsMorseSmale) [Countable ι]
         (hsub w' (hNsub hw').1) hj⟩, ?_, ?_⟩
   · obtain ⟨-, hwU, hn, -⟩ := hNsub hw'
     exact ((hn.continuousAt_param.comp hcont.continuousAt).continuousWithinAt).prodMk
-      ((hκ _ hwU).comp (f := fun w'' ↦ ((0 : Fin (finrank ℝ E) → ℝ), levels D w''))
-        (hj.comp hcont).continuousWithinAt fun w'' hw'' ↦ (hNsub hw'').2.1)
+      ((hκ _ hwU).comp (f := (0, ·) ∘ levels D) (hj.comp hcont).continuousWithinAt
+        fun w'' hw'' ↦ (hNsub hw'').2.1)
   · obtain ⟨hp, hv⟩ := Prod.ext_iff.1 heq
     have hl : levels D w₁ = levels D w₂ := congrArg Prod.snd
       (hinj ⟨(hNsub hw₁).2.1, (hNsub hw₁).2.2.2.2, hfl w₁⟩

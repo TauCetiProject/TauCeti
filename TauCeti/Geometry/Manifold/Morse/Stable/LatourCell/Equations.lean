@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Corner.Equations
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Crossing
 import TauCeti.Geometry.Manifold.Morse.Stable.Compactification
-import TauCeti.Geometry.Manifold.Morse.Stable.LevelSlice
 import TauCeti.Geometry.Manifold.Morse.Stable.UnstableCompactification
 
 /-!
@@ -24,8 +23,10 @@ leaving `x 0`, broken or not.
 
 A half-trajectory near the given one is read as the pair `(l, z)` of its points `l i` on the levels
 of the `m i` and its end `z`. If it is unbroken, the points `l i` lie on the orbit of `z`, which
-comes from `x 0` (`TauCeti.MorseBoxChain.unbrokenReadings`); the readings of all half-trajectories
-near the given one are in the closure of these. The main result
+comes from `x 0`. The set `TauCeti.MorseBoxChain.unbrokenReadings` consists of such pairs of points
+on one orbit from `x 0`; when `z` lies below the levels of the `m i` they are exactly the readings
+of unbroken half-trajectories, and the readings of all half-trajectories near the given one are in
+the closure of this set. The main result
 (`TauCeti.MorseBoxChain.exists_coordinates_closure_unbrokenReadings`) says that near `(m, y)` this
 closure has coordinates `(t, v)`: one *gluing parameter* `t j ≥ 0` for each of the `n + 1` critical
 points `x 1, …, x (n + 1)`, which vanishes exactly when the half-trajectory breaks there, and
@@ -51,7 +52,8 @@ applies when `z` is near `x (n + 1)`, where the flow has no direction.
 
 ## Main definitions
 
-* `TauCeti.MorseBoxChain.unbrokenReadings`: the readings of the unbroken half-trajectories.
+* `TauCeti.MorseBoxChain.unbrokenReadings`: points on the levels of the `m i` and an end, all on
+  one orbit from `x 0`; near a broken half-trajectory, the readings of the unbroken ones.
 
 ## Main results
 
@@ -88,13 +90,17 @@ variable {hX : IsAdaptedPseudoGradient f X} {n : ℕ} (D : MorseBoxChain hX n)
 
 public section
 
-/-- **The readings of the unbroken half-trajectories.** The pairs of points `l i` on the levels of
-the points `D.m i` and an end `z` such that `z` lies on the unstable manifold of the first critical
-point `D.x 0` and all the points `l i` lie on the orbit of `z`. -/
+/-- **Points on one orbit from the first critical point**, read on the levels of the `D.m i`. The
+pairs of points `l i` on the levels of the points `D.m i` and an end `z` such that `z` lies on the
+unstable manifold of the first critical point `D.x 0` and all the points `l i` lie on the orbit of
+`z`. The points `l i` may lie before or after `z` on the orbit. When `z` lies below the levels of
+the `D.m i`, as near a half-trajectory that ends below them, these pairs are the readings of the
+unbroken half-trajectories from `D.x 0`: their points on those levels and their end. -/
 def unbrokenReadings : Set ((Fin (n + 1) → M) × M) :=
   {p | p.2 ∈ hX.flow.unstableSet (D.x 0) ∧
     ∀ i, (∃ T, hX.flow T p.2 = p.1 i) ∧ f (p.1 i) = f (D.m i)}
 
+@[simp]
 theorem mem_unbrokenReadings {p : (Fin (n + 1) → M) × M} :
     p ∈ D.unbrokenReadings ↔ p.2 ∈ hX.flow.unstableSet (D.x 0) ∧
       ∀ i, (∃ T, hX.flow T p.2 = p.1 i) ∧ f (p.1 i) = f (D.m i) := .rfl
@@ -132,16 +138,13 @@ variable (T : D.Tail)
 private noncomputable def exit (z : M) : Fin (finrank ℝ E) → ℝ :=
   (D.φ (Fin.last n).succ).coord ((D.φ (Fin.last n).succ).toChart (hX.flow (-T.b) z))
 
-/-- The coordinates of negative weight of the exit point, with the others replaced by `0`. -/
-private noncomputable def low (z : M) : Fin (finrank ℝ E) → ℝ :=
-  fun k ↦ if (D.φ (Fin.last n).succ).weight k = 1 then 0 else T.exit z k
-
-private theorem low_of_ne {z : M} {k : Fin (finrank ℝ E)}
-    (hk : ¬(D.φ (Fin.last n).succ).weight k = 1) : T.low z k = T.exit z k := ite_eq_right hk
+/-- The coordinates of negative weight of the point where the orbit of `z` leaves the last box. -/
+private noncomputable def exitNeg (z : M) : {k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ :=
+  fun k ↦ T.exit z k
 
 /-- The points `l i` and the end `z` solve the gluing equations with the parameters `t`. -/
 private def IsGlued (t : Fin (n + 1) → ℝ) (p : (Fin (n + 1) → M) × M) : Prop :=
-  D.IsGlued (Fin.init t) (t (Fin.last n) • T.low p.2) p.1 ∧
+  D.IsGlued (Fin.init t) (t (Fin.last n) • T.exitNeg p.2) p.1 ∧
     ∀ k, (D.φ (Fin.last n).succ).weight k = 1 →
       T.exit p.2 k = t (Fin.last n) * D.entry (Fin.last n) (p.1 (Fin.last n)) k
 
@@ -191,12 +194,9 @@ private theorem IsNear.continuousAt_param (h : T.IsNear p) : ContinuousAt T.para
     simp only [param, Fin.snoc_castSucc]
     exact (continuousAt_pi.1 h.fst.continuousAt_param j).comp (f := Prod.fst) continuousAt_fst
 
-private theorem IsNear.continuousAt_low (h : T.IsNear p) :
-    ContinuousAt (fun p : (Fin (n + 1) → M) × M ↦ T.low p.2) p := by
-  refine continuousAt_pi.2 fun k ↦ ?_
-  by_cases hk : (D.φ (Fin.last n).succ).weight k = 1
-  · simpa only [low, hk, ↓reduceIte] using continuousAt_const
-  · simpa only [low, hk, ↓reduceIte] using continuousAt_pi.1 h.continuousAt_exit k
+private theorem IsNear.continuousAt_exitNeg (h : T.IsNear p) :
+    ContinuousAt (fun p : (Fin (n + 1) → M) × M ↦ T.exitNeg p.2) p :=
+  continuousAt_pi.2 fun k ↦ continuousAt_pi.1 h.continuousAt_exit k
 
 private theorem IsNear.eventually (h : T.IsNear p) : ∀ᶠ p' in 𝓝 p, T.IsNear p' := by
   have hc : ContinuousAt (fun p : (Fin (n + 1) → M) × M ↦ hX.flow (-T.b) p.2) p :=
@@ -241,8 +241,8 @@ private theorem IsGlued.mem_unbrokenReadings {t : Fin (n + 1) → ℝ} (h : T.Is
     (D.linear (Fin.last n).succ) (D.mem_target _) (ht (Fin.last n)) (hp.fst.entry_mem _)
     (by simpa only [entry_apply] using hp.fst.norm_entry_lt (Fin.last n)) hp.exit_mem
     hp.norm_exit_lt (by simpa only [entry_apply, exit] using h.2) fun k hk ↦ by
-      simpa only [fromBelow_last, Pi.smul_apply, smul_eq_mul, T.low_of_ne hk, exit, entry_apply]
-        using (D.isGlued_iff.1 h.1 (Fin.last n)).2 k hk
+      simpa only [fromBelow_last, hk, ↓reduceDIte, Pi.smul_apply, smul_eq_mul, exitNeg, exit,
+        entry_apply] using (D.isGlued_iff.1 h.1 (Fin.last n)).2 k hk
   have hz : hX.flow (R + S) (p.1 0) = p.2 := by rw [Flow.map_add, hS, hR]
   refine ⟨hz ▸ (Flow.apply_mem_unstableSet_iff _ _).2 h0, fun i ↦ ⟨?_, hf i⟩⟩
   obtain ⟨U, hU⟩ := horb i
@@ -268,8 +268,8 @@ private theorem eventually_exists_isGlued (hf : IsMorse 𝓘(ℝ, E) f) :
   refine ⟨Fin.snoc (α := fun _ ↦ ℝ) τ σ, fun j ↦ ?_, ?_, ?_⟩
   · induction j using Fin.lastCases <;> simp [hσ, hτ]
   · rw [Fin.init_snoc, Fin.snoc_last]
-    exact hg _ fun k hk ↦ by
-      simpa only [Pi.smul_apply, smul_eq_mul, T.low_of_ne hk, exit, entry_apply] using hneg k hk
+    exact hg _ fun k ↦ by
+      simpa only [Pi.smul_apply, smul_eq_mul, exitNeg, exit, entry_apply] using hneg k k.property
   · simpa only [Fin.snoc_last, entry_apply, exit] using hpos
 
 private theorem init_param (p : (Fin (n + 1) → M) × M) : Fin.init (T.param p) = D.param p.1 :=
@@ -292,7 +292,7 @@ private theorem IsNear.isGlued_param_of_mem_closure (hp : T.IsNear p)
       (hev.mono fun p' h ↦ (h.1 j).le), ?_, fun k hk ↦ ?_⟩
   · rw [init_param]
     refine (hp.fst.isGlued_param_of_mem_closure (mem_closure_of_tendsto
-      ((hlast.smul (hp.continuousAt_low.tendsto.mono_left hle)).prodMk_nhds
+      ((hlast.smul (hp.continuousAt_exitNeg.tendsto.mono_left hle)).prodMk_nhds
         ((continuous_fst.tendsto p).mono_left hle)) (hev.mono fun p' h ↦ ?_))).2
     exact ⟨_, fun j ↦ h.1 j.castSucc, h.2.1⟩
   · exact tendsto_nhds_unique_of_eventuallyEq
@@ -312,11 +312,12 @@ variable (T) in
 /-- The value at the end of the chain `D` and the points of the chain, read off the points: a
 solution of the equations of the half-trajectory gives one of the gluing equations of `D`. -/
 private noncomputable def value (p : (Fin (n + 1) → M) × M) :
-    (Fin (finrank ℝ E) → ℝ) × (Fin (n + 1) → M) :=
-  (T.param p (Fin.last n) • T.low p.2, p.1)
+    ({k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ) × (Fin (n + 1) → M) :=
+  (T.param p (Fin.last n) • T.exitNeg p.2, p.1)
 
 private theorem IsNear.continuousAt_value (hp : T.IsNear p) : ContinuousAt T.value p :=
-  ((continuousAt_pi.1 hp.continuousAt_param _).smul hp.continuousAt_low).prodMk continuousAt_fst
+  ((continuousAt_pi.1 hp.continuousAt_param _).smul hp.continuousAt_exitNeg).prodMk
+    continuousAt_fst
 
 variable (T) in
 private theorem value_self : T.value (D.m, T.y) = (0, D.m) := by
@@ -328,7 +329,8 @@ variable (T) in
 /-- Near the half-trajectory, the points in the closure of the readings of the unbroken
 half-trajectories solve the equations with nonnegative parameters, on the levels of the `D.m i`. -/
 private theorem exists_isOpen_forall_isGlued (hf : IsMorse 𝓘(ℝ, E) f)
-    {U : Set ((Fin (finrank ℝ E) → ℝ) × (Fin (n + 1) → M))} (hU : U ∈ 𝓝 (0, D.m)) :
+    {U : Set (({k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ) × (Fin (n + 1) → M))}
+    (hU : U ∈ 𝓝 (0, D.m)) :
     ∃ V : Set ((Fin (n + 1) → M) × M), IsOpen V ∧ (D.m, T.y) ∈ V ∧
       (∀ p ∈ V, T.IsNear p ∧ T.value p ∈ U) ∧
       ∀ p ∈ V ∩ closure D.unbrokenReadings, (∀ j, 0 ≤ T.param p j) ∧ T.IsGlued (T.param p) p ∧
@@ -351,8 +353,8 @@ value at the end, separate the solutions of the gluing equations of `D` in `U`. 
 equations of the half-trajectory agree if they have the same parameters, the same `κ`, and the same
 coordinates of negative weight of the exit point. -/
 private theorem IsGlued.eq_of_param_eq {G : Type*}
-    {κ : (Fin (finrank ℝ E) → ℝ) × (Fin (n + 1) → M) → G}
-    {U : Set ((Fin (finrank ℝ E) → ℝ) × (Fin (n + 1) → M))}
+    {κ : ({k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ) × (Fin (n + 1) → M) → G}
+    {U : Set (({k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ) × (Fin (n + 1) → M))}
     (hinj : InjOn (fun p ↦ ((D.param p.2, p.1), κ p))
       {p ∈ U | D.IsGlued (D.param p.2) p.1 p.2 ∧ ∀ i, f (p.2 i) = f (D.m i)})
     {p' : (Fin (n + 1) → M) × M} (hg : T.IsGlued (T.param p) p) (hg' : T.IsGlued (T.param p') p')
@@ -362,10 +364,7 @@ private theorem IsGlued.eq_of_param_eq {G : Type*}
     (hneg : ∀ k, ¬(D.φ (Fin.last n).succ).weight k = 1 → T.exit p.2 k = T.exit p'.2 k) :
     p = p' := by
   -- The values at the end agree, and so do the points of the chain.
-  have hlow : T.low p.2 = T.low p'.2 := funext fun k ↦ by
-    by_cases hk : (D.φ (Fin.last n).succ).weight k = 1
-    · simp only [low, hk, ↓reduceIte]
-    · rw [T.low_of_ne hk, T.low_of_ne hk, hneg k hk]
+  have hlow : T.exitNeg p.2 = T.exitNeg p'.2 := funext fun k ↦ hneg k k.property
   have hval : T.value p = T.value p' := hinj
     ⟨hp.2, by simpa only [value, init_param] using hg.1, hfl⟩
     ⟨hp'.2, by simpa only [value, init_param] using hg'.1, hfl'⟩
@@ -416,25 +415,23 @@ parameters `t`, and coordinates of negative weight `η` of the exit point near t
 the solution whose value at the end is `t (last n) • η`; its last entry point then gives the
 coordinates of positive weight of the exit point, and so the end. -/
 private theorem exists_tendsto_isGlued (T : D.Tail) {G : Type*} [TopologicalSpace G] [Zero G]
-    {L₀ : ((Fin n → ℝ) × (Fin (finrank ℝ E) → ℝ)) × G → Fin (n + 1) → M}
+    {L₀ : ((Fin n → ℝ) × ({k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ)) × G → Fin (n + 1) → M}
     (hL₀ : Tendsto L₀ (𝓝 0) (𝓝 D.m))
-    {P : ((Fin n → ℝ) × (Fin (finrank ℝ E) → ℝ)) × G → Prop}
+    {P : ((Fin n → ℝ) × ({k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ)) × G → Prop}
     (hsol : ∀ᶠ s in 𝓝 0, D.IsGlued s.1.1 s.1.2 (L₀ s) ∧ P s) :
     ∃ L : Coord D G → (Fin (n + 1) → M) × M,
       Tendsto L (𝓝 0) (𝓝 (D.m, T.y)) ∧ ∀ᶠ s in 𝓝 0, T.IsGlued s.1 (L s) ∧
-        (L s).1 = L₀ ((Fin.init s.1, s.1 (Fin.last n) • T.low (L s).2), s.2.1) ∧
-        P ((Fin.init s.1, s.1 (Fin.last n) • T.low (L s).2), s.2.1) ∧
+        (L s).1 = L₀ ((Fin.init s.1, s.1 (Fin.last n) • T.exitNeg (L s).2), s.2.1) ∧
+        P ((Fin.init s.1, s.1 (Fin.last n) • T.exitNeg (L s).2), s.2.1) ∧
         ∀ k, T.exit (L s).2 k.val = T.exit T.y k.val + s.2.2 k := by
-  -- The coordinates of negative weight of the exit point, extended by `0`.
-  let η : Coord D G → Fin (finrank ℝ E) → ℝ := fun s k ↦
-    if hk : (D.φ (Fin.last n).succ).weight k = 1 then 0 else T.exit T.y k + s.2.2 ⟨k, hk⟩
-  have hη : Continuous η := continuous_pi fun k ↦ by
-    by_cases hk : (D.φ (Fin.last n).succ).weight k = 1 <;> simp only [η, hk, ↓reduceDIte] <;>
-      fun_prop
+  -- The coordinates of negative weight of the exit point.
+  let η : Coord D G → {k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ := fun s k ↦
+    T.exit T.y k + s.2.2 k
+  have hη : Continuous η := continuous_pi fun k ↦ by fun_prop
   let l : Coord D G → Fin (n + 1) → M := fun s ↦
     L₀ ((Fin.init s.1, s.1 (Fin.last n) • η s), s.2.1)
   have harg : Tendsto (fun s : Coord D G ↦ ((Fin.init s.1, s.1 (Fin.last n) • η s), s.2.1)) (𝓝 0)
-      (𝓝 (0 : ((Fin n → ℝ) × (Fin (finrank ℝ E) → ℝ)) × G)) := by
+      (𝓝 (0 : ((Fin n → ℝ) × ({k // ¬(D.φ (Fin.last n).succ).weight k = 1} → ℝ)) × G)) := by
     refine Continuous.tendsto' (((continuous_pi fun j ↦ ?_).prodMk (by fun_prop)).prodMk
       (by fun_prop)) _ _ ?_
     · exact (continuous_apply j.castSucc).comp continuous_fst
@@ -442,8 +439,8 @@ private theorem exists_tendsto_isGlued (T : D.Tail) {G : Type*} [TopologicalSpac
   have hl : Tendsto l (𝓝 0) (𝓝 D.m) := hL₀.comp harg
   -- The exit point.
   let e : Coord D G → Fin (finrank ℝ E) → ℝ := fun s k ↦
-    if (D.φ (Fin.last n).succ).weight k = 1 then
-      s.1 (Fin.last n) * D.entry (Fin.last n) (l s (Fin.last n)) k else η s k
+    if hk : (D.φ (Fin.last n).succ).weight k = 1 then
+      s.1 (Fin.last n) * D.entry (Fin.last n) (l s (Fin.last n)) k else η s ⟨k, hk⟩
   have he : Tendsto e (𝓝 0) (𝓝 (T.exit T.y)) := by
     refine tendsto_pi_nhds.2 fun k ↦ ?_
     by_cases hk : (D.φ (Fin.last n).succ).weight k = 1
@@ -451,20 +448,18 @@ private theorem exists_tendsto_isGlued (T : D.Tail) {G : Type*} [TopologicalSpac
         Continuous.tendsto' (by fun_prop) _ _ rfl
       have h₂ := h₁.mul ((continuousAt_pi.1
         (D.isNear_m.continuousAt_entry (Fin.last n)) k).tendsto.comp hl)
-      simpa only [e, hk, ↓reduceIte, zero_mul, comp_apply,
+      simpa only [e, hk, ↓reduceDIte, zero_mul, comp_apply,
         T.isNear.snd_mem_unstableSet_iff.1 T.mem k hk] using h₂
-    · have h₁ := (continuous_pi_iff.1 hη k).tendsto (0 : Coord D G)
-      simpa only [e, hk, η, ↓reduceIte, ↓reduceDIte, Prod.snd_zero, Pi.zero_apply, add_zero]
-        using h₁
+    · have h₁ := (continuous_pi_iff.1 hη ⟨k, hk⟩).tendsto (0 : Coord D G)
+      simpa only [e, hk, η, ↓reduceDIte, Prod.snd_zero, Pi.zero_apply, add_zero] using h₁
   refine ⟨fun s ↦ (l s, T.ofExit (e s)), hl.prodMk_nhds (T.tendsto_ofExit.comp he), ?_⟩
   filter_upwards [harg.eventually hsol, he.eventually T.eventually_exit_ofExit] with s hs hes
-  have hlow : T.low (T.ofExit (e s)) = η s := funext fun k ↦ by
-    by_cases hk : (D.φ (Fin.last n).succ).weight k = 1 <;>
-      simp only [low, hes, hk, e, η, ↓reduceIte, ↓reduceDIte]
+  have hlow : T.exitNeg (T.ofExit (e s)) = η s := funext fun k ↦ by
+    simp only [exitNeg, hes, e, k.property, ↓reduceDIte]
   refine ⟨⟨by simpa only [hlow] using hs.1, fun k hk ↦ ?_⟩, by simp only [hlow, l],
     by simpa only [hlow] using hs.2, fun k ↦ ?_⟩
-  · simp only [hes, e, hk, ↓reduceIte]
-  · simp only [hes, e, k.property, ↓reduceIte, η, ↓reduceDIte]
+  · simp only [hes, e, hk, ↓reduceDIte]
+  · simp only [hes, e, k.property, ↓reduceDIte, η]
 
 end Tail
 
@@ -475,12 +470,13 @@ public section
 /-- **Coordinates near a broken half-trajectory.** Let `X` satisfy the Morse–Smale condition, let
 `y` lie on the unstable manifold of the last critical point of the chain `D`, and let `F` have
 dimension `ind (D.x 0) - (n + 1)`. On a neighbourhood `U` of the points `D.m` and the end `y`, there
-is a continuous map `Ξ` to `(Fin (n + 1) → ℝ) × F` which is injective on the closure of the readings
-of the unbroken half-trajectories. On this closure its first `n + 1` coordinates, the gluing
-parameters, are nonnegative. The parameter at a critical point of the chain vanishes exactly when
-the next point, or the end for the last critical point, comes from that critical point. All small
-coordinates `s` with positive gluing parameters are those of the reading `L s` of an unbroken
-half-trajectory, which tends to `(D.m, y)` as `s` tends to `0`. -/
+is a continuous map `Ξ` to `(Fin (n + 1) → ℝ) × F` which is injective on the closure of
+`D.unbrokenReadings`, the pairs of points on one orbit from `D.x 0`; near `(D.m, y)` these are the
+readings of the unbroken half-trajectories. On this closure its first `n + 1` coordinates, the
+gluing parameters, are nonnegative. The parameter at a critical point of the chain vanishes exactly
+when the next point, or the end for the last critical point, comes from that critical point. All
+small coordinates `s` with positive gluing parameters are those of a point `L s` of
+`D.unbrokenReadings`, which tends to `(D.m, y)` as `s` tends to `0`. -/
 theorem exists_coordinates_closure_unbrokenReadings (hf : IsMorse 𝓘(ℝ, E) f)
     (h : hX.IsMorseSmale) {y : M} (hy : y ∈ hX.flow.unstableSet (D.x (Fin.last (n + 1))))
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]

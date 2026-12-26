@@ -619,6 +619,7 @@ variable {hX} in
 /-- **Induction on the first break of a half-trajectory.** A property of broken half-trajectories
 holds for all of them if it holds for the unbroken ones, and passes from `b` to the half-trajectory
 that runs along an unbroken trajectory `a` and then along `b`. -/
+@[elab_as_elim]
 theorem morseLatourCell_induction [Finite (criticalPoints 𝓘(ℝ, E) f)]
     {P : ∀ x : criticalPoints 𝓘(ℝ, E) f, hX.morseLatourCell c x → Prop}
     (unbroken : ∀ (x : criticalPoints 𝓘(ℝ, E) f) (w : hX.morseLatourCell c x),
