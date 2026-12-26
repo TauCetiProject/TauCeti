@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Tree.Basic
 
 /-!
-# The symmetric order and the left children of a binary tree
+# The symmetric order, the left children and the leaf depths of a binary tree
 
 The labels of a binary tree can be read in *symmetric order* (or *in-order*): first the left
 subtree, then the root, then the right subtree. Reading the root before the subtrees instead gives
@@ -18,6 +18,7 @@ the order in which `BinaryTree.traverse` visits the vertices.
 
 * `BinaryTree.inorder t`: the list of the labels of `t` in symmetric order.
 * `BinaryTree.numLeftChildren t`: the number of vertices of `t` that have a left child.
+* `BinaryTree.leafDepths t`: the depths of the leaves of `t`, from left to right.
 
 ## References
 
@@ -100,5 +101,26 @@ theorem numLeftChildren_map (f : α → β) (t : BinaryTree α) :
   induction t with
   | nil => simp [map]
   | node a l r hl hr => cases l <;> simp_all [map]
+
+/-! ### Depths of the leaves -/
+
+/-- The depths of the leaves of a binary tree, from left to right. The only leaf of `nil` has
+depth `0`. -/
+def leafDepths : BinaryTree α → List ℕ
+  | nil => [0]
+  | node _ l r => (l.leafDepths ++ r.leafDepths).map (· + 1)
+
+@[simp]
+theorem leafDepths_nil : (nil : BinaryTree α).leafDepths = [0] := by
+  rw [leafDepths]
+
+@[simp]
+theorem leafDepths_node (v : α) (l r : BinaryTree α) :
+    (node v l r).leafDepths = (l.leafDepths ++ r.leafDepths).map (· + 1) := by
+  rw [leafDepths]
+
+@[simp]
+theorem length_leafDepths (T : BinaryTree α) : T.leafDepths.length = T.numLeaves := by
+  induction T <;> simp [*]
 
 end BinaryTree

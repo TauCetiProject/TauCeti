@@ -33,8 +33,8 @@ This file sets up the definitions and the computations that later inequalities r
   box inner product is additive in each `F ω`, and linear or conjugate-linear according to the
   parity of the weight of `ω`;
 * `TauCeti.MeasureTheory.boxInner_conj`, `TauCeti.MeasureTheory.boxInner_smul`: conjugating
-  every member of a family conjugates its box inner product, and in positive dimension scaling
-  every member by `c` scales it by `‖c‖ ^ 2 ^ k`;
+  every member of a family conjugates its box inner product, and scaling the member at each vertex
+  `ω` by `c ω` scales it by `∏ ω, conjPow ω (c ω)`;
 * `TauCeti.MeasureTheory.boxInner_add`: the **multilinear expansion** of the box inner product of
   a sum of two families into the `2 ^ (2 ^ k)` box inner products of their mixtures;
 * `TauCeti.MeasureTheory.boxInner_eq_integral_boxInner`: **splitting off the first
@@ -134,12 +134,12 @@ theorem boxInner_conj (F : (Fin k → Bool) → (∀ i, X i) → ℂ) :
     boxInner μ (fun ω x ↦ conj (F ω x)) = conj (boxInner μ F) := by
   simp only [boxInner_def, ← integral_conj, map_prod, conjPow_conj]
 
-/-- In positive dimension, scaling every member of a family by `c` scales its box inner product
-by `‖c‖ ^ 2 ^ k`. -/
-theorem boxInner_smul (hk : k ≠ 0) (c : ℂ) (F : (Fin k → Bool) → (∀ i, X i) → ℂ) :
-    boxInner μ (fun ω ↦ c • F ω) = ((‖c‖ ^ 2 ^ k : ℝ) : ℂ) * boxInner μ F := by
-  simp only [boxInner_def, Pi.smul_apply, smul_eq_mul, map_mul, prod_mul_distrib,
-    prod_conjPow_eq_norm_pow hk, integral_const_mul]
+/-- Scaling the function at each vertex `ω` by `c ω` scales the box inner product by
+`∏ ω, conjPow ω (c ω)`. -/
+theorem boxInner_smul (c : (Fin k → Bool) → ℂ) (F : (Fin k → Bool) → (∀ i, X i) → ℂ) :
+    boxInner μ (fun ω ↦ c ω • F ω) = (∏ ω, conjPow ω (c ω)) * boxInner μ F := by
+  simp only [boxInner_def, ← integral_const_mul, Pi.smul_apply, smul_eq_mul, map_mul,
+    prod_mul_distrib]
 
 end Defs
 

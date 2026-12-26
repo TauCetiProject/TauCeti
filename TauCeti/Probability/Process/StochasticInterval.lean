@@ -9,6 +9,7 @@ public import Mathlib.Probability.Process.Predictable
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 import TauCeti.Probability.Process.Predictable.Basic
+import TauCeti.Topology.Order.WithTop
 
 /-!
 # Stochastic intervals
@@ -276,21 +277,15 @@ theorem exists_countable_stochIoo_top_eq_biUnion (ι Ω : Type*) [LinearOrder ι
     [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] :
     ∃ S : Set ι, S.Countable ∧ ∀ σ : Ω → WithTop ι,
       stochIoo σ (fun _ ↦ ⊤) = ⋃ q ∈ S, Ioi q ×ˢ {ω | σ ω ≤ q} := by
-  obtain ⟨D, hDc, hDd⟩ := TopologicalSpace.exists_countable_dense ι
-  refine ⟨D ∪ {s : ι | ∃ t, s ⋖ t}, hDc.union countable_setOfPred_covBy_right, fun σ ↦ ?_⟩
-  have hS (s t : ι) (hst : s < t) : ∃ q ∈ D ∪ {s : ι | ∃ t, s ⋖ t}, s ≤ q ∧ q < t := by
-    by_cases hst' : s ⋖ t
-    · exact ⟨s, Or.inr ⟨t, hst'⟩, le_rfl, hst⟩
-    · obtain ⟨q, hqD, hsq, hqt⟩ := hDd.exists_mem_open isOpen_Ioo
-        ((not_covBy_iff_exists_mem_Ioo hst).mp hst')
-      exact ⟨q, Or.inl hqD, hsq.le, hqt⟩
+  obtain ⟨S, hSc, hS⟩ := WithTop.exists_countable_forall_lt_exists_mem ι
+  refine ⟨S, hSc, fun σ ↦ ?_⟩
   ext p
   simp only [stochIoo_top_eq, mem_ofPred_eq, mem_iUnion, mem_prod, mem_Ioi, exists_prop]
   constructor
   · intro hp
     obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.mp (ne_top_of_lt hp)
-    obtain ⟨q, hqS, hsq, hqt⟩ := hS s p.1 (WithTop.coe_lt_coe.mp (hs ▸ hp))
-    exact ⟨q, hqS, hqt, hs ▸ WithTop.coe_le_coe.mpr hsq⟩
+    obtain ⟨q, hqS, hsq, hqt⟩ := hS s p.1 (hs ▸ hp)
+    exact ⟨q, hqS, WithTop.coe_lt_coe.mp hqt, hs ▸ WithTop.coe_le_coe.mpr hsq⟩
   · rintro ⟨q, _, hqt, hsq⟩
     exact hsq.trans_lt (WithTop.coe_lt_coe.mpr hqt)
 

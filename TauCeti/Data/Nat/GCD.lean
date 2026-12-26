@@ -22,7 +22,8 @@ The least common multiple of two nonzero naturals is nonzero, also as a `NeZero`
 quotient `n / gcd (m, n)` for a nonzero `n`.
 
 For divisors `m` and `d` of `n`, `d / gcd (m, d) * (n / lcm (m, d)) = n / m` and
-`gcd (n / m, n / d) = n / lcm (m, d)`.
+`gcd (n / m, n / d) = n / lcm (m, d)`. In particular the cofactors `n / m` and `n / d` are coprime
+when `lcm (m, d) = n ≠ 0`.
 
 The gcd of `m` with a square `a ^ 2` is `g * gcd (g, m / g)` for `g = gcd (a, m)`; this is the
 denominator in the width `m / gcd (m, c ^ 2)` of the cusp `a / c` of `Γ₀(m)`.
@@ -59,6 +60,8 @@ coprime only to `1`.
 * `Nat.gcd_div_gcd_mul_lcm_div_lcm`: `(gcd (d, k) / gcd (e, k)) * (lcm (d, k) / lcm (e, k)) = d / e`
   for `e ∣ d` and `k ≠ 0`.
 * `Nat.gcd_div_div`: `gcd (n / m, n / d) = n / lcm (m, d)` for divisors `m` and `d` of `n`.
+* `Nat.coprime_div_div_of_lcm_eq`: the cofactors `n / m` and `n / d` are coprime when
+  `lcm (m, d) = n ≠ 0`.
 * `Nat.Coprime.pos_right_of_ne_one`: the second of two coprime naturals is positive if the first
   differs from one.
 * `Nat.Coprime.ne_zero`: a coprime pair `p : Fin 2 → ℕ` is not zero.
@@ -127,6 +130,13 @@ theorem gcd_div_div {n m d : ℕ} (hm : m ∣ n) (hd : d ∣ n) :
   rw [← div_gcd_mul_div_lcm hm hd, ← div_gcd_mul_div_lcm hd hm, Nat.lcm_comm d m,
     Nat.gcd_mul_right, Nat.gcd_comm d m, Nat.gcd_comm (d / _),
     (coprime_div_gcd_div_gcd (Nat.gcd_pos_of_pos_left d hm0)).gcd_eq_one, one_mul]
+
+/-- If `lcm (m, d) = n ≠ 0`, the cofactors `n / m` and `n / d` are coprime. -/
+theorem coprime_div_div_of_lcm_eq {n m d : ℕ} (h : m.lcm d = n) (hn : n ≠ 0) :
+    (n / m).Coprime (n / d) := by
+  subst h
+  rw [Nat.Coprime, gcd_div_div (Nat.dvd_lcm_left m d) (Nat.dvd_lcm_right m d),
+    Nat.div_self (Nat.pos_of_ne_zero hn)]
 
 /-- Shifting an inner summand by `m` preserves coprimality with `m`. -/
 @[simp]

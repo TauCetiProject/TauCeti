@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Fintype.Card
 public import Mathlib.Order.Comparable
 public import Mathlib.SetTheory.Cardinal.Finite
+import TauCeti.Order.Extension.Fintype
 
 /-!
 # Linear extensions of a finite poset as words
@@ -27,6 +29,13 @@ The definition makes sense for a preorder `P`, where only the strict order has t
   extensions of `Q`.
 * `TauCeti.LinExt.dualEquiv`: reversing a linear extension of `P` gives a linear extension of the
   opposite order `Pᵒᵈ`.
+
+## Main results
+
+* `TauCeti.LinExt.comp_val_injective`: for an injective labelling `γ` of `P`, a linear extension
+  `w` is determined by its label word `γ ∘ w`.
+* `TauCeti.LinExt.nonempty`: a finite preorder has a linear extension. For `n = Fintype.card P` this
+  is also an instance.
 
 ## References
 
@@ -71,6 +80,13 @@ theorem incompRel_iff_not_lt [PartialOrder P] (w : LinExt P n) {a b : Fin n} (ha
     hab.not_gt (w.lt_of_apply_lt (hle.lt_of_ne (w.val.injective.ne hab.ne')))
   exact ⟨IncompRel.not_lt, (not_le_iff_lt_or_incompRel.1 hnle).resolve_left⟩
 
+/-- **Label words determine linear extensions**: for an injective labelling `γ : P → L`, distinct
+linear extensions `w` have distinct label words `γ ∘ w`. So, by `Nat.card_range_of_injective`, the
+label words of the linear extensions of `P` are as many as the linear extensions. -/
+theorem comp_val_injective [Preorder P] {L : Type*} {γ : P → L} (hγ : Function.Injective γ) :
+    Function.Injective fun w : LinExt P n => γ ∘ w.val :=
+  hγ.comp_left.comp (DFunLike.coe_injective.comp Subtype.val_injective)
+
 section OrderHom
 
 variable [PartialOrder P]
@@ -108,6 +124,17 @@ theorem equivSurjectiveOrderHom_symm_symm_apply (hn : Nat.card P = n)
   rw [← equivSurjectiveOrderHom_apply hn, Equiv.apply_symm_apply]
 
 end OrderHom
+
+/-- **A finite preorder has a linear extension.** Only its strict order has to be respected. -/
+theorem nonempty [Preorder P] [Fintype P] (hn : Fintype.card P = n) :
+    Nonempty (LinExt P n) := by
+  -- in the opposite order, listing larger elements first lists smaller elements of `P` first
+  obtain ⟨e, he⟩ := Fintype.exists_equiv_fin_lt_of_lt (OrderDual.toDual : P → Pᵒᵈ) hn
+  exact ⟨⟨e, fun s t hst => he _ _ (by simpa using hst)⟩⟩
+
+/-- A finite preorder `P` has a linear extension, with positions in `Fin (Fintype.card P)`. -/
+instance [Preorder P] [Fintype P] : Nonempty (LinExt P (Fintype.card P)) :=
+  LinExt.nonempty rfl
 
 end LinExt
 

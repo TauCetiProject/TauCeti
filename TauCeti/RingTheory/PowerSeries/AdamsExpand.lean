@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.LaurentSeries.Ramified
+public import TauCeti.RingTheory.MvPowerSeries.AdamsExpand
+import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # Combined Adams dilation on `(R⸨X⸩)⟦X⟧`
@@ -13,7 +15,9 @@ public import TauCeti.RingTheory.LaurentSeries.Ramified
 This file defines the combined Adams substitution `PowerSeries.adamsExpand R n` (`ψ ^ n`) on formal
 power series with Laurent-series coefficients `(R⸨X⸩)⟦X⟧`, dilating both the inner Laurent
 variable `q ↦ q ^ n` (via `LaurentSeries.expand`) and the outer power-series variable `t ↦ t ^ n`
-(via `PowerSeries.expand`), over any commutative ring `R`.
+(via `PowerSeries.expand`), over any commutative ring `R`. It is the case of one variable of
+`MvPowerSeries.adamsExpand`, for the action `LaurentSeries.expandMonoidHom` of the positive
+integers on `R⸨X⸩` by `q ↦ q ^ n`.
 
 ## Main definitions
 
@@ -21,6 +25,8 @@ variable `q ↦ q ^ n` (via `LaurentSeries.expand`) and the outer power-series v
 
 ## Main results
 
+* `PowerSeries.adamsExpand_eq_mvPowerSeries_adamsExpand`: the comparison with
+  `MvPowerSeries.adamsExpand`, from which the functoriality follows.
 * `PowerSeries.coeff_adamsExpand_mul`, `PowerSeries.coeff_adamsExpand_of_not_dvd`: outer
   `t`-coefficients of `ψ ^ n (F)`.
 * `PowerSeries.coeff_coeff_adamsExpand`: double-coefficient formula for `[q ^ i t ^ k] ψ ^ n (F)`.
@@ -55,6 +61,13 @@ theorem adamsExpand_apply (n : ℕ+) (F : (R⸨X⸩)⟦X⟧) :
       PowerSeries.expand (n : ℕ) n.ne_zero
         (PowerSeries.map (LaurentSeries.expand R n).toRingHom F) :=
   (rfl)
+
+/-- The combined Adams substitution is the case of one variable of `MvPowerSeries.adamsExpand`. -/
+theorem adamsExpand_eq_mvPowerSeries_adamsExpand (n : ℕ+) (F : (R⸨X⸩)⟦X⟧) :
+    adamsExpand R n F = MvPowerSeries.adamsExpand (LaurentSeries.expandMonoidHom R) n F := by
+  have h : (LaurentSeries.expand R n).toRingHom = LaurentSeries.expandMonoidHom R n :=
+    RingHom.ext fun f ↦ by simp
+  rw [adamsExpand_apply, MvPowerSeries.adamsExpand_apply, h, map_eq_mvPowerSeries_map, expand]
 
 /-- The `t ^ (n * k)` coefficient of `ψ ^ n (F)` is `LaurentSeries.expand R n (coeff k F)`. -/
 @[simp] theorem coeff_adamsExpand_mul (n : ℕ+) (F : (R⸨X⸩)⟦X⟧) (k : ℕ) :
@@ -110,29 +123,24 @@ theorem adamsExpand_C_const (n : ℕ+) (r : R) :
 /-- The `t`-constant term of `ψ ^ n (F)` is `LaurentSeries.expand R n (constantCoeff F)`. -/
 @[simp] theorem constantCoeff_adamsExpand (n : ℕ+) (F : (R⸨X⸩)⟦X⟧) :
     constantCoeff (adamsExpand R n F) = LaurentSeries.expand R n (constantCoeff F) := by
-  rw [← coeff_zero_eq_constantCoeff_apply, ← mul_zero (n : ℕ), coeff_adamsExpand_mul,
-    coeff_zero_eq_constantCoeff_apply]
+  rw [adamsExpand_eq_mvPowerSeries_adamsExpand, constantCoeff_eq, constantCoeff_eq,
+    MvPowerSeries.constantCoeff_adamsExpand, LaurentSeries.expandMonoidHom_apply]
 
 variable (R) in
 /-- `ψ ^ 1` is the identity algebra homomorphism. -/
 @[simp] theorem adamsExpand_one : adamsExpand R 1 = AlgHom.id R (R⸨X⸩)⟦X⟧ := by
-  ext F k i; simpa using coeff_coeff_adamsExpand_mul 1 F k i
+  refine AlgHom.ext fun F ↦ ?_
+  rw [adamsExpand_eq_mvPowerSeries_adamsExpand, map_one, RingHom.one_def, RingHom.id_apply,
+    AlgHom.id_apply]
 
 variable (R) in
 /-- Functoriality of combined Adams dilation as algebra endomorphisms:
 `ψ ^ m ∘ ψ ^ n = ψ ^ (m * n)`. -/
 @[simp] theorem adamsExpand_comp_adamsExpand (m n : ℕ+) :
     (adamsExpand R m).comp (adamsExpand R n) = adamsExpand R (m * n) := by
-  apply AlgHom.ext; intro F
-  have hcomp :
-      (LaurentSeries.expand R m).toRingHom.comp (LaurentSeries.expand R n).toRingHom =
-        (LaurentSeries.expand R (m * n)).toRingHom :=
-    RingHom.ext (LaurentSeries.expand_expand m n)
-  rw [AlgHom.comp_apply, adamsExpand_apply, adamsExpand_apply, adamsExpand_apply,
-    map_expand (n : ℕ) n.ne_zero (LaurentSeries.expand R m).toRingHom,
-    ← expand_mul (m : ℕ) m.ne_zero (n : ℕ) n.ne_zero, ← RingHom.comp_apply,
-    ← PowerSeries.map_comp, hcomp]
-  simp only [PNat.mul_coe]
+  refine AlgHom.ext fun F ↦ ?_
+  simp only [AlgHom.comp_apply, adamsExpand_eq_mvPowerSeries_adamsExpand, map_mul, RingHom.mul_def,
+    RingHom.comp_apply]
 
 /-- Functoriality of combined Adams dilation: `ψ ^ m (ψ ^ n (F)) = ψ ^ (m * n) (F)`. -/
 @[simp] theorem adamsExpand_adamsExpand (m n : ℕ+) (F : (R⸨X⸩)⟦X⟧) :
@@ -143,12 +151,9 @@ variable (R) in
 theorem map_adamsExpand {S : Type*} [CommRing S] (φ : R →+* S) (n : ℕ+) (F : (R⸨X⸩)⟦X⟧) :
     PowerSeries.map (HahnSeries.mapRingHom φ) (adamsExpand R n F) =
       adamsExpand S n (PowerSeries.map (HahnSeries.mapRingHom φ) F) := by
-  have hcomp :
-      (HahnSeries.mapRingHom φ).comp (LaurentSeries.expand R n).toRingHom =
-        (LaurentSeries.expand S n).toRingHom.comp (HahnSeries.mapRingHom φ) :=
-    RingHom.ext (LaurentSeries.mapRingHom_expand φ n)
-  rw [adamsExpand_apply, adamsExpand_apply, map_expand, ← RingHom.comp_apply,
-    ← PowerSeries.map_comp, ← RingHom.comp_apply, ← PowerSeries.map_comp, hcomp]
+  rw [adamsExpand_eq_mvPowerSeries_adamsExpand, adamsExpand_eq_mvPowerSeries_adamsExpand,
+    map_eq_mvPowerSeries_map,
+    MvPowerSeries.map_adamsExpand (ψ' := LaurentSeries.expandMonoidHom S) fun n f ↦ by simp]
 
 end AdamsExpand
 

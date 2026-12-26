@@ -203,38 +203,17 @@ theorem definable_le_and_decodeName_checkCode
     (Set.univ : Set M).Definable Language.set {v : β → M |
       ∃ h : (v j : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}), (⟨v j, h⟩ : P.Cond) ≤ p ∧
         R (P.decodeName (checkCode o.val (v i))) τ ⟨v j, h⟩} := by
-  obtain ⟨t, ht, -, rfl⟩ := mem_groundNames_iff.1 hτ
-  have hoM := o.val_mem hM
-  have hcheck {γ : Type} (a b : γ) : (Set.univ : Set M).Definable Language.set
-      {w : γ → M | (w b : ZFSet.{u}) = checkCode o.val (w a)} := by
-    simpa using (definable_eq_checkCode hM hoM).preimage_comp ![a, b]
-  have hR' {γ : Type} (a b c : γ) : (Set.univ : Set M).Definable Language.set {w : γ → M |
-      ∃ h : (w a : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}),
-        R (P.decodeName (w b)) (P.decodeName (w c)) ⟨w a, h⟩} := by
-    simpa using hR.preimage_comp ![a, b, c]
-  -- The canonical name of `y` is coded by an element `c` of `M`; the codes `t` of `τ` and `p` are
-  -- parameters.
-  have hdef {γ : Type} (a b k l : γ) : (Set.univ : Set M).Definable Language.set {w : γ → M |
-      ∃ c : M, (c : ZFSet.{u}) = checkCode o.val (w a) ∧
-        pair (w b : ZFSet.{u}) (w l : ZFSet.{u}) ∈ (P.rel : ZFSet.{u}) ∧
-        ∃ h : (w b : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}),
-          R (P.decodeName c) (P.decodeName (w k)) ⟨w b, h⟩} :=
-    Set.Definable.ofPred_exists (L := Language.set) <|
-      (hcheck _ _).inter <| (P.definable_pair_mem_rel hM _ _).inter (hR' _ _ _)
-  -- The parameters `t` and `p.val` fill the last two variables of `hdef`.
-  have hpar : (Set.univ : Set M).DefinableMap Language.set
-      fun (v : β → M) ↦ Sum.elim (v ∘ ![i, j]) ![⟨t, ht⟩, ⟨p.val, p.val_mem hM⟩] := fun
-    | .inl _ => Set.DefinableFun.proj Language.set
-    | .inr _ => Language.set.definableFun_const _ (Set.mem_univ _)
-  convert (hdef (.inl 0) (.inl 1) (.inr 0) (.inr 1)).preimage_map hpar using 1
+  -- The code of `p` is a parameter of the condition `q ≤ p`.
+  have hle : (Set.univ : Set M).Definable Language.set
+      {v : β → M | pair (v j : ZFSet.{u}) p.val ∈ (P.rel : ZFSet.{u})} :=
+    Set.Definable.ofPred_const (L := Language.set)
+      (p := fun (v : β → M) (T : M) ↦ pair (v j : ZFSet.{u}) (T : ZFSet.{u}) ∈ (P.rel : ZFSet.{u}))
+      (P.definable_pair_mem_rel hM (Sum.inl j) (Sum.inr ())) (Set.mem_univ ⟨p.val, p.val_mem hM⟩)
+  convert (definable_decodeName_checkCode hM (o := o) hR hτ i j).inter hle using 1
   ext v
-  simp only [Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨h, hle, hR⟩
-    exact ⟨⟨_, checkCode_mem hM hoM (v i).prop⟩, rfl, Cond.le_def.1 hle, h, hR⟩
-  · rintro ⟨c, hc, hle, h, hR⟩
-    rw [hc] at hR
-    exact ⟨h, Cond.le_def.2 hle, hR⟩
+  simp only [Set.mem_ofPred_eq, Set.mem_inter_iff]
+  exact ⟨fun ⟨h, hle, hR⟩ ↦ ⟨⟨h, hR⟩, Cond.le_def.1 hle⟩,
+    fun ⟨⟨h, hR⟩, hle⟩ ↦ ⟨h, Cond.le_def.2 hle, hR⟩⟩
 
 /-- **The possible values of a ground name, indexing an antichain of the ground.** Let `M` be a
 transitive model of ZF satisfying the Axiom of Choice, `τ` a ground name, `x` an element of `M`, and

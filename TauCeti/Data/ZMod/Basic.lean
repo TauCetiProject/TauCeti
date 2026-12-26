@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Data.Set.Card
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.GroupTheory.Perm.Fin
+import Mathlib.Order.Interval.Set.Nat
 import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
@@ -41,6 +43,10 @@ import TauCeti.Logic.Equiv.Fin.Rotate
   step from the last residue to `0` with the last residue written as a cast from `ℕ`.
 * `ZMod.natCast_fin_val_injective`: distinct elements of `Fin n` have distinct residues.
 * `ZMod.natCast_finRotate`: the cyclic permutation `finRotate n` adds one to the residue.
+* `ZMod.ncard_setOf_val_lt`: for `k ≤ n`, exactly `k` residues have a representative below `k`;
+  they form the arc `0, 1, …, k - 1` of the cycle `ZMod n`.
+* `ZMod.setOf_val_lt_and_le_val_add_one_eq_singleton`: for `0 < k < n`, the last point `k - 1`
+  is the only point of that arc whose successor lies outside it.
 -/
 
 public section
@@ -135,5 +141,36 @@ theorem natCast_finRotate {n : ℕ} (i : Fin n) :
   have h := Fin.coe_finRotate_pow 1 i
   rw [pow_one] at h
   rw [h, natCast_mod, Nat.cast_add_one]
+
+/-- For `k ≤ n`, exactly `k` residues modulo `n` have a representative below `k`. The count of
+its translate by `1` is `ZMod.card_filter_val_sub_one_lt`. -/
+theorem ncard_setOf_val_lt {n k : ℕ} (hk : k ≤ n) : {x : ZMod n | x.val < k}.ncard = k := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · obtain rfl := Nat.le_zero.1 hk
+    simp
+  have : NeZero n := ⟨hn⟩
+  have himage : val '' {x : ZMod n | x.val < k} = Set.Iio k := by
+    ext i
+    refine ⟨fun ⟨_, hx, hxi⟩ ↦ hxi ▸ hx, fun hi ↦ ⟨i, ?_, ?_⟩⟩ <;>
+      simp only [Set.mem_ofPred_eq, val_cast_of_lt (lt_of_lt_of_le (Set.mem_Iio.1 hi) hk)]
+    exact hi
+  rw [← Set.ncard_image_of_injective _ (val_injective n), himage, Set.ncard_Iio_nat]
+
+/-- For `0 < k < n`, the last point `k - 1` is the only point of the arc `{x | x.val < k}` of
+`ZMod n` whose successor has representative at least `k`, that is, lies outside the arc. -/
+theorem setOf_val_lt_and_le_val_add_one_eq_singleton {n k : ℕ} (hk₀ : 0 < k) (hkn : k < n) :
+    {x : ZMod n | x.val < k ∧ k ≤ (x + 1).val} = {((k - 1 : ℕ) : ZMod n)} := by
+  have : NeZero n := ⟨by omega⟩
+  ext x
+  have hcast : x = ((k - 1 : ℕ) : ZMod n) ↔ x.val = k - 1 := by
+    rw [← (val_injective n).eq_iff, val_cast_of_lt (by omega)]
+  simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff, hcast]
+  constructor
+  · rintro ⟨hx, hx'⟩
+    rw [val_add_one_of_lt (by omega)] at hx'
+    omega
+  · intro hx
+    rw [val_add_one_of_lt (by omega)]
+    omega
 
 end ZMod

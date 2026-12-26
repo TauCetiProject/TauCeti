@@ -8,12 +8,13 @@ module
 public import Mathlib.Order.ConditionallyCompleteLattice.WithTop
 public import Mathlib.Topology.Order.LeftRightNhds
 public import Mathlib.Topology.Order.WithTop
+import Mathlib.Topology.Order.CountableSeparating
 
 /-!
-# Points isolated from the right and approximations of `⊤` in `WithTop`
+# Points isolated from the right, approximations of `⊤` and countable cuts in `WithTop`
 
 Random times take values in `WithTop ι` for a linearly ordered time set `ι` with the order
-topology. This file collects three order-topological facts about `WithTop ι` that are used to
+topology. This file collects four order-topological facts about `WithTop ι` that are used to
 handle time sets which are not densely ordered or have a greatest element, such as `ℕ` or a
 closed interval.
 
@@ -28,11 +29,14 @@ closed interval.
 * `WithTop.exists_monotone_tendsto_top_min_eq`: if `atTop` on a nonempty `ι` is countably
   generated, there is a nondecreasing sequence `T` tending to `⊤` in `WithTop ι` such that, for each
   `n`, truncating the elements of `ι` at `T n` is truncating them at an element of `ι`.
+* `WithTop.exists_countable_forall_lt_exists_mem`: if `ι` is second-countable, countably many
+  points of `ι` suffice to separate `s : ι` from `t : WithTop ι` whenever `s < t`, by a point `q`
+  with `s ≤ q < t`.
 -/
 
 public section
 
-open Filter Set
+open Filter Set TopologicalSpace
 open scoped Topology
 
 namespace WithTop
@@ -87,5 +91,21 @@ theorem exists_monotone_tendsto_top_min_eq [LinearOrder ι] [TopologicalSpace ι
     obtain ⟨T, hT, hTtop⟩ := exists_seq_monotone_tendsto_atTop_atTop ι
     exact ⟨fun n ↦ T n, coe_mono.comp hT, tendsto_coe_atTop.comp hTtop,
       fun n ↦ ⟨T n, fun t ↦ by rw [← coe_min, min_comm]⟩⟩
+
+/-- In a second-countable linear order `ι` with the order topology there is a countable set `S`
+such that, whenever `s : ι` is less than `t : WithTop ι`, some `q ∈ S` satisfies `s ≤ q < t`. -/
+theorem exists_countable_forall_lt_exists_mem (ι : Type*) [LinearOrder ι] [TopologicalSpace ι]
+    [OrderTopology ι] [SecondCountableTopology ι] :
+    ∃ S : Set ι, S.Countable ∧ ∀ (s : ι) (t : WithTop ι), s < t → ∃ q ∈ S, s ≤ q ∧ q < t := by
+  obtain ⟨T, hTc, hT, hsep⟩ :=
+    (HasCountableSeparatingOn.range_Ioi (X := WithTop ι) (s := univ)).exists_countable_separating
+  refine ⟨(fun q : ι ↦ Ioi (q : WithTop ι)) ⁻¹' T,
+    hTc.preimage (Ioi_injective.comp coe_injective), fun s t hst ↦ ?_⟩
+  by_contra! h
+  refine hst.ne (hsep _ (mem_univ _) _ (mem_univ _) fun A hA ↦ ?_)
+  obtain ⟨q, rfl⟩ := hT A hA
+  refine ⟨fun hs ↦ hs.trans hst, fun ht ↦ ?_⟩
+  lift q to ι using (lt_top_of_lt ht).ne
+  exact lt_of_not_ge fun hsq ↦ (h q hA (coe_le_coe.1 hsq)).not_gt ht
 
 end WithTop
