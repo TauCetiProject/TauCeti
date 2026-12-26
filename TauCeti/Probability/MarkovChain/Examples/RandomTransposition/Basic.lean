@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.UniformOn
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
+public import TauCeti.Probability.RandomWalk.Group.Lazy
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
@@ -76,30 +77,23 @@ instance [NeZero n] : IsProbabilityMeasure (randomTransposition n) := by
 otherwise it is uniform among the `n - 1` adjacent transpositions. For `n ≤ 1` there is no adjacent
 transposition, and this is half the point mass at the identity. -/
 noncomputable def adjacentTransposition : Measure (Perm (Fin n)) :=
-  (2⁻¹ : ℝ≥0∞) • Measure.dirac 1 +
-    (2⁻¹ : ℝ≥0∞) • (uniformOn (Set.univ : Set (Fin (n - 1)))).map transposition
+  ((uniformOn (Set.univ : Set (Fin (n - 1)))).map transposition).lazyStep
 
-/-- The defining formula of the law of a lazy random adjacent transposition. -/
+/-- The law of a lazy random adjacent transposition is the lazy step law of the law of a uniform
+adjacent transposition. -/
 theorem adjacentTransposition_def :
     adjacentTransposition n =
-      (2⁻¹ : ℝ≥0∞) • Measure.dirac 1 +
-        (2⁻¹ : ℝ≥0∞) • (uniformOn (Set.univ : Set (Fin (n - 1)))).map transposition := (rfl)
+      ((uniformOn (Set.univ : Set (Fin (n - 1)))).map transposition).lazyStep := (rfl)
 
 instance : IsFiniteMeasure (adjacentTransposition n) := by
   rw [adjacentTransposition_def]
-  have := Measure.smul_finite (Measure.dirac (1 : Perm (Fin n))) (c := 2⁻¹) (by simp)
-  have := Measure.smul_finite ((uniformOn (Set.univ : Set (Fin (n - 1)))).map transposition)
-    (c := 2⁻¹) (by simp)
   infer_instance
 
 instance [Nontrivial (Fin n)] : IsProbabilityMeasure (adjacentTransposition n) := by
   have h2 : 2 ≤ n := Fin.nontrivial_iff_two_le.mp ‹_›
   have : Nonempty (Fin (n - 1)) := ⟨⟨0, by omega⟩⟩
-  have : IsProbabilityMeasure
-      ((uniformOn (Set.univ : Set (Fin (n - 1)))).map (transposition (n := n))) := inferInstance
-  constructor
   rw [adjacentTransposition_def]
-  simp [ENNReal.inv_two_add_inv_two]
+  infer_instance
 
 variable {n} [MeasurableSingletonClass (Perm (Fin n))]
 
@@ -158,10 +152,10 @@ theorem randomTransposition_singleton_ne_zero_iff {σ : Perm (Fin n)} :
   simp [Set.Nonempty]
 
 private theorem adjacentTransposition_apply_singleton (σ : Perm (Fin n)) :
-    adjacentTransposition n {σ} = 2⁻¹ * ({σ} : Set (Perm (Fin n))).indicator 1 1 +
-      2⁻¹ * uniformOn (Set.univ : Set (Fin (n - 1))) (transposition ⁻¹' {σ}) := by
-  rw [adjacentTransposition_def, add_apply, smul_apply, smul_apply, Measure.dirac_apply,
-    Measure.map_apply .of_discrete (measurableSet_singleton σ), smul_eq_mul, smul_eq_mul]
+    adjacentTransposition n {σ} = 2⁻¹ * (({σ} : Set (Perm (Fin n))).indicator 1 1 +
+      uniformOn (Set.univ : Set (Fin (n - 1))) (transposition ⁻¹' {σ})) := by
+  rw [adjacentTransposition_def, Measure.lazyStep_apply, Measure.dirac_apply,
+    Measure.map_apply .of_discrete (measurableSet_singleton σ)]
 
 /-- A lazy random adjacent transposition is the identity with probability `1/2`. -/
 @[simp]
@@ -179,7 +173,7 @@ theorem adjacentTransposition_singleton_transposition (i : Fin (n - 1)) :
     ext j
     simp [transposition_injective.eq_iff]
   rw [adjacentTransposition_apply_singleton, this,
-    Set.indicator_of_notMem (by simpa using (transposition_ne_one i).symm), mul_zero, zero_add,
+    Set.indicator_of_notMem (by simpa using (transposition_ne_one i).symm), zero_add,
     uniformOn_univ, ENNReal.mul_inv (by simp) (by simp)]
   simp
 

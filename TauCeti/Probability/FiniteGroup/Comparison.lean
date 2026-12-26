@@ -10,6 +10,7 @@ public import TauCeti.Probability.MarkovChain.RandomWalk
 import TauCeti.Algebra.BigOperators.Group.List.ConsecutivePairs
 import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
 import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # Comparison of random walks on a finite group by words
@@ -161,12 +162,9 @@ theorem spectralGap_multiplicativeWalk_le {μ μ' : Measure G} [IsProbabilityMea
     (invariant_multiplicativeWalk_of_isMulRightInvariant μ π) (π' := π) .rfl
     (dirichletForm_multiplicativeWalk_le π hν hB)
   have hone (x : G) : π.real {x} / π.real {x} = 1 := by
-    refine div_self fun h0 ↦ ?_
-    have hzero (y : G) : π.real {y} = 0 := by
-      rw [measureReal_singleton_eq_of_isMulLeftInvariant π,
-        ← measureReal_singleton_eq_of_isMulLeftInvariant π x, h0]
-    have := sum_measureReal_singleton (μ := π) Finset.univ
-    simp [hzero] at this
+    rw [isMulLeftInvariant_eq_of_isProbabilityMeasure π (uniformOn Set.univ),
+      TauCeti.Probability.uniformOn_univ_real_singleton]
+    exact div_self (by simp)
   simpa only [hone, ciSup_const, one_mul] using h
 
 end MeasureTheory.Measure
