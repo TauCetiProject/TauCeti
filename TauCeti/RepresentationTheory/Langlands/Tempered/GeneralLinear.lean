@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.BoundedParameter
 public import TauCeti.RepresentationTheory.Langlands.Tempered.Basic
 import TauCeti.Analysis.Normed.Field.ZPowers
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.Basic
 
 /-!
@@ -20,7 +21,8 @@ homomorphisms `r : Γ → GL_n(ℂ)`. This file compares the general notions wit
   `TauCeti.ClassFieldTheory.IsBoundedParameter`.
 * A homomorphism to `ℂˣ` is tempered exactly when it is unitary. It is always essentially tempered,
   by `TauCeti.CrossedCocycle.isEssentiallyTempered_of_isMulCommutative`.
-* If a sum of characters `χ₁ ⊕ ⋯ ⊕ χ_n` is essentially tempered, then `‖χ_i‖ = ‖χ_j‖` for all `i`
+* A sum of characters is tempered exactly when each character is unitary.
+* It is essentially tempered exactly when `‖χ_i‖ = ‖χ_j‖` for all `i`
   and `j`. So `χ‖·‖^s ⊕ χ‖·‖^{-s}` is not essentially tempered for real `s ≠ 0`, and in particular
   it is not tempered.
 
@@ -28,7 +30,8 @@ homomorphisms `r : Γ → GL_n(ℂ)`. This file compares the general notions wit
 
 * `TauCeti.CrossedCocycle.isTempered_iff_isBoundedParameter`
 * `TauCeti.CrossedCocycle.isTempered_iff_norm_eq_one`
-* `TauCeti.CrossedCocycle.IsEssentiallyTempered.norm_eq_norm_of_diagonal`
+* `TauCeti.CrossedCocycle.isTempered_diagonal_iff`
+* `TauCeti.CrossedCocycle.isEssentiallyTempered_diagonal_iff`
 
 ## References
 
@@ -85,5 +88,58 @@ theorem IsEssentiallyTempered.norm_eq_norm_of_diagonal {n : Type*} [Fintype n] [
     (one_lt_div (norm_pos_iff.2 (Units.ne_zero _))).2 hlt
   obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt B h1
   exact (hratio m).not_gt hm
+
+variable {n : Type*} [Fintype n] [DecidableEq n] {χ : Γ →* (n → ℂˣ)}
+
+/-- A diagonal parameter is tempered exactly when each character is unitary. -/
+theorem isTempered_diagonal_iff :
+    (equivMonoidHom.symm (GeneralLinearGroup.diagonal.comp χ)).IsTempered ↔
+      ∀ i γ, ‖(χ γ i : ℂ)‖ = 1 := by
+  let χ' (i : n) := (Pi.evalMonoidHom (fun _ : n ↦ ℂˣ) i).comp χ
+  rw [isTempered_iff, funext (equivMonoidHom_symm_apply (GeneralLinearGroup.diagonal.comp χ))]
+  constructor
+  · intro h i
+    apply (isCompact_closure_range_iff_norm_eq_one (χ' i)).mp
+    have hc := (isClosedEmbedding_diagGL (ι := n) (k := ℂ)).isCompact_preimage h
+    apply (hc.image (continuous_apply i)).closure_of_subset
+    rintro _ ⟨γ, rfl⟩
+    exact ⟨χ γ, subset_closure ⟨γ, rfl⟩, rfl⟩
+  · intro h
+    have hc (i : n) : IsCompact (closure (range (χ' i))) :=
+      (isCompact_closure_range_iff_norm_eq_one (χ' i)).mpr (h i)
+    apply ((isCompact_univ_pi hc).image continuous_diagGL).closure_of_subset
+    rintro _ ⟨γ, rfl⟩
+    exact ⟨χ γ, fun _ _ ↦ subset_closure ⟨γ, rfl⟩, rfl⟩
+
+/-- A diagonal parameter is essentially tempered exactly when all its characters have the
+same absolute value. Dividing by any one coordinate gives a tempered representative modulo
+the centre. -/
+theorem isEssentiallyTempered_diagonal_iff :
+    (equivMonoidHom.symm (GeneralLinearGroup.diagonal.comp χ)).IsEssentiallyTempered ↔
+      ∀ i j γ, ‖(χ γ i : ℂ)‖ = ‖(χ γ j : ℂ)‖ := by
+  refine ⟨fun h ↦ h.norm_eq_norm_of_diagonal, fun h ↦ ?_⟩
+  rcases isEmpty_or_nonempty n with h₀ | ⟨⟨j⟩⟩
+  · exact (isTempered_diagonal_iff.mpr fun i ↦ isEmptyElim i).isEssentiallyTempered
+  let ψ : Γ →* (n → ℂˣ) :=
+    χ / MonoidHom.pi fun _ ↦ (Pi.evalMonoidHom (fun _ : n ↦ ℂˣ) j).comp χ
+  have ht : (equivMonoidHom.symm (GeneralLinearGroup.diagonal.comp ψ)).IsTempered := by
+    apply isTempered_diagonal_iff.mpr
+    intro i γ
+    change ‖((χ γ i / χ γ j : ℂˣ) : ℂ)‖ = 1
+    rw [Units.val_div_eq_div_val, norm_div, h i j γ, div_self (χ γ j).norm_pos.ne']
+  apply isEssentiallyTempered_iff.mpr
+  apply (isEssentiallyTempered_iff.mp ht.isEssentiallyTempered).closure_of_subset
+  rintro _ ⟨γ, rfl⟩
+  apply subset_closure
+  refine ⟨γ, Eq.symm ?_⟩
+  apply QuotientGroup.eq_iff_div_mem.mpr
+  simp only [equivMonoidHom_symm_apply, MonoidHom.comp_apply]
+  rw [← map_div, GeneralLinearGroup.center_eq_range_scalar]
+  refine ⟨χ γ j, ?_⟩
+  have he : χ γ / ψ γ = fun _ ↦ χ γ j := by
+    funext i
+    exact div_div_cancel (χ γ i) (χ γ j)
+  rw [he]
+  rfl
 
 end TauCeti.CrossedCocycle
