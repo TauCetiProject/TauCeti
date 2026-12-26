@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Shimura.ShimuraData.Level
 public import TauCeti.Geometry.Shimura.ShimuraData.PointTopology
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LevelArithmetic
 public import TauCeti.Topology.Covering.BalancedProduct.Basic
@@ -57,15 +58,6 @@ open scoped TauCeti.PointTopology
 namespace TauCeti.Shimura
 
 noncomputable section
-
-/-- The group `G(𝔸_f)` of finite adelic points of a pure Shimura datum `(G, X)`. -/
-abbrev PureDatum.FiniteAdelicPoints (D : PureDatum) : Type :=
-  AdelicPoints.FiniteAdelicPoints ℤ ℚ D.G.obj.obj
-
-/-- If `G` is the trivial group, then `G(𝔸_f)` is trivial. -/
-theorem PureDatum.subsingleton_finiteAdelicPoints_of_augmentation_eq_bot {D : PureDatum}
-    (hD : HopfIdeal.augmentation ℚ D.G.obj.obj = ⊥) : Subsingleton D.FiniteAdelicPoints :=
-  ⟨fun a b ↦ WithConv.ext (AlgHom.ext_of_augmentation_eq_bot a.ofConv b.ofConv hD)⟩
 
 /-- **The analytic points of a Shimura variety at level `K`**: the orbit space
 `Sh_K(G, X) = G(ℚ)\(X × G(𝔸_f)/K)` of the diagonal action of the rational points, with the quotient

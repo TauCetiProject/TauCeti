@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Category.TopCat.Basic
-public import TauCeti.Geometry.Shimura.AnalyticPoints.Level
+public import TauCeti.Geometry.Shimura.ShimuraData.Level
 public import TauCeti.Geometry.Shimura.AnalyticPoints.RightTranslation
 
 /-!
@@ -65,9 +65,9 @@ abbrev analyticTower : D.Level ⥤ TopCat.{0} where
 /-- **Right translation on the tower** by `g ∈ G(𝔸_f)`: the isomorphism from the tower to its
 reindexing along `K ↦ g⁻¹ K g`, given at the level `K` by `[x, a] ↦ [x, a g]`. -/
 def analyticTowerTranslation (g : D.FiniteAdelicPoints) :
-    D.analyticTower ≅ (CompactOpenSubgroup.conjEquivalence g).functor ⋙ D.analyticTower :=
+    D.analyticTower ≅ (CompactOpenSubgroup.rightConjEquivalence g).functor ⋙ D.analyticTower :=
   NatIso.ofComponents (fun K ↦ TopCat.isoOfHomeo <| AnalyticPoints.rightTranslationHomeomorph g
-    fun _ ↦ CompactOpenSubgroup.inv_mul_mul_mem_conjEquivalence_functor_obj) fun f ↦ by
+    fun _ ↦ CompactOpenSubgroup.inv_mul_mul_mem_rightConjEquivalence_functor_obj) fun f ↦ by
       ext s
       simp
 
@@ -79,7 +79,7 @@ variable {D}
 theorem analyticTowerTranslation_hom_app (g : D.FiniteAdelicPoints) (K : D.Level) :
     (D.analyticTowerTranslation g).hom.app K =
       TopCat.ofHom ⟨AnalyticPoints.rightTranslation g fun _ ↦
-          CompactOpenSubgroup.inv_mul_mul_mem_conjEquivalence_functor_obj.2,
+          CompactOpenSubgroup.inv_mul_mul_mem_rightConjEquivalence_functor_obj.2,
         (AnalyticPoints.isOpenQuotientMap_rightTranslation _).continuous⟩ := by
   ext s
   simp [analyticTowerTranslation]
@@ -98,7 +98,7 @@ theorem analyticTowerTranslation_inv_app (g : D.FiniteAdelicPoints) (K : D.Level
 `K`. -/
 theorem analyticTowerTranslation_one_hom :
     (D.analyticTowerTranslation 1).hom = D.analyticTower.leftUnitor.inv ≫
-      Functor.whiskerRight (eqToHom CompactOpenSubgroup.conjEquivalence_functor_one.symm)
+      Functor.whiskerRight (eqToHom CompactOpenSubgroup.rightConjEquivalence_functor_one.symm)
         D.analyticTower := by
   ext K s
   simp
@@ -108,7 +108,7 @@ by `h` is translation by `g h`, once `h⁻¹ (g⁻¹ K g) h` is identified with 
 theorem analyticTowerTranslation_mul_hom (g h : D.FiniteAdelicPoints) :
     (D.analyticTowerTranslation (g * h)).hom = (D.analyticTowerTranslation g).hom ≫
       Functor.whiskerLeft _ (D.analyticTowerTranslation h).hom ≫ (Functor.associator _ _ _).inv ≫
-        Functor.whiskerRight (eqToHom (CompactOpenSubgroup.conjEquivalence_functor_comp g h))
+        Functor.whiskerRight (eqToHom (CompactOpenSubgroup.rightConjEquivalence_functor_comp g h))
           D.analyticTower := by
   ext K s
   simp

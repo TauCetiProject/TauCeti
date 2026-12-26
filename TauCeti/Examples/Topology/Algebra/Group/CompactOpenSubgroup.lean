@@ -32,7 +32,7 @@ namespace TauCeti.Examples.CompactOpenSubgroup
 variable (p : ℕ) [Fact p.Prime]
 
 /-- The compact open subgroup `pⁿ ℤ_p` of `ℚ_p`. -/
-noncomputable def ball (n : ℕ) : CompactOpenAddSubgroup ℚ_[p] where
+noncomputable def closedBall (n : ℕ) : CompactOpenAddSubgroup ℚ_[p] where
   carrier := Metric.closedBall 0 ((p : ℝ) ^ (-n : ℤ))
   add_mem' {x y} hx hy := by
     rw [mem_closedBall_zero_iff] at *
@@ -43,30 +43,31 @@ noncomputable def ball (n : ℕ) : CompactOpenAddSubgroup ℚ_[p] where
     (zpow_pos (mod_cast (Fact.out : p.Prime).pos) _).ne'
   isCompact' := isCompact_closedBall 0 _
 
-theorem mem_ball {n : ℕ} {x : ℚ_[p]} : x ∈ ball p n ↔ ‖x‖ ≤ (p : ℝ) ^ (-n : ℤ) :=
+theorem mem_closedBall {n : ℕ} {x : ℚ_[p]} : x ∈ closedBall p n ↔ ‖x‖ ≤ (p : ℝ) ^ (-n : ℤ) :=
   mem_closedBall_zero_iff
 
 /-- `pᵐ ℤ_p ⊆ pⁿ ℤ_p` exactly when `n ≤ m`. -/
-theorem ball_le_ball_iff {m n : ℕ} : ball p m ≤ ball p n ↔ n ≤ m := by
+theorem closedBall_le_closedBall_iff {m n : ℕ} : closedBall p m ≤ closedBall p n ↔ n ≤ m := by
   have hp : 1 < (p : ℝ) := mod_cast (Fact.out : p.Prime).one_lt
-  refine ⟨fun h ↦ ?_, fun h x hx ↦ (mem_ball p).2 <| ((mem_ball p).1 hx).trans <|
+  refine ⟨fun h ↦ ?_, fun h x hx ↦ (mem_closedBall p).2 <| ((mem_closedBall p).1 hx).trans <|
     zpow_le_zpow_right₀ hp.le (by lia)⟩
-  have := (mem_ball p).1 (h ((mem_ball p).2 (Padic.norm_p_pow m).le))
+  have := (mem_closedBall p).1 (h ((mem_closedBall p).2 (Padic.norm_p_pow m).le))
   rw [Padic.norm_p_pow, zpow_le_zpow_iff_right₀ hp] at this
   lia
 
 -- The inclusions `p² ℤ_p ⟶ p ℤ_p ⟶ ℤ_p` compose to `p² ℤ_p ⟶ ℤ_p`.
-example : homOfLE ((ball_le_ball_iff p).2 one_le_two) ≫
-    homOfLE ((ball_le_ball_iff p).2 zero_le_one) = homOfLE ((ball_le_ball_iff p).2 zero_le_two) :=
+example : homOfLE ((closedBall_le_closedBall_iff p).2 one_le_two) ≫
+    homOfLE ((closedBall_le_closedBall_iff p).2 zero_le_one) =
+      homOfLE ((closedBall_le_closedBall_iff p).2 zero_le_two) :=
   rfl
 
 -- There is no arrow in the opposite direction.
-example : IsEmpty (ball p 1 ⟶ ball p 2) :=
-  ⟨fun f ↦ absurd ((ball_le_ball_iff p).1 (leOfHom f)) (by decide)⟩
+example : IsEmpty (closedBall p 1 ⟶ closedBall p 2) :=
+  ⟨fun f ↦ absurd ((closedBall_le_closedBall_iff p).1 (leOfHom f)) (by decide)⟩
 
 -- The common refinement of `p ℤ_p` and `p² ℤ_p` is `p² ℤ_p`.
-example : ball p 1 ⊓ ball p 2 = ball p 2 :=
-  inf_eq_right.2 ((ball_le_ball_iff p).2 one_le_two)
+example : closedBall p 1 ⊓ closedBall p 2 = closedBall p 2 :=
+  inf_eq_right.2 ((closedBall_le_closedBall_iff p).2 one_le_two)
 
 /-- The group `ℝ` has no compact open subgroup. -/
 theorem isEmpty_compactOpenAddSubgroup_real : IsEmpty (CompactOpenAddSubgroup ℝ) :=
@@ -74,9 +75,9 @@ theorem isEmpty_compactOpenAddSubgroup_real : IsEmpty (CompactOpenAddSubgroup �
     (IsClopen.eq_univ ⟨U.isClosed, U.isOpen⟩ ⟨0, zero_mem U⟩) ▸ U.isCompact⟩
 
 /-- Conjugation by `diag(p, 1)` does not fix the compact open subgroup `GL₂(ℤ_p)` of `GL₂(ℚ_p)`. -/
-theorem conjEquivalence_functor_obj_ne {g : GL (Fin 2) ℚ_[p]}
+theorem rightConjEquivalence_functor_obj_ne {g : GL (Fin 2) ℚ_[p]}
     (hg : (g : Matrix (Fin 2) (Fin 2) ℚ_[p]) = !![(p : ℚ_[p]), 0; 0, 1]) :
-    (CompactOpenSubgroup.conjEquivalence g).functor.obj (GLPadicInt.compactOpenSubgroup p) ≠
+    (CompactOpenSubgroup.rightConjEquivalence g).functor.obj (GLPadicInt.compactOpenSubgroup p) ≠
       GLPadicInt.compactOpenSubgroup p := by
   have hmem (y : GL (Fin 2) ℚ_[p]) :
       y ∈ GLPadicInt.compactOpenSubgroup p ↔ y ∈ GLPadicInt (Fin 2) p := by
@@ -88,7 +89,7 @@ theorem conjEquivalence_functor_obj_ne {g : GL (Fin 2) ℚ_[p]}
   have hx : x ∈ GLPadicInt (Fin 2) p := GLPadicInt.mem_iff.2
     ⟨by simp [x, Fin.forall_fin_two, GeneralLinearGroup.mkOfDetNeZero], by
       simp [x, GeneralLinearGroup.mkOfDetNeZero]⟩
-  rw [← hmem, ← h, CompactOpenSubgroup.mem_conjEquivalence_functor_obj, hmem] at hx
+  rw [← hmem, ← h, CompactOpenSubgroup.mem_rightConjEquivalence_functor_obj, hmem] at hx
   have hint := (GLPadicInt.mem_iff.1 hx).1 1 0
   -- Compare the entries at `(1, 0)` of `y g = g x`.
   have hy : g * x * g⁻¹ * g = g * x := inv_mul_cancel_right _ _
