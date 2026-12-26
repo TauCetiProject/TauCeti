@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.BinaryQuadraticForm.ComplexMultiplication
 public import TauCeti.NumberTheory.ComplexMultiplication.RingClassField.Generation
+public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Value.Field
 import TauCeti.NumberTheory.NumberField.ClassNumber.RingEquiv
 import TauCeti.NumberTheory.NumberField.Global.Orders.Quadratic.ClassNumberOne
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
@@ -28,6 +29,11 @@ theorem for singular moduli of invertible ideal classes then gives, for `K ⊆ �
 * if `Pic(O_f)` is trivial, `j(f τ_D)` is a rational integer, because it is a real algebraic
   integer lying in `K`; this also holds for `K` not given as a subfield of `ℂ`. In particular
   `j(τ_D) ∈ ℤ` for every imaginary quadratic field of class number one.
+
+The values at `τ_D` of the level-`N` arithmetic modular functions without poles on `ℍ`
+generate a finite abelian Galois extension of the embedded Hilbert class field
+(`finiteDimensional_modularFunctionValueField_cmPoint` and
+`isAbelianGalois_modularFunctionValueField_cmPoint`).
 
 ## Main results
 
@@ -105,6 +111,36 @@ theorem adjoin_j_cmPoint_eq_hilbertClassField_fieldRange (e : hilbertClassField 
     exact adjoin_j_cmPointOfIndex_eq_ringClassField_fieldRange hK 1 e
   refine key _ ?_ e
   rw [NumberFieldOrder.intAddMulOrder_one, ringClassField_maximalNumberFieldOrder]
+
+/-- The values at the maximal-order CM point of the level-`N` arithmetic modular functions
+without poles on the upper half-plane generate a finite extension of the embedded Hilbert
+class field. -/
+theorem finiteDimensional_modularFunctionValueField_cmPoint {N : ℕ} [NeZero N]
+    (e : hilbertClassField K →ₐ[K] ℂ) :
+    FiniteDimensional e.fieldRange.toSubfield
+      (modularFunctionValueField N
+        (cmPoint (discr K) (IsTotallyComplex.discr_lt_zero hK)) e.fieldRange.toSubfield) := by
+  apply finiteDimensional_modularFunctionValueField
+  rw [← adjoin_j_cmPoint_eq_hilbertClassField_fieldRange hK e]
+  exact IntermediateField.mem_adjoin_simple_self K _
+
+/-- The field of level-`N` holomorphic modular-function values at the maximal-order CM point
+is abelian Galois over the embedded Hilbert class field, including discriminants `-3` and `-4`.
+This does not yet identify the extension with the ray class field of conductor `N`. -/
+theorem isAbelianGalois_modularFunctionValueField_cmPoint {N : ℕ} [NeZero N]
+    (e : hilbertClassField K →ₐ[K] ℂ) :
+    IsAbelianGalois e.fieldRange.toSubfield
+      (modularFunctionValueField N
+        (cmPoint (discr K) (IsTotallyComplex.discr_lt_zero hK)) e.fieldRange.toSubfield) := by
+  have hD := IsTotallyComplex.discr_lt_zero hK
+  apply isAbelianGalois_modularFunctionValueField
+    (cmPoint_quadratic hD (NumberField.discr_emod_four_eq_zero_or_one K))
+  · obtain ⟨x, hx⟩ := (exists_map_ringOfIntegers_eq_iff hK hD K.val.toRingHom
+      (cmPoint (discr K) hD : ℂ)).mpr
+      ⟨1, 0, by simp⟩
+    exact ⟨algebraMap K (hilbertClassField K) (x : K), (e.commutes (x : K)).trans hx⟩
+  · rw [← adjoin_j_cmPoint_eq_hilbertClassField_fieldRange hK e]
+    exact IntermediateField.mem_adjoin_simple_self K _
 
 /-- **The degree of `j(f τ_D)` over `K` is `#Pic(ℤ + f 𝓞_K)`** for an imaginary quadratic field
 `K ⊆ ℂ` of discriminant `D`. -/
