@@ -155,7 +155,7 @@ theorem rightAnodyneExtensions_map [Quasicategory B] (b : B _⦋0⦌) {a : A' �
 
 /-- For a trivial fibration `t : E ⟶ B_{b/}`, the induced map of comma simplicial sets under `b` is
 a weak homotopy equivalence exactly when the induced map of base changes of `E` is. -/
-private lemma isWeakHomotopyEquivalence_map_iff_of_rlp {b : B _⦋0⦌} {E : SSet.{u}}
+lemma isWeakHomotopyEquivalence_map_iff_of_rlp {b : B _⦋0⦌} {E : SSet.{u}}
     {t : E ⟶ coslice (const b : Δ[0] ⟶ B)} (ht : (monomorphisms SSet.{u}).rlp t) {ρ : E ⟶ B}
     (hρ : t ≫ coslice.π _ = ρ) (a : A' ⟶ A) (h : a ≫ i = i') :
     IsWeakHomotopyEquivalence (map a h (b := b)) ↔ IsWeakHomotopyEquivalence
