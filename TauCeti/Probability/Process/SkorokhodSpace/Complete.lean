@@ -11,6 +11,7 @@ import TauCeti.Probability.Process.SkorokhodSpace.LogConvergence
 import TauCeti.Probability.Process.SkorokhodSpace.LogSlope.Limit
 import TauCeti.Probability.Process.SkorokhodSpace.J1EDist.Bounds
 import TauCeti.Probability.Process.SkorokhodSpace.Map.Basic
+import TauCeti.Topology.EMetricSpace.Basic
 import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.Cadlag.UniformLimit
 import TauCeti.Topology.UniformSpace.Complete
@@ -107,13 +108,7 @@ private theorem exists_tendsto_of_realigned [PseudoEMetricSpace E]
     simpa only [← bot_eq_zero', ← Icc_bot] using
       (isCompact_Icc (a := (0 : ℝ≥0)) (b := T))
   have hu := tendstoLocallyUniformly_iff_forall_isCompact.1 hy (Iic T) hcompact
-  rw [EMetric.tendstoUniformlyOn_iff] at hu
-  rw [ENNReal.tendsto_nhds_zero]
-  intro ε hε
-  filter_upwards [hu ε hε] with k hk
-  refine iSup_le fun t ↦ iSup_le fun ht ↦ ?_
-  rw [hzval, edist_comm]
-  exact (hk t ht).le
+  simpa only [hzval] using tendstoUniformlyOn_iff_tendsto_iSup_edist.1 hu
 
 /-- The controlled-sequence form of the completeness argument produces a topological J1 limit, for
 paths whose values before each time stay in a fixed complete set. -/

@@ -46,6 +46,8 @@ derivative of real Gamma, and relates it to Mathlib's `Complex.digamma`.
   digamma differs from the logarithm by `O(1 / x)` on the positive real axis.
 * `Real.tendsto_digamma_sub_log_atTop`, `Real.tendsto_digamma_add_sub_log_atTop`: for every
   fixed real `c`, `ψ(x) − log x` and `ψ(x + c) − log x` tend to zero at infinity.
+* `Real.tendsto_sum_range_inv_add_sub_log`: the shifted harmonic sums satisfy
+  `∑_{k < N} (x + k)⁻¹ - log N → -ψ(x)` at every regular real point.
 * `TauCeti.contDiffOn_digamma_Ioi`, `TauCeti.iteratedDeriv_digamma_ofReal`: `C^∞` smoothness of
   `Real.digamma` on `(0, ∞)`, and coercion of higher derivatives from `Complex.digamma` at every
   real point off the poles.
@@ -187,6 +189,18 @@ theorem tendsto_digamma_add_sub_log_atTop (c : ℝ) :
   rw [add_zero] at h
   refine h.congr fun x => ?_
   simp only [Function.comp_apply, id]
+  ring
+
+/-- **Shifted harmonic sums.** For every real `x` which is not a pole of the digamma function,
+`∑_{k < N} (x + k)⁻¹ - log N → -ψ(x)` as `N → ∞`. At `x = 1` this is the limit defining the
+Euler–Mascheroni constant. -/
+theorem tendsto_sum_range_inv_add_sub_log {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) :
+    Tendsto (fun N : ℕ ↦ ∑ k ∈ Finset.range N, (x + k)⁻¹ - log N) atTop (𝓝 (-digamma x)) := by
+  have h := ((tendsto_digamma_add_sub_log_atTop x).comp
+    (tendsto_natCast_atTop_atTop (R := ℝ))).sub_const (digamma x)
+  rw [zero_sub] at h
+  refine h.congr fun N ↦ ?_
+  rw [Function.comp_apply, add_comm (N : ℝ) x, digamma_apply_add_nat hx]
   ring
 
 /-- Real digamma is monotone on the positive real axis. -/

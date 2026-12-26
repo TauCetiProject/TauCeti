@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.LevelOne.DiscriminantEigenform
+public import TauCeti.NumberTheory.ModularForms.LevelOne.Discriminant.Eigenform
 public import TauCeti.NumberTheory.ModularForms.LevelOne.Eigenbasis
 public import TauCeti.NumberTheory.ModularForms.LFunction.EulerProduct
 public import TauCeti.NumberTheory.ModularForms.Newforms.OrthogonalBasis
