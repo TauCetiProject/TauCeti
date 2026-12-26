@@ -28,9 +28,8 @@ open scoped BigOperators Manifold MatrixGroups Modular ModularForm
 
 namespace TauCeti.GlobalWronskianValence
 
-/-- An invertible constant change of the ordered component family does not change any local
-vanishing order of the actual Wronskian.  This is the pointwise basis-independence statement;
-it uses the actual determinant identity rather than postulating scalar modularity of `W`. -/
+/-- An invertible constant change of a holomorphic component family preserves the Wronskian's
+vanishing order at every point of the upper half-plane. -/
 theorem orderOfVanishingAt_wronskian_linear_change {r : ℕ} (k : ℤ)
     (A : GL (Fin r) ℂ) (F : Fin r → ℍ → ℂ)
     (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i))

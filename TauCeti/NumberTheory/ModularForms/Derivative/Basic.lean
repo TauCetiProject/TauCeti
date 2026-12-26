@@ -23,7 +23,7 @@ times the normalized complex derivative. The file also shows that the normalized
 derivatives preserve analytic germs at positive lifts. Local holomorphy also propagates to
 every changing-weight Serre iterate. The file gives the chain-rule derivative
 of the canonical cusp function, and the additivity of the normalized derivative over finite sums
-of holomorphic functions.
+of holomorphic functions and its action on complex exponentials.
 
 The exponential-growth results adapt the unit-radius Cauchy estimate and E₂ correction in
 Seewoo Lee's `Derivative.isBoundedAtImInfty_serreDerivative` from Mathlib's modular-forms
@@ -116,6 +116,25 @@ theorem isBigO_exp_serreDerivative {F : UpperHalfPlane → ℂ} (k : ℂ) (hF : 
   simpa [Pi.mul_apply, one_mul] using hcorr
 
 end TauCeti
+
+namespace Derivative
+
+/-- The normalized derivative of a complex exponential on the upper half-plane. -/
+theorem normalizedDerivOfComplex_cexp_mul (a : ℂ) :
+    normalizedDerivOfComplex (fun z : ℍ ↦ Complex.exp (a * z)) =
+      fun z : ℍ ↦ (a / (2 * Real.pi * Complex.I)) * Complex.exp (a * z) := by
+  funext z
+  have hd : HasDerivAt (fun w : ℂ ↦ Complex.exp (a * w))
+      (Complex.exp (a * z) * a) (z : ℂ) := by
+    simpa only [id, mul_one] using ((hasDerivAt_id (z : ℂ)).const_mul a).cexp
+  have heq : ((fun w : ℍ ↦ Complex.exp (a * w)) ∘ ofComplex) =ᶠ[𝓝 (z : ℂ)]
+      fun w ↦ Complex.exp (a * w) := by
+    filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds z.im_pos] with w hw
+    simp only [Function.comp_apply, ofComplex_apply_of_im_pos hw]
+  rw [normalizedDerivOfComplex, (hd.congr_of_eventuallyEq heq).deriv, div_eq_mul_inv]
+  ac_rfl
+
+end Derivative
 
 namespace TauCeti.SerreDerivative
 

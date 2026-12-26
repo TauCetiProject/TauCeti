@@ -12,11 +12,17 @@ public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.NormalizedJet
 
 /-!
-# Cusp growth of the actual modular Wronskian
+# Cusp order and mass of the modular Wronskian
 
-This file transports the exponential bounds on the original component functions through the
-actual changing-weight Serre jets and their determinant.  In particular, the cusp bound used
-later is derived from the original functions rather than imposed on the Wronskian.
+The Serre derivatives and their determinant inherit exponential bounds from the components.
+The twelfth power is a scalar weak form (`isWeakForm_modularWronskian_pow_twelve`).
+
+* `wronskianCuspOrder` is the finite order of the twelfth power at width one.
+* `wronskianCuspOrderTwelve` is the finite order of the Wronskian at width twelve.
+  These orders agree, and `wronskianCuspMass` divides their common value by twelve.
+* `WronskianClearingData` records a modular form obtained by multiplying the twelfth power by a
+  power of the discriminant. The clearing form and cusp mass enter the valence identity in
+  `GlobalWronskianValence.Divisor`.
 
 The component-growth premise is uniform over all real parts at `atImInfty`, not merely on a
 fundamental strip. For covariant linearly independent families this restricts the result to families
@@ -66,9 +72,8 @@ theorem isBigO_modularWronskian_pow_twelve_exp {r : ℕ} (k : ℤ) (F : Fin r �
   have hpow := (isBigO_modularWronskian_exp k F hF C hgrowth).pow 12
   simpa only [← Real.exp_natCast_mul, Nat.cast_ofNat, mul_assoc] using hpow
 
-/-- The twelfth power of the actual Wronskian is a scalar weak form.  Its slash invariance comes
-from the native abelianization bound on the determinant character, and its cusp growth comes from
-the original component functions.
+/-- For a holomorphic level-one covariant family with exponential component bounds, the
+twelfth power of the Wronskian is a scalar weak form of twelve times the Wronskian weight.
 The component-growth premise is uniform over all real parts at `atImInfty`, not merely on a
 fundamental strip. For covariant linearly independent families this restricts the result to families
 with semisimple translation and unit-circle eigenvalues; arbitrary logarithmic and nonunitary
@@ -113,8 +118,8 @@ theorem meromorphicAt_wronskian_pow_twelve_cusp {r : ℕ} (k : ℤ)
     (isWeakForm_modularWronskian_pow_twelve k ρ F hF hρ C hgrowth) 1
   simpa only [Subgroup.strictLevel_top, Nat.cast_one, SlashAction.slash_one] using h
 
-/-- The actual Wronskian, before taking its twelfth power, has a meromorphic germ in its
-native period-twelve parameter.  Both the period and the growth bound are derived.
+/-- For a holomorphic level-one covariant family with exponential component bounds, the
+Wronskian is meromorphic at the cusp in the width-twelve coordinate.
 The component-growth premise is uniform over all real parts at `atImInfty`, not merely on a
 fundamental strip. For covariant linearly independent families this restricts the result to families
 with semisimple translation and unit-circle eigenvalues; arbitrary logarithmic and nonunitary
@@ -414,7 +419,7 @@ theorem WronskianClearingData.qExpansionOrderAtCusp_sub_exponent_eq {r : ℕ} {k
   rw [d.qExpansionOrderAtCusp_sub_exponent hd,
     e.qExpansionOrderAtCusp_sub_exponent he]
 
-/-- Under the explicit totalized-order convention, the empty determinant has zero cusp mass. -/
+/-- The rank-zero Wronskian is the constant `1`, so its cusp mass is zero. -/
 @[simp] theorem rankZero_cuspMass (k : ℤ) (F : Fin 0 → ℍ → ℂ) :
     wronskianCuspMass k F = 0 := by
   rw [wronskianCuspMass_def]
@@ -422,18 +427,23 @@ theorem WronskianClearingData.qExpansionOrderAtCusp_sub_exponent_eq {r : ℕ} {k
   rw [modularWronskian_fin_zero]
   simp [meromorphicOrderAt_const]
 
+/-- The cusp mass of a rank-one Wronskian with meromorphic cusp germ is the finite part of
+the original function's meromorphic cusp order. -/
+theorem rankOne_cuspMass_of_meromorphicAt (k : ℤ) (f : ℍ → ℂ)
+    (hf : MeromorphicAt (cuspFunction 1 f) 0) :
+    wronskianCuspMass k (fun _ : Fin 1 ↦ f) =
+      ((meromorphicOrderAt (cuspFunction 1 f) 0).untop₀ : ℚ) := by
+  rw [wronskianCuspMass_def, wronskianCuspOrder_def, modularWronskian_fin_one,
+    meromorphicOrderAt_congr (cuspFunction_map_eventuallyEq (· ^ (12 : ℕ)) f),
+    fun_meromorphicOrderAt_pow hf, WithTop.untop₀_mul, WithTop.untop₀_natCast]
+  push_cast
+  ring
+
 /-- An analytic rank-one family has normalized cusp mass equal to its original cusp order. -/
 theorem rankOne_cuspMass (k : ℤ) (f : ℍ → ℂ)
     (hf : AnalyticAt ℂ (cuspFunction 1 f) 0) :
     wronskianCuspMass k (fun _ : Fin 1 => f) = (qExpansionOrderAtCusp 1 f : ℚ) := by
-  have hpow : AnalyticAt ℂ (cuspFunction 1 (f ^ 12)) 0 := by
-    rw [UpperHalfPlane.cuspFunction_pow hf.continuousAt]
-    exact hf.pow 12
-  rw [wronskianCuspMass_def, wronskianCuspOrder_def, modularWronskian_fin_one]
-  rw [← Pi.pow_def f 12]
-  rw [← qExpansionOrderAtCusp_eq_meromorphicOrderAt_untop₀ hpow,
-    qExpansionOrderAtCusp_pow 12 hf]
-  push_cast
-  ring
+  rw [qExpansionOrderAtCusp_eq_meromorphicOrderAt_untop₀ hf]
+  exact rankOne_cuspMass_of_meromorphicAt k f hf.meromorphicAt
 
 end TauCeti.GlobalWronskianValence

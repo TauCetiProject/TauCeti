@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
+public import TauCeti.NumberTheory.ModularForms.Derivative.Basic
 /-!
 # Exponential growth of Serre iterates
 
@@ -22,27 +22,6 @@ open Asymptotics Filter UpperHalfPlane
 open scoped Manifold ModularForm Topology
 
 namespace TauCeti
-
-/-- In weight zero the Serre derivative of the exponential twist multiplies it by C / (2π). -/
-private theorem serreDerivative_zero_exp_twist (C : ℝ) :
-    Derivative.serreDerivative 0 (fun z : ℍ => Complex.exp (Complex.I * C * z)) =
-      fun z : ℍ => (C / (2 * (Real.pi : ℂ))) * Complex.exp (Complex.I * C * z) := by
-  ext z
-  let a : ℂ := Complex.I * C
-  have hd : HasDerivAt (fun w : ℂ => Complex.exp (a * w))
-      (Complex.exp (a * z) * a) (z : ℂ) := by
-    simpa only [id, mul_one] using ((hasDerivAt_id (z : ℂ)).const_mul a).cexp
-  have heq : ((fun w : ℍ => Complex.exp (a * w)) ∘ UpperHalfPlane.ofComplex) =ᶠ[𝓝 (z : ℂ)]
-      fun w => Complex.exp (a * w) := by
-    filter_upwards [UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds z.im_pos] with w hw
-    simp [UpperHalfPlane.ofComplex_apply_of_im_pos hw]
-  simp only [Derivative.serreDerivative_apply, zero_mul, sub_zero,
-    Derivative.normalizedDerivOfComplex]
-  rw [(hd.congr_of_eventuallyEq heq).deriv]
-  have hπ : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
-  change (2 * (Real.pi : ℂ) * Complex.I)⁻¹ * (Complex.exp (a * z) * a) = _
-  dsimp only [a]
-  field_simp [hπ, Complex.I_ne_zero]
 
 /-- The Serre derivative preserves the exact exponential rate, including exponential decay.
 The component-growth premise is uniform over all real parts at `atImInfty`, not merely on a
@@ -62,18 +41,26 @@ theorem serreDerivative_isBigO_exp (w : ℂ) {f : ℍ → ℂ}
   have heBound : e =O[atImInfty] fun z => Real.exp (-(C * z.im)) :=
     isBigO_of_le atImInfty fun z => by rw [hnorm, Real.norm_eq_abs, Real.abs_exp]
   have hb : IsBoundedAtImInfty (f * e) := by
-    -- The exponential factors cancel to the constant bound one.
-    change (fun z => f z * e z) =O[atImInfty] (fun _ => (1 : ℝ))
-    simpa only [← Real.exp_add, add_neg_cancel, Real.exp_zero] using hgrowth.mul heBound
+    simpa only [IsBoundedAtImInfty, Filter.BoundedAtFilter, Pi.mul_def, Pi.one_def,
+      ← Real.exp_add, add_neg_cancel, Real.exp_zero] using hgrowth.mul heBound
+  have htwist : Derivative.serreDerivative 0 e =
+      fun z ↦ (C / (2 * (Real.pi : ℂ))) * e z := by
+    simp only [Derivative.serreDerivative_eq, zero_mul, sub_zero, e,
+      Derivative.normalizedDerivOfComplex_cexp_mul]
+    have hπ : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
+    funext z
+    field_simp [hπ, Complex.I_ne_zero]
+    <;> ring
   have hprod := Derivative.serreDerivative_mul w 0 hf he
-  rw [add_zero, serreDerivative_zero_exp_twist C] at hprod
+  rw [add_zero, htwist] at hprod
+  have hserre := Derivative.isBoundedAtImInfty_serreDerivative w (hf.mul he) hb
+  have hconst := (Filter.const_boundedAtFilter atImInfty (C / (2 * (Real.pi : ℂ)))).mul hb
+  simp only [IsBoundedAtImInfty, Filter.BoundedAtFilter, Pi.mul_def, Pi.one_def] at hserre hconst
   have hbound : (Derivative.serreDerivative w f * e) =O[atImInfty] (fun _ => (1 : ℝ)) :=
-    ((Derivative.isBoundedAtImInfty_serreDerivative w (hf.mul he) hb).sub
-      ((Filter.const_boundedAtFilter atImInfty (C / (2 * (Real.pi : ℂ)))).mul hb)).congr_left
-      fun z => by
-        rw [hprod]
-        simp only [Pi.mul_apply, Pi.add_apply, Function.const_apply, e]
-        ring
+    (hserre.sub hconst).congr_left fun z => by
+      rw [hprod]
+      simp only [Pi.mul_apply, Pi.add_apply, Pi.sub_apply, Function.const_apply]
+      ring
   have hInv : e⁻¹ =O[atImInfty] fun z => Real.exp (C * z.im) :=
     isBigO_of_le atImInfty fun z => by
       rw [Pi.inv_apply, norm_inv, hnorm, Real.exp_neg, inv_inv, Real.norm_eq_abs, Real.abs_exp]

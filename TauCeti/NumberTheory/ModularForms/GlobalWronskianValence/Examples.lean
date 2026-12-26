@@ -80,15 +80,15 @@ theorem rankOne_E₆_wronskianInteriorMass :
 theorem rankOne_invDiscriminant_cuspMass :
     wronskianCuspMass (-12)
       (fun _ : Fin 1 => (ModularForm.discriminant⁻¹ : ℍ → ℂ)) = -1 := by
-  rw [wronskianCuspMass_def]
-  rw [wronskianCuspOrder_def]
-  rw [modularWronskian_fin_one]
-  simp only [Pi.inv_apply]
-  have heq : (fun z => (ModularForm.discriminant z)⁻¹ ^ (12 : ℕ)) =
-      (fun z => ModularForm.discriminant z ^ (-12 : ℤ)) := by
+  have hΔ : MeromorphicAt (cuspFunction 1 ModularForm.discriminant) 0 :=
+    (ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
+      one_mem_strictPeriods_SL).meromorphicAt
+  rw [rankOne_cuspMass_of_meromorphicAt _ _ (meromorphicAt_cuspFunction_inv hΔ)]
+  have hinv : (fun z : ℍ ↦ ModularForm.discriminant z ^ (-1 : ℤ)) =
+      (ModularForm.discriminant⁻¹ : ℍ → ℂ) := by
     funext z
-    norm_num [_root_.zpow_neg, _root_.zpow_ofNat, _root_.inv_pow]
-  rw [heq, ModularForm.meromorphicOrderAt_cuspFunction_discriminant_zpow (-12)]
+    rw [zpow_neg_one, Pi.inv_apply]
+  rw [← hinv, ModularForm.meromorphicOrderAt_cuspFunction_discriminant_zpow (-1)]
   norm_num
 
 /-- The negative-weight rank-one `Δ⁻¹` Wronskian has no interior zeros. -/

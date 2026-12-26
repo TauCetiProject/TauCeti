@@ -45,8 +45,8 @@ theorem wronskian_pow_twelve_slash {r : ℕ} (k : ℤ)
   rw [mul_pow, determinant_pow_twelve_eq_one ρ γ]
   simp
 
-/-- The actual Wronskian itself has period twelve.  This uses the native determinant
-character bound at `T`, rather than assuming a period for the original determinant. -/
+/-- The Wronskian of a holomorphic family covariant under a representation of `SL₂(ℤ)`
+has period twelve. -/
 theorem periodic_modularWronskian_comp_ofComplex {r : ℕ} (k : ℤ)
     (ρ : SL(2, ℤ) →* GL (Fin r) ℂ) (F : Fin r → ℍ → ℂ)
     (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i))
