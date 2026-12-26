@@ -1,0 +1,215 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Inflation
+
+/-!
+# Classes with a central restriction to a normal subgroup
+
+Let `N` be a normal subgroup of a topological group `W` that acts trivially on the `W`-group `A`,
+and let `Z` be a central subgroup of `A`. This file defines the set `H¹(N → W, Z → A)` of the
+classes of the continuous cocycles `f : W → A` with `f n ∈ Z` for all `n ∈ N`. The restriction of
+such a cocycle to `N` is a continuous homomorphism `φ : N → Z` with `φ (w n w⁻¹) = w • φ n`. It
+depends only on the class. A class has the trivial restriction exactly when it is inflated from
+`W ⧸ N`, so
+
+`1 → H¹(W ⧸ N, A) → H¹(N → W, Z → A) → Hom_W(N, Z)`
+
+is exact.
+
+The example is Kaletha's cohomology set for rigid inner twists. There `F` is a local field of
+characteristic zero, `W` is an extension of the absolute Galois group of `F` by a profinite group
+`u`, `N = u`, and `A` and `Z` are the points over the algebraic closure of an affine algebraic group
+and of a finite central subgroup. Then `A` is discrete, and the algebraic homomorphisms from `u` to
+the finite group `Z` are the continuous ones.
+
+## Main definitions
+
+* `TauCeti.NonabelianH1.centralRestriction N Z`: the set `H¹(N → W, Z → A)`, as a subset of
+  `H¹(W, A)`.
+* `TauCeti.NonabelianH1.restrictHom`: the restriction of a class to `N`, a continuous homomorphism
+  `N → Z`.
+
+## Main results
+
+* `TauCeti.NonabelianH1.restrictHom_conj`: the restriction is equivariant.
+* `TauCeti.NonabelianH1.restrictHom_eq_one_iff`: exactness of the sequence above.
+* `TauCeti.NonabelianH1.map_mem_centralRestriction`: functoriality in `N → W` and `Z → A`.
+* `TauCeti.NonabelianH1.centralRestriction_bot`: for `Z = 1` the set is `H¹(W ⧸ N, A)`.
+
+## References
+
+* T. Kaletha, *Rigid inner forms of real and p-adic groups*, §3.2.
+-/
+
+public section
+
+namespace TauCeti.NonabelianH1
+
+variable {W A : Type*} [Group W] [TopologicalSpace W] [Group A] [TopologicalSpace A]
+  [MulDistribMulAction W A] {N : Subgroup W} {Z : Subgroup A}
+
+namespace Cocycle
+
+/-- If `N` acts trivially on `A`, cohomologous cocycles have the same value at each element of `N`
+where one of them has a central value. -/
+theorem apply_eq_of_equiv_of_mem_center {f f' : Cocycle W A} (h : f ≈ f') {n : W}
+    (hn : ∀ a : A, n • a = a) (hf : f n ∈ Subgroup.center A) : f' n = f n := by
+  obtain ⟨a, ha⟩ := equiv_iff.1 h
+  rw [ha, hn, mul_assoc, ← Subgroup.mem_center_iff.1 hf a, inv_mul_cancel_left]
+
+/-- If the value of a cocycle at `n` is central and the conjugate `w n w⁻¹` acts trivially, then the
+value at `w n w⁻¹` is the translate by `w` of the value at `n`. -/
+theorem apply_conj_of_mem_center (f : Cocycle W A) (w : W) {n : W}
+    (hn : ∀ a : A, (w * n * w⁻¹) • a = a) (hf : f n ∈ Subgroup.center A) :
+    f (w * n * w⁻¹) = w • f n := by
+  have hc (b : A) : b * w • f n = w • f n * b := by
+    simpa [smul_mul'] using congrArg (w • ·) (Subgroup.mem_center_iff.1 hf (w⁻¹ • b))
+  refine mul_right_cancel (b := f w) ?_
+  calc f (w * n * w⁻¹) * f w = f (w * n * w⁻¹ * w) := by rw [f.apply_mul (w * n * w⁻¹) w, hn]
+    _ = f w * w • f n := by rw [inv_mul_cancel_right, f.apply_mul]
+    _ = w • f n * f w := hc _
+
+/-- The restriction to `N` of a cocycle with values in `Z` on `N`, if `N` acts trivially on `A`. -/
+def restrictHom (f : Cocycle W A) (hN : ∀ n ∈ N, ∀ a : A, n • a = a) (hf : ∀ n ∈ N, f n ∈ Z) :
+    N →ₜ* Z where
+  toFun n := ⟨f n, hf n n.property⟩
+  map_one' := Subtype.ext (by simp)
+  map_mul' m n := Subtype.ext (by simp [f.apply_mul, hN m m.property])
+  continuous_toFun := by fun_prop
+
+@[simp]
+theorem coe_restrictHom_apply (f : Cocycle W A) (hN : ∀ n ∈ N, ∀ a : A, n • a = a)
+    (hf : ∀ n ∈ N, f n ∈ Z) (n : N) : (f.restrictHom hN hf n : A) = f n :=
+  (rfl)
+
+end Cocycle
+
+variable (N Z) in
+/-- The set `H¹(N → W, Z → A)` of the classes in `H¹(W, A)` of the cocycles with values in `Z` on
+the subgroup `N`. -/
+def centralRestriction : Set (NonabelianH1 W A) :=
+  mk '' {f | ∀ n ∈ N, f n ∈ Z}
+
+theorem mem_centralRestriction_iff {c : NonabelianH1 W A} :
+    c ∈ centralRestriction N Z ↔ ∃ f : Cocycle W A, (∀ n ∈ N, f n ∈ Z) ∧ mk f = c :=
+  Iff.rfl
+
+/-- If `N` acts trivially and `Z` is central, each cocycle in a class of `H¹(N → W, Z → A)` has
+values in `Z` on `N`. -/
+theorem mk_mem_centralRestriction_iff (hN : ∀ n ∈ N, ∀ a : A, n • a = a)
+    (hZ : Z ≤ Subgroup.center A) {f : Cocycle W A} :
+    mk f ∈ centralRestriction N Z ↔ ∀ n ∈ N, f n ∈ Z := by
+  refine ⟨fun ⟨f', hf', h⟩ n hn ↦ ?_, fun hf ↦ ⟨f, hf, rfl⟩⟩
+  rw [Cocycle.apply_eq_of_equiv_of_mem_center (mk_eq_mk_iff.1 h) (hN n hn) (hZ (hf' n hn))]
+  exact hf' n hn
+
+theorem one_mem_centralRestriction : (1 : NonabelianH1 W A) ∈ centralRestriction N Z :=
+  ⟨1, fun _ _ ↦ by simp [Z.one_mem], mk_one⟩
+
+/-- For `Z ≤ Z'` the transition map is the inclusion of subsets of `H¹(W, A)`, so it is
+injective. -/
+theorem centralRestriction_mono {Z' : Subgroup A} (h : Z ≤ Z') :
+    centralRestriction N Z ⊆ (centralRestriction N Z' : Set (NonabelianH1 W A)) :=
+  Set.image_mono fun _ hf n hn ↦ h (hf n hn)
+
+/-- **Functoriality.** A compatible pair `ψ : W' → W`, `φ : A → A'` with `ψ N' ⊆ N` and `φ Z ⊆ Z'`
+sends `H¹(N → W, Z → A)` to `H¹(N' → W', Z' → A')`. -/
+theorem map_mem_centralRestriction {W' A' : Type*} [Group W'] [TopologicalSpace W'] [Group A']
+    [TopologicalSpace A'] [MulDistribMulAction W' A'] {N' : Subgroup W'} {Z' : Subgroup A'}
+    (ψ : W' →ₜ* W) (φ : A →ₜ* A') (h : ∀ (g : W') (a : A), φ (ψ g • a) = g • φ a)
+    (hψ : ∀ n ∈ N', ψ n ∈ N) (hφ : ∀ z ∈ Z, φ z ∈ Z') {c : NonabelianH1 W A}
+    (hc : c ∈ centralRestriction N Z) : map ψ φ h c ∈ centralRestriction N' Z' := by
+  obtain ⟨f, hf, rfl⟩ := hc
+  exact ⟨f.map ψ φ h, fun n hn ↦ by
+    rw [Cocycle.map_apply]
+    exact hφ _ (hf _ (hψ n hn)), (map_mk ψ φ h f).symm⟩
+
+section RestrictHom
+
+variable (hN : ∀ n ∈ N, ∀ a : A, n • a = a) (hZ : Z ≤ Subgroup.center A)
+
+/-- The restriction to `N` of a class in `H¹(N → W, Z → A)`: the restriction of each cocycle in the
+class, by `TauCeti.NonabelianH1.coe_restrictHom_mk_apply`. -/
+noncomputable def restrictHom (c : (centralRestriction N Z : Set (NonabelianH1 W A))) : N →ₜ* Z :=
+  (mem_centralRestriction_iff.1 c.property).choose.restrictHom hN
+    (mem_centralRestriction_iff.1 c.property).choose_spec.1
+
+include hZ in
+/-- The restriction of the class of a cocycle is the restriction of the cocycle. -/
+@[simp]
+theorem coe_restrictHom_mk_apply (f : Cocycle W A) (hf : mk f ∈ centralRestriction N Z)
+    (n : N) :
+    (restrictHom hN ⟨mk f, hf⟩ n : A) = f n := by
+  have h := (mem_centralRestriction_iff.1 hf).choose_spec
+  rw [restrictHom, Cocycle.coe_restrictHom_apply]
+  exact (Cocycle.apply_eq_of_equiv_of_mem_center (mk_eq_mk_iff.1 h.2) (hN n n.property)
+    (hZ (h.1 n n.property))).symm
+
+include hZ in
+/-- The restriction to `N` is equivariant for the conjugation on `N` and the action of `W`. -/
+theorem restrictHom_conj [N.Normal] (c : (centralRestriction N Z : Set (NonabelianH1 W A)))
+    (w : W) (n : N) :
+    (restrictHom hN c ⟨w * n * w⁻¹, ‹N.Normal›.conj_mem n n.property w⟩ : A) =
+      w • (restrictHom hN c n : A) := by
+  obtain ⟨c, hc⟩ := c
+  induction c using induction_on with | mk f =>
+  have hf := (mk_mem_centralRestriction_iff hN hZ).1 hc
+  rw [coe_restrictHom_mk_apply hN hZ, coe_restrictHom_mk_apply hN hZ]
+  exact f.apply_conj_of_mem_center w (hN _ (‹N.Normal›.conj_mem n n.property w))
+    (hZ (hf n n.property))
+
+include hZ in
+/-- **Inflation–restriction.** A class in `H¹(N → W, Z → A)` has the trivial restriction to `N`
+exactly when it is inflated from `W ⧸ N`. Inflation is injective by
+`TauCeti.NonabelianH1.infl_injective`. -/
+theorem restrictHom_eq_one_iff [N.Normal] (c : (centralRestriction N Z : Set (NonabelianH1 W A))) :
+    restrictHom hN c = 1 ↔ (c : NonabelianH1 W A) ∈ Set.range (infl N) := by
+  obtain ⟨c, hc⟩ := c
+  induction c using induction_on with | mk f =>
+  constructor
+  · intro h
+    refine ⟨mk (f.descend N fun n hn ↦ ?_), infl_mk_descend N f _⟩
+    rw [← coe_restrictHom_mk_apply hN hZ f hc ⟨n, hn⟩, h]
+    simp
+  · rintro ⟨d, hd⟩
+    induction d using induction_on with | mk d =>
+    ext n
+    rw [infl_mk] at hd
+    have hd' := Cocycle.apply_eq_of_equiv_of_mem_center (mk_eq_mk_iff.1 hd) (hN n n.property)
+      (by rw [Cocycle.map_quotientMk_apply_of_mem d n.property]; exact Subgroup.one_mem _)
+    rw [coe_restrictHom_mk_apply hN hZ, hd', Cocycle.map_quotientMk_apply_of_mem d n.property]
+    simp
+
+end RestrictHom
+
+/-- For `Z = 1` the set `H¹(N → W, Z → A)` is the image of the injective inflation map from
+`H¹(W ⧸ N, Aᴺ)`. -/
+theorem centralRestriction_bot [N.Normal] :
+    centralRestriction N (⊥ : Subgroup A) = Set.range (infl (A := A) N) := by
+  ext c
+  constructor
+  · rintro ⟨f, hf, rfl⟩
+    exact ⟨mk (f.descend N fun n hn ↦ Subgroup.mem_bot.1 (hf n hn)), infl_mk_descend N f _⟩
+  · rintro ⟨d, rfl⟩
+    induction d using induction_on with | mk d =>
+    exact ⟨_, fun n hn ↦ Subgroup.mem_bot.2 (Cocycle.map_quotientMk_apply_of_mem d hn),
+      (infl_mk N d).symm⟩
+
+/-- For `Z = 1`, inflation is a bijection from `H¹(W ⧸ N, Aᴺ)` to `H¹(N → W, 1 → A)`. -/
+noncomputable def centralRestrictionBotEquiv [N.Normal] :
+    NonabelianH1 (W ⧸ N) (FixedPoints.subgroup N A) ≃
+      centralRestriction N (⊥ : Subgroup A) :=
+  (Equiv.ofInjective _ (infl_injective N)).trans (Set.equivOfEq centralRestriction_bot.symm)
+
+@[simp]
+theorem coe_centralRestrictionBotEquiv_apply [N.Normal]
+    (c : NonabelianH1 (W ⧸ N) (FixedPoints.subgroup N A)) :
+    (centralRestrictionBotEquiv c : NonabelianH1 W A) = infl N c :=
+  (rfl)
+
+end TauCeti.NonabelianH1
