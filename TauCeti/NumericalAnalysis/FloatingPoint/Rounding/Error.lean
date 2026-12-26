@@ -45,7 +45,8 @@ junk value `0`).
 * `TauCeti.hasRelativeError_prod_of_mul_le`: `∏ (1 + δᵢ) = 1 + η` with `|η| ≤ 1.01 n u` when
   `n u ≤ 0.01`.
 * `TauCeti.abs_sum_sub_sum_one_add_mul_le`: a computed sum `∑ (1 + θᵢ) fᵢ` with `|θᵢ| ≤ g` has
-  forward error at most `g ∑ |fᵢ|`.
+  forward error at most `g ∑ |fᵢ|`; `TauCeti.exists_eq_sum_one_add_mul_of_abs_sub_sum_le` is the
+  converse.
 
 ## References
 
@@ -486,5 +487,32 @@ theorem abs_sum_sub_sum_one_add_mul_le {ι : Type*} (s : Finset ι) {f θ : ι �
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i hi ↦ ?_)
   simp only [add_mul, one_mul, sub_add_eq_sub_sub, sub_self, zero_sub, abs_neg, abs_mul]
   exact mul_le_mul_of_nonneg_right (hθ i hi) (abs_nonneg _)
+
+/-- **Backward error from a forward error**, the converse of `abs_sum_sub_sum_one_add_mul_le`: a
+number `a` that differs from `∑ fᵢ` by at most `g ∑ |fᵢ|`, with `0 ≤ g`, is a sum `∑ (1 + θᵢ) fᵢ`
+with `|θᵢ| ≤ g`. -/
+theorem exists_eq_sum_one_add_mul_of_abs_sub_sum_le {ι : Type*} (s : Finset ι) {f : ι → ℝ}
+    {a g : ℝ} (hg : 0 ≤ g) (h : |a - ∑ i ∈ s, f i| ≤ g * ∑ i ∈ s, |f i|) :
+    ∃ θ : ι → ℝ, a = ∑ i ∈ s, (1 + θ i) * f i ∧ ∀ i, |θ i| ≤ g := by
+  set E := ∑ i ∈ s, |f i|
+  have hE : 0 ≤ E := Finset.sum_nonneg fun i _ ↦ abs_nonneg _
+  -- spread the relative error evenly, with the signs of the terms
+  refine ⟨fun i ↦ (a - ∑ i ∈ s, f i) / E * SignType.sign (f i), ?_, fun i ↦ ?_⟩
+  · have hsum : ∑ i ∈ s, (a - ∑ i ∈ s, f i) / E * SignType.sign (f i) * f i =
+        (a - ∑ i ∈ s, f i) / E * E := by
+      simp only [mul_assoc, sign_mul_self, ← Finset.mul_sum, E]
+    simp only [add_mul, one_mul, Finset.sum_add_distrib, hsum]
+    rcases hE.eq_or_lt with h0 | hpos
+    · rw [← h0, mul_zero, abs_nonpos_iff] at h
+      simp [← h0, sub_eq_zero.1 h]
+    · field_simp
+      ring
+  · rw [abs_mul]
+    have h₁ : |(a - ∑ i ∈ s, f i) / E| ≤ g := by
+      rw [abs_div, abs_of_nonneg hE]
+      exact div_le_of_le_mul₀ hE hg h
+    have h₂ : |((SignType.sign (f i) : SignType) : ℝ)| ≤ 1 := by
+      rcases lt_trichotomy (f i) 0 with h | h | h <;> simp [h]
+    simpa using mul_le_mul h₁ h₂ (abs_nonneg _) hg
 
 end TauCeti

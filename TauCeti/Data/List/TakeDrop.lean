@@ -42,7 +42,9 @@ are at least `r` (`List.val_lt_of_mem_take_finRange`, `List.le_val_of_mem_drop_f
 
 The values of a function `f` into a preorder at the prefixes of `l ++ [a]` are monotone in the
 prefix length exactly when those at the prefixes of `l` are and `f l ≤ f (l ++ [a])`
-(`List.monotone_take_append_singleton_iff`).
+(`List.monotone_take_append_singleton_iff`). A relation holds between every entry of `l ++ [a]` and
+the list of the entries before it exactly when it does so for `l` and holds between `l` and `a`
+(`List.forall_take_getElem_append_singleton_iff`).
 -/
 
 public section
@@ -193,5 +195,21 @@ theorem monotone_take_append_singleton_iff {γ : Type*} [Preorder γ] {f : List 
       exact hf (Nat.le_succ n)
     · rwa [hlow _ le_rfl, hhigh _ (Nat.lt_succ_self _), take_length]
     · rw [hhigh _ hn, hhigh _ (Nat.lt_succ_of_lt hn)]
+
+/-- A relation holds between the entries before each position of `l ++ [a]` and the entry there
+exactly when it does so for `l` and holds between `l` and `a`. -/
+theorem forall_take_getElem_append_singleton_iff {α : Type*} {P : List α → α → Prop} {l : List α}
+    {a : α} :
+    (∀ (i : ℕ) (hi : i < (l ++ [a]).length), P ((l ++ [a]).take i) (l ++ [a])[i]) ↔
+      (∀ (i : ℕ) (hi : i < l.length), P (l.take i) l[i]) ∧ P l a := by
+  refine ⟨fun h ↦ ⟨fun i hi ↦ ?_, ?_⟩, fun ⟨h, ha⟩ i hi ↦ ?_⟩
+  · have := h i (by rw [length_append]; omega)
+    rwa [take_append_of_le_length hi.le, getElem_append_left hi] at this
+  · have := h l.length (by simp)
+    rwa [take_left, getElem_concat_length rfl] at this
+  · rcases (Nat.lt_succ_iff.1 (by simpa using hi)).lt_or_eq with hlt | rfl
+    · rw [take_append_of_le_length hlt.le, getElem_append_left hlt]
+      exact h i hlt
+    · rwa [take_left, getElem_concat_length rfl]
 
 end List
