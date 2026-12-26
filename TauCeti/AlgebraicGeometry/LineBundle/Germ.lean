@@ -7,6 +7,7 @@ module
 
 import Mathlib.Algebra.Category.ModuleCat.Presheaf.EpiMono
 import TauCeti.AlgebraicGeometry.Modules.GenericSections
+import TauCeti.AlgebraicGeometry.Modules.Sections
 public import TauCeti.AlgebraicGeometry.LineBundle.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.LocalTriviality
 public import TauCeti.AlgebraicGeometry.Modules.RationalFunctions
@@ -148,8 +149,8 @@ theorem rationalFunctionsHomOfGenericStalkMap_app_injective [IsIntegral X] (M : 
     apply hf
     rw [← rationalFunctionsEquiv_rationalFunctionsHomOfGenericStalkMap_app,
       ← rationalFunctionsEquiv_rationalFunctionsHomOfGenericStalkMap_app, h]
-  · exact TopCat.Presheaf.section_ext ⟨M.presheaf, M.isSheaf⟩
-      U s t fun x hx ↦ (hU ⟨⟨x, hx⟩⟩).elim
+  · have := not_nonempty_iff.mp hU
+    exact section_ext_of_isEmpty s t
 
 /-- On a line bundle over an integral scheme, the morphism induced by an injective generic-stalk
 map is a monomorphism. -/

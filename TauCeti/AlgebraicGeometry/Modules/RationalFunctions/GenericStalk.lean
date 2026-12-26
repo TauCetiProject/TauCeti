@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.RationalFunctions
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
-import TauCeti.Topology.Sets.Opens
+import TauCeti.AlgebraicGeometry.Modules.Sections
 
 /-!
 # Morphisms to rational functions and generic-stalk maps
@@ -151,10 +151,9 @@ theorem Hom.genericStalkToFunctionField_injective (M : X.Modules) :
     apply (Scheme.rationalFunctionsEquiv U.unop).injective
     exact (φ.genericStalkToFunctionField_germ U.unop s).symm.trans
       ((LinearMap.congr_fun h _).trans (ψ.genericStalkToFunctionField_germ U.unop s))
-  · have := Scheme.subsingleton_rationalFunctions U.unop
-      (TopologicalSpace.Opens.eq_bot_of_not_nonempty hU)
+  · have := not_nonempty_iff.mp hU
     ext s
-    exact Subsingleton.elim (α := Γ(Scheme.rationalFunctions X, U.unop)) _ _
+    exact section_ext_of_isEmpty (M := Scheme.rationalFunctions X) (U := U.unop) _ _
 
 /-- The generic-stalk map of a composite is the composite with the generic stalk map of the
 first morphism. -/
