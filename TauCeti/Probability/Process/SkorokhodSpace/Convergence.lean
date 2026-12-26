@@ -12,9 +12,12 @@ public import TauCeti.Probability.Process.SkorokhodSpace.TimeChange
 
 import TauCeti.Data.Fin.Crossing
 import TauCeti.Probability.Process.SkorokhodSpace.LogSlope.Interpolation
+import TauCeti.Topology.EMetricSpace.Basic
 import TauCeti.Topology.Instances.NNReal.UniformGrid
 import TauCeti.Topology.Instances.NNReal.OrderIso
 import TauCeti.Topology.Order.Cadlag.Jumps
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
+import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
 # J1 convergence by uniformly small time changes
@@ -45,6 +48,9 @@ original path, using the same small-oscillation partition and interpolation mach
 * `TauCeti.Cadlag.tendsto_iff_exists_orderIso_tendstoLocallyUniformly`: the characterization of J1
   convergence by time changes tending pointwise to the identity and aligning the paths locally
   uniformly.
+* `TauCeti.Cadlag.tendsto_of_forall_apply_eq`: applying varying maps to the values of a
+  J1-convergent family preserves J1 convergence, if the maps converge jointly with their argument.
+* `TauCeti.Cadlag.isClosed_setOf_monotone`: the monotone paths form a J1-closed set.
 * `TauCeti.Cadlag.continuous_timeChange`: a fixed time change acts continuously.
 * `TauCeti.Cadlag.exists_orderIso_apply_eq_of_tendsto_of_continuousAt`: time changes realizing J1
   convergence can be chosen to send a continuity time `s` of the limit to prescribed times that
@@ -264,12 +270,38 @@ theorem exists_orderIso_tendstoLocallyUniformly_of_tendsto (h : Tendsto x l (�
     simpa only [OrderIso.apply_symm_apply, id_eq] using
       (le_iSup (fun s ↦ edist (r i s) s) ((r i).symm t)).trans_lt hi
   · refine tendstoLocallyUniformly_of_forall_exists_nhds fun t ↦
-      ⟨Iic (t + 1), Iic_mem_nhds (lt_add_one t), ?_⟩
-    rw [EMetric.tendstoUniformlyOn_iff]
-    intro ε hε
-    filter_upwards [(hx (t + 1)).eventually_lt_const hε] with i hi s hs
-    rw [edist_comm]
-    exact (le_iSup₂_of_le s hs le_rfl).trans_lt hi
+      ⟨Iic (t + 1), Iic_mem_nhds (lt_add_one t),
+        tendstoUniformlyOn_iff_tendsto_iSup_edist.2 (hx (t + 1))⟩
+
+/-- The monotone càdlàg paths form a closed set in the J1 topology. -/
+theorem isClosed_setOf_monotone [Preorder E] [OrderClosedTopology E] :
+    IsClosed {y : Cadlag E | Monotone y} := by
+  refine isClosed_iff_frequently.2 fun y hy ↦ ?_
+  obtain ⟨r, -, hr⟩ := exists_orderIso_tendstoLocallyUniformly_of_tendsto
+    (tendsto_id : Tendsto id (𝓝 y) (𝓝 y))
+  exact monotone_of_frequently_monotone_of_tendsto
+    (hy.mono fun z hz ↦ Monotone.comp hz (r z).monotone) fun t ↦ hr.tendsto_at t
+
+/-- **Applying converging maps to J1-convergent paths.** Let `y i → y₀` in the J1 topology, and let
+`F i b → f a` jointly in the index and in `b → a`, for every `a` in the closure of the values of
+`y₀` on any bounded horizon. If `w i` is eventually the path `t ↦ F i (y i t)` and `w₀` is the path
+`t ↦ f (y₀ t)`, then `w i → w₀` in the J1 topology. The left limits of `y₀` lie in these closures,
+which is why its values alone would not suffice. -/
+theorem tendsto_of_forall_apply_eq {X : Type*} [PseudoEMetricSpace X] {y : ι → Cadlag X}
+    {y₀ : Cadlag X} {w : ι → Cadlag E} {w₀ : Cadlag E} {F : ι → X → E} {f : X → E}
+    (hF : ∀ T : ℝ≥0, ∀ a ∈ closure (y₀ '' Iic T),
+      Tendsto (fun p : ι × X ↦ F p.1 p.2) (l ×ˢ 𝓝 a) (𝓝 (f a)))
+    (hy : Tendsto y l (𝓝 y₀)) (hw : ∀ᶠ i in l, ∀ t, w i t = F i (y i t))
+    (hw₀ : ∀ t, w₀ t = f (y₀ t)) : Tendsto w l (𝓝 w₀) := by
+  obtain ⟨r, hr, hx⟩ := tendsto_iff_exists_orderIso.1 hy
+  refine tendsto_iff_exists_orderIso.2 ⟨r, hr, fun T ↦ ?_⟩
+  have hK : IsCompact (closure (y₀ '' Iic T)) :=
+    y₀.isCadlag.isCompact_closure_image (Icc_bot (a := T) ▸ isCompact_Icc)
+  have h := hK.tendstoUniformlyOn_comp_of_forall_tendsto (hF T)
+    (tendstoUniformlyOn_iff_tendsto_iSup_edist.2 (hx T))
+    ((mapsTo_image _ _).mono_right subset_closure)
+  refine (tendstoUniformlyOn_iff_tendsto_iSup_edist.1 h).congr' (hw.mono fun i hwi ↦ ?_)
+  simp only [hwi, hw₀]
 
 /-- **J1 convergence through locally uniform convergence.** A family converges in the J1 topology
 exactly when some time changes tending pointwise to the identity align the paths locally
@@ -284,11 +316,8 @@ theorem tendsto_iff_exists_orderIso_tendstoLocallyUniformly :
     filter_upwards [EMetric.tendstoUniformly_iff.1 hr ε hε] with i hi
     simpa using hi (r i t)
   · rintro ⟨r, hr, hx⟩
-    refine tendsto_of_tendsto_orderIso hr fun T ↦ ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_
-    have hT : IsCompact (Iic T) := Icc_bot (a := T) ▸ isCompact_Icc
-    filter_upwards [EMetric.tendstoUniformlyOn_iff.1
-      (tendstoLocallyUniformly_iff_forall_isCompact.1 hx _ hT) ε hε] with i hi
-    exact iSup₂_le fun t ht ↦ (edist_comm _ _).trans_le (hi t ht).le
+    exact tendsto_of_tendsto_orderIso hr fun T ↦ tendstoUniformlyOn_iff_tendsto_iSup_edist.1 <|
+      tendstoLocallyUniformly_iff_forall_isCompact.1 hx _ (Icc_bot (a := T) ▸ isCompact_Icc)
 
 /-- If `x i ∘ m i → y` uniformly on bounded horizons, `y` is continuous at `s`, and `φ i` moves
 only times within `2 D i` of `s`, keeping them there, with `D i → 0`, then also

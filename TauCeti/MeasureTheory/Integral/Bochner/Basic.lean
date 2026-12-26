@@ -70,12 +70,14 @@ for set and probability integrals.
 * `TauCeti.integral_add_of_integral_eq_zero`: adding an integrable function with integral zero does
   not change a Bochner integral, whether or not the other summand is integrable.
 
-## Finite averages and weighted double sums
+## Finite averages, weighted double sums and product expansions
 
 * `MeasureTheory.integrable_expect` and `MeasureTheory.integral_expect`: a finite average of
   integrable functions is integrable, and its integral is the average of the integrals.
 * `MeasureTheory.integral_sum_smul_sum` and `MeasureTheory.integral_sum_mul_sum`: commute Bochner
   integration with a weighted finite sum of finite sums of integrable functions.
+* `MeasureTheory.integral_sub_mul_sub`: the integral of `(u₁ - u₂) (v₁ - v₂)` expands into the
+  integrals of the four products when these are integrable.
 
 ## Counting measures of multisets
 
@@ -600,6 +602,21 @@ theorem _root_.MeasureTheory.integral_sum_mul_sum {α ι 𝕜 : Type*} {κ : ι 
     ∫ y, (∑ i ∈ s, w i * ∑ k ∈ t i, g i k y) ∂μ =
       ∑ i ∈ s, w i * ∑ k ∈ t i, ∫ y, g i k y ∂μ :=
   _root_.MeasureTheory.integral_sum_smul_sum s t w g hg
+
+/-- The integral of the product of two differences expands into the integrals of the four
+products, provided each of these products is integrable. -/
+theorem _root_.MeasureTheory.integral_sub_mul_sub {α R : Type*} [MeasurableSpace α]
+    {μ : Measure α} [NormedRing R] [NormedSpace ℝ R] {u₁ u₂ v₁ v₂ : α → R}
+    (h₁₁ : Integrable (fun x ↦ u₁ x * v₁ x) μ) (h₁₂ : Integrable (fun x ↦ u₁ x * v₂ x) μ)
+    (h₂₁ : Integrable (fun x ↦ u₂ x * v₁ x) μ) (h₂₂ : Integrable (fun x ↦ u₂ x * v₂ x) μ) :
+    ∫ x, (u₁ x - u₂ x) * (v₁ x - v₂ x) ∂μ =
+      ∫ x, u₁ x * v₁ x ∂μ - ∫ x, u₁ x * v₂ x ∂μ - ∫ x, u₂ x * v₁ x ∂μ +
+        ∫ x, u₂ x * v₂ x ∂μ := by
+  simp_rw [sub_mul, mul_sub]
+  rw [integral_sub (f := fun x ↦ u₁ x * v₁ x - u₁ x * v₂ x)
+    (g := fun x ↦ u₂ x * v₁ x - u₂ x * v₂ x) (h₁₁.sub h₁₂) (h₂₁.sub h₂₂), integral_sub h₁₁ h₁₂,
+    integral_sub h₂₁ h₂₂]
+  abel
 
 /-- The negative exponential of an almost-everywhere nonnegative, almost-everywhere measurable
 function is integrable on a finite measure space. -/

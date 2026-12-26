@@ -30,7 +30,8 @@ spaces, including the flip law and its consequence that a form of odd degree wed
 itself along a symmetric pairing (`ContinuousAlternatingMap.pairedWedge_self_eq_zero_of_odd`), and
 transports a degree equality in either factor through the wedge
 (`ContinuousAlternatingMap.pairedWedge_apply_of_left_eq_smul_cast` and
-`ContinuousAlternatingMap.pairedWedge_apply_of_right_eq_smul_cast`). A pairing that turns
+`ContinuousAlternatingMap.pairedWedge_apply_of_right_eq_smul_cast`) or in both
+(`ContinuousAlternatingMap.pairedWedge_apply_of_eq_cast`). A pairing that turns
 multiplication by one scalar into multiplication by another, such as a complex-bilinear pairing,
 makes the paired wedge semilinear in the same way, and the paired wedge is natural for coefficient
 maps intertwining two pairings.
@@ -353,6 +354,21 @@ theorem pairedWedge_apply_of_right_eq_smul_cast {a b k : ℕ}
   subst h
   simp only [pairedWedge_apply, hAB, map_smul, smul_comm _ c, Finset.smul_sum]
   -- After `subst`, the transport `Fin.cast` is the identity on values, so both tuples agree.
+  rfl
+
+/-- The paired wedge does not change when both forms are read in equal degrees: if `φ'` and `ψ'`
+are `φ` and `ψ` up to the identifications of the degrees `a = a'` and `b = b'`, then their paired
+wedge is that of `φ` and `ψ` up to the identification of `a + b` with `a' + b'`. -/
+theorem pairedWedge_apply_of_eq_cast {a a' b b' : ℕ} (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃)
+    (hμ : Continuous (Function.uncurry fun x y ↦ μ x y)) (ha : a = a') (hb : b = b')
+    {φ : E [⋀^Fin a]→L[ℝ] F₁} {φ' : E [⋀^Fin a']→L[ℝ] F₁} {ψ : E [⋀^Fin b]→L[ℝ] F₂}
+    {ψ' : E [⋀^Fin b']→L[ℝ] F₂} (hφ : ∀ w, φ' w = φ (w ∘ Fin.cast ha))
+    (hψ : ∀ w, ψ' w = ψ (w ∘ Fin.cast hb)) (v : Fin (a' + b') → E) :
+    pairedWedge μ hμ φ' ψ' v =
+      pairedWedge μ hμ φ ψ (v ∘ Fin.cast (congrArg₂ (· + ·) ha hb)) := by
+  subst ha hb
+  obtain rfl : φ' = φ := ContinuousAlternatingMap.ext hφ
+  obtain rfl : ψ' = ψ := ContinuousAlternatingMap.ext hψ
   rfl
 
 /-- The paired wedge is natural in the coefficients: if continuous linear maps `L₁`, `L₂`, `L`
