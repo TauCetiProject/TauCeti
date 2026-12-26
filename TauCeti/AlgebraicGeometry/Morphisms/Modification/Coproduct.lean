@@ -21,6 +21,11 @@ pairwise intersections and the images of the centres. Its iso locus has dense pr
 Use `IsModification.sigmaDesc_of_irreducibleComponents` for the canonical indexing by
 components, or `IsModification.sigmaDesc_of_isClosedImmersion` for an explicit family
 of pairwise incomparable closed subschemes covering the target.
+
+This generalizes `IsTransverse.isModification_branchToDivisor` in
+`NormalCrossings/Normalization.lean`. As in `NormalCrossings/NonCrossing.lean`, density
+is checked on each summand using generic points. Here the summands may themselves
+be modifications of the components.
 -/
 
 public section

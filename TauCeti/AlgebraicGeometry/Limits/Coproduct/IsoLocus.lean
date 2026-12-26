@@ -13,6 +13,10 @@ import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 
 A restriction can be tested on one summand when the other summands miss the open.
 For locally finite closed covers this applies away from intersections and centres.
+
+The restriction to a single summand generalizes the argument for the non-crossing open
+in `TauCeti/AlgebraicGeometry/NormalCrossings/NonCrossing.lean`. Here the summand maps
+are arbitrary and the open is given.
 -/
 
 public section
@@ -27,7 +31,7 @@ variable {ι : Type v} [Small.{u} ι] {X Y : ι → Scheme.{u}} {Z : Scheme.{u}}
 
 /-- If one summand restricts to an isomorphism over an open and all the others miss it,
 the map from the coproduct restricts to an isomorphism there. -/
-theorem isIso_restrict_sigmaDesc (g : ∀ i, X i ⟶ Z) (i : ι) (U : Z.Opens)
+theorem isIso_morphismRestrict_sigmaDesc (g : ∀ i, X i ⟶ Z) (i : ι) (U : Z.Opens)
     (hi : IsIso (g i ∣_ U)) (ho : ∀ k, k ≠ i → ∀ x, g k x ∉ U) :
     IsIso (Sigma.desc g ∣_ U) := by
   let f := Sigma.desc g
@@ -61,7 +65,7 @@ theorem mem_isoLocus_sigmaDesc (hlf : LocallyFinite fun i ↦ Set.range (j i))
       fun k ↦ (j k.val).isClosedMap.isClosed_range
   let U : Z.Opens := ⟨(T ∪ j i '' (r i).centre)ᶜ,
     (hT.union ((j i).isClosedMap _ (r i).isClosed_centre)).isOpen_compl⟩
-  refine (Scheme.Hom.mem_isoLocus_iff _).mpr ⟨U, ?_, isIso_restrict_sigmaDesc _ i U ?_ ?_⟩
+  refine (Scheme.Hom.mem_isoLocus_iff _).mpr ⟨U, ?_, isIso_morphismRestrict_sigmaDesc _ i U ?_ ?_⟩
   · rintro (ht | ⟨z, hz, he⟩)
     · obtain ⟨k, hk⟩ := Set.mem_iUnion.mp ht
       exact ho k k.property hk
