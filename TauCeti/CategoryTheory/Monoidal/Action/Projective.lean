@@ -130,7 +130,8 @@ theorem isSplitMono_actionHomRight [Abelian M] (P : C) [Projective P] [HasLeftDu
   have hS : (ShortComplex.cokernelSequence f).ShortExact :=
     { exact := ShortComplex.cokernelSequence_exact f, mono_f := ‹_› }
   -- The third mapped object is `P ⊙ₗ cokernel f` by the action-object definitions.
-  have : Projective (P ⊙ₗ cokernel f) := projective_actionObj P (cokernel f)
+  have : Projective ((ShortComplex.cokernelSequence f).map
+      (MonoidalLeftAction.actionLeft M P)).X₃ := projective_actionObj P (cokernel f)
   exact (hS.map_of_exact (MonoidalLeftAction.actionLeft M P)).splittingOfProjective.isSplitMono_f
 
 /-- In an exact module category, the action of a projective object having a left dual sends every

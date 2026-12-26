@@ -147,7 +147,8 @@ theorem IsExactModule.injective_actionObj_of_projective_rightDual
       { exact := S.exact_of_g_is_cokernel (cokernelIsCokernel f) }
     have hS' := hS.map_of_exact (actionLeft M Pᘁ)
     -- The third mapped object is `Pᘁ ⊙ₗ cokernel f` by the action-object definitions.
-    have : Projective (Pᘁ ⊙ₗ cokernel f) := h.projective_actionObj Pᘁ (cokernel f)
+    have : Projective (S.map (actionLeft M Pᘁ)).X₃ :=
+      h.projective_actionObj Pᘁ (cokernel f)
     let r := hS'.splittingOfProjective.r
     have hr : (actionLeft M Pᘁ).map f ≫ r = 𝟙 _ := hS'.splittingOfProjective.f_r
     refine ⟨adj.homEquiv B X (r ≫ (adj.homEquiv A X).symm g),
