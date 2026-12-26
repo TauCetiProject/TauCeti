@@ -44,6 +44,14 @@ def RegularizesOn (s : Set X) : Prop :=
   (∀ x ∉ s, modifiedLattice (WithRationalHom.fiberIso e) x = A.bundle.localLattice x) ∧
   ∀ x ∈ s, modifiedLattice B.connectionIso x = B.bundle.localLattice x
 
+/-- A change regularizes on `s` exactly when it preserves the lattices off `s`
+and the new connection identifies the local lattices with their pullbacks on `s`. -/
+theorem regularizesOn_def (s : Set X) :
+    RegularizesOn e s ↔
+      (∀ x ∉ s, modifiedLattice (WithRationalHom.fiberIso e) x = A.bundle.localLattice x) ∧
+      ∀ x ∈ s, modifiedLattice B.connectionIso x = B.bundle.localLattice x :=
+  Iff.rfl
+
 variable {e} {s t : Set X}
 
 /-- A subsequent change preserves the first regularization if it leaves the
