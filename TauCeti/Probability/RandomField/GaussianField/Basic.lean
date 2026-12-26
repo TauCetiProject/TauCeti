@@ -35,6 +35,9 @@ with an almost everywhere measurable path map is determined by its mean and cova
   is Gaussian with mean `m` and covariance `C`.
 * `TauCeti.map_eq_of_isGaussianProcess`: two Gaussian fields with almost everywhere measurable
   path maps and the same means and covariances have the same law on `T → ℝ`.
+* `TauCeti.map_eq_of_isGaussianProcess_of_inner`: the same for Gaussian processes with values in a
+  finite-dimensional real inner-product space `E`, with the means and covariances of the real
+  processes `⟪u, Z t⟫` for `u : E`.
 * `ProbabilityTheory.IsGaussianProcess.isSecondOrderField`: a Gaussian field is a second-order
   field.
 
@@ -106,6 +109,38 @@ theorem map_eq_of_isGaussianProcess {Ω' : Type*} [MeasurableSpace Ω'] {P : Mea
   refine (hZ.isProjectiveLimit_map_multivariateGaussian hZm).unique ?_
   simp_rw [hmean, hcov]
   exact hZ'.isProjectiveLimit_map_multivariateGaussian hZm'
+
+open scoped RealInnerProductSpace in
+/-- **The law of a vector-valued Gaussian process is determined by its means and covariances**: let
+`Z` and `Z'` be Gaussian processes with values in a finite-dimensional real inner-product space `E`
+and with almost everywhere measurable paths. If the real variables `⟪u, Z t⟫` and `⟪u, Z' t⟫` have
+the same means and the same covariances, for all `u : E` and all `t`, then `Z` and `Z'` have the
+same law on `T → E`. -/
+theorem map_eq_of_isGaussianProcess_of_inner {Ω' E : Type*} [MeasurableSpace Ω']
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] {P : Measure Ω} {P' : Measure Ω'} {Z : T → Ω → E} {Z' : T → Ω' → E}
+    (hZm : AEMeasurable (fun ω t ↦ Z t ω) P) (hZm' : AEMeasurable (fun ω t ↦ Z' t ω) P')
+    (hZ : IsGaussianProcess Z P) (hZ' : IsGaussianProcess Z' P')
+    (hmean : ∀ t u, ∫ ω, ⟪u, Z t ω⟫ ∂P = ∫ ω, ⟪u, Z' t ω⟫ ∂P')
+    (hcov : ∀ s t u v, cov[fun ω ↦ ⟪u, Z s ω⟫, fun ω ↦ ⟪v, Z t ω⟫; P] =
+      cov[fun ω ↦ ⟪u, Z' s ω⟫, fun ω ↦ ⟪v, Z' t ω⟫; P']) :
+    P.map (fun ω t ↦ Z t ω) = P'.map (fun ω t ↦ Z' t ω) := by
+  -- Pass to the coordinates in an orthonormal basis, which form a real Gaussian process.
+  let b := stdOrthonormalBasis ℝ E
+  let c : (T → E) → (Fin (Module.finrank ℝ E) × T → ℝ) := fun x p ↦ ⟪b p.1, x p.2⟫
+  let g : (Fin (Module.finrank ℝ E) × T → ℝ) → T → E := fun z t ↦ ∑ j, z (j, t) • b j
+  have hc : Measurable c := by fun_prop
+  have hg : Measurable g := by fun_prop
+  have hgc : g ∘ c = id := by ext x t; simp [g, c, b.sum_repr']
+  have hcoord := map_eq_of_isGaussianProcess (hc.comp_aemeasurable hZm) (hc.comp_aemeasurable hZm')
+    ((hZ.comp_right fun p : _ × T ↦ p.2).comp_left fun p ↦ innerSL ℝ (b p.1))
+    ((hZ'.comp_right fun p : _ × T ↦ p.2).comp_left fun p ↦ innerSL ℝ (b p.1))
+    (fun p ↦ hmean p.2 (b p.1)) (fun p q ↦ hcov p.2 q.2 (b p.1) (b q.1))
+  -- The path is recovered from its coordinates by the measurable map `g`.
+  have := congrArg (Measure.map g) hcoord
+  rwa [AEMeasurable.map_map_of_aemeasurable hg.aemeasurable (hc.comp_aemeasurable hZm),
+    AEMeasurable.map_map_of_aemeasurable hg.aemeasurable (hc.comp_aemeasurable hZm'),
+    ← Function.comp_assoc, ← Function.comp_assoc, hgc, Function.id_comp, Function.id_comp] at this
 
 /-- A real Gaussian process is a second-order field: every coordinate is square integrable. -/
 theorem _root_.ProbabilityTheory.IsGaussianProcess.isSecondOrderField {P : Measure Ω}
