@@ -363,9 +363,9 @@ theorem mapPointsFunctor_conjugationMap_app_surjective {R : Type u} [CommRing R]
 /-- Over a local ring, every point of `PGLₙ` is given by an invertible matrix. -/
 theorem pointOfMatrix_surjective {R : Type u} [CommRing R] {B : Type v} [CommRing B]
     [IsLocalRing B] [Algebra R B] :
-    Function.Surjective (pointOfMatrix (R := R) (B := B) n) := fun q ↦
-  (Matrix.GeneralLinearGroup.innerAut_surjective B (pointsMulEquiv n R (.of R B) q)).imp
-    fun g hg ↦ (pointsMulEquiv n R (.of R B)).injective <| by rw [pointsMulEquiv_pointOfMatrix, hg]
+    Function.Surjective (pointOfMatrix (R := R) (B := B) n) := fun q ↦ by
+  obtain ⟨g, rfl⟩ := mapPointsFunctor_conjugationMap_app_surjective n B q
+  exact ⟨GeneralLinear.pointsMulEquiv n g, pointOfMatrix_pointsMulEquiv n g⟩
 
 end Kernel
 

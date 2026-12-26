@@ -149,9 +149,8 @@ theorem commutator_le_range_mapDomain :
   have : Module.FaithfullyFlat B C := .trans B C₁ C
   let l : C →ₐ[R] C ⊗[B] C := (Algebra.TensorProduct.includeLeft (S := B)).restrictScalars R
   let r : C →ₐ[R] C ⊗[B] C := (Algebra.TensorProduct.includeRight (R := B)).restrictScalars R
-  have hlr : l.comp i = r.comp i := AlgHom.ext fun b ↦
-    ((Algebra.TensorProduct.includeLeft (R := B) (S := B) (A := C) (B := C)).commutes b).trans
-      ((Algebra.TensorProduct.includeRight (R := B) (A := C) (B := C)).commutes b).symm
+  have hlr : l.comp i = r.comp i :=
+    AlgHom.ext (Algebra.TensorProduct.tmul_one_eq_one_tmul (A := C) (B := C))
   -- The two base changes to `C ⊗[B] C` of a lift differ by a point of the central kernel.
   have hcenter : (BialgHom.mapDomain (A := C ⊗[B] C) f.hom).ker ≤ Subgroup.center _ :=
     fun g hg ↦ Subgroup.mem_center_iff.mpr fun h ↦

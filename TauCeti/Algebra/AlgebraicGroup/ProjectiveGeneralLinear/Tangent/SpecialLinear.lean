@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Tangent.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Tangent.Basic
+import TauCeti.Algebra.Lie.GeneralLinear.Basic
 
 /-!
 # Differential of the central isogeny `SLₙ → PGLₙ`
@@ -65,28 +66,23 @@ theorem derivationComp_conjugationMap
 invertible in `B`: every matrix differs by a unique scalar from a matrix of trace zero. -/
 theorem derivationComp_conjugationMap_bijective (hn : IsUnit (n : B)) :
     Function.Bijective (derivationComp (B := B) (conjugationMap n R).hom) := by
+  rw [← Fintype.card_fin n] at hn
+  let _ : Invertible (Fintype.card (Fin n) : B) := hn.invertible
   constructor
   · refine (injective_iff_map_eq_zero _).mpr fun d hd ↦ ?_
     rw [derivationComp_conjugationMap, ← map_zero (ProjectiveGeneralLinear.tangentOfMatrix n),
       ProjectiveGeneralLinear.tangentOfMatrix_eq_iff] at hd
     obtain ⟨c, hc⟩ := hd
-    rw [zero_add] at hc
-    have htr : Matrix.trace (tangentLieEquivSl n d : Matrix (Fin n) (Fin n) B) = 0 :=
-      LieAlgebra.SpecialLinear.mem_sl_iff.mp (tangentLieEquivSl n d).property
-    rw [hc, Matrix.scalar_apply, Matrix.trace_diagonal, Finset.sum_const, Finset.card_fin,
-      nsmul_eq_mul, hn.mul_right_eq_zero] at htr
-    exact (EmbeddingLike.map_eq_zero_iff (f := tangentLieEquivSl n)).mp <|
-      Subtype.ext (by rw [hc, htr, map_zero, ZeroMemClass.coe_zero])
+    rw [zero_add, Matrix.scalar_apply, ← Matrix.smul_one_eq_diagonal] at hc
+    apply (EmbeddingLike.map_eq_zero_iff (f := tangentLieEquivSl n)).mp
+    rw [← slProjection_coe (tangentLieEquivSl n d), hc, map_smul, slProjection_one, smul_zero]
   · intro d
     obtain ⟨A, rfl⟩ := ProjectiveGeneralLinear.tangentOfMatrix_surjective n d
-    obtain ⟨c, hc⟩ := hn.dvd (a := Matrix.trace A)
-    have htr : A - Matrix.scalar (Fin n) c ∈ LieAlgebra.SpecialLinear.sl (Fin n) B := by
-      rw [LieAlgebra.SpecialLinear.mem_sl_iff, Matrix.trace_sub, Matrix.scalar_apply,
-        Matrix.trace_diagonal, Finset.sum_const, Finset.card_fin, nsmul_eq_mul, ← hc, sub_self]
-    refine ⟨(tangentLieEquivSl n).symm ⟨_, htr⟩, ?_⟩
-    rw [derivationComp_conjugationMap, LieEquiv.apply_symm_apply,
+    obtain ⟨X, c, rfl⟩ := exists_sl_add_smul_one_eq (fun _ ↦ hn) A
+    refine ⟨(tangentLieEquivSl n).symm X, ?_⟩
+    rw [derivationComp_conjugationMap, LieEquiv.apply_symm_apply, eq_comm,
       ProjectiveGeneralLinear.tangentOfMatrix_eq_iff]
-    exact ⟨-c, (sub_eq_add_neg _ _).trans (congrArg _ (map_neg _ c).symm)⟩
+    exact ⟨c, by rw [Matrix.scalar_apply, Matrix.smul_one_eq_diagonal]⟩
 
 end Matrix
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Projective
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Determinant
 
 /-!
 # Conjugation from the special linear group to the projective general linear group
@@ -212,25 +212,20 @@ theorem pointOfMatrix_mem_range_mapDomain_conjugationMap_iff {R : Type u} [CommR
     ProjectiveGeneralLinear.pointOfMatrix n g ∈
         (BialgHom.mapDomain (A := B) (conjugationMap n R).hom).range ↔
       ∃ c : Bˣ, c ^ n = Matrix.GeneralLinearGroup.det g := by
-  have hscalar (c : Bˣ) : ProjectiveGeneralLinear.pointOfMatrix (R := R) n
-      (Matrix.GeneralLinearGroup.scalar (Fin n) c) = 1 :=
-    (ProjectiveGeneralLinear.pointOfMatrix_eq_one_iff n).mpr (scalar_mem_center c)
-  constructor
-  · rintro ⟨s, hs⟩
-    rw [mapDomain_conjugationMap, eq_comm, ← mul_inv_eq_one, ← map_inv, ← map_mul,
-      ProjectiveGeneralLinear.pointOfMatrix_eq_one_iff,
-      Matrix.GeneralLinearGroup.center_eq_range_scalar] at hs
-    obtain ⟨c, hc⟩ := hs
-    refine ⟨c, ?_⟩
-    simpa using congrArg Matrix.GeneralLinearGroup.det hc
-  · rintro ⟨c, hc⟩
-    have hdet : Matrix.GeneralLinearGroup.scalar (Fin n) c⁻¹ * g ∈
-        Matrix.SpecialLinearGroup.toGL.range := by
-      rw [Matrix.SpecialLinearGroup.range_toGL_eq_ker_det, MonoidHom.mem_ker, map_mul,
-        Matrix.GeneralLinearGroup.det_scalar, Fintype.card_fin, inv_pow, hc, inv_mul_cancel]
-    obtain ⟨s, hs⟩ := hdet
-    exact ⟨(pointsMulEquiv (R := R) (A := B) n).symm s, by
-      rw [mapDomain_conjugationMap, MulEquiv.apply_symm_apply, hs, map_mul, hscalar, one_mul]⟩
+  have h (s : Matrix.SpecialLinearGroup (Fin n) B) :
+      ProjectiveGeneralLinear.pointOfMatrix (R := R) n s.toGL =
+          ProjectiveGeneralLinear.pointOfMatrix n g ↔
+        s.toPGL = Matrix.ProjGenLinGroup.mk g := by
+    rw [← (ProjectiveGeneralLinear.pointsMulEquiv n R (CommAlgCat.of R B)).injective.eq_iff,
+      ProjectiveGeneralLinear.pointsMulEquiv_pointOfMatrix,
+      ProjectiveGeneralLinear.pointsMulEquiv_pointOfMatrix, ← Matrix.ProjGenLinGroup.innerAut_mk,
+      ← Matrix.ProjGenLinGroup.innerAut_mk, Matrix.ProjGenLinGroup.innerAut_injective.eq_iff,
+      MonoidHom.comp_apply]
+  have hdet := Matrix.ProjGenLinGroup.mk_mem_range_toPGL_iff (g := g)
+  rw [Fintype.card_fin] at hdet
+  rw [← hdet, MonoidHom.mem_range, MonoidHom.mem_range,
+    (pointsMulEquiv (R := R) (A := B) n).surjective.exists]
+  exact exists_congr fun s ↦ by rw [mapDomain_conjugationMap, h]
 
 end
 
