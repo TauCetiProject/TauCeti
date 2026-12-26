@@ -9,6 +9,8 @@ public import TauCeti.Combinatorics.Tree.Cutset
 public import TauCeti.Probability.Distributions.SetBernoulli
 public import TauCeti.Probability.StochasticOrder.UpperSets
 
+import TauCeti.Data.List.PrefixFinset
+
 /-!
 # Bernoulli bond percolation on a locally finite tree
 
@@ -213,39 +215,19 @@ theorem isUpperSet_setOf_infinite_rootCluster :
 
 /-! ### Connection probabilities and the first-moment bound -/
 
-/-- The non-root prefixes of `x`, as a finite set with `|x|` elements. -/
-private theorem exists_finset_nonroot_prefixes (x : List ℕ) :
-    ∃ F : Finset (List ℕ), (∀ y, y ∈ F ↔ y <+: x ∧ y ≠ []) ∧ F.card = x.length := by
-  refine ⟨(Finset.Icc 1 x.length).image x.take, fun y ↦ ?_, ?_⟩
-  · simp only [Finset.mem_image, Finset.mem_Icc]
-    constructor
-    · rintro ⟨k, ⟨hk1, hk2⟩, rfl⟩
-      refine ⟨List.take_prefix k x, fun h ↦ ?_⟩
-      have := congrArg List.length h
-      simp only [List.length_take, List.length_nil] at this
-      omega
-    · rintro ⟨hyx, hy⟩
-      refine ⟨y.length, ⟨List.length_pos_iff.2 hy, hyx.length_le⟩, ?_⟩
-      exact (List.prefix_iff_eq_take.1 hyx).symm
-  · rw [Finset.card_image_of_injOn, Nat.card_Icc, Nat.add_sub_cancel]
-    intro a ha b hb hab
-    simp only [Finset.coe_Icc, Set.mem_Icc] at ha hb
-    have := congrArg List.length hab
-    simp only [List.length_take] at this
-    omega
-
 /-- A vertex `x` is joined to the root by an open path with probability `p ^ |x|`. -/
 theorem percolationLaw_setOf_mem_rootCluster (p : I) (hx : T.IsVertex x) :
     T.percolationLaw p {ω | x ∈ T.rootCluster ω} = (toNNReal p : ℝ≥0∞) ^ x.length := by
-  obtain ⟨F, hF, hcard⟩ := exists_finset_nonroot_prefixes x
+  set F := (Finset.Icc 1 x.length).image x.take
   have hset : {ω : Set (List ℕ) | x ∈ T.rootCluster ω} = {ω | (F : Set (List ℕ)) ⊆ ω} := by
     ext ω
     simp only [Set.mem_ofPred_eq, mem_rootCluster, hx, true_and, Set.subset_def,
-      Finset.mem_coe, hF, and_imp]
+      Finset.mem_coe, F, List.mem_image_take_Icc_one_length, and_imp]
   have hsub : (F : Set (List ℕ)) ⊆ {y | T.IsVertex y ∧ y ≠ []} := fun y hy ↦
-    have hy := (hF y).1 hy
+    have hy := List.mem_image_take_Icc_one_length.1 hy
     ⟨hx.of_prefix hy.1, hy.2⟩
-  rw [hset, percolationLaw_def, setBernoulli_setOf_subset p hsub, hcard]
+  rw [hset, percolationLaw_def, setBernoulli_setOf_subset p hsub,
+    List.card_image_take_Icc_one_length]
 
 /-- A vertex `x` is joined to the root by an open path with probability `p ^ |x|`. -/
 theorem percolationLaw_real_setOf_mem_rootCluster (p : I) (hx : T.IsVertex x) :
@@ -275,8 +257,9 @@ theorem percolationProb_le_one (p : I) : T.percolationProb p ≤ 1 :=
   measureReal_le_one
 
 variable (T) in
-/-- The percolation laws are stochastically ordered in `p`: they can be coupled so that the
-configuration for `p` is contained in the configuration for `q ≥ p`. -/
+/-- The percolation laws are stochastically ordered in `p`: for `p ≤ q`, every measurable
+increasing event (an upper set of configurations) has probability under `percolationLaw p` at most
+its probability under `percolationLaw q`. -/
 theorem stochasticLE_percolationLaw {p q : I} (hpq : p ≤ q) :
     StochasticLE (T.percolationLaw p) (T.percolationLaw q) := by
   rw [percolationLaw_def, percolationLaw_def]
