@@ -18,6 +18,9 @@ unit `±eᵢ`. The classification `finsuppSum_sq_eq_one_iff` is proved for finit
 integer vectors over any index type, and `sum_sq_eq_one_iff` is its corollary for a finite index
 type. This separates the arithmetic fact from its applications: the roots of integer lattices,
 and the norm-one vectors of the form of a basis over `ℤ` (`Module.Basis.toDual_self_eq_one_iff`).
+Likewise the squares sum to two exactly for the vectors `±eᵢ ± eⱼ` with `i ≠ j`
+(`finsuppSum_sq_eq_two_iff`), which gives the norm-two vectors of the form of a basis
+(`Module.Basis.toDual_self_eq_two_iff`).
 
 Four integers whose squares sum to a multiple of `4` all have the same parity, because
 `X ^ 2 % 4 = X % 2`. Two integers whose squares sum to `4 n` are both even, so halving them
@@ -49,6 +52,37 @@ theorem finsuppSum_sq_eq_one_iff {ι : Type*} {z : ι →₀ ℤ} :
     refine ⟨i, (sq_eq_one_iff.mp hsq).imp (fun h ↦ ?_) fun h ↦ ?_⟩ <;> ext j <;>
       by_cases hj : j = i <;> simp [h, hj, hother]
   · rintro ⟨i, rfl | rfl⟩ <;> simp [← Finsupp.single_neg]
+
+/-- A finitely supported integer vector has squares summing to two if and only if it has exactly
+two nonzero coordinates, each equal to one or minus one. -/
+theorem finsuppSum_sq_eq_two_iff {ι : Type*} {z : ι →₀ ℤ} :
+    (z.sum fun _ c ↦ c ^ 2) = 2 ↔
+      ∃ i j, i ≠ j ∧ ∃ a b : ℤˣ, z = Finsupp.single i (a : ℤ) + Finsupp.single j (b : ℤ) := by
+  classical
+  have hsum (i : ι) (z : ι →₀ ℤ) :
+      (z.sum fun _ c ↦ c ^ 2) = z i ^ 2 + (z.erase i).sum fun _ c ↦ c ^ 2 :=
+    (z.add_sum_erase' i (fun _ c ↦ c ^ 2) fun _ ↦ zero_pow two_ne_zero).symm
+  constructor
+  · intro hz
+    obtain ⟨i, hi⟩ : ∃ i, z i ≠ 0 := by
+      by_contra! h
+      simp [show z = 0 from Finsupp.ext h] at hz
+    have hnn : 0 ≤ (z.erase i).sum fun _ c ↦ c ^ 2 := sum_nonneg fun j _ ↦ sq_nonneg _
+    rw [hsum i z] at hz
+    -- The square of `z i` is a nonzero square at most two, so it is one.
+    have hsq : z i ^ 2 = 1 := Int.sq_eq_one_of_sq_le_three (by omega) hi
+    obtain ⟨a, ha⟩ : IsUnit (z i) := Int.isUnit_iff.2 (sq_eq_one_iff.1 hsq)
+    have herase : ((z.erase i).sum fun _ c ↦ c ^ 2) = 1 := by omega
+    obtain ⟨j, hj⟩ := finsuppSum_sq_eq_one_iff.1 herase
+    obtain ⟨b, hb⟩ : ∃ b : ℤˣ, z.erase i = Finsupp.single j (b : ℤ) :=
+      hj.elim (fun h ↦ ⟨1, by simpa using h⟩) fun h ↦ ⟨-1, by simpa [Finsupp.single_neg] using h⟩
+    refine ⟨i, j, ?_, a, b, by rw [ha, ← hb, Finsupp.single_add_erase]⟩
+    rintro rfl
+    exact b.ne_zero (by simpa using (DFunLike.congr_fun hb i).symm)
+  · rintro ⟨i, j, hij, a, b, rfl⟩
+    rw [hsum i, Finsupp.erase_add, Finsupp.erase_single, zero_add,
+      Finsupp.erase_single_ne hij]
+    simp [hij, ← Units.val_pow_eq_pow_val]
 
 /-- An integer vector has squares summing to one if and only if it has exactly one nonzero
 coordinate, equal to one or minus one. -/
