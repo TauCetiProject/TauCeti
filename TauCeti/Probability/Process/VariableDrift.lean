@@ -12,7 +12,7 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Order.Monotone.Extension
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Concavity
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive.Basic
 import TauCeti.Probability.Process.AdditiveDrift
 
 /-!

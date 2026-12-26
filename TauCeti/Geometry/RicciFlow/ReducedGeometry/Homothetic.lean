@@ -10,7 +10,7 @@ public import TauCeti.Geometry.RicciFlow.ReducedGeometry.Distance
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing.Basic
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive.Basic
 
 /-!
 # Reduced distance for homothetic metrics

@@ -10,7 +10,7 @@ public import TauCeti.Analysis.OptimalControl.Basic
 import TauCeti.Analysis.ODE.NonlinearCaratheodory.Basic
 import TauCeti.MeasureTheory.Integral.CompactControl
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive.Basic
 
 /-!
 # Existence, uniqueness and Grönwall estimates for controlled trajectories

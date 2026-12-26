@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive.Basic
 
 /-!
 # A Grönwall inequality for a pair of functions, with `cosh` and `sinh`

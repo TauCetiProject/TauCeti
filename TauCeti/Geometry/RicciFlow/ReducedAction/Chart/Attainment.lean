@@ -13,7 +13,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Family.Coordinates
 import TauCeti.Analysis.Calculus.Variational.QuadraticAction.Attainment
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Family
 import TauCeti.Geometry.RicciFlow.ReducedAction.Chart.Action
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Topology.Algebra.Module.BilinearForm
 

@@ -280,10 +280,8 @@ theorem mk_mem_malliavinGraph_comp_real [IsFiniteMeasure P] {x : Lp ℝ 2 P × L
   refine mk_mem_malliavinGraph_comp (x := fun _ : Fin 1 ↦ x) (fun _ ↦ hx) (φ := φ ∘ π)
     (hφ.comp π.contDiff) (C := C) (fun v ↦ ?_) (hG.trans (.of_forall fun ω ↦ ?_))
     (hD.trans (.of_forall fun ω ↦ ?_))
-  · rw [hfd]
-    refine ContinuousLinearMap.opNorm_le_bound _ ((abs_nonneg _).trans (hC (v 0))) fun w ↦ ?_
-    simpa [π, norm_smul] using mul_le_mul (hC (v 0)) (PiLp.norm_apply_le w 0) (norm_nonneg _)
-      ((abs_nonneg _).trans (hC 0))
+  · rw [hfd, norm_smul, Real.norm_eq_abs]
+    exact (mul_le_of_le_one_right (abs_nonneg _) (PiLp.norm_proj_le_one 0)).trans (hC (v 0))
   · simp [π]
   · simp only [Finset.univ_unique, Fin.default_eq_zero, Finset.sum_singleton, hfd]
     simp [π]

@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import Mathlib.Analysis.Calculus.Deriv.Inverse
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
-public import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+public import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive.Basic
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.Deriv.InjOn
 import TauCeti.Analysis.Calculus.Deriv.Inverse

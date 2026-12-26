@@ -6,7 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
-public import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+public import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive.Basic
 
 /-!
 # Weak momentum and interval regularity

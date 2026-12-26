@@ -15,7 +15,7 @@ import Mathlib.Analysis.Distribution.TestFunction
 import TauCeti.Analysis.Calculus.Taylor.OrderOne
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Triangle
 import TauCeti.Topology.Order.ProjIcc
 

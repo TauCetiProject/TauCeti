@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Family.Coordinat
 public import TauCeti.Analysis.Calculus.Variational.QuadraticAction.Minimizer
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive.Basic
 
 /-!
 # Weak action minimizers in a Riemannian chart

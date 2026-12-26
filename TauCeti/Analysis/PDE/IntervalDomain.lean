@@ -16,7 +16,7 @@ import TauCeti.Analysis.Sobolev.W1p.BoundaryPart.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.W1p.Interval.OneEndpoint
 import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
 import TauCeti.Data.ENNReal.Inv
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive.Basic
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!

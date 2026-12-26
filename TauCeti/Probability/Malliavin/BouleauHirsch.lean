@@ -8,8 +8,9 @@ module
 public import TauCeti.Probability.Malliavin.Derivative
 import TauCeti.MeasureTheory.Function.ContinuousApproximation
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence.Smul
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.PrimitiveConvergence
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive.Convergence
 import TauCeti.Probability.Malliavin.ChainRule
 
 /-!
@@ -77,19 +78,17 @@ private theorem zero_mk_mem_malliavinGraph_of_tendsto [IsFiniteMeasure P]
       simpa using intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := x.1 ω)
         fun s _ ↦ hg1 n s)
   have hD (n : ℕ) : MemLp (fun ω ↦ g n (x.1 ω) • x.2 ω) 2 P :=
-    (Lp.memLp x.2).of_le (((g n).continuous.comp_aestronglyMeasurable hF).smul
-      (Lp.aestronglyMeasurable _)) (.of_forall fun ω ↦ by
-        rw [norm_smul]; exact mul_le_of_le_one_left (norm_nonneg _) (hg1 _ _))
+    (memLp_smul_and_lpNorm_smul_le_of_ae_le (Lp.memLp x.2)
+      ((g n).continuous.comp_aestronglyMeasurable hF) (c := 1)
+      (.of_forall fun ω ↦ hg1 n (x.1 ω))).1
   refine isClosed_malliavinGraph.mem_of_tendsto (b := atTop) (Tendsto.prodMk_nhds ?_ ?_)
     (.of_forall fun n ↦ mk_mem_malliavinGraph_comp_real hx (hψ n) (C := 1)
       (fun t ↦ by simpa [hψ'] using hg1 n t) (hG n).coeFn_toLp
       ((hD n).coeFn_toLp.trans (.of_forall fun ω ↦ by simp only [hψ'])))
   · -- `ψₙ(F) → 0` in `L²`, dominated by `|F|`
-    rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm']
-    refine (TauCeti.intervalIntegral.tendsto_eLpNorm_primitive_comp (by simp) (Lp.memLp x.1)
-      hg1 hvol).congr' (.of_forall fun n ↦ eLpNorm_congr_ae ?_)
-    filter_upwards [(hG n).coeFn_toLp, Lp.coeFn_zero ℝ 2 P] with ω h1 h2
-    rw [Pi.sub_apply, h1, h2, Pi.zero_apply, sub_zero]
+    rw [tendsto_iff_edist_tendsto_0]
+    simp only [Lp.edist_toLp_zero]
+    exact TauCeti.intervalIntegral.tendsto_eLpNorm_primitive_comp (by simp) (Lp.memLp x.1) hg1 hvol
   -- `gₙ(F) G → 1_B(F) G` in `L²`: bounded multipliers of a constant sequence
   rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm']
   refine (tendsto_eLpNorm_smul_sub_smul_of_ae_tendsto (q := 2) one_le_two (by simp)
@@ -114,8 +113,8 @@ private theorem IsIsonormal.ae_snd_eq_zero_of_tendsto (hW : IsIsonormal W P)
     ((measurable_one.indicator hB).comp_aemeasurable
       (Lp.aestronglyMeasurable x.1).aemeasurable).aestronglyMeasurable
   have hD0 : MemLp (fun ω ↦ B.indicator (1 : ℝ → ℝ) (x.1 ω) • x.2 ω) 2 P :=
-    (Lp.memLp x.2).of_le (hI.smul (Lp.aestronglyMeasurable _))
-      (.of_forall fun ω ↦ by by_cases h : x.1 ω ∈ B <;> simp [h])
+    (memLp_smul_and_lpNorm_smul_le_of_ae_le (Lp.memLp x.2) hI (c := 1)
+      (.of_forall fun ω ↦ by by_cases h : x.1 ω ∈ B <;> simp [h])).1
   have h0 := hW.malliavinGraph_closable
     (zero_mk_mem_malliavinGraph_of_tendsto hx hg1 hμ hvol hD0.coeFn_toLp)
   filter_upwards [hD0.coeFn_toLp, Lp.coeFn_zero H 2 P] with ω h1 h2 hω
@@ -130,9 +129,7 @@ theorem IsIsonormal.ae_snd_eq_zero_of_mem_malliavinGraph (hW : IsIsonormal W P)
     ∀ᵐ ω ∂P, x.1 ω ∈ B → x.2 ω = 0 := by
   have := hW.isProbabilityMeasure
   -- Replace `B` by a measurable null superset `B'`.
-  obtain ⟨B', hBB', hB'm, hB'⟩ : ∃ B', B ⊆ B' ∧ MeasurableSet B' ∧ volume B' = 0 :=
-    ⟨toMeasurable volume B, subset_toMeasurable _ _, measurableSet_toMeasurable _ _,
-      by rwa [measure_toMeasurable]⟩
+  obtain ⟨B', hBB', hB'm, hB'⟩ := exists_measurable_superset_of_null hB
   have hF : AEMeasurable x.1 P := (Lp.aestronglyMeasurable x.1).aemeasurable
   -- Approximate `1_{B'}` almost everywhere for the law of `F` plus the standard Gaussian; the
   -- latter dominates Lebesgue measure, for which `1_{B'} = 0` almost everywhere.
@@ -140,13 +137,13 @@ theorem IsIsonormal.ae_snd_eq_zero_of_mem_malliavinGraph (hW : IsIsonormal W P)
     (μ := fun _ : Unit ↦ P.map x.1 + gaussianReal 0 1)
     (fun _ ↦ (integrable_const (1 : ℝ)).indicator hB'm) (M := 1)
     fun t ↦ by by_cases ht : t ∈ B' <;> simp [ht]
+  obtain ⟨hlaw, hgauss⟩ := ae_add_measure_iff.mp (hlim ())
   have hvol : ∀ᵐ t ∂volume, Tendsto (fun n ↦ g n t) atTop (𝓝 0) := by
-    filter_upwards [(gaussianReal_absolutelyContinuous' 0 one_ne_zero).ae_le
-      (ae_mono (Measure.le_add_left le_rfl) (hlim ())), measure_eq_zero_iff_ae_notMem.1 hB']
-      with t ht htB
+    filter_upwards [(gaussianReal_absolutelyContinuous' 0 one_ne_zero).ae_le hgauss,
+      measure_eq_zero_iff_ae_notMem.1 hB'] with t ht htB
     simpa [htB] using ht
   filter_upwards [hW.ae_snd_eq_zero_of_tendsto hx hB'm hg1
-    (ae_of_ae_map hF (ae_mono (Measure.le_add_right le_rfl) (hlim ()))) hvol] with ω hω hB
+    (ae_of_ae_map hF hlaw) hvol] with ω hω hB
   exact hω (hBB' hB)
 
 /-- **Bouleau–Hirsch.** For an isonormal process on a complete `H`, `F ∈ L²` and a Lebesgue-null

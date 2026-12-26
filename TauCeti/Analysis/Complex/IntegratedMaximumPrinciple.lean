@@ -15,7 +15,7 @@ import Mathlib.MeasureTheory.Integral.DivergenceTheorem
 import TauCeti.Analysis.Calculus.FDeriv.LevelSet
 import TauCeti.Analysis.Complex.OperatorNorm
 import TauCeti.Analysis.SpecialFunctions.BarTent
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive.Basic
 
 /-!
 # The integrated maximum principle on the cylinder

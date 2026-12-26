@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Distribution.LocalConstancy
 public import TauCeti.Analysis.Distribution.TestFunction.DualEquiv
 import TauCeti.Analysis.Distribution.Constancy.Basic
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive.Basic
 
 /-!
 # Constancy of distributions on the real line

@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Function.ContinuousMapDense
 public import TauCeti.Analysis.Normed.Module.Ball.Retraction
 public import TauCeti.MeasureTheory.Function.BoundedBorel.Basic
 public import TauCeti.MeasureTheory.Measure.Regular
-import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.Topology.UrysohnsLemma
 import TauCeti.MeasureTheory.Integral.Bochner.Convergence
@@ -161,8 +160,8 @@ theorem exists_seq_continuous_norm_le_ae_tendsto {f : α → E} (hf : ∀ i, Int
     TauCeti.MeasureTheory.tendsto_eLpNorm_one_of_tendsto_integral_norm_sub
       (.of_forall fun n ↦ (hgi n ()).sub hfν) (by simpa only [norm_sub_rev] using hlim ())
   obtain ⟨ns, -, hae⟩ := (tendstoInMeasure_of_tendsto_eLpNorm one_ne_zero hL).exists_seq_tendsto_ae
-  exact ⟨fun n ↦ g (ns n), fun n ↦ hgM _, fun i ↦ ae_mono
-    (Finset.single_le_sum (f := μ) (fun _ _ ↦ Measure.zero_le _) (Finset.mem_univ i)) hae⟩
+  exact ⟨fun n ↦ g (ns n), fun n ↦ hgM _, fun i ↦
+    ae_finsetSum_measure_iff.mp hae i (Finset.mem_univ i)⟩
 
 /-- **Bounded continuous approximation with a cutoff.** On a normal Borel space, a function bounded
 by `M`, integrable for a weakly regular measure `ν` and vanishing outside a closed set `K`, is

@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Sobolev.W1p.Interval.Basic
 public import TauCeti.Analysis.Sobolev.W1p.Interval.Representative
 public import TauCeti.Analysis.Sobolev.W1p.Restriction
 import TauCeti.Analysis.Sobolev.W1p.ContDiff
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive.Basic
 
 /-!
 # Endpoint boundary data for interval Sobolev functions

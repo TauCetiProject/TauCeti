@@ -6,14 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import Mathlib.Topology.ContinuousMap.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 
 /-!
 # Convergence of primitives of uniformly bounded functions
 
-Let `gₙ : ℝ → E` be uniformly bounded by `C` and converge Lebesgue-almost everywhere to `g₀`.
+Suppose each `gₙ : ℝ → E` is a.e. strongly measurable and bounded almost everywhere by `C`,
+and the sequence converges Lebesgue-almost everywhere to `g₀`.
 By dominated convergence with a constant bound, the primitives `t ↦ ∫ₐᵗ gₙ` converge pointwise
 to `t ↦ ∫ₐᵗ g₀`. If moreover `gₙ → 0` almost everywhere and the `gₙ` are continuous, the
 compositions `ω ↦ ∫₀^{f ω} gₙ` with a function `f ∈ Lᵖ`, `p < ∞`, tend to `0` in `Lᵖ`: they are
@@ -22,7 +22,7 @@ dominated by `C |f|`.
 ## Main results
 
 * `TauCeti.intervalIntegral.tendsto_primitive_of_ae_tendsto`: pointwise convergence of the
-  primitives of uniformly bounded, almost everywhere convergent functions.
+  primitives of uniformly bounded, a.e. strongly measurable functions converging a.e.
 * `TauCeti.intervalIntegral.tendsto_eLpNorm_primitive_comp`: the compositions of an `Lᵖ`
   function with the primitives of uniformly bounded continuous functions tending to `0` almost
   everywhere tend to `0` in `Lᵖ`.
@@ -37,9 +37,9 @@ namespace TauCeti.intervalIntegral
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- **Primitives of bounded, almost everywhere convergent functions converge.** If `gₙ` are
-almost everywhere bounded by a common constant `C` and converge Lebesgue-almost everywhere to
-`g₀`, then `∫ₐᵗ gₙ → ∫ₐᵗ g₀` for all `a` and `t`. -/
+/-- **Pointwise convergence of primitives.** If each `gₙ` is a.e. strongly measurable and
+bounded almost everywhere by a common constant `C`, and `gₙ → g₀` Lebesgue-almost everywhere,
+then `∫ₐᵗ gₙ → ∫ₐᵗ g₀` for all `a` and `t`. -/
 theorem tendsto_primitive_of_ae_tendsto {g : ℕ → ℝ → E} {g₀ : ℝ → E}
     (hg : ∀ n, AEStronglyMeasurable (g n)) {C : ℝ} (hC : ∀ n, ∀ᵐ x, ‖g n x‖ ≤ C)
     (hlim : ∀ᵐ x, Tendsto (fun n ↦ g n x) atTop (𝓝 (g₀ x))) (a t : ℝ) :

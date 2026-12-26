@@ -23,7 +23,7 @@ import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Interval
 import TauCeti.Analysis.PDE.DirichletProblem.Interval
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive.Basic
 import TauCeti.Topology.Order.ProjIcc
 
 /-!

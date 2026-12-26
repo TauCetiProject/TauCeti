@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Upper.Map
 import TauCeti.Analysis.Complex.HasPrimitives.Basic
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive.Basic
 
 /-!
 # The lower complex method embeds in the upper complex method

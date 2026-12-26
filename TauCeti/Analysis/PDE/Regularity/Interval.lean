@@ -14,7 +14,7 @@ import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.Set
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive.Basic
 import TauCeti.Order.Filter.Basic
 import TauCeti.Topology.MetricSpace.Holder
 import TauCeti.Topology.Order.IntermediateValue

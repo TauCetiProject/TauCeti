@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Symplectic.Flux.CompactSupport.OrderedFlow
 
 import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.FiniteDimensional
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive.Basic
 
 /-!
 # The kernel of the compactly supported flux of a symplectic form

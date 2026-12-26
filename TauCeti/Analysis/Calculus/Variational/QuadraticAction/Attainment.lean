@@ -10,7 +10,7 @@ import TauCeti.Analysis.Calculus.Variational.QuadraticAction.LowerSemicontinuity
 import TauCeti.Analysis.Variational.MinimizingSequence
 import TauCeti.MeasureTheory.Function.Lp.Reflexive
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.WeakL2Primitive
 import TauCeti.Topology.Order.IsLUB
 

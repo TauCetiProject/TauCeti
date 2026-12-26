@@ -10,7 +10,7 @@ public import TauCeti.MeasureTheory.Function.MetricDerivative.StieltjesMeasure
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 public import TauCeti.Analysis.Sobolev.WeakDeriv.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Function.MetricDerivative.Basic
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive.Basic
 
 /-!
 # Absolutely continuous curves in spaces with the Radon–Nikodým property

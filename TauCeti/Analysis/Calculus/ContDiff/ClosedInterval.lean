@@ -11,7 +11,7 @@ public import Mathlib.Order.Interval.Set.ProjIcc
 public import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 public import TauCeti.Topology.Order.ExtendIoo
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive.Basic
 import TauCeti.Topology.Order.ProjIcc
 
 /-!

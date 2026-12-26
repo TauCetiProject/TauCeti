@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Robin.Form
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive.Basic
 import TauCeti.Analysis.ODE.Sturm
 import TauCeti.Analysis.PDE.Neumann.Interval
 import TauCeti.Analysis.Sobolev.W1p.Interval.AbsolutelyContinuous
