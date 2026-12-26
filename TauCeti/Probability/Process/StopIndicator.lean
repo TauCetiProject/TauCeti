@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Process.LocalProperty
+public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import TauCeti.Probability.Process.Stopping
 
 /-!
@@ -20,10 +21,30 @@ property is stable when it is preserved by every `stopIndicator τ` with `τ` a 
 (`ProbabilityTheory.isStable_iff_stopIndicator`).
 Killing the process where `τ = ⊥` lets an unbounded value at the initial time be localized away.
 
+A stable property of `stopIndicator σ X` passes to `stopIndicator τ X` for every stopping time
+`τ ≤ σ` (`ProbabilityTheory.IsStable.stopIndicator_of_le`).
+
+A property of paths which holds for the zero path and is preserved when a path is stopped at a
+deterministic positive time passes from each path of `X` to the same path of `stopIndicator τ X`
+(`MeasureTheory.prop_stopIndicator_of_prop`). So the processes whose every path has the property
+form a stable class (`ProbabilityTheory.isStable_forall_path`), and so do the processes whose almost
+every path has it (`ProbabilityTheory.isStable_ae_path`). Monotonicity and right continuity are
+preserved in this way on each path (`Monotone.stopIndicator`, `IsRightContinuous.stopIndicator`).
+
+If a pointwise map vanishing at `0` sends the processes with a property `p` to processes with a
+property `q`, it sends the processes which have `p` locally to processes which have `q` locally
+(`ProbabilityTheory.Locally.map`).
+Likewise, if a pointwise operation vanishing at `(0, 0)`, such as the sum or the difference, sends
+the pairs of processes with properties `p` and `q` to processes with a property `r`, and `p` and `q`
+are stable, it sends the pairs of processes which have `p` and `q` locally to processes which have
+`r` locally (`ProbabilityTheory.Locally.map₂`).
+
 This file gives the explicit value of `stopIndicator τ X`, its dependence only on `τ ω` and on the
 path up to the current time, its values up to `τ`, where `τ = ⊥` and at the initial time, the
 constancy of its paths from `τ` on, its agreement with `X^τ` when `τ` is everywhere positive
-(`MeasureTheory.stopIndicator_eq_stoppedProcess`),
+(`MeasureTheory.stopIndicator_eq_stoppedProcess`), the three possible forms of its paths
+(`MeasureTheory.stopIndicator_path_cases`), the bound of their variation on initial segments by that
+of the paths of `X` (`MeasureTheory.eVariationOn_stopIndicator_le`),
 stopping twice (`MeasureTheory.stopIndicator_stopIndicator`), its commutation with indicators of
 events, with pointwise maps and operations vanishing at `0` (sums, differences, negation and
 scalar multiples among them), its almost-sure nonnegativity when `X` is nonnegative
@@ -44,6 +65,13 @@ brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
 `BrownianMotion/Auxiliary/StoppedProcess.lean` by Rémy Degenne and Etienne Marion, and
 `BrownianMotion/Auxiliary/StoppedValue.lean` by Etienne Marion. No code was copied; the proofs
 are written from the mathematics.
+
+The statement of `stopIndicator_path_cases` follows `BrownianMotion/FiniteVariation/Process.lean` by
+Rémy Degenne, the statement of `IsStable.stopIndicator_of_le` follows
+`BrownianMotion/StochasticIntegral/LocalizingSequence.lean` by Rémy Degenne and Kexing Ying, and
+the statements of `Locally.map` and `Locally.map₂` follow
+`BrownianMotion/SquareIntegrable/DoobMeyerLocalUnique.lean` by Rémy Degenne, at the same commit of
+brownian-motion.
 -/
 
 public section
@@ -120,6 +148,48 @@ theorem stopIndicator_apply_eq_of_le {s : ι} (hs : τ ω ≤ s) (hst : s ≤ t)
 /-- On the paths where `τ = ⊥`, the process `stopIndicator τ X` vanishes. -/
 theorem stopIndicator_apply_of_eq_bot (h : τ ω = ⊥) : stopIndicator τ X t ω = 0 := by
   simp [stopIndicator_apply, h]
+
+/-- A path of `stopIndicator τ X` is the zero path (where `τ = ⊥`), the path of `X` (where
+`τ = ⊤`), or the path of `X` stopped at the time `τ ω`. -/
+theorem stopIndicator_path_cases (τ : Ω → WithTop ι) (X : ι → Ω → E) (ω : Ω) :
+    (τ ω = ⊥ ∧ (stopIndicator τ X · ω) = 0) ∨ (τ ω = ⊤ ∧ (stopIndicator τ X · ω) = (X · ω)) ∨
+      ∃ s : ι, τ ω = s ∧ (stopIndicator τ X · ω) = fun t ↦ X (min t s) ω := by
+  by_cases h : ⊥ < τ ω
+  · right
+    cases hτ : τ ω with
+    | top =>
+      exact .inl ⟨rfl, funext fun t ↦ stopIndicator_apply_of_lt (hτ ▸ WithTop.coe_lt_top t)⟩
+    | coe s =>
+      refine .inr ⟨s, rfl, funext fun t ↦ ?_⟩
+      rw [stopIndicator_apply, ite_eq_left h, hτ, ← WithTop.coe_min,
+        WithTop.untopA_eq_untop WithTop.coe_ne_top, WithTop.untop_coe]
+  · have h := not_bot_lt_iff.1 h
+    exact .inl ⟨h, funext fun t ↦ stopIndicator_apply_of_eq_bot h⟩
+
+/-- If a property of paths holds for the zero path and is preserved by stopping a path at a
+deterministic positive time, then it passes from the path `X · ω` to the path
+`stopIndicator τ X · ω`. Stopping at `⊥` need not preserve the property, since `stopIndicator`
+replaces the paths stopped at `⊥` by the zero path. -/
+theorem prop_stopIndicator_of_prop {p : (ι → E) → Prop} (h0 : p 0)
+    (hstop : ∀ (f : ι → E) (u : ι), ⊥ < u → p f → p fun t ↦ f (min t u))
+    (hX : p (X · ω)) : p (stopIndicator τ X · ω) := by
+  rcases stopIndicator_path_cases τ X ω with ⟨-, h⟩ | ⟨-, h⟩ | ⟨s, hs, h⟩
+  · rwa [h]
+  · rwa [h]
+  · rcases eq_bot_or_bot_lt s with rfl | hs₀
+    · convert h0 using 1
+      exact funext fun _ ↦ stopIndicator_apply_of_eq_bot hs
+    · rw [h]
+      exact hstop _ s hs₀ hX
+
+/-- If the path of `X` has equal values at the ends of a gap `a ⋖ b`, then so does the path of
+`stopIndicator τ X`. -/
+theorem stopIndicator_eq_of_covBy {a b : ι} (hab : a ⋖ b) (h : X a ω = X b ω)
+    (τ : Ω → WithTop ι) : stopIndicator τ X a ω = stopIndicator τ X b ω := by
+  refine prop_stopIndicator_of_prop (p := fun f ↦ f a = f b) rfl (fun f s _ hf ↦ ?_) h
+  rcases lt_or_ge a s with has | hsa
+  · simp only [min_eq_left has.le, min_eq_left (hab.ge_of_gt has), hf]
+  · simp only [min_eq_right hsa, min_eq_right (hsa.trans hab.le)]
 
 /-- When `τ` is everywhere strictly positive, `stopIndicator τ X` is the stopped process `X^τ`. -/
 theorem stopIndicator_eq_stoppedProcess (hτ : ∀ ω, ⊥ < τ ω) :
@@ -233,6 +303,31 @@ theorem ae_nonneg_stopIndicator [Zero E] [Preorder E] {_ : MeasurableSpace Ω} {
     0 ≤ᵐ[P] stopIndicator τ X t :=
   ae_nonneg_stoppedProcess_indicator hpos τ t
 
+section Variation
+
+variable [Zero E] [TopologicalSpace E] [WeakPseudoEMetricSpace E] {X : ι → Ω → E} {ω : Ω}
+  {s : Set ι}
+
+/-- On an initial segment `s`, the variation of a path of `stopIndicator τ X` is at most the
+variation of the path of `X`. -/
+theorem eVariationOn_stopIndicator_le (τ : Ω → WithTop ι) (X : ι → Ω → E) (ω : Ω)
+    (hs : IsLowerSet s) :
+    eVariationOn (stopIndicator τ X · ω) s ≤ eVariationOn (X · ω) s := by
+  rcases stopIndicator_path_cases τ X ω with ⟨-, h⟩ | ⟨-, h⟩ | ⟨a, -, h⟩ <;> rw [h]
+  · exact (eVariationOn.constant_on (subsingleton_singleton.anti
+      (image_subset_iff.2 fun _ _ ↦ rfl))).trans_le zero_le
+  · exact eVariationOn.comp_le_of_monotoneOn (X · ω) (min · a)
+      (fun _ _ _ _ hab ↦ min_le_min_right a hab) fun _ ht ↦ hs (min_le_left _ _) ht
+
+/-- If the path of `X` has bounded variation on an initial segment, then so does the path of
+`stopIndicator τ X`. -/
+theorem _root_.BoundedVariationOn.stopIndicator (h : BoundedVariationOn (X · ω) s)
+    (hs : IsLowerSet s) (τ : Ω → WithTop ι) :
+    BoundedVariationOn (MeasureTheory.stopIndicator τ X · ω) s :=
+  ne_top_of_le_ne_top h (eVariationOn_stopIndicator_le τ X ω hs)
+
+end Variation
+
 section ENorm
 
 variable [TopologicalSpace E] [ESeminormedAddMonoid E]
@@ -261,6 +356,24 @@ theorem eNorm_stopIndicator_le_iSup (τ : Ω → WithTop ι) (X : ι → Ω → 
 end ENorm
 
 end MeasureTheory
+
+/-- If a path of `X` is monotone, so is the same path of `stopIndicator τ X`, for every random time
+`τ`. The values need not be comparable with `0`. -/
+protected theorem Monotone.stopIndicator {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
+    [Preorder E] [Zero E] {X : ι → Ω → E} {τ : Ω → WithTop ι} {ω : Ω} (hX : Monotone (X · ω)) :
+    Monotone (MeasureTheory.stopIndicator τ X · ω) := by
+  rw [MeasureTheory.stopIndicator_def]
+  exact hX.stoppedProcess_indicator _
+
+/-- If a path of `X` is right-continuous, so is the same path of `stopIndicator τ X`, for every
+random time `τ`. -/
+protected theorem IsRightContinuous.stopIndicator {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
+    [TopologicalSpace ι] [OrderClosedTopology ι] [TopologicalSpace E] [Zero E]
+    {X : ι → Ω → E} {τ : Ω → WithTop ι} {ω : Ω} (hX : IsRightContinuous (X · ω)) :
+    IsRightContinuous (MeasureTheory.stopIndicator τ X · ω) :=
+  MeasureTheory.prop_stopIndicator_of_prop continuous_const.isRightContinuous
+    (fun _ _ _ hf ↦ hf.comp_monotone (monotone_id.min monotone_const)
+      (continuous_id.min continuous_const).isRightContinuous) hX
 
 namespace ProbabilityTheory
 
@@ -295,5 +408,65 @@ time `τ`. -/
 theorem isStable_iff_stopIndicator {p : (ι → Ω → E) → Prop} :
     IsStable 𝓕 p ↔ ∀ X, p X → ∀ τ, IsStoppingTime 𝓕 τ → p (stopIndicator τ X) :=
   Iff.rfl
+
+/-- If a stable property holds for `stopIndicator σ X`, it holds for `stopIndicator τ X` for every
+stopping time `τ ≤ σ`. -/
+theorem IsStable.stopIndicator_of_le {p : (ι → Ω → E) → Prop} (hp : IsStable 𝓕 p)
+    {X : ι → Ω → E} {σ τ : Ω → WithTop ι} (hτ : IsStoppingTime 𝓕 τ) (hτσ : τ ≤ σ)
+    (hX : p (stopIndicator σ X)) : p (stopIndicator τ X) := by
+  have h := isStable_iff_stopIndicator.1 hp _ hX τ hτ
+  rwa [stopIndicator_stopIndicator, inf_eq_left.2 hτσ] at h
+
+/-- A property of paths which holds for the zero path and is preserved by stopping a path at a
+deterministic positive time gives a stable class of processes: the processes whose every path has
+the property. -/
+theorem isStable_forall_path {p : (ι → E) → Prop} (h0 : p 0)
+    (hstop : ∀ (f : ι → E) (u : ι), ⊥ < u → p f → p fun t ↦ f (min t u)) :
+    IsStable 𝓕 fun X : ι → Ω → E ↦ ∀ ω, p (X · ω) :=
+  isStable_iff_stopIndicator.2 fun _ hX _ _ ω ↦ prop_stopIndicator_of_prop h0 hstop (hX ω)
+
+/-- A property of paths which holds for the zero path and is preserved by stopping a path at a
+deterministic positive time gives a stable class of processes: the processes whose almost every
+path has the property. -/
+theorem isStable_ae_path {P : Measure Ω} {p : (ι → E) → Prop} (h0 : p 0)
+    (hstop : ∀ (f : ι → E) (u : ι), ⊥ < u → p f → p fun t ↦ f (min t u)) :
+    IsStable 𝓕 fun X : ι → Ω → E ↦ ∀ᵐ ω ∂P, p (X · ω) :=
+  isStable_iff_stopIndicator.2 fun _ hX _ _ ↦
+    hX.mono fun _ hω ↦ prop_stopIndicator_of_prop h0 hstop hω
+
+section Map
+
+variable [TopologicalSpace ι] [OrderTopology ι] {F G : Type*} [Zero F] [Zero G]
+  {P : Measure Ω} {X : ι → Ω → E} {Y : ι → Ω → F}
+
+/-- If `X` has a property `p` locally and a pointwise map `f` with `f 0 = 0` sends the processes
+with `p` to processes with `q`, then `f ∘ X` has `q` locally. No stability is needed. -/
+theorem Locally.map {p : (ι → Ω → E) → Prop} {q : (ι → Ω → F) → Prop} (hX : Locally p 𝓕 X P)
+    (f : E → F) (hf : f 0 = 0) (hpq : ∀ X', p X' → q fun t ω ↦ f (X' t ω)) :
+    Locally q 𝓕 (fun t ω ↦ f (X t ω)) P := by
+  obtain ⟨τ, hτ, hpτ⟩ := locally_iff_stopIndicator.1 hX
+  refine locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ ?_⟩
+  rw [stopIndicator_comp _ _ f hf]
+  exact hpq _ (hpτ n)
+
+/-- If `X` has a stable property `p` locally, `Y` has a stable property `q` locally, and a pointwise
+operation `f` with `f 0 0 = 0` sends the pairs of processes with `p` and `q` to processes with `r`,
+then `(t, ω) ↦ f (X t ω) (Y t ω)` has `r` locally. -/
+theorem Locally.map₂ {p : (ι → Ω → E) → Prop} {q : (ι → Ω → F) → Prop}
+    {r : (ι → Ω → G) → Prop} (hp : IsStable 𝓕 p) (hq : IsStable 𝓕 q) (hX : Locally p 𝓕 X P)
+    (hY : Locally q 𝓕 Y P) (f : E → F → G) (hf : f 0 0 = 0)
+    (hpqr : ∀ X' Y', p X' → q Y' → r fun t ω ↦ f (X' t ω) (Y' t ω)) :
+    Locally r 𝓕 (fun t ω ↦ f (X t ω) (Y t ω)) P := by
+  obtain ⟨τ, hτ, hpτ⟩ := locally_iff_stopIndicator.1 hX
+  obtain ⟨σ, hσ, hqσ⟩ := locally_iff_stopIndicator.1 hY
+  refine locally_iff_stopIndicator.2 ⟨min τ σ, hτ.min hσ, fun n ↦ ?_⟩
+  have hX' := hp.stopIndicator_of_le ((hτ.min hσ).isStoppingTime n) (fun _ ↦ min_le_left _ _)
+    (hpτ n)
+  have hY' := hq.stopIndicator_of_le ((hτ.min hσ).isStoppingTime n) (fun _ ↦ min_le_right _ _)
+    (hqσ n)
+  rw [stopIndicator_comp₂ _ _ _ f hf]
+  exact hpqr _ _ hX' hY'
+
+end Map
 
 end ProbabilityTheory

@@ -15,9 +15,11 @@ public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 public import TauCeti.RingTheory.LaurentSeries.Ramified
 import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Combinatorics.Enumerative.Partition.DivisorSum
+import TauCeti.NumberTheory.ModularForms.DedekindEta.QExpansion
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
 import TauCeti.RingTheory.PowerSeries.EvalAt
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
 # The cube root of `j`
@@ -382,14 +384,8 @@ theorem cubeRootJ_eq_mul_partitionGenFun (τ : ℍ) :
   have hq : ‖qParam 1 (τ : ℂ)‖ < 1 := by simpa using norm_qParam_lt_one 1 τ
   have hPφ := TauCeti.partitionGenFun_mul_eulerFunction hq
   have heta : η τ ^ 8 = qParam 3 τ * eulerFunction (qParam 1 τ) ^ 8 := by
-    have h24 : cexp (2 * π * I * τ / 24) = qParam ((8 : ℕ) * 3) τ := by
-      rw [qParam]
-      push_cast
-      ring_nf
-    have h1 : cexp (2 * π * I * τ) = qParam 1 τ := by
-      rw [qParam, ofReal_one, div_one]
-    rw [eta_eq_exp_mul_tprod, h24, h1, ← eulerFunction_eq_tprod hq, mul_pow,
-      TauCeti.Periodic.qParam_nat_mul_pow (by norm_num)]
+    simpa using eta_div_pow_eq_qParam_mul_eulerFunction_pow zero_le_one (a := 3) (b := 8)
+      (by norm_num) τ
   rw [cubeRootJ_apply, heta, eq_inv_of_mul_eq_one_left hPφ, inv_pow, div_eq_mul_inv, mul_inv]
   ring
 
@@ -418,12 +414,8 @@ theorem hasSum_cubeRootJCoeff_qParam_three (τ : ℍ) :
 `q₃⁻¹`. -/
 theorem tendsto_qParam_three_mul_cubeRootJ_atImInfty :
     Tendsto (fun τ : ℍ ↦ qParam 3 τ * cubeRootJ τ) atImInfty (𝓝 1) := by
-  have hP : Tendsto (fun τ : ℍ ↦ TauCeti.partitionGenFun (qParam 1 τ)) atImInfty (𝓝 1) := by
-    have hc : ContinuousAt TauCeti.partitionGenFun 0 :=
-      (TauCeti.differentiableOn_partitionGenFun.differentiableAt
-        (Metric.ball_mem_nhds 0 one_pos)).continuousAt
-    have h := hc.tendsto.comp (qParam_tendsto_atImInfty one_pos)
-    rwa [TauCeti.partitionGenFun_zero] at h
+  have hP : Tendsto (fun τ : ℍ ↦ TauCeti.partitionGenFun (qParam 1 τ)) atImInfty (𝓝 1) :=
+    TauCeti.tendsto_partitionGenFun_zero.comp (qParam_tendsto_atImInfty one_pos)
   have h := (EisensteinSeries.tendsto_E_atImInfty (k := 4)).mul (hP.pow 8)
   rw [one_pow, mul_one] at h
   refine h.congr fun τ ↦ ?_
@@ -448,15 +440,18 @@ private theorem coeff_qExpansion_qParam_three_mul_cubeRootJ (n : ℕ) :
       (cubeRootJQ3Series.coeff ((n : ℤ) - 1) : ℂ) := by
   refine (qExpansion_coeff_unique (c := fun m : ℕ ↦ (cubeRootJQ3Series.coeff ((m : ℤ) - 1) : ℂ))
     (by norm_num) analyticAt_cuspFunction_qParam_three_mul_cubeRootJ (fun τ ↦ ?_) n).symm
-  have hinj : Function.Injective fun n : ℕ ↦ 3 * n := fun a b h ↦ by simpa using h
-  refine (hinj.hasSum_iff fun m hm ↦ ?_).mp ?_
-  · rw [cubeRootJQ3Series_coeff_eq_zero_of_not_dvd, Nat.cast_zero, zero_smul]
-    rintro ⟨d, hd⟩
-    exact hm ⟨d.toNat, show 3 * d.toNat = m by omega⟩
-  · refine (hasSum_cubeRootJCoeff_qParam_one τ).congr_fun fun n ↦ ?_
-    rw [Function.comp_apply, Nat.cast_mul, Nat.cast_ofNat, sub_eq_neg_add, cubeRootJQ3Series_coeff,
+  refine ((TauCeti.hasSum_ite_dvd_iff (d := (3 : ℕ)) (by decide)
+    (fun m ↦ (cubeRootJQ3Series.coeff ((m : ℤ) - 1) : ℂ) • qParam 3 τ ^ m) _).mp
+    ((hasSum_cubeRootJCoeff_qParam_one τ).congr_fun fun n ↦ ?_)).congr_fun fun m ↦ ?_
+  · rw [Nat.cast_mul, Nat.cast_ofNat, sub_eq_neg_add, cubeRootJQ3Series_coeff,
       smul_eq_mul, ← TauCeti.Periodic.qParam_nat_mul_pow (m := 3) (h := 1) (by norm_num),
       Nat.cast_ofNat, mul_one, pow_mul]
+  · by_cases hm : 3 ∣ m
+    · rw [ite_eq_left hm]
+    · have hk : ¬ (3 : ℤ) ∣ (m : ℤ) - 1 + 1 := by
+        rw [sub_add_cancel]
+        exact fun h ↦ hm (Int.natCast_dvd_natCast.mp h)
+      rw [ite_eq_right hm, cubeRootJQ3Series_coeff_eq_zero_of_not_dvd hk, Nat.cast_zero, zero_smul]
 
 /-- The Laurent expansion of `E₄ / η⁸` in `q₃ = exp (2 π i τ / 3)` is the complex cast of the
 formal Laurent series `cubeRootJQ3Series`. -/

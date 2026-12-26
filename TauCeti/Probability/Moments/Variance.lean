@@ -20,6 +20,7 @@ import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Average.InnerProduct
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.MeasureTheory.Integral.Bochner.Fintype
 import TauCeti.MeasureTheory.Integral.Average.Tendsto
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
@@ -69,6 +70,8 @@ deviation `√Var[X]`.
 * `MeasureTheory.MemLp.integrable_norm_sub_sq_prod`: for `f ∈ L²(μ)` and a finite measure `μ`,
   the function `(x, y) ↦ ‖f x - f y‖²` is integrable for `μ ⊗ μ`.
 * `TauCeti.integral_norm_sub_sq_prod`: the identity above.
+* `MeasureTheory.MemLp.integral_norm_sub_toReal_eLpNorm_one_sq`: the variance of the norm
+  as the difference of squared `L²` and `L¹` norms.
 * `MeasureTheory.MemLp.tendsto_integral_norm_sub_integral_sq_cond`: for events `A i` of masses
   tending to one, the variances of `f` under the conditional measures `μ[|A i]` tend to its
   variance.
@@ -82,6 +85,8 @@ deviation `√Var[X]`.
   L² convergence on a finite measure space.
 * `ProbabilityTheory.integral_sub_sq_eq_variance_add`: the bias–variance decomposition
   `E (X - c)² = Var X + (E X - c)²` on a probability space.
+* `LipschitzWith.variance_comp_le`: on a probability space, a `K`-Lipschitz map multiplies the
+  variance of a square-integrable function by at most `K²`.
 * `TauCeti.variance_eq_integral_sq_add`: the variance of a square-integrable function under a
   finite measure of mass `m` is `∫ X² + (m - 2) (∫ X)²`.
 * `TauCeti.variance_fintype`: on a finite space with measurable singletons, the variance under a
@@ -92,6 +97,8 @@ deviation `√Var[X]`.
   every state bounds the variance under a probability measure `μ` by `c` times that under `ν`.
 * `TauCeti.variance_indicator_one`: the indicator of a measurable set `s` has variance
   `μ s (1 - μ s)` under a probability measure.
+* `TauCeti.measureReal_mul_integral_sq_le_variance`: a random variable `X` vanishing on a measurable
+  set `B` has variance at least `μ B · ∫ X² dμ` under a probability measure `μ`.
 * `TauCeti.exists_variance_ne_zero_of_forall_measureReal_singleton_lt_one`: on a finite
   probability space with measurable singletons and no atom of full mass, some real function has
   nonzero variance.
@@ -149,6 +156,19 @@ public section
 
 open Filter MeasureTheory ProbabilityTheory Set
 open scoped ENNReal NNReal RealInnerProductSpace Topology
+
+/-- The variance of the norm of a square-integrable function on a probability space is the
+squared `L²` norm minus the squared `L¹` norm. -/
+theorem MeasureTheory.MemLp.integral_norm_sub_toReal_eLpNorm_one_sq
+    {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {f : Ω → E} (hf : MemLp f 2 μ) :
+    ∫ ω, (‖f ω‖ - (eLpNorm f 1 μ).toReal) ^ 2 ∂μ =
+      (eLpNorm f 2 μ).toReal ^ 2 - (eLpNorm f 1 μ).toReal ^ 2 := by
+  have h₁ : (eLpNorm f 1 μ).toReal = ∫ ω, ‖f ω‖ ∂μ := by
+    rw [toReal_eLpNorm, lpNorm_one_eq_integral_norm hf.aestronglyMeasurable]
+  rw [h₁, ← variance_eq_integral hf.norm.aemeasurable, variance_eq_sub hf.norm,
+    ← integral_norm_sq_eq_toReal_eLpNorm_sq hf.aestronglyMeasurable]
+  simp only [Pi.pow_apply]
 
 namespace MeasureTheory.AEStronglyMeasurable
 
@@ -229,6 +249,18 @@ theorem integral_sub_sq_eq_variance_add {Ω : Type*} [MeasurableSpace Ω] {μ : 
   rw [← variance_sub_const hX.aestronglyMeasurable c,
     variance_eq_sub (X := fun ω ↦ X ω - c) (hX.sub (memLp_const c))]
   simp [integral_sub (hX.integrable one_le_two) (integrable_const c)]
+
+/-- On a probability space, composing a square-integrable real random variable `X` with a
+`K`-Lipschitz map `φ : ℝ → ℝ` multiplies its variance by at most `K²`. -/
+theorem _root_.LipschitzWith.variance_comp_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {K : ℝ≥0} {φ : ℝ → ℝ} (hφ : LipschitzWith K φ) {X : Ω → ℝ}
+    (hX : MemLp X 2 μ) : Var[fun ω ↦ φ (X ω); μ] ≤ K ^ 2 * Var[X; μ] := by
+  have h := hφ.continuous.comp_aestronglyMeasurable hX.aestronglyMeasurable
+  rw [← variance_sub_const h (φ μ[X]), variance_eq_integral hX.aemeasurable, ← integral_const_mul]
+  refine (variance_le_expectation_sq (h.sub aestronglyMeasurable_const)).trans <|
+    integral_mono_of_nonneg (ae_of_all _ fun _ ↦ sq_nonneg _)
+      ((hX.sub (memLp_const _)).integrable_sq.const_mul _) (ae_of_all _ fun ω ↦ ?_)
+  simpa [← mul_pow, sq_le_sq, abs_mul, Real.dist_eq] using hφ.dist_le_mul (X ω) μ[X]
 
 end ProbabilityTheory
 
@@ -432,6 +464,26 @@ theorem variance_indicator_one {Ω : Type*} [MeasurableSpace Ω] {μ : Measure �
     (memLp_const (1 : ℝ)).indicator hs.nullMeasurableSet
   rw [variance_eq_sub hX, hsq, integral_indicator_one hs]
   ring
+
+/-- Under a probability measure `μ`, a real random variable `X` vanishing on a measurable set `B`
+has variance at least `μ B · ∫ X² dμ`. -/
+theorem measureReal_mul_integral_sq_le_variance {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {B : Set Ω} (hB : MeasurableSet B) {X : Ω → ℝ}
+    (hX : AEStronglyMeasurable X μ) (hXB : ∀ x ∈ B, X x = 0) :
+    μ.real B * ∫ x, X x ^ 2 ∂μ ≤ variance X μ := by
+  by_cases hX2 : MemLp X 2 μ
+  · -- Cauchy–Schwarz on `Bᶜ` gives `(∫ X)² ≤ μ(Bᶜ) ∫ X²`.
+    have hcs := sq_setIntegral_le_measureReal_mul_setIntegral_sq X Bᶜ (measure_ne_top μ _)
+      hX2.integrable_sq.integrableOn
+    rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => hXB x (not_not.1 hx),
+      setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => by simp [hXB x (not_not.1 hx)],
+      probReal_compl_eq_one_sub hB] at hcs
+    rw [variance_eq_sub hX2]
+    simp only [Pi.pow_apply]
+    linarith
+  · -- Otherwise the second moment is the junk value `0`.
+    rw [integral_undef (mt (memLp_two_iff_integrable_sq hX).2 hX2), mul_zero]
+    exact variance_nonneg X μ
 
 /-- On a finite probability space with measurable singletons and no atom of full mass, some real
 function has nonzero variance: the indicator of a state of mass `p ∈ (0, 1)` has variance

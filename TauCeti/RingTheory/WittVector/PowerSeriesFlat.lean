@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.WittVector.Domain
 public import TauCeti.RingTheory.PowerSeries.Evaluation
 public import TauCeti.RingTheory.PowerSeries.Flat
 public import TauCeti.RingTheory.WittVector.Units
+import TauCeti.RingTheory.Perfect.Basic
 
 /-!
 # Flatness of Witt vectors over power series
@@ -99,9 +100,9 @@ theorem flat_adicEval₂Hom_iff [IsNoetherianRing O] (hO : (span {(p : O)}).IsMa
       Set.image_singleton]
     simpa [halg] using _root_.WittVector.isAdicCompleteIdealSpanP
   have hreg : IsSMulRegular (_root_.WittVector p S) (C (p : O)) := by
-    rw [← isSMulRegular_algebraMap_iff (_root_.WittVector p S), halg]
-    refine isSMulRegular_iff_right_eq_zero_of_smul.mpr fun x hx ↦ ?_
-    exact _root_.WittVector.eq_zero_of_p_mul_eq_zero x (by simpa [mul_comm] using hx)
+    have := TauCeti.isReduced_of_perfectRing S p
+    rw [map_natCast]
+    exact _root_.WittVector.isSMulRegular_p_of_isReduced _
   rw [← halg, RingHom.flat_algebraMap_iff, flat_iff_isSMulRegular_quotSMulTop hO hreg,
     isSMulRegular_quotient_iff_mem_of_smul_mem]
   simp only [mem_smul_top_C_natCast_iff φ I ha halg, Algebra.smul_def, halg, adicEval₂Hom_X,

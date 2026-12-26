@@ -14,7 +14,7 @@ import TauCeti.Analysis.InnerProductSpace.Projection.Nested
 import TauCeti.Topology.VectorBundle.ConstantRank
 import TauCeti.Topology.VectorBundle.GramSchmidt
 import TauCeti.Topology.VectorBundle.Hom
-import TauCeti.Topology.VectorBundle.Section
+import TauCeti.Topology.VectorBundle.Section.Basic
 
 /-!
 # Orthogonal complements of subbundles

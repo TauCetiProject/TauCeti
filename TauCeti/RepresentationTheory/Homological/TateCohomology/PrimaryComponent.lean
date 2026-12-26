@@ -21,7 +21,7 @@ group; this excludes nonzero elements killed by a power of `p`.
 
 With the long exact sequence, the `p`-primary components of Tate cohomology of a finite group `G`
 are therefore unchanged along a short exact sequence `0 → X₁ → X₂ → X₃ → 0` one of whose outer
-terms has bijective multiplication by a prime `p`. If `p` is bijective on `X₁`, the map
+terms has bijective multiplication by a natural number `p`. If `p` is bijective on `X₁`, the map
 `H_Tateⁿ(G, X₂) → H_Tateⁿ(G, X₃)` is a bijection of `p`-primary components
 (`TauCeti.TateCohomology.bijOn_pPowerTorsion_map_g`); if it is bijective on `X₃`, so is
 `H_Tateⁿ(G, X₁) → H_Tateⁿ(G, X₂)` (`TauCeti.TateCohomology.bijOn_pPowerTorsion_map_f`). The torsion
@@ -40,10 +40,10 @@ bijections of `p`-primary components (`TauCeti.TateCohomology.bijOn_pPowerTorsio
   `H_Tateⁿ(S, A)` is trivial when multiplication by `p` is bijective on `A`.
 * `TauCeti.TateCohomology.bijOn_pPowerTorsion_map_g`,
   `TauCeti.TateCohomology.bijOn_pPowerTorsion_map_f`: along a short exact sequence whose first,
-  respectively last, term has bijective multiplication by a prime `p`, the induced maps are
+  respectively last, term has bijective multiplication by `p`, the induced maps are
   bijections of `p`-primary components.
 * `TauCeti.TateCohomology.bijOn_pPowerTorsion_map`: a morphism whose kernel and cokernel have
-  bijective multiplication by a prime `p` induces bijections of `p`-primary components.
+  bijective multiplication by `p` induces bijections of `p`-primary components.
 
 ## References
 
@@ -93,11 +93,11 @@ section ShortExact
 
 variable [Fintype G]
 
-variable {S : ShortComplex (Rep k G)} (hS : S.ShortExact) {p : ℕ} [Fact p.Prime]
+variable {S : ShortComplex (Rep k G)} (hS : S.ShortExact) {p : ℕ}
 include hS
 
-/-- Along a short exact sequence `0 → X₁ → X₂ → X₃ → 0` on whose first term multiplication by a
-prime `p` is bijective, the map `H_Tateⁿ(G, X₂) → H_Tateⁿ(G, X₃)` is a bijection of `p`-primary
+/-- Along a short exact sequence `0 → X₁ → X₂ → X₃ → 0` on whose first term multiplication by
+`p` is bijective, the map `H_Tateⁿ(G, X₂) → H_Tateⁿ(G, X₃)` is a bijection of `p`-primary
 components. -/
 theorem bijOn_pPowerTorsion_map_g (hp : Function.Bijective fun a : S.X₁.V ↦ p • a) (n : ℤ) :
     Set.BijOn ((tateCohomologyFunctor n).map S.g) (pPowerTorsion p k (tateCohomology S.X₂ n))
@@ -114,8 +114,8 @@ theorem bijOn_pPowerTorsion_map_g (hp : Function.Bijective fun a : S.X₁.V ↦ 
       (isAddTorsion_tateCohomology _ _)
       (pPowerTorsion_tateCohomology_eq_bot hp (n + 1))
 
-/-- Along a short exact sequence `0 → X₁ → X₂ → X₃ → 0` on whose last term multiplication by a
-prime `p` is bijective, the map `H_Tateⁿ(G, X₁) → H_Tateⁿ(G, X₂)` is a bijection of `p`-primary
+/-- Along a short exact sequence `0 → X₁ → X₂ → X₃ → 0` on whose last term multiplication by
+`p` is bijective, the map `H_Tateⁿ(G, X₁) → H_Tateⁿ(G, X₂)` is a bijection of `p`-primary
 components. -/
 theorem bijOn_pPowerTorsion_map_f (hp : Function.Bijective fun a : S.X₃.V ↦ p • a) (n : ℤ) :
     Set.BijOn ((tateCohomologyFunctor n).map S.f) (pPowerTorsion p k (tateCohomology S.X₁ n))
@@ -135,11 +135,11 @@ theorem bijOn_pPowerTorsion_map_f (hp : Function.Bijective fun a : S.X₃.V ↦ 
 
 end ShortExact
 
-/-- **Morphisms with uniquely `p`-divisible kernel and cokernel.** If multiplication by a prime `p`
-is bijective on the kernel and on the cokernel of a morphism `f : A ⟶ B` of representations of a
+/-- **Morphisms with uniquely `p`-divisible kernel and cokernel.** If multiplication by `p` is
+bijective on the kernel and on the cokernel of a morphism `f : A ⟶ B` of representations of a
 finite group `G`, then `H_Tateⁿ(G, A) → H_Tateⁿ(G, B)` is a bijection of `p`-primary
 components. -/
-theorem bijOn_pPowerTorsion_map [Fintype G] {A B : Rep k G} (f : A ⟶ B) {p : ℕ} [Fact p.Prime]
+theorem bijOn_pPowerTorsion_map [Fintype G] {A B : Rep k G} (f : A ⟶ B) {p : ℕ}
     (hK : Function.Bijective fun a : (kernel f).V ↦ p • a)
     (hC : Function.Bijective fun a : (cokernel f).V ↦ p • a) (n : ℤ) :
     Set.BijOn ((tateCohomologyFunctor n).map f) (pPowerTorsion p k (tateCohomology A n))

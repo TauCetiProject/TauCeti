@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.Markoff.Hurwitz
 public import Mathlib.Combinatorics.SimpleGraph.Star
 public import Mathlib.Data.ZMod.Basic
 import TauCeti.GroupTheory.GroupAction.Transitive
+import TauCeti.NumberTheory.Markoff.PointCount
 
 /-!
 # Markoff graphs at small primes
@@ -149,19 +150,19 @@ theorem natCard_markoffSetNonzero_zmod_three :
 /-- There are forty nonzero ordered Markoff triples modulo 5. -/
 theorem natCard_markoffSetNonzero_zmod_five :
     Nat.card (markoffSetNonzero (ZMod 5)) = 40 := by
-  rw [Nat.card_eq_fintype_card]
-  decide
+  have : Fact (Nat.Prime 5) := ⟨by decide⟩
+  simpa using natCard_markoffSetNonzero_zmod (p := 5) (by norm_num) (by norm_num)
 
 /-- There are twenty-eight nonzero ordered Markoff triples modulo 7. -/
 theorem natCard_markoffSetNonzero_zmod_seven :
     Nat.card (markoffSetNonzero (ZMod 7)) = 28 := by
-  rw [Nat.card_eq_fintype_card]
-  decide
+  have : Fact (Nat.Prime 7) := ⟨by decide⟩
+  simpa using natCard_markoffSetNonzero_zmod (p := 7) (by norm_num) (by norm_num)
 
 /-- There are 208 nonzero ordered Markoff triples modulo 13. -/
 theorem natCard_markoffSetNonzero_zmod_thirteen :
     Nat.card (markoffSetNonzero (ZMod 13)) = 208 := by
-  rw [Nat.card_eq_fintype_card]
-  decide +kernel
+  have : Fact (Nat.Prime 13) := ⟨by decide⟩
+  simpa using natCard_markoffSetNonzero_zmod (p := 13) (by norm_num) (by norm_num)
 
 end TauCeti

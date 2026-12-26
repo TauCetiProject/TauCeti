@@ -13,9 +13,8 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 # Bounds for Mellin transforms on closed strips
 
 Absolute convergence at the two real endpoints implies absolute convergence throughout
-the strip and bounds the transform uniformly there, as needed for three-lines arguments. On a
-single vertical line, absolute convergence does not depend on the point
-(`MellinConvergent.of_re_eq`).
+the strip and bounds the transform uniformly there, as needed for three-lines arguments.
+In particular absolute convergence at a point depends only on its real part.
 -/
 
 public section
@@ -30,6 +29,14 @@ private theorem norm_mellinIntegrand_le_on_strip {E : Type*} [NormedAddCommGroup
   refine mul_le_mul_of_nonneg_right (norm_ofReal_cpow_le_add_of_re_mem_Icc hu ?_) (norm_nonneg _)
   rw [sub_re, ofReal_re]
   exact ⟨sub_le_sub_right hs.1 1, sub_le_sub_right hs.2 1⟩
+
+/-- Absolute convergence of the Mellin transform at `s` depends only on `s.re`. -/
+theorem MellinConvergent.of_re_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {f : ℝ → E} {s t : ℂ} (hf : MellinConvergent f s) (h : t.re = s.re) :
+    MellinConvergent f t := by
+  have hm := hf.locallyIntegrableOn.aestronglyMeasurable
+  rw [MellinConvergent, mellin_convergent_iff_norm Subset.rfl measurableSet_Ioi hm] at hf ⊢
+  rwa [h]
 
 /-- Absolute convergence at both real edges gives absolute convergence at every point of the
 closed vertical strip. -/
@@ -49,14 +56,6 @@ theorem MellinConvergent.of_re_mem_Icc {E : Type*} [NormedAddCommGroup E]
     rw [← mul_smul, ← cpow_add _ _ (ofReal_ne_zero.mpr (mem_Ioi.mp hu).ne'), sub_add_sub_cancel]
   · filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioi] with u hu
     exact norm_mellinIntegrand_le_on_strip (f u) hu hs
-
-/-- Absolute convergence of the Mellin transform at `s` depends only on `Re s`. -/
-theorem MellinConvergent.of_re_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    {f : ℝ → E} {s z : ℂ} (hs : MellinConvergent f s) (h : z.re = s.re) :
-    MellinConvergent f z := by
-  have hm := hs.locallyIntegrableOn.aestronglyMeasurable
-  rw [MellinConvergent, mellin_convergent_iff_norm subset_rfl measurableSet_Ioi hm] at hs ⊢
-  rwa [h]
 
 /-- Absolute convergence at `a` and `b` bounds the Mellin transform on the entire strip
 `a ≤ Re s ≤ b`. -/

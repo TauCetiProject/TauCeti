@@ -5,115 +5,125 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Martingale.QuadraticSums
 public import Mathlib.Probability.Process.Indistinguishable
-public import TauCeti.Analysis.QuadraticSums.BoundedVariation
-import Mathlib.Topology.UniformSpace.HeineCantor
-import TauCeti.MeasureTheory.Function.DeLaValleePoussin
+public import Mathlib.Probability.Process.LocalProperty
+public import Mathlib.Topology.EMetricSpace.BoundedVariation
+public import TauCeti.Probability.Martingale.Basic
+import TauCeti.Analysis.QuadraticSums.DenseGrid
+import TauCeti.Probability.Martingale.ZeroQuadraticVariation
 import TauCeti.Probability.Process.Indistinguishable
-import TauCeti.Topology.Instances.NNReal.UniformGrid
+import TauCeti.Probability.Process.LocalProperty
+import TauCeti.Topology.Order.DenseGrid
 
 /-!
-# Bounded continuous martingales of finite variation
+# Local martingales of finite variation without jumps are constant
 
-A continuous real martingale with finite-variation paths is constant if its increments from
-the initial value have deterministic bounds on each finite horizon. No moment assumption on the
-random total variation is imposed. This is the bounded-stage rigidity argument used in uniqueness of
-continuous quadratic variation; it does not assert a localization theorem for arbitrary
-local martingales.
+A local martingale whose paths have finite variation and no jumps is indistinguishable from its
+initial value (`ProbabilityTheory.Locally.indist_initial_of_boundedVariationOn`). This is the
+rigidity result behind the uniqueness of the decomposition of a process into a local martingale and
+a process of finite variation, when both have no jumps. On a single interval, a martingale whose
+paths there have bounded variation and no jumps has equal values at the two ends, almost surely
+(`MeasureTheory.Martingale.ae_eq_of_boundedVariationOn`).
 
-Quadratic sums vanish pathwise by continuity and finite variation. Their partition-independent
-second-moment bound gives uniform integrability, so their expectations vanish as well. The
-discrete martingale isometry then forces every increment to vanish. Continuity upgrades
-fixed-time equality to indistinguishability on the original filtration.
+The time index is a linear order with a separable order topology and compact closed
+intervals, such as `ℝ≥0`, `[0, T]` or `ℕ`. The values are in a Banach space. No condition is
+imposed on the filtration, and no moment or deterministic bound on the martingale or on its
+variation.
+
+## Paths without jumps
+
+The jump of a càdlàg path at a time `b` is the difference between its value at `b` and its left
+limit there, or its value at `a` if `b` covers `a` (`a ⋖ b`). Hence a path has no jumps if and only
+if it is continuous and `f a = f b` whenever `a ⋖ b`, and these are the two hypotheses of the
+theorems. The second one holds trivially on a densely ordered index such as `ℝ≥0`, by
+`not_covBy_of_denselyOrdered`. It cannot be omitted: on `ℕ` every path is continuous and of finite
+variation on bounded intervals.
+
+## Proof
+
+Along grids which become dense in the interval, the largest increment of a path without jumps tends
+to zero, hence so does the sum of its squared increments if it has bounded variation. A martingale
+with vanishing quadratic variation is constant
+(`MeasureTheory.Martingale.ae_eq_of_tendstoInMeasure_sum_norm_sq`). For a local martingale, this
+applies to each localized martingale.
 
 ## References
 
 * D. Revuz and M. Yor, *Continuous Martingales and Brownian Motion*, third edition,
   Chapter IV, §1.
+* J. Jacod and A. N. Shiryaev, *Limit Theorems for Stochastic Processes*, second edition, Springer,
+  2003, Chapter I, §3.
 -/
 
 public section
 
-open Filter MeasureTheory ProbabilityTheory Set Finset
-open scoped Topology NNReal ENNReal
+open Filter MeasureTheory ProbabilityTheory Set
+open scoped Topology
+
+variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
+  [TopologicalSpace.SeparableSpace ι] [CompactIccSpace ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+  [IsFiniteMeasure P] {ℱ : Filtration ι mΩ} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [CompleteSpace E]
 
 namespace MeasureTheory.Martingale
 
-variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteMeasure P]
-  {ℱ : Filtration ℝ≥0 mΩ} {M : ℝ≥0 → Ω → ℝ}
-
-/-- A continuous finite-variation martingale on a compact interval with a deterministically
-bounded total increment has equal endpoint values almost surely. The initial value need only
-be integrable; no moment of the variation is required. -/
-theorem ae_eq_of_boundedVariationOn_of_bound (hM : Martingale M ℱ P) {S T : ℝ≥0}
+/-- A martingale whose paths almost surely have bounded variation and no jumps on `[S, T]`
+satisfies `M T = M S` almost surely. A path has no jumps on `[S, T]` when it is continuous there
+and has equal values at the ends `a ⋖ b` of every gap of `[S, T]`; on a densely ordered index there
+are no gaps. No bound on the martingale or on its variation is required. -/
+theorem ae_eq_of_boundedVariationOn {M : ι → Ω → E} (hM : Martingale M ℱ P) {S T : ι}
     (hST : S ≤ T) (hc : ∀ᵐ ω ∂P, ContinuousOn (M · ω) (Icc S T))
-    (hv : ∀ᵐ ω ∂P, BoundedVariationOn (M · ω) (Icc S T))
-    {C : ℝ} (hb : ∀ᵐ ω ∂P, |M T ω - M S ω| ≤ C) : M T =ᵐ[P] M S := by
-  -- Equal grids also cover degenerate intervals; the pathwise estimate allows arbitrary grids.
-  choose u hu huS huT hmesh using fun k ↦ S.exists_monotone_grid T hST (k + 1) (by omega)
-  have humem (k i : ℕ) (hi : i ≤ k + 1) : u k i ∈ Icc S T :=
-    ⟨(huS k).symm.trans_le (hu k (Nat.zero_le i)), (hu k hi).trans_eq (huT k)⟩
-  have hlim : Tendsto (fun k : ℕ ↦ ((T - S : ℝ≥0) : ℝ) / (k + 1 : ℕ)) atTop (𝓝 0) := by
-    simpa using tendsto_const_nhds.div_atTop
-      (tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 1))
-  let Q (k : ℕ) (ω : Ω) := ∑ i ∈ range (k + 1),
-    (M (u k (i + 1)) ω - M (u k i) ω) ^ 2
-  -- Continuous finite-variation paths have vanishing quadratic sums, without a
-  -- dominating integrable variation bound.
-  have hQlim : ∀ᵐ ω ∂P, Tendsto (fun k ↦ Q k ω) atTop (𝓝 0) := by
-    filter_upwards [hc, hv] with ω hc hv
-    have huc := isCompact_Icc.uniformContinuousOn_of_continuous hc
-    have h := huc.tendsto_sum_sub_mul_sub_of_boundedVariationOn
-      hv (fun k ↦ (hu k).monotoneOn _) humem (fun k i _ ↦ hmesh k i) hlim
-    simpa only [Q, pow_two] using h
-  have hbound (k : ℕ) : ∫ ω, Q k ω ^ 2 ∂P ≤ 10 * C ^ 4 * P.real univ :=
-    hM.integral_sq_sum_sq_sub_le_of_isFiniteMeasure ((hu k).monotoneOn _)
-      (by simpa only [huS, huT] using hb)
-  have hp (p : ℝ≥0∞) : MemLp (M T - M S) p P :=
-    MemLp.of_bound ((hM.integrable T).sub (hM.integrable S)).aestronglyMeasurable C
-      (by simpa only [Pi.sub_apply, Real.norm_eq_abs] using hb)
-  have hQ₂ (k : ℕ) : MemLp (Q k) 2 P := by
-    let : ENNReal.HolderTriple 4 4 2 := .of_toReal (by
-      norm_num [Real.holderTriple_iff])
-    apply memLp_finsetSum _
-    intro i hi
-    have hd := hM.memLp_sub_of_monotoneOn ((hu k).monotoneOn (Set.Iic (k + 1)))
-      (by norm_num : 1 ≤ (4 : ℝ≥0∞))
-      (by simpa only [huS, huT] using hp 4) (mem_range.mp hi)
-    simpa only [pow_two, Pi.sub_def] using hd.fun_mul hd
-  -- The moment bound replaces domination by the random variation.
-  have hmean := TauCeti.tendsto_integral_of_integral_norm_sq_le (Filter.Eventually.of_forall hQ₂)
-    (Filter.Eventually.of_forall (by simpa only [Real.norm_eq_abs, sq_abs] using hbound))
-    (tendstoInMeasure_of_tendsto_ae (fun k ↦ (hQ₂ k).aestronglyMeasurable) hQlim)
-  simp only [integral_zero] at hmean
-  -- Isometry makes every quadratic-sum expectation the same terminal second moment.
-  have heq (k : ℕ) : ∫ ω, Q k ω ∂P = ∫ ω, (M T ω - M S ω) ^ 2 ∂P := by
-    simpa only [Q, huS, huT] using
-      hM.integral_sum_sq_sub (n := k + 1) ((hu k).monotoneOn _)
-        (by simpa only [huS, huT] using hp 2)
-  have hzero : ∫ ω, (M T ω - M S ω) ^ 2 ∂P = 0 :=
-    tendsto_nhds_unique tendsto_const_nhds (hmean.congr (fun k ↦ heq k))
-  have hz := (integral_eq_zero_iff_of_nonneg_ae
-    (Filter.Eventually.of_forall fun ω ↦ sq_nonneg (M T ω - M S ω))
-    (by simpa only [Pi.sub_def] using
-      (hp 2).integrable_sq)).1 hzero
-  filter_upwards [hz] with ω hω
-  exact sub_eq_zero.mp (by simpa only [Pi.zero_apply, sq_eq_zero_iff] using hω)
-
-/-- A continuous martingale with locally finite variation and deterministic bounds on
-its increments from the initial value at each finite horizon is indistinguishable from its
-initial value. Neither usual conditions nor moments of the path variation are required. -/
-theorem indist_initial_of_boundedVariationOn_of_bound (hM : Martingale M ℱ P)
-    (hc : ∀ᵐ ω ∂P, Continuous (M · ω))
-    (hv : ∀ T : ℝ≥0, ∀ᵐ ω ∂P, BoundedVariationOn (M · ω) (Icc 0 T))
-    (hb : ∀ T : ℝ≥0, ∃ C : ℝ, ∀ᵐ ω ∂P, |M T ω - M 0 ω| ≤ C) :
-    M ≡ᵐ[P] (fun _ ↦ M 0) := by
-  have heq (t : ℝ≥0) : M t =ᵐ[P] M 0 := by
-    obtain ⟨C, hb⟩ := hb t
-    exact hM.ae_eq_of_boundedVariationOn_of_bound (S := 0) (T := t) (by positivity)
-      (hc.mono fun _ h ↦ h.continuousOn) (hv t) hb
-  exact TauCeti.indist_of_ae_continuous hc
-    (Filter.Eventually.of_forall fun _ ↦ continuous_const) heq
+    (hgap : ∀ᵐ ω ∂P, ∀ a ∈ Icc S T, ∀ b ∈ Icc S T, a ⋖ b → M a ω = M b ω)
+    (hv : ∀ᵐ ω ∂P, BoundedVariationOn (M · ω) (Icc S T)) : M T =ᵐ[P] M S := by
+  obtain ⟨u, hu, hu₀, huT, hmem, hdense⟩ := TauCeti.exists_seq_monotone_grid_mem_Ioo hST
+  have hMm (t : ι) : AEStronglyMeasurable (M t) P := (hM.integrable t).aestronglyMeasurable
+  refine hM.ae_eq_of_tendstoInMeasure_sum_norm_sq (n := fun k ↦ k + 1)
+    (fun k ↦ (hu k).monotoneOn _) hu₀ huT ?_ ?_
+  · refine tendstoInMeasure_of_tendsto_ae (fun k ↦ Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
+      ((hMm (u k (i + 1))).sub (hMm (u k i))).norm.pow 2) ?_
+    filter_upwards [hc, hgap, hv] with ω hc hgap hv
+    simpa only [dist_eq_norm, Pi.zero_apply] using hv.tendsto_sum_dist_sq_of_grid hc hgap
+      (fun k ↦ (hu k).monotoneOn _) (fun k i _ ↦ hmem k i) fun a ha b hb hab ↦
+        have ⟨_, hd, hk⟩ := hdense a ha b hb hab
+        hk.mono fun _ ⟨i, hi, h⟩ ↦ ⟨i, hi, h ▸ hd⟩
+  · filter_upwards [hv] with ω hv
+    exact ⟨_, Eventually.of_forall fun k i _ ↦
+      (dist_eq_norm _ _).symm.trans_le (hv.dist_le (hmem k i) (left_mem_Icc.2 hST))⟩
 
 end MeasureTheory.Martingale
+
+variable [OrderBot ι] {X : ι → Ω → E}
+
+/-- **A local martingale of finite variation without jumps is constant in time**: it is
+indistinguishable from its initial value. The paths have no jumps when they are continuous and have
+equal values at the ends `a ⋖ b` of every gap of the index; on a densely ordered index such as `ℝ≥0`
+there are no gaps. The initial value need not be integrable, and no condition is imposed on the
+filtration. -/
+theorem ProbabilityTheory.Locally.indist_initial_of_boundedVariationOn
+    (hX : Locally (fun Y ↦ Martingale Y ℱ P) ℱ X P) (hc : ∀ᵐ ω ∂P, Continuous (X · ω))
+    (hgap : ∀ᵐ ω ∂P, ∀ a b, a ⋖ b → X a ω = X b ω)
+    (hv : ∀ t, ∀ᵐ ω ∂P, BoundedVariationOn (X · ω) (Icc ⊥ t)) :
+    X ≡ᵐ[P] fun _ ↦ X ⊥ := by
+  refine TauCeti.indist_of_ae_continuous hc (Eventually.of_forall fun _ ↦ continuous_const)
+    fun t ↦ ?_
+  -- Every localized martingale is constant in time.
+  have hstage (n : ℕ) :
+      stopIndicator (hX.localSeq n) X t =ᵐ[P] stopIndicator (hX.localSeq n) X ⊥ :=
+    (hX.stopIndicator_localSeq n).ae_eq_of_boundedVariationOn bot_le
+      ((isStable_iff_stopIndicator.1 (ℱ.isStable_ae_continuous P) X hc _
+        (hX.isLocalizingSequence_localSeq.isStoppingTime n)).mono fun _ h ↦ h.continuousOn)
+      (hgap.mono fun ω h a _ b _ hab ↦ stopIndicator_eq_of_covBy hab (h a b hab) _)
+      ((hv t).mono fun ω h ↦ h.stopIndicator (Icc_bot (a := t) ▸ IsLowerSet.Iic t) _)
+  filter_upwards [ae_all_iff.2 hstage, hX.ae_tendsto_stopIndicator_localSeq t,
+    hX.ae_tendsto_stopIndicator_localSeq ⊥] with ω h ht h₀
+  exact tendsto_nhds_unique ht (h₀.congr fun n ↦ (h n).symm)
+
+/-- A martingale with paths of finite variation without jumps is indistinguishable from its initial
+value. See `ProbabilityTheory.Locally.indist_initial_of_boundedVariationOn` for local martingales
+and for the meaning of the hypotheses. -/
+theorem MeasureTheory.Martingale.indist_initial_of_boundedVariationOn
+    (hX : Martingale X ℱ P) (hc : ∀ᵐ ω ∂P, Continuous (X · ω))
+    (hgap : ∀ᵐ ω ∂P, ∀ a b, a ⋖ b → X a ω = X b ω)
+    (hv : ∀ t, ∀ᵐ ω ∂P, BoundedVariationOn (X · ω) (Icc ⊥ t)) :
+    X ≡ᵐ[P] fun _ ↦ X ⊥ :=
+  (Locally.of_prop hX).indist_initial_of_boundedVariationOn hc hgap hv

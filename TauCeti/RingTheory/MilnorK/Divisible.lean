@@ -53,6 +53,8 @@ modulo `m`.
   element of `T`, then `S · K_nᴹ(R) ⊆ m (T · K_nᴹ(R))`.
 * `TauCeti.MilnorK.exists_nsmul_eq_of_mem_span_mul`: if every element of `S` is an `m`-th power,
   then `S · K_nᴹ(R) ⊆ m K_{n+1}ᴹ(R)`.
+* `TauCeti.MilnorK.surjective_nsmul_degree_of_forall_symbol`: if every symbol of length `k` is
+  divisible by `m` in `K_kᴹ(R)`, then `K_nᴹ(R)` is `m`-divisible for all `n ≥ k`.
 * `TauCeti.exists_ofMul_tmul_ofMul_eq_nsmul_sum`: if `a + b = 1` and `Xⁿ - a` splits, then
   `a ⊗ b = n • ∑ᵢ cᵢ ⊗ dᵢ` for finitely many unit pairs with `cᵢ + dᵢ = 1` and `cᵢⁿ = a`; here
   `n` is the multiplier.
@@ -158,6 +160,23 @@ theorem exists_nsmul_eq_of_mem_span_mul {S : Set Rˣ} {m : ℕ} (hS : ∀ a ∈ 
     ∃ y ∈ degree R (n + 1), m • y = x := by
   obtain ⟨y, hy, hyx⟩ := exists_mem_span_mul_nsmul_eq (T := .univ) (by simpa using hS) hx
   exact ⟨y, span_ofUnit_mul_degree_le _ n hy, hyx⟩
+
+/-- If every symbol of length `k` is `m` times an element of `K_kᴹ(R)`, then multiplication by `m`
+is onto `K_nᴹ(R)` for every `n ≥ k`. -/
+theorem surjective_nsmul_degree_of_forall_symbol {m k n : ℕ}
+    (h : ∀ l : List Rˣ, l.length = k → ∃ y ∈ degree R k, m • y = symbol l) (hkn : k ≤ n) :
+    Function.Surjective fun x : degree R n ↦ m • x := by
+  rintro ⟨x, hx⟩
+  obtain ⟨y, hy, hyx⟩ := surjOn_degree_of_symbol_mem_image
+    (DistribSMul.toAddMonoidHom (MilnorK R) m) (A := degree R n) (fun l hl ↦ by
+      -- Split off the first `k` entries of the symbol.
+      obtain ⟨y, hy, hyl⟩ := h (l.take k) (by simp [hl, hkn])
+      have hlen : k + (l.drop k).length = n := by simp [hl, hkn]
+      refine ⟨y * symbol (l.drop k),
+        hlen ▸ SetLike.GradedMul.mul_mem hy (symbol_mem_degree _), ?_⟩
+      rw [DistribSMul.toAddMonoidHom_apply, ← smul_mul_assoc, hyl, ← symbol_append,
+        List.take_append_drop]) hx
+  exact ⟨⟨y, hy⟩, Subtype.ext (by simpa using hyx)⟩
 
 /-- If `Xᵐ - a` splits for every unit `a`, the Steinberg relation modules are `m`-divisible. -/
 theorem steinbergRelations_le_smul {m : ℕ} (hm : m ≠ 0)
