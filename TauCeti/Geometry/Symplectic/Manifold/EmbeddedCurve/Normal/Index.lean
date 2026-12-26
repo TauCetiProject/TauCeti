@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Index
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.CanonicalClass
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.IncidenceSign
-import TauCeti.Analysis.Complex.RiemannSurface.Genus
 
 /-!
 # The normal index of an embedded pseudoholomorphic curve is `A · A - κ · A`
@@ -82,20 +81,6 @@ variable [RiemannianBundle (fun y : X ↦ TangentSpace I y)]
 local notation "BJ" => HomologicalOrientation.intersectionForm
   (TauCeti.Manifold.Orientation.toHomologicalOrientation hE
     (SmoothAlmostComplexStructure.orientation J hE)) hE rfl
-
-omit [RiemannianBundle (fun y : X ↦ TangentSpace I y)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun y : X ↦ TangentSpace I y)] in
-/-- **The adjunction formula with the normal Chern number.** For an embedded pseudoholomorphic
-curve `C` in a closed four-manifold oriented by its almost complex structure,
-`χ(Σ) + 2 ⟨c₁(N_C), [Σ]⟩ = [C] · [C] - κ · [C]`, for the canonical class `κ`. -/
-theorem eulerChar_add_two_mul_normalChernNumber_eq_sub :
-    eulerChar C.carrier + 2 * C.normalChernNumber hE =
-      BJ C.homologyClass C.homologyClass - BJ (J.canonicalClass G' hE) C.homologyClass := by
-  have : IsManifold 𝓘(ℂ) 1 C.carrier := .of_le (n := ∞) (by simp)
-  have hadj := C.two_mul_genus_sub_two_eq_add_canonicalClass G' hE
-  have hχ := RiemannSurface.eulerChar_eq_two_sub_two_mul_genus C.carrier
-  have hself := C.intersectionForm_homologyClass_self_eq_normalChernNumber hE
-  linarith
 
 /-- **The normal index of an embedded curve is `[C] · [C] - κ · [C]`.** For an embedded
 pseudoholomorphic curve `C`, with class `[C]` (`C.homologyClass`), in a closed four-manifold
