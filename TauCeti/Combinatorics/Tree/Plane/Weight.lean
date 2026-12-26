@@ -32,9 +32,10 @@ sums over trees with a marked index into sums over degree words
 
 Tilting the weights by `a * b ^ k` multiplies `Z_n` by `a ^ n * b ^ (n - 1)`. The partition
 function vanishes when `w 0 = 0`, and at every size other than one when `w` charges no positive
-integer. Every tree has weight one for the constant weight sequence one, whose partition function
-at positive size `n` is `catalan (n - 1)`. Mirroring a tree permutes its degrees and so preserves
-every product weight.
+integer. When `w` charges only multiples of `d`, it vanishes at every size not congruent to `1`
+modulo `d` (`TauCeti.PlaneTree.modEq_one_of_partitionFunction_ne_zero`). Every tree has weight one
+for the constant weight sequence one, whose partition function at positive size `n` is
+`catalan (n - 1)`. Mirroring a tree permutes its degrees and so preserves every product weight.
 
 ## References
 
@@ -67,6 +68,11 @@ noncomputable def weight {α : Type*} (w : ℕ → ℝ≥0∞) (t : PlaneTree α
 /-- The product weight is the product of the mapped depth-first degree word. -/
 theorem weight_def {α : Type*} (w : ℕ → ℝ≥0∞) (t : PlaneTree α) :
     t.weight w = (t.degrees.map w).prod := (rfl)
+
+/-- The product weight of a plane tree vanishes exactly when one of its vertices has weight zero. -/
+theorem weight_eq_zero_iff {α : Type*} {w : ℕ → ℝ≥0∞} {t : PlaneTree α} :
+    t.weight w = 0 ↔ ∃ k ∈ t.degrees, w k = 0 := by
+  simp [weight_def]
 
 private theorem prod_map_forest_degrees {α : Type*} (w : ℕ → ℝ≥0∞)
     (ts : PlaneForest α) :
@@ -121,19 +127,25 @@ theorem partitionFunction_eq_zero_of_apply_zero_eq_zero {w : ℕ → ℝ≥0∞}
   rw [weight_def]
   exact List.prod_eq_zero (List.mem_map.2 ⟨0, hleaf, h⟩)
 
+/-- When `w` charges only multiples of `d`, the partition function vanishes at every size not
+congruent to `1` modulo `d`, since a tree with `n` vertices has `n - 1` edges. For `d = 0`, the
+weights charge at most `0`, and the only size left is `1`. -/
+theorem modEq_one_of_partitionFunction_ne_zero {w : ℕ → ℝ≥0∞} {d n : ℕ}
+    (h : ∀ k, w k ≠ 0 → d ∣ k) (hn : partitionFunction w n ≠ 0) : n ≡ 1 [MOD d] := by
+  obtain ⟨⟨t, rfl⟩, ht⟩ : ∃ t : {t : PlaneTree Unit // t.size = n}, t.val.weight w ≠ 0 := by
+    rwa [partitionFunction_def, Ne, tsum_eq_zero_iff, not_forall] at hn
+  have hdvd : d ∣ t.degrees.sum :=
+    List.dvd_sum fun k hk ↦ h k fun hk0 ↦ ht (weight_eq_zero_iff.2 ⟨k, hk, hk0⟩)
+  rw [← t.sum_degrees_add_one]
+  exact Nat.add_modEq_right_iff.2 hdvd
+
 /-- When `w` charges no positive integer, the partition function at every size `n ≠ 1` vanishes,
 since a tree with at least two vertices has a vertex with a child. At `n = 1` it is `w 0`. -/
 theorem partitionFunction_eq_zero_of_forall_ne_zero_apply_eq_zero {w : ℕ → ℝ≥0∞}
     (h : ∀ k ≠ 0, w k = 0) {n : ℕ} (hn : n ≠ 1) : partitionFunction w n = 0 := by
-  rw [partitionFunction_def, tsum_eq_zero_iff]
-  rintro ⟨t, ht⟩
-  have hsum := t.sum_degrees_add_one
-  obtain ⟨k, hk, hk0⟩ : ∃ k ∈ t.degrees, k ≠ 0 := by
-    by_contra! h0
-    have := List.sum_eq_zero h0
-    lia
-  rw [weight_def]
-  exact List.prod_eq_zero (List.mem_map.2 ⟨k, hk, h k hk0⟩)
+  by_contra h0
+  exact hn (Nat.modEq_zero_iff.1 (modEq_one_of_partitionFunction_ne_zero
+    (fun k hk ↦ zero_dvd_iff.2 (not_imp_comm.1 (h k) hk)) h0))
 
 /-- Tilting the weights by `a * b ^ k` multiplies the weight of a tree with `n` vertices by
 `a ^ n * b ^ (n - 1)`: one factor `a` for each vertex and one factor `b` for each edge. -/
