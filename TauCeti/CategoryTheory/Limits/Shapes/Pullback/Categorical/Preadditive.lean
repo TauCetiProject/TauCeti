@@ -17,10 +17,10 @@ pullback `F ⊡ G` inherits a preadditive structure with componentwise addition 
 and both projections `π₁ F G` and `π₂ F G` are additive. A functor into `F ⊡ G` is additive
 whenever its compositions with both projections are additive; in particular the functor
 `CategoricalPullback.map` induced by a transformation of cospans is additive when its two outer
-functors are. The componentwise bicone is a bilimit under preservation of zero morphisms and of the
-two relevant biproducts, without additivity. When `A` and `C` have zero objects (respectively binary
-biproducts), so does `F ⊡ G`, computed componentwise using the preserved zero objects (respectively
-biproducts) in `B`. The fully faithful embedding
+functors are, and preserves zero morphisms when they do. The componentwise bicone is a bilimit under
+preservation of zero morphisms and of the two relevant biproducts, without additivity. When `A` and
+`C` have zero objects (respectively binary biproducts), so does `F ⊡ G`, computed componentwise
+using the preserved zero objects (respectively biproducts) in `B`. The fully faithful embedding
 `toComma F G` into the comma category is additive.
 -/
 
@@ -59,6 +59,17 @@ variable {F G}
 
 @[simp] lemma zero_fst (x y : F ⊡ G) : (0 : x ⟶ y).fst = 0 := (rfl)
 @[simp] lemma zero_snd (x y : F ⊡ G) : (0 : x ⟶ y).snd = 0 := (rfl)
+
+/-- The functor induced by a transformation of cospans preserves zero morphisms when its two outer
+functors do. -/
+instance preservesZeroMorphisms_map {A' : Type u₄} {B' : Type u₅} {C' : Type u₆} [Category.{v₄} A']
+    [Category.{v₅} B'] [Category.{v₆} C'] [HasZeroMorphisms A'] [HasZeroMorphisms B']
+    [HasZeroMorphisms C'] {F' : A' ⥤ B'} {G' : C' ⥤ B'} [F'.PreservesZeroMorphisms]
+    [G'.PreservesZeroMorphisms] (ψ : CatCospanTransform F G F' G') [ψ.left.PreservesZeroMorphisms]
+    [ψ.right.PreservesZeroMorphisms] : (map ψ).PreservesZeroMorphisms where
+  -- The components of `(map ψ).map 0` are `ψ.left.map 0` and `ψ.right.map 0`, by `map_map_fst` and
+  -- `map_map_snd`.
+  map_zero _ _ := hom_ext (ψ.left.map_zero _ _) (ψ.right.map_zero _ _)
 
 section BinaryBicone
 

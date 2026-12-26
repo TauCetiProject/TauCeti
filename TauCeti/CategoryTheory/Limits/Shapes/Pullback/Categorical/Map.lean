@@ -83,6 +83,13 @@ theorem map_obj_iso_hom (x : F ⊡ G) :
       (ψ.squareLeft.iso.app x.fst).symm ≪≫ ψ.base.mapIso x.iso ≪≫ ψ.squareRight.iso.app x.snd :=
   Iso.ext (map_obj_iso_hom ψ x)
 
+/-- The image of `(a, c, α)` is `(L a, R c, α')`, with `α'` the composite
+`F' L a ≅ M F a ≅ M G c ≅ G' R c`. Not `@[simp]`: the components are simplified separately. -/
+theorem map_obj (x : F ⊡ G) :
+    (map ψ).obj x = ⟨ψ.left.obj x.fst, ψ.right.obj x.snd,
+      (ψ.squareLeft.iso.app x.fst).symm ≪≫ ψ.base.mapIso x.iso ≪≫ ψ.squareRight.iso.app x.snd⟩ :=
+  congrArg (CategoricalPullback.mk _ _) (map_obj_iso ψ x)
+
 @[simp] theorem map_map_fst {x y : F ⊡ G} (f : x ⟶ y) :
     ((map ψ).map f).fst = ψ.left.map f.fst := (rfl)
 
