@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.Average
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Integral.Average
 
 /-!
 # Averages of real powers
@@ -18,14 +19,15 @@ Monotonicity, dominated convergence, and vanishing for averages of real powers `
 
 ## Main results
 
-* `TauCeti.integrable_and_average_rpow_le`: if `(f + δ) ^ s` is integrable then so is `f ^ s`, with
-  a smaller average.
-* `TauCeti.tendsto_average_add_rpow`: dominated convergence for the averages of
-  `(f + δ k) ^ p` for `f` in `Lᵖ` and `δ k` tending to `0`.
-* `TauCeti.ae_eq_zero_of_setAverage_rpow_eq_zero`: a nonnegative `Lᵠ` function whose `p`-th power
-  has vanishing average over a set of finite measure vanishes almost everywhere there.
-* `TauCeti.average_rpow_le_average_add_const_rpow`: for `f ≥ 0` in `Lᵖ` on a finite measure
-  space, the average of `f ^ p` is at most that of `(f + δ) ^ p`.
+* `TauCeti.integrable_and_average_rpow_le`: for `f ≥ 0`, `δ ≥ 0` and `s ≥ 0`, if `(f + δ) ^ s` is
+  integrable then so is `f ^ s`, with an average that is at most as large.
+* `TauCeti.tendsto_average_add_rpow`: dominated convergence for the averages of `(f + δ k) ^ p`,
+  for `p > 0`, `f` in `Lᵖ` and `δ k` tending to `0` along any filter.
+* `TauCeti.ae_eq_zero_of_setAverage_rpow_eq_zero`: for `0 < p ≤ q`, a nonnegative `Lᵠ` function
+  whose `p`-th power has vanishing average over a set of finite measure vanishes almost everywhere
+  there.
+* `TauCeti.average_rpow_le_average_add_const_rpow`: for `p > 0`, `δ ≥ 0` and `f ≥ 0` in `Lᵖ` on a
+  finite measure space, the average of `f ^ p` is at most that of `(f + δ) ^ p`.
 -/
 
 public section
@@ -56,37 +58,36 @@ theorem integrable_and_average_rpow_le {α : Type*} [MeasurableSpace α]
     refine hint'.mono' (hf.aemeasurable.pow_const s).aestronglyMeasurable ?_
     filter_upwards [hf0, hle] with y hy hyle
     rwa [Real.norm_of_nonneg (Real.rpow_nonneg hy _)]
-  refine ⟨hint, ?_⟩
-  rw [average_eq, average_eq]
-  exact smul_le_smul_of_nonneg_left (integral_mono_ae hint hint' hle) (by positivity)
+  exact ⟨hint, average_mono_ae hint hint' hle⟩
 
 /-- Dominated convergence for the averages of `(f + δ k)^p`, for `f` in `Lᵖ`, `0 < p` and `δ k`
-tending to `0`: `⨍ (f + δ k)^p → ⨍ f^p`. If the measure is infinite, the averages are `0`. -/
-theorem tendsto_average_add_rpow {α : Type*} [MeasurableSpace α]
-    {μ : Measure α} {f : α → ℝ} {p : ℝ} {δ : ℕ → ℝ} (hp : 0 < p)
-    (hf : MemLp f (ENNReal.ofReal p) μ) (hδ : Filter.Tendsto δ Filter.atTop (nhds 0)) :
-    Filter.Tendsto (fun k : ℕ => ⨍ y, (f y + δ k) ^ p ∂μ)
-      Filter.atTop (nhds (⨍ y, f y ^ p ∂μ)) := by
+tending to `0` along any filter: `⨍ (f + δ k)^p → ⨍ f^p`. If the measure is infinite, the averages
+are `0`. -/
+theorem tendsto_average_add_rpow {α ι : Type*} [MeasurableSpace α]
+    {μ : Measure α} {f : α → ℝ} {p : ℝ} {l : Filter ι} {δ : ι → ℝ} (hp : 0 < p)
+    (hf : MemLp f (ENNReal.ofReal p) μ) (hδ : Filter.Tendsto δ l (nhds 0)) :
+    Filter.Tendsto (fun k => ⨍ y, (f y + δ k) ^ p ∂μ) l (nhds (⨍ y, f y ^ p ∂μ)) := by
   by_cases hμ : IsFiniteMeasure μ
   swap
-  · simp [average_eq, measureReal_def, not_isFiniteMeasure_iff.1 hμ]
-  -- Eventually `|δ| ≤ 1`, so `|(f + δ)^p| ≤ (|f| + 1)^p`, which is integrable since `f ∈ Lᵖ`.
+  · simpa [average_eq, measureReal_def, not_isFiniteMeasure_iff.1 hμ] using tendsto_const_nhds
+  -- For `|t| ≤ 1`, `|(f + t)^p| ≤ (|f| + 1)^p`, which is integrable since `f ∈ Lᵖ`.
   have hbound : Integrable (fun y => (|f y| + 1) ^ p) μ :=
     (hf.abs.add (memLp_const 1)).integrable_rpow hp
-  have hlim : Filter.Tendsto (fun k : ℕ => ∫ y, (f y + δ k) ^ p ∂μ)
-      Filter.atTop (nhds (∫ y, f y ^ p ∂μ)) := by
+  -- Dominated convergence needs a countably generated filter, so apply it along `𝓝 0` in `ℝ`.
+  have hlim : Filter.Tendsto (fun t : ℝ => ∫ y, (f y + t) ^ p ∂μ)
+      (nhds 0) (nhds (∫ y, f y ^ p ∂μ)) := by
     refine tendsto_integral_filter_of_dominated_convergence _
-      (Filter.Eventually.of_forall fun k => ?_) ?_ hbound ?_
+      (Filter.Eventually.of_forall fun t => ?_) ?_ hbound ?_
     · exact ((hf.aestronglyMeasurable.aemeasurable.add_const _).pow_const p).aestronglyMeasurable
-    · filter_upwards [hδ.abs.eventually (ge_mem_nhds (by simp : |(0 : ℝ)| < 1))] with k hk
+    · filter_upwards [Metric.closedBall_mem_nhds (0 : ℝ) one_pos] with t ht
+      rw [mem_closedBall_zero_iff, Real.norm_eq_abs] at ht
       refine Filter.Eventually.of_forall fun y => (Real.abs_rpow_le_abs_rpow _ _).trans ?_
       exact Real.rpow_le_rpow (abs_nonneg _) ((abs_add_le _ _).trans (by gcongr)) hp.le
-    · refine Filter.Eventually.of_forall fun y => ?_
-      have hδ' := (tendsto_const_nhds (x := f y)).add hδ
-      rw [add_zero] at hδ'
-      exact (Real.continuousAt_rpow_const _ p (Or.inr hp.le)).tendsto.comp hδ'
+    · exact Filter.Eventually.of_forall fun y =>
+        (Real.continuousAt_rpow_const _ p (Or.inr hp.le)).tendsto.comp
+          ((continuous_const_add (f y)).tendsto' 0 (f y) (add_zero _))
   simp only [average_eq, smul_eq_mul]
-  exact hlim.const_mul _
+  exact (hlim.comp hδ).const_mul _
 
 /-- If a nonnegative function in `Lᵠ` of a set of finite measure has vanishing average of
 its `p`-th power, for `0 < p ≤ q`, then it vanishes almost everywhere on the set. -/
@@ -98,11 +99,8 @@ theorem ae_eq_zero_of_setAverage_rpow_eq_zero {α : Type*} [MeasurableSpace α]
   by_cases hs0 : μ s = 0
   · simp [Measure.restrict_eq_zero.2 hs0]
   have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hs
-  have hint : IntegrableOn (fun x => g x ^ p) s μ := by
-    refine ((hg.mono_exponent hpq).integrable_norm_rpow (ENNReal.ofReal_pos.2 hp).ne'
-      ENNReal.ofReal_ne_top).congr ?_
-    filter_upwards [hg0] with x hx
-    rw [ENNReal.toReal_ofReal hp.le, Real.norm_of_nonneg hx]
+  have hint : IntegrableOn (fun x => g x ^ p) s μ :=
+    (hg.mono_exponent hpq).integrable_rpow hp
   rw [setAverage_eq, smul_eq_mul, mul_eq_zero, inv_eq_zero] at havg
   have hzero := (integral_eq_zero_iff_of_nonneg_ae
     (hg0.mono fun x hx => Real.rpow_nonneg hx _) hint).1
