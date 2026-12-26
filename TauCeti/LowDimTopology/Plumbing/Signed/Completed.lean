@@ -82,6 +82,8 @@ assume that completion commutes with homology.
 
 * `TauCeti.PlumbingCube.completedSignedWeightedBoundary_apply`: the components of the completed
   boundary.
+* `TauCeti.PlumbingCube.completedSignedWeightedBoundary_apply_eq_sum`: the components of the
+  completed boundary as sums over the directions, from the two cofaces in each direction.
 * `TauCeti.PlumbingCube.completedSignedWeightedBoundary_comp_self`: `∂ ∘ ∂ = 0` for a
   face-monotone weight.
 * `TauCeti.PlumbingCube.completedSignedWeightedBoundary_coe`: the completed boundary extends the
@@ -206,6 +208,102 @@ theorem completedChainMap_comp_completedSignedWeightedBoundary (w : PlumbingCube
   LinearMap.ext fun c => (completedSignedWeightedBoundary_completedChainMap f w c).symm
 
 end ChangeOfCoefficients
+
+/-! ### The components of the completed boundary, explicitly -/
+
+section Components
+
+variable {V : Type*} [LinearOrder V] [Fintype V] {R : Type*} [CommRing R]
+
+/-- The coefficient of a cube `D` in the oriented weighted boundary of a cube `C`, as a sum over all
+directions `v`: only the directions `v` not in `D` for which `C` is one of the two cofaces of `D` in
+the direction `v` contribute. -/
+private theorem signedWeightedBoundaryOnGenerator_apply_eq_sum (w : PlumbingCube V → ℤ)
+    (C D : PlumbingCube V) [DecidableEq (PlumbingCube V)] :
+    signedWeightedBoundaryOnGenerator R w C D =
+      ∑ v ∈ D.directionsᶜ, (-1) ^ C.directionIndex v *
+        ((if C = ⟨D.base, insert v D.directions⟩ then Polynomial.X ^ (w C - w D).toNat else 0) -
+          if C = ⟨D.base - Pi.single v 1, insert v D.directions⟩ then
+            Polynomial.X ^ (w C - w D).toNat else 0) := by
+  have hlower (v : V) : (v ∈ C.directions ∧ D = ⟨C.base, C.directions.erase v⟩) ↔
+      v ∉ D.directions ∧ C = ⟨D.base, insert v D.directions⟩ := by
+    constructor
+    · rintro ⟨hv, rfl⟩
+      simp [Finset.insert_erase hv]
+    · rintro ⟨hv, rfl⟩
+      simp [Finset.erase_insert hv]
+  have hupper (v : V) :
+      (v ∈ C.directions ∧ D = ⟨C.base + Pi.single v 1, C.directions.erase v⟩) ↔
+        v ∉ D.directions ∧ C = ⟨D.base - Pi.single v 1, insert v D.directions⟩ := by
+    constructor
+    · rintro ⟨hv, rfl⟩
+      simp [Finset.insert_erase hv]
+    · rintro ⟨hv, rfl⟩
+      simp [Finset.erase_insert hv]
+  rw [signedWeightedBoundaryOnGenerator_eq_sum, _root_.sum_apply, ← Fintype.sum_ite_mem,
+    ← Fintype.sum_ite_mem D.directionsᶜ]
+  refine Finset.sum_congr rfl fun v _ ↦ ?_
+  simp only [smul_apply, sub_apply, Finsupp.single_apply, smul_eq_mul, Finset.mem_compl]
+  -- The nested conditions on the two sides agree by `hlower` and `hupper`.
+  have key {p q r t : Prop} [Decidable p] [Decidable q] [Decidable r] [Decidable t]
+      {a b : Polynomial R} (h : p ∧ q ↔ r ∧ t) (hab : q → a = b) :
+      (if p then (if q then a else 0) else 0) = if r then (if t then b else 0) else 0 := by
+    grind
+  have h₁ := key (hlower v) fun h ↦ by rw [h]
+    (a := Polynomial.X ^ (w C - w ⟨C.base, C.directions.erase v⟩).toNat)
+    (b := Polynomial.X ^ (w C - w D).toNat)
+  have h₂ := key (hupper v) fun h ↦ by rw [h]
+    (a := Polynomial.X ^ (w C - w ⟨C.base + Pi.single v 1, C.directions.erase v⟩).toNat)
+    (b := Polynomial.X ^ (w C - w D).toNat)
+  have key' {p r : Prop} [Decidable p] [Decidable r] {a b a' b' s : Polynomial R}
+      (h₁ : (if p then a else 0) = if r then a' else 0)
+      (h₂ : (if p then b else 0) = if r then b' else 0) :
+      (if p then s * (a - b) else 0) = if r then s * (a' - b') else 0 := by
+    rw [← mul_ite_zero, ← mul_ite_zero]
+    congr 1
+    split_ifs at * <;> grind
+  exact key' h₁ h₂
+
+/-- **The components of the completed boundary, explicitly.** The component at the cube `(y, E)` of
+the completed oriented weighted boundary of a completed chain `c` is the sum over the directions
+`v ∉ E` of the contributions of the two cofaces `(y, E ∪ {v})` and `(y - E_v, E ∪ {v})`, which have
+`(y, E)` as their lower and upper face in the direction `v`. -/
+theorem completedSignedWeightedBoundary_apply_eq_sum (w : PlumbingCube V → ℤ)
+    (c : PlumbingCube V → PowerSeries R) (D : PlumbingCube V) :
+    completedSignedWeightedBoundary R w c D =
+      ∑ v ∈ D.directionsᶜ, (-1) ^ directionIndex ⟨D.base, insert v D.directions⟩ v *
+        (PowerSeries.X ^ (w ⟨D.base, insert v D.directions⟩ - w D).toNat *
+            c ⟨D.base, insert v D.directions⟩ -
+          PowerSeries.X ^ (w ⟨D.base - Pi.single v 1, insert v D.directions⟩ - w D).toNat *
+            c ⟨D.base - Pi.single v 1, insert v D.directions⟩) := by
+  classical
+  rw [completedSignedWeightedBoundary_apply]
+  have hsum (C : PlumbingCube V) :
+      (signedWeightedBoundaryOnGenerator R w C D : PowerSeries R) * c C =
+        ∑ v ∈ D.directionsᶜ,
+          ((if C = ⟨D.base, insert v D.directions⟩ then
+              (-1) ^ C.directionIndex v * (PowerSeries.X ^ (w C - w D).toNat * c C) else 0) -
+            if C = ⟨D.base - Pi.single v 1, insert v D.directions⟩ then
+              (-1) ^ C.directionIndex v * (PowerSeries.X ^ (w C - w D).toNat * c C) else 0) := by
+    rw [signedWeightedBoundaryOnGenerator_apply_eq_sum, ← Polynomial.coeToPowerSeries.ringHom_apply,
+      map_sum, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun v _ ↦ ?_
+    split_ifs <;> simp [mul_assoc]
+  have hfin (E : PlumbingCube V) (f : PlumbingCube V → PowerSeries R) :
+      (Function.support fun C ↦ if C = E then f C else 0).Finite :=
+    (Set.finite_singleton E).subset fun C hC ↦ by simp_all
+  have hsingle (E : PlumbingCube V) (f : PlumbingCube V → PowerSeries R) :
+      ∑ᶠ C, (if C = E then f C else 0) = f E := by
+    rw [finsum_eq_single _ E fun C hC ↦ by simp [hC]]
+    simp
+  simp_rw [hsum]
+  rw [finsum_sum_comm _ _ fun v _ ↦ ((hfin _ _).union (hfin _ _)).subset
+    (Function.support_sub _ _)]
+  refine Finset.sum_congr rfl fun v _ ↦ ?_
+  rw [finsum_sub_distrib (hfin _ _) (hfin _ _), hsingle, hsingle, mul_sub]
+  simp
+
+end Components
 
 end PlumbingCube
 
