@@ -54,8 +54,11 @@ as its commutation hypothesis.
 
 * `Representation.quadraticTwist_apply`: the twisted action is `ρ g` or `w * ρ g`, according to
   the sign `ε g`.
-* `Representation.quadraticTwist_one_right`, `Representation.quadraticTwist_comp_subtype_mker`: the
-  twist along the trivial character is `ρ`, and the twist agrees with `ρ` on the kernel of `ε`.
+* `Representation.quadraticTwist_one_right`, `Representation.quadraticTwist_one_left`,
+  `Representation.quadraticTwist_comp_subtype_mker`: the twist along the trivial character and the
+  twist by the trivial involution are `ρ`, and the twist agrees with `ρ` on the kernel of `ε`.
+* `Representation.quadraticTwist_quadraticTwist`: twisting by `w` along `ε` and then `ε'` is
+  twisting along `ε' * ε`; in particular twisting twice along `ε` gives back `ρ`.
 * `Representation.quadraticTwist_comp`, `Representation.quadraticTwistCharEigenspaceRep_comp`:
   twisting commutes with restriction along a homomorphism.
 * `Representation.quadraticTwist_neg_one_left`: the twist by `-1` is the twist by the character `ε`.
@@ -111,6 +114,12 @@ theorem quadraticTwist_apply_of_eq_neg_one {g : G} (h : ε g = -1) :
 theorem quadraticTwist_one_right : ρ.quadraticTwist w hw 1 hρw = ρ :=
   MonoidHom.ext fun _ ↦ quadraticTwist_apply_of_eq_one ρ w hw 1 hρw rfl
 
+/-- **The twist by the trivial involution is the original representation.** -/
+@[simp]
+theorem quadraticTwist_one_left (hw : (1 : Module.End k V) * 1 = 1)
+    (hρw : ∀ g, Commute (ρ g) 1) : ρ.quadraticTwist 1 hw ε hρw = ρ :=
+  MonoidHom.ext fun _ ↦ by simp [quadraticTwist_apply]
+
 /-- **The twist agrees with the original representation on the kernel of the sign character.** -/
 @[simp]
 theorem quadraticTwist_comp_subtype_mker :
@@ -137,6 +146,23 @@ theorem commute_quadraticTwist (g : G) : Commute (ρ.quadraticTwist w hw ε hρw
   rw [quadraticTwist_apply]
   split_ifs
   exacts [hρw g, (Commute.refl w).mul_left (hρw g)]
+
+/-- **Twisting twice by the same involution** along `ε` and then `ε'` is twisting along `ε' * ε`. -/
+theorem quadraticTwist_quadraticTwist (ε' : G →* ℤˣ)
+    (h : ∀ g, Commute (ρ.quadraticTwist w hw ε hρw g) w) :
+    (ρ.quadraticTwist w hw ε hρw).quadraticTwist w hw ε' h =
+      ρ.quadraticTwist w hw (ε' * ε) hρw :=
+  MonoidHom.ext fun g ↦ by
+    rcases Int.units_eq_one_or (ε g) with h₁ | h₁ <;>
+      rcases Int.units_eq_one_or (ε' g) with h₂ | h₂ <;> simp [h₁, h₂, ← mul_assoc, hw]
+
+/-- **Twisting twice along the same sign character** gives back the original representation. -/
+@[simp]
+theorem quadraticTwist_quadraticTwist_self
+    (h : ∀ g, Commute (ρ.quadraticTwist w hw ε hρw g) w) :
+    (ρ.quadraticTwist w hw ε hρw).quadraticTwist w hw ε h = ρ := by
+  have hε : ε * ε = 1 := MonoidHom.ext fun g ↦ Int.units_mul_self (ε g)
+  simp [quadraticTwist_quadraticTwist, hε]
 
 section Functoriality
 
@@ -223,11 +249,10 @@ theorem commute_quadraticTwist_of_conj {g : G} {a : A} (hwδ : w * δ a = δ a�
     exact (commute_iff_eq _ _).2 (by simpa [h] using hρδ)
   · rw [quadraticTwist_apply_of_eq_neg_one ρ w hw ε hρw h]
     rw [h, Units.val_neg, Units.val_one, zpow_neg_one] at hρδ
-    -- Multiplying `hwδ` by the involution `w` on both sides moves `w` past `δ a⁻¹`.
-    have hwδ' : w * δ a⁻¹ = δ a * w := by
-      rw [← mul_one (w * δ a⁻¹), ← hw, mul_assoc w, ← mul_assoc (δ a⁻¹), ← hwδ, mul_assoc w,
-        ← mul_assoc w, hw, one_mul]
-    rw [Commute, SemiconjBy, mul_assoc, hρδ, ← mul_assoc, hwδ', mul_assoc]
+    -- The involution `w` is its own inverse, so it also conjugates `δ a⁻¹` to `δ a`.
+    have hwδ' : SemiconjBy w (δ a⁻¹) (δ a) :=
+      SemiconjBy.units_inv_symm_left (a := ⟨w, w, hw, hw⟩) hwδ
+    exact hwδ'.mul_left hρδ
 
 end Rotation
 
