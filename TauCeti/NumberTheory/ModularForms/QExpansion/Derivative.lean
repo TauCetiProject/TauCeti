@@ -57,6 +57,32 @@ theorem eulerDeriv_cuspFunction {h : ℝ} (hh : 0 ≤ h) {F : ℍ → ℂ} {q : 
     field_simp [hq0, Complex.two_pi_I_ne_zero]
 
 
+open Derivative in
+/-- At nonnegative width, iterating the Euler derivative of a cusp pullback agrees with
+pulling back the iterated normalized derivative, multiplied by the width to that order.
+The identity holds on the slit unit disc, including order zero and width zero. -/
+theorem iterate_eulerDeriv_cuspFunction {h : ℝ} (hh : 0 ≤ h) {F : ℍ → ℂ}
+    (hF : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) F) (t : ℕ) {q : ℂ}
+    (hq : q ∈ slitPlane) (hq1 : ‖q‖ < 1) :
+    TauCeti.eulerDeriv^[t] (UpperHalfPlane.cuspFunction h F) q =
+      (h : ℂ) ^ t * UpperHalfPlane.cuspFunction h (D^[t] F) q := by
+  induction t generalizing q with
+  | zero => simp only [Function.iterate_zero, id_eq, pow_zero, one_mul]
+  | succ t ih =>
+    rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
+    have hD : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (D^[i] F) := fun i =>
+      Function.Iterate.rec (fun g : ℍ → ℂ => MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) g) hF
+        (fun _ => Derivative.normalizedDerivOfComplex_mdifferentiable) i
+    have heq : TauCeti.eulerDeriv^[t] (UpperHalfPlane.cuspFunction h F) =ᶠ[𝓝 q]
+        (h : ℂ) ^ t • UpperHalfPlane.cuspFunction h (D^[t] F) := by
+      filter_upwards [Complex.isOpen_slitPlane.mem_nhds hq,
+        Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.mpr hq1)] with z hz hz1
+      simpa only [Pi.smul_apply, smul_eq_mul] using ih hz (mem_ball_zero_iff.mp hz1)
+    rw [heq.eulerDeriv_eq, TauCeti.eulerDeriv_const_smul, Pi.smul_apply, smul_eq_mul,
+      eulerDeriv_cuspFunction hh (fun _ => hD t _) hq hq1,
+      cuspFunction_of_ne_zero (Complex.slitPlane_ne_zero hq), pow_succ, mul_assoc]
+
+
 end TauCeti.UpperHalfPlane
 
 /-! ## Serre derivatives in a cusp coordinate -/
