@@ -17,9 +17,9 @@ For an increment `h : σ → R`, the Taylor difference of a polynomial `p` is
 `a ↦ p(a + h) - p(a)` of the polynomial function of `p`, and to first order it is the derivative
 `∂_h p = MvPolynomial.lineDerivation h p` in the direction `h`: the first-order Taylor remainder
 `p(X + h) - p(X) - ∂_h p` has degree at most `deg p - 2`. Consequently each Taylor difference
-lowers the degree by one and acts on the top homogeneous component as `∂_h`, and iterating along
-a list `ys` of increments acts on the top component as the iterated directional derivative
-`MvPolynomial.iteratedLineDerivation ys`.
+lowers a bound on the degree by one and acts on the homogeneous component in the bounding degree as
+`∂_h`, and iterating along a list `ys` of increments acts on that component as the iterated
+directional derivative `MvPolynomial.iteratedLineDerivation ys`.
 
 ## Main results
 
@@ -32,8 +32,8 @@ a list `ys` of increments acts on the top component as the iterated directional 
 * `MvPolynomial.eval_foldr_taylor_sub`, `MvPolynomial.totalDegree_foldr_taylor_sub_le`,
   `MvPolynomial.homogeneousComponent_foldr_taylor_sub`: iterating the Taylor difference along a
   list `ys` of increments represents the iterated forward difference `TauCeti.fwdDiffList`, lowers
-  the degree by the length of `ys`, and acts on the top component as the iterated directional
-  derivative `MvPolynomial.iteratedLineDerivation ys`.
+  a bound on the degree by the length of `ys`, and acts on the component in the bounding degree as
+  the iterated directional derivative `MvPolynomial.iteratedLineDerivation ys`.
 -/
 
 public section
@@ -115,7 +115,8 @@ theorem eval_foldr_taylor_sub (ys : List (σ → R)) (p : MvPolynomial σ R) (a 
   | cons h ys ih =>
     simp only [List.foldr_cons, map_sub, eval_taylor, ih, fwdDiffList_cons, fwdDiff, add_comm]
 
-/-- Each Taylor difference `q ↦ q(X + h) - q(X)` lowers the total degree by one. -/
+/-- The iterated Taylor difference along `ys` of a polynomial of degree at most `m + ys.length` has
+degree at most `m`. -/
 theorem totalDegree_foldr_taylor_sub_le (ys : List (σ → R)) {m : ℕ} {p : MvPolynomial σ R}
     (hp : p.totalDegree ≤ m + ys.length) :
     (ys.foldr (fun h q ↦ taylor h q - q) p).totalDegree ≤ m := by

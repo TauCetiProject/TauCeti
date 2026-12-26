@@ -164,14 +164,15 @@ theorem lineDerivation_mem_totalDegreeLE {j : ℤ} {p : MvPolynomial σ R}
   rw [lineDerivation_apply_of_vars_subset u subset_rfl]
   exact Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (pderiv_mem_totalDegreeLE hp i)
 
-/-- A directional derivative lowers the total degree by at least one. -/
+/-- The total degree of `∂_u p` is at most `p.totalDegree - 1`. The subtraction is truncated, so for
+`p` of total degree `0` the bound says that `∂_u p` has total degree `0`. -/
 theorem totalDegree_lineDerivation_le (u : σ → R) (p : MvPolynomial σ R) :
     (lineDerivation u p).totalDegree ≤ p.totalDegree - 1 := by
   have h := lineDerivation_mem_totalDegreeLE (mem_totalDegreeLE_natCast.2 (le_refl p.totalDegree)) u
   rw [mem_totalDegreeLE] at h
-  refine Finset.sup_le fun d hd ↦ ?_
+  rw [← mem_totalDegreeLE_natCast, mem_totalDegreeLE]
+  intro d hd
   have := h d hd
-  change d.degree ≤ _
   omega
 
 /-- **Euler's identity** for the directional derivative: if `p` is homogeneous of degree `n`, then
