@@ -36,14 +36,15 @@ larger field. This reduces Ritt's second theorem to algebraically closed fields.
 ## Main results
 
 * `TauCeti.IsRittSolution.comp_eq`: a normal form satisfies `G ∘ A = H ∘ B`.
-* `TauCeti.IsRittSolution.comp_linear`: normal forms are stable under linear changes of variables.
+* `TauCeti.IsRittSolution.comp_linear`: over a ring without zero divisors, normal forms are
+  stable under linear changes of variables.
 * `TauCeti.IsRittSolution.natDegree_left_inner`, `TauCeti.IsRittSolution.natDegree_right_outer`: in
-  a normal form, `A` and `H` have degree `n`.
+  a normal form over a ring without zero divisors, `A` and `H` have degree `n`.
 * `TauCeti.IsRittSolution.natDegree_left_outer`, `TauCeti.IsRittSolution.natDegree_right_inner`: if
-  `G` is not constant, then `G` has degree `m`, and so has `B` for `n ≠ 0`.
+  moreover `G` is not constant, then `G` has degree `m`, and so has `B` for `n ≠ 0`.
 * `TauCeti.isRittSolution_of_comp_eq_of_eq_comp_X_pow`: if `G ∘ A = H ∘ B`, and `A` and `H` are the
   power `X ^ n` up to linear maps, with `n` nonzero in the field, then the quadruple is in normal
-  form.
+  form for the degrees `deg G` and `n`.
 * `TauCeti.isRittSolution_of_map`: normal forms descend along homomorphisms of fields, for `m > 2`,
   `G' ≠ 0` and `H' ≠ 0`.
 
@@ -79,12 +80,15 @@ section CommRing
 
 variable {R : Type*} [CommRing R] {m n : ℕ} {G A H B : R[X]}
 
-/-- The **normal forms of Ritt's second theorem** for the equation `G ∘ A = H ∘ B` with
-`deg G = deg B = m` and `deg A = deg H = n`. Up to polynomials `l₁`, `l₂`, `μ`, `ν` of degree one,
-placed as in `G = l₁ ∘ G₀ ∘ μ`, `μ ∘ A = A₀ ∘ l₂`, `H = l₁ ∘ H₀ ∘ ν`, `ν ∘ B = B₀ ∘ l₂`, the
-quadruple `(G₀, A₀, H₀, B₀)` is either `(X ^ r P ^ n, X ^ n, X ^ n, X ^ r P(X ^ n))` with
-`r + n deg P = m`, or `(D_m(X, a ^ n), D_n(X, a), D_n(X, a ^ m), D_m(X, a))` for the Dickson
-polynomials `D_k(X, a) = dickson 1 a k` of the first kind. -/
+/-- The **normal forms of Ritt's second theorem** for the equation `G ∘ A = H ∘ B`, where `m` is the
+intended degree of `G` and `B`, and `n` that of `A` and `H`. Up to polynomials `l₁`, `l₂`, `μ`, `ν`
+of degree one, placed as in `G = l₁ ∘ G₀ ∘ μ`, `μ ∘ A = A₀ ∘ l₂`, `H = l₁ ∘ H₀ ∘ ν`,
+`ν ∘ B = B₀ ∘ l₂`, the quadruple `(G₀, A₀, H₀, B₀)` is either
+`(X ^ r P ^ n, X ^ n, X ^ n, X ^ r P(X ^ n))` with `r + n deg P = m`, or
+`(D_m(X, a ^ n), D_n(X, a), D_n(X, a ^ m), D_m(X, a))` for the Dickson polynomials
+`D_k(X, a) = dickson 1 a k` of the first kind. The polynomial `P` may be zero, and then
+`G` and `B` need not have degree `m`; see `TauCeti.IsRittSolution.natDegree_left_outer` and
+`TauCeti.IsRittSolution.natDegree_right_inner`. -/
 def IsRittSolution (m n : ℕ) (G A H B : R[X]) : Prop :=
   ∃ l₁ l₂ μ ν : R[X], l₁.natDegree = 1 ∧ l₂.natDegree = 1 ∧ μ.natDegree = 1 ∧ ν.natDegree = 1 ∧
     ∃ G₀ A₀ H₀ B₀ : R[X], G = l₁.comp (G₀.comp μ) ∧ μ.comp A = A₀.comp l₂ ∧
@@ -106,14 +110,15 @@ theorem isRittSolution_iff :
               H₀ = dickson 1 (a ^ m) n ∧ B₀ = dickson 1 a m) :=
   Iff.rfl
 
-/-- The first normal form, with trivial linear maps. -/
+/-- The first normal form over a nontrivial ring, with trivial linear maps. The degrees are
+`m = r + n deg P` and `n`. -/
 theorem isRittSolution_X_pow [Nontrivial R] (n r : ℕ) (P : R[X]) :
     IsRittSolution (r + n * P.natDegree) n (X ^ r * P ^ n) (X ^ n) (X ^ n)
       (X ^ r * P.comp (X ^ n)) :=
   ⟨X, X, X, X, natDegree_X, natDegree_X, natDegree_X, natDegree_X, _, _, _, _, by simp, by simp,
     by simp, by simp, .inl ⟨P, r, rfl, rfl, rfl, rfl, rfl⟩⟩
 
-/-- The second normal form, with trivial linear maps. -/
+/-- The second normal form over a nontrivial ring, with trivial linear maps. -/
 theorem isRittSolution_dickson [Nontrivial R] (m n : ℕ) (a : R) :
     IsRittSolution m n (dickson 1 (a ^ n) m) (dickson 1 a n) (dickson 1 (a ^ m) n)
       (dickson 1 a m) :=
@@ -121,7 +126,7 @@ theorem isRittSolution_dickson [Nontrivial R] (m n : ℕ) (a : R) :
     by simp, by simp, .inr ⟨a, rfl, rfl, rfl, rfl⟩⟩
 
 /-- A normal form stays one under an injective homomorphism of the coefficients. See
-`TauCeti.isRittSolution_of_map` for the converse. -/
+`TauCeti.isRittSolution_of_map` for a converse over fields, for `m > 2`, `G' ≠ 0` and `H' ≠ 0`. -/
 theorem IsRittSolution.map {S : Type*} [CommRing S] {φ : R →+* S} (hφ : Function.Injective φ)
     (h : IsRittSolution m n G A H B) :
     IsRittSolution m n (G.map φ) (A.map φ) (H.map φ) (B.map φ) := by
@@ -150,7 +155,8 @@ section NoZeroDivisors
 
 variable [NoZeroDivisors R]
 
-/-- **Normal forms are stable under linear changes of variables**: the outer polynomials may be
+/-- **Normal forms are stable under linear changes of variables**, over a ring without zero
+divisors: the outer polynomials may be
 composed on the left with a common `l` of degree one, the inner ones on the right with a common `l'`
 of degree one, and inverse linear maps may be inserted between `G` and `A` and between `H` and `B`.
 Take `X` for the maps that are not changed. -/
@@ -169,7 +175,8 @@ theorem IsRittSolution.comp_linear (h : IsRittSolution m n G A H B) {l l' u u' v
   · rw [comp_assoc, ← comp_assoc u, hu, X_comp, ← comp_assoc, hA, comp_assoc]
   · rw [comp_assoc, ← comp_assoc v, hv, X_comp, ← comp_assoc, hB, comp_assoc]
 
-/-- In a normal form for the degrees `m` and `n`, the polynomial `A` has degree `n`. -/
+/-- Over a ring without zero divisors, in a normal form for the degrees `m` and `n`, the polynomial
+`A` has degree `n`. -/
 theorem IsRittSolution.natDegree_left_inner (h : IsRittSolution m n G A H B) :
     A.natDegree = n := by
   obtain ⟨l₁, l₂, μ, ν, -, hl₂, hμ, -, G₀, A₀, H₀, B₀, -, hA, -, -, h⟩ := h
@@ -178,7 +185,8 @@ theorem IsRittSolution.natDegree_left_inner (h : IsRittSolution m n G A H B) :
   rw [natDegree_comp, natDegree_comp, hμ, hl₂, one_mul, mul_one] at this
   rcases h with ⟨P, r, -, -, rfl, -, -⟩ | ⟨a, -, rfl, -, -⟩ <;> simpa using this
 
-/-- In a normal form for the degrees `m` and `n`, the polynomial `H` has degree `n`. -/
+/-- Over a ring without zero divisors, in a normal form for the degrees `m` and `n`, the polynomial
+`H` has degree `n`. -/
 theorem IsRittSolution.natDegree_right_outer (h : IsRittSolution m n G A H B) :
     H.natDegree = n := by
   obtain ⟨l₁, l₂, μ, ν, hl₁, -, -, hν, G₀, A₀, H₀, B₀, -, -, rfl, -, h⟩ := h
@@ -186,8 +194,9 @@ theorem IsRittSolution.natDegree_right_outer (h : IsRittSolution m n G A H B) :
   rw [natDegree_comp, natDegree_comp, hl₁, hν, one_mul, mul_one]
   rcases h with ⟨P, r, -, -, -, rfl, -⟩ | ⟨a, -, -, rfl, -⟩ <;> simp
 
-/-- In a normal form for the degrees `m` and `n`, the polynomial `G` has degree `m` unless it is
-constant, as it is in the first normal form with `P = 0`. -/
+/-- Over a ring without zero divisors, in a normal form for the degrees `m` and `n`, the polynomial
+`G` has degree `m` unless it is constant, as it is in the first normal form with `P = 0` and
+`n ≠ 0`. -/
 theorem IsRittSolution.natDegree_left_outer (h : IsRittSolution m n G A H B)
     (hG : G.natDegree ≠ 0) : G.natDegree = m := by
   obtain ⟨l₁, l₂, μ, ν, hl₁, -, hμ, -, G₀, A₀, H₀, B₀, rfl, -, -, -, h⟩ := h
@@ -198,8 +207,9 @@ theorem IsRittSolution.natDegree_left_outer (h : IsRittSolution m n G A H B)
     rw [natDegree_X_pow_mul _ hP0, natDegree_pow, add_comm, hP]
   · simp
 
-/-- In a normal form for the degrees `m` and `n ≠ 0`, the polynomial `B` has degree `m` unless `G`
-is constant. For `n = 0` this fails: `B = 0` for `P = X - 1` and every `r`. -/
+/-- Over a ring without zero divisors, in a normal form for the degrees `m` and `n ≠ 0`, the
+polynomial `B` has degree `m` unless `G` is constant. For `n = 0` this fails: in the first normal
+form with `P = X - 1` and `r = m ≥ 1`, `G = X ^ m` is not constant and `B = 0`. -/
 theorem IsRittSolution.natDegree_right_inner (h : IsRittSolution m n G A H B) (hn : n ≠ 0)
     (hG : G.natDegree ≠ 0) : B.natDegree = m := by
   have := congrArg natDegree h.comp_eq
@@ -216,8 +226,8 @@ section Field
 variable {F L : Type*} [Field F] [Field L] {φ : F →+* L} {m n : ℕ} {G A H B : F[X]}
 
 /-- **Normal forms from two of the four polynomials**: if `G ∘ A = H ∘ B`, and `A` and `H` are the
-power `X ^ n` up to linear maps, with `n` nonzero in `F`, then the quadruple is in normal form. The
-proof produces the first of the two normal forms. -/
+power `X ^ n` up to linear maps, with `n` nonzero in `F`, then the quadruple is in normal form for
+the degrees `deg G` and `n`. The proof produces the first of the two normal forms. -/
 theorem isRittSolution_of_comp_eq_of_eq_comp_X_pow {u v u' v' : F[X]} (hu : u.natDegree = 1)
     (hv : v.natDegree = 1) (hu' : u'.natDegree = 1) (hv' : v'.natDegree = 1) (hn : (n : F) ≠ 0)
     (hA : A = u.comp ((X ^ n).comp v)) (hH : H = u'.comp ((X ^ n).comp v'))
@@ -253,7 +263,8 @@ theorem isRittSolution_of_comp_eq_of_eq_comp_X_pow {u v u' v' : F[X]} (hu : u.na
     · simp [hdeg, hP rfl, hn0]
     · rw [hdeg, natDegree_X_pow_mul _ (pow_ne_zero n hP0), natDegree_pow, add_comm]
 
-/-- Descent for the first normal form: the polynomials `A` and `H` suffice. -/
+/-- Descent for the first normal form, if `H' ≠ 0` and `G ∘ A = H ∘ B`: of the four equations over
+`L`, those for `A` and `H` suffice. -/
 private theorem isRittSolution_of_map_X_pow {l₁ l₂ μ ν : L[X]} (hl₁ : l₁.natDegree = 1)
     (hl₂ : l₂.natDegree = 1) (hμ : μ.natDegree = 1) (hν : ν.natDegree = 1)
     (hH' : derivative H ≠ 0) (hA : μ.comp (A.map φ) = (X ^ n).comp l₂)
@@ -269,8 +280,8 @@ private theorem isRittSolution_of_map_X_pow {l₁ l₂ μ ν : L[X]} (hl₁ : l�
   obtain ⟨u', v', hu', hv', hH''⟩ := exists_eq_comp_X_pow_comp_of_map_eq hl₁ hν hnF hH
   exact isRittSolution_of_comp_eq_of_eq_comp_X_pow hu hv hu' hv' hnF hA' hH'' h
 
-/-- If `G' ≠ 0` and `G` is a Dickson polynomial `D_m(X, a)` up to outer and inner polynomials over
-`L`, then `m ≠ 0` is nonzero in `F`, since `D_m(X, a)' = m E_{m - 1}(X, a)`. -/
+/-- If `G' ≠ 0` and `G` is a Dickson polynomial `D_m(X, a)` with `m ≥ 1` up to outer and inner
+polynomials over `L`, then `m` is nonzero in `F`, since `D_m(X, a)' = m E_{m - 1}(X, a)`. -/
 private theorem natCast_ne_zero_of_map_eq_comp_dickson_comp {l μ : L[X]} {a : L} (hm : m ≠ 0)
     (hG' : derivative G ≠ 0) (hG : G.map φ = l.comp ((dickson 1 a m).comp μ)) : (m : F) ≠ 0 := by
   refine fun h0 ↦ hG' <| map_injective φ φ.injective ?_
@@ -289,7 +300,7 @@ private theorem eq_comp_dickson_comp_X_add_C_of_comp_eq {μ μ' A : L[X]} {k x �
       rw [h]
       simp only [comp_assoc, dickson_sq_mul_comp_C_mul, mul_comp, C_comp, X_comp]
 
-/-- Descent for the second normal form. -/
+/-- Descent for the second normal form, if `m ≥ 3`, `n ≠ 0` and `G' ≠ 0`. -/
 private theorem isRittSolution_of_map_dickson {l₁ l₂ μ ν : L[X]} {a : L} (hm : 3 ≤ m) (hn : n ≠ 0)
     (hl₁ : l₁.natDegree = 1) (hl₂ : l₂.natDegree = 1) (hμ : μ.natDegree = 1)
     (hν : ν.natDegree = 1) (hG' : derivative G ≠ 0)

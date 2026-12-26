@@ -139,10 +139,10 @@ theorem mem_lifts_of_comp_mem_lifts_right {F K : Type*} [DivisionRing F] [Ring K
 
 variable {F : Type*} [Field F]
 
-/-- **Outer components descend**: let `φ : F → K` be a homomorphism from a field. If the image over
-`K` of a polynomial `p` over `F` is `u ∘ q` with `q` nonconstant over `F`, then `u` has coefficients
-in `F`, and `p = u ∘ q` over `F`. Unlike in `Polynomial.mem_lifts_of_comp_mem_lifts_left`, the inner
-component need not be monic. -/
+/-- **Outer components descend**: let `φ : F → K` be a homomorphism from a field to a nontrivial
+commutative ring. If the image over `K` of a polynomial `p` over `F` is `u ∘ q` with `q` nonconstant
+over `F`, then `u` has coefficients in `F`, and `p = u ∘ q` over `F`. Unlike in
+`Polynomial.mem_lifts_of_comp_mem_lifts_left`, the inner component need not be monic. -/
 theorem exists_eq_comp_of_map_eq_comp_map {K : Type*} [CommRing K] [Nontrivial K] {φ : F →+* K}
     {p q : F[X]} {u : K[X]} (hq : q.natDegree ≠ 0) (h : p.map φ = u.comp (q.map φ)) :
     ∃ u' : F[X], u'.map φ = u ∧ p = u'.comp q := by

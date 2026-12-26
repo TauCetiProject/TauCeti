@@ -18,21 +18,25 @@ import TauCeti.RingTheory.Polynomial.Dickson
 
 Let `φ : F → L` be a homomorphism of fields, and write `D_m(X, a)` for the Dickson polynomial
 `dickson 1 a m` of the first kind. If a polynomial `p` over `F` becomes, over `L`, a Dickson
-polynomial up to polynomials of degree one, and its degree `m` is nonzero in `F`, then it is one
-over `F`.
+polynomial up to polynomials of degree one, and its degree `m` is nonzero in `F`, then it has
+this form over `F`.
 
-The three highest coefficients of `p` determine the data. In `D_m(X, a)` the coefficient of
-`X ^ (m - 1)` vanishes, so an inner translation comes from `F`, and the coefficient of `X ^ (m - 2)`
-is `-m a`, so the parameter comes from `F` for `m ≥ 3`. An inner scaling is moved to the outside by
-homogeneity, `D_m(k X, k ^ 2 a) = k ^ m D_m(X, a)`.
+If `m ≥ 3` and the inner polynomial is a translation, then the three highest coefficients of `p`
+determine the translation and the parameter. In `D_m(X, a)` the coefficient of `X ^ (m - 1)`
+vanishes, so the translation comes from `F`, and the coefficient of `X ^ (m - 2)` is `-m a`, so the
+parameter comes from `F`. An inner scaling is moved to the outside by homogeneity,
+`D_m(k X, k ^ 2 a) = k ^ m D_m(X, a)`. For `m = 1` and `m = 2` the polynomial `D_m(X, a)` is `X ^ m`
+up to an outer translation, and the descent of powers applies.
 
 ## Main results
 
-* `Polynomial.exists_map_eq_of_map_eq_comp_dickson`: the parameter of a Dickson polynomial descends.
+* `Polynomial.exists_map_eq_of_map_eq_comp_dickson`: the parameter of a Dickson polynomial descends,
+  for `m ≥ 3` nonzero in `F` and an outer polynomial of degree one.
 * `Polynomial.exists_eq_comp_dickson_comp_X_add_C_of_map_eq`: if the inner linear map is a
-  translation, then it, the parameter and the outer linear map all descend.
+  translation, and `m ≥ 3` is nonzero in `F`, then the translation, the parameter and the outer
+  linear map all descend.
 * `Polynomial.exists_eq_comp_dickson_comp_of_map_eq`: a polynomial over `F` that is a Dickson
-  polynomial up to linear maps over `L` is so over `F`.
+  polynomial `D_m(X, a)` up to linear maps over `L` is so over `F`, for `m` nonzero in `F`.
 
 ## References
 

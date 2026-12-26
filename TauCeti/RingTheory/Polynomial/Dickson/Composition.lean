@@ -56,7 +56,7 @@ theorem dickson_one_comp_dickson_one (a : R) (m n : ℕ) :
   simpa only [← C_pow, h, comp_X, mul_comm n m] using hmul.symm
 
 /-- **The derivative of a Dickson polynomial of the first kind** is a multiple of one of the second
-kind: `D_{n + 1}' = (n + 1) E_n`. -/
+kind: `D_{n + 1}(X, a)' = (n + 1) E_n(X, a)`, where `E_n(X, a) = dickson 2 a n`. -/
 theorem derivative_dickson_one_add_one (a : R) (n : ℕ) :
     derivative (dickson 1 a (n + 1)) = (n + 1 : R[X]) * dickson 2 a n := by
   induction n using Nat.twoStepInduction with

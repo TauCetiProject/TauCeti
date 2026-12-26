@@ -14,9 +14,9 @@ import TauCeti.Algebra.Polynomial.Comp.Translation
 # The power `X ^ n` in decompositions of polynomials
 
 Over a domain in which `n` is nonzero, a polynomial `B` whose `n`-th power is a polynomial in
-`X ^ n` is itself `X ^ r` times a polynomial in `X ^ n`. In the language of decompositions, the
-solutions of `G ∘ X ^ n = X ^ n ∘ B` are `G = X ^ r P ^ n`, `B = X ^ r P(X ^ n)`. This is the first
-of the two families in Ritt's second theorem.
+`X ^ n` is itself `X ^ r` times a polynomial in `X ^ n`. In the language of decompositions, every
+solution of `G ∘ X ^ n = X ^ n ∘ B` has the form `G = X ^ r P ^ n`, `B = X ^ r P(X ^ n)`. This is
+the first of the two families in Ritt's second theorem.
 
 The hypothesis on `n` is needed: in characteristic `p` every `p`-th power is a polynomial in
 `X ^ p`.
@@ -27,9 +27,10 @@ for `n` nonzero in the field.
 ## Main results
 
 * `Polynomial.exists_eq_expand_of_pow_eq_expand`: the case `B(0) ≠ 0`, where `r = 0`.
-* `Polynomial.exists_eq_X_pow_mul_of_comp_X_pow_eq`: the solutions of `G ∘ X ^ n = X ^ n ∘ B`.
+* `Polynomial.exists_eq_X_pow_mul_of_comp_X_pow_eq`: the form of every solution of
+  `G ∘ X ^ n = X ^ n ∘ B`.
 * `Polynomial.exists_eq_comp_X_pow_comp_of_map_eq`: a polynomial over a field `F` that is `X ^ n` up
-  to linear maps over a larger field is so over `F`.
+  to linear maps over a larger field is so over `F`, for `n` nonzero in `F`.
 
 ## References
 
@@ -89,8 +90,8 @@ theorem exists_eq_expand_of_pow_eq_expand {n : ℕ} (hn : (n : R) ≠ 0) {B G : 
   rw [finsetSum_coeff, Finset.sum_congr rfl this, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
   exact mul_ne_zero hn (pow_ne_zero _ hB)
 
-/-- **The equation `G ∘ X ^ n = X ^ n ∘ B`**, for `n` nonzero in the domain `R`: its solutions are
-`G = X ^ r P ^ n` and `B = X ^ r P(X ^ n)`. -/
+/-- **The equation `G ∘ X ^ n = X ^ n ∘ B`**, for `n` nonzero in the domain `R`: every solution
+has the form `G = X ^ r P ^ n`, `B = X ^ r P(X ^ n)`. -/
 theorem exists_eq_X_pow_mul_of_comp_X_pow_eq {n : ℕ} (hn : (n : R) ≠ 0) {B G : R[X]}
     (h : G.comp (X ^ n) = (X ^ n).comp B) :
     ∃ (r : ℕ) (P : R[X]), G = X ^ r * P ^ n ∧ B = X ^ r * P.comp (X ^ n) := by

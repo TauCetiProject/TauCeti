@@ -20,12 +20,14 @@ is nonzero in `F`, then the translation `β` lies in `F`: up to the factor `deg 
 quotient of the two highest coefficients of `p`. The same holds for `w ∘ q ∘ (X + β)` with any outer
 polynomial `w`, if `q` has degree at least two. This is used to show that a normal form of `p`
 over `L`, such as a power or a Dickson polynomial up to linear changes of variable, is already
-defined over `F`.
+defined over `F` if its degree is nonzero in `F`.
 
 ## Main results
 
-* `Polynomial.exists_map_eq_of_map_eq_comp_X_add_C`: inner translations descend.
-* `Polynomial.exists_map_eq_of_map_eq_comp_comp_X_add_C`: they descend through an outer polynomial.
+* `Polynomial.exists_map_eq_of_map_eq_comp_X_add_C`: inner translations descend, for
+  `deg p` nonzero in `F`.
+* `Polynomial.exists_map_eq_of_map_eq_comp_comp_X_add_C`: they descend through an outer polynomial,
+  if moreover `q` has degree at least two.
 
 ## References
 

@@ -126,7 +126,8 @@ theorem coeff_dickson_self (k : ℕ) (a : R) {n : ℕ} (hn : n ≠ 0) : (dickson
       coeff_eq_zero_of_natDegree_lt ((natDegree_dickson_le k a n).trans_lt (by omega)), mul_zero,
       sub_zero]
 
-/-- For every kind `k`, the Dickson polynomial of index `n` has degree `n`. -/
+/-- Over a nontrivial ring, for every kind `k`, the Dickson polynomial of index `n` has degree
+`n`. -/
 @[simp]
 theorem natDegree_dickson [Nontrivial R] (k : ℕ) (a : R) (n : ℕ) :
     (dickson k a n).natDegree = n := by
@@ -135,7 +136,8 @@ theorem natDegree_dickson [Nontrivial R] (k : ℕ) (a : R) (n : ℕ) :
   · exact Nat.zero_le _
   · exact le_natDegree_of_ne_zero (by rw [coeff_dickson_self k a hn]; exact one_ne_zero)
 
-/-- For every kind `k`, the Dickson polynomial of index `n ≠ 0` is monic of degree `n`. -/
+/-- Over a nontrivial ring, for every kind `k`, the Dickson polynomial of index `n ≠ 0` is monic of
+degree `n`. -/
 theorem isMonicOfDegree_dickson [Nontrivial R] (k : ℕ) (a : R) {n : ℕ} (hn : n ≠ 0) :
     IsMonicOfDegree (dickson k a n) n :=
   ⟨natDegree_dickson k a n, by
