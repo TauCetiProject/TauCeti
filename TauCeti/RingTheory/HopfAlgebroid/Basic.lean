@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Groupoid
+public import Mathlib.Algebra.Category.CommAlgCat.Basic
+public import TauCeti.CategoryTheory.Sites.GroupoidObject
 public import TauCeti.RingTheory.TensorProduct.AlgHomPushout
 
 /-!
@@ -19,8 +20,11 @@ maps `B → L`, the counit `L → B`, the comultiplication `L → L ⊗_B L` and
 source, because its spectrum is the scheme of composable pairs. So the tensor product is
 `AlgHom.Pushout target source`.
 
-The `R`-points of the groupoid, for a commutative `k`-algebra `R`, form a groupoid with objects
-`S(R)`, and a homomorphism `R → R'` defines a functor.
+The points of the groupoid scheme form a groupoid object in presheaves of sets on the opposite of
+the category of commutative `k`-algebras, `CommHopfAlgebroid.toGroupoidObject`. So the groupoid of
+`R`-points, with objects `S(R)`, is `GroupoidObject.Fiber`, and the functor that a homomorphism
+`R → R'` defines is `GroupoidObject.pullFunctor`, from
+`TauCeti.CategoryTheory.Sites.Descent.GroupoidObject`.
 
 The example is the groupoid `S × S`, with exactly one arrow between two points. Its ring is
 `B ⊗_k B`, and its representations are the modules with a descent datum along `k → B`.
@@ -29,8 +33,7 @@ The example is the groupoid `S × S`, with exactly one arrow between two points.
 
 * `TauCeti.CommHopfAlgebroid`: a commutative Hopf algebroid.
 * `TauCeti.CommHopfAlgebroid.mul`: the composite of two composable points.
-* `TauCeti.CommHopfAlgebroid.Points`: the groupoid of `R`-points.
-* `TauCeti.CommHopfAlgebroid.mapPoints`: the functor that `R → R'` defines.
+* `TauCeti.CommHopfAlgebroid.toGroupoidObject`: the groupoid object of the points.
 * `TauCeti.CommHopfAlgebroid.codiscrete`: the Hopf algebroid `(B, B ⊗_k B)` of `S × S`.
 
 ## References
@@ -43,8 +46,10 @@ public section
 
 noncomputable section
 
+universe u v w
+
 open AlgHom (Pushout)
-open CategoryTheory
+open CategoryTheory Opposite TauCeti.CategoryTheory
 open scoped TensorProduct
 
 namespace TauCeti
@@ -107,6 +112,11 @@ structure CommHopfAlgebroid (k B L : Type*) [CommRing k] [CommRing B] [CommRing 
 
 namespace CommHopfAlgebroid
 
+attribute [simp] counit_comp_source counit_comp_target comul_comp_source comul_comp_target
+  antipode_comp_source antipode_comp_target
+
+section Mul
+
 variable {k B L R S : Type*} [CommRing k] [CommRing B] [CommRing L] [CommRing R] [CommRing S]
   [Algebra k B] [Algebra k L] [Algebra k R] [Algebra k S] (H : CommHopfAlgebroid k B L)
 
@@ -114,6 +124,12 @@ variable {k B L R S : Type*} [CommRing k] [CommRing B] [CommRing L] [CommRing R]
 source of the second one. -/
 def mul (g h : L →ₐ[k] R) (hgh : g.comp H.target = h.comp H.source) : L →ₐ[k] R :=
   (Pushout.lift g h hgh).comp H.comul
+
+/-- The composite of two points is the comultiplication, followed by the homomorphism that the two
+points define. -/
+theorem mul_def (g h : L →ₐ[k] R) (hgh : g.comp H.target = h.comp H.source) :
+    H.mul g h hgh = (Pushout.lift g h hgh).comp H.comul :=
+  (rfl)
 
 /-- A homomorphism `R → S` commutes with the composition of points. -/
 theorem comp_mul (φ : R →ₐ[k] S) (g h : L →ₐ[k] R) (hgh : g.comp H.target = h.comp H.source) :
@@ -145,78 +161,86 @@ theorem mul_assoc (g h l : L →ₐ[k] R) (hgh : g.comp H.target = h.comp H.sour
   simpa only [mul, ← AlgHom.comp_assoc, Pushout.comp_lift, φ, Pushout.lift_comp_inl,
     Pushout.lift_comp_inr] using key
 
-/-- The `R`-points of the scheme of objects `Spec B`, as the objects of a groupoid. -/
-structure Points (H : CommHopfAlgebroid k B L) (R : Type*) [CommRing R] [Algebra k R] where
-  /-- The homomorphism that a point is. -/
-  toAlgHom : B →ₐ[k] R
-
-/-- The arrows between two points: the points of `Spec L` with this source and target. -/
-@[ext]
-structure Points.Hom {H : CommHopfAlgebroid k B L} (x y : H.Points R) where
-  /-- The homomorphism that an arrow is. -/
-  toAlgHom : L →ₐ[k] R
-  comp_source : toAlgHom.comp H.source = x.toAlgHom
-  comp_target : toAlgHom.comp H.target = y.toAlgHom
-
-/-- **The groupoid of `R`-points** of a commutative Hopf algebroid. -/
-instance : Groupoid (H.Points R) where
-  Hom := Points.Hom
-  id x := ⟨x.toAlgHom.comp H.counit,
-    by rw [AlgHom.comp_assoc, H.counit_comp_source, AlgHom.comp_id],
-    by rw [AlgHom.comp_assoc, H.counit_comp_target, AlgHom.comp_id]⟩
-  comp g h := ⟨H.mul g.toAlgHom h.toAlgHom (g.comp_target.trans h.comp_source.symm),
-    by rw [mul_comp_source, g.comp_source], by rw [mul_comp_target, h.comp_target]⟩
-  inv g := ⟨g.toAlgHom.comp H.antipode,
-    by rw [AlgHom.comp_assoc, H.antipode_comp_source, g.comp_target],
-    by rw [AlgHom.comp_assoc, H.antipode_comp_target, g.comp_source]⟩
-  id_comp g := Points.Hom.ext <| by
-    have h := congrArg g.toAlgHom.comp H.lift_counit_id_comp_comul
-    simpa only [mul, ← AlgHom.comp_assoc, Pushout.comp_lift, AlgHom.comp_id, g.comp_source] using h
-  comp_id g := Points.Hom.ext <| by
-    have h := congrArg g.toAlgHom.comp H.lift_id_counit_comp_comul
-    simpa only [mul, ← AlgHom.comp_assoc, Pushout.comp_lift, AlgHom.comp_id, g.comp_target] using h
-  assoc g h l := Points.Hom.ext (H.mul_assoc _ _ _ _ _)
-  inv_comp g := Points.Hom.ext <| by
-    have h := congrArg g.toAlgHom.comp H.lift_antipode_id_comp_comul
-    simpa only [mul, ← AlgHom.comp_assoc, Pushout.comp_lift, AlgHom.comp_id, g.comp_target] using h
-  comp_inv g := Points.Hom.ext <| by
-    have h := congrArg g.toAlgHom.comp H.lift_id_antipode_comp_comul
-    simpa only [mul, ← AlgHom.comp_assoc, Pushout.comp_lift, AlgHom.comp_id, g.comp_source] using h
-
+/-- The identity of the source of a point, followed by the point. -/
 @[simp]
-theorem Points.id_toAlgHom (x : H.Points R) :
-    Points.Hom.toAlgHom (𝟙 x) = x.toAlgHom.comp H.counit :=
-  (rfl)
+theorem counit_mul (g : L →ₐ[k] R) :
+    H.mul ((g.comp H.source).comp H.counit) g (by
+      rw [AlgHom.comp_assoc, H.counit_comp_target, AlgHom.comp_id]) = g := by
+  have h := congrArg g.comp H.lift_counit_id_comp_comul
+  simpa only [mul, ← AlgHom.comp_assoc, Pushout.comp_lift, AlgHom.comp_id] using h
 
+/-- A point, followed by the identity of its target. -/
 @[simp]
-theorem Points.comp_toAlgHom {x y z : H.Points R} (g : x ⟶ y) (h : y ⟶ z) :
-    Points.Hom.toAlgHom (g ≫ h) =
-      H.mul g.toAlgHom h.toAlgHom (g.comp_target.trans h.comp_source.symm) :=
-  (rfl)
+theorem mul_counit (g : L →ₐ[k] R) :
+    H.mul g ((g.comp H.target).comp H.counit) (by
+      rw [AlgHom.comp_assoc _ _ H.source, H.counit_comp_source, AlgHom.comp_id]) = g := by
+  have h := congrArg g.comp H.lift_id_counit_comp_comul
+  simpa only [mul, ← AlgHom.comp_assoc, Pushout.comp_lift, AlgHom.comp_id] using h
 
-/-- The functor between the groupoids of points that a homomorphism `R → S` defines. -/
-def mapPoints (φ : R →ₐ[k] S) : H.Points R ⥤ H.Points S where
-  obj x := ⟨φ.comp x.toAlgHom⟩
-  map g := ⟨φ.comp g.toAlgHom, by rw [AlgHom.comp_assoc, g.comp_source],
-    by rw [AlgHom.comp_assoc, g.comp_target]⟩
-  map_id x := Points.Hom.ext (AlgHom.comp_assoc _ _ _).symm
-  map_comp g h := Points.Hom.ext (H.comp_mul φ _ _ _)
-
+/-- A point, followed by its inverse. -/
 @[simp]
-theorem mapPoints_obj_toAlgHom (φ : R →ₐ[k] S) (x : H.Points R) :
-    ((H.mapPoints φ).obj x).toAlgHom = φ.comp x.toAlgHom :=
-  (rfl)
+theorem mul_antipode (g : L →ₐ[k] R) :
+    H.mul g (g.comp H.antipode) (by rw [AlgHom.comp_assoc, H.antipode_comp_source]) =
+      (g.comp H.source).comp H.counit := by
+  have h := congrArg g.comp H.lift_id_antipode_comp_comul
+  simpa only [mul, ← AlgHom.comp_assoc, Pushout.comp_lift, AlgHom.comp_id] using h
 
+/-- The inverse of a point, followed by the point. -/
 @[simp]
-theorem mapPoints_map_toAlgHom (φ : R →ₐ[k] S) {x y : H.Points R} (g : x ⟶ y) :
-    Points.Hom.toAlgHom ((H.mapPoints φ).map g) = φ.comp (Points.Hom.toAlgHom g) :=
-  (rfl)
+theorem antipode_mul (g : L →ₐ[k] R) :
+    H.mul (g.comp H.antipode) g (by rw [AlgHom.comp_assoc, H.antipode_comp_target]) =
+      (g.comp H.target).comp H.counit := by
+  have h := congrArg g.comp H.lift_antipode_id_comp_comul
+  simpa only [mul, ← AlgHom.comp_assoc, Pushout.comp_lift, AlgHom.comp_id] using h
+
+end Mul
+
+section Points
+
+variable {k : Type w} {B L : Type u} [CommRing k] [CommRing B] [CommRing L]
+  [Algebra k B] [Algebra k L] (H : CommHopfAlgebroid k B L)
+
+/-- **The groupoid object of the points** of a commutative Hopf algebroid. Over the opposite of the
+category of commutative `k`-algebras, the presheaf of objects is `R ↦ (B →ₐ[k] R)` and the presheaf
+of arrows is `R ↦ (L →ₐ[k] R)`. The groupoid of the `R`-points is
+`GroupoidObject.Fiber H.toGroupoidObject (op (op (CommAlgCat.of k R)))`.
+
+It is an abbreviation because the sections of the two presheaves are, by definition, homomorphisms
+of algebras, and statements about the points compose them with the maps of `H`. -/
+abbrev toGroupoidObject : GroupoidObject.{max u v} (CommAlgCat.{v} k)ᵒᵖ where
+  X :=
+    { obj R := B →ₐ[k] R.unop.unop
+      map f := ↾fun x ↦ f.unop.unop.hom.comp x }
+  R :=
+    { obj R := L →ₐ[k] R.unop.unop
+      map f := ↾fun g ↦ f.unop.unop.hom.comp g }
+  s := { app _ := ↾fun g ↦ g.comp H.source }
+  t := { app _ := ↾fun g ↦ g.comp H.target }
+  e := { app _ := ↾fun x ↦ x.comp H.counit }
+  i := { app _ := ↾fun g ↦ g.comp H.antipode }
+  c _ g h hgh := H.mul g h hgh
+  map_c _ _ f g h hgh := H.comp_mul f.unop.unop.hom g h hgh
+  s_e _ x := (AlgHom.comp_assoc _ _ _).trans
+    ((congrArg x.comp H.counit_comp_source).trans x.comp_id)
+  t_e _ x := (AlgHom.comp_assoc _ _ _).trans
+    ((congrArg x.comp H.counit_comp_target).trans x.comp_id)
+  s_c _ g h hgh := H.mul_comp_source g h hgh
+  t_c _ g h hgh := H.mul_comp_target g h hgh
+  e_c _ g := H.counit_mul g
+  c_e _ g := H.mul_counit g
+  c_assoc _ g h l hgh hhl := H.mul_assoc g h l hgh hhl
+  s_i _ g := (AlgHom.comp_assoc _ _ _).trans (congrArg g.comp H.antipode_comp_source)
+  t_i _ g := (AlgHom.comp_assoc _ _ _).trans (congrArg g.comp H.antipode_comp_target)
+  c_i _ g := H.mul_antipode g
+  i_c _ g := H.antipode_mul g
+
+end Points
 
 section Codiscrete
 
 open Algebra.TensorProduct (includeLeft includeRight)
 
-variable (k B)
+variable (k : Type w) (B : Type u) [CommRing k] [CommRing B] [Algebra k B]
 
 /-- **The groupoid `S × S`** for `S = Spec B`, with one arrow between two points: the Hopf algebroid
 `(B, B ⊗_k B)`. Its comultiplication sends `a ⊗ b` to `(a ⊗ 1) ⊗ (1 ⊗ b)`. -/
@@ -257,13 +281,53 @@ theorem codiscrete_counit : (codiscrete k B).counit = Algebra.TensorProduct.lmul
 theorem codiscrete_antipode :
     (codiscrete k B).antipode = (Algebra.TensorProduct.comm k B B).toAlgHom := (rfl)
 
+theorem codiscrete_comul :
+    (codiscrete k B).comul = Algebra.TensorProduct.lift
+      ((Pushout.inl (codiscrete k B).target (codiscrete k B).source).comp includeLeft)
+      ((Pushout.inr (codiscrete k B).target (codiscrete k B).source).comp includeRight)
+      fun _ _ ↦ .all _ _ :=
+  (rfl)
+
+@[simp]
+theorem codiscrete_comul_tmul (a b : B) :
+    (codiscrete k B).comul (a ⊗ₜ b) =
+      Pushout.inl (codiscrete k B).target (codiscrete k B).source (a ⊗ₜ 1) *
+        Pushout.inr (codiscrete k B).target (codiscrete k B).source (1 ⊗ₜ b) := by
+  rw [codiscrete_comul, Algebra.TensorProduct.lift_tmul, AlgHom.comp_apply, AlgHom.comp_apply,
+    Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.includeRight_apply]
+
+variable {k B}
+
+/-- An arrow of `S × S` is determined by its source and its target. -/
+theorem codiscrete_hom_ext {R : Type*} [CommRing R] [Algebra k R] {g h : B ⊗[k] B →ₐ[k] R}
+    (hs : g.comp (codiscrete k B).source = h.comp (codiscrete k B).source)
+    (ht : g.comp (codiscrete k B).target = h.comp (codiscrete k B).target) : g = h := by
+  rw [codiscrete_source] at hs
+  rw [codiscrete_target] at ht
+  exact Algebra.TensorProduct.ext' fun a b ↦ by
+    have ha : g (a ⊗ₜ 1) = h (a ⊗ₜ 1) := DFunLike.congr_fun hs a
+    have hb : g (1 ⊗ₜ b) = h (1 ⊗ₜ b) := DFunLike.congr_fun ht b
+    have hab : a ⊗ₜ[k] b = (a ⊗ₜ 1) * (1 ⊗ₜ b) := by simp
+    rw [hab, map_mul, map_mul, ha, hb]
+
+/-- Two points of `S` are the source and the target of an arrow of `S × S`. -/
+theorem exists_codiscrete_comp_eq {R : Type*} [CommRing R] [Algebra k R] (x y : B →ₐ[k] R) :
+    ∃ g : B ⊗[k] B →ₐ[k] R,
+      g.comp (codiscrete k B).source = x ∧ g.comp (codiscrete k B).target = y :=
+  ⟨Algebra.TensorProduct.lift x y fun _ _ ↦ .all _ _,
+    by rw [codiscrete_source, Algebra.TensorProduct.lift_comp_includeLeft],
+    by rw [codiscrete_target, Algebra.TensorProduct.lift_comp_includeRight']⟩
+
 /-- Between two points of `S × S` there is exactly one arrow. -/
-instance (x y : (codiscrete k B).Points R) : Unique (x ⟶ y) where
-  default := ⟨Algebra.TensorProduct.lift x.toAlgHom y.toAlgHom fun _ _ ↦ .all _ _,
-    by ext; simp, by ext; simp⟩
-  uniq g := Points.Hom.ext <| Algebra.TensorProduct.ext
-    (by have h := g.comp_source; rw [codiscrete_source] at h; rw [h]; ext; simp)
-    (by have h := g.comp_target; rw [codiscrete_target] at h; ext a; simp [← h])
+instance {R : (CommAlgCat.{v} k)ᵒᵖᵒᵖ} (x y : (codiscrete k B).toGroupoidObject.Fiber R) :
+    Unique (x ⟶ y) :=
+  haveI : Nonempty (x ⟶ y) :=
+    let ⟨g, hs, ht⟩ := exists_codiscrete_comp_eq (k := k) (B := B) x.as y.as
+    ⟨⟨g, hs, ht⟩⟩
+  haveI : Subsingleton (x ⟶ y) :=
+    ⟨fun g h ↦ GroupoidObject.Fiber.hom_ext
+      (codiscrete_hom_ext (g.s_arr.trans h.s_arr.symm) (g.t_arr.trans h.t_arr.symm))⟩
+  Classical.choice (nonempty_unique (x ⟶ y))
 
 end Codiscrete
 

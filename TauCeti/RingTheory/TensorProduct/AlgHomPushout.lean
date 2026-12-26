@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.TensorProduct.Maps
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # The pushout of two algebra homomorphisms
@@ -23,6 +24,7 @@ of the two different actions needs the homomorphisms as arguments.
 
 ## Main results
 
+* `AlgHom.Pushout.inl_mul_inr`: the pure tensors in terms of the two maps.
 * `AlgHom.Pushout.hom_ext`: a homomorphism from the pushout is determined by its two restrictions.
 -/
 
@@ -70,28 +72,43 @@ def inl : A₁ →ₐ[k] Pushout f g :=
   haveI : IsScalarTower k B A₁ := .of_algebraMap_eq' f.comp_algebraMap.symm
   (Algebra.TensorProduct.includeLeft : A₁ →ₐ[k] A₁ ⊗[B] A₂)
 
-private theorem includeLeft_comp :
-    letI := f.toRingHom.toAlgebra
-    letI := g.toRingHom.toAlgebra
-    ((Algebra.TensorProduct.includeLeftRingHom : A₁ →+* A₁ ⊗[B] A₂).comp f.toRingHom) =
-      (Algebra.TensorProduct.includeRight : A₂ →ₐ[B] A₁ ⊗[B] A₂).toRingHom.comp g.toRingHom := by
-  let := f.toRingHom.toAlgebra
-  let := g.toRingHom.toAlgebra
-  exact Algebra.TensorProduct.includeLeftRingHom_comp_algebraMap
-
 /-- The second map to the pushout. -/
 def inr : A₂ →ₐ[k] Pushout f g :=
   letI := f.toRingHom.toAlgebra
   letI := g.toRingHom.toAlgebra
-  { (Algebra.TensorProduct.includeRight : A₂ →ₐ[B] A₁ ⊗[B] A₂).toRingHom with
-    commutes' := fun c ↦ by
-      refine (congrArg (fun a ↦ (1 : A₁) ⊗ₜ[B] a) (g.commutes c)).symm.trans ?_
-      refine (RingHom.congr_fun (includeLeft_comp f g) (algebraMap k B c)).symm.trans ?_
-      exact congrArg (fun a ↦ a ⊗ₜ[B] (1 : A₂)) (f.commutes c) }
+  haveI : IsScalarTower k B A₁ := .of_algebraMap_eq' f.comp_algebraMap.symm
+  haveI : IsScalarTower k B A₂ := .of_algebraMap_eq' g.comp_algebraMap.symm
+  (Algebra.TensorProduct.includeRight : A₂ →ₐ[B] A₁ ⊗[B] A₂).restrictScalars k
+
+/-- The first map to the pushout as a pure tensor. -/
+theorem inl_apply (a : A₁) :
+    letI := f.toRingHom.toAlgebra
+    letI := g.toRingHom.toAlgebra
+    inl f g a = a ⊗ₜ[B] (1 : A₂) :=
+  (rfl)
+
+/-- The second map to the pushout as a pure tensor. -/
+theorem inr_apply (b : A₂) :
+    letI := f.toRingHom.toAlgebra
+    letI := g.toRingHom.toAlgebra
+    inr f g b = (1 : A₁) ⊗ₜ[B] b :=
+  (rfl)
+
+/-- A pure tensor is the product of its two factors in the pushout. -/
+theorem inl_mul_inr (a : A₁) (b : A₂) :
+    letI := f.toRingHom.toAlgebra
+    letI := g.toRingHom.toAlgebra
+    inl f g a * inr f g b = a ⊗ₜ[B] b := by
+  let := f.toRingHom.toAlgebra
+  let := g.toRingHom.toAlgebra
+  exact (Algebra.TensorProduct.tmul_mul_tmul a 1 1 b).trans (by rw [mul_one, one_mul])
 
 /-- The two maps to the pushout agree on `B`. -/
-theorem inl_comp : (inl f g).comp f = (inr f g).comp g :=
-  AlgHom.ext (RingHom.congr_fun (includeLeft_comp f g))
+theorem inl_comp : (inl f g).comp f = (inr f g).comp g := by
+  let := f.toRingHom.toAlgebra
+  let := g.toRingHom.toAlgebra
+  exact AlgHom.toRingHom_injective
+    (Algebra.TensorProduct.includeLeftRingHom_comp_algebraMap (R := B) (A := A₁) (B := A₂))
 
 end
 
@@ -101,48 +118,42 @@ variable {f : B →ₐ[k] A₁} {g : B →ₐ[k] A₂}
 def lift (u : A₁ →ₐ[k] R) (v : A₂ →ₐ[k] R) (h : u.comp f = v.comp g) : Pushout f g →ₐ[k] R :=
   letI := f.toRingHom.toAlgebra
   letI := g.toRingHom.toAlgebra
-  letI := (u.comp f).toRingHom.toAlgebra
-  let φ : A₁ ⊗[B] A₂ →ₐ[B] R := Algebra.TensorProduct.lift
-    { u.toRingHom with commutes' := fun _ ↦ rfl }
-    { v.toRingHom with commutes' := fun b ↦ (DFunLike.congr_fun h b).symm } fun _ _ ↦ .all _ _
-  { φ.toRingHom with
-    commutes' := fun c ↦ by
-      have h1 : φ (algebraMap k A₁ c ⊗ₜ[B] 1) = u (algebraMap k A₁ c) * v 1 :=
-        Algebra.TensorProduct.lift_tmul _ _ (fun _ _ ↦ .all _ _) _ _
-      rw [map_one, mul_one, u.commutes] at h1
-      exact h1 }
+  { Algebra.TensorProduct.liftRingHom u.toRingHom v.toRingHom
+      (congrArg AlgHom.toRingHom h) with
+    commutes' := fun c ↦ (Algebra.TensorProduct.liftRingHom_tmul _ _ _ (algebraMap k A₁ c) 1).trans
+      (by simp) }
+
+/-- The value of `lift u v h` on a pure tensor. This is the one place that unfolds `lift`. -/
+theorem lift_tmul (u : A₁ →ₐ[k] R) (v : A₂ →ₐ[k] R) (h : u.comp f = v.comp g) (a : A₁) (b : A₂) :
+    letI := f.toRingHom.toAlgebra
+    letI := g.toRingHom.toAlgebra
+    lift u v h (a ⊗ₜ[B] b) = u a * v b := by
+  let := f.toRingHom.toAlgebra
+  let := g.toRingHom.toAlgebra
+  exact Algebra.TensorProduct.liftRingHom_tmul u.toRingHom v.toRingHom
+    (congrArg AlgHom.toRingHom h) a b
+
+@[simp]
+theorem lift_inl (u : A₁ →ₐ[k] R) (v : A₂ →ₐ[k] R) (h : u.comp f = v.comp g) (a : A₁) :
+    lift u v h (inl f g a) = u a := by
+  rw [inl_apply, lift_tmul, map_one, mul_one]
+
+@[simp]
+theorem lift_inr (u : A₁ →ₐ[k] R) (v : A₂ →ₐ[k] R) (h : u.comp f = v.comp g) (a : A₂) :
+    lift u v h (inr f g a) = v a := by
+  rw [inr_apply, lift_tmul, map_one, one_mul]
 
 /-- The restriction of `lift u v h` along the first map is `u`. -/
 @[simp]
 theorem lift_comp_inl (u : A₁ →ₐ[k] R) (v : A₂ →ₐ[k] R) (h : u.comp f = v.comp g) :
-    (lift u v h).comp (inl f g) = u := by
-  let := f.toRingHom.toAlgebra
-  let := g.toRingHom.toAlgebra
-  let := (u.comp f).toRingHom.toAlgebra
-  ext a
-  exact (Algebra.TensorProduct.lift_tmul _ _ (fun _ _ ↦ .all _ _) _ _).trans
-    ((congrArg (u a * ·) (map_one v)).trans (mul_one _))
+    (lift u v h).comp (inl f g) = u :=
+  AlgHom.ext (lift_inl u v h)
 
 /-- The restriction of `lift u v h` along the second map is `v`. -/
 @[simp]
 theorem lift_comp_inr (u : A₁ →ₐ[k] R) (v : A₂ →ₐ[k] R) (h : u.comp f = v.comp g) :
-    (lift u v h).comp (inr f g) = v := by
-  let := f.toRingHom.toAlgebra
-  let := g.toRingHom.toAlgebra
-  let := (u.comp f).toRingHom.toAlgebra
-  ext a
-  exact (Algebra.TensorProduct.lift_tmul _ _ (fun _ _ ↦ .all _ _) _ _).trans
-    ((congrArg (· * v a) (map_one u)).trans (one_mul _))
-
-@[simp]
-theorem lift_inl (u : A₁ →ₐ[k] R) (v : A₂ →ₐ[k] R) (h : u.comp f = v.comp g) (a : A₁) :
-    lift u v h (inl f g a) = u a :=
-  DFunLike.congr_fun (lift_comp_inl u v h) a
-
-@[simp]
-theorem lift_inr (u : A₁ →ₐ[k] R) (v : A₂ →ₐ[k] R) (h : u.comp f = v.comp g) (a : A₂) :
-    lift u v h (inr f g a) = v a :=
-  DFunLike.congr_fun (lift_comp_inr u v h) a
+    (lift u v h).comp (inr f g) = v :=
+  AlgHom.ext (lift_inr u v h)
 
 /-- A homomorphism from the pushout is determined by its restrictions along the two maps. -/
 @[ext]
@@ -150,15 +161,8 @@ theorem hom_ext {φ ψ : Pushout f g →ₐ[k] R} (hl : φ.comp (inl f g) = ψ.c
     (hr : φ.comp (inr f g) = ψ.comp (inr f g)) : φ = ψ := by
   let := f.toRingHom.toAlgebra
   let := g.toRingHom.toAlgebra
-  refine AlgHom.ext fun x ↦ ?_
-  refine TensorProduct.inductionOn (motive := fun x : A₁ ⊗[B] A₂ ↦ φ x = ψ x) x (fun a b ↦ ?_)
-    fun x y hx hy ↦ ?_
-  · have hab : (a ⊗ₜ[B] b : A₁ ⊗[B] A₂) = (a ⊗ₜ 1) * (1 ⊗ₜ b) := by simp
-    rw [hab]
-    exact (map_mul φ (inl f g a) (inr f g b)).trans <|
-      (congrArg₂ (· * ·) (DFunLike.congr_fun hl a) (DFunLike.congr_fun hr b)).trans
-        (map_mul ψ (inl f g a) (inr f g b)).symm
-  · exact (map_add φ x y).trans ((congrArg₂ (· + ·) hx hy).trans (map_add ψ x y).symm)
+  exact AlgHom.toRingHom_injective (Algebra.TensorProduct.ringHom_ext (A := A₁) (B := A₂)
+    (congrArg AlgHom.toRingHom hl) (congrArg AlgHom.toRingHom hr))
 
 /-- Composition with a homomorphism of the target. -/
 theorem comp_lift (φ : R →ₐ[k] S) (u : A₁ →ₐ[k] R) (v : A₂ →ₐ[k] R) (h : u.comp f = v.comp g) :
