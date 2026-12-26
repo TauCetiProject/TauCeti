@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Core.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Kneser.ErdosKoRado
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
+import TauCeti.Combinatorics.SimpleGraph.Core.Coloring
 import TauCeti.Data.Finset.Fiber
 
 /-!
@@ -131,9 +132,8 @@ theorem exists_kneserGraphIso_toHom_eq_of_five_le_card (f : kneserGraph α 2 →
   classical
   refine exists_kneserGraphIso_toHom_eq f fun b ↦ ?_
   have hS := isNIndepSet_filter_apply_mem_kneserStar f one_le_two (by omega) b
-  obtain ⟨a, ha⟩ := exists_subset_kneserStar_two hS.isIndepSet
-    (by rw [hS.card_eq, Nat.choose_one_right]; omega)
-  exact ⟨a, eq_of_subset_of_card_le ha (by rw [card_kneserStar one_le_two, hS.card_eq])⟩
+  exact exists_eq_kneserStar_of_isIndepSet_kneserGraph_two hS.isIndepSet hv
+    (by rw [hS.card_eq, Nat.choose_one_right])
 
 end SimpleGraph.Hom
 
@@ -152,8 +152,8 @@ theorem isCore_petersenGraph : petersenGraph.IsCore :=
   isCore_kneserGraph_two (by simp)
 
 /-- **`KG(2k, k)` is not a core** for `k ≥ 2`: it is a perfect matching with more than one
-edge, and the endomorphism sending each `k`-set to one of two fixed complementary `k`-sets
-according to whether it contains a fixed point is not bijective. -/
+edge, properly `2`-coloured by whether a `k`-set contains a fixed point, and a bipartite core
+has only the two ends of an edge as vertices. -/
 theorem not_isCore_kneserGraph_of_card_eq_two_mul (hk : 2 ≤ k)
     (hv : Fintype.card α = 2 * k) : ¬ (kneserGraph α k).IsCore := by
   classical
@@ -172,17 +172,16 @@ theorem not_isCore_kneserGraph_of_card_eq_two_mul (hk : 2 ≤ k)
       rw [card_union_of_disjoint hd, x.property, y.property, hv, two_mul])
     have ha : a ∈ (x : Finset α) ∪ y := hu ▸ mem_univ a
     exact ⟨fun hx hy ↦ disjoint_left.mp hd hx hy, fun hy ↦ (mem_union.mp ha).resolve_right hy⟩
-  let g : kneserGraph α k →g kneserGraph α k :=
-    { toFun := fun x ↦ if a ∈ (x : Finset α) then ⟨X, hXk⟩ else ⟨Xᶜ, hXc⟩
-      map_rel' := fun {x y} hxy ↦ by
-        by_cases hx : a ∈ (x : Finset α)
-        · simpa [hx, (hcover hxy).mp hx] using hadj
-        · simpa [hx, not_not.mp (mt (hcover hxy).mpr hx)] using hadj.symm }
-  -- `g` takes two values, while `KG(α, k)` has `binom(2k, k) ≥ 2k ≥ 4` vertices.
-  have hrange : ∀ x ∈ (univ : Finset {s : Finset α | s.card = k}),
-      g x ∈ ({⟨X, hXk⟩, ⟨Xᶜ, hXc⟩} : Finset {s : Finset α | s.card = k}) := fun x _ ↦ by
-    by_cases hx : a ∈ (x : Finset α) <;> simp [g, hx]
-  have hle := card_le_card_of_injOn g hrange (hcore.bijective g).injective.injOn
+  -- Colouring a `k`-set by whether it contains `a` is a proper `2`-colouring.
+  let C : (kneserGraph α k).Coloring Bool :=
+    SimpleGraph.Coloring.mk (fun x ↦ decide (a ∈ (x : Finset α))) fun hxy ↦ by simp [hcover hxy]
+  -- A bipartite core has only the two ends of an edge, while `KG(α, k)` has
+  -- `binom(2k, k) ≥ 2k ≥ 4` vertices.
+  have hle : #(univ : Finset {s : Finset α | s.card = k}) ≤
+      #({⟨X, hXk⟩, ⟨Xᶜ, hXc⟩} : Finset {s : Finset α | s.card = k}) :=
+    card_le_card fun x _ ↦ by
+      rcases hcore.eq_or_eq_of_colorable_two (by simpa using C.colorable) hadj x with rfl | rfl <;>
+        simp
   have hmid : (2 * k).choose 1 ≤ (2 * k).choose k := by
     simpa using Nat.choose_le_middle 1 (2 * k)
   have hcard : Fintype.card {s : Finset α | s.card = k} = (Fintype.card α).choose k :=

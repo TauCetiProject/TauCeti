@@ -69,12 +69,8 @@ theorem Function.bijective_of_forall_card_filter_apply_mem_eq {α β : Type*} [F
     [Fintype β] [DecidableEq α] {π : β → α} {k : ℕ} (hk : 0 < k) (hkα : k < Fintype.card α)
     (h : ∀ s : Finset α, #s = k → #{b | π b ∈ s} = k) : Function.Bijective π := by
   -- The preimage of `s` is the union of the fibres over the points of `s`.
-  have hsum (s : Finset α) : #{b | π b ∈ s} = ∑ y ∈ s, #{b | π b = y} := by
-    rw [card_eq_sum_card_fiberwise (s := ({b | π b ∈ s} : Finset β)) (t := s) (f := π)
-      fun b hb ↦ (mem_filter.mp hb).2]
-    refine sum_congr rfl fun y hy ↦ congrArg card (Finset.ext fun b ↦ ?_)
-    simp only [mem_filter, mem_univ, true_and]
-    exact ⟨And.right, fun hb ↦ ⟨hb ▸ hy, hb⟩⟩
+  have hsum (s : Finset α) : #{b | π b ∈ s} = ∑ y ∈ s, #{b | π b = y} :=
+    (sum_card_fiberwise_eq_card_filter univ s π).symm
   -- Two fibres have the same size: complete both points by one `(k - 1)`-set avoiding them.
   have hconst (y z : α) : #{b | π b = y} = #{b | π b = z} := by
     rcases eq_or_ne y z with rfl | hyz
