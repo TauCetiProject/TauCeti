@@ -84,7 +84,7 @@ inverse. -/
 theorem ofMennickeGroup_injective : Function.Injective (ofMennickeGroup I) := by
   have hs := MennickeGroup.isMennickeSymbol_of (I := I)
   let φ : specialIdealAlgebraicK1 I.toTwoSided →* MennickeGroup I :=
-    (hs.extensionConditions_kubotaGL.liftK1).comp (Subgroup.subtype _)
+    (hs.extensionConditions_kubotaGL.liftK1 le_rfl).comp (Subgroup.subtype _)
   have hφ : φ.comp (ofMennickeGroup I) = MonoidHom.id _ := MennickeGroup.hom_ext fun p ↦ by
     simp [φ, mennickeSymbol_def]
   exact Function.LeftInverse.injective (g := φ) fun x ↦ DFunLike.congr_fun hφ x
@@ -173,6 +173,15 @@ theorem liftSL_mkSL (g : (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk
       (κ := (liftSL hn hκ).comp (mkSL n I)) (fun x _ g ↦ by simp) hκ fun g ↦ ?_) g
   simp [liftSL, Ideal.mennickeSymbolOfSL_ofSL (by rwa [Fintype.card_fin]) hκ]
 
+/-- The homomorphism induced by `κ` on `SK₁(A, I)` sends the symbol `[b/a]` to the value of `κ` at
+the extension by the identity of the matrix of `SL₂(A, I)` with first row `(a, b)` chosen in
+`Ideal.MennickePair.toSL`. -/
+@[simp]
+theorem liftSL_mennickeSymbol (p : MennickePair I) :
+    liftSL hn hκ (mennickeSymbol I p) =
+      κ ((Fin.castLEEmb (Nat.le_of_succ_le hn)).extendSLKer (Ideal.Quotient.mk I) p.toSL) := by
+  rw [mennickeSymbol_def, ← mkSL_extendSLKer_castLEEmb (Nat.le_of_succ_le hn), liftSL_mkSL]
+
 /-- The homomorphism induced by `κ` on `SK₁(A, I)` is the only one whose composite with the class
 map is `κ`. -/
 theorem eq_liftSL {φ : specialIdealAlgebraicK1 I.toTwoSided →* C}
@@ -202,7 +211,7 @@ theorem map_ker_mkSL : (mkSL n I).ker.map (Subgroup.subtype _) =
     rw [← div_eq_one, ← map_div, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff,
       Subgroup.mem_subgroupOf]
     simpa [div_eq_mul_inv, commutatorElement_def] using
-      Subgroup.commutator_mem_commutator (show e ∈ E from he) g.property) g
+      Subgroup.commutator_mem_commutator (Subgroup.mem_comap.2 he : e ∈ E) g.property) g
   rwa [MonoidHom.mem_ker.1 hg, map_one, eq_comm, QuotientGroup.mk'_apply,
     QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf] at h
 
@@ -266,6 +275,14 @@ theorem commutatorQuotientEquiv_mk
     (g : (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker) :
     commutatorQuotientEquiv I hn (QuotientGroup.mk g) = mkSL n I g :=
   (rfl)
+
+/-- The inverse isomorphism `SK₁(A, I) ≃* SLₙ(A, I) ⧸ ⁅SLₙ(A), SLₙ(A, I)⁆` sends the class of `g`
+to the coset of `g`. -/
+@[simp]
+theorem commutatorQuotientEquiv_symm_mkSL
+    (g : (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker) :
+    (commutatorQuotientEquiv I hn).symm (mkSL n I g) = QuotientGroup.mk g := by
+  rw [MulEquiv.symm_apply_eq, commutatorQuotientEquiv_mk]
 
 end FiniteRank
 

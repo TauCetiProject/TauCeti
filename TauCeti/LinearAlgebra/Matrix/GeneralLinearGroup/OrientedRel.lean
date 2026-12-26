@@ -381,13 +381,9 @@ include hrel in
 relation at `i₀` relates the identity to `e_{i,i₀}(c)`. -/
 theorem map_eq_one_of_coe_eq_transvectionUnit_col {i : ι} (hi : i ≠ i₀) {c : A}
     (x : (GeneralLinearGroup.map (n := ι) (Ideal.Quotient.mk I)).ker)
-    (hx : (x : GL ι A) = transvectionUnit hi c) : κ x = 1 := by
-  refine ((hrel 0 I.zero_mem 1 x <| orientedRel_def.2 ⟨Matrix.single i i₀ c,
-    by rw [Matrix.single_apply_of_row_ne hi]; exact I.zero_mem, ?_, ?_⟩).symm.trans (map_one κ))
-  · rw [single_mul_diagonal, Pi.mulSingle_eq_same, mul_zero, Matrix.single_zero, add_zero,
-      OneMemClass.coe_one, Units.val_one]
-  · rw [hx, coe_transvectionUnit_eq_one_add_single, diagonal_mul_single,
-      Pi.mulSingle_eq_of_ne hi, one_mul]
+    (hx : (x : GL ι A) = transvectionUnit hi c) : κ x = 1 :=
+  (hrel 0 I.zero_mem 1 x
+    (by simpa [hx] using orientedRel_transvectionUnit_col (I := I) hi 0 c)).symm.trans (map_one κ)
 
 include hrel hconj in
 /-- **`κ` kills the elementary matrices at level `I`.** The elementary matrices of the `i₀`-th
