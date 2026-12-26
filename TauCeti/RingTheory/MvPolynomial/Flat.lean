@@ -56,10 +56,8 @@ namespace MvPolynomial
 
 /-- The inclusion of the constants into a polynomial ring is faithfully flat. -/
 theorem faithfullyFlat_C (σ R : Type*) [CommRing R] :
-    (C : R →+* MvPolynomial σ R).FaithfullyFlat := by
-  cases subsingleton_or_nontrivial R
-  · exact .of_bijective ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun _ ↦ ⟨0, Subsingleton.elim _ _⟩⟩
-  exact RingHom.faithfullyFlat_algebraMap_iff.2 inferInstance
+    (C : R →+* MvPolynomial σ R).FaithfullyFlat :=
+  RingHom.faithfullyFlat_algebraMap_iff.2 (.of_linearEquiv _ _ (basisMonomials σ R).repr)
 
 attribute [local instance] algebraMvPolynomial in
 /-- Applying a faithfully flat ring homomorphism to the coefficients of polynomials is faithfully

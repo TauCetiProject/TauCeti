@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.Flat.Stability
 import TauCeti.Algebra.Module.Torsion.Localization
+import TauCeti.Algebra.Regular.NatCast
 import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
@@ -84,11 +85,9 @@ theorem Module.IsTorsionFree.of_flat_localization {R S : Type*} [CommRing R] [Co
 /-- A flat module over a commutative semiring with torsion-free additive monoid has torsion-free
 additive monoid. -/
 theorem Module.Flat.hasUniqueDiv (R M : Type*) [CommSemiring R] [HasUniqueDiv R] [AddCommMonoid M]
-    [Module R M] [Module.Flat R M] : HasUniqueDiv M where
-  nsmul_right_injective n hn x y h := by
-    have hreg : IsRegular (n : R) := isLeftRegular_iff_isRegular.1 fun a b hab ↦
-      nsmul_right_injective hn (by simpa using hab)
-    exact Module.Flat.isSMulRegular_of_isRegular hreg (by simpa [Nat.cast_smul_eq_nsmul] using h)
+    [Module R M] [Module.Flat R M] : HasUniqueDiv M :=
+  hasUniqueDiv_iff_isSMulRegular.2 fun _ hn ↦ TauCeti.isSMulRegular_natCast_iff.1
+    (Module.Flat.isSMulRegular_of_isRegular (R := R) (TauCeti.isRegular_natCast_of_ne_zero hn))
 
 open TensorProduct
 

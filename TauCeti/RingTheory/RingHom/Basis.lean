@@ -83,15 +83,9 @@ theorem flat_of_addEquiv : φ.Flat :=
 /-- `φ` is faithfully flat when `L` gives coordinates of `B` over `A` along `φ` for a nonempty
 index type `ι`. -/
 theorem faithfullyFlat_of_addEquiv [Nonempty ι] : φ.FaithfullyFlat := by
-  cases subsingleton_or_nontrivial A
-  · have : Subsingleton B := L.toEquiv.subsingleton
-    exact .of_bijective
-      ⟨Function.injective_of_subsingleton φ, Function.surjective_to_subsingleton φ⟩
-  have : Nontrivial B := L.toEquiv.nontrivial
   let := φ.toAlgebra
-  have := Module.Free.of_basis (basisOfAddEquiv φ L hL)
   rw [← algebraMap_toAlgebra φ, faithfullyFlat_algebraMap_iff]
-  infer_instance
+  exact .of_linearEquiv _ _ (basisOfAddEquiv φ L hL).repr
 
 /-- `RingHom.finrank φ` is constantly `Nat.card ι` when `L` gives coordinates of `B` over `A`
 along `φ`. For finite `ι` this is the rank of `φ` at every prime; for infinite `ι` both sides are
