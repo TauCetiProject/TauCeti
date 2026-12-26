@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.AssociationScheme.Hamming.Basic
 public import TauCeti.InformationTheory.Coding.Binary.Golay.Basic
 public import TauCeti.InformationTheory.Coding.MinimumDistance.Operations
 public import TauCeti.InformationTheory.Coding.ParityExtension
+import TauCeti.InformationTheory.Hamming.BallPartition
 
 /-!
 # The binary Golay code of length twenty-three
@@ -20,7 +22,9 @@ by an octad, whose restriction is then a codeword of weight seven.
 All weights of the extended code are even, so restoring the parity coordinate recovers it: the
 parity extension of a punctured Golay code is the extended Golay code with its coordinates
 relabelled, hence permutation equivalent to it. This is the exact sense in which the length-23
-code determines the length-24 one.
+code determines the length-24 one. The punctured code is perfect of radius three: every word of
+length twenty-three lies within distance three of exactly one codeword
+(`isPerfect_punctureAt_code`, `isPerfectSet_punctureAt_code`).
 
 The conventions are those of Huffman and Pless, *Fundamentals of Error-Correcting Codes*,
 §1.5 and Chapter 9.
@@ -62,6 +66,42 @@ theorem parameters_punctureAt_code :
         (23, 12, 7) := by
   rw [Fintype.card_compl_set, finrank_punctureAt_code, hammingMinDist_punctureAt_code]
   simp
+
+/-- The punctured binary Golay code is a perfect code of radius three: every word of length
+twenty-three lies within Hamming distance three of exactly one codeword. -/
+theorem isPerfect_punctureAt_code :
+    ∀ y : ({i}ᶜ : Set (Fin 24)) → ZMod 2,
+      ∃! c, c ∈ (punctureAt code i : Set (({i}ᶜ : Set (Fin 24)) → ZMod 2)) ∧
+        hammingDist y c ≤ 3 := by
+  classical
+  have hlen : Fintype.card ({i}ᶜ : Set (Fin 24)) = 23 := by
+    rw [Fintype.card_compl_set]; simp
+  have h := existsUnique_hammingDist_le_of_card_mul_hammingBallVolume_eq (t := 3)
+    (C := (punctureAt code i : Set (({i}ᶜ : Set (Fin 24)) → ZMod 2)).toFinset)
+    (fun x hx y hy hxy ↦ by
+      -- Distinct codewords are at distance at least seven.
+      have h7 := Set.hammingMinDist_le (Set.mem_toFinset.1 hx) (Set.mem_toFinset.1 hy) hxy
+      rw [hammingMinDist_punctureAt_code] at h7
+      omega)
+    (by
+      -- The balls have `2048` words, and `4096 * 2048 = 2 ^ 23`.
+      have hvol : Nat.hammingBallVolume 2 23 3 = 2048 := by
+        rw [Nat.hammingBallVolume_def]
+        decide
+      rw [Set.toFinset_card, ← Nat.card_eq_fintype_card, hlen, ZMod.card, hvol]
+      exact (congrArg (· * 2048) (natCard_punctureAt_code i)).trans (by norm_num))
+  simpa only [Set.mem_toFinset] using h
+
+/-- The punctured binary Golay code is a `{0, 1, 2, 3}`-perfect set of the binary Hamming
+scheme. -/
+theorem isPerfectSet_punctureAt_code :
+    IsPerfectSet hammingRel {k | (k : ℕ) ≤ 3}
+      ((punctureAt code i :
+        Set (({i}ᶜ : Set (Fin 24)) → ZMod 2)).toFinite.toFinset) := by
+  classical
+  rw [isPerfectSet_hammingRel_iff]
+  intro y
+  simpa only [Set.Finite.mem_toFinset] using isPerfect_punctureAt_code i y
 
 /-- Restoring the parity coordinate to a punctured binary Golay code gives back the extended
 binary Golay code, with the deleted coordinate reinstated at `none`. -/
