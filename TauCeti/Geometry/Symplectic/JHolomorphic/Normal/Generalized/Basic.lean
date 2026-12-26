@@ -348,6 +348,18 @@ local notation "K" => generalizedNormalComplexStructure hJu hne
 /-- The complex structure `x ↦ J (u x)` of the restricted tangent bundle. -/
 local notation "P" => SmoothAlmostComplexStructure.pullbackComplexStructure J u
 
+/-- The quotient maps `T_{u x} N → N_u(x)` intertwine the complex structures of `u*TN` and
+`N_u`. -/
+private theorem mkQL_pullbackComplexStructure_apply (x : S) (v : V x) :
+    letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
+    letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
+    letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
+    (generalizedTangentSpace I u x).mkQL (J.pullbackComplexStructure u x v) =
+      generalizedNormalComplexStructure hJu hne x ((generalizedTangentSpace I u x).mkQL v) :=
+  (congrArg (Submodule.Quotient.mk (p := generalizedTangentSpace I u x))
+    (pullbackComplexStructure_apply_apply J u x v)).trans
+      (generalizedNormalComplexStructure_mk hJu hne x v).symm
+
 /-- The complex linear projection of the fibre of `u^*(TN, J)` at `x` onto the fibre of the
 generalized normal bundle `(N_u, J_N)`, `v ↦ [v]`. -/
 def generalizedNormalProjection (x : S) :
@@ -360,9 +372,7 @@ def generalizedNormalProjection (x : S) :
   letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
   letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
   (P).fiberMapOfIntertwines K (fun x ↦ (generalizedTangentSpace I u x).mkQL)
-    (fun x v ↦ (congrArg (Submodule.Quotient.mk (p := generalizedTangentSpace I u x))
-      (pullbackComplexStructure_apply_apply J u x v)).trans
-        (generalizedNormalComplexStructure_mk hJu hne x v).symm) x
+    (mkQL_pullbackComplexStructure_apply hJu hne) x
 
 /-- The projection `u^*(TN, J) → (N_u, J_N)` takes classes of the underlying tangent vectors. -/
 @[simp]
@@ -379,9 +389,7 @@ theorem fiberEquiv_generalizedNormalProjection (x : S)
   letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
   (P).fiberEquiv_fiberMapOfIntertwines (f := id) K
     (fun x ↦ (generalizedTangentSpace I u x).mkQL)
-    (fun x v ↦ (congrArg (Submodule.Quotient.mk (p := generalizedTangentSpace I u x))
-      (pullbackComplexStructure_apply_apply J u x v)).trans
-        (generalizedNormalComplexStructure_mk hJu hne x v).symm) x v
+    (mkQL_pullbackComplexStructure_apply hJu hne) x v
 
 /-- The projection `u^*(TN, J) → (N_u, J_N)` is surjective in every fibre. -/
 theorem generalizedNormalProjection_surjective (x : S) :

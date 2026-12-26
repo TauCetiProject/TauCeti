@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Compression
+public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Smooth
 public import TauCeti.Geometry.Symplectic.JHolomorphic.GeneralizedTangent.ComplexStructure
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.GeneralizedTangent
@@ -73,6 +73,16 @@ namespace TauCeti
 
 open SmoothAlmostComplexStructure
 
+/-- The space `ℂᵐ`, `m = dim N / 2`, is a complex model fibre of `u^*(TN, J)`. The nonconstant map
+`u` is only used to see that `N` has a point. -/
+private theorem fact_finrank_eq_two_mul_finrank_fin_fun
+    {S E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+    {I : ModelWithCorners ℝ E H} [TopologicalSpace N] [ChartedSpace H N] [IsManifold I ∞ N]
+    (J : SmoothAlmostComplexStructure I N) {u : S → N} (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) :
+    Fact (finrank ℝ E = 2 * finrank ℂ (Fin (finrank ℝ E / 2) → ℂ)) :=
+  let ⟨x, _⟩ := hne
+  ⟨(J.almostComplexStructureAt (u x)).finrank_eq_two_mul_finrank_fin_fun⟩
+
 variable {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S]
   [PreconnectedSpace S]
   {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -97,8 +107,7 @@ private theorem hasLeftInverse_generalizedTangentInclusion (x : S) :
   let := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
   let := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).fiberBundle
   let := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).vectorBundle
-  have : Fact (finrank ℝ E = 2 * finrank ℂ (Fin (finrank ℝ E / 2) → ℂ)) :=
-    ⟨(J.almostComplexStructureAt (u x)).finrank_eq_two_mul_finrank_fin_fun⟩
+  have := fact_finrank_eq_two_mul_finrank_fin_fun J hne
   have := VectorBundle.finiteDimensional ℂ (Fin (finrank ℝ E / 2) → ℂ) (P).Fiber x
   have := FiberBundle.t2Space (Fin (finrank ℝ E / 2) → ℂ) (P).Fiber x
   exact .of_injective_of_finiteDimensional (generalizedTangentInclusion_injective hJu hne x)
@@ -255,8 +264,7 @@ theorem isRealCauchyRiemannOperator_generalizedTangentCauchyRiemannOperator :
   let := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
   let := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).fiberBundle
   let := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).vectorBundle
-  have : Fact (finrank ℝ E = 2 * finrank ℂ (Fin (finrank ℝ E / 2) → ℂ)) :=
-    ⟨(J.almostComplexStructureAt (u hne.choose)).finrank_eq_two_mul_finrank_fin_fun⟩
+  have := fact_finrank_eq_two_mul_finrank_fin_fun J hne
   let := VectorBundle.restrictScalars ℝ ℂ G (T).Fiber
   let := VectorBundle.restrictScalars ℝ ℂ (Fin (finrank ℝ E / 2) → ℂ) (P).Fiber
   exact (isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator u J (Fin (finrank ℝ E / 2) → ℂ)
@@ -276,15 +284,15 @@ theorem contMDiffCovariantDerivativeOn_generalizedTangentCauchyRiemannOperator :
   let := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
   let := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).fiberBundle
   let := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).vectorBundle
-  have : Fact (finrank ℝ E = 2 * finrank ℂ (Fin (finrank ℝ E / 2) → ℂ)) :=
-    ⟨(J.almostComplexStructureAt (u hne.choose)).finrank_eq_two_mul_finrank_fin_fun⟩
+  have := fact_finrank_eq_two_mul_finrank_fin_fun J hne
   let := VectorBundle.restrictScalars ℝ ℂ G (T).Fiber
   let := VectorBundle.restrictScalars ℝ ℂ (Fin (finrank ℝ E / 2) → ℂ) (P).Fiber
   have : FiniteDimensional ℝ G := .complexToReal G
   exact contMDiffCovariantDerivativeOn_operatorCompression (k := ∞)
     (contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator u J (Fin (finrank ℝ E / 2) → ℂ)
       hJu)
-    ((contMDiff_generalizedTangentInclusion hJu hne G (Fin (finrank ℝ E / 2) → ℂ)).of_le (by simp))
+    ((contMDiff_generalizedTangentInclusion hJu hne G (Fin (finrank ℝ E / 2) → ℂ)).of_le
+      (by simp)).contMDiffOn
     (fun x _ ↦ (hasLeftInverse_generalizedTangentInclusion hJu hne x).leftInverse_leftInverse)
     fun σ hσ x _ ↦ linearizedCauchyRiemannOperator_mem_range_generalizedTangentInclusion hJu hne
       (G := G) (.of_forall fun y ↦ (contMDiffOn_univ.1 hσ y).of_le le_add_self)
@@ -303,27 +311,9 @@ theorem isComplexLinearOperator_generalizedTangentCauchyRiemannOperator :
   have := contMDiffVectorBundle_generalizedTangentComplexStructure hJu hne G
   have : ContMDiffVectorBundle 1 G (T).Fiber 𝓘(ℝ, ℂ) := .of_le (n := ∞) (by simp)
   have : FiniteDimensional ℝ G := .complexToReal G
-  have hD := isRealCauchyRiemannOperator_generalizedTangentCauchyRiemannOperator hJu hne G
-  refine hD.isComplexLinearOperator fun σ x hσ ↦ ?_
-  -- The antilinear part is of order zero, so it can be computed on a section `C¹` near `x`.
-  obtain ⟨U, hU, hτU⟩ := exists_contMDiffOn_extend (k := 1) 𝓘(ℝ, ℂ) G (σ x)
-  set τ := extend G (σ x)
-  have hτ : ∀ᶠ y in 𝓝 x, ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, G)) 1
-      (fun y ↦ TotalSpace.mk' G y (τ y)) y := by
-    filter_upwards [eventually_mem_nhds_iff.2 hU] with y hy
-    exact hτU.contMDiffAt hy
-  have hτI : generalizedTangentCauchyRiemannOperator hJu hne (Complex.I • τ) x =
-      Complex.I • generalizedTangentCauchyRiemannOperator hJu hne τ x :=
-    generalizedTangentCauchyRiemannOperator_complex_I_smul hJu hne hτ
-  have h₀ : hD.antilinearPart x (σ x) = 0 := by
-    have h := hD.antilinearPart_apply (hτ.self_of_nhds.mdifferentiableAt one_ne_zero)
-    rwa [hτI, Complex.I_smul_I_smul, add_neg_cancel, smul_zero,
-      show τ x = σ x from extend_apply_self _ _] at h
-  -- So `D σ + i • D (i • σ) = 0` at `x`; multiply by `i`.
-  have h := (hD.antilinearPart_apply hσ).symm.trans h₀
-  have h' := congrArg (Complex.I • ·) ((smul_eq_zero_iff_right (by norm_num)).1 h)
-  simp only [smul_add, Complex.I_smul_I_smul, smul_zero] at h'
-  exact (add_neg_eq_zero.1 h').symm
+  exact (isRealCauchyRiemannOperator_generalizedTangentCauchyRiemannOperator hJu hne G
+    ).isComplexLinearOperator_of_contMDiffAt fun _ _ hσ ↦
+      generalizedTangentCauchyRiemannOperator_complex_I_smul hJu hne hσ
 
 end Operator
 

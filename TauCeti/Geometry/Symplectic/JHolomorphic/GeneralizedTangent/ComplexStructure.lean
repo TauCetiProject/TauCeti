@@ -146,6 +146,17 @@ local notation "T" => generalizedTangentComplexStructure hJu hne
 /-- The complex structure `x ↦ J (u x)` of the restricted tangent bundle. -/
 local notation "P" => SmoothAlmostComplexStructure.pullbackComplexStructure J u
 
+/-- The inclusions `T_u(x) → T_{u x} N` intertwine the complex structures of `T_u` and `u*TN`. -/
+private theorem subtypeL_generalizedTangentComplexStructure_apply (x : S)
+    (v : generalizedTangentSubbundle I u x) :
+    letI := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
+    letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).fiberBundle
+    letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).vectorBundle
+    (generalizedTangentSubbundle I u x).subtypeL (generalizedTangentComplexStructure hJu hne x v) =
+      J.pullbackComplexStructure u x ((generalizedTangentSubbundle I u x).subtypeL v) :=
+  (coe_generalizedTangentComplexStructure_apply hJu hne x v).trans
+    (pullbackComplexStructure_apply_apply J u x v).symm
+
 /-- The complex linear inclusion of the fibre at `x` of the complex line bundle `(T_u, J)` into the
 fibre of `u^*(TN, J)`. -/
 def generalizedTangentInclusion (x : S) :
@@ -158,8 +169,7 @@ def generalizedTangentInclusion (x : S) :
   letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).fiberBundle
   letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).vectorBundle
   (T).fiberMapOfIntertwines P (fun x ↦ (generalizedTangentSubbundle I u x).subtypeL)
-    (fun x v ↦ (coe_generalizedTangentComplexStructure_apply hJu hne x v).trans
-      (pullbackComplexStructure_apply_apply J u x v).symm) x
+    (subtypeL_generalizedTangentComplexStructure_apply hJu hne) x
 
 /-- The inclusion `(T_u, J) → u^*(TN, J)` is the inclusion of the underlying tangent vectors. -/
 @[simp]
@@ -178,8 +188,7 @@ theorem fiberEquiv_generalizedTangentInclusion (x : S)
   letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).vectorBundle
   (T).fiberEquiv_fiberMapOfIntertwines (f := id) P
     (fun x ↦ (generalizedTangentSubbundle I u x).subtypeL)
-    (fun x v ↦ (coe_generalizedTangentComplexStructure_apply hJu hne x v).trans
-      (pullbackComplexStructure_apply_apply J u x v).symm) x v
+    (subtypeL_generalizedTangentComplexStructure_apply hJu hne) x v
 
 /-- The inclusion `(T_u, J) → u^*(TN, J)` is injective in every fibre. -/
 theorem generalizedTangentInclusion_injective (x : S) :

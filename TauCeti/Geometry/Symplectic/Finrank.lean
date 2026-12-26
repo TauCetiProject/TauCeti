@@ -152,8 +152,9 @@ theorem even_finrank_real (J : AlmostComplexStructure V) :
   Module.End.even_finrank_of_mul_self_eq_neg_one not_isSquare_neg_one
     (by simpa [Module.End.mul_eq_comp, Module.End.one_eq_id] using J.square_neg)
 
-/-- A real module `V` carrying an almost complex structure has twice the real dimension of `ℂᵐ`,
-where `m = finrank ℝ V / 2`. So `ℂᵐ` is a complex model of a finite-dimensional `V`. -/
+/-- The real dimension of a real module `V` carrying an almost complex structure is twice the
+complex dimension of `ℂᵐ`, where `m = finrank ℝ V / 2`; that is, `V` and `ℂᵐ` have the same real
+dimension. So `ℂᵐ` is a complex model of a finite-dimensional `V`. -/
 theorem finrank_eq_two_mul_finrank_fin_fun (J : AlmostComplexStructure V) :
     Module.finrank ℝ V = 2 * Module.finrank ℂ (Fin (Module.finrank ℝ V / 2) → ℂ) := by
   rw [Module.finrank_fin_fun, Nat.two_mul_div_two_of_even J.even_finrank_real]
