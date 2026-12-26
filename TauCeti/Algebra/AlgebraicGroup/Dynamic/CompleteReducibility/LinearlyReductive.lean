@@ -40,8 +40,8 @@ of the cocycle is the class of some `u` in `Uₙ`, and conjugation of `ρ` by `u
 
 * `Subgroup.isGCompletelyReducible_range_of_invariant_mean`: the theorem for an algebra of
   functions with an invariant mean.
-* `Subgroup.isGCompletelyReducible_range_of_finite`: the case of a finite group whose order is
-  invertible in `k`.
+* `Subgroup.isGCompletelyReducible_range_of_natCast_card_ne_zero`: the case of a finite group whose
+  order is invertible in `k`.
 * `Subgroup.isGCompletelyReducible_range_mapDomain_of_isLinearlyReductive`: the case of a
   linearly reductive group.
 
@@ -221,7 +221,7 @@ theorem isGCompletelyReducible_range_of_invariant_mean {M C : Type*} [Group M] [
 /-- The image in `G(k)` of a finite group whose order is invertible in `k` is `G`-completely
 reducible. The hypothesis `hM` implies that `M` is finite, since `Nat.card M = 0` for an infinite
 `M`. -/
-theorem isGCompletelyReducible_range_of_finite {M : Type*} [Group M]
+theorem isGCompletelyReducible_range_of_natCast_card_ne_zero {M : Type*} [Group M]
     (hM : (Nat.card M : k) ≠ 0) (ρ : M →* WithConv (H →ₐ[k] k)) :
     IsGCompletelyReducible ρ.range := by
   have := Nat.finite_of_card_ne_zero fun h ↦ hM (by rw [h, Nat.cast_zero])
