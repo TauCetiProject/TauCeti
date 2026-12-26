@@ -21,7 +21,8 @@ right-continuous as soon as `g` is, see `IsRightContinuous.of_dist_le_sub` in
 
 * `eVariationOn.le_of_edist_le`: domination of the increments gives domination of the variations.
 * `BoundedVariationOn.of_edist_le`, `LocallyBoundedVariationOn.of_edist_le`: bounded and locally
-  bounded variation are inherited from a function with larger increments.
+  bounded variation are inherited from a function with larger increments. In particular a constant
+  function has locally bounded variation (`LocallyBoundedVariationOn.const`).
 * `LocallyBoundedVariationOn.of_dist_le_sub`: a function whose increments are bounded by those of a
   real function has locally bounded variation.
 -/
@@ -57,6 +58,11 @@ theorem LocallyBoundedVariationOn.of_edist_le (hg : LocallyBoundedVariationOn g 
     (h : ∀ x ∈ s, ∀ y ∈ s, x ≤ y → edist (f x) (f y) ≤ edist (g x) (g y)) :
     LocallyBoundedVariationOn f s :=
   fun a b ha hb ↦ (hg a b ha hb).of_edist_le fun x hx y hy ↦ h x hx.1 y hy.1
+
+/-- A constant function has locally bounded variation on every set. -/
+protected theorem LocallyBoundedVariationOn.const (c : E) (s : Set α) :
+    LocallyBoundedVariationOn (fun _ ↦ c) s :=
+  (monotoneOn_const (c := (0 : ℝ))).locallyBoundedVariationOn.of_edist_le (by simp)
 
 end EDist
 

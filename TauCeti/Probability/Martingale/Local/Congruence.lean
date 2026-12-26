@@ -8,7 +8,12 @@ module
 public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Probability.Process.LocalProperty
 public import Mathlib.Probability.Process.Indistinguishable
+public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.Process.StopIndicator
+import Mathlib.Topology.Metrizable.Urysohn
+import TauCeti.Probability.Process.LocalProperty
+import TauCeti.Probability.Process.LocalProperty.Path
+import TauCeti.Probability.Process.Progressive
 
 /-!
 # Local martingales and progressive representatives
@@ -22,9 +27,14 @@ process preserves native locality. The original process need not be adapted or p
 Equality almost surely at each deterministic time alone would not suffice for this replacement:
 the localizing times can sample different exceptional sets.
 
+An adapted process with càdlàg paths which is indistinguishable from a local martingale is locally a
+martingale with càdlàg paths
+(`MeasureTheory.StronglyAdapted.locally_martingale_isCadlag_of_indist`).
+
 All statements retain the native initial-time indicator, which suppresses the entire stopped
-path when the localizer is zero. No completeness, right continuity of the filtration, path
-regularity, or integrability of the original initial value is assumed.
+path when the localizer is zero. No completeness or right continuity of the filtration is assumed,
+and nothing is asked of the paths or of the integrability of the initial value of the original
+process.
 
 The proofs use Mathlib's `Martingale.congr`, progressive stopped-process measurability and
 `ProbabilityTheory.Locally`. For the local-martingale and version conventions, see
@@ -76,3 +86,18 @@ theorem locally_martingale_of_indist (hY : IsStronglyProgressive ℱ Y)
   · rfl
 
 end MeasureTheory.IsStronglyProgressive
+
+/-- An adapted process with càdlàg paths which is indistinguishable from a local martingale is
+locally a martingale with càdlàg paths. Nothing is asked of the paths or of the adaptation of the
+local martingale. -/
+theorem MeasureTheory.StronglyAdapted.locally_martingale_isCadlag_of_indist {ι Ω E : Type*}
+    {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι]
+    [OrderTopology ι] [SecondCountableTopology ι] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {ℱ : Filtration ι mΩ} {X Y : ι → Ω → E} (hY : StronglyAdapted ℱ Y)
+    (hYc : ∀ ω, IsCadlag (Y · ω)) (hX : Locally (fun U ↦ Martingale U ℱ μ) ℱ X μ)
+    (heq : X ≡ᵐ[μ] Y) :
+    Locally (fun U ↦ Martingale U ℱ μ ∧ ∀ ω, IsCadlag (U · ω)) ℱ Y μ := by
+  borelize ι
+  exact (ℱ.isStable_isCadlag.locally_and_iff_of_prop hYc).2 <|
+    (hY.isStronglyProgressive_of_isRightContinuous
+      fun ω ↦ (hYc ω).isRightContinuous).locally_martingale_of_indist hX heq

@@ -31,7 +31,8 @@ also preserves right continuity (`IsRightContinuous.comp_monotone`), and a funct
 are bounded by those of a right-continuous real function is right-continuous
 (`IsRightContinuous.of_dist_le_sub`). A function that agrees on every
 lower ray `(-∞, b]` with some càdlàg function is càdlàg
-(`TauCeti.isCadlag_of_forall_exists_eqOn_Iic`). Every monotone right-continuous
+(`TauCeti.isCadlag_of_forall_exists_eqOn_Iic`), and likewise for right continuity
+(`TauCeti.isRightContinuous_of_forall_exists_eqOn_Iic`). Every monotone right-continuous
 function into a conditionally complete linear order with the order topology is càdlàg
 (`Monotone.isCadlag`), right-continuity at a bottom element of a partial order is full continuity
 there (`ContinuousWithinAt.continuousAt_of_isBot`), and at any discontinuity where a natural-valued
@@ -154,19 +155,27 @@ theorem isRightContinuous_iff_eventually_eq {X Y : Type*} [TopologicalSpace X] [
     IsRightContinuous f ↔ ∀ a, ∀ᶠ x in 𝓝[>] a, f x = f a := by
   simp only [IsRightContinuous, ContinuousWithinAt, nhds_discrete, tendsto_pure]
 
+/-- A function that agrees on every lower ray `(-∞, b]` with some right-continuous function, which
+may depend on `b`, is right-continuous. -/
+theorem isRightContinuous_of_forall_exists_eqOn_Iic {X Y : Type*} [LinearOrder X]
+    [TopologicalSpace X] [ClosedIciTopology X] [TopologicalSpace Y] {f : X → Y}
+    (h : ∀ b, ∃ g, IsRightContinuous g ∧ EqOn f g (Iic b)) : IsRightContinuous f := by
+  intro a
+  by_cases ha : ∃ b, a < b
+  · obtain ⟨b, hab⟩ := ha
+    obtain ⟨g, hg, hfg⟩ := h b
+    exact (hg a).congr_of_eventuallyEq
+      (mem_nhdsWithin_of_mem_nhds (mem_of_superset (Iic_mem_nhds hab) hfg)) (hfg hab.le)
+  · have hempty : Ioi a = ∅ := eq_empty_of_forall_notMem fun b hb ↦ ha ⟨b, hb⟩
+    simp [ContinuousWithinAt, hempty]
+
 /-- A function that agrees on every lower ray `(-∞, b]` with some càdlàg function, which may depend
 on `b`, is càdlàg. -/
 theorem isCadlag_of_forall_exists_eqOn_Iic {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
     [ClosedIciTopology X] [TopologicalSpace Y] {f : X → Y}
     (h : ∀ b, ∃ g, IsCadlag g ∧ EqOn f g (Iic b)) : IsCadlag f where
-  isRightContinuous a := by
-    by_cases ha : ∃ b, a < b
-    · obtain ⟨b, hab⟩ := ha
-      obtain ⟨g, hg, hfg⟩ := h b
-      exact (hg.isRightContinuous a).congr_of_eventuallyEq
-        (mem_nhdsWithin_of_mem_nhds (mem_of_superset (Iic_mem_nhds hab) hfg)) (hfg hab.le)
-    · have hempty : Ioi a = ∅ := eq_empty_of_forall_notMem fun b hb ↦ ha ⟨b, hb⟩
-      simp [ContinuousWithinAt, hempty]
+  isRightContinuous := isRightContinuous_of_forall_exists_eqOn_Iic fun b ↦
+    (h b).imp fun _ hg ↦ hg.imp_left IsCadlag.isRightContinuous
   tendsto_nhdsLT a := by
     obtain ⟨g, hg, hfg⟩ := h a
     obtain ⟨l, hl⟩ := hg.tendsto_nhdsLT a

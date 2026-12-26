@@ -11,8 +11,9 @@ public import TauCeti.Probability.Semimartingale.Basic
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.Probability.Martingale.Basic
-import TauCeti.Probability.Martingale.ContinuousStopping
 import TauCeti.Probability.Martingale.Local.Congruence
+import TauCeti.Probability.Martingale.Local.Stability
+import TauCeti.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.LocalProperty.Path
 import TauCeti.Probability.Process.PasteStop
 import TauCeti.Probability.Process.Patching
@@ -50,12 +51,12 @@ part `A`.
 
 ## Implementation notes
 
-The decompositions `1_{τ n > ⊥} X^{τ n} = M n + A n` of the stages of a process which is locally a
-semimartingale are not related to each other, since decompositions are not unique. They are first
-made compatible by pasting them along the times `τ n`
+If `X` is locally a semimartingale, the decompositions `1_{τ n > ⊥} (X - X ⊥)^{τ n} = M n + A n` of
+the stages of `X - X ⊥` are not related to each other, since decompositions are not unique. They are
+first made compatible by pasting them along the times `τ n`
 (`ProbabilityTheory.Locally.exists_compatible_add`). The finite variation parts are then the stages
 of one process (`TauCeti.exists_locallyBoundedVariationOn_patch_stopIndicator`), and the local
-martingale part is what remains.
+martingale part is what remains of `X - X ⊥`.
 
 ## References
 
@@ -108,16 +109,23 @@ theorem IsSemimartingale.continuousLinearMap_comp (hX : IsSemimartingale X 𝓕 
   ⟨fun t ↦ L.continuous.comp_stronglyMeasurable (hX.stronglyAdapted t),
     fun ω ↦ (hX.isCadlag ω).continuous_comp L.continuous, _, _, h.continuousLinearMap_comp L⟩
 
+/-- The process `c • X` is the image of `X` by the continuous linear map `c • id`. -/
+private theorem smul_id_comp_eq {ι Ω F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (c : ℝ)
+    (X : ι → Ω → F) :
+    (fun t ω ↦ (c • ContinuousLinearMap.id ℝ F) (X t ω)) = c • X := by
+  ext t ω
+  simp
+
 /-- A real multiple of a semimartingale decomposition is a semimartingale decomposition. -/
 protected theorem IsSemimartingaleDecomposition.const_smul
     (h : IsSemimartingaleDecomposition X M A 𝓕 P) (c : ℝ) :
-    IsSemimartingaleDecomposition (c • X) (c • M) (c • A) 𝓕 P :=
-  h.continuousLinearMap_comp (c • ContinuousLinearMap.id ℝ F)
+    IsSemimartingaleDecomposition (c • X) (c • M) (c • A) 𝓕 P := by
+  simpa only [smul_id_comp_eq] using h.continuousLinearMap_comp (c • ContinuousLinearMap.id ℝ F)
 
 /-- A real multiple of a semimartingale is a semimartingale. -/
 protected theorem IsSemimartingale.const_smul (hX : IsSemimartingale X 𝓕 P) (c : ℝ) :
-    IsSemimartingale (c • X) 𝓕 P :=
-  hX.continuousLinearMap_comp (c • ContinuousLinearMap.id ℝ F)
+    IsSemimartingale (c • X) 𝓕 P := by
+  simpa only [smul_id_comp_eq] using hX.continuousLinearMap_comp (c • ContinuousLinearMap.id ℝ F)
 
 /-- The opposite of a semimartingale decomposition is a semimartingale decomposition. -/
 protected theorem IsSemimartingaleDecomposition.neg (h : IsSemimartingaleDecomposition X M A 𝓕 P) :
@@ -134,50 +142,6 @@ protected theorem IsSemimartingale.neg (hX : IsSemimartingale X 𝓕 P) :
 theorem isSemimartingale_neg_iff : IsSemimartingale (-X) 𝓕 P ↔ IsSemimartingale X 𝓕 P :=
   ⟨fun h ↦ by simpa only [neg_neg] using h.neg, .neg⟩
 
-/-! ### The two classes of a decomposition
-
-The local martingale parts and the finite variation parts of decompositions both form stable
-classes. -/
-
-section Classes
-
-variable [SecondCountableTopology ι]
-
-/-- The martingales with càdlàg paths form a stable class. -/
-private theorem isStable_martingale_isCadlag [IsFiniteMeasure P] :
-    IsStable 𝓕 fun Y : ι → Ω → F ↦ Martingale Y 𝓕 P ∧ ∀ ω, IsCadlag (Y · ω) := by
-  borelize ι
-  refine isStable_iff_stopIndicator.2 fun Y ⟨hY, hc⟩ τ hτ ↦ ⟨?_,
-    isStable_iff_stopIndicator.1 𝓕.isStable_isCadlag Y hc τ hτ⟩
-  have hr ω := (hc ω).isRightContinuous
-  exact hY.stopIndicator (hY.stronglyAdapted.isStronglyProgressive_of_isRightContinuous hr)
-    (ae_of_all _ hr) hτ
-
-omit [NormedSpace ℝ F] [CompleteSpace F] in
-/-- Stopping an adapted process with right-continuous paths gives an adapted process. -/
-private theorem stronglyAdapted_stopIndicator (hX : StronglyAdapted 𝓕 X)
-    (hc : ∀ ω, IsRightContinuous (X · ω)) (hτ : IsStoppingTime 𝓕 τ) :
-    StronglyAdapted 𝓕 (stopIndicator τ X) := by
-  borelize ι
-  exact (isStable_iff_stopIndicator.1 𝓕.isStable_isStronglyProgressive X
-    (hX.isStronglyProgressive_of_isRightContinuous hc) τ hτ).stronglyAdapted
-
-omit [TopologicalSpace ι] [OrderTopology ι] [NormedSpace ℝ F] [CompleteSpace F]
-  [SecondCountableTopology ι] in
-/-- Stopping at any random time preserves local bounded variation of the paths. -/
-private theorem locallyBoundedVariationOn_stopIndicator {ω : Ω}
-    (h : LocallyBoundedVariationOn (X · ω) univ) :
-    LocallyBoundedVariationOn (stopIndicator τ X · ω) univ := by
-  refine prop_stopIndicator_of_prop (p := (LocallyBoundedVariationOn · univ)) ?_ ?_ h
-  · exact fun _ _ _ _ ↦ by simp [BoundedVariationOn, eVariationOn]
-  · refine fun f u _ hf a b _ _ ↦ ne_top_of_le_ne_top
-      (hf (min a u) (min b u) (mem_univ _) (mem_univ _)) ?_
-    exact eVariationOn.comp_le_of_monotoneOn f (min · u)
-      ((monotone_id.min monotone_const).monotoneOn _)
-      fun t ht ↦ ⟨mem_univ _, min_le_min_right u ht.2.1, min_le_min_right u ht.2.2⟩
-
-end Classes
-
 /-! ### Sums -/
 
 section Sums
@@ -188,8 +152,8 @@ variable [SecondCountableTopology ι] [IsFiniteMeasure P]
 protected theorem IsSemimartingaleDecomposition.add (hX : IsSemimartingaleDecomposition X M A 𝓕 P)
     (hY : IsSemimartingaleDecomposition Y N B 𝓕 P) :
     IsSemimartingaleDecomposition (X + Y) (M + N) (A + B) 𝓕 P where
-  locally_martingale := hX.locally_martingale.map₂ isStable_martingale_isCadlag
-    isStable_martingale_isCadlag hY.locally_martingale (· + ·) (add_zero 0) fun _ _ h h' ↦
+  locally_martingale := hX.locally_martingale.map₂ 𝓕.isStable_martingale_isCadlag
+    𝓕.isStable_martingale_isCadlag hY.locally_martingale (· + ·) (add_zero 0) fun _ _ h h' ↦
       ⟨h.1.add h'.1, fun ω ↦ (h.2 ω).add (h'.2 ω)⟩
   stronglyAdapted := hX.stronglyAdapted.add hY.stronglyAdapted
   isRightContinuous ω := (hX.isRightContinuous ω).add (hY.isRightContinuous ω)
@@ -239,12 +203,15 @@ theorem isSemimartingale_iff_forall_basis_repr {κ : Type*} [Finite κ] (b : Mod
   have := Fintype.ofFinite κ
   have : FiniteDimensional ℝ F := b.finiteDimensional_of_finite
   have : CompleteSpace F := FiniteDimensional.completeSpace ℝ F
-  refine ⟨fun h k ↦ h.continuousLinearMap_comp (b.coord k).toContinuousLinearMap, fun h ↦ ?_⟩
+  refine ⟨fun h k ↦ ?_, fun h ↦ ?_⟩
+  · simpa only [LinearMap.coe_toContinuousLinearMap', Module.Basis.coord_apply] using
+      h.continuousLinearMap_comp (b.coord k).toContinuousLinearMap
   have hX : X = ∑ k, fun t ω ↦ b.repr (X t ω) k • b k := by
     ext t ω
     simp only [Finset.sum_apply, b.sum_repr]
   rw [hX]
-  exact .finsetSum fun k _ ↦
+  refine .finsetSum fun k _ ↦ ?_
+  simpa only [ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.id_apply] using
     (h k).continuousLinearMap_comp ((ContinuousLinearMap.id ℝ ℝ).smulRight (b k))
 
 end Sums
@@ -262,12 +229,13 @@ protected theorem IsSemimartingaleDecomposition.stoppedProcess
     IsSemimartingaleDecomposition (stoppedProcess X τ) (stopIndicator τ M) (stopIndicator τ A)
       𝓕 P where
   locally_martingale :=
-    isStable_iff_stopIndicator.1 isStable_martingale_isCadlag.locally M h.locally_martingale τ hτ
-  stronglyAdapted := stronglyAdapted_stopIndicator h.stronglyAdapted h.isRightContinuous hτ
+    isStable_iff_stopIndicator.1 𝓕.isStable_martingale_isCadlag.locally M h.locally_martingale τ hτ
+  stronglyAdapted := (isStable_iff_stopIndicator.1 𝓕.isStable_stronglyAdapted_isRightContinuous A
+    ⟨h.stronglyAdapted, h.isRightContinuous⟩ τ hτ).1
   isRightContinuous := isStable_iff_stopIndicator.1 𝓕.isStable_isRightContinuous A
     h.isRightContinuous τ hτ
-  locallyBoundedVariationOn ω :=
-    locallyBoundedVariationOn_stopIndicator (h.locallyBoundedVariationOn ω)
+  locallyBoundedVariationOn := isStable_iff_stopIndicator.1
+    𝓕.isStable_locallyBoundedVariationOn A h.locallyBoundedVariationOn τ hτ
   localMartingale_bot := by simp [h.localMartingale_bot]
   finiteVariation_bot := by simp [h.finiteVariation_bot]
   eq_add t ω := by
@@ -305,7 +273,8 @@ semimartingale. -/
 protected theorem IsSemimartingale.stopIndicator (hX : IsSemimartingale X 𝓕 P)
     (hτ : IsStoppingTime 𝓕 τ) : IsSemimartingale (stopIndicator τ X) 𝓕 P :=
   have ⟨_, _, h⟩ := hX.exists_isSemimartingaleDecomposition
-  ⟨stronglyAdapted_stopIndicator hX.stronglyAdapted hX.isRightContinuous hτ,
+  ⟨(isStable_iff_stopIndicator.1 𝓕.isStable_stronglyAdapted_isRightContinuous X
+      ⟨hX.stronglyAdapted, hX.isRightContinuous⟩ τ hτ).1,
     isStable_iff_stopIndicator.1 𝓕.isStable_isCadlag X hX.isCadlag τ hτ, _, _, h.stopIndicator hτ⟩
 
 /-- Semimartingales form a stable class. -/
@@ -330,27 +299,24 @@ private theorem exists_compatible_decomposition
     (h : Locally (fun Y ↦ IsSemimartingale Y 𝓕 P) 𝓕 X P) :
     ∃ (τ : ℕ → Ω → WithTop ι) (M A : ℕ → ι → Ω → F), IsLocalizingSequence 𝓕 τ P ∧
       (∀ n, Locally (fun Y ↦ Martingale Y 𝓕 P ∧ ∀ ω, IsCadlag (Y · ω)) 𝓕 (M n) P) ∧
-      (∀ n, StronglyAdapted 𝓕 (A n) ∧ (∀ ω, IsRightContinuous (A n · ω)) ∧
+      (∀ n, (StronglyAdapted 𝓕 (A n) ∧ ∀ ω, IsRightContinuous (A n · ω)) ∧
         ∀ ω, LocallyBoundedVariationOn (A n · ω) univ) ∧
       (∀ n, stopIndicator (τ n) (X - fun _ ↦ X ⊥) ≡ᵐ[P] M n + A n) ∧
       ∀ n m, n ≤ m → stopIndicator (τ n) (A m) ≡ᵐ[P] A n := by
-  have hstable := isStable_martingale_isCadlag (P := P) (𝓕 := 𝓕) (F := F)
+  have hstable := 𝓕.isStable_martingale_isCadlag (P := P) (E := F)
   obtain ⟨τ, M, A, hτ, hM, hA, hMA, -, hAA⟩ := Locally.exists_compatible_add
     (p := fun Y ↦ Locally (fun Z ↦ Martingale Z 𝓕 P ∧ ∀ ω, IsCadlag (Z · ω)) 𝓕 Y P)
-    (q := fun Y ↦ StronglyAdapted 𝓕 Y ∧ (∀ ω, IsRightContinuous (Y · ω)) ∧
+    (q := fun Y ↦ (StronglyAdapted 𝓕 Y ∧ ∀ ω, IsRightContinuous (Y · ω)) ∧
       ∀ ω, LocallyBoundedVariationOn (Y · ω) univ) (X := X - fun _ ↦ X ⊥) hstable.locally
     (fun Y Z hY hZ ↦ hY.map₂ hstable hstable hZ (· - ·) (sub_zero 0)
       fun _ _ h h' ↦ ⟨h.1.sub h'.1, fun ω ↦ (h.2 ω).sub (h'.2 ω)⟩)
-    (isStable_iff_stopIndicator.2 fun Y hY τ hτ ↦
-      ⟨stronglyAdapted_stopIndicator hY.1 hY.2.1 hτ,
-        isStable_iff_stopIndicator.1 𝓕.isStable_isRightContinuous Y hY.2.1 τ hτ,
-        fun ω ↦ locallyBoundedVariationOn_stopIndicator (hY.2.2 ω)⟩)
-    (fun Y Z hY hZ ↦ ⟨hY.1.sub hZ.1, fun ω ↦ (hY.2.1 ω).sub (hZ.2.1 ω),
-      fun ω ↦ (hY.2.2 ω).sub (hZ.2.2 ω)⟩) <| by
+    (𝓕.isStable_stronglyAdapted_isRightContinuous.and 𝓕.isStable_locallyBoundedVariationOn)
+    (fun Y Z hY hZ ↦ ⟨⟨hY.1.1.sub hZ.1.1, fun ω ↦ (hY.1.2 ω).sub (hZ.1.2 ω)⟩,
+      fun ω ↦ (hY.2 ω).sub (hZ.2 ω)⟩) <| by
     obtain ⟨τ, hτ, hτX⟩ := locally_iff_stopIndicator.1 h
     refine locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ ?_⟩
     obtain ⟨M, A, hMA⟩ := (hτX n).exists_isSemimartingaleDecomposition
-    refine ⟨M, A, hMA.locally_martingale, ⟨hMA.stronglyAdapted, hMA.isRightContinuous,
+    refine ⟨M, A, hMA.locally_martingale, ⟨⟨hMA.stronglyAdapted, hMA.isRightContinuous⟩,
       hMA.locallyBoundedVariationOn⟩, ae_of_all _ fun ω t ↦ ?_⟩
     rw [stopIndicator_sub, stopIndicator_const, ← stopIndicator_bot]
     simp only [Pi.sub_apply, Pi.add_apply, hMA.eq_add t ω]
@@ -361,24 +327,23 @@ private theorem exists_compatible_decomposition
 adapted process with càdlàg paths which is locally a semimartingale is a semimartingale. -/
 theorem isSemimartingale_of_locally (hX : StronglyAdapted 𝓕 X) (hXc : ∀ ω, IsCadlag (X · ω))
     (h : Locally (fun Y ↦ IsSemimartingale Y 𝓕 P) 𝓕 X P) : IsSemimartingale X 𝓕 P := by
-  borelize ι
   obtain ⟨τ, M, A, hτ, hM, hA, hMA, hAA⟩ := exists_compatible_decomposition h
   -- The finite variation part of `X` is obtained by gluing the processes `A n`.
   obtain ⟨A₀, hA₀, hA₀c, hA₀v, -, hA₀A⟩ := exists_locallyBoundedVariationOn_patch_stopIndicator
-    hτ.tendsto_top (fun n ↦ (hA n).1) (fun n ↦ (hA n).2.1) (fun n ↦ (hA n).2.2) hAA
+    hτ.tendsto_top (fun n ↦ (hA n).1.1) (fun n ↦ (hA n).1.2) (fun n ↦ (hA n).2) hAA
   -- What remains of `X` is locally a local martingale, since its stages are the `M n`.
   let M₀ : ι → Ω → F := X - (fun _ ↦ X ⊥) - A₀
   have hM₀ : StronglyAdapted 𝓕 M₀ := (hX.sub fun _ ↦ (hX ⊥).mono (𝓕.mono bot_le)).sub hA₀
   have hM₀c (ω : Ω) : IsCadlag (M₀ · ω) :=
     ((hXc ω).sub .const).sub ((hA₀v ω).isCadlag (hA₀c ω))
-  refine .of_ae_eq (M := M₀) hX hXc (isStable_martingale_isCadlag.locally_locally_iff'.1
+  refine .of_ae_eq (M := M₀) hX hXc (𝓕.isStable_martingale_isCadlag.locally_locally_iff'.1
     (locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ ?_⟩)).left hA₀ hA₀c hA₀v
     (ae_of_all _ fun ω t ↦ by simp only [M₀, Pi.sub_apply]; abel)
-  have hc := isStable_iff_stopIndicator.1 𝓕.isStable_isCadlag M₀ hM₀c _ (hτ.isStoppingTime n)
-  refine (𝓕.isStable_isCadlag.locally_and_iff_of_prop hc).2 <|
-    ((stronglyAdapted_stopIndicator hM₀ (fun ω ↦ (hM₀c ω).isRightContinuous)
-      (hτ.isStoppingTime n)).isStronglyProgressive_of_isRightContinuous
-        fun ω ↦ (hc ω).isRightContinuous).locally_martingale_of_indist (hM n).left ?_
+  refine (isStable_iff_stopIndicator.1 𝓕.isStable_stronglyAdapted_isRightContinuous M₀
+    ⟨hM₀, fun ω ↦ (hM₀c ω).isRightContinuous⟩ _
+    (hτ.isStoppingTime n)).1.locally_martingale_isCadlag_of_indist
+      (isStable_iff_stopIndicator.1 𝓕.isStable_isCadlag M₀ hM₀c _ (hτ.isStoppingTime n))
+      (hM n).left ?_
   filter_upwards [hMA n, hA₀A n] with ω h₁ h₂ t
   rw [stopIndicator_sub, Pi.sub_apply, Pi.sub_apply, h₁ t, h₂ t]
   simp

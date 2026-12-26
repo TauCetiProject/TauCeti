@@ -13,7 +13,7 @@ public import TauCeti.Probability.Process.StopIndicator
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Topology.EMetricSpace.BoundedVariation
-import TauCeti.Topology.EMetricSpace.BoundedVariation.RightContinuous
+import TauCeti.Topology.EMetricSpace.BoundedVariation.Domination
 import TauCeti.Topology.Order.Cadlag
 
 /-!
@@ -252,6 +252,18 @@ theorem exists_patch_stopIndicator [ℱ.IsComplete P]
 
 variable [TopologicalSpace E]
 
+omit [TopologicalSpace ι] [OrderTopology ι] in
+/-- A process `Y` which vanishes off an event `G` known at the initial time, and which agrees on `G`
+at each time with the strongly adapted stages `X n` for all large `n`, is strongly adapted. -/
+private theorem stronglyAdapted_of_eventually_eqOn [PseudoMetrizableSpace E]
+    {Y : ι → Ω → E} {G : Set Ω} (hX : ∀ n, StronglyAdapted ℱ (X n)) (hG : MeasurableSet[ℱ ⊥] G)
+    (h0 : ∀ ω ∉ G, ∀ t, Y t ω = 0)
+    (hY : ∀ ω ∈ G, ∀ t, ∀ᶠ n in atTop, EqOn (Y · ω) (X n · ω) (Iic t)) :
+    StronglyAdapted ℱ Y := fun t ↦
+  stronglyMeasurable_of_tendsto atTop (fun n ↦ (hX n t).indicator (ℱ.mono bot_le _ hG))
+    (tendsto_pi_nhds.mpr fun ω ↦ tendsto_indicator_of_eventually_eq
+      (fun hω ↦ h0 ω hω t) fun hω ↦ (hY ω hω t).mono fun _ hn ↦ hn self_mem_Iic)
+
 /-- Gluing of adapted càdlàg processes. On a complete filtration, strongly adapted processes `X n`
 with càdlàg paths which are compatible along random times `τ n` tending almost surely to infinity
 are, up to indistinguishability, the stopped stages of one strongly adapted process `Y` with càdlàg
@@ -267,11 +279,7 @@ theorem exists_stronglyAdapted_patch_stopIndicator [PseudoMetrizableSpace E] [�
       (∀ ω, (∀ t, Y t ω = 0) ∨ ∀ t, ∀ᶠ n in atTop, EqOn (Y · ω) (X n · ω) (Iic t)) ∧
       ∀ n, stopIndicator (τ n) Y ≡ᵐ[P] X n := by
   obtain ⟨G, Y, hG, -, h0, hY, hstop⟩ := exists_patch_stopIndicator (ℱ := ℱ) hτ hcompat
-  refine ⟨Y, fun t ↦ ?_, fun ω ↦ ?_, fun ω ↦ ?_, hstop⟩
-  · exact stronglyMeasurable_of_tendsto atTop
-      (fun n ↦ (hX n t).indicator (ℱ.mono bot_le _ hG))
-      (tendsto_pi_nhds.mpr fun ω ↦ tendsto_indicator_of_eventually_eq
-        (fun hω ↦ h0 ω hω t) fun hω ↦ (hY ω hω t).mono fun n hn ↦ hn self_mem_Iic)
+  refine ⟨Y, stronglyAdapted_of_eventually_eqOn hX hG h0 hY, fun ω ↦ ?_, fun ω ↦ ?_, hstop⟩
   · by_cases hω : ω ∈ G
     · refine isCadlag_of_forall_exists_eqOn_Iic fun t ↦ ?_
       obtain ⟨n, hn⟩ := (hY ω hω t).exists
@@ -281,15 +289,15 @@ theorem exists_stronglyAdapted_patch_stopIndicator [PseudoMetrizableSpace E] [�
     exacts [Or.inr (hY ω hω), Or.inl (h0 ω hω)]
 
 /-- Gluing of adapted processes of finite variation. On a complete filtration, strongly adapted
-processes `X n` whose paths are right-continuous and have locally bounded variation, with values in
-a complete space, which are compatible along random times `τ n` tending almost surely to infinity
-are, up to indistinguishability, the stopped stages of one strongly adapted process `Y` with
-right-continuous paths of locally bounded variation. Every path of `Y` is either zero or agrees on
-each `[⊥, t]` with that of `X n` for all large `n`; in particular `Y` vanishes at the initial time
-if all the `X n` do. -/
+processes `X n` whose paths are right-continuous and have locally bounded variation, which are
+compatible along random times `τ n` tending almost surely to infinity are, up to
+indistinguishability, the stopped stages of one strongly adapted process `Y` with right-continuous
+paths of locally bounded variation. Every path of `Y` is either zero or agrees on each `[⊥, t]` with
+that of `X n` for all large `n`; in particular `Y` vanishes at the initial time if all the `X n`
+do. -/
 theorem exists_locallyBoundedVariationOn_patch_stopIndicator {ι Ω E : Type*} [LinearOrder ι]
-    [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι] [PseudoEMetricSpace E] [CompleteSpace E]
-    [Zero E] {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ι mΩ} [ℱ.IsComplete P]
+    [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι] [PseudoEMetricSpace E] [Zero E]
+    {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ι mΩ} [ℱ.IsComplete P]
     {τ : ℕ → Ω → WithTop ι} {X : ℕ → ι → Ω → E}
     (hτ : ∀ᵐ ω ∂P, Tendsto (τ · ω) atTop (𝓝 ⊤)) (hX : ∀ n, StronglyAdapted ℱ (X n))
     (hc : ∀ n ω, _root_.IsRightContinuous (X n · ω))
@@ -299,15 +307,21 @@ theorem exists_locallyBoundedVariationOn_patch_stopIndicator {ι Ω E : Type*} [
       (∀ ω, LocallyBoundedVariationOn (Y · ω) univ) ∧
       (∀ ω, (∀ t, Y t ω = 0) ∨ ∀ t, ∀ᶠ n in atTop, EqOn (Y · ω) (X n · ω) (Iic t)) ∧
       ∀ n, stopIndicator (τ n) Y ≡ᵐ[P] X n := by
-  obtain ⟨Y, hY, hYc, hYX, hstop⟩ := exists_stronglyAdapted_patch_stopIndicator hτ hX
-    (fun n ω ↦ (hv n ω).isCadlag (hc n ω)) hcompat
-  refine ⟨Y, hY, fun ω ↦ (hYc ω).isRightContinuous, fun ω a b ha hb ↦ ?_, hYX, hstop⟩
-  rcases hYX ω with h0 | h
-  · rw [BoundedVariationOn, eVariationOn.constant_on (subsingleton_singleton.anti
-      (image_subset_iff.2 fun t _ ↦ h0 t))]
-    exact ENNReal.zero_ne_top
-  · obtain ⟨n, hn⟩ := (h b).exists
-    exact (hv n ω a b ha hb).congr fun t ht ↦ (hn ht.2.2).symm
+  obtain ⟨G, Y, hG, -, h0, hY, hstop⟩ := exists_patch_stopIndicator (ℱ := ℱ) hτ hcompat
+  have hYX (ω : Ω) : (∀ t, Y t ω = 0) ∨ ∀ t, ∀ᶠ n in atTop, EqOn (Y · ω) (X n · ω) (Iic t) := by
+    by_cases hω : ω ∈ G
+    exacts [Or.inr (hY ω hω), Or.inl (h0 ω hω)]
+  refine ⟨Y, stronglyAdapted_of_eventually_eqOn hX hG h0 hY, fun ω ↦ ?_, fun ω ↦ ?_, hYX, hstop⟩
+  · rcases hYX ω with h | h
+    · simpa only [h] using continuous_const.isRightContinuous
+    · exact isRightContinuous_of_forall_exists_eqOn_Iic fun t ↦
+        have ⟨n, hn⟩ := (h t).exists
+        ⟨_, hc n ω, hn⟩
+  · rcases hYX ω with h | h
+    · simpa only [h] using LocallyBoundedVariationOn.const (0 : E) univ
+    · intro a b ha hb
+      obtain ⟨n, hn⟩ := (h b).exists
+      exact (hv n ω a b ha hb).congr fun t ht ↦ (hn ht.2.2).symm
 
 /-- Gluing of predictable processes. On a complete filtration, strongly predictable processes `X n`
 which are compatible along random times `τ n` tending almost surely to infinity are, up to

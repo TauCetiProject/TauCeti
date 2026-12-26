@@ -10,12 +10,11 @@ public import Mathlib.Probability.Process.Indistinguishable
 public import Mathlib.Probability.Process.LocalProperty
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import Mathlib.Topology.Order.Cadlag
-import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.Probability.Martingale.Local.Centering
 import TauCeti.Probability.Martingale.Local.Congruence
 import TauCeti.Probability.Process.LocalProperty.Path
-import TauCeti.Probability.Process.Progressive
 import TauCeti.Topology.EMetricSpace.BoundedVariation
+import TauCeti.Topology.EMetricSpace.BoundedVariation.Domination
 import TauCeti.Topology.EMetricSpace.BoundedVariation.RightContinuous
 
 /-!
@@ -48,7 +47,8 @@ definition of He, Wang and Yan rather than the one of Métivier.
 * `TauCeti.isSemimartingale_of_locallyBoundedVariationOn`,
   `TauCeti.isSemimartingale_of_locally_martingale` and `MeasureTheory.Martingale.isSemimartingale`:
   adapted processes with right-continuous paths of locally bounded variation, local martingales and
-  martingales are semimartingales.
+  martingales are semimartingales. In the first case the decomposition with zero local martingale
+  part is given by `TauCeti.isSemimartingaleDecomposition_of_locallyBoundedVariationOn`.
 * `TauCeti.isSemimartingale_of_locallyFiniteOrder`: in discrete time every adapted process is a
   semimartingale.
 
@@ -109,13 +109,18 @@ structure IsSemimartingale (X : ι → Ω → F) (𝓕 : Filtration ι mΩ) (P :
 
 namespace IsSemimartingaleDecomposition
 
+/-- The value of the local martingale part of a semimartingale decomposition `X = X ⊥ + M + A` is
+`M t ω = X t ω - X ⊥ ω - A t ω`. -/
+theorem localMartingale_apply (h : IsSemimartingaleDecomposition X M A 𝓕 P) (t : ι) (ω : Ω) :
+    M t ω = X t ω - X ⊥ ω - A t ω := by
+  rw [h.eq_add t ω]
+  abel
+
 /-- The local martingale part of a semimartingale decomposition `X = X ⊥ + M + A` is
 `X - X ⊥ - A`. -/
 theorem localMartingale_eq (h : IsSemimartingaleDecomposition X M A 𝓕 P) :
-    M = X - (fun _ ↦ X ⊥) - A := by
-  ext t ω
-  simp only [Pi.sub_apply, h.eq_add t ω]
-  abel
+    M = X - (fun _ ↦ X ⊥) - A :=
+  funext₂ h.localMartingale_apply
 
 /-- The local martingale part of a semimartingale decomposition of an adapted process is adapted. -/
 theorem stronglyAdapted_localMartingale (h : IsSemimartingaleDecomposition X M A 𝓕 P)
@@ -150,43 +155,43 @@ theorem IsSemimartingale.stronglyMeasurable (hX : IsSemimartingale X 𝓕 P) (t 
 
 /-! ### Processes of finite variation -/
 
-omit [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι] [NormedSpace ℝ F] in
-/-- A constant path has locally bounded variation. -/
-private theorem locallyBoundedVariationOn_const (c : F) :
-    LocallyBoundedVariationOn (fun _ : ι ↦ c) univ := fun a b _ _ ↦ by
-  rw [BoundedVariationOn, eVariationOn.constant_on (by grind [Set.Subsingleton])]
-  exact ENNReal.zero_ne_top
-
-/-- To show that `X` is a semimartingale it is enough to find an adapted process `A` with
-right-continuous paths of locally bounded variation, with arbitrary initial value, such that
-`X - A`, minus its initial value, is a local martingale. -/
-private theorem isSemimartingale_of_locally_sub (hX : StronglyAdapted 𝓕 X)
-    (hXc : ∀ ω, IsCadlag (X · ω)) (hA : StronglyAdapted 𝓕 A)
+/-- If `A` is an adapted process with right-continuous paths of locally bounded variation, with
+arbitrary initial value, such that `X - A`, minus its initial value, is a local martingale, then
+`X = X ⊥ + (X - X ⊥ - (A - A ⊥)) + (A - A ⊥)` is a semimartingale decomposition. -/
+private theorem isSemimartingaleDecomposition_of_locally_sub (hA : StronglyAdapted 𝓕 A)
     (hAc : ∀ ω, IsRightContinuous (A · ω)) (hAv : ∀ ω, LocallyBoundedVariationOn (A · ω) univ)
     (hM : Locally (fun Y ↦ Martingale Y 𝓕 P ∧ ∀ ω, IsCadlag (Y · ω)) 𝓕
-      (X - (fun _ ↦ X ⊥) - (A - fun _ ↦ A ⊥)) P) : IsSemimartingale X 𝓕 P where
-  stronglyAdapted := hX
-  isCadlag := hXc
-  exists_isSemimartingaleDecomposition := ⟨_, A - fun _ ↦ A ⊥,
-    { locally_martingale := hM
-      stronglyAdapted := hA.sub fun _ ↦ (hA ⊥).mono (𝓕.mono bot_le)
-      isRightContinuous ω := (hAc ω).sub .const
-      locallyBoundedVariationOn ω := (hAv ω).sub (locallyBoundedVariationOn_const _)
-      localMartingale_bot := by simp
-      finiteVariation_bot := sub_self _
-      eq_add t ω := by
-        simp only [Pi.sub_apply]
-        abel }⟩
+      (X - (fun _ ↦ X ⊥) - (A - fun _ ↦ A ⊥)) P) :
+    IsSemimartingaleDecomposition X (X - (fun _ ↦ X ⊥) - (A - fun _ ↦ A ⊥)) (A - fun _ ↦ A ⊥)
+      𝓕 P where
+  locally_martingale := hM
+  stronglyAdapted := hA.sub fun _ ↦ (hA ⊥).mono (𝓕.mono bot_le)
+  isRightContinuous ω := (hAc ω).sub .const
+  locallyBoundedVariationOn ω := (hAv ω).sub (.const _ _)
+  localMartingale_bot := by simp
+  finiteVariation_bot := sub_self _
+  eq_add t ω := by
+    simp only [Pi.sub_apply]
+    abel
+
+/-- An adapted process `A` with right-continuous paths of locally bounded variation has the
+semimartingale decomposition `A = A ⊥ + 0 + (A - A ⊥)`, whose local martingale part is zero. -/
+theorem isSemimartingaleDecomposition_of_locallyBoundedVariationOn (hA : StronglyAdapted 𝓕 A)
+    (hc : ∀ ω, IsRightContinuous (A · ω)) (hv : ∀ ω, LocallyBoundedVariationOn (A · ω) univ) :
+    IsSemimartingaleDecomposition A 0 (A - fun _ ↦ A ⊥) 𝓕 P := by
+  have h := isSemimartingaleDecomposition_of_locally_sub (P := P) (X := A) hA hc hv <| by
+    rw [sub_self]
+    exact .of_prop ⟨martingale_zero F 𝓕 P, fun _ ↦ .const⟩
+  rwa [sub_self] at h
 
 /-- An adapted process with càdlàg paths of locally bounded variation is a semimartingale. When the
 values are in a complete space, it is enough that the paths are right-continuous, see
 `TauCeti.isSemimartingale_of_locallyBoundedVariationOn`. -/
 theorem isSemimartingale_of_isCadlag_of_locallyBoundedVariationOn (hA : StronglyAdapted 𝓕 A)
     (hc : ∀ ω, IsCadlag (A · ω)) (hv : ∀ ω, LocallyBoundedVariationOn (A · ω) univ) :
-    IsSemimartingale A 𝓕 P := by
-  refine isSemimartingale_of_locally_sub hA hc hA (fun ω ↦ (hc ω).isRightContinuous) hv ?_
-  rw [sub_self]
-  exact .of_prop ⟨martingale_zero F 𝓕 P, fun _ ↦ .const⟩
+    IsSemimartingale A 𝓕 P :=
+  ⟨hA, hc, _, _, isSemimartingaleDecomposition_of_locallyBoundedVariationOn hA
+    (fun ω ↦ (hc ω).isRightContinuous) hv⟩
 
 /-- An adapted process with right-continuous paths of locally bounded variation, with values in a
 Banach space, is a semimartingale. -/
@@ -200,19 +205,54 @@ semimartingale. The value need not be integrable. -/
 theorem isSemimartingale_const {ξ : Ω → F} (hξ : StronglyMeasurable[𝓕 ⊥] ξ) :
     IsSemimartingale (fun _ ↦ ξ) 𝓕 P :=
   isSemimartingale_of_isCadlag_of_locallyBoundedVariationOn (fun _ ↦ hξ.mono (𝓕.mono bot_le))
-    (fun _ ↦ .const) fun _ ↦ locallyBoundedVariationOn_const _
+    (fun _ ↦ .const) fun _ ↦ .const _ _
 
-/-- **Semimartingales in discrete time.** If the time set is locally finite, for example `ℕ`, every
-adapted process is a semimartingale. -/
-theorem isSemimartingale_of_locallyFiniteOrder [LocallyFiniteOrder ι] (hX : StronglyAdapted 𝓕 X) :
-    IsSemimartingale X 𝓕 P := by
+omit [OrderBot ι] in
+/-- The order topology of a locally finite linear order is discrete. -/
+private theorem discreteTopology_of_locallyFiniteOrder [LocallyFiniteOrder ι] :
+    DiscreteTopology ι :=
   let := LinearLocallyFiniteOrder.succOrder ι
   let := LinearLocallyFiniteOrder.predOrder ι
-  have : DiscreteTopology ι := .of_predOrder_succOrder
-  refine isSemimartingale_of_isCadlag_of_locallyBoundedVariationOn hX
-    (fun _ ↦ continuous_of_discreteTopology.isCadlag) fun _ a b _ _ ↦ ?_
+  .of_predOrder_succOrder
+
+/-- If the time set is locally finite, for example `ℕ`, every adapted process `X` has the
+semimartingale decomposition `X = X ⊥ + 0 + (X - X ⊥)`, whose local martingale part is zero. -/
+theorem isSemimartingaleDecomposition_of_locallyFiniteOrder [LocallyFiniteOrder ι]
+    (hX : StronglyAdapted 𝓕 X) :
+    IsSemimartingaleDecomposition X 0 (X - fun _ ↦ X ⊥) 𝓕 P := by
+  have := discreteTopology_of_locallyFiniteOrder (ι := ι)
+  refine isSemimartingaleDecomposition_of_locallyBoundedVariationOn hX
+    (fun _ ↦ continuous_of_discreteTopology.isRightContinuous) fun _ a b _ _ ↦ ?_
   have : Finite (univ ∩ Icc a b : Set ι) := ((finite_Icc a b).inter_of_right univ).to_subtype
   exact .of_finite _ _
+
+/-- **Semimartingales in discrete time.** If the time set is locally finite, for example `ℕ`, every
+adapted process is a semimartingale. Its decomposition with zero local martingale part is given by
+`TauCeti.isSemimartingaleDecomposition_of_locallyFiniteOrder`. -/
+theorem isSemimartingale_of_locallyFiniteOrder [LocallyFiniteOrder ι] (hX : StronglyAdapted 𝓕 X) :
+    IsSemimartingale X 𝓕 P :=
+  have := discreteTopology_of_locallyFiniteOrder (ι := ι)
+  ⟨hX, fun _ ↦ continuous_of_discreteTopology.isCadlag, _, _,
+    isSemimartingaleDecomposition_of_locallyFiniteOrder hX⟩
+
+/-! ### Local martingales -/
+
+/-- An adapted process with càdlàg paths which is locally a martingale is a semimartingale. -/
+theorem isSemimartingale_of_locally_martingale [CompleteSpace F] [SigmaFiniteFiltration P 𝓕]
+    (hX : StronglyAdapted 𝓕 X) (hXc : ∀ ω, IsCadlag (X · ω))
+    (hM : Locally (fun Y ↦ Martingale Y 𝓕 P) 𝓕 X P) : IsSemimartingale X 𝓕 P := by
+  refine ⟨hX, hXc, _, _, isSemimartingaleDecomposition_of_locally_sub (stronglyAdapted_zero F 𝓕)
+    (fun _ ↦ .const) (fun _ ↦ .const 0 univ) ?_⟩
+  have h0 : (0 : ι → Ω → F) - (fun _ ↦ (0 : ι → Ω → F) ⊥) = 0 := sub_self _
+  rw [h0, sub_zero]
+  exact (𝓕.isStable_isCadlag.locally_and_iff_of_prop fun ω ↦ (hXc ω).sub .const).2
+    hM.martingale_sub_initialValue
+
+/-- A martingale with càdlàg paths is a semimartingale. -/
+theorem _root_.MeasureTheory.Martingale.isSemimartingale [CompleteSpace F]
+    [SigmaFiniteFiltration P 𝓕] (hX : Martingale X 𝓕 P) (hXc : ∀ ω, IsCadlag (X · ω)) :
+    IsSemimartingale X 𝓕 P :=
+  isSemimartingale_of_locally_martingale hX.stronglyAdapted hXc (.of_prop hX)
 
 /-! ### Decompositions up to indistinguishability -/
 
@@ -228,20 +268,15 @@ theorem IsSemimartingale.of_ae_eq (hX : StronglyAdapted 𝓕 X) (hXc : ∀ ω, I
     (hM : Locally (fun Y ↦ Martingale Y 𝓕 P) 𝓕 M P) (hA : StronglyAdapted 𝓕 A)
     (hAc : ∀ ω, IsRightContinuous (A · ω)) (hAv : ∀ ω, LocallyBoundedVariationOn (A · ω) univ)
     (h : ∀ᵐ ω ∂P, ∀ t, X t ω = X ⊥ ω + M t ω + A t ω) : IsSemimartingale X 𝓕 P := by
-  borelize ι
-  let M' : ι → Ω → F := X - (fun _ ↦ X ⊥) - (A - fun _ ↦ A ⊥)
-  have hM' : StronglyAdapted 𝓕 M' := (hX.sub fun _ ↦ (hX ⊥).mono (𝓕.mono bot_le)).sub
-    (hA.sub fun _ ↦ (hA ⊥).mono (𝓕.mono bot_le))
-  have hc (ω : Ω) : IsCadlag (M' · ω) :=
-    ((hXc ω).sub .const).sub (((hAv ω).isCadlag (hAc ω)).sub .const)
-  refine isSemimartingale_of_locally_sub hX hXc hA hAc hAv
-    ((𝓕.isStable_isCadlag.locally_and_iff_of_prop hc).2 ?_)
-  -- The process `M'` is indistinguishable from the local martingale `M - M ⊥`.
-  refine (hM'.isStronglyProgressive_of_isRightContinuous
-    fun ω ↦ (hc ω).isRightContinuous).locally_martingale_of_indist hM.martingale_sub_initialValue ?_
+  -- The process `X - X ⊥ - (A - A ⊥)` is indistinguishable from the local martingale `M - M ⊥`.
+  refine ⟨hX, hXc, _, _, isSemimartingaleDecomposition_of_locally_sub hA hAc hAv <|
+    ((hX.sub fun _ ↦ (hX ⊥).mono (𝓕.mono bot_le)).sub
+      (hA.sub fun _ ↦ (hA ⊥).mono (𝓕.mono bot_le))).locally_martingale_isCadlag_of_indist
+        (fun ω ↦ ((hXc ω).sub .const).sub (((hAv ω).isCadlag (hAc ω)).sub .const))
+        hM.martingale_sub_initialValue ?_⟩
   filter_upwards [h] with ω hω t
   have h0 : M ⊥ ω + A ⊥ ω = 0 := by simpa [add_assoc] using hω ⊥
-  simp only [M', Pi.sub_apply]
+  simp only [Pi.sub_apply]
   rw [hω t, ← sub_eq_zero, ← neg_eq_zero, ← h0]
   abel
 
@@ -254,18 +289,6 @@ theorem IsSemimartingale.of_indist (hY : IsSemimartingale Y 𝓕 P) (hX : Strong
     hMA.locallyBoundedVariationOn ?_
   filter_upwards [h] with ω hω t
   rw [hω t, hω ⊥, hMA.eq_add t ω]
-
-/-- An adapted process with càdlàg paths which is locally a martingale is a semimartingale. -/
-theorem isSemimartingale_of_locally_martingale (hX : StronglyAdapted 𝓕 X)
-    (hXc : ∀ ω, IsCadlag (X · ω)) (hM : Locally (fun Y ↦ Martingale Y 𝓕 P) 𝓕 X P) :
-    IsSemimartingale X 𝓕 P :=
-  .of_ae_eq hX hXc hM.martingale_sub_initialValue (stronglyAdapted_zero F 𝓕) (fun _ ↦ .const)
-    (fun _ ↦ locallyBoundedVariationOn_const _) (ae_of_all _ fun _ _ ↦ by simp)
-
-/-- A martingale with càdlàg paths is a semimartingale. -/
-theorem _root_.MeasureTheory.Martingale.isSemimartingale (hX : Martingale X 𝓕 P)
-    (hXc : ∀ ω, IsCadlag (X · ω)) : IsSemimartingale X 𝓕 P :=
-  isSemimartingale_of_locally_martingale hX.stronglyAdapted hXc (.of_prop hX)
 
 end Indistinguishable
 
