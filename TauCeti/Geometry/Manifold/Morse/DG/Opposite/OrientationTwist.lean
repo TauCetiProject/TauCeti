@@ -48,6 +48,8 @@ depend only on the index removes this last factor
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
+* `barraudCorneaCocycle_negMorseRankOneTwist`: the Barraud–Cornea cocycle of the twisted backward
+  chain system.
 * `zeroEquiv_negMorseRankOneTwist_chain`: the `0`-chains of the twisted backward chain system.
 * `exists_forall_orientationTransport_criticalOrientation_eq`: the existence of compatible
   orientations of the unstable manifolds of `-X`.
@@ -106,6 +108,24 @@ noncomputable abbrev negMorseRankOneTwist :
       Ioo ((-f) y) ((-f) x) ⊆ closure (range (-c))))
     (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
     (neg_apply_ne_of_forall_criticalPoints_ne hc) L (hX.negMorseTwistingChainSystem hf hc S)
+
+/-- **The Barraud–Cornea cocycle of the twisted backward chain system** is the twist by `L` of the
+Barraud–Cornea cocycle of the backward chain system. -/
+theorem barraudCorneaCocycle_negMorseRankOneTwist :
+    (hX.neg hf).barraudCorneaCocycle hf.neg
+        (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense
+          (Set.equivOfEq criticalPoints_neg x) y :
+          Ioo ((-f) y) ((-f) x) ⊆ closure (range (-c))))
+        (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
+        (neg_apply_ne_of_forall_criticalPoints_ne hc)
+        (hX.negMorseRankOneTwist hf hdense hθ hc L S) =
+      L.twistCocycle ((hX.neg hf).barraudCorneaCocycle hf.neg
+        (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense
+          (Set.equivOfEq criticalPoints_neg x) y :
+          Ioo ((-f) y) ((-f) x) ⊆ closure (range (-c))))
+        (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
+        (neg_apply_ne_of_forall_criticalPoints_ne hc) (hX.negMorseTwistingChainSystem hf hc S)) :=
+  (hX.neg hf).barraudCorneaCocycle_rankOneTwist hf.neg _ _ _ L _
 
 variable {q p : criticalPoints 𝓘(ℝ, E) (-f)}
   (hpq : manifoldMorseIndex 𝓘(ℝ, E) f (Set.equivOfEq criticalPoints_neg p) =
