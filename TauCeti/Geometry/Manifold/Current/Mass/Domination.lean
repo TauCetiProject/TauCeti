@@ -28,6 +28,9 @@ unity. For a discontinuous metric the inequality can fail.
 
 * `TauCeti.TestForm.integrable_norm_formEquiv`: the comass of a test form is integrable for every
   measure which is finite on compact sets.
+* `TauCeti.Current.enorm_apply_le_sum_localMass_mul`: a test form whose support is covered by
+  finitely many open sets `V j`, with comass at most `c j` on `V j`, satisfies
+  `|T s| ≤ ∑ j, localMass T (V j) * c j`.
 * `TauCeti.Current.enorm_apply_le_lintegral_massMeasure`: the domination
   `|T s| ≤ ∫ ‖s x‖ d‖T‖(x)`.
 * `TauCeti.Current.abs_apply_le_integral_massMeasure`: the same inequality with a Bochner integral.
@@ -73,10 +76,13 @@ namespace Current
 variable [T2Space M] [SigmaCompactSpace M] {T : Current I M k}
 
 omit [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
-/-- If the support of a test form `s` is covered by finitely many open sets `V j` on which its
-comass is at most `c j`, then `|T s| ≤ ∑ c j ‖T‖(V j)`. -/
-private theorem enorm_apply_le_sum_localMass_mul (s : TestForm I M k) {N : ℕ} {V : Fin N → Set M}
-    {c : Fin N → ℝ≥0} (hV : ∀ j, IsOpen (V j)) (hsV : closure {x | s x ≠ 0} ⊆ ⋃ j, V j)
+/-- **Localization of the mass bound.** If the support of a test form `s` is covered by finitely
+many open sets `V j` on which its comass is at most `c j`, then
+`|T s| ≤ ∑ j, localMass T (V j) * c j`. The local masses may be infinite, and the metric need not be
+continuous. This is the counterpart for currents on a manifold of
+`Distribution.enorm_apply_le_sum_localMass_mul`. -/
+theorem enorm_apply_le_sum_localMass_mul (s : TestForm I M k) {ι : Type*} [Fintype ι]
+    {V : ι → Set M} {c : ι → ℝ≥0} (hV : ∀ j, IsOpen (V j)) (hsV : closure {x | s x ≠ 0} ⊆ ⋃ j, V j)
     (hc : ∀ j, ∀ x ∈ V j, ‖TestForm.formEquiv s x‖ ≤ c j) :
     ‖T s‖ₑ ≤ ∑ j, T.localMass (V j) * c j := by
   obtain ⟨χ, hχ⟩ := SmoothPartitionOfUnity.exists_isSubordinate I isClosed_closure V hV hsV

@@ -10,7 +10,7 @@ import Mathlib.Data.Finsupp.Encodable
 import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
 import TauCeti.Analysis.Distribution.AELeOfIntegral.ContMDiff
 import TauCeti.Analysis.Normed.Operator.Dense.Range
-import TauCeti.Geometry.Manifold.Current.Mass.DenseTests
+import TauCeti.Geometry.Manifold.Current.DenseTests
 import TauCeti.Geometry.Manifold.Current.Mass.Domination
 import TauCeti.Geometry.Manifold.Current.SmulLeft
 import TauCeti.MeasureTheory.Function.AEAdditiveFamily

@@ -25,6 +25,8 @@ For test functions on an open subset of a normed space, the first statement is
 
 ## Main results
 
+* `TauCeti.exists_seq_tendsto_integral_smul`: the integral of a locally integrable function over a
+  compact set is a limit of its integrals against nonnegative smooth compactly supported functions.
 * `TauCeti.ae_nonneg_of_forall_integral_contMDiff_mul_nonneg`: a locally integrable function `u`
   with `∫ g u dμ ≥ 0` for every smooth compactly supported `g ≥ 0` is nonnegative almost
   everywhere.
@@ -55,10 +57,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-- The integral of a locally integrable function over a compact set is a limit of its integrals
 against nonnegative smooth compactly supported functions. -/
-private theorem exists_seq_tendsto_integral_mul {u : M → ℝ} (hu : LocallyIntegrable u μ)
+theorem exists_seq_tendsto_integral_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {u : M → F} (hu : LocallyIntegrable u μ)
     {s : Set M} (hs : IsCompact s) :
     ∃ g : ℕ → M → ℝ, (∀ n, CMDiff ∞ (g n)) ∧ (∀ n, HasCompactSupport (g n)) ∧
-      (∀ n x, 0 ≤ g n x) ∧ Tendsto (fun n ↦ ∫ x, g n x * u x ∂μ) atTop (𝓝 (∫ x in s, u x ∂μ)) := by
+      (∀ n x, 0 ≤ g n x) ∧ Tendsto (fun n ↦ ∫ x, g n x • u x ∂μ) atTop (𝓝 (∫ x in s, u x ∂μ)) := by
   have := I.locallyCompactSpace
   have := ChartedSpace.locallyCompactSpace H M
   have := I.secondCountableTopology
@@ -82,12 +85,12 @@ private theorem exists_seq_tendsto_integral_mul {u : M → ℝ} (hu : LocallyInt
   refine tendsto_integral_of_dominated_convergence
     ((cthickening δ s).indicator fun x ↦ ‖u x‖) (fun n ↦ ?_) ?_ (fun n ↦ .of_forall fun x ↦ ?_)
     (.of_forall fun x ↦ ?_)
-  · exact (hg n).continuous.aestronglyMeasurable.mul hu.aestronglyMeasurable
+  · exact (hg n).continuous.aestronglyMeasurable.smul hu.aestronglyMeasurable
   · exact (integrable_indicator_iff hδ.measurableSet).2 (hu.integrableOn_isCompact hδ).norm
   · by_cases hx : x ∈ cthickening δ s
-    · rw [indicator_of_mem hx, norm_mul, Real.norm_of_nonneg (hr n x).1]
+    · rw [indicator_of_mem hx, norm_smul, Real.norm_of_nonneg (hr n x).1]
       exact mul_le_of_le_one_left (norm_nonneg _) (hr n x).2
-    · rw [indicator_of_notMem hx, hzero n fun h ↦ hx (hsub n h), zero_mul, norm_zero]
+    · rw [indicator_of_notMem hx, hzero n fun h ↦ hx (hsub n h), zero_smul, norm_zero]
   · by_cases hx : x ∈ s
     · simp [h₁ _ x hx, indicator_of_mem hx]
     · rw [indicator_of_notMem hx]
@@ -95,7 +98,7 @@ private theorem exists_seq_tendsto_integral_mul {u : M → ℝ} (hu : LocallyInt
       obtain ⟨η, hη, hxη⟩ : ∃ η, 0 < η ∧ x ∉ thickening η s := by simpa using hx
       refine tendsto_const_nhds.congr' ?_
       filter_upwards [(tendsto_order.1 hε₀).2 _ hη] with n hn
-      rw [hzero n fun h ↦ hxη (thickening_mono hn.le s h), zero_mul]
+      rw [hzero n fun h ↦ hxη (thickening_mono hn.le s h), zero_smul]
 
 /-- **Smooth tests detect nonnegativity.** A locally integrable function whose integrals against
 the nonnegative smooth compactly supported functions are nonnegative is nonnegative almost
@@ -110,7 +113,7 @@ theorem ae_nonneg_of_forall_integral_contMDiff_mul_nonneg {u : M → ℝ} (hu : 
   have := ChartedSpace.secondCountable_of_sigmaCompact H M
   let _ : MetricSpace M := TopologicalSpace.metrizableSpaceMetric M
   have hK (s : Set M) (hs : IsCompact s) : 0 ≤ ∫ x in s, u x ∂μ := by
-    obtain ⟨g, hg, hgc, hg₀, hlim⟩ := exists_seq_tendsto_integral_mul I hu hs
+    obtain ⟨g, hg, hgc, hg₀, hlim⟩ := exists_seq_tendsto_integral_smul I hu hs
     exact ge_of_tendsto' hlim fun n ↦ h _ (hg n) (hgc n) (hg₀ n)
   -- The set where a measurable representative is negative contains no compact set of positive
   -- measure.
