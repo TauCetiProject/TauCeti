@@ -115,14 +115,14 @@ private theorem discriminantRatio_diagonal_mul_apply {c m : ℕ} [NeZero m]
 
 /-- **Every discriminant ratio is a power of an integer times a Siegel product**: for every
 integral matrix `A` of determinant `n` there are `c, m` with `c² m = n` and `δ ∈ SL(2, ℤ)` such
-that `φ_A(τ) = c¹² (∏_{0 < k < m} g_{(0, k/m)}(δ τ))¹²` for every `τ`. The proof takes `c` and
-`c m` to be the elementary divisors of `A`, and `δ` from a factorisation
-`A ∈ SL(2, ℤ) diag(c m, c) δ`. -/
+that `φ_A(τ) = c¹² (∏_{0 < k < m} g_{(0, k/m)}(δ τ))¹²` for every `τ`. -/
 theorem exists_discriminantRatio_eq_pow_mul_prod_siegelFunction
     (A : FixedDetMatrix (Fin 2) ℤ n) :
     ∃ c m : ℕ, c ^ 2 * m = n ∧ ∃ δ : SL(2, ℤ), ∀ τ : ℍ, discriminantRatio A τ =
       (c : ℂ) ^ 12 *
         (∏ k ∈ Finset.Ico 1 m, siegelFunction ![0, (k : ℝ) / m] ((δ • τ : ℍ) : ℂ)) ^ 12 := by
+  -- Take `c` and `c m` to be the elementary divisors of `A`, and `δ` from a factorisation
+  -- `A ∈ SL(2, ℤ) diag(c m, c) δ`.
   obtain ⟨g, δ, c', m', hc', hm', hA⟩ := exists_SL_mul_diagonal_mul_eq_of_det_pos A.val
     (by rw [A.property]; exact_mod_cast NeZero.pos n)
   lift c' to ℕ using hc'.le with c
