@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Int.Interval
+public import Mathlib.Data.Fintype.Sigma
 public import TauCeti.LinearAlgebra.Finsupp.LSum
 public import Mathlib.LinearAlgebra.Finsupp.SumProd
 public import Mathlib.LinearAlgebra.Prod
@@ -149,8 +150,8 @@ theorem sum_elim_oldIndexEquiv {I : Type*} (m : I → ℤ) (p : PrincipalIndex I
     Sum.elim (fun c : CommonIndex m => c.val) (fun r : RemovedIndex m => r.val)
       (oldIndexEquiv m p) = p.val := by
   by_cases h : p.val.snd ≤ m p.val.fst
-  · simp [oldIndexEquiv, h, Sum.elim_inl, Sum.elim_inr, commonSubtypeEquiv_val]
-  · simp [oldIndexEquiv, h, Sum.elim_inl, Sum.elim_inr, removedSubtypeEquiv_val]
+  · simp [oldIndexEquiv, h, Sum.elim_inl, commonSubtypeEquiv_val]
+  · simp [oldIndexEquiv, h, Sum.elim_inr, removedSubtypeEquiv_val]
 
 /-- The inverse old-index split preserves a common coordinate. -/
 @[simp] theorem oldIndexEquiv_symm_inl_val {I : Type*} (m : I → ℤ) (c : CommonIndex m) :
