@@ -77,6 +77,11 @@ smoothness of `P` itself is used.
   `TauCeti.SpinCStructure.quadraticTwoForm_add`: the descended polarization is the polarization of
   `q_x`.
 * `TauCeti.SpinCStructure.quadraticTwoFormPolarBundle_comm`: it is symmetric.
+* `TauCeti.SpinCStructure.cliffordRestriction_symm_quadraticTwoFormPolarBundle`,
+  `TauCeti.SpinCStructure.inner_symm_quadraticTwoFormPolarBundle`,
+  `TauCeti.SpinCStructure.norm_symm_quadraticTwoFormPolarBundle_sq`: its image under the Clifford
+  map, its pairing `⟪q'_x(ψ, φ), α⟫ = Re⟪φ, C_x(α) ψ⟫ / 2` with two-vectors and its norm
+  `‖q'_x(ψ, φ)‖² = (‖ψ‖² ‖φ‖² - Re⟪i ψ, φ⟫²) / 2`.
 * `ContMDiff.quadraticTwoForm`: `q` sends `C^n` sections of `W⁺` to `C^n` sections of `Λ²_s`.
 * `TauCeti.SpinCStructure.contMDiff_quadraticTwoFormPolarBundle`: the descended polarization is a
   `C^n` section of the iterated Hom bundle.
@@ -97,7 +102,7 @@ public section
 noncomputable section
 
 open Bundle MulOpposite Module TauCeti CliffordAlgebra TauCeti.CliffordAlgebra
-open scoped Manifold ContDiff
+open scoped Manifold ContDiff InnerProductSpace
 
 universe w
 
@@ -292,6 +297,60 @@ theorem quadraticTwoForm_add (s : SpinCStructure F E 4) {x : X}
     quadraticTwoFormPolarBundle_mk, twoFormEquiv_symm_mk,
     toExteriorPower_quadraticTwoFormPolarL_apply_apply, map_add,
     SeibergWitten.quadraticTwoForm_add, Submodule.coe_add, Submodule.coe_add, map_add, map_add]
+
+/-- **The Clifford map of the polarization**: `C_x(q'_x(ψ, φ)) = ψφ* + φψ* - Re⟪ψ, φ⟫ Id` in complex
+rank two, the polarization of `C_x(q_x(ψ)) = ψψ* - (‖ψ‖² / 2) Id`. -/
+theorem cliffordRestriction_symm_quadraticTwoFormPolarBundle
+    (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (s : SpinCStructure F E 4) {x : X}
+    (ψ φ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    s.cliffordRestriction o hQ b ρ hρ x
+        ((s.twoFormEquiv hQ b x).symm (s.quadraticTwoFormPolarBundle o hQ b ρ hρ x ψ φ)) =
+      SeibergWitten.quadraticEndPolar ψ φ := by
+  have h := congrArg (s.cliffordRestriction o hQ b ρ hρ x) (s.quadraticTwoForm_add ψ φ)
+  simp only [map_add, cliffordRestriction_quadraticTwoForm h₂, SeibergWitten.quadraticEnd_add]
+    at h
+  exact (add_left_cancel h).symm
+
+/-- **The pairing of the polarization with a two-vector**:
+`⟪q'_x(ψ, φ), α⟫ = Re⟪φ, C_x(α) ψ⟫ / 2`. -/
+theorem inner_symm_quadraticTwoFormPolarBundle (s : SpinCStructure F E 4) {x : X}
+    [FiniteDimensional ℝ (E x)] (α : ⋀[ℝ]^2 (E x)) (ψ φ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    ⟪(s.twoFormEquiv hQ b x).symm (s.quadraticTwoFormPolarBundle o hQ b ρ hρ x ψ φ), α⟫_ℝ =
+      (⟪φ, s.cliffordRestriction o hQ b ρ hρ x α ψ⟫_ℂ).re / 2 := by
+  obtain ⟨p, ψ, rfl⟩ := AssociatedBundle.exists_mk ψ
+  obtain ⟨φ, rfl⟩ := (AssociatedBundle.mk_bijective (G := SpinC)
+    (F := o.HalfSpinModel hQ b ρ hρ 1) p).2 φ
+  -- Move `α` into the frame `p`, where both sides are the model identity.
+  have hα : α = exteriorPower.map 2 (s.vectorFrame b p).symm.toLinearMap
+      (exteriorPower.map 2 (s.vectorFrame b p).toLinearMap α) := by
+    rw [← LinearMap.comp_apply, ← exteriorPower.map_comp]
+    simp
+  rw [quadraticTwoFormPolarBundle_mk, twoFormEquiv_symm_mk,
+    toExteriorPower_quadraticTwoFormPolarL_apply_apply, cliffordRestriction_mk,
+    AssociatedBundle.inner_mk,
+    ← LinearIsometryEquiv.inner_map_map (toPositiveHalfSpinors o hQ b ρ hρ),
+    LinearIsometryEquiv.apply_symm_apply,
+    ← SeibergWitten.inner_quadraticTwoFormPolar_eq_re_inner o hQ hkl hρ]
+  conv_lhs => rw [hα]
+  exact exteriorPower.inner_map_map (s.vectorFrame b p).symm.toLinearIsometry _ _
+
+/-- **The norm of the polarization**: `‖q'_x(ψ, φ)‖² = (‖ψ‖² ‖φ‖² - Re⟪i ψ, φ⟫²) / 2` in complex
+rank two. So `φ ↦ q'_x(ψ, φ)` is `‖ψ‖ / √2` times an isometry on the real orthogonal complement of
+the infinitesimal phase direction `i ψ`, which it annihilates. -/
+theorem norm_symm_quadraticTwoFormPolarBundle_sq (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)
+    (s : SpinCStructure F E 4) {x : X} [FiniteDimensional ℝ (E x)]
+    (ψ φ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    ‖(s.twoFormEquiv hQ b x).symm (s.quadraticTwoFormPolarBundle o hQ b ρ hρ x ψ φ)‖ ^ 2 =
+      (‖ψ‖ ^ 2 * ‖φ‖ ^ 2 - (⟪Complex.I • ψ, φ⟫_ℂ).re ^ 2) / 2 := by
+  rw [← real_inner_self_eq_norm_sq, inner_symm_quadraticTwoFormPolarBundle,
+    cliffordRestriction_symm_quadraticTwoFormPolarBundle h₂,
+    SeibergWitten.quadraticEndPolar_apply_apply, ← inner_conj_symm φ ψ]
+  simp only [inner_sub_right, inner_add_right, inner_smul_right, inner_smul_left,
+    inner_self_eq_norm_sq_to_K, ← inner_conj_symm φ ψ]
+  simp only [Complex.coe_algebraMap, ← Complex.ofReal_pow, Complex.sub_re, Complex.add_re,
+    Complex.mul_re, Complex.conj_re, Complex.conj_im, Complex.conj_I, Complex.neg_re,
+    Complex.neg_im, Complex.I_re, Complex.I_im, Complex.ofReal_re, Complex.ofReal_im]
+  ring
 
 /-- **The quadratic two-form as an associated map**: through the identification of `⋀² (E x)` with
 `Λ²_s x`, `q_x` is the map of associated bundles induced by the equivariant model map
