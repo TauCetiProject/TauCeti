@@ -95,16 +95,6 @@ theorem mapsTo_basePointsRepresentation_cocharacterWeightSpace (h : l.conjCochar
   have hg := l.basePointsRepresentation_mem_cocharacterWeightSpace_conjCocharacter g hv
   rwa [h] at hg
 
-/-- On a vector of weight `n` for `l`, the product `g l(s)` acts as `s ^ n` times `g`. -/
-theorem basePointsRepresentation_mul_pointsHom_of_mem_cocharacterWeightSpace {R H V : Type*}
-    [CommSemiring R] [Semiring H] [HopfAlgebra R H] [AddCommMonoid V] [Module R V] [Comodule R H V]
-    (l : H →ₐc[R] LaurentPolynomial R) (g : WithConv (H →ₐ[R] R)) (s : Rˣ) {n : ℤ} {v : V}
-    (hv : v ∈ l.cocharacterWeightSpace V n) :
-    Comodule.basePointsRepresentation V (g * Cocharacter.pointsHom R l s) v =
-      ((s ^ n : Rˣ) : R) • Comodule.basePointsRepresentation V g v := by
-  rw [map_mul, mul_apply_eq_comp,
-    l.basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace s hv, _root_.map_smul]
-
 section Charpoly
 
 variable {R H : Type*} [CommRing R] [CommSemiring H] [HopfAlgebra R H]

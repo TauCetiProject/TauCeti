@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Cocharacter
 public import TauCeti.RepresentationTheory.Langlands.ArthurHom.Basic
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Connected
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Root.Differential
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
@@ -26,10 +27,10 @@ its *neutral element* (`TauCeti.Langlands.ArthurHom.neutral`).
 Conjugating `ψ` by a point `g` replaces `N_ψ` by `Ad(g) N_ψ`, so the adjoint orbit of `N_ψ` is an
 invariant of the conjugacy class of `ψ`, and `N_ψ` is fixed by the image of `W`. It acts
 nilpotently on finitely generated representations. Over a field of characteristic zero it vanishes
-exactly when `ψ` is trivial on `SL₂`, and `ψ` is determined by its restriction to `W` and its
-differential. If moreover `G` is of finite type, then every `sl₂`-triple in `Lie(G)` whose first two
-elements are fixed by the image of `φ : W → G(k)` comes from an Arthur homomorphism that restricts
-to `φ`.
+exactly when `ψ` is trivial on `SL₂`, and `ψ` is determined by its restriction to `W` together with
+its differential, or with its neutral element and `N_ψ`. If moreover `G` is of finite type, then
+every `sl₂`-triple in `Lie(G)` whose first two elements are fixed by the image of `φ : W → G(k)`
+comes from an Arthur homomorphism that restricts to `φ`.
 
 ## Main definitions
 
@@ -49,8 +50,11 @@ to `φ`.
   `SL₂`.
 * `TauCeti.Langlands.ArthurHom.ext_differential`: `ψ` is determined by its restriction to `W` and
   its differential.
-* `TauCeti.Langlands.ArthurHom.eq_ofSl2Triple_iff`: `ψ` is determined by its restriction to `W`,
-  its neutral element and `N_ψ`, if `G` is of finite type.
+* `TauCeti.Langlands.ArthurHom.ext_neutral_nilpotent`: `ψ` is determined by its restriction to `W`,
+  its neutral element and `N_ψ`.
+* `TauCeti.Langlands.ArthurHom.eq_ofSl2Triple_iff`: if `G` is of finite type, `ψ` is the Arthur
+  homomorphism of `φ` and `(h, e, f)` exactly when it restricts to `φ` and has neutral element `h`
+  and nilpotent element `e`.
 * `TauCeti.Langlands.ArthurHom.cocharacterWeightSpace_cocharacter_eq_eigenspace`: the weight spaces
   of the cocharacter of `ψ` are the eigenspaces of the neutral element.
 
@@ -313,17 +317,27 @@ theorem nilpotent_eq_zero_iff (ψ : ArthurHom W H) : ψ.nilpotent = 0 ↔ ψ = o
   · rw [← nilpotent_def, h, zero_apply]
   · rw [t.f_eq_zero_iff.mpr hh, zero_apply]
 
-variable [Algebra.FiniteType k H] {h e f : Derivation k H (Bialgebra.CounitAlgebra k H k)}
-
 /-- In characteristic zero, an Arthur homomorphism is determined by its restriction to `W`, its
-neutral element and its nilpotent element, if `G` is of finite type. -/
+neutral element and its nilpotent element. -/
 theorem ext_neutral_nilpotent {ψ ψ' : ArthurHom W H} (hw : ψ.weil = ψ'.weil)
     (hh : ψ.neutral = ψ'.neutral) (he : ψ.nilpotent = ψ'.nilpotent) : ψ = ψ' := by
-  refine ext_differential hw ?_
-  ext1
-  · rw [← nilpotent_def, ← nilpotent_def, he]
-  · exact IsSl2TripleOrZero.f_eq_of_isSl2TripleOrZero k ψ.isSl2TripleOrZero
-      (hh ▸ he ▸ ψ'.isSl2TripleOrZero)
+  refine ArthurHom.ext hw <| CommHopfAlgCat.hom_ext <| BialgHom.ext fun x ↦ ?_
+  -- It suffices to compare the composites with a quotient `G → G'` of finite type such that `x` is a
+  -- function on `G'`. The Lie algebra of `G'` is finite-dimensional.
+  obtain ⟨L, _, i, -, hi⟩ :=
+    CommHopfAlgCat.exists_finiteType_injective_range_contains H {x} (Set.finite_singleton x)
+  obtain ⟨y, rfl⟩ := hi rfl
+  have h : ψ.map i = ψ'.map i := by
+    refine ext_differential (by rw [weil_map, weil_map, hw]) ?_
+    have hn : (ψ.map i).nilpotent = (ψ'.map i).nilpotent := by rw [nilpotent_map, nilpotent_map, he]
+    have hh' : (ψ.map i).neutral = (ψ'.map i).neutral := by rw [neutral_map, neutral_map, hh]
+    ext1
+    · rw [← nilpotent_def, ← nilpotent_def, hn]
+    · exact IsSl2TripleOrZero.f_eq_of_isSl2TripleOrZero k (ψ.map i).isSl2TripleOrZero
+        (hh' ▸ hn ▸ (ψ'.map i).isSl2TripleOrZero)
+  simpa using congr(($h).sl2.hom y)
+
+variable [Algebra.FiniteType k H] {h e f : Derivation k H (Bialgebra.CounitAlgebra k H k)}
 
 /-- The Arthur homomorphism that restricts to `φ : W → G(k)` and whose differential is given by an
 `sl₂`-triple `(h, e, f)` in `Lie(G)` with `h` and `e` fixed by the image of `φ`. Then `f` is fixed
