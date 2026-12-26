@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Moments.Variance
 import TauCeti.Analysis.PSeries.LogPower
+import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Analysis.SpecificLimits.Kronecker
 import TauCeti.Probability.IndependentSeries.TwoSeries
 
@@ -97,11 +98,8 @@ theorem ae_tendsto_sum_sub_integral_div_sqrt_mul_log_rpow (X : ℕ → Ω → �
   have hb : Monotone fun n : ℕ ↦ √(n : ℝ) * log n ^ s := by
     intro m n hmn
     have hmn' : (m : ℝ) ≤ n := by exact_mod_cast hmn
-    have hlog : log m ≤ log n := by
-      rcases m.eq_zero_or_pos with rfl | hm
-      · simpa using log_natCast_nonneg n
-      · exact log_le_log (by exact_mod_cast hm) hmn'
-    exact mul_le_mul (sqrt_le_sqrt hmn') (rpow_le_rpow (log_natCast_nonneg m) hlog (by linarith))
+    exact mul_le_mul (sqrt_le_sqrt hmn')
+      (rpow_le_rpow (log_natCast_nonneg m) (log_natCast_le_log_natCast hmn) (by linarith))
       (by positivity) (by positivity)
   have hb_top : Tendsto (fun n : ℕ ↦ √(n : ℝ) * log n ^ s) atTop atTop :=
     (tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop).atTop_mul_atTop₀
