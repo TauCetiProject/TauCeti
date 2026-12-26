@@ -121,10 +121,8 @@ theorem card_filter_extending_div_card_eq (P : PerfectMatching s) {m : ℕ} (hs 
       Fintype.card (PerfectMatching α) =
       1 / (∏ i ∈ range m, (Fintype.card α - 2 * i - 1 : ℕ) : ℕ) := by
   have h := card_filter_extending_mul_prod P hs
-  have hpos : 0 < Fintype.card (PerfectMatching α) := by
-    obtain ⟨n, hn⟩ := he
-    rw [card_perfectMatching α (hn.trans (two_mul n).symm)]
-    exact Nat.doubleFactorial_pos _
+  have hpos : 0 < Fintype.card (PerfectMatching α) :=
+    Fintype.card_pos_iff.2 (nonempty_perfectMatching_iff.2 he)
   rw [← h] at hpos ⊢
   have ha := left_ne_zero_of_mul (ne_of_gt hpos)
   rw [Nat.cast_mul, div_mul_eq_div_div, div_self (Nat.cast_ne_zero.mpr ha)]
