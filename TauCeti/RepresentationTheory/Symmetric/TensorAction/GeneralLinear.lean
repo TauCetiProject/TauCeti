@@ -163,7 +163,7 @@ private theorem mem_span_range_factorPermHom_fin {n d : ℕ} [NeZero (d ! : k)]
   rw [← LinearEquiv.apply_symm_apply (LinearMap.toMatrix (TauCeti.tensorPowerBasis k n d)
     (TauCeti.tensorPowerBasis k n d)) B, ← ha, TauCeti.permTensorActionAlgHom_eq_sum, map_sum]
   refine Submodule.sum_mem _ fun σ _ ↦ ?_
-  rw [map_smul, TauCeti.toMatrix_permTensorAction, ← factorPermHom_eq_permMatrixHom]
+  rw [map_smul, TauCeti.toMatrix_permTensorAction]
   exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨σ, rfl⟩)
 
 /-- **Schur–Weyl duality for matrices.** Let `ι` and `κ` be finite types and let `k` be an infinite

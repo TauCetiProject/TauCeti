@@ -223,12 +223,7 @@ private theorem coeff_mem [Mul H] (hm : ∀ a b, Y (a * b) = Y a * Y b) (S : Sub
   | smul q a _ ha => rw [map_smul]; exact (S.toSubmodule.restrictScalars ℚ).smul_mem q ha
   | mem p hp =>
     obtain ⟨σ, rfl⟩ := hp
-    -- The entries of a factor permutation are `0` and `1`, so `algebraMap ℚ A` fixes it.
-    have e : (algebraMap ℚ A).mapMatrix (factorPermHom (Fin n) ℚ σ) =
-        factorPermHom (Fin n) A σ := by
-      ext p q
-      simp [apply_ite (algebraMap ℚ A)]
-    rw [coeffFamily_apply, e]
+    rw [coeffFamily_apply, RingHom.mapMatrix_apply, map_factorPermHom]
     exact S.smul_mem (trace_factorPermHom_mul_kroneckerPi_mem Y hm S ht σ w) c
 
 /-- **Procesi–Razmyslov first fundamental theorem for simultaneous conjugation.**

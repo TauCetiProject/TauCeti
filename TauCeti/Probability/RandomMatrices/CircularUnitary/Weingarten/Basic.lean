@@ -18,6 +18,7 @@ import TauCeti.Combinatorics.Enumerative.Stirling.Cycles
 import TauCeti.GroupTheory.Perm.Fin
 import TauCeti.GroupTheory.Perm.OrbitCount.Option
 import TauCeti.GroupTheory.Perm.SwapFactors
+import TauCeti.RepresentationTheory.CharacterTable.ClassSum.Basis
 import TauCeti.RingTheory.Semisimple.Regular
 
 /-!
@@ -133,17 +134,16 @@ theorem commute_weingarten (x : R) (y : MonoidAlgebra R (Perm α)) :
   rw [weingarten_def]
   exact (commute_orbitCountSum x y).symm.ringInverse_right.symm
 
-/-- The Weingarten function takes the same value at `σ * τ` and `τ * σ`. -/
-theorem coeff_weingarten_mul_comm (x : R) (σ τ : Perm α) :
-    (weingarten α x).coeff (σ * τ) = (weingarten α x).coeff (τ * σ) := by
-  have h := congrArg (fun y ↦ y.coeff (τ * σ * τ)) (commute_weingarten x (single τ 1)).eq
-  simpa [mul_assoc] using h.symm
-
 /-- The Weingarten function is a class function. -/
 theorem coeff_weingarten_eq_of_isConj (x : R) {σ τ : Perm α} (h : IsConj σ τ) :
-    (weingarten α x).coeff σ = (weingarten α x).coeff τ := by
-  obtain ⟨g, rfl⟩ := isConj_iff.1 h
-  rw [coeff_weingarten_mul_comm, inv_mul_cancel_left]
+    (weingarten α x).coeff σ = (weingarten α x).coeff τ :=
+  center_coeff_eq_of_isConj
+    ⟨_, Subalgebra.mem_center_iff.2 fun y ↦ (commute_weingarten x y).symm.eq⟩ h
+
+/-- The Weingarten function takes the same value at `σ * τ` and `τ * σ`. -/
+theorem coeff_weingarten_mul_comm (x : R) (σ τ : Perm α) :
+    (weingarten α x).coeff (σ * τ) = (weingarten α x).coeff (τ * σ) :=
+  coeff_weingarten_eq_of_isConj x (isConj_iff.2 ⟨τ, by simp [mul_assoc]⟩)
 
 /-- The Weingarten function takes the same value at a permutation and its inverse. -/
 @[simp]

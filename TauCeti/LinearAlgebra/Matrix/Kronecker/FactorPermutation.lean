@@ -25,6 +25,9 @@ the matrix whose entry at `(p, q)` is `1` if `p ∘ σ = q` and `0` otherwise.
 
 ## Main results
 
+* `Matrix.factorPermHom_mul_apply`, `Matrix.mul_factorPermHom_apply`: multiplying by a factor
+  permutation permutes the rows or the columns of a matrix.
+* `Matrix.map_factorPermHom`: ring homomorphisms map factor permutations to factor permutations.
 * `Matrix.trace_factorPermHom`: the trace is `|κ| ^ c(σ)`, where `c(σ)` is the number of cycles.
 
 The products of these matrices with Kronecker products, and the traces of those products, are
@@ -38,7 +41,7 @@ open Equiv TauCeti
 namespace Matrix
 
 variable {ι : Type*} (κ R : Type*) [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
-  [Semiring R]
+  [NonAssocSemiring R]
 
 /-- The matrices permuting the factors of the tensor power `(R^κ)^{⊗ι}`, as a homomorphism from the
 symmetric group of `ι`. -/
@@ -63,6 +66,26 @@ theorem factorPermHom_apply (σ : Perm ι) (p q : ι → κ) :
   rw [factorPermHom_eq_permMatrixHom, ← mul_one (permMatrixHom (R := R) _), permMatrixHom_mul,
     submatrix_apply, h, id, Matrix.one_apply]
 
+/-- Multiplying a matrix on the left by the factor permutation `σ` permutes its rows: row `p` of
+the product is row `p ∘ σ` of the matrix. -/
+theorem factorPermHom_mul_apply {m : Type*} (σ : Perm ι) (M : Matrix (ι → κ) m R) (p : ι → κ)
+    (q : m) : (factorPermHom κ R σ * M) p q = M (p ∘ σ) q := by
+  simp [Matrix.mul_apply]
+
+/-- Multiplying a matrix on the right by the factor permutation `σ` permutes its columns: column `q`
+of the product is column `q ∘ σ⁻¹` of the matrix. -/
+theorem mul_factorPermHom_apply {l : Type*} (σ : Perm ι) (M : Matrix l (ι → κ) R) (p : l)
+    (q : ι → κ) : (M * factorPermHom κ R σ) p q = M p (q ∘ ⇑σ⁻¹) := by
+  simp [Matrix.mul_apply, Perm.inv_def, ← Equiv.eq_comp_symm]
+
+/-- A ring homomorphism applied to the entries of a factor permutation gives the factor
+permutation over the other ring. -/
+@[simp]
+theorem map_factorPermHom {S F : Type*} [NonAssocSemiring S] [FunLike F R S] [RingHomClass F R S]
+    (f : F) (σ : Perm ι) : (factorPermHom κ R σ).map f = factorPermHom κ S σ := by
+  ext p q
+  simp [apply_ite f]
+
 /-- The adjoint of a factor permutation is the inverse factor permutation. -/
 @[simp]
 theorem conjTranspose_factorPermHom [StarRing R] (σ : Perm ι) :
@@ -73,7 +96,7 @@ theorem conjTranspose_factorPermHom [StarRing R] (σ : Perm ι) :
 
 /-- The trace of a factor permutation is `|κ|` to the number of its cycles, fixed points
 included. -/
-theorem trace_factorPermHom (σ : Perm ι) :
+theorem trace_factorPermHom {R : Type*} [Semiring R] (σ : Perm ι) :
     (factorPermHom κ R σ).trace = (Fintype.card κ : R) ^ orbitCount σ := by
   simp only [trace, diag_apply, factorPermHom_apply, Finset.sum_boole]
   rw [← Nat.card_eq_fintype_card, orbitCount_def, ← Equiv.Perm.card_fullCycleType, ← Nat.cast_pow,

@@ -14,7 +14,6 @@ public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.FactorPermutation
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 import TauCeti.GroupTheory.Perm.Basic
-import TauCeti.LinearAlgebra.Matrix.Permutation
 import TauCeti.LinearAlgebra.Matrix.Trace.CycleContraction
 import TauCeti.LinearAlgebra.Matrix.Trace.Pow
 
@@ -90,10 +89,9 @@ permutes the factors: the factor at `i` becomes `A (σ⁻¹ i)`. -/
 theorem factorPermHom_mul_kroneckerPi (σ : Perm ι) (A : ι → Matrix κ κ R) :
     factorPermHom κ R σ * kroneckerPi A = kroneckerPi (A ∘ ⇑σ⁻¹) * factorPermHom κ R σ := by
   ext p q
-  rw [factorPermHom_eq_permMatrixHom, permMatrixHom_mul_apply, mul_permMatrixHom_apply,
-    kroneckerPi_apply, kroneckerPi_apply]
+  rw [factorPermHom_mul_apply, mul_factorPermHom_apply, kroneckerPi_apply, kroneckerPi_apply]
   refine (Equiv.prod_comp σ⁻¹ _).symm.trans (Finset.prod_congr rfl fun i _ ↦ ?_)
-  simp [Equiv.piCongrLeft'_apply, Perm.inv_def]
+  simp
 
 /-- Factor permutations commute with the diagonal action. -/
 theorem factorPermHom_mul_kroneckerPi_const (σ : Perm ι) (A : Matrix κ κ R) :
@@ -106,8 +104,7 @@ theorem trace_factorPermHom_mul_kroneckerPi_eq_sum (σ : Perm ι) (A : ι → Ma
     (factorPermHom κ R σ * kroneckerPi A).trace = ∑ p : ι → κ, ∏ i, A i (p i) (p (σ⁻¹ i)) := by
   rw [trace_mul_comm, trace]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
-  rw [diag_apply, factorPermHom_eq_permMatrixHom, mul_permMatrixHom_apply, kroneckerPi_apply]
-  simp [Equiv.piCongrLeft'_apply, Perm.inv_def]
+  simp only [diag_apply, mul_factorPermHom_apply, kroneckerPi_apply, Function.comp_apply]
 
 /-- The trace of a factor permutation against a Kronecker product is the product, over the orbits of
 the permutation, of the traces of the ordered matrix products along each orbit. -/
