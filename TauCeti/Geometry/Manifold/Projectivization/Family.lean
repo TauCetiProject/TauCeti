@@ -23,7 +23,7 @@ and its first projection is a proper holomorphic submersion. Empty fibres are al
 
 The parameter space can be any finite-dimensional complex manifold. Holomorphy of `c` is tested
 in continuous linear coordinates `e` on the product of homogeneous submodules, for example the
-product of the monomial coordinates `homogeneousCoeffEquiv`. This keeps the module topology
+monomial coordinates `piHomogeneousCoeffEquiv`. This keeps the module topology
 and the actual polynomials as parameters. The universal example takes the inclusion of
 `fullRankParameters`, the open complement of the projection of the bad-rank locus.
 
@@ -185,59 +185,66 @@ theorem isSmoothEmbedding_fiberHomeomorph_val (b : B) :
 Use this as a local instance. -/
 @[instance_reducible]
 noncomputable def coefficientChartedSpace (N : ℕ) (d : ι → ℕ) :
-    ChartedSpace (CoefficientModel N d) (∀ k, homogeneousSubmodule (Fin N) ℂ (d k)) :=
-  (coefficientEquiv N d).toHomeomorph.pullbackChartedSpace
+    ChartedSpace (HomogeneousCoeffModel (Fin N) ℂ d) (∀ k, homogeneousSubmodule (Fin N) ℂ (d k)) :=
+  (piHomogeneousCoeffEquiv (Fin N) ℂ d).toHomeomorph.pullbackChartedSpace
 
 omit [Fintype ι] in
 /-- The coefficient atlas is the pullback of the vector space atlas by monomial coordinates. -/
 theorem coefficientChartedSpace_def (N : ℕ) (d : ι → ℕ) :
-    coefficientChartedSpace N d = (coefficientEquiv N d).toHomeomorph.pullbackChartedSpace :=
+    coefficientChartedSpace N d =
+      (piHomogeneousCoeffEquiv (Fin N) ℂ d).toHomeomorph.pullbackChartedSpace :=
   (rfl)
 
 attribute [local instance] coefficientChartedSpace
 
 /-- Systems of homogeneous polynomials form a complex manifold in monomial coordinates. -/
 theorem isManifold_coefficientChartedSpace (N : ℕ) (d : ι → ℕ) (r : ℕ∞ω) :
-    IsManifold 𝓘(ℂ, CoefficientModel N d) r (∀ k, homogeneousSubmodule (Fin N) ℂ (d k)) :=
-  (coefficientEquiv N d).toHomeomorph.pullback_isManifold 𝓘(ℂ, CoefficientModel N d) r
+    IsManifold 𝓘(ℂ, HomogeneousCoeffModel (Fin N) ℂ d) r
+      (∀ k, homogeneousSubmodule (Fin N) ℂ (d k)) :=
+  (piHomogeneousCoeffEquiv (Fin N) ℂ d).toHomeomorph.pullback_isManifold
+    𝓘(ℂ, HomogeneousCoeffModel (Fin N) ℂ d) r
 
 attribute [local instance] isManifold_coefficientChartedSpace
 
 /-- Monomial coordinates are smooth of every order on the full coefficient space. -/
-theorem contMDiff_coefficientEquiv (N : ℕ) (d : ι → ℕ) {r : ℕ∞ω} :
-    ContMDiff 𝓘(ℂ, CoefficientModel N d) 𝓘(ℂ, CoefficientModel N d) r (coefficientEquiv N d) :=
-  (coefficientEquiv N d).toHomeomorph.contMDiff_pullbackChartedSpace
+theorem contMDiff_piHomogeneousCoeffEquiv (N : ℕ) (d : ι → ℕ) {r : ℕ∞ω} :
+    ContMDiff 𝓘(ℂ, HomogeneousCoeffModel (Fin N) ℂ d) 𝓘(ℂ, HomogeneousCoeffModel (Fin N) ℂ d) r
+      (piHomogeneousCoeffEquiv (Fin N) ℂ d) :=
+  (piHomogeneousCoeffEquiv (Fin N) ℂ d).toHomeomorph.contMDiff_pullbackChartedSpace
 
 /-- Reconstructing the polynomial system from its monomial coordinates is smooth of every order. -/
-theorem contMDiff_coefficientEquiv_symm (N : ℕ) (d : ι → ℕ) {r : ℕ∞ω} :
-    ContMDiff 𝓘(ℂ, CoefficientModel N d) 𝓘(ℂ, CoefficientModel N d) r
-      (coefficientEquiv N d).symm :=
-  (coefficientEquiv N d).toHomeomorph.contMDiff_symm_pullbackChartedSpace
+theorem contMDiff_piHomogeneousCoeffEquiv_symm (N : ℕ) (d : ι → ℕ) {r : ℕ∞ω} :
+    ContMDiff 𝓘(ℂ, HomogeneousCoeffModel (Fin N) ℂ d) 𝓘(ℂ, HomogeneousCoeffModel (Fin N) ℂ d) r
+      (piHomogeneousCoeffEquiv (Fin N) ℂ d).symm :=
+  (piHomogeneousCoeffEquiv (Fin N) ℂ d).toHomeomorph.contMDiff_symm_pullbackChartedSpace
 
 omit [FiniteDimensional ℂ P] [J.Boundaryless] [IsManifold J ω B] in
 /-- A family of polynomial systems is `C^r` exactly when its monomial coordinates are `C^r`. -/
 theorem contMDiff_coefficientChartedSpace_iff {r : ℕ∞ω}
     {c : B → ∀ k, homogeneousSubmodule (Fin N) ℂ (d k)} :
-    ContMDiff J 𝓘(ℂ, CoefficientModel N d) r c ↔
-      ContMDiff J 𝓘(ℂ, CoefficientModel N d) r (coefficientEquiv N d ∘ c) :=
-  (coefficientEquiv N d).toHomeomorph.contMDiff_pullbackChartedSpace_right_iff
+    ContMDiff J 𝓘(ℂ, HomogeneousCoeffModel (Fin N) ℂ d) r c ↔
+      ContMDiff J 𝓘(ℂ, HomogeneousCoeffModel (Fin N) ℂ d) r
+        (piHomogeneousCoeffEquiv (Fin N) ℂ d ∘ c) :=
+  (piHomogeneousCoeffEquiv (Fin N) ℂ d).toHomeomorph.contMDiff_pullbackChartedSpace_right_iff
 
 /-- The inclusion of the full-rank open set is holomorphic in monomial coordinates. -/
-theorem contMDiff_coefficientEquiv_comp_subtypeVal (N : ℕ) (d : ι → ℕ) :
-    ContMDiff 𝓘(ℂ, CoefficientModel N d) 𝓘(ℂ, CoefficientModel N d) ω
-      (coefficientEquiv N d ∘ (Subtype.val : fullRankParameters N d → _)) :=
-  (contMDiff_coefficientEquiv N d).comp contMDiff_subtypeVal
+theorem contMDiff_piHomogeneousCoeffEquiv_comp_subtypeVal (N : ℕ) (d : ι → ℕ) :
+    ContMDiff 𝓘(ℂ, HomogeneousCoeffModel (Fin N) ℂ d) 𝓘(ℂ, HomogeneousCoeffModel (Fin N) ℂ d) ω
+      (piHomogeneousCoeffEquiv (Fin N) ℂ d ∘ (Subtype.val : fullRankParameters N d → _)) :=
+  (contMDiff_piHomogeneousCoeffEquiv N d).comp contMDiff_subtypeVal
 
 /-- The universal incidence projection over the full-rank parameter locus is a
 holomorphic submersion. -/
 theorem isSubmersion_fst_fullRankParameters (n : ℕ) (d : ι → ℕ) :
     let c := (Subtype.val : fullRankParameters (n + 1) d → _)
-    letI := chartedSpace (c := c) (coefficientEquiv (n + 1) d)
-      (contMDiff_coefficientEquiv_comp_subtypeVal (n + 1) d) (fun b ↦ b.property)
-    IsSubmersion 𝓘(ℂ, Fin (finrank ℂ (CoefficientModel (n + 1) d) + n - Fintype.card ι) → ℂ)
-      𝓘(ℂ, CoefficientModel (n + 1) d) ω (fun x : complexProjectiveFamily c ↦ x.val.1) :=
-  isSubmersion_fst (coefficientEquiv (n + 1) d)
-    (contMDiff_coefficientEquiv_comp_subtypeVal (n + 1) d) (fun b ↦ b.property)
+    letI := chartedSpace (c := c) (piHomogeneousCoeffEquiv (Fin (n + 1)) ℂ d)
+      (contMDiff_piHomogeneousCoeffEquiv_comp_subtypeVal (n + 1) d) (fun b ↦ b.property)
+    IsSubmersion
+      𝓘(ℂ, Fin (finrank ℂ (HomogeneousCoeffModel (Fin (n + 1)) ℂ d) + n - Fintype.card ι) → ℂ)
+      𝓘(ℂ, HomogeneousCoeffModel (Fin (n + 1)) ℂ d) ω
+      (fun x : complexProjectiveFamily c ↦ x.val.1) :=
+  isSubmersion_fst (piHomogeneousCoeffEquiv (Fin (n + 1)) ℂ d)
+    (contMDiff_piHomogeneousCoeffEquiv_comp_subtypeVal (n + 1) d) (fun b ↦ b.property)
 
 omit [Fintype ι] in
 /-- Among full-rank systems, those with a nonempty projective zero locus form an open
@@ -249,9 +256,9 @@ theorem isClopen_setOf_nonempty_complexProjectiveZeroLocus [Finite ι] (N : ℕ)
   | zero => simp [isClopen_empty]
   | succ n =>
     let := Fintype.ofFinite ι
-    let Φ := coefficientEquiv (n + 1) d
+    let Φ := piHomogeneousCoeffEquiv (Fin (n + 1)) ℂ d
     let c := (Subtype.val : fullRankParameters (n + 1) d → _)
-    have hc := contMDiff_coefficientEquiv_comp_subtypeVal (n + 1) d
+    have hc := contMDiff_piHomogeneousCoeffEquiv_comp_subtypeVal (n + 1) d
     have hr : ∀ b, c b ∈ fullRankParameters (n + 1) d := fun b ↦ b.property
     let := chartedSpace Φ hc hr
     have := isManifold Φ hc hr

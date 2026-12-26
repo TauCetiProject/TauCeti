@@ -8,6 +8,7 @@ module
 public import TauCeti.Data.Finsupp.Weight
 public import TauCeti.RingTheory.MvPolynomial.Finrank
 public import TauCeti.RingTheory.MvPolynomial.Jacobian.Basic
+public import Mathlib.Topology.Algebra.Module.Equiv.Pi
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import Mathlib.Topology.Instances.Matrix
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
@@ -41,6 +42,8 @@ This file provides those continuity statements; their analytic counterparts are 
 * `TauCeti.homogeneousCoeffEquiv n`: the monomial-coefficient equivalence of the degree-`n`
   homogeneous polynomials with `{s : σ →₀ ℕ // s.degree = n} → R`, as a continuous linear
   equivalence.
+* `TauCeti.piHomogeneousCoeffEquiv σ R d`: the product of these equivalences for a system of
+  degrees `d`, with coordinates in `TauCeti.HomogeneousCoeffModel σ R d`.
 * `TauCeti.homogeneousPDeriv j n`: the partial derivative `∂/∂X_j`, from degree `n` to degree
   `n - 1`, as a continuous linear map.
 * `TauCeti.homogeneousCoeffCLM n l`: the coefficient of the monomial with exponent vector `l`,
@@ -142,6 +145,16 @@ theorem coe_homogeneousCoeffEquiv_symm_apply [Fintype σ] [DecidableEq σ] {n : 
     ((homogeneousCoeffEquiv n).symm a : MvPolynomial σ R) = ∑ s, monomial s.val (a s) := by
   rw [← ContinuousLinearEquiv.coe_symm_toLinearEquiv, homogeneousCoeffEquiv_toLinearEquiv]
   simp [Module.Basis.equivFun_symm_apply, smul_monomial]
+
+/-- The monomial coefficient space for systems of homogeneous polynomials of degrees `d`. -/
+abbrev HomogeneousCoeffModel (σ R : Type*) {ι : Type*} (d : ι → ℕ) :=
+  ∀ k, {s : σ →₀ ℕ // s.degree = d k} → R
+
+variable (σ R) in
+/-- Monomial coordinates on a system of homogeneous polynomials, taken equation by equation. -/
+noncomputable abbrev piHomogeneousCoeffEquiv [Finite σ] {ι : Type*} (d : ι → ℕ) :
+    (∀ k, homogeneousSubmodule σ R (d k)) ≃L[R] HomogeneousCoeffModel σ R d :=
+  ContinuousLinearEquiv.piCongrRight fun k ↦ homogeneousCoeffEquiv (d k)
 
 /-- Over a Hausdorff topological semiring, the coefficient space of homogeneous polynomials in
 finitely many variables is Hausdorff. -/

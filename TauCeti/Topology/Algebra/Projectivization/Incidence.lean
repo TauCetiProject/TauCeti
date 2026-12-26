@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Module.Equiv.Pi
 public import TauCeti.Topology.Algebra.Projectivization.ZeroLocus
 
 /-!
@@ -60,15 +59,6 @@ theorem complexProjectiveFamily_id :
   simp only [mem_complexProjectiveFamily, mem_complexProjectiveIncidence, id_eq]
 
 namespace ComplexProjectiveFamily
-
-/-- The model space of monomial coefficients for systems of degrees `d` in `N` variables. -/
-abbrev CoefficientModel (N : ℕ) (d : ι → ℕ) :=
-  ∀ k, {s : Fin N →₀ ℕ // s.degree = d k} → ℂ
-
-/-- Monomial coordinates on the product of homogeneous polynomial spaces. -/
-noncomputable abbrev coefficientEquiv (N : ℕ) (d : ι → ℕ) :
-    (∀ k, homogeneousSubmodule (Fin N) ℂ (d k)) ≃L[ℂ] CoefficientModel N d :=
-  ContinuousLinearEquiv.piCongrRight fun k ↦ homogeneousCoeffEquiv (d k)
 
 variable (c : B → ∀ i, homogeneousSubmodule (Fin N) ℂ (d i))
 
