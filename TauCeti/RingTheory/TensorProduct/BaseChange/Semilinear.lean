@@ -78,18 +78,13 @@ change of `M` if and only if the underlying `R`-linear map `fR : M →ₗ[R] N` 
 theorem isSemilinearBaseChange_iff_isBaseChange [Algebra R S] [Module R N] [IsScalarTower R S N]
     {f : M →ₛₗ[algebraMap R S] N} {fR : M →ₗ[R] N} (h : ∀ m, f m = fR m) :
     f.IsSemilinearBaseChange ↔ IsBaseChange S fR := by
-  have heq : ⇑(TauCeti.TensorAlong.lift f) ∘ ⇑(TauCeti.TensorAlong.algebraMapEquiv R S M) =
-      ⇑(fR.liftBaseChange S) := by
-    funext x
-    induction x with
-    | tmul s m =>
-      rw [Function.comp_apply, TauCeti.TensorAlong.algebraMapEquiv_tmul,
-        TauCeti.TensorAlong.lift_tmul, LinearMap.liftBaseChange_tmul, h]
-    | add x y hx hy =>
-      simp only [map_add, Function.comp_apply] at hx hy ⊢
-      rw [hx, hy]
+  have heq : (TauCeti.TensorAlong.lift f).comp
+      (TauCeti.TensorAlong.algebraMapEquiv R S M).toLinearMap = fR.liftBaseChange S := by
+    ext m
+    simp [h]
   rw [isSemilinearBaseChange_iff,
-    ← (TauCeti.TensorAlong.algebraMapEquiv R S M).bijective.of_comp_iff, heq,
+    ← (TauCeti.TensorAlong.algebraMapEquiv R S M).bijective.of_comp_iff,
+    ← LinearEquiv.coe_toLinearMap, ← LinearMap.coe_comp, heq,
     IsBaseChange.iff_liftBaseChange_bijective]
 
 namespace IsSemilinearBaseChange
@@ -203,19 +198,10 @@ theorem LinearEquiv.isSemilinearBaseChange {R S : Type*} [CommSemiring R] [CommS
     {σ : R →+* S} {σ' : S →+* R} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ]
     {M N : Type*} [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module S N]
     (e : M ≃ₛₗ[σ] N) : e.toLinearMap.IsSemilinearBaseChange := by
-  have hσ : Function.Bijective σ :=
-    Function.bijective_iff_has_inverse.2
-      ⟨σ', fun _ ↦ RingHomInvPair.comp_apply_eq, fun _ ↦ RingHomInvPair.comp_apply_eq₂⟩
-  have heq : ⇑(TauCeti.TensorAlong.lift e.toLinearMap) =
-      ⇑e ∘ ⇑(TauCeti.TensorAlong.untwistEquiv (M := M) hσ) := by
-    funext x
-    induction x using TauCeti.TensorAlong.inductionOn with
-    | tmul s m =>
-      simp only [TauCeti.TensorAlong.lift_tmul, Function.comp_apply,
-        TauCeti.TensorAlong.untwistEquiv_tmul, map_smulₛₗ, LinearEquiv.coe_toLinearMap,
-        ← RingEquiv.ofBijective_apply σ hσ, RingEquiv.apply_symm_apply]
-    | add x y hx hy =>
-      simp only [map_add, Function.comp_apply] at hx hy ⊢
-      rw [hx, hy]
-  rw [LinearMap.isSemilinearBaseChange_iff, heq]
-  exact e.bijective.comp (TauCeti.TensorAlong.untwistEquiv hσ).bijective
+  rw [LinearMap.isSemilinearBaseChange_iff]
+  refine (Function.Bijective.of_comp_iff _
+    (TauCeti.TensorAlong.includeRight_bijective (f := σ) (M := M)
+      (RingHomInvPair.toRingEquiv σ σ').bijective)).1 ?_
+  rw [show ⇑(TauCeti.TensorAlong.lift e.toLinearMap) ∘ ⇑(TauCeti.TensorAlong.includeRight σ M) =
+      ⇑e from funext fun m ↦ TauCeti.TensorAlong.lift_includeRight e.toLinearMap m]
+  exact e.bijective
