@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Exact.ExtensionClosed
 public import TauCeti.CategoryTheory.ObjectProperty.Kernels
 public import TauCeti.CategoryTheory.ObjectProperty.OfObjOn
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.CategoryTheory.Exact.ThreeByThree
 
 /-!
 # Objects with finite flags
@@ -35,7 +36,8 @@ If every object of an abelian category has a finite flag with factors in `P`, an
 under kernels and cokernels, then `P` is closed under subobjects and quotients
 (`isClosedUnderSubobjects_of_hasFiniteFlag`, `isClosedUnderQuotients_of_hasFiniteFlag`). A finite
 flag of an object of a full subcategory closed under subobjects, quotients and finite products lies
-in the subcategory (`hasFiniteFlag_inverseImage_ι`).
+in the subcategory, with the same factors (`FiniteFlag.exists_inverseImage_ι`,
+`hasFiniteFlag_inverseImage_ι`).
 
 For a family `L` of objects of an abelian category and a set `s` of indices, `filteredBy L s` is the
 class of the objects with a finite filtration whose factors are isomorphic to objects `L σ` with
@@ -161,15 +163,13 @@ theorem hasFiniteFlag_of_mono {P : ObjectProperty A}
   · intro Z hZ X f _
     exact ObjectProperty.prop_of_isZero _ (hZ.of_mono f)
   · intro S hS ih h₃ X f _
-    have hS := (abelian_conflation S).mp hS
-    have := hS.mono_f
-    have hk : (kernel.ι (f ≫ S.g) ≫ f) ≫ S.g = 0 := by simp
-    have : Mono (hS.exact.lift _ hk) := by
-      have : Mono (hS.exact.lift _ hk ≫ S.f) := by rw [hS.exact.lift_f]; infer_instance
-      exact mono_of_mono _ S.f
-    exact ObjectProperty.prop_X₂_of_shortExact _
-      (ShortComplex.exact_kernel (f ≫ S.g)).shortExact_factorThruImage
-      (ih (hS.exact.lift _ hk)) (hsub (image.ι (f ≫ S.g)) h₃)
+    -- Cross `S` with `f` and its cokernel: the top row filters `X`, and embeds into `S`.
+    obtain ⟨S₁, S₃, φ, ψ, _, e₁, -, h₁, -, h, -, -⟩ :=
+      ((abelian_conflation S).mp hS).exists_shortExact_of_shortExact (cokernelSequence_shortExact f)
+    have : Mono φ.τ₁ := (h.map_of_exact ShortComplex.π₁).mono_f
+    have : Mono φ.τ₃ := (h.map_of_exact ShortComplex.π₃).mono_f
+    exact ObjectProperty.prop_of_iso _ e₁
+      (ObjectProperty.prop_X₂_of_shortExact _ h₁ (ih φ.τ₁) (hsub φ.τ₃ h₃))
 
 /-- If every quotient of an object with `P` has a finite flag with factors in `P`, then so does
 every quotient of an object with such a flag. -/
@@ -183,17 +183,13 @@ theorem hasFiniteFlag_of_epi {P : ObjectProperty A}
   · intro Z hZ Y f _
     exact ObjectProperty.prop_of_isZero _ (hZ.of_epi f)
   · intro S hS ih h₃ Y f _
-    have hS := (abelian_conflation S).mp hS
-    have := hS.epi_g
-    have hc : S.f ≫ f ≫ cokernel.π (image.ι (S.f ≫ f)) = 0 := by
-      rw [← Category.assoc, ← image.fac_assoc (S.f ≫ f), cokernel.condition, comp_zero]
-    have : Epi (hS.exact.desc _ hc) := by
-      have : Epi (S.g ≫ hS.exact.desc _ hc) := by rw [hS.exact.g_desc]; infer_instance
-      exact epi_of_epi S.g _
-    have h₁ : (abelian A).hasFiniteFlag P (image (S.f ≫ f)) := ih (factorThruImage (S.f ≫ f))
-    have h₂ : (abelian A).hasFiniteFlag P (cokernel (image.ι (S.f ≫ f))) :=
-      hquot (hS.exact.desc _ hc) h₃
-    exact ObjectProperty.prop_X₂_of_shortExact _ (cokernelSequence_shortExact _) h₁ h₂
+    -- Cross `S` with `f` and its kernel: the bottom row filters `Y`, and is a quotient of `S`.
+    obtain ⟨S₁, S₃, φ, ψ, _, -, e₃, -, h₁, h, -, -⟩ :=
+      ((abelian_conflation S).mp hS).exists_shortExact_of_shortExact (kernelSequence_shortExact f)
+    have : Epi ψ.τ₁ := (h.map_of_exact ShortComplex.π₁).epi_g
+    have : Epi ψ.τ₃ := (h.map_of_exact ShortComplex.π₃).epi_g
+    exact ObjectProperty.prop_of_iso _ e₃
+      (ObjectProperty.prop_X₂_of_shortExact _ h₁ (ih ψ.τ₁) (hquot ψ.τ₃ h₃))
 
 /-- A simple object with a finite flag with factors in `P` has `P`, if `P` is closed under
 isomorphisms. -/
@@ -274,25 +270,53 @@ variable {A : Type*} [Category* A] [Abelian A] {P Q : ObjectProperty A} [Q.Conta
   [Q.IsClosedUnderSubobjects] [Q.IsClosedUnderQuotients] [Q.IsClosedUnderFiniteProducts]
 
 /-- If a full subcategory of an abelian category is closed under subobjects, quotients and finite
-products, then a finite flag of one of its objects lies in the subcategory. -/
+products, then a finite flag of one of its objects is a flag in the subcategory, with the same
+factors. -/
+theorem FiniteFlag.exists_inverseImage_ι {X : Q.FullSubcategory} {n : ℕ}
+    (F : FiniteFlag (abelian A) P X.obj n) :
+    ∃ G : FiniteFlag (abelian Q.FullSubcategory) (P.inverseImage Q.ι) X n,
+      ∀ i, (G.piece i).obj = F.piece i := by
+  have hQ (i : Fin (n + 1)) : Q (F.filtration.obj i) :=
+    Q.prop_of_mono (F.filtration.ι.app i) X.property
+  let K : FilteredObject A (Fin (n + 1)) := .mk X.obj F.filtration
+  have hK {i j : Fin (n + 1)} (f : i ⟶ j) :
+      K.stepMap f ≫ F.filtration.ι.app j = F.filtration.ι.app i := by
+    simpa only [← FilteredObject.filtration_ι_app] using K.stepMap_stepι f
+  let D : Fin (n + 1) ⥤ MonoOver X :=
+    { obj i := MonoOver.mk (Q.homMk (F.filtration.ι.app i) : ⟨_, hQ i⟩ ⟶ X)
+      map f := MonoOver.homMk (Q.homMk (K.stepMap f)) (Q.hom_ext (hK f)) }
+  have hD (i : Fin n) : (⟨D⟩ : Filtration X (Fin (n + 1))).flagStep i =
+      Q.homMk (F.filtration.flagStep i) := by
+    rw [Filtration.flagStep_def F.filtration]
+    exact Filtration.flagStep_mk D i
+  have hS (i : Fin n) := (abelian_conflation _).mp (F.conflation i)
+  have := F.top
+  exact ⟨{
+    filtration := ⟨D⟩
+    bottom := IsZero.of_full_of_faithful_of_isZero Q.ι _ F.bottom
+    -- The last stage inclusion is by definition `homMk` of the last stage inclusion of `F`.
+    top := (Q.isoMk (X := ⟨_, hQ (Fin.last n)⟩) (Y := X)
+      (asIso (F.filtration.ι.app (Fin.last n)))).isIso_hom
+    piece i := ⟨F.piece i, Q.prop_X₃_of_shortExact (hS i) (hQ i.succ)⟩
+    π i := Q.homMk (F.π i)
+    zero i := by
+      rw [hD]
+      exact Q.hom_ext (F.zero i)
+    conflation i := by
+      simp_rw [hD]
+      -- The inclusion `Q.ι` maps `homMk f` to `f` by definition.
+      exact (abelian_conflation _).mpr (ShortExact.reflects_shortExact_of_faithful Q.ι (hS i))
+    factor := F.factor }, fun _ ↦ rfl⟩
+
+/-- If a full subcategory of an abelian category is closed under subobjects, quotients and finite
+products, then an object of it with a finite flag in the ambient category has one in the
+subcategory. For the factors see `TauCeti.ExactStructure.FiniteFlag.exists_inverseImage_ι`. -/
 theorem hasFiniteFlag_inverseImage_ι {X : Q.FullSubcategory}
     (hX : (abelian A).hasFiniteFlag P X.obj) :
     (abelian Q.FullSubcategory).hasFiniteFlag (P.inverseImage Q.ι) X := by
-  suffices ∀ Y, (abelian A).hasFiniteFlag P Y → ∀ hQ : Q Y,
-      (abelian Q.FullSubcategory).hasFiniteFlag (P.inverseImage Q.ι) ⟨Y, hQ⟩ from
-    this _ hX X.property
-  intro Y hY
-  refine hY.induction_on (motive := fun X ↦ ∀ hQ : Q X,
-    (abelian Q.FullSubcategory).hasFiniteFlag (P.inverseImage Q.ι) ⟨X, hQ⟩)
-    (fun hZ _ ↦ ObjectProperty.prop_of_isZero _ (IsZero.of_full_of_faithful_of_isZero Q.ι _ hZ)) ?_
-  intro S hS ih h₃ hQ
-  have hS := (abelian_conflation S).mp hS
-  have h₁ := Q.prop_X₁_of_shortExact hS hQ
-  let T : ShortComplex Q.FullSubcategory :=
-    .mk (X₁ := ⟨_, h₁⟩) (X₂ := ⟨_, hQ⟩) (X₃ := ⟨_, Q.prop_X₃_of_shortExact hS hQ⟩) (Q.homMk S.f)
-      (Q.homMk S.g) (Q.hom_ext S.zero)
-  have hT : T.ShortExact := ShortExact.reflects_shortExact_of_faithful Q.ι hS
-  exact ObjectProperty.prop_X₂_of_shortExact _ hT (ih h₁) (le_hasFiniteFlag _ _ _ h₃)
+  obtain ⟨n, ⟨F⟩⟩ := hX
+  obtain ⟨G, -⟩ := F.exists_inverseImage_ι
+  exact G.hasFiniteFlag
 
 end FullSubcategory
 

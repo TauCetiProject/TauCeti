@@ -40,7 +40,9 @@ an object of the essential image.
 * `TauCeti.AbelianK0.map_bijective_of_hasFiniteFlag` and
   `TauCeti.AbelianK0.map_ι_bijective_of_hasFiniteFlag`: dévissage for `F`, and for the inclusion of
   a full subcategory.
-* `TauCeti.AbelianK0.devissageEquiv_symm_of_eq_sum`: the inverse as a sum over a filtration.
+* `TauCeti.AbelianK0.devissageEquiv_symm_of_eq_sum` and
+  `TauCeti.AbelianK0.devissageEquivFullSubcategory_symm_of_eq_sum`: the inverses as sums over a
+  filtration.
 
 ## References
 
@@ -178,6 +180,21 @@ theorem devissageEquivFullSubcategory_symm_of_lift_obj (Y : B) :
     (devissageEquivFullSubcategory F Q hF hQ).symm (of ((Q.lift F hF).obj Y)) =
       (of Y : AbelianK0.{w'} B) := by
   rw [AddEquiv.symm_apply_eq, devissageEquivFullSubcategory_of]
+
+omit [EssentiallySmall.{w} A] in
+/-- The inverse of the dévissage isomorphism of a full subcategory sends the class of `X` to the sum
+of the classes of the factors of any finite flag on `X` in the ambient category with factors in the
+essential image of `F`. -/
+theorem devissageEquivFullSubcategory_symm_of_eq_sum {X : Q.FullSubcategory} {P : ObjectProperty A}
+    {n : ℕ} (f : FiniteFlag (abelian A) P X.obj n) (Y : Fin n → B)
+    (e : ∀ i, F.obj (Y i) ≅ f.piece i) :
+    (devissageEquivFullSubcategory F Q hF hQ).symm (of X) =
+      (∑ i, of (Y i) : AbelianK0.{w'} B) := by
+  have : PreservesFiniteLimits (Q.lift F hF) := ⟨fun _ _ _ ↦ inferInstance⟩
+  have : PreservesFiniteColimits (Q.lift F hF) := ⟨fun _ _ _ ↦ inferInstance⟩
+  obtain ⟨g, hg⟩ := f.exists_inverseImage_ι
+  rw [devissageEquivFullSubcategory]
+  exact devissageEquiv_symm_of_eq_sum _ _ g Y fun i ↦ Q.isoMk (e i ≪≫ eqToIso (hg i).symm)
 
 end FullSubcategory
 

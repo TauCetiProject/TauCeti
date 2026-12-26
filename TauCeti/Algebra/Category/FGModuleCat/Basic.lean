@@ -241,20 +241,21 @@ instance preservesLimitsOfSize_ι (R : Type u) [Ring R] :
         let N := Submodule.span R {x}
         let t : Cone K :=
           { pt := FGModuleCat.of R N
-            π := { app := fun j ↦ FGModuleCat.ofHom ((s.π.app j).hom ∘ₗ N.subtype)
-                   naturality := fun i j f ↦ FGModuleCat.hom_ext <| LinearMap.ext fun y ↦
-                    congr(($(s.π.naturality f)).hom (N.subtype y)) } }
+            π := { app := fun j ↦ ObjectProperty.homMk (ModuleCat.ofHom N.subtype ≫ s.π.app j)
+                   naturality := fun i j f ↦ ObjectProperty.hom_ext _ (by simp [← s.w f]) } }
         let y : N := ⟨x, Submodule.mem_span_singleton_self x⟩
-        exact ⟨(hc.lift t).hom.hom y, fun j ↦ congr(($(hc.fac t j)).hom.hom y)⟩
+        exact ⟨(hc.lift t).hom.hom y, fun j ↦ by
+          rw [← LinearMap.comp_apply, ← FGModuleCat.hom_hom_comp, hc.fac]
+          simp [t, y]⟩
       choose l hl using hex
       exact ⟨{
         lift s := ModuleCat.ofHom
           { toFun := l s
             map_add' x y := hinj _ _ fun j ↦ by simp only [map_add, hl]
             map_smul' r x := hinj _ _ fun j ↦ by simp only [map_smul, hl, RingHom.id_apply] }
-        fac s j := ModuleCat.hom_ext <| LinearMap.ext fun x ↦ hl s x j
-        uniq s m hm := ModuleCat.hom_ext <| LinearMap.ext fun x ↦ hinj _ _ fun j ↦
-          congr(($(hm j)).hom x).trans (hl s x j).symm }⟩⟩ }
+        fac s j := ModuleCat.hom_ext <| LinearMap.ext fun x ↦ by simpa using hl s x j
+        uniq s m hm := ModuleCat.hom_ext <| LinearMap.ext fun x ↦ hinj _ _ fun j ↦ by
+          simpa [hl] using congr(($(hm j)).hom x) }⟩⟩ }
 
 /-- **An epimorphism of finitely generated modules is surjective**: the inclusion
 `FGModuleCat R ⥤ ModuleCat R` preserves epimorphisms, over any ring `R`. -/
