@@ -37,6 +37,8 @@ point".
   orders;
 * `TauCeti.Ring.log_ordFrac_algebraMap`: the order on the fraction field of an element of `R`, as
   an integer, is the length of the quotient by it;
+* `TauCeti.Ring.log_ordFrac_zpow_of_prime`: the `n`-th power of a prime element has order `n`, as an
+  integer, for every integer `n`;
 * `TauCeti.Ring.isUnit_iff_ordFrac_one`: `x` is a unit exactly when `Ring.ordFrac R x = 1`; this
   extends Mathlib's `Ring.isUnit_iff_ordFrac_one_of_isDiscreteValuationRing` to Noetherian domains
   of dimension at most one.
@@ -151,6 +153,16 @@ theorem log_ordFrac_algebraMap {a : R} (ha : a ≠ 0) :
   have ha' := mem_nonZeroDivisors_of_ne_zero ha
   rw [Ring.ordFrac_eq_ord, Ring.ordMonoidWithZeroHom_eq_coe _ ha'
     (ENat.natCast_toNat (Ring.ord_ne_top ha')).symm, ← WithZero.exp_eq_coe_ofAdd, WithZero.log_exp]
+
+/-- The logarithm of the order of vanishing of the `n`-th power of a prime element `ϖ` is `n`, for
+every integer `n`. Over a discrete valuation ring, `ϖ` is a uniformizer. -/
+theorem log_ordFrac_zpow_of_prime {ϖ : R} (hϖ : Prime ϖ) (n : ℤ) :
+    WithZero.log (Ring.ordFrac R (algebraMap R K ϖ ^ n)) = n := by
+  have h : Ring.ord R ϖ = 1 := by
+    have := hϖ.isMaximal_span_singleton
+    rw [Ring.ord, Ideal.length_quotient_eq_one]
+  rw [map_zpow₀, WithZero.log_zpow, log_ordFrac_algebraMap hϖ.ne_zero, h]
+  simp
 
 /-- In a Noetherian domain of dimension at most one, an element is a unit exactly when its order
 of vanishing in the fraction field is trivial. This extends Mathlib's
