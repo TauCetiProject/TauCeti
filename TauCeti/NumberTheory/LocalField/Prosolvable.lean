@@ -39,16 +39,18 @@ theorem isSolvable_absoluteGaloisGroup_quotient
   let := finiteIntermediateFieldTopology K (AlgebraicClosure K) L
   have := finiteIntermediateField_isNonarchimedeanLocalField K (AlgebraicClosure K) L
   have := finiteIntermediateField_valuativeExtension K (AlgebraicClosure K) L
+  -- Restate the fixing subgroup on the named carrier to reuse normality and inclusion in `U`.
   let N : Subgroup (Field.absoluteGaloisGroup K) := L.fixingSubgroup
   have : N.Normal := L.fixingSubgroup_normal
   have : Group.IsSolvable (Field.absoluteGaloisGroup K ⧸ N) :=
-    (absoluteGaloisGroupQuotientEquiv K L).toMulEquiv.isSolvable_congr.mpr inferInstance
+    (absoluteGaloisGroupQuotientEquivOfEq (M := L) (H := N) rfl).toMulEquiv.isSolvable_congr.mpr
+      inferInstance
   have hNU : N ≤ U.toSubgroup := hle
   exact Group.isSolvable_of_surjective (QuotientGroup.mapOfLE_surjective hNU)
 
 /-- The closed derived series of the absolute Galois group of a nonarchimedean local field has
 trivial intersection. -/
-theorem iInf_closedDerivedSeries_absoluteGaloisGroup :
+theorem iInf_closedDerivedSeries_absoluteGaloisGroup_eq_bot :
     (⨅ n, closedDerivedSeries (Field.absoluteGaloisGroup K) n) = ⊥ :=
   iInf_closedDerivedSeries_eq_bot (isSolvable_absoluteGaloisGroup_quotient K)
 

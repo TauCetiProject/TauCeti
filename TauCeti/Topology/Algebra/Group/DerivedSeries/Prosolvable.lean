@@ -20,8 +20,6 @@ subgroup contains a term.
 
 public section
 
-open scoped Topology
-
 namespace TauCeti
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
@@ -43,14 +41,9 @@ theorem iInf_closedDerivedSeries_eq_bot_iff [TotallyDisconnectedSpace G] :
     (⨅ n, closedDerivedSeries G n) = ⊥ ↔
       ∀ U : OpenNormalSubgroup G, Group.IsSolvable (G ⧸ U.toSubgroup) := by
   refine ⟨fun h U ↦ ?_, iInf_closedDerivedSeries_eq_bot⟩
-  have hanti : Antitone fun n ↦ (closedDerivedSeries G n : Set G) :=
-    fun _ _ hmn ↦ SetLike.coe_subset_coe.mpr (closedDerivedSeries_antitone G hmn)
-  have hU : (U.toSubgroup : Set G) ∈ 𝓝ˢ (⋂ n, (closedDerivedSeries G n : Set G)) := by
-    rw [← Subgroup.coe_iInf, h, Subgroup.coe_bot, nhdsSet_singleton]
-    exact U.toOpenSubgroup.isOpen.mem_nhds U.toSubgroup.one_mem
-  obtain ⟨n, hn⟩ := exists_subset_nhds_of_compactSpace hanti.directed_ge
-    (isClosed_closedDerivedSeries G) hU
+  obtain ⟨n, hn⟩ := Subgroup.exists_le_of_iInf_le_of_directed (isClosed_closedDerivedSeries G)
+    (closedDerivedSeries_antitone G).directed_ge U.toOpenSubgroup.isOpen (h.le.trans bot_le)
   exact ⟨⟨n, (closedDerivedSeries_le_iff_derivedSeries_quotient_eq_bot
-    U.toOpenSubgroup.isClosed n).mp (SetLike.coe_subset_coe.mp hn)⟩⟩
+    U.toOpenSubgroup.isClosed n).mp hn⟩⟩
 
 end TauCeti
