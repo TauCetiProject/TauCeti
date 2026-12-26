@@ -22,9 +22,10 @@ and inverts the torus. For `N = -m aᵢⱼ`, let `y_t` be the term of length `t`
 divided power `Eⱼ^(m)` under `Eᵢ`. This file proves `Tᵢ(σ(y_t)) = y_(N-t)` for `t ≤ N`, and the same
 up to an explicit scalar for the strings of `Fⱼ^(m)` under `Fᵢ`.
 
-So `Tᵢ` permutes, up to `σ`, the strings of the divided powers. Over `ℤ[v, v⁻¹]` these strings, and
-not only those of the generators `Eⱼ`, are needed to describe the elements of the positive part of
-Lusztig's integral form that `Tᵢ⁻¹` keeps in the positive part.
+The string of `Eⱼ^(m)` starts at `y_0 = Eⱼ^(m)` and ends at `y_N = Tᵢ(Eⱼ^(m))`, so it connects the
+divided powers of two root vectors. All its terms lie in the positive part of Lusztig's integral
+form over `ℤ[v, v⁻¹]`. There the strings of `Eⱼ` alone do not suffice: for `aᵢⱼ = 0` the only
+nonzero term is `Eⱼ`, and `Eⱼ^(2)` is not a multiple of `Eⱼ²` over `ℤ[v, v⁻¹]`.
 
 ## Main results
 
