@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
-public import TauCeti.LinearAlgebra.Matrix.LU
+public import TauCeti.LinearAlgebra.Matrix.GaussianElimination
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.Algebra.Order.Star.Basic
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
@@ -18,6 +18,7 @@ import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 * `Matrix.posDef_iff_forall_det_leadingMinor_pos`: a Hermitian matrix over a star-ordered
   field is positive definite exactly when all its leading principal minors are positive.
+* `Matrix.PosDef.gaussPivot_pos`: positivity of the leading minors gives positive pivots.
 * `Matrix.PosDef.posDef_iff_det_pos_of_toBlocks₁₁`: a Hermitian matrix with a positive definite
   leading block and at most one additional row and column is positive definite exactly when
   its determinant is positive.
@@ -102,6 +103,21 @@ theorem posDef_iff_forall_det_leadingMinor_pos {𝕜 : Type*} [Field 𝕜] [Part
     have hTpos : T.PosDef := (hlead.posDef_iff_det_pos_of_toBlocks₁₁ (hM.submatrix e)).mpr hTdet
     simpa only [T, submatrix_submatrix, Equiv.self_comp_symm, submatrix_id_id] using
       hTpos.submatrix e.symm.injective
+
+/-- The pivots of elimination without pivoting on a positive-definite matrix are positive. -/
+theorem PosDef.gaussPivot_pos {𝕜 : Type*} [Field 𝕜] [PartialOrder 𝕜] [StarRing 𝕜]
+    [StarOrderedRing 𝕜] {n : ℕ} {A : Matrix (Fin n) (Fin n) 𝕜} (hA : A.PosDef) (k : Fin n) :
+    0 < gaussPivot A k := by
+  have := StarOrderedRing.posMulReflectLT 𝕜
+  have hm := (posDef_iff_forall_det_leadingMinor_pos hA.isHermitian).mp hA
+  have hp := gaussPivot_ne_zero_of_det_leadingBlock_ne_zero A (m := n)
+    fun j hj _ ↦ (hm j hj).ne'
+  have hprod (j : ℕ) (hj : j ≤ n) : 0 < ∏ i : Fin j, gaussPivot A (Fin.castLE hj i) := by
+    rw [← det_leadingBlock_eq_prod_gaussPivot A j hj (fun i _ ↦ hp i i.isLt)]
+    exact hm j hj
+  have h := hprod (k + 1) k.isLt
+  rw [Fin.prod_univ_castSucc] at h
+  exact pos_of_mul_pos_right h (hprod k k.isLt.le).le
 
 /-- Over a star-ordered field, a Hermitian matrix is positive definite if and only if its
 principal minor on every finite set of indices is positive. -/
