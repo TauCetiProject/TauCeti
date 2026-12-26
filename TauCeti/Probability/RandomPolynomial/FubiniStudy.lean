@@ -12,6 +12,7 @@ public import TauCeti.Probability.RandomPolynomial.ZeroGram
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.Calculus.FDeriv.Mul
+import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.LinearAlgebra.Matrix.PosDef.Smul
@@ -28,8 +29,9 @@ derivatives have the covariances `q(v, v)`, `q(v, wⱼ)` and `q(wⱼ, wₖ)`, wh
 `Gⱼₖ = (q(v, v) q(wⱼ, wₖ) - q(v, wⱼ) q(v, wₖ)) / q(v, v)²`
 
 is the pull-back of the Fubini–Study metric of the form `q` along the map `t ↦ [v(t)]` to
-projective space. For `m` independent coefficient vectors, the common zeros of the `m` random
-functions have the Edelman–Kostlan intensity `π^(-(m+1)/2) Γ((m+1)/2) (det G)^(1/2)`.
+projective space. For `m` independent centred Gaussian coefficient vectors with covariance `S`, the
+Edelman–Kostlan intensity of the common zeros of the `m` random functions is
+`π^(-(m+1)/2) Γ((m+1)/2) (det G)^(1/2)`.
 
 Two facts make `G` useful. First, `q(v, v) G` is the covariance matrix of the gradient after linear
 regression on the value; so the value and the gradient are jointly nondegenerate exactly when
@@ -48,11 +50,14 @@ differentiable at `t` and does not vanish there.
 * `Matrix.IsHermitian.transpose_mul_mul_gradientResidualMatrix`: the residual vectors have Gram
   matrix `q(v, v) G` for the form `q`.
 * `Matrix.PosSemidef.fubiniStudyPullback`: `G` is positive semidefinite if `S` is.
-* `Matrix.IsHermitian.posDef_transpose_mul_mul_gradientValueMatrix_iff`: the covariance matrix of
+* `Matrix.IsSymm.posDef_transpose_mul_mul_gradientValueMatrix_iff`: the covariance matrix of
   gradient and value is positive definite if and only if `q(v, v) > 0` and `G` is positive definite.
 * `Matrix.IsHermitian.fubiniStudyPullback_mul`: `G` is unchanged when the functions,
   differentiable at `t`, are multiplied by one function differentiable and nonzero at `t`.
 * `Matrix.measurable_fubiniStudyPullback`: `G` is a measurable function of `t` if the `φ i` are.
+* `Matrix.commonZeroIntensity_congr`, `Matrix.IsHermitian.commonZeroIntensity_mul` and
+  `Matrix.measurable_commonZeroIntensity`: the intensity is local, invariant under the same
+  rescaling, and measurable.
 * `Matrix.fubiniStudyPullback_comp_apply_default` and
   `Matrix.PosSemidef.commonZeroIntensity_comp_apply_default`: in one variable `G` is the Gram
   expression `Matrix.zeroGram` divided by `q(v, v)²`, and the intensity is `Matrix.zeroIntensity`.
@@ -130,6 +135,13 @@ theorem fubiniStudyPullback_apply (S : Matrix ι ι ℝ) (φ : ι → EuclideanS
           ((φ · t) ⬝ᵥ S *ᵥ (fun i ↦ fderiv ℝ (φ i) t (EuclideanSpace.single k 1)))) /
         ((φ · t) ⬝ᵥ S *ᵥ (φ · t)) ^ 2 := (rfl)
 
+/-- The pulled-back Fubini–Study metric is `0` where `q(v, v) = 0`. -/
+theorem fubiniStudyPullback_eq_zero {S : Matrix ι ι ℝ} {φ : ι → EuclideanSpace ℝ κ → ℝ}
+    {t : EuclideanSpace ℝ κ} (h : (φ · t) ⬝ᵥ S *ᵥ (φ · t) = 0) :
+    S.fubiniStudyPullback φ t = 0 := by
+  ext j k
+  simp [fubiniStudyPullback_apply, h]
+
 /-- The coefficient vectors of the gradient after linear regression on the value: column `j` is
 `∂ⱼv - (q(v, ∂ⱼv) / q(v, v)) v`, for `v = (φ i t)ᵢ` and `q(x, y) = x ⬝ᵥ S *ᵥ y`. -/
 def gradientResidualMatrix (S : Matrix ι ι ℝ) (φ : ι → EuclideanSpace ℝ κ → ℝ)
@@ -159,7 +171,8 @@ private theorem col_gradientResidualMatrix (S : Matrix ι ι ℝ) (φ : ι → E
 
 /-- If `q(v, v) ≠ 0`, the residual vectors of the gradient are `q`-orthogonal to the value
 vector `v`. -/
-theorem dotProduct_mulVec_col_gradientResidualMatrix (hq : (φ · t) ⬝ᵥ S *ᵥ (φ · t) ≠ 0) (j : κ) :
+theorem dotProduct_mulVec_col_gradientResidualMatrix_eq_zero
+    (hq : (φ · t) ⬝ᵥ S *ᵥ (φ · t) ≠ 0) (j : κ) :
     (φ · t) ⬝ᵥ S *ᵥ (S.gradientResidualMatrix φ t).col j = 0 := by
   rw [col_gradientResidualMatrix, mulVec_sub, mulVec_smul, dotProduct_sub, dotProduct_smul,
     smul_eq_mul, div_mul_cancel₀ _ hq, sub_self]
@@ -186,9 +199,8 @@ theorem PosSemidef.fubiniStudyPullback [Finite κ] (hS : S.PosSemidef)
   have := Fintype.ofFinite κ
   have h0 : 0 ≤ (φ · t) ⬝ᵥ S *ᵥ (φ · t) := by simpa using hS.dotProduct_mulVec_nonneg (φ · t)
   rcases h0.eq_or_lt with hq | hq
-  · convert PosSemidef.zero (n := κ) (R := ℝ)
-    ext j k
-    simp [fubiniStudyPullback_apply, ← hq]
+  · rw [fubiniStudyPullback_eq_zero hq.symm]
+    exact .zero
   · rw [← posSemidef_smul_iff_of_pos hq, ← hS.isHermitian.transpose_mul_mul_gradientResidualMatrix
       hq.ne', ← conjTranspose_eq_transpose_of_trivial]
     exact hS.conjTranspose_mul_mul_same _
@@ -196,10 +208,10 @@ theorem PosSemidef.fubiniStudyPullback [Finite κ] (hS : S.PosSemidef)
 /-- **Nondegeneracy of value and gradient.** The covariance matrix of the gradient and the value at
 `t` of a random linear combination of the `φ i` is positive definite if and only if the variance
 `q(v, v)` of the value is positive and the pulled-back Fubini–Study metric is positive definite. -/
-theorem IsHermitian.posDef_transpose_mul_mul_gradientValueMatrix_iff (hS : S.IsHermitian) :
+@[simp]
+theorem IsSymm.posDef_transpose_mul_mul_gradientValueMatrix_iff (hsymm : S.IsSymm) :
     ((gradientValueMatrix φ t)ᵀ * S * gradientValueMatrix φ t).PosDef ↔
       0 < (φ · t) ⬝ᵥ S *ᵥ (φ · t) ∧ (S.fubiniStudyPullback φ t).PosDef := by
-  have hsymm : S.IsSymm := hS.isSymm
   set w : κ → ι → ℝ := fun j i ↦ fderiv ℝ (φ i) t (EuclideanSpace.single j 1) with hw
   set q := (φ · t) ⬝ᵥ S *ᵥ (φ · t) with hqdef
   let A : Matrix κ κ ℝ := of fun j k ↦ w j ⬝ᵥ S *ᵥ w k
@@ -301,6 +313,24 @@ theorem commonZeroIntensity_nonneg [Fintype κ] (S : Matrix ι ι ℝ)
   have : 0 < Gamma (((Fintype.card κ : ℝ) + 1) / 2) := Gamma_pos_of_pos (by positivity)
   rw [commonZeroIntensity_def]
   positivity
+
+/-- The intensity of common zeros at `t` depends only on the functions near `t`. -/
+theorem commonZeroIntensity_congr [Fintype κ] (S : Matrix ι ι ℝ) (h : ∀ i, φ i =ᶠ[nhds t] ψ i) :
+    S.commonZeroIntensity φ t = S.commonZeroIntensity ψ t := by
+  rw [commonZeroIntensity_def, commonZeroIntensity_def, fubiniStudyPullback_congr S h]
+
+/-- Let the functions `φ i` and `g` be differentiable at `t`, with `g t ≠ 0`. Then multiplying all
+the `φ i` by `g` does not change the intensity of common zeros at `t`. -/
+theorem IsHermitian.commonZeroIntensity_mul [Fintype κ] (hS : S.IsHermitian)
+    {g : EuclideanSpace ℝ κ → ℝ}
+    (hg : DifferentiableAt ℝ g t) (hφ : ∀ i, DifferentiableAt ℝ (φ i) t) (hgt : g t ≠ 0) :
+    S.commonZeroIntensity (fun i x ↦ g x * φ i x) t = S.commonZeroIntensity φ t := by
+  rw [commonZeroIntensity_def, commonZeroIntensity_def, hS.fubiniStudyPullback_mul hg hφ hgt]
+
+/-- The intensity of common zeros of measurable functions is a measurable function of the point. -/
+theorem measurable_commonZeroIntensity [Fintype κ] (S : Matrix ι ι ℝ)
+    (hφ : ∀ i, Measurable (φ i)) : Measurable (S.commonZeroIntensity φ) :=
+  (measurable_fubiniStudyPullback S hφ).matrix_det.sqrt.const_mul _
 
 /-! ### One variable -/
 

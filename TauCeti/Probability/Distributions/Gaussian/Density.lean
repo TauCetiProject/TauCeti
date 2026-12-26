@@ -309,7 +309,7 @@ theorem measurable_multivariateGaussianPDFReal (m : EuclideanSpace ℝ ι) (S : 
 
 /-- The density expression is jointly measurable in the mean, the covariance parameter and the
 point, over all square matrices. -/
-theorem measurable_multivariateGaussianPDFReal_prod :
+theorem measurable_uncurry_multivariateGaussianPDFReal :
     Measurable fun p : EuclideanSpace ℝ ι × Matrix ι ι ℝ × EuclideanSpace ℝ ι ↦
       multivariateGaussianPDFReal p.1 p.2.1 p.2.2 := by
   simp only [multivariateGaussianPDFReal_def, EuclideanSpace.inner_eq_star_dotProduct,
@@ -321,7 +321,7 @@ the point, over all real `v`; it is a Gaussian density only for those `v` with `
 theorem _root_.EuclideanSpace.measurable_multivariateGaussianPDFReal_smul (m : EuclideanSpace ℝ ι)
     (S : Matrix ι ι ℝ) :
     Measurable fun p : ℝ × EuclideanSpace ℝ ι ↦ multivariateGaussianPDFReal m (p.1 • S) p.2 :=
-  measurable_multivariateGaussianPDFReal_prod.comp
+  measurable_uncurry_multivariateGaussianPDFReal.comp
     (f := fun p : ℝ × EuclideanSpace ℝ ι ↦ (m, p.1 • S, p.2)) (by fun_prop)
 
 /-- The `ℝ≥0∞`-valued density is measurable. -/
