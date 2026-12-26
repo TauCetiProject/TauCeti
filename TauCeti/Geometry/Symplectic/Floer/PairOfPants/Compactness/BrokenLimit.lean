@@ -83,9 +83,9 @@ and the reversed Hamiltonian `-H_∞(-t)` on the output end.
   orbit of `v` to the asymptotic orbit `x_q`.
 * **Attached bubble trees on the pair of pants**
   (`exists_pos_forall_exists_strictMono_levels_and_isAttachedBubbleTree_of_cylindrical`, in the
-  same namespace). For fixed data, `C³` in the charts of `M`, as for the moduli spaces that define
-  the pair-of-pants product, the limit `v` is a `C³` solution on all of `S`, across the bubbling
-  points, and the bubble tree at every `z ∈ Z` is attached at `v z`
+  same namespace). For fixed data, `C^r` in the charts of `M` for some `r ≥ 3`, as for the
+  moduli spaces that define the pair-of-pants product, the limit `v` is a `C^r` solution on
+  all of `S`, across the bubbling points, and the bubble tree at every `z ∈ Z` is attached at `v z`
   (`TauCeti.SmoothTwoForm.IsAttachedBubbleTree`): its spheres are connected to each other and to
   `v z`, and their areas add up to the mass `m z`. The principal component and its bubble trees thus
   form a nodal configuration, whose energy is at most `E`. The broken limit of the constant family
@@ -928,39 +928,25 @@ private theorem contDiffOn_uncurry_const {Ks Kt : ℝ × ℝ → M → ℝ}
     fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const (hXt α)
       fun _ hq ↦ ⟨hq.1.2, hq.2⟩⟩
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M]
-  [NormedSpace ℝ F] [FiniteDimensional ℝ F] in
-/-- The loops of two maps which agree on `S` off a finite set have the same limits along the ends of
-`S`. -/
-private theorem tendsto_positiveEndChart_of_eqOn {v w : ℝ × ℝ → M} {Z : Finset (ℝ × ℝ)}
-    (h : EqOn v w (thricePuncturedSphereReal \ ↑Z)) (q : Puncture) {γ : ℝ → M}
-    (hu : TendstoUniformly (fun s t ↦ e (v (positiveEndChart q (s, t)))) (e ∘ γ) atTop)
-    (hp : ∀ t, Tendsto (fun s ↦ v (positiveEndChart q (s, t))) atTop (𝓝 (γ t))) :
-    TendstoUniformly (fun s t ↦ e (w (positiveEndChart q (s, t)))) (e ∘ γ) atTop ∧
-      ∀ t, Tendsto (fun s ↦ w (positiveEndChart q (s, t))) atTop (𝓝 (γ t)) := by
-  have hvw := (eventually_positiveEndChart_mem_sdiff q Z).mono fun s hs t ↦ h (hs t)
-  exact ⟨(tendstoUniformly_congr (hvw.mono fun s hs ↦ funext fun t ↦ congrArg e (hs t))).1 hu,
-    fun t ↦ (hp t).congr' (hvw.mono fun s hs ↦ hs t)⟩
-
 /-- **Floer pairs of pants converge to a broken configuration, with an attached bubble tree at every
 bubbling point of the pair of pants.** Let `ω` be a nondegenerate two-form on a closed smooth
 manifold `M`, and let `K` and `J(z, x)` be Floer data on the pair of pants `S = ℂ ∖ {0, 1}`, read in
 real coordinates, such that, read in the chart at every point of `M`, the structures and the
-Hamiltonian vector fields are `C³` on `S × (chart target)`; the structures `J(z, ·)` are tamed by
-`ω`, uniformly tame with respect to `e` and with bounded Hamiltonian vector fields over every
-compact subset of `S`, and every frozen structure `J(z, ·)` is a smooth almost complex structure;
-and beyond the height `T₀` of every end `q` the perturbation is `H_q(t) dt` in the end chart `φ_q`
-(that is, `H'_q(t) dt` in the positive end chart `φ'_q`) and the structure is `J_q(t)` in `φ'_q`.
-Let every `H_q` be `C⁴` and of period one, with every one-periodic orbit of `H_q` and of the end
-Hamiltonian `H'_q` nondegenerate, and let `e : M → F` be an injective `C¹` map with injective
-differential into a finite-dimensional normed space. Then there are a threshold `δ > 0` and
-constants `δ_q > 0`, `ℓ_q > 0` and `κ_q > 0` for the ends with the following property.
+Hamiltonian vector fields are `C^r`, `r ≥ 3`, on `S × (chart target)`; the structures `J(z, ·)` are
+tamed by `ω`, uniformly tame with respect to `e` and with bounded Hamiltonian vector fields over
+every compact subset of `S`, and every frozen structure `J(z, ·)` is a smooth almost complex
+structure; and beyond the height `T₀` of every end `q` the perturbation is `H_q(t) dt` in the end
+chart `φ_q` (that is, `H'_q(t) dt` in the positive end chart `φ'_q`) and the structure is `J_q(t)`
+in `φ'_q`. Let every `H_q` be `C⁴` and of period one, with every one-periodic orbit of `H_q` and of
+the end Hamiltonian `H'_q` nondegenerate, and let `e : M → F` be an injective `C¹` map with
+injective differential into a finite-dimensional normed space. Then there are a threshold `δ > 0`
+and constants `δ_q > 0`, `ℓ_q > 0` and `κ_q > 0` for the ends with the following property.
 
 Let `uₖ` be smooth solutions on `S` of the Floer equation of `K` for `J`, with integrable energy
 density and energy at most `E` over `S`, and let every `e(uₖ(φ'_q(s, 0)))` converge to `e(x_q(0))`
 as `s → ∞`, for one-periodic orbits `x_q` of `H'_q`. Then along one subsequence `φ`:
 
-* there is a `C³` solution `v` of the Floer equation on all of `S`, of integrable energy density,
+* there is a `C^r` solution `v` of the Floer equation on all of `S`, of integrable energy density,
   to which the solutions converge on `S \ Z`, locally uniformly after applying `e` and pointwise in
   `M`, for a finite set `Z ⊆ S` with `#Z * δ ≤ E`;
 * every point `z ∈ Z` carries a mass `m z ≥ δ`: for small `ε > 0` the energies of `u_{φ n}` over
@@ -987,14 +973,14 @@ For fixed data this strengthens
 `exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_cylindrical_parametric` at the
 bubbling points of `S`: the limit extends across them, and their trees are attached to it. -/
 theorem exists_pos_forall_exists_strictMono_levels_and_isAttachedBubbleTree_of_cylindrical
-    (hω : ω.IsNondegenerate) {K : ℂ → M → ℂ →L[ℝ] ℝ}
+    (hω : ω.IsNondegenerate) {r : ℕ∞} (hr : 3 ≤ r) {K : ℂ → M → ℂ →L[ℝ] ℝ}
     {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJ : ∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α J)
+    (hJ : ∀ α, ContDiffOn ℝ r (almostComplexInChartAt I α J)
       (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
-    (hXs : ∀ α, ContDiffOn ℝ 3 (ω.hamiltonianVectorFieldInChartAt α
+    (hXs : ∀ α, ContDiffOn ℝ r (ω.hamiltonianVectorFieldInChartAt α
       fun z x ↦ K (equivRealProdCLM.symm z) x 1)
       (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
-    (hXt : ∀ α, ContDiffOn ℝ 3 (ω.hamiltonianVectorFieldInChartAt α
+    (hXt : ∀ α, ContDiffOn ℝ r (ω.hamiltonianVectorFieldInChartAt α
       fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I)
       (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
     (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
@@ -1039,7 +1025,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isAttachedBubbleTree_of_c
       ∃ φ : ℕ → ℕ, StrictMono φ ∧
         ∃ (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M) (m : ℝ × ℝ → ℝ), ↑Z ⊆ thricePuncturedSphereReal ∧
         Z.card * δ ≤ E ∧
-        ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 v thricePuncturedSphereReal ∧
+        ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I r v thricePuncturedSphereReal ∧
         TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop
           (thricePuncturedSphereReal \ ↑Z) ∧
         (∀ z ∈ thricePuncturedSphereReal \ ↑Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z))) ∧
@@ -1111,8 +1097,10 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isAttachedBubbleTree_of_c
             TendstoUniformly (fun s t ↦ e (v (positiveEndChart q (s, t)))) (e ∘ γ 0) atTop ∧
             ∀ t, Tendsto (fun s ↦ v (positiveEndChart q (s, t))) atTop (𝓝 (γ 0 t)) := by
   have hS := isOpen_thricePuncturedSphereReal
+  have h3 : (3 : WithTop ℕ∞) ≤ r := WithTop.coe_le_coe.2 hr
   -- The broken limit off `Z` and the chains of levels, for the constant family over `{0} ⊆ ℝ`.
-  obtain ⟨hJ', hXs', hXt'⟩ := contDiffOn_uncurry_const hJ hXs hXt
+  obtain ⟨hJ', hXs', hXt'⟩ := contDiffOn_uncurry_const (fun α ↦ (hJ α).of_le h3)
+    (fun α ↦ (hXs α).of_le h3) fun α ↦ (hXt α).of_le h3
   obtain ⟨δ, hδ, _, _, _, -, hlim⟩ :=
     hω.exists_pos_forall_exists_strictMono_levels_and_tendsto_positiveEndChart_of_cylindrical
       (K := fun (_ : ℝ) ↦ K) (J := fun (_ : ℝ) ↦ J) (isOpen_univ.prod hS) isCompact_singleton
@@ -1139,7 +1127,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isAttachedBubbleTree_of_c
   -- The extension `w` of the limit across `Z`, with attached trees along `χ`.
   obtain ⟨w, hwv, hw, hwfl, hwint, hwE, hwm, χ, hχ, htree⟩ :=
     hω.exists_contMDiffOn_and_exists_strictMono_isAttachedBubbleTree
-      (fun x ↦ he.mdifferentiableAt one_ne_zero) he_inj hS hJ hXs hXt hJt hJc hB (fun _ ↦ hu _)
+      (fun x ↦ he.mdifferentiableAt one_ne_zero) he_inj hr hS hJ hXs hXt hJt hJc hB (fun _ ↦ hu _)
       (fun _ ↦ hfl _) (fun _ ↦ hint _) hZ (fun z hz ↦ hJ₀ z (hZ hz)) hv hvfl hint_v
       (fun y hy ↦ (he.continuous.tendsto _).comp (hpt y hy)) hm fun z hz ↦ hδ.trans_le (hδm z hz)
   have hwv' : EqOn w v (thricePuncturedSphereReal \ ↑Z) := fun y hy ↦ (hwv y hy).eq_of_nhds
@@ -1153,9 +1141,10 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isAttachedBubbleTree_of_c
     hch q (hψ.comp hχ)
   -- The loops of `w`, a limit of the solutions along the end, end at `γ' 0`, as those of `v`.
   obtain ⟨_, _, -, -, -, -, -, γ', _, _, -, hγ', -, hvu, hvp⟩ := hend q
-  obtain ⟨hwu, hwp⟩ := tendsto_positiveEndChart_of_eqOn hwv'.symm q hvu hvp
   obtain ⟨hwu, hwp⟩ := tendsto_positiveEndChart_of_base_eq he.continuous hptχ
-    (fun h₁ h₂ ↦ hbase strictMono_id h₁ (hγ' 0) h₂) hwu hwp
+    (fun h₁ h₂ ↦ hbase strictMono_id h₁ (hγ' 0) h₂)
+    ((tendstoUniformly_positiveEndChart_congr (hwv'.symm.comp_left (g := e)) q).1 hvu)
+    fun t ↦ (tendsto_positiveEndChart_congr hwv'.symm q t).1 (hvp t)
   exact ⟨mq, σ, hσ, htop, hb, hheavy, hlight, γ, Zq, vq, μ, hγm, hγ, hvq, hwu, hwp⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

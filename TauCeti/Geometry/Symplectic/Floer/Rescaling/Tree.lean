@@ -267,6 +267,28 @@ theorem IsBubbleLevel.tendsto_add_smul
     (hk.smul_const z)
   rwa [zero_smul, add_zero] at h₁
 
+/-- Eventually, the closed square of radius `κₙ T` about the composed centre `cₙ = sₙ + εₙ s'ₙ` of a
+level at `w₀` lies in the square of radius `εₙ r` about `sₙ + εₙ w₀`, for `r > 0`. -/
+theorem IsBubbleLevel.eventually_closedBall_subset_ball
+    (h : IsBubbleLevel ω Ks Kt J₀ e u s ε w₀ ε' s' Z v q m' a)
+    (hε : ∀ᶠ n in atTop, 0 < ε n) (T : ℝ) {r : ℝ} (hr : 0 < r) :
+    ∀ᶠ n in atTop, closedBall (s n + ε n • s' n) (ε n * ε' n * T) ⊆
+      ball (s n + ε n • w₀) (ε n * r) := by
+  have hlim : Tendsto (fun n ↦ ‖s' n - w₀‖ + ε' n * T) atTop (𝓝 0) := by
+    have h₁ : Tendsto (fun n ↦ ‖s' n - w₀‖) atTop (𝓝 0) :=
+      tendsto_iff_norm_sub_tendsto_zero.1 h.tendsto_center
+    simpa using h₁.add ((tendsto_nhds_of_tendsto_nhdsWithin h.tendsto_scale).mul_const T)
+  filter_upwards [hε, hlim.eventually (gt_mem_nhds hr)] with n hεn hn y hy
+  rw [mem_closedBall_iff_norm] at hy
+  rw [mem_ball_iff_norm]
+  have hcσ : ‖s n + ε n • s' n - (s n + ε n • w₀)‖ = ε n * ‖s' n - w₀‖ := by
+    rw [add_sub_add_left_eq_sub, ← smul_sub, norm_smul, Real.norm_of_nonneg hεn.le]
+  calc ‖y - (s n + ε n • w₀)‖
+      ≤ ‖y - (s n + ε n • s' n)‖ + ‖s n + ε n • s' n - (s n + ε n • w₀)‖ :=
+        norm_sub_le_norm_sub_add_norm_sub _ _ _
+    _ ≤ ε n * (‖s' n - w₀‖ + ε' n * T) := by rw [hcσ]; nlinarith
+    _ < ε n * r := by gcongr
+
 /-- Every bubbling point `z` of a level carries its mass `m' z` in the form
 `m' z + ∫_{B_r(z) \ {z}} f`, for the area density `f` of the map of the level: the form of a
 concentration of mass from which a level at `z` is built. -/

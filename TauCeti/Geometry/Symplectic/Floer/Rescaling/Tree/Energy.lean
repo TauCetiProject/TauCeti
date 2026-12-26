@@ -117,29 +117,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologic
   {Z : Finset (ℝ × ℝ)} {v : ℝ × ℝ → M} {q : M} {m' : ℝ × ℝ → ℝ} {a : ℝ}
 
 omit [I.Boundaryless] [CompactSpace M] in
-/-- Eventually, the closed square of radius `κₙ T` about the composed centre `cₙ = sₙ + εₙ s'ₙ` of a
-level at `w₀` lies in the square of radius `εₙ r` about `sₙ + εₙ w₀`, for `r > 0`. -/
-theorem IsBubbleLevel.eventually_closedBall_subset_ball {Ks Kt : ℕ → ℝ × ℝ → M → ℝ}
-    (h : IsBubbleLevel ω Ks Kt J₀ e u s ε w₀ ε' s' Z v q m' a)
-    (hε : ∀ᶠ n in atTop, 0 < ε n) (T : ℝ) {r : ℝ} (hr : 0 < r) :
-    ∀ᶠ n in atTop, closedBall (s n + ε n • s' n) (ε n * ε' n * T) ⊆
-      ball (s n + ε n • w₀) (ε n * r) := by
-  have hlim : Tendsto (fun n ↦ ‖s' n - w₀‖ + ε' n * T) atTop (𝓝 0) := by
-    have h₁ : Tendsto (fun n ↦ ‖s' n - w₀‖) atTop (𝓝 0) :=
-      tendsto_iff_norm_sub_tendsto_zero.1 h.tendsto_center
-    simpa using h₁.add ((tendsto_nhds_of_tendsto_nhdsWithin h.tendsto_scale).mul_const T)
-  filter_upwards [hε, hlim.eventually (gt_mem_nhds hr)] with n hεn hn y hy
-  rw [mem_closedBall_iff_norm] at hy
-  rw [mem_ball_iff_norm]
-  have hcσ : ‖s n + ε n • s' n - (s n + ε n • w₀)‖ = ε n * ‖s' n - w₀‖ := by
-    rw [add_sub_add_left_eq_sub, ← smul_sub, norm_smul, Real.norm_of_nonneg hεn.le]
-  calc ‖y - (s n + ε n • w₀)‖
-      ≤ ‖y - (s n + ε n • s' n)‖ + ‖s n + ε n • s' n - (s n + ε n • w₀)‖ :=
-        norm_sub_le_norm_sub_add_norm_sub _ _ _
-    _ ≤ ε n * (‖s' n - w₀‖ + ε' n * T) := by rw [hcσ]; nlinarith
-    _ < ε n * r := by gcongr
-
-omit [I.Boundaryless] [CompactSpace M] in
 /-- Eventually, the composed rescaling `w ↦ cₙ + κₙ w` of a level at `w₀` maps the closed square of
 radius `T` into the square of radius `εₙ ρ` about `sₙ + εₙ w₀`, for `ρ > 0`. -/
 private theorem IsBubbleLevel.eventually_forall_add_smul_mem_ball {Ks Kt : ℕ → ℝ × ℝ → M → ℝ}

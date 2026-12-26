@@ -42,6 +42,9 @@ such as the capped plane `ℂ ∖ {0}`, restrict to `S \ Z`.
   `S \ Z`.
 * `TauCeti.Floer.eventually_tendsto_positiveEndChart`: a pointwise limit on `S \ Z` is a pointwise
   limit at the points far out along each end.
+* `TauCeti.Floer.tendsto_positiveEndChart_congr` and
+  `TauCeti.Floer.tendstoUniformly_positiveEndChart_congr`: maps which agree on `S \ Z` have the
+  same limits along each end.
 * `TauCeti.Floer.contDiffOn_almostComplexInChartAt_of_contDiff_comp`: structures `C^n` in the
   charts, read along a `C^n` curve, are `C^n` in the charts; the two lemmas below come from it.
 * `TauCeti.Floer.contDiffOn_almostComplexInChartAt_of_realChart_add_mul_endChart`: structures
@@ -125,6 +128,24 @@ theorem eventually_tendsto_positiveEndChart {ι X : Type*} [TopologicalSpace X] 
     ∀ᶠ s in atTop, ∀ t, Tendsto (fun n ↦ w n (positiveEndChart q (s, t))) l
       (𝓝 (v (positiveEndChart q (s, t)))) :=
   (eventually_positiveEndChart_mem_sdiff q Z).mono fun _ hs t ↦ hpt _ (hs t)
+
+/-- Maps which agree on `S` off a finite set have the same limits along the end `q`, read at a fixed
+height `t` of its positive end chart. -/
+theorem tendsto_positiveEndChart_congr {X : Type*} {v w : ℝ × ℝ → X} {Z : Finset (ℝ × ℝ)}
+    (h : EqOn v w (thricePuncturedSphereReal \ ↑Z)) (q : Puncture) (t : ℝ) {l : Filter X} :
+    Tendsto (fun s ↦ v (positiveEndChart q (s, t))) atTop l ↔
+      Tendsto (fun s ↦ w (positiveEndChart q (s, t))) atTop l :=
+  tendsto_congr' <| (eventually_positiveEndChart_mem_sdiff q Z).mono fun _ hs ↦ h (hs t)
+
+/-- The loops along the end `q` of maps which agree on `S` off a finite set have the same uniform
+limits. -/
+theorem tendstoUniformly_positiveEndChart_congr {X : Type*} [UniformSpace X] {v w : ℝ × ℝ → X}
+    {Z : Finset (ℝ × ℝ)} (h : EqOn v w (thricePuncturedSphereReal \ ↑Z)) (q : Puncture)
+    {γ : ℝ → X} :
+    TendstoUniformly (fun s t ↦ v (positiveEndChart q (s, t))) γ atTop ↔
+      TendstoUniformly (fun s t ↦ w (positiveEndChart q (s, t))) γ atTop :=
+  tendstoUniformly_congr <| (eventually_positiveEndChart_mem_sdiff q Z).mono fun _ hs ↦
+    funext fun t ↦ h (hs t)
 
 /-- **Structures read along a curve are as regular as the structures.** Let `J(z, x)` be
 structures on the tangent spaces of a manifold `M` which are `C^n` in the charts of `M` over a set

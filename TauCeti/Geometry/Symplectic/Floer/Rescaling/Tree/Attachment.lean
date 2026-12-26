@@ -392,12 +392,12 @@ theorem IsNondegenerate.exists_strictMono_forall_mem_exists_isAttachedBubbleTree
 /-- **The limit of Floer solutions with its attached bubble trees.** Let the Floer data `J`, `K_s`,
 `K_t` on an open set `U` of the plane and the smooth Floer solutions `uₙ` on `U` satisfy the
 hypotheses of `IsNondegenerate.exists_strictMono_forall_mem_exists_isAttachedBubbleTree`, with data
-of class `C³`. Let the `uₙ` converge through `e`, pointwise on `U \ Z` for a finite set `Z ⊆ U`, to
-a `C¹` solution `v` on `U \ Z` with integrable energy density, and let them lose a mass `m z > 0`
-at every `z ∈ Z`: for small `r > 0` the energies of `uₙ` over `B_r(z)` converge to `m z` plus the
-energy of `v` over the punctured disc. Then:
+of class `C^ℓ`, `ℓ ≥ 3`. Let the `uₙ` converge through `e`, pointwise on `U \ Z` for a finite set
+`Z ⊆ U`, to a `C¹` solution `v` on `U \ Z` with integrable energy density, and let them lose a
+mass `m z > 0` at every `z ∈ Z`: for small `r > 0` the energies of `uₙ` over `B_r(z)` converge to
+`m z` plus the energy of `v` over the punctured disc. Then:
 
-* `v` extends across `Z`: it has the germ, off `Z`, of a map `w` which is `C³` and solves the Floer
+* `v` extends across `Z`: it has the germ, off `Z`, of a map `w` which is `C^ℓ` and solves the Floer
   equation on all of `U`, whose energy density is integrable on `U` and whose energy there is that
   of `v` on `U \ Z`;
 * for small `r > 0` the energies of `uₙ` over `B_r(z)`, `z ∈ Z`, converge to `m z` plus the energy
@@ -407,11 +407,11 @@ energy of `v` over the punctured disc. Then:
   mass gap `η > 0`. -/
 theorem IsNondegenerate.exists_contMDiffOn_and_exists_strictMono_isAttachedBubbleTree
     (hω : ω.IsNondegenerate) {e : M → F} (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x)
-    (he_inj : Injective e) {U : Set (ℝ × ℝ)} (hU : IsOpen U)
-    (hJ : ∀ α, ContDiffOn ℝ 3 (Floer.almostComplexInChartAt I α J) (U ×ˢ (extChartAt I α).target))
-    (hXs : ∀ α, ContDiffOn ℝ 3 (ω.hamiltonianVectorFieldInChartAt α Ks)
+    (he_inj : Injective e) {ℓ : ℕ∞} (hℓ : 3 ≤ ℓ) {U : Set (ℝ × ℝ)} (hU : IsOpen U)
+    (hJ : ∀ α, ContDiffOn ℝ ℓ (Floer.almostComplexInChartAt I α J) (U ×ˢ (extChartAt I α).target))
+    (hXs : ∀ α, ContDiffOn ℝ ℓ (ω.hamiltonianVectorFieldInChartAt α Ks)
       (U ×ˢ (extChartAt I α).target))
-    (hXt : ∀ α, ContDiffOn ℝ 3 (ω.hamiltonianVectorFieldInChartAt α Kt)
+    (hXt : ∀ α, ContDiffOn ℝ ℓ (ω.hamiltonianVectorFieldInChartAt α Kt)
       (U ×ˢ (extChartAt I α).target))
     (hJt : ∀ z ∈ U, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
     (hJc : ∀ D, IsCompact D → D ⊆ U → ∃ c > 0, ∀ z ∈ D, ∀ x v,
@@ -434,7 +434,7 @@ theorem IsNondegenerate.exists_contMDiffOn_and_exists_strictMono_isAttachedBubbl
       ω.floerEnergyDensity Ks Kt (u n) y) atTop
       (𝓝 (m z + ∫ y in ball z r \ {z}, ω.floerEnergyDensity Ks Kt v y)))
     (hm₀ : ∀ z ∈ Z, 0 < m z) :
-    ∃ w : ℝ × ℝ → M, (∀ y ∈ U \ ↑Z, w =ᶠ[𝓝 y] v) ∧ ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 w U ∧
+    ∃ w : ℝ × ℝ → M, (∀ y ∈ U \ ↑Z, w =ᶠ[𝓝 y] v) ∧ ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ℓ w U ∧
       (∀ y ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (w y))
         (ω.perturbedMFDeriv Ks Kt w y).toLinearMap) ∧
       IntegrableOn (ω.floerEnergyDensity Ks Kt w) U ∧
@@ -448,12 +448,13 @@ theorem IsNondegenerate.exists_contMDiffOn_and_exists_strictMono_isAttachedBubbl
             (fun _ ↦ 1) z (m z) (w z) := by
   have : T2Space M := .of_injective_continuous he_inj
     (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt)
+  have h2 : (2 : WithTop ℕ∞) ≤ ℓ := WithTop.coe_le_coe.2 ((by norm_num : (2 : ℕ∞) ≤ 3).trans hℓ)
   obtain ⟨w, hwv, hw, hwfl, hwint, hwE, hwZ⟩ :=
-    hω.exists_eventuallyEq_and_contMDiffOn_of_finite_energy_of_finite (ℓ := 3) le_rfl hU hJ hXs hXt
+    hω.exists_eventuallyEq_and_contMDiffOn_of_finite_energy_of_finite hℓ hU hJ hXs hXt
       hJt hZU hv hvfl hvint
   obtain ⟨φ, hφ, htree⟩ := hω.exists_strictMono_forall_mem_exists_isAttachedBubbleTree he he_inj hU
-    (fun α ↦ (hJ α).of_le (by norm_num)) (fun α ↦ (hXs α).of_le (by norm_num))
-    (fun α ↦ (hXt α).of_le (by norm_num)) hJt hJc hB hu hfl hint hZU hJ₀ hvint hm hm₀ (f := w)
+    (fun α ↦ (hJ α).of_le h2) (fun α ↦ (hXs α).of_le h2)
+    (fun α ↦ (hXt α).of_le h2) hJt hJc hB hu hfl hint hZU hJ₀ hvint hm hm₀ (f := w)
     (fun z hz ↦ by
       filter_upwards [nhdsNE_le_cofinite z Z.eventually_cofinite_notMem,
         nhdsWithin_le_nhds (hU.mem_nhds (hZU hz))] with y hyZ hyU

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.Regularity
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree
+import TauCeti.MeasureTheory.Integral.EnergyConcentration
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -78,19 +79,6 @@ variable {E E' M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDi
   [ChartedSpace E' M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : Fin 3 → ℝ → M → ℝ} {Hout G G' : ℝ → M → ℝ}
   {L : ℝ} {e : M → F}
-
-/-- If the integrals of `Fₙ` over the parts in `Sₙ` of the small discs about a point `z` converge,
-and an open neighbourhood `U` of `z` lies in `Sₙ` for `n ≥ N`, then so do, for the shifted sequence
-`F_{n + N}`, the integrals over the small discs themselves. -/
-private theorem eventually_tendsto_setIntegral_ball_add {S : ℕ → Set (ℝ × ℝ)} {U : Set (ℝ × ℝ)}
-    {F : ℕ → ℝ × ℝ → ℝ} {a : ℝ → ℝ} {z : ℝ × ℝ} {N : ℕ} (hU : IsOpen U) (hz : z ∈ U)
-    (hUS : ∀ n, U ⊆ S (n + N))
-    (h : ∀ᶠ r in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z r ∩ S n, F n y) atTop (𝓝 (a r))) :
-    ∀ᶠ r in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z r, F (n + N) y) atTop (𝓝 (a r)) := by
-  obtain ⟨ρ, hρ, hρU⟩ := Metric.isOpen_iff.1 hU z hz
-  filter_upwards [h, Ioo_mem_nhdsGT hρ] with r hr hrρ
-  refine (hr.comp (tendsto_add_atTop_nat N)).congr fun n ↦ ?_
-  rw [comp_apply, inter_eq_left.2 ((ball_subset_ball hrρ.2.le).trans (hρU.trans (hUS n)))]
 
 /-- **Bubble trees at the bubbling points of the associativity family.** Let `ω` be a
 nondegenerate two-form on a closed manifold `M`, let `H i`, `Hout`, `G` and `G'` be period-one
@@ -210,11 +198,10 @@ theorem exists_strictMono_forall_mem_exists_isBubbleTree_associativityPerturbati
     (fun n ↦ (hu _).mono (hUS n)) (fun n y hy ↦ hfl _ y (hUS n hy))
     (fun n ↦ (hint _).mono_set (hUS n)) hZU hJ₀ (hf.mono_set (sdiff_subset_sdiff_left
       fun y hy ↦ (hCU (mk_mem_prod (mem_closedBall_self hr.le) hy)).2))
-        (fun z hz ↦ eventually_tendsto_setIntegral_ball_add hUo (hZU hz) hUS (hm z hz)) hm₀
-        (θ := fun _ ↦ 1) fun _ _ ↦ one_pos).elim fun φ hφ ↦
-          ⟨fun n ↦ φ n + N, fun a b hab ↦ Nat.add_lt_add_right (hφ.1 hab) N, fun z hz ↦
-            let ⟨J₀, hJ₀z, η, hη, _, hT⟩ := hφ.2 z hz
-            ⟨J₀, hJ₀z, η, hη, hT⟩⟩
+        (fun z hz ↦ (eventually_tendsto_setIntegral_ball_inter_iff (hUo.mem_nhds (hZU hz))
+          (.of_forall hUS)).1 ((hm z hz).mono fun _ h ↦ h.comp (tendsto_add_atTop_nat N))) hm₀
+        (θ := fun _ ↦ 1) fun _ _ ↦ one_pos).elim fun φ hφ ↦ ⟨_, hφ.1.add_const N, fun z hz ↦
+          (hφ.2 z hz).imp fun _ ⟨hJ₀z, η, hη, _, hT⟩ ↦ ⟨hJ₀z, η, hη, hT⟩⟩
 
 section
 
