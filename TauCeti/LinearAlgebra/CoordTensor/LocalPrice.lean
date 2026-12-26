@@ -60,6 +60,7 @@ label `Δ_S(2)` and the two members of its block family all have entry size `0`.
 * `TauCeti.cutPrice_of_forall`: on a set of sites on one side of the cut, the cut price of a
   nonzero tensor is `0`.
 * `TauCeti.cutPrice_eq_zero_of_eq_zero`: for `g = 0`, the cut price of a nonzero tensor is `0`.
+* `TauCeti.cutPrice_one`: the unit tensor has cut price `0`.
 * `TauCeti.cutPrice_mul`, `TauCeti.cutPrice_smul`, `TauCeti.cutPrice_le_of_restrictLE`,
   `TauCeti.cutPrice_pad`: the cut price is additive under `⊗`, invariant under nonzero scaling and
   padding, and for `g ≥ 0` does not increase under restriction.
@@ -173,6 +174,14 @@ theorem cutPrice_of_forall (h : (∀ s ∈ S, s ∈ A) ∨ ∀ s ∈ S, s ∉ A)
 theorem cutPrice_eq_zero_of_eq_zero (hg : g = 0) (hT : T.coeff ≠ 0) : cutPrice A g S T = 0 := by
   rw [cutPrice_of_coeff_ne_zero hT, hg, zero_mul, WithBot.coe_zero]
 
+/-- The unit tensor has cut price `0`: its flattening rank is `1`. -/
+@[simp]
+theorem cutPrice_one : cutPrice A g S (1 : CoordTensor K S) = 0 := by
+  have h1 : (1 : CoordTensor K S).coeff ≠ 0 := fun h =>
+    one_ne_zero (congrFun h fun _ => ⟨0, Nat.one_pos⟩ : (1 : K) = 0)
+  rw [cutPrice_of_coeff_ne_zero h1, flatRank_one, Nat.cast_one, Real.logb_one, mul_zero,
+    WithBot.coe_zero]
+
 open scoped Classical in
 /-- For `g > 0`, `2 ^ (F / g)` of the cut price `F` of a tensor, read as `0` at `-∞`, is its
 flattening rank: the summand of the soft maximum at width `g`. -/
@@ -232,25 +241,6 @@ theorem cutPrice_le_of_restrictLE (hg : 0 ≤ g) {U T : CoordTensor K S} (h : U.
   exact mul_le_mul_of_nonneg_left (Real.logb_le_logb_of_le one_lt_two (Nat.cast_pos.2 hU')
     (Nat.cast_le.2 hle)) hg
 
-omit [DecidableEq X] in
-/-- For a nonempty finite set `S` of sites, a family of values each `-∞` or `0` according as the
-member `f i` of a block family on `S` is zero or not has maximum `-∞` or `0` according as the sum
-of the family is zero or not. -/
-private theorem sup_eq_of_isBlockFamily (hS : S.Nonempty) {d : S → ℕ} {κ : Type*} [Fintype κ]
-    {f : κ → (∀ s, Fin (d s)) → K} (hf : IsBlockFamily f) {c : κ → WithBot ℝ}
-    (hc₀ : ∀ i, f i = 0 → c i = ⊥) (hc₁ : ∀ i, f i ≠ 0 → c i = 0) {b : WithBot ℝ}
-    (hb₀ : ∑ i, f i = 0 → b = ⊥) (hb₁ : ∑ i, f i ≠ 0 → b = 0) : b = univ.sup c := by
-  have : Nonempty S := hS.to_subtype
-  by_cases hf0 : ∀ i, f i = 0
-  · rw [hb₀ (hf.sum_eq_zero_iff.2 hf0)]
-    exact ((Finset.sup_eq_bot_iff _ _).2 fun i _ => hc₀ i (hf0 i)).symm
-  · obtain ⟨j, hj⟩ := not_forall.1 hf0
-    rw [hb₁ (mt hf.sum_eq_zero_iff.1 hf0)]
-    refine le_antisymm (le_sup_of_le (mem_univ j) (hc₁ j hj).ge) (Finset.sup_le fun i _ => ?_)
-    by_cases hi : f i = 0
-    · simp [hc₀ i hi]
-    · exact (hc₁ i hi).le
-
 /-- **The direct-sum law of cut prices.** For `g ≥ 0` and a block family on a nonempty finite set
 `S` of sites, the cut price of the sum is the soft maximum, at the cut width of `S`, of the cut
 prices of the members. -/
@@ -259,15 +249,20 @@ theorem cutPrice_sum_of_isBlockFamily (hg : 0 ≤ g) (hS : S.Nonempty) {d : S �
     cutPrice A g S ⟨d, ∑ i, f i⟩ = softMax (cutWidth A g S) fun i => cutPrice A g S ⟨d, f i⟩ := by
   classical
   have : Nonempty S := hS.to_subtype
+  -- When every nonzero tensor has cut price `0`, the cut price is the entry size for the trivial
+  -- absolute value, whose direct-sum law is the maximum.
+  have key (T : CoordTensor K S) (h : T.coeff ≠ 0 → cutPrice A g S T = 0) :
+      cutPrice A g S T = T.entrySize AbsoluteValue.trivial := by
+    by_cases hT : T.coeff = 0
+    · rw [cutPrice_of_coeff_eq_zero hT, entrySize_of_coeff_eq_zero hT]
+    · rw [h hT, entrySize_trivial hT]
   by_cases hcut : (∃ a ∈ S, a ∈ A) ∧ ∃ b ∈ S, b ∉ A
   · -- `S` meets both sides of the cut: the flattening ranks of the members add up.
     obtain ⟨⟨a, ha, haA⟩, ⟨b, hb, hbA⟩⟩ := hcut
     rw [cutWidth_of_mem_of_notMem ha haA hb hbA]
     rcases hg.eq_or_lt with rfl | hg
-    · rw [softMax_zero]
-      exact sup_eq_of_isBlockFamily hS hf (fun i hi => cutPrice_of_coeff_eq_zero hi)
-        (fun i hi => cutPrice_eq_zero_of_eq_zero rfl hi) (fun h => cutPrice_of_coeff_eq_zero h)
-        (fun h => cutPrice_eq_zero_of_eq_zero rfl h)
+    · simp only [softMax_zero, key _ (cutPrice_eq_zero_of_eq_zero rfl)]
+      exact hf.entrySize_sum_eq_sup _
     have hsum := hf.flatRank_sum (S := univ.filter fun s : S => (s : X) ∈ A)
       (a := ⟨a, ha⟩) (b := ⟨b, hb⟩) (by simpa using haA) (by simpa using hbA)
     rw [softMax_of_pos hg]
@@ -285,10 +280,8 @@ theorem cutPrice_sum_of_isBlockFamily (hg : 0 ≤ g) (hS : S.Nonempty) {d : S �
       · exact Or.inl hall
       · obtain ⟨b, hb, hbA⟩ : ∃ b ∈ S, b ∉ A := by simpa using hall
         exact Or.inr fun a ha haA => hcut ⟨⟨a, ha, haA⟩, ⟨b, hb, hbA⟩⟩
-    rw [cutWidth_of_forall hside, softMax_zero]
-    exact sup_eq_of_isBlockFamily hS hf (fun i hi => cutPrice_of_coeff_eq_zero hi)
-      (fun i hi => cutPrice_of_forall hside hi) (fun h => cutPrice_of_coeff_eq_zero h)
-      (fun h => cutPrice_of_forall hside h)
+    simp only [cutWidth_of_forall hside, softMax_zero, key _ (cutPrice_of_forall hside)]
+    exact hf.entrySize_sum_eq_sup _
 
 end CutPrice
 

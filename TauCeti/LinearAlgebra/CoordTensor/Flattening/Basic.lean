@@ -32,17 +32,17 @@ does, the flattening has a single column or a single row, so the flattening rank
 
 ## Main results
 
-* `TauCeti.CoordTensor.flattening_mul`, `TauCeti.CoordTensor.flatRank_mul_le`: the flattening of a
-  Kronecker product `s * t` is the Kronecker product of the flattenings, read through the
-  indices of `s * t`, so the flattening rank is submultiplicative.
-* `TauCeti.CoordTensor.flatRank_mul`: over a field, the flattening rank is multiplicative under
-  the Kronecker product.
+* `TauCeti.CoordTensor.flattening_mul`: the flattening of a Kronecker product `s * t` is the
+  Kronecker product of the flattenings, read through the indices of `s * t`.
+* `TauCeti.CoordTensor.flatRank_one`, `TauCeti.CoordTensor.flatRank_mul`: the unit tensor has
+  flattening rank `1`, and over a field the flattening rank is multiplicative under the Kronecker
+  product.
 * `TauCeti.CoordTensor.flatRank_smul`: scaling every coordinate by a non-zero-divisor does not
   change the flattening rank.
 * `TauCeti.CoordTensor.flatRank_pad`: padding with parties of dimension `1` does not change the
   flattening rank across a cut that restricts to the given cut.
-* `TauCeti.CoordTensor.flatRank_npowRec_le`: the flattening rank of the Kronecker power
-  `npowRec n t` is at most the `n`-th power of that of `t`.
+* `TauCeti.CoordTensor.flatRank_npowRec`: the flattening rank of the Kronecker power
+  `npowRec n t` is the `n`-th power of that of `t`.
 * `TauCeti.CoordTensor.exists_submatrix_flattening_npowRec_eq_kroneckerPi`: the Kronecker power
   of the flattening of `t` is a submatrix of the flattening of `npowRec n t`.
 * `TauCeti.CoordTensor.flattening_eq_kroneckerPi_mul_mul_transpose`: the flattening of a
@@ -143,6 +143,23 @@ theorem flatRank_le_one_of_forall_notMem [Semiring F] [StrongRankCondition F]
   rw [flatRank_def]
   exact (Matrix.rank_le_card_height _).trans_eq Fintype.card_unique
 
+/-- The unit tensor has flattening rank `1` at every cut: its flattening is the `1 × 1` matrix with
+entry `1`. -/
+@[simp]
+theorem flatRank_one [Semiring F] [StrongRankCondition F] (S : Finset ι) [DecidablePred (· ∈ S)] :
+    (1 : CoordTensor F ι).flatRank S = 1 := by
+  -- Every party has dimension `1`, so there is a single row and a single column.
+  let e (P : ι → Prop) : (∀ p : Subtype P, Fin ((1 : CoordTensor F ι).dim p)) ≃ Unit :=
+    { toFun _ := ()
+      invFun _ _ := ⟨0, Nat.one_pos⟩
+      left_inv x := funext fun p => Fin.ext (Nat.lt_one_iff.1 (x p).isLt).symm
+      right_inv _ := rfl }
+  have key : (1 : CoordTensor F ι).flattening S = (1 : Matrix Unit Unit F).submatrix
+      (e (· ∈ S)) (e (· ∉ S)) := by
+    ext x y
+    simp
+  rw [flatRank_def, key, rank_submatrix, rank_one, Fintype.card_unit]
+
 section Mul
 
 variable (S : Finset ι) [DecidablePred (· ∈ S)]
@@ -157,12 +174,6 @@ theorem flattening_mul [Mul F] (s t : CoordTensor F ι) :
   simp only [flattening_apply, coeff_mul, submatrix_apply, kroneckerMap_apply]
   congr 1 <;> congr 1 <;> funext p <;> by_cases hp : p ∈ S <;>
     simp [Equiv.piEquivPiSubtypeProd_symm_apply, hp]
-
-/-- The flattening rank of a Kronecker product is at most the product of the flattening ranks. -/
-theorem flatRank_mul_le [Field F] [Finite ι] (s t : CoordTensor F ι) :
-    (s * t).flatRank S ≤ s.flatRank S * t.flatRank S := by
-  rw [flatRank_def, flattening_mul]
-  exact (rank_submatrix_le_of_finite_width _ _ _).trans (rank_kronecker_le _ _)
 
 /-- **Flattening ranks are multiplicative.** Over a field, the flattening rank of a Kronecker
 product is the product of the flattening ranks. -/
@@ -185,21 +196,13 @@ theorem flatRank_mul [Field F] [Finite ι] (s t : CoordTensor F ι) :
   -- `Fin (s.dim p * t.dim p)`, which agree by definition (`dim_mul`).
   rfl
 
-/-- The flattening rank of the Kronecker power `npowRec n t` is at most the `n`-th power of the
+/-- The flattening rank of the Kronecker power `npowRec n t` is the `n`-th power of the
 flattening rank of `t`. -/
-theorem flatRank_npowRec_le [Field F] [Finite ι] (t : CoordTensor F ι) (n : ℕ) :
-    (npowRec n t).flatRank S ≤ t.flatRank S ^ n := by
+theorem flatRank_npowRec [Field F] [Finite ι] (t : CoordTensor F ι) (n : ℕ) :
+    (npowRec n t).flatRank S = t.flatRank S ^ n := by
   induction n with
-  | zero =>
-    -- The unit tensor has a single column at every cut.
-    classical
-    have := Fintype.ofFinite ι
-    rw [npowRec, pow_zero, flatRank_def]
-    simpa only [dim_one, Fintype.card_pi, Fintype.card_fin, Finset.prod_const_one] using
-      ((1 : CoordTensor F ι).flattening S).rank_le_card_width
-  | succ n ih =>
-    rw [npowRec, pow_succ]
-    exact (flatRank_mul_le S _ _).trans (Nat.mul_le_mul_right _ ih)
+  | zero => rw [npowRec, pow_zero, flatRank_one]
+  | succ n ih => rw [npowRec, pow_succ, flatRank_mul, ih]
 
 /-- The Kronecker power `⊗_{i < n} t.flattening S` of the flattening of `t` is a submatrix of the
 flattening of the Kronecker power `npowRec n t`. -/
@@ -248,49 +251,41 @@ variable {X : Type*} [DecidableEq X] {S S' : Finset X}
 /-- **Padding preserves flattening ranks.** For `S ⊆ S'`, the flattening rank of `pad h T` across a
 cut `C'` of `S'` is the flattening rank of `T` across the cut `C` of `S` that `C'` restricts to:
 the parties of `S' \ S` have dimension `1`. -/
-theorem flatRank_pad [Semiring F] [StrongRankCondition F] (h : S ⊆ S') (T : CoordTensor F S)
+theorem flatRank_pad [Semiring F] (h : S ⊆ S') (T : CoordTensor F S)
     {C : Finset S} {C' : Finset S'} [DecidablePred (· ∈ C)] [DecidablePred (· ∈ C')]
     (hC : ∀ s : S, s ∈ C ↔ ⟨s, h s.property⟩ ∈ C') :
     (pad h T).flatRank C' = T.flatRank C := by
-  -- Restricting the rows and the columns of the flattening of `pad h T` to the parties of `S`
-  -- gives maps `r` and `c` onto the rows and the columns of the flattening of `T`, with right
-  -- inverses `r'` and `c'` that put the only index `0` at the parties of `S' \ S`.
-  let r (x : ∀ p : {p // p ∈ C'}, Fin ((pad h T).dim p)) (q : {q // q ∈ C}) : Fin (T.dim q) :=
-    Fin.cast (dim_pad_of_mem h T q.val.property)
-      (x ⟨⟨q.val, h q.val.property⟩, (hC q.val).1 q.property⟩)
-  let c (y : ∀ p : {p // p ∉ C'}, Fin ((pad h T).dim p)) (q : {q // q ∉ C}) : Fin (T.dim q) :=
-    Fin.cast (dim_pad_of_mem h T q.val.property)
-      (y ⟨⟨q.val, h q.val.property⟩, fun hq => q.property ((hC q.val).2 hq)⟩)
-  let r' (x : ∀ q : {q // q ∈ C}, Fin (T.dim q)) (p : {p // p ∈ C'}) : Fin ((pad h T).dim p) :=
-    if hp : (p.val : X) ∈ S then
-      Fin.cast (dim_pad_of_mem h T hp).symm (x ⟨⟨p.val, hp⟩, (hC _).2 p.property⟩)
-    else Fin.cast (dim_pad_of_notMem h T hp).symm 0
-  let c' (y : ∀ q : {q // q ∉ C}, Fin (T.dim q)) (p : {p // p ∉ C'}) : Fin ((pad h T).dim p) :=
-    if hp : (p.val : X) ∈ S then
-      Fin.cast (dim_pad_of_mem h T hp).symm (y ⟨⟨p.val, hp⟩, fun hq => p.property ((hC _).1 hq)⟩)
-    else Fin.cast (dim_pad_of_notMem h T hp).symm 0
-  have hr (x) : r (r' x) = x := by
-    funext q
-    simp [r, r', q.val.property]
-  have hc (y) : c (c' y) = y := by
-    funext q
-    simp [c, c', q.val.property]
-  have key : (pad h T).flattening C' = (T.flattening C).submatrix r c := by
+  -- For predicates `P` on `S` and `P'` on `S'` that agree on `S`, such as `(· ∈ C)` and `(· ∈ C')`,
+  -- the index tuples of `pad h T` on `P'` are those of `T` on `P`: the parties of `S' \ S` have
+  -- the only index `0`.
+  let e (P : S → Prop) (P' : S' → Prop) (hP : ∀ s, P s ↔ P' ⟨s, h s.property⟩) :
+      (∀ p : Subtype P', Fin ((pad h T).dim p)) ≃ ∀ q : Subtype P, Fin (T.dim q) :=
+    { toFun x q := Fin.cast (dim_pad_of_mem h T q.val.property)
+        (x ⟨⟨q.val, h q.val.property⟩, (hP q.val).1 q.property⟩)
+      invFun y p :=
+        if hp : (p.val : X) ∈ S then
+          Fin.cast (dim_pad_of_mem h T hp).symm (y ⟨⟨p.val, hp⟩, (hP _).2 p.property⟩)
+        else Fin.cast (dim_pad_of_notMem h T hp).symm 0
+      left_inv x := by
+        funext p
+        by_cases hp : (p.val : X) ∈ S
+        · simp [hp]
+        · refine Fin.ext ?_
+          have := (x p).isLt
+          simp only [dim_pad_of_notMem h T hp, Nat.lt_one_iff] at this
+          simp [hp, this]
+      right_inv y := by
+        funext q
+        simp [q.val.property] }
+  have key : (pad h T).flattening C' = (T.flattening C).submatrix (e (· ∈ C) (· ∈ C') hC)
+      (e (· ∉ C) (· ∉ C') fun s => not_congr (hC s)) := by
     ext x y
     rw [flattening_apply, submatrix_apply, flattening_apply, coeff_pad]
     refine congrArg T.coeff (funext fun s => Fin.ext ?_)
     by_cases hs : s ∈ C
-    · simp [Equiv.piEquivPiSubtypeProd_symm_apply, hs, (hC s).1 hs, r]
-    · simp [Equiv.piEquivPiSubtypeProd_symm_apply, hs, mt (hC s).2 hs, c]
-  have key' : T.flattening C = ((pad h T).flattening C').submatrix r' c' := by
-    rw [key, submatrix_submatrix]
-    ext x y
-    simp [hr, hc]
-  refine le_antisymm ?_ ?_
-  · rw [flatRank_def, flatRank_def, key]
-    exact rank_submatrix_le_of_finite_width _ _ _
-  · rw [flatRank_def, flatRank_def, key']
-    exact rank_submatrix_le_of_finite_width _ _ _
+    · simp [e, Equiv.piEquivPiSubtypeProd_symm_apply, hs, (hC s).1 hs]
+    · simp [e, Equiv.piEquivPiSubtypeProd_symm_apply, hs, mt (hC s).2 hs]
+  rw [flatRank_def, flatRank_def, key, rank_submatrix]
 
 end Pad
 
