@@ -50,7 +50,10 @@ with its fundamental group identified with the free group by the loops around th
 (`TauCeti.wedgeCirclesSingularHomologyIsoGroupHomology_eq_singularHomologyIsoGroupHomology`). In
 particular it sends the class of a loop to the class of the inverse of the element of the free
 group the loop represents
-(`TauCeti.wedgeCirclesSingularHomologyIsoGroupHomology_hom_loopClass`). The wedge has no cells of
+(`TauCeti.wedgeCirclesSingularHomologyIsoGroupHomology_hom_loopClass`), as for every such
+comparison (`TauCeti.IsAspherical.singularHomologyIsoGroupHomology_hom_loopClass`): it uses the
+convention of the bar resolution, so its sign is opposite to that of the Hurewicz-normalised
+degree-one identification below. The wedge has no cells of
 dimension at least `2`, so its homology vanishes in those degrees
 (`TauCeti.WedgeSum.isZero_singularHomology_circle`). Therefore so does the singular homology of
 `classifyingSpace (FreeGroup S)`, with coefficients in any abelian category with exact coproducts
@@ -59,8 +62,10 @@ dimension at least `2`, so its homology vanishes in those degrees
 an infinite cyclic subgroup of any group (`TauCeti.isZero_groupHomology_res_zpowers`), and hence,
 since every class of a directed union of subgroups comes from a member, for a group which is the
 directed union of infinite cyclic subgroups (`TauCeti.isZero_groupHomology_of_directed_zpowers`).
-In degree one, the Hurewicz class of a loop corresponds to the class of the element of the free
-group it represents, both in the abelianization of the free group and in its first group homology
+In degree one, under `TauCeti.classifyingSpaceFirstHomologyAddEquivGroupHomology`, which is
+normalised by the Hurewicz theorem rather than by the bar resolution, the Hurewicz class of a loop
+corresponds to the class of the element of the free group it represents, both in the
+abelianization of the free group and in its first group homology
 (`FundamentalGroup.classifyingSpaceFirstHomologyAddEquivGroupHomology_map_wedgeCircles`); in
 particular the loop around the `i`-th circle corresponds to the generator `i`
 (`TauCeti.classifyingSpaceFirstHomologyAddEquivGroupHomology_map_wedgeCircles_expLoop`). The

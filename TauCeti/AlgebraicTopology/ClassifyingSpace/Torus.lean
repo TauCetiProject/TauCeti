@@ -40,10 +40,14 @@ exactly the comparison `TauCeti.IsAspherical.singularHomologyIsoGroupHomology` o
 at `0` and with the winding-number identification of its fundamental group
 (`TauCeti.torusSingularHomologyIsoGroupHomology_eq_singularHomologyIsoGroupHomology`), although the
 equivalence need not be pointed; so it sends the class of the straight loop with winding vector
-`n` to the class of `-n` (`TauCeti.torusSingularHomologyIsoGroupHomology_hom_torusLoop`). The
-homology of the torus is the exterior
-algebra on its first homology (`TauCeti.torusExteriorPowerEquiv`), so the same holds for the group
-homology of `ℤ^ι`: `Hₙ(ℤ^ι, k) ≃ ⋀ⁿ H₁(ℤ^ι, k)`
+`m` to the class of the `1`-cycle at `-m`
+(`TauCeti.torusSingularHomologyIsoGroupHomology_hom_torusLoop`). The sign is opposite to the
+degree-one statement above because the two identify `H₁` differently: the Hurewicz-normalised
+`TauCeti.classifyingSpaceFirstHomologyAddEquivGroupHomology` sends a loop to its label, while the
+comparison, which uses the convention of the bar resolution, sends it to the inverse of its label
+(`TauCeti.IsAspherical.singularHomologyIsoGroupHomology_hom_loopClass`). The homology of the torus
+is the exterior algebra on its first homology (`TauCeti.torusExteriorPowerEquiv`), so the same
+holds for the group homology of `ℤ^ι`: `Hₙ(ℤ^ι, k) ≃ ⋀ⁿ H₁(ℤ^ι, k)`
 (`TauCeti.groupHomologyPiMultiplicativeIntExteriorPowerEquiv`). In particular `Hₙ(ℤ^ι, k)` is a
 free `k`-module of rank `(card ι choose n)`
 (`TauCeti.free_groupHomology_pi_multiplicative_int`,
