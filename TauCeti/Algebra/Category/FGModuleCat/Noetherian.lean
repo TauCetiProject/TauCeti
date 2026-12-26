@@ -50,6 +50,7 @@ theorem isNoetherianObject_iff (M : FGModuleCat.{u} R) :
   refine ⟨fun h ↦ isNoetherian_iff_fg_wellFounded.2 ?_, fun _ ↦ inferInstance⟩
   have (N : {N : Submodule R M // N.FG}) : Module.Finite R N.val :=
     Module.Finite.iff_fg.2 N.property
+  -- As a function, `ofHom g` is `g`, by unfolding `ofHom`.
   have (N : {N : Submodule R M // N.FG}) : Mono (ofHom N.val.subtype : of R N.val ⟶ M) :=
     (mono_iff_injective _).2 N.val.injective_subtype
   -- the finitely generated submodules embed into the subobjects
