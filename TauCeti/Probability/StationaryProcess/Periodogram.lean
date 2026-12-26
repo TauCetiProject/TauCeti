@@ -262,8 +262,8 @@ theorem periodogram_eq_fourier (hX : IsInnerStationary ℂ X) (hc : ContinuousAt
   -- The Fejér kernel is the inverse Fourier transform of the triangle.
   have hK (x : ℝ) : (squaredSinc (π * T) x : ℂ) = 𝓕⁻ w x := by
     have hscale : squaredSinc (π * T) x = 2 * π * squaredSinc (T / 2) (2 * π * -x) := by
-      rw [mul_neg, squaredSinc_neg_right, squaredSinc_def, squaredSinc_def]
-      field_simp
+      rw [mul_neg, squaredSinc_neg_right, ← squaredSinc_mul_left,
+        show 2 * π * (T / 2) = π * T by ring]
     have h := fourier_triangle (ell := T / 2) (by positivity) (-x)
     rw [mul_div_cancel₀ T two_ne_zero, ← hscale] at h
     rw [Real.fourierInv_eq_fourier_neg, h]

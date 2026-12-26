@@ -55,6 +55,7 @@ controlled by boundary values of a Laplace transform on a compact segment only.
   `(v, w)`, for Lebesgue measure in `v` and a finite measure in `w`.
 * `squaredSinc_neg_left`, `squaredSinc_abs_left`, `squaredSinc_neg_right`: oddness in the
   bandwidth, the absolute-bandwidth formula `K_{|λ|} = |K_λ|`, and evenness in the kernel argument.
+* `squaredSinc_mul_left`: the dilation law `K_{aλ}(v) = a K_λ(a v)`.
 * `squaredSinc_intCast_mul_pi_div`, `squaredSinc_pi_div`: `K_λ` vanishes at the nonzero multiples
   of `π / λ`.
 * `squaredSinc_eq_one_sub_cos_div`, `squaredSinc_le_one_div`: the form
@@ -127,6 +128,12 @@ theorem squaredSinc_neg_left (ell v : ℝ) : squaredSinc (-ell) v = -squaredSinc
 @[simp]
 theorem squaredSinc_neg_right (ell v : ℝ) : squaredSinc ell (-v) = squaredSinc ell v := by
   simp [squaredSinc_def]
+
+/-- **The dilation law of the kernel**, `K_{aλ}(v) = a K_λ(a v)`. -/
+theorem squaredSinc_mul_left (a ell v : ℝ) :
+    squaredSinc (a * ell) v = a * squaredSinc ell (a * v) := by
+  rw [squaredSinc_def, squaredSinc_def, show a * ell * v = ell * (a * v) by ring]
+  ring
 
 /-- The kernel is nonnegative for a nonnegative bandwidth. -/
 theorem squaredSinc_nonneg (hell : 0 ≤ ell) (v : ℝ) : 0 ≤ squaredSinc ell v := by
@@ -307,8 +314,7 @@ theorem tendsto_integral_squaredSinc_smul {F : Type*} [NormedAddCommGroup F] [No
     (h0 : ContinuousAt f 0) :
     Tendsto (fun ell ↦ ∫ v, squaredSinc ell v • f v) atTop (𝓝 (f 0)) := by
   have hscale (ell v : ℝ) : squaredSinc ell v = ell * squaredSinc 1 (ell * v) := by
-    simp only [squaredSinc_def, one_mul]
-    ring
+    rw [← squaredSinc_mul_left, mul_one]
   simpa only [Function.comp_def, Module.finrank_self, pow_one, inv_inv, smul_eq_mul, ← hscale,
     squaredSinc_mass one_pos, one_smul] using
     (tendsto_integral_comp_inv_smul_smul (integrable_squaredSinc 1) hf hM h0).comp

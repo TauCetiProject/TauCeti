@@ -177,17 +177,15 @@ theorem tendsto_periodogram (hX : IsInnerStationary ℂ X) (hc : ContinuousAt X 
     (hC : Integrable (autocov X)) (ξ : ℝ) :
     Tendsto (fun T ↦ periodogram X T ξ) atTop (𝓝 (𝓕 (autocov X) ξ).re) := by
   -- The triangle is the hat function `φ (τ / T)`, which is at most `1` and tends to `φ 0 = 1`.
-  have hhat {T : ℝ} (hT : 0 ≤ T) (τ : ℝ) : max 0 (1 - |τ| / T) = hatFunction (τ / T) := by
-    rw [hatFunction_def, abs_div, abs_of_nonneg hT]
   have hw (τ : ℝ) : Tendsto (fun T : ℝ ↦ max 0 (1 - |τ| / T)) atTop (𝓝 1) := by
     have h := (continuous_hatFunction.tendsto 0).comp (tendsto_id.const_div_atTop τ)
     rw [hatFunction_zero] at h
     refine h.congr' ?_
-    filter_upwards [eventually_ge_atTop 0] with T hT using (hhat hT τ).symm
+    filter_upwards [eventually_ge_atTop 0] with T hT using hatFunction_div hT τ
   have hle : ∀ᶠ T : ℝ in atTop, ∀ᵐ τ : ℝ, ‖((max 0 (1 - |τ| / T) : ℝ) : ℂ)‖ ≤ 1 := by
     filter_upwards [eventually_ge_atTop 0] with T hT
     refine ae_of_all _ fun τ ↦ ?_
-    rw [norm_real, Real.norm_of_nonneg (le_max_left _ _), hhat hT]
+    rw [norm_real, Real.norm_of_nonneg (le_max_left _ _), ← hatFunction_div hT]
     exact hatFunction_le_one _
   have hlim : Tendsto
       (fun T ↦ 𝓕 (fun τ : ℝ ↦ ((max 0 (1 - |τ| / T) : ℝ) : ℂ) * autocov X τ) ξ) atTop

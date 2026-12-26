@@ -13,8 +13,8 @@ import TauCeti.Analysis.SpecialFunctions.Hat
 /-!
 # Integrability of the hat function
 
-The clipped triangle `y ↦ max 0 (1 - |y| / L)`, the hat function `TauCeti.hatFunction` rescaled to
-`[-L, L]`, is continuous with compact support for `L > 0`, hence integrable.
+The clipped triangle `y ↦ max 0 (1 - |y| / L)`, the hat function rescaled to `[-L, L]`
+(`TauCeti.hatFunction_div`), is continuous with compact support for `L > 0`, hence integrable.
 
 ## Main results
 
@@ -29,7 +29,7 @@ open MeasureTheory
 namespace TauCeti
 
 /-- The clipped triangle `max 0 (1 - |y| / L)` of a positive width `L`, the hat function rescaled
-to `[-L, L]`, is integrable. -/
+to `[-L, L]` (`hatFunction_div`), is integrable. -/
 theorem integrable_max_zero_one_sub_abs_div {L : ℝ} (hL : 0 < L) :
     Integrable fun y : ℝ ↦ max 0 (1 - |y| / L) :=
   Continuous.integrable_of_hasCompactSupport (by fun_prop) <|
