@@ -29,8 +29,9 @@ indicated regularity at that point.
 
 ## Main results
 
-* `ContMDiffAt.vectorField_of_mfderiv`: regularity of a field can be tested after a
-  split-injective differential.
+* `ContMDiffAt.sectionAlong_of_mfderiv`, `ContMDiffAt.vectorField_of_mfderiv`: regularity of a
+  tangent field along a map, or of a vector field, can be tested after a split-injective
+  differential.
 * `ContMDiffAt.exists_vectorField_mfderiv_eventuallyEq`: a local related field from local
   tangency and a split differential at the point.
 * `ContMDiff.existsUnique_vectorField_mfderiv_eq`: construction and uniqueness of the
@@ -64,6 +65,45 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {n m : ℕ∞ω}
   {f : M → N} {X : Π x : M, TangentSpace I x} {x₀ : M}
 
+/-- A tangent field `X` along a `C^m` map `b` is `C^m` at `y₀` if its image under the differential
+of a map `f` that is `C^n` at `b y₀` is, provided `m + 1 ≤ n` and the differential of `f` at `b y₀`
+has a continuous linear left inverse. This is a converse of
+`ContMDiffAt.mfderiv_apply_sectionAlong`. -/
+theorem ContMDiffAt.sectionAlong_of_mfderiv {EP HP P : Type*} [NormedAddCommGroup EP]
+    [NormedSpace 𝕜 EP] [TopologicalSpace HP] {IP : ModelWithCorners 𝕜 EP HP} [TopologicalSpace P]
+    [ChartedSpace HP P] {b : P → M} {X : Π y : P, TangentSpace I (b y)} {y₀ : P}
+    (hf : ContMDiffAt I J n f (b y₀)) (hb : ContMDiffAt IP I m b y₀) (hmn : m + 1 ≤ n)
+    (hinj : (mfderiv I J f (b y₀)).HasLeftInverse)
+    (hX : ContMDiffAt IP J.tangent m
+      (fun y ↦ (⟨f (b y), mfderiv I J f (b y) (X y)⟩ : TangentBundle J N)) y₀) :
+    ContMDiffAt IP I.tangent m (fun y ↦ (⟨b y, X y⟩ : TangentBundle I M)) y₀ := by
+  -- In tangent-bundle charts, the differential is a smooth family of split injections.
+  have hA := (hf.mfderiv_const hmn).comp y₀ hb
+  have hx := FiberBundle.mem_baseSet_trivializationAt' (F := E) (E := TangentSpace I) (b y₀)
+  have hy := FiberBundle.mem_baseSet_trivializationAt' (F := F) (E := TangentSpace J) (f (b y₀))
+  have hleft : (inTangentCoordinates I J id f (mfderiv I J f) (b y₀) (b y₀)).HasLeftInverse := by
+    rw [inTangentCoordinates, id_eq, hasLeftInverse_inCoordinates_iff hx hy]
+    exact hinj
+  refine Bundle.contMDiffAt_totalSpace_iff.mpr ⟨hb, ?_⟩
+  apply ContMDiffAt.of_clm_apply
+    (A := inTangentCoordinates I J id f (mfderiv I J f) (b y₀) ∘ b)
+    (hA := hA) (h := hleft)
+  refine (Bundle.contMDiffAt_totalSpace_iff.mp hX).2.congr_of_eventuallyEq ?_
+  have hsrc := hb.continuousAt.preimage_mem_nhds
+    ((trivializationAt E (TangentSpace I) (b y₀)).open_baseSet.mem_nhds hx)
+  have htgt := (hf.continuousAt.comp hb.continuousAt).preimage_mem_nhds
+    ((trivializationAt F (TangentSpace J) (f (b y₀))).open_baseSet.mem_nhds hy)
+  -- Applying the coordinate differential to the source coordinates gives the target coordinates.
+  filter_upwards [hsrc, htgt] with x hx' hy'
+  rw [Set.mem_preimage, Function.comp_apply] at hy'
+  rw [Set.mem_preimage] at hx'
+  rw [Function.comp_apply, inTangentCoordinates, id_eq, id_eq, inCoordinates_eq hx' hy']
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    Trivialization.coe_continuousLinearEquivAt_eq,
+    Trivialization.symm_continuousLinearEquivAt_eq,
+    Trivialization.symmL_apply _ hx', Trivialization.symm_apply_apply_mk _ hx',
+    Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 _ hy']
+
 /-- A vector field is `C^m` if its image under the differential of a `C^n` map is `C^m`,
 provided `m + 1 ≤ n` and the differential at the point has a continuous linear left inverse. -/
 theorem ContMDiffAt.vectorField_of_mfderiv
@@ -71,29 +111,8 @@ theorem ContMDiffAt.vectorField_of_mfderiv
     (hinj : (mfderiv I J f x₀).HasLeftInverse)
     (hX : ContMDiffAt I J.tangent m
       (fun x ↦ (⟨f x, mfderiv I J f x (X x)⟩ : TangentBundle J N)) x₀) :
-    ContMDiffAt I I.tangent m (T% X) x₀ := by
-  -- In tangent-bundle charts, the differential is a smooth family of split injections.
-  have hA := hf.mfderiv_const hmn
-  have hx := FiberBundle.mem_baseSet_trivializationAt' (F := E) (E := TangentSpace I) x₀
-  have hy := FiberBundle.mem_baseSet_trivializationAt' (F := F) (E := TangentSpace J) (f x₀)
-  have hleft : (inTangentCoordinates I J id f (mfderiv I J f) x₀ x₀).HasLeftInverse := by
-    rw [inTangentCoordinates, id_eq, hasLeftInverse_inCoordinates_iff hx hy]
-    exact hinj
-  rw [Bundle.contMDiffAt_section_iff]
-  apply ContMDiffAt.of_clm_apply (A := inTangentCoordinates I J id f (mfderiv I J f) x₀)
-    (hA := hA) (h := hleft)
-  refine (Bundle.contMDiffAt_totalSpace_iff.mp hX).2.congr_of_eventuallyEq ?_
-  have hsrc := (trivializationAt E (TangentSpace I) x₀).open_baseSet.mem_nhds hx
-  have htgt := hf.continuousAt.preimage_mem_nhds
-    ((trivializationAt F (TangentSpace J) (f x₀)).open_baseSet.mem_nhds hy)
-  -- Applying the coordinate differential to the source coordinates gives the target coordinates.
-  filter_upwards [hsrc, htgt] with x hx' hy'
-  rw [inTangentCoordinates, id_eq, id_eq, inCoordinates_eq hx' hy']
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-    Trivialization.coe_continuousLinearEquivAt_eq,
-    Trivialization.symm_continuousLinearEquivAt_eq,
-    Trivialization.symmL_apply _ hx', Trivialization.symm_apply_apply_mk _ hx',
-    Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 _ hy']
+    ContMDiffAt I I.tangent m (T% X) x₀ :=
+  hf.sectionAlong_of_mfderiv contMDiffAt_id hmn hinj hX
 
 /-- A field that is `C^m` at the image point and tangent along a map near its source point has
 a local `C^m` related field when the map is `C^n` there, `m + 1 ≤ n`, and its differential has

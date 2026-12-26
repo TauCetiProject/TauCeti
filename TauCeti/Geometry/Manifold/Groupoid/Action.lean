@@ -75,6 +75,9 @@ groupoid reduction.
 ## Main results
 
 * `TauCeti.IsLieGroupoid.contMDiff_actionDomain_iff`: the universal property of the action domain.
+* `TauCeti.IsLieGroupoid.contMDiff_actionDomain_slice`,
+  `TauCeti.IsLieGroupoid.mfderiv_coe_mfderiv_actionDomain_slice`: the slices `g ↦ (g, x)` of the
+  action domain are smooth, and their differentials are `v ↦ (v, 0)`.
 * `ContMDiff.groupoidAct`: smooth families of arrows act smoothly on smooth families of points.
 * `TauCeti.IsLieGroupoid.isLieGroupoidAction_totalRight`: a Lie groupoid acts smoothly on its
   target map.
@@ -213,6 +216,46 @@ theorem contMDiff_actionDomain_iff {EY HY Y : Type*} [NormedAddCommGroup EY] [No
   let := actionDomainChartedSpace I J hp
   simp only [← contMDiffOn_univ]
   exact contMDiffOn_actionDomain_iff I J hp hn
+
+/-- The slice `g ↦ (g, x)` of the action domain `Γ ×_{s, p} X`, defined on the source fibre
+`s⁻¹(p x)`, is smooth. -/
+theorem contMDiff_actionDomain_slice (x : X) :
+    letI := sourceFiberChartedSpace I J (p x)
+    letI := actionDomainChartedSpace I J hp
+    ContMDiff 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ)
+      𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ EX - finrank ℝ E) → ℝ) ∞
+      (fun g : {g : Quiver.Total C // g.left = p x} ↦
+        (⟨(g.val, x), g.property⟩ : {q : Quiver.Total C × X // q.1.left = p q.2})) :=
+  letI := sourceFiberChartedSpace I J (p x)
+  letI := actionDomainChartedSpace I J hp
+  (contMDiff_actionDomain_iff I J hp le_rfl).2
+    ⟨(isSmoothEmbedding_coe_sourceFiber I J (p x)).contMDiff, contMDiff_const⟩
+
+/-- The differential of the slice `g ↦ (g, x)` of the action domain sends a tangent vector `v` of
+the source fibre `s⁻¹(p x)` to `(v, 0)` in the tangent space of `Γ × X`. -/
+theorem mfderiv_coe_mfderiv_actionDomain_slice (x : X)
+    (g : {g : Quiver.Total C // g.left = p x})
+    (v : letI := sourceFiberChartedSpace I J (p x)
+      TangentSpace 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) g) :
+    letI := sourceFiberChartedSpace I J (p x)
+    letI := actionDomainChartedSpace I J hp
+    mfderiv 𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ EX - finrank ℝ E) → ℝ) (J.prod K) Subtype.val
+        (⟨(g.val, x), g.property⟩ : {q : Quiver.Total C × X // q.1.left = p q.2})
+        (mfderiv 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ)
+          𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ EX - finrank ℝ E) → ℝ)
+          (fun g : {g : Quiver.Total C // g.left = p x} ↦
+            (⟨(g.val, x), g.property⟩ : {q : Quiver.Total C × X // q.1.left = p q.2})) g v) =
+      ((mfderiv 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) J Subtype.val g v, 0) :
+        TangentSpace J g.val × TangentSpace K x) := by
+  let := sourceFiberChartedSpace I J (p x)
+  let := actionDomainChartedSpace I J hp
+  have hval := (isSmoothEmbedding_coe_sourceFiber I J (p x)).contMDiff.mdifferentiable (by simp) g
+  refine (DFunLike.congr_fun (mfderiv_comp g
+    ((isSmoothEmbedding_coe_actionDomain I J hp).contMDiff.mdifferentiable (by simp) _)
+    ((contMDiff_actionDomain_slice I J hp x).mdifferentiable (by simp) g)) v).symm.trans ?_
+  refine (DFunLike.congr_fun (hval.mfderiv_prod (mdifferentiableAt_const (I' := K) (c := x)))
+    v).trans (Prod.ext rfl ?_)
+  exact DFunLike.congr_fun mfderiv_const v
 
 end IsLieGroupoid
 

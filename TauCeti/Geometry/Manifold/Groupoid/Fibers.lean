@@ -44,6 +44,8 @@ geometric product `b · a`):
 
 * `TauCeti.IsLieGroupoid.sourceFiberChartedSpace`: regular-fibre smooth atlas on
   `{a : Quiver.Total C // a.left = x}`.
+* `TauCeti.IsLieGroupoid.sourceFiberTangentEquiv`: the tangent space of a source fibre at `a` is
+  `ker(ds_a)`.
 * `TauCeti.IsLieGroupoid.targetFiberChartedSpace`: regular-fibre smooth atlas on
   `{a : Quiver.Total C // a.right = x}`.
 * `TauCeti.IsLieGroupoid.inverseSourceTargetDiffeomorph`: inversion diffeomorphism
@@ -124,6 +126,42 @@ theorem range_mfderiv_coe_sourceFiber (x : C) :
         (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) a.val).ker :=
   range_mfderiv_coe_regularFiber (m := ∞) (by simp) (contMDiff_source I J C)
     BoundarylessManifold.isInteriorPoint (isRegularValue_source I J x)
+
+/-- The tangent space of a source fibre at an arrow `a`, identified with `ker(mfderiv J I left a)`
+by the differential of the inclusion. -/
+def sourceFiberTangentEquiv (x : C) (a : {a : Quiver.Total C // a.left = x}) :
+    letI := sourceFiberChartedSpace I J x
+    TangentSpace 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) a ≃L[ℝ]
+      (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) a.val).ker :=
+  letI := sourceFiberChartedSpace I J x
+  haveI : FiniteDimensional ℝ (TangentSpace 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) a) :=
+    inferInstanceAs (FiniteDimensional ℝ (Fin (finrank ℝ E' - finrank ℝ E) → ℝ))
+  ((LinearEquiv.ofInjective
+      (mfderiv 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) J Subtype.val a).toLinearMap
+      ((isSmoothEmbedding_coe_sourceFiber I J x).isImmersion.mfderiv_injective (by simp) a)).trans
+    (LinearEquiv.ofEq _ _ (range_mfderiv_coe_sourceFiber I J x a))).toContinuousLinearEquiv
+
+/-- The identification of the tangent space of a source fibre with the kernel of `ds` is the
+differential of the inclusion. -/
+@[simp]
+theorem coe_sourceFiberTangentEquiv_apply (x : C) (a : {a : Quiver.Total C // a.left = x})
+    (v : letI := sourceFiberChartedSpace I J x
+      TangentSpace 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) a) :
+    letI := sourceFiberChartedSpace I J x
+    (sourceFiberTangentEquiv I J x a v : TangentSpace J a.val) =
+      mfderiv 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) J Subtype.val a v :=
+  (rfl)
+
+/-- The differential of the inclusion of a source fibre sends the tangent vector corresponding to
+`w ∈ ker ds` to `w`. -/
+@[simp]
+theorem mfderiv_coe_sourceFiberTangentEquiv_symm (x : C) (a : {a : Quiver.Total C // a.left = x})
+    (w : (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) a.val).ker) :
+    letI := sourceFiberChartedSpace I J x
+    mfderiv 𝓘(ℝ, Fin (finrank ℝ E' - finrank ℝ E) → ℝ) J Subtype.val a
+      ((sourceFiberTangentEquiv I J x a).symm w) = (w : TangentSpace J a.val) := by
+  let := sourceFiberChartedSpace I J x
+  rw [← coe_sourceFiberTangentEquiv_apply, ContinuousLinearEquiv.apply_symm_apply]
 
 /-- The target map of a Lie groupoid is smooth on every source fibre. -/
 theorem contMDiff_target_sourceFiber (x : C) :
