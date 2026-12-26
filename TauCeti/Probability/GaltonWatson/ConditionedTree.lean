@@ -61,6 +61,8 @@ that do not see rotations into statements about independent numbers.
   `0 < p < 1`, every plane tree with `n` vertices has mass `1 / catalan (n - 1)`; for `n ≥ 1`
   these are the `catalan (n - 1)` plane trees with `n` vertices, and the law is uniform on them
   (Janson, Example 9.1).
+* `TauCeti.Probability.sizeConditionedLaw_geometric_eq_uniformOn`: the same statement as an equality
+  with the uniform law, including `n = 0`.
 
 ## References
 
@@ -342,5 +344,19 @@ theorem sizeConditionedLaw_geometric {p : unitInterval} (hp : p ≠ 0) (hp' : p 
   rw [hw, PlaneTree.simplyGeneratedLaw_tilt (fun _ ↦ 1) ha ENNReal.ofReal_ne_top hb
     ENNReal.ofReal_ne_top n]
   exact PlaneTree.simplyGeneratedLaw_one_singleton t ht
+
+/-- With geometric offspring of parameter `0 < p < 1`, the size-conditioned law at size `n` is the
+uniform law on the plane trees with `n` vertices. For `n = 0` there is no such tree and both sides
+are the zero measure. -/
+theorem sizeConditionedLaw_geometric_eq_uniformOn {p : unitInterval} (hp : p ≠ 0) (hp' : p ≠ 1)
+    (n : ℕ) :
+    (geometricMeasure p).sizeConditionedLaw n =
+      uniformOn {t : TauCeti.PlaneTree Unit | t.size = n} := by
+  rw [← PlaneTree.simplyGeneratedLaw_one_eq_uniformOn]
+  refine Measure.ext_of_singleton fun t ↦ ?_
+  by_cases ht : t.size = n
+  · rw [sizeConditionedLaw_geometric hp hp' ht, PlaneTree.simplyGeneratedLaw_one_singleton t ht]
+  · rw [Measure.sizeConditionedLaw_singleton, PlaneTree.simplyGeneratedLaw_singleton,
+      ite_eq_right ht, ite_eq_right ht]
 
 end TauCeti.Probability

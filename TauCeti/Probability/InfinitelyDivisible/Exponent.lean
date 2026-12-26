@@ -144,11 +144,9 @@ theorem norm_levyIntegrand_le (t x : ℝ) :
   have ht : 0 ≤ t ^ 2 / 2 := by positivity
   by_cases hx : |x| ≤ 1
   · have hx2 : x ^ 2 ≤ 1 := by rw [← sq_abs]; exact pow_le_one₀ (abs_nonneg x) hx
-    have h := norm_exp_ofReal_mul_I_sub_sum_le 2 (t * x)
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, pow_zero, pow_one,
-      Nat.factorial_zero, Nat.factorial_one, Nat.cast_one, div_one, zero_add, ofReal_mul,
-      Nat.factorial_two, Nat.cast_ofNat, sq_abs] at h
-    rw [levyIntegrand_def, Real.truncate_of_abs_le hx, min_eq_right hx2, sub_sub]
+    have h := norm_exp_ofReal_mul_I_sub_one_sub_le (t * x)
+    rw [ofReal_mul] at h
+    rw [levyIntegrand_def, Real.truncate_of_abs_le hx, min_eq_right hx2]
     calc _ ≤ (t * x) ^ 2 / 2 := h
       _ ≤ (t ^ 2 / 2 + 2) * x ^ 2 := by nlinarith [sq_nonneg x]
   · have hx2 : 1 ≤ x ^ 2 := by

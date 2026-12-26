@@ -238,13 +238,7 @@ theorem IsStandardGaussianLaw.unique {μ ν : Measure 𝕜} (hμ : IsStandardGau
     (hν : IsStandardGaussianLaw ν) : μ = ν := by
   have := hμ.isProbabilityMeasure
   have := hν.isProbabilityMeasure
-  refine ext_of_map_dual fun L ↦ ?_
-  -- `L` is the real part of its `𝕜`-linear extension `z ↦ z * a`, a real projection.
-  have hL : ⇑L = fun z ↦ RCLike.re (StrongDual.extendRCLike L 1 * z) := by
-    funext z
-    rw [mul_comm, ← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one,
-      StrongDual.re_extendRCLike_apply]
-  rw [hL, hμ, hν]
+  exact ext_of_map_re_mul fun b ↦ by rw [hμ, hν]
 
 /-- Multiplication by a fixed scalar of norm one preserves a standard Gaussian law. -/
 theorem IsStandardGaussianLaw.map_const_mul {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν)

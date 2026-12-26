@@ -10,7 +10,7 @@ public import TauCeti.Probability.GaltonWatson.Kernel
 import TauCeti.Analysis.PSeries.Tail
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.GaltonWatson.GenerationSize
-import TauCeti.Probability.GaltonWatson.LocalLimit
+import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
 import TauCeti.Probability.GaltonWatson.VertexCount
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.LocalLimit.Lattice.Bound

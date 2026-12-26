@@ -216,6 +216,8 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
   σ-finiteness assumption;
 * `MeasureTheory.Measure.pi_eq_zero_of_eq_zero` — a product measure with a zero factor is zero,
   with no σ-finiteness assumption;
+* `MeasureTheory.Measure.sigmaFinite_of_pi` — the factors of a σ-finite product of nonzero measures
+  are σ-finite;
 * `MeasureTheory.Measure.isFiniteMeasure_of_pi` — the factors of a finite product of nonzero
   measures are finite, with no σ-finiteness assumption;
 * `MeasureTheory.Measure.restrict_pi_pi_of_measurableSet` — the restriction of a product measure
@@ -1078,47 +1080,64 @@ theorem pi_eq_zero_of_eq_zero {ι : Type*} [Fintype ι] {α : ι → Type*}
   refine le_antisymm ((pi_pi_le _ _).trans_eq ?_) bot_le
   exact Finset.prod_eq_zero (Finset.mem_univ k) (by simp [hk])
 
+/-- **The factors of a σ-finite product measure are σ-finite.** If `Measure.pi μ` is σ-finite and no
+factor is zero, then every factor `μ i` is σ-finite, for arbitrary factors. A zero factor has to be
+excluded, since it makes the product zero whatever the other factors are. -/
+theorem sigmaFinite_of_pi {ι : Type*} [Fintype ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] {μ : ∀ i, Measure (α i)} [∀ i, NeZero (μ i)]
+    [SigmaFinite (Measure.pi μ)] (i : ι) : SigmaFinite (μ i) := by
+  classical
+  -- The space is covered by countably many sets `t k n`, the product of whose projections is
+  -- finite.
+  have hcover (k : ℕ) : ∃ t : ℕ → Set (∀ i, α i), spanningSets (Measure.pi μ) k ⊆ ⋃ n, t n ∧
+      ∑' n, ⨆ _ : (t n).Nonempty, piPremeasure (fun i ↦ (μ i).toOuterMeasure) (t n) < ∞ := by
+    have h := measure_spanningSets_lt_top (Measure.pi μ) k
+    generalize spanningSets (Measure.pi μ) k = s, measurableSet_spanningSets (Measure.pi μ) k = hs
+      at h ⊢
+    rw [Measure.pi, toMeasure_apply _ _ hs, OuterMeasure.pi, OuterMeasure.boundedBy_apply] at h
+    simpa only [iInf_lt_iff, exists_prop] using h
+  choose t ht hsum using hcover
+  have hfin {k n : ℕ} (hn : (t k n).Nonempty) (h0 : ∀ i, μ i (eval i '' t k n) ≠ 0) (i : ι) :
+      μ i (eval i '' t k n) ≠ ∞ := by
+    have hprod : ∏ i, μ i (eval i '' t k n) ≠ ∞ := by
+      refine ne_top_of_le_ne_top (hsum k).ne (le_trans ?_ (le_tsum _ n))
+      simp only [hn, iSup_pos, piPremeasure, Measure.coe_toOuterMeasure, le_refl]
+    exact fun hi ↦ hprod (WithTop.prod_eq_top (Finset.mem_univ i) hi fun j _ ↦ h0 j)
+  -- The point `x` avoids every null projection.
+  have hx (i : ι) : ∃ x : α i, ∀ p : ℕ × ℕ, x ∈ eval i '' t p.1 p.2 →
+      μ i (eval i '' t p.1 p.2) ≠ 0 := by
+    by_contra! h
+    refine NeZero.ne (μ i) (measure_univ_eq_zero.1 (measure_mono_null (fun x _ ↦ ?_)
+      ((measure_biUnion_null_iff
+        (to_countable {p : ℕ × ℕ | μ i (eval i '' t p.1 p.2) = 0})).2 fun _ hp ↦ hp)))
+    obtain ⟨p, hp, h0⟩ := h x
+    exact mem_biUnion h0 hp
+  choose x hx using hx
+  -- Moving `x` along the coordinate `i` covers `α i` by projections of finite measure.
+  refine sigmaFinite_of_countable
+    (S := {s | μ i s ≠ ∞} ∩ range fun p : ℕ × ℕ ↦ eval i '' t p.1 p.2)
+    ((countable_range _).mono inter_subset_right) (fun s hs ↦ hs.1.lt_top)
+    (eq_univ_of_forall fun y ↦ ?_)
+  obtain ⟨k, hk⟩ := mem_iUnion.1
+    ((iUnion_spanningSets (Measure.pi μ)).symm ▸ mem_univ (update x i y))
+  obtain ⟨n, hn⟩ := mem_iUnion.1 (ht k hk)
+  refine ⟨_, ⟨fun htop ↦ ?_, (k, n), rfl⟩, _, hn, update_self i y x⟩
+  refine hfin ⟨_, hn⟩ (fun j ↦ ?_) i htop
+  obtain rfl | hj := eq_or_ne j i
+  · exact htop ▸ ENNReal.top_ne_zero
+  · exact hx j (k, n) ⟨_, hn, update_of_ne hj y x⟩
+
 /-- **The factors of a finite product measure are finite.** If `Measure.pi μ` is a finite measure
 and no factor is zero, then every factor `μ i` is finite, for arbitrary factors. A zero factor has
 to be excluded, since it makes the product zero whatever the other factors are. -/
 theorem isFiniteMeasure_of_pi {ι : Type*} [Fintype ι] {α : ι → Type*}
     [∀ i, MeasurableSpace (α i)] {μ : ∀ i, Measure (α i)} [∀ i, NeZero (μ i)]
     [IsFiniteMeasure (Measure.pi μ)] (i : ι) : IsFiniteMeasure (μ i) := by
-  classical
-  have hprod {a : ι → ℝ≥0∞} (h0 : ∀ i, a i ≠ 0) (h : ∏ i, a i ≠ ∞) (i : ι) : a i ≠ ∞ :=
-    fun hi ↦ h (WithTop.prod_eq_top (Finset.mem_univ i) hi fun j _ ↦ h0 j)
-  -- The space is covered by countably many sets `t n`, the product of whose projections is finite.
-  obtain ⟨t, ht, hsum⟩ : ∃ t : ℕ → Set (∀ i, α i), univ ⊆ ⋃ n, t n ∧
-      ∑' n, ⨆ _ : (t n).Nonempty, piPremeasure (fun i ↦ (μ i).toOuterMeasure) (t n) < ∞ := by
-    have h := measure_lt_top (Measure.pi μ) univ
-    rw [Measure.pi, toMeasure_apply _ _ .univ, OuterMeasure.pi, OuterMeasure.boundedBy_apply] at h
-    simpa only [iInf_lt_iff, exists_prop] using h
-  have hfin {n : ℕ} (hn : (t n).Nonempty) (h0 : ∀ i, μ i (eval i '' t n) ≠ 0) (i : ι) :
-      μ i (eval i '' t n) ≠ ∞ := by
-    refine hprod h0 (ne_top_of_le_ne_top hsum.ne ?_) i
-    refine le_trans ?_ (le_tsum _ n)
-    simp only [hn, iSup_pos, piPremeasure, Measure.coe_toOuterMeasure, le_refl]
-  -- The point `x` avoids every null projection.
-  have hx (i : ι) : ∃ x : α i, ∀ n, x ∈ eval i '' t n → μ i (eval i '' t n) ≠ 0 := by
-    by_contra! h
-    refine NeZero.ne (μ i) (measure_univ_eq_zero.1 (measure_mono_null (fun x _ ↦ ?_)
-      ((measure_biUnion_null_iff (to_countable {n | μ i (eval i '' t n) = 0})).2 fun _ hn ↦ hn)))
-    obtain ⟨n, hn, h0⟩ := h x
-    exact mem_biUnion h0 hn
-  choose x hx using hx
-  -- Moving `x` along the coordinate `i` covers `α i` by projections of finite measure.
-  have (i : ι) : SigmaFinite (μ i) := by
-    refine sigmaFinite_of_countable (S := {s | μ i s ≠ ∞} ∩ range fun n ↦ eval i '' t n)
-      ((countable_range _).mono inter_subset_right) (fun s hs ↦ hs.1.lt_top)
-      (eq_univ_of_forall fun y ↦ ?_)
-    obtain ⟨n, hn⟩ := mem_iUnion.1 (ht (mem_univ (update x i y)))
-    refine ⟨_, ⟨fun htop ↦ ?_, n, rfl⟩, _, hn, update_self i y x⟩
-    refine hfin ⟨_, hn⟩ (fun j ↦ ?_) i htop
-    obtain rfl | hj := eq_or_ne j i
-    · exact htop ▸ ENNReal.top_ne_zero
-    · exact hx j n ⟨_, hn, update_of_ne hj y x⟩
-  refine ⟨(hprod (fun i ↦ (measure_univ_ne_zero.2 (NeZero.ne (μ i)))) ?_ i).lt_top⟩
-  exact Measure.pi_univ μ ▸ measure_ne_top (Measure.pi μ) univ
+  have (i : ι) : SigmaFinite (μ i) := sigmaFinite_of_pi i
+  refine ⟨lt_top_iff_ne_top.2 fun hi ↦ measure_ne_top (Measure.pi μ) univ ?_⟩
+  rw [Measure.pi_univ]
+  exact WithTop.prod_eq_top (Finset.mem_univ i) hi fun j _ ↦
+    measure_univ_ne_zero.2 (NeZero.ne (μ j))
 
 /-- **Restricting a product measure to a box.** For arbitrary factors and measurable sides `s i`,
 the restriction of `Measure.pi μ` to the box `univ.pi s` is the product of the restrictions of the

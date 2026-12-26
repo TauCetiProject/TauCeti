@@ -111,6 +111,20 @@ theorem _root_.StrictMono.ltrMinima_comp [Preorder β] [DecidableLT β] {f : α 
   ext i
   simp [hf.lt_iff_lt]
 
+/-- Relabelling the letters along a strictly antitone map turns left-to-right minima into
+left-to-right maxima. -/
+theorem _root_.StrictAnti.ltrMaxima_comp [Preorder β] [DecidableLT β] {f : α → β}
+    (hf : StrictAnti f) (w : Fin n → α) : ltrMaxima (f ∘ w) = ltrMinima w := by
+  ext i
+  simp [hf.lt_iff_gt]
+
+/-- Relabelling the letters along a strictly antitone map turns left-to-right maxima into
+left-to-right minima. -/
+theorem _root_.StrictAnti.ltrMinima_comp [Preorder β] [DecidableLT β] {f : α → β}
+    (hf : StrictAnti f) (w : Fin n → α) : ltrMinima (f ∘ w) = ltrMaxima w := by
+  ext i
+  simp [hf.lt_iff_gt]
+
 end LinearOrder
 
 /-- In an injective word, a position is a left-to-right maximum exactly when its letter is the

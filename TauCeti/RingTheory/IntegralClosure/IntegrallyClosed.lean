@@ -53,7 +53,7 @@ of `u`.
 * `TauCeti.isIntegrallyClosedIn_iff_forall_isAlgebraic`: the elementwise criterion for a field
   to be integrally closed in a nontrivial commutative algebra.
 * `IsIntegrallyClosedIn.transcendental_of_notMem_span_one`: if a field is integrally closed in a
-  nontrivial algebra, every element outside the line spanned by `1` is transcendental.
+  commutative algebra, every element outside the line spanned by `1` is transcendental.
 * `TauCeti.isIntegrallyClosedIn_of_isAlgClosed`: an algebraically closed field is integrally
   closed in every domain algebra.
 * `IsIntegrallyClosedIn.pow_dvd_pow_iff`: for `a ∈ R` invertible in `A` and `n ≠ 0`,
@@ -200,11 +200,12 @@ theorem exists_units_map_eq_of_zpow_eq {n : ℤ} (hn : n ≠ 0) {y : Aˣ} {w : R
       (x := (y : A)) (by simpa using congr(((($h)⁻¹ : Aˣ) : A)))
     exact ⟨v, Units.ext (by simpa using hv)⟩
 
-/-- If `k` is integrally closed in `A`, an element of `A` outside the line `k ∙ 1` is
-transcendental over `k`. -/
+/-- If a field `K` is integrally closed in a commutative algebra `B`, an element of `B` outside the
+line `K ∙ 1` is transcendental over `K`. -/
 theorem transcendental_of_notMem_span_one {K B : Type*} [Field K] [CommRing B] [Algebra K B]
-    [Nontrivial B] (hex : IsIntegrallyClosedIn K B) {u : B}
-    (hu : u ∉ Submodule.span K {(1 : B)}) : Transcendental K u := fun halg ↦ by
+    (hex : IsIntegrallyClosedIn K B) {u : B} (hu : u ∉ Submodule.span K {(1 : B)}) :
+    Transcendental K u := fun halg ↦ by
+  have : Nontrivial B := ⟨u, 0, fun h ↦ hu (h ▸ zero_mem _)⟩
   obtain ⟨c, hc⟩ := TauCeti.isIntegrallyClosedIn_iff_forall_isAlgebraic.mp hex u halg
   exact hu (hc ▸ Submodule.mem_span_singleton.mpr ⟨c, by simp [Algebra.smul_def]⟩)
 

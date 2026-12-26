@@ -34,6 +34,10 @@ is, first entering `A` at time `n`, inside `B`. These sets are disjoint, so `μ 
 ## Main results
 
 * `TauCeti.inducedMap_mem`: points with finite return time return to `A`.
+* `Set.EqOn.inducedMap_eq_inducedMap`: the first return to `A` of a point that returns to `A`
+  depends only on the first step and on the map outside `A`.
+* `Function.Injective.inducedMap_compl_pair_of_apply_eq`: for an injective map, the first return to
+  the complement of two points of a point sent to one of them.
 * `TauCeti.mapsTo_inducedMap`: the induced map sends `A` into `A`.
 * `TauCeti.exists_iterate_inducedMap_eq`: visits to `A` are iterates of the induced map.
 * `TauCeti.measurable_inducedMap`.
@@ -80,6 +84,60 @@ theorem inducedMap_eq_self_of_positiveReturnTime_eq_top {T : X → X} {A : Set X
 theorem inducedMap_mem {T : X → X} {A : Set X} {x : X} (h : positiveReturnTime T A x ≠ ⊤) :
     inducedMap T A x ∈ A :=
   iterate_toNat_positiveReturnTime_mem h
+
+/-- If `T x` is in `A`, then the first return of `x` to `A` is `T x`. -/
+theorem inducedMap_of_apply_mem {T : X → X} {A : Set X} {x : X} (h : T x ∈ A) :
+    inducedMap T A x = T x :=
+  inducedMap_eq_iterate_of_positiveReturnTime_eq (n := 1) <|
+    (positiveReturnTime_eq_coe_iff one_pos).2 ⟨by simpa using h, fun _ hi hi' ↦ by omega⟩
+
+/-- **The first return depends only on the first step and on the map outside `A`.** Let `T` and
+`T'` agree outside `A`, and let `T x = T' z`. If `x` returns to `A` under `T`, then its first
+return is that of `z` under `T'`. -/
+theorem _root_.Set.EqOn.inducedMap_eq_inducedMap {T T' : X → X} {A : Set X} {x z : X}
+    (h : EqOn T T' Aᶜ) (hxz : T x = T' z) (hx : positiveReturnTime T A x ≠ ⊤) :
+    inducedMap T A x = inducedMap T' A z := by
+  obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.1 hx
+  have hpos : 0 < n := Nat.pos_of_ne_zero fun h0 ↦
+    positiveReturnTime_ne_zero T A x (by simp [← hn, h0])
+  obtain ⟨hmem, hlt⟩ := (positiveReturnTime_eq_coe_iff hpos).1 hn.symm
+  -- Up to the first return time, the two orbits agree.
+  have hiter (i : ℕ) (hi : 0 < i) (hin : i ≤ n) : T^[i] x = T'^[i] z := by
+    induction i, hi using Nat.le_induction with
+    | base => exact hxz
+    | succ i hi ih =>
+      rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ← ih (by omega)]
+      exact h (hlt i hi (by omega))
+  have hz : positiveReturnTime T' A z = n := (positiveReturnTime_eq_coe_iff hpos).2
+    ⟨hiter n hpos le_rfl ▸ hmem, fun i hi hin ↦ hiter i hi hin.le ▸ hlt i hi hin⟩
+  rw [inducedMap_eq_iterate_of_positiveReturnTime_eq hn.symm,
+    inducedMap_eq_iterate_of_positiveReturnTime_eq hz, hiter n hpos le_rfl]
+
+/-- Let `T` be injective, let `x ≠ b` and let `T x = a`. Then the first return of `x` to the
+complement of `{a, b}` is `T a`, or `T b` if `T a = b`. If `x = a`, then `T` fixes `a`, which never
+returns, and both sides are `a`. -/
+theorem _root_.Function.Injective.inducedMap_compl_pair_of_apply_eq [DecidableEq X] {T : X → X}
+    (hT : Function.Injective T) {a b x : X} (hxb : x ≠ b) (h : T x = a) :
+    inducedMap T {a, b}ᶜ x = if T a = b then T b else T a := by
+  obtain rfl | hxa := eq_or_ne x a
+  · rw [inducedMap_eq_self_of_positiveReturnTime_eq_top <| positiveReturnTime_eq_top_iff.2
+      fun n _ ↦ by simp [Function.iterate_fixed h], h]
+    simp [hxb]
+  have ha : T a ≠ a := fun h' ↦ hxa (hT (h.trans h'.symm))
+  have hb : T b ≠ a := fun h' ↦ hxb (hT (h.trans h'.symm))
+  have h₂ : T^[2] x = T a := by rw [Function.iterate_succ_apply', Function.iterate_one, h]
+  split_ifs with hab
+  · have h₃ : T^[3] x = T b := by rw [Function.iterate_succ_apply', h₂, hab]
+    have hb' : T b ≠ b := fun h' ↦ ha (hab.trans (hT (hab.trans h'.symm)).symm)
+    refine (inducedMap_eq_iterate_of_positiveReturnTime_eq (n := 3)
+      ((positiveReturnTime_eq_coe_iff three_pos).2 ⟨?_, fun i hi hi' ↦ ?_⟩)).trans h₃
+    · simp [h₃, hb, hb']
+    · interval_cases i <;> simp [h, h₂, hab]
+  · refine (inducedMap_eq_iterate_of_positiveReturnTime_eq (n := 2)
+      ((positiveReturnTime_eq_coe_iff two_pos).2 ⟨?_, fun i hi hi' ↦ ?_⟩)).trans h₂
+    · simp [h₂, hab, ha]
+    · interval_cases i
+      simp [h]
 
 /-- The induced map sends `A` into `A`: a point of `A` either returns to `A` or is fixed. -/
 theorem mapsTo_inducedMap (T : X → X) (A : Set X) : MapsTo (inducedMap T A) A A := fun x hx ↦ by

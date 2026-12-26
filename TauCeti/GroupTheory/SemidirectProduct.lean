@@ -851,11 +851,9 @@ open SemidirectProduct
 theorem inl_mul_inr_pow {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N} (n : N) (g : Q)
     (k : ℕ) :
     (inl n * inr g : N ⋊[φ] Q) ^ k = inl ((φ g).toMonoidHom.twistedNorm k n) * inr (g ^ k) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ', ih]
-    ext <;> simp [MonoidHom.twistedNorm_succ, pow_succ', mul_assoc, -map_pow]
+  rw [map_pow]
+  exact MonoidHom.map_mul_pow_eq_map_twistedNorm_mul_pow (fun x ↦ by
+    rw [inr_mul_inl, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]) n k
 
 /-- Conjugating `inl a * inr g` by `inl x` twists `a` by `x`:
 `inl x * (inl a * inr g) * (inl x)⁻¹ = inl (x * a * (φ g x)⁻¹) * inr g`. -/

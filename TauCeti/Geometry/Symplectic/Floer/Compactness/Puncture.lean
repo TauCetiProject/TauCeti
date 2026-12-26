@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
+public import TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Manifold
 import TauCeti.Analysis.Hofer
 import TauCeti.Analysis.Normed.Module.Ball.Rescale
@@ -40,7 +40,7 @@ first step of the removal of the puncture, the manifold counterpart of
 squares for its sup norm, and `|z - z₀|` is the sup distance.
 
 The proof has two steps, each local in the target through the closed-manifold estimates of
-`TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`.
+`TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet`.
 
 * **Boundedness.** `|z - z₀| √ρ(z)` stays bounded near `z₀`. Otherwise Hofer's lemma
   (`TauCeti.hofer_of_continuousOn_closedBall`), applied to `√ρ` on the disc of radius
@@ -209,15 +209,20 @@ private theorem IsNondegenerate.exists_pos_forall_le_setIntegral_floerEnergyDens
   have hπ (α : M) : MapsTo (fun q : (Unit × (ℝ × ℝ)) × E ↦ (q.1.2, q.2))
       ((univ ×ˢ U) ×ˢ (extChartAt I α).target) (U ×ˢ (extChartAt I α).target) :=
     fun q hq ↦ ⟨hq.1.2, hq.2⟩
+  have : T2Space M := .of_injective_continuous he_inj
+    (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt)
   obtain ⟨σ, hσ, δ, hδ, κ, hκ, hdisc⟩ :=
     hω.exists_pos_forall_le_setIntegral_floerEnergyDensity_of_sqrt_le
-      (J := fun _ ↦ J) (Ks := fun _ ↦ Ks) (Kt := fun _ ↦ Kt) (C := univ) he he_inj
+      (J := fun _ ↦ J) (Ks := fun _ ↦ Ks) (Kt := fun _ ↦ Kt) (C := univ)
+      isCompact_univ (fun x _ ↦ he x) he_inj.injOn
       (isOpen_univ.prod hU) isCompact_univ hD (prod_mono subset_rfl hDU)
       (fun α ↦ Floer.contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) (hπ α))
       (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const (hXs α) (hπ α))
       (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const (hXt α) (hπ α))
-      (fun _ _ ↦ hJt) hc (fun _ _ ↦ hJc) (fun _ _ ↦ hBs) fun _ _ ↦ hBt
-  exact ⟨σ, hσ, δ, hδ, κ, hκ, fun u Ω T z₀ N ↦ hdisc (p := ()) (mem_univ _)⟩
+      (fun _ _ z hz x _ ↦ hJt z hz x) hc (fun _ _ z hz x _ ↦ hJc z hz x)
+      (fun _ _ z hz x _ ↦ hBs z hz x) fun _ _ z hz x _ ↦ hBt z hz x
+  exact ⟨σ, hσ, δ, hδ, κ, hκ, fun u Ω T z₀ N hΩ hΩD ↦
+    hdisc (p := ()) (mem_univ _) hΩ hΩD (mapsTo_univ _ _)⟩
 
 /-- Near a finite-energy puncture, `|z - z₀| √ρ(z)` is bounded. -/
 private theorem IsNondegenerate.exists_eventually_dist_mul_sqrt_floerEnergyDensity_le
@@ -345,15 +350,17 @@ private theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_le_o
   have hπ (α : M) : MapsTo (fun q : (Unit × (ℝ × ℝ)) × E ↦ (q.1.2, q.2))
       ((univ ×ˢ U) ×ˢ (extChartAt I α).target) (U ×ˢ (extChartAt I α).target) :=
     fun q hq ↦ ⟨hq.1.2, hq.2⟩
+  have hec : Continuous e := continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt
+  have : T2Space M := .of_injective_continuous he_inj hec
   obtain ⟨l, hl, η, hη, C', hC', hmv⟩ :=
     hω.exists_pos_forall_sq_mul_floerEnergyDensity_le_of_dist_lt
       (J := fun _ ↦ J) (Ks := fun _ ↦ Ks) (Kt := fun _ ↦ Kt) (C := univ)
-      (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt) he_inj
+      isCompact_univ hec.continuousOn he_inj.injOn
       (isOpen_univ.prod hU) isCompact_univ hD (prod_mono subset_rfl hDU)
       (fun α ↦ Floer.contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) (hπ α))
       (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const (hXs α) (hπ α))
       (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const (hXt α) (hπ α))
-      fun _ _ ↦ hJt
+      fun _ _ z hz x _ ↦ hJt z hz x
   -- The ratio `θ` makes the Lipschitz constant `2 (A / (d √c) + B₀)` times `θ d` less than `l`.
   set B₀ := max B 0
   have hB₀ : 0 ≤ B₀ := le_max_right _ _
@@ -385,7 +392,7 @@ private theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_le_o
     refine (hLip.dist_le_mul y hy z (mem_closedBall_self hr0.le)).trans_lt ?_
     rw [Real.coe_toNNReal _ (by positivity)]
     exact (mul_le_mul_of_nonneg_left (mem_closedBall.1 hy) (by positivity)).trans_lt hLr
-  exact hmv (p := ()) (mem_univ _) hΩ hr0.le hrΩ (hrΩ.trans hΩD) hu
+  exact hmv (p := ()) (mem_univ _) hΩ hr0.le hrΩ (hrΩ.trans hΩD) (mapsTo_univ _ _) hu
     (fun y hy ↦ hfl y (hrΩ (ball_subset_closedBall hy))) hdist
     (hint.mono_set (ball_subset_closedBall.trans hrΩ)) hsm
 
@@ -573,17 +580,18 @@ theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_le_mul_setIn
   have hπ (α : M) : MapsTo (fun q : (Unit × (ℝ × ℝ)) × E ↦ (q.1.2, q.2))
       (univ ×ˢ (extChartAt I α).target) (univ ×ˢ (extChartAt I α).target) :=
     fun _ hq ↦ ⟨mem_univ _, hq.2⟩
+  have : T2Space M := .of_injective_continuous he_inj he
   obtain ⟨l, hl, δ, hδ, C, hC, hmv⟩ := hω.exists_pos_forall_sq_mul_floerEnergyDensity_le_of_dist_lt
     (P := Unit) (J := fun _ _ ↦ J₀.almostComplexStructureAt) (Ks := fun _ _ _ ↦ 0)
-    (Kt := fun _ _ _ ↦ 0) he he_inj (W := univ) (C := univ) (D := closedBall 0 1) isOpen_univ
-    isCompact_univ (isCompact_closedBall _ _) (subset_univ _)
+    (Kt := fun _ _ _ ↦ 0) isCompact_univ he.continuousOn he_inj.injOn (W := univ) (C := univ)
+    (D := closedBall 0 1) isOpen_univ isCompact_univ (isCompact_closedBall _ _) (subset_univ _)
     (fun α ↦ Floer.contDiffOn_almostComplexInChartAt_uncurry_const
       (Floer.contDiffOn_almostComplexInChartAt_const J₀ α) (hπ α))
     (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const
       (contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α) (hπ α))
     (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const
       (contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α) (hπ α))
-    (fun _ _ _ _ x ↦ hJ₀ x)
+    (fun _ _ _ _ x _ ↦ hJ₀ x)
   refine ⟨l, hl, δ, hδ, C, hC, fun u Ω z₀ r hΩ hr hrΩ hu hhol hdist hint hE ↦ ?_⟩
   set ρ := ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u
   rcases hr.eq_or_lt with rfl | hr
@@ -606,7 +614,7 @@ theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_le_mul_setIn
       (Ω := (fun w ↦ z₀ + ε • w) ⁻¹' Ω) (z₀ := 0) (r := ρ') (mem_univ _)
       (hΩ.preimage (continuous_const.add (continuous_const_smul _))) hρ'.1.le
       (fun w hw ↦ hrΩ (add_smul_mem_closedBall hε.le hw))
-      (closedBall_subset_closedBall hρ'.2) (hu.comp_add_smul z₀ ε)
+      (closedBall_subset_closedBall hρ'.2) (mapsTo_univ _ _) (hu.comp_add_smul z₀ ε)
       (fun w hw ↦ (ω.isComplexLinearMap_perturbedMFDeriv_zero_rescale_iff hε.ne').2
         (hhol _ (add_smul_mem_ball hε hw)))
       (fun w hw ↦ by simpa using hdist _ (add_smul_mem_closedBall hε.le hw))
@@ -650,18 +658,21 @@ theorem IsNondegenerate.exists_pos_forall_mem_sq_mul_floerEnergyDensity_lt_of_se
       IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u) (ball z s) →
       ∫ y in ball z s, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u y < δ →
       s ^ 2 * ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u z < η := by
+  have : T2Space M := .of_injective_continuous he_inj
+    (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt)
   obtain ⟨δ, hδ, h⟩ := hω.exists_pos_forall_sq_mul_floerEnergyDensity_lt_of_sq_add_setIntegral_lt
     (J := fun p (_ : ℝ × ℝ) ↦ (J p).almostComplexStructureAt) (Ks := fun _ _ _ ↦ 0)
-    (Kt := fun _ _ _ ↦ 0) (W := U ×ˢ univ) (C := C) (D := closedBall 0 1) (B := 0) he he_inj
-    (hU.prod isOpen_univ) hC (isCompact_closedBall _ _) (prod_mono hCU (subset_univ _))
+    (Kt := fun _ _ _ ↦ 0) (W := U ×ˢ univ) (C := C) (D := closedBall 0 1) (B := 0)
+    isCompact_univ (fun x _ ↦ he x) he_inj.injOn (hU.prod isOpen_univ) hC
+    (isCompact_closedBall _ _) (prod_mono hCU (subset_univ _))
     (fun α ↦ Floer.contDiffOn_almostComplexInChartAt_comp (f := Prod.fst)
       ((hJ α).congr fun q _ ↦ Floer.almostComplexInChartAt_almostComplexStructureAt J α q)
       contDiff_fst fun _ hq ↦ ⟨hq.1.1, hq.2⟩)
     (fun α ↦ ω.contDiffOn_hamiltonianVectorFieldInChartAt_zero α)
     (fun α ↦ ω.contDiffOn_hamiltonianVectorFieldInChartAt_zero α)
-    (fun p hp _ _ ↦ hJt p hp) hc (fun p hp _ _ ↦ hJc p hp)
-    (fun _ _ _ _ x ↦ ω.norm_mvfderiv_hamiltonianVectorField_zero_le_zero e x)
-    (fun _ _ _ _ x ↦ ω.norm_mvfderiv_hamiltonianVectorField_zero_le_zero e x)
+    (fun p hp _ _ x _ ↦ hJt p hp x) hc (fun p hp _ _ x _ ↦ hJc p hp x)
+    (fun _ _ _ _ x _ ↦ ω.norm_mvfderiv_hamiltonianVectorField_zero_le_zero e x)
+    (fun _ _ _ _ x _ ↦ ω.norm_mvfderiv_hamiltonianVectorField_zero_le_zero e x)
     (by positivity : 0 < η / 4)
   -- The rescaled map `w ↦ u(z + (s / t) • w)` on the disc of a fixed small radius `t`, whose
   -- half carries the energy of `B_{s/2}(z)`.
@@ -683,7 +694,7 @@ theorem IsNondegenerate.exists_pos_forall_mem_sq_mul_floerEnergyDensity_lt_of_se
       (fun _ _ ↦ hJt p hp _) hhol
   have h1 := h (u := fun w ↦ u (z + (s / t) • w)) (Ω := ball 0 t) (z₀ := 0) (s := t / 2) hp
     isOpen_ball (ball_subset_closedBall.trans (closedBall_subset_closedBall ht1))
-    ((hu.comp_add_smul z (s / t)).mono fun w hw ↦ hmem hw)
+    (mapsTo_univ _ _) ((hu.comp_add_smul z (s / t)).mono fun w hw ↦ hmem hw)
     (fun w hw ↦ (ω.isComplexLinearMap_perturbedMFDeriv_zero_rescale_iff hst.ne').2
       (hhol _ (hmem hw))) (by positivity) (closedBall_subset_ball (by linarith))
     (by rw [hEv]; nlinarith)

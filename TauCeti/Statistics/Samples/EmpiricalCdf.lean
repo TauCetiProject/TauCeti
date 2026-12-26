@@ -470,6 +470,12 @@ open TauCeti
 
 variable {κ : Type*} [Fintype κ]
 
+/-- The empirical distribution function and a distribution function differ by at most `1`. -/
+theorem abs_empiricalCdf_sub_cdf_le_one (P : Measure ℝ) (x : κ → ℝ) (t : ℝ) :
+    |empiricalCdf x t - cdf P t| ≤ 1 :=
+  abs_sub_le_of_nonneg_of_le (empiricalCdf_nonneg x t) (empiricalCdf_le_one x t)
+    (cdf_nonneg P t) (cdf_le_one P t)
+
 /-- The difference between the empirical CDF and a fixed CDF is jointly measurable
 in the sample and the evaluation point. -/
 theorem measurable_uncurry_empiricalCdf_sub_cdf (P : Measure ℝ) :

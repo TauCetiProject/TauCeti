@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.RingHoms
+public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.LinearAlgebra.Dimension.Finrank
@@ -353,6 +354,22 @@ theorem PadicInt.map_smul_of_pow_smul_eq_zero {N F : Type*} [AddCommGroup N] [Mo
   have hfx : (p : ℤ_[p]) ^ n • f x = 0 := by
     simpa only [← Nat.cast_pow, Nat.cast_smul_eq_nsmul, map_nsmul, map_zero] using congrArg f hx
   rw [a.smul_eq_appr_nsmul hx, map_nsmul, a.smul_eq_appr_nsmul hfx]
+
+variable {p} in
+/-- Every additive map between `ℤ_[p]`-modules with `p`-adically separated target commutes
+with scalar multiplication. No continuity assumption is needed. -/
+theorem PadicInt.map_smul_of_isHausdorff {N F : Type*} [AddCommGroup N] [Module ℤ_[p] N]
+    [IsHausdorff (IsLocalRing.maximalIdeal ℤ_[p]) N] [FunLike F M N] [AddMonoidHomClass F M N]
+    (f : F) (c : ℤ_[p]) (x : M) : f (c • x) = c • f x := by
+  apply (IsHausdorff.eq_iff_smodEq (I := IsLocalRing.maximalIdeal ℤ_[p])).mpr
+  intro k
+  obtain ⟨b, hb⟩ := Ideal.mem_span_singleton.mp (PadicInt.appr_spec k c)
+  rw [SModEq.sub_mem, PadicInt.maximalIdeal_eq_span_p, Ideal.span_singleton_pow,
+    show c = (c.appr k : ℤ_[p]) + (p : ℤ_[p]) ^ k * b from sub_eq_iff_eq_add'.mp hb]
+  simp only [add_smul, mul_smul, ← Nat.cast_pow, Nat.cast_smul_eq_nsmul, map_add,
+    map_nsmul, add_sub_add_left_eq_sub]
+  rw [← smul_sub, ← Nat.cast_smul_eq_nsmul ℤ_[p]]
+  exact Submodule.smul_mem_smul (Ideal.mem_span_singleton_self _) Submodule.mem_top
 
 namespace TauCeti
 

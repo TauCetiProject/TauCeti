@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Iso
 public import TauCeti.AlgebraicGeometry.Cohomology.Genus
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Jacobi.Morphism
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.Representability
 public import TauCeti.AlgebraicGeometry.PicardFunctor.FinitePresentation
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Fppf.ComponentBaseChange
@@ -201,6 +203,15 @@ theorem jacobianRepresentableBy_homEquiv {T : Over (Spec (.of k))}
   -- `jacobian_toOver` holds by `rfl`, so its `eqToHom` is the identity.
   congrArg _ (Category.comp_id φ).symm
 
+/-- **The group law of the Jacobian is tensor product of line-bundle classes**: under
+`jacobianRepresentableBy`, the product of two points of the Jacobian represents the sum of the
+degree-zero classes they represent. -/
+theorem jacobianRepresentableBy_homEquiv_mul {T : Over (Spec (.of k))}
+    (φ ψ : T ⟶ (jacobian f).toOver) :
+    (jacobianRepresentableBy f).homEquiv (φ * ψ) =
+      (jacobianRepresentableBy f).homEquiv φ + (jacobianRepresentableBy f).homEquiv ψ :=
+  picardComponentZeroRepresentableBy_homEquiv_mul f φ ψ
+
 /-- The representation of the degree-zero Picard sheaf, written multiplicatively, by the Jacobian:
 the group law of the Jacobian is tensor product of line-bundle classes of degree zero. This is the
 representation `picardComponentZeroMulRepresentableBy` of `picardComponent f 0`. -/
@@ -264,6 +275,28 @@ theorem isoToOver_jacobianBaseChangeIso :
   -- `Pic⁰` on the other, equal only after unfolding `Functor.mapCommGrp`, so `Iso.trans_hom` does
   -- not fire; the two remaining transports agree by proof irrelevance.
   rfl
+
+/-- **`jacobianBaseChangeIso` on Abel–Jacobi points.** The Abel–Jacobi image in `Jac (X_K)` of a
+point `x` of the base-changed curve `X_K`, pointed at the base change of `x₀`, carried to the base
+change of the Jacobian of `X` by `jacobianBaseChangeIso f K`, corresponds under
+`AbelianVariety.baseChangePointMulEquiv` to the Abel–Jacobi image in `Jac X` of the same point
+regarded over `k`. This is `homEquiv_symm_comp_abelJacobi_baseChange` for the Jacobian. -/
+theorem baseChangePointMulEquiv_comp_abelJacobi_jacobianBaseChangeIso_hom
+    {x₀ : Spec (.of k) ⟶ X} (hx₀ : x₀ ≫ f = 𝟙 _) {T : Over (Spec (.of K))}
+    (x : T ⟶ Over.mk (pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap k K))) f)) :
+    AbelianVariety.baseChangePointMulEquiv (jacobian f) K T
+        (x ≫ abelJacobi (pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap k K))) f)
+            (baseChangeSection_fst f x₀ hx₀ (Over.mk _))
+            (jacobianRepresentableBy (pullback.fst _ f)) ≫
+          AbelianVariety.Hom.toOverHom (jacobianBaseChangeIso f K).hom) =
+      baseChangePointToBase f _ x ≫ abelJacobi f hx₀ (jacobianRepresentableBy f) := by
+  rw [AbelianVariety.baseChangePointMulEquiv_apply, Category.assoc, Category.assoc,
+    ← AbelianVariety.isoToOver_hom, isoToOver_jacobianBaseChangeIso]
+  simp only [Iso.trans_hom, eqToIso.hom, Functor.mapIso_hom, eqToHom_map, Category.assoc,
+    eqToHom_trans]
+  -- The remaining `eqToHom`s are transports along `jacobian_toOver`, which holds by `rfl`, so the
+  -- goal is the statement for `picardComponentBaseChangeIso`.
+  exact homEquiv_symm_comp_abelJacobi_baseChange f hx₀ _ x
 
 end BaseChange
 

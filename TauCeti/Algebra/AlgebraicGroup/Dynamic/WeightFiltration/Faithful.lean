@@ -13,7 +13,6 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.Opposite
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Unipotent
 import TauCeti.Algebra.Coalgebra.Comodule.PointSeparation
 import TauCeti.Algebra.DirectSum.Internal
-import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 import TauCeti.RingTheory.OrzechProperty
 
 /-!
@@ -130,13 +129,10 @@ theorem mem_parabolic_iff_map_baseChange_weightFiltration_eq
   refine ⟨l.map_endOfPoint_baseChange_weightFiltration_of_mem_parabolic V, fun hg ↦ ?_⟩
   simp only [Comodule.map_endOfPoint_eq_iff_mapsTo] at hg
   have hle : ⊤ ≤ (conjugate A l g).ofConv.polynomialSubalgebra := by
-    rw [← hV, sup_le_iff, Subalgebra.map_le]
-    refine ⟨l.matrixCoefficientSubalgebra_le_polynomialSubalgebra fun a ↦ (hg a).1, fun x hx ↦ ?_⟩
-    -- The conjugate of `g⁻¹` is the inverse of that of `g`, its composite with the antipode.
-    have h := l.matrixCoefficientSubalgebra_le_polynomialSubalgebra (fun a ↦ (hg a).2) hx
-    rw [AlgHom.mem_polynomialSubalgebra, map_inv] at h
-    simpa only [Subalgebra.mem_comap, AlgHom.mem_polynomialSubalgebra,
-      HopfAlgebra.antipodeAlgHom_apply, WithConv.algHom_inv_apply] using h
+    rw [← hV, sup_le_iff, Subalgebra.map_le, comap_antipodeAlgHom_polynomialSubalgebra]
+    rw [← map_inv]
+    exact ⟨l.matrixCoefficientSubalgebra_le_polynomialSubalgebra fun a ↦ (hg a).1,
+      l.matrixCoefficientSubalgebra_le_polynomialSubalgebra fun a ↦ (hg a).2⟩
   rw [mem_parabolic_iff_forall_coeff_conjugate_eq_zero]
   exact fun h ↦ AlgHom.mem_polynomialSubalgebra.mp (hle Algebra.mem_top)
 

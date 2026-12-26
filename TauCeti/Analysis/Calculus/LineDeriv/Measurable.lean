@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Analysis.Calculus.LineDeriv.Measurable
 public import Mathlib.Topology.EMetricSpace.Lipschitz
@@ -39,7 +40,9 @@ functions (Rademacher's theorem) enter the theory of weak derivatives.
 
 Finally, over a locally compact field `𝕜`, multiplying an integrable function by the line
 derivative of a Lipschitz function `E → 𝕜` keeps it integrable
-(`LipschitzWith.integrable_lineDeriv_smul`).
+(`LipschitzWith.integrable_lineDeriv_smul`), and the norm of the integral of the product is at most
+`K * ‖v‖ * ∫ ‖g‖` for the Lipschitz constant `K`
+(`LipschitzWith.norm_integral_lineDeriv_smul_le`).
 -/
 
 public section
@@ -130,3 +133,15 @@ theorem LipschitzWith.integrable_lineDeriv_smul
   have : ProperSpace 𝕜 := .of_locallyCompactSpace 𝕜
   exact hg.bdd_smul (K * ‖v‖) (aestronglyMeasurable_lineDeriv hψ.continuous μ)
     (Eventually.of_forall fun _ => norm_lineDeriv_le_of_lipschitz 𝕜 hψ)
+
+variable [NormedSpace ℝ F] [NormedAddCommGroup E] [NormedSpace 𝕜 E] {g : E → F} {ψ : E → 𝕜}
+  {K : ℝ≥0} in
+/-- The integral of the line derivative of a `K`-Lipschitz function `ψ : E → 𝕜` in the direction `v`
+against an integrable function `g` is at most `K * ‖v‖ * ∫ ‖g‖`. -/
+theorem LipschitzWith.norm_integral_lineDeriv_smul_le (hψ : LipschitzWith K ψ) (v : E)
+    (hg : Integrable g μ) :
+    ‖∫ x, lineDeriv 𝕜 ψ x v • g x ∂μ‖ ≤ K * ‖v‖ * ∫ x, ‖g x‖ ∂μ := by
+  rw [← integral_const_mul]
+  refine norm_integral_le_of_norm_le (hg.norm.const_mul _) (.of_forall fun x ↦ ?_)
+  rw [norm_smul]
+  exact mul_le_mul_of_nonneg_right (norm_lineDeriv_le_of_lipschitz 𝕜 hψ) (norm_nonneg _)

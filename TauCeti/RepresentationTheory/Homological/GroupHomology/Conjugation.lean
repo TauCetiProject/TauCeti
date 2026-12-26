@@ -49,7 +49,7 @@ public section
 open CategoryTheory Rep
 open scoped Pointwise
 
-universe u
+universe u v w
 
 namespace TauCeti.groupHomology
 
@@ -316,7 +316,10 @@ namespace TauCeti.groupHomology
 
 open _root_.groupHomology
 
-variable {k G : Type u} [CommRing k] [Group G] (N : Subgroup G) [N.Normal] (A : Rep k G)
+section Coefficients
+
+variable {k : Type u} {G : Type v} [CommRing k] [Group G] (N : Subgroup G) [N.Normal]
+  (A : Rep.{w} k G)
 
 /-- The coefficient morphism of conjugation by `g ∈ G` on the homology of the normal subgroup
 `N`: the action of `g`, from `A|_N` to the pullback of `A|_N` along `n ↦ g n g⁻¹`. -/
@@ -339,6 +342,10 @@ theorem conjNormalCoeff_hom_toLinearMap (g : G) :
 theorem conjNormalCoeff_hom_apply (g : G) (a : A) :
     (conjNormalCoeff N A g).hom a = A.ρ g a :=
   (rfl)
+
+end Coefficients
+
+variable {k G : Type u} [CommRing k] [Group G] (N : Subgroup G) [N.Normal] (A : Rep k G)
 
 /-- The action of `g ∈ G` on `Hₙ(N, A)` for a normal subgroup `N`: the map induced by the
 conjugation `n ↦ g n g⁻¹` of `N` and the action of `g` on coefficients. -/

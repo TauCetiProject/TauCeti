@@ -46,6 +46,8 @@ its separate one-time marginals.
   (`MeasureTheory.Measure.multiplicativeWalk_pow_apply_singleton`, additive form
   `MeasureTheory.Measure.additiveWalk_pow_apply_singleton`).
 * `MeasureTheory.Measure.bind_multiplicativeWalk`: one step from the law `π` gives `π ∗ₘ μ`.
+* `MeasureTheory.Measure.multiplicativeWalk_map_mul_left`: left translation by `x` carries the
+  transition measure from `a` to the transition measure from `x * a`.
 * `MeasureTheory.Measure.invariant_multiplicativeWalk_of_isMulRightInvariant`: right-invariant
   measures are stationary.
 * `MeasureTheory.Measure.tvDist_multiplicativeWalk_pow_apply` and
@@ -137,6 +139,18 @@ theorem lintegral_multiplicativeWalk (μ : Measure α) [SFinite μ] (a : α)
   rw [multiplicativeWalk_apply, MeasureTheory.lintegral_map hf (by fun_prop)]
 
 end Mul
+
+/-- Left translation commutes with the walk: translating the transition measure from `a` on the
+left by `x` gives the transition measure from `x * a`. -/
+@[to_additive additiveWalk_map_add_left
+  /-- Translation commutes with the walk: translating the transition measure from `a` by `x`
+  gives the transition measure from `x + a`. -/]
+theorem multiplicativeWalk_map_mul_left {α : Type*} [MeasurableSpace α] [Semigroup α]
+    [MeasurableMul₂ α] (μ : Measure α) [SFinite μ] (x a : α) :
+    (multiplicativeWalk μ a).map (x * ·) = multiplicativeWalk μ (x * a) := by
+  rw [multiplicativeWalk_apply, multiplicativeWalk_apply,
+    Measure.map_map (by fun_prop) (by fun_prop)]
+  simp only [Function.comp_def, mul_assoc]
 
 /-- The unit increment gives the identity transition. -/
 @[to_additive (attr := simp) additiveWalk_dirac_zero

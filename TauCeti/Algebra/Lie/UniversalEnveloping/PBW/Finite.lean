@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Ordered
 public import TauCeti.Data.List.MonomialWord
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 public import TauCeti.LinearAlgebra.Multilinear.Span
+import TauCeti.RingTheory.Adjoin.Polynomial.Basic
 
 /-!
 # Finite images of enveloping algebras from monic relations
@@ -97,29 +98,23 @@ theorem span_range_bounded_orderedPowerProducts_eq_top {n : ℕ} (e : Fin n → 
     Submodule.span S (Set.range fun c : ∀ i, Fin ((p i).natDegree) ↦
       ((List.finRange n).map fun i ↦
         q (_root_.UniversalEnvelopingAlgebra.ι R (e i)) ^ (c i : ℕ)).prod) = ⊤ := by
-  classical
-  let x i := q (_root_.UniversalEnvelopingAlgebra.ι R (e i))
-  let f := MultilinearMap.mkPiAlgebraFin S n A
-  let s i : Set A := (Finset.range (p i).natDegree).image (x i ^ ·)
-  have himage : f '' Set.univ.pi s ⊆ Set.range (fun c : ∀ i, Fin ((p i).natDegree) ↦
-      ((List.finRange n).map fun i ↦ x i ^ (c i : ℕ)).prod) := by
-    rintro a ⟨m, hm, rfl⟩
-    have hm' : ∀ i, ∃ k, k < (p i).natDegree ∧ x i ^ k = m i := by
-      intro i
-      simpa [s] using hm i (Set.mem_univ i)
-    choose k hk hkm using hm'
-    refine ⟨fun i ↦ ⟨k i, hk i⟩, ?_⟩
-    simp [f, MultilinearMap.mkPiAlgebraFin_apply, List.ofFn_eq_map, hkm]
   apply top_unique
   rw [← span_range_orderedPowerProducts_eq_top R L S e he q hq, Submodule.span_le]
-  rintro a ⟨c, rfl⟩
-  have hsingle : ∀ i, x i ^ c i ∈ Submodule.span S (s i) := by
-    intro i
-    simp only [s]
-    rw [Submodule.span_range_natDegree_eq_adjoin (hp i) (hpx i)]
-    exact (Algebra.adjoin S {x i}).pow_mem (Algebra.subset_adjoin rfl) _
-  have h := Submodule.span_mono himage (f.map_mem_span_image_pi s hsingle)
-  simpa [f, x, MultilinearMap.mkPiAlgebraFin_apply, List.ofFn_eq_map] using h
+  rintro _ ⟨c, rfl⟩
+  classical
+  let x (i : Fin n) := q (_root_.UniversalEnvelopingAlgebra.ι R (e i))
+  let s (i : Fin n) : Set A := Set.range fun b : Fin (p i).natDegree ↦ x i ^ b.val
+  let product := MultilinearMap.mkPiAlgebraFin S n A
+  have hx (i : Fin n) : x i ^ c i ∈ Submodule.span S (s i) := by
+    simpa only [s, x, Polynomial.aeval_X_pow] using
+      (hp i).aeval_mem_span_pow (hpx i) (Polynomial.X ^ c i)
+  have hset : product '' Set.univ.pi s ⊆ Set.range (fun b : ∀ i, Fin (p i).natDegree ↦
+      ((List.finRange n).map fun i ↦ x i ^ (b i).val).prod) := by
+    rintro _ ⟨z, hz, rfl⟩
+    choose b hb using fun i ↦ hz i (Set.mem_univ i)
+    exact ⟨b, by simp only [product, MultilinearMap.mkPiAlgebraFin_apply, List.ofFn_eq_map, hb]⟩
+  simpa only [product, MultilinearMap.mkPiAlgebraFin_apply, List.ofFn_eq_map, SetLike.mem_coe] using
+    Submodule.span_mono hset (product.map_mem_span_image_pi s hx)
 
 end PowerProducts
 

@@ -64,7 +64,10 @@ canonical cycles.
   every candidate image of negative square is exceptional, the components of a point
   configuration in class `A` through `d(A) / 2` generic points form a good cycle
   (`TauCeti.isGoodCycle_of_mem_pointConfigurations_of_isGoodClass`), so the structure theorem
-  for `TauCeti.IsGoodCycle` applies to them.
+  for `TauCeti.IsGoodCycle` applies to them. For points off the exceptional candidates, and
+  `κ · c = -1` on these, the bound on the number of points on each candidate is only needed for
+  the candidates of nonnegative square
+  (`TauCeti.isGoodCycle_of_mem_pointConfigurations_of_forall_notMem`).
 
 On a closed oriented four-manifold `X` the intersection form can be taken to be the actual one,
 `TauCeti.HomologicalOrientation.intersectionForm`. A class Poincaré dual to `e ∈ H²(X; ℤ)` is then
@@ -278,6 +281,41 @@ theorem isGoodCycle_of_mem_pointConfigurations_of_isGoodClass {P : Type*} [Finty
       (fun c ↦ pts c) :=
   isGoodCycle_of_mem_pointConfigurations hint hind (fun c hc hneg ↦ hA c (hexc c hc hneg)) hl
     hdim
+
+/-- **Point configurations through points off the exceptional images are good cycles.** Let `s` be
+a set of candidate images such that compatible images meet nonnegatively and every image of
+negative square is exceptional, and let `x` be a finite family of points missing the exceptional
+candidates, on which `κ · [c] = -1`. Suppose every candidate `c` of nonnegative square contains at
+most `d(c) / 2` of the points, where `d(c) = c · c - κ · c`. If `A` is good and the number of
+points is `d(A) / 2`, the components of a point configuration in class `A` form a good cycle. This
+is `TauCeti.isGoodCycle_of_mem_pointConfigurations_of_isGoodClass` with its bound on the number of
+points discharged for the candidates of negative square. -/
+theorem isGoodCycle_of_mem_pointConfigurations_of_forall_notMem {P : Type*} [Fintype P]
+    {pts : Set X → Finset P} {r : Set X → Set X → Prop} {s : Set (Set X)} {l : Set X →₀ ℕ}
+    {x : P → X}
+    (hint : ∀ c ∈ s, ∀ d ∈ s, r c d →
+      0 ≤ B (embeddedCurveClass J c) (embeddedCurveClass J d))
+    (hx : ∀ c ∈ s, c ∈ exceptionalImages J B → ∀ p, x p ∉ c)
+    (hpts : ∀ c p, p ∈ pts c → x p ∈ c)
+    (hκ : ∀ c ∈ s, c ∈ exceptionalImages J B → B κ (embeddedCurveClass J c) = -1)
+    (hind : ∀ c ∈ s, 0 ≤ B (embeddedCurveClass J c) (embeddedCurveClass J c) →
+      2 * ((pts c).card : ℤ) ≤
+        B (embeddedCurveClass J c) (embeddedCurveClass J c) - B κ (embeddedCurveClass J c))
+    (hexc : ∀ c ∈ s, B (embeddedCurveClass J c) (embeddedCurveClass J c) < 0 →
+      c ∈ exceptionalImages J B)
+    (hA : IsGoodClass J B A) (hl : l ∈ pointConfigurations r (embeddedCurveClass J) pts s A)
+    (hdim : B A A - B κ A = 2 * Fintype.card P) :
+    IsGoodCycle B κ A (fun c : l.support ↦ embeddedCurveClass J c) (fun c ↦ l c) 0
+      (fun c ↦ pts c) := by
+  refine isGoodCycle_of_mem_pointConfigurations_of_isGoodClass hint (fun c hc ↦ ?_) hexc hA hl
+    hdim
+  rcases le_or_gt 0 (B (embeddedCurveClass J c) (embeddedCurveClass J c)) with hsq | hsq
+  · exact hind c hc hsq
+  · -- An exceptional image has index zero and contains none of the points.
+    have hce := hexc c hc hsq
+    have : pts c = ∅ := Finset.eq_empty_of_forall_notMem fun p hp ↦ hx c hc hce p (hpts c p hp)
+    rw [this, hκ c hc hce, apply_self_eq_neg_one_of_mem_exceptionalImages hce]
+    simp
 
 /-! ### Canonical cycles -/
 

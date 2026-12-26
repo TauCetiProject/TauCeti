@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Nat.Factorization.Defs
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
@@ -16,6 +17,7 @@ import Mathlib.RingTheory.Finiteness.Cardinality
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Module.Submodule.MultiplierRing
+import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.RingTheory.Polynomial.IsIntegral
 
@@ -72,6 +74,9 @@ into the ring `L` where the element lives, which is what happens when `R` and `P
 * `TauCeti.dvd_of_isIntegral_div`: an element of a field extension of `A` that is a quotient of
   elements of `A` and is integral over `A` has its numerator divisible by its denominator, when
   `A` is integrally closed.
+* `TauCeti.ordProj_dvd_of_isIntegral_natCast_div`: if a quotient `n / N` of natural numbers, in a
+  field of characteristic zero, is integral over a subring in which the prime `p` is not a unit,
+  then the `p`-part of `N` divides `n`.
 * `TauCeti.isIntegral_leadingCoeff_pow_mul_aeval`: at a root `x` of `q`, the power
   `lc(q) ^ d` clears the denominator of `p(x)` for every `p` of degree at most `d`.
 * `TauCeti.isIntegral_pow_card_mul_prod_sub`: an integral common denominator for a finite set
@@ -410,6 +415,37 @@ theorem dvd_of_isIntegral_div
   obtain ⟨e, he⟩ := IsIntegrallyClosed.isIntegral_iff.mp ((isIntegral_algHom_iff f hf).mp (hw ▸ h))
   refine ⟨e, IsFractionRing.injective A (FractionRing A) ?_⟩
   rw [map_mul, he, mul_div_cancel₀ _ hdF]
+
+/-- **Integral quotients of natural numbers.** Let `L` be a field of characteristic zero containing
+a ring `A` in which the prime `p` is not a unit. If the quotient `n / N` of two natural numbers is
+integral over `A`, then the `p`-part of `N` divides `n`. The ring `A` need not be integrally closed.
+-/
+theorem ordProj_dvd_of_isIntegral_natCast_div {A L : Type*} [CommRing A] [Field L] [CharZero L]
+    [Algebra A L] [FaithfulSMul A L] {p : ℕ} (hp : p.Prime) (hpA : ¬IsUnit (p : A)) {n N : ℕ}
+    (h : IsIntegral A ((n : L) / N)) : ordProj[p] N ∣ n := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · simp
+  by_contra hn
+  -- otherwise `p` divides the denominator of `n / N` in lowest terms, so that `p⁻¹ ∈ ℤ[n / N]`
+  obtain ⟨c, hc⟩ : p ∣ N / n.gcd N :=
+    (hp.dvd_div_iff_not_ordProj_dvd hN (n.gcd_dvd_right N)).2 fun h' ↦
+      hn (h'.trans (n.gcd_dvd_left N))
+  have hN' : (N : L) ≠ 0 := Nat.cast_ne_zero.2 hN
+  have hNc : (N : L) = n.gcd N * (p * c) := by
+    exact_mod_cast Nat.eq_mul_of_div_eq_right (n.gcd_dvd_right N) hc
+  have hbez : (n.gcd N : L) = n * (n.gcdA N : ℤ) + N * (n.gcdB N : ℤ) := by
+    exact_mod_cast congrArg (Int.cast (R := L)) (Nat.gcd_eq_gcd_ab n N)
+  have hinv : (p : L)⁻¹ = c * (n / N * (n.gcdA N : ℤ) + (n.gcdB N : ℤ)) := by
+    have hp0 : (p : L) ≠ 0 := Nat.cast_ne_zero.2 hp.ne_zero
+    field_simp
+    linear_combination hNc + (p * c : L) * hbez
+  have hint : IsIntegral A (p : L)⁻¹ := by
+    rw [hinv]
+    exact (isIntegral_natCast ..).mul ((h.mul (isIntegral_intCast ..)).add (isIntegral_intCast ..))
+  -- so `p` is a unit in the integral closure of `A` in `L`, and therefore in `A`
+  have : FaithfulSMul A (integralClosure A L) := .tower_bot A _ L
+  refine hpA (.of_map (algebraMap A (integralClosure A L)) _ (.of_mul_eq_one ⟨_, hint⟩ ?_))
+  exact Subtype.ext (by simp [hp.ne_zero])
 
 /-- **Clearing the denominators of a polynomial at a root.** If `x` is a root of `q`, then
 `lc(q) ^ d * p(x)` is integral over `R` for every `p` of degree at most `d`. For `p = X` and

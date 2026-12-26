@@ -169,25 +169,42 @@ theorem cartanExponents_diagGL_zpow_sort (hϖ : Irreducible ϖ)
     (GeneralLinearGroup.diagonal fun i ↦ π ^ a i).cartanExponents R = a ∘ Tuple.sort a :=
   cartanExponents_eq_comp_sort_of_mem_doubleCoset hϖ hπ (mem_doubleCoset_self _ _ _)
 
+/-- Integral unit factors do not affect the sorted exponents of a diagonal matrix. -/
+theorem cartanExponents_diagGL_zpow_mul_unit (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π) (a : Fin n → ℤ) (u : Fin n → Rˣ) :
+    (GeneralLinearGroup.diagonal fun i ↦
+      π ^ a i * Units.map (algebraMap R K) (u i)).cartanExponents R =
+      a ∘ Tuple.sort a := by
+  refine Eq.trans ?_ (cartanExponents_diagGL_zpow_sort hϖ hπ a)
+  symm
+  rw [← cartanExponents_mul_map_right _ (GeneralLinearGroup.diagonal u), map_diagGL, ← map_mul]
+  rfl
+
 /-- The Cartan exponents of the identity matrix are all zero. -/
 @[simp] theorem cartanExponents_one : (1 : GL (Fin n) K).cartanExponents R = 0 := by
   obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
   simpa [map_one] using cartanExponents_diagGL_zpow (n := n) hϖ hπ (a := 0) monotone_const
 
-/-- A map of discrete valuation rings taking a uniformizer to a uniformizer preserves
-the ordered Cartan exponents over their fraction fields. -/
-theorem cartanExponents_map_of_irreducible {S L : Type*} [CommRing S] [IsDomain S]
+/-- A map of DVRs sending a uniformizer to a unit times the `e`-th power of a
+uniformizer multiplies all ordered Cartan exponents by `e`. -/
+theorem cartanExponents_map_of_associated_pow {S L : Type*} [CommRing S] [IsDomain S]
     [IsDiscreteValuationRing S] [Field L] [Algebra S L] [IsFractionRing S L]
     (g : GL (Fin n) K)
     (φ : R →+* S) (f : K →+* L) (hf : f.comp (algebraMap R K) = (algebraMap S L).comp φ)
-    (hϖ : Irreducible ϖ) (hφ : Irreducible (φ ϖ)) :
-    (map f g).cartanExponents S = g.cartanExponents R := by
+    (hϖ : Irreducible ϖ) {τ : S} (hτ : Irreducible τ) {e : ℕ} (hφ : Associated (φ ϖ) (τ ^ e)) :
+    (map f g).cartanExponents S = fun i ↦ (e : ℤ) * g.cartanExponents R i := by
   let π := Units.mk0 (algebraMap R K ϖ) ((map_ne_zero_iff _
     (IsFractionRing.injective R K)).mpr hϖ.ne_zero)
   have hπ : algebraMap R K ϖ = π := rfl
-  have hτ : algebraMap S L (φ ϖ) = Units.map (f : K →* L) π := by
-    rw [Units.coe_map, MonoidHom.coe_ofClass, ← hπ]
-    simpa only [RingHom.comp_apply] using (DFunLike.congr_fun hf ϖ).symm
+  let ρ := Units.mk0 (algebraMap S L τ) ((map_ne_zero_iff _
+    (IsFractionRing.injective S L)).mpr hτ.ne_zero)
+  have hρ : algebraMap S L τ = ρ := rfl
+  obtain ⟨u, hu⟩ := hφ.symm
+  have he : Units.map (f : K →* L) π = ρ ^ e * Units.map (algebraMap S L) u := by
+    apply Units.ext
+    rw [Units.coe_map, MonoidHom.coe_ofClass, ← hπ, ← RingHom.comp_apply, hf,
+      RingHom.comp_apply, ← hu, map_mul, map_pow, hρ, Units.val_mul, Units.val_pow_eq_pow_val,
+      Units.coe_map, MonoidHom.coe_ofClass]
   have hmap (x : GL (Fin n) R) :
       map f (map (algebraMap R K) x) = map (algebraMap S L) (map φ x) := by
     rw [← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp, hf,
@@ -195,8 +212,15 @@ theorem cartanExponents_map_of_irreducible {S L : Type*} [CommRing S] [IsDomain 
   obtain ⟨x, y, hg⟩ := g.exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map hϖ hπ
   conv_lhs => rw [hg, map_mul, map_mul, hmap, hmap, map_diagGL]
   rw [cartanExponents_mul_map_right, cartanExponents_mul_map_left]
-  simp_rw [map_zpow]
-  exact cartanExponents_diagGL_zpow hφ hτ (g.monotone_cartanExponents (R := R))
+  let d := g.cartanExponents R
+  have hd (i : Fin n) : Units.map (f : K →* L) (π ^ d i) =
+      ρ ^ ((e : ℤ) * d i) * Units.map (algebraMap S L) (u ^ d i) := by
+    rw [map_zpow, he, mul_zpow, _root_.zpow_mul, _root_.zpow_natCast, map_zpow]
+  have hm : Monotone fun i ↦ (e : ℤ) * d i :=
+    (g.monotone_cartanExponents (R := R)).const_mul (Int.natCast_nonneg e)
+  rw [funext hd, cartanExponents_diagGL_zpow_mul_unit hτ hρ,
+    Tuple.sort_eq_refl_iff_monotone.mpr hm]
+  rfl
 
 /-- Multiplying `g` by the scalar `π^m` shifts every Cartan exponent by `m`. -/
 theorem cartanExponents_scalar_zpow_mul (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)

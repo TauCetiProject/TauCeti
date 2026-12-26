@@ -1,0 +1,192 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Diffeomorphism.FixingSubgroup.InductiveLimit
+public import TauCeti.Geometry.Manifold.DeRham.CompactSupport.Topology
+public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Basic
+public import TauCeti.Geometry.Symplectic.Flux.CompactSupport.Kernel.Symplectic
+import TauCeti.Geometry.Symplectic.Flux.CompactSupport.DiagonalChart
+import TauCeti.Geometry.Symplectic.Flux.DiagonalChart.WeakWhitney
+
+/-!
+# The topology of `Symp_(c,0)` and continuity of the compactly supported flux
+
+Let `σ` be a symplectic form on a manifold `M`, which need not be compact. The group
+`Symp_(c,0)(M, σ)` of final diffeomorphisms of compactly supported symplectic isotopies
+(`TauCeti.SmoothForm.compactIsotopyStabilizer σ`) carries the inductive limit topology of
+`Diffeomorph.compactSupportTopology`: the finest group topology for which the subgroups of the
+elements equal to the identity outside a compact set `K`, with their weak Whitney (`C^∞`)
+topologies, are continuously included. Paths and compact families in this group are treated in
+`TauCeti.Geometry.Diffeomorphism.Diffeotopy.Stabilizer.Topology`, for any smooth form `σ`. This file
+proves the continuity of the flux.
+
+The compactly supported endpoint flux `Symp_(c,0)(M, σ) → H¹_c(M) / Γ_(σ,c)` is continuous
+(`TauCeti.continuous_compactEndpointFlux`), for the quotient topology of `H¹_c(M)`
+(`TauCeti.compactlySupportedDeRhamCohomology.quotientTopology`). Hence so is the isomorphism
+`Symp_(c,0) ⧸ Ham_c ≃* H¹_c(M) / Γ_(σ,c)` which it induces on a connected manifold
+(`TauCeti.continuous_quotientCompactHamiltonianGroupEquiv`).
+
+For the continuity of the flux, the universal property of the topology reduces the statement to
+diffeomorphisms supported in one compact set `K` and near the identity. Such a diffeomorphism `g` is
+read in a Weinstein chart of the diagonal as a small closed one-form `θ` vanishing outside `K`, and
+its flux is the class of `-[θ]_c`
+(`TauCeti.SmoothTwoForm.IsSymplectic.eventually_exists_compactEndpointFlux_eq_neg`). The class of
+`θ` depends continuously on `θ`, since all these forms vanish outside `K`. This argument fails for
+the weak Whitney topology on all of `Symp_(c,0)`: there, symplectomorphisms of nonzero flux may tend
+to the identity while their supports escape to infinity.
+
+## Main results
+
+* `TauCeti.SmoothTwoForm.IsSymplectic.eventually_exists_compactEndpointFlux_eq_neg`: the flux of a
+  symplectomorphism supported in `K` and near the identity.
+* `TauCeti.continuous_compactEndpointFlux`: the compactly supported endpoint flux is continuous.
+
+## References
+
+* Augustin Banyaga, *Sur la structure du groupe des difféomorphismes qui préservent une forme
+  symplectique*, Commentarii Mathematici Helvetici 53 (1978), 174–227, Section II.
+* Augustin Banyaga, *The Structure of Classical Diffeomorphism Groups*, Kluwer, 1997,
+  Chapter 4 (the flux homomorphism on compactly supported symplectomorphisms).
+* Dusa McDuff and Dietmar Salamon, *Introduction to Symplectic Topology*, 3rd ed., Oxford
+  University Press, 2017, Section 10.2.
+-/
+
+public section
+
+noncomputable section
+
+open Filter Set
+open scoped ContDiff Manifold Topology TauCeti.FixingSubgroupWeakWhitney TauCeti.ManifoldWeakWhitney
+
+namespace TauCeti
+
+/-! ### Continuity of the compactly supported endpoint flux -/
+
+section Flux
+
+open SmoothForm
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {J : ModelWithCorners ℝ E H} [J.Boundaryless]
+  [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold J ∞ M]
+
+/-- **The compactly supported endpoint flux of a symplectomorphism near the identity.** Let `σ` be
+a symplectic form on a Hausdorff second-countable manifold `M`, which need not be compact, let
+`K ⊆ M` be compact and let `N` be a neighbourhood of the zero section in the weak Whitney topology
+on the `C^∞` maps `M → T*M`. Every symplectomorphism `g` which is the identity outside `K` and close
+enough to the identity in the weak Whitney topology lies in `Symp_(c,0)(M, σ)`, and its compactly
+supported endpoint flux is the class of `-[θ]_c` for a closed one-form `θ` which vanishes outside
+`K` and whose graph lies in `N`. -/
+theorem SmoothTwoForm.IsSymplectic.eventually_exists_compactEndpointFlux_eq_neg
+    [SecondCountableTopology M] {σ : SmoothTwoForm J M} (hσ : σ.IsSymplectic) {K : Set M}
+    (hK : IsCompact K) {N : Set C^∞⟮J, M; J.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle J M⟯}
+    (hN : N ∈ 𝓝 (0 : ContMDiffSection J (E →L[ℝ] ℝ) ∞
+      fun x : M ↦ TangentSpace J x →L[ℝ] ℝ).toContMDiffMap) :
+    ∀ᶠ g : Diffeomorph.fixingSubgroup (I := J) (n := ∞) Kᶜ in 𝓝 1,
+      (g : M ≃ₘ⟮J, J⟯ M) ∈ diffeomorphStabilizer σ →
+      ∃ θ : compactlySupportedClosedForms J M 1, (∀ x ∉ K, θ.val.val x = 0) ∧
+        (degreeOneEquiv θ.val).toContMDiffMap ∈ N ∧
+        ∃ h : (g : M ≃ₘ⟮J, J⟯ M) ∈ compactIsotopyStabilizer σ,
+          compactEndpointFlux ⟨σ, hσ.isClosed.mem_closedForms⟩ ⟨g, h⟩ = Multiplicative.ofAdd
+            ((-compactlySupportedDeRhamCohomology.mk J 1 θ :
+              compactlySupportedDeRhamCohomology J M 1) :
+              compactlySupportedDeRhamCohomology J M 1 ⧸
+                compactFluxGroup ⟨σ, hσ.isClosed.mem_closedForms⟩) := by
+  obtain ⟨U, V, φ, hφ₀', hφσ⟩ := hσ.exists_diffeomorph_opens_cotangent_diagonal
+  have hφ₀ := fun x ↦ (hφ₀' x).imp fun _ h ↦ h.1
+  filter_upwards [φ.eventually_exists_diffeotopy_final_eq_of_mem_diffeomorphStabilizer_of_isCompact
+    hφ₀ hφσ hK hN] with g hg hgσ
+  obtain ⟨θ, -, -, -, hθK, hθN, hθ, hV, F, G, hgr, hGK, hfin, hslice⟩ := hg hgσ
+  let θc : compactlySupportedClosedForms J M 1 :=
+    ⟨θ, (mem_compactlySupportedClosedForms J).mpr ⟨(mem_compactlySupportedForms J).mpr
+      (HasCompactSupport.intro hK hθK), hθ.mem_closedForms⟩⟩
+  refine ⟨θc, hθK, hθN, hfin ▸ final_mem_compactIsotopyStabilizer hK hGK hslice, ?_⟩
+  rw [compactEndpointFlux_apply _ hK hGK hslice hfin
+      (G.fluxForm_mem_compactlySupportedForms σ hK hGK),
+    φ.compactFlux_eq_neg_of_symm_section_smul_eq_graph hφ₀ hφσ hσ.isClosed.mem_closedForms (θ := θc)
+      hV hgr (final_mem_diffeomorphStabilizer hslice)]
+
+-- Opened only here, so that the neighbourhoods of the identity in the preceding theorem can only be
+-- those of the weak Whitney topology on `Diffeomorph.fixingSubgroup Kᶜ`.
+open scoped TauCeti.DiffeomorphCompactSupport
+
+variable [SigmaCompactSpace M] {σ : closedForms J M 2}
+
+/-- **The compactly supported endpoint flux is continuous.** Let `σ` be a symplectic form on a
+Hausdorff σ-compact boundaryless finite-dimensional manifold `M`, which need not be compact. The
+compactly supported endpoint flux `Symp_(c,0)(M, σ) → H¹_c(M) / Γ_(σ,c)` is continuous, for the
+inductive limit topology on `Symp_(c,0)(M, σ)` and the quotient topology of `H¹_c(M)`. -/
+theorem continuous_compactEndpointFlux (hσ : SmoothTwoForm.IsNondegenerate σ.val) :
+    letI := compactlySupportedDeRhamCohomology.quotientTopology J M
+    Continuous (compactEndpointFlux σ) := by
+  let := compactlySupportedDeRhamCohomology.quotientTopology J M
+  let := compactlySupportedClosedForms.testTopology J M
+  have := compactlySupportedDeRhamCohomology.isTopologicalAddGroup_quotientTopology
+    (I := J) (M := M)
+  have := J.secondCountableTopology
+  have := ChartedSpace.secondCountable_of_sigmaCompact H M
+  have hσs : SmoothTwoForm.IsSymplectic σ.val :=
+    ⟨SmoothForm.mem_closedForms_iff_isClosed.1 σ.property, hσ⟩
+  -- By the universal property it suffices to treat the diffeomorphisms supported in a compact `K`.
+  refine (Diffeomorph.continuous_compactSupportTopology_iff _).2 fun K hK ↦ ?_
+  have := Diffeomorph.isTopologicalGroup_fixingSubgroup_compl (I := J) (n := ∞) hK
+  let flux := (compactEndpointFlux σ).comp
+    (Diffeomorph.compactSupportStage (compactIsotopyStabilizer σ.val) K)
+  -- The class `[-θ]_c` modulo `Γ_(σ,c)` depends continuously on the graph of the closed one-form
+  -- `θ`, as long as `θ` vanishes outside `K`.
+  let Z := {θ : compactlySupportedClosedForms J M 1 // ∀ x ∉ K, θ.val.val x = 0}
+  let sec : Z → C^∞⟮J, M; J.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle J M⟯ :=
+    fun θ ↦ (degreeOneEquiv θ.val.val).toContMDiffMap
+  let : TopologicalSpace Z := .induced sec inferInstance
+  have hc : Continuous fun θ : Z ↦ Multiplicative.ofAdd
+      ((-compactlySupportedDeRhamCohomology.mk J 1 θ.val :
+        compactlySupportedDeRhamCohomology J M 1) :
+        compactlySupportedDeRhamCohomology J M 1 ⧸ compactFluxGroup σ) :=
+    continuous_ofAdd.comp (QuotientAddGroup.continuous_mk.comp
+      (compactlySupportedDeRhamCohomology.continuous_mk.comp
+        (compactlySupportedClosedForms.continuous_testTopology_of_continuous_toContMDiffMap hK
+          (fun θ : Z ↦ θ.property) continuous_induced_dom)).neg)
+  refine continuous_of_continuousAt_one flux fun W hW ↦ ?_
+  rw [map_one] at hW
+  -- A neighbourhood `N` of the zero section on whose closed one-forms `[-θ]_c` lies in `W`.
+  let z : Z := ⟨0, fun _ _ ↦ rfl⟩
+  obtain ⟨N, hN, hNW⟩ := mem_comap.1 (nhds_induced sec z ▸
+    hc.continuousAt (x := z) (by simpa [z] using hW))
+  rw [mem_map]
+  filter_upwards [(continuous_subtypeVal.tendsto' 1 1 rfl).eventually
+    (hσs.eventually_exists_compactEndpointFlux_eq_neg hK (N := N) (by simpa [sec, z] using hN))]
+    with g hg
+  obtain ⟨θ, hθK, hθN, h, hflux⟩ :=
+    hg (isotopyStabilizer_le_diffeomorphStabilizer
+      (compactIsotopyStabilizer_le_isotopyStabilizer g.property))
+  have hθW := hNW (show (⟨θ, hθK⟩ : Z) ∈ sec ⁻¹' N from hθN)
+  rw [mem_preimage, ← hflux] at hθW
+  have hg' : Diffeomorph.compactSupportStage (compactIsotopyStabilizer σ.val) K g = ⟨_, h⟩ :=
+    Subtype.ext (Diffeomorph.coe_compactSupportStage _ K g)
+  rwa [mem_preimage, MonoidHom.comp_apply, hg']
+
+end Flux
+
+open scoped TauCeti.DiffeomorphCompactSupport in
+/-- **The compactly supported flux isomorphism is continuous.** Let `σ` be a symplectic form on a
+connected Hausdorff σ-compact boundaryless finite-dimensional manifold `M`, which need not be
+compact. The isomorphism `Symp_(c,0)(M, σ) ⧸ Ham_c(M, σ) ≃* H¹_c(M) / Γ_(σ,c)` induced by the
+compactly supported endpoint flux is continuous, for the quotient of the inductive limit topology on
+`Symp_(c,0)(M, σ)` and the quotient topology of `H¹_c(M)`. -/
+theorem continuous_quotientCompactHamiltonianGroupEquiv {E H : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H] {J : ModelWithCorners ℝ E H}
+    [J.Boundaryless] {M : Type} [TopologicalSpace M] [ChartedSpace H M] [T2Space M]
+    [IsManifold J ∞ M] [SigmaCompactSpace M] [ConnectedSpace M] {σ : closedForms J M 2}
+    (hσ : SmoothTwoForm.IsNondegenerate σ.val) :
+    letI := compactlySupportedDeRhamCohomology.quotientTopology J M
+    Continuous (quotientCompactHamiltonianGroupEquiv σ hσ) := by
+  let := compactlySupportedDeRhamCohomology.quotientTopology J M
+  refine (QuotientGroup.isQuotientMap_mk _).continuous_iff.2 ?_
+  simpa only [Function.comp_def, quotientCompactHamiltonianGroupEquiv_mk] using
+    continuous_compactEndpointFlux hσ
+
+end TauCeti

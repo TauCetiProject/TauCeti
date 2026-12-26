@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Rat
 public import Mathlib.RingTheory.Derivation.MapCoeffs
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Expand
 import Mathlib.Algebra.CharP.Invertible
 import Mathlib.RingTheory.PowerSeries.Inverse
+import Mathlib.Tactic.FieldSimp
 
 /-!
 # Derivative identities for power series
@@ -54,6 +56,8 @@ of an iterated weighted derivative as a factorial-scaled coefficient after subst
   `PowerSeries.derivative_restrictScalars_mapAlgHom` is the form for the derivative as a
   `k`-derivation and a `k`-algebra homomorphism.
 * `PowerSeries.derivative_rescale`: the chain rule `(f(a X))' = a f'(a X)` for rescaling.
+* `PowerSeries.derivative_mk_inv_factorial_smul`: the derivative of an exponential generating
+  series `∑ₙ (cₙ / n!) Xⁿ` shifts the sequence `c`.
 * `PowerSeries.rescale_X_mul_derivative`, `PowerSeries.evalNegHom_X_mul_derivative`: rescaling
   and negating the variable commute with the Euler operator `X * d⁄dX`.
 * `PowerSeries.X_mul_derivative_mul`: the product rule for the Euler operator `X * d⁄dX`.
@@ -297,6 +301,19 @@ theorem X_mul_derivative_mk_eq_mul_C_mul_X_iff {γ : ℕ → R} {u : R} :
   · rcases k with _ | k
     · simp
     · rw [hc, ← h, coeff_X_mul_derivative, coeff_mk, nsmul_eq_mul]
+
+open scoped Nat in
+/-- The derivative of an exponential generating series `∑ₙ (cₙ / n!) Xⁿ` shifts its sequence:
+it is `∑ₙ (cₙ₊₁ / n!) Xⁿ`. -/
+@[simp]
+theorem derivative_mk_inv_factorial_smul [Module ℚ R] (c : ℕ → R) :
+    d⁄dX (mk fun n ↦ (n ! : ℚ)⁻¹ • c n) = mk fun n ↦ (n ! : ℚ)⁻¹ • c (n + 1) := by
+  ext n
+  rw [coeff_derivative, coeff_mk, coeff_mk, mul_comm, ← Nat.cast_succ, ← nsmul_eq_mul,
+    ← Nat.cast_smul_eq_nsmul ℚ, smul_smul, Nat.factorial_succ]
+  congr 1
+  push_cast
+  field_simp
 
 end CommSemiring
 

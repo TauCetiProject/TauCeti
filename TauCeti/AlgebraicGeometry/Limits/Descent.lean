@@ -215,14 +215,10 @@ private lemma exists_modelWithOpenAt {X : Scheme.{u}} {f : X ⟶ c.pt}
     ∃ j : I, Nonempty (ModelWithOpenAt c f W j) := by
   obtain ⟨i, Y, p, a, hp, hcpt, hqs, hsq⟩ := h
   have := hp; have := hcpt; have := hqs
-  let c' := (c.pullbackOver p).extend hsq.flip.isoPullback.hom
-  have hlim : IsLimit c' := (hc.pullbackOver p).ofIsoLimit
-    (Cone.ext hsq.flip.isoPullback.symm (fun j ↦ by simp [c']))
-  obtain ⟨j, V, hVc, hV⟩ := exists_preimage_eq (D.pullbackOver p) c' hlim W hW
-  have hsq' : IsPullback (c'.π.app j) f (pullback.fst (D.map j.hom) p) (c.π.app j.left) := by
-    refine IsPullback.of_right ?_ (by simp [c'])
-      (IsPullback.of_hasPullback (D.map j.hom) p).flip
-    simpa [c'] using hsq
+  let c' := c.pullbackOverOfIsPullback hsq
+  obtain ⟨j, V, hVc, hV⟩ := exists_preimage_eq (D.pullbackOver p) c'
+    (hc.pullbackOverOfIsPullback hsq) W hW
+  have hsq' := c.isPullback_pullbackOverOfIsPullback_π_app hsq j
   exact ⟨j.left, ⟨⟨pullback (D.map j.hom) p, pullback.fst _ _, c'.π.app j, V, inferInstance,
     inferInstance, quasiSeparatedSpace_of_quasiSeparated (pullback.snd _ _), hsq', hVc, hV⟩⟩⟩
 

@@ -29,6 +29,9 @@ index.
   step multiplies by (adds) the corresponding value of `f`.
 * `Fin.partialProd_one`, `Fin.partialSum_one`: the first partial product (sum) of a tuple in a
   monoid is its first entry.
+* `Fin.cons_one_partialProd_succ`, `Fin.partialProd_inv_cons_one_mul`: a tuple with `1` in front
+  as the tuple of partial products of its successive quotients (`Fin.cons_zero_partialSum_succ`,
+  `Fin.partialSum_neg_cons_zero_add` for sums and differences).
 * `Fin.partialProd_const`, `Fin.partialSum_const`: the partial products (sums) of a constant tuple
   are the powers (multiples) of its value.
 * `Fin.partialProd_last_eq_mul_tail`, `Fin.partialProd_last_eq_init_mul`: the final partial
@@ -107,6 +110,22 @@ theorem prod_contractNth_castSucc {M : Type*} [CommMonoid M] {n : ℕ} (j : Fin 
 theorem partialProd_one {M : Type*} [Monoid M] {n : ℕ} (g : Fin (n + 1) → M) :
     partialProd g 1 = g 0 := by
   simpa using partialProd_succ g 0
+
+/-- The partial products of a tuple after the first one, with `1` in front, are all its partial
+products. -/
+@[to_additive (attr := simp) /-- The partial sums of a tuple after the first one, with `0` in
+front, are all its partial sums. -/]
+theorem cons_one_partialProd_succ {M : Type*} [Monoid M] {n : ℕ} (f : Fin n → M) :
+    (cons 1 fun i : Fin n ↦ partialProd f i.succ : Fin (n + 1) → M) = partialProd f := by
+  simpa [tail_def] using cons_self_tail (partialProd f)
+
+/-- A tuple `x` with `1` in front is the tuple of partial products of its successive quotients
+`xᵢ₋₁⁻¹ * xᵢ`, where the first quotient is the first entry of `x`. -/
+@[to_additive /-- A tuple `x` with `0` in front is the tuple of partial sums of its successive
+differences `-xᵢ₋₁ + xᵢ`, where the first difference is the first entry of `x`. -/]
+theorem partialProd_inv_cons_one_mul {G : Type*} [Group G] {n : ℕ} (x : Fin n → G) :
+    partialProd (fun i ↦ ((cons 1 x : Fin (n + 1) → G) i.castSucc)⁻¹ * x i) = cons 1 x := by
+  simpa using partialProd_left_inv (cons 1 x : Fin (n + 1) → G)
 
 /-- The final partial product of a tuple is its first entry times the final partial product of
 its tail. -/

@@ -169,10 +169,8 @@ families of coefficients. -/
 noncomputable def dgMorseComplexTensorIso (𝓕 : DGLocalSystem.{uM} Y y₀ R) :
     hX.dgMorseComplex hf hdense hθ hc S (L.tensor.obj 𝓕) ≅
       hX.dgMorseComplex hf hdense hθ hc (hX.rankOneTwist hf hdense hθ hc L S) 𝓕 :=
-  (hX.barraudCorneaCocycle hf hdense hθ hc S).twistedCochainComplexRestrictScalarsObjIso
-      L.twist 𝓕 ≪≫
-    eqToIso (congrArg (TwistingCocycle.twistedCochainComplex · 𝓕.differential 𝓕.isDGRightModule)
-      (hX.barraudCorneaCocycle_rankOneTwist hf hdense hθ hc L S).symm)
+  TwistingCocycle.twistedCochainComplexIsoOfMapEq L.twist
+    (hX.barraudCorneaCocycle_rankOneTwist hf hdense hθ hc L S).symm 𝓕
 
 /-- The isomorphism `dgMorseComplexTensorIso` is the identity of the underlying families. -/
 @[simp]
@@ -185,10 +183,8 @@ theorem twistedCochainComplexXEquiv_dgMorseComplexTensorIso_hom_f_apply
       fun x ↦ DGRightModuleCat.restrictScalarsEquiv L.twist 𝓕
         ((twistedCochainComplexXEquiv _ _ (L.tensor.obj 𝓕).isDGRightModule n a).val x) := by
   rw [dgMorseComplexTensorIso]
-  exact (TwistingCocycle.twistedCochainComplexXEquiv_eqToHom_f 𝓕.differential
-    (hX.barraudCorneaCocycle_rankOneTwist hf hdense hθ hc L S).symm 𝓕.isDGRightModule n _).trans
-    (TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexRestrictScalarsObjIso_hom_f
-      L.twist _ 𝓕 n a)
+  exact TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexIsoOfMapEq_hom_f L.twist
+    (hX.barraudCorneaCocycle_rankOneTwist hf hdense hθ hc L S).symm 𝓕 n a
 
 /-- The inverse of `dgMorseComplexTensorIso` is the identity of the underlying families. -/
 @[simp]
@@ -220,9 +216,8 @@ theorem dgMorseComplexTensorIso_hom_naturality {𝓕 𝓖 : DGLocalSystem.{uM} Y
           (hX.rankOneTwist hf hdense hθ hc L S)).map ψ := by
   rw [dgMorseComplexFunctor_map, dgMorseComplexFunctor_map, dgMorseComplexTensorIso,
     dgMorseComplexTensorIso]
-  exact (hX.barraudCorneaCocycle hf hdense hθ hc
-    S).twistedCochainComplexRestrictScalarsObjIso_trans_eqToIso_hom_naturality L.twist
-      (hX.barraudCorneaCocycle_rankOneTwist hf hdense hθ hc L S).symm ψ
+  exact TwistingCocycle.twistedCochainComplexIsoOfMapEq_hom_naturality L.twist
+    (hX.barraudCorneaCocycle_rankOneTwist hf hdense hθ hc L S).symm ψ
 
 /-- The form of `dgMorseComplexTensorIso_hom_naturality` for the inverses. -/
 @[reassoc]

@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Quotient.Basic
 import Mathlib.LinearAlgebra.Isomorphisms
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Module
 
 /-!
 # Ranges of linear maps
@@ -32,6 +34,10 @@ prescribed range with surjections onto that submodule.
 A linear map is bijective exactly when its kernel and its cokernel are trivial
 (`LinearMap.bijective_iff_subsingleton_ker_and_subsingleton_quotient_range`), so bijectivity is
 invariant under isomorphisms of kernels and cokernels (`LinearMap.bijective_iff_of_kerCokerEquiv`).
+
+An invertible change of coordinates does not change a sum of ranges: if `a * d - b * c` is a unit,
+then the ranges of `a • f + b • g` and `c • f + d • g` together span the same submodule as the
+ranges of `f` and `g` (`LinearMap.range_smul_add_smul_sup_range_smul_add_smul`).
 -/
 
 public section
@@ -157,6 +163,26 @@ theorem bijective_iff_of_kerCokerEquiv {M' N' : Type*} [AddCommGroup M'] [Module
     eK.toEquiv.subsingleton_congr, eC.toEquiv.subsingleton_congr]
 
 end Bijective
+
+/-- **Sums of ranges are invariant under an invertible change of coordinates**: if
+`a * d - b * c` is a unit, then the ranges of `a • f + b • g` and `c • f + d • g` span the same
+submodule as the ranges of `f` and `g`. -/
+theorem range_smul_add_smul_sup_range_smul_add_smul {R M N : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] [AddCommGroup N] [Module R N] (f g : M →ₗ[R] N) {a b c d : R}
+    (h : IsUnit (a * d - b * c)) :
+    range (a • f + b • g) ⊔ range (c • f + d • g) = range f ⊔ range g := by
+  -- The range of a combination `x • f' + y • g'` lies in `range f' ⊔ range g'`.
+  have hle (f' g' : M →ₗ[R] N) (x y : R) : range (x • f' + y • g') ≤ range f' ⊔ range g' :=
+    (range_add_le _ _).trans (sup_le_sup (range_smul_le_range _ _) (range_smul_le_range _ _))
+  refine le_antisymm (sup_le (hle f g a b) (hle f g c d)) (sup_le ?_ ?_)
+  -- With `u = (a * d - b * c)⁻¹`, the inverse change of coordinates expresses `f` and `g` through
+  -- the two new maps.
+  · have hf : f = (↑h.unit⁻¹ * d) • (a • f + b • g) + (-(↑h.unit⁻¹ * b)) • (c • f + d • g) := by
+      linear_combination (norm := module) -(h.val_inv_mul • f)
+    exact (congrArg range hf).trans_le (hle _ _ _ _)
+  · have hg : g = (-(↑h.unit⁻¹ * c)) • (a • f + b • g) + (↑h.unit⁻¹ * a) • (c • f + d • g) := by
+      linear_combination (norm := module) -(h.val_inv_mul • g)
+    exact (congrArg range hg).trans_le (hle _ _ _ _)
 
 end LinearMap
 

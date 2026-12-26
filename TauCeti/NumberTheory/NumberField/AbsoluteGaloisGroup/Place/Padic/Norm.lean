@@ -129,18 +129,18 @@ theorem geometricArtinMapAt_normUnits (y : (Lᵤ)ˣ)
     geometricArtinMapAt K e (Algebra.normUnits Kᵥ y) = (g' : TopologicalAbelianization _) := by
   let A := (integerValuationSubring p).comap e
   -- Restricting scalars from `L` to `K` maps `D_A ∩ G_L` continuously into `D_A`.
-  let r : A.decompositionSubgroup L →* A.decompositionSubgroup K :=
-    ((AlgEquiv.restrictScalarsHom K).comp (A.decompositionSubgroup L).subtype).codRestrict _
-      fun h ↦ (ValuationSubring.restrictScalars_mem_decompositionSubgroup_iff A _).mpr h.property
-  have hr : Continuous r :=
-    ((AlgEquiv.continuous_restrictScalarsHom K L Ω).comp continuous_subtypeVal).subtype_mk _
+  let r := A.decompositionSubgroupRestrictScalars (E := L) K
+  have hr : Continuous r := continuous_induced_rng.2 <|
+    ((AlgEquiv.continuous_restrictScalarsHom K L Ω).comp continuous_subtypeVal).congr fun h ↦
+      (AlgEquiv.restrictScalarsHom_apply K _).trans
+        (A.coe_decompositionSubgroupRestrictScalars_apply h).symm
   obtain ⟨τ, hτ⟩ := QuotientGroup.mk_surjective (ClassFieldTheory.geometricArtinMap Lᵤ y)
   -- `[g]` and the class of the image of `τ` agree in `(D_A ∩ G_L)^ab`, so their images in `D_A^ab`
   -- agree too.
   rw [geometricArtinMapAt_normUnits_eq_mk K L e hτ (g' := r _)
-      (AlgEquiv.restrictScalarsHom_apply K _), ← TopologicalAbelianization.map_mk r hr,
+      (A.coe_decompositionSubgroupRestrictScalars_apply _), ← TopologicalAbelianization.map_mk r hr,
     ← geometricArtinMapAt_eq_mk L e hτ, hg, TopologicalAbelianization.map_mk]
-  exact congrArg _ (Subtype.ext ((AlgEquiv.restrictScalarsHom_apply K (g : Ω ≃ₐ[L] Ω)).trans
-    hgg'.symm))
+  exact congrArg _ (Subtype.ext
+    ((A.coe_decompositionSubgroupRestrictScalars_apply g).trans hgg'.symm))
 
 end TauCeti.PadicAlgCl

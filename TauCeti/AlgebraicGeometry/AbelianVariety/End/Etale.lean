@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
-public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Etale
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Basic
+import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Ramification
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
+import TauCeti.AlgebraicGeometry.AbelianVariety.TangentSpace
 import TauCeti.AlgebraicGeometry.GroupScheme.Multiplication.Etale
-import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Finite
-import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
 /-!
 # Prime-to-characteristic multiplication on abelian varieties
@@ -19,20 +20,21 @@ For an abelian variety `A` over a field `K` and an integer `n` that is nonzero i
 multiplication by `n` is étale, and the scheme-theoretic `n`-torsion `A[n]`, the fibre of `[n]`
 over the zero section, is finite étale over `K`. Étaleness holds for every smooth commutative
 group scheme over a field (`TauCeti.GroupScheme.etale_zpow_id_left_of_intCast_ne_zero`);
-finiteness of `A[n]` follows from the finite torsion criterion for proper commutative group schemes.
+finiteness of `A[n]` holds for every nonzero `n`
+(`TauCeti.AlgebraicGeometry.AbelianVariety.isFinite_torsion_hom`).
 
 When `n` vanishes in `K` and `A` has positive dimension, `[n]` is not even formally unramified
 (`AbelianVariety.not_formallyUnramified_mulBy_of_intCast_eq_zero`), so on a positive-dimensional
 abelian variety `[n]` is étale exactly when `n` is nonzero in `K`. In dimension zero `[n]` is the
-identity, hence étale for every `n`.
+identity, hence étale for every `n`. Either way an étale `[n]` is an isogeny, in particular
+surjective.
 
 ## Main results
 
 * `AbelianVariety.etale_mulBy_of_intCast_ne_zero`: `[n]` is étale when `(n : K) ≠ 0`.
 * `AbelianVariety.etale_mulBy_iff`: on a positive-dimensional `A`, `[n]` is étale if and only if
   `(n : K) ≠ 0`.
-* `AbelianVariety.isFinite_torsion_hom_of_intCast_ne_zero`: `A[n]` is then finite over `K`; it is
-  étale over `K` by `TauCeti.GroupScheme.etale_torsion_hom_of_intCast_ne_zero`.
+* `AbelianVariety.isIsogeny_mulBy_of_etale`: an étale `[n]` is an isogeny.
 
 ## References
 
@@ -63,11 +65,13 @@ theorem etale_mulBy_iff (A : AbelianVariety K) (hA : 0 < A.dim) (n : ℤ) :
   ⟨fun _ hn ↦ A.not_formallyUnramified_mulBy_of_intCast_eq_zero hA hn inferInstance,
     A.etale_mulBy_of_intCast_ne_zero⟩
 
-/-- The scheme-theoretic `n`-torsion of an abelian variety is finite over the ground field when
-`n` is invertible there. -/
-theorem isFinite_torsion_hom_of_intCast_ne_zero (A : AbelianVariety K) {n : ℤ}
-    (hn : (n : K) ≠ 0) : IsFinite (GroupScheme.torsion (CommGrp.mk A.toOver) n).X.hom :=
-  GroupScheme.isFinite_torsion_hom_of_isUnit (CommGrp.mk A.toOver)
-    ((CommRingCat.isUnit_intCast_ΓSpec_iff (.of K) n).2 (isUnit_iff_ne_zero.mpr hn))
+/-- **An étale multiplication map is an isogeny.** For `n ≠ 0` multiplication by `n` is always an
+isogeny; `[0]` is étale only in dimension zero, where it is the identity. -/
+theorem isIsogeny_mulBy_of_etale (A : AbelianVariety K) (n : ℤ)
+    [Etale (Hom.toSchemeHom (mulBy A n))] : IsIsogeny (mulBy A n) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · refine (isIsogeny_mulBy_zero_iff A).mpr (not_not.mp fun hA ↦ ?_)
+    exact (A.etale_mulBy_iff ((dim_nonneg A).lt_of_ne' hA) 0).mp ‹_› Int.cast_zero
+  · exact isIsogeny_mulBy A hn
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

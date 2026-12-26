@@ -16,7 +16,8 @@ An integrable absolute moment of positive order `α` makes the corresponding nor
 vanish. Consequently, adding a random variable with that moment preserves any finite limit of
 `x ^ α * μ.real {ω | x < X ω}`, without an independence assumption. Reflection gives the
 left-tail version. The convolution corollaries express the same fact for measures on the real
-line.
+line. For a finite measure and a positive exponent, the tail constant of `|X|` is
+also that of `|X - m|`.
 
 These estimates transfer power-law tail constants from a large-jump component to its sum with a
 remainder having sufficiently many moments. In particular, a finite second moment suffices for
@@ -155,6 +156,24 @@ theorem tendsto_rpow_mul_measureReal_add_lt_neg [IsFiniteMeasure μ] {X Y : Ω �
     tendsto_rpow_mul_measureReal_add_gt (X := fun ω ↦ -X ω) (Y := fun ω ↦ -Y ω) hα
       (by simpa only [lt_neg, neg_neg] using hX)
       (by simpa only [abs_neg] using hY)
+
+/-- **Tail constants under translation.** For a finite measure, the law of `X - m` has the tail
+constant of `|X|`, for every exponent `α > 0`: if `x ^ α * μ {|X| > x} → C`, then the same holds
+for the tails of the law of `X - m`. -/
+theorem _root_.AEMeasurable.tendsto_rpow_mul_measureReal_map_sub_const [IsFiniteMeasure μ]
+    {X : Ω → ℝ} (hX : AEMeasurable X μ) {α C : ℝ} (hα : 0 < α)
+    (htail : Tendsto (fun x : ℝ ↦ x ^ α * μ.real {ω | x < |X ω|}) atTop (𝓝 C)) (m : ℝ) :
+    Tendsto (fun x : ℝ ↦ x ^ α * (μ.map fun ω ↦ X ω - m).real {y | x < |y|}) atTop (𝓝 C) := by
+  -- `|X - m|` is `|X|` plus a perturbation bounded by `|m|`.
+  have hY : Integrable (fun ω ↦ |(|X ω - m| - |X ω|)| ^ α) μ := by
+    refine .of_bound (by fun_prop) (|m| ^ α) (.of_forall fun ω ↦ ?_)
+    rw [Real.norm_of_nonneg (by positivity)]
+    refine rpow_le_rpow (abs_nonneg _) ?_ hα.le
+    simpa only [sub_sub_cancel_left, abs_neg] using abs_abs_sub_abs_le_abs_sub (X ω - m) (X ω)
+  refine (tendsto_rpow_mul_measureReal_add_gt hα htail hY).congr fun x ↦ ?_
+  rw [measureReal_def, measureReal_def, Measure.map_apply_of_aemeasurable (hX.sub_const m)
+    (measurableSet_lt (by fun_prop) (by fun_prop)), preimage_ofPred_eq]
+  simp only [add_sub_cancel]
 
 end TauCeti
 

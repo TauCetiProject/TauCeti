@@ -77,6 +77,8 @@ replaces the weights `d` by `d ∘ e`.
   `(x⁻¹ F)ᴴ B = Fᴴ A x`.
 * `Matrix.IsHermitian.conjTranspose_inv_mul_mul_mul`: for hermitian invertible `A`,
   `(A⁻¹ F)ᴴ A G = Fᴴ G`.
+* `Matrix.mul_nonsing_inv_sub_conjTranspose`: the difference of a quotient and its conjugate
+  transpose, `P Q⁻¹ - (P Q⁻¹)ᴴ = Q⁻ᴴ (Qᴴ P - Pᴴ Q) Q⁻¹`.
 * `Matrix.eq_smul_conjTranspose_inv_mul_inv`: for invertible `x` with `star x * A * x = c • 1`,
   `A = c • (x⁻¹)ᴴ x⁻¹`.
 * `Matrix.transposeStarRingEquiv`: transpose as a star ring equivalence to the opposite.
@@ -395,6 +397,17 @@ theorem eq_smul_conjTranspose_inv_mul_inv {x : GL n R} {c : R}
     A = c • (((x : Matrix n n R)⁻¹)ᴴ * (x : Matrix n n R)⁻¹) := by
   simpa [Matrix.mul_smul, Matrix.smul_mul] using
     (conjTranspose_inv_mul_mul_mul_inv_mul hx (1 : Matrix n n R) (1 : Matrix n n R)).symm
+
+/-- For square matrices `P` and `Q`, `P Q⁻¹ - (P Q⁻¹)ᴴ = Q⁻ᴴ (Qᴴ P - Pᴴ Q) Q⁻¹`. If `Q` is not
+invertible, both sides are `0`. -/
+theorem mul_nonsing_inv_sub_conjTranspose (P Q : Matrix n n R) :
+    P * Q⁻¹ - (P * Q⁻¹)ᴴ = Q⁻¹ᴴ * (Qᴴ * P - Pᴴ * Q) * Q⁻¹ := by
+  by_cases hQ : IsUnit Q.det
+  · have hQh : IsUnit Qᴴ.det := by rwa [det_conjTranspose, isUnit_star]
+    rw [Matrix.mul_sub, Matrix.sub_mul, ← Matrix.mul_assoc _ Pᴴ,
+      mul_nonsing_inv_cancel_right _ _ hQ, conjTranspose_mul, conjTranspose_nonsing_inv,
+      nonsing_inv_mul_cancel_left _ _ hQh]
+  · simp [nonsing_inv_apply_not_isUnit _ hQ]
 
 end CommRing
 

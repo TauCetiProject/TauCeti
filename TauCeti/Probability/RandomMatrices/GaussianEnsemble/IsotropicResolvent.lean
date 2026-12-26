@@ -254,20 +254,13 @@ theorem lipschitzWith_star_dotProduct_inv_gaussianEnsemble_sub_smul_one_mulVec (
   have hx := isHermitian_gaussianEnsemble β n x.ofLp
   refine (hx.norm_star_dotProduct_inv_sub_smul_one_mulVec_sub_le
     (isHermitian_gaussianEnsemble β n y.ofLp) hz u u).trans ?_
-  -- `lipschitzWith_gaussianEnsemble` is stated for the Frobenius norm, which dominates the
-  -- operator norm.
-  have hFrob : (open scoped Matrix.Norms.Frobenius in
-      ‖gaussianEnsemble β n y.ofLp - gaussianEnsemble β n x.ofLp‖) ≤
-        (NNReal.sqrt 2 / NNReal.sqrt n : ℝ≥0) * ‖y - x‖ := by
-    open scoped Matrix.Norms.Frobenius in
-    exact lipschitzWith_iff_norm_sub_le.mp (lipschitzWith_gaussianEnsemble β n) y x
   calc ‖WithLp.toLp 2 u‖ * (|z.im|⁻¹ * ‖gaussianEnsemble β n y.ofLp - gaussianEnsemble β n x.ofLp‖ *
         |z.im|⁻¹) * ‖WithLp.toLp 2 u‖
       ≤ ‖WithLp.toLp 2 u‖ * (|z.im|⁻¹ * ((NNReal.sqrt 2 / NNReal.sqrt n : ℝ≥0) * ‖x - y‖) *
         |z.im|⁻¹) * ‖WithLp.toLp 2 u‖ := by
         gcongr
         rw [norm_sub_rev x y]
-        exact (l2_opNorm_le_frobenius_norm _).trans hFrob
+        exact l2_opNorm_gaussianEnsemble_sub_le β n y x
     _ = _ := by
         push_cast
         rw [Real.norm_eq_abs]

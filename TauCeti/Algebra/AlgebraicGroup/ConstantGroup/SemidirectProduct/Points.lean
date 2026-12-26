@@ -134,12 +134,29 @@ theorem semidirectPoint_inr (γ : Γ) :
   rw [h, semidirectPoint, MonoidHom.comp_apply, SemidirectProduct.map_inr]
   simp
 
+/-- The points of the acting factor given by elements of `Γ` are natural in the algebra of
+values. -/
+theorem mapValue_semidirectPoint_inr {B : Type u} [CommRing B] [Algebra R B] (φ : A →ₐ[R] B)
+    (γ : Γ) :
+    AlgHom.mapValue φ (semidirectPoint ρ A (SemidirectProduct.inr γ)) =
+      semidirectPoint ρ B (SemidirectProduct.inr γ) := by
+  rw [mapValue_semidirectPoint]
+  congr 1
+  ext <;> simp
+
+/-- The universal point of the normal factor `Spec H` gives the inclusion of `Spec H`, as a point of
+the semidirect product in `H`. -/
+theorem semidirectPoint_inl_id :
+    semidirectPoint ρ H (SemidirectProduct.inl (toConv (AlgHom.id R H))) =
+      toConv ((action ρ).coordinateInl.hom : (action ρ).coordinateHopfAlgebra →ₐ[R] H) := by
+  rw [semidirectPoint_inl, BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.id_comp]
+
 /-- The inclusion of the normal factor takes the component at the identity of `Γ`. -/
 theorem coordinateInl_apply (f : (action ρ).coordinateHopfAlgebra) :
     (action ρ).coordinateInl.hom f = semidirectProductAlgEquiv ρ f 1 := by
-  have h := congrArg (fun p ↦ p.ofConv f) (semidirectPoint_inl ρ (toConv (AlgHom.id R H)))
+  have h := congrArg (fun p ↦ p.ofConv f) (semidirectPoint_inl_id ρ)
   simpa only [ofConv_semidirectPoint_apply, SemidirectProduct.left_inl, SemidirectProduct.right_inl,
-    BialgHom.mapDomain_apply_apply, ofConv_toConv, AlgHom.id_apply] using h.symm
+    ofConv_toConv, AlgHom.id_apply, BialgHom.coe_toAlgHom] using h.symm
 
 /-- The normal factor is a closed subgroup of the semidirect product. -/
 theorem coordinateInl_surjective : Function.Surjective (action ρ).coordinateInl.hom := fun h ↦

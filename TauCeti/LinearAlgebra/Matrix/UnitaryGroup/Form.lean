@@ -81,6 +81,10 @@ These are the facts shared by the indefinite unitary groups `U(p, q)`
   back to `B` (`star x * A * x = B`) maps `unitaryGroupOf A` into `unitaryGroupOf B`, and
   `Matrix.star_mul_mul_mul_eq_of_mem_unitaryGroupOf`: such an `x` still pulls `A` back to `B` after
   right multiplication by `unitaryGroupOf B`.
+* `Matrix.mem_unitaryGroupOf_star_inv_mul_mul_inv_iff_of_mul_eq_mul`: for invertible `P` with
+  `P g = g' P`, `g'` preserves the transported form `star P⁻¹ * A * P⁻¹` exactly when `g` preserves
+  `A`. Positivity of the transported form is Mathlib's
+  `Matrix.IsUnit.posDef_star_left_conjugate_iff`.
 * `Matrix.map_mem_unitaryGroupOf`: a ring homomorphism commuting with the involutions maps
   `unitaryGroupOf A` into `unitaryGroupOf (A.map f)`.
 * `Matrix.inv_mul_map_mul_mem_unitaryGroupOf`: if `x` and `y` carry the images of the forms `A`
@@ -280,6 +284,26 @@ theorem inv_mul_mul_mem_unitaryGroupOf {B : Matrix n n R} {x : GL n R}
   rw [Units.val_mul, conjTranspose_mul_mul_mul_of_star_mul_mul_eq hg,
     ← star_eq_conjTranspose (x : Matrix n n R), hx] at h'
   simpa only [y, Units.val_mul, Matrix.mul_assoc, star_eq_conjTranspose] using h'
+
+/-- **The transported form in new coordinates.** Let `P` be invertible with `P g = g' P`, so that
+`g' = P g P⁻¹` is `g` written in the coordinates `x' = P x`. Then `g'` preserves the transported
+form, of Gram matrix `star P⁻¹ * A * P⁻¹`, exactly when `g` preserves the form of `A`. -/
+theorem mem_unitaryGroupOf_star_inv_mul_mul_inv_iff_of_mul_eq_mul {P g g' : GL n R}
+    (h : (P : Matrix n n R) * g = g' * P) :
+    g' ∈ unitaryGroupOf
+        (star ((P⁻¹ : GL n R) : Matrix n n R) * A * ((P⁻¹ : GL n R) : Matrix n n R)) ↔
+      g ∈ unitaryGroupOf A := by
+  have hg' : g' = P * g * P⁻¹ := Units.ext <| by
+    rw [Units.val_mul, Units.val_mul, h, Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
+  -- `P` pulls the transported form back to the form of `A`.
+  have hP : star (P : Matrix n n R) *
+      (star ((P⁻¹ : GL n R) : Matrix n n R) * A * ((P⁻¹ : GL n R) : Matrix n n R)) * P = A := by
+    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, ← star_mul, Units.inv_mul, star_one,
+      Matrix.one_mul, Matrix.mul_assoc, Units.inv_mul, Matrix.mul_one]
+  subst hg'
+  refine ⟨fun hg ↦ ?_, fun hg ↦ ?_⟩
+  · simpa [mul_assoc] using inv_mul_mul_mem_unitaryGroupOf hP hg
+  · simpa using inv_mul_mul_mem_unitaryGroupOf (x := P⁻¹) rfl hg
 
 /-- A matrix is self-adjoint for `J` if and only if it is Hermitian in a frame that pulls `J`
 back to the identity form. -/

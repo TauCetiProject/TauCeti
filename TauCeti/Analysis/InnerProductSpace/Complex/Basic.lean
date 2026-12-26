@@ -59,6 +59,7 @@ a finite Parseval frame `(vᵢ)` for the real inner product, such as a real orth
   `s`, then `Im ⟪x, y⟫_ℂ = 0` for all `x, y ∈ Submodule.span ℝ s`.
 * `TauCeti.real_inner_smul_left_eq_real_inner_smul_right`: multiplication by a real complex number
   is symmetric for a real inner product.
+* `TauCeti.eq_zero_of_forall_real_inner_I_smul`: if `⟪a, i t⟫ = ⟪i a, t⟫` for all `a`, then `t = 0`.
 * `TauCeti.extendRCLike_innerₗ_smul_left`, `TauCeti.conj_extendRCLike_innerₗ`: for an `i`-invariant
   real inner product, `⟪v, w⟫ - i ⟪v, i w⟫` is a Hermitian form.
 * `TauCeti.extendRCLike_innerₗ_apply_eq_of_isSymmetric`: a complex-linear map symmetric for the
@@ -224,6 +225,17 @@ theorem real_inner_I_smul_left (hE : ∀ v w : E, ⟪Complex.I • v, Complex.I 
     (v w : E) : ⟪Complex.I • v, w⟫_ℝ = -⟪v, Complex.I • w⟫_ℝ := by
   have h := hE (Complex.I • v) w
   rwa [smul_smul, Complex.I_mul_I, neg_smul, one_smul, inner_neg_left, eq_comm] at h
+
+/-- A vector `t` with `⟪a, i t⟫ = ⟪i a, t⟫` for all `a` vanishes: for `a = i t` this says
+`‖i t‖² = -‖t‖²`. The real inner product need not be preserved by multiplication by `i`. -/
+theorem eq_zero_of_forall_real_inner_I_smul {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [Module ℂ E] {t : E}
+    (h : ∀ a : E, ⟪a, Complex.I • t⟫_ℝ = ⟪Complex.I • a, t⟫_ℝ) : t = 0 := by
+  have ht := h (Complex.I • t)
+  rw [smul_smul, Complex.I_mul_I, neg_smul, one_smul, inner_neg_left] at ht
+  have h0 : ⟪t, t⟫_ℝ = 0 :=
+    le_antisymm (by linarith [real_inner_self_nonneg (x := Complex.I • t)]) real_inner_self_nonneg
+  exact inner_self_eq_zero.1 h0
 
 /-- If multiplication by `i` preserves a real inner product, then the complex-linear extension
 `⟪v, w⟫ - i ⟪v, i w⟫` of `⟪v, ·⟫` is conjugate-linear in `v`. -/

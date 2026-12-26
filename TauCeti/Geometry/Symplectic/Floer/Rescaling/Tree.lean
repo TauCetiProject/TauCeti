@@ -991,15 +991,17 @@ theorem exists_strictMono_forall_mem_exists_isBubbleTree_of_contMDiff (hω : ω.
   -- Over every compact set `D` of the domain, on the compact manifold `M`, the structures are
   -- uniformly tame and the pushforwards of the Hamiltonian vector fields are bounded.
   have hcB {D : Set (ℝ × ℝ)} (hD : IsCompact D) :=
-    hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le hD
-      (fun α ↦ (hJ α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl)) (fun z _ ↦ hJt z)
-      (fun _ _ _ ↦ hKs.contMDiffAt.of_le (by norm_num))
-      (fun _ _ _ ↦ hKt.contMDiffAt.of_le (by norm_num)) he
+    hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le hD isCompact_univ
+      (fun α _ ↦ (hJ α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
+      (fun z _ x _ ↦ hJt z x) (fun _ _ _ _ ↦ hKs.contMDiffAt.of_le (by norm_num))
+      (fun _ _ _ _ ↦ hKt.contMDiffAt.of_le (by norm_num)) he
   refine hω.exists_strictMono_forall_mem_exists_isBubbleTree
     (fun x ↦ he.mdifferentiableAt one_ne_zero) he_inj hU
     (fun α ↦ (hJ α).mono (prod_mono (subset_univ _) subset_rfl)) (hX hKs) (hX hKt)
-    (fun z _ ↦ hJt z) (fun D hD _ ↦ (hcB hD).imp fun _ ⟨hc, _, hJc, _⟩ ↦ ⟨hc, hJc⟩)
-    (fun D hD _ ↦ have ⟨_, _, B, _, hB⟩ := hcB hD; ⟨B, hB⟩) hu hfl hint hZU hJ₀ hf hm hm₀
+    (fun z _ ↦ hJt z) (fun D hD _ ↦ (hcB hD).imp fun _ ⟨hc, _, hJc, _⟩ ↦
+      ⟨hc, fun z hz x ↦ hJc z hz x (mem_univ x)⟩)
+    (fun D hD _ ↦ have ⟨_, _, B, _, hB⟩ := hcB hD
+      ⟨B, fun z hz x ↦ hB z hz x (mem_univ x)⟩) hu hfl hint hZU hJ₀ hf hm hm₀
 
 end IsNondegenerate
 

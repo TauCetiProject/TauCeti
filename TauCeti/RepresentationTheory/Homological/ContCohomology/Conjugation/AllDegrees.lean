@@ -287,23 +287,15 @@ theorem res_comp_conjMap [LocallyCompactSpace G] (g : G)
     (hVU : V = U.map (MulAut.conj g).toMonoidHom) (n : ℕ) :
     res U (ofDiscreteModule ℤ G M) n ≫ conjMap U V M g hVU n =
       res V (ofDiscreteModule ℤ G M) n := by
-  -- Insert the inner compatible pair `(x ↦ g⁻¹ x g, m ↦ g • m)` of `G`, which induces the
-  -- identity.
-  obtain ⟨c, B, hc, hBm, hB⟩ := exists_map_eq_id_conj_smul M g n
-  have hφ : (ContinuousMonoidHom.subgroupSubtype U).comp (conjHom U V g hVU) =
-      c.comp (ContinuousMonoidHom.subgroupSubtype V) :=
-    ContinuousMonoidHom.ext fun v => by simp [hc]
-  rw [← Category.id_comp (res V (ofDiscreteModule ℤ G M) n), ← hB, res_def, res_def, conjMap_def]
-  -- Write both sides as single compatible-pair maps.
+  rw [res_def, res_def, conjMap_def]
+  -- The composite is the map of a single compatible pair, conjugate by `g` to that of `res V`.
   refine (_root_.ContinuousCohomology.resMap_comp (X := ofDiscreteModule ℤ G M)
       (ContinuousMonoidHom.subgroupSubtype U) _ (𝟙 _) (conjPair U V M g hVU) n).symm.trans
-    ((map_congr_of_hom_apply hφ _ _ (fun (m : M) => ?_) n).trans
-      (_root_.ContinuousCohomology.resMap_comp (X := ofDiscreteModule ℤ G M) c
-        (ContinuousMonoidHom.subgroupSubtype V) B (𝟙 _) n))
+    (resMap_eq_of_conj _ _ g _ _ (fun v ↦ by simp) (fun (m : M) ↦ ?_) n)
   -- Both coefficient maps are the action of `g` on `M`; the composites of `TopRep` morphisms
   -- evaluate as the composites of the underlying maps, by `change` as in `conjMap_comp`.
-  change (conjPair U V M g hVU).hom m = B.hom m
-  exact (conjPair_hom_apply U V M g hVU m).trans (hBm m).symm
+  change (conjPair U V M g hVU).hom m = (ofDiscreteModule ℤ G M).ρ g m
+  rw [conjPair_hom_apply, ofDiscreteModule_ρ_apply_apply]
 
 /-- **Corestriction is invariant under conjugation**: for open subgroups `U` and `V = gUg⁻¹` of
 finite index in a profinite group, corestriction from `V` after `(g)_*` is corestriction from `U`,

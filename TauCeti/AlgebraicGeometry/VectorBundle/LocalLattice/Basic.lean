@@ -7,7 +7,7 @@ module
 
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.AlgebraicGeometry.Modules.GenericSections
-import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
+public import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
 import TauCeti.Algebra.Module.LinearMap.CompHom
 public import Mathlib.Algebra.Module.Lattice.Full
 public import TauCeti.Algebra.Category.ModuleCat.FullSubcategory
@@ -230,6 +230,64 @@ theorem exists_basis_localLattice_eq_span (x : X)
     ∃ c : Basis ι X.functionField ((genericFiber X).obj E).obj,
       E.localLattice x = Submodule.span (X.stalkSubring x) (Set.range c) := by
   exact (E.localLattice x).exists_basis_eq_span b
+
+end
+
+section
+variable (E : FiniteLocallyFreeSheaf X)
+
+private def genericStalkLinear :
+    E.obj.presheaf.stalk (genericPoint X) →ₗ[X.functionField] ((genericFiber X).obj E).obj :=
+  (E.stalkToGenericFiber (genericPoint X)).toLinearMapOfCompHom fun a v ↦ by
+    rw [RingHom.coe_coe, Subring.smul_def, Scheme.coe_stalkSubringEquiv_genericPoint]
+
+/-- The generic stalk as a vector space over the function field identifies with
+the generic fiber defined by pullback. -/
+def genericStalkEquiv :
+    E.obj.presheaf.stalk (genericPoint X) ≃ₗ[X.functionField] ((genericFiber X).obj E).obj :=
+  LinearEquiv.ofBijective (genericStalkLinear E) (by
+    rw [genericStalkLinear, LinearMap.coe_toLinearMapOfCompHom]
+    refine ⟨E.stalkToGenericFiber_injective _, ?_⟩
+    apply LinearMap.range_eq_top.mp
+    rw [← localLattice_def]
+    exact E.localLattice_eq_top_of_coheight_eq_zero (Order.coheight_eq_zero.mpr
+      TauCeti.AlgebraicGeometry.Scheme.isMax_genericPoint))
+
+@[simp] theorem genericStalkEquiv_apply (v : E.obj.presheaf.stalk (genericPoint X)) :
+    E.genericStalkEquiv v = E.stalkToGenericFiber (genericPoint X) v := by
+  rw [genericStalkEquiv, LinearEquiv.ofBijective_apply, genericStalkLinear,
+    LinearMap.coe_toLinearMapOfCompHom]
+
+@[simp] theorem genericStalkEquiv_symm_stalkToGenericFiber
+    (v : E.obj.presheaf.stalk (genericPoint X)) :
+    E.genericStalkEquiv.symm (E.stalkToGenericFiber (genericPoint X) v) = v :=
+  by rw [← E.genericStalkEquiv_apply, LinearEquiv.symm_apply_apply]
+
+theorem genericStalkEquiv_germ (U : X.Opens) [Nonempty U]
+    (s : Γ(E.obj, U)) :
+    E.genericStalkEquiv (E.obj.presheaf.germ U _ (Scheme.genericPoint_mem U) s) =
+      E.sectionsToGenericFiber U s :=
+  by rw [genericStalkEquiv_apply, stalkToGenericFiber_germ]
+
+@[simp] theorem genericStalkEquiv_symm_sectionsToGenericFiber (U : X.Opens) [Nonempty U]
+    (s : Γ(E.obj, U)) :
+    E.genericStalkEquiv.symm (E.sectionsToGenericFiber U s) =
+      E.obj.presheaf.germ U _ (Scheme.genericPoint_mem U) s := by
+  rw [← E.genericStalkEquiv_germ, LinearEquiv.symm_apply_apply]
+
+/-- The generic stalk identification intertwines the stalk and generic fiber maps. -/
+theorem genericStalkEquiv_naturality {A B : FiniteLocallyFreeSheaf X} (g : A ⟶ B) :
+    ((genericFiber X).map g).hom.hom ∘ₗ A.genericStalkEquiv.toLinearMap =
+      B.genericStalkEquiv.toLinearMap ∘ₗ
+        PresheafOfModules.stalkMapCommRing (S := X.presheaf) (genericPoint X) g.hom.val := by
+  ext x
+  rw [← Scheme.Modules.Hom.stalkₗ_eq_stalkMapCommRing]
+  -- The second composite is over the stalk at the generic point, definitionally the
+  -- function field. This identification keeps comp_apply from rewriting both sides.
+  change ((genericFiber X).map g).hom.hom (A.genericStalkEquiv x) =
+    B.genericStalkEquiv (g.hom.stalkₗ (genericPoint X) x)
+  rw [genericStalkEquiv_apply, genericStalkEquiv_apply]
+  exact (stalkToGenericFiber_naturality g (genericPoint X) x).symm
 
 end
 

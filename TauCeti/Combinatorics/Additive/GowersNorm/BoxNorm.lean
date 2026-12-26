@@ -32,6 +32,11 @@ This file sets up the definitions and the computations that later inequalities r
 * `TauCeti.MeasureTheory.boxInner_update_smul`, `TauCeti.MeasureTheory.boxInner_update_add`: the
   box inner product is additive in each `F ω`, and linear or conjugate-linear according to the
   parity of the weight of `ω`;
+* `TauCeti.MeasureTheory.boxInner_conj`, `TauCeti.MeasureTheory.boxInner_smul`: conjugating
+  every member of a family conjugates its box inner product, and in positive dimension scaling
+  every member by `c` scales it by `‖c‖ ^ 2 ^ k`;
+* `TauCeti.MeasureTheory.boxInner_add`: the **multilinear expansion** of the box inner product of
+  a sum of two families into the `2 ^ (2 ^ k)` box inner products of their mixtures;
 * `TauCeti.MeasureTheory.boxInner_eq_integral_boxInner`: **splitting off the first
   coordinate**, the box inner product in dimension `k + 1` is the average over pairs `(a, a')`
   of first coordinates of a box inner product in dimension `k`, of the family
@@ -124,6 +129,18 @@ theorem boxInner_update_smul (F : (Fin k → Bool) → (∀ i, X i) → ℂ) (ω
   simp only [boxInner, ← integral_const_mul, prod_conjPow_update, Pi.smul_apply, smul_eq_mul,
     map_mul, mul_assoc]
 
+/-- Conjugating every member of a family conjugates its box inner product. -/
+theorem boxInner_conj (F : (Fin k → Bool) → (∀ i, X i) → ℂ) :
+    boxInner μ (fun ω x ↦ conj (F ω x)) = conj (boxInner μ F) := by
+  simp only [boxInner_def, ← integral_conj, map_prod, conjPow_conj]
+
+/-- In positive dimension, scaling every member of a family by `c` scales its box inner product
+by `‖c‖ ^ 2 ^ k`. -/
+theorem boxInner_smul (hk : k ≠ 0) (c : ℂ) (F : (Fin k → Bool) → (∀ i, X i) → ℂ) :
+    boxInner μ (fun ω ↦ c • F ω) = ((‖c‖ ^ 2 ^ k : ℝ) : ℂ) * boxInner μ F := by
+  simp only [boxInner_def, Pi.smul_apply, smul_eq_mul, map_mul, prod_mul_distrib,
+    prod_conjPow_eq_norm_pow hk, integral_const_mul]
+
 end Defs
 
 section Additive
@@ -146,6 +163,27 @@ theorem boxInner_update_add {F : (Fin k → Bool) → (∀ i, X i) → ℂ} (ω 
   simp only [boxInner]
   rw [← integral_add (hint G₁ hG₁) (hint G₂ hG₂)]
   simp only [prod_conjPow_update, Pi.add_apply, map_add, add_mul]
+
+/-- **The multilinear expansion of the box inner product.** For families `F` and `G` in
+`L^(2 ^ k)`, the box inner product of the family `F + G` is the sum, over the ways `S` of choosing
+at each vertex `ω` between `F ω` and `G ω`, of the box inner products of the resulting families. -/
+theorem boxInner_add {F G : (Fin k → Bool) → (∀ i, X i) → ℂ}
+    (hF : ∀ ω, MemLp (F ω) (2 ^ k) (Measure.pi μ))
+    (hG : ∀ ω, MemLp (G ω) (2 ^ k) (Measure.pi μ)) :
+    boxInner μ (fun ω ↦ F ω + G ω) =
+      ∑ S : (Fin k → Bool) → Bool, boxInner μ fun ω ↦ if S ω then G ω else F ω := by
+  have hFG (S : (Fin k → Bool) → Bool) (ω : Fin k → Bool) :
+      MemLp (if S ω then G ω else F ω) (2 ^ k) (Measure.pi μ) := by
+    split_ifs
+    exacts [hG ω, hF ω]
+  simp only [boxInner_def]
+  rw [← integral_finsetSum _ fun S _ ↦ integrable_prod_conjPow_select (Fintype.card_fin k)
+    (hFG S)]
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  calc ∏ ω, conjPow ω ((F ω + G ω) (select ω x.1 x.2))
+      = ∏ ω, ∑ b : Bool, conjPow ω ((if b then G ω else F ω) (select ω x.1 x.2)) := by
+        simp [add_comm]
+    _ = _ := Fintype.prod_sum _
 
 end Additive
 

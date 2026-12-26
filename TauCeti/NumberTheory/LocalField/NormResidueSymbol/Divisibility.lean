@@ -7,8 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LocalField.NormResidueSymbol.SymbolGroup
 public import TauCeti.RingTheory.MilnorK.Grading
-public import TauCeti.RingTheory.MilnorK.Residue
-import TauCeti.RingTheory.MilnorK.Rigidity
+import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Tame.Kernel
 import TauCeti.RingTheory.MilnorK.UniqueDivisibility
 
 /-!
@@ -21,22 +20,19 @@ be the kernel of the full norm-residue map `h_K : K₂(K) → μ(K)`. This file 
 follows that `h_K` identifies the `m`-torsion of `K₂(K)` with that of `μ(K)`, and `K₂(K) / m` with
 `μ(K) / m`.
 
-The proof compares `h_K` with the tame residue `∂ : K₂(K) → 𝓀[K]ˣ`, for which the corresponding
-statement holds for every henselian discretely valued field with finite residue field
-(`Valuation.bijective_nsmul_ker_serreMap`). The kernel of `∂` is divisible by `q - 1`, so it lies in
-the kernel of the norm-residue map `K₂(K) → μ_{q-1}(K)`. Both kernels have index `q - 1`, hence they
-agree (`TauCeti.SymbolGroup.normResidueHom_natCard_residueField_sub_one_eq_zero_iff`), and they
-contain `U(K)`. So `U(K)` has no `m`-torsion. For the divisibility, let `x = m y` with
-`x ∈ U(K)` and `∂ y = 0`. Multiplication by `m` maps the finite group `h_K(ker ∂)` onto itself, so
-it is injective there, and `m h_K(y) = 0` gives `h_K(y) = 0`.
+The proof compares `U(K)` with the tame kernel, the kernel of the tame boundary
+`∂ : K₂(K) → 𝓀[K]ˣ`, which is uniquely `m`-divisible
+(`TauCeti.SymbolGroup.bijective_nsmul_tameKernel`) and contains `U(K)`
+(`TauCeti.SymbolGroup.normResidueKernel_le_tameKernel`). So `U(K)` has no `m`-torsion. For the
+divisibility, let `x = m y` with `x ∈ U(K)` and `y` in the tame kernel. Then `h_K(y)` is a root of
+unity of `p`-power order, where `p` is the residue characteristic, and it is killed by `m`, which is
+prime to `p`. Hence `h_K(y) = 0`.
 
 In degrees `n ≥ 3` the whole group `K_nᴹ(K)` is uniquely `m`-divisible
 (`TauCeti.MilnorK.bijective_nsmul_degree_of_isNonarchimedeanLocalField`).
 
 ## Main results
 
-* `TauCeti.SymbolGroup.normResidueHom_natCard_residueField_sub_one_eq_zero_iff`: the norm-residue
-  map of degree `q - 1` and the tame residue have the same kernel on `K₂(K)`.
 * `TauCeti.SymbolGroup.eq_zero_of_mem_normResidueKernel_of_nsmul_eq_zero`,
   `TauCeti.SymbolGroup.exists_mem_normResidueKernel_nsmul_eq` and
   `TauCeti.SymbolGroup.bijective_nsmul_normResidueKernel`: `U(K)` has no `m`-torsion, is
@@ -57,7 +53,6 @@ In degrees `n ≥ 3` the whole group `K_nᴹ(K)` is uniquely `m`-divisible
 
 public section
 
-open IsLocalRing (ResidueField)
 open ValuativeRel
 
 namespace TauCeti
@@ -80,119 +75,28 @@ end Setup
 
 namespace SymbolGroup
 
-open MilnorK
-
 variable {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
-
-/-- If `m` is invertible in the residue field, every class in `K₂(K)` with trivial tame residue is
-`m` times a class with trivial tame residue. -/
-private theorem exists_nsmul_eq_of_milnorResidue_eq_zero {t : Kˣ}
-    (ht : (valuation K).discreteNormalization.ord (t : K) = 1) {m : ℕ} (hm : (m : 𝓀[K]) ≠ 0)
-    {x : SymbolGroup K} (hx : (valuation K).discreteNormalization.milnorResidue t ht
-      ((degreeTwoEquiv K).symm x) = 0) :
-    ∃ y : SymbolGroup K, (valuation K).discreteNormalization.milnorResidue t ht
-      ((degreeTwoEquiv K).symm y) = 0 ∧ m • y = x := by
-  have hmem (y : SymbolGroup K) := ((degreeTwoEquiv K).symm y).property
-  obtain ⟨y, hyn, hy, hyx⟩ := Valuation.exists_nsmul_eq_of_serreMap_eq_zero _ t ht
-    ((valuation K).natCast_residueField_discreteNormalization_ne_zero_iff.2 hm) (hmem x)
-    ((Valuation.serreMap_eq_zero_iff_milnorResidue_eq_zero _ t ht le_rfl (hmem x)).2 hx)
-  refine ⟨degreeTwoEquiv K ⟨y, hyn⟩, ?_, ?_⟩
-  · rw [LinearEquiv.symm_apply_apply]
-    exact (Valuation.serreMap_eq_zero_iff_milnorResidue_eq_zero _ t ht le_rfl hyn).1 hy
-  · rw [← map_nsmul, ← LinearEquiv.eq_symm_apply]
-    exact Subtype.ext hyx
-
-/-- **The tame part of the norm-residue map.** A class in `K₂(K)` is killed by the norm-residue map
-`K₂(K) → μ_{q-1}(K)`, where `q` is the cardinality of the residue field, exactly when its residue
-in `K_1ᴹ(𝓀[K]) = 𝓀[K]ˣ` vanishes. -/
-theorem normResidueHom_natCard_residueField_sub_one_eq_zero_iff {t : Kˣ}
-    (ht : (valuation K).discreteNormalization.ord (t : K) = 1) {x : SymbolGroup K} :
-    normResidueHom K (Nat.card 𝓀[K] - 1) x = 0 ↔
-      (valuation K).discreteNormalization.milnorResidue t ht ((degreeTwoEquiv K).symm x) = 0 := by
-  let v := (valuation K).discreteNormalization
-  let δ : SymbolGroup K →+ degree (ResidueField v.valuationSubring) 1 :=
-    ((v.milnorResidue t ht).comp ((degree K 2).subtype.toAddMonoidHom.comp
-      (degreeTwoEquiv K).symm.toLinearMap.toAddMonoidHom)).codRestrict _
-      fun x ↦ v.milnorResidue_mem_degree t ht ((degreeTwoEquiv K).symm x).property
-  have hδ (x : SymbolGroup K) :
-      x ∈ δ.ker ↔ v.milnorResidue t ht ((degreeTwoEquiv K).symm x) = 0 := by
-    simp [δ]
-  have hcard : Nat.card (degree (ResidueField v.valuationSubring) 1) = Nat.card 𝓀[K] - 1 := by
-    rw [Nat.card_congr (degreeOneEquiv.toEquiv.symm.trans Additive.toMul), Nat.card_units]
-    -- `𝒪[K]` and `(valuation K).valuationSubring` are the same subtype with the same structure.
-    exact congrArg (· - 1) (valuation K).natCard_residueField_discreteNormalization
-  have hq : ((Nat.card 𝓀[K] - 1 : ℕ) : 𝓀[K]) ≠ 0 := by
-    simpa using ((isUnit_natCast_natCard_pow_sub_one K one_ne_zero).map
-      (IsLocalRing.residue 𝒪[K])).ne_zero
-  -- `ker ∂` is divisible by `q - 1`, so the norm-residue map of degree `q - 1` kills it.
-  have hle : δ.ker ≤ (normResidueHom K (Nat.card 𝓀[K] - 1)).ker := fun x hx ↦ by
-    obtain ⟨y, -, rfl⟩ := exists_nsmul_eq_of_milnorResidue_eq_zero ht (m := Nat.card 𝓀[K] - 1)
-      hq ((hδ x).1 hx)
-    rw [AddMonoidHom.mem_ker, map_nsmul, ← toMul_eq_one, toMul_nsmul]
-    exact rootsOfUnity.pow_eq_one _
-  suffices h : (normResidueHom K (Nat.card 𝓀[K] - 1)).ker ≤ δ.ker by
-    rw [← AddMonoidHom.mem_ker, ← hδ]
-    exact ⟨fun hx ↦ h hx, fun hx ↦ hle hx⟩
-  -- Both kernels have index `q - 1`.
-  have hJ : (normResidueHom K (Nat.card 𝓀[K] - 1)).ker.index = Nat.card 𝓀[K] - 1 := by
-    rw [AddSubgroup.index_ker, AddMonoidHom.range_eq_top.2 normResidueHom_surjective,
-      AddSubgroup.card_top]
-    exact HasEnoughRootsOfUnity.natCard_rootsOfUnity K _
-  have : Finite (degree (ResidueField v.valuationSubring) 1) :=
-    .of_equiv _ degreeOneEquiv.toEquiv
-  have hI : δ.ker.index ≤ Nat.card 𝓀[K] - 1 := by
-    rw [AddSubgroup.index_ker, ← hcard]
-    exact Nat.card_le_card_of_injective _ Subtype.val_injective
-  have hI0 : δ.ker.index ≠ 0 := by
-    rw [AddSubgroup.index_ker]
-    exact Nat.card_pos.ne'
-  have h := AddSubgroup.relIndex_mul_index hle
-  rw [hJ] at h
-  rw [← AddSubgroup.relIndex_eq_one]
-  refine le_antisymm (Nat.le_of_mul_le_mul_right (c := Nat.card 𝓀[K] - 1) (by omega) ?_) ?_
-  · exact Nat.pos_of_ne_zero (NeZero.ne _)
-  · exact Nat.pos_of_ne_zero (left_ne_zero_of_mul (h ▸ hI0))
-
-/-- A class of `K₂(K)` in the norm-residue kernel has trivial tame residue. -/
-private theorem milnorResidue_eq_zero_of_mem_normResidueKernel {t : Kˣ}
-    (ht : (valuation K).discreteNormalization.ord (t : K) = 1) {x : SymbolGroup K}
-    (hx : x ∈ normResidueKernel K) :
-    (valuation K).discreteNormalization.milnorResidue t ht ((degreeTwoEquiv K).symm x) = 0 :=
-  (normResidueHom_natCard_residueField_sub_one_eq_zero_iff ht).1
-    (normResidueKernel_le_ker_normResidueHom hx)
 
 /-- **The norm-residue kernel has no `m`-torsion** for `m` invertible in the residue field. -/
 theorem eq_zero_of_mem_normResidueKernel_of_nsmul_eq_zero {m : ℕ} (hm : (m : 𝓀[K]) ≠ 0)
-    {x : SymbolGroup K} (hx : x ∈ normResidueKernel K) (hmx : m • x = 0) : x = 0 := by
-  obtain ⟨t, ht⟩ := (valuation K).exists_ord_discreteNormalization_eq_one
-  have h : ((degreeTwoEquiv K).symm x : MilnorK K) = 0 :=
-    Valuation.eq_zero_of_serreMap_eq_zero_of_nsmul_eq_zero _ t ht
-      ((valuation K).natCast_residueField_discreteNormalization_ne_zero_iff.2 hm)
-      ((Valuation.serreMap_eq_zero_iff_milnorResidue_eq_zero _ t ht le_rfl (Subtype.property _)).2
-        (milnorResidue_eq_zero_of_mem_normResidueKernel ht hx))
-      (by rw [← Submodule.coe_smul_of_tower, ← map_nsmul, hmx, map_zero, Submodule.coe_zero])
-  simpa using h
+    {x : SymbolGroup K} (hx : x ∈ normResidueKernel K) (hmx : m • x = 0) : x = 0 :=
+  eq_zero_of_mem_tameKernel_of_nsmul_eq_zero hm (normResidueKernel_le_tameKernel K hx) hmx
 
 /-- **The norm-residue kernel is `m`-divisible** for `m` invertible in the residue field. -/
 theorem exists_mem_normResidueKernel_nsmul_eq {m : ℕ} (hm : (m : 𝓀[K]) ≠ 0)
     {x : SymbolGroup K} (hx : x ∈ normResidueKernel K) : ∃ y ∈ normResidueKernel K, m • y = x := by
-  obtain ⟨t, ht⟩ := (valuation K).exists_ord_discreteNormalization_eq_one
-  let S : Set (Additive (rootsOfUnity (Nat.card (CommGroup.torsion Kˣ)) K)) :=
-    normResidueHom K _ '' {y | (valuation K).discreteNormalization.milnorResidue t ht
-      ((degreeTwoEquiv K).symm y) = 0}
-  -- Multiplication by `m` maps the finite set `S` onto itself, so it is injective on `S`.
-  have hsurj : Set.SurjOn (m • ·) S S := by
-    rintro _ ⟨y, hy, rfl⟩
-    obtain ⟨z, hz, rfl⟩ := exists_nsmul_eq_of_milnorResidue_eq_zero ht hm hy
-    exact ⟨_, ⟨z, hz, rfl⟩, (map_nsmul _ m z).symm⟩
-  have hinj : Set.InjOn (m • ·) S :=
-    (Set.toFinite S).injOn_of_encard_image_eq <|
-      (Set.encard_image_le _ S).antisymm (Set.encard_le_encard hsurj)
-  obtain ⟨y, hy, rfl⟩ := exists_nsmul_eq_of_milnorResidue_eq_zero ht hm
-    (milnorResidue_eq_zero_of_mem_normResidueKernel ht hx)
-  refine ⟨y, mem_normResidueKernel_iff.2 (hinj ⟨y, hy, rfl⟩ ⟨0, by simp, map_zero _⟩ ?_), rfl⟩
-  rw [mem_normResidueKernel_iff, map_nsmul] at hx
-  simpa using hx
+  obtain ⟨⟨y, hy⟩, hyx⟩ :=
+    (bijective_nsmul_tameKernel K hm).surjective ⟨x, normResidueKernel_le_tameKernel K hx⟩
+  obtain rfl : m • y = x := congrArg Subtype.val hyx
+  refine ⟨y, ?_, rfl⟩
+  -- `h_K(y)` has `p`-power order and is killed by `m`, which is prime to `p`.
+  obtain ⟨a, ha⟩ := (mem_pPowerRootsOfUnity_iff _ K _).1
+    (mem_tameKernel_iff_normResidueHom_mem_pPowerRootsOfUnity.1 hy)
+  have hcop : (ringChar 𝓀[K] ^ a).Coprime m := .pow_left a <|
+    (CharP.prime_ringChar 𝓀[K]).coprime_iff_not_dvd.2 fun h ↦ hm ((ringChar.spec 𝓀[K] m).2 h)
+  rw [mem_normResidueKernel_iff] at hx ⊢
+  exact toMul_eq_one.1 <| (pow_eq_one_iff_of_coprime hcop).1
+    ⟨by exact_mod_cast ha, by simpa using congrArg Additive.toMul hx⟩
 
 variable (K) in
 /-- **The norm-residue kernel is uniquely divisible away from the residue characteristic**: if `m`

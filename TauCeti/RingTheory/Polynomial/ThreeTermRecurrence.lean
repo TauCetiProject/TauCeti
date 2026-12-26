@@ -556,11 +556,9 @@ theorem det_jacobiMatrix_add_two (n : ℕ) :
     jacobiMatrix_apply_eq_zero _ _ _ (Or.inr (by simp only [Fin.val_castSucc, Fin.val_last]; omega))
   -- Expand along the last row: only the entries `c_{n+1}` and `b_{n+1}` survive, with the minors
   -- computed by `det_submatrix_jacobiMatrix` and `submatrix_castSucc_jacobiMatrix`.
-  rw [Matrix.det_succ_row _ (Fin.last (n + 1)), Fin.sum_univ_castSucc, Fin.sum_univ_castSucc]
-  simp only [hrow, mul_zero, zero_mul, sum_const_zero, zero_add]
-  rw [jacobiMatrix_apply_subdiag _ _ _ (by simp), jacobiMatrix_apply_self, Fin.succAbove_last,
-    det_submatrix_jacobiMatrix, submatrix_castSucc_jacobiMatrix, Fin.val_last, Fin.val_castSucc,
-    Fin.val_last, Odd.neg_one_pow ⟨n, by ring⟩, Even.neg_one_pow ⟨n + 1, rfl⟩]
+  rw [Matrix.det_eq_mul_det_submatrix_sub_of_row _ hrow, jacobiMatrix_apply_self,
+    jacobiMatrix_apply_subdiag _ _ _ (by simp), det_submatrix_jacobiMatrix,
+    submatrix_castSucc_jacobiMatrix, Fin.val_last]
   ring
 
 /-- The characteristic matrix of a Jacobi matrix is the Jacobi matrix over `R[X]` with diagonal

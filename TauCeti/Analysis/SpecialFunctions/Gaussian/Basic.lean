@@ -36,6 +36,7 @@ derivative of `w ↦ exp (a (w - b)²)`.
   `|y| ^ n * exp (-a y²)`.
 * `TauCeti.abs_pow_mul_exp_neg_pi_mul_sq_le`: an exponential majorant for a monomial times the
   standard Gaussian.
+* `TauCeti.exp_mul_sq_mul_exp_neg_mul_sq`: the cancellation `exp (c y²) exp (-c y²) = 1`.
 * `TauCeti.exp_neg_mul_sq_sub_mul_le`: uniform completing-the-square bound for
   `exp (-b u² - c u)` when `0 < b`.
 * `TauCeti.mul_exp_neg_mul_sq_mul_le_exp_neg_mul_sub_sq_sub`: moving inward from radius `r`, the
@@ -143,6 +144,11 @@ theorem abs_pow_mul_exp_neg_pi_mul_sq_le (j : ℕ) (x : ℝ) :
       have hπ : 0 ≤ Real.pi - 1 := by linarith [Real.two_le_pi]
       nlinarith [sq_nonneg (|x| - 1), mul_nonneg hπ (sq_nonneg |x|)]
     _ = _ := by rw [Real.exp_add, mul_assoc]
+
+/-- The Gaussian weight `exp (c y²)` cancels `exp (-c y²)`. -/
+theorem exp_mul_sq_mul_exp_neg_mul_sq (c y : ℝ) :
+    Real.exp (c * y ^ 2) * Real.exp (-c * y ^ 2) = 1 := by
+  rw [← Real.exp_add]; simp
 
 /-- For `0 < b`, `exp (-b u² - c u) ≤ exp (c² / (2 b)) * exp (-(b / 2) u²)` uniformly in
 `c u : ℝ`. -/

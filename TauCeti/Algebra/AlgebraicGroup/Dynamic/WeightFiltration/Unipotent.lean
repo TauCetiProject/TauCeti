@@ -27,7 +27,8 @@ decreasing filtration `Fᵃ V`, the sum of the `Vₙ` with `n ≥ a`. Points of 
   `Fᵃ⁺¹ V` for every `x` in that of `Fᵃ V`. This holds for every representation.
 * The converse also holds, and it is enough to test the regular representation `H`. If `H` is
   projective over `R`, for instance if `R` is a field, it is also enough to test the finite
-  representations.
+  representations. More generally this holds if `H` is flat and each of its elements lies in a
+  finite subcomodule.
 
 For the converse let `v` have weight `n`. If `g` acts as the identity on the quotients, then the
 component of `g · v` of weight `n` is `v`. This component is the constant coefficient of
@@ -47,7 +48,8 @@ the counit.
 * `BialgHom.mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration_self`: detection on
   the regular representation.
 * `BialgHom.mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration`: detection on finite
-  representations.
+  representations. The version with the suffix `_of_exists_mem` assumes that `H` is flat and that
+  each of its elements lies in a finite subcomodule.
 
 ## References
 
@@ -197,6 +199,24 @@ theorem mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration_self :
     l.coeff_zero_conjugate_matrixCoefficient_of_sub_mem_baseChange_weightFiltration hg
       Coalgebra.counit h
 
+/-- Suppose that `H` is flat over `R` and that each of its elements lies in a finite subcomodule.
+Then a point lies in `U(l)(A)` exactly when it acts as the identity on the quotients of consecutive
+steps of the weight filtration of every finite comodule, after extension to `A`. -/
+theorem mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration_of_exists_mem
+    [Module.Flat R H]
+    (hH : ∀ h : H, ∃ N : Subcomodule R H H, Module.Finite R N.toSubmodule ∧ h ∈ N) :
+    g ∈ unipotent A l ↔ ∀ (M : FGComoduleCat.{u, v, v} R H) (a : ℤ),
+      ∀ x ∈ (l.weightFiltration M a).baseChange A,
+        Comodule.endOfPoint M g.ofConv x - x ∈ (l.weightFiltration M (a + 1)).baseChange A := by
+  refine ⟨fun hg _ _ _ ↦ l.endOfPoint_sub_mem_baseChange_weightFiltration_of_mem_unipotent hg,
+    fun hg ↦ mem_unipotent_iff.mpr
+      ⟨(l.mem_parabolic_iff_mapsTo_baseChange_weightFiltration_of_exists_mem hH).mpr fun M a ↦
+        l.mapsTo_baseChange_weightFiltration_of_sub_mem (hg M a),
+        limit_eq_one_iff_coeff_conjugate.mpr fun h ↦ ?_⟩⟩
+  obtain ⟨M, φ, m, rfl⟩ := FGComoduleCat.exists_matrixCoefficient_eq_of_exists_mem (hH h)
+  exact l.coeff_zero_conjugate_matrixCoefficient_of_sub_mem_baseChange_weightFiltration
+    (hg M) φ m
+
 /-- **The dynamic unipotent subgroup is characterized by its action on graded pieces.** Suppose `H`
 is projective over `R`. A point lies in `U(l)(A)` exactly when it acts as the identity on the
 quotients of consecutive steps of the weight filtration of every finite comodule, after extension to
@@ -204,15 +224,9 @@ quotients of consecutive steps of the weight filtration of every finite comodule
 theorem mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration [Module.Projective R H] :
     g ∈ unipotent A l ↔ ∀ (M : FGComoduleCat.{u, v, v} R H) (a : ℤ),
       ∀ x ∈ (l.weightFiltration M a).baseChange A,
-        Comodule.endOfPoint M g.ofConv x - x ∈ (l.weightFiltration M (a + 1)).baseChange A := by
-  refine ⟨fun hg _ _ _ ↦ l.endOfPoint_sub_mem_baseChange_weightFiltration_of_mem_unipotent hg,
-    fun hg ↦ mem_unipotent_iff.mpr
-      ⟨l.mem_parabolic_iff_mapsTo_baseChange_weightFiltration.mpr fun M a ↦
-        l.mapsTo_baseChange_weightFiltration_of_sub_mem (hg M a),
-        limit_eq_one_iff_coeff_conjugate.mpr fun h ↦ ?_⟩⟩
-  obtain ⟨M, φ, m, rfl⟩ := FGComoduleCat.exists_matrixCoefficient_eq (K := R) h
-  exact l.coeff_zero_conjugate_matrixCoefficient_of_sub_mem_baseChange_weightFiltration
-    (hg M) φ m
+        Comodule.endOfPoint M g.ofConv x - x ∈ (l.weightFiltration M (a + 1)).baseChange A :=
+  l.mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration_of_exists_mem
+    Subcomodule.exists_finite_subcomodule_mem
 
 end Graded
 

@@ -192,17 +192,21 @@ theorem abs_firstVariation_le_mul_firstVariationMass (hU : firstVariationMass V 
   rw [hXY, map_smul, smul_eq_mul, abs_mul, abs_of_pos hc]
   exact mul_le_mul_of_nonneg_left (abs_le.2 ⟨by linarith, h₁⟩) hc.le
 
+/-- If `‖δV‖(U) = 0`, then `δV(X) = 0` for every `X` supported in `U`: `V` is stationary in `U`. -/
+theorem firstVariation_eq_zero_of_firstVariationMass_eq_zero (hU : firstVariationMass V U = 0)
+    {X : 𝓓^{1}(W, E)} (hXU : tsupport X ⊆ U) : firstVariation V X = 0 := by
+  obtain ⟨c, hc⟩ := (map_continuous X).bounded_above_of_compact_support X.hasCompactSupport
+  have := abs_firstVariation_le_mul_firstVariationMass (hU ▸ ENNReal.zero_ne_top) hXU hc
+  rw [hU, ENNReal.toReal_zero, mul_zero] at this
+  exact abs_nonpos_iff.1 this
+
 /-- **Stationarity is the vanishing of the total first variation.** -/
 theorem isStationary_iff_firstVariationMass_eq_zero :
     IsStationary V ↔ firstVariationMass V W = 0 := by
   refine ⟨fun h ↦ nonpos_iff_eq_zero.1 (firstVariationMass_le_iff.2 fun X _ _ ↦ ?_), fun h ↦ ?_⟩
   · simp [isStationary_iff.1 h X]
-  refine isStationary_iff.2 fun X ↦ ?_
-  obtain ⟨c, hc⟩ := (map_continuous X).bounded_above_of_compact_support X.hasCompactSupport
-  have := abs_firstVariation_le_mul_firstVariationMass (h ▸ ENNReal.zero_ne_top)
-    X.tsupport_subset hc
-  rw [h, ENNReal.toReal_zero, mul_zero] at this
-  exact abs_nonpos_iff.1 this
+  exact isStationary_iff.2 fun X ↦
+    firstVariation_eq_zero_of_firstVariationMass_eq_zero h X.tsupport_subset
 
 /-- A stationary varifold has total first variation `0` on every set. -/
 theorem IsStationary.firstVariationMass_eq_zero (h : IsStationary V) (U : Set E) :

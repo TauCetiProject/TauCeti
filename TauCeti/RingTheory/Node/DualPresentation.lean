@@ -122,6 +122,21 @@ theorem sectionDualPresentation_apply (z : Fin 2 → R) (j : J) :
     sectionDualPresentation γ δ s t z j = z 0 * (j : R) - z 1 * sectionDualGenerator γ δ s t j := by
   simp [sectionDualPresentation_def]
 
+/-- Evaluating the ideal presentation against `-ε` and the negative inclusion gives `Φ z`. -/
+theorem sectionMatrix_mulVecLin (z : Fin 2 → R) :
+    (Φ).mulVecLin z =
+      ![-sectionDualGenerator γ δ s t (sectionIdealPresentation γ δ s t z),
+        -(sectionIdealPresentation γ δ s t z : R)] := by
+  rw [Matrix.mulVecLin_apply, sectionMatrix_def]
+  ext i
+  fin_cases i
+  · rw [sectionIdealPresentation_eq, map_sub, map_smul, map_smul,
+      sectionDualGenerator_coordX_sub, sectionDualGenerator_coordY_sub]
+    simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+    ring
+  · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+    ring
+
 /-- Evaluating the ordered presentation at `d` and `c`, in that order, gives `Ψ z`. -/
 theorem adjugate_sectionMatrix_mulVecLin (z : Fin 2 → R) :
     (Φ).adjugate.mulVecLin z =

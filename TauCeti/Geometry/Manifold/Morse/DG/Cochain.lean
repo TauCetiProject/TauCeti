@@ -116,6 +116,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   cocycle.
 * `morseDirectCochainCocycle_ν_eq_zero_of_chain_eq_zero`: the entry into a critical point of index
   `0` of `f₀` vanishes with the chain of `T`.
+* `morseDirectCochainCocycle_ν_eq_zero_of_lt`: the entry from a critical point of `f₁` into one of
+  `f₀` of smaller index vanishes.
 * `barraudCorneaCochainCocycle_m_eq_zero_of_le`: the cochain cocycle runs up `f`.
 * `map_loopChainMap_barraudCorneaCochainCocycle`: the cochain cocycle is natural in the target.
 * `twistedCochainComplexXEquiv_dgMorseCochainPullbackHom_f`: the cochain pullback on the underlying
@@ -519,6 +521,18 @@ theorem morseDirectCochainCocycle_ν_eq_zero_of_chain_eq_zero {p : criticalPoint
   rw [morseDirectCochainCocycle_ν, morseDirectCocycle_ν_eq_zero_of_chain_eq_zero hX₀ φ hX₁ h₀ h₁
     hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hp hT]
   simp
+
+/-- **The entries of the cochain continuation cocycle never lower the index.** The entry `νᵀ r p`
+of the cochain continuation cocycle (`morseDirectCochainCocycle`) from a critical point `r` of `f₁`
+into a critical point `p` of `f₀` of smaller index vanishes. In particular only minima of `f₁` have
+entries into a minimum of `f₀`. -/
+theorem morseDirectCochainCocycle_ν_eq_zero_of_lt
+    {p : criticalPoints 𝓘(ℝ, E) f₀} {r : criticalPoints 𝓘(ℝ, E') f₁}
+    (hpr : manifoldMorseIndex 𝓘(ℝ, E) f₀ p < manifoldMorseIndex 𝓘(ℝ, E') f₁ r) :
+    (hX₀.morseDirectCochainCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H
+      Tm T).ν r p = 0 :=
+  ContinuationCocycle.ν_eq_zero_of_lt_of_nonpos _ (fun _ ↦ cubicalChainGrading_eq_bot _ R)
+    (by simpa using hpr)
 
 /-- **The cochain continuation cocycle is the transposed direct cocycle**: its matrix is that of
 the transpose of the continuation cocycle of the direct map, carried back by the reversal of loops.

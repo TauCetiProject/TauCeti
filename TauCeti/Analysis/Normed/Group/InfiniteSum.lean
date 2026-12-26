@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Group.InfiniteSum
 public import Mathlib.Data.Set.Card
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
+import TauCeti.Analysis.Normed.Group.Basic
 
 /-!
 # Bounds and blocks for infinite sums
@@ -34,6 +35,9 @@ For families `f` and `y` in seminormed groups with `∑ i, ‖f i‖ * ‖y i‖
 For an absolutely summable sequence `r`, the sum of any injective subfamily `l ↦ r (φ l)` indexed
 at or beyond `N` is bounded in norm by the tail `∑' k, ‖r (k + N)‖`
 (`TauCeti.norm_tsum_comp_le_tsum_norm_add`).
+
+For real weights `w` and families `a`, `b` in a seminormed group, convergence of `∑ ‖a‖² w` and
+`∑ ‖b‖² w` gives convergence of `∑ ‖a - b‖² w` (`Summable.norm_sub_sq_mul`).
 
 If the norms of the functions `u i` are bounded on a set `K` by the terms `g i` of a summable real
 series, then the series of suprema over `K` of these norms is summable
@@ -193,6 +197,17 @@ theorem norm_tsum_comp_le_tsum_norm_add {E : Type*} [SeminormedAddCommGroup E] {
   refine (norm_tsum_le_tsum_norm hrφ).trans (hrφ.tsum_le_tsum_of_inj _ hinj
     (fun _ _ ↦ norm_nonneg _) (fun l ↦ by rw [Nat.sub_add_cancel (hN l)]) ?_)
   exact (summable_nat_add_iff (f := fun k ↦ ‖r k‖) N).2 hr
+
+/-- If `∑ ‖a‖² w` and `∑ ‖b‖² w` converge, then so does `∑ ‖a - b‖² w`. -/
+theorem _root_.Summable.norm_sub_sq_mul {ι E : Type*}
+    [SeminormedAddCommGroup E] {w : ι → ℝ} {a b : ι → E}
+    (ha : Summable fun j ↦ ‖a j‖ ^ 2 * w j) (hb : Summable fun j ↦ ‖b j‖ ^ 2 * w j) :
+    Summable fun j ↦ ‖a j - b j‖ ^ 2 * w j := by
+  refine Summable.of_norm_bounded ((ha.abs.add hb.abs).mul_left 2) fun j ↦ ?_
+  simp only [Real.norm_eq_abs, abs_mul, abs_pow, abs_norm]
+  have h1 : ‖a j - b j‖ ^ 2 ≤ 2 * (‖a j‖ ^ 2 + ‖b j‖ ^ 2) := by
+    simpa using norm_sub_sq_le_two_mul (a j) (b j) 0
+  exact (mul_le_mul_of_nonneg_right h1 (abs_nonneg (w j))).trans_eq (by ring)
 
 /-- A series of suprema over `K` of norms is summable as soon as each norm is bounded on `K` by the
 corresponding term of a summable real series. -/

@@ -41,6 +41,8 @@ all of which a construction transporting a group of matrices along a change of s
   says that every invertible matrix comes from the subring `⊤`, and
   `Matrix.GeneralLinearGroup.map_mem_range_map_subtype_iff` compares the subrings on the two sides
   of a ring hom.
+* `Matrix.GeneralLinearGroup.scalar_mem_range_map_iff_of_injective`: along an injective ring hom, an
+  invertible scalar matrix comes from the source exactly when its scalar does.
 * `Matrix.GeneralLinearGroup.exists_map_eq_of_forall_map_eq`: descent of an invertible matrix fixed
   by ring endomorphisms whose common fixed points lie in the range of `f`.
 * `Matrix.GeneralLinearGroup.map_star`: change of scalars along a homomorphism of star rings
@@ -189,6 +191,20 @@ theorem mem_range_map_iff_of_injective {f : R →+* S} (hf : Function.Injective 
         Units.mul_inv]
     · simp only [Matrix.map_mul, hM', hN', Matrix.map_one _ (map_zero f) (map_one f),
         Units.inv_mul]
+
+/-- Along an injective ring hom `f : R →+* S`, an invertible scalar matrix of nonzero size over `S`
+comes from an invertible matrix over `R` exactly when its scalar comes from a unit of `R`. -/
+theorem scalar_mem_range_map_iff_of_injective [Nonempty n] {f : R →+* S}
+    (hf : Function.Injective f) {u : Sˣ} :
+    scalar n u ∈ (Matrix.GeneralLinearGroup.map (n := n) f).range ↔
+      u ∈ (Units.map (f : R →* S)).range := by
+  refine ⟨fun h ↦ ?_, fun ⟨w, hw⟩ ↦ ⟨scalar n w, by rw [map_scalar, hw]⟩⟩
+  let i := Classical.arbitrary n
+  rw [mem_range_map_iff_of_injective hf] at h
+  obtain ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ := h.imp (· i i) (· i i)
+  rw [← map_inv] at hb
+  simp only [coe_scalar, Matrix.scalar_apply, Matrix.diagonal_apply_eq] at ha hb
+  exact ⟨⟨a, b, hf (by simp [ha, hb]), hf (by simp [ha, hb])⟩, Units.ext ha⟩
 
 /-- **Descent of invertible matrices.** Let `f : R →+* S` be injective, and let `ρ t` be ring
 endomorphisms of `S` whose common fixed points lie in the range of `f`. An invertible matrix over

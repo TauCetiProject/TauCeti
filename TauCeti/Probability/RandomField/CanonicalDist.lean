@@ -86,6 +86,13 @@ theorem canonicalDist_comm (f : T → Ω → ℝ) (P : Measure Ω) (s t : T) :
     canonicalDist f P s t = canonicalDist f P t s := by
   simp only [canonicalDist_def, ← neg_sub (f t _), neg_sq]
 
+/-- Reindexing a field along a map `g : S → T` reindexes its canonical distance; for instance,
+the canonical distance of the field restricted to a subset is that of the field. -/
+@[simp]
+theorem canonicalDist_comp {S : Type*} (f : T → Ω → ℝ) (P : Measure Ω) (g : S → T) (s t : S) :
+    canonicalDist (fun x ↦ f (g x)) P s t = canonicalDist f P (g s) (g t) :=
+  (rfl)
+
 /-- The square of the canonical distance is the mean square increment. -/
 theorem canonicalDist_sq (f : T → Ω → ℝ) (P : Measure Ω) (s t : T) :
     canonicalDist f P s t ^ 2 = ∫ ω, (f s ω - f t ω) ^ 2 ∂P :=

@@ -56,6 +56,8 @@ monotonicity in the conductances follows.
 * `TauCeti.ElectricalNetwork.reachable_of_forall_dirichletEnergy_eq_zero`: if the potentials of
   zero energy for `N` have zero energy for `N'`, then reachability in `N'` implies reachability in
   `N`.
+* `TauCeti.ElectricalNetwork.preconnected_iff_forall_dirichletEnergy_eq_zero`: a network is
+  preconnected exactly when its potentials of zero energy are constant.
 * `TauCeti.ElectricalNetwork.dirichletEnergy_eq_add_dirichletEnergy_sub` and
   `TauCeti.ElectricalNetwork.dirichletEnergy_le_of_harmonicAt`: the energy of a potential splits
   over a harmonic potential with the same boundary values, which therefore has least energy.
@@ -179,6 +181,17 @@ theorem reachable_of_forall_dirichletEnergy_eq_zero {N' : ElectricalNetwork V}
     by_contra hr
     simp [g, hr] at hguw
   exact SimpleGraph.Reachable.of_forall_adj_reachable (fun u w huw => hadj u w huw) hxy
+
+/-- A network is preconnected exactly when its potentials of zero energy are constant. -/
+theorem preconnected_iff_forall_dirichletEnergy_eq_zero :
+    N.graph.Preconnected ↔ ∀ f, N.dirichletEnergy f = 0 → ∀ x y, f x = f y := by
+  classical
+  refine ⟨fun hN f => (N.dirichletEnergy_eq_zero_iff_of_preconnected hN).1, fun h x y => ?_⟩
+  -- Every potential of zero energy has zero energy on the complete graph with unit conductances.
+  refine N.reachable_of_forall_dirichletEnergy_eq_zero (N' := (⊤ : SimpleGraph V).unitNetwork)
+    (fun f hf => (dirichletEnergy_eq_zero_iff _).2 fun x y _ => h f hf x y) ?_
+  rw [SimpleGraph.graph_unitNetwork]
+  exact SimpleGraph.preconnected_top x y
 
 /-! ### The energy as the quadratic form of the Laplacian -/
 

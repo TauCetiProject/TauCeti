@@ -57,14 +57,14 @@ theorem continuous_twoValleys : Continuous twoValleys :=
       Finset.sum_range_zero, List.getD_cons_zero, List.getD_cons_succ]
     fun_prop
 
-/-- The Vervaat transform is not continuous at a path with two minimum times. -/
-example : ¬ ContinuousAt vervaat (twoValleys 0) := by
+/-- As `ε` tends to `0`, the transform of `twoValleys ε` does not tend to that of `twoValleys 0`. -/
+theorem not_continuousAt_vervaat_twoValleys :
+    ¬ ContinuousAt (fun ε ↦ vervaat (twoValleys ε)) 0 := by
   intro h
   let t : I := ⟨1 / 4, by norm_num, by norm_num⟩
   have ht : ((4 : ℕ) : ℝ) * t = (1 : ℕ) := by simp [t]
   have hlim : Tendsto (fun ε ↦ vervaat (twoValleys ε) t) (𝓝[>] 0) (𝓝 (vervaat (twoValleys 0) t)) :=
-    ((continuous_eval_const t).continuousAt.comp
-      (h.comp continuous_twoValleys.continuousAt)).tendsto.mono_left nhdsWithin_le_nhds
+    ((continuous_eval_const t).continuousAt.comp h).tendsto.mono_left nhdsWithin_le_nhds
   have hone : (fun ε ↦ vervaat (twoValleys ε) t) =ᶠ[𝓝[>] 0] fun _ ↦ 1 := by
     filter_upwards [self_mem_nhdsWithin] with ε hε
     rw [vervaat_twoValleys_of_pos hε, interpolate_apply_of_mul_eq _ ht]
@@ -72,5 +72,9 @@ example : ¬ ContinuousAt vervaat (twoValleys 0) := by
   have := tendsto_nhds_unique (hlim.congr' hone) tendsto_const_nhds
   rw [vervaat_twoValleys_zero, interpolate_apply_of_mul_eq _ ht] at this
   norm_num at this
+
+/-- The Vervaat transform is not continuous at a path with two minimum times. -/
+example : ¬ ContinuousAt vervaat (twoValleys 0) := fun h ↦
+  not_continuousAt_vervaat_twoValleys (h.comp continuous_twoValleys.continuousAt)
 
 end TauCeti.Examples.Vervaat

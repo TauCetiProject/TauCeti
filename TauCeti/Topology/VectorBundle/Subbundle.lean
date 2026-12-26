@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Topology.VectorBundle.Basic
 public import TauCeti.Analysis.Normed.Module.ContinuousInverse
 public import TauCeti.Topology.VectorBundle.Smul
+import TauCeti.Topology.VectorBundle.Section
 
 /-!
 # Subbundles spanned by continuous local frames
@@ -55,6 +56,7 @@ instance; install it with `letI := TauCeti.subbundleTopology F V`.
 * `TauCeti.IsSubbundleFrameOn F V X U`: the sections `X i` form a continuous local frame of `V` on
   `U`.
 * `TauCeti.IsSubbundleFrameOn.basis`: the basis of a fibre of `V` given by a local frame.
+* `TauCeti.IsSubbundleFrameOn.extend`: extend a vector by keeping its frame coordinates constant.
 * `TauCeti.IsSubbundleFrameOn.trivialization`: the local trivialization of `V` given by a local
   frame on an open set.
 * `TauCeti.HasLocalSubbundleFrames F ι V`: every point has an open neighbourhood with a continuous
@@ -87,6 +89,9 @@ instance; install it with `letI := TauCeti.subbundleTopology F V`.
 * J. M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Springer GTM 218 (2013), Chapter 10
   (the local frame criterion for smooth subbundles, Lemma 10.32, of which this is the continuous
   counterpart).
+* For the use of local kernel sections in Ricci flow, see the
+  [Lean evaluation submissions](https://github.com/frenzymath/lean-eval-submissions) and the
+  [Poincaré conjecture formalization](https://github.com/frenzymath/PoincareConjecture).
 -/
 
 public section
@@ -305,6 +310,62 @@ theorem coe_basis_equivFun_symm [Fintype ι] (hX : IsSubbundleFrameOn F V X U) {
     ((hX.basis hy).equivFun.symm c : E y) = ∑ i, c i • X i y := by
   simp
 
+section Extension
+
+variable (hX : IsSubbundleFrameOn F V X U) {x : B} (hx : x ∈ U)
+
+/-- Extend a vector `u` of `V x` by keeping its coordinates in the frame `X` constant. -/
+def extend (u : V x) : Π y, E y :=
+  (hX.basis hx).constr ℕ X u
+
+/-- Extending a frame basis vector recovers the corresponding frame section. -/
+@[simp]
+theorem extend_basis (i : ι) : hX.extend hx (hX.basis hx i) = X i :=
+  (hX.basis hx).constr_basis ℕ X i
+
+/-- At each point, only the nonzero coordinates of the vector at `x` contribute to its
+extension. -/
+theorem extend_apply_eq_sum_repr (u : V x) (y : B) :
+    hX.extend hx u y = ∑ i ∈ ((hX.basis hx).repr u).support, (hX.basis hx).repr u i • X i y := by
+  simp only [extend, Basis.constr_apply, Finsupp.sum, Finset.sum_apply, Pi.smul_apply]
+
+/-- At each point, the extension is the frame combination with the coordinates of `u` at `x`. -/
+theorem extend_apply [Fintype ι] (u : V x) (y : B) :
+    hX.extend hx u y = ∑ i, (hX.basis hx).equivFun u i • X i y := by
+  simp only [extend, Basis.constr_apply_fintype, Finset.sum_apply, Pi.smul_apply]
+
+/-- The extension by a local frame takes the prescribed value at the base point. -/
+@[simp]
+theorem extend_apply_self (u : V x) : hX.extend hx u x = u := by
+  have he : (LinearMap.proj x).comp ((hX.basis hx).constr ℕ X) = (V x).subtype := by
+    apply (hX.basis hx).ext
+    intro i
+    rw [LinearMap.comp_apply, Basis.constr_basis]
+    exact (hX.coe_basis hx i).symm
+  exact LinearMap.congr_fun he u
+
+/-- The extension belongs to the corresponding subspace at every point of the frame domain. -/
+theorem extend_mem (u : V x) {y : B} (hy : y ∈ U) : hX.extend hx u y ∈ V y := by
+  rw [extend_apply_eq_sum_repr]
+  exact Submodule.sum_mem _ fun i _ ↦ (V y).smul_mem _ (hX.apply_mem i hy)
+
+/-- The extension of the zero vector is the zero section. -/
+@[simp]
+theorem extend_zero : hX.extend hx 0 = 0 :=
+  map_zero ((hX.basis hx).constr ℕ X)
+
+/-- The extension by a local frame is additive. -/
+@[simp]
+theorem extend_add (u v : V x) : hX.extend hx (u + v) = hX.extend hx u + hX.extend hx v :=
+  map_add ((hX.basis hx).constr ℕ X) u v
+
+/-- The extension by a local frame commutes with scalar multiplication. -/
+@[simp]
+theorem extend_smul (c : 𝕜) (u : V x) : hX.extend hx (c • u) = c • hX.extend hx u :=
+  map_smul ((hX.basis hx).constr ℕ X) c u
+
+end Extension
+
 section Coordinates
 
 variable [Finite ι] (hX : IsSubbundleFrameOn F V X U)
@@ -417,6 +478,14 @@ theorem continuous_smul_subbundle (F' : Type*) (V : Π x, Submodule 𝕜 (E x)) 
 namespace IsSubbundleFrameOn
 
 variable {F} {V : Π x, Submodule 𝕜 (E x)} {X : ι → Π x, E x} {U : Set B}
+
+/-- The extension by a continuous frame is continuous on the frame domain. -/
+theorem continuousOn_extend (hX : IsSubbundleFrameOn F V X U) {x : B} (hx : x ∈ U) (u : V x) :
+    ContinuousOn (fun y ↦ TotalSpace.mk' F y (hX.extend hx u y)) U := by
+  simp_rw [extend_apply_eq_sum_repr]
+  rw [continuousOn_iff_continuous_domRestrict]
+  exact Continuous.sum_totalSpace 𝕜 _ (fun i (y : U) ↦ (hX.basis hx).repr u i • X i y)
+    continuous_subtypeVal fun i _ ↦ continuous_const.smul_totalSpace (hX.continuousOn i).domRestrict
 
 section TrivOperator
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Action.End
+public import Mathlib.Algebra.Group.Subgroup.Map
 public import Mathlib.GroupTheory.GroupAction.Defs
 
 /-!
@@ -40,6 +41,8 @@ Related files:
 ## Main definitions
 
 * `TauCeti.CrossedCocycle α`: the crossed cocycles for the action `α : Γ →* MulAut H`.
+* `TauCeti.CrossedCocycle.ker`: the kernel of a crossed cocycle of a group, that is, the subgroup of
+  the elements at which it is trivial.
 * `TauCeti.CrossedCocycle.instMulAction`: the gauge action of `H`.
 * `TauCeti.CrossedCocycle.GaugeClass`: gauge orbits of crossed cocycles.
 * `TauCeti.CrossedCocycle.comap`: restriction along a monoid homomorphism.
@@ -131,6 +134,20 @@ theorem apply_pow_of_eq_one (c : CrossedCocycle α) {τ : Γ} (hτ : α τ = 1) 
   | zero => simp
   | succ n ih => simp [pow_succ, c.apply_mul, ih, hτ]
 
+/-- The **kernel** of a crossed cocycle: the subgroup of the elements at which it is trivial. It
+need not be normal. -/
+def ker {Γ : Type*} [Group Γ] {α : Γ →* MulAut H} (c : CrossedCocycle α) : Subgroup Γ where
+  carrier := {γ | c γ = 1}
+  one_mem' := c.apply_one
+  mul_mem' {a b} (ha : c a = 1) (hb : c b = 1) := by simp [c.apply_mul, ha, hb]
+  inv_mem' {a} (ha : c a = 1) := by simp [c.apply_inv, ha]
+
+/-- Membership in `TauCeti.CrossedCocycle.ker`. -/
+@[simp]
+theorem mem_ker {Γ : Type*} [Group Γ] {α : Γ →* MulAut H} {c : CrossedCocycle α}
+    {γ : Γ} : γ ∈ c.ker ↔ c γ = 1 :=
+  Iff.rfl
+
 /-- **The tame relation for commutative values.** Let `F * τ = τ ^ q * F` and let `τ` act
 trivially. Then the action of `F` on the value at `τ` is the `q`-th power. For the trivial action
 this says that the value is killed by `q - 1`, and for the inversion that it is killed by `q + 1`.
@@ -148,6 +165,12 @@ instance : One (CrossedCocycle α) :=
 @[simp]
 theorem one_apply (γ : Γ) : (1 : CrossedCocycle α) γ = 1 :=
   (rfl)
+
+/-- The unit cocycle is trivial everywhere. -/
+@[simp]
+theorem ker_one {Γ : Type*} [Group Γ] {α : Γ →* MulAut H} : (1 : CrossedCocycle α).ker = ⊤ := by
+  ext
+  simp
 
 instance : Inhabited (CrossedCocycle α) :=
   ⟨1⟩
@@ -196,6 +219,12 @@ def map (f : H →* H') (hf : ∀ γ x, f (α γ x) = α' γ (f x)) (c : Crossed
 theorem map_apply (f : H →* H') (hf : ∀ γ x, f (α γ x) = α' γ (f x)) (c : CrossedCocycle α)
     (γ : Γ) : c.map f hf γ = f (c γ) :=
   (rfl)
+
+/-- A change of coefficients can only enlarge the kernel. -/
+theorem ker_le_ker_map {Γ : Type*} [Group Γ] {α : Γ →* MulAut H} {α' : Γ →* MulAut H'}
+    (f : H →* H') (hf : ∀ γ x, f (α γ x) = α' γ (f x)) (c : CrossedCocycle α) :
+    c.ker ≤ (c.map f hf).ker := fun γ hγ ↦ by
+  rw [mem_ker, map_apply, mem_ker.1 hγ, _root_.map_one]
 
 /-- Change of coefficients along the identity does nothing. -/
 @[simp]
@@ -294,6 +323,13 @@ def comap (c : CrossedCocycle α) (f : Δ →* Γ) : CrossedCocycle (α.comp f) 
 theorem comap_apply (c : CrossedCocycle α) (f : Δ →* Γ) (δ : Δ) :
     c.comap f δ = c (f δ) :=
   (rfl)
+
+/-- The kernel of a restriction is the preimage of the kernel. -/
+@[simp]
+theorem ker_comap {Γ Δ : Type*} [Group Γ] [Group Δ] {α : Γ →* MulAut H} (c : CrossedCocycle α)
+    (f : Δ →* Γ) : (c.comap f).ker = c.ker.comap f := by
+  ext
+  simp
 
 @[simp]
 theorem comap_id (c : CrossedCocycle α) : c.comap (MonoidHom.id Γ) = c :=
