@@ -58,14 +58,6 @@ namespace Model
 
 variable {P : PreFSymbols R N}
 
-/-- The entries of a standard fusion vector. -/
-private theorem simpleTensorBasis_apply_default (a b c : ι) (i : Fin (N.N a b c))
-    (w : (simple P a ⊗ simple P b).basis c) :
-    simpleTensorBasis (P := P) a b c i c w default =
-      if w = ⟨a, b, default, default, i⟩ then 1 else 0 := by
-  have h := congrFun (homSimpleEquiv_simpleTensorBasis (P := P) a b c i) w
-  rwa [homSimpleEquiv_apply, simpleTensorIndexEquiv_apply, Pi.single_apply] at h
-
 /-- The standard left composite `(φ^{ab→e}_i ▷ c) ≫ φ^{ec→d}_j` is the coordinate vector of the
 basis vector `((a, b, i), c, j)` of `(simple a ⊗ simple b) ⊗ simple c` in grade `d`. -/
 theorem homSimpleEquiv_simpleTensorBasis_whiskerRight_comp (a b c d e : ι)

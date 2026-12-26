@@ -798,6 +798,15 @@ theorem homSimpleEquiv_simpleTensorBasis (a b c : ι) (i : Fin (N.N a b c)) :
   simp only [simpleTensorBasis, Module.Basis.map_apply, Module.Basis.reindex_apply,
     Equiv.symm_symm, LinearEquiv.apply_symm_apply, Pi.basisFun_apply]
 
+/-- The entries of a standard fusion vector `simple a ⊗ simple b ⟶ simple c`: the entry at the basis
+vector of the fusion channel `i` is `1` for the vector of `i`, and the others vanish. -/
+theorem simpleTensorBasis_apply_default (a b c : ι) (i : Fin (N.N a b c))
+    (w : (simple P a ⊗ simple P b).basis c) :
+    simpleTensorBasis (P := P) a b c i c w default =
+      if w = ⟨a, b, default, default, i⟩ then 1 else 0 := by
+  have h := congrFun (homSimpleEquiv_simpleTensorBasis (P := P) a b c i) w
+  rwa [homSimpleEquiv_apply, simpleTensorIndexEquiv_apply, Pi.single_apply] at h
+
 /-- The left unit fusion channel is precisely the canonical model left unitor. -/
 theorem simpleTensorBasis_unitLeft (a : ι) :
     simpleTensorBasis N.unit a a (N.unitLeft a) = (λ_ (simple P a)).hom := by
