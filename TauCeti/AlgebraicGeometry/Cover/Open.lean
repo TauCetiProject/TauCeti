@@ -116,6 +116,15 @@ theorem AlgebraicGeometry.Scheme.Cover.isPullback_pullbackHom {X Y : Scheme.{u}}
 
 namespace AlgebraicGeometry.Scheme.OpenCover
 
+/-- A subset of a scheme is open if and only if its preimage on every member of an open
+cover is open. -/
+theorem isOpen_iff_preimage {X : Scheme.{u}} (𝒰 : X.OpenCover.{v}) {s : Set X} :
+    IsOpen s ↔ ∀ i, IsOpen (𝒰.f i ⁻¹' s) := by
+  rw [𝒰.isOpenCover_opensRange.isOpen_iff_inter]
+  refine forall_congr' fun i ↦ ?_
+  rw [Scheme.Hom.coe_opensRange, ← Set.image_preimage_eq_inter_range]
+  exact (𝒰.f i).isOpenEmbedding.isOpen_iff_image_isOpen.symm
+
 /-- A target-local property holds if it holds on explicit pullback models over a cover. -/
 theorem of_forall_isPullback {X Y : Scheme.{u}} (𝒰 : Y.OpenCover.{v}) {f : X ⟶ Y}
     (P : MorphismProperty Scheme.{u}) [IsZariskiLocalAtTarget P]

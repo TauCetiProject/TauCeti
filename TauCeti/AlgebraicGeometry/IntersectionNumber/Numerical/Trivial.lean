@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Fibers.Composition
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.FieldTower
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Basic
 public import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.AlgebraicGeometry.LineBundle.Fiber.Twist
 
 /-!
 # Numerically trivial line-bundle classes
@@ -250,10 +251,7 @@ line-bundle class `N` on `S`. Its pullback to each fibre comes from the one-poin
 `Spec κ(s)`, whose Picard group is trivial. -/
 theorem relNumericallyTrivial_pullback (f : X ⟶ S) (N : LineBundleClass S) :
     RelNumericallyTrivial f (pullback f N) := fun s ↦ by
-  have hN : pullback (S.fromSpecResidueField s) N = 1 :=
-    eq_one_of_forall_specializes (x := IsLocalRing.closedPoint (S.residueField s))
-      (fun y ↦ (Subsingleton.elim (α := PrimeSpectrum (S.residueField s)) y _) ▸ specializes_rfl) _
-  rw [pullback_comp, Scheme.Hom.fiber_fac, ← pullback_comp, hN, pullback_one]
+  rw [pullback_fiberι_pullback]
   exact numericallyTrivial_one _ _
 
 section Proper

@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
 public import Mathlib.Topology.LocallyConstant.Basic
 public import Mathlib.Topology.Semicontinuity.Basic
 public import Mathlib.Topology.Maps.Basic
+import TauCeti.AlgebraicGeometry.Cover.Open
 
 /-!
 # Descent of fibre cohomology loci
@@ -24,6 +25,10 @@ such as the projection from an open cover.
 Only quasi-compactness and quasi-separatedness of the original fibres and quasi-coherence of
 the restricted coefficients are needed. Quasi-compact quasi-separated families with a
 quasi-coherent coefficient sheaf supply these hypotheses by typeclass inference.
+
+The single-degree locus pairs prescribed finrank in one degree with vanishing of cohomology
+in all other degrees. The nonspecial locus pairs prescribed finrank of sections with
+vanishing of first cohomology. Both loci pull back under Cartesian base change.
 -/
 
 public section
@@ -34,6 +39,99 @@ open TauCeti.AlgebraicGeometry.Scheme.Modules
 open CategoryTheory.IsPullback
 
 universe u
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+variable {X S : Scheme.{u}} (M : X.Modules) (f : X ⟶ S)
+
+/-- The locus where fibre cohomology vanishes outside degree `j` and has finrank `r` in
+degree `j`. For finite-dimensional fibre cohomology, the finrank is its dimension. -/
+def singleDegreeFiberCohomologyFinrankLocus (j r : ℕ) : Set S :=
+  {s | (∀ n : ℕ, n ≠ j → Subsingleton (Cohomology ((pullback (f.fiberι s)).obj M) n)) ∧
+    fiberCohomologyFinrank M f j s = r}
+
+/-- The single-degree rank locus as a set of points satisfying the fibre conditions. -/
+theorem singleDegreeFiberCohomologyFinrankLocus_def (j r : ℕ) :
+    M.singleDegreeFiberCohomologyFinrankLocus f j r =
+      {s | (∀ n : ℕ, n ≠ j → Subsingleton (Cohomology ((pullback (f.fiberι s)).obj M) n)) ∧
+        fiberCohomologyFinrank M f j s = r} := by
+  rw [singleDegreeFiberCohomologyFinrankLocus]
+
+/-- Membership means vanishing outside degree `j` and finrank `r` in degree `j`. -/
+@[simp]
+theorem mem_singleDegreeFiberCohomologyFinrankLocus_iff (j r : ℕ) (s : S) :
+    s ∈ M.singleDegreeFiberCohomologyFinrankLocus f j r ↔
+      (∀ n : ℕ, n ≠ j → Subsingleton (Cohomology ((pullback (f.fiberι s)).obj M) n)) ∧
+        fiberCohomologyFinrank M f j s = r := Iff.rfl
+
+/-- Isomorphic coefficients have the same single-degree fibre cohomology finrank locus. -/
+theorem singleDegreeFiberCohomologyFinrankLocus_congr {N : X.Modules} (e : M ≅ N) (j r : ℕ) :
+    M.singleDegreeFiberCohomologyFinrankLocus f j r =
+      N.singleDegreeFiberCohomologyFinrankLocus f j r := by
+  ext s
+  simp only [mem_singleDegreeFiberCohomologyFinrankLocus_iff,
+    subsingleton_cohomology_congr ((pullback (f.fiberι s)).mapIso e),
+    fiberCohomologyFinrank_congr e f]
+
+/-- The single-degree finrank locus pulls back under Cartesian base change when the original
+fibres in the image are quasi-compact and quasi-separated with quasi-coherent coefficients. -/
+theorem singleDegreeFiberCohomologyFinrankLocus_baseChange
+    {Y T : Scheme.{u}} {g : Y ⟶ T} {p : Y ⟶ X} {q : T ⟶ S}
+    [∀ t : T, CompactSpace (f.fiber (q t))]
+    [∀ t : T, QuasiSeparatedSpace (f.fiber (q t))]
+    [∀ t : T, ((pullback (f.fiberι (q t))).obj M).IsQuasicoherent]
+    (H : IsPullback p g f q) (j r : ℕ) :
+    ((pullback p).obj M).singleDegreeFiberCohomologyFinrankLocus g j r =
+      q ⁻¹' M.singleDegreeFiberCohomologyFinrankLocus f j r := by
+  ext t
+  simp only [Set.mem_preimage, mem_singleDegreeFiberCohomologyFinrankLocus_iff,
+    subsingleton_cohomology_fiber_baseChange_iff H M, fiberCohomologyFinrank_baseChange H M]
+
+/-- The locus where first fibre cohomology vanishes and degree-zero cohomology
+has finrank `r`. -/
+def nonspecialFiberFinrankLocus (r : ℕ) : Set S :=
+  {s | Subsingleton (Cohomology ((pullback (f.fiberι s)).obj M) 1) ∧
+    fiberCohomologyFinrank M f 0 s = r}
+
+/-- The nonspecial rank locus as a set of points satisfying the fibre conditions. -/
+theorem nonspecialFiberFinrankLocus_def (r : ℕ) :
+    M.nonspecialFiberFinrankLocus f r =
+      {s | Subsingleton (Cohomology ((pullback (f.fiberι s)).obj M) 1) ∧
+        fiberCohomologyFinrank M f 0 s = r} := by
+  rw [nonspecialFiberFinrankLocus]
+
+/-- Membership means the residue fibre has vanishing first cohomology and degree-zero
+cohomology of finrank `r`. -/
+@[simp]
+theorem mem_nonspecialFiberFinrankLocus_iff (r : ℕ) (s : S) :
+    s ∈ M.nonspecialFiberFinrankLocus f r ↔
+      Subsingleton (Cohomology ((pullback (f.fiberι s)).obj M) 1) ∧
+        fiberCohomologyFinrank M f 0 s = r :=
+  Iff.rfl
+
+/-- Isomorphic coefficients have the same nonspecial fibre cohomology finrank locus. -/
+theorem nonspecialFiberFinrankLocus_congr {N : X.Modules} (e : M ≅ N) (r : ℕ) :
+    M.nonspecialFiberFinrankLocus f r = N.nonspecialFiberFinrankLocus f r := by
+  ext s
+  simp only [mem_nonspecialFiberFinrankLocus_iff,
+    subsingleton_cohomology_congr ((pullback (f.fiberι s)).mapIso e),
+    fiberCohomologyFinrank_congr e f]
+
+/-- The nonspecial finrank locus pulls back under Cartesian base change when the original
+fibres in the image are quasi-compact and quasi-separated with quasi-coherent coefficients. -/
+theorem nonspecialFiberFinrankLocus_baseChange
+    {Y T : Scheme.{u}} {g : Y ⟶ T} {p : Y ⟶ X} {q : T ⟶ S}
+    [∀ t : T, CompactSpace (f.fiber (q t))]
+    [∀ t : T, QuasiSeparatedSpace (f.fiber (q t))]
+    [∀ t : T, ((pullback (f.fiberι (q t))).obj M).IsQuasicoherent]
+    (H : IsPullback p g f q) (r : ℕ) :
+    ((pullback p).obj M).nonspecialFiberFinrankLocus g r =
+      q ⁻¹' M.nonspecialFiberFinrankLocus f r := by
+  ext t
+  simp only [Set.mem_preimage, mem_nonspecialFiberFinrankLocus_iff,
+    subsingleton_cohomology_fiber_baseChange_iff H M, fiberCohomologyFinrank_baseChange H M]
+
+end AlgebraicGeometry.Scheme.Modules
 
 namespace CategoryTheory.IsPullback
 
@@ -132,9 +230,6 @@ theorem upperSemicontinuous_fiberCohomologyFinrank_iff_openCover (𝒰 : S.OpenC
           (IsPullback.of_hasPullback f (𝒰.f i)) M n s
       have hr := (h i).isOpen_preimage r
       rwa [heq, Set.preimage_comp] at hr
-    rw [isOpen_iff_of_cover (fun i ↦ (𝒰.f i).isOpenEmbedding.isOpen_range) 𝒰.iUnion_range]
-    intro i
-    rw [Set.inter_comm, ← Set.image_preimage_eq_inter_range]
-    exact (𝒰.f i).isOpenEmbedding.isOpenMap _ (hi i)
+    exact 𝒰.isOpen_iff_preimage.mpr hi
 
 end AlgebraicGeometry.Scheme.Hom

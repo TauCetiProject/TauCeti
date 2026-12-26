@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.RingTheory.Finiteness.Projective
 import Mathlib.Order.Preorder.Finite
+import TauCeti.Algebra.Module.Projective.FiniteFactorization
 
 /-!
 # Detecting factorizations with the opposite dual
@@ -31,32 +32,17 @@ theorem range_lcomp_le_range_lcomp_iff
     (f : T →ₗ[R] P) (g : T →ₗ[R] Q) :
     range (f.lcomp Rᵐᵒᵖ R) ≤ range (g.lcomp Rᵐᵒᵖ R) ↔
       ∃ a : Q →ₗ[R] P, a ∘ₗ g = f := by
-  classical
   refine ⟨fun h ↦ ?_, ?_⟩
-  · obtain ⟨n, t, ht⟩ := Module.Finite.exists_fin (R := R) (M := T)
-    obtain ⟨s, hs⟩ := Module.projective_def'.mp (inferInstance : Module.Projective R P)
-    have lift (y : P) :
-        ∃ ψ : Module.Dual R Q, ψ ∘ₗ g = (FunLike.evalLinearMap R (P →₀ R) y ∘ₗ s) ∘ₗ f :=
-      h ⟨FunLike.evalLinearMap R (P →₀ R) y ∘ₗ s, lcomp_apply' ..⟩
+  · obtain ⟨ι, _, b, c, hbc⟩ := f.exists_finite_free_comp_eq
+    have lift (i : ι) : ∃ ψ : Module.Dual R Q,
+        ψ ∘ₗ g = (FunLike.evalLinearMap R (ι →₀ R) i ∘ₗ b) ∘ₗ f :=
+      h ⟨FunLike.evalLinearMap R (ι →₀ R) i ∘ₗ b, lcomp_apply' ..⟩
     choose ψ hψ using lift
-    let S := Finset.univ.biUnion fun k ↦ (s (f (t k))).support
-    have reconstruct (x : P) (hx : (s x).support ⊆ S) : ∑ y ∈ S, s x y • y = x := by
-      calc
-        ∑ y ∈ S, s x y • y = Finsupp.linearCombination R (_root_.id : P → P) (s x) := by
-          rw [Finsupp.linearCombination_apply, Finsupp.sum_of_support_subset _ hx _ (by simp)]
-          simp
-        _ = x := by simpa using LinearMap.congr_fun hs x
-    refine ⟨∑ y ∈ S, (ψ y).smulRight y, LinearMap.ext_on_range ht fun k ↦ ?_⟩
-    have hsub : (s (f (t k))).support ⊆ S :=
-      Finset.subset_biUnion_of_mem (fun l ↦ (s (f (t l))).support) (Finset.mem_univ k)
-    rw [LinearMap.comp_apply, LinearMap.sum_apply]
-    calc
-      ∑ y ∈ S, (ψ y).smulRight y (g (t k)) = ∑ y ∈ S, s (f (t k)) y • y := by
-        refine Finset.sum_congr rfl fun y _ ↦ ?_
-        have hcoord : ψ y (g (t k)) = s (f (t k)) y := by
-          simpa using LinearMap.congr_fun (hψ y) (t k)
-        rw [LinearMap.smulRight_apply, hcoord]
-      _ = f (t k) := reconstruct _ hsub
+    let a := (Finsupp.linearEquivFunOnFinite R R ι).symm.toLinearMap ∘ₗ LinearMap.pi ψ
+    have ha : a ∘ₗ g = b ∘ₗ f := by
+      ext x i
+      exact LinearMap.congr_fun (hψ i) x
+    exact ⟨c ∘ₗ a, by rw [LinearMap.comp_assoc, ha, ← LinearMap.comp_assoc, hbc]⟩
   · rintro ⟨a, rfl⟩ _ ⟨φ, rfl⟩
     exact ⟨φ ∘ₗ a, by simp only [lcomp_apply', LinearMap.comp_assoc]⟩
 

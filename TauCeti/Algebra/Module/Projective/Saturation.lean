@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Module.Submodule.Saturation
 import Mathlib.RingTheory.Flat.EquationalCriterion
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.LinearAlgebra.Exact
+import TauCeti.Algebra.Module.Projective.FiniteFactorization
 
 /-!
 # Saturations of finitely generated submodules of a projective module
@@ -38,25 +39,14 @@ an endomorphism with finitely generated range which fixes every element of the s
 private theorem FG.exists_end_eq_self [IsNoetherianRing R] (hP : P.FG) :
     ∃ e : Module.End R V, (LinearMap.range e).FG ∧
       ∀ v ∈ saturation (nonZeroDivisors R) P, e v = v := by
-  classical
-  obtain ⟨t, rfl⟩ := hP
-  obtain ⟨σ, hσ⟩ := Module.projective_def'.mp ‹Module.Projective R V›
-  -- `σ v` gives coordinates of `v`; keep those which occur for the generators of `P`.
-  let s := t.biUnion fun v ↦ (σ v).support
-  let e : Module.End R V := ∑ i ∈ s, (FunLike.evalLinearMap R (V →₀ R) i ∘ₗ σ).smulRight i
-  have he (v : V) : e v = ∑ i ∈ s, σ v i • i := by simp [e]
-  refine ⟨e, .of_le (fg_span s.finite_toSet) ?_, fun v hv ↦ ?_⟩
-  · rintro _ ⟨v, rfl⟩
-    exact he v ▸ sum_mem fun i hi ↦ smul_mem _ _ (subset_span hi)
-  · obtain ⟨a, ha, hav⟩ := mem_saturation_iff.mp hv
-    refine (Module.IsTorsionFree.isSMulRegular (M := V) (isRegular_iff_mem_nonZeroDivisors.mpr ha))
-      ?_
-    have key : Set.EqOn e (LinearMap.id : V →ₗ[R] V) t := fun w hw ↦ by
-      have hw' : (σ w).support ⊆ s := Finset.subset_biUnion_of_mem (fun v ↦ (σ v).support) hw
-      rw [he, ← hσ, LinearMap.comp_apply, Finsupp.linearCombination_apply,
-        Finsupp.sum_of_support_subset _ hw' _ (by simp)]
-      simp only [_root_.id]
-    simpa using LinearMap.eqOn_span key hav
+  have : Module.Finite R P := Module.Finite.iff_fg.mpr hP
+  obtain ⟨ι, _, b, a, hab⟩ := P.subtype.exists_finite_free_comp_eq
+  have ha : (LinearMap.range a).FG := Module.Finite.iff_fg.mp inferInstance
+  refine ⟨a ∘ₗ b, ha.of_le (LinearMap.range_comp_le_range b a), fun v hv ↦ ?_⟩
+  obtain ⟨r, hr, hrv⟩ := mem_saturation_iff.mp hv
+  apply Module.IsTorsionFree.isSMulRegular (M := V) (isRegular_iff_mem_nonZeroDivisors.mpr hr)
+  simpa only [LinearMap.comp_apply, Submodule.subtype_apply, map_smul] using
+    LinearMap.congr_fun hab ⟨r • v, hrv⟩
 
 /-- The saturation of a finitely generated submodule of a projective module over a noetherian
 commutative ring is finitely generated. -/

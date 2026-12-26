@@ -91,16 +91,13 @@ private theorem exists_isOpenImmersion_forall_lt_two_and_subsingleton [IsProper 
             (pullback.fst r' f) 0 p < 2 ∧
           Subsingleton (Cohomology ((Scheme.Modules.pullback ((pullback.fst r' f).fiberι p)).obj
             ((InvertibleSheaf.pullback ((Over.pullback f).map c).left).obj L).obj) 1) := by
-  let _ : (pullback r f).Over (Spec (.of R)) := ⟨pullback.fst r f⟩
-  have : IsProper (pullback r f ↘ Spec (.of R)) := inferInstanceAs (IsProper (pullback.fst r f))
-  have : Flat (pullback r f ↘ Spec (.of R)) := inferInstanceAs (Flat (pullback.fst r f))
-  obtain ⟨O, htO, hO⟩ :=
-    L.exists_opens_fiberCohomologyFinrank_lt_two_and_subsingleton_cohomology_one_fiber
-      (R := R) ht
+  let O : (Spec (.of R)).Opens := ⟨_, L.isOpen_rankOneNonspecialLocus (pullback.fst r f)⟩
+  have htO : t ∈ O := ht
   obtain ⟨R', _, _, r', c, hc, htc, hcO, H⟩ := exists_isOpenImmersion_forall_mem f r htO
-  exact ⟨R', inferInstance, inferInstance, r', c, hc, htc, fun p ↦
-    ⟨(H.fiberCohomologyFinrank_baseChange L.obj 0 p).trans_lt (hO _ (hcO p)).1,
-      (H.subsingleton_cohomology_fiber_baseChange_iff L.obj 1 p).mpr (hO _ (hcO p)).2⟩⟩
+  refine ⟨R', inferInstance, inferInstance, r', c, hc, htc, fun p ↦ ?_⟩
+  obtain ⟨hr, hv⟩ := (L.mem_rankOneNonspecialLocus_iff _ _).mp (hcO p)
+  exact ⟨(H.fiberCohomologyFinrank_baseChange L.obj 0 p).trans_lt (hr.trans_lt one_lt_two),
+    (H.subsingleton_cohomology_fiber_baseChange_iff L.obj 1 p).mpr hv⟩
 
 variable [IsProper f] [Flat f] [UniversallyOpen f] [GeometricallyReduced f]
 

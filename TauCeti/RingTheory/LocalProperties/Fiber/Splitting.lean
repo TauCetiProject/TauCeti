@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.LocalProperties.Fiber
 import TauCeti.RingTheory.Flat.LocalCriterion
 import TauCeti.Algebra.Exact.Split
-import TauCeti.LinearAlgebra.Finsupp.Supported
+import TauCeti.Algebra.Module.Projective.FiniteFactorization
 import TauCeti.LinearAlgebra.TensorProduct.TensorKer
 
 /-!
@@ -63,29 +63,12 @@ theorem exists_leftInverse_iff_forall_injective_lTensor_residueField
   · have h : (r.lTensor I.ResidueField) ∘ₗ (f.lTensor I.ResidueField) = .id := by
       rw [← lTensor_comp, hr, lTensor_id]
     exact injective_of_comp_eq_id _ _ h
-  classical
-  -- Factor through the finite free summand supporting the image in the ambient free module.
-  obtain ⟨i, hi⟩ := (Module.projective_def' (R := R) (P := N)).mp inferInstance
-  obtain ⟨S, hS⟩ := (i ∘ₗ f).exists_finset_support_subset
-  let L := Finsupp.supported R R (S : Set N)
-  let e : L ≃ₗ[R] (S →₀ R) := Finsupp.supportedEquivFinsupp (S : Set N)
-  have : Module.Finite R L := Module.Finite.equiv e.symm
-  have : Module.Projective R L := Module.Projective.of_equiv e.symm
-  let a : L →ₗ[R] N := Finsupp.linearCombination R _root_.id ∘ₗ L.subtype
-  let b : N →ₗ[R] L := Finsupp.restrictDom R R (S : Set N) ∘ₗ i
-  let g : M →ₗ[R] L := (i ∘ₗ f).codRestrict L fun x ↦ (Finsupp.mem_supported R _).2 (hS x)
-  have hg : L.subtype ∘ₗ g = i ∘ₗ f := subtype_comp_codRestrict _ _ _
-  have hbg : b ∘ₗ f = g := by
-    dsimp only [b]
-    rw [comp_assoc, ← hg, ← comp_assoc, Finsupp.restrictDom_comp_subtype, id_comp]
-  have hag : a ∘ₗ g = f := by
-    dsimp only [a]
-    rw [comp_assoc, hg, ← comp_assoc, hi, id_comp]
-  obtain ⟨r, hr⟩ := exists_leftInverse_of_finite_of_residueField (N := L) g fun I _ ↦ by
+  obtain ⟨ι, _, b, a, hab⟩ := f.exists_finite_free_comp_eq
+  obtain ⟨r, hr⟩ := exists_leftInverse_of_finite_of_residueField (b ∘ₗ f) fun I _ ↦ by
     apply Function.Injective.of_comp (f := a.lTensor I.ResidueField)
-    rw [← coe_comp, ← lTensor_comp, hag]
+    rw [← coe_comp, ← lTensor_comp, ← comp_assoc, hab]
     exact hf I
-  exact ⟨r ∘ₗ b, by rw [comp_assoc, hbg, hr]⟩
+  exact ⟨r ∘ₗ b, by rw [comp_assoc, hr]⟩
 
 /-- If `M → N → P` is a complex with `M` finite, `N` finite projective and `P` projective, and
 its first map is injective and its middle term exact at every maximal residue-field fibre,

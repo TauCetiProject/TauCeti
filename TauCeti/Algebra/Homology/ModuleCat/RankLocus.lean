@@ -32,6 +32,8 @@ and vanishes elsewhere.
 * `HomologicalComplex.singleDegreeHomologyRankLocus`: the locus defined by the fibre ranks.
 * `CochainComplex.isOpen_singleDegreeHomologyRankLocus`: openness for bounded complexes of
   finite projectives.
+* `HomologicalComplex.isOpen_setOf_fiberHomologyRank_eq_and_adjacent_eq_zero`: openness of the
+  prescribed middle fibre rank with both adjacent ranks zero.
 * `HomologicalComplex.finite_projective_homology_and_rankAtStalk_eq_of_adjacent_fiber_rank`:
   finite projectivity and stalk rank from the three neighbouring maximal-fibre ranks.
 * `CochainComplex.finite_projective_homology_of_forall_mem_singleDegreeHomologyRankLocus`:
@@ -171,9 +173,8 @@ theorem isOpen_singleDegreeHomologyRankLocus (a b : ℤ) [K.IsStrictlyGE a] [K.I
     convert (K.upperSemicontinuous_finrank_homology_extendScalars
       (j := i) (hk := rfl)).isOpen_preimage 1 using 1
     ext p
-    have := K.finite_homology_extendScalars (algebraMap R p.asIdeal.ResidueField) i
     simp only [vanishing, Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_Iio, Nat.lt_one_iff,
-      HomologicalComplex.fiberHomologyRank_def, ← Module.finrank_eq_rank, Nat.cast_eq_zero]
+      K.fiberHomologyRank_eq_finrank, Nat.cast_eq_zero]
   let eu : PrimeSpectrum R → ℤ := fun p ↦
     (((ModuleCat.extendScalars (algebraMap R p.asIdeal.ResidueField)).mapHomologicalComplex
       (ComplexShape.up ℤ)).obj K).homologyEulerChar
@@ -201,6 +202,71 @@ namespace HomologicalComplex
 
 variable {R : Type u} [CommRing R] {ι : Type*} {c : ComplexShape ι}
   (K : HomologicalComplex (ModuleCat.{u} R) c)
+
+/-- The locus where the middle fibre homology has rank `r` and both adjacent ranks are zero is
+open. The terms in degrees `i, j, k` are finite and those in `j, k, k'` are projective, where
+`k'` is the degree after `k`. -/
+theorem isOpen_setOf_fiberHomologyRank_eq_and_adjacent_eq_zero {i j k k' : ι}
+    (hij : c.next i = j) (hi : c.prev j = i) (hk : c.next j = k)
+    (hjk : c.prev k = j) (hk' : c.next k = k') (r : ℕ)
+    [Module.Finite R (K.X i)] [Module.Finite R (K.X j)] [Module.Finite R (K.X k)]
+    [Module.Projective R (K.X j)]
+    [Module.Projective R (K.X k)] [Module.Projective R (K.X k')] :
+    IsOpen {p | K.fiberHomologyRank i p = 0 ∧ K.fiberHomologyRank j p = r ∧
+      K.fiberHomologyRank k p = 0} := by
+  let dim (a : ι) (p : PrimeSpectrum R) := finrank p.asIdeal.ResidueField
+    ((((ModuleCat.extendScalars (algebraMap R p.asIdeal.ResidueField)).mapHomologicalComplex
+      c).obj K).homology a)
+  let cokerDim (a b : ι) (p : PrimeSpectrum R) := finrank p.asIdeal.ResidueField
+    (p.asIdeal.Fiber (K.X b ⧸ LinearMap.range (K.d a b).hom))
+  have hsum (p : PrimeSpectrum R) :
+      dim j p + rankAtStalk (K.X k) p = cokerDim i j p + cokerDim j k p := by
+    have hdim : dim j p = _ := K.finrank_homology_extendScalars_eq hi hk p
+    rw [rankAtStalk_eq, hdim]
+    exact LinearMap.finrank_fiber_homology_add_finrank_fiber _ _ (K.hom_d_comp_hom_d) p
+  have heq : {p | K.fiberHomologyRank i p = 0 ∧ K.fiberHomologyRank j p = r ∧
+      K.fiberHomologyRank k p = 0} = {p | dim i p = 0 ∧ dim j p = r ∧ dim k p = 0} := by
+    ext p
+    simp only [Set.mem_ofPred_eq, K.fiberHomologyRank_eq_finrank,
+      Nat.cast_eq_zero, Nat.cast_inj, dim]
+  rw [heq, isOpen_iff_mem_nhds]
+  rintro p ⟨hpi, hpj, hpk⟩
+  have := Module.finitePresentation_of_projective R (K.X k)
+  have hl := LinearMap.eventually_finrank_fiber_homology_eq_zero_and_finrank_fiber_quotient_range_eq
+    (K.hom_d_comp_hom_d (i := c.prev i) (j := i) (k := j)) p
+    ((K.finrank_homology_extendScalars_eq rfl hij p).symm.trans hpi)
+  have hu :=
+    LinearMap.eventually_finrank_fiber_homology_eq_zero_and_finrank_fiber_quotient_range_left_eq
+      (K.hom_d_comp_hom_d (i := j) (j := k) (k := k')) p
+      ((K.finrank_homology_extendScalars_eq hjk hk' p).symm.trans hpk)
+  filter_upwards [hl, hu, (isLocallyConstant_rankAtStalk (R := R) (M := K.X k)).eventually_eq p]
+    with q hqi hqk hr
+  have hcij : cokerDim i j q = cokerDim i j p := hqi.2.2
+  have hcjk : cokerDim j k q = cokerDim j k p := hqk.2
+  refine ⟨(K.finrank_homology_extendScalars_eq rfl hij q).trans hqi.1, ?_,
+    (K.finrank_homology_extendScalars_eq hjk hk' q).trans hqk.1⟩
+  have := hsum p
+  have := hsum q
+  omega
+
+/-- For a nonnegative cochain complex whose terms in degrees `0, 1` are finite projective
+and whose degree-`2` term is projective, the primes where first fibre homology vanishes and
+degree-zero fibre homology has rank `r` form an open set. -/
+theorem
+    _root_.CochainComplex.isOpen_setOf_fiberHomologyRank_one_eq_zero_and_fiberHomologyRank_zero_eq
+    (L : CochainComplex (ModuleCat.{u} R) ℤ) [L.IsStrictlyGE 0]
+    [Module.Finite R (L.X 0)] [Module.Finite R (L.X 1)]
+    [Module.Projective R (L.X 0)] [Module.Projective R (L.X 1)] [Module.Projective R (L.X 2)]
+    (r : ℕ) : IsOpen {p | L.fiberHomologyRank 1 p = 0 ∧ L.fiberHomologyRank 0 p = r} := by
+  have : Module.Finite R (L.X (-1)) :=
+    ModuleCat.finite_of_isZero (L.isZero_of_isStrictlyGE 0 (-1) (by simp))
+  have hz (p : PrimeSpectrum R) : L.fiberHomologyRank (-1) p = 0 :=
+    (L.fiberHomologyRank_eq_zero_iff (-1) p).mpr
+      (ModuleCat.subsingleton_of_isZero (CochainComplex.isZero_of_isGE _ 0 (-1) (by simp)))
+  simpa only [hz, true_and, and_comm] using
+    L.isOpen_setOf_fiberHomologyRank_eq_and_adjacent_eq_zero (i := -1) (j := 0) (k := 1) (k' := 2)
+      (by simp) (by simp) (by simp) (by simp) (by simp) r
+
 
 /-- Vanishing in the two adjacent maximal fibres and rank `r` in the middle maximal fibre
 give finite projective homology of rank `r` at every prime. The terms in degrees

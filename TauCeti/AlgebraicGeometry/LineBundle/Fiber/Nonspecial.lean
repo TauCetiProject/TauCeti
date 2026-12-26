@@ -6,14 +6,13 @@ Authors: Kim Morrison
 module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.BaseChange.Canonical
-public import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
+public import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Loci
 public import TauCeti.AlgebraicGeometry.LineBundle.BaseIdeal.Basic
+import TauCeti.AlgebraicGeometry.Cohomology.Fiber.LineBundle
 import TauCeti.AlgebraicGeometry.Cohomology.FiberVanishing
 import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
-import TauCeti.AlgebraicGeometry.Cohomology.Semicontinuity
 import TauCeti.AlgebraicGeometry.LineBundle.Fiber.Nonvanishing
-import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.AlgebraicGeometry.Modules.BaseStalk
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.RingTheory.LocalProperties.Fiber
@@ -30,11 +29,12 @@ bundles of degree `g`: the ones on which the Abel map is invertible.
 The locus commutes with every base change (`InvertibleSheaf.rankOneNonspecialLocus_pullback`) and
 only depends on the class of `L` modulo line bundles from the base
 (`InvertibleSheaf.rankOneNonspecialLocus_congr`). Over a field, it is everything as soon as `L`
-has `h⁰ = 1` and `h¹ = 0` (`InvertibleSheaf.rankOneNonspecialLocus_eq_univ_of_field`). Suppose now
-that `S = Spec R` with `R` Noetherian and that `f` is proper and flat.
+has `h⁰ = 1` and `h¹ = 0` (`InvertibleSheaf.rankOneNonspecialLocus_eq_univ_of_field`). If `f` is
+proper and flat and `S` is locally Noetherian, the locus is open
+(`InvertibleSheaf.isOpen_rankOneNonspecialLocus`).
 
-* Near a point of the locus, the fibre `H⁰` has dimension at most one and the fibre `H¹` vanishes
-  (`exists_opens_fiberCohomologyFinrank_lt_two_and_subsingleton_cohomology_one_fiber`).
+Suppose now that `S = Spec R` with `R` Noetherian and that `f` is proper and flat.
+
 * If the fibre `H¹` vanishes everywhere, then a fibre with a nonzero section has one which extends
   to `X`
   (`InvertibleSheaf.exists_pullbackSections_fiberι_ne_zero_of_subsingleton_cohomology_one_fiber`).
@@ -72,13 +72,25 @@ variable {X S : Scheme.{u}}
 points of `S` at whose residue fibre `L` has a one-dimensional space of global sections and
 vanishing first cohomology. -/
 def rankOneNonspecialLocus (L : InvertibleSheaf X) (f : X ⟶ S) : Set S :=
-  {s | fiberCohomologyFinrank L.obj f 0 s = 1 ∧
-    Subsingleton (Cohomology ((Scheme.Modules.pullback (f.fiberι s)).obj L.obj) 1)}
+  L.obj.nonspecialFiberFinrankLocus f 1
+
+/-- The rank-one locus of a line bundle is the nonspecial finrank locus at rank one. -/
+theorem rankOneNonspecialLocus_eq_nonspecialFiberFinrankLocus (L : InvertibleSheaf X)
+    (f : X ⟶ S) : L.rankOneNonspecialLocus f = L.obj.nonspecialFiberFinrankLocus f 1 := by
+  rw [rankOneNonspecialLocus]
+
+/-- The rank-one nonspecial locus is open for a proper flat family over a locally Noetherian
+base. -/
+theorem isOpen_rankOneNonspecialLocus (L : InvertibleSheaf X) (f : X ⟶ S)
+    [IsLocallyNoetherian S] [IsProper f] [Flat f] : IsOpen (L.rankOneNonspecialLocus f) := by
+  rw [rankOneNonspecialLocus_eq_nonspecialFiberFinrankLocus]
+  exact L.isOpen_nonspecialFiberFinrankLocus f 1
 
 @[simp]
 theorem mem_rankOneNonspecialLocus_iff (L : InvertibleSheaf X) (f : X ⟶ S) (s : S) :
     s ∈ L.rankOneNonspecialLocus f ↔ fiberCohomologyFinrank L.obj f 0 s = 1 ∧
-      Subsingleton (Cohomology ((Scheme.Modules.pullback (f.fiberι s)).obj L.obj) 1) := Iff.rfl
+      Subsingleton (Cohomology ((Scheme.Modules.pullback (f.fiberι s)).obj L.obj) 1) :=
+  (L.obj.mem_nonspecialFiberFinrankLocus_iff f 1 s).trans and_comm
 
 /-- The rank-one nonspecial locus of the base change of a line bundle is the inverse image of its
 rank-one nonspecial locus. The base change is arbitrary. -/
@@ -86,36 +98,16 @@ theorem rankOneNonspecialLocus_pullback {X' S' : Scheme.{u}} {f : X ⟶ S} {f' :
     {g : S' ⟶ S} {g' : X' ⟶ X} [QuasiCompact f] [QuasiSeparated f]
     (H : IsPullback g' f' f g) (L : InvertibleSheaf X) :
     ((pullback g').obj L).rankOneNonspecialLocus f' = g ⁻¹' L.rankOneNonspecialLocus f := by
-  ext s'
-  rw [Set.mem_preimage, mem_rankOneNonspecialLocus_iff, mem_rankOneNonspecialLocus_iff,
-    pullback_obj_obj, H.fiberCohomologyFinrank_baseChange L.obj 0 s',
-    H.subsingleton_cohomology_fiber_baseChange_iff L.obj 1 s']
+  simpa only [rankOneNonspecialLocus_eq_nonspecialFiberFinrankLocus, pullback_obj_obj] using
+    L.obj.nonspecialFiberFinrankLocus_baseChange f H 1
 
 /-- Twisting by a line bundle from the base does not change the rank-one nonspecial locus. -/
 theorem rankOneNonspecialLocus_congr {f : X ⟶ S} {L M : InvertibleSheaf X} (N : InvertibleSheaf S)
     (h : LineBundleClass.mk L = LineBundleClass.mk M *
       LineBundleClass.pullback f (LineBundleClass.mk N)) :
     L.rankOneNonspecialLocus f = M.rankOneNonspecialLocus f := by
-  ext s
-  have : Subsingleton (LineBundleClass (Spec (S.residueField s))) :=
-    LineBundleClass.subsingleton_spec_of_isLocalRing _
-  -- A class from the base becomes trivial on the fibre, which lies over a field.
-  have hN : LineBundleClass.pullback (f.fiberι s)
-      (LineBundleClass.pullback f (LineBundleClass.mk N)) = 1 := by
-    rw [LineBundleClass.pullback_comp, f.fiber_fac s, ← LineBundleClass.pullback_comp]
-    exact (congrArg _ (Subsingleton.elim _ 1)).trans (LineBundleClass.pullback_one _)
-  have hs : LineBundleClass.mk ((pullback (f.fiberι s)).obj L) =
-      LineBundleClass.mk ((pullback (f.fiberι s)).obj M) := by
-    rw [← LineBundleClass.pullback_mk, ← LineBundleClass.pullback_mk, h,
-      LineBundleClass.pullback_mul, hN, mul_one]
-  obtain ⟨e⟩ := LineBundleClass.mk_eq_mk_iff.mp hs
-  rw [pullback_obj_obj, pullback_obj_obj] at e
-  let _ := f.fiberOverSpecResidueField s
-  have h₀ : fiberCohomologyFinrank L.obj f 0 s = fiberCohomologyFinrank M.obj f 0 s := by
-    rw [fiberCohomologyFinrank_def, fiberCohomologyFinrank_def]
-    exact finrank_cohomology_congr _ e 0
-  rw [mem_rankOneNonspecialLocus_iff, mem_rankOneNonspecialLocus_iff, h₀,
-    subsingleton_cohomology_congr e 1]
+  simpa only [rankOneNonspecialLocus_eq_nonspecialFiberFinrankLocus] using
+    nonspecialFiberFinrankLocus_congr N h 1
 
 /-- A line bundle on a proper family with a section which is nonzero on a residue fibre has nonzero
 zeroth cohomology on that fibre. -/
@@ -285,36 +277,6 @@ theorem exists_pullbackSections_fiberι_ne_zero_of_subsingleton_cohomology_one_f
   exists_pullbackSections_fiberι_ne_zero_of_surjective_cohomologyBaseChange_zero L.obj p hp
     fun H ↦ (L.bijective_cohomologyBaseChange_zero_of_forall_subsingleton_cohomology_one_fiber hL
       H).surjective
-
-/-- Near a point of the rank-one nonspecial locus, the zeroth cohomology of the fibres has
-dimension at most one and their first cohomology vanishes. -/
-theorem exists_opens_fiberCohomologyFinrank_lt_two_and_subsingleton_cohomology_one_fiber
-    {p : Spec (.of R)} (hp : p ∈ L.rankOneNonspecialLocus (X ↘ Spec (.of R))) :
-    ∃ U : (Spec (.of R)).Opens, p ∈ U ∧ ∀ q ∈ U,
-      fiberCohomologyFinrank L.obj (X ↘ Spec (.of R)) 0 q < 2 ∧ Subsingleton
-        (Cohomology ((Scheme.Modules.pullback ((X ↘ Spec (.of R)).fiberι q)).obj L.obj) 1) := by
-  have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of R))
-  have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of R))
-  have husc (n : ℕ) : UpperSemicontinuous fun q : Spec (.of R) ↦
-      fiberCohomologyFinrank L.obj (X ↘ Spec (.of R)) n q := by
-    have := upperSemicontinuous_finrank_cohomology_fiber L.obj
-      (fun x ↦ L.obj.flat_stalk_over_base R x) (fun n ↦ finite_cohomology_of_isProper R L.obj n) n
-    exact (funext fun q : PrimeSpectrum R ↦
-      (fiberCohomologyFinrank_eq_finrank_cohomology_pullback L.obj q n).symm) ▸ this
-  have hsub (q : Spec (.of R)) : fiberCohomologyFinrank L.obj (X ↘ Spec (.of R)) 1 q < 1 ↔
-      Subsingleton (Cohomology
-        ((Scheme.Modules.pullback ((X ↘ Spec (.of R)).fiberι q)).obj L.obj) 1) := by
-    let _ := (X ↘ Spec (.of R)).fiberOverSpecResidueField q
-    have : IsProper ((X ↘ Spec (.of R)).fiber q ↘
-        Spec (.of ((Spec (.of R)).residueField q))) :=
-      inferInstanceAs (IsProper (pullback.snd _ _))
-    have := finite_cohomology_of_isProper ((Spec (.of R)).residueField q)
-      ((Scheme.Modules.pullback ((X ↘ Spec (.of R)).fiberι q)).obj L.obj) 1
-    rw [Nat.lt_one_iff, fiberCohomologyFinrank_def]
-    exact Module.finrank_zero_iff
-  obtain ⟨U, hU, hUo, hpU⟩ := eventually_nhds_iff.mp
-    ((husc 0 p 2 (by simpa using hp.1.trans_lt one_lt_two)).and (husc 1 p 1 ((hsub p).mpr hp.2)))
-  exact ⟨⟨U, hUo⟩, hpU, fun q hq ↦ ⟨(hU q hq).1, (hsub q).mp (hU q hq).2⟩⟩
 
 end InvertibleSheaf
 
