@@ -444,6 +444,7 @@ variable (D : FiniteIsocrystal.{w} σ') {ι : Type*} {π : L}
 
 /-- Restriction of scalars along `e` has the same Newton slopes, with respect to `π` instead of
 `e π`. -/
+@[simp]
 theorem hasNewtonSlopes_restrictScalarsOfRingEquiv_iff {s : ι → ℚ} :
     ((restrictScalarsOfRingEquiv e he).obj D).frobenius.HasNewtonSlopes π s ↔
       D.frobenius.HasNewtonSlopes (e π) s := by
@@ -454,6 +455,7 @@ theorem hasNewtonSlopes_restrictScalarsOfRingEquiv_iff {s : ι → ℚ} :
 
 /-- Restriction of scalars along `e` has the same block slopes, with respect to `π` instead of
 `e π`. -/
+@[simp]
 theorem hasBlockSlopes_restrictScalarsOfRingEquiv_iff {S : Multiset ℚ} :
     ((restrictScalarsOfRingEquiv e he).obj D).frobenius.HasBlockSlopes π S ↔
       D.frobenius.HasBlockSlopes (e π) S := by
@@ -558,7 +560,7 @@ private theorem tensorIso_natural_left {D₁ D₂ : FiniteIsocrystal.{u} σ'} (f
         (restrictScalarsOfRingEquivTensorIso e he D₂ D).hom =
       (restrictScalarsOfRingEquivTensorIso e he D₁ D).hom ≫
         (restrictScalarsOfRingEquiv e he).map (f ▷ D) := by
-  refine hom_tensorObj_ext fun x y =>
+  refine tensorObj_hom_ext fun x y =>
     (restrictScalarsOfRingEquivSemilinearEquiv e he _).injective ?_
   -- Both sides send `x ⊗ y` to `f x ⊗ y`.
   simp only [hom_comp, LinearMap.comp_apply, whiskerRight_hom_tmul,
@@ -570,7 +572,7 @@ private theorem tensorIso_natural_right (D : FiniteIsocrystal.{u} σ')
         (restrictScalarsOfRingEquivTensorIso e he D D₂).hom =
       (restrictScalarsOfRingEquivTensorIso e he D D₁).hom ≫
         (restrictScalarsOfRingEquiv e he).map (D ◁ f) := by
-  refine hom_tensorObj_ext fun x y =>
+  refine tensorObj_hom_ext fun x y =>
     (restrictScalarsOfRingEquivSemilinearEquiv e he _).injective ?_
   -- Both sides send `x ⊗ y` to `x ⊗ f y`.
   simp only [hom_comp, LinearMap.comp_apply, whiskerLeft_hom_tmul,
@@ -585,7 +587,7 @@ private theorem tensorIso_associativity (D₁ D₂ D₃ : FiniteIsocrystal.{u} �
         (restrictScalarsOfRingEquiv e he).obj D₁ ◁
             (restrictScalarsOfRingEquivTensorIso e he D₂ D₃).hom ≫
           (restrictScalarsOfRingEquivTensorIso e he D₁ (D₂ ⊗ D₃)).hom := by
-  refine hom_tensorObj_tensorObj_ext fun x y z =>
+  refine tensorObj_tensorObj_hom_ext fun x y z =>
     (restrictScalarsOfRingEquivSemilinearEquiv e he _).injective ?_
   -- Both sides send `(x ⊗ y) ⊗ z` to `x ⊗ (y ⊗ z)`.
   simp only [hom_comp, LinearMap.comp_apply, whiskerRight_hom_tmul, whiskerLeft_hom_tmul,
@@ -598,7 +600,7 @@ private theorem tensorUnitIso_left_unitality (D : FiniteIsocrystal.{u} σ') :
           (restrictScalarsOfRingEquiv e he).obj D ≫
         (restrictScalarsOfRingEquivTensorIso e he _ D).hom ≫
           (restrictScalarsOfRingEquiv e he).map (λ_ D).hom := by
-  refine hom_tensorObj_ext fun a x =>
+  refine tensorObj_hom_ext fun a x =>
     (restrictScalarsOfRingEquivSemilinearEquiv e he _).injective ?_
   -- Both sides send `a ⊗ x` to `a • x`.
   simp only [hom_comp, LinearMap.comp_apply, whiskerRight_hom_tmul, leftUnitor_hom_hom_tmul,
@@ -611,7 +613,7 @@ private theorem tensorUnitIso_right_unitality (D : FiniteIsocrystal.{u} σ') :
           (restrictScalarsOfRingEquivTensorUnitIso e he).hom ≫
         (restrictScalarsOfRingEquivTensorIso e he D _).hom ≫
           (restrictScalarsOfRingEquiv e he).map (ρ_ D).hom := by
-  refine hom_tensorObj_ext fun x a =>
+  refine tensorObj_hom_ext fun x a =>
     (restrictScalarsOfRingEquivSemilinearEquiv e he _).injective ?_
   -- Both sides send `x ⊗ a` to `a • x`.
   simp only [hom_comp, LinearMap.comp_apply, whiskerLeft_hom_tmul, rightUnitor_hom_hom_tmul,
@@ -663,7 +665,7 @@ noncomputable instance :
     (restrictScalarsOfRingEquiv e he :
       FiniteIsocrystal.{u} σ' ⥤ FiniteIsocrystal.{u} σ).Braided where
   braided D₁ D₂ := by
-    refine hom_tensorObj_ext fun x y =>
+    refine tensorObj_hom_ext fun x y =>
       (restrictScalarsOfRingEquivSemilinearEquiv e he _).injective ?_
     -- Both sides send `x ⊗ y` to `y ⊗ x`.
     simp only [restrictScalarsOfRingEquiv_μ, hom_comp, LinearMap.comp_apply, braiding_hom_hom_tmul,
@@ -678,7 +680,7 @@ instance : (restrictScalarsEquivalenceOfRingEquiv e he :
     refine hom_restrictScalarsOfRingEquiv_ext fun a => ?_
     simp [-RingEquiv.symm_symm]
   leftAdjoint_μ D₁ D₂ := by
-    refine hom_tensorObj_ext fun x y =>
+    refine tensorObj_hom_ext fun x y =>
       (restrictScalarsOfRingEquivSemilinearEquiv e.symm _ _).injective ?_
     -- Both sides send `x ⊗ y` to `x ⊗ y`.
     simp [-RingEquiv.symm_symm, MonoidalCategory.tensorHom_def, whiskerLeft_hom_tmul,
@@ -735,26 +737,18 @@ theorem restrictScalarsOfRingEquivDualIso_inv_hom_apply (D : FiniteIsocrystal.{u
 
 variable {π : L} {π' : L'} (hπ : π ≠ 0) (hπ' : π' ≠ 0)
 
-include he in
-private theorem piCongrRight_standardBlockFrobenius (h : e π = π') (s : ℤ) (r : ℕ)
-    (x : Fin r → L) :
-    LinearEquiv.piCongrRightₛₗ (fun _ : Fin r => e.toSemilinearEquiv)
-        (standardBlockFrobenius σ.toRingEquiv π s r x) =
-      standardBlockFrobenius σ'.toRingEquiv π' s r
-        (LinearEquiv.piCongrRightₛₗ (fun _ : Fin r => e.toSemilinearEquiv) x) := by
-  ext i
-  simp only [LinearEquiv.piCongrRightₛₗ_apply, standardBlockFrobenius_apply]
-  split_ifs <;> simp [he, h]
-
 /-- **Restriction of scalars along `e` takes standard blocks to standard blocks**: the block
 `D(s, r)` over `(L, σ)`, for `π`, is the restriction of scalars of the block `D(s, r)` over
 `(L', σ')`, for `e π`. The isomorphism applies `e` to each coordinate. -/
 noncomputable def standardBlockIsoRestrictScalarsOfRingEquiv (h : e π = π') (s : ℤ) (r : ℕ) :
     standardBlock σ hπ s r ≅ (restrictScalarsOfRingEquiv e he).obj (standardBlock σ' hπ' s r) :=
-  -- The Frobenius of a standard block is `standardBlockFrobenius` by definition.
   isoRestrictScalarsOfRingEquiv (D := standardBlock σ hπ s r) (D' := standardBlock σ' hπ' s r)
-    (LinearEquiv.piCongrRightₛₗ fun _ => e.toSemilinearEquiv)
-    (piCongrRight_standardBlockFrobenius e he h s r)
+    (LinearEquiv.piCongrRightₛₗ fun _ => e.toSemilinearEquiv) fun x => by
+      subst h
+      have hx (y : Fin r → L) : LinearEquiv.piCongrRightₛₗ (fun _ => e.toSemilinearEquiv) y =
+          fun i => e (y i) := funext fun i => by simp
+      rw [standardBlock_frobenius, standardBlock_frobenius, hx, hx]
+      exact funext (map_standardBlockFrobenius_apply (e : L →+* L') he x)
 
 /-- The isomorphism `standardBlockIsoRestrictScalarsOfRingEquiv` applies `e` to each coordinate. -/
 @[simp]

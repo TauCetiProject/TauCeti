@@ -44,8 +44,8 @@ isocrystal, which makes this category rigid, is in `TauCeti.Algebra.Category.Fin
   their companions: the underlying linear maps of the monoidal structure maps are those of
   `ModuleCat L`.
 * `TauCeti.FiniteIsocrystal.associator_hom_hom_tmul` and its companions for whiskering, the unitors
-  and the braiding: their values on pure tensors. By `TauCeti.FiniteIsocrystal.hom_tensorObj_ext`
-  and `TauCeti.FiniteIsocrystal.hom_tensorObj_tensorObj_ext` these values determine a morphism.
+  and the braiding: their values on pure tensors. By `TauCeti.FiniteIsocrystal.tensorObj_hom_ext`
+  and `TauCeti.FiniteIsocrystal.tensorObj_tensorObj_hom_ext` these values determine a morphism.
 * `TauCeti.FiniteIsocrystal.finrank_tensorObj`: the rank of `D ⊗ D'` is the product of the ranks.
 
 ## Implementation notes
@@ -198,13 +198,13 @@ theorem hom_inv_rightUnitor (D : FiniteIsocrystal.{u} σ) :
 
 /-- Morphisms out of a tensor product of finite isocrystals agree once they agree on pure
 tensors. -/
-theorem hom_tensorObj_ext {f g : D₁ ⊗ D₂ ⟶ D₃}
+theorem tensorObj_hom_ext {f g : D₁ ⊗ D₂ ⟶ D₃}
     (h : ∀ (x : D₁) (y : D₂), f.hom (x ⊗ₜ y) = g.hom (x ⊗ₜ y)) : f = g :=
   hom_ext (TensorProduct.ext' h)
 
 /-- Morphisms out of a triple tensor product of finite isocrystals agree once they agree on pure
 tensors. -/
-theorem hom_tensorObj_tensorObj_ext {f g : (D₁ ⊗ D₂) ⊗ D₃ ⟶ D₄}
+theorem tensorObj_tensorObj_hom_ext {f g : (D₁ ⊗ D₂) ⊗ D₃ ⟶ D₄}
     (h : ∀ (x : D₁) (y : D₂) (z : D₃), f.hom ((x ⊗ₜ y) ⊗ₜ z) = g.hom ((x ⊗ₜ y) ⊗ₜ z)) : f = g :=
   hom_ext (TensorProduct.ext_threefold h)
 
