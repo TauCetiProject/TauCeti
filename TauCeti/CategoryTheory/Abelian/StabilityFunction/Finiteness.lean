@@ -17,11 +17,20 @@ import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.StabilityFunction
 Let `Z` be a stability function on an abelian category. An object `E` has a Harder–Narasimhan
 filtration if its subobjects of larger phase than `E` have only finitely many central charges. This
 is the case of Bayer's Proposition 3.3 in which only finitely many of the points `Z(X)` lie to the
-left of the line through `0` and `Z(E)`. A subobject `X` of larger phase than `E` has
-`Re Z(X) < max {0, Re Z(E)}`, so Bayer's Corollary 3.6 follows, for central charges in place of
-classes in a lattice `Λ`. Bayer applies the corollary to a deformation of the central charge of a
-stability condition with the heart `P((0, 1])` kept fixed, where the support property bounds the
-classes of the subobjects in question (Bayer, Lemma 5.6).
+left of the line through `0` and `Z(E)`.
+
+A subobject `X` of larger phase than `E` has `Re Z(X) < max {0, Re Z(E)}`. So it is enough that the
+subobjects `X` with `Re Z(X) < max {0, Re Z(E)}` have only finitely many central charges. This is a
+variant of Bayer's Corollary 3.6, which assumes that these subobjects have only finitely many
+classes in a lattice `Λ` through which `Z` factors. Finitely many classes give finitely many central
+charges, so the condition here is weaker, and no lattice is needed to state it. Bayer applies the
+corollary to a deformation of the central charge of a stability condition with the heart
+`P((0, 1])` kept fixed, where the support property bounds the classes of the subobjects in question
+(Bayer, Lemma 5.6).
+
+Bridgeland's Proposition 2.4 (`CategoryTheory.StabilityFunction.hasHNProperty_of_wellFounded`) has
+chain conditions on every object, and gives filtrations of all objects at once. The criteria here
+are for one object at a time.
 
 ## Main results
 
@@ -29,23 +38,11 @@ classes of the subobjects in question (Bayer, Lemma 5.6).
   Harder–Narasimhan filtration if its subobjects of larger phase have finitely many central charges.
 * `CategoryTheory.StabilityFunction.re_centralCharge_lt_of_phase_lt`: `Re Z(X) < max {0, Re Z(Y)}`
   for a subobject `X` of `Y` of larger phase.
-* `CategoryTheory.StabilityFunction.nonempty_hnFiltration_of_finite`: Bayer's Corollary 3.6, the
-  criterion for the subobjects `X` of `E` with `Re Z(X) < max {0, Re Z(E)}`.
+* `CategoryTheory.StabilityFunction.nonempty_hnFiltration_of_finite`: the variant of Bayer's
+  Corollary 3.6 for central charges: an object `E` has a Harder–Narasimhan filtration if its
+  subobjects `X` with `Re Z(X) < max {0, Re Z(E)}` have finitely many central charges.
 * `CategoryTheory.StabilityFunction.hasHNProperty_of_finite`: the Harder–Narasimhan property, if
-  every object satisfies the condition of Bayer's Corollary 3.6.
-
-## Implementation notes
-
-Bayer's Proposition 3.3 is about the Harder–Narasimhan polygon of `E`, the convex hull of the
-central charges of the subobjects of `E`. Here the filtration is built from its first step. If `E`
-is nonzero and not semistable, let `M` be a subobject with the largest phase and, among those, the
-largest `|Z(M)|`. It is semistable, and the nonzero subobjects of `E / M` have smaller phase than
-`M`. The preimage in `E` of a subobject of `E / M` of larger phase than `E / M` has larger phase
-than `E`, so adding `Z(M)` maps the central charges that count for `E / M` to those that count for
-`E`. It does not reach `Z(M)` itself, so the recursion on `E / M` ends.
-
-Bridgeland's Proposition 2.4 (`CategoryTheory.StabilityFunction.hasHNProperty_of_wellFounded`) has
-conditions on every object, so it gives only the statement for all objects at once.
+  every object satisfies this condition.
 
 ## References
 
@@ -139,17 +136,6 @@ private lemma exists_isSemistable_of_finite {E : C} (hE : ¬ IsZero E) (hE' : ¬
     exact hnorm.not_gt
       (lt_add_of_pos_right _ (norm_pos_iff.2 (mt Z.centralCharge_eq_zero_iff.1 hY)))
 
-/-- The quotient of `Y` by a subobject `X` of larger phase is nonzero, of smaller phase than
-`Y`. -/
-private lemma phase_cokernel_lt (i : X ⟶ Y) [Mono i] (h : Z.phase Y < Z.phase X) :
-    ¬ IsZero (cokernel i) ∧ Z.phase (cokernel i) < Z.phase Y := by
-  have hi := cokernelSequence_shortExact i
-  have hQ : ¬ IsZero (cokernel i) := fun h₀ ↦ by
-    have : IsIso i := hi.isIso_f_iff.2 h₀
-    exact h.ne' (Z.phase_eq_of_iso (asIso i))
-  -- The terms of `ShortComplex.cokernelSequence i` are `X`, `Y` and `cokernel i`, by definition.
-  exact ⟨hQ, (lt_iff_lt_of_le_iff_le (Z.phase_le_phase_iff_of_shortExact hi hQ)).1 h⟩
-
 /-- Let `M` be a subobject of `E` of larger phase than `E`. Adding `Z(M)` maps
 `destabilizingCharges Z (E / M)` into `destabilizingCharges Z E` and does not reach `Z(M)`. So if
 `destabilizingCharges Z E` is finite, then `destabilizingCharges Z (E / M)` is finite and
@@ -166,10 +152,9 @@ private lemma finite_destabilizingCharges_cokernel {E : C} (M : Subobject E)
       -- The preimage of `S` in `E` is the kernel of `E ⟶ (E / M) / S`, whose target has smaller
       -- phase than `E`.
       let p := cokernel.π M.arrow ≫ cokernel.π S.arrow
-      obtain ⟨hQ, hlt⟩ := phase_cokernel_lt S.arrow hS
-      have hp := (lt_iff_lt_of_le_iff_le
-        (Z.phase_le_phase_iff_of_shortExact (kernelSequence_shortExact p) hQ)).2
-          (hlt.trans (phase_cokernel_lt M.arrow hEM).2)
+      have hp := (lt_iff_lt_of_le_iff_le (Z.phase_le_phase_iff_of_shortExact
+        (kernelSequence_shortExact p) (Z.not_isZero_cokernel_of_phase_lt S.arrow hS))).2
+          ((Z.phase_cokernel_lt S.arrow hS).trans (Z.phase_cokernel_lt M.arrow hEM))
       convert mem_destabilizingCharges (kernel.ι p) hp using 1
       have h₁ := congrArg Z.centralCharge (AbelianK0.of_eq_add_of_cokernel M.arrow)
       have h₂ := congrArg Z.centralCharge (AbelianK0.of_eq_add_of_cokernel S.arrow)
@@ -207,8 +192,10 @@ theorem nonempty_hnFiltration_of_finite_phase_lt (E : C)
   exact (G.phase_factor_le (Nat.zero_le j) hj).trans_lt
     (hmax m (G.isSemistable_factor 0 (by omega)).not_isZero)
 
-/-- **Bayer, Corollary 3.6.** An object `E` has a Harder–Narasimhan filtration if its subobjects `X`
-with `Re Z(X) < max {0, Re Z(E)}` have only finitely many central charges. -/
+/-- An object `E` has a Harder–Narasimhan filtration if its subobjects `X` with
+`Re Z(X) < max {0, Re Z(E)}` have only finitely many central charges. This is a variant of Bayer's
+Corollary 3.6, which assumes that these subobjects have only finitely many classes in a lattice `Λ`
+through which `Z` factors. -/
 theorem nonempty_hnFiltration_of_finite (E : C)
     (h : {z : ℂ | z.re < max 0 (Z.centralCharge (AbelianK0.of E)).re ∧
       ∃ X : Subobject E, Z.centralCharge (AbelianK0.of (X : C)) = z}.Finite) :
@@ -217,9 +204,10 @@ theorem nonempty_hnFiltration_of_finite (E : C)
   rintro _ ⟨X, hX, rfl⟩
   exact ⟨Z.re_centralCharge_lt_of_phase_lt X.arrow hX, X, rfl⟩
 
-/-- **Bayer, Corollary 3.6**, for all objects. A stability function `Z` has the Harder–Narasimhan
-property if, for every object `E`, the subobjects `X` of `E` with `Re Z(X) < max {0, Re Z(E)}` have
-only finitely many central charges. -/
+/-- A stability function `Z` has the Harder–Narasimhan property if, for every object `E`, the
+subobjects `X` of `E` with `Re Z(X) < max {0, Re Z(E)}` have only finitely many central charges.
+This is the variant of Bayer's Corollary 3.6 in
+`CategoryTheory.StabilityFunction.nonempty_hnFiltration_of_finite`, for all objects. -/
 theorem hasHNProperty_of_finite
     (h : ∀ E : C, {z : ℂ | z.re < max 0 (Z.centralCharge (AbelianK0.of E)).re ∧
       ∃ X : Subobject E, Z.centralCharge (AbelianK0.of (X : C)) = z}.Finite) :

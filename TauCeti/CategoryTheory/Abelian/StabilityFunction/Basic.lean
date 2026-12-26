@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.CategoryTheory.Abelian.Subcategory
 public import Mathlib.CategoryTheory.Simple
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
@@ -241,6 +242,18 @@ theorem phase_X₂_eq_phase_X₃_of_isZero_X₁ (Z : StabilityFunction C) {S : S
     (hS : S.ShortExact) (h₁ : IsZero S.X₁) : Z.phase S.X₂ = Z.phase S.X₃ := by
   have : IsIso S.g := hS.isIso_g_iff.2 h₁
   exact Z.phase_eq_of_iso (asIso S.g)
+
+/-- The quotient of `Y` by a subobject `X` of larger phase than `Y` is nonzero. -/
+theorem not_isZero_cokernel_of_phase_lt (Z : StabilityFunction C) {X Y : C} (i : X ⟶ Y) [Mono i]
+    (h : Z.phase Y < Z.phase X) : ¬ IsZero (cokernel i) := fun h₀ ↦
+  h.ne (Z.phase_X₂_eq_phase_X₁_of_isZero_X₃ (cokernelSequence_shortExact i) h₀)
+
+/-- The quotient of `Y` by a subobject `X` of larger phase than `Y` has smaller phase than `Y`. -/
+theorem phase_cokernel_lt (Z : StabilityFunction C) {X Y : C} (i : X ⟶ Y) [Mono i]
+    (h : Z.phase Y < Z.phase X) : Z.phase (cokernel i) < Z.phase Y :=
+  -- The terms of `ShortComplex.cokernelSequence i` are `X`, `Y` and `cokernel i`, by definition.
+  (lt_iff_lt_of_le_iff_le (Z.phase_le_phase_iff_of_shortExact (cokernelSequence_shortExact i)
+    (Z.not_isZero_cokernel_of_phase_lt i h))).1 h
 
 /-- A nonzero middle term of a short exact sequence has phase at most `φ` when each nonzero outer
 term does. -/
