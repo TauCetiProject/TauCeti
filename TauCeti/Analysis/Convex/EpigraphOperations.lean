@@ -115,13 +115,30 @@ theorem convex_epigraph_add [AddCommGroup E] [Module ℝ E] {f g : E → EReal}
 
 /-- Adding a constant, possibly infinite, to a function with convex real epigraph gives a function
 with convex real epigraph. -/
-theorem convex_epigraph_add_const [AddCommMonoid E] [Module ℝ E] {f : E → EReal}
+theorem convex_epigraph_add_const [AddCommMonoid E] [SMul ℝ E] {f : E → EReal}
     (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (c : EReal) :
     Convex ℝ {p : E × ℝ | f p.1 + c ≤ p.2} := by
-  let : AddCommGroup E := Module.addCommMonoidToAddCommGroup ℝ
-  rcases eq_or_ne c ⊥ with rfl | hc
-  · simpa only [EReal.add_bot] using convex_epigraph_const ⊥
-  · exact convex_epigraph_add hf (convex_epigraph_const c) fun _ ↦ hc
+  refine (convex_epigraph_iff (f := fun x ↦ f x + c)).2 fun x y r s hx hy a b ha hb hab ↦ ?_
+  induction c with
+  | bot => simp
+  | coe c =>
+    have hshift (v : E) (t : ℝ) : f v + c ≤ t ↔ f v ≤ ((t - c : ℝ) : EReal) := by
+      rw [EReal.coe_sub, EReal.le_sub_iff_add_le (by simp) (by simp)]
+    rw [hshift] at hx hy ⊢
+    refine (convex_epigraph_iff.1 hf hx hy ha hb hab).trans_eq (congrArg _ ?_)
+    linear_combination -c * hab
+  | top =>
+    -- Both endpoint values are `⊥`, so `f` lies below every real at the combination.
+    have hbot {v : E} {t : ℝ} (h : f v + ⊤ ≤ t) : f v = ⊥ := by
+      by_contra hv
+      rw [EReal.add_top_of_ne_bot hv] at h
+      exact EReal.coe_ne_top t (top_le_iff.1 h)
+    have hcomb : f (a • x + b • y) = ⊥ := (EReal.eq_bot_iff_forall_lt _).2 fun t ↦ by
+      refine (convex_epigraph_iff.1 hf (r := t - 1) (s := t - 1) (hbot hx ▸ bot_le)
+        (hbot hy ▸ bot_le) ha hb hab).trans_lt (EReal.coe_lt_coe_iff.2 ?_)
+      rw [← add_mul, hab]
+      linarith
+    simp [hcomb]
 
 /-- Precomposing a function with convex real epigraph with an affine map gives a function with
 convex real epigraph. -/
