@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Symmetry
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
@@ -415,12 +416,10 @@ theorem norm_analyticFamilyMap_le (hT : IsBoundedAnalyticFamily T T₀ T₁)
   have hθ : θ ∈ Icc 0 1 := by_contra fun h => hu (eq_zero_of_notMem h u)
   -- as `u ≠ 0`, both endpoint spaces are nonzero, so the bounds force `M₀, M₁ ≥ 0`
   obtain ⟨_, _⟩ := nontrivial_of_ne_zero hu
-  obtain ⟨x₀, hx₀⟩ := exists_ne (0 : X₀)
-  obtain ⟨x₁, hx₁⟩ := exists_ne (0 : X₁)
   have hM₀ : 0 ≤ M₀ :=
-    nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (h₀ 0 x₀)) (norm_pos_iff.2 hx₀)
+    (subsingleton_or_nonneg_of_norm_le (h₀ 0)).resolve_left (not_subsingleton X₀)
   have hM₁ : 0 ≤ M₁ :=
-    nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (h₁ 0 x₁)) (norm_pos_iff.2 hx₁)
+    (subsingleton_or_nonneg_of_norm_le (h₁ 0)).resolve_left (not_subsingleton X₁)
   -- apply the bound for the positive constants `M₀ + ε`, `M₁ + ε` and let `ε → 0`
   exact le_rpow_mul_rpow_mul_of_forall_pos hθ fun _ hε =>
     norm_analyticFamilyMap_le_of_pos hT (by positivity) (by positivity)
