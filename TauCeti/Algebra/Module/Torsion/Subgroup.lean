@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.GroupTheory.Index
-import TauCeti.Algebra.Module.Torsion.Powers
 
 /-!
 # Torsion in additive subgroups
@@ -28,8 +27,8 @@ through the `n`-torsion subgroup of the target (`AddMonoidHom.torsionByEquiv`).
 Finiteness of torsion subgroups propagates: if `A[m]` and `A[n]` are finite, so is `A[m * n]`,
 with `#A[m * n] ≤ #A[m] * #A[n]` (`AddSubgroup.finite_torsionBy_mul`,
 `AddSubgroup.natCard_torsionBy_mul_le`), since multiplication by `m` maps `A[m * n]` to `A[n]` with
-fibres the cosets of `A[m]`. In particular a finite `A[p]` gives finite `A[p ^ k]` of order at most
-`#A[p] ^ k`.
+fibres the cosets of `A[m]`. In particular `#A[p ^ k] ≤ #A[p] ^ k`
+(`AddSubgroup.natCard_torsionBy_pow_le`).
 -/
 
 public section
@@ -112,17 +111,6 @@ theorem finite_torsionBy_mul {m n : ℕ} [Finite A[m]] [Finite A[n]] : Finite A[
   have hfin : ((A[(m * n : ℕ)] : AddSubgroup A) : Set A).Finite :=
     h ▸ (Set.toFinite _).preimage' fun b _ ↦ finite_setOf_nsmul_eq b
   exact hfin.to_subtype
-
-/-- Finiteness of `A[p]` gives finiteness of `A[p ^ k]` for every `k`: the case `I = (p)` of
-`Ideal.FG.finite_torsionBySet_pow`. -/
-theorem finite_torsionBy_pow {p : ℕ} [Finite A[p]] (k : ℕ) : Finite A[(p ^ k : ℕ)] := by
-  have : Finite (Submodule.torsionBySet ℤ A (Ideal.span {(p : ℤ)})) := by
-    rw [Submodule.torsionBySet_ideal_span_singleton_eq]
-    exact ‹Finite A[p]›
-  have := Ideal.FG.finite_torsionBySet_pow (M := A) (Submodule.fg_span_singleton (p : ℤ)) k
-  rw [Ideal.span_singleton_pow, Submodule.torsionBySet_ideal_span_singleton_eq] at this
-  rw [Nat.cast_pow]
-  exact this
 
 /-- `#A[m * n] ≤ #A[m] * #A[n]`, where `#` is `Nat.card`, so an infinite group counts as `0`. -/
 theorem natCard_torsionBy_mul_le (m n : ℕ) :

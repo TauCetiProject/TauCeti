@@ -25,13 +25,11 @@ compared with the wild kernel of `F`.
 
 The subgroup is functorial, identified by isomorphisms, compatible with products and direct sums,
 the whole group for a divisible group, and zero for residually finite groups, groups of bounded
-exponent and `ℤ`. For a finite set `s`, the intersections `s ∩ m A` equal `s ∩ div A` for every
+exponent and `ℤ`. For a finite subgroup `T`, the intersections `T ⊓ m A` equal `T ⊓ div A` for every
 nonzero multiple `m` of a single positive `m₀`
-(`TauCeti.AddCommGroup.exists_inter_range_nsmul_eq_inter_divisibleSubgroup`): finitely many moduli
-exclude the finitely many elements of `s` outside `div A`. The same holds for a finite subgroup `T`
-in place of `s` (`TauCeti.AddCommGroup.exists_inf_range_nsmul_eq_inf_divisibleSubgroup`). When `T`
-contains `div A`, these intersections are `div A` itself. A modulus annihilating `T` need not be
-such an `m₀`.
+(`TauCeti.AddCommGroup.exists_inf_range_nsmul_eq_inf_divisibleSubgroup`): finitely many moduli
+exclude the finitely many elements of `T` outside `div A`. When `T` contains `div A`, these
+intersections are `div A` itself. A modulus annihilating `T` need not be such an `m₀`.
 
 ## Main definitions
 
@@ -52,10 +50,9 @@ such an `m₀`.
   `TauCeti.AddCommGroup.divisibleSubgroup_eq_bot_of_residuallyFinite`,
   `TauCeti.AddCommGroup.divisibleSubgroup_int`: `div A = 0` for groups of bounded exponent,
   residually finite groups and `ℤ`.
-* `TauCeti.AddCommGroup.exists_inter_range_nsmul_eq_inter_divisibleSubgroup`,
-  `TauCeti.AddCommGroup.exists_inf_range_nsmul_eq_inf_divisibleSubgroup`,
+* `TauCeti.AddCommGroup.exists_inf_range_nsmul_eq_inf_divisibleSubgroup`,
   `TauCeti.AddCommGroup.exists_inf_range_nsmul_eq_divisibleSubgroup`: the eventual
-  multiplication-intersection theorem, for finite sets and finite subgroups.
+  multiplication-intersection theorem.
 
 ## References
 
@@ -243,38 +240,30 @@ theorem divisibleSubgroup_int : divisibleSubgroup ℤ = ⊥ := by
   rw [nsmul_eq_mul] at hy
   exact mem_bot.2 <| Int.eq_zero_of_dvd_of_natAbs_lt_natAbs ⟨y, hy.symm⟩ (by omega)
 
-/-- **Eventual multiplication-intersection.** If `s` is a finite set, there is an `m₀ ≠ 0` with
-`s ∩ m A = s ∩ div A` for every `m ≠ 0` divisible by `m₀`. -/
-theorem exists_inter_range_nsmul_eq_inter_divisibleSubgroup {s : Set A} (hs : s.Finite) :
-    ∃ m₀ : ℕ, m₀ ≠ 0 ∧ ∀ m : ℕ, m ≠ 0 → m₀ ∣ m →
-      s ∩ (nsmulAddMonoidHom (α := A) m).range = s ∩ divisibleSubgroup A := by
-  classical
-  -- Each element outside `div A` is excluded from `n A` by some modulus `n ≠ 0`.
-  have hex (t : A) (ht : t ∉ divisibleSubgroup A) : ∃ n : ℕ, n ≠ 0 ∧ ∀ y : A, n • y ≠ t := by
-    simpa [mem_divisibleSubgroup_iff] using ht
-  choose! f hf0 hf using hex
-  -- Take for `m₀` the product of these moduli over the finitely many elements of `s` outside
-  -- `div A`.
-  let t : Finset A := hs.toFinset.filter (· ∉ divisibleSubgroup A)
-  have ht {x : A} : x ∈ t ↔ x ∈ s ∧ x ∉ divisibleSubgroup A := by
-    simp [t]
-  refine ⟨∏ x ∈ t, f x, Finset.prod_ne_zero_iff.2 fun x hx ↦ hf0 x (ht.1 hx).2,
-    fun m hm hdvd ↦ subset_antisymm (fun x hx ↦ ?_)
-      (Set.inter_subset_inter_right s (divisibleSubgroup_le_range_nsmul hm))⟩
-  obtain ⟨hxs, y, hy⟩ := hx
-  refine ⟨hxs, ?_⟩
-  by_contra hx'
-  obtain ⟨k, hk⟩ := (Finset.dvd_prod_of_mem f (ht.2 ⟨hxs, hx'⟩)).trans hdvd
-  refine hf x hx' (k • y) ?_
-  rw [smul_smul, ← hk, ← hy, nsmulAddMonoidHom_apply]
-
 /-- **Eventual multiplication-intersection.** If `T` is a finite subgroup, there is an `m₀ ≠ 0`
 with `T ⊓ m A = T ⊓ div A` for every `m ≠ 0` divisible by `m₀`. -/
 theorem exists_inf_range_nsmul_eq_inf_divisibleSubgroup (T : AddSubgroup A) [Finite T] :
     ∃ m₀ : ℕ, m₀ ≠ 0 ∧ ∀ m : ℕ, m ≠ 0 → m₀ ∣ m →
       T ⊓ (nsmulAddMonoidHom (α := A) m).range = T ⊓ divisibleSubgroup A := by
-  obtain ⟨m₀, hm₀, h⟩ := exists_inter_range_nsmul_eq_inter_divisibleSubgroup (T : Set A).toFinite
-  exact ⟨m₀, hm₀, fun m hm hdvd ↦ SetLike.coe_injective (by simpa using h m hm hdvd)⟩
+  classical
+  -- Each element outside `div A` is excluded from `n A` by some modulus `n ≠ 0`.
+  have hex (t : A) (ht : t ∉ divisibleSubgroup A) : ∃ n : ℕ, n ≠ 0 ∧ ∀ y : A, n • y ≠ t := by
+    simpa [mem_divisibleSubgroup_iff] using ht
+  choose! f hf0 hf using hex
+  -- Take for `m₀` the product of these moduli over the finitely many elements of `T` outside
+  -- `div A`.
+  let s : Finset A := ((T : Set A).toFinite.toFinset).filter (· ∉ divisibleSubgroup A)
+  have hs {t : A} : t ∈ s ↔ t ∈ T ∧ t ∉ divisibleSubgroup A := by
+    simp [s]
+  refine ⟨∏ t ∈ s, f t, Finset.prod_ne_zero_iff.2 fun t ht ↦ hf0 t (hs.1 ht).2,
+    fun m hm hdvd ↦ le_antisymm (fun x hx ↦ ?_)
+      (inf_le_inf_left T (divisibleSubgroup_le_range_nsmul hm))⟩
+  obtain ⟨hxT, y, hy⟩ := mem_inf.1 hx
+  refine mem_inf.2 ⟨hxT, ?_⟩
+  by_contra hx'
+  obtain ⟨k, hk⟩ := (Finset.dvd_prod_of_mem f (hs.2 ⟨hxT, hx'⟩)).trans hdvd
+  refine hf x hx' (k • y) ?_
+  rw [smul_smul, ← hk, ← hy, nsmulAddMonoidHom_apply]
 
 /-- **Eventual multiplication-intersection.** If `T` is a finite subgroup containing `div A`, there
 is an `m₀ ≠ 0` with `T ⊓ m A = div A` for every `m ≠ 0` divisible by `m₀`. -/

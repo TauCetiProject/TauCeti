@@ -9,24 +9,18 @@ public import Mathlib.GroupTheory.PGroup
 public import TauCeti.Algebra.Module.Torsion.Subgroup
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import TauCeti.Algebra.Group.Exponent
-import TauCeti.Algebra.Group.Primary.Basic
-import TauCeti.Data.Nat.GCD
 import TauCeti.GroupTheory.PGroup.Basic
 
 /-!
 # Torsion subgroups of abelian `p`-groups
 
-In an abelian `p`-group `G`, every torsion subgroup `G[q]` with `q ≠ 0` lies in `G[p ^ q]`: the
-part of `q` prime to `p` acts invertibly on `p`-primary elements. So finiteness of `G[p]` makes
-every `G[q]` with `q ≠ 0` finite. The subgroup `G[p]` also detects triviality: a subgroup of `G`
-meeting `G[p]` only in zero is zero. For a finite `p`-group, the order of `G` is at most
+In an abelian `p`-group `G`, the subgroup `G[p]` detects triviality: a subgroup of `G` meeting
+`G[p]` only in zero is zero. For a finite `p`-group, the order of `G` is at most
 `#G[p] ^ k` where `p ^ k` is the exponent, so a finite `p`-group with at most `p` elements
 killed by `p` is cyclic.
 
 ## Main results
 
-* `IsAddPGroup.torsionBy_le_torsionBy_pow`: `G[q] ≤ G[p ^ q]` for `q ≠ 0`.
-* `IsAddPGroup.finite_torsionBy`: finite `G[p]` gives finite `G[q]` for every `q ≠ 0`.
 * `IsAddPGroup.eq_bot_of_disjoint_torsionBy`: a subgroup meeting `G[p]` trivially is zero.
 * `IsAddPGroup.isAddCyclic_of_natCard_torsionBy_le`: a finite `p`-group with at most `p`
   elements killed by `p` is cyclic.
@@ -39,25 +33,6 @@ open AddSubgroup
 namespace IsAddPGroup
 
 variable {p : ℕ} {G : Type*} [AddCommGroup G]
-
-/-- In a `p`-group, an element killed by `q ≠ 0` is killed by `p ^ q`. Here `p` need not be
-prime. -/
-theorem torsionBy_le_torsionBy_pow (hG : IsAddPGroup p G) {q : ℕ} (hq : q ≠ 0) :
-    G[q] ≤ G[(p ^ q : ℕ)] := by
-  -- Write `q = a * c` with `a ∣ p ^ q` and `c` prime to `p`.
-  obtain ⟨a, c, hac, ⟨b, hb⟩, hc⟩ := Nat.exists_eq_mul_dvd_pow_coprime hq p
-  intro x hx
-  exact torsionBy.nsmul_iff.2 <|
-    TauCeti.AddCommMonoid.pow_nsmul_eq_zero_of_mem_primaryComponent hc.symm
-      (by rw [hb, mul_right_comm, mul_nsmul, ← hac, torsionBy.nsmul_iff.1 hx, smul_zero])
-      (AddCommMonoid.mem_primaryComponent.2 (hG x))
-
-/-- A `p`-group with finite `p`-torsion has finite `q`-torsion for every `q ≠ 0`. Here `p` need
-not be prime. -/
-theorem finite_torsionBy (hG : IsAddPGroup p G) [Finite G[p]] {q : ℕ} (hq : q ≠ 0) :
-    Finite G[q] :=
-  haveI := finite_torsionBy_pow (A := G) (p := p) q
-  Finite.of_injective _ (inclusion_injective (hG.torsionBy_le_torsionBy_pow hq))
 
 /-- In a `p`-group, a subgroup meeting the `p`-torsion trivially is zero. Here `p` need not be
 prime. -/

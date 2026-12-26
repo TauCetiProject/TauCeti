@@ -34,8 +34,9 @@ invertible on the coefficients. For a field `𝕜` acting on `E` in which `p ≠
 (`transition_derivative`). It therefore induces the derivative
 `TauCeti.LocallyAnalytic.derivative 𝕜` of locally analytic functions `LA(ℤ_p, E)`, which is the
 derivative of the evaluated functions with a quadratic remainder
-(`LocallyAnalytic.exists_norm_eval_sub_sub_smul_eval_derivative_le`). It vanishes on stage vectors
-whose coefficients of positive degree vanish (`LocallyAnalytic.derivative_ofStage_eq_zero`).
+(`LocallyAnalytic.exists_norm_eval_sub_sub_smul_eval_derivative_le`). The `n`-th derivative vanishes
+on stage vectors whose coefficients of degree at least `n` vanish
+(`LocallyAnalytic.iterate_derivative_ofStage_eq_zero`).
 
 The transpose derivative of distributions is in
 `TauCeti.NumberTheory.Padics.Distribution.Derivative`, and the Leibniz rules for multiplication by
@@ -55,8 +56,8 @@ the coordinate are in `TauCeti.NumberTheory.Padics.Distribution.Mul.Coord`.
   `TauCeti.LocallyAnalytic.exists_norm_eval_sub_sub_smul_eval_derivative_le`: the derivatives
   differentiate the evaluated functions, with a quadratic remainder.
 * `TauCeti.AnalyticStage.transition_derivative`: the derivative commutes with re-expansion.
-* `TauCeti.LocallyAnalytic.derivative_ofStage_eq_zero`: the derivative vanishes on stage vectors
-  whose coefficients of positive degree vanish.
+* `TauCeti.LocallyAnalytic.iterate_derivative_ofStage_eq_zero`: the `n`-th derivative vanishes on
+  stage vectors whose coefficients of degree at least `n` vanish.
 
 ## References
 
@@ -308,13 +309,20 @@ theorem derivative_ofStage (h : ℕ) (c : AnalyticStage p h E) :
     derivative 𝕜 (ofStage 𝕜 h c) = ofStage 𝕜 h (AnalyticStage.derivative 𝕜 c) := by
   rw [derivative, ofStage_def, Module.DirectLimit.map_apply_of, ContinuousLinearMap.coe_coe]
 
-/-- **The derivative vanishes on a stage vector with no coefficients of positive degree.** -/
-theorem derivative_ofStage_eq_zero {h : ℕ} {c : AnalyticStage p h E}
-    (hc : ∀ a n, c (a, n + 1) = 0) : derivative 𝕜 (ofStage 𝕜 h c) = 0 := by
-  have hc' : AnalyticStage.derivative 𝕜 c = 0 := by
-    ext ⟨a, n⟩
-    simp [hc]
-  rw [derivative_ofStage, hc', map_zero]
+/-- **The `n`-th derivative vanishes on a stage vector with no coefficients of degree at least
+`n`.** -/
+theorem iterate_derivative_ofStage_eq_zero {h n : ℕ} {c : AnalyticStage p h E}
+    (hc : ∀ a j, n ≤ j → c (a, j) = 0) : (derivative 𝕜)^[n] (ofStage 𝕜 h c) = 0 := by
+  induction n generalizing c with
+  | zero =>
+    have hc0 : c = 0 := by
+      ext ⟨a, j⟩
+      simp [hc]
+    simp [hc0]
+  | succ n ih =>
+    rw [Function.iterate_succ_apply, derivative_ofStage]
+    refine ih fun a j hj ↦ ?_
+    simp [hc a (j + 1) (Nat.succ_le_succ hj)]
 
 /-- **The derivative differentiates the evaluated function.** For every locally analytic `f` there
 are a level `h` and a constant `C` such that the Taylor remainder of order two is quadratic on the

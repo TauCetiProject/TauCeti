@@ -73,14 +73,8 @@ theorem equicontinuousOn_sourceChart_of_hasWeakMFDerivOnGroupoid
   obtain ⟨C, hC0, hC'⟩ := hK.exists_pos_bound_norm_mfderiv (J := 𝓘(ℝ, EuclideanSpace ℝ (Fin d)))
     fun x _ ↦ (hf.of_le (by simp)).contMDiffAt
   lift C to ℝ≥0 using hC0.le
-  -- `mvfderiv` composes `mfderiv` with the identity `TangentSpace 𝓘(ℝ, F) _ ≃L[ℝ] F`, which
-  -- preserves norms (`norm_tangentSpace_vectorSpace`).
   have hC (y : M) (hy : y ∈ K) : ‖mvfderiv I f y‖ ≤ C :=
-    ContinuousLinearMap.opNorm_le_bound _ C.coe_nonneg fun w ↦ by
-      rw [mvfderiv, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-        ← norm_tangentSpace_vectorSpace]
-      exact (ContinuousLinearMap.le_opNorm _ _).trans
-        (mul_le_mul_of_nonneg_right (hC' y hy) (norm_nonneg _))
+    (Manifold.norm_mvfderiv_eq_norm_mfderiv f y).trans_le (hC' y hy)
   let D (i : ι) (z : ℂ) : ℂ →L[ℝ] EuclideanSpace ℝ (Fin d) :=
     (mvfderiv I f (u i (q.symm z))).comp (q.sourceChartTangentHom (u i) (du i) z)
   have hD (i : ι) : HasWeakFDerivOn volume Ω (f ∘ (u i ∘ q.symm)) (D i) :=
