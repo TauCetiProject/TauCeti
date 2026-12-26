@@ -242,7 +242,6 @@ theorem cubicalCyclesPullback_cubicalFace (f : Y ⟶ X) [Flat f] [f.IsOver (Spec
     AlgebraicCycle.map_height_pullback_of_isClosedImmersion H.flip, map_cubicalFace,
     pullback_principalIntersection k _ e, map_appTop_cubeFaceEquation, he]
 
-
 /-- The face maps commute with restriction of cubical cycles to an open subscheme. -/
 theorem cubicalCyclesRestrict_cubicalFace (f : Y ⟶ X) [IsOpenImmersion f] (i : Fin (n + 1))
     (ε : Bool) (α : cubicalCycles X j (n + 1)) :

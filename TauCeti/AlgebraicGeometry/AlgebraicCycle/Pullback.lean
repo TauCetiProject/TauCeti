@@ -34,6 +34,8 @@ fixed dimension is `TauCeti.AlgebraicGeometry.Chow.cyclesPullback`.
 * `AlgebraicGeometry.AlgebraicCycle.pullbackMultiplicity f x`: the multiplicity `m_f(x)`.
 * `AlgebraicGeometry.AlgebraicCycle.pullback f`: the pullback
   `AlgebraicCycle Y R →+ AlgebraicCycle X R`, for `X` locally Noetherian.
+* `AlgebraicGeometry.AlgebraicCycle.pullback_single_genericPoint_apply_of_notMem_genericPoints`:
+  the pullback of the fundamental cycle of an irreducible scheme is supported at generic points.
 * `AlgebraicGeometry.AlgebraicCycle.pullback_eq_comap_of_isOpenImmersion`: along an open
   immersion the multiplicities are one
   (`AlgebraicGeometry.AlgebraicCycle.pullbackMultiplicity_eq_one_of_isOpenImmersion`), and the
@@ -233,6 +235,18 @@ noncomputable def pullback [IsLocallyNoetherian X] (f : X ⟶ Y) :
 lemma pullback_apply [IsLocallyNoetherian X] (f : X ⟶ Y) (α : AlgebraicCycle Y R) (x : X) :
     pullback f α x = α (f x) * pullbackMultiplicity f x :=
   (rfl)
+
+/-- The pullback of a multiple of the fundamental cycle of an irreducible scheme vanishes away from
+the generic points of the source. -/
+lemma pullback_single_genericPoint_apply_of_notMem_genericPoints [IsLocallyNoetherian X]
+    [IrreducibleSpace Y] [DecidableEq Y] (f : X ⟶ Y) (c : R) {x : X} (hx : x ∉ genericPoints X) :
+    pullback f (Function.locallyFinsuppWithin.single (genericPoint Y) c) x = 0 := by
+  rw [pullback_apply, Function.locallyFinsuppWithin.single_apply]
+  split_ifs with hfx
+  · have hY : f x ∈ genericPoints Y := by rw [genericPoints_eq_singleton, hfx]; rfl
+    rw [pullbackMultiplicity_of_not_isFiberGenericPoint f fun hg ↦
+      hx (f.mem_genericPoints_of_isFiberGenericPoint hg hY), Nat.cast_zero, mul_zero]
+  · exact zero_mul _
 
 /-- Along an open immersion, the pullback of cycles is the restriction `α ↦ α ∘ f`. -/
 lemma pullback_eq_comap_of_isOpenImmersion [IsLocallyNoetherian X] (f : X ⟶ Y)

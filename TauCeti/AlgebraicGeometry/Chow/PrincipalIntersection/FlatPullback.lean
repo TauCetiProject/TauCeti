@@ -7,9 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.Chow.PrincipalIntersection.Basic
 public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal.FlatPullback
-public import TauCeti.Topology.LocallyFinsupp.Indicator
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.AlgebraicGeometry.AlgebraicCycle.Basic
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.PreimmersionBaseChange
+import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.Topology.LocallyFinsupp.Finsupp
@@ -28,19 +29,18 @@ as cycles, for every cycle `α` on `X` (`Chow.pullback_principalIntersection`). 
 level form of Fulton, *Intersection Theory*, Proposition 2.3 (d), for principal divisors.
 
 For a single integral closed subscheme `V` the identity reads `f^* div(g|_V) = div(f^* g|_{f⁻¹ V})`,
-the sum on the right running over the components of `f⁻¹(V)` with their multiplicities. Over the
-generic point of `V` this is the flat pullback of a principal cycle
-(`AlgebraicGeometry.Scheme.Hom.pullback_div_apply`), and the general case follows by base change
-along the closed immersion of `V` and the projection formula for closed immersions. A coefficient
-of either side at a point `y` only involves the points of `α` specializing to the image of `y`,
-which are finitely many, so the identity for single points extends to all cycles.
+the sum on the right running over the components of `f⁻¹(V)` with their multiplicities. When
+`X = V` is integral and `g ≠ 0`, this is the flat pullback of a principal cycle
+(`AlgebraicGeometry.Scheme.Hom.pullback_div_apply`); the case of a general `V` follows by base
+change along the closed immersion of `V` and the projection formula for closed immersions. A
+coefficient of either side at a point `y` only involves the points of `α` specializing to the image
+of `y` (`Chow.principalIntersection_indicator_specializes_apply`), which are finitely many, so the
+identity for single points extends to all cycles.
 
 ## Main results
 
 * `Chow.pullback_principalIntersection`: `f^* (g · α) = f^* g · f^* α` for `f` flat of pure
   relative dimension over a field.
-* `Chow.principalIntersection_indicator_specializes_apply`: the coefficient of `g · α` at `x` only
-  depends on the points of `α` specializing to `x`.
 
 ## References
 
@@ -57,45 +57,9 @@ universe u
 
 namespace TauCeti.AlgebraicGeometry.Chow
 
-section Local
-
-variable {X : Scheme.{u}} [IsLocallyNoetherian X]
-
-/-- The coefficient of `g · α` at `x` only depends on the coefficients of `α` at the points
-specializing to `x`. -/
-theorem principalIntersection_indicator_specializes_apply (g : Γ(X, ⊤))
-    (α : AlgebraicCycle X ℤ) (x : X) :
-    principalIntersection g (Function.locallyFinsupp.indicator α {v | v ⤳ x}) x =
-      principalIntersection g α x := by
-  classical
-  rw [principalIntersection_apply, principalIntersection_apply]
-  refine finsum_congr fun v ↦ ?_
-  by_cases hv : v ⤳ x
-  · rw [Function.locallyFinsupp.indicator_apply, Set.indicator_of_mem (by exact hv)]
-  · rw [principalIntersection_single_apply_of_not_specializes _ hv, mul_zero, mul_zero]
-
-end Local
-
 section GenericPoint
 
-variable {X W : Scheme.{u}}
-
-/-- The pullback of the fundamental cycle of an irreducible scheme vanishes away from the generic
-points of the source. -/
-private lemma pullback_single_genericPoint_apply_of_notMem_genericPoints [IsLocallyNoetherian X]
-    [IrreducibleSpace W] [DecidableEq W] (f : X ⟶ W) {v : X} (hv : v ∉ genericPoints X) :
-    AlgebraicCycle.pullback f (Function.locallyFinsuppWithin.single (genericPoint W) (1 : ℤ)) v =
-      0 := by
-  rw [AlgebraicCycle.pullback_apply, Function.locallyFinsuppWithin.single_apply]
-  split_ifs with hfv
-  · refine mul_eq_zero_of_right _ (Nat.cast_eq_zero.mpr ?_)
-    have hW : f v ∈ genericPoints W := hfv ▸ TauCeti.mem_genericPoints_iff.mpr fun y hy ↦
-      (hy.antisymm (genericPoint_specializes y)).eq
-    exact AlgebraicCycle.pullbackMultiplicity_of_not_isFiberGenericPoint f fun hg ↦
-      hv (f.mem_genericPoints_of_isFiberGenericPoint hg hW)
-  · exact zero_mul _
-
-variable (k : Type u) [Field k] [X.Over (Spec (.of k))] [W.Over (Spec (.of k))]
+variable (k : Type u) [Field k] {X W : Scheme.{u}} [X.Over (Spec (.of k))] [W.Over (Spec (.of k))]
   [LocallyOfFiniteType (X ↘ Spec (.of k))] [LocallyOfFiniteType (W ↘ Spec (.of k))]
   [IsIntegral W] [IsLocallyNoetherian X] [IsLocallyNoetherian W]
 
@@ -151,8 +115,9 @@ private lemma pullback_principalIntersection_single_genericPoint [DecidableEq W]
       exact fun hξx ↦ hx
         ((mem_range_subschemeι_vanishingIdeal_closure_singleton_iff _ x).mpr hξx)
   · -- A point with a nonzero coefficient in the pullback of the generic point is generic.
-    exact mul_eq_zero_of_left (pullback_single_genericPoint_apply_of_notMem_genericPoints f
-      fun hv' ↦ hv ⟨⟨v, hv'⟩, rfl⟩) _
+    exact mul_eq_zero_of_left
+      (AlgebraicCycle.pullback_single_genericPoint_apply_of_notMem_genericPoints f 1
+        fun hv' ↦ hv ⟨⟨v, hv'⟩, rfl⟩) _
 
 end GenericPoint
 
@@ -172,33 +137,24 @@ private lemma pullback_principalIntersection_single [DecidableEq X] (f : Y ⟶ X
         (AlgebraicCycle.pullback f (Function.locallyFinsuppWithin.single v 1)) := by
   classical
   let ι := (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι
-  -- The reduced closure `V` of `v` and its base change `Y ×_X V` are schemes over `k`.
-  let : (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme.Over (Spec (.of k)) :=
-    ⟨ι ≫ X ↘ Spec (.of k)⟩
   have : LocallyOfFiniteType
       ((vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme ↘ Spec (.of k)) :=
-    inferInstanceAs (LocallyOfFiniteType (ι ≫ X ↘ Spec (.of k)))
+    ι.locallyOfFiniteType_over_of_isOver _
   have : IsLocallyNoetherian (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme :=
     LocallyOfFiniteType.isLocallyNoetherian ι
-  let : (pullback f ι).Over (Spec (.of k)) := ⟨pullback.fst f ι ≫ Y ↘ Spec (.of k)⟩
-  have : LocallyOfFiniteType (pullback f ι ↘ Spec (.of k)) :=
-    inferInstanceAs (LocallyOfFiniteType (pullback.fst f ι ≫ Y ↘ Spec (.of k)))
   have : IsLocallyNoetherian (pullback f ι) :=
     LocallyOfFiniteType.isLocallyNoetherian (pullback.fst f ι)
-  have : (pullback.snd f ι).IsOver (Spec (.of k)) := ⟨by
-    -- Both structure morphisms are defined through `X` and `Y`.
-    change pullback.snd f ι ≫ ι ≫ X ↘ Spec (.of k) = pullback.fst f ι ≫ Y ↘ Spec (.of k)
-    rw [← Category.assoc, ← pullback.condition, Category.assoc, comp_over]⟩
+  -- The base change of the reduced closure of `v` is a scheme over `k` through `Y`.
+  refine (pullback.fst f ι).induced_over (Spec (.of k)) ?_
+  intro _ _ _
+  have : (pullback.snd f ι).IsOver (Spec (.of k)) := f.isOver_pullback_snd _ ι
   have : LocallyOfFiniteType f := f.locallyOfFiniteType_of_isOver (Spec (.of k))
   have H := IsPullback.of_hasPullback f ι
-  have hv : Function.locallyFinsuppWithin.single v (1 : ℤ) = AlgebraicCycle.map ι height height
-      (Function.locallyFinsuppWithin.single (genericPoint _) 1) := by
-    rw [AlgebraicCycle.map_height_single_of_isClosedImmersion,
-      subschemeι_genericPoint_vanishingIdeal_closure_singleton]
   have hg : (pullback.fst f ι).appTop (f.appTop g) = (pullback.snd f ι).appTop (ι.appTop g) := by
     rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, pullback.condition,
       Scheme.Hom.comp_appTop, CommRingCat.comp_apply]
-  rw [hv, ← map_principalIntersection, ← AlgebraicCycle.map_height_pullback_of_isClosedImmersion H,
+  rw [← AlgebraicCycle.map_height_single_genericPoint_vanishingIdeal_closure_singleton v,
+    ← map_principalIntersection, ← AlgebraicCycle.map_height_pullback_of_isClosedImmersion H,
     ← AlgebraicCycle.map_height_pullback_of_isClosedImmersion H, ← map_principalIntersection, hg,
     pullback_principalIntersection_single_genericPoint k (pullback.snd f ι) n]
 
@@ -245,8 +201,9 @@ theorem pullback_principalIntersection (f : Y ⟶ X) [Flat f] [f.IsOver (Spec (.
     · rw [AlgebraicCycle.pullback_apply, AlgebraicCycle.pullback_apply,
         Function.locallyFinsupp.indicator_apply, Set.indicator_of_mem (hw.map f.continuous)]
     · rfl
-  change L α y = R α y
-  rw [hL, hR, hβ, ← AddMonoidHom.comp_apply L, hLR, AddMonoidHom.comp_apply]
+  have h : L α y = R α y := by
+    rw [hL, hR, hβ, ← AddMonoidHom.comp_apply L, hLR, AddMonoidHom.comp_apply]
+  simpa only [L, R, AddMonoidHom.comp_apply] using h
 
 end General
 
