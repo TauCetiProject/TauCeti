@@ -8,7 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Basic
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
+import TauCeti.Topology.Algebra.Group.ContinuousAut.CompactOpenSubgroup
 
 /-!
 # The module of Haar measures with values in a ring
@@ -250,33 +250,15 @@ theorem rightTranslationCharacter_eq {U₁ : OpenSubgroup G} (hU₁ : IsCompact 
 of `U₁` need not be invertible. -/
 theorem rightTranslationCharacter_apply_of_mem {U₁ : OpenSubgroup G} (hU₁ : IsCompact (U₁ : Set G))
     {g : G} (hg : g ∈ U₁) : rightTranslationCharacter A hU₀ h g = 1 := by
-  have : CompactSpace (U₁ : Subgroup G) := isCompact_iff_compactSpace.mp hU₁
-  let W₀ : OpenSubgroup (U₁ : Subgroup G) :=
-    U₀.comap (U₁ : Subgroup G).subtype continuous_subtypeVal
-  have : Finite ((U₁ : Subgroup G) ⧸ W₀.toSubgroup) :=
-    Subgroup.quotient_finite_of_isOpen _ W₀.isOpen
-  have : W₀.toSubgroup.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
-  -- An open subgroup `W ≤ U₀` that is normal in `U₁` satisfies `W g = g W` and has unit volume.
-  obtain ⟨N, hN, -⟩ := W₀.exists_openNormalSubgroup_le
-  let W : OpenSubgroup G := ⟨N.toSubgroup.map (U₁ : Subgroup G).subtype,
-    U₁.isOpen.isOpenMap_subtypeVal _ N.toOpenSubgroup.isOpen⟩
-  have hW : W ≤ U₀ := Subgroup.map_le_iff_le_comap.2 hN
-  have hWc : IsCompact (W : Set G) := hU₀.of_isClosed_subset W.isClosed hW
-  have hmem (x : G) : x ∈ W ↔ ∃ hx : x ∈ U₁, (⟨x, hx⟩ : (U₁ : Subgroup G)) ∈ N.toSubgroup := by
-    refine Subgroup.mem_map.trans ⟨?_, fun ⟨hx, hN⟩ ↦ ⟨_, hN, rfl⟩⟩
-    rintro ⟨y, hy, rfl⟩
-    exact ⟨y.property, hy⟩
-  have hcoset : op g • W.toCompactOpens hWc = g • W.toCompactOpens hWc := by
-    refine CompactOpens.ext (Set.ext fun x ↦ ?_)
-    simp only [SetLike.mem_coe, CompactOpens.mem_smul_iff_inv_smul_mem, ← op_inv, op_smul_eq_mul,
-      smul_eq_mul, OpenSubgroup.mem_toCompactOpens, hmem]
-    refine ⟨fun ⟨hx, hxN⟩ ↦ ?_, fun ⟨hx, hxN⟩ ↦ ?_⟩
-    · have hxU : x ∈ U₁ := (mul_mem_cancel_right (inv_mem hg)).1 hx
-      exact ⟨mul_mem (inv_mem hg) hxU, N.isNormal'.mem_comm (a := ⟨x, hxU⟩) (b := ⟨g, hg⟩⁻¹) hxN⟩
-    · have hxU : x ∈ U₁ := (mul_mem_cancel_left (inv_mem hg)).1 hx
-      exact ⟨mul_mem hxU (inv_mem hg), N.isNormal'.mem_comm (a := ⟨g, hg⟩⁻¹) (b := ⟨x, hxU⟩) hxN⟩
-  refine Units.ext <| ((isUnit_normalized_apply_toCompactOpens_iff hU₀ h W hWc).2
-    (h.mono_openSubgroup hU₀ hW)).mul_right_cancel ?_
+  -- An open subgroup `N ≤ U₀` normalized by `U₁` satisfies `N g = g N` and has unit volume.
+  obtain ⟨N, hN, -, hconj⟩ := CompactOpenSubgroup.exists_le_conj_smul_eq ⟨U₁, hU₁⟩ U₀
+  have hcoset : op g • N.toOpenSubgroup.toCompactOpens N.isCompact =
+      g • N.toOpenSubgroup.toCompactOpens N.isCompact := by
+    have key := ContinuousAut.toCompactOpens_conj_smul_compactOpenSubgroup g N
+    simp only [hconj g hg] at key
+    simpa only [op_inv, smul_inv_smul] using congrArg (op g • ·) key
+  refine Units.ext <| ((isUnit_normalized_apply_toCompactOpens_iff hU₀ h _ N.isCompact).2
+    (h.mono_openSubgroup hU₀ hN)).mul_right_cancel ?_
   rw [← apply_op_smul, hcoset, apply_smul, Units.val_one, one_mul]
 
 /-- The character of right translation is smooth: it is trivial on the open subgroup `U₀`. -/

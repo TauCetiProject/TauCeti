@@ -310,6 +310,13 @@ lemma π_app {n : SimplexCategoryᵒᵖ} (σ : (coslice p).obj n) :
     (π p).app n σ = yonedaEquiv (join.inr K _ ≫ (objEquiv σ).val) := by
   rw [objEquiv_apply, ← comp_π, yonedaEquiv_comp, Equiv.apply_symm_apply]
 
+/-- The map `K ⋆ Δ[n] ⟶ C` given by a simplex `σ` of the coslice sends the simplex `Δ[n]` of the
+join to the projection of `σ`. For `n = 0`, a cocone sends the cone point to its vertex. -/
+lemma objEquiv_coe_app_inr {n : SimplexCategoryᵒᵖ} (σ : (coslice p).obj n) :
+    (objEquiv σ).val.app n (yonedaEquiv (join.inr K (stdSimplex.obj n.unop))) =
+      (π p).app n σ := by
+  rw [π_app, yonedaEquiv_comp]
+
 variable {L D : SSet.{u}} {q : L ⟶ D}
 
 /-- The map of coslices `C_{p/} ⟶ D_{q/}` induced by maps `i : L ⟶ K` and `g : C ⟶ D` with

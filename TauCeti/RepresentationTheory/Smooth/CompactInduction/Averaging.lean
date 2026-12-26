@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.Smooth.Induction.Invariants
 /-!
 # Averaging vectors into a compact induction
 
-Let `H` be a closed subgroup of a totally disconnected topological group `G`, let `σ` be a smooth
+Let `H` be a closed subgroup of a Hausdorff topological group `G`, let `σ` be a smooth
 representation of `H` over a commutative semiring `A`, and let `μ` be an `A`-valued Haar measure
 on `H`.
 A compact open subset `S` of `G` and a vector `v` of `σ` give the function

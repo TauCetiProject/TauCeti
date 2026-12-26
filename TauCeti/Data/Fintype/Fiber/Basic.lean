@@ -11,6 +11,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.GroupTheory.GroupAction.Quotient
 import Mathlib.SetTheory.Cardinal.NatCard
+public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.Data.Set.Card
 public import Mathlib.SetTheory.Cardinal.Finite
@@ -38,6 +39,8 @@ covering the range is weighted by its occurrence count.
 * `Function.occCount_le_of_comp`, `Function.occCount_lt_of_comp`: comparison along embeddings.
 * `Function.occCount_eq_card_preimage`, `Function.occCount_eq_ncard`: the count as the cardinality
   of a singleton preimage, or of the set of indices taking the value.
+* `Function.occCount_eq_of_natCast_eq`: counts of families with fewer than `d` indices are equal
+  once they agree modulo `d`.
 * `Function.prod_occCount_pow` and its additive form `Function.sum_occCount_nsmul`:
   regroup a product or sum by counting the occurrences of each value.
 * `Function.occCount_castSucc`, `Function.occCount_succ`, `Function.occCount_removeNth`: split off
@@ -110,6 +113,24 @@ theorem occCount_eq_card_filter [Fintype X] [DecidableEq S] (f : X → S) (y : S
 theorem occCount_eq_sum [Fintype X] [DecidableEq S] (w : X → S) (a : S) :
     occCount w a = ∑ i : X, if w i = a then 1 else 0 := by
   rw [occCount_eq_card_filter, card_filter]
+
+/-- Two families with fewer than `d` indices have equal occurrence counts of a value as soon as the
+counts agree modulo `d`, that is, in an additive monoid with one of characteristic `d`; no
+cancellation in it is needed. -/
+theorem occCount_eq_of_natCast_eq {Y R : Type*} [Finite X] [Finite Y] [AddMonoidWithOne R]
+    {d : ℕ} [CharP R d] (hX : Nat.card X < d) (hY : Nat.card Y < d)
+    {u : X → S} {v : Y → S} {a : S} (h : (occCount u a : R) = occCount v a) :
+    occCount u a = occCount v a := by
+  -- `m < n < d` with `↑m = ↑n` would give `↑(m + (d - n)) = ↑d = 0` with `0 < m + (d - n) < d`;
+  -- this needs no cancellation in `R`, unlike `CharP.natCast_injOn_Iio`
+  have hne {m n : ℕ} (hmn : m < n) (hn : n < d) (e : (m : R) = n) : False := by
+    have h0 : ((m + (d - n) : ℕ) : R) = 0 := by
+      rw [Nat.cast_add, e, ← Nat.cast_add, Nat.add_sub_cancel' hn.le, CharP.cast_eq_zero]
+    exact Nat.not_dvd_of_pos_of_lt (by omega) (by omega) ((CharP.cast_eq_zero_iff R d _).1 h0)
+  rcases lt_trichotomy (occCount u a) (occCount v a) with hlt | heq | hgt
+  · exact (hne hlt ((Finite.card_subtype_le _).trans_lt hY) h).elim
+  · exact heq
+  · exact (hne hgt ((Finite.card_subtype_le _).trans_lt hX) h.symm).elim
 
 /-- When the target fiber is finite, occurrence counts grow along an embedding
 preserving the values. -/

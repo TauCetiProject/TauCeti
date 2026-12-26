@@ -124,7 +124,7 @@ theorem leftPartialTrace_braiding_tensor_comp_braiding (X₁ X₂ Y : C) :
 
 /-- The left partial trace of the double braiding is additive over binary biproducts in the traced
 factor. -/
-theorem leftPartialTrace_braiding_biprod_comp_braiding [Preadditive C] [MonoidalPreadditive C]
+theorem leftPartialTrace_braiding_biprod_comp_braiding [Preadditive C]
     (X₁ X₂ Y : C) [Limits.HasBinaryBiproduct X₁ X₂] :
     leftPartialTrace ((β_ (X₁ ⊞ X₂) Y).hom ≫ (β_ Y (X₁ ⊞ X₂)).hom) =
       leftPartialTrace ((β_ X₁ Y).hom ≫ (β_ Y X₁).hom) +
