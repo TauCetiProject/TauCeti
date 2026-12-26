@@ -18,7 +18,8 @@ The interior `I.interior M` of a manifold with corners `M`, modelled on a finite
 (`ModelWithCorners.instChartedSpaceInterior`). Its preferred extended charts are those of `M`,
 read on the interior of the range of `I`. So for a real function `f` on `M` and an interior point
 `x`, the coordinate expressions of `f` at `x` and of its restriction `f ∘ (↑)` to the interior agree
-near the chart image of `x`. Hence restriction to the interior preserves critical points
+near the chart image of `x` (`ModelWithCorners.comp_subtypeVal_comp_extChartAt_symm_eventuallyEq`).
+Hence restriction to the interior preserves critical points
 (`TauCeti.criticalPoints_comp_subtypeVal_interior`), nondegenerate critical points
 (`TauCeti.isManifoldNondegenerateCriticalPoint_comp_subtypeVal_interior_iff`) and Morse indices
 (`TauCeti.manifoldMorseIndex_comp_subtypeVal_interior`). None of this needs any regularity of `f`.
@@ -50,19 +51,6 @@ namespace TauCeti
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
 
-/-- Near the chart image of an interior point `x`, the coordinate expression of the restriction
-`f ∘ (↑)` in the preferred chart of the interior is that of `f` in the preferred extended chart
-of `M`. -/
-private theorem comp_subtypeVal_comp_extChartAt_symm_eventuallyEq (f : M → ℝ)
-    (x : I.interior M) :
-    (f ∘ Subtype.val) ∘ (extChartAt 𝓘(ℝ, E) x).symm =ᶠ[𝓝 (extChartAt 𝓘(ℝ, E) x x)]
-      f ∘ (extChartAt I (x : M)).symm := by
-  have hx : extChartAt 𝓘(ℝ, E) x x ∈ (chartAt E x).target := by
-    simpa using (chartAt E x).map_source (mem_chart_source E x)
-  filter_upwards [(chartAt E x).open_target.mem_nhds hx] with v hv
-  simp only [Function.comp_apply, extChartAt_coe_symm, modelWithCornersSelf_coe_symm, id_eq]
-  rw [I.coe_chartAt_interior_symm_apply x hv]
-
 /-- **Critical points of the restriction to the interior.** A point of the interior of `M` is a
 critical point of the restriction of `f` to the interior exactly when it is a critical point of
 `f`. No regularity of `f` is needed. -/
@@ -73,7 +61,7 @@ theorem criticalPoints_comp_subtypeVal_interior (f : M → ℝ) :
   ext x
   rw [mem_preimage, mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero,
     mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero_of_isInteriorPoint x.property,
-    (comp_subtypeVal_comp_extChartAt_symm_eventuallyEq f x).fderiv_eq,
+    (I.comp_subtypeVal_comp_extChartAt_symm_eventuallyEq f x).fderiv_eq,
     I.extChartAt_interior_apply]
 
 /-- **Nondegenerate critical points of the restriction to the interior.** A point of the interior
@@ -85,7 +73,7 @@ theorem isManifoldNondegenerateCriticalPoint_comp_subtypeVal_interior_iff (f : M
     IsManifoldNondegenerateCriticalPoint 𝓘(ℝ, E) (f ∘ Subtype.val) x ↔
       IsManifoldNondegenerateCriticalPoint I f x := by
   rw [isManifoldNondegenerateCriticalPoint_iff, isManifoldNondegenerateCriticalPoint_iff,
-    (comp_subtypeVal_comp_extChartAt_symm_eventuallyEq f x).isNondegenerateCriticalPoint_iff,
+    (I.comp_subtypeVal_comp_extChartAt_symm_eventuallyEq f x).isNondegenerateCriticalPoint_iff,
     I.extChartAt_interior_apply]
 
 /-- **Morse indices of the restriction to the interior.** At a point of the interior of `M`, the
@@ -94,7 +82,7 @@ Morse index of the restriction of `f` to the interior is the Morse index of `f`.
 theorem manifoldMorseIndex_comp_subtypeVal_interior (f : M → ℝ) (x : I.interior M) :
     manifoldMorseIndex 𝓘(ℝ, E) (f ∘ Subtype.val) x = manifoldMorseIndex I f x := by
   rw [manifoldMorseIndex_def, manifoldMorseIndex_def,
-    morseIndex_congr_of_eventuallyEq (comp_subtypeVal_comp_extChartAt_symm_eventuallyEq f x),
+    morseIndex_congr_of_eventuallyEq (I.comp_subtypeVal_comp_extChartAt_symm_eventuallyEq f x),
     I.extChartAt_interior_apply]
 
 namespace IsManifoldNondegenerateCriticalPoint
@@ -120,18 +108,23 @@ theorem exists_mem_nhds_eventually_criticalPoint_of_mem_interior
   -- Read everything on the interior, a boundaryless manifold.
   set x' : I.interior M := ⟨x, hx⟩
   let ι : C^n⟮𝓘(ℝ, E), I.interior M; I, M⟯ := ⟨Subtype.val, I.contMDiff_subtypeVal_interior⟩
+  -- The bundled restriction `g.comp ι` of a map `g` to the interior is `g ∘ Subtype.val`.
+  have hcomp (g : C^n⟮I, M; 𝓘(ℝ), ℝ⟯) : ⇑(g.comp ι) = g ∘ Subtype.val := funext (g.comp_apply ι)
   have hρ : Continuous fun g : C^n⟮I, M; 𝓘(ℝ), ℝ⟯ ↦ g.comp ι :=
     ContMDiffMap.continuous_comp_manifoldWeakWhitney.comp (continuous_id.prodMk continuous_const)
   have hval {s : Set M} (hs : s ∈ 𝓝 x) : Subtype.val ⁻¹' s ∈ 𝓝 x' :=
     continuous_subtypeVal.continuousAt.preimage_mem_nhds hs
-  obtain ⟨K, hK, hKV, hKc, hKg⟩ :=
-    ((isManifoldNondegenerateCriticalPoint_comp_subtypeVal_interior_iff f x').2 h
-      ).exists_mem_nhds_eventually_criticalPoint (f := f.comp ι) hn (hval hV)
+  have hf : IsManifoldNondegenerateCriticalPoint 𝓘(ℝ, E) (f.comp ι) x' := by
+    rw [hcomp f, isManifoldNondegenerateCriticalPoint_comp_subtypeVal_interior_iff]
+    exact h
+  obtain ⟨K, hK, hKV, hKc, hKg⟩ := hf.exists_mem_nhds_eventually_criticalPoint hn (hval hV)
+  simp only [hcomp, Function.comp_apply] at hKg
   refine ⟨Subtype.val '' K, (I.isOpen_interior_of_finiteDimensional M).isOpenMap_subtypeVal
     |>.image_mem_nhds hK, image_subset_iff.2 hKV, hKc.image continuous_subtypeVal,
     fun U hU W hW ↦ ?_⟩
-  filter_upwards [(hρ.tendsto f).eventually (hKg _ (hval hU) W hW)]
-    with g ⟨y, ⟨hyK, hyU⟩, hyW, hy, hyi, huniq⟩
+  filter_upwards [(hρ.tendsto f).eventually (hKg _ (hval hU) W hW)] with g hg
+  simp only [hcomp, Function.comp_apply] at hg
+  obtain ⟨y, ⟨hyK, hyU⟩, hyW, hy, hyi, huniq⟩ := hg
   refine ⟨y, ⟨mem_image_of_mem _ hyK, hyU⟩, hyW,
     (isManifoldNondegenerateCriticalPoint_comp_subtypeVal_interior_iff g y).1 hy, ?_, ?_⟩
   · rw [← manifoldMorseIndex_comp_subtypeVal_interior g y,
@@ -139,8 +132,7 @@ theorem exists_mem_nhds_eventually_criticalPoint_of_mem_interior
     exact hyi
   · rintro _ ⟨z, hz, rfl⟩ hzc
     refine congrArg Subtype.val (huniq z hz ?_)
-    have hcoe : ⇑(g.comp ι) = g ∘ Subtype.val := funext (g.comp_apply ι)
-    rw [hcoe, criticalPoints_comp_subtypeVal_interior]
+    rw [criticalPoints_comp_subtypeVal_interior]
     exact hzc
 
 end IsManifoldNondegenerateCriticalPoint
