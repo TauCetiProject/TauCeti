@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.Algebra.Module.LinearMap.Index
 public import TauCeti.LinearAlgebra.LinearEquiv.Basic
 public import TauCeti.LinearAlgebra.Prod.FstProdCoprod
-public import TauCeti.LinearAlgebra.Quotient.Prod
 public import TauCeti.NumberTheory.ModularForms.VectorValued.ExponentShiftSchurObstruction.Coefficients
 
 /-!
@@ -56,10 +55,10 @@ open _root_.LinearMap
 variable {K : Type u}
 variable {I : Type v} {W : Type w}
 
-section Ring
+section Semiring
 
-variable [Ring K]
-variable [AddCommGroup W] [Module K W]
+variable [Semiring K]
+variable [AddCommMonoid W] [Module K W]
 
 
 /-- The shifted principal map constructed from the supplied coefficient dictionary. -/
@@ -139,6 +138,36 @@ theorem shiftedPrincipal_apply (D : CoefficientModel K I W) (m : I → ℤ)
       rw [shiftedPrincipal_added_coefficient, shiftedIndexEquiv_symm_inr_val]
       simp
 
+/-- Reindex an equal-size Schur block as an endomorphism of the removed-coordinate space. -/
+noncomputable def squareSchurMap (D : CoefficientModel K I W) (m : I → ℤ)
+    (e : RemovedIndex m ≃ AddedIndex m) :
+    (RemovedIndex m →₀ K) →ₗ[K] (RemovedIndex m →₀ K) :=
+  (Finsupp.domLCongr e.symm).toLinearMap.comp (removedToAdded D m)
+
+/-- The square Schur map evaluates by reindexing the added output coordinate. -/
+theorem squareSchurMap_apply (D : CoefficientModel K I W) (m : I → ℤ)
+    (e : RemovedIndex m ≃ AddedIndex m) (z : RemovedIndex m →₀ K) (a : RemovedIndex m) :
+    squareSchurMap D m e z a = removedToAdded D m z (e a) := by
+  simp [squareSchurMap, Finsupp.domLCongr_apply, Finsupp.equivMapDomain_apply]
+
+/-- The element of `W` with old coordinates `(y.1, z)`. -/
+noncomputable def actualRealizer (D : CoefficientModel K I W) (m : I → ℤ)
+    (y : (CommonIndex m →₀ K) × (AddedIndex m →₀ K))
+    (z : RemovedIndex m →₀ K) : W :=
+  (oldCoordinateEquiv D m).symm (y.1, z)
+
+/-- The realizer has the prescribed common and removed old coordinates. -/
+@[simp] theorem oldCoordinateEquiv_actualRealizer (D : CoefficientModel K I W) (m : I → ℤ)
+    (y : (CommonIndex m →₀ K) × (AddedIndex m →₀ K)) (z : RemovedIndex m →₀ K) :
+    oldCoordinateEquiv D m (actualRealizer D m y z) = (y.1, z) := by
+  rw [actualRealizer, LinearEquiv.apply_symm_apply]
+
+end Semiring
+
+section Ring
+
+variable [Ring K] [AddCommGroup W] [Module K W]
+
 /-- The shifted principal map is injective exactly when its canonical Schur block is
 injective. -/
 theorem shiftedPrincipal_injective_iff (D : CoefficientModel K I W) (m : I → ℤ) :
@@ -159,12 +188,6 @@ theorem shiftedPrincipal_surjective_iff (D : CoefficientModel K I W) (m : I → 
 theorem shiftedPrincipal_bijective_iff (D : CoefficientModel K I W) (m : I → ℤ) :
     Function.Bijective (shiftedPrincipal D m) ↔ Function.Bijective (removedToAdded D m) :=
   and_congr (shiftedPrincipal_injective_iff D m) (shiftedPrincipal_surjective_iff D m)
-
-/-- Reindex an equal-size Schur block as an endomorphism of the removed-coordinate space. -/
-noncomputable def squareSchurMap (D : CoefficientModel K I W) (m : I → ℤ)
-    (e : RemovedIndex m ≃ AddedIndex m) :
-    (RemovedIndex m →₀ K) →ₗ[K] (RemovedIndex m →₀ K) :=
-  (Finsupp.domLCongr e.symm).toLinearMap.comp (removedToAdded D m)
 
 /-- Nonnegative shifts have no removed coordinates. -/
 theorem isEmpty_removedIndex_of_nonneg (m : I → ℤ) (hm : ∀ i, 0 ≤ m i) :
@@ -282,28 +305,10 @@ noncomputable def kerShiftedPrincipalEquivRemoved (D : CoefficientModel K I W)
     kerShiftedPrincipalEquivRemoved D m hm f = (oldCoordinateEquiv D m f.val).2 := by
   simp [kerShiftedPrincipalEquivRemoved]
 
-/-- The square Schur map evaluates by reindexing the added output coordinate. -/
-theorem squareSchurMap_apply (D : CoefficientModel K I W) (m : I → ℤ)
-    (e : RemovedIndex m ≃ AddedIndex m) (z : RemovedIndex m →₀ K) (a : RemovedIndex m) :
-    squareSchurMap D m e z a = removedToAdded D m z (e a) := by
-  simp [squareSchurMap, Finsupp.domLCongr_apply, Finsupp.equivMapDomain_apply]
-
 /-- The shifted principal map and its Schur block have the same index. -/
 theorem index_shiftedPrincipal (D : CoefficientModel K I W) (m : I → ℤ) :
     (shiftedPrincipal D m).index = (removedToAdded D m).index := by
   rw [shiftedPrincipal, LinearMap.index_equiv_comp, LinearMap.index_comp_equiv, index_fstProdCoprod]
-
-/-- The element of `W` with old coordinates `(y.1, z)`. -/
-noncomputable def actualRealizer (D : CoefficientModel K I W) (m : I → ℤ)
-    (y : (CommonIndex m →₀ K) × (AddedIndex m →₀ K))
-    (z : RemovedIndex m →₀ K) : W :=
-  (oldCoordinateEquiv D m).symm (y.1, z)
-
-/-- The realizer has the prescribed common and removed old coordinates. -/
-@[simp] theorem oldCoordinateEquiv_actualRealizer (D : CoefficientModel K I W) (m : I → ℤ)
-    (y : (CommonIndex m →₀ K) × (AddedIndex m →₀ K)) (z : RemovedIndex m →₀ K) :
-    oldCoordinateEquiv D m (actualRealizer D m y z) = (y.1, z) := by
-  rw [actualRealizer, LinearEquiv.apply_symm_apply]
 
 /-- A solution of the Schur equation gives an element of `W` with the prescribed shifted principal
 data. -/
@@ -376,39 +381,55 @@ theorem schurDeterminant_eq_det (D : CoefficientModel K I W) (m : I → ℤ)
   ext r s
   simp [LinearMap.toMatrix_apply, squareSchurMap_apply, removedToAdded_single]
 
+/-- In equal finite dimensions, the shifted principal map is bijective exactly when the
+finite Schur determinant is a unit. -/
+theorem shiftedPrincipal_bijective_iff_isUnit_schurDeterminant
+    (D : CoefficientModel K I W) (m : I → ℤ) [Finite (RemovedIndex m)]
+    (e : RemovedIndex m ≃ AddedIndex m) :
+    Function.Bijective (shiftedPrincipal D m) ↔ IsUnit (schurDeterminant D m e) := by
+  rw [shiftedPrincipal_bijective_iff,
+    ← EquivLike.comp_bijective (removedToAdded D m) (Finsupp.domLCongr (R := K) e.symm),
+    schurDeterminant, ← LinearMap.isUnit_iff_isUnit_det,
+    Module.End.isUnit_iff]
+  simp only [squareSchurMap, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
+
+/-- For one removed and one added coordinate, the shifted principal map is bijective exactly when
+its unique Schur entry is a unit. -/
+theorem shiftedPrincipal_bijective_iff_isUnit_single_schurEntry
+    (D : CoefficientModel K I W) (m : I → ℤ)
+    (a : AddedIndex m) (e : RemovedIndex m)
+    (ha : ∀ a' : AddedIndex m, a' = a) (he : ∀ e' : RemovedIndex m, e' = e) :
+    Function.Bijective (shiftedPrincipal D m) ↔ IsUnit (schurEntry D m a e) := by
+  let : Unique (RemovedIndex m) := ⟨⟨e⟩, he⟩
+  let : Unique (AddedIndex m) := ⟨⟨a⟩, ha⟩
+  let e' : RemovedIndex m ≃ AddedIndex m := Equiv.ofUnique _ _
+  rw [shiftedPrincipal_bijective_iff_isUnit_schurDeterminant D m e']
+  rw [schurDeterminant_eq_det]
+  simp only [Matrix.det_unique]
+  simp only [Matrix.of_apply]
+  rw [ha (e' default), he default]
+
 end CommRing
 
 section Field
 
 variable [Field K] [AddCommGroup W] [Module K W]
 
-/-- In equal finite dimensions, the shifted principal map is bijective exactly when the
-finite Schur determinant is nonzero. -/
+/-- Over a field, bijectivity is equivalent to a nonzero finite Schur determinant. -/
 theorem shiftedPrincipal_bijective_iff_schurDeterminant_ne_zero
     (D : CoefficientModel K I W) (m : I → ℤ) [Finite (RemovedIndex m)]
     (e : RemovedIndex m ≃ AddedIndex m) :
     Function.Bijective (shiftedPrincipal D m) ↔ schurDeterminant D m e ≠ 0 := by
-  rw [shiftedPrincipal_bijective_iff,
-    ← EquivLike.comp_bijective (removedToAdded D m) (Finsupp.domLCongr (R := K) e.symm),
-    schurDeterminant, ← isUnit_iff_ne_zero, ← LinearMap.isUnit_iff_isUnit_det,
-    Module.End.isUnit_iff]
-  simp only [squareSchurMap, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
+  rw [shiftedPrincipal_bijective_iff_isUnit_schurDeterminant, isUnit_iff_ne_zero]
 
-/-- For one removed and one added coordinate, the shifted principal map is bijective exactly when
-its unique Schur entry is nonzero. -/
+/-- Over a field, bijectivity in singleton windows is equivalent to a nonzero Schur entry. -/
 theorem shiftedPrincipal_bijective_iff_single_schurEntry_ne_zero
     (D : CoefficientModel K I W) (m : I → ℤ)
     (a : AddedIndex m) (e : RemovedIndex m)
     (ha : ∀ a' : AddedIndex m, a' = a) (he : ∀ e' : RemovedIndex m, e' = e) :
     Function.Bijective (shiftedPrincipal D m) ↔ schurEntry D m a e ≠ 0 := by
-  let : Unique (RemovedIndex m) := ⟨⟨e⟩, he⟩
-  let : Unique (AddedIndex m) := ⟨⟨a⟩, ha⟩
-  let e' : RemovedIndex m ≃ AddedIndex m := Equiv.ofUnique _ _
-  rw [shiftedPrincipal_bijective_iff_schurDeterminant_ne_zero D m e']
-  rw [schurDeterminant_eq_det]
-  simp only [Matrix.det_unique]
-  simp only [Matrix.of_apply]
-  rw [ha (e' default), he default]
+  rw [shiftedPrincipal_bijective_iff_isUnit_single_schurEntry D m a e ha he,
+    isUnit_iff_ne_zero]
 
 end Field
 

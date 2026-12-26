@@ -9,13 +9,6 @@ public import Mathlib.Data.Int.Interval
 public import TauCeti.LinearAlgebra.Finsupp.LSum
 public import Mathlib.LinearAlgebra.Finsupp.SumProd
 public import Mathlib.Logic.Equiv.Sum
-public import Mathlib.Analysis.Meromorphic.Basic
-public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.Analysis.Complex.Exponential
-public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import TauCeti.NumberTheory.ModularForms.QExpansion.Gauge
-import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 
 /-!
 # Coefficient regions for shifted principal parts
@@ -27,9 +20,9 @@ dictionary with its coordinate blocks.  The Schur block itself is analysed in
 `TauCeti.NumberTheory.ModularForms.VectorValued.ExponentShiftSchurObstruction.Schur`.  The chosen
 principal map is an input: no existence result for arbitrary representations is asserted here.
 
-`AnalyticCoefficientModel` attaches actual upper-half-plane functions, their native exponent
-gauges and an eventual Laurent expansion to the dictionary. The Schur results use only
-`CoefficientModel`, which supplies no convergence assumption.
+The coefficient dictionary is algebraic and supplies no convergence assumption. Actual
+modular-form gauges and coefficients are provided by
+`TauCeti.NumberTheory.ModularForms.PrincipalParts.Basic`.
 
 ## References
 
@@ -47,7 +40,6 @@ Proposition 3.1, with its nonnegative pole-order label negated to give the integ
 
 public section
 
-open scoped UpperHalfPlane
 
 namespace TauCeti
 
@@ -151,37 +143,23 @@ noncomputable def oldIndexEquiv {I : Type*} (m : I → ℤ) :
     PrincipalIndex I ≃ CommonIndex m ⊕ RemovedIndex m :=
   (Equiv.sumCompl fun p : PrincipalIndex I => p.val.snd ≤ m p.val.fst).symm |>.trans
     (Equiv.sumCongr (commonSubtypeEquiv m) (removedSubtypeEquiv m))
-/-- Recover the underlying component and exponent from either side of the old-index split. -/
-def oldSplitIndexValue {I : Type*} {m : I → ℤ} :
-    CommonIndex m ⊕ RemovedIndex m → I × ℤ
-  | Sum.inl p => p.val
-  | Sum.inr p => p.val
-
-/-- A common coordinate retains its underlying component and exponent. -/
-@[simp] theorem oldSplitIndexValue_inl {I : Type*} {m : I → ℤ} (p : CommonIndex m) :
-    oldSplitIndexValue (Sum.inl p) = p.val := by rfl
-
-/-- A removed coordinate retains its underlying component and exponent. -/
-@[simp] theorem oldSplitIndexValue_inr {I : Type*} {m : I → ℤ} (p : RemovedIndex m) :
-    oldSplitIndexValue (Sum.inr p) = p.val := by rfl
-
 /-- Splitting the old index preserves its underlying component and exponent. -/
-theorem oldSplitIndexValue_oldIndexEquiv {I : Type*} (m : I → ℤ) (p : PrincipalIndex I) :
-    oldSplitIndexValue (oldIndexEquiv m p) = p.val := by
+theorem sum_elim_oldIndexEquiv {I : Type*} (m : I → ℤ) (p : PrincipalIndex I) :
+    Sum.elim Subtype.val Subtype.val (oldIndexEquiv m p) = p.val := by
   by_cases h : p.val.snd ≤ m p.val.fst
-  · simp [oldIndexEquiv, h, oldSplitIndexValue, commonSubtypeEquiv_val]
-  · simp [oldIndexEquiv, h, oldSplitIndexValue, removedSubtypeEquiv_val]
+  · simp [oldIndexEquiv, h, Sum.elim_inl, Sum.elim_inr, commonSubtypeEquiv_val]
+  · simp [oldIndexEquiv, h, Sum.elim_inl, Sum.elim_inr, removedSubtypeEquiv_val]
 
 /-- The inverse old-index split preserves a common coordinate. -/
 @[simp] theorem oldIndexEquiv_symm_inl_val {I : Type*} (m : I → ℤ) (c : CommonIndex m) :
     ((oldIndexEquiv m).symm (Sum.inl c)).val = c.val := by
-  have h := oldSplitIndexValue_oldIndexEquiv m ((oldIndexEquiv m).symm (Sum.inl c))
-  simpa [oldSplitIndexValue] using h.symm
+  have h := sum_elim_oldIndexEquiv m ((oldIndexEquiv m).symm (Sum.inl c))
+  simpa using h.symm
 
 /-- The inverse old-index split preserves a removed coordinate. -/
 @[simp] theorem oldIndexEquiv_symm_inr_val {I : Type*} (m : I → ℤ)
     (e : RemovedIndex m) : ((oldIndexEquiv m).symm (Sum.inr e)).val = e.val := by
-  have h := oldSplitIndexValue_oldIndexEquiv m ((oldIndexEquiv m).symm (Sum.inr e))
+  have h := sum_elim_oldIndexEquiv m ((oldIndexEquiv m).symm (Sum.inr e))
   simpa using h.symm
 
 private def ShiftBoundIndex {I : Type*} (m : I → ℤ) :=
@@ -222,23 +200,9 @@ noncomputable def shiftedIndexEquiv {I : Type*} (m : I → ℤ) :
     (Equiv.sumCompl fun p : ShiftBoundIndex m => p.val.snd ≤ 0).symm |>.trans
       (Equiv.sumCongr (shiftedCommonSubtypeEquiv m) (addedSubtypeEquiv m))
 
-/-- Recover the underlying component and exponent from either side of the shifted-index split. -/
-def shiftedSplitIndexValue {I : Type*} {m : I → ℤ} :
-    CommonIndex m ⊕ AddedIndex m → I × ℤ
-  | Sum.inl p => p.val
-  | Sum.inr p => p.val
-
-/-- A common shifted coordinate retains its old component and exponent. -/
-@[simp] theorem shiftedSplitIndexValue_inl {I : Type*} {m : I → ℤ} (p : CommonIndex m) :
-    shiftedSplitIndexValue (Sum.inl p) = p.val := by rfl
-
-/-- An added shifted coordinate retains its old component and exponent. -/
-@[simp] theorem shiftedSplitIndexValue_inr {I : Type*} {m : I → ℤ} (p : AddedIndex m) :
-    shiftedSplitIndexValue (Sum.inr p) = p.val := by rfl
-
 /-- Splitting the shifted index adds its component shift to the integer label. -/
-theorem shiftedSplitIndexValue_shiftedIndexEquiv {I : Type*} (m : I → ℤ)
-    (p : PrincipalIndex I) : shiftedSplitIndexValue (shiftedIndexEquiv m p) =
+theorem sum_elim_shiftedIndexEquiv {I : Type*} (m : I → ℤ)
+    (p : PrincipalIndex I) : Sum.elim Subtype.val Subtype.val (shiftedIndexEquiv m p) =
       (p.val.fst, p.val.snd + m p.val.fst) := by
   unfold shiftedIndexEquiv
   simp only [Equiv.trans_apply]
@@ -249,7 +213,7 @@ theorem shiftedSplitIndexValue_shiftedIndexEquiv {I : Type*} (m : I → ℤ)
         Equiv.sumCompl_symm_apply_of_pos
           (p := fun q : ShiftBoundIndex m => q.val.snd ≤ 0)
           (a := shiftPrincipalEquiv m p) h
-    rw [hs, Equiv.sumCongr_apply, Sum.map_inl, shiftedSplitIndexValue_inl,
+    rw [hs, Equiv.sumCongr_apply, Sum.map_inl, Sum.elim_inl,
       shiftedCommonSubtypeEquiv_val, shiftPrincipalEquiv_val]
   · have hs :
         (Equiv.sumCompl (fun q : ShiftBoundIndex m => q.val.snd ≤ 0)).symm
@@ -257,7 +221,7 @@ theorem shiftedSplitIndexValue_shiftedIndexEquiv {I : Type*} (m : I → ℤ)
         Equiv.sumCompl_symm_apply_of_neg
           (p := fun q : ShiftBoundIndex m => q.val.snd ≤ 0)
           (a := shiftPrincipalEquiv m p) h
-    rw [hs, Equiv.sumCongr_apply, Sum.map_inr, shiftedSplitIndexValue_inr,
+    rw [hs, Equiv.sumCongr_apply, Sum.map_inr, Sum.elim_inr,
       addedSubtypeEquiv_val, shiftPrincipalEquiv_val]
 
 /-- Inverting the split at a common coordinate subtracts its component shift. -/
@@ -265,9 +229,9 @@ theorem shiftedSplitIndexValue_shiftedIndexEquiv {I : Type*} (m : I → ℤ)
     (c : CommonIndex m) :
     ((shiftedIndexEquiv m).symm (Sum.inl c)).val =
       (c.val.fst, c.val.snd - m c.val.fst) := by
-  have h := shiftedSplitIndexValue_shiftedIndexEquiv m
+  have h := sum_elim_shiftedIndexEquiv m
     ((shiftedIndexEquiv m).symm (Sum.inl c))
-  rw [Equiv.apply_symm_apply, shiftedSplitIndexValue_inl] at h
+  rw [Equiv.apply_symm_apply, Sum.elim_inl] at h
   rw [h]
   simp
 
@@ -276,9 +240,9 @@ theorem shiftedSplitIndexValue_shiftedIndexEquiv {I : Type*} (m : I → ℤ)
     (a : AddedIndex m) :
     ((shiftedIndexEquiv m).symm (Sum.inr a)).val =
       (a.val.fst, a.val.snd - m a.val.fst) := by
-  have h := shiftedSplitIndexValue_shiftedIndexEquiv m
+  have h := sum_elim_shiftedIndexEquiv m
     ((shiftedIndexEquiv m).symm (Sum.inr a))
-  rw [Equiv.apply_symm_apply, shiftedSplitIndexValue_inr] at h
+  rw [Equiv.apply_symm_apply, Sum.elim_inr] at h
   rw [h]
   simp
 
@@ -335,8 +299,8 @@ theorem shiftedPrincipalSplit_added_apply (K : Type*) [Semiring K] {I : Type*}
 The strong equivalence is deliberately a field: this file does not assert its existence for an
 arbitrary representation.  The coefficient fields are arbitrary linear functionals agreeing
 with `principal` at exponents at most zero. `added` supplies finitely supported window data;
-when the carrier is infinite, this is an extra support hypothesis. Convergence belongs to
-`AnalyticCoefficientModel`. -/
+when the carrier is infinite, this is an extra support hypothesis. No convergence condition
+is imposed on the dictionary. -/
 structure CoefficientModel (K : Type u) [Semiring K] (I : Type v) (W : Type w)
     [AddCommMonoid W] [Module K W] where
   /-- The principal-part equivalence for `W`. -/
@@ -350,124 +314,7 @@ structure CoefficientModel (K : Type u) [Semiring K] (I : Type v) (W : Type w)
   added_apply : ∀ (m : I → ℤ) (f : W) (p : AddedIndex m),
     added m f p = coefficient p.val.fst p.val.snd f
 
-/-- Actual upper-half-plane component functions with a chosen coefficient dictionary.
 
-The principal equivalence, width, translation law, meromorphic gauge and eventual
-convergent Laurent expansion are supplied hypotheses; existence of this data is not asserted.
-Only `actual` is stored: the periodic gauge is the native `exponentGauge` accessor. -/
-structure AnalyticCoefficientModel (I : Type v) (W : Type w)
-    [AddCommMonoid W] [Module ℂ W] extends CoefficientModel ℂ I W where
-  /-- The translation width. -/
-  width : ℝ
-  /-- The exponent of each component. -/
-  exponent : I → ℂ
-  /-- Actual component functions on the upper half-plane. -/
-  actual : I → W →ₗ[ℂ] (ℍ → ℂ)
-  actual_translation : ∀ (i : I) (f : W) (τ : ℍ),
-    actual i f (width +ᵥ τ) =
-      Complex.exp (2 * Real.pi * Complex.I * exponent i) * actual i f τ
-  meromorphic_gauge : ∀ (i : I) (f : W),
-    MeromorphicOn
-      (TauCeti.UpperHalfPlane.exponentGauge width (exponent i) (actual i f) ∘
-        UpperHalfPlane.ofComplex) {τ : ℂ | 0 < τ.im}
-  hasSum_gauge : ∀ (i : I) (f : W), ∃ h : ℝ, ∀ τ : ℍ, h < τ.im →
-    HasSum (fun n : ℤ ↦ coefficient i n f *
-      Complex.exp (2 * Real.pi * Complex.I * n * τ / width))
-      (TauCeti.UpperHalfPlane.exponentGauge width (exponent i) (actual i f) τ)
-
-namespace AnalyticCoefficientModel
-
-variable {I : Type v} {W : Type w} [AddCommMonoid W] [Module ℂ W]
-
-open TauCeti.UpperHalfPlane
-
-/-- The integer-lifted exponent vector. -/
-def shiftedExponent (D : AnalyticCoefficientModel I W) (m : I → ℤ) : I → ℂ :=
-  fun i ↦ D.exponent i + m i
-
-/-- An integer lift adds the chosen integer to each exponent. -/
-@[simp] theorem shiftedExponent_apply (D : AnalyticCoefficientModel I W)
-    (m : I → ℤ) (i : I) : D.shiftedExponent m i = D.exponent i + m i := by rfl
-
-/-- An integer shift does not change the translation multiplier. -/
-theorem exp_shiftedExponent (D : AnalyticCoefficientModel I W) (m : I → ℤ) (i : I) :
-    Complex.exp (2 * Real.pi * Complex.I * D.shiftedExponent m i) =
-      Complex.exp (2 * Real.pi * Complex.I * D.exponent i) :=
-  Complex.exp_two_pi_mul_I_mul_add_intCast _ _
-
-/-- The native gauge for the shifted exponent. -/
-noncomputable def shiftedGauge (D : AnalyticCoefficientModel I W) (m : I → ℤ)
-    (i : I) (f : W) : ℍ → ℂ :=
-  exponentGauge D.width (D.shiftedExponent m i) (D.actual i f)
-
-/-- The shifted native gauge removes the exponential factor of the shifted exponent. -/
-theorem shiftedGauge_apply (D : AnalyticCoefficientModel I W) (m : I → ℤ)
-    (i : I) (f : W) (τ : ℍ) :
-    D.shiftedGauge m i f τ =
-      Complex.exp (-(2 * Real.pi * Complex.I * D.shiftedExponent m i * τ / D.width)) *
-        D.actual i f τ := by
-  rw [shiftedGauge, exponentGauge_apply]
-
-/-- Successive native gauges express the integer change of lift. -/
-theorem shiftedGauge_eq_exponentGauge (D : AnalyticCoefficientModel I W) (m : I → ℤ)
-    (i : I) (f : W) : D.shiftedGauge m i f =
-      exponentGauge D.width (m i) (exponentGauge D.width (D.exponent i) (D.actual i f)) := by
-  rw [exponentGauge_exponentGauge, shiftedGauge, shiftedExponent_apply, add_comm]
-
-/-- The shifted gauge remains periodic and meromorphic on the upper half-plane. -/
-theorem shiftedGauge_periodic_meromorphic (D : AnalyticCoefficientModel I W)
-    (m : I → ℤ) (i : I) (f : W) :
-    Function.Periodic (D.shiftedGauge m i f ∘ UpperHalfPlane.ofComplex) D.width ∧
-      MeromorphicOn (D.shiftedGauge m i f ∘ UpperHalfPlane.ofComplex)
-        {τ : ℂ | 0 < τ.im} := by
-  constructor
-  · by_cases hh : D.width = 0
-    · rw [hh]
-      intro z
-      rw [Complex.ofReal_zero, add_zero]
-    · rw [shiftedGauge]
-      apply (periodic_exponentGauge_comp_ofComplex_iff hh).2
-      intro τ
-      rw [exp_shiftedExponent]
-      exact D.actual_translation i f τ
-  · rw [shiftedGauge_eq_exponentGauge]
-    intro z hz
-    have hf := (show AnalyticAt ℂ (fun τ : ℂ ↦ Complex.exp
-      (-(2 * Real.pi * Complex.I * (m i : ℂ) * τ / D.width))) z by
-        fun_prop).meromorphicAt.mul (D.meromorphic_gauge i f z hz)
-    apply hf.congr
-    filter_upwards [(UpperHalfPlane.eventuallyEq_coe_comp_ofComplex hz).filter_mono
-      nhdsWithin_le_nhds] with τ hτ
-    simp only [Function.comp_apply, id_eq] at hτ
-    simp only [Pi.mul_apply, Function.comp_apply, exponentGauge_apply]
-    rw [hτ]
-
-/-- The shifted gauge has the reindexed coefficients above some height. -/
-theorem hasSum_shiftedGauge (D : AnalyticCoefficientModel I W) (m : I → ℤ)
-    (i : I) (f : W) : ∃ h : ℝ, ∀ τ : ℍ, h < τ.im →
-    HasSum (fun n : ℤ ↦ D.coefficient i (n + m i) f *
-      Complex.exp (2 * Real.pi * Complex.I * n * τ / D.width)) (D.shiftedGauge m i f τ) := by
-  obtain ⟨h, hh⟩ := D.hasSum_gauge i f
-  refine ⟨h, fun τ hτ ↦ ?_⟩
-  rw [shiftedGauge_eq_exponentGauge, exponentGauge_apply]
-  have hs := (Equiv.addRight (m i)).hasSum_iff.mpr ((hh τ hτ).mul_left
-    (Complex.exp (-(2 * Real.pi * Complex.I * (m i : ℂ) * τ / D.width))))
-  convert hs using 1
-  funext n
-  simp only [Function.comp_apply, Equiv.coe_addRight]
-  rw [mul_left_comm, ← Complex.exp_add]
-  apply congrArg (fun z : ℂ ↦ D.coefficient i (n + m i) f * Complex.exp z)
-  push_cast
-  ring
-
-/-- Reconstruction with the shifted native gauge recovers the same actual function. -/
-theorem exp_shifted_mul_shiftedGauge (D : AnalyticCoefficientModel I W)
-    (m : I → ℤ) (i : I) (f : W) (τ : ℍ) :
-    Complex.exp (2 * Real.pi * Complex.I * D.shiftedExponent m i * τ / D.width) *
-        D.shiftedGauge m i f τ = D.actual i f τ := by
-  rw [shiftedGauge, exp_mul_exponentGauge]
-
-end AnalyticCoefficientModel
 
 variable {K : Type u} [Semiring K]
 variable {I : Type v} {W : Type w}
