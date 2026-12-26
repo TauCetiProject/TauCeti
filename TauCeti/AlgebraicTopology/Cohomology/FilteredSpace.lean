@@ -1446,32 +1446,25 @@ lemma filteredSpaceCohomologySpectralSequenceCoefficientMap_naturality :
         filteredSpaceCohomologySpectralSequenceCoefficientMap R k φ hX =
       filteredSpaceCohomologySpectralSequenceCoefficientMap R k φ hX' ≫
         filteredSpaceCohomologySpectralSequenceMap R k M' g hg hX hX' := by
-  -- Both composites are induced by composites of morphisms of filtered complexes, which respect
-  -- the filtrations because each factor does.
-  have h₁ : ∀ p, (singularCochainFiltration R k M' X (p - 1)).Factors
-      ((singularCochainFiltration R k M X' (p - 1)).arrow ≫
-        extendMap (TopCat.singularCochainComplexMap g) ComplexShape.embeddingUpNat ≫
-          extendMap (((TopCat.toSSet.obj Y).chainComplex R).linearYonedaObjMap k φ)
-            ComplexShape.embeddingUpNat) := fun p ↦
-    Subobject.factors_comp_of_factors (factors_singularCochainFiltration R k M g hg (p - 1))
-      (factors_singularCochainFiltration_linearYonedaObjMap R k φ (p - 1))
-  have h₂ : ∀ p, (singularCochainFiltration R k M' X (p - 1)).Factors
-      ((singularCochainFiltration R k M X' (p - 1)).arrow ≫
-        extendMap (((TopCat.toSSet.obj Y').chainComplex R).linearYonedaObjMap k φ)
-            ComplexShape.embeddingUpNat ≫
-          extendMap (TopCat.singularCochainComplexMap g) ComplexShape.embeddingUpNat) :=
-    fun p ↦ Subobject.factors_comp_of_factors
-      (factors_singularCochainFiltration_linearYonedaObjMap R k φ (p - 1))
-      (factors_singularCochainFiltration R k M' g hg (p - 1))
-  rw [filteredSpaceCohomologySpectralSequenceMap, filteredSpaceCohomologySpectralSequenceMap,
-    filteredSpaceCohomologySpectralSequenceCoefficientMap,
-    filteredSpaceCohomologySpectralSequenceCoefficientMap,
-    ← CochainComplex.decreasingFiltrationSpectralSequenceMap_comp _ _ _ _ h₁,
-    ← CochainComplex.decreasingFiltrationSpectralSequenceMap_comp _ _ _ _ h₂]
-  -- Precomposing with the chain map of `g` commutes with postcomposing with `φ`.
-  exact CochainComplex.decreasingFiltrationSpectralSequenceMap_congr
-    (ChainComplex.extendMap_linearYonedaObjMap_comp_extendMap_linearYonedaFunctor_map k
-      (SSet.chainComplexMap (TopCat.toSSet.map g) R) φ _).symm _
+  apply SpectralSequence.hom_ext
+  intro r hr
+  apply HomologicalComplex.hom_ext
+  rintro ⟨p, q⟩
+  apply (cancel_mono (CochainComplex.decreasingFiltrationSpectralSequencePageXIso _
+    (antitone_singularCochainFiltration_sub_one R k M' hX) r (r + 1) hr rfl p q
+    (2 * p + q + 1) (-p - 1) rfl rfl).hom).mp
+  rw [SpectralSequence.comp_hom, SpectralSequence.comp_hom, HomologicalComplex.comp_f,
+    HomologicalComplex.comp_f, Category.assoc, Category.assoc,
+    filteredSpaceCohomologySpectralSequenceCoefficientMap_hom_f_comp_pageXIso_hom,
+    filteredSpaceCohomologySpectralSequenceMap_hom_f_comp_pageXIso_hom_assoc,
+    filteredSpaceCohomologySpectralSequenceMap_hom_f_comp_pageXIso_hom,
+    filteredSpaceCohomologySpectralSequenceCoefficientMap_hom_f_comp_pageXIso_hom_assoc,
+    ← HomologicalComplex.comp_f, ← HomologicalComplex.comp_f,
+    ← SpectralSequence.comp_hom, ← SpectralSequence.comp_hom,
+    ← Abelian.SpectralObject.spectralSequenceMap_comp,
+    ← Abelian.SpectralObject.spectralSequenceMap_comp,
+    filteredSpaceCohomologySpectralObjectCoefficientMap_naturality]
+  lia
 
 end Space
 
