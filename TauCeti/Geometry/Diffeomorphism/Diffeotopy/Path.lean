@@ -9,8 +9,11 @@ public import TauCeti.Geometry.Diffeomorphism.Inversion
 public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Reparam
 public import TauCeti.Geometry.Diffeomorphism.Group
 public import TauCeti.Geometry.Diffeomorphism.Topology
+public import TauCeti.Geometry.Diffeomorphism.FixingSubgroup.InductiveLimit
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Homotopy.Path
+import TauCeti.Geometry.Diffeomorphism.Diffeotopy.PathClass
+import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.ManifoldFamily
 import TauCeti.Topology.Homotopy.Path
 
 /-!
@@ -32,11 +35,17 @@ interval.
 
 ## Main results
 
-* `TauCeti.Diffeotopy.continuous_timeSlice`: the time slices of a diffeotopy move continuously.
+* `TauCeti.Diffeotopy.continuous_toContMDiffMap_timeSlice`,
+  `TauCeti.Diffeotopy.continuous_timeSlice`: the time slices of a diffeotopy move continuously, as
+  `C^n` maps, and for compact `M` as diffeomorphisms.
+* `TauCeti.Diffeotopy.continuous_timeSlice_compactSupportTopology`: a compactly supported diffeotopy
+  through a group of diffeomorphisms is a continuous path of this group for the inductive limit
+  topology.
 * `TauCeti.Diffeotopy.joined_one_final`: the identity is joined to the final diffeomorphism.
-* `TauCeti.Diffeotopy.exists_path_concat_homotopic`: in a subgroup `S` of the diffeomorphisms, the
-  path traced by the concatenation of two diffeotopies through `S` is homotopic in `S` to the
-  concatenation of their paths, the second one translated by the end of the first.
+* `TauCeti.Diffeotopy.exists_path_concat_homotopic`: in a group `G` of diffeomorphisms whose left
+  and right translations are continuous, the path traced by the concatenation of two diffeotopies
+  through `G` is homotopic in `G` to the concatenation of their paths, the second one translated by
+  the end of the first.
 
 ## References
 
@@ -49,14 +58,40 @@ public section
 namespace TauCeti.Diffeotopy
 
 open unitInterval
-open scoped _root_.Manifold ContDiff TauCeti.DiffeomorphWeakWhitney
+open scoped _root_.Manifold ContDiff TauCeti.ManifoldWeakWhitney
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {J : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {n : ℕ∞ω}
   (Φ : Diffeotopy J n M)
 
-variable [CompactSpace M] [IsManifold J n M]
+variable [IsManifold J n M]
+
+/-- The time slices of a diffeotopy, as `C^n` maps, move continuously in the weak Whitney topology.
+No compactness of `M` is needed. -/
+theorem continuous_toContMDiffMap_timeSlice :
+    Continuous fun t ↦ (Φ.timeSlice t).toContMDiffMap := by
+  apply ContMDiff.continuous_manifoldWeakWhitney (I' := 𝓡∂ 1)
+  simpa only [_root_.Diffeomorph.coe_toContMDiffMap, timeSlice_apply, Prod.mk.eta] using
+    Φ.contMDiff
+
+open scoped TauCeti.DiffeomorphCompactSupport in
+/-- A diffeotopy which is the identity outside a compact set at every time, and whose time slices
+lie in a group `G` of diffeomorphisms, moves continuously in `G` for the inductive limit
+topology. -/
+theorem continuous_timeSlice_compactSupportTopology {K : Set M} (hK : IsCompact K)
+    (hΦK : ∀ t, Set.EqOn (fun x ↦ Φ (t, x)) id Kᶜ) {G : Subgroup (M ≃ₘ^n⟮J, J⟯ M)}
+    (hG : ∀ t, Φ.timeSlice t ∈ G) :
+    Continuous fun t ↦ (⟨Φ.timeSlice t, hG t⟩ : G) :=
+  _root_.Diffeomorph.continuous_compactSupportTopology_of_forall_mem_fixingSubgroup hK
+    (mem_sliceSubgroup.1 (mem_sliceSubgroup_fixingSubgroup_iff.2 hΦK))
+    Φ.continuous_toContMDiffMap_timeSlice
+
+-- The remaining statements use the weak Whitney topology on all diffeomorphisms, which is not
+-- opened above so that it does not compete with the inductive limit topology on subgroups.
+open scoped TauCeti.DiffeomorphWeakWhitney
+
+variable [CompactSpace M]
 
 /-- The time slices of a diffeotopy move continuously in the weak Whitney topology. -/
 theorem continuous_timeSlice : Continuous Φ.timeSlice := by
@@ -109,23 +144,24 @@ private theorem concatTime_one : concatTime 1 = 1 := by
     collaredSmoothTransitionUnit_eq_one_of_ge (by norm_num)]
   norm_num
 
-variable [LocallyCompactSpace E] [T2Space M]
-
-/-- **The path traced by a concatenation.** Let `S` be a subgroup of the diffeomorphisms of `M`,
-and let `p` and `q` be paths in `S`, from the identity to `g` and to `k`, tracing the time slices
-of the diffeotopies `Φ` and `Ψ`. Then the concatenation `Φ.concat Ψ`, which runs through `Φ` and
-then through `Ψ` after `φ₁`, traces a path in `S` from the identity to `k * g`, and this path is
-homotopic in `S`, with fixed ends, to `p` followed by the right translate `t ↦ q t * g` of `q`. -/
-theorem exists_path_concat_homotopic (hn : n ≤ ∞) {S : Subgroup (M ≃ₘ^n⟮J, J⟯ M)}
-    {Φ Ψ : Diffeotopy J n M} {g k g' : S} {p : Path (1 : S) g} {q : Path (1 : S) k}
-    (hp : ∀ t, (p t : M ≃ₘ^n⟮J, J⟯ M) = Φ.timeSlice t)
-    (hq : ∀ t, (q t : M ≃ₘ^n⟮J, J⟯ M) = Ψ.timeSlice t) (h : k * g = g') :
-    ∃ r : Path (1 : S) g', (∀ t, (r t : M ≃ₘ^n⟮J, J⟯ M) = (Φ.concat Ψ hn).timeSlice t) ∧
+omit [CompactSpace M] [IsManifold J n M] in
+/-- **The path traced by a concatenation.** Let `ι : G → Diff(M)` be a homomorphism from a group `G`
+with a topology for which left and right translations are continuous, for instance the inclusion of
+a subgroup of the diffeomorphisms of `M`. Let `p` and `q` be paths in `G`, from the identity to `g`
+and to `k`, tracing the time slices of the diffeotopies `Φ` and `Ψ`. Then the concatenation
+`Φ.concat Ψ`, which runs through `Φ` and then through `Ψ` after `φ₁`, is traced by a path in `G`
+from the identity to `k * g`, and this path is homotopic in `G`, with fixed ends, to `p` followed by
+the right translate `t ↦ q t * g` of `q`. -/
+theorem exists_path_concat_homotopic (hn : n ≤ ∞) {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] (ι : G →* M ≃ₘ^n⟮J, J⟯ M)
+    {Φ Ψ : Diffeotopy J n M} {g k g' : G} {p : Path (1 : G) g} {q : Path (1 : G) k}
+    (hp : ∀ t, ι (p t) = Φ.timeSlice t) (hq : ∀ t, ι (q t) = Ψ.timeSlice t) (h : k * g = g') :
+    ∃ r : Path (1 : G) g', (∀ t, ι (r t) = (Φ.concat Ψ hn).timeSlice t) ∧
       r.Homotopic (p.trans ((q.map (continuous_mul_const g)).cast (one_mul g).symm h.symm)) := by
   set γ := p.trans ((q.map (continuous_mul_const g)).cast (one_mul g).symm h.symm)
   refine ⟨γ.reparam concatTime continuous_concatTime concatTime_zero concatTime_one,
     fun t ↦ ?_, ⟨(Path.Homotopy.reparam γ _ _ _ _).symm⟩⟩
-  have hg : (g : M ≃ₘ^n⟮J, J⟯ M) = Φ.final := by rw [← p.target, hp, final_def]
+  have hg : ι g = Φ.final := by rw [← p.target, hp, final_def]
   rw [Path.coe_reparam, Function.comp_apply]
   rcases le_total (t : ℝ) (1 / 2) with ht | ht
   · -- On the first half, both run through `Φ` at the time `a t = c (2 t)`.
@@ -140,7 +176,7 @@ theorem exists_path_concat_homotopic (hn : n ≤ ∞) {S : Subgroup (M ≃ₘ^n�
       collaredSmoothTransitionUnit_eq_one_of_ge (by linarith)
     rw [Path.trans_apply_of_eq_two_mul_sub_one _ _ (collaredSmoothTransitionUnit (2 * t - 1))
       (by simp only [concatTime, ha, Set.Icc.coe_one]; ring), Path.cast_coe, Path.map_coe,
-      Function.comp_apply, Subgroup.coe_mul, hq, hg]
+      Function.comp_apply, map_mul, hq, hg]
     ext x
     rw [timeSlice_apply, concat_apply_of_ge _ _ _ ht, _root_.Diffeomorph.mul_apply,
       timeSlice_apply]
