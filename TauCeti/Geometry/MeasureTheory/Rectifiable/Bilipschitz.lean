@@ -40,9 +40,9 @@ The image of a set `U ⊆ ℝ^k` under a map `f` into a second countable real no
 differentiable within `U` is countably `k`-rectifiable
 (`TauCeti.CountablyRectifiable.of_hasFDerivWithinAt`), since `U` is covered by countably many pieces
 on which `f` is Lipschitz. When `U` is measurable, the space is finite-dimensional and `f` is an
-immersion, a map with injective
-derivatives within `U`, the image is covered by the images of countably many measurable pieces of
-`U` on which `f` is bi-Lipschitz (`TauCeti.exists_bilipschitz_cover_of_injective_fderiv`).
+immersion, a map with injective derivatives within `U`, the image is covered by the images of
+countably many measurable pieces of `U` on which `f` is bi-Lipschitz
+(`TauCeti.exists_bilipschitz_cover_of_injective_fderiv`).
 
 ## References
 

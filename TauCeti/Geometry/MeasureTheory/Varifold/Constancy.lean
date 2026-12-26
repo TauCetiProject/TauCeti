@@ -12,6 +12,7 @@ public import TauCeti.Geometry.MeasureTheory.Varifold.Stationary
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Distribution.Constancy.Measure
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
 import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.LocallyClosed
@@ -98,9 +99,7 @@ private theorem HasLocallyBoundedFirstVariation.integral_mul_norm_sq_gradient_eq
     (hχ : ContDiff ℝ 1 χ) (hχc : HasCompactSupport χ) (hχO : tsupport χ ⊆ O ∩ W) :
     Integrable (fun q ↦ χ q.1 * ‖(q.2 : E →L[ℝ] E) (∇ f q.1)‖ ^ 2) V ∧
       ∫ q, χ q.1 * ‖(q.2 : E →L[ℝ] E) (∇ f q.1)‖ ^ 2 ∂V = 0 := by
-  have hG : ContDiffOn ℝ 1 (∇ f) O :=
-    (InnerProductSpace.toDual ℝ E).symm.contDiff.comp_contDiffOn
-      (hf.fderiv_of_isOpen hO (by norm_num))
+  have hG : ContDiffOn ℝ 1 (∇ f) O := hf.gradient_of_isOpen hO (by norm_num)
   have hχO' : tsupport χ ⊆ O := hχO.trans inter_subset_left
   let g (ε : ℝ) (x : E) : ℝ := ε * Real.sin (ε⁻¹ * f x)
   have hgG (ε : ℝ) : ContDiffOn ℝ 1 (fun x ↦ g ε x • ∇ f x) O :=
@@ -162,8 +161,7 @@ private theorem HasLocallyBoundedFirstVariation.fderiv_comp_eq_zero_of_mem_suppo
     (fun q ↦ mul_nonneg (hχr (mem_range_self _)).1 (sq_nonneg _)) hint).1 hzero
   -- The integrand is continuous at `q`, so it vanishes there.
   have hG : ContinuousAt (∇ f) q.1 :=
-    (InnerProductSpace.toDual ℝ E).symm.continuous.continuousAt.comp
-      ((hf.contDiffAt (hO.mem_nhds hqO)).fderiv_right (m := 1) (by norm_num)).continuousAt
+    ((hf.contDiffAt (hO.mem_nhds hqO)).gradient_right (m := 1) (by norm_num)).continuousAt
   have hc : ContinuousAt (fun q : W × grassmannian ℝ E k ↦
       χ q.1 * ‖(q.2 : E →L[ℝ] E) (∇ f q.1)‖ ^ 2) q := by
     have hq₁ : ContinuousAt (fun q : W × grassmannian ℝ E k ↦ (q.1 : E)) q := by fun_prop
@@ -514,8 +512,8 @@ theorem IsStationary.eq_zero_or_eq_rectifiableVarifold [IsFiniteMeasureOnCompact
     V = 0 ∨ closure S ∩ W ⊆ S ∧ (∀ K, IsCompact K → K ⊆ W → μHE[k] (S ∩ K) < ⊤) ∧
       ∃ c : ℝ≥0, 0 < c ∧ V = rectifiableVarifold k W S fun _ ↦ c := by
   have hVS' : ∀ᵐ x ∂weight V, x ∈ S := by
-    filter_upwards [Measure.support_mem_ae, measure_eq_zero_iff_ae_notMem.1 weight_compl_opens]
-      with x hx hxW using hVS ⟨hx, not_not.1 hxW⟩
+    filter_upwards [Measure.support_mem_ae, mem_ae_iff.2 weight_compl_opens] with x hx hxW
+      using hVS ⟨hx, hxW⟩
   have hSm := measurableSet_of_forall_isEmbeddedSubmanifoldAt hS
   obtain ⟨c, hc⟩ := hV.exists_eq_rectifiableVarifold hSc hS hSW hVS'
   have hw : weight V = c • μHE[k].restrict S := by

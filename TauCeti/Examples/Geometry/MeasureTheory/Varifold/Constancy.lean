@@ -34,7 +34,7 @@ theorem exists_weight_eq_smul_volume {W : Opens E} (hW : IsPreconnected (W : Set
     (hV : IsStationary V) : ∃ c : ℝ≥0, weight V = c • volume.restrict W := by
   rw [← InnerProductSpace.euclideanHausdorffMeasure_eq_volume]
   refine hV.exists_weight_eq_smul hW (fun x hx ↦ ?_) Subset.rfl
-    (measure_eq_zero_iff_ae_notMem.1 weight_compl_opens |>.mono fun x ↦ not_not.1)
+    (mem_ae_iff.2 weight_compl_opens)
   refine ((⊤ : AffineSubspace ℝ E).isEmbeddedSubmanifoldAt ?_ 2
     (AffineSubspace.mem_top ℝ E x)).congr ?_
   · rw [AffineSubspace.direction_top, rank_top, Module.finrank_eq_rank]

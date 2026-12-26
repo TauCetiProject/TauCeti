@@ -284,8 +284,7 @@ instance isFiniteMeasureOnCompacts_comap_weight [FiniteDimensional ℝ E]
 `V(G_k(W ∖ spt ‖V‖)) = 0`. -/
 theorem ae_mem_support_weight [SecondCountableTopology E] :
     ∀ᵐ p ∂V, (p.1 : E) ∈ (weight V).support :=
-  (ae_map_iff measurable_coe_fst.aemeasurable Measure.isClosed_support.measurableSet).mp
-    Measure.support_mem_ae
+  ae_of_ae_weight Measure.support_mem_ae
 
 /-! ### Restriction to an open subset: weight, support and gluing -/
 

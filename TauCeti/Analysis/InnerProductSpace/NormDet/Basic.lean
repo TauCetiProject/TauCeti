@@ -370,11 +370,8 @@ theorem ContinuousLinearMap.normDet_normalGraphL (A : U →L[ℝ] ℝ) :
     simp [Matrix.mul_apply, u, Matrix.one_apply, mul_comm, add_comm]
   have hu : u ⬝ᵥ u = ‖A‖ ^ 2 := by
     simpa [u, dotProduct, Real.norm_eq_abs, sq] using b.sum_sq_norm_apply_eq_norm_sq A
-  have hsq : A.normalGraphL.normDet ^ 2 = 1 + ‖A‖ ^ 2 := by
-    have h := A.normalGraphL.toLinearMap.normDet_sq_eq_det_gram b
-    simp only [RCLike.ofReal_real_eq_id, id_eq] at h
-    rw [h, hgram, Matrix.det_one_add_replicateCol_mul_replicateRow, hu]
-  rw [← Real.sqrt_sq A.normalGraphL.normDet_nonneg, hsq]
+  rw [LinearMap.normDet_eq_sqrt_det_gram _ b, hgram,
+    Matrix.det_one_add_replicateCol_mul_replicateRow, hu]
 
 /-- **The Jacobian of a linear graph.** The graph map `v ↦ (v, A v)` into `WithLp 2 (U × V)` has
 Jacobian `sqrt (det (I + A† A))`. -/
@@ -390,12 +387,7 @@ theorem ContinuousLinearMap.normDet_graphL (A : U →L[ℝ] V) :
       OrthonormalBasis.coe_toBasis_repr_apply, OrthonormalBasis.repr_apply_apply,
       LinearMap.add_apply, one_apply_eq_self, LinearMap.comp_apply, inner_add_right,
       LinearMap.adjoint_inner_right]
-  have hsq : A.graphL.normDet ^ 2 =
-      LinearMap.det (1 + LinearMap.adjoint (A : U →ₗ[ℝ] V) ∘ₗ A) := by
-    have h := A.graphL.toLinearMap.normDet_sq_eq_det_gram b
-    simp only [RCLike.ofReal_real_eq_id, id_eq] at h
-    rw [h, hgram, LinearMap.det_toMatrix]
-  rw [← hsq, Real.sqrt_sq A.graphL.normDet_nonneg]
+  rw [LinearMap.normDet_eq_sqrt_det_gram _ b, hgram, LinearMap.det_toMatrix]
 
 /-- **The graph of the identity of a plane.** If `dim U = 2`, the graph map `x ↦ (x, x)` has
 Jacobian `2 = sqrt (det (2 I))`, whereas the codimension-one factor `sqrt (1 + ‖A‖²)` with
