@@ -176,36 +176,32 @@ private theorem rpow_eNorm_coeff_mul_coeffMeasure_le (ht : Monotone t) (k : ℕ)
     ‖c j‖ₑ ^ p.toReal * coeffMeasure t k n {j} ≤
       ((2 * k + 3) * 9 ^ k : ℝ≥0∞) ^ p.toReal / (k + 1) *
         ∫⁻ x in Ico (t j) (t (j + k + 1)), ‖∑ i : Fin n, bSpline t k i x • c i‖ₑ ^ p.toReal := by
+  rw [coeffMeasure_singleton, ENNReal.ofReal_div_of_pos (by positivity),
+    ENNReal.ofReal_add (by positivity) zero_le_one, ENNReal.ofReal_natCast, ENNReal.ofReal_one]
   rcases eq_or_ne p ∞ with rfl | hp'
   · simp only [ENNReal.toReal_top, ENNReal.rpow_zero, one_mul, setLIntegral_one, Real.volume_Ico]
-    rw [coeffMeasure_singleton, ENNReal.ofReal_div_of_pos (by positivity),
-      ENNReal.ofReal_add (by positivity) zero_le_one, ENNReal.ofReal_natCast, ENNReal.ofReal_one,
-      one_div, ENNReal.div_eq_inv_mul]
+    rw [one_div, ENNReal.div_eq_inv_mul]
   have hp₀ : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
   have hq : 0 < p.toReal := ENNReal.toReal_pos hp₀ hp'
   by_cases hpos : t j < t (j + k + 1)
   · set H := ENNReal.ofReal (t (j + k + 1) - t j)
+    set I := ∫⁻ x in Ico (t j) (t (j + k + 1)), ‖∑ i : Fin n, bSpline t k i x • c i‖ₑ ^ p.toReal
     have hH : H ≠ 0 := (ENNReal.ofReal_pos.2 (sub_pos.2 hpos)).ne'
     have hb := ht.eNorm_coeff_le_eLpNorm k hp c hpos
     rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp' (by fun_prop),
       ← Measure.restrict_congr_set Ico_ae_eq_Icc] at hb
-    have hb' := ENNReal.rpow_le_rpow hb hq.le
-    rw [ENNReal.mul_rpow_of_nonneg _ _ hq.le, ENNReal.mul_rpow_of_nonneg _ _ hq.le,
-      ← ENNReal.rpow_mul, ← ENNReal.rpow_mul, neg_mul, inv_mul_cancel₀ hq.ne', one_div,
-      inv_mul_cancel₀ hq.ne', ENNReal.rpow_neg_one, ENNReal.rpow_one] at hb'
-    rw [coeffMeasure_singleton, ENNReal.ofReal_div_of_pos (by positivity),
-      ENNReal.ofReal_add (by positivity) zero_le_one, ENNReal.ofReal_natCast, ENNReal.ofReal_one]
+    -- Raising `hb` to the power `p` turns `H ^ (-1/p)` into `H⁻¹` and the root into `I`.
+    have hb' : ‖c j‖ₑ ^ p.toReal ≤ ((2 * k + 3) * 9 ^ k : ℝ≥0∞) ^ p.toReal * H⁻¹ * I := by
+      refine (ENNReal.rpow_le_rpow hb hq.le).trans_eq ?_
+      simp only [H, I, ENNReal.mul_rpow_of_nonneg _ _ hq.le, ← ENNReal.rpow_mul, neg_mul, one_div,
+        inv_mul_cancel₀ hq.ne', ENNReal.rpow_neg_one, ENNReal.rpow_one]
     refine (mul_le_mul_left hb' _).trans_eq ?_
-    calc _ = ((2 * k + 3) * 9 ^ k : ℝ≥0∞) ^ p.toReal / (k + 1) *
-          (∫⁻ x in Ico (t j) (t (j + k + 1)), ‖∑ i : Fin n, bSpline t k i x • c i‖ₑ ^ p.toReal) *
-            (H⁻¹ * H) := by
+    calc _ = ((2 * k + 3) * 9 ^ k : ℝ≥0∞) ^ p.toReal / (k + 1) * I * (H⁻¹ * H) := by
           simp only [div_eq_mul_inv]
           ring
       _ = _ := by rw [ENNReal.inv_mul_cancel hH ENNReal.ofReal_ne_top, mul_one]
-  · have h0 : coeffMeasure t k n {j} = 0 := by
-      rw [← nonpos_iff_eq_zero, ← not_lt, coeffMeasure_singleton_pos]
-      exact hpos
-    simp [h0]
+  · rw [ENNReal.ofReal_of_nonpos (sub_nonpos.2 (not_lt.1 hpos))]
+    simp
 
 /-- **Lower stability bound for B-splines.** For nondecreasing knots and `1 ≤ p ≤ ∞`, the
 weighted `Lᵖ` seminorm of the coefficients is at most `(2k+3) 9^k` times the `Lᵖ` seminorm of

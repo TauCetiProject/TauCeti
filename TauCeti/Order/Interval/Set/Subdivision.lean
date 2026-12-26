@@ -118,9 +118,7 @@ theorem _root_.Monotone.encard_setOf_mem_Ico_le {α : Type*} [Preorder α] {τ :
       (Nat.sInf_mem h).2)
   refine (encard_le_encard hsub).trans_eq ?_
   rw [← Finset.coe_Icc, encard_coe_eq_coe_finsetCard, Nat.card_Icc,
-    show sInf S + k + 1 - sInf S = k + 1 by omega]
-  push_cast
-  rfl
+    show sInf S + k + 1 - sInf S = k + 1 by omega, Nat.cast_add_one]
 
 /-- If `s 0 ≤ c < d ≤ s (Fin.last N)` and no point of the family `s` lies strictly between `c` and
 `d`, then `[c, d]` lies in a single cell `[s i.castSucc, s i.succ]`. -/
