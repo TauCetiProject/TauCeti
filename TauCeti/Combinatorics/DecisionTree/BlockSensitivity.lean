@@ -58,23 +58,9 @@ public section
 
 open Finset MvPolynomial
 
-open scoped Polynomial
-
 namespace TauCeti
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- The symmetrization of a Boolean function `g`: a polynomial in one variable of degree at most
-`deg(g)` whose value at `k` is the proportion of the points of weight `k` at which `g` is `true`. -/
-private theorem exists_natDegree_le_exactDegree_eval_mul_choose (g : (ι → Bool) → Bool) :
-    ∃ r : ℝ[X], r.natDegree ≤ exactDegree g ∧ ∀ k : ℕ,
-      r.eval (k : ℝ) * ((Fintype.card ι).choose k : ℝ) =
-        #{x : ι → Bool | #{i | x i = true} = k ∧ g x = true} := by
-  obtain ⟨p, hp, hpg⟩ := exists_totalDegree_eq_exactDegree g
-  obtain ⟨r, hr, hrk⟩ := exists_natDegree_le_eval_mul_choose p
-  refine ⟨r, hr.trans_eq hp, fun k ↦ (hrk k).trans ?_⟩
-  simp only [hpg.eval_bit]
-  rw [← filter_filter, natCast_card_filter]
 
 /-- If flipping any single variable changes the value of `g` at the all-false input from `false` to
 `true`, then `g` has at most `2 deg(g)²` variables. -/
@@ -135,7 +121,7 @@ private theorem exactDegree_flipBlock_biUnion_le (f : (Fin n → Bool) → Bool)
     {𝓑 : Finset (Finset (Fin n))} (h𝓑 : (𝓑 : Set (Finset (Fin n))).PairwiseDisjoint id) :
     exactDegree (fun y : 𝓑 → Bool ↦
       f (flipBlock a (({B | y B = true} : Finset 𝓑).biUnion (·.val)))) ≤ exactDegree f := by
-  refine exactDegree_comp_le f fun i ↦ ?_
+  refine (exactDegree_comp_le (D := 1) f fun i ↦ ?_).trans_eq (mul_one _)
   by_cases hi : ∃ B : 𝓑, i ∈ B.val
   · obtain ⟨B, hB⟩ := hi
     -- The variable `i` is flipped exactly when `y B` is `true`.
@@ -144,8 +130,6 @@ private theorem exactDegree_flipBlock_biUnion_le (f : (Fin n → Bool) → Bool)
       simp only [mem_biUnion, mem_filter, mem_univ, true_and]
       refine ⟨fun ⟨C, hC, hiC⟩ ↦ ?_, fun hy ↦ ⟨B, hy, hB⟩⟩
       rwa [Subtype.ext (h𝓑.elim_finset B.property C.property i hB hiC)]
-    have hX : ExactlyRepresents (X B : MvPolynomial 𝓑 ℝ) fun y ↦ y B :=
-      exactlyRepresents_iff.2 fun y ↦ by rw [eval_X, bit_def]
     have hval (y : 𝓑 → Bool) :
         flipBlock a (({B | y B = true} : Finset 𝓑).biUnion (·.val)) i =
           if y B then !a i else a i := by
@@ -153,8 +137,9 @@ private theorem exactDegree_flipBlock_biUnion_le (f : (Fin n → Bool) → Bool)
       exact if_congr (hmem y) rfl rfl
     simp only [hval]
     cases a i
-    · exact ⟨X B, (totalDegree_X B).le, by simpa using hX⟩
-    · exact ⟨1 - X B, (totalDegree_sub _ _).trans (by simp), by simpa using hX.one_sub⟩
+    · exact ⟨X B, (totalDegree_X B).le, by simpa using exactlyRepresents_X B⟩
+    · exact ⟨1 - X B, (totalDegree_sub _ _).trans (by simp),
+        by simpa using (exactlyRepresents_X B).one_sub⟩
   · have hval (y : 𝓑 → Bool) :
         flipBlock a (({B | y B = true} : Finset 𝓑).biUnion (·.val)) i = a i :=
       flipBlock_apply_of_notMem fun h ↦ hi ((mem_biUnion.1 h).imp fun _ ↦ And.right)

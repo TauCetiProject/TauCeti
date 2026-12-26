@@ -54,7 +54,7 @@ information used by the polynomial method.
   and vanishes exactly on constant functions.
 * `TauCeti.exactDegree_not`: negating a Boolean function does not change its degree.
 * `TauCeti.exactDegree_comp_le`: a substitution given on the cube by polynomials of degree at
-  most `1` does not raise the degree.
+  most `D` multiplies the degree by at most `D`.
 
 ## References
 
@@ -170,6 +170,10 @@ theorem exactlyRepresents_C_ite (b : Bool) :
     ExactlyRepresents (C (if b then 1 else 0) : MvPolynomial ι ℝ) fun _ ↦ b :=
   exactlyRepresents_iff.2 fun _ ↦ by rw [eval_C]
 
+/-- The variable `X i` represents the Boolean function `x ↦ x i`. -/
+theorem exactlyRepresents_X (i : ι) : ExactlyRepresents (X i : MvPolynomial ι ℝ) fun x ↦ x i :=
+  exactlyRepresents_iff.2 fun x ↦ by rw [eval_X, bit_def]
+
 /-- Every Boolean function on a finite cube is represented by a polynomial whose total degree is
 at most the number of variables. -/
 theorem exists_exactlyRepresents_totalDegree_le_card [Fintype ι] (f : (ι → Bool) → Bool) :
@@ -282,12 +286,13 @@ theorem exactDegree_not (f : (ι → Bool) → Bool) : exactDegree (fun x ↦ !f
   simpa using key fun x ↦ !f x
 
 /-- Substituting for each variable of `f` a function that a real polynomial of total degree at most
-`1` represents on the cube does not raise the degree. For example each variable of `f` may be
-replaced by a constant, by a variable or by the negation of a variable. -/
-theorem exactDegree_comp_le [Finite ι] {κ : Type*} (f : (ι → Bool) → Bool)
+`D` represents on the cube multiplies the degree by at most `D`. In particular, for `D = 1` the
+degree does not rise: for example each variable of `f` may be replaced by a constant, by a variable
+or by the negation of a variable. -/
+theorem exactDegree_comp_le [Finite ι] {κ : Type*} {D : ℕ} (f : (ι → Bool) → Bool)
     {φ : (κ → Bool) → ι → Bool}
-    (hφ : ∀ i, ∃ q : MvPolynomial κ ℝ, q.totalDegree ≤ 1 ∧ ExactlyRepresents q fun y ↦ φ y i) :
-    exactDegree (fun y ↦ f (φ y)) ≤ exactDegree f := by
+    (hφ : ∀ i, ∃ q : MvPolynomial κ ℝ, q.totalDegree ≤ D ∧ ExactlyRepresents q fun y ↦ φ y i) :
+    exactDegree (fun y ↦ f (φ y)) ≤ exactDegree f * D := by
   obtain ⟨p, hp, hpf⟩ := exists_totalDegree_eq_exactDegree f
   choose q hq hqφ using hφ
   have hrep : ExactlyRepresents (aeval q p) fun y ↦ f (φ y) := exactlyRepresents_iff.2 fun y ↦ by
@@ -295,7 +300,7 @@ theorem exactDegree_comp_le [Finite ι] {κ : Type*} (f : (ι → Bool) → Bool
       funext fun i ↦ ((hqφ i).eval_bit y).trans (bit_def _ i).symm
     rw [← hpf.eval_bit, ← hbit, ← aeval_eq_eval, comp_aeval_apply, aeval_eq_eval]
   calc exactDegree (fun y ↦ f (φ y)) ≤ (aeval q p).totalDegree := exactDegree_le_totalDegree hrep
-    _ ≤ p.totalDegree * 1 := totalDegree_aeval_le p fun i _ ↦ hq i
-    _ = exactDegree f := by rw [mul_one, hp]
+    _ ≤ p.totalDegree * D := totalDegree_aeval_le p fun i _ ↦ hq i
+    _ = exactDegree f * D := by rw [hp]
 
 end TauCeti
