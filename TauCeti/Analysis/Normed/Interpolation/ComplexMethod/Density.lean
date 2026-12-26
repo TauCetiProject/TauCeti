@@ -23,7 +23,8 @@ This file proves Bergh–Löfström §4.2 (Lemmas 4.2.1 and 4.2.3, Theorem 4.2.2
   of `z ↦ exp (δ z² + ω z) x`, `δ > 0`, `ω : ℝ`, `x ∈ X₀ ∩ X₁`) is dense in `stripTraces`, so
   `X₀ ∩ X₁` is dense in `[X₀, X₁]_θ`, feeding endpoint identifications and regularization.
 * **Maps from elementary traces:** a continuous linear map `L` of the ambient spaces restricts to
-  a map `[X₀, X₁]_θ → [Y₀, Y₁]_θ` of norm at most `K` as soon as every elementary admissible
+  a map `[X₀, X₁]_θ → [Y₀, Y₁]_θ` of norm at most `K`, for `K ≥ 0`, as soon as every elementary
+  admissible
   function `G` is matched by a bounded-boundary strip function with value `L (G θ)` at `θ` and
   traces of norm at most `K ‖G‖`
   (`TauCeti.CompatibleCouple.ComplexMethodSpace.exists_map_of_forall_elementaryStripTraces`). This
@@ -464,8 +465,8 @@ variable {Y₀ Y₁ W : Type*} [NormedAddCommGroup Y₀] [NormedSpace ℂ Y₀] 
   [T2Space W] {D : CompatibleCouple ℂ Y₀ Y₁ W}
 
 /-- **Maps of complex interpolation spaces defined by elementary traces.** Let `(X₀, X₁)` and
-`(Y₀, Y₁)` be Banach couples in Hausdorff ambient spaces `V` and `W`, let `L : V →L[ℂ] W` and
-`θ : ℝ`. Suppose that every elementary admissible function `G` of `(X₀, X₁)`
+`(Y₀, Y₁)` be Banach couples in Hausdorff ambient spaces `V` and `W`, let `L : V →L[ℂ] W`,
+`θ : ℝ` and `K ≥ 0`. Suppose that every elementary admissible function `G` of `(X₀, X₁)`
 (`CompatibleCouple.elementaryStripTraces`) is matched by a bounded-boundary strip function `Ψ` of
 `(Y₀, Y₁)` with `Ψ θ = L (G θ)` in `W`, whose boundary traces have norm at most `K` times those of
 `G`. Then `L` restricts to a map `[X₀, X₁]_θ → [Y₀, Y₁]_θ` of norm at most `K`.

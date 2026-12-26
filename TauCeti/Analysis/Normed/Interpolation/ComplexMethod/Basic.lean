@@ -634,29 +634,35 @@ theorem eq_zero_of_notMem (hθ : θ ∉ Icc 0 1) (u : C.ComplexMethodSpace θ) :
   obtain ⟨g, rfl⟩ := mk_surjective u
   rw [toSum_mk, C.stripEval_eq_zero (by simpa using hθ), map_zero, zero_apply]
 
-/-- If `X₀ = 0`, then `[X₀, X₁]_θ = 0` for every `θ`. -/
-theorem subsingleton_of_subsingleton_fst [Subsingleton X₀] (θ : ℝ) :
-    Subsingleton (C.ComplexMethodSpace θ) := by
-  refine subsingleton_of_forall_eq 0 fun u => ?_
+/-- If one of the two boundary traces of `g` vanishes, then the class of `g` in `[X₀, X₁]_θ` is
+zero. -/
+theorem mk_eq_zero_of_fst_eq_zero_or_snd_eq_zero (θ : ℝ) {g : C.stripTraces}
+    (hg : (g : C₀(ℝ, X₀) × C₀(ℝ, X₁)).1 = 0 ∨ (g : C₀(ℝ, X₀) × C₀(ℝ, X₁)).2 = 0) :
+    mk θ g = (0 : C.ComplexMethodSpace θ) := by
   by_cases hθ : θ ∈ Icc 0 1
   swap
-  · exact eq_zero_of_notMem hθ u
-  obtain ⟨g, rfl⟩ := mk_surjective u
+  · exact eq_zero_of_notMem hθ _
   have hF := C.isStripFunction_stripFunction g
-  -- The trace on `re z = 0` vanishes, so by the three-lines bound so does `F` on the open strip,
-  -- and by continuity on the closed strip.
+  -- By the three-lines bound `F` vanishes on the open strip, and by continuity on the closed strip.
   have hopen : EqOn (C.stripFunction g) 0 (verticalStrip 0 1) := fun z hz => by
     have h := hF.norm_le_rpow_mul_rpow (z := z) ⟨hz.1.le, hz.2.le⟩
-    rw [show (g : C₀(ℝ, X₀) × C₀(ℝ, X₁)).1 = 0 from
-        ZeroAtInftyContinuousMap.ext fun _ => Subsingleton.elim _ _, norm_zero,
-      Real.zero_rpow (by linarith [hz.2]), zero_mul] at h
-    exact norm_le_zero_iff.1 h
+    refine norm_le_zero_iff.1 (h.trans_eq ?_)
+    rcases hg with hg | hg <;>
+      simp [hg, Real.zero_rpow (sub_pos.2 hz.2).ne', Real.zero_rpow hz.1.ne']
   have hcl := hopen.of_subset_closure hF.diffContOnCl.continuousOn continuousOn_const
     subset_closure le_rfl
   rw [TauCeti.Complex.HadamardThreeLines.closure_verticalStrip zero_lt_one] at hcl
   apply toSum_injective
   rw [toSum_mk, map_zero, stripEval_apply]
   exact hcl (by simpa [verticalClosedStrip] using hθ)
+
+/-- If `X₀ = 0`, then `[X₀, X₁]_θ = 0` for every `θ`. -/
+theorem subsingleton_of_subsingleton_fst [Subsingleton X₀] (θ : ℝ) :
+    Subsingleton (C.ComplexMethodSpace θ) := by
+  refine subsingleton_of_forall_eq 0 fun u => ?_
+  obtain ⟨g, rfl⟩ := mk_surjective u
+  exact mk_eq_zero_of_fst_eq_zero_or_snd_eq_zero θ
+    (Or.inl (ZeroAtInftyContinuousMap.ext fun _ => Subsingleton.elim _ _))
 
 /-- The inclusion of `[X₀, X₁]_θ` into the sum space does not increase norms. -/
 theorem norm_toSum_le (u : C.ComplexMethodSpace θ) : ‖toSum u‖ ≤ ‖u‖ := by

@@ -51,19 +51,31 @@ variable {α E F : Type*} [MeasurableSpace α] {μ : Measure α}
   {p₀ p₁ p : ℝ≥0∞} [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)] [Fact (1 ≤ p)]
   (T₀ : Lp E p₀ μ →L[ℂ] F) (T₁ : Lp E p₁ μ →L[ℂ] F)
   (h : ∀ (f₀ : Lp E p₀ μ) (f₁ : Lp E p₁ μ), ⇑f₀ =ᵐ[μ] ⇑f₁ → T₀ f₀ = T₁ f₁)
-  {θ : ℝ} (hθ : θ ∈ Ioo (0 : ℝ) 1)
-  (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
+  {θ : ℝ}
 
 omit [Fact (1 ≤ p)] in
-include h hθ hp in
+include h in
 /-- **Riesz–Thorin for a common target.** The sum of the compatible endpoint operators obeys
-the interpolated norm bound on every decomposition of an `Lᵖ` function. The target is any
-complex normed space, and the exponents and the measure are arbitrary. -/
-theorem norm_add_le_rpow_mul_rpow_mul_norm {M₀ M₁ : ℝ}
+the interpolated norm bound on every decomposition of an `Lᵖ` function, for `0 ≤ θ ≤ 1`. The
+target is any complex normed space, and the exponents and the measure are arbitrary. -/
+theorem norm_add_le_rpow_mul_rpow_mul_norm (hθ : θ ∈ Icc (0 : ℝ) 1)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) {M₀ M₁ : ℝ}
     (h₀ : ∀ f, ‖T₀ f‖ ≤ M₀ * ‖f‖) (h₁ : ∀ f, ‖T₁ f‖ ≤ M₁ * ‖f‖)
     {f : Lp E p μ} {f₀ : Lp E p₀ μ} {f₁ : Lp E p₁ μ}
     (hf : ⇑f₀ + ⇑f₁ =ᵐ[μ] ⇑f) :
     ‖T₀ f₀ + T₁ f₁‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖f‖ := by
+  rcases eq_endpoints_or_mem_Ioo_of_mem_Icc hθ with rfl | rfl | hθ
+  · -- at `θ = 0` the function `f₁ = f - f₀` lies in both spaces
+    obtain rfl : p = p₀ := inv_injective (by simpa using hp)
+    have h₁' : T₀ (f - f₀) = T₁ f₁ := h _ _ <| by
+      filter_upwards [Lp.coeFn_sub f f₀, hf] with x hx hx'
+      rw [hx, Pi.sub_apply, ← hx', Pi.add_apply, add_sub_cancel_left]
+    simpa [← h₁'] using h₀ f
+  · obtain rfl : p = p₁ := inv_injective (by simpa using hp)
+    have h₀' : T₀ f₀ = T₁ (f - f₁) := h _ _ <| by
+      filter_upwards [Lp.coeFn_sub f f₁, hf] with x hx hx'
+      rw [hx, Pi.sub_apply, ← hx', Pi.add_apply, add_sub_cancel_right]
+    simpa [h₀'] using h₁ f
   have : Fact (1 ≤ p) := ⟨one_le_of_inv_eq Fact.out Fact.out (Ioo_subset_Icc_self hθ) hp⟩
   let C := lebesgue ℂ E μ p₀ p₁
   let D := refl ℂ F
@@ -99,6 +111,9 @@ theorem norm_add_le_rpow_mul_rpow_mul_norm {M₀ M₁ : ℝ}
   -- as `u ≠ 0`, the endpoint bounds force the geometric factor to be nonnegative
   exact hle.trans (mul_le_mul_of_nonneg_left hnorm
     (nonneg_of_mul_nonneg_left ((norm_nonneg _).trans hle) (norm_pos_iff.2 hu0)))
+
+variable (hθ : θ ∈ Ioo (0 : ℝ) 1)
+  (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
 
 /-- The Riesz–Thorin interpolant of compatible maps into one normed space. It sends every
 decomposition `f = f₀ + f₁` to `T₀ f₀ + T₁ f₁`, including when `p = ∞`. -/
@@ -142,7 +157,7 @@ theorem norm_rieszThorinToNormed_le {M₀ M₁ : ℝ} (hM₀ : 0 ≤ M₀) (hM�
   have hf : ⇑f₀ + ⇑f₁ =ᵐ[μ] ⇑f :=
     lebesgue_sumSpaceEmbed_fstToSum_add_sndToSum_eq_ofLp_iff.1 (hsum ▸ hu)
   rw [rieszThorinToNormed_apply_of_ae_eq_add T₀ T₁ h hθ hp hf]
-  exact norm_add_le_rpow_mul_rpow_mul_norm T₀ T₁ h hθ hp h₀ h₁ hf
+  exact norm_add_le_rpow_mul_rpow_mul_norm T₀ T₁ h (Ioo_subset_Icc_self hθ) hp h₀ h₁ hf
 
 /-- The norm of the interpolant is at most the geometric mean of the endpoint norms. -/
 theorem norm_rieszThorinToNormed_le_opNorm :
@@ -170,13 +185,14 @@ variable {β Y : Type*} [MeasurableSpace β] {ν : Measure β}
 omit [Fact (1 ≤ p)] in
 /-- **The infinite-output Riesz–Thorin bound on arbitrary measures.** If the two endpoint
 maps take values in `L∞(ν; Y)` and agree on common inputs, their sum on any decomposition of
-an `Lᵖ` input is almost everywhere bounded by the interpolated endpoint bound. No σ-finiteness
+an `Lᵖ` input is almost everywhere bounded by the interpolated endpoint bound, for `0 ≤ θ ≤ 1`.
+No σ-finiteness
 or semifiniteness of `ν` is required. -/
 theorem ae_norm_add_le_rpow_mul_rpow_mul_norm
     (S₀ : Lp E p₀ μ →L[ℂ] Lp Y ∞ ν) (S₁ : Lp E p₁ μ →L[ℂ] Lp Y ∞ ν)
     (hS : ∀ (f₀ : Lp E p₀ μ) (f₁ : Lp E p₁ μ),
       ⇑f₀ =ᵐ[μ] ⇑f₁ → ⇑(S₀ f₀) =ᵐ[ν] ⇑(S₁ f₁))
-    (hθ : θ ∈ Ioo (0 : ℝ) 1)
+    (hθ : θ ∈ Icc (0 : ℝ) 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
     {M₀ M₁ : ℝ}
     (h₀ : ∀ f, ‖S₀ f‖ ≤ M₀ * ‖f‖) (h₁ : ∀ f, ‖S₁ f‖ ≤ M₁ * ‖f‖)

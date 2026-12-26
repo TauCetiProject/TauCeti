@@ -48,9 +48,10 @@ intersection is its `X₀` or `X₁` norm. For `0 < θ < 1`, by
 values at `θ` of bounded holomorphic functions `Φ` and `Χ` on the strip, with values in the
 intersections and boundary values of norm less than `r > ‖x‖_θ` and `s > ‖y‖_θ`. Then
 `z ↦ T (Φ z) (Χ z)` is an admissible function of `(Z₀, Z₁)`, and on the boundary line `re z = j`
-its norm in `Z_j` is at most `M_j r s`. After multiplication by the scalar function
+its norm in `Z_j` is at most `M_j r s`. When `M₀, M₁ > 0`, multiplication by the scalar function
 `TauCeti.Complex.HadamardThreeLines.scaleFactor M₀ M₁`, of modulus `M_j⁻¹` on the line `re z = j`,
-both boundary bounds become `r s`, and the value at `θ` gives the estimate. Since the intersection
+makes both boundary bounds `r s`, and the value at `θ` gives the estimate. The case of zero
+constants follows by using `M_j + ε` and letting `ε → 0`. Since the intersection
 is dense in each complex interpolation space
 (`TauCeti.CompatibleCouple.ComplexMethodSpace.denseRange_ofInter`), the estimate extends `T` one
 variable at a time.

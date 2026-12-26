@@ -51,10 +51,11 @@ spaces `[X₀, X₁]_θ` (`TauCeti.CompatibleCouple.ComplexMethodSpace`), define
   `‖x‖_θ ≤ ‖x‖_{X₀}^{1 - θ} ‖x‖_{X₁}^θ` (`ComplexMethodSpace.norm_ofInter_le_rpow_mul_rpow`),
   and on `X₀ ∩ X₁` the interpolation norm at `θ = 0` or `1` equals `‖x‖_{X₀}` or `‖x‖_{X₁}`
   (`ComplexMethodSpace.norm_ofInter_zero`, `ComplexMethodSpace.norm_ofInter_one`).
-* Retracts: if `P₀ ∘ I₀ = id` and `P₁ ∘ I₁ = id` for maps of couples `(I₀, I₁)` from `(X₀, X₁)`
-  to `(Y₀, Y₁)` and `(P₀, P₁)` back, the induced map of `P` is a left inverse of that of `I`
+* Retracts: for maps of couples `(I₀, I₁)` from `(X₀, X₁)` to `(Y₀, Y₁)` and `(P₀, P₁)` back, if
+  `P₀ ∘ I₀ = id` or `P₁ ∘ I₁ = id`, the induced map of `P` is a left inverse of that of `I`
   (`ComplexMethodSpace.leftInverse_map`), so the norms of `u` and `I u` are equivalent
-  (`ComplexMethodSpace.norm_le_mul_norm_map_of_leftInverse`). An element `u` of the sum space lies
+  (`ComplexMethodSpace.norm_le_mul_norm_map_of_leftInverse`). If both identities hold, an element
+  `u` of the sum space lies
   in `[X₀, X₁]_θ` exactly when `I u` lies in `[Y₀, Y₁]_θ`
   (`ComplexMethodSpace.range_toSum_eq_comap_of_leftInverse`), and `[X₀, X₁]_θ` is the image of
   `[Y₀, Y₁]_θ` under `P` (`ComplexMethodSpace.range_toSum_eq_map_of_leftInverse`).
@@ -665,25 +666,27 @@ variable {Y₀ Y₁ W : Type*} [NormedAddCommGroup Y₀] [NormedSpace ℂ Y₀] 
 
 namespace ComplexMethodSpace
 
-/-- **Retracts.** If `P₀`, `P₁` are left inverses of `I₀`, `I₁`, the map
+/-- **Retracts.** If `P₀` is a left inverse of `I₀` or `P₁` is a left inverse of `I₁`, the map
 `[Y₀, Y₁]_θ → [X₀, X₁]_θ` induced by `P₀`, `P₁` is a left inverse of the map
 `[X₀, X₁]_θ → [Y₀, Y₁]_θ` induced by `I₀`, `I₁`. -/
-theorem leftInverse_map (hPI₀ : Function.LeftInverse P₀ I₀) (hPI₁ : Function.LeftInverse P₁ I₁) :
+theorem leftInverse_map (hPI : Function.LeftInverse P₀ I₀ ∨ Function.LeftInverse P₁ I₁) :
     Function.LeftInverse (map θ P₀ P₁ hP) (map θ I₀ I₁ hI) := fun u => by
-  ext
-  rw [toSum_map, toSum_map]
-  exact leftInverse_sumLift I₀ I₁ hI P₀ P₁ hP hPI₀ hPI₁ _
+  obtain ⟨g, rfl⟩ := mk_surjective u
+  rw [map_mk, map_mk, ← sub_eq_zero, ← map_sub]
+  -- One trace of the difference vanishes, so its class is zero.
+  refine mk_eq_zero_of_fst_eq_zero_or_snd_eq_zero θ (hPI.imp (fun h => ?_) fun h => ?_) <;>
+    ext t <;> simp [h _]
 
 include hP in
-/-- **Retracts.** If `P₀`, `P₁` are left inverses of `I₀`, `I₁`, and `‖P₀ y‖ ≤ N₀ ‖y‖`,
-`‖P₁ y‖ ≤ N₁ ‖y‖`, then `‖u‖_θ ≤ N₀ ^ (1 - θ) * N₁ ^ θ * ‖I u‖_θ`, where `I`
+/-- **Retracts.** If `P₀` is a left inverse of `I₀` or `P₁` is a left inverse of `I₁`, and
+`‖P₀ y‖ ≤ N₀ ‖y‖`, `‖P₁ y‖ ≤ N₁ ‖y‖`, then `‖u‖_θ ≤ N₀ ^ (1 - θ) * N₁ ^ θ * ‖I u‖_θ`, where `I`
 is the map induced by `I₀`, `I₁`. With `norm_map_le` for `I`, the norm of the retract
 `[X₀, X₁]_θ` is equivalent to the norm of its image in `[Y₀, Y₁]_θ`. -/
-theorem norm_le_mul_norm_map_of_leftInverse (hPI₀ : Function.LeftInverse P₀ I₀)
-    (hPI₁ : Function.LeftInverse P₁ I₁) {N₀ N₁ : ℝ}
+theorem norm_le_mul_norm_map_of_leftInverse
+    (hPI : Function.LeftInverse P₀ I₀ ∨ Function.LeftInverse P₁ I₁) {N₀ N₁ : ℝ}
     (h₀ : ∀ y, ‖P₀ y‖ ≤ N₀ * ‖y‖) (h₁ : ∀ y, ‖P₁ y‖ ≤ N₁ * ‖y‖) (u : C.ComplexMethodSpace θ) :
     ‖u‖ ≤ N₀ ^ (1 - θ) * N₁ ^ θ * ‖map θ I₀ I₁ hI u‖ := by
-  conv_lhs => rw [← leftInverse_map I₀ I₁ hI P₀ P₁ hP hPI₀ hPI₁ u]
+  conv_lhs => rw [← leftInverse_map I₀ I₁ hI P₀ P₁ hP hPI u]
   exact norm_map_le P₀ P₁ hP h₀ h₁ _
 
 include hP in
@@ -750,12 +753,12 @@ def mapEquiv : C.ComplexMethodSpace θ ≃L[ℂ] D.ComplexMethodSpace θ :=
     (ContinuousLinearMap.ext fun x ↦ by
       rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply]
       exact leftInverse_map (e₀.symm : Y₀ →L[ℂ] X₀) (e₁.symm : Y₁ →L[ℂ] X₁) hsymm
-        (e₀ : X₀ →L[ℂ] Y₀) (e₁ : X₁ →L[ℂ] Y₁) h e₀.apply_symm_apply e₁.apply_symm_apply x)
+        (e₀ : X₀ →L[ℂ] Y₀) (e₁ : X₁ →L[ℂ] Y₁) h (Or.inl e₀.apply_symm_apply) x)
     (ContinuousLinearMap.ext fun x ↦ by
       rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply]
       exact leftInverse_map (e₀ : X₀ →L[ℂ] Y₀) (e₁ : X₁ →L[ℂ] Y₁) h
-        (e₀.symm : Y₀ →L[ℂ] X₀) (e₁.symm : Y₁ →L[ℂ] X₁) hsymm e₀.symm_apply_apply
-        e₁.symm_apply_apply x)
+        (e₀.symm : Y₀ →L[ℂ] X₀) (e₁.symm : Y₁ →L[ℂ] X₁) hsymm
+        (Or.inl e₀.symm_apply_apply) x)
 
 theorem mapEquiv_apply (u : C.ComplexMethodSpace θ) :
     mapEquiv θ e₀ e₁ h hsymm u = map θ e₀ e₁ h u :=
@@ -790,20 +793,12 @@ theorem norm_mapEquiv_eq_mul {a b : ℝ} (h₀ : ∀ x, ‖e₀ x‖ = a * ‖x�
   · simp
   -- as `u ≠ 0`, both endpoint spaces are nonzero, so the norm identities force `a, b > 0`
   obtain ⟨_, _⟩ := nontrivial_of_ne_zero hu
-  have ha : 0 < a := by
-    obtain ⟨x, hx⟩ := exists_ne (0 : X₀)
-    refine pos_of_mul_pos_left ?_ (norm_nonneg x)
-    rw [← h₀]
-    exact norm_pos_iff.2 ((map_ne_zero_iff e₀ e₀.injective).2 hx)
-  have hb : 0 < b := by
-    obtain ⟨x, hx⟩ := exists_ne (0 : X₁)
-    refine pos_of_mul_pos_left ?_ (norm_nonneg x)
-    rw [← h₁]
-    exact norm_pos_iff.2 ((map_ne_zero_iff e₁ e₁.injective).2 hx)
-  have hsymm₀ (y : Y₀) : ‖e₀.symm y‖ = a⁻¹ * ‖y‖ := by
-    rw [eq_inv_mul_iff_mul_eq₀ ha.ne', ← h₀, ContinuousLinearEquiv.apply_symm_apply]
-  have hsymm₁ (y : Y₁) : ‖e₁.symm y‖ = b⁻¹ * ‖y‖ := by
-    rw [eq_inv_mul_iff_mul_eq₀ hb.ne', ← h₁, ContinuousLinearEquiv.apply_symm_apply]
+  have ha : 0 < a :=
+    e₀.norm_pos.trans_eq ((e₀ : X₀ →L[ℂ] Y₀).homothety_norm h₀)
+  have hb : 0 < b :=
+    e₁.norm_pos.trans_eq ((e₁ : X₁ →L[ℂ] Y₁).homothety_norm h₁)
+  have hsymm₀ := ContinuousLinearEquiv.homothety_inverse a ha e₀.toLinearEquiv h₀
+  have hsymm₁ := ContinuousLinearEquiv.homothety_inverse b hb e₁.toLinearEquiv h₁
   have hup := norm_map_le (e₀ : X₀ →L[ℂ] Y₀) (e₁ : X₁ →L[ℂ] Y₁) h
     (fun x => (h₀ x).le) (fun x => (h₁ x).le) u
   rw [← mapEquiv_apply (hsymm := hsymm)] at hup
@@ -816,8 +811,7 @@ theorem norm_mapEquiv_eq_mul {a b : ℝ} (h₀ : ∀ x, ‖e₀ x‖ = a * ‖x�
     Real.inv_rpow ha.le, Real.inv_rpow hb.le] at hle
   have hpos : 0 < a ^ (1 - θ) * b ^ θ := by positivity
   rw [← le_div_iff₀' hpos]
-  convert hle using 1
-  field_simp
+  simpa only [div_eq_inv_mul, mul_inv] using hle
 
 /-- If the endpoint isomorphisms `e₀` and `e₁` preserve norms, then so does the induced
 isomorphism of complex interpolation spaces. -/
