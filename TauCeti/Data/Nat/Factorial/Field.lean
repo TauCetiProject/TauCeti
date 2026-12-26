@@ -14,6 +14,9 @@ public import Mathlib.Data.Nat.Factorial.Basic
 import Mathlib.Algebra.GroupWithZero.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Nat.Cast.Commute
+import Mathlib.Data.Rat.Cast.CharZero
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
 
 /-!
@@ -21,7 +24,8 @@ import Mathlib.Tactic.Positivity
 
 In a division semiring of characteristic zero, commutative or not, the reciprocal `1 / (a! b!)` of
 a product of two factorials can be rewritten with either factorial raised by one, at the cost of
-the matching factor: `1 / (a! b!) = 1 / ((a + 1)! b!) * (a + 1)`, and symmetrically in `b`. These
+the matching factor: `1 / (a! b!) = 1 / ((a + 1)! b!) * (a + 1)`, and symmetrically in `b`. In
+the same way the successor factor of `(n + 1)!` cancels: `(n + 1) (u / (n + 1)!) = u / n!`. These
 are the factorial-ratio steps of coefficient comparisons for hypergeometric polynomial families,
 whose coefficients carry such reciprocals.
 
@@ -43,6 +47,9 @@ ordered semiring. In a division semiring of characteristic zero, for `r ≠ 0` a
 
 * `Nat.one_div_factorial_mul_factorial_succ_left`: `1 / (a! b!) = 1 / ((a + 1)! b!) * (a + 1)`.
 * `Nat.one_div_factorial_mul_factorial_succ_right`: `1 / (a! b!) = 1 / (a! (b + 1)!) * (b + 1)`.
+* `Nat.natCast_add_one_mul_div_factorial_succ`: `(n + 1) (u / (n + 1)!) = u / n!`.
+* `Nat.one_div_descFactorial_succ_succ`: in a division ring, for `1 ≤ ν ≤ k`, the reciprocal of
+  `(k + 1) k ⋯ (k + 1 - ν)` as a difference of consecutive terms of a sequence.
 * `Nat.algebraMap_one_div_factorial_eq_mul`: in a `K`-algebra,
   `algebraMap K A (1 / n!) = algebraMap K A (1 / (n + 1)!) * (n + 1)`.
 * `Nat.eq_mul_algebraMap_one_div_factorial_of_natCast_mul`: in a `K`-algebra, dividing
@@ -82,7 +89,31 @@ theorem one_div_factorial_mul_factorial_succ_right (a b : ℕ) :
   rw [Nat.cast_comm a.factorial, Nat.cast_comm a.factorial,
     one_div_factorial_mul_factorial_succ_left]
 
+/-- Cancelling the successor factor of a factorial: `(n + 1) (u / (n + 1)!) = u / n!`. -/
+theorem natCast_add_one_mul_div_factorial_succ (n : ℕ) (u : K) :
+    ((n : K) + 1) * (u / (n + 1).factorial) = u / n.factorial := by
+  rw [Nat.factorial_succ, Nat.cast_mul, div_eq_mul_inv, div_eq_mul_inv, mul_inv_rev, ← mul_assoc u,
+    ← Nat.cast_add_one, ← mul_assoc, (Nat.cast_commute (n + 1) (u * _)).eq,
+    mul_inv_cancel_right₀ (Nat.cast_ne_zero.2 n.succ_ne_zero)]
+
 end DivisionSemiring
+
+/-- For `1 ≤ ν ≤ k`, in a division ring of characteristic zero, `1 / ((k + 1) k ⋯ (k + 1 - ν))` is
+a difference of consecutive terms of the sequence `1 / (ν k (k - 1) ⋯ (k - ν + 1))`. -/
+theorem one_div_descFactorial_succ_succ {K : Type*} [DivisionRing K] [CharZero K] {ν k : ℕ}
+    (hν : ν ≠ 0) (hk : ν ≤ k) : 1 / ((k + 1).descFactorial (ν + 1) : K) =
+      1 / (ν * k.descFactorial ν) - 1 / (ν * (k + 1).descFactorial ν) := by
+  -- All terms are casts of rational numbers, so it is enough to prove the identity in `ℚ`.
+  suffices h : 1 / ((k + 1).descFactorial (ν + 1) : ℚ) =
+      1 / (ν * k.descFactorial ν) - 1 / (ν * (k + 1).descFactorial ν) by
+    simpa using congrArg (Rat.cast (K := K)) h
+  have h1 := congrArg (Nat.cast (R := ℚ)) (Nat.descFactorial_succ (k + 1) ν)
+  rw [Nat.succ_descFactorial_succ, Nat.cast_mul, Nat.cast_mul, Nat.cast_sub (by omega)] at h1
+  have h2 : (k.descFactorial ν : ℚ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.descFactorial_pos.2 hk).ne'
+  have h3 : ((k + 1).descFactorial ν : ℚ) ≠ 0 := mod_cast (Nat.descFactorial_pos.2 (by omega)).ne'
+  rw [Nat.succ_descFactorial_succ, Nat.cast_mul]
+  field_simp
+  linear_combination h1
 
 /-- Raising the factorial in the reciprocal `1 / n!`, transported to a `K`-algebra `A`:
 `algebraMap K A (1 / n!) = algebraMap K A (1 / (n + 1)!) * (n + 1)`. The algebra `A` need not be a

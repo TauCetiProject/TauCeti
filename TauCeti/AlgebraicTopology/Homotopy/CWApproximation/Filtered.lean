@@ -238,12 +238,14 @@ theorem exists_subset_stage (A : FilteredCWApproximation X) {K : Set A.space} (h
 compact subset of `Y` lies in one of the subspaces `X q`. -/
 theorem isWeakHomotopyEquivalence_map (A : FilteredCWApproximation X) (hX : Monotone X)
     (hXK : ∀ K : Set Y, IsCompact K → ∃ q, K ⊆ X q) : A.map.hom.IsWeakHomotopyEquivalence := by
-  refine Cocone.IsCoherentCompactApprox.isWeakHomotopyEquivalence_of_app
+  refine Cocone.IsCoherentCompactApprox.isWeakHomotopyEquivalence_of_natTrans
     (c := subsetCocone A.monotone_coe_stage) (d := subsetCocone hX)
-    { app q := TopCat.ofHom ⟨(A.mapsTo q).restrict, A.map.hom.continuous.restrict (A.mapsTo q)⟩ }
-    A.map (TopCat.isCoherentCompactApprox_of_isEmbedding (fun _ ↦ .subtypeVal) fun K hK ↦ ?_)
+    (α := { app q :=
+            TopCat.ofHom ⟨(A.mapsTo q).restrict, A.map.hom.continuous.restrict (A.mapsTo q)⟩ })
+    (φ := A.map)
+    (TopCat.isCoherentCompactApprox_of_isEmbedding (fun _ ↦ .subtypeVal) fun K hK ↦ ?_)
     (TopCat.isCoherentCompactApprox_of_isEmbedding (fun _ ↦ .subtypeVal) fun K hKc ↦ ?_)
-    (fun _ ↦ rfl) A.isWeakHomotopyEquivalence_restrict
+    A.isWeakHomotopyEquivalence_restrict (fun _ ↦ rfl)
   · exact (A.exists_subset_stage hK).imp fun _ h x hx ↦ ⟨⟨x, h hx⟩, rfl⟩
   · exact (hXK K hKc).imp fun _ h x hx ↦ ⟨⟨x, h hx⟩, rfl⟩
 

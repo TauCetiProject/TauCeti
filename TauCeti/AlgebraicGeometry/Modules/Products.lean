@@ -8,6 +8,8 @@ module
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 public import Mathlib.CategoryTheory.Limits.Types.Products
+public import Mathlib.CategoryTheory.Preadditive.Biproducts
+public import TauCeti.AlgebraicGeometry.Modules.Sections
 
 /-!
 # Sections of products of modules on a scheme
@@ -18,6 +20,9 @@ families of sections of the factors. This file records the consequence used to c
 assembled as products of modules supported on disjoint open sets: if every factor other than
 `Fᵢ` has no nonzero section over `U`, then the projection `Γ(∏ⱼ Fⱼ, U) → Γ(Fᵢ, U)` is bijective
 (`AlgebraicGeometry.Scheme.Modules.bijective_app_π_of_subsingleton`).
+
+For a finite biproduct the comparison is linear over `Γ(X, U)`, and its inverse is the sum of the
+inclusions (`AlgebraicGeometry.Scheme.Modules.sectionsLinearEquivPi`).
 
 -/
 
@@ -41,9 +46,10 @@ theorem bijective_app_π_of_subsingleton {ι : Type v} [Small.{u} ι] (F : ι �
   -- Sections over `U` form a limit-preserving functor to types, so they turn the product into
   -- the product of the types of sections.
   let G : X.Modules ⥤ Type u :=
-    toPresheaf X ⋙ (evaluation _ _).obj (Opposite.op U) ⋙ CategoryTheory.forget Ab
+    toPresheaf X ⋙ (CategoryTheory.evaluation _ _).obj (Opposite.op U) ⋙ CategoryTheory.forget Ab
   have : PreservesLimitsOfSize.{u, u}
-      ((evaluation (Opens X)ᵒᵖ Ab.{u}).obj (Opposite.op U) ⋙ CategoryTheory.forget Ab.{u}) :=
+      ((CategoryTheory.evaluation (Opens X)ᵒᵖ Ab.{u}).obj (Opposite.op U) ⋙
+        CategoryTheory.forget Ab.{u}) :=
     comp_preservesLimits _ _
   have : PreservesLimitsOfSize.{u, u} G := comp_preservesLimits _ _
   -- `ι` is `u`-small, so `G` preserves `ι`-indexed products.
@@ -65,5 +71,43 @@ theorem bijective_app_π_of_subsingleton {ι : Type v} [Small.{u} ι] (F : ι �
   rw [hG, he, types_comp]
   exact (hev.comp (equivShrink _).symm.bijective).comp
     ((isIso_iff_bijective e.hom).mp inferInstance)
+
+section Biproduct
+
+variable {ι : Type*} [Fintype ι] {N : ι → X.Modules} {b : Bicone N}
+
+/-- The sections over `U` of a finite biproduct of `𝒪_X`-modules are the product of the sections of
+the summands, through the projections. -/
+noncomputable def sectionsLinearEquivPi (hb : b.IsBilimit) (U : X.Opens) :
+    Γ(b.pt, U) ≃ₗ[Γ(X, U)] ∀ i, Γ(N i, U) where
+  __ := LinearMap.pi fun i ↦ (b.π i).appₗ U
+  invFun t := ∑ i, (b.ι i).app U (t i)
+  left_inv s := by
+    -- Evaluate the identity `∑ i, π i ≫ ι i = 𝟙` at `s`.
+    let ev : (b.pt ⟶ b.pt) →+ Γ(b.pt, U) :=
+      { toFun f := f.app U s, map_zero' := by simp, map_add' f g := by simp }
+    simpa [ev, map_sum] using congrArg ev (IsBilimit.total hb)
+  right_inv t := by
+    classical
+    ext i
+    have h (j : ι) : (b.π i).app U ((b.ι j).app U (t j)) = if j = i then t i else 0 := by
+      rw [← ConcreteCategory.comp_apply, ← Hom.comp_app]
+      split_ifs with hij
+      · subst hij
+        simp
+      · simp [bicone_ι_π_ne b hij]
+    simp [map_sum, h]
+
+@[simp]
+theorem sectionsLinearEquivPi_apply (hb : b.IsBilimit) (U : X.Opens) (s : Γ(b.pt, U)) (i : ι) :
+    sectionsLinearEquivPi hb U s i = (b.π i).app U s :=
+  Hom.appₗ_apply (b.π i) U s
+
+@[simp]
+theorem sectionsLinearEquivPi_symm_apply (hb : b.IsBilimit) (U : X.Opens) (t : ∀ i, Γ(N i, U)) :
+    (sectionsLinearEquivPi hb U).symm t = ∑ i, (b.ι i).app U (t i) :=
+  (rfl)
+
+end Biproduct
 
 end AlgebraicGeometry.Scheme.Modules

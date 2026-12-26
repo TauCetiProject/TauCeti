@@ -42,17 +42,16 @@ halves that make `π_N(X, gⱼ(q))` the colimit of the groups `π_N(Fₖ, F.map 
   image of the path traced by `H` agrees with the path traced by `G` up to homotopy. This is the
   coherence of `CategoryTheory.Limits.Cocone.IsCoherentCompactApprox`.
 
-Together these compute the homotopy groups of coherently approximated spaces from the diagrams, so a
-map between two such spaces which comes from a map of the diagrams consisting of weak homotopy
-equivalences is a weak homotopy equivalence
-(`CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.isWeakHomotopyEquivalence_of_app`). In
-particular a morphism of cocones between two coherent approximations of the same diagram is a weak
-homotopy equivalence
-(`CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.isWeakHomotopyEquivalence`). A sequential
-colimit of `T1` spaces whose maps from the stages to the colimit are embeddings is such an
-approximation of itself, so the map from it to a coherently approximated space is a weak homotopy
-equivalence
-(`TauCeti.TopCat.isWeakHomotopyEquivalence_desc_of_isColimit`).
+Together these compute the homotopy groups of a coherently approximated space from those of the
+diagram. So if `α : F ⟶ G` is a natural transformation whose components are weak homotopy
+equivalences, every compatible map between spaces coherently approximated by `F` and by `G` is a
+weak homotopy equivalence
+(`CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.isWeakHomotopyEquivalence_of_natTrans`). In
+particular this holds for a morphism of cocones between two coherent approximations of the same
+diagram (`CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.isWeakHomotopyEquivalence`). A
+sequential colimit of `T1` spaces whose maps from the stages to the colimit are embeddings is such
+an approximation of itself, so the map from it to a coherently approximated space is a weak homotopy
+equivalence (`TauCeti.TopCat.isWeakHomotopyEquivalence_desc_of_isColimit`).
 
 ## Main results
 
@@ -61,9 +60,9 @@ equivalence
 * `CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.exists_homotopyGroupMap_ι_app_eq`: for a
   coherent approximation, every class of the apex at a point of the image of a leg comes from the
   diagram.
-* `CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.isWeakHomotopyEquivalence_of_app`: a map of
-  coherently approximated spaces induced by a stagewise weak homotopy equivalence of diagrams is a
-  weak homotopy equivalence.
+* `CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.isWeakHomotopyEquivalence_of_natTrans`: a
+  levelwise weak homotopy equivalence of coherent approximations induces a weak homotopy equivalence
+  of the approximated spaces.
 * `CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.isWeakHomotopyEquivalence`: a morphism of
   coherent approximations of the same diagram is a weak homotopy equivalence.
 * `TauCeti.TopCat.isWeakHomotopyEquivalence_desc_of_isColimit`: the map from a sequential colimit
@@ -206,32 +205,25 @@ private theorem exists_homotopyGroupMap_ι_app_eq_of_eq (hc : c.IsCoherentCompac
 
 section NatTrans
 
-variable {G : J ⥤ TopCat.{w}} {d : Cocone G} (α : F ⟶ G) (φ : c.pt ⟶ d.pt)
+variable {G : J ⥤ TopCat.{w}} {d : Cocone G} {α : F ⟶ G} {φ : c.pt ⟶ d.pt}
 
-/-- Let `φ` be a map between the apices of cocones `c` and `d` over two diagrams of spaces, both of
-which approximate their apex coherently on compact sets, and `α` a map of the diagrams compatible
-with `φ` which is bijective on homotopy groups at every point of every stage. Then `φ` is injective
-on homotopy groups at every point `c.ι.app j q` of the image of a leg. -/
-private theorem injective_homotopyGroupMap_ι_app (hc : c.IsCoherentCompactApprox)
-    (hd : d.IsCoherentCompactApprox) (hw : ∀ j, c.ι.app j ≫ φ = α.app j ≫ d.ι.app j)
-    (hα : ∀ (j : J) (q : F.obj j), Function.Bijective (HomotopyGroup.map (N := N) (α.app j).hom
-      (rfl : α.app j q = α.app j q))) {j : J} (q : F.obj j) :
+/-- The square of a leg of `c`, the corresponding leg of `d`, `φ` and the component of `α`, as
+continuous maps. -/
+private theorem hom_comp_hom_ι_app (w : ∀ j, c.ι.app j ≫ φ = α.app j ≫ d.ι.app j) (k : J) :
+    φ.hom.comp (c.ι.app k).hom = (d.ι.app k).hom.comp (α.app k).hom := by
+  rw [← TopCat.hom_comp, w, TopCat.hom_comp]
+
+/-- Let `α : F ⟶ G` be a natural transformation of diagrams of spaces whose components are weak
+homotopy equivalences, and `φ` a compatible map between the apices of cocones `c` over `F` and `d`
+over `G` which approximate them coherently on compact sets. Then `φ` is injective on homotopy groups
+at every point `c.ι.app j q` of the image of a leg. -/
+private theorem injective_homotopyGroupMap_hom_ι_app (hc : c.IsCoherentCompactApprox)
+    (hd : d.IsCoherentCompactApprox) (hα : ∀ j, (α.app j).hom.IsWeakHomotopyEquivalence)
+    (w : ∀ j, c.ι.app j ≫ φ = α.app j ≫ d.ι.app j) {j : J} (q : F.obj j) :
     Function.Injective (HomotopyGroup.map (N := N) φ.hom
-      (rfl : φ (c.ι.app j q) = φ (c.ι.app j q))) := by
-  have hφ (k : J) : φ.hom.comp (c.ι.app k).hom = (d.ι.app k).hom.comp (α.app k).hom :=
-    congrArg TopCat.Hom.hom (hw k)
-  have hcw {k k' : J} (f : k ⟶ k') : (c.ι.app k').hom.comp (F.map f).hom = (c.ι.app k).hom :=
-    congrArg TopCat.Hom.hom (c.w f)
-  have hαw {k k' : J} (f : k ⟶ k') :
-      (α.app k').hom.comp (F.map f).hom = (G.map f).hom.comp (α.app k).hom :=
-    congrArg TopCat.Hom.hom (α.naturality f)
-  have hαq {k k' : J} (f : k ⟶ k') (y : F.obj k) :
-      α.app k' (F.map f y) = G.map f (α.app k y) :=
-    ConcreteCategory.congr_hom (α.naturality f) y
-  have hφq : φ (c.ι.app j q) = d.ι.app j (α.app j q) := ConcreteCategory.congr_hom (hw j) q
-  -- Read the target at the base point `d.ι.app j (α.app j q)` of the leg of `d`.
-  suffices h : Function.Injective (HomotopyGroup.map (N := N) φ.hom hφq) from
-    fun a b hab ↦ h ((HomotopyGroup.map_eq_map_congr rfl rfl hφq).1 hab)
+      (ConcreteCategory.congr_hom (w j) q : φ (c.ι.app j q) = d.ι.app j (α.app j q))) := by
+  have hw {k k' : J} (f : k ⟶ k') : (c.ι.app k').hom.comp (F.map f).hom = (c.ι.app k).hom := by
+    rw [← TopCat.hom_comp, c.w]
   intro a b hab
   -- Both classes come from a common stage `k'`: first `a` from `F k`, then `b` from a stage
   -- after `k`, at the base point of `F k` read in `F k'`.
@@ -239,107 +231,98 @@ private theorem injective_homotopyGroupMap_ι_app (hc : c.IsCoherentCompactAppro
   obtain ⟨k', g, b', hq', rfl⟩ := exists_homotopyGroupMap_ι_app_eq_of_eq hc (F.map f q) hq b
   have ha : HomotopyGroup.map (c.ι.app k).hom hq a' =
       HomotopyGroup.map (c.ι.app k').hom hq' (HomotopyGroup.map (F.map g).hom rfl a') :=
-    (congrFun (HomotopyGroup.map_comp_map_of_comp_eq (hcw g) hq' rfl hq) a').symm
+    (congrFun (HomotopyGroup.map_comp_map_of_comp_eq (hw g) hq' rfl hq) a').symm
   rw [ha] at hab ⊢
-  -- The images under `α.app k'` agree after the leg of `d`, so they agree in a later stage `m`,
-  -- where `α.app m` is injective.
-  have hd' (z : HomotopyGroup N (F.obj k') (F.map g (F.map f q))) :
-      HomotopyGroup.map φ.hom hφq (HomotopyGroup.map (c.ι.app k').hom hq' z) =
-        HomotopyGroup.map (d.ι.app k').hom
-          ((ConcreteCategory.congr_hom (hw k') _).symm.trans ((congrArg φ hq').trans hφq))
-          (HomotopyGroup.map (α.app k').hom rfl z) :=
-    congrFun ((HomotopyGroup.map_comp_map_of_comp_eq (hφ k') hφq hq'
-      ((ConcreteCategory.congr_hom (hw k') _).symm.trans ((congrArg φ hq').trans hφq))).trans
-        (HomotopyGroup.map_comp_map_of_comp_eq rfl _ rfl _).symm) z
+  -- The images of these classes under `α.app k'` have the same image under the leg of `d`, so
+  -- they agree in a later stage `m`, where `α.app m` is injective on homotopy groups.
+  have hd' (z : HomotopyGroup N (F.obj k') (F.map g (F.map f q))) :=
+    HomotopyGroup.map_map_of_comp_eq_comp (hom_comp_hom_ι_app w k')
+      (ConcreteCategory.congr_hom (w j) q) hq'
+      ((ConcreteCategory.congr_hom (w k') _).symm.trans
+        ((congrArg φ hq').trans (ConcreteCategory.congr_hom (w j) q))) rfl z
   rw [hd', hd', HomotopyGroup.map_eq_map_congr rfl _ rfl] at hab
   obtain ⟨m, h, hm⟩ := exists_homotopyGroupMap_map_eq_of_homotopyGroupMap_ι_app_eq
     hd.exists_comp_ι_app_homotopic_map hab
+  have hαm (z : HomotopyGroup N (F.obj k') (F.map g (F.map f q))) :=
+    HomotopyGroup.map_map_of_comp_eq_comp (f := (F.map h).hom) (g := (α.app m).hom)
+      (f' := (α.app k').hom) (g' := (G.map h).hom)
+      (by rw [← TopCat.hom_comp, α.naturality, TopCat.hom_comp])
+      (ConcreteCategory.congr_hom (α.naturality h) _) rfl rfl rfl z
+  rw [← hαm, ← hαm] at hm
+  have hm' := ((HomotopyGroup.bijective_map_congr rfl rfl _).1
+    ((hα m).map_bijective N _)).1 hm
   have hk' (z : HomotopyGroup N (F.obj k') (F.map g (F.map f q))) :
-      HomotopyGroup.map (α.app m).hom (hαq h _)
-          (HomotopyGroup.map (F.map h).hom rfl z) =
-        HomotopyGroup.map (G.map h).hom rfl (HomotopyGroup.map (α.app k').hom rfl z) :=
-    congrFun ((HomotopyGroup.map_comp_map_of_comp_eq (hαw h) _ rfl rfl).trans
-      (HomotopyGroup.map_comp_map_of_comp_eq rfl rfl rfl _).symm) z
-  rw [← hk', ← hk'] at hm
-  have hm' := ((HomotopyGroup.bijective_map_congr rfl rfl (hαq h _)).1 (hα m _)).injective hm
-  have hc' (z : HomotopyGroup N (F.obj k') (F.map g (F.map f q))) :
       HomotopyGroup.map (c.ι.app k').hom hq' z = HomotopyGroup.map (c.ι.app m).hom
         (ConcreteCategory.congr_hom (c.w h) _ |>.trans hq')
         (HomotopyGroup.map (F.map h).hom rfl z) :=
-    (congrFun (HomotopyGroup.map_comp_map_of_comp_eq (hcw h) _ rfl hq') z).symm
-  rw [hc', hc', hm']
+    (congrFun (HomotopyGroup.map_comp_map_of_comp_eq (hw h) _ rfl hq') z).symm
+  rw [hk', hk', hm']
 
-/-- In the situation of `injective_homotopyGroupMap_ι_app`, the map `φ` is bijective on homotopy
-groups at every point `c.ι.app j q` of the image of a leg. -/
-private theorem bijective_homotopyGroupMap_ι_app (hc : c.IsCoherentCompactApprox)
-    (hd : d.IsCoherentCompactApprox) (hw : ∀ j, c.ι.app j ≫ φ = α.app j ≫ d.ι.app j)
-    (hα : ∀ (j : J) (q : F.obj j), Function.Bijective (HomotopyGroup.map (N := N) (α.app j).hom
-      (rfl : α.app j q = α.app j q))) {j : J} (q : F.obj j) :
-    Function.Bijective (HomotopyGroup.map (N := N) φ.hom
-      (rfl : φ (c.ι.app j q) = φ (c.ι.app j q))) := by
-  have hφ (k : J) : φ.hom.comp (c.ι.app k).hom = (d.ι.app k).hom.comp (α.app k).hom :=
-    congrArg TopCat.Hom.hom (hw k)
-  have hφq : φ (c.ι.app j q) = d.ι.app j (α.app j q) := ConcreteCategory.congr_hom (hw j) q
-  -- Read the target at the base point `d.ι.app j (α.app j q)` of the leg of `d`.
-  rw [HomotopyGroup.bijective_map_congr rfl rfl hφq]
-  refine ⟨fun a b hab ↦ injective_homotopyGroupMap_ι_app α φ hc hd hw hα q
-    ((HomotopyGroup.map_eq_map_congr rfl rfl hφq).2 hab), fun x ↦ ?_⟩
-  -- A class of `d` comes from a stage `G k`, hence from `F k`, and its image under `c.ι.app k`
-  -- maps to it.
-  obtain ⟨k, f, β, rfl⟩ := hd.exists_homotopyGroupMap_ι_app_eq (α.app j q) x
-  have hαq : α.app k (F.map f q) = G.map f (α.app j q) :=
+/-- In the situation of `injective_homotopyGroupMap_hom_ι_app`, the map `φ` is surjective on
+homotopy groups at every point `c.ι.app j q` of the image of a leg. This does not use that `c`
+approximates its apex. -/
+private theorem surjective_homotopyGroupMap_hom_ι_app (hd : d.IsCoherentCompactApprox)
+    (hα : ∀ j, (α.app j).hom.IsWeakHomotopyEquivalence)
+    (w : ∀ j, c.ι.app j ≫ φ = α.app j ≫ d.ι.app j) {j : J} (q : F.obj j) :
+    Function.Surjective (HomotopyGroup.map (N := N) φ.hom
+      (ConcreteCategory.congr_hom (w j) q : φ (c.ι.app j q) = d.ι.app j (α.app j q))) := by
+  intro β
+  -- A class of `d` comes from a stage `G k`, there from a class of `F k`, and the image of the
+  -- latter under `c.ι.app k` maps to it.
+  obtain ⟨k, f, β, rfl⟩ := hd.exists_homotopyGroupMap_ι_app_eq (α.app j q) β
+  have hq : (α.app k).hom (F.map f q) = G.map f (α.app j q) :=
     ConcreteCategory.congr_hom (α.naturality f) q
-  obtain ⟨β', rfl⟩ :=
-    ((HomotopyGroup.bijective_map_congr rfl rfl hαq).1 (hα k _)).surjective β
-  refine ⟨HomotopyGroup.map (c.ι.app k).hom (ConcreteCategory.congr_hom (c.w f) q) β', ?_⟩
-  exact congrFun ((HomotopyGroup.map_comp_map_of_comp_eq (hφ k) hφq _
-    (((ConcreteCategory.congr_hom (hw k) _).symm.trans
-      (congrArg φ (ConcreteCategory.congr_hom (c.w f) q))).trans hφq)).trans
-        (HomotopyGroup.map_comp_map_of_comp_eq rfl _ _ _).symm) β'
+  obtain ⟨γ, rfl⟩ := ((HomotopyGroup.bijective_map_congr rfl rfl hq).1
+    ((hα k).map_bijective N (F.map f q))).2 β
+  exact ⟨HomotopyGroup.map (c.ι.app k).hom (ConcreteCategory.congr_hom (c.w f) q) γ,
+    HomotopyGroup.map_map_of_comp_eq_comp (hom_comp_hom_ι_app w k) _ _ _ hq γ⟩
 
-/-- **A stagewise weak homotopy equivalence of coherently approximated spaces is a weak homotopy
-equivalence.** Let `c` and `d` be cocones over two diagrams of spaces indexed by the same nonempty
-category, each of which approximates its apex coherently on compact sets. Let `α` be a map of the
-diagrams and `φ` a map of the apices which commute with the legs. If every `α.app j` is a weak
-homotopy equivalence, then so is `φ`: at a point of the image of a leg, the homotopy groups of the
-apices are the colimits of those of the diagrams. -/
-theorem _root_.CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.isWeakHomotopyEquivalence_of_app
+/-- **A levelwise weak homotopy equivalence of coherent compact approximations induces a weak
+homotopy equivalence of the approximated spaces.** Let `F` and `G` be diagrams of spaces indexed by
+a nonempty category, `c` and `d` cocones over them which approximate their apices coherently on
+compact sets, and `α : F ⟶ G` a natural transformation whose components are weak homotopy
+equivalences. Then every map `φ : c.pt ⟶ d.pt` compatible with `α` is a weak homotopy equivalence:
+at a point of the image of a leg, the homotopy groups of both apices are the colimits of those of
+the diagrams. -/
+theorem
+  _root_.CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.isWeakHomotopyEquivalence_of_natTrans
     [Nonempty J] (hc : c.IsCoherentCompactApprox) (hd : d.IsCoherentCompactApprox)
-    (hw : ∀ j, c.ι.app j ≫ φ = α.app j ≫ d.ι.app j)
-    (hα : ∀ j, (α.app j).hom.IsWeakHomotopyEquivalence) : φ.hom.IsWeakHomotopyEquivalence where
+    (hα : ∀ j, (α.app j).hom.IsWeakHomotopyEquivalence)
+    (w : ∀ j, c.ι.app j ≫ φ = α.app j ≫ d.ι.app j) : φ.hom.IsWeakHomotopyEquivalence where
   exists_joined y := by
-    -- `y` is joined to a point `d.ι.app j z`, and `z` to a point `α.app j x`.
+    -- `y` is joined to a point of the image of a leg of `d`, and this to the image of a point of
+    -- the corresponding stage of `F`.
     obtain ⟨j, e, ⟨H⟩⟩ := hd.exists_ι_app_comp_homotopic {y} isCompact_singleton
     let y' : ({y} : Set d.pt) := ⟨y, rfl⟩
     obtain ⟨x, hx⟩ := (hα j).exists_joined (e y')
     have h := hx.map (d.ι.app j).hom.continuous
-    refine ⟨c.ι.app j x, ?_⟩
-    rw [show φ.hom (c.ι.app j x) = d.ι.app j (α.app j x) from ConcreteCategory.congr_hom (hw j) x]
-    exact h.trans ⟨H.evalAt y'⟩
+    rw [← ContinuousMap.comp_apply, ← TopCat.hom_comp, ← w j] at h
+    exact ⟨c.ι.app j x, h.trans ⟨H.evalAt y'⟩⟩
   bijective n x := by
     -- `x` is joined to a point of the image of a leg, where `φ` is bijective on homotopy groups.
     obtain ⟨j, e, ⟨H⟩⟩ := hc.exists_ι_app_comp_homotopic {x} isCompact_singleton
     let x' : ({x} : Set c.pt) := ⟨x, rfl⟩
+    have hφ : φ (c.ι.app j (e x')) = d.ι.app j (α.app j (e x')) :=
+      ConcreteCategory.congr_hom (w j) (e x')
     exact (φ.hom.bijective_map_iff_of_path (H.evalAt x')).1
-      (bijective_homotopyGroupMap_ι_app α φ hc hd hw (fun j ↦ (hα j).map_bijective _) (e x'))
+      ((HomotopyGroup.bijective_map_congr rfl rfl hφ).2
+        ⟨injective_homotopyGroupMap_hom_ι_app hc hd hα w (e x'),
+          surjective_homotopyGroupMap_hom_ι_app hd hα w (e x')⟩)
 
 end NatTrans
 
 /-- **A map of coherent compact approximations is a weak homotopy equivalence.** Let `c` and `d`
 be cocones over a diagram of spaces indexed by a nonempty category, each of which approximates its
 apex coherently on compact sets, and let `φ : c ⟶ d` be a morphism of cocones. Then `φ` is a weak
-homotopy equivalence: at a point of the image of a leg, the homotopy groups of both apices are
-the colimits of those of the diagram, compatibly with `φ`.
+homotopy equivalence.
 
 For a sequential colimit of `T1` spaces whose maps from the stages to the colimit are embeddings,
 which approximates itself coherently (`TauCeti.TopCat.isCoherentCompactApprox_of_isColimit`), this
-is
-`TauCeti.TopCat.isWeakHomotopyEquivalence_desc_of_isColimit`. -/
+is `TauCeti.TopCat.isWeakHomotopyEquivalence_desc_of_isColimit`. -/
 theorem _root_.CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.isWeakHomotopyEquivalence
     [Nonempty J] {c d : Cocone F} (hc : c.IsCoherentCompactApprox)
     (hd : d.IsCoherentCompactApprox) (φ : c ⟶ d) : φ.hom.hom.IsWeakHomotopyEquivalence :=
-  hc.isWeakHomotopyEquivalence_of_app (𝟙 F) φ.hom hd (fun j ↦ by simp)
-    fun _ ↦ ContinuousMap.IsWeakHomotopyEquivalence.id
+  hc.isWeakHomotopyEquivalence_of_natTrans hd (α := 𝟙 F) (fun _ ↦ .id) fun j ↦ by simp
 
 /-- **The map from a sequential colimit to a coherently approximated space is a weak homotopy
 equivalence.** Let `c` be a colimit of a sequence of `T1` spaces whose maps to the colimit are

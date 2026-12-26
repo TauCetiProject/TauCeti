@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Distance
+public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Space
 import TauCeti.MeasureTheory.Function.MeasurableSelection
 import TauCeti.MeasureTheory.Measure.LevyProkhorovMetric.FiniteNet
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
+import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.LowerBounds
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Parametrization
 import TauCeti.Topology.MetricSpace.Bounded
-import TauCeti.Topology.MetricSpace.GromovHausdorff.MetricCoupling
+import TauCeti.Topology.MetricSpace.GromovHausdorff.Compactness
 
 /-!
 # Finite nets and total boundedness for the Gromov–Hausdorff–Prokhorov distance
@@ -29,6 +30,11 @@ probability measures, the measures are not restricted.
 The family is indexed, and total boundedness is stated with `TauCeti.ghpEDist`, so that the spaces
 may be given in any form and need be neither compact nor separated.
 
+For compact metric probability spaces, the criterion is a statement on the metric space
+`TauCeti.GHPSpace` of their classes. There the measures play no role at all: a set of classes is
+totally bounded exactly when the Gromov–Hausdorff classes of the carriers form a totally bounded
+set.
+
 ## Main results
 
 * `MeasureTheory.Measure.exists_probabilityMeasure_ghpCost_le`: a probability measure on a finite
@@ -39,6 +45,13 @@ may be given in any form and need be neither compact nor separated.
   one radius `r` gives finitely many members of the family within `3 * r + δ` of all others.
 * `TauCeti.exists_finite_forall_exists_ghpEDist_lt`: uniform bounds at every radius give total
   boundedness.
+* `TauCeti.totallyBounded_range_toGHPSpace_iff`,
+  `TauCeti.GHPSpace.totallyBounded_image_toGHSpace_iff`: a family, or a set, of classes in
+  `TauCeti.GHPSpace` is totally bounded exactly when the Gromov–Hausdorff classes of its carriers
+  form a totally bounded set.
+* `TauCeti.GHPSpace.totallyBounded`: a set of classes is totally bounded if the carriers have
+  uniformly bounded diameters and, at each radius of a sequence tending to `0`, are covered by a
+  uniformly bounded number of balls.
 * `Pairwise.finite_and_natCard_le_of_ghpEDist_lt`: a space with `δ`-separated points at distance
   less than `δ / 2` from a finite space is finite, with at most as many points. So the covering
   hypothesis of the criterion cannot be dropped.
@@ -50,13 +63,14 @@ may be given in any form and need be neither compact nor separated.
   read in arXiv:1202.5464v1: proof of Lemma 4.3, p. 8, for the finite nets, and Theorem 2.4, p. 4,
   for the compactness criterion with uniformly bounded masses.
 * G. Miermont, *Tessellations of random maps of arbitrary genus*, Ann. Sci. Éc. Norm. Supér. 42
-  (2009), 725–781; read in arXiv:0712.3688v2, Proposition 8, p. 42.
+  (2009), 725–781; read in arXiv:0712.3688v2, Proposition 8 (ii), p. 42, for the reduction to the
+  carriers, stated there for relatively compact sets.
 -/
 
 public section
 
-open MeasureTheory Set Metric
-open scoped ENNReal NNReal
+open MeasureTheory Set Metric Filter
+open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
@@ -174,11 +188,10 @@ private theorem exists_finite_forall_exists_ghpEDist_le_of_fin {M : ℝ≥0} (hM
       simpa only [F, Prod.snd_zero, Pi.zero_apply, dist_zero_right, Real.norm_eq_abs,
         abs_of_nonneg measureReal_nonneg] using h
   obtain ⟨c, hc, hcδ⟩ := ENNReal.exists_nnreal_pos_mul_lt (a := 2 + n) (by finiteness) hδ
-  obtain ⟨t, -, ht, hcov⟩ := exists_subset_image_finite_and.1 <|
-    finite_approx_of_totallyBounded (image_univ (f := F) ▸ hF) c hc
+  obtain ⟨t, ht, hcov⟩ := totallyBounded_range_iff.1 hF c hc
   refine ⟨t, ht, fun i ↦ ?_⟩
-  obtain ⟨_, ⟨j, hj, rfl⟩, hij⟩ := mem_iUnion₂.1 (hcov (mem_image_of_mem F (mem_univ i)))
-  rw [mem_ball, Prod.dist_eq] at hij
+  obtain ⟨j, hj, hij⟩ := hcov i
+  rw [Prod.dist_eq] at hij
   obtain ⟨hd, hw⟩ := max_lt_iff.1 hij
   refine ⟨j, hj, ((ha i).ghpEDist_le_of_forall_abs_le (c := c) (ha j)
     (fun x ↦ mem_closedEBall.1 (hpa i x)) (fun x ↦ mem_closedEBall.1 (hpa j x))
@@ -254,5 +267,73 @@ theorem _root_.Pairwise.finite_and_natCard_le_of_ghpEDist_lt {X Y : Type*} [Pseu
     rw [mul_comm]
     exact (ENNReal.lt_div_iff_mul_lt (by simp) (by simp)).1 hr
   exact ((hX hne).trans h1).not_gt h2
+
+section Classes
+
+open GromovHausdorff
+
+/-- **Total boundedness only depends on the carriers.** The classes of a family of compact metric
+probability spaces form a totally bounded set in the Gromov–Hausdorff–Prokhorov space exactly when
+the classes of their carriers form one in the Gromov–Hausdorff space, whatever the probability
+measures. -/
+@[simp]
+theorem totallyBounded_range_toGHPSpace_iff {ι : Type*} {X : ι → Type*} [∀ i, MetricSpace (X i)]
+    [∀ i, CompactSpace (X i)] [∀ i, Nonempty (X i)] [∀ i, MeasurableSpace (X i)]
+    [∀ i, BorelSpace (X i)] {μ : ∀ i, ProbabilityMeasure (X i)} :
+    TotallyBounded (range fun i ↦ toGHPSpace (X i) (μ i)) ↔
+      TotallyBounded (range fun i ↦ toGHSpace (X i)) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have hL : LipschitzWith 1 GHPSpace.toGHSpace := .mk_one fun p q ↦ by
+      simpa only [GHPSpace.toGHSpace_def, GHPSpace.dist_def, ghDist] using
+        ghDist_le_ghpDist (p.measure : Measure p.Rep) (q.measure : Measure q.Rep)
+    simpa only [← range_comp, Function.comp_def, ProbabilityMeasure.toGHSpace_toGHPSpace] using
+      h.image hL.uniformContinuous
+  · obtain ⟨⟨C, hC⟩, hN⟩ := totallyBounded_range_toGHSpace_iff.1 h
+    have hcov (r : ℝ≥0∞) (hr : r ≠ 0) : ∃ N : ℕ, ∀ i, ∃ s : Finset (X i),
+        s.card ≤ N ∧ ∀ x, ∃ y ∈ s, edist x y ≤ r := by
+      obtain ⟨c, hc, hcr⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 (pos_iff_ne_zero.2 hr)
+      obtain ⟨N, hN⟩ := hN c (by exact_mod_cast hc)
+      refine ⟨N, fun i ↦ (hN i).imp fun s hs ↦ ⟨hs.1, fun x ↦ ?_⟩⟩
+      obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.1 (hs.2 (mem_univ x))
+      exact ⟨y, hy, ((edist_lt_coe.2 (mem_ball.1 hxy)).trans hcr).le⟩
+    refine EMetric.totallyBounded_range_iff.2 fun ε hε ↦ ?_
+    simpa only [ProbabilityMeasure.edist_toGHPSpace] using
+      exists_finite_forall_exists_ghpEDist_lt (M := 1) (fun i ↦ prob_le_one)
+        (fun i x y ↦ (dist_le_diam_of_mem isCompact_univ.isBounded (mem_univ x) (mem_univ y)).trans
+          (hC i)) hcov hε.ne'
+
+namespace GHPSpace
+
+/-- **Total boundedness only depends on the carriers**, for a set of classes: a set of the
+Gromov–Hausdorff–Prokhorov space is totally bounded exactly when its image in the Gromov–Hausdorff
+space, obtained by forgetting the measures, is totally bounded. -/
+@[simp]
+theorem totallyBounded_image_toGHSpace_iff {t : Set GHPSpace} :
+    TotallyBounded (toGHSpace '' t) ↔ TotallyBounded t := by
+  simpa only [toGHPSpace_rep, ← toGHSpace_def, Subtype.range_coe, ← image_eq_range] using
+    (totallyBounded_range_toGHPSpace_iff (μ := fun p : t ↦ p.val.measure)).symm
+
+/-- The classes whose carriers lie in a totally bounded set of the Gromov–Hausdorff space, with any
+probability measures, form a totally bounded set of the Gromov–Hausdorff–Prokhorov space. -/
+theorem _root_.TotallyBounded.preimage_toGHSpace {A : Set GHSpace} (hA : TotallyBounded A) :
+    TotallyBounded (toGHSpace ⁻¹' A) :=
+  totallyBounded_image_toGHSpace_iff.1 (hA.subset (image_preimage_subset _ _))
+
+/-- **Total boundedness criterion.** A set of classes of compact metric probability spaces is
+totally bounded if the carriers have uniformly bounded diameters and, for a sequence of radii `r n`
+tending to `0`, are covered by at most `N n` balls of radius `r n`. The measures are not
+restricted. -/
+theorem totallyBounded {t : Set GHPSpace} {C : ℝ} {r : ℕ → ℝ} {N : ℕ → ℕ}
+    (hr : Tendsto r atTop (𝓝 0)) (hdiam : ∀ p ∈ t, diam (univ : Set p.Rep) ≤ C)
+    (hcov : ∀ p ∈ t, ∀ n, ∃ s : Finset p.Rep, s.card ≤ N n ∧ univ ⊆ ⋃ x ∈ s, ball x (r n)) :
+    TotallyBounded t := by
+  have h := totallyBounded_range_toGHSpace_of_uniform_finite_cover (fun p : t ↦ p.val.Rep) hr
+    (fun p ↦ hdiam p p.property) fun p ↦ hcov p p.property
+  simp only [← toGHSpace_def, ← image_eq_range] at h
+  exact totallyBounded_image_toGHSpace_iff.1 h
+
+end GHPSpace
+
+end Classes
 
 end TauCeti

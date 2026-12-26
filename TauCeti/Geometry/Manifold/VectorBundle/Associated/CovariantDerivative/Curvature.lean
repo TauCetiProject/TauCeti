@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Curvature
-public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Smooth
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Tensor
+import TauCeti.Geometry.Lie.Tangent.Bracket
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
@@ -58,11 +60,20 @@ The curvature `F_A` is defined with a continuous bilinear map `β` in place of t
 the theorem asks that `β` be the Lie bracket of `GroupLieAlgebra IG G`, and that the action of `G`
 on `F` be `C²`, so that its infinitesimal action preserves brackets.
 
+## Main definitions
+
+* `TauCeti.AssociatedBundle.curvatureTensorLinearMap`: the curvature `R(a, b)` at a point, as an
+  endomorphism of the fibre linear over the scalars of the representation.
+
 ## Main results
 
 * `TauCeti.AssociatedBundle.curvatureOperator_covariantDerivative_of_eventuallyEq_mk`: the curvature
   of the induced covariant derivative is the curvature of the connection form acting through the
   infinitesimal action, along every `C²` local section of `P`.
+* `TauCeti.AssociatedBundle.curvatureTensor_covariantDerivative_mk`: the same for the curvature
+  tensor at a point, along the preferred local section of `P`.
+* `TauCeti.AssociatedBundle.curvatureTensor_covariantDerivative_apply_smul`: the curvature tensor
+  is linear over the scalars of the representation.
 
 ## References
 
@@ -242,5 +253,107 @@ theorem curvatureOperator_covariantDerivative_of_eventuallyEq_mk [CompleteSpace 
   rw [mpullback_gaugeCurvature_apply_pair β hskew hs,
     mextDeriv_apply_one (mdifferentiableAt_mpullback A hs) hX hY]
   exact curvature_algebra _ (fun p q ↦ β p q) hρβ (mvfderiv_mlieBracket hu (by simp) hX hY)
+
+section Tensor
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+/-- **The curvature tensor of an associated bundle is the curvature of the principal connection
+acting through the infinitesimal action.** At the point `p = s x` of the preferred local section `s`
+of `P` at `x` (`TauCeti.PrincipalBundle.preferredSection`),
+
+`R(a, b) [p, w] = [p, (s^* F_A)(a, b)_F w]`.
+
+The element `(s^* F_A)(a, b)` of the Lie algebra does not depend on the representation `F`, so this
+compares the curvatures of the bundles associated with different representations of `G`. -/
+theorem curvatureTensor_covariantDerivative_mk [FiniteDimensional ℝ EB] [T2Space B]
+    [CompleteSpace EG] [ContMDiffSMul IG 𝓘(ℝ, F) ∞ G F]
+    [ContMDiffVectorBundle ∞ F (AssociatedBundle G P F) IB]
+    {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+    {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+    (hA : PrincipalBundle.IsConnectionForm A) (x : B) (a b : TangentSpace IB x) (w : F) :
+    haveI := fun y ↦ nonempty_fiber_of_nonempty G P y
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := F) hA ⊤
+    (covariantDerivative (F := F) A).curvatureTensor x a b
+        (mk G ((trivializationAt G P x).symm x 1) w) =
+      mk G ((trivializationAt G P x).symm x 1) (fundamentalLinearMap IG G F
+        (mpullback (F := EG) IB (IB.prod IG) (PrincipalBundle.preferredSection G P x)
+          (gaugeCurvature β A).val x ![a, b]) w) := by
+  have := fun y ↦ nonempty_fiber_of_nonempty G P y
+  have := contMDiffCovariantDerivative_covariantDerivative (F := F) hA ⊤
+  have : ContMDiffSMul IG 𝓘(ℝ, F) (minSmoothness ℝ 2) G F :=
+    ContMDiffSMul.of_le (by rw [minSmoothness_of_isRCLikeNormedField])
+  set p := (trivializationAt G P x).symm x 1
+  -- Evaluate the curvature operator on smooth fields and a smooth section through the arguments.
+  obtain ⟨X, hX, rfl⟩ := FiberBundle.exists_contMDiff_section_eq IB EB ∞ a
+  obtain ⟨Y, hY, rfl⟩ := FiberBundle.exists_contMDiff_section_eq IB EB ∞ b
+  obtain ⟨σ, hσ, hσx⟩ := FiberBundle.exists_contMDiff_section_eq IB F ∞ (mk G p w)
+  rw [← hσx, CovariantDerivative.curvatureTensor_apply _ x hX hY hσ]
+  -- Read `σ` in the preferred frame of `P` at `x`.
+  have hs := PrincipalBundle.contMDiffAt_preferredSection (G := G) (P := P) (IB := IB) (IG := IG)
+    (n := 2) x
+  rw [PrincipalBundle.preferredSection_def] at hs ⊢
+  have hu : ContMDiffAt IB 𝓘(ℝ, F) 2
+      (fun y ↦ (trivializationAt F (AssociatedBundle G P F) x ⟨y, σ y⟩).2) x :=
+    ((contMDiffAt_section_iff x).1 (hσ x)).of_le ENat.LEInfty.out
+  have hσ' := eventually_eq_mk_symm_one_trivializationAt_snd
+    (mem_baseSet_trivializationAt G P x) σ
+  rw [curvatureOperator_covariantDerivative_of_eventuallyEq_mk β hβ hA hs hu
+    ((hX x).mdifferentiableAt (by simp)) ((hY x).mdifferentiableAt (by simp)) hσ',
+    (mk_bijective (G := G) (F := F) p).1 (hσ'.self_of_nhds.symm.trans hσx)]
+
+/-- **The curvature tensor of an associated bundle is linear over the scalars of the
+representation.** If `G` acts linearly on `F` for a field of scalars `𝕜` over `ℝ`, then
+`R(a, b) (c • w) = c • R(a, b) w`. For a complex representation, such as the spinor representation
+of `Spinᶜ`, the curvature is complex linear. -/
+theorem curvatureTensor_covariantDerivative_apply_smul [FiniteDimensional ℝ EB] [T2Space B]
+    [FiniteDimensional ℝ EG] [ContMDiffSMul IG 𝓘(ℝ, F) ∞ G F]
+    [ContMDiffVectorBundle ∞ F (AssociatedBundle G P F) IB]
+    {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F]
+    [IsScalarTower ℝ 𝕜 F] [SMulCommClass G 𝕜 F]
+    {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+    (hA : PrincipalBundle.IsConnectionForm A) (x : B) (a b : TangentSpace IB x) (c : 𝕜)
+    (w : AssociatedBundle G P F x) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := F) hA ⊤
+    (covariantDerivative (F := F) A).curvatureTensor x a b (c • w) =
+      c • (covariantDerivative (F := F) A).curvatureTensor x a b w := by
+  have := fun y ↦ nonempty_fiber_of_nonempty G P y
+  obtain ⟨w, rfl⟩ := (mk_bijective (G := G) (F := F) ((trivializationAt G P x).symm x 1)).2 w
+  have hβ := GroupLieAlgebra.bracketCLM_apply IG G
+  rw [← mk_smul_scalar, curvatureTensor_covariantDerivative_mk hβ hA,
+    curvatureTensor_covariantDerivative_mk hβ hA, ← mk_smul_scalar]
+  exact congrArg _ (fundamentalLinearMap_apply_smul (I := IG) (G := G) _ c w)
+
+section LinearMap
+
+variable [FiniteDimensional ℝ EB] [T2Space B] [FiniteDimensional ℝ EG]
+  [ContMDiffSMul IG 𝓘(ℝ, F) ∞ G F] [ContMDiffVectorBundle ∞ F (AssociatedBundle G P F) IB]
+  (𝕜 : Type*) [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F]
+  [IsScalarTower ℝ 𝕜 F] [SMulCommClass G 𝕜 F]
+  {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+
+variable (F) in
+/-- The curvature `R(a, b)` at `x` of the covariant derivative induced on `P ×_G F` by a connection
+form, as an endomorphism of the fibre that is linear over the field of scalars `𝕜` of the
+representation `F` of `G`. -/
+def curvatureTensorLinearMap (hA : PrincipalBundle.IsConnectionForm A) (x : B)
+    (a b : TangentSpace IB x) : Module.End 𝕜 (AssociatedBundle G P F x) :=
+  haveI := contMDiffCovariantDerivative_covariantDerivative (F := F) hA ⊤
+  { toFun := (covariantDerivative (F := F) A).curvatureTensor x a b
+    map_add' := map_add _
+    map_smul' := curvatureTensor_covariantDerivative_apply_smul hA x a b }
+
+/-- `curvatureTensorLinearMap` acts as the curvature tensor of the induced covariant derivative. -/
+@[simp]
+theorem curvatureTensorLinearMap_apply (hA : PrincipalBundle.IsConnectionForm A) (x : B)
+    (a b : TangentSpace IB x) (w : AssociatedBundle G P F x) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := F) hA ⊤
+    curvatureTensorLinearMap F 𝕜 hA x a b w =
+      (covariantDerivative (F := F) A).curvatureTensor x a b w :=
+  (rfl)
+
+end LinearMap
+
+end Tensor
 
 end TauCeti.AssociatedBundle
