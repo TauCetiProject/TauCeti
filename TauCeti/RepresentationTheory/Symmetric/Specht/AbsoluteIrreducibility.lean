@@ -31,10 +31,10 @@ equivariant endomorphisms are scalar by the general statement for invariant form
   equivariant endomorphisms of the diagram-indexed Specht representation is bijective when that
   representation meets its orthogonal complement only in zero.
 * `TauCeti.algebraMap_intertwiningMap_spechtModule_bijective`: the scalar map onto the equivariant
-  endomorphisms of `S^μ` is bijective.
+  endomorphisms of `S^μ` is bijective when the form radical of `S^μ` is zero.
 * `TauCeti.spechtModuleIntertwiningEndAlgEquiv` and `TauCeti.spechtModuleEndAlgEquiv`: the algebra
   of equivariant endomorphisms of `S^μ`, equivalently of its `k[S_n]`-linear endomorphisms, is
-  isomorphic to `k`.
+  isomorphic to `k` when the form radical of `S^μ` is zero.
 
 ## References
 

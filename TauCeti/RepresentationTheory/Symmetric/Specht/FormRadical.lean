@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.InvariantForm.Radical
 public import TauCeti.RepresentationTheory.Symmetric.Specht.SelfDual
 public import TauCeti.RepresentationTheory.Symmetric.Specht.StandardBasis
 public import TauCeti.RepresentationTheory.Symmetric.Specht.SubmoduleTheorem
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Matrix.BilinearForm.Rank
 import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.RepresentationTheory.Irreducible.Quotient
@@ -114,17 +115,13 @@ theorem map_subtype_spechtFormRadical (μ : n.Partition) :
         (spechtSubrepresentation (R := R) (ofPartition μ)).toSubmodule.subtype =
       (spechtSubrepresentation (R := R) (ofPartition μ) ⊓
         orthogonalSubrepresentation (spechtSubrepresentation (ofPartition μ))).toSubmodule := by
-  ext v
-  rw [Subrepresentation.toSubmodule_inf, toSubmodule_orthogonalSubrepresentation, Submodule.mem_inf,
-    LinearMap.BilinForm.mem_orthogonal_iff]
-  constructor
-  · rintro ⟨v, hv, rfl⟩
-    exact ⟨v.property, fun w hw ↦ (permutationForm_comm _ _).trans <|
-      (spechtModuleForm_apply μ v ⟨w, hw⟩).symm.trans (mem_spechtFormRadical_iff.mp hv ⟨w, hw⟩)⟩
-  · rintro ⟨hv, h⟩
-    exact ⟨⟨v, hv⟩, mem_spechtFormRadical_iff.mpr fun w ↦
-      (spechtModuleForm_apply μ ⟨v, hv⟩ w).trans <|
-        (permutationForm_comm _ _).trans (h w.val w.property), rfl⟩
+  have hform : spechtModuleForm (R := R) μ =
+      (tabloidForm (R := R) (shapePartition (ofPartition μ))).restrict
+        (spechtSubrepresentation (R := R) (ofPartition μ)).toSubmodule :=
+    LinearMap.ext₂ (spechtModuleForm_apply μ)
+  rw [toSubmodule_spechtFormRadical, hform, Subrepresentation.toSubmodule_inf,
+    toSubmodule_orthogonalSubrepresentation]
+  exact LinearMap.BilinForm.map_subtype_ker_restrict_eq_inf_orthogonal permutationForm_isRefl _
 
 /-- The form radical is all of `S^μ` exactly when the form on `S^μ` is zero. -/
 theorem spechtFormRadical_eq_top_iff_spechtModuleForm_eq_zero {μ : n.Partition} :
@@ -156,7 +153,8 @@ theorem spechtFormRadical_ne_top_of_natCard_colSubgroup_ne_zero {μ : n.Partitio
   -- The order of the column group of `t` is the value of the form at `e_t` and itself.
   h <| (tabloidForm_polytabloid_self t).symm.trans (spechtFormRadical_eq_top_iff.mp htop t t)
 
-/-- Over an ordered commutative ring, such as `ℤ` or `ℚ`, the form radical is zero. -/
+/-- Over a linearly and strictly ordered commutative ring, such as `ℤ` or `ℚ`, the form radical is
+zero. -/
 @[simp]
 theorem spechtFormRadical_eq_bot [LinearOrder R] [IsStrictOrderedRing R] (μ : n.Partition) :
     spechtFormRadical (R := R) μ = ⊥ :=
@@ -227,10 +225,11 @@ theorem finrank_jamesModule (μ : n.Partition) :
   exact congrArg₂ (fun v w ↦ tabloidForm (R := R) (shapePartition (ofPartition μ)) v w)
     (coe_spechtModuleStandardBasis μ S) (coe_spechtModuleStandardBasis μ T)
 
-/-! ### A rank-one element of the group algebra -/
+/-! ### The operator `v ↦ ⟨v, e_t⟩ e_t` on the Specht module -/
 
 /-- For every tableau `t` of shape `μ`, some element of the group algebra of `Sₙ` acts on the Specht
-module `S^μ` as the rank-one operator `v ↦ ⟨v, e_t⟩ e_t`, over any commutative ring. -/
+module `S^μ` by `v ↦ ⟨v, e_t⟩ e_t`, over any commutative ring. The image of this operator is
+contained in the span of `e_t`, and the operator is zero when `e_t` is orthogonal to `S^μ`. -/
 theorem exists_asAlgebraHom_spechtModule_eq_smul {μ : n.Partition}
     (t : YoungTableau (ofPartition μ)) :
     ∃ a : MonoidAlgebra R (Equiv.Perm (Fin n)), ∀ v : spechtModule (R := R) μ,
@@ -260,8 +259,8 @@ end CommRing
 /-! ### Simplicity over a field
 
 By definition `spechtFormRadical μ` is the radical of the invariant form `spechtModuleForm μ` and
-`jamesModule μ` is the quotient by it, so the results on invariant forms with a rank-one element of
-the group algebra apply to them as they are stated. -/
+`jamesModule μ` is the quotient by it, so the results on an invariant form `B` for which an element
+of the group algebra acts by `v ↦ B(v, e) e` apply to them as they are stated. -/
 
 section Field
 

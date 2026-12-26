@@ -8,29 +8,31 @@ module
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
 import TauCeti.LinearAlgebra.Eigenspace.Involution
+import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.Irreducible
 
 /-!
 # Absolute irreducibility from an operator of rank one
 
-Let `ρ` be an irreducible finite-dimensional representation of a monoid over a field `k`. If the
-`k`-span of the operators `ρ g` contains an operator `T` of rank one, then `ρ` is absolutely
-irreducible: an operator `f` commuting with `ρ` commutes with `T`, so it preserves the line
-`range T` and acts on it by a scalar `a`; this eigenvalue `a` of `f` makes `f = a` by
-Schur's lemma (`Representation.IsIrreducible.forall_apply_eq_smul_of_hasEigenvalue`). The
-commutant of `ρ` is therefore `k`, and the density theorem gives that the operators `ρ g` span
-`End_k(V)`. No hypothesis on `k` is needed.
+Let `ρ` be an irreducible representation of a monoid `G` over a field `k`. If some element `a` of
+the monoid algebra `k[G]` acts by a nonzero operator with values in a line, then the only
+equivariant endomorphisms of `ρ` are the scalars
+(`Representation.IsIrreducible.algebraMap_intertwiningMap_bijective_of_asAlgebraHom_eq_smul`): an
+equivariant endomorphism `f` commutes with the action of `a`, so it multiplies a nonzero vector
+`a · v` of the line by a scalar `c`; this eigenvalue `c` of `f` makes `f = c` by Schur's lemma
+(`Representation.IsIrreducible.forall_apply_eq_smul_of_hasEigenvalue`). No hypothesis on `k` or on
+the dimension of `ρ` is needed.
 
-The same argument applies without a bound on the dimension of `ρ` when the operator is the action of
-an element of the monoid algebra with values in a line: the equivariant endomorphisms of `ρ` are
-then the scalars
-(`Representation.IsIrreducible.algebraMap_intertwiningMap_bijective_of_asAlgebraHom_eq_smul`).
+If `ρ` is moreover finite-dimensional and the `k`-span of the operators `ρ g` contains an operator
+of rank one, then `ρ` is absolutely irreducible: this span is the image of `k[G]`, so by the first
+criterion the equivariant endomorphisms of `ρ` are the scalars, and the density theorem gives that
+the operators `ρ g` span `End_k(V)`.
 
 In dimension two this gives the criterion that irreducibility and absolute irreducibility agree
-as soon as some operator `ρ g` is not a scalar but has an eigenvalue in `k`: then `ρ g - a` has
+as soon as some operator `ρ g` is not a scalar but has an eigenvalue `a ∈ k`: then `ρ g - a` has
 rank one. In particular an involution `ρ g` other than `± 1` has the eigenvalue `1`. This is how
 complex conjugation makes odd irreducible two-dimensional Galois representations absolutely
-irreducible.
+irreducible in characteristic other than two.
 
 ## Main results
 
@@ -98,26 +100,19 @@ contains an operator `T` of rank one. -/
 theorem isAbsolutelyIrreducible_of_mem_span_of_finrank_range_eq_one [FiniteDimensional k V]
     (hρ : ρ.IsIrreducible) {T : Module.End k V} (hT : T ∈ Submodule.span k (Set.range ρ))
     (hT1 : finrank k (LinearMap.range T) = 1) : ρ.IsAbsolutelyIrreducible := by
-  refine hρ.isAbsolutelyIrreducible_of_algebraMap_intertwiningMap_surjective
-    fun f ↦ ?_
-  -- `f` commutes with every operator in the span of the image, in particular with `T`.
-  have hcomm := Commute.span_right (R := k) (x := f.toLinearMap) (s := Set.range ρ)
-    (by rintro _ ⟨g, rfl⟩; exact f.isIntertwining' g)
-  -- `f` preserves the line `range T`, so it acts on a nonzero vector `u` of it by a scalar `a`.
-  obtain ⟨u, hu, hu0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
+  -- `T` is the action of an element `a` of the monoid algebra, and its range is the line of `e`.
+  rw [← toSubmodule_range_asAlgebraHom, Subalgebra.mem_toSubmodule, AlgHom.mem_range] at hT
+  obtain ⟨a, rfl⟩ := hT
+  obtain ⟨e, he, he0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
     (Submodule.one_le_finrank_iff.mp hT1.ge)
-  have hfu : f u ∈ LinearMap.range T := by
-    obtain ⟨x, rfl⟩ := hu
-    exact ⟨f x, (LinearMap.congr_fun (hcomm T hT).eq x).symm⟩
-  obtain ⟨a, ha⟩ := (finrank_eq_one_iff_of_ne_zero' (⟨u, hu⟩ : LinearMap.range T)
-    (by simpa using hu0)).mp hT1 ⟨f u, hfu⟩
-  -- So `a` is an eigenvalue of `f`, and `f = a` by Schur's lemma through an eigenvalue.
-  have hev : Module.End.HasEigenvalue f.toLinearMap a :=
-    Module.End.hasEigenvalue_of_hasEigenvector
-      ⟨Module.End.mem_eigenspace_iff.mpr (by simpa using (congrArg Subtype.val ha).symm), hu0⟩
-  refine ⟨a, IntertwiningMap.ext (LinearMap.ext fun x ↦ ?_)⟩
-  simpa [IntertwiningMap.algebraMap_apply] using
-    (hρ.forall_apply_eq_smul_of_hasEigenvalue f.toLinearMap f.isIntertwining hev x).symm
+  have hrange := eq_span_singleton_of_mem_of_finrank_eq_one hT1 he he0
+  refine hρ.isAbsolutelyIrreducible_of_algebraMap_intertwiningMap_surjective
+    (hρ.algebraMap_intertwiningMap_bijective_of_asAlgebraHom_eq_smul (a := a) (e := e)
+      (fun v ↦ ?_) fun h0 ↦ ?_).surjective
+  · obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp (hrange.le (LinearMap.mem_range_self _ v))
+    exact ⟨c, hc.symm⟩
+  · rw [h0, LinearMap.range_zero, finrank_bot] at hT1
+    exact zero_ne_one hT1
 
 /-- **A nonscalar operator with an eigenvalue in dimension two.** A two-dimensional irreducible
 representation over any field is absolutely irreducible as soon as some operator `ρ g` has an

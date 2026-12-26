@@ -35,8 +35,10 @@ are exactly the two cases of the row/column criterion of
 exchanged.
 
 * If a row of `relabel σ t` meets a column of `t` in two distinct labels `x ≠ y`, then the
-  transposition of `x` and `y` lies in the column group of `t` while fixing the tabloid `{s}`, so
-  pushing it across turns `b_t · {s}` into its own negative and kills it.
+  transposition `τ` of `x` and `y` lies in the column group of `t` while fixing the tabloid `{s}`.
+  The map `q ↦ q τ` is then a fixed-point-free involution of the column group that keeps `q · {s}`
+  and changes the sign of `q`, so the summands `sign q • (q · {s})` of `b_t · {s}` cancel in pairs
+  and `b_t · {s} = 0`, over rings of characteristic two as well.
 * Otherwise the row-column factorization of
   `TauCeti.RepresentationTheory.Symmetric.Factorization` writes `σ⁻¹ = p q` with `p` in the row
   group and `q` in the column group of `t`.  The row group is the stabilizer of `{t}`, so
@@ -172,9 +174,8 @@ theorem tabloidForm_asAlgebraHom_columnAntisymmetrizer (t : YoungTableau μ)
   simp only [Equiv.inv_apply, InvMemClass.coe_inv, Equiv.Perm.sign_inv, smul_eq_mul]
   rw [permutationForm_ofMulAction_left]
 
-/-- **The column antisymmetrizer is a rank-one operator on `M^μ`.**  Over any commutative ring,
-`b_t v = ⟨v, e_t⟩ e_t` for every `v` in the Young permutation module, where `⟨·, ·⟩` is the tabloid
-form and `e_t` the polytabloid of `t`. -/
+/-- **The column antisymmetrizer acts on `M^μ` by `v ↦ ⟨v, e_t⟩ e_t`**, over any commutative ring,
+where `⟨·, ·⟩` is the tabloid form and `e_t` the polytabloid of `t`. -/
 theorem asAlgebraHom_columnAntisymmetrizer_eq_tabloidForm_smul (t : YoungTableau μ)
     (v : (permutationModule (R := R) (shapePartition μ)).V) :
     (permutationModule (R := R) (shapePartition μ)).ρ.asAlgebraHom
