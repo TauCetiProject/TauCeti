@@ -75,8 +75,6 @@ with finite `P^{I_K}` (`AddMonoidHom.explicitCup11_eq_zero_of_mem_unramifiedH1`)
   profinite `N`.
 * `AddMonoidHom.explicitCup11_eq_zero_of_mem_unramifiedH1`: two unramified classes cup to `0` in
   `H²(G_K, P)` whenever `H²(G_K ⧸ I_K, P^{I_K}) = 0`.
-* `TauCeti.IsArithFrobeniusLift.smul_eq_self_of_forall_mem_inertiaSubgroup`: a point with closed
-  stabilizer fixed by inertia and by one arithmetic Frobenius lift is fixed by `G_K`.
 
 ## References
 
@@ -651,24 +649,6 @@ theorem _root_.AddMonoidHom.explicitCup11_eq_zero_of_mem_unramifiedH1
     Subsingleton.elim (explicitCup11 _ _ _ _ _ _ _ a₀ b₀) 0, map_zero]
 
 end CupProduct
-
-/-- **A point fixed by inertia and by a Frobenius lift is fixed by `G_K`.** Let `G_K` act on a type
-`X`, and let `x : X` have closed stabilizer, for instance an open one. If `x` is fixed by inertia
-and by one arithmetic Frobenius lift, then it is fixed by all of `G_K`. -/
-theorem IsArithFrobeniusLift.smul_eq_self_of_forall_mem_inertiaSubgroup {K : Type*} [Field K]
-    [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] {X : Type*}
-    [MulAction (Field.absoluteGaloisGroup K) X] {x : X} {σ : Field.absoluteGaloisGroup K}
-    (hσ : IsArithFrobeniusLift K σ)
-    (hx : IsClosed (MulAction.stabilizer (Field.absoluteGaloisGroup K) x :
-      Set (Field.absoluteGaloisGroup K)))
-    (hI : ∀ g ∈ inertiaSubgroup K, g • x = x) (hσx : σ • x = x)
-    (g : Field.absoluteGaloisGroup K) : g • x = x := by
-  have hle : Subgroup.zpowers σ ⊔ inertiaSubgroup K ≤ MulAction.stabilizer _ x :=
-    sup_le (Subgroup.zpowers_le.2 (MulAction.mem_stabilizer_iff.2 hσx))
-      fun g hg ↦ MulAction.mem_stabilizer_iff.2 (hI g hg)
-  have htop := Subgroup.topologicalClosure_minimal _ hle hx
-  rw [hσ.topologicalClosure_zpowers_sup_inertiaSubgroup] at htop
-  exact MulAction.mem_stabilizer_iff.1 (htop (Subgroup.mem_top g))
 
 /-- **A continuous 1-cocycle vanishing on inertia and at a Frobenius lift vanishes identically.**
 No torsion or wild-inertia hypothesis is needed; only `T₁` on the coefficient module. -/

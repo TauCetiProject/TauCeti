@@ -17,14 +17,15 @@ import TauCeti.RepresentationTheory.OfGL.SpecialLinear
 
 Let `K` be a nonarchimedean local field with residue characteristic `ℓ`, let `k` be a field of
 characteristic `p ≠ ℓ` in which `2 ≠ 0`, and let `ρ : G_K → GL₂(k)` be locally constant and
-protected, that is, with nontrivial unipotent inertia image. We write `ρ` in a basis in which a tame
-generator `τ` of inertia acts by `U = [[1, 1], [0, 1]]`, and let `M` be a discrete `G_K`-module
-identified with the trace-zero adjoint `ad⁰ ρ` by an equivariant additive isomorphism `ψ`.
+protected, that is, with nontrivial unipotent inertia image. Let `τ` be a tame generator of inertia,
+and let `M` be a discrete `G_K`-module identified with the trace-zero adjoint `ad⁰ ρ` by an
+equivariant additive isomorphism `ψ`.
 
 Protection implies the hypotheses of
 `TauCeti.mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero`, so the tangent line `L_v` of
-the condition `(ρ(τ) - 1) ^ 2 = 0` is the unramified line `H¹_ur(K, ad⁰ ρ)`. The `G_K`-invariants of
-`ad⁰ ρ` are the matrices `[[0, b], [0, 0]]` with `q b = b`, where `q = #𝓀[K]`. Hence
+the condition `(ρ(τ) - 1) ^ 2 = 0` is the unramified line `H¹_ur(K, ad⁰ ρ)`. In a basis in
+which `τ` acts by `U = [[1, 1], [0, 1]]`, the `G_K`-invariants of `ad⁰ ρ` are the matrices
+`[[0, b], [0, 0]]` with `q b = b`, where `q = #𝓀[K]`. Hence, in any basis,
 `H⁰(K, ad⁰ ρ)` has `#k` elements when `q = 1` in `k` and is trivial otherwise. For finite `k` the
 same holds for `L_v`; in particular `L_v` has `#k` elements when `K` contains the `p`-th roots of
 unity, or when some arithmetic Frobenius lift acts trivially.
@@ -34,7 +35,7 @@ unity, or when some arithmetic Frobenius lift acts trivially.
 * `MonoidHom.IsProtectedAt.forall_mem_inertiaSubgroup_adZeroRepresentation_apply_eq_self_iff`,
   `MonoidHom.IsProtectedAt.commute_apply_iff_of_isArithFrobeniusLift` and
   `MonoidHom.IsProtectedAt.forall_adZeroRepresentation_apply_eq_self_iff`: the inertia
-  invariants, the action of Frobenius on them, and the invariants of `ad⁰ ρ`.
+  invariants, the action of Frobenius on them, and the invariants of `ad⁰ ρ`, when `ρ(τ) = U`.
 * `MonoidHom.IsProtectedAt.mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero`:
   `L_v = H¹_ur(K, ad⁰ ρ)`.
 * `MonoidHom.IsProtectedAt.natCard_H0_eq` and `MonoidHom.IsProtectedAt.natCard_unramifiedH1_eq`:
@@ -62,9 +63,14 @@ variable {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchim
   (h : ρ.IsProtectedAt (inertiaSubgroup K)) (hc : IsLocallyConstant ρ)
   (hp : p.Coprime (ringChar 𝓀[K])) (h2 : (2 : k) ≠ 0) {τ : inertiaSubgroup K}
   (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤)
-  (hρτ : ρ τ = upperRightHom 1)
 
-include h hc hp h2 hτ hρτ
+include h hc hp h2
+
+section NormalForm
+
+variable (hρτ : ρ τ = upperRightHom 1)
+
+include hτ hρτ
 
 /-- **Inertia invariants of the trace-zero adjoint of a protected representation.** Let `ρ` be
 locally constant and protected, over a field of characteristic `p` prime to the residue
@@ -138,6 +144,8 @@ theorem forall_adZeroRepresentation_apply_eq_self_iff
     rw [hs, adZeroRepresentation_apply_eq_self_iff, hb]
     exact (hφX b).2 hqb
 
+end NormalForm
+
 variable {M : Type*} [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
   [DiscreteTopology M] [DistribMulAction (AbsoluteGaloisGroup K) M]
   [ContinuousSMul (AbsoluteGaloisGroup K) M] {ψ : M ≃+ LinearMap.ker (traceLinearMap (Fin 2) k k)}
@@ -146,11 +154,12 @@ variable {M : Type*} [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGrou
 
 include hψ
 
+include hτ in
 /-- **The tangent line at a protected place is the unramified line** (`L_v = H¹_ur(K, ad⁰ ρ)`).
 For `ρ` locally constant and protected over a field of characteristic `p` prime to the residue
-characteristic with `2 ≠ 0`, written in a basis in which a tame generator `τ` acts by
-`U = [[1, 1], [0, 1]]`, and for `M ≅ ad⁰ ρ`, the class of a cocycle `c` is unramified exactly
-when the first-order lift `(1 + ε c(τ)) ρ(τ)` still satisfies `(ρ(τ) - 1) ^ 2 = 0`. -/
+characteristic with `2 ≠ 0`, for a tame generator `τ` and `M ≅ ad⁰ ρ`, the class of a cocycle
+`c` is unramified exactly when the first-order lift `(1 + ε c(τ)) ρ(τ)` still satisfies
+`(ρ(τ) - 1) ^ 2 = 0`. -/
 theorem mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero
     (c : ContCohomology.Z1 (AbsoluteGaloisGroup K) M) :
     (c : ContCohomology.H1 (AbsoluteGaloisGroup K) M) ∈ unramifiedH1 K M ↔
@@ -168,14 +177,16 @@ theorem mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero
     rw [map_nsmul, ← Nat.cast_smul_eq_nsmul k, smul_eq_zero] at hm
     exact hm.resolve_left ((CharP.cast_eq_zero_iff k p _).not.2 hpℓ)
   exact TauCeti.mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero hψ hw hM
-    (Ne.isUnit h2) hτ hρτ c
+    (Ne.isUnit h2) hτ (h.map_inertiaSubgroup_eq_zpowers_and_isConj hc hp
+      (topologicalClosure_zpowers_inertiaPadicTameCharacter_eq_top hp hτ)).2 c
 
 omit [TopologicalSpace M] [IsTopologicalAddGroup M] [DiscreteTopology M]
   [ContinuousSMul (AbsoluteGaloisGroup K) M] in
-/-- **The invariants of `ad⁰` at a protected place.** For `ρ` as in
-`MonoidHom.IsProtectedAt.forall_adZeroRepresentation_apply_eq_self_iff` and `M ≅ ad⁰ ρ`, the group
-`H⁰(K, M)` has `#k` elements when `q = #𝓀[K]` is `1` in `k`, and is trivial otherwise. -/
-theorem natCard_H0_eq [DecidableEq k] :
+include hτ in
+/-- The case of `MonoidHom.IsProtectedAt.natCard_H0_eq` in which `ρ(τ) = U` for a tame generator
+`τ`. -/
+private theorem natCard_H0_eq_of_apply_eq_upperRightHom [DecidableEq k]
+    (hρτ : ρ τ = upperRightHom 1) :
     Nat.card (ContCohomology.H0 (AbsoluteGaloisGroup K) M) =
       if (Nat.card 𝓀[K] : k) = 1 then Nat.card k else 1 := by
   have hmem (m : M) : m ∈ ContCohomology.H0 (AbsoluteGaloisGroup K) M ↔
@@ -205,19 +216,37 @@ theorem natCard_H0_eq [DecidableEq k] :
   · simp only [mul_left_eq_self₀, hq, false_or]
     exact Nat.card_unique
 
+omit [TopologicalSpace M] [IsTopologicalAddGroup M] [DiscreteTopology M]
+  [ContinuousSMul (AbsoluteGaloisGroup K) M] in
+/-- **The invariants of `ad⁰` at a protected place.** For `ρ` locally constant and protected over a
+field `k` of characteristic `p` prime to the residue characteristic with `2 ≠ 0`, and `M ≅ ad⁰ ρ`,
+the group `H⁰(K, M)` has `#k` elements when `q = #𝓀[K]` is `1` in `k`, and is trivial otherwise. -/
+theorem natCard_H0_eq [DecidableEq k] :
+    Nat.card (ContCohomology.H0 (AbsoluteGaloisGroup K) M) =
+      if (Nat.card 𝓀[K] : k) = 1 then Nat.card k else 1 := by
+  -- Replace `ρ` by its conjugate by `P`, which sends a tame generator to `U`.
+  obtain ⟨τ, hτ⟩ := exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top K
+  obtain ⟨P, hP⟩ := isConj_iff.1 (h.map_inertiaSubgroup_eq_zpowers_and_isConj hc hp
+    (topologicalClosure_zpowers_inertiaPadicTameCharacter_eq_top hp hτ)).2
+  have hc' : IsLocallyConstant ((MulAut.conj P : GL (Fin 2) k →* GL (Fin 2) k).comp ρ) := by
+    rw [MonoidHom.coe_comp]
+    exact hc.comp _
+  exact ((isProtectedAt_conj_iff P).2 h).natCard_H0_eq_of_apply_eq_upperRightHom hc' hp h2 hτ
+    (ψ := ψ.trans (adZeroConjEquiv P).toAddEquiv)
+    (fun σ m ↦ by simp [hψ, adZeroRepresentation_conj_adZeroConjEquiv, -MonoidHom.coe_comp]) hP
+
 /-- **The size of the tangent line at a protected place.** For `ρ` as in
-`MonoidHom.IsProtectedAt.forall_adZeroRepresentation_apply_eq_self_iff` over a finite field `k`
-and `M ≅ ad⁰ ρ`, the unramified subgroup `L_v = H¹_ur(K, M)` has `#k` elements when
-`q = #𝓀[K]` is `1` in `k`, and is trivial otherwise. -/
+`MonoidHom.IsProtectedAt.natCard_H0_eq` over a finite field `k` and `M ≅ ad⁰ ρ`, the unramified
+subgroup `L_v = H¹_ur(K, M)` has `#k` elements when `q = #𝓀[K]` is `1` in `k`, and is trivial
+otherwise. -/
 theorem natCard_unramifiedH1_eq [Finite k] [DecidableEq k] :
     Nat.card (unramifiedH1 K M) = if (Nat.card 𝓀[K] : k) = 1 then Nat.card k else 1 := by
   have : Finite M := Finite.of_equiv _ ψ.symm.toEquiv
-  rw [natCard_unramifiedH1_eq_natCard_H0, h.natCard_H0_eq hc hp h2 hτ hρτ hψ]
+  rw [natCard_unramifiedH1_eq_natCard_H0, h.natCard_H0_eq hc hp h2 hψ]
 
-/-- **The tangent line when `μ_p ⊂ K`.** For `ρ` as in
-`MonoidHom.IsProtectedAt.forall_adZeroRepresentation_apply_eq_self_iff` over a finite field `k`
-and `M ≅ ad⁰ ρ`, if `K` contains the `p`-th roots of unity then `L_v = H¹_ur(K, M)` has `#k`
-elements. -/
+/-- **The tangent line when `μ_p ⊂ K`.** For `ρ` as in `MonoidHom.IsProtectedAt.natCard_H0_eq` over
+a finite field `k` and `M ≅ ad⁰ ρ`, if `K` contains the `p`-th roots of unity then
+`L_v = H¹_ur(K, M)` has `#k` elements. -/
 theorem natCard_unramifiedH1_eq_natCard_of_hasEnoughRootsOfUnity [Finite k]
     [HasEnoughRootsOfUnity K p] : Nat.card (unramifiedH1 K M) = Nat.card k := by
   have hℓp : ¬ ringChar 𝓀[K] ∣ p :=
@@ -227,20 +256,16 @@ theorem natCard_unramifiedH1_eq_natCard_of_hasEnoughRootsOfUnity [Finite k]
     rw [← Nat.sub_add_cancel Nat.card_pos, hj]
     simp
   classical
-  rw [h.natCard_unramifiedH1_eq hc hp h2 hτ hρτ hψ]
-  simp [hq]
+  rw [h.natCard_unramifiedH1_eq hc hp h2 hψ, ite_eq_left hq]
 
 /-- **The tangent line when Frobenius acts trivially.** For `ρ` as in
-`MonoidHom.IsProtectedAt.forall_adZeroRepresentation_apply_eq_self_iff` over a finite field `k`
-and `M ≅ ad⁰ ρ`, if some arithmetic Frobenius lift acts trivially then `q = #𝓀[K]` is `1` in `k`
-and `L_v = H¹_ur(K, M)` has `#k` elements. -/
+`MonoidHom.IsProtectedAt.natCard_H0_eq` over a finite field `k` and `M ≅ ad⁰ ρ`, if some arithmetic
+Frobenius lift acts trivially then `L_v = H¹_ur(K, M)` has `#k` elements. -/
 theorem natCard_unramifiedH1_eq_natCard_of_apply_eq_one [Finite k]
     {φ : Field.absoluteGaloisGroup K} (hφ : IsArithFrobeniusLift K φ) (hρφ : ρ φ = 1) :
     Nat.card (unramifiedH1 K M) = Nat.card k := by
   classical
-  obtain ⟨-, hq⟩ := h.frobenius_entries hc hp (P := 1) (by rw [map_one]; exact hρτ) hφ
-  simp only [map_one, hρφ, Units.val_one, one_apply_eq, div_one] at hq
-  rw [h.natCard_unramifiedH1_eq hc hp h2 hτ hρτ hψ]
-  simp [← hq]
+  rw [h.natCard_unramifiedH1_eq hc hp h2 hψ,
+    ite_eq_left (h.natCast_natCard_residueField_eq_one_of_apply_eq_one hc hp hφ hρφ)]
 
 end MonoidHom.IsProtectedAt
