@@ -501,7 +501,7 @@ lemma relativeMatchingFunctor_map_left [HasPullbacks A]
     ((relativeMatchingFunctor A W j).map φ).left = φ.left.app j := rfl
 
 @[simp]
-lemma relativeMatchingFunctor_map_fst [HasPullbacks A]
+lemma relativeMatchingFunctor_map_right_fst [HasPullbacks A]
     [HasLimitsOfShape (matchingIndex W j).FullSubcategory A]
     {f g : Arrow (J ⥤ A)} (φ : f ⟶ g) :
     ((relativeMatchingFunctor A W j).map φ).right ≫
@@ -513,7 +513,7 @@ lemma relativeMatchingFunctor_map_fst [HasPullbacks A]
 
 /-- The fst formula for the relative matching functor followed by a morphism. -/
 @[simp]
-lemma relativeMatchingFunctor_map_fst_assoc [HasPullbacks A]
+lemma relativeMatchingFunctor_map_right_fst_assoc [HasPullbacks A]
     [HasLimitsOfShape (matchingIndex W j).FullSubcategory A]
     {f g : Arrow (J ⥤ A)} (φ : f ⟶ g)
     {Z : A} (h : g.right.obj j ⟶ Z) :
@@ -521,10 +521,11 @@ lemma relativeMatchingFunctor_map_fst_assoc [HasPullbacks A]
         pullback.fst (matchingMap W g.right j) (matchingObjMap W j g.hom) ≫ h =
       pullback.fst (matchingMap W f.right j) (matchingObjMap W j f.hom) ≫ φ.right.app j ≫ h := by
   exact (Category.assoc _ _ h).symm.trans
-    ((congrArg (· ≫ h) (relativeMatchingFunctor_map_fst W j φ)).trans (Category.assoc _ _ h))
+    ((congrArg (· ≫ h) (relativeMatchingFunctor_map_right_fst W j φ)).trans
+      (Category.assoc _ _ h))
 
 @[simp]
-lemma relativeMatchingFunctor_map_snd [HasPullbacks A]
+lemma relativeMatchingFunctor_map_right_snd [HasPullbacks A]
     [HasLimitsOfShape (matchingIndex W j).FullSubcategory A]
     {f g : Arrow (J ⥤ A)} (φ : f ⟶ g) :
     ((relativeMatchingFunctor A W j).map φ).right ≫
@@ -537,7 +538,7 @@ lemma relativeMatchingFunctor_map_snd [HasPullbacks A]
 
 /-- The snd formula for the relative matching functor followed by a morphism. -/
 @[simp]
-lemma relativeMatchingFunctor_map_snd_assoc [HasPullbacks A]
+lemma relativeMatchingFunctor_map_right_snd_assoc [HasPullbacks A]
     [HasLimitsOfShape (matchingIndex W j).FullSubcategory A]
     {f g : Arrow (J ⥤ A)} (φ : f ⟶ g)
     {Z : A} (h : matchingObj W g.left j ⟶ Z) :
@@ -546,7 +547,8 @@ lemma relativeMatchingFunctor_map_snd_assoc [HasPullbacks A]
       pullback.snd (matchingMap W f.right j) (matchingObjMap W j f.hom) ≫
         matchingObjMap W j φ.left ≫ h := by
   exact (Category.assoc _ _ h).symm.trans
-    ((congrArg (· ≫ h) (relativeMatchingFunctor_map_snd W j φ)).trans (Category.assoc _ _ h))
+    ((congrArg (· ≫ h) (relativeMatchingFunctor_map_right_snd W j φ)).trans
+      (Category.assoc _ _ h))
 
 end Matching
 
