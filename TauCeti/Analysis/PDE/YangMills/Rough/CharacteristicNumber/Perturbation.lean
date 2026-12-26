@@ -47,18 +47,21 @@ variable {n E : Type*} [Fintype n] [DecidableEq n] {S : CompactMatrixStructureGr
   {f : S.NormedLieAlgebra [×k]→L[ℝ] ℝ} {A A' : E → E →L[ℝ] S.NormedLieAlgebra}
   {F F' : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra}
 
-variable [FiniteDimensional ℝ E] [BorelSpace E]
+variable [BorelSpace E]
 
 /-- **The characteristic number is Lipschitz in the critical norm of the curvature**: for potentials
 `A` and `A'` with curvatures `F` and `F'` in `L^k = L^{d/2}`,
 `|χ_f(A) - χ_f(A')| ≤ (2k)! / 2ᵏ ‖f‖ k (‖F‖ + ‖F'‖)ᵏ⁻¹ ‖F - F'‖`. -/
 theorem HasCurvatureOn.abs_characteristicNumber_sub_le (h : S.HasCurvatureOn Ω A F μ)
     (h' : S.HasCurvatureOn Ω A' F' μ) (hF : MemLp F k (μ.restrict Ω))
-    (hF' : MemLp F' k (μ.restrict Ω)) (hk : k ≠ 0) :
+    (hF' : MemLp F' k (μ.restrict Ω)) :
     |S.characteristicNumber Ω e f A μ - S.characteristicNumber Ω e f A' μ| ≤
       (2 * k).factorial / 2 ^ k * ‖f‖ * k *
         ((lpNorm F k (μ.restrict Ω) + lpNorm F' k (μ.restrict Ω)) ^ (k - 1) *
           lpNorm (F - F') k (μ.restrict Ω)) := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · simp [h.characteristicNumber_eq, h'.characteristicNumber_eq,
+      ContinuousMultilinearMap.bilinearWedgePow_def]
   have hint := MemLp.integrable_add_norm_pow_mul_norm_sub (f := F) (g := F') hF hF' hk
   have hle := MemLp.integral_add_norm_pow_mul_norm_sub_le (f := F) (g := F') hF hF' hk
   rw [h.characteristicNumber_eq, h'.characteristicNumber_eq,
@@ -75,10 +78,14 @@ in `L^k = L^{d/2}` to the curvature `F` of `A`, then `χ_f(Aᵢ) → χ_f(A)`. -
 theorem HasCurvatureOn.tendsto_characteristicNumber {ι : Type*} {l : Filter ι}
     {a : ι → E → E →L[ℝ] S.NormedLieAlgebra} {G : ι → E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra}
     (h : S.HasCurvatureOn Ω A F μ) (hG : ∀ᶠ i in l, S.HasCurvatureOn Ω (a i) (G i) μ)
-    (hF : MemLp F k (μ.restrict Ω)) (hk : k ≠ 0)
+    (hF : MemLp F k (μ.restrict Ω))
     (hlim : Tendsto (fun i => eLpNorm (G i - F) k (μ.restrict Ω)) l (𝓝 0)) :
     Tendsto (fun i => S.characteristicNumber Ω e f (a i) μ) l
       (𝓝 (S.characteristicNumber Ω e f A μ)) := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · refine tendsto_nhds_of_eventually_eq (hG.mono fun i hi => ?_)
+    simp [h.characteristicNumber_eq, hi.characteristicNumber_eq,
+      ContinuousMultilinearMap.bilinearWedgePow_def]
   have hk1 : (1 : ℝ≥0∞) ≤ k := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hk
   set N := lpNorm F k (μ.restrict Ω)
   have hlim' : Tendsto (fun i => lpNorm (G i - F) k (μ.restrict Ω)) l (𝓝 0) := by
@@ -96,7 +103,7 @@ theorem HasCurvatureOn.tendsto_characteristicNumber {ι : Type*} {l : Filter ι}
     ((memLp_iff_eLpNorm_of_ne_zero (by exact_mod_cast hk)).2 hfin)
   have hle := lpNorm_le_lpNorm_add_lpNorm_sub' (f := G i) hF hk1
   rw [Real.dist_eq]
-  refine (hi.abs_characteristicNumber_sub_le h hGi hF hk).trans ?_
+  refine (hi.abs_characteristicNumber_sub_le h hGi hF).trans ?_
   have hN : 0 ≤ N := lpNorm_nonneg
   have hGn : 0 ≤ lpNorm (G i) k (μ.restrict Ω) := lpNorm_nonneg
   have hsub : 0 ≤ lpNorm (G i - F) k (μ.restrict Ω) := lpNorm_nonneg

@@ -136,6 +136,7 @@ variable [MeasurableSpace E] [BorelSpace E] {μ : Measure E} {Ω : Opens E}
   {e : OrthonormalBasis (Fin 4) ℝ E} {A : E → E →L[ℝ] S.NormedLieAlgebra}
   {F : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra}
 
+omit [FiniteDimensional ℝ E] in
 /-- **The characteristic number `χ(A) = -∫ ⟨F ∧ F⟩` in dimension four**, in an orthonormal frame. -/
 theorem HasCurvatureOn.characteristicNumber_negInner_eq (h : S.HasCurvatureOn Ω A F μ) :
     S.characteristicNumber (k := 2) Ω e S.negInner A μ =
@@ -146,6 +147,7 @@ theorem HasCurvatureOn.characteristicNumber_negInner_eq (h : S.HasCurvatureOn Ω
   exact integral_congr_ae (h.ae_apply_swap.mono fun x hx =>
     S.bilinearWedgePow_negInner_apply hx e)
 
+omit [FiniteDimensional ℝ E] in
 /-- **The characteristic number in dimension four through the wedge density**: if `F'` is the
 curvature read as a linear map on bivectors, then `χ(A) = -∫ ⋆⟨F' ∧ F'⟩`. -/
 theorem HasCurvatureOn.characteristicNumber_negInner_eq_wedgeDensity
@@ -186,6 +188,7 @@ theorem IsFiniteEnergyPotential.abs_characteristicNumber_negInner_le
   (ENNReal.ofReal_le_iff_le_toReal hA.energy_lt_top.ne).1
     ofReal_abs_characteristicNumber_negInner_le_energy
 
+omit [FiniteDimensional ℝ E] in
 /-- **Gauge invariance of `χ` in dimension four**: gauge transformations of class `W^{2,2}_loc` do
 not change the characteristic number `χ` of a rough potential. -/
 theorem IsGaugeTransformOn.characteristicNumber_negInner_eq [μ.IsAddHaarMeasure]

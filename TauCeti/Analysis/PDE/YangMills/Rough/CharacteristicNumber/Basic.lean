@@ -97,14 +97,13 @@ theorem characteristicNumber_eq_zero (h : ¬∃ F, S.HasCurvatureOn Ω A F μ) :
     S.characteristicNumber Ω e f A μ = 0 :=
   dite_eq_right h
 
-variable [FiniteDimensional ℝ E]
-
 /-- The density `f(F ∧ ⋯ ∧ F)` of a characteristic number is almost everywhere strongly
 measurable. -/
 theorem HasCurvatureOn.aestronglyMeasurable_bilinearWedgePow (h : S.HasCurvatureOn Ω A F μ)
     (e : OrthonormalBasis (Fin (2 * k)) ℝ E) (f : S.NormedLieAlgebra [×k]→L[ℝ] ℝ) :
-    AEStronglyMeasurable (fun x => f.bilinearWedgePow (F x) e) (μ.restrict Ω) :=
-  ((ContinuousAlternatingMap.apply ℝ E ℝ (e : Fin (2 * k) → E)).continuous.comp
+    AEStronglyMeasurable (fun x => f.bilinearWedgePow (F x) e) (μ.restrict Ω) := by
+  have : FiniteDimensional ℝ E := e.toBasis.finiteDimensional_of_finite
+  exact ((ContinuousAlternatingMap.apply ℝ E ℝ (e : Fin (2 * k) → E)).continuous.comp
     f.continuous_bilinearWedgePow).comp_aestronglyMeasurable h.aestronglyMeasurable
 
 /-- **Absolute convergence of the characteristic number**: if the curvature is in `L^k = L^{d/2}`,
@@ -123,6 +122,7 @@ variable [BorelSpace E]
 /-- **The characteristic number is `∫_Ω f(F ∧ ⋯ ∧ F)`** for every version `F` of the curvature. -/
 theorem HasCurvatureOn.characteristicNumber_eq (h : S.HasCurvatureOn Ω A F μ) :
     S.characteristicNumber Ω e f A μ = ∫ x in Ω, f.bilinearWedgePow (F x) e ∂μ := by
+  have : FiniteDimensional ℝ E := e.toBasis.finiteDimensional_of_finite
   have h' : ∃ F, S.HasCurvatureOn Ω A F μ := ⟨F, h⟩
   rw [characteristicNumber, dite_eq_left h']
   exact integral_congr_ae ((h'.choose_spec.ae_eq h).mono fun x hx => by simp only [hx])
@@ -163,11 +163,13 @@ theorem characteristicNumber_neg_left :
 /-- The characteristic number of a potential with curvature in `L^{d/2}` is additive in the
 multilinear form. -/
 theorem HasCurvatureOn.characteristicNumber_add_left (h : S.HasCurvatureOn Ω A F μ)
-    (hF : MemLp F k (μ.restrict Ω)) (hk : k ≠ 0) :
+    (hF : MemLp F k (μ.restrict Ω)) :
     S.characteristicNumber Ω e (f + f') A μ =
       S.characteristicNumber Ω e f A μ + S.characteristicNumber Ω e f' A μ := by
   simp only [h.characteristicNumber_eq, ContinuousMultilinearMap.add_bilinearWedgePow,
     _root_.add_apply]
+  rcases eq_or_ne k 0 with rfl | hk
+  · simp [ContinuousMultilinearMap.bilinearWedgePow_def, mul_add]
   exact integral_add (h.integrableOn_bilinearWedgePow hF hk e f)
     (h.integrableOn_bilinearWedgePow hF hk e f')
 
@@ -177,6 +179,7 @@ theorem HasCurvatureOn.abs_characteristicNumber_le (h : S.HasCurvatureOn Ω A F 
     (hF : MemLp F k (μ.restrict Ω)) (hk : k ≠ 0) :
     |S.characteristicNumber Ω e f A μ| ≤
       (2 * k).factorial / 2 ^ k * ‖f‖ * lpNorm F k (μ.restrict Ω) ^ k := by
+  have : FiniteDimensional ℝ E := e.toBasis.finiteDimensional_of_finite
   have hint := MemLp.integrable_norm_pow (f := F) hF hk
   rw [h.characteristicNumber_eq, lpNorm_natCast_pow_eq_integral_norm_pow h.aestronglyMeasurable hk,
     ← integral_const_mul, ← Real.norm_eq_abs]
@@ -187,7 +190,8 @@ theorem HasCurvatureOn.abs_characteristicNumber_le (h : S.HasCurvatureOn Ω A F 
 `|χ_f(A)| ≤ (2k)! / 2ᵏ ‖f‖ (√2 ‖|F|‖)ᵏ`, with the `L^k = L^{d/2}` norm of
 `|F| = (½ ∑_{i,j} |F_{ij}|²)^{1/2}`. -/
 theorem HasCurvatureOn.abs_characteristicNumber_le_sqrt_half_bilinearHilbertSchmidtEnergy
-    (h : S.HasCurvatureOn Ω A F μ) (hF : MemLp F k (μ.restrict Ω)) (hk : k ≠ 0) :
+    [FiniteDimensional ℝ E] (h : S.HasCurvatureOn Ω A F μ) (hF : MemLp F k (μ.restrict Ω))
+    (hk : k ≠ 0) :
     |S.characteristicNumber Ω e f A μ| ≤ (2 * k).factorial / 2 ^ k * ‖f‖ *
       (√2 * lpNorm (fun x => √(2⁻¹ * (F x).bilinearHilbertSchmidtEnergy)) k
         (μ.restrict Ω)) ^ k := by
@@ -254,6 +258,7 @@ is that of `A` on `Ω`, for every `c ≠ 0`. The density `f(F ∧ ⋯ ∧ F)` sc
 theorem characteristicNumber_dilate {c : ℝ} (hc : c ≠ 0) (hΩ : (Ω' : Set E) = (c • ·) ⁻¹' Ω) :
     S.characteristicNumber Ω' e f (fun x => c • A (c • x)) μ =
       S.characteristicNumber Ω e f A μ := by
+  have : FiniteDimensional ℝ E := e.toBasis.finiteDimensional_of_finite
   by_cases hF : ∃ F, S.HasCurvatureOn Ω A F μ
   · obtain ⟨F, hF⟩ := hF
     rw [hF.characteristicNumber_eq, (hF.dilate hΩ.subset).characteristicNumber_eq, hΩ]
@@ -293,6 +298,7 @@ theorem IsGaugeTransformOn.characteristicNumber_eq [μ.IsAddHaarMeasure] {O : E 
     (hd : 3 ≤ finrank ℝ E) (hA : S.IsRoughPotential Ω A μ)
     (hf : ∀ (g : S.group) (X : Fin k → S.NormedLieAlgebra), f (fun i ↦ S.Ad g (X i)) = f X) :
     S.characteristicNumber Ω e f A' μ = S.characteristicNumber Ω e f A μ := by
+  have : FiniteDimensional ℝ E := e.toBasis.finiteDimensional_of_finite
   obtain ⟨F, hF⟩ := hA.exists_hasCurvatureOn
   obtain ⟨F', hF'⟩ := (h.isRoughPotential hO hd hA).exists_hasCurvatureOn
   rw [hF.characteristicNumber_eq, hF'.characteristicNumber_eq]
