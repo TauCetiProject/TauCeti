@@ -71,6 +71,8 @@ Dirac operator is the displayed product formula; both are proved in
 * `CovariantDerivative.transverseDiracOperator_add`, `transverseDiracOperator_smul` and their
   companions: linearity and the Leibniz rule
   `B_T (f σ) = f B_T σ + c(grad f) σ - df(T) c(T) σ`.
+* `CovariantDerivative.diracOperator_clifford_eq_add_sum`:
+  `D (c(T) τ) = -c(T) D τ - 2 ∇_T τ + ∑ᵢ c(eᵢ) A(eᵢ)` when `∇ (c(T) τ) = A + c(T) ∇ τ`.
 * `CovariantDerivative.diracOperator_clifford_eq`: `D (c(T) τ) = -c(T) D τ - 2 ∇_T τ`.
 * `CovariantDerivative.transverseDiracOperator_clifford_eq`: `B_T (c(T) τ) = -c(T) B_T τ` for a
   unit vector `T`.
@@ -193,6 +195,30 @@ theorem transverseDiracOperator_eq_sum (σ : Π y : M, V y) {x : M} {ι : Type*}
   rw [transverseDiracOperator_def, diracOperator_eq_sum cov c σ x b, Fintype.sum_option, hb,
     add_sub_cancel_left]
 
+/-- **The Dirac operator of `c(T) τ`.** Suppose that at `x` Clifford multiplication satisfies the
+Clifford relation `c(u) c(T) + c(T) c(u) = -2 ⟪u, T⟫` with `T`, and that the covariant derivative
+of `c(T) τ` at `x` is `∇ (c(T) τ) = A + c(T) ∇ τ` for a linear map `A`. Then for every orthonormal
+basis `eᵢ` of the tangent space, `D (c(T) τ) = -c(T) D τ - 2 ∇_T τ + ∑ᵢ c(eᵢ) A(eᵢ)` at `x`. -/
+theorem diracOperator_clifford_eq_add_sum {x : M}
+    (hc : ∀ u w, c x u (c x (T x) w) + c x (T x) (c x u w) = -(2 * ⟪u, T x⟫) • w)
+    (A : TangentSpace I x →L[ℝ] V x)
+    (hT : cov (fun y ↦ c y (T y) (τ y)) x = A + c x (T x) ∘L cov τ x) {ι : Type*} [Fintype ι]
+    (e : OrthonormalBasis ι ℝ (TangentSpace I x)) :
+    cov.diracOperator c (fun y ↦ c y (T y) (τ y)) x =
+      -c x (T x) (cov.diracOperator c τ x) - (2 : ℝ) • cov τ x (T x) +
+        ∑ i, c x (e i) (A (e i)) := by
+  -- Each term `c(eᵢ) c(T) ∇_{eᵢ} τ` is `-c(T) c(eᵢ) ∇_{eᵢ} τ - 2 ⟪eᵢ, T⟫ ∇_{eᵢ} τ`, and the
+  -- second parts sum to `-2 ∇_T τ` since `T = ∑ᵢ ⟪eᵢ, T⟫ eᵢ`.
+  have hterm (i : ι) : c x (e i) (c x (T x) (cov τ x (e i))) =
+      -c x (T x) (c x (e i) (cov τ x (e i))) - (2 : ℝ) • cov τ x (⟪e i, T x⟫ • e i) := by
+    rw [map_smul, smul_smul]
+    linear_combination (norm := module) hc (e i) (cov τ x (e i))
+  rw [diracOperator_eq_sum cov c _ x e, diracOperator_eq_sum cov c τ x e, hT]
+  simp only [add_apply, ContinuousLinearMap.comp_apply, map_add, hterm,
+    Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_neg_distrib, ← map_sum,
+    ← Finset.smul_sum, e.sum_repr']
+  abel
+
 /-- **Clifford multiplication by `T` anticommutes with the Dirac operator up to `∇_T`.** Suppose
 that at `x` Clifford multiplication satisfies the Clifford relation
 `c(u) c(T) + c(T) c(u) = -2 ⟪u, T⟫` with `T`, and that `c(T)` is parallel at `x`,
@@ -202,16 +228,9 @@ theorem diracOperator_clifford_eq {x : M}
     (hT : cov (fun y ↦ c y (T y) (τ y)) x = c x (T x) ∘L cov τ x) :
     cov.diracOperator c (fun y ↦ c y (T y) (τ y)) x =
       -c x (T x) (cov.diracOperator c τ x) - (2 : ℝ) • cov τ x (T x) := by
-  set b := stdOrthonormalBasis ℝ (TangentSpace I x)
-  -- Each term `c(eᵢ) c(T) ∇_{eᵢ} τ` is `-c(T) c(eᵢ) ∇_{eᵢ} τ - 2 ⟪eᵢ, T⟫ ∇_{eᵢ} τ`, and the
-  -- second parts sum to `-2 ∇_T τ` since `T = ∑ᵢ ⟪eᵢ, T⟫ eᵢ`.
-  have hterm (i) : c x (b i) (c x (T x) (cov τ x (b i))) =
-      -c x (T x) (c x (b i) (cov τ x (b i))) - (2 : ℝ) • cov τ x (⟪b i, T x⟫ • b i) := by
-    rw [map_smul, smul_smul]
-    linear_combination (norm := module) hc (b i) (cov τ x (b i))
-  rw [diracOperator_eq_sum cov c _ x b, diracOperator_eq_sum cov c τ x b, hT]
-  simp only [ContinuousLinearMap.comp_apply, hterm, Finset.sum_sub_distrib,
-    Finset.sum_neg_distrib, ← map_sum, ← Finset.smul_sum, b.sum_repr']
+  rw [cov.diracOperator_clifford_eq_add_sum c T hc 0 (by rw [hT, zero_add])
+    (stdOrthonormalBasis ℝ (TangentSpace I x))]
+  simp only [zero_apply, map_zero, Finset.sum_const_zero, add_zero]
 
 omit [FiniteDimensional ℝ E] in
 /-- Under the Clifford relation with `T`, Clifford multiplication by a unit vector `T x` squares
