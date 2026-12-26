@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.GeneralLinear.Twist
+public import TauCeti.Algebra.Lie.GeneralLinear.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Orthogonal.Complex
 public import TauCeti.RepresentationTheory.ClassicalGroups.Differential.Basic
 public import TauCeti.RepresentationTheory.GKModule.Compatible

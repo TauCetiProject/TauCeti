@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Naturality
 public import TauCeti.RingTheory.Derivation.Convolution
+import TauCeti.Algebra.Coalgebra.Convolution.Ideal
 
 /-!
 # Logarithmic derivatives of points and the gauge action
@@ -55,6 +56,8 @@ nonreduced ones included.
 * `Derivation.pointRightLogDeriv_mul`: the crossed-homomorphism law.
 * `Derivation.pointRightLogDeriv_smul`: compatibility with rescaling the derivation.
 * `Derivation.pointRightLogDeriv_eq_zero_iff`: `dlog g = 0` exactly when `D ∘ g = 0`.
+* `Derivation.algEquivSelf_pointRightLogDeriv_apply_mem`: if `D` maps the coordinates of `g` into
+  an ideal, then `dlog g` has its values in that ideal.
 * `Derivation.pointRightLogDeriv_mem_lieSubalgebra`: the logarithmic derivative of a point of a
   closed subgroup lies in the Lie algebra of the subgroup.
 * `Derivation.pointGauge_mem_lieSubalgebra`: the gauge action of a closed subgroup preserves the
@@ -135,6 +138,15 @@ theorem algEquivSelf_pointRightLogDeriv_apply (g : WithConv (H →ₐ[R] B)) (a 
       (toConv ((D : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap) *
         toConv (g⁻¹).ofConv.toLinearMap).ofConv a := by
   rw [pointRightLogDeriv_apply, AlgEquiv.apply_symm_apply]
+
+/-- If `D` maps all coordinates of the point `g` into an ideal `I`, then the logarithmic derivative
+`dlog g = (D ∘ g) ⋆ g⁻¹` has all its values in `I`. -/
+theorem algEquivSelf_pointRightLogDeriv_apply_mem {I : Ideal B} {g : WithConv (H →ₐ[R] B)}
+    (hg : ∀ a, D (g.ofConv a) ∈ I) (a : H) :
+    Bialgebra.CounitAlgebra.algEquivSelf R H B (D.pointRightLogDeriv g a) ∈ I := by
+  rw [algEquivSelf_pointRightLogDeriv_apply]
+  exact Ideal.mul_top I ▸ LinearMap.convMul_apply_mem_ideal_mul (I := I) (J := ⊤) hg
+    (fun _ ↦ Submodule.mem_top) a
 
 /-- The right logarithmic derivative, read in the coefficient algebra, is the convolution
 `(D ∘ g) ⋆ g⁻¹`. -/
@@ -442,13 +454,9 @@ theorem derivationComp_pointGauge {H' : Type*} [CommRing H'] [HopfAlgebra R H']
     (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
     derivationComp (B := B) φ (D.pointGauge g A) =
       D.pointGauge (BialgHom.mapDomain φ g) (derivationComp (B := B) φ A) := by
-  have hg : (Bialgebra.CounitAlgebra.pointsMulEquiv R H' B).symm (BialgHom.mapDomain φ g) =
-      BialgHom.mapDomain (A := Bialgebra.CounitAlgebra R H' B) φ
-        ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm g) := by
-    rw [MulEquiv.symm_apply_eq, Bialgebra.CounitAlgebra.pointsMulEquiv_mapDomain,
-      MulEquiv.apply_symm_apply]
   rw [pointGauge_def, pointGauge_def, map_sub, derivationComp_adDerivation,
-    derivationComp_pointRightLogDeriv, hg]
+    derivationComp_pointRightLogDeriv,
+    Bialgebra.CounitAlgebra.mapDomain_pointsMulEquiv_symm_apply]
 
 /-- The gauge action of `G(B)` on the connections `D + A`, packaged as a multiplicative action.
 It depends on the derivation `D`, so it is not an instance; install it locally to use the orbit

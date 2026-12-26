@@ -66,9 +66,9 @@ theorem exists_dvd_and_eq_mul_pow_three_of_pow_three_eq_two_mul_mul_sub_three {x
     · simp [(Nat.prime_dvd_prime_iff_eq hp Nat.prime_three).mp h]
   have h36 : (∏ p ∈ ({2, 3} : Finset ℕ), (p : ℤ)) ^ (3 - 1) = 36 := by norm_num
   obtain ⟨a, u, ha, hu⟩ :=
-    Int.exists_dvd_and_eq_mul_pow_of_mul_eq_pow three_ne_zero h.symm hS
+    Int.exists_dvd_and_eq_mul_pow_of_mul_eq_pow h.symm hS
   obtain ⟨b, v, hb, hv⟩ :=
-    Int.exists_dvd_and_eq_mul_pow_of_mul_eq_pow three_ne_zero (by rw [h]; ring)
+    Int.exists_dvd_and_eq_mul_pow_of_mul_eq_pow (by rw [h]; ring)
       fun p hp h₁ h₂ ↦ hS p hp h₂ h₁
   exact ⟨a, b, u, v, h36 ▸ ha, h36 ▸ hb, hu, hv⟩
 
