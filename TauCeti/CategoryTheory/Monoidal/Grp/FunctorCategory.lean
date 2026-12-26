@@ -21,6 +21,8 @@ the group object, functorially in `F`. The universes of `C` and of the groups ar
 * `CategoryTheory.Functor.toGrpObject`: the group object of a group-valued functor.
 * `CategoryTheory.Functor.toGrpObjectMap`, `CategoryTheory.Functor.toGrpObjectIso`: the
   morphism, or isomorphism, of group objects induced by a natural transformation, or isomorphism.
+* `CategoryTheory.Functor.toGrpObjectFunctor`: the functor given by these group objects and
+  morphisms. It is fully faithful (`CategoryTheory.Functor.fullyFaithfulToGrpObjectFunctor`).
 -/
 
 @[expose] public section
@@ -145,6 +147,23 @@ group-object map induced by its inverse natural transformation. -/
 theorem toGrpObjectIso_inv {F G : C ⥤ GrpCat.{w}} (e : F ≅ G) :
     (toGrpObjectIso e).inv = toGrpObjectMap e.inv := by
   rw [toGrpObjectIso.eq_1]
+
+/-- The functor sending a group-valued functor to its group object in type-valued functors. -/
+@[simps]
+def toGrpObjectFunctor : (C ⥤ GrpCat.{w}) ⥤ Grp (C ⥤ Type w) where
+  obj := toGrpObject
+  map := toGrpObjectMap
+
+/-- Homomorphisms between the group objects of two group-valued functors are the natural
+transformations between these functors. -/
+def fullyFaithfulToGrpObjectFunctor :
+    (toGrpObjectFunctor : (C ⥤ GrpCat.{w}) ⥤ Grp (C ⥤ Type w)).FullyFaithful where
+  preimage {F G} ψ :=
+    { app X := GrpCat.ofHom (MonoidHom.mk' (fun x : F.obj X ↦ (ψ.hom.hom.app X x : G.obj X))
+        fun x y ↦ congr($(IsMonHom.mul_hom (f := ψ.hom.hom)).app X (x, y)))
+      naturality X Y f := by
+        ext x
+        exact NatTrans.naturality_apply ψ.hom.hom f x }
 
 end
 
