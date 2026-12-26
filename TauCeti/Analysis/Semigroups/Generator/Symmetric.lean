@@ -8,8 +8,12 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.LinearPMap
 public import TauCeti.Analysis.Semigroups.Generator.OrbitDerivative
+public import TauCeti.Analysis.Semigroups.GrowthBound
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.Semigroups.Dissipative.Hilbert
+import TauCeti.Analysis.Semigroups.Generator.ExponentialShift
+import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
 # Symmetric semigroups
@@ -26,12 +30,22 @@ on `[0, t)`, so it is constant on `[0, t]`, and comparing its values at `0` and 
 `⟪x, S t y⟫ = ⟪S t x, y⟫`. The domain is dense, so this extends to all `x` and `y`. Conversely the
 symmetry of the difference quotients `(S t x - x) / t` passes to their limit `A x`.
 
+The operators of a symmetric semigroup are nonnegative, being squares. A growth bound `‖S t‖ ≤ M e ^
+(ω t)` of a symmetric semigroup holds with `M = 1`, because `‖S t‖ ^ (2 ^ n) = ‖S (2 ^ n * t)‖` for
+every `n`, so `ω` bounds the quadratic form of the generator.
+
 ## Main results
 
 * `TauCeti.Semigroups.StronglyContinuousSemigroup.inner_apply_eq_inner_apply`: a semigroup with
   symmetric generator is symmetric, `⟪S t x, y⟫ = ⟪x, S t y⟫`.
 * `TauCeti.Semigroups.StronglyContinuousSemigroup.isSelfAdjoint_iff_isFormalAdjoint_generator`:
   the operators `S t` are self-adjoint if and only if the generator is symmetric.
+* `TauCeti.Semigroups.StronglyContinuousSemigroup.inner_apply_self_nonneg`: the operators of a
+  symmetric semigroup are nonnegative.
+* `TauCeti.Semigroups.StronglyContinuousSemigroup.HasGrowthBound.one_of_isFormalAdjoint`: a
+  symmetric semigroup with growth bound `(ω, M)` has growth bound `(ω, 1)`.
+* `TauCeti.Semigroups.StronglyContinuousSemigroup.HasGrowthBound.inner_generator_le`: the quadratic
+  form of a symmetric generator is bounded by the growth exponent.
 
 ## References
 
@@ -85,6 +99,12 @@ theorem inner_apply_eq_inner_apply (hS : S.generator.IsFormalAdjoint S.generator
   exact congrFun (((continuous_const : Continuous fun _ : H ↦ S t x).inner continuous_id).ext_on
     hD (continuous_const.inner (S t).continuous) fun y hy ↦ hdom y hy x) y
 
+/-- The operators of a semigroup with symmetric generator are nonnegative. -/
+theorem inner_apply_self_nonneg (hS : S.generator.IsFormalAdjoint S.generator) (t : ℝ≥0) (x : H) :
+    0 ≤ ⟪S t x, x⟫_ℝ := by
+  rw [← add_halves t, S.map_add_apply, S.inner_apply_eq_inner_apply hS]
+  exact real_inner_self_nonneg
+
 /-- **Self-adjoint semigroups.** The operators `S t` of a strongly continuous semigroup on a real
 Hilbert space are self-adjoint if and only if its generator is symmetric. -/
 theorem isSelfAdjoint_iff_isFormalAdjoint_generator :
@@ -101,5 +121,44 @@ theorem isSelfAdjoint_iff_isFormalAdjoint_generator :
       hsymm]
   · exact ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.2 fun x y ↦
       S.inner_apply_eq_inner_apply hS t x y
+
+variable {S}
+
+/-- If a semigroup with symmetric generator satisfies `‖S t‖ ≤ M e ^ (ω t)` for every `t`, then
+`‖S t‖ ≤ e ^ (ω t)` for every `t`. -/
+theorem HasGrowthBound.one_of_isFormalAdjoint {ω M : ℝ} (hM : S.HasGrowthBound ω M)
+    (hS : S.generator.IsFormalAdjoint S.generator) : S.HasGrowthBound ω 1 := by
+  refine hasGrowthBound_of_bound le_rfl fun t ht ↦ ?_
+  lift t to ℝ≥0 using ht
+  rw [S.realOperator_coe, one_mul]
+  by_contra! h
+  obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt M ((one_lt_div (Real.exp_pos _)).2 h)
+  have hle : ‖S t‖ ^ 2 ^ n ≤ M * Real.exp (ω * t) ^ 2 ^ n := by
+    rw [← (S.isSelfAdjoint_iff_isFormalAdjoint_generator.2 hS t).norm_pow_two_pow, ← S.map_nsmul,
+      ← Real.exp_natCast_mul]
+    have hb := hM.bound ((2 ^ n • t : ℝ≥0) : ℝ) (NNReal.coe_nonneg _)
+    rw [S.realOperator_coe] at hb
+    refine hb.trans_eq ?_
+    simp only [nsmul_eq_mul, NNReal.coe_mul, NNReal.coe_natCast]
+    ring_nf
+  rw [← div_le_iff₀ (by positivity), ← div_pow] at hle
+  exact (hn.trans_le (pow_le_pow_right₀ ((one_lt_div (Real.exp_pos _)).2 h).le
+    Nat.lt_two_pow_self.le)).not_ge hle
+
+/-- If a semigroup with symmetric generator `A` satisfies `‖S t‖ ≤ M e ^ (ω t)` for every `t`, then
+`⟪A x, x⟫ ≤ ω ‖x‖ ^ 2` on the domain of `A`. -/
+theorem HasGrowthBound.inner_generator_le {ω M : ℝ} (hM : S.HasGrowthBound ω M)
+    (hS : S.generator.IsFormalAdjoint S.generator) (x : S.generator.domain) :
+    ⟪S.generator x, (x : H)⟫_ℝ ≤ ω * ‖(x : H)‖ ^ 2 := by
+  have hgen := (congrArg generator (S.expShiftContraction_toStronglyContinuousSemigroup ω
+    (hM.one_of_isFormalAdjoint hS))).trans (S.generator_expShift ω)
+  have hx : (x : H) ∈ (LinearPMap.subScalar S.generator ω).domain := by
+    rw [LinearPMap.subScalar_domain]
+    exact x.property
+  have h := ContractionSemigroup.real_inner_generator_nonpos
+    (S.expShiftContraction ω (hM.one_of_isFormalAdjoint hS)) ⟨x, hgen ▸ hx⟩
+  rw [LinearPMap.congr_fun hgen _ hx, LinearPMap.subScalar_apply, inner_sub_left,
+    real_inner_smul_left, real_inner_self_eq_norm_sq] at h
+  exact sub_nonpos.1 h
 
 end TauCeti.Semigroups.StronglyContinuousSemigroup

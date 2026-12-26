@@ -64,6 +64,13 @@ theorem map_mem_domain (S : StronglyContinuousSemigroup X) (s : ℝ≥0) {x : X}
   obtain ⟨y, hy⟩ := hx
   exact ⟨S s y, S.tendsto_genQuot_apply s hy⟩
 
+/-- Every semigroup operator preserves the domain of the infinitesimal generator, as the domain of
+the partially defined operator `S.generator`. -/
+theorem map_mem_generator_domain (S : StronglyContinuousSemigroup X) (s : ℝ≥0) {x : X}
+    (hx : x ∈ S.generator.domain) : S s x ∈ S.generator.domain := by
+  rw [S.generator_domain] at hx ⊢
+  exact S.map_mem_domain s hx
+
 /-- The infinitesimal generator commutes with every semigroup operator on its domain. -/
 theorem generator_map (S : StronglyContinuousSemigroup X) (s : ℝ≥0) (x : S.domain) :
     S.generator ⟨S s x, by
@@ -72,6 +79,13 @@ theorem generator_map (S : StronglyContinuousSemigroup X) (s : ℝ≥0) (x : S.d
       S s (S.generator ⟨x, by rw [S.generator_domain]; exact x.property⟩) := by
   apply S.generator_eq_of_tendsto (S.map_mem_domain s x.property)
   exact S.tendsto_genQuot_apply s (S.generator_tendsto x)
+
+/-- The generator commutes with the semigroup on its domain. This is `generator_map` for elements of
+the domain of the generator as a partially defined linear map. -/
+theorem generator_map_generator_domain (S : StronglyContinuousSemigroup X) (s : ℝ≥0)
+    (x : S.generator.domain) :
+    S.generator ⟨S s x, S.map_mem_generator_domain s x.property⟩ = S s (S.generator x) :=
+  S.generator_map s ⟨x, S.generator_domain ▸ x.property⟩
 
 /-- Real-time form of domain invariance. At negative times the real-time operator is the
 identity. -/

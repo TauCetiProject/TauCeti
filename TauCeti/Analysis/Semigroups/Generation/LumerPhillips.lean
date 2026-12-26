@@ -102,15 +102,10 @@ Lumer--Phillips; the backward direction is the generation theorem. -/
 theorem exists_contractionSemigroup_generator_eq_iff (A : X →ₗ.[ℝ] X) :
     (∃ S : ContractionSemigroup X, S.toStronglyContinuousSemigroup.generator = A) ↔
       Dense (A.domain : Set X) ∧ IsMDissipative A := by
-  refine ⟨fun ⟨S, hS⟩ => ⟨?_, ?_⟩, fun ⟨hdense, hA⟩ =>
-    hA.exists_contractionSemigroup_generator_eq hdense⟩
-  · have hdom : (A.domain : Set X) =
-        (S.toStronglyContinuousSemigroup.domain : Set X) := by
-      rw [← hS, S.toStronglyContinuousSemigroup.generator_domain]
-    rw [hdom]
-    exact S.toStronglyContinuousSemigroup.dense_domain
-  · rw [← hS]
-    exact ContractionSemigroup.isMDissipative_generator S
+  refine ⟨fun ⟨S, hS⟩ => ⟨hS ▸ S.toStronglyContinuousSemigroup.dense_generator_domain, ?_⟩,
+    fun ⟨hdense, hA⟩ => hA.exists_contractionSemigroup_generator_eq hdense⟩
+  rw [← hS]
+  exact ContractionSemigroup.isMDissipative_generator S
 
 /-- **Lumer--Phillips in duality-map form.** An unbounded operator on a real Banach space
 generates a contraction semigroup exactly when it is densely defined, each `x ∈ D(A)` has a

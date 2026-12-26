@@ -16,10 +16,11 @@ import TauCeti.Analysis.Semigroups.Generator.Similarity
 /-!
 # Semigroup evolution in a basis of generator eigenvectors
 
-A strongly continuous semigroup multiplies each Hilbert basis coefficient by the
-exponential of its generator eigenvalue times the elapsed time.
-For nonpositive eigenvalues this identifies the semigroup with a multiplication
-semigroup and gives its generator domain and positive-time smoothing.
+A strongly continuous semigroup multiplies each Hilbert basis coefficient by the exponential of its
+generator eigenvalue times the elapsed time. For nonpositive eigenvalues this identifies the
+semigroup with a multiplication semigroup and gives its generator domain. The generator is then
+symmetric, so the semigroup maps into this domain at positive times
+(`TauCeti.Semigroups.StronglyContinuousSemigroup.apply_mem_generator_domain_of_isFormalAdjoint`).
 -/
 
 public section
@@ -82,16 +83,6 @@ theorem mem_domain_iff_memℓp_of_generator_eq_smul
   simp only [LinearIsometryEquiv.coe_symm_toContinuousLinearEquiv,
     LinearIsometryEquiv.symm_symm]
   exact ContractionSemigroup.ofLpMultiplication_mem_domain_iff (by norm_num) m (b.repr f)
-
-/-- At positive time the semigroup sends every vector into the generator domain. -/
-theorem apply_mem_domain_of_generator_eq_smul
-    (hb : ∀ i, ∃ hi : b i ∈ S.generator.domain, S.generator ⟨b i, hi⟩ = (-(m i : ℝ)) • b i)
-    {t : ℝ≥0} (ht : 0 < t) (f : X) : S t f ∈ S.domain := by
-  rw [eq_similar_ofLpMultiplication_of_generator_eq_smul hb, mem_similar_domain_iff,
-    similar_apply_apply, ContinuousLinearEquiv.symm_apply_apply]
-  simp only [LinearIsometryEquiv.coe_symm_toContinuousLinearEquiv,
-    LinearIsometryEquiv.symm_symm, ContractionSemigroup.toStronglyContinuousSemigroup_apply]
-  exact ContractionSemigroup.ofLpMultiplication_apply_mem_domain (by norm_num) m ht (b.repr f)
 
 end Nonpositive
 

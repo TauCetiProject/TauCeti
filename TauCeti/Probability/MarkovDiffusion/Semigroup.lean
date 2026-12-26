@@ -12,8 +12,10 @@ import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 import TauCeti.Analysis.InnerProductSpace.Variational.Form.Operator
 import TauCeti.Analysis.Semigroups.Dissipative.Hilbert
 import TauCeti.Analysis.Semigroups.Generator.ExponentialShift
+import TauCeti.Analysis.Semigroups.Generator.Invariance
 import TauCeti.Analysis.Semigroups.Generator.Symmetric
 import TauCeti.Analysis.Semigroups.Generator.Uniqueness
+import TauCeti.LinearAlgebra.LinearPMap.Basic
 import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Shift
 
 /-!
@@ -223,6 +225,30 @@ variable (T) in
 @[simp]
 theorem semigroup_generator : T.semigroup.toStronglyContinuousSemigroup.generator = T.generator :=
   (T.isMDissipative_generator).yosidaLimitSemigroup_generator dense_domain_generator
+
+/-- The generator of the semigroup `P_t` agrees with `L` at every vector of the domains. -/
+theorem semigroup_generator_apply {u : Lp ℝ 2 T.μ}
+    (hu : u ∈ T.semigroup.toStronglyContinuousSemigroup.generator.domain)
+    (hu' : u ∈ T.generator.domain) :
+    T.semigroup.toStronglyContinuousSemigroup.generator ⟨u, hu⟩ = T.generator ⟨u, hu'⟩ :=
+  LinearPMap.congr_fun T.semigroup_generator hu hu'
+
+/-- The semigroup preserves the domain of the generator. -/
+theorem semigroup_mem_domain_generator_of_mem {u : Lp ℝ 2 T.μ} (hu : u ∈ T.generator.domain)
+    (t : ℝ≥0) : T.semigroup t u ∈ T.generator.domain := by
+  rw [← semigroup_generator] at hu ⊢
+  exact T.semigroup.map_mem_generator_domain t hu
+
+/-- The generator commutes with the semigroup on `𝒟(L)`. -/
+theorem generator_semigroup (u : T.generator.domain) (t : ℝ≥0) :
+    T.generator ⟨T.semigroup t u, semigroup_mem_domain_generator_of_mem u.property t⟩ =
+      T.semigroup t (T.generator u) := by
+  have hu : (u : Lp ℝ 2 T.μ) ∈ T.semigroup.toStronglyContinuousSemigroup.generator.domain := by
+    rw [semigroup_generator]
+    exact u.property
+  have h := T.semigroup.generator_map_generator_domain t ⟨u, hu⟩
+  rw [semigroup_generator_apply hu u.property] at h
+  exact (semigroup_generator_apply (T.semigroup.map_mem_generator_domain t hu) _).symm.trans h
 
 /-- `P_t` is the only strongly continuous semigroup on `L²(μ)` whose generator is `L`. -/
 theorem eq_semigroup_iff_generator_eq {S : StronglyContinuousSemigroup (Lp ℝ 2 T.μ)} :
