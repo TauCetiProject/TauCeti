@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenPartialHomeomorph
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Prod
 
 /-!
@@ -19,8 +20,10 @@ at `x`. For every point `y` of a space `N` the local cross product with `o`
 (`TauCeti.localHomologyCrossLeft`). It is additive in `o` (`TauCeti.localHomologyCrossLeft_add`),
 commutes with the restriction of local homology
 (`TauCeti.localHomologyCrossLeft_localHomologyRestriction`), is natural in both factors
-(`TauCeti.localHomologyCrossLeft_comp_localHomologyMap`), and is bijective when `o` is a local
-orientation and `y` has a chart (`TauCeti.bijective_localHomologyCrossLeft`).
+(`TauCeti.localHomologyCrossLeft_comp_localHomologyMap`), commutes with the isomorphisms of open
+partial homeomorphisms of `N` (`TauCeti.localHomologyCrossLeft_comp_localHomologyIso_hom`), and is
+bijective when `o` is a local orientation and `y` has a chart
+(`TauCeti.bijective_localHomologyCrossLeft`).
 
 ## References
 
@@ -131,6 +134,46 @@ theorem localHomologyCrossLeft_comp_localHomologyMap {M' N' : Type} [Topological
   simp only [ConcreteCategory.comp_apply, localHomologyCrossLeft_apply]
   exact (localHomologyRestriction_localHomologyCross_localHomologyMap_tmul f g hf hg
     singleton_prod_singleton.ge hfg o a).symm
+
+/-- **The local cross product with a fixed class commutes with the isomorphisms of open partial
+homeomorphisms.** For an open partial homeomorphism `Φ : N ⇀ N'` with `Φ y = y'`, the cross product
+with `o` at `y` followed by the isomorphism of `id × Φ` is the isomorphism of `Φ` followed by the
+cross product with `o` at `y'`. -/
+@[reassoc]
+theorem localHomologyCrossLeft_comp_localHomologyIso_hom [T1Space M] [T1Space N] {N' : Type}
+    [TopologicalSpace N'] [T1Space N'] (Φ : OpenPartialHomeomorph N N') {y : N} {y' : N'}
+    (hy : y ∈ Φ.source) (hy' : Φ y = y')
+    (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({x} : Set M) m)
+    (k : ℕ) (hxy : (x, y) ∈ ((OpenPartialHomeomorph.refl M).prod Φ).source :=
+      (OpenPartialHomeomorph.prod_source (OpenPartialHomeomorph.refl M) Φ).symm ▸
+        mk_mem_prod ((OpenPartialHomeomorph.refl_source (X := M)).symm ▸ mem_univ x) hy)
+    (hxy' : (OpenPartialHomeomorph.refl M).prod Φ (x, y) = (x, y') :=
+      (congrFun (OpenPartialHomeomorph.prod_apply (OpenPartialHomeomorph.refl M) Φ) (x, y)).trans
+        (congrArg (Prod.mk x) hy')) :
+    localHomologyCrossLeft x o k y ≫
+        (((OpenPartialHomeomorph.refl M).prod Φ).localHomologyIso (ModuleCat.of ℤ (ULift.{0} ℤ))
+          hxy hxy' (m + k)).hom =
+      (Φ.localHomologyIso (ModuleCat.of ℤ (ULift.{0} ℤ)) hy hy' k).hom ≫
+        localHomologyCrossLeft x o k y' := by
+  -- By excision, it suffices to compare the two maps on the source of `Φ`.
+  let ι : C(Φ.source, N) := ⟨Subtype.val, continuous_subtypeVal⟩
+  let φ : C(Φ.source, N') :=
+    ⟨fun w ↦ Φ w, Φ.continuousOn.comp_continuous continuous_subtypeVal fun w ↦ w.property⟩
+  have hι : ι ⁻¹' {y} ⊆ {⟨y, hy⟩} := fun w hw ↦ Subtype.ext (show (w : N) = y from hw)
+  have hφ : φ ⁻¹' {y'} ⊆ {⟨y, hy⟩} := fun w hw ↦ Subtype.ext
+    (Φ.injOn w.property hy ((mem_singleton_iff.1 hw).trans hy'.symm))
+  have hid : ContinuousMap.id M ⁻¹' {x} ⊆ {x} := subset_rfl
+  have := isIso_localHomologyMap_singleton_of_isOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ)) ι
+    Φ.open_source.isOpenEmbedding_subtypeVal (a := (⟨y, hy⟩ : Φ.source)) rfl hι k
+  have h₁ := localHomologyCrossLeft_comp_localHomologyMap x (ContinuousMap.id M) ι hid hι o k
+  have h₂ := localHomologyCrossLeft_comp_localHomologyMap x (ContinuousMap.id M) φ hid hφ o k
+  rw [localHomologyMap_eq_id _ rfl hid, ConcreteCategory.id_apply] at h₁ h₂
+  rw [← cancel_epi (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) ι hι k), ← reassoc_of% h₁,
+    Φ.localHomologyMap_comp_localHomologyIso_hom_assoc _ hy hy' (j := φ) (fun w ↦ w.property)
+      (fun _ ↦ rfl) hι hφ, ← h₂]
+  congr 1
+  exact ((OpenPartialHomeomorph.refl M).prod Φ).localHomologyMap_comp_localHomologyIso_hom _ hxy
+    hxy' (fun w ↦ by simp [ι]) (fun w ↦ by simp [ι, φ, Prod.map]) _ _ (m + k)
 
 variable [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [FiniteDimensional ℝ F]

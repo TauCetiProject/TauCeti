@@ -1,0 +1,299 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Slice.Iterated
+public import TauCeti.Topology.Algebra.Module.Equiv.FinsetSdiff
+public import TauCeti.Topology.ImplicitAtlas.LocallyOrientable.OrientationLine
+
+/-!
+# The cocycle condition for the coordinate changes of orientation lines
+
+Let `𝒜` be an implicit atlas and let `I ⊆ J` be finite sets of indices. At a point `x ∈ Z_IJ` over
+the regular locus of `X_I`, the coordinate change of a class `o` of
+`H_r(E_(J ∖ I), E_(J ∖ I) ∖ 0; ℤ)` is the map `c ↦ o × c` from the local homology of `X_I` at
+`ψ_IJ x` to that of `X_J` at `x` (`TauCeti.ImplicitAtlas.localHomologyCoordinateChange`). For
+orientations `o` these maps are the transition isomorphisms of the virtual orientation sheaf `o_X`
+(Pardon, Definition 4.1.3). This file proves their **cocycle condition**
+(`TauCeti.ImplicitAtlas.localHomologyCoordinateChange_comp`): for `I ⊆ J ⊆ K` and `x ∈ Z_IK`, the
+coordinate change from `X_I` to `X_J` at `ψ_JK x` with class `o`, followed by the one from `X_J` to
+`X_K` at `x` with class `o'`, is the one from `X_I` to `X_K` at `x` with class `o' × o`.
+
+* **Normal classes.** The class `o' × o` lives in the local homology of
+  `E_(K ∖ I) ≃ E_(K ∖ J) × E_(J ∖ I)` (`ContinuousLinearEquiv.piFinsetSdiff`); it is
+  `TauCeti.localHomologySdiffCross`. If `o'` and `o` are orientations, so is `o' × o`
+  (`TauCeti.IsLocalOrientation.localHomologySdiffCross`).
+* **Geometry.** By the cocycle condition of the footprint maps, `ψ_JK` restricts to a map
+  `Z_IK → Z_IJ` near `x`, through which `s_(J ∖ I)` on `X_J` becomes the `E_(J ∖ I)` component of
+  `s_(K ∖ I)` on `X_K` (`TauCeti.ImplicitAtlas.Core.kuranishiSdiff_footprintMap`). So the cross
+  product with `o` in `X_J` can be computed in `Z_JK`
+  (`OpenPartialHomeomorph.localHomologySliceCross_comp_localHomologyIso_hom`).
+* **Associativity.** Crossing with `o` in `Z_JK` and with `o'` in `X_K` is crossing with `o' × o`
+  (`OpenPartialHomeomorph.localHomologySliceCross_comp_localHomologySliceCross`).
+
+The base points `ψ_IJ (ψ_JK x)` and `ψ_IK x`, and the degrees `s + (r + k)` and `(s + r) + k`, are
+equal but not definitionally so; the statement compares them by `eqToHom`. The local constancy of
+the coordinate changes and the sheaf `o_X` itself are not treated here.
+
+## References
+
+* J. Pardon, *An algebraic approach to virtual fundamental cycles on moduli spaces of
+  pseudo-holomorphic curves*, Geom. Topol. 20 (2016), 779–1034, Definition 3.1.1 (implicit
+  atlases) and Definition 4.1.3 (the virtual orientation sheaf).
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory Set Module
+
+namespace TauCeti
+
+section Sdiff
+
+variable {A : Type} [DecidableEq A] {E : A → Type} [∀ α, NormedAddCommGroup (E α)]
+  [∀ α, NormedSpace ℝ (E α)] {I J K : Finset A}
+
+/-- **The product of normal classes.** For `I ⊆ J ⊆ K`, the class `o' × o` of `E_(K ∖ I)` at `0`,
+where `o'` is a class of `E_(K ∖ J)` and `o` is a class of `E_(J ∖ I)`: their local cross product,
+read through the identification `E_(K ∖ J) × E_(J ∖ I) ≃ E_(K ∖ I)`. -/
+def localHomologySdiffCross (hIJ : I ⊆ J) (hJK : J ⊆ K) {s r : ℕ}
+    (o' : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+      ({0} : Set ((α : ↥(K \ J)) → E α)) s)
+    (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+      ({0} : Set ((α : ↥(J \ I)) → E α)) r) :
+    localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+      ({0} : Set ((α : ↥(K \ I)) → E α)) (s + r) :=
+  localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
+    (ContinuousLinearEquiv.piFinsetSdiff ℝ E hIJ hJK).toHomeomorph.toContinuousMap
+    (Homeomorph.preimage_singleton_subset_of_apply_eq
+      (map_zero (ContinuousLinearEquiv.piFinsetSdiff ℝ E hIJ hJK))) (s + r)
+    (localHomologyCrossLeft 0 o' r 0 o)
+
+/-- The class `o' × o` of `E_(K ∖ I)` is the image of the local cross product of `o'` and `o` under
+the identification `E_(K ∖ J) × E_(J ∖ I) ≃ E_(K ∖ I)`. -/
+theorem localHomologySdiffCross_def (hIJ : I ⊆ J) (hJK : J ⊆ K) {s r : ℕ}
+    (o' : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+      ({0} : Set ((α : ↥(K \ J)) → E α)) s)
+    (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+      ({0} : Set ((α : ↥(J \ I)) → E α)) r) :
+    localHomologySdiffCross hIJ hJK o' o =
+      localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
+        (ContinuousLinearEquiv.piFinsetSdiff ℝ E hIJ hJK).toHomeomorph.toContinuousMap
+        (Homeomorph.preimage_singleton_subset_of_apply_eq
+          (map_zero (ContinuousLinearEquiv.piFinsetSdiff ℝ E hIJ hJK))) (s + r)
+        (localHomologyCrossLeft 0 o' r 0 o) :=
+  (rfl)
+
+/-- The product of local orientations is a local orientation. -/
+theorem IsLocalOrientation.localHomologySdiffCross [∀ α, FiniteDimensional ℝ (E α)] (hIJ : I ⊆ J)
+    (hJK : J ⊆ K) {s r : ℕ} (hs : finrank ℝ ((α : ↥(K \ J)) → E α) = s)
+    {o' : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+      ({0} : Set ((α : ↥(K \ J)) → E α)) s} (ho' : IsLocalOrientation 0 s o')
+    {o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+      ({0} : Set ((α : ↥(J \ I)) → E α)) r} (ho : IsLocalOrientation 0 r o) :
+    IsLocalOrientation 0 (s + r) (TauCeti.localHomologySdiffCross hIJ hJK o' o) := by
+  have h := ho'.localHomologyCross hs ho
+  rw [← localHomologyCrossLeft_apply] at h
+  let L := (ContinuousLinearEquiv.piFinsetSdiff ℝ E hIJ hJK).toHomeomorph
+  have hL : L.toContinuousMap ⁻¹' {0} ⊆ {(0, 0)} :=
+    Homeomorph.preimage_singleton_subset_of_apply_eq
+      (map_zero (ContinuousLinearEquiv.piFinsetSdiff ℝ E hIJ hJK))
+  have hL' : L.symm.toContinuousMap ⁻¹' {(0, 0)} ⊆ {0} :=
+    Homeomorph.preimage_singleton_subset_of_apply_eq
+      (map_zero (ContinuousLinearEquiv.piFinsetSdiff ℝ E hIJ hJK).symm)
+  have := isIso_localHomologyMap_homeomorph (ModuleCat.of ℤ (ULift.{0} ℤ)) L hL hL' (s + r)
+  exact h.map (asIso (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) L.toContinuousMap hL (s + r)))
+
+end Sdiff
+
+namespace ImplicitAtlas
+
+variable {A : Type} [DecidableEq A] {Γ : A → Type*} [∀ α, Group (Γ α)] [∀ α, Finite (Γ α)]
+  {E : A → Type} [∀ α, NormedAddCommGroup (E α)] [∀ α, NormedSpace ℝ (E α)]
+  [∀ α, FiniteDimensional ℝ (E α)] {ρ : ∀ α, Representation ℝ (Γ α) (E α)}
+  {T : Finset A → Type} [∀ I, TopologicalSpace (T I)] [∀ I, T2Space (T I)]
+  {act : ∀ I : Finset A, ((α : I) → Γ α) →* (T I ≃ₜ T I)}
+  {X : Type*} [TopologicalSpace X] {d : ℤ} (𝒜 : ImplicitAtlas Γ E ρ T act X d)
+
+/-- Reading a class of `Z_IK` in `X_I` through `ψ_IJ ∘ ψ_JK` is reading it through `ψ_IK`. -/
+private theorem localHomologyIso_inv_comp_localHomologyMap_preimageVal {I J K : Finset A}
+    (hIJ : I ⊆ J) (hJK : J ⊆ K)
+    (hDC : kuranishiZeroSet 𝒜.kuranishi I K ⊆ kuranishiZeroSet 𝒜.kuranishi J K)
+    {x : (Subtype.val ⁻¹' kuranishiZeroSet 𝒜.kuranishi I K :
+      Set (kuranishiZeroSet 𝒜.kuranishi J K))}
+    {y : kuranishiZeroSet 𝒜.kuranishi I J}
+    {ψ : OpenPartialHomeomorph (Subtype.val ⁻¹' kuranishiZeroSet 𝒜.kuranishi I K :
+      Set (kuranishiZeroSet 𝒜.kuranishi J K)) (kuranishiZeroSet 𝒜.kuranishi I J)}
+    (hxψ : x ∈ ψ.source) (hψx : ψ x = y)
+    (hψ : ∀ z ∈ ψ.source, (ψ z : T J) = 𝒜.footprintMap hJK z)
+    {Ψ₁ : OpenPartialHomeomorph (kuranishiZeroSet 𝒜.kuranishi I J) (T I)}
+    {Ψ₂ : OpenPartialHomeomorph (kuranishiZeroSet 𝒜.kuranishi I K) (T I)}
+    (hΨ₁ : 𝒜.footprintMap hIJ = Ψ₁) (hΨ₂ : 𝒜.footprintMap (hIJ.trans hJK) = Ψ₂)
+    (hy : y ∈ Ψ₁.source) (hx : (⟨(x : kuranishiZeroSet 𝒜.kuranishi J K).val, x.property⟩ :
+      kuranishiZeroSet 𝒜.kuranishi I K) ∈ Ψ₂.source) {z₁ z₂ : T I} (hz₁ : Ψ₁ y = z₁)
+    (hz₂ : Ψ₂ ⟨(x : kuranishiZeroSet 𝒜.kuranishi J K).val, x.property⟩ = z₂) (hz : z₂ = z₁)
+    (k : ℕ)
+    (hi : (Homeomorph.Set.preimageVal hDC).toContinuousMap ⁻¹'
+      {(⟨(x : kuranishiZeroSet 𝒜.kuranishi J K).val, x.property⟩ :
+        kuranishiZeroSet 𝒜.kuranishi I K)} ⊆ {x})
+    (h : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) {z₁} k =
+      localHomology (ModuleCat.of ℤ (ULift.{0} ℤ)) {z₂} k) :
+    (Ψ₁.localHomologyIso (ModuleCat.of ℤ (ULift.{0} ℤ)) hy hz₁ k).inv ≫
+        (ψ.localHomologyIso (ModuleCat.of ℤ (ULift.{0} ℤ)) hxψ hψx k).inv ≫
+          localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
+            (Homeomorph.Set.preimageVal hDC).toContinuousMap hi k =
+      eqToHom h ≫ (Ψ₂.localHomologyIso (ModuleCat.of ℤ (ULift.{0} ℤ)) hx hz₂ k).inv := by
+  subst hz
+  let i := (Homeomorph.Set.preimageVal hDC).toOpenPartialHomeomorph
+  have hxi : x ∈ i.source := by simp [i]
+  have hiz (z) : i z = ⟨(z : kuranishiZeroSet 𝒜.kuranishi J K).val, z.property⟩ := by simp [i]
+  rw [eqToHom_refl, Category.id_comp, Iso.inv_comp_eq, Iso.inv_comp_eq, ← Category.assoc,
+    Iso.eq_comp_inv, ← i.localHomologyIso_hom_eq_localHomologyMap _ hxi
+      (hiz x) (Filter.Eventually.of_forall fun _ ↦ rfl) hi k,
+    ← Iso.trans_hom, ← Iso.trans_hom, ← OpenPartialHomeomorph.localHomologyIso_trans,
+    ← OpenPartialHomeomorph.localHomologyIso_trans]
+  refine congrArg Iso.hom (OpenPartialHomeomorph.localHomologyIso_congr _ ?_ _ _ _ _)
+  filter_upwards [ψ.open_source.mem_nhds hxψ] with z hz
+  have hψz : ψ z = ⟨𝒜.footprintMap hJK z,
+      (𝒜.mem_kuranishiZeroSet_iff_footprintMap_mem hJK z).1 z.property⟩ :=
+    Subtype.ext (hψ z hz)
+  rw [OpenPartialHomeomorph.trans_apply, OpenPartialHomeomorph.trans_apply, ← hΨ₁, ← hΨ₂, hψz,
+    hiz, 𝒜.footprintMap_footprintMap_mk hIJ hJK z z.property]
+
+/-- Let `Ψ` be `ψ_JK` near a point `x` of `Z_IK ⊆ Z_JK`. Crossing with a normal class `o` of `X_I`
+in `X_J`, going back to `Z_JK` through `Ψ`, and crossing with a normal class `o'` of `X_J` in `X_K`
+is crossing with the class `o' × o`, once the initial class is read in `Z_IK` through `Ψ`. -/
+private theorem localHomologySliceCross_comp_inv_comp_localHomologySliceCross {F F' F'' : Type}
+    [TopologicalSpace F] [TopologicalSpace F'] [TopologicalSpace F''] {I J K : Finset A}
+    (hIJ : I ⊆ J) (hJK : J ⊆ K)
+    [Nonempty (Subtype.val ⁻¹' kuranishiZeroSet 𝒜.kuranishi I K :
+      Set (kuranishiZeroSet 𝒜.kuranishi J K))] [Nonempty (kuranishiZeroSet 𝒜.kuranishi I J)]
+    {x : (Subtype.val ⁻¹' kuranishiZeroSet 𝒜.kuranishi I K :
+      Set (kuranishiZeroSet 𝒜.kuranishi J K))} {y : kuranishiZeroSet 𝒜.kuranishi I J}
+    {Ψ : OpenPartialHomeomorph (kuranishiZeroSet 𝒜.kuranishi J K) (T J)}
+    (hΨ : 𝒜.footprintMap hJK = Ψ)
+    (hD : ∀ z ∈ Ψ.source, z ∈ (Subtype.val ⁻¹' kuranishiZeroSet 𝒜.kuranishi I K :
+      Set (kuranishiZeroSet 𝒜.kuranishi J K)) ↔ Ψ z ∈ kuranishiZeroSet 𝒜.kuranishi I J)
+    (hxΨ : (x : kuranishiZeroSet 𝒜.kuranishi J K) ∈ Ψ.source) (hΨx : Ψ x = y)
+    {e₁ : OpenPartialHomeomorph (T J) (((α : ↥(J \ I)) → E α) × F)}
+    {e₂ : OpenPartialHomeomorph (T K) (((α : ↥(K \ J)) → E α) × F')}
+    {e : OpenPartialHomeomorph (T K) (((α : ↥(K \ I)) → E α) × F'')}
+    (he₁ : ∀ z ∈ e₁.source, (e₁ z).1 = kuranishiSdiff 𝒜.kuranishi I J z)
+    (he₂ : ∀ z ∈ e₂.source, (e₂ z).1 = kuranishiSdiff 𝒜.kuranishi J K z)
+    (he : ∀ z ∈ e.source, (e z).1 = kuranishiSdiff 𝒜.kuranishi I K z)
+    (hye₁ : (y : T J) ∈ e₁.source)
+    (hxe₂ : ((x : kuranishiZeroSet 𝒜.kuranishi J K) : T K) ∈ e₂.source)
+    (hxe : ((x : kuranishiZeroSet 𝒜.kuranishi J K) : T K) ∈ e.source) {s r : ℕ}
+    (o' : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+      ({0} : Set ((α : ↥(K \ J)) → E α)) s)
+    (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+      ({0} : Set ((α : ↥(J \ I)) → E α)) r) (k : ℕ) :
+    e₁.localHomologySliceCross (𝒜.mem_kuranishiZeroSet_iff_fst_eq_zero he₁) hye₁ o k ≫
+        (Ψ.localHomologyIso (ModuleCat.of ℤ (ULift.{0} ℤ)) hxΨ hΨx (r + k)).inv ≫
+          e₂.localHomologySliceCross (𝒜.mem_kuranishiZeroSet_iff_fst_eq_zero he₂) hxe₂ o'
+            (r + k) =
+      ((Ψ.subtypeMap hD).localHomologyIso (ModuleCat.of ℤ (ULift.{0} ℤ))
+          ((Ψ.subtypeMap_source hD).symm ▸ hxΨ)
+          (Subtype.ext ((Ψ.coe_subtypeMap_apply hD hxΨ).trans hΨx)) k).inv ≫
+        localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
+          (Homeomorph.Set.preimageVal (kuranishiZeroSet_mono 𝒜.kuranishi hIJ K)).toContinuousMap
+          (Homeomorph.preimage_singleton_subset_of_apply_eq (Homeomorph.Set.preimageVal_apply _ x))
+          k ≫
+        e.localHomologySliceCross (𝒜.mem_kuranishiZeroSet_iff_fst_eq_zero he)
+          (x := ⟨(x : kuranishiZeroSet 𝒜.kuranishi J K).val, x.property⟩) hxe
+          (localHomologySdiffCross hIJ hJK o' o) k ≫
+        eqToHom (by rw [Nat.add_assoc]) := by
+  -- The chart of `Z_JK` at `x` which measures `s_(J ∖ I)`, read in `X_J` through `ψ_JK`.
+  let e₁' := Ψ.trans e₁
+  have he₁s (z) (hz : z ∈ e₁'.source) : z ∈ Ψ.source ∧ Ψ z ∈ e₁.source := by simpa [e₁'] using hz
+  have hC₁ := 𝒜.mem_kuranishiZeroSet_iff_fst_eq_zero he₁
+  have hC₁' := fun z hz ↦ (hD z (he₁s z hz).1).trans (hC₁ _ (he₁s z hz).2)
+  have hxe₁' : (x : kuranishiZeroSet 𝒜.kuranishi J K) ∈ e₁'.source := by
+    simpa [e₁', hΨx] using ⟨hxΨ, hye₁⟩
+  -- The slices in the charts `e₁'` and `e₂` compose to the slice in the chart `e`.
+  have hslice := e.localHomologySliceCross_comp_localHomologySliceCross e₂
+    (kuranishiZeroSet_mono 𝒜.kuranishi hIJ K) (𝒜.mem_kuranishiZeroSet_iff_fst_eq_zero he₂)
+    (𝒜.mem_kuranishiZeroSet_iff_fst_eq_zero he) e₁' hC₁' hxe hxe₁' hxe₂
+    (ContinuousLinearEquiv.piFinsetSdiff ℝ E hIJ hJK)
+    (fun z hz hz' ↦ by
+      rw [ContinuousLinearEquiv.piFinsetSdiff_symm_apply, he _ hz,
+        ← 𝒜.kuranishiSdiff_footprintMap I hJK z, hΨ]
+      exact he₁ _ (he₁s z hz').2)
+    (fun z hz hz' ↦ by
+      rw [ContinuousLinearEquiv.piFinsetSdiff_symm_apply, he _ hz, he₂ _ hz']
+      ext α
+      simp) o' o k
+  -- The chart `e₁'` of `Z_JK` computes the cross product in `X_J`.
+  have hnat := Ψ.localHomologySliceCross_comp_localHomologyIso_hom hD e₁' e₁ hC₁' hC₁ hxe₁' hye₁
+    hxΨ hΨx (fun _ _ _ _ ↦ by simp [e₁']) o k
+  rw [← Iso.eq_comp_inv, Category.assoc, ← Iso.inv_comp_eq] at hnat
+  rw [← reassoc_of% hnat, hslice, localHomologySdiffCross_def]
+
+/-- **The cocycle condition for the coordinate changes of orientation lines.** For `I ⊆ J ⊆ K` and
+a point `x` of `Z_IK ⊆ Z_JK` over the regular locus of `X_I`, the coordinate change of `o` from
+`X_I` to `X_J` at `ψ_JK x`, followed by that of `o'` from `X_J` to `X_K` at `x`, is the coordinate
+change of `o' × o` from `X_I` to `X_K` at `x`. -/
+@[reassoc]
+theorem localHomologyCoordinateChange_comp {I J K : Finset A} (hIJ : I ⊆ J) (hJK : J ⊆ K)
+    (x : kuranishiZeroSet 𝒜.kuranishi J K) (hxI : x.val ∈ kuranishiZeroSet 𝒜.kuranishi I K)
+    (hx : 𝒜.footprintMap (hIJ.trans hJK) ⟨x, hxI⟩ ∈ 𝒜.regLocus I) {s r : ℕ}
+    (o' : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+      ({0} : Set ((α : ↥(K \ J)) → E α)) s)
+    (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+      ({0} : Set ((α : ↥(J \ I)) → E α)) r) (k : ℕ)
+    (hy : 𝒜.footprintMap hIJ ⟨𝒜.footprintMap hJK x,
+        (𝒜.mem_kuranishiZeroSet_iff_footprintMap_mem hJK x).1 hxI⟩ ∈ 𝒜.regLocus I :=
+      (𝒜.footprintMap_footprintMap_mk hIJ hJK x hxI).symm ▸ hx)
+    (hxJ : 𝒜.footprintMap hJK x ∈ 𝒜.regLocus J :=
+      𝒜.mem_regLocus_of_footprintMap_mem hIJ _ hy) :
+    𝒜.localHomologyCoordinateChange hIJ ⟨𝒜.footprintMap hJK x,
+          (𝒜.mem_kuranishiZeroSet_iff_footprintMap_mem hJK x).1 hxI⟩ hy o k ≫
+        𝒜.localHomologyCoordinateChange hJK x hxJ o' (r + k) =
+      eqToHom (by rw [𝒜.footprintMap_footprintMap_mk hIJ hJK x hxI]) ≫
+        𝒜.localHomologyCoordinateChange (hIJ.trans hJK) ⟨x, hxI⟩ hx
+          (localHomologySdiffCross hIJ hJK o' o) k ≫
+        eqToHom (by rw [Nat.add_assoc]) := by
+  obtain ⟨Ψ, hxΨ, hΨ⟩ := 𝒜.isLocalHomeomorphOn_footprintMap hJK x hxJ
+  obtain ⟨Ψ₁, hyΨ₁, hΨ₁⟩ := 𝒜.isLocalHomeomorphOn_footprintMap hIJ _ hy
+  obtain ⟨Ψ₂, hxΨ₂, hΨ₂⟩ := 𝒜.isLocalHomeomorphOn_footprintMap (hIJ.trans hJK) _ hx
+  obtain ⟨_, -, e₁, hye₁, he₁⟩ := 𝒜.exists_openPartialHomeomorph_fst hIJ _ hy
+  obtain ⟨_, -, e₂, hxe₂, he₂⟩ := 𝒜.exists_openPartialHomeomorph_fst hJK x hxJ
+  obtain ⟨_, -, e, hxe, he⟩ := 𝒜.exists_openPartialHomeomorph_fst (hIJ.trans hJK) _ hx
+  -- `Z_IK`, as a subset of `Z_JK`, is the preimage of `Z_IJ` under `ψ_JK`.
+  let x₁ : (Subtype.val ⁻¹' kuranishiZeroSet 𝒜.kuranishi I K :
+    Set (kuranishiZeroSet 𝒜.kuranishi J K)) := ⟨x, hxI⟩
+  let y : kuranishiZeroSet 𝒜.kuranishi I J :=
+    ⟨𝒜.footprintMap hJK x, (𝒜.mem_kuranishiZeroSet_iff_footprintMap_mem hJK x).1 hxI⟩
+  have : Nonempty (Subtype.val ⁻¹' kuranishiZeroSet 𝒜.kuranishi I K :
+    Set (kuranishiZeroSet 𝒜.kuranishi J K)) := ⟨x₁⟩
+  have : Nonempty (kuranishiZeroSet 𝒜.kuranishi I J) := ⟨y⟩
+  have hD : ∀ z ∈ Ψ.source, z ∈ (Subtype.val ⁻¹' kuranishiZeroSet 𝒜.kuranishi I K :
+      Set (kuranishiZeroSet 𝒜.kuranishi J K)) ↔ Ψ z ∈ kuranishiZeroSet 𝒜.kuranishi I J :=
+    fun z _ ↦ hΨ ▸ 𝒜.mem_kuranishiZeroSet_iff_footprintMap_mem hJK z
+  have hbase := 𝒜.localHomologyIso_inv_comp_localHomologyMap_preimageVal hIJ hJK
+    (kuranishiZeroSet_mono 𝒜.kuranishi hIJ K) (x := x₁)
+    (y := y) (ψ := Ψ.subtypeMap hD) ((Ψ.subtypeMap_source hD).symm ▸ hxΨ)
+    (Subtype.ext ((Ψ.coe_subtypeMap_apply hD hxΨ).trans (congrFun hΨ.symm x)))
+    (fun z hz ↦ hΨ ▸ Ψ.coe_subtypeMap_apply hD ((Ψ.subtypeMap_source hD).le hz)) hΨ₁ hΨ₂ hyΨ₁
+    hxΨ₂ (congrFun hΨ₁.symm y) (congrFun hΨ₂.symm _)
+    (𝒜.footprintMap_footprintMap_mk hIJ hJK x hxI).symm k
+    (Homeomorph.preimage_singleton_subset_of_apply_eq (Homeomorph.Set.preimageVal_apply _ x₁))
+    (by rw [𝒜.footprintMap_footprintMap_mk hIJ hJK x hxI])
+  rw [𝒜.localHomologyCoordinateChange_eq hIJ y hy e₁ hye₁ he₁,
+    𝒜.localHomologyCoordinateChange_eq hJK x hxJ e₂ hxe₂ he₂,
+    𝒜.localHomologyCoordinateChange_eq (hIJ.trans hJK) _ hx e hxe he,
+    𝒜.localHomologyFootprintMapIso_eq_localHomologyIso _ hIJ y hy Ψ₁ hyΨ₁ hΨ₁,
+    𝒜.localHomologyFootprintMapIso_eq_localHomologyIso _ hJK x hxJ Ψ hxΨ hΨ,
+    𝒜.localHomologyFootprintMapIso_eq_localHomologyIso _ (hIJ.trans hJK) _ hx Ψ₂ hxΨ₂ hΨ₂]
+  simp only [Category.assoc]
+  rw [𝒜.localHomologySliceCross_comp_inv_comp_localHomologySliceCross hIJ hJK (x := x₁) hΨ hD hxΨ
+    (congrFun hΨ.symm x) he₁ he₂ he hye₁ hxe₂ hxe o' o k, reassoc_of% hbase]
+
+end ImplicitAtlas
+
+end TauCeti

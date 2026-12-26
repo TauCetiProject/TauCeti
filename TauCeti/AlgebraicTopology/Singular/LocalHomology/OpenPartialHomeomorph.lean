@@ -20,6 +20,12 @@ by this isomorphism
 (`OpenPartialHomeomorph.localHomologyMap_comp_localHomologyIso_hom`), and this property for the
 inclusion `i` of one open neighbourhood of `z` characterizes the isomorphism.
 
+The isomorphism depends only on the germ of `Φ` at `z`
+(`OpenPartialHomeomorph.localHomologyIso_congr`). If `Φ` agrees near `z` with a map `j` defined on
+all of `Z`, it is the map induced by `j`
+(`OpenPartialHomeomorph.localHomologyIso_hom_eq_localHomologyMap`), and the isomorphism of a
+composite is the composite of the isomorphisms (`OpenPartialHomeomorph.localHomologyIso_trans`).
+
 These isomorphisms are natural up to homotopy
 (`OpenPartialHomeomorph.localHomologyIso_hom_comp_localHomologyMap_of_homotopy`). Let `f : T → T'`
 and `p : Z → Z'` be maps, and let `Φ` and `Φ'` be open partial homeomorphisms at `z` and `z'`. If
@@ -76,6 +82,82 @@ theorem localHomologyMap_comp_localHomologyIso_hom {W : Type w} [TopologicalSpac
       R Φ hz (Φ.sourceRestrict_preimage hz), localHomologyMap_comp]
   exact localHomologyMap_congr R
     (ContinuousMap.ext fun w ↦ (Φ.sourceRestrict_apply (i' w)).trans (hij w)) _ k
+
+omit [T1Space T] in
+/-- Morphisms out of the local homology of `Z` at `z` agree when they agree on the classes of an
+open neighbourhood of `z`, by excision. -/
+private theorem localHomology_hom_ext {U : Set Z} (hU : IsOpen U) (hz : z ∈ U) {k : ℕ} {B : 𝒞}
+    {f g : localHomology R ({z} : Set Z) k ⟶ B}
+    (h : ∀ ι : C(U, Z), (∀ w, ι w = w) → ∀ hι : ι ⁻¹' {z} ⊆ {⟨z, hz⟩},
+      localHomologyMap R ι hι k ≫ f = localHomologyMap R ι hι k ≫ g) : f = g := by
+  let ι : C(U, Z) := ⟨Subtype.val, continuous_subtypeVal⟩
+  have hι : ι ⁻¹' {z} ⊆ {⟨z, hz⟩} := fun _ hw ↦ Subtype.ext hw
+  have : IsIso (localHomologyMap R ι hι k) :=
+    isIso_localHomologyMap_singleton_of_isOpenEmbedding R ι hU.isOpenEmbedding_subtypeVal
+      (a := (⟨z, hz⟩ : U)) rfl hι k
+  exact (cancel_epi (localHomologyMap R ι hι k)).1 (h ι (fun _ ↦ rfl) hι)
+
+/-- **The isomorphism of an open partial homeomorphism is local.** If `Φ` agrees near `z` with a
+continuous map `j` under which `z` is the only preimage of `x`, then its isomorphism is the map of
+local homology induced by `j`. -/
+theorem localHomologyIso_hom_eq_localHomologyMap (hz : z ∈ Φ.source) (hx : Φ z = x) {j : C(Z, T)}
+    (hj : ∀ᶠ w in 𝓝 z, Φ w = j w) (hjx : j ⁻¹' {x} ⊆ {z}) (k : ℕ) :
+    (Φ.localHomologyIso R hz hx k).hom = localHomologyMap R j hjx k := by
+  obtain ⟨U, hU, hUo, hzU⟩ := eventually_nhds_iff.1 (hj.and (Φ.open_source.eventually_mem hz))
+  refine localHomology_hom_ext R hUo hzU fun ι hιv hι ↦ ?_
+  rw [localHomologyMap_comp]
+  exact Φ.localHomologyMap_comp_localHomologyIso_hom R hz hx
+    (fun w ↦ (hιv w).symm ▸ (hU w w.property).2)
+    (fun w ↦ by simpa [hιv] using (hU w w.property).1) hι _ k
+
+/-- **The isomorphism depends only on the germ.** Open partial homeomorphisms which agree near `z`
+induce the same isomorphism of local homology at `z`. -/
+theorem localHomologyIso_congr {Φ Φ' : OpenPartialHomeomorph Z T} (h : ∀ᶠ w in 𝓝 z, Φ w = Φ' w)
+    (hz : z ∈ Φ.source) (hz' : z ∈ Φ'.source) (hx : Φ z = x) (k : ℕ)
+    (hx' : Φ' z = x := h.self_of_nhds.symm.trans hx) :
+    Φ.localHomologyIso R hz hx k = Φ'.localHomologyIso R hz' hx' k := by
+  obtain ⟨U, hU, hUo, hzU⟩ := eventually_nhds_iff.1
+    (h.and ((Φ.open_source.eventually_mem hz).and (Φ'.open_source.eventually_mem hz')))
+  let j : C(U, T) := ⟨fun w ↦ Φ w, Φ.continuousOn.comp_continuous continuous_subtypeVal
+    fun w ↦ (hU w w.property).2.1⟩
+  have hj : j ⁻¹' {x} ⊆ {⟨z, hzU⟩} := fun w hw ↦ Subtype.ext
+    (Φ.injOn (hU w w.property).2.1 hz ((mem_singleton_iff.1 hw).trans hx.symm))
+  ext : 1
+  refine localHomology_hom_ext R hUo hzU fun ι hιv hι ↦ ?_
+  rw [Φ.localHomologyMap_comp_localHomologyIso_hom R hz hx (j := j)
+      (fun w ↦ (hιv w).symm ▸ (hU w w.property).2.1) (fun w ↦ congrArg Φ (hιv w)) hι hj,
+    Φ'.localHomologyMap_comp_localHomologyIso_hom R hz' hx' (j := j)
+      (fun w ↦ (hιv w).symm ▸ (hU w w.property).2.2)
+      (fun w ↦ (congrArg Φ' (hιv w)).trans (hU w w.property).1.symm) hι hj]
+
+/-- **The isomorphism of a composite** of open partial homeomorphisms is the composite of their
+isomorphisms. -/
+theorem localHomologyIso_trans {Y : Type w} [TopologicalSpace Y] [T1Space Y] {y : Y}
+    (Ψ : OpenPartialHomeomorph T Y) (hz : z ∈ Φ.source) (hx : Φ z = x) (hx' : x ∈ Ψ.source)
+    (hy : Ψ x = y) (k : ℕ)
+    (hz' : z ∈ (Φ.trans Ψ).source :=
+      (Φ.trans_source Ψ).symm ▸ mem_inter hz (mem_preimage.2 (hx.symm ▸ hx')))
+    (hy' : Φ.trans Ψ z = y := (Φ.trans_apply Ψ).trans ((congrArg Ψ hx).trans hy)) :
+    (Φ.trans Ψ).localHomologyIso R hz' hy' k =
+      Φ.localHomologyIso R hz hx k ≪≫ Ψ.localHomologyIso R hx' hy k := by
+  have hU (w : (Φ.trans Ψ).source) : (w : Z) ∈ Φ.source ∧ Φ w ∈ Ψ.source := by
+    simpa using w.property
+  let j : C((Φ.trans Ψ).source, T) := ⟨fun w ↦ Φ w,
+    Φ.continuousOn.comp_continuous continuous_subtypeVal fun w ↦ (hU w).1⟩
+  let j' : C((Φ.trans Ψ).source, Y) := ⟨fun w ↦ Ψ (Φ w),
+    Ψ.continuousOn.comp_continuous j.continuous fun w ↦ (hU w).2⟩
+  have hj : j ⁻¹' {x} ⊆ {⟨z, hz'⟩} := fun w hw ↦ Subtype.ext
+    (Φ.injOn (hU w).1 hz ((mem_singleton_iff.1 hw).trans hx.symm))
+  have hj' : j' ⁻¹' {y} ⊆ {⟨z, hz'⟩} := fun w hw ↦
+    hj (Ψ.injOn (hU w).2 hx' ((mem_singleton_iff.1 hw).trans hy.symm))
+  ext : 1
+  refine localHomology_hom_ext R (Φ.trans Ψ).open_source hz' fun ι hιv hι ↦ ?_
+  rw [Iso.trans_hom, (Φ.trans Ψ).localHomologyMap_comp_localHomologyIso_hom R hz' hy' (j := j')
+      (fun w ↦ (hιv w).symm ▸ w.property) (fun w ↦ congrArg (Φ.trans Ψ) (hιv w)) hι hj',
+    Φ.localHomologyMap_comp_localHomologyIso_hom_assoc R hz hx (j := j)
+      (fun w ↦ (hιv w).symm ▸ (hU w).1) (fun w ↦ congrArg Φ (hιv w)) hι hj,
+    Ψ.localHomologyMap_comp_localHomologyIso_hom R hx' hy (j := j')
+      (fun w ↦ (hU w).2) (fun _ ↦ rfl) hj hj']
 
 /-- **Naturality up to homotopy.** Let `Φ : Z ⇀ T` and `Φ' : Z' ⇀ T'` be open partial
 homeomorphisms with `Φ z = x` and `Φ' z' = x'`, and let `f : T → T'` and `p : Z → Z'` have no
