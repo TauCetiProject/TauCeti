@@ -50,6 +50,9 @@ locally modelled on a corner ball.
 Together they produce local collars and charts of a boundary at its corners from an injective
 reading of a compact neighbourhood by depth coordinates and a transverse coordinate.
 
+An equivalence of the index types of the depth coordinates induces a homeomorphism of corner balls
+(`TauCeti.cornerBallCongr`), which reindexes a corner-ball chart.
+
 ## References
 
 * M. Brown, *Locally flat imbeddings of topological manifolds*, Ann. of Math. 75 (1962), 331–341
@@ -84,6 +87,33 @@ theorem cornerBall_def (δ : ℝ) :
 theorem mem_cornerBall {δ : ℝ} {s : (ι → ℝ) × F} :
     s ∈ cornerBall ι F δ ↔ (∀ i, 0 ≤ s.1 i ∧ s.1 i < δ) ∧ dist s.2 0 < δ := by
   simp [cornerBall_def]
+
+/-- **Reindexing a corner ball.** An equivalence `e : κ ≃ ι` of the index types of the depth
+coordinates induces a homeomorphism of corner balls `[0, δ)^κ × B(0, δ) ≃ₜ [0, δ)^ι × B(0, δ)`: the
+depth coordinate of the image at `i` is that of the point at `e.symm i`. -/
+def cornerBallCongr {κ : Type*} (e : κ ≃ ι) (δ : ℝ) : cornerBall κ F δ ≃ₜ cornerBall ι F δ where
+  toFun s := ⟨(s.val.1 ∘ e.symm, s.val.2),
+    mem_cornerBall.2 ⟨fun i ↦ (mem_cornerBall.1 s.property).1 (e.symm i),
+      (mem_cornerBall.1 s.property).2⟩⟩
+  invFun s := ⟨(s.val.1 ∘ e, s.val.2),
+    mem_cornerBall.2 ⟨fun j ↦ (mem_cornerBall.1 s.property).1 (e j),
+      (mem_cornerBall.1 s.property).2⟩⟩
+  left_inv s := Subtype.ext (Prod.ext (funext fun j ↦ congrArg s.val.1 (e.symm_apply_apply j)) rfl)
+  right_inv s := Subtype.ext (Prod.ext (funext fun i ↦ congrArg s.val.1 (e.apply_symm_apply i)) rfl)
+  continuous_toFun := by fun_prop
+  continuous_invFun := by fun_prop
+
+/-- The reindexing of a corner ball reads the depth coordinates through `e.symm`. -/
+@[simp]
+theorem coe_cornerBallCongr_apply {κ : Type*} (e : κ ≃ ι) (δ : ℝ) (s : cornerBall κ F δ) :
+    (cornerBallCongr e δ s : (ι → ℝ) × F) = (s.val.1 ∘ e.symm, s.val.2) := by
+  rfl
+
+/-- The inverse of the reindexing of a corner ball reads the depth coordinates through `e`. -/
+@[simp]
+theorem coe_cornerBallCongr_symm_apply {κ : Type*} (e : κ ≃ ι) (δ : ℝ) (s : cornerBall ι F δ) :
+    ((cornerBallCongr e δ).symm s : (κ → ℝ) × F) = (s.val.1 ∘ e, s.val.2) := by
+  rfl
 
 /-- **A local collar from a corner-ball chart.** Let `χ` be a homeomorphism from an open set `O` of
 `L` onto the corner ball `[0, δ)^ι × B(0, δ)` that carries the points of `B` in `O` onto its faces,
