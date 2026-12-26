@@ -13,10 +13,10 @@ import TauCeti.RingTheory.LaurentSeries.Jet
 /-!
 # Laurent expansion along a split principal ideal
 
-Let a regular element `t` generate the kernel of an algebra retraction to `R`.
+Let a nonzerodivisor `t` generate the kernel of an algebra retraction to `R`.
 Completing at `t` and then inverting it gives the Laurent series algebra over `R`.
-Expansion of the original localization detects regularity and pole bounds even
-when the original algebra is not separated.
+Laurent expansion detects membership in the original algebra and bounds on pole orders,
+even when the algebra is not separated.
 -/
 
 public noncomputable section
@@ -54,7 +54,8 @@ theorem puncturedCompletionEquivOfKer_algebraMap
       algebraMap R⟦X⟧ R⸨X⸩ (ε.completionEquivOfKer h ht x) :=
   IsLocalization.algEquivOfAlgEquiv_eq _ x
 
-/-- A power series represents a regular element of the punctured completion. -/
+/-- The inverse equivalence sends a power series to the image of the corresponding
+element of the completion. -/
 @[simp]
 theorem puncturedCompletionEquivOfKer_symm_coe (g : R⟦X⟧) :
     (ε.puncturedCompletionEquivOfKer P h ht).symm (g : R⸨X⸩) =
@@ -112,7 +113,8 @@ theorem puncturedCompletionEquivOfKer_symm_laurentExpansionOfKer (z : L) :
       IsLocalization.Away.map L P (algebraMap A (AdicCompletion (Ideal.span {t}) A)) t z :=
   by rw [← puncturedCompletionEquivOfKer_awayMap (P := P), AlgEquiv.symm_apply_apply]
 
-/-- A regular formal expansion descends uniquely, with the prescribed power series. -/
+/-- An element of the localization has Laurent expansion equal to a power series `g`
+if and only if it comes from a unique element of `A` with expansion `g`. -/
 theorem laurentExpansionOfKer_eq_algebraMap_iff (z : L) (g : R⟦X⟧) :
     ε.laurentExpansionOfKer L h ht z = algebraMap R⟦X⟧ R⸨X⸩ g ↔
       ∃! a : A, algebraMap A L a = z ∧ ε.expansionOfKer h ht a = g := by
