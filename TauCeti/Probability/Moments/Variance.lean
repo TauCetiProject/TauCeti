@@ -291,17 +291,8 @@ theorem MemLp.integral_norm_sub_integral_sq [IsProbabilityMeasure μ] {f : α �
     (hf : MemLp f 2 μ) :
     ∫ x, ‖f x - ∫ y, f y ∂μ‖ ^ 2 ∂μ =
       (∫ x, ‖f x‖ ^ 2 ∂μ) - ‖∫ x, f x ∂μ‖ ^ 2 := by
-  by_cases hE : CompleteSpace E
-  swap
-  · simp only [integral_of_not_completeSpace hE, sub_zero, norm_zero]
-    ring
-  -- The orthogonal splitting of the square oscillation about `0` over the whole space.
-  have h := TauCeti.setIntegral_norm_sub_sq_eq_setIntegral_norm_sub_setAverage_sq_add
-    (s := univ) (c := 0) (measure_ne_top μ univ) (hf.integrable one_le_two).integrableOn
-    (by simpa only [sub_zero] using
-      ((memLp_two_iff_integrable_sq_norm hf.aestronglyMeasurable).mp hf).integrableOn)
-  simp only [Measure.restrict_univ, sub_zero, average_eq_integral, probReal_univ, one_mul] at h
-  linarith
+  simpa only [average_eq_integral, probReal_univ, one_mul] using
+    hf.measureReal_univ_mul_integral_norm_sub_average_sq
 
 /-- **Variances under conditioning on events of mass tending to one.** Let `f` be a
 square-integrable function with values in a real Hilbert space on a probability space. Along any

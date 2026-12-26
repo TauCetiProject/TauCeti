@@ -373,12 +373,7 @@ theorem setIntegral_inner_gradient_mul_eq_zero
       rw [hx, inner_gradient_left, show fderiv ℝ s x e = c from congrFun hc x]
     rw [integral_congr_ae hcongr, integral_const_mul, h0 i, mul_zero]
   have hzero : ∫ x in M.domainOpens, ⟪W1p.gradient r x, e⟫_ℝ * W1p.value w x = 0 := by
-    -- The types of `r` and `w` mention the mesh domain, so abstract the integrand before rewriting
-    -- the measure as the sum over the cells.
-    generalize (fun x ↦ ⟪W1p.gradient r x, e⟫_ℝ * W1p.value w x) = F at hint hcell ⊢
-    have hμ := M.restrict_domainOpens.trans M.restrict_domain
-    rw [hμ] at hint ⊢
-    rw [integral_sum_measure hint, tsum_fintype, Finset.sum_eq_zero fun i _ ↦ hcell i]
+    rw [M.integral_domainOpens_eq_sum hint, Finset.sum_eq_zero fun i _ ↦ hcell i]
   rw [hzero, zero_eq_neg] at hparts
   rw [← hparts]
   refine integral_congr_ae ?_
