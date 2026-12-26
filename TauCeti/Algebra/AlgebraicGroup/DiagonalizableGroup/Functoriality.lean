@@ -40,6 +40,12 @@ on-points half of the anti-equivalence `M ↦ D(M)`.
   point is precomposition of the character by `φ`.
 * `TauCeti.DiagonalizableGroup.pointsMulEquiv_pointsMap`: the points homomorphism is
   intertwined by `pointsMulEquiv` with precomposition of characters by `φ`.
+* `TauCeti.DiagonalizableGroup.groupLikePoint`: the point of `D(G)` with values in `B[G']` given by
+  a homomorphism `G → G'`.
+* `TauCeti.DiagonalizableGroup.mapValue_groupLikePoint`: every point of `D(G')` with values in a
+  `B`-algebra is an image of the universal one, `groupLikePoint R B (.id G')`.
+* `TauCeti.DiagonalizableGroup.mapValue_mapAlgHom_groupLikePoint`: the point of `f : G → G'` is
+  compatible with homomorphisms `B → A` of `R`-algebras.
 * `TauCeti.DiagonalizableGroup.toConv_mapDomainBialgHom_pow_comp`: the homomorphisms to an affine
   group obtained from `D(φ ^ n)` are the `n`-th powers of those obtained from `D(φ)`.
 
@@ -166,6 +172,115 @@ theorem toConv_mapDomainBialgHom_pow_comp {R G H A : Type*} [CommSemiring R] [Mo
   have hν := congrArg (BialgHom.mapDomain ν) h
   rw [map_pow] at hν
   simpa using hν
+
+/-- The homomorphisms of points induced by an isomorphism and its inverse are inverse to each
+other. -/
+-- Not `@[simp]`: `pointsMap_apply` already simplifies the left-hand side.
+theorem pointsMap_pointsMap_symm (e : G ≃* G') (f : WithConv (MonoidAlgebra R G →ₐ[R] A)) :
+    pointsMap e.toMonoidHom (pointsMap e.symm.toMonoidHom f) = f := by
+  rw [← MonoidHom.comp_apply, ← pointsMap_comp, e.toMonoidHom_eq_coe, e.symm.toMonoidHom_eq_coe,
+    e.toMonoidHom_symm_comp_toMonoidHom, pointsMap_id, MonoidHom.id_apply]
+
+/-- The homomorphisms of points induced by the inverse of an isomorphism and by the isomorphism are
+inverse to each other. -/
+-- Not `@[simp]`: `pointsMap_apply` already simplifies the left-hand side.
+theorem pointsMap_symm_pointsMap (e : G ≃* G') (f : WithConv (MonoidAlgebra R G' →ₐ[R] A)) :
+    pointsMap e.symm.toMonoidHom (pointsMap e.toMonoidHom f) = f := by
+  simpa only [MulEquiv.symm_symm] using pointsMap_pointsMap_symm e.symm f
+
+/-! ### Points with values in a group algebra -/
+
+section GroupLikePoint
+
+variable (R) (B : Type*) [CommSemiring B] [Algebra R B]
+
+/-- A homomorphism `f : G → G'` of commutative groups gives a point of `D(G)` with values in
+`B[G']`: the character `g` takes the value `f g`. For `f = id` this is the universal point among
+those with values in `B`-algebras, see `TauCeti.DiagonalizableGroup.mapValue_groupLikePoint`. For
+`B = R` it is the homomorphism `R[G] → R[G']` induced by `f`, see
+`TauCeti.DiagonalizableGroup.groupLikePoint_self`. -/
+noncomputable def groupLikePoint (f : G →* G') :
+    WithConv (MonoidAlgebra R G →ₐ[R] MonoidAlgebra B G') :=
+  pointsMulEquiv.symm ((MonoidAlgebra.of B G').toHomUnits.comp f)
+
+/-- The character of `G` that belongs to the point of `f` is `f`, with values in the group elements
+of `B[G']`. -/
+-- Not `@[simp]`: `pointsMulEquiv_apply` already simplifies the left-hand side.
+theorem pointsMulEquiv_groupLikePoint_apply (f : G →* G') (g : G) :
+    (pointsMulEquiv (groupLikePoint R B f) g : MonoidAlgebra B G') = .single (f g) 1 := by
+  rw [groupLikePoint, MulEquiv.apply_symm_apply, MonoidHom.comp_apply, MonoidHom.coe_toHomUnits,
+    MonoidAlgebra.of_apply]
+
+/-- The point of `f` maps `r g` to `r f(g)`, for `r` in `R` and `g` in `G`. -/
+@[simp]
+theorem groupLikePoint_ofConv_single (f : G →* G') (g : G) (r : R) :
+    (groupLikePoint R B f).ofConv (.single g r) = .single (f g) (algebraMap R B r) := by
+  rw [groupLikePoint, pointsMulEquiv_symm_apply, ofConv_toConv, point_single, MonoidHom.comp_apply,
+    MonoidHom.coe_toHomUnits, MonoidAlgebra.of_apply, MonoidAlgebra.smul_single,
+    Algebra.algebraMap_eq_smul_one]
+
+/-- For `B = R` the point of `f` is the homomorphism `R[G] → R[G']` induced by `f`. -/
+-- Not `@[simp]`: `groupLikePoint` is the simp normal form, with its own evaluation lemma.
+theorem groupLikePoint_self (f : G →* G') :
+    groupLikePoint R R f = toConv (MonoidAlgebra.mapDomainAlgHom R R f) := by
+  refine WithConv.ofConv_injective ?_
+  ext g
+  simp
+
+/-- The point of the identity of `G`, with values in `R[G]`, is the identity of `R[G]`. -/
+@[simp]
+theorem groupLikePoint_id : groupLikePoint R R (.id G) = toConv (AlgHom.id R _) := by
+  rw [groupLikePoint_self, MonoidAlgebra.mapDomainAlgHom_id]
+
+/-- The homomorphism of points induced by `g` maps the point of `f` to the point of `f ∘ g`. -/
+-- Not `@[simp]`: `pointsMap_apply` already simplifies the left-hand side.
+theorem pointsMap_groupLikePoint (f : G' →* G'') (g : G →* G') :
+    pointsMap g (groupLikePoint R B f) = groupLikePoint R B (f.comp g) := by
+  rw [groupLikePoint, pointsMap_pointsMulEquiv_symm_apply, groupLikePoint, MonoidHom.comp_assoc]
+
+/-- Every point is an image of the universal point: a point `t` of `D(G')` with values in a
+`B`-algebra `A` gives a homomorphism `B[G'] → A` of `B`-algebras, by the character of `t`. It maps
+the point of `id` to `t`, and the point of `f : G → G'` to the image of `t` in `D(G)`. -/
+-- Not `@[simp]`: `AlgHom.mapValue_apply` already simplifies the left-hand side.
+theorem mapValue_groupLikePoint [Algebra B A] [IsScalarTower R B A] (f : G →* G')
+    (t : WithConv (MonoidAlgebra R G' →ₐ[R] A)) :
+    AlgHom.mapValue ((point (R := B) (charOfPoint t.ofConv)).restrictScalars R)
+      (groupLikePoint R B f) = pointsMap f t := by
+  refine WithConv.ofConv_injective ?_
+  ext g
+  simp
+
+/-- A homomorphism `φ : B → A` of `R`-algebras maps the point of `f` with values in `B[G']` to the
+point of `f` with values in `A[G']`. -/
+-- Not `@[simp]`: `AlgHom.mapValue_apply` already simplifies the left-hand side.
+theorem mapValue_mapAlgHom_groupLikePoint (φ : B →ₐ[R] A) (f : G →* G') :
+    AlgHom.mapValue (MonoidAlgebra.mapAlgHom G' φ) (groupLikePoint R B f) =
+      groupLikePoint R A f := by
+  refine WithConv.ofConv_injective ?_
+  ext g
+  simp
+
+/-- If `B` is nonzero, then a homomorphism `G → G'` is determined by its point with values in
+`B[G']`. -/
+theorem groupLikePoint_injective [Nontrivial B] :
+    Function.Injective (groupLikePoint R B : (G →* G') → _) := fun f f' h ↦ by
+  ext g
+  have h1 := congrArg (fun t ↦ t.ofConv (.single g 1)) h
+  simp only [groupLikePoint_ofConv_single, map_one] at h1
+  exact MonoidAlgebra.single_left_injective one_ne_zero h1
+
+/-- For an `S`-algebra `B`, the points of `f` over `R` and over `S` agree on `R[G]`. -/
+theorem groupLikePoint_ofConv_mapAlgHom {S : Type*} [CommSemiring S] [Algebra R S] [Algebra S B]
+    [IsScalarTower R S B] (f : G →* G') (z : MonoidAlgebra R G) :
+    (groupLikePoint S B f).ofConv (MonoidAlgebra.mapAlgHom G (Algebra.ofId R S) z) =
+      (groupLikePoint R B f).ofConv z := by
+  have h : ((groupLikePoint S B f).ofConv.restrictScalars R).comp
+      (MonoidAlgebra.mapAlgHom G (Algebra.ofId R S)) = (groupLikePoint R B f).ofConv := by
+    ext g
+    simp
+  rw [← h, AlgHom.comp_apply, AlgHom.restrictScalars_apply]
+
+end GroupLikePoint
 
 end DiagonalizableGroup
 

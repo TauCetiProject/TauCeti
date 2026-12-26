@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Lie.Derivation.Basic
+public import Mathlib.Algebra.Lie.Derivation.BaseChange
 public import TauCeti.Algebra.Lie.InnerAutomorphism
 public import TauCeti.RingTheory.Derivation.Matrix.Basic
 public import TauCeti.RingTheory.Nilpotent.Exp.Basic
@@ -51,6 +51,9 @@ transformation by `exp x`.
 * `LieDerivation.zero_expGauge`: for `D = 0` the gauge transformation is `exp (ad x)`.
 * `LinearMap.map_expGauge_add`: affine maps intertwining gauge transformations.
 * `LieHom.map_expGauge`: naturality in the Lie algebra with derivation.
+* `Derivation.expGauge_smul_one_tmul`: in the extension of scalars `B ⊗ 𝔤` to a differential
+  algebra, the gauge transformation by a multiple of an element `x` with `[[x, f], x] = 2 x`, for
+  example a simple root vector.
 * `LieDerivation.expGauge_eq_exp_mul_mul_exp_neg_sub` and `Derivation.matrixGauge_nilpotentExpUnit`:
   the comparisons with associative algebras and with matrices.
 
@@ -311,6 +314,55 @@ end Associative
 end LieDerivation
 
 namespace Derivation
+
+section ExtendScalars
+
+open LieAlgebra
+open scoped TensorProduct
+
+variable {K 𝔤 B : Type*} [CommRing K] [Algebra ℚ K] [LieRing 𝔤] [LieAlgebra K 𝔤] [CommRing B]
+  [Algebra K B]
+
+/-- **The gauge transformation by a multiple of a root vector.** Let `x` and `f` satisfy
+`⁅⁅x, f⁆, x⁆ = 2 x`, as the elements `e` and `f` of an `sl₂` triple do, or a suitably scaled simple
+root vector `x` and a sum `f` of negative simple root vectors. Let `w` satisfy `⁅w, x⁆ = c x`, and
+let `s x` be `ad`-nilpotent. Then the exponential of `s x` carries the connection `δ + f + w` to
+`δ + f + w + s ⁅x, f⁆ - (δ s + c s + s ^ 2) x`. -/
+theorem expGauge_smul_one_tmul (δ : Derivation K B B) {x f : 𝔤} (hxf : ⁅⁅x, f⁆, x⁆ = 2 • x)
+    {w : B ⊗[K] 𝔤} {c : B} (hw : ⁅w, (1 : B) ⊗ₜ[K] x⁆ = c • 1 ⊗ₜ x) {s : B}
+    (hnil : IsNilpotent (ad K (B ⊗[K] 𝔤) (s • 1 ⊗ₜ x))) :
+    (Lie.Derivation.ofDerivation 𝔤 δ).expGauge (s • 1 ⊗ₜ x) (1 ⊗ₜ f + w) =
+      1 ⊗ₜ f + w + s • 1 ⊗ₜ ⁅x, f⁆ - (δ s + c * s + s ^ 2) • 1 ⊗ₜ x := by
+  have hxw : ⁅(1 : B) ⊗ₜ[K] x, w⁆ = -(c • 1 ⊗ₜ x) := by rw [← hw, lie_skew]
+  have hxxf : ⁅(1 : B) ⊗ₜ[K] x, (1 : B) ⊗ₜ[K] ⁅x, f⁆⁆ = -((2 : B) • 1 ⊗ₜ x) := by
+    rw [ExtendScalars.bracket_tmul, one_mul, ← lie_skew, hxf, TensorProduct.tmul_neg,
+      TensorProduct.tmul_smul, two_smul, two_smul]
+  have hD : Lie.Derivation.ofDerivation 𝔤 δ (s • 1 ⊗ₜ x) = δ s • 1 ⊗ₜ x := by
+    simp [TensorProduct.smul_tmul']
+  -- The first two terms of the series; the others vanish.
+  have hu : ⁅s • (1 : B) ⊗ₜ[K] x, 1 ⊗ₜ f + w⁆ -
+      Lie.Derivation.ofDerivation 𝔤 δ (s • 1 ⊗ₜ x) =
+        s • 1 ⊗ₜ ⁅x, f⁆ - (δ s + c * s) • 1 ⊗ₜ x := by
+    simp only [hD, smul_lie, lie_add, hxw, ExtendScalars.bracket_tmul, one_mul]
+    module
+  have hu' : ⁅s • (1 : B) ⊗ₜ[K] x, s • 1 ⊗ₜ ⁅x, f⁆ - (δ s + c * s) • (1 : B) ⊗ₜ[K] x⁆ =
+      (2 : K) • (-s ^ 2) • 1 ⊗ₜ x := by
+    simp only [smul_lie, lie_sub, lie_smul, hxxf, lie_self, two_smul K]
+    module
+  have h2 : algebraMap ℚ K ((1 + 1).factorial : ℚ)⁻¹ * 2 = 1 := by
+    rw [← map_ofNat (algebraMap ℚ K) 2, ← map_mul]
+    simp
+  have hpow : (ad K (B ⊗[K] 𝔤) (s • 1 ⊗ₜ x) ^ 2) (⁅s • (1 : B) ⊗ₜ[K] x, 1 ⊗ₜ f + w⁆ -
+      Lie.Derivation.ofDerivation 𝔤 δ (s • 1 ⊗ₜ x)) = 0 := by
+    rw [hu, pow_two, mul_apply_eq_comp, ad_apply, ad_apply, hu']
+    simp
+  rw [LieDerivation.expGauge_eq_sum_of_pow_apply_eq_zero _ hnil hpow, hu]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, pow_zero, pow_one,
+    Nat.factorial_one, Nat.cast_one, inv_one, map_one, one_smul, one_apply_eq_self, ad_apply, hu',
+    smul_smul, h2]
+  module
+
+end ExtendScalars
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 

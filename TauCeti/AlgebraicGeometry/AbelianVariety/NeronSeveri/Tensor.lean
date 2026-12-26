@@ -15,7 +15,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.Group.TypeTags.Hom
 import TauCeti.Algebra.Module.LinearMap.Defs
-import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
+import TauCeti.AlgebraicGeometry.AbelianVariety.Dimension.Zero
 import TauCeti.Geometry.Convex.Cone.Basic
 
 /-!

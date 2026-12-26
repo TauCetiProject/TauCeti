@@ -33,6 +33,10 @@ carries its own overlap condition.
 If a set is covered by two path-connected subsets but is not itself path connected, then each of
 the two subsets is a path component of it.
 
+Two sets whose interiors cover a path-connected space and whose intersection is path connected are
+themselves path connected. This is the path-connectedness input to the two-set van Kampen theorem,
+without any local path-connectedness assumption.
+
 A function which, near each point of a path, agrees with its value at that point takes the same
 value at the two ends of the path. In particular, so does a function which takes equal values at
 points joined inside some neighbourhood of each point.
@@ -42,6 +46,8 @@ points joined inside some neighbourhood of each point.
 * `TauCeti.isPathConnected_inter_of_pairwise`: pairwise intersections of such a family are path
   connected.
 * `TauCeti.isPathConnected_partialSups`: path connectedness of successive finite unions.
+* `TauCeti.isPathConnected_of_interior_cover`: two sets whose interiors cover a path-connected
+  space and whose intersection is path connected are both path connected.
 * `IsPathConnected.pathComponentIn_eq_of_not_isPathConnected`: if a set that is not path connected
   is covered by two path-connected subsets, each of them is one of its path components.
 * `PathConnectedSpace.pathComponent_eq_univ`: in a path-connected space, every path component
@@ -56,6 +62,27 @@ points joined inside some neighbourhood of each point.
 public section
 
 open Set Topology
+
+/-! ### Locally constant functions along a path -/
+
+/-- A function which, near each point of a path, agrees with its value at that point takes the
+same value at the two ends of the path. -/
+theorem Path.eq_of_eventually_eq {X α : Type*} [TopologicalSpace X] {f : X → α} {x y : X}
+    (γ : Path x y) (h : ∀ t, ∀ᶠ s in 𝓝 t, f (γ s) = f (γ t)) : f x = f y := by
+  simpa using ((IsLocallyConstant.iff_eventually_eq _).2 h).apply_eq_of_preconnectedSpace 0 1
+
+/-- A function which takes equal values at any two points joined inside some neighbourhood of each
+point takes the same value at the two ends of a path. -/
+theorem Path.eq_of_joinedIn_nhds {X α : Type*} [TopologicalSpace X] {f : X → α} {x y : X}
+    (γ : Path x y) (h : ∀ z, ∃ N ∈ 𝓝 z, ∀ ⦃a b⦄, JoinedIn N a b → f a = f b) : f x = f y := by
+  refine γ.eq_of_eventually_eq fun t ↦ ?_
+  obtain ⟨N, hN, hf⟩ := h (γ t)
+  -- Near `t` the path stays in the path component of `γ ⁻¹' N` containing `t`.
+  filter_upwards [pathComponentIn_mem_nhds (γ.continuous.continuousAt.preimage_mem_nhds hN)]
+    with s hs
+  refine (hf ((hs.map γ.continuous.continuousOn).mono ?_)).symm
+  rintro _ ⟨u, hu, rfl⟩
+  exact hu
 
 namespace TauCeti
 
@@ -120,23 +147,49 @@ theorem exists_pathComponent_representative :
   ⟨fun y ↦ (Quotient.mk (pathSetoid X) y).out, fun y ↦ Quotient.mk_out (s := pathSetoid X) y,
     fun h ↦ congrArg Quotient.out (Quotient.sound (s := pathSetoid X) h)⟩
 
+/-! ### Path connectedness from an interior cover -/
+
+/-- If the interiors of `A` and `B` cover a path-connected space and `A ∩ B` is path connected,
+then `A` is path connected. This is the first component of `isPathConnected_of_interior_cover`;
+the second follows by swapping `A` and `B`. -/
+private theorem isPathConnected_fst_of_interior_cover [PathConnectedSpace X] {A B : Set X}
+    (hcover : interior A ∪ interior B = univ) (hAB : IsPathConnected (A ∩ B)) :
+    IsPathConnected A := by
+  obtain ⟨z, hzA, hzB⟩ := hAB.nonempty
+  refine ⟨z, hzA, fun y hy => ?_⟩
+  let f : X → Prop := fun w => JoinedIn A z w ∨ JoinedIn B z w
+  have hfz : f z := Or.inl (JoinedIn.refl hzA)
+  -- A point of `A` (resp. `B`) satisfying `f` is joined to `z` inside `A` (resp. `B`),
+  -- because otherwise it lies in `A ∩ B`.
+  have hfA : ∀ ⦃w⦄, w ∈ A → f w → JoinedIn A z w := fun w hw h =>
+    h.elim id fun h => (hAB.joinedIn z ⟨hzA, hzB⟩ w ⟨hw, h.target_mem⟩).mono inter_subset_left
+  have hfB : ∀ ⦃w⦄, w ∈ B → f w → JoinedIn B z w := fun w hw h =>
+    h.elim (fun h => (hAB.joinedIn z ⟨hzA, hzB⟩ w ⟨h.target_mem, hw⟩).mono inter_subset_right) id
+  -- Near each point `w`, the set `f` is constant on pairs joined inside `A` or inside `B`.
+  have hloc : ∀ w, ∃ N ∈ 𝓝 w, ∀ ⦃a b⦄, JoinedIn N a b → f a = f b := fun w => by
+    have hw : w ∈ interior A ∪ interior B := by rw [hcover]; exact mem_univ w
+    rcases hw with hw | hw
+    · refine ⟨A, Filter.mem_of_superset (isOpen_interior.mem_nhds hw) interior_subset, ?_⟩
+      intro a b hab
+      exact propext ⟨fun h => .inl ((hfA hab.source_mem h).trans hab),
+        fun h => .inl ((hfA hab.target_mem h).trans hab.symm)⟩
+    · refine ⟨B, Filter.mem_of_superset (isOpen_interior.mem_nhds hw) interior_subset, ?_⟩
+      intro a b hab
+      exact propext ⟨fun h => .inr ((hfB hab.source_mem h).trans hab),
+        fun h => .inr ((hfB hab.target_mem h).trans hab.symm)⟩
+  -- Along any path from `z` to `y`, `f` is locally constant, so `f y` holds.
+  have hfy : f y := by
+    have h := (PathConnectedSpace.somePath z y).eq_of_joinedIn_nhds hloc
+    exact h ▸ hfz
+  exact hfA hy hfy
+
+/-- **Path connectedness from an interior cover.** If the interiors of two sets cover a
+path-connected space and their intersection is path connected, then both sets are path
+connected. No local path-connectedness is needed. -/
+theorem isPathConnected_of_interior_cover [PathConnectedSpace X] {A B : Set X}
+    (hcover : interior A ∪ interior B = univ) (hAB : IsPathConnected (A ∩ B)) :
+    IsPathConnected A ∧ IsPathConnected B :=
+  ⟨isPathConnected_fst_of_interior_cover hcover hAB,
+    isPathConnected_fst_of_interior_cover (by rwa [union_comm]) (by rwa [inter_comm])⟩
+
 end TauCeti
-
-/-- A function which, near each point of a path, agrees with its value at that point takes the
-same value at the two ends of the path. -/
-theorem Path.eq_of_eventually_eq {X α : Type*} [TopologicalSpace X] {f : X → α} {x y : X}
-    (γ : Path x y) (h : ∀ t, ∀ᶠ s in 𝓝 t, f (γ s) = f (γ t)) : f x = f y := by
-  simpa using ((IsLocallyConstant.iff_eventually_eq _).2 h).apply_eq_of_preconnectedSpace 0 1
-
-/-- A function which takes equal values at any two points joined inside some neighbourhood of each
-point takes the same value at the two ends of a path. -/
-theorem Path.eq_of_joinedIn_nhds {X α : Type*} [TopologicalSpace X] {f : X → α} {x y : X}
-    (γ : Path x y) (h : ∀ z, ∃ N ∈ 𝓝 z, ∀ ⦃a b⦄, JoinedIn N a b → f a = f b) : f x = f y := by
-  refine γ.eq_of_eventually_eq fun t ↦ ?_
-  obtain ⟨N, hN, hf⟩ := h (γ t)
-  -- Near `t` the path stays in the path component of `γ ⁻¹' N` containing `t`.
-  filter_upwards [pathComponentIn_mem_nhds (γ.continuous.continuousAt.preimage_mem_nhds hN)]
-    with s hs
-  refine (hf ((hs.map γ.continuous.continuousOn).mono ?_)).symm
-  rintro _ ⟨u, hu, rfl⟩
-  exact hu

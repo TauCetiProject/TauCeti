@@ -63,8 +63,9 @@ noncomputable def homLinearEquiv (E G : FinitelyPresentedSheaf X) :
 underlying morphism of sheaves of modules. -/
 @[simp]
 lemma homLinearEquiv_apply {E G : FinitelyPresentedSheaf X} (f : E ⟶ G) :
-    homLinearEquiv R E G f = homLinearEquivCohomologyZeroIhom R _ _ ((toModules X).map f) := by
-  rw [homLinearEquiv, LinearEquiv.trans_apply, Functor.homLinearEquiv_apply]
+    homLinearEquiv R E G f = homAddEquivCohomologyZeroIhom _ _ ((toModules X).map f) := by
+  rw [homLinearEquiv, LinearEquiv.trans_apply, Functor.homLinearEquiv_apply,
+    homLinearEquivCohomologyZeroIhom_apply]
 
 /-- On a proper scheme over a Noetherian ring `R`, the morphisms between two coherent sheaves form a
 finitely generated `R`-module. -/

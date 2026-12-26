@@ -416,7 +416,7 @@ private theorem basicOpenComparison_bijective_of_finite [IsNoetherianRing A] [Mo
     obtain ⟨t, ht⟩ := exists_sub_basicOpenComparison_mem M f 0 s
     exact sub_add_cancel s (c t) ▸ add_mem ht ((hc 0 t).mpr (by simp))
   obtain ⟨t, -, ht⟩ := hF.surjOn (G := reductionKer M f) (eq_zero_of_forall_map M f) c
-    (fun n ↦ Submodule.map_le_iff_le_comap.mpr fun t ht ↦ (hc n t).mpr ht)
+    (fun n t ht ↦ (hc n t).mpr ht)
     (fun n s hs ↦ by
       obtain ⟨t, ht⟩ := exists_sub_basicOpenComparison_mem M f (n + 1) s
       exact ⟨t, (hc n t).mp

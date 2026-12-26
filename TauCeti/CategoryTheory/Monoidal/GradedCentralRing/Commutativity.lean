@@ -257,10 +257,10 @@ variable [BraidedCategory C] (φ : Discrete M ⥤ C) [φ.Monoidal]
   [∀ m : M, IsInvertible (φ.obj ⟨m⟩)]
 
 /-- For an additive braided functor `F`, the sign of the family `φ ⋙ F` is the image of the sign of
-`φ` under the ring homomorphism `F.mapEndTensorUnit` between the central rings. -/
+`φ` under the ring homomorphism `F.mapEndTensorUnitRingHom` between the central rings. -/
 theorem braidingSign_comp {D : Type*} [Category* D] [Preadditive D] [MonoidalCategory D]
     [BraidedCategory D] (F : C ⥤ D) [F.Braided] [F.Additive] (m n : M) :
-    braidingSign (φ ⋙ F) m n = Units.map (F.mapEndTensorUnit : End (𝟙_ C) →* End (𝟙_ D))
+    braidingSign (φ ⋙ F) m n = Units.map (F.mapEndTensorUnitRingHom : End (𝟙_ C) →* End (𝟙_ D))
       (braidingSign φ m n) := by
   ext
   simp [coe_braidingSign_comp]
