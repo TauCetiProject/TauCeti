@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.HighDegree
-public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
-public import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
 
 /-!
 # Degree of a ratio of sections of a line bundle
@@ -25,21 +23,6 @@ namespace TauCeti
 
 universe u
 
-/-- The ratio of two elements of the same Riemann–Roch space has degree at most the degree of
-the divisor when the denominator is nonzero. -/
-theorem Divisor.finrank_adjoin_div_le_degree {k F : Type*} [Field k] [Field F] [Algebra k F]
-    (hF : IsFunctionField k F) {D : Divisor k F} {a b : F} (ha : a ∈ riemannRochSpace D)
-    (hb : b ∈ riemannRochSpace D) (hb₀ : b ≠ 0) :
-    (Module.finrank k⟮a / b⟯ F : ℤ) ≤ D.degree := by
-  let v := Units.mk0 b hb₀
-  have he := (mem_riemannRochSpace_units_iff hF (z := v)).mp hb
-  have hm := mul_mem_riemannRochSpace_sub_principal hF v⁻¹ ha
-  have hmem : a / b ∈ riemannRochSpace (Divisor.principal hF v + D) := by
-    simpa only [Divisor.principal_inv, sub_neg_eq_add, add_comm D, Units.val_inv_eq_inv_val,
-      Units.val_mk0, div_eq_inv_mul, v] using hm
-  simpa only [Divisor.degree_add, Divisor.degree_principal, zero_add] using
-    Divisor.finrank_adjoin_le_degree_of_mem_riemannRochSpace hF he hmem
-
 namespace AlgebraicGeometry.InvertibleSheaf
 
 attribute [local instance high] Scheme.functionFieldBaseAlgebra
@@ -51,7 +34,7 @@ variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [IsInte
 /-- A quotient of global sections, given by a regular function on any nonempty open, induces
 a rational function of degree at most the degree of the line bundle. -/
 theorem finrank_adjoin_le_eulerDegree_of_smul_eq
-    (hdim : ∀ x : X, coheight x ≤ 1) (hF : IsFunctionField k X.functionField)
+    (hF : IsFunctionField k X.functionField)
     (L : InvertibleSheaf X) {s t : Γ(L.obj, ⊤)} (hs : s ≠ 0)
     {U : X.Opens} [Nonempty U] (r : Γ(X, U))
     (hr : r • L.obj.presheaf.map U.leTop.op s = L.obj.presheaf.map U.leTop.op t) :
@@ -59,8 +42,10 @@ theorem finrank_adjoin_le_eulerDegree_of_smul_eq
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
   have := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
   have hex := (UniversallyClosed.eq_valuativeCriterion.le _ _ (X ↘ Spec (.of k)) inferInstance).1
-  have := finiteDimensional_cohomology_one_trivial_of_isProper k
-    ((isFunctionField_functionField_iff k).mp hF)
+  have hX := (isFunctionField_functionField_iff k).mp hF
+  have hdim (x : X) : coheight x ≤ 1 := by
+    exact_mod_cast (coheight_le_topologicalKrullDim x).trans hX.le
+  have := finiteDimensional_cohomology_one_trivial_of_isProper k hX
   obtain ⟨D, ⟨e⟩⟩ := SchemeWeilDivisor.exists_nonempty_iso_sheaf hdim L
   let ψ := e.hom ≫ SchemeWeilDivisor.sheafι D
   let v (w : Γ(L.obj, ⊤)) := Scheme.rationalFunctionsEquiv ⊤ (ψ.app ⊤ w)
@@ -78,14 +63,9 @@ theorem finrank_adjoin_le_eulerDegree_of_smul_eq
     simpa only [v, ψ, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply, map_zero] using hz
   have hnat (w : Γ(L.obj, ⊤)) : Scheme.rationalFunctionsEquiv U
       (ψ.app U (L.obj.presheaf.map U.leTop.op w)) = v w := by
-    have hn : ψ.app U (L.obj.presheaf.map U.leTop.op w) =
-        (Scheme.rationalFunctions X).presheaf.map U.leTop.op (ψ.app ⊤ w) :=
-      ψ.mapPresheaf.naturality_apply U.leTop.op w
-    rw [hn, Scheme.rationalFunctionsEquiv_map]
+    rw [Scheme.Modules.Hom.naturality_apply, Scheme.rationalFunctionsEquiv_map]
   have heq : X.germToFunctionField U r * v s = v t := by
-    have hh := congrArg (fun w ↦ Scheme.rationalFunctionsEquiv U (ψ.app U w)) hr
-    simpa only [Scheme.Modules.Hom.app_smul, map_smul, hnat,
-      Algebra.smul_def, RingHom.algebraMap_toAlgebra] using hh
+    rw [← hnat s, ← hnat t, ← Scheme.Modules.Hom.rationalFunctionsEquiv_app_smul, hr]
   rw [(eq_div_iff hvs).mpr heq]
   have hdegree : Divisor.degree (SchemeWeilDivisor.equivFunctionFieldDivisor hex hdim D) =
       L.eulerDegree k := by
