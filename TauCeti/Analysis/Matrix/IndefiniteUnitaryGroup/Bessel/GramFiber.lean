@@ -38,12 +38,13 @@ namespace TauCeti
 
 section Discriminant
 
-variable {𝕜 : Type*} [RCLike 𝕜] {r : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
-  {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) 𝕜}
+variable {𝕜 : Type*} [SeminormedCommRing 𝕜] [StarRing 𝕜] {r : ℕ} {κ : Type*} [Fintype κ]
+  [DecidableEq κ] {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) 𝕜}
 
 /-- For the split form of a hermitian `T`, inversion preserves the discriminant of the frame Gram
 matrix. -/
-theorem gramDisc_frameGram_inv (hT : T.IsHermitian) (N : ℝ) (g : unitaryGroupOf (splitGram r T)) :
+theorem gramDisc_frameGram_inv [NormedStarGroup 𝕜] (hT : T.IsHermitian) (N : ℝ)
+    (g : unitaryGroupOf (splitGram r T)) :
     gramDisc N (frameGram T ((g⁻¹).val : Matrix (BesselIndex r κ) (BesselIndex r κ) 𝕜)) =
       gramDisc N (frameGram T (g.val : Matrix (BesselIndex r κ) (BesselIndex r κ) 𝕜)) := by
   rw [frameGram_inv hT, gramDisc_conjTranspose]
