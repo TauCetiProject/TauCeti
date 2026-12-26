@@ -981,7 +981,7 @@ theorem stableNormal_unstableFrame_self (c : {i // φ.weight i < 0} → ℝ) :
 
 /-- A point of the unstable axis whose linear backward orbit stays in the chart lies on the
 unstable manifold: for `t ≤ 0` its flow is the linear flow, which tends to the centre. -/
-private theorem toChart_symm_negativeExtend_mem_unstableSet {c : {i // φ.weight i < 0} → ℝ}
+theorem toChart_symm_negativeExtend_mem_unstableSet {c : {i // φ.weight i < 0} → ℝ}
     (hmem : ∀ t ≤ 0, φ.coord.symm (φ.linearFlow t (φ.coord (φ.negativeExtend c))) ∈
       φ.toChart.target) :
     φ.toChart.symm (φ.negativeExtend c) ∈ hX.flow.unstableSet x := by

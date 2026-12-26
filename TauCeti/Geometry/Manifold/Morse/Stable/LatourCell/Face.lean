@@ -286,7 +286,7 @@ theorem disjoint_range_morseLatourCellComp_image {x z' z : criticalPoints 𝓘(�
   -- The two concatenations have the same end, which lies at or below `f z'`.
   have hy : f (b₀ : M × (c ⁻¹' Iio (f z) → M)).1 ≤ f z' := by
     rw [h₀.1]
-    exact hX.value_fst_le_of_mem_morseBrokenUnstableRecords (mem_morseLatourCell.1 b.property)
+    exact apply_fst_morseLatourCell_le b
   -- If `f z' < f z`, a level between `f z'` and `f z` meets `a` and the unbroken half-trajectory
   -- `b₀` at the same point.
   obtain ⟨i, hi⟩ := exists_mem_Ioo_of_Ioo_subset_closure_range hlt (hdense z z')
