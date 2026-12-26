@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 -- used only inside proofs below, not in any public signature.
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
+import Mathlib.MeasureTheory.Function.LpSpace.CompleteOfCompleteLp
 
 /-!
 # Generic conditional-expectation facts
@@ -56,6 +57,8 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 - `integral_comp_mul_eq_of_forall_setIntegral_preimage_eq`: the regression identity
   `E[f(X) Y] = E[f(X) g(X)]` when `g(X)` is a version of `E[Y | X]`, given by its set integrals
   over the events `{X ∈ A}`.
+- `MeasureTheory.condExp_ae_eq_zero_of_not_completeSpace`: in an incomplete space, `μ[f | m]`
+  vanishes a.e. unless `f` is strongly `m`-measurable.
 - `condExp_sub_condExp`: the residual `f - μ[f | m]` has conditional expectation `0`.
 - `integral_bilin_sub_condExp` and `integral_mul_sub_condExp`: the residual `g - μ[g | m]` of an
   integrable `g` is annihilated by pairing with every a.e. `m`-measurable `f` through a continuous
@@ -477,6 +480,30 @@ theorem integral_comp_mul_eq_of_forall_setIntegral_preimage_eq {Ω α : Type*}
     (hg.comp hXc).stronglyMeasurable ?_ (hf.comp hXc).stronglyMeasurable hfY
   rintro _ ⟨A, hA, rfl⟩
   exact (hreg A hA).symm
+
+/-- In an incomplete space, Mathlib's conditional expectation of a function that is not strongly
+`m`-measurable vanishes almost everywhere, by convention. -/
+theorem _root_.MeasureTheory.condExp_ae_eq_zero_of_not_completeSpace {Ω E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {m m₀ : MeasurableSpace Ω} {μ : Measure Ω} {f : Ω → E}
+    (hE : ¬CompleteSpace E) (hf : ¬StronglyMeasurable[m] f) : μ[f | m] =ᵐ[μ] 0 := by
+  by_cases hm : m ≤ m₀
+  swap
+  · rw [condExp_of_not_le hm]
+  by_cases hμ : SigmaFinite (μ.trim hm)
+  swap
+  · rw [condExp_of_not_sigmaFinite hm hμ]
+  have h0 : condExpL1 hm μ f = 0 := by
+    by_cases h : CompleteSpace (Lp E 1 μ)
+    · have : Subsingleton (Lp E 1 μ) := not_nontrivial_iff_subsingleton.1 fun _ ↦
+        hE (completeSpace_of_completeSpace_Lp E 1 μ)
+      exact Subsingleton.elim _ _
+    · simp [condExpL1, setToFun, h]
+  rw [condExp_of_sigmaFinite hm, ite_eq_right hf]
+  split_ifs
+  · refine aestronglyMeasurable_condExpL1.ae_eq_mk.symm.trans ?_
+    rw [h0]
+    exact Lp.coeFn_zero E 1 μ
+  · rfl
 
 /-- **The conditional-expectation residual has conditional expectation zero.** For every
 `f`, `μ[f - μ[f | m] | m] = 0` almost everywhere. -/
