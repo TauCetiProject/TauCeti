@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.Data.Fintype.Fin
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Grafting independent random trees
@@ -111,14 +112,13 @@ theorem graftPi_of_unique [Unique ι] (μ : ι → Measure ButcherTree) :
   simp [univ_unique]
 
 /-- Reindexing the occurrences does not change the graft. -/
-theorem graftPi_comp_equiv (μ : ι → Measure ButcherTree) [∀ i, SigmaFinite (μ i)] (e : κ ≃ ι) :
+theorem graftPi_comp_equiv (μ : ι → Measure ButcherTree) (e : κ ≃ ι) :
     graftPi (fun k ↦ μ (e k)) = graftPi μ := by
-  rw [graftPi_def, graftPi_def, ← Measure.pi_map_piCongrLeft e μ,
-    Measure.map_map (measurable_of_countable _) (MeasurableEquiv.measurable _)]
+  rw [graftPi_def, graftPi_def, ← (measurePreserving_pi_comp_equiv μ e).map_eq,
+    Measure.map_map (measurable_of_countable _) (measurable_of_countable _)]
   congr 1
   funext f
-  simp only [Function.comp_apply, MeasurableEquiv.coe_piCongrLeft]
-  rw [← Multiset.map_univ_val_equiv e, Multiset.map_map]
+  rw [Function.comp_apply, ← Multiset.map_univ_val_equiv e, Multiset.map_map]
   simp
 
 /-- **The mass of a grafted tree.** The graft gives the tree `[c]` the sum, over the families
@@ -162,19 +162,17 @@ theorem graftPi_singleton_node_pair_self (μ : Fin 2 → Measure ButcherTree)
 
 /-- If the `i`-th child is almost surely of size `k i`, then the root split of the graft is almost
 surely the multiset of the `k i`. -/
-theorem ae_rootSplit_graftPi {μ : ι → Measure ButcherTree} [∀ i, SigmaFinite (μ i)] {b : Size}
+theorem ae_rootSplit_graftPi {μ : ι → Measure ButcherTree} {b : Size}
     {k : ι → ℕ} (h : ∀ i, ∀ᵐ t ∂μ i, size b t = k i) :
     ∀ᵐ t ∂graftPi μ, rootSplit b t = univ.val.map k := by
   rw [graftPi_def, ae_map_iff (measurable_of_countable _).aemeasurable (.of_discrete)]
-  have : ∀ᵐ f ∂Measure.pi μ, ∀ i, size b (f i) = k i :=
-    ae_all_iff.2 fun i ↦ Measure.tendsto_eval_ae_ae.eventually (h i)
-  filter_upwards [this] with f hf
+  filter_upwards [Measure.ae_pi_of_ae h] with f hf
   rw [rootSplit_node, Multiset.map_map]
   exact Multiset.map_congr rfl fun i _ ↦ hf i
 
 /-- If the `i`-th child is almost surely of size `k i` and these sizes form an allowed split of a
 positive size `n`, then the graft is almost surely of size `n`. -/
-theorem ae_size_graftPi {μ : ι → Measure ButcherTree} [∀ i, SigmaFinite (μ i)] {b : Size}
+theorem ae_size_graftPi {μ : ι → Measure ButcherTree} {b : Size}
     {A : Set ℕ} {n : ℕ} {k : ι → ℕ} (hk : Allowed b A n (univ.val.map k)) (hn : 0 < n)
     (h : ∀ i, ∀ᵐ t ∂μ i, size b t = k i) :
     ∀ᵐ t ∂graftPi μ, size b t = n := by
@@ -217,9 +215,7 @@ theorem isProbabilityMeasure_graftLaw (hT : ∀ i ∈ ℓ, IsProbabilityMeasure 
   infer_instance
 
 /-- The graft along a list of sizes only depends on the multiset of the sizes. -/
-theorem graftLaw_perm (hT : ∀ i ∈ ℓ, SigmaFinite (T i)) (h : ℓ.Perm ℓ') :
-    graftLaw T ℓ = graftLaw T ℓ' := by
-  have : ∀ j : Fin ℓ.length, SigmaFinite (T ℓ[j]) := fun j ↦ hT _ (List.getElem_mem j.isLt)
+theorem graftLaw_perm (h : ℓ.Perm ℓ') : graftLaw T ℓ = graftLaw T ℓ' := by
   obtain ⟨e, he⟩ := Function.exists_equiv_of_map_univ_eq
     (u := fun j : Fin ℓ'.length ↦ ℓ'[j]) (v := fun j : Fin ℓ.length ↦ ℓ[j])
     (by simpa [List.ofFn_getElem] using (Multiset.coe_eq_coe.2 h).symm)
@@ -230,10 +226,8 @@ theorem graftLaw_perm (hT : ∀ i ∈ ℓ, SigmaFinite (T i)) (h : ℓ.Perm ℓ'
 
 /-- The graft along the list of a multiset of sizes is the graft along any list with that
 multiset. -/
-theorem graftLaw_toList_coe (hT : ∀ i ∈ ℓ, SigmaFinite (T i)) :
-    graftLaw T (ℓ : Multiset ℕ).toList = graftLaw T ℓ :=
-  (graftLaw_perm (fun i hi ↦ hT i (Multiset.mem_toList.1 hi)) <|
-    Multiset.coe_eq_coe.1 (Multiset.coe_toList _))
+theorem graftLaw_toList_coe : graftLaw T (ℓ : Multiset ℕ).toList = graftLaw T ℓ :=
+  graftLaw_perm <| Multiset.coe_eq_coe.1 (Multiset.coe_toList _)
 
 /-- **The mass of a grafted tree.** The graft along `ℓ = (i₁, …, i_d)` gives the tree `[c]`
 the sum, over the lists of children `(t₁, …, t_d)` with multiset `c`, of `T i₁ {t₁} ⋯ T i_d {t_d}`.
@@ -250,10 +244,8 @@ theorem graftLaw_singleton_node (hT : ∀ i ∈ ℓ, SigmaFinite (T i)) (c : Mul
 
 /-- If each `T i` with `i ∈ ℓ` is carried by trees of size `i`, then the graft along `ℓ` has root
 split `ℓ` almost surely. -/
-theorem ae_rootSplit_graftLaw {b : Size} (hT : ∀ i ∈ ℓ, SigmaFinite (T i))
-    (h : ∀ i ∈ ℓ, ∀ᵐ t ∂T i, size b t = i) :
+theorem ae_rootSplit_graftLaw {b : Size} (h : ∀ i ∈ ℓ, ∀ᵐ t ∂T i, size b t = i) :
     ∀ᵐ t ∂graftLaw T ℓ, rootSplit b t = ℓ := by
-  have : ∀ j : Fin ℓ.length, SigmaFinite (T ℓ[j]) := fun j ↦ hT _ (List.getElem_mem j.isLt)
   rw [graftLaw_def]
   filter_upwards [ae_rootSplit_graftPi (k := fun j : Fin ℓ.length ↦ ℓ[j])
     fun j ↦ h _ (List.getElem_mem j.isLt)] with t ht
@@ -262,10 +254,9 @@ theorem ae_rootSplit_graftLaw {b : Size} (hT : ∀ i ∈ ℓ, SigmaFinite (T i))
 /-- If each `T i` with `i ∈ ℓ` is carried by trees of size `i` and `ℓ` is an allowed split of a
 positive size `n`, then the graft along `ℓ` is carried by trees of size `n`. -/
 theorem ae_size_graftLaw {b : Size} {A : Set ℕ} {n : ℕ} (hℓ : Allowed b A n ℓ) (hn : 0 < n)
-    (hT : ∀ i ∈ ℓ, SigmaFinite (T i)) (h : ∀ i ∈ ℓ, ∀ᵐ t ∂T i, size b t = i) :
-    ∀ᵐ t ∂graftLaw T ℓ, size b t = n := by
-  have : ∀ j : Fin ℓ.length, SigmaFinite (T ℓ[j]) := fun j ↦ hT _ (List.getElem_mem j.isLt)
-  exact ae_size_graftPi (k := fun j : Fin ℓ.length ↦ ℓ[j])
+    (h : ∀ i ∈ ℓ, ∀ᵐ t ∂T i, size b t = i) :
+    ∀ᵐ t ∂graftLaw T ℓ, size b t = n :=
+  ae_size_graftPi (k := fun j : Fin ℓ.length ↦ ℓ[j])
     (by simpa [Fin.univ_val_map, List.ofFn_getElem] using hℓ) hn
     fun j ↦ h _ (List.getElem_mem j.isLt)
 
