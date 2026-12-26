@@ -40,7 +40,7 @@ explicit diagonalisation, without using the general count of real solutions
   `TauCeti.sigPos_sigNeg_traceFormOf_two_mul_X_zero_add_one_span_X_sq_sub_X_X_sq_sub_one`.
 * `TauCeti.signature_traceFormOf_span_X_sq_sub_X_X_sq_sub_one`: so the signatures are
   `2, 2, 0, −2, 0`. Since the real points are `(±1, 1)`
-  (`TauCeti.zeroLocus_span_X_sq_sub_X_X_sq_sub_one_real`), these are the counts
+  (`TauCeti.zeroLocus_span_X_sq_sub_X_X_sq_sub_one`), these are the counts
   `#{h > 0} − #{h < 0}` that `Ideal.signature_traceFormOf` gives.
 * `TauCeti.card_maximalSpectrum_finrank_eq_one_span_X_sq_sub_X_X_sq_sub_one` and
   `TauCeti.card_maximalSpectrum_finrank_eq_two_span_X_sq_sub_X_X_sq_sub_one`: since the trace form
