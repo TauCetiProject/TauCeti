@@ -10,7 +10,9 @@ public import TauCeti.Probability.GaltonWatson.ConditionedTree
 public import TauCeti.Probability.GaltonWatson.KestenTree.Basic
 import TauCeti.Probability.GaltonWatson.CylinderFormula
 import TauCeti.Probability.GaltonWatson.Extinction
+import TauCeti.Probability.GaltonWatson.Graft
 import TauCeti.Probability.GaltonWatson.OffspringSum.Conditioning
+import TauCeti.Probability.GaltonWatson.SpatialMarkov
 
 /-!
 # The local limit of size-conditioned critical trees
@@ -22,14 +24,27 @@ the Bienaymé–Galton–Watson (BGW) tree of `ν` conditioned to have `n` verti
 distribution, for the local topology, to Kesten's tree `MeasureTheory.Measure.kestenLaw ν`: the
 size-biased tree with one infinite spine. No moment of `ν` beyond the mean is assumed.
 
-The proof goes through the truncation cylinders. Let `t` be a plane tree of height at most `h`, with
-`r` vertices at depth `h`, and let `d_1, …, d_ℓ` be the numbers of children of its vertices of depth
-less than `h`. For `n > ℓ`, by the cylinder formula, which rests on the cycle lemma, `P(truncate h
-T_n = t)` is `r n / (n - ℓ)` times the probability that `n` independent offspring numbers
-conditioned on adding up to `n - 1` start with `d_1, …, d_ℓ`. These first conditioned numbers become
-independent of law `ν` in the limit, so the cylinder probability tends to `r ∏ ν {d_i} = P(truncate
-h T* = t)`, with `T*` Kesten's tree. Convergence of every cylinder probability is convergence in
-distribution.
+The same limit holds for the tree conditioned to have at least `n` vertices, as `n → ∞` along all
+integers, and more generally for the tree conditioned to have its number of vertices in a set `A`,
+when `A` tends to infinity and this event has positive probability.
+
+There are two proofs. The one for `T_n` goes through the truncation cylinders. Let `t` be a plane
+tree of height at most `h`, with `r` vertices at depth `h`, and let `d_1, …, d_ℓ` be the numbers of
+children of its vertices of depth less than `h`. For `n > ℓ`, by the cylinder formula, which rests
+on the cycle lemma, `P(truncate h T_n = t)` is `r n / (n - ℓ)` times the probability that `n`
+independent offspring numbers conditioned on adding up to `n - 1` start with `d_1, …, d_ℓ`. These
+first conditioned numbers become independent of law `ν` in the limit, so the cylinder probability
+tends to `r ∏ ν {d_i} = P(truncate h T* = t)`, with `T*` Kesten's tree. Convergence of every
+cylinder probability is convergence in distribution.
+
+The proof for sets of sizes goes through the sets `𝕋(t, x)` of trees that agree with a finite tree
+`t` off the subtree at a leaf `x`. For a tree with a single infinite line of descent, as is Kesten's
+tree, convergence in distribution follows from that of the probabilities of these sets and of the
+single finite trees. As `n → ∞` along `n ≡ 1` modulo `d`, the probability that `T_n` lies in
+`𝕋(t, x)` converges to `P(T* ∈ 𝕋(t, x))`. When the number of vertices is conditioned to lie in `A`,
+the probability of `𝕋(t, x)` is an average of these over `n ∈ A`, so it has the same limit, and a
+given finite tree has probability zero once all elements of `A` exceed its size. For `A = {n}` this
+is a second proof of the convergence of `T_n`.
 
 The trees `T_n` depend on `ν` only up to exponential tilting, so the theorem gives the local limit
 of the simply generated trees of every weight sequence that has a critical tilt other than the point
@@ -43,8 +58,11 @@ tilt, and their limit is Kesten's tree of the tilt.
   `P(truncate h T_n = t) → P(truncate h T* = t)`.
 * `MeasureTheory.Measure.tendsto_integral_sizeConditionedLaw`: **the local limit theorem**, the
   convergence in distribution of `T_n` to Kesten's tree.
-* `MeasureTheory.Measure.tendsto_integral_cond_vertexCount`: the same theorem for the law of the
-  BGW tree conditioned on the event that it has `n` vertices.
+* `MeasureTheory.Measure.tendsto_integral_cond_vertexCount_mem`: the same limit for the BGW tree
+  conditioned to have its number of vertices in a set of sizes that tends to infinity.
+* `MeasureTheory.Measure.tendsto_integral_cond_vertexCount` and
+  `MeasureTheory.Measure.tendsto_integral_cond_le_vertexCount`: the cases of the BGW tree
+  conditioned to have exactly `n` and at least `n` vertices.
 * `MeasureTheory.Measure.tendsto_sizeConditionedLaw_length_children_eq`: the root of `T_n` has `k`
   children with probability tending to `k ν {k}`, the size-biased offspring law.
 * `TauCeti.Probability.tendsto_integral_simplyGeneratedLaw`: the local limit of simply generated
@@ -56,7 +74,10 @@ tilt, and their limit is Kesten's tree of the tilt.
   condensation*, arXiv:1112.0510v1 (2011), Theorem 7.1 (i), p. 20, and case (a) of its proof in
   §15, pp. 67–69.
 * R. Abraham, J.-F. Delmas, *An introduction to Bienaymé–Galton–Watson trees and their local
-  limits*, arXiv:1506.05571v3, Corollary 3.21, p. 23.
+  limits*, arXiv:1506.05571v3, Corollary 3.21, p. 23, for the sizes `n` and at least `n`, and
+  Theorem 3.7 (iii), p. 18, for the sizes in `[n, n + n₁)`. The proof through the sets `𝕋(t, x)`
+  follows theirs (p. 20), with the ratios of the probabilities of the conditioning events replaced
+  by the averaging over sizes of Remark 3.9, p. 19.
 * I. Kortchemski, *random-trees-lean* v1.0.1: an earlier Lean formalization of the convergence of
   the truncations of size-conditioned trees, for critical laws of finite variance
   (`BGW.Spine.tendsto_cond_sizeEvent_truncate_of_finiteVariance`) or in the domain of attraction of
@@ -128,6 +149,49 @@ theorem tendsto_integral_sizeConditionedLaw (ν : Measure ℕ) [IsProbabilityMea
   exact (tendsto_add_atTop_iff_nat J).2
     (tendsto_sizeConditionedLaw_truncate_kestenLaw ν hcrit h1 h t)
 
+/-- **Local limit of critical trees conditioned on a large number of vertices** (Abraham–Delmas,
+Theorem 3.7 (iii) and Corollary 3.21). Let `ν` be an offspring law of mean one, and let `A i` be
+sets of sizes that tend to infinity: for every `n`, eventually all elements of `A i` are at least
+`n`. The BGW tree conditioned on the event that its number of vertices belongs to `A i`, assumed to
+have positive probability eventually, converges in distribution, for the local topology, to Kesten's
+tree. No moment beyond the mean is assumed, and the span of `ν` plays no role.
+
+The sets `A i` may contain `∞`. This only matters when `ν` is the point mass at `1`: then the tree
+and Kesten's tree are both the ray. When `ν` is not a probability measure, `bgwLaw ν` is `0`, so no
+event has positive probability. -/
+theorem tendsto_integral_cond_vertexCount_mem (ν : Measure ℕ) (hcrit : ν.offspringMean = 1)
+    {ι : Type*} {l : Filter ι} {A : ι → Set ℕ∞} (hA : Tendsto A l (𝓝 ⊤).smallSets)
+    (hpos : ∀ᶠ i in l, bgwLaw ν {T : LocallyFiniteTree | T.vertexCount ∈ A i} ≠ 0)
+    (g : LocallyFiniteTree →ᵇ ℝ) :
+    Tendsto (fun i ↦ ∫ T, g T ∂(bgwLaw ν)[|{T : LocallyFiniteTree | T.vertexCount ∈ A i}]) l
+      (𝓝 (∫ T, g T ∂kestenLaw ν)) := by
+  by_cases hν : IsProbabilityMeasure ν
+  swap
+  · -- Both sides are integrals for the zero measure.
+    simp [bgwLaw_of_not_isProbabilityMeasure hν, kestenLaw_of_not_isProbabilityMeasure hν,
+      ProbabilityTheory.cond_eq_zero_of_meas_eq_zero, tendsto_const_nhds]
+  -- The conditioned tree has more vertices than any given finite tree.
+  have hfin (t : PlaneTree Unit) : Tendsto (fun i ↦ (bgwLaw ν)[{t.toLocallyFinite} |
+      {T : LocallyFiniteTree | T.vertexCount ∈ A i}]) l (𝓝 0) := by
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [hA.eventually (eventually_smallSets_subset.2
+      (lt_mem_nhds (ENat.natCast_lt_top t.size)))] with i hi
+    have hdisj : {T : LocallyFiniteTree | T.vertexCount ∈ A i} ∩ {t.toLocallyFinite} = ∅ :=
+      Set.inter_singleton_eq_empty.2 fun ht ↦ by simpa using hi ht
+    have hmeas : MeasurableSet {T : LocallyFiniteTree | T.vertexCount ∈ A i} :=
+      LocallyFiniteTree.measurable_vertexCount .of_discrete
+    rw [cond_apply hmeas, hdisj, measure_empty, mul_zero]
+  -- Restrict to the indices for which the conditioned law is a probability measure.
+  let I := {i | bgwLaw ν {T : LocallyFiniteTree | T.vertexCount ∈ A i} ≠ 0}
+  have (i : I) : IsProbabilityMeasure
+      (bgwLaw ν)[|{T : LocallyFiniteTree | T.vertexCount ∈ A i}] :=
+    cond_isProbabilityMeasure i.property
+  refine (tendsto_comap'_iff (i := ((↑) : I → ι)) (by rwa [Subtype.range_coe])).1 ?_
+  refine (tendsto_integral_kestenLaw_iff_graftSet (by simp [hcrit]) hcrit.le _).2
+    ⟨fun t ↦ (hfin t).comp tendsto_comap, fun t x hx _ ↦ ?_⟩ g
+  rw [hcrit, one_pow, div_one]
+  exact (tendsto_cond_vertexCount_mem_bgwLaw_graftSet ν hcrit hA hpos hx).comp tendsto_comap
+
 /-- **Local limit of critical trees conditioned on their number of vertices.** For an offspring law
 `ν` of mean one other than the point mass at `1`, of span `d`, the BGW tree, a random locally finite
 tree, conditioned on the event that it has `n` vertices converges in distribution, for the local
@@ -143,9 +207,32 @@ theorem tendsto_integral_cond_vertexCount (ν : Measure ℕ) (hcrit : ν.offspri
   · -- Both sides are integrals for the zero measure.
     simp [bgwLaw_of_not_isProbabilityMeasure hν, kestenLaw_of_not_isProbabilityMeasure hν,
       ProbabilityTheory.cond_eq_zero_of_meas_eq_zero]
-  refine (tendsto_integral_sizeConditionedLaw ν hcrit h1 g).congr fun j ↦ ?_
-  rw [← map_toLocallyFinite_sizeConditionedLaw, integral_map measurable_from_top.aemeasurable
-    g.continuous.aestronglyMeasurable]
+  have hsize : Tendsto (fun j : ℕ ↦ ((ν.offspringSpan * j + 1 : ℕ) : ℕ∞)) atTop (𝓝 ⊤) :=
+    ENat.tendsto_natCast_nhds_top.comp (tendsto_offspringSpan_mul_add_one (by simp [hcrit]))
+  have hpos := eventually_bgwLaw_vertexCount_ne_zero
+    (apply_singleton_zero_ne_zero_of_offspringMean_le_one hcrit.le h1)
+  simp only [← Set.mem_singleton_iff (a := LocallyFiniteTree.vertexCount _)] at hpos ⊢
+  exact tendsto_integral_cond_vertexCount_mem ν hcrit
+    ((hsize.Icc hsize).congr fun _ ↦ Set.Icc_self _) hpos g
+
+/-- **Local limit of critical trees conditioned to have many vertices** (Abraham–Delmas,
+Corollary 3.21). For an offspring law `ν` of mean one, the BGW tree conditioned to have at least `n`
+vertices converges in distribution, for the local topology, to Kesten's tree as `n → ∞`. The limit
+is along all `n`, whatever the span of `ν`. The point mass at `1` is not excluded: both trees are
+then the ray. -/
+theorem tendsto_integral_cond_le_vertexCount (ν : Measure ℕ) (hcrit : ν.offspringMean = 1)
+    (g : LocallyFiniteTree →ᵇ ℝ) :
+    Tendsto (fun n : ℕ ↦ ∫ T, g T ∂(bgwLaw ν)[|{T : LocallyFiniteTree |
+        (n : ℕ∞) ≤ T.vertexCount}]) atTop (𝓝 (∫ T, g T ∂kestenLaw ν)) := by
+  by_cases hν : IsProbabilityMeasure ν
+  swap
+  · -- Both sides are integrals for the zero measure.
+    simp [bgwLaw_of_not_isProbabilityMeasure hν, kestenLaw_of_not_isProbabilityMeasure hν,
+      ProbabilityTheory.cond_eq_zero_of_meas_eq_zero]
+  simpa only [Set.mem_Ici] using tendsto_integral_cond_vertexCount_mem ν hcrit
+    (A := fun n : ℕ ↦ Set.Ici (n : ℕ∞))
+    ((ENat.tendsto_natCast_nhds_top.Icc tendsto_const_nhds).congr fun n ↦ Set.Icc_top)
+    (.of_forall (bgwLaw_setOf_le_vertexCount_ne_zero (by simp [hcrit]))) g
 
 /-- **The root degree of large size-conditioned critical trees.** For an offspring law `ν` of mean
 one other than the point mass at `1`, of span `d`, the root of the BGW tree conditioned to have `n`
