@@ -62,6 +62,8 @@ how a strict inequality between two ratios is separated by a rational number.
   read in `ℝ≥0∞`.
 * `ENNReal.mul_sum_choose_mul_mul_ne_top`: a Leibniz-type bound
   `c ∑_{i ≤ k} (k choose i) s_i t_(k-i)` with finite factors is finite.
+* `ENNReal.iSup_mul_iSup_of_monotone`: `(⨆ i, f i) * ⨆ i, g i = ⨆ i, f i * g i` for families
+  `f` and `g` monotone on a common directed preorder.
 
 ## References
 
@@ -363,5 +365,16 @@ theorem add_le_add_one_mul {k A B P : ℝ≥0∞} (hk : k ≠ 0) (hAB : A + B �
       (by rw [mul_comm]; exact hkA)).trans (ENNReal.div_le_of_le_mul' hB)
   rw [add_one_mul, add_comm]
   exact add_le_add hB hAP
+
+/-- For two families that are monotone on a common directed preorder, the product of the suprema is
+the supremum of the products. This is the multiplicative analogue of
+`ENNReal.iSup_add_iSup_of_monotone`. -/
+theorem iSup_mul_iSup_of_monotone {ι : Type*} [Preorder ι] [IsDirectedOrder ι] {f g : ι → ℝ≥0∞}
+    (hf : Monotone f) (hg : Monotone g) : (⨆ i, f i) * ⨆ i, g i = ⨆ i, f i * g i := by
+  refine le_antisymm ?_ ENNReal.iSup_mul_le
+  simp only [iSup_mul, mul_iSup]
+  refine iSup₂_le fun j i ↦ ?_
+  obtain ⟨k, hik, hjk⟩ := exists_ge_ge i j
+  exact le_iSup_of_le k (mul_le_mul' (hf hik) (hg hjk))
 
 end ENNReal
