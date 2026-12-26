@@ -175,7 +175,8 @@ original number; this builds unit parameters from positive reals.
   `c √u → 0⁺` as `u → 0⁺`.
 * `Real.tendsto_div_mul_add_sqrt_sq_add_atTop`: for `β ≠ -1`,
   `α / (β y + √(y² + c)) → 0` as `y → +∞`.
-* `Real.tendsto_sqrt_mul_sqrt_add_one_sub_sqrt`: `√x (√(x + 1) - √x) → 1/2` as `x → ∞`.
+* `Real.tendsto_sqrt_mul_sqrt_add_one_sub_sqrt`, `Real.tendsto_sqrt_add_one_sub_sqrt`:
+  `√x (√(x + 1) - √x) → 1/2` and `√(x + 1) - √x → 0` as `x → ∞`.
 * `Real.sq_sqrt_sub_sqrt`: `(√a - √b)² = a + b - 2√(ab)` for `0 ≤ a` and `0 ≤ b`.
 * `Real.sqrt_bounds_of_abs_sub_le`: `√y / r ≤ √x ≤ r √y` when `|x - y| ≤ (1 - r⁻²) y`
   and `1 ≤ r`.
@@ -972,6 +973,18 @@ theorem tendsto_sqrt_mul_sqrt_add_one_sub_sqrt :
     field_simp
   rw [hq, div_add_one ha.ne', inv_div, eq_comm, eq_div_iff (by positivity)]
   linear_combination √x * (sq_sqrt (by positivity : 0 ≤ x + 1) - sq_sqrt hx.le)
+
+/-- The forward difference of the square root tends to zero: `√(x + 1) - √x → 0` as `x → ∞`. -/
+theorem tendsto_sqrt_add_one_sub_sqrt :
+    Tendsto (fun x : ℝ => √(x + 1) - √x) atTop (𝓝 0) := by
+  have h := tendsto_sqrt_mul_sqrt_add_one_sub_sqrt.mul
+    (tendsto_inv_atTop_zero.comp tendsto_sqrt_atTop)
+  rw [mul_zero] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with x hx
+  have := (sqrt_pos.2 hx).ne'
+  rw [Function.comp_apply]
+  field_simp
 
 /-- An eventually nonnegative real function tends to `0` exactly when its square root does. -/
 theorem tendsto_sqrt_nhds_zero_iff {α : Type*} {l : Filter α} {f : α → ℝ}

@@ -17,7 +17,9 @@ the mesh region and are polynomial of degree at most `k` on each closed cell. Co
 the mesh region follows from continuity on the finitely many closed cells. Each cell polynomial
 is uniquely determined, even at degree zero, since the cells have nonempty topological interior.
 For the same reason a Lagrange function is determined by its values almost everywhere on the open
-mesh domain (`TauCeti.SimplicialMesh.eq_of_ae_eq_of_mem_lagrangeSpace`).
+mesh domain (`TauCeti.SimplicialMesh.eq_of_ae_eq_of_mem_lagrangeSpace`). A polynomial of degree at
+most `k`, cut off outside the mesh region, is a Lagrange function
+(`TauCeti.SimplicialMesh.lagrangeOfPolynomial`).
 
 For positive degree the global degrees of freedom are evaluations at the union of all local
 Lagrange nodes. The local interpolants of common nodal data agree on cell intersections by
@@ -157,6 +159,34 @@ theorem pi_cellPolynomial_injective : Function.Injective
 instance finiteDimensional_lagrangeSpace : FiniteDimensional ℝ (M.lagrangeSpace k) :=
   FiniteDimensional.of_injective (LinearMap.pi (M.cellPolynomial k))
     (M.pi_cellPolynomial_injective k)
+
+/-- A polynomial of degree at most `k`, cut off outside the mesh region, as a function of the
+Lagrange space, linearly in the polynomial. -/
+def lagrangeOfPolynomial : polynomialsDegLE (Fin d) k →ₗ[ℝ] M.lagrangeSpace k where
+  toFun q := ⟨M.domain.indicator q, fun _ hx ↦ indicator_of_notMem hx _, fun i ↦
+    ⟨q, q.property, fun _ hx ↦ indicator_of_mem (M.closedInterior_subset_domain i hx) _⟩⟩
+  map_add' q r := Subtype.ext (indicator_add _ (q : EuclideanSpace ℝ (Fin d) → ℝ) r)
+  map_smul' c q := Subtype.ext (indicator_const_smul _ c (q : EuclideanSpace ℝ (Fin d) → ℝ))
+
+/-- The Lagrange function of a polynomial is the polynomial on the mesh region and zero
+outside it. -/
+theorem coe_lagrangeOfPolynomial (q : polynomialsDegLE (Fin d) k) :
+    (M.lagrangeOfPolynomial k q : EuclideanSpace ℝ (Fin d) → ℝ) = M.domain.indicator q :=
+  (rfl)
+
+/-- The Lagrange function of a polynomial agrees with it on the mesh region. -/
+theorem eqOn_lagrangeOfPolynomial (q : polynomialsDegLE (Fin d) k) :
+    EqOn (M.lagrangeOfPolynomial k q : EuclideanSpace ℝ (Fin d) → ℝ) q M.domain := by
+  rw [coe_lagrangeOfPolynomial]
+  exact eqOn_indicator
+
+/-- On every cell, the cell polynomial of the Lagrange function of a polynomial is that
+polynomial. -/
+@[simp]
+theorem cellPolynomial_lagrangeOfPolynomial (q : polynomialsDegLE (Fin d) k)
+    (i : Fin M.numCells) : M.cellPolynomial k i (M.lagrangeOfPolynomial k q) = q :=
+  (M.cellPolynomial_eq_iff k _ i q).2
+    ((M.eqOn_lagrangeOfPolynomial k q).mono (M.closedInterior_subset_domain i))
 
 variable {k} in
 /-- Two Lagrange functions that agree almost everywhere on the open mesh domain, for a measure
