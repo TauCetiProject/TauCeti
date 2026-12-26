@@ -160,7 +160,7 @@ theorem isTransport_iff_isTransport_toIsomorphism {f : RoughBundle.Isomorphism.{
     have hQO := (Q.memWkpLoc_transition a (f.right k)).mono hQ
     have hfO := (f.memWkpLoc_gauge k).mono (inf_le_right : P.cover i ⊓ Q.cover a ⊓ _ ≤ _)
     refine ((((D'.isGaugeTransformOn _ _).mono hQ).mul_of_finrank ((h k).mono inf_le_right) hQO hfO
-      hd).mul_of_finrank ((D.isGaugeTransformOn _ _).mono hP) 
+      hd).mul_of_finrank ((D.isGaugeTransformOn _ _).mono hP)
       (.mul_of_critical one_le_two hd hQO hfO)
       ((P.memWkpLoc_transition _ _).mono hP) hd).congr_ae ?_ .rfl .rfl
     refine (ae_restrict_iff' (Opens.isOpen _).measurableSet).2 ?_

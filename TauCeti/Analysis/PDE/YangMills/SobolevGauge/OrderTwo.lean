@@ -10,9 +10,6 @@ import TauCeti.Analysis.PDE.YangMills.SobolevGauge.MaurerCartan
 import TauCeti.Analysis.Sobolev.GraphStep.Derivative
 import TauCeti.Analysis.Sobolev.GraphStep.Local
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.Bilinear
-import TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding
-import TauCeti.Data.ENNReal.Holder
-import TauCeti.Data.ENNReal.NatCastDiv
 
 /-!
 # Gauge transformations of the critical class of order two
@@ -22,9 +19,9 @@ inner product space `E` of finite dimension `d`, and let `O ∈ G^{2,d/2}_loc(Ω
 (`ClosedSubgroup.MemWkpLoc`). These are the gauge transformations that act on connections of class
 `W^{1,d/2}_loc`. By the critical embedding `ClosedSubgroup.MemWkpLoc.critical_of_le`, `O` lies in
 `G^{1,d}_loc(Ω)`, and it is bounded, since its values are unitary. For `d ≥ 3` such maps multiply
-`W^{1,d/2}_loc` (`TauCeti.MemW1pLoc.bilin_of_finrank`), although they need not be continuous. It
-follows that the adjoint action `B ↦ Ad(O) B = O B O⁻¹` preserves `W^{1,d/2}_loc`. Its Leibniz rule
-`∂ᵥ(Ad(O) B) = Ad(O) ∂ᵥB + [O;v, Ad(O) B]`, where `O;v = (∂ᵥO) O⁻¹`, is the case `m = 2` of
+`W^{1,d/2}_loc` (`ClosedSubgroup.MemWkpLoc.memW1pLoc_bilin`), although they need not be continuous.
+It follows that the adjoint action `B ↦ Ad(O) B = O B O⁻¹` preserves `W^{1,d/2}_loc`. Its Leibniz
+rule `∂ᵥ(Ad(O) B) = Ad(O) ∂ᵥB + [O;v, Ad(O) B]`, where `O;v = (∂ᵥO) O⁻¹`, is the case `m = 2` of
 `ClosedSubgroup.MemWkpLoc.ae_weakDeriv_conj`.
 
 Products of elements of `G^{2,d/2}_loc(Ω)` are in `G^{2,d/2}_loc(Ω)`, and the right Maurer–Cartan
@@ -67,7 +64,7 @@ namespace ClosedSubgroup
 
 variable {n 𝕜 E : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜] [NormedAddCommGroup E]
   [MeasurableSpace E] [BorelSpace E] {G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)} {p : ℝ≥0∞}
-  {Ω : Opens E} {O O₁ O₂ : E → Matrix n n 𝕜} {μ : Measure E}
+  {Ω : Opens E} {O : E → Matrix n n 𝕜} {μ : Measure E}
 
 section NormedSpace
 

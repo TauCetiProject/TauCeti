@@ -322,7 +322,8 @@ theorem exists_isIntertwiner (f : Isomorphism.{w₁, w₂, w} P Q) (hd : 3 ≤ f
     have hQ := (Q.memWkpLoc_transition a (f.right k)).mono (f.inf_cover_le_right i a k)
     have hP := (P.memWkpLoc_transition (f.left k) i).mono (f.inf_cover_le_left i a k)
     refine (MemWkpLoc.mul_of_critical one_le_two hd (.mul_of_critical one_le_two hd hQ
-      ((f.memWkpLoc_gauge k).mono inf_le_right)) hP).congr_ae ((ae_restrict_iff' (Opens.isOpen _).measurableSet).2 ?_)
+      ((f.memWkpLoc_gauge k).mono inf_le_right)) hP).congr_ae
+        ((ae_restrict_iff' (Opens.isOpen _).measurableSet).2 ?_)
     exact (hT i a k).mono fun x hx h => (hx h).symm
   · have h : ∀ᵐ x ∂μ, x ∈ ⨆ k, f.cover k → x ∈ P.cover i → x ∈ P.cover j → x ∈ Q.cover a →
         x ∈ Q.cover b → T i a x * P.transition i j x = Q.transition a b x * T j b x := by
