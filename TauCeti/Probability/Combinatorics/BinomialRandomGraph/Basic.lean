@@ -43,7 +43,9 @@ disjoint prescribed set are not.
   `setBer(Sym2.diagSetᶜ, p)`;
 * `SimpleGraph.iIndepFun_mem_edgeSet_binomialRandom` — the edge indicators are independent;
 * `SimpleGraph.binomialRandom_setOf_subset_and_disjoint_edgeSet` — the finite pattern law
-  `p ^ #A * (1 - p) ^ #B`;
+  `p ^ #A * (1 - p) ^ #B`, and `SimpleGraph.binomialRandom_setOf_edgeSet_inter_eq` — the
+  edges within a finite set `S` of pairs are those of `A ⊆ S` with probability
+  `p ^ #A * (1 - p) ^ (#S - #A)`;
 * `SimpleGraph.binomialRandom_Ici` — `G(V, p)` contains a graph with finitely many edges `e(H)`
   with probability `p ^ e(H)`;
 * `SimpleGraph.binomialRandom_map_comap` — restriction along an injection, with
@@ -199,6 +201,24 @@ theorem binomialRandom_Ici_ne_zero (hp : p ≠ 0) {H : SimpleGraph V} (hH : H.ed
     G(V, p) (Set.Ici H) ≠ 0 := by
   rw [binomialRandom_Ici p hH]
   exact pow_ne_zero _ (by simpa [← NNReal.coe_eq_zero] using hp)
+
+/-- **Finite edge windows.** For a finite set `S` of non-diagonal pairs and a subset `A` of `S`,
+the pairs of `S` that are edges of `G(V, p)` are exactly those of `A` with probability
+`p ^ #A * (1 - p) ^ (#S - #A)`. -/
+theorem binomialRandom_setOf_edgeSet_inter_eq {S A : Finset (Sym2 V)}
+    (hS : (S : Set (Sym2 V)) ⊆ Sym2.diagSetᶜ) (hAS : A ⊆ S) :
+    G(V, p) {G | G.edgeSet ∩ S = A} =
+      (toNNReal p : ℝ≥0∞) ^ #A * (toNNReal (σ p) : ℝ≥0∞) ^ (#S - #A) :=
+  (binomialRandom_preimage_edgeSet p {s | s ∩ (S : Set (Sym2 V)) = A}).trans
+    (setBernoulli_setOf_inter_eq p hS hAS)
+
+/-- **Finite edge windows.** For a finite set `S` of non-diagonal pairs and a subset `A` of `S`,
+the pairs of `S` that are edges of `G(V, p)` are exactly those of `A` with probability
+`p ^ #A * (1 - p) ^ (#S - #A)`. -/
+theorem binomialRandom_real_setOf_edgeSet_inter_eq {S A : Finset (Sym2 V)}
+    (hS : (S : Set (Sym2 V)) ⊆ Sym2.diagSetᶜ) (hAS : A ⊆ S) :
+    G(V, p).real {G | G.edgeSet ∩ S = A} = (p : ℝ) ^ #A * (1 - p : ℝ) ^ (#S - #A) := by
+  simp [measureReal_def, binomialRandom_setOf_edgeSet_inter_eq p hS hAS]
 
 /-- Two distinct vertices of `G(V, p)` are adjacent with probability `p`. -/
 @[simp]

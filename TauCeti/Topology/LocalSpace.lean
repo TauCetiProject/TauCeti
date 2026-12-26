@@ -1,0 +1,85 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Topology.Separation.Basic
+
+/-!
+# Local spaces
+
+A topological space is local if it has a point to which all points specialize. The only open
+neighbourhood of such a point is the whole space. So a space is local exactly when every open cover
+of it has the whole space as a member; in particular the empty space, which has an empty cover, is
+not local. A compact T0 space is local exactly when it has a unique closed point.
+
+The main example is the prime spectrum of a local ring, where all points specialize to the closed
+point (`IsLocalRing.specializes_closedPoint`).
+
+## Main declarations
+
+* `TauCeti.IsLocalSpace`: local spaces;
+* `TauCeti.isLocalSpace_iff_forall_univ_mem`: the characterization by open covers;
+* `TauCeti.isLocalSpace_iff_existsUnique_isClosed_singleton`: the characterization by closed points.
+
+## References
+
+* P. Balmer, *Spectra, spectra, spectra – tensor triangular spectra versus Zariski spectra of
+  endomorphism rings*, Algebr. Geom. Topol. 10 (2010), Definition 4.1 and Proposition 4.2.
+-/
+
+public section
+
+open Set
+
+namespace TauCeti
+
+variable {X : Type*} [TopologicalSpace X]
+
+variable (X) in
+/-- A topological space is local if it has a point to which all points specialize. -/
+class IsLocalSpace : Prop where
+  exists_forall_specializes : ∃ x : X, ∀ y : X, y ⤳ x
+
+variable (X) in
+/-- A space is local exactly when it has a point to which all points specialize. -/
+lemma isLocalSpace_iff : IsLocalSpace X ↔ ∃ x : X, ∀ y : X, y ⤳ x :=
+  ⟨fun h ↦ h.exists_forall_specializes, fun h ↦ ⟨h⟩⟩
+
+/-- A local space is not empty. -/
+instance (priority := 100) IsLocalSpace.nonempty [IsLocalSpace X] : Nonempty X :=
+  (IsLocalSpace.exists_forall_specializes (X := X)).nonempty
+
+variable (X) in
+/-- **Local spaces and open covers.** A space is local exactly when every open cover of it has the
+whole space as a member. -/
+theorem isLocalSpace_iff_forall_univ_mem :
+    IsLocalSpace X ↔ ∀ 𝒰 : Set (Set X), (∀ U ∈ 𝒰, IsOpen U) → ⋃₀ 𝒰 = univ → univ ∈ 𝒰 := by
+  rw [isLocalSpace_iff]
+  refine ⟨fun ⟨x, hx⟩ 𝒰 h𝒰 hc ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨U, hU, hxU⟩ := mem_sUnion.1 (hc ▸ mem_univ x)
+    exact eq_univ_of_forall (fun y ↦ (hx y).mem_open (h𝒰 U hU) hxU) ▸ hU
+  · -- The proper open subsets do not cover the space, and a point outside them is as required.
+    by_contra! hX
+    refine (h {U | IsOpen U ∧ U ≠ univ} (fun U hU ↦ hU.1) (eq_univ_of_forall fun x ↦ ?_)).2 rfl
+    obtain ⟨y, hy⟩ := hX x
+    obtain ⟨U, hU, hxU, hyU⟩ := not_specializes_iff_exists_open.1 hy
+    exact ⟨U, ⟨hU, fun h ↦ hyU (h ▸ mem_univ y)⟩, hxU⟩
+
+variable (X) in
+/-- **Local spaces and closed points.** A compact T0 space is local exactly when it has a unique
+closed point. -/
+theorem isLocalSpace_iff_existsUnique_isClosed_singleton [CompactSpace X] [T0Space X] :
+    IsLocalSpace X ↔ ∃! x : X, IsClosed ({x} : Set X) := by
+  rw [isLocalSpace_iff]
+  refine ⟨fun ⟨x, hx⟩ ↦ ⟨x, ?_, fun y hy ↦ ?_⟩, fun ⟨x, _, hx⟩ ↦ ⟨x, fun y ↦ ?_⟩⟩
+  · exact isClosed_of_closure_subset fun y hy ↦
+      (hx y).antisymm (specializes_iff_mem_closure.2 hy) |>.eq
+  · exact ((hx y).mem_closed hy rfl).symm
+  · obtain ⟨z, hz, hz'⟩ := isClosed_closure.exists_closed_singleton
+      (closure_nonempty_iff.2 (singleton_nonempty y))
+    exact specializes_iff_mem_closure.2 (hx z hz' ▸ hz)
+
+end TauCeti

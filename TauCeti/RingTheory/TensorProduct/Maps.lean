@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.Algebra.GroupAction.AlgHom
@@ -117,6 +118,8 @@ ones, so the public `LinearMap.baseChange` API applies.
   by the two kernels.
 * `Algebra.TensorProduct.coe_rid`: the right unitor `A ⊗[R] R ≃ₐ[S] A` is, as a function, the
   linear right unitor over `R`, whatever the scalars `S`.
+* `Algebra.TensorProduct.map_aeval_eq_aeval_map`: base change `ψ ⊗ id` along an algebra map
+  `ψ : P → T` carries polynomial evaluation over `P` to evaluation of the mapped polynomial.
 * `AlgHom.sectionBaseChange`: the base change `T ⊗[A] B →ₐ[T] T` of an `A`-algebra map
   `s : B →ₐ[A] A`, that is, the pullback to `Spec T` of the section of `Spec B → Spec A` given by
   `s`, with its value `AlgHom.sectionBaseChange_sum_tmul` on sums of pure tensors, its
@@ -713,6 +716,24 @@ theorem coe_rid (R S A : Type*) [CommSemiring R] [CommSemiring S] [Algebra R S] 
   induction x using TensorProduct.inductionOn with
   | tmul a r => simp
   | add x y hx hy => simp [hx, hy]
+
+section Aeval
+
+open scoped Polynomial
+
+variable {R P T B : Type*} [CommSemiring R] [CommSemiring P] [Algebra R P] [CommSemiring T]
+  [Algebra R T] [Semiring B] [Algebra R B]
+
+/-- Base change along `ψ : P →ₐ[R] T` carries the value of a polynomial `q` over `P` at an element
+`z` of `P ⊗[R] B` to the value of `q.map ψ` at the image of `z` in `T ⊗[R] B`. -/
+theorem map_aeval_eq_aeval_map (ψ : P →ₐ[R] T) (q : P[X]) (z : P ⊗[R] B) :
+    map ψ (AlgHom.id R B) (Polynomial.aeval z q) =
+      Polynomial.aeval (map ψ (AlgHom.id R B) z) (q.map (ψ : P →+* T)) := by
+  refine Polynomial.map_aeval_eq_aeval_map (ψ := (map ψ (AlgHom.id R B)).toRingHom) ?_ q z
+  ext a
+  simp [algebraMap_apply]
+
+end Aeval
 
 end Algebra.TensorProduct
 

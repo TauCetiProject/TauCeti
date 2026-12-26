@@ -19,8 +19,9 @@ Under Mathlib's `setBer(u, p)`, each element of `u` belongs to the random set wi
 pulled-back eligible set. For a finite set `F ⊆ u` this file computes the probability that every
 element of `F` belongs to the random set, `p ^ #F`, and the probability that none of them does,
 `(1 - p) ^ #F`. More generally, for disjoint finite `A, B ⊆ u`, all of `A` and none of `B`
-belong to it with probability `p ^ #A * (1 - p) ^ #B`. These are the cylinder events read off
-finitely many coordinates of the product measure behind `setBer(u, p)`.
+belong to it with probability `p ^ #A * (1 - p) ^ #B`, so the random set meets a finite `S ⊆ u`
+in exactly a given `A ⊆ S` with probability `p ^ #A * (1 - p) ^ (#S - #A)`. These are the
+cylinder events read off finitely many coordinates of the product measure behind `setBer(u, p)`.
 
 The random sets `setBer(u, p)` for all parameters `p` are coupled monotonically: if `U` is a family
 of independent uniform random variables on `[0, 1]` indexed by `ι`, then `{i ∈ u | U i < p}` has law
@@ -43,6 +44,8 @@ has probability `0` or `1`.
 * `ProbabilityTheory.setBernoulli_setOf_subset_and_disjoint` — for disjoint `A, B ⊆ u`, every
   element of `A` and no element of `B` belongs to the random set with probability
   `p ^ #A * (1 - p) ^ #B`;
+* `ProbabilityTheory.setBernoulli_setOf_inter_eq` — for finite `S ⊆ u` and `A ⊆ S`, the random set
+  meets `S` in exactly `A` with probability `p ^ #A * (1 - p) ^ (#S - #A)`;
 * `ProbabilityTheory.map_infinitePi_volume_eq_setBernoulli` — the monotone coupling: the image of
   the product of uniform laws on `[0, 1]` under `U ↦ {i | i ∈ u ∧ U i < p}` is `setBer(u, p)`;
 * `ProbabilityTheory.setBernoulli_eq_zero_or_one` — Kolmogorov's zero–one law: an event
@@ -170,6 +173,35 @@ theorem setBernoulli_real_setOf_subset_and_disjoint (p : I) {A B : Finset ι}
     setBer(u, p).real {s | (A : Set ι) ⊆ s ∧ Disjoint (B : Set ι) s} =
       (p : ℝ) ^ #A * (1 - p : ℝ) ^ #B := by
   simp [measureReal_def, setBernoulli_setOf_subset_and_disjoint p hA hB hAB]
+
+/-- For a finite set `S ⊆ u` and a subset `A` of `S`, the random set of `setBer(u, p)` meets `S`
+in exactly `A` with probability `p ^ #A * (1 - p) ^ (#S - #A)`. -/
+theorem setBernoulli_setOf_inter_eq (p : I) {S A : Finset ι} (hS : (S : Set ι) ⊆ u)
+    (hAS : A ⊆ S) :
+    setBer(u, p) {s | s ∩ S = A} =
+      (toNNReal p : ℝ≥0∞) ^ #A * (toNNReal (σ p) : ℝ≥0∞) ^ (#S - #A) := by
+  classical
+  have hev : {s : Set ι | s ∩ S = A} =
+      {s | (A : Set ι) ⊆ s ∧ Disjoint ((S \ A : Finset ι) : Set ι) s} := by
+    ext s
+    simp only [Set.mem_ofPred_eq, Finset.coe_sdiff, Set.disjoint_left, Set.ext_iff,
+      Set.mem_inter_iff, Finset.mem_coe, Set.mem_sdiff, Set.subset_def]
+    constructor
+    · intro h
+      exact ⟨fun i hi ↦ ((h i).2 hi).1, fun i ⟨hiS, hiA⟩ his ↦ hiA ((h i).1 ⟨his, hiS⟩)⟩
+    · rintro ⟨hA, hB⟩ i
+      exact ⟨fun ⟨his, hiS⟩ ↦ by_contra fun hiA ↦ hB ⟨hiS, hiA⟩ his,
+        fun hi ↦ ⟨hA i hi, hAS hi⟩⟩
+  rw [hev, setBernoulli_setOf_subset_and_disjoint p ((Finset.coe_subset.2 hAS).trans hS)
+    ((Finset.coe_subset.2 Finset.sdiff_subset).trans hS) Finset.disjoint_sdiff,
+    Finset.card_sdiff_of_subset hAS]
+
+/-- For a finite set `S ⊆ u` and a subset `A` of `S`, the random set of `setBer(u, p)` meets `S`
+in exactly `A` with probability `p ^ #A * (1 - p) ^ (#S - #A)`. -/
+theorem setBernoulli_real_setOf_inter_eq (p : I) {S A : Finset ι} (hS : (S : Set ι) ⊆ u)
+    (hAS : A ⊆ S) :
+    setBer(u, p).real {s | s ∩ S = A} = (p : ℝ) ^ #A * (1 - p : ℝ) ^ (#S - #A) := by
+  simp [measureReal_def, setBernoulli_setOf_inter_eq p hS hAS]
 
 /-! ### The monotone coupling -/
 

@@ -21,6 +21,7 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 import TauCeti.LinearAlgebra.Matrix.Determinant.SeparatingRows
 import TauCeti.LinearAlgebra.Matrix.Rank.Block
 import TauCeti.LinearAlgebra.Matrix.RowCol
+import TauCeti.LinearAlgebra.Span.UnitsSMul
 
 /-!
 # Matrix rank
@@ -106,6 +107,8 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   `|K| ^ rank` elements.
 * `Matrix.rank_conjAct_smul` and `Matrix.rank_neg`: conjugation by an invertible matrix and
   negation preserve the rank.
+* `Matrix.rank_eq_of_apply_eq_mul_mul`: multiplying the rows and the columns by units preserves
+  the rank.
 * `Matrix.rank_mul_inv_sub_one` and `Matrix.finrank_range_mulVecLin_sub_mulVecLin`: for an
   invertible `h`, the displacement `A h⁻¹ - 1` has the rank of the difference `A - h`, as a matrix
   and as a linear map.
@@ -825,6 +828,23 @@ theorem rank_conjAct_smul {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
 theorem rank_neg {m n R : Type*} [Finite n] [CommRing R] (A : Matrix m n R) :
     (-A).rank = A.rank := by
   simpa using rank_smul_of_mem_nonZeroDivisors A (isUnit_one (M := R)).neg.mem_nonZeroDivisors
+
+/-- If `N i j = d i * M i j * e j` with units `d i` and `e j` of a commutative semiring, then `N`
+and `M` have the same rank. The index types need not be finite. -/
+theorem rank_eq_of_apply_eq_mul_mul {m n R : Type*} [CommSemiring R] {M N : Matrix m n R}
+    {d : m → R} {e : n → R} (hd : ∀ i, IsUnit (d i)) (he : ∀ j, IsUnit (e j))
+    (h : ∀ i j, N i j = d i * M i j * e j) : N.rank = M.rank := by
+  let D : (m → R) ≃ₗ[R] (m → R) :=
+    LinearEquiv.piCongrRight fun i ↦ DistribMulAction.toLinearEquiv R R (hd i).unit
+  have hcol (j : n) : N.col j = (he j).unit • D (M.col j) := by
+    ext i
+    simp [D, h, Units.smul_def, mul_comm]
+  have hspan : Submodule.span R (Set.range N.col) =
+      (Submodule.span R (Set.range M.col)).map D.toLinearMap := by
+    rw [Submodule.map_span, ← Set.range_comp, funext hcol]
+    simpa only [Set.image_univ, LinearEquiv.coe_toLinearMap, Function.comp_def] using
+      Submodule.span_image_units_smul (D ∘ M.col) (fun j ↦ (he j).unit) Set.univ
+  rw [← finrank_span_range_col, hspan, LinearEquiv.finrank_map_eq, finrank_span_range_col]
 
 /-- Inverting two invertible matrices preserves the rank of their difference. -/
 theorem rank_inv_sub_inv {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]

@@ -17,6 +17,7 @@ import TauCeti.Geometry.Symplectic.Floer.Rotation
 import TauCeti.Geometry.Symplectic.Floer.Stationary
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Closed
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
 
 /-!
@@ -81,6 +82,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
   of a trajectory converge uniformly to its ends.
 * `IsFloerTrajectory.setIntegral_floerEnergyDensity`: the energy of a trajectory is the difference
   of the actions of its ends.
+* `IsFloerTrajectory.eq_or_contractibleLoopAction_lt_of_reflTransGen`: the action drops strictly
+  along a nontrivial chain of trajectories.
 * `continuousOn_contractibleLoopAction_floerTrajectorySpace`: the action of the loop at height `s`
   is continuous on the space of trajectories.
 * `isProperMap_translationFlow_floerTrajectorySpace`: the translations act properly if `x₀ ≠ x₁`.
@@ -457,6 +460,25 @@ theorem contractibleLoopAction_lt (hu : IsFloerTrajectory ω H J x₀ x₁ u) (h
   hu.contractibleLoopAction_lt_of_exists_ne hω hωe hH hHper hJ hJper hJt hJ₀
     (hu.exists_apply_ne hne)
 
+/-- **The action along a chain of Floer trajectories.** A chain of Floer trajectories from `a` to
+`b` is trivial, or it starts at a contractible one-periodic orbit of larger action than `b`. -/
+theorem eq_or_contractibleLoopAction_lt_of_reflTransGen {a b : ℝ → M}
+    (h : Relation.ReflTransGen (fun a b ↦ ∃ w : ℝ × ℝ → M, IsFloerTrajectory ω H J a b w) a b) :
+    a = b ∨ (a ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 ∧
+      (∃ w, IsCap I w a) ∧
+        contractibleLoopAction ω.val H b < contractibleLoopAction ω.val H a) := by
+  induction h using Relation.ReflTransGen.head_induction_on with
+  | refl => exact .inl rfl
+  | @head a c hac _ ih =>
+    obtain ⟨w, hw⟩ := hac
+    rcases eq_or_ne a c with rfl | hne
+    · exact ih
+    · refine .inr ⟨hw.left_mem_periodicSolutions hω hωe hH hHper hJ hJper hJt hJ₀,
+        hw.exists_isCap_left hω hωe hH hHper hJ hJper hJt hJ₀, ?_⟩
+      have hlt := hw.contractibleLoopAction_lt hω hωe hH hHper hJ hJper hJt hJ₀ hne
+      rcases ih with rfl | ih
+      exacts [hlt, ih.2.2.trans hlt]
+
 omit [CompactSpace M] hHper hJper hJ₀ in
 /-- The action decreases strictly along a Floer trajectory between different loops. -/
 theorem strictAnti_contractibleLoopAction (hu : IsFloerTrajectory ω H J x₀ x₁ u)
@@ -724,9 +746,8 @@ theorem exists_subseq_forall_tendsto_translationFlow (hne : x₀ ≠ x₁) {u : 
   have hend {v : ℝ × ℝ → M} {l : Filter ℝ} {i : Fin (ℓ + 2)}
       (h : TendstoUniformly (fun s t ↦ e (v (s, t))) (e ∘ y i) l) (t : ℝ) :
       Tendsto v (l ×ˢ 𝓝 t) (𝓝 (y i t)) :=
-    hemb.isEmbedding.tendsto_nhds_iff.2 <| TendstoUniformly.tendsto_comp
-      (F := fun (z : ℝ × ℝ) t ↦ e (v (z.1, t))) (fun V hV ↦ tendsto_fst.eventually (h V hV))
-      (hemb.continuous.comp (hyc i)).continuousAt tendsto_snd
+    hemb.isInducing.tendsto_prod_nhds_of_tendstoLocallyUniformly h.tendstoLocallyUniformly
+      (hyc i).continuousAt
   have hgT (j : Fin (ℓ + 1)) : IsFloerTrajectory ω H J (y j.castSucc) (y j.succ) (g j) :=
     { contMDiff_one := (hgsm j).of_le one_le_two
       apply_add_one := hgper j
