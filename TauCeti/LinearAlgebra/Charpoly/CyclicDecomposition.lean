@@ -17,17 +17,18 @@ import TauCeti.RingTheory.AdjoinRoot.Charpoly
 /-!
 # The characteristic polynomial from a decomposition into cyclic modules
 
-An endomorphism `g` of an `R`-module `M` makes `M` an `R[X]`-module `Module.AEval' g`, on which `X`
-acts by `g`. If this module is a finite product of cyclic modules `R[X] ⧸ (q j)` with `q j` monic,
-then the characteristic polynomial of `g` is the product of the `q j`. This holds over every
-commutative ring `R`: on the factor `R[X] ⧸ (q j)`, which is `AdjoinRoot (q j)`, the variable `X`
-acts by multiplication by the adjoined root, with characteristic polynomial `q j`
+An endomorphism `g` of a finite free `R`-module `M` makes `M` an `R[X]`-module `Module.AEval' g`, on
+which `X` acts by `g`. If this module is a finite product of cyclic modules `R[X] ⧸ (q j)` with
+`q j` monic, then the characteristic polynomial of `g` is the product of the `q j`. This holds over
+every commutative ring `R`: on the factor `R[X] ⧸ (q j)`, which is `AdjoinRoot (q j)`, the variable
+`X` acts by multiplication by the adjoined root, with characteristic polynomial `q j`
 (`AdjoinRoot.charpoly_lmul_root`).
 
 ## Main results
 
-* `Module.AEval'.charpoly_eq_prod_of_linearEquiv`: if `Module.AEval' g` is the product of the
-  modules `R[X] ⧸ (q j)` with `q j` monic, then the characteristic polynomial of `g` is `∏ j, q j`.
+* `Module.AEval'.charpoly_eq_prod_of_linearEquiv`: if `Module.AEval' g` is a finite product
+  of modules `R[X] ⧸ (q j)` with `q j` monic, then the characteristic polynomial of `g` is
+  `∏ j, q j`.
 -/
 
 public section
@@ -36,9 +37,9 @@ open Polynomial
 
 namespace Module.AEval'
 
-/-- If `M`, as an `R[X]`-module through its endomorphism `g`, is the product of the modules
-`R[X] ⧸ (q j)` with `q j` monic, then the characteristic polynomial of `g` is the product of the
-`q j`. -/
+/-- Let `g` be an endomorphism of a finite free `R`-module `M`. If `M`, as an `R[X]`-module through
+`g`, is a finite product of modules `R[X] ⧸ (q j)` with `q j` monic, then the characteristic
+polynomial of `g` is the product of the `q j`. -/
 theorem charpoly_eq_prod_of_linearEquiv {R M ι : Type*} [CommRing R] [AddCommGroup M] [Module R M]
     [Module.Free R M] [Module.Finite R M] [Fintype ι] {g : Module.End R M} {q : ι → R[X]}
     (hq : ∀ j, (q j).Monic) (φ : AEval' g ≃ₗ[R[X]] ∀ j, R[X] ⧸ Ideal.span {q j}) :

@@ -21,13 +21,14 @@ modules `K[X] ⧸ (p ^ e)` with `p` monic irreducible and `e` positive
 determined by the ideals they generate, and with the trivial factors removed.
 
 The multiplicities in such a decomposition are read off from the dimensions of torsion submodules.
-The `b`-torsion of `K[X] ⧸ (a)` has dimension `natDegree (gcd a b)`
+For `a ≠ 0`, the `b`-torsion of `K[X] ⧸ (a)` has dimension `natDegree (gcd a b)`
 (`Polynomial.finrank_torsionBy_quotient_span_singleton`). For monic irreducible `p` and `f`, the
 `f ^ i`-torsion of `K[X] ⧸ (p ^ e)` therefore has dimension `natDegree f * min i e` when `p = f`,
 and is zero otherwise (`Polynomial.finrank_torsionBy_quotient_span_pow`).
 
-For an endomorphism `g` of `V`, the kernel of `q(g)` has the dimension of the `q`-torsion of the
-`K[X]`-module `Module.AEval' g` (`Module.End.finrank_ker_aeval_eq_finrank_torsionBy`, in
+For an endomorphism `g` of a finite-dimensional space `V`, the kernel of `q(g)` has the dimension of
+the `q`-torsion of the `K[X]`-module `Module.AEval' g`
+(`Module.End.finrank_ker_aeval_eq_finrank_torsionBy`, in
 `TauCeti.Algebra.Polynomial.Module.AEval`), so these formulas compute the dimensions of the kernels
 of polynomials in `g`.
 

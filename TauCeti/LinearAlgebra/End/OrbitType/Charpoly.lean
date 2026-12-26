@@ -36,14 +36,14 @@ No assumption is made on the field, so the statements cover endomorphisms withou
   divisible by `f ^ m` for all `f` and all parts `m` of `Φ(f)`.
 * `Module.End.isNilpotent_aeval_iff_orbitType`: `q(g)` is nilpotent exactly when `q` is divisible by
   every `f` with `Φ(f)` nonempty. For `p` monic irreducible, `p(g)` is nilpotent exactly when `Φ` is
-  supported at `p` (`Module.End.isNilpotent_aeval_monicIrreducible_iff_orbitType`).
+  empty away from `p` (`Module.End.isNilpotent_aeval_monicIrreducible_iff_orbitType`).
 * `Module.End.isUnit_iff_orbitType_X`, `Module.End.isNilpotent_iff_orbitType`: `g` is invertible
-  exactly when `Φ(X)` is empty, and nilpotent exactly when `Φ` is supported at `X`.
+  exactly when `Φ(X)` is empty, and nilpotent exactly when `Φ` is empty away from `X`.
 * `Module.End.eq_smul_one_iff_orbitType`: `g` is the scalar `a` exactly when `Φ(X - a)` is
   `(1, …, 1)` with `dim V` parts.
 * `Module.End.isSemisimple_iff_orbitType`: `g` is semisimple exactly when all parts are `1`.
 * `Module.End.iSup_eigenspace_eq_top_iff_orbitType`: `V` is spanned by eigenvectors of `g` exactly
-  when moreover `Φ` is supported on polynomials of degree one.
+  when all parts are `1` and `Φ(f)` is empty for every `f` of degree other than one.
 
 ## References
 
@@ -114,9 +114,9 @@ theorem orbitType_parts_of_aeval_eq_zero (g : End K V) {f : MonicIrreducible K}
   exact Multiset.eq_replicate_card.2 fun m hm ↦
     g.eq_one_of_squarefree_of_aeval_eq_zero_of_mem_orbitType_parts f.property.2.squarefree hf hm
 
-/-- If `V`, as a `K[X]`-module through `g`, is the product of the modules `K[X] ⧸ (p j ^ e j)` with
-positive exponents, then the orbit type of `g` at `f` is a partition of the sum of the exponents
-`e j` with `p j = f`. -/
+/-- If `V`, as a `K[X]`-module through `g`, is a finite product of modules `K[X] ⧸ (p j ^ e j)` with
+`p j` monic irreducible and `e j` positive, then the orbit type of `g` at `f` is a partition of the
+sum of the exponents `e j` with `p j = f`. -/
 theorem orbitType_fst_of_linearEquiv [DecidableEq (MonicIrreducible K)] {ι : Type*}
     [Fintype ι] {g : End K V} {p : ι → MonicIrreducible K} {e : ι → ℕ} (he : ∀ j, 0 < e j)
     (φ : AEval' g ≃ₗ[K[X]] ∀ j, K[X] ⧸ Ideal.span {(p j).val ^ e j})

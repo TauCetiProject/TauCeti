@@ -22,8 +22,8 @@ import TauCeti.LinearAlgebra.Pi
 
 Let `g` be an endomorphism of a finite-dimensional vector space `V` over a field `K`. For a monic
 irreducible polynomial `f` over `K`, let `k i` be the dimension of the kernel of `f(g) ^ i`. The
-*orbit type* of `g` at `f`, `Module.End.orbitType g f`, is the partition whose conjugate has the
-parts `(k i - k (i - 1)) / natDegree f` for `i ≥ 1`. For nilpotent `g` and `f = X` it is the
+*orbit type* of `g` at `f`, `Module.End.orbitType g f`, is the partition whose conjugate has
+`i`-th part `(k i - k (i - 1)) / natDegree f` for `i ≥ 1`. For nilpotent `g` and `f = X` it is the
 partition into the sizes of the Jordan blocks (`Module.End.orbitType_X_parts_of_isNilpotent`), and
 the family of these partitions plays the role of the Jordan form over a field over which the
 characteristic polynomial of `g` need not split.
@@ -41,15 +41,17 @@ positive.
 ## Main results
 
 * `Module.End.finrank_ker_aeval_pow_eq_natDegree_mul_sum_orbitType`:
-  `k i = natDegree f * ∑ min i m` over the parts `m` at `f`. Conversely this formula determines the
-  parts (`Module.End.orbitType_parts_eq_of_finrank_ker`).
-* `Module.End.countP_orbitType_parts`: the conjugate partition.
+  `k i = natDegree f * ∑ min i m` over the parts `m` at `f`.
+* `Module.End.orbitType_parts_eq_of_finrank_ker`: this formula determines the parts. If a multiset
+  of positive numbers satisfies it for every `i`, then it is the multiset of parts at `f`.
+* `Module.End.countP_orbitType_parts`: the conjugate partition. The number of parts at `f` larger
+  than `i` is `(k (i + 1) - k i) / natDegree f`.
 * `Module.End.nonempty_linearEquiv_directSum_orbitType`: `AEval' g` is the direct sum of the modules
   `K[X] ⧸ (f ^ m)` over all `f` and all parts `m` at `f`.
 * `Module.End.orbitType_parts_of_linearEquiv`: any finite decomposition of `AEval' g` into modules
   `K[X] ⧸ (p ^ e)` with `p` monic irreducible and `e` positive computes the orbit type.
 * `Module.End.orbitType_conj`, `Module.End.orbitType_prodMap_parts`: invariance under conjugation,
-  and additivity for componentwise products.
+  and additivity for componentwise products of endomorphisms of finite-dimensional spaces.
 
 ## References
 
@@ -67,19 +69,20 @@ namespace Module.End
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
 
-/-- **The orbit type of an endomorphism** `g` of `V` at a monic irreducible polynomial `f`: the
-partition whose conjugate has `i`-th part `(k i - k (i - 1)) / natDegree f`, where `k i` is the
-dimension of the kernel of `f(g) ^ i`. The number of parts equal to `i + 1` is thus the drop
-`((k (i + 1) - k i) - (k (i + 2) - k (i + 1))) / natDegree f`. The orbit type is meaningful when `V`
-is finite-dimensional; it is empty otherwise. -/
+/-- **The orbit type of an endomorphism** `g` of `V` at a monic irreducible polynomial `f`. For
+finite-dimensional `V` it is the partition whose conjugate has `i`-th part
+`(k i - k (i - 1)) / natDegree f` for `i ≥ 1`, where `k i` is the dimension of the kernel of
+`f(g) ^ i`. The number of parts equal to `i + 1` is thus the drop
+`((k (i + 1) - k i) - (k (i + 2) - k (i + 1))) / natDegree f`. For infinite-dimensional `V` the
+definition gives the empty partition. -/
 noncomputable def orbitType (g : End K V) (f : MonicIrreducible K) : Σ m : ℕ, m.Partition :=
   let k (i : ℕ) := finrank K (LinearMap.ker (aeval g f.val ^ i))
   ⟨_, .ofMultiset (∑ i ∈ range (finrank K V), Multiset.replicate
     ((k (i + 1) - k i - (k (i + 2) - k (i + 1))) / f.val.natDegree) (i + 1))⟩
 
-/-- If `V`, as a `K[X]`-module through `g`, is the product of the modules `K[X] ⧸ (p j ^ e j)`, then
-the kernel of `f(g) ^ i` has dimension `natDegree f * ∑ min i (e j)`, summed over the `j` with
-`p j = f`. -/
+/-- If `V`, as a `K[X]`-module through `g`, is a finite product of modules `K[X] ⧸ (p j ^ e j)` with
+`p j` monic irreducible, then the kernel of `f(g) ^ i` has dimension `natDegree f * ∑ min i (e j)`,
+summed over the `j` with `p j = f`. The exponents `e j` may be zero. -/
 theorem finrank_ker_aeval_pow_of_linearEquiv [DecidableEq (MonicIrreducible K)] {ι : Type*}
     [Fintype ι] {g : End K V} {p : ι → MonicIrreducible K} {e : ι → ℕ}
     (φ : AEval' g ≃ₗ[K[X]] ∀ j, K[X] ⧸ Ideal.span {(p j).val ^ e j})
@@ -141,9 +144,9 @@ theorem orbitType_parts_eq_of_finrank_ker (g : End K V) (f : MonicIrreducible K)
     rw [Nat.mul_div_cancel_left _ f.property.2.natDegree_pos,
       Multiset.countP_lt_eq_count_add_one_add_countP_add_one_lt, Nat.add_sub_cancel_right]
 
-/-- **The orbit type from elementary divisors.** If `V`, as a `K[X]`-module through `g`, is the
-product of the modules `K[X] ⧸ (p j ^ e j)` with positive exponents, then the parts of the orbit
-type of `g` at `f` are the exponents `e j` with `p j = f`. -/
+/-- **The orbit type from elementary divisors.** If `V`, as a `K[X]`-module through `g`, is a finite
+product of modules `K[X] ⧸ (p j ^ e j)` with `p j` monic irreducible and `e j` positive, then the
+parts of the orbit type of `g` at `f` are the exponents `e j` with `p j = f`. -/
 theorem orbitType_parts_of_linearEquiv [DecidableEq (MonicIrreducible K)] {ι : Type*}
     [Fintype ι] {g : End K V} {p : ι → MonicIrreducible K} {e : ι → ℕ} (he : ∀ j, 0 < e j)
     (φ : AEval' g ≃ₗ[K[X]] ∀ j, K[X] ⧸ Ideal.span {(p j).val ^ e j})
@@ -270,8 +273,8 @@ omit [FiniteDimensional K V] in
 theorem orbitType_conj (e : V ≃ₗ[K] W) (g : End K V) : orbitType (e.conj g) = orbitType g :=
   (orbitType_eq_of_apply_eq e fun v ↦ by simp [LinearEquiv.conj_apply]).symm
 
-/-- The parts of the orbit type of a componentwise product `g × h` are those of `g` together with
-those of `h`. -/
+/-- For endomorphisms `g` and `h` of finite-dimensional spaces, the parts of the orbit type of the
+componentwise product `g × h` are those of `g` together with those of `h`. -/
 @[simp]
 theorem orbitType_prodMap_parts [FiniteDimensional K W] (g : End K V) (h : End K W)
     (f : MonicIrreducible K) :
