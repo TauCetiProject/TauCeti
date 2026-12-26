@@ -103,6 +103,8 @@ injection.
   decreasing order: `s ≤ t` and `d i ≤ d' i` for `i < s`.
 * `TauCeti.IsDiscreteValuationRing.elementaryDivisors_eq_of_linearEquiv`: every decomposition
   `M ≃ ∏ i, R ⧸ 𝔪 ^ e i` computes the elementary divisors, as its positive exponents.
+* `LinearEquiv.elementaryDivisors_eq_replicate_one` gives one exponent equal to one for each
+  factor in a finite product of copies of the residue field.
 * `TauCeti.IsDiscreteValuationRing.exists_linearEquiv_pi_elementaryDivisors`: a module of finite
   length decomposes with its elementary divisors as exponents.
 * `nonempty_linearEquiv_pi_quotient_pow_iff_forall_length_eq` (same namespace): a module of finite
@@ -452,7 +454,7 @@ theorem elementaryDivisors_eq_of_linearEquiv {ι : Type*} [Fintype ι] {e : ι �
 
 /-- A module isomorphic to a finite product of residue fields has one elementary
 divisor equal to one for each factor. -/
-theorem elementaryDivisors_eq_replicate_one_of_linearEquiv
+theorem _root_.LinearEquiv.elementaryDivisors_eq_replicate_one
     {ι W : Type*} [Fintype ι] [AddCommGroup W] [Module R W]
     (f : W ≃ₗ[R] (ι → R ⧸ maximalIdeal R)) :
     elementaryDivisors R W = Multiset.replicate (Fintype.card ι) 1 := by

@@ -79,7 +79,7 @@ which a natural number generates a positive power of the maximal ideal has chara
   semiring that sends a uniformizer `x` to a nonzero nonunit reflects divisibility.
 * `TauCeti.IsDiscreteValuationRing.isLocalHom_of_not_isUnit_map`: a ring map to a semiring that
   sends a uniformizer to a nonunit is local.
-* `TauCeti.IsDiscreteValuationRing.inv_zpow_mul_algebraMap_mem_range_iff`: for an integer `a`,
+* `Irreducible.inv_zpow_mul_algebraMap_mem_range_iff`: for an integer `a`,
   `(π ^ a)⁻¹ r` lies in the image of the ring exactly when `r ∈ 𝔪 ^ a.toNat`.
 * `TauCeti.IsDiscreteValuationRing.inv_mul_algebraMap_mem_range_iff`: the case `a = 1`. For `ϖ`
   with nonzero image `π` in a field, `π⁻¹ r` lies in the image of the ring exactly when `r` lies
@@ -361,12 +361,13 @@ end Map
 /-- Dividing an element of a discrete valuation ring by a signed power of a uniformizer
 preserves integrality exactly on the corresponding nonnegative power of the maximal ideal.
 The uniformizer need only map to a unit in the ambient field. -/
-theorem inv_zpow_mul_algebraMap_mem_range_iff {K : Type*} [Field K] [Algebra S K] {ϖ : S}
+theorem _root_.Irreducible.inv_zpow_mul_algebraMap_mem_range_iff
+    {K : Type*} [Field K] [Algebra S K] {ϖ : S}
     (hϖ : Irreducible ϖ) {π : Kˣ} (hπ : algebraMap S K ϖ = π) (a : ℤ) (r : S) :
     ((π : K) ^ a)⁻¹ * algebraMap S K r ∈ (algebraMap S K).range ↔
       r ∈ maximalIdeal S ^ a.toNat := by
   rw [← hϖ.span_pow_eq_maximalIdeal_pow, Ideal.mem_span_singleton]
-  exact Algebra.inv_zpow_mul_algebraMap_mem_range_iff
+  exact Function.Injective.inv_zpow_mul_algebraMap_mem_range_iff
     (injective_algebraMap_of_irreducible hϖ hπ) hπ a r
 
 /-- Let `ϖ` be a uniformizer of a discrete valuation ring `S` with image the unit `π` of a field
@@ -375,7 +376,7 @@ theorem inv_mul_algebraMap_mem_range_iff {K : Type*} [Field K] [Algebra S K] {ϖ
     (hϖ : Irreducible ϖ) {π : Kˣ} (hπ : algebraMap S K ϖ = π) (r : S) :
     (π : K)⁻¹ * algebraMap S K r ∈ (algebraMap S K).range ↔ r ∈ maximalIdeal S := by
   simpa only [Int.toNat_one, pow_one, zpow_one] using
-    inv_zpow_mul_algebraMap_mem_range_iff hϖ hπ 1 r
+    hϖ.inv_zpow_mul_algebraMap_mem_range_iff hπ 1 r
 
 /-- An integral extension of a ring of dimension at most one in a discrete valuation ring is
 injective: its kernel is a prime strictly below the contraction of the maximal ideal. -/

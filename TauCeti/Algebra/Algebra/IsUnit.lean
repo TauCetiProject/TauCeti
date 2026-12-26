@@ -21,7 +21,7 @@ and powers of a scalar acting invertibly on `M` act invertibly. For instance, th
 
 ## Main statements
 
-* `Algebra.inv_zpow_mul_algebraMap_mem_range_iff`: in a field containing the scalar ring,
+* `Function.Injective.inv_zpow_mul_algebraMap_mem_range_iff`: in a field containing the scalar ring,
   division by a signed power of a nonzero scalar stays in the ring exactly when the
   positive part of that power divides the numerator.
 * `IsUnit.algebraMap_of_dvd`: a divisor of a scalar mapping to a unit maps to a unit.
@@ -62,7 +62,8 @@ end IsUnit
 
 /-- After embedding a ring in a field, division by a signed power of a nonzero scalar
 stays in the ring precisely when the corresponding natural power divides the numerator. -/
-theorem Algebra.inv_zpow_mul_algebraMap_mem_range_iff {S K : Type*} [CommRing S] [Field K]
+theorem Function.Injective.inv_zpow_mul_algebraMap_mem_range_iff
+    {S K : Type*} [CommRing S] [Field K]
     [Algebra S K] (hinj : Function.Injective (algebraMap S K)) {ϖ : S} {π : Kˣ}
     (hπ : algebraMap S K ϖ = π) (a : ℤ) (r : S) :
     ((π : K) ^ a)⁻¹ * algebraMap S K r ∈ (algebraMap S K).range ↔ ϖ ^ a.toNat ∣ r := by
