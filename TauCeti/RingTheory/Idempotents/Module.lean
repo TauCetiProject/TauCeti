@@ -580,8 +580,8 @@ noncomputable def spanSingletonSumEquivPi (he : OrthogonalIdempotents e) :
   letI := Classical.decEq ι
   (LinearEquiv.funUnique Unit A _).symm.trans <|
     TauCeti.piSpanSingletonLinearEquivOfMatrix (e := fun _ : Unit => ∑ i, e i) (f := e)
-      (u := fun _ i => e i) (v := fun i _ => e i) (fun _ i => he.idem i)
-      (fun i _ => he.mul_sum_of_mem (Finset.mem_univ i)) (fun _ _ => by simp [(he.idem _).eq])
+      (u := fun _ i => e i) (v := fun i _ => e i) (fun _ => he.isIdempotentElem_sum) he.idem
+      (fun _ _ => by simp [(he.idem _).eq])
       (fun i j => by simp [he.mul_eq])
 
 /-- The component of the finite ideal decomposition is right multiplication by `e i`. -/

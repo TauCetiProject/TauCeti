@@ -8,6 +8,8 @@ module
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Modules
 public import TauCeti.RepresentationTheory.KLR.Concatenation.Spanning
 import TauCeti.Algebra.BigOperators.Finset.OrderedProd
+import TauCeti.Algebra.BigOperators.Group.List
+import TauCeti.Data.Finset.Sort
 import TauCeti.RepresentationTheory.KLR.NatGenerators
 import TauCeti.Data.List.TakeDrop
 
@@ -110,20 +112,21 @@ theorem crossingPrefix_of_le (r : ℕ) (hr : n ≤ r) :
 private theorem orderedProd_crossingAt_eq_prod_map_drop (r : ℕ) :
     orderedProd (crossingAt P n) (Ico r n) =
       (((List.finRange (n + 1 - 1)).drop r).map psi).prod := by
-  induction h : n - r generalizing r with
-  | zero =>
-    rw [Finset.Ico_eq_empty_of_le (by omega), List.drop_of_length_le (by simp; omega)]
+  have hr : (List.range (n + 1 - 1)).drop r = List.range' r (n - r) := by
+    rw [List.range_eq_range', List.drop_range']
     simp
-  | succ t ih =>
-    rw [orderedProd_Ico_of_lt _ (by omega), ih (r + 1) (by omega), crossingAt_of_lt P (by omega),
-      List.drop_eq_getElem_cons (i := r) (by simp; omega), List.map_cons, List.prod_cons,
-      List.getElem_finRange, Fin.cast_mk]
+  rw [orderedProd_def, Nat.sort_Ico, ← hr, ← List.map_coe_finRange_eq_range, List.map_drop,
+    List.map_map, ← List.map_drop]
+  congr 1
+  apply List.map_congr_left
+  intro j _
+  exact crossingAt_of_lt P (Nat.lt_of_lt_of_le j.isLt (by omega))
 
 private theorem crossingPrefix_mul_orderedProd (r : ℕ) :
     crossingPrefix P n r * orderedProd (crossingAt P n) (Ico r n) =
       resolutionCrossingWord P n := by
-  rw [orderedProd_crossingAt_eq_prod_map_drop, resolutionCrossingWord, crossingPrefix,
-    ← List.prod_append, ← List.map_append, List.take_append_drop]
+  rw [orderedProd_crossingAt_eq_prod_map_drop, resolutionCrossingWord, crossingPrefix]
+  exact List.prod_map_take_mul_prod_map_drop _ _ _
 
 /-- Adding a letter to the crossing prefix multiplies it by the next crossing on the right. -/
 theorem crossingPrefix_succ (r : ℕ) (hr : r < n) :

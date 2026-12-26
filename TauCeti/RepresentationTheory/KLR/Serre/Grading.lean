@@ -250,9 +250,10 @@ def serreGradedIso (ha : A.cartan i j = 1 - m) :
       GradedModuleCat.directSumObj
         (fun b : {b : Fin (m + 1) // Odd (b : ℕ)} => serreProjective P m i j b) :=
   (serreEquiv P m ha).toGradedDirectSumIso fun d x =>
-    ((forall_congr' fun a => mem_serreProjective_piece_iff _ d (x a)).trans
+    (((forall_congr' fun a => mem_serreProjective_piece_iff _ d (x a)).trans
       (serreEquiv_mem_gradedPiece_iff ha d x).symm).trans
-        (forall_congr' fun b => (mem_serreProjective_piece_iff _ d (serreEquiv P m ha x b)).symm)
+        (forall_congr' fun b =>
+          (mem_serreProjective_piece_iff _ d (serreEquiv P m ha x b)).symm)).mp
 
 /-- The graded Serre isomorphism acts by the ungraded one. -/
 @[simp]

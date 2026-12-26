@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.KLR.NatGenerators
 public import TauCeti.RepresentationTheory.KLR.Serre.Crossings
 public import TauCeti.RingTheory.Idempotents.SplitComplex
 import TauCeti.Algebra.Ring.NegOnePow
+import TauCeti.Algebra.Group.Idempotent
 
 /-!
 # The Serre decomposition
@@ -238,7 +239,8 @@ theorem e_mul_serreIdempotent (l : ℕ) :
     e (serreSequence m i j l) * serreIdempotent P m i j l = serreIdempotent P m i j l := by
   rcases le_or_gt l m with h | h
   · obtain ⟨hE, -, -, -, hε, hε'⟩ := serreIdempotent_blocks (P := P) i j h rfl rfl
-    rw [hE, ← mul_assoc, ← (hε.mul_left hε').eq, mul_assoc, (isIdempotentElem_e P _ _).eq]
+    rw [hE]
+    exact (isIdempotentElem_e P _ _).mul_mul_eq_mul_of_commute (hε.mul_left hε')
   · rw [serreIdempotent_of_lt P i j h, mul_zero]
 
 /-- The Serre idempotent lies under its sequence idempotent on the right. -/
@@ -487,16 +489,6 @@ private theorem serreHomotopy_mul_serreDifferential_eq (l : ℕ) :
 
 section Homotopy
 
-/-- Sandwiching the ordered evaluation of a polynomial between two elements, as a linear map. -/
-private def evalBetween {N : ℕ} (x z : QuiverHeckeAlgebra P (m + 1))
-    (v : Fin N → QuiverHeckeAlgebra P (m + 1)) :
-    MvPolynomial (Fin N) k →ₗ[k] QuiverHeckeAlgebra P (m + 1) :=
-  LinearMap.mulRight k z ∘ₗ LinearMap.mulLeft k x ∘ₗ orderedProdEval v
-
-private theorem evalBetween_apply {N : ℕ} (x z : QuiverHeckeAlgebra P (m + 1))
-    (v : Fin N → QuiverHeckeAlgebra P (m + 1)) (p : MvPolynomial (Fin N) k) :
-    evalBetween x z v p = x * orderedProdEval v p * z := (rfl)
-
 /-- A polynomial in the dots next to a Serre idempotent absorbs its sequence idempotent. -/
 private theorem serreIdempotent_mul_orderedProdEval_mul_e {N : ℕ} (l : ℕ) (σ : Fin N → ℕ)
     (p : MvPolynomial (Fin N) k) :
@@ -534,21 +526,10 @@ private theorem crossingAt_mul_self_mul_e_serreSequence {s : ℕ} (hs : s < m) :
 
 variable {i j}
 
-/-- In the endpoint computations only the leading power of the dot on the repeated colour
-survives between the idempotent and the crossing product. -/
-private theorem mul_orderedProdEval_Q_mul_of_commute {E X z : QuiverHeckeAlgebra P (m + 1)}
-    {r s : ℕ} (ha : A.cartan i j = 1 - m) (hc : Commute (dotAt P m s) X)
-    (hz : ∀ a ≤ m - 1, E * dotAt P m r ^ a * X = if a = m - 1 then z else 0) :
-    E * orderedProdEval (fun t => dotAt P m (![r, s] t)) (P.Q i j) * X =
-      (P.t i j (A.ne_of_cartan_eq_one_sub ha) : k) • z := by
-  have hΦ := P.map_Q_eq_smul
-    (evalBetween E X fun t => dotAt P m (![r, s] t))
-    (fun b => z * dotAt P m s ^ b) ha
-    fun a b hab => by
-      rw [evalBetween_apply, orderedProdEval_mul_of_pairwise_commute fun _ _ _ => commute_dotAt _ _]
-      simp only [orderedProdEval_X_pow, Matrix.cons_val_zero, Matrix.cons_val_one]
-      rw [← mul_assoc, mul_assoc, (hc.pow_left b).eq, ← mul_assoc, hz a hab, ite_mul, zero_mul]
-  simpa only [evalBetween_apply, pow_zero, mul_one] using hΦ
+private theorem smul_neg_one_pow_mul_idempotent_mul {E : QuiverHeckeAlgebra P (m + 1)}
+    (hE : IsIdempotentElem E) (c : k) (s : ℕ) :
+    (c • ((-1) ^ s * E)) * E = ((-1) ^ s * c) • E := by
+  rw [smul_mul_assoc, mul_assoc, hE.eq, neg_one_pow_mul_eq_neg_one_pow_smul k, smul_smul, mul_comm]
 
 /-- At the left end of the Serre complex, `d_0 η_0 = (-1)^(m-1) t_ij E_0`. -/
 theorem serreDifferential_zero_mul_serreHomotopy_zero (ha : A.cartan i j = 1 - m) :
@@ -564,9 +545,8 @@ theorem serreDifferential_zero_mul_serreHomotopy_zero (ha : A.cartan i j = 1 - m
     (isSerreCrossings P i j).mul_descendingProd_mul_orderedProd_zero hm,
     crossingAt_mul_self_mul_e_serreSequence i j hm,
     serreIdempotent_mul_orderedProdEval_mul_e, mul_orderedProdEval_Q_mul_of_commute ha hc
-      (fun a hab => serreIdempotent_mul_dotAt_orderedProd i j hm hab),
-    smul_mul_assoc, mul_assoc, (isIdempotentElem_serreIdempotent i j 0).eq,
-    neg_one_pow_mul_eq_neg_one_pow_smul k, smul_smul, mul_comm]
+      (fun a hab => serreIdempotent_mul_dotAt_orderedProd i j hm hab)]
+  exact smul_neg_one_pow_mul_idempotent_mul (isIdempotentElem_serreIdempotent i j 0) _ _
 
 /-- At the right end of the Serre complex, `η_(m-1) d_(m-1) = t_ij E_m`. -/
 theorem serreHomotopy_mul_serreDifferential_last {n : ℕ} (ha : A.cartan i j = 1 - (n + 1 : ℕ)) :
@@ -620,7 +600,8 @@ private theorem serreIdempotent_mul_orderedProdEval_braidPolynomial_mul {l : ℕ
       have := (Finset.mem_Ico.1 hs).1
       commute_dotAt_crossingAt _ s (by omega) (by omega))
   have hΦ := P.map_braidPolynomial_eq_smul
-    (evalBetween E X fun t => dotAt P m (![l, l + 2, l + 1] t))
+    (LinearMap.mulLeftRight k (E, X) ∘ₗ
+      orderedProdEval (fun t => dotAt P m (![l, l + 2, l + 1] t)))
     (fun q => (-1) ^ (m - (l + 2)) * E * dotAt P m (l + 1) ^ q) hl ha
     fun q c b hbc => by
       have hd : E * dotAt P m l ^ b * dotAt P m (l + 2) ^ c * X = _ :=
@@ -638,7 +619,7 @@ private theorem serreIdempotent_mul_orderedProdEval_braidPolynomial_mul {l : ℕ
         rw [((commute_dotAt (l + 2) l).pow_pow c b).eq]
         exact (((commute_dotAt (l + 1) l).pow_pow q b).mul_right
           ((commute_dotAt (l + 1) (l + 2)).pow_pow q c)).eq
-      rw [evalBetween_apply,
+      rw [LinearMap.comp_apply, LinearMap.mulLeftRight_apply,
         orderedProdEval_mul_of_pairwise_commute fun _ _ _ => commute_dotAt _ _,
         orderedProdEval_mul_of_pairwise_commute fun _ _ _ => commute_dotAt _ _]
       simp only [orderedProdEval_X_pow, Matrix.cons_val]
@@ -647,7 +628,7 @@ private theorem serreIdempotent_mul_orderedProdEval_braidPolynomial_mul {l : ℕ
             rw [hdots]
             simp only [mul_assoc, (hc.pow_left q).eq]
         _ = _ := by rw [hd, ite_mul, zero_mul]
-  simpa only [evalBetween_apply, pow_zero, mul_one] using hΦ
+  simpa only [LinearMap.comp_apply, LinearMap.mulLeftRight_apply, pow_zero, mul_one] using hΦ
 
 /-- At an interior position of the Serre complex,
 `d_(l+1) η_(l+1) = η_l d_l + (-1)^(m-l-2) t_ij E_(l+1)`: this is the braid relation at the strand
@@ -662,8 +643,8 @@ theorem serreDifferential_mul_serreHomotopy_sub {l : ℕ} (ha : A.cartan i j = 1
   rw [braid_mul_e_serreSequence hl, serreIdempotent_mul_orderedProdEval_mul_e,
     serreIdempotent_mul_orderedProdEval_braidPolynomial_mul ha hl] at hX
   rw [serreDifferential_mul_serreHomotopy_eq, serreHomotopy_mul_serreDifferential_eq, ← sub_mul,
-    hX, smul_mul_assoc, mul_assoc, (isIdempotentElem_serreIdempotent i j _).eq,
-    neg_one_pow_mul_eq_neg_one_pow_smul k, smul_smul, mul_comm]
+    hX]
+  exact smul_neg_one_pow_mul_idempotent_mul (isIdempotentElem_serreIdempotent i j _) _ _
 
 variable (P m) in
 /-- The normalized contracting homotopy `(-1)^(l+m+1) t_ij⁻¹ η_l` of the Serre complex. -/
@@ -700,6 +681,11 @@ theorem serreNormalizedHomotopy_mul_serreNormalizedHomotopy (hij : i ≠ j) (l :
   rw [serreNormalizedHomotopy, serreNormalizedHomotopy, smul_mul_smul_comm,
     serreHomotopy_mul_serreHomotopy, smul_zero]
 
+private theorem sign_mul_inv_smul_sign_mul_smul (u : kˣ) {a b : ℕ}
+    (hs : (-1 : k) ^ a * (-1) ^ b = 1) (x : QuiverHeckeAlgebra P (m + 1)) :
+    ((-1 : k) ^ a * ↑u⁻¹) • (((-1 : k) ^ b * ↑u) • x) = x := by
+  rw [smul_smul, mul_mul_mul_comm, hs, Units.inv_mul, one_mul, one_smul]
+
 /-- The contraction identity at the left end of the Serre complex. -/
 theorem serreDifferential_zero_mul_serreNormalizedHomotopy_zero (ha : A.cartan i j = 1 - m) :
     serreDifferential P m i j 0 * serreNormalizedHomotopy P m (A.ne_of_cartan_eq_one_sub ha) 0 =
@@ -708,8 +694,8 @@ theorem serreDifferential_zero_mul_serreNormalizedHomotopy_zero (ha : A.cartan i
   have hs : (-1 : k) ^ (0 + m + 1) * (-1) ^ (m - 1) = 1 := by
     rw [← pow_add]
     exact Even.neg_one_pow ⟨m, by omega⟩
-  rw [serreNormalizedHomotopy, mul_smul_comm, serreDifferential_zero_mul_serreHomotopy_zero ha,
-    smul_smul, mul_mul_mul_comm, hs, Units.inv_mul, one_mul, one_smul]
+  rw [serreNormalizedHomotopy, mul_smul_comm, serreDifferential_zero_mul_serreHomotopy_zero ha]
+  exact sign_mul_inv_smul_sign_mul_smul _ hs _
 
 /-- The contraction identity at the other positions of the Serre complex. -/
 theorem serreDifferential_mul_serreNormalizedHomotopy_add (ha : A.cartan i j = 1 - m) (l : ℕ) :
@@ -724,12 +710,11 @@ theorem serreDifferential_mul_serreNormalizedHomotopy_add (ha : A.cartan i j = 1
       exact Even.neg_one_pow ⟨m, by omega⟩
     have hs' : (-1 : k) ^ (l + m + 1) = -(-1) ^ (l + 1 + m + 1) := by ring
     rw [hs', neg_mul, neg_smul, ← sub_eq_add_neg, ← smul_sub,
-      serreDifferential_mul_serreHomotopy_sub ha h, smul_smul, mul_mul_mul_comm, hs,
-      Units.inv_mul, one_mul, one_smul]
+      serreDifferential_mul_serreHomotopy_sub ha h]
+    exact sign_mul_inv_smul_sign_mul_smul _ hs _
   · have hs : (-1 : k) ^ (l + (l + 1) + 1) = 1 := Even.neg_one_pow ⟨l + 1, by omega⟩
-    rw [serreDifferential_of_le i j le_rfl, zero_mul, smul_zero, zero_add,
-      serreHomotopy_mul_serreDifferential_last ha, smul_smul, hs, one_mul, Units.inv_mul,
-      one_smul]
+    rw [serreDifferential_of_le i j le_rfl, serreHomotopy_mul_serreDifferential_last ha]
+    simp only [zero_mul, smul_zero, zero_add, hs, one_mul, smul_smul, Units.inv_mul, one_smul]
   · rw [serreDifferential_of_le i j h.le, serreDifferential_of_le i j (by omega),
       serreIdempotent_of_lt P i j h]
     simp
@@ -755,13 +740,13 @@ def serreEquiv (ha : A.cartan i j = 1 - m) :
       (∀ b : {b : Fin (m + 1) // Odd (b : ℕ)},
         (Ideal.span {serreIdempotent P m i j b} : Ideal (QuiverHeckeAlgebra P (m + 1)))) :=
   have hij := A.ne_of_cartan_eq_one_sub ha
-  evenOddSpanSingletonLinearEquiv (serreDifferential_mul_serreIdempotent i j)
-    (serreNormalizedHomotopy_mul_serreIdempotent hij)
+  evenOddSpanSingletonLinearEquiv (fun l _ => serreDifferential_mul_serreIdempotent i j l)
+    (fun l _ => serreNormalizedHomotopy_mul_serreIdempotent hij l)
     (serreDifferential_of_le i j le_rfl)
-    (serreDifferential_mul_serreDifferential i j)
-    (serreNormalizedHomotopy_mul_serreNormalizedHomotopy hij)
+    (fun l _ => serreDifferential_mul_serreDifferential i j l)
+    (fun l _ => serreNormalizedHomotopy_mul_serreNormalizedHomotopy hij l)
     (serreDifferential_zero_mul_serreNormalizedHomotopy_zero ha)
-    (serreDifferential_mul_serreNormalizedHomotopy_add ha)
+    (fun l _ => serreDifferential_mul_serreNormalizedHomotopy_add ha l)
 
 @[simp]
 theorem coe_serreEquiv_apply (ha : A.cartan i j = 1 - m)

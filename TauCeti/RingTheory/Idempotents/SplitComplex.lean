@@ -29,9 +29,9 @@ public section
 
 namespace TauCeti
 
-section Complex
+section Entries
 
-variable {A : Type*} [Semiring A] {m : ℕ} {e d h : ℕ → A}
+variable {A : Type*} [Zero A]
 
 /-- The matrix of the sum of a differential `d` and a homotopy `h` on a sequence of principal left
 ideals: the entry from position `a` to position `b` is `d a` if `b = a + 1`, is `h b` if
@@ -51,21 +51,27 @@ theorem splitComplexEntry_succ_left (d h : ℕ → A) (b : ℕ) :
 theorem splitComplexEntry_eq_zero (d h : ℕ → A) {a b : ℕ} (h₁ : b ≠ a + 1) (h₂ : a ≠ b + 1) :
     splitComplexEntry d h a b = 0 := by simp [splitComplexEntry, h₁, h₂]
 
-variable (hd : ∀ l, d l * e (l + 1) = d l) (hh : ∀ l, h l * e l = h l)
-  (hdm : d m = 0) (hdd : ∀ l, d l * d (l + 1) = 0) (hhh : ∀ l, h (l + 1) * h l = 0)
-  (h₀ : d 0 * h 0 = e 0) (h₁ : ∀ l, d (l + 1) * h (l + 1) + h l * d l = e (l + 1))
+end Entries
+
+section Complex
+
+variable {A : Type*} [Semiring A] {m : ℕ} {e d h : ℕ → A}
+  (hd : ∀ l < m, d l * e (l + 1) = d l) (hh : ∀ l < m, h l * e l = h l)
+  (hdm : d m = 0) (hdd : ∀ l, l + 2 ≤ m → d l * d (l + 1) = 0)
+  (hhh : ∀ l, l + 2 ≤ m → h (l + 1) * h l = 0)
+  (h₀ : d 0 * h 0 = e 0) (h₁ : ∀ l < m, d (l + 1) * h (l + 1) + h l * d l = e (l + 1))
 
 include hd hh in
-private theorem splitComplexEntry_mul (a b : ℕ) :
+private theorem splitComplexEntry_mul {a b : ℕ} (ha : a ≤ m) (hb : b ≤ m) :
     splitComplexEntry d h a b * e b = splitComplexEntry d h a b := by
   rw [splitComplexEntry]
   split_ifs with h₁ h₂
-  · rw [h₁, hd]
-  · rw [hh]
+  · rw [h₁, hd _ (by omega)]
+  · rw [hh _ (by omega)]
   · rw [zero_mul]
 
 include hdm hdd hhh h₀ h₁ in
-private theorem sum_splitComplexEntry_mul {a : ℕ} (ha : a ≤ m) (c : ℕ) :
+private theorem sum_splitComplexEntry_mul {a c : ℕ} (ha : a ≤ m) (hc : c ≤ m) :
     ∑ b ∈ Finset.range (m + 1), splitComplexEntry d h a b * splitComplexEntry d h b c =
       if a = c then e a else 0 := by
   have hsum : ∑ b ∈ Finset.range (m + 1), splitComplexEntry d h a b * splitComplexEntry d h b c =
@@ -85,22 +91,23 @@ private theorem sum_splitComplexEntry_mul {a : ℕ} (ha : a ≤ m) (c : ℕ) :
     · rw [splitComplexEntry_succ_left, h₀, ite_eq_left rfl]
     rw [ite_eq_right (Ne.symm hc₀)]
     rcases eq_or_ne c 2 with rfl | hc₂
-    · rw [splitComplexEntry_succ_right, hdd]
+    · rw [splitComplexEntry_succ_right, hdd _ (by omega)]
     · rw [splitComplexEntry_eq_zero _ _ (by omega) (by omega), mul_zero]
   | succ a =>
     rw [Finset.sum_eq_add_of_mem (a + 2) a (by simp; omega) (by simp; omega) (by omega)
       fun b _ hb => by rw [splitComplexEntry_eq_zero _ _ (by omega) (by omega), zero_mul],
       splitComplexEntry_succ_right, splitComplexEntry_succ_left]
-    rcases eq_or_ne c (a + 1) with rfl | hc
-    · simp [h₁]
-    rw [ite_eq_right (Ne.symm hc)]
+    rcases eq_or_ne c (a + 1) with rfl | hac
+    · simpa only [splitComplexEntry_succ_left, splitComplexEntry_succ_right, ite_true] using
+        h₁ a (by omega)
+    rw [ite_eq_right (Ne.symm hac)]
     rcases eq_or_ne c (a + 3) with rfl | hc₃
-    · rw [splitComplexEntry_succ_right, hdd,
+    · rw [splitComplexEntry_succ_right, hdd _ (by omega),
         splitComplexEntry_eq_zero _ _ (by omega) (by omega), mul_zero, add_zero]
     rw [splitComplexEntry_eq_zero (a := a + 2) (b := c) _ _ (by omega) (by omega), mul_zero,
       zero_add]
     rcases eq_or_ne a (c + 1) with rfl | hc'
-    · rw [splitComplexEntry_succ_left, hhh]
+    · rw [splitComplexEntry_succ_left, hhh _ (by omega)]
     · rw [splitComplexEntry_eq_zero _ _ (by omega) hc', mul_zero]
 
 private theorem splitComplexEntry_eq_zero_of_parity (d h : ℕ → A) {a b : ℕ}
@@ -113,15 +120,28 @@ include hdm hdd hhh h₀ h₁ in
 the idempotents, also when the intermediate positions are restricted to those of the parity opposite
 to the outer ones. -/
 private theorem sum_subtype_splitComplexEntry_mul {p : ℕ → Prop} [DecidablePred p]
-    {a : ℕ} (ha : a ≤ m) (hp : ∀ b, ¬p b → (Even a ↔ Even b)) (c : ℕ) :
+    {a c : ℕ} (ha : a ≤ m) (hc : c ≤ m) (hp : ∀ b, ¬p b → (Even a ↔ Even b)) :
     ∑ b : {b : Fin (m + 1) // p b}, splitComplexEntry d h a b * splitComplexEntry d h b c =
       if a = c then e a else 0 := by
-  rw [← sum_splitComplexEntry_mul hdm hdd hhh h₀ h₁ ha c, ← Fin.sum_univ_eq_sum_range
+  rw [← sum_splitComplexEntry_mul hdm hdd hhh h₀ h₁ ha hc, ← Fin.sum_univ_eq_sum_range
     (fun b => splitComplexEntry d h a b * splitComplexEntry d h b c)]
   exact Finset.sum_subtype_eq_sum_of_mem (p := fun b : Fin (m + 1) => p b) Finset.univ
     (fun _ _ => Finset.mem_univ _)
     (fun b => splitComplexEntry d h a b * splitComplexEntry d h b c) fun b _ hb => by
       rw [splitComplexEntry_eq_zero_of_parity d h (hp b hb), zero_mul]
+
+include hd hh hdm hdd hhh h₀ h₁ in
+private theorem isIdempotentElem_of_splitComplex {a : ℕ} (ha : a ≤ m) :
+    IsIdempotentElem (e a) := by
+  have hs : ∑ b ∈ Finset.range (m + 1), splitComplexEntry d h a b * splitComplexEntry d h b a =
+      e a := by simpa only [ite_true] using sum_splitComplexEntry_mul hdm hdd hhh h₀ h₁ ha ha
+  calc e a * e a = (∑ b ∈ Finset.range (m + 1),
+        splitComplexEntry d h a b * splitComplexEntry d h b a) * e a := by rw [hs]
+    _ = ∑ b ∈ Finset.range (m + 1), splitComplexEntry d h a b * splitComplexEntry d h b a := by
+      rw [Finset.sum_mul]
+      exact Finset.sum_congr rfl fun b hb ↦ by
+        rw [mul_assoc, splitComplexEntry_mul hd hh (Nat.le_of_lt_succ (Finset.mem_range.mp hb)) ha]
+    _ = e a := hs
 
 include hd hh hdm hdd hhh h₀ h₁ in
 /-- **The even and odd parts of a split complex of principal left ideals are isomorphic.** Let
@@ -135,15 +155,20 @@ def evenOddSpanSingletonLinearEquiv :
       (∀ b : {b : Fin (m + 1) // Odd (b : ℕ)}, (Ideal.span {e b} : Ideal A)) :=
   piSpanSingletonLinearEquivOfMatrix
     (u := fun a b => splitComplexEntry d h a b) (v := fun b a => splitComplexEntry d h b a)
-    (fun _ _ => splitComplexEntry_mul hd hh _ _) (fun _ _ => splitComplexEntry_mul hd hh _ _)
+    (fun a => isIdempotentElem_of_splitComplex hd hh hdm hdd hhh h₀ h₁
+      (Nat.le_of_lt_succ a.val.isLt))
+    (fun b => isIdempotentElem_of_splitComplex hd hh hdm hdd hhh h₀ h₁
+      (Nat.le_of_lt_succ b.val.isLt))
     (fun a a' => by
       simpa only [Subtype.ext_iff, Fin.ext_iff] using
-        sum_subtype_splitComplexEntry_mul hdm hdd hhh h₀ h₁ (p := fun b => Odd b) (by omega)
-          (fun b hb => iff_of_true a.property (Nat.not_odd_iff_even.mp hb)) a')
+        sum_subtype_splitComplexEntry_mul hdm hdd hhh h₀ h₁ (p := fun b => Odd b)
+          (Nat.le_of_lt_succ a.val.isLt) (Nat.le_of_lt_succ a'.val.isLt)
+          (fun b hb => iff_of_true a.property (Nat.not_odd_iff_even.mp hb)))
     (fun b b' => by
       simpa only [Subtype.ext_iff, Fin.ext_iff] using
-        sum_subtype_splitComplexEntry_mul hdm hdd hhh h₀ h₁ (p := fun b => Even b) (by omega)
-          (fun a ha => iff_of_false (Nat.not_even_iff_odd.mpr b.property) ha) b')
+        sum_subtype_splitComplexEntry_mul hdm hdd hhh h₀ h₁ (p := fun b => Even b)
+          (Nat.le_of_lt_succ b.val.isLt) (Nat.le_of_lt_succ b'.val.isLt)
+          (fun a ha => iff_of_false (Nat.not_even_iff_odd.mpr b.property) ha))
 
 @[simp]
 theorem coe_evenOddSpanSingletonLinearEquiv_apply

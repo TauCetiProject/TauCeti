@@ -115,4 +115,22 @@ theorem dotAt_mul_crossingAt (s : ℕ) :
     sameColorAt_of_lt P hs]
   exact y_mul_psi_eq_sub (P := P) (n := m + 1) ⟨s, hs⟩
 
+/-- Evaluating `Q_ij` between two elements gives its leading coefficient times the surviving
+leading dot power, when lower powers vanish and the second dot commutes with the right factor. -/
+theorem mul_orderedProdEval_Q_mul_of_commute {i j : I} {m : ℕ}
+    {E X z : QuiverHeckeAlgebra P (m + 1)}
+    {r s : ℕ} (ha : A.cartan i j = 1 - m) (hc : Commute (dotAt P m s) X)
+    (hz : ∀ a ≤ m - 1, E * dotAt P m r ^ a * X = if a = m - 1 then z else 0) :
+    E * orderedProdEval (fun t => dotAt P m (![r, s] t)) (P.Q i j) * X =
+      (P.t i j (A.ne_of_cartan_eq_one_sub ha) : k) • z := by
+  have hΦ := P.map_Q_eq_smul
+    (LinearMap.mulLeftRight k (E, X) ∘ₗ orderedProdEval (fun t => dotAt P m (![r, s] t)))
+    (fun b => z * dotAt P m s ^ b) ha
+    fun a b hab => by
+      rw [LinearMap.comp_apply, LinearMap.mulLeftRight_apply,
+        orderedProdEval_mul_of_pairwise_commute fun _ _ _ => commute_dotAt _ _]
+      simp only [orderedProdEval_X_pow, Matrix.cons_val_zero, Matrix.cons_val_one]
+      rw [← mul_assoc, mul_assoc, (hc.pow_left b).eq, ← mul_assoc, hz a hab, ite_mul, zero_mul]
+  simpa only [LinearMap.comp_apply, LinearMap.mulLeftRight_apply, pow_zero, mul_one] using hΦ
+
 end TauCeti.KLR.QuiverHeckeAlgebra

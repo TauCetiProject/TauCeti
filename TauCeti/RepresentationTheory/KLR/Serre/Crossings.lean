@@ -109,6 +109,13 @@ theorem mul_pow_mul_descendingProd {p q κ : ℕ → R} {σ D : R} {N : ℕ} (h�
 
 end Semiring
 
+private theorem commute_descendingProd_orderedProd {R : Type*} [Monoid R] {p : ℕ → R} {m t r : ℕ}
+    (hp : ∀ a b, a + 2 ≤ b → b < m → Commute (p a) (p b)) (hr : t < r) :
+    Commute (descendingProd p t) (orderedProd p (Finset.Ico r m)) :=
+  commute_orderedProd fun _ hs => by
+    obtain ⟨hrs, hs⟩ := Finset.mem_Ico.1 hs
+    exact (commute_descendingProd fun _ hs' => (hp _ _ (by omega) hs).symm).symm
+
 section MonoidWithZero
 
 variable {R : Type*} [MonoidWithZero R]
@@ -205,15 +212,22 @@ private theorem descendingProd_mul_crossing {k r t : ℕ} (hk : k ≤ m) (ht : t
           rw [h.braid hk (by omega) (by omega)]
           simp only [descendingProd_succ, mul_assoc, hε.eq]
   | succ t hrt ih =>
-    rw [descendingProd_succ, mul_assoc, mul_assoc, ← mul_assoc _ (p (r + 1)), ih (by omega),
-      ← mul_assoc, ← mul_assoc, ← mul_assoc, ((h.distant hrt (by omega)).symm).eq]
+    calc descendingProd p (t + 1) * p (r + 1) * ε k
+        = p t * (descendingProd p t * p (r + 1) * ε k) := by
+            simp only [descendingProd_succ, mul_assoc]
+      _ = p t * (p r * descendingProd p t * ε k) := by rw [ih (by omega)]
+      _ = p r * descendingProd p (t + 1) * ε k := by
+        simp only [descendingProd_succ, mul_assoc, (h.distant hrt (by omega)).symm.left_comm]
 
 private theorem descendingProd_mul_crossing_zero {k t : ℕ} (hk : k ≤ m) (h₂ : 2 ≤ k)
     (h₁ : 1 ≤ t) : descendingProd p t * p 0 * ε k = 0 := by
   induction t, h₁ using Nat.le_induction with
   | base => simpa [descendingProd_succ] using h.square (s := 0) hk (by omega) (by omega) (by omega)
   | succ t _ ih =>
-    rw [descendingProd_succ, mul_assoc, mul_assoc, ← mul_assoc _ (p 0), ih, mul_zero]
+    calc descendingProd p (t + 1) * p 0 * ε k
+        = p t * (descendingProd p t * p 0 * ε k) := by
+            simp only [descendingProd_succ, mul_assoc]
+      _ = 0 := by rw [ih, mul_zero]
 
 /-- Two nested descending products vanish. -/
 private theorem descendingProd_mul_descendingProd {k s t : ℕ} (hk : k ≤ m) (h₂ : 2 ≤ k)
@@ -225,9 +239,15 @@ private theorem descendingProd_mul_descendingProd {k s t : ℕ} (hk : k ≤ m) (
   | succ s hs ih =>
     obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le' hs
     have hε := h.commute_descendingProd_seq (t := r + 1) hk (by omega)
-    rw [descendingProd_succ, ← mul_assoc, mul_assoc, hε.eq, ← mul_assoc,
-      h.descendingProd_mul_crossing hk ht (by omega), mul_assoc, ← hε.eq, mul_assoc,
-      ← mul_assoc _ _ (ε k), ih (by omega), mul_zero]
+    calc descendingProd p t * descendingProd p (r + 1 + 1) * ε k
+        = (descendingProd p t * p (r + 1) * ε k) * descendingProd p (r + 1) := by
+            rw [descendingProd_succ p (r + 1)]
+            simp only [mul_assoc, hε.eq]
+      _ = (p r * descendingProd p t * ε k) * descendingProd p (r + 1) := by
+        rw [h.descendingProd_mul_crossing hk ht (by omega)]
+      _ = p r * (descendingProd p t * descendingProd p (r + 1) * ε k) := by
+        simp only [mul_assoc, hε.eq]
+      _ = 0 := by rw [ih (by omega), mul_zero]
 
 private theorem seq_mul_descendingProd {k : ℕ} (hk : k < m) :
     ε k * descendingProd p (k + 1) = descendingProd p (k + 1) * ε (k + 1) := by
@@ -287,12 +307,6 @@ private theorem commute_orderedProd_seq {k r : ℕ} (hr : k < r) :
     obtain ⟨hrs, hs⟩ := Finset.mem_Ico.1 hs
     exact (h.commute (by omega) hs (by omega) (by omega)).symm
 
-private theorem commute_descendingProd_orderedProd {t r : ℕ} (hr : t < r) :
-    Commute (descendingProd p t) (orderedProd p (Finset.Ico r m)) :=
-  commute_orderedProd fun _ hs => by
-    obtain ⟨hrs, hs⟩ := Finset.mem_Ico.1 hs
-    exact (commute_descendingProd fun _ hs' => (h.distant (by omega) hs).symm).symm
-
 /-- At the left end only one composite of a descending and an ascending product occurs. -/
 theorem mul_descendingProd_mul_orderedProd_zero (hm : 0 < m) :
     E 0 * descendingProd p 1 * orderedProd p (Finset.Ico 0 m) =
@@ -327,26 +341,28 @@ theorem IsSerreCrossings.mul_descendingProd_mul_orderedProd_sub {m k : ℕ} {p �
       E (k + 1) * orderedProd p (Finset.Ico k m) * descendingProd p (k + 1) =
     E (k + 1) * ((p (k + 1) * p k * p (k + 1) - p k * p (k + 1) * p k) * ε (k + 1)) *
       (descendingProd p k * orderedProd p (Finset.Ico (k + 2) m)) := by
-  have hdu := h.commute_descendingProd_orderedProd (t := k) (r := k + 2) (by omega)
+  have hdu := commute_descendingProd_orderedProd (t := k) (r := k + 2) (fun _ _ => h.distant)
+    (by omega)
   have hd : Commute (descendingProd p k) (p (k + 1)) :=
     (commute_descendingProd fun s hs => (h.distant (by omega) hk).symm).symm
   have hu : Commute (p k) (orderedProd p (Finset.Ico (k + 2) m)) :=
     commute_orderedProd fun s hs => h.distant (Finset.mem_Ico.1 hs).1 (Finset.mem_Ico.1 hs).2
   -- Both cubic products preserve the position of the distinguished strand.
-  have h₁ : ε (k + 1) * (p (k + 1) * p k * p (k + 1)) =
-      p (k + 1) * p k * p (k + 1) * ε (k + 1) := by
-    rw [← mul_assoc, ← mul_assoc, h.shift hk, mul_assoc (p _),
-      ← (h.commute hk (by omega) (by omega) (by omega)).eq, mul_assoc, mul_assoc, h.shift' hk]
-    simp only [mul_assoc]
-  have h₂ : ε (k + 1) * (p k * p (k + 1) * p k) = p k * p (k + 1) * p k * ε (k + 1) := by
-    rw [← mul_assoc, ← mul_assoc, h.shift' (by omega), mul_assoc (p _),
-      ← (h.commute (by omega) hk (by omega) (by omega)).eq, mul_assoc, mul_assoc,
-      h.shift (by omega)]
-    simp only [mul_assoc]
-  rw [sub_mul, ← h₁, ← h₂, mul_sub, sub_mul, ← mul_assoc (E _), ← mul_assoc (E _),
-    h.mul_seq hk.le, orderedProd_Ico_of_lt p hk, orderedProd_Ico_of_lt p (k := k) (by omega),
-    orderedProd_Ico_of_lt p hk, descendingProd_succ, descendingProd_succ]
-  simp only [mul_assoc, hd.left_comm, hu.left_comm, hdu.eq]
+  have h₁ : Commute (p (k + 1) * p k * p (k + 1)) (ε (k + 1)) :=
+    ((show SemiconjBy (p (k + 1)) (ε (k + 2)) (ε (k + 1)) from (h.shift hk).symm).mul_left
+      (h.commute (k := k + 2) (s := k) (by omega) (by omega) (by omega) (by omega))).mul_left
+      (h.shift' hk).symm
+  have h₂ : Commute (p k * p (k + 1) * p k) (ε (k + 1)) :=
+    ((show SemiconjBy (p k) (ε k) (ε (k + 1)) from (h.shift' (by omega)).symm).mul_left
+      (h.commute (k := k) (s := k + 1) (by omega) hk (by omega) (by omega))).mul_left
+      (h.shift (by omega)).symm
+  calc _ = E (k + 1) * (p (k + 1) * p k * p (k + 1) - p k * p (k + 1) * p k) *
+        (descendingProd p k * orderedProd p (Finset.Ico (k + 2) m)) := by
+          rw [orderedProd_Ico_of_lt p (k := k) (by omega), orderedProd_Ico_of_lt p hk]
+          simp only [descendingProd_succ, mul_assoc, hd.left_comm, hu.left_comm, hdu.eq, sub_mul,
+            mul_sub]
+    _ = _ := by
+      rw [(h₁.sub_left h₂).eq, ← mul_assoc (E _), h.mul_seq hk.le]
 
 /-- The mirror image of `mul_pow_mul_descendingProd` for the ascending product
 `p r * p (r + 1) * ⋯ * p (m - 1)`. -/
@@ -389,10 +405,7 @@ theorem mul_pow_mul_pow_mul_descendingProd_mul_orderedProd {m k : ℕ} {p q κ :
       exact hqp _ _ hs (by omega) (by omega)
   have hdn : Commute (q (k + 2)) (descendingProd p k) :=
     commute_descendingProd fun s hs => hqp _ _ (by omega) (by omega) (by omega)
-  have hdu : Commute (descendingProd p k) (orderedProd p (Finset.Ico (k + 2) m)) :=
-    commute_orderedProd fun s hs => by
-      obtain ⟨hks, hs⟩ := Finset.mem_Ico.1 hs
-      exact (commute_descendingProd fun r hr => (hp r s (by omega) hs).symm).symm
+  have hdu := commute_descendingProd_orderedProd (t := k) (r := k + 2) hp (by omega)
   have hU {a : ℕ} (ha : a ≤ m - (k + 2)) := mul_pow_mul_orderedProd (D := D) (r := k + 2)
     (by omega) hq hκ (fun r s hs hrs => hqp r s hs (by omega) (by omega)) hslide'
     (fun s hs hrs => hD s hs (by omega) (by omega))

@@ -128,6 +128,12 @@ theorem IsIdempotentElem.matrix_map_piSingle {J : Type*} [DecidableEq J] {R : J 
 
 end NonUnitalNonAssocSemiring
 
+/-- A diagonal matrix with idempotent entries is idempotent. -/
+theorem Matrix.isIdempotentElem_diagonal {A ι : Type*} [NonUnitalNonAssocSemiring A]
+    [Fintype ι] [DecidableEq ι] {e : ι → A} (he : ∀ i, IsIdempotentElem (e i)) :
+    IsIdempotentElem (Matrix.diagonal e) := by
+  simp [IsIdempotentElem, Matrix.diagonal_mul_diagonal, (he _).eq]
+
 /-- The coordinate projector `diagonal (s.indicator 1)`, with diagonal entries `1` at the indices
 in `s` and `0` elsewhere, is idempotent. -/
 theorem Matrix.isIdempotentElem_diagonal_indicator_one {A ι : Type*} [NonAssocSemiring A]

@@ -172,8 +172,8 @@ theorem mul_map_dividedPowerIdempotent_eq_self_iff {B F : Type*}
           (cornerNilHeckeEquiv P n c).symm.toLinearMap.toAddMonoidHom))
     have hZ (z) : Z z = x * φ ((cornerNilHeckeEquiv P n c).symm z).val := by simp [Z]
     have h := Z.map_dividedPowerIdempotent_eq_map_one fun r a => by
-      rw [hZ, val_cornerNilHeckeEquiv_symm_mul, val_cornerNilHeckeEquiv_symm_d, map_mul,
-        map_neg, map_mul, neg_mul, mul_neg, ← mul_assoc, ← mul_assoc, he, hψ, zero_mul, neg_zero]
+      rw [hZ, val_cornerNilHeckeEquiv_symm_mul, val_cornerNilHeckeEquiv_symm_d]
+      simp only [map_mul, map_neg, neg_mul, mul_neg, ← mul_assoc, he, hψ, zero_mul, neg_zero]
     rw [hZ, hZ, map_one, IsIdempotentElem.Corner.val_one, he, ← dividedPowerIdempotent_def] at h
     exact h
 
@@ -260,9 +260,9 @@ theorem exists_linearEquiv_pi_span_map_dividedPowerIdempotent :
       ∀ b : B, (∀ z, Commute b (φ z)) → ∀ (x : (Ideal.span {φ (e fun _ => c)} : Ideal B))
         (hx : (x : B) * b ∈ (Ideal.span {φ (e fun _ => c)} : Ideal B)) (a : ArtinExponent n),
         (Φ ⟨(x : B) * b, hx⟩ a : B) = (Φ x a : B) * b := by
-  obtain ⟨g, t, hg, ht, htg, hgt⟩ := exists_map_mul_eq_ite_and_sum_mul_eq_e P n c φ
+  obtain ⟨g, t, hg, -, htg, hgt⟩ := exists_map_mul_eq_ite_and_sum_mul_eq_e P n c φ
   refine ⟨piSpanSingletonLinearEquiv (g := fun a => φ (g a)) (t := fun a => φ (t a))
-    hg htg hgt ht, fun b hb x hx a => ?_⟩
+    hg htg hgt, fun b hb x hx a => ?_⟩
   simp only [coe_piSpanSingletonLinearEquiv_apply, mul_assoc, (hb (g a)).eq]
 
 /-- **`e(cⁿ)M ≅ (e(c^(n))M)^(n!)` along a ring homomorphism.** For every ring homomorphism
@@ -283,11 +283,11 @@ theorem exists_linearEquiv_pi_smul_top_map_dividedPowerIdempotent :
       ∀ b : B, (∀ z, Commute b (φ z)) → ∀ (x : ↥(φ (e fun _ => c) • (⊤ : Submodule S M)))
         (hx : b • (x : M) ∈ φ (e fun _ => c) • (⊤ : Submodule S M)) (a : ArtinExponent n),
         (Φ ⟨b • (x : M), hx⟩ a : M) = b • (Φ x a : M) := by
-  obtain ⟨g, t, hg, ht, htg, hgt⟩ := exists_map_mul_eq_ite_and_sum_mul_eq_e P n c φ
+  obtain ⟨g, t, hg, -, htg, hgt⟩ := exists_map_mul_eq_ite_and_sum_mul_eq_e P n c φ
   refine ⟨g, t, ?_⟩
   intro S M _ _ _ _ _
   refine ⟨smulTopPiLinearEquiv (g := fun a => φ (g a)) (t := fun a => φ (t a))
-    hg htg hgt ht,
+    hg htg hgt,
     (fun x a => coe_smulTopPiLinearEquiv_apply ..),
     (fun x => coe_smulTopPiLinearEquiv_symm_apply ..), fun b hb x hx a => ?_⟩
   simp only [coe_smulTopPiLinearEquiv_apply, smul_smul, (hb (t a)).eq]

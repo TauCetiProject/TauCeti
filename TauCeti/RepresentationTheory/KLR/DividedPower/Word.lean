@@ -296,9 +296,9 @@ theorem exists_linearEquiv_pi_span_dividedPowerWordIdempotent (w : List (I × �
           QuiverHeckeAlgebra P (dividedPowerWordLength w)]
         (ι → (Ideal.span {dividedPowerWordIdempotent P w} :
           Ideal (QuiverHeckeAlgebra P (dividedPowerWordLength w))))) := by
-  obtain ⟨ι, _, _, hcard, g, t, hg, ht, htg, hgt⟩ :=
+  obtain ⟨ι, _, _, hcard, g, t, hg, -, htg, hgt⟩ :=
     exists_mul_eq_ite_and_sum_mul_eq_e_dividedPowerWordSequence P w
-  exact ⟨ι, inferInstance, hcard, ⟨piSpanSingletonLinearEquiv hg htg hgt ht⟩⟩
+  exact ⟨ι, inferInstance, hcard, ⟨piSpanSingletonLinearEquiv hg htg hgt⟩⟩
 
 /-! ### Induction products -/
 
