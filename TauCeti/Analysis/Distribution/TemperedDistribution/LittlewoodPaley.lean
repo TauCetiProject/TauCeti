@@ -140,8 +140,6 @@ blocks `Δⱼ u`.
   (`TemperedDistribution.enlargedLittlewoodPaleyBlock_compL_littlewoodPaleyBlock`) and annihilated
   by distant blocks
   (`TemperedDistribution.littlewoodPaleyBlock_compL_enlargedLittlewoodPaleyBlock_eq_zero`).
-* `TemperedDistribution.exists_littlewoodPaleyBlock_eq_sum_Ico`: each block of one bump function
-  is a sum of boundedly many blocks of another, composed with it.
 * `TemperedDistribution.littlewoodPaleyBlock_besselPotential_comm`,
   `TemperedDistribution.littlewoodPaleyBlock_postcomp`,
   `TemperedDistribution.littlewoodPaleyBlock_postcomp_eq_compLp`: the blocks commute with the
@@ -690,29 +688,6 @@ theorem littlewoodPaleyBlock_enlargedLittlewoodPaleyBlock_eq_zero {L L' : ℕ}
     {j k : ℕ} (hjk : k + (L + L') ≤ j ∨ j + (L + L') ≤ k) (u : 𝓢'(E, F)) :
     littlewoodPaleyBlock F φ k (enlargedLittlewoodPaleyBlock F φ L j u) = 0 :=
   congr($(littlewoodPaleyBlock_compL_enlargedLittlewoodPaleyBlock_eq_zero (F := F) φ hL' hjk) u)
-
-/-- **Change of bump function.** The blocks `Δⱼ` and `Δ'ₖ` built from two bump functions `φ` and
-`φ'` interact only at nearby indices: there is `L`, depending only on `F`, `φ` and `φ'`, such that
-`Δ'ⱼ u = ∑_{j - L ≤ k < j + L} Δ'ⱼ Δₖ u` for every `j` and every tempered distribution `u`. -/
-theorem exists_littlewoodPaleyBlock_eq_sum_Ico (φ' : ContDiffBump (0 : E)) :
-    ∃ L : ℕ, ∀ (j : ℕ) (u : 𝓢'(E, F)), littlewoodPaleyBlock F φ' j u =
-      ∑ k ∈ Finset.Ico (j - L) (j + L),
-        littlewoodPaleyBlock F φ' j (littlewoodPaleyBlock F φ k u) := by
-  obtain ⟨L₁, hL₁⟩ := exists_littlewoodPaleyBlock_compL_eq_zero (F := F) φ φ'
-  obtain ⟨L₂, hL₂⟩ := exists_littlewoodPaleyBlock_compL_eq_zero (F := F) φ' φ
-  refine ⟨max L₁ L₂, fun j u ↦ ?_⟩
-  -- Apply `Δ'ⱼ` to the reconstruction `u = ∑ₖ Δₖ u`: the partial sums are eventually constant.
-  have h := ((map_continuous (littlewoodPaleyBlock F φ' j)).tendsto u).comp
-    (tendsto_sum_littlewoodPaleyBlock φ u)
-  refine tendsto_nhds_unique h (tendsto_const_nhds.congr' ?_)
-  filter_upwards [eventually_ge_atTop (j + max L₁ L₂)] with N hN
-  simp only [Function.comp_apply, map_sum]
-  refine Finset.sum_subset (fun k hk ↦ Finset.mem_range.2 ((Finset.mem_Ico.1 hk).2.trans_le hN))
-    fun k _ hk ↦ ?_
-  rw [Finset.mem_Ico, not_and_or, not_le, not_lt] at hk
-  rcases hk with hk | hk
-  · exact congr($((hL₁ k j (by omega)).2) u)
-  · exact congr($((hL₂ j k (by omega)).1) u)
 
 /-- **Low-pass truncations against single blocks.** There is `L`, depending only on `F` and `φ`,
 such that the low-pass truncation `S_N = ∑_{j ≤ N} Δⱼ` fixes the block `Δₖ u` when `k + L ≤ N`, and
