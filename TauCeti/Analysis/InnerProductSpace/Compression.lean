@@ -8,9 +8,12 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import TauCeti.Algebra.Group.Semiconj
+import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.InnerProductSpace.Continuous
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
 # Compressions of operators
@@ -28,6 +31,9 @@ subspace does not decrease its norm
 the commutant of a star-preserving family `π` whose vectors `π a (X ξ)` span a dense subspace is
 uniquely determined by the compressions `(T ∘L π a).compression X`
 (`TauCeti.eq_of_commute_of_compression_comp_eq`).
+Compression along a linear isometry is contractive in the operator norm. If the ambient operator
+is at distance strictly less than one from the identity, its compression along a linear isometry,
+in particular to a complete subspace, is invertible, with an explicit bound on the inverse norm.
 
 For an algebraic endomorphism `U` and a subspace `Z` with an orthogonal projection,
 `Submodule.orthogonalCompression Z U` is the restriction of `U` followed by projection onto `Z`.
@@ -130,6 +136,50 @@ theorem compression_one (V : F →ₗᵢ[𝕜] E) :
     (1 : E →L[𝕜] E).compression V.toContinuousLinearMap = 1 := by
   rw [compression_def, one_def, id_comp, LinearIsometry.adjoint_comp_self]
 
+/-- Compressing along a bounded operator costs at most the square of its norm. -/
+theorem norm_compression_le : ‖A.compression X‖ ≤ ‖X‖ ^ 2 * ‖A‖ := by
+  calc
+    ‖A.compression X‖ ≤ ‖adjoint X‖ * ‖A ∘L X‖ := opNorm_comp_le _ _
+    _ ≤ ‖X‖ * (‖A‖ * ‖X‖) := by
+      rw [adjoint.norm_map]
+      exact mul_le_mul_of_nonneg_left (opNorm_comp_le _ _) (norm_nonneg _)
+    _ = ‖X‖ ^ 2 * ‖A‖ := by rw [pow_two]; ac_rfl
+
+/-- Compressing along a linear isometry does not increase the operator norm. -/
+theorem norm_compression_toContinuousLinearMap_le (V : F →ₗᵢ[𝕜] E) :
+    ‖A.compression V.toContinuousLinearMap‖ ≤ ‖A‖ := by
+  calc
+    _ ≤ ‖V.toContinuousLinearMap‖ ^ 2 * ‖A‖ := A.norm_compression_le _
+    _ ≤ 1 ^ 2 * ‖A‖ := by gcongr; exact V.norm_toContinuousLinearMap_le
+    _ = ‖A‖ := by rw [one_pow, one_mul]
+
+/-- Compression along a linear isometry does not increase the distance to the identity. -/
+theorem norm_compression_toContinuousLinearMap_sub_one_le (V : F →ₗᵢ[𝕜] E) :
+    ‖A.compression V.toContinuousLinearMap - 1‖ ≤ ‖A - 1‖ := by
+  rw [← compression_one V, ← compression_sub]
+  exact (A - 1).norm_compression_toContinuousLinearMap_le V
+
+/-- The compression along a linear isometry of an operator at distance less than one from the
+identity is invertible. -/
+theorem _root_.LinearIsometry.isInvertible_compression_of_norm_sub_one_lt_one
+    (V : F →ₗᵢ[𝕜] E) {A : E →L[𝕜] E} (hA : ‖A - 1‖ < 1) :
+    (A.compression V.toContinuousLinearMap).IsInvertible := by
+  have h := (A.norm_compression_toContinuousLinearMap_sub_one_le V).trans_lt hA
+  rw [norm_sub_rev] at h
+  simpa only [sub_sub_cancel, ← isInvertible_iff_isUnit] using isUnit_one_sub_of_norm_lt_one h
+
+/-- The Neumann bound for the inverse of the compression along a linear isometry of an operator
+close to the identity. -/
+theorem _root_.LinearIsometry.norm_inverse_compression_le_of_norm_sub_one_lt_one
+    (V : F →ₗᵢ[𝕜] E) {A : E →L[𝕜] E} (hA : ‖A - 1‖ < 1) :
+    ‖(A.compression V.toContinuousLinearMap).inverse‖ ≤ (1 - ‖A - 1‖)⁻¹ := by
+  have h := A.norm_compression_toContinuousLinearMap_sub_one_le V
+  have hinv := (isInvertible_id (R := 𝕜) (M := F)).norm_inverse_le_of_mul_norm_sub_lt
+    (B := A.compression V.toContinuousLinearMap) (M := 1) (by rw [inverse_id]; exact norm_id_le)
+    (by rw [one_mul, ← one_def]; exact h.trans_lt hA)
+  rw [one_mul, one_div, ← one_def] at hinv
+  exact hinv.trans (inv_anti₀ (sub_pos.mpr hA) (sub_le_sub_left h 1))
+
 /-- Compressing in two steps is compressing along the composite. -/
 theorem compression_comp {G : Type*} [NormedAddCommGroup G] [InnerProductSpace 𝕜 G]
     [CompleteSpace G] (Y : G →L[𝕜] F) :
@@ -212,6 +262,44 @@ theorem hasEigenvalue_of_hasEigenvalue_compression_orthogonal_span_singleton {A 
 end ContinuousLinearMap
 
 namespace Submodule
+
+section Norm
+
+open ContinuousLinearMap
+
+variable (S : Submodule 𝕜 E) [CompleteSpace S]
+
+/-- Compressing the identity to a complete subspace gives its identity operator. -/
+@[simp]
+theorem compression_one_subtypeL : (1 : E →L[𝕜] E).compression S.subtypeL = 1 := by
+  simpa only [S.subtypeₗᵢ_toContinuousLinearMap] using compression_one S.subtypeₗᵢ
+
+/-- Compressing to a complete subspace does not increase the operator norm. -/
+theorem norm_compression_subtypeL_le (A : E →L[𝕜] E) :
+    ‖A.compression S.subtypeL‖ ≤ ‖A‖ := by
+  simpa only [S.subtypeₗᵢ_toContinuousLinearMap] using
+    A.norm_compression_toContinuousLinearMap_le S.subtypeₗᵢ
+
+/-- The operator-norm distance to the identity does not increase under compression to a subspace. -/
+theorem norm_compression_subtypeL_sub_one_le (A : E →L[𝕜] E) :
+    ‖A.compression S.subtypeL - 1‖ ≤ ‖A - 1‖ := by
+  simpa only [S.subtypeₗᵢ_toContinuousLinearMap] using
+    A.norm_compression_toContinuousLinearMap_sub_one_le S.subtypeₗᵢ
+
+/-- The compression of an operator at distance less than one from the identity is invertible. -/
+theorem isInvertible_compression_subtypeL_of_norm_sub_one_lt_one
+    {A : E →L[𝕜] E} (hA : ‖A - 1‖ < 1) : (A.compression S.subtypeL).IsInvertible := by
+  simpa only [S.subtypeₗᵢ_toContinuousLinearMap] using
+    S.subtypeₗᵢ.isInvertible_compression_of_norm_sub_one_lt_one hA
+
+/-- The Neumann bound for the inverse of a compression close to the identity. -/
+theorem norm_inverse_compression_subtypeL_le_of_norm_sub_one_lt_one
+    {A : E →L[𝕜] E} (hA : ‖A - 1‖ < 1) :
+    ‖(A.compression S.subtypeL).inverse‖ ≤ (1 - ‖A - 1‖)⁻¹ := by
+  simpa only [S.subtypeₗᵢ_toContinuousLinearMap] using
+    S.subtypeₗᵢ.norm_inverse_compression_le_of_norm_sub_one_lt_one hA
+
+end Norm
 
 /-- Compression of an ambient operator to `Z` by orthogonal projection. -/
 def orthogonalCompression {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
