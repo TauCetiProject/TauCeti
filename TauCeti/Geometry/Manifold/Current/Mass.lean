@@ -13,7 +13,6 @@ public import Mathlib.Topology.VectorBundle.Riemannian
 import TauCeti.Geometry.Manifold.DifferentialForm.Comass
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
-import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Norm
 
 /-!
 # Mass of currents on a Riemannian manifold
@@ -91,7 +90,8 @@ theorem continuous_norm_formEquiv [IsContinuousRiemannianBundle E (fun x : M ↦
 /-- The comass of a test form is uniformly bounded when the Riemannian metric is continuous. -/
 theorem exists_bound_norm_formEquiv [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
     (s : TestForm I M k) : ∃ C : ℝ≥0, ∀ x, ‖formEquiv s x‖ ≤ C := by
-  obtain ⟨C, hC⟩ := (s.isSmoothForm_formEquiv.of_le bot_le).exists_bound_norm_of_isCompact (formEquiv s).isCompact_tsupport
+  obtain ⟨C, hC⟩ := (s.isSmoothForm_formEquiv.of_le bot_le).exists_bound_norm_of_isCompact
+    (formEquiv s).isCompact_tsupport
   refine ⟨C, fun x ↦ ?_⟩
   by_cases hx : formEquiv s x = 0
   · rw [norm_formEquiv_eq_zero (formEquiv_apply_eq_zero_iff.1 hx)]
