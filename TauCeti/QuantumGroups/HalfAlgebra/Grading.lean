@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import TauCeti.Algebra.FreeAlgebra.Grading
 public import TauCeti.QuantumGroups.HalfAlgebra.Basic
+public import TauCeti.QuantumGroups.HalfAlgebra.Quotient.Grading
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 
 import TauCeti.Algebra.Group.FreeCommMonoidCharacter
@@ -22,8 +23,10 @@ The form on the free algebra pairs words of distinct multidegrees to zero. Its r
 therefore homogeneous, so the word grading descends to the half algebra. The descended form is
 perfect on each component over a field. In particular this gives the degreewise duality used to
 construct canonical tensors from the half pairing. The diagonal scaling `θᵢ ↦ cᵢθᵢ` acts on the
-component of multidegree `ν` by the scalar `∏ᵢ cᵢ^(νᵢ)`. The component of multidegree `0` consists
-of the scalars, so over a domain `0` and `1` are the only idempotents of the half algebra.
+component of multidegree `ν` by the scalar `∏ᵢ cᵢ^(νᵢ)`. The left and right skew derivatives `Lᵢ`
+and `Rᵢ` lower the multidegree by `αᵢ`, and vanish on the components whose multidegree does not
+involve `αᵢ`. The component of multidegree `0` consists of the scalars, so over a domain `0` and `1`
+are the only idempotents of the half algebra.
 
 ## References
 
@@ -180,6 +183,74 @@ theorem halfScale_eq_smul_of_mem_halfGradedPiece (c : I → R) {ν : I →₀ �
   rw [halfGradedPiece_eq_wordSpan] at hx
   simpa [ψ] using AlgHom.apply_eq_smul_of_mem_wordSpan (halfScale χ hχ c) ψ
     (fun i => by simp [ψ]) hx
+
+section SkewDerivative
+
+open Finsupp (single)
+
+variable {χ hχ} {i : I} {ν : I →₀ ℕ} {x : Half χ hχ}
+
+local notation "𝒜" => halfGradedPiece χ hχ
+
+/-- The left skew derivative `Lᵢ` of the half algebra lowers the multidegree by `αᵢ`. -/
+theorem halfRemove_mem_halfGradedPiece (hx : x ∈ 𝒜 (ν + single i 1)) :
+    halfRemove χ hχ i x ∈ 𝒜 ν := by
+  simpa only [halfRemove_eq_remove] using
+    HalfQuotient.remove_mem_quotientPiece _ _ _ hx
+
+/-- The left skew derivative `Lᵢ` of the half algebra vanishes in the multidegrees `ν` with
+`νᵢ = 0`. -/
+theorem halfRemove_eq_zero_of_mem_halfGradedPiece (hν : ν i = 0) (hx : x ∈ 𝒜 ν) :
+    halfRemove χ hχ i x = 0 := by
+  simpa only [halfRemove_eq_remove] using
+    HalfQuotient.remove_eq_zero_of_mem_quotientPiece _ _ _ hν hx
+
+/-- The iterate `Lᵢⁿ` of the left skew derivative of the half algebra vanishes in multidegree `ν`
+for `n > νᵢ`. -/
+theorem iterate_halfRemove_eq_zero_of_mem_halfGradedPiece {n : ℕ} (hn : ν i < n)
+    (hx : x ∈ 𝒜 ν) : (halfRemove χ hχ i)^[n] x = 0 := by
+  rw [funext (halfRemove_eq_remove χ hχ i)]
+  exact HalfQuotient.iterate_remove_eq_zero_of_mem_quotientPiece _ _ _ hn hx
+
+/-- The right skew derivative `Rᵢ` of the half algebra lowers the multidegree by `αᵢ`. -/
+theorem halfRemoveRight_mem_halfGradedPiece (hx : x ∈ 𝒜 (ν + single i 1)) :
+    halfRemoveRight χ hχ i x ∈ 𝒜 ν := by
+  simpa only [halfRemoveRight_def] using
+    HalfQuotient.removeRight_mem_quotientPiece _ _ hx
+
+/-- The right skew derivative `Rᵢ` of the half algebra vanishes in the multidegrees `ν` with
+`νᵢ = 0`. -/
+theorem halfRemoveRight_eq_zero_of_mem_halfGradedPiece (hν : ν i = 0) (hx : x ∈ 𝒜 ν) :
+    halfRemoveRight χ hχ i x = 0 := by
+  simpa only [halfRemoveRight_def] using
+    HalfQuotient.removeRight_eq_zero_of_mem_quotientPiece _ _ hν hx
+
+/-- The iterate `Rᵢⁿ` of the right skew derivative of the half algebra vanishes in multidegree `ν`
+for `n > νᵢ`. -/
+theorem iterate_halfRemoveRight_eq_zero_of_mem_halfGradedPiece {n : ℕ} (hn : ν i < n)
+    (hx : x ∈ 𝒜 ν) : (halfRemoveRight χ hχ i)^[n] x = 0 := by
+  rw [halfRemoveRight_def]
+  exact HalfQuotient.iterate_removeRight_eq_zero_of_mem_quotientPiece _ _ hn hx
+
+variable (i ν x)
+
+/-- The component of `Lᵢ x` in multidegree `ν` is `Lᵢ` of the component of `x` in multidegree
+`ν + αᵢ`. -/
+theorem decompose_halfRemove :
+    (DirectSum.decompose 𝒜 (halfRemove χ hχ i x) ν : Half χ hχ) =
+      halfRemove χ hχ i (DirectSum.decompose 𝒜 x (ν + single i 1)) := by
+  simpa only [halfRemove_eq_remove] using
+    HalfQuotient.decompose_remove _ _ _ ν x
+
+/-- The component of `Rᵢ x` in multidegree `ν` is `Rᵢ` of the component of `x` in multidegree
+`ν + αᵢ`. -/
+theorem decompose_halfRemoveRight :
+    (DirectSum.decompose 𝒜 (halfRemoveRight χ hχ i x) ν : Half χ hχ) =
+      halfRemoveRight χ hχ i (DirectSum.decompose 𝒜 x (ν + single i 1)) := by
+  simpa only [halfRemoveRight_def] using
+    HalfQuotient.decompose_removeRight _ _ ν x
+
+end SkewDerivative
 
 /-- Degree zero in the half algebra is the scalar line. -/
 @[simp]
