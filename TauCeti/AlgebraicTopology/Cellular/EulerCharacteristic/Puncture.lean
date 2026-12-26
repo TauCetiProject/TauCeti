@@ -133,7 +133,8 @@ theorem eulerChar_compl_of_finite_of_subset_open {E : Type v} [NormedAddCommGrou
   refine eulerChar_compl_of_finite_of_ball_embedding (E := E') hS (Subtype.val ∘ F ∘ eB)
     (hU.isOpenEmbedding_subtypeVal.comp (hF.comp eB.isOpenEmbedding)) ?_
   intro s
-  change ((F (e.symm s, ⟨0, mem_ball_self two_pos⟩) : U) : X) = s
+  simp only [Function.comp_apply, eB, Homeomorph.coe_prodCongr, Prod.map_apply,
+    Homeomorph.refl_apply, id_eq]
   rw [hzero]
   exact (IsEmbedding.homeomorphOfSubsetRange_apply_coe
     IsEmbedding.subtypeVal hSrange (e.symm s)).symm.trans
