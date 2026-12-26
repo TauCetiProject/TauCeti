@@ -32,7 +32,6 @@ The family is defined under the hypothesis that the loops with coefficients in `
 
 ## Main definitions
 
-* `TauCeti.CurrentAlgebra.loopStabilizerFunctor Φ`: the functor `R ↦ G(R((t)))_Φ`;
 * `TauCeti.CurrentAlgebra.loopCharacterFamily`: the family of character fibers.
 
 ## References
@@ -64,80 +63,11 @@ universe w v u v₀ u₀ v₁ u₁
 variable {k : Type w} [CommRing k] {H : Type v} [CommRing H] [HopfAlgebra k H]
   [Module.Finite k (Bialgebra.CotangentSpace k H)]
   [Module.Projective k (Bialgebra.CotangentSpace k H)]
-  (Φ : LinearMap.BilinForm k (Module.Dual k (Bialgebra.CotangentSpace k H)))
-
-/-- The functor sending a commutative `k`-algebra `R` to the group of loops in `G(R((t)))` which
-preserve `Φ`. -/
--- The body is exposed so that elements of its values unfold to loops, as the family below needs.
-@[expose, simps obj]
-def loopStabilizerFunctor : CommAlgCat.{u} k ⥤ MonCat.{max v u} where
-  obj R := MonCat.of (Derivation.adjointFormStabilizer R⸨X⸩ Φ)
-  map f := MonCat.ofHom (Derivation.adjointFormStabilizerMap Φ (HahnSeries.mapAlgHom f.hom))
-  -- After the rewriting, both sides of the functor laws are the same homomorphism, bundled in
-  -- `MonCat` in two ways which agree by definition.
-  map_id R := by
-    have h : HahnSeries.mapAlgHom (Γ := ℤ) (AlgHom.id k R) = AlgHom.id k R⸨X⸩ := by ext; simp
-    rw [CommAlgCat.hom_id, h, Derivation.adjointFormStabilizerMap_id]
-    rfl
-  map_comp f g := by
-    have h : HahnSeries.mapAlgHom (Γ := ℤ) (g.hom.comp f.hom) =
-      (HahnSeries.mapAlgHom g.hom).comp (HahnSeries.mapAlgHom f.hom) := by ext; simp
-    rw [CommAlgCat.hom_comp, h, Derivation.adjointFormStabilizerMap_comp]
-    rfl
-
-/-- The functor of loops sends a map of algebras to the change of coefficients along it. -/
-@[simp]
-theorem loopStabilizerFunctor_map_hom {R S : CommAlgCat.{u} k} (f : R ⟶ S) :
-    ((loopStabilizerFunctor Φ).map f).hom =
-      Derivation.adjointFormStabilizerMap Φ (HahnSeries.mapAlgHom f.hom) :=
-  (rfl)
-
-variable {Φ} (hΦ : Φ.lieInvariant (Module.Dual k (Bialgebra.CotangentSpace k H)))
+  {Φ : LinearMap.BilinForm k (Module.Dual k (Bialgebra.CotangentSpace k H))}
+  (hΦ : Φ.lieInvariant (Module.Dual k (Bialgebra.CotangentSpace k H)))
   (hΦs : Φ.IsSymm) (a : k)
 
 local notation "Û" => CompletedEnveloping Φ hΦ hΦs a
-
-/-- The action of the loops with coefficients in `S` on `S ⊗[k] Û`, by ring automorphisms. -/
-def baseChangeLoopRingAut (S : Type*) [CommRing S] [Algebra k S] [Module.Finite k S]
-    [Module.Projective k S] :
-    Derivation.adjointFormStabilizer S⸨X⸩ Φ →* RingAut (S ⊗[k] Û) :=
-  (MulSemiringAction.toRingAut (S ⊗[k] Û ≃ₐ[S] S ⊗[k] Û) _).comp
-    (baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a)
-
-@[simp]
-theorem baseChangeLoopRingAut_apply (S : Type*) [CommRing S] [Algebra k S] [Module.Finite k S]
-    [Module.Projective k S] (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ) (z : S ⊗[k] Û) :
-    baseChangeLoopRingAut hΦ hΦs a S g z = baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a g z :=
-  (rfl)
-
-/-- Loops with coefficients in `S` fix the scalars in `S`. -/
-theorem baseChangeLoopRingAut_algebraMap (S : Type*) [CommRing S] [Algebra k S] [Module.Finite k S]
-    [Module.Projective k S] (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ) (s : S) :
-    baseChangeLoopRingAut hΦ hΦs a S g (algebraMap S (S ⊗[k] Û) s) = algebraMap S (S ⊗[k] Û) s := by
-  rw [baseChangeLoopRingAut_apply, AlgEquiv.commutes]
-
-/-- The inverse of the action of a loop on `S ⊗[k] Û` is coefficientwise continuous on `Û`. -/
-theorem isCoefficientwiseContinuous_baseChangeLoopRingAut_symm (S : Type*) [CommRing S]
-    [Algebra k S] [Module.Finite k S] [Module.Projective k S]
-    (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ) :
-    IsCoefficientwiseContinuous fun x : Û ↦
-      (baseChangeLoopRingAut hΦ hΦs a S g).symm ((1 : S) ⊗ₜ[k] x) := by
-  have h (z : S ⊗[k] Û) : (baseChangeLoopRingAut hΦ hΦs a S g).symm z =
-      baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a g⁻¹ z := by
-    have h' := baseChangeLoopRingAut_apply hΦ hΦs a S g⁻¹ z
-    rwa [map_inv, RingAut.inv_apply] at h'
-  simpa only [h] using isCoefficientwiseContinuous_baseChangeLoopCompletedEnvelopingAut g⁻¹
-
-/-- The action of the loops on `S ⊗[k] Û` is natural in `S`. -/
-theorem map_baseChangeLoopRingAut {S T : Type*} [CommRing S] [Algebra k S] [Module.Finite k S]
-    [Module.Projective k S] [CommRing T] [Algebra k T] [Module.Finite k T] [Module.Projective k T]
-    (f : S →ₐ[k] T) (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ) (z : S ⊗[k] Û) :
-    Algebra.TensorProduct.map f (.id k Û) (baseChangeLoopRingAut hΦ hΦs a S g z) =
-      baseChangeLoopRingAut hΦ hΦs a T
-        (Derivation.adjointFormStabilizerMap Φ (HahnSeries.mapAlgHom f) g)
-        (Algebra.TensorProduct.map f (.id k Û) z) := by
-  rw [baseChangeLoopRingAut_apply, baseChangeLoopRingAut_apply,
-    map_baseChangeLoopCompletedEnvelopingAut]
 
 variable {A : Type u₀} [Category.{v₀} A] {Γ : A ⥤ Cat.{v₁, u₁}} {F : A ⥤ CommAlgCat.{u} k}
   [∀ R, Module.Finite k (F.obj R)] [∀ R, Module.Projective k (F.obj R)]
@@ -152,16 +82,17 @@ applies. -/
 abbrev loopCharacterFamily
     (χ : ∀ R, Γ.obj R → (Subalgebra.center k (CompletedEnveloping Φ hΦ hΦs a) →ₐ[k] F.obj R))
     (hz : ∀ R (g : Derivation.adjointFormStabilizer (F.obj R)⸨X⸩ Φ) (z : Subalgebra.center k Û),
-      baseChangeLoopRingAut hΦ hΦs a (F.obj R) g ((1 : F.obj R) ⊗ₜ[k] (z : Û)) = 1 ⊗ₜ[k] (z : Û))
+      baseChangeLoopRingAut (F.obj R) hΦ hΦs a g ((1 : F.obj R) ⊗ₜ[k] (z : Û)) = 1 ⊗ₜ[k] (z : Û))
     (hχ : ∀ {R S : A} (f : R ⟶ S) (p : Γ.obj R),
       (F.map f).hom.comp (χ R p) = χ S ((Γ.map f).toFunctor.obj p)) :
-    LocallyDiscrete (PrescribedParameters Γ (F ⋙ loopStabilizerFunctor Φ)) ⥤ᵖ
+    LocallyDiscrete
+        (PrescribedParameters Γ (F ⋙ loopStabilizerFunctor Φ ⋙ forget₂ GrpCat MonCat)) ⥤ᵖ
       Cat.{u, max (u + 1) v w} :=
-  prescribedCharacterFamily χ (fun R ↦ baseChangeLoopRingAut hΦ hΦs a (F.obj R))
-    (fun R ↦ baseChangeLoopRingAut_algebraMap hΦ hΦs a (F.obj R))
+  prescribedCharacterFamily χ (fun R ↦ baseChangeLoopRingAut (F.obj R) hΦ hΦs a)
+    (fun _ ↦ baseChangeLoopRingAut_algebraMap)
     -- By definition, `loopStabilizerFunctor Φ` sends `f` to the change of coefficients along `f`.
-    (fun f ↦ map_baseChangeLoopRingAut hΦ hΦs a (F.map f).hom)
-    (fun R ↦ isCoefficientwiseContinuous_baseChangeLoopRingAut_symm hΦ hΦs a (F.obj R))
+    (fun f ↦ map_baseChangeLoopRingAut (F.map f).hom)
+    (fun _ ↦ isCoefficientwiseContinuous_baseChangeLoopRingAut_symm)
     hz hχ
 
 end TauCeti.CurrentAlgebra

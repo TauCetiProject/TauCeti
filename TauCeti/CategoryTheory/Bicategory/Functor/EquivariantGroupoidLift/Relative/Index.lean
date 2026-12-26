@@ -131,7 +131,8 @@ theorem monoidComponent_def {X Y : RelativeParameters Γ H} (φ : X ⟶ Y) :
   (rfl)
 
 /-- The component in the monoid of an arrow given by its components in `A` and in the fibre. -/
-private theorem monoidComponent_mk {X Y : RelativeParameters Γ H} (u : X.base ⟶ Y.base)
+@[simp]
+theorem monoidComponent_mk {X Y : RelativeParameters Γ H} (u : X.base ⟶ Y.base)
     (f : ((equivariantParameters Γ H).map u).toFunctor.obj X.fiber ⟶ Y.fiber) :
     monoidComponent (⟨u, f⟩ : X ⟶ Y) = (monoidProj Y.base).map f :=
   monoidComponent_def _
@@ -383,6 +384,15 @@ theorem relativeParametersPre_obj (X : RelativeParameters (K ⋙ Γ) (K ⋙ H)) 
 theorem relativeParametersPre_map {X Y : RelativeParameters (K ⋙ Γ) (K ⋙ H)} (φ : X ⟶ Y) :
     (relativeParametersPre (Γ := Γ) (H := H) K).map φ = ⟨K.map φ.base, φ.fiber⟩ :=
   rfl
+
+/-- The functor induced by `K` preserves the components in the monoids.
+
+Not a simp lemma: `simp` proves it, from `relativeParametersPre_map`. -/
+theorem monoidComponent_relativeParametersPre_map {X Y : RelativeParameters (K ⋙ Γ) (K ⋙ H)}
+    (φ : X ⟶ Y) : monoidComponent ((relativeParametersPre K).map φ) = monoidComponent φ := by
+  rw [relativeParametersPre_map]
+  -- The fibres of the two index categories agree by definition.
+  exact (monoidComponent_mk _ _).trans (monoidComponent_def φ).symm
 
 /-- The functor induced by `K` preserves the arrows with trivial component in the parameter
 categories. -/

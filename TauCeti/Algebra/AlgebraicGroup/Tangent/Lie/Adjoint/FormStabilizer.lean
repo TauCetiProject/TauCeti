@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Cotangent
 public import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
+public import Mathlib.Algebra.Category.CommAlgCat.Basic
+public import Mathlib.Algebra.Category.Grp.Basic
 
 /-!
 # Points preserving a bilinear form on the Lie algebra
@@ -18,7 +20,7 @@ a commutative `R`-algebra `B`, the points `g ∈ G(B)` whose adjoint action on `
 the `B`-bilinear extension of `Φ` form a subgroup of `G(B)`
 (`Derivation.adjointFormStabilizer`), the preimage of the isometry group
 `LinearMap.isometryGroup` of that form. It is functorial in `B`
-(`Derivation.adjointFormStabilizerMap`).
+(`Derivation.adjointFormStabilizerMap`, `Derivation.adjointFormStabilizerFunctor`).
 
 The condition is not implied by invariance of `Φ` under the Lie algebra: that says nothing about
 a disconnected group.
@@ -26,6 +28,7 @@ a disconnected group.
 
 public section
 
+open CategoryTheory
 open scoped TensorProduct
 
 namespace Derivation
@@ -113,5 +116,15 @@ theorem adjointFormStabilizerMap_comp {C D : Type*} [CommRing C] [Algebra R C] [
       (adjointFormStabilizerMap Φ ψ).comp (adjointFormStabilizerMap Φ φ) :=
   MonoidHom.ext fun g ↦ Subtype.ext <| by
     simp only [coe_adjointFormStabilizerMap, AlgHom.mapValue_comp, MonoidHom.comp_apply]
+
+variable (Φ) in
+/-- The group functor of the points preserving `Φ`, on commutative `R`-algebras. -/
+-- The body is exposed so that elements of its values unfold to points.
+@[expose, simps]
+noncomputable def adjointFormStabilizerFunctor : CommAlgCat R ⥤ GrpCat where
+  obj B := GrpCat.of (adjointFormStabilizer B Φ)
+  map f := GrpCat.ofHom (adjointFormStabilizerMap Φ f.hom)
+  map_id B := by rw [CommAlgCat.hom_id, adjointFormStabilizerMap_id, GrpCat.ofHom_id]
+  map_comp f g := by rw [CommAlgCat.hom_comp, adjointFormStabilizerMap_comp, GrpCat.ofHom_comp]
 
 end Derivation

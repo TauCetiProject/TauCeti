@@ -36,6 +36,7 @@ A loop over `S` need not preserve `Û ⊆ S ⊗[R] Û`: on the generators it is 
 
 * `TauCeti.CurrentAlgebra.baseChangeLoopCompletedEnvelopingAut`: the action of the loops with
   coefficients in `S` on `S ⊗[R] Û`.
+* `TauCeti.CurrentAlgebra.baseChangeLoopRingAut`: the same action, by ring automorphisms.
 
 ## Main results
 
@@ -349,6 +350,44 @@ theorem map_baseChangeLoopCompletedEnvelopingAut {T : Type*} [CommRing T] [Algeb
     · exact (congrArg (completedEnvelopingBaseChangeHom T Φ hΦ hΦs a)
         (map_baseChangeLoopCompletedEnvelopingAut_toCompletedEnveloping φ g b)).trans
           (completedEnvelopingBaseChangeHom_baseChangeLoopCompletedEnvelopingAut _ _ _ _ _ _)
+
+variable (S hΦ hΦs a) in
+/-- The action of the loops with coefficients in `S` on `S ⊗[R] Û`, by ring automorphisms. -/
+def baseChangeLoopRingAut : Derivation.adjointFormStabilizer S⸨X⸩ Φ →* RingAut (S ⊗[R] Û) :=
+  (MulSemiringAction.toRingAut (S ⊗[R] Û ≃ₐ[S] S ⊗[R] Û) _).comp
+    (baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a)
+
+@[simp]
+theorem baseChangeLoopRingAut_apply (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ) (z : S ⊗[R] Û) :
+    baseChangeLoopRingAut S hΦ hΦs a g z = baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a g z :=
+  (rfl)
+
+/-- Loops with coefficients in `S` fix the scalars in `S`. -/
+theorem baseChangeLoopRingAut_algebraMap (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ) (s : S) :
+    baseChangeLoopRingAut S hΦ hΦs a g (algebraMap S (S ⊗[R] Û) s) = algebraMap S (S ⊗[R] Û) s := by
+  rw [baseChangeLoopRingAut_apply, AlgEquiv.commutes]
+
+/-- The inverse of the action of a loop on `S ⊗[R] Û` is coefficientwise continuous on `Û`. -/
+theorem isCoefficientwiseContinuous_baseChangeLoopRingAut_symm
+    (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ) :
+    IsCoefficientwiseContinuous fun x : Û ↦
+      (baseChangeLoopRingAut S hΦ hΦs a g).symm ((1 : S) ⊗ₜ[R] x) := by
+  have h (z : S ⊗[R] Û) : (baseChangeLoopRingAut S hΦ hΦs a g).symm z =
+      baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a g⁻¹ z := by
+    have h' := baseChangeLoopRingAut_apply (hΦ := hΦ) (hΦs := hΦs) (a := a) g⁻¹ z
+    rwa [map_inv, RingAut.inv_apply] at h'
+  simpa only [h] using isCoefficientwiseContinuous_baseChangeLoopCompletedEnvelopingAut g⁻¹
+
+/-- The action of the loops on `S ⊗[R] Û` by ring automorphisms is natural in `S`. -/
+theorem map_baseChangeLoopRingAut {T : Type*} [CommRing T] [Algebra R T] [Module.Finite R T]
+    [Module.Projective R T] (φ : S →ₐ[R] T) (g : Derivation.adjointFormStabilizer S⸨X⸩ Φ)
+    (z : S ⊗[R] Û) :
+    Algebra.TensorProduct.map φ (.id R Û) (baseChangeLoopRingAut S hΦ hΦs a g z) =
+      baseChangeLoopRingAut T hΦ hΦs a
+        (Derivation.adjointFormStabilizerMap Φ (HahnSeries.mapAlgHom φ) g)
+        (Algebra.TensorProduct.map φ (.id R Û) z) := by
+  rw [baseChangeLoopRingAut_apply, baseChangeLoopRingAut_apply,
+    map_baseChangeLoopCompletedEnvelopingAut]
 
 end Projective
 

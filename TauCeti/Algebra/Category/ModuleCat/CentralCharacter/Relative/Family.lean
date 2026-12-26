@@ -91,6 +91,7 @@ theorem relativeDiscreteCentralCharacterModules_twistedBaseChange {X Y : Relativ
   have := (a Y.base).isStableUnderLeftAction_relativeDiscreteCentralCharacterModules.{u} χ₂
     (hc Y.base) (hR Y.base) (hz Y.base)
   subst h
+  -- By definition, `(twistedBaseChange a φ).obj M` is the twist of the base change of `M`.
   exact ObjectProperty.prop_actionObj _ (Discrete.mk (monoidComponent φ))
     (relativeDiscreteCentralCharacterModules_moduleCatBaseChange (F.map φ.base) hM)
 
@@ -113,6 +114,7 @@ theorem isClosedUnderMapObj_prescribedCharacterObjectProperty :
     (prescribedCharacterObjectProperty χ a hR ha).IsClosedUnderMapObj where
   map_obj {X Y M} hM φ := by
     obtain ⟨hp, -⟩ := (parameterTrivial_iff _).1 φ.as.property
+    -- By definition, `φ` acts by `twistedBaseChange a φ.as.hom`.
     exact relativeDiscreteCentralCharacterModules_twistedBaseChange a hR hc hz φ.as.hom
       ((hχ _ _).trans (congrArg (χ _) hp)) hM
 
@@ -224,6 +226,8 @@ noncomputable def prescribedBaseChangeCharacterFamilyIso :
     prescribedBaseChange (prescribedCharacterFamily χ a hR ha hc hz hχ) f h ≅
       relativeDiscreteCentralCharacterBaseChange (F.map f)
         ((hχ f p).trans (congrArg (χ S) h)) :=
+  -- By definition, the functors of the family restrict those of all modules, and the image of
+  -- `preimageIso e` under the inclusion of the fiber is `e`. The formulas on elements use this too.
   ((relativeDiscreteCentralCharacterModules (χ S q)).fullyFaithfulι.whiskeringRight _).preimageIso
     (Functor.isoWhiskerLeft (relativeDiscreteCentralCharacterModules (χ R p)).ι
       (twistedBaseChangeIsoBaseChange a (prescribedTransport f h).hom f
@@ -264,6 +268,7 @@ noncomputable def prescribedActionCharacterFamilyIso :
         (Discrete.mk g) ≅
       ((prescribedAction (prescribedCharacterFamily χ a hR ha hc hz hχ) R p).map
         (X := ⟨SingleObj.star _⟩) (Y := ⟨SingleObj.star _⟩) ⟨g⟩).toFunctor :=
+  -- As above, `preimageIso` lifts the comparison for all modules, by definition.
   ((relativeDiscreteCentralCharacterModules (χ R p)).fullyFaithfulι.whiskeringRight _).preimageIso
     (Functor.isoWhiskerLeft (relativeDiscreteCentralCharacterModules (χ R p)).ι
       (twistedBaseChangeIsoTwist a (X := ((monoidInclusion R p).obj (SingleObj.star _)).obj)
