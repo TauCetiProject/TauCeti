@@ -22,6 +22,7 @@ import TauCeti.AlgebraicGeometry.Cohomology.QuasiSeparated
 import TauCeti.AlgebraicGeometry.Cohomology.Semicontinuity
 import TauCeti.AlgebraicGeometry.Fibers.ResidueField
 import TauCeti.AlgebraicGeometry.LineBundle.Stalk
+import TauCeti.AlgebraicGeometry.Modules.BaseStalk
 import TauCeti.AlgebraicGeometry.Restrict
 
 /-!
@@ -121,7 +122,7 @@ private lemma upperSemicontinuous_fiberCohomologyFinrank_fromSpec {U : S.Opens}
   let := f.preimageOverAffineOpen hU
   obtain ⟨_, _, _, hN, hfin⟩ :=
     f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
-      M hU hM
+      M hU fun x _ ↦ hM x
   have heq : (fun q : Spec (.of Γ(S, U)) ↦
       Scheme.Modules.fiberCohomologyFinrank M f n (hU.fromSpec q)) =
       fun q : PrimeSpectrum Γ(S, U) ↦ Module.finrank q.asIdeal.ResidueField
@@ -169,7 +170,7 @@ private lemma isLocallyConstant_eulerCharBelow_fiber_fromSpec {U : S.Opens}
   let := f.preimageOverAffineOpen hU
   obtain ⟨_, _, _, hN, hfin⟩ :=
     f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
-      M hU hM
+      M hU fun x _ ↦ hM x
   have hn' (q : PrimeSpectrum Γ(S, U)) (m : ℕ) (hm : n ≤ m) :
       Subsingleton (Cohomology ((Scheme.Modules.pullback (primeFiberι (f ⁻¹ᵁ U).toScheme q)).obj
         ((Scheme.Modules.pullback (f ⁻¹ᵁ U).ι).obj M)) m) :=
@@ -231,17 +232,9 @@ theorem exists_isLocallyConstant_lineBundleClass_eulerCharBelow_fiber [IsNoether
   obtain ⟨b, hb⟩ := Scheme.Modules.exists_subsingleton_cohomology_of_isAffineHom X
   refine ⟨b, fun n hn a ↦ ?_⟩
   obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective a
-  have hflat (x : X) : letI := Module.compHom (L.obj.presheaf.stalk x) (f.stalkMap x).hom
-      Module.Flat (S.presheaf.stalk (f x)) (L.obj.presheaf.stalk x) := by
-    let := Module.compHom (L.obj.presheaf.stalk x) (f.stalkMap x).hom
-    let := (f.stalkMap x).hom.toAlgebra
-    have : IsScalarTower (S.presheaf.stalk (f x)) (X.presheaf.stalk x) (L.obj.presheaf.stalk x) :=
-      .of_compHom _ _ _
-    have : Module.Flat (S.presheaf.stalk (f x)) (X.presheaf.stalk x) := Flat.stalkMap f x
-    exact Module.Flat.trans (S.presheaf.stalk (f x)) (X.presheaf.stalk x) _
   simpa only [LineBundleClass.pullback_mk, LineBundleClass.eulerCharBelow_mk,
     InvertibleSheaf.pullback_obj_obj] using
-    f.isLocallyConstant_eulerCharBelow_fiber L.obj hflat n
+    f.isLocallyConstant_eulerCharBelow_fiber L.obj (fun x ↦ L.obj.flat_stalk_over_target f x) n
       fun s m hm ↦ hb (f.fiberι s) _ m (hn.trans hm)
 
 end AlgebraicGeometry.Scheme.Hom

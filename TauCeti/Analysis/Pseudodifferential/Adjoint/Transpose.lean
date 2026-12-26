@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Adjoint.Basic
 public import TauCeti.Analysis.Pseudodifferential.Composition.Basic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.LineSpatialDeriv
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Pseudodifferential.Composition.Quantization
 
@@ -19,20 +20,26 @@ Let `a` be a scalar symbol of order `m` on `ℝⁿ` whose estimates hold uniform
 `⟨φ, u⟩ = ∫ φ u`: `∫ φ · Op(a) u = ∫ Op(a)ᵗ φ · u` for all Schwartz functions `u` and `φ`
 (`TauCeti.Symbol.transposeUniformCLM`, `TauCeti.Symbol.integral_mul_quantizeUniformCLM`). The
 transpose is obtained from the formal adjoint `Op_R(ā)`
-(`TauCeti.Symbol.integral_inner_quantizeUniformCLM`) by conjugating its input and output, and it
-is the only operator with this property (`TauCeti.Symbol.eq_transposeUniformCLM`). It is the
-bilinear analogue of the formal adjoint, and extends `Op(a)` to tempered distributions by duality
+(`TauCeti.Symbol.integral_inner_quantizeUniformCLM`) by conjugating its input and output; for a
+symbol with compact spatial support this is the quantization of the adjoint symbol with conjugated
+input and output (`TauCeti.Symbol.HasCompactSpatialSupport.transposeUniformCLM_apply_eq_conj`).
+It is the only operator satisfying the transpose identity
+(`TauCeti.Symbol.eq_transposeUniformCLM`). It is the bilinear analogue of the formal adjoint, and
+extends `Op(a)` to tempered distributions by duality
 (`TauCeti.Analysis.Pseudodifferential.TemperedDistribution`).
 
 Since an identity between transposes is detected by testing against Schwartz functions, the rules
 of the calculus on Schwartz space transpose:
 
 * the transpose is linear in the symbol (`TauCeti.Symbol.transposeUniformCLM_add`,
-  `TauCeti.Symbol.transposeUniformCLM_smul`) and depends only on its coefficient
+  `TauCeti.Symbol.transposeUniformCLM_smul`, `TauCeti.Symbol.transposeUniformCLM_sum`) and depends
+  only on its coefficient
   (`TauCeti.Symbol.transposeUniformCLM_congr`); a constant symbol `T` is its own transpose
   (`TauCeti.Symbol.transposeUniformCLM_const`);
 * `Op(a)ᵗ (∂_j φ) = ∂_j (Op(a)ᵗ φ) - Op(∂_{x_j} a)ᵗ φ`
-  (`TauCeti.Symbol.transposeUniformCLM_lineDerivOp`);
+  (`TauCeti.Symbol.transposeUniformCLM_lineDerivOp`), and in every direction `v`,
+  `∂_v (Op(a)ᵗ φ) = Op(a)ᵗ (∂_v φ) + Op(∂_{x, v} a)ᵗ φ`
+  (`TauCeti.Symbol.lineDerivOp_transposeUniformCLM`);
 * `Op(a ⟪ξ, v⟫)ᵗ φ = i ∂_v (Op(a)ᵗ φ)` (`TauCeti.Symbol.transposeUniformCLM_comp_ofInner`);
 * `Op(a)ᵗ (x_j φ) = x_j Op(a)ᵗ φ + i Op(∂_{ξ_j} a)ᵗ φ`
   (`TauCeti.Symbol.transposeUniformCLM_smulLeftCLM`);
@@ -87,6 +94,14 @@ theorem transposeUniformCLM_apply (φ : 𝓢(CoordinateSpace n, ℂ)) (x : Coord
       (ha.map _) (SchwartzMap.conjCLM φ) x) :=
   SchwartzMap.conjCLM_apply _ _
 
+/-- For a symbol `a` with compact spatial support, `Op(a)ᵗ φ = conj (Op(a*) (conj φ))`, with the
+adjoint symbol `a*`. -/
+theorem HasCompactSpatialSupport.transposeUniformCLM_apply_eq_conj {a : Symbol n ℂ ℂ m}
+    (ha : a.HasCompactSpatialSupport) (φ : 𝓢(CoordinateSpace n, ℂ)) (x : CoordinateSpace n) :
+    transposeUniformCLM a ha.isUniform φ x =
+      conj (quantizeSchwartzValue (adjoint a ha).coefficient (SchwartzMap.conjCLM φ) x) := by
+  rw [Symbol.transposeUniformCLM_apply, ← quantizeUniformCLM_adjoint a ha, quantizeUniformCLM_apply]
+
 /-- **The transpose identity.** `∫ φ · Op(a) u = ∫ Op(a)ᵗ φ · u` for all Schwartz functions `u`
 and `φ`. -/
 theorem integral_mul_quantizeUniformCLM (u φ : 𝓢(CoordinateSpace n, ℂ)) :
@@ -138,6 +153,18 @@ theorem transposeUniformCLM_smul {a : Symbol n ℂ ℂ m} (ha : a.IsUniform) (c 
     simp only [quantizeUniformCLM_smul ha c, smul_apply,
       smul_eq_mul, mul_left_comm (φ _), mul_assoc, integral_const_mul,
       integral_mul_quantizeUniformCLM]).symm
+
+/-- The transpose is additive in the symbol, for finite sums. -/
+theorem transposeUniformCLM_sum {ι : Type*} {a : ι → Symbol n ℂ ℂ m} (ha : ∀ i, (a i).IsUniform)
+    (s : Finset ι) :
+    transposeUniformCLM (∑ i ∈ s, a i) (IsUniform.sum fun i _ ↦ ha i) =
+      ∑ i ∈ s, transposeUniformCLM (a i) (ha i) :=
+  (eq_transposeUniformCLM fun u φ ↦ by
+    rw [quantizeUniformCLM_sum s a ha]
+    simp only [sum_apply, Finset.mul_sum, Finset.sum_mul]
+    rw [integral_finsetSum _ fun i _ ↦ SchwartzMap.integrable_mul _ _,
+      integral_finsetSum _ fun i _ ↦ SchwartzMap.integrable_mul _ _]
+    simp only [integral_mul_quantizeUniformCLM]).symm
 
 /-- The transpose does not depend on the order at which a symbol is considered. -/
 theorem transposeUniformCLM_inclusion {a : Symbol n ℂ ℂ m} (ha : a.IsUniform) (h : m ≤ m') :
@@ -191,6 +218,30 @@ theorem transposeUniformCLM_lineDerivOp {a : Symbol n ℂ ℂ m} (ha : a.IsUnifo
         rw [integral_sub (SchwartzMap.integrable_mul _ _) (SchwartzMap.integrable_mul _ _),
           SchwartzMap.integral_mul_lineDerivOp_right_eq_neg_left]
         ring
+
+/-- **The derivatives of the transpose.** `∂_v (Op(a)ᵗ φ) = Op(a)ᵗ (∂_v φ) + Op(∂_{x, v} a)ᵗ φ` in
+every direction `v`. This is `TauCeti.Symbol.transposeUniformCLM_lineDerivOp` for the directions of
+the coordinate axes. -/
+theorem lineDerivOp_transposeUniformCLM {a : Symbol n ℂ ℂ m} (ha : a.IsUniform)
+    (v : CoordinateSpace n) (φ : 𝓢(CoordinateSpace n, ℂ)) :
+    ∂_{v} (transposeUniformCLM a ha φ) = transposeUniformCLM a ha (∂_{v} φ) +
+      transposeUniformCLM (lineSpatialDeriv v a) (ha.lineSpatialDeriv v) φ := by
+  -- Expand `v` in the coordinate basis, on Schwartz functions and on the symbol.
+  have hd (ψ : 𝓢(CoordinateSpace n, ℂ)) :
+      ∂_{v} ψ = ∑ j, ((v j : ℝ) : ℂ) • ∂_{EuclideanSpace.single j (1 : ℝ)} ψ := by
+    have hv : v = ∑ j, v j • EuclideanSpace.single j (1 : ℝ) := by
+      ext i
+      simp [Pi.single_apply]
+    conv_lhs => rw [hv]
+    simp only [LineDeriv.lineDerivOp_left_sum, LineDeriv.lineDerivOp_left_smul, Complex.coe_smul]
+  have hq : transposeUniformCLM (lineSpatialDeriv v a) (ha.lineSpatialDeriv v) =
+      ∑ j, ((v j : ℝ) : ℂ) • transposeUniformCLM (spatialDeriv j a) (ha.spatialDeriv j) := by
+    simp only [← transposeUniformCLM_smul]
+    rw [← transposeUniformCLM_sum]
+    exact transposeUniformCLM_congr _ _ (by rw [lineSpatialDeriv_apply])
+  rw [hd, hd, hq]
+  simp only [map_sum, map_smul, transposeUniformCLM_lineDerivOp, sum_apply, smul_apply,
+    ← Finset.sum_add_distrib, ← smul_add, sub_add_cancel]
 
 /-- **The transpose of a derivative on the right.** Transposing `Op(a) (∂_v u) = i Op(a ⟪ξ, v⟫) u`
 gives `Op(a ⟪ξ, v⟫)ᵗ φ = i ∂_v (Op(a)ᵗ φ)`. -/

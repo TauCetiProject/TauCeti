@@ -154,7 +154,7 @@ theorem val_unipotent_map (c : Matrix n₀ p R) (b : Matrix p p R) :
     simp only [map_k, map_l, map_ι, ← Matrix.map_mul, unipotent_mul_k, unipotent_mul_ι,
       unipotent_mul_l] <;>
     simp only [Matrix.map_mul, Matrix.map_add _ (map_add f), Matrix.map_sub _ (map_sub f),
-      Matrix.map_smul' _ _ _ (map_mul f), conjTranspose_map f hf, map_invOf_two, hj']
+      Matrix.map_smul' _ _ _ (map_mul f), conjTranspose_map f hf, map_invOf_ofNat, hj']
 
 /-- Base change commutes with bundled unipotent elements. -/
 theorem unipotent_map (c : Matrix n₀ p R) (b : Matrix p p R) :

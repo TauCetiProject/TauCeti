@@ -31,7 +31,9 @@ isomorphism `jacobianBaseChangeIso f K : Jac (X_K) ≅ (Jac X)_K` it is the Abel
   Albanese property for `X_K` pointed at the base change of `x₀`;
 * `eq_jacobianBaseChangeIso_hom_iff`: `jacobianBaseChangeIso f K` is the unique homomorphism of
   abelian varieties `Jac (X_K) ⟶ (Jac X)_K` carrying the Abel–Jacobi morphism of `X_K` to the
-  base change of the Abel–Jacobi morphism of `X`.
+  base change of the Abel–Jacobi morphism of `X`;
+* `jacobianBaseChangeIso_eq_uniqueUpToIso`: `jacobianBaseChangeIso f K` is the canonical
+  comparison between these two Albanese varieties of `X_K`.
 
 ## References
 
@@ -186,6 +188,19 @@ theorem eq_jacobianBaseChangeIso_hom_iff
   ⟨fun he ↦ he ▸ abelJacobi_comp_jacobianBaseChangeIso_hom f K hx₀, fun he ↦
     (isAlbanese_abelJacobi_jacobian _ _).hom_ext
       (he.trans (abelJacobi_comp_jacobianBaseChangeIso_hom f K hx₀).symm)⟩
+
+/-- **The base-change isomorphism of the Jacobian is the canonical Albanese comparison.** The
+isomorphism `jacobianBaseChangeIso f K : Jac (X_K) ≅ (Jac X)_K` is the one determined by the
+Albanese properties of the Abel–Jacobi morphism of `X_K`, pointed at the base change of `x₀`, and
+of the base change of the Abel–Jacobi morphism of `X`. -/
+theorem jacobianBaseChangeIso_eq_uniqueUpToIso :
+    jacobianBaseChangeIso f K =
+      (isAlbanese_abelJacobi_jacobian
+        (pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap k K))) f)
+        (baseChangeSection_fst f x₀ hx₀ (Over.mk _))).uniqueUpToIso
+          (isAlbanese_abelJacobiBaseChange f K hx₀) :=
+  Iso.ext <| (isAlbanese_abelJacobi_jacobian _ _).eq_uniqueUpToIso_hom
+    (isAlbanese_abelJacobiBaseChange f K hx₀) (abelJacobi_comp_jacobianBaseChangeIso_hom f K hx₀)
 
 end BaseChange
 

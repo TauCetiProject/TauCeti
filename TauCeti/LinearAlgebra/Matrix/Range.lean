@@ -23,6 +23,7 @@ import TauCeti.Data.Matrix.Composition
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpanningColumns
 
 /-!
 # Factoring matrices through a column range
@@ -103,6 +104,8 @@ vanishing on the range is a dot product with such a `z`.
 * `Matrix.coe_span_col_eq_image` and `Matrix.GeneralLinearGroup.coe_span_col_eq_preimage`: the
   `S`-span of the columns of `M` is the image of `Sⁿ` under `M`, and for invertible `w` it is the
   preimage of `Sⁿ` under `w⁻¹`.
+* `Matrix.span_col_mul_map_algebraMap` and `Matrix.span_row_map_algebraMap_mul`: invertible
+  changes of generators preserve column and row spans over the coefficient ring.
 * `Matrix.exists_eq_mul_map_of_span_col_eq` and
   `Matrix.GeneralLinearGroup.exists_eq_mul_map_of_span_col_eq`: a left-invertible matrix is
   determined up to `GL(S)` on the right by the `S`-span of its columns.
@@ -354,6 +357,44 @@ theorem mem_span_col_one_iff [Finite o] [DecidableEq o] {x : o → A} :
   simpa using GeneralLinearGroup.mem_span_col_iff_mulVec_inv_mem (S := S) (1 : GL o A) (x := x)
 
 end SubalgebraSpan
+
+section ChangeOfGenerators
+
+open Submodule
+
+/-- Changing the generators of a column span by an invertible matrix over the
+coefficient ring preserves the span, including for rectangular matrices over an algebra. -/
+@[simp]
+theorem span_col_mul_map_algebraMap {R A m n : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] [Fintype n] [DecidableEq n] (M : Matrix m n A) (U : GL n R) :
+    span R (Set.range (M * U.val.map (algebraMap R A)).col) = span R (Set.range M.col) := by
+  let g := (Matrix.mulVecBilin R R M).comp ((Algebra.linearMap R A).compLeft n)
+  have he (V : GL n R) :
+      span R (Set.range (M * V.val.map (algebraMap R A)).col) = Submodule.map g ⊤ := by
+    -- The map g extends scalars entrywise and then multiplies by M.
+    have hcol : (M * V.val.map (algebraMap R A)).col = g ∘ V.val.col :=
+      funext fun _ ↦ Matrix.col_mul_eq_mulVec_col
+    rw [hcol, ← V.span_range_col_eq_top, Submodule.map_span, Set.range_comp]
+  simpa only [Units.val_one, Matrix.map_one _ (map_zero _) (map_one _), Matrix.mul_one] using
+    (he U).trans (he 1).symm
+
+/-- Changing the generators of a row span by an invertible matrix over the
+coefficient ring preserves the span, including for rectangular matrices over an algebra. -/
+@[simp]
+theorem span_row_map_algebraMap_mul {R A m n : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] [Fintype m] [DecidableEq m] (U : GL m R) (M : Matrix m n A) :
+    span R (Set.range (U.val.map (algebraMap R A) * M).row) = span R (Set.range M.row) := by
+  let g := (M.vecMulLinear.restrictScalars R).comp ((Algebra.linearMap R A).compLeft m)
+  have he (V : GL m R) :
+      span R (Set.range (V.val.map (algebraMap R A) * M).row) = Submodule.map g ⊤ := by
+    -- The map g extends scalars entrywise and then multiplies by M.
+    have hrow : (V.val.map (algebraMap R A) * M).row = g ∘ V.val.row :=
+      funext fun _ ↦ Matrix.row_mul_eq_vecMul_row
+    rw [hrow, ← V.span_range_row_eq_top, Submodule.map_span, Set.range_comp]
+  simpa only [Units.val_one, Matrix.map_one _ (map_zero _) (map_one _), Matrix.one_mul] using
+    (he U).trans (he 1).symm
+
+end ChangeOfGenerators
 
 section SubalgebraSpanRing
 

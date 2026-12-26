@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.Sobolev.Fractional.Basic
 public import TauCeti.Analysis.Sobolev.Trace.Reflection.Lp
 
-import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
-import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.MeasureTheory.Measure.Prod
 
@@ -212,24 +210,15 @@ theorem enorm_add_slobodeckijEnergy_rpow_extendByReflectionLp_le (a : ℝ)
         slobodeckijEnergy volume s p (extendByReflectionLp 𝕜 a u) ^ (1 / p.toReal) ≤
       4 * (‖u‖ₑ + slobodeckijEnergy (volume.restrict (normalHalfSpace (E := E) a : Set _)) s p u ^
         (1 / p.toReal)) := by
-  have hq : 0 ≤ 1 / p.toReal := one_div_nonneg.2 ENNReal.toReal_nonneg
-  have hq1 : 1 / p.toReal ≤ 1 :=
-    sub_nonneg.mp (ENNReal.one_sub_one_div_toReal_nonneg (Fact.out : 1 ≤ p))
-  have hnorm : ‖extendByReflectionLp 𝕜 a u‖ₑ ≤ 4 * ‖u‖ₑ := by
-    rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_ofNat 4,
+  have hnorm : ‖extendByReflectionLp 𝕜 a u‖ₑ ≤ 4 * 1 ^ (1 / p.toReal) * ‖u‖ₑ := by
+    rw [ENNReal.one_rpow, mul_one, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_ofNat 4,
       ← ENNReal.ofReal_mul (by norm_num)]
     refine ENNReal.ofReal_le_ofReal ((norm_extendByReflectionLp_le 𝕜 a u).trans ?_)
     gcongr
     norm_num
-  have henergy : slobodeckijEnergy volume s p (extendByReflectionLp 𝕜 a u) ^ (1 / p.toReal) ≤
-      4 * slobodeckijEnergy (volume.restrict (normalHalfSpace (E := E) a : Set _)) s p u ^
-        (1 / p.toReal) := by
-    refine (ENNReal.rpow_le_rpow (slobodeckijEnergy_extendByReflectionLp_le 𝕜 a hr u) hq).trans ?_
-    rw [ENNReal.mul_rpow_of_nonneg _ _ hq]
-    gcongr
-    exact ENNReal.rpow_le_self_of_one_le (by norm_num) hq1
-  rw [mul_add]
-  exact add_le_add hnorm henergy
+  simpa only [ENNReal.one_rpow, mul_one] using enorm_add_slobodeckijEnergy_rpow_le_of_le
+    (by norm_num) hnorm ((slobodeckijEnergy_extendByReflectionLp_le 𝕜 a hr u).trans_eq
+      (by rw [mul_one]))
 
 end Operator
 
