@@ -866,10 +866,8 @@ theorem _root_.BialgHom.derivationComp_bijective_of_dualCotangentMap_bijective {
     [Module.Projective R (Bialgebra.CotangentSpace R A')] {φ : A →ₐc[R] A'}
     (hφ : Function.Bijective (dualCotangentMap φ)) :
     Function.Bijective (derivationComp (B := B) φ) := by
-  have hf : (LinearEquiv.ofBijective (dualCotangentMap φ) hφ).toLinearMap = dualCotangentMap φ :=
-    LinearMap.ext fun _ ↦ LinearEquiv.ofBijective_apply ..
-  have h := ((LinearEquiv.ofBijective (dualCotangentMap φ) hφ).lTensor B).bijective
-  rw [← LinearEquiv.coe_toLinearMap, LinearEquiv.coe_lTensor, hf] at h
+  have h : Function.Bijective ((dualCotangentMap φ).lTensor B) :=
+    ((LinearEquiv.ofBijective _ hφ).lTensor B).bijective
   have he : derivationComp (B := B) φ ∘ tangentScalarExtensionEquiv =
       tangentScalarExtensionEquiv ∘ (dualCotangentMap φ).lTensor B := funext fun x ↦ by
     rw [Function.comp_apply, Function.comp_apply,

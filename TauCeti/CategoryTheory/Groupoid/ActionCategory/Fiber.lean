@@ -61,6 +61,12 @@ theorem costructuredArrowMk_hom_hom {y : Y} (x : X) (k : K) (h : k • f x = y) 
 
 variable {c : ActionCategory K Y}
 
+/-- The label of an object `(x, k)` of the homotopy fibre over `y` carries `f x` to `y`. -/
+theorem costructuredArrow_hom_smul (a : CostructuredArrow (map φ f) c) :
+    a.hom.hom • f a.left.back = c.back :=
+  -- The functor whose category of elements is the action category acts on arrows by `•`.
+  (congrArg (a.hom.hom • ·) (back_map_obj φ f _)).symm.trans a.hom.map_val
+
 /-- The label of an arrow of the homotopy fibre relates the labels of its source and target. -/
 theorem costructuredArrow_hom_mul {a b : CostructuredArrow (map φ f) c} (g : a ⟶ b) :
     b.hom.hom * φ g.left.hom = a.hom.hom := by
@@ -72,11 +78,8 @@ def costructuredArrowHomMk (hf : Function.Injective f) {a b : CostructuredArrow 
     (g : G) (hg : b.hom.hom * φ g = a.hom.hom) : a ⟶ b :=
   CostructuredArrow.homMk
     (Functor.Elements.homMk g <| hf <| by
-      have ha : a.hom.hom • f a.left.back = c.back :=
-        (congrArg (a.hom.hom • ·) (back_map_obj φ f _)).symm.trans a.hom.map_val
-      have hb : b.hom.hom • f b.left.back = c.back :=
-        (congrArg (b.hom.hom • ·) (back_map_obj φ f _)).symm.trans b.hom.map_val
-      rw [← hg, mul_smul, ← map_smulₛₗ, ← hb] at ha
+      have ha := costructuredArrow_hom_smul a
+      rw [← hg, mul_smul, ← map_smulₛₗ, ← costructuredArrow_hom_smul b] at ha
       exact smul_left_cancel _ ha)
     (Functor.Elements.hom_ext <| by rw [ActionCategory.comp_hom, map_map_hom]; exact hg)
 

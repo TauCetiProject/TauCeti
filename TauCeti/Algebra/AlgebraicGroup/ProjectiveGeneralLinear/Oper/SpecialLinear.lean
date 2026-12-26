@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Gauge.SpecialLinear
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Basic
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Tangent.SpecialLinear
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Groupoid
@@ -89,7 +90,7 @@ noncomputable def operLift (u : Bˣ) (q : B) :
       (GaugeGroupoid.objEquiv D (operTangent R q)) :=
   GaugeGroupoid.mapDomainFiberMk ((tangentLieEquivSl 2).symm (operLiftMatrix D u q))
     (pointOfMatrix 2 (GL2Borel.mk u⁻¹ 1 0)) <| by
-      rw [derivationComp_conjugationMap, LieEquiv.apply_symm_apply,
+      rw [derivationComp_conjugationMap_tangentLieEquivSl_symm,
         ProjectiveGeneralLinear.pointGauge_pointOfMatrix_tangentOfMatrix,
         ProjectiveGeneralLinear.tangentOfMatrix_matrixGauge_GL2Borel_mk_eq_operTangent_iff,
         coe_operLiftMatrix]
@@ -111,7 +112,7 @@ the same Borel subgroup. -/
 theorem isOper_derivationComp_operLiftMatrix (u : Bˣ) (q : B) :
     ProjectiveGeneralLinear.IsOper (derivationComp (B := B) (conjugationMap 2 R).hom
       ((tangentLieEquivSl 2).symm (operLiftMatrix D u q))) := by
-  rw [derivationComp_conjugationMap, LieEquiv.apply_symm_apply,
+  rw [derivationComp_conjugationMap_tangentLieEquivSl_symm,
     ProjectiveGeneralLinear.isOper_tangentOfMatrix_two_iff, coe_operLiftMatrix]
   exact u⁻¹.isUnit
 

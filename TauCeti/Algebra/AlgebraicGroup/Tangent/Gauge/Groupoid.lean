@@ -60,6 +60,8 @@ transformations.
   group of `A`.
 * `Derivation.GaugeGroupoid.map`: base change along an algebra map intertwining the derivations.
 * `Derivation.GaugeGroupoid.mapDomain`: change of group along a homomorphism.
+* `Derivation.GaugeGroupoid.mapDomainFiberMk`, `Derivation.GaugeGroupoid.mapDomainFiberHomMk`: the
+  lifts of a connection and the arrows between them, given by gauge transformations.
 * `Derivation.GaugeGroupoid.isoClassesMapDomainFiberEquiv`,
   `Derivation.GaugeGroupoid.autMapDomainFiberEquiv`: the isomorphism classes and the automorphisms
   of the lifts of a connection.
@@ -410,6 +412,33 @@ theorem gauge_mapDomainFiberMk_hom {A' : Derivation R H' (Bialgebra.CounitAlgebr
   letI := D.pointGaugeMulAction (H := H)
   letI := D.pointGaugeMulAction (H := H')
   ActionCategory.costructuredArrowMk_hom_hom A k ((D.pointGauge_smul_def k _).trans h)
+
+/-- An arrow of lifts `(A, k) ⟶ (A', k')` with gauge transformation `g` satisfies `k' * φ(g) = k`,
+where `φ(g)` is the image of `g` in `G'(B)`. -/
+theorem gauge_hom_mul_mapDomain_gauge_left {c : D.GaugeGroupoid H'}
+    {a b : CostructuredArrow (mapDomain D φ) c} (f : a ⟶ b) :
+    gauge b.hom * BialgHom.mapDomain φ (gauge f.left) = gauge a.hom :=
+  letI := D.pointGaugeMulAction (H := H)
+  letI := D.pointGaugeMulAction (H := H')
+  ActionCategory.costructuredArrow_hom_mul f
+
+/-- Along a homomorphism with injective differential, a point `g` of `G(B)` with `k' * φ(g) = k`,
+where `φ(g)` is its image in `G'(B)`, is an arrow of lifts `(A, k) ⟶ (A', k')`. -/
+noncomputable def mapDomainFiberHomMk (hφ : Function.Injective (derivationComp (B := B) φ))
+    {c : D.GaugeGroupoid H'} {a b : CostructuredArrow (mapDomain D φ) c}
+    (g : WithConv (H →ₐ[R] B)) (hg : gauge b.hom * BialgHom.mapDomain φ g = gauge a.hom) : a ⟶ b :=
+  letI := D.pointGaugeMulAction (H := H)
+  letI := D.pointGaugeMulAction (H := H')
+  ActionCategory.costructuredArrowHomMk hφ g hg
+
+@[simp]
+theorem gauge_mapDomainFiberHomMk_left (hφ : Function.Injective (derivationComp (B := B) φ))
+    {c : D.GaugeGroupoid H'} {a b : CostructuredArrow (mapDomain D φ) c}
+    (g : WithConv (H →ₐ[R] B)) (hg : gauge b.hom * BialgHom.mapDomain φ g = gauge a.hom) :
+    gauge (mapDomainFiberHomMk hφ g hg).left = g :=
+  letI := D.pointGaugeMulAction (H := H)
+  letI := D.pointGaugeMulAction (H := H')
+  ActionCategory.costructuredArrowHomMk_left_hom hφ g hg
 
 /-- Two lifts of a connection along a homomorphism with injective differential are isomorphic
 exactly when their gauge transformations lie in the same left coset of the image of

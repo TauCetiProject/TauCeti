@@ -144,13 +144,14 @@ theorem commutator_le_range_mapDomain :
   let _ : Algebra B C := i.toRingHom.toAlgebra
   have : IsScalarTower B C₁ C := .of_algebraMap_eq fun _ ↦ rfl
   have : IsScalarTower R B C := .of_algebraMap_eq fun r ↦ (i.commutes r).symm
+  -- By definition of these instances, the structure map of `C` over `B` is `i = i₂ ∘ i₁`.
+  have hi : IsScalarTower.toAlgHom R B C = i := AlgHom.ext fun _ ↦ rfl
   have : Module.FaithfullyFlat B C₁ := RingHom.faithfullyFlat_algebraMap_iff.mp hi₁
   have : Module.FaithfullyFlat C₁ C := RingHom.faithfullyFlat_algebraMap_iff.mp hi₂
   have : Module.FaithfullyFlat B C := .trans B C₁ C
   let l : C →ₐ[R] C ⊗[B] C := (Algebra.TensorProduct.includeLeft (S := B)).restrictScalars R
   let r : C →ₐ[R] C ⊗[B] C := (Algebra.TensorProduct.includeRight (R := B)).restrictScalars R
-  have hlr : l.comp i = r.comp i :=
-    AlgHom.ext (Algebra.TensorProduct.tmul_one_eq_one_tmul (A := C) (B := C))
+  have hlr : l.comp i = r.comp i := AlgHom.ext fun _ ↦ by simp [l, r, ← hi]
   -- The two base changes to `C ⊗[B] C` of a lift differ by a point of the central kernel.
   have hcenter : (BialgHom.mapDomain (A := C ⊗[B] C) f.hom).ker ≤ Subgroup.center _ :=
     fun g hg ↦ Subgroup.mem_center_iff.mpr fun h ↦
@@ -164,13 +165,12 @@ theorem commutator_le_range_mapDomain :
     have h : AlgHom.mapValue l ⁅a, b⁆ = AlgHom.mapValue r ⁅a, b⁆ := by
       rw [map_commutatorElement, map_commutatorElement]
       exact MonoidHom.commutatorElement_eq_of_ker_le_center hcenter (hlift ha) (hlift hb)
-    rw [AlgHom.mapValue_apply, AlgHom.mapValue_apply] at h
-    exact (AlgHom.mem_descentSubgroup_iff_apply B C _).mpr <|
-      AlgHom.congr_fun (toConv_injective h)
+    rw [AlgHom.mapValue_apply, AlgHom.mapValue_apply, toConv_injective.eq_iff] at h
+    exact (AlgHom.mem_descentSubgroup_iff_apply B C _).mpr fun z ↦ by
+      simpa [l, r] using AlgHom.congr_fun h z
   refine ⟨(AlgHom.faithfullyFlatDescentMulEquiv B C).symm ⟨_, hdesc⟩, ?_⟩
   apply AlgHom.mapValue_injective (φ := IsScalarTower.toAlgHom R B C)
     (FaithfulSMul.algebraMap_injective B C)
-  have hi : IsScalarTower.toAlgHom R B C = i := AlgHom.ext fun _ ↦ rfl
   rw [← BialgHom.mapDomain_mapValue_apply, ← AlgHom.faithfullyFlatDescentMulEquiv_apply,
     MulEquiv.apply_symm_apply, map_commutatorElement, map_commutatorElement, ha, hb, hi]
 
