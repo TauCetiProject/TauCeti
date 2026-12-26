@@ -136,8 +136,8 @@ theorem pullback_map_sectionEvaluation (g : Y ⟶ X) (E : FiniteLocallyFreeSheaf
     (eqToHom (pullback_obj_obj g E).symm)
   simp only [pullbackSections_def]
   rw [Scheme.Modules.pullback_map_sectionEvaluation]
-  -- `rw` does not see the composite with `pullbackObjFreeIso`, which lives in `SheafOfModules`, as a
-  -- composite in `X.Modules`, so associativity enters as a term.
+  -- `rw` does not see the composite with `pullbackObjFreeIso`, which lives in `SheafOfModules`, as
+  -- a composite in `Y.Modules`, so associativity enters as a term.
   exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) h)
 
 /-- If a family of global sections freely generates `E`, that is if its evaluation

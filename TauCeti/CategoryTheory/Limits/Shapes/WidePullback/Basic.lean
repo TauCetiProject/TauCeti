@@ -161,8 +161,7 @@ end Reindex
 
 section Representable
 
--- The universe of morphisms contains that of `J`, so that families indexed by `J` stay in it.
-variable {C : Type u} [Category.{max v w} C] {X : C} {J J' : Type w} {Y : J → C}
+variable {X : C} {J J' : Type w} {Y : J → C}
   (f : ∀ j : J, Y j ⟶ X) [HasWidePullback X Y f]
 
 /-- The wide pullback of `f`, as an object over `X`, represents the presheaf of families of

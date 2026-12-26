@@ -139,8 +139,9 @@ instance pullback_legsCompl_faithful [IsSeparated f] [SmoothOfRelativeDimension 
     (FiniteLocallyFreeSheaf.pullback (legsCompl p x j).ι).Faithful := by
   classical
   rw [legsCompl_def]
-  exact FiniteLocallyFreeSheaf.pullback_ι_faithful_of_isEffectiveCartier (isRelativeEffectiveCartier_prod_ker_finset
-    (f := pullback.fst T.hom f) fun i _ ↦ graphSection_fst (x i)).isEffectiveCartier
+  exact FiniteLocallyFreeSheaf.pullback_ι_faithful_of_isEffectiveCartier
+    (isRelativeEffectiveCartier_prod_ker_finset (f := pullback.fst T.hom f)
+      fun i _ ↦ graphSection_fst (x i)).isEffectiveCartier
 
 end LegsCompl
 
@@ -183,6 +184,18 @@ theorem Point.exists_mk_eq (a : Point f p n T) :
   obtain ⟨x, c⟩ := a
   obtain ⟨C, rfl⟩ := Quotient.exists_rep c
   exact ⟨x, C, rfl⟩
+
+/-- A function of legs and framed chains which takes equal values on isomorphic framed chains with the
+same legs defines a function on the points of the Beilinson–Drinfeld Grassmannian. -/
+def Point.lift {β : Sort*}
+    (F : ∀ x : I → (T ⟶ Over.mk f), FramedModificationChain n (legsCompl p x) → β)
+    (hF : ∀ x C D, Nonempty (C ≅ D) → F x C = F x D) (a : Point f p n T) : β :=
+  Quotient.lift (F a.1) (hF a.1) a.2
+
+@[simp] lemma Point.lift_mk {β : Sort*}
+    (F : ∀ x : I → (T ⟶ Over.mk f), FramedModificationChain n (legsCompl p x) → β)
+    (hF : ∀ x C D, Nonempty (C ≅ D) → F x C = F x D) (x : I → (T ⟶ Over.mk f))
+    (C : FramedModificationChain n (legsCompl p x)) : (Point.mk x C).lift F hF = F x C := (rfl)
 
 /-- Two families of legs with framed chains give the same point if and only if the legs agree and
 the framed chains are isomorphic. The two families of opens are only propositionally equal, so the

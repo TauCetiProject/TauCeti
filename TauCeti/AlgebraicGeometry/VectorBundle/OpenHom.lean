@@ -337,7 +337,8 @@ unit comparison. -/
 @[reassoc]
 lemma pullbackOpenHom_id_comp_pullbackId_hom_app {V : X.Opens} (h : V ≤ U)
     (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
-    pullbackOpenHom (𝟙 X) (V := V) (by simpa using h) f ≫ (pullback (ι V)).map ((pullbackId X).hom.app F) =
+    pullbackOpenHom (𝟙 X) (V := V) (by simpa using h) f ≫
+        (pullback (ι V)).map ((pullbackId X).hom.app F) =
       (pullback (ι V)).map ((pullbackId X).hom.app E) ≫ restrictOpenHom h f := by
   have hf := congrArg (restrictOpenHom h) (pullbackOpenHom_id_base f)
   simp only [restrictOpenHom_pullbackOpenHom, restrictOpenHom_comp, restrictOpenHom_map] at hf

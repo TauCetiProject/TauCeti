@@ -349,8 +349,9 @@ def pullback (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) :
     FramedModificationChain n U ⥤ FramedModificationChain n W where
   obj C := {
     toModificationChain := (ModificationChain.pullback g h).obj C.toModificationChain
-    -- By definition of `FixedRank.pullback`, the last bundle of the pulled-back chain is the ordinary
-    -- pullback of the last bundle of `C`, and below its morphisms are the ordinary pulled-back ones.
+    -- By definition of `FixedRank.pullback`, the last bundle of the pulled-back chain is the
+    -- ordinary pullback of the last bundle of `C`. Below, its morphisms are the ordinary
+    -- pulled-back ones.
     frame i := FiniteLocallyFreeSheaf.pullbackSections g _ (C.frame i)
     isIso_frame := isIso_sectionEvaluation_pullbackSections g C.isIso_frame }
   map f := {
