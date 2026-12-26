@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.AsAlgebraHom
 public import TauCeti.RepresentationTheory.ClassicalGroups.Standard
 public import TauCeti.RepresentationTheory.Symmetric.TensorAction.Basic
 public import TauCeti.RepresentationTheory.Tensor.Power
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection.Polynomial
 import TauCeti.LinearAlgebra.PolynomialFamily
 
 /-!
@@ -213,23 +214,21 @@ theorem tensorPowerIntertwiningRep_apply_apply {W : Type*} [AddCommGroup W] [Mod
   (rfl)
 
 variable {k n d} in
-/-- **The action of a root subgroup on the tensor power is polynomial in its parameter.** In the
-monomial basis the matrix of `xᵢⱼ(c)^{⊗d}` is the Kronecker power of `xᵢⱼ(c)`, whose entries are
-products of entries affine in `c`, so the action is a power sum `∑ m < D, c ^ m • A m` whose
-coefficients do not depend on `c`. -/
+/-- **The action of a root subgroup on the tensor power is polynomial in its parameter**: for
+`i ≠ j` there are `D` and endomorphisms `A m`, independent of `c`, with
+`xᵢⱼ(c)^{⊗d} = ∑ m < D, c ^ m • A m` for every `c`. -/
 theorem exists_forall_tensorPowerRep_transvectionUnit_eq_sum_smul {i j : Fin n} (hij : i ≠ j) :
     ∃ (D : ℕ) (A : ℕ → Module.End k (⨂[k]^d (Fin n → k))), ∀ c : k,
       tensorPowerRep k n d (transvectionUnit hij c) = ∑ m ∈ Finset.range D, c ^ m • A m := by
   classical
+  -- In the monomial basis the matrix of `xᵢⱼ(c)^{⊗d}` is the Kronecker power of `xᵢⱼ(c)`, whose
+  -- entries are products of entries of the generic transvection `xᵢⱼ(X)` evaluated at `c`.
   refine (tensorPowerBasis k n d).exists_forall_eq_sum_pow_smul_of_toMatrix_eq_eval
     (tensorPowerBasis k n d) (fun c ↦ tensorPowerRep k n d (transvectionUnit hij c))
     (fun a a' ↦ ∏ p, Matrix.transvection i j (Polynomial.X : Polynomial k) (a p) (a' p))
     fun c a a' ↦ ?_
   rw [toMatrix_tensorPowerRep, Matrix.kroneckerPower_apply, Polynomial.eval_prod]
-  refine Finset.prod_congr rfl fun p _ ↦ ?_
-  simp only [coe_transvectionUnit, Matrix.transvection,
-    Matrix.add_apply, Matrix.one_apply, Matrix.single_apply, Polynomial.eval_add,
-    apply_ite (Polynomial.eval c), Polynomial.eval_one, Polynomial.eval_zero, Polynomial.eval_X]
+  exact Finset.prod_congr rfl fun p _ ↦ (eval_transvection_X_apply hij c _ _).symm
 
 end CommRing
 

@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.FDRep.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Rational
 public import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Weight.Basic
 import TauCeti.RepresentationTheory.ClassicalGroups.Weight.HighestWeight
-import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Rationality
+import TauCeti.RepresentationTheory.Subrepresentation.PolynomialFamily
 
 /-!
 # The highest weight determines a Weyl module
@@ -46,11 +46,11 @@ of irreducible representations, `TauCeti.SimpleFDRepClasses k (GL n k)`
 * `TauCeti.weightSpace_rationalWeylRep_self_ne_bot` and
   `TauCeti.sum_le_sum_of_weightSpace_rationalWeylRep_ne_bot`: **`λ` is the highest weight of the
   rational Weyl module of `λ`.**
-* `TauCeti.rationalWeylRep_apply_transvectionUnit_eq_self`: over `ℂ`, the vectors of weight `λ`
-  in `V_λ` are fixed by every transvection `xᵢⱼ(c)` with `i < j`, so they are highest weight
-  vectors; `TauCeti.weylRepOfShape_apply_transvectionUnit_eq_self` is the same for the vectors of
-  weight `μ` in the Weyl module `𝕊^μ(kⁿ)` of a Young diagram `μ`, over any field `k` that is a
-  `ℚ`-algebra.
+* `TauCeti.rationalWeylRep_apply_transvectionUnit_eq_self`: over a field `k` that is a
+  `ℚ`-algebra, the vectors of weight `λ` in `V_λ` are fixed by every transvection `xᵢⱼ(c)` with
+  `i < j`, so they are highest weight vectors;
+  `TauCeti.weylRepOfShape_apply_transvectionUnit_eq_self` is the same for the vectors of weight `μ`
+  in the Weyl module `𝕊^μ(kⁿ)` of a Young diagram `μ`.
 * `TauCeti.nonempty_equiv_rationalWeylRep_iff` and `TauCeti.nonempty_iso_rationalWeylFDRep_iff`:
   **rational Weyl modules of distinct dominant weights are not isomorphic.**
 * `TauCeti.rationalWeylFDRepClass` and `TauCeti.rationalWeylFDRepClass_injective`: the
@@ -80,17 +80,21 @@ variable {n : ℕ}
 
 /-! ## The highest weight of a rational Weyl module -/
 
+/-- Removing the determinant shift `λₙ` from a dominant weight `λ` leaves the weight of its
+polynomial part. -/
+private theorem sub_detShift_eq_weightOfShape (l : DominantWeight n) :
+    l.val - (fun _ ↦ l.detShift) = (weightOfShape n l.detShiftShape).val := by
+  funext i
+  rw [Pi.sub_apply, weightOfShape_apply, ← l.natCast_rowLen_detShiftShape_add_detShift i,
+    add_sub_cancel_right]
+
 /-- **A dominant weight is a weight of its own rational Weyl module**: the twist by `det ^ λₙ`
 moves the highest weight of the Weyl module of the polynomial part of `λ` back to `λ`. -/
 theorem weightSpace_rationalWeylRep_self_ne_bot (k : Type u) [CommRing k] [Algebra ℚ k]
     [Nontrivial k] (l : DominantWeight n) :
     weightSpace (W := ↥(weylModuleOfShape k n l.detShiftShape).toSubmodule)
       (rationalWeylRep k n l) l.val ≠ ⊥ := by
-  have h : l.val - (fun _ ↦ l.detShift) = (weightOfShape n l.detShiftShape).val := by
-    funext i
-    rw [Pi.sub_apply, weightOfShape_apply, ← l.natCast_rowLen_detShiftShape_add_detShift i,
-      add_sub_cancel_right]
-  rw [weightSpace_rationalWeylRep, h]
+  rw [weightSpace_rationalWeylRep, sub_detShift_eq_weightOfShape]
   exact weightSpace_weylRepOfShape_weightOfShape_ne_bot l.colLen_zero_detShiftShape_le
 
 /-- **Every weight of the rational Weyl module of `λ` is dominated by `λ`**: the weights are those
@@ -110,23 +114,15 @@ theorem sum_le_sum_of_weightSpace_rationalWeylRep_ne_bot {k : Type u} [Field k] 
   simp only [hl, Finset.sum_sub_distrib] at h
   linarith
 
-/-- **The vectors of weight `λ` in the rational Weyl module `V_λ` are highest weight vectors**:
-every transvection `xᵢⱼ(c)` with `i < j` fixes each vector of weight `λ`. -/
-theorem rationalWeylRep_apply_transvectionUnit_eq_self (l : DominantWeight n)
-    {i j : Fin n} (hij : i < j) {v : (weylModuleOfShape ℂ n l.detShiftShape).toSubmodule}
-    (hv : v ∈ weightSpace (rationalWeylRep ℂ n l) l.val) (c : ℂ) :
-    rationalWeylRep ℂ n l (transvectionUnit hij.ne c) v = v :=
-  (isRationalRep_rationalWeylRep n l).apply_transvectionUnit_eq_self_of_forall_sum_le
-    (fun _ ha ↦ sum_le_sum_of_weightSpace_rationalWeylRep_ne_bot ha) hij hv c
-
 /-- **The vectors of weight `μ` in the Weyl module `𝕊^μ(kⁿ)` are highest weight vectors**: over
 a field `k` that is a `ℚ`-algebra, every transvection `xᵢⱼ(c)` with `i < j` fixes each vector of
-the weight of the shape `μ`. The action of `xᵢⱼ(c)` on the tensor power is polynomial in `c`, so
-its coefficients carry a vector of weight `μ` to weights above `μ`, which do not occur. -/
+the weight of the shape `μ`. -/
 theorem weylRepOfShape_apply_transvectionUnit_eq_self {k : Type u} [Field k] [Algebra ℚ k]
     (μ : YoungDiagram) {i j : Fin n} (hij : i < j) {v : (weylModuleOfShape k n μ).toSubmodule}
     (hv : v ∈ weightSpace (weylRepOfShape k n μ) (weightOfShape n μ).val) (c : k) :
     weylRepOfShape k n μ (transvectionUnit hij.ne c) v = v := by
+  -- The action of `xᵢⱼ(c)` on the tensor power is polynomial in `c`, so its coefficients carry a
+  -- vector of weight `μ` to weights above `μ`, which do not occur.
   have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ k).injective
   have : Infinite k := CharZero.infinite k
   obtain ⟨D, A, hA⟩ := exists_forall_tensorPowerRep_transvectionUnit_eq_sum_smul
@@ -136,6 +132,18 @@ theorem weylRepOfShape_apply_transvectionUnit_eq_self {k : Type u} [Field k] [Al
   exact apply_transvectionUnit_eq_self_of_forall_transvectionUnit_eq_sum_smul hij.ne hA' hv
     (fun _ hm ↦ weightSpace_add_nsmul_single_sub_single_eq_bot_of_forall_sum_le
       (fun _ ha ↦ sum_le_sum_weightOfShape_of_weightSpace_weylRepOfShape_ne_bot ha) hij hm) c
+
+/-- **The vectors of weight `λ` in the rational Weyl module `V_λ` are highest weight vectors**:
+over a field `k` that is a `ℚ`-algebra, every transvection `xᵢⱼ(c)` with `i < j` fixes each vector
+of weight `λ`. -/
+theorem rationalWeylRep_apply_transvectionUnit_eq_self {k : Type u} [Field k] [Algebra ℚ k]
+    (l : DominantWeight n) {i j : Fin n} (hij : i < j)
+    {v : (weylModuleOfShape k n l.detShiftShape).toSubmodule}
+    (hv : v ∈ weightSpace (rationalWeylRep k n l) l.val) (c : k) :
+    rationalWeylRep k n l (transvectionUnit hij.ne c) v = v := by
+  rw [weightSpace_rationalWeylRep, sub_detShift_eq_weightOfShape] at hv
+  rw [rationalWeylRep_apply, det_transvectionUnit, _root_.one_zpow, Units.val_one, one_smul,
+    weylRepOfShape_apply_transvectionUnit_eq_self _ hij hv]
 
 section Field
 

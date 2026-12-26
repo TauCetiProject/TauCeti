@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Ba
 public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Decomposition
 public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Weyl
 import TauCeti.Algebra.Lie.GeneralLinear.Uniqueness
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection.Polynomial
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Commutator
 import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Differential
 import TauCeti.RepresentationTheory.Invariants
@@ -64,9 +65,7 @@ height while permutations of a weight are again weights
   subgroup is polynomial in the parameter.
 * `TauCeti.apply_transvectionUnit_eq_self_of_forall_transvectionUnit_eq_sum_smul`: over an
   infinite field, a weight vector all of whose raised weight spaces vanish is fixed by a root
-  subgroup along which the action is polynomial, and
-  `Subrepresentation.exists_forall_toRepresentation_eq_sum_smul`: such a polynomial action
-  restricts to every subrepresentation.
+  subgroup along which the action is polynomial.
 * `TauCeti.weightSpace_add_nsmul_single_sub_single_eq_bot_of_forall_sum_le`: the raised weights
   of a weight dominating every weight do not occur.
 * `TauCeti.apply_eq_weightChar_diag_smul`: over any commutative ring, a weight vector fixed by
@@ -179,15 +178,15 @@ theorem apply_mem_weightSpace_of_forall_transvectionUnit_eq_sum_smul
 
 /-- **A weight vector all of whose raised weight spaces vanish is fixed by the root subgroup**,
 once the action along that root subgroup is a polynomial `∑ m < d, c ^ m • A m` in its
-parameter. This is the group-level form of a vector annihilated by a raising operator: the
-coefficient `A m w` has the weight `l + m (εᵢ - εⱼ)`, so it vanishes for `m > 0`, and evaluating
-at `c = 0` shows `A 0 w = w`. -/
+parameter. This is the group-level form of a vector annihilated by a raising operator. -/
 theorem apply_transvectionUnit_eq_self_of_forall_transvectionUnit_eq_sum_smul
     {i j : Fin n} (hij : i ≠ j) {d : ℕ} {A : ℕ → Module.End K W}
     (hA : ∀ c : K, ρ (transvectionUnit hij c) = ∑ m ∈ Finset.range d, c ^ m • A m)
     {l : Fin n → ℤ} {w : W} (hw : w ∈ weightSpace ρ l)
     (hbot : ∀ m : ℕ, 0 < m → weightSpace ρ (l + m • (Pi.single i 1 - Pi.single j 1)) = ⊥)
     (c : K) : ρ (transvectionUnit hij c) w = w := by
+  -- The coefficient `A m w` has the weight `l + m (εᵢ - εⱼ)`, so it vanishes for `m > 0`, and
+  -- evaluating at `c = 0` shows `A 0 w = w`.
   have hexpand : ∀ e : K, ρ (transvectionUnit hij e) w
       = ∑ m ∈ Finset.range d, e ^ m • A m w := by
     intro e
@@ -213,30 +212,6 @@ theorem apply_transvectionUnit_eq_self_of_forall_transvectionUnit_eq_sum_smul
       exact h1.symm
     rw [hexpand c, Finset.sum_eq_single_of_mem 0 (Finset.mem_range.mpr hd) hzero, pow_zero,
       one_smul, hA0]
-
-/-- **A polynomial family of operators stays polynomial on a subrepresentation.** If the action
-of `γ c` is a power sum `∑ m < d, c ^ m • A m` in the parameter `c`, then each coefficient `A m`
-preserves every subrepresentation `W'`, since the values at `d` distinct parameters lie in `W'`;
-so the action on `W'` is the power sum of the restricted coefficients. The main instance is a root
-subgroup `γ c = xᵢⱼ(c)` of `GL_n`. -/
-theorem _root_.Subrepresentation.exists_forall_toRepresentation_eq_sum_smul {G : Type*}
-    [Monoid G] {σ : Representation K G W} (W' : Subrepresentation σ) {γ : K → G} {d : ℕ}
-    {A : ℕ → Module.End K W} (hA : ∀ c : K, σ (γ c) = ∑ m ∈ Finset.range d, c ^ m • A m) :
-    ∃ A' : ℕ → Module.End K W'.toSubmodule, ∀ c : K,
-      W'.toRepresentation (γ c) = ∑ m ∈ Finset.range d, c ^ m • A' m := by
-  have hmem {m : ℕ} (hm : m < d) {v : W} (hv : v ∈ W'.toSubmodule) :
-      A m v ∈ W'.toSubmodule :=
-    mem_of_forall_sum_range_pow_smul_mem W'.toSubmodule
-      (x := fun a : Fin d ↦ Infinite.natEmbedding K a)
-      ((Infinite.natEmbedding K).injective.comp Fin.val_injective) (u := fun m ↦ A m v)
-      (fun a ↦ by
-        simpa only [hA, LinearMap.sum_apply, LinearMap.smul_apply] using
-          W'.apply_mem_toSubmodule (γ _) hv) hm
-  refine ⟨fun m ↦ if hm : m < d then (A m).restrict fun _ hv ↦ hmem hm hv else 0,
-    fun c ↦ LinearMap.ext fun v ↦ Subrepresentation.toRepresentation_apply_coe.mpr ?_⟩
-  rw [hA c, LinearMap.sum_apply, LinearMap.sum_apply, Submodule.coe_sum]
-  refine Finset.sum_congr rfl fun m hm ↦ ?_
-  simp [Finset.mem_range.mp hm]
 
 end InfiniteField
 
@@ -319,14 +294,11 @@ theorem IsRationalRep.exists_forall_transvectionUnit_eq_sum_smul (h : IsRational
   classical
   obtain ⟨b, P, N, hP⟩ := (isRationalRep_iff ρ).mp h
   set E : Fin n × Fin n → Polynomial ℂ := fun q ↦
-    (Matrix.transvection i j (Polynomial.X : Polynomial ℂ)) q.1 q.2 with hE
+    (Matrix.transvection i j (Polynomial.X : Polynomial ℂ)) q.1 q.2
   have hEeval : ∀ (c : ℂ) (q : Fin n × Fin n),
       Polynomial.eval c (E q) = (transvectionUnit hij c : Matrix (Fin n) (Fin n) ℂ) q.1 q.2 := by
     intro c q
-    rw [hE, coe_transvectionUnit]
-    simp only [Matrix.transvection, Matrix.single, Matrix.add_apply, Matrix.of_apply,
-      Matrix.one_apply, Polynomial.eval_add, apply_ite (Polynomial.eval c),
-      Polynomial.eval_one, Polynomial.eval_zero, Polynomial.eval_X]
+    exact eval_transvection_X_apply hij c q.1 q.2
   refine b.exists_forall_eq_sum_pow_smul_of_toMatrix_eq_eval b
     (fun c ↦ ρ (transvectionUnit hij c)) (fun a a' ↦ MvPolynomial.aeval E (P a a'))
     (fun c a a' ↦ ?_)
