@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+public import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
 import TauCeti.Analysis.RCLike.UnitBall
@@ -22,7 +23,8 @@ the image of `X` under the Möbius map `x ↦ (γ + x) / (1 + conj γ x)` of the
 `Uᴴ (1 - Tᴴ T) U = (1 - ‖γ‖²) (1 - Xᴴ X)`
 (`TauCeti.star_mul_one_sub_conjTranspose_mul_self_mul_of_mul_eq`). So `1 - Tᴴ * T` and
 `1 - Xᴴ * X` are positive semidefinite together, and positive definite together: the Möbius map
-preserves contractions and strict contractions. This is the matrix step of the Schur algorithm.
+preserves contractions and strict contractions. They also have the same rank. This is the matrix
+step of the Schur algorithm.
 
 ## Main results
 
@@ -31,6 +33,8 @@ preserves contractions and strict contractions. This is the matrix step of the S
 * `TauCeti.posSemidef_one_sub_conjTranspose_mul_self_iff_of_mul_eq`,
   `TauCeti.posDef_one_sub_conjTranspose_mul_self_iff_of_mul_eq`: the identity defects of `T` and
   `X` are positive semidefinite, and positive definite, together.
+* `TauCeti.rank_one_sub_conjTranspose_mul_self_eq_of_mul_eq`: the identity defects of `T` and `X`
+  have the same rank.
 -/
 
 public section
@@ -96,5 +100,18 @@ theorem posDef_one_sub_conjTranspose_mul_self_iff_of_mul_eq (hγ : ‖γ‖ < 1)
     star_mul_one_sub_conjTranspose_mul_self_mul_of_mul_eq h,
     posDef_smul_iff_of_pos
       (RCLike.ofReal_pos.mpr (sub_pos.mpr (pow_lt_one₀ (norm_nonneg γ) hγ two_ne_zero)))]
+
+/-- If `T (1 + conj γ X) = γ + X` with `‖γ‖ < 1`, then `1 - Tᴴ * T` and `1 - Xᴴ * X` have the same
+rank. -/
+theorem rank_one_sub_conjTranspose_mul_self_eq_of_mul_eq (hγ : ‖γ‖ < 1)
+    (h : T * (1 + starRingEnd 𝕜 γ • X) = γ • 1 + X) :
+    (1 - Tᴴ * T).rank = (1 - Xᴴ * X).rank := by
+  have hU := isUnit_one_add_smul_of_mul_eq hγ h
+  have hc : ((1 - ‖γ‖ ^ 2 : ℝ) : 𝕜) ≠ 0 :=
+    RCLike.ofReal_ne_zero.mpr (sub_pos.mpr (pow_lt_one₀ (norm_nonneg γ) hγ two_ne_zero)).ne'
+  rw [← rank_smul_of_mem_nonZeroDivisors (1 - Xᴴ * X) (mem_nonZeroDivisors_of_ne_zero hc),
+    ← star_mul_one_sub_conjTranspose_mul_self_mul_of_mul_eq h,
+    rank_mul_eq_left_of_isUnit_det _ _ ((isUnit_iff_isUnit_det _).mp hU),
+    rank_mul_eq_right_of_isUnit_det _ _ ((isUnit_iff_isUnit_det _).mp hU.star)]
 
 end TauCeti
