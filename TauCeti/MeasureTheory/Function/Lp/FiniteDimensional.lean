@@ -26,6 +26,9 @@ coordinates of `u` with the fields `x ↦ V x (b i)` (`Module.Basis.eq_sum_smul_
 Consequently, an operator into `Lᵖ` with finite-dimensional target is compact as soon as each of
 its scalar projections is compact
 (`TauCeti.isCompactOperator_of_forall_isCompactOperator_compLpL_comp`).
+
+For a finite basis `b`, a field of linear maps whose values on the basis belong to `Lᵖ` can be
+assembled in `Lᵖ` using the coordinate functionals (`Module.Basis.memLp_sum_smulRight`).
 -/
 
 public section
@@ -152,6 +155,16 @@ theorem ae_eq_sum_smul_of_coord_ae_eq {R M : Type*} [Semiring R] [AddCommMonoid 
     u =ᵐ[μ] fun z => ∑ l, g l z • b l := by
   filter_upwards [ae_all_iff.2 h] with z hz
   simp only [← hz, Module.Basis.coord_apply, b.sum_repr]
+
+omit [Fact (1 ≤ p)] in
+/-- The field of linear maps assembled from `Lᵖ` values on a finite basis belongs to `Lᵖ`. -/
+theorem memLp_sum_smulRight {H : Type*} [NormedAddCommGroup H] [NormedSpace 𝕜 H]
+    (b : Module.Basis ι 𝕜 F) {g : ι → α → H} (hg : ∀ i, MemLp (g i) p μ) :
+    MemLp (fun x ↦ ∑ i, (b.coord i).toContinuousLinearMap.smulRight (g i x)) p μ :=
+  memLp_finsetSum (f := fun i x ↦ (b.coord i).toContinuousLinearMap.smulRight (g i x))
+    Finset.univ fun i _ ↦
+      (ContinuousLinearMap.smulRightL 𝕜 𝕜 𝕜 F H (b.coord i).toContinuousLinearMap).comp_memLp'
+        (hg i)
 
 omit [Fact (1 ≤ p)] in
 /-- **Expanding a field of linear maps applied to a field in a finite basis.** Let `b` be a finite
