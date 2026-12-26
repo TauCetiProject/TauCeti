@@ -168,8 +168,8 @@ along the second projection. -/
 theorem isPullback_mapSnd_snd {T : C} (π : T ⟶ S)
     [HasPullback π f] [HasPullback π f'] :
     IsPullback (pullback.mapSnd π f f' i hi) (pullback.snd π f') (pullback.snd π f) i := by
-  refine IsPullback.of_right ?_ (pullback.mapSnd_snd π f f' i hi) (IsPullback.of_hasPullback π f)
-  simpa only [pullback.mapSnd_fst, hi] using IsPullback.of_hasPullback π f'
+  rw [pullback.mapSnd_def]
+  exact (IsPullback.id_vert π).pullback_map_snd (by simp [hi])
 
 /-- Changing the first factor over the base gives a pullback square between the
 morphisms induced by changing the second factor. -/

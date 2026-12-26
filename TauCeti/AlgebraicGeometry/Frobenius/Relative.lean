@@ -10,6 +10,8 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import Mathlib.CategoryTheory.Monoidal.CommGrp_
 public import TauCeti.AlgebraicGeometry.Frobenius.Basic
 
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
+
 /-!
 # The relative Frobenius of a scheme over a base of characteristic `p`
 
@@ -151,14 +153,8 @@ theorem isPullback_frobeniusTwist_of_isPullback {X' S' : Scheme.{u}} {π' : X' �
     {g : X' ⟶ X} {f : S' ⟶ S} (h : IsPullback g π' π f) :
     IsPullback (pullback.map π' (S'.frobenius p (natCast_eq_zero_of_hom f hS)) π
         (S.frobenius p hS) g f f h.w.symm (frobenius_naturality _ hS f))
-      (pullback.snd _ _) (pullback.snd _ _) f := by
-  refine IsPullback.of_right ?_ (by simp) (IsPullback.of_hasPullback π _)
-  -- the composite of the two squares is the composite of `h` with the pullback square defining
-  -- the Frobenius twist of `X'`, since `F_{S'} ≫ f = f ≫ F_S`
-  have h' := (IsPullback.of_hasPullback π'
-    (S'.frobenius p (natCast_eq_zero_of_hom f hS))).paste_horiz h
-  rw [frobenius_naturality _ hS f] at h'
-  simpa using h'
+      (pullback.snd _ _) (pullback.snd _ _) f :=
+  h.flip.pullback_map_snd (frobenius_naturality _ hS f)
 
 /-- **The Frobenius twist commutes with base change.** For `f : T ⟶ S`, the Frobenius twist of
 `X ×_S T` over `T` is the base change of the Frobenius twist `X^{(p)}` of `X` along `f`. -/

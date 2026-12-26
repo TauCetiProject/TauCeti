@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Descent.AffineMorphism
 public import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
 
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
 /-!
 # Descent of stable open subschemes
@@ -136,9 +137,7 @@ theorem Hom.isStable_opensRange {Y : Over S'} {E : DescentDatum p Y} (f : Hom D 
   -- The action space `S' ×_S X` is the part of `S' ×_S Y` lying over the image of `f`.
   have hpb : IsPullback (pullback.map p (X.hom ≫ p) p (Y.hom ≫ p) (𝟙 S') f.hom.left (𝟙 S)
       (by simp) (by simp)) (pullback.snd p (X.hom ≫ p)) (pullback.snd p (Y.hom ≫ p))
-      f.hom.left := by
-    refine IsPullback.of_right ?_ (by simp) (IsPullback.of_hasPullback p (Y.hom ≫ p))
-    simpa using IsPullback.of_hasPullback p (X.hom ≫ p)
+      f.hom.left := (IsPullback.id_vert p).pullback_map_snd (by simp)
   refine isStable_of_forall_mem fun z hz ↦ ?_
   obtain ⟨x, hx⟩ := Scheme.Hom.mem_opensRange.mp hz
   have hz' : z ∈ (pullback.snd p (Y.hom ≫ p)).base ⁻¹' (f.hom.left.base '' Set.univ) :=

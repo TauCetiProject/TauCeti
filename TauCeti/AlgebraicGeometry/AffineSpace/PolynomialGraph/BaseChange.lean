@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AffineSpace.PolynomialGraph.MarkedComponent
-import Mathlib.RingTheory.TensorProduct.MvPolynomial
 import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
@@ -33,29 +32,6 @@ noncomputable section
 open CategoryTheory Limits AlgebraicGeometry MvPolynomial
 
 universe u
-
-/-- The square of Kronecker graphs induced by extension of coefficients is Cartesian for
-every number of variables and every base. -/
-theorem RingHom.isPullback_SpecMap_polynomialGraph {R S : Type u} [CommRing R] [CommRing S]
-    (f : R →+* S) (m B : ℕ) :
-    IsPullback (Spec.map (CommRingCat.ofHom (polynomialGraph S m B)))
-      (Spec.map (CommRingCat.ofHom (Polynomial.mapRingHom f)))
-      (Spec.map (CommRingCat.ofHom (MvPolynomial.map (σ := Fin m) f)))
-      (Spec.map (CommRingCat.ofHom (polynomialGraph R m B))) := by
-  let _ := f.toAlgebra
-  let _ : Algebra (MvPolynomial (Fin m) R) (MvPolynomial (Fin m) S) :=
-    MvPolynomial.algebraMvPolynomial
-  -- Cancel the base change square of affine space from that of the affine line.
-  have h := isPullback_SpecMap_of_isPushout _ _ _ _
-    (CommRingCat.isPushout_of_isPushout R S (MvPolynomial (Fin m) R) (MvPolynomial (Fin m) S))
-  rw [MvPolynomial.algebraMap_def] at h
-  refine .of_right ?_ ?_ h
-  · rw [SpecMap_polynomialGraph_comp_SpecMap_algebraMap,
-      SpecMap_polynomialGraph_comp_SpecMap_algebraMap]
-    exact (TauCeti.AlgebraicGeometry.isPullback_SpecMap_polynomial R S).flip
-  · simp only [← Spec.map_comp, ← CommRingCat.ofHom_comp]
-    exact congrArg (fun g ↦ Spec.map (CommRingCat.ofHom g))
-      (RingHom.ext fun p ↦ polynomialGraph_map f p)
 
 namespace AlgebraicGeometry.Scheme.Hom
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.Basic
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
 /-!
 # Levelwise pullbacks of adic thickening systems
@@ -76,26 +77,6 @@ private lemma isPullback_pullbackMap_fst (f : 𝔛 ⟶ 𝔖) (g : 𝔜 ⟶ 𝔖)
       (IsAdicHom.isPullback (f := g) n)
   exact hout.of_right (by simp)
     (IsPullback.of_hasPullback (f.app (n + 1)) (g.app (n + 1))).flip
-
-/-- Symmetrically, when `f` is adic, the second-projection square from the levelwise fibre product
-to `𝔜` is cartesian at every level `n`. -/
-private lemma isPullback_pullbackMap_snd (f : 𝔛 ⟶ 𝔖) (g : 𝔜 ⟶ 𝔖) [IsAdicHom f] (n : ℕ) :
-    IsPullback
-      (Limits.pullback.map (f.app n) (g.app n) (f.app (n + 1)) (g.app (n + 1))
-        (𝔛.ι n) (𝔜.ι n) (𝔖.ι n) (f.naturality n).symm (g.naturality n).symm)
-      (Limits.pullback.snd (f.app n) (g.app n))
-      (Limits.pullback.snd (f.app (n + 1)) (g.app (n + 1))) (𝔜.ι n) := by
-  have hout : IsPullback
-      (Limits.pullback.map (f.app n) (g.app n) (f.app (n + 1)) (g.app (n + 1))
-          (𝔛.ι n) (𝔜.ι n) (𝔖.ι n) (f.naturality n).symm (g.naturality n).symm ≫
-        Limits.pullback.fst (f.app (n + 1)) (g.app (n + 1)))
-      (Limits.pullback.snd (f.app n) (g.app n))
-      (f.app (n + 1)) (𝔜.ι n ≫ g.app (n + 1)) := by
-    rw [Limits.pullback.lift_fst, g.naturality]
-    exact (IsPullback.of_hasPullback (f.app n) (g.app n)).paste_horiz
-      (IsAdicHom.isPullback (f := f) n)
-  exact hout.of_right (by simp)
-    (IsPullback.of_hasPullback (f.app (n + 1)) (g.app (n + 1)))
 
 /-- Pasting `isPullback_pullbackMap_fst` across the first `m` transitions shows that the level map
 of the levelwise fibre product is the base change of `𝔛.levelMap m`. -/
@@ -216,7 +197,7 @@ instance isAdicHom_pullback_fst (f : 𝔛 ⟶ 𝔖) (g : 𝔜 ⟶ 𝔖) [IsAdicH
 /-- When `f` is also adic, the second projection `pullback f g ⟶ 𝔜` is adic as well. -/
 instance isAdicHom_pullback_snd (f : 𝔛 ⟶ 𝔖) (g : 𝔜 ⟶ 𝔖) [IsAdicHom f] [IsAdicHom g] :
     IsAdicHom (pullback.snd f g) where
-  isPullback := isPullback_pullbackMap_snd f g
+  isPullback n := (IsAdicHom.isPullback (f := f) n).flip.pullback_map_snd (g.naturality n).symm
 
 /-- The levelwise fibre product `pullback f g` forms a pullback square in the category
 `AdicThickeningSystem`. -/
