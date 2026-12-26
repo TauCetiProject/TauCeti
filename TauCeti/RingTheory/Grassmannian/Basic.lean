@@ -44,6 +44,8 @@ of `M`, naturally in `A`. This is the functorial form of base change of the Gras
 
 ## Main definitions
 
+* `Module.Grassmannian.coeffMkQ`: the quotient map with coefficients in an `A`-module `I`,
+  from `I ⊗[R] M` to `I ⊗[A] ((A ⊗[R] M) ⧸ N)`.
 * `Module.Grassmannian.ofSurjective`: the kernel of a surjection onto a finite projective module
   of constant rank `k`, as a point of `G(k, M; R)`.
 * `Module.Grassmannian.ofFinrankQuotient`: a subspace of finite codimension `k` over a field
@@ -306,6 +308,43 @@ theorem finrank_toSubmodule [IsDomain R] (N : G(k, M; R)) :
       Cardinal.toNat_apply_of_aleph0_le (hN.trans (self_le_add_left _ _)), Nat.zero_sub]
 
 end IsDomain
+
+section CoeffMkQ
+
+variable {R : Type u} [CommSemiring R] {M : Type v} [AddCommMonoid M] [Module R M]
+  {A : Type w} [CommRing A] [Algebra R A]
+  {I : Type*} [AddCommMonoid I] [Module A I] [Module R I] [IsScalarTower R A I]
+
+variable (I) in
+/-- The map `I ⊗[R] M → I ⊗[A] ((A ⊗[R] M) ⧸ N)`, `i ⊗ m ↦ i ⊗ [1 ⊗ m]`.
+This follows Mathlib's `Module.Grassmannian.baseChangeMkQ`: compose the inverse of
+`AlgebraTensorModule.cancelBaseChange` with the tensor of the quotient map, using an arbitrary
+coefficient module `I` in place of an algebra. -/
+noncomputable def coeffMkQ (N : Submodule A (A ⊗[R] M)) :
+    I ⊗[R] M →ₗ[A] I ⊗[A] ((A ⊗[R] M) ⧸ N) :=
+  N.mkQ.lTensor I ∘ₗ (AlgebraTensorModule.cancelBaseChange R A A I M).symm.toLinearMap
+
+/-- The value of `coeffMkQ` on a pure tensor. -/
+@[simp]
+theorem coeffMkQ_tmul (N : Submodule A (A ⊗[R] M)) (i : I) (m : M) :
+    coeffMkQ I N (i ⊗ₜ m) = i ⊗ₜ Submodule.Quotient.mk (1 ⊗ₜ m) := by
+  simp [coeffMkQ]
+
+/-- `coeffMkQ` is natural in the coefficient module. -/
+theorem rTensor_coeffMkQ {J : Type*} [AddCommMonoid J] [Module A J] [Module R J]
+    [IsScalarTower R A J] (g : I →ₗ[A] J) (N : Submodule A (A ⊗[R] M)) (t : I ⊗[R] M) :
+    g.rTensor _ (coeffMkQ I N t) = coeffMkQ J N ((g.restrictScalars R).rTensor M t) := by
+  induction t with
+  | tmul i m => simp
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+variable (I) in
+/-- Every element of `I ⊗[A] ((A ⊗[R] M) ⧸ N)` is the class of an element of `I ⊗[R] M`. -/
+theorem coeffMkQ_surjective (N : Submodule A (A ⊗[R] M)) :
+    Function.Surjective (coeffMkQ I N) :=
+  (LinearMap.lTensor_surjective I N.mkQ_surjective).comp (LinearEquiv.surjective _)
+
+end CoeffMkQ
 
 @[simp]
 theorem baseChangeMkQ_tmul {A B : Type w} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
