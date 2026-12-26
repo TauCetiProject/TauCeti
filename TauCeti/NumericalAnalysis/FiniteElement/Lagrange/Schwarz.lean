@@ -179,7 +179,8 @@ theorem gradient_sum_eq_lagrangeAdditiveSchwarz {ι : Type*} [Fintype ι]
 
 /-- The quadratic form of the additive Schwarz operator is the sum of the energies of the
 local corrections. In particular it is nonnegative. -/
-theorem inner_lagrangeAdditiveSchwarz_self {ι : Type*} [Fintype ι] (S : ι → Set (Fin M.numCells))
+theorem inner_lagrangeAdditiveSchwarz_apply_self {ι : Type*} [Fintype ι]
+    (S : ι → Set (Fin M.numCells))
     (g : Lp (EuclideanSpace ℝ (Fin d)) 2
       (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))))) :
     ⟪M.lagrangeAdditiveSchwarz k S g, g⟫_ℝ =
