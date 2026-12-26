@@ -208,15 +208,10 @@ theorem singularCohomologyRingCoefficientHom_apply
     (n : ℕ) :
     X.singularCohomologyRingCoefficientHom f x n =
       X.singularCohomologyRingCoefficientMap f n (x n) := by
-  induction x using DirectSum.induction_on with
-  | zero => rw [map_zero, DirectSum.zero_apply, DirectSum.zero_apply, map_zero]
-  | add x y hx hy => rw [map_add, DirectSum.add_apply, DirectSum.add_apply, hx, hy, map_add]
-  | of p a =>
-    rw [singularCohomologyRingCoefficientHom_of]
-    by_cases h : p = n
-    · subst h
-      rw [of_eq_same, of_eq_same]
-    · rw [of_eq_of_ne _ _ _ (Ne.symm h), of_eq_of_ne _ _ _ (Ne.symm h), map_zero]
+  have h : (X.singularCohomologyRingCoefficientHom f).toAddMonoidHom =
+      DirectSum.map fun n ↦ (X.singularCohomologyRingCoefficientMap f n).toAddMonoidHom :=
+    DirectSum.addHom_ext fun n a ↦ by simp
+  exact (congrArg (· n) (DFunLike.congr_fun h x)).trans (DirectSum.map_apply _ n x)
 
 /-- The change of coefficients on cohomology rings commutes with the pullback along a continuous
 map. -/
