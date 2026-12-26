@@ -203,6 +203,7 @@ theorem eLpNorm_lawNorm_ite_le_cot_mul (hg : SymmetricLaw 𝕜 id g) (hu : ∀�
     ((PiLp.continuous_toLp q _).comp (by fun_prop)).aestronglyMeasurable
     (.of_forall fun z ↦ by
       rw [eNorm_eq_self, ← ofReal_norm]
-      exact ofReal_norm_toLp_le_cot_mul_of_ae_norm_eq_one hu Fact.out _)
+      exact ofReal_norm_toLp_le_cot_mul_of_ae_norm_eq_one hu
+        (zero_lt_one.trans_le Fact.out).ne' _)
 
 end TauCeti.TypeCotype
