@@ -32,7 +32,7 @@ read in the rotated coordinate `w = conj ζ * z`.
 * `Complex.real_inner_mul_self_left`, `Complex.real_inner_mul_self_right` --
   `⟪z u, u⟫_ℝ = ⟪u, z u⟫_ℝ = Re z ‖u‖²`.
 * `RCLike.real_inner_mul_self_right` -- the same identity `⟪u, z u⟫_ℝ = re z ‖u‖²` over any
-  `RCLike` field.
+  `RCLike` field, the case of `TauCeti.real_inner_smul_self_right` where the field acts on itself.
 * `Real.inner_ofReal_I_mul_ofReal` -- `⟪x, i y⟫_ℝ = 0` for real `x`, `y`: the real line is
   orthogonal to its rotation by `i`.
 -/
@@ -41,9 +41,8 @@ public section
 
 /-- In an `RCLike` field, the real inner product of `u` with `z * u` is `re z * ‖u‖ ^ 2`. -/
 theorem RCLike.real_inner_mul_self_right {𝕜 : Type*} [RCLike 𝕜] (z u : 𝕜) :
-    inner ℝ u (z * u) = RCLike.re z * ‖u‖ ^ 2 := by
-  rw [real_inner_eq_re_inner 𝕜, ← smul_eq_mul, inner_smul_right, inner_self_eq_norm_sq_to_K,
-    ← RCLike.ofReal_pow, RCLike.re_mul_ofReal]
+    inner ℝ u (z * u) = RCLike.re z * ‖u‖ ^ 2 :=
+  TauCeti.real_inner_smul_self_right z u
 
 namespace Complex
 
@@ -94,14 +93,13 @@ theorem norm_sq_eq_real_inner_sq_add_real_inner_mul_I_sq (v w : ℂ) (hw : ‖w�
   simp [Complex.sq_norm, Complex.normSq_apply, Complex.inner, Complex.mul_re]
   linear_combination -(v.re ^ 2 + v.im ^ 2) * h
 
+/-- The real inner product of `u` with `z * u` is `Re z * ‖u‖ ^ 2`. -/
+theorem real_inner_mul_self_right (z u : ℂ) : inner ℝ u (z * u) = z.re * ‖u‖ ^ 2 :=
+  RCLike.real_inner_mul_self_right z u
+
 /-- The real inner product of `z * u` with `u` is `Re z * ‖u‖ ^ 2`. -/
 theorem real_inner_mul_self_left (z u : ℂ) : inner ℝ (z * u) u = z.re * ‖u‖ ^ 2 := by
-  simp [Complex.inner, Complex.sq_norm, Complex.normSq_apply]
-  ring
-
-/-- The real inner product of `u` with `z * u` is `Re z * ‖u‖ ^ 2`. -/
-theorem real_inner_mul_self_right (z u : ℂ) : inner ℝ u (z * u) = z.re * ‖u‖ ^ 2 := by
-  rw [real_inner_comm, real_inner_mul_self_left]
+  rw [real_inner_comm, real_inner_mul_self_right]
 
 end Complex
 

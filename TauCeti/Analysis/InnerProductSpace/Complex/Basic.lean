@@ -22,7 +22,8 @@ equal to `Re ⟪·, ·⟫_ℂ`. For `𝕜 = ℂ` the imaginary part is then `Im 
 `𝕜`-inner product by `‖ζ‖ ^ 2` (`TauCeti.inner_smul_smul`), so it preserves it when `‖ζ‖ = 1`
 (`TauCeti.inner_smul_smul_of_norm_eq_one`), and on a space with a compatible real inner product it
 scales the real inner product by `‖ζ‖ ^ 2` too (`TauCeti.real_inner_smul_smul`), preserving it
-when `‖ζ‖ = 1` (`TauCeti.real_inner_smul_smul_of_norm_eq_one`).
+when `‖ζ‖ = 1` (`TauCeti.real_inner_smul_smul_of_norm_eq_one`). On such a space the real inner
+product of `x` with `ζ • x` is `re ζ * ‖x‖ ^ 2` (`TauCeti.real_inner_smul_self_right`).
 
 On any complex inner product space, Hermitian symmetry gives `Im ⟪x, x⟫_ℂ = 0`, so pairwise
 vanishing of `Im ⟪·, ·⟫_ℂ` on a generating set `s` extends by `ℝ`-bilinearity to all pairs in
@@ -55,6 +56,8 @@ a finite Parseval frame `(vᵢ)` for the real inner product, such as a real orth
 * `TauCeti.real_inner_smul_smul`: `⟪ζ • x, ζ • y⟫_ℝ = ‖ζ‖ ^ 2 * ⟪x, y⟫_ℝ` for `ζ : 𝕜` on such a
   space.
 * `TauCeti.real_inner_smul_smul_of_norm_eq_one`: `⟪ζ • x, ζ • y⟫_ℝ = ⟪x, y⟫_ℝ` when `‖ζ‖ = 1`.
+* `TauCeti.real_inner_smul_self_right`: `⟪x, ζ • x⟫_ℝ = re ζ * ‖x‖ ^ 2` for `ζ : 𝕜` on such a
+  space.
 * `Set.Pairwise.im_inner_eq_zero_of_mem_span`: if `Im ⟪x, y⟫_ℂ` vanishes for distinct elements of
   `s`, then `Im ⟪x, y⟫_ℂ = 0` for all `x, y ∈ Submodule.span ℝ s`.
 * `TauCeti.real_inner_smul_left_eq_real_inner_smul_right`: multiplication by a real complex number
@@ -131,6 +134,15 @@ theorem real_inner_smul_smul_of_norm_eq_one {𝕜 E : Type*} [RCLike 𝕜] [Semi
     [InnerProductSpace 𝕜 E] [InnerProductSpace ℝ E] {ζ : 𝕜} (hζ : ‖ζ‖ = 1) (x y : E) :
     ⟪ζ • x, ζ • y⟫_ℝ = ⟪x, y⟫_ℝ := by
   rw [real_inner_smul_smul, hζ, one_pow, one_mul]
+
+/-- On any seminormed space carrying both a `𝕜`-inner product (for an `RCLike` field `𝕜`) and a
+real inner product for the same norm, the real inner product of `x` with `ζ • x`, for `ζ : 𝕜`, is
+`re ζ * ‖x‖ ^ 2`. Mathlib's root `real_inner_smul_self_right` is the case of a real scalar. -/
+theorem real_inner_smul_self_right {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] [InnerProductSpace ℝ E] (ζ : 𝕜) (x : E) :
+    ⟪x, ζ • x⟫_ℝ = RCLike.re ζ * ‖x‖ ^ 2 := by
+  rw [inner_real_eq_re_inner 𝕜, inner_smul_right, inner_self_eq_norm_sq_to_K,
+    ← RCLike.ofReal_pow, RCLike.re_mul_ofReal]
 
 end TauCeti
 
