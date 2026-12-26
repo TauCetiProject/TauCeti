@@ -132,7 +132,8 @@ theorem LinearMap.lTensor_injective_iff_of_linearEquiv {R M M' N P : Type*} [Com
     [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module R M'] [AddCommMonoid N] [Module R N]
     [AddCommMonoid P] [Module R P] (e : M ≃ₗ[R] M') {f : N →ₗ[R] P} :
     Function.Injective (f.lTensor M) ↔ Function.Injective (f.lTensor M') := by
-  have h : f.lTensor M' ∘ₗ (e.rTensor N).toLinearMap = (e.rTensor P).toLinearMap ∘ₗ f.lTensor M := by
+  have h : f.lTensor M' ∘ₗ (e.rTensor N).toLinearMap =
+      (e.rTensor P).toLinearMap ∘ₗ f.lTensor M := by
     ext; simp
   rw [← EquivLike.injective_comp (e.rTensor N) (f.lTensor M'),
     ← EquivLike.comp_injective (f.lTensor M) (e.rTensor P)]

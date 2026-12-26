@@ -33,8 +33,8 @@ The second case arises from a *minimal* presentation `0 → M₁ → M₂ → M�
 the number of generators of `M₂` and of `M₁` from `M₃ ⧸ rM₃` and `M₃[r]`; this is how the ranks of a
 minimal free resolution over `O⟦T⟧` are computed from its invariants and coinvariants.
 
-If the `r`-power torsion of a module `M` is killed by `r ^ k`, then `r` is regular on the quotient of
-`M` by `M[r ^ k]`.
+If the `r`-power torsion of a module `M` is killed by `r ^ k`, then `r` is regular on the quotient
+of `M` by `M[r ^ k]`.
 
 ## Main results
 

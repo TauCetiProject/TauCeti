@@ -100,7 +100,8 @@ theorem isZero_homologyCoefficients_of_isSMulRegular (hr : IsSMulRegular N r)
       (hc.eq_bot_of_le_pointwise_smul (Ideal.mem_span_singleton_self r) fun y _ ↦ by
         obtain ⟨z, rfl⟩ := (P.exact_homologyCoefficients hP hr.smulShortComplex_shortExact i y).1
           (Subsingleton.elim _ _)
-        have hmap : (P.homologyCoefficients i).map (ModuleCat.smulShortComplex N r).f z = r • z := by
+        have hmap :
+            (P.homologyCoefficients i).map (ModuleCat.smulShortComplex N r).f z = r • z := by
           rw [ModuleCat.smulShortComplex_f_eq_smul_id]
           exact homologyCoefficients_map_smul_id N r z
         rw [hmap]
