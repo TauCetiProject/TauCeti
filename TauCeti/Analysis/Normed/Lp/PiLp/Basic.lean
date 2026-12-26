@@ -656,6 +656,17 @@ theorem single_smul {𝕜 : Type*} {β : ι → Type*} [∀ i, Zero (β i)] [∀
   exact congrArg (WithLp.toLp p)
     (Pi.single_op (fun i ↦ (c • · : β i → β i)) (fun _ ↦ smul_zero _) i a)
 
+/-- Changing the signs of coordinate-supported vectors preserves their finite `Lᵖ` norm. -/
+@[simp]
+theorem norm_sum_units_smul_single (ε : ι → ℤˣ) (x : ∀ i, E i) :
+    ‖∑ i, ε i • single p i (x i)‖ = ‖WithLp.toLp p x‖ := by
+  calc
+    _ = ‖WithLp.toLp p (fun i ↦ ε i • x i)‖ := by
+      congr 1
+      simpa only [toLp_apply, single_smul] using
+        univ_sum_single (WithLp.toLp p (fun i ↦ ε i • x i))
+    _ = _ := norm_eq_of_forall_norm_eq fun i ↦ norm_units_zsmul (ε i) (x i)
+
 omit [Fintype ι] in
 /-- Inclusion of the `i`-th coordinate into `PiLp p β` as a continuous linear map. -/
 def singleCLM (p : ℝ≥0∞) (𝕜 : Type*) [Semiring 𝕜] (β : ι → Type*)
