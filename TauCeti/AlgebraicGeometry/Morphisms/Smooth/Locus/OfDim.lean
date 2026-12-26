@@ -42,6 +42,9 @@ subscheme. Over a field `k`, the rank of `Ω_{X/k}` at a smooth point `x` is the
 * `TauCeti.AlgebraicGeometry.preimage_smoothLocusOfDim_eq`: compatibility with open immersions.
 * `TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_iff_le_smoothLocusOfDim`: `X_sm^{(d)}` is
   the largest open of `X` smooth of relative dimension `d` over `Spec R`.
+* `TauCeti.AlgebraicGeometry.preimage_le_smoothLocusOfDim`: if a morphism to `X` is an isomorphism
+  over an open part of `X_sm^{(d)}`, the preimage of that part lies in the smooth locus of dimension
+  `d` of the source.
 * `TauCeti.AlgebraicGeometry.dense_smoothLocusOfDim_of_isOpenImmersion`: density of
   `X_sm^{(d)}` passes to open subschemes.
 * `TauCeti.AlgebraicGeometry.isClosed_smoothLocusOfDim`: `X_sm^{(d)}` is closed if `X` is smooth.
@@ -237,6 +240,21 @@ theorem smoothOfRelativeDimension_iff_le_smoothLocusOfDim {d : ℕ} {U : X.Opens
     infer_instance
   rw [← smoothLocusOfDim_eq_top_iff, ← preimage_smoothLocusOfDim_eq R X U.ι d, ← top_le_iff]
   exact ⟨fun h x hx ↦ h (Set.mem_univ (⟨x, hx⟩ : U)), fun h x _ ↦ h x.property⟩
+
+variable {R X} in
+/-- If a morphism `f : Y ⟶ X` over `Spec R` is an isomorphism over an open `V` contained in the
+smooth locus of dimension `d` of `X`, then `f⁻¹(V)` is contained in the smooth locus of dimension
+`d` of `Y`. -/
+theorem preimage_le_smoothLocusOfDim {Y : Scheme.{u}} [Y.Over (Spec (.of R))]
+    [LocallyOfFinitePresentation (Y ↘ Spec (.of R))] (f : Y ⟶ X) [f.IsOver (Spec (.of R))] {d : ℕ}
+    {V : X.Opens} [IsIso (f ∣_ V)] (hV : V ≤ smoothLocusOfDim R X d) :
+    f ⁻¹ᵁ V ≤ smoothLocusOfDim R Y d := by
+  have h : (f ∣_ V) ≫ (V.toScheme ↘ Spec (.of R)) = (f ⁻¹ᵁ V).toScheme ↘ Spec (.of R) := by
+    rw [← Scheme.Opens.ι_comp_over, ← Scheme.Opens.ι_comp_over, morphismRestrict_ι_assoc,
+      HomIsOver.comp_over]
+  rw [← smoothOfRelativeDimension_iff_le_smoothLocusOfDim, ← h,
+    MorphismProperty.cancel_left_of_respectsIso (@SmoothOfRelativeDimension d)]
+  exact smoothOfRelativeDimension_iff_le_smoothLocusOfDim.mpr hV
 
 /-- In a smooth scheme, the smooth locus of dimension `d` is closed: its complement is the union of
 the smooth loci of the other dimensions. -/
