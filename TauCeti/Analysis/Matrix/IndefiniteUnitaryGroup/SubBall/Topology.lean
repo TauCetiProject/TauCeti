@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.SubBall.Basic
+import TauCeti.Analysis.Normed.Lp.PiLp.Topology
 
 /-!
 # Topology of sub-balls
@@ -35,16 +36,6 @@ namespace TauCeti
 
 variable {𝕜 : Type*} [RCLike 𝕜] {q : Type*} [Fintype q]
 
-/-- The map `w ↦ (1, w)` from the ball to the space with the form of signature `(1, q)` is
-continuous. -/
-@[fun_prop]
-theorem continuous_sumElim_one : Continuous fun w : ball (0 : EuclideanSpace 𝕜 q) 1 ↦
-    (Sum.elim (1 : Fin 1 → 𝕜) (w : EuclideanSpace 𝕜 q).ofLp) := by
-  refine continuous_pi fun i ↦ ?_
-  rcases i with i | i
-  · exact continuous_const
-  · exact (EuclideanSpace.proj i : EuclideanSpace 𝕜 q →L[𝕜] 𝕜).continuous.comp continuous_subtypeVal
-
 /-- The sub-ball of a subspace is closed in the ball. -/
 theorem isClosed_subBall (W : Submodule 𝕜 (Fin 1 ⊕ q → 𝕜)) : IsClosed (subBall W) := by
   have h : subBall W = (fun w : ball (0 : EuclideanSpace 𝕜 q) 1 ↦
@@ -52,7 +43,8 @@ theorem isClosed_subBall (W : Submodule 𝕜 (Fin 1 ⊕ q → 𝕜)) : IsClosed 
     ext w
     simp
   rw [h]
-  exact W.isClosed_of_finiteDimensional.preimage continuous_sumElim_one
+  exact W.isClosed_of_finiteDimensional.preimage
+    ((PiLp.continuous_sumElim_ofLp 1).comp continuous_subtypeVal)
 
 /-- A sub-ball is closed. -/
 theorem IsSubBall.isClosed [DecidableEq q] {m : ℕ} {S : Set (ball (0 : EuclideanSpace 𝕜 q) 1)}
