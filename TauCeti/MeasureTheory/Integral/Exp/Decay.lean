@@ -77,6 +77,8 @@ inclusion.
 * `TauCeti.integrable_one_add_abs_rpow_mul_exp_neg_mul_abs`: `(1 + |·|) ^ K * exp (-(a * |·|))`
   is integrable for every `K : ℝ` when `0 < a`.
 * `TauCeti.tendsto_one_add_abs_rpow_mul_exp_neg_mul_abs`: it tends to `0` along `cocompact ℝ`.
+* `TauCeti.eventually_norm_prod_vertical_strip_le_exp`: exponential bounds for products of affine
+  shifts on vertical strips.
 * `TauCeti.ae_norm_neg_le_one_add_abs_rpow_mul_exp_neg_mul_abs`: reflecting `y ↦ -y` preserves
   the polynomial–exponential decay bound `‖g y‖ ≤ C (1 + |y|) ^ R e^{-α |y|}` almost everywhere.
 * `TauCeti.integrable_exp_neg_mul_norm`: `exp (-(a * ‖·‖))` is integrable on a finite-dimensional
@@ -643,6 +645,60 @@ theorem tendsto_one_add_abs_rpow_mul_exp_neg_mul_abs (K : ℝ) {a : ℝ} (ha : 0
   simp only [Function.comp_apply]
   rw [mul_left_comm, ← Real.exp_add]
   ring_nf
+
+open Complex Topology in
+/-- A finite product of affine shifts of a function with a polynomial times exponential
+bound on vertical strips admits a uniform exponential bound on both tails. Each nonzero
+real slope scales the rate by its absolute value, and any strict increase in the total
+rate absorbs the polynomial factors. -/
+theorem eventually_norm_prod_vertical_strip_le_exp {ι : Type*} (u v : ℝ) (G : ℂ → ℂ) (k : ℝ)
+    (hG : ∀ (z : ℂ) (a b : ℝ), ∃ C K T : ℝ, ∀ x ∈ Icc a b, ∀ t : ℝ, T ≤ |t| →
+      ‖G (z + (x + t * I))‖ ≤ C * (1 + |t|) ^ K * Real.exp (k * |t|))
+    (z : ι → ℂ) (b : ι → ℝ) (l : List ι)
+    (hb : ∀ p ∈ l, b p ≠ 0) {r : ℝ} (hr : k * (l.map fun i => |b i|).sum < r) :
+    ∀ᶠ t : ℝ in cocompact ℝ, ∀ x ∈ Icc u v,
+      ‖(l.map fun p => G (z p + b p * (x + t * I))).prod‖ ≤ Real.exp (r * |t|) := by
+  induction l generalizing r with
+  | nil =>
+    simp only [List.map_nil, List.sum_nil, mul_zero] at hr
+    exact Eventually.of_forall fun t _ _ => by
+      simpa using Real.one_le_exp (mul_nonneg hr.le (abs_nonneg t))
+  | cons p l ih =>
+    simp only [List.map_cons, List.sum_cons, mul_add] at hr
+    obtain ⟨a, ha, ha'⟩ := exists_between (show k * |b p| < r - k * (l.map fun i => |b i|).sum by
+      linarith)
+    have ht := ih (fun q hq => hb q (List.mem_cons_of_mem _ hq)) (r := r - a) (by linarith)
+    have hp := abs_pos.mpr (hb p (by simp))
+    obtain ⟨M, hM⟩ := (isCompact_Icc (a := u) (b := v)).exists_bound_of_continuousOn
+      (f := fun x => b p * x) (by fun_prop)
+    obtain ⟨C, K, T, h⟩ := hG (z p) (-M) M
+    have hlim := (tendsto_one_add_abs_rpow_mul_exp_neg_mul_abs K
+      (sub_pos.mpr ((lt_div_iff₀ hp).2 ha))).const_mul C
+    rw [mul_zero] at hlim
+    have hmul := tendsto_cocompact_mul_left₀ (abs_pos.mp hp)
+    filter_upwards [ht, hmul.eventually (hlim.eventually (gt_mem_nhds zero_lt_one)),
+      (tendsto_abs_cocompact_atTop.comp hmul).eventually (eventually_ge_atTop T)]
+      with t ht hsmall hlarge
+    intro x hx
+    have hx' : b p * x ∈ Icc (-M) M := abs_le.mp (by simpa using hM x hx)
+    have hf : ‖G (z p + b p * (x + t * I))‖ ≤ Real.exp (a * |t|) := by
+      have h₁ := h _ hx' (b p * t) hlarge
+      push_cast at h₁
+      rw [mul_add, ← mul_assoc]
+      refine h₁.trans ?_
+      calc
+        _ = C * ((1 + |b p * t|) ^ K * Real.exp (-((a / |b p| - k) * |b p * t|))) *
+            Real.exp (a * |t|) := by
+          simp only [mul_assoc, ← Real.exp_add, abs_mul]
+          congr 3
+          field_simp
+          ring
+        _ ≤ _ := mul_le_of_le_one_left (Real.exp_pos _).le (le_of_lt hsmall)
+    simp only [List.map_cons, List.prod_cons]
+    refine (norm_mul_le_of_le hf (ht x hx)).trans_eq ?_
+    rw [← Real.exp_add]
+    congr 1
+    ring
 
 /-- Reflecting `y ↦ -y` preserves the polynomial–exponential decay bound
 `‖g y‖ ≤ C * (1 + |y|) ^ R * Real.exp (-α * |y|)` almost everywhere on `ℝ`. -/

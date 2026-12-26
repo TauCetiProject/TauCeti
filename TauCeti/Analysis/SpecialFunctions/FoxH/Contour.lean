@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.FoxH.Basic
 public import TauCeti.Analysis.Contour.Residue.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Vertical
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.Topology.Compactness.Normed
 import TauCeti.Analysis.MellinTransform.LineShift
@@ -30,11 +31,11 @@ The strict inequality leaves room to absorb the polynomial factors in the shifte
 bounds into exponentials. Uniform decay on closed vertical strips then gives the line shift
 by `TauCeti.mellinInv_eq_sum_residue_add` at argument one.
 
-`TauCeti.FoxHParams.differentiableOn_foxHLog` gives holomorphy on the strip. As in
-`TauCeti.Analysis.SpecialFunctions.Hypergeometric.Barnes.Analyticity`, we use
-`TauCeti.analyticOnNhd_integral_of_dominated` on the line and `TauCeti.analyticAt_circleIntegral`
-around isolated poles. Here two values of the integrand at `w = ±iθ` suffice to dominate
-the tails locally.
+`TauCeti.FoxHParams.differentiableOn_foxHLog` gives holomorphy on the strip.
+Factoring out `exp (-c w)` reduces the line integral to
+`TauCeti.differentiableOn_integral_mul_cpow_of_integrable` with base `exp t` and exponent
+`-i w`. As in `TauCeti.Analysis.SpecialFunctions.Hypergeometric.Barnes.Analyticity`, we use
+`TauCeti.analyticAt_circleIntegral` around isolated poles.
 
 ## References
 
@@ -55,57 +56,6 @@ namespace TauCeti.FoxHParams
 
 /-! ### Exponential decay on the tails -/
 
--- Use either shifted Stirling bound on one of the four parameter lists. A strict increase
--- in the rate absorbs all polynomial factors, including when the slope is negative.
-private theorem eventually_group_le (u v : ℝ) (G : ℂ → ℂ) (k : ℝ)
-    (hG : ∀ (z : ℂ) (a b : ℝ), ∃ C K T : ℝ, ∀ x ∈ Icc a b, ∀ t : ℝ, T ≤ |t| →
-      ‖G (z + (x + t * I))‖ ≤ C * (1 + |t|) ^ K * Real.exp (k * |t|))
-    (z : ℂ × ℝ → ℂ) (b : ℂ × ℝ → ℝ) (l : List (ℂ × ℝ))
-    (hb : ∀ p ∈ l, |b p| = p.2 ∧ 0 < p.2) {r : ℝ} (hr : k * (l.map Prod.snd).sum < r) :
-    ∀ᶠ t : ℝ in cocompact ℝ, ∀ x ∈ Icc u v,
-      ‖(l.map fun p => G (z p + b p * (x + t * I))).prod‖ ≤ Real.exp (r * |t|) := by
-  induction l generalizing r with
-  | nil =>
-    simp only [List.map_nil, List.sum_nil, mul_zero] at hr
-    exact Eventually.of_forall fun t _ _ => by
-      simpa using Real.one_le_exp (mul_nonneg hr.le (abs_nonneg t))
-  | cons p l ih =>
-    simp only [List.map_cons, List.sum_cons, mul_add] at hr
-    obtain ⟨a, ha, ha'⟩ := exists_between (show k * p.2 < r - k * (l.map Prod.snd).sum by
-      linarith)
-    have ht := ih (fun q hq => hb q (List.mem_cons_of_mem _ hq)) (r := r - a) (by linarith)
-    obtain ⟨he, hp⟩ := hb p (by simp)
-    obtain ⟨M, hM⟩ := (isCompact_Icc (a := u) (b := v)).exists_bound_of_continuousOn
-      (f := fun x => b p * x) (by fun_prop)
-    obtain ⟨C, K, T, h⟩ := hG (z p) (-M) M
-    have hlim := (tendsto_one_add_abs_rpow_mul_exp_neg_mul_abs K
-      (sub_pos.mpr ((lt_div_iff₀ hp).2 ha))).const_mul C
-    rw [mul_zero] at hlim
-    have hmul := tendsto_cocompact_mul_left₀ (abs_pos.mp (he.symm ▸ hp : 0 < |b p|))
-    filter_upwards [ht, hmul.eventually (hlim.eventually (gt_mem_nhds zero_lt_one)),
-      (tendsto_abs_cocompact_atTop.comp hmul).eventually (eventually_ge_atTop T)]
-      with t ht hsmall hlarge
-    intro x hx
-    have hx' : b p * x ∈ Icc (-M) M := abs_le.mp (by simpa using hM x hx)
-    have hf : ‖G (z p + b p * (x + t * I))‖ ≤ Real.exp (a * |t|) := by
-      have h₁ := h _ hx' (b p * t) hlarge
-      push_cast at h₁
-      rw [mul_add, ← mul_assoc]
-      refine h₁.trans ?_
-      calc
-        _ = C * ((1 + |b p * t|) ^ K * Real.exp (-((a / p.2 - k) * |b p * t|))) *
-            Real.exp (a * |t|) := by
-          simp only [mul_assoc, ← Real.exp_add, abs_mul, he]
-          congr 3
-          field_simp
-          ring
-        _ ≤ _ := mul_le_of_le_one_left (Real.exp_pos _).le (le_of_lt hsmall)
-    simp only [List.map_cons, List.prod_cons]
-    refine (norm_mul_le_of_le hf (ht x hx)).trans_eq ?_
-    rw [← Real.exp_add]
-    congr 1
-    ring
-
 variable {P : FoxHParams} {w : ℂ} {c d : ℝ}
 
 -- Allocate an equal part of the available slack to each parameter group.
@@ -115,27 +65,34 @@ private theorem eventually_kernel_le (P : FoxHParams) (u v : ℝ)
       ‖P.foxHKernel (x + t * I)‖ ≤ Real.exp (r * |t|) := by
   let ε := (r - -(π / 2) * P.delta) / 4
   have he : 0 < ε := by unfold ε; linarith
-  have hN := eventually_group_le u v Gamma (-(π / 2)) (fun z a b => by
+  have hN := eventually_norm_prod_vertical_strip_le_exp (ι := ℂ × ℝ) u v Gamma (-(π / 2))
+      (fun z a b => by
     obtain ⟨C, _, h⟩ := exists_norm_Gamma_add_vertical_strip_le z a b
     exact ⟨C, h⟩)
-  have hD := eventually_group_le u v (fun z => (Gamma z)⁻¹) (π / 2) (fun z a b => by
+  have hD := eventually_norm_prod_vertical_strip_le_exp (ι := ℂ × ℝ) u v
+      (fun z => (Gamma z)⁻¹) (π / 2) (fun z a b => by
     obtain ⟨C, _, K, h⟩ := exists_norm_inv_Gamma_add_vertical_strip_le z a b
     exact ⟨C, K, 0, fun x hx t _ => h x hx t⟩)
-  have h₁ := hN Prod.fst Prod.snd P.bTop (fun p hp =>
-    ⟨abs_of_pos (P.bTop_pos hp), P.bTop_pos hp⟩) (lt_add_of_pos_right _ he)
-  have h₂ := hN (1 - ·.1) (-·.2) P.aTop (fun p hp =>
-    ⟨(abs_neg _).trans (abs_of_pos (P.aTop_pos hp)), P.aTop_pos hp⟩) (lt_add_of_pos_right _ he)
-  have h₃ := hD (1 - ·.1) (-·.2) P.bBot (fun p hp =>
-    ⟨(abs_neg _).trans (abs_of_pos (P.bBot_pos hp)), P.bBot_pos hp⟩) (lt_add_of_pos_right _ he)
-  have h₄ := hD Prod.fst Prod.snd P.aBot (fun p hp =>
-    ⟨abs_of_pos (P.aBot_pos hp), P.aBot_pos hp⟩) (lt_add_of_pos_right _ he)
+  have h₁ := hN Prod.fst Prod.snd P.bTop (fun _ hp => (P.bTop_pos hp).ne')
+    (lt_add_of_pos_right _ he)
+  have h₂ := hN (1 - ·.1) (-·.2) P.aTop (fun _ hp => neg_ne_zero.mpr (P.aTop_pos hp).ne')
+    (lt_add_of_pos_right _ he)
+  have h₃ := hD (1 - ·.1) (-·.2) P.bBot (fun _ hp => neg_ne_zero.mpr (P.bBot_pos hp).ne')
+    (lt_add_of_pos_right _ he)
+  have h₄ := hD Prod.fst Prod.snd P.aBot (fun _ hp => (P.aBot_pos hp).ne')
+    (lt_add_of_pos_right _ he)
   filter_upwards [h₁, h₂, h₃, h₄] with t h₁ h₂ h₃ h₄
   intro x hx
   simp only [ofReal_neg, neg_mul, ← sub_eq_add_neg] at h₂ h₃
   rw [foxHKernel_def]
   have h₁₂ := norm_mul_le_of_le (h₁ x hx) (h₂ x hx)
   refine (norm_mul_le_of_le (norm_mul_le_of_le h₁₂ (h₃ x hx)) (h₄ x hx)).trans_eq ?_
-  simp only [← Real.exp_add, ε, delta_def]
+  have hmap (l : List (ℂ × ℝ)) (hl : ∀ p ∈ l, 0 < p.2) :
+      (l.map fun p => |p.2|) = l.map Prod.snd :=
+    List.map_congr_left fun p hp => abs_of_pos (hl p hp)
+  simp only [← Real.exp_add, ε, delta_def, abs_neg,
+    hmap P.aTop (fun _ => P.aTop_pos), hmap P.bTop (fun _ => P.bTop_pos),
+    hmap P.aBot (fun _ => P.aBot_pos), hmap P.bBot (fun _ => P.bBot_pos)]
   congr 1
   ring
 
@@ -326,41 +283,30 @@ theorem differentiable_residue_foxHIntegrand (P : FoxHParams) (p : ℂ) :
 theorem analyticOnNhd_integral_foxHIntegrand (hc : P.LineAvoidsPoles c) :
     AnalyticOnNhd ℂ (fun w => ∫ t : ℝ, P.foxHIntegrand w (c + t * I))
       {w : ℂ | |w.im| < π / 2 * P.delta} := by
-  refine analyticOnNhd_integral_of_dominated
+  let F := fun t : ℝ => P.foxHKernel (c + t * I)
+  have he (z : ℂ) (t : ℝ) : P.foxHIntegrand z (c + t * I) =
+      cexp (-(c * z)) * (F t * (Real.exp t : ℂ) ^ (-(I * z))) := by
+    rw [foxHIntegrand_def, ofReal_exp_cpow, mul_left_comm, ← Complex.exp_add]
+    congr 2
+    ring
+  simp_rw [he, integral_const_mul]
+  refine DifferentiableOn.analyticOnNhd (fun w hw => ?_)
     (isOpen_lt continuous_im.abs continuous_const)
-    (fun w _ => (continuous_foxHIntegrand_line w hc).aestronglyMeasurable) ?_ ?_
-  · intro w hw
-    obtain ⟨θ, hθ, hθ'⟩ := exists_between (mem_ofPred_eq.mp hw)
-    let M := -(c * w.re) + 1
-    let U := {z : ℂ | -(c * z.re) < M} ∩ {z : ℂ | |z.im| < θ}
-    have hU : U ∈ 𝓝 w :=
-      ((isOpen_lt (by fun_prop) continuous_const).inter
-        (isOpen_lt continuous_im.abs continuous_const)).mem_nhds ⟨lt_add_one _, hθ⟩
-    have hi (b : ℝ) (hb : |b| = θ) :=
-      integrable_foxHIntegrand_line (w := b * I) (by simpa [hb] using hθ') hc
-    have hθ₀ := (abs_nonneg _).trans hθ.le
-    refine ⟨U, hU, _, ((hi θ (abs_of_nonneg hθ₀)).norm.add
-      (hi (-θ) ((abs_neg θ).trans (abs_of_nonneg hθ₀))).norm).const_mul (Real.exp M), ?_⟩
-    refine Eventually.of_forall fun t z hz => ?_
-    have h₁ : -(c * z.re) < M := hz.1
-    have h₂ : |z.im| < θ := hz.2
-    have hnorm (y : ℂ) : ‖P.foxHIntegrand y (c + t * I)‖ =
-        ‖P.foxHKernel (c + t * I)‖ * Real.exp (-(c * y.re) + t * y.im) := by
-      rw [foxHIntegrand_def, norm_mul, norm_exp, neg_re, mul_re]
-      simp [sub_eq_neg_add]
-    simp only [Pi.add_apply, hnorm, mul_I_re, mul_I_im, ofReal_im, ofReal_re, mul_zero,
-      neg_zero, zero_add]
-    rw [← mul_add, mul_left_comm]
-    apply mul_le_mul_of_nonneg_left _ (norm_nonneg _)
-    rw [mul_add, ← Real.exp_add, ← Real.exp_add]
-    rcases le_total 0 t with ht | ht
-    · exact le_add_of_le_of_nonneg (Real.exp_le_exp.mpr (add_le_add h₁.le
-        (mul_le_mul_of_nonneg_left (abs_lt.mp h₂).2.le ht))) (Real.exp_pos _).le
-    · exact le_add_of_nonneg_of_le (Real.exp_pos _).le (Real.exp_le_exp.mpr (add_le_add h₁.le
-        (mul_le_mul_of_nonpos_left (abs_lt.mp h₂).1.le ht)))
-  · refine Eventually.of_forall fun t => ?_
-    simp only [foxHIntegrand_def]
-    fun_prop
+  obtain ⟨θ, hθ, hθ'⟩ := exists_between (mem_ofPred_eq.mp hw)
+  have hi (b : ℝ) (hb : |b| = θ) :
+      Integrable fun t : ℝ => F t * (Real.exp t ^ b : ℝ) := by
+    have h := integrable_foxHIntegrand_line (w := b * I) (by simpa [hb] using hθ') hc
+    simp_rw [he, show -(I * (b * I)) = (b : ℂ) by rw [mul_left_comm, I_mul_I]; simp] at h
+    rw [integrable_const_mul_iff (Complex.exp_ne_zero _).isUnit] at h
+    simpa only [Complex.ofReal_cpow (Real.exp_pos _).le] using h
+  have hθ₀ := (abs_nonneg _).trans hθ.le
+  have hd := differentiableOn_integral_mul_cpow_of_integrable (F := F) Real.exp_pos
+    (hi (-θ) ((abs_neg θ).trans (abs_of_nonneg hθ₀))) (hi θ (abs_of_nonneg hθ₀))
+  have hm : -(I * w) ∈ re ⁻¹' Ioo (-θ) θ := by
+    simpa [mem_Ioo] using abs_lt.mp hθ
+  have h := hd.differentiableAt ((isOpen_Ioo.preimage continuous_re).mem_nhds hm)
+  refine DifferentiableAt.differentiableWithinAt (DifferentiableAt.mul (by fun_prop) ?_)
+  exact h.comp w (f := fun z => -(I * z)) (by fun_prop)
 
 /-- Each corrected contour integral is holomorphic in the open convergence strip. -/
 theorem differentiableOn_foxHContour (hc : P.LineAvoidsPoles c) :
