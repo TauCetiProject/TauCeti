@@ -10,9 +10,10 @@ public import TauCeti.Topology.MetricSpace.Coarse.Embedding
 /-!
 # Control functions for coarse embeddings
 
-A coarse embedding admits monotone lower and upper bounds on image distances in terms of
-source distances, with the lower bound tending to infinity. Including the radius itself in
-the lower infimum handles bounded domains, even the empty space.
+A map between pseudometric spaces is bornologous if and only if a monotone function of the
+source distance bounds the image distance from above. It is a coarse embedding if and only if
+it also admits a monotone lower bound tending to infinity. Both characterizations apply to
+bounded and empty spaces.
 
 ## References
 
@@ -40,21 +41,12 @@ theorem bornologous_iff_exists_monotone :
       obtain ⟨S, hS⟩ := hf r
       refine ⟨S.toNNReal, ?_⟩
       rintro _ ⟨x, y, h, rfl⟩
-      rw [← NNReal.coe_le_coe, coe_nnDist]
-      rw [← NNReal.coe_le_coe, coe_nnDist] at h
-      exact (hS x y h).trans S.le_coe_toNNReal
+      exact NNReal.le_toNNReal_of_coe_le (hS x y (dist_le_coe.mpr h))
     refine ⟨fun r ↦ sSup (A r), ?_, fun x y ↦ le_csSup (hb _) ⟨x, y, le_rfl, rfl⟩⟩
-    intro r t h
-    apply csSup_le'
-    rintro _ ⟨x, y, hxy, rfl⟩
-    exact le_csSup (hb t) ⟨x, y, hxy.trans h, rfl⟩
+    exact fun _ t h ↦ csSup_le_csSup' (hb t) fun _ ⟨x, y, hxy, e⟩ ↦ ⟨x, y, hxy.trans h, e⟩
   · rintro ⟨u, hu, h⟩ R
     refine ⟨u R.toNNReal, fun x y hxy ↦ ?_⟩
-    rw [← coe_nnDist, NNReal.coe_le_coe]
-    apply (h x y).trans
-    apply hu
-    rw [← NNReal.coe_le_coe, coe_nnDist]
-    exact hxy.trans R.le_coe_toNNReal
+    exact dist_le_coe.mpr ((h x y).trans (hu (NNReal.le_toNNReal_of_coe_le hxy)))
 
 /-- A map is a coarse embedding iff it admits monotone controls, the lower tending to infinity. -/
 theorem isCoarseEmbedding_iff_exists_monotone :
@@ -64,15 +56,16 @@ theorem isCoarseEmbedding_iff_exists_monotone :
   constructor
   · intro hf
     obtain ⟨u, hu, h⟩ := bornologous_iff_exists_monotone.mp hf.bornologous
+    -- The radius gives a finite fallback when no pair is that far apart.
     let A (r : ℝ≥0) := insert r {s : ℝ≥0 | ∃ x y, r ≤ nnDist x y ∧ nnDist (f x) (f y) = s}
     have hr (r) : r ∈ A r := Set.mem_insert _ _
     refine ⟨fun r ↦ sInf (A r), u, ?_, hu, ?_, fun x y ↦
-      ⟨csInf_le (OrderBot.bddBelow _) (Or.inr ⟨x, y, le_rfl, rfl⟩), h x y⟩⟩
+      ⟨csInf_le' (Or.inr ⟨x, y, le_rfl, rfl⟩), h x y⟩⟩
     · intro r t hrt
       apply le_csInf ⟨t, hr t⟩
       rintro _ (rfl | ⟨x, y, hxy, rfl⟩)
-      · exact (csInf_le (OrderBot.bddBelow _) (hr r)).trans hrt
-      · exact csInf_le (OrderBot.bddBelow _) (Or.inr ⟨x, y, hrt.trans hxy, rfl⟩)
+      · exact (csInf_le' (hr r)).trans hrt
+      · exact csInf_le' (Or.inr ⟨x, y, hrt.trans hxy, rfl⟩)
     · apply Filter.tendsto_atTop.mpr
       intro b
       obtain ⟨R, hR⟩ := hf.exists_dist_le b
@@ -82,18 +75,14 @@ theorem isCoarseEmbedding_iff_exists_monotone :
       · exact ht
       · by_contra! hlt
         apply (hRt.trans_le hxy).not_ge
-        rw [← NNReal.coe_le_coe, coe_nnDist]
-        rw [← NNReal.coe_lt_coe, coe_nnDist] at hlt
-        exact (hR x y hlt.le).trans R.le_coe_toNNReal
+        exact NNReal.le_toNNReal_of_coe_le (hR x y (dist_le_coe.mpr hlt.le))
   · rintro ⟨l, u, _, hu, hl, h⟩
     refine ⟨bornologous_iff_exists_monotone.mpr ⟨u, hu, fun x y ↦ (h x y).2⟩, fun S ↦ ?_⟩
     obtain ⟨R, hR⟩ := eventually_atTop.mp (hl.eventually (eventually_gt_atTop S.toNNReal))
     refine ⟨R, fun x y hxy ↦ ?_⟩
-    rw [← coe_nnDist, NNReal.coe_le_coe]
+    apply dist_le_coe.mpr
     by_contra! hge
     apply (hR _ hge.le).not_ge
-    apply (h x y).1.trans
-    rw [← NNReal.coe_le_coe, coe_nnDist]
-    exact hxy.trans S.le_coe_toNNReal
+    exact (h x y).1.trans (NNReal.le_toNNReal_of_coe_le hxy)
 
 end Metric
