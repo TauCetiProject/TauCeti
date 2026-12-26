@@ -40,7 +40,8 @@ public section
 
 open Matrix MulAction UpperHalfPlane TauCeti.UpperHalfPlane
 open TauCeti (translationLength)
-open Matrix.ProjectiveSpecialLinearGroup (mk_dilation_zpow stabilizer_pair_eq_fixingSubgroup)
+open Matrix.ProjectiveSpecialLinearGroup (conj_dilation_injective mk_dilation_zpow
+  stabilizer_pair_eq_fixingSubgroup)
 open Matrix.SpecialLinearGroup (dilation)
 open scoped MatrixGroups OnePoint Pointwise
 

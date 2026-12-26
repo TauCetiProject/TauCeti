@@ -33,6 +33,8 @@ by hyperbolic distance `|s|`, upward for `s > 0` and downward for `s < 0`.
 * `Matrix.ProjectiveSpecialLinearGroup.dilationHom` sends a real parameter to its projective
   dilation. It is injective (`dilationHom_injective`), and its integer powers are given by
   `mk_dilation_zpow`.
+* `Matrix.ProjectiveSpecialLinearGroup.conj_dilation_injective`: conjugating projective
+  dilations by a fixed element preserves injectivity in the real parameter.
 * `Matrix.ProjectiveSpecialLinearGroup.conj_mul_dilation_dilation`: shifting the frame by a
   dilation preserves the conjugate of a dilation.
 * `Matrix.SpecialLinearGroup.eq_dilation_two_mul_log`: every diagonal matrix of `SL(2, ℝ)` with
@@ -354,6 +356,12 @@ theorem mk_dilation_zpow (s : ℝ) (n : ℤ) :
     (dilation s : PSL(2, ℝ)) ^ n = ↑(dilation (n * s)) := by
   simpa only [dilationHom_apply, toAdd_zpow, toAdd_ofAdd, zsmul_eq_mul] using
     (dilationHom.map_zpow (Multiplicative.ofAdd s) n).symm
+
+/-- For a fixed `p`, the conjugated projective dilation determines its real parameter. -/
+theorem conj_dilation_injective (p : PSL(2, ℝ)) :
+    Function.Injective fun s : ℝ ↦ p * ↑(dilation s) * p⁻¹ := by
+  simpa only [Function.comp_def, MulAut.conj_apply, dilationHom_apply, toAdd_ofAdd] using
+    (MulAut.conj p).injective.comp (dilationHom_injective.comp Multiplicative.ofAdd.injective)
 
 /-- Right multiplication of the frame by a dilation leaves the conjugate of any dilation
 unchanged. -/

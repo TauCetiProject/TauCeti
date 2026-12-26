@@ -67,8 +67,7 @@ reverses the axis (`geodesicLine_mul_pslS`).
   unchanged. `geodesicLine_one_eq_dilation_smul_I` is the underlying description of the imaginary
   axis as the orbit of `I` under the dilations.
 * `TauCeti.UpperHalfPlane.conj_dilation_smul_geodesicLine` gives the signed shift of a conjugated
-  dilation along its geodesic line. `conj_dilation_injective` shows that this transformation
-  determines the shift.
+  dilation along its geodesic line.
 * `TauCeti.UpperHalfPlane.exists_geodesicLine_zero_eq_and_dist_eq` — two-point transitivity:
   a geodesic line with `z` at parameter `0` and `w` at parameter `dist z w`, for any `z`, `w`;
   `exists_mem_range_geodesicLine_and_mem_range` is the same at the level of the line as a set.
@@ -204,7 +203,6 @@ theorem range_geodesicLine_mul_pslS (g : PSL(2, ℝ)) :
 
 /-! ### Dilations along a geodesic line -/
 
-open Matrix.ProjectiveSpecialLinearGroup (dilationHom_apply dilationHom_injective)
 open Matrix.SpecialLinearGroup (dilation)
 
 /-- The imaginary axis is the orbit of `I` under the dilations. -/
@@ -237,12 +235,6 @@ theorem range_geodesicLine_mul_dilation (g : PSL(2, ℝ)) (s : ℝ) :
 theorem conj_dilation_smul_geodesicLine (p : PSL(2, ℝ)) (s t : ℝ) :
     (p * ↑(dilation s) * p⁻¹) • geodesicLine p t = geodesicLine p (s + t) := by
   rw [smul_geodesicLine, inv_mul_cancel_right, geodesicLine_mul_dilation]
-
-/-- The conjugated dilation in a given frame determines its signed shift. -/
-theorem conj_dilation_injective (p : PSL(2, ℝ)) :
-    Function.Injective fun s : ℝ ↦ p * ↑(dilation s) * p⁻¹ := by
-  simpa only [Function.comp_def, MulAut.conj_apply, dilationHom_apply, toAdd_ofAdd] using
-    (MulAut.conj p).injective.comp (dilationHom_injective.comp Multiplicative.ofAdd.injective)
 
 /-! ### Two-point transitivity -/
 
