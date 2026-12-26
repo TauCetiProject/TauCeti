@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.DegreeWeight
 public import TauCeti.QuantumGroups.HalfAlgebra.Grading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 
@@ -120,10 +121,10 @@ theorem negativeHalfSmul_apply (m : M) (x : H) :
 /-- The component of degree `γ` of the negative half maps `M_μ` into `M_(μ - γ)`. -/
 theorem negativeHalf_smul_mem_weightSpace {mu nu : X} {m : M} (hm : m ∈ weightSpace D q M mu)
     {γ : ι →₀ ℕ} {x : H} (hx : x ∈ halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q) γ)
-    (h : nu + Finsupp.linearCombination ℕ D.root γ = mu) :
+    (h : nu + D.degreeWeight γ = mu) :
     negativeHalf D q x • m ∈ weightSpace D q M nu := by
   refine smul_mem_of_forall_words (fun w hw => ?_) hx
-  have hsum : Finsupp.linearCombination ℕ D.root γ = (w.map D.root).sum := by
+  have hsum : D.degreeWeight γ = (w.map D.root).sum := by
     simp [← hw, map_list_sum, Function.comp_def]
   have hprod : negativeHalf D q (w.map (halfGenerator (cartanBraiding D q)
       (cartanBraiding_symm D q))).prod = (w.map (f D q)).prod := by
@@ -146,10 +147,10 @@ theorem positiveHalf_smul_mem_of_forall_words {m : M} {S : Submodule K M} {γ : 
 /-- The component of degree `γ` of the positive half maps `M_μ` into `M_(μ + γ)`. -/
 theorem positiveHalf_smul_mem_weightSpace {mu nu : X} {m : M} (hm : m ∈ weightSpace D q M mu)
     {γ : ι →₀ ℕ} {x : H} (hx : x ∈ halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q) γ)
-    (h : mu + Finsupp.linearCombination ℕ D.root γ = nu) :
+    (h : mu + D.degreeWeight γ = nu) :
     positiveHalf D q x • m ∈ weightSpace D q M nu := by
   refine positiveHalf_smul_mem_of_forall_words (fun w hw => ?_) hx
-  have hsum : Finsupp.linearCombination ℕ D.root γ = (w.map D.root).sum := by
+  have hsum : D.degreeWeight γ = (w.map D.root).sum := by
     simp [← hw, map_list_sum, Function.comp_def]
   rw [← h, hsum]
   exact list_prod_e_smul_mem_weightSpace hm w
@@ -181,7 +182,7 @@ theorem isPositiveLocallyFinite_of_span_eq_top {S : Set M} (hS : Submodule.span 
 then the positive half acts locally finitely. -/
 theorem IsTypeOneWeightModule.isPositiveLocallyFinite (hM : IsTypeOneWeightModule D q M)
     (h : ∀ mu : X, {γ : ι →₀ ℕ |
-      weightSpace D q M (mu + Finsupp.linearCombination ℕ D.root γ) ≠ ⊥}.Finite) :
+      weightSpace D q M (mu + D.degreeWeight γ) ≠ ⊥}.Finite) :
     IsPositiveLocallyFinite D q M := by
   refine isPositiveLocallyFinite_of_span_eq_top (S := ⋃ mu, weightSpace D q M mu)
     ((Submodule.iSup_eq_span _).symm.trans (isTypeOneWeightModule_iff.mp hM)) fun m hm => ?_
@@ -193,14 +194,14 @@ theorem IsTypeOneWeightModule.isPositiveLocallyFinite (hM : IsTypeOneWeightModul
 finitely. -/
 theorem IsTypeOneWeightModule.isPositiveLocallyFinite_of_forall_exists_add_eq {lam : X}
     (hM : IsTypeOneWeightModule D q M) (h : ∀ mu, weightSpace D q M mu ≠ ⊥ →
-      ∃ δ : ι →₀ ℕ, mu + Finsupp.linearCombination ℕ D.root δ = lam) :
+      ∃ δ : ι →₀ ℕ, mu + D.degreeWeight δ = lam) :
     IsPositiveLocallyFinite D q M := by
   refine hM.isPositiveLocallyFinite fun mu => ?_
-  by_cases hmu : ∃ β : ι →₀ ℕ, mu + Finsupp.linearCombination ℕ D.root β = lam
+  by_cases hmu : ∃ β : ι →₀ ℕ, mu + D.degreeWeight β = lam
   · obtain ⟨β, hβ⟩ := hmu
     refine (Set.finite_Iic β).subset fun γ hγ => ?_
     obtain ⟨δ, hδ⟩ := h _ hγ
-    have : γ + δ = β := (D.linearIndependent_root.restrict_scalars' ℕ) <| by
+    have : γ + δ = β := D.degreeWeight_injective <| by
       rw [map_add]
       exact add_left_cancel (a := mu) (by rw [← add_assoc, hδ, hβ])
     exact Set.mem_Iic.mpr (this ▸ le_self_add)
@@ -237,7 +238,7 @@ variable {lam mu : X} {m : M}
 weight `μ` and `x` has no component in a degree `γ` with `μ + γ = λ`, then `x⁻ m = 0`. -/
 theorem negativeHalf_smul_eq_zero_of_forall_decompose_eq_zero (hq : IsGenericQuantumParameter q)
     (hm : m ∈ weightSpace D q M lam) {x : H} (hx : negativeHalf D q x • m ∈ weightSpace D q M mu)
-    (h : ∀ γ, mu + Finsupp.linearCombination ℕ D.root γ = lam → (decompose 𝒢 x γ : H) = 0) :
+    (h : ∀ γ, mu + D.degreeWeight γ = lam → (decompose 𝒢 x γ : H) = 0) :
     negativeHalf D q x • m = 0 := by
   classical
   have hd := (iSupIndep_weightSpace (D := D) (M := M) hq).disjoint_biSup
@@ -245,10 +246,10 @@ theorem negativeHalf_smul_eq_zero_of_forall_decompose_eq_zero (hq : IsGenericQua
   refine Submodule.disjoint_def.1 hd _ hx ?_
   rw [← sum_support_decompose 𝒢 x, map_sum, sum_smul]
   refine sum_mem fun γ _ => ?_
-  by_cases hγ : mu + Finsupp.linearCombination ℕ D.root γ = lam
+  by_cases hγ : mu + D.degreeWeight γ = lam
   · rw [h γ hγ, map_zero, zero_smul]
     exact zero_mem _
-  · have hne : lam - Finsupp.linearCombination ℕ D.root γ ≠ mu :=
+  · have hne : lam - D.degreeWeight γ ≠ mu :=
       fun h' => hγ (by rw [← h', sub_add_cancel])
     exact Submodule.mem_iSup_of_mem _ (Submodule.mem_iSup_of_mem hne
       (negativeHalf_smul_mem_weightSpace hm (SetLike.coe_mem _) (sub_add_cancel lam _)))
@@ -257,7 +258,7 @@ theorem negativeHalf_smul_eq_zero_of_forall_decompose_eq_zero (hq : IsGenericQua
 weight `λ - γ`, then `x⁻ m = (x_γ)⁻ m` for the component `x_γ` of degree `γ`. -/
 theorem negativeHalf_decompose_smul_eq (hq : IsGenericQuantumParameter q)
     (hm : m ∈ weightSpace D q M lam) {x : H} (hx : negativeHalf D q x • m ∈ weightSpace D q M mu)
-    {γ : ι →₀ ℕ} (hγ : mu + Finsupp.linearCombination ℕ D.root γ = lam) :
+    {γ : ι →₀ ℕ} (hγ : mu + D.degreeWeight γ = lam) :
     negativeHalf D q (decompose 𝒢 x γ : H) • m = negativeHalf D q x • m := by
   have hsub : negativeHalf D q (x - decompose 𝒢 x γ) • m =
       negativeHalf D q x • m - negativeHalf D q (decompose 𝒢 x γ : H) • m := by
@@ -266,8 +267,7 @@ theorem negativeHalf_decompose_smul_eq (hq : IsGenericQuantumParameter q)
   refine negativeHalf_smul_eq_zero_of_forall_decompose_eq_zero hq hm (mu := mu) ?_ fun δ hδ => ?_
   · rw [hsub]
     exact sub_mem hx (negativeHalf_smul_mem_weightSpace hm (SetLike.coe_mem _) hγ)
-  · obtain rfl : δ = γ :=
-      (D.linearIndependent_root.restrict_scalars' ℕ) (add_left_cancel (hδ.trans hγ.symm))
+  · obtain rfl : δ = γ := D.degreeWeight_injective (add_left_cancel (hδ.trans hγ.symm))
     rw [decompose_sub, DirectSum.sub_apply, AddSubgroupClass.coe_sub,
       decompose_of_mem_same _ (SetLike.coe_mem _), sub_self]
 

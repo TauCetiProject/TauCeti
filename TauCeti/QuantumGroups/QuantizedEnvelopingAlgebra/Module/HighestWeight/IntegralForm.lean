@@ -81,7 +81,7 @@ of unity. -/
 theorem exists_mem_halfGradedPiece_negativeHalf_smul_eq (hv : IsGenericQuantumParameter v)
     (hm : m ∈ weightSpace D v M lam) (he : ∀ i, e D v i • m = 0) {x : U}
     (hx : x ∈ integralForm D K) (hxm : x • m ∈ weightSpace D v M mu) {γ : ι →₀ ℕ}
-    (hγ : mu + Finsupp.linearCombination ℕ D.root γ = lam) :
+    (hγ : mu + D.degreeWeight γ = lam) :
     ∃ z ∈ 𝒢 γ, negativeHalf D v z ∈ integralFormNegative D K ∧ negativeHalf D v z • m = x • m := by
   obtain ⟨y, hy, h⟩ := exists_mem_integralFormNegative_smul_eq hm he hx
   obtain ⟨z, rfl⟩ : ∃ z : H, negativeHalf D v z = y := by

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.DegreeWeight
 public import TauCeti.QuantumGroups.HalfAlgebra.Grading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
@@ -79,12 +80,11 @@ private theorem e_pow_succ_smul_negativeHalf_smul_eq_zero (hv : IsGenericQuantum
   rw [mul_smul] at hx
   rw [hx] at h ⊢
   refine negativeHalf_smul_eq_zero_of_forall_decompose_eq_zero hv hm h fun δ hδ => ?_
-  have h1 : Finsupp.linearCombination ℕ D.root (Finsupp.single i (γ i + 1) + δ) =
-      Finsupp.linearCombination ℕ D.root γ := by
-    rw [map_add, Finsupp.linearCombination_single]
-    refine add_left_cancel (a := lam - Finsupp.linearCombination ℕ D.root γ) ?_
+  have h1 : D.degreeWeight (Finsupp.single i (γ i + 1) + δ) = D.degreeWeight γ := by
+    rw [map_add, D.degreeWeight_single]
+    refine add_left_cancel (a := lam - D.degreeWeight γ) ?_
     rw [← add_assoc, hδ, sub_add_cancel]
-  have h2 := DFunLike.congr_fun ((D.linearIndependent_root.restrict_scalars' ℕ) h1) i
+  have h2 := DFunLike.congr_fun (D.degreeWeight_injective h1) i
   rw [add_apply, Finsupp.single_eq_same] at h2
   omega
 
@@ -97,7 +97,7 @@ theorem exists_negativeHalf_smul_eq_sum_quantumDividedPower_f_smul
     (hv : IsGenericQuantumParameter v) (hm : m ∈ weightSpace D v M lam)
     (he : ∀ j, e D v j • m = 0) (hf : ∃ N : ℕ, f D v i ^ N • m = 0) {γ : ι →₀ ℕ} {y : H}
     (hy : y ∈ 𝒢 γ) (hyA : negativeHalf D v y ∈ integralFormNegative D K) {n₀ : ℕ}
-    (hn₀ : D.pairing (lam - Finsupp.linearCombination ℕ D.root γ) (D.coroot i) = -n₀) :
+    (hn₀ : D.pairing (lam - D.degreeWeight γ) (D.coroot i) = -n₀) :
     ∃ z : ℕ → H, (∀ k, z k ∈ 𝒢 (γ - Finsupp.single i k)) ∧
       (∀ k, negativeHalf D v (z k) ∈ integralFormNegative D K) ∧
       negativeHalf D v y • m = ∑ k ∈ Icc n₀ (γ i), F^(i, k) • negativeHalf D v (z k) • m := by
@@ -119,12 +119,12 @@ theorem exists_negativeHalf_smul_eq_sum_quantumDividedPower_f_smul
         (x := ((-1) ^ (k - n₀) * a) • (E^(i, k) * negativeHalf D v y))
         (Subalgebra.smul_mem _ (mul_mem (quantumDividedPower_e_mem_integralForm i k)
           (integralFormNegative_le_integralForm D K hyA)) _)
-        (mu := lam - Finsupp.linearCombination ℕ D.root γ + k • D.root i)
+        (mu := lam - D.degreeWeight γ + k • D.root i)
         (by
           rw [hx]
           exact Submodule.smul_mem _ _ (quantumDividedPower_e_smul_mem_weightSpace hu i k _))
         (γ := γ - Finsupp.single i k) (by
-          rw [add_assoc, ← Finsupp.linearCombination_single ℕ k i, ← map_add,
+          rw [add_assoc, ← D.degreeWeight_single i k, ← map_add,
             add_tsub_cancel_of_le (Finsupp.single_le_iff.2 hk), sub_add_cancel])
       exact ⟨z, hz, hzA, fun _ => h.trans hx⟩
     · exact ⟨0, zero_mem _, by rw [map_zero]; exact zero_mem _, fun h => absurd h hk⟩
@@ -145,7 +145,7 @@ and `θᵢ^(k)` the divided power. -/
 theorem exists_eq_mul_halfGenerator_pow_add_sum (hv : IsGenericQuantumParameter v) {N : ℕ}
     (hN : D.coweight lam i = N) {γ : ι →₀ ℕ} {y : H} (hy : y ∈ 𝒢 γ)
     (hyA : negativeHalf D v y ∈ integralFormNegative D K) {n₀ : ℕ}
-    (hn₀ : D.pairing (lam - Finsupp.linearCombination ℕ D.root γ) (D.coroot i) = -n₀) :
+    (hn₀ : D.pairing (lam - D.degreeWeight γ) (D.coroot i) = -n₀) :
     ∃ (w : H) (z : ℕ → H), (∀ k, z k ∈ 𝒢 (γ - Finsupp.single i k)) ∧
       (∀ k, negativeHalf D v (z k) ∈ integralFormNegative D K) ∧
       y = w * θ i ^ (N + 1) +
