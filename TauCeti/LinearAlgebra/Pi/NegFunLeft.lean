@@ -14,9 +14,10 @@ import Mathlib.Logic.Equiv.Basic
 
 For an involution `f` of a type `ι` and a module `M`, the map `v ↦ -(v ∘ f)` of `ι → M` is an
 involutive linear equivalence, `LinearEquiv.negFunLeft`: in coordinates `(-v (f i))ᵢ`, sending the
-basis vector `c eᵢ` to `-c e_{f i}`. Reversing the order of coordinates and negating them, as in
-the reflection of three particles on a line or the involutions induced by the reversal of an
-upper-unitriangular group, is the case `f = Fin.rev`.
+basis vector `c eᵢ` to `-c e_{f i}`. The case `f = Fin.rev` reverses the order of coordinates and
+negates them, as in the reflection of three particles on a line or the involution induced by the
+reversal of an upper-unitriangular group on the adjacent quotient. The involution it induces on the
+abelianized stabilizer uses instead the reversal `(i, j) ↦ (rev j, rev i)` of matrix positions.
 
 ## Main declarations
 
@@ -55,7 +56,8 @@ theorem negFunLeft_single [DecidableEq ι] (hf : Involutive f) (i : ι) (c : M) 
     negFunLeft R M hf (Pi.single i c) = Pi.single (f i) (-c) := by
   ext j
   rw [negFunLeft_apply, ← Pi.neg_apply, ← Pi.single_neg]
-  exact congrFun (Pi.single_comp_equiv (hf.toPerm f) i (-c)) j
+  simpa only [comp_apply, Involutive.coe_toPerm, Involutive.toPerm_symm] using
+    congrFun (Pi.single_comp_equiv (hf.toPerm f) i (-c)) j
 
 /-- The negated pullback along an involution is an involution. -/
 @[simp]
