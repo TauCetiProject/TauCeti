@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.AssociationScheme.Eigenmatrices
+public import TauCeti.Combinatorics.AssociationScheme.DualInnerDistribution
 public import TauCeti.Combinatorics.AssociationScheme.PerfectSet
 
 /-!
@@ -17,7 +17,8 @@ Lloyd's theorem says that, if `Y` is `I`-perfect, then `∑_(i ∈ I) P_ji = 0` 
 `(aQ)_j ≠ 0`. It restricts the sets `I` for which a nontrivial `I`-perfect set can exist.
 
 The theorem assumes of the class function only that the span of its adjacency matrices
-contains a family of primitive idempotents (`TauCeti.IsPrimitiveIdempotents`). Every symmetric
+contains a complete orthogonal family of nonzero idempotents with `E_0 = J / |X|`, the
+projection onto constants (`TauCeti.IsPrimitiveIdempotents`). Every symmetric
 association scheme has such a family (`TauCeti.IsAssocScheme.exists_isPrimitiveIdempotents`).
 
 ## Main results
@@ -41,7 +42,8 @@ variable {X : Type*} [Fintype X] [DecidableEq X] {d : ℕ} {rel : X → X → Fi
 
 /-- **Lloyd's theorem.** If `Y` is an `I`-perfect set with inner distribution `a`, then
 `∑_(i ∈ I) P_ji = 0` for every `j ≠ 0` with `(aQ)_j ≠ 0`, where `P` and `Q` are the first and the
-second eigenmatrix. The set `I` need not contain `0`. -/
+second eigenmatrix for a complete orthogonal family in the adjacency span normalized by
+`E_0 = J / |X|`. The set `I` need not contain `0`. -/
 theorem IsPerfectSet.sum_eigenmatrix_eq_zero {I : Finset (Fin (d + 1))} {Y : Finset X}
     (hY : IsPerfectSet rel I Y) (hE : IsPrimitiveIdempotents rel E) {j : Fin (d + 1)}
     (hj : j ≠ 0) (haQ : ∑ i, innerDistribution rel Y i * dualEigenmatrix rel E i j ≠ 0) :
@@ -53,11 +55,11 @@ theorem IsPerfectSet.sum_eigenmatrix_eq_zero {I : Finset (Fin (d + 1))} {Y : Fin
     hE.one_vecMul_eq_zero hj, smul_eq_zero] at hzero
   refine hzero.resolve_right fun hχ ↦ haQ ?_
   -- If `χᵀ E_j = 0`, then `|Y| (aQ)_j = 0`.
-  have hcard := card_mul_sum_innerDistribution_mul_dualEigenmatrix Y j (hE.mem_bmAlgebra j)
-  rw [dotProduct_mulVec, hχ, zero_dotProduct, mul_zero, mul_eq_zero, Nat.cast_eq_zero,
-    card_eq_zero] at hcard
-  obtain rfl | h := hcard
-  · simp
+  have hcard := Y.card_mul_sum_innerDistribution_mul_dualEigenmatrix j (hE.mem_bmAlgebra j)
+  simp only [dotProduct_mulVec, hχ, zero_dotProduct, mul_zero] at hcard
+  obtain hY | h := mul_eq_zero.mp hcard
+  · obtain rfl := card_eq_zero.mp (Nat.cast_eq_zero.mp hY)
+    simp
   · exact h
 
 end TauCeti

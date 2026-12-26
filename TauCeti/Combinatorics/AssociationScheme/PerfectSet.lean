@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.AssociationScheme.Basic
 
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Perfect sets in an association scheme
@@ -88,9 +89,27 @@ theorem isPerfectSet_iff_vecMul_sum_adjMat [Fintype X] [DecidableEq X]
   -- The entry at `x` counts the points of `Y` that are in a class of `I` with `x`.
   have hentry (x : X) : ((fun x ↦ if x ∈ Y then (1 : ℝ) else 0) ᵥ* (∑ i ∈ I, adjMat rel i)) x =
       #{y ∈ Y | rel y x ∈ I} := by
-    simp only [vecMul, dotProduct, Matrix.sum_apply, adjMat_apply, sum_ite_eq, ite_mul, one_mul,
-      zero_mul, sum_ite_mem, univ_inter, sum_boole]
+    have hsum : ∑ i ∈ I, adjMat rel i =
+        Matrix.of fun y x ↦ if rel y x ∈ I then (1 : ℝ) else 0 := by
+      rw [← sum_smul_adjMat rel (fun i ↦ if i ∈ I then 1 else 0)]
+      simp [ite_smul]
+    rw [hsum, Matrix.vecMul_apply]
+    have hχ : (fun y ↦ if y ∈ Y then (1 : ℝ) else 0) = (Y : Set X).indicator 1 := by
+      ext y
+      simp [Set.indicator]
+    rw [hχ, Matrix.indicator_one_dotProduct]
+    exact sum_boole _ _
   simp only [isPerfectSet_iff, funext_iff, hentry, Pi.one_apply, Nat.cast_eq_one,
     card_eq_one_iff_existsUnique, mem_filter]
+
+/-- On a symmetric scheme, perfection is equivalent to the sum of the adjacency matrices
+in `I` sending the characteristic column of `Y` to the all-ones vector. -/
+theorem IsAssocScheme.isPerfectSet_iff_sum_adjMat_mulVec [Fintype X] [DecidableEq X]
+    {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel) {I : Finset (Fin (d + 1))}
+    {Y : Finset X} :
+    IsPerfectSet rel I Y ↔
+      (∑ i ∈ I, adjMat rel i) *ᵥ (fun x ↦ if x ∈ Y then (1 : ℝ) else 0) = 1 := by
+  rw [isPerfectSet_iff_vecMul_sum_adjMat, ← mulVec_transpose, transpose_sum]
+  simp_rw [h.transpose_adjMat]
 
 end TauCeti
