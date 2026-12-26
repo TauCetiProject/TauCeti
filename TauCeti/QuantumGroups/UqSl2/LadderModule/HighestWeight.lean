@@ -12,9 +12,9 @@ public import TauCeti.QuantumGroups.UqSl2.HighestWeight
 # Highest-weight vectors as multiplicity spaces
 
 At a generic parameter, evaluation at the highest vector identifies maps from a signed ladder
-module to a finite-dimensional native quantum-group module with the intersection of its highest
-weight space and the kernel of the raising generator. Thus multiplicities can be computed using
-vectors rather than module maps. No decomposition of the target is chosen or assumed. The
+module `L_m^ε` to a finite-dimensional native quantum-group module `V` with the vectors of
+`V` of weight `ε q^m` killed by the raising generator `E`. Thus multiplicities can be computed
+using vectors rather than module maps. No decomposition of the target is chosen or assumed. The
 evaluation map itself exists at every nonzero parameter and for an arbitrary target module.
 
 The highest-vector construction follows A. Virelizier, *Quantum groups*, Section 3.3,
@@ -31,21 +31,20 @@ variable {q : ℂ} [Fact (q ≠ 0)] {m : ℕ} {ε : ℤˣ}
   {V : Type*} [AddCommGroup V] [Module ℂ V] [Module (UqSl2 q) V]
   [IsScalarTower ℂ (UqSl2 q) V]
 
-/-- Evaluation at the highest vector as a linear map into the highest-weight space killed by
-`E`. This map needs neither a generic parameter nor a finite-dimensional target. -/
+/-- Evaluation at the highest vector `v₀`, as a complex-linear map from module maps
+`L_m^ε → V` to the vectors of `V` of weight `ε q^m` killed by `E`. This map needs neither a
+generic parameter nor a finite-dimensional target. -/
 def highestWeightEvaluation :
     (LadderModule q m ε →ₗ[UqSl2 q] V) →ₗ[ℂ]
-      ↥(weightSpace q V (ε * q ^ m) ⊓ (Algebra.lsmul ℂ ℂ V (e q)).ker) where
-  toFun φ := ⟨φ (vec q m ε 0), by
+      ↥(weightSpace q V (ε * q ^ m) ⊓ (Algebra.lsmul ℂ ℂ V (e q)).ker) :=
+  LinearMap.codRestrict _ (LinearMap.applyₗ' ℂ (vec q m ε 0)) fun φ ↦ by
     constructor
     · exact map_weightSpace_le φ _
         (Submodule.mem_map_of_mem (mem_weightSpace_iff.mpr (by simp)))
     · apply LinearMap.mem_ker.mpr
-      simp only [Algebra.lsmul_coe]
+      simp only [Algebra.lsmul_coe, LinearMap.applyₗ'_apply_apply]
       rw [← φ.map_smul]
-      simp⟩
-  map_add' _ _ := Subtype.ext (by rfl)
-  map_smul' _ _ := Subtype.ext (by rfl)
+      simp
 
 /-- Evaluation reads the image of the highest ladder vector. -/
 @[simp]
