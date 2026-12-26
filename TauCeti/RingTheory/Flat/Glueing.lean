@@ -14,7 +14,7 @@ public import Mathlib.RingTheory.QuotSMulTop
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.Localization.Ideal
 import TauCeti.Algebra.Module.LocalizedModule.Away.Basic
-import TauCeti.RingTheory.Flat.AdicComplete
+import TauCeti.RingTheory.Flat.EquationalCriterion
 
 /-!
 # Glueing flatness along a nonzerodivisor
