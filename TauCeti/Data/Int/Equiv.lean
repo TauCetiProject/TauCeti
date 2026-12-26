@@ -97,4 +97,21 @@ theorem parityEquivPi_apply {ι : Type*} (a : ι → Fin 2) (p : (ι → ℤ) ×
   exact Prod.ext (funext fun i ↦ congrArg Prod.fst (key (a i) (p.1 i, p.2 i)))
     (funext fun i ↦ congrArg Prod.snd (key (a i) (p.1 i, p.2 i)))
 
+/-- Recover the parity vector and the parameters of a pair from its image. -/
+@[simp]
+theorem parityEquivPi_symm_apply_add_sub {ι : Type*} (a : ι → Fin 2) (p q : ι → ℤ) :
+    (parityEquivPi ι).symm (fun i ↦ p i + q i + (a i : ℕ), fun i ↦ p i - q i) = (a, p, q) := by
+  rw [← parityEquivPi_apply a (p, q), Equiv.symm_apply_apply]
+
+/-- The inverse of the coordinatewise parity splitting: the parity vector of `(n, m)` is the parity
+of `n + m`, and the parameters are the integer parts of `(n + m) / 2` and `(n − m) / 2`. -/
+theorem parityEquivPi_symm_apply {ι : Type*} (p : (ι → ℤ) × (ι → ℤ)) :
+    (parityEquivPi ι).symm p =
+      (fun i ↦ if (p.1 i + p.2 i) % 2 = 0 then 0 else 1,
+        fun i ↦ (p.1 i + p.2 i) / 2, fun i ↦ (p.1 i - p.2 i) / 2) := by
+  rw [Equiv.symm_apply_eq, parityEquivPi_apply]
+  ext i <;> dsimp only
+  · split_ifs <;> simp <;> omega
+  · omega
+
 end TauCeti
