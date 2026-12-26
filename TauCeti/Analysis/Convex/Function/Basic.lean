@@ -184,18 +184,8 @@ theorem ConvexOn.sub_le_sub_of_le {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
     f (s + c) - f s ≤ f (t + c) - f t := by
   rcases hc.eq_or_lt with rfl | hc
   · simp
-  have hsc : s + c ∈ D := hf.1.ordConnected.out hs htc ⟨by linarith, by linarith⟩
-  have ht : t ∈ D := hf.1.ordConnected.out hs htc ⟨hst, by linarith⟩
-  -- Both increments are compared with the common secant from `s` to `t + c`.
-  have key : slope f s (s + c) ≤ slope f t (t + c) := calc
-    slope f s (s + c) ≤ slope f s (t + c) := by
-      rw [slope_def_field, slope_def_field]
-      exact hf.secant_mono hs hsc htc (by linarith) (by linarith) (by linarith)
-    _ = slope f (t + c) s := slope_comm f s (t + c)
-    _ ≤ slope f (t + c) t := by
-      rw [slope_def_field, slope_def_field]
-      exact hf.secant_mono htc hs ht (by linarith) (by linarith) hst
-    _ = slope f t (t + c) := slope_comm f (t + c) t
+  have key := hf.slope_le_slope hs htc (lt_add_of_pos_right s hc) (lt_add_of_pos_right t hc)
+    hst (add_le_add hst (le_refl c))
   simp only [slope_def_field, add_sub_cancel_left] at key
   exact (div_le_div_iff_of_pos_right hc).1 key
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Gaussian.IsoperimetricProfile
-public import TauCeti.Analysis.Convex.Function.Basic
+import TauCeti.Analysis.Convex.Function.Basic
 
 /-!
 # Gaussian interval masses and density differences
@@ -18,10 +18,9 @@ If the first interval has positive midpoint, the ratio
 A half-line version compares `φ(c) - φ(d)` with the
 mass `Φ(d) - Φ(c)` and the tail beyond any `s ≥ c`.
 
-These comparisons convert inequalities between Gaussian tail probabilities into
-inequalities between densities. They are used in planar Gaussian width–perimeter
-estimates. Concavity of the Gaussian isoperimetric profile supplies both the finite
-and half-line comparisons, including intervals starting at zero.
+These comparisons supply scalar bounds for planar Gaussian width–perimeter estimates.
+In particular, `gaussianPDFReal_le_add_mul_of_one_sub_cdf_le` converts a weighted
+inequality between Gaussian tail probabilities into the corresponding density inequality.
 
 ## References
 
