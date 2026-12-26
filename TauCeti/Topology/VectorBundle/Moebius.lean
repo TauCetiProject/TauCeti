@@ -242,19 +242,26 @@ theorem inner_moebiusCore_localTriv_snd (i : Bool) (z : Circle) (u v : moebiusCo
       (norm_moebiusCore_coordChange (moebiusCore.indexAt z) i z) u v
 
 /-- The unit section of chart `i`: the inverse chart-`i` coordinate of `1`. It has norm one on
-`moebiusBaseSet i` and is zero at the point off it. -/
+`moebiusBaseSet i` (`norm_moebiusUnitSection`) and is zero at the point off it
+(`moebiusUnitSection_of_notMem`). -/
 def moebiusUnitSection (i : Bool) (z : Circle) : moebiusCore.Fiber z :=
-  (moebiusCore.localTriv i).symm z 1
+  (moebiusCore.localTriv i).symmL ℝ z 1
 
 /-- The standard Möbius unit section is the inverse coordinate of `1`. -/
 theorem moebiusUnitSection_apply (i : Bool) (z : Circle) :
-    moebiusUnitSection i z = (moebiusCore.localTriv i).symm z 1 := (rfl)
+    moebiusUnitSection i z = (moebiusCore.localTriv i).symmL ℝ z 1 := (rfl)
+
+/-- The standard unit section is zero at the point off its chart domain. -/
+theorem moebiusUnitSection_of_notMem (i : Bool) {z : Circle} (hz : z ∉ moebiusBaseSet i) :
+    moebiusUnitSection i z = 0 :=
+  (moebiusCore.localTriv i).symmL_apply_of_notMem ((moebiusCore_localTriv_baseSet i).symm ▸ hz) 1
 
 /-- The standard unit section has norm one on the chart domain. -/
 theorem norm_moebiusUnitSection (i : Bool) {z : Circle} (hz : z ∈ moebiusBaseSet i) :
     ‖moebiusUnitSection i z‖ = 1 := by
-  rw [moebiusUnitSection_apply, (moebiusCore.localTriv i).norm_symm_apply
-    (fun z _ ↦ norm_moebiusCore_localTriv_snd i z) ((moebiusCore_localTriv_baseSet i).symm ▸ hz),
+  have hz' : z ∈ (moebiusCore.localTriv i).baseSet := (moebiusCore_localTriv_baseSet i).symm ▸ hz
+  rw [moebiusUnitSection_apply, Trivialization.symmL_apply _ hz',
+    (moebiusCore.localTriv i).norm_symm_apply (fun z _ ↦ norm_moebiusCore_localTriv_snd i z) hz',
     norm_one]
 
 /-- **The fibre norm of the Möbius line bundle is continuous on the total space**, because its

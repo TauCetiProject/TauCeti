@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Moebius.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Tactic.Ring
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
 # Angular coefficients of smooth sections of the Möbius line
@@ -21,7 +22,14 @@ The smooth bundle structure is provided by `TauCeti.Geometry.Manifold.VectorBund
 
 ## Main definitions and results
 
-* `moebiusAngularLift`: the angular coefficient of a section.
+* `moebiusCoordinate`: the coordinate of a section in a standard chart, with
+  `moebiusCoordinate_smul_moebiusUnitSection`: there the section is its coordinate times the unit
+  section. A section is `Cⁿ`, or differentiable, at a point of a chart iff its coordinate is
+  (`contMDiffAt_section_iff_contMDiffAt_moebiusCoordinate`,
+  `mdifferentiableAt_section_iff_mdifferentiableAt_moebiusCoordinate`).
+* `moebiusAngularLift`: the angular coefficient of a section, with
+  `moebiusAngularLift_eventuallyEq_coordinate`: near an angle it is the coordinate in a chart times
+  a lift coefficient, whose derivative is zero (`hasDerivAt_moebiusLiftSign_moebiusAngle`).
 * `moebiusSectionOfAngularLift`: the inverse construction from an antiperiodic coefficient.
 * `moebiusSmoothSectionEquiv`: the ℝ-linear equivalence between smooth sections and smooth
   `2π`-antiperiodic functions.
@@ -95,8 +103,17 @@ theorem moebiusCoordinate_apply (i : Bool) (s : ∀ z, moebiusCore.Fiber z) (z :
     (hz : z ∈ moebiusBaseSet i) :
     moebiusCoordinate i (moebiusUnitSection i) z = 1 := by
   have hz' : z ∈ (moebiusCore.localTriv i).baseSet := (moebiusCore_localTriv_baseSet i).symm ▸ hz
-  rw [moebiusCoordinate_apply, moebiusUnitSection_apply,
+  rw [moebiusCoordinate_apply, moebiusUnitSection_apply, Trivialization.symmL_apply _ hz',
     (moebiusCore.localTriv i).apply_mk_symm hz']
+
+/-- On chart `i`, a section is its coordinate times the unit section of the chart. -/
+theorem moebiusCoordinate_smul_moebiusUnitSection (i : Bool) {z : Circle}
+    (hz : z ∈ moebiusBaseSet i) (s : ∀ z, moebiusCore.Fiber z) :
+    moebiusCoordinate i s z • moebiusUnitSection i z = s z := by
+  have hz' : z ∈ (moebiusCore.localTriv i).baseSet := (moebiusCore_localTriv_baseSet i).symm ▸ hz
+  rw [moebiusUnitSection_apply, ← map_smul, smul_eq_mul, mul_one, Trivialization.symmL_apply _ hz',
+    moebiusCoordinate_apply]
+  exact (moebiusCore.localTriv i).symm_apply_apply_mk hz' (s z)
 
 /-- A section is Cⁿ at a point of chart `i` iff its chart-`i` coordinate is Cⁿ there. -/
 theorem contMDiffAt_section_iff_contMDiffAt_moebiusCoordinate {n : ℕ∞ω} (i : Bool) {z : Circle}
@@ -104,6 +121,13 @@ theorem contMDiffAt_section_iff_contMDiffAt_moebiusCoordinate {n : ℕ∞ω} (i 
     ContMDiffAt (𝓡 1) ((𝓡 1).prod 𝓘(ℝ)) n (fun x ↦ TotalSpace.mk' ℝ x (s x)) z ↔
       ContMDiffAt (𝓡 1) 𝓘(ℝ) n (moebiusCoordinate i s) z :=
   (moebiusCore.localTriv i).contMDiffAt_section_iff (by simpa using hz)
+
+/-- A section is differentiable at a point of chart `i` iff its chart-`i` coordinate is. -/
+theorem mdifferentiableAt_section_iff_mdifferentiableAt_moebiusCoordinate (i : Bool) {z : Circle}
+    (hz : z ∈ moebiusBaseSet i) (s : ∀ z, moebiusCore.Fiber z) :
+    MDifferentiableAt (𝓡 1) ((𝓡 1).prod 𝓘(ℝ)) (fun x ↦ TotalSpace.mk' ℝ x (s x)) z ↔
+      MDifferentiableAt (𝓡 1) 𝓘(ℝ) (moebiusCoordinate i s) z :=
+  (moebiusCore.localTriv i).mdifferentiableAt_section_iff (𝓡 1) s (by simpa using hz)
 
 private theorem moebiusCoordChange_eq_liftSign {i j : Bool} {z : Circle}
     (hi : z ∈ moebiusBaseSet i) (hj : z ∈ moebiusBaseSet j) (v : ℝ) :
@@ -128,11 +152,10 @@ private theorem moebiusCoordChange_eq_liftSign {i j : Bool} {z : Circle}
 theorem contMDiffAt_moebiusUnitSection (i : Bool) {z : Circle} (hz : z ∈ moebiusBaseSet i)
     (n : ℕ∞ω) : ContMDiffAt (𝓡 1) ((𝓡 1).prod 𝓘(ℝ)) n
       (fun x ↦ TotalSpace.mk' ℝ x (moebiusUnitSection i x)) z := by
-  apply (contMDiffAt_section_iff_contMDiffAt_moebiusCoordinate i hz _).mpr
-  refine (contMDiffAt_const (c := (1 : ℝ))).congr_of_eventuallyEq ?_
-  filter_upwards [((moebiusCore.localTriv i).open_baseSet.mem_nhds
-    ((moebiusCore_localTriv_baseSet i).symm ▸ hz))] with y hy
-  exact moebiusCoordinate_moebiusUnitSection i (moebiusCore_localTriv_baseSet i ▸ hy)
+  refine ((Manifold.contMDiffOn_symm_baseSet (e := moebiusCore.localTriv i) (1 : ℝ)).congr
+    fun y hy ↦ ?_).contMDiffAt ((moebiusCore.localTriv i).open_baseSet.mem_nhds
+      ((moebiusCore_localTriv_baseSet i).symm ▸ hz))
+  rw [moebiusUnitSection_apply, Trivialization.symmL_apply _ hy]
 
 /-- The antiperiodic angular coefficient of a section of the Möbius line. -/
 def moebiusAngularLift (s : ∀ z, moebiusCore.Fiber z) (t : ℝ) : ℝ :=
@@ -163,6 +186,30 @@ theorem moebiusAngularLift_eq_coordinate (s : ∀ z, moebiusCore.Fiber z) (i : B
     exact (moebiusCore.coordChange_comp j j i z ⟨⟨hj, hj⟩, hi⟩ (s z)).symm
   rw [hchange, moebiusCoordChange_eq_liftSign hj' ht, ← mul_assoc, hsgn]
 
+/-- Near `t`, the angular lift is computed in any local trivialization containing
+`Circle.exp t`. -/
+theorem moebiusAngularLift_eventuallyEq_coordinate (s : ∀ z, moebiusCore.Fiber z) (i : Bool)
+    {t : ℝ} (ht : Circle.exp t ∈ moebiusBaseSet i) :
+    moebiusAngularLift s =ᶠ[𝓝 t] fun u ↦ moebiusLiftSign u (moebiusAngle i (Circle.exp u)) *
+      moebiusCoordinate i s (Circle.exp u) := by
+  have hopen := (moebiusCore.isOpen_baseSet i).mem_nhds ((moebiusCore_baseSet i).symm ▸ ht)
+  filter_upwards [Circle.exp.continuous.continuousAt.eventually_mem hopen] with u hu
+  exact moebiusAngularLift_eq_coordinate s i (moebiusCore_baseSet i ▸ hu)
+
+/-- The lift coefficient between `u` and the chart angle of `Circle.exp u` has derivative zero at
+every `t` with `Circle.exp t` in the chart. -/
+theorem hasDerivAt_moebiusLiftSign_moebiusAngle (i : Bool) {t : ℝ}
+    (ht : Circle.exp t ∈ moebiusBaseSet i) :
+    HasDerivAt (fun u ↦ moebiusLiftSign u (moebiusAngle i (Circle.exp u))) 0 t := by
+  have hθ : HasDerivAt (fun u ↦ moebiusAngle i (Circle.exp u)) _ t :=
+    (((contMDiffAt_moebiusAngle i ht 1).comp t
+      contMDiff_circleExp.contMDiffAt).contDiffAt.differentiableAt one_ne_zero).hasDerivAt
+  have hsin : sin ((t - moebiusAngle i (Circle.exp t)) / 2) = 0 :=
+    sin_eq_zero_iff_cos_eq.2 <| moebiusLiftSign_apply _ _ ▸
+      moebiusLiftSign_eq_one_or_eq_neg_one t _ (circleExp_moebiusAngle i _).symm
+  simpa only [moebiusLiftSign_apply, hsin, neg_zero, zero_mul] using
+    (((hasDerivAt_id' t).fun_sub hθ).div_const 2).cos
+
 /-- The angular lift of any section is `2π`-antiperiodic. -/
 theorem antiperiodic_moebiusAngularLift (s : ∀ z, moebiusCore.Fiber z) :
     Antiperiodic (moebiusAngularLift s) (2 * π) := fun t ↦ by
@@ -183,12 +230,7 @@ theorem contDiff_moebiusAngularLift {n : ℕ∞ω} {s : ∀ z, moebiusCore.Fiber
   have hsign : ContDiffAt ℝ n (fun u ↦ moebiusLiftSign u (moebiusAngle i (Circle.exp u))) t :=
     ((contDiffAt_id.sub hangle.contDiffAt).div_const 2).cos
   have h := hsign.mul (hcoord.comp t contMDiff_circleExp.contMDiffAt).contDiffAt
-  refine h.congr_of_eventuallyEq ?_
-  have hi' : Circle.exp t ∈ moebiusCore.baseSet i :=
-    (moebiusCore_baseSet i).symm ▸ hi
-  have hopen := (moebiusCore.isOpen_baseSet i).mem_nhds hi'
-  filter_upwards [Circle.exp.continuous.continuousAt.eventually_mem hopen] with u hu
-  exact moebiusAngularLift_eq_coordinate s i (by simpa only [moebiusCore_baseSet] using hu)
+  exact h.congr_of_eventuallyEq (moebiusAngularLift_eventuallyEq_coordinate s i hi)
 
 end TauCeti
 

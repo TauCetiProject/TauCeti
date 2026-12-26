@@ -107,7 +107,7 @@ theorem mvfderiv_coe_circleRotationField (z : sphere (0 : ℂ) 1) :
   ContinuousLinearMap.mvfderiv_coe_sphereSkewField _ _ z
 
 /-- The derivative of the angular parametrization is the rotation field of the round circle. -/
-@[simp] theorem curveVelocity_circleExp (t : ℝ) :
+theorem curveVelocity_circleExp (t : ℝ) :
     Manifold.curveVelocity (𝓡 1) Circle.exp t = circleRotationField (Circle.exp t) := by
   have hc : MDifferentiableAt (M := Circle) (𝓡 1) 𝓘(ℝ, ℂ) ((↑) : Circle → ℂ) (Circle.exp t) :=
     (contMDiff_coe_sphere (m := 1)).mdifferentiableAt one_ne_zero
