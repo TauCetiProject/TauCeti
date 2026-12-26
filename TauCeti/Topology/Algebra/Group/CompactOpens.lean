@@ -28,8 +28,8 @@ locally profinite group are computed.
 
 ## Main definitions
 
-* `TopologicalSpace.CompactOpens.subgroupTransporter`: for a closed subgroup `H`, the compact open
-  set of the `h ∈ H` with `h⁻¹ x ∈ S`.
+* `TopologicalSpace.CompactOpens.subgroupInvTransporter`: for a closed subgroup `H`, the compact
+  open set of the `h ∈ H` with `h⁻¹ x ∈ S`.
 * `TopologicalSpace.CompactOpens.pointwiseMulAction`: the action `g • K` of `G` on compact open
   sets, an instance in the `Pointwise` scope.
 * `OpenSubgroup.toCompactOpens`: a compact open subgroup as a compact open set.
@@ -197,36 +197,36 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [T2Sp
   {H : Subgroup G} (hH : IsClosed (H : Set G))
 
 /-- The compact open set of the `h ∈ H` with `h⁻¹ x ∈ S`, for a closed subgroup `H`. -/
-def subgroupTransporter (S : CompactOpens G) (x : G) : CompactOpens H :=
+def subgroupInvTransporter (S : CompactOpens G) (x : G) : CompactOpens H :=
   comap ((H.mulRightCocompactMap hH x).comp (Homeomorph.inv H).toCocompactMap) S
 
 @[simp]
-theorem mem_subgroupTransporter {S : CompactOpens G} {x : G} {h : H} :
-    h ∈ subgroupTransporter hH S x ↔ (h : G)⁻¹ * x ∈ S := by
-  rw [subgroupTransporter, mem_comap]
+theorem mem_subgroupInvTransporter {S : CompactOpens G} {x : G} {h : H} :
+    h ∈ subgroupInvTransporter hH S x ↔ (h : G)⁻¹ * x ∈ S := by
+  rw [subgroupInvTransporter, mem_comap]
   simp
 
 /-- Left translation of the point by `h ∈ H` translates the transporter by `h`. -/
 @[simp]
-theorem subgroupTransporter_mul_left (S : CompactOpens G) (h : H) (x : G) :
-    subgroupTransporter hH S (h * x) = h • subgroupTransporter hH S x :=
+theorem subgroupInvTransporter_mul_left (S : CompactOpens G) (h : H) (x : G) :
+    subgroupInvTransporter hH S (h * x) = h • subgroupInvTransporter hH S x :=
   CompactOpens.ext <| Set.ext fun y ↦ by
-    simp only [SetLike.mem_coe, mem_smul_iff_inv_smul_mem, smul_eq_mul, mem_subgroupTransporter,
+    simp only [SetLike.mem_coe, mem_smul_iff_inv_smul_mem, smul_eq_mul, mem_subgroupInvTransporter,
       Subgroup.coe_mul, Subgroup.coe_inv, mul_inv_rev, inv_inv, mul_assoc]
 
 /-- Right translation of the point by `y` amounts to right translation of the set by `y⁻¹`. -/
-theorem subgroupTransporter_mul_right (S : CompactOpens G) (x y : G) :
-    subgroupTransporter hH S (x * y) = subgroupTransporter hH (MulOpposite.op y⁻¹ • S) x :=
+theorem subgroupInvTransporter_mul_right (S : CompactOpens G) (x y : G) :
+    subgroupInvTransporter hH S (x * y) = subgroupInvTransporter hH (MulOpposite.op y⁻¹ • S) x :=
   CompactOpens.ext <| Set.ext fun h ↦ by
-    simp only [SetLike.mem_coe, mem_subgroupTransporter, mem_smul_iff_inv_smul_mem,
+    simp only [SetLike.mem_coe, mem_subgroupInvTransporter, mem_smul_iff_inv_smul_mem,
       ← MulOpposite.op_inv, inv_inv, op_smul_eq_mul, mul_assoc]
 
 /-- For a compact open subgroup `K`, the `h ∈ H` with `h⁻¹ g ∈ g K` form the trace
 `H ∩ g K g⁻¹`. -/
-theorem mem_subgroupTransporter_smul_toCompactOpens {K : OpenSubgroup G}
+theorem mem_subgroupInvTransporter_smul_toCompactOpens {K : OpenSubgroup G}
     (hK : IsCompact (K : Set G)) {g : G} {h : H} :
-    h ∈ subgroupTransporter hH (g • K.toCompactOpens hK) g ↔ g⁻¹ * h * g ∈ K := by
-  rw [mem_subgroupTransporter, mem_smul_iff_inv_smul_mem, OpenSubgroup.mem_toCompactOpens,
+    h ∈ subgroupInvTransporter hH (g • K.toCompactOpens hK) g ↔ g⁻¹ * h * g ∈ K := by
+  rw [mem_subgroupInvTransporter, mem_smul_iff_inv_smul_mem, OpenSubgroup.mem_toCompactOpens,
     smul_eq_mul, ← inv_mem_iff]
   simp [mul_assoc]
 

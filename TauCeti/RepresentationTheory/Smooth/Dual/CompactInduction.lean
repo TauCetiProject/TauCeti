@@ -65,7 +65,8 @@ private theorem isCompact_conjOpen (g : G) : IsCompact (conjOpen hK g : Set G) :
 
 omit [TotallyDisconnectedSpace G] in
 private theorem mem_conjOpen {g x : G} : x ∈ conjOpen hK g ↔ g⁻¹ * x * g ∈ K :=
-  ContinuousAut.mem_conj_smul_compactOpenSubgroup_iff
+  Iff.trans (CompactOpenSubgroup.mem_toOpenSubgroup _)
+    ContinuousAut.mem_conj_smul_compactOpenSubgroup_iff
 
 omit [TotallyDisconnectedSpace G] in
 private theorem hasUnitProOrder_conjOpen (hKA : HasUnitProOrder A K) (g : G) :
@@ -187,7 +188,7 @@ private theorem dualValue_mem_smoothVectors (g : G) :
   refine mem_smoothVectors_iff_exists_openSubgroup.2
     ⟨(conjOpen hK g).comap H.subtype continuous_subtypeVal, fun h hh ↦
       mem_stabilizer_dual_iff.2 fun v ↦ ?_⟩
-  have hh' : (h : G) ∈ conjOpen hK g := hh
+  have hh' : (h : G) ∈ conjOpen hK g := OpenSubgroup.mem_comap.1 hh
   have key := dualValue_mul_left σ hU₀ hA hH (l := l) hK h g (σ h v)
   rwa [relativeModulus_apply_of_mem hU₀ hA hH (isCompact_conjOpen hK g) hh', Units.val_one, one_mul,
     inv_self_apply, show (h : G) * g = g * (g⁻¹ * h * g) by group,
@@ -334,7 +335,7 @@ variable {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G)) (hA : HasUni
 
 /-- The group `H ∩ g K g⁻¹`, as a compact open subset of `H`. -/
 private abbrev trace (g : G) : CompactOpens H :=
-  CompactOpens.subgroupTransporter hH (g • K.toCompactOpens hK) g
+  CompactOpens.subgroupInvTransporter hH (g • K.toCompactOpens hK) g
 
 /-- The volume of `H ∩ g K g⁻¹` for the Haar measure of `H` normalised on `U₀ ∩ H`. -/
 private noncomputable abbrev traceVol (g : G) : A :=
@@ -407,7 +408,7 @@ private theorem levelPairing_avg
     Submodule.subtype_apply]
   exact unit_mul_inverse_mul_mul_eq
     ((isUnit_normalized_apply_toCompactOpens_iff hU₀ hA K hK).2 hKA)
-    (isUnit_normalized_apply_subgroupTransporter (A := A)
+    (isUnit_normalized_apply_subgroupInvTransporter (A := A)
       (OpenSubgroup.isCompact_comap_subtype hU₀ hH) (hA.comap_subtype hU₀ H) hH hK hKA (c q))
 
 /-- A functional fixed by `K` is given on the `K`-fixed vectors by the pairing with its image. -/
@@ -423,7 +424,7 @@ private theorem apply_eq_levelPairing
   have key : (l.val ∘ₗ Submodule.subtype _) ∘ₗ e.symm.toLinearMap =
       levelPairing σ hU₀ hA hH hK hc (dualMap σ hU₀ hA hH l).val ∘ₗ e.symm.toLinearMap := by
     refine DFinsupp.lhom_ext fun q w ↦ ?_
-    have hm := isUnit_normalized_apply_subgroupTransporter (A := A)
+    have hm := isUnit_normalized_apply_subgroupInvTransporter (A := A)
       (OpenSubgroup.isCompact_comap_subtype hU₀ hH) (hA.comap_subtype hU₀ H) hH hK hKA (c q)
     have hn := (isUnit_normalized_apply_toCompactOpens_iff hU₀ hA K hK).2 hKA
     have he : e.symm (DFinsupp.single q (traceVol (A := A) hU₀ hA hH hK (c q) • w)) =
@@ -511,10 +512,14 @@ private theorem coindV_ext_of_invariants (hKA : HasUnitProOrder A K)
   exact smoothDual_ext_of_invariants σ
     ((conjOpen hK (c q)).comap H.subtype continuous_subtypeVal)
     ((hasUnitProOrder_conjOpen hK hKA _).comap_subtype (isCompact_conjOpen hK _) H)
-    (coindV_val_apply_of_mem_conj σ hU₀ hA hH hK hψ _)
-    (coindV_val_apply_of_mem_conj σ hU₀ hA hH hK hφ _) fun w hw ↦
+    (fun u hu ↦
+      coindV_val_apply_of_mem_conj σ hU₀ hA hH hK hψ _ u (OpenSubgroup.mem_comap.1 hu))
+    (fun u hu ↦
+      coindV_val_apply_of_mem_conj σ hU₀ hA hH hK hφ _ u (OpenSubgroup.mem_comap.1 hu))
+    fun w hw ↦
       h q ⟨w, mem_invariants_comp_subtype_iff.2 fun x hx ↦ mem_stabilizer.2 <| hw x <|
-        (mem_conjOpen hK).2 (mem_mackeySubgroup_iff.1 (Subgroup.mem_subgroupOf.1 hx)).2⟩
+        OpenSubgroup.mem_comap.2 <|
+          (mem_conjOpen hK).2 (mem_mackeySubgroup_iff.1 (Subgroup.mem_subgroupOf.1 hx)).2⟩
 
 private theorem dualMap_surjective : Function.Surjective (dualMap σ hU₀ hA hH) := by
   intro φ
@@ -594,7 +599,7 @@ theorem smoothDualCompactInductionEquiv_apply {K : OpenSubgroup G} (hK : IsCompa
 /-- **The pairing as a sum over `H \ G / K`.** Let `K` be a compact open subgroup of
 invertible pro-order that fixes the function `φ` and the vector `f`, let `c q` represent the double
 coset `q ∈ H \ G / K`, and let `W q = H ∩ c q K (c q)⁻¹`, written as
-`CompactOpens.subgroupTransporter hH (c q • K.toCompactOpens hK) (c q)`. Then the functional
+`CompactOpens.subgroupInvTransporter hH (c q • K.toCompactOpens hK) (c q)`. Then the functional
 attached to `φ` takes at `f` the value `∑_q μ_G(c q K (c q)⁻¹) μ_H(W q)⁻¹ φ(c q)(f(c q))`, for the
 Haar measures of `G` and `H` normalised on `U₀` and `U₀ ∩ H`. -/
 theorem smoothDualCompactInductionEquiv_symm_apply {K : OpenSubgroup G}
@@ -610,7 +615,7 @@ theorem smoothDualCompactInductionEquiv_symm_apply {K : OpenSubgroup G}
         ((rightTranslationCharacter A hU₀ hA (c q))⁻¹ : Aˣ) *
           Ring.inverse (normalized A (U₀.comap H.subtype continuous_subtypeVal)
             (OpenSubgroup.isCompact_comap_subtype hU₀ hH) (hA.comap_subtype hU₀ H)
-            (CompactOpens.subgroupTransporter hH (c q • K.toCompactOpens hK) (c q))) *
+            (CompactOpens.subgroupInvTransporter hH (c q • K.toCompactOpens hK) (c q))) *
               (φ.val.val (c q)).val (f.val.val (c q)) := by
   set Φ := smoothDualCompactInductionEquiv σ hU₀ hA hH
   have hφ' : dualMap σ hU₀ hA hH (Φ.symm φ) = φ := by

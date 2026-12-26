@@ -33,7 +33,7 @@ unimodular it is the modular character of `H`, and then
 
 ## Main results
 
-* `TauCeti.HaarMeasureWithValues.isUnit_normalized_apply_subgroupTransporter`: the volume of
+* `TauCeti.HaarMeasureWithValues.isUnit_normalized_apply_subgroupInvTransporter`: the volume of
   `H ∩ g K g⁻¹` is a unit if the pro-order of `K` is invertible, over any semiring `A`.
 * `TauCeti.HaarMeasureWithValues.relativeModulus_eq`: it does not depend on `U₀`.
 * `TauCeti.HaarMeasureWithValues.relativeModulus_apply_of_mem`: it is trivial on `H ∩ U` for every
@@ -63,13 +63,13 @@ namespace HaarMeasureWithValues
 /-- If the pro-order of the compact open subgroup `K` of `G` is invertible, then so is the volume of
 the set of the `h ∈ H` with `h⁻¹ g ∈ g K`, that is of `H ∩ g K g⁻¹`, for the Haar measure of the
 closed subgroup `H` normalised on a compact open subgroup `W` of `H` of invertible pro-order. -/
-theorem isUnit_normalized_apply_subgroupTransporter [IsTopologicalGroup G]
+theorem isUnit_normalized_apply_subgroupInvTransporter [IsTopologicalGroup G]
     [TotallyDisconnectedSpace G] [Semiring A] {W : OpenSubgroup H} (hW : IsCompact (W : Set H))
     (hWA : HasUnitProOrder A W) (hH : IsClosed (H : Set G)) {K : OpenSubgroup G}
     (hK : IsCompact (K : Set G)) (hKA : HasUnitProOrder A K) (g : G) :
     IsUnit (normalized A W hW hWA
-      (CompactOpens.subgroupTransporter hH (g • K.toCompactOpens hK) g)) := by
-  rw [CompactOpens.subgroupTransporter_smul_toCompactOpens]
+      (CompactOpens.subgroupInvTransporter hH (g • K.toCompactOpens hK) g)) := by
+  rw [CompactOpens.subgroupInvTransporter_smul_toCompactOpens]
   exact (isUnit_normalized_apply_toCompactOpens_iff _ _ _ _).2 <|
     (HasUnitProOrder.smul_compactOpenSubgroup (U := ⟨K, hK⟩) hKA _).comap_subtype
       (CompactOpenSubgroup.isCompact _) H

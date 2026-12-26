@@ -242,19 +242,18 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [T2Sp
 
 /-- For a compact open subgroup `K`, the set of the `h ∈ H` with `h⁻¹ g ∈ g K` is the trace of the
 conjugate `g K g⁻¹` on `H`. -/
-theorem subgroupTransporter_smul_toCompactOpens {K : OpenSubgroup G}
+theorem subgroupInvTransporter_smul_toCompactOpens {K : OpenSubgroup G}
     (hK : IsCompact (K : Set G)) (g : G) :
-    subgroupTransporter hH (g • K.toCompactOpens hK) g =
+    subgroupInvTransporter hH (g • K.toCompactOpens hK) g =
       ((ContinuousAut.conj g • (⟨K, hK⟩ : CompactOpenSubgroup G)).toOpenSubgroup.comap
         H.subtype continuous_subtypeVal).toCompactOpens
           (OpenSubgroup.isCompact_comap_subtype
           (ContinuousAut.conj g • (⟨K, hK⟩ : CompactOpenSubgroup G)).isCompact hH) :=
   CompactOpens.ext <| Set.ext fun h ↦ by
-    rw [SetLike.mem_coe, SetLike.mem_coe, mem_subgroupTransporter_smul_toCompactOpens,
+    rw [SetLike.mem_coe, SetLike.mem_coe, mem_subgroupInvTransporter_smul_toCompactOpens,
       OpenSubgroup.mem_toCompactOpens]
-    have hm : (h : G) ∈ ContinuousAut.conj g • (⟨K, hK⟩ : CompactOpenSubgroup G) ↔
-        g⁻¹ * h * g ∈ K :=
+    refine Iff.symm (OpenSubgroup.mem_comap.trans ?_)
+    exact (CompactOpenSubgroup.mem_toOpenSubgroup _).trans
       ContinuousAut.mem_conj_smul_compactOpenSubgroup_iff
-    exact hm.symm
 
 end TopologicalSpace.CompactOpens

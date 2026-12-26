@@ -67,7 +67,7 @@ variable (hH : IsClosed (H : Set G)) (μ : HaarMeasureWithValues A H)
 
 /-- The test function `1_T` of the set `T` of the `h ∈ H` with `h⁻¹ x ∈ S`. -/
 private noncomputable def testFunction (S : CompactOpens G) (x : G) : compactlySupported A H A :=
-  ⟨compactOpenIndicator (CompactOpens.subgroupTransporter hH S x) 1,
+  ⟨compactOpenIndicator (CompactOpens.subgroupInvTransporter hH S x) 1,
     LocallyConstant.compactOpenIndicator_mem_compactlySupported _ 1⟩
 
 open Classical in
@@ -77,10 +77,10 @@ private theorem testFunction_val_apply (S : CompactOpens G) (x : G) (h : H) :
   by_cases hh : (h : G)⁻¹ * x ∈ S
   · rw [ite_eq_left hh]
     exact LocallyConstant.compactOpenIndicator_of_mem
-      ((CompactOpens.mem_subgroupTransporter hH).2 hh) 1
+      ((CompactOpens.mem_subgroupInvTransporter hH).2 hh) 1
   · rw [ite_eq_right hh]
     exact LocallyConstant.compactOpenIndicator_of_notMem
-      (mt (CompactOpens.mem_subgroupTransporter hH).1 hh) 1
+      (mt (CompactOpens.mem_subgroupInvTransporter hH).1 hh) 1
 
 open Classical in
 private theorem orbitIntegrand_testFunction_apply (S : CompactOpens G) (x : G) (v : V) (h : H) :
@@ -97,12 +97,12 @@ private theorem averageFun_mul_left (S : CompactOpens G) (v : V) (h : H) (x : G)
   have hf : testFunction (A := A) hH S (h * x) =
       compactlySupportedRep A H H A h (testFunction hH S x) := by
     rw [testFunction, testFunction, compactlySupportedRep_apply_compactOpenIndicator]
-    simp only [CompactOpens.subgroupTransporter_mul_left]
+    simp only [CompactOpens.subgroupInvTransporter_mul_left]
   rw [averageFun, averageFun, hf, integratedAction_compactlySupportedRep]
 
 private theorem averageFun_mul_right (S : CompactOpens G) (v : V) (x y : G) :
     averageFun σ hH μ S v (x * y) = averageFun σ hH μ (op y⁻¹ • S) v x := by
-  simp only [averageFun, testFunction, CompactOpens.subgroupTransporter_mul_right]
+  simp only [averageFun, testFunction, CompactOpens.subgroupInvTransporter_mul_right]
 
 private theorem averageFun_of_forall_notMem {S : CompactOpens G} {x : G}
     (hx : ∀ h : H, (h : G)⁻¹ * x ∉ S) (v : V) : averageFun σ hH μ S v x = 0 := by
@@ -166,7 +166,7 @@ the `h ∈ H` with `h⁻¹ x ∈ S`. -/
 theorem averageToCompactInduction_apply (S : CompactOpens G) (v : V) (x : G) :
     (averageToCompactInduction σ hH μ S v).val.val x =
       μ.integratedAction σ
-        ⟨compactOpenIndicator (CompactOpens.subgroupTransporter hH S x) 1,
+        ⟨compactOpenIndicator (CompactOpens.subgroupInvTransporter hH S x) 1,
           LocallyConstant.compactOpenIndicator_mem_compactlySupported _ 1⟩ v :=
   (rfl)
 
@@ -181,9 +181,9 @@ the value `μ(T) v` at `x`. -/
 theorem averageToCompactInduction_apply_of_forall_apply_eq {S : CompactOpens G} {x : G} {v : V}
     {T : CompactOpens H} (hT : ∀ h : H, h ∈ T ↔ (h : G)⁻¹ * x ∈ S) (hv : ∀ h ∈ T, σ h v = v) :
     (averageToCompactInduction σ hH μ S v).val.val x = μ T • v := by
-  have h : CompactOpens.subgroupTransporter hH S x = T :=
+  have h : CompactOpens.subgroupInvTransporter hH S x = T :=
     CompactOpens.ext <| Set.ext fun y ↦
-      (CompactOpens.mem_subgroupTransporter hH).trans (hT y).symm
+      (CompactOpens.mem_subgroupInvTransporter hH).trans (hT y).symm
   simp only [averageToCompactInduction_val, averageFun, testFunction, h]
   rw [integratedAction_compactOpenIndicator μ σ T 1 hv, one_smul]
 
@@ -317,17 +317,17 @@ theorem invariantsCompactInductionEquiv_averageToCompactInduction
     σ.invariantsCompactInductionEquiv K K.isOpen hK hc
         ⟨_, averageToCompactInduction_mem_invariants σ hH μ hK (c q) (w : V)⟩ =
       DFinsupp.single q
-        (μ (CompactOpens.subgroupTransporter hH (c q • K.toCompactOpens hK) (c q)) • w) := by
+        (μ (CompactOpens.subgroupInvTransporter hH (c q • K.toCompactOpens hK) (c q)) • w) := by
   refine DFinsupp.ext fun q' ↦ Subtype.ext ?_
   rw [coe_invariantsCompactInductionEquiv_apply]
   by_cases hq : q = q'
   · subst hq
     rw [DFinsupp.single_eq_same, averageToCompactInduction_apply_of_forall_apply_eq σ hH _
-      (fun _ ↦ CompactOpens.mem_subgroupTransporter hH) fun h hh ↦ ?_]
+      (fun _ ↦ CompactOpens.mem_subgroupInvTransporter hH) fun h hh ↦ ?_]
     · exact (Submodule.coe_smul _ _).symm
     · exact mem_stabilizer.1 <| mem_invariants_comp_subtype_iff.1 w.property <|
         Subgroup.mem_subgroupOf.2 <| mem_mackeySubgroup_iff.2
-          ⟨h.property, (CompactOpens.mem_subgroupTransporter_smul_toCompactOpens hH hK).1 hh⟩
+          ⟨h.property, (CompactOpens.mem_subgroupInvTransporter_smul_toCompactOpens hH hK).1 hh⟩
   · rw [DFinsupp.single_eq_of_ne (Ne.symm hq),
       averageToCompactInduction_apply_of_forall_notMem]
     · exact (ZeroMemClass.coe_zero _).symm
