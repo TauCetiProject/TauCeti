@@ -205,7 +205,7 @@ private theorem nuclearENorm_toEuclideanCLM_upper_le (hν : ∀ᵐ z ∂ν, ‖z
       (toEuclideanCLM (n := Fin n) (𝕜 := 𝕜) (X.submatrix Fin.revPerm Fin.revPerm)).nuclearENorm =
         (toEuclideanCLM (n := Fin n) (𝕜 := 𝕜) X).nuclearENorm := by
     simpa only [schattenGauge_one] using
-      schattenGauge_toEuclideanCLM_submatrix_equiv 1 Fin.revPerm X
+      schattenGauge_toEuclideanCLM_submatrix_equiv 1 Fin.revPerm Fin.revPerm X
   rw [hA, hrev, ← hrev A]
   simpa only [enorm_toSchattenOne] using enorm_map_of_mul_le_maskConst_mul hν hs
     (toSchattenOne n) hΦ (M := .lower) (a := fun ij ↦ if ij.2 ≤ ij.1 then 1 else 0)

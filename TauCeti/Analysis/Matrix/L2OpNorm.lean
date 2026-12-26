@@ -73,7 +73,7 @@ rather than restricting scalars, so that no algebra diamond arises.
 * `Matrix.apply_diagonal_mul_mul_diagonal_eq_of_mul_mul_le` and
   `Matrix.apply_submatrix_equiv_eq_of_mul_mul_le`: a function of matrices that does not increase
   under multiplication by contractions on both sides is invariant under unimodular diagonal
-  matrices on both sides and under simultaneous permutations of the rows and columns.
+  matrices on both sides and under permutations of the rows and of the columns.
 * `Matrix.l2_opNorm_fromBlocks_zero₁₁_zero₂₂_le`: a block matrix with zero diagonal blocks has
   operator norm at most the sum of the norms of its off-diagonal blocks;
   `Matrix.l2_opNorm_fromBlocks_zero₁₂_zero₂₁_zero₂₂`: zero-padding into the top-left block keeps
@@ -378,22 +378,22 @@ theorem apply_diagonal_mul_mul_diagonal_eq_of_mul_mul_le
   exact hf _ _ _ (hd (hstar hu)) (hd (hstar hv))
 
 /-- A function of matrices that does not increase under multiplication by `ℓ²` contractions on
-both sides is invariant under a simultaneous permutation of the rows and columns. -/
+both sides is invariant under permutations of the rows and of the columns. -/
 theorem apply_submatrix_equiv_eq_of_mul_mul_le
     (hf : ∀ B A C : Matrix n n 𝕜, ‖B‖ ≤ 1 → ‖C‖ ≤ 1 → f (B * A * C) ≤ f A)
-    (e : n ≃ n) (A : Matrix n n 𝕜) : f (A.submatrix e e) = f A := by
-  have hle (e : n ≃ n) (A : Matrix n n 𝕜) : f (A.submatrix e e) ≤ f A := by
-    -- The permuted matrix is `A` between a permutation matrix and its adjoint.
-    have hA : A.submatrix e e =
-        (1 : Matrix n n 𝕜).submatrix e id * A * ((1 : Matrix n n 𝕜).submatrix e id)ᴴ := by
+    (e₁ e₂ : n ≃ n) (A : Matrix n n 𝕜) : f (A.submatrix e₁ e₂) = f A := by
+  have hP (e : n ≃ n) : ‖(1 : Matrix n n 𝕜).submatrix e id‖ ≤ 1 :=
+    l2_opNorm_submatrix_one_le e.injective Function.injective_id
+  have hle (e₁ e₂ : n ≃ n) (A : Matrix n n 𝕜) : f (A.submatrix e₁ e₂) ≤ f A := by
+    -- The permuted matrix is `A` between a permutation matrix and the adjoint of another.
+    have hA : A.submatrix e₁ e₂ =
+        (1 : Matrix n n 𝕜).submatrix e₁ id * A * ((1 : Matrix n n 𝕜).submatrix e₂ id)ᴴ := by
       ext i j
       simp [Matrix.mul_apply, Matrix.one_apply]
-    have hP : ‖(1 : Matrix n n 𝕜).submatrix e id‖ ≤ 1 :=
-      l2_opNorm_submatrix_one_le e.injective Function.injective_id
     rw [hA]
-    exact hf _ _ _ hP (by rwa [l2_opNorm_conjTranspose])
-  refine le_antisymm (hle e A) ?_
-  simpa using hle e.symm (A.submatrix e e)
+    exact hf _ _ _ (hP e₁) (by rw [l2_opNorm_conjTranspose]; exact hP e₂)
+  refine le_antisymm (hle e₁ e₂ A) ?_
+  simpa using hle e₁.symm e₂.symm (A.submatrix e₁ e₂)
 
 end Contraction
 

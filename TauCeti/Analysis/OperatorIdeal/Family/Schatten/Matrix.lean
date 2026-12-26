@@ -15,8 +15,8 @@ A square matrix `A` acts on `ℓ²_n` as the operator `Matrix.toEuclideanCLM A`.
 property of the extended Schatten gauge, `‖B A C‖_p ≤ ‖A‖_p` when `B` and `C` are contractions
 for the `ℓ²` operator norm (`TauCeti.schattenGauge_toEuclideanCLM_mul_mul_le`). Consequently the
 Schatten gauge of a matrix is invariant under multiplication by unimodular diagonal matrices on
-both sides (`TauCeti.schattenGauge_toEuclideanCLM_diagonal_mul_mul_diagonal`) and under a
-simultaneous permutation of the rows and columns
+both sides (`TauCeti.schattenGauge_toEuclideanCLM_diagonal_mul_mul_diagonal`) and under
+permutations of the rows and of the columns
 (`TauCeti.schattenGauge_toEuclideanCLM_submatrix_equiv`).
 -/
 
@@ -50,14 +50,14 @@ theorem schattenGauge_toEuclideanCLM_diagonal_mul_mul_diagonal {u v : n → 𝕜
     (f := fun A ↦ schattenGauge p (toEuclideanCLM (𝕜 := 𝕜) A))
     (fun _ _ _ hB hC ↦ schattenGauge_toEuclideanCLM_mul_mul_le p hB hC _) hu hv A
 
-/-- The Schatten gauge of a matrix acting on `ℓ²_n` is invariant under a simultaneous permutation
-of the rows and columns. -/
+/-- The Schatten gauge of a matrix acting on `ℓ²_n` is invariant under permutations of the rows
+and of the columns. -/
 @[simp]
-theorem schattenGauge_toEuclideanCLM_submatrix_equiv (e : n ≃ n) (A : Matrix n n 𝕜) :
-    schattenGauge p (toEuclideanCLM (𝕜 := 𝕜) (A.submatrix e e)) =
+theorem schattenGauge_toEuclideanCLM_submatrix_equiv (e₁ e₂ : n ≃ n) (A : Matrix n n 𝕜) :
+    schattenGauge p (toEuclideanCLM (𝕜 := 𝕜) (A.submatrix e₁ e₂)) =
       schattenGauge p (toEuclideanCLM (𝕜 := 𝕜) A) :=
   apply_submatrix_equiv_eq_of_mul_mul_le
     (f := fun A ↦ schattenGauge p (toEuclideanCLM (𝕜 := 𝕜) A))
-    (fun _ _ _ hB hC ↦ schattenGauge_toEuclideanCLM_mul_mul_le p hB hC _) e A
+    (fun _ _ _ hB hC ↦ schattenGauge_toEuclideanCLM_mul_mul_le p hB hC _) e₁ e₂ A
 
 end TauCeti
