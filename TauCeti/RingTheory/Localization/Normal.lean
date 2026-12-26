@@ -26,7 +26,7 @@ of a tensor product. No Noetherian hypothesis is made.
 * `Localization.AtPrime.isIntegrallyClosed`: the localization of an integrally closed domain at a
   prime is integrally closed.
 * `IsLocalization.forall_isDomain_and_isIntegrallyClosed`: a localization of a normal ring is
-  normal (Stacks, Lemma 10.37.13 (030B)).
+  normal (Stacks, Lemma 10.37.13 (037C)).
 * `RingEquiv.forall_isDomain_and_isIntegrallyClosed`: normality is invariant under ring
   isomorphisms.
 * `TauCeti.forall_isDomain_and_isIntegrallyClosed_of_isIntegrallyClosed`: an integrally closed
@@ -37,7 +37,7 @@ of a tensor product. No Noetherian hypothesis is made.
 ## References
 
 * [Stacks Project, Definition 10.37.11](https://stacks.math.columbia.edu/tag/00GV) and
-  [Lemma 10.37.13](https://stacks.math.columbia.edu/tag/030B).
+  [Lemma 10.37.13](https://stacks.math.columbia.edu/tag/037C).
 -/
 
 public section
@@ -50,7 +50,7 @@ instance Localization.AtPrime.isIntegrallyClosed {R : Type*} [CommRing R] [IsDom
 
 /-- **A localization of a normal ring is normal.** If every localization of `R` at a prime is an
 integrally closed domain, then so is every localization at a prime of a localization `S` of `R`:
-it is a localization of `R` at a prime. Stacks, Lemma 10.37.13 (030B). -/
+it is a localization of `R` at a prime. Stacks, Lemma 10.37.13 (037C). -/
 @[stacks 030B]
 theorem IsLocalization.forall_isDomain_and_isIntegrallyClosed {R : Type*} [CommRing R]
     (M : Submonoid R)
