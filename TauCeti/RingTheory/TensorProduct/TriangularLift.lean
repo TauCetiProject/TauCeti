@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.TensorProduct.Maps
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.Algebra.Algebra.Subalgebra.Equalizer
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.Algebra.Subalgebra.Prod
@@ -36,6 +37,10 @@ of `N`. The relations inside `N`, `T` and `P` need not be known.
   homomorphisms from `W` are determined by their composites with `iN`, `iT` and `iP`.
 * `Function.Bijective.existsUnique_algHom_of_triangularMap`: existence and uniqueness of the
   extension.
+* `AlgHom.triangularMap_baseChange`: for a commutative `R`-algebra `A`, the multiplication map of
+  the base changes of `iN`, `iT`, `iP` to `A` is the base change of the multiplication map. So it is
+  surjective or bijective if the original one is (`Function.Surjective.triangularMap_baseChange`,
+  `Function.Bijective.triangularMap_baseChange`).
 -/
 
 public section
@@ -57,6 +62,47 @@ theorem AlgHom.triangularMap_tmul (iN : N →ₐ[R] W) (iT : T →ₐ[R] W) (iP 
   simp [triangularMap]
 
 variable {iN : N →ₐ[R] W} {iT : T →ₐ[R] W} {iP : P →ₐ[R] W}
+
+section BaseChange
+
+variable (A : Type*) [CommSemiring A] [Algebra R A]
+
+/-- The multiplication map of the base changes of `iN`, `iT` and `iP` to `A` is the base change of
+the multiplication map of `iN`, `iT` and `iP`, up to the isomorphism of `A ⊗ (N ⊗ (T ⊗ P))` with
+`(A ⊗ N) ⊗ ((A ⊗ T) ⊗ (A ⊗ P))`. -/
+theorem AlgHom.triangularMap_baseChange (iN : N →ₐ[R] W) (iT : T →ₐ[R] W) (iP : P →ₐ[R] W) :
+    (Algebra.TensorProduct.map (.id A A) iN).triangularMap (Algebra.TensorProduct.map (.id A A) iT)
+        (Algebra.TensorProduct.map (.id A A) iP) ∘ₗ
+      (AlgebraTensorModule.distribBaseChange R A N (T ⊗[R] P) ≪≫ₗ
+        TensorProduct.congr (.refl A _)
+          (AlgebraTensorModule.distribBaseChange R A T P)).toLinearMap =
+      (iN.triangularMap iT iP).baseChange A := by
+  ext n t p
+  simp
+
+/-- If the multiplication map `N ⊗ (T ⊗ P) → W` is surjective, then so is the multiplication map of
+the base changes of `iN`, `iT` and `iP`. -/
+theorem Function.Surjective.triangularMap_baseChange
+    (h : Function.Surjective (iN.triangularMap iT iP)) :
+    Function.Surjective ((Algebra.TensorProduct.map (.id A A) iN).triangularMap
+      (Algebra.TensorProduct.map (.id A A) iT) (Algebra.TensorProduct.map (.id A A) iP)) := by
+  have hA : Function.Surjective ((iN.triangularMap iT iP).baseChange A) :=
+    LinearMap.lTensor_surjective A h
+  rw [← AlgHom.triangularMap_baseChange, LinearMap.coe_comp] at hA
+  exact hA.of_comp
+
+/-- If the multiplication map `N ⊗ (T ⊗ P) → W` is bijective, then so is the multiplication map of
+the base changes of `iN`, `iT` and `iP`. -/
+theorem Function.Bijective.triangularMap_baseChange
+    (h : Function.Bijective (iN.triangularMap iT iP)) :
+    Function.Bijective ((Algebra.TensorProduct.map (.id A A) iN).triangularMap
+      (Algebra.TensorProduct.map (.id A A) iT) (Algebra.TensorProduct.map (.id A A) iP)) := by
+  have hA : Function.Bijective ((iN.triangularMap iT iP).baseChange A) :=
+    ((LinearEquiv.ofBijective _ h).baseChange R A _ _).bijective
+  rw [← AlgHom.triangularMap_baseChange, LinearMap.coe_comp] at hA
+  exact (Function.Bijective.of_comp_iff _ (LinearEquiv.bijective _)).1 hA
+
+end BaseChange
 
 /-- If the multiplication map `N ⊗ (T ⊗ P) → W` is surjective, then two semilinear maps from `W`
 that agree on the products `iN n * (iT t * iP p)` are equal. -/
