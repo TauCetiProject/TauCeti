@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.LSeries.Basic
+public import Mathlib.NumberTheory.LSeries.RiemannZeta
 public import TauCeti.NumberTheory.ArithmeticFunction.HeckeEigensequence
 public import TauCeti.NumberTheory.EulerProduct.SymPower
 public import TauCeti.RingTheory.PowerSeries.EvalAt
+import TauCeti.Analysis.SpecialFunctions.Pow.EulerFactor
+import TauCeti.NumberTheory.LSeries.Convergence
 import TauCeti.NumberTheory.LSeries.EulerProduct
+import TauCeti.NumberTheory.LSeries.Moebius
 import TauCeti.NumberTheory.LucasSequence.Specializations
 
 /-!
@@ -37,7 +41,10 @@ For a normalized Hecke eigensequence `a` with second Euler coefficients `e`
 (`TauCeti.IsHeckeEigensequence`) and `α p + β p = a p`, `α p * β p = e p`, the local identities
 assemble to the Euler product
 `∑ a(n)² n^(-s) = ∏ₚ (1 + e p * p^(-s)) / symPowerEulerFactor 2 (α p) (β p) (p^(-s))`
-wherever the left side converges absolutely.
+wherever the left side converges absolutely. When `e = 1`, dividing by the Euler product
+`∏ₚ (1 + p^(-s))` of `∑ μ(n)² n^(-s) = ζ(s) / ζ(2 s)` gives, for `Re s > 1`,
+`∑ a(n)² n^(-s) = ζ(s) A(s) / ζ(2 s)`, where
+`A(s) = ∏ₚ (symPowerEulerFactor 2 (α p) (β p) (p^(-s)))⁻¹`.
 
 ## Main results
 
@@ -51,6 +58,9 @@ wherever the left side converges absolutely.
   identities along the powers of a prime.
 * `TauCeti.IsHeckeEigensequence.LSeries_sq_eulerProduct_hasProd`: the Euler product of
   `∑ a(n)² n^(-s)`.
+* `TauCeti.IsHeckeEigensequence.hasProd_inv_symPowerEulerFactor_two` and
+  `TauCeti.IsHeckeEigensequence.LSeries_sq_eq_riemannZeta_mul_tprod_div`: for `e = 1`, convergence
+  of the symmetric square Euler product and `∑ a(n)² n^(-s) = ζ(s) A(s) / ζ(2 s)`.
 
 ## References
 
@@ -188,6 +198,44 @@ theorem LSeries_sq_eulerProduct_hasProd {e a : ℕ → ℂ} (ha : IsHeckeEigense
     (LSeries.term_mul_of_coprime fun _ _ hmn ↦ by rw [ha.apply_mul_of_coprime hmn, mul_pow])
     hs.norm (_root_.LSeries.term_zero _ s)
   rwa [funext hlocal] at H
+
+/-- **The symmetric square Euler product of a Hecke eigensequence.** Let `a : ℕ → ℂ` be a
+normalized Hecke eigensequence with second Euler coefficient one, and for every prime `p` let
+`α p + β p = a p` and `α p * β p = 1`. If `Re s > 1` and `∑ₙ a(n)² n^(-s)` converges absolutely,
+the Euler product `∏ₚ ((1 - α_p² p^(-s))(1 - p^(-s))(1 - β_p² p^(-s)))⁻¹` converges to
+`ζ(2 s) / ζ(s) · ∑ₙ a(n)² n^(-s)`. -/
+theorem hasProd_inv_symPowerEulerFactor_two {a : ℕ → ℂ} (ha : IsHeckeEigensequence 1 a)
+    {α β : ℕ → ℂ} (hαβ : ∀ p : ℕ, p.Prime → α p + β p = a p ∧ α p * β p = 1) {s : ℂ}
+    (hs : 1 < s.re) (hsum : LSeriesSummable (fun n ↦ a n ^ 2) s) :
+    HasProd (fun p : Nat.Primes ↦ (symPowerEulerFactor 2 (α p) (β p) ((p : ℂ) ^ (-s)))⁻¹)
+      (riemannZeta (2 * s) / riemannZeta s * LSeries (fun n ↦ a n ^ 2) s) := by
+  -- Divide by the Euler product `∏ₚ (1 + p^(-s))` of `∑ μ(n)² n^(-s) = ζ(s) / ζ(2 s)`.
+  have hζ := riemannZeta_eq_mul_LSeries_moebius_sq hs
+  have hζ₀ := riemannZeta_ne_zero_of_one_lt_re hs
+  have hμ := right_ne_zero_of_mul (hζ ▸ hζ₀)
+  have hζ₂ := left_ne_zero_of_mul (hζ ▸ hζ₀)
+  convert (ha.LSeries_sq_eulerProduct_hasProd hαβ hsum).div₀
+    (LSeries_moebius_sq_eulerProduct_hasProd hs) hμ using 1
+  · funext p
+    rw [Pi.one_apply, one_mul, div_right_comm,
+      div_self (Complex.one_add_natCast_cpow_neg_ne_zero p (zero_lt_one.trans hs).ne'), one_div]
+  · rw [hζ]
+    field_simp
+
+/-- **The Rankin–Selberg identity of a Hecke eigensequence, for `Re s > 1`.** Under the hypotheses
+of `TauCeti.IsHeckeEigensequence.hasProd_inv_symPowerEulerFactor_two`,
+`∑ₙ a(n)² n^(-s) = ζ(s) A(s) / ζ(2 s)`, where
+`A(s) = ∏ₚ ((1 - α_p² p^(-s))(1 - p^(-s))(1 - β_p² p^(-s)))⁻¹`. -/
+theorem LSeries_sq_eq_riemannZeta_mul_tprod_div {a : ℕ → ℂ} (ha : IsHeckeEigensequence 1 a)
+    {α β : ℕ → ℂ} (hαβ : ∀ p : ℕ, p.Prime → α p + β p = a p ∧ α p * β p = 1) {s : ℂ}
+    (hs : 1 < s.re) (hsum : LSeriesSummable (fun n ↦ a n ^ 2) s) :
+    LSeries (fun n ↦ a n ^ 2) s =
+      riemannZeta s *
+          (∏' p : Nat.Primes, (symPowerEulerFactor 2 (α p) (β p) ((p : ℂ) ^ (-s)))⁻¹) /
+        riemannZeta (2 * s) := by
+  have hs₂ := one_lt_re_two_mul hs
+  rw [(ha.hasProd_inv_symPowerEulerFactor_two hαβ hs hsum).tprod_eq]
+  field_simp [riemannZeta_ne_zero_of_one_lt_re hs, riemannZeta_ne_zero_of_one_lt_re hs₂]
 
 end IsHeckeEigensequence
 

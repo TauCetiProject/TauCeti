@@ -9,12 +9,9 @@ public import TauCeti.NumberTheory.ModularForms.LevelOne.UnitaryCoefficients
 public import TauCeti.NumberTheory.ModularForms.Petersson.RankinSelberg
 public import TauCeti.NumberTheory.EulerProduct.RankinSelberg
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
-import TauCeti.Analysis.SpecialFunctions.Pow.EulerFactor
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.NumberTheory.ModularForms.LFunction.Basic
-import TauCeti.NumberTheory.LSeries.Convergence
 import TauCeti.NumberTheory.LSeries.EulerProduct
-import TauCeti.NumberTheory.LSeries.Moebius
 
 /-!
 # The Rankin–Selberg residue and Euler product at level one
@@ -228,19 +225,9 @@ theorem hasProd_inv_symPowerEulerFactor_two_unitaryHeckeCoeff (hf : f ≠ 0) (α
     (hαβ : ∀ p : ℕ, p.Prime → α p + β p = f.unitaryHeckeCoeff p ∧ α p * β p = 1) {s : ℂ}
     (hs : 1 < s.re) :
     HasProd (fun p : Nat.Primes ↦ (symPowerEulerFactor 2 (α p) (β p) ((p : ℂ) ^ (-s)))⁻¹)
-      (riemannZeta (2 * s) / riemannZeta s * LSeries (fun n ↦ f.unitaryHeckeCoeff n ^ 2) s) := by
-  -- Divide by the Euler product `∏ₚ (1 + p^(-s))` of `∑ μ(n)² n^(-s) = ζ(s) / ζ(2 s)`.
-  have hζ := riemannZeta_eq_mul_LSeries_moebius_sq hs
-  have hζ₀ := riemannZeta_ne_zero_of_one_lt_re hs
-  have hμ := right_ne_zero_of_mul (hζ ▸ hζ₀)
-  have hζ₂ := left_ne_zero_of_mul (hζ ▸ hζ₀)
-  convert (f.LSeries_unitaryHeckeCoeff_sq_eulerProduct_hasProd h hf α β hαβ hs).div₀
-    (LSeries_moebius_sq_eulerProduct_hasProd hs) hμ using 1
-  · funext p
-    rw [div_right_comm,
-      div_self (Complex.one_add_natCast_cpow_neg_ne_zero p (zero_lt_one.trans hs).ne'), one_div]
-  · rw [hζ]
-    field_simp
+      (riemannZeta (2 * s) / riemannZeta s * LSeries (fun n ↦ f.unitaryHeckeCoeff n ^ 2) s) :=
+  (f.isHeckeEigensequence_unitaryHeckeCoeff h hf).hasProd_inv_symPowerEulerFactor_two hαβ hs
+    (f.LSeriesSummable_unitaryHeckeCoeff_sq hs)
 
 include h in
 /-- **The Rankin–Selberg identity at level one, for `Re s > 1`.** Under the hypotheses of
@@ -254,9 +241,8 @@ theorem LSeries_unitaryHeckeCoeff_sq_eq_riemannZeta_mul_tprod_div (hf : f ≠ 0)
     LSeries (fun n ↦ f.unitaryHeckeCoeff n ^ 2) s =
       riemannZeta s *
           (∏' p : Nat.Primes, (symPowerEulerFactor 2 (α p) (β p) ((p : ℂ) ^ (-s)))⁻¹) /
-        riemannZeta (2 * s) := by
-  have hs₂ := one_lt_re_two_mul hs
-  rw [(f.hasProd_inv_symPowerEulerFactor_two_unitaryHeckeCoeff h hf α β hαβ hs).tprod_eq]
-  field_simp [riemannZeta_ne_zero_of_one_lt_re hs, riemannZeta_ne_zero_of_one_lt_re hs₂]
+        riemannZeta (2 * s) :=
+  (f.isHeckeEigensequence_unitaryHeckeCoeff h hf).LSeries_sq_eq_riemannZeta_mul_tprod_div hαβ hs
+    (f.LSeriesSummable_unitaryHeckeCoeff_sq hs)
 
 end CuspForm
