@@ -70,7 +70,7 @@ instance [IsSeparated f] {T : Over S} (x : T ⟶ Over.mk f) :
 ideal sheaf of the graph of the base change `φ ≫ x` of a `T`-point `x` along `φ : T' ⟶ T` is the
 inverse image of the ideal sheaf of the graph of `x` along `T' ×_S X ⟶ T ×_S X`. -/
 lemma ker_graphSection_comp [IsSeparated f] {T' T : Over S} (φ : T' ⟶ T) (x : T ⟶ Over.mk f) :
-    (graphSection (φ ≫ x)).ker = (graphSection x).ker.comap ((Over.pullback f).map φ).left :=
+    (graphSection (φ ≫ x)).ker = (graphSection x).ker.comap (baseChangeMap f φ) :=
   Scheme.IdealSheafData.ker_eq_comap_of_isPullback _ (isPullback_graphSection φ x)
 
 /-- The ideal of the graph over the original base is the inverse image of the graph ideal

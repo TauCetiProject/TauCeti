@@ -52,7 +52,7 @@ rigidification after swapping the factors. -/
 def universalRigidifiedLineBundleUnitIso :
     letI := CommGrpObj.ofRepresentableBy P F hP
     RigidifiedIso (RigidifiedLineBundle.pullback
-      (baseChangeSection_comp_pullback_map f x₀ hx₀ (1 : Over.mk f ⟶ P)) L)
+      (baseChangeSection_comp_baseChangeMap f x₀ hx₀ (1 : Over.mk f ⟶ P)) L)
       (RigidifiedLineBundle.trivial (baseChangeSection f x₀ hx₀ (Over.mk f))) := by
   letI := CommGrpObj.ofRepresentableBy P F hP
   exact Classical.choice (hP.nonempty_rigidifiedIso_pullback_one_of_mk_eq
@@ -108,7 +108,7 @@ private theorem pullback_lift_swapClass {T : Over S} (x : T ⟶ Over.mk f) (a : 
       (LineBundleClass.mk (hP.universalRigidifiedLineBundleSwap incl L hL).lineBundle) =
     LineBundleClass.pullback (graphSection x)
       (RigidifiedLineBundleClass.toLineBundleClass (RigidifiedLineBundleClass.mk
-        (RigidifiedLineBundle.pullback (baseChangeSection_comp_pullback_map f x₀ hx₀ a) L))) := by
+        (RigidifiedLineBundle.pullback (baseChangeSection_comp_baseChangeMap f x₀ hx₀ a) L))) := by
   rw [universalRigidifiedLineBundleSwap_lineBundle,
     RigidifiedLineBundleClass.toLineBundleClass_mk, RigidifiedLineBundle.pullback_lineBundle,
     ← LineBundleClass.pullback_mk, ← LineBundleClass.pullback_mk,
@@ -210,7 +210,7 @@ as a rigidified line bundle. -/
 theorem nonempty_rigidifiedIso_pullback_universalRigidifiedLineBundleSwapMap :
     letI := CommGrpObj.ofRepresentableBy P F hP
     Nonempty (RigidifiedIso (RigidifiedLineBundle.pullback
-      (baseChangeSection_comp_pullback_map P.hom η[P].left _
+      (baseChangeSection_comp_baseChangeMap P.hom η[P].left _
         (hP.universalRigidifiedLineBundleSwapMap incl L hL hQ))
       hQ.rigidifiedPicardZeroUniversalBundle) Lₛ) := by
   let := CommGrpObj.ofRepresentableBy P F hP
@@ -224,7 +224,7 @@ theorem eq_universalRigidifiedLineBundleSwapMap_iff (d : Over.mk f ⟶ Q) :
     letI := CommGrpObj.ofRepresentableBy P F hP
     d = hP.universalRigidifiedLineBundleSwapMap incl L hL hQ ↔
       Nonempty (RigidifiedIso (RigidifiedLineBundle.pullback
-        (baseChangeSection_comp_pullback_map P.hom η[P].left _ d)
+        (baseChangeSection_comp_baseChangeMap P.hom η[P].left _ d)
         hQ.rigidifiedPicardZeroUniversalBundle) Lₛ) := by
   let := CommGrpObj.ofRepresentableBy P F hP
   exact hQ.eq_iff_nonempty_rigidifiedIso_pullback_rigidifiedPicardZeroUniversalBundle
