@@ -16,6 +16,7 @@ public import TauCeti.Topology.Algebra.Module.ModuleTopology
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.Module.LatticeTopology
+import TauCeti.Topology.Algebra.Module.Quotient
 
 /-!
 # Lattices over a nonarchimedean local field
@@ -142,6 +143,11 @@ variable (L : Submodule 𝒪[E] V) [IsFullLattice E L]
 /-- **A lattice is open.** -/
 theorem IsFullLattice.isOpen : IsOpen (L : Set V) :=
   isOpen_of_span_eq_top (IsFullLattice.span_eq_top (A := E) (M := L))
+
+/-- The quotient of a vector space by a full lattice over the valuation ring is discrete. -/
+instance IsFullLattice.discreteTopology_quotient : DiscreteTopology (V ⧸ L) :=
+  have := IsModuleTopology.toContinuousAdd E V
+  Quotient.discreteTopology_of_isOpen L (IsFullLattice.isOpen L)
 
 /-- **A lattice is closed**, being an open subgroup. -/
 theorem IsFullLattice.isClosed : IsClosed (L : Set V) := by
