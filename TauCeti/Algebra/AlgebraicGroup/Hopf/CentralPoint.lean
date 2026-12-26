@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.Coalgebra.Convolution
 import Mathlib.RingTheory.Congruence.Hom
+import Mathlib.RingTheory.Flat.Basic
+import TauCeti.Algebra.TensorProduct.BaseChange
 
 /-!
 # Central points of an affine group scheme
@@ -53,6 +55,8 @@ commutative group functor exactly when `H` is cocommutative
 * `TauCeti.HopfAlgebra.IsCentralPoint.mapDomain_bialgEquiv` and
   `TauCeti.HopfAlgebra.isCentralPoint_mapDomain_bialgEquiv_iff`: centrality is invariant under a
   change of coordinate bialgebra by an equivalence.
+* `TauCeti.HopfAlgebra.IsCentralPoint.mapDomain_of_injective`: dominant homomorphisms carry central
+  points with values in a flat algebra to central points.
 
 ## References
 
@@ -274,6 +278,20 @@ theorem isCentralPoint_iff_commute_includeRight (g : WithConv (H →ₐ[R] A)) :
   refine ⟨fun hg ↦ hg _ _, fun hg B _ _ φ h ↦ ?_⟩
   simpa [AlgHom.mapValue_apply, ← AlgHom.comp_assoc] using
     hg.map (AlgHom.mapValue (H := H) (Algebra.TensorProduct.productMap φ h.ofConv))
+
+/-- **A dominant affine-group homomorphism carries central points to central points**, over any
+commutative ring `R` and with values in any flat `R`-algebra. On coordinate rings: if `g : K → A` is
+central and `f : H → K` is injective, then `g ∘ f` is central. -/
+theorem IsCentralPoint.mapDomain_of_injective {K : Type x} [CommRing K] [_root_.Bialgebra R K]
+    [Module.Flat R A] {g : WithConv (K →ₐ[R] A)} (hg : IsCentralPoint g) {f : H →ₐc[R] K}
+    (hf : Function.Injective f) : IsCentralPoint (BialgHom.mapDomain f g) := by
+  rw [isCentralPoint_iff_commute_includeRight] at hg ⊢
+  have hf' : Function.Injective (Algebra.TensorProduct.map (AlgHom.id R A) (f : H →ₐ[R] K)) := by
+    rw [AlgHom.coe_tensorProduct_map_id]
+    exact Module.Flat.lTensor_preserves_injective_linearMap _ hf
+  refine Commute.of_map (AlgHom.mapValue_injective hf') ?_
+  convert hg.map (BialgHom.mapDomain f) using 1 <;> ext x <;>
+    simp [BialgHom.mapDomain_apply, AlgHom.mapValue_apply]
 
 end Universal
 

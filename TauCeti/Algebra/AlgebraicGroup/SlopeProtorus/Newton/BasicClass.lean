@@ -16,7 +16,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet
 import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Center.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Central
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Semilinear

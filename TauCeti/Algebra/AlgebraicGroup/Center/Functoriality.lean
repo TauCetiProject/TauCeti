@@ -13,9 +13,8 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
 
 A schematically dominant homomorphism of affine groups over a field carries the source center
 into the target center. This gives a restricted homomorphism of the represented centers,
-compatible with identity and composition. Over any commutative ring, a dominant homomorphism also
-carries central points with values in a flat algebra to central points
-(`TauCeti.HopfAlgebra.IsCentralPoint.mapDomain_of_injective`). Dominance is essential: an arbitrary
+compatible with identity and composition. The corresponding statement for central points is
+`TauCeti.HopfAlgebra.IsCentralPoint.mapDomain_of_injective`. Dominance is essential: an arbitrary
 subgroup's center need not be central in the ambient group.
 
 Consequently, a dominant homomorphism with central kernel and centerless target has kernel
@@ -50,22 +49,6 @@ theorem centerDefiningIdeal_le_comap (f : H ⟶ K) (hf : Function.Injective f.ho
     centerDefiningIdeal H ≤ (centerDefiningIdeal K).comap f.hom :=
   (centerDefiningIdeal_le_iff H _).mpr
     ((isCentral_centerDefiningIdeal K).comap_of_injective f.hom hf)
-
-/-- **A dominant affine-group homomorphism carries central points to central points**, over any
-commutative ring `R` and with values in any flat `R`-algebra. On coordinate rings: if `g : K → A` is
-central and `f : H → K` is injective, then `g ∘ f` is central. -/
-theorem _root_.TauCeti.HopfAlgebra.IsCentralPoint.mapDomain_of_injective {R H K A : Type*}
-    [CommRing R] [CommRing H] [Bialgebra R H] [CommRing K] [Bialgebra R K] [CommRing A]
-    [Algebra R A] [Module.Flat R A] {g : WithConv (K →ₐ[R] A)} (hg : HopfAlgebra.IsCentralPoint g)
-    {f : H →ₐc[R] K} (hf : Function.Injective f) :
-    HopfAlgebra.IsCentralPoint (BialgHom.mapDomain f g) := by
-  rw [HopfAlgebra.isCentralPoint_iff_commute_includeRight] at hg ⊢
-  have hf' : Function.Injective (Algebra.TensorProduct.map (AlgHom.id R A) (f : H →ₐ[R] K)) := by
-    rw [AlgHom.coe_tensorProduct_map_id]
-    exact Module.Flat.lTensor_preserves_injective_linearMap _ hf
-  refine Commute.of_map (AlgHom.mapValue_injective hf') ?_
-  convert hg.map (BialgHom.mapDomain f) using 1 <;> ext x <;>
-    simp [BialgHom.mapDomain_apply, AlgHom.mapValue_apply]
 
 /-- The inverse image of the target center under a dominant affine-group homomorphism contains
 the source center. This is `centerDefiningIdeal_le_comap` stated with the extended ideal. -/

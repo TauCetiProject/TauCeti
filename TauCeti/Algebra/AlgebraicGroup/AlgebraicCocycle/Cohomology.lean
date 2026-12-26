@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.AlgebraicCocycle.Basic
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Basic
-import TauCeti.Algebra.AlgebraicGroup.Center.Functoriality
 import TauCeti.GroupTheory.CrossedCocycle.NonabelianH1
 
 /-!
