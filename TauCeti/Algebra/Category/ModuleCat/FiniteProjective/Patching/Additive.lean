@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Patching
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Idempotents
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Preadditive
 
 /-!

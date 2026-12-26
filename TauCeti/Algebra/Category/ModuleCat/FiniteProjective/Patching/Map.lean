@@ -102,6 +102,7 @@ theorem patchingTriplesExtendScalars_map_snd {T T' : π₁.PatchingTriples π₂
   (rfl)
 
 /-- The comparison of an extended patching triple, as a composite of natural isomorphisms. -/
+@[simp]
 theorem patchingTriplesExtendScalars_obj_iso (T : π₁.PatchingTriples π₂) :
     ((patchingTriplesExtendScalars h₁ h₂).obj T).iso =
       ((finiteProjectiveModulesExtendScalarsCompIso _ _ _ _

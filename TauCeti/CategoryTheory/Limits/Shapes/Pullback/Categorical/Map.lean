@@ -67,10 +67,10 @@ variable (ψ : CatCospanTransform F G F' G')
     ((map ψ).obj x).iso =
       (ψ.squareLeft.iso.app x.fst).symm ≪≫ ψ.base.mapIso x.iso ≪≫ ψ.squareRight.iso.app x.snd := by
   ext
-  -- The projections `π₁` and `π₂` of `x` are its components.
-  simp only [map, CatCommSqOver.transform, CatCommSqOver.toFunctorToCategoricalPullback]
-  simp
-  rfl
+  simp only [map, CatCommSqOver.toFunctorToCategoricalPullback_obj_obj_iso_hom,
+    CatCommSqOver.transform_obj_obj_iso_hom_app, catCommSq_iso_hom_app, Functor.comp_obj,
+    Iso.trans_hom, Iso.symm_hom, Iso.app_inv, Functor.mapIso_hom, Iso.app_hom]
+  dsimp only [π₁, π₂]
 
 @[simp] theorem map_map_fst {x y : F ⊡ G} (f : x ⟶ y) :
     ((map ψ).map f).fst = ψ.left.map f.fst := (rfl)
@@ -105,26 +105,35 @@ def patchingFunctorCompMapIso
       ψ.squareLeft.iso.inv.app (P.obj X) ≫ ψ.base.map (e.hom.app X) ≫
         ψ.squareRight.iso.hom.app (Q.obj X) ≫ G'.map (r.hom.app X)) :
     patchingFunctor e ⋙ map ψ ≅ K ⋙ patchingFunctor e' :=
-  NatIso.ofComponents
-    (fun X ↦ mkIso (l.app X) (r.app X) <| (h X).trans <|
-      ((congrArg (_ ≫ ·) (Category.assoc _ _ _).symm).trans (Category.assoc _ _ _).symm).trans
-      -- The components of `(patchingFunctor e).obj X` reduce to `P.obj X`, `Q.obj X`, `e.app X`.
-      (congrArg (·.hom ≫ G'.map (r.hom.app X)) (map_obj_iso ψ ((patchingFunctor e).obj X))).symm)
-    fun f ↦ hom_ext (l.hom.naturality f) (r.hom.naturality f)
+  mkNatIso l r <| by
+    ext X
+    simp only [Functor.comp_obj, NatTrans.comp_app, Functor.whiskerRight_app,
+      Functor.associator_hom_app, Functor.whiskerLeft_app, catCommSq_iso_hom_app,
+      patchingFunctor_obj_iso, Iso.app_hom, Functor.associator_inv_app, Category.id_comp,
+      map_obj_iso, Iso.trans_hom, Iso.symm_hom, Iso.app_inv]
+    -- The objects in the types of the morphisms reduce to those in the types of `h X`.
+    dsimp only [π₁, π₂, patchingFunctor, map, CatCommSqOver.transform,
+      CatCommSqOver.toFunctorToCategoricalPullback, Functor.comp_obj, Functor.mapIso_hom,
+      Iso.app_hom]
+    simpa only [Category.assoc, Category.comp_id] using h X
 
 variable {e e' ψ K l r}
 
 @[simp] theorem patchingFunctorCompMapIso_hom_app_fst (h) (X : D) :
-    ((patchingFunctorCompMapIso e e' ψ K l r h).hom.app X).fst = l.hom.app X := (rfl)
+    ((patchingFunctorCompMapIso e e' ψ K l r h).hom.app X).fst = l.hom.app X :=
+  mkNatIso_hom_app_fst _ _ _ X
 
 @[simp] theorem patchingFunctorCompMapIso_hom_app_snd (h) (X : D) :
-    ((patchingFunctorCompMapIso e e' ψ K l r h).hom.app X).snd = r.hom.app X := (rfl)
+    ((patchingFunctorCompMapIso e e' ψ K l r h).hom.app X).snd = r.hom.app X :=
+  mkNatIso_hom_app_snd _ _ _ X
 
 @[simp] theorem patchingFunctorCompMapIso_inv_app_fst (h) (X : D) :
-    ((patchingFunctorCompMapIso e e' ψ K l r h).inv.app X).fst = l.inv.app X := (rfl)
+    ((patchingFunctorCompMapIso e e' ψ K l r h).inv.app X).fst = l.inv.app X :=
+  mkNatIso_inv_app_fst _ _ _ X
 
 @[simp] theorem patchingFunctorCompMapIso_inv_app_snd (h) (X : D) :
-    ((patchingFunctorCompMapIso e e' ψ K l r h).inv.app X).snd = r.inv.app X := (rfl)
+    ((patchingFunctorCompMapIso e e' ψ K l r h).inv.app X).snd = r.inv.app X :=
+  mkNatIso_inv_app_snd _ _ _ X
 
 end PatchingFunctor
 
