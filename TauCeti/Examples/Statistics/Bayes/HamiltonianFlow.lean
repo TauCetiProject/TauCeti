@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Oscillator.Basic
 public import TauCeti.Statistics.Bayes.HamiltonianFlow
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import TauCeti.Dynamics.Flow.OfLipschitz
 
 /-!
 # Examples: Hamilton's equations on the line
@@ -57,11 +58,8 @@ theorem not_forall_cosh_sq_add_sinh_sq_eq :
 theorem globalSolution_free {K : ℝ≥0}
     (hv : LipschitzWith K (separableHamiltonianField fun _ : ℝ ↦ 0)) (q p t : ℝ) :
     ODE.globalSolution (separableHamiltonianField fun _ : ℝ ↦ 0) hv (q, p) t = (q + t * p, p) := by
-  have hγ (s : ℝ) : HasDerivAt (fun s ↦ (q + s * p, p))
-      (separableHamiltonianField (fun _ : ℝ ↦ 0) (q + s * p, p)) s := by
-    simpa using
-      HasDerivAt.prodMk (((hasDerivAt_id s).mul_const p).const_add q) (hasDerivAt_const s p)
-  simpa using (congrFun (ODE.eq_globalSolution _ hv hγ) t).symm
+  simpa [flowOfLipschitz_apply] using
+    flowOfLipschitz_apply_eq_add_smul hv (x := (q, p)) (c := (p, 0)) (t := t) fun _ _ ↦ by simp
 
 /-- Without a force the field `(q, p) ↦ (p, 0)` is not `0`-Lipschitz, although `g = 0` is. -/
 theorem not_lipschitzWith_zero :

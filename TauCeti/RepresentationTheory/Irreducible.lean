@@ -18,6 +18,7 @@ import TauCeti.RepresentationTheory.Irreducible.Density
 import TauCeti.RingTheory.SimpleModule.Endomorphism
 import TauCeti.RingTheory.Semisimple.Schur
 import TauCeti.LinearAlgebra.TensorProduct.Separation
+import TauCeti.RingTheory.SimpleModule.Basic
 
 /-!
 # Criteria for irreducibility
@@ -284,15 +285,13 @@ irreducible.** Every nonzero vector then generates, because a nonzero vector spa
 module over its endomorphism ring. -/
 theorem isIrreducible_of_asAlgebraHom_surjective [Nontrivial V] (ρ : Representation k G V)
     (h : Function.Surjective ρ.asAlgebraHom) : ρ.IsIrreducible := by
-  rw [Representation.irreducible_iff_isSimpleModule_asModule,
-    isSimpleModule_iff_toSpanSingleton_surjective]
-  refine ⟨ρ.asModuleEquiv.toEquiv.nontrivial, fun x hx y => ?_⟩
-  obtain ⟨T, hT⟩ := IsSimpleModule.toSpanSingleton_surjective (Module.End k V)
-    (m := ρ.asModuleEquiv x) (by simpa using hx) (ρ.asModuleEquiv y)
-  rw [LinearMap.toSpanSingleton_apply, Module.End.smul_def] at hT
-  obtain ⟨r, rfl⟩ := h T
-  refine ⟨r, ρ.asModuleEquiv.injective ?_⟩
-  rw [LinearMap.toSpanSingleton_apply, Representation.asModuleEquiv_map_smul, hT]
+  rw [Representation.irreducible_iff_isSimpleModule_asModule]
+  have : Nontrivial ρ.asModule := ρ.asModuleEquiv.toEquiv.nontrivial
+  refine IsSimpleModule.of_lsmul_surjective (k := k) fun T ↦ ?_
+  obtain ⟨r, hr⟩ := h (ρ.asModuleEquiv.conj T)
+  refine ⟨r, LinearMap.ext fun x ↦ ρ.asModuleEquiv.injective ?_⟩
+  rw [Algebra.lsmul_coe, Representation.asModuleEquiv_map_smul, hr, LinearEquiv.conj_apply_apply,
+    LinearEquiv.symm_apply_apply]
 
 /-- **A monoid acting through a spanning image in an algebra of all endomorphisms acts
 irreducibly.** If `V` is nonzero, the image of `φ : G →* A` spans the `k`-algebra `A` and

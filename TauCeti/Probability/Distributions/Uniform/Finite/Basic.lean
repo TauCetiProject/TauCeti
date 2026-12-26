@@ -10,6 +10,7 @@ public import Mathlib.Probability.UniformOn
 public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.Probability.Cdf
+import TauCeti.Probability.ConditionalProbability
 
 /-!
 # Uniform measures on finite types
@@ -42,6 +43,8 @@ are in `TauCeti.Probability.Distributions.Uniform.Quantile`.
   label masses and cumulative masses are proportions of inputs.
 * `Set.integrable_map_uniformOn` and `Finset.integral_map_uniformOn_finset`:
   every labelled observable is integrable, with expectation given by its average over inputs.
+* `Set.Finite.cond_uniformOn`: conditioning the uniform law on a finite set `s` on a set `t` gives
+  the uniform law on `s ∩ t`.
 * `Set.BijOn.map_uniformOn`: a bijection between sets pushes a uniform law to
   the uniform law on its target, with no finiteness restriction.
 * `Equiv.measurePreserving_uniformOn_univ`: a measurable bijection is measure preserving
@@ -155,6 +158,18 @@ theorem aemeasurable_uniformOn [MeasurableSpace β] (s : Set α) (f : α → β)
       Measure.uniformOfFinset, ← Measure.sum_coe_finset]
     exact aemeasurable_sum_measure_iff.2 fun _ ↦ aemeasurable_dirac.smul_measure _
   · simp [(uniformOn_eq_zero).2 (Or.inl hs)]
+
+/-- The uniform law on a finite set `s`, conditioned on a set `t`, is the uniform law on `s ∩ t`.
+Both sides are the zero measure when `s ∩ t` is empty. No measurability of `t` is needed. -/
+theorem Finite.cond_uniformOn {s : Set α} (hs : s.Finite) (t : Set α) :
+    (uniformOn s)[|t] = uniformOn (s ∩ t) := by
+  have hst : MeasurableSet (s ∩ t) := (hs.inter_of_left t).measurableSet
+  -- Almost every point is in `s`, so conditioning on `t` is conditioning on `s ∩ t`.
+  have hae : t =ᵐ[uniformOn s] (s ∩ t : Set α) := by
+    filter_upwards [ae_cond_mem (μ := Measure.count) hs.measurableSet] with x hx
+    simp [hx]
+  rw [cond_congr_ae hae, uniformOn, cond_cond_eq_cond_inter' hs.measurableSet hst
+    (Measure.count_apply_lt_top.2 hs).ne, Set.inter_eq_right.2 Set.inter_subset_left, uniformOn]
 
 end Set
 

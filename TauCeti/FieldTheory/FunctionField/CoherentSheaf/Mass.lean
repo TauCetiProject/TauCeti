@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Groupoid.Mass.Extended
-public import TauCeti.FieldTheory.FunctionField.CoherentSheaf.Basic
+public import TauCeti.FieldTheory.FunctionField.CoherentSheaf.LineBundle
+public import TauCeti.FieldTheory.FunctionField.Zeta.Value
 import TauCeti.CategoryTheory.Aut.Basic
 import TauCeti.CategoryTheory.Functor.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Triangular
@@ -33,10 +33,17 @@ Indeed a coherent sheaf is a sum `B ⊕ T` of a vector bundle and a torsion shea
 to isomorphism. Since `Hom(T, B) = 0`, its automorphisms are triangular, so their number is
 `|Aut B| * |Aut T| * |Hom(B, T)|`, and `Hom(B, T)` has `q ^ (r l)` elements.
 
-The formula is an identity in `ℝ≥0∞`; the convergence of the sum is not discussed here. It is stated
-without finiteness hypotheses, since objects with infinitely many automorphisms contribute `0`: a
-nonzero torsion module over `𝒪_P` has infinitely many automorphisms unless the residue field at `P`
-is finite.
+The formula is an identity in `ℝ≥0∞`. It is stated without finiteness hypotheses, since objects
+with infinitely many automorphisms contribute `0`: a nonzero torsion module over `𝒪_P` has
+infinitely many automorphisms unless the residue field at `P` is finite.
+
+If `vol(Bun_{r,d-l})` does not depend on the degrees `l` of torsion sheaves, the sum over `l` is the
+mass series of torsion sheaves at `q ^ (-r)`, a product of values of the zeta function, so
+
+`vol(Coh_{r,d}) = vol(Bun_{r,d}) * ∏_{i > r} Z_F(q ^ (-i))`.
+
+In rank one the hypothesis holds, and `vol(Bun_{1,d})` is `h / (q - 1)` if `k` is the exact constant
+field and `d` is the degree of a divisor, with `h` the class number. Both sides are then finite.
 
 ## Main results
 
@@ -44,6 +51,11 @@ is finite.
   torsion sheaf.
 * `TauCeti.groupoidEMass_coherentSheafOfDegree`: the mass of the coherent sheaves of rank `r` and
   degree `d` in terms of the masses of vector bundles and of torsion sheaves.
+* `TauCeti.groupoidEMass_coherentSheafOfDegree_eq_mul_tprod`: this mass as a product of zeta values,
+  if the masses of vector bundles do not depend on the degree.
+* `TauCeti.groupoidEMass_coherentSheafOfDegree_one` and
+  `TauCeti.groupoidEMass_coherentSheafOfDegree_one_eq_classNumber`: the case of rank one.
+* `TauCeti.groupoidEMass_coherentSheafOfDegree_one_ne_top`: its finiteness.
 
 ## References
 
@@ -59,6 +71,8 @@ open scoped ENNReal
 universe v u
 
 namespace TauCeti
+
+open AlgebraicGeometry
 
 variable {k : Type v} {F : Type u} [Field k] [Field F] [Algebra k F]
 
@@ -196,5 +210,73 @@ theorem groupoidEMass_coherentSheafOfDegree (r : ℕ) (d : ℤ) :
   · rw [← hι.enatCard_aut_obj, ← (ObjectProperty.fullyFaithfulι _).enatCard_aut_obj B,
       ← (ObjectProperty.fullyFaithfulι _).enatCard_aut_obj T]
     exact inv_card_aut_biprod_ofTorsion B.property T.property
+
+/-! ### The product of zeta values -/
+
+/-- **The mass of coherent sheaves as a product of zeta values.** If the vector bundles of rank `r`
+and degree `d - l` have the same mass as those of degree `d`, for every `l` which is the degree of a
+torsion sheaf, then `vol(Coh_{r,d}) = vol(Bun_{r,d}) * ∏_{i > r} Z_F(q ^ (-i))`. -/
+theorem groupoidEMass_coherentSheafOfDegree_eq_mul_tprod [Finite k] (hF : IsFunctionField k F)
+    {r : ℕ} {d : ℤ} (hd : ∀ l, Nonempty (torsionSheafOfDegree k F l).FullSubcategory →
+      groupoidEMass (vectorBundleOfDegree k F r (d - l)).FullSubcategory =
+        groupoidEMass (vectorBundleOfDegree k F r d).FullSubcategory) :
+    groupoidEMass (coherentSheafOfDegree k F r d).FullSubcategory =
+      groupoidEMass (vectorBundleOfDegree k F r d).FullSubcategory *
+        ∏' i : ℕ, zetaValue k F ((Nat.card k : ℝ≥0∞)⁻¹ ^ (i + 1 + r)) := by
+  rw [groupoidEMass_coherentSheafOfDegree,
+    ← tsum_groupoidEMass_torsionSheafOfDegree_mul_inv_pow hF, ← ENNReal.tsum_mul_left]
+  refine tsum_congr fun l ↦ ?_
+  cases isEmpty_or_nonempty (torsionSheafOfDegree k F l).FullSubcategory with
+  | inl h => simp
+  | inr h =>
+    rw [hd l h, ← pow_mul, ENNReal.inv_pow]
+    ring
+
+/-- The mass of the coherent sheaves of rank one and degree `d` is
+`vol(Bun_{1,d}) * ∏_{i ≥ 2} Z_F(q ^ (-i))`, for every integer `d`. -/
+theorem groupoidEMass_coherentSheafOfDegree_one [Finite k] (hF : IsFunctionField k F) (d : ℤ) :
+    groupoidEMass (coherentSheafOfDegree k F 1 d).FullSubcategory =
+      groupoidEMass (vectorBundleOfDegree k F 1 d).FullSubcategory *
+        ∏' i : ℕ, zetaValue k F ((Nat.card k : ℝ≥0∞)⁻¹ ^ (i + 2)) := by
+  refine groupoidEMass_coherentSheafOfDegree_eq_mul_tprod hF fun l ⟨T⟩ ↦ ?_
+  obtain ⟨ν, -, hl⟩ := torsionSheafOfDegree_iff.mp T.property
+  have hν : Divisor.degree (k := k) (F := F) (WeilDivisor.ofFinsupp ν) = l := by
+    rw [← hl, Divisor.degree_eq_weightedDegree, WeilDivisor.weightedDegree_ofFinsupp,
+      Finsupp.weight_apply]
+    simp [Finsupp.sum]
+  -- Adding the class of `ν` maps the classes of degree `d - l` onto those of degree `d`.
+  rw [groupoidEMass_vectorBundleOfDegree_one hF, groupoidEMass_vectorBundleOfDegree_one hF,
+    Nat.card_congr ((Equiv.addRight ((Place.orderSystem hF).divisorClass
+      (WeilDivisor.ofFinsupp ν))).subtypeEquiv fun c ↦ ?_)]
+  simp [Divisor.degreeClass_divisorClass, hν, eq_sub_iff_add_eq]
+
+/-- **The mass of coherent sheaves of rank one**: over a finite field `k` with `q` elements,
+`vol(Coh_{1,d}) = h / (q' - 1) * ∏_{i ≥ 2} Z_F(q ^ (-i))`, with `h` the class number and `q'` the
+number of elements of the field of constants of `F`, if some divisor has degree `d`. -/
+theorem groupoidEMass_coherentSheafOfDegree_one_eq_classNumber [Finite k]
+    (hF : IsFunctionField k F) {d : ℤ} (hd : ∃ D : Divisor k F, D.degree = d) :
+    groupoidEMass (coherentSheafOfDegree k F 1 d).FullSubcategory =
+      Divisor.classNumber hF / (Nat.card (algebraicClosure k F) - 1 : ℕ) *
+        ∏' i : ℕ, zetaValue k F ((Nat.card k : ℝ≥0∞)⁻¹ ^ (i + 2)) := by
+  rw [groupoidEMass_coherentSheafOfDegree_one hF,
+    groupoidEMass_vectorBundleOfDegree_one_eq_classNumber hF hd]
+
+/-- **The mass of coherent sheaves of rank one over an exact constant field** with `q` elements:
+`vol(Coh_{1,d}) = h / (q - 1) * ∏_{i ≥ 2} Z_F(q ^ (-i))` in every degree attained by a divisor. -/
+theorem groupoidEMass_coherentSheafOfDegree_one_of_isIntegrallyClosedIn [Finite k]
+    (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F) {d : ℤ}
+    (hd : ∃ D : Divisor k F, D.degree = d) :
+    groupoidEMass (coherentSheafOfDegree k F 1 d).FullSubcategory =
+      Divisor.classNumber hF / (Nat.card k - 1 : ℕ) *
+        ∏' i : ℕ, zetaValue k F ((Nat.card k : ℝ≥0∞)⁻¹ ^ (i + 2)) := by
+  rw [groupoidEMass_coherentSheafOfDegree_one hF,
+    groupoidEMass_vectorBundleOfDegree_one_of_isIntegrallyClosedIn hF hex hd]
+
+/-- The mass of the coherent sheaves of rank one and degree `d` is finite. -/
+theorem groupoidEMass_coherentSheafOfDegree_one_ne_top [Finite k] (hF : IsFunctionField k F)
+    (d : ℤ) : groupoidEMass (coherentSheafOfDegree k F 1 d).FullSubcategory ≠ ∞ := by
+  rw [groupoidEMass_coherentSheafOfDegree_one hF]
+  exact ENNReal.mul_ne_top (groupoidEMass_vectorBundleOfDegree_one_ne_top hF d)
+    (tprod_zetaValue_inv_pow_ne_top hF one_ne_zero)
 
 end TauCeti

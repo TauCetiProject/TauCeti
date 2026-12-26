@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.ODE.GlobalSolution
 public import TauCeti.Analysis.PDE.HamiltonJacobi.Characteristics
 public import TauCeti.Statistics.Bayes.Leapfrog.Basic
-import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.InnerProductSpace.Calculus
 
 /-!
@@ -124,9 +124,7 @@ theorem hamiltonian_eq_of_hasDerivAt {γ : ℝ → E × E}
     (hγ : ∀ t, HasDerivAt γ (separableHamiltonianField g (γ t)) t)
     (hU : ∀ t, HasFDerivAt U (innerSL ℝ (g (γ t).1)) (γ t).1) (t : ℝ) :
     hamiltonian U (γ t) = hamiltonian U (γ 0) :=
-  is_const_of_deriv_eq_zero
-    (fun s ↦ (hasDerivAt_hamiltonian_comp (hγ s) (hU s)).differentiableAt)
-    (fun s ↦ (hasDerivAt_hamiltonian_comp (hγ s) (hU s)).deriv) t 0
+  is_const_of_hasDerivAt_zero (fun s ↦ hasDerivAt_hamiltonian_comp (hγ s) (hU s)) t 0
 
 section Complete
 

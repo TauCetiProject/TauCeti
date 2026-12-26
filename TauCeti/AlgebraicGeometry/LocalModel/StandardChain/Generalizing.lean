@@ -256,25 +256,19 @@ section Main
 
 variable {O : Type u} [CommRing O] (π : O) {a : Fin r → Fin h}
 
-/-- Every point of the incidence scheme over a field `k` lifts to a point over a domain. For a ring
-`A` over `O` that maps to `k` and a prime `𝔮` of `A` below the kernel of this map, the domain can be
-chosen to be an `A`-algebra with kernel `𝔮`. -/
-private theorem exists_lift (ha : StrictMono a) {A : CommRingCat.{u}} {k : Type u} [Field k]
-    (α : .of O ⟶ A) (κ : A ⟶ .of k) {𝔮 : Ideal A} [𝔮.IsPrime] (h𝔮 : 𝔮 ≤ RingHom.ker κ.hom)
-    (g : Spec (.of k) ⟶ (standardChainScheme O π q a).left)
-    (hg : g ≫ (standardChainScheme O π q a).hom = Spec.map κ ≫ Spec.map α) :
-    ∃ (R : CommRingCat.{u}) (_ : IsDomain R) (φ : A ⟶ R) (ψ : R ⟶ .of k)
-      (p : Spec R ⟶ (standardChainScheme O π q a).left), RingHom.ker φ.hom = 𝔮 ∧ φ ≫ ψ = κ ∧
-        Spec.map ψ ≫ p = g ∧
-        p ≫ (standardChainScheme O π q a).hom = Spec.map φ ≫ Spec.map α := by
-  let : Algebra O A := α.hom.toAlgebra
-  let : Algebra A k := κ.hom.toAlgebra
-  let : Algebra O k := (κ.hom.comp α.hom).toAlgebra
-  have : IsScalarTower O A k := .of_algebraMap_eq' rfl
-  obtain ⟨U, hU, hc, hUg⟩ := exists_standardChainSchemeHomOfColumns_eq π (A := k)
-    (Over.homMk (V := standardChainScheme O π q a) g (by
-      simp only [hg, Over.mk_hom, ← Spec.map_comp, RingHom.algebraMap_toAlgebra,
-        CommRingCat.ofHom_comp, CommRingCat.ofHom_hom]))
+/-- Every point of the incidence scheme over a field `k` lifts to a point over a domain. For an
+`O`-algebra `A` that maps to `k` and a prime `𝔮` of `A` below the kernel of this map, the domain can
+be chosen to be an `A`-algebra with kernel `𝔮`. -/
+private theorem exists_lift (ha : StrictMono a) {A k : Type u} [CommRing A] [Field k]
+    [Algebra O A] [Algebra A k] [Algebra O k] [IsScalarTower O A k] {𝔮 : Ideal A} [𝔮.IsPrime]
+    (h𝔮 : 𝔮 ≤ RingHom.ker (algebraMap A k))
+    (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap O k))) ⟶ standardChainScheme O π q a) :
+    ∃ (R : Type u) (_ : CommRing R) (_ : IsDomain R) (_ : Algebra A R) (_ : Algebra O R)
+      (_ : IsScalarTower O A R) (f : R →ₐ[A] k)
+      (p : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap O R))) ⟶
+        standardChainScheme O π q a), RingHom.ker (algebraMap A R) = 𝔮 ∧
+        Spec.map (CommRingCat.ofHom (f : R →+* k)) ≫ p.left = g.left := by
+  obtain ⟨U, hU, hc, rfl⟩ := exists_standardChainSchemeHomOfColumns_eq π g
   obtain ⟨R, _, _, _, _, _, _, f, V, hf, hker, hfV, hV⟩ := exists_lift_columns π ha h𝔮 hU hc
   have : IsLocalHom (f : R →+* k) := .of_surjective _ hf
   have hspan (i : Fin r) : Submodule.span R (Set.range (V i)) = ⊤ :=
@@ -283,14 +277,8 @@ private theorem exists_lift (ha : StrictMono a) {A : CommRingCat.{u}} {k : Type 
       congr 2
       ext j x
       exact hfV i j x
-  refine ⟨.of R, inferInstance, CommRingCat.ofHom (algebraMap A R), CommRingCat.ofHom f,
-    (standardChainSchemeHomOfColumns π V hspan hV).left, hker,
-    CommRingCat.hom_ext f.comp_algebraMap, ?_, ?_⟩
-  · exact (SpecMap_comp_standardChainSchemeHomOfColumns_left π (f.restrictScalars O)
-      hfV).trans congr(($hUg).left)
-  · rw [← Spec.map_comp, ← CommRingCat.ofHom_hom α, ← CommRingCat.ofHom_comp,
-      ← RingHom.algebraMap_toAlgebra α.hom, ← IsScalarTower.algebraMap_eq O A R]
-    exact Over.w _
+  exact ⟨R, _, inferInstance, _, _, inferInstance, f, standardChainSchemeHomOfColumns π V hspan hV,
+    hker, SpecMap_comp_standardChainSchemeHomOfColumns_left π (f.restrictScalars O) hfV⟩
 
 /-- **The incidence scheme is universally generalizing.** For a strictly increasing lattice chain
 and every quotient rank, all base changes of the incidence scheme are generalizing over the base,
@@ -301,11 +289,9 @@ indices, both transitions are multiplication by `π`; over a discrete valuation 
 `π` the generic fibre is then the diagonal `ℙ¹` and the special fibre is `ℙ¹ × ℙ¹`, whose generic
 point does not lift. -/
 theorem universally_generalizingMap_standardChainScheme_hom (ha : StrictMono a) :
-    (topologically GeneralizingMap).universally (standardChainScheme O π q a).hom := by
-  refine Scheme.Hom.universally_generalizingMap_of_forall_exists_lift _
-    fun κ g b hg 𝔮 _ h𝔮 ↦ ?_
-  obtain ⟨α, rfl⟩ := Spec.map_surjective b
-  exact exists_lift π ha α κ h𝔮 g hg
+    (topologically GeneralizingMap).universally (standardChainScheme O π q a).hom :=
+  Scheme.Hom.universally_generalizingMap_of_forall_exists_algHom_lift
+    fun _ _ h𝔮 g ↦ exists_lift π ha h𝔮 g
 
 /-- The incidence scheme of a strictly increasing lattice chain is generalizing over the base. -/
 theorem generalizingMap_standardChainScheme_hom (ha : StrictMono a) :
@@ -326,9 +312,7 @@ theorem flat_standardChainScheme_hom_of_isReduced_specialFiber [IsDomain O]
     Flat (standardChainScheme O π q a).hom := by
   have : IsLocallyNoetherian (standardChainScheme O π q a).left :=
     LocallyOfFiniteType.isLocallyNoetherian (standardChainScheme O π q a).hom
-  exact (Scheme.Hom.flat_iff_dense_setOf_ne_closedPoint _).2
-    (Scheme.Hom.dense_setOf_ne_closedPoint_of_generalizingMap
-      (IsDiscreteValuationRing.not_a_field O) _ (generalizingMap_standardChainScheme_hom π ha))
+  exact (Scheme.Hom.flat_iff_generalizingMap _).2 (generalizingMap_standardChainScheme_hom π ha)
 
 end Main
 

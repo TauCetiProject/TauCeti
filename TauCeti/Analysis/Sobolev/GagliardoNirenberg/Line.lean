@@ -247,8 +247,8 @@ theorem HasWeakFDerivOn.eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_finrank_eq_o
   have he : MeasurePreserving e.toContinuousLinearEquiv := e.measurePreserving
   have hU : AEStronglyMeasurable U volume := by
     simpa using hu.locallyIntegrableOn_deriv.aestronglyMeasurable
-  have hl := (hu.comp_continuousLinearEquiv (U := ⊤) e.toContinuousLinearEquiv he
-    fun _ _ ↦ trivial).hasWeakLineDerivOn 1
+  have hl := (hu.comp_continuousLinearEquiv_of_isAddHaarMeasure (μ := volume) (U := ⊤)
+    e.toContinuousLinearEquiv fun _ _ ↦ trivial).hasWeakLineDerivOn 1
   have key := hl.eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow (hu2.comp_measurePreserving he) hp
   rw [eLpNorm_comp_measurePreserving hu2.aestronglyMeasurable he,
     eLpNorm_comp_measurePreserving hu2.aestronglyMeasurable he] at key
