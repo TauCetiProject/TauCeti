@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.Restrict
-public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ContinuationChainSystem
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ChainSystem.Homotopy
 
 /-!
 # Restriction of chain systems to a set of generators
@@ -21,7 +21,9 @@ generator `z ∉ s` is a product with a chain of the empty space `M x z`.
 In the same way, a continuation chain system (`TauCeti.ContinuationChainSystem`) from `S` to `S'`
 on spaces `N x y`, with `N x y` empty for `x ∈ s` and `y ∉ t`, restricts to a continuation chain
 system from the restriction of `S` to `s` to that of `S'` to `t`
-(`TauCeti.ContinuationChainSystem.restrict`).
+(`TauCeti.ContinuationChainSystem.restrict`). A homotopy between two twisting chain systems on the
+spaces `M x y` restricts to a homotopy between their restrictions
+(`TauCeti.TwistingChainSystem.Homotopy.restrict`).
 
 A twisting cocycle can also be restricted to a set of generators
 (`TauCeti.TwistingCocycle.restrict`). The restriction of the chain system is finer: to evaluate it
@@ -36,6 +38,8 @@ path components of a sublevel, which the trajectories starting there never leave
 
 * `TauCeti.TwistingChainSystem.restrict`: the restriction of a twisting chain system to a set of
   generators which its spaces never leave.
+* `TauCeti.TwistingChainSystem.Homotopy.restrict`: the restriction of a homotopy of twisting chain
+  systems.
 * `TauCeti.ContinuationChainSystem.restrict`: the restriction of a continuation chain system.
 
 ## Main results
@@ -96,6 +100,32 @@ theorem twistingCocycle_restrict {G : Type*} [Monoid G] [TopologicalSpace G]
           S.twistingCocycle_m_eq_zero_of_isEmpty hq (hs x y hx hy)) :=
   TwistingCocycle.ext fun x y ↦ by
     rw [twistingCocycle_m, TwistingCocycle.restrict_m, twistingCocycle_m, restrict_chain]
+
+/-- **The restriction of a homotopy of twisting chain systems** to a set `s` of generators which the
+spaces never leave, `M x y` being empty for `x ∈ s` and `y ∉ s`. It goes from the restriction of `S`
+to `s` to that of `S'`. -/
+def Homotopy.restrict {S S' : TwistingChainSystem ind ι R} (T : S.Homotopy S')
+    (hs : ∀ x y, x ∈ s → y ∉ s → IsEmpty (M x y)) :
+    (S.restrict s hs).Homotopy (S'.restrict s hs) where
+  chain x y := T.chain x y
+  mem_graded x y := T.mem_graded x y
+  homotopy x y := by
+    rw [T.homotopy, continuationChainSum_def, continuationChainSum_def, restrict_chain,
+      restrict_chain]
+    congr 2
+    · refine Finset.sum_congr_set s _ _ (fun _ _ ↦ rfl) fun z hz ↦ ?_
+      have := hs x z x.property hz
+      rw [Subsingleton.elim (S.chain x z) 0, map_zero, LinearMap.zero_apply]
+    · refine Finset.sum_congr_set s _ _ (fun _ _ ↦ rfl) fun z hz ↦ ?_
+      have := hs x z x.property hz
+      rw [Subsingleton.elim (T.chain x z) 0, map_zero, LinearMap.zero_apply, smul_zero]
+
+/-- The chains of a restricted homotopy are the chains of the homotopy. -/
+@[simp]
+theorem Homotopy.restrict_chain {S S' : TwistingChainSystem ind ι R} (T : S.Homotopy S')
+    (hs : ∀ x y, x ∈ s → y ∉ s → IsEmpty (M x y)) (x y : s) :
+    (T.restrict s hs).chain x y = T.chain x y :=
+  (rfl)
 
 end TwistingChainSystem
 
