@@ -198,8 +198,6 @@ private theorem sectionMap_coordinateCover (q : (ι → ℝ) × B) :
   classical
   -- The covector `-∑ j, c_j dκ_j` is the differential of `g = (-c) ⬝ᵥ κ`.
   let L : (ι → ℝ) →L[ℝ] ℝ := LinearMap.toContinuousLinearMap (dotProductEquiv ℝ ι (-q.1))
-  have hg : MDifferentiableAt J 𝓘(ℝ) (L ∘ κ) (coordinateCover J κ q).proj :=
-    ((L.contMDiff.comp hκ) _).mdifferentiableAt (by simp)
   have hgd : mvfderiv J (L ∘ κ) (coordinateCover J κ q).proj = -(coordinateCover J κ q).snd := by
     rw [CotangentBundle.proj_coordinateCover]
     ext u
@@ -212,7 +210,7 @@ private theorem sectionMap_coordinateCover (q : (ι → ℝ) × B) :
     exact neg_dotProduct _ _
   have hfun : (L ∘ κ) ∘ π = fun y ↦ -q.1 ⬝ᵥ (κ ∘ π) y :=
     funext fun y ↦ by simp [L, dotProductEquiv]
-  rw [sectionMap, h.coe_fiberAction_eq_flowOf hσc (coordinateCover J κ q).proj hg hgd, hfun,
+  rw [sectionMap, h.coe_fiberAction_eq_flowOf hσc (coordinateCover J κ q).proj hgd, hfun,
     h.hamiltonianFlowActionComp_apply]
   -- The point `⟨s x, hs x⟩` of the fibre over `(coordinateCover J κ q).proj = x` is `s x`.
   exact congrArg (fun b ↦ flowOf _ 1 (s b)) (CotangentBundle.proj_coordinateCover J κ q)

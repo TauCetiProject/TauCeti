@@ -21,12 +21,14 @@ space `T*_b B` on the fibre `π⁻¹(b)` and its stabilizer, the **period lattic
 
 Covectors at `b` are the elements of `F →L[ℝ] ℝ`, the dual of the model space `F = T_b B`. A
 covector `α ∈ T*_b B` acts on the fibre over `b` by the time-one map of the Hamiltonian flow of
-`g ∘ π`, for any `g` differentiable at `b` with `dg_b = α`
+`g ∘ π`, for any `g` with `mvfderiv J g b = α`
 (`IsLagrangianTorusFibration.fiberAction`,
 `IsLagrangianTorusFibration.coe_fiberAction_eq_flowOf`). This does not depend on the choice of
 `g`: the Hamiltonian vector field of `g ∘ π` is vertical, and along the fibre over `b` it is
 determined by `d(g ∘ π) = dg_b ∘ dπ`
-(`IsLagrangianFibration.flowOf_hamiltonianVectorField_comp_eq`).
+(`IsLagrangianFibration.flowOf_hamiltonianVectorField_comp_eq`). If `g` is not differentiable at
+`b`, the differential is zero by convention and the flow fixes the fibre pointwise
+(`IsLagrangianFibration.flowOf_hamiltonianVectorField_comp_eq_self_of_mvfderiv_eq_zero`).
 The flows of pulled-back functions commute, since the fibres are Lagrangian, so this is an action of
 the vector group `T*_b B` (`IsLagrangianTorusFibration.fiberAction_add`), and it is transitive
 (`IsLagrangianTorusFibration.exists_fiberAction_eq`). It is packaged as an additive action
@@ -303,8 +305,8 @@ private abbrev coordStabilizer (x : M) : AddSubgroup (Fin (finrank ℝ F) → �
 /-! ### The action of the cotangent space on a fibre -/
 
 /-- **The action of `T*_b B` on the fibre over `b`.** A covector `α` acts on the fibre `π⁻¹(b)` by
-the time-one map of the Hamiltonian flow of `g ∘ π`, for any `g` differentiable at `b` with
-`dg_b = α` (`coe_fiberAction_eq_flowOf`). -/
+the time-one map of the Hamiltonian flow of `g ∘ π`, for any `g` with
+`mvfderiv J g b = α` (`coe_fiberAction_eq_flowOf`). -/
 def fiberAction (α : F →L[ℝ] ℝ) (x : π ⁻¹' {b}) : π ⁻¹' {b} :=
   ⟨h.hamiltonianFlowActionComp hσc (h.coord_spec b).1 (h.dualCoord b α) x,
     (h.connectedComponentIn_coord_comp b x).subset <|
@@ -315,14 +317,27 @@ private theorem coe_fiberAction (α : F →L[ℝ] ℝ) (x : π ⁻¹' {b}) :
       h.hamiltonianFlowActionComp hσc (h.coord_spec b).1 (h.dualCoord b α) x :=
   rfl
 
+/-- The zero covector acts as the identity on the fibre. -/
+@[simp]
+theorem fiberAction_zero (x : π ⁻¹' {b}) : h.fiberAction hσc b 0 x = x :=
+  Subtype.ext <| by
+    rw [coe_fiberAction, map_zero, hamiltonianFlowActionComp_zero]
+
 /-- **A line of covectors through `dg_b` acts by the Hamiltonian flow of `g ∘ π`.** For every
-function `g` differentiable at `b` with differential `α`, the action of `t • α` moves each point `x`
-of the fibre over `b` to its time-`t` image under the Hamiltonian flow of `g ∘ π`. -/
+function `g` with `mvfderiv J g b = α`, the action of `t • α` moves each point `x` of the fibre
+over `b` to its time-`t` image under the Hamiltonian flow of `g ∘ π`. If `g` is not differentiable
+at `b`, then `α = 0` and the flow fixes `x`. -/
 theorem coe_fiberAction_smul_eq_flowOf {α : F →L[ℝ] ℝ} {g : B → ℝ}
-    (hg : MDifferentiableAt J 𝓘(ℝ) g b) (hgα : mvfderiv J g b = α) (t : ℝ) (x : π ⁻¹' {b}) :
+    (hgα : mvfderiv J g b = α) (t : ℝ) (x : π ⁻¹' {b}) :
     (h.fiberAction hσc b (t • α) x : M) = flowOf (σ.hamiltonianVectorField (g ∘ π)) t x := by
-  have hφ := contMDiffAt_const (c := h.dualCoord b α) |>.dotProduct ((h.coord_spec b).1 (π x))
   have hx : π x = b := x.property
+  by_cases hg : MDifferentiableAt J 𝓘(ℝ) g b
+  case neg =>
+    have hα : α = 0 := hgα.symm.trans (mvfderiv_zero_of_not_mdifferentiableAt hg)
+    rw [hα, smul_zero, fiberAction_zero,
+      h.flowOf_hamiltonianVectorField_comp_eq_self_of_mvfderiv_eq_zero
+        (by rw [hx]; exact hgα.trans hα) t]
+  have hφ := contMDiffAt_const (c := h.dualCoord b α) |>.dotProduct ((h.coord_spec b).1 (π x))
   rw [coe_fiberAction, map_smul, hamiltonianFlowActionComp,
     ← IsSymplectic.flowOf_hamiltonianVectorField_dotProduct]
   exact h.flowOf_hamiltonianVectorField_comp_eq (hφ.mdifferentiableAt (by simp))
@@ -330,18 +345,12 @@ theorem coe_fiberAction_smul_eq_flowOf {α : F →L[ℝ] ℝ} {g : B → ℝ}
     (by rw [hx, h.mvfderiv_dualCoord_dotProduct_coord b α, hgα]) t
 
 /-- **A covector `dg_b` acts by the time-one map of the Hamiltonian flow of `g ∘ π`.** For every
-function `g` differentiable at `b` with differential `α`, the action of `α` moves each point `x` of
-the fibre over `b` to its time-one image under the Hamiltonian flow of `g ∘ π`. -/
+function `g` with `mvfderiv J g b = α`, the action of `α` moves each point `x` of the fibre over
+`b` to its time-one image under the Hamiltonian flow of `g ∘ π`. -/
 theorem coe_fiberAction_eq_flowOf {α : F →L[ℝ] ℝ} {g : B → ℝ}
-    (hg : MDifferentiableAt J 𝓘(ℝ) g b) (hgα : mvfderiv J g b = α) (x : π ⁻¹' {b}) :
+    (hgα : mvfderiv J g b = α) (x : π ⁻¹' {b}) :
     (h.fiberAction hσc b α x : M) = flowOf (σ.hamiltonianVectorField (g ∘ π)) 1 x := by
-  simpa using h.coe_fiberAction_smul_eq_flowOf hσc b hg hgα 1 x
-
-/-- The zero covector acts as the identity on the fibre. -/
-@[simp]
-theorem fiberAction_zero (x : π ⁻¹' {b}) : h.fiberAction hσc b 0 x = x :=
-  Subtype.ext <| by
-    rw [coe_fiberAction, map_zero, hamiltonianFlowActionComp_zero]
+  simpa using h.coe_fiberAction_smul_eq_flowOf hσc b hgα 1 x
 
 /-- **The action of `T*_b B` on the fibre is additive**: `α + β` acts as `α` after `β`. -/
 theorem fiberAction_add (α β : F →L[ℝ] ℝ) (x : π ⁻¹' {b}) :
@@ -497,14 +506,14 @@ theorem periodLattice_eq_stabilizer (x : π ⁻¹' {b}) :
   AddSubgroup.ext fun α ↦ (h.mem_periodLattice_iff_fiberAction_eq hσc b x).trans
     ((AddAction.mem_stabilizer_iff (a := x) (g := α)).trans (by rw [fiberAddAction_vadd])).symm
 
-/-- **The period lattice in terms of Hamiltonian flows.** If `g` is differentiable at `b`, its
-differential there lies in the period lattice exactly when the time-one map of the Hamiltonian
+/-- **The period lattice in terms of Hamiltonian flows.** For any `g`, the covector
+`mvfderiv J g b` lies in the period lattice exactly when the time-one map of the Hamiltonian
 flow of `g ∘ π` fixes some, equivalently every, point of the fibre over `b`. -/
 theorem mem_periodLattice_iff_flowOf_eq {α : F →L[ℝ] ℝ} {g : B → ℝ}
-    (hg : MDifferentiableAt J 𝓘(ℝ) g b) (hgα : mvfderiv J g b = α) (x : π ⁻¹' {b}) :
+    (hgα : mvfderiv J g b = α) (x : π ⁻¹' {b}) :
     α ∈ h.periodLattice hσc b ↔ flowOf (σ.hamiltonianVectorField (g ∘ π)) 1 x = x := by
   rw [h.mem_periodLattice_iff_fiberAction_eq hσc b x, Subtype.ext_iff,
-    h.coe_fiberAction_eq_flowOf hσc b hg hgα]
+    h.coe_fiberAction_eq_flowOf hσc b hgα]
 
 /-- **The period lattice in terms of the Hamiltonian flow action of coordinates.** Let
 `κ : B → ℝ^ι` be smooth, so that the components of `κ ∘ π` are Poisson-commuting functions with
@@ -518,8 +527,7 @@ theorem mem_periodLattice_iff_mem_hamiltonianFlowStabilizer {ι : Type*} [Fintyp
       v ∈ (⟨hσc, hσ⟩ : σ.IsSymplectic).hamiltonianFlowStabilizer (hκ.comp h.contMDiff)
         (h.poissonBracket_comp_apply_eq_zero κ)
         (h.isCompleteVectorField_hamiltonianVectorField_comp_apply (hκ.of_le (by simp))) x := by
-  rw [h.mem_periodLattice_iff_flowOf_eq hσc b
-    ((contMDiffAt_const.dotProduct (hκ b)).mdifferentiableAt (by simp)) hα x,
+  rw [h.mem_periodLattice_iff_flowOf_eq hσc b hα x,
     IsSymplectic.mem_hamiltonianFlowStabilizer]
   exact iff_of_eq (congrArg (· = (x : M)) (h.hamiltonianFlowActionComp_apply hσc hκ v x).symm)
 

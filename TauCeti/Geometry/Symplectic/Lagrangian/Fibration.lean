@@ -11,10 +11,12 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.PoissonBracket
 public import TauCeti.Geometry.Symplectic.Lagrangian.Basic
 public import TauCeti.Geometry.Symplectic.Lagrangian.Manifold
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.IntegralCurve.Submersion
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.Submersion.Split
 import TauCeti.Geometry.Symplectic.Hamiltonian.Involutive
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
 # Lagrangian fibrations
@@ -58,9 +60,12 @@ The dimension, section and completeness results use a finite-dimensional model f
 * If `M` is finite-dimensional and Hausdorff and `g` is differentiable at `π x`, the flow of
   `g ∘ π` moves `x` in a way that depends only on the differential of `g` at `π x`
   (`IsLagrangianFibration.flowOf_hamiltonianVectorField_comp_eq`). Along the fibre through
-  `x` the Hamiltonian field is determined by `d(g ∘ π) = dg_(π x) ∘ dπ`. For a Hausdorff Banach
-  manifold it suffices that the flat maps be invertible along that fibre
+  `x` the Hamiltonian field is determined by `d(g ∘ π) = dg_(π x) ∘ dπ`. On a Hausdorff manifold
+  it suffices that the flat maps be invertible along that fibre
   (`IsLagrangianFibration.flowOf_hamiltonianVectorField_comp_eq_of_isInvertible`).
+* If the source model has no boundary and `mvfderiv J g (π x) = 0`, the flow fixes `x` at
+  every time, including when `g` is not differentiable there
+  (`IsLagrangianFibration.flowOf_hamiltonianVectorField_comp_eq_self_of_mvfderiv_eq_zero`).
 
 Both notions are invariant under symplectomorphisms: if a diffeomorphism `ψ : M → M₂` pulls `σ₂`
 back to `σ`, then `π₂ ∘ ψ` is a (regular torus) Lagrangian fibration of `(M, σ)` whenever `π₂` is
@@ -232,14 +237,41 @@ theorem isCompleteVectorField_hamiltonianVectorField_comp [FiniteDimensional ℝ
     (hσ.contMDiff_hamiltonianVectorField (by simp) (by rwa [one_add_one_eq_two])) hπ
     fun x t _ ↦ h.apply_maximalIntegralCurve_hamiltonianVectorField_comp g x t
 
+/-- If the source model is boundaryless and the base differential vanishes at `π x`, the
+pullback flow fixes `x` at every time. This includes the case where `g` is not differentiable
+at `π x`, since then neither is the pullback anywhere on the fibre. -/
+theorem flowOf_hamiltonianVectorField_comp_eq_self_of_mvfderiv_eq_zero [I.Boundaryless]
+    {g : B → ℝ} {x : M} (hg : mvfderiv J g (π x) = 0) (t : ℝ) :
+    flowOf (σ.hamiltonianVectorField (g ∘ π)) t x = x := by
+  rw [flowOf_apply]
+  by_cases ht : t ∈ maximalIntegralCurveInterval (σ.hamiltonianVectorField (g ∘ π)) x
+  · obtain ⟨γ, a, b, hγ, hx, h0, ht', he⟩ :=
+      exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
+    rw [he, ← hx]
+    refine hγ.apply_eq_of_mfderiv_apply_eq_zero (g := id) isPreconnected_Ioo
+      (fun _ _ ↦ mdifferentiableAt_id) ?_ h0 ht'
+    intro u hu
+    have hy : π (γ u) = π x := (h.apply_eq_of_isMIntegralCurveOn_hamiltonianVectorField_comp hγ
+      isPreconnected_Ioo h0 hu).trans (congrArg π hx)
+    rw [mfderiv_id, ContinuousLinearMap.id_apply]
+    by_cases hd : MDifferentiableAt J 𝓘(ℝ) g (π (γ u))
+    · rw [hamiltonianVectorField_def, mvfderiv_comp _ hd (h.mdifferentiableAt _),
+        show mvfderiv J g (π (γ u)) = 0 by rw [hy]; exact hg,
+        ContinuousLinearMap.zero_comp, map_zero]
+    · exact σ.hamiltonianVectorField_eq_zero_of_not_mdifferentiableAt
+        (((h.isSubmersion.isSubmersionAt _).mdifferentiableAt_comp_iff (by simp)).not.mpr hd)
+  · rw [maximalIntegralCurve_eq_of_not_mem ht]
+
 open Set in
-private theorem flowOf_comp_eq_of_contMDiffAt [CompleteSpace E] [T2Space M]
+private theorem flowOf_comp_eq_of_contMDiffAt [T2Space M]
     {g k : B → ℝ} {x : M} (hflat : ∀ y, π y = π x → (σ.flat y).IsInvertible)
     (hg : ContMDiffAt J 𝓘(ℝ) 2 g (π x))
     (hk : MDifferentiableAt J 𝓘(ℝ) k (π x)) (he : mvfderiv J g (π x) = mvfderiv J k (π x))
     (t : ℝ) :
     flowOf (σ.hamiltonianVectorField (g ∘ π)) t x =
       flowOf (σ.hamiltonianVectorField (k ∘ π)) t x := by
+  have : CompleteSpace E := ContinuousLinearMap.completeSpace_of_isInvertible
+    (E := E) (F := E →L[ℝ] ℝ) (f := σ.flat x) (hflat x rfl)
   -- Every solution through x transfers in either direction, even on a bounded interval.
   have transfer {f f' : B → ℝ}
       (heq : ∀ y, π y = π x →
@@ -276,10 +308,11 @@ private theorem flowOf_comp_eq_of_contMDiffAt [CompleteSpace E] [T2Space M]
       exact ht ((transfer heq hγ hx h0).subset_maximalIntegralCurveInterval h0 hx ht'')
     rw [maximalIntegralCurve_eq_of_not_mem ht, maximalIntegralCurve_eq_of_not_mem ht']
 
-/-- On a Hausdorff Banach manifold, suppose the flat map is invertible along the fibre through
-`x`. If two base functions are differentiable at `π x` with the same differential there, the
-Hamiltonian flows of their pullbacks agree at `x` for every time. -/
-theorem flowOf_hamiltonianVectorField_comp_eq_of_isInvertible [CompleteSpace E] [T2Space M]
+/-- On a Hausdorff manifold, suppose the flat map is invertible along the fibre through `x`.
+If two base functions are differentiable at `π x` with the same differential there, the
+Hamiltonian flows of their pullbacks agree at `x` for every time. Invertibility at `x`
+identifies the model space with its continuous dual, so the model space is complete. -/
+theorem flowOf_hamiltonianVectorField_comp_eq_of_isInvertible [T2Space M]
     {g g' : B → ℝ} {x : M} (hflat : ∀ y, π y = π x → (σ.flat y).IsInvertible)
     (hg : MDifferentiableAt J 𝓘(ℝ) g (π x))
     (hg' : MDifferentiableAt J 𝓘(ℝ) g' (π x))
