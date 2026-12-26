@@ -21,6 +21,7 @@ coroots. The lacing number is then the ratio of two Cartan integers.
 
 * `RootPairing.Base.highestRoot_eq_of_forall_apply_le`
 * `RootPairing.Base.highestShortRoot_eq_of_forall_apply_le`
+* `RootPairing.Base.highestRoot_eq_of_forall_height_eq`
 * `RootPairing.Base.lacingNumber_eq_of_pairingIn_eq_mul`
 -/
 
@@ -57,6 +58,21 @@ theorem highestShortRoot_eq_of_forall_apply_le [FunLike F N A] [AddMonoidHomClas
   have := P.flip_isReduced
   rw [highestShortRoot_def]
   exact highestRoot_eq_of_forall_apply_le f hc (by simpa using hf) (by simpa using hj)
+
+omit [IsDomain R] [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible] in
+/-- **The highest root depends only on the heights**: let two finite root pairings over rings of
+characteristic zero have the same nonempty index set, the second one reduced, irreducible and
+crystallographic over a domain. If every index has the same height for two bases, then the two
+highest roots have the same index. The first pairing may be reducible, since its roots then have a
+unique maximal height as well. -/
+theorem highestRoot_eq_of_forall_height_eq {R₂ M₂ N₂ : Type*} [CommRing R₂] [CharZero R₂]
+    [IsDomain R₂] [AddCommGroup M₂] [Module R₂ M₂] [AddCommGroup N₂] [Module R₂ N₂]
+    {P₂ : RootPairing ι R₂ M₂ N₂} [P₂.IsCrystallographic] [P₂.IsReduced] [P₂.IsIrreducible]
+    {b₂ : P₂.Base} (h : ∀ i, b.height i = b₂.height i) : b.highestRoot = b₂.highestRoot := by
+  by_contra hne
+  have h1 := b₂.height_lt_height_highestRoot hne
+  rw [← h, ← h] at h1
+  exact h1.not_ge (b.height_le_height_highestRoot _)
 
 omit [IsDomain R] [P.IsReduced] [P.IsIrreducible] in
 /-- **The lacing number as a ratio of Cartan integers**: let `P` be a finite crystallographic root
