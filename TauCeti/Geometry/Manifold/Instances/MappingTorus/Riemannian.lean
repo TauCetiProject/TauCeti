@@ -216,7 +216,7 @@ theorem mfderiv_uncurry_mk_mgradient
     mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
         ((tangentSpaceProdEquiv (t, x)).symm (0, mgradient I h x)) =
       mgradient (𝓘(ℝ).prod I) (liftOfInvariant φ h hh) (mk φ t x) := by
-  change _ = mgradient (𝓘(ℝ).prod I) (liftOfInvariant φ h hh) (uncurry (mk φ) (t, x))
+  rw [← uncurry_apply_pair (mk φ) t x]
   apply ext_inner_right ℝ
   intro v
   obtain ⟨w, rfl⟩ := hY.mfderiv_surjective (t, x) v
@@ -224,9 +224,9 @@ theorem mfderiv_uncurry_mk_mgradient
   have hd := DFunLike.congr_fun ((isLocalDiffeomorph_uncurry_mk φ (t, x)).mvfderiv_comp
     (by simp) (liftOfInvariant φ h hh)) w
   rw [liftOfInvariant_comp_uncurry_mk, mvfderiv_comp_snd_apply] at hd
-  rw [hY.inner_mfderiv, inner_tangentSpace_prod, ContinuousLinearEquiv.apply_symm_apply,
-    inner_zero_left, zero_add, inner_mgradient, inner_mgradient, tangentSpaceProdEquiv_apply]
-  exact hd
+  rw [hY.inner_mfderiv, inner_tangentSpace_prod]
+  simpa only [ContinuousLinearEquiv.apply_symm_apply, inner_zero_left, zero_add, inner_mgradient,
+    tangentSpaceProdEquiv_apply (t, x) w, ContinuousLinearMap.comp_apply] using hd
 
 /-- **The gradient of an induced function is vertical.** Its image under the differential of the
 projection `Y → ℝ / ℤ` vanishes. -/
@@ -250,8 +250,8 @@ theorem isMIntegralCurveOn_mk_neg_mgradient_liftOfInvariant
       (-mgradient (𝓘(ℝ).prod I) (liftOfInvariant φ h hh)) s := by
   refine hγ.map_of_mfderiv_eq (f := mk φ t)
     (fun σ _ ↦ (contMDiff_mk φ t (γ σ)).mdifferentiableAt (by simp)) fun σ _ ↦ ?_
-  rw [Pi.neg_apply, map_neg, mfderiv_mk_apply φ (by simp), Pi.neg_apply,
-    mfderiv_uncurry_mk_mgradient hh hY]
+  simp only [Pi.neg_apply, map_neg]
+  rw [mfderiv_mk_apply φ (by simp), mfderiv_uncurry_mk_mgradient hh hY]
 
 /-- **Negative gradient trajectories in the fibres.** For every negative gradient trajectory `γ` of
 `h` on `M` and every `t`, the curve `σ ↦ [t, γ σ]` is a negative gradient trajectory of the induced
@@ -277,7 +277,7 @@ theorem proj_eq_of_isMIntegralCurveOn_neg_mgradient_liftOfInvariant
   hΓ.apply_eq_of_mfderiv_apply_eq_zero hs
     (fun r _ ↦ (contMDiff_proj φ (Γ r)).mdifferentiableAt (by simp))
     (fun r _ ↦ by
-      rw [Pi.neg_apply, map_neg, mfderiv_proj_mgradient_liftOfInvariant hh hY, neg_zero])
+      simp only [Pi.neg_apply, map_neg, mfderiv_proj_mgradient_liftOfInvariant hh hY, neg_zero])
     hσ' hσ
 
 /-- **Negative gradient trajectories keep `t` constant.** Every negative gradient trajectory of
