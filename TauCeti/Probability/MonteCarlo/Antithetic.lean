@@ -26,9 +26,9 @@ has the mean of `f X`. This file computes the variance of such a pair and shows 
   `(Var(f) + Cov(f, f ∘ S)) / 2`.
 * `ProbabilityTheory.variance_add_comp_div_two_le_of_antitone`: under a product measure, for
   monotone `f` and antitone `S`, the variance of the pair is at most `Var(f) / 2`.
-* `ProbabilityTheory.variance_finiteMean_antithetic_le`: the mean of `m` independent antithetic
-  pairs has variance at most `Var(f) / (2 m)`, that of the mean of `2 m` independent evaluations
-  of `f`.
+* `ProbabilityTheory.variance_finiteMean_antithetic_le`: in this case the mean of `m` independent
+  antithetic pairs has variance at most `Var(f) / (2 m)`, that of the mean of `2 m` independent
+  evaluations of `f`.
 * `ProbabilityTheory.variance_antithetic_le`: the bound for one pair, with `Cov(f, f ∘ S) ≤ 0`,
   when `S` acts on each coordinate by an antitone map that preserves the law of that coordinate.
 
@@ -78,9 +78,10 @@ theorem variance_add_comp_div_two_le_of_antitone (hS : Antitone S)
   rw [variance_add_comp_div_two hSν hf2]
   linarith
 
-/-- **The antithetic estimate** (Owen, (8.2) and (8.3)): the mean of `m` independent antithetic
-pairs has variance at most `Var(f) / (2 m)`, the variance of the mean of `2 m` independent
-evaluations of `f`. Here `m` is the number of elements of `κ`. -/
+/-- **The antithetic estimate** (Owen, (8.2) and (8.3)): for a monotone square-integrable `f` and an
+antitone `S` that preserves the product measure, the mean of `m` independent antithetic pairs has
+variance at most `Var(f) / (2 m)`, the variance of the mean of `2 m` independent evaluations of `f`.
+Here `m` is the number of elements of `κ`. -/
 theorem variance_finiteMean_antithetic_le {κ : Type*} [Fintype κ] (hS : Antitone S)
     (hSν : MeasurePreserving S (Measure.pi ν) (Measure.pi ν)) (hf : Monotone f)
     (hf2 : MemLp f 2 (Measure.pi ν)) :

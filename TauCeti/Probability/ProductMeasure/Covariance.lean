@@ -25,11 +25,11 @@ coordinatewise order have nonnegative covariance under `μ`.
 ## Main results
 
 * `ProbabilityTheory.covariance_nonneg_of_monotone`: **Harris's inequality**, `0 ≤ Cov(f, g)` for
-  monotone `f` and `g` under a finite product measure.
+  monotone `f` and `g` under a finite product measure, `f` measurable and `g` integrable.
 * `ProbabilityTheory.integral_mul_integral_le_integral_mul_of_monotone`: the same inequality as
-  `(∫ f) (∫ g) ≤ ∫ f g`.
-* `ProbabilityTheory.covariance_nonpos_of_monotone_of_antitone`: the covariance of a monotone and
-  an antitone function is nonpositive.
+  `(∫ f) (∫ g) ≤ ∫ f g`, for integrable `f`, `g` and `f g`.
+* `ProbabilityTheory.covariance_nonpos_of_monotone_of_antitone`: the covariance of a monotone
+  measurable and an antitone integrable function is nonpositive.
 
 ## Implementation notes
 
@@ -221,7 +221,7 @@ theorem covariance_nonneg_of_monotone (hf : Monotone f) (hg : Monotone g)
     exact sub_nonneg.mpr h
 
 /-- **Harris's inequality** as `(∫ f) (∫ g) ≤ ∫ f g`, for monotone functions under a finite product
-of probability measures on totally preordered spaces. -/
+of probability measures on totally preordered spaces, if `f`, `g` and `f g` are integrable. -/
 theorem integral_mul_integral_le_integral_mul_of_monotone (hf : Monotone f) (hg : Monotone g)
     (hfi : Integrable f (Measure.pi ν)) (hgi : Integrable g (Measure.pi ν))
     (hfg : Integrable (fun x ↦ f x * g x) (Measure.pi ν)) :
@@ -231,8 +231,8 @@ theorem integral_mul_integral_le_integral_mul_of_monotone (hf : Monotone f) (hg 
   simp only [Pi.mul_apply] at h
   linarith
 
-/-- Under a finite product of probability measures on totally preordered spaces, a monotone and an
-antitone function have nonpositive covariance. -/
+/-- Under a finite product of probability measures on totally preordered spaces, a monotone
+measurable and an antitone integrable function have nonpositive covariance. -/
 theorem covariance_nonpos_of_monotone_of_antitone (hf : Monotone f) (hg : Antitone g)
     (hfm : AEStronglyMeasurable f (Measure.pi ν)) (hgi : Integrable g (Measure.pi ν)) :
     cov[f, g; Measure.pi ν] ≤ 0 := by

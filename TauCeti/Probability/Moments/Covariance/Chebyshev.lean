@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.Kernel.Pairing
 
 /-!
 # Chebyshev's association inequality
@@ -27,8 +28,8 @@ monotone on a totally ordered space, the left-hand side is nonnegative and
 ## Main results
 
 * `MeasureTheory.integral_inner_sub_sub_prod`: the identity, for values in a real Hilbert space.
-* `MeasureTheory.integral_mul_integral_le_of_ae_prod`: the inequality, for increments that almost
-  surely do not have opposite signs.
+* `MeasureTheory.integral_mul_integral_le_of_ae_prod`: the inequality, for integrable `f`, `g` and
+  `f g` whose increments almost surely do not have opposite signs.
 -/
 
 public section
@@ -50,18 +51,10 @@ theorem integral_inner_sub_sub_prod {E : Type*} [NormedAddCommGroup E] [InnerPro
   have h₁ := hfg.comp_fst μ
   have h₂ := hfg.comp_snd μ
   -- The cross terms integrate to the inner product of the means.
-  have hcross {u v : α → E} (hu : Integrable u μ) (hv : Integrable v μ) :
-      Integrable (fun p : α × α ↦ ⟪u p.1, v p.2⟫) (μ.prod μ) ∧
-        ∫ p, ⟪u p.1, v p.2⟫ ∂μ.prod μ = ⟪∫ x, u x ∂μ, ∫ x, v x ∂μ⟫ := by
-    have hi : Integrable (fun p : α × α ↦ ⟪u p.1, v p.2⟫) (μ.prod μ) :=
-      (hu.norm.mul_prod hv.norm).mono' (hu.1.comp_fst.inner hv.1.comp_snd)
-        (ae_of_all _ fun p ↦ norm_inner_le_norm _ _)
-    refine ⟨hi, ?_⟩
-    rw [integral_prod _ hi]
-    simp only [integral_inner hv, real_inner_comm (∫ x, v x ∂μ)]
-    exact integral_inner hu _
-  obtain ⟨h₃, h₃'⟩ := hcross hf hg
-  obtain ⟨h₄, h₄'⟩ := hcross hg hf
+  have h₃ := hf.inner_fst_snd (𝕜 := ℝ) hg
+  have h₄ := hg.inner_fst_snd (𝕜 := ℝ) hf
+  have h₃' := (TauCeti.inner_integral_integral_eq_integral_prod (𝕜 := ℝ) hf hg).symm
+  have h₄' := (TauCeti.inner_integral_integral_eq_integral_prod (𝕜 := ℝ) hg hf).symm
   have h₁₂ : Integrable (fun p : α × α ↦ ⟪f p.1, g p.1⟫ + ⟪f p.2, g p.2⟫) (μ.prod μ) := h₁.add h₂
   have h₃₄ : Integrable (fun p : α × α ↦ ⟪f p.1, g p.2⟫ + ⟪g p.1, f p.2⟫) (μ.prod μ) := h₃.add h₄
   calc ∫ p, ⟪f p.1 - f p.2, g p.1 - g p.2⟫ ∂μ.prod μ
@@ -75,8 +68,9 @@ theorem integral_inner_sub_sub_prod {E : Type*} [NormedAddCommGroup E] [InnerPro
           real_inner_comm (∫ x, f x ∂μ), smul_eq_mul]
         ring
 
-/-- **Chebyshev's association inequality.** If the increments of `f` and `g` between two points
-almost everywhere do not have opposite signs, then `(∫ f) (∫ g) ≤ μ(α) ∫ f g`. -/
+/-- **Chebyshev's association inequality.** Let `f`, `g` and `f g` be integrable. If the increments
+of `f` and `g` between two points almost everywhere do not have opposite signs, then
+`(∫ f) (∫ g) ≤ μ(α) ∫ f g`. -/
 theorem integral_mul_integral_le_of_ae_prod {f g : α → ℝ} (hf : Integrable f μ)
     (hg : Integrable g μ) (hfg : Integrable (fun x ↦ f x * g x) μ)
     (h : ∀ᵐ p ∂μ.prod μ, 0 ≤ (f p.1 - f p.2) * (g p.1 - g p.2)) :
