@@ -24,16 +24,16 @@ divisible in `M₀` by all powers of `ϖ`, unless this exponent is `0`. But `M�
 `x = 0`, by Krull's intersection theorem over a Noetherian ring and by Nakayama's lemma over a
 field.
 
-In all the results `ϖ` is the image of an element `π` of `A₀`. The results on slopes assume that
-`A = A₀[1/π]` and that `σ` fixes `ϖ`. To deduce separatedness or slopes from a model, `π` has to be
-in the Jacobson radical of `A₀`; to construct a model, `σ` has to restrict to a surjective
-endomorphism of `A₀`.
+In all the results `ϖ` is the image of an element `π` of `A₀`. The results on slopes, and
+separatedness over a field, assume that `A = A₀[1/π]`. The results on slopes also assume that `σ`
+fixes `ϖ`. To deduce separatedness or slopes from a model, `π` has to be in the Jacobson radical of
+`A₀`; to construct a model, `σ` has to restrict to a surjective endomorphism of `A₀`.
 
 ## Main results
 
 * `LinearMap.IsPureModel.eq_zero_of_forall_zpow_smul_mem` and
   `LinearMap.IsPureModel.eq_zero_of_forall_zpow_smul_mem_of_field`: a pure model is separated for
-  the powers of `ϖ`, over a Noetherian ring, or if the ambient module is over a field.
+  the powers of `ϖ`, if `A₀` is Noetherian or if `A = A₀[1/π]` is a field.
 * `LinearMap.IsPureModel.eq_zero_of_iterate_eq_zpow_smul_of_forall_zpow_smul_mem_eq_zero`: if the
   model is separated for the powers of `ϖ`, an eigenvector `Φ ^ r x = ϖ ^ a x` with `c r + a d ≠ 0`
   is `0`. `LinearMap.IsPureModel.eq_zero_of_iterate_eq_zpow_smul` is the case of a Noetherian ring.
@@ -236,7 +236,7 @@ theorem exists_isPureModel_iff_hasNewtonSlopes
     (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) (hπ : Irreducible π) (hφπ : φ π = π)
     {Φ : V →ₛₗ[σ] V} {ϖ : Lˣ} (hϖ : algebraMap O L π = ϖ) {c : ℤ} {d : ℕ} (hd : 0 < d) :
     (∃ M₀ : Submodule O V, Φ.IsPureModel ϖ c d M₀) ↔
-      Φ.HasNewtonSlopes (algebraMap O L π) fun _ : Fin (finrank L V) ↦ (-c / d : ℚ) := by
+      Φ.HasNewtonSlopes ϖ fun _ : Fin (finrank L V) ↦ (-c / d : ℚ) := by
   have : IsHausdorff (Ideal.span {π}) O := hπ.maximalIdeal_eq ▸ inferInstance
   have := TauCeti.PreValuationRing.isLocalization_away_of_isFractionRing hπ.ne_zero L
   have hσϖ : σ ϖ = ϖ := by rw [← hϖ, hσ, hφπ]
@@ -249,11 +249,10 @@ theorem exists_isPureModel_iff_hasNewtonSlopes
   · have := h.finite
     obtain ⟨s, hs⟩ := exists_hasNewtonSlopes hσ hf hφ hπ hφπ
       (h.bijective_of_isLocalizationAway hϖ hσϖ).injective rfl
-    rw [hϖ] at hs ⊢
+    rw [hϖ] at hs
     convert hs with i
     exact (h.eq_of_hasNewtonSlopes hϖ hπj hσϖ hs i).symm
-  · rw [hϖ] at h
-    obtain ⟨M₀, -, hM₀⟩ := h.exists_isPureModel hϖ hσϖ hσ hσ₀ hd fun _ ↦ rfl
+  · obtain ⟨M₀, -, hM₀⟩ := h.exists_isPureModel hϖ hσϖ hσ hσ₀ hd fun _ ↦ rfl
     exact ⟨M₀, hM₀⟩
 
 end DiscreteValuationRing

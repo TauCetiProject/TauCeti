@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 public import TauCeti.RingTheory.QCalculus.Framing.Basic
 import Mathlib.Algebra.Module.Submodule.Equiv
 import Mathlib.Tactic.Module
+import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Endomorphism
 
 /-!
@@ -231,15 +232,15 @@ variable [IsScalarTower D E M] (hM : ∀ s, IsSMulRegular M ((q - 1) • F.coord
 /-- The operator `(Γ_s - id) / ((q - 1) x_s)` of a congruent family of shifts. -/
 private def ofShiftNabla (s : ι) : M →ₗ[D] M :=
   -- `Γ_s` is `D`-linear because `γ_s` fixes the image of `D`.
-  let Γs : M →ₗ[D] M :=
-    { (Γ s).toAddEquiv.toAddMonoidHom with
-      map_smul' d m := by simpa using (Γ s).map_smulₛₗ (algebraMap D E d) m }
+  let Γs : M →ₗ[D] M := (Γ s).toLinearMap.restrictScalarsₛₗ (τ := .id D) (by simp)
   (Γs - .id).codRestrictOfInjective (Algebra.lsmul D D M ((q - 1) • F.coord s)) (hM s)
-    (hΓ.exists_smul_eq s)
+    fun m ↦ by simpa [Γs] using hΓ.exists_smul_eq s m
 
 private theorem smul_ofShiftNabla (s : ι) (m : M) :
-    ((q - 1) • F.coord s) • ofShiftNabla hM hΓ s m = Γ s m - m :=
-  LinearMap.codRestrictOfInjective_comp_apply _ (Algebra.lsmul D D M ((q - 1) • F.coord s)) _ _ m
+    ((q - 1) • F.coord s) • ofShiftNabla hM hΓ s m = Γ s m - m := by
+  refine (LinearMap.codRestrictOfInjective_comp_apply _
+    (Algebra.lsmul D D M ((q - 1) • F.coord s)) _ _ m).trans ?_
+  simp
 
 private theorem ofShiftNabla_smul (s : ι) (f : E) (m : M) :
     ofShiftNabla hM hΓ s (f • m) =
