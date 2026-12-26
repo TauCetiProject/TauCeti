@@ -15,6 +15,7 @@ public import Mathlib.Data.Finset.NatAntidiagonal
 public import Mathlib.Order.Interval.Finset.Defs
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Logic.Equiv.Basic
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 
@@ -49,6 +50,11 @@ by `ℕ`, and the positions of `Fin n` form the initial segment of length `n.cho
   `Fin n` as the iterated sum over `i < n` and `i < j < n`.
 * `TauCeti.sum_symmetric_pairs`: a symmetric double sum is its diagonal plus twice the sum
   over strictly increasing pairs.
+* `TauCeti.sum_product_self_eq_sum_diag_add_sum_lt_add_swap`: a sum over the ordered pairs of a
+  finite set as its diagonal plus a sum over the increasing pairs of the term plus its transpose;
+  `TauCeti.sum_univ_prod_eq_sum_diag_add_sum_lt_add_swap` is the case of all ordered pairs.
+* `TauCeti.sum_finTwoArrow_eq_sum_diag_add_sum_lt_add_swap`: the same split for a sum over the
+  words `Fin 2 → l` of length two.
 * `TauCeti.sum_univ_prod_eq_sum_lt_add_swap`: a sum over all ordered pairs of a function vanishing
   on the diagonal, as a sum over the increasing pairs of the term plus its transpose.
 * `TauCeti.sum_offDiag_eq_sum_lt_add_swap`: the same fold for a sum over the off-diagonal pairs
@@ -512,6 +518,36 @@ theorem sum_sum_filter_ne_max_eq {ι M : Type*} [LinearOrder ι] [AddCommMonoid 
         dsimp only
         rw [← sum_filter, sum_const]
 
+/-- **A sum over the ordered pairs of a finite set, split into the diagonal and the increasing
+pairs.** A function sums over `s ×ˢ s` to its sum over the diagonal, plus the sum over the
+increasing pairs of its value together with its value at the transposed pair. -/
+theorem sum_product_self_eq_sum_diag_add_sum_lt_add_swap {l M : Type*} [LinearOrder l]
+    [AddCommMonoid M] (s : Finset l) (F : l × l → M) :
+    ∑ ij ∈ s ×ˢ s, F ij =
+      ∑ a ∈ s, F (a, a) + ∑ ij ∈ s ×ˢ s with ij.1 < ij.2, (F ij + F ij.swap) := by
+  conv_lhs => rw [← diag_union_offDiag, sum_union (disjoint_diag_offDiag _), sum_diag,
+    sum_offDiag_eq_sum_lt_add_swap]
+
+/-- **A sum over all ordered pairs, split into the diagonal and the increasing pairs.** A function
+sums over `l × l` to its sum over the diagonal, plus the sum over the increasing pairs of its value
+together with its value at the transposed pair. -/
+theorem sum_univ_prod_eq_sum_diag_add_sum_lt_add_swap {l : Type*} [Fintype l] [LinearOrder l]
+    {M : Type*} [AddCommMonoid M] (F : l × l → M) :
+    ∑ ij : l × l, F ij =
+      ∑ a, F (a, a) + ∑ ij ∈ {ij : l × l | ij.1 < ij.2}, (F ij + F ij.swap) := by
+  rw [← univ_product_univ, sum_product_self_eq_sum_diag_add_sum_lt_add_swap]
+
+/-- A sum over the words `w : Fin 2 → l` of length two is its sum over the constant words, plus the
+sum over the increasing pairs of letters of the term and its transpose. -/
+theorem sum_finTwoArrow_eq_sum_diag_add_sum_lt_add_swap {l : Type*} [Fintype l] [LinearOrder l]
+    {M : Type*} [AddCommMonoid M] (f : l → l → M) :
+    ∑ w : Fin 2 → l, f (w 0) (w 1) =
+      ∑ a, f a a + ∑ ij ∈ {ij : l × l | ij.1 < ij.2}, (f ij.1 ij.2 + f ij.2 ij.1) := by
+  rw [Fintype.sum_finTwoArrow]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+  rw [← Fintype.sum_prod_type', sum_univ_prod_eq_sum_diag_add_sum_lt_add_swap]
+  simp only [Prod.fst_swap, Prod.snd_swap]
+
 /-- **A sum over all ordered pairs, folded onto the increasing ones.** A function vanishing on the
 diagonal sums over `l × l` to the sum over the increasing pairs of its value together with its
 value at the transposed pair. -/
@@ -519,36 +555,17 @@ theorem sum_univ_prod_eq_sum_lt_add_swap {l : Type*} [Fintype l] [LinearOrder l]
     [AddCommMonoid M] (F : l × l → M) (hdiag : ∀ a, F (a, a) = 0) :
     ∑ ij : l × l, F ij =
       ∑ ij ∈ {ij : l × l | ij.1 < ij.2}, (F ij + F ij.swap) := by
-  classical
-  rw [← univ_product_univ, ← sum_offDiag_eq_sum_product _ fun a _ ↦ hdiag a,
-    sum_offDiag_eq_sum_lt_add_swap]
+  rw [sum_univ_prod_eq_sum_diag_add_sum_lt_add_swap, Finset.sum_eq_zero fun a _ ↦ hdiag a,
+    zero_add]
 
 /-- A symmetric double sum is its diagonal plus twice the sum over increasing pairs. -/
 theorem sum_symmetric_pairs {α G : Type*} [Fintype α] [LinearOrder α] [AddCommMonoid G]
     (g : α → α → G) (hs : ∀ i j, g i j = g j i) :
     (∑ i, ∑ j, g i j) =
       (∑ i, g i i) + 2 • ∑ p : {p : α × α // p.1 < p.2}, g p.val.1 p.val.2 := by
-  classical
-  let F : α × α → G := fun p ↦ if p.1 = p.2 then 0 else g p.1 p.2
-  have hfold := sum_univ_prod_eq_sum_lt_add_swap F (by intro a; simp [F])
-  have hsplit : (∑ i, ∑ j, g i j) =
-      (∑ i, g i i) + ∑ p : α × α, F p := by
-    rw [Fintype.sum_prod_type, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hdiag : g i i = ∑ j, if i = j then g i j else 0 := by simp
-    rw [hdiag, ← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
-    intro j _
-    by_cases h : i = j <;> simp [F, h]
-  have hupper : (∑ p ∈ {p : α × α | p.1 < p.2}, g p.1 p.2) =
-      ∑ p : {p : α × α // p.1 < p.2}, g p.val.1 p.val.2 :=
-    Finset.sum_subtype _ (by simp) _
-  rw [hsplit, hfold, ← hupper, two_nsmul, ← Finset.sum_add_distrib]
-  congr 1
-  apply Finset.sum_congr rfl
-  intro p hp
-  have hp' : p.1 < p.2 := by simpa using hp
-  simp [F, hp'.ne, hp'.ne', hs]
+  rw [← Fintype.sum_prod_type', sum_univ_prod_eq_sum_diag_add_sum_lt_add_swap, ← sum_nsmul,
+    ← sum_subtype {p : α × α | p.1 < p.2} (by simp) fun p ↦ 2 • g p.1 p.2]
+  simp only [Prod.fst_swap, Prod.snd_swap, hs _ (Prod.fst _), two_nsmul]
 
 /-- **A product over the increasing pairs of a symmetric function is permutation invariant:**
 for symmetric `f`, `∏_{i<j} f (σ i) (σ j) = ∏_{i<j} f i j` for every permutation `σ`. -/
@@ -810,8 +827,7 @@ theorem sum_mul_sum_eq_sum_add_sum_filter_lt {ι R : Type*} [LinearOrder ι]
     [NonUnitalNonAssocSemiring R] (s : Finset ι) (f g : ι → R) :
     (∑ i ∈ s, f i) * (∑ j ∈ s, g j) =
       (∑ i ∈ s, f i * g i) + ∑ i ∈ s, ∑ j ∈ s with i < j, (f i * g j + f j * g i) := by
-  rw [sum_mul_sum, ← sum_product', ← diag_union_offDiag, sum_union (disjoint_diag_offDiag s),
-    sum_diag, TauCeti.sum_offDiag_eq_sum_lt_add_swap]
+  rw [sum_mul_sum, ← sum_product', TauCeti.sum_product_self_eq_sum_diag_add_sum_lt_add_swap]
   congr 1
   simp [Finset.sum_filter, Finset.sum_product]
 

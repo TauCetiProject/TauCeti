@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Sphere
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capped
-import Mathlib.Geometry.Manifold.WhitneyEmbedding
 import TauCeti.Geometry.Manifold.Instances.OnePoint.Tangent.Basic
-import TauCeti.Geometry.Symplectic.Floer.Tameness
 
 /-!
 # Solutions of the comparison family are spheres, with the energy of their class
@@ -199,15 +197,9 @@ theorem exists_contMDiff_onePoint_of_cappedComparison (h₀ : ω.Compatible J₀
       Tendsto u (cocompact (ℝ × ℝ)) (𝓝 (v ∞)) ∧ ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) v := by
   have hω := h₀.isNondegenerate
   have hJ₀ (x : M) := (h₀.compatibleAt x).tames
-  -- A Whitney embedding `e` of `M`, with respect to which `J₀` is uniformly tame.
-  obtain ⟨n, e, he, he_emb, -⟩ := exists_embedding_euclidean_of_compact (I := I) (M := M)
-  have he1 : ContMDiff I 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 1 e := he.of_le (by simp)
-  obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_almostComplexStructureAt J₀
-    isCompact_univ (fun x _ ↦ hJ₀ x) he1
   -- Beyond the radius `2 exp (2π (L + 3))` the data are standard, so `u` is `J₀`-holomorphic.
   obtain ⟨v, hvu, hlim, hv, -⟩ := hω.exists_tendsto_cocompact_and_contMDiff_onePoint J₀ hJ₀
-    (fun x ↦ (he1 x).mdifferentiableAt one_ne_zero) he_emb.injective hc
-    (fun x v ↦ hJc x trivial v) (T := 2 * Real.exp (2 * Real.pi * (comparisonNeckLength R + 3)))
+    (T := 2 * Real.exp (2 * Real.pi * (comparisonNeckLength R + 3)))
     hu (fun z hz ↦ h₀.isComplexLinearMap_perturbedMFDeriv_zero_of_cappedComparison_eq J hJ
       (h₀.cappedComparison_eq_of_lt_norm J hJ le_rfl (by simpa using hz)) (hfl z))
     hA.integrableOn

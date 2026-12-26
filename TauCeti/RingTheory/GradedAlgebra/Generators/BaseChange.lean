@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.RingTheory.GradedAlgebra.Generators
 
-import Mathlib.LinearAlgebra.TensorProduct.Decomposition
+import TauCeti.LinearAlgebra.TensorProduct.Decomposition
 
 /-!
 # Word spans and extension of scalars
@@ -65,19 +65,16 @@ isomorphism of the scalar extension of each word span in `e` with the word span 
 degree, if `A` is the direct sum of the word spans in `e`. -/
 noncomputable def _root_.AlgEquiv.wordSpanBaseChangeEquiv (n : Γ) :
     S ⊗[R] wordSpan R e deg n ≃ₗ[S] wordSpan S e' deg n :=
-  (LinearEquiv.ofBijective ((wordSpan R e deg n).toBaseChange S)
-    (DirectSum.IsInternal.toBaseChange_bijective (wordSpan R e deg) h n)).trans
-    (f.toLinearEquiv.ofSubmodules _ _ <| by
-      rw [← AlgEquiv.toAlgHom_toLinearMap, AlgHom.map_baseChange_wordSpan]
-      simp only [AlgEquiv.toAlgHom_apply, he])
+  h.summandBaseChangeEquiv f.toLinearEquiv <| by
+    rw [← AlgEquiv.toAlgHom_toLinearMap, AlgHom.map_baseChange_wordSpan]
+    simp only [AlgEquiv.toAlgHom_apply, he]
 
 /-- The isomorphism of word spans is the restriction of the isomorphism of algebras. -/
 @[simp]
 theorem _root_.AlgEquiv.coe_wordSpanBaseChangeEquiv_tmul {n : Γ} (a : S) (x : wordSpan R e deg n) :
     (f.wordSpanBaseChangeEquiv e e' he deg h n (a ⊗ₜ[R] x) : B) = f (a ⊗ₜ[R] (x : A)) := by
-  simp only [AlgEquiv.wordSpanBaseChangeEquiv, LinearEquiv.trans_apply,
-    LinearEquiv.ofBijective_apply, LinearEquiv.ofSubmodules_apply,
-    Submodule.coe_toBaseChange_tmul, AlgEquiv.toLinearEquiv_apply]
+  simp only [AlgEquiv.wordSpanBaseChangeEquiv, DirectSum.IsInternal.coe_summandBaseChangeEquiv_tmul,
+    AlgEquiv.toLinearEquiv_apply]
 
 end Equiv
 

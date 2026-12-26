@@ -42,14 +42,19 @@ The proof is by dimension shifting along the chosen embedding `0 ⟶ F ⟶ I ⟶
 injective sheaf, which is flasque, so that its Čech complexes are exact for all finite covers
 (`TopCat.Sheaf.quasiIso_cechAugmentation_prod_of_isFlasque`).
 
-* If `φ ∈ Φ` kills the Čech classes of degree one, then `φ s` lifts to `I(Y)` for every section `s`
-  of `Q` over `Y ∈ B`: the section lifts locally, hence, `Y` being quasi-compact, on a finite cover
-  of `Y` by members of `B`, and the differences of the local lifts form a Čech cocycle of `F`.
-  So `φ` annihilates `H¹(Y, F)`.
-* A product of two elements of `Φ` kills the positive degree Čech classes of `Q`: one factor lifts a
-  cocycle of `Q` to a cochain of `I`, and the other corrects the lift to a cocycle.
-* Finally `Hⁿ⁺¹(Y, Q) ⟶ Hⁿ⁺²(Y, F)` is onto, and induction on the degree, for all sheaves at
-  once, concludes.
+Since `I` is injective, each `φ ∈ Φ` extends to an endomorphism `τ` of this short exact sequence.
+The extension is not unique; choose one for each `φ`. Its component `τ.τ₃` is an endomorphism of
+`Q`.
+
+* If `φ ∈ Φ` kills the Čech classes of degree one, then `τ.τ₃ s` lifts to `I(Y)` for every section
+  `s` of `Q` over `Y ∈ B`: the section `s` lifts locally, hence, `Y` being quasi-compact, on a
+  finite cover of `Y` by members of `B`, and the differences of the local lifts form a Čech cocycle
+  of `F`, whose class `φ` kills. So `φ` annihilates `H¹(Y, F)`.
+* For two elements of `Φ` with chosen extensions `τ` and `τ'`, the composite of `τ.τ₃` and `τ'.τ₃`
+  kills the positive degree Čech classes of `Q`: applying `τ.τ₃` to a cocycle of `Q` makes it lift
+  to a cochain of `I`, and `τ'` corrects the lift to a cocycle.
+* Finally `Hⁿ⁺¹(Y, Q) ⟶ Hⁿ⁺²(Y, F)` is onto and compatible with `τ.τ₃` and `φ`, and induction on the
+  degree, for all sheaves at once, concludes.
 
 ## Main definitions
 
@@ -412,33 +417,22 @@ theorem cohomologyPresheafFunctor_map_app_eq_zero_of_isIdempotentElem {V : Type*
     ((Sheaf.cohomologyPresheafFunctor (Opens.grothendieckTopology X) (n + 1)).map
       (End.asHom (ρ a))).app
       (op Y) = 0 := by
-  have hΦ : ∀ φ ∈ ρ '' (I : Set V), ∀ ⦃ι : Type u⦄ [Finite ι] [Nonempty ι] (U : ι → Opens X)
-      (Y : Opens X), Y ∈ B → (∀ i, U i ∈ B) → Y ≤ ⨆ i, U i →
-        ∀ m, HomologicalComplex.homologyMap ((cechOn U Y).map (End.asHom φ)) (m + 1) = 0 := by
-    rintro _ ⟨b, hb, rfl⟩ ι _ _ U Y' hY' hU hYU m
-    exact hρ b hb U Y' hY' hU hYU m
   have hpow : I ^ 2 ^ n = I := hI.pow_eq (pow_ne_zero n two_ne_zero)
   have ha' : a ∈ Submodule.span V ((I : Set V) ^ 2 ^ n) := by
     rwa [← Submodule.span_pow, Submodule.span_eq, hpow]
-  let ψ := ((extFunctorObj ((freeYonedaSheafFunctor (Opens.grothendieckTopology X)).obj Y)
-    (n + 1)).mapEndRingHom F).comp ρ
-  have hψ (b : V) (x : Ext ((freeYonedaSheafFunctor (Opens.grothendieckTopology X)).obj Y) F
-      (n + 1)) : (ψ b).asHom x = x.comp (Ext.mk₀ (End.asHom (ρ b))) (add_zero _) := by
-    simp only [ψ, RingHom.comp_apply, CategoryTheory.Functor.mapEndRingHom_apply_asHom,
-      extFunctorObj_map, AddCommGrpCat.hom_ofHom]
-    -- `Ext.postcomp`, the value of `extFunctorObj` on a morphism, is composition by definition
-    rfl
-  have hker : Ideal.span ((I : Set V) ^ 2 ^ n) ≤ RingHom.ker ψ := Ideal.span_le.2 fun b hb ↦ by
-    refine End.ext ?_
-    ext x
-    rw [hψ, End.zero_asHom]
-    exact comp_mk₀_eq_zero_of_mem_pow hinf hcpt hbasis hY n _ hΦ
-      (Set.image_pow ρ (I : Set V) _ ▸ Set.mem_image_of_mem ρ hb) x
-  ext x
-  apply (F.H'AddEquivExt (n + 1) Y).injective
-  rw [Sheaf.cohomologyPresheafFunctor_map_app_apply, ← hψ, RingHom.mem_ker.1 (hker ha'),
-    End.zero_asHom]
-  exact (map_zero (F.H'AddEquivExt (n + 1) Y)).symm
+  let H := Sheaf.cohomologyPresheafFunctor (Opens.grothendieckTopology X) (n + 1) ⋙
+    (evaluation _ _).obj (op Y)
+  have : H.Additive := Functor.additive_of_iso
+    (Sheaf.cohomologyPresheafEvaluationIsoExtFunctorObj _ (n + 1) Y).symm
+  have hker : Ideal.span ((I : Set V) ^ 2 ^ n) ≤ RingHom.ker ((H.mapEndRingHom F).comp ρ) := by
+    refine Ideal.span_le.2 fun b hb ↦ End.ext ?_
+    rw [RingHom.comp_apply, Functor.mapEndRingHom_apply_asHom, End.zero_asHom]
+    refine cohomologyPresheafFunctor_map_app_eq_zero_of_mem_pow hinf hcpt hbasis (ρ '' I) ?_ hY n
+      (Set.image_pow ρ (I : Set V) _ ▸ Set.mem_image_of_mem ρ hb)
+    rintro _ ⟨c, hc, rfl⟩
+    exact hρ c hc
+  have h := congrArg End.asHom (RingHom.mem_ker.1 (hker ha'))
+  rwa [RingHom.comp_apply, Functor.mapEndRingHom_apply_asHom, End.zero_asHom] at h
 
 include hinf hcpt hbasis in
 /-- **Cartan's criterion.** Let `B` be a set of quasi-compact opens of `X` which is closed under
