@@ -973,8 +973,8 @@ theorem sum_eq_sum_explicitCor0_stabilizer {G : Type u} [Group G] {M : Type v} [
     [DistribMulAction G M] {X : Type w} [MulAction G X] [Fintype X]
     [Fintype (orbitRel.Quotient G X)] (f : X → M) (hf : ∀ (g : G) (x : X), f (g • x) = g • f x) :
     ∑ x, f x = ∑ ω : orbitRel.Quotient G X, (explicitCor0 G M (stabilizer G ω.out)
-      ⟨f ω.out, (FixedPoints.mem_addSubgroup _ _ _).2 fun g ↦
-        (hf _ _).symm.trans (congrArg f g.property)⟩ : M) := by
+      ⟨f ω.out, (FixedPoints.mem_addSubgroup _ _ _).2 fun g ↦ by
+        rw [Subgroup.smul_def, ← hf, mem_stabilizer_iff.1 g.property]⟩ : M) := by
   rw [← (selfEquivSigmaOrbitsQuotientStabilizer G X).symm.sum_comp f, Fintype.sum_sigma]
   refine Finset.sum_congr rfl fun ω _ ↦ ?_
   rw [coe_explicitCor0]

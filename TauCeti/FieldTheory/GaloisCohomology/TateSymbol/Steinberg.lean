@@ -17,11 +17,11 @@ evaluating it at `1` gives
 
 `1 - a = ∏ (1 - x)`, the product over the `n`-th roots `x` of `a`.
 
-If `a` is fixed by `G`, then `G` permutes these roots, and grouping the product by orbits writes `1
-- a` as the product of the norms of the `1 - x` from the stabilizers of representatives `x` of the
-orbits. In the language of `TauCeti.ContCohomology.HasTransferDivision`: the set of pairs of units
-with `a + b = 1` has transfer division by `n`. With `n` a prime `ℓ` this is the arithmetic input of
-Tate's transfer argument for the Steinberg relation between adic Kummer classes,
+If `a` is fixed by `G`, then `G` permutes these roots, and grouping the product by orbits writes
+`1 - a` as the product of the norms of the `1 - x` from the stabilizers of representatives `x` of
+the orbits. In the language of `TauCeti.ContCohomology.HasTransferDivision`: the set of pairs of
+units with `a + b = 1` has transfer division by `n`. With `n` a prime `ℓ` this is the arithmetic
+input of Tate's transfer argument for the Steinberg relation between adic Kummer classes,
 `TauCeti.adicKummerCup_eq_zero_of_add_eq_one`.
 
 The group `G` is any topological group acting on the field `Ω` whose action on the discrete group
@@ -93,9 +93,10 @@ theorem hasTransferDivision_add_eq_one {Ω : Type v} [Field Ω] [IsSepClosed Ω]
   have hf (g : G) (x : X) : f (g • x) = g • f x :=
     Additive.toMul.injective (Units.ext (by simp [f, smul_sub, hsmul]))
   refine ⟨orbitRel.Quotient G X, inferInstance, fun ω ↦ stabilizer G ω.out, fun _ ↦ inferInstance,
-    fun ω ↦ ⟨ω.out, (FixedPoints.mem_addSubgroup _ _ _).2 fun g ↦ congrArg Subtype.val g.property⟩,
-    fun ω ↦ ⟨f ω.out, (FixedPoints.mem_addSubgroup _ _ _).2 fun g ↦
-      (hf _ _).symm.trans (congrArg f g.property)⟩,
+    fun ω ↦ ⟨ω.out, (FixedPoints.mem_addSubgroup _ _ _).2 fun g ↦ by
+      rw [Subgroup.smul_def, ← SubMulAction.val_smul, mem_stabilizer_iff.1 g.property]⟩,
+    fun ω ↦ ⟨f ω.out, (FixedPoints.mem_addSubgroup _ _ _).2 fun g ↦ by
+      rw [Subgroup.smul_def, ← hf, mem_stabilizer_iff.1 g.property]⟩,
     fun ω ↦ ⟨?_, ω.out.property, by simp [f]⟩, Subtype.ext ?_⟩
   · beta_reduce
     rw [SubMulAction.stabilizer_of_subMul]

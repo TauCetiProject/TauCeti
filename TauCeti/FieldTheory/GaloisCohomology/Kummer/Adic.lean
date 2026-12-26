@@ -30,14 +30,15 @@ completion of `Kˣ`; its inverse and the adic Kummer map both reduce to the Kumm
 
 ## Main definitions
 
-* `TauCeti.adicKummerMap`: the adic Kummer map `Kˣ →* Multiplicative (H¹(G_K, ℤ_ℓ(1)))`.
+* `TauCeti.padicTateTwistKummerMap`: the adic Kummer map `Kˣ →* Multiplicative (H¹(G_K, ℤ_ℓ(1)))`.
 * `TauCeti.tateTwistProj`: the `G_K`-equivariant projection `ℤ_ℓ(1) → μ_{ℓʳ}`.
 
 ## Main results
 
-* `TauCeti.adicKummerMap_eq_mk`: any compatible system of roots computes the adic Kummer class.
-* `TauCeti.explicitCoeff1_tateTwistProj_adicKummerMap`: the reduction of the adic Kummer class
-  to level `ℓʳ` is the Kummer class.
+* `TauCeti.padicTateTwistKummerMap_eq_mk`: any compatible system of roots computes the adic
+  Kummer class.
+* `TauCeti.explicitCoeff1_tateTwistProj_padicTateTwistKummerMap`: the reduction of the adic
+  Kummer class to level `ℓʳ` is the Kummer class.
 
 ## References
 
@@ -56,8 +57,8 @@ variable (ℓ : ℕ) (K : Type*) [Field K]
 
 /-- **The adic Kummer map** `Kˣ → H¹(G_K, ℤ_ℓ(1))`, for `ℓ` invertible in `K`. It sends `a` to the
 class of `g ↦ (g αₙ / αₙ)ₙ` for any compatible system `α` of `ℓ`-power roots of `a`; see
-`TauCeti.adicKummerMap_eq_mk`. -/
-def adicKummerMap (hℓ : IsUnit (ℓ : K)) :
+`TauCeti.padicTateTwistKummerMap_eq_mk`. -/
+def padicTateTwistKummerMap (hℓ : IsUnit (ℓ : K)) :
     Kˣ →* Multiplicative (H1 (AbsoluteGaloisGroup K) (PadicTateTwist ℓ (SeparableClosure K))) :=
   ((tateKummerMap (AbsoluteGaloisGroup K) (nsmul_unitsCoeff_surjective hℓ)).comp
     (baseUnitsEquivInvariants K).toAddMonoidHom).toMultiplicativeRight
@@ -66,8 +67,8 @@ variable {ℓ K}
 
 /-- The adic Kummer map is the Kummer map of the `G_K`-module `(Kˢ)ˣ`, read through the
 identification of its invariants with `Kˣ`. -/
-theorem toAdd_adicKummerMap (hℓ : IsUnit (ℓ : K)) (a : Kˣ) :
-    (adicKummerMap ℓ K hℓ a).toAdd =
+theorem toAdd_padicTateTwistKummerMap (hℓ : IsUnit (ℓ : K)) (a : Kˣ) :
+    (padicTateTwistKummerMap ℓ K hℓ a).toAdd =
       tateKummerMap (AbsoluteGaloisGroup K) (nsmul_unitsCoeff_surjective hℓ)
         (baseUnitsEquivInvariants K (.ofMul a)) :=
   (rfl)
@@ -75,13 +76,13 @@ theorem toAdd_adicKummerMap (hℓ : IsUnit (ℓ : K)) (a : Kˣ) :
 /-- **The adic Kummer class is computed by any compatible system of roots**: if `α₀ = a` and
 `α₍ₙ₊₁₎ ^ ℓ = αₙ`, written additively in `(Kˢ)ˣ`, then the class of `a` is represented by
 `g ↦ (g αₙ / αₙ)ₙ`. -/
-theorem adicKummerMap_eq_mk (hℓ : IsUnit (ℓ : K)) {α : ℕ → UnitsCoeff K}
+theorem padicTateTwistKummerMap_eq_mk (hℓ : IsUnit (ℓ : K)) {α : ℕ → UnitsCoeff K}
     (hα : ∀ n, ℓ • α (n + 1) = α n) (a : Kˣ)
     (h0 : α 0 = baseUnitsEquivInvariants K (.ofMul a)) :
-    (adicKummerMap ℓ K hℓ a).toAdd =
+    (padicTateTwistKummerMap ℓ K hℓ a).toAdd =
       (tateKummerCocycle hα (h0 ▸ (baseUnitsEquivInvariants K (.ofMul a)).property) :
         H1 (AbsoluteGaloisGroup K) (PadicTateTwist ℓ (SeparableClosure K))) :=
-  (toAdd_adicKummerMap hℓ a).trans (tateKummerMap_eq_mk _ hα _ h0)
+  (toAdd_padicTateTwistKummerMap hℓ a).trans (tateKummerMap_eq_mk _ hα _ h0)
 
 /-- The projection `ℤ_ℓ(1) → μ_{ℓʳ}`, followed by the inclusion of `μ_{ℓʳ}` in `(Kˢ)ˣ`, is the
 `r`-th component of a point of the Tate module. -/
@@ -109,10 +110,11 @@ theorem continuous_tateTwistProj (r : ℕ) : Continuous (tateTwistProj ℓ K r) 
     (tateTwistProj_apply r x).symm
 
 /-- **The adic Kummer class reduces to the Kummer class** of every level `ℓʳ`. -/
-theorem explicitCoeff1_tateTwistProj_adicKummerMap (hℓ : IsUnit (ℓ : K)) (r : ℕ)
+theorem explicitCoeff1_tateTwistProj_padicTateTwistKummerMap (hℓ : IsUnit (ℓ : K)) (r : ℕ)
     (a : Kˣ) :
     explicitCoeff1 (AbsoluteGaloisGroup K) (PadicTateTwist ℓ (SeparableClosure K))
-        (tateTwistProj ℓ K r) (continuous_tateTwistProj r) (adicKummerMap ℓ K hℓ a).toAdd =
+        (tateTwistProj ℓ K r) (continuous_tateTwistProj r)
+        (padicTateTwistKummerMap ℓ K hℓ a).toAdd =
       (kummerMap K (ℓ ^ r) (hℓ.natCast_pow r) a).toAdd := by
   obtain ⟨α, h0, hα⟩ := exists_forall_smul_succ_eq (nsmul_unitsCoeff_surjective hℓ)
     (baseUnitsEquivInvariants K (.ofMul a) : UnitsCoeff K)
@@ -120,8 +122,8 @@ theorem explicitCoeff1_tateTwistProj_adicKummerMap (hℓ : IsUnit (ℓ : K)) (r 
       Units.map (algebraMap K (SeparableClosure K)).toMonoidHom a := by
     rw [← toMul_nsmul, pow_smul_eq_of_forall_smul_succ_eq hα, h0,
       toMul_coe_baseUnitsEquivInvariants, toMul_ofMul]
-  rw [adicKummerMap_eq_mk hℓ hα a h0, explicitCoeff1_mk, kummerMap_eq_kummerCocycleClass _ hroot,
-    kummerCocycleClass_def]
+  rw [padicTateTwistKummerMap_eq_mk hℓ hα a h0, explicitCoeff1_mk,
+    kummerMap_eq_kummerCocycleClass _ hroot, kummerCocycleClass_def]
   refine congrArg _ <| Subtype.ext <| funext fun g ↦ kummerCoeffIncl_injective K _ ?_
   rw [kummerCoeffIncl_kummerCocycle]
   -- `rw` cannot be used here: the equivariance proof inside `cocyclesMap1` is stated for `g • x`,

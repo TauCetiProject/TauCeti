@@ -29,8 +29,9 @@ on Matsumoto's presentation `TauCeti.SymbolGroup K` of `K₂(K)` by symbols.
 The target is the continuous cohomology of the compact module `ℤ_ℓ(2)`, not the inverse limit of the
 groups `H²(G_K, μ_{ℓʳ}^{⊗2})`. In general the map from the first to the second is not injective, so
 the Steinberg relation does not follow from the relations at finite level; it is proved by Tate's
-transfer argument, `TauCeti.ContCohomology.explicitCup11_tateKummerMap_eq_zero`. The reduction of
-`h_K` to level `ℓʳ` is the Galois symbol modulo `ℓʳ`. No finiteness condition is put on `K`.
+transfer argument,
+`TauCeti.ContCohomology.explicitCup11_tateKummerMap_eq_zero_of_hasTransferDivision`. The reduction
+of `h_K` to level `ℓʳ` is the Galois symbol modulo `ℓʳ`. No finiteness condition is put on `K`.
 
 ## Main definitions
 
@@ -70,8 +71,8 @@ def adicKummerCup (hℓ : IsUnit (ℓ : K)) (a b : Kˣ) :
   explicitCup11 (AbsoluteGaloisGroup K) (PadicTateTwist ℓ (SeparableClosure K))
     (PadicTateTwist ℓ (SeparableClosure K)) (PadicTateTwistTwo ℓ (SeparableClosure K))
     (PadicTateTwistTwo.tmul ℓ (SeparableClosure K)) PadicTateTwistTwo.continuous_tmul
-    (fun σ x y ↦ (PadicTateTwistTwo.galois_smul_tmul σ x y).symm) (adicKummerMap ℓ K hℓ a).toAdd
-    (adicKummerMap ℓ K hℓ b).toAdd
+    (fun σ x y ↦ (PadicTateTwistTwo.galois_smul_tmul σ x y).symm)
+    (padicTateTwistKummerMap ℓ K hℓ a).toAdd (padicTateTwistKummerMap ℓ K hℓ b).toAdd
 
 variable {ℓ K}
 
@@ -81,8 +82,8 @@ theorem adicKummerCup_def (hℓ : IsUnit (ℓ : K)) (a b : Kˣ) :
       explicitCup11 (AbsoluteGaloisGroup K) (PadicTateTwist ℓ (SeparableClosure K))
         (PadicTateTwist ℓ (SeparableClosure K)) (PadicTateTwistTwo ℓ (SeparableClosure K))
         (PadicTateTwistTwo.tmul ℓ (SeparableClosure K)) PadicTateTwistTwo.continuous_tmul
-        (fun σ x y ↦ (PadicTateTwistTwo.galois_smul_tmul σ x y).symm) (adicKummerMap ℓ K hℓ a).toAdd
-        (adicKummerMap ℓ K hℓ b).toAdd :=
+        (fun σ x y ↦ (PadicTateTwistTwo.galois_smul_tmul σ x y).symm)
+        (padicTateTwistKummerMap ℓ K hℓ a).toAdd (padicTateTwistKummerMap ℓ K hℓ b).toAdd :=
   (rfl)
 
 /-- **The Steinberg relation for adic Kummer classes**: `(a) ⌣ (b) = 0` in `H²(G_K, ℤ_ℓ(2))` if
@@ -90,8 +91,8 @@ theorem adicKummerCup_def (hℓ : IsUnit (ℓ : K)) (a b : Kˣ) :
 theorem adicKummerCup_eq_zero_of_add_eq_one (hℓ : IsUnit (ℓ : K)) {a b : Kˣ}
     (hab : (a : K) + b = 1) : adicKummerCup ℓ K hℓ a b = 0 := by
   have hn : (ℓ : SeparableClosure K) ≠ 0 := hℓ.natCast_ne_zero_of_algebra
-  rw [adicKummerCup, toAdd_adicKummerMap, toAdd_adicKummerMap]
-  refine explicitCup11_tateKummerMap_eq_zero _ _ _ _
+  rw [adicKummerCup, toAdd_padicTateTwistKummerMap, toAdd_padicTateTwistKummerMap]
+  refine explicitCup11_tateKummerMap_eq_zero_of_hasTransferDivision _ _ _ _
     (fun U _ _ ↦ hasTransferDivision_add_eq_one hn fun g x ↦ by
       rw [Subgroup.smul_def, Subgroup.smul_def, AlgEquiv.coe_toMul_smul, AlgEquiv.smul_def]) ?_
   rw [Set.mem_ofPred_eq, toMul_coe_baseUnitsEquivInvariants, toMul_coe_baseUnitsEquivInvariants]
@@ -177,8 +178,8 @@ theorem explicitCoeff2_tateTwistTwoProj_adicKummerCup (hℓ : IsUnit (ℓ : K)) 
         (tmulPairing (AbsoluteGaloisGroup K) (KummerCoeff K (ℓ ^ r))) continuous_of_discreteTopology
         smul_tmulPairing (kummerMap K (ℓ ^ r) (hℓ.natCast_pow r) a).toAdd
         (kummerMap K (ℓ ^ r) (hℓ.natCast_pow r) b).toAdd := by
-  rw [← explicitCoeff1_tateTwistProj_adicKummerMap,
-    ← explicitCoeff1_tateTwistProj_adicKummerMap, adicKummerCup]
+  rw [← explicitCoeff1_tateTwistProj_padicTateTwistKummerMap,
+    ← explicitCoeff1_tateTwistProj_padicTateTwistKummerMap, adicKummerCup]
   exact explicitCoeff2_explicitCup11 _ _ _ _ _ _ _ (PadicTateTwistTwo.tmul ℓ (SeparableClosure K))
     PadicTateTwistTwo.continuous_tmul (fun σ x y ↦ (PadicTateTwistTwo.galois_smul_tmul σ x y).symm)
     (tmulPairing (AbsoluteGaloisGroup K) (KummerCoeff K (ℓ ^ r))) continuous_of_discreteTopology
@@ -186,7 +187,7 @@ theorem explicitCoeff2_tateTwistTwoProj_adicKummerCup (hℓ : IsUnit (ℓ : K)) 
     (tateTwistProj ℓ K r) (tateTwistTwoProj ℓ K r) (continuous_tateTwistProj r)
     (continuous_tateTwistProj r) (continuous_tateTwistTwoProj r)
     (fun x y ↦ by simp only [tateTwistTwoProj_tmul, tateTwistProj_apply])
-    (adicKummerMap ℓ K hℓ a).toAdd (adicKummerMap ℓ K hℓ b).toAdd
+    (padicTateTwistKummerMap ℓ K hℓ a).toAdd (padicTateTwistKummerMap ℓ K hℓ b).toAdd
 
 /-- **The adic Tate symbol reduces to the Galois symbol** of every level `ℓʳ`: the reduction
 `H²(G_K, ℤ_ℓ(2)) → H²(G_K, μ_{ℓʳ}^{⊗2})` carries `h_K` to the degree-two Galois symbol modulo

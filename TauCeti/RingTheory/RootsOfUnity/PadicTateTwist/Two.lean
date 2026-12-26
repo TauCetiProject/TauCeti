@@ -17,9 +17,10 @@ import TauCeti.Topology.Algebra.Module.AutomaticContinuity
 
 For a domain `Ω` the second `p`-adic Tate twist is `ℤ_p(2) = ℤ_p(1) ⊗ ℤ_p(1)`, the tensor square
 over `ℤ_p` of `ℤ_p(1) = lim μ_{p^n}(Ω)`. It is a finitely generated free `ℤ_p`-module, and with its
-`ℤ_p`-module topology it is compact and Hausdorff. If `Ω` is an extension of a field `F`, then
-`Gal(Ω/F)` acts diagonally, `σ (x ⊗ y) = σ x ⊗ σ y`, which is multiplication by the square of the
-cyclotomic character, and this action is jointly continuous.
+`ℤ_p`-module topology it is compact and Hausdorff. If `Ω` is an algebra over `F`, then its
+`F`-automorphisms act diagonally, `σ (x ⊗ y) = σ x ⊗ σ y`, which is multiplication by the square of
+the cyclotomic character. For an extension of fields this action of `Gal(Ω/F)` is jointly
+continuous.
 
 For `Ω` a separable closure of `F` and `p` invertible in `F`, this is the coefficient module of the
 adic Tate symbol on `K₂(F)`. The canonical isomorphism `ℤ_p(2) ≅ lim μ_{p^n}^{⊗2}` depends on no
@@ -195,10 +196,10 @@ section Galois
 
 variable {p Ω}
 
-variable {F : Type*} [Field F] [Field Ω] [Algebra F Ω]
+variable {F : Type*} [CommSemiring F] [CommSemiring Ω] [Algebra F Ω]
 
-/-- `Gal(Ω/F)` acts diagonally on `ℤ_p(2)`, `σ (x ⊗ y) = σ x ⊗ σ y`: this is the tensor square of
-the Galois representation on `ℤ_p(1)`. -/
+/-- The automorphisms of an `F`-algebra `Ω` act diagonally on `ℤ_p(2)`, `σ (x ⊗ y) = σ x ⊗ σ y`:
+this is the tensor square of their representation on `ℤ_p(1)`. -/
 instance : DistribMulAction (Ω ≃ₐ[F] Ω) (PadicTateTwistTwo p Ω) :=
   letI : DistribMulAction (Ω ≃ₐ[F] Ω) (PadicTateTwist p Ω ⊗[ℤ_[p]] PadicTateTwist p Ω) :=
     DistribMulAction.compHom _ (Representation.tprod
@@ -215,8 +216,18 @@ theorem galois_smul_tmul (σ : Ω ≃ₐ[F] Ω) (x y : PadicTateTwist p Ω) :
   -- is `TensorProduct.map` on underlying maps
   rfl
 
-/-- **`Gal(Ω/F)` acts on `ℤ_p(2)` through the square of the cyclotomic character.** -/
-theorem smul_eq_cyclotomicCharacter_sq_smul (σ : Ω ≃ₐ[F] Ω) (z : PadicTateTwistTwo p Ω) :
+/-- The Galois action on `ℤ_p(2)` is `ℤ_p`-linear. -/
+instance : SMulCommClass (Ω ≃ₐ[F] Ω) ℤ_[p] (PadicTateTwistTwo p Ω) where
+  smul_comm σ a z := by
+    induction z using induction_on with
+    | tmul x y =>
+      rw [smul_tmul', galois_smul_tmul, galois_smul_tmul, smul_comm σ a x, smul_tmul']
+    | add z w hz hw => simp only [smul_add, hz, hw]
+
+/-- **The automorphisms of a domain `Ω` over `F` act on `ℤ_p(2)` through the square of the
+cyclotomic character.** -/
+theorem smul_eq_cyclotomicCharacter_sq_smul {Ω : Type*} [CommRing Ω] [IsDomain Ω] [Algebra F Ω]
+    (σ : Ω ≃ₐ[F] Ω) (z : PadicTateTwistTwo p Ω) :
     σ • z = ((cyclotomicCharacter Ω p σ.toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]) ^ 2 • z := by
   induction z using induction_on with
   | tmul x y =>
@@ -224,12 +235,9 @@ theorem smul_eq_cyclotomicCharacter_sq_smul (σ : Ω ≃ₐ[F] Ω) (z : PadicTat
       PadicTateTwist.smul_eq_cyclotomicCharacter_smul, ← smul_tmul', tmul_smul, smul_smul, sq]
   | add z w hz hw => rw [smul_add, smul_add, hz, hw]
 
-/-- The Galois action on `ℤ_p(2)` is `ℤ_p`-linear. -/
-instance : SMulCommClass (Ω ≃ₐ[F] Ω) ℤ_[p] (PadicTateTwistTwo p Ω) where
-  smul_comm σ a z := by simp only [smul_eq_cyclotomicCharacter_sq_smul, smul_comm a]
-
-/-- The Galois action on `ℤ_p(2)` is jointly continuous. -/
-instance : ContinuousSMul (Ω ≃ₐ[F] Ω) (PadicTateTwistTwo p Ω) where
+/-- The Galois action on `ℤ_p(2)` is jointly continuous, for every field extension `Ω/F`. -/
+instance {F Ω : Type*} [Field F] [Field Ω] [Algebra F Ω] :
+    ContinuousSMul (Ω ≃ₐ[F] Ω) (PadicTateTwistTwo p Ω) where
   continuous_smul := by
     have hχ : Continuous fun σ : Ω ≃ₐ[F] Ω ↦
         ((cyclotomicCharacter Ω p σ.toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]) :=

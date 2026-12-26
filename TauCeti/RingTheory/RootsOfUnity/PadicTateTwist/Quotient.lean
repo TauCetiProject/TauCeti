@@ -17,10 +17,10 @@ roots of unity the transition maps are surjective
 (`TauCeti.PadicTateTwist.tateModuleTransition_surjective`), hence so is the projection
 (`TauCeti.PadicTateTwist.proj_surjective`), and the general Tate-module isomorphism
 `TauCeti.TateModule.quotientEquivLevel` gives
-`ℤ_p(1) / p^n ≅ μ_{p^n}(K)` (`TauCeti.PadicTateTwist.quotientEquivRootsOfUnity`). For a field
-extension `K / F`, the projection intertwines the Galois action on `ℤ_p(1)` with the action of
-`Gal(K / F)` on `μ_{p^n}(K)` (`TauCeti.PadicTateTwist.proj_galois_smul`), so the
-isomorphism is Galois-equivariant
+`ℤ_p(1) / p^n ≅ μ_{p^n}(K)` (`TauCeti.PadicTateTwist.quotientEquivRootsOfUnity`). The
+projection intertwines the actions of the automorphisms of an `F`-algebra `K` on `ℤ_p(1)` and on
+`μ_{p^n}(K)` (`TauCeti.PadicTateTwist.proj_galois_smul`), so the isomorphism is equivariant; for a
+field extension `K / F` this is Galois-equivariance
 (`TauCeti.PadicTateTwist.quotientEquivRootsOfUnity_galoisRepresentation`).
 
 ## Main definitions
@@ -112,7 +112,7 @@ theorem natCard_quotient_range_nsmulAddMonoidHom [NeZero p]
 
 section Galois
 
-variable {F L : Type*} [Field F] [Field L] [Algebra F L] [Fact p.Prime]
+variable {F L : Type*} [CommSemiring F] [CommSemiring L] [Algebra F L] [Fact p.Prime]
 
 /-- **`ℤ_p(1) / p^n ≅ μ_{p^n}` is Galois-equivariant.** -/
 theorem quotientEquivRootsOfUnity_galoisRepresentation
