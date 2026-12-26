@@ -12,7 +12,11 @@ import Mathlib.LinearAlgebra.Matrix.CharP
 /-!
 # Lifts of projective transformations of prime power order
 
-Taking the iterated Frobenius root of a scalar power of a lift gives its scalar part.
+Over a perfect commutative ring of exponential characteristic `p`, a lift of a projective
+transformation killed by `p ^ n` is the sum of a scalar matrix and a matrix whose `p ^ n`-th
+power vanishes. For two-dimensional representations over a perfect field of characteristic
+`p`, the kernel of the nilpotent part supplies an eigenvector and hence a fixed point on the
+projective line.
 -/
 
 public section

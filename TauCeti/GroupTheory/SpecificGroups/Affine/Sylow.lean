@@ -8,7 +8,7 @@ module
 public import TauCeti.GroupTheory.SpecificGroups.Affine.Basic
 public import Mathlib.GroupTheory.Sylow
 public import Mathlib.Algebra.CharP.Reduced
-import Mathlib.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.RootsOfUnity.PPower
 import TauCeti.GroupTheory.PGroup.Basic
 
 /-!
@@ -42,8 +42,8 @@ theorem mem_affineTranslationSubgroup_iff_exists_pow_pow_eq_one (g : AffineGroup
     exact ⟨1, by rw [pow_one, ← map_pow, hv, map_one]⟩
   · rintro ⟨n, hn⟩
     rw [mem_affineTranslationSubgroup_iff, ← rightHom_eq_right]
-    rw [← Subgroup.mem_bot, ← rootsOfUnity_one, ← mem_rootsOfUnity_prime_pow_mul_iff' K p n,
-      mul_one, ← map_pow, hn, map_one]
+    rw [← Subgroup.mem_bot, ← pPowerRootsOfUnity_eq_bot p K, mem_pPowerRootsOfUnity_iff]
+    exact ⟨n, by rw [← map_pow, hn, map_one]⟩
 
 end TauCeti
 

@@ -8,9 +8,13 @@ module
 public import TauCeti.Topology.Compactification.OnePoint.ProjectiveLine
 public import Mathlib.GroupTheory.Sylow
 public import Mathlib.FieldTheory.Perfect
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InvariantLine
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.ProjectiveImage
+import TauCeti.GroupTheory.GroupAction.FixedPoints
+import TauCeti.LinearAlgebra.Projectivization.Action
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 import Mathlib.GroupTheory.GroupAction.SubMulAction.OfFixingSubgroup
-import Mathlib.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.RootsOfUnity.PPower
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.PrimePower
 import TauCeti.Topology.Compactification.OnePoint.Stabilizer
 import TauCeti.GroupTheory.PGroup.Basic
@@ -25,7 +29,10 @@ Over a perfect field of characteristic `p`, a nontrivial
 nonidentity element fixes a unique point. Moving it to infinity, the vanishing
 discriminants of lifts of group elements force all of them to be upper triangular.
 
-Consequently a finite subgroup of order divisible by `p` fixes a point exactly
+The normalizer preserves this unique point. Thus a two-dimensional representation
+whose projective image normalizes a nontrivial `p`-subgroup has an invariant line.
+
+A finite subgroup of order divisible by `p` fixes a point exactly
 when its Sylow `p`-subgroup is normal. For the reverse passage from a fixed point
 to normality, `OnePoint.pglStabilizerInftyEquiv` identifies its stabilizer in
 suitable coordinates with the affine group. This implication works over any field
@@ -40,7 +47,11 @@ public section
 open Matrix OnePoint MulAction
 open scoped MatrixGroups Pointwise
 
-variable {K : Type*} [Field K] [DecidableEq K] {p : ℕ} [Fact p.Prime] [CharP K p]
+variable {K : Type*} [Field K] {p : ℕ} [Fact p.Prime] [CharP K p]
+
+section
+
+variable [DecidableEq K]
 
 /-- A nonidentity projective transformation of `p`-power order in characteristic `p`
 fixes at most one point, even over an imperfect field. -/
@@ -62,9 +73,9 @@ theorem Matrix.ProjGenLinGroup.subsingleton_fixedBy_of_pow_pow_eq_one {g : PGL(2
   suffices (⟨g, hg'⟩ : fixingSubgroup PGL(2, K) ({x, y} : Set (OnePoint K))) = 1 from
     congrArg Subtype.val this
   apply u.injective
-  rw [map_one, ← Subgroup.mem_bot, ← rootsOfUnity_one, ← mem_rootsOfUnity_prime_pow_mul_iff' K p n,
-    mul_one, ← map_pow, map_eq_one_iff u u.injective]
-  exact Subtype.ext hn
+  rw [map_one, ← Subgroup.mem_bot, ← TauCeti.pPowerRootsOfUnity_eq_bot p K,
+    TauCeti.mem_pPowerRootsOfUnity_iff]
+  exact ⟨n, by rw [← map_pow, map_eq_one_iff u u.injective]; exact Subtype.ext hn⟩
 
 open Subgroup
 
@@ -98,9 +109,8 @@ theorem Matrix.ProjGenLinGroup.exists_smul_eq_self_of_pow_pow_eq_one {g : PGL(2,
   rw [sub_mulVec, sub_eq_zero] at hav
   obtain ⟨x, hx⟩ := (equivProjectivization K).surjective (Projectivization.mk K v hv)
   refine ⟨x, (equivProjectivization K).injective ?_⟩
-  rw [pglMk_smul, equivProjectivization_smul, hx, Projectivization.smul_mk,
-    Projectivization.mk_eq_mk_iff']
-  refine ⟨μ, Eq.trans ?_ hav.symm⟩
+  rw [pglMk_smul, equivProjectivization_smul, hx]
+  refine TauCeti.Projectivization.smul_mk_eq_mk_of_smul_eq_smul hv hv (c := μ) (hav.trans ?_)
   ext i
   simp [scalar_apply, mulVec_diagonal]
 
@@ -187,3 +197,50 @@ theorem Sylow.normal_iff_nonempty_fixedPoints_onePoint (P : Sylow p H)
     P.toSubgroup.Normal ↔ (fixedPoints H (OnePoint K)).Nonempty := by
   refine ⟨fun h ↦ ?_, fun ⟨_, hx⟩ ↦ P.normal_of_mem_fixedPoints_onePoint hx⟩
   exact (existsUnique_mem_fixedPoints_onePoint_of_normal P.toSubgroup P.isPGroup hP).exists
+
+end
+
+namespace MonoidHom
+
+variable [PerfectRing K p] {G : Type*} [Group G] {ρ : G →* GL (Fin 2) K}
+
+/-- Over a perfect field of characteristic `p`, a representation whose projective image
+normalizes a nontrivial `p`-subgroup of `PGL(2, K)` has an invariant line. -/
+theorem hasInvariantLine_of_le_normalizer {Q : Subgroup PGL(2, K)} (hQ : IsPGroup p Q)
+    (hQ₁ : Q ≠ ⊥) (hρ : ρ.projectiveImage ≤ Subgroup.normalizer Q) : ρ.HasInvariantLine := by
+  classical
+  obtain ⟨x, hx, hu⟩ := hQ.existsUnique_mem_fixedPoints_onePoint hQ₁
+  let L := equivProjectivization K x
+  refine hasInvariantLine_iff_exists_mulVec_eq_smul.mpr ⟨L.rep, L.rep_ne_zero, fun g ↦ ?_⟩
+  have h := hu _ (TauCeti.smul_mem_fixedPoints_of_mem_normalizer
+    (hρ (ρ.mk_mem_projectiveImage g)) hx)
+  have he := congrArg (equivProjectivization K) h
+  rw [pglMk_smul, equivProjectivization_smul, ← (equivProjectivization K x).mk_rep,
+    Projectivization.smul_mk,
+    Projectivization.mk_eq_mk_iff'] at he
+  obtain ⟨c, hc⟩ := he
+  exact ⟨c, hc.symm⟩
+
+/-- **The projective image of a two-dimensional representation without an invariant line has no
+nontrivial normal `p`-subgroup**, over a perfect field of characteristic `p`. -/
+theorem eq_bot_of_isPGroup_of_not_hasInvariantLine (hρ : ¬ ρ.HasInvariantLine)
+    (N : Subgroup ρ.projectiveImage) [N.Normal] (hN : IsPGroup p N) : N = ⊥ := by
+  by_contra hN₁
+  refine hρ (hasInvariantLine_of_le_normalizer (Q := N.map ρ.projectiveImage.subtype)
+    (hN.map _) ?_ ?_)
+  · rwa [Ne, Subgroup.map_eq_bot_iff_of_injective _ ρ.projectiveImage.subtype_injective]
+  · have := Subgroup.le_normalizer_map (H := N) ρ.projectiveImage.subtype
+    rwa [Subgroup.normalizer_eq_top, ← MonoidHom.range_eq_map, Subgroup.range_subtype] at this
+
+/-- Over a perfect field of characteristic `p`, the projective image of a two-dimensional
+representation without an invariant line is not isomorphic to any group with a nontrivial normal
+`p`-subgroup. -/
+theorem isEmpty_mulEquiv_of_isPGroup (hρ : ¬ ρ.HasInvariantLine) {H : Type*} [Group H]
+    {N : Subgroup H} [N.Normal] (hN : IsPGroup p N) (hN₁ : N ≠ ⊥) :
+    IsEmpty (ρ.projectiveImage ≃* H) := by
+  refine ⟨fun e ↦ hN₁ ?_⟩
+  rw [← Subgroup.map_comap_eq_self_of_surjective (f := e.toMonoidHom) e.surjective N,
+    eq_bot_of_isPGroup_of_not_hasInvariantLine hρ (N.comap e.toMonoidHom)
+      (hN.comap_of_injective _ e.injective), Subgroup.map_bot]
+
+end MonoidHom
