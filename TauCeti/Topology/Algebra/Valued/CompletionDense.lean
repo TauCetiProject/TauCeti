@@ -25,6 +25,8 @@ precision `w r` with `r ≠ 0`. Then `ι` induces an isomorphism of the completi
 
 * `Valuation.isUniformInducing_withValMap`: a map of valued division rings with compatible
   valuations and coinitial values is uniformly inducing.
+* `Valuation.isEquiv_comap_completionMapRingHom`: a continuous map of valued fields with compatible
+  valuations induces a map of completions compatible with the extended valuations.
 -/
 
 public section
@@ -81,19 +83,21 @@ theorem denseRange_withValMap_of_dense (hd : ∀ l r : L, r ≠ 0 → ∃ a, w (
   rw [add_sub_cancel] at hmem
   exact ⟨_, hmem, Set.mem_range_self _⟩
 
+private theorem exists_ne_zero_le_of_dense (hd : ∀ l r : L, r ≠ 0 → ∃ a, w (ι a - l) < w r)
+    (r : L) (hr : r ≠ 0) : ∃ a, a ≠ 0 ∧ w (ι a) ≤ w r := by
+  obtain ⟨a, ha⟩ := hd r r hr
+  have hwa : w (ι a) = w r := Valuation.map_eq_of_sub_lt _ ha
+  refine ⟨a, ?_, hwa.le⟩
+  rintro rfl
+  rw [map_zero, map_zero] at hwa
+  exact (w.ne_zero_iff.mpr hr) hwa.symm
+
 /-- **A dense valued subfield has the same completion.** The ring isomorphism of completions
 induced by a map `ι : K →+* L` of valued fields with dense image. -/
 noncomputable def completionRingEquivOfDense (h : (w.comap ι).IsEquiv v)
     (hd : ∀ l r : L, r ≠ 0 → ∃ a, w (ι a - l) < w r) :
     v.Completion ≃+* w.Completion :=
-  have hc : ∀ r : L, r ≠ 0 → ∃ a, a ≠ 0 ∧ w (ι a) ≤ w r := fun r hr ↦ by
-    obtain ⟨a, ha⟩ := hd r r hr
-    have hwa : w (ι a) = w r := Valuation.map_eq_of_sub_lt _ ha
-    refine ⟨a, ?_, hwa.le⟩
-    rintro rfl
-    rw [map_zero, map_zero] at hwa
-    exact (w.ne_zero_iff.mpr hr) hwa.symm
-  (isUniformInducing_withValMap v w ι h hc).completionRingEquiv
+  (isUniformInducing_withValMap v w ι h (exists_ne_zero_le_of_dense v w ι hd)).completionRingEquiv
     (denseRange_withValMap_of_dense v w ι hd)
 
 variable {v w ι}
@@ -130,11 +134,12 @@ variable {K L : Type*} [Field K] [Field L] {Γ₀ Λ₀ : Type*}
   [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Λ₀]
   {v : Valuation K Γ₀} {w : Valuation L Λ₀} {ι : K →+* L}
 
-/-- The isomorphism of completions is compatible with the extended valuations. -/
-theorem isEquiv_comap_completionRingEquivOfDense (h : (w.comap ι).IsEquiv v)
-    (hd : ∀ l r : L, r ≠ 0 → ∃ a, w (ι a - l) < w r) :
+/-- A continuous map of valued fields with compatible valuations induces a map of completions
+that is compatible with the extended valuations. -/
+theorem isEquiv_comap_completionMapRingHom (h : (w.comap ι).IsEquiv v)
+    (hι : Continuous (WithVal.map v w ι)) :
     ((Valued.v : Valuation w.Completion Λ₀).comap
-      (completionRingEquivOfDense v w ι h hd).toRingHom).IsEquiv
+      (Completion.mapRingHom (WithVal.map v w ι) hι)).IsEquiv
       (Valued.v : Valuation v.Completion Γ₀) := by
   refine Valuation.isEquiv_of_val_le_one fun z ↦ ?_
   have hS : IsClopen {z : v.Completion | Valued.v z ≤ 1} := by
@@ -143,20 +148,36 @@ theorem isEquiv_comap_completionRingEquivOfDense (h : (w.comap ι).IsEquiv v)
   have hT : IsClopen {z : w.Completion | Valued.v z ≤ 1} := by
     simpa only [Valuation.restrict_le_one_iff] using
       Valued.isClopen_closedBall (R := w.Completion) (r := 1) one_ne_zero
-  let e : v.Completion ≃ₜ w.Completion :=
-    { toEquiv := (completionRingEquivOfDense v w ι h hd).toEquiv
-      continuous_toFun := continuous_completionRingEquivOfDense h hd
-      continuous_invFun := continuous_completionRingEquivOfDense_symm h hd }
+  have hT' := hT.preimage (f := Completion.mapRingHom (WithVal.map v w ι) hι)
+    Completion.continuous_map
   have hcl : IsClosed {z : v.Completion |
-      Valued.v (completionRingEquivOfDense v w ι h hd z) ≤ 1 ↔ Valued.v z ≤ 1} := by
-    -- `e` has the underlying function of `completionRingEquivOfDense` by its definition
-    have he : ⇑e = completionRingEquivOfDense v w ι h hd := rfl
-    simpa only [iff_comm, he] using e.isClosed_setOfPred_iff hS hT
+      Valued.v (Completion.mapRingHom (WithVal.map v w ι) hι z) ≤ 1 ↔ Valued.v z ≤ 1} := by
+    convert ((hT'.inter hS).union (hT'.compl.inter hS.compl)).isClosed using 1
+    ext z
+    simp only [Set.mem_union, Set.mem_inter_iff, Set.mem_compl_iff, Set.mem_preimage,
+      Set.mem_ofPred_eq]
+    tauto
   refine UniformSpace.Completion.induction_on z hcl fun a ↦ ?_
-  rw [Valuation.comap_apply, RingEquiv.coe_toRingHom,
-    completionRingEquivOfDense_coe, Valued.valuedCompletion_apply,
+  rw [Valuation.comap_apply, Completion.mapRingHom_coe hι, Valued.valuedCompletion_apply,
     Valued.valuedCompletion_apply]
   exact h.le_one_iff_le_one
+
+/-- The isomorphism of completions is compatible with the extended valuations. -/
+theorem isEquiv_comap_completionRingEquivOfDense (h : (w.comap ι).IsEquiv v)
+    (hd : ∀ l r : L, r ≠ 0 → ∃ a, w (ι a - l) < w r) :
+    ((Valued.v : Valuation w.Completion Λ₀).comap
+      (completionRingEquivOfDense v w ι h hd).toRingHom).IsEquiv
+      (Valued.v : Valuation v.Completion Γ₀) := by
+  have hι : Continuous (WithVal.map v w ι) :=
+    (isUniformInducing_withValMap v w ι h
+      (exists_ne_zero_le_of_dense v w ι hd)).uniformContinuous.continuous
+  have he : (completionRingEquivOfDense v w ι h hd).toRingHom =
+      Completion.mapRingHom (WithVal.map v w ι) hι := by
+    refine DFunLike.coe_injective (Completion.ext (continuous_completionRingEquivOfDense h hd)
+      Completion.continuous_map fun a ↦ ?_)
+    exact (completionRingEquivOfDense_coe h hd a).trans (Completion.mapRingHom_coe hι a).symm
+  rw [he]
+  exact isEquiv_comap_completionMapRingHom h hι
 
 end Valuation
 
