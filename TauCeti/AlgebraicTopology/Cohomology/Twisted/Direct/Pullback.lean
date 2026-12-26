@@ -11,6 +11,9 @@ public import TauCeti.Logic.Function.Extend
 import TauCeti.AlgebraicTopology.SimplicialSet.TopAdj
 
 /-!
+
+The map `TauCeti.LocalCoefficientSystem.cochainComplexPullbackMap` combines pullback of
+absolute cochains with a morphism of coefficient systems.
 # Pullback of singular cochains with local coefficients
 
 A continuous map `f : X ⟶ Y` pulls a cochain valued in a local system `L` on `Y` back to a

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Basic
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 public import TauCeti.Algebra.Homology.HomologySequenceLemmas
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Coefficients
@@ -66,6 +65,9 @@ over `ℤ`.
   `TopPair.quasiIso_directCochainComplexMap_of_isWeakHomotopyEquivalence`: the same for relative
   cohomology of a map of pairs which is a weak homotopy equivalence on the ambient spaces and on
   the subspaces.
+
+* `TauCeti.LocalCoefficientSystem.quasiIso_cochainComplexPullbackMap`: a weak homotopy
+  equivalence and an isomorphism of coefficients give a quasi-isomorphism of cochains.
 
 ## References
 
@@ -274,10 +276,9 @@ variable {R : Type u} [Ring R] {Y Y' : TopCat.{v}}
   {L : LocalCoefficientSystem.{u, v, v} R Y'} (η : (pullback g.hom).obj L ⟶ K) [IsIso η]
 
 /-- **The total complexes.** A weak homotopy equivalence `g : Y ⟶ Y'` and an isomorphism `g*L ≅ K`
-induce a quasi-isomorphism `C*(Y'; L) ⟶ C*(Y; K)` of the filtered complexes, whose cochains are
-reindexed along `ℕ ⊆ ℤ`. -/
-theorem quasiIso_extendMap_cochainComplexPullbackMap (hgw : g.hom.IsWeakHomotopyEquivalence) :
-    QuasiIso (extendMap (cochainComplexPullbackMap g η) ComplexShape.embeddingUpNat) := by
+induce a quasi-isomorphism `C*(Y'; L) ⟶ C*(Y; K)` of cochain complexes. -/
+theorem quasiIso_cochainComplexPullbackMap (hgw : g.hom.IsWeakHomotopyEquivalence) :
+    QuasiIso (cochainComplexPullbackMap g η) := by
   have := hgw.quasiIso_cochainComplexPullback L
   infer_instance
 

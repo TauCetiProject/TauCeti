@@ -111,29 +111,13 @@ sequence `TauCeti.LocalCoefficientSystem.cochainFiltrationSpectralSequence` is i
 `TauCeti.filteredSpaceCohomologySpectralSequence` with coefficients `M`. -/
 def cochainFiltrationSpectralSequenceConstantIso (hX : Monotone X) :
     cochainFiltrationSpectralSequence ((constantFunctor Y).obj M) hX ≅
-      filteredSpaceCohomologySpectralSequence (ModuleCat.of R R) R M hX where
-  hom := CochainComplex.decreasingFiltrationSpectralSequenceMap _ _
-    (extendMap (cochainComplexConstantIso Y M).hom ComplexShape.embeddingUpNat)
-    fun p ↦ factors_singularCochainFiltration_cochainComplexConstantIso_hom M X (p - 1)
-  inv := CochainComplex.decreasingFiltrationSpectralSequenceMap _ _
-    (extendMap (cochainComplexConstantIso Y M).inv ComplexShape.embeddingUpNat)
-    fun p ↦ factors_cochainFiltration_cochainComplexConstantIso_inv M X (p - 1)
-  hom_inv_id := by
-    have e : extendMap (cochainComplexConstantIso Y M).hom ComplexShape.embeddingUpNat ≫
-        extendMap (cochainComplexConstantIso Y M).inv ComplexShape.embeddingUpNat = 𝟙 _ := by
-      rw [← extendMap_comp, Iso.hom_inv_id, extendMap_id]
-    rw [← CochainComplex.decreasingFiltrationSpectralSequenceMap_comp _ _ _ _
-        (fun p ↦ by rw [e, Category.comp_id]; exact Subobject.factors_self _),
-      CochainComplex.decreasingFiltrationSpectralSequenceMap_congr e,
-      CochainComplex.decreasingFiltrationSpectralSequenceMap_id]
-  inv_hom_id := by
-    have e : extendMap (cochainComplexConstantIso Y M).inv ComplexShape.embeddingUpNat ≫
-        extendMap (cochainComplexConstantIso Y M).hom ComplexShape.embeddingUpNat = 𝟙 _ := by
-      rw [← extendMap_comp, Iso.inv_hom_id, extendMap_id]
-    rw [← CochainComplex.decreasingFiltrationSpectralSequenceMap_comp _ _ _ _
-        (fun p ↦ by rw [e, Category.comp_id]; exact Subobject.factors_self _),
-      CochainComplex.decreasingFiltrationSpectralSequenceMap_congr e,
-      CochainComplex.decreasingFiltrationSpectralSequenceMap_id]
+      filteredSpaceCohomologySpectralSequence (ModuleCat.of R R) R M hX :=
+  CochainComplex.decreasingFiltrationSpectralSequenceIso
+    (antitone_cochainFiltration_sub_one _ hX)
+    (antitone_singularCochainFiltration_sub_one _ _ _ hX)
+    ((ComplexShape.embeddingUpNat.extendFunctor _).mapIso (cochainComplexConstantIso Y M))
+    (fun p ↦ factors_singularCochainFiltration_cochainComplexConstantIso_hom M X (p - 1))
+    (fun p ↦ factors_cochainFiltration_cochainComplexConstantIso_inv M X (p - 1))
 
 /-- The comparison is the morphism of spectral sequences induced by the isomorphism
 `TauCeti.LocalCoefficientSystem.cochainComplexConstantIso` of cochain complexes, which respects the

@@ -12,6 +12,9 @@ public import Mathlib.Topology.Homotopy.Equiv
 public import TauCeti.Topology.Category.TopCat.Fiber
 
 /-!
+
+A map preserving both levels of nested subsets induces `TopPair.ofInclusionRestrictMap`,
+compatible with identities and composition.
 # Topological pairs of nested subsets, and maps between pairs of subsets
 
 A continuous map `g : X ⟶ Y` carrying a subset `B ⊆ X` into a subset `B' ⊆ Y` induces a map of
@@ -271,6 +274,44 @@ lemma ofInclusionMap_fst (g : C(t, t')) (hg : ∀ x : t, (x : X) ∈ s → (g x 
 lemma ofInclusionMap_snd_apply (g : C(t, t')) (hg : ∀ x : t, (x : X) ∈ s → (g x : Y) ∈ s')
     (x : s) : (Hom.snd (ofInclusionMap hst hst' g hg) x).val = (g ⟨x.val, hst x.property⟩).val :=
         (rfl)
+
+section Restrict
+
+variable (hst hst')
+
+variable (g : X ⟶ Y) (hs : Set.MapsTo g s s') (ht : Set.MapsTo g t t')
+
+/-- Restrict a map carrying `s` into `s'` and `t` into `t'` to a map of the nested pairs. -/
+def ofInclusionRestrictMap : ofInclusion hst ⟶ ofInclusion hst' :=
+  ofInclusionMap _ _ ⟨ht.restrict, g.hom.continuous.restrict ht⟩ fun _ hx ↦ hs hx
+
+@[simp]
+lemma ofInclusionRestrictMap_fst_apply (x : (ofInclusion hst).fst) :
+    (Hom.fst (ofInclusionRestrictMap hst hst' g hs ht) x).val = g x.val := (rfl)
+
+@[simp]
+lemma ofInclusionRestrictMap_snd_apply (x : (ofInclusion hst).snd) :
+    (Hom.snd (ofInclusionRestrictMap hst hst' g hs ht) x).val = g x.val := (rfl)
+
+/-- The ambient restriction commutes with the inclusions into the ambient spaces. -/
+@[reassoc]
+lemma ofInclusionRestrictMap_fst_comp_ofSubset_map :
+    Hom.fst (ofInclusionRestrictMap hst hst' g hs ht) ≫ (ofSubset t').map =
+      (ofSubset t).map ≫ g := (rfl)
+
+@[simp]
+lemma ofInclusionRestrictMap_id :
+    ofInclusionRestrictMap hst hst (𝟙 X) (Set.mapsTo_id s) (Set.mapsTo_id t) = 𝟙 _ := by
+  ext : 2 <;> rfl
+
+@[reassoc]
+lemma ofInclusionRestrictMap_comp (k : Y ⟶ Z) (hs' : Set.MapsTo k s' s'')
+    (ht' : Set.MapsTo k t' t'') :
+    ofInclusionRestrictMap hst hst'' (g ≫ k) (hs'.comp hs) (ht'.comp ht) =
+      ofInclusionRestrictMap hst hst' g hs ht ≫ ofInclusionRestrictMap hst' hst'' k hs' ht' := by
+  ext : 2 <;> rfl
+
+end Restrict
 
 @[simp]
 lemma ofInclusionMap_id :

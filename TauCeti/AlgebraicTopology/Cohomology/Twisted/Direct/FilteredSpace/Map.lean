@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.FilteredSpace
-public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Functoriality.CoefficientMap
+public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Functoriality
 public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Basic
 
 /-!
@@ -23,12 +23,14 @@ their quotients. Both are functorial, and natural in the local systems.
 
 The stages and quotients are the cochains of the pairs `(Y, X q)` and `(X b, X a)`, and on them the
 maps are those induced by the maps of pairs `(Y, X q) ⟶ (Y', X' q)` and `(X b, X a) ⟶ (X' b, X' a)`
-(`TauCeti.filteredSpaceStepMap`), with the values changed along the restriction of `η`
+(`TopPair.ofInclusionRestrictMap`), with the values changed along the restriction of `η`
 (`TauCeti.LocalCoefficientSystem.cochainFiltrationMap_comp_cochainFiltrationIso_hom`,
 `LocalCoefficientSystem.cochainFiltrationCokernelMap_comp_cochainFiltrationCokernelIso_hom`).
 
 ## Main definitions
 
+* `TopPair.ofInclusionRestrictMap` (imported) sends `(X b, X a)` to `(X' b, X' a)` when `g`
+  carries the two stages into their counterparts.
 * `TauCeti.LocalCoefficientSystem.cochainFiltrationMap`: the map on the stages.
 * `TauCeti.LocalCoefficientSystem.cochainFiltrationCokernelMap`: the map on the quotients.
 
@@ -71,6 +73,7 @@ lemma cochainFiltrationι_comp_extendMap_cochainComplexPullbackMap :
         cochainFiltrationι K X q := by
   rw [cochainFiltrationι_def, cochainFiltrationι_def, ← extendMap_comp, ← extendMap_comp,
     TopPair.directCochainComplexPullbackMap_comp_directCochainComplexι]
+  -- The ambient objects of the subset pairs reduce to Y and Y' in the dependent systems.
   exact congrArg (fun φ ↦ extendMap ((TopPair.ofSubset (X' q)).directCochainComplexι L ≫ φ) _)
     (cochainComplexPullbackMap_eqToHom_comp (TopPair.ofSubsetMap_fst g hg) η).symm
 
@@ -152,45 +155,6 @@ lemma cochainFiltrationMap_naturality {J : LocalCoefficientSystem.{u, v, max v w
 
 end Stage
 
-section Pair
-
-variable {Y Y' : TopCat.{v}} {X : ℤ → Set Y} {X' : ℤ → Set Y'} {a b : ℤ}
-  (hX : X a ⊆ X b) (hX' : X' a ⊆ X' b) (g : Y ⟶ Y')
-  (hga : Set.MapsTo g (X a) (X' a)) (hgb : Set.MapsTo g (X b) (X' b))
-
-/-- The induced pair map only depends on the inclusions and preservation of both endpoints. -/
-def filtrationPairMap :
-    TopPair.ofInclusion hX ⟶ TopPair.ofInclusion hX' :=
-  TopPair.ofInclusionMap _ _ ⟨hgb.restrict, g.hom.continuous.restrict hgb⟩
-    fun _ hx ↦ hga hx
-
-/-- The ambient component of the map of pairs `(X b, X a) ⟶ (X' b, X' a)` induced by `g` sends
-`x` to `g x`. -/
-@[simp]
-lemma filtrationPairMap_fst_apply
-    (x : (TopPair.ofInclusion hX).fst) :
-    (TopPair.Hom.fst (filtrationPairMap hX hX' g hga hgb) x).val = g x.val :=
-  congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply _ _ x)
-
-/-- The subspace component of the map of pairs `(X b, X a) ⟶ (X' b, X' a)` induced by `g` sends
-`x` to `g x`. -/
-@[simp]
-lemma filtrationPairMap_snd_apply
-    (x : (TopPair.ofInclusion hX).snd) :
-    (TopPair.Hom.snd (filtrationPairMap hX hX' g hga hgb) x).val = g x.val :=
-  TopPair.ofInclusionMap_snd_apply _ _ x
-
-/-- The ambient component of the map of pairs `(X b, X a) ⟶ (X' b, X' a)` induced by `g` commutes
-with `g` and the inclusions of `X b` and `X' b`. -/
-@[reassoc]
-lemma filtrationPairMap_fst_comp_ofSubset_map :
-    TopPair.Hom.fst (filtrationPairMap hX hX' g hga hgb) ≫ (TopPair.ofSubset (X' b)).map =
-      (TopPair.ofSubset (X b)).map ≫ g := by
-  ext x
-  exact filtrationPairMap_fst_apply hX hX' g hga hgb x
-
-end Pair
-
 section Cokernel
 
 variable {R : Type u} [Ring R] {Y Y' Y'' : TopCat.{v}} {X : ℤ → Set Y} {X' : ℤ → Set Y'}
@@ -214,8 +178,9 @@ lemma ofLE_comp_cochainFiltrationMap :
   rw [← cancel_mono (cochainFiltration K X a).arrow]
   simp
 
-/-- **The map on the quotients of the filtrations.** For `a ≤ b`, a map `g : Y ⟶ Y'` of filtered
-spaces and a morphism `η : g*L ⟶ K` of local systems induce a map from the quotient of the stage at
+/-- **The map on the quotients of the filtrations.** For `X a ⊆ X b` and `X' a ⊆ X' b`, a map
+`g : Y ⟶ Y'` carrying `X a` into `X' a` and `X b` into `X' b`, and a morphism `η : g*L ⟶ K`, induce
+a map from the quotient of the stage at
 `a` by the stage at `b` of the filtration of `C*(Y'; L)` to that of `C*(Y; K)`. -/
 def cochainFiltrationCokernelMap :
     cokernel (Subobject.ofLE _ _ (cochainFiltration_anti L hX')) ⟶
@@ -282,9 +247,10 @@ private lemma directCochainComplexPullbackMap_comp_directCochainComplexMap_inner
         (TopTriple.innerToTotal.app (TopTriple.ofSubset hX)) K =
     TopPair.directCochainComplexMap
         (TopTriple.innerToTotal.app (TopTriple.ofSubset hX')) L ≫
-      TopPair.directCochainComplexPullbackMap (filtrationPairMap hX hX' g hga hgb)
-        (pullbackSquareMap (filtrationPairMap_fst_comp_ofSubset_map hX hX' g hga hgb) η) := by
-  have w := filtrationPairMap_fst_comp_ofSubset_map hX hX' g hga hgb
+      TopPair.directCochainComplexPullbackMap (TopPair.ofInclusionRestrictMap hX hX' g hga hgb)
+        (pullbackSquareMap
+            (TopPair.ofInclusionRestrictMap_fst_comp_ofSubset_map hX hX' g hga hgb) η) := by
+  have w := TopPair.ofInclusionRestrictMap_fst_comp_ofSubset_map hX hX' g hga hgb
   -- Both sides restrict a cochain of `Y'` to a cochain of `X b`: compare them there.
   refine (cancel_mono ((TopPair.ofInclusion hX).directCochainComplexι
     ((TopPair.ofSubset (X b)).subspaceSystem K))).1 ?_
@@ -298,10 +264,10 @@ private lemma directCochainComplexPullbackMap_comp_directCochainComplexMap_inner
   have h₃ := cochainComplexPullback_comp_cochainComplexPullbackMap_pullbackSquareMap w η
   have h₄ := TopPair.directCochainComplexMap_comp_directCochainComplexι_assoc
     (TopTriple.innerToTotal.app (TopTriple.ofSubset hX')) L
-    (cochainComplexPullbackMap (TopPair.Hom.fst (filtrationPairMap hX hX' g hga hgb))
+    (cochainComplexPullbackMap (TopPair.Hom.fst (TopPair.ofInclusionRestrictMap hX hX' g hga hgb))
       (pullbackSquareMap w η))
   have h₅ := TopPair.directCochainComplexPullbackMap_comp_directCochainComplexι
-    (filtrationPairMap hX hX' g hga hgb) (pullbackSquareMap w η)
+    (TopPair.ofInclusionRestrictMap hX hX' g hga hgb) (pullbackSquareMap w η)
   -- The pairs of a triple are those of the filtration only up to definitional unfolding, so the
   -- equations are composed as terms.
   exact (Category.assoc _ _ _).trans <| (_ ≫= h₁).trans <| h₂.trans <| (_ ≫= h₃.symm).trans <|
@@ -316,13 +282,17 @@ theorem cochainFiltrationCokernelMap_comp_cochainFiltrationCokernelIso_hom :
     cochainFiltrationCokernelMap g hga hgb η hX hX' ≫
         (cochainFiltrationCokernelIso K hX).hom =
       (cochainFiltrationCokernelIso L hX').hom ≫
-        extendMap (TopPair.directCochainComplexPullbackMap (filtrationPairMap hX hX' g hga hgb)
-          (pullbackSquareMap (filtrationPairMap_fst_comp_ofSubset_map hX hX' g hga hgb) η))
+        extendMap (TopPair.directCochainComplexPullbackMap
+          (TopPair.ofInclusionRestrictMap hX hX' g hga hgb)
+          (pullbackSquareMap
+            (TopPair.ofInclusionRestrictMap_fst_comp_ofSubset_map hX hX' g hga hgb) η))
           ComplexShape.embeddingUpNat := by
   rw [← cancel_epi (cokernel.π _), π_cochainFiltrationCokernelMap_assoc,
     π_cochainFiltrationCokernelIso_hom, π_cochainFiltrationCokernelIso_hom_assoc]
   refine (cochainFiltrationMap_comp_cochainFiltrationIso_hom_assoc a g hga η _).trans
     ((_ ≫= ?_).trans (Category.assoc _ _ _).symm)
+  -- The systems on the ambient spaces of the inclusion pairs agree by reduction, so
+  -- compose the equations before transporting through the extension.
   exact (extendMap_comp _ _ _).symm.trans <| (congrArg (extendMap · _)
     (directCochainComplexPullbackMap_comp_directCochainComplexMap_innerToTotal
       g hga hgb η hX hX')).trans (extendMap_comp _ _ _)

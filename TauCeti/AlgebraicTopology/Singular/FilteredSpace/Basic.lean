@@ -656,10 +656,15 @@ lemma filteredSpaceSpectralSequenceMap_comp (g' : Y' ⟶ Y'')
 include g hg in
 /-- The map of pairs `(X b, X a) ⟶ (X' b, X' a)` induced by a map `g` carrying each `X q` into
 `X' q`, for `a ≤ b`. -/
+@[expose]
 def filteredSpaceStepMap {a b : ℤ} (hab : a ≤ b) :
     TopPair.ofInclusion (hX hab) ⟶ TopPair.ofInclusion (hX' hab) :=
-  TopPair.ofInclusionMap _ _ ⟨(hg b).restrict, g.hom.continuous.restrict (hg b)⟩
-    fun _ hx ↦ hg a hx
+  TopPair.ofInclusionRestrictMap (hX hab) (hX' hab) g (hg a) (hg b)
+
+/-- The step map is the restriction to the pair of stages. -/
+lemma filteredSpaceStepMap_eq {a b : ℤ} (hab : a ≤ b) :
+    filteredSpaceStepMap hX hX' g hg hab =
+      TopPair.ofInclusionRestrictMap (hX hab) (hX' hab) g (hg a) (hg b) := (rfl)
 
 /-- The ambient component of the map of pairs `(X b, X a) ⟶ (X' b, X' a)` induced by `g` sends
 `x` to `g x`. -/
@@ -667,7 +672,7 @@ def filteredSpaceStepMap {a b : ℤ} (hab : a ≤ b) :
 lemma filteredSpaceStepMap_fst_apply {a b : ℤ} (hab : a ≤ b)
     (x : (TopPair.ofInclusion (hX hab)).fst) :
     (TopPair.Hom.fst (filteredSpaceStepMap hX hX' g hg hab) x).val = g x.val :=
-  congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply _ _ x)
+  TopPair.ofInclusionRestrictMap_fst_apply _ _ g (hg a) (hg b) x
 
 /-- The subspace component of the map of pairs `(X b, X a) ⟶ (X' b, X' a)` induced by `g` sends
 `x` to `g x`. -/
@@ -675,7 +680,7 @@ lemma filteredSpaceStepMap_fst_apply {a b : ℤ} (hab : a ≤ b)
 lemma filteredSpaceStepMap_snd_apply {a b : ℤ} (hab : a ≤ b)
     (x : (TopPair.ofInclusion (hX hab)).snd) :
     (TopPair.Hom.snd (filteredSpaceStepMap hX hX' g hg hab) x).val = g x.val :=
-  TopPair.ofInclusionMap_snd_apply _ _ x
+  TopPair.ofInclusionRestrictMap_snd_apply _ _ g (hg a) (hg b) x
 
 /-- The ambient component of the map of pairs `(X b, X a) ⟶ (X' b, X' a)` induced by `g` commutes
 with `g` and the inclusions of `X b` and `X' b`. -/
@@ -689,10 +694,8 @@ lemma filteredSpaceStepMap_fst_comp_ofSubset_map {a b : ℤ} (hab : a ≤ b) :
 /-- The identity of a filtered space induces the identity of each pair `(X b, X a)`. -/
 @[simp]
 lemma filteredSpaceStepMap_id (h : ∀ q, Set.MapsTo (𝟙 Y : Y ⟶ Y) (X q) (X q)) {a b : ℤ}
-    (hab : a ≤ b) : filteredSpaceStepMap hX hX (𝟙 Y) h hab = 𝟙 _ := by
-  refine TopPair.hom_ext_of_fst _ ?_
-  ext x
-  exact Subtype.ext (filteredSpaceStepMap_fst_apply hX hX _ h hab x)
+    (hab : a ≤ b) : filteredSpaceStepMap hX hX (𝟙 Y) h hab = 𝟙 _ :=
+  TopPair.ofInclusionRestrictMap_id (hX hab)
 
 /-- A composite of maps of filtered spaces induces the composite of the maps of pairs
 `(X b, X a) ⟶ (X' b, X' a) ⟶ (X'' b, X'' a)`. -/
@@ -700,11 +703,9 @@ lemma filteredSpaceStepMap_id (h : ∀ q, Set.MapsTo (𝟙 Y : Y ⟶ Y) (X q) (X
 lemma filteredSpaceStepMap_comp (g' : Y' ⟶ Y'') (hg' : ∀ q, Set.MapsTo g' (X' q) (X'' q))
     (hgg' : ∀ q, Set.MapsTo (g ≫ g') (X q) (X'' q)) {a b : ℤ} (hab : a ≤ b) :
     filteredSpaceStepMap hX hX'' (g ≫ g') hgg' hab =
-      filteredSpaceStepMap hX hX' g hg hab ≫ filteredSpaceStepMap hX' hX'' g' hg' hab := by
-  refine TopPair.hom_ext_of_fst _ ?_
-  rw [TopPair.Hom.fst_comp]
-  ext x
-  exact Subtype.ext (by simp)
+      filteredSpaceStepMap hX hX' g hg hab ≫ filteredSpaceStepMap hX' hX'' g' hg' hab :=
+  TopPair.ofInclusionRestrictMap_comp (hX hab) (hX' hab) (hX'' hab) g (hg a) (hg b)
+    g' (hg' a) (hg' b)
 
 /-- The ambient component of the map of pairs `(X b, X a) ⟶ (X' b, X' a)` induced by `g` is the
 subspace component of the map of pairs `(Y, X b) ⟶ (Y', X' b)` induced by `g`. -/

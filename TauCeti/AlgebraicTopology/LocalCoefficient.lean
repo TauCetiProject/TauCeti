@@ -13,6 +13,9 @@ public import Mathlib.CategoryTheory.Monoidal.FunctorCategory
 public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
 
 /-!
+
+The map `TauCeti.LocalCoefficientSystem.pullbackSquareMap` restricts a morphism of coefficient
+systems along a commutative square of spaces.
 # Local coefficient systems on topological spaces
 
 A local coefficient system of modules on a space `X` is a functor from the fundamental
@@ -885,6 +888,20 @@ lemma pullbackSquareMap_def (w : r ≫ i' = i ≫ g) (η : (pullback g.hom).obj 
           (congrArg (fun h : A ⟶ Y' ↦ (pullback h.hom).obj L) w)) ≫
         (pullbackCompIso i.hom g.hom).hom.app L ≫ (pullback i.hom).map η :=
   (rfl)
+
+/-- On a fibre, restriction transports along the square and then applies the coefficient map. -/
+@[simp]
+lemma pullbackSquareMap_app (w : r ≫ i' = i ≫ g) (η : (pullback g.hom).obj L ⟶ K)
+    (a : FundamentalGroupoid A) :
+    (pullbackSquareMap w η).app a =
+      eqToHom (congrArg (fun F ↦ F.obj a)
+        ((pullback_obj_comp r.hom i'.hom L).symm.trans
+          (congrArg (fun h : A ⟶ Y' ↦ (pullback h.hom).obj L) w))) ≫
+        η.app ((FundamentalGroupoid.map i.hom).obj a) := by
+  simp only [pullbackSquareMap, NatTrans.comp_app, eqToHom_app, pullbackCompIso_hom_app_app,
+    pullback_map_app]
+  -- The two iterated pullbacks have definitionally equal fibres at a.
+  exact congrArg (_ ≫ ·) (Category.id_comp _)
 
 /-- The restriction of an isomorphism `g*L ⟶ K` along a square is an isomorphism. -/
 instance (w : r ≫ i' = i ≫ g) (η : (pullback g.hom).obj L ⟶ K) [IsIso η] :

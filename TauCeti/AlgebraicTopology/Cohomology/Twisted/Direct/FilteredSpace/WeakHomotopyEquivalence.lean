@@ -12,9 +12,11 @@ public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.WeakHomotopyEq
 # Weak homotopy equivalences of filtered spaces and cochains with local coefficients
 
 Let `g : Y ⟶ Y'` carry each member `X q` of a family of subsets of `Y`, `q : ℤ`, into `X' q ⊆ Y'`,
-and let `L` be a local coefficient system on `Y'`, `K` one on `Y` and `η : g*L ≅ K`. The filtrations
+and let `L` be a local coefficient system on `Y'`, `K` one on `Y` and `η : g*L ⟶ K`. The filtrations
 of `C*(Y'; L)` and `C*(Y; K)` by the cochains vanishing on `X' q` and `X q` are compared by `g` and
-`η`. On the quotient of the stages at `a ≤ b` this comparison is a quasi-isomorphism as soon as the
+`η`. The stages use a global isomorphism `η`. For quotients and the spectral sequence only the
+restrictions to the relevant stages need be isomorphisms. On a quotient the comparison is a
+quasi-isomorphism when the
 restrictions `X a ⟶ X' a` and `X b ⟶ X' b` of `g` are weak homotopy equivalences
 (`TauCeti.LocalCoefficientSystem.quasiIso_cochainFiltrationCokernelMap`); nothing is assumed about
 `g` itself. So if all restrictions are weak homotopy equivalences, the morphism of spectral
@@ -32,7 +34,6 @@ universe of the spaces, as they do there.
 
 * `TauCeti.LocalCoefficientSystem.quasiIso_cochainFiltrationCokernelMap`: the quotients.
 * `TauCeti.LocalCoefficientSystem.quasiIso_cochainFiltrationMap`: the stages.
-* `TauCeti.LocalCoefficientSystem.quasiIso_extendMap_cochainComplexPullbackMap`: all cochains.
 * `isIso_cochainFiltrationSpectralSequenceMap_hom_f_of_isWeakHomotopyEquivalence`:
   the spectral sequences.
 
@@ -71,25 +72,27 @@ theorem quasiIso_cochainFiltrationMap [IsIso η] (hgw : g.hom.IsWeakHomotopyEqui
   rw [(Iso.eq_comp_inv _).2 (cochainFiltrationMap_comp_cochainFiltrationIso_hom q g hg η)]
   infer_instance
 
-/-- **The quotients.** For `a ≤ b`, if the restrictions `X a ⟶ X' a` and `X b ⟶ X' b` of `g` are
-weak homotopy equivalences and `η` restricts to an isomorphism on `X b`, the quotient of stage `a`
-by the stage at `b` of the filtration of `C*(Y'; L)` to that of `C*(Y; K)` is a quasi-isomorphism.
+/-- **The quotients.** For `X a ⊆ X b` and `X' a ⊆ X' b`, if the two restrictions of `g` are
+weak homotopy equivalences and `η` restricts to an isomorphism on `X b`, the map from the quotient
+of stage `a` by the stage at `b` of the filtration of `C*(Y'; L)` to that of `C*(Y; K)` is a
+quasi-isomorphism.
 The map `g` itself need not be a weak homotopy equivalence. -/
 theorem quasiIso_cochainFiltrationCokernelMap {a b : ℤ}
     (hga : Set.MapsTo g (X a) (X' a)) (hgb : Set.MapsTo g (X b) (X' b))
     (hX : X a ⊆ X b) (hX' : X' a ⊆ X' b)
-    [IsIso (pullbackSquareMap (filtrationPairMap_fst_comp_ofSubset_map hX hX' g hga hgb) η)]
+    [IsIso (pullbackSquareMap
+      (TopPair.ofInclusionRestrictMap_fst_comp_ofSubset_map hX hX' g hga hgb) η)]
     (ha : (⟨hga.restrict, g.hom.continuous.restrict hga⟩ :
       C(X a, X' a)).IsWeakHomotopyEquivalence)
     (hb : (⟨hgb.restrict, g.hom.continuous.restrict hgb⟩ :
       C(X b, X' b)).IsWeakHomotopyEquivalence) :
     QuasiIso (cochainFiltrationCokernelMap g hga hgb η hX hX') := by
   have := TopPair.quasiIso_directCochainComplexMap_of_isWeakHomotopyEquivalence
-    (filtrationPairMap hX hX' g hga hgb) ((TopPair.ofSubset (X' b)).subspaceSystem L)
+    (TopPair.ofInclusionRestrictMap hX hX' g hga hgb) ((TopPair.ofSubset (X' b)).subspaceSystem L)
     ((congrArg ContinuousMap.IsWeakHomotopyEquivalence (ContinuousMap.ext fun x ↦
-      Subtype.ext (filtrationPairMap_fst_apply hX hX' g hga hgb x))).mpr hb)
+      Subtype.ext (TopPair.ofInclusionRestrictMap_fst_apply hX hX' g hga hgb x))).mpr hb)
     ((congrArg ContinuousMap.IsWeakHomotopyEquivalence (ContinuousMap.ext fun x ↦
-      Subtype.ext (filtrationPairMap_snd_apply hX hX' g hga hgb x))).mpr ha)
+      Subtype.ext (TopPair.ofInclusionRestrictMap_snd_apply hX hX' g hga hgb x))).mpr ha)
   rw [(Iso.eq_comp_inv _).2
     (cochainFiltrationCokernelMap_comp_cochainFiltrationCokernelIso_hom g hga hgb η hX hX')]
   infer_instance
@@ -97,15 +100,17 @@ theorem quasiIso_cochainFiltrationCokernelMap {a b : ℤ}
 variable (hg : ∀ q, Set.MapsTo g (X q) (X' q)) (hX : Monotone X) (hX' : Monotone X')
 
 /-- **Stagewise weak homotopy equivalences and the spectral sequence.** If every restriction
-`X q ⟶ X' q` of `g` is a weak homotopy equivalence and `η` is an isomorphism, the morphism of
+`X q ⟶ X' q` of `g` is a weak homotopy equivalence and `η` restricts to an isomorphism on each
+`X q`, the morphism of
 spectral sequences over `g` and `η` is an isomorphism on every object of every page `r ≥ 1`. -/
 theorem isIso_cochainFiltrationSpectralSequenceMap_hom_f_of_isWeakHomotopyEquivalence
     [∀ p : ℤ, IsIso (pullbackSquareMap
-      (filtrationPairMap_fst_comp_ofSubset_map (hX (show p - 1 ≤ p by lia))
+      (TopPair.ofInclusionRestrictMap_fst_comp_ofSubset_map (hX (show p - 1 ≤ p by lia))
         (hX' (by lia)) g (hg _) (hg _)) η)]
     (h : ∀ q, (⟨(hg q).restrict, g.hom.continuous.restrict (hg q)⟩ :
       C(X q, X' q)).IsWeakHomotopyEquivalence) (r : ℤ) (hr : 1 ≤ r) (pq : ℤ × ℤ) :
     IsIso (((cochainFiltrationSpectralSequenceMap g hg η hX hX').hom r hr).f pq) :=
+  -- The stage restrictions agree definitionally with the ambient maps of the nested pairs.
   isIso_cochainFiltrationSpectralSequenceMap_hom_f g hg η hX hX'
     (fun p ↦ quasiIso_cochainFiltrationCokernelMap g η (hg (p - 1)) (hg p)
       (hX (by lia)) (hX' (by lia)) (h _) (h p)) r hr pq

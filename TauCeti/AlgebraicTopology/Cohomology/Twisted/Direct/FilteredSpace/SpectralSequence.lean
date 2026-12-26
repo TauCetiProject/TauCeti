@@ -249,23 +249,9 @@ lemma decreasingFiltrationGradedMap_comp_cochainFiltrationGradedIso_hom (p a b :
   rw [cochainFiltrationGradedIso, cochainFiltrationGradedIso, Iso.trans_hom, Iso.trans_hom,
     decreasingFiltrationGradedMap_comp_cokernelOfLEIsoOfEq_hom_assoc g hg η hX hX' p a b ha hb,
     cochainFiltrationCokernelMap_comp_cochainFiltrationCokernelIso_hom, Category.assoc]
-  have he : filtrationPairMap (hX (by lia : a ≤ b)) (hX' (by lia : a ≤ b)) g (hg a) (hg b) =
-      filteredSpaceStepMap hX hX' g hg (by lia : a ≤ b) := by
-    apply TopPair.hom_ext_of_fst
-    ext x : 1
-    exact Subtype.ext ((filtrationPairMap_fst_apply _ _ g _ _ x).trans
-      (filteredSpaceStepMap_fst_apply _ _ g _ _ x).symm)
-  have hab : a ≤ b := by lia
-  have hc (f f' : TopPair.ofInclusion (hX hab) ⟶ TopPair.ofInclusion (hX' hab))
-      (e : f = f')
-      (w : TopPair.Hom.fst f ≫ (TopPair.ofSubset (X' b)).map = (TopPair.ofSubset (X b)).map ≫ g)
-      (w' : TopPair.Hom.fst f' ≫ (TopPair.ofSubset (X' b)).map = (TopPair.ofSubset (X b)).map ≫ g) :
-      TopPair.directCochainComplexPullbackMap f (pullbackSquareMap w η) =
-        TopPair.directCochainComplexPullbackMap f' (pullbackSquareMap w' η) := by
-    subst f'
-    rfl
-  rw [hc _ _ he (filtrationPairMap_fst_comp_ofSubset_map (hX hab) (hX' hab) g (hg a) (hg b))
-    (filteredSpaceStepMap_fst_comp_ofSubset_map hX hX' g hg hab)]
+  -- The step map is the restriction by definition. Rewriting it alone changes the type
+  -- of the commutativity proof used by pullbackSquareMap.
+  rfl
 
 /-- **The morphism of spectral sequences on the first page.** Under the identifications of the first
 pages with relative cohomology, the morphism of spectral sequences over `g` and `η` is, at `(p, q)`,
@@ -305,17 +291,13 @@ theorem isIso_cochainFiltrationSpectralSequenceMap_hom_f
         (hX (by lia)) (hX' (by lia))))
     (r : ℤ) (hr : 1 ≤ r) (pq : ℤ × ℤ) :
     IsIso (((cochainFiltrationSpectralSequenceMap g hg η hX hX').hom r hr).f pq) := by
-  refine SpectralSequence.Hom.isIso_hom_f_of_le _ 1 le_rfl (fun pq ↦ ?_) r hr pq
-  obtain ⟨p, q⟩ := pq
-  have e₁ := CochainComplex.decreasingFiltrationSpectralSequenceFirstPageXIso_hom_naturality
-    (hF := antitone_cochainFiltration_sub_one L hX')
-    (hG := antitone_cochainFiltration_sub_one K hX) _
-    (fun p ↦ factors_cochainFiltration (p - 1) g (hg _) η) p q
-  have e₂ := decreasingFiltrationGradedMap_comp_cokernelOfLEIsoOfEq_hom g hg η hX hX' p (p - 1) p
+  rw [cochainFiltrationSpectralSequenceMap]
+  refine CochainComplex.isIso_decreasingFiltrationSpectralSequenceMap_hom_f _ _ ?_ r hr pq
+  intro p
+  have e := decreasingFiltrationGradedMap_comp_cokernelOfLEIsoOfEq_hom g hg η hX hX' p (p - 1) p
     rfl rfl
-  rw [← Iso.eq_comp_inv] at e₁ e₂
-  have := h p
-  rw [cochainFiltrationSpectralSequenceMap, e₁, e₂]
+  rw [← Iso.eq_comp_inv] at e
+  rw [e]
   infer_instance
 
 end TauCeti.LocalCoefficientSystem

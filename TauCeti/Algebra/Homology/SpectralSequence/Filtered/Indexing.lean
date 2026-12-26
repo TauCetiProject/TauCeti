@@ -6,12 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.SpectralSequence.BidegreeAssignment
+public import TauCeti.Algebra.Homology.SpectralSequence.Comparison
 public import TauCeti.Algebra.Homology.SpectralSequence.Reindex
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Exhaustive
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.FirstPage
 
 /-!
 # Classical indexing of the spectral sequence of a filtered complex
+
+For decreasing filtrations the construction sends filtered isomorphisms to isomorphisms
+(`CochainComplex.decreasingFiltrationSpectralSequenceIso`). Quasi-isomorphisms on graded pieces
+suffice for pagewise isomorphisms
+(`CochainComplex.isIso_decreasingFiltrationSpectralSequenceMap_hom_f`).
 
 The spectral sequence `CochainComplex.spectralSequence` of an increasing filtration `F` of a
 cochain complex `K` is Mathlib's spectral sequence of a spectral object for the recipe
@@ -389,6 +395,44 @@ theorem decreasingFiltrationSpectralSequenceFirstPageXIso_hom_naturality (f : K 
   rw [decreasingFiltrationSpectralSequenceFirstPageXIso_hom,
     decreasingFiltrationSpectralSequenceFirstPageXIso_hom, reassoc_of% e, reassoc_of% h₂, h₃]
   simp only [Category.assoc]
+
+/-- A filtered retraction induces a retraction on the associated spectral sequences. -/
+lemma decreasingFiltrationSpectralSequenceMap_comp_eq_id (f : K ⟶ L) (g : L ⟶ K)
+    (hf : ∀ p, (G p).Factors ((F p).arrow ≫ f)) (hg : ∀ p, (F p).Factors ((G p).arrow ≫ g))
+    (e : f ≫ g = 𝟙 K) :
+    decreasingFiltrationSpectralSequenceMap hF hG f hf ≫
+      decreasingFiltrationSpectralSequenceMap hG hF g hg = 𝟙 _ := by
+  rw [← decreasingFiltrationSpectralSequenceMap_comp _ _ _ _
+      (fun p ↦ by rw [e, Category.comp_id]; exact Subobject.factors_self _),
+    decreasingFiltrationSpectralSequenceMap_congr e, decreasingFiltrationSpectralSequenceMap_id]
+
+variable (hF hG) in
+/-- An isomorphism preserving the decreasing filtrations in both directions identifies their
+spectral sequences. -/
+@[expose, simps]
+noncomputable def decreasingFiltrationSpectralSequenceIso (e : K ≅ L)
+    (h : ∀ p, (G p).Factors ((F p).arrow ≫ e.hom))
+    (h' : ∀ p, (F p).Factors ((G p).arrow ≫ e.inv)) :
+    decreasingFiltrationSpectralSequence F hF ≅ decreasingFiltrationSpectralSequence G hG where
+  hom := decreasingFiltrationSpectralSequenceMap hF hG e.hom h
+  inv := decreasingFiltrationSpectralSequenceMap hG hF e.inv h'
+  hom_inv_id := decreasingFiltrationSpectralSequenceMap_comp_eq_id _ _ h h' e.hom_inv_id
+  inv_hom_id := decreasingFiltrationSpectralSequenceMap_comp_eq_id _ _ h' h e.inv_hom_id
+
+/-- A map of decreasing filtrations inducing quasi-isomorphisms on graded pieces gives an
+isomorphism at every position on every page from the first onwards. -/
+theorem isIso_decreasingFiltrationSpectralSequenceMap_hom_f (f : K ⟶ L)
+    (hf : ∀ p, (G p).Factors ((F p).arrow ≫ f))
+    (h : ∀ p, QuasiIso (decreasingFiltrationGradedMap hF hG f hf p))
+    (r : ℤ) (hr : 1 ≤ r) (pq : ℤ × ℤ) :
+    IsIso (((decreasingFiltrationSpectralSequenceMap hF hG f hf).hom r hr).f pq) := by
+  refine SpectralSequence.Hom.isIso_hom_f_of_le _ 1 le_rfl (fun pq ↦ ?_) r hr pq
+  obtain ⟨p, q⟩ := pq
+  have e := decreasingFiltrationSpectralSequenceFirstPageXIso_hom_naturality
+    (hF := hF) (hG := hG) f hf p q
+  rw [← Iso.eq_comp_inv] at e
+  rw [e]
+  infer_instance
 
 end DecreasingMap
 
