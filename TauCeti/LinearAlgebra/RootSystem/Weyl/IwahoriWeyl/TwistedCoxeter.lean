@@ -7,13 +7,9 @@ module
 
 public import TauCeti.GroupTheory.Coxeter.Hecke.TwistedCocenter
 public import TauCeti.GroupTheory.Coxeter.TwistedCoxeterElement.Basic
-public import TauCeti.LinearAlgebra.RootSystem.Component.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.NormalForm
-import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism.Length
 import TauCeti.GroupTheory.Coxeter.TwistedCoxeterElement.Reduction
-import TauCeti.LinearAlgebra.RootSystem.Coxeter.BasedAut
-import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.AlcoveShift
 import TauCeti.LinearAlgebra.RootSystem.Weyl.MinimalCosetRep
 
 /-!
@@ -50,11 +46,10 @@ the dominant chamber and `t_λ` is the translation by `λ`.
 
 * `RootPairing.Base.exists_hasReductionPath_isTwistedCoxeterElement`: the reduction path from
   `a t_λ` to `t_λ c`.
-* `RootPairing.Base.exists_diagramAut_eq_conj`: `Ad(ω) ∘ σ` acts on the affine Weyl group as a
-  diagram automorphism.
 * `RootPairing.Base.exists_Tw_sModEq_isTwistedCoxeterElement`: the comparison in the Hecke algebra.
-* `RootPairing.Base.exists_mem_root'_ne_zero_of_reachable`: the hypothesis on `λ` holds if `σ`
-  permutes the components transitively and `λ` is not orthogonal to all roots.
+
+The hypothesis on `λ` holds if `σ` permutes the components transitively and `λ` is not orthogonal to
+all roots (`RootPairing.Base.exists_mem_root'_ne_zero_of_reachable`).
 
 ## References
 
@@ -69,47 +64,6 @@ public section
 open CoxeterMatrix.HeckeAlgebra Module Polynomial Set TauCeti
 
 namespace RootPairing.Base
-
-section Component
-
-variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-  [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} {b : P.Base}
-
-/-- **Transitive action on the components.** Suppose that `σ` permutes the connected components of
-the graph of nonorthogonal simple roots, the underlying graph of the Dynkin diagram, transitively.
-If `λ` is not orthogonal to all roots, then every nonempty
-`σ`-stable set `J` of simple roots that is orthogonal to its complement contains a simple root that
-does not vanish on `λ`. -/
-theorem exists_mem_root'_ne_zero_of_reachable {σ : b.basedAut}
-    (hσ : ∀ i k : b.support, ∃ n : ℕ,
-      (P.nonorthogonalGraph.comap (↑)).Reachable ((b.basedAutSupportPerm σ ^ n) i) k)
-    {lam : N} (h0 : ∃ i, P.root' i lam ≠ 0) {J : Set b.support} (hJ : J.Nonempty)
-    (hJσ : b.basedAutSupportPerm σ '' J = J) (hJJ : ∀ i ∈ J, ∀ k ∉ J, P.IsOrthogonal i k) :
-    ∃ i ∈ J, P.root' i lam ≠ 0 := by
-  -- The set `J` is a union of components, so it contains all simple roots.
-  have hreach {i k : b.support} (hik : (P.nonorthogonalGraph.comap (↑)).Reachable i k)
-      (hi : i ∈ J) : k ∈ J := by
-    obtain ⟨p⟩ := hik
-    induction p with
-    | nil => exact hi
-    | cons hadj _ ih =>
-      exact ih (by_contra fun hk ↦ (P.nonorthogonalGraph_adj.mp hadj).2 (hJJ _ hi _ hk))
-  have hpow (n : ℕ) {i} (hi : i ∈ J) : (b.basedAutSupportPerm σ ^ n) i ∈ J := by
-    induction n with
-    | zero => exact hi
-    | succ n ih => rw [pow_succ', Equiv.Perm.mul_apply, ← hJσ]; exact mem_image_of_mem _ ih
-  obtain ⟨i, hi⟩ := hJ
-  by_contra! h
-  -- The roots are combinations of simple roots, so they all vanish on `λ`.
-  obtain ⟨k, hk⟩ := h0
-  have hle : Submodule.span R (P.root '' b.support) ≤ LinearMap.ker (P.toLinearMap.flip lam) := by
-    rw [Submodule.span_le]
-    rintro _ ⟨m, hm, rfl⟩
-    obtain ⟨n, hn⟩ := hσ i ⟨m, hm⟩
-    exact h ⟨m, hm⟩ (hreach hn (hpow n hi))
-  exact hk (hle (b.span_root_support.ge (Submodule.subset_span (mem_range_self k))))
-
-end Component
 
 variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] {P : RootPairing ι ℤ M N}
   {b : P.Base}
@@ -164,36 +118,6 @@ theorem exists_hasReductionPath_isTwistedCoxeterElement (σ : b.basedAut) {lam :
     obtain ⟨i, hi, h⟩ := hσ J (ne_empty_iff_nonempty.mp hne) hJσ fun i hi k hk ↦
       (coxeterMatrixOfBase_eq_two_iff P b i k).mp (hM i hi k hk)
     exact h (hJ hi)
-
-/-- **`Ad(ω) ∘ σ` is a diagram automorphism of the affine Weyl group**, for a based automorphism `σ`
-and an element `ω` of the length-zero subgroup `Ω`. -/
-theorem exists_diagramAut_eq_conj (σ : b.basedAut) (ω : P.componentAlcoveStabilizer b) :
-    ∃ e he, ∀ x : P.affineWeylGroup,
-      Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
-          (b.componentAffineWeylCoxeterSystem.diagramAut e he x) =
-        Subgroup.inclusion (P.componentAlcoveStabilizer_le_extendedAffineWeylGroup b) ω *
-          P.conjExtendedAffineWeylGroup σ
-            (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup x) *
-          (Subgroup.inclusion (P.componentAlcoveStabilizer_le_extendedAffineWeylGroup b) ω)⁻¹ := by
-  let ψ : P.affineWeylGroup ≃* P.affineWeylGroup := P.affineWeylGroup.normalizerMonoidHom
-    ⟨ω * P.coweightAffineHom σ, mul_mem
-      (componentAlcoveStabilizer_le_normalizer_affineWeylGroup b ω.property)
-      (P.range_coweightAffineHom_le_normalizer_affineWeylGroup ⟨_, rfl⟩)⟩
-  have hψ (x : P.affineWeylGroup) :
-      Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup (ψ x) =
-        Subgroup.inclusion (P.componentAlcoveStabilizer_le_extendedAffineWeylGroup b) ω *
-          P.conjExtendedAffineWeylGroup σ
-            (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup x) *
-          (Subgroup.inclusion (P.componentAlcoveStabilizer_le_extendedAffineWeylGroup b) ω)⁻¹ :=
-    Subtype.ext (by simp [ψ, mul_assoc])
-  obtain ⟨e, he, h⟩ := b.componentAffineWeylCoxeterSystem.exists_eq_diagramAut_of_forall_length_eq
-    ψ fun x ↦ by
-      rw [← iwahoriWeylLength_inclusion_affineWeylGroup, hψ, ← map_inv,
-        iwahoriWeylLength_mul_inclusion_componentAlcoveStabilizer,
-        iwahoriWeylLength_inclusion_componentAlcoveStabilizer_mul,
-        b.iwahoriWeylLength_conjExtendedAffineWeylGroup σ.property,
-        iwahoriWeylLength_inclusion_affineWeylGroup]
-  exact ⟨e, he, fun x ↦ by rw [← h, hψ]⟩
 
 /-- **He's comparison in the twisted cocenter of the affine Hecke algebra.** Let `λ`, `σ` and `a` be
 as in `RootPairing.Base.exists_hasReductionPath_isTwistedCoxeterElement`, and write `a t_λ = v ω`

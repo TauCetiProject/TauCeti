@@ -8,9 +8,9 @@ module
 public import TauCeti.GroupTheory.Coxeter.Parabolic.Basic
 public import TauCeti.GroupTheory.Coxeter.TwistedCoxeterElement.Basic
 public import TauCeti.GroupTheory.TwistedReduction
-import TauCeti.GroupTheory.Coxeter.CoxeterElement
 import TauCeti.GroupTheory.Coxeter.Parabolic.Commute
 import TauCeti.GroupTheory.Coxeter.Restriction
+import TauCeti.GroupTheory.Perm.Cycle.SameCycle
 
 /-!
 # Reduction to twisted Coxeter elements
@@ -64,24 +64,6 @@ namespace CoxeterSystem
 variable {B W G : Type*} [Group W] [Group G] {M : CoxeterMatrix B} (cs : CoxeterSystem M W)
   {e : Equiv.Perm B} {τ : G →* G} {ℓ' : G → ℕ} {j : W →* G} {u : G} {I : Set B}
 
-/-- If `s i * y⁻¹` is not minimal in its coset modulo `W_I`, where `y` is the product of a word `l`
-without the letter `i` and `y⁻¹` is minimal, then `i ∈ I` and `s i` commutes with `y`. -/
-private theorem mem_and_commute_of_not_isMinimalCosetRep {l : List B} {i : B} (hi : i ∉ l)
-    (hl : cs.IsMinimalCosetRep I (cs.wordProd l)⁻¹)
-    (h : ¬ cs.IsMinimalCosetRep I (cs.wordProd l * cs.simple i)⁻¹) :
-    i ∈ I ∧ Commute (cs.wordProd l) (cs.simple i) := by
-  rw [mul_inv_rev, inv_simple] at h
-  obtain ⟨k, hk, hik⟩ := (hl.simple_mul_or_exists_eq_mul_simple cs i).resolve_left h
-  -- `s i` lies in the parabolic subgroup of `k` and the letters of `l`, hence `i = k`.
-  have hmem : cs.wordProd l ∈ cs.parabolic (insert k {m | m ∈ l}) :=
-    cs.wordProd_mem_parabolic fun _ hm ↦ Set.mem_insert_of_mem _ hm
-  have hk' := cs.simple_mem_parabolic (Set.mem_insert k {m | m ∈ l})
-  have hi' : i ∈ insert k {m | m ∈ l} := cs.simple_mem_parabolic_iff.mp <| by
-    rw [eq_mul_inv_of_mul_eq hik]
-    exact mul_mem (mul_mem (inv_mem hmem) hk') (inv_mem (inv_mem hmem))
-  obtain rfl : i = k := hi'.resolve_right hi
-  exact ⟨hk, (Commute.inv_right_iff.mp hik).symm⟩
-
 /-- The induction claim in the proof of `exists_hasReductionPath_isTwistedCoxeterElement`: the
 element attached to the words `L` and `l` reduces to `u * j c` for a twisted Coxeter element `c`. -/
 private def ReducesToTwistedCoxeter (e : Equiv.Perm B) (τ : G →* G) (ℓ' : G → ℕ) (j : W →* G)
@@ -101,11 +83,6 @@ private structure IsReductionPair (e : Equiv.Perm B) (I : Set B) (L l : List B) 
   isMinimalCosetRep : cs.IsMinimalCosetRep I (cs.wordProd l)⁻¹
 
 variable {cs} {i : B} {L l : List B}
-
-/-- The letters of a word with pairwise different orbits are distinct. -/
-private theorem nodup_of_pairwise_not_sameCycle
-    (hl : l.Pairwise (fun i k ↦ ¬ e.SameCycle i k)) : l.Nodup :=
-  hl.imp fun h heq ↦ h (by rw [heq])
 
 namespace IsReductionPair
 
@@ -241,9 +218,10 @@ private theorem IsReductionPair.rotate (hτ : ∀ i, τ (j (cs.simple i)) = j (c
       cs.IsReductionPair e I (L ++ [e i]) l ∧
       ¬ cs.ReducesToTwistedCoxeter e τ ℓ' j u I (L ++ [e i]) l := by
   have hmin := mt (h.reducesToTwistedCoxeter_cons hτ hℓ ih) hbad
-  rw [cs.wordProd_append, cs.wordProd_singleton] at hmin
-  obtain ⟨heI, hcomm⟩ :=
-    cs.mem_and_commute_of_not_isMinimalCosetRep h.apply_notMem h.isMinimalCosetRep hmin
+  rw [cs.wordProd_append, cs.wordProd_singleton, mul_inv_rev, inv_simple] at hmin
+  obtain ⟨heI, hcomm⟩ := h.isMinimalCosetRep.mem_and_commute_of_not_simple_mul cs (J := {k | k ∈ l})
+    (inv_mem (cs.wordProd_mem_parabolic fun _ hk ↦ hk)) h.apply_notMem hmin
+  replace hcomm := (Commute.inv_right_iff.mp hcomm).symm
   have hL : cs.IsReduced L := h.isReduced.drop 1
   have hmul := map_simple_mul_map_wordProd_cons (cs := cs) (j := j) (u := u) i L l
   -- Now `s (e i)` commutes with the product of `l` and with `u`.

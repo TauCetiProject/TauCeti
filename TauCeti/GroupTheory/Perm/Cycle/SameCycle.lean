@@ -11,7 +11,9 @@ public import Mathlib.GroupTheory.Perm.Cycle.Basic
 # Iterates of a permutation
 
 A permutation `f` has two points in the same cycle exactly when one is a natural iterate of the
-other or vice versa (`Equiv.Perm.sameCycle_iff_exists_iterate_or_exists_iterate`).
+other or vice versa (`Equiv.Perm.sameCycle_iff_exists_iterate_or_exists_iterate`). The entries of a
+list that lie in pairwise different cycles of `f` are distinct
+(`Equiv.Perm.nodup_of_pairwise_not_sameCycle`).
 -/
 
 public section
@@ -48,5 +50,11 @@ theorem sameCycle_iff_exists_iterate_or_exists_iterate (f : Perm α) {a b : α} 
         rw [zpow_natCast, ← Equiv.Perm.iterate_eq_pow]
         exact hn
       exact hb.symm
+
+/-- A list whose entries lie in pairwise different cycles of a permutation has no repeated
+entries. -/
+theorem nodup_of_pairwise_not_sameCycle {f : Perm α} {l : List α}
+    (hl : l.Pairwise fun a b ↦ ¬ f.SameCycle a b) : l.Nodup :=
+  hl.imp fun h heq ↦ h (by rw [heq])
 
 end Equiv.Perm

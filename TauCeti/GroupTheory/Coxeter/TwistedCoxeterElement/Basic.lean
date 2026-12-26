@@ -9,7 +9,8 @@ public import Mathlib.GroupTheory.Coxeter.Length
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
 public import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism
 import Mathlib.SetTheory.Cardinal.Finite
-import TauCeti.GroupTheory.Coxeter.CoxeterElement
+import TauCeti.GroupTheory.Coxeter.Restriction
+import TauCeti.GroupTheory.Perm.Cycle.SameCycle
 
 /-!
 # Twisted Coxeter elements
@@ -91,7 +92,7 @@ namespace IsTwistedCoxeterElement
 theorem length_eq (h : cs.IsTwistedCoxeterElement e w) :
     cs.length w = Nat.card (Quotient (SameCycle.setoid e)) := by
   obtain ⟨l, hl, hmem, rfl⟩ := h
-  have hnd : l.Nodup := hl.imp fun hij h ↦ hij (by rw [h])
+  have hnd := nodup_of_pairwise_not_sameCycle hl
   have hnd' : (l.map (Quotient.mk (SameCycle.setoid e))).Nodup :=
     List.pairwise_map.mpr (hl.imp fun hij h ↦ hij (Quotient.exact h))
   rw [(cs.isReduced_of_nodup hnd).eq, ← Nat.card_fin l.length]
