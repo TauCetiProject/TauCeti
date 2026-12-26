@@ -282,7 +282,7 @@ theorem exists_projective_reduction_of_projective
   have := LinearMap.CompatibleSMul.of_compHom hY hB
   let s' := s.restrictScalars A
   let t' := t.restrictScalars A
-  obtain ⟨X, hXp, ⟨g⟩⟩ := exists_projective_quotient_smul_top_linearEquiv ϖ
+  obtain ⟨X, -, hXp, g, -⟩ := exists_projective_quotient_smul_top_linearEquiv ϖ
     (E.symm.toLinearMap ∘ₗ t') (s' ∘ₗ E.toLinearMap)
     (LinearMap.ext fun y ↦ by
       simpa [s', t'] using LinearMap.congr_fun hst y)
