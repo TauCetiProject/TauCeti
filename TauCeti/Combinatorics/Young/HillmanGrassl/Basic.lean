@@ -43,6 +43,8 @@ the product formula for the generating function of reverse plane partitions by s
   the same column, the second runs weakly above the first.
 * `TauCeti.ReversePlanePartition.pairwise_hgRecord`: the cells are recorded with weakly increasing
   column and, within a column, weakly decreasing row.
+* `TauCeti.ReversePlanePartition.hgRecord_eq_of_pairwise`: this order and the multiplicities
+  determine the list of recorded cells.
 * `TauCeti.ReversePlanePartition.size_eq_sum_hillmanGrassl`: the size identity.
 
 ## References
@@ -119,6 +121,11 @@ cell. -/
     (π.hgPath i j).head (π.hgPath_ne_nil i j) = (i, j) := by
   grind [hgPath]
 
+/-- A path is its start followed by the rest of the path. -/
+theorem cons_tail_hgPath (π : ReversePlanePartition μ) (i j : ℕ) :
+    (i, j) :: (π.hgPath i j).tail = π.hgPath i j := by
+  simpa using List.cons_head_tail (π.hgPath_ne_nil i j)
+
 /-- Every cell of a path lies weakly above and weakly to the right of its start. -/
 @[grind →] theorem le_of_mem_hgPath (h : (k, l) ∈ π.hgPath i j) : k ≤ i ∧ j ≤ l := by
   induction i, j using hgPath_induction π with
@@ -193,6 +200,14 @@ theorem apply_le_apply_of_mem_hgPath {k' l' : ℕ} (h : (k, l) ∈ π.hgPath i j
   | right i j he hm ih =>
     have := π.row_weak j.le_succ hm
     grind [hgPath_of_right_mem, → apply_le_of_mem_hgPath]
+  | stop i j he hm => grind [hgPath_of_right_notMem]
+
+/-- A path runs weakly upwards: its cells in a column are weakly below those in any later column. -/
+theorem le_of_mem_hgPath_of_lt {k' l' : ℕ} (h : (k, l) ∈ π.hgPath i j)
+    (h' : (k', l') ∈ π.hgPath i j) (hl : l < l') : k' ≤ k := by
+  induction i, j using hgPath_induction π with
+  | up i j he ih => grind [hgPath_succ_of_eq]
+  | right i j he hm ih => grind [hgPath_of_right_mem]
   | stop i j he hm => grind [hgPath_of_right_notMem]
 
 /-- The entries on a path are constant in each column. -/
@@ -519,7 +534,7 @@ theorem hgStartCol_le_hgStartCol_hgStep (π : ReversePlanePartition μ) :
     h (Nat.le_zero.mp ((π.hgStep_apply_le _ j).trans_eq h0))
 
 /-- The step keeps the entries equal along each move up of its path. -/
-private theorem hgStep_apply_eq_succ (hk : (k + 1, l) ∈ π.hgStartPath)
+theorem hgStep_apply_eq_succ (hk : (k + 1, l) ∈ π.hgStartPath)
     (hkl : π k l = π (k + 1) l) : π.hgStep k l = π.hgStep (k + 1) l := by
   have := mem_hgPath_of_succ_mem hk hkl
   grind
@@ -608,6 +623,18 @@ theorem hillmanGrassl_apply (π : ReversePlanePartition μ) (u : μ.cells) :
 
 @[simp] theorem hillmanGrassl_zero : (0 : ReversePlanePartition μ).hillmanGrassl = 0 := by
   ext; simp [hillmanGrassl_apply]
+
+/-- The record of `π` is the only list of cells of `μ` with the multiplicities `π.hillmanGrassl` and
+with weakly increasing column and, within a column, weakly decreasing row. -/
+theorem hgRecord_eq_of_pairwise {l : List (ℕ × ℕ)}
+    (hl : l.Pairwise fun u v => u.2 < v.2 ∨ u.2 = v.2 ∧ v.1 ≤ u.1) (hμ : ∀ c ∈ l, c ∈ μ)
+    (h : ∀ u : μ.cells, l.count u.val = π.hillmanGrassl u) : π.hgRecord = l := by
+  refine List.Perm.eq_of_pairwise (fun _ _ _ _ => by grind) π.pairwise_hgRecord hl
+    (List.perm_iff_count.mpr fun c => ?_)
+  by_cases hc : c ∈ μ
+  · rw [← hillmanGrassl_apply π ⟨c, (YoungDiagram.mem_cells c).mpr hc⟩, ← h]
+  · rw [List.count_eq_zero.mpr fun h' => hc (mem_of_mem_hgRecord h'),
+      List.count_eq_zero.mpr fun h' => hc (hμ c h')]
 
 /-- A step contributes one to the value at the recorded cell. -/
 theorem hillmanGrassl_of_ne_zero (h : π ≠ 0) :
