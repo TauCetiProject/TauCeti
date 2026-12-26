@@ -531,10 +531,19 @@ lemma map_obj_smul (g : T ⟶ T') (a : Aut (mappingConst F N G T)) (x : (framedM
   let c := mappingConstIso F N G g
   have h {Z} (ν : Z ⟶ M.obj _) : ν ≫ M.map ((framing x).hom ≫ a.asIso.hom) ≫ c.inv =
       (ν ≫ M.map (framing x).hom ≫ c.inv) ≫ c.hom ≫ M.map a.asIso.hom ≫ c.inv := by simp
-  -- The objects underlying both sides are the pullback of the object underlying `x`.
+  -- The two actions on framings, computed.
+  have ha : (framing (a • x)).hom = (framing x).hom ≫ a.asIso.hom :=
+    (congrArg Iso.hom (framing_smul a x)).trans (Aut.smul_iso_hom a (framing x))
+  have hg {Z} (φ : Z ≅ mappingConst F N G T') :
+      (mappingConstAutMap F N G g a • φ).hom = φ.hom ≫ c.hom ≫ M.map a.asIso.hom ≫ c.inv := by
+    rw [Aut.smul_iso_hom, mappingConstAutMap_apply_asIso]
+    simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom, c, M]
+  -- By definition (`smul_def`), the right side is `mk` of a translated framing. The objects
+  -- underlying both sides are the pullback of the object underlying `x`, which `rw` does not see.
   refine (mk_framing _).symm.trans (congrArg (mk _) (Iso.ext ?_))
-  exact (framing_map_obj_hom g (a • x)).trans ((h _).trans
-    (congrArg (· ≫ _) (framing_map_obj_hom g x)).symm)
+  exact (framing_map_obj_hom g (a • x)).trans <|
+    (congrArg (fun φ ↦ _ ≫ M.map φ ≫ c.inv) ha).trans <| (h _).trans <|
+      (congrArg (· ≫ _) (framing_map_obj_hom g x)).symm.trans (hg _).symm
 
 /-- An isomorphism of framed objects, from an isomorphism of the underlying objects which is
 compatible with the framings. -/
@@ -587,9 +596,14 @@ theorem existsUnique_smul_iso (x y : (framedMapping F i G).obj T)
   -- of `y` read through `a`, and `Aut` acts simply transitively on isomorphisms.
   refine (existsUnique_congr fun g ↦ ?_).2 (Iso.existsUnique_smul_eq (framing x)
     (((mappingRestrict F i).app T).toFunctor.mapIso a ≪≫ framing y))
+  have hg : (framing (g • x)).hom = (g • framing x).hom := congrArg Iso.hom (framing_smul g x)
+  have ha : (((mappingRestrict F i).app T).toFunctor.mapIso a ≪≫ framing y).hom =
+      ((mappingRestrict F i).app T).toFunctor.map a.hom ≫ (framing y).hom := by
+    rw [Iso.trans_hom, Functor.mapIso_hom]
   refine ⟨fun ⟨e, he⟩ ↦ Iso.ext ?_, fun h ↦ ?_⟩
-  · exact ((exists_map_eq_iff (x := g • x) a.hom).1 ⟨e.hom, congrArg Iso.hom he⟩).symm
-  · exact ⟨isoMk (x := g • x) a (congrArg Iso.hom h).symm,
+  · exact hg.symm.trans
+      (((exists_map_eq_iff (x := g • x) a.hom).1 ⟨e.hom, congrArg Iso.hom he⟩).symm.trans ha.symm)
+  · exact ⟨isoMk (x := g • x) a (ha.symm.trans ((congrArg Iso.hom h).symm.trans hg.symm)),
       framedMappingForget_app_mapIso_isoMk (x := g • x) a _⟩
 
 /-- An isomorphism of morphisms `φ` and `ψ` from a pseudofunctor `K` to the pseudofunctor of framed
@@ -758,10 +772,21 @@ lemma framedMappingRestrict_app_obj_smul {T : LocallyDiscrete (Over B)ᵒᵖ}
   have h' {Z} (κ : Z ⟶ R.obj _) : κ ≫ R.map ((framedMapping.framing x).hom ≫ a.asIso.hom) ≫ c.hom =
       (κ ≫ R.map (framedMapping.framing x).hom ≫ c.hom) ≫ c.inv ≫ R.map a.asIso.hom ≫ c.hom := by
     simp
-  -- The objects underlying both sides are the object underlying `x`.
+  -- The two actions on framings, computed.
+  have ha : (framedMapping.framing (a • x)).hom = (framedMapping.framing x).hom ≫ a.asIso.hom :=
+    (congrArg Iso.hom (framedMapping.framing_smul a x)).trans
+      (Aut.smul_iso_hom a (framedMapping.framing x))
+  have hj {Z} (φ : Z ≅ mappingConst F N' G' T) :
+      (mappingConstAutRestrict F j e T a • φ).hom =
+        φ.hom ≫ c.inv ≫ R.map a.asIso.hom ≫ c.hom := by
+    rw [Aut.smul_iso_hom, mappingConstAutRestrict_apply_asIso]
+    simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom, c, R]
+  -- By definition (`framedMapping.smul_def`), the right side is `mk` of a translated framing. The
+  -- objects underlying both sides are the object underlying `x`, which `rw` does not see.
   refine (framedMapping.mk_framing _).symm.trans (congrArg (framedMapping.mk _) (Iso.ext ?_))
-  exact (framing_framedMappingRestrict_hom F i j k h e (a • x)).trans ((h' _).trans
-    (congrArg (· ≫ _) (framing_framedMappingRestrict_hom F i j k h e x)).symm)
+  exact (framing_framedMappingRestrict_hom F i j k h e (a • x)).trans <|
+    (congrArg (fun φ ↦ _ ≫ R.map φ ≫ c.hom) ha).trans <| (h' _).trans <|
+      (congrArg (· ≫ _) (framing_framedMappingRestrict_hom F i j k h e x)).symm.trans (hj _).symm
 
 /-- Restricting a framing along the identity of `N` does not change it, if the pullback of `G` along
 the identity is identified with `G` by the unit comparison of `F`. -/
