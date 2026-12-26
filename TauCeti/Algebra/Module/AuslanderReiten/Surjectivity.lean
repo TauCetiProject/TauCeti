@@ -60,7 +60,7 @@ theorem nonempty_linearEquiv_translate_rightTranspose_matlisDual
   have := IsArtinianRing.of_finite R Aᵐᵒᵖ
   let N := ModuleCat.of Aᵐᵒᵖ (MatlisDual R E M)
   have hM : IsFiniteLength R M := isFiniteLength_of_finite_trans R A M
-  have hN : IsFiniteLength R N := MatlisDual.isFiniteLength hE hM
+  have hN : IsFiniteLength R N := (MatlisDual.isFiniteLength_iff hE).mpr hM
   have : Module.Finite R (AuslanderReitenTranspose P.p) := Module.Finite.trans Aᵐᵒᵖ _
   have hiN : Indecomposable N := (indecomposable_iff_isIndecomposableModule N).mpr
     ((MatlisDual.isIndecomposableModule_op_iff hE hM).mpr hiM)
