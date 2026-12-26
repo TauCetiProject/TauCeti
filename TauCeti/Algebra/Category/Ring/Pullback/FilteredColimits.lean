@@ -218,6 +218,8 @@ noncomputable def isColimitPullbackCocone : IsColimit (pullbackCocone w₁ w₂)
   have : HasColimit (pullbackFunctor α₁ α₂) :=
     ⟨_, FilteredColimits.colimitCoconeIsColimit.{v, u} _⟩
   have := reflectsColimit_of_reflectsIsomorphisms (pullbackFunctor α₁ α₂) (forget RingCat)
+  -- By definition, `forget RingCat` keeps the elements, and the maps of `pullbackFunctor` and the
+  -- legs of `pullbackCocone` are the homomorphisms `pullbackTransitionHom` and `pullbackLegHom`.
   refine isColimitOfReflects (forget RingCat) (Types.FilteredColimit.isColimitOf' _ _ ?_ ?_)
   · intro x
     obtain ⟨j, y, hy⟩ := exists_pullbackLegHom_eq hc₁ hc₂ hc w₁ w₂ x

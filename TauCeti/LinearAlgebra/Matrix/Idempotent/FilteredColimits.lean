@@ -29,7 +29,9 @@ commutative.
 * `CategoryTheory.Limits.IsColimit.exists_idempotentEquivalent_map`: descent of an equivalence of
   idempotent matrices.
 * `CategoryTheory.Limits.IsColimit.exists_idempotentMonoid_lift` and
-  `CategoryTheory.Limits.IsColimit.exists_idempotentMonoid_map_eq`: the two statements for `V(R)`.
+  `CategoryTheory.Limits.IsColimit.exists_idempotentMonoid_map_eq`: the two statements for `V(R)`,
+  with the versions `exists_idempotentMonoid_lift_ringCat` and
+  `exists_idempotentMonoid_map_eq_ringCat` for diagrams of rings.
 
 ## References
 
@@ -151,5 +153,32 @@ theorem exists_idempotentMonoid_map_eq (hc : IsColimit c) {i : J}
   induction y using IdempotentMonoid.ind with | mk n e' he'
   simp only [IdempotentMonoid.map_mk, IdempotentMonoid.mk_eq_mk_iff] at h ⊢
   exact exists_idempotentEquivalent_map hc h
+
+section RingCat
+
+variable {F : J ⥤ RingCat.{max v u}} {c : Cocone F}
+
+/-- Every class in the idempotent monoid of a filtered colimit of rings comes from a stage. This is
+`CategoryTheory.Limits.IsColimit.exists_idempotentMonoid_lift` for the underlying semirings. -/
+theorem exists_idempotentMonoid_lift_ringCat (hc : IsColimit c) (x : IdempotentMonoid c.pt) :
+    ∃ (i : J) (y : IdempotentMonoid (F.obj i)),
+      IdempotentMonoid.map (c.ι.app i).hom.toNonUnitalRingHom y = x :=
+  -- By definition, `forget₂ RingCat SemiRingCat` keeps the carriers and the homomorphisms.
+  hc.mapCoconeSemiRing.exists_idempotentMonoid_lift x
+
+/-- Two classes in the idempotent monoid of a stage that agree over a filtered colimit of rings
+already agree at a later stage. This is
+`CategoryTheory.Limits.IsColimit.exists_idempotentMonoid_map_eq` for the underlying semirings. -/
+theorem exists_idempotentMonoid_map_eq_ringCat (hc : IsColimit c) {i : J}
+    {x y : IdempotentMonoid (F.obj i)}
+    (h : IdempotentMonoid.map (c.ι.app i).hom.toNonUnitalRingHom x =
+      IdempotentMonoid.map (c.ι.app i).hom.toNonUnitalRingHom y) :
+    ∃ (j : J) (f : i ⟶ j),
+      IdempotentMonoid.map (F.map f).hom.toNonUnitalRingHom x =
+        IdempotentMonoid.map (F.map f).hom.toNonUnitalRingHom y :=
+  -- By definition, `forget₂ RingCat SemiRingCat` keeps the carriers and the homomorphisms.
+  hc.mapCoconeSemiRing.exists_idempotentMonoid_map_eq h
+
+end RingCat
 
 end CategoryTheory.Limits.IsColimit

@@ -140,6 +140,8 @@ theorem exists_map_eq_milnorBoundary {i : J} {x : AlgebraicK1 (G.obj i)}
   have hx := map_pullbackLegHom_milnorBoundary h
     (surjective_or_surjective_of_isColimit hc w₁ w₂ h) w₁ w₂ i x
   have hD := isColimitPullbackCocone.{v, u} hc₁ hc₂ hc w₁ w₂
+  -- By definition, the maps of `pullbackFunctor` and the legs of `pullbackCocone` are the
+  -- homomorphisms `pullbackTransitionHom` and `pullbackLegHom`.
   -- Without the explicit universes, unification of `max v u` makes this step very slow.
   obtain ⟨j, f, hf⟩ : ∃ (j : J) (f : i ⟶ j), map (pullbackTransitionHom α₁ α₂ f) y =
       map (pullbackTransitionHom α₁ α₂ f)

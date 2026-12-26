@@ -40,8 +40,7 @@ variable {J : Type v} [SmallCategory J] [IsFiltered J] {F : J ⥤ RingCat.{max v
 theorem exists_algebraicK1_lift (hc : IsColimit c) (x : AlgebraicK1 c.pt) :
     ∃ (i : J) (y : AlgebraicK1 (F.obj i)), AlgebraicK1.map (c.ι.app i).hom y = x := by
   obtain ⟨n, a, rfl⟩ := AlgebraicK1.exists_mk x
-  obtain ⟨i, b, hb⟩ := hc.mapCoconeSemiRing.exists_generalLinearGroup_lift a
-  exact ⟨i, .mk (F.obj i) n b, (AlgebraicK1.map_mk (c.ι.app i).hom n b).trans
-    congr(AlgebraicK1.mk c.pt n $hb)⟩
+  obtain ⟨i, b, rfl⟩ := hc.exists_generalLinearGroup_lift_ringCat a
+  exact ⟨i, .mk (F.obj i) n b, AlgebraicK1.map_mk (c.ι.app i).hom n b⟩
 
 end CategoryTheory.Limits.IsColimit

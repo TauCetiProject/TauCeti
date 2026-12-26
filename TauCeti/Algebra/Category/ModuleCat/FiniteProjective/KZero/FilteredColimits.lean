@@ -65,14 +65,14 @@ ring of the diagram. -/
 theorem exists_kZero_lift (hc : IsColimit c) (x : KZero c.pt) :
     ∃ (j : J) (y : KZero (F.obj j)), KZero.map (c.ι.app j).hom y = x := by
   obtain ⟨a, b, rfl⟩ := IdempotentMonoid.exists_eq_toKZero_sub_toKZero x
-  obtain ⟨i₁, a', ha⟩ := hc.mapCoconeSemiRing.exists_idempotentMonoid_lift a
-  obtain ⟨i₂, b', hb⟩ := hc.mapCoconeSemiRing.exists_idempotentMonoid_lift b
+  obtain ⟨i₁, a', ha⟩ := hc.exists_idempotentMonoid_lift_ringCat a
+  obtain ⟨i₂, b', hb⟩ := hc.exists_idempotentMonoid_lift_ringCat b
   let f₁ := IsFiltered.leftToMax i₁ i₂
   let f₂ := IsFiltered.rightToMax i₁ i₂
   refine ⟨IsFiltered.max i₁ i₂, KZero.map (F.map f₁).hom (IdempotentMonoid.toKZero (F.obj i₁) a') -
     KZero.map (F.map f₂).hom (IdempotentMonoid.toKZero (F.obj i₂) b'), ?_⟩
-  rw [map_sub, kZeroMap_ι_map, kZeroMap_ι_map, KZero.map_toKZero, KZero.map_toKZero]
-  exact congr(IdempotentMonoid.toKZero c.pt $ha - IdempotentMonoid.toKZero c.pt $hb)
+  rw [map_sub, kZeroMap_ι_map, kZeroMap_ι_map, KZero.map_toKZero, KZero.map_toKZero, ha, hb]
+  simp only [Functor.const_obj_obj]
 
 /-- If two elements of `K₀` of a ring of a filtered diagram have the same image in `K₀` of the
 colimit, then they have the same image in `K₀` of a later ring of the diagram. -/
@@ -85,16 +85,7 @@ theorem exists_kZero_map_eq (hc : IsColimit c) {i : J} {x y : KZero (F.obj i)}
   simp only [map_sub, KZero.map_toKZero, sub_eq_sub_iff_add_eq_add, ← map_add,
     IdempotentMonoid.toKZero_eq_toKZero_iff] at h ⊢
   obtain ⟨z, hz⟩ := h
-  -- The descent results for `V`, for `F` and `c` instead of their underlying semirings.
-  obtain ⟨k, z', rfl⟩ : ∃ (k : J) (z' : IdempotentMonoid (F.obj k)),
-      IdempotentMonoid.map (c.ι.app k).hom.toNonUnitalRingHom z' = z :=
-    hc.mapCoconeSemiRing.exists_idempotentMonoid_lift z
-  have hdesc {l : J} {u u' : IdempotentMonoid (F.obj l)}
-      (hu : IdempotentMonoid.map (c.ι.app l).hom.toNonUnitalRingHom u =
-        IdempotentMonoid.map (c.ι.app l).hom.toNonUnitalRingHom u') :
-      ∃ (j : J) (t : l ⟶ j), IdempotentMonoid.map (F.map t).hom.toNonUnitalRingHom u =
-        IdempotentMonoid.map (F.map t).hom.toNonUnitalRingHom u' :=
-    hc.mapCoconeSemiRing.exists_idempotentMonoid_map_eq hu
+  obtain ⟨k, z', rfl⟩ := hc.exists_idempotentMonoid_lift_ringCat z
   let f := IsFiltered.leftToMax i k
   let g := IsFiltered.rightToMax i k
   -- By definition, a composite in `RingCat` has the composite of the underlying homomorphisms.
@@ -103,12 +94,12 @@ theorem exists_kZero_map_eq (hc : IsColimit c) {i : J} {x y : KZero (F.obj i)}
         (IdempotentMonoid.map φ.hom.toNonUnitalRingHom u) =
       IdempotentMonoid.map (φ ≫ ψ).hom.toNonUnitalRingHom u :=
     IdempotentMonoid.map_map _ _ u
-  obtain ⟨j, t, ht⟩ := hdesc
-    (u := IdempotentMonoid.map (F.map f).hom.toNonUnitalRingHom (a + b') +
+  obtain ⟨j, t, ht⟩ := hc.exists_idempotentMonoid_map_eq_ringCat
+    (x := IdempotentMonoid.map (F.map f).hom.toNonUnitalRingHom (a + b') +
       IdempotentMonoid.map (F.map g).hom.toNonUnitalRingHom z')
-    (u' := IdempotentMonoid.map (F.map f).hom.toNonUnitalRingHom (a' + b) +
+    (y := IdempotentMonoid.map (F.map f).hom.toNonUnitalRingHom (a' + b) +
       IdempotentMonoid.map (F.map g).hom.toNonUnitalRingHom z')
-    (by simpa only [map_add, hmap, c.w] using hz)
+    (by rw [map_add, map_add]; simpa only [map_add, hmap, c.w] using hz)
   refine ⟨j, f ≫ t, IdempotentMonoid.map (F.map (g ≫ t)).hom.toNonUnitalRingHom z', ?_⟩
   simpa only [map_add, hmap, ← F.map_comp] using ht
 
@@ -121,6 +112,8 @@ variable {J : Type v} [SmallCategory J] [IsFiltered J] {F : J ⥤ RingCat.{max v
 /-- **`K₀` commutes with filtered colimits of rings**: if `c` is a colimit cocone on a filtered
 diagram `F` of rings, then `K₀` of its apex is the colimit of the groups `K₀(F j)`. -/
 def isColimitMapCocone (hc : IsColimit c) : IsColimit (functor.mapCocone c) :=
+  -- By definition of `functor`, the legs of `functor.mapCocone c` and the transition maps of
+  -- `F ⋙ functor` are the homomorphisms `KZero.map` of the legs of `c` and of the maps of `F`.
   AddCommGrpCat.isColimitOfJointlySurjective _ hc.exists_kZero_lift
     fun i j (x : KZero (F.obj i)) (y : KZero (F.obj j)) h ↦ by
       let f := IsFiltered.leftToMax i j
