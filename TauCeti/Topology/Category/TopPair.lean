@@ -12,9 +12,6 @@ public import Mathlib.Topology.Homotopy.Equiv
 public import TauCeti.Topology.Category.TopCat.Fiber
 
 /-!
-
-A map preserving both levels of nested subsets induces `TopPair.ofInclusionRestrictMap`,
-compatible with identities and composition.
 # Topological pairs of nested subsets, and maps between pairs of subsets
 
 A continuous map `g : X ⟶ Y` carrying a subset `B ⊆ X` into a subset `B' ⊆ Y` induces a map of
@@ -31,6 +28,8 @@ time induces a homotopy of maps of pairs `TopPair.ofInclusionHomotopy`.  The pai
 isomorphic to the pair `TopPair.ofSubset` of `t` and the preimage of `s` in `t`
 (`TopPair.ofSubsetPreimageValIso`). When `t` contains every point of `X`, the pair `(t, s)` is the
 pair `(X, s)` (`TopPair.ofInclusionIsoOfSubset`).
+When the map `t → t'` restricts a map `X ⟶ Y` preserving both levels, the induced map is
+`TopPair.ofInclusionRestrictMap`, compatible with identities and composition.
 
 A map of pairs which is an isomorphism of the ambient spaces and is surjective on the subspaces is
 an isomorphism of pairs (`TopPair.isIso_of_isIso_fst_of_surjective_snd`): the inverse on the
@@ -284,6 +283,11 @@ variable (g : X ⟶ Y) (hs : Set.MapsTo g s s') (ht : Set.MapsTo g t t')
 /-- Restrict a map carrying `s` into `s'` and `t` into `t'` to a map of the nested pairs. -/
 def ofInclusionRestrictMap : ofInclusion hst ⟶ ofInclusion hst' :=
   ofInclusionMap _ _ ⟨ht.restrict, g.hom.continuous.restrict ht⟩ fun _ hx ↦ hs hx
+
+lemma ofInclusionRestrictMap_def :
+    ofInclusionRestrictMap hst hst' g hs ht =
+      ofInclusionMap hst hst' ⟨ht.restrict, g.hom.continuous.restrict ht⟩
+        (fun _ hx ↦ hs hx) := (rfl)
 
 @[simp]
 lemma ofInclusionRestrictMap_fst_apply (x : (ofInclusion hst).fst) :

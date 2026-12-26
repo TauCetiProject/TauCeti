@@ -61,10 +61,11 @@ pulling the restricted system back along the subspace component of a map of pair
 def subspaceSystemPullbackIso :
     P.subspaceSystem ((LocalCoefficientSystem.pullback (Hom.fst f).hom).obj L) ≅
       (LocalCoefficientSystem.pullback (Hom.snd f).hom).obj (Q.subspaceSystem L) :=
-  ((LocalCoefficientSystem.pullbackCompIso P.map.hom (Hom.fst f).hom).app L).symm ≪≫
-    eqToIso (congrArg (fun g : P.snd ⟶ Q.fst ↦
-      (LocalCoefficientSystem.pullback g.hom).obj L) (Hom.w f).symm) ≪≫
-    (LocalCoefficientSystem.pullbackCompIso (Hom.snd f).hom Q.map.hom).app L
+  LocalCoefficientSystem.pullbackSquareIso (Hom.w f) L
+
+lemma subspaceSystemPullbackIso_def :
+    subspaceSystemPullbackIso f L = LocalCoefficientSystem.pullbackSquareIso (Hom.w f) L :=
+  (rfl)
 
 /-- On every fibre, the comparison `TopPair.subspaceSystemPullbackIso` is the identification of
 the fibres of `L` over the two equal images of a point under `P.map ≫ Hom.fst f` and
@@ -74,7 +75,8 @@ lemma subspaceSystemPullbackIso_hom_app (x : FundamentalGroupoid P.snd) :
     (subspaceSystemPullbackIso f L).hom.app x =
       eqToHom (Functor.congr_obj (congrArg (fun g : P.snd ⟶ Q.fst ↦
         (LocalCoefficientSystem.pullback g.hom).obj L) (Hom.w f).symm) x) := by
-  simp only [subspaceSystemPullbackIso, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
+  simp only [subspaceSystemPullbackIso, LocalCoefficientSystem.pullbackSquareIso_def,
+    Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
     eqToIso.hom, eqToHom_app, Iso.app_hom, Iso.app_inv,
     LocalCoefficientSystem.pullbackCompIso_hom_app_app,
     LocalCoefficientSystem.pullbackCompIso_inv_app_app]
@@ -89,7 +91,8 @@ lemma subspaceSystemPullbackIso_inv_app (x : FundamentalGroupoid P.snd) :
     (subspaceSystemPullbackIso f L).inv.app x =
       eqToHom (Functor.congr_obj (congrArg (fun g : P.snd ⟶ Q.fst ↦
         (LocalCoefficientSystem.pullback g.hom).obj L) (Hom.w f)) x) := by
-  simp only [subspaceSystemPullbackIso, Iso.trans_inv, Iso.symm_inv, NatTrans.comp_app,
+  simp only [subspaceSystemPullbackIso, LocalCoefficientSystem.pullbackSquareIso_def,
+    Iso.trans_inv, Iso.symm_inv, NatTrans.comp_app,
     eqToIso.inv, eqToHom_app, Iso.app_hom, Iso.app_inv,
     LocalCoefficientSystem.pullbackCompIso_hom_app_app,
     LocalCoefficientSystem.pullbackCompIso_inv_app_app]
@@ -124,6 +127,8 @@ lemma twistedChainComplexMap_naturality_pair :
         LocalCoefficientSystem.twistedChainComplexMap (Hom.fst f) L =
       twistedSubspaceChainComplexMap f L ≫
         LocalCoefficientSystem.twistedChainComplexMap Q.map L := by
+  rw [twistedSubspaceChainComplexMap_def, subspaceSystemPullbackIso_def,
+    LocalCoefficientSystem.pullbackSquareIso_def]
   exact LocalCoefficientSystem.twistedChainComplexMap_naturality_square
     P.map (Hom.fst f) (Hom.snd f) Q.map L (Hom.w f).symm
 

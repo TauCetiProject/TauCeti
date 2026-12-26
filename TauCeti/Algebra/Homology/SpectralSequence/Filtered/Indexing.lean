@@ -14,11 +14,6 @@ public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.FirstPage
 /-!
 # Classical indexing of the spectral sequence of a filtered complex
 
-For decreasing filtrations the construction sends filtered isomorphisms to isomorphisms
-(`CochainComplex.decreasingFiltrationSpectralSequenceIso`). Quasi-isomorphisms on graded pieces
-suffice for pagewise isomorphisms
-(`CochainComplex.isIso_decreasingFiltrationSpectralSequenceMap_hom_f`).
-
 The spectral sequence `CochainComplex.spectralSequence` of an increasing filtration `F` of a
 cochain complex `K` is Mathlib's spectral sequence of a spectral object for the recipe
 `coreE₂Cohomological`: its first page is numbered `2`, and the object at `(a, b)` on it is
@@ -42,6 +37,11 @@ bijection of `ℤ × ℤ`.
   functorially, which on the first page is the map in cohomology of the induced morphisms of graded
   pieces
   (`CochainComplex.decreasingFiltrationSpectralSequenceFirstPageXIso_hom_naturality`).
+  For decreasing filtrations the construction sends filtered isomorphisms to isomorphisms
+  (`CochainComplex.decreasingFiltrationSpectralSequenceIso`). Quasi-isomorphisms on graded pieces
+  suffice for isomorphisms on every page `r ≥ 1`
+  (`CochainComplex.isIso_decreasingFiltrationSpectralSequenceMap_hom_f`).
+
 * **Increasing filtrations of chain complexes.** A chain complex is regarded as a cochain complex
   `K` with `K^{-n} = C_n`. For an increasing filtration `F_p` of `K`,
   `CochainComplex.homologicalFiltrationSpectralSequence F hF` starts on page `1`, with

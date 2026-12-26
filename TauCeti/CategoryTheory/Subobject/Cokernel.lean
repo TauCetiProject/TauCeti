@@ -53,6 +53,13 @@ lemma π_cokernelOfLEIsoOfEq_hom {A B A' B' : Subobject X} (hA : A = A') (hB : B
   subst hA hB
   simp [cokernelOfLEIsoOfEq, ofLE_refl]
 
+private noncomputable def ofLEMkArrowIso {A B : C} (i : A ⟶ X) (j : B ⟶ X) [Mono i] [Mono j]
+    (f : A ⟶ B) (hf : f ≫ j = i) :
+    Arrow.mk (ofLE (Subobject.mk i) (Subobject.mk j) (mk_le_mk_of_comm f hf)) ≅ Arrow.mk f :=
+    (Arrow.isoMk (underlyingIso i) (underlyingIso j)
+      ((Iso.eq_comp_inv _).1 ((ofLE_mk_le_mk_of_comm f hf).trans
+        (Category.assoc _ _ _).symm)).symm)
+
 /-- For monomorphisms `i : A ⟶ X` and `j : B ⟶ X` and a map `f : A ⟶ B` over `X`, the cokernel of
 the inclusion of the subobject `i` into the subobject `j` is `Q`, for any cokernel `g : B ⟶ Q`
 of `f`. -/
@@ -62,9 +69,7 @@ noncomputable def cokernelOfLEMkIso {A B Q : C} (i : A ⟶ X) (j : B ⟶ X) [Mon
     [HasCokernel (ofLE (Subobject.mk i) (Subobject.mk j) (mk_le_mk_of_comm f hf))] :
     cokernel (ofLE (Subobject.mk i) (Subobject.mk j) (mk_le_mk_of_comm f hf)) ≅ Q :=
   CokernelCofork.mapIsoOfIsColimit (cokernelIsCokernel _) hg
-    (Arrow.isoMk (underlyingIso i) (underlyingIso j)
-      ((Iso.eq_comp_inv _).1 ((ofLE_mk_le_mk_of_comm f hf).trans
-        (Category.assoc _ _ _).symm)).symm)
+    (ofLEMkArrowIso i j f hf)
 
 /-- The isomorphism `CategoryTheory.Subobject.cokernelOfLEMkIso` is induced by the cokernel
 projection `g : B ⟶ Q`. -/
@@ -74,11 +79,9 @@ lemma π_cokernelOfLEMkIso_hom {A B Q : C} (i : A ⟶ X) (j : B ⟶ X) [Mono i] 
     (hg : IsColimit (CokernelCofork.ofπ g w))
     [HasCokernel (ofLE (Subobject.mk i) (Subobject.mk j) (mk_le_mk_of_comm f hf))] :
     cokernel.π _ ≫ (cokernelOfLEMkIso i j f hf hg).hom = (underlyingIso j).hom ≫ g :=
-  CokernelCofork.π_mapOfIsColimit (CokernelCofork.ofπ g w) (cokernelIsCokernel
-    (ofLE (Subobject.mk i) (Subobject.mk j) (mk_le_mk_of_comm f hf)))
-    (show Arrow.mk (ofLE (Subobject.mk i) (Subobject.mk j) (mk_le_mk_of_comm f hf)) ≅
-        Arrow.mk f from Arrow.isoMk (underlyingIso i) (underlyingIso j)
-      ((Iso.eq_comp_inv _).1 ((ofLE_mk_le_mk_of_comm f hf).trans
-        (Category.assoc _ _ _).symm)).symm).hom
+  by
+    rw [cokernelOfLEMkIso, CokernelCofork.mapIsoOfIsColimit_hom]
+    exact CokernelCofork.π_mapOfIsColimit (CokernelCofork.ofπ g w) (cokernelIsCokernel _)
+      (ofLEMkArrowIso i j f hf).hom
 
 end CategoryTheory.Subobject

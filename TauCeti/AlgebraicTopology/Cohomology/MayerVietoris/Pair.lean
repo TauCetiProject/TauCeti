@@ -724,34 +724,33 @@ connecting morphisms, where `(A ∩ B, C ∩ D) ⟶ (A' ∩ B', C' ∩ D')` and
 @[reassoc]
 lemma singularCohomologyPairMayerVietorisδ_naturality (n m : ℕ) (h : n + 1 = m := by lia) :
     singularCohomologyPairMayerVietorisδ R k M hCA' hDB' hA' hB' hC' hD' n m h ≫
-        TopPair.singularCohomologyMap (TopPair.ofInclusionMap (Set.union_subset_union hCA hDB)
-          (Set.union_subset_union hCA' hDB') ⟨(hfA.union_union hfB).restrict,
-            f.hom.continuous.restrict (hfA.union_union hfB)⟩
-          fun _ hx ↦ hfC.union_union hfD hx) m =
-      TopPair.singularCohomologyMap (TopPair.ofInclusionMap (Set.inter_subset_inter hCA hDB)
-          (Set.inter_subset_inter hCA' hDB') ⟨(hfA.inter_inter hfB).restrict,
-            f.hom.continuous.restrict (hfA.inter_inter hfB)⟩
-          fun _ hx ↦ hfC.inter_inter hfD hx) n ≫
+        TopPair.singularCohomologyMap (TopPair.ofInclusionRestrictMap
+          (Set.union_subset_union hCA hDB)
+          (Set.union_subset_union hCA' hDB') f
+          (hfC.union_union hfD) (hfA.union_union hfB)) m =
+      TopPair.singularCohomologyMap (TopPair.ofInclusionRestrictMap (Set.inter_subset_inter hCA hDB)
+          (Set.inter_subset_inter hCA' hDB') f
+          (hfC.inter_inter hfD) (hfA.inter_inter hfB)) n ≫
         singularCohomologyPairMayerVietorisδ R k M hCA hDB hA hB hC hD n m h := by
   have := isIso_homologyMap_cochainComplexMap_smallSingularPairToUnion R k M hCA hDB hA hB hC hD m
   have := isIso_homologyMap_cochainComplexMap_smallSingularPairToUnion R k M hCA' hDB' hA' hB' hC'
     hD' m
   have hnat := SSetPair.mayerVietorisCochainδ_naturality R k M
     (isPushout_toSmallSingularPair_left hCA hDB) (isPushout_toSmallSingularPair_right hCA hDB)
-    (TopPair.toSSetPair.map (TopPair.ofInclusionMap (Set.inter_subset_inter hCA hDB)
-      (Set.inter_subset_inter hCA' hDB') ⟨(hfA.inter_inter hfB).restrict,
-        f.hom.continuous.restrict (hfA.inter_inter hfB)⟩ fun _ hx ↦ hfC.inter_inter hfD hx))
-    (TopPair.toSSetPair.map (TopPair.ofInclusionMap hCA hCA' ⟨hfA.restrict,
-      f.hom.continuous.restrict hfA⟩ fun _ hx ↦ hfC hx))
-    (TopPair.toSSetPair.map (TopPair.ofInclusionMap hDB hDB' ⟨hfB.restrict,
-      f.hom.continuous.restrict hfB⟩ fun _ hx ↦ hfD hx))
+    (TopPair.toSSetPair.map (TopPair.ofInclusionRestrictMap (Set.inter_subset_inter hCA hDB)
+          (Set.inter_subset_inter hCA' hDB') f
+          (hfC.inter_inter hfD) (hfA.inter_inter hfB)))
+    (TopPair.toSSetPair.map (TopPair.ofInclusionRestrictMap hCA hCA' f hfC hfA))
+    (TopPair.toSSetPair.map (TopPair.ofInclusionRestrictMap hDB hDB' f hfD hfB))
     (smallSingularPairMap hCA hDB hCA' hDB' f hfA hfB hfC hfD)
     (isPushout_toSmallSingularPair_left hCA' hDB') (isPushout_toSmallSingularPair_right hCA' hDB')
     (by
       rw [← Functor.map_comp, ← Functor.map_comp]
+      simp only [TopPair.ofInclusionRestrictMap_def]
       exact congrArg _ (TopPair.ofInclusionMap_comp_ofInclusionMap_eq _ _ _ _ _ _ _ _ fun _ ↦ rfl))
     (by
       rw [← Functor.map_comp, ← Functor.map_comp]
+      simp only [TopPair.ofInclusionRestrictMap_def]
       exact congrArg _ (TopPair.ofInclusionMap_comp_ofInclusionMap_eq _ _ _ _ _ _ _ _ fun _ ↦ rfl))
     (toSmallSingularPair_comp_smallSingularPairMap _ _ _ _ f hfA hfB hfC hfD _ _ _ _ _ _ hfA hfC)
     (toSmallSingularPair_comp_smallSingularPairMap _ _ _ _ f hfA hfB hfC hfD _ _ _ _ _ _ hfB hfD)
@@ -759,10 +758,9 @@ lemma singularCohomologyPairMayerVietorisδ_naturality (n m : ℕ) (h : n + 1 = 
   have hsmall : inv (HomologicalComplex.homologyMap (SSetPair.cochainComplexMap (R := R) (k := k)
         (M := M) (smallSingularPairToUnion hCA' hDB')) m) ≫
         HomologicalComplex.homologyMap (SSetPair.cochainComplexMap (TopPair.toSSetPair.map
-          (TopPair.ofInclusionMap (Set.union_subset_union hCA hDB)
-            (Set.union_subset_union hCA' hDB') ⟨(hfA.union_union hfB).restrict,
-              f.hom.continuous.restrict (hfA.union_union hfB)⟩
-            fun _ hx ↦ hfC.union_union hfD hx))) m =
+          (TopPair.ofInclusionRestrictMap (Set.union_subset_union hCA hDB)
+          (Set.union_subset_union hCA' hDB') f
+          (hfC.union_union hfD) (hfA.union_union hfB)))) m =
       HomologicalComplex.homologyMap (SSetPair.cochainComplexMap
           (smallSingularPairMap hCA hDB hCA' hDB' f hfA hfB hfC hfD)) m ≫
         inv (HomologicalComplex.homologyMap (SSetPair.cochainComplexMap (R := R) (k := k)
@@ -827,9 +825,12 @@ lemma singularCohomologyPairMayerVietorisδ_naturality_of_subset (n m : ℕ)
       TopPair.singularCohomologyMap (TopPair.ofInclusionMap (Set.inter_subset_inter hCA hDB)
           (Set.inter_subset_inter hCA' hDB') (ContinuousMap.inclusion
             (Set.inter_subset_inter hAA' hBB')) fun _ hx ↦ Set.inter_subset_inter hCC' hDD' hx) n ≫
-        singularCohomologyPairMayerVietorisδ R k M hCA hDB hA hB hC hD n m h :=
-  singularCohomologyPairMayerVietorisδ_naturality R k M hCA hDB hA hB hC hD hCA' hDB' hA' hB' hC'
+        singularCohomologyPairMayerVietorisδ R k M hCA hDB hA hB hC hD n m h := by
+  have hnat := singularCohomologyPairMayerVietorisδ_naturality R k M hCA hDB hA hB hC hD
+    hCA' hDB' hA' hB' hC'
     hD' (𝟙 X) hAA' hBB' hCC' hDD' n m h
+  simp only [TopPair.ofInclusionRestrictMap_def] at hnat
+  exact hnat
 
 /-! ### The connecting morphism of two pairs and the absolute one -/
 

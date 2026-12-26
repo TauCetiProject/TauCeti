@@ -80,12 +80,9 @@ lemma factors_singularCochainFiltration_cochainComplexConstantIso_hom (q : ℤ) 
     (singularCochainFiltration (ModuleCat.of R R) R M X q).Factors
       ((cochainFiltration ((constantFunctor Y).obj M) X q).arrow ≫
         extendMap (cochainComplexConstantIso Y M).hom ComplexShape.embeddingUpNat) := by
-  rw [← cochainFiltrationIso_hom_comp_cochainFiltrationι, Category.assoc,
-    cochainFiltrationι_comp_extendMap_cochainComplexConstantIso_hom,
-    (Iso.eq_inv_comp _).2
-      (singularCochainFiltrationIso_hom_comp_singularCochainFiltrationι (ModuleCat.of R R) R M X q),
-    ← Category.assoc, ← Category.assoc]
-  exact Subobject.factors_comp_arrow _
+  rw [cochainFiltration_def, singularCochainFiltration_def]
+  exact Subobject.factors_mk_of_comm
+    (cochainFiltrationι_comp_extendMap_cochainComplexConstantIso_hom M X q)
 
 variable (X) in
 /-- The inverse of the comparison carries the singular cochains vanishing on `X q` to cochains with
@@ -101,9 +98,8 @@ lemma factors_cochainFiltration_cochainComplexConstantIso_inv (q : ℤ) :
         cochainFiltrationι ((constantFunctor Y).obj M) X q := by
     rw [IsIso.eq_inv_comp, ← cochainFiltrationι_comp_extendMap_cochainComplexConstantIso_hom_assoc,
       ← extendMap_comp, Iso.hom_inv_id, extendMap_id, Category.comp_id]
-  rw [← singularCochainFiltrationIso_hom_comp_singularCochainFiltrationι, Category.assoc, h,
-    ← Category.assoc, cochainFiltration_def]
-  exact Subobject.factors_of_factors_right _ (Subobject.mk_factors_self _)
+  rw [cochainFiltration_def, singularCochainFiltration_def]
+  exact Subobject.factors_mk_of_comm h
 
 /-- **The spectral sequence for a constant system is the one for constant coefficients.** For an
 increasing family `X q` of subsets of `Y` and the constant local system with fibre `M`, the spectral

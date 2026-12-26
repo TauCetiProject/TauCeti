@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.FilteredSpace
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Functoriality
-public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Basic
+import TauCeti.CategoryTheory.Subobject.FactorThru
 
 /-!
 # Maps of filtered spaces and cochains with local coefficients
@@ -84,11 +84,9 @@ in `L` vanishing on `X' q` is sent by the map over `g : Y ⟶ Y'` and `η : g*L 
 lemma factors_cochainFiltration :
     (cochainFiltration K X q).Factors ((cochainFiltration L X' q).arrow ≫
       extendMap (cochainComplexPullbackMap g η) ComplexShape.embeddingUpNat) := by
-  rw [← cochainFiltrationIso_hom_comp_cochainFiltrationι, Category.assoc,
-    cochainFiltrationι_comp_extendMap_cochainComplexPullbackMap q g hg, ← Category.assoc]
-  refine Subobject.factors_of_factors_right _ ?_
-  rw [cochainFiltration_def]
-  exact Subobject.mk_factors_self _
+  rw [cochainFiltration_def, cochainFiltration_def]
+  exact Subobject.factors_mk_of_comm
+    (cochainFiltrationι_comp_extendMap_cochainComplexPullbackMap q g hg η)
 
 /-- The map from the stage at `q` of the filtration of `C*(Y'; L)` to that of `C*(Y; K)` induced by
 a map `g : Y ⟶ Y'` of filtered spaces and a morphism `η : g*L ⟶ K` of local systems. -/

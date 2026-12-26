@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Indexing
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.FilteredSpace.Map
+public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Basic
+import TauCeti.CategoryTheory.Subobject.FactorThru
 
 /-!
 # The cohomology spectral sequence of a filtered space with local coefficients
@@ -202,6 +204,34 @@ lemma cochainFiltrationSpectralSequenceMap_comp
     CochainComplex.decreasingFiltrationSpectralSequenceMap_congr e.symm,
     CochainComplex.decreasingFiltrationSpectralSequenceMap_comp]
 
+/-- The map on spectral sequences commutes with changes of coefficients. -/
+@[reassoc]
+lemma cochainFiltrationSpectralSequenceMap_naturality
+    {J : LocalCoefficientSystem.{u, v, max v w} R Y}
+    {N : LocalCoefficientSystem.{u, v, max v w} R Y'} {θ : N ⟶ L} {θ' : J ⟶ K}
+    {η : (pullback g.hom).obj L ⟶ K} {ζ : (pullback g.hom).obj N ⟶ J}
+    (h : (pullback g.hom).map θ ≫ η = ζ ≫ θ')
+    (h' : ∀ q, Set.MapsTo (𝟙 Y' : Y' ⟶ Y') (X' q) (X' q))
+    (h'' : ∀ q, Set.MapsTo (𝟙 Y : Y ⟶ Y) (X q) (X q)) :
+    cochainFiltrationSpectralSequenceMap (𝟙 Y') h' ((pullbackIdIso Y').hom.app N ≫ θ) hX' hX' ≫
+        cochainFiltrationSpectralSequenceMap g hg η hX hX' =
+      cochainFiltrationSpectralSequenceMap g hg ζ hX hX' ≫
+        cochainFiltrationSpectralSequenceMap (𝟙 Y) h''
+          ((pullbackIdIso Y).hom.app J ≫ θ') hX hX := by
+  have e : extendMap (cochainComplexPullbackMap (𝟙 Y') ((pullbackIdIso Y').hom.app N ≫ θ))
+        ComplexShape.embeddingUpNat ≫ extendMap (cochainComplexPullbackMap g η) _ =
+      extendMap (cochainComplexPullbackMap g ζ) _ ≫
+        extendMap (cochainComplexPullbackMap (𝟙 Y) ((pullbackIdIso Y).hom.app J ≫ θ')) _ := by
+    rw [cochainComplexPullbackMap_id_left, cochainComplexPullbackMap_id_left,
+      ← extendMap_comp, ← extendMap_comp, cochainComplexPullbackMap_naturality g h]
+  unfold cochainFiltrationSpectralSequenceMap
+  rw [← CochainComplex.decreasingFiltrationSpectralSequenceMap_comp _ _ _ _
+      (fun p ↦ Subobject.factors_comp_of_factors
+        (factors_cochainFiltration (p - 1) _ (h' _) ((pullbackIdIso Y').hom.app N ≫ θ))
+        (factors_cochainFiltration _ g (hg _) η)),
+    CochainComplex.decreasingFiltrationSpectralSequenceMap_congr e,
+    CochainComplex.decreasingFiltrationSpectralSequenceMap_comp]
+
 /-- The morphism on the graded piece `F^p / F^{p+1}` is
 `TauCeti.LocalCoefficientSystem.cochainFiltrationCokernelMap` at `p - 1 ≤ p`. -/
 @[reassoc]
@@ -249,9 +279,9 @@ lemma decreasingFiltrationGradedMap_comp_cochainFiltrationGradedIso_hom (p a b :
   rw [cochainFiltrationGradedIso, cochainFiltrationGradedIso, Iso.trans_hom, Iso.trans_hom,
     decreasingFiltrationGradedMap_comp_cokernelOfLEIsoOfEq_hom_assoc g hg η hX hX' p a b ha hb,
     cochainFiltrationCokernelMap_comp_cochainFiltrationCokernelIso_hom, Category.assoc]
-  -- The step map is the restriction by definition. Rewriting it alone changes the type
-  -- of the commutativity proof used by pullbackSquareMap.
-  rfl
+  refine _ ≫= _ ≫= congrArg (extendMap · ComplexShape.embeddingUpNat) ?_
+  exact TopPair.directCochainComplexPullbackMap_congr
+    (filteredSpaceStepMap_def hX hX' g hg _).symm _ _ η
 
 /-- **The morphism of spectral sequences on the first page.** Under the identifications of the first
 pages with relative cohomology, the morphism of spectral sequences over `g` and `η` is, at `(p, q)`,

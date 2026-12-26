@@ -1245,8 +1245,7 @@ lemma toSmallSingularPair_comp_smallSingularPairMap {A₁ C₁ : Set X} (h₁ : 
     (hfC₁ : Set.MapsTo f C₁ C₂) :
     toSmallSingularPair hCA hDB h₁ hA₁ hC₁ ≫
         smallSingularPairMap hCA hDB hCA' hDB' f hfA hfB hfC hfD =
-      TopPair.toSSetPair.map (TopPair.ofInclusionMap h₁ h₂ ⟨hfA₁.restrict,
-          f.hom.continuous.restrict hfA₁⟩ fun _ hx ↦ hfC₁ hx) ≫
+      TopPair.toSSetPair.map (TopPair.ofInclusionRestrictMap h₁ h₂ f hfC₁ hfA₁) ≫
         toSmallSingularPair hCA' hDB' h₂ hA₂ hC₂ := by
   refine MorphismProperty.Arrow.Hom.ext ?_ ?_
   · rw [MorphismProperty.Comma.comp_left, MorphismProperty.Comma.comp_left,
@@ -1261,10 +1260,9 @@ lemma toSmallSingularPair_comp_smallSingularPairMap {A₁ C₁ : Set X} (h₁ : 
 @[reassoc]
 lemma smallSingularPairToUnion_comp_ofInclusionMap :
     smallSingularPairToUnion hCA hDB ≫
-        TopPair.toSSetPair.map (TopPair.ofInclusionMap (Set.union_subset_union hCA hDB)
-          (Set.union_subset_union hCA' hDB') ⟨(hfA.union_union hfB).restrict,
-            f.hom.continuous.restrict (hfA.union_union hfB)⟩
-          fun _ hx ↦ hfC.union_union hfD hx) =
+        TopPair.toSSetPair.map (TopPair.ofInclusionRestrictMap (Set.union_subset_union hCA hDB)
+          (Set.union_subset_union hCA' hDB') f
+          (hfC.union_union hfD) (hfA.union_union hfB)) =
       smallSingularPairMap hCA hDB hCA' hDB' f hfA hfB hfC hfD ≫
         smallSingularPairToUnion hCA' hDB' := by
   refine MorphismProperty.Arrow.Hom.ext ?_ ?_

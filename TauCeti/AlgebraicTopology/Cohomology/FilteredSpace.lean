@@ -160,6 +160,10 @@ def singularCochainFiltration (q : ℤ) :
     Subobject ((Y.singularCochainComplex R k M).extend ComplexShape.embeddingUpNat) :=
   Subobject.mk (singularCochainFiltrationι R k M X q)
 
+lemma singularCochainFiltration_def (q : ℤ) :
+    singularCochainFiltration R k M X q =
+      Subobject.mk (singularCochainFiltrationι R k M X q) := (rfl)
+
 /-- The stage of the filtration at `q` is the reindexed relative singular cochain complex of the
 pair `(Y, X q)`. -/
 def singularCochainFiltrationIso (q : ℤ) :

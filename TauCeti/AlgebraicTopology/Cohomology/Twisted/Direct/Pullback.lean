@@ -11,9 +11,6 @@ public import TauCeti.Logic.Function.Extend
 import TauCeti.AlgebraicTopology.SimplicialSet.TopAdj
 
 /-!
-
-The map `TauCeti.LocalCoefficientSystem.cochainComplexPullbackMap` combines pullback of
-absolute cochains with a morphism of coefficient systems.
 # Pullback of singular cochains with local coefficients
 
 A continuous map `f : X ⟶ Y` pulls a cochain valued in a local system `L` on `Y` back to a
@@ -21,6 +18,8 @@ cochain valued in `f^* L` on `X`. Its value on a simplex `σ` is the original va
 Inverse vertex transport commutes with this operation, so it defines a map of cosimplicial
 modules, cochain complexes, and cohomology groups. These maps respect identities, composition,
 and coefficient maps, using the canonical identifications of pullback systems.
+The map `TauCeti.LocalCoefficientSystem.cochainComplexPullbackMap` combines pullback of
+absolute cochains with a morphism of coefficient systems.
 
 For subsets `A ⊆ B` of a space, pullback along the inclusion followed by the identification of
 the two restrictions of `L` to `A` restricts cochains from `B` to `A`
