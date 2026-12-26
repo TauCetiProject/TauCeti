@@ -48,8 +48,9 @@ change of the universal family `Module.Grassmannian.schemeHopfIdealLocusFamily R
 presentation are stable under base change and local on the target, and so is the rank, so all four
 statements follow from the affine ones.
 
-That `Z` is a closed subgroup scheme of the base change of `G` to `L`, and its compatibility with
-base change on `X`, are not treated here.
+That `Z` is a closed subgroup scheme of the base change of `G` to `L` is
+`CategoryTheory.Over.grassmannianUniversalSubgroup`. Its compatibility with base change on `X` is
+not treated here.
 
 ## Main definitions
 
@@ -72,6 +73,8 @@ base change on `X`, are not treated here.
 
 * `CategoryTheory.Over.isPullback_grassmannianHopfIdealLocusFamily`: the family is the base change
   of the universal quotient closed subscheme to the Hopf-ideal locus.
+* `CategoryTheory.Over.toSchemeHopfIdealLocus_toSpec`: the isomorphism over `L_U` lies over
+  `Spec Γ(X, U)`.
 * `CategoryTheory.Over.isIso_toSchemeHopfIdealLocus` and
   `CategoryTheory.Over.isIso_toSchemeHopfIdealLocusFamilyOfAffineOpen`: the two comparison maps
   over `L_U` are isomorphisms.
@@ -172,6 +175,20 @@ theorem toSchemeHopfIdealLocus_subschemeι :
     G.toSchemeHopfIdealLocus k U ≫ subschemeι _ = pullback.snd _ _ ≫
       (schemeIsoOfLinearEquiv k (G.hom.pushforwardSectionsLinearEquiv U.property)).hom :=
   IsClosedImmersion.lift_fac _ _ _
+
+/-- `CategoryTheory.Over.toSchemeHopfIdealLocus` lies over `Spec Γ(X, U)`: followed by the
+structure morphism of the Hopf-ideal locus of `G(k, Γ(G ×_X Spec Γ(X, U), ⊤))`, it is the projection
+to `G(k, Γ(π_* 𝒪_G, U))` followed by its structure morphism. -/
+@[reassoc]
+theorem toSchemeHopfIdealLocus_toSpec : G.toSchemeHopfIdealLocus k U ≫
+    (schemeHopfIdealLocus Γ(X, U.val) Γ(Limits.pullback G.hom U.property.fromSpec, ⊤)
+      k).subschemeι ≫ toSpec _ _ k =
+      pullback.snd _ _ ≫ toSpec Γ(X, U.val) Γ(G.hom.pushforwardStructureAlgebra.X, U.val) k := by
+  rw [toSchemeHopfIdealLocus_subschemeι_assoc]
+  -- `rw [schemeIsoOfLinearEquiv_hom_toSpec]` cannot match: the goal uses `U.property` as a proof
+  -- of `IsAffineOpen U`, which holds only after unfolding `X.affineOpens`.
+  exact congrArg (pullback.snd _ _ ≫ ·)
+    (schemeIsoOfLinearEquiv_hom_toSpec (k := k) (G.hom.pushforwardSectionsLinearEquiv U.property))
 
 /-- `CategoryTheory.Over.toSchemeHopfIdealLocus` is an isomorphism: the isomorphism of
 Grassmannians carries the ideal sheaf of `L_U` in `G(k, Γ(π_* 𝒪_G, U))` to the one of the

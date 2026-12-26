@@ -32,12 +32,16 @@ which is a vector of `c-Ind_H^G σ`. This file records its dependence on `S`, on
 * `Representation.averageToCompactInduction_apply_of_forall_apply_eq`: the value at `x` is a volume
   times `v` if the relevant elements of `H` fix `v`.
 * `Representation.compactInduction_apply_averageToCompactInduction`: the action of `G`.
-* `Representation.averageToCompactInduction_smul`: for the character `χ` of right translation of
-  `H`, `avg(h S, v) = χ(h)⁻¹ • avg(S, σ(h⁻¹) v)`.
+* `Representation.averageToCompactInduction_smul`: if `H` has a compact open subgroup of invertible
+  pro-order and `χ` is the character of right translation of `H`, then
+  `avg(h S, v) = χ(h)⁻¹ • avg(S, σ(h⁻¹) v)`.
 * `Representation.averageToCompactInduction_eq_sum`: additivity in `S`.
+* `Representation.averageToCompactInduction_smul_toCompactOpens_eq_sum`: the average over `g K` as
+  the sum of the averages over `g K' r⁻¹`, for representatives `r` of `K / K'`.
 * `Representation.averageToCompactInduction_mem_invariants` and
-  `Representation.invariantsCompactInductionEquiv_averageToCompactInduction`: the average over `g K`
-  is fixed by `K`, and its coordinates over the double cosets `H \ G / K`.
+  `Representation.invariantsCompactInductionEquiv_averageToCompactInduction`: for a representation
+  over a commutative ring, the average over `g K` is fixed by `K`, and the average over `c q K` of a
+  vector fixed by `H ∩ c q K (c q)⁻¹` has its only nonzero double coset coordinate at `q`.
 * `Representation.compactInductionMap_averageToCompactInduction`: naturality in `σ`.
 
 ## References
@@ -116,9 +120,9 @@ private noncomputable def averageCoind (S : CompactOpens G) (v : V) : σ.coindV 
 private theorem averageCoind_mem_smoothVectors (S : CompactOpens G) (v : V) :
     averageCoind σ hH μ S v ∈ (σ.coind H.subtype).smoothVectors := by
   obtain ⟨W, -, hW⟩ := CompactOpens.exists_openSubgroup_le_forall_mul_mem S ⊤
-  refine mem_smoothVectors_iff_exists_openSubgroup.2 ⟨W, fun w hw ↦ mem_stabilizer.2 <|
-    Subtype.ext <| funext fun x ↦ ?_⟩
-  rw [coe_coind_apply]
+  refine mem_smoothVectors_iff_exists_openSubgroup.2 ⟨W, ?_⟩
+  rw [stabilizer_coind_eq]
+  refine fun w hw ↦ mem_rightTranslationStabilizer.2 fun x ↦ ?_
   refine (averageFun_mul_right σ hH μ S v x w).trans ?_
   congr 1
   refine CompactOpens.ext (Set.ext fun y ↦ ?_)
@@ -218,8 +222,9 @@ theorem averageToCompactInduction_eq_sum {ι : Type*} [Fintype ι] {S : CompactO
     · rw [ite_eq_right hx, Finset.sum_eq_zero fun i _ ↦ ite_eq_right fun hi ↦ hx (hT i _ hi)]
   rw [key, map_sum, LinearMap.sum_apply]
 
-/-- For the character `χ` of right translation of `H` and `h ∈ H`, the average of `v` over `h S` is
-`χ(h)⁻¹` times the average of `σ(h⁻¹) v` over `S`. -/
+/-- Let `H` have a compact open subgroup of invertible pro-order, and let `χ` be the character of
+right translation of `H`. For `h ∈ H`, the average of `v` over `h S` is `χ(h)⁻¹` times the average
+of `σ(h⁻¹) v` over `S`. -/
 theorem averageToCompactInduction_smul {U₁ : OpenSubgroup H} (hU₁ : IsCompact (U₁ : Set H))
     (h₁ : HasUnitProOrder A U₁) (S : CompactOpens G) (v : V) (h : H) :
     averageToCompactInduction σ hH μ ((h : G) • S) v =
@@ -245,8 +250,8 @@ theorem averageToCompactInduction_smul {U₁ : OpenSubgroup H} (hU₁ : IsCompac
       toCompactOpensAddContent_smul,
     CompactOpensAddContent.integral_smul_measure, map_inv, Units.smul_def]
 
-/-- The average over `g K` is the sum of the averages over the translates of `g K'` by the
-representatives of `K / K'`. -/
+/-- For `K' ≤ K`, the average over `g K` is the sum of the averages over the sets `g K' r⁻¹`, where
+`r` runs through representatives of the left cosets `K / K'`. -/
 theorem averageToCompactInduction_smul_toCompactOpens_eq_sum {K K' : OpenSubgroup G}
     (hK : IsCompact (K : Set G)) (hK' : IsCompact (K' : Set G)) (hKK' : K' ≤ K) (g : G) (v : V)
     [Fintype (K ⧸ (K' : Subgroup G).subgroupOf K)] :

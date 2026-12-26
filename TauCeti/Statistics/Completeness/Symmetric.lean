@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import TauCeti.Statistics.Completeness.Basic
-import Mathlib.Combinatorics.Enumerative.InclusionExclusion
+import TauCeti.Combinatorics.Enumerative.InclusionExclusion
 import TauCeti.GroupTheory.Perm.Fin
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Integral.Pi
@@ -43,7 +43,8 @@ The proof follows Pfanzagl.
   `i ∈ s`, lies in `C`. Expanding the `n`-th power of this mixture multilinearly
   (`MeasureTheory.Measure.pi_finsetSum`) shows that the integrals of `g` against the products
   `Q_{f 0} ⊗ ⋯ ⊗ Q_{f (n - 1)}` sum to `0` over the maps `f` with values in `s`.
-* Inclusion–exclusion over `s` (`Finset.inclusion_exclusion_sum_inf_compl`) isolates the
+* Inclusion–exclusion over `s`
+  (`TauCeti.sum_neg_one_pow_card_smul_sum_piFinset_compl_eq_sum_surjective`) isolates the
   surjective maps `f`, which are permutations; by symmetry each of them contributes the integral of
   `g` against `Q₀ ⊗ ⋯ ⊗ Qₙ₋₁`, which therefore vanishes.
 * Completeness is then applied one coordinate at a time, by induction on `n`: integrating out all
@@ -124,23 +125,14 @@ private lemma integrable_and_integral_pi_eq_zero [NeZero n]
     integral_pi_comp_perm (fun k ↦ (Q k : Measure X))
       (Equiv.ofBijective f ⟨Finite.injective_iff_surjective.mpr hf, hf⟩) (hsym _)
   -- Inclusion–exclusion over the sets of values that `f` avoids.
-  let S (i : Fin n) : Finset (Fin n → Fin n) := univ.filter fun f ↦ ∀ k, f k ≠ i
-  have hie := inclusion_exclusion_sum_inf_compl univ S I
-  have hinf : univ.inf (fun i ↦ (S i)ᶜ) = univ.filter Function.Surjective := by
-    ext f
-    simp [S, Function.Surjective, mem_inf]
-  have hterm (t : Finset (Fin n)) : ∑ f ∈ t.inf S, I f = 0 := by
-    have ht : t.inf S = Fintype.piFinset fun _ ↦ tᶜ := by
-      ext f
-      simp only [S, mem_inf, mem_filter, mem_univ, true_and, Fintype.mem_piFinset, mem_compl]
-      grind
-    rw [ht]
+  have hie := sum_neg_one_pow_card_smul_sum_piFinset_compl_eq_sum_surjective (R := ℝ) I
+  have hterm (t : Finset (Fin n)) : ∑ f ∈ Fintype.piFinset (fun _ ↦ tᶜ), I f = 0 := by
     rcases tᶜ.eq_empty_or_nonempty with h | h
     · simp [h]
     · exact (hexp _ h).2
-  rw [hinf, sum_congr rfl fun f hf ↦ hperm f (mem_filter.mp hf).2, sum_const] at hie
+  rw [sum_congr rfl fun f hf ↦ hperm f (mem_filter.mp hf).2, sum_const] at hie
   simp only [hterm, smul_zero, sum_const_zero] at hie
-  refine (smul_eq_zero.mp hie).resolve_left ?_
+  refine (smul_eq_zero.mp hie.symm).resolve_left ?_
   exact card_ne_zero.mpr ⟨id, by simp [Function.surjective_id]⟩
 
 /-- **Two laws.** For `R, Q ∈ C`, a symmetric `g` of `n + 1` observations with mean `0` under every

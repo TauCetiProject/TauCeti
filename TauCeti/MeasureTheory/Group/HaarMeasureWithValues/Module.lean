@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Basic
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # The module of Haar measures with values in a ring
@@ -52,6 +53,8 @@ action of `G`.
 * `TauCeti.HaarMeasureWithValues.rightTranslation_apply_eq_smul`: right translation by `g`
   multiplies every Haar measure by `χ_G(g)`.
 * `TauCeti.HaarMeasureWithValues.apply_op_smul`: `μ(K g) = χ_G(g) μ(K)` for every compact open `K`.
+* `TauCeti.HaarMeasureWithValues.rightTranslationCharacter_apply_of_mem`: `χ_G` is trivial on every
+  compact open subgroup, also when its pro-order is not invertible.
 * `TauCeti.HaarMeasureWithValues.isSmoothCharacter_rightTranslationCharacter`: `χ_G` is smooth.
 * `TauCeti.HaarMeasureWithValues.rightTranslationCharacter_eq`: `χ_G` does not depend on `U₀`.
 * `TauCeti.HaarMeasureWithValues.coe_rightTranslationCharacter_apply_eq_relIndex`: the index
@@ -243,17 +246,44 @@ theorem rightTranslationCharacter_eq {U₁ : OpenSubgroup G} (hU₁ : IsCompact 
   rw [rightTranslation_apply_eq_smul hU₁ h₁ g] at key
   simpa using key.symm
 
-/-- Right translation by an element of `U₀` fixes every Haar measure. -/
-theorem rightTranslationCharacter_apply_of_mem {g : G} (hg : g ∈ U₀) :
-    rightTranslationCharacter A hU₀ h g = 1 := by
-  ext
-  simp [OpenSubgroup.op_smul_toCompactOpens hU₀ hg]
+/-- The character of right translation is trivial on every compact open subgroup `U₁`. The pro-order
+of `U₁` need not be invertible. -/
+theorem rightTranslationCharacter_apply_of_mem {U₁ : OpenSubgroup G} (hU₁ : IsCompact (U₁ : Set G))
+    {g : G} (hg : g ∈ U₁) : rightTranslationCharacter A hU₀ h g = 1 := by
+  have : CompactSpace (U₁ : Subgroup G) := isCompact_iff_compactSpace.mp hU₁
+  let W₀ : OpenSubgroup (U₁ : Subgroup G) :=
+    U₀.comap (U₁ : Subgroup G).subtype continuous_subtypeVal
+  have : Finite ((U₁ : Subgroup G) ⧸ W₀.toSubgroup) :=
+    Subgroup.quotient_finite_of_isOpen _ W₀.isOpen
+  have : W₀.toSubgroup.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+  -- An open subgroup `W ≤ U₀` that is normal in `U₁` satisfies `W g = g W` and has unit volume.
+  obtain ⟨N, hN, -⟩ := W₀.exists_openNormalSubgroup_le
+  let W : OpenSubgroup G := ⟨N.toSubgroup.map (U₁ : Subgroup G).subtype,
+    U₁.isOpen.isOpenMap_subtypeVal _ N.toOpenSubgroup.isOpen⟩
+  have hW : W ≤ U₀ := Subgroup.map_le_iff_le_comap.2 hN
+  have hWc : IsCompact (W : Set G) := hU₀.of_isClosed_subset W.isClosed hW
+  have hmem (x : G) : x ∈ W ↔ ∃ hx : x ∈ U₁, (⟨x, hx⟩ : (U₁ : Subgroup G)) ∈ N.toSubgroup := by
+    refine Subgroup.mem_map.trans ⟨?_, fun ⟨hx, hN⟩ ↦ ⟨_, hN, rfl⟩⟩
+    rintro ⟨y, hy, rfl⟩
+    exact ⟨y.property, hy⟩
+  have hcoset : op g • W.toCompactOpens hWc = g • W.toCompactOpens hWc := by
+    refine CompactOpens.ext (Set.ext fun x ↦ ?_)
+    simp only [SetLike.mem_coe, CompactOpens.mem_smul_iff_inv_smul_mem, ← op_inv, op_smul_eq_mul,
+      smul_eq_mul, OpenSubgroup.mem_toCompactOpens, hmem]
+    refine ⟨fun ⟨hx, hxN⟩ ↦ ?_, fun ⟨hx, hxN⟩ ↦ ?_⟩
+    · have hxU : x ∈ U₁ := (mul_mem_cancel_right (inv_mem hg)).1 hx
+      exact ⟨mul_mem (inv_mem hg) hxU, N.isNormal'.mem_comm (a := ⟨x, hxU⟩) (b := ⟨g, hg⟩⁻¹) hxN⟩
+    · have hxU : x ∈ U₁ := (mul_mem_cancel_left (inv_mem hg)).1 hx
+      exact ⟨mul_mem hxU (inv_mem hg), N.isNormal'.mem_comm (a := ⟨g, hg⟩⁻¹) (b := ⟨x, hxU⟩) hxN⟩
+  refine Units.ext <| ((isUnit_normalized_apply_toCompactOpens_iff hU₀ h W hWc).2
+    (h.mono_openSubgroup hU₀ hW)).mul_right_cancel ?_
+  rw [← apply_op_smul, hcoset, apply_smul, Units.val_one, one_mul]
 
 /-- The character of right translation is smooth: it is trivial on the open subgroup `U₀`. -/
 theorem isSmoothCharacter_rightTranslationCharacter :
     IsSmoothCharacter (rightTranslationCharacter A hU₀ h) :=
   isSmoothCharacter_iff.2 <| Subgroup.isOpen_of_openSubgroup (U := U₀) _ fun _ hg ↦
-    rightTranslationCharacter_apply_of_mem hU₀ h hg
+    rightTranslationCharacter_apply_of_mem hU₀ h hU₀ hg
 
 /-- **Index formula for the character of right translation.** For the conjugate
 `U = g⁻¹ U₀ g`, `χ_G(g) = [U : U ∩ U₀] * [U₀ : U ∩ U₀]⁻¹`, the inverse of the modular character

@@ -34,10 +34,10 @@ unimodular it is the modular character of `H`, and then
 ## Main results
 
 * `TauCeti.HaarMeasureWithValues.isUnit_normalized_apply_subgroupTransporter`: the volume of
-  `H ∩ g K g⁻¹` is a unit if the pro-order of `K` is invertible.
+  `H ∩ g K g⁻¹` is a unit if the pro-order of `K` is invertible, over any semiring `A`.
 * `TauCeti.HaarMeasureWithValues.relativeModulus_eq`: it does not depend on `U₀`.
 * `TauCeti.HaarMeasureWithValues.relativeModulus_apply_of_mem`: it is trivial on `H ∩ U` for every
-  compact open subgroup `U` of `G` of invertible pro-order.
+  compact open subgroup `U` of `G`.
 * `TauCeti.HaarMeasureWithValues.coe_relativeModulus_apply_eq_relIndex`: the index formula when
   `G` is unimodular.
 * `TauCeti.HaarMeasureWithValues.isSmoothCharacter_relativeModulus`: it is a smooth character.
@@ -59,6 +59,20 @@ namespace TauCeti
 variable {A G : Type*} [Group G] [TopologicalSpace G] {U₀ : OpenSubgroup G} {H : Subgroup G}
 
 namespace HaarMeasureWithValues
+
+/-- If the pro-order of the compact open subgroup `K` of `G` is invertible, then so is the volume of
+the set of the `h ∈ H` with `h⁻¹ g ∈ g K`, that is of `H ∩ g K g⁻¹`, for the Haar measure of the
+closed subgroup `H` normalised on a compact open subgroup `W` of `H` of invertible pro-order. -/
+theorem isUnit_normalized_apply_subgroupTransporter [IsTopologicalGroup G]
+    [TotallyDisconnectedSpace G] [Semiring A] {W : OpenSubgroup H} (hW : IsCompact (W : Set H))
+    (hWA : HasUnitProOrder A W) (hH : IsClosed (H : Set G)) {K : OpenSubgroup G}
+    (hK : IsCompact (K : Set G)) (hKA : HasUnitProOrder A K) (g : G) :
+    IsUnit (normalized A W hW hWA
+      (CompactOpens.subgroupTransporter hH (g • K.toCompactOpens hK) g)) := by
+  rw [CompactOpens.subgroupTransporter_smul_toCompactOpens]
+  exact (isUnit_normalized_apply_toCompactOpens_iff _ _ _ _).2 <|
+    (HasUnitProOrder.smul_compactOpenSubgroup (U := ⟨K, hK⟩) hKA _).comap_subtype
+      (CompactOpenSubgroup.isCompact _) H
 
 variable [IsTopologicalGroup G] [TotallyDisconnectedSpace G] [CommSemiring A]
   (hU₀ : IsCompact (U₀ : Set G)) (h : HasUnitProOrder A U₀) (hH : IsClosed (H : Set G))
@@ -92,28 +106,12 @@ theorem relativeModulus_eq {U₁ : OpenSubgroup G} (hU₁ : IsCompact (U₁ : Se
       (OpenSubgroup.isCompact_comap_subtype hU₁ hH) (h₁.comap_subtype hU₁ H)]
 
 /-- The relative modulus is trivial on the elements of `H` that lie in a compact open subgroup of
-`G` of invertible pro-order. -/
-theorem relativeModulus_apply_of_mem {U₁ : OpenSubgroup G} (hU₁ : IsCompact (U₁ : Set G))
-    (h₁ : HasUnitProOrder A U₁) {x : H} (hx : (x : G) ∈ U₁) :
-    relativeModulus A hU₀ h hH x = 1 := by
-  rw [relativeModulus_eq hU₀ h hH hU₁ h₁, relativeModulus_apply,
-    rightTranslationCharacter_apply_of_mem hU₁ h₁ hx,
-    rightTranslationCharacter_apply_of_mem (OpenSubgroup.isCompact_comap_subtype hU₁ hH)
-      (h₁.comap_subtype hU₁ H) (g := x) hx, inv_one, mul_one]
-
-open scoped Pointwise in
-/-- If the pro-order of the compact open subgroup `K` is invertible, then so is the volume of the
-set of the `h ∈ H` with `h⁻¹ g ∈ g K`, that is of `H ∩ g K g⁻¹`, for the Haar measure of `H`
-normalised on `U₀ ∩ H`. -/
-theorem isUnit_normalized_apply_subgroupTransporter {K : OpenSubgroup G}
-    (hK : IsCompact (K : Set G)) (hKA : HasUnitProOrder A K) (g : G) :
-    IsUnit (normalized A (U₀.comap H.subtype continuous_subtypeVal)
-      (OpenSubgroup.isCompact_comap_subtype hU₀ hH) (h.comap_subtype hU₀ H)
-      (CompactOpens.subgroupTransporter hH (g • K.toCompactOpens hK) g)) := by
-  rw [CompactOpens.subgroupTransporter_smul_toCompactOpens]
-  exact (isUnit_normalized_apply_toCompactOpens_iff _ _ _ _).2 <|
-    (HasUnitProOrder.smul_compactOpenSubgroup (U := ⟨K, hK⟩) hKA _).comap_subtype
-      (CompactOpenSubgroup.isCompact _) H
+`G`. -/
+theorem relativeModulus_apply_of_mem {U₁ : OpenSubgroup G} (hU₁ : IsCompact (U₁ : Set G)) {x : H}
+    (hx : (x : G) ∈ U₁) : relativeModulus A hU₀ h hH x = 1 := by
+  rw [relativeModulus_apply, rightTranslationCharacter_apply_of_mem hU₀ h hU₁ hx,
+    rightTranslationCharacter_apply_of_mem _ _ (OpenSubgroup.isCompact_comap_subtype hU₁ hH)
+      (g := x) hx, inv_one, mul_one]
 
 /-- The relative modulus is a smooth character. -/
 theorem isSmoothCharacter_relativeModulus : IsSmoothCharacter (relativeModulus A hU₀ h hH) :=
