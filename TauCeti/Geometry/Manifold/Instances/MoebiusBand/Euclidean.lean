@@ -47,8 +47,13 @@ band but is not in it (`TauCeti.MoebiusBand.not_isClosed_range_toEuclidean`).
 
 ## Main results
 
+* `TauCeti.MoebiusBand.contDiff_stripMap`, `TauCeti.MoebiusBand.contDiff_coreNormal`: the strip on
+  the covering plane and the unit normal along its core are smooth, as are the core circle, its
+  tangent and the width direction.
 * `TauCeti.MoebiusBand.contMDiff_toEuclidean`, `TauCeti.MoebiusBand.injective_toEuclidean`: the
   map is smooth and injective.
+* `TauCeti.MoebiusBand.mem_range_toEuclidean_iff`: its image is the strip `f(t, s)` over
+  `-1 < s < 1`.
 * `TauCeti.MoebiusBand.coreNormal_add_one`: the normal along the core reverses after one turn.
 * `TauCeti.MoebiusBand.not_exists_continuous_ne_zero_smul_coreNormal`: no continuous field on the
   band is a nonzero multiple of `N` along the whole core.
@@ -107,6 +112,23 @@ theorem coreTangent_def (t : ℝ) :
 /-- The strip is the core circle moved by `s` along the width direction. -/
 theorem stripMap_def (t s : ℝ) : stripMap t s = coreCircle t + s • coreWidth t := (rfl)
 
+/-- The core `s = 0` of the strip is the core circle. -/
+@[simp]
+theorem stripMap_zero_right (t : ℝ) : stripMap t 0 = coreCircle t := by
+  rw [stripMap_def, zero_smul, add_zero]
+
+/-- The first coordinate of the core circle. -/
+@[simp]
+theorem coreCircle_apply_zero (t : ℝ) : coreCircle t 0 = 2 * Real.cos (2 * π * t) := (rfl)
+
+/-- The second coordinate of the core circle. -/
+@[simp]
+theorem coreCircle_apply_one (t : ℝ) : coreCircle t 1 = 2 * Real.sin (2 * π * t) := (rfl)
+
+/-- The core circle lies in the horizontal plane. -/
+@[simp]
+theorem coreCircle_apply_two (t : ℝ) : coreCircle t 2 = 0 := (rfl)
+
 /-- The first coordinate of the strip. -/
 @[simp]
 theorem stripMap_apply_zero (t s : ℝ) :
@@ -126,11 +148,39 @@ theorem stripMap_apply_one (t s : ℝ) :
 theorem stripMap_apply_two (t s : ℝ) : stripMap t s 2 = s * Real.sin (π * t) := by
   simp [stripMap, coreCircle, coreWidth]
 
+/-- A curve in `ℝ³` with `C^n` coordinates is `C^n`. -/
+private theorem contDiff_toLp_vec3 {n : ℕ∞ω} {a b c : ℝ → ℝ} (ha : ContDiff ℝ n a)
+    (hb : ContDiff ℝ n b) (hc : ContDiff ℝ n c) :
+    ContDiff ℝ n (fun t ↦ (!₂[a t, b t, c t] : EuclideanSpace ℝ (Fin 3))) := by
+  refine contDiff_piLp' _ fun i ↦ ?_
+  fin_cases i
+  exacts [ha, hb, hc]
+
+/-- The core circle is `C^n` for every `n`, including the analytic case `n = ω`. -/
+@[fun_prop]
+theorem contDiff_coreCircle {n : ℕ∞ω} : ContDiff ℝ n coreCircle :=
+  contDiff_toLp_vec3 (by fun_prop) (by fun_prop) contDiff_const
+
+/-- The unit width direction is `C^n` for every `n`, including the analytic case `n = ω`. -/
+@[fun_prop]
+theorem contDiff_coreWidth {n : ℕ∞ω} : ContDiff ℝ n coreWidth :=
+  contDiff_toLp_vec3 (by fun_prop) (by fun_prop) (by fun_prop)
+
+/-- The unit normal along the core is `C^n` for every `n`, including the analytic case `n = ω`. -/
+@[fun_prop]
+theorem contDiff_coreNormal {n : ℕ∞ω} : ContDiff ℝ n coreNormal :=
+  contDiff_toLp_vec3 (by fun_prop) (by fun_prop) (by fun_prop)
+
+/-- The unit tangent of the core circle is `C^n` for every `n`, including the analytic case
+`n = ω`. -/
+@[fun_prop]
+theorem contDiff_coreTangent {n : ℕ∞ω} : ContDiff ℝ n coreTangent :=
+  contDiff_toLp_vec3 (by fun_prop) (by fun_prop) contDiff_const
+
 /-- The strip on the covering plane is `C^n` for every `n`, including the analytic case `n = ω`. -/
 theorem contDiff_stripMap {n : ℕ∞ω} : ContDiff ℝ n (fun p : ℝ × ℝ ↦ stripMap p.1 p.2) := by
-  refine contDiff_piLp' _ fun i ↦ ?_
-  fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, stripMap_apply_zero,
-    stripMap_apply_one, stripMap_apply_two] <;> fun_prop
+  simp only [stripMap_def]
+  fun_prop
 
 @[simp] theorem norm_coreWidth (t : ℝ) : ‖coreWidth t‖ = 1 := by
   rw [EuclideanSpace.norm_eq, Real.sqrt_eq_one, Fin.sum_univ_three]
@@ -165,8 +215,9 @@ theorem hasDerivAt_stripMap_zero (t : ℝ) :
       (2 * Real.cos (2 * π * t)) • EuclideanSpace.single 0 1 +
         (2 * Real.sin (2 * π * t)) • EuclideanSpace.single (1 : Fin 3) (1 : ℝ) := by
     funext t
+    rw [stripMap_zero_right]
     ext i
-    fin_cases i <;> simp [stripMap, coreCircle]
+    fin_cases i <;> simp
   have hder : (4 * π) • coreTangent t =
       (2 * (-Real.sin (2 * π * t) * (2 * π * 1))) • EuclideanSpace.single 0 1 +
         (2 * (Real.cos (2 * π * t) * (2 * π * 1))) •
@@ -268,6 +319,16 @@ def toEuclidean : MoebiusBand → EuclideanSpace ℝ (Fin 3) :=
 theorem toEuclidean_mk (t s : ℝ) : toEuclidean (mk t s) = stripMap t (Real.tanh s) :=
   SmoothMappingTorus.lift_mk _ _ t s
 
+/-- **The image of the open Möbius band in `ℝ³` is the strip `f(t, s)` over `-1 < s < 1`.** -/
+theorem mem_range_toEuclidean_iff {p : EuclideanSpace ℝ (Fin 3)} :
+    p ∈ range toEuclidean ↔ ∃ t, ∃ s ∈ Ioo (-1 : ℝ) 1, stripMap t s = p := by
+  constructor
+  · rintro ⟨z, rfl⟩
+    obtain ⟨⟨t, s⟩, rfl⟩ := SmoothMappingTorus.uncurry_mk_surjective _ z
+    exact ⟨t, Real.tanh s, abs_lt.1 (Real.abs_tanh_lt_one s), (toEuclidean_mk t s).symm⟩
+  · rintro ⟨t, s, hs, rfl⟩
+    exact ⟨mk t (Real.artanh s), by rw [toEuclidean_mk, Real.tanh_artanh hs]⟩
+
 /-- The map of the open Möbius band into `ℝ³` is smooth. -/
 theorem contMDiff_toEuclidean :
     ContMDiff (𝓘(ℝ).prod 𝓘(ℝ)) 𝓘(ℝ, EuclideanSpace ℝ (Fin 3)) ∞ toEuclidean := by
@@ -298,9 +359,7 @@ theorem not_exists_periodic_continuous_ne_zero_smul_coreNormal :
     ¬ ∃ ν : ℝ → EuclideanSpace ℝ (Fin 3), Continuous ν ∧ Periodic ν 1 ∧
       ∀ t : ℝ, ∃ a : ℝ, a ≠ 0 ∧ ν t = a • coreNormal t := by
   rintro ⟨ν, hν, hper, hspan⟩
-  have hN : Continuous coreNormal := by
-    unfold coreNormal
-    fun_prop
+  have hN : Continuous coreNormal := (contDiff_coreNormal (n := 0)).continuous
   have hanti : Antiperiodic (fun t ↦ ⟪ν t, coreNormal t⟫_ℝ) 1 := by
     intro t
     simp only [coreNormal_add_one, inner_neg_right, hper t]
@@ -324,9 +383,8 @@ theorem not_exists_continuous_ne_zero_smul_coreNormal :
 tends to positive infinity. -/
 theorem tendsto_toEuclidean_mk_atTop (t : ℝ) :
     Tendsto (fun s ↦ toEuclidean (mk t s)) atTop (𝓝 (stripMap t 1)) := by
-  have h : Continuous (stripMap t) := by
-    unfold stripMap
-    fun_prop
+  have h : Continuous (stripMap t) :=
+    (contDiff_stripMap (n := 0)).continuous.uncurry_left t
   exact ((h.tendsto 1).comp Real.tendsto_tanh_atTop).congr fun s ↦ (toEuclidean_mk t s).symm
 
 private theorem stripMap_zero_one : stripMap 0 1 = !₂[3, 0, 0] := by
@@ -341,17 +399,17 @@ theorem tendsto_toEuclidean_mk_zero_atTop :
 
 /-- Every point of the edge of the strip lies outside the image of the open Möbius band. -/
 theorem stripMap_one_notMem_range_toEuclidean (t : ℝ) : stripMap t 1 ∉ range toEuclidean := by
-  rintro ⟨z, hz⟩
-  obtain ⟨⟨u, v⟩, rfl⟩ := SmoothMappingTorus.uncurry_mk_surjective _ z
-  simp only [uncurry_apply_pair, toEuclidean_mk] at hz
-  have hcos : Real.tanh v * Real.cos (π * u) = Real.cos (π * t) := by
-    have hr := radial_eq_of_stripMap_eq (Real.abs_tanh_lt_one v).le (by norm_num) hz
+  rw [mem_range_toEuclidean_iff]
+  rintro ⟨u, v, hv, hz⟩
+  have hv' : |v| < 1 := abs_lt.2 hv
+  have hcos : v * Real.cos (π * u) = Real.cos (π * t) := by
+    have hr := radial_eq_of_stripMap_eq hv'.le (by norm_num) hz
     linarith
   have hsin := congrArg (· (2 : Fin 3)) hz
   simp only [stripMap_apply_two, one_mul] at hsin
-  have hsq : Real.tanh v ^ 2 = 1 := by
+  have hsq : v ^ 2 = 1 := by
     rw [← Real.mul_cos_sq_add_mul_sin_sq _ (π * u), hcos, hsin, Real.cos_sq_add_sin_sq]
-  exact (Real.tanh_sq_lt_one v).ne hsq
+  exact ((sq_lt_one_iff_abs_lt_one v).2 hv').ne hsq
 
 /-- The edge point `(3, 0, 0)` lies outside the image of the open Möbius band. -/
 theorem edgePoint_notMem_range_toEuclidean : !₂[3, 0, 0] ∉ range toEuclidean := by
