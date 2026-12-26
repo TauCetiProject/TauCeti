@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.UMD.Basic
 public import TauCeti.Probability.Martingale.PaleyWalsh.Randomized
+import TauCeti.Data.ENNReal.Operations
 import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 
 /-!
@@ -98,9 +99,6 @@ theorem cubeRandomBound_iff_betaCubeRandom_le :
     CubeRandomBound E upper p C ↔ betaCubeRandom E upper p ≤ C := by
   refine ⟨CubeRandomBound.betaCubeRandom_le, fun h ↦ ?_⟩
   rw [betaCubeRandom_def] at h
-  obtain ⟨D, _⟩ := iInf_lt_iff.mp (h.trans_lt ENNReal.coe_lt_top :
-    (⨅ D : {D : ℝ≥0 // CubeRandomBound E upper p D}, (D.val : ℝ≥0∞)) < ∞)
-  have : Nonempty {D : ℝ≥0 // CubeRandomBound E upper p D} := ⟨D⟩
   intro n v
   let d := fun i : Fin n ↦ paleyWalshIncrement (finiteWordBits n) v i
   have hplain : eLpNorm (fun ω ↦ ∑ i, d i ω) p (uniformOn Set.univ) ≠ ∞ := by
@@ -113,13 +111,7 @@ theorem cubeRandomBound_iff_betaCubeRandom_le :
   have hfinite : (if upper then eLpNorm (fun ω ↦ ∑ i, d i ω) p (uniformOn Set.univ)
       else rademacherELpNorm d p (uniformOn Set.univ)) ≠ ∞ := by
     cases upper <;> assumption
-  calc
-    _ ≤ (⨅ D : {D : ℝ≥0 // CubeRandomBound E upper p D}, (D.val : ℝ≥0∞)) *
-        (if upper then eLpNorm (fun ω ↦ ∑ i, d i ω) p (uniformOn Set.univ)
-        else rademacherELpNorm d p (uniformOn Set.univ)) := by
-      rw [ENNReal.iInf_mul (by simp only [hfinite, false_implies])]
-      exact le_iInf fun D ↦ D.property n v
-    _ ≤ C * _ := mul_le_mul_left h _
+  exact ENNReal.le_mul_of_iInf_le h ENNReal.coe_ne_top hfinite fun D ↦ D.property n v
 
 /-- When finite, the nonnegative real value of either optimum is admissible. -/
 theorem cubeRandomBound_betaCubeRandom_toNNReal (h : betaCubeRandom E upper p ≠ ∞) :

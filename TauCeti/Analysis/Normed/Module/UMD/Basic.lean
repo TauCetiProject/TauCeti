@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.PaleyWalsh.Cube
+import TauCeti.Data.ENNReal.Operations
 import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 import TauCeti.Probability.Martingale.PaleyWalsh.InitialValue
 
@@ -132,20 +133,11 @@ a finite optimal constant is attained, rather than merely approached by admissib
 theorem cubeBound_iff_beta_le : CubeBound 𝕜 E p C ↔ beta 𝕜 E p ≤ C := by
   refine ⟨CubeBound.beta_le, fun h ↦ ?_⟩
   rw [beta_def] at h
-  obtain ⟨D, _⟩ := iInf_lt_iff.mp (h.trans_lt ENNReal.coe_lt_top :
-    (⨅ D : {D : ℝ≥0 // CubeBound 𝕜 E p D}, (D.val : ℝ≥0∞)) < ∞)
-  have : Nonempty {D : ℝ≥0 // CubeBound 𝕜 E p D} := ⟨D⟩
   intro n v c hc
   have hfinite : eLpNorm (paleyWalshCube 0 v n) p (uniformOn Set.univ) ≠ ∞ := by
     rw [← eLpNorm_norm_of_seminormedAddGroup _ .of_discrete]
     exact (eLpNorm_lt_top_of_finite .of_discrete).ne
-  calc
-    _ ≤ (⨅ D : {D : ℝ≥0 // CubeBound 𝕜 E p D}, (D.val : ℝ≥0∞)) *
-        eLpNorm (paleyWalshCube 0 v n) p (uniformOn Set.univ) := by
-      rw [ENNReal.iInf_mul (by simp [hfinite])]
-      exact le_iInf fun D ↦ D.property n v c hc
-    _ ≤ C * eLpNorm (paleyWalshCube 0 v n) p (uniformOn Set.univ) :=
-      mul_le_mul_left h _
+  exact ENNReal.le_mul_of_iInf_le h ENNReal.coe_ne_top hfinite fun D ↦ D.property n v c hc
 
 /-- If the optimal constant is finite, its nonnegative real value is admissible. -/
 theorem cubeBound_beta_toNNReal (h : beta 𝕜 E p ≠ ∞) :

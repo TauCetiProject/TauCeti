@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.UMD.Randomized.Basic
+import TauCeti.Data.ENNReal.Operations
 
 /-!
 # Optimal randomized constants on finite probability filtrations
@@ -73,8 +74,6 @@ theorem randomBound_iff_betaRandom_le :
     RandomBound E upper p C ↔ betaRandom E upper p ≤ C := by
   refine ⟨RandomBound.betaRandom_le, fun h ↦ ?_⟩
   rw [betaRandom_def] at h
-  have : Nonempty {D : ℝ≥0 // RandomBound E upper p D} :=
-    ENNReal.iInf_coe_lt_top.mp (h.trans_lt ENNReal.coe_lt_top)
   rw [randomBound_iff]
   intro N μ _ F n d hd
   have hplain : eLpNorm (fun ω ↦ ∑ i, d i ω) p μ ≠ ∞ :=
@@ -85,10 +84,8 @@ theorem randomBound_iff_betaRandom_le :
   have htest (D : {D : ℝ≥0 // RandomBound E upper p D}) :=
     (randomBound_iff upper p D.val).mp D.property N μ F n d hd
   cases upper <;> simp only [Bool.false_eq_true, ↓reduceIte] at htest ⊢
-  all_goals
-    refine le_trans ?_ (mul_le_mul_left h _)
-    rw [ENNReal.iInf_mul (by simp_all)]
-    exact le_iInf htest
+  · exact ENNReal.le_mul_of_iInf_le h ENNReal.coe_ne_top hrandom htest
+  · exact ENNReal.le_mul_of_iInf_le h ENNReal.coe_ne_top hplain htest
 
 /-- A finite optimal randomized constant is itself admissible. -/
 theorem randomBound_betaRandom_toNNReal (h : betaRandom E upper p ≠ ∞) :

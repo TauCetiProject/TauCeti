@@ -13,7 +13,9 @@ import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Analysis.Normed.Lp.Finsupp
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Data.ENNReal.Holder
+import TauCeti.Data.ENNReal.Operations
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
+import TauCeti.MeasureTheory.Function.LpSeminorm.DiscreteCount
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
@@ -285,38 +287,22 @@ theorem latticeENorm_lt_top_iff :
     latticeENorm X d p q < ∞ ↔ ∃ A : ℝ≥0, LatticeBound X d p q A := by
   simp [latticeENorm, iInf_lt_iff]
 
-/-- The infimum of the constants `B` with `u i ≤ B * v i` for all `i` is itself such a constant,
-when it is finite and every `v i` is finite. -/
-private theorem forall_le_mul_of_iInf_le {ι : Sort*} {u v : ι → ℝ≥0∞} (hv : ∀ i, v i ≠ ∞)
-    (h : ⨅ (B : ℝ≥0) (_ : ∀ i, u i ≤ B * v i), (B : ℝ≥0∞) ≤ A) (i : ι) : u i ≤ A * v i := by
-  obtain ⟨B, hB, -⟩ : ∃ B : ℝ≥0, (∀ i, u i ≤ B * v i) ∧ (B : ℝ≥0∞) < ∞ := by
-    simpa only [iInf_lt_iff, exists_prop] using h.trans_lt ENNReal.coe_lt_top
-  have : Nonempty {B : ℝ≥0 // ∀ i, u i ≤ B * v i} := ⟨⟨B, hB⟩⟩
-  rw [iInf_subtype'] at h
-  calc u i ≤ ⨅ B : {B : ℝ≥0 // ∀ i, u i ≤ B * v i}, (B : ℝ≥0∞) * v i :=
-        le_iInf fun B ↦ B.property i
-    _ = (⨅ B : {B : ℝ≥0 // ∀ i, u i ≤ B * v i}, (B : ℝ≥0∞)) * v i :=
-        (ENNReal.iInf_mul fun hi ↦ absurd hi (hv i)).symm
-    _ ≤ A * v i := by gcongr
-
 /-- A finite constant is a torus bound exactly when it bounds the optimal constant. This includes
 attainment of the infimum. -/
 theorem torusENorm_le_iff : torusENorm X d p q ≤ A ↔ TorusBound X d p q A := by
   refine ⟨fun h ↦ torusBound_iff.2 fun f hf ↦ ?_, TorusBound.torusENorm_le⟩
-  exact forall_le_mul_of_iInf_le (ι := {f : UnitAddTorus d → X // MemLp f p})
-    (u := fun f ↦ eLpNorm (mFourierCoeff f.val) q Measure.count)
-    (v := fun f ↦ eLpNorm f.val p volume) (fun f ↦ f.property.eLpNorm_ne_top)
-    (by simpa only [Subtype.forall, torusENorm_def, torusBound_iff] using h) ⟨f, hf⟩
+  rw [torusENorm_def, iInf_subtype'] at h
+  exact ENNReal.le_mul_of_iInf_le h ENNReal.coe_ne_top hf.eLpNorm_ne_top
+    fun B ↦ B.property.eLpNorm_mFourierCoeff_le hf
 
 /-- A finite constant is a lattice bound exactly when it bounds the optimal constant. This includes
 attainment of the infimum. -/
 theorem latticeENorm_le_iff : latticeENorm X d p q ≤ A ↔ LatticeBound X d p q A := by
-  refine ⟨fun h ↦ latticeBound_iff.2 (forall_le_mul_of_iInf_le (fun c ↦ ?_)
-    (by simpa only [latticeENorm_def, latticeBound_iff] using h)), LatticeBound.latticeENorm_le⟩
-  -- A finitely supported family has a finite `ℓᵖ` seminorm.
-  rcases eq_or_ne p 0 with rfl | hp
-  · simp [eLpNorm_exponent_zero AEStronglyMeasurable.of_discrete]
-  · exact ((memℓp_iff_eLpNorm_count_lt_top hp).1 (c.memℓp p)).ne
+  refine ⟨fun h ↦ latticeBound_iff.2 fun c ↦ ?_, LatticeBound.latticeENorm_le⟩
+  rw [latticeENorm_def, iInf_subtype'] at h
+  exact ENNReal.le_mul_of_iInf_le h ENNReal.coe_ne_top
+    (AEStronglyMeasurable.of_discrete.memLp_count_iff.2 (c.memℓp p)).eLpNorm_ne_top
+    fun B ↦ B.property.eLpNorm_finsupp_sum_mFourier_smul_le c
 
 /-- A finite optimal torus constant is itself a torus bound. -/
 theorem torusBound_toNNReal_torusENorm (h : torusENorm X d p q ≠ ∞) :

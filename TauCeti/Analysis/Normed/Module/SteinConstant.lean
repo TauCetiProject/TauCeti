@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.Probability.Process.Filtration
+import TauCeti.Data.ENNReal.Operations
 
 /-!
 # Stein constants of families of vectors
@@ -116,18 +117,12 @@ variable [IsBoundedSMul 𝕜 E]
 /-- A finite Stein constant is itself a Stein bound. -/
 theorem steinBound_steinConstant (h : steinConstant 𝕜 x ≠ ∞) :
     SteinBound 𝕜 x (steinConstant 𝕜 x) := by
-  obtain ⟨C₀, hC₀⟩ : {C | SteinBound 𝕜 x C}.Nonempty :=
-    Set.ne_empty_iff_nonempty.1 fun he ↦ h (by rw [steinConstant_def, he, sInf_empty])
   intro Ω _ μ _ F n i a ha
-  set R := eLpNorm (fun ω ↦ ∑ j, a j ω • x (i j)) ∞ μ
-  have hR : R ≠ ∞ :=
+  have hR : eLpNorm (fun ω ↦ ∑ j, a j ω • x (i j)) ∞ μ ≠ ∞ :=
     (memLp_finsetSum _ fun j _ ↦ (ha j).smul (memLp_top_const (x (i j)))).eLpNorm_ne_top
-  rcases eq_or_ne R 0 with hR₀ | hR₀
-  · calc _ ≤ C₀ * R := hC₀ Ω μ F n i a ha
-      _ = _ := by simp [hR₀]
-  have : Nonempty {C | SteinBound 𝕜 x C} := ⟨⟨C₀, hC₀⟩⟩
-  rw [steinConstant_def, sInf_eq_iInf', ENNReal.iInf_mul_of_ne hR₀ hR]
-  exact le_iInf fun C ↦ C.property Ω μ F n i a ha
+  refine ENNReal.le_mul_of_iInf_le (f := fun C : {C | SteinBound 𝕜 x C} ↦ (C : ℝ≥0∞)) ?_ h hR
+    fun C ↦ C.property Ω μ F n i a ha
+  rw [steinConstant_def, sInf_eq_iInf']
 
 /-- A finite constant is a Stein bound exactly when it dominates the Stein constant. -/
 theorem steinBound_iff_steinConstant_le (hC : C ≠ ∞) :
