@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.Neron.Localization
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 import TauCeti.AlgebraicGeometry.AbelianScheme.SpreadingOut
 import TauCeti.AlgebraicGeometry.Fibers.GenericExtension
-import TauCeti.AlgebraicGeometry.Limits.SpreadingOut
+import TauCeti.AlgebraicGeometry.Limits.SpreadingOut.Basic
 import TauCeti.AlgebraicGeometry.Neron.AbelianScheme
 import TauCeti.AlgebraicGeometry.Neron.Gluing
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
