@@ -149,9 +149,13 @@ section Ambient
 variable {P} [RigidCategory C] [PivotalCategory C] [P.IsMonoidal] [P.IsClosedUnderRightDuals]
   [P.IsClosedUnderLeftDuals] [PivotalCategory P.FullSubcategory] [P.ι.IsPivotal]
 
+-- The next two lemmas are used before the subterms are simplified (`simp↓`). Otherwise
+-- `Functor.pivotalIsoApp_pivotalCategoryOfFullyFaithful` first rewrites `pivotalIsoApp X`, for the
+-- instance `fullPivotalSubcategory`, to a preimage under `P.ι`.
+
 /-- For a property closed under duals, the pivotal isomorphism of the full monoidal subcategory is
 the ambient one. -/
-@[simp]
+@[simp↓]
 theorem pivotalIsoApp_hom_hom (X : P.FullSubcategory) :
     (pivotalIsoApp X).hom.hom = (pivotalIsoApp X.obj).hom := by
   have h := P.ι.map_pivotalIsoApp_hom_comp_mapRightDualIso_hom X
@@ -164,7 +168,7 @@ theorem pivotalIsoApp_hom_hom (X : P.FullSubcategory) :
 
 /-- For a property closed under duals, the inverse of the pivotal isomorphism of the full monoidal
 subcategory is the ambient one. -/
-@[simp]
+@[simp↓]
 theorem pivotalIsoApp_inv_hom (X : P.FullSubcategory) :
     (pivotalIsoApp X).inv.hom = (pivotalIsoApp X.obj).inv := by
   -- The two isomorphisms have the same type because `(Xᘁᘁ).obj` is `X.objᘁᘁ` by definition.
