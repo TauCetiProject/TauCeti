@@ -66,15 +66,17 @@ theorem functionFieldEquiv_translation (s : ℂ) (f : L.weierstrassCurve.toAffin
   rw [AlgEquiv.symm_apply_apply, ← valuation_pointEquivDegreeOnePlace_weierstrassPoint,
     ← valuation_pointEquivDegreeOnePlace_weierstrassPoint, hv]
 
+open Filter Topology in
 /-- Under uniformization, summing the translates of `g` by the points of `r i` for `i ∈ s`
 and subtracting `c` corresponds to summing the translates of `f` by `r i` and subtracting `c`.
-The translation parameters may repeat. -/
+The translation parameters may repeat, and the identity for `F` need only hold outside a
+closed discrete set. -/
 theorem functionFieldEquiv_sum_translation_sub {L : PeriodPair} {ι : Type*}
     (s : Finset ι) (r : ι → ℂ) {f F : ℂ → ℂ}
     (hf : L.IsEllipticFunction f) (hF : L.IsEllipticFunction F)
     {g : L.weierstrassCurve.toAffine.FunctionField}
     (hg : L.functionFieldEquiv g = hf.toMeromorphicFunction) (c : ℂ)
-    (h : ∀ z, F z = ∑ i ∈ s, f (z + r i) - c) :
+    (h : ∀ᶠ z in codiscrete ℂ, F z = ∑ i ∈ s, f (z + r i) - c) :
     L.functionFieldEquiv ((∑ i ∈ s, translation L.weierstrassCurve.toAffine
       (Point.equivBaseChangeSelf _ (L.weierstrassPoint (r i))) g) -
       algebraMap ℂ _ c) = hF.toMeromorphicFunction := by
@@ -85,10 +87,10 @@ theorem functionFieldEquiv_sum_translation_sub {L : PeriodPair} {ι : Type*}
       toMeromorphicFunctionAlgHom_apply]
   rw [map_sub, map_sum, AlgEquiv.commutes, Finset.sum_congr rfl fun i _ ↦ ht i, ← map_sum,
     ← AlgHom.commutes L.toMeromorphicFunctionAlgHom c, ← map_sub,
-    ← L.toMeromorphicFunctionAlgHom_apply ⟨F, mem_ellipticSubalgebra.mpr hF⟩]
-  congr 1
-  ext z
-  simp [h z]
+    toMeromorphicFunctionAlgHom_apply]
+  apply IsEllipticFunction.toMeromorphicFunction_congr
+  filter_upwards [h] with z hz
+  simp [hz]
 
 open Filter Topology in
 /-- An analytic translation multiplier is the quotient of the translated rational

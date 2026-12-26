@@ -114,7 +114,7 @@ theorem scalarFunctionFieldHom_one_genericX [Finite Φ]
   rw [functionFieldEquiv_scalarFunctionFieldHom_genericX, veluX_def]
   simp only [← hr]
   refine (functionFieldEquiv_sum_translation_sub Finset.univ r
-    L.isEllipticFunction_weierstrassP _ (by simp) _ fun z ↦ ?_).symm
+    L.isEllipticFunction_weierstrassP _ (by simp) _ (.of_forall fun z ↦ ?_)).symm
   simp only [Units.val_one, one_mul, hP, Point.xCoord_equivBaseChangeSelf,
     xCoord_weierstrassPoint, Finset.sum_sub_distrib]
 
@@ -139,7 +139,8 @@ theorem scalarFunctionFieldHom_one_genericY [Finite Φ]
   refine (functionFieldEquiv_sum_translation_sub Finset.univ r
     (L.isEllipticFunction_derivWeierstrassP.div h2) _ (by
       rw [L.isEllipticFunction_derivWeierstrassP.toMeromorphicFunction_div h2, h2',
-        functionFieldEquiv_genericY, toMeromorphicFunction_derivWeierstrassP]) _ fun z ↦ ?_).symm
+        functionFieldEquiv_genericY, toMeromorphicFunction_derivWeierstrassP]) _
+    (.of_forall fun z ↦ ?_)).symm
   simp [hP, Point.yCoord_equivBaseChangeSelf, yCoord_weierstrassPoint, ← Finset.sum_div, h0]
 
 /-- **Vélu's quotient of a lattice curve is the curve of the overlattice.** If `Λ_M` is the inverse
