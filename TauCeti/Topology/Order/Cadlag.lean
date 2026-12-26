@@ -13,6 +13,7 @@ public import Mathlib.Topology.Order.LiminfLimsup
 import Mathlib.Topology.Instances.Nat
 import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Order.AtTopBotIxx
+import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 import TauCeti.Topology.Order.LeftRightLim
 import TauCeti.Topology.Order.ProjIcc
 
@@ -42,7 +43,9 @@ monotone path is right-continuous and exceeds some strictly earlier value by at 
 limit is one less than its current value (`Monotone.leftLim_add_one_eq_of_not_continuousAt`).
 Conversely, a function into a discrete space is right-continuous exactly when it is constant on a
 right neighbourhood of each point (`TauCeti.isRightContinuous_iff_eventually_eq`,
-`IsRightContinuous.eventually_eq`), as for counting paths.
+`IsRightContinuous.eventually_eq`), as for counting paths. A function whose squared increments are
+bounded by the products of the increments of two right-continuous real functions is right-continuous
+(`IsRightContinuous.of_sq_dist_le`).
 
 A function is càdlàg iff it is right-continuous and has a left limit at every point
 (`TauCeti.isCadlag_iff_forall`), and this condition at a given point only depends on the values of
@@ -218,6 +221,21 @@ theorem IsRightContinuous.comp_monotone {α β Y : Type*} [Preorder α] [Topolog
   intro a
   exact (continuousWithinAt_Ioi_iff_Ici.mp (hf (g a))).comp (hgc a)
     (fun _ h ↦ hg h.le)
+
+/-- A function `g` with `d(g a, g b) ^ 2 ≤ (f b - f a) (h b - h a)` for `a ≤ b`, with `f` and `h`
+right-continuous, is right-continuous. -/
+theorem IsRightContinuous.of_sq_dist_le {ι E : Type*} [Preorder ι] [TopologicalSpace ι]
+    [PseudoMetricSpace E] {f h : ι → ℝ} {g : ι → E} (hf : IsRightContinuous f)
+    (hh : IsRightContinuous h)
+    (hg : ∀ a b, a ≤ b → dist (g a) (g b) ^ 2 ≤ (f b - f a) * (h b - h a)) :
+    IsRightContinuous g := by
+  intro a
+  have h0 : Tendsto (fun x ↦ (f x - f a) * (h x - h a)) (𝓝[>] a) (𝓝 0) := by
+    simpa using ((hf a).sub_const (f a)).mul ((hh a).sub_const (h a))
+  refine TauCeti.tendsto_of_dist_pow_le_of_tendsto_zero (n := 2) ?_ h0
+  filter_upwards [self_mem_nhdsWithin] with x hx
+  rw [dist_comm]
+  exact hg a x (le_of_lt hx)
 
 /-- A function whose increments are bounded by those of a right-continuous real function `g`, in the
 sense that `dist (f x) (f y) ≤ g y - g x` for `x ≤ y`, is right-continuous. -/
