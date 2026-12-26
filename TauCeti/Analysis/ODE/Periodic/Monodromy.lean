@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Determinant.Endomorphism
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.RingTheory.Finiteness.Cofinite
 import TauCeti.Analysis.ODE.Regularity
 import TauCeti.Data.SignType.Basic
 import TauCeti.Topology.Instances.Real.TwistedExtension
@@ -489,20 +490,27 @@ section FiniteDimensional
 
 variable [FiniteDimensional ℝ X]
 
+omit [CompleteSpace X] in
 /-- In finite dimension, the kernel of `L = d/dt - M` on sections is finite-dimensional. -/
 instance finiteDimensional_ker_monodromyLinearOperator (hM : Continuous M)
     (hMQ : ∀ t x, M (t + d) (Q x) = Q (M t x)) :
     FiniteDimensional ℝ (LinearMap.ker (monodromyLinearOperator hM hMQ)) :=
+  have := FiniteDimensional.completeSpace ℝ X
   (kerMonodromyLinearOperatorEquiv hM hMQ).symm.finiteDimensional
 
-/-- In finite dimension, for `d > 0` and a bijective monodromy `Q`, the cokernel of `L = d/dt - M`
-on sections is finite-dimensional. -/
-theorem finiteDimensional_quotient_range_monodromyLinearOperator (hM : Continuous M)
-    (hMQ : ∀ t x, M (t + d) (Q x) = Q (M t x)) (hd : 0 < d) (hQ : Function.Bijective Q) :
+omit [CompleteSpace X] in
+/-- In finite dimension, the cokernel of `L = d/dt - M` on sections is finite-dimensional, for every
+`d` and every linear map `Q`. -/
+instance finiteDimensional_quotient_range_monodromyLinearOperator (hM : Continuous M)
+    (hMQ : ∀ t x, M (t + d) (Q x) = Q (M t x)) :
     FiniteDimensional ℝ
-      (monodromyContinuous X d Q ⧸ LinearMap.range (monodromyLinearOperator hM hMQ)) :=
-  (quotientRangeMonodromyLinearOperatorEquiv hM hMQ hd hQ).symm.finiteDimensional
+      (monodromyContinuous X d Q ⧸ LinearMap.range (monodromyLinearOperator hM hMQ)) := by
+  have := FiniteDimensional.completeSpace ℝ X
+  -- The range is the kernel of a linear map into a quotient of `X`.
+  rw [range_monodromyLinearOperator_eq_ker hM hMQ]
+  exact Submodule.CoFG.ker _
 
+omit [CompleteSpace X] in
 /-- **Index zero.** In finite dimension, for `d > 0` and a bijective monodromy `Q`, the kernel
 and the cokernel of `L = d/dt - M` on sections have the same dimension. -/
 theorem finrank_ker_monodromyLinearOperator_eq_finrank_quotient_range (hM : Continuous M)
@@ -510,6 +518,7 @@ theorem finrank_ker_monodromyLinearOperator_eq_finrank_quotient_range (hM : Cont
     Module.finrank ℝ (LinearMap.ker (monodromyLinearOperator hM hMQ)) =
       Module.finrank ℝ
         (monodromyContinuous X d Q ⧸ LinearMap.range (monodromyLinearOperator hM hMQ)) := by
+  have := FiniteDimensional.completeSpace ℝ X
   rw [(kerMonodromyLinearOperatorEquiv hM hMQ).finrank_eq,
     (quotientRangeMonodromyLinearOperatorEquiv hM hMQ hd hQ).finrank_eq]
   have h₁ := LinearMap.finrank_range_add_finrank_ker
@@ -518,14 +527,17 @@ theorem finrank_ker_monodromyLinearOperator_eq_finrank_quotient_range (hM : Cont
     ((Q : X →ₗ[ℝ] X) - (↑(dysonSeriesLeft M d) : X →ₗ[ℝ] X))).finrank_quotient_add_finrank
   omega
 
+omit [CompleteSpace X] in
 /-- **Fredholm alternative, injectivity.** In finite dimension, `L` is injective exactly when
 `det (Q - Ψ(d)) ≠ 0`. -/
 theorem ker_monodromyLinearOperator_eq_bot_iff_det_ne_zero (hM : Continuous M)
     (hMQ : ∀ t x, M (t + d) (Q x) = Q (M t x)) :
     LinearMap.ker (monodromyLinearOperator hM hMQ) = ⊥ ↔
       LinearMap.det ((Q : X →ₗ[ℝ] X) - (↑(dysonSeriesLeft M d) : X →ₗ[ℝ] X)) ≠ 0 := by
+  have := FiniteDimensional.completeSpace ℝ X
   rw [ker_monodromyLinearOperator_eq_bot_iff, Ne, LinearMap.det_eq_zero_iff_ker_ne_bot, not_not]
 
+omit [CompleteSpace X] in
 /-- **Fredholm alternative.** In finite dimension, for `d > 0` and a bijective monodromy `Q`, the
 equation `w' = M w + f` has a solution which is a section for every continuous section `f`
 exactly when `det (Q - Ψ(d)) ≠ 0`, that is, exactly when `w' = M w` has no nonzero solution
@@ -534,16 +546,19 @@ theorem range_monodromyLinearOperator_eq_top_iff_det_ne_zero (hM : Continuous M)
     (hMQ : ∀ t x, M (t + d) (Q x) = Q (M t x)) (hd : 0 < d) (hQ : Function.Bijective Q) :
     LinearMap.range (monodromyLinearOperator hM hMQ) = ⊤ ↔
       LinearMap.det ((Q : X →ₗ[ℝ] X) - (↑(dysonSeriesLeft M d) : X →ₗ[ℝ] X)) ≠ 0 := by
+  have := FiniteDimensional.completeSpace ℝ X
   rw [range_monodromyLinearOperator_eq_top_iff hM hMQ hd hQ, Ne,
     LinearMap.det_eq_zero_iff_ker_ne_bot, not_not, LinearMap.range_eq_top, LinearMap.ker_eq_bot,
     LinearMap.injective_iff_surjective]
 
+omit [CompleteSpace X] in
 /-- **Fredholm alternative, bijectivity.** In finite dimension, for `d > 0` and a bijective
 monodromy `Q`, `L` is bijective exactly when `det (Q - Ψ(d)) ≠ 0`. -/
 theorem bijective_monodromyLinearOperator_iff_det_ne_zero (hM : Continuous M)
     (hMQ : ∀ t x, M (t + d) (Q x) = Q (M t x)) (hd : 0 < d) (hQ : Function.Bijective Q) :
     Function.Bijective (monodromyLinearOperator hM hMQ) ↔
       LinearMap.det ((Q : X →ₗ[ℝ] X) - (↑(dysonSeriesLeft M d) : X →ₗ[ℝ] X)) ≠ 0 := by
+  have := FiniteDimensional.completeSpace ℝ X
   rw [bijective_monodromyLinearOperator_iff hM hMQ hd hQ, ← Module.End.isUnit_iff,
     LinearMap.isUnit_iff_isUnit_det, isUnit_iff_ne_zero]
 
