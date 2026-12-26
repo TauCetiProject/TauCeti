@@ -561,7 +561,7 @@ theorem inv_hMap_hom_hMap (e : StrictDoubleIso D₁ D₂) {a b : O₁} (f : Edge
     e.inv.hMap (e.hom.hMap f) =
       H₁.edgeCast (e.inv_obj_hom_obj a).symm (e.inv_obj_hom_obj b).symm f := by
   let : Category O₁ := H₁
-  exact (Quiver.Hom.eq_cast_iff_heq _ _ _ _).2 (e.inv_hMap_hom_hMap_heq f)
+  exact eq_of_heq ((e.inv_hMap_hom_hMap_heq f).trans (Quiver.homOfEq_heq _ _ f).symm)
 
 /-- A double isomorphism followed by its inverse returns every vertical edge, transported along
 `inv_obj_hom_obj` at its two endpoints. -/
@@ -569,7 +569,7 @@ theorem inv_vMap_hom_vMap (e : StrictDoubleIso D₁ D₂) {a b : O₁} (f : Edge
     e.inv.vMap (e.hom.vMap f) =
       V₁.edgeCast (e.inv_obj_hom_obj a).symm (e.inv_obj_hom_obj b).symm f := by
   let : Category O₁ := V₁
-  exact (Quiver.Hom.eq_cast_iff_heq _ _ _ _).2 (e.inv_vMap_hom_vMap_heq f)
+  exact eq_of_heq ((e.inv_vMap_hom_vMap_heq f).trans (Quiver.homOfEq_heq _ _ f).symm)
 
 /-- A double isomorphism followed by its inverse returns every cell, transported along
 `inv_obj_hom_obj` at its four corners and along `inv_hMap_hom_hMap` and `inv_vMap_hom_vMap` on its

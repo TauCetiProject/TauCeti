@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Category.Basic
-public import Mathlib.Combinatorics.Quiver.Cast
 import Mathlib.Combinatorics.Quiver.ReflQuiver
 
 /-!
@@ -97,18 +96,18 @@ abbrev edgeComp {O : Type u} (C : Category.{h} O) {a b c : O} (f : Edge C a b)
   @CategoryStruct.comp O C.toCategoryStruct a b c f g
 
 /-- Change the two endpoints of a morphism of an explicitly supplied category structure `C` along
-equalities: `Quiver.Hom.cast` for the quiver of `C`. -/
+equalities: `Quiver.homOfEq` for the quiver of `C`. -/
 abbrev _root_.CategoryTheory.Category.edgeCast {O : Type u} (C : Category.{h} O) {a b a' b' : O}
     (ha : a = a') (hb : b = b') (f : Edge C a b) : Edge C a' b' :=
-  @Quiver.Hom.cast O C.toCategoryStruct.toQuiver a b a' b' ha hb f
+  @Quiver.homOfEq O C.toCategoryStruct.toQuiver a b a' b' f ha hb
 
-/-- Two successive changes of the endpoints of a morphism compose: `Quiver.Hom.cast_cast` for the
+/-- Two successive changes of the endpoints of a morphism compose: `Quiver.homOfEq_trans` for the
 quiver of an explicitly supplied category structure `C`. -/
 theorem _root_.CategoryTheory.Category.edgeCast_edgeCast {O : Type u} (C : Category.{h} O)
     {a b a' b' a'' b'' : O} (ha : a = a') (hb : b = b') (ha' : a' = a'') (hb' : b' = b'')
     (f : Edge C a b) :
     C.edgeCast ha' hb' (C.edgeCast ha hb f) = C.edgeCast (ha.trans ha') (hb.trans hb') f :=
-  @Quiver.Hom.cast_cast O C.toCategoryStruct.toQuiver a b a' b' a'' b'' f ha hb ha' hb'
+  @Quiver.homOfEq_trans O C.toCategoryStruct.toQuiver a b a' b' f ha hb a'' b'' ha' hb'
 
 /-- Changing both endpoints of an identity morphism along one equality gives the identity
 morphism: `ReflQuiver.homOfEq_id` for an explicitly supplied category structure `C`. -/
