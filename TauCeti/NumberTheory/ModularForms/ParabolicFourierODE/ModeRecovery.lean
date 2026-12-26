@@ -210,8 +210,12 @@ theorem IsRealAnalytic.hasSumUniformlyOn_modeVelocity_mulVec_modeCoeff_of_Icc
   let L : ℝ × ℝ → ((ι → ℂ) × (ι → ℂ)) →L[ℂ] (ι → ℂ) := fun p ↦
     (modeKernel B p.1).mulVecCLM.comp ((ContinuousLinearMap.id ℂ (ι → ℂ)).coprod M)
   have hL : Continuous (fun q : (ℝ × ℝ) × ((ι → ℂ) × (ι → ℂ)) ↦ L q.1 q.2) := by
-    exact ((modeKernel_contDiff B).continuous.comp continuous_fst.fst).matrix_mulVec
-      (continuous_snd.fst.add (M.continuous.comp continuous_snd.snd))
+    have hP : Continuous (fun q : (ℝ × ℝ) × ((ι → ℂ) × (ι → ℂ)) ↦
+        modeKernel B q.1.1 *ᵥ (q.2.1 + M q.2.2)) :=
+      ((modeKernel_contDiff B).continuous.comp continuous_fst.fst).matrix_mulVec
+        (continuous_snd.fst.add (M.continuous.comp continuous_snd.snd))
+    simpa only [L, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coprod_apply,
+      ContinuousLinearMap.id_apply, Matrix.mulVecCLM_apply] using hP
   have hg0 := continuousOn_swap_of_contDiffOn (hF.gaugeIntegrand_contDiffOn_global B) ha
   have hg1 := continuousOn_swap_of_contDiffOn
     (hF.gaugeHorizontalDerivative_contDiffOn_global B) ha
@@ -255,9 +259,14 @@ theorem IsRealAnalytic.hasSumUniformlyOn_modeAcceleration_mulVec_modeCoeff_of_Ic
       ((ContinuousLinearMap.id ℂ (ι → ℂ)).coprod ((M + M).coprod M2))
   have hL : Continuous
       (fun q : (ℝ × ℝ) × ((ι → ℂ) × ((ι → ℂ) × (ι → ℂ))) ↦ L q.1 q.2) := by
-    exact ((modeKernel_contDiff B).continuous.comp continuous_fst.fst).matrix_mulVec
-      (continuous_snd.fst.add (((M + M).continuous.comp continuous_snd.snd.fst).add
-        (M2.continuous.comp continuous_snd.snd.snd)))
+    have hP : Continuous
+        (fun q : (ℝ × ℝ) × ((ι → ℂ) × ((ι → ℂ) × (ι → ℂ))) ↦
+          modeKernel B q.1.1 *ᵥ (q.2.1 + ((M + M) q.2.2.1 + M2 q.2.2.2))) :=
+      ((modeKernel_contDiff B).continuous.comp continuous_fst.fst).matrix_mulVec
+        (continuous_snd.fst.add (((M + M).continuous.comp continuous_snd.snd.fst).add
+          (M2.continuous.comp continuous_snd.snd.snd)))
+    simpa only [L, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coprod_apply,
+      ContinuousLinearMap.id_apply, Matrix.mulVecCLM_apply] using hP
   have hg0 := continuousOn_swap_of_contDiffOn (hF.gaugeIntegrand_contDiffOn_global B) ha
   have hg1 := continuousOn_swap_of_contDiffOn
     (hF.gaugeHorizontalDerivative_contDiffOn_global B) ha

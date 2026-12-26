@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.ParabolicFourierODE.Analytic
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
 public import TauCeti.Topology.Algebra.Module.Matrix
+import Mathlib.Analysis.Calculus.Deriv.Pi
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.Fourier.FourierCoeffOn
@@ -318,7 +319,6 @@ private theorem IsRealAnalytic.hasSumUniformlyOn_of_quadratic_modeCoeff_bound
       hbound n hn p hp
     _ ≤ K' * |(n : ℝ)| ^ 2 * ‖modeCoeff w (modeMatrix w A n) F p.2‖ := by
       gcongr
-      exact le_max_left K 0
     _ ≤ K' * |(n : ℝ)| ^ 2 * (C / |(n : ℝ)| ^ 4) := by gcongr
     _ = q n := by
       simp only [q, pow_abs, abs_of_nonneg (sq_nonneg (n : ℝ)),
@@ -390,6 +390,7 @@ theorem IsRealAnalytic.hasSumUniformlyOn_fourier_smul_frequency_sq_modeCoeff_of_
     rw [norm_smul, norm_smul, norm_pow, TauCeti.norm_two_pi_I_mul_intCast_div hw n]
     simp only [AddCircle.fourier_apply, Circle.norm_coe, one_mul]
     simp only [mul_pow]
+    exact le_rfl
   · intro p hp
     exact hF.hasSum_fourier_smul_frequency_sq_modeCoeff hw hcov (ha.trans_le hp.2.1) p.1
 
@@ -431,8 +432,10 @@ theorem IsRealAnalytic.hasSumUniformlyOn_modeKernel_mulVec_modeCoeff_of_Icc
       (Icc c d ×ˢ Icc a b) := by
   let B := modeMatrix w A 0
   let L : ℝ × ℝ → (ι → ℂ) →L[ℂ] (ι → ℂ) := fun p ↦ (modeKernel B p.1).mulVecCLM
-  have hL : Continuous (fun q : (ℝ × ℝ) × (ι → ℂ) ↦ L q.1 q.2) :=
-    ((modeKernel_contDiff B).continuous.comp (continuous_fst.fst)).matrix_mulVec continuous_snd
+  have hL : Continuous (fun q : (ℝ × ℝ) × (ι → ℂ) ↦ L q.1 q.2) := by
+    have hP : Continuous (fun q : (ℝ × ℝ) × (ι → ℂ) ↦ modeKernel B q.1.1 *ᵥ q.2) :=
+      ((modeKernel_contDiff B).continuous.comp continuous_fst.fst).matrix_mulVec continuous_snd
+    simpa only [L, Matrix.mulVecCLM_apply] using hP
   have hg : ContinuousOn (fun p : ℝ × ℝ ↦ gaugeIntegrand B F p.2 p.1)
       (Icc c d ×ˢ Icc a b) := by
     apply (hF.gaugeIntegrand_contDiffOn_global B).continuousOn.comp
