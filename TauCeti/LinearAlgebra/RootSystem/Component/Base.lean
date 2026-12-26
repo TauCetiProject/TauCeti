@@ -43,6 +43,8 @@ Heights and positivity of roots of the component are the same for both bases.
   on the simple roots.
 * `RootPairing.Base.reachable_nonorthogonalGraph_iff`: two simple roots are in the same irreducible
   component exactly when they are in the same diagram component.
+* `RootPairing.Base.IsPos.root_mem_closure_inter_supp`: a positive root is a sum of simple roots of
+  its component.
 * `RootPairing.Base.span_root_image_supp_eq_componentSpace`,
   `RootPairing.Base.span_coroot_image_supp_eq_corootComponentSpace`: the span of the simple roots of
   a diagram component is a component space, and likewise for coroots.
@@ -180,6 +182,17 @@ theorem exists_mem_support_componentOf_eq (k : ι) :
     (fun i ⟨s, hs, h⟩ ↦ ⟨s, hs, h.trans (componentOf_reflectionPerm i i).symm⟩)
     (fun i hi ↦ ⟨i, hi, rfl⟩)
     fun i j ⟨s, hs, h⟩ _ ↦ ⟨s, hs, h.trans (componentOf_reflectionPerm j i).symm⟩
+
+omit [P.IsReduced] in
+/-- **A positive root is a sum of simple roots of its component.** -/
+theorem IsPos.root_mem_closure_inter_supp {i : ι} (hi : b.IsPos i) :
+    P.root i ∈ AddSubmonoid.closure (P.root '' (b.support ∩ (P.componentOf i).supp)) := by
+  refine hi.induction_on_add
+    (p := fun i ↦ P.root i ∈ AddSubmonoid.closure (P.root '' (b.support ∩ (P.componentOf i).supp)))
+    (fun k hk ↦ AddSubmonoid.subset_closure ⟨k, ⟨hk, rfl⟩, rfl⟩) fun j k m hm hj hk ↦ ?_
+  rw [hm, componentOf_eq_left_of_root_eq_add hm]
+  exact add_mem hj (AddSubmonoid.subset_closure
+    ⟨k, ⟨hk, (componentOf_eq_of_root_eq_add hm).symm⟩, rfl⟩)
 
 /-- **Two simple roots are in the same irreducible component exactly when they are in the same
 component of the Dynkin diagram.** -/
