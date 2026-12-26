@@ -41,6 +41,8 @@ The smooth version is in `TauCeti.Geometry.Manifold.Groupoid.PairAction`.
 ## Main results
 
 * `TauCeti.GroupoidAction.isEquivariant_equivProdFiber`: the trivialisation is equivariant.
+* `TauCeti.GroupoidAction.IsEquivariant.apply_codiscreteProd`: the equivariant maps of products
+  `M × F → M × F'` are the maps `(m, f) ↦ (m, g f)`.
 * `TauCeti.GroupoidAction.IsEquivariant.equivProdFiber_comp`: the trivialisation is natural: an
   equivariant map becomes the map of fibres over `m₀`.
 * `TauCeti.GroupoidAction.act_eq_equivProdFiber_symm`: the action is recovered from its
@@ -90,6 +92,15 @@ theorem isEquivariant_prodMap {M : Type u} {F F' : Type*} (g : F → F') :
   map_act a q h := by
     rw [act_codiscreteProd, act_codiscreteProd]
     rfl
+
+/-- **Equivariant maps of products are products of maps.** An equivariant map `φ : M × F → M × F'`
+of the products over `M` is `(m, f) ↦ (m, g f)`, where `g f` is the second component of
+`φ (m₀, f)` for any `m₀ : M`. -/
+theorem IsEquivariant.apply_codiscreteProd {M : Type u} {F F' : Type*} {φ : M × F → M × F'}
+    (hφ : IsEquivariant (fun q : M × F ↦ Codiscrete.mk q.1) (fun q : M × F' ↦ Codiscrete.mk q.1) φ)
+    (m₀ : M) (q : M × F) : φ q = (q.1, (φ (m₀, q.2)).2) := by
+  have h := hφ.map_act ⟨Codiscrete.mk m₀, Codiscrete.mk q.1, ⟨⟩⟩ (m₀, q.2) rfl
+  rwa [act_codiscreteProd, act_codiscreteProd] at h
 
 /-! ### Coherent identifications of the fibres -/
 

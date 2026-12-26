@@ -22,6 +22,12 @@ contains manifolds of every dimension and the smooth maps between them.
 * `TauCeti.ManifoldCat.Hom.hom`, `TauCeti.ManifoldCat.ofHom`: conversions between categorical
   morphisms and smooth maps.
 * `TauCeti.ManifoldCat.isoOfDiffeomorph`: the isomorphism given by a diffeomorphism.
+
+## References
+
+* Mathlib's `ModelWithCorners.MfldCat` (`Mathlib.Geometry.Manifold.Category.MfldCat.OfModel`, by
+  Jack McCarthy), for the concrete-category setup and the isomorphism given by a diffeomorphism.
+* `TauCeti.LieGroupCat` (`TauCeti.Geometry.Lie.Category`), for bundling a model with each object.
 -/
 
 public section

@@ -25,7 +25,9 @@ inverse equivalences of categories (`TauCeti.PairGroupoid.equivalence`): the uni
 trivialisation `x ↦ (p x, (m₀, p x) · x)`, and the counit identifies the fibre of `M × F` over
 `m₀` with `F`. So up to isomorphism every smooth action of the pair groupoid is a product
 `M × F → M`, and the smooth equivariant maps `M × F → M × F'` are exactly the maps
-`(m, f) ↦ (m, g f)` for smooth `g : F → F'` (`TauCeti.PairGroupoid.prodFunctorFullyFaithful`).
+`(m, f) ↦ (m, g f)` for smooth `g : F → F'` (`TauCeti.PairGroupoid.prodFunctorFullyFaithful`),
+where `g f` is the second component of the image of `(m, f)` for any `m`
+(`TauCeti.PairGroupoid.prodFunctorFullyFaithful_preimage_apply`).
 
 ## Main definitions
 
@@ -48,7 +50,7 @@ noncomputable section
 open CategoryTheory Module
 open scoped Manifold ContDiff
 
-universe u v w
+universe u v w v' w'
 
 namespace TauCeti.PairGroupoid
 
@@ -164,7 +166,8 @@ action `(n, m) · (m, f) = (n, f)` on the first projection `M × F → M`, and a
 `g : F → F'` to the equivariant map `(m, f) ↦ (m, g f)`. -/
 @[expose, simps obj]
 def prodFunctor :
-    ManifoldCat.{u, v, w} ⥤ LieGroupoidActionCat.{u, v, w} I (I.prod I) (Codiscrete M) where
+    ManifoldCat.{u, v', w'} ⥤
+      LieGroupoidActionCat.{u, max v v', max w w'} I (I.prod I) (Codiscrete M) where
   obj F := .of (I.prod F.modelWithCorners) fun q : M × F ↦ Codiscrete.mk q.1
   map g := ⟨⟨Prod.map id g, contMDiff_id.prodMap g.hom.contMDiff⟩,
     GroupoidAction.isEquivariant_prodMap _⟩
@@ -173,37 +176,32 @@ def prodFunctor :
 
 /-- The equivariant map of products given by a smooth map `g` is `(m, f) ↦ (m, g f)`. -/
 @[simp]
-theorem prodFunctor_map_apply {F F' : ManifoldCat.{u, v, w}} (g : F ⟶ F') (q : M × F) :
+theorem prodFunctor_map_apply {F F' : ManifoldCat.{u, v', w'}} (g : F ⟶ F') (q : M × F) :
     (prodFunctor I).map g q = (q.1, g q.2) :=
   rfl
-
-end ProdFunctor
 
 /-! ### The equivalence -/
 
 section Equivalence
 
-variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] (I : ModelWithCorners ℝ E H) [I.Boundaryless]
-  {M : Type u} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
-  [SecondCountableTopology M] (m₀ : M)
+variable (m₀ : M)
 
 /-- The unit of the equivalence: the trivialisation `x ↦ (p x, (m₀, p x) · x)` of a smooth action
 as an isomorphism onto the product with its fibre over `m₀`. -/
-def unitIso (X : LieGroupoidActionCat.{u, 0, 0} I (I.prod I) (Codiscrete M)) :
+def unitIso (X : LieGroupoidActionCat.{u, v, w} I (I.prod I) (Codiscrete M)) :
     X ≅ (prodFunctor I).obj ((fiberFunctor I m₀).obj X) :=
   LieGroupoidActionCat.isoOfDiffeomorph (diffeomorphProdFiber I X.modelWithCorners X.anchor m₀)
     (isEquivariant_diffeomorphProdFiber I X.modelWithCorners X.anchor m₀)
 
 /-- The unit of the equivalence is the trivialisation. -/
 @[simp]
-theorem unitIso_hom_apply (X : LieGroupoidActionCat.{u, 0, 0} I (I.prod I) (Codiscrete M))
+theorem unitIso_hom_apply (X : LieGroupoidActionCat.{u, v, w} I (I.prod I) (Codiscrete M))
     (x : X) : (unitIso I m₀ X).hom x = GroupoidAction.equivProdFiber X.anchor m₀ x :=
   diffeomorphProdFiber_apply I X.modelWithCorners X.anchor m₀ x
 
 /-- The inverse of the unit of the equivalence is the inverse of the trivialisation. -/
 @[simp]
-theorem unitIso_inv_apply (X : LieGroupoidActionCat.{u, 0, 0} I (I.prod I) (Codiscrete M))
+theorem unitIso_inv_apply (X : LieGroupoidActionCat.{u, v, w} I (I.prod I) (Codiscrete M))
     (q : M × {x : X // X.anchor x = Codiscrete.mk m₀}) :
     (unitIso I m₀ X).inv q = (GroupoidAction.equivProdFiber X.anchor m₀).symm q :=
   diffeomorphProdFiber_symm_apply I X.modelWithCorners X.anchor m₀ q
@@ -228,7 +226,7 @@ theorem counitIso_inv_apply (F : ManifoldCat.{u, 0, 0}) (f : F) :
   Subtype.ext (coe_fiberProdDiffeomorph_symm_apply I F.modelWithCorners F m₀ f)
 
 /-- The unit of the equivalence is natural. -/
-theorem unitIso_hom_naturality {X Y : LieGroupoidActionCat.{u, 0, 0} I (I.prod I) (Codiscrete M)}
+theorem unitIso_hom_naturality {X Y : LieGroupoidActionCat.{u, v, w} I (I.prod I) (Codiscrete M)}
     (φ : X ⟶ Y) :
     φ ≫ (unitIso I m₀ Y).hom =
       (unitIso I m₀ X).hom ≫ (prodFunctor I).map ((fiberFunctor I m₀).map φ) :=
@@ -244,6 +242,19 @@ theorem counitIso_hom_naturality {F F' : ManifoldCat.{u, 0, 0}} (g : F ⟶ F') :
     (congrArg Prod.snd (((prodFunctor I).map g).isEquivariant.coe_fiberRestrict _ q)).trans
       (congrArg g (counitIso_hom_apply I m₀ F q).symm)
 
+/-- The triangle identity of the equivalence: on the fibre over `m₀`, the trivialisation followed
+by the identification of the fibre of `M × F` with `F` is the identity, `y ↦ (m₀, y) ↦ y`. -/
+theorem fiberFunctor_map_unitIso_hom_comp
+    (X : LieGroupoidActionCat.{u, v, w} I (I.prod I) (Codiscrete M)) :
+    (fiberFunctor I m₀).map (unitIso I m₀ X).hom ≫
+        (counitIso I m₀ ((fiberFunctor I m₀).obj X)).hom =
+      𝟙 ((fiberFunctor I m₀).obj X) :=
+  ManifoldCat.hom_ext <| ContMDiffMap.ext fun (y : {x : X // X.anchor x = Codiscrete.mk m₀}) ↦
+    (counitIso_hom_apply I m₀ ((fiberFunctor I m₀).obj X)
+      ((fiberFunctor I m₀).map (unitIso I m₀ X).hom y)).trans <| congrArg Prod.snd <|
+        ((unitIso I m₀ X).hom.isEquivariant.coe_fiberRestrict _ y).trans <|
+          (unitIso_hom_apply I m₀ X y).trans (GroupoidAction.equivProdFiber_coe_self m₀ y)
+
 /-- **Smooth actions of the pair groupoid are trivialisations, as categories.** For a point `m₀` of
 `M`, taking the fibre over `m₀` is an equivalence from the category of smooth actions of the pair
 groupoid of `M` and smooth equivariant maps to the category of manifolds and smooth maps. Its
@@ -251,10 +262,12 @@ inverse sends `F` to the product action on `M × F → M`, the unit is the trivi
 `x ↦ (p x, (m₀, p x) · x)`, and the counit identifies the fibre of `M × F` over `m₀` with `F`. -/
 @[expose]
 def equivalence :
-    LieGroupoidActionCat.{u, 0, 0} I (I.prod I) (Codiscrete M) ≌ ManifoldCat.{u, 0, 0} :=
-  .mk (fiberFunctor I m₀) (prodFunctor I)
-    (NatIso.ofComponents (unitIso I m₀) (unitIso_hom_naturality I m₀))
-    (NatIso.ofComponents (counitIso I m₀) (counitIso_hom_naturality I m₀))
+    LieGroupoidActionCat.{u, v, w} I (I.prod I) (Codiscrete M) ≌ ManifoldCat.{u, 0, 0} where
+  functor := fiberFunctor I m₀
+  inverse := prodFunctor I
+  unitIso := NatIso.ofComponents (unitIso I m₀) (unitIso_hom_naturality I m₀)
+  counitIso := NatIso.ofComponents (counitIso I m₀) (counitIso_hom_naturality I m₀)
+  functor_unitIso_comp := fiberFunctor_map_unitIso_hom_comp I m₀
 
 /-- The functor of the equivalence takes the fibre over `m₀`. -/
 @[simp]
@@ -266,17 +279,68 @@ theorem equivalence_functor : (equivalence I m₀).functor = fiberFunctor I m₀
 theorem equivalence_inverse : (equivalence I m₀).inverse = prodFunctor I :=
   rfl
 
+/-- The unit of the equivalence is the trivialisation. -/
+@[simp]
+theorem equivalence_unitIso_hom_app
+    (X : LieGroupoidActionCat.{u, v, w} I (I.prod I) (Codiscrete M)) :
+    (equivalence I m₀).unitIso.hom.app X = (unitIso I m₀ X).hom :=
+  rfl
+
+/-- The inverse of the unit of the equivalence is the inverse of the trivialisation. -/
+@[simp]
+theorem equivalence_unitIso_inv_app
+    (X : LieGroupoidActionCat.{u, v, w} I (I.prod I) (Codiscrete M)) :
+    (equivalence I m₀).unitIso.inv.app X = (unitIso I m₀ X).inv :=
+  rfl
+
+/-- The counit of the equivalence identifies the fibre of `M × F` over `m₀` with `F`. -/
+@[simp]
+theorem equivalence_counitIso_hom_app (F : ManifoldCat.{u, 0, 0}) :
+    (equivalence I m₀).counitIso.hom.app F = (counitIso I m₀ F).hom :=
+  rfl
+
+/-- The inverse of the counit of the equivalence sends `f` to `(m₀, f)`. -/
+@[simp]
+theorem equivalence_counitIso_inv_app (F : ManifoldCat.{u, 0, 0}) :
+    (equivalence I m₀).counitIso.inv.app F = (counitIso I m₀ F).inv :=
+  rfl
+
 /-- Over a nonempty base, `F ↦ M × F` is an equivalence onto the smooth actions of the pair
 groupoid. -/
-instance isEquivalence_prodFunctor [Nonempty M] : (prodFunctor (M := M) I).IsEquivalence :=
+instance isEquivalence_prodFunctor [Nonempty M] :
+    (prodFunctor.{u, v, w, 0, 0} (M := M) I).IsEquivalence :=
   (equivalence I (Classical.arbitrary M)).isEquivalence_inverse
 
 /-- **Equivariant maps of products are products of maps.** Over a nonempty base, the functor
 `F ↦ M × F` into smooth actions of the pair groupoid is fully faithful: every smooth equivariant
-map `M × F → M × F'` is `(m, f) ↦ (m, g f)` for a unique smooth map `g : F → F'`. -/
-def prodFunctorFullyFaithful [Nonempty M] : (prodFunctor (M := M) I).FullyFaithful :=
-  .ofFullyFaithful _
+map `M × F → M × F'` is `(m, f) ↦ (m, g f)` for a unique smooth map `g : F → F'`, namely the
+second component of its restriction to a slice `{m} × F`. -/
+def prodFunctorFullyFaithful [Nonempty M] :
+    (prodFunctor.{u, v, w, v', w'} (M := M) I).FullyFaithful where
+  preimage φ := ManifoldCat.ofHom ⟨fun f ↦ (φ (Classical.arbitrary M, f)).2,
+    contMDiff_snd.comp (φ.toContMDiffMap.contMDiff.comp (contMDiff_const.prodMk contMDiff_id))⟩
+  map_preimage φ := LieGroupoidActionCat.hom_ext fun q ↦
+    (φ.isEquivariant.apply_codiscreteProd (Classical.arbitrary M) q).symm
+  preimage_map _ := rfl
+
+/-- A smooth equivariant map of products is `(m, f) ↦ (m, g f)` for the smooth map `g` given by
+`prodFunctorFullyFaithful`. -/
+theorem prodFunctorFullyFaithful_preimage_apply_snd [Nonempty M]
+    {F F' : ManifoldCat.{u, v', w'}}
+    (φ : (prodFunctor I).obj F ⟶ (prodFunctor (M := M) I).obj F') (q : M × F) :
+    φ q = (q.1, (prodFunctorFullyFaithful I).preimage φ q.2) :=
+  (congrArg (fun ψ : (prodFunctor I).obj F ⟶ (prodFunctor I).obj F' ↦ ψ q)
+    ((prodFunctorFullyFaithful I).map_preimage φ)).symm
+
+/-- The smooth map `g` with `φ = id × g` given by `prodFunctorFullyFaithful` is the second
+component of `φ` along any slice `{m} × F`. -/
+theorem prodFunctorFullyFaithful_preimage_apply [Nonempty M] {F F' : ManifoldCat.{u, v', w'}}
+    (φ : (prodFunctor I).obj F ⟶ (prodFunctor (M := M) I).obj F') (m : M) (f : F) :
+    (prodFunctorFullyFaithful I).preimage φ f = (φ (m, f)).2 :=
+  (congrArg Prod.snd (prodFunctorFullyFaithful_preimage_apply_snd I φ (m, f))).symm
 
 end Equivalence
+
+end ProdFunctor
 
 end TauCeti.PairGroupoid
