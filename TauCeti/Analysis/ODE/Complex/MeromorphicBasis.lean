@@ -179,21 +179,23 @@ theorem exists_eventuallyEq_sum_of_eventually_analyticAt
     rw [derivWronskian_apply, ← Matrix.exists_mulVec_eq_zero_iff]
     refine ⟨fun i ↦ a i z, Function.ne_iff.2 (haU z hz), funext fun j ↦ ?_⟩
     simpa [Matrix.mulVec, dotProduct, mul_comm] using hvsolU z hz j
-  -- So there is a relation, and it involves `g` because `f₁, …, fₙ` are independent.
+  -- So `f₁, …, fₙ, g` are dependent, and `g` is in the span of the independent `f₁, …, fₙ`.
   have hdep := mt (exists_derivWronskian_ne_zero (Metric.isOpen_ball.sdiff isClosed_singleton)
     (isConnected_ball_sdiff_singleton (by simp) α hr) fun j z hz ↦ hvU z hz j) (by simpa using hW)
-  obtain ⟨c, hc, hc0⟩ := Fintype.not_linearIndependent_iff.1 hdep
-  have hrel : ∀ᶠ z in 𝓝[≠] α, ∑ j, c (Fin.castSucc j) * f j z + c (Fin.last n) * g z = 0 := by
-    filter_upwards [hU] with z hz
-    simpa [v, Fin.sum_univ_castSucc] using congrFun hc ⟨z, hz⟩
-  have hlast : c (Fin.last n) ≠ 0 := fun h ↦ by
-    have hinit := hli (fun j ↦ c j.castSucc) (by simpa [h] using hrel)
-    obtain ⟨i, hi⟩ := hc0
-    exact hi (Fin.lastCases h (congrFun hinit) i)
-  refine ⟨fun j ↦ -(c (Fin.last n))⁻¹ * c j.castSucc, ?_⟩
-  filter_upwards [hrel] with z hz
-  simp only [mul_assoc, ← Finset.mul_sum, eq_neg_of_add_eq_zero_left hz]
-  field_simp
+  have hfli : LinearIndependent ℂ fun j ↦ (Metric.ball α r \ {α}).domRestrict (f j) :=
+    Fintype.linearIndependent_iff.2 fun c hc ↦ congrFun <| hli c <| by
+      filter_upwards [hU] with z hz
+      simpa using congrFun hc ⟨z, hz⟩
+  have hspan : (Metric.ball α r \ {α}).domRestrict g ∈
+      Submodule.span ℂ (Set.range fun j ↦ (Metric.ball α r \ {α}).domRestrict (f j)) := by
+    by_contra h
+    refine hdep ?_
+    rw [← Function.comp_def, Fin.comp_snoc]
+    exact hfli.finSnoc h
+  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun ℂ).1 hspan
+  refine ⟨c, ?_⟩
+  filter_upwards [hU] with z hz
+  simpa using (congrFun hc ⟨z, hz⟩).symm
 
 /-- If an equation whose coefficients do not all vanish at any point near `α` has a full meromorphic
 solution basis at `α`, then every solution that is analytic on a punctured neighbourhood of `α` is
