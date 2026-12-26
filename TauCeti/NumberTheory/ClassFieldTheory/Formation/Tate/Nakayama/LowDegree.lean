@@ -135,14 +135,12 @@ theorem groupCohomologyTwoIsoNormQuotient_naturality {M N : Rep ℤ L.Gal} [Modu
         ((cf.groupCohomologyTwoIsoNormQuotient L M).hom x) := by
   obtain ⟨y, rfl⟩ := (ModuleCat.epi_iff_surjective
     (cf.tateNakayamaCohomologyIso L M 0 2 rfl).hom).1 inferInstance x
-  induction y using H0_induction_on with | h y => ?_
-  rw [← tateNakayamaCohomologyIso_naturality, H0π_comp_tateCohomologyFunctor_map_apply,
-    groupCohomologyTwoIsoNormQuotient_tateNakayamaCohomologyIso,
-    groupCohomologyTwoIsoNormQuotient_tateNakayamaCohomologyIso]
-  -- `Rep.res` along the identity is `N` only by unfolding, so the last two steps are terms.
-  exact (congrArg _ (Subtype.ext (mapInvariants_apply_coe
-    (f := (MulEquiv.refl L.Gal : L.Gal →* L.Gal)) (MulEquiv.refl L.Gal).surjective f y).symm)).trans
-      (mapNormQuotient_mk (e := MulEquiv.refl L.Gal) f y).symm
+  rw [← tateNakayamaCohomologyIso_naturality, groupCohomologyTwoIsoNormQuotient,
+    groupCohomologyTwoIsoNormQuotient, Iso.trans_hom, Iso.trans_hom, ModuleCat.comp_apply,
+    ModuleCat.comp_apply, Iso.symm_hom, Iso.symm_hom, Iso.hom_inv_id_apply, Iso.hom_inv_id_apply]
+  have h := map_comp_H0IsoNormQuotient_hom (e := MulEquiv.refl L.Gal) f
+  rw [map_refl] at h
+  exact ConcreteCategory.congr_hom h y
 
 include cf in
 /-- If `M` has no nonzero invariants, for example if `M` is the cocharacter lattice of an
