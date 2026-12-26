@@ -108,7 +108,8 @@ theorem glue (hC : C ≤ K) (hf : Subcomplex.SharpOn f) (g : Y ⊗ (C : SSet) �
     exact h
   · have hc : X.σ 0 x ∈ C.obj _ := hs.2
     have hx' : x ∈ C.obj _ := by
-      have hm : X.δ (Fin.castSucc 0) (X.σ 0 x) ∈ C.obj _ := C.map (SimplexCategory.δ (0 : Fin 2)).op hc
+      have hm : X.δ (Fin.castSucc 0) (X.σ 0 x) ∈ C.obj _ :=
+        C.map (SimplexCategory.δ (0 : Fin 2)).op hc
       simpa only [δ_comp_σ_self_apply] using hm
     have h := congrArg (fun z : (B : SSet) ⟶ Q => z.app _ ⟨(e, X.σ 0 x), hs⟩) h₂
     change t.app _ ⟨(e, X.σ 0 x), hx⟩ = g.app _ (e, (C : SSet).σ 0 ⟨x, hx'⟩) at h
