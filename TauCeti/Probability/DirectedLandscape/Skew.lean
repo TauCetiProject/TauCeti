@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.DirectedLandscape.Basic
+import TauCeti.Analysis.Bochner.CharFun.Basic
 
 /-!
 # Uniqueness of the skew correction
@@ -23,35 +24,38 @@ namespace TauCeti.IsDirectedLandscape
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {L : Ω → C(ForwardPair ℝ, ℝ)}
 
-/-- Only the difference of the two parabolic costs restores the original one-point law
-after a spatial shear. Equality of the distribution functions at zero already forces it. -/
+/-- For `s < t`, adding `a` to `ℒ(x + c s, s; y + c t, t)` restores the one-point law of
+`ℒ(x, s; y, t)` exactly when `a` is the increase in parabolic cost under this shear. -/
 theorem hasLaw_skew_iff (hL : IsDirectedLandscape P L) (c x y a : ℝ) {s t : ℝ} (hst : s < t) :
     HasLaw (fun ω ↦ L ω ⟨((x + c * s, s), (y + c * t, t)), hst⟩ + a)
       (tracyWidomTwoMeasure.map fun T ↦ (t - s) ^ (1 / 3 : ℝ) * T - (y - x) ^ 2 / (t - s)) P ↔
       a = ((y - x + c * (t - s)) ^ 2 - (y - x) ^ 2) / (t - s) := by
   constructor
   · intro ha
-    have he := (ha.measure_eq (p := (· ≤ (0 : ℝ))) measurableSet_Iic).trans
-      ((hL.hasLaw_skew c x y hst).measure_eq (p := (· ≤ (0 : ℝ))) measurableSet_Iic).symm
-    simp only [← le_sub_iff_add_le, hL.measure_le] at he
-    have he' := congrArg ENNReal.toReal he
-    simp only [ENNReal.toReal_ofReal (tracyWidomTwo_pos _).le] at he'
-    have hp := Real.rpow_pos_of_pos (sub_pos.mpr hst) (1 / 3 : ℝ)
-    exact sub_right_injective (add_right_cancel
-      ((div_left_inj₀ hp.ne').mp (strictMono_tracyWidomTwo.injective he')))
+    let X := fun ω ↦ L ω ⟨((x + c * s, s), (y + c * t, t)), hst⟩
+    have hX : AEMeasurable X P := (hL.hasLaw (x + c * s) (y + c * t) hst).aemeasurable
+    have := (Measure.isProbabilityMeasure_map_iff hX).2 hL.isProbabilityMeasure
+    refine Measure.eq_of_map_add_const_eq (P.map X) ?_
+    rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hX,
+      AEMeasurable.map_map_of_aemeasurable (by fun_prop) hX]
+    exact ha.map_eq.trans (hL.hasLaw_skew c x y hst).map_eq.symm
   · rintro rfl
     exact hL.hasLaw_skew c x y hst
 
-/-- With the opposite sign at unit slope from the origin to time one, the distribution
-function is strictly larger than the GUE Tracy–Widom distribution function everywhere. -/
-theorem measure_le_wrongSkew (hL : IsDirectedLandscape P L) (a : ℝ) :
+/-- With the opposite skew sign, `ℒ(0, 0; 1, 1) - 1` has distribution function
+`a ↦ F₂(a + 2)`. -/
+theorem measure_sub_one_le (hL : IsDirectedLandscape P L) (a : ℝ) :
     P {ω | L ω ⟨((0, 0), (1, 1)), zero_lt_one⟩ - 1 ≤ a} =
-      ENNReal.ofReal (tracyWidomTwo (a + 2)) ∧
-    ENNReal.ofReal (tracyWidomTwo a) <
-      P {ω | L ω ⟨((0, 0), (1, 1)), zero_lt_one⟩ - 1 ≤ a} := by
+      ENNReal.ofReal (tracyWidomTwo (a + 2)) := by
   simp only [sub_le_iff_le_add, hL.measure_le, sub_zero, one_pow, div_one, Real.one_rpow]
   rw [add_assoc, one_add_one_eq_two]
-  exact ⟨rfl, ENNReal.ofReal_lt_ofReal_iff (tracyWidomTwo_pos _)
-    |>.mpr (strictMono_tracyWidomTwo (by linarith))⟩
+
+/-- The opposite skew sign makes the distribution function of `ℒ(0, 0; 1, 1) - 1`
+strictly larger than the GUE Tracy–Widom distribution function at every threshold. -/
+theorem ofReal_tracyWidomTwo_lt_measure_sub_one_le (hL : IsDirectedLandscape P L) (a : ℝ) :
+    ENNReal.ofReal (tracyWidomTwo a) <
+      P {ω | L ω ⟨((0, 0), (1, 1)), zero_lt_one⟩ - 1 ≤ a} := by
+  rw [hL.measure_sub_one_le, ENNReal.ofReal_lt_ofReal_iff (tracyWidomTwo_pos _)]
+  exact strictMono_tracyWidomTwo (by linarith)
 
 end TauCeti.IsDirectedLandscape
