@@ -21,15 +21,15 @@ import TauCeti.Topology.Order.Sublevel
 
 Let `g` be a smooth real function on a boundaryless manifold `M`, and let `x` and `y` be two points
 in the same connected component of the open sublevel `{g < b}`, separated by a barrier: `g x` and
-`g y` are less than `μ`, and every connected set from `x` to `y` contains a point where `μ ≤ g`. If
-the bands `g⁻¹[c, d]` with `max (g x) (g y) < c` and `d < b` are compact, then `g` has a critical
-point `z` with `μ ≤ g z < b` which is not a local minimum
-(`TauCeti.exists_mfderiv_eq_zero_not_isLocalMin`).
+`g y` are less than `μ`, and every connected set from `x` to `y` contains a point where `μ ≤ g`. If,
+for some `a < μ`, the bands `g⁻¹[a, d]` with `d < b` are compact, then `g` has a critical point `z`
+with `μ ≤ g z < b` which is not a local minimum (`TauCeti.exists_mfderiv_eq_zero_not_isLocalMin`).
 
-A strict local minimum `x` is separated by such a barrier from every other point `y`, since a
-compact neighbourhood `N` of `x` on which `g > g x` away from `x` has a rim `N \ interior N` met by
-every connected set from `x` to `y`. So if `y ≠ x` and `g y ≤ g x`, there is a critical point `z`
-with `g x < g z < b` which is not a local minimum
+A strict local minimum `x` is separated by such a barrier from every point `y ≠ x` with
+`g y ≤ g x`: a compact neighbourhood `N` of `x` on which `g > g x` away from `x` does not contain
+`y`, so every connected set from `x` to `y` meets its rim `N \ interior N`, on which `g` is bounded
+below by some `μ > g x`. So, if the bands `g⁻¹[c, d]` with `g x < c` and `d < b` are compact, there
+is a critical point `z` with `g x < g z < b` which is not a local minimum
 (`TauCeti.exists_mfderiv_eq_zero_not_isLocalMin_of_strictLocalMin`).
 
 The proof uses the mountain pass level
@@ -86,21 +86,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [I.Boundaryless]
   [IsManifold I ∞ M] {g : M → ℝ}
 
-/-- The interior of a compact set is locally compact. -/
-private theorem locallyCompactSpace_interior {X : Type*} [TopologicalSpace X] [R1Space X]
-    {K : Set X} (hK : IsCompact K) : LocallyCompactSpace (interior K) := by
-  have := isCompact_iff_compactSpace.1 hK
-  exact (IsOpenEmbedding.inclusion interior_subset
-    (isOpen_interior.preimage continuous_subtypeVal)).locallyCompactSpace
-
-omit [T2Space M] in
-/-- A manifold containing a nonempty locally compact open subset is finite-dimensional. -/
-private theorem finiteDimensional_of_mem_interior (I : ModelWithCorners ℝ E H) {K : Set M}
-    [LocallyCompactSpace (interior K)] {z : M} (hz : z ∈ interior K) :
-    FiniteDimensional ℝ E := by
-  have : Nonempty (interior K) := ⟨⟨z, hz⟩⟩
-  exact .of_locallyCompact_manifold (⟨interior K, isOpen_interior⟩ : TopologicalSpace.Opens M) I
-
 /-- If every critical point of `g` with value in `[c, c + δ]` is a local minimum, a compact
 preconnected set joining two points below `c` on which `g < c + ε` can be replaced by one on
 which `g < c`: the deformation of `TauCeti.exists_criticalLevelDeformation` carries it into
@@ -118,8 +103,7 @@ private theorem exists_pos_forall_isPreconnected_exists_lt (hg : ContMDiff I �
     exact ⟨δ, hδ, fun K hK hKc hxK hyK hKm ↦ ⟨K, hK, hKc, hxK, hyK, fun z hz ↦
       not_le.1 fun h ↦ hband z ⟨by linarith, hKm z hz⟩⟩⟩
   obtain ⟨z₀, hz₀⟩ := hband
-  have := locallyCompactSpace_interior hcompact
-  have : FiniteDimensional ℝ E := finiteDimensional_of_mem_interior I <|
+  have : FiniteDimensional ℝ E := I.finiteDimensional_of_isCompact_of_mem_interior hcompact <|
     mem_interior_iff_mem_nhds.2 (hgc.continuousAt.preimage_mem_nhds (Icc_mem_nhds hz₀.1 hz₀.2))
   set U := ⋃ z ∈ {z | c ≤ g z ∧ mfderiv I 𝓘(ℝ) g z = 0}, interior {w | g z ≤ g w}
   have hUc : U ⊆ {w | c ≤ g w} := iUnion₂_subset fun z hz w hw ↦
@@ -163,11 +147,11 @@ private theorem exists_pos_forall_isPreconnected_exists_lt (hg : ContMDiff I �
 
 /-- **The mountain pass lemma.** Let `g` be smooth on a boundaryless manifold, and let `x` and `y`
 lie in the same connected component of `{g < b}` and be separated by a barrier: `g x < μ`, `g y < μ`
-and every connected set containing `x` and `y` contains a point where `μ ≤ g`. Suppose the bands
-`g⁻¹[c, d]` are compact whenever `max (g x) (g y) < c` and `d < b`. Then `g` has a critical point
-`z` with `μ ≤ g z < b` that is not a local minimum. -/
-theorem exists_mfderiv_eq_zero_not_isLocalMin (hg : ContMDiff I 𝓘(ℝ) ∞ g) {b μ : ℝ}
-    {x y : M} (hcpt : ∀ c d, max (g x) (g y) < c → d < b → IsCompact (g ⁻¹' Icc c d))
+and every connected set containing `x` and `y` contains a point where `μ ≤ g`. Suppose that, for
+some `a < μ`, the bands `g⁻¹[a, d]` with `d < b` are compact. Then `g` has a critical point `z` with
+`μ ≤ g z < b` that is not a local minimum. -/
+theorem exists_mfderiv_eq_zero_not_isLocalMin (hg : ContMDiff I 𝓘(ℝ) ∞ g) {a b μ : ℝ} (ha : a < μ)
+    (hcpt : ∀ d < b, IsCompact (g ⁻¹' Icc a d)) {x y : M}
     (hxμ : g x < μ) (hyμ : g y < μ)
     (hμ : ∀ K : Set M, IsPreconnected K → x ∈ K → y ∈ K → ∃ z ∈ K, μ ≤ g z)
     (hy : y ∈ connectedComponentIn {z | g z < b} x) :
@@ -195,14 +179,14 @@ theorem exists_mfderiv_eq_zero_not_isLocalMin (hg : ContMDiff I 𝓘(ℝ) ∞ g)
   have hSbdd : BddBelow S := ⟨μ, hlow⟩
   have hμc : μ ≤ c := le_csInf ⟨m₀, hm₀S⟩ hlow
   have hcb : c < b := (csInf_le hSbdd hm₀S).trans_lt hm₀b
-  have hxyc : max (g x) (g y) < c := (max_lt hxμ hyμ).trans_le hμc
   by_contra! hmin
-  set δ := min ((c - max (g x) (g y)) / 2) ((b - c) / 2)
-  have hδ₁ : δ ≤ (c - max (g x) (g y)) / 2 := min_le_left _ _
+  set δ := min (c - a) ((b - c) / 2)
+  have hδ₁ : δ ≤ c - a := min_le_left _ _
   have hδ₂ : δ ≤ (b - c) / 2 := min_le_right _ _
   have hδ : 0 < δ := lt_min (by linarith) (by linarith)
   obtain ⟨ε, hε, hdef⟩ := exists_pos_forall_isPreconnected_exists_lt hg hδ
-    (hcpt (c - δ) (c + δ) (by linarith) (by linarith))
+    ((hcpt (c + δ) (by linarith)).of_isClosed_subset (isClosed_Icc.preimage hgc)
+      (preimage_mono (Icc_subset_Icc_left (by linarith))))
     (fun z hz₁ hz₂ hz ↦ hmin z (hμc.trans hz₁) (by linarith) hz) (hxμ.trans_le hμc)
     (hyμ.trans_le hμc)
   obtain ⟨m, ⟨K, hK, hKc, hxK, hyK, hKm⟩, hmc⟩ :=
@@ -215,9 +199,9 @@ theorem exists_mfderiv_eq_zero_not_isLocalMin (hg : ContMDiff I 𝓘(ℝ) ∞ g)
 /-- **The mountain pass lemma for a function smooth below a level.** The conclusion of
 `TauCeti.exists_mfderiv_eq_zero_not_isLocalMin` holds when the sublevel `{g < b}` is open
 and `g` is smooth there. -/
-theorem exists_mfderiv_eq_zero_not_isLocalMin_of_contMDiffOn {b μ : ℝ}
-    (hb : IsOpen {z | g z < b}) (hg : ContMDiffOn I 𝓘(ℝ) ∞ g {z | g z < b}) {x y : M}
-    (hcpt : ∀ c d, max (g x) (g y) < c → d < b → IsCompact (g ⁻¹' Icc c d))
+theorem exists_mfderiv_eq_zero_not_isLocalMin_of_contMDiffOn {a b μ : ℝ}
+    (hb : IsOpen {z | g z < b}) (hg : ContMDiffOn I 𝓘(ℝ) ∞ g {z | g z < b}) (ha : a < μ)
+    (hcpt : ∀ d < b, IsCompact (g ⁻¹' Icc a d)) {x y : M}
     (hxμ : g x < μ) (hyμ : g y < μ)
     (hμ : ∀ K : Set M, IsPreconnected K → x ∈ K → y ∈ K → ∃ z ∈ K, μ ≤ g z)
     (hy : y ∈ connectedComponentIn {z | g z < b} x) :
@@ -228,8 +212,8 @@ theorem exists_mfderiv_eq_zero_not_isLocalMin_of_contMDiffOn {b μ : ℝ}
     (hg.contMDiffAt (W.isOpen.mem_nhds z.property)).comp z contMDiff_subtypeVal.contMDiffAt
   set x' : W := ⟨x, connectedComponentIn_nonempty_iff.1 ⟨y, hy⟩⟩
   set y' : W := ⟨y, connectedComponentIn_subset _ _ hy⟩
-  have hcpt' : ∀ c d, max (g' x') (g' y') < c → d < b → IsCompact (g' ⁻¹' Icc c d) :=
-    fun c d hc hd ↦ IsInducing.subtypeVal.isCompact_preimage' (hcpt c d hc hd)
+  have hcpt' : ∀ d < b, IsCompact (g' ⁻¹' Icc a d) := fun d hd ↦
+    IsInducing.subtypeVal.isCompact_preimage' (hcpt d hd)
       fun z hz ↦ ⟨(⟨z, hz.2.trans_lt hd⟩ : W), rfl⟩
   have hμ' : ∀ K : Set W, IsPreconnected K → x' ∈ K → y' ∈ K → ∃ z ∈ K, μ ≤ g' z := by
     intro K hK hxK hyK
@@ -242,7 +226,7 @@ theorem exists_mfderiv_eq_zero_not_isLocalMin_of_contMDiffOn {b μ : ℝ}
       (y := x') fun z hz ↦ ⟨(⟨z, connectedComponentIn_subset _ _ hz⟩ : W), rfl⟩
     exact Subtype.val_injective.mem_set_image.1 (h.symm ▸ hy)
   obtain ⟨z, hz₁, hz₂, hz, hz'⟩ :=
-    exists_mfderiv_eq_zero_not_isLocalMin hg's hcpt' hxμ hyμ hμ' hy'
+    exists_mfderiv_eq_zero_not_isLocalMin hg's ha hcpt' (x := x') (y := y') hxμ hyμ hμ' hy'
   refine ⟨z, hz₁, hz₂, ?_, fun hmin ↦
     hz' (hmin.comp_continuous continuous_subtypeVal.continuousAt)⟩
   rw [← mem_criticalPoints_iff_mfderiv_eq_zero, ← mem_criticalPoints_comp_subtypeVal (U := W),
@@ -267,16 +251,17 @@ theorem exists_mfderiv_eq_zero_not_isLocalMin_of_strictLocalMin_of_contMDiffOn {
       (isPreconnected_connectedComponentIn.preperfect_of_nontrivial ⟨x, hxS, y, hy, hyx'.symm⟩ x
         hxS)).and_eventually hx).exists
     have hzb : g z < b := connectedComponentIn_subset _ _ hzS
-    have := locallyCompactSpace_interior (hcpt _ _ (left_lt_add_div_two.2 hxz)
-      (add_div_two_lt_right.2 hzb))
-    exact finiteDimensional_of_mem_interior I (mem_interior_iff_mem_nhds.2
-      ((hg.continuousOn.continuousAt (hb.mem_nhds hzb)).preimage_mem_nhds
-        (Icc_mem_nhds (add_div_two_lt_right.2 hxz) (left_lt_add_div_two.2 hzb))))
+    exact I.finiteDimensional_of_isCompact_of_mem_interior
+      (hcpt _ _ (left_lt_add_div_two.2 hxz) (add_div_two_lt_right.2 hzb))
+      (mem_interior_iff_mem_nhds.2
+        ((hg.continuousOn.continuousAt (hb.mem_nhds hzb)).preimage_mem_nhds
+          (Icc_mem_nhds (add_div_two_lt_right.2 hxz) (left_lt_add_div_two.2 hzb))))
   have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
   obtain ⟨μ, hxμ, hμ⟩ := exists_gt_forall_isPreconnected_exists_le (hb.mem_nhds hxb)
     hg.continuousOn (not_isMax _) hx hyx'
   obtain ⟨z, hμz, hz⟩ := exists_mfderiv_eq_zero_not_isLocalMin_of_contMDiffOn hb hg
-    (by rwa [max_eq_left hyx]) hxμ (hyx.trans_lt hxμ) hμ hy
+    (add_div_two_lt_right.2 hxμ) (fun d hd ↦ hcpt _ d (left_lt_add_div_two.2 hxμ) hd) hxμ
+    (hyx.trans_lt hxμ) hμ hy
   exact ⟨z, hxμ.trans_le hμz, hz⟩
 
 /-- **The mountain pass lemma at a strict local minimum.** Let `g` be smooth on a boundaryless
