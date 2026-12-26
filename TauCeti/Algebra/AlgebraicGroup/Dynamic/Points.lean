@@ -86,6 +86,7 @@ theorem oppositeCocharacter_eq_comp_domCongrBialgEquiv_neg
   (rfl)
 
 /-- The opposite of a composite cocharacter `λ ∘ φ` is the opposite of `λ` composed with `φ`. -/
+@[simp]
 theorem oppositeCocharacter_comp {K : Type*} [Semiring K] [Bialgebra R K]
     (l : H →ₐc[R] LaurentPolynomial R) (φ : K →ₐc[R] H) :
     (l.comp φ).oppositeCocharacter = l.oppositeCocharacter.comp φ := by

@@ -42,6 +42,16 @@ theorem firstCocharacter_def :
       splittingBialgEquiv.toBialgHom (AddMonoidHom.fst ℤ ℤ).toMultiplicative :=
   (rfl)
 
+/-- The cocharacter `z ↦ (z, 1)` of `S_ℂ` pulls the character `(p, q)` back to the Laurent
+monomial `z ^ p`. -/
+@[simp]
+theorem firstCocharacter_splittingBialgEquiv_symm_single (p q : ℤ) (c : ℂ) :
+    firstCocharacter (splittingBialgEquiv.symm (MonoidAlgebra.single (.ofAdd (p, q)) c)) =
+      AddMonoidAlgebra.single p c := by
+  rw [firstCocharacter_def, ← BialgHom.cocharacter_id_comp, BialgHom.comp_apply,
+    BialgEquiv.coe_toBialgHom, BialgEquiv.apply_symm_apply, BialgHom.cocharacter_id_single]
+  simp only [AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd, AddMonoidHom.coe_fst]
+
 variable {H K : CommHopfAlgCat ℝ}
 
 /-- The cocharacter `μ_h(z) = h_ℂ(z, 1)` of an algebraic Deligne torus homomorphism. -/
@@ -70,22 +80,15 @@ theorem laurentEval_cocharacter_one_tmul (h : H ⟶ CommHopfAlgCat.of ℝ S)
     {A : Type*} [CommRing A] [Algebra ℝ A] [Algebra ℂ A] [IsScalarTower ℝ ℂ A]
     (z : Aˣ) (x : H) :
     laurentEval (R := ℂ) z ((cocharacter h).hom (1 ⊗ₜ x)) = (mu A z).ofConv (h.hom x) := by
-  let μ := firstCocharacter
-  have hsingle (p q : ℤ) (c : ℂ) :
-      μ (splittingBialgEquiv.symm (MonoidAlgebra.single (.ofAdd (p, q)) c)) =
-        AddMonoidAlgebra.single p c := by
-    dsimp only [μ]
-    rw [firstCocharacter_def, ← BialgHom.cocharacter_id_comp, BialgHom.comp_apply,
-      BialgEquiv.coe_toBialgHom, BialgEquiv.apply_symm_apply, BialgHom.cocharacter_id_single]
-    simp only [AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd, AddMonoidHom.coe_fst]
-  have heval : (laurentEval (R := ℂ) z).comp μ.toAlgHom =
+  have heval : (laurentEval (R := ℂ) z).comp firstCocharacter.toAlgHom =
       AlgHom.liftEquiv ℝ ℂ S A (mu A z).ofConv := by
     apply (AlgHom.cancel_right (f := splittingBialgEquiv.symm.toBialgHom.toAlgHom)
       splittingBialgEquiv.symm.surjective).mp
     refine MonoidAlgebra.algHom_ext (fun pq ↦ ?_) (Subsingleton.elim _ _)
     obtain ⟨⟨p, q⟩, rfl⟩ : ∃ a : ℤ × ℤ, Multiplicative.ofAdd a = pq := ⟨pq.toAdd, rfl⟩
     simp only [AlgHom.comp_apply, BialgHom.coe_toAlgHom, BialgEquiv.coe_toBialgHom,
-      hsingle, liftEquiv_splittingBialgEquiv_symm_single, characterGroup_mu]
+      firstCocharacter_splittingBialgEquiv_symm_single, liftEquiv_splittingBialgEquiv_symm_single,
+      characterGroup_mu]
     exact laurentEval_T z p
   rw [cocharacter, CommHopfAlgCat.hom_comp, BialgHom.comp_apply, baseChangeMap_apply_tmul,
     CommHopfAlgCat.hom_ofHom]
