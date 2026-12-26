@@ -49,6 +49,11 @@ theorem IsDissipative.closure (hA : IsDissipative A) : IsDissipative A.closure :
     exact (isDissipativeRel_graph_iff.mpr hA).topologicalClosure
   · rwa [LinearPMap.closure_def' hc]
 
+/-- A partial linear map is dissipative exactly when its closure is dissipative. -/
+@[simp]
+theorem isDissipative_closure_iff : IsDissipative A.closure ↔ IsDissipative A :=
+  ⟨fun h => h.of_le A.le_closure, IsDissipative.closure⟩
+
 variable [CompleteSpace X]
 
 /-- A closable dissipative operator whose shift at one positive scalar has dense range

@@ -58,7 +58,7 @@ namespace IsDissipativeRel
 variable {A : Submodule ℝ (X × X)}
 
 /-- A subrelation of a dissipative linear relation is dissipative. -/
-theorem mono {B : Submodule ℝ (X × X)} (hB : IsDissipativeRel B) (hAB : A ≤ B) :
+theorem of_le {B : Submodule ℝ (X × X)} (hB : IsDissipativeRel B) (hAB : A ≤ B) :
     IsDissipativeRel A :=
   fun p hp lambda hlambda => hB p (hAB hp) lambda hlambda
 
@@ -108,6 +108,6 @@ end IsDissipativeRel
 @[simp]
 theorem isDissipativeRel_topologicalClosure_iff {A : Submodule ℝ (X × X)} :
     IsDissipativeRel A.topologicalClosure ↔ IsDissipativeRel A :=
-  ⟨fun hA => hA.mono A.le_topologicalClosure, IsDissipativeRel.topologicalClosure⟩
+  ⟨fun hA => hA.of_le A.le_topologicalClosure, IsDissipativeRel.topologicalClosure⟩
 
 end TauCeti.Semigroups
