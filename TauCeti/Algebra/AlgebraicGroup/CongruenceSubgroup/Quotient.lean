@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.LocalField.Henselian
 import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.RingTheory.Smooth.AdicCompletion
 import TauCeti.Algebra.Group.Pow
-import TauCeti.GroupTheory.GroupExtension.Quotient.Action
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.Ideal.Maps
 
@@ -53,8 +52,6 @@ Over the valuation ring of a nonarchimedean local field with residue field of or
   point `x` of `G(R)_I` is `1 + D` in the convolution algebra, where `D` is its linear map.
 * `TauCeti.HopfAlgebra.congruenceSubgroupEquivCotangentHom_conjNormal`: conjugation by a point `g`
   of `G(R)` sends `D` to the convolution product `g * D * g⁻¹`.
-* `TauCeti.HopfAlgebra.conjNormal_eq_of_mapValue_eq`: for `I * I = ⊥`, conjugation on `G(R)_I`
-  depends only on the reduction of `g` modulo `I`.
 * `TauCeti.HopfAlgebra.bijective_pow_congruenceSubgroup_of_isUnit`: for `I * I = ⊥`, the power map
   of an invertible exponent is bijective on `G(R)_I`.
 * `TauCeti.HopfAlgebra.congruenceQuotientEquiv`: the resulting isomorphism
@@ -314,20 +311,6 @@ theorem congruenceSubgroupEquivCotangentHom_conjNormal (hI : I * I ≤ ⊥)
   simp only [toConv_eq_one_add_congruenceSubgroupEquivCotangentHom hI, mul_add, add_mul, mul_one,
     WithConv.algHom_toConv_mul_toConv_inv g] at h1
   exact congrArg ofConv (add_left_cancel h1)
-
-/-- If `I * I = ⊥`, then points of `G(R)` with the same reduction modulo `I` act in the same way on
-`G(R)_I` by conjugation. This is the action `Subgroup.quotientConjugationAction` of the quotient by
-the abelian subgroup `G(R)_I`. -/
-theorem conjNormal_eq_of_mapValue_eq (hI : I * I ≤ ⊥) {g c : WithConv (H →ₐ[k] R)}
-    (h : AlgHom.mapValue (H := H) (Ideal.Quotient.mkₐ k I) g =
-      AlgHom.mapValue (H := H) (Ideal.Quotient.mkₐ k I) c) (x : congruenceSubgroup k H I) :
-    MulAut.conjNormal g x = MulAut.conjNormal c x := by
-  let _ := isMulCommutative_congruenceSubgroup (k := k) (H := H) hI
-  let _ := (congruenceSubgroup k H I).quotientConjugationAction
-  have hgc : (g : WithConv (H →ₐ[k] R) ⧸ congruenceSubgroup k H I) = c :=
-    quotientCongruenceSubgroupHom_injective I (by simpa only [quotientCongruenceSubgroupHom_mk])
-  rw [← Subgroup.quotientConjugationAction_mk_smul, hgc,
-    Subgroup.quotientConjugationAction_mk_smul]
 
 /-- If `I * I = ⊥` and `n` is a unit in `R`, then each point of `G(R)` over the identity of
 `G(R ⧸ I)` has exactly one `n`-th root among these points. -/
