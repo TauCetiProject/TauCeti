@@ -51,7 +51,9 @@ enumeration `Matrix.IsHermitian.eigenvalues₀`, read backwards, is `zeros μ n`
   is `monic μ n`; `charpoly_orthonormalJacobiMatrix` is the case of an orthogonality measure.
 * `roots_monic_eq_map_eigenvalues`: the roots of `monic μ n` are the eigenvalues of the symmetric
   Jacobi matrix.
-* `zeros_eq_eigenvalues₀_rev`: `zeros μ n` is the increasing enumeration of these eigenvalues.
+* `zeros_eq_eigenvalues₀_rev_of_le_encard`: for a measure with finite moments whose support has at
+  least `n` points, `zeros μ n` is the increasing enumeration of these eigenvalues;
+  `zeros_eq_eigenvalues₀_rev` is the case of an orthogonality measure.
 * `hasEigenvector_orthonormalJacobiMatrix_zeros`: `(q_0(x), …, q_{n-1}(x))`, for the orthonormal
   polynomials `q_k` and a zero `x` of `monic μ n`, is an eigenvector of the symmetric Jacobi
   matrix with eigenvalue `x`.
@@ -203,29 +205,41 @@ theorem roots_monic_eq_map_eigenvalues (hint : ∀ n : ℕ, Integrable (fun x : 
     (isHermitian_orthonormalJacobiMatrix μ n).roots_charpoly_eq_eigenvalues,
     RCLike.ofReal_real_eq_id, Function.id_comp]
 
+/-- **The zeros are the sorted eigenvalues of the Jacobi matrix** (Gautschi, Theorem 1.31). For a
+measure with finite moments whose support has at least `n` points, the `i`-th smallest zero of
+`monic μ n` is the `i`-th smallest eigenvalue of the symmetric Jacobi matrix
+`orthonormalJacobiMatrix μ n`: `Matrix.IsHermitian.eigenvalues₀` lists the eigenvalues in
+decreasing order, so this is its entry of index `n - 1 - i`. -/
+theorem zeros_eq_eigenvalues₀_rev_of_le_encard
+    (hint : ∀ k : ℕ, Integrable (fun x : ℝ => x ^ k) μ) {n : ℕ}
+    (hn : (n : ℕ∞) ≤ μ.support.encard) (i : Fin n) :
+    zeros μ n i = (isHermitian_orthonormalJacobiMatrix μ n).eigenvalues₀
+      (Fin.cast (Fintype.card_fin n).symm i.rev) := by
+  set hJ := isHermitian_orthonormalJacobiMatrix μ n
+  set e : Fin n → ℝ := fun j ↦ hJ.eigenvalues₀ (Fin.cast (Fintype.card_fin _).symm j.rev)
+  -- the eigenvalues are simple, since the entries `√β_{k+1}` above the diagonal do not vanish
+  have he_mono : StrictMono e := hJ.eigenvalues₀_rev_strictMono_of_jacobiMatrix fun k hk ↦
+    (Real.sqrt_pos.2 (beta_pos_of_lt_encard hint ((Nat.cast_lt.2 hk).trans_le hn))).ne'
+  -- each eigenvalue is a zero of `monic μ n = ∏ k, (X - λ_k)`
+  have hroot (j : Fin n) : e j ∈ (monic μ n).roots := by
+    rw [← charpoly_orthonormalJacobiMatrix_of_le_encard hint hn, hJ.roots_charpoly_eq_eigenvalues₀,
+      RCLike.ofReal_real_eq_id, Function.id_comp]
+    exact Multiset.mem_map_of_mem _ (Finset.mem_univ_val _)
+  have hrange : Set.range e = Set.range (zeros μ n) := by
+    refine Set.eq_of_subset_of_ncard_le (fun x ⟨j, hj⟩ ↦ ?_) ?_ (Set.finite_range _)
+    · exact (mem_roots_monic_iff_of_le_encard hint hn).1 (hj ▸ hroot j)
+    · rw [Set.ncard_range_of_injective he_mono.injective,
+        Set.ncard_range_of_injective (zeros_strictMono_of_le_encard hint hn).injective]
+  rw [← (he_mono.range_inj_of_wellFoundedLT (zeros_strictMono_of_le_encard hint hn)).1 hrange]
+
 /-- **The zeros are the sorted eigenvalues of the Jacobi matrix** (Gautschi, Theorem 1.31). For an
 orthogonality measure, the `i`-th smallest zero of `monic μ n` is the `i`-th smallest eigenvalue
 of the symmetric Jacobi matrix `orthonormalJacobiMatrix μ n`: `Matrix.IsHermitian.eigenvalues₀`
 lists the eigenvalues in decreasing order, so this is its entry of index `n - 1 - i`. -/
 theorem zeros_eq_eigenvalues₀_rev (hμ : IsOrthogonalityMeasure μ) (n : ℕ) (i : Fin n) :
     zeros μ n i = (isHermitian_orthonormalJacobiMatrix μ n).eigenvalues₀
-      (Fin.cast (Fintype.card_fin n).symm i.rev) := by
-  set hJ := isHermitian_orthonormalJacobiMatrix μ n
-  set e : Fin n → ℝ := fun j ↦ hJ.eigenvalues₀ (Fin.cast (Fintype.card_fin _).symm j.rev)
-  -- the eigenvalues are simple, since the entries `√β_{k+1}` above the diagonal do not vanish
-  have he_mono : StrictMono e := hJ.eigenvalues₀_rev_strictMono_of_jacobiMatrix fun k _ ↦
-    (Real.sqrt_pos.2 (beta_pos hμ k)).ne'
-  -- each eigenvalue is a zero of `monic μ n = ∏ k, (X - λ_k)`
-  have hroot (j : Fin n) : e j ∈ (monic μ n).roots := by
-    rw [← charpoly_orthonormalJacobiMatrix hμ, hJ.roots_charpoly_eq_eigenvalues₀,
-      RCLike.ofReal_real_eq_id, Function.id_comp]
-    exact Multiset.mem_map_of_mem _ (Finset.mem_univ_val _)
-  have hrange : Set.range e = Set.range (zeros μ n) := by
-    refine Set.eq_of_subset_of_ncard_le (fun x ⟨j, hj⟩ ↦ ?_) ?_ (Set.finite_range _)
-    · exact hμ.mem_roots_monic_iff.1 (hj ▸ hroot j)
-    · rw [Set.ncard_range_of_injective he_mono.injective,
-        Set.ncard_range_of_injective (hμ.zeros_injective _)]
-  rw [← (he_mono.range_inj_of_wellFoundedLT (hμ.zeros_strictMono _)).1 hrange]
+      (Fin.cast (Fintype.card_fin n).symm i.rev) :=
+  zeros_eq_eigenvalues₀_rev_of_le_encard hμ.integrable_pow (hμ.natCast_le_encard_support n) i
 
 /-- **The eigenvectors of the Jacobi matrix** (Gautschi, (1.3.18) and Theorem 1.31). For an
 orthogonality measure, the values `(q_0(x), …, q_{n-1}(x))` of the orthonormal polynomials at a zero
