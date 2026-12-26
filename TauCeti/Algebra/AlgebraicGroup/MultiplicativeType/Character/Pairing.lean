@@ -11,9 +11,10 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 import TauCeti.Algebra.Bialgebra.BaseChange
 import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
-import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 import TauCeti.Algebra.Coalgebra.Comodule.Weight.BaseChange
@@ -176,22 +177,24 @@ theorem cocharacterOfBialgHom_surjective {L : Type*} [CommRing L] [NoZeroDivisor
     (hsplit : SplitsOver k L H) :
     Function.Surjective (cocharacterOfBialgHom (k := k) (K := K) (H := H) L) := fun c ↦ by
   -- Over `L`, identify `L ⊗[k] H` with the group algebra of the characters and apply `c`.
-  let f : L ⊗[k] H →ₐc[L] MonoidAlgebra L (Multiplicative ℤ) :=
-    (MonoidAlgebra.mapDomainBialgHom L (MonoidHom.toAdditiveLeft.symm c.toAddMonoidHom)).comp
-      (GroupLike.evaluationBialgEquiv L (L ⊗[k] H) hsplit).symm.toBialgHom
+  let l₀ : L ⊗[k] H →ₐc[L] L[T;T⁻¹] :=
+    ((BialgHom.id L (MonoidAlgebra L (CharacterGroup k L H))).cocharacter
+      (MonoidHom.toAdditiveLeft.symm c.toAddMonoidHom)).comp
+        (GroupLike.evaluationBialgEquiv L (L ⊗[k] H) hsplit).symm.toBialgHom
   let e := Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k L H K
-  let l : K ⊗[k] H →ₐc[K] K[T;T⁻¹] :=
-    (AddMonoidAlgebra.toMultiplicativeBialgEquiv K K ℤ).symm.toBialgHom.comp <|
-      (f.monoidAlgebraBaseChange K).comp e.symm.toBialgHom
-  refine ⟨l, LinearMap.ext fun x ↦ ?_⟩
+  refine ⟨(l₀.baseChangeCocharacter K).comp e.symm.toBialgHom, LinearMap.ext fun x ↦ ?_⟩
   obtain ⟨χ, rfl⟩ := Additive.ofMul.surjective x
   have he : e.symm (groupLikeScalarTowerHom χ).val = 1 ⊗ₜ χ.val := by
     rw [val_groupLikeScalarTowerHom, ← TensorProduct.baseChangeTowerBialgEquiv_one_tmul k L H K]
     exact e.symm_apply_apply _
-  have hf : f χ.val = MonoidAlgebra.single (.ofAdd (c (.ofMul χ))) 1 := by simp [f]
+  have hl₀ : l₀ χ.val = T (c (.ofMul χ)) := by
+    simp only [l₀, BialgHom.comp_apply, BialgEquiv.toBialgHom_eq_ofClass, BialgHom.coe_ofClass,
+      GroupLike.evaluationBialgEquiv_symm_val, BialgHom.cocharacter_id_single]
+    -- `T n` is by definition `AddMonoidAlgebra.single n 1`
+    rfl
   rw [cocharacterOfBialgHom_apply_eq_iff]
-  simp only [l, BialgHom.comp_apply, BialgEquiv.toBialgHom_eq_ofClass, BialgHom.coe_ofClass, he,
-    BialgHom.monoidAlgebraBaseChange_tmul, hf]
+  simp only [BialgHom.comp_apply, BialgEquiv.toBialgHom_eq_ofClass, BialgHom.coe_ofClass, he,
+    BialgHom.baseChangeCocharacter_tmul, hl₀]
   simp
 
 end TauCeti.MultiplicativeType

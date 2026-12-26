@@ -435,7 +435,8 @@ theorem repr_eq_repr_apply_of_forall_eq {R S U U' V V' ι κ : Type*} [Semiring 
     {f : U →ₗ[R] V} {f' : U' →ₗ[S] V'} (hf : ∀ x, f' (Ψ x) = Φ (f x)) {e : Module.Basis ι R V}
     {e' : Module.Basis ι S V'} (he : ∀ i, e' i = Φ (e i)) {b : Module.Basis κ R U}
     {b' : Module.Basis κ S U'} (hb : ∀ j, b' j = Ψ (b j)) {g : κ → ι}
-    (h : ∀ x j, b.repr x j = e.repr (f x) (g j)) (x : U') (j : κ) : b'.repr x j = e'.repr (f' x) (g j) := by
+    (h : ∀ x j, b.repr x j = e.repr (f x) (g j)) (x : U') (j : κ) :
+    b'.repr x j = e'.repr (f' x) (g j) := by
   have hcoord : b'.coord j = e'.coord (g j) ∘ₗ f' := b'.ext fun k ↦ by
     rw [comp_apply, Module.Basis.coord_apply, Module.Basis.coord_apply, hb, hf,
       repr_apply_of_forall_apply_eq_smul (a := 1) (b := b) (b' := b') fun i ↦ by simp [hb],
