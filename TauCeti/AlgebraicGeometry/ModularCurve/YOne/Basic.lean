@@ -14,9 +14,6 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.AlgebraicGeometry.Restrict
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.NaiveLevel
 public import TauCeti.AlgebraicGeometry.ModularCurve.TatePoint
-import TauCeti.AlgebraicGeometry.ModularCurve.Simultaneous.Projections
-import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.SourceDescent
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
 
 /-!
 # The fine moduli scheme `Y₁(N)` for `N ≥ 4`
@@ -42,18 +39,11 @@ is invertible on `B`, it is a closed subscheme of `B × Spec ℤ[A, B][Δ⁻¹]`
 (`EllObj.isAffineHom_yOne_structureMap`), and affine when `B` is, for example for
 `B = Spec ℤ[1/N]`.
 
-It is then also smooth of relative dimension one over `B`
-(`EllObj.smoothOfRelativeDimension_one_yOne_structureMap`). This holds for the fine moduli scheme
-`M` of every relatively representable étale moduli problem over `Ell/B`
-(`ModuliProblem.RelRepData.smoothOfRelativeDimension_one_structureMap`). The universal Tate normal
-form also represents the moduli problem of Tate points, the sections `P` with `P`, `2P` and `3P`
-nowhere zero (`ModuliProblem.tatePointRepresentableBy`). The scheme `V` of pairs of a Tate point
-and a structure of the given problem then has two descriptions. Forgetting the structure, `V` is
-étale over `B × Spec ℤ[A, B][Δ⁻¹]`, which has relative dimension two over `B`. Forgetting the Tate
-point, `V` is the Tate locus of the universal curve over `M`, an open subscheme of an elliptic
-curve, so smooth of relative dimension one over `M`, and surjective because every elliptic curve
-over an algebraically closed field has a Tate point. Hence `M` has relative dimension one
-(`SmoothOfRelativeDimension.of_comp_surjective`).
+The universal Tate normal form also represents the moduli problem of Tate points, the sections `P`
+with `P`, `2P` and `3P` nowhere zero (`ModuliProblem.tatePointRepresentableBy`). Its base is smooth
+of relative dimension two over `B` (`EllObj.smoothOfRelativeDimension_universalTate_structureMap`).
+The file `TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Smooth` deduces that `Y₁(N)` is
+smooth of relative dimension one over `B` when `N` is invertible on `B`.
 
 The hypothesis `N ≥ 4` is what makes the Tate normal form apply: for `N ≤ 3`, a point `P` with
 `NP = 0` has one of `P`, `2P` and `3P` equal to the zero section. For `N ≤ 2` the automorphism
@@ -86,11 +76,8 @@ The hypothesis `N ≥ 4` is what makes the Tate normal form apply: for `N ≤ 3`
   `EllObj.yOne B N`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.tatePointRepresentableBy`: the moduli problem of Tate
   points is represented by the universal Tate normal form.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.smoothOfRelativeDimension_one_structureMap`:
-  an object representing a relatively representable étale moduli problem over `Ell/B` is smooth of
-  relative dimension one over `B`.
-* `TauCeti.AlgebraicGeometry.EllObj.smoothOfRelativeDimension_one_yOne_structureMap`: for `N ≥ 4`
-  invertible on `B`, `Y₁(N)` is smooth of relative dimension one over `B`.
+* `TauCeti.AlgebraicGeometry.EllObj.smoothOfRelativeDimension_universalTate_structureMap`: the base
+  of the universal Tate normal form over `B` is smooth of relative dimension two over `B`.
 
 ## References
 
@@ -798,7 +785,7 @@ theorem isOfNaiveExactOrder_naiveExactOrderPoint (X : EllObj B) :
   isFiberwiseInjective_iff_isOfNaiveExactOrder.mp
     (ModuliProblem.isFiberwiseInjective_naiveLocusHom (X.curve.torsionPointHom N) (𝟙 _))
 
-/-! ### Smoothness of fine moduli schemes -/
+/-! ### Smoothness of the universal Tate normal form over `B` -/
 
 variable (B) in
 /-- The base `B × Spec ℤ[A, B][Δ⁻¹]` of the universal Tate normal form over `B` is smooth of
@@ -812,68 +799,6 @@ variable (B) in
 `B`. -/
 instance smooth_universalTate_structureMap : Smooth (universalTate B).structureMap :=
   SmoothOfRelativeDimension.smooth 2 _
-
-end EllObj
-
-namespace ModuliProblem
-
-variable {B : Scheme.{u}}
-
-/-- **The fine moduli scheme of an étale moduli problem is a smooth curve.** If a moduli problem
-over `Ell/B` is relatively representable and étale, and is represented by an elliptic curve over a
-scheme `M`, then `M` is smooth of relative dimension one over `B`. -/
-theorem RelRepData.smoothOfRelativeDimension_one_structureMap {P : ModuliProblem B}
-    (D : P.RelRepData) (hD : D.HasProperty @Etale) {U : EllObj B} (R : P.RepresentableBy U) :
-    SmoothOfRelativeDimension 1 U.structureMap := by
-  -- Let `V` be the scheme of pairs of a Tate point and a `P`-structure, represented by the
-  -- universal curve over the base of `U`, pulled back to the Tate locus `W` of that curve.
-  let D' := tatePointRelRepData B
-  let W := D'.rep U
-  let S := D'.tensorRepresentableBy R
-  let V := U.baseChangeFunctor.obj W
-  -- Forgetting the `P`-structure, `V` is étale over the universal Tate normal form, of relative
-  -- dimension two over `B`, so `V` has relative dimension two over `B`.
-  let a : V ⟶ EllObj.universalTate B :=
-    (tatePointRepresentableBy B).homEquiv.symm (S.homEquiv (𝟙 V)).1
-  have : Etale a.base := D.mem_base_of_forget_snd (tatePointRepresentableBy B) S a
-    (Equiv.apply_symm_apply _ _) (D.hasProperty_iff.mp hD _)
-  have h2 : SmoothOfRelativeDimension (0 + 2) (a.base ≫ (EllObj.universalTate B).structureMap) :=
-    inferInstance
-  rw [a.base_structureMap, EllObj.baseChangeFunctor_obj_structureMap] at h2
-  have : SmoothOfRelativeDimension (1 + 1) (W.hom ≫ U.structureMap) := h2
-  -- Forgetting the Tate point, `V` is the Tate locus `W`, smooth of relative dimension one and
-  -- surjective over the base of `U`.
-  have : SmoothOfRelativeDimension 1 W.hom :=
-    D'.hasProperty_iff.mp hasProperty_smoothOfRelativeDimension_tatePointRelRepData _
-  have : Surjective W.hom := D'.hasProperty_iff.mp hasProperty_surjective_tatePointRelRepData _
-  have : Smooth W.hom := SmoothOfRelativeDimension.smooth 1 _
-  have : Smooth (W.hom ≫ U.structureMap) := SmoothOfRelativeDimension.smooth (1 + 1) _
-  have : LocallyOfFinitePresentation U.structureMap := .of_comp_surjective W.hom _
-  exact SmoothOfRelativeDimension.of_comp_surjective (m := 1) W.hom U.structureMap
-
-end ModuliProblem
-
-namespace EllObj
-
-variable (B : Scheme.{u}) (N : ℕ) [NeZero N]
-
-/-- **`Y₁(N)` is a relative curve.** For `N ≥ 4` invertible on `B`, the structure morphism of the
-fine moduli scheme `Y₁(N)` to `B` is smooth of relative dimension one: every fibre of `Y₁(N)` over
-`B` is a smooth scheme of pure dimension one. For example `Y₁(N)` is a smooth affine curve over
-`ℤ[1/N]`. -/
-theorem smoothOfRelativeDimension_one_yOne_structureMap
-    (hN : ∀ b : B, (N : B.residueField b) ≠ 0) (h4 : 4 ≤ N) :
-    SmoothOfRelativeDimension 1 (yOne B N).structureMap :=
-  ModuliProblem.gammaOneNaiveRelRepData.smoothOfRelativeDimension_one_structureMap
-    (ModuliProblem.hasProperty_etale_gammaOneNaiveRelRepData hN)
-    (ModuliProblem.gammaOneNaiveRepresentableBy h4)
-
-/-- **`Y₁(N)` is smooth over `B`.** For `N ≥ 4` invertible on `B`, the structure morphism of the
-fine moduli scheme `Y₁(N)` to `B` is smooth; for example `Y₁(N)` is smooth over `ℤ[1/N]`. -/
-theorem smooth_yOne_structureMap (hN : ∀ b : B, (N : B.residueField b) ≠ 0) (h4 : 4 ≤ N) :
-    Smooth (yOne B N).structureMap :=
-  have := smoothOfRelativeDimension_one_yOne_structureMap B N hN h4
-  SmoothOfRelativeDimension.smooth 1 _
 
 end EllObj
 

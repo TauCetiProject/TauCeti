@@ -182,8 +182,13 @@ theorem RelRepData.surjective_structureMap {B : Scheme.{u}} {P : ModuliProblem B
   obtain ⟨T, ⟨t, -⟩, ⟨α⟩⟩ := D.hasProperty_surjective_iff.mp hD X s
   have h := (R.homEquiv.symm α).base_structureMap
   rw [EllObj.baseChangeFunctor_obj_structureMap] at h
+  have ht : (T.hom ≫ X.structureMap) t = b := by
+    rw [Scheme.Hom.comp_apply]
+    exact B.fromSpecResidueField_apply b (T.hom t)
   -- the base of `X.baseChangeFunctor.obj T` is `T.left` by definition, so `t` is one of its points
-  exact ⟨(R.homEquiv.symm α).base t, (Scheme.Hom.comp_apply _ _ t).symm.trans <|
-    (congrArg (fun f ↦ f t) h).trans <| B.fromSpecResidueField_apply b (T.hom t)⟩
+  let t' : (X.baseChangeFunctor.obj T).base := t
+  refine ⟨(R.homEquiv.symm α).base t', ?_⟩
+  rw [← Scheme.Hom.comp_apply, h]
+  exact ht
 
 end TauCeti.AlgebraicGeometry.ModuliProblem

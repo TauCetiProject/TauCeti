@@ -75,21 +75,25 @@ private theorem not_isRigid_multiplicativeLevel_three_of_isPrimitiveRoot
     intro h
     exact pow_ne_zero 3 h3 (by linear_combination -h)⟩
   let C : VariableChange F := ⟨(hζ.isUnit (by norm_num)).unit, 0, 0, 0⟩
+  have hCu : (C.u : F) = ζ := by simp [C]
+  have hr : C.r = 0 := by simp [C]
+  have hs : C.s = 0 := by simp [C]
+  have ht : C.t = 0 := by simp [C]
   have hC : C • W = W := by
-    have hu : (C.u : F) ^ 3 = 1 := hζ.pow_eq_one
+    have hu : (C.u : F) ^ 3 = 1 := by rw [hCu, hζ.pow_eq_one]
     ext <;> simp [variableChange_a₁, variableChange_a₂, variableChange_a₃, variableChange_a₄,
-      variableChange_a₆, W, hu, show C.r = 0 from rfl, show C.s = 0 from rfl,
-      show C.t = 0 from rfl]
+      variableChange_a₆, W, hu, hr, hs, ht]
   let α := (W.multiplicativeLevelEquivExactOrder hζ).symm
     ⟨_, addOrderOf_gammaOneThreeForm_zero 0 one_ne_zero⟩
   have hα : (W.multiplicativeLevelEquivExactOrder hζ α).val =
-      .some 0 0 (nonsingular_gammaOneThreeForm_zero 0 one_ne_zero) :=
-    congrArg Subtype.val (Equiv.apply_symm_apply _ _)
-  refine hζ.ne_one (by norm_num) (congrArg (fun D : VariableChange F ↦ (D.u : F))
-    (hP.eq_one_of_map_eq hC α ((W.multiplicativeLevelEquivExactOrder hζ).injective <|
-      Subtype.ext ?_)))
-  rw [hα]
-  exact coe_multiplicativeLevelEquivExactOrder_map_eq_some_zero hζ rfl rfl hC.symm _ _ hα
+      .some 0 0 (nonsingular_gammaOneThreeForm_zero 0 one_ne_zero) := by
+    simp [α]
+  have hC1 : C = 1 := by
+    refine hP.eq_one_of_map_eq hC α ((W.multiplicativeLevelEquivExactOrder hζ).injective <|
+      Subtype.ext ?_)
+    rw [hα]
+    exact coe_multiplicativeLevelEquivExactOrder_map_eq_some_zero hζ hr ht hC.symm _ _ hα
+  exact hζ.ne_one (by norm_num) (by rw [← hCu, hC1, VariableChange.one_def, Units.val_one])
 
 /-- **Multiplicative level structures of level three are not rigid** over a scheme `B` with a point
 at which `3` is invertible: over an algebraic closure of its residue field, the automorphism

@@ -7,9 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.TateNormalForm
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.NaiveExactOrder.Basic
 import TauCeti.AlgebraicGeometry.ResidueField
-import TauCeti.Data.ZMod.MonoidHomEquiv
 
 /-!
 # The moduli problem of Tate points
@@ -32,8 +30,8 @@ The problem is also representable, by the universal Tate normal form over `B × 
 (`ModuliProblem.tatePointRepresentableBy`, in the file of `Y₁(N)`). Comparing the two projections
 of the simultaneous problem of a Tate point and a structure of an étale moduli problem shows that
 the fine moduli scheme of the étale problem is smooth of relative dimension one
-(`ModuliProblem.RelRepData.smoothOfRelativeDimension_one_structureMap`, in the same file), for
-example the curve `Y₁(N)`.
+(`ModuliProblem.RelRepData.smoothOfRelativeDimension_one_structureMap`), for example the curve
+`Y₁(N)`.
 
 ## Main definitions
 
@@ -50,8 +48,6 @@ example the curve `Y₁(N)`.
   problem is smooth of relative dimension one over `Ell/B`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_surjective_tatePointRelRepData`: the Tate
   point problem is surjective over `Ell/B`.
-* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.exists_isTatePoint`: every elliptic curve over a
-  separably closed field has a Tate point.
 
 ## References
 
@@ -67,25 +63,6 @@ open CategoryTheory Limits MonoidalCategory Opposite AlgebraicGeometry MonObj
 universe u
 
 namespace TauCeti.AlgebraicGeometry
-
-/-- **Every elliptic curve over a separably closed field has a Tate point**: a point `P` such that
-none of `P`, `2P` and `3P` is zero. -/
-theorem EllipticCurveGeom.exists_isTatePoint {K : Type u} [Field K] [IsSepClosed K]
-    (E : EllipticCurveGeom (Spec (.of K))) :
-    ∃ P : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap, E.IsTatePoint P := by
-  -- `4` or `5` is invertible in `K`, and `E` has a point of that exact order
-  obtain ⟨N, h4, hN⟩ : ∃ N : ℕ, 4 ≤ N ∧ (N : K) ≠ 0 := by
-    by_contra! h
-    have h4 := h 4 le_rfl
-    have h5 := h 5 (by norm_num)
-    push_cast at h4 h5
-    exact one_ne_zero (α := K) (by linear_combination h5 - h4)
-  have : NeZero N := ⟨by omega⟩
-  obtain ⟨P, hP⟩ := E.exists_isOfNaiveExactOrder hN
-  have h := (isFiberwiseInjective_iff_isOfNaiveExactOrder
-    (φ := (zmodMonoidHomEquiv N _).symm ⟨P, hP.pow_eq_one⟩)).mpr
-      (by rwa [zmodMonoidHomEquiv_symm_apply_ofAdd_one])
-  exact ⟨P, by simpa only [zmodMonoidHomEquiv_symm_apply_ofAdd_one] using h.isTatePoint h4⟩
 
 namespace ModuliProblem
 
@@ -267,6 +244,7 @@ theorem hasProperty_surjective_tatePointRelRepData :
   refine (RelRepData.hasProperty_surjective_iff _).mpr fun X s ↦ ?_
   obtain ⟨p⟩ : Nonempty (Spec (.of (AlgebraicClosure (X.base.residueField s)))) := inferInstance
   let T : Over X.base := Over.mk (X.base.fromSpecAlgebraicClosure s)
+  -- the base of `X.baseChangeFunctor.obj T` is `T.left` by definition, the spectrum of a field
   obtain ⟨P, hP⟩ := (X.baseChangeFunctor.obj T).curve.exists_isTatePoint
   exact ⟨T, ⟨p, X.base.fromSpecAlgebraicClosure_apply s p⟩, ⟨(tatePointEquiv _).symm ⟨P, hP⟩⟩⟩
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Representability
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.ClassifyingPoint
+import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Smooth
 import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.Representability
 
 /-!
@@ -34,8 +35,8 @@ The base `B` need not contain a primitive `N`-th root of unity. If it has one, `
   because every field has an elliptic curve and the problem is surjective over `Ell/B`
   (`ModuliProblem.RelRepData.surjective_structureMap`).
 
-For `N = 3` and `B` nonempty the problem is not rigid, so there is no fine moduli scheme
-(`ModuliProblem.not_isRigid_multiplicativeLevel_three`).
+For `N = 3` and `B` with a point at which `3` is invertible, the problem is not rigid
+(`ModuliProblem.not_isRigid_multiplicativeLevel_three`), so there is no fine moduli scheme.
 
 ## Main definitions
 
