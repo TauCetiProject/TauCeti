@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.GraphStep.Iterated
+import TauCeti.Analysis.Sobolev.GraphStep.Derivative
 import TauCeti.Analysis.Sobolev.WeakDeriv.Iterated.Local
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
@@ -34,6 +35,9 @@ is convergence in the topology of `W^{k,p}_loc(Ω; X)`. The index filter is arbi
   `W^{0,p}` is convergence in `Lᵖ` of locally integrable differences.
 * `TauCeti.TendstoWkp.of_hasWeakLineDerivOn`, `TauCeti.tendstoWkp_succ`: convergence in
   `W^{k+1,p}` is convergence in `Lᵖ` and of all directional derivatives in `W^{k,p}`.
+  `TauCeti.TendstoWkp.exists_hasWeakLineDerivOn` provides the derivatives for families in
+  `W^{k+1,p}`, and `TauCeti.memWkp_succ_and_tendstoWkp_succ` shows in addition that the limit is in
+  `W^{k+1,p}`.
 * `TauCeti.TendstoWkp.of_hasWeakFDerivOn`, `TauCeti.TendstoWkpLoc.of_hasWeakFDerivOn`: the weak
   Fréchet derivatives of a convergent family.
 * `TauCeti.TendstoWkp.add`, `TauCeti.TendstoWkp.neg`, `TauCeti.TendstoWkp.sub`,
@@ -242,6 +246,33 @@ theorem tendstoWkp_succ (hu : Tendsto (fun i => eLpNorm (u i - u₀) p (μ.restr
     refine ⟨w, ?_, hw0⟩
     filter_upwards [hD, hw] with i hi hi'
     simpa only [Fin.cons_self_tail] using hi'.cons (hi.sub hD₀)
+
+/-- **Existence of convergent directional derivatives.** If functions `u i ∈ W^{k+1,p}(Ω; X)`
+converge to `u₀ ∈ W^{k+1,p}(Ω; X)` in this space, then in every direction `e` they have weak
+derivatives in `W^{k,p}(Ω; X)`, which converge in `W^{k,p}(Ω; X)` to a weak derivative of `u₀`. -/
+theorem TendstoWkp.exists_hasWeakLineDerivOn (h : TendstoWkp (k + 1) p Ω u u₀ l μ)
+    (hu : ∀ᶠ i in l, MemWkp (k + 1) p Ω (u i) μ) (hu₀ : MemWkp (k + 1) p Ω u₀ μ) (e : E) :
+    ∃ (D : ι → E → X) (D₀ : E → X),
+      (∀ᶠ i in l, HasWeakLineDerivOn μ Ω (u i) (D i) e) ∧ HasWeakLineDerivOn μ Ω u₀ D₀ e ∧
+        (∀ᶠ i in l, MemWkp k p Ω (D i) μ) ∧ MemWkp k p Ω D₀ μ ∧ TendstoWkp k p Ω D D₀ l μ := by
+  obtain ⟨D, hD⟩ := skolem.1 <|
+    hu.mono fun _ hi => (memWkp_succ_iff_forall_hasWeakLineDerivOn.1 hi).2 e
+  obtain ⟨D₀, hD₀, hD₀k⟩ := (memWkp_succ_iff_forall_hasWeakLineDerivOn.1 hu₀).2 e
+  have hDw := hD.mono fun _ hi => hi.1
+  exact ⟨D, D₀, hDw, hD₀, hD.mono fun _ hi => hi.2, hD₀k, h.of_hasWeakLineDerivOn hDw hD₀⟩
+
+/-- **Raising the order.** Let `u i → u₀` in `Lᵖ(Ω; X)` with `u₀ ∈ Lᵖ(Ω; X)`. If in every direction
+there are weak derivatives of the `u i` that converge in `W^{k,p}(Ω; X)` to a weak derivative of
+`u₀` in `W^{k,p}(Ω; X)`, then `u₀ ∈ W^{k+1,p}(Ω; X)` and `u i → u₀` in `W^{k+1,p}(Ω; X)`. -/
+theorem memWkp_succ_and_tendstoWkp_succ (hu₀ : MemLp u₀ p (μ.restrict Ω))
+    (hu : Tendsto (fun i => eLpNorm (u i - u₀) p (μ.restrict Ω)) l (𝓝 0))
+    (h : ∀ e : E, ∃ (D : ι → E → X) (D₀ : E → X),
+      (∀ᶠ i in l, HasWeakLineDerivOn μ Ω (u i) (D i) e) ∧ HasWeakLineDerivOn μ Ω u₀ D₀ e ∧
+        MemWkp k p Ω D₀ μ ∧ TendstoWkp k p Ω D D₀ l μ) :
+    MemWkp (k + 1) p Ω u₀ μ ∧ TendstoWkp (k + 1) p Ω u u₀ l μ := by
+  choose D D₀ hD hD₀ hD₀k hDk using h
+  exact ⟨memWkp_succ_iff_forall_hasWeakLineDerivOn.2 ⟨hu₀, fun e => ⟨D₀ e, hD₀ e, hD₀k e⟩⟩,
+    tendstoWkp_succ hu fun e => ⟨D e, D₀ e, hD e, hD₀ e, hDk e⟩⟩
 
 /-- Convergence in `W^{k,p}` is compatible with addition. -/
 theorem TendstoWkp.add (hu : TendstoWkp k p Ω u u₀ l μ)

@@ -12,6 +12,7 @@ import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
 import TauCeti.Analysis.Normed.Module.DiamFrontier
 import TauCeti.Analysis.Sobolev.W1p.AddHaar
 import TauCeti.Analysis.Sobolev.W1p.Exponent
+import TauCeti.MeasureTheory.Function.Lp.FiniteDimensional
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
@@ -391,7 +392,8 @@ private theorem exists_eLpNorm_le_of_hasWeakLineDerivOn_basis_real [Fintype κ] 
   -- The weak derivative is `∑ⱼ L j (D j)`, with `L j r = r • b.coord j`.
   let L (j : κ) : ℝ →L[ℝ] E →L[ℝ] ℝ :=
     ContinuousLinearMap.smulRightL ℝ ℝ ℝ E ℝ (b.coord j).toContinuousLinearMap
-  let M : ℝ≥0 := 1 + ∑ j, ‖L j‖₊
+  let φ (j : κ) : E →L[ℝ] ℝ := (b.coord j).toContinuousLinearMap
+  let M : ℝ≥0 := 1 + ∑ j, ‖φ j‖₊
   refine ⟨C * M, fun {u D} hu hD h => ?_⟩
   have hw : HasWeakFDerivOn μ Ω u (fun x => ∑ j, L j (D j x)) := by
     simpa only [L, ContinuousLinearMap.smulRightL_apply_apply] using
@@ -399,20 +401,21 @@ private theorem exists_eLpNorm_le_of_hasWeakLineDerivOn_basis_real [Fintype κ] 
   have hDL := memLp_finsetSum (f := fun j x => L j (D j x)) Finset.univ
     fun j _ => (L j).comp_memLp' (hD j)
   obtain ⟨v, hv, hvg⟩ := W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn hu hDL hw
+  have happ (j : κ) (x : E) : (∑ i, L i (D i x)) (b j) = D j x := by
+    classical simp [L, Finsupp.single_apply]
   calc eLpNorm u pstar (μ.restrict Ω) = eLpNorm (W1p.value v) pstar (μ.restrict Ω) :=
         (eLpNorm_congr_ae hv).symm
     _ ≤ C * ‖v‖ₑ := hC v
-    _ ≤ C * (eLpNorm u p (μ.restrict Ω) + ∑ j, ‖L j‖₊ * eLpNorm (D j) p (μ.restrict Ω)) := by
+    _ ≤ C * (eLpNorm u p (μ.restrict Ω) + ∑ j, ‖φ j‖₊ * eLpNorm (D j) p (μ.restrict Ω)) := by
       gcongr
       refine (W1p.enorm_le_eLpNorm_add_eLpNorm_of_ae_eq hv hvg).trans ?_
       gcongr
-      rw [← Finset.sum_fn]
-      exact (eLpNorm_sum_le (f := fun j x => L j (D j x)) hp).trans
-        (Finset.sum_le_sum fun j _ => (L j).eLpNorm_comp_le)
+      simpa only [happ, φ, eNorm_eq_nnNorm] using
+        b.eLpNorm_le_sum_enorm_mul_eLpNorm_apply hDL.aestronglyMeasurable
     _ ≤ C * (M * eLpNorm u p (μ.restrict Ω) + ∑ j, M * eLpNorm (D j) p (μ.restrict Ω)) := by
       gcongr with j
       · exact le_mul_of_one_le_left zero_le (by exact_mod_cast le_self_add)
-      · exact (Finset.single_le_sum (f := fun j => ‖L j‖₊) (fun _ _ => zero_le)
+      · exact (Finset.single_le_sum (f := fun j => ‖φ j‖₊) (fun _ _ => zero_le)
           (Finset.mem_univ j)).trans le_add_self
     _ = (C * M : ℝ≥0) * (eLpNorm u p (μ.restrict Ω) + ∑ j, eLpNorm (D j) p (μ.restrict Ω)) := by
       rw [← Finset.mul_sum, ← mul_add, ← mul_assoc, ENNReal.coe_mul]
@@ -437,27 +440,20 @@ theorem exists_eLpNorm_le_of_hasWeakLineDerivOn_basis [Fintype κ] [FiniteDimens
   let M : ℝ≥0 := ∑ i, ‖c i‖₊ * ‖φ i‖₊
   refine ⟨C * M, fun {u D} hu hD h => ?_⟩
   set S := eLpNorm u p (μ.restrict Ω) + ∑ j, eLpNorm (D j) p (μ.restrict Ω)
-  have hi (i) : eLpNorm (fun x => φ i (u x) • c i) pstar (μ.restrict Ω) ≤
-      ‖c i‖₊ * (C * (‖φ i‖₊ * S)) := by
-    have h1 := (ContinuousLinearMap.toSpanSingleton ℝ (c i)).eLpNorm_comp_le
-      (u := fun x => φ i (u x)) (p := pstar) (μ := μ.restrict Ω)
-    rw [eNorm_eq_nnNorm, ContinuousLinearMap.nnNorm_toSpanSingleton] at h1
-    refine h1.trans ?_
-    gcongr
+  have hi (i) : eLpNorm (fun x => φ i (u x)) pstar (μ.restrict Ω) ≤ C * (‖φ i‖₊ * S) := by
     refine (hC (u := fun x => φ i (u x)) (D := fun j x => φ i (D j x))
       ((φ i).comp_memLp' hu) (fun j => (φ i).comp_memLp' (hD j))
       fun j => (h j).clm_comp (φ i)).trans ?_
     gcongr
     rw [mul_add, Finset.mul_sum]
     gcongr <;> exact (φ i).eLpNorm_comp_le
-  have hsum : (∑ i, fun x => φ i (u x) • c i) = u := by
-    ext1 x
-    rw [Finset.sum_apply]
-    exact c.sum_repr (u x)
+  have : Fact (1 ≤ pstar) := ⟨hps⟩
   calc eLpNorm u pstar (μ.restrict Ω)
-      = eLpNorm (∑ i, fun x => φ i (u x) • c i) pstar (μ.restrict Ω) := by rw [hsum]
-    _ ≤ ∑ i, eLpNorm (fun x => φ i (u x) • c i) pstar (μ.restrict Ω) := eLpNorm_sum_le hps
-    _ ≤ ∑ i, ‖c i‖₊ * (C * (‖φ i‖₊ * S)) := Finset.sum_le_sum fun i _ => hi i
+      ≤ ∑ i, ‖c i‖₊ * eLpNorm (fun x => φ i (u x)) pstar (μ.restrict Ω) := by
+        simpa only [φ, eNorm_eq_nnNorm, LinearMap.coe_toContinuousLinearMap'] using
+          c.eLpNorm_le_sum_enorm_mul_eLpNorm_coord (p := pstar)
+            hu.aestronglyMeasurable
+    _ ≤ ∑ i, ‖c i‖₊ * (C * (‖φ i‖₊ * S)) := by gcongr with i; exact hi i
     _ = (C * M : ℝ≥0) * S := by
       push_cast [M]
       rw [Finset.mul_sum, Finset.sum_mul]

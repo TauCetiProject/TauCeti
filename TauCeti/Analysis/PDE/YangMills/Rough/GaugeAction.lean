@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.YangMills.Rough.Energy
 public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Basic
 import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Approximation
 import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Critical
+import TauCeti.Analysis.PDE.YangMills.SobolevGauge.MaurerCartan
 import TauCeti.Analysis.PDE.YangMills.SobolevGauge.OrderTwo
 import TauCeti.Analysis.PDE.YangMills.StructureGroup.MatrixInclusion
 import TauCeti.Analysis.Sobolev.WeakDeriv.Dilation

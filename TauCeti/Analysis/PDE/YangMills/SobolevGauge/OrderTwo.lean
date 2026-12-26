@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Group
 import TauCeti.Analysis.PDE.YangMills.SobolevGauge.MaurerCartan
 import TauCeti.Analysis.Sobolev.GraphStep.Derivative
 import TauCeti.Analysis.Sobolev.GraphStep.Local
-import TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding
 
 /-!
 # Gauge transformations of the critical class of order two
@@ -20,8 +19,9 @@ inner product space `E` of finite dimension `d`, and let `O ∈ G^{2,d/2}_loc(Ω
 `W^{1,d/2}_loc`. By the critical embedding `ClosedSubgroup.MemWkpLoc.critical_of_le`, `O` lies in
 `G^{1,d}_loc(Ω)`, and it is bounded, since its values are unitary. For `d ≥ 3` such maps multiply
 `W^{1,d/2}_loc` (`ClosedSubgroup.MemWkpLoc.memW1pLoc_bilin`), although they need not be continuous.
-It follows that the adjoint action `B ↦ Ad(O) B = O B O⁻¹` preserves `W^{1,d/2}_loc`. Its Leibniz
-rule `∂ᵥ(Ad(O) B) = Ad(O) ∂ᵥB + [O;v, Ad(O) B]`, where `O;v = (∂ᵥO) O⁻¹`, is
+It follows that the adjoint action `B ↦ Ad(O) B = O B O⁻¹` preserves `W^{1,d/2}_loc`. The Leibniz
+rule for the products is `ClosedSubgroup.MemWkpLoc.hasWeakFDerivOn_bilin`, and that for the adjoint
+action, `∂ᵥ(Ad(O) B) = Ad(O) ∂ᵥB + [O;v, Ad(O) B]`, where `O;v = (∂ᵥO) O⁻¹`, is
 `ClosedSubgroup.MemWkpLoc.ae_weakDeriv_conj`.
 
 Products of elements of `G^{2,d/2}_loc(Ω)` are in `G^{2,d/2}_loc(Ω)`, and the right Maurer–Cartan
@@ -41,8 +41,6 @@ almost everywhere (`ClosedSubgroup.MemWkpLoc.ae_rightMaurerCartan_mem_matrixLieA
   in `W^{1,p}_loc`.
 * `ClosedSubgroup.MemWkpLoc.memW1pLoc_bilin`: products of `O ∈ G^{1,d}_loc` with maps of class
   `W^{1,d/2}_loc`.
-* `ClosedSubgroup.MemWkpLoc.hasWeakFDerivOn_bilin`: the Leibniz rule for products of
-  `O ∈ G^{1,d}_loc` with maps of class `W^{1,q}_loc`, `q > 1`.
 * `ClosedSubgroup.MemWkpLoc.memW1pLoc_conj`: the adjoint action preserves `W^{1,d/2}_loc`.
 
 ## References
@@ -114,20 +112,6 @@ theorem MemWkpLoc.memW1pLoc_bilin (h : G.MemWkpLoc 1 (finrank ℝ E) Ω O μ)
     MemWkpLoc.memWkp_bilin L (k := 1) (m := 2) le_rfl (by omega) one_le_two one_le_two hd
       (by simpa only [Nat.cast_one, div_one] using h) (fun h => absurd h (by omega))
       (fun _ hV hVΩ => hB.memWkp_one hV hVΩ) hW hWΩ
-
-/-- **The Leibniz rule for critical gauge transformations.** In dimension `d ≥ 2`, if
-`O ∈ G^{1,d}_loc(Ω)` and `B ∈ W^{1,q}_loc(Ω)`, `q > 1`, have weak derivatives `D` and `DB`, then
-`L(O, B)` has weak derivative `L(D, B) + L(O, DB)`. -/
-theorem MemWkpLoc.hasWeakFDerivOn_bilin {q : ℝ≥0∞} (h : G.MemWkpLoc 1 (finrank ℝ E) Ω O μ)
-    (hq : 1 < q) (hd : 2 ≤ finrank ℝ E)
-    (L : @ContinuousLinearMap ℝ ℝ _ _ (RingHom.id ℝ) (Matrix n n 𝕜)
-      PseudoMetricSpace.toUniformSpace.toTopologicalSpace _ (F →L[ℝ] H) _ _ _ _) {D DB}
-    (hD : TauCeti.HasWeakFDerivOn μ Ω O D) (hDB : TauCeti.HasWeakFDerivOn μ Ω B DB)
-    (hB : TauCeti.MemW1pLoc q Ω B μ) :
-    TauCeti.HasWeakFDerivOn μ Ω (fun x => L (O x) (B x)) fun x =>
-      L.precompL E (D x) (B x) + L.precompR E (O x) (DB x) := by
-  obtain ⟨r, t, hr, hrq, _, hBt⟩ := hB.exists_holderTriple_memLpLoc hq hd
-  exact h.hasWeakFDerivOn_bilin_of_holderTriple hr L hD hDB (hB.mono_exponent hrq) hBt
 
 end Bilin
 

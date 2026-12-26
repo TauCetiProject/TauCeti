@@ -25,8 +25,8 @@ although its elements need not be continuous:
 * products and inverses of elements of `G^{k,d/k}` are in `G^{k,d/k}`, and both operations are
   continuous;
 * for `j ≤ k ≤ d` and `j < m < d`, bilinear products `(O, B) ↦ L(O, B)` map `G^{k,d/k} × W^{j,d/m}`
-  to `W^{j,d/m}` continuously. For `j = m` the same holds for bounded `B` with bounded convergence
-  in `L^∞` (`TauCeti.BoundedTendstoLp`), which is weaker than convergence in `L^∞`.
+  to `W^{j,d/m}` continuously. For `j = m ≥ 1` the same holds for bounded `B` with bounded
+  convergence in `L^∞` (`TauCeti.BoundedTendstoLp`), which is weaker than convergence in `L^∞`.
 
 Everything is proved on bounded Lipschitz domains, and for the local classes on arbitrary open
 sets. Continuity is expressed for families along an arbitrary filter (`TauCeti.TendstoWkp`,
