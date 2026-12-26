@@ -36,7 +36,7 @@ to a constant functor (`CategoryTheory.Functor.isFinal_nerveMap_diag_of_natTrans
 
 For a fully faithful `F : C ⥤ D` such that every object of `D` is a retract of an object in the
 image, the objects under an object of `D` that come from `C` are coinitial
-(`CategoryTheory.Functor.isFinal_nerveMap_op_pre_of_retract`).
+(`CategoryTheory.Functor.isFinal_nerveMap_pre_op_of_retract`).
 
 ## References
 
@@ -219,7 +219,7 @@ end Retract
 
 /-- Among the objects under `P`, those that come from `C` are coinitial, when `F` is fully faithful
 and every object of `D` is a retract of an object `F.obj c`. -/
-theorem isFinal_nerveMap_op_pre_of_retract (F : C ⥤ D) [F.Full] [F.Faithful]
+theorem isFinal_nerveMap_pre_op_of_retract (F : C ⥤ D) [F.Full] [F.Faithful]
     (hF : ∀ d, ∃ c, Nonempty (Retract d (F.obj c)))
     (P : D) : SSet.IsFinal (nerveMap (StructuredArrow.pre P F (𝟭 D)).op) :=
   (Functor.isFinal_nerveMap_iff _).2 fun x ↦ by

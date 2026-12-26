@@ -13,6 +13,7 @@ public import TauCeti.Probability.MarkovChain.Invariant
 public import TauCeti.Probability.MarkovChain.Mixing
 public import TauCeti.Probability.MarkovChain.Occupation
 public import TauCeti.Probability.MarkovChain.Period
+public import TauCeti.Probability.MarkovChain.StrongStationaryTime
 import TauCeti.Probability.Kernel.Invariance
 
 /-!
@@ -24,6 +25,8 @@ other state, its period is exactly `n`, and the uniform probability is invariant
 Under this law, the reversed chain steps to the predecessor (`posterior_cycleKernel_apply`).
 The worst-case mixing distances are computed by `cycleKernel_tvToStationary_uniformOn`
 and `cycleKernel_tvBetweenStarts`.
+From a fixed start, for `n > 1`, separation distances stay at `1` (`cycleKernel_sepDist`) and strong
+stationary times are almost surely infinite (`IsStrongStationaryTime.ae_eq_top_cycleKernel`).
 
 A measure is invariant exactly when all states have the same mass. Detailed balance is stronger:
 for `n ≤ 2` it holds exactly for the invariant measures, but for `n ≥ 3` it holds only for the zero
@@ -240,6 +243,23 @@ theorem cycleKernel_tvBetweenStarts (hn : 1 < n) (t : ℕ) :
   refine le_antisymm (Kernel.tvBetweenStarts_le_one (κ := cycleKernel n)) ?_
   rw [← distance]
   exact (cycleKernel n).tvDist_pow_apply_div_two_le_tvBetweenStarts (t := t) 0 1
+
+/-- If `1 < n`, the cycle has separation distance `1` from any measure, at all times and starts. -/
+theorem cycleKernel_sepDist (hn : 1 < n) (π : Measure (Fin n)) (x : Fin n) (t : ℕ) :
+    (cycleKernel n).sepDist π x t = 1 :=
+  Kernel.sepDist_eq_one_of_measureReal_pow_apply_eq_zero (y := x + (t : Fin n) + 1) <| by
+    simp [measureReal_def, hn.ne']
+
+variable {n} in
+/-- If the cycle has more than one state and starts at a fixed state, then a strong stationary time
+for the uniform law is almost surely infinite. -/
+theorem IsStrongStationaryTime.ae_eq_top_cycleKernel (hn : 1 < n) {Ω : Type*}
+    {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ] {ℱ : Filtration ℕ mΩ}
+    {X : ℕ → Ω → Fin n} {τ : Ω → WithTop ℕ} {x : Fin n}
+    (h : IsStrongStationaryTime ℱ X (uniformOn Set.univ) τ μ)
+    (hX : IsMarkovChain ℱ X (cycleKernel n) μ) (h₀ : ∀ᵐ ω ∂μ, X 0 ω = x) : ∀ᵐ ω ∂μ, τ ω = ⊤ :=
+  h.ae_eq_top_of_forall_sepDist_eq_one hX (by simp [uniformOn_univ]) h₀
+    (cycleKernel_sepDist n hn _ x)
 
 /-- Convergence to the invariant uniform probability from a point mass occurs exactly for
 the one-state cycle. In particular, stationarity alone does not imply convergence. -/

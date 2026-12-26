@@ -30,8 +30,8 @@ retract.
 
 ## Main results
 
-* `SSet.isRightKanExtension_nerveMap_of_retract`: every map on the nerve of `D` is a right Kan
-  extension of its restriction along `F`.
+* `CategoryTheory.Functor.isRightKanExtension_nerveMap_of_retract`: every map on the nerve of `D` is
+  a right Kan extension of its restriction along `F`.
 * `SSet.isRightKanExtension_nerveMap_toKaroubi`: functors on the nerve of a Karoubi envelope are
   right Kan extensions of their restrictions.
 
@@ -55,8 +55,9 @@ variable {C D : Type u} [Category.{u} C] [Category.{u} D] {X : SSet.{u}} [Quasic
 retract of some `F.obj c`. Let `G` be a map from the nerve of `D` to a quasicategory `X`, with
 restriction `H` to the nerve of `C`. Then `G`, with the constant homotopy, is a pointwise right Kan
 extension of `H`. -/
-theorem isRightKanExtension_nerveMap_of_retract (F : C ⥤ D) [F.Full] [F.Faithful]
-    (hF : ∀ d, ∃ c, Nonempty (Retract d (F.obj c))) {H : nerve C ⟶ X} (G : nerve D ⟶ X)
+theorem _root_.CategoryTheory.Functor.isRightKanExtension_nerveMap_of_retract (F : C ⥤ D)
+    [F.Full] [F.Faithful] (hF : ∀ d, ∃ c, Nonempty (Retract d (F.obj c)))
+    {X : SSet.{u}} [Quasicategory X] {H : nerve C ⟶ X} (G : nerve D ⟶ X)
     (h : nerveMap F ≫ G = H) :
     IsRightKanExtension (nerveMap F)
       (.mk' (fst _ _ ≫ H) (by simp [h]) (by simp) : Homotopy (nerveMap F ≫ G) H) := by
@@ -68,7 +69,7 @@ theorem isRightKanExtension_nerveMap_of_retract (F : C ⥤ D) [F.Full] [F.Faithf
     ← Functor.map_comp, Functor.nerveCommaIso_hom_toCoslice, Functor.map_comp,
     isFinal_postcomp_iff_of_rlp_monomorphisms (MorphismProperty.rlp_of_isIso _ _),
     Functor.isFinal_opFunctor_map_nerveMap_iff]
-  exact Functor.isFinal_nerveMap_op_pre_of_retract F hF P
+  exact Functor.isFinal_nerveMap_pre_op_of_retract F hF P
 
 /-- **Functors on a Karoubi envelope are right Kan extensions of their restrictions.** Let `X` be a
 quasicategory and let `G` be a map to `X` from the nerve of the Karoubi envelope of a small category
@@ -78,7 +79,6 @@ theorem isRightKanExtension_nerveMap_toKaroubi {H : nerve C ⟶ X} (G : nerve (K
     (h : nerveMap (toKaroubi C) ≫ G = H) :
     IsRightKanExtension (nerveMap (toKaroubi C))
       (.mk' (fst _ _ ≫ H) (by simp [h]) (by simp) : Homotopy (nerveMap (toKaroubi C) ≫ G) H) :=
-  isRightKanExtension_nerveMap_of_retract (toKaroubi C)
-    (fun P ↦ ⟨P.X, ⟨P.retract⟩⟩) G h
+  (toKaroubi C).isRightKanExtension_nerveMap_of_retract (fun P ↦ ⟨P.X, ⟨P.retract⟩⟩) G h
 
 end SSet

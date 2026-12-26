@@ -39,6 +39,9 @@ of basis of the lattice (`TauCeti.signTwisted_comp_of_surjective`).
 For the inclusion of a subgroup `N` of a commutative group `B`, the maps twisted by `0` are the
 `N`-periodic maps, that is the lifts of the maps on `B ⧸ N`
 (`TauCeti.comp_quotientMk_mem_signTwisted_zero`, `TauCeti.signTwistedZeroEquivQuotientFun`).
+If `N` has finite index in a subgroup `M`, the maps twisted by any sign character along `N` are
+periodic for a subgroup of finite index in `M`
+(`TauCeti.exists_le_relIndex_ne_zero_signTwisted_le`).
 
 Maps twisted along a subgroup of finite index `d` are periodic under the `2 d`-fold multiples of the
 whole group (`TauCeti.signTwisted_le_signTwisted_zero_of_dvd`), so the maps twisted along all
@@ -371,6 +374,23 @@ theorem signTwistedZeroEquivQuotientFun_apply_mk
 theorem coe_signTwistedZeroEquivQuotientFun_symm_apply (f : B ⧸ N → E) :
     ((signTwistedZeroEquivQuotientFun R N).symm f : B → E) = fun z : B ↦ f z :=
   (rfl)
+
+/-- **Twisted maps are periodic on a finite cover.** Maps twisted by a sign character `χ` along the
+inclusion of a subgroup `N` of finite index in `M` are periodic for a smaller subgroup of finite
+index in `M`, the kernel of `χ`. -/
+theorem exists_le_relIndex_ne_zero_signTwisted_le {M : AddSubgroup B} (h : N ≤ M)
+    (h0 : N.relIndex M ≠ 0) (χ : N →+ ZMod 2) :
+    ∃ Γ ≤ M, Γ.relIndex M ≠ 0 ∧
+      (signTwisted R N.subtype χ : Submodule R (B → E)) ≤ signTwisted R Γ.subtype 0 := by
+  have hle : χ.ker.map N.subtype ≤ N := AddSubgroup.map_subtype_le _
+  refine ⟨χ.ker.map N.subtype, hle.trans h, ?_, fun v hv ↦ mem_signTwisted_zero.2 ?_⟩
+  · rw [← AddSubgroup.relIndex_mul_relIndex _ _ _ hle h]
+    refine mul_ne_zero ?_ h0
+    rw [AddSubgroup.relIndex, AddSubgroup.addSubgroupOf,
+      AddSubgroup.comap_map_eq_self_of_injective N.subtype_injective, AddSubgroup.index_ker]
+    exact Nat.card_pos.ne'
+  · rintro ⟨_, g, hg, rfl⟩ z
+    simpa [AddMonoidHom.mem_ker.1 hg] using mem_signTwisted.1 hv ⟨g, by simp⟩ z
 
 end Quotient
 
