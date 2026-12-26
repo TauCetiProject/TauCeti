@@ -8,8 +8,9 @@ module
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import TauCeti.Dynamics.OrderedSimplex.Word
 
-import TauCeti.Analysis.Calculus.FDeriv.LipschitzOn
+import TauCeti.Analysis.Calculus.FDeriv.Lipschitz.On
 import TauCeti.Analysis.Convex.Cone.HilbertProjectiveDist
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # Uniform contraction of the accelerated branches
@@ -289,12 +290,8 @@ private theorem tanh_two_mul_log_div_four (d : ℕ) :
     Real.tanh (2 * Real.log (40 * (d + 1)) / 4) = (40 * d + 39) / (40 * d + 41) := by
   have hR : (0 : ℝ) < 40 * (d + 1) := by positivity
   have h : 2 * Real.log (40 * ((d : ℝ) + 1)) / 4 = Real.log (40 * (d + 1)) / 2 := by ring
-  have he : Real.exp (Real.log (40 * ((d : ℝ) + 1)) / 2) ^ 2 = 40 * (d + 1) := by
-    rw [← Real.exp_natCast_mul, Nat.cast_ofNat, mul_div_cancel₀ _ two_ne_zero, Real.exp_log hR]
-  rw [h, Real.tanh_eq, Real.exp_neg, div_eq_div_iff (by positivity) (by positivity)]
-  field_simp
-  rw [he]
-  ring
+  rw [h, Real.tanh_half, Real.exp_log hR]
+  congr 1 <;> ring
 
 /-- **One letter contracts** Hilbert's projective metric of the larger cone by the factor
 `(40 d + 39) / (40 d + 41)`, whatever its acceleration exponent. -/
@@ -486,7 +483,7 @@ theorem norm_fderivWithin_wordMap_le (u : List (ℕ × Fin d)) {x : Fin d → �
     (hx : x ∈ orderedSimplex d) :
     ‖fderivWithin ℝ (wordMap u) (orderedSimplex d) x‖ ≤
       8 * (d + 1) ^ 2 * ((40 * d + 39) / (40 * d + 41)) ^ u.length := by
-  simpa using norm_fderivWithin_le_of_lipschitzOn (convex_orderedSimplex d)
+  simpa using (convex_orderedSimplex d).norm_fderivWithin_le_of_lipschitzOn
     (interior_orderedSimplex_nonempty d) (subset_closure hx) (lipschitzOnWith_wordMap u)
 
 /-- **Eventual uniform contraction** (Gamburd–Magee–Ronan 2019, Proposition 45): there are `D ≥ 1`

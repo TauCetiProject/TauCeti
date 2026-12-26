@@ -24,7 +24,7 @@ directions pointing into the interior, and `f (x + t • v) - f (x + t • w)` i
 
 * `HasFDerivWithinAt.le_of_lipschitzOn`: a derivative within a convex set with nonempty interior of
   a `C`-Lipschitz function has norm at most `C`.
-* `norm_fderivWithin_le_of_lipschitzOn`: the same bound for `fderivWithin`.
+* `Convex.norm_fderivWithin_le_of_lipschitzOn`: the same bound for `fderivWithin`.
 -/
 
 public section
@@ -72,7 +72,7 @@ theorem HasFDerivWithinAt.le_of_lipschitzOn (hf : HasFDerivWithinAt f f' s x) (h
 
 /-- If `f` is `C`-Lipschitz on a convex set `s` with nonempty interior, then its derivative within
 `s` has norm at most `C` at every point of the closure of `s`. -/
-theorem norm_fderivWithin_le_of_lipschitzOn (hs : Convex ℝ s) (hne : (interior s).Nonempty)
+theorem Convex.norm_fderivWithin_le_of_lipschitzOn (hs : Convex ℝ s) (hne : (interior s).Nonempty)
     (hx : x ∈ closure s) (hlip : LipschitzOnWith C f s) : ‖fderivWithin ℝ f s x‖ ≤ C := by
   by_cases hf : DifferentiableWithinAt ℝ f s x
   · exact hf.hasFDerivWithinAt.le_of_lipschitzOn hs hne hx hlip
