@@ -192,7 +192,8 @@ def completedRepRingEquivProd :
   let f : completedRepRing k G →ₜ+ ℤ :=
     ⟨(completedRepRingFinrank k G).toAddMonoidHom, continuous_completedRepRingFinrank⟩
   let s : ℤ →ₜ+ completedRepRing k G := ⟨Int.castAddHom _, continuous_of_discreteTopology⟩
-  (ContinuousAddEquiv.kerProdOfRightInverse f s (fun n ↦ map_intCast (completedRepRingFinrank k G) n)
+  (ContinuousAddEquiv.kerProdOfRightInverse f s
+    (fun n ↦ map_intCast (completedRepRingFinrank k G) n)
     (N := (completedRepRingAugmentationIdeal k G).toAddSubgroup)
     fun _ ↦ mem_completedRepRingAugmentationIdeal_iff).trans
       ⟨AddEquiv.prodComm, continuous_swap, continuous_swap⟩

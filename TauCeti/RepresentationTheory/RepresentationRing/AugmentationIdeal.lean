@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Ideal.Cotangent
 public import TauCeti.RepresentationTheory.RepresentationRing.Induction
+import Mathlib.GroupTheory.FiniteAbelian.Basic
+import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.GreenRing
 import TauCeti.RingTheory.Ideal.Quotient.Finite
 
@@ -35,6 +38,8 @@ compact, although `R(G)` and its completion, which surject onto `ℤ`, are not.
 * `TauCeti.comap_repRingRes_repRingAugmentationIdeal`: restriction pulls the augmentation ideal back
   to the augmentation ideal.
 * `TauCeti.natCard_mul_mem_repRingAugmentationIdeal_sq`: `|G| · I_G ⊆ I_G ^ 2`.
+* `TauCeti.finite_cotangent_repRingAugmentationIdeal`: `I_G / I_G ^ 2` is finite if `|G|` is
+  invertible in `k`.
 * `TauCeti.finite_map_mk_repRingAugmentationIdeal_pow`: `I_G / I_G ^ n` is finite if `|G|` is
   invertible in `k`.
 
@@ -133,16 +138,28 @@ theorem fg_repRingAugmentationIdeal : (repRingAugmentationIdeal k G).FG :=
   have := IsNoetherianRing.of_finite ℤ (repRing k G)
   IsNoetherian.noetherian _
 
+/-- **The quotient `I_G / I_G ^ 2` is finite** for a finite group whose order is invertible in `k`: it
+is a finitely generated abelian group killed by `|G|`. -/
+instance finite_cotangent_repRingAugmentationIdeal :
+    Finite (repRingAugmentationIdeal k G).Cotangent := by
+  have : Module.Finite ℤ (repRingAugmentationIdeal k G) :=
+    (Submodule.finite_iff_fg_restrictScalars _).2 (IsNoetherian.noetherian _)
+  have := Module.Finite.of_surjective
+    ((repRingAugmentationIdeal k G).toCotangent.restrictScalars ℤ)
+    (repRingAugmentationIdeal k G).toCotangent_surjective
+  have hG : Nat.card G ≠ 0 := fun h ↦ NeZero.ne (Nat.card G : k) (by rw [h, Nat.cast_zero])
+  refine Module.finite_of_fg_torsion _ fun {y} ↦ ?_
+  obtain ⟨x, rfl⟩ := (repRingAugmentationIdeal k G).toCotangent_surjective y
+  refine ⟨⟨Nat.card G, mem_nonZeroDivisors_of_ne_zero (by exact_mod_cast hG)⟩, ?_⟩
+  rw [Submonoid.mk_smul, ← map_zsmul, Ideal.toCotangent_eq_zero]
+  simpa using natCard_mul_mem_repRingAugmentationIdeal_sq x.property
+
 /-- **The quotients `I_G / I_G ^ n` are finite** for a finite group whose order is invertible in
 `k`. Here `I_G / I_G ^ n` is the image of `I_G` in `R(G) / I_G ^ n`. -/
 instance finite_map_mk_repRingAugmentationIdeal_pow (n : ℕ) :
     Finite ((repRingAugmentationIdeal k G).map
-      (Ideal.Quotient.mk (repRingAugmentationIdeal k G ^ n))) := by
-  have : Module.Finite ℤ (repRingAugmentationIdeal k G) :=
-    .equiv (((repRingAugmentationIdeal k G).restrictScalarsEquiv ℤ _ _).restrictScalars ℤ)
-  refine Ideal.finite_map_mk_pow (n := Nat.card G) (fun h ↦ ?_)
-    (fun x ↦ natCard_mul_mem_repRingAugmentationIdeal_sq) n
-  exact NeZero.ne (Nat.card G : k) (by rw [h, Nat.cast_zero])
+      (Ideal.Quotient.mk (repRingAugmentationIdeal k G ^ n))) :=
+  Ideal.finite_map_mk_pow _ n
 
 end Group
 
