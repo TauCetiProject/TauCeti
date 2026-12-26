@@ -6,15 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Semigroups.Dissipative.Relation
-public import TauCeti.Analysis.Semigroups.Generation.LumerPhillips
 
 /-!
 # Closures of dissipative operators
 
 A densely defined dissipative partial linear map is closable and its closure remains
 dissipative. If a positive scalar shift of the operator has dense range, its closure is
-m-dissipative and generates a strongly continuous contraction semigroup. This form of the
-generation criterion allows the range condition to be checked on an initial test domain.
+m-dissipative. The range condition can thus be checked on an initial test domain before
+applying a generation theorem to the closure.
 
 ## References
 
@@ -67,16 +66,5 @@ theorem IsDissipative.isMDissipative_closure_of_denseRange (hA : IsDissipative A
     exact ⟨y, by simp only [hy, hAy]⟩
   exact hA.closure.isMDissipative hlambda
     (Set.range_eq_univ.mp (hclosed.closure_eq ▸ hrange'.closure_range))
-
-/-- **Generation from a dense resolvent range.** The closure of a densely defined dissipative
-operator generates a contraction semigroup if a shift at one positive scalar has dense range. -/
-theorem IsDissipative.exists_contractionSemigroup_generator_eq_closure_of_denseRange
-    (hA : IsDissipative A) (hdense : Dense (A.domain : Set X))
-    {lambda : ℝ} (hlambda : 0 < lambda)
-    (hrange : DenseRange fun x : A.domain => lambda • (x : X) - A x) :
-    ∃ S : ContractionSemigroup X, S.toStronglyContinuousSemigroup.generator = A.closure :=
-  IsMDissipative.exists_contractionSemigroup_generator_eq
-    (hA.isMDissipative_closure_of_denseRange (hA.isClosable hdense) hlambda hrange)
-    (hdense.mono A.le_closure.1)
 
 end TauCeti.Semigroups

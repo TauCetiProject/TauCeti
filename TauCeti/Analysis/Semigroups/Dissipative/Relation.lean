@@ -57,6 +57,11 @@ namespace IsDissipativeRel
 
 variable {A : Submodule ℝ (X × X)}
 
+/-- A subrelation of a dissipative linear relation is dissipative. -/
+theorem mono {B : Submodule ℝ (X × X)} (hB : IsDissipativeRel B) (hAB : A ≤ B) :
+    IsDissipativeRel A :=
+  fun p hp lambda hlambda => hB p (hAB hp) lambda hlambda
+
 /-- The closure of a dissipative linear relation is dissipative. -/
 theorem topologicalClosure (hA : IsDissipativeRel A) :
     IsDissipativeRel A.topologicalClosure := by
@@ -67,7 +72,7 @@ theorem topologicalClosure (hA : IsDissipativeRel A) :
 
 /-- If `(0, y)` belongs to a dissipative relation, every first coordinate `x` satisfies
 `‖x‖ ≤ ‖x - y‖`. -/
-theorem norm_le_norm_sub_of_zero_mem (hA : IsDissipativeRel A) {y : X}
+theorem norm_le_norm_sub_of_mk_zero_mem (hA : IsDissipativeRel A) {y : X}
     (hy : (0, y) ∈ A) {x z : X} (hxz : (x, z) ∈ A) : ‖x‖ ≤ ‖x - y‖ := by
   have hbound (n : ℕ) : ‖x‖ ≤ ‖x - ((1 / ((n : ℝ) + 1)) • z + y)‖ := by
     have hn : (0 : ℝ) < n + 1 := by positivity
@@ -94,9 +99,15 @@ theorem snd_eq_zero_of_fst_eq_zero (hA : IsDissipativeRel A)
     intro x
     apply closure_minimal (t := {x : X | ‖x‖ ≤ ‖x - p.2‖}) ?_ hclosed (hdense x)
     rintro _ ⟨⟨u, v⟩, huv, rfl⟩
-    exact hA.norm_le_norm_sub_of_zero_mem hy huv
+    exact hA.norm_le_norm_sub_of_mk_zero_mem hy huv
   simpa using hbound p.2
 
 end IsDissipativeRel
+
+/-- A linear relation is dissipative exactly when its closure is dissipative. -/
+@[simp]
+theorem isDissipativeRel_topologicalClosure_iff {A : Submodule ℝ (X × X)} :
+    IsDissipativeRel A.topologicalClosure ↔ IsDissipativeRel A :=
+  ⟨fun hA => hA.mono A.le_topologicalClosure, IsDissipativeRel.topologicalClosure⟩
 
 end TauCeti.Semigroups
