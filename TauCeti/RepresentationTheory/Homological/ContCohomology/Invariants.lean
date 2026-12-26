@@ -139,7 +139,7 @@ instance isIso_ofDiscreteModuleQuotient (H : Subgroup G) [H.Normal] :
       (ContRepresentation.mem_invariants _).1 x.property n⟩, Subtype.ext (hd _)⟩
   have : DiscreteTopology (TopRep.quotientToInvariants (ofDiscreteModule ℤ G M) H).V :=
     DiscreteTopology.of_continuous_injective
-      (f := fun x ↦ (x.val : M)) continuous_subtype_val Subtype.val_injective
+      (f := fun x ↦ (x.val : M)) continuous_subtypeVal Subtype.val_injective
   exact TopRep.isIso_of_bijective _ ⟨hinj, hsurj⟩
 
 end Dictionary
