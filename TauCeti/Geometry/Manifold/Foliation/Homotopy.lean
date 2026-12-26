@@ -14,23 +14,27 @@ import Mathlib.Topology.LocallyConstant.Basic
 
 A leafwise homotopy from a leafwise path `γ₀` to a leafwise path `γ₁` is a family `Ψ s`,
 `s ∈ [0, 1]`, of leafwise paths with the ends of `γ₀`, jointly continuous into the manifold, with
-`Ψ 0 = γ₀` and `Ψ 1 = γ₁` (`TauCeti.Foliation.IsLeafwiseHomotopy`). Leafwise homotopic paths
-between two transversals have the same holonomy germ
-(`TauCeti.Foliation.IsSliding.germ_eq_of_isLeafwiseHomotopy`), so the holonomy germ of a leafwise
-path depends only on its leafwise homotopy class.
+`Ψ 0 = γ₀` and `Ψ 1 = γ₁` (`TauCeti.Foliation.IsLeafwiseHomotopy`). Leafwise homotopy is
+reflexive, symmetric and transitive. For a foliation of class at least one on a Hausdorff
+σ-compact manifold modelled on a finite-dimensional real space without boundary, leafwise
+homotopic paths ending at an interior point of a transversal have the same holonomy germ
+(`TauCeti.Foliation.IsSliding.germ_eq_of_isLeafwiseHomotopy`), so under these conditions the
+holonomy germ of a leafwise path depends only on its leafwise homotopy class.
 
 The proof shows that the germ is locally constant along the homotopy. In a good foliation cover,
 two points of the overlap of two charts lie in the same plaque of one chart exactly when they lie
 in the same plaque of the other. Hence the argument that proves uniqueness of holonomy germs
-compares slidings of two different paths as soon as, at each time, both paths lie in a common
-chart of the cover (`TauCeti.Foliation.IsGoodFoliationCover.germ_eq_of_isSliding`). By
+(`TauCeti.Foliation.IsSliding.eventually_snd_eq_one`) compares slidings of two different paths
+as soon as, at each time, both paths lie in a common chart of the cover
+(`TauCeti.Foliation.IsGoodFoliationCover.germ_eq_of_isSliding`). By
 compactness of `[0, 1]`, this holds for the paths `Ψ s` and `Ψ s'` when `s'` is close to `s`, and
 every path of the homotopy has a sliding (`TauCeti.Foliation.exists_isSliding`).
 
 ## Main definitions
 
 * `TauCeti.Foliation.IsLeafwiseHomotopy F Ψ γ₀ γ₁`: `Ψ` is a leafwise homotopy with fixed ends
-  from `γ₀` to `γ₁`.
+  from `γ₀` to `γ₁`; see `TauCeti.Foliation.IsLeafwiseHomotopy.refl`,
+  `TauCeti.Foliation.IsLeafwiseHomotopy.symm` and `TauCeti.Foliation.IsLeafwiseHomotopy.trans`.
 
 ## Main results
 
@@ -112,6 +116,53 @@ theorem IsLeafwiseHomotopy.symm (hΨ : F.IsLeafwiseHomotopy Ψ γ₀ γ₁) :
       eqOn_zero := fun t ht ↦ by simpa only [sub_zero] using hΨ.eqOn_one ht
       eqOn_one := fun t ht ↦ by simpa only [sub_self] using hΨ.eqOn_zero ht }
 
+/-- Running two leafwise homotopies one after the other, each at double speed, gives a leafwise
+homotopy. -/
+theorem IsLeafwiseHomotopy.trans {Ψ' : ℝ → ℝ → M} {γ₂ : ℝ → M}
+    (hΨ : F.IsLeafwiseHomotopy Ψ γ₀ γ₁) (hΨ' : F.IsLeafwiseHomotopy Ψ' γ₁ γ₂) :
+    F.IsLeafwiseHomotopy (fun s ↦ if s ≤ 1 / 2 then Ψ (2 * s) else Ψ' (2 * s - 1)) γ₀ γ₂ := by
+  have h0 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := left_mem_Icc.2 zero_le_one
+  have h1 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := right_mem_Icc.2 zero_le_one
+  have hmem {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) (hs' : s ≤ 1 / 2) : 2 * s ∈ Icc (0 : ℝ) 1 :=
+    ⟨by linarith [hs.1], by linarith⟩
+  have hmem' {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) (hs' : 1 / 2 ≤ s) : 2 * s - 1 ∈ Icc (0 : ℝ) 1 :=
+    ⟨by linarith, by linarith [hs.2]⟩
+  have h₀ : γ₁ 0 = γ₀ 0 := (hΨ.eqOn_one h0).symm.trans (hΨ.apply_zero 1 h1)
+  have h₁ : γ₁ 1 = γ₀ 1 := (hΨ.eqOn_one h1).symm.trans (hΨ.apply_one 1 h1)
+  have hcont : ContinuousOn (fun p : ℝ × ℝ ↦
+      if p.1 ≤ 1 / 2 then Ψ (2 * p.1) p.2 else Ψ' (2 * p.1 - 1) p.2) (Icc 0 1 ×ˢ Icc 0 1) := by
+    refine ContinuousOn.if (fun p hp ↦ ?_) ?_ ?_
+    · have hp₁ : p.1 = 1 / 2 := frontier_le_subset_eq continuous_fst continuous_const hp.2
+      rw [show 2 * p.1 = 1 by rw [hp₁]; norm_num, show (1 : ℝ) - 1 = 0 from sub_self 1]
+      exact (hΨ.eqOn_one hp.1.2).trans (hΨ'.eqOn_zero hp.1.2).symm
+    · rw [closure_le_eq continuous_fst continuous_const]
+      exact hΨ.continuousOn_uncurry.comp ((continuousOn_const.mul continuousOn_fst).prodMk
+        continuousOn_snd) fun p hp ↦ ⟨hmem hp.1.1 hp.2, hp.1.2⟩
+    · have hg : ContinuousOn (fun p : ℝ × ℝ ↦ Ψ' (2 * p.1 - 1) p.2)
+          (Icc 0 1 ×ˢ Icc 0 1 ∩ {p | 1 / 2 ≤ p.1}) :=
+        hΨ'.continuousOn_uncurry.comp (((continuousOn_const.mul continuousOn_fst).sub
+          continuousOn_const).prodMk continuousOn_snd) fun p hp ↦ ⟨hmem' hp.1.1 hp.2, hp.1.2⟩
+      refine hg.mono fun p hp ↦ ⟨hp.1, closure_lt_subset_le continuous_const continuous_fst ?_⟩
+      simpa only [not_le] using hp.2
+  refine
+    { continuousOn_uncurry := hcont.congr fun p _ ↦ by
+        simp only [Function.uncurry, apply_ite (fun f : ℝ → M ↦ f p.2)]
+      isLeafwisePath := fun s hs ↦ ?_
+      apply_zero := fun s hs ↦ ?_
+      apply_one := fun s hs ↦ ?_
+      eqOn_zero := fun t ht ↦ ?_
+      eqOn_one := fun t ht ↦ ?_ }
+  · split_ifs with h
+    exacts [hΨ.isLeafwisePath _ (hmem hs h), hΨ'.isLeafwisePath _ (hmem' hs (not_le.1 h).le)]
+  · split_ifs with h
+    exacts [hΨ.apply_zero _ (hmem hs h), (hΨ'.apply_zero _ (hmem' hs (not_le.1 h).le)).trans h₀]
+  · split_ifs with h
+    exacts [hΨ.apply_one _ (hmem hs h), (hΨ'.apply_one _ (hmem' hs (not_le.1 h).le)).trans h₁]
+  · rw [ite_eq_left (by norm_num), mul_zero]
+    exact hΨ.eqOn_zero ht
+  · rw [ite_eq_right (by norm_num), mul_one, show (2 : ℝ) - 1 = 1 by norm_num]
+    exact hΨ'.eqOn_one ht
+
 /-- At each time, the paths `Ψ s` and `Ψ s'` of a leafwise homotopy lie in a common member of a
 given open cover of `M` once `s'` is close enough to `s`. -/
 private theorem IsLeafwiseHomotopy.eventually_forall_exists_mem
@@ -152,42 +203,16 @@ theorem IsGoodFoliationCover.germ_eq_of_isSliding [FiniteDimensional ℝ E]
     (hγ : ∀ t ∈ Icc (0 : ℝ) 1, ∃ i, γ t ∈ (φ i).source ∧ γ' t ∈ (φ i).source)
     (hγ₁ : γ 1 = γ' 1) {m' : ℕ∞ω} (hι : F.IsTransversal J m' ι₁) (hm' : m' ≠ 0) :
     (h : Germ (𝓝 z₀) N₁) = (g : Germ (𝓝 z₀) N₁) := by
-  -- As in `TauCeti.Foliation.IsSliding.germ_eq_of_isSliding`, propagate plaque agreement along
-  -- `[0, 1]`. In a good cover agreement does not depend on the chart, so the paths need only
-  -- share a chart at each time.
-  let A (t : unitInterval) : Prop := ∃ i, γ t ∈ (φ i).source ∧ γ' t ∈ (φ i).source ∧
-    ∀ᶠ z in 𝓝 z₀, (φ i (Γ z t)).2 = (φ i (Δ z t)).2
-  have htest (t : unitInterval) (i : α) (hi : γ t ∈ (φ i).source)
-      (hi' : γ' t ∈ (φ i).source) :
-      A t ↔ ∀ᶠ z in 𝓝 z₀, (φ i (Γ z t)).2 = (φ i (Δ z t)).2 := by
-    refine ⟨?_, fun he ↦ ⟨i, hi, hi', he⟩⟩
-    rintro ⟨j, hj, hj', he⟩
-    have ho := (φ j).open_source.inter (φ i).open_source
-    filter_upwards [he, hs.eventually_apply_mem t (ho.mem_nhds ⟨hj, hi⟩),
-      hs'.eventually_apply_mem t (ho.mem_nhds ⟨hj', hi'⟩)] with z hz hz₁ hz₂
-    exact (hc.snd_eq_iff j i _ hz₁ _ hz₂).1 hz
-  have hloc : IsLocallyConstant A := (IsLocallyConstant.iff_eventually_eq A).2 fun t ↦ by
-    obtain ⟨i, hi, hi'⟩ := hγ t t.property
-    have hc₁ : Continuous (fun u : unitInterval ↦ γ u) :=
-      continuousOn_iff_continuous_domRestrict.1 hs.isLeafwisePath_path.continuousOn
-    have hc₂ : Continuous (fun u : unitInterval ↦ γ' u) :=
-      continuousOn_iff_continuous_domRestrict.1 hs'.isLeafwisePath_path.continuousOn
-    filter_upwards [hc₁.continuousAt ((φ i).open_source.mem_nhds hi),
-      hc₂.continuousAt ((φ i).open_source.mem_nhds hi'),
-      hs.eventually_snd_eq (hc.isFoliationChart i) hm hi,
-      hs'.eventually_snd_eq (hc.isFoliationChart i) hm hi'] with s hsi hsi' h₁ h₂
-    rw [eq_iff_iff, htest s i hsi hsi', htest t i hi hi']
-    constructor <;> intro he <;> filter_upwards [he, h₁, h₂] with z hz hz₁ hz₂
-    · exact hz₁.symm.trans (hz.trans hz₂)
-    · exact hz₁.trans (hz.trans hz₂.symm)
-  have hzero : A 0 := by
-    obtain ⟨i, hi, hi'⟩ := hγ _ (0 : unitInterval).property
-    refine (htest 0 i hi hi').2 ?_
-    filter_upwards [hs.isOpen.mem_nhds hs.mem, hs'.isOpen.mem_nhds hs'.mem] with z hz hz'
-    rw [Set.Icc.coe_zero, hs.apply_zero z hz, hs'.apply_zero z hz']
+  -- In a good cover plaque agreement does not depend on the chart, so the paths need only share
+  -- a chart at each time.
   obtain ⟨i, hi, hi'⟩ := hγ 1 (right_mem_Icc.2 zero_le_one)
-  exact hs.germ_eq_of_eventually_snd_eq hs' hι hm' (hc.isFoliationChart i) hm hγ₁ hi
-    ((htest 1 i hi hi').1 (hloc.apply_eq_of_preconnectedSpace 0 1 ▸ hzero))
+  refine hs.germ_eq_of_eventually_snd_eq hs' hι hm' (hc.isFoliationChart i) hm hγ₁ hi
+    (hs.eventually_snd_eq_one hc.isFoliationChart hm hs' hγ (fun t ht i j hi hi' hj hj' ↦ ?_) hi
+      hi')
+  have ho := (φ i).open_source.inter (φ j).open_source
+  filter_upwards [hs.eventually_apply_mem ⟨t, ht⟩ (ho.mem_nhds ⟨hi, hj⟩),
+    hs'.eventually_apply_mem ⟨t, ht⟩ (ho.mem_nhds ⟨hi', hj'⟩)] with z hz₁ hz₂
+  exact (hc.snd_eq_iff i j _ hz₁ _ hz₂).1
 
 /-- **Leafwise homotopy invariance of holonomy germs.** On a Hausdorff σ-compact manifold modelled
 on a finite-dimensional real space without boundary, let `Γ` and `Δ` slide the leafwise paths `γ`
@@ -206,9 +231,8 @@ theorem IsSliding.germ_eq_of_isLeafwiseHomotopy [T2Space M] [SigmaCompactSpace M
     le_rfl (by simpa using hn) (finrank_fin_fun ℝ) (hι.finrank_fin_fun_add_eq one_ne_zero (h z₀))
   -- Every path of the homotopy slides from `ι₀` to `ι₁`.
   have h₀ : ∀ᶠ z in 𝓝 z₀, ContinuousAt ι₀ z := by
-    have hι₀ : ContinuousOn ι₀ U := (hs.continuousOn_uncurry.comp
-      (continuousOn_id.prodMk continuousOn_const) fun _ hz ↦
-        ⟨hz, left_mem_Icc.2 zero_le_one⟩).congr fun z hz ↦ (hs.apply_zero z hz).symm
+    have hι₀ : ContinuousOn ι₀ U :=
+      hs.continuousOn_apply_zero.congr fun z hz ↦ (hs.apply_zero z hz).symm
     filter_upwards [hs.isOpen.mem_nhds hs.mem] with z hz
     exact hι₀.continuousAt (hs.isOpen.mem_nhds hz)
   have hex (s : unitInterval) : ∃ U' Γ' h', F.IsSliding ι₀ ι₁ (Ψ s) z₀ U' Γ' h' := by

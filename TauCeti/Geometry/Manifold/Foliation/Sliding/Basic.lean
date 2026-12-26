@@ -159,6 +159,12 @@ theorem sameLeaf (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h) {z : N₀} (hz : 
   exact (hs.isLeafwisePath z hz).sameLeaf (left_mem_Icc.2 zero_le_one)
     (right_mem_Icc.2 zero_le_one)
 
+/-- The starting point of the path `Γ z` depends continuously on `z`. -/
+theorem continuousOn_apply_zero (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h) :
+    ContinuousOn (fun z ↦ Γ z 0) U :=
+  hs.continuousOn_uncurry.comp (continuousOn_id.prodMk continuousOn_const) fun _ hz ↦
+    ⟨hz, left_mem_Icc.2 zero_le_one⟩
+
 /-- The endpoint of the path `Γ z` depends continuously on `z`. -/
 theorem continuousOn_apply_one (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h) :
     ContinuousOn (fun z ↦ Γ z 1) U :=
