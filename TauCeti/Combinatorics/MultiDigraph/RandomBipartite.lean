@@ -49,8 +49,12 @@ The bound is proved for left and right parts of any sizes.
 * S. Vadhan, *Pseudorandomness*, lecture notes for CS225, Harvard University, Spring 2009,
   Chapter 4, Theorem 4.4,
   <https://people.seas.harvard.edu/~salil/cs225/spring09/lecnotes/Chap4.pdf>.
-* S. Herbert, *Lean formalisation of elements of the theory of expander graphs*, Lemma 30 and
-  Theorem 31, <https://github.com/sjh227/LeanExpanderGraph>. The constants are from Theorem 31.
+* S. Herbert, *Lean formalisation of elements of the theory of expander graphs*, abridged version of
+  an MSc dissertation, Imperial College London, Lemma 30 and Theorem 31,
+  <https://github.com/sjh227/LeanExpanderGraph/blob/main/Formalising_Expander_Graphs.pdf>. The
+  constants are from Theorem 31.
+* S. Herbert, *LeanExpanderGraph*, the accompanying Lean code,
+  <https://github.com/sjh227/LeanExpanderGraph>.
 -/
 
 public section
@@ -235,9 +239,9 @@ theorem two_thirds_le_card_filter_isBipartiteVertexExpander_div (hV : Fintype.ca
 
 open Classical in
 /-- **Random left-regular bipartite multigraphs are vertex expanders**, for a uniformly random
-element of the set of all multidigraphs in which each of `n` left vertices has `r` labelled edges
-to `n` right vertices: at least two thirds of them are bipartite `(n / (e³ r⁴), r - 2)` vertex
-expanders. -/
+element of the set of multidigraphs `ofBipartite Prod.fst M`, in which the edge `(v, i)` goes from
+the left vertex `v` to the right vertex `M (v, i)`: at least two thirds of them are bipartite
+`(n / (e³ r⁴), r - 2)` vertex expanders. -/
 theorem two_thirds_le_card_filter_image_isBipartiteVertexExpander_div (hV : Fintype.card V = n)
     (hW : Fintype.card W = n) (hP : Fintype.card P = r) :
     (2 / 3 : ℝ) ≤ #{G ∈ univ.image fun M : V × P → W ↦ ofBipartite Prod.fst M |

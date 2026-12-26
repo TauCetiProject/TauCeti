@@ -43,7 +43,10 @@ a bipartite `(K, A)` vertex expander
 * S. Vadhan, *Pseudorandomness*, lecture notes for CS225, Harvard University, Spring 2009,
   Chapter 4, Definitions 4.1 and 4.3,
   <https://people.seas.harvard.edu/~salil/cs225/spring09/lecnotes/Chap4.pdf>.
-* S. Herbert, *Lean formalisation of elements of the theory of expander graphs*, Definitions 25–27,
+* S. Herbert, *Lean formalisation of elements of the theory of expander graphs*, abridged version of
+  an MSc dissertation, Imperial College London, Definitions 25–27,
+  <https://github.com/sjh227/LeanExpanderGraph/blob/main/Formalising_Expander_Graphs.pdf>.
+* S. Herbert, *LeanExpanderGraph*, the accompanying Lean code,
   <https://github.com/sjh227/LeanExpanderGraph>. The bipartite notion with an explicit left part
   follows its `isBipartite_n_r_vleft` and `isBipartiteVertexExpander`.
 -/
@@ -200,14 +203,9 @@ theorem isBipartiteVertexExpander_ofBipartite_src_tgt_iff {G : MultiDigraph V E}
     (ofBipartite G.src G.tgt).IsBipartiteVertexExpander (univ.map .inl) (Fintype.card V) r K A ↔
       (∀ v, G.outDegree v = r) ∧ G.IsVertexExpander K A := by
   have hdeg (v : V) : #{e | G.src e = v} = G.outDegree v := by
-    rw [← card_outEdges]
-    congr 1
-    ext e
-    simp
+    simpa using G.card_filter_src_mem {v}
   have hnbr (S : Finset V) :
-      ({e | G.src e ∈ S} : Finset E).image G.tgt = G.outNeighborFinset S := by
-    ext w
-    simp
+      ({e | G.src e ∈ S} : Finset E).image G.tgt = G.outNeighborFinset S := by ext; simp
   simp [isBipartiteVertexExpander_ofBipartite_iff, isVertexExpander_iff, hdeg, hnbr]
 
 end OfBipartite
