@@ -13,6 +13,7 @@ import TauCeti.Analysis.Fredholm.ClosedRange
 import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 import TauCeti.Geometry.Manifold.DifferentialOperator.LocalRegularity
 import TauCeti.Geometry.Manifold.DifferentialOperator.Transpose.Density.Elliptic
+import TauCeti.Geometry.Manifold.VectorBundle.Section.SobolevWaveFrontSet.SingularSupport
 import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.OfSection
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Rellich.BesselPotential
 import TauCeti.LinearAlgebra.LinearMap.HodgeDecomposition
@@ -29,12 +30,14 @@ operator `D : H^s(V) → H^t(W)` for all real orders with `t + m ≤ s`
 theory on this scale.
 
 **Regularity.** If `D T` is `H^t` then `T` is `H^(t + m)`
-(`TauCeti.IsSectionElliptic.memSobolev_of_differentialOperatorCLM`), and a solution `u ∈ H^s` of
-`D u = f` with `f` smooth is smooth (`TauCeti.IsSectionElliptic.exists_ofContMDiffSection_eq`). In
-particular the kernel of `D` on `H^s` is its kernel on smooth sections. Regularity also gives the
-elliptic estimate `‖u‖_{H^s} ≤ C (‖D u‖_{H^t} + ‖u‖_{H^r})`, for `s = t + m` and any `r ≤ s`: it
-identifies the range of the injection `u ↦ (D u, u)` into `H^t × H^r` with the closed subspace of
-the pairs `(f, v)` with `D v = f`. By Rellich's theorem the range of `D` is then closed.
+(`TauCeti.IsSectionElliptic.memSobolev_of_differentialOperatorCLM`), and a distributional solution
+of `D T = f` with `f` smooth is a smooth section, also on a noncompact `σ`-compact base
+(`TauCeti.IsSectionElliptic.exists_ofSection_eq_of_differentialOperatorCLM_eq`); so is a solution
+`u ∈ H^s` (`TauCeti.IsSectionElliptic.exists_ofContMDiffSection_eq`). In particular the kernel of
+`D` on `H^s` is its kernel on smooth sections. Regularity also gives the elliptic estimate
+`‖u‖_{H^s} ≤ C (‖D u‖_{H^t} + ‖u‖_{H^r})`, for `s = t + m` and any `r ≤ s`: it identifies the range
+of the injection `u ↦ (D u, u)` into `H^t × H^r` with the closed subspace of the pairs `(f, v)` with
+`D v = f`. By Rellich's theorem the range of `D` is then closed.
 
 **The Fredholm property.** On a compact manifold `D : H^(t + m)(V) → H^t(W)` is Fredholm
 (`TauCeti.IsSectionElliptic.isFredholm_sobolevDifferentialOperatorCLM`), with no measure, metric or
@@ -78,6 +81,7 @@ points of conjugation in complex ones, are studied in
 ## Main results
 
 * `TauCeti.IsSectionElliptic.memSobolev_of_differentialOperatorCLM`,
+  `TauCeti.IsSectionElliptic.exists_ofSection_eq_of_differentialOperatorCLM_eq`,
   `TauCeti.IsSectionElliptic.exists_ofContMDiffSection_eq`: elliptic regularity.
 * `TauCeti.IsSectionElliptic.exists_norm_le_mul_norm_sobolevDifferentialOperatorCLM_add`: the
   elliptic estimate.
@@ -147,23 +151,34 @@ theorem memSobolev_of_differentialOperatorCLM (hDe : IsSectionElliptic ⟨D, hD�
   exact fun x ↦ (isSectionElliptic_iff.1 hDe.densityTranspose
     x).isLocallySobolevAt_of_localOperatorDualCLM _ (hT x)
 
+/-- **Smoothness of distributional solutions.** A distributional section `T` for which `D T` is a
+smooth section `f`, with `D` elliptic, is a smooth section `v`, and it solves `D v = f`. The base
+need not be compact. -/
+theorem exists_ofSection_eq_of_differentialOperatorCLM_eq (hDe : IsSectionElliptic ⟨D, hD⟩)
+    {T : BundleDistribution I₀ M F V} {f : Cₛ^∞⟮I₀; G, W⟯}
+    (hT : BundleDistribution.differentialOperatorCLM hD T = BundleDistribution.ofSection I₀ G f) :
+    ∃ v : Cₛ^∞⟮I₀; F, V⟯, BundleDistribution.ofSection I₀ F v = T ∧ D v = f := by
+  obtain ⟨v, rfl⟩ := BundleDistribution.singularSupport_eq_empty_iff_exists_contMDiffSection.1 <|
+    BundleTest.singularSupport_eq_empty_iff_forall_sobolevSingularSupport_eq_empty.2 fun s ↦ by
+      -- `T` is `H^s` wherever the smooth section `D T = f` is `H^(s - m)`.
+      have h := hDe.densityTranspose.sobolevSingularSupport_localOperatorDualCLM _ (s - m) T
+      rw [sub_add_cancel, ← BundleDistribution.differentialOperatorCLM_def hD, hT] at h
+      exact h ▸ subset_empty_iff.1 ((BundleTest.sobolevSingularSupport_subset_singularSupport _
+        _).trans (BundleDistribution.singularSupport_ofSection_eq_empty f.contMDiff).subset)
+  refine ⟨v, rfl, ContMDiffSection.coe_injective
+    (BundleDistribution.ofSection_injective_of_continuous (I := I₀)
+      (D v).contMDiff.continuous f.contMDiff.continuous ?_)⟩
+  rw [← hT, BundleDistribution.differentialOperatorCLM_ofSection]
+
 /-- **Smoothness of solutions.** An element `u` of a Sobolev space for which `D u` is a smooth
 section `f`, with `D` elliptic, is a smooth section, and it solves `D v = f`. -/
 theorem exists_ofContMDiffSection_eq (hDe : IsSectionElliptic ⟨D, hD⟩) (h : t + m ≤ s)
     {u : A.sobolevSpace s} {f : Cₛ^∞⟮I₀; G, W⟯}
     (hu : A.sobolevDifferentialOperatorCLM B hD h u = B.ofContMDiffSection t f) :
     ∃ v, A.ofContMDiffSection s v = u ∧ D v = f := by
-  have hT : BundleDistribution.differentialOperatorCLM hD (A.toDistribution s u) =
-      BundleDistribution.ofSection I₀ G f := by
-    simpa using congrArg (B.toDistribution t) hu
-  obtain ⟨v, hv⟩ := BundleDistribution.singularSupport_eq_empty_iff_exists_contMDiffSection.1 <|
-    A.forall_memSobolev_iff_singularSupport_eq_empty.1 fun q ↦ by
-      have := hDe.memSobolev_of_differentialOperatorCLM A B (t := q - m)
-        (hT ▸ B.memSobolev_ofSection (q - m) f)
-      rwa [sub_add_cancel] at this
-  have huv : A.ofContMDiffSection s v = u := A.toDistribution_injective s (by simp [hv])
-  refine ⟨v, huv, B.ofContMDiffSection_injective t ?_⟩
-  rw [← hu, ← huv, SquareChartPartition.sobolevDifferentialOperatorCLM_ofContMDiffSection]
+  obtain ⟨v, hv, hDv⟩ := hDe.exists_ofSection_eq_of_differentialOperatorCLM_eq
+    (T := A.toDistribution s u) (f := f) (by simpa using congrArg (B.toDistribution t) hu)
+  exact ⟨v, A.toDistribution_injective s (by simp [hv]), hDv⟩
 
 /-- **The kernel consists of smooth sections.** The solutions of `D u = 0` in any Sobolev space, for
 an elliptic operator `D`, are the smooth ones. -/

@@ -35,8 +35,9 @@ the connection Laplacian `∇*∇` is, so this is an instance of the splitting f
 `D' ∘ D` elliptic
 (`TauCeti.IsSectionElliptic.isTopCompl_range_ker_sobolevDifferentialOperatorCLM_of_disjoint`). In
 addition `∇*∇ : H^(s + 1)(V) → H^(s - 1)(V)` is Fredholm for every smooth connection `∇`, with no
-metric on `V`, and of index zero when `∇` is metric. The solutions of `∇ u = 0` in any Sobolev space
-are the smooth parallel sections.
+metric on `V`, and of index zero when `∇` is metric. The solutions of `∇ u = 0` in any Sobolev
+space, and more generally in distributional sections over a base that need not be compact, are the
+smooth parallel sections.
 
 The splitting for the connection induced by a principal connection on an associated bundle, the
 linear Coulomb slice, is in
@@ -60,6 +61,8 @@ linear Coulomb slice, is in
   `∇*∇ : H^(s + 1)(V) → H^(s - 1)(V)` is Fredholm.
 * `CovariantDerivative.IsMetricCompatible.index_sobolevFormalAdjointCLM_comp`: for a metric
   connection, its index is zero.
+* `CovariantDerivative.exists_ofSection_eq_of_differentialOperatorCLM_eq_zero`: parallel
+  distributional sections are smooth.
 * `CovariantDerivative.ker_sobolevCovariantDerivativeCLM`: parallel Sobolev sections are smooth.
 
 ## References
@@ -371,12 +374,43 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
     (fun x : M ↦ (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] V x) →L[ℝ]
       DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)) {s t : ℝ}
 
-/-- **Parallel sections of Sobolev class are smooth.** For a smooth connection `∇` on a vector
-bundle `V`, the solutions of `∇ u = 0` in `H^s(V)`, for any real `s`, are the smooth parallel
-sections. -/
-theorem ker_sobolevCovariantDerivativeCLM (h : t + 1 ≤ s) :
-    (cov.sobolevCovariantDerivativeCLM A B h).ker =
-      (LinearMap.ker cov.smoothCovariantDerivative).map (A.ofContMDiffSection s) := by
+/-- On a smooth section, the equation `∇ σ = 0` in the sense of distributions is the equation
+`∇ σ = 0`. -/
+theorem differentialOperatorCLM_ofSection_eq_zero_iff
+    (σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯) :
+    BundleDistribution.differentialOperatorCLM
+        cov.smoothCovariantDerivative_mem_differentialOperators_one
+        (BundleDistribution.ofSection 𝓘(ℝ, CoordinateSpace n) F σ) = 0 ↔
+      cov.smoothCovariantDerivative σ = 0 := by
+  rw [BundleDistribution.differentialOperatorCLM_ofSection]
+  refine ⟨fun h ↦ ContMDiffSection.coe_injective <|
+    BundleDistribution.ofSection_injective_of_continuous (I := 𝓘(ℝ, CoordinateSpace n))
+      (cov.smoothCovariantDerivative σ).contMDiff.continuous
+      (0 : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); CoordinateSpace n →L[ℝ] F,
+        fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] V x⟯).contMDiff.continuous
+      (h.trans BundleDistribution.ofSection_zero.symm), fun h ↦ ?_⟩
+  rw [h]
+  exact BundleDistribution.ofSection_zero
+
+/-- On an element of a Sobolev space, the equation `∇ u = 0` in Sobolev spaces is the equation
+`∇ u = 0` in the sense of distributions. -/
+theorem sobolevCovariantDerivativeCLM_eq_zero_iff (h : t + 1 ≤ s) (u : A.sobolevSpace s) :
+    cov.sobolevCovariantDerivativeCLM A B h u = 0 ↔
+      BundleDistribution.differentialOperatorCLM
+        cov.smoothCovariantDerivative_mem_differentialOperators_one (A.toDistribution s u) = 0 := by
+  rw [← (B.toDistribution_injective t).eq_iff, map_zero,
+    toDistribution_sobolevCovariantDerivativeCLM]
+
+/-- **Parallel distributional sections are smooth.** For a smooth connection `∇` on a vector bundle
+`V`, a distributional section `T` of `V` with `∇ T = 0` is a smooth parallel section. The base need
+not be compact. -/
+theorem exists_ofSection_eq_of_differentialOperatorCLM_eq_zero
+    {T : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M F V}
+    (hT : BundleDistribution.differentialOperatorCLM
+      cov.smoothCovariantDerivative_mem_differentialOperators_one T = 0) :
+    ∃ σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯,
+      BundleDistribution.ofSection 𝓘(ℝ, CoordinateSpace n) F σ = T ∧
+        cov.smoothCovariantDerivative σ = 0 := by
   -- For any Riemannian metric on `M`, the operator `∇*∇` is elliptic.
   obtain ⟨g⟩ := nonempty_contMDiffRiemannianMetric (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ⊤)
     (F := CoordinateSpace n) (E := fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)
@@ -388,8 +422,28 @@ theorem ker_sobolevCovariantDerivativeCLM (h : t + 1 ≤ s) :
   have hLe := (cov.isSectionLaplaceType_smoothRoughLaplacian
     (leviCivitaConnection 𝓘(ℝ, CoordinateSpace n) M)).isSectionElliptic
   simp only [smoothRoughLaplacian_eq_smoothFormalAdjoint_comp] at hLe
-  exact hLe.ker_sobolevDifferentialOperatorCLM_of_comp A B _
-    (cov.smoothFormalAdjoint_mem_differentialOperators_one _) (by simpa using h)
+  obtain ⟨σ, rfl, -⟩ := hLe.exists_ofSection_eq_of_differentialOperatorCLM_eq (T := T) (f := 0) (by
+    rw [← BundleDistribution.differentialOperatorCLM_comp
+      (cov.smoothFormalAdjoint_mem_differentialOperators_one _)
+      cov.smoothCovariantDerivative_mem_differentialOperators_one, ContinuousLinearMap.comp_apply,
+      hT, map_zero]
+    exact BundleDistribution.ofSection_zero.symm)
+  exact ⟨σ, rfl, (cov.differentialOperatorCLM_ofSection_eq_zero_iff σ).1 hT⟩
+
+/-- **Parallel sections of Sobolev class are smooth.** For a smooth connection `∇` on a vector
+bundle `V`, the solutions of `∇ u = 0` in `H^s(V)`, for any real `s`, are the smooth parallel
+sections. -/
+theorem ker_sobolevCovariantDerivativeCLM (h : t + 1 ≤ s) :
+    (cov.sobolevCovariantDerivativeCLM A B h).ker =
+      (LinearMap.ker cov.smoothCovariantDerivative).map (A.ofContMDiffSection s) := by
+  ext u
+  simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, Submodule.mem_map]
+  refine ⟨fun hu ↦ ?_, ?_⟩
+  · obtain ⟨σ, hσ, hσ0⟩ := cov.exists_ofSection_eq_of_differentialOperatorCLM_eq_zero
+      ((cov.sobolevCovariantDerivativeCLM_eq_zero_iff A B h u).1 hu)
+    exact ⟨σ, hσ0, A.toDistribution_injective s (by simp [hσ])⟩
+  · rintro ⟨σ, hσ, rfl⟩
+    simp [hσ]
 
 end Kernel
 

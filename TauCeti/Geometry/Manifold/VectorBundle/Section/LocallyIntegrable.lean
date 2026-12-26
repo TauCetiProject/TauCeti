@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 public import Mathlib.Topology.VectorBundle.Hom
 public import TauCeti.Analysis.Normed.Operator.Basic
 public import TauCeti.Geometry.Manifold.ExtChartAt.PartialHomeomorph
+public import TauCeti.Geometry.Manifold.Measure.AE
 public import TauCeti.Geometry.Manifold.VectorBundle.FirstJet.Basic
 import TauCeti.Geometry.Manifold.ExtChartAt.Integral
 import TauCeti.Geometry.Manifold.Measure.Atlas
@@ -32,8 +33,9 @@ linear maps varying continuously with the base point. This transfers integrabili
 representatives (`IsCompact.integrableOn_localRep_of_locallyIntegrableOn`).
 
 Almost everywhere equality of local representatives can also be checked on an arbitrary open cover
-(`TauCeti.localRep_ae_eq_of_iUnion_eq_univ`). This works for any fibre bundle because each
-trivialization is injective on its source and nullity is local.
+(`TauCeti.localRep_ae_eq_of_iUnion_eq_univ`), and it is almost everywhere equality of the sections
+on the manifold (`TauCeti.ae_eq_iff_forall_localRep_ae_eq`). This works for any fibre bundle because
+each trivialization is injective on its source and nullity is local.
 
 The model fibre needs only a continuous extended norm for the definition, so the representatives
 can take values in `ℝ≥0∞`. For operator spaces, `ContinuousLinearMap.instContinuousENorm`
@@ -67,6 +69,49 @@ variable [IsManifold I 1 M] [MeasurableSpace E] [BorelSpace E]
   {G : Type*} [TopologicalSpace G] {W : M → Type*} [∀ x, TopologicalSpace (W x)]
   [TopologicalSpace (TotalSpace G W)] [FiberBundle G W]
 
+/-- Two sections of a fibre bundle whose local representatives agree almost everywhere in the charts
+and trivializations of an open cover agree almost everywhere. The cover may be uncountable and the
+manifold may have boundary or corners. -/
+theorem ae_eq_of_iUnion_eq_univ {ι : Type*} (β : ι → M) (D : ι → Set M)
+    (hD : ∀ j, IsOpen (D j)) (hDβ : ∀ j, D j ⊆ FirstJetBundle.baseSet (H := H) G W (β j))
+    (hcover : ⋃ j, D j = univ) (μ : Measure E) [μ.IsAddHaarMeasure] {u v : (x : M) → W x}
+    (h : ∀ j, FirstJetBundle.localRep I G u (β j) =ᵐ[μ.restrict (extChartAt I (β j) '' D j)]
+      FirstJetBundle.localRep I G v (β j)) :
+    ∀ᶠ x in Manifold.ae I M, u x = v x := by
+  refine Manifold.ae_iff.2 (isNullSet_iff_forall_exists_nhds.2 fun x _ ↦ ?_)
+  obtain ⟨j, hj⟩ := mem_iUnion.1 (hcover ▸ mem_univ x)
+  have hs : D j ⊆ (chartAt H (β j)).source :=
+    fun _ hy ↦ ((FirstJetBundle.mem_baseSet_iff G W).1 (hDβ j hy)).2
+  refine ⟨D j, (hD j).mem_nhds hj, isNullSet_of_measure_extend_image_eq_zero
+    (inter_subset_right.trans hs) (IsManifold.chart_mem_maximalAtlas (β j)) μ ?_⟩
+  have hmeas := ((hD j).isChartMeasurable (I := I)).image_extChartAt (β j)
+    (by rwa [extChartAt_source])
+  have heq := (ae_restrict_iff' hmeas).1 (h j)
+  refine measure_mono_null ?_ (MeasureTheory.ae_iff.1 heq)
+  rintro _ ⟨z, ⟨hne, hz⟩, rfl⟩ he
+  have he' : FirstJetBundle.localRep I G u (β j) (extChartAt I (β j) z) =
+      FirstJetBundle.localRep I G v (β j) (extChartAt I (β j) z) := he ⟨z, hz, rfl⟩
+  rw [FirstJetBundle.localRep_extChartAt I G _ (hs hz),
+    FirstJetBundle.localRep_extChartAt I G _ (hs hz)] at he'
+  have hb := ((FirstJetBundle.mem_baseSet_iff G W).1 (hDβ j hz)).1
+  let : ∀ x, Nonempty (W x) := fun x ↦ ⟨u x⟩
+  apply hne
+  simpa only [Trivialization.symm_apply_apply_mk _ hb] using
+    congrArg ((trivializationAt G W (β j)).symm z) he'
+
+omit [IsManifold I 1 M] in
+/-- The local representatives of two sections which agree almost everywhere agree almost everywhere
+in every preferred chart. -/
+theorem localRep_ae_eq_of_ae_eq {u v : (x : M) → W x}
+    (huv : ∀ᶠ x in Manifold.ae I M, u x = v x) (α : M) :
+    FirstJetBundle.localRep I G u α =ᵐ[(Module.finBasis ℝ E).addHaar.restrict
+      ((extChartAt I α).target ∩ (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet)]
+      FirstJetBundle.localRep I G v α := by
+  refine (ae_restrict_iff' ((isChartMeasurable_def _).1
+    ((trivializationAt G W α).open_baseSet.isChartMeasurable (I := I)) α)).2 ?_
+  filter_upwards [(Manifold.ae_iff_of_isAddHaarMeasure _).1 huv α] with y hy hmem
+  rw [FirstJetBundle.localRep_apply, FirstJetBundle.localRep_apply, hy hmem.1]
+
 variable (I G) in
 /-- If two sections of a fibre bundle agree almost everywhere in the charts and trivializations
 of an open cover, their local representatives agree almost everywhere in every preferred chart.
@@ -78,32 +123,25 @@ theorem localRep_ae_eq_of_iUnion_eq_univ {ι : Type*} (β : ι → M) (D : ι �
       FirstJetBundle.localRep I G v (β j)) (α : M) :
     FirstJetBundle.localRep I G u α =ᵐ[(Module.finBasis ℝ E).addHaar.restrict
       ((extChartAt I α).target ∩ (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet)]
-      FirstJetBundle.localRep I G v α := by
-  have huv : ∀ᶠ x in Manifold.ae I M, u x = v x := by
-    refine Manifold.ae_iff.2 (isNullSet_iff_forall_exists_nhds.2 fun x _ ↦ ?_)
-    obtain ⟨j, hj⟩ := mem_iUnion.1 (hcover ▸ mem_univ x)
-    have hs : D j ⊆ (chartAt H (β j)).source :=
-      fun _ hy ↦ ((FirstJetBundle.mem_baseSet_iff G W).1 (hDβ j hy)).2
-    refine ⟨D j, (hD j).mem_nhds hj, isNullSet_of_measure_extend_image_eq_zero
-      (inter_subset_right.trans hs) (IsManifold.chart_mem_maximalAtlas (β j)) μ ?_⟩
-    have hmeas := ((hD j).isChartMeasurable (I := I)).image_extChartAt (β j)
-      (by rwa [extChartAt_source])
-    have heq := (ae_restrict_iff' hmeas).1 (h j)
-    refine measure_mono_null ?_ (MeasureTheory.ae_iff.1 heq)
-    rintro _ ⟨z, ⟨hne, hz⟩, rfl⟩ he
-    have he' : FirstJetBundle.localRep I G u (β j) (extChartAt I (β j) z) =
-        FirstJetBundle.localRep I G v (β j) (extChartAt I (β j) z) := he ⟨z, hz, rfl⟩
-    rw [FirstJetBundle.localRep_extChartAt I G _ (hs hz),
-      FirstJetBundle.localRep_extChartAt I G _ (hs hz)] at he'
-    have hb := ((FirstJetBundle.mem_baseSet_iff G W).1 (hDβ j hz)).1
-    let : ∀ x, Nonempty (W x) := fun x ↦ ⟨u x⟩
-    apply hne
-    simpa only [Trivialization.symm_apply_apply_mk _ hb] using
-      congrArg ((trivializationAt G W (β j)).symm z) he'
-  refine (ae_restrict_iff' ((isChartMeasurable_def _).1
-    ((trivializationAt G W α).open_baseSet.isChartMeasurable (I := I)) α)).2 ?_
-  filter_upwards [(Manifold.ae_iff_of_isAddHaarMeasure _).1 huv α] with y hy hmem
-  rw [FirstJetBundle.localRep_apply, FirstJetBundle.localRep_apply, hy hmem.1]
+      FirstJetBundle.localRep I G v α :=
+  localRep_ae_eq_of_ae_eq (ae_eq_of_iUnion_eq_univ β D hD hDβ hcover μ h) α
+
+/-- Two sections agree almost everywhere exactly when their local representatives do in every
+preferred chart. -/
+theorem ae_eq_iff_forall_localRep_ae_eq {u v : (x : M) → W x} :
+    (∀ᶠ x in Manifold.ae I M, u x = v x) ↔
+      ∀ α, FirstJetBundle.localRep I G u α =ᵐ[(Module.finBasis ℝ E).addHaar.restrict
+        ((extChartAt I α).target ∩ (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet)]
+        FirstJetBundle.localRep I G v α := by
+  refine ⟨localRep_ae_eq_of_ae_eq, fun h ↦ ae_eq_of_iUnion_eq_univ (fun α ↦ α)
+    (fun α ↦ FirstJetBundle.baseSet (H := H) G W α) (fun α ↦ ?_) (fun _ ↦ subset_rfl)
+    (iUnion_eq_univ_iff.2 fun x ↦ ⟨x, ?_⟩) _ fun α ↦ ae_restrict_of_ae_restrict_of_subset ?_ (h α)⟩
+  · exact FirstJetBundle.isOpen_baseSet G W α
+  · exact FirstJetBundle.mem_baseSet_self G W x
+  · rintro _ ⟨x, hx, rfl⟩
+    obtain ⟨hx, hxs⟩ := (FirstJetBundle.mem_baseSet_iff G W).1 hx
+    rw [← extChartAt_source I] at hxs
+    exact ⟨(extChartAt I α).map_source hxs, by rwa [mem_preimage, (extChartAt I α).left_inv hxs]⟩
 
 end AlmostEverywhere
 

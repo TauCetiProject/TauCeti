@@ -24,8 +24,10 @@ As a consequence, `ofSection` determines a locally integrable section almost eve
 locally integrable sections with the same distributional section have readings agreeing almost
 everywhere in every preferred chart
 (`TauCeti.BundleDistribution.localRep_ae_eq_of_ofSection_eq`,
-`TauCeti.BundleDistribution.ofSection_eq_ofSection_iff`), since `Distribution.ofFun` is injective
-on locally integrable functions modulo null sets. On continuous sections `ofSection` is injective
+`TauCeti.BundleDistribution.ofSection_eq_ofSection_iff`), that is, they agree almost everywhere on
+the manifold (`TauCeti.BundleDistribution.ofSection_eq_ofSection_iff_ae_eq`), since
+`Distribution.ofFun` is injective on locally integrable functions modulo null sets. On continuous
+sections `ofSection` is injective
 (`TauCeti.BundleDistribution.ofSection_injective_of_continuous`): the chart readings of a
 continuous section are continuous on their domain (`Continuous.continuousOn_localRep`), which
 is precisely the chart target (`TauCeti.baseSetChart_target_dualDensity`).
@@ -150,5 +152,14 @@ theorem BundleDistribution.ofSection_eq_ofSection_iff {v : (x : M) → W x}
         ((extChartAt I α).target ∩ (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet)]
         FirstJetBundle.localRep I G v α :=
   ⟨BundleDistribution.localRep_ae_eq_of_ofSection_eq hu hv, BundleDistribution.ofSection_congr_ae⟩
+
+/-- Two locally integrable sections define the same distributional section exactly when they agree
+almost everywhere on the manifold. -/
+theorem BundleDistribution.ofSection_eq_ofSection_iff_ae_eq {v : (x : M) → W x}
+    (hu : LocallyIntegrableSection I G u) (hv : LocallyIntegrableSection I G v) :
+    BundleDistribution.ofSection I G u = BundleDistribution.ofSection I G v ↔
+      ∀ᶠ x in Manifold.ae I M, u x = v x :=
+  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
+  (ofSection_eq_ofSection_iff hu hv).trans ae_eq_iff_forall_localRep_ae_eq.symm
 
 end TauCeti
