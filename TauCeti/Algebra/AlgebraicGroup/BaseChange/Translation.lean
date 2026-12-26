@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.LeftTranslation
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
 import TauCeti.Algebra.Coalgebra.BaseChange
 import TauCeti.Algebra.TensorProduct.BaseChange
@@ -14,7 +15,7 @@ import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.LinearAlgebra.End.TensorProduct
 
 /-!
-# Right translation commutes with base change
+# Translations commute with base change
 
 Let `H` be a commutative Hopf algebra over `R`, the coordinate ring of an affine group `G`, and
 let `S` be a commutative `R`-algebra. A point `g : H →ₐ[R] R` of `G` has a base change
@@ -24,6 +25,8 @@ translation by the base-changed point is the scalar extension of right translati
 ```text
 ρ_{g_S} (s ⊗ h) = s ⊗ ρ_g h.
 ```
+
+The same holds for left translations.
 
 A point is *locally unipotent* when every function is killed by some power of `ρ_g - 1`; when `H`
 is a `ℚ`-algebra, these are the points that have a logarithm (`TauCeti.HopfAlgebra.logPoint`). By
@@ -35,6 +38,8 @@ converse holds whenever `h ↦ 1 ⊗ h` is injective: for instance when `S` is f
 
 * `TauCeti.HopfAlgebra.rightTranslationAlgHom_pointsBaseChange`: right translation by a
   base-changed point is the scalar extension of right translation by the point.
+* `TauCeti.HopfAlgebra.leftTranslationAlgEquiv_pointsBaseChange_tmul`: the same for left
+  translation, on pure tensors.
 * `WithConv.exists_pow_rightTranslationAlgHom_pointsBaseChange_sub_one_apply_eq_zero`:
   the base change of a locally unipotent point is locally unipotent.
 * `WithConv.exists_pow_rightTranslationAlgHom_pointsBaseChange_sub_one_apply_eq_zero_iff`:
@@ -82,6 +87,17 @@ theorem rightTranslationAlgHom_pointsBaseChange_tmul (g : WithConv (H →ₐ[R] 
       s ⊗ₜ[R] rightTranslationAlgHom g h := by
   rw [rightTranslationAlgHom_pointsBaseChange, Algebra.TensorProduct.map_tmul, AlgHom.coe_id,
     id_eq]
+
+/-- Left translation by the base change of a point `g` sends `s ⊗ h` to `s ⊗ λ_g h`, where `λ_g` is
+left translation by `g`. -/
+@[simp]
+theorem leftTranslationAlgEquiv_pointsBaseChange_tmul (g : WithConv (H →ₐ[R] R)) (s : S) (h : H) :
+    leftTranslationAlgEquiv (AlgHom.pointsBaseChange S g) (s ⊗ₜ[R] h) =
+      s ⊗ₜ[R] leftTranslationAlgEquiv g h := by
+  rw [leftTranslationAlgEquiv_apply, leftTranslationAlgEquiv_apply, TensorProduct.comul_tmul]
+  induction Coalgebra.comul (R := R) h with
+  | add y z hy hz => simp only [tmul_add, map_add, hy, hz]
+  | tmul y z => simp
 
 end CommSemiring
 

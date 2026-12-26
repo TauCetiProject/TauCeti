@@ -816,7 +816,7 @@ private theorem exists_forall_ge_forall_rightInverse
     (mul_le_mul_of_nonneg_right (hK ▸ le_max_left _ _) (by positivity)).trans_lt hsmall₁
   exact finiteDimensional_and_finrank_ker_eq hM₁ hM₂ hι₁ hι₂ (by linarith) h2TR hRpos hL hRL hB0
     hB₁ hB₂ ((memLp_uncurry_gluedCoeff hM₁ hM₂ R).2.mono fun z h ↦ hB ▸ h) (by positivity)
-    (ae_norm_uncurry_gluedCoeff_sub_le_left hT₁ hT₂ hε0.le hRpos hRT₁ hRT₂) hQ₁ hQ₂ hQ hR₂₁ hR₂₂
+    (ae_norm_uncurry_gluedCoeff_sub_le_left hT₁ hT₂ hRpos hRT₁ hRT₂) hQ₁ hQ₂ hQ hR₂₁ hR₂₂
     hsmall₁ hsmall₂
 
 variable [CompleteSpace W] in

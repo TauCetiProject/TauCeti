@@ -38,8 +38,9 @@ its cylinder masses are.
 
 * `SimpleGraph.instMeasurableSingletonClass` — singletons of graphs on a countable vertex type are
   measurable;
-* `SimpleGraph.measurableSet_Iic` — on a countable vertex type, the subgraphs of a fixed graph
-  form a measurable set;
+* `SimpleGraph.measurableSet_Iic` and `SimpleGraph.measurableSet_Ici` — on a countable vertex
+  type, the subgraphs of a fixed graph form a measurable set, and so do its supergraphs;
+* `SimpleGraph.instMeasurableSup₂` — the union of two graphs depends measurably on the pair;
 * `SimpleGraph.measurable_comap` — pulling back along a map of vertex types is measurable;
 * `SimpleGraph.measurable_restrictFin` — taking a window is measurable;
 * `SimpleGraph.measurable_compl` — taking the complement is measurable;
@@ -49,6 +50,8 @@ its cylinder masses are.
   the edge indicator of one pair, or of all pairs, is measurable;
 * `SimpleGraph.measurable_fromEdgeSet_setOf` — the graph spanned by a family of truth values
   indexed by the pairs depends measurably on the family;
+* `SimpleGraph.measurable_decide_le` — on a countable vertex type, the indicators that a graph
+  contains each member of a family of graphs depend measurably on the graph;
 * `SimpleGraph.isPiSystem_restrictFinCylinders` and
   `SimpleGraph.generateFrom_restrictFinCylinders` — the window cylinders are a π-system
   generating the sigma-algebra on `SimpleGraph ℕ`;
@@ -88,6 +91,16 @@ theorem measurableSet_Iic [Countable V] (H : SimpleGraph V) : MeasurableSet (Set
   rw [this]
   exact measurableSet_setOfPred.2 <| Measurable.forall fun v => .forall fun w =>
     (measurable_iff_adj.1 measurable_id v w).imp measurable_const
+
+/-- On a countable vertex type, the supergraphs of a fixed graph form a measurable set: a graph lies
+above `H` when each of the countably many edges of `H` is one of its edges. -/
+theorem measurableSet_Ici [Countable V] (H : SimpleGraph V) : MeasurableSet (Set.Ici H) := by
+  have : Set.Ici H = {G | ∀ v w, H.Adj v w → G.Adj v w} := by
+    ext G
+    rw [Set.mem_Ici, le_iff_adj, Set.mem_ofPred_eq]
+  rw [this]
+  exact measurableSet_setOfPred.2 <| Measurable.forall fun v => .forall fun w =>
+    measurable_const.imp (measurable_iff_adj.1 measurable_id v w)
 
 variable {W : Type*}
 
@@ -158,6 +171,16 @@ theorem measurable_adjArray {V : Type*} :
     simp only [adjArray_apply]
     exact (measurable_of_countable (fun q : Prop => decide q)).comp
       (measurable_iff_adj.1 measurable_id i j)
+
+open Classical in
+/-- The indicators that a graph contains each member of a family of graphs depend measurably on
+the graph. -/
+theorem measurable_decide_le [Countable V] {ι : Type*} (K : ι → SimpleGraph V) :
+    Measurable fun (G : SimpleGraph V) (j : ι) ↦ decide (K j ≤ G) :=
+  measurable_pi_iff.2 fun j ↦ measurable_to_bool <| by
+    convert measurableSet_Ici (K j) using 1
+    ext G
+    simp
 
 /-! ### Window cylinders -/
 
