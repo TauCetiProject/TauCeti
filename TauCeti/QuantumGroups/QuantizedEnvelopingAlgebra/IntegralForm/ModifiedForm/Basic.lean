@@ -21,12 +21,14 @@ modified form acts on `M` by `(u 1_μ) m = u m_μ`, where `m_μ` is the componen
 the map `x ↦ x m` is the one given by the universal property of the summands `U_R 1_μ`. The modified
 form is itself such a module, and the product is this action.
 
-The summands are defined over every `R`, by a presentation. That for `R = ℤ[v, v⁻¹]` this is
-Lusztig's subalgebra of the modified form over `ℚ(v)` is not proved here.
+The summands are defined over every `R`, by a presentation. For `R = ℤ[v, v⁻¹]` this is Lusztig's
+subalgebra of the modified form over `ℚ(v)`; see `ModifiedForm.map_injective` and
+`ModifiedForm.range_map` in `ModifiedForm/BaseChange.lean`.
 
 ## Main definitions
 
 * `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm D R`: the modified form `⨁_μ U_R 1_μ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.toDirectSum`: the modified form as a direct sum.
 * `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.lift`: `U_R`-linear maps out of the modified form
   are the families of `U_R`-linear maps out of the `U_R 1_μ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsWeightGrading.act`: the action of the modified form on a
@@ -96,6 +98,20 @@ variable (D R) in
 noncomputable def proj (μ : X) :
     ModifiedForm D R →ₗ[IntegralFormBaseChange D R] WeightQuotient D R μ :=
   DirectSum.component (IntegralFormBaseChange D R) X (fun μ => WeightQuotient D R μ) μ
+
+variable (D R) in
+/-- The modified form as the direct sum of the `U_R 1_μ`, as a `U_R`-module. -/
+noncomputable def toDirectSum :
+    ModifiedForm D R ≃ₗ[IntegralFormBaseChange D R] ⨁ μ : X, WeightQuotient D R μ :=
+  LinearEquiv.refl _ _
+
+omit [DecidableEq X] in
+@[simp] theorem toDirectSum_apply (x : ModifiedForm D R) (μ : X) :
+    toDirectSum D R x μ = proj D R μ x := (rfl)
+
+omit [DecidableEq X] in
+@[simp] theorem proj_toDirectSum_symm (x : ⨁ μ : X, WeightQuotient D R μ) (μ : X) :
+    proj D R μ ((toDirectSum D R).symm x) = x μ := (rfl)
 
 variable (D R) in
 /-- The idempotent `1_μ` of the modified form. -/
