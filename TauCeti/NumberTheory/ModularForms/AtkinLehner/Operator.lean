@@ -172,23 +172,17 @@ theorem coe_atkinLehnerOperator (hQ : 0 < Q) (hQN : Q ∣ N) (h : IsAtkinLehnerM
 /-- **The Atkin–Lehner slash operator on cusp forms** `S_k(Γ₀(N))`. -/
 noncomputable def atkinLehnerOperatorCusp (hQ : 0 < Q) (hQN : Q ∣ N)
     (h : IsAtkinLehnerMatrix N Q M) (k : ℤ) :
-    CuspForm ((Gamma0 N).map (mapGL ℝ)) k →ₗ[ℂ] CuspForm ((Gamma0 N).map (mapGL ℝ)) k where
-  toFun f :=
-    CuspForm.mcast rfl (CuspForm.translate f (atkinLehnerGL hQ h))
-      (Gamma0_map_inv_conjAct_atkinLehnerGL_eq hQ hQN h).symm
-  map_add' f g := by
-    ext z
-    exact congr_fun (SlashAction.add_slash k (atkinLehnerGL hQ h) ⇑f ⇑g) z
-  map_smul' c f := by
-    ext z
-    exact congr_fun
-      (ModularForm.smul_slash_of_det_pos k (val_det_atkinLehnerGL_pos hQ h) ⇑f c) z
+    CuspForm ((Gamma0 N).map (mapGL ℝ)) k →ₗ[ℂ] CuspForm ((Gamma0 N).map (mapGL ℝ)) k :=
+  CuspForm.normalizerSlashₗ (val_det_atkinLehnerGL_pos hQ h)
+    (inv_mem_iff.mp (Subgroup.conjAct_pointwise_smul_iff.mp
+      (Gamma0_map_inv_conjAct_atkinLehnerGL_eq hQ hQN h)))
 
 /-- On underlying functions the cusp-form Atkin–Lehner operator is `⇑f ∣[k] W`. -/
 @[simp]
 theorem coe_atkinLehnerOperatorCusp (hQ : 0 < Q) (hQN : Q ∣ N) (h : IsAtkinLehnerMatrix N Q M)
     (f : CuspForm ((Gamma0 N).map (mapGL ℝ)) k) :
-    (⇑(atkinLehnerOperatorCusp hQ hQN h k f) : ℍ → ℂ) = ⇑f ∣[k] atkinLehnerGL hQ h := (rfl)
+    (⇑(atkinLehnerOperatorCusp hQ hQN h k f) : ℍ → ℂ) = ⇑f ∣[k] atkinLehnerGL hQ h :=
+  CuspForm.coe_normalizerSlashₗ _ _ f
 
 /-- **The two Atkin–Lehner slash operators agree under the coercion** `S_k(Γ₀(N)) → M_k(Γ₀(N))`:
 both slash by `W`, which does not see whether a form vanishes at the cusps. This is the
@@ -328,7 +322,8 @@ theorem Nat.IsExactDivisor.coe_atkinLehnerOperator (h : Q ∥ N)
 theorem Nat.IsExactDivisor.coe_atkinLehnerOperatorCusp (h : Q ∥ N)
     (f : CuspForm ((Gamma0 N).map (mapGL ℝ)) k) :
     (⇑(h.atkinLehnerOperatorCusp k f) : ℍ → ℂ) =
-      ⇑f ∣[k] atkinLehnerGL h.pos (isAtkinLehnerMatrix_atkinLehnerMatrix h) := (rfl)
+      ⇑f ∣[k] atkinLehnerGL h.pos (isAtkinLehnerMatrix_atkinLehnerMatrix h) :=
+  TauCeti.coe_atkinLehnerOperatorCusp _ _ _ f
 
 /-- **`W_Q` is the slash by any Atkin–Lehner matrix for `Q`.** -/
 theorem Nat.IsExactDivisor.atkinLehnerOperator_eq (h : Q ∥ N) (h' : IsAtkinLehnerMatrix N Q M)
@@ -450,9 +445,10 @@ theorem Nat.IsExactDivisor.atkinLehnerOperator_one (h : 1 ∥ N)
 /-- **The cusp-form `W_1` is the identity** on `S_k(Γ₀(N))`. -/
 @[simp]
 theorem Nat.IsExactDivisor.atkinLehnerOperatorCusp_one (h : 1 ∥ N)
-    (f : CuspForm ((Gamma0 N).map (mapGL ℝ)) k) : h.atkinLehnerOperatorCusp k f = f :=
-  DFunLike.coe_injective <| h.slash_atkinLehnerGL_one ⇑f fun γ hγ ↦
-    SlashInvariantForm.slash_action_eqn f γ hγ
+    (f : CuspForm ((Gamma0 N).map (mapGL ℝ)) k) : h.atkinLehnerOperatorCusp k f = f := by
+  apply DFunLike.coe_injective
+  rw [h.coe_atkinLehnerOperatorCusp]
+  exact h.slash_atkinLehnerGL_one ⇑f fun γ hγ ↦ SlashInvariantForm.slash_action_eqn f γ hγ
 
 /-- The Fricke matrix read as an Atkin–Lehner matrix for `Q = N` is `frickeGL ℝ N`. The `NeZero`
 instance that `frickeGL` asks for is supplied by the positivity hypothesis. -/

@@ -176,24 +176,17 @@ theorem coe_atkinLehnerOperatorGamma1 (hQ : 0 < Q) (hQN : Q ∣ N)
 `atkinLehnerOperatorGamma1`. -/
 noncomputable def atkinLehnerOperatorGamma1Cusp (hQ : 0 < Q) (hQN : Q ∣ N)
     (h : IsAtkinLehnerMatrix N Q M) (k : ℤ) :
-    CuspForm ((Gamma1 N).map (mapGL ℝ)) k →ₗ[ℂ] CuspForm ((Gamma1 N).map (mapGL ℝ)) k where
-  toFun f :=
-    CuspForm.mcast rfl (CuspForm.translate f (atkinLehnerGL hQ h))
-      (Gamma1_map_inv_conjAct_atkinLehnerGL_eq hQ hQN h).symm
-  map_add' f g := by
-    ext z
-    exact congr_fun (SlashAction.add_slash k (atkinLehnerGL hQ h) ⇑f ⇑g) z
-  map_smul' c f := by
-    ext z
-    exact congr_fun
-      (ModularForm.smul_slash_of_det_pos k (val_det_atkinLehnerGL_pos hQ h) ⇑f c) z
+    CuspForm ((Gamma1 N).map (mapGL ℝ)) k →ₗ[ℂ] CuspForm ((Gamma1 N).map (mapGL ℝ)) k :=
+  CuspForm.normalizerSlashₗ (val_det_atkinLehnerGL_pos hQ h)
+    (inv_mem_iff.mp (Subgroup.conjAct_pointwise_smul_iff.mp
+      (Gamma1_map_inv_conjAct_atkinLehnerGL_eq hQ hQN h)))
 
 /-- On underlying functions the Atkin–Lehner operator on `S_k(Γ₁(N))` is `⇑f ∣[k] W`. -/
 @[simp]
 theorem coe_atkinLehnerOperatorGamma1Cusp (hQ : 0 < Q) (hQN : Q ∣ N)
     (h : IsAtkinLehnerMatrix N Q M) (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) :
     (⇑(atkinLehnerOperatorGamma1Cusp hQ hQN h k f) : ℍ → ℂ) = ⇑f ∣[k] atkinLehnerGL hQ h :=
-  (rfl)
+  CuspForm.coe_normalizerSlashₗ _ _ f
 
 /-- **The two Atkin–Lehner operators on `Γ₁(N)` agree under the coercion**
 `S_k(Γ₁(N)) → M_k(Γ₁(N))`: both slash by `W`. -/

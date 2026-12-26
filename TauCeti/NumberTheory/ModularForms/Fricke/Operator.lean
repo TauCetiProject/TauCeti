@@ -32,22 +32,21 @@ The **normalized** Fricke operator is `𝒲_N = (√N) ^ (2 - k) • (· ∣[k] 
 scalar down to `(-1) ^ k` and so is an involution in even weight — the weights the sign theory
 lives in. Statements about signs, eigenvalues and functional equations are about `𝒲_N`, not about
 the map defined here. The name `frickeOperator` is AINTLIB's own name for the un-normalized map
-that this file ports; a consumer wanting `𝒲_N` must supply the normalization.
+that this file ports; `normalizedFrickeOperator` in `Fricke/Normalized.lean` supplies `𝒲_N`.
 
 ## Construction
 
-Both operators are mathlib's `ModularForm.translate`/`CuspForm.translate` — which slash by an
-arbitrary `g : GL (Fin 2) ℝ` and carry holomorphy and the cusp conditions with them — transported
-back to level `Γ₁(N)` along `Gamma1_map_inv_conjAct_frickeGL_eq` with `mcast`. This is the
-construction `diamondOpAux` of `TauCeti/NumberTheory/ModularForms/DiamondOperators.lean` already
-uses for conjugation by `Γ₀(N)`. Nothing about the cusps is proved here.
+The operators specialize `ModularForm.normalizerSlashₗ` and `CuspForm.normalizerSlashₗ`,
+respectively, using `Gamma1_map_inv_conjAct_frickeGL_eq`. The shared constructions translate
+and restrict back to the original level; Mathlib carries holomorphy and the cusp conditions.
+Diamond operators specialize the same modular-form and cusp-form constructions at `Γ₀(N)`
+representatives normalizing `Γ₁(N)`.
 
 ## `ℂ`-linearity
 
-Scalars commute past a slash only on the positive-determinant branch — mathlib's
-`ModularForm.smul_slash` otherwise carries the twist `σ A c`, which is complex conjugation.
-`det W = N > 0`, so `ModularForm.smul_slash_of_det_pos` of
-`TauCeti/NumberTheory/ModularForms/Basic.lean` applies and gives `map_smul'` for both operators.
+Positive determinant is the hypothesis both normalizer slash constructions require for
+complex linearity. Here `det W = N > 0`; the shared translation maps use
+`ModularForm.smul_slash_of_det_pos` to commute scalars past the slash.
 
 ## The diamond shift
 
@@ -206,24 +205,17 @@ public theorem coe_frickeOperator (f : ModularForm ((Gamma1 N).map (mapGL ℝ)) 
   ModularForm.coe_normalizerSlashₗ _ _ f
 
 /-- **The Fricke slash operator on cusp forms** `S_k(Γ₁(N))`: the cusp-form counterpart of
-`frickeOperator`, built the same way from `CuspForm.translate`, so vanishing at the cusps comes
-from mathlib exactly as boundedness does. -/
+`frickeOperator`. It is the slash by `W` on `S_k(Γ₁(N))`. -/
 public noncomputable def frickeOperatorCusp (k : ℤ) :
-    CuspForm ((Gamma1 N).map (mapGL ℝ)) k →ₗ[ℂ] CuspForm ((Gamma1 N).map (mapGL ℝ)) k where
-  toFun f :=
-    CuspForm.mcast rfl (CuspForm.translate f (frickeGL ℝ N))
-      Gamma1_map_inv_conjAct_frickeGL_eq.symm
-  map_add' f g := by
-    ext z
-    exact congr_fun (SlashAction.add_slash k (frickeGL ℝ N) ⇑f ⇑g) z
-  map_smul' c f := by
-    ext z
-    exact congr_fun (ModularForm.smul_slash_of_det_pos k val_det_frickeGL_pos ⇑f c) z
+    CuspForm ((Gamma1 N).map (mapGL ℝ)) k →ₗ[ℂ] CuspForm ((Gamma1 N).map (mapGL ℝ)) k :=
+  CuspForm.normalizerSlashₗ val_det_frickeGL_pos
+    (inv_mem_iff.mp (Subgroup.conjAct_pointwise_smul_iff.mp Gamma1_map_inv_conjAct_frickeGL_eq))
 
 /-- On underlying functions the Fricke slash operator on cusp forms is `⇑f ∣[k] W`. -/
 @[simp]
 public theorem coe_frickeOperatorCusp (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) :
-    (⇑(frickeOperatorCusp (N := N) k f) : ℍ → ℂ) = ⇑f ∣[k] frickeGL ℝ N := (rfl)
+    (⇑(frickeOperatorCusp (N := N) k f) : ℍ → ℂ) = ⇑f ∣[k] frickeGL ℝ N :=
+  CuspForm.coe_normalizerSlashₗ _ _ f
 
 /-- **The two Fricke slash operators agree under the coercion** `S_k(Γ₁(N)) → M_k(Γ₁(N))`:
 both slash by `W`, which does not see whether a form vanishes at the cusps. This is the
