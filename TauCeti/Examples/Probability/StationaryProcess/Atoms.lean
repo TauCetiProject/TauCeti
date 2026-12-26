@@ -33,14 +33,15 @@ namespace TauCeti.Examples
 
 /-! ### The random-phase cosine -/
 
-/-- Each of the two spectral lines of the random-phase cosine has mass `1/2`. -/
+/-- For `ν ≠ 0`, the spectral line at `ν` of the random-phase cosine has mass `1/2`. -/
 theorem measureReal_spectralMeasure_randomPhaseCosine_singleton {ν : ℝ} (hν : ν ≠ 0) :
     (spectralMeasure (randomPhaseCosine ν)).real {ν} = 1 / 2 := by
   have h : -ν ≠ ν := fun h ↦ hν (by linarith)
   simp [measureReal_def, h]
 
-/-- At its own frequency the averages of the random-phase cosine converge to `(1/2, -i/2)`. -/
-theorem tendsto_average_randomPhaseCosine {ν : ℝ} (hν : ν ≠ 0) :
+/-- At its own frequency the averages of the random-phase cosine modulated by `exp (-2πiνt)`
+converge to `(1/2, -i/2)`. -/
+theorem tendsto_average_exp_smul_randomPhaseCosine {ν : ℝ} (hν : ν ≠ 0) :
     Tendsto (fun T : ℝ ↦
         T⁻¹ • ∫ t in (0 : ℝ)..T, cexp (-(2 * π * ν * t * I)) • randomPhaseCosine ν t)
       atTop (𝓝 !₂[(1 / 2 : ℂ), -I / 2]) := by
@@ -68,8 +69,9 @@ theorem tendsto_average_randomPhaseCosine {ν : ℝ} (hν : ν ≠ 0) :
 example : ‖(!₂[(1 / 2 : ℂ), -I / 2] : EuclideanSpace ℂ (Fin 2))‖ ^ 2 = 1 / 2 := by
   norm_num [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
 
-/-- Off its two spectral lines the averages of the random-phase cosine tend to `0`. -/
-theorem tendsto_average_randomPhaseCosine_zero {ν ξ : ℝ} (h : ξ ≠ ν) (h' : ξ ≠ -ν) :
+/-- Off its two spectral lines the averages of the random-phase cosine modulated by
+`exp (-2πiξt)` tend to `0`. -/
+theorem tendsto_average_exp_smul_randomPhaseCosine_zero {ν ξ : ℝ} (h : ξ ≠ ν) (h' : ξ ≠ -ν) :
     Tendsto (fun T : ℝ ↦
         T⁻¹ • ∫ t in (0 : ℝ)..T, cexp (-(2 * π * ξ * t * I)) • randomPhaseCosine ν t)
       atTop (𝓝 0) := by
