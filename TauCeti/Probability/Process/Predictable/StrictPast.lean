@@ -28,7 +28,9 @@ is needed to condition a martingale or a jump on the strict past at a predictabl
 
 Comparison events also belong to the strict past if the time set is linearly ordered and its order
 topology is second countable: for a stopping time `σ` and an arbitrary random time `τ`, both
-`{σ < τ}` and `{τ ≤ σ}` are in `𝓕_{τ−}`.
+`{σ < τ}` and `{τ ≤ σ}` are in `𝓕_{τ−}`. The strict pasts of two random times agree on the event
+that the times are equal, when this event belongs to them
+(`MeasureTheory.Filtration.measurableSet_leftMeasurableSpace_inter_eq`).
 
 ## References
 
@@ -102,6 +104,38 @@ theorem measurableSet_leftMeasurableSpace_const_lt (𝓕 : Filtration ι m) (τ 
 theorem le_leftMeasurableSpace_const {s : ι} {t : WithTop ι} (hst : s < t) :
     𝓕 s ≤ 𝓕.leftMeasurableSpace fun _ ↦ t := fun A hA ↦ by
   simpa [hst] using measurableSet_leftMeasurableSpace_inter_const_lt (τ := fun _ ↦ t) hA
+
+/-- The strict past of the constant time `⊥` is the initial σ-algebra. -/
+@[simp]
+theorem leftMeasurableSpace_const_bot (𝓕 : Filtration ι m) :
+    𝓕.leftMeasurableSpace (fun _ ↦ ⊥) = 𝓕 ⊥ :=
+  le_antisymm (leftMeasurableSpace_le_iff.2 ⟨le_rfl, by simp⟩) (𝓕.bot_le_leftMeasurableSpace _)
+
+/-- The strict pasts of two random times `σ` and `τ` agree on the event `{σ = τ}`: if this event
+belongs to `𝓕_{τ−}` and `A` belongs to `𝓕_{σ−}`, then `A ∩ {σ = τ}` belongs to `𝓕_{τ−}`. -/
+theorem measurableSet_leftMeasurableSpace_inter_eq {σ : Ω → WithTop ι}
+    (hA : MeasurableSet[𝓕.leftMeasurableSpace σ] A)
+    (hστ : MeasurableSet[𝓕.leftMeasurableSpace τ] {ω | σ ω = τ ω}) :
+    MeasurableSet[𝓕.leftMeasurableSpace τ] (A ∩ {ω | σ ω = τ ω}) := by
+  rw [leftMeasurableSpace_eq_generateFrom 𝓕 σ] at hA
+  induction A, hA using MeasurableSpace.generateFrom_induction with
+  | hC A hA _ =>
+    obtain hA | ⟨A, t, hA, rfl⟩ := hA
+    · exact (𝓕.bot_le_leftMeasurableSpace τ _ hA).inter hστ
+    · have he : A ∩ {ω | t < σ ω} ∩ {ω | σ ω = τ ω} = A ∩ {ω | t < τ ω} ∩ {ω | σ ω = τ ω} := by
+        ext ω
+        simp +contextual [and_congr_left_iff]
+      rw [he]
+      exact (measurableSet_leftMeasurableSpace_inter_const_lt hA).inter hστ
+  | empty => simp
+  | compl A _ ih =>
+    have he : Aᶜ ∩ {ω | σ ω = τ ω} = {ω | σ ω = τ ω} \ (A ∩ {ω | σ ω = τ ω}) := by
+      grind
+    rw [he]
+    exact hστ.diff ih
+  | iUnion A _ ih =>
+    rw [iUnion_inter]
+    exact .iUnion ih
 
 end Preorder
 
