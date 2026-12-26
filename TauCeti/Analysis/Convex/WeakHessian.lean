@@ -199,9 +199,7 @@ open scoped InnerProductSpace
 /-- **The derivatives of a convex function have bounded variation.** Let `f` be convex on
 the open set `U`, let `W ⊆ U` be open, and let `ψ` be a nonnegative test function
 on `U` with `ψ ≥ 1` on `W`. For an orthonormal basis `b`, the total variation on `W` of the
-derivative `∂_v f` is at most half of `∑ i, (∫ (∂_{bᵢ} ∂_{bᵢ} ψ) f + ∫ (∂_v ∂_v ψ) f)`. The mixed
-second derivatives of `f` are controlled by the pure ones through the polarization identity, and
-those are monotone in the test function because they are nonnegative. -/
+derivative `∂_v f` is at most half of `∑ i, (∫ (∂_{bᵢ} ∂_{bᵢ} ψ) f + ∫ (∂_v ∂_v ψ) f)`. -/
 theorem _root_.ConvexOn.totalVariationOn_fderiv_apply_le (hf : ConvexOn ℝ U f)
     (hWU : W ≤ U) {ψ : 𝓓(U, ℝ)} (hψ0 : ∀ x, 0 ≤ ψ x)
     (hψ1 : ∀ x ∈ W, 1 ≤ ψ x) (b : OrthonormalBasis ι ℝ H) (v : H) :
@@ -248,11 +246,11 @@ theorem _root_.ConvexOn.totalVariationOn_fderiv_apply_le (hf : ConvexOn ℝ U f)
       integral_neg, smul_eq_mul] at hp hm hp' hm'
     rw [hparts]
     linarith [h1.1, h1.2, h2.1, h2.2]
-  have hDf : LocallyIntegrableOn (fun x => fderiv ℝ f x v) U ν := hweak.locallyIntegrableOn_deriv
   calc ∫ x, TestFunction.divergenceCLM Φ x * fderiv ℝ f x v ∂ν
       = ∑ i, ∫ x, ∂_{b i} (φ i) x * fderiv ℝ f x v ∂ν := by
         simp_rw [hdiv, Finset.sum_mul]
-        exact integral_finsetSum _ fun i _ => (∂_{b i} (φ i)).integrable_smul hDf
+        exact integral_finsetSum _ fun i _ => (∂_{b i} (φ i)).integrable_smul
+          hweak.locallyIntegrableOn_deriv
     _ ≤ ∑ i, 2⁻¹ * (∫ x, ∂_{b i} (∂_{b i} ψ) x * f x ∂ν + ∫ x, ∂_{v} (∂_{v} ψ) x * f x ∂ν) :=
         Finset.sum_le_sum fun i _ => hterm i
     _ = _ := (Finset.mul_sum _ _ _).symm

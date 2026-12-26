@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Convex.Section.Basic
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Base
 import TauCeti.Analysis.Convex.AffineNormalization
+import TauCeti.Analysis.Convex.MongeAmpere.GradientHolder
 import TauCeti.Analysis.Convex.MongeAmpere.Vitali
 import TauCeti.Analysis.Convex.MongeAmpere.Hessian.LowerBound
 import TauCeti.Analysis.Convex.MongeAmpere.Hessian.WeakDeriv
@@ -40,9 +41,9 @@ of the power `ε` comes from a level-set estimate and the self-improvement lemma
 `TauCeti.exists_lintegral_rpow_le_of_setLIntegral_lt_le_mul_measure_lt`. To prove the level-set
 estimate, the set `{‖D(∇ u)‖ > M}` is covered by sections `S(y, k)` on which the second derivatives
 have size comparable with `M`; they are found by a stopping argument in the height
-(`ConvexOn.exists_stopping_height`). Engulfing compares sections at `x` and at `y`, which gives the
-threshold for `M`, and small sections at `y` shrink geometrically, which keeps the covering inside a
-slightly larger section at `x`. The local estimates are added up by
+(`ConvexOn.exists_lt_div_two_pow_mul_norm_sq_le`). Engulfing compares sections at `x` and at `y`,
+which gives the threshold for `M`, and small sections at `y` shrink geometrically, which keeps the
+covering inside a slightly larger section at `x`. The local estimates are added up by
 `MeasureTheory.Measure.exists_forall_measure_le_mul_of_forall_convexSection`.
 
 ## Main statements
@@ -194,8 +195,9 @@ private theorem exists_forall_stopping_section (κ : ℝ≥0) :
     refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left hM hc.le)
     rw [Real.div_rpow (by positivity) hd.le, Real.rpow_neg hd.le]
     field_simp
-  obtain ⟨j, T, hj, hrT, hT1, hlow, hupp⟩ := hu.exists_stopping_height hyΩ hh hr hθ ht hγ htγ hd hd1
-    hθ2 hnorm' (hu.exists_lt_mul_norm_sq_of_isLittleO hh hr hA hexp hshrink ht hdeep hnorm' hM0 hMA)
+  obtain ⟨j, T, hj, hrT, hT1, hlow, hupp⟩ := hu.exists_lt_div_two_pow_mul_norm_sq_le hyΩ hh hr hθ
+    ht hγ htγ hd hd1 hθ2 hnorm'
+    (hu.exists_lt_mul_norm_sq_of_isLittleO hh hr hA hexp hshrink ht hdeep hnorm' hM0 hMA)
     ((convexSection_mono_height (by linarith)).trans hxy) hT₀ hM'
   rw [mul_div_assoc] at hrT hT1
   refine ⟨j, T, ?_, hrT, hT1, hlow, hupp⟩
@@ -367,19 +369,12 @@ private theorem exists_forall_lintegral_convexSection_two_mul_le (κ : ℝ≥0) 
     (by positivity) hΩ hu hx hℓ hS.1 hS.2 hlam hκ hlo hhi hd hrT' hT1' rfl _ rfl).1
   set L := (T.linear.toContinuousLinearEquiv : E →L[ℝ] E)
   set L' := (T'.linear.toContinuousLinearEquiv : E →L[ℝ] E)
-  have hL : ‖L'‖ ≤ 2 * ‖L‖ := ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w => by
-    have := AffineEquiv.mul_norm_linear_apply_le_of_forall_add_smul_sub_mem (x := x)
-      (T₂ := T'.toAffineMap) one_pos zero_le_one hT hT1' (fun z hz => by
-        rw [one_smul, add_sub_cancel]
-        exact convexSection_mono_height (by linarith) hz) w
-    rw [one_mul, one_mul, mul_one] at this
-    exact this.trans (by rw [mul_assoc]; gcongr; exact L.le_opNorm w)
   refine hest.trans ?_
   have ha : ENNReal.ofReal (2 * h * ‖L'‖ ^ 2) ≤ 8 * ENNReal.ofReal (h * ‖L‖ ^ 2) := by
     rw [show (8 : ℝ≥0∞) = ENNReal.ofReal 8 by simp, ← ENNReal.ofReal_mul (by norm_num)]
-    refine ENNReal.ofReal_le_ofReal ?_
-    calc 2 * h * ‖L'‖ ^ 2 ≤ 2 * h * (2 * ‖L‖) ^ 2 := by gcongr
-      _ = 8 * (h * ‖L‖ ^ 2) := by ring
+    have := hu.div_two_pow_mul_norm_sq_le hx (h := 2 * h) (by positivity) le_rfl 0
+      (convexSection_mono_height (by linarith)) hT (by simpa using hT1')
+    exact ENNReal.ofReal_le_ofReal (by rw [pow_zero, div_one] at this; linarith)
   have hsub : convexSection Ω u x ℓ (2 * (2 * h) / (4 : ℝ≥0)) ⊆ convexSection Ω u x ℓ h :=
     convexSection_mono_height (by rw [NNReal.coe_ofNat]; linarith)
   calc B * ENNReal.ofReal (2 * h * ‖L'‖ ^ 2) * μ _
@@ -447,11 +442,14 @@ theorem _root_.MeasureTheory.Measure.exists_forall_lintegral_hessian_rpow_le (κ
     ring
   · intro ρ s hρ hρs hs t ht hat
     have := hlevel Ω u x ℓ h lam Lam T hh hΩ hu hx hℓ hloc hlam hκ hlo hhi hT ρ s t hρ hρs hs ht ?_
-    · rwa [Measure.restrict_restrict (measurableSet_lt measurable_const hw), inter_comm,
+    · rwa [Measure.restrict_restrict (measurableSet_lt measurable_const hw),
+        inter_comm {z | (t : ℝ≥0∞) < ‖fderiv ℝ (∇ u) z‖ₑ} (convexSection Ω u x ℓ (ρ * h)),
         Measure.restrict_apply' (hu.isOpen_convexSection hΩ).measurableSet,
-        inter_comm _ (convexSection Ω u x ℓ (s * h))]
-    · rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul C.coe_nonneg,
-        ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_coe_nnreal] at hat
-      exact (ENNReal.ofReal_le_ofReal_iff t.coe_nonneg).1 hat
+        inter_comm {z | (c * t : ℝ≥0∞) < ‖fderiv ℝ (∇ u) z‖ₑ} (convexSection Ω u x ℓ (s * h))]
+    · have hC : (C : ℝ≥0∞) * ENNReal.ofReal a₀ * ENNReal.ofReal ((s - ρ) ^ (-γ)) =
+          ENNReal.ofReal (C * a₀ * (s - ρ) ^ (-γ)) := by
+        rw [ENNReal.ofReal_mul (p := C * a₀) (by positivity),
+          ENNReal.ofReal_mul (p := (C : ℝ)) C.coe_nonneg, ENNReal.ofReal_coe_nnreal]
+      rwa [hC, ENNReal.ofReal_le_coe] at hat
 
 end TauCeti

@@ -37,8 +37,6 @@ null set `N` is at most a multiple of the integral of the Hessian over any open 
 
 ## Main statements
 
-* `TauCeti.differentiableOn_of_forall_isBounded_convexSection`: such a solution is differentiable;
-* `TauCeti.exists_pos_convexSection_fderiv_subset`: small tangent sections lie in a given open set;
 * `TauCeti.hasWeakFDerivOn_gradient_of_mongeAmpereMeasure_bounds`: the pointwise Hessian is the weak
   derivative of the gradient.
 
@@ -59,31 +57,6 @@ open scoped ENNReal NNReal Topology Gradient
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
-
-/-- **Differentiability on a set of centres of compactly contained sections.** Let `u` be convex on
-an open set `Ω`, with `λ μ ≤ MA_u ≤ Λ μ` on `Ω` for the Monge–Ampère measure of `u` extended by `⊤`
-off `Ω`, where `0 < λ`. Let `W ⊆ Ω` be open and `H > 0`, and suppose that every section of height
-`H` centred at a point of `W`, with any supporting slope, is bounded with closure inside `Ω`. Then
-`u` is differentiable on `W`. -/
-theorem differentiableOn_of_forall_isBounded_convexSection {μ : Measure E} [μ.IsAddHaarMeasure]
-    {Ω W : Set E} [DecidablePred (· ∈ Ω)] {u : E → ℝ} {H : ℝ} {lam Lam : ℝ≥0} (hΩ : IsOpen Ω)
-    (hu : ConvexOn ℝ Ω u) (hWo : IsOpen W) (hWΩ : W ⊆ Ω) (hH : 0 < H)
-    (hW : ∀ z ∈ W, ∀ n : E →ₗ[ℝ] ℝ, (∀ w ∈ Ω, u z + (n w - n z) ≤ u w) →
-      Bornology.IsBounded (convexSection Ω u z n H) ∧ closure (convexSection Ω u z n H) ⊆ Ω)
-    (hlam : 0 < lam) (hlo : (lam : ℝ≥0∞) • μ.restrict Ω ≤
-      mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤))
-    (hhi : mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤) ≤
-      (Lam : ℝ≥0∞) • μ.restrict Ω) : DifferentiableOn ℝ u W := by
-  obtain ⟨C, hC⟩ :=
-    Measure.exists_differentiableAt_and_holderOnWith_gradient_of_mongeAmpereMeasure_bounds μ
-      (E := E)
-  intro x hx
-  refine ((hC lam Lam hlam Ω W {x} u H hΩ hWo hWΩ isCompact_singleton (singleton_subset_iff.2 hx) hH
-    (fun z hz => ?_) hlo hhi).1 x rfl).differentiableWithinAt
-  obtain ⟨p, hp⟩ := hu.exists_forall_add_inner_le hΩ (hWΩ hz)
-  refine ⟨p, hp, hW z hz (innerₗ E p) fun w hw => ?_⟩
-  rw [← map_sub, innerₗ_apply_apply, real_inner_comm]
-  exact hp w hw
 
 /-- The Hessian is integrable on a section `S(y, k)`, and the variation of the gradient there is
 finite and controlled by the integral of the Hessian over `S(y, k / q)`. -/
@@ -154,32 +127,6 @@ variable {μ : Measure E} [μ.IsAddHaarMeasure] {Ω : Set E} [DecidablePred (· 
 
 include hΩ hu hVΩ hH hV hlam hlo hhi
 
-/-- **Small tangent sections.** Let `u` be convex on an open set `Ω`, with `λ μ ≤ MA_u ≤ Λ μ` on `Ω`
-for the Monge–Ampère measure of `u` extended by `⊤` off `Ω`, where `0 < λ`. Let `V ⊆ Ω` be open and
-`H > 0`, and suppose that every section of height `H` centred at a point of `V`, with any supporting
-slope, is bounded with closure inside `Ω`. At every point `y` of an open set `O ⊆ V`, the derivative
-of `u` is a supporting slope, and the section `S(y, 2k)` with this slope lies in `O` for some
-`k > 0` with `2 k ≤ H`. -/
-theorem exists_pos_convexSection_fderiv_subset {O : Set E} (hO : IsOpen O) (hOV : O ⊆ V)
-    {y : E} (hy : y ∈ O) :
-    (∀ w ∈ Ω, u y + ((fderiv ℝ u y).toLinearMap w - (fderiv ℝ u y).toLinearMap y) ≤ u w) ∧
-      ∃ k > 0, 2 * k ≤ H ∧ convexSection Ω u y (fderiv ℝ u y).toLinearMap (2 * k) ⊆ O := by
-  have hyV := hOV hy
-  have hdy := (differentiableOn_of_forall_isBounded_convexSection hΩ hu V.isOpen hVΩ hH hV hlam hlo
-    hhi).differentiableAt (V.isOpen.mem_nhds hyV)
-  have hm : ∀ w ∈ Ω, u y + ((fderiv ℝ u y).toLinearMap w - (fderiv ℝ u y).toLinearMap y) ≤ u w :=
-    fun w hw => by
-      rw [← map_sub]
-      exact hu.add_le_of_hasFDerivWithinAt (hVΩ hyV) hw hdy.hasFDerivAt.hasFDerivWithinAt
-  obtain ⟨η, hη, hηO⟩ := Metric.isOpen_iff.1 hO y hy
-  have hyb := hV y hyV (fderiv ℝ u y).toLinearMap hm
-  have h1 := eventually_convexSection_subset_ball_of_mongeAmpereMeasure_bounds hΩ hu (hVΩ hyV)
-    hm hH hyb.1 hyb.2 hlam hlo hhi hη
-  obtain ⟨k, ⟨hk1, hk2⟩, hk0⟩ := (((h1.and (eventually_le_nhds hH)).filter_mono
-    nhdsWithin_le_nhds).and (self_mem_nhdsWithin (s := Ioi (0 : ℝ)))).exists
-  refine ⟨hm, k / 2, half_pos hk0, ?_, ?_⟩ <;> rw [mul_div_cancel₀ _ two_ne_zero]
-  exacts [hk2, hk1.trans hηO]
-
 /-- On an open set where the gradient has finite variation, the variation of the gradient on any
 set is at most a multiple of the integral of the Hessian over any open set that contains it. -/
 private theorem exists_forall_map_variationMeasure_le {e : E} (he : ‖e‖ ≤ 1)
@@ -198,7 +145,8 @@ private theorem exists_forall_map_variationMeasure_le {e : E} (he : ‖e‖ ≤ 
     (fun z hz => hV z (hOV hz)) hlam hκ hlo hhi hFO fun y hy => ?_⟩
   have hyO := hFO hy
   obtain ⟨hm, k, hk, hkH, hkO⟩ :=
-    exists_pos_convexSection_fderiv_subset hΩ hu hVΩ hH hV hlam hlo hhi hO hOV hyO
+    exists_pos_convexSection_fderiv_subset hΩ hu hO (hOV.trans hVΩ) hH
+      (fun z hz => hV z (hOV hz)) hlam hlo hhi hyO
   set m := (fderiv ℝ u y).toLinearMap
   have h2 := isBounded_convexSection_and_closure_subset_of_le hkH (hV y (hOV hyO) m hm)
   have hsub (a : ℝ) (ha : a ≤ 2 * k) : convexSection Ω u y m a ⊆ O :=
@@ -264,10 +212,9 @@ private theorem hasWeakFDerivOn_inner_gradient
     ae_restrict_of_ae (ae_isPositive_fderiv_gradient_and_le_det hΩ hu V.isOpen hVΩ hd hlo)]
     with z hz hzV hzA
   have hdz : DifferentiableAt ℝ (∇ u) z := (hzA hzV).2.2.1
-  have hcomp := (innerSL ℝ e).hasFDerivAt.comp z hdz.hasFDerivAt
-  have hcomp' : HasFDerivAt (fun z => fderiv ℝ u z e) ((innerSL ℝ e).comp (fderiv ℝ (∇ u) z)) z :=
-    hg ▸ hcomp
-  rw [hz hcomp'.differentiableAt, hcomp'.fderiv]
+  have hcomp : HasFDerivAt (fun z => fderiv ℝ u z e) ((innerSL ℝ e).comp (fderiv ℝ (∇ u) z)) z :=
+    hg ▸ (innerSL ℝ e).hasFDerivAt.comp z hdz.hasFDerivAt
+  rw [hz hcomp.differentiableAt, hcomp.fderiv]
 
 /-- **The pointwise Hessian is the weak derivative of the gradient.** Let `u` be convex on an open
 set `Ω`, with `λ μ ≤ MA_u ≤ Λ μ` on `Ω` for the Monge–Ampère measure of `u` extended by `⊤` off `Ω`,
@@ -279,7 +226,7 @@ theorem hasWeakFDerivOn_gradient_of_mongeAmpereMeasure_bounds :
     HasWeakFDerivOn μ V (∇ u) (fderiv ℝ (∇ u)) := by
   refine hasWeakFDerivOn_iff_locally.2 fun y hy => ?_
   obtain ⟨hm, k, hk, hkH, hkV⟩ :=
-    exists_pos_convexSection_fderiv_subset hΩ hu hVΩ hH hV hlam hlo hhi V.isOpen subset_rfl hy
+    exists_pos_convexSection_fderiv_subset hΩ hu V.isOpen hVΩ hH hV hlam hlo hhi hy
   set m := (fderiv ℝ u y).toLinearMap
   have h2 := isBounded_convexSection_and_closure_subset_of_le hkH (hV y hy m hm)
   let S : Opens E := ⟨convexSection Ω u y m k, hu.isOpen_convexSection hΩ⟩

@@ -700,8 +700,8 @@ theorem exists_ball_forall_isBounded_convexSection_of_strictConvexOn (μ : Measu
   · -- The slope `n` is the inner product with a vector `p`.
     set p := (InnerProductSpace.toDual ℝ E).symm n.toContinuousLinearMap
     have hp (y z : E) : inner ℝ (y - z) p = n y - n z := by
-      rw [real_inner_comm, InnerProductSpace.toDual_symm_apply, map_sub]
-      rfl
+      rw [real_inner_comm, InnerProductSpace.toDual_symm_apply, map_sub,
+        LinearMap.coe_toContinuousLinearMap']
     have hS : convexSection (ball x₀ δ) u x n H ⊆ ball x₀ (δ / 2) := fun y hy =>
       hsec x (ball_subset_ball (min_le_left _ _) hx) p (fun z hz => by rw [hp]; exact hn z hz) y
         (convexSection_subset hy) (by

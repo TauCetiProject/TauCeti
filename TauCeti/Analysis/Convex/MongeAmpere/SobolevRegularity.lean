@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Convex.MongeAmpere.Basic
 public import TauCeti.Analysis.Convex.Section.Basic
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import TauCeti.MeasureTheory.Function.MemLpLoc
+import TauCeti.Analysis.Convex.MongeAmpere.GradientHolder
 import TauCeti.Analysis.Convex.MongeAmpere.Hessian.Integrability
 import TauCeti.Analysis.Convex.MongeAmpere.Hessian.WeakDeriv
 import TauCeti.Analysis.Convex.MongeAmpere.Section
@@ -91,7 +92,7 @@ theorem exists_hasWeakFDerivOn_and_memLpLoc_of_mongeAmpereMeasure_bounds
       memLpLoc_iff_locally.2 fun x hx => ?_⟩⟩
   -- A supporting slope at `x` and a section with this slope that is small enough.
   obtain ⟨hm, k, hk0, hkH, hkV⟩ :=
-    exists_pos_convexSection_fderiv_subset hΩ hu hVΩ hH hV hlam hlo hhi V.isOpen subset_rfl hx
+    exists_pos_convexSection_fderiv_subset hΩ hu V.isOpen hVΩ hH hV hlam hlo hhi hx
   set m := (fderiv ℝ u x).toLinearMap
   have hΘ0 : 0 < Θ := by linarith
   set h := 2 * k / Θ
@@ -143,11 +144,9 @@ theorem exists_hasWeakFDerivOn_and_memLpLoc_of_strictConvexOn
         hhi
     exact ⟨⟨ball x r, isOpen_ball⟩, mem_ball_self hr, hloc lam Lam hlam hκ (ball x δ) _ u H
       isOpen_ball hB (ball_subset_ball hrδ) hH hsec hMA.1 hMA.2⟩
-  refine ⟨hasWeakFDerivOn_iff_locally.2 fun x hx => ?_, memLpLoc_iff_locally.2 fun x hx => ?_⟩
-  · obtain ⟨V, hxV, hV, -⟩ := key x hx
-    exact ⟨V, hxV, hV⟩
-  · obtain ⟨V, hxV, -, hV⟩ := key x hx
-    exact ⟨V, nhdsWithin_le_nhds (V.isOpen.mem_nhds hxV), hV⟩
+  choose! V hxV hw hL using key
+  exact ⟨hasWeakFDerivOn_iff_locally.2 fun x hx => ⟨V x, hxV x hx, hw x hx⟩, memLpLoc_iff_locally.2
+    fun x hx => ⟨V x, nhdsWithin_le_nhds ((V x).isOpen.mem_nhds (hxV x hx)), hL x hx⟩⟩
 
 /-- **Interior `W^{2,1+ε}` regularity for global solutions** (De Philippis–Figalli–Savin). For an
 additive Haar measure `μ` and a bound `κ` there is `ε > 0`, depending only on `E`, `μ` and `κ`, with

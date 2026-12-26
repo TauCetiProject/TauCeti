@@ -367,8 +367,8 @@ theorem norm_lineDerivOp_lineDerivOp_le_of_eq_comp {G : Type*} [NormedAddCommGro
       iteratedFDeriv ℝ 2 χ (g x) fun i => g.contLinear (![v, w] i) := by
     rw [lineDerivOp_comm, lineDerivOp_apply, lineDeriv_lineDerivOp_eq_fderiv_fderiv,
       show fderiv ℝ (fderiv ℝ φ) x v w = iteratedFDeriv ℝ 2 φ x ![v, w] from
-        (iteratedFDeriv_two_apply φ x ![v, w]).symm, hφ, g.iteratedFDeriv_comp_right hχ le_rfl]
-    rfl
+        (iteratedFDeriv_two_apply φ x ![v, w]).symm, hφ, g.iteratedFDeriv_comp_right hχ le_rfl,
+      ContinuousMultilinearMap.compContinuousLinearMap_apply]
   rw [h]
   refine ((iteratedFDeriv ℝ 2 χ (g x)).le_opNorm _).trans ?_
   rw [Fin.prod_univ_two, ← mul_assoc]

@@ -35,8 +35,9 @@ the level-set estimate for the Hessian of a solution of the Monge–Ampère equa
 
 * `ContinuousLinearMap.IsPositive.eventually_mul_sq_le_mul_norm_sq_of_isLittleO`: the lower bound by
   `‖A‖` for the affine maps that normalize small sections;
+* `ConvexOn.div_two_pow_mul_norm_sq_le`: the comparison of `a` at two heights;
 * `ConvexOn.exists_lt_mul_norm_sq_of_isLittleO`: small sections at a point see the Hessian there;
-* `ConvexOn.exists_stopping_height`: the stopping height.
+* `ConvexOn.exists_lt_div_two_pow_mul_norm_sq_le`: the stopping height.
 
 ## References
 
@@ -94,7 +95,7 @@ theorem _root_.ContinuousLinearMap.IsPositive.eventually_mul_sq_le_mul_norm_sq_o
   have hmem : y + s • f ∈ convexSection Ω u y ℓ k := by
     have hTf : T (y + s • f) = s • L f + T y := by
       rw [add_comm, ← vadd_eq_add, T.map_vadd, vadd_eq_add, map_smul]
-      rfl
+      simp [L]
     refine T.injective.mem_set_image.1 (hT ?_)
     rw [hTf, mem_ball_iff_norm, add_sub_cancel_right, norm_smul, Real.norm_of_nonneg hs0.le, hsL]
     linarith
@@ -122,7 +123,7 @@ private theorem mul_norm_linear_le_of_subset_convexSection (hu : ConvexOn ℝ Ω
     H / K * r * ‖(T₂.linear.toContinuousLinearEquiv : E →L[ℝ] E)‖ ≤
       2 * ‖(T₁.linear.toContinuousLinearEquiv : E →L[ℝ] E)‖ := by
   have hK : 0 < K := hH.trans_le hHK
-  have key (w : E) := AffineEquiv.mul_norm_linear_apply_le_of_forall_add_smul_sub_mem
+  have key (w : E) := T₁.mul_norm_linear_apply_le_of_forall_add_smul_sub_mem
     (T₂ := T₂.toAffineMap) (x := y) hr (div_pos hH hK).le h₁ h₂ (fun z hz => by
       have := smul_sub_add_mem_convexSection hu hy (hS hz) (div_pos hH hK) ((div_le_one hK).2 hHK)
       rwa [div_mul_cancel₀ _ hK.ne', add_comm] at this) w
@@ -135,11 +136,12 @@ private theorem mul_norm_linear_le_of_subset_convexSection (hu : ConvexOn ℝ Ω
   gcongr
   exact (T₁.linear.toContinuousLinearEquiv : E →L[ℝ] E).le_opNorm w
 
-/-- The number `(h / 2 ^ j) ‖T.linear‖²` of a map `T` that sends `S(y, 2 h / 2 ^ j)` into the unit
-ball is at most `4 θ² 2 ^ j` times `h ‖T₀.linear‖²`, if `T₀` maps a subset of `S(y, 2 θ h)`
-onto a set containing the unit ball. -/
-private theorem div_two_pow_mul_norm_sq_le (hu : ConvexOn ℝ Ω u) (hy : y ∈ Ω) (hh : 0 < h) {θ : ℝ}
-    (hθ : 1 ≤ θ) (j : ℕ) {S : Set E} {T T₀ : E ≃ᵃ[ℝ] E}
+/-- **Comparison of the sizes at two heights.** Let `u` be convex on `Ω`, `y ∈ Ω`, `h > 0` and
+`θ ≥ 1`. The number `(h / 2 ^ j) ‖T.linear‖²` of a map `T` that sends `S(y, 2 h / 2 ^ j)` into the
+unit ball is at most `4 θ² 2 ^ j` times `h ‖T₀.linear‖²`, if `T₀` maps a subset of `S(y, 2 θ h)`
+onto a set containing the unit ball. The slope need not be supporting. -/
+theorem _root_.ConvexOn.div_two_pow_mul_norm_sq_le (hu : ConvexOn ℝ Ω u) (hy : y ∈ Ω)
+    (hh : 0 < h) {θ : ℝ} (hθ : 1 ≤ θ) (j : ℕ) {S : Set E} {T T₀ : E ≃ᵃ[ℝ] E}
     (hS : S ⊆ convexSection Ω u y m (2 * θ * h)) (hT₀ : ball 0 1 ⊆ T₀ '' S)
     (hT : T '' convexSection Ω u y m (2 * h / 2 ^ j) ⊆ ball 0 1) :
     h / 2 ^ j * ‖(T.linear.toContinuousLinearEquiv : E →L[ℝ] E)‖ ^ 2 ≤
@@ -195,11 +197,11 @@ theorem _root_.ConvexOn.exists_lt_mul_norm_sq_of_isLittleO (hu : ConvexOn ℝ Ω
 equivalence `T` satisfy `B(0, r) ⊆ T '' S(y, 2 h / 2 ^ j) ⊆ B(0, 1)`, and for some `j` let such a
 `T` satisfy `c M < (h / 2 ^ j) ‖T.linear‖²`. Suppose that `S(y, 2 θ h)` contains a set `S` with
 `B(0, 1) ⊆ T₀ '' S`, and that `4 θ² (N / d) ^ γ h ‖T₀.linear‖² ≤ c M`, where `(1 + t) ^ γ = 2`,
-`N > 1 ≥ d > 0` and `θ ≥ 1`. Then at the first `j` for which such a `T` exists, the number
-`(h / 2 ^ j) ‖T.linear‖²` is comparable with `M`, and `N ≤ d (1 + t) ^ j`. -/
-theorem _root_.ConvexOn.exists_stopping_height (hu : ConvexOn ℝ Ω u) (hy : y ∈ Ω) (hh : 0 < h)
-    (hr : 0 < r) {θ t γ d N c M : ℝ} (hθ : 1 ≤ θ) (ht : 0 < t) (hγ : 0 ≤ γ) (htγ : (1 + t) ^ γ = 2)
-    (hd : 0 < d) (hd1 : d ≤ 1) (hN : 1 < N)
+`N > 1 ≥ d > 0` and `θ ≥ 1`. Then for some `j` with `N ≤ d (1 + t) ^ j` there is such a `T` with
+`c M < (h / 2 ^ j) ‖T.linear‖² ≤ (8 / r²) c M`. -/
+theorem _root_.ConvexOn.exists_lt_div_two_pow_mul_norm_sq_le (hu : ConvexOn ℝ Ω u) (hy : y ∈ Ω)
+    (hh : 0 < h) (hr : 0 < r) {θ t γ d N c M : ℝ} (hθ : 1 ≤ θ) (ht : 0 < t) (hγ : 0 ≤ γ)
+    (htγ : (1 + t) ^ γ = 2) (hd : 0 < d) (hd1 : d ≤ 1) (hN : 1 < N)
     (hnorm : ∀ j : ℕ, ∃ T : E ≃ᵃ[ℝ] E, ball 0 r ⊆ T '' convexSection Ω u y m (2 * h / 2 ^ j) ∧
       T '' convexSection Ω u y m (2 * h / 2 ^ j) ⊆ ball 0 1)
     (hex : ∃ (j : ℕ) (T : E ≃ᵃ[ℝ] E), ball 0 r ⊆ T '' convexSection Ω u y m (2 * h / 2 ^ j) ∧
@@ -225,7 +227,7 @@ theorem _root_.ConvexOn.exists_stopping_height (hu : ConvexOn ℝ Ω u) (hy : y 
       rw [← htγ, ← Real.rpow_natCast, ← Real.rpow_mul (by positivity), mul_comm γ,
         Real.rpow_mul (by positivity), Real.rpow_natCast]
       exact Real.rpow_le_rpow (by positivity) ((le_div_iff₀' hd).2 hlt.le) hγ
-    refine hT.not_ge ((div_two_pow_mul_norm_sq_le hu hy hh hθ j hS hT₀ hT1).trans (le_trans ?_ hM))
+    refine hT.not_ge ((hu.div_two_pow_mul_norm_sq_le hy hh hθ j hS hT₀ hT1).trans (le_trans ?_ hM))
     gcongr
   have hj0 : j ≠ 0 := fun h0 => by
     rw [h0, pow_zero, mul_one] at hNj

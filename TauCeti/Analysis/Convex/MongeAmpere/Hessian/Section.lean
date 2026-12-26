@@ -8,10 +8,10 @@ module
 public import TauCeti.Analysis.BoundedVariation.TotalVariation
 public import TauCeti.Analysis.Convex.MongeAmpere.Engulfing
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
-import TauCeti.Analysis.Calculus.BumpFunction.UniformCutoff
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Convex.AffineNormalization
 import TauCeti.Analysis.Convex.WeakHessian
+import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 
 /-!
 # Integral bounds for the Hessian of a Monge–Ampère solution on sections

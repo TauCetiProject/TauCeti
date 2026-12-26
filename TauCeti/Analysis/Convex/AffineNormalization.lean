@@ -302,7 +302,7 @@ variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCo
 radius `r > 0` about `0`, and let the affine map `T₂`, which need not be invertible, map a set `S₂`
 into the ball of radius `R` about `0`. If `S₂` contains the copy `x + s (S₁ - x)` of `S₁`, with
 `s ≥ 0`, then `s r ‖T₂.linear w‖ ≤ 2 R ‖T₁.linear w‖` for every vector `w`. -/
-theorem AffineEquiv.mul_norm_linear_apply_le_of_forall_add_smul_sub_mem {T₁ : E ≃ᵃ[ℝ] F}
+theorem AffineEquiv.mul_norm_linear_apply_le_of_forall_add_smul_sub_mem (T₁ : E ≃ᵃ[ℝ] F)
     {T₂ : E →ᵃ[ℝ] G} {S₁ S₂ : Set E} {r R s : ℝ} {x : E} (hr : 0 < r) (hs : 0 ≤ s)
     (h₁ : ball 0 r ⊆ T₁ '' S₁) (h₂ : T₂ '' S₂ ⊆ ball 0 R)
     (h : ∀ z ∈ S₁, x + s • (z - x) ∈ S₂) (w : E) :

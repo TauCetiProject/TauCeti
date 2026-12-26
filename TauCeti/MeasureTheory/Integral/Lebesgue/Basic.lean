@@ -110,7 +110,7 @@ theorem measure_le_two_mul_measure_inter_of_two_mul_setLIntegral_le {s t : Set �
   have hbad : 2 * μ (s ∩ {x | c ≤ f x}) ≤ μ s := by
     refine (ENNReal.mul_le_mul_iff_right hc0 hc).1 ?_
     calc c * (2 * μ (s ∩ {x | c ≤ f x})) ≤ 2 * (c * μ.restrict s {x | c ≤ f x}) := by
-          rw [mul_left_comm, inter_comm]
+          rw [mul_left_comm, inter_comm s]
           exact mul_le_mul_right (mul_le_mul_right (Measure.le_restrict_apply _ _) c) 2
       _ ≤ 2 * ∫⁻ x in s, f x ∂μ := by gcongr; exact mul_meas_ge_le_lintegral₀ hf c
       _ ≤ c * μ s := hint

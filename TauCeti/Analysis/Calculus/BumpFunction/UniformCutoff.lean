@@ -8,8 +8,6 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.MetricSpace.Thickening
-public import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
-import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
@@ -30,9 +28,7 @@ of `A`.
 
 ## Main statements
 
-* `Bornology.IsBounded.exists_forall_contDiff_cutoff_thickening`: the uniform cutoff;
-* `Bornology.IsBounded.exists_forall_testFunction_cutoff_affineEquiv`: the uniform cutoff in the
-  coordinates of an affine equivalence, as a test function, with a bound for its second derivatives.
+* `Bornology.IsBounded.exists_forall_contDiff_cutoff_thickening`: the uniform cutoff.
 -/
 
 public section
@@ -93,32 +89,3 @@ theorem Bornology.IsBounded.exists_forall_contDiff_cutoff_thickening {E : Type*}
             simpa only [iteratedFDeriv_comp_sub] using hB j hj (x - p)
       _ = G.card * B := by simp
       _ ≤ F.card * B := by gcongr; exact F.filter_subset _
-
-open TopologicalSpace LineDeriv in
-open scoped Distributions in
-/-- **Uniform cutoffs in affine coordinates.** Let `K` be a bounded set in a finite-dimensional real
-normed space `F` and let `δ > 0`. There is a constant `D` with the following property. Let `T` be an
-affine equivalence onto `F`, let `T` map a set `A` into `K`, and let the image of an open set `S`
-contain the open `δ`-neighbourhood of `T '' A`. Then there is a nonnegative test function `ψ` on `S`
-which is at least `1` on `A` and satisfies `|∂_e ∂_e ψ| ≤ D * ‖T.linear e‖ ^ 2` for every vector
-`e`. -/
-theorem Bornology.IsBounded.exists_forall_testFunction_cutoff_affineEquiv {E F : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [NormedAddCommGroup F]
-    [NormedSpace ℝ F] [FiniteDimensional ℝ F] {K : Set F} (hK : Bornology.IsBounded K) {δ : ℝ}
-    (hδ : 0 < δ) :
-    ∃ D : ℝ, 0 ≤ D ∧ ∀ (T : E ≃ᵃ[ℝ] F) (A : Set E) (S : Opens E), T '' A ⊆ K →
-      thickening δ (T '' A) ⊆ T '' S → ∃ ψ : 𝓓(S, ℝ), (∀ x, 0 ≤ ψ x) ∧ (∀ x ∈ A, 1 ≤ ψ x) ∧
-        ∀ e x : E, |∂_{e} (∂_{e} ψ) x| ≤ D * ‖T.linear e‖ ^ 2 := by
-  obtain ⟨D, hD0, hcut⟩ := hK.exists_forall_contDiff_cutoff_thickening hδ 2
-  refine ⟨D, hD0, fun T A S hA hS => ?_⟩
-  obtain ⟨χ, hχ, hχc, hχ0, hχ1, hχs, hχD⟩ := hcut (T '' A) hA
-  let g : E →ᴬ[ℝ] F := T.toContinuousAffineEquiv.toContinuousAffineMap
-  let V : Opens F := ⟨thickening δ (T '' A), isOpen_thickening⟩
-  let ψ : 𝓓(S, ℝ) := (⟨χ, hχ, hχc, hχs⟩ : 𝓓(V, ℝ)).compOfIsProperMap g.contDiff.contDiffOn
-    T.toContinuousAffineEquiv.toHomeomorph.isProperMap
-      fun _ hz => T.injective.mem_set_image.1 (hS hz)
-  have hψ : ⇑ψ = χ ∘ g := TestFunction.compOfIsProperMap_apply _ _ _ _
-  refine ⟨ψ, fun x => hψ ▸ hχ0 _, fun x hx => hψ ▸ hχ1 _ (mem_image_of_mem T hx), fun e x => ?_⟩
-  rw [sq, ← mul_assoc]
-  exact ψ.norm_lineDerivOp_lineDerivOp_le_of_eq_comp hψ (hχ.of_le (by simp)).contDiffAt
-    (hχD 2 le_rfl _) e e

@@ -55,7 +55,11 @@ exponent `(1 + C Λ / λ)⁻¹`. Gluing these local bounds over finite covers
 * `Measure.exists_differentiableAt_and_holderOnWith_gradient_of_smul_restrict_le_mongeAmpereMeasure`
   — the same for global solutions;
 * `Measure.exists_differentiableAt_and_holderOnWith_gradient_of_eqOn_frontier`
-  — the same for solutions of the Dirichlet problem with affine boundary values.
+  — the same for solutions of the Dirichlet problem with affine boundary values;
+* `TauCeti.differentiableOn_of_forall_isBounded_convexSection`
+  — differentiability on an open set of centres of compactly contained sections;
+* `TauCeti.exists_pos_convexSection_fderiv_subset`
+  — small sections with the derivative as slope lie in that open set.
 
 ## Formalization provenance
 
@@ -306,3 +310,60 @@ theorem exists_differentiableAt_and_holderOnWith_gradient_of_eqOn_frontier
     (Measure.restrict_le_self.trans (hhi.trans (smul_le_smul_left _ Measure.restrict_le_self)))
 
 end MeasureTheory.Measure
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+  {Ω W : Set E} [DecidablePred (· ∈ Ω)] {u : E → ℝ} {H : ℝ} {lam Lam : ℝ≥0} (hΩ : IsOpen Ω)
+  (hu : ConvexOn ℝ Ω u) (hWo : IsOpen W) (hWΩ : W ⊆ Ω) (hH : 0 < H)
+  (hW : ∀ z ∈ W, ∀ n : E →ₗ[ℝ] ℝ, (∀ w ∈ Ω, u z + (n w - n z) ≤ u w) →
+    Bornology.IsBounded (convexSection Ω u z n H) ∧ closure (convexSection Ω u z n H) ⊆ Ω)
+  (hlam : 0 < lam) (hlo : (lam : ℝ≥0∞) • μ.restrict Ω ≤
+    mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤))
+  (hhi : mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤) ≤
+    (Lam : ℝ≥0∞) • μ.restrict Ω)
+
+include hΩ hu hWo hWΩ hH hW hlam hlo hhi
+
+/-- **Differentiability on a set of centres of compactly contained sections.** Let `u` be convex on
+an open set `Ω`, with `λ μ ≤ MA_u ≤ Λ μ` on `Ω` for the Monge–Ampère measure of `u` extended by `⊤`
+off `Ω`, where `0 < λ`. Let `W ⊆ Ω` be open and `H > 0`, and suppose that every section of height
+`H` centred at a point of `W`, with any supporting slope, is bounded with closure inside `Ω`. Then
+`u` is differentiable on `W`. -/
+theorem differentiableOn_of_forall_isBounded_convexSection : DifferentiableOn ℝ u W := by
+  obtain ⟨C, hC⟩ :=
+    μ.exists_differentiableAt_and_holderOnWith_gradient_of_mongeAmpereMeasure_bounds (E := E)
+  intro x hx
+  refine ((hC lam Lam hlam Ω W {x} u H hΩ hWo hWΩ isCompact_singleton (singleton_subset_iff.2 hx) hH
+    (fun z hz => ?_) hlo hhi).1 x rfl).differentiableWithinAt
+  obtain ⟨p, hp⟩ := hu.exists_forall_add_inner_le hΩ (hWΩ hz)
+  refine ⟨p, hp, hW z hz (innerₗ E p) fun w hw => ?_⟩
+  rw [← map_sub, innerₗ_apply_apply, real_inner_comm]
+  exact hp w hw
+
+/-- **Small tangent sections.** Let `u` be convex on an open set `Ω`, with `λ μ ≤ MA_u ≤ Λ μ` on `Ω`
+for the Monge–Ampère measure of `u` extended by `⊤` off `Ω`, where `0 < λ`. Let `W ⊆ Ω` be open and
+`H > 0`, and suppose that every section of height `H` centred at a point of `W`, with any supporting
+slope, is bounded with closure inside `Ω`. At every point `y` of `W`, the derivative of `u` is a
+supporting slope, and the section `S(y, 2k)` with this slope lies in `W` for some `k > 0` with
+`2 k ≤ H`. -/
+theorem exists_pos_convexSection_fderiv_subset {y : E} (hy : y ∈ W) :
+    (∀ w ∈ Ω, u y + ((fderiv ℝ u y).toLinearMap w - (fderiv ℝ u y).toLinearMap y) ≤ u w) ∧
+      ∃ k > 0, 2 * k ≤ H ∧ convexSection Ω u y (fderiv ℝ u y).toLinearMap (2 * k) ⊆ W := by
+  have hdy := (differentiableOn_of_forall_isBounded_convexSection hΩ hu hWo hWΩ hH hW hlam hlo
+    hhi).differentiableAt (hWo.mem_nhds hy)
+  have hm : ∀ w ∈ Ω, u y + ((fderiv ℝ u y).toLinearMap w - (fderiv ℝ u y).toLinearMap y) ≤ u w :=
+    fun w hw => by
+      rw [← map_sub]
+      exact hu.add_le_of_hasFDerivWithinAt (hWΩ hy) hw hdy.hasFDerivAt.hasFDerivWithinAt
+  obtain ⟨η, hη, hηW⟩ := Metric.isOpen_iff.1 hWo y hy
+  have hyb := hW y hy (fderiv ℝ u y).toLinearMap hm
+  have h1 := eventually_convexSection_subset_ball_of_mongeAmpereMeasure_bounds hΩ hu (hWΩ hy)
+    hm hH hyb.1 hyb.2 hlam hlo hhi hη
+  obtain ⟨k, ⟨hk1, hk2⟩, hk0⟩ := (((h1.and (eventually_le_nhds hH)).filter_mono
+    nhdsWithin_le_nhds).and (self_mem_nhdsWithin (s := Ioi (0 : ℝ)))).exists
+  refine ⟨hm, k / 2, half_pos hk0, ?_, ?_⟩ <;> rw [mul_div_cancel₀ _ two_ne_zero]
+  exacts [hk2, hk1.trans hηW]
+
+end TauCeti
