@@ -362,6 +362,18 @@ theorem path_congr {ω ω' : Environment} {u : Address}
   rw [List.take_take, Nat.min_eq_left (by omega)]
   exact h k (by omega)
 
+/-- The ancestral path of a child `w ++ [i + 1]` of an address `w` of length `n` extends the path
+of `w` by the position of `w` plus the displacement stored in slot `i` of the family at `w`. -/
+theorem path_succ_append_singleton {n : ℕ} (ω : Environment) {w : Address} (hw : w.length = n)
+    (i : ℕ) :
+    path (n + 1) ω (w ++ [i + 1]) = Fin.snoc (path n ω w) (position ω w + (ω w i).getD 0) := by
+  ext k
+  refine Fin.lastCases ?_ (fun k ↦ ?_) k
+  · rw [Fin.snoc_last, path_apply_last ω (by simp [hw]), position_append_singleton,
+      Nat.add_sub_cancel]
+  · rw [Fin.snoc_castSucc, path_apply, path_apply, Fin.val_castSucc,
+      List.take_append_of_le_length (by omega)]
+
 /-- The ancestral path of a fixed address is measurable. -/
 @[fun_prop]
 theorem measurable_path (n : ℕ) (u : Address) :
