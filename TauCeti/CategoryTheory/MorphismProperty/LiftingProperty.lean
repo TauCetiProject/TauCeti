@@ -8,7 +8,6 @@ module
 public import Mathlib.CategoryTheory.LiftingProperties.Adjunction
 public import Mathlib.CategoryTheory.MorphismProperty.IsSmall
 public import Mathlib.CategoryTheory.MorphismProperty.LiftingProperty
-public import Mathlib.CategoryTheory.MorphismProperty.WeakFactorizationSystem
 
 /-!
 # Lifting properties of images of morphism properties
@@ -27,9 +26,6 @@ class only depends on its isomorphism closure (`MorphismProperty.rlp_isoClosure`
 for the essential image `T.map F` (`CategoryTheory.Adjunction.rlp_map`). Dually, `F` carries maps
 with the left lifting property against a class `P` to maps with the left lifting property against
 every class whose image under `G` lies in `P` (`CategoryTheory.Adjunction.strictMap_llp_le_llp`).
-Consequently, for weak factorization systems `(L, R)` and `(L', R')`, the functor `F` maps `L`
-into `L'` exactly when `G` maps `R'` into `R`
-(`CategoryTheory.Adjunction.le_inverseImage_iff_of_wfs`).
 
 These are the formal steps that transfer generating cofibrations along a left adjoint, as in the
 construction of projective model structures on diagram categories or on module categories. The
@@ -41,8 +37,6 @@ Passing to the opposite category exchanges the left and right lifting properties
 
 ## References
 
-* M. Hovey, *Model categories*, Mathematical Surveys and Monographs 63, American Mathematical
-  Society, 1999, Lemma 1.3.4.
 * P. S. Hirschhorn, *Model categories and their localizations*, Mathematical Surveys and
   Monographs 99, American Mathematical Society, 2003, Section 11.3.
 -/
@@ -154,20 +148,6 @@ lemma strictMap_llp_le_llp {P : MorphismProperty C} {W : MorphismProperty D}
     (h : W ≤ P.inverseImage G) : P.llp.strictMap F ≤ W.llp := by
   rintro _ _ _ ⟨hi⟩ X Y p hp
   exact (adj.hasLiftingProperty_iff _ p).2 (hi _ (h _ hp))
-
-/-- Let `adj : F ⊣ G` be an adjunction and let `(L, R)` on `C` and `(L', R')` on `D` be
-weak factorization systems. Then `F` maps `L` into `L'` exactly when `G` maps `R'` into `R`.
-This is the lifting-property form of Hovey, Lemma 1.3.4. -/
-lemma le_inverseImage_iff_of_wfs {L R : MorphismProperty C} {L' R' : MorphismProperty D}
-    [IsWeakFactorizationSystem L R] [IsWeakFactorizationSystem L' R'] :
-    L ≤ L'.inverseImage F ↔ R' ≤ R.inverseImage G := by
-  constructor
-  · intro hF
-    rw [← rlp_eq_of_wfs L' R', ← rlp_eq_of_wfs L R, ← adj.rlp_strictMap]
-    exact antitone_rlp ((strictMap_le_iff_le_inverseImage _ _ _).2 hF)
-  · intro hG
-    rw [← llp_eq_of_wfs L R, ← llp_eq_of_wfs L' R', ← strictMap_le_iff_le_inverseImage]
-    exact adj.strictMap_llp_le_llp hG
 
 end Adjunction
 
