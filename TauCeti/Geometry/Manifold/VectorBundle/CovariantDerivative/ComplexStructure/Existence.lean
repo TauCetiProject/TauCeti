@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Complexification
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Existence
@@ -85,14 +86,13 @@ theorem exists_contMDiffCovariantDerivative_isMetricCompatible_and_I_smul
   let := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
   have : FiniteDimensional ℝ F := Module.Finite.trans ℂ F
   -- Multiplication by `i` is skew-adjoint for the real part of the Hermitian metric.
-  have hskew (y : B) (u w : E y) :
-      inner ℝ ((Complex.smulIEquiv (E y) : E y →L[ℝ] E y) u) w =
-        -inner ℝ u ((Complex.smulIEquiv (E y) : E y →L[ℝ] E y) w) := by
-    simp [real_inner_eq_re_inner ℂ, inner_smul_left, inner_smul_right]
   obtain ⟨cov, hcov, hmet, hI⟩ :=
     exists_contMDiffCovariantDerivative_isMetricCompatible_and_apply_comm (IB := IB)
       (TauCeti.contMDiff_smulIEquiv_bundle (IB := IB) (G := F) (W := E) (n := ∞))
-      (fun y ↦ by ext u; simp [smul_smul]) hskew
+      (fun y ↦ by ext u; simp [smul_smul]) fun y u w ↦ by
+        simpa only [ContinuousLinearEquiv.coe_coe, Complex.smulIEquiv_apply] using
+          TauCeti.real_inner_I_smul_left
+            (TauCeti.real_inner_smul_smul_of_norm_eq_one Complex.norm_I) u w
   exact ⟨cov, hcov, hmet, fun hσ v ↦ by simpa [Pi.smul_def] using hI hσ v⟩
 
 end CovariantDerivative

@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.HaarAverage
 import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.Existence
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Affine
@@ -276,15 +277,15 @@ theorem exists_contMDiffCovariantDerivative_isMetricCompatible_and_I_smul_and_sm
       inner ℝ (Φ.restrictScalars ℝ g y u) (Φ.restrictScalars ℝ g y w) = inner ℝ u w := by
     simpa using ((LinearMap.norm_map_iff_inner_map_map
       ((Φ g y : E (g⁻¹ • y) →L[ℂ] E y).restrictScalars ℝ)).1 (hnorm g y)) u w
-  have hskew (y : B) (u w : E y) :
-      inner ℝ ((Complex.smulIEquiv (E y) : E y →L[ℝ] E y) u) w =
-        -inner ℝ u ((Complex.smulIEquiv (E y) : E y →L[ℝ] E y) w) := by
-    simp [real_inner_eq_re_inner ℂ, inner_smul_left, inner_smul_right]
   obtain ⟨cov, hcov, hmet, hI, hinv⟩ :=
     exists_contMDiffCovariantDerivative_isMetricCompatible_and_apply_comm_and_smul_section
       (IB := IB) (IG := IG) (Φ.restrictScalars ℝ) (by simpa using hΦ) hiso
       (contMDiff_smulIEquiv_bundle (IB := IB) (G := F) (W := E) (n := ∞))
-      (fun y ↦ by ext u; simp [smul_smul]) hskew (fun g y u ↦ by simp)
+      (fun y ↦ by ext u; simp [smul_smul])
+      (fun y u w ↦ by
+        simpa only [ContinuousLinearEquiv.coe_coe, Complex.smulIEquiv_apply] using
+          real_inner_I_smul_left (real_inner_smul_smul_of_norm_eq_one Complex.norm_I) u w)
+      (fun g y u ↦ by simp)
   exact ⟨cov, hcov, hmet, fun hσ v ↦ by simpa [Pi.smul_def] using hI hσ v,
     fun g _ _ hσ ↦ by simpa using hinv g hσ⟩
 

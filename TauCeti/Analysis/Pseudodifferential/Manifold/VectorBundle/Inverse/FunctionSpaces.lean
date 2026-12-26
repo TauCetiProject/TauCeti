@@ -69,25 +69,7 @@ variable {n : ℕ} [NeZero n] {M : Type*} [TopologicalSpace M]
   [∀ x, ContinuousSMul ℝ (F x)] [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
   [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
   {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
-  {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {m : ℝ}
-
-/-- **Left inverses act as left inverses on distributional sections.** If `Q ∘ P = 1` on smooth
-sections, for classical pseudodifferential operators `P : Γ(E) → Γ(F)` and `Q : Γ(F) → Γ(E)` of any
-orders, then `Q (P u) = u` for every distributional section `u` of `E`. -/
-theorem BundleTest.extendBundleDistributionCLM_sectionPseudodifferentialCLM_of_comp_eq_id {m' : ℝ}
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m') (hQP : Q ∘ₗ P = LinearMap.id)
-    (u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E) :
-    (sectionPseudodifferentialCLM Q hQ).extendBundleDistributionCLM
-      ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) = u := by
-  rw [← ContinuousLinearMap.comp_apply,
-    ← extendBundleDistributionCLM_sectionPseudodifferentialCLM_comp hQ hP]
-  have hid : sectionPseudodifferentialCLM (Q ∘ₗ P)
-      (comp_mem_sectionClassicalPseudodifferentialOperators hQ hP) = .id ℝ _ := by
-    ext
-    simp [hQP]
-  rw [hid, ContinuousLinearMap.extendBundleDistributionCLM_id,
-    ContinuousLinearMap.id_apply]
+  {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
 
 namespace SquareChartPartition
 
@@ -138,6 +120,17 @@ theorem besselPotentialToDistribution_besselPotentialSectionPseudodifferentialEq
         (A.besselPotentialToDistribution s p u) := by
   simp [besselPotentialSectionPseudodifferentialEquiv]
 
+/-- The isomorphism `H^{s,p}(A) ≃ H^{t,p}(B)` given by `P` sends the element of `H^{s,p}(A)` built
+from a distributional section `u` to the element of `H^{t,p}(B)` built from `P u`. -/
+@[simp]
+theorem besselPotentialSectionPseudodifferentialEquiv_ofMemBesselPotential
+    {u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E} (hu : A.MemBesselPotential s p u) :
+    A.besselPotentialSectionPseudodifferentialEquiv B hP hQ hQP hPQ hp hp_top
+        (A.ofMemBesselPotential hu) =
+      B.ofMemBesselPotential ((hu.extendBundleDistributionCLM_sectionPseudodifferentialCLM B hP hp
+        hp_top).of_le (sub_sub_cancel s t).ge) :=
+  B.besselPotentialToDistribution_injective (by simp)
+
 /-- The inverse of the isomorphism `H^{s,p}(A) ≃ H^{t,p}(B)` given by `P` is the isomorphism given
 by the inverse `Q` of `P`. -/
 @[simp]
@@ -181,6 +174,16 @@ theorem besovToDistribution_besovSectionPseudodifferentialEquiv (u : A.besovSpac
       (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM
         (A.besovToDistribution φ s p q u) := by
   simp [besovSectionPseudodifferentialEquiv]
+
+/-- The isomorphism `B^s_{p,q}(A) ≃ B^t_{p,q}(B)` given by `P` sends the element of `B^s_{p,q}(A)`
+built from a distributional section `u` to the element of `B^t_{p,q}(B)` built from `P u`. -/
+@[simp]
+theorem besovSectionPseudodifferentialEquiv_ofMemBesov
+    {u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E} (hu : A.MemBesov φ s p q u) :
+    A.besovSectionPseudodifferentialEquiv B hP hQ hQP hPQ φ (A.ofMemBesov φ hu) =
+      B.ofMemBesov φ ((hu.extendBundleDistributionCLM_sectionPseudodifferentialCLM B hP).mono
+        (sub_sub_cancel s t).ge le_rfl) :=
+  B.besovToDistribution_injective φ (by simp)
 
 /-- The inverse of the isomorphism `B^s_{p,q}(A) ≃ B^t_{p,q}(B)` given by `P` is the isomorphism
 given by the inverse `Q` of `P`. -/
@@ -226,6 +229,18 @@ theorem coe_littleBesovSectionPseudodifferentialEquiv_apply (u : A.littleBesovSp
     (A.littleBesovSectionPseudodifferentialEquiv B hP hQ hQP hPQ φ u : B.besovSpace φ t p ∞) =
       A.besovSectionPseudodifferentialEquiv B hP hQ hQP hPQ φ u :=
   ContinuousLinearEquiv.ofSubmodules_apply _ _ u
+
+/-- The isomorphism `b^s_{p,∞}(A) ≃ b^t_{p,∞}(B)` given by `P` sends the element of `b^s_{p,∞}(A)`
+built from a distributional section `u` to the element of `b^t_{p,∞}(B)` built from `P u`. -/
+@[simp]
+theorem littleBesovSectionPseudodifferentialEquiv_ofMemLittleBesov
+    {u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E} (hu : A.MemLittleBesov φ s p u) :
+    A.littleBesovSectionPseudodifferentialEquiv B hP hQ hQP hPQ φ (A.ofMemLittleBesov φ hu) =
+      B.ofMemLittleBesov φ ((hu.extendBundleDistributionCLM_sectionPseudodifferentialCLM B hP).mono
+        (sub_sub_cancel s t).ge) :=
+  Subtype.ext <| by
+    rw [coe_littleBesovSectionPseudodifferentialEquiv_apply, coe_ofMemLittleBesov,
+      coe_ofMemLittleBesov, besovSectionPseudodifferentialEquiv_ofMemBesov]
 
 /-- The inverse of the isomorphism `b^s_{p,∞}(A) ≃ b^t_{p,∞}(B)` given by `P` is the isomorphism
 given by the inverse `Q` of `P`. -/

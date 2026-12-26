@@ -7,13 +7,15 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ResolventParametrix.WeakParameter.ClassicalOperator
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Inverse
+import TauCeti.Basic.NNReal.MonoidHom
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame
 
 /-!
 # The one-parameter group of real powers of a positive elliptic operator on a bundle
 
 Let `E` be a smooth complex vector bundle with a smooth Hermitian metric over a compact manifold
-`M` of positive dimension, `μ` a finite measure on `M` with a smooth positive density, and
+`M` of positive dimension, whose model fibre `V` is a finite-dimensional complex inner product
+space, `μ` a finite measure on `M` with a smooth positive density, and
 `P : Γ(E) → Γ(E)` an elliptic classical pseudodifferential operator of order `d > 0`. Suppose that
 the realization `A` of `P` in `L²(E, μ)` with domain `H^d(M; E)` is self-adjoint, strictly positive
 and has compact resolvent. Its spectral powers `A^{-σ}` (`LinearPMap.negPow`) and `A^σ`
@@ -34,8 +36,8 @@ The powers `T_σ` and `S_σ` of exponents `-σ` and `σ` on smooth sections inhe
 `T_{σ + τ} = T_σ T_τ` and `S_σ T_σ = T_σ S_σ = 1` from the spectral powers, since a smooth section
 is determined by its class in `L²(E, μ)`. Hence `σ ↦ S_σ` is a homomorphism from the additive monoid
 of nonnegative reals to the invertible operators, and it extends uniquely to all reals by
-`P^z = S_{z⁺} (S_{z⁻})⁻¹`. An invertible classical operator whose inverse has the opposite order is
-elliptic
+`P^z = S_{z⁺} (S_{z⁻})⁻¹` (`MonoidHom.existsUnique_apply_ofAdd_coe_eq`). An invertible classical
+operator whose inverse has the opposite order is elliptic
 (`TauCeti.mem_sectionClassicalPseudodifferentialOperators_neg_iff_isSectionClassicalElliptic`).
 
 ## Main results
@@ -58,33 +60,6 @@ open Bundle MeasureTheory
 open scoped ContDiff Manifold Distributions NNReal InnerProductSpace
 
 namespace TauCeti
-
-/-- A homomorphism from the additive monoid of nonnegative reals to a group extends to the
-additive group of real numbers. -/
-private theorem exists_monoidHom_real_eq {G : Type*} [Group G] (U : Multiplicative ℝ≥0 →* G) :
-    ∃ Λ : Multiplicative ℝ →* G, ∀ σ : ℝ≥0, Λ (.ofAdd (σ : ℝ)) = U (.ofAdd σ) := by
-  have hU (σ τ : ℝ≥0) : U (.ofAdd σ) * U (.ofAdd τ) = U (.ofAdd (σ + τ)) := by
-    rw [ofAdd_add, map_mul]
-  have hc (σ τ : ℝ≥0) : Commute (U (.ofAdd σ)) (U (.ofAdd τ))⁻¹ :=
-    Commute.inv_right (by rw [Commute, SemiconjBy, hU, hU, add_comm])
-  -- `U σ (U τ)⁻¹` only depends on `σ - τ`.
-  have hwd {σ τ σ' τ' : ℝ≥0} (h : σ + τ' = σ' + τ) :
-      U (.ofAdd σ) * (U (.ofAdd τ))⁻¹ = U (.ofAdd σ') * (U (.ofAdd τ'))⁻¹ := by
-    rw [mul_inv_eq_iff_eq_mul, mul_assoc, ← (hc τ τ').eq, ← mul_assoc, hU, ← h, ← hU,
-      mul_inv_cancel_right]
-  have hz (z : ℝ) : (z.toNNReal : ℝ) - (-z).toNNReal = z := by simp
-  refine ⟨.mk' (fun z ↦ U (.ofAdd z.toAdd.toNNReal) * (U (.ofAdd (-z.toAdd).toNNReal))⁻¹)
-    fun z w ↦ ?_, fun σ ↦ ?_⟩
-  · set a := z.toAdd
-    set b := w.toAdd
-    have key : (a + b).toNNReal + ((-b).toNNReal + (-a).toNNReal) =
-        a.toNNReal + b.toNNReal + (-(a + b)).toNNReal := by
-      apply NNReal.coe_injective
-      push_cast
-      linarith [hz a, hz b, hz (a + b)]
-    rw [toAdd_mul, hwd key, ← hU, ← hU, mul_inv_rev, mul_assoc, mul_assoc,
-      ← mul_assoc (U (.ofAdd b.toNNReal)), (hc _ _).eq, mul_assoc]
-  · simp [Real.toNNReal_of_nonpos]
 
 variable {n : ℕ} [NeZero n] {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
@@ -151,7 +126,8 @@ private theorem exists_negPow_posPow_mul_eq_one
     rw [mul_apply_eq_comp, ← hTA, ← hSu, one_apply_eq_self]
     exact LinearPMap.negPow_posPow hpos hker σ ⟨_, hu⟩
 
-/-- **The group of real powers of a positive elliptic operator on a bundle.** Let `E` carry a
+/-- **The group of real powers of a positive elliptic operator on a bundle.** Let `E` be a smooth
+complex vector bundle whose model fibre is a finite-dimensional complex inner product space, with a
 Hermitian metric whose real part is a smooth Riemannian metric, over a compact manifold of positive
 dimension, let `μ` be a finite measure with a smooth positive density, and let `P : Γ(E) → Γ(E)` be
 an elliptic classical pseudodifferential operator of order `d > 0` whose realization `A` in
@@ -195,7 +171,7 @@ theorem exists_monoidHom_rpow
       map_one' := inv_injective <| Units.ext <| by simpa using hT0
       map_mul' σ τ := inv_injective <| Units.ext <| by
         simpa [add_comm] using hTadd τ.toAdd σ.toAdd }
-  obtain ⟨Λ, hΛ⟩ := exists_monoidHom_real_eq U
+  obtain ⟨Λ, hΛ, -⟩ := U.existsUnique_apply_ofAdd_coe_eq
   have hΛS (σ : ℝ≥0) : (Λ (.ofAdd (σ : ℝ))).val = S σ := by rw [hΛ]; rfl
   have hΛT (σ : ℝ≥0) : (Λ (.ofAdd (-(σ : ℝ)))).val = T σ := by rw [ofAdd_neg, map_inv, hΛ]; rfl
   -- Order and symbol, for the two signs of the exponent.
@@ -223,8 +199,7 @@ theorem exists_monoidHom_rpow
   · -- The inverse `P^{-z}` has the opposite order.
     refine (mem_sectionClassicalPseudodifferentialOperators_neg_iff_isSectionClassicalElliptic rfl
       (hΛz z).1 (Q := (Λ (.ofAdd (-z))).val) ?_).1 (by simpa using (hΛz (-z)).1)
-    rw [← Module.End.mul_eq_comp, ← Units.val_mul, ← map_mul, ← ofAdd_add, neg_add_cancel,
-      ofAdd_zero, map_one, Units.val_one, Module.End.one_eq_id]
+    rw [← Module.End.mul_eq_comp, ofAdd_neg, map_inv, Units.inv_mul, Module.End.one_eq_id]
 
 end IsSectionClassicalElliptic
 
