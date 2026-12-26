@@ -8,9 +8,9 @@ module
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 public import TauCeti.Analysis.SpecialFunctions.Jacobi.Equilibrium
 import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
-import Mathlib.Topology.Order.Compact
 import TauCeti.RingTheory.Polynomial.Jacobi.Discriminant
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
+import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
 # The maximum value of the Stieltjes energy
@@ -38,18 +38,15 @@ theorem prod_abs_sub_of_isMaxOn_stieltjesEnergy {α β : ℝ} (hα : -1 < α) (h
     (hmax : IsMaxOn (stieltjesEnergy ((α + 1) / 2) ((β + 1) / 2))
       (Set.pi Set.univ fun _ : Fin n ↦ Set.Icc (-1 : ℝ) 1) x) :
     ∏ i, ∏ j ∈ Ioi i, |x i - x j| =
-      √(jacobi α β n).discr / |(jacobi α β n).leadingCoeff| ^ (n - 1) := by
+      √(jacobi α β n).discr / (jacobi α β n).leadingCoeff ^ (n - 1) := by
   have h : -2 < α + β := by linarith
-  have hd := discr_prod_X_sub_C_eq_sq x
-  rw [(isMaxOn_stieltjesEnergy_iff hα hβ hx).mp hmax,
-    discr_C_mul _ (inv_ne_zero (leadingCoeff_jacobi_ne_zero_real h n)),
-    natDegree_eq_of_degree_eq_some (degree_jacobi_real h n)] at hd
-  -- Scaling to a monic polynomial contributes the square of the inverse leading
-  -- coefficient to the power `n - 1`, including for the empty configuration.
-  rw [show 2 * n - 2 = (n - 1) * 2 by omega, pow_mul] at hd
-  have hs := congrArg Real.sqrt hd.symm
-  rw [Real.sqrt_sq_eq_abs, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq_eq_abs] at hs
-  simpa only [abs_prod, abs_pow, abs_inv, inv_pow, inv_mul_eq_div] using hs
+  have hlc := leadingCoeff_jacobi_pos_real h n
+  have hr : IsRootEnumeration (jacobi α β n) x := by
+    rw [isRootEnumeration_iff, Algebra.algebraMap_self, map_id]
+    simpa only [roots_prod_X_sub_C_map, roots_C_mul _ (inv_ne_zero hlc.ne')] using
+      congrArg roots ((isMaxOn_stieltjesEnergy_iff hα hβ hx).mp hmax).symm
+  have hdeg := natDegree_eq_of_degree_eq_some (degree_jacobi_real h n)
+  rw [prod_abs_roots_sub_eq_sqrt_discr_div hr (by simp [hdeg]), hdeg, abs_of_pos hlc]
 
 /-- The greatest value of the Stieltjes energy on the cube, expressed using rising
 factorials and Szegő's product. Here `d` is the leading coefficient of `Pₙ^{(α,β)}`.
@@ -65,22 +62,9 @@ theorem isGreatest_stieltjesEnergy_image {α β : ℝ} (hα : -1 < α) (hβ : -1
             (ν + β) ^ (ν - 1) * (n + ν + α + β) ^ (n - ν))) / d ^ (n - 1))) := by
   intro d
   have h : -2 < α + β := by linarith
-  have hd : (jacobi α β n).leadingCoeff = d := by
-    rw [leadingCoeff_jacobi _ _ _ (ascPochhammer_smeval_ne_zero_of_neg_two_lt_add h n),
-      Rat.smul_def, ← eval_eq_smeval]
-    push_cast
-    exact one_div_mul_eq_div _ _
-  have hd₀ : 0 ≤ d := by
-    have ha : 0 < (ascPochhammer ℝ n).eval (n + α + β + 1) := by
-      cases n with
-      | zero => simp
-      | succ n => exact ascPochhammer_pos _ _ (by push_cast; linarith)
-    positivity
-  obtain ⟨x, hx, hmax⟩ :=
-    (isCompact_univ_pi fun _ : Fin n ↦ isCompact_Icc (a := (-1 : ℝ)) (b := 1)).exists_isMaxOn
-      ⟨fun _ ↦ 0, Set.mem_univ_pi.mpr fun _ ↦ by norm_num⟩
-      (continuous_stieltjesEnergy (p := (α + 1) / 2) (q := (β + 1) / 2)
-        (by linarith) (by linarith)).continuousOn
+  have hd : (jacobi α β n).leadingCoeff = d := leadingCoeff_jacobi_real h n
+  obtain ⟨x, hx, hmax⟩ := exists_isMaxOn_stieltjesEnergy (n := n)
+    (p := (α + 1) / 2) (q := (β + 1) / 2) (by linarith) (by linarith)
   have hprod := (isMaxOn_stieltjesEnergy_iff hα hβ hx).mp hmax
   have hp := congrArg (eval 1) hprod
   have hq := congrArg (eval (-1)) hprod
@@ -100,6 +84,6 @@ theorem isGreatest_stieltjesEnergy_image {α β : ℝ} (hα : -1 < α) (hβ : -1
     Real.finsetProd_rpow _ _ (fun i _ ↦ sub_nonneg.mpr (hx' i).2),
     Real.finsetProd_rpow _ _ (fun i _ ↦ by linarith [(hx' i).1])] at hgreatest
   simpa only [hp, hq, prod_abs_sub_of_isMaxOn_stieltjesEnergy hα hβ hx hmax, hd,
-    abs_of_nonneg hd₀, discr_jacobi_real h n] using hgreatest
+    discr_jacobi_real h n] using hgreatest
 
 end Polynomial
