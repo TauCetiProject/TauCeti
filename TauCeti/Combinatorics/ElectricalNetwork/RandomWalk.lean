@@ -54,6 +54,8 @@ measure `x ↦ c x`, which is not normalized and may be infinite.
   the walk of a locally finite network is reversible with respect to the measure `x ↦ c x`.
 * `TauCeti.ElectricalNetwork.isClosedSet_walk_setOf_reachable`: the walk never leaves a connected
   component in one step.
+* `TauCeti.ElectricalNetwork.walk_induce`: on a set of vertices that no edge leaves, the walk of the
+  induced network is the restriction of the walk.
 * `TauCeti.ElectricalNetwork.isIrreducible_walk`: on a connected network with finite
   `ℝ≥0∞`-sums of conductances at every vertex the walk is irreducible.
 * `TauCeti.ElectricalNetwork.walk_ofIsReversible` and
@@ -253,6 +255,38 @@ theorem isClosedSet_walk_setOf_reachable (x : V) :
     ((N.nonneg y z).eq_or_lt.resolve_right fun h => hyz (N.reachable_of_cond_pos h)).symm
   rw [PMF.mem_support_iff, not_not, ← walk_apply_singleton_eq_walkPMF]
   exact N.walk_apply_singleton_eq_zero_of_cond_eq_zero hne hc
+
+/-- If no edge of positive conductance leaves the set of vertices `S`, the walk of the induced
+network `N.induce S` is the restriction of the walk of `N` to `S`. -/
+theorem walk_induce {S : Set V} [DiscreteMeasurableSpace S]
+    (hS : ∀ x ∈ S, ∀ y, 0 < N.cond x y → y ∈ S) :
+    (N.induce S).walk = N.walk.subtype (.of_discrete : MeasurableSet S) := by
+  -- Pushed forward along the inclusion, the transition laws agree.
+  have hmap (x : S) : ((N.induce S).walkPMF x).map Subtype.val = N.walkPMF x := by
+    have hsum : ∑' y, ENNReal.ofReal ((N.induce S).cond x y) =
+        ∑' y, ENNReal.ofReal (N.cond x y) := by
+      simp only [induce_cond]
+      exact tsum_subtype_eq_of_support_subset (f := fun y => ENNReal.ofReal (N.cond x y))
+        fun y hy => hS x x.property y (ENNReal.ofReal_pos.1 (pos_iff_ne_zero.2 hy))
+    by_cases h0 : ∑' y, ENNReal.ofReal (N.cond x y) = 0
+    · rw [walkPMF_of_tsum_eq_zero _ (hsum.trans h0), walkPMF_of_tsum_eq_zero _ h0, PMF.pure_map]
+    by_cases htop : ∑' y, ENNReal.ofReal (N.cond x y) = ∞
+    · rw [walkPMF_of_tsum_eq_top _ (hsum.trans htop), walkPMF_of_tsum_eq_top _ htop, PMF.pure_map]
+    ext y
+    rw [PMF.map_apply, N.walkPMF_apply_of_tsum_ne_zero_of_ne_top h0 htop]
+    by_cases hy : y ∈ S
+    · rw [tsum_eq_single ⟨y, hy⟩ fun z hz => ite_eq_right fun h => hz (Subtype.ext h.symm),
+        ite_eq_left rfl,
+        walkPMF_apply_of_tsum_ne_zero_of_ne_top _ (hsum.trans_ne h0) (hsum.trans_ne htop), hsum,
+        induce_cond]
+    · have hc : N.cond x y = 0 :=
+        (not_lt.1 fun h => hy (hS x x.property y h)).antisymm (N.nonneg x y)
+      rw [hc, ENNReal.ofReal_zero, zero_mul]
+      exact tsum_eq_zero_iff.2 fun z => ite_eq_right fun h : y = z => hy (h ▸ z.property)
+  refine Kernel.ext fun x => ?_
+  rw [Kernel.subtype_apply, walk_apply, walk_apply, ← hmap x,
+    ← PMF.toMeasure_map _ _ measurable_subtypeVal,
+    (MeasurableEmbedding.subtypeVal .of_discrete).comap_map]
 
 /-- **Irreducibility of the walk**: on a preconnected network, in particular on a connected one,
 whose conductances have finite `ℝ≥0∞`-sum at every vertex (automatic on a finite vertex type),
