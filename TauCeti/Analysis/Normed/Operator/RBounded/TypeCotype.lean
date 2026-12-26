@@ -125,12 +125,8 @@ families, and zero domain or codomain. -/
 theorem familyBound_two_eq_iSup_eNorm
     (hν : MemLp id 2 ν) (hcenter : ∫ z, z ∂ν = 0) (h0 : eLpNorm id 2 ν ≠ 0) :
     familyBound ν 2 2 S = ⨆ T ∈ S, ‖T‖ₑ := by
-  have ht : TypeCotype.tau Y ν 2 2 ≤ eLpNorm id 2 ν := by
-    rw [TypeCotype.tau_def]
-    exact iSup_le fun _ ↦ TypeCotype.typeAt_two_two_le hν hcenter
-  have hc : TypeCotype.cot X ν 2 2 ≤ (eLpNorm id 2 ν)⁻¹ := by
-    rw [TypeCotype.cot_def]
-    exact iSup_le fun _ ↦ TypeCotype.cotypeAt_two_two_le hν hcenter
+  have ht := TypeCotype.tau_two_two_le (H := Y) hν hcenter
+  have hc := TypeCotype.cot_two_two_le (H := X) hν hcenter
   refine le_antisymm ?_ (iSup_eNorm_le_familyBound h0 hν.eLpNorm_ne_top)
   calc
     familyBound ν 2 2 S ≤

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.OrderAt
 public import Mathlib.Algebra.Polynomial.Degree.TrailingDegree
-public import TauCeti.RingTheory.MvPolynomial.LineRestriction
+public import TauCeti.RingTheory.MvPolynomial.Line.Restriction
 public import Mathlib.Algebra.MvPolynomial.Funext
 
 /-!
