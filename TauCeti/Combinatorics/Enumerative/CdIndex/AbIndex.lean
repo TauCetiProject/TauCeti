@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.FreeAlgebra.Grading
+public import Mathlib.Algebra.FreeAlgebra
 public import Mathlib.Data.Finset.Interval
 public import Mathlib.Data.List.Intervals
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.MobiusChains
+public import TauCeti.LinearAlgebra.FreeAlgebra
+public import TauCeti.RingTheory.GradedAlgebra.Generators
 import TauCeti.Algebra.BigOperators.Ring.List
 import TauCeti.Data.Finset.Basic
 
