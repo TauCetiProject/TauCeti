@@ -25,7 +25,7 @@ presentation in two settings:
   permitting coherent coefficients on a closed subscheme to be viewed as coherent coefficients on
   its ambient scheme (in particular under a projective embedding);
 * without Noetherian hypotheses, when the morphism is also locally of finite presentation and the
-  source module is finitely presented (Stacks, Lemma 29.21.4 (0562)).
+  source module is finitely presented (see Stacks, Lemma 10.36.23 (0564) for the affine case).
 
 The affine calculation uses the existing quasi-coherent pushforward theorem and the
 tilde/global-sections comparison. A finite module over a finite algebra is finite over the
@@ -36,7 +36,7 @@ over a finite and finitely presented algebra is finitely presented over the base
 
 * R. Hartshorne, *Algebraic Geometry*, Proposition II.5.5.
 * The Stacks Project, Tag 01Y6 (coherent pushforward along finite morphisms).
-* [The Stacks Project, Lemma 29.21.4](https://stacks.math.columbia.edu/tag/0562)
+* [The Stacks Project, Lemma 10.36.23](https://stacks.math.columbia.edu/tag/0564)
 -/
 
 public section
@@ -149,7 +149,7 @@ instance isFinitePresentation_pushforward_of_isFinite [IsLocallyNoetherian Y]
     exact Module.finitePresentation_of_finite _ _
 
 /-- Direct image along a finite, locally finitely presented morphism preserves finite presentation
-of `𝒪_X`-modules (Stacks, Lemma 29.21.4 (0562)). -/
+of `𝒪_X`-modules. For the underlying algebra, see Stacks, Lemma 10.36.23 (0564). -/
 @[stacks 0562]
 instance isFinitePresentation_pushforward_of_isFinite_of_locallyOfFinitePresentation
     (f : X ⟶ Y) [IsFinite f] [LocallyOfFinitePresentation f]

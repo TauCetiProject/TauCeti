@@ -187,8 +187,8 @@ theorem hasFiniteFreeResolution_of_isPseudoCoherentOver_sections [IsAffine X] [F
     ((h.of_equiv (F.fromSpecSectionsEquiv (isAffineOpen_top X))).of_equiv e.toLinearEquiv)
 
 /-- On an affine scheme `X`, `F` has a global finite free resolution if and only if `F` is
-quasi-coherent and `Γ(F, ⊤)` is pseudo-coherent over `Γ(X, ⊤)`
-(Stacks, Lemma 36.10.1, Tag 08E5). -/
+quasi-coherent and `Γ(F, ⊤)` is pseudo-coherent over `Γ(X, ⊤)`. See Stacks, Lemma 36.10.1
+(Tag 08E5) for quasi-coherence and Lemma 36.10.2 (Tag 08E7) for the affine comparison. -/
 theorem hasFiniteFreeResolution_iff_isQuasicoherent_and_isPseudoCoherentOver [IsAffine X]
     (F : X.Modules) :
     F.HasFiniteFreeResolution ↔
