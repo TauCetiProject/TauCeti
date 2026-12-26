@@ -19,6 +19,8 @@ This file provides operations on an existing group extension.
 
 * `GroupExtension.card_fiber_rightHom`: every fiber of the projection has the cardinality of the
   kernel term.
+* `GroupExtension.rightHom_eq_one_iff`: an element of the total group projects to `1` exactly
+  when it comes from the kernel term.
 * `GroupExtension.index_range_inl`: the image of the kernel term has index the cardinality of the
   quotient term.
 * `GroupExtension.relabelKer`: relabels the kernel term of a group extension.
@@ -50,6 +52,13 @@ universe u v w
 namespace GroupExtension
 
 variable {N : Type u} {E : Type v} {G : Type w} [Group N] [Group E] [Group G]
+
+/-- An element of the total group projects to `1` exactly when it comes from the kernel. -/
+@[to_additive /-- An element of the total group projects to `0` exactly when it comes from the
+kernel. -/]
+theorem rightHom_eq_one_iff (S : GroupExtension N E G) {e : E} :
+    S.rightHom e = 1 ↔ ∃ n, S.inl n = e := by
+  rw [← MonoidHom.mem_ker, ← S.range_inl_eq_ker_rightHom, MonoidHom.mem_range]
 
 /-- Evaluating the underlying section of a splitting agrees with evaluating the splitting. -/
 @[simp]
