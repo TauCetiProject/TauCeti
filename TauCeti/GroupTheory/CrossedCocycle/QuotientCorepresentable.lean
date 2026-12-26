@@ -113,7 +113,7 @@ theorem relationIdeal_le_ker_iff {R : CommAlgCat.{a} k} (g : D ⟶ R) :
     rw [key, HopfAlgebra.pointsFunctor_one_apply]
     simpa [sub_eq_zero] using hx
   · rintro hg _ ⟨δ, hδ, h, rfl⟩
-    simp [← key, hg δ hδ, HopfAlgebra.pointsFunctor_one_apply]
+    simp [← key, hg δ hδ]
 
 variable {μ} (hμ : Function.Surjective μ)
 

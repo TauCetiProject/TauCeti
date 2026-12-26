@@ -185,6 +185,7 @@ lemma pointsFunctor_map_apply_apply {A B : CommAlgCat.{w} R} (φ : A ⟶ B)
   rw [WithConv.ofConv_toConv, AlgHom.comp_apply]
 
 /-- The unit of the group of `A`-points is the counit, followed by the structure map of `A`. -/
+@[simp]
 lemma pointsFunctor_one_apply (A : CommAlgCat.{w} R) (h : H) :
     ((1 : (pointsFunctor (R := R) (H := H)).obj A) : WithConv (H →ₐ[R] A)).ofConv h =
       algebraMap R A (Coalgebra.counit h) :=

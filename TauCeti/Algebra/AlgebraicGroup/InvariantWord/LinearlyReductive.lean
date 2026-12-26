@@ -51,6 +51,7 @@ coaction of `d` that the cointegral selects, and it is a coinvariant.
 
 ## References
 
+* J. S. Milne, *Algebraic Groups* (2017), §12.l.
 * V. Lafforgue, *Chtoucas pour les groupes réductifs et paramétrisation de Langlands globale*,
   J. Amer. Math. Soc. 31 (2018), 719–891.
 * L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
