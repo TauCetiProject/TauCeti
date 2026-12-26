@@ -97,6 +97,24 @@ variable {M N : X.Modules} {φ : V → Points (R := ℂ) f}
 
 attribute [simp] value_add value_smul
 
+/-- The value of the zero section is `0`. -/
+@[simp]
+theorem value_zero (T : AnalyticTrivialization M φ) {U : X.Opens} (z : V) :
+    T.value (0 : Γ(M, U)) z = 0 := by
+  simpa using T.value_add (0 : Γ(M, U)) 0 z
+
+/-- The value of the negative of a section is the negative of its value. -/
+@[simp]
+theorem value_neg (T : AnalyticTrivialization M φ) {U : X.Opens} (s : Γ(M, U)) (z : V) :
+    T.value (-s) z = -T.value s z :=
+  eq_neg_of_add_eq_zero_left (by rw [← T.value_add, neg_add_cancel, T.value_zero])
+
+/-- The value of a difference of sections is the difference of the values. -/
+@[simp]
+theorem value_sub (T : AnalyticTrivialization M φ) {U : X.Opens} (s t : Γ(M, U)) (z : V) :
+    T.value (s - t) z = T.value s z - T.value t z := by
+  rw [sub_eq_add_neg, T.value_add, T.value_neg, sub_eq_add_neg]
+
 /-- Two holomorphic trivializations with the same values of all sections are equal. -/
 @[ext]
 theorem ext {T T' : AnalyticTrivialization M φ}

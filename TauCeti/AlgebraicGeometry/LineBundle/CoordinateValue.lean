@@ -85,6 +85,23 @@ theorem coordinateValue_add (s s' : Γ(M, U)) :
     x.coordinateValue M t (s + s') = x.coordinateValue M t s + x.coordinateValue M t s' := by
   simp only [coordinateValue, map_add, sectionValue_add]
 
+/-- The value of the zero section is `0`. -/
+@[simp]
+theorem coordinateValue_zero : x.coordinateValue M t (0 : Γ(M, U)) = 0 := by
+  simp only [coordinateValue, map_zero, sectionValue_zero]
+
+/-- The value of the negative of a section is the negative of its value. -/
+@[simp]
+theorem coordinateValue_neg (s : Γ(M, U)) :
+    x.coordinateValue M t (-s) = -x.coordinateValue M t s := by
+  simp only [coordinateValue, map_neg, sectionValue_neg]
+
+/-- The value of a difference of sections is the difference of the values. -/
+@[simp]
+theorem coordinateValue_sub (s s' : Γ(M, U)) :
+    x.coordinateValue M t (s - s') = x.coordinateValue M t s - x.coordinateValue M t s' := by
+  simp only [coordinateValue, map_sub, sectionValue_sub]
+
 /-- The value of a multiple of a section by a regular function is the product of the values. -/
 @[simp]
 theorem coordinateValue_smul (r : Γ(X, U)) (s : Γ(M, U)) :
