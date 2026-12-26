@@ -11,8 +11,11 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.StrongApproximation
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Decomposition
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
+public import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
+import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Data.Set.Image
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
@@ -40,7 +43,8 @@ outside `T`, built from the decomposition `𝔸_f ≃ E_T × 𝔸_f^T` of the fi
 (`IsDedekindDomain.FiniteAdeleRing.awayEquiv`).
 
 On invertible matrices, extending by the identity matrix outside `T` is a continuous
-homomorphism `GL_n(E_T) → GL_n(𝔸_f)` (`NumberField.IsCMField.CompletionsAt.extendGL`), and
+homomorphism `GL_n(E_T) → GL_n(𝔸_f)` (`NumberField.IsCMField.CompletionsAt.extendGL`), the
+extension by one at the finite set `T` (`IsDedekindDomain.FiniteAdeleRing.extendByOneGL`), and
 restricting and then extending is cutting along the idempotent `e_T ∈ 𝔸_f` with component `1` on
 `T` and `0` elsewhere (`NumberField.IsCMField.CompletionsAt.extendGL_map_restrict`). This lets a
 statement about `GL_n(E_T)`, such as approximation by matrices over `E`, be carried back to the
@@ -72,6 +76,10 @@ Cayley coordinates (`Matrix.unitaryGroupOf.topologicalClosure_map_eq_of_exists_s
 
 * `NumberField.IsCMField.CompletionsAt.restrict_star`: restriction commutes with conjugation.
 * `NumberField.IsCMField.CompletionsAt.extendByZero_star`: so does extension by zero.
+* `NumberField.IsCMField.CompletionsAt.star_restrict_neg_mul`: the part `(-ϖz)_T` at `T` is skew for
+  a purely imaginary `ϖ ∈ E` and a self-adjoint finite adele `z`.
+* `NumberField.IsCMField.CompletionsAt.extendByZero_mul_restrict`: extension by zero is linear over
+  the finite adeles, `ext(y · a_T) = ext(y) · a`.
 * `NumberField.IsCMField.CompletionsAt.star_apply`: the components of a conjugate.
 * `NumberField.IsCMField.CompletionsAt.extendGL_map_restrict`: restricting to `T` and extending
   by the identity matrix is cutting along `e_T`.
@@ -132,6 +140,11 @@ theorem conjPlace_mem_conjClosure {S : Finset (HeightOneSpectrum (𝓞 E))}
     {w : HeightOneSpectrum (𝓞 E)} (hw : w ∈ conjClosure S) : w.conjPlace ∈ conjClosure S := by
   rw [← Set.mem_preimage, preimage_conjPlace_conjClosure]
   exact hw
+
+/-- `conjClosure` is monotone. -/
+theorem conjClosure_mono {W S : Finset (HeightOneSpectrum (𝓞 E))} (h : W ⊆ S) :
+    conjClosure W ⊆ conjClosure S :=
+  Set.union_subset_union (Finset.coe_subset.2 h) (Set.preimage_mono (Finset.coe_subset.2 h))
 
 variable (E) in
 /-- **The completions of `E` at `S ∪ conj S`**: for a finite set `S` of finite places of a CM
@@ -232,6 +245,15 @@ variable (S) in
 theorem continuous_equivPi_symm : Continuous (equivPi (E := E) S).symm :=
   continuous_id
 
+variable (S) in
+/-- Reading the components of an element of `E_T` is continuous. -/
+@[fun_prop]
+theorem continuous_toFun : Continuous (toFun (E := E) S) := by
+  have h_eq : toFun (E := E) S = ⇑(equivPi S) :=
+    funext fun y ↦ funext fun w ↦ (equivPi_apply y w).symm
+  rw [h_eq]
+  exact continuous_equivPi S
+
 variable (S)
 
 /-- `E_T` is the product of the completions at the places of `T`, as a topological additive
@@ -268,6 +290,10 @@ instance instLocallyCompactSpace : LocallyCompactSpace (CompletionsAt E S) :=
 /-- `E_T` is second countable, being a finite product of second countable fields. -/
 instance instSecondCountableTopology : SecondCountableTopology (CompletionsAt E S) :=
   (continuousAddEquivPi S).toHomeomorph.secondCountableTopology
+
+/-- `E_T` is Polish, being second countable, locally compact and Hausdorff. -/
+instance instPolishSpace : PolishSpace (CompletionsAt E S) :=
+  TauCeti.polishSpace_of_weaklyLocallyCompactSpace _
 
 variable {S}
 
@@ -342,6 +368,19 @@ theorem extendByZero_restrict (a : 𝔸ᶠ[E]) :
   ext w
   by_cases hw : w ∈ conjClosure S <;> simp [hw]
 
+/-- Extension by zero is linear over the finite adeles: `ext(y · a_T) = ext(y) · a`. -/
+theorem extendByZero_mul_restrict (y : CompletionsAt E S) (a : 𝔸ᶠ[E]) :
+    extendByZero S (y * restrict S a) = extendByZero S y * a := by
+  have h : FiniteAdeleRing.indicatorOne (conjClosure S) * extendByZero S y = extendByZero S y := by
+    rw [← extendByZero_restrict, restrict_extendByZero]
+  rw [← restrict_extendByZero y, ← map_mul, extendByZero_restrict, restrict_extendByZero,
+    ← mul_assoc, h]
+
+/-- Extension by zero is linear over the finite adeles: `ext(a_T · y) = a · ext(y)`. -/
+theorem extendByZero_restrict_mul (a : 𝔸ᶠ[E]) (y : CompletionsAt E S) :
+    extendByZero S (restrict S a * y) = a * extendByZero S y := by
+  rw [mul_comm, extendByZero_mul_restrict, mul_comm]
+
 variable (S) in
 /-- The extension by zero `E_T → 𝔸_f` is continuous. -/
 @[fun_prop]
@@ -390,6 +429,13 @@ instance instStarModule : StarModule E (CompletionsAt E S) where
     rw [Algebra.smul_def, Algebra.smul_def, star_mul, mul_comm, algebraMap_def, algebraMap_def,
       ← restrict_star, ← algebraMap_star_comm]
 
+/-- For a purely imaginary `ϖ ∈ E` and a self-adjoint `z ∈ 𝔸_f`, the part `(-ϖz)_T` of `-ϖz` at `T`
+is skew. -/
+theorem star_restrict_neg_mul {ϖ : E} (hϖ : star ϖ = -ϖ) {z : 𝔸ᶠ[E]} (hz : star z = z) :
+    star (restrict S (-algebraMap E 𝔸ᶠ[E] ϖ * z)) = -restrict S (-algebraMap E 𝔸ᶠ[E] ϖ * z) := by
+  rw [← restrict_star, ← map_neg (restrict S), star_mul', star_neg, ← algebraMap_star_comm, hϖ, hz,
+    map_neg, neg_mul]
+
 /-- **Components of a conjugate**: the component of `conj y` at a place `w` of `T` is the image
 of the component of `y` at `conj w` under the isomorphism `E_{conj w} ≃ E_w` extending the
 conjugation of `E`. -/
@@ -418,17 +464,12 @@ theorem extendByZero_star (y : CompletionsAt E S) :
 variable (S) in
 /-- The **extension by the identity** `GL_n(E_T) → GL_n(𝔸_f)`: the invertible matrix with the
 components of `g` at the places of `T = S ∪ conj S` and the identity matrix elsewhere
-(`extendGL_apply_of_mem`, `extendGL_apply_of_notMem`). Through the decomposition
-`𝔸_f ≃ E_T × 𝔸_f^T`, it is `g ↦ (g, 1)`. -/
+(`extendGL_apply_of_mem`, `extendGL_apply_of_notMem`). It is the extension by one at the finite set
+`T` (`IsDedekindDomain.FiniteAdeleRing.extendByOneGL`), read on `E_T` through `equivPi`. -/
 def extendGL (ι : Type*) [Fintype ι] [DecidableEq ι] :
     GL ι (CompletionsAt E S) →* GL ι 𝔸ᶠ[E] :=
-  Units.map <| ((((FiniteAdeleRing.awayEquiv (𝓞 E) E
-      (finite_conjClosure S)).symm.toAlgEquiv.toRingEquiv : _ →+* 𝔸ᶠ[E]).comp
-      ((equivPi S).toRingHom.prodMap (RingHom.id _))).mapMatrix.toMonoidHom).comp
-    ((Matrix.prodRingEquiv ι (CompletionsAt E S)
-      (FiniteAdeleRing.Away (𝓞 E) E (conjClosure S))).symm.toMonoidHom.comp
-      (MonoidHom.inl (Matrix ι ι (CompletionsAt E S))
-        (Matrix ι ι (FiniteAdeleRing.Away (𝓞 E) E (conjClosure S)))))
+  (FiniteAdeleRing.extendByOneGL (finite_conjClosure S)).comp
+    (GeneralLinearGroup.map (equivPi S).toRingHom)
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
@@ -438,7 +479,7 @@ theorem val_extendGL (g : GL ι (CompletionsAt E S)) :
     (extendGL S ι g : Matrix ι ι 𝔸ᶠ[E]) = Matrix.of fun i j ↦
       (FiniteAdeleRing.awayEquiv (𝓞 E) E (finite_conjClosure S)).symm
         (equivPi S ((g : Matrix ι ι (CompletionsAt E S)) i j), (1 : Matrix ι ι _) i j) :=
-  (rfl)
+  Matrix.ext fun i j ↦ FiniteAdeleRing.extendByOneGL_apply (finite_conjClosure S) _ i j
 
 /-- At a place of `T`, the entries of the extension of `g` are those of `g`. -/
 @[simp]
@@ -485,40 +526,26 @@ theorem map_restrict_extendGL (g : GL ι (CompletionsAt E S)) :
 theorem map_proj_extendGL_eq_one_of_notMem (g : GL ι (CompletionsAt E S))
     {w : HeightOneSpectrum (𝓞 E)} (hw : w ∉ conjClosure S) :
     GeneralLinearGroup.map (FiniteAdeleRing.proj E w : _ →+* w.adicCompletion E)
-      (extendGL S ι g) = 1 := by
-  rw [← GeneralLinearGroup.map_one (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E)]
-  refine Units.ext <| Matrix.ext fun i j ↦ ?_
-  simpa only [GeneralLinearGroup.map_apply, Units.val_one,
-    RingHom.coe_coe, FiniteAdeleRing.proj_apply] using
-    extendGL_apply_of_notMem g i j hw
+      (extendGL S ι g) = 1 :=
+  FiniteAdeleRing.map_proj_extendByOneGL_of_notMem (finite_conjClosure S) _ hw
 
 variable (S ι) in
 /-- The extension by the identity `GL_n(E_T) → GL_n(𝔸_f)` is continuous. -/
 @[fun_prop]
 theorem continuous_extendGL : Continuous (extendGL (E := E) S ι) := by
-  refine Units.continuous_map (continuous_pi fun i ↦ continuous_pi fun j ↦ ?_)
-  exact (FiniteAdeleRing.awayEquiv (𝓞 E) E (finite_conjClosure S)).symm.continuous.comp
-    (((continuous_equivPi S).comp ((continuous_apply j).comp (continuous_apply i))).prodMk
-      continuous_const)
+  rw [extendGL, MonoidHom.coe_comp]
+  exact (FiniteAdeleRing.continuous_extendByOneGL (K := E) (ι := ι) (finite_conjClosure S)).comp
+    (f := GeneralLinearGroup.map (equivPi S).toRingHom)
+    ((continuous_equivPi S).generalLinearGroup_map (f := (equivPi S).toRingHom))
 
 /-- **Restricting and extending is cutting**: restricting `g ∈ GL_n(𝔸_f)` to the places of `T`
 and extending by the identity matrix is cutting `g` along the idempotent `e_T` with component `1`
 on `T` and `0` elsewhere, `e_T • g + (1 - e_T) • 1`. -/
 theorem extendGL_map_restrict (g : GL ι 𝔸ᶠ[E]) :
     extendGL S ι (GeneralLinearGroup.map (restrict S) g) =
-      (FiniteAdeleRing.isIdempotentElem_indicatorOne (conjClosure S)).cutGL g := by
-  refine Units.ext <| Matrix.ext fun i j ↦ FiniteAdeleRing.ext E fun w ↦ ?_
-  rw [IsIdempotentElem.val_cutGL, Matrix.add_apply, Matrix.smul_apply, Matrix.smul_apply,
-    FiniteAdeleRing.add_apply, smul_eq_mul, smul_eq_mul, FiniteAdeleRing.mul_apply,
-    FiniteAdeleRing.mul_apply]
-  by_cases hw : w ∈ conjClosure S
-  · rw [extendGL_apply_of_mem _ _ _ hw, FiniteAdeleRing.sub_apply,
-      FiniteAdeleRing.indicatorOne_apply_of_mem hw]
-    simp only [GeneralLinearGroup.map_apply, restrict_apply, one_mul, FiniteAdeleRing.one_apply,
-      sub_self, zero_mul, add_zero]
-  · rw [extendGL_apply_of_notMem _ _ _ hw, FiniteAdeleRing.sub_apply,
-      FiniteAdeleRing.indicatorOne_apply_of_notMem hw]
-    simp only [zero_mul, FiniteAdeleRing.one_apply, sub_zero, one_mul, zero_add]
+      (FiniteAdeleRing.isIdempotentElem_indicatorOne (conjClosure S)).cutGL g :=
+  -- `equivPi S` undoes the `(equivPi S).symm` in `restrict S`, leaving `restrictAt`.
+  (FiniteAdeleRing.cutGL_indicatorOne_eq_extendByOneGL (finite_conjClosure S) g).symm
 
 /-! ### Approximation by the field, and the product of the fields -/
 

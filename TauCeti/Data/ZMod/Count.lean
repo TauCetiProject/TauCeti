@@ -54,6 +54,7 @@ number `H_{n-1}`; the residue `0` contributes `0⁻¹ = 0`.
 * `ZMod.sum_comp_natCast_val`: summing a function of the reduction modulo `m ∣ n`.
 * `ZMod.sum_val_filter_castHom_eq_sum_range`: summing a function of the representatives over a
   fibre of the reduction `ZMod (k * m) → ZMod m`.
+* `ZMod.sum_val_sub_filter_cast_eq_sum_range`: the same for a shift `y - c`, with `n = k * m`.
 * `ZMod.sum_inv_val_eq_harmonic`: the reciprocals of the representatives sum to `H_{n-1}`, the
   residue `0` contributing `0⁻¹ = 0`.
 * `ZMod.sum_inv_val_le_one_add_log`: a logarithmic bound for reciprocal representatives.
@@ -153,6 +154,22 @@ theorem sum_val_filter_castHom_eq_sum_range {M : Type*} [AddCommMonoid M] {k : �
   · rw [← (mem_filter.1 hi).2, Nat.mod_add_div]
   · rw [Nat.add_mul_div_left _ _ hm, Nat.div_eq_of_lt x.val_lt, zero_add]
   · rw [← (mem_filter.1 hi).2, Nat.mod_add_div]
+
+/-- **Summing shifted representatives over a fibre of the reduction.** Let `n = k * m` with
+`n > 0`. As `y` runs through the residues modulo `n` that reduce to `x : ZMod m`, the
+representatives of `y - c` are `r + m * j` for `j < k`, where `r` is the representative of `x - c`
+modulo `m`. So a function of that representative summed over the fibre is its sum over these. -/
+theorem sum_val_sub_filter_cast_eq_sum_range {M : Type*} [AddCommMonoid M] {k : ℕ} [NeZero n]
+    (h : n = k * m) (c : ZMod n) (x : ZMod m) (f : ℕ → M) :
+    ∑ y : ZMod n with (cast y : ZMod m) = x, f (y - c).val =
+      ∑ j ∈ range k, f ((x - cast c).val + m * j) := by
+  subst h
+  have : NeZero k := ⟨left_ne_zero_of_mul (NeZero.ne (k * m))⟩
+  have : NeZero m := ⟨right_ne_zero_of_mul (NeZero.ne (k * m))⟩
+  rw [← sum_val_filter_castHom_eq_sum_range]
+  refine sum_equiv (Equiv.subRight c) (fun y ↦ ?_) fun y _ ↦ by rw [Equiv.subRight_apply]
+  simp only [mem_filter, mem_univ, true_and, Equiv.subRight_apply]
+  rw [map_sub, castHom_apply, castHom_apply, sub_left_inj]
 
 /-- **Summing the reciprocals of the representatives.** The reciprocals of the least nonnegative
 representatives of the residues modulo `n` sum to the harmonic number `H_{n-1}`; the residue `0`
@@ -263,13 +280,12 @@ theorem card_filter_not_isUnit_prime_pow (p k : ℕ) [Fact p.Prime] (hk : k ≠ 
   rw [h, ← pow_succ', Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hk)]
 
 /-- **The fibres of the reduction modulo a divisor.** For `m ∣ n`, each fibre of the reduction
-`ZMod n → ZMod m` has `n / m` elements. -/
+`ZMod n → ZMod m` has `n / m` elements. This is the `Finset` form of
+`ZMod.ncard_setOf_castHom_eq`. -/
 theorem card_filter_castHom_eq [NeZero m] [NeZero n] (hmn : m ∣ n) (y : ZMod m) :
     #{x : ZMod n | castHom hmn (ZMod m) x = y} = n / m := by
-  have h := mul_card_filter_natCast_val hmn (· = y)
-  simp only [filter_eq', mem_univ, ↓reduceIte, card_singleton, mul_one] at h
-  simp only [castHom_apply, cast_eq_val]
-  exact Nat.eq_div_of_mul_eq_right (NeZero.ne m) h
+  rw [← Set.ncard_coe_finset, coe_filter_univ]
+  exact ncard_setOf_castHom_eq m (Nat.div_mul_cancel hmn) (NeZero.ne m) y
 
 /-- **Factorisations of a unit.** A unit `u` modulo `n` is a product `a c` in as many ways as there
 are units modulo `n`: the factor `a` is any unit, and it determines `c = a⁻¹ u`. -/

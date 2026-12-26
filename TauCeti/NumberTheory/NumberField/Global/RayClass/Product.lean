@@ -24,6 +24,8 @@ Iwasawa theory.
 ## Main results
 
 * `Modulus.mul_finitePart`, `Modulus.mul_infinitePart`: the components of a product.
+* `Modulus.mul_infinitePart_subset_iff`: a set of real places contains those of a product exactly
+  when it contains those of both factors.
 * `Modulus.dvd_mul_right`, `Modulus.dvd_mul_left`, `Modulus.mul_dvd_mul`: a product is divisible
   by its factors, and is monotone in both of them.
 * `Modulus.finitePart_dvd_of_finitePart_mul_dvd_mul_right` cancels a common factor
@@ -68,6 +70,13 @@ noncomputable instance : Mul (Modulus K) where
 @[simp] theorem mul_infinitePart (m n : Modulus K) :
     (m * n).infinitePart = m.infinitePart ∪ n.infinitePart :=
   (rfl)
+
+/-- A set of real places contains those of a product of moduli exactly when it contains those of
+both factors. -/
+theorem mul_infinitePart_subset_iff {m n : Modulus K}
+    {s : Finset {w : InfinitePlace K // w.IsReal}} :
+    (m * n).infinitePart ⊆ s ↔ m.infinitePart ⊆ s ∧ n.infinitePart ⊆ s := by
+  rw [mul_infinitePart, Finset.union_subset_iff]
 
 /-- A product of moduli is divisible by its left factor. -/
 theorem dvd_mul_right (m n : Modulus K) : m ∣ m * n :=

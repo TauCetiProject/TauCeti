@@ -25,6 +25,9 @@ the maps `x ↦ m • x` or `x ↦ T ^ n x`.
   has a window `N` with: if `dist (T ^ n x) (T ^ n y) ≤ δ` for `|n| ≤ N`, then `dist x y < ε`
   (`TauCeti.IsExpansive.exists_window`); the positive version for a continuous map is
   `TauCeti.IsPositivelyExpansive.exists_window`.
+* Consequently two orbit segments that stay `δ`-close are `ε`-close away from their ends
+  (`TauCeti.IsExpansive.exists_forall_dist_iterate_lt`), or away from their final end for a
+  positively expansive map (`TauCeti.IsPositivelyExpansive.exists_forall_dist_iterate_lt`).
 -/
 
 public section
@@ -93,5 +96,33 @@ theorem IsPositivelyExpansive.exists_window {T : X → X} {δ : ℝ} (h : IsPosi
     (V := {p | dist p.1 p.2 ≤ δ}) (isClosed_le continuous_dist continuous_const)
     (fun _ _ ↦ h.eq_of_forall_dist_le) (Metric.dist_mem_uniformity hε)
   exact ⟨F.sup id, fun x y hxy ↦ hF x y fun n hn ↦ hxy n (Finset.le_sup (f := id) hn)⟩
+
+/-- **Closeness along an orbit segment of an expansive homeomorphism.** Points that stay `δ`-close
+for `N` steps are `ε`-close at every time at distance at least `m` from both ends, where `m` depends
+only on `ε`. -/
+theorem IsExpansive.exists_forall_dist_iterate_lt {T : Equiv.Perm X} {δ : ℝ} (h : IsExpansive T δ)
+    (hT : Continuous T) (hT' : Continuous T.symm) {ε : ℝ} (hε : 0 < ε) :
+    ∃ m : ℕ, ∀ (N : ℕ) (x y : X), (∀ i < N, dist (T^[i] x) (T^[i] y) ≤ δ) →
+      ∀ i, m ≤ i → i + m < N → dist (T^[i] x) (T^[i] y) < ε := by
+  obtain ⟨m, hm⟩ := h.exists_window hT hT' hε
+  refine ⟨m, fun N x y hxy i hi hN ↦ hm _ _ fun k hk ↦ ?_⟩
+  obtain ⟨h₁, h₂⟩ := abs_le.1 hk
+  obtain ⟨l, hl⟩ := Int.eq_ofNat_of_zero_le (show 0 ≤ k + i by omega)
+  have hshift (z : X) : (T ^ k) (T^[i] z) = T^[l] z := by
+    simp [Equiv.Perm.iterate_eq_pow, ← zpow_natCast, ← Equiv.Perm.mul_apply, ← zpow_add, hl]
+  rw [hshift, hshift]
+  exact hxy l (by omega)
+
+/-- **Closeness along an orbit segment of a positively expansive map.** Points that stay `δ`-close
+for `N` steps are `ε`-close at every time at distance at least `m` from the end, where `m` depends
+only on `ε`. -/
+theorem IsPositivelyExpansive.exists_forall_dist_iterate_lt {T : X → X} {δ : ℝ}
+    (h : IsPositivelyExpansive T δ) (hT : Continuous T) {ε : ℝ} (hε : 0 < ε) :
+    ∃ m : ℕ, ∀ (N : ℕ) (x y : X), (∀ i < N, dist (T^[i] x) (T^[i] y) ≤ δ) →
+      ∀ i, i + m < N → dist (T^[i] x) (T^[i] y) < ε := by
+  obtain ⟨m, hm⟩ := h.exists_window hT hε
+  refine ⟨m, fun N x y hxy i hN ↦ hm _ _ fun k hk ↦ ?_⟩
+  rw [← Function.iterate_add_apply, ← Function.iterate_add_apply]
+  exact hxy _ (by omega)
 
 end TauCeti

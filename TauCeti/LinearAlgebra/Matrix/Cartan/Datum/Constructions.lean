@@ -20,11 +20,13 @@ lattice, paired with `Y` by evaluation:
   are independent because `A` is nonsingular; this covers every finite type, and the nonsingular
   indefinite types.
 * `TauCeti.CartanDatum.rankOne α h`: the rank-one datum with a single root `α ∈ Hom(Y, ℤ)` and
-  coroot `h ∈ Y` with `α h = 2`, on an arbitrary reflexive lattice `Y`. It records the simply
-  connected and adjoint forms of `A₁`, and `GL₂` with its central direction.
+  coroot `h ∈ Y` with `α h = 2`, on an arbitrary reflexive lattice `Y`. It records `GL₂`
+  with its central direction, and the simply connected and adjoint forms of `A₁`, which are
+  `TauCeti.CartanDatum.rankOneSimplyConnected` and `TauCeti.CartanDatum.rankOneAdjoint`.
 * `TauCeti.CartanDatum.typeB₂`: the simply connected datum of type `B₂`, with symmetrizer `(1, 2)`.
 * `TauCeti.CartanDatum.typeAffineA₁`: a datum of affine type `A₁⁽¹⁾`, on a coweight lattice of rank
   `3`.
+* `TauCeti.CartanDatum.glTwo`: the datum of `GL₂`, on `Y = ℤ²`.
 
 The last section checks the conventions on small examples: the full lattice keeps central and
 isogeny directions, the coreflection is `y ↦ y − ⟨α, y⟩ h` and not `y ↦ y + ⟨α, y⟩ h`, the
@@ -130,6 +132,16 @@ def rankOne (α : Dual ℤ Y) (h : Y) (hα : α h = 2) : CartanDatum Unit (Dual 
   symmetrizer_pos _ := one_pos
   symmetrizer_mul_pairing _ _ := rfl
 
+/-- The Cartan datum of `SL₂`: the coweight lattice is `ℤ`, the coroot is `1` and the root is
+multiplication by `2`. -/
+abbrev rankOneSimplyConnected : CartanDatum Unit (Dual ℤ ℤ) ℤ :=
+  rankOne (2 • LinearMap.id) 1 (by simp)
+
+/-- The Cartan datum of `PGL₂`: the coweight lattice is `ℤ`, the coroot is `2` and the root is the
+identity. -/
+abbrev rankOneAdjoint : CartanDatum Unit (Dual ℤ ℤ) ℤ :=
+  rankOne LinearMap.id 2 (by simp)
+
 variable (α : Dual ℤ Y) (h : Y) (hα : α h = 2)
 
 -- `(rfl)`, not `rfl`: the body of `rankOne` is not exposed, and the parenthesised form keeps these
@@ -151,6 +163,50 @@ lemma coreflection_rankOne_apply (i : Unit) (y : Y) :
   simp [coreflection_apply]
 
 end RankOne
+
+/-! ### The datum of `GL₂` -/
+
+/-- The **Cartan datum of `GL₂`**: the coweight lattice is `ℤ²`, the weight lattice is its dual, the
+simple root is `e₁* - e₂*` and the simple coroot is `e₁ - e₂`. -/
+noncomputable def glTwo : CartanDatum Unit (Dual ℤ (Fin 2 → ℤ)) (Fin 2 → ℤ) :=
+  rankOne (LinearMap.proj (R := ℤ) (φ := fun _ : Fin 2 ↦ ℤ) 0 - LinearMap.proj 1)
+    (Pi.single 0 1 - Pi.single 1 1) (by simp)
+
+theorem glTwo_def : glTwo =
+    rankOne (LinearMap.proj (R := ℤ) (φ := fun _ : Fin 2 ↦ ℤ) 0 - LinearMap.proj 1)
+      (Pi.single 0 1 - Pi.single 1 1) (by simp) := (rfl)
+
+@[simp]
+lemma glTwo_pairing_apply (x : Dual ℤ (Fin 2 → ℤ)) (y : Fin 2 → ℤ) :
+    glTwo.pairing x y = x y := by
+  simp [glTwo]
+
+@[simp]
+lemma glTwo_root_apply (i : Unit) (y : Fin 2 → ℤ) : glTwo.root i y = y 0 - y 1 := by
+  simp [glTwo]
+
+@[simp]
+lemma glTwo_coroot (i : Unit) : glTwo.coroot i = Pi.single 0 1 - Pi.single 1 1 := by
+  simp [glTwo]
+
+@[simp]
+lemma glTwo_symmetrizer (i : Unit) : glTwo.symmetrizer i = 1 := by
+  simp [glTwo]
+
+@[simp]
+lemma glTwo_coweight (x : Dual ℤ (Fin 2 → ℤ)) (i : Unit) :
+    glTwo.coweight x i = x (Pi.single 0 1) - x (Pi.single 1 1) := by
+  simp [coweight_def]
+
+@[simp]
+lemma glTwo_simpleTorus (i : Unit) : glTwo.simpleTorus i = Pi.single 0 1 - Pi.single 1 1 := by
+  simp [simpleTorus_def]
+
+/-- The dominant weights of `GL₂` are the pairs `(a, b)` with `b ≤ a`. -/
+@[simp]
+lemma isDominant_glTwo_iff {x : Dual ℤ (Fin 2 → ℤ)} :
+    glTwo.IsDominant x ↔ x (Pi.single 1 1) ≤ x (Pi.single 0 1) := by
+  simp [isDominant_iff]
 
 /-! ### Two data of rank two -/
 
@@ -251,28 +307,22 @@ example : CartanDatum Empty (Dual ℤ ℤ) ℤ where
 `α = ϖ*`): in the adjoint datum the root takes the value `1` on `ϖ`, a value the simply connected
 root never takes, and the coreflection sends `ϖ` to `−ϖ`. -/
 example :
-    (rankOne (LinearMap.id : Dual ℤ ℤ) 2 rfl).coreflection () 1 = -1 ∧
-      (∃ y : ℤ, (rankOne (LinearMap.id : Dual ℤ ℤ) 2 rfl).pairing
-        ((rankOne (LinearMap.id : Dual ℤ ℤ) 2 rfl).root ()) y = 1) ∧
-      ¬ ∃ y : ℤ, (rankOne (2 • LinearMap.id : Dual ℤ ℤ) 1 rfl).pairing
-        ((rankOne (2 • LinearMap.id : Dual ℤ ℤ) 1 rfl).root ()) y = 1 := by
+    rankOneAdjoint.coreflection () 1 = -1 ∧
+      (∃ y : ℤ, rankOneAdjoint.pairing (rankOneAdjoint.root ()) y = 1) ∧
+      ¬ ∃ y : ℤ, rankOneSimplyConnected.pairing (rankOneSimplyConnected.root ()) y = 1 := by
   refine ⟨by simp [coreflection_rankOne_apply], ⟨1, by simp⟩, ?_⟩
   rintro ⟨y, hy⟩
   simp at hy
   omega
 
-/-- `GL₂`: on `Y = ℤ²` with `h = e₁ − e₂` and `α = e₁* − e₂*`, the coreflection swaps `e₁` and
-`e₂` and fixes the central direction `e₁ + e₂`. -/
+/-- For `GL₂` the coreflection swaps `e₁` and `e₂` and fixes the central direction `e₁ + e₂`. -/
 example :
-    let D := rankOne
-      (LinearMap.proj (R := ℤ) (φ := fun _ : Fin 2 ↦ ℤ) 0 - LinearMap.proj 1 : Dual ℤ (Fin 2 → ℤ))
-      (Pi.single 0 1 - Pi.single 1 1) (by simp)
-    D.coreflection () (Pi.single 0 1) = Pi.single 1 1 ∧
-      D.coreflection () (Pi.single 1 1) = Pi.single 0 1 ∧
-      D.coreflection () (fun _ ↦ 1) = fun _ ↦ 1 := by
+    glTwo.coreflection () (Pi.single 0 1) = Pi.single 1 1 ∧
+      glTwo.coreflection () (Pi.single 1 1) = Pi.single 0 1 ∧
+      glTwo.coreflection () (fun _ ↦ 1) = fun _ ↦ 1 := by
   refine ⟨?_, ?_, ?_⟩ <;>
   · ext k
-    fin_cases k <;> simp [coreflection_rankOne_apply]
+    fin_cases k <;> simp [coreflection_apply]
 
 /-- `B₂` with `a₁₂ = −2`, `a₂₁ = −1`: the symmetrizer `(1, 2)` is accepted, its second toral
 direction is `2h₂`, and its braid length is `4`; the symmetrizer `(1, 1)` fails the symmetrizing

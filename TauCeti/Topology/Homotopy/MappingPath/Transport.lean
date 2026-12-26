@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.Homotopy.HomotopyGroup.LoopSpace
 public import TauCeti.Topology.Homotopy.HurewiczFibration.Transport
 public import TauCeti.Topology.Homotopy.MappingPath.Homotopy
+public import TauCeti.Topology.Homotopy.MappingPath.Lift
 public import TauCeti.Topology.Homotopy.MappingPath.LiftingFunction
 public import TauCeti.Topology.Homotopy.MappingPath.Loop
 import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
@@ -51,6 +52,11 @@ the image of `π₁(B, x)`.
 ## Main definitions
 
 * `TauCeti.MappingPathFiber.transport f ω`: the map `(x, γ) ↦ (x, γ.trans ω)`.
+* `TauCeti.MappingPathFiber.Lift.transport l ω`: the transport of a lift `l` to the homotopy fibre
+  of a map to the source of `f`. It respects homotopies of lifts and of paths, constant paths and
+  concatenation (`TauCeti.MappingPathFiber.Lift.Homotopic.transport`,
+  `TauCeti.MappingPathFiber.Lift.homotopic_transport_refl`,
+  `TauCeti.MappingPathFiber.Lift.homotopic_transport_trans`).
 * `TauCeti.MappingPathFiber.transportEquiv f ω`: transport as a fibre homotopy equivalence over
   the source of `f`.
 * `TauCeti.MappingPathFiber.transportHomotopyEquiv f ω`: the underlying homotopy equivalence.
@@ -208,6 +214,73 @@ theorem transport_symm_comp_transport_homotopicWith (ω : Path k k') :
     (transport_homotopicWith f ⟨(Path.Homotopy.reflTransSymm ω).symm⟩).trans
       (transport_refl_homotopicWith f k)
 
+/-! ### Lifts -/
+
+namespace Lift
+
+variable {f} {X : Type*} [TopologicalSpace X] {c : C(X, B)}
+
+/-- Transport along `ω` of a lift of `c : X → B` to the homotopy fibre of `f` over `k`. -/
+def transport (l : Lift f k c) (ω : Path k k') : Lift f k' c :=
+  ⟨(MappingPathFiber.transport f ω).comp l.val, by
+    rw [← ContinuousMap.comp_assoc, proj_comp_transport, l.property]⟩
+
+@[simp]
+theorem val_transport (l : Lift f k c) (ω : Path k k') :
+    (l.transport ω).val = (MappingPathFiber.transport f ω).comp l.val :=
+  (rfl)
+
+/-- The path of the transport of a lift is the path of the lift followed by `ω`. -/
+@[simp]
+theorem path_transport (l : Lift f k c) (ω : Path k k') (x : X) :
+    (l.transport ω).path x = (l.path x).trans ω := by
+  ext t
+  rw [path_apply, val_transport, ContinuousMap.comp_apply, transport_apply, transPath_val_snd,
+    Path.coe_toContinuousMap, Path.trans_apply, Path.trans_apply]
+  simp only [path_apply, coe_toPath]
+
+/-- The nullhomotopy of the transport of a lift is the nullhomotopy of the lift followed by the
+homotopy of constant maps along `ω`. -/
+@[simp]
+theorem liftEquivHomotopy_transport (l : Lift f k c) (ω : Path k k') :
+    liftEquivHomotopy f k' c (l.transport ω) =
+      (liftEquivHomotopy f k c l).trans
+        (ContinuousMap.Homotopy.evalAtEquiv.symm (.const X ω)) := by
+  ext ⟨t, x⟩
+  rw [liftEquivHomotopy_apply, path_transport, ContinuousMap.Homotopy.trans_apply,
+    Path.trans_apply]
+  split_ifs <;> simp
+
+/-- Restricting a lift along `g` commutes with transport. -/
+@[simp]
+theorem transport_comp {X' : Type*} [TopologicalSpace X'] (l : Lift f k c) (ω : Path k k')
+    (g : C(X', X)) : (l.transport ω).comp g = (l.comp g).transport ω :=
+  ext fun x ↦ by simp
+
+/-- Transport of homotopic lifts along homotopic paths gives homotopic lifts. -/
+theorem Homotopic.transport {l₀ l₁ : Lift f k c} {ω ω' : Path k k'} (hl : l₀.Homotopic l₁)
+    (hω : ω.Homotopic ω') : (l₀.transport ω).Homotopic (l₁.transport ω') := by
+  have h : (l₀.transport ω).Homotopic (l₁.transport ω) := homotopic_iff.2 <| by
+    simpa using ContinuousMap.Homotopy.Homotopic.hcomp (homotopic_iff.1 hl) (.refl _)
+  exact h.trans (.of_homotopicWith (transport_homotopicWith f hω) (val_transport _ _).symm
+    (val_transport _ _).symm)
+
+/-- Transport of a lift along a constant path is homotopic to the lift. -/
+theorem homotopic_transport_refl (l : Lift f k c) : (l.transport (Path.refl k)).Homotopic l :=
+  .of_homotopicWith (transport_refl_homotopicWith f k) (val_transport _ _).symm
+    (ContinuousMap.id_comp _)
+
+/-- Transport of a lift along a concatenation is homotopic to transport along the two paths in
+turn. -/
+theorem homotopic_transport_trans (l : Lift f k c) (ω : Path k k') (ω' : Path k' k'') :
+    (l.transport (ω.trans ω')).Homotopic ((l.transport ω).transport ω') :=
+  .of_homotopicWith (transport_trans_homotopicWith f ω ω') (val_transport _ _).symm (by
+    rw [val_transport, val_transport, ContinuousMap.comp_assoc])
+
+end Lift
+
+/-! ### Transport as an equivalence -/
+
 /-- **Transport is a fibre homotopy equivalence** over the source of `f`, with inverse the
 transport along the reversed path. -/
 def transportEquiv (ω : Path k k') : FiberHomotopyEquiv (proj f k) (proj f k') where
@@ -232,7 +305,12 @@ transport along the path. -/
 def transportHomotopyEquiv (ω : Path k k') : MappingPathFiber f k ≃ₕ MappingPathFiber f k' :=
   (transportEquiv f ω).toHomotopyEquiv
 
+/-- The underlying map of `transportHomotopyEquiv f ω` is `transport f ω`. -/
 @[simp]
+theorem transportHomotopyEquiv_toFun (ω : Path k k') :
+    (transportHomotopyEquiv f ω).toFun = transport f ω :=
+  ContinuousMap.ext (FiberHomotopyEquiv.toHomotopyEquiv_apply _)
+
 theorem transportHomotopyEquiv_apply (ω : Path k k') (q : MappingPathFiber f k) :
     transportHomotopyEquiv f ω q = transport f ω q :=
   FiberHomotopyEquiv.toHomotopyEquiv_apply _ q

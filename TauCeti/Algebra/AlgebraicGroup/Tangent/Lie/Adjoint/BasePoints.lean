@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Sl2
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Points
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Cotangent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Conjugation
 import TauCeti.Algebra.Lie.Sl2.Basic
@@ -30,7 +32,10 @@ universes. Consequently, base-valued points carry `sl₂` triples in `Lie(G)` to
 * `Derivation.basePointsAdjointLieEquiv`: the Lie algebra automorphism of
   `Module.Dual R (Bialgebra.CotangentSpace R H)` attached to a base-valued point.
 * `Derivation.dualCotangentMap_pointConjugationBialgEquiv`: the differential of the inner
-  automorphism of a base-valued point is its adjoint action.
+  automorphism of a base-valued point is its adjoint action;
+  `CommHopfAlgCat.dualCotangentMap_innerConjugationIso` is its categorical form.
+* `Derivation.cotangentLinearEquiv_basePointsRepresentation`: the adjoint comodule and
+  `Derivation.adjointRepresentation` give the same action of a base-valued point.
 * `IsSl2Triple.basePointsRepresentation_adjointComodule`: the base-point adjoint action carries
   `sl₂` triples to `sl₂` triples.
 
@@ -95,6 +100,19 @@ theorem dualCotangentMap_pointConjugationBialgEquiv (g : WithConv (H →ₐ[R] R
   rw [cotangentLinearEquiv_dualCotangentMap, derivationComp_pointConjugationBialgEquiv,
     mapValue_ofId_eq_pointInCounitAlgebra]
   exact h.symm
+
+/-- The identification of the dual of the cotangent space with the derivations at the identity
+carries the adjoint comodule action of a rational point to its adjoint representation. -/
+theorem cotangentLinearEquiv_basePointsRepresentation (g : WithConv (H →ₐ[R] R))
+    (x : Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    letI := adjointComodule (R := R) (H := H)
+    cotangentLinearEquiv (B := R) (Comodule.basePointsRepresentation (H := H)
+        (Module.Dual R (Bialgebra.CotangentSpace R H)) g x) =
+      adjointRepresentation R H R g (cotangentLinearEquiv (B := R) x) := by
+  let _ := adjointComodule (R := R) (H := H)
+  rw [← dualCotangentMap_pointConjugationBialgEquiv, cotangentLinearEquiv_dualCotangentMap,
+    derivationComp_pointConjugationBialgEquiv, mapValue_ofId_eq_pointInCounitAlgebra,
+    adjointRepresentation_apply]
 
 /-- Every base-valued point acts on the cotangent-dual Lie algebra by a Lie algebra automorphism. -/
 noncomputable def basePointsAdjointLieEquiv (g : WithConv (H →ₐ[R] R)) :
@@ -162,6 +180,18 @@ theorem basePointsAdjointLieEquiv_symm (g : WithConv (H →ₐ[R] R)) :
     (basePointsAdjointLieEquiv_mul (R := R) (H := H) g g⁻¹)
   simpa only [mul_inv_cancel, basePointsAdjointLieEquiv_one, one_apply_eq_self,
     LieEquiv.trans_apply] using h
+
+/-- `Derivation.dualCotangentMap_pointConjugationBialgEquiv` for the categorical isomorphism
+`CommHopfAlgCat.innerConjugationIso`. -/
+@[simp]
+theorem _root_.CommHopfAlgCat.dualCotangentMap_innerConjugationIso (H : _root_.CommHopfAlgCat.{u} R)
+    [Module.Finite R (Bialgebra.CotangentSpace R H)]
+    [Module.Projective R (Bialgebra.CotangentSpace R H)]
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
+    dualCotangentMap (H.innerConjugationIso g).hom.hom =
+      (basePointsAdjointLieEquiv g).toLinearMap := by
+  rw [CommHopfAlgCat.innerConjugationIso_hom_hom, basePointsAdjointLieEquiv_toLinearMap]
+  exact LinearMap.ext (dualCotangentMap_pointConjugationBialgEquiv g)
 
 end Derivation
 

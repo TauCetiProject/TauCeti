@@ -128,16 +128,14 @@ theorem natCard_isMinimalCosetRep_inv_typeA {p : ℕ} (hp : p ≤ n + 1) :
   have hequiv := Nat.card_congr (((Equiv.inv P.weylGroup).trans
     (P.typeAWeylGroupEquiv b e he).toEquiv).subtypeEquiv
       fun w ↦ isMinimalCosetRep_iff_levelParabolicSet P b e he (p := p) (u := w⁻¹))
-  have hcount := Nat.card_congr ((permCoxeterSystem (n + 1)).minimalCosetRepProdParabolicEquiv
-    (levelParabolicSet (twoBlockPartition (n + 1) p)))
+  have hcount := natCard_perm_strictMonoOn_levels_mul_prod_factorial
+    (twoBlockPartition (n + 1) p)
   have h₀ : #{a : Fin (n + 1) | twoBlockPartition (n + 1) p a = 0} = p :=
     (Fintype.card_subtype _).symm.trans (card_twoBlockPartition_zero hp)
   have h₁ : #{a : Fin (n + 1) | twoBlockPartition (n + 1) p a = 1} = n + 1 - p :=
     (Fintype.card_subtype _).symm.trans (card_twoBlockPartition_one hp)
-  rw [Nat.card_prod, parabolic_levelParabolicSet_eq_fiberSubgroup (monotone_twoBlockPartition p),
-    natCard_fiberSubgroup, Fin.prod_univ_two, h₀, h₁, Nat.card_perm,
-    Nat.card_eq_fintype_card (α := Fin (n + 1)), Fintype.card_fin,
-    ← Nat.choose_mul_factorial_mul_factorial hp] at hcount
+  simp only [← isMinimalCosetRep_levelParabolicSet_iff (monotone_twoBlockPartition p)] at hcount
+  rw [Fin.prod_univ_two, h₀, h₁, ← Nat.choose_mul_factorial_mul_factorial hp] at hcount
   rw [hequiv]
   refine Nat.eq_of_mul_eq_mul_right (by positivity : 0 < p.factorial * (n + 1 - p).factorial) ?_
   rw [hcount, mul_assoc]
