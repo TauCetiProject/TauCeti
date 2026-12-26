@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.ODE.Basic
 public import Mathlib.LinearAlgebra.Matrix.Notation
 public import TauCeti.Analysis.ODE.RungeKutta.Solvability
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Analysis.ODE.RungeKutta.NonlinearStability
 import TauCeti.Analysis.Calculus.Taylor.LinearInterpolation
 
 /-!
@@ -31,6 +33,13 @@ midpoint value; these differ by the midpoint interpolation residual, at most `M�
 `e / 2`. Solving for `‖e‖` gives the bound `(M₃ / 24 + L M₂ / 8) h³ / (1 - h L / 2)` for
 `h L < 2`, and the convergence theorem turns it into a global error bound of order `hmax²`.
 
+On a real inner product space the method also has a bound without a Lipschitz constant. If the field
+satisfies the one-sided Lipschitz condition `⟪f r u - f r v, u - v⟫ ≤ μ ‖u - v‖²` with `μ ≥ 0`, then
+two steps from `y` and `y'` with the same step size `h ≥ 0`, `h μ < 2`, differ by at most
+`(1 + h μ / 2) / (1 - h μ / 2) ‖y - y'‖`. In particular no step expands distances if the field is
+dissipative, `μ = 0`, however large `h` is. The existence of the steps is a hypothesis: the stages
+`k` and `k'` are given.
+
 ## Main declarations
 
 * `TauCeti.implicitMidpoint`: the implicit midpoint tableau.
@@ -38,7 +47,8 @@ midpoint value; these differ by the midpoint interpolation residual, at most `M�
 ## Main results
 
 * `TauCeti.implicitMidpoint_increment_eq` and `TauCeti.implicitMidpoint_step_eq`: the equations
-  solved by the increment and by the step of the method.
+  solved by the increment and by the step of the method;
+  `TauCeti.implicitMidpoint_step_eq_of_isStage`: the equation for the step of a given stage.
 * `TauCeti.implicitMidpoint_existsUnique_isStage`: for `|h| L < 2` the stage equation has exactly
   one solution.
 * `TauCeti.implicitMidpoint_defect_le`: the defect is at most
@@ -47,6 +57,12 @@ midpoint value; these differ by the midpoint interpolation residual, at most `M�
   global error is at most
   `gronwallBound ‖y a - y₀‖ (L / (1 - hmax L / 2))
     ((M₃ / 24 + L M₂ / 8) hmax² / (1 - hmax L / 2)) (t_n - a)`.
+* `TauCeti.one_sub_mul_norm_sub_le_of_eq_add_smul_midpoint`: the estimate for one step, without a
+  condition on the sign of `1 - h μ / 2`.
+* `TauCeti.implicitMidpoint_norm_sub_le`: the bound for two steps under a one-sided Lipschitz
+  condition; `TauCeti.implicitMidpoint_norm_sub_le_of_dissipative`: the case `μ = 0`.
+* `TauCeti.implicitMidpoint_isStage_unique`: under this condition and `h μ < 2`, the stage equation
+  has at most one solution.
 
 ## References
 
@@ -54,13 +70,14 @@ midpoint value; these differ by the midpoint interpolation residual, at most `M�
   Problems*, 2nd ed., Springer, 1993, Section II.7, for the implicit midpoint rule as a
   Runge–Kutta method.
 * E. Süli, *Numerical Solution of Ordinary Differential Equations*, lecture notes, University of
-  Oxford, 2022, Section 2.4, for the midpoint rule and its truncation error.
+  Oxford, 2022, Section 2.4, for the midpoint rule and its truncation error, and Section 5,
+  Definitions 15 and 16, for dissipative fields and the one-sided Lipschitz condition.
 -/
 
 public section
 
 open Set
-open scoped NNReal
+open scoped InnerProductSpace NNReal
 
 namespace TauCeti
 
@@ -98,16 +115,24 @@ theorem implicitMidpoint_increment_eq (hk : ∃! k, implicitMidpoint.IsStage f t
   have hs := implicitMidpoint_isStage_iff.mp (ButcherTableau.isStage_stages hk)
   simpa [ButcherTableau.increment_def] using hs
 
+/-- The step `z = u + h • k` of a stage `k` of the implicit midpoint tableau solves the implicit
+midpoint equation `z = u + h • f (t + h/2) ((1/2) • (u + z))`. -/
+theorem implicitMidpoint_step_eq_of_isStage {k : Fin 1 → E}
+    (hk : implicitMidpoint.IsStage f t u h k) :
+    u + h • ∑ i, implicitMidpoint.b i • k i =
+      u + h • f (t + h / 2) ((1 / 2 : ℝ) • (u + (u + h • ∑ i, implicitMidpoint.b i • k i))) := by
+  have hmid : (1 / 2 : ℝ) • (u + (u + h • k 0)) = u + (h / 2) • k 0 := by module
+  simp only [Fin.sum_univ_one, implicitMidpoint_b, Matrix.cons_val_fin_one, one_smul]
+  rw [hmid, ← implicitMidpoint_isStage_iff.1 hk]
+
 /-- If the stage equation of the implicit midpoint tableau has exactly one solution, the step
 `z = u + h • Φ` solves the implicit midpoint equation `z = u + h • f (t + h/2) ((1/2) • (u + z))`.
 -/
 theorem implicitMidpoint_step_eq (hk : ∃! k, implicitMidpoint.IsStage f t u h k) :
     u + h • implicitMidpoint.increment f t u h =
       u + h • f (t + h / 2) ((1 / 2 : ℝ) • (u + (u + h • implicitMidpoint.increment f t u h))) := by
-  have hmid : (1 / 2 : ℝ) • (u + (u + h • implicitMidpoint.increment f t u h)) =
-      u + (h / 2) • implicitMidpoint.increment f t u h := by
-    module
-  rw [hmid, ← implicitMidpoint_increment_eq hk]
+  rw [ButcherTableau.increment_def]
+  exact implicitMidpoint_step_eq_of_isStage (ButcherTableau.isStage_stages hk)
 
 end Tableau
 
@@ -200,5 +225,92 @@ theorem implicitMidpoint_error_le [CompleteSpace E] {y y₂ : ℝ → E} {a b : 
   · simp only [Fin.sum_univ_one, implicitMidpoint_b, Matrix.cons_val_fin_one, abs_one, mul_one]
     ring
   · ring
+
+/-! ### One-sided Lipschitz fields -/
+
+section OneSidedLipschitz
+
+variable {F : Type*} [SeminormedAddCommGroup F] [InnerProductSpace ℝ F] {f : ℝ → F → F}
+  {h μ t : ℝ} {y y' : F} {k k' : Fin 1 → F}
+
+/-- **Stability of one implicit midpoint step.** Let `u' = u + h • g ((1/2) • (u + u'))` and
+`v' = v + h • g ((1/2) • (v + v'))` with `h ≥ 0`, and let `g` satisfy the one-sided Lipschitz bound
+with constant `μ ≥ 0` at the two midpoints. Then
+`(1 - h μ / 2) ‖u' - v'‖ ≤ (1 + h μ / 2) ‖u - v‖`. No sign of `1 - h μ / 2` is assumed. -/
+theorem one_sub_mul_norm_sub_le_of_eq_add_smul_midpoint {g : F → F} {u v u' v' : F}
+    (hh : 0 ≤ h) (hμ : 0 ≤ μ)
+    (hg : ⟪g ((1 / 2 : ℝ) • (u + u')) - g ((1 / 2 : ℝ) • (v + v')),
+        (1 / 2 : ℝ) • (u + u') - (1 / 2 : ℝ) • (v + v')⟫_ℝ ≤
+      μ * ‖(1 / 2 : ℝ) • (u + u') - (1 / 2 : ℝ) • (v + v')‖ ^ 2)
+    (hu : u' = u + h • g ((1 / 2 : ℝ) • (u + u')))
+    (hv : v' = v + h • g ((1 / 2 : ℝ) • (v + v'))) :
+    (1 - h * μ / 2) * ‖u' - v'‖ ≤ (1 + h * μ / 2) * ‖u - v‖ := by
+  have hdiff : (u' - v') - (u - v) =
+      h • (g ((1 / 2 : ℝ) • (u + u')) - g ((1 / 2 : ℝ) • (v + v'))) := by
+    rw [smul_sub, ← sub_eq_iff_eq_add'.2 hu, ← sub_eq_iff_eq_add'.2 hv]
+    abel
+  have hmid : (1 / 2 : ℝ) • (u + u') - (1 / 2 : ℝ) • (v + v') =
+      (1 / 2 : ℝ) • ((u' - v') + (u - v)) := by module
+  rw [hmid, real_inner_smul_right, norm_smul, Real.norm_of_nonneg one_half_pos.le] at hg
+  -- The difference of the squared norms is `⟪(u' - v') - (u - v), (u' - v') + (u - v)⟫`.
+  have hsq : ‖u' - v'‖ ^ 2 - ‖u - v‖ ^ 2 ≤ h * μ / 2 * ‖(u' - v') + (u - v)‖ ^ 2 := by
+    have hinner : ⟪(u' - v') - (u - v), (u' - v') + (u - v)⟫_ℝ = ‖u' - v'‖ ^ 2 - ‖u - v‖ ^ 2 := by
+      rw [inner_sub_left, inner_add_right, inner_add_right, real_inner_self_eq_norm_sq,
+        real_inner_self_eq_norm_sq, real_inner_comm]
+      ring
+    rw [← hinner, hdiff, real_inner_smul_left]
+    linarith [mul_le_mul_of_nonneg_left hg hh]
+  have hle : ‖u' - v'‖ ^ 2 - ‖u - v‖ ^ 2 ≤ h * μ / 2 * (‖u' - v'‖ + ‖u - v‖) ^ 2 :=
+    hsq.trans (by gcongr; exact norm_add_le _ _)
+  by_contra! hlt
+  have hc : 0 ≤ h * μ / 2 := by positivity
+  have hD := norm_nonneg (u' - v')
+  have hd := norm_nonneg (u - v)
+  have hpos : 0 < ‖u' - v'‖ + ‖u - v‖ := by nlinarith
+  -- `hle` is `hlt` in the other direction, multiplied by `‖u' - v'‖ + ‖u - v‖`.
+  nlinarith [mul_lt_mul_of_pos_right hlt hpos]
+
+/-- **The implicit midpoint method on a one-sided Lipschitz field.** Let the field at the time
+`t + h / 2` satisfy `⟪f u - f v, u - v⟫ ≤ μ ‖u - v‖²` with `μ ≥ 0`, and let `h ≥ 0` and `h μ < 2`.
+Then the steps from `y` and `y'` with stages `k` and `k'` differ by at most
+`(1 + h μ / 2) / (1 - h μ / 2) * ‖y - y'‖`. -/
+theorem implicitMidpoint_norm_sub_le
+    (hf : ∀ u v, ⟪f (t + h / 2) u - f (t + h / 2) v, u - v⟫_ℝ ≤ μ * ‖u - v‖ ^ 2)
+    (hh : 0 ≤ h) (hμ : 0 ≤ μ) (hhμ : h * μ < 2) (hk : implicitMidpoint.IsStage f t y h k)
+    (hk' : implicitMidpoint.IsStage f t y' h k') :
+    ‖(y + h • ∑ i, implicitMidpoint.b i • k i) - (y' + h • ∑ i, implicitMidpoint.b i • k' i)‖ ≤
+      (1 + h * μ / 2) / (1 - h * μ / 2) * ‖y - y'‖ := by
+  rw [div_mul_eq_mul_div, le_div_iff₀' (by linarith)]
+  exact one_sub_mul_norm_sub_le_of_eq_add_smul_midpoint hh hμ (hf _ _)
+    (implicitMidpoint_step_eq_of_isStage hk) (implicitMidpoint_step_eq_of_isStage hk')
+
+/-- **The implicit midpoint method is nonexpansive on dissipative fields.** If
+`⟪f u - f v, u - v⟫ ≤ 0` for the field at the time `t + h / 2`, then for every step size `h ≥ 0` the
+steps from `y` and `y'` differ by at most `‖y - y'‖`. -/
+theorem implicitMidpoint_norm_sub_le_of_dissipative
+    (hf : ∀ u v, ⟪f (t + h / 2) u - f (t + h / 2) v, u - v⟫_ℝ ≤ 0) (hh : 0 ≤ h)
+    (hk : implicitMidpoint.IsStage f t y h k) (hk' : implicitMidpoint.IsStage f t y' h k') :
+    ‖(y + h • ∑ i, implicitMidpoint.b i • k i) - (y' + h • ∑ i, implicitMidpoint.b i • k' i)‖ ≤
+      ‖y - y'‖ := by
+  simpa using implicitMidpoint_norm_sub_le (μ := 0) (by simpa using hf) hh le_rfl (by simp) hk hk'
+
+end OneSidedLipschitz
+
+/-- **Uniqueness of the stage.** If the field at the time `t + h / 2` satisfies
+`⟪f u - f v, u - v⟫ ≤ μ ‖u - v‖²`, and `h ≥ 0` and `h μ < 2`, then the stage equation of the
+implicit midpoint tableau has at most one solution. The constant `μ` may be negative. This is
+`TauCeti.ButcherTableau.isStage_unique` for this tableau. -/
+theorem implicitMidpoint_isStage_unique {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+    {f : ℝ → F → F} {h μ t : ℝ} {y : F} {k k' : Fin 1 → F}
+    (hf : ∀ u v, ⟪f (t + h / 2) u - f (t + h / 2) v, u - v⟫_ℝ ≤ μ * ‖u - v‖ ^ 2)
+    (hh : 0 ≤ h) (hhμ : h * μ < 2) (hk : implicitMidpoint.IsStage f t y h k)
+    (hk' : implicitMidpoint.IsStage f t y h k') : k = k' := by
+  refine implicitMidpoint.isStage_unique (α := 2) (d := 1) (μ := μ) (by simp) (by simp)
+    (fun ξ ↦ ?_) (fun i ↦ ?_) hh hhμ hk hk'
+  · simp [sq, mul_assoc]
+  · have hc : t + implicitMidpoint.c i * h = t + h / 2 := by
+      simp [Fin.fin_one_eq_zero i, div_eq_inv_mul]
+    rw [hc]
+    exact hf _ _
 
 end TauCeti
