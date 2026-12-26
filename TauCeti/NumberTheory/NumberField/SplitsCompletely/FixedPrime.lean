@@ -10,11 +10,13 @@ public import Mathlib.RingTheory.Ideal.Over
 public import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.GroupTheory.FixedSubgroup
 import Mathlib.GroupTheory.FixedPointFree
+import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.GroupTheory.FixedSubgroup.Orbit
 import TauCeti.NumberTheory.NumberField.AlgEquiv
 import TauCeti.NumberTheory.NumberField.AutomorphismAction
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
 import TauCeti.NumberTheory.RamificationInertia.Galois
+import TauCeti.NumberTheory.RamificationInertia.InfiniteGalois
 
 /-!
 # Primes above a completely split prime fixed by an automorphism
@@ -29,19 +31,26 @@ fix some prime above `𝔭`. So `σ` fixes exactly one prime above `𝔭` exactl
 fixes only the identity of `Gal(E/K)`
 (`TauCeti.NumberField.existsUnique_mem_primesOver_map_eq_self_iff_fixedSubgroup_eq_bot`).
 
-This is the counting argument behind the criterion of Feng, Galatius and Venkatesh for the primes
-above `p` fixed by complex conjugation in the `p`-Hilbert class field of `ℚ(ζ_{p ^ n})`, where
-`𝔭 = (1 - ζ)` is principal and so splits completely.
+In a tower `F ⊆ K ⊆ L` with `K/F` normal and `L/F` Galois, a prime `P` of `L` lying above a prime
+of `K` that is fixed by `Gal(K/F)` and splits completely in `L` has decomposition group in
+`Gal(L/F)` isomorphic to `Gal(K/F)` by restriction
+(`TauCeti.NumberField.bijective_restrictNormalHom_comp_subtype_stabilizer`).
+
+Feng, Galatius and Venkatesh use both statements for the `p`-Hilbert class field of `ℚ(ζ_{p ^ n})`,
+where `𝔭 = (1 - ζ)` is principal and so splits completely: the first is the counting argument behind
+their criterion for the primes above `p` fixed by complex conjugation, and the second computes the
+decomposition groups above `p`.
 
 ## References
 
 * T. Feng, S. Galatius, A. Venkatesh, *The Galois action on symplectic K-theory*, Invent. Math.
-  230 (2022), 225–319, Remark 7.9.
+  230 (2022), 225–319, Remark 7.9 and §7.5, Lemmas 7.12–7.13.
 -/
 
 public section
 
-open NumberField
+open NumberField MulAction
+open scoped Pointwise
 
 namespace TauCeti.NumberField
 
@@ -103,5 +112,35 @@ theorem existsUnique_mem_primesOver_map_eq_self_iff_fixedSubgroup_eq_bot {τ : K
     obtain ⟨g, rfl⟩ := hfree.commutatorMap_surjective a
     exact ⟨g⁻¹, by simp [div_eq_mul_inv]⟩
   exact (hiff P₀ hP₀).mpr h
+
+/-- **The decomposition group of a prime above a completely split prime.** Let `F ⊆ K ⊆ L` with
+`K/F` normal and `L/F` Galois, and `P` a prime of `L` whose contraction to `K` is fixed by
+`Gal(K/F)` and splits completely in `L`. Then restriction to `K` maps the decomposition group of `P`
+in `Gal(L/F)` bijectively onto `Gal(K/F)`. -/
+theorem bijective_restrictNormalHom_comp_subtype_stabilizer {F K L : Type*} [Field F] [Field K]
+    [Field L] [NumberField L] [Algebra F K] [Algebra K L] [Algebra F L] [IsScalarTower F K L]
+    [Normal F K] [IsGalois F L] (P : Ideal (𝓞 L)) [P.IsPrime]
+    (h : stabilizer Gal(K/F) (P.under (𝓞 K)) = ⊤)
+    (hsplit : ((P.under (𝓞 K)).primesOver (𝓞 L)).ncard = Module.finrank K L) :
+    Function.Bijective ((AlgEquiv.restrictNormalHom K : Gal(L/F) →* Gal(K/F)).comp
+      (stabilizer Gal(L/F) P).subtype) := by
+  refine ⟨?_, ?_⟩
+  · -- The kernel is the decomposition group of `P` over `K`, which is trivial.
+    have : IsGalois K L := .tower_top_of_isGalois F K L
+    have : CharZero K := (algebraMap K L).charZero
+    have : NumberField K := NumberField.of_tower ℚ L K
+    rw [_root_.NumberField.ncard_primesOver_eq_finrank_iff_stabilizer_eq_bot K L _ P] at hsplit
+    rw [injective_iff_map_eq_one]
+    intro σ hσ
+    rw [MonoidHom.comp_apply, Subgroup.subtype_apply, ← MonoidHom.mem_ker,
+      ← AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom] at hσ
+    obtain ⟨τ, hτ⟩ := hσ
+    have hτP : τ ∈ stabilizer Gal(L/K) P := by
+      rw [mem_stabilizer_iff, ← AlgEquiv.restrictScalars_smul_ideal (R := F)]
+      exact (congrArg (· • P) hτ).trans σ.property
+    rw [hsplit, Subgroup.mem_bot] at hτP
+    exact Subtype.ext (by rw [← hτ, hτP, map_one, Subgroup.coe_one])
+  · rw [← MonoidHom.range_eq_top, MonoidHom.range_comp, Subgroup.range_subtype,
+      Ideal.map_stabilizer_restrictNormalHom, h]
 
 end TauCeti.NumberField

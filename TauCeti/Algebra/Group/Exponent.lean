@@ -18,7 +18,9 @@ by a natural number `n` coprime to `p` is then **bijective**
 (`TauCeti.nsmul_right_bijective_of_coprime`): the Bézout decomposition
 `TauCeti.exists_zsmul_add_zsmul_eq_of_coprime` writes every `m` as `i • (n • m) + j • (p • m)`, the
 second summand vanishes, and the coefficient `i` is independent of `m`, so `m ↦ i • m` is a
-two-sided inverse. No finiteness and no commutativity are involved. Two coprime exponents therefore
+two-sided inverse. The same holds if each element is killed by some power of `p`
+(`TauCeti.nsmul_right_bijective_of_forall_exists_pow_nsmul_eq_zero`). No finiteness and no
+commutativity are involved. Two coprime exponents therefore
 leave nothing (`TauCeti.subsingleton_of_forall_nsmul_eq_zero_of_coprime`), so a nontrivial group has
 at most one prime exponent (`TauCeti.eq_of_prime_forall_nsmul_eq_zero`).
 
@@ -35,6 +37,8 @@ latter making the reduction `M` itself (`TauCeti.modNEquiv`).
 
 ## Main results
 
+* `TauCeti.nsmul_right_bijective_of_forall_exists_pow_nsmul_eq_zero`: multiplication by a natural
+  number coprime to `p` is bijective if each element is killed by a power of `p`.
 * `TauCeti.nsmul_right_bijective_of_coprime`: multiplication by a natural number coprime to an
   exponent is bijective, with `TauCeti.subsingleton_of_forall_nsmul_eq_zero_of_coprime` and
   `TauCeti.eq_of_prime_forall_nsmul_eq_zero` the uniqueness consequences.
@@ -57,22 +61,35 @@ section AddGroup
 
 variable {M : Type*} [AddGroup M] {p q n : ℕ}
 
-/-- **Multiplication by a natural number coprime to an exponent is bijective.** If `p` kills every
-element of `M` and `n` is coprime to `p`, the Bézout decomposition
-`TauCeti.exists_zsmul_add_zsmul_eq_of_coprime` exhibits `m ↦ i • m` as a two-sided inverse of
-`m ↦ n • m`, because its `p`-multiple summand vanishes.
+/-- **Multiplication by a natural number coprime to `p` is bijective on `p`-power torsion.** Suppose
+that a power of `p`, which may depend on the element, kills each element of `M`, and that `n` is
+coprime to `p`. For each `j` some integer inverts `n` on the elements killed by `p ^ j`, by
+`TauCeti.exists_zsmul_add_zsmul_eq_of_coprime`. -/
+theorem nsmul_right_bijective_of_forall_exists_pow_nsmul_eq_zero
+    (hp : ∀ m : M, ∃ j, p ^ j • m = 0) (h : Nat.Coprime n p) :
+    Function.Bijective fun m : M ↦ n • m := by
+  have key (j : ℕ) : ∃ i : ℤ, ∀ m : M, p ^ j • m = 0 → i • (n • m) = m := by
+    obtain ⟨i, k, hik⟩ := exists_zsmul_add_zsmul_eq_of_coprime (G := M) (h.pow_right j)
+    exact ⟨i, fun m hm ↦ by simpa only [hm, smul_zero, add_zero] using hik m⟩
+  refine ⟨fun x y hxy ↦ ?_, fun m ↦ ?_⟩
+  · obtain ⟨⟨j, hj⟩, ⟨j', hj'⟩⟩ := hp x, hp y
+    obtain ⟨i, hi⟩ := key (j + j')
+    rw [← hi x (by rw [pow_add, mul_comm, mul_nsmul', hj, smul_zero]),
+      ← hi y (by rw [pow_add, mul_nsmul', hj', smul_zero])]
+    exact congrArg (i • ·) hxy
+  · obtain ⟨j, hj⟩ := hp m
+    obtain ⟨i, hi⟩ := key j
+    exact ⟨i • m, by simpa only [natCast_zsmul, hi m hj] using zsmul_comm m i (n : ℤ)⟩
+
+/-- **Multiplication by a natural number coprime to an exponent is bijective**, for an exponent `p`
+killing every element of `M`.
 
 Mathlib's `Nat.Coprime.nsmul_right_bijective` is the same conclusion from a different hypothesis,
 coprimality with `Nat.card M` for a finite `M`. The hypothesis here asks for no finiteness: an
 infinite `𝔽_p`-vector space is covered. -/
 theorem nsmul_right_bijective_of_coprime (hp : ∀ m : M, p • m = 0) (h : Nat.Coprime n p) :
-    Function.Bijective fun m : M ↦ n • m := by
-  obtain ⟨i, j, hij⟩ := exists_zsmul_add_zsmul_eq_of_coprime (G := M) h
-  have key : ∀ m : M, i • (n • m) = m := fun m ↦ by
-    simpa only [hp m, smul_zero, add_zero] using hij m
-  refine ⟨fun x y hxy ↦ ?_, fun m ↦ ⟨i • m, ?_⟩⟩
-  · simpa only [key] using congrArg (fun z : M ↦ i • z) hxy
-  · simpa only [natCast_zsmul, key] using zsmul_comm m i (n : ℤ)
+    Function.Bijective fun m : M ↦ n • m :=
+  nsmul_right_bijective_of_forall_exists_pow_nsmul_eq_zero (fun m ↦ ⟨1, by rw [pow_one, hp]⟩) h
 
 /-- **Two coprime exponents leave nothing.** If coprime naturals `p` and `q` both kill every
 element of `M` then `M` is trivial: multiplication by `q` is bijective by

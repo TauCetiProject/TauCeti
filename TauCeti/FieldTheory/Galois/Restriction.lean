@@ -94,6 +94,8 @@ restriction, and conjugation transport properties.
 * `AlgEquiv.mem_range_restrictScalarsHom_iff_restrictNormal_eq_one` and
   `AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom`: the restriction kernel is
   the image of restriction of scalars.
+* `TauCeti.isGalois_iff_restrictNormalHom_surjective`: a tower of Galois extensions is Galois
+  exactly when the automorphisms of the lower extension extend to the top field.
 * `AlgEquiv.restrictScalarsHom_algAutCongr`: for a normal intermediate field, conjugation by an
   automorphism `c` of the top field restricts to conjugation by `c`.
 * `AlgEquiv.isOpen_range_restrictScalarsHom`, `AlgEquiv.isOpenEmbedding_restrictScalarsHom`: in a
@@ -684,6 +686,43 @@ theorem AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom :
       (AlgEquiv.restrictNormalHom (F := K) (K₁ := M) L).ker := by
   rw [TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup, TauCeti.embeddingSubgroup_def,
     AlgEquiv.ker_restrictNormalHom]
+
+/-- **A tower of Galois extensions is Galois exactly when automorphisms extend.** For `L/K` and
+`M/L` Galois, `M/K` is Galois exactly when every element of `Gal(L/K)` is the restriction of an
+element of `Gal(M/K)`. The extensions may be infinite. -/
+theorem TauCeti.isGalois_iff_restrictNormalHom_surjective [IsGalois K L] [IsGalois L M] :
+    IsGalois K M ↔
+      Function.Surjective (AlgEquiv.restrictNormalHom L : Gal(M/K) →* Gal(L/K)) := by
+  refine ⟨fun _ ↦ AlgEquiv.restrictNormalHom_surjective M, fun h ↦ ?_⟩
+  have : Algebra.IsSeparable K M := .trans K L M
+  let Ω := AlgebraicClosure M
+  have : IsAlgClosure K Ω := ⟨inferInstance, .trans K M Ω⟩
+  have : Normal K Ω := IsAlgClosure.normal K Ω
+  let ι : M →ₐ[K] Ω := IsScalarTower.toAlgHom K M Ω
+  -- It suffices that every embedding `σ : M → Ω` over `K` has image in `M`.
+  suffices H : ∀ (σ : M →ₐ[K] Ω) (x : M), σ x ∈ ι.fieldRange by
+    have : Normal K ι.fieldRange := IntermediateField.normal_iff_forall_fieldRange_le.2 fun σ ↦ by
+      rintro _ ⟨⟨_, x, rfl⟩, rfl⟩
+      exact H (σ.comp ι.rangeRestrict) x
+    have : Normal K M := .of_algEquiv ι.equivFieldRange.symm
+    exact {}
+  intro σ x
+  -- `σ` restricts to some `τ ∈ Gal(L/K)`, which extends to `M`; divide `σ` by this extension.
+  obtain ⟨τ, hτ⟩ := AlgHom.exists_comp_eq_of_normal
+    (IsScalarTower.toAlgHom K L Ω) (σ.comp (IsScalarTower.toAlgHom K L M))
+  obtain ⟨τ, rfl⟩ := h τ
+  let ρ : M →ₐ[L] Ω :=
+    { (σ.comp (τ.symm : M →ₐ[K] M) : M →+* Ω) with
+      commutes' := fun y ↦ by
+        let τ' := AlgEquiv.restrictNormalHom L τ
+        have h₁ : algebraMap L Ω (τ' (τ'.symm y)) = σ (algebraMap L M (τ'.symm y)) :=
+          DFunLike.congr_fun hτ (τ'.symm y)
+        have h₂ : algebraMap L M (τ' (τ'.symm y)) = τ (algebraMap L M (τ'.symm y)) :=
+          AlgEquiv.restrictNormal_commutes τ L _
+        rw [AlgEquiv.apply_symm_apply] at h₁ h₂
+        exact (congrArg σ (τ.symm_apply_eq.2 h₂)).trans h₁.symm }
+  obtain ⟨g, hg⟩ := AlgHom.exists_comp_eq_of_normal (IsScalarTower.toAlgHom L M Ω) ρ
+  exact ⟨g (τ x), (DFunLike.congr_fun hg (τ x)).trans (congrArg σ (τ.symm_apply_apply x))⟩
 
 variable {K L M} in
 /-- **Conjugation on `Gal(M/L)` restricts to conjugation in `Gal(M/K)`**, for `L/K` normal: the
