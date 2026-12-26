@@ -313,9 +313,9 @@ theorem HasRapidDecay.comp_rationalEmbedding_mul {F : adelicUnitaryGroup E s →
 support. -/
 theorem hasRapidDecay_of_hasCompactSupport {F : adelicUnitaryGroup E s → W} (hF : Continuous F)
     (hc : HasCompactSupport F) : V.HasRapidDecay F :=
-  TauCeti.HasRapidDecay.of_hasCompactSupport (fun g ↦ (V.height_pos g).le) (fun _ hK ↦
+  TauCeti.HasRapidDecay.of_hasCompactSupport (fun _ hK ↦
     let ⟨B, hB⟩ := V.exists_height_le_of_isCompact hK
-    ⟨B, forall_mem_image.2 hB⟩) hF hc
+    ⟨B, forall_mem_image.2 fun g hg ↦ (abs_of_pos (V.height_pos g)).trans_le (hB g hg)⟩) hF hc
 
 end Growth
 

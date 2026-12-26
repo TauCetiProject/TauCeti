@@ -33,10 +33,10 @@ an element of the smooth noncommutative torus (`TauCeti.SmoothNoncommutativeToru
   decay with respect to every height `F` that is polynomially bounded by `H ∘ φ`. The case of the
   identity `φ` is a change of the height.
 * `TauCeti.HasRapidDecay.of_hasCompactSupport`: continuous functions with compact support have rapid
-  decay if the height is nonnegative and bounded on compact sets.
+  decay if `|H|` is bounded on compact sets.
 * `TauCeti.HasRapidDecay.tendsto_zero`: a function of rapid decay tends to zero along every filter
-  along which the height tends to infinity.
-* `TauCeti.hasRapidDecay_const_iff`: if the height is unbounded, the only constant function of rapid
+  along which `|H|` tends to infinity.
+* `TauCeti.hasRapidDecay_const_iff`: if `|H|` is unbounded, the only constant function of rapid
   decay is zero.
 -/
 
@@ -167,18 +167,20 @@ theorem neg (hf : HasRapidDecay H f) : HasRapidDecay H (-f) := fun r ↦ by
 theorem sub (hf : HasRapidDecay H f) (hg : HasRapidDecay H g) : HasRapidDecay H (f - g) := by
   simpa only [sub_eq_add_neg] using hf.add hg.neg
 
-/-- **Continuous functions with compact support have rapid decay** if the height is
-nonnegative and bounded on compact sets. -/
-theorem of_hasCompactSupport [TopologicalSpace X] (hH0 : ∀ x, 0 ≤ H x)
-    (hH : ∀ K : Set X, IsCompact K → BddAbove (H '' K)) (hf : Continuous f)
+/-- **Continuous functions with compact support have rapid decay** if the absolute value of the
+height is bounded on compact sets. -/
+theorem of_hasCompactSupport [TopologicalSpace X]
+    (hH : ∀ K : Set X, IsCompact K → BddAbove ((fun x ↦ |H x|) '' K)) (hf : Continuous f)
     (hc : HasCompactSupport f) : HasRapidDecay H f := fun r ↦ by
   obtain ⟨B, hB⟩ := hH _ hc.isCompact
   obtain ⟨M, hM⟩ := hc.isCompact.exists_bound_of_continuousOn hf.norm.continuousOn
   refine ⟨max B 0 ^ r * max M 0, fun x ↦ ?_⟩
   by_cases hx : x ∈ tsupport f
-  · exact mul_le_mul (pow_le_pow_left₀ (hH0 x)
-      ((hB (Set.mem_image_of_mem H hx)).trans (le_max_left _ _)) r)
-      ((by simpa using hM x hx : ‖f x‖ ≤ M).trans (le_max_left _ _)) (norm_nonneg _) (by positivity)
+  · have hHx : H x ^ r ≤ max B 0 ^ r := (le_abs_self _).trans <| (abs_pow _ _).trans_le <|
+      pow_le_pow_left₀ (abs_nonneg _)
+        ((hB (Set.mem_image_of_mem _ hx)).trans (le_max_left _ _)) r
+    exact mul_le_mul hHx ((by simpa using hM x hx : ‖f x‖ ≤ M).trans (le_max_left _ _))
+      (norm_nonneg _) (by positivity)
   · rw [image_eq_zero_of_notMem_tsupport hx, norm_zero, mul_zero]
     positivity
 
@@ -203,12 +205,12 @@ theorem const_smul (hf : HasRapidDecay H f) (c : R) : HasRapidDecay H (c • f) 
 
 end SMul
 
-/-- A function of rapid decay tends to zero along every filter along which the height tends to
-infinity. -/
-theorem tendsto_zero (hf : HasRapidDecay H f) {l : Filter X} (hl : Tendsto H l atTop) :
-    Tendsto f l (𝓝 0) := by
-  obtain ⟨C, hC⟩ := hf 1
-  refine squeeze_zero_norm' ?_ (tendsto_const_nhds.div_atTop hl : Tendsto (C / H ·) l _)
+/-- A function of rapid decay tends to zero along every filter along which the absolute value of the
+height tends to infinity. -/
+theorem tendsto_zero (hf : HasRapidDecay H f) {l : Filter X}
+    (hl : Tendsto (fun x ↦ |H x|) l atTop) : Tendsto f l (𝓝 0) := by
+  obtain ⟨C, hC⟩ := hf.exists_rpow_mul_norm_le zero_le_one
+  refine squeeze_zero_norm' ?_ (tendsto_const_nhds.div_atTop hl : Tendsto (C / |H ·|) l _)
   filter_upwards [hl.eventually_gt_atTop 0] with x hx
   rw [le_div_iff₀' hx]
   simpa using hC x
@@ -233,12 +235,13 @@ theorem HasModerateGrowth.mul_hasRapidDecay (ha : HasModerateGrowth H a) (hb : H
 
 end Mul
 
-/-- **Nonzero constants do not have rapid decay** with respect to an unbounded height. -/
-theorem hasRapidDecay_const_iff [NormedAddGroup V] (hH : ¬ BddAbove (Set.range H)) {c : V} :
-    HasRapidDecay H (fun _ ↦ c) ↔ c = 0 := by
+/-- **Nonzero constants do not have rapid decay** with respect to a height whose absolute value is
+unbounded. -/
+theorem hasRapidDecay_const_iff [NormedAddGroup V] (hH : ¬ BddAbove (Set.range fun x ↦ |H x|))
+    {c : V} : HasRapidDecay H (fun _ ↦ c) ↔ c = 0 := by
   refine ⟨fun hc ↦ ?_, ?_⟩
   · by_contra h0
-    obtain ⟨C, hC⟩ := hc 1
+    obtain ⟨C, hC⟩ := hc.exists_rpow_mul_norm_le zero_le_one
     refine hH ⟨C / ‖c‖, Set.forall_mem_range.2 fun x ↦ ?_⟩
     rw [le_div_iff₀ (norm_pos_iff.2 h0)]
     simpa using hC x
