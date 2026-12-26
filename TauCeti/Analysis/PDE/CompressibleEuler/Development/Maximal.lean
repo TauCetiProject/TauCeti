@@ -41,7 +41,14 @@ compatible.
 ## References
 
 * D. Christodoulou and S. Miao, *Compressible Flow and Euler's Equations*, Surveys of Modern
-  Mathematics 9, 2014, arXiv:1212.2867: developments of initial data.
+  Mathematics 9, 2014, arXiv:1212.2867: the notion of a development of initial data. The assertion
+  made there, that any two developments of the same data agree on the common part of their domains,
+  does not hold in the present setting.
+* F. C. Eperon, H. S. Reall and J. J. Sbierski, *Predictability of subluminal and superluminal wave
+  equations*, Comm. Math. Phys. 368 (2019), arXiv:1802.03020: the analogous theory for quasilinear
+  wave equations. See Remark 3.56 for the existence of maximal developments by Zorn's lemma and for
+  their non-uniqueness, and Theorem 4.64 and Remark 4.67 for the agreement of two developments on
+  the intersection of their domains.
 -/
 
 public section
@@ -81,9 +88,10 @@ theorem IsDevelopment.iUnion {ι : Sort*} {S : ι → Set (EuclideanSpace ℝ (F
     exact futureDomainOfDependence_mono (h i).isHalfSpaceDomain (subset_iUnion D i)
       (prod_mono_right (subset_iUnion S i)) hi
 
-/-- **Causal pasts do not leave a development.** Let `(D, U)` be a development and let `U'` be a
-field on a larger set `D'` which agrees with `U` on `D`. Then the causal past in `D'` of a point of
-`D`, for the acoustical cones of `U'`, is contained in `D`. -/
+/-- **Causal pasts do not leave a development.** Let `(D, U)` be a development, let `U'` be a field
+which agrees with `U` on `D`, and let `D'` be a subset of the half-space `[t₀, ∞) × ℝⁿ`, for example
+a larger domain. Then the causal past in `D'` of a point of `D`, for the acoustical cones of `U'`,
+is contained in `D`. -/
 theorem IsDevelopment.causalPast_subset {D D' : Set (ℝ × EuclideanSpace ℝ (Fin n))}
     {U U' : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
     (h : e.IsDevelopment t₀ Λ S Ubar D U) (hD' : D' ⊆ Ici t₀ ×ˢ univ) (hU : EqOn U' U D)
@@ -105,12 +113,6 @@ theorem causalPast_subset_of_le (h : d₁ ≤ d₂) {p : ℝ × EuclideanSpace �
   d₁.isDevelopment.causalPast_subset d₂.isDevelopment.isHalfSpaceDomain.subset (le_iff.1 h).2 hp
 
 /-! ### The union of a compatible family -/
-
-instance instReflCompatible : Std.Refl (Compatible (e := e) (t₀ := t₀) (Λ := Λ) (S := S)
-    (Ubar := Ubar)) := ⟨Compatible.refl⟩
-
-instance instSymmCompatible : Std.Symm (Compatible (e := e) (t₀ := t₀) (Λ := Λ) (S := S)
-    (Ubar := Ubar)) := ⟨fun _ _ ↦ Compatible.symm⟩
 
 open Classical in
 /-- The value at a point of the fields of a set of developments: that of some development of the set

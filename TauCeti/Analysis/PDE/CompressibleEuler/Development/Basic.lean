@@ -341,11 +341,17 @@ theorem compatible_toDevelopment_iff {D₁ D₂ : Set (ℝ × EuclideanSpace ℝ
 @[refl, simp]
 theorem Compatible.refl (d : e.Development t₀ Λ S Ubar) : d.Compatible d := eqOn_refl _ _
 
+instance instReflCompatible : Std.Refl (Compatible (e := e) (t₀ := t₀) (Λ := Λ) (S := S)
+    (Ubar := Ubar)) := ⟨Compatible.refl⟩
+
 /-- Compatibility is symmetric. -/
 @[symm]
 theorem Compatible.symm (h : d₁.Compatible d₂) : d₂.Compatible d₁ := by
   rw [compatible_def, inter_comm]
   exact EqOn.symm h
+
+instance instSymmCompatible : Std.Symm (Compatible (e := e) (t₀ := t₀) (Λ := Λ) (S := S)
+    (Ubar := Ubar)) := ⟨fun _ _ ↦ Compatible.symm⟩
 
 /-- Compatibility passes to smaller developments. -/
 theorem Compatible.mono {d₁' d₂' : e.Development t₀ Λ S Ubar} (h : d₁.Compatible d₂)

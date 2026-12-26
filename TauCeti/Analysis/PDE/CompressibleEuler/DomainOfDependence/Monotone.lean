@@ -12,11 +12,11 @@ import TauCeti.Analysis.PDE.CompressibleEuler.CausalCurve.CausalPast
 # Domains of dependence in a larger domain
 
 Let `D'` be a relatively open subset of the half-space `[t₀, ∞) × E` and let `p ∈ D'`. Follow a
-causal curve ending at `p` into the past, in a set which need not be contained in `D'`. If it leaves
-`D'`, then after its last time outside `D'` it is a past-inextendible causal curve in `D'`. So if
-`p` depends in `D'` on a set `S`, the curve has met `S` before it left `D'`. Hence `p` still depends
-on `S` in any larger domain. If moreover `S` lies in the initial slice, the causal past of `p` in a
-larger domain is contained in `D'`.
+causal curve ending at `p` into the past, in a set which need not be contained in `D'`. If it is
+outside `D'` at some time `t ≥ t₀`, then after its last time outside `D'` it is a past-inextendible
+causal curve in `D'`. So if `p` depends in `D'` on a set `S`, the curve has met `S` before it left
+`D'`. Hence `p` still depends on `S` in any larger domain. If moreover `S` lies in the initial
+slice, the causal past of `p` in a larger subset of the half-space is contained in `D'`.
 
 This is what makes developments of initial data ordered by extension behave well: enlarging a
 development creates no new causal curves into the past of its points.
@@ -24,11 +24,12 @@ development creates no new causal curves into the past of its points.
 ## Main results
 
 * `TauCeti.CompressibleEuler.IsPastCausalCurve.exists_isPastInextendible_Ioc_of_notMem`: a causal
-  curve which leaves `D'` is past-inextendible in `D'` after its last time outside `D'`.
+  curve which is outside `D'` at some time `t ≥ t₀` is past-inextendible in `D'` after its last time
+  outside `D'`.
 * `TauCeti.CompressibleEuler.causalPast_subset_of_mem_futureDomainOfDependence`: the causal
-  past of `p` in a larger domain is contained in `D'`.
+  past of `p` in a larger subset of the half-space is contained in `D'`.
 * `TauCeti.CompressibleEuler.causalPast_eq_of_mem_futureDomainOfDependence`: the causal past of `p`
-  is the same in `D'` and in a larger domain.
+  is the same in `D'` and in a larger subset of the half-space.
 * `TauCeti.CompressibleEuler.futureDomainOfDependence_mono`: domains of dependence grow with the
   domain and with the data.
 -/
