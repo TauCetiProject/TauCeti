@@ -28,6 +28,8 @@ weight vector of a rational representation is seen to be an eigenvector of `Eᵢ
 
 ## Main declarations
 
+* `cocharacter_comp_apply_X_of_weightTorus`: a represented weight-torus cocharacter on the generic
+  matrix entries.
 * `tangentMatrix_derivationComp_cocharacter_of_weightTorus`: the matrix of a represented
   weight-torus cocharacter differential over any coefficient algebra.
 * `weightCocharacter_apply_X`: the coordinate morphism of the weight cocharacter
@@ -134,7 +136,10 @@ theorem tangentMatrix_derivationComp_weightCocharacter (w : Fin N → ℤ)
 
 include hπ
 
-private theorem cocharacter_comp_apply_X_of_weightTorus (a b : Fin N) :
+/-- Let `q` be a representation of a group with a torus `π` such that `π` acts through `q` with the
+weights `wt a`. The cocharacter `ψ` of the torus acts through `q` as the diagonal matrix with
+entries `t ^ ⟨wt a, ψ⟩`. -/
+theorem cocharacter_comp_apply_X_of_weightTorus (a b : Fin N) :
     π.cocharacter ψ
         (q (coordinateHopfAlgebraAlgEquiv R N
           (coordinateRingMap R N (MvPolynomial.X (a, b))))) =
