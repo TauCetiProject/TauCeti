@@ -922,15 +922,7 @@ theorem exists_SL_mul_diagonal_mul_eq_of_det_pos (A : Matrix (Fin 2) (Fin 2) ℤ
     ext i j
     fin_cases i <;> fin_cases j <;>
       simp [S, hSinv, Matrix.mul_apply, Fin.sum_univ_two, hm]
-  refine ⟨L⁻¹ * S, S⁻¹ * R⁻¹, d 0, m, hd 0, (pos_iff_pos_of_mul_pos (hm ▸ hd 1)).1 (hd 0), ?_⟩
-  calc _ = ((L⁻¹ : SpecialLinearGroup (Fin 2) ℤ) : Matrix (Fin 2) (Fin 2) ℤ) *
-        ((L : Matrix (Fin 2) (Fin 2) ℤ) * A * (R : Matrix (Fin 2) (Fin 2) ℤ)) *
-          ((R⁻¹ : SpecialLinearGroup (Fin 2) ℤ) : Matrix (Fin 2) (Fin 2) ℤ) := by
-        rw [hLR, ← hS]
-        simp only [SpecialLinearGroup.coe_mul, Matrix.mul_assoc]
-    _ = ((L⁻¹ * L : SpecialLinearGroup (Fin 2) ℤ) : Matrix (Fin 2) (Fin 2) ℤ) * A *
-          ((R * R⁻¹ : SpecialLinearGroup (Fin 2) ℤ) : Matrix (Fin 2) (Fin 2) ℤ) := by
-        simp only [SpecialLinearGroup.coe_mul, Matrix.mul_assoc]
-    _ = A := by simp
+  obtain ⟨P, Q, h⟩ := exists_SL_mul_mul_eq_of_mul_mul_eq (hS.trans hLR.symm)
+  exact ⟨P, Q, d 0, m, hd 0, (pos_iff_pos_of_mul_pos (hm ▸ hd 1)).1 (hd 0), h⟩
 
 end Matrix

@@ -128,6 +128,8 @@ theorem discriminantRatio_apply_of_val_eq_mul_mul {A B : FixedDetMatrix (Fin 2) 
     refine Units.ext ?_
     simp only [GeneralLinearGroup.coe_mul, coe_toGLReal, SpecialLinearGroup.coe_mapGL_int, h,
       Matrix.map_mul_intCast]
+  -- `SpecialLinearGroup.mapGL ℝ` is the coercion of `SL(2, ℤ)` to `GL(2, ℝ)` used by the slash
+  -- action of `SL(2, ℤ)`, so `hΔ` and `hB` are definitionally statements about that action
   have hΔ : Δ ∣[(12 : ℤ)] SpecialLinearGroup.mapGL ℝ g = Δ :=
     _root_.ModularForm.discriminant_slash g
   have hδ : Δ (δ • τ) * denom δ τ ^ (-12 : ℤ) = Δ τ := by
