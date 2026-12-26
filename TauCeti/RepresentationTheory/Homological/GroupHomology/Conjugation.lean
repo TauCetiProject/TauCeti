@@ -39,6 +39,9 @@ the coinvariants as `TauCeti.groupHomology.coresCoinvariants`. The action commut
 connecting maps of short exact sequences restricted to `N`
 (`TauCeti.groupHomology.δ_comp_conjNormalMap`).
 
+With trivial coefficients, two homomorphisms conjugate by an element of the target induce the same
+map on homology (`TauCeti.groupHomology.map_trivial_eq_of_conj`).
+
 ## References
 
 * K. S. Brown, *Cohomology of Groups*, Chapter III, §8.
@@ -489,5 +492,24 @@ theorem range_coresCoinvariants (n : ℕ) :
     LinearMap.range (coresCoinvariants N A n) =
       LinearMap.range (map N.subtype (𝟙 (res N.subtype A)) n).hom :=
   Submodule.range_liftQ _ _ _
+
+section Trivial
+
+/-- **Conjugate homomorphisms induce the same map on homology with trivial coefficients.** If
+`ψ x = g⁻¹ * φ x * g` for all `x`, then `φ` and `ψ` induce the same map `Hₙ(H, V) ⟶ Hₙ(G, V)`. -/
+theorem map_trivial_eq_of_conj {k G H : Type u} [CommRing k] [Group G] [Group H] (V : Type u)
+    [AddCommGroup V] [Module k V] {φ ψ : H →* G} (g : G) (h : ∀ x, ψ x = g⁻¹ * φ x * g) (n : ℕ) :
+    map φ (isIntertwiningMap_trivial (R := k) V φ).toRes n =
+      map ψ (isIntertwiningMap_trivial (R := k) V ψ).toRes n := by
+  let c : G →* G := (MulAut.conj g⁻¹).toMonoidHom
+  have hc (x : G) : c x = g⁻¹ * x * g := by simp [c]
+  have hid : map c (isIntertwiningMap_trivial (R := k) V c).toRes n = 𝟙 _ :=
+    map_eq_id_of_inner g c hc _ _ (fun v ↦
+      (LinearMap.congr_fun (Representation.IsIntertwiningMap.toRes_hom_toLinearMap _) v).trans
+        (by simp)) n
+  rw [← Category.comp_id (map φ _ n), ← hid, map_trivial_comp_map]
+  exact map_trivial_congr V (MonoidHom.ext fun x ↦ by simp [hc, h]) n
+
+end Trivial
 
 end TauCeti.groupHomology
