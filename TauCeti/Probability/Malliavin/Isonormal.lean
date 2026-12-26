@@ -10,7 +10,7 @@ public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.HasLaw
-public import TauCeti.Probability.Distributions.Gaussian.Coordinate
+public import TauCeti.Probability.Distributions.Gaussian.Coordinate.Basic
 public import TauCeti.Probability.Independence.DisjointBlocks
 public import TauCeti.Probability.RandomField.TestFunction
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
