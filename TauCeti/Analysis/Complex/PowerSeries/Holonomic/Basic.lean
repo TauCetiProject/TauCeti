@@ -62,22 +62,23 @@ variable (k U) in
 at every point of `U`. -/
 def IsHolonomicOn (f : K⟦X⟧) : Prop :=
   ∃ (n : ℕ) (p : Fin (n + 1) → k[X]), p (Fin.last n) ≠ 0 ∧ ∑ i, p i • (d⁄dX)^[i] f = 0 ∧
-    ∀ α ∈ U, HasMeromorphicSolutionBasisAt p α
+    ∀ α ∈ U, HasMeromorphicSolutionBasisAt fun i ↦ ofPolynomial k α (p i)
 
 /-- Unfolding `IsHolonomicOn`. -/
 theorem isHolonomicOn_def : IsHolonomicOn k U f ↔
     ∃ (n : ℕ) (p : Fin (n + 1) → k[X]), p (Fin.last n) ≠ 0 ∧ ∑ i, p i • (d⁄dX)^[i] f = 0 ∧
-      ∀ α ∈ U, HasMeromorphicSolutionBasisAt p α :=
+      ∀ α ∈ U, HasMeromorphicSolutionBasisAt fun i ↦ ofPolynomial k α (p i) :=
   Iff.rfl
 
 /-- The condition of being holonomic on `U` only concerns the singular points in `U` of the
 differential equation, where its leading coefficient vanishes. -/
 theorem isHolonomicOn_iff_forall_aeval_eq_zero_imp : IsHolonomicOn k U f ↔
     ∃ (n : ℕ) (p : Fin (n + 1) → k[X]), p (Fin.last n) ≠ 0 ∧ ∑ i, p i • (d⁄dX)^[i] f = 0 ∧
-      ∀ α ∈ U, Polynomial.aeval α (p (Fin.last n)) = 0 → HasMeromorphicSolutionBasisAt p α := by
+      ∀ α ∈ U, Polynomial.aeval α (p (Fin.last n)) = 0 →
+        HasMeromorphicSolutionBasisAt fun i ↦ ofPolynomial k α (p i) := by
   refine exists₂_congr fun n p ↦ and_congr_right fun _ ↦ and_congr_right fun _ ↦
     forall₂_congr fun α _ ↦ ⟨fun h _ ↦ h, fun h ↦ ?_⟩
-  exact (eq_or_ne _ 0).elim h hasMeromorphicSolutionBasisAt_of_aeval_ne_zero
+  exact (eq_or_ne _ 0).elim h hasMeromorphicSolutionBasisAt_ofPolynomial_of_aeval_ne_zero
 
 /-- A series that is holonomic on `U` is D-finite. -/
 theorem IsHolonomicOn.isDFinite (hf : IsHolonomicOn k U f) : IsDFinite k f :=
@@ -95,12 +96,29 @@ theorem isHolonomicOn_empty : IsHolonomicOn k ∅ f ↔ IsDFinite k f := by
   simp [isHolonomicOn_def, isDFinite_def]
 
 /-- Polynomials are holonomic on every set. -/
+@[simp]
 theorem isHolonomicOn_polynomial (P : K[X]) : IsHolonomicOn k U (P : K⟦X⟧) := by
   refine isHolonomicOn_iff_forall_aeval_eq_zero_imp.2
     ⟨P.natDegree + 1, Pi.single (Fin.last _) 1, by simp, ?_, fun α _ h ↦ by simp at h⟩
   rw [Finset.sum_eq_single (Fin.last _) (fun i _ hi ↦ by simp [hi]) (by simp)]
   simp [iterate_derivative_coe, Polynomial.iterate_derivative_eq_zero (Nat.lt_succ_self _),
     -Function.iterate_succ]
+
+/-- The image of a polynomial over `k` is holonomic on every set. -/
+@[simp]
+theorem isHolonomicOn_algebraMap (P : k[X]) : IsHolonomicOn k U (algebraMap k[X] K⟦X⟧ P) := by
+  rw [algebraMap_apply', ← Polynomial.polynomial_map_coe]
+  exact isHolonomicOn_polynomial _
+
+/-- The zero series is holonomic on every set. -/
+@[simp]
+theorem isHolonomicOn_zero : IsHolonomicOn k U (0 : K⟦X⟧) := by
+  simpa using isHolonomicOn_polynomial (k := k) (U := U) (0 : K[X])
+
+/-- The constant series `1` is holonomic on every set. -/
+@[simp]
+theorem isHolonomicOn_one : IsHolonomicOn k U (1 : K⟦X⟧) := by
+  simpa using isHolonomicOn_polynomial (k := k) (U := U) (1 : K[X])
 
 /-! ### Linear systems -/
 
@@ -180,8 +198,7 @@ theorem IsHolonomicOn.mul (hf : IsHolonomicOn k U f) (hg : IsHolonomicOn k U g) 
       (1 : Matrix (Fin m) (Fin m) k[X]) ⊗ₖ (q • N))
     (y := (y ⊗ₖ z).submatrix id fun _ ↦ ((), ())) (c := fun i ↦ c i.1 * d i.2)
     ?_ (fun α hα ↦ ?_) ?_
-  · exact Derivation.isSystemSolution_iff.2 fun i _ ↦ Derivation.isSystemSolution_iff.1
-      ((hy.smul r).kronecker (hz.smul_right q)) i ((), ())
+  · exact ((hy.smul r).kronecker (hz.smul_right q)).submatrix_right _
   · obtain ⟨Y, hY, hYu⟩ := hU α hα
     obtain ⟨Z, hZ, hZu⟩ := hV α hα
     refine ⟨_, (hY.smul r).kronecker (hZ.smul_right q), ?_⟩
@@ -211,6 +228,12 @@ theorem isHolonomicOn_polynomial_smul_iff {p : k[X]} (hp : p ≠ 0) :
 /-- The negative of a series that is holonomic on `U` is holonomic on `U`. -/
 theorem IsHolonomicOn.neg (hf : IsHolonomicOn k U f) : IsHolonomicOn k U (-f) :=
   hf.of_smul_eq_smul (a := -1) (b := 1) one_ne_zero (by rw [neg_smul, one_smul, one_smul])
+
+/-- The difference of two series that are holonomic on `U` is holonomic on `U`. -/
+theorem IsHolonomicOn.sub (hf : IsHolonomicOn k U f) (hg : IsHolonomicOn k U g) :
+    IsHolonomicOn k U (f - g) := by
+  rw [sub_eq_add_neg]
+  exact hf.add hg.neg
 
 variable (k K U) in
 /-- The `k`-algebra of power series over `K` that are holonomic on `U`. -/

@@ -104,6 +104,13 @@ theorem IsSystemSolution.smul_right {M : Matrix ι ι A} {Y : Matrix ι τ B}
   rw [mul_comm q r]
   exact hY.smul r
 
+/-- Selecting, repeating or reindexing columns of a matrix of solutions gives a matrix of
+solutions. -/
+theorem IsSystemSolution.submatrix_right {M : Matrix ι ι A} {Y : Matrix ι τ B}
+    (hY : IsSystemSolution D φ q M Y) (e : σ → τ) :
+    IsSystemSolution D φ q M (Y.submatrix id e) :=
+  isSystemSolution_iff.2 fun i s ↦ isSystemSolution_iff.1 hY i (e s)
+
 variable {M : Matrix ι ι A} {N : Matrix κ κ A}
 
 /-- Solutions of two systems, stacked, solve the direct sum of the systems. -/

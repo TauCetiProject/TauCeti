@@ -7,34 +7,40 @@ module
 
 public import TauCeti.Analysis.Meromorphic.Derivation
 public import Mathlib.Analysis.Complex.Basic
+import TauCeti.Analysis.Analytic.Wronskian
 import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.Analysis.ODE.Complex.OrdinaryPoint
 import TauCeti.Analysis.ODE.Complex.SolutionGerm
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import Mathlib.Topology.Algebra.Polynomial
 
 /-!
 # Linear equations with a full meromorphic solution basis at a point
 
-Let `∑ i ≤ n, pᵢ(z) y⁽ⁱ⁾ = 0` be a linear differential equation of order `n` whose coefficients are
-polynomials over a commutative semiring `k` that maps to `ℂ`, such as a subfield of `ℂ`. Near a
-point `α` where the leading coefficient `pₙ` vanishes, solutions may be multivalued or have
-essential singularities. The predicate `TauCeti.HasMeromorphicSolutionBasisAt p α` says that this
-does not happen: the equation has `n` linearly independent solutions that are meromorphic at `α`.
-Poles are allowed.
+Let `∑ i ≤ n, aᵢ(z) y⁽ⁱ⁾ = 0` be a linear differential equation of order `n` whose coefficients are
+meromorphic at a point `α`. Near `α` solutions may be multivalued or have essential singularities.
+The predicate `TauCeti.HasMeromorphicSolutionBasisAt a` on the germs `aᵢ` of the coefficients says
+that this does not happen: the equation has `n` linearly independent solutions that are meromorphic
+at `α`. Poles are allowed.
+
+Equations with polynomial coefficients over a commutative semiring `k` that maps to `ℂ`, such as a
+subfield of `ℂ`, are the case `aᵢ = TauCeti.meromorphicGerms.ofPolynomial k α pᵢ`.
 
 ## Main results
 
-* `TauCeti.hasMeromorphicSolutionBasisAt_iff`: the condition in terms of functions meromorphic at
+* `TauCeti.hasMeromorphicSolutionBasisAt_mk_iff`: the condition in terms of functions meromorphic at
   `α` that satisfy the equation on a punctured neighbourhood.
-* `TauCeti.hasMeromorphicSolutionBasisAt_of_aeval_ne_zero`: the condition always holds where the
-  leading coefficient does not vanish.
+* `TauCeti.hasMeromorphicSolutionBasisAt_mk_of_analyticAt`: the condition holds at every ordinary
+  point, where the coefficients are analytic and the leading coefficient does not vanish.
 * `TauCeti.exists_eventuallyEq_sum_of_eventually_analyticAt`: such solutions form a basis of the
   full local solution space. Every solution that is analytic on a punctured neighbourhood of `α` is
   a linear combination of them.
 * `TauCeti.HasMeromorphicSolutionBasisAt.meromorphicAt`: in particular, every solution that is
   analytic on a punctured neighbourhood of `α` is meromorphic at `α`.
+* `TauCeti.hasMeromorphicSolutionBasisAt_ofPolynomial_iff`,
+  `TauCeti.hasMeromorphicSolutionBasisAt_ofPolynomial_of_aeval_ne_zero`,
+  `TauCeti.HasMeromorphicSolutionBasisAt.meromorphicAt_of_ofPolynomial`: the same for polynomial
+  coefficients.
 
 ## References
 
@@ -50,43 +56,49 @@ namespace TauCeti
 
 open meromorphicGerms
 
-variable {k : Type*} [CommSemiring k] [Algebra k ℂ] {n : ℕ} {p : Fin (n + 1) → k[X]} {α : ℂ}
+variable {n : ℕ} {α : ℂ}
 
-/-- The equation `∑ i ≤ n, pᵢ y⁽ⁱ⁾ = 0` with polynomial coefficients has a *full meromorphic
-solution basis* at `α` if it has `n` linearly independent solutions among the germs of functions
-meromorphic at `α`. -/
-def HasMeromorphicSolutionBasisAt (p : Fin (n + 1) → k[X]) (α : ℂ) : Prop :=
+/-- The equation `∑ i ≤ n, aᵢ y⁽ⁱ⁾ = 0`, whose coefficients are germs of functions meromorphic at
+`α`, has a *full meromorphic solution basis* at `α` if it has `n` linearly independent solutions
+among the germs of functions meromorphic at `α`. -/
+def HasMeromorphicSolutionBasisAt (a : Fin (n + 1) → meromorphicGerms ℂ α) : Prop :=
   ∃ y : Fin n → meromorphicGerms ℂ α, LinearIndependent ℂ y ∧
-    ∀ j, ∑ i, ofPolynomial k α (p i) * derivation^[i] (y j) = 0
+    ∀ j, ∑ i, a i * derivation^[i] (y j) = 0
 
 /-- Unfolding `HasMeromorphicSolutionBasisAt`: there are `n` linearly independent solutions in the
 field of germs of functions meromorphic at `α`. -/
-theorem hasMeromorphicSolutionBasisAt_def :
-    HasMeromorphicSolutionBasisAt p α ↔ ∃ y : Fin n → meromorphicGerms ℂ α, LinearIndependent ℂ y ∧
-      ∀ j, ∑ i, ofPolynomial k α (p i) * derivation^[i] (y j) = 0 :=
+theorem hasMeromorphicSolutionBasisAt_def {a : Fin (n + 1) → meromorphicGerms ℂ α} :
+    HasMeromorphicSolutionBasisAt a ↔ ∃ y : Fin n → meromorphicGerms ℂ α, LinearIndependent ℂ y ∧
+      ∀ j, ∑ i, a i * derivation^[i] (y j) = 0 :=
   Iff.rfl
 
-/-- The germ of a function meromorphic at `α` satisfies the equation with polynomial coefficients
-`pᵢ` exactly when the function satisfies it on a punctured neighbourhood of `α`. -/
-theorem sum_ofPolynomial_mul_iterate_derivation_mk_eq_zero_iff {f : ℂ → ℂ}
+/-! ### Meromorphic and analytic coefficients -/
+
+section Function
+
+variable {a : Fin (n + 1) → ℂ → ℂ}
+
+/-- The germ of a function meromorphic at `α` satisfies the equation whose coefficients are the
+germs of the functions `aᵢ` exactly when the function satisfies the equation with coefficients `aᵢ`
+on a punctured neighbourhood of `α`. -/
+theorem sum_mk_mul_iterate_derivation_mk_eq_zero_iff (ha : ∀ i, MeromorphicAt (a i) α) {f : ℂ → ℂ}
     (hf : MeromorphicAt f α) :
-    ∑ i, ofPolynomial k α (p i) * derivation^[i] (mk f hf) = 0 ↔
-      ∀ᶠ z in 𝓝[≠] α, ∑ i, aeval z (p i) * iteratedDeriv i f z = 0 := by
-  have hP (P : k[X]) : MeromorphicAt (fun z ↦ aeval z P) α :=
-    ((Polynomial.differentiable_aeval P).analyticAt α).meromorphicAt
+    ∑ i, mk (a i) (ha i) * derivation^[i] (mk f hf) = 0 ↔
+      ∀ᶠ z in 𝓝[≠] α, ∑ i, a i z * iteratedDeriv i f z = 0 := by
   have hd (i : ℕ) : MeromorphicAt (iteratedDeriv i f) α := by
     simpa only [iteratedDeriv_eq_iterate] using hf.iterated_deriv
-  simp only [ofPolynomial_eq_mk, iterate_derivation_mk, ← mk_mul]
-  rw [← mk_sum _ fun i ↦ (hP (p i)).mul (hd i), ← mk_zero, mk_eq_mk_iff]
+  simp only [iterate_derivation_mk, ← mk_mul]
+  rw [← mk_sum _ fun i ↦ (ha i).mul (hd i), ← mk_zero, mk_eq_mk_iff]
   simp only [EventuallyEq, Pi.mul_apply]
 
-/-- The equation has a full meromorphic solution basis at `α` exactly when there are `n` functions
-meromorphic at `α`, with linearly independent germs, that satisfy it on a punctured neighbourhood
-of `α`. -/
-theorem hasMeromorphicSolutionBasisAt_iff :
-    HasMeromorphicSolutionBasisAt p α ↔ ∃ f : Fin n → ℂ → ℂ, (∀ j, MeromorphicAt (f j) α) ∧
-      (∀ c : Fin n → ℂ, (∀ᶠ z in 𝓝[≠] α, ∑ j, c j * f j z = 0) → c = 0) ∧
-      ∀ j, ∀ᶠ z in 𝓝[≠] α, ∑ i, aeval z (p i) * iteratedDeriv i (f j) z = 0 := by
+/-- The equation with meromorphic coefficients `aᵢ` has a full meromorphic solution basis at `α`
+exactly when there are `n` functions meromorphic at `α`, with linearly independent germs, that
+satisfy it on a punctured neighbourhood of `α`. -/
+theorem hasMeromorphicSolutionBasisAt_mk_iff (ha : ∀ i, MeromorphicAt (a i) α) :
+    HasMeromorphicSolutionBasisAt (fun i ↦ mk (a i) (ha i)) ↔
+      ∃ f : Fin n → ℂ → ℂ, (∀ j, MeromorphicAt (f j) α) ∧
+        (∀ c : Fin n → ℂ, (∀ᶠ z in 𝓝[≠] α, ∑ j, c j * f j z = 0) → c = 0) ∧
+        ∀ j, ∀ᶠ z in 𝓝[≠] α, ∑ i, a i z * iteratedDeriv i (f j) z = 0 := by
   have hcomb {f : Fin n → ℂ → ℂ} (hf : ∀ j, MeromorphicAt (f j) α) (c : Fin n → ℂ) :
       ∑ j, c j • mk (f j) (hf j) = 0 ↔ ∀ᶠ z in 𝓝[≠] α, ∑ j, c j * f j z = 0 := by
     simp only [← mk_smul]
@@ -97,41 +109,35 @@ theorem hasMeromorphicSolutionBasisAt_iff :
     choose f hf hfy using fun j ↦ exists_mk (y j)
     obtain rfl : y = fun j ↦ mk (f j) (hf j) := funext fun j ↦ (hfy j).symm
     exact ⟨f, hf, fun c hc ↦ funext (Fintype.linearIndependent_iff.1 hy c ((hcomb hf c).2 hc)),
-      fun j ↦ (sum_ofPolynomial_mul_iterate_derivation_mk_eq_zero_iff (hf j)).1 (hsol j)⟩
+      fun j ↦ (sum_mk_mul_iterate_derivation_mk_eq_zero_iff ha (hf j)).1 (hsol j)⟩
   · rintro ⟨f, hf, hli, hsol⟩
     exact ⟨fun j ↦ mk (f j) (hf j),
       Fintype.linearIndependent_iff.2 fun c hc ↦ congrFun (hli c ((hcomb hf c).1 hc)),
-      fun j ↦ (sum_ofPolynomial_mul_iterate_derivation_mk_eq_zero_iff (hf j)).2 (hsol j)⟩
+      fun j ↦ (sum_mk_mul_iterate_derivation_mk_eq_zero_iff ha (hf j)).2 (hsol j)⟩
 
-/-- The monic equation on an open set where the leading coefficient does not vanish. -/
-private def monicEquation (hn : 0 < n) (p : Fin (n + 1) → k[X]) (U : Opens ℂ)
-    (hU : ∀ z ∈ U, aeval z (p (Fin.last n)) ≠ 0) : LinearEquation U n :=
-  .ofLeadingNeZero hn (fun i z ↦ aeval z (p i))
-    (fun i ↦ (Polynomial.differentiable_aeval (p i)).differentiableOn) hU
-
-private theorem isSolution_monicEquation_iff {hn : 0 < n} {U : Opens ℂ}
-    {hU : ∀ z ∈ U, aeval z (p (Fin.last n)) ≠ 0} {f : ℂ → ℂ} :
-    (monicEquation hn p U hU).IsSolution f ↔ AnalyticOnNhd ℂ f U ∧
-      ∀ z ∈ U, ∑ i, aeval z (p i) * iteratedDeriv i f z = 0 :=
-  LinearEquation.isSolution_ofLeadingNeZero_iff _ _ _ _ _
-
-/-- **Ordinary points.** Where the leading coefficient does not vanish, the equation has a full
-basis of meromorphic solutions. -/
-theorem hasMeromorphicSolutionBasisAt_of_aeval_ne_zero (h : aeval α (p (Fin.last n)) ≠ 0) :
-    HasMeromorphicSolutionBasisAt p α := by
+/-- **Ordinary points.** Where the coefficients are analytic and the leading coefficient does not
+vanish, the equation has a full basis of meromorphic solutions. -/
+theorem hasMeromorphicSolutionBasisAt_mk_of_analyticAt (ha : ∀ i, AnalyticAt ℂ (a i) α)
+    (h : a (Fin.last n) α ≠ 0) :
+    HasMeromorphicSolutionBasisAt fun i ↦ mk (a i) (ha i).meromorphicAt := by
   rcases n.eq_zero_or_pos with rfl | hn
   · exact ⟨Fin.elim0, linearIndependent_empty_type, fun j ↦ j.elim0⟩
   obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff_ball.1
-    ((Polynomial.continuous_aeval (p (Fin.last n))).continuousAt.eventually_ne h)
+    ((eventually_all.2 fun i ↦ (ha i).eventually_analyticAt).and
+      ((ha (Fin.last n)).continuousAt.eventually_ne h))
   let U : Opens ℂ := ⟨Metric.ball α r, Metric.isOpen_ball⟩
   have hα : α ∈ U := Metric.mem_ball_self hr
   have hUc : IsPreconnected (U : Set ℂ) := (convex_ball α r).isPreconnected
-  let E := monicEquation hn p U hball
+  have haU (i : Fin (n + 1)) : DifferentiableOn ℂ (a i) U :=
+    fun z hz ↦ ((hball z hz).1 i).differentiableAt.differentiableWithinAt
+  let E := LinearEquation.ofLeadingNeZero hn a haU fun z hz ↦ (hball z hz).2
   have := E.finiteDimensional_solutionSpace_of_isPreconnected hUc
   let b := Module.finBasisOfFinrankEq ℂ E.solutionSpace (E.finrank_solutionSpace_ball hr)
-  have hb (j : Fin n) := isSolution_monicEquation_iff.1 ((E.mem_solutionSpace _).1 (b j).property)
-  refine hasMeromorphicSolutionBasisAt_iff.2 ⟨fun j ↦ HolomorphicFunctions.extend (b j).val,
-    fun j ↦ ((hb j).1 α hα).meromorphicAt, fun c hc ↦ ?_, fun j ↦ ?_⟩
+  have hb (j : Fin n) := (LinearEquation.isSolution_ofLeadingNeZero_iff _ _ _ _ _).1
+    ((E.mem_solutionSpace _).1 (b j).property)
+  refine (hasMeromorphicSolutionBasisAt_mk_iff _).2
+    ⟨fun j ↦ HolomorphicFunctions.extend (b j).val,
+      fun j ↦ ((hb j).1 α hα).meromorphicAt, fun c hc ↦ ?_, fun j ↦ ?_⟩
   · refine funext (Fintype.linearIndependent_iff.1 b.linearIndependent c ?_)
     -- The combination vanishes near `α`, so its germ and hence the solution itself is zero.
     refine E.toSolutionGerms_injective_of_isPreconnected hUc hα (Subtype.ext ?_)
@@ -145,63 +151,101 @@ theorem hasMeromorphicSolutionBasisAt_of_aeval_ne_zero (h : aeval α (p (Fin.las
   · filter_upwards [nhdsWithin_le_nhds (U.isOpen.mem_nhds hα)] with z hz using (hb j).2 z hz
 
 /-- **Independent solutions span.** Suppose that `f₁, …, fₙ` are solutions, analytic on a punctured
-neighbourhood of `α` and linearly independent there, of an equation of order `n` whose leading
-coefficient is not zero. Then every function `g` that is analytic on a punctured neighbourhood of
-`α` and satisfies the equation there is a linear combination of `f₁, …, fₙ` near `α`. -/
-theorem exists_eventuallyEq_sum_of_eventually_analyticAt [FaithfulSMul k ℂ]
-    (hp : p (Fin.last n) ≠ 0) {f : Fin n → ℂ → ℂ}
+neighbourhood of `α` and linearly independent there, of an equation of order `n` whose coefficients
+do not all vanish at any point near `α`. Then every function `g` that is analytic on a punctured
+neighbourhood of `α` and satisfies the equation there is a linear combination of `f₁, …, fₙ` near
+`α`. The coefficients can be arbitrary functions. -/
+theorem exists_eventuallyEq_sum_of_eventually_analyticAt
+    (ha : ∀ᶠ z in 𝓝[≠] α, ∃ i, a i z ≠ 0) {f : Fin n → ℂ → ℂ}
     (hf : ∀ j, ∀ᶠ z in 𝓝[≠] α, AnalyticAt ℂ (f j) z)
     (hli : ∀ c : Fin n → ℂ, (∀ᶠ z in 𝓝[≠] α, ∑ j, c j * f j z = 0) → c = 0)
-    (hsol : ∀ j, ∀ᶠ z in 𝓝[≠] α, ∑ i, aeval z (p i) * iteratedDeriv i (f j) z = 0) {g : ℂ → ℂ}
+    (hsol : ∀ j, ∀ᶠ z in 𝓝[≠] α, ∑ i, a i z * iteratedDeriv i (f j) z = 0) {g : ℂ → ℂ}
     (hg : ∀ᶠ z in 𝓝[≠] α, AnalyticAt ℂ g z)
-    (hgsol : ∀ᶠ z in 𝓝[≠] α, ∑ i, aeval z (p i) * iteratedDeriv i g z = 0) :
+    (hgsol : ∀ᶠ z in 𝓝[≠] α, ∑ i, a i z * iteratedDeriv i g z = 0) :
     ∃ c : Fin n → ℂ, g =ᶠ[𝓝[≠] α] fun z ↦ ∑ j, c j * f j z := by
-  have hlead := Polynomial.eventually_aeval_ne_zero hp α
-  rcases n.eq_zero_or_pos with rfl | hn
-  · refine ⟨0, ?_⟩
-    filter_upwards [hlead, hgsol] with z hz h
-    simpa using (mul_eq_zero.1 (by simpa using h)).resolve_left hz
-  -- On a punctured disc the solutions live in a space of dimension at most `n`.
-  obtain ⟨r, hr, hball⟩ := Metric.mem_nhdsWithin_iff.1 <| (hlead.and (hg.and (hgsol.and
-    ((eventually_all.2 hf).and (eventually_all.2 hsol)))))
-  let U : Opens ℂ := ⟨Metric.ball α r \ {α}, Metric.isOpen_ball.sdiff isClosed_singleton⟩
-  have hUα : (U : Set ℂ) ∈ 𝓝[≠] α := sdiff_mem_nhdsWithin_compl (Metric.ball_mem_nhds α hr) _
-  have hUc : IsPreconnected (U : Set ℂ) :=
-    (isConnected_ball_sdiff_singleton (by simp) α hr).isPreconnected
-  choose! hleadU hgU hgsolU hfU hsolU using fun z (hz : z ∈ U) ↦ hball hz
-  let E := monicEquation hn p U hleadU
-  have := E.finiteDimensional_solutionSpace_of_isPreconnected hUc
-  have hfE (j : Fin n) : E.IsSolution (f j) := isSolution_monicEquation_iff.2
-    ⟨fun z hz ↦ hfU z hz j, fun z hz ↦ hsolU z hz j⟩
-  have hgE : E.IsSolution g := isSolution_monicEquation_iff.2 ⟨hgU, hgsolU⟩
-  let s (j : Fin n) : E.solutionSpace := (hfE j).toSolutionSpace
-  have hs (c : Fin n → ℂ) {z : ℂ} (hz : z ∈ U) :
-      HolomorphicFunctions.extend (∑ j, c j • s j : E.solutionSpace).val z = ∑ j, c j * f j z := by
-    simp [AddSubmonoidClass.coe_finsetSum, s, (hfE _).eqOn_extend_toSolutionSpace hz]
-  have hsli : LinearIndependent ℂ s := Fintype.linearIndependent_iff.2 fun c hc ↦ by
-    refine congrFun (hli c ?_)
-    filter_upwards [hUα] with z hz
-    rw [← hs c hz, hc]
-    simp
-  have hspan := hsli.span_eq_top_of_card_eq_finrank' <| le_antisymm
-    hsli.fintype_card_le_finrank (by simpa using E.finrank_solutionSpace_le_of_isPreconnected hUc)
-  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun ℂ).1
-    (hspan ▸ Submodule.mem_top : hgE.toSolutionSpace ∈ Submodule.span ℂ (Set.range s))
-  refine ⟨c, ?_⟩
-  filter_upwards [hUα] with z hz
-  rw [← hs c hz, hc, hgE.eqOn_extend_toSolutionSpace hz]
+  let v : Fin (n + 1) → ℂ → ℂ := Fin.snoc f g
+  have hv : ∀ j, ∀ᶠ z in 𝓝[≠] α, AnalyticAt ℂ (v j) z :=
+    Fin.lastCases (by simpa [v] using hg) fun j ↦ by simpa [v] using hf j
+  have hvsol : ∀ j, ∀ᶠ z in 𝓝[≠] α, ∑ i, a i z * iteratedDeriv i (v j) z = 0 :=
+    Fin.lastCases (by simpa [v] using hgsol) fun j ↦ by simpa [v] using hsol j
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhdsWithin_iff.1 <|
+    ha.and ((eventually_all.2 hv).and (eventually_all.2 hvsol))
+  have hU : Metric.ball α r \ {α} ∈ 𝓝[≠] α :=
+    sdiff_mem_nhdsWithin_compl (Metric.ball_mem_nhds α hr) _
+  choose! haU hvU hvsolU using fun z (hz : z ∈ Metric.ball α r \ {α}) ↦ hball hz
+  -- At each point `z` the vector `a z` is in the kernel of the Wronskian matrix of `f₁, …, fₙ, g`.
+  have hW (z : ℂ) (hz : z ∈ Metric.ball α r \ {α}) : derivWronskian v z = 0 := by
+    rw [derivWronskian_apply, ← Matrix.exists_mulVec_eq_zero_iff]
+    refine ⟨fun i ↦ a i z, Function.ne_iff.2 (haU z hz), funext fun j ↦ ?_⟩
+    simpa [Matrix.mulVec, dotProduct, mul_comm] using hvsolU z hz j
+  -- So there is a relation, and it involves `g` because `f₁, …, fₙ` are independent.
+  have hdep := mt (exists_derivWronskian_ne_zero (Metric.isOpen_ball.sdiff isClosed_singleton)
+    (isConnected_ball_sdiff_singleton (by simp) α hr) fun j z hz ↦ hvU z hz j) (by simpa using hW)
+  obtain ⟨c, hc, hc0⟩ := Fintype.not_linearIndependent_iff.1 hdep
+  have hrel : ∀ᶠ z in 𝓝[≠] α, ∑ j, c (Fin.castSucc j) * f j z + c (Fin.last n) * g z = 0 := by
+    filter_upwards [hU] with z hz
+    simpa [v, Fin.sum_univ_castSucc] using congrFun hc ⟨z, hz⟩
+  have hlast : c (Fin.last n) ≠ 0 := fun h ↦ by
+    have hinit := hli (fun j ↦ c j.castSucc) (by simpa [h] using hrel)
+    obtain ⟨i, hi⟩ := hc0
+    exact hi (Fin.lastCases h (congrFun hinit) i)
+  refine ⟨fun j ↦ -(c (Fin.last n))⁻¹ * c j.castSucc, ?_⟩
+  filter_upwards [hrel] with z hz
+  simp only [mul_assoc, ← Finset.mul_sum, eq_neg_of_add_eq_zero_left hz]
+  field_simp
 
-/-- If an equation with nonzero leading coefficient has a full meromorphic solution basis at `α`,
-then every solution that is analytic on a punctured neighbourhood of `α` is meromorphic at `α`:
-there are no solutions with an essential singularity at `α`. -/
-theorem HasMeromorphicSolutionBasisAt.meromorphicAt [FaithfulSMul k ℂ]
-    (h : HasMeromorphicSolutionBasisAt p α) (hp : p (Fin.last n) ≠ 0) {g : ℂ → ℂ}
+/-- If an equation whose coefficients do not all vanish at any point near `α` has a full meromorphic
+solution basis at `α`, then every solution that is analytic on a punctured neighbourhood of `α` is
+meromorphic at `α`: there are no solutions with an essential singularity at `α`. -/
+theorem HasMeromorphicSolutionBasisAt.meromorphicAt {ha : ∀ i, MeromorphicAt (a i) α}
+    (h : HasMeromorphicSolutionBasisAt fun i ↦ mk (a i) (ha i))
+    (ha0 : ∀ᶠ z in 𝓝[≠] α, ∃ i, a i z ≠ 0) {g : ℂ → ℂ} (hg : ∀ᶠ z in 𝓝[≠] α, AnalyticAt ℂ g z)
+    (hgsol : ∀ᶠ z in 𝓝[≠] α, ∑ i, a i z * iteratedDeriv i g z = 0) :
+    MeromorphicAt g α := by
+  obtain ⟨f, hf, hli, hsol⟩ := (hasMeromorphicSolutionBasisAt_mk_iff ha).1 h
+  obtain ⟨c, hc⟩ := exists_eventuallyEq_sum_of_eventually_analyticAt ha0
+    (fun j ↦ (hf j).eventually_analyticAt) hli hsol hg hgsol
+  exact (MeromorphicAt.fun_sum fun j _ ↦ (MeromorphicAt.const (c j) α).mul (hf j)).congr hc.symm
+
+end Function
+
+/-! ### Polynomial coefficients -/
+
+section Polynomial
+
+variable {k : Type*} [CommSemiring k] [Algebra k ℂ] {p : Fin (n + 1) → k[X]}
+
+/-- The equation with polynomial coefficients `pᵢ` has a full meromorphic solution basis at `α`
+exactly when there are `n` functions meromorphic at `α`, with linearly independent germs, that
+satisfy it on a punctured neighbourhood of `α`. -/
+theorem hasMeromorphicSolutionBasisAt_ofPolynomial_iff :
+    HasMeromorphicSolutionBasisAt (fun i ↦ ofPolynomial k α (p i)) ↔
+      ∃ f : Fin n → ℂ → ℂ, (∀ j, MeromorphicAt (f j) α) ∧
+        (∀ c : Fin n → ℂ, (∀ᶠ z in 𝓝[≠] α, ∑ j, c j * f j z = 0) → c = 0) ∧
+        ∀ j, ∀ᶠ z in 𝓝[≠] α, ∑ i, aeval z (p i) * iteratedDeriv i (f j) z = 0 := by
+  simp only [ofPolynomial_eq_mk, hasMeromorphicSolutionBasisAt_mk_iff]
+
+/-- Where the leading coefficient does not vanish, an equation with polynomial coefficients has a
+full basis of meromorphic solutions. -/
+theorem hasMeromorphicSolutionBasisAt_ofPolynomial_of_aeval_ne_zero
+    (h : aeval α (p (Fin.last n)) ≠ 0) :
+    HasMeromorphicSolutionBasisAt fun i ↦ ofPolynomial k α (p i) := by
+  simp only [ofPolynomial_eq_mk]
+  exact hasMeromorphicSolutionBasisAt_mk_of_analyticAt
+    (fun i ↦ (Polynomial.differentiable_aeval (p i)).analyticAt α) h
+
+/-- If an equation with polynomial coefficients, not all zero, has a full meromorphic solution basis
+at `α`, then every solution that is analytic on a punctured neighbourhood of `α` is meromorphic at
+`α`. -/
+theorem HasMeromorphicSolutionBasisAt.meromorphicAt_of_ofPolynomial [FaithfulSMul k ℂ]
+    (h : HasMeromorphicSolutionBasisAt fun i ↦ ofPolynomial k α (p i)) (hp : p ≠ 0) {g : ℂ → ℂ}
     (hg : ∀ᶠ z in 𝓝[≠] α, AnalyticAt ℂ g z)
     (hgsol : ∀ᶠ z in 𝓝[≠] α, ∑ i, aeval z (p i) * iteratedDeriv i g z = 0) :
     MeromorphicAt g α := by
-  obtain ⟨f, hf, hli, hsol⟩ := hasMeromorphicSolutionBasisAt_iff.1 h
-  obtain ⟨c, hc⟩ := exists_eventuallyEq_sum_of_eventually_analyticAt hp
-    (fun j ↦ (hf j).eventually_analyticAt) hli hsol hg hgsol
-  exact (MeromorphicAt.fun_sum fun j _ ↦ (MeromorphicAt.const (c j) α).mul (hf j)).congr hc.symm
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 hp
+  simp only [ofPolynomial_eq_mk] at h
+  exact h.meromorphicAt ((Polynomial.eventually_aeval_ne_zero hi α).mono fun _ hz ↦ ⟨i, hz⟩) hg hgsol
+
+end Polynomial
 
 end TauCeti

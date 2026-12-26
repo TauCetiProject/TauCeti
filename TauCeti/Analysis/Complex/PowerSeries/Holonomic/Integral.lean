@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.PowerSeries.ScaledIntegral
 public import Mathlib.FieldTheory.AlgebraicClosure
 public import Mathlib.RingTheory.LaurentSeries
 import TauCeti.RingTheory.PowerSeries.DFinite.Descent
+import TauCeti.RingTheory.PowerSeries.Derivative
 import Mathlib.RingTheory.PowerSeries.Exp
 
 /-!
@@ -100,15 +101,11 @@ theorem mem_integralHolonomicSeries_of_coe_eq {p : ℚ⟮X⟯} (hp : (f : ℚ⸨
     rw [coe_mul, hp, RatFunc.coe_coe, RatFunc.coe_coe, ← _root_.map_mul]
     exact congrArg _ ((div_eq_iff (RatFunc.algebraMap_ne_zero p.denom_ne_zero)).1
       p.num_div_denom |>.trans (mul_comm _ _)).symm
-  have hmap (P : ℚ[X]) : algebraMap (algebraicClosure ℚ ℂ)[X] ℂ⟦X⟧ (P.map (algebraMap ℚ _)) =
-      map (algebraMap ℚ ℂ) P := by
-    rw [algebraMap_apply', ← Polynomial.polynomial_map_coe, ← Polynomial.polynomial_map_coe,
-      Polynomial.map_map, ← IsScalarTower.algebraMap_eq]
-  refine (isHolonomicOn_polynomial (1 : ℂ[X])).of_smul_eq_smul
+  refine isHolonomicOn_one.of_smul_eq_smul
     (a := p.num.map (algebraMap ℚ _)) (b := p.denom.map (algebraMap ℚ _))
     (Polynomial.map_ne_zero p.denom_ne_zero) ?_
-  rw [Algebra.smul_def, Algebra.smul_def, hmap, hmap, ← _root_.map_mul, hf, Polynomial.coe_one,
-    mul_one]
+  rw [polynomial_map_algebraMap_smul, polynomial_map_algebraMap_smul, Algebra.smul_def,
+    Algebra.smul_def, algebraMap_apply', algebraMap_apply', ← _root_.map_mul, hf, mul_one]
 
 /-- If `p` is a rational function without a pole at the origin such that `p ∘ χ` has integral
 coefficients, then `H(U, χ, ℤ)` contains `ℤ[p]`. So it is an algebra over `ℤ[p]`. -/
