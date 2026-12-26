@@ -120,7 +120,7 @@ theorem of_isos_over (h : IsGeometricPushout i j f g)
     let A := asIso (a.app (f ⁻¹ᵁ U))
     let B := asIso (b.app (g ⁻¹ᵁ U))
     have he : i' ⁻¹ᵁ (a ≫ f) ⁻¹ᵁ U = e ⁻¹ᵁ i ⁻¹ᵁ f ⁻¹ᵁ U :=
-      by simpa only [Scheme.Hom.comp_preimage] using congrArg (fun m ↦ m ⁻¹ᵁ f ⁻¹ᵁ U) hi
+      preimage_preimage_eq_of_comp_eq hi.symm (f ⁻¹ᵁ U)
     have : IsIso (e.appLE _ _ he.le) := by
       apply (Scheme.Hom.appLE_congr e _ rfl he fun φ ↦ IsIso φ).mpr
       rw [← Scheme.Hom.app_eq_appLE]

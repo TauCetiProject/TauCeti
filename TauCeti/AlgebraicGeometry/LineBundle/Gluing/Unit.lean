@@ -48,26 +48,25 @@ noncomputable def gluingUnit : Γ(W, ⊤)ˣ :=
     ((pullback i).mapIso a ≪≫ (pullbackCompIsoOfCommSq h).app M)
     ((pullbackCompIsoOfCommSq h).app L ≪≫ (pullback j).mapIso b)).choose
 
-/-- Multiplication by the comparison unit reconciles the two pullbacks. -/
-@[reassoc] theorem gluingUnit_spec :
-    (pullback i).map a.hom ≫ (pullbackCompIsoOfCommSq h).hom.app M ≫
-      globalSectionsSmul _ (h.gluingUnit a b) =
-    (pullbackCompIsoOfCommSq h).hom.app L ≫ (pullback j).map b.hom := by
-  unfold gluingUnit
-  simpa only [Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom, Functor.comp_obj,
-    Category.assoc] using
-    (existsUnique_comp_globalSectionsSmul_eq (Q := (pullback j).obj ((pullback g).obj M))
-      ((pullback i).mapIso a ≪≫ (pullbackCompIsoOfCommSq h).app M)
-      ((pullbackCompIsoOfCommSq h).app L ≪≫ (pullback j).mapIso b)).choose_spec.1
-
 /-- The comparison unit is the unique unit reconciling the two pullbacks. -/
 theorem eq_gluingUnit_iff (z : Γ(W, ⊤)ˣ) :
     z = h.gluingUnit a b ↔
       (pullback i).map a.hom ≫ (pullbackCompIsoOfCommSq h).hom.app M ≫ globalSectionsSmul _ z =
         (pullbackCompIsoOfCommSq h).hom.app L ≫ (pullback j).map b.hom := by
-  rw [← h.gluingUnit_spec a b, cancel_epi, cancel_epi, Functor.comp_obj,
-    (globalSectionsSmul_injective ((pullback j).obj ((pullback g).obj M))).eq_iff,
-    Units.ext_iff]
+  rw [eq_comm]
+  unfold gluingUnit
+  simpa only [Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom, Functor.comp_obj,
+    Category.assoc] using
+    (existsUnique_comp_globalSectionsSmul_eq (Q := (pullback j).obj ((pullback g).obj M))
+      ((pullback i).mapIso a ≪≫ (pullbackCompIsoOfCommSq h).app M)
+      ((pullbackCompIsoOfCommSq h).app L ≪≫ (pullback j).mapIso b)).choose_eq_iff (a := z)
+
+/-- Multiplication by the comparison unit reconciles the two pullbacks. -/
+@[reassoc] theorem gluingUnit_spec :
+    (pullback i).map a.hom ≫ (pullbackCompIsoOfCommSq h).hom.app M ≫
+      globalSectionsSmul _ (h.gluingUnit a b) =
+    (pullbackCompIsoOfCommSq h).hom.app L ≫ (pullback j).map b.hom :=
+  (h.eq_gluingUnit_iff a b _).mp rfl
 
 /-- The unit is 1 exactly when the two identifications agree on `W`. -/
 theorem gluingUnit_eq_one_iff :

@@ -11,6 +11,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 
 /-!
 # Images of sections of unramified morphisms
@@ -166,7 +167,8 @@ union of copies of the base exactly when each point lies on a unique section. -/
 theorem isIso_sigmaDesc_iff_existsUnique_section (f : X ⟶ S) [Unramified f]
     (s : ι → (S ⟶ X)) (hs : ∀ i, s i ≫ f = 𝟙 _) :
     IsIso (Sigma.desc s) ↔ ∀ x : X, ∃! i, s i (f x) = x := by
-  have hf (i : ι) (t : S) : f (s i t) = t := by rw [← comp_apply, hs]; simp
+  have hf (i : ι) (t : S) : f (s i t) = t :=
+    TauCeti.AlgebraicGeometry.section_apply (hs i) t
   have hi (i : ι) (t : S) : Sigma.desc s (Sigma.ι (fun _ ↦ S) i t) = s i t := by
     rw [← comp_apply, Sigma.ι_comp_desc]
   constructor
