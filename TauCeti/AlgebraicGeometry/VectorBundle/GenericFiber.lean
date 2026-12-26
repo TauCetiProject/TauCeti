@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Module.LinearMap.CompHom
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.GlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.TensorSections
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Monoidal
@@ -122,6 +123,16 @@ theorem nontrivial_genericFiber {E : FiniteLocallyFreeSheaf X} (hE : E.rank (gen
 /-- The generic fiber of a vector bundle of fixed nonzero rank is nonzero. -/
 instance {r : ℕ} [NeZero r] (E : FixedRank X r) : Nontrivial ((genericFiber X).obj E.obj).obj :=
   nontrivial_genericFiber (by rw [FixedRank.rank_apply]; exact NeZero.ne r)
+
+/-- A bundle with a one-dimensional generic fiber on an integral scheme is a line bundle. -/
+theorem isInvertible_of_genericFiberEquiv
+    (E : FiniteLocallyFreeSheaf X)
+    (p : ((genericFiber X).obj E).obj ≃ₗ[X.functionField] X.functionField) :
+    SheafOfModules.isInvertible X E.obj := by
+  apply E.isInvertible_iff_forall_rank_eq_one.mpr
+  intro x
+  refine (E.rank.isLocallyConstant.apply_eq_of_preconnectedSpace x (genericPoint X)).trans ?_
+  exact (finrank_genericFiber E).symm.trans (p.finrank_eq.trans (Module.finrank_self _))
 
 variable (X) in
 /-- The generic fiber of the free sheaf on a finite type `I` is canonically isomorphic to
@@ -531,6 +542,67 @@ theorem sectionsToGenericFiber_naturality {E F : FiniteLocallyFreeSheaf X} (f : 
     LinearMap.coe_mk, AddHom.coe_mk]
   rw [he, ← Scheme.Modules.Hom.moduleSpecΓAddEquiv_symm_naturality,
     j.pullbackSectionsLE_naturality E.obj U ⊤ hpre f.hom s]
+
+section Tensor
+
+open MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal
+
+variable (E F : FiniteLocallyFreeSheaf X)
+
+/-- The tensor comparison on generic fibers takes pure tensors of generic values
+to the generic value of the product section. The rule runs before `genericFiber_μ_hom`
+expands the comparison. -/
+@[simp↓] theorem genericFiber_μ_sectionsToGenericFiber_tmul (U : X.Opens) [Nonempty U]
+    (s : Γ(E.obj, U)) (t : Γ(F.obj, U)) :
+    (μ (genericFiber X) E F).hom.hom
+        (E.sectionsToGenericFiber U s ⊗ₜ[X.functionField] F.sectionsToGenericFiber U t) =
+      (E ⊗ F).sectionsToGenericFiber U (Scheme.Modules.tmulRight E.obj t s) := by
+  rw [genericFiber_μ_hom]
+  -- Compare the two sections on the spectrum of the generic stalk.
+  let j := X.fromSpecStalk (genericPoint X)
+  let N := (Scheme.Modules.pullback j).obj (E ⊗ F).obj
+  have he (v : moduleSpecΓFunctor.obj N) :
+      (eqToHom (genericFiber_obj_obj (E ⊗ F))).hom
+        ((eqToHom (genericFiber_obj_obj (E ⊗ F)).symm).hom v) = v :=
+    ModuleCat.hom_inv_apply (eqToIso (genericFiber_obj_obj (E ⊗ F))) v
+  have hi : Function.Injective (eqToHom (genericFiber_obj_obj (E ⊗ F))).hom :=
+    (ModuleCat.mono_iff_injective _).mp inferInstance
+  apply hi
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, he]
+  rw [ModuleCat.MonoidalCategory.tensorHom_tmul, moduleSpecΓFunctor_μ_tmul]
+  apply N.moduleSpecΓAddEquiv.injective
+  rw [sectionsToGenericFiber_apply]
+  let P := Scheme.Modules.pullback j
+  refine Eq.trans (b := (μ P E.obj F.obj).app ⊤
+    (Scheme.Modules.tmulRight (P.obj E.obj)
+      ((P.obj F.obj).moduleSpecΓAddEquiv
+        ((eqToHom (genericFiber_obj_obj F)).hom (F.sectionsToGenericFiber U t)))
+      ((P.obj E.obj).moduleSpecΓAddEquiv
+        ((eqToHom (genericFiber_obj_obj E)).hom (E.sectionsToGenericFiber U s))))) ?_ ?_
+  · refine ((μ P E.obj F.obj).moduleSpecΓAddEquiv_naturality _).trans ?_
+    rw [Scheme.Modules.tmulRight_apply]
+    erw [Scheme.Modules.moduleSpecΓAddEquiv_apply (P.obj E.obj ⊗ P.obj F.obj),
+      Scheme.Modules.moduleSpecΓAddEquiv_apply (P.obj E.obj),
+      Scheme.Modules.moduleSpecΓAddEquiv_apply (P.obj F.obj)]
+    -- The tensor map on sections is the component of the forgetful tensor map.
+    rfl
+  rw [sectionsToGenericFiber_apply, sectionsToGenericFiber_apply,
+    ← j.δ_app_pullbackSectionsLE_tmulRight]
+  exact ConcreteCategory.congr_hom (congrArg (fun φ ↦ φ.app ⊤)
+    (Functor.Monoidal.δ_μ P E.obj F.obj)) _
+
+/-- The inverse comparison sends the generic value of a product section to the tensor
+of the two generic values. -/
+@[simp↓] theorem genericFiber_δ_sectionsToGenericFiber_tmul (U : X.Opens) [Nonempty U]
+    (s : Γ(E.obj, U)) (t : Γ(F.obj, U)) :
+    (δ (genericFiber X) E F).hom.hom
+        ((E ⊗ F).sectionsToGenericFiber U (Scheme.Modules.tmulRight E.obj t s)) =
+      E.sectionsToGenericFiber U s ⊗ₜ[X.functionField] F.sectionsToGenericFiber U t := by
+  rw [← genericFiber_μ_sectionsToGenericFiber_tmul]
+  exact ConcreteCategory.congr_hom (congrArg (fun φ ↦ φ.hom)
+    (Functor.Monoidal.μ_δ (genericFiber X) E F)) _
+
+end Tensor
 
 /-- Over a nonempty affine open, the generic fiber is the base change of the section module
 along the germ map to the function field. -/

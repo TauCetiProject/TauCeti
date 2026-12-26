@@ -251,7 +251,7 @@ private theorem add_chartPushforward_graphStructure_eq_zero_iff (x₀ : X) (y₀
 
 /-- In the preferred charts, the coordinate equation of the graph in the product chart at
 `(x₀, y₀)` is the coordinate equation of `u` in the chart at `y₀`. -/
-private theorem isWeakCauchyRiemannOn_chartAt_graph_iff [CompleteSpace E] (x₀ : X) (y₀ : M) :
+private theorem isWeakCauchyRiemannOn_chartAt_graph_iff (x₀ : X) (y₀ : M) :
     IsWeakCauchyRiemannOn p ((chartAt ℂ x₀).target ∩ (chartAt ℂ x₀).symm ⁻¹'
         (s ∩ (fun x ↦ (x, u x)) ⁻¹' (chartAt (ModelProd ℂ H) (x₀, y₀)).source))
       ((ContMDiffAlmostComplexStructureFamily.const (IP := 𝓘(ℝ, ℂ)) (P := X)
@@ -295,8 +295,6 @@ private theorem isWeakCauchyRiemannOn_chartAt_graph_iff [CompleteSpace E] (x₀ 
 
 /-! ### The graph equivalence -/
 
-variable [CompleteSpace E]
-
 /-- **Gromov's graph construction for weak pseudoholomorphic maps.** For any exponent, a map
 `u : X → M` is weakly pseudoholomorphic on `s` for `(J, ν)` exactly when its graph
 `x ↦ (x, u x)` is weakly pseudoholomorphic on `s` for Gromov's graph structure
@@ -306,14 +304,27 @@ theorem isWeakPseudoholomorphicOn_graph_iff :
     IsWeakPseudoholomorphicOn (ContMDiffAlmostComplexStructureFamily.const ν.graphStructure) 0 p
         (fun x ↦ (x, u x)) s ↔
       IsWeakPseudoholomorphicOn J ν p u s := by
+  rcases isEmpty_or_nonempty X with hX | ⟨⟨x₁⟩⟩
+  · -- Without points there are no charts of `X`, so both sides hold.
+    have hφ (φ : OpenPartialHomeomorph X ℂ) : False := hX.elim (φ.symm 0)
+    simp only [isWeakPseudoholomorphicOn_iff_continuousOn_isWeakCauchyRiemannOn]
+    exact iff_of_true ⟨continuous_of_discreteTopology.continuousOn, fun φ ↦ (hφ φ).elim⟩
+      ⟨continuous_of_discreteTopology.continuousOn, fun φ ↦ (hφ φ).elim⟩
   constructor
   · intro h
+    -- A weak solution in one chart makes its codomain complete, here `ℂ × E` and hence `E`.
+    have : CompleteSpace E := ((h.isWeakCauchyRiemannOn_chart
+      (IsManifold.chart_mem_maximalAtlas x₁)
+      (IsManifold.chart_mem_maximalAtlas (x₁, u x₁))).completeSpace).snd_of_prod (α := ℂ)
     refine isWeakPseudoholomorphicOn_iff_chartAt.2 ⟨continuousOn_snd.comp h.continuousOn
       (mapsTo_univ _ _), fun x₀ y₀ ↦ ?_⟩
     exact (isWeakCauchyRiemannOn_chartAt_graph_iff x₀ y₀).1
       (h.isWeakCauchyRiemannOn_chart (IsManifold.chart_mem_maximalAtlas x₀)
         (IsManifold.chart_mem_maximalAtlas (x₀, y₀)))
   · intro h
+    have : CompleteSpace E := (h.isWeakCauchyRiemannOn_chart
+      (IsManifold.chart_mem_maximalAtlas x₁)
+      (IsManifold.chart_mem_maximalAtlas (u x₁))).completeSpace
     refine isWeakPseudoholomorphicOn_of_forall_exists_chart (A := range (chartAt ℂ))
       (range_subset_iff.2 IsManifold.chart_mem_maximalAtlas)
       (B := range (chartAt (ModelProd ℂ H)))
