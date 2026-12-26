@@ -52,6 +52,8 @@ the convolutions of Mathlib in `TauCeti.MeasureTheory.Group.Convolution.Comparis
   `c * ∫ g`, for a measure invariant under left translation and inversion.
 * `MeasureTheory.support_mconvolution_subset`: `f ⋆ₘ[μ] g` is supported in
   `support f * support g`.
+* `Set.indicator_one_mul_indicator_one_inv_mul`: the integrand `y ↦ 1_A y * 1_B (y⁻¹ * x)` of
+  the convolution of two indicators is the indicator of `A ∩ x • B⁻¹`.
 * `MeasureTheory.mconvolution_map_op_apply`: convolution on the opposite group `Gᵐᵒᵖ` with respect
   to `μ.map MulOpposite.op` reverses the factors.
 * `MeasureTheory.mconvolution_assoc_apply`: pointwise associativity
@@ -238,6 +240,18 @@ theorem support_mconvolution_subset (f g : G → 𝕜) (μ : Measure G) :
   rw [show f ⋆ₘ[μ] g = fun x ↦ ∫ y, f y * g (y⁻¹ * x) ∂μ from funext mconvolution_def]
   exact TauCeti.support_integral_subset_mul μ fun _ _ h ↦
     ⟨left_ne_zero_of_mul h, right_ne_zero_of_mul h⟩
+
+open scoped Pointwise in
+/-- The integrand `y ↦ 1_A y * 1_B (y⁻¹ * x)` of the convolution of the indicators of `A` and `B`
+at `x` is the indicator of `A ∩ x • B⁻¹`, the set of `a ∈ A` with `a⁻¹ * x ∈ B`. -/
+theorem _root_.Set.indicator_one_mul_indicator_one_inv_mul {M₀ : Type*} [MulZeroOneClass M₀]
+    (A B : Set G) (x : G) :
+    (fun y ↦ A.indicator (1 : G → M₀) y * B.indicator 1 (y⁻¹ * x)) =
+      (A ∩ x • B⁻¹).indicator 1 := by
+  ext y
+  rw [Set.inter_indicator_one, Pi.mul_apply]
+  congr 1
+  exact Set.indicator_const_eq_indicator_const (by simp [Set.mem_smul_set_iff_inv_smul_mem])
 
 /-- Convolution on the opposite group `Gᵐᵒᵖ` with respect to `μ.map MulOpposite.op` reverses the
 factors: `((g ∘ unop) ⋆ₘ[μ.map op] (f ∘ unop)) (op y) = (f ⋆ₘ[μ] g) y`. -/

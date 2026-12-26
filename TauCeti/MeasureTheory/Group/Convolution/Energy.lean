@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.Additive.Energy
-public import Mathlib.MeasureTheory.Measure.Count
 public import TauCeti.MeasureTheory.Group.Convolution.Basic
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Group.Integral
-import TauCeti.MeasureTheory.Group.Convolution.Comparison
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
 /-!
 # Convolutions of indicators and multiplicative energy
@@ -25,10 +23,12 @@ The *multiplicative energy* of `A` and `B` is the Bochner integral
 left invariant, the convolution is in `L²` and this is its squared `L²` norm; when the square is
 not integrable, the integral is `0` by convention. The energy measures the solutions of
 `a * b = a' * b'` with `a, a' ∈ A` and `b, b' ∈ B`, and for the counting measure it is Mathlib's
-`Finset.mulEnergy`. The Cauchy–Schwarz inequality bounds it below in terms of the measure of the
-product set: `μ.real A ^ 2 * μ.real B ^ 2 ≤ μ.mulEnergy A B * μ.real (A * B)` when
-`μ (A * B) ≠ ∞`, and `ENNReal.ofReal (μ.real A ^ 2 * μ.real B ^ 2) ≤
-ENNReal.ofReal (μ.mulEnergy A B) * μ (A * B)` with no finiteness assumption. So sets with small
+`Finset.mulEnergy` (`MeasureTheory.Measure.mulEnergy_count`, in
+`TauCeti.MeasureTheory.Group.Convolution.Comparison`). The Cauchy–Schwarz inequality bounds it
+below in terms of the measure of the product set:
+`μ.real A ^ 2 * μ.real B ^ 2 ≤ μ.mulEnergy A B * μ.real (A * B)` when `μ (A * B) ≠ ∞`, and
+`ENNReal.ofReal (μ.real A ^ 2 * μ.real B ^ 2) ≤ ENNReal.ofReal (μ.mulEnergy A B) * μ (A * B)`
+with no finiteness assumption. So sets with small
 product set have large energy; the Balog–Szemerédi–Gowers theorem is a partial converse. The
 statements follow their `Finset` counterparts in Mathlib, `Finset.le_card_mul_mul_mulEnergy` and
 `Finset.mulEnergy_eq_sum_sq'`.
@@ -47,6 +47,8 @@ statements follow their `Finset` counterparts in Mathlib, `Finset.le_card_mul_mu
 * `MeasureTheory.indicator_one_mconvolution_indicator_one_subgroup`: for a subgroup `H`,
   `1_H ⋆ₘ[μ] 1_H = μ.real H • 1_H`.
 * `MeasureTheory.Measure.mulEnergy`: the multiplicative energy `μ.mulEnergy A B`.
+* `MeasureTheory.Measure.mulEnergy_mono`: the energy is monotone in both sets, among measurable
+  sets of finite measure.
 * `MeasureTheory.Measure.sq_measureReal_mul_sq_measureReal_le_mulEnergy_mul`: the Cauchy–Schwarz
   bound `μ.real A ^ 2 * μ.real B ^ 2 ≤ μ.mulEnergy A B * μ.real (A * B)`, for `μ (A * B) ≠ ∞`.
 * `MeasureTheory.Measure.ofReal_sq_measureReal_mul_sq_measureReal_le_ofReal_mulEnergy_mul`: the
@@ -55,8 +57,6 @@ statements follow their `Finset` counterparts in Mathlib, `Finset.le_card_mul_mu
   `μ.mulEnergy A B ≤ μ.real A ^ 2 * μ.real B`.
 * `MeasureTheory.Measure.mulEnergy_pos`: sets of positive finite measure have positive energy.
 * `MeasureTheory.Measure.mulEnergy_inv_inv`: `μ.mulEnergy B⁻¹ A⁻¹ = μ.mulEnergy A B`.
-* `MeasureTheory.Measure.mulEnergy_count`: for the counting measure, `mulEnergy` is
-  `Finset.mulEnergy`.
 * `MeasureTheory.Measure.mulEnergy_subgroup`: a subgroup `H` has energy `μ.real H ^ 3`.
 
 ## References
@@ -68,7 +68,7 @@ statements follow their `Finset` counterparts in Mathlib, `Finset.le_card_mul_mu
 public section
 
 open Function Set
-open scoped ENNReal Pointwise Combinatorics.Additive
+open scoped ENNReal Pointwise
 
 namespace MeasureTheory
 
@@ -182,6 +182,16 @@ theorem mulEnergy_def (μ : Measure G) (A B : Set G) :
 theorem mulEnergy_nonneg (μ : Measure G) (A B : Set G) : 0 ≤ μ.mulEnergy A B :=
   integral_nonneg fun _ ↦ sq_nonneg _
 
+/-- The empty set has multiplicative energy `0` against any set. -/
+@[simp]
+theorem mulEnergy_empty_left (μ : Measure G) (B : Set G) : μ.mulEnergy ∅ B = 0 := by
+  simp [mulEnergy_def, ← Pi.zero_def]
+
+/-- Any set has multiplicative energy `0` against the empty set. -/
+@[simp]
+theorem mulEnergy_empty_right (μ : Measure G) (A : Set G) : μ.mulEnergy A ∅ = 0 := by
+  simp [mulEnergy_def, ← Pi.zero_def]
+
 section Measurable
 
 variable [MeasurableMul G] [MeasurableInv G]
@@ -210,10 +220,8 @@ theorem mulEnergy_inv_inv [μ.IsMulLeftInvariant] [μ.IsInvInvariant] (A B : Set
     μ.mulEnergy B⁻¹ A⁻¹ = μ.mulEnergy A B := by
   have h (x : G) : (B⁻¹.indicator (1 : G → ℝ) ⋆ₘ[μ] A⁻¹.indicator 1) x =
       (A.indicator (1 : G → ℝ) ⋆ₘ[μ] B.indicator 1) x⁻¹ := by
-    have hinv (S : Set G) : S⁻¹.indicator (1 : G → ℝ) = fun y ↦ S.indicator 1 y⁻¹ := by
-      ext y
-      by_cases hy : y⁻¹ ∈ S <;> simp [hy]
-    rw [mconvolution_apply_inv, hinv, hinv]
+    simp_rw [mconvolution_apply_inv, ← indicator_comp_right]
+    rfl
   simp only [mulEnergy_def, h]
   exact integral_inv_eq_self (fun x ↦ (A.indicator (1 : G → ℝ) ⋆ₘ[μ] B.indicator 1) x ^ 2) μ
 
@@ -237,40 +245,19 @@ theorem sq_measureReal_mul_sq_measureReal_le_mulEnergy_mul (hA : MeasurableSet A
   rcases eq_or_ne (μ B) ∞ with hBinf | hBfin
   · simpa [measureReal_def, hBinf] using hRHS
   set f := A.indicator (1 : G → ℝ) ⋆ₘ[μ] B.indicator 1
-  set T := toMeasurable μ (A * B)
-  have hT : MeasurableSet T := measurableSet_toMeasurable μ _
-  have hTμ : μ.real T = μ.real (A * B) := by simp only [T, measureReal_def, measure_toMeasurable]
-  have hTfin : μ T ≠ ∞ := by rwa [measure_toMeasurable]
-  have hf0 (x : G) : 0 ≤ f x := indicator_one_mconvolution_indicator_one_nonneg A B μ x
-  -- `f` vanishes off `T ⊇ A * B`, so `f = f * 1_T`.
-  have hfT : (fun x ↦ f x * T.indicator (fun _ ↦ (1 : ℝ)) x) = f := by
-    ext x
-    by_cases hx : x ∈ T
-    · simp [indicator_of_mem hx]
-    · have : x ∉ support f := fun h ↦ hx <| subset_toMeasurable μ _ <|
-        support_indicator_one_mconvolution_indicator_one_subset A B μ h
-      simp [notMem_support.1 this, indicator_of_notMem hx]
-  have hfm : MemLp f (ENNReal.ofReal 2) μ := by
-    rw [ENNReal.ofReal_ofNat]
-    exact memLp_two_indicator_one_mconvolution_indicator_one hA hB hAfin hBfin
-  have hTm : MemLp (T.indicator fun _ ↦ (1 : ℝ)) (ENNReal.ofReal 2) μ :=
-    memLp_indicator_const _ hT.nullMeasurableSet 1 (.inr hTfin)
-  -- Cauchy–Schwarz: `∫ f * 1_T ≤ ‖f‖₂ ‖1_T‖₂`.
-  have hCS := integral_mul_le_Lp_mul_Lq_of_nonneg Real.HolderConjugate.two_two
-    (.of_forall hf0) (.of_forall fun x ↦ indicator_nonneg (fun _ _ ↦ zero_le_one) x) hfm hTm
-  have hT2 : (fun x ↦ T.indicator (fun _ ↦ (1 : ℝ)) x ^ 2) = T.indicator fun _ ↦ 1 := by
-    ext x
-    by_cases hx : x ∈ T <;> simp [hx]
-  have hE : ∫ x, f x ^ 2 ∂μ = μ.mulEnergy A B := (mulEnergy_def μ A B).symm
+  -- `f` vanishes off `A * B`, so its integrals over `A * B` are its integrals over `G`.
+  have h0 (x : G) (hx : x ∉ A * B) : f x = 0 := notMem_support.1 fun h ↦
+    hx (support_indicator_one_mconvolution_indicator_one_subset A B μ h)
   have hint : ∫ x, f x ∂μ = μ.real A * μ.real B := by
     simpa using integral_indicator_one_mconvolution_indicator_one (𝕜 := ℝ) hA hB hAfin hBfin
-  simp only [hfT, Real.rpow_two, ← Real.sqrt_eq_rpow] at hCS
-  rw [hT2, integral_indicator_const _ hT, smul_eq_mul, mul_one, hTμ, hE, hint] at hCS
-  calc μ.real A ^ 2 * μ.real B ^ 2 = (μ.real A * μ.real B) ^ 2 := by ring
-    _ ≤ (√(μ.mulEnergy A B) * √(μ.real (A * B))) ^ 2 :=
-        pow_le_pow_left₀ (mul_nonneg measureReal_nonneg measureReal_nonneg) hCS 2
-    _ = μ.mulEnergy A B * μ.real (A * B) := by
-        rw [mul_pow, Real.sq_sqrt (mulEnergy_nonneg μ A B), Real.sq_sqrt measureReal_nonneg]
+  have hCS := TauCeti.sq_setIntegral_le_measureReal_mul_setIntegral_sq f (A * B) hAB
+    (memLp_two_indicator_one_mconvolution_indicator_one hA hB hAfin
+      hBfin).integrable_sq.integrableOn
+  rw [setIntegral_eq_integral_of_forall_compl_eq_zero h0,
+    setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by simp [h0 x hx], hint,
+    ← mulEnergy_def] at hCS
+  rw [← mul_pow, mul_comm (μ.mulEnergy A B)]
+  exact hCS
 
 /-- Measurable sets `A` and `B` of positive finite measure have positive multiplicative energy. -/
 theorem mulEnergy_pos (hA : MeasurableSet A) (hB : MeasurableSet B) (hA0 : 0 < μ.real A)
@@ -282,9 +269,9 @@ theorem mulEnergy_pos (hA : MeasurableSet A) (hB : MeasurableSet B) (hA0 : 0 < �
   have hint : 0 < ∫ x, f x ∂μ := by
     simpa [f] using (integral_indicator_one_mconvolution_indicator_one (𝕜 := ℝ) hA hB hAfin
       hBfin).symm ▸ mul_pos hA0 hB0
-  have hsupp : support (fun x ↦ f x ^ 2) = support f := by ext x; simp
   rw [mulEnergy_def, integral_pos_iff_support_of_nonneg (fun x ↦ sq_nonneg (f x))
-    (memLp_two_indicator_one_mconvolution_indicator_one hA hB hAfin hBfin).integrable_sq, hsupp]
+    (memLp_two_indicator_one_mconvolution_indicator_one hA hB hAfin hBfin).integrable_sq,
+    support_pow f two_ne_zero]
   exact (integral_pos_iff_support_of_nonneg hf0
     (integrable_indicator_one_mconvolution_indicator_one hA hB hAfin hBfin)).1 hint
 
@@ -323,25 +310,46 @@ theorem mulEnergy_le_sq_measureReal_mul_measureReal (hA : MeasurableSet A)
           (indicator_one_mconvolution_indicator_one_nonneg A B μ x)
     _ = μ.real A ^ 2 * μ.real B := by rw [integral_const_mul, hint]; ring
 
-end Invariant
+/-- **Monotonicity of the multiplicative energy.** If `A' ⊆ A` and `B' ⊆ B`, where `A` and `B`
+are measurable sets of finite measure, then `μ.mulEnergy A' B' ≤ μ.mulEnergy A B`. The subsets
+need not be measurable. -/
+@[gcongr]
+theorem mulEnergy_mono {A' B' : Set G} (hA : MeasurableSet A) (hB : MeasurableSet B)
+    (hAfin : μ A ≠ ∞) (hBfin : μ B ≠ ∞) (hA' : A' ⊆ A) (hB' : B' ⊆ B) :
+    μ.mulEnergy A' B' ≤ μ.mulEnergy A B := by
+  have h1 {S : Set G} {y : G} : 0 ≤ S.indicator (1 : G → ℝ) y :=
+    indicator_apply_nonneg fun _ ↦ zero_le_one
+  -- Pointwise, the convolution of the smaller indicators is at most that of the larger ones.
+  have hle (x : G) : (A'.indicator (1 : G → ℝ) ⋆ₘ[μ] B'.indicator 1) x ≤
+      (A.indicator (1 : G → ℝ) ⋆ₘ[μ] B.indicator 1) x := by
+    rw [mconvolution_def, mconvolution_def]
+    refine integral_mono_of_nonneg (.of_forall fun y ↦ mul_nonneg h1 h1) ?_
+      (.of_forall fun y ↦ mul_le_mul (indicator_le_indicator_apply_of_subset hA' zero_le_one)
+        (indicator_le_indicator_apply_of_subset hB' zero_le_one) h1 h1)
+    rw [indicator_one_mul_indicator_one_inv_mul, Pi.one_def,
+      integrable_indicator_iff (hA.inter (hB.inv.const_smul x))]
+    exact integrableOn_const (measure_ne_top_of_subset inter_subset_left hAfin)
+  rw [mulEnergy_def, mulEnergy_def]
+  exact integral_mono_of_nonneg (.of_forall fun x ↦ sq_nonneg _)
+    (memLp_two_indicator_one_mconvolution_indicator_one hA hB hAfin hBfin).integrable_sq
+    (.of_forall fun x ↦ pow_le_pow_left₀ (indicator_one_mconvolution_indicator_one_nonneg _ _ _ x)
+      (hle x) 2)
 
-/-- For the counting measure, the multiplicative energy of finite sets is `Finset.mulEnergy`. -/
-@[simp]
-theorem mulEnergy_count [MeasurableSingletonClass G] [DecidableEq G] (A B : Finset G) :
-    (count : Measure G).mulEnergy A B = Eₘ[A, B] := by
-  have h0 : ∀ x ∉ ((A * B : Finset G) : Set G), (A.convolution B x : ℝ) ^ 2 = 0 := by
-    intro x hx
-    rw [Finset.mem_coe, ← Finset.convolution_eq_zero] at hx
-    simp [hx]
-  have hint : IntegrableOn (fun x ↦ (A.convolution B x : ℝ) ^ 2) ((A * B : Finset G) : Set G)
-      count := by
-    rw [← biUnion_of_singleton ((A * B : Finset G) : Set G)]
-    exact (integrableOn_finite_biUnion (Finset.finite_toSet _)).2 fun x _ ↦
-      integrableOn_singleton (hx := by simp)
-  simp only [mulEnergy_def, mconvolution_indicator_count (𝕜 := ℝ)]
-  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero h0, setIntegral_finset _ hint,
-    Finset.mulEnergy_eq_sum_sq']
-  simp [Finset.convolution]
+/-- The multiplicative energy is monotone in its first set, which is contained in a measurable
+set `A` of finite measure, against a measurable set `B` of finite measure. -/
+theorem mulEnergy_mono_left {A' : Set G} (hA : MeasurableSet A) (hB : MeasurableSet B)
+    (hAfin : μ A ≠ ∞) (hBfin : μ B ≠ ∞) (hA' : A' ⊆ A) :
+    μ.mulEnergy A' B ≤ μ.mulEnergy A B :=
+  mulEnergy_mono hA hB hAfin hBfin hA' subset_rfl
+
+/-- The multiplicative energy is monotone in its second set, which is contained in a measurable
+set `B` of finite measure, against a measurable set `A` of finite measure. -/
+theorem mulEnergy_mono_right {B' : Set G} (hA : MeasurableSet A) (hB : MeasurableSet B)
+    (hAfin : μ A ≠ ∞) (hBfin : μ B ≠ ∞) (hB' : B' ⊆ B) :
+    μ.mulEnergy A B' ≤ μ.mulEnergy A B :=
+  mulEnergy_mono hA hB hAfin hBfin subset_rfl hB'
+
+end Invariant
 
 end Measure
 
