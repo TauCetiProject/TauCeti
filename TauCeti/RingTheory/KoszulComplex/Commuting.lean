@@ -45,6 +45,8 @@ the cokernel `M ⧸ ∑ᵢ range (D i)` of the family (`TauCeti.koszulTopCohomol
 ## Main definitions
 
 * `TauCeti.koszulCochains R ι M q`: the cochains of degree `q`.
+* `TauCeti.koszulCochainsEquiv R ι M q`: a cochain of degree `q` is the family of its coefficients
+  on the index sets of cardinality `q`.
 * `TauCeti.koszulCochainDifferential D`: the Koszul differential.
 * `TauCeti.koszulCocycles D q` and `TauCeti.koszulCoboundaries D q`: the cocycles and the
   coboundaries of degree `q`.
@@ -58,6 +60,8 @@ the cokernel `M ⧸ ∑ᵢ range (D i)` of the family (`TauCeti.koszulTopCohomol
 * `TauCeti.koszulCochainDifferential_mem_koszulCochains`: `d` raises the degree by one.
 * `TauCeti.koszulCochainDifferential_koszulCochainDifferential`: `d ∘ d = 0` for a commuting
   family.
+* `TauCeti.koszulCochainDifferential_comp`: a linear map that intertwines two families of
+  endomorphisms intertwines their Koszul differentials.
 * `TauCeti.koszulCochainDifferential_mem_pi`: if each `D j` maps `P (J.erase j)` into `Q J`,
   the Koszul differential maps cochains with coefficients in `P` to cochains with coefficients in
   `Q`; this is how a filtration of `M` compatible with the `D j` filters the Koszul complex.
@@ -102,6 +106,36 @@ variable {R ι M}
 theorem mem_koszulCochains {q : ℕ} {ω : Finset ι → M} :
     ω ∈ koszulCochains R ι M q ↔ ∀ J : Finset ι, #J ≠ q → ω J = 0 :=
   Iff.rfl
+
+variable (R ι M) in
+/-- The Koszul cochains of degree `q` are the families of coefficients indexed by the index sets
+of cardinality `q`. -/
+def koszulCochainsEquiv (q : ℕ) :
+    koszulCochains R ι M q ≃ₗ[R] (Set.powersetCard ι q → M) where
+  toFun ω s := ω.val s.val
+  invFun v := ⟨fun J ↦ if h : #J = q then v ⟨J, h⟩ else 0,
+    mem_koszulCochains.mpr fun _ hJ ↦ dite_eq_right hJ⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  left_inv ω := Subtype.ext <| funext fun J ↦ by
+    by_cases h : #J = q
+    · exact dite_eq_left h
+    · exact (dite_eq_right h).trans (mem_koszulCochains.mp ω.property J h).symm
+  right_inv v := funext fun s ↦ dite_eq_left s.property
+
+/-- `koszulCochainsEquiv` sends a cochain to its coefficients. -/
+@[simp]
+theorem koszulCochainsEquiv_apply {q : ℕ} (ω : koszulCochains R ι M q)
+    (s : Set.powersetCard ι q) : koszulCochainsEquiv R ι M q ω s = ω.val s.val :=
+  (rfl)
+
+/-- The cochain with coefficients `v` has the coefficient `v s` on an index set `s` of
+cardinality `q`. -/
+@[simp]
+theorem koszulCochainsEquiv_symm_apply_coe {q : ℕ} (v : Set.powersetCard ι q → M)
+    (s : Set.powersetCard ι q) :
+    ((koszulCochainsEquiv R ι M q).symm v).val s.val = v s := by
+  rw [← koszulCochainsEquiv_apply, LinearEquiv.apply_symm_apply]
 
 /-- Above the number of indices there are no nonzero cochains. -/
 theorem koszulCochains_eq_bot [Fintype ι] {q : ℕ} (hq : Fintype.card ι < q) :
@@ -227,14 +261,22 @@ theorem koszulCochainDifferential_mul_right (E : Module.End R M) (ω : Finset ι
     koszulCochainDifferential (fun j ↦ D j * E) ω = koszulCochainDifferential D (E ∘ ω) :=
   funext fun J ↦ by simp
 
+/-- A linear map `f` that intertwines the families `D` and `D'` of endomorphisms, acting on the
+coefficients, intertwines their Koszul differentials. -/
+theorem koszulCochainDifferential_comp {N : Type*} [AddCommGroup N] [Module R N]
+    {D : ι → Module.End R M} {D' : ι → Module.End R N} (f : M →ₗ[R] N)
+    (hf : ∀ j, f ∘ₗ D j = D' j ∘ₗ f) (ω : Finset ι → M) :
+    koszulCochainDifferential D' (f ∘ ω) = f ∘ koszulCochainDifferential D ω := by
+  funext J
+  simp only [Function.comp_apply, koszulCochainDifferential_apply, map_sum, map_zsmul_unit]
+  exact sum_congr rfl fun j _ ↦ congrArg _ (LinearMap.congr_fun (hf j) (ω (J.erase j))).symm
+
 /-- An endomorphism commuting with every member of the family commutes with the Koszul
 differential, acting on the coefficients. -/
 theorem koszulCochainDifferential_comp_of_commute {E : Module.End R M}
     (hE : ∀ j, Commute (D j) E) (ω : Finset ι → M) :
-    koszulCochainDifferential D (E ∘ ω) = E ∘ koszulCochainDifferential D ω := by
-  funext J
-  simp only [Function.comp_apply, koszulCochainDifferential_apply, map_sum, map_zsmul_unit]
-  exact sum_congr rfl fun j _ ↦ congrArg _ (by simpa using congr($((hE j).eq) (ω (J.erase j))))
+    koszulCochainDifferential D (E ∘ ω) = E ∘ koszulCochainDifferential D ω :=
+  koszulCochainDifferential_comp E (fun j ↦ (hE j).eq.symm) ω
 
 variable (R) in
 /-- The **Koszul contraction** `ι_i` by the coordinate `i`, the interior product with the dual

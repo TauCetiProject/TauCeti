@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
+public import Mathlib.Algebra.Homology.Embedding.IsSupported
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import TauCeti.RingTheory.KoszulComplex.Commuting
 
@@ -37,6 +38,8 @@ that every `g i` annihilates Koszul cohomology, and so does every multiple of `g
 
 * `TauCeti.koszulCochainsInt R ι M n`: the Koszul cochains of integer degree `n`.
 * `TauCeti.koszulCochainComplex D hD`: the Koszul complex `K_M(D)` of a commuting family.
+* `TauCeti.koszulCochainComplexMap f hf`: the chain map `K_M(D) ⟶ K_N(D')` of a linear map
+  `f : M → N` that intertwines the families `D` and `D'`.
 
 ## Main results
 
@@ -44,6 +47,10 @@ that every `g i` annihilates Koszul cohomology, and so does every multiple of `g
   differential.
 * `TauCeti.isSMulRegular_koszulCochainComplex_X`: if `f` is a nonzerodivisor on `M`, it is one on
   every term of `K_M(D)`.
+* `TauCeti.isStrictlySupported_koszulCochainComplex`: `K_M(D)` is concentrated in nonnegative
+  degrees.
+* `TauCeti.koszulCochainComplexMap_id` and `TauCeti.koszulCochainComplexMap_comp`: the chain map
+  `K_M(D) ⟶ K_N(D')` is functorial in the linear map.
 * `TauCeti.smul_homology_koszulCochainComplex_eq_zero`: if `E * D i = f • 1` with `E` commuting
   with the family, then `f` annihilates the cohomology of `K_M(D)`.
 
@@ -102,6 +109,15 @@ theorem comp_mem_koszulCochainsInt {N F : Type*} [AddCommGroup N] [Module R N] [
     E ∘ ω ∈ koszulCochainsInt R ι N n := by
   rw [mem_koszulCochainsInt] at hω ⊢
   exact fun J hJ ↦ by simp [hω J hJ]
+
+/-- Two Koszul cochains of integer degree `n` are equal if they have the same coefficients on the
+index sets of cardinality `n`. -/
+theorem koszulCochainsInt_ext {n : ℤ} {ω ω' : koszulCochainsInt R ι M n}
+    (h : ∀ J : Finset ι, (#J : ℤ) = n → ω.val J = ω'.val J) : ω = ω' :=
+  Subtype.ext <| funext fun J ↦ by
+    by_cases hJ : (#J : ℤ) = n
+    · exact h J hJ
+    · rw [mem_koszulCochainsInt.mp ω.property J hJ, mem_koszulCochainsInt.mp ω'.property J hJ]
 
 variable [LinearOrder ι]
 
@@ -183,6 +199,65 @@ theorem koszulCochainComplex_X_smul_val (r : R) {n : ℤ} (ω : (koszulCochainCo
 theorem isSMulRegular_koszulCochainComplex_X {f : R} (hM : IsSMulRegular M f) (n : ℤ) :
     IsSMulRegular ((koszulCochainComplex D hD).X n) f :=
   IsSMulRegular.submodule _ f (IsSMulRegular.pi fun _ ↦ hM)
+
+/-- The complex `K_M(D)` is concentrated in nonnegative degrees. -/
+instance isStrictlySupported_koszulCochainComplex :
+    (koszulCochainComplex D hD).IsStrictlySupported ComplexShape.embeddingUpNat where
+  isZero i hi := by
+    have hneg : i < 0 := by
+      by_contra h
+      exact hi i.toNat (by simpa using not_lt.mp h)
+    have : Subsingleton (koszulCochainsInt R ι M i) := by
+      rw [koszulCochainsInt_eq_bot hneg]
+      infer_instance
+    rw [koszulCochainComplex_X]
+    exact ModuleCat.isZero_of_subsingleton _
+
+section Map
+
+variable {D hD} {N P : Type v} [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P]
+  {D' : ι → Module.End R N} {hD' : Pairwise fun i j ↦ Commute (D' i) (D' j)}
+  {D'' : ι → Module.End R P} {hD'' : Pairwise fun i j ↦ Commute (D'' i) (D'' j)}
+
+/-- **Functoriality of the Koszul complex in the coefficients**: a linear map `f : M → N` that
+intertwines the commuting families `D` and `D'` induces a chain map `K_M(D) ⟶ K_N(D')`, which
+applies `f` to every coefficient. -/
+noncomputable def koszulCochainComplexMap (f : M →ₗ[R] N) (hf : ∀ i, f ∘ₗ D i = D' i ∘ₗ f) :
+    koszulCochainComplex D hD ⟶ koszulCochainComplex D' hD' where
+  f n := ModuleCat.ofHom <| (f.compLeft (Finset ι)).restrict fun _ hω ↦
+    comp_mem_koszulCochainsInt f hω
+  comm' i j hij := by
+    ext ω : 2
+    exact Subtype.ext <| (koszulCochainComplex_d_apply D' hD' hij _).trans <|
+      (koszulCochainDifferential_comp f hf ω.val).trans <|
+        congrArg (f ∘ ·) (koszulCochainComplex_d_apply D hD hij ω).symm
+
+/-- The chain map `koszulCochainComplexMap f hf` applies `f` to every coefficient. -/
+@[simp]
+theorem koszulCochainComplexMap_f_apply_val (f : M →ₗ[R] N) (hf : ∀ i, f ∘ₗ D i = D' i ∘ₗ f)
+    (n : ℤ) (ω : (koszulCochainComplex D hD).X n) :
+    Subtype.val ((koszulCochainComplexMap (hD' := hD') f hf).f n ω) = f ∘ Subtype.val ω :=
+  (rfl)
+
+/-- The identity map of the coefficients induces the identity of the Koszul complex. -/
+@[simp]
+theorem koszulCochainComplexMap_id :
+    koszulCochainComplexMap (hD := hD) (hD' := hD) LinearMap.id (fun _ ↦ rfl) = 𝟙 _ := by
+  ext n ω : 3
+  exact Subtype.ext (koszulCochainComplexMap_f_apply_val _ _ n ω)
+
+/-- The chain map of a composite of linear maps is the composite of the chain maps. -/
+@[reassoc (attr := simp)]
+theorem koszulCochainComplexMap_comp (f : M →ₗ[R] N) (hf : ∀ i, f ∘ₗ D i = D' i ∘ₗ f)
+    (g : N →ₗ[R] P) (hg : ∀ i, g ∘ₗ D' i = D'' i ∘ₗ g) :
+    koszulCochainComplexMap (hD := hD) (hD' := hD') f hf ≫
+        koszulCochainComplexMap (hD' := hD'') g hg =
+      koszulCochainComplexMap (g ∘ₗ f) fun i ↦ by
+        rw [LinearMap.comp_assoc, hf, ← LinearMap.comp_assoc, hg, LinearMap.comp_assoc] := by
+  ext n ω : 3
+  exact Subtype.ext rfl
+
+end Map
 
 end Complex
 
