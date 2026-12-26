@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Normed.Operator.Bilinear
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import Mathlib.Topology.Order.Cadlag
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
-import TauCeti.Analysis.Normed.Group.InfiniteSum
-import TauCeti.Analysis.Normed.Operator.Bilinear
+import TauCeti.Analysis.Normed.Group.PartialSum
+import TauCeti.Analysis.Normed.Operator.Bilinear.SmallArgument
 import TauCeti.Analysis.QuadraticSums.Jumps
 import TauCeti.Order.Interval.Set.Subdivision
 import TauCeti.Topology.Order.Cadlag.Jumps
