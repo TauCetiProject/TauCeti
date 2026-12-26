@@ -5,20 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Lattice.Law
 public import TauCeti.Probability.Distributions.Stable.PDF
 public import TauCeti.Probability.Distributions.Stable.Tails
 public import TauCeti.Probability.LocalLimit.MaximalSpan.Basic
-import TauCeti.MeasureTheory.Measure.CharacteristicFunction.PowerTail
-import TauCeti.Probability.Distributions.Stable.Asymptotics
-import TauCeti.Probability.Distributions.Stable.Mean
-import TauCeti.Probability.LocalLimit.Stable.NormalAttraction
+import TauCeti.Probability.Distributions.Stable.PowerTail
+import TauCeti.Probability.LocalLimit.Stable.Lattice
+import TauCeti.Probability.LocalLimit.Stable.Nonlattice
 
 /-!
-# Local limit theorems for integer laws with power-law tails
+# Local limit theorems for power-law tails
 
-Let `X 0, X 1, …` be independent identically distributed integer random variables whose common law
-has maximal span `d` on `c + dℤ`, and let `Sₙ = X 0 + ⋯ + X (n - 1)`. Suppose that the tails are
-asymptotic to powers of index `α ∈ (0, 2)`: as `x → ∞`,
+Let `X 0, X 1, …` be independent identically distributed real random variables, and let
+`Sₙ = X 0 + ⋯ + X (n - 1)`. Suppose that the tails are asymptotic to powers of index `α ∈ (0, 2)`:
+as `x → ∞`,
 
 `x ^ α P(X 0 > x) → C_α s ^ α (1 + β)` and `x ^ α P(X 0 < -x) → C_α s ^ α (1 - β)`
 
@@ -27,12 +27,16 @@ with `s > 0`, where `C_α = Γ(α) sin (π α / 2) / π` is `stableTailConstant 
 `2 C_α s ^ α = c₁ + c₂`
 (`TauCeti.Probability.exists_rpow_mul_one_add_eq_and_one_sub_eq`).
 
-This file proves the local limit theorem for `Sₙ` with explicit constants: uniformly over the `k` in
-`n c + dℤ`,
+This file proves the local limit theorem for `Sₙ` with explicit constants, for integer laws and for
+nonlattice laws.
 
-`n ^ (1 / α) / d · P(Sₙ = k) - f((k - bₙ) / n ^ (1 / α)) → 0`,
+* *Integer variables.* If the law has maximal span `d` on `c + dℤ`, then, uniformly over the `k` in
+  `n c + dℤ`, `n ^ (1 / α) / d · P(Sₙ = k) - f((k - bₙ) / n ^ (1 / α)) → 0`.
+* *Nonlattice laws*, those not carried by any `c + dℤ` with `d > 0`; for instance a law with a
+  density. Then for every `H`, uniformly in the real `x` and in `h ∈ [0, H]`,
+  `n ^ (1 / α) · P(Sₙ ∈ [x, x + h]) - h f((x - bₙ) / n ^ (1 / α)) → 0`.
 
-where
+In both cases:
 
 * for `α < 1` there is no centering, `bₙ = 0`, and `f` is the density of
   `stableMeasure α β s (β s tan (π α / 2))`;
@@ -44,90 +48,64 @@ The location `β s tan (π α / 2)` is the one for which the stable law is stric
 `S₁` parametrization its location is zero. Laws with `α = 1` that are not symmetric are not covered,
 since they need a different centering.
 
-By `TauCeti.isLittleO_charFun_sub_of_tendsto_tails_of_lt_one` and its companions, the
-characteristic function of `X 0` agrees with that of the stable law up to `o(|t| ^ α)`, because the
-stable law has the same tail constants. The theorems follow from the local limit theorem under
-normal attraction,
-`ProbabilityTheory.iIndepFun.localLimit_lattice_of_isLittleO_sub_charFun_stableMeasure`.
+The convergence in distribution of `(Sₙ - bₙ) / n ^ (1 / α)` is proved in
+`TauCeti.Probability.Distributions.Stable.PowerTail`. The local limit theorems are then those of
+Gnedenko, `ProbabilityTheory.iIndepFun.localLimit_stable_lattice`, and Stone,
+`ProbabilityTheory.iIndepFun.localLimit_stable_nonlattice`.
 
 ## Main results
 
-* `ProbabilityTheory.iIndepFun.localLimit_lattice_of_tendsto_tails_of_lt_one`: the case `α < 1`.
-* `ProbabilityTheory.iIndepFun.localLimit_lattice_of_tendsto_tails_of_one_lt`: the case
+* `ProbabilityTheory.iIndepFun.localLimit_lattice_of_tendsto_tails_of_lt_one` and
+  `ProbabilityTheory.iIndepFun.localLimit_nonlattice_of_tendsto_tails_of_lt_one`: the case `α < 1`.
+* `ProbabilityTheory.iIndepFun.localLimit_lattice_of_tendsto_tails_of_one_lt` and
+  `ProbabilityTheory.iIndepFun.localLimit_nonlattice_of_tendsto_tails_of_one_lt`: the case
   `1 < α < 2`.
-* `ProbabilityTheory.iIndepFun.localLimit_lattice_of_tendsto_tail_of_symmetric`: symmetric
+* `ProbabilityTheory.iIndepFun.localLimit_lattice_of_tendsto_tail_of_symmetric` and
+  `ProbabilityTheory.iIndepFun.localLimit_nonlattice_of_tendsto_tail_of_symmetric`: symmetric
   summands, `0 < α < 2`.
 
 ## References
 
 * I. A. Ibragimov and Yu. V. Linnik, *Independent and Stationary Sequences of Random Variables*,
   Wolters–Noordhoff, 1971, Chapter II, §6, and Theorem 4.2.1, p. 121.
+* N. H. Bingham, C. M. Goldie and J. L. Teugels, *Regular Variation*, Encyclopedia of Mathematics
+  and its Applications 27, Cambridge University Press, 1989, Theorem 8.4.2, p. 351.
+* C. Stone, *A local limit theorem for nonlattice multi-dimensional distribution functions*,
+  Ann. Math. Statist. 36 (1965), 546–551.
 * B. V. Gnedenko and A. N. Kolmogorov, *Limit Distributions for Sums of Independent Random
   Variables*, 1954, §35 and §50.
 -/
 
 public section
 
-open MeasureTheory ProbabilityTheory Filter Asymptotics Real Set
+open MeasureTheory ProbabilityTheory Filter Real Set
 open scoped NNReal Topology
 
 namespace TauCeti.Probability
 
 variable {α β : ℝ} {s : ℝ≥0} {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
-/-- The mass of a right tail of the law of a random variable. -/
-private theorem measureReal_lt_eq_map_real_Ioi {Y : Ω → ℝ} (hY : AEMeasurable Y P) (x : ℝ) :
-    P.real {ω | x < Y ω} = (P.map Y).real (Ioi x) := by
-  simpa only [Ioi_def] using (hasLaw_map hY).measureReal_eq (p := fun y ↦ x < y) measurableSet_Ioi
-
-/-- Setup for the two theorems with tails on both sides. Let `Y` be a real random variable with
-`x ^ α P(Y > x) → C_α s ^ α (1 + β)` and `x ^ α P(Y < -x) → C_α s ^ α (1 - β)`, where `0 < α < 2`
-and `s > 0`. Then `|β| ≤ 1`, and the law of `Y` has the same two tail limits. -/
-private theorem abs_le_one_and_tendsto_map_tails {Y : Ω → ℝ} (hY : AEMeasurable Y P)
-    (hα : α ∈ Ioo 0 2) (hs : 0 < s)
-    (hright : Tendsto (fun x : ℝ ↦ x ^ α * P.real {ω | x < Y ω}) atTop
+/-- If `x ^ α P(A x) → C_α s ^ α (1 + β)` and `x ^ α P(B x) → C_α s ^ α (1 - β)` as `x → ∞`, where
+`0 < α < 2`, `s > 0` and `C_α = stableTailConstant α`, then `|β| ≤ 1`. -/
+private theorem abs_le_one_of_tendsto_tails {A B : ℝ → Set Ω} (hα : α ∈ Ioo 0 2) (hs : 0 < s)
+    (hA : Tendsto (fun x : ℝ ↦ x ^ α * P.real (A x)) atTop
       (𝓝 (stableTailConstant α * (s : ℝ) ^ α * (1 + β))))
-    (hleft : Tendsto (fun x : ℝ ↦ x ^ α * P.real {ω | Y ω < -x}) atTop
-      (𝓝 (stableTailConstant α * (s : ℝ) ^ α * (1 - β)))) :
-    |β| ≤ 1 ∧
-      Tendsto (fun x : ℝ ↦ x ^ α * (P.map Y).real (Ioi x)) atTop
-        (𝓝 (stableTailConstant α * (s : ℝ) ^ α * (1 + β))) ∧
-      Tendsto (fun x : ℝ ↦ x ^ α * (P.map Y).real (Iio (-x))) atTop
-        (𝓝 (stableTailConstant α * (s : ℝ) ^ α * (1 - β))) := by
+    (hB : Tendsto (fun x : ℝ ↦ x ^ α * P.real (B x)) atTop
+      (𝓝 (stableTailConstant α * (s : ℝ) ^ α * (1 - β)))) : |β| ≤ 1 := by
   have hK : 0 < stableTailConstant α * (s : ℝ) ^ α :=
     mul_pos (stableTailConstant_pos hα) (rpow_pos_of_pos (NNReal.coe_pos.2 hs) α)
-  have hnn {A : ℝ → Set Ω} : ∀ᶠ x : ℝ in atTop, 0 ≤ x ^ α * P.real (A x) := by
+  have hnn (A : ℝ → Set Ω) : ∀ᶠ x : ℝ in atTop, 0 ≤ x ^ α * P.real (A x) := by
     filter_upwards [eventually_ge_atTop 0] with x hx
     positivity
-  have h1 := nonneg_of_mul_nonneg_right (ge_of_tendsto hright hnn) hK
-  have h2 := nonneg_of_mul_nonneg_right (ge_of_tendsto hleft hnn) hK
-  refine ⟨abs_le.2 ⟨by linarith, by linarith⟩, ?_, ?_⟩
-  · simpa only [measureReal_lt_eq_map_real_Ioi hY] using hright
-  · refine hleft.congr fun x ↦ ?_
-    congr 1
-    simpa only [Iio_def] using
-      (hasLaw_map hY).measureReal_eq (p := fun y ↦ y < -x) measurableSet_Iio
+  have h1 := nonneg_of_mul_nonneg_right (ge_of_tendsto hA (hnn A)) hK
+  have h2 := nonneg_of_mul_nonneg_right (ge_of_tendsto hB (hnn B)) hK
+  exact abs_le.2 ⟨by linarith, by linarith⟩
 
-/-- The local limit theorem for normal attraction to a stable law, away from `α = 1`, centred at
-`n` times the `S₁` location of the limit. -/
-private theorem localLimit_lattice_of_isLittleO_of_ne_one {X : ℕ → Ω → ℤ} (hindep : iIndepFun X P)
-    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {c : ℤ} {d : ℕ}
-    (hspan : (P.map (X 0)).HasMaximalSpan c d) (hs : 0 < s) (hα : α ≠ 1) (e : ℝ)
-    (hφ : (fun t ↦ charFun (P.map fun ω ↦ (X 0 ω : ℝ)) t -
-      charFun (stableMeasure α β s (β * s * tan (π * α / 2) + e)) t) =o[𝓝 0] fun t ↦ |t| ^ α) :
-    ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ k : ℤ, (d : ℤ) ∣ k - n * c →
-      |(n : ℝ) ^ α⁻¹ / d * P.real {ω | ∑ i ∈ Finset.range n, X i ω = k} -
-        stablePDFReal α β s (β * s * tan (π * α / 2)) ((k - n * e) / (n : ℝ) ^ α⁻¹)| ≤ ε := by
-  intro ε hε
-  filter_upwards [hindep.localLimit_lattice_of_isLittleO_sub_charFun_stableMeasure hident hspan hs
-    hφ ε hε, eventually_gt_atTop 0] with n hn hn0 k hk
-  have : (n : ℝ) ^ α⁻¹ ≠ 0 := by positivity
-  have hshift : (k - stableCentering α β s (β * s * tan (π * α / 2) + e) n) / (n : ℝ) ^ α⁻¹ - e =
-      (k - n * e) / (n : ℝ) ^ α⁻¹ := by
-    rw [stableCentering_of_ne_one hα, stableS1Location_of_ne_one hα]
-    field_simp
-    ring
-  simpa only [stablePDFReal_add_location, hshift] using hn k hk
+/-! ### Integer variables -/
+
+section Lattice
+
+variable {X : ℕ → Ω → ℤ}
 
 /-- **The lattice local limit theorem for power-law tails of index `0 < α < 1`.** Let `X 0, X 1, …`
 be independent identically distributed integer random variables of maximal span `d` on `c + dℤ`,
@@ -137,7 +115,7 @@ between `n ^ (1 / α) / d · P(Sₙ = k)` and `f (k / n ^ (1 / α))` tends to ze
 in `n c + dℤ`, where `f` is the density of the stable law `stableMeasure α β s (β s tan (π α / 2))`.
 The hypotheses force `|β| ≤ 1`. -/
 theorem _root_.ProbabilityTheory.iIndepFun.localLimit_lattice_of_tendsto_tails_of_lt_one
-    {X : ℕ → Ω → ℤ} (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
     {c : ℤ} {d : ℕ} (hspan : (P.map (X 0)).HasMaximalSpan c d) (hs : 0 < s) (hα0 : 0 < α)
     (hα : α < 1)
     (hright : Tendsto (fun x : ℝ ↦ x ^ α * P.real {ω | x < X 0 ω}) atTop
@@ -148,16 +126,18 @@ theorem _root_.ProbabilityTheory.iIndepFun.localLimit_lattice_of_tendsto_tails_o
       |(n : ℝ) ^ α⁻¹ / d * P.real {ω | ∑ i ∈ Finset.range n, X i ω = k} -
         stablePDFReal α β s (β * s * tan (π * α / 2)) (k / (n : ℝ) ^ α⁻¹)| ≤ ε := by
   have := hindep.isProbabilityMeasure
-  have hX : AEMeasurable (fun ω ↦ (X 0 ω : ℝ)) P :=
-    (measurable_of_countable _).comp_aemeasurable (hident 0).aemeasurable_fst
-  have := (Measure.isProbabilityMeasure_map_iff hX).2 inferInstance
+  have hcast : Measurable (Int.cast : ℤ → ℝ) := measurable_of_countable _
   have hα2 : α ∈ Ioo 0 2 := ⟨hα0, by linarith⟩
-  obtain ⟨hβ, hright', hleft'⟩ := abs_le_one_and_tendsto_map_tails hX hα2 hs hright hleft
-  have := isProbabilityMeasure_stableMeasure ⟨hα0, hα2.2.le⟩ hβ s (β * s * tan (π * α / 2) + 0)
-  simpa using localLimit_lattice_of_isLittleO_of_ne_one hindep hident hspan hs hα.ne 0
-    (isLittleO_charFun_sub_of_tendsto_tails_of_lt_one hα hright' hleft'
-      (tendsto_rpow_mul_stableMeasure_real_Ioi hα2 hβ)
-      (tendsto_rpow_mul_stableMeasure_real_Iio_neg hα2 hβ))
+  have := isProbabilityMeasure_stableMeasure (Ioo_subset_Ioc_self hα2)
+    (abs_le_one_of_tendsto_tails hα2 hs hright hleft) s (β * s * tan (π * α / 2))
+  have hconv :=
+    (hindep.comp _ fun _ ↦ hcast).tendstoInDistribution_stableMeasure_of_tendsto_tails_of_lt_one
+      (fun i ↦ (hident i).comp hcast) hα hright hleft
+  simpa only [stablePDFReal_def, sub_zero] using
+    hindep.localLimit_stable_lattice (a := fun n ↦ (n : ℝ) ^ α⁻¹) (b := fun _ ↦ 0) hident
+      hspan ((eventually_gt_atTop 0).mono fun n hn ↦ by positivity)
+      (not_isDegenerate_stableMeasure hs _)
+      (by simpa only [Function.comp_apply, sub_zero] using hconv)
 
 /-- **The lattice local limit theorem for power-law tails of index `1 < α < 2`.** Let `X 0, X 1, …`
 be independent identically distributed integer random variables of maximal span `d` on `c + dℤ`,
@@ -168,7 +148,7 @@ over the `k` in `n c + dℤ`, where `f` is the density of the stable law
 `stableMeasure α β s (β s tan (π α / 2))`. The hypotheses force `|β| ≤ 1` and make `X 0`
 integrable. -/
 theorem _root_.ProbabilityTheory.iIndepFun.localLimit_lattice_of_tendsto_tails_of_one_lt
-    {X : ℕ → Ω → ℤ} (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
     {c : ℤ} {d : ℕ} (hspan : (P.map (X 0)).HasMaximalSpan c d) (hs : 0 < s) (hα1 : 1 < α)
     (hα : α < 2)
     (hright : Tendsto (fun x : ℝ ↦ x ^ α * P.real {ω | x < X 0 ω}) atTop
@@ -180,19 +160,15 @@ theorem _root_.ProbabilityTheory.iIndepFun.localLimit_lattice_of_tendsto_tails_o
         stablePDFReal α β s (β * s * tan (π * α / 2))
           ((k - n * ∫ ω, (X 0 ω : ℝ) ∂P) / (n : ℝ) ^ α⁻¹)| ≤ ε := by
   have := hindep.isProbabilityMeasure
-  have hX : AEMeasurable (fun ω ↦ (X 0 ω : ℝ)) P :=
-    (measurable_of_countable _).comp_aemeasurable (hident 0).aemeasurable_fst
-  have := (Measure.isProbabilityMeasure_map_iff hX).2 inferInstance
+  have hcast : Measurable (Int.cast : ℤ → ℝ) := measurable_of_countable _
   have hα2 : α ∈ Ioo 0 2 := ⟨by linarith, hα⟩
-  obtain ⟨hβ, hright', hleft'⟩ := abs_le_one_and_tendsto_map_tails hX hα2 hs hright hleft
-  set e := ∫ ω, (X 0 ω : ℝ) ∂P with he
-  have := isProbabilityMeasure_stableMeasure ⟨hα2.1, hα.le⟩ hβ s (β * s * tan (π * α / 2) + e)
-  refine localLimit_lattice_of_isLittleO_of_ne_one hindep hident hspan hs hα1.ne' e
-    (isLittleO_charFun_sub_of_tendsto_tails_of_one_lt hα1 hα hright' hleft'
-      (tendsto_rpow_mul_stableMeasure_real_Ioi hα2 hβ)
-      (tendsto_rpow_mul_stableMeasure_real_Iio_neg hα2 hβ) ?_)
-  rw [integral_id_stableMeasure ⟨hα1, hα.le⟩ hβ, stableS1Location_of_ne_one hα1.ne',
-    integral_map (f := fun x ↦ x) hX aestronglyMeasurable_id, ← he, add_sub_cancel_left]
+  have := isProbabilityMeasure_stableMeasure (Ioo_subset_Ioc_self hα2)
+    (abs_le_one_of_tendsto_tails hα2 hs hright hleft) s (β * s * tan (π * α / 2))
+  simp only [stablePDFReal_def]
+  exact hindep.localLimit_stable_lattice hident hspan
+    ((eventually_gt_atTop 0).mono fun n hn ↦ by positivity) (not_isDegenerate_stableMeasure hs _)
+    ((hindep.comp _ fun _ ↦ hcast).tendstoInDistribution_stableMeasure_of_tendsto_tails_of_one_lt
+      (fun i ↦ (hident i).comp hcast) hα1 hα hright hleft)
 
 /-- **The lattice local limit theorem for symmetric laws with power-law tails of index
 `0 < α < 2`.** Let `X 0, X 1, …` be independent identically distributed integer random variables of
@@ -202,7 +178,7 @@ maximal span `d` on `c + dℤ`, such that `X 0` and `-X 0` have the same law and
 `f (k / n ^ (1 / α))` tends to zero uniformly over the `k` in `n c + dℤ`, where `f` is the density
 of the symmetric stable law `stableMeasure α 0 s 0`. -/
 theorem _root_.ProbabilityTheory.iIndepFun.localLimit_lattice_of_tendsto_tail_of_symmetric
-    {X : ℕ → Ω → ℤ} (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
     {c : ℤ} {d : ℕ} (hspan : (P.map (X 0)).HasMaximalSpan c d) (hs : 0 < s) (hα : α ∈ Ioo 0 2)
     (hsymm : IdentDistrib (fun ω ↦ -X 0 ω) (X 0) P P)
     (htail : Tendsto (fun x : ℝ ↦ x ^ α * P.real {ω | x < X 0 ω}) atTop
@@ -211,20 +187,110 @@ theorem _root_.ProbabilityTheory.iIndepFun.localLimit_lattice_of_tendsto_tail_of
       |(n : ℝ) ^ α⁻¹ / d * P.real {ω | ∑ i ∈ Finset.range n, X i ω = k} -
         stablePDFReal α 0 s 0 (k / (n : ℝ) ^ α⁻¹)| ≤ ε := by
   have := hindep.isProbabilityMeasure
-  have hX : AEMeasurable (fun ω ↦ (X 0 ω : ℝ)) P :=
-    (measurable_of_countable _).comp_aemeasurable (hident 0).aemeasurable_fst
-  have := (Measure.isProbabilityMeasure_map_iff hX).2 inferInstance
-  have hβ : |(0 : ℝ)| ≤ 1 := by simp
-  have := isProbabilityMeasure_stableMeasure ⟨hα.1, hα.2.le⟩ hβ s 0
-  have : (P.map fun ω ↦ (X 0 ω : ℝ)).IsNegInvariant := by
-    constructor
-    have h := (hsymm.comp (measurable_of_countable (Int.cast : ℤ → ℝ))).map_eq
-    rw [Measure.neg_def, AEMeasurable.map_map_of_aemeasurable (by fun_prop) hX]
-    simpa [Function.comp_def] using h
-  simpa only [stableCentering_zero_skew_zero_location, sub_zero] using
-    hindep.localLimit_lattice_of_isLittleO_sub_charFun_stableMeasure (β := 0) (m := 0) hident hspan
-      hs (isLittleO_charFun_sub_of_tendsto_tail_of_isNegInvariant hα.2
-        (by simpa only [measureReal_lt_eq_map_real_Ioi hX] using htail)
-        (by simpa using tendsto_rpow_mul_stableMeasure_real_Ioi (s := s) (m := 0) hα hβ))
+  have hcast : Measurable (Int.cast : ℤ → ℝ) := measurable_of_countable _
+  have := isProbabilityMeasure_stableMeasure (β := 0) (Ioo_subset_Ioc_self hα) (by simp) s 0
+  have hconv :=
+    (hindep.comp _ fun _ ↦ hcast).tendstoInDistribution_stableMeasure_of_tendsto_tail_of_symmetric
+      (fun i ↦ (hident i).comp hcast) hα.2
+      (by simpa [Function.comp_def] using hsymm.comp hcast) htail
+  simpa only [stablePDFReal_def, sub_zero] using
+    hindep.localLimit_stable_lattice (a := fun n ↦ (n : ℝ) ^ α⁻¹) (b := fun _ ↦ 0) hident
+      hspan ((eventually_gt_atTop 0).mono fun n hn ↦ by positivity)
+      (not_isDegenerate_stableMeasure hs _)
+      (by simpa only [Function.comp_apply, sub_zero] using hconv)
+
+end Lattice
+
+/-! ### Nonlattice laws -/
+
+section Nonlattice
+
+variable {X : ℕ → Ω → ℝ}
+
+/-- **Stone's local limit theorem for power-law tails of index `0 < α < 1`.** Let `X 0, X 1, …` be
+independent identically distributed real random variables with a nonlattice law, with
+`x ^ α P(X 0 > x) → C_α s ^ α (1 + β)` and `x ^ α P(X 0 < -x) → C_α s ^ α (1 - β)` for some
+`s > 0`, where `C_α = stableTailConstant α`. Then, with `Sₙ = X 0 + ⋯ + X (n - 1)`, the difference
+between `n ^ (1 / α) P(Sₙ ∈ [x, x + h])` and `h f (x / n ^ (1 / α))` tends to zero uniformly in the
+real `x` and in `h ∈ [0, H]`, where `f` is the density of the stable law
+`stableMeasure α β s (β s tan (π α / 2))`. The hypotheses force `|β| ≤ 1`. -/
+theorem _root_.ProbabilityTheory.iIndepFun.localLimit_nonlattice_of_tendsto_tails_of_lt_one
+    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+    (hlattice : ¬ (P.map (X 0)).IsLatticeLaw) (hs : 0 < s) (hα0 : 0 < α) (hα : α < 1)
+    (hright : Tendsto (fun x : ℝ ↦ x ^ α * P.real {ω | x < X 0 ω}) atTop
+      (𝓝 (stableTailConstant α * (s : ℝ) ^ α * (1 + β))))
+    (hleft : Tendsto (fun x : ℝ ↦ x ^ α * P.real {ω | X 0 ω < -x}) atTop
+      (𝓝 (stableTailConstant α * (s : ℝ) ^ α * (1 - β)))) (H : ℝ) :
+    ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ x : ℝ, ∀ h ∈ Icc 0 H,
+      |(n : ℝ) ^ α⁻¹ * P.real {ω | ∑ i ∈ Finset.range n, X i ω ∈ Icc x (x + h)} -
+        h * stablePDFReal α β s (β * s * tan (π * α / 2)) (x / (n : ℝ) ^ α⁻¹)| ≤ ε := by
+  have := hindep.isProbabilityMeasure
+  have hα2 : α ∈ Ioo 0 2 := ⟨hα0, by linarith⟩
+  have := isProbabilityMeasure_stableMeasure (Ioo_subset_Ioc_self hα2)
+    (abs_le_one_of_tendsto_tails hα2 hs hright hleft) s (β * s * tan (π * α / 2))
+  have hconv := hindep.tendstoInDistribution_stableMeasure_of_tendsto_tails_of_lt_one hident hα
+    hright hleft
+  simpa only [stablePDFReal_def, sub_zero] using
+    hindep.localLimit_stable_nonlattice (a := fun n ↦ (n : ℝ) ^ α⁻¹) (b := fun _ ↦ 0) hident
+      hlattice ((eventually_gt_atTop 0).mono fun n hn ↦ by positivity)
+      (not_isDegenerate_stableMeasure hs _)
+      (by simpa only [sub_zero] using hconv) H
+
+/-- **Stone's local limit theorem for power-law tails of index `1 < α < 2`.** Let `X 0, X 1, …` be
+independent identically distributed real random variables with a nonlattice law, with
+`x ^ α P(X 0 > x) → C_α s ^ α (1 + β)` and `x ^ α P(X 0 < -x) → C_α s ^ α (1 - β)` for some
+`s > 0`, where `C_α = stableTailConstant α`. Then, with `Sₙ = X 0 + ⋯ + X (n - 1)`, the difference
+between `n ^ (1 / α) P(Sₙ ∈ [x, x + h])` and `h f ((x - n E[X 0]) / n ^ (1 / α))` tends to zero
+uniformly in the real `x` and in `h ∈ [0, H]`, where `f` is the density of the stable law
+`stableMeasure α β s (β s tan (π α / 2))`. The hypotheses force `|β| ≤ 1` and make `X 0`
+integrable. -/
+theorem _root_.ProbabilityTheory.iIndepFun.localLimit_nonlattice_of_tendsto_tails_of_one_lt
+    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+    (hlattice : ¬ (P.map (X 0)).IsLatticeLaw) (hs : 0 < s) (hα1 : 1 < α) (hα : α < 2)
+    (hright : Tendsto (fun x : ℝ ↦ x ^ α * P.real {ω | x < X 0 ω}) atTop
+      (𝓝 (stableTailConstant α * (s : ℝ) ^ α * (1 + β))))
+    (hleft : Tendsto (fun x : ℝ ↦ x ^ α * P.real {ω | X 0 ω < -x}) atTop
+      (𝓝 (stableTailConstant α * (s : ℝ) ^ α * (1 - β)))) (H : ℝ) :
+    ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ x : ℝ, ∀ h ∈ Icc 0 H,
+      |(n : ℝ) ^ α⁻¹ * P.real {ω | ∑ i ∈ Finset.range n, X i ω ∈ Icc x (x + h)} -
+        h * stablePDFReal α β s (β * s * tan (π * α / 2))
+          ((x - n * P[X 0]) / (n : ℝ) ^ α⁻¹)| ≤ ε := by
+  have := hindep.isProbabilityMeasure
+  have hα2 : α ∈ Ioo 0 2 := ⟨by linarith, hα⟩
+  have := isProbabilityMeasure_stableMeasure (Ioo_subset_Ioc_self hα2)
+    (abs_le_one_of_tendsto_tails hα2 hs hright hleft) s (β * s * tan (π * α / 2))
+  simp only [stablePDFReal_def]
+  exact hindep.localLimit_stable_nonlattice hident hlattice
+    ((eventually_gt_atTop 0).mono fun n hn ↦ by positivity) (not_isDegenerate_stableMeasure hs _)
+    (hindep.tendstoInDistribution_stableMeasure_of_tendsto_tails_of_one_lt hident hα1 hα hright
+      hleft) H
+
+/-- **Stone's local limit theorem for symmetric laws with power-law tails of index `0 < α < 2`.**
+Let `X 0, X 1, …` be independent identically distributed real random variables with a nonlattice
+law, such that `X 0` and `-X 0` have the same law and `x ^ α P(X 0 > x) → C_α s ^ α` for some
+`s > 0`, where `C_α = stableTailConstant α`. Then, with `Sₙ = X 0 + ⋯ + X (n - 1)`, the difference
+between `n ^ (1 / α) P(Sₙ ∈ [x, x + h])` and `h f (x / n ^ (1 / α))` tends to zero uniformly in the
+real `x` and in `h ∈ [0, H]`, where `f` is the density of the symmetric stable law
+`stableMeasure α 0 s 0`. For `α = 1` this is the Cauchy density of location `0` and scale `s`. -/
+theorem _root_.ProbabilityTheory.iIndepFun.localLimit_nonlattice_of_tendsto_tail_of_symmetric
+    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+    (hlattice : ¬ (P.map (X 0)).IsLatticeLaw) (hs : 0 < s) (hα : α ∈ Ioo 0 2)
+    (hsymm : IdentDistrib (fun ω ↦ -X 0 ω) (X 0) P P)
+    (htail : Tendsto (fun x : ℝ ↦ x ^ α * P.real {ω | x < X 0 ω}) atTop
+      (𝓝 (stableTailConstant α * (s : ℝ) ^ α))) (H : ℝ) :
+    ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ x : ℝ, ∀ h ∈ Icc 0 H,
+      |(n : ℝ) ^ α⁻¹ * P.real {ω | ∑ i ∈ Finset.range n, X i ω ∈ Icc x (x + h)} -
+        h * stablePDFReal α 0 s 0 (x / (n : ℝ) ^ α⁻¹)| ≤ ε := by
+  have := hindep.isProbabilityMeasure
+  have := isProbabilityMeasure_stableMeasure (β := 0) (Ioo_subset_Ioc_self hα) (by simp) s 0
+  have hconv := hindep.tendstoInDistribution_stableMeasure_of_tendsto_tail_of_symmetric hident hα.2
+    hsymm htail
+  simpa only [stablePDFReal_def, sub_zero] using
+    hindep.localLimit_stable_nonlattice (a := fun n ↦ (n : ℝ) ^ α⁻¹) (b := fun _ ↦ 0) hident
+      hlattice ((eventually_gt_atTop 0).mono fun n hn ↦ by positivity)
+      (not_isDegenerate_stableMeasure hs _)
+      (by simpa only [sub_zero] using hconv) H
+
+end Nonlattice
 
 end TauCeti.Probability

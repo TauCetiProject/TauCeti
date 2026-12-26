@@ -13,8 +13,10 @@ import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.NhdsZero
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Moments
 import TauCeti.Probability.Distributions.Affine
+import TauCeti.Probability.Distributions.Stable.Operations
 import TauCeti.Probability.Independence.CharacteristicFunction
 
 /-!
@@ -59,6 +61,8 @@ function of a probability law and `c ≠ 0`, then such an expansion with `α > 1
   `|φ|` near the origin.
 * `ProbabilityTheory.iIndepFun.tendstoInDistribution_of_isLittleO_sub_charFun_stableMeasure`:
   convergence in distribution of `(X 0 + ⋯ + X (n - 1) - b n) / n ^ (1 / α)` to the stable law.
+* `iIndepFun.tendstoInDistribution_of_isLittleO_sub_charFun_stableMeasure_of_ne_one`: for `α ≠ 1`,
+  the same with centering constants linear in `n`.
 
 ## References
 
@@ -280,5 +284,37 @@ theorem iIndepFun.tendstoInDistribution_of_isLittleO_sub_charFun_stableMeasure
   rw [one_pow, mul_one] at hpow
   refine (mul_le_of_le_one_left (norm_nonneg _) ?_).trans hpow
   simp [Complex.norm_exp]
+
+/-- **Normal attraction to a strictly stable law.** Let `X 0, X 1, …` be independent identically
+distributed real random variables whose characteristic function agrees with that of the stable law
+`stableMeasure α β s m` up to `o(|t| ^ α)` at `0`, where `α ≠ 1`. Let `μ` be the location of that
+law in Nolan's `S₁` parametrization, which is its mean when `α > 1`. Then
+`(X 0 + ⋯ + X (n - 1) - n μ) / n ^ (1 / α)` converges in distribution to the translate of the stable
+law whose `S₁` location is `0`. For `α = 1` the centering constants of a skewed law are not linear
+in `n`. -/
+theorem iIndepFun.tendstoInDistribution_of_isLittleO_sub_charFun_stableMeasure_of_ne_one
+    {X : ℕ → Ω → ℝ} (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+    (hα : α ≠ 1) [IsProbabilityMeasure (stableMeasure α β s (β * s * Real.tan (Real.pi * α / 2)))]
+    (hφ : (fun t ↦ charFun (P.map (X 0)) t - charFun (stableMeasure α β s m) t)
+      =o[𝓝 0] fun t ↦ |t| ^ α) :
+    TendstoInDistribution (fun (n : ℕ) ω ↦
+      (∑ i ∈ Finset.range n, X i ω - n * stableS1Location α β s m) / (n : ℝ) ^ α⁻¹)
+      atTop id (fun _ ↦ P) (stableMeasure α β s (β * s * Real.tan (Real.pi * α / 2))) := by
+  obtain ⟨hα', hβ⟩ := isProbabilityMeasure_stableMeasure_iff.1 ‹_›
+  have := isProbabilityMeasure_stableMeasure hα' hβ s m
+  have hX (i : ℕ) : AEMeasurable (X i) P := (hident i).aemeasurable_fst
+  -- Translate the limit theorem centred at `stableCentering α β s m n` by the `S₁` location.
+  refine ((hindep.tendstoInDistribution_of_isLittleO_sub_charFun_stableMeasure hident
+    hφ).continuous_comp (g := fun x ↦ -stableS1Location α β s m + 1 * x) (by fun_prop)).congr_map
+    (fun n ↦ by fun_prop) aemeasurable_id ?_ ?_
+  · filter_upwards [eventually_gt_atTop 0] with n hn
+    have : (n : ℝ) ^ α⁻¹ ≠ 0 := by positivity
+    congr 1 with ω
+    rw [Function.comp_apply, stableCentering_of_ne_one hα]
+    field_simp
+    ring
+  · rw [Function.comp_id, Measure.map_id, stableMeasure_map_affine (.inl one_ne_zero),
+      stableS1Location_of_ne_one hα]
+    simp
 
 end ProbabilityTheory

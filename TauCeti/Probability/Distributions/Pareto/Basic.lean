@@ -46,7 +46,8 @@ bases are positive, so Mathlib's improper-integral criterion for real powers app
   threshold.
 * `TauCeti.Probability.cdf_paretoMeasure_eq` computes the cdf, and
   `TauCeti.Probability.measureReal_paretoMeasure_Ioi` and
-  `TauCeti.Probability.measureReal_paretoMeasure_lt_abs` the tails.
+  `TauCeti.Probability.measureReal_paretoMeasure_lt_abs` the tails; the upper tail is a power law
+  (`TauCeti.Probability.tendsto_rpow_mul_paretoMeasure_real_Ioi`).
 * `TauCeti.Probability.integrableExpSet_id_paretoMeasure` identifies the exponential-moment
   domain as `Set.Iic 0`.
 * `ProbabilityTheory.HasLaw.integrable_rpow_paretoMeasure_iff`,
@@ -72,8 +73,8 @@ public section
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory Real Set
-open scoped ENNReal Interval
+open Filter MeasureTheory ProbabilityTheory Real Set
+open scoped ENNReal Interval Topology
 
 namespace TauCeti.Probability
 
@@ -295,6 +296,15 @@ theorem measureReal_paretoMeasure_Ioi (ht : 0 ≤ t) (hr : 0 < r) {x : ℝ} (hx 
   have := isProbabilityMeasure_paretoMeasure ht hr
   rw [Measure.measureReal_Ioi_eq_one_sub_cdf, cdf_paretoMeasure_eq ht hr,
     ite_eq_right hx.not_gt, sub_sub_cancel]
+
+/-- The upper tail of a Pareto law of threshold `t` and shape `r` is a power law of index `r` with
+constant `t ^ r`. -/
+theorem tendsto_rpow_mul_paretoMeasure_real_Ioi (ht : 0 ≤ t) (hr : 0 < r) :
+    Tendsto (fun x : ℝ ↦ x ^ r * (paretoMeasure t r).real (Ioi x)) atTop (𝓝 (t ^ r)) := by
+  refine tendsto_const_nhds.congr' ?_
+  filter_upwards [eventually_ge_atTop t, eventually_gt_atTop 0] with x hx hx0
+  rw [measureReal_paretoMeasure_Ioi ht hr hx, ← Real.mul_rpow hx0.le (by positivity),
+    mul_div_cancel₀ _ hx0.ne']
 
 /-- The tail of the absolute value under a Pareto law of nonnegative threshold is its upper
 tail. -/
