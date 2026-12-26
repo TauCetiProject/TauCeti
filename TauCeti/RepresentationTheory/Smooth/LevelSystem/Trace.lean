@@ -13,10 +13,12 @@ import TauCeti.Algebra.Module.NatInt
 /-!
 # Level systems with traces, and descent from infinite level
 
-The transition maps of a tower of spaces with an action of a locally profinite group are finite
-coverings, so its cohomology has trace maps `tr : F(K) → F(L)` for `K ≤ L`, besides the pullbacks
-`pull : F(L) → F(K)`. A *trace* on a level system `F` is a family of such maps which is transitive,
-commutes with translation by the elements of `G`, and satisfies
+In many towers of spaces with an action of a locally profinite group, for example those of local
+shtuka spaces, the transition map from level `K` to level `L` for `K ≤ L` is a finite étale covering
+of degree `[L : K]`, and a torsor under `L / K` when `K` is normal in `L`. The cohomology of such a
+tower has trace maps `tr : F(K) → F(L)`, besides the pullbacks `pull : F(L) → F(K)`. A *trace*
+on a level system `F` is a family of such maps which is transitive, commutes with translation by the
+elements of `G`, and satisfies
 
 * `tr (pull x) = [L : K] x`;
 * `pull (tr x) = ∑_{γ ∈ L / K} γ x` when `L` normalizes `K`.
@@ -88,9 +90,10 @@ theorem toColimit_relNorm [SeparatelyContinuousMul G] (F : LevelSystem.{w} A G)
   exact f.map_relNorm H x
 
 /-- A **trace** on a level system `F`: maps `F(K) → F(L)` for `K ≤ L`, in the direction opposite to
-the pullback maps, with the formal properties of the trace maps of a tower of finite coverings. The
-formula for the pullback of a trace is only required when `L` normalizes `K`; for other `K` of
-invertible pro-order the corresponding formula in `F_∞` is `Trace.toColimit_tr`. -/
+the pullback maps, with the formal properties of the trace maps of a tower of finite étale coverings
+of degree `[L : K]` which are torsors under `L / K` for `K` normal in `L`. The formula
+for the pullback of a trace is only required when `L` normalizes `K`; for other `K` of invertible
+pro-order the corresponding formula in `F_∞` is `Trace.toColimit_tr`. -/
 structure Trace (F : LevelSystem.{w} A G) where
   /-- The trace map `F(K) → F(L)` for `K ≤ L`. -/
   tr {K L : CompactOpenSubgroup G} (h : K ≤ L) : F.level K →ₗ[A] F.level L

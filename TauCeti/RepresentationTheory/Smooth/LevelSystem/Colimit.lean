@@ -181,18 +181,29 @@ def colimitRep : Representation A G F.Colimit where
     ext x
     simpa using F.toColimit_res_eq_toColimit_res (g * g') _ _ x
 
+/-- The element `g` sends the image in `F_∞` of an element `x` of `F(K)` to the image of its
+translate in `F(g K g⁻¹)`. -/
+@[simp]
+theorem colimitRep_toColimit_conj (g : G) (x : F.level K) :
+    F.colimitRep g (F.toColimit K x) =
+      F.toColimit (ContinuousAut.conj g • K) (F.conjEquiv g K x) := by
+  simp [colimitRep]
+
 /-- The element `g` sends the image in `F_∞` of an element `x` of `F(L)` to the image of
-`F.res g x`, at every level `K` with `g⁻¹ K g ≤ L`. -/
+`F.res g x`, at every level `K` with `g⁻¹ K g ≤ L`. This is not a `simp` lemma, because `K` is not
+determined by the left-hand side; the `simp` form is `colimitRep_toColimit_conj`. -/
 theorem colimitRep_toColimit (g : G) (h : ∀ k ∈ K, g⁻¹ * k * g ∈ L) (x : F.level L) :
     F.colimitRep g (F.toColimit L x) = F.toColimit K (F.res g h x) := by
-  simpa [colimitRep] using F.toColimit_res_eq_toColimit_res g _ h x
+  simpa using F.toColimit_res_eq_toColimit_res g _ h x
 
 /-- The map `F(K) → F_∞` is equivariant for the normalizer of `K`. -/
 theorem toColimit_normalizerRep (g : Subgroup.normalizer (K.toSubgroup : Set G)) (x : F.level K) :
     F.toColimit K (F.normalizerRep K g x) = F.colimitRep (g : G) (F.toColimit K x) := by
   rw [normalizerRep_apply, F.colimitRep_toColimit]
 
-/-- The image of `F(K)` in `F_∞` is fixed by `K`. -/
+/-- The image of `F(K)` in `F_∞` is fixed by `K`. As a `simp` lemma it takes precedence over
+`colimitRep_toColimit_conj`. -/
+@[simp high]
 theorem colimitRep_toColimit_of_mem {k : G} (hk : k ∈ K) (x : F.level K) :
     F.colimitRep k (F.toColimit K x) = F.toColimit K x := by
   rw [F.colimitRep_toColimit k (K := K) fun x hx ↦ mul_mem (mul_mem (inv_mem hk) hx) hk,
@@ -218,10 +229,8 @@ def colimitRepDesc (f : ∀ K : CompactOpenSubgroup G, F.level K →ₗ[A] V)
       f K (F.res g h x) = σ g (f L x)) : F.colimitRep.IntertwiningMap σ where
   toLinearMap := F.colimitDesc f fun K L h x ↦ by simp [hf]
   isIntertwining' g := colimit_hom_ext fun K ↦ by
-    have hK : ∀ k ∈ ContinuousAut.conj g • K, g⁻¹ * k * g ∈ K := fun _ hk ↦
-      ContinuousAut.mem_conj_smul_compactOpenSubgroup_iff.1 hk
     ext x
-    simp [F.colimitRep_toColimit g hK, hf]
+    simp [hf]
 
 /-- The linear map underlying `colimitRepDesc` is `colimitDesc`. -/
 theorem colimitRepDesc_toLinearMap (f : ∀ K : CompactOpenSubgroup G, F.level K →ₗ[A] V)
