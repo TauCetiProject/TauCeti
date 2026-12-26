@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Univ
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
@@ -17,6 +18,9 @@ public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
 public import TauCeti.LinearAlgebra.Pi
 public import TauCeti.Topology.Algebra.IsOpenUnits
 public import TauCeti.Topology.PiCurry
+import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
+import TauCeti.Topology.Algebra.IsUniformGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 
@@ -123,6 +127,33 @@ bijection and yielding continuity of `piMatrixLinearEquiv` and its inverse.
 -/
 
 public section
+
+namespace TauCeti
+
+/-- Multiplication by a continuous rectangular matrix family preserves coordinatewise locally
+uniform convergence if the limiting coordinates are continuous on the domain. -/
+theorem tendstoLocallyUniformlyOn_mulVec
+    {X m n R κ : Type*} [TopologicalSpace X] [Fintype n] [NormedRing R]
+    (P : X → Matrix m n R) {s : Set X} (hP : ContinuousOn P s)
+    {u : κ → X → n → R} {v : X → n → R} {l : Filter κ}
+    (hcont : ∀ j, ContinuousOn (fun z ↦ v z j) s)
+    (hv : ∀ j, TendstoLocallyUniformlyOn (fun k z ↦ u k z j) (fun z ↦ v z j) l s) :
+    TendstoLocallyUniformlyOn (fun k z ↦ (P z).mulVec (u k z))
+      (fun z ↦ (P z).mulVec (v z)) l s := by
+  apply tendstoLocallyUniformlyOn_pi
+  intro i
+  have hterm (j : n) : TendstoLocallyUniformlyOn (fun k z ↦ P z i j * u k z j)
+      (fun z ↦ P z i j * v z j) l s := by
+    have hrow : ContinuousOn (fun z ↦ P z i) s :=
+      (continuous_apply i : Continuous (fun M : Matrix m n R ↦ M i)).comp_continuousOn hP
+    have hentry : ContinuousOn (fun z ↦ P z i j) s :=
+      (continuous_apply j : Continuous (fun row : n → R ↦ row j)).comp_continuousOn hrow
+    exact ((tendstoUniformlyOn_const (fun z ↦ P z i j) l s).tendstoLocallyUniformlyOn).mul₀
+      (hv j) hentry (hcont j)
+  simpa only [Matrix.mulVec, dotProduct] using
+    TendstoLocallyUniformlyOn.finsetSum Finset.univ (fun j _hj ↦ hterm j)
+
+end TauCeti
 
 namespace TauCeti
 
