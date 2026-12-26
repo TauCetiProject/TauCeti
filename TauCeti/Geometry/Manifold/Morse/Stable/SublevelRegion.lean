@@ -112,7 +112,7 @@ include hf hdense hW in
 /-- **No broken trajectory leaves a saturated region**: the trajectory space from a critical point
 in `W` to a critical point outside `W` is empty. -/
 theorem isEmpty_morseBrokenTrajectorySpace_of_mem_of_notMem (x y : criticalPoints 𝓘(ℝ, E) f)
-    (hx : x ∈ criticalPointsIn f W) (hy : y ∉ criticalPointsIn f W) :
+    (hx : x ∈ criticalPointsIn 𝓘(ℝ, E) f W) (hy : y ∉ criticalPointsIn 𝓘(ℝ, E) f W) :
     IsEmpty (hX.morseBrokenTrajectorySpace c x y) := by
   refine ⟨fun w ↦ hy ?_⟩
   have hd := subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense x y)
@@ -123,7 +123,7 @@ theorem isEmpty_morseBrokenTrajectorySpace_of_mem_of_notMem (x y : criticalPoint
 
 /-- **The Moore paths of the broken trajectories in a saturated region** `W`, as Moore paths of the
 subspace `W`: the evaluation of the trajectory space from a critical point in `W`. -/
-def regionLevelPath (x y : criticalPointsIn (E := E) f W) :
+def regionLevelPath (x y : criticalPointsIn 𝓘(ℝ, E) f W) :
     C(hX.morseBrokenTrajectorySpace c x y, MoorePath W) :=
   MoorePath.codRestrictFamily
     ((hX.morseLevelPath hf
@@ -133,7 +133,7 @@ def regionLevelPath (x y : criticalPointsIn (E := E) f W) :
 
 /-- Included in `M`, the Moore path of a broken trajectory in `W` is its Moore path in `M`. -/
 @[simp]
-theorem map_subtypeVal_regionLevelPath (x y : criticalPointsIn (E := E) f W)
+theorem map_subtypeVal_regionLevelPath (x y : criticalPointsIn 𝓘(ℝ, E) f W)
     (w : hX.morseBrokenTrajectorySpace c x y) :
     (hX.regionLevelPath hf hdense hW x y w).map (.subtypeVal W) =
       hX.morseLevelPath hf (subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense x y))
@@ -145,7 +145,7 @@ theorem map_subtypeVal_regionLevelPath (x y : criticalPointsIn (E := E) f W)
 
 /-- The Moore path in `W` of a broken trajectory from `x` starts at `x`. -/
 @[simp]
-theorem source_regionLevelPath (x y : criticalPointsIn (E := E) f W)
+theorem source_regionLevelPath (x y : criticalPointsIn 𝓘(ℝ, E) f W)
     (w : hX.morseBrokenTrajectorySpace c x y) :
     (hX.regionLevelPath hf hdense hW x y w).source = ⟨x, x.property⟩ := by
   refine Subtype.ext ?_
@@ -154,7 +154,7 @@ theorem source_regionLevelPath (x y : criticalPointsIn (E := E) f W)
 
 /-- The Moore path in `W` of a broken trajectory to `y` ends at `y`. -/
 @[simp]
-theorem target_regionLevelPath (x y : criticalPointsIn (E := E) f W)
+theorem target_regionLevelPath (x y : criticalPointsIn 𝓘(ℝ, E) f W)
     (w : hX.morseBrokenTrajectorySpace c x y) :
     (hX.regionLevelPath hf hdense hW x y w).target = ⟨y, y.property⟩ := by
   refine Subtype.ext ?_
@@ -228,8 +228,8 @@ include hf₀ hc₀ hc₁ hdense₀ hdense₁ hW₀ hW₁ hφ h₀ h₁ in
 /-- **No continuation configuration leaves the saturated regions**: when `φ` maps `W₀` into `W₁`,
 the continuation space along `φ` from a critical point in `W₀` to one outside `W₁` is empty. -/
 theorem isEmpty_morseContinuationSpace_of_mem_of_notMem (p : criticalPoints 𝓘(ℝ, E) f₀)
-    (r : criticalPoints 𝓘(ℝ, E') f₁) (hp : p ∈ criticalPointsIn f₀ W₀)
-    (hr : r ∉ criticalPointsIn f₁ W₁) :
+    (r : criticalPoints 𝓘(ℝ, E') f₁) (hp : p ∈ criticalPointsIn 𝓘(ℝ, E) f₀ W₀)
+    (hr : r ∉ criticalPointsIn 𝓘(ℝ, E') f₁ W₁) :
     IsEmpty (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r) := by
   refine ⟨fun w ↦ hr ?_⟩
   have h := hX₀.morseContinuationPath_apply_mem φ hX₁ hf₁ hW₀ hW₁ hφ h₀ h₁ hf₀ hc₀ hc₁ hdense₀
@@ -239,8 +239,8 @@ theorem isEmpty_morseContinuationSpace_of_mem_of_notMem (p : criticalPoints 𝓘
 
 /-- **The Moore paths of the continuation configurations between saturated regions**, as Moore paths
 of the subspace `W₁`, for a map `φ` sending `W₀` into `W₁`. -/
-def regionContinuationPath (p : criticalPointsIn (E := E) f₀ W₀)
-    (r : criticalPointsIn (E := E') f₁ W₁) :
+def regionContinuationPath (p : criticalPointsIn 𝓘(ℝ, E) f₀ W₀)
+    (r : criticalPointsIn 𝓘(ℝ, E') f₁ W₁) :
     C(hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r, MoorePath W₁) :=
   MoorePath.codRestrictFamily
     (hX₀.morseContinuationPath φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ p r) W₁
@@ -250,8 +250,8 @@ def regionContinuationPath (p : criticalPointsIn (E := E) f₀ W₀)
 /-- Included in `M'`, the Moore path of a continuation configuration between saturated regions is
 its Moore path in `M'`. -/
 @[simp]
-theorem map_subtypeVal_regionContinuationPath (p : criticalPointsIn (E := E) f₀ W₀)
-    (r : criticalPointsIn (E := E') f₁ W₁)
+theorem map_subtypeVal_regionContinuationPath (p : criticalPointsIn 𝓘(ℝ, E) f₀ W₀)
+    (r : criticalPointsIn 𝓘(ℝ, E') f₁ W₁)
     (w : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r) :
     (hX₀.regionContinuationPath φ hX₁ hf₁ hW₀ hW₁ hφ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ p r
         w).map (.subtypeVal W₁) =
@@ -261,19 +261,19 @@ theorem map_subtypeVal_regionContinuationPath (p : criticalPointsIn (E := E) f�
 
 /-- The Moore path in `W₁` of a continuation configuration from `p` starts at `φ p`. -/
 @[simp]
-theorem source_regionContinuationPath (p : criticalPointsIn (E := E) f₀ W₀)
-    (r : criticalPointsIn (E := E') f₁ W₁)
+theorem source_regionContinuationPath (p : criticalPointsIn 𝓘(ℝ, E) f₀ W₀)
+    (r : criticalPointsIn 𝓘(ℝ, E') f₁ W₁)
     (w : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r) :
     (hX₀.regionContinuationPath φ hX₁ hf₁ hW₀ hW₁ hφ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ p r
-      w).source = φ.restrictMapsTo hφ ⟨p, p.property⟩ := by
+      w).source = φ.mapsToRestrict hφ ⟨p, p.property⟩ := by
   refine Subtype.ext ?_
   rw [regionContinuationPath, MoorePath.codRestrictFamily_apply, MoorePath.coe_source_codRestrict,
-    source_morseContinuationPath, ContinuousMap.coe_restrictMapsTo_apply]
+    source_morseContinuationPath, ContinuousMap.coe_mapsToRestrict_apply]
 
 /-- The Moore path in `W₁` of a continuation configuration to `r` ends at `r`. -/
 @[simp]
-theorem target_regionContinuationPath (p : criticalPointsIn (E := E) f₀ W₀)
-    (r : criticalPointsIn (E := E') f₁ W₁)
+theorem target_regionContinuationPath (p : criticalPointsIn 𝓘(ℝ, E) f₀ W₀)
+    (r : criticalPointsIn 𝓘(ℝ, E') f₁ W₁)
     (w : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r) :
     (hX₀.regionContinuationPath φ hX₁ hf₁ hW₀ hW₁ hφ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ p r
       w).target = ⟨r, r.property⟩ := by
@@ -283,25 +283,25 @@ theorem target_regionContinuationPath (p : criticalPointsIn (E := E) f₀ W₀)
 
 /-- **The Moore paths in `W₁` concatenate when a configuration breaks at the source.** -/
 theorem regionContinuationPath_morseContinuationSpaceSourceComp
-    (x y : criticalPointsIn (E := E) f₀ W₀) (r : criticalPointsIn (E := E') f₁ W₁)
+    (x y : criticalPointsIn 𝓘(ℝ, E) f₀ W₀) (r : criticalPointsIn 𝓘(ℝ, E') f₁ W₁)
     (a : hX₀.morseBrokenTrajectorySpace c₀ x y)
     (w : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ y r) :
     hX₀.regionContinuationPath φ hX₁ hf₁ hW₀ hW₁ hφ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ x r
         (hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x y r (a, w)) =
-      ((hX₀.regionLevelPath hf₀ hdense₀ hW₀ x y a).map (φ.restrictMapsTo hφ)).trans
+      ((hX₀.regionLevelPath hf₀ hdense₀ hW₀ x y a).map (φ.mapsToRestrict hφ)).trans
         (hX₀.regionContinuationPath φ hX₁ hf₁ hW₀ hW₁ hφ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ y r w)
         (by rw [MoorePath.target_map, target_regionLevelPath, source_regionContinuationPath]) := by
   refine MoorePath.map_subtypeVal_injective ?_
   rw [MoorePath.map_trans]
   simp only [map_subtypeVal_regionContinuationPath, MoorePath.map_map,
-    ContinuousMap.subtypeVal_comp_restrictMapsTo]
+    ContinuousMap.subtypeVal_comp_mapsToRestrict]
   simp only [← MoorePath.map_map, map_subtypeVal_regionLevelPath]
   exact hX₀.morseContinuationPath_morseContinuationSpaceSourceComp φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
     hdense₀ hdense₁ x y r a w
 
 /-- **The Moore paths in `W₁` concatenate when a configuration breaks at the target.** -/
 theorem regionContinuationPath_morseContinuationSpaceTargetComp
-    (p : criticalPointsIn (E := E) f₀ W₀) (y z : criticalPointsIn (E := E') f₁ W₁)
+    (p : criticalPointsIn 𝓘(ℝ, E) f₀ W₀) (y z : criticalPointsIn 𝓘(ℝ, E') f₁ W₁)
     (w : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p y)
     (b : hX₁.morseBrokenTrajectorySpace c₁ y z) :
     hX₀.regionContinuationPath φ hX₁ hf₁ hW₀ hW₁ hφ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ p z

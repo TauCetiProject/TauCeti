@@ -104,7 +104,7 @@ variable [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace
 /-! ### The Moore paths of the broken trajectories in a region -/
 
 /-- **The Moore paths in `W` concatenate along the composition maps** of the trajectory spaces. -/
-theorem regionLevelPath_morseBrokenTrajectorySpaceComp (x z y : criticalPointsIn (E := E) f W)
+theorem regionLevelPath_morseBrokenTrajectorySpaceComp (x z y : criticalPointsIn 𝓘(ℝ, E) f W)
     (u : hX.morseBrokenTrajectorySpace c x z) (v : hX.morseBrokenTrajectorySpace c z y) :
     hX.regionLevelPath hf hdense hW x y (hX.morseBrokenTrajectorySpaceComp hc x z y (u, v)) =
       (hX.regionLevelPath hf hdense hW x z u).trans (hX.regionLevelPath hf hdense hW z y v)
@@ -118,7 +118,7 @@ theorem regionLevelPath_morseBrokenTrajectorySpaceComp (x z y : criticalPointsIn
 /-- The Moore paths in `W` of the broken trajectories have additive lengths along the composition
 maps of the trajectory spaces. -/
 theorem length_regionLevelPath_morseBrokenTrajectorySpaceComp
-    (x z y : criticalPointsIn (E := E) f W)
+    (x z y : criticalPointsIn 𝓘(ℝ, E) f W)
     (u : hX.morseBrokenTrajectorySpace c x z) (v : hX.morseBrokenTrajectorySpace c z y) :
     (hX.regionLevelPath hf hdense hW x y
         (hX.morseBrokenTrajectorySpaceComp hc x z y (u, v))).length =
@@ -131,7 +131,7 @@ theorem length_regionLevelPath_morseBrokenTrajectorySpaceComp
 section Cocycle
 
 variable {Y : Type*} [TopologicalSpace Y] {θ : C(W, Y)} {y₀ : Y}
-  (hθ : ∀ x : criticalPointsIn (E := E) f W, θ ⟨x, x.property⟩ = y₀)
+  (hθ : ∀ x : criticalPointsIn 𝓘(ℝ, E) f W, θ ⟨x, x.property⟩ = y₀)
   {R : Type*} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f)] [DecidablePred (· ∈ W)]
   {ind : criticalPoints 𝓘(ℝ, E) f → ℤ}
   (S : TwistingChainSystem ind (hX.morseBrokenTrajectorySpaceComp hc) R)
@@ -140,14 +140,14 @@ variable {Y : Type*} [TopologicalSpace Y] {θ : C(W, Y)} {y₀ : Y}
 `S` on the trajectory spaces of `f` to the critical points in `W`, which broken trajectories never
 leave. -/
 @[expose] def regionChainSystem :
-    TwistingChainSystem (P := criticalPointsIn (E := E) f W) (fun x ↦ ind x)
+    TwistingChainSystem (P := criticalPointsIn 𝓘(ℝ, E) f W) (fun x ↦ ind x)
       (fun x y z ↦ hX.morseBrokenTrajectorySpaceComp hc x y z) R :=
-  S.restrict (criticalPointsIn f W)
+  S.restrict (criticalPointsIn 𝓘(ℝ, E) f W)
     (hX.isEmpty_morseBrokenTrajectorySpace_of_mem_of_notMem hf hdense hW)
 
 /-- The chains of the twisting chain system of a saturated region are those of the given system. -/
 @[simp]
-theorem regionChainSystem_chain (x y : criticalPointsIn (E := E) f W) :
+theorem regionChainSystem_chain (x y : criticalPointsIn 𝓘(ℝ, E) f W) :
     (hX.regionChainSystem hf hdense hW hc S).chain x y = S.chain x y :=
   S.restrict_chain _ _ x y
 
@@ -158,7 +158,7 @@ at `y₀`. -/
 @[expose] def regionBarraudCorneaCocycle :
     TwistingCocycle (R := R) (A := loopChainAlgebra Y y₀ R)
       (cubicalChainGrading (MooreLoopSpace Y y₀) R)
-      (cubicalChainDifferential (MooreLoopSpace Y y₀) R) (criticalPointsIn (E := E) f W)
+      (cubicalChainDifferential (MooreLoopSpace Y y₀) R) (criticalPointsIn 𝓘(ℝ, E) f W)
       fun x ↦ ind x :=
   (hX.regionChainSystem hf hdense hW hc S).mooreTwistingCocycle
     (hX.source_regionLevelPath hf hdense hW) (hX.target_regionLevelPath hf hdense hW) hθ
@@ -167,7 +167,7 @@ at `y₀`. -/
 /-- The entry at `(x, y)` of the Barraud–Cornea cocycle of a saturated region is the push-forward
 of the chain of the trajectory space from `x` to `y` along its evaluation into Moore loops. -/
 @[simp]
-theorem regionBarraudCorneaCocycle_m (x y : criticalPointsIn (E := E) f W) :
+theorem regionBarraudCorneaCocycle_m (x y : criticalPointsIn 𝓘(ℝ, E) f W) :
     (hX.regionBarraudCorneaCocycle hf hdense hW hc hθ S).m x y =
       cubicalChainSumMap R (mooreLoopEvaluation (hX.source_regionLevelPath hf hdense hW)
         (hX.target_regionLevelPath hf hdense hW) hθ x y) (S.chain x y) := by
@@ -181,7 +181,7 @@ map `θ'` of the whole manifold sending every critical point to `y₀`, the Barr
 theorem regionBarraudCorneaCocycle_eq_restrict {θ' : C(M, Y)}
     (hθ' : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ' x = y₀) (h : ∀ m : W, θ m = θ' m) :
     hX.regionBarraudCorneaCocycle hf hdense hW hc hθ S =
-      (hX.barraudCorneaCocycle hf hdense hθ' hc S).restrict (criticalPointsIn f W)
+      (hX.barraudCorneaCocycle hf hdense hθ' hc S).restrict (criticalPointsIn 𝓘(ℝ, E) f W)
         ((hX.barraudCorneaCocycle hf hdense hθ' hc S).mul_eq_zero_of_forall_eq_zero
           fun x y hx hy ↦ by
             have := hX.isEmpty_morseBrokenTrajectorySpace_of_mem_of_notMem hf hdense hW x y hx hy
@@ -200,7 +200,7 @@ theorem regionBarraudCorneaCocycle_eq_restrict {θ' : C(M, Y)}
 `g ∘ θ` is the image of the cocycle for `θ` under the morphism `C_*(Ωg)` of chain algebras. -/
 theorem map_loopChainMap_regionBarraudCorneaCocycle {Y' : Type*} [TopologicalSpace Y'] {y₁ : Y'}
     (g : C(Y, Y')) (hg : g y₀ = y₁)
-    (hgθ : ∀ x : criticalPointsIn (E := E) f W, g.comp θ ⟨x, x.property⟩ = y₁) :
+    (hgθ : ∀ x : criticalPointsIn 𝓘(ℝ, E) f W, g.comp θ ⟨x, x.property⟩ = y₁) :
     (hX.regionBarraudCorneaCocycle hf hdense hW hc hθ S).map (loopChainMap R g hg) =
       hX.regionBarraudCorneaCocycle hf hdense hW hc hgθ S :=
   TwistingChainSystem.map_loopChainMap_mooreTwistingCocycle _ _ hθ g hg hgθ _ _
@@ -212,7 +212,7 @@ end Cocycle
 section Complex
 
 variable {Y : Type*} [TopologicalSpace Y] {θ : C(W, Y)} {y₀ : Y}
-  (hθ : ∀ x : criticalPointsIn (E := E) f W, θ ⟨x, x.property⟩ = y₀)
+  (hθ : ∀ x : criticalPointsIn 𝓘(ℝ, E) f W, θ ⟨x, x.property⟩ = y₀)
   {R : Type*} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f)] [DecidablePred (· ∈ W)]
   (S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
     (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R)
@@ -266,7 +266,7 @@ When the evaluation map `θ` of `{f < b}` is the restriction of a map `θ'` of t
 sending every critical point to `y₀`, the DG Morse complex of the region `{f < b}` is the strict
 sublevel DG Morse complex. -/
 theorem dgMorseRegionComplex_setOf_lt {b : ℝ} {θ : C({m | f m < b}, Y)}
-    (hθ : ∀ x : criticalPointsIn (E := E) f {m | f m < b}, θ ⟨x, x.property⟩ = y₀) {θ' : C(M, Y)}
+    (hθ : ∀ x : criticalPointsIn 𝓘(ℝ, E) f {m | f m < b}, θ ⟨x, x.property⟩ = y₀) {θ' : C(M, Y)}
     (hθ' : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ' x = y₀) (h : ∀ m : {m | f m < b}, θ m = θ' m)
     (𝓕 : DGLocalSystem Y y₀ R) :
     hX.dgMorseRegionComplex hf hdense (isSublevelSaturated_setOf_lt b) hc hθ S 𝓕 =
@@ -281,8 +281,8 @@ end Complex
 section Collapse
 
 variable {Y : Type*} [TopologicalSpace Y] {θ₀ θ₁ : C(W, Y)} {y₀ : Y}
-  (hθ₀ : ∀ x : criticalPointsIn (E := E) f W, θ₀ ⟨x, x.property⟩ = y₀)
-  (hθ₁ : ∀ x : criticalPointsIn (E := E) f W, θ₁ ⟨x, x.property⟩ = y₀) (H : θ₀.Homotopy θ₁)
+  (hθ₀ : ∀ x : criticalPointsIn 𝓘(ℝ, E) f W, θ₀ ⟨x, x.property⟩ = y₀)
+  (hθ₁ : ∀ x : criticalPointsIn 𝓘(ℝ, E) f W, θ₁ ⟨x, x.property⟩ = y₀) (H : θ₀.Homotopy θ₁)
   {R : Type*} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f)] [DecidablePred (· ∈ W)]
 
 section Cocycle
@@ -316,7 +316,7 @@ def regionCollapseCocycle :
 the point chain of the track of `H` at `x` on the diagonal, plus the push-forward of the chain of
 the marked homotopy along the evaluation of the marked trajectory space into Moore loops. -/
 @[simp]
-theorem regionCollapseCocycle_ν (x y : criticalPointsIn (E := E) f W) :
+theorem regionCollapseCocycle_ν (x y : criticalPointsIn 𝓘(ℝ, E) f W) :
     (hX.regionCollapseCocycle hf hdense hW hc hθ₀ hθ₁ H T).ν x y =
       Matrix.diagonal (fun x ↦ cubicalChainPoint _ R (H.mooreTrackLoop (hθ₀ x) (hθ₁ x))) x y +
         cubicalChainSumMap R (markedLoopEvaluation (hX.source_regionLevelPath hf hdense hW)
@@ -366,8 +366,8 @@ end Collapse
 section Invariance
 
 variable {Y : Type u} [TopologicalSpace Y] {θ₀ θ₁ : C(W, Y)} {y₀ : Y}
-  (hθ₀ : ∀ x : criticalPointsIn (E := E) f W, θ₀ ⟨x, x.property⟩ = y₀)
-  (hθ₁ : ∀ x : criticalPointsIn (E := E) f W, θ₁ ⟨x, x.property⟩ = y₀) (H : θ₀.Homotopy θ₁)
+  (hθ₀ : ∀ x : criticalPointsIn 𝓘(ℝ, E) f W, θ₀ ⟨x, x.property⟩ = y₀)
+  (hθ₁ : ∀ x : criticalPointsIn 𝓘(ℝ, E) f W, θ₁ ⟨x, x.property⟩ = y₀) (H : θ₀.Homotopy θ₁)
   {R : Type u} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f)] [DecidablePred (· ∈ W)]
   [DecidableEq (criticalPoints 𝓘(ℝ, E) f)]
   {S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦

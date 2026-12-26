@@ -106,16 +106,16 @@ variable [Countable ι] (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale)
   (hdense₁ : ∀ x y : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ y) (f₁ x) ⊆ closure (range c₁))
 
 variable {Y : Type*} [TopologicalSpace Y] {θ : C(W₁, Y)} {y₀ : Y}
-  (hθφ : ∀ x : criticalPointsIn (E := E) f₀ W₀,
-    θ.comp (φ.restrictMapsTo hφ) ⟨x, x.property⟩ = y₀)
-  (hθ : ∀ x : criticalPointsIn (E := E') f₁ W₁, θ ⟨x, x.property⟩ = y₀)
+  (hθφ : ∀ x : criticalPointsIn 𝓘(ℝ, E) f₀ W₀,
+    θ.comp (φ.mapsToRestrict hφ) ⟨x, x.property⟩ = y₀)
+  (hθ : ∀ x : criticalPointsIn 𝓘(ℝ, E') f₁ W₁, θ ⟨x, x.property⟩ = y₀)
 
 /-- **The evaluation into Moore loops of the continuation configurations between saturated
 regions**: the Moore path in `W₁` of a configuration along `φ`, mapped by an evaluation map
 `θ : W₁ → Y` which sends the critical points of `f₁` in `W₁` and the images under `φ` of those of
 `f₀` in `W₀` to `y₀`. -/
-def regionContinuationEvaluation (p : criticalPointsIn (E := E) f₀ W₀)
-    (r : criticalPointsIn (E := E') f₁ W₁) :
+def regionContinuationEvaluation (p : criticalPointsIn 𝓘(ℝ, E) f₀ W₀)
+    (r : criticalPointsIn 𝓘(ℝ, E') f₁ W₁) :
     C(hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r, MooreLoopSpace Y y₀) where
   toFun w := ⟨(hX₀.regionContinuationPath φ hX₁ hf₁ hW₀ hW₁ hφ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ p
       r w).map θ,
@@ -127,8 +127,8 @@ def regionContinuationEvaluation (p : criticalPointsIn (E := E) f₀ W₀)
 
 /-- The Moore loop of a configuration is its Moore path in `W₁` mapped by `θ`. -/
 @[simp]
-theorem toMoorePath_regionContinuationEvaluation (p : criticalPointsIn (E := E) f₀ W₀)
-    (r : criticalPointsIn (E := E') f₁ W₁)
+theorem toMoorePath_regionContinuationEvaluation (p : criticalPointsIn 𝓘(ℝ, E) f₀ W₀)
+    (r : criticalPointsIn 𝓘(ℝ, E') f₁ W₁)
     (w : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r) :
     (hX₀.regionContinuationEvaluation φ hX₁ hf₁ hW₀ hW₁ hφ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ
         p r w).toMoorePath =
@@ -153,10 +153,10 @@ continuation chain system `T` along `φ` between critical points in the regions,
 Barraud–Cornea cocycle of `W₀` for `θ ∘ φ` to that of `W₁` for `θ`. -/
 def regionContinuationCocycle :
     ContinuationCocycle
-      (hX₀.regionBarraudCorneaCocycle hf₀ hdense₀ hW₀ hc₀ (θ := θ.comp (φ.restrictMapsTo hφ))
+      (hX₀.regionBarraudCorneaCocycle hf₀ hdense₀ hW₀ hc₀ (θ := θ.comp (φ.mapsToRestrict hφ))
         hθφ S₀)
       (hX₁.regionBarraudCorneaCocycle hf₁ hdense₁ hW₁ hc₁ hθ S₁) :=
-  (T.restrict (criticalPointsIn f₀ W₀) (criticalPointsIn f₁ W₁)
+  (T.restrict (criticalPointsIn 𝓘(ℝ, E) f₀ W₀) (criticalPointsIn 𝓘(ℝ, E') f₁ W₁)
     (hX₀.isEmpty_morseBrokenTrajectorySpace_of_mem_of_notMem hf₀ hdense₀ hW₀)
     (hX₁.isEmpty_morseBrokenTrajectorySpace_of_mem_of_notMem hf₁ hdense₁ hW₁)
     (hX₀.isEmpty_morseContinuationSpace_of_mem_of_notMem φ hX₁ hf₁ hW₀ hW₁ hφ h₀ h₁ hf₀ hc₀ hc₁
@@ -179,8 +179,8 @@ def regionContinuationCocycle :
 /-- The entries of the continuation cocycle along a map of saturated regions are the push-forwards
 of the chains of the continuation chain system. -/
 @[simp]
-theorem regionContinuationCocycle_ν (p : criticalPointsIn (E := E) f₀ W₀)
-    (r : criticalPointsIn (E := E') f₁ W₁) :
+theorem regionContinuationCocycle_ν (p : criticalPointsIn 𝓘(ℝ, E) f₀ W₀)
+    (r : criticalPointsIn 𝓘(ℝ, E') f₁ W₁) :
     (hX₀.regionContinuationCocycle φ hX₁ hf₁ hW₀ hW₁ hφ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ
         T).ν p r =
       cubicalChainSumMap R (hX₀.regionContinuationEvaluation φ hX₁ hf₁ hW₀ hW₁ hφ h₀ h₁ hf₀ hc₀ hc₁
@@ -191,8 +191,8 @@ theorem regionContinuationCocycle_ν (p : criticalPointsIn (E := E) f₀ W₀)
 /-! ### The continuation cocycle of the direct map -/
 
 variable {Y₀ : Type*} [TopologicalSpace Y₀] {θ₀ : C(W₀, Y₀)} {x₀ : Y₀}
-  (hθ₀ : ∀ x : criticalPointsIn (E := E) f₀ W₀, θ₀ ⟨x, x.property⟩ = x₀)
-  (g : C(Y₀, Y)) (hg : g x₀ = y₀) (H : (g.comp θ₀).Homotopy (θ.comp (φ.restrictMapsTo hφ)))
+  (hθ₀ : ∀ x : criticalPointsIn 𝓘(ℝ, E) f₀ W₀, θ₀ ⟨x, x.property⟩ = x₀)
+  (g : C(Y₀, Y)) (hg : g x₀ = y₀) (H : (g.comp θ₀).Homotopy (θ.comp (φ.mapsToRestrict hφ)))
   [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)]
   (Tm : (hX₀.regionChainSystem hf₀ hdense₀ hW₀ hc₀ S₀).MarkedHomotopy
     (hX₀.length_regionLevelPath_morseBrokenTrajectorySpaceComp hf₀ hdense₀ hW₀ hc₀))
@@ -224,8 +224,8 @@ theorem regionDirectCocycle_def :
 matrix products of the entries of the continuation cocycle of the homotopy of evaluation maps and
 of the continuation cocycle along `φ`. -/
 @[simp]
-theorem regionDirectCocycle_ν (x : criticalPointsIn (E := E) f₀ W₀)
-    (z : criticalPointsIn (E := E') f₁ W₁) :
+theorem regionDirectCocycle_ν (x : criticalPointsIn 𝓘(ℝ, E) f₀ W₀)
+    (z : criticalPointsIn 𝓘(ℝ, E') f₁ W₁) :
     (hX₀.regionDirectCocycle φ hX₁ hf₁ hW₀ hW₁ hφ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ
         T hθ₀ g hg H Tm).ν x z =
       ∑ y, (hX₀.regionCollapseCocycle hf₀ hdense₀ hW₀ hc₀
@@ -265,17 +265,17 @@ variable (hX₀ : IsAdaptedPseudoGradient f₀ X₀) (φ : C(M, M')) (hX₁ : Is
   (hdense₀ : ∀ x y : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ y) (f₀ x) ⊆ closure (range c₀))
   (hdense₁ : ∀ x y : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ y) (f₁ x) ⊆ closure (range c₁))
   {Y₀ : Type*} [TopologicalSpace Y₀] {θ₀ : C(W₀, Y₀)} {x₀ : Y₀}
-  (hθ₀ : ∀ x : criticalPointsIn (E := E) f₀ W₀, θ₀ ⟨x, x.property⟩ = x₀)
+  (hθ₀ : ∀ x : criticalPointsIn 𝓘(ℝ, E) f₀ W₀, θ₀ ⟨x, x.property⟩ = x₀)
   [Fintype (criticalPoints 𝓘(ℝ, E) f₀)] [Fintype (criticalPoints 𝓘(ℝ, E') f₁)]
   [DecidablePred (· ∈ W₀)] [DecidablePred (· ∈ W₁)] [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)]
 
 section Hom
 
 variable {Y : Type*} [TopologicalSpace Y] {θ : C(W₁, Y)} {y₀ : Y}
-  (hθφ : ∀ x : criticalPointsIn (E := E) f₀ W₀,
-    θ.comp (φ.restrictMapsTo hφ) ⟨x, x.property⟩ = y₀)
-  (hθ : ∀ x : criticalPointsIn (E := E') f₁ W₁, θ ⟨x, x.property⟩ = y₀)
-  (g : C(Y₀, Y)) (hg : g x₀ = y₀) (H : (g.comp θ₀).Homotopy (θ.comp (φ.restrictMapsTo hφ)))
+  (hθφ : ∀ x : criticalPointsIn 𝓘(ℝ, E) f₀ W₀,
+    θ.comp (φ.mapsToRestrict hφ) ⟨x, x.property⟩ = y₀)
+  (hθ : ∀ x : criticalPointsIn 𝓘(ℝ, E') f₁ W₁, θ ⟨x, x.property⟩ = y₀)
+  (g : C(Y₀, Y)) (hg : g x₀ = y₀) (H : (g.comp θ₀).Homotopy (θ.comp (φ.mapsToRestrict hφ)))
   {R : Type*} [CommRing R]
   {S₀ : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f₀ ↦
     (manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ)) (hX₀.morseBrokenTrajectorySpaceComp hc₀) R}
@@ -331,10 +331,10 @@ end Hom
 section QuasiIso
 
 variable {Y : Type v} [TopologicalSpace Y] {θ : C(W₁, Y)} {y₀ : Y}
-  (hθφ : ∀ x : criticalPointsIn (E := E) f₀ W₀,
-    θ.comp (φ.restrictMapsTo hφ) ⟨x, x.property⟩ = y₀)
-  (hθ : ∀ x : criticalPointsIn (E := E') f₁ W₁, θ ⟨x, x.property⟩ = y₀)
-  (g : C(Y₀, Y)) (hg : g x₀ = y₀) (H : (g.comp θ₀).Homotopy (θ.comp (φ.restrictMapsTo hφ)))
+  (hθφ : ∀ x : criticalPointsIn 𝓘(ℝ, E) f₀ W₀,
+    θ.comp (φ.mapsToRestrict hφ) ⟨x, x.property⟩ = y₀)
+  (hθ : ∀ x : criticalPointsIn 𝓘(ℝ, E') f₁ W₁, θ ⟨x, x.property⟩ = y₀)
+  (g : C(Y₀, Y)) (hg : g x₀ = y₀) (H : (g.comp θ₀).Homotopy (θ.comp (φ.mapsToRestrict hφ)))
   {R : Type v} [CommRing R]
   {S₀ : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f₀ ↦
     (manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ)) (hX₀.morseBrokenTrajectorySpaceComp hc₀) R}
@@ -355,7 +355,7 @@ theorem quasiIso_dgMorseRegionComplexDirectHom_iff (𝓕 : DGLocalSystem.{uM} Y 
         hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓕) ↔
       QuasiIso ((hX₀.regionContinuationCocycle φ hX₁ hf₁ hW₀ hW₁ hφ h₀ h₁ hf₀ hc₀ hc₁ hdense₀
         hdense₁ hθφ hθ T).continuationHom 𝓕.isDGRightModule) := by
-  have hgθ (x : criticalPointsIn (E := E) f₀ W₀) : g.comp θ₀ ⟨x, x.property⟩ = y₀ := by
+  have hgθ (x : criticalPointsIn 𝓘(ℝ, E) f₀ W₀) : g.comp θ₀ ⟨x, x.property⟩ = y₀ := by
     rw [ContinuousMap.comp_apply, hθ₀, hg]
   have : QuasiIso ((hX₀.regionCollapseCocycle hf₀ hdense₀ hW₀ hc₀ hgθ hθφ H Tm).continuationHom
       𝓕.isDGRightModule) := by
