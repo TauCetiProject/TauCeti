@@ -118,12 +118,7 @@ omit [DecidableEq K] in
 private theorem discr_eq_zero_of_mem (hH : IsPGroup p H) {a : GL (Fin 2) K}
     (ha : ProjGenLinGroup.mk a ∈ H) : a.val.discr = 0 := by
   obtain ⟨n, hn⟩ := hH.exists_pow_pow_eq_one_map H.subtype ⟨_, ha⟩
-  obtain ⟨μ, hpow⟩ := ProjGenLinGroup.exists_sub_scalar_pow_pow_eq_zero_of_mk_pow_pow_eq_one hn
-  have ht := (Matrix.isNilpotent_trace_of_isNilpotent ⟨_, hpow⟩).eq_zero
-  have hd := congrArg Matrix.det hpow
-  rw [det_pow, det_zero, pow_eq_zero_iff (pow_ne_zero n (Fact.out : p.Prime).ne_zero)] at hd
-  simp [discr_fin_two, trace_fin_two, det_fin_two, scalar_apply] at ht hd ⊢
-  grind
+  exact ProjGenLinGroup.discr_eq_zero_of_mk_pow_pow_eq_one hn
 
 -- For upper triangular A with equal diagonal entries, the discriminants of B, AB
 -- and A²B force the lower left entry of B to vanish, even in characteristic two.
@@ -166,7 +161,7 @@ theorem IsPGroup.existsUnique_mem_fixedPoints_onePoint (hH : IsPGroup p H)
   obtain ⟨n, hn⟩ := hH.exists_pow_pow_eq_one_map H.subtype ⟨z, hzH⟩
   have hu := ProjGenLinGroup.subsingleton_fixedBy_of_pow_pow_eq_one hz' hn
   obtain ⟨x, hfix⟩ := ProjGenLinGroup.exists_smul_eq_self_of_pow_pow_eq_one hn
-  refine ⟨x, fun g ↦ ?_, fun y hy ↦ hu (hy ⟨z, hzH⟩) hfix⟩
+  refine ⟨x, mem_fixedPoints.mpr fun g ↦ ?_, fun y hy ↦ hu (hy ⟨z, hzH⟩) hfix⟩
   obtain ⟨b, hb⟩ := MulAction.exists_smul_eq PSL(2, K) x (∞ : OnePoint K)
   let a := ProjectiveSpecialLinearGroup.toPGL b
   have ha : a • x = ∞ := by rw [ProjectiveSpecialLinearGroup.toPGL_smul, hb]
@@ -175,7 +170,7 @@ theorem IsPGroup.existsUnique_mem_fixedPoints_onePoint (hH : IsPGroup p H)
     ((map_ne_one_iff c c.injective).mpr hz') (by
       simpa [c, MulAut.conj_apply, mul_smul, ← ha] using (hfix : z • x = x))
     (mem_map_of_mem c.toMonoidHom g.property)
-  suffices (g : PGL(2, K)) • x = x from this
+  rw [Subgroup.smul_def]
   simpa [c, MulAut.conj_apply, mul_smul, ← ha] using h
 
 /-- Over a perfect field of characteristic `p`, if a subgroup `H` of `PGL₂` has a

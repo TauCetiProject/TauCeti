@@ -7,6 +7,8 @@ module
 
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Disc
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.Matrix.CharP
 
 /-!
@@ -38,5 +40,17 @@ theorem exists_sub_scalar_pow_pow_eq_zero_of_mk_pow_pow_eq_one
   refine ⟨μ, ?_⟩
   rw [sub_pow_expChar_pow_of_commute p n (scalar_commute μ (Commute.all μ) _).symm,
     ← map_pow, ← iterateFrobeniusEquiv_def, hc, Units.val_pow_eq_pow_val, sub_self]
+
+/-- Over a reduced perfect ring of exponential characteristic `p`, a two-dimensional
+lift of a projective transformation killed by `p ^ n` has discriminant zero. -/
+theorem discr_eq_zero_of_mk_pow_pow_eq_one {R : Type*} [CommRing R] [IsReduced R]
+    {p n : ℕ} [ExpChar R p] [PerfectRing R p] {a : GL (Fin 2) R}
+    (hn : mk a ^ p ^ n = 1) : a.val.discr = 0 := by
+  obtain ⟨μ, hpow⟩ := exists_sub_scalar_pow_pow_eq_zero_of_mk_pow_pow_eq_one hn
+  have ht := (Matrix.isNilpotent_trace_of_isNilpotent ⟨_, hpow⟩).eq_zero
+  have hd := congrArg Matrix.det hpow
+  rw [det_pow, det_zero, pow_eq_zero_iff (expChar_pow_pos R p n).ne'] at hd
+  simp [discr_fin_two, trace_fin_two, det_fin_two, scalar_apply] at ht hd ⊢
+  grind
 
 end Matrix.ProjGenLinGroup
