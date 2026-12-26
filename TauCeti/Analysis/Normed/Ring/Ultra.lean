@@ -57,6 +57,8 @@ In an ultrametric ring with multiplicative seminorm, if `‖x + y‖ ≤ 1` and 
 
 * `IsUltrametricDist.norm_le_one_of_isIntegral`: algebraic integers lie in the closed unit ball of
   an ultrametric seminormed ring whose seminorm is power-multiplicative.
+* `RingHom.mem_integralScalarSubring_of_isIntegral`: for a ring homomorphism into such a ring with
+  `‖1‖ = 1`, algebraic integers of the source are integral scalars.
 * `IsUltrametricDist.exists_lt_norm_natCast_eq_one`: arbitrarily large natural numbers have norm
   one in an ultrametric seminormed ring with `‖1‖ = 1`.
 * `IsUltrametricDist.norm_mul_natCast_eq_of_coprime`: if `‖n‖ < 1` with `‖1‖ = 1`, then
@@ -455,6 +457,15 @@ theorem RingHom.mem_integralScalarSubring {A : Type*} [Ring A] {K : Type*} [Semi
     [NormOneClass K] [IsUltrametricDist K] {place : A →+* K} {a : A} :
     a ∈ place.integralScalarSubring ↔ ‖place a‖ ≤ 1 :=
   Subring.mem_unitClosedBall
+
+/-- If the seminorm of the target is power-multiplicative, every element of the source that is
+integral over `ℤ` lies in the integral scalar subring. -/
+theorem RingHom.mem_integralScalarSubring_of_isIntegral {A : Type*} [Ring A] {K : Type*}
+    [SeminormedRing K] [NormOneClass K] [IsUltrametricDist K] (place : A →+* K)
+    (hK : IsPowMul (‖·‖ : K → ℝ)) {a : A} (ha : _root_.IsIntegral ℤ a) :
+    a ∈ place.integralScalarSubring :=
+  mem_integralScalarSubring.mpr <|
+    IsUltrametricDist.norm_le_one_of_isIntegral hK (ha.map place.toIntAlgHom)
 
 namespace TauCeti
 
