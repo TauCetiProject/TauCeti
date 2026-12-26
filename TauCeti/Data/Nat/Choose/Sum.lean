@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.NatAntidiagonal
 public import Mathlib.Algebra.CharZero.Defs
 public import Mathlib.Algebra.Field.Defs
+public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Order.Interval.Finset.Nat
@@ -66,6 +67,7 @@ coefficient one, so it splits off as `fₙ`.
   `∑_{i ≤ N} C(N - i + k, k) = C(N + (k + 1), k + 1)`.
 * `Nat.one_add_mul_sum_range_add_choose_le`: the hockey-stick majorant bound
   `1 + m * ∑ k ∈ range (n + 1), (k + m).choose m ≤ (n + 1) * (n + 1 + m).choose m`.
+* `Nat.mul_sum_range_add_choose_le`: its ordered-field scalar form.
 * `Nat.sum_range_add_one_eq_choose_two`: Gauss's sum in binomial form,
   `∑ j ∈ range n, (j + 1) = (n + 1).choose 2`.
 * `Int.sum_range_neg_one_pow_mul_choose_sub`: the partial alternating sum read from its last term,
@@ -351,6 +353,33 @@ theorem one_add_mul_sum_range_add_choose_le (n m : ℕ) :
           Nat.add_le_add_right h1 _
     _ = (n + m + 1).choose (m + 1) * (m + 1) := by ring
     _ = (n + 1) * (n + 1 + m).choose m := h2
+
+/-- A nonnegative ordered-field multiple of a hockey-stick sum is absorbed by the next binomial
+coefficient whenever its scalar coefficient is at most `m`. -/
+theorem mul_sum_range_add_choose_le {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] [CharZero K]
+    {C B : K} {m n : ℕ} (hB : 0 ≤ B) (hm : C ≤ m) :
+    C * ∑ k ∈ range (n + 1), B * ((k + m).choose m : K) ≤
+      (n + 1) * (B * ((n + 1 + m).choose m : K)) := by
+  have hbinom :
+      (1 : K) + m * ∑ k ∈ range (n + 1), ((k + m).choose m : K) ≤
+        (n + 1) * ((n + 1 + m).choose m : K) := by
+    exact_mod_cast one_add_mul_sum_range_add_choose_le n m
+  have hsum : 0 ≤ ∑ k ∈ range (n + 1), ((k + m).choose m : K) :=
+    Finset.sum_nonneg fun k _ ↦ Nat.cast_nonneg _
+  calc
+    C * ∑ k ∈ range (n + 1), B * ((k + m).choose m : K) =
+        B * (C * ∑ k ∈ range (n + 1), ((k + m).choose m : K)) := by
+      rw [← Finset.mul_sum]
+      ring
+    _ ≤ B * (m * ∑ k ∈ range (n + 1), ((k + m).choose m : K)) :=
+      mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hm hsum) hB
+    _ ≤ B * (1 + m * ∑ k ∈ range (n + 1), ((k + m).choose m : K)) := by
+      gcongr
+      linarith
+    _ ≤ B * ((n + 1) * ((n + 1 + m).choose m : K)) :=
+      mul_le_mul_of_nonneg_left hbinom hB
+    _ = (n + 1) * (B * ((n + 1 + m).choose m : K)) := by ring
 
 /-- The reciprocals `1 / (j! (N - j)!)` add up to `2 ^ N / N!`: this is the binomial identity
 `∑ j ≤ N, N.choose j = 2 ^ N` divided by `N!`. -/
