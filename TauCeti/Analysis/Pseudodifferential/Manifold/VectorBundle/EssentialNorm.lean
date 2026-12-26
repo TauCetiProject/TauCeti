@@ -5,16 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fredholm.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Lp
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol
 import TauCeti.Analysis.Fredholm.EssentialNorm
 import TauCeti.Analysis.Normed.Operator.Compact.Compression
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.CompactOperator
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.FiniteRank
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Fredholm
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2.Fredholm
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Positivity
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.L2
 
 /-!
 # The principal symbol as the distance to the compact operators
@@ -51,16 +48,13 @@ criterion that `T` is compact exactly when `σ₀(P) = 0`
   `‖K - Π K‖ ≤ ε`. It has a smooth kernel, so `(1 - Π) P` has the principal symbol of `P`, while its
   extension `(1 - Π) T = (1 - Π) (T - K) + (K - Π K)` has norm at most `‖T - K‖ + ε`.
 * **The bound is attained.** If `‖σ₀(P)(x, ξ)‖ ≤ c` everywhere, then `t - P' P` is elliptic for
-  every `t > c²`, so `t - T† T` is a Fredholm operator on `L²(E, μ)`. By
+  every `t > c²`, so `t - T† T` is a Fredholm operator on `L²(E, μ)`
+  (`TauCeti.IsSectionClassicalElliptic.isFredholm_sectionLpExtension`). By
   `ContinuousLinearMap.exists_isCompactOperator_norm_sub_le_of_forall_isFredholm` some compact
   operator is at distance at most `c` from `T`.
 
 ## Main results
 
-* `TauCeti.IsSectionClassicalElliptic.isFredholm_sectionLpExtension`: the extension to `L²` of an
-  elliptic operator of order `0` is Fredholm.
-* `TauCeti.isCompactOperator_sectionLpExtension_iff`: the extension to `L²` of an operator of order
-  `0` is compact exactly when its principal symbol vanishes.
 * `TauCeti.norm_sectionClassicalPrincipalSymbol_apply_le_norm_sectionLpExtension_sub_mul`:
   `‖σ₀(P)(x, ξ) v‖ ≤ ‖T - K‖ ‖v‖` for compact `K`.
 * `TauCeti.exists_isCompactOperator_norm_sectionLpExtension_sub_le`: a bound `c` for the principal
@@ -102,14 +96,6 @@ variable {n : ℕ} {M : Type u} [TopologicalSpace M] [ChartedSpace (CoordinateSp
   [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm W F]
   {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
 
-/-- The quadratic form of `t - A` at `v`, where `w = A v`. -/
-private theorem re_inner_smul_sub_self {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    (t : ℝ) (v w : H) :
-    RCLike.re ⟪(t : ℂ) • v - w, v⟫_ℂ = t * ‖v‖ ^ 2 - RCLike.re ⟪w, v⟫_ℂ := by
-  rw [inner_sub_left, map_sub, inner_smul_left, Complex.conj_ofReal,
-    ← inner_self_eq_norm_sq (𝕜 := ℂ)]
-  exact congrArg (· - _) (Complex.re_ofReal_mul t _)
-
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
   [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] in
 /-- A manifold with a nonzero covector has positive dimension. -/
@@ -126,68 +112,6 @@ private theorem sectionLpExtension_two_toLp (hμ : HasSmoothPositiveDensity (Coo
     (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
     sectionLpExtension 2 μ P (ContMDiffSection.toLp 2 μ u) = ContMDiffSection.toLp 2 μ (P u) :=
   sectionLpExtension_toLp hμ hP le_rfl ENNReal.one_lt_two ENNReal.ofNat_ne_top u
-
-/-- Under the identifications `H⁰ = L²`, the extension of an operator of order `0` to `L²` is its
-extension `H⁰(M; E) → H⁰(M; F)`, so the criteria for the latter to be Fredholm or compact apply. -/
-private theorem isFredholm_and_isCompactOperator_sectionLpExtension
-    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators 0) :
-    (IsSectionClassicalElliptic 0 P → (sectionLpExtension 2 μ P).IsFredholm) ∧
-      (IsCompactOperator (sectionLpExtension 2 μ P) ↔
-        ∀ x ξ, sectionClassicalPrincipalSymbol 0 P x ξ = 0) := by
-  obtain ⟨_, c, ψ, ρ, hψ, hρ, hρψ⟩ :=
-    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (F := V) (V := E)
-  obtain ⟨_, c', φ, χ, hφ, hχ, hχφ⟩ :=
-    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (F := W) (V := F)
-  let Φ := sectionChartSobolevSpaceZeroEquivLpSection μ
-    (fun i ↦ IsManifold.chart_mem_maximalAtlas (c i)) ψ (fun i ↦ trivializationAt V E (c i)) ρ hρ
-    (Module.finBasis ℂ V) hμ hψ hρψ
-  let Φ' := sectionChartSobolevSpaceZeroEquivLpSection μ
-    (fun i ↦ IsManifold.chart_mem_maximalAtlas (c' i)) φ (fun i ↦ trivializationAt W F (c' i)) χ hχ
-    (Module.finBasis ℂ W) hμ hφ hχφ
-  let L := sectionChartSobolevExtension (fun i ↦ IsManifold.chart_mem_maximalAtlas (c i)) ψ
-    (fun i ↦ trivializationAt V E (c i)) ρ hρ (Module.finBasis ℂ V)
-    (fun i ↦ IsManifold.chart_mem_maximalAtlas (c' i)) φ (fun i ↦ trivializationAt W F (c' i)) χ hχ
-    (Module.finBasis ℂ W) P 0 0
-  have h : sectionLpExtension 2 μ P =
-      (Φ' : _ →L[ℂ] LpSection ℂ W F 2 μ) ∘L L ∘L (Φ.symm : LpSection ℂ V E 2 μ →L[ℂ] _) := by
-    refine (eq_sectionLpExtension hμ hP le_rfl ENNReal.one_lt_two ENNReal.ofNat_ne_top _
-      fun u ↦ ?_).symm
-    simp [L, Φ, Φ', sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hP hψ hρψ
-      (sub_zero (0 : ℝ)).ge]
-  refine ⟨fun hPe ↦ ?_, ?_⟩
-  · have hL := hPe.isFredholm_sectionChartSobolevExtension hP (b := Module.finBasis ℂ V)
-      (b' := Module.finBasis ℂ W) (hρ := hρ) (hχ := hχ) hψ hρψ hφ hχφ 0
-    rw [sub_zero] at hL
-    rw [h]
-    exact (hL.comp_equiv Φ.symm).equiv_comp Φ'
-  · have hL := isCompactOperator_sectionChartSobolevExtension_iff (b := Module.finBasis ℂ V)
-      (b' := Module.finBasis ℂ W) (hρ := hρ) (hχ := hχ) hP hψ hρψ hφ hχφ 0
-    rw [sub_zero] at hL
-    rw [← hL, h]
-    refine ⟨fun hK ↦ ?_, fun hK ↦ (hK.comp_clm _).clm_comp _⟩
-    convert (hK.comp_clm Φ.toContinuousLinearMap).clm_comp Φ'.symm.toContinuousLinearMap using 1
-    ext1 f
-    simp [L]
-
-/-- **Elliptic operators of order `0` are Fredholm on `L²`.** On a compact manifold, the extension
-`L²(E, μ) → L²(F, μ)` of an elliptic classical pseudodifferential operator `P : Γ(E) → Γ(F)` of
-order `0` is a Fredholm operator. -/
-theorem IsSectionClassicalElliptic.isFredholm_sectionLpExtension
-    (hPe : IsSectionClassicalElliptic 0 P) (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators 0) :
-    (sectionLpExtension 2 μ P).IsFredholm :=
-  (isFredholm_and_isCompactOperator_sectionLpExtension hμ hP).1 hPe
-
-/-- **Compactness on `L²` and the principal symbol.** On a compact manifold, the extension
-`L²(E, μ) → L²(F, μ)` of a classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `0` is
-compact if and only if the principal symbol `σ₀(P)` vanishes. -/
-theorem isCompactOperator_sectionLpExtension_iff
-    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators 0) :
-    IsCompactOperator (sectionLpExtension 2 μ P) ↔
-      ∀ x ξ, sectionClassicalPrincipalSymbol 0 P x ξ = 0 :=
-  (isFredholm_and_isCompactOperator_sectionLpExtension hμ hP).2
 
 /-- The operator `t - P' P`, for a formal adjoint `P'` of `P`, extends to `t - T† T`, where `T` is
 the extension of `P`, and its principal symbol has the quadratic form
@@ -213,13 +137,7 @@ private theorem exists_sectionLpExtension_eq_smul_sub_adjoint_comp [NeZero n]
   have hid : ((t : ℂ) • LinearMap.id : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
       Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈ sectionClassicalPseudodifferentialOperators 0 :=
     Submodule.smul_mem _ _ id_mem_sectionClassicalPseudodifferentialOperators
-  -- The adjoint of the extension of `P` is the extension of `P'`.
-  have hadj : ContinuousLinearMap.adjoint (sectionLpExtension 2 μ P) = sectionLpExtension 2 μ P' :=
-    eq_sectionLpExtension hμ hP' le_rfl ENNReal.one_lt_two ENNReal.ofNat_ne_top _ fun v ↦
-      (ContMDiffSection.denseRange_toLp (I := 𝓘(ℝ, CoordinateSpace n)) (F := V) (E := E) 2 μ
-        ENNReal.ofNat_ne_top).eq_of_inner_right ℂ fun u ↦ by
-        rw [ContinuousLinearMap.adjoint_inner_right, sectionLpExtension_two_toLp hμ hP,
-          ContMDiffSection.inner_toLp, ContMDiffSection.inner_toLp, hPP']
+  have hadj := adjoint_sectionLpExtension hμ hP le_rfl hP' le_rfl hPP'
   refine ⟨(t : ℂ) • LinearMap.id - P' ∘ₗ P, sub_mem hid hcomp, ?_, fun x ξ hξ v ↦ ?_⟩
   · refine (eq_sectionLpExtension hμ (sub_mem hid hcomp) le_rfl ENNReal.one_lt_two
       ENNReal.ofNat_ne_top _ fun u ↦ ?_).symm
@@ -231,7 +149,9 @@ private theorem exists_sectionLpExtension_eq_smul_sub_adjoint_comp [NeZero n]
     have h := inner_sectionClassicalPrincipalSymbol_eq_of_forall_integral_inner_eq hμ hE hF hP hPP'
       x ξ v (sectionClassicalPrincipalSymbol 0 P x ξ v)
     rw [LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.id_apply, LinearMap.comp_apply,
-      re_inner_smul_sub_self, inner_re_symm, ← h, inner_self_eq_norm_sq]
+      inner_sub_left, map_sub, inner_smul_left, Complex.conj_ofReal,
+      ← RCLike.ofReal_eq_complex_ofReal, RCLike.re_ofReal_mul, inner_self_eq_norm_sq,
+      inner_re_symm, ← h, inner_self_eq_norm_sq]
 
 /-- The principal symbol is bounded by the operator norm of the extension to `L²`. This is the case
 `K = 0` of
@@ -267,8 +187,10 @@ private theorem norm_sectionClassicalPrincipalSymbol_apply_le_norm_sectionLpExte
     have h : ‖T f‖ ^ 2 ≤ ‖T‖ ^ 2 * ‖f‖ ^ 2 := by
       rw [← mul_pow]
       exact pow_le_pow_left₀ (norm_nonneg _) (T.le_opNorm f) 2
-    change 0 ≤ RCLike.re ⟪((‖T‖ ^ 2 : ℝ) : ℂ) • f - ContinuousLinearMap.adjoint T (T f), f⟫_ℂ
-    rw [re_inner_smul_sub_self, ContinuousLinearMap.adjoint_inner_left, inner_self_eq_norm_sq]
+    rw [sub_apply, smul_apply, one_apply_eq_self, ContinuousLinearMap.comp_apply, inner_sub_left,
+      map_sub, inner_smul_left, Complex.conj_ofReal, ← RCLike.ofReal_eq_complex_ofReal,
+      RCLike.re_ofReal_mul, ContinuousLinearMap.adjoint_inner_left, inner_self_eq_norm_sq,
+      inner_self_eq_norm_sq]
     exact sub_nonneg.2 h
 
 /-- **The principal symbol is bounded by the distance to the compact operators.** Let `P` be a

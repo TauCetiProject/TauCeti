@@ -25,10 +25,18 @@ For instance, `t - P* P` is elliptic for a pseudodifferential operator `P` of or
 For `c > 0` the compact operator is `L = T g(S)`, with `S = T† T` and
 `g(t) = 1 - c / √(max t c²)`, a continuous function that vanishes for `t ≤ c²`. By Atkinson's
 theorem (`TauCeti.CalkinAlgebra.isUnit_mk_iff`) the hypothesis says that the class of `S` in the
-Calkin algebra has no spectrum beyond `c²`. There `g(S)` becomes `0`, that is, `g(S)` is compact.
+Calkin algebra has no spectrum beyond `c²`. There `g(S)` becomes `0`, that is, `g(S)` is compact
+(`ContinuousLinearMap.isCompactOperator_cfc_of_forall_isFredholm`).
 On the other hand `‖T (1 - g(S))‖²` is the norm of `(1 - g(S)) S (1 - g(S))`, which is at most the
 supremum of `t c² / max t c² ≤ c²` over `t ≥ 0`. The case `c = 0` follows since the compact
 operators are closed.
+
+## Main results
+
+* `ContinuousLinearMap.isCompactOperator_cfc_of_forall_isFredholm`: if `t - S` is Fredholm for every
+  real `t > a` and `g` vanishes on `(-∞, a]`, then `g(S)` is compact.
+* `ContinuousLinearMap.exists_isCompactOperator_norm_sub_le_of_forall_isFredholm`: if `t - T† T` is
+  Fredholm for every real `t > c²`, some compact operator is at distance at most `c` from `T`.
 
 ## References
 
@@ -46,15 +54,28 @@ namespace ContinuousLinearMap
 variable {H K : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
   [NormedAddCommGroup K] [InnerProductSpace ℂ K] [CompleteSpace K]
 
-/-- If `t - S` is Fredholm for every real `t > a`, a continuous function vanishing on `(-∞, a]`
-gives a compact operator `g(S)` in the functional calculus of the self-adjoint operator `S`. -/
-private theorem isCompactOperator_cfc_of_forall_isFredholm {S : H →L[ℂ] H} (hS : IsSelfAdjoint S)
-    {a : ℝ} (h : ∀ t : ℝ, a < t → ((t : ℂ) • (1 : H →L[ℂ] H) - S).IsFredholm) {g : ℝ → ℝ}
-    (hg : Continuous g) (hg0 : ∀ t ≤ a, g t = 0) : IsCompactOperator (cfc g S : H →L[ℂ] H) := by
+/-- **Compactness of the functional calculus from Fredholm conditions.** Let `S` be a bounded
+operator on a complex Hilbert space. If `t - S` is Fredholm for every real `t > a`, and `g` vanishes
+on `(-∞, a]`, then `g(S)` is compact in the continuous functional calculus. This has content for
+`S` self-adjoint and `g` continuous on its spectrum, as otherwise `cfc g S = 0`. -/
+theorem isCompactOperator_cfc_of_forall_isFredholm {S : H →L[ℂ] H} {a : ℝ}
+    (h : ∀ t : ℝ, a < t → ((t : ℂ) • (1 : H →L[ℂ] H) - S).IsFredholm) {g : ℝ → ℝ}
+    (hg0 : ∀ t ≤ a, g t = 0) : IsCompactOperator (cfc g S : H →L[ℂ] H) := by
+  by_cases hS : IsSelfAdjoint S
+  swap
+  · rw [cfc_apply_of_not_predicate S hS]
+    exact isCompactOperator_zero
+  by_cases hg : ContinuousOn g (spectrum ℝ S)
+  swap
+  · rw [cfc_apply_of_not_continuousOn S hg]
+    exact isCompactOperator_zero
   have hπ : IsSelfAdjoint (CalkinAlgebra.mk ℂ H S) := by
     rw [isSelfAdjoint_iff, ← CalkinAlgebra.mk_star, hS.star_eq]
+  have hgc : ContinuousOn (fun z : ℂ ↦ (g z.re : ℂ)) (spectrum ℂ S) :=
+    Complex.continuous_ofReal.comp_continuousOn
+      (hg.comp Complex.continuous_re.continuousOn fun _ ↦ hS.spectrumRestricts.apply_mem)
   have hmap := (CalkinAlgebra.mkStarAlgHom H).map_cfc (fun z : ℂ ↦ (g z.re : ℂ)) S
-    (by fun_prop) (by simpa using CalkinAlgebra.continuous_mk) hS.isStarNormal
+    hgc (by simpa using CalkinAlgebra.continuous_mk) hS.isStarNormal
     (by simpa using hπ.isStarNormal)
   rw [CalkinAlgebra.coe_mkStarAlgHom] at hmap
   rw [← CalkinAlgebra.mk_eq_zero_iff, cfc_real_eq_complex g hS, hmap,
@@ -81,7 +102,7 @@ private theorem exists_isCompactOperator_norm_sub_le_of_pos (T : H →L[ℂ] K) 
   have hf : Continuous f :=
     continuous_const.div (by fun_prop) fun t ↦ (Real.sqrt_pos.2 (hmax t)).ne'
   have hL : IsCompactOperator (cfc (fun t ↦ 1 - f t) S : H →L[ℂ] H) :=
-    isCompactOperator_cfc_of_forall_isFredholm hSa h (by fun_prop) fun t ht ↦ by
+    isCompactOperator_cfc_of_forall_isFredholm h fun t ht ↦ by
       simp [f, max_eq_right ht, Real.sqrt_sq hc.le, hc.ne']
   refine ⟨T ∘L cfc (fun t ↦ 1 - f t) S, hL.clm_comp T, ?_⟩
   -- `T - T (1 - f(S)) = T f(S)`, and `(T f(S))† (T f(S)) = f(S) S f(S)`.
@@ -90,15 +111,13 @@ private theorem exists_isCompactOperator_norm_sub_le_of_pos (T : H →L[ℂ] K) 
   have hfa : adjoint (cfc f S) = cfc f S := (cfc_predicate f S : IsSelfAdjoint _)
   have hprod : adjoint (T ∘L cfc f S) ∘L (T ∘L cfc f S) = cfc (fun t ↦ f t * t * f t) S := by
     rw [cfc_mul (fun t ↦ f t * t) f S, cfc_mul f (fun t ↦ t) S, cfc_id' ℝ S, adjoint_comp, hfa]
-    rfl
+    simp only [S, mul_def, comp_assoc]
   rw [hsub, ← sq_le_sq₀ (norm_nonneg _) hc.le, sq, ← norm_adjoint_comp_self, hprod]
   refine norm_cfc_le (by positivity) fun t ht ↦ ?_
   have ht0 : 0 ≤ t := spectrum_nonneg_of_nonneg hS ht
   have hval : f t * t * f t = c ^ 2 * (t / max t (c ^ 2)) := by
-    have := Real.sq_sqrt (hmax t).le
-    simp only [f]
-    field_simp
-    rw [this, mul_comm]
+    have : f t * t * f t = c ^ 2 * (t / √(max t (c ^ 2)) ^ 2) := by simp only [f]; ring
+    rw [this, Real.sq_sqrt (hmax t).le]
   rw [hval, Real.norm_of_nonneg (mul_nonneg (sq_nonneg c) (div_nonneg ht0 (hmax t).le))]
   exact mul_le_of_le_one_right (sq_nonneg c) (div_le_one_of_le₀ (le_max_left _ _) (hmax t).le)
 
