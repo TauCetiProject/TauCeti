@@ -162,7 +162,7 @@ private theorem ae_ae_enorm_sub_le (h : HasWeakFDerivOn μ Ω u Du) {z : E} {r :
     (((h.mono (Ω' := ⟨_, isOpen_ball⟩) (ball_subset_closedBall.trans (hclosed k))).congr_ae
       (ae_restrict_of_forall_mem measurableSet_ball fun w hw =>
         (indicator_of_mem hw u).symm)).eLpNorm_fderiv_normed_convolution_ball_le (ρ i) subset_rfl
-          (mod_cast hq1) ENNReal.coe_ne_top (by linarith)).trans
+          (mod_cast hq1) (by linarith)).trans
       (eLpNorm_mono_measure _ (Measure.restrict_mono
         (ball_subset_ball (by linarith [hδ k])) le_rfl))
   have hpos : 0 ≤ r - 2 * δ k := dist_nonneg.trans hxk.le
