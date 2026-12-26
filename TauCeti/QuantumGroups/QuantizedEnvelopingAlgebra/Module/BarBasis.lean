@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.ChevalleyTwist
 import TauCeti.Algebra.Field.Basic
+import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.QuantumGroups.QuantumInteger.Semilinear
 
 /-!
@@ -44,6 +45,9 @@ condition, nor integrability, nor condition (d) is part of the definition here.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.involutive`: `ψ` is an involution if `σ` is one.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.map_mem_span`: `ψ` preserves the `A`-span of the
   basis if `σ` maps the image of `A` in `K` into itself.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.eq_of_sub_mem_smul`: a vector of the `A`-span that
+  is fixed by `ψ` and congruent to `b j` modulo `N`, for an ideal `N` that contains no nonzero
+  `σ`-fixed element of `A`, is `b j`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.map_quantumDividedPower_e_smul`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.map_quantumDividedPower_f_smul`: `ψ` commutes with
   the divided powers, with no condition on `σ`.
@@ -182,6 +186,43 @@ theorem map_mem_span (h : IsBarBasis D q A ψ b)
     obtain ⟨a', ha'⟩ := hσ a
     rw [← algebraMap_smul K a x, map_smulₛₗ, ← ha', algebraMap_smul]
     exact Submodule.smul_mem _ _ hx
+
+/-- The coordinates of a combination of the basis vectors with coefficients in a ring `S` over which
+`K` is an algebra. -/
+private theorem repr_sum_smul {S : Type*} [CommRing S] [Algebra S K] [Module S M]
+    [IsScalarTower S K M] (b : Basis I K M) (c : I →₀ S) (l : I) :
+    b.repr (c.sum fun i a => a • b i) l = algebraMap S K (c l) := by
+  have h : (c.sum fun i a => a • b i) =
+      Finsupp.linearCombination K b (c.mapRange (algebraMap S K) (map_zero _)) := by
+    rw [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index (by simp)]
+    simp
+  rw [h, b.repr_linearCombination, Finsupp.mapRange_apply]
+
+/-- **Uniqueness of invariant lifts.** Let `K` be an algebra over the ring `O`, and let `N` be an
+ideal of `O` such that `0` is the only element of `K` that is fixed by `σ` and lies both in the
+image of `A` and in the image of `N`. If a vector `x` of the `A`-span of the basis is fixed by `ψ`
+and congruent to `b j` modulo `N` times the `O`-span of the basis, then `x = b j`. -/
+theorem eq_of_sub_mem_smul {A O : Type*} [CommRing A] [Algebra A K] [Module A M]
+    [IsScalarTower A K M] [CommRing O] [Algebra O K] [Module O M] [IsScalarTower O K M]
+    (h : IsBarBasis D q A ψ b) {N : Ideal O}
+    (hN : ∀ a : A, ∀ p ∈ N, algebraMap A K a = algebraMap O K p →
+      σ (algebraMap A K a) = algebraMap A K a → algebraMap A K a = 0)
+    {x : M} {j : I} (hx : x ∈ span A (Set.range b)) (hψ : ψ x = x)
+    (hxj : x - b j ∈ N • span O (Set.range b)) : x = b j := by
+  have hyA : x - b j ∈ span A (Set.range b) := sub_mem hx (subset_span ⟨j, rfl⟩)
+  have hyψ : ψ (x - b j) = x - b j := by rw [map_sub, hψ, h.map_basis]
+  refine sub_eq_zero.mp (b.ext_elem fun l => ?_)
+  -- The coordinate of `x - b j` at `l` comes from `A` and from `N`, and it is fixed by `σ`.
+  have hσ : b.repr (x - b j) l = σ (b.repr (x - b j) l) := by
+    have h1 := LinearMap.repr_apply_of_forall_apply_eq_smul (Φ := ψ) (a := fun _ => 1) (b := b)
+      (b' := b) (fun m => by rw [one_smul, h.map_basis]) (x - b j) l
+    rwa [hyψ, mul_one] at h1
+  obtain ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hyA
+  obtain ⟨d, hd, hd'⟩ := (mem_ideal_smul_span_iff_exists_sum N b _).mp hxj
+  have hcl := hc ▸ repr_sum_smul b c l
+  have hdl := hd' ▸ repr_sum_smul b d l
+  rw [map_zero, zero_apply, hcl]
+  exact hN _ _ (hd l) (hcl.symm.trans hdl) (by rw [← hcl, ← hσ])
 
 /-! ### Divided powers -/
 

@@ -29,6 +29,8 @@ proof uses `TauCeti.Place.valuationSubring_eq_integers_infty_of_one_lt_valuation
   `T⁻ᵐ A_∞`.
 * `RingHom.range_laurentToRatFunc_comp_mapRingHom_inf_integers_infty`: the Laurent polynomials with
   coefficients from `R` regular at `∞` are the polynomials in `T⁻¹` with coefficients from `R`.
+* `TauCeti.laurentToRatFunc_eq_zero_of_mem_maximalIdeal`: a Laurent polynomial that vanishes at `∞`
+  and is invariant under `T ↦ T⁻¹` is zero.
 * `TauCeti.valuationSubring_eq_integers_infty`: the characterization of `A_∞` by its Laurent
   polynomials.
 
@@ -64,6 +66,21 @@ theorem X_zpow_mul_laurentToRatFunc_mem_integers_infty_iff {p : K[T;T⁻¹]} {m 
   rw [← laurentToRatFunc_T K m, ← map_mul, laurentToRatFunc_mem_integers_infty_iff]
   simp only [LaurentPolynomial.T_mul, LaurentPolynomial.coeff_mul_T]
   exact ⟨fun h n hn => by simpa using h (n + m) (by lia), fun h n hn => h _ (by lia)⟩
+
+/-- A Laurent polynomial that vanishes at `T = ∞` and is invariant under `T ↦ T⁻¹` is zero. For the
+Laurent polynomials that are only regular at `∞`, the invariant ones are the constants. -/
+theorem laurentToRatFunc_eq_zero_of_mem_maximalIdeal {p : K[T;T⁻¹]} {f : (Place.infty K).integers}
+    (hf : f ∈ IsLocalRing.maximalIdeal (Place.infty K).integers)
+    (hp : laurentToRatFunc K p = f)
+    (hinv : RatFunc.branchPointAut K (swap 0 2) (laurentToRatFunc K p) = laurentToRatFunc K p) :
+    laurentToRatFunc K p = 0 := by
+  have hinf : laurentToRatFunc K p ∈ (Place.infty K).integers := hp ▸ f.property
+  obtain ⟨a, rfl⟩ := laurentToRatFunc_mem_regularSubring_zero_and_mem_integers_infty_iff.mp
+    ⟨RatFunc.branchPointAut_swap_zero_two_mem_integers_infty_iff.mp (by rwa [hinv]), hinf⟩
+  rw [Place.mem_maximalIdeal_iff_valuation_lt_one, ← hp, LaurentPolynomial.C_eq_algebraMap,
+    AlgHom.commutes] at hf
+  by_contra h0
+  exact hf.ne ((Place.infty K).isTrivialOn.eq_one a fun ha => h0 (by simp [ha]))
 
 variable {R : Type*} [CommRing R]
 
