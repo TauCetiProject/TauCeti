@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Process.Stopping
+public import Mathlib.Probability.UniformOn
 import Mathlib.Probability.ConditionalExpectation
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Indicator
 import TauCeti.Algebra.BigOperators.Field
 public import TauCeti.Probability.OptimalStopping.LastSuccessReward
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.Martingale.OptionalSampling
 
 /-!
@@ -46,6 +49,13 @@ finite-horizon optimal stopping problem for an adapted reward, to which the Snel
 
 ## Main results
 
+* `TauCeti.IsRelativeRanks.hasLaw_rank`: for `i < n`, if `R i` is almost everywhere measurable,
+  the law of `R i` is the uniform measure on `{0, …, i}`.
+* `TauCeti.IsRelativeRanks.ae_rank_le`, `TauCeti.IsRelativeRanks.integral_comp_rank`: under the same
+  hypotheses, `R i` is almost surely at most `i`, and the expectation of a function of `R i` is its
+  average over `{0, …, i}`.
+* `TauCeti.IsRelativeRanks.indep_comap_rankFiltration`: the rank `R j` with `j < n` is independent
+  of the rank filtration at every earlier time.
 * `TauCeti.IsRelativeRanks.measureReal_rank_ne_zero`: candidate `i < n` fails to be relatively
   best with probability `i / (i + 1)`.
 * `TauCeti.IsRelativeRanks.measureReal_forall_ne_zero`: the probability that no candidate after
@@ -149,6 +159,45 @@ theorem measureReal_rank_eq (h : IsRelativeRanks μ n R) (hi : i < n) {k : ℕ} 
   rw [measureReal_def, h.measure_rank_eq i hi k hk, ENNReal.toReal_inv]
   norm_cast
 
+/-- For `i < n`, if the rank `R i` is almost everywhere measurable, its law is the uniform measure
+on `{0, …, i}`. -/
+theorem hasLaw_rank (h : IsRelativeRanks μ n R) (hR : AEMeasurable (R i) μ) (hi : i < n) :
+    HasLaw (R i) (uniformOn (Finset.range (i + 1) : Set ℕ)) μ := by
+  have := h.isProbabilityMeasure
+  have := (Measure.isProbabilityMeasure_map_iff (μ := μ) hR).2 ‹_›
+  refine ⟨hR, ?_⟩
+  have hmass {k : ℕ} (hk : k ∈ Finset.range (i + 1)) :
+      μ.map (R i) {k} = ((i : ENNReal) + 1)⁻¹ := by
+    rw [Measure.map_apply_of_aemeasurable hR (measurableSet_singleton k)]
+    exact h.measure_rank_eq i hi k (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk))
+  -- The values `0, …, i` already carry the whole mass.
+  have hone : μ.map (R i) (Finset.range (i + 1) : Set ℕ) = 1 := by
+    rw [← sum_measure_singleton, Finset.sum_congr rfl fun k hk ↦ hmass hk, Finset.sum_const,
+      Finset.card_range, nsmul_eq_mul, Nat.cast_add_one]
+    exact ENNReal.mul_inv_cancel (by simp) (by finiteness)
+  refine Measure.ext_of_singleton fun k ↦ ?_
+  rw [Finset.uniformOn_coe_finset_apply_singleton]
+  split_ifs with hk
+  · simpa using hmass hk
+  · exact measure_mono_null (by simpa using hk) ((prob_compl_eq_zero_iff (by measurability)).2 hone)
+
+/-- For `i < n`, if the rank `R i` is almost everywhere measurable, it is almost surely at most
+`i`. -/
+theorem ae_rank_le (h : IsRelativeRanks μ n R) (hR : AEMeasurable (R i) μ) (hi : i < n) :
+    ∀ᵐ ω ∂μ, R i ω ≤ i := by
+  have hU : ∀ᵐ k ∂uniformOn (Finset.range (i + 1) : Set ℕ), k ≤ i := by
+    filter_upwards [ae_cond_mem (Finset.range (i + 1)).measurableSet] with k hk
+    exact Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
+  rw [← (h.hasLaw_rank hR hi).map_eq] at hU
+  exact ae_of_ae_map hR hU
+
+/-- For `i < n`, if the rank `R i` is almost everywhere measurable, the expectation of a function
+of `R i` is its average over `{0, …, i}`. -/
+theorem integral_comp_rank {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    (h : IsRelativeRanks μ n R) (hR : AEMeasurable (R i) μ) (hi : i < n) (f : ℕ → E) :
+    ∫ ω, f (R i ω) ∂μ = ((i : ℝ) + 1)⁻¹ • ∑ k ∈ Finset.range (i + 1), f k := by
+  simpa using (h.hasLaw_rank hR hi).integral_comp_uniformOn_finset f
+
 /-- Events determined by the ranks of distinct candidates below `n` are independent: the
 probability that `R j ∈ t j` for every `j` in a finite set of candidates below `n` is the product of
 the probabilities. -/
@@ -210,6 +259,14 @@ private theorem IsRelativeRanks.indep_rankFiltration (hR : ∀ j, Measurable (R 
   refine indep_of_indep_of_le_right hindep ?_
   rw [rankFiltration_apply]
   exact iSup₂_le fun j hj ↦ le_iSup₂_of_le (⟨j, hj.trans_lt hi⟩ : Fin n) hj le_rfl
+
+/-- For measurable relative ranks, the rank of candidate `j < n` is independent of the rank
+filtration at every time `i < j`. -/
+theorem IsRelativeRanks.indep_comap_rankFiltration (h : IsRelativeRanks μ n R)
+    (hR : ∀ j, Measurable (R j)) {j : ℕ} (hij : i < j) (hj : j < n) :
+    Indep (MeasurableSpace.comap (R j) inferInstance) (rankFiltration R hR i) μ :=
+  indep_of_indep_of_le_left (h.indep_rankFiltration hR (hij.trans hj))
+    (le_iSup₂_of_le (⟨j, hj⟩ : Fin n) hij le_rfl)
 
 /-- **The adapted reward of the secretary problem.** Given the relative ranks up to `i`, the
 conditional probability that candidate `i` is the best of all is `(i + 1) / n` if candidate `i`

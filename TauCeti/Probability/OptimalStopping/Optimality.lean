@@ -38,6 +38,9 @@ a stopping time bounded by `N`: it is the value of the stopping problem.
   first meeting time from `n` is almost everywhere the Snell envelope at `n`.
 * `TauCeti.isGreatest_integral_stoppedValue`: under the same hypotheses, the mean of the Snell
   envelope at time `0` is the greatest expected reward over stopping times bounded by `N`.
+* `TauCeti.integral_stoppedValue_eq_integral_snellEnvelope`: a sufficient condition for a given
+  stopping time bounded by `N` to be optimal: it stops where the reward equals the envelope, and
+  before it stops the envelope equals its conditional expectation one step later.
 
 ## References
 
@@ -245,5 +248,22 @@ theorem isGreatest_integral_stoppedValue (hZ : ∀ k ≤ N, StronglyMeasurable[�
     exact integral_mono_ae integrable_condExp (integrable_snellEnvelope hint 0)
       (condExp_stoppedValue_le_snellEnvelope hZ hint hτ (ae_of_all _ fun ω ↦ by simp)
         (ae_of_all _ hτN))
+
+/-- **A criterion for optimality.** Let the reward `Z k` be integrable for every `k ≤ N`. The
+expected reward at a stopping time `τ` bounded by `N` is the mean of the Snell envelope at time `0`
+if, almost surely, the reward at `τ` equals the envelope at `τ` and, before `τ`, the envelope equals
+its conditional expectation one step later. For an adapted reward this mean is the greatest expected
+reward (`TauCeti.isGreatest_integral_stoppedValue`), so `τ` is optimal. -/
+theorem integral_stoppedValue_eq_integral_snellEnvelope
+    (hint : ∀ k ≤ N, Integrable (Z k) μ)
+    {τ : Ω → WithTop ℕ} (hτ : IsStoppingTime 𝓕 τ) (hτN : ∀ ω, τ ω ≤ N)
+    (hstop : stoppedValue Z τ =ᵐ[μ] stoppedValue (snellEnvelope μ 𝓕 Z N) τ)
+    (hcont : ∀ k < N, ∀ᵐ ω ∂μ, (k : WithTop ℕ) < τ ω →
+      snellEnvelope μ 𝓕 Z N k ω = μ[snellEnvelope μ 𝓕 Z N (k + 1) | 𝓕 k] ω) :
+    ∫ ω, stoppedValue Z τ ω ∂μ = ∫ ω, snellEnvelope μ 𝓕 Z N 0 ω ∂μ := by
+  rw [integral_congr_ae hstop,
+    ← (isStoppingTime_const 𝓕 0).integral_stoppedValue_eq_of_ae_eq_condExp hτ (fun _ ↦ bot_le) hτN
+      (fun k _ ↦ integrable_snellEnvelope hint k) fun k hk ↦ (hcont k hk).mono fun ω hω _ ↦ hω]
+  exact congrArg (integral μ) (stoppedValue_const _ 0)
 
 end TauCeti
