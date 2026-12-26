@@ -129,10 +129,9 @@ of `B` by `M` to one `F` by `N` restricts to `g : M → N` on the kernels, then 
 `F` is that of `E` followed by `g`. -/
 theorem conormalMap_eq_comp_of_algHom {F : SquareZeroExtension.{w'} A B N} (g : M →ₗ[B] N)
     (φ : E.Ring →ₐ[A] F.Ring) (hφ : ∀ m, φ (E.ι m) = F.ι (g m)) :
-    F.conormalMap h = g ∘ₗ E.conormalMap h :=
-  Extension.Cotangent.hom_ext <| by
-    rintro ⟨r : A, hr : r ∈ RingHom.ker (algebraMap A B)⟩
-    rw [conormalMap_mk_eq_iff, LinearMap.comp_apply, ← hφ, ι_conormalMap_mk, AlgHom.commutes]
+    F.conormalMap h = g ∘ₗ E.conormalMap h := by
+  ext ⟨r : A, hr : r ∈ RingHom.ker (algebraMap A B)⟩
+  rw [conormalMap_mk_eq_iff, LinearMap.comp_apply, ← hφ, ι_conormalMap_mk, AlgHom.commutes]
 
 variable {E} in
 /-- Isomorphic extensions have the same conormal map. -/
@@ -144,12 +143,11 @@ theorem conormalMap_eq_of_hom {F : SquareZeroExtension.{w} A B M} (f : E ⟶ F) 
 maps. -/
 @[simp]
 theorem conormalMap_baerSum (F : SquareZeroExtension.{w} A B M) :
-    (baerSum E F).conormalMap h = E.conormalMap h + F.conormalMap h :=
-  Extension.Cotangent.hom_ext <| by
-    rintro ⟨r : A, hr : r ∈ RingHom.ker (algebraMap A B)⟩
-    rw [conormalMap_mk_eq_iff, LinearMap.add_apply, ← baerSumMk_ι_ι, ← (baerSumMk E F).commutes r]
-    congr 1
-    ext <;> simp
+    (baerSum E F).conormalMap h = E.conormalMap h + F.conormalMap h := by
+  ext ⟨r : A, hr : r ∈ RingHom.ker (algebraMap A B)⟩
+  rw [conormalMap_mk_eq_iff, LinearMap.add_apply, ← baerSumMk_ι_ι, ← (baerSumMk E F).commutes r]
+  congr 1
+  ext <;> simp
 
 /-- **Naturality in the module.** The conormal map of the pushout of `E` along `g : M → N` is the
 conormal map of `E` followed by `g`. -/
@@ -161,7 +159,7 @@ theorem conormalMap_pushout (g : M →ₗ[B] N) :
 /-- For `A → B` surjective, a square-zero extension of `B` by `M` splits if and only if its
 conormal map vanishes. -/
 theorem conormalMap_eq_zero_iff : E.conormalMap h = 0 ↔ Nonempty E.Splitting := by
-  refine ⟨fun h0 ↦ ?_, fun ⟨s⟩ ↦ Extension.Cotangent.hom_ext ?_⟩
+  refine ⟨fun h0 ↦ ?_, fun ⟨s⟩ ↦ ?_⟩
   · -- If the conormal map vanishes, `A → E` kills `I`, so it descends to an `A`-algebra map
     -- `B → E`. As `A → B` is surjective, this map is a section of the projection.
     have hker : RingHom.ker (Algebra.ofId A B).toRingHom ≤
@@ -172,7 +170,7 @@ theorem conormalMap_eq_zero_iff : E.conormalMap h = 0 ↔ Nonempty E.Splitting :
       fun b ↦ ?_⟩⟩
     obtain ⟨a, rfl⟩ := h b
     rw [AlgHom.liftOfSurjective_apply, Algebra.ofId_apply, AlgHom.commutes, Algebra.ofId_apply]
-  · rintro ⟨r : A, hr : r ∈ RingHom.ker (algebraMap A B)⟩
+  · ext ⟨r : A, hr : r ∈ RingHom.ker (algebraMap A B)⟩
     rw [LinearMap.zero_apply, conormalMap_mk_eq_iff, map_zero, ← s.toAlgHom.commutes,
       RingHom.mem_ker.1 hr, map_zero]
 
@@ -180,13 +178,12 @@ theorem conormalMap_eq_zero_iff : E.conormalMap h = 0 ↔ Nonempty E.Splitting :
 @[simp]
 theorem conormalMap_toSquareZeroExtension :
     (Extension.ofSurjective (Algebra.ofId A B) h).toSquareZeroExtension.conormalMap h =
-      LinearMap.id :=
-  Extension.Cotangent.hom_ext <| by
-    rintro ⟨r : A, hr : r ∈ RingHom.ker (algebraMap A B)⟩
-    rw [conormalMap_mk_eq_iff, LinearMap.id_apply, Extension.toSquareZeroExtension_ι_mk]
-    -- The ring of the presentation `A → B` is `A` itself, and the algebra map from `A` to `A/I²`
-    -- is the quotient map by definition.
-    rfl
+      LinearMap.id := by
+  ext ⟨r : A, hr : r ∈ RingHom.ker (algebraMap A B)⟩ : 1
+  rw [conormalMap_mk_eq_iff, LinearMap.id_apply, Extension.toSquareZeroExtension_ι_mk]
+  -- The ring of the presentation `A → B` is `A` itself, and the algebra map from `A` to `A/I²`
+  -- is the quotient map by definition.
+  rfl
 
 end ConormalMap
 

@@ -405,7 +405,7 @@ lemma isZero_homology_zero_of_surjective (h : Function.Surjective (algebraMap A 
 /-- If `B` is formally unramified over `A`, for instance a quotient of `A`, then the cotangent
 complex `L_(B/A)` lies in degrees `≤ -1`: it is connective and its cohomology in degree zero is
 `Ω_(B/A) = 0`. -/
-theorem isLE_neg_one [FormallyUnramified A B] : (CotangentComplex A B).IsLE (-1) := by
+instance isLE_neg_one [FormallyUnramified A B] : (CotangentComplex A B).IsLE (-1) := by
   refine (DerivedCategory.isLE_iff _ _).2 fun n hn ↦ ?_
   obtain hn | rfl := (Int.add_one_le_iff.2 hn).lt_or_eq
   · exact isZero_homology_of_pos A B hn

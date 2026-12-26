@@ -38,6 +38,7 @@ variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] (E : Algebra.Exte
 
 /-- Two linear maps out of the conormal module `J ⧸ J²` of an extension agree when they agree on the
 classes of elements of the kernel `J`. -/
+@[ext]
 theorem Cotangent.hom_ext {E : Algebra.Extension R S} {T M : Type*} [Semiring T] [AddCommMonoid M]
     [Module T E.Cotangent]
     [Module T M] {f g : E.Cotangent →ₗ[T] M} (H : ∀ x, f (Cotangent.mk x) = g (Cotangent.mk x)) :
