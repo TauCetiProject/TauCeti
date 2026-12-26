@@ -33,7 +33,7 @@ open scoped Manifold ContDiff
 
 namespace TauCeti.YangMills
 
-open SmoothForm
+open SmoothForm ContMDiffMap
 
 variable {E H M 𝔨 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
@@ -133,7 +133,7 @@ theorem hasDerivAt_half_contraction_curvature (x : M) :
 include hX hβ hκ hg hs in
 /-- **Yang–Mills first variation with boundary current.** Every metric and density factor
 remains inside the divergence. -/
-theorem firstVariation (x : M) :
+theorem hasDerivAt_lagrangian_euler_add_boundary (x : M) :
     HasDerivAt (fun t : ℝ ↦ lagrangian X β κ ρ g (A + t • b) x)
       (((∑ j, pair κ (euler X β ρ g A j) (evalFields b ![X j])) +
         ∑ i, vectorFieldDerivation (X i) (boundary X κ ρ g (gaugeCurvature β A) b i)) x) 0 := by

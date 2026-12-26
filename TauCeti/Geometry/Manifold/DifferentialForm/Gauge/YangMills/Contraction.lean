@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.YangMills.Components
+public import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Components
 
 /-!
 # The density pairing on gauge two-forms
@@ -25,7 +25,7 @@ open scoped Manifold ContDiff
 
 namespace TauCeti.YangMills
 
-open SmoothForm
+open SmoothForm ContMDiffMap
 
 variable {E H M 𝔨 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
@@ -48,6 +48,22 @@ theorem raisedDensity_def (i j : ι) :
       ∑ k, ∑ l, (ρ * g i k * g j l) • evalFields F ![X k, X l] :=
   (rfl)
 
+@[simp]
+theorem raisedDensity_add :
+    raisedDensity X ρ g (F + G) = raisedDensity X ρ g F + raisedDensity X ρ g G := by
+  funext i j
+  simp only [Pi.add_apply, raisedDensity_def, evalFields_add, smul_add, Finset.sum_add_distrib]
+
+@[simp]
+theorem raisedDensity_smul (c : ℝ) :
+    raisedDensity X ρ g (c • F) = c • raisedDensity X ρ g F := by
+  funext i j
+  simp only [Pi.smul_apply, raisedDensity_def, evalFields_smul, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ ?_
+  ext x
+  simp only [ContMDiffMap.coe_smul', Pi.smul_apply', ContMDiffMap.coe_smul, Pi.smul_apply]
+  exact smul_comm _ _ _
+
 /-- Alternation is preserved by raising both indices with the same tensor. -/
 theorem raisedDensity_swap (i j : ι) :
     raisedDensity X ρ g F i j = -raisedDensity X ρ g F j i := by
@@ -56,17 +72,17 @@ theorem raisedDensity_swap (i j : ι) :
   refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ ?_
   rw [evalFields_swap (X l) (X k), smul_neg, mul_right_comm]
 
+@[simp]
+theorem raisedDensity_self (i : ι) : raisedDensity X ρ g F i i = 0 := by
+  have h := raisedDensity_swap X ρ g F i i
+  rw [eq_neg_iff_add_eq_zero, ← two_smul ℝ] at h
+  exact (smul_eq_zero.mp h).resolve_left two_ne_zero
+
 /-- With at most one coordinate direction every two-form has zero raised density. -/
 theorem raisedDensity_eq_zero_of_subsingleton [Subsingleton ι] :
     raisedDensity X ρ g F = 0 := by
   funext i j
-  rw [raisedDensity_def, Pi.zero_apply, Pi.zero_apply]
-  refine Finset.sum_eq_zero fun k _ ↦ Finset.sum_eq_zero fun l _ ↦ ?_
-  have h : evalFields F ![X k, X l] = 0 := by
-    ext x
-    rw [evalFields_two, Subsingleton.elim k l, ContMDiffMap.coe_zero, Pi.zero_apply]
-    exact (F.val x).map_eq_zero_of_eq _ (by simp) Fin.zero_ne_one
-  rw [h, smul_zero]
+  rw [Subsingleton.elim i j, raisedDensity_self, Pi.zero_apply, Pi.zero_apply]
 
 /-- Full bilinear contraction against the coordinate density. -/
 def contraction : C^∞⟮I, M; 𝓘(ℝ, W), W⟯ :=
@@ -76,6 +92,30 @@ theorem contraction_def :
     contraction X κ ρ g F G =
       ∑ i, ∑ j, pair κ (raisedDensity X ρ g F i j) (evalFields G ![X i, X j]) :=
   (rfl)
+
+@[simp]
+theorem contraction_add_left (H' : SmoothForm I M 𝔨 2) :
+    contraction X κ ρ g (F + G) H' =
+      contraction X κ ρ g F H' + contraction X κ ρ g G H' := by
+  simp only [contraction_def, raisedDensity_add, Pi.add_apply, map_add, LinearMap.add_apply,
+    Finset.sum_add_distrib]
+
+@[simp]
+theorem contraction_add_right (H' : SmoothForm I M 𝔨 2) :
+    contraction X κ ρ g F (G + H') =
+      contraction X κ ρ g F G + contraction X κ ρ g F H' := by
+  simp only [contraction_def, evalFields_add, map_add, Finset.sum_add_distrib]
+
+@[simp]
+theorem contraction_smul_left (c : ℝ) :
+    contraction X κ ρ g (c • F) G = c • contraction X κ ρ g F G := by
+  simp only [contraction_def, raisedDensity_smul, Pi.smul_apply, pair_smul_left,
+    Finset.smul_sum]
+
+@[simp]
+theorem contraction_smul_right (c : ℝ) :
+    contraction X κ ρ g F (c • G) = c • contraction X κ ρ g F G := by
+  simp only [contraction_def, evalFields_smul, pair_smul_right, Finset.smul_sum]
 
 /-- The two ordered pairs index the covariant components of the two inputs. -/
 theorem contraction_apply (x : M) :

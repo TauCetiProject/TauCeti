@@ -25,7 +25,7 @@ open scoped Manifold ContDiff
 
 namespace TauCeti.YangMills
 
-open SmoothForm
+open SmoothForm ContMDiffMap
 
 variable {E H M 𝔨 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
@@ -38,13 +38,25 @@ variable (ρ : C^∞⟮I, M; ℝ⟯) (g : ι → ι → C^∞⟮I, M; ℝ⟯)
 variable (A : SmoothForm I M 𝔨 1) (F : SmoothForm I M 𝔨 2) (b : SmoothForm I M 𝔨 1)
 
 /-- Covariant divergence of a raised two-form density. For the curvature this is the Euler
-density of the negative Yang–Mills Lagrangian, with the fibre index identified by `κ`. -/
+density of the Yang–Mills Lagrangian `-ρ κ(Fᵢⱼ, Fⁱʲ)/4`, using `κ` on the fibre. -/
 def divergence (j : ι) : C^∞⟮I, M; 𝓘(ℝ, 𝔨), 𝔨⟯ :=
   ∑ i, covDeriv (X i) β A (raisedDensity X ρ g F i j)
 
 theorem divergence_def (j : ι) :
     divergence X β ρ g A F j = ∑ i, covDeriv (X i) β A (raisedDensity X ρ g F i j) :=
   (rfl)
+
+@[simp]
+theorem divergence_add (G : SmoothForm I M 𝔨 2) :
+    divergence X β ρ g A (F + G) = divergence X β ρ g A F + divergence X β ρ g A G := by
+  funext j
+  simp only [divergence_def, raisedDensity_add, Pi.add_apply, map_add, Finset.sum_add_distrib]
+
+@[simp]
+theorem divergence_smul (c : ℝ) :
+    divergence X β ρ g A (c • F) = c • divergence X β ρ g A F := by
+  funext j
+  simp only [divergence_def, raisedDensity_smul, Pi.smul_apply, map_smul, Finset.smul_sum]
 
 /-- Boundary current in the first variation, with outward flux `-κ(Hⁱʲ, bⱼ)`. -/
 def boundary (i : ι) : C^∞⟮I, M; ℝ⟯ :=
@@ -54,6 +66,34 @@ theorem boundary_def (i : ι) :
     boundary X κ ρ g F b i =
       -∑ j, pair κ (raisedDensity X ρ g F i j) (evalFields b ![X j]) :=
   (rfl)
+
+@[simp]
+theorem boundary_add_left (G : SmoothForm I M 𝔨 2) :
+    boundary X κ ρ g (F + G) b = boundary X κ ρ g F b + boundary X κ ρ g G b := by
+  funext i
+  simp only [boundary_def, raisedDensity_add, Pi.add_apply, map_add, LinearMap.add_apply,
+    Finset.sum_add_distrib, neg_add]
+
+@[simp]
+theorem boundary_add_right (a : SmoothForm I M 𝔨 1) :
+    boundary X κ ρ g F (b + a) = boundary X κ ρ g F b + boundary X κ ρ g F a := by
+  funext i
+  simp only [boundary_def, evalFields_add, Pi.add_apply, map_add, Finset.sum_add_distrib,
+    neg_add]
+
+@[simp]
+theorem boundary_smul_left (c : ℝ) :
+    boundary X κ ρ g (c • F) b = c • boundary X κ ρ g F b := by
+  funext i
+  simp only [boundary_def, raisedDensity_smul, Pi.smul_apply, pair_smul_left, smul_neg,
+    Finset.smul_sum]
+
+@[simp]
+theorem boundary_smul_right (c : ℝ) :
+    boundary X κ ρ g F (c • b) = c • boundary X κ ρ g F b := by
+  funext i
+  simp only [boundary_def, evalFields_smul, Pi.smul_apply, pair_smul_right, smul_neg,
+    Finset.smul_sum]
 
 variable (hX : ∀ i j x, mlieBracket I (X i) (X j) x = 0)
 variable (hκ : ∀ a u v, κ (β a u) v + κ u (β a v) = 0)
@@ -74,24 +114,26 @@ private theorem contraction_gaugeCovariantExtDeriv :
   rw [raisedDensity_swap X ρ g F j i, map_neg, LinearMap.neg_apply, neg_neg]
 
 include hκ in
-private theorem deriv_boundary (i : ι) :
+private theorem vectorFieldDerivation_boundary (i : ι) :
     vectorFieldDerivation (X i) (boundary X κ ρ g F b i) =
       -(∑ j, pair κ (covDeriv (X i) β A (raisedDensity X ρ g F i j))
         (evalFields b ![X j])) -
       ∑ j, pair κ (raisedDensity X ρ g F i j)
         (covDeriv (X i) β A (evalFields b ![X j])) := by
-  simp only [boundary_def, map_neg, map_sum, deriv_pair _ β κ A hκ, Finset.sum_add_distrib]
+  simp only [boundary_def, map_neg, map_sum, vectorFieldDerivation_pair _ β κ A hκ,
+    Finset.sum_add_distrib]
   abel
 
 include hX hκ in
 /-- **Green's identity on two-forms.** The factor `1/2` compensates for the sum over ordered
-index pairs. Both signs correspond to varying the negative quadratic Lagrangian. -/
+index pairs. Both signs correspond to varying the Lagrangian `-ρ κ(Fᵢⱼ, Fⁱʲ)/4`. -/
 theorem green_two :
     (-1 / 2 : ℝ) • contraction X κ ρ g F (gaugeCovariantExtDeriv β A b) =
       (∑ j, pair κ (divergence X β ρ g A F j) (evalFields b ![X j])) +
         ∑ i, vectorFieldDerivation (X i) (boundary X κ ρ g F b i) := by
   rw [contraction_gaugeCovariantExtDeriv X β κ ρ g A F b hX, smul_smul]
-  simp only [divergence_def, map_sum, LinearMap.sum_apply, deriv_boundary X β κ ρ g A F b hκ,
+  simp only [divergence_def, map_sum, LinearMap.sum_apply,
+    vectorFieldDerivation_boundary X β κ ρ g A F b hκ,
     Finset.sum_sub_distrib, Finset.sum_neg_distrib]
   rw [Finset.sum_comm (f := fun j i ↦ pair κ
     (covDeriv (X i) β A (raisedDensity X ρ g F i j)) (evalFields b ![X j]))]

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.YangMills.Current
-public import Mathlib.LinearAlgebra.Matrix.Module
+public import TauCeti.LinearAlgebra.Matrix.Module.Units
 
 /-!
 # Metric identification and the Yang–Mills formal adjoint
@@ -27,7 +27,7 @@ open scoped Manifold ContDiff
 
 namespace TauCeti.YangMills
 
-open SmoothForm
+open SmoothForm ContMDiffMap
 
 variable {E H M 𝔨 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
@@ -46,26 +46,18 @@ variable (A : SmoothForm I M 𝔨 1)
 index and divides by the density. -/
 def densityEquiv :
     (ι → C^∞⟮I, M; 𝓘(ℝ, 𝔨), 𝔨⟯) ≃ₗ[C^∞⟮I, M; ℝ⟯] (ι → C^∞⟮I, M; 𝓘(ℝ, 𝔨), 𝔨⟯) :=
-  let e := DistribMulAction.toAddEquiv (ι → C^∞⟮I, M; 𝓘(ℝ, 𝔨), 𝔨⟯) g
-  (e.toLinearEquiv (R := C^∞⟮I, M; ℝ⟯) (by
-    intro c v
-    -- The additive equivalence acts by the underlying matrix of the unit.
-    change g.val • (c • v) = c • (g.val • v)
-    funext i
-    simp only [Matrix.Module.smul_apply, Pi.smul_apply, Finset.smul_sum]
-    exact Finset.sum_congr rfl fun j _ ↦ smul_comm _ _ _)).trans
-      (DistribMulAction.toLinearEquiv _ _ ρ)
+  (Matrix.Module.unitsSmulEquiv g).trans (DistribMulAction.toLinearEquiv _ _ ρ)
 
 omit [IsManifold I ∞ M] in
 theorem densityEquiv_apply (v : ι → C^∞⟮I, M; 𝓘(ℝ, 𝔨), 𝔨⟯) (i : ι) :
     densityEquiv ρ g v i = ρ.val • ∑ j, g.val i j • v j :=
-  (rfl)
+  congrArg (ρ.val • ·) (Matrix.Module.unitsSmulEquiv_apply g v i)
 
 omit [IsManifold I ∞ M] in
 /-- Recover covariant components using the inverse matrix and reciprocal density. -/
 theorem densityEquiv_symm_apply (v : ι → C^∞⟮I, M; 𝓘(ℝ, 𝔨), 𝔨⟯) (i : ι) :
     (densityEquiv ρ g).symm v i = ∑ j, (g⁻¹).val i j • ((ρ⁻¹).val • v j) :=
-  (rfl)
+  Matrix.Module.unitsSmulEquiv_symm_apply g ((ρ⁻¹).val • v) i
 
 /-- Formal adjoint on one-forms in covariant components. -/
 def adjointOne (v : ι → C^∞⟮I, M; 𝓘(ℝ, 𝔨), 𝔨⟯) : C^∞⟮I, M; 𝓘(ℝ, 𝔨), 𝔨⟯ :=
@@ -74,6 +66,25 @@ def adjointOne (v : ι → C^∞⟮I, M; 𝓘(ℝ, 𝔨), 𝔨⟯) : C^∞⟮I, 
 theorem adjointOne_def (v : ι → C^∞⟮I, M; 𝓘(ℝ, 𝔨), 𝔨⟯) :
     adjointOne X β ρ g A v = (ρ⁻¹).val • gaugeTranspose X β A (densityEquiv ρ g v) :=
   (rfl)
+
+local instance : IsScalarTower ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; 𝓘(ℝ, 𝔨), 𝔨⟯ where
+  smul_assoc c f u := by
+    ext x
+    exact smul_assoc c (f x) (u x)
+
+@[simp]
+theorem adjointOne_add (v w : ι → C^∞⟮I, M; 𝓘(ℝ, 𝔨), 𝔨⟯) :
+    adjointOne X β ρ g A (v + w) = adjointOne X β ρ g A v + adjointOne X β ρ g A w := by
+  rw [adjointOne_def, map_add, gaugeTranspose_add, smul_add, adjointOne_def,
+    adjointOne_def]
+
+@[simp]
+theorem adjointOne_smul (c : ℝ) (v : ι → C^∞⟮I, M; 𝓘(ℝ, 𝔨), 𝔨⟯) :
+    adjointOne X β ρ g A (c • v) = c • adjointOne X β ρ g A v := by
+  rw [adjointOne_def, LinearMapClass.map_smul_of_tower, gaugeTranspose_smul, adjointOne_def]
+  ext x
+  simp only [ContMDiffMap.coe_smul', Pi.smul_apply', ContMDiffMap.coe_smul, Pi.smul_apply]
+  exact smul_comm _ _ _
 
 theorem density_smul_adjointOne (v : ι → C^∞⟮I, M; 𝓘(ℝ, 𝔨), 𝔨⟯) :
     ρ.val • adjointOne X β ρ g A v = gaugeTranspose X β A (densityEquiv ρ g v) := by
@@ -86,6 +97,18 @@ def adjointTwo (F : SmoothForm I M 𝔨 2) : ι → C^∞⟮I, M; 𝓘(ℝ, 𝔨
 theorem adjointTwo_def (F : SmoothForm I M 𝔨 2) :
     adjointTwo X β ρ g A F = -(densityEquiv ρ g).symm (divergence X β ρ.val g.val A F) :=
   (rfl)
+
+@[simp]
+theorem adjointTwo_add (F G : SmoothForm I M 𝔨 2) :
+    adjointTwo X β ρ g A (F + G) = adjointTwo X β ρ g A F + adjointTwo X β ρ g A G := by
+  rw [adjointTwo_def, divergence_add X β ρ.val g.val A, map_add, neg_add,
+    adjointTwo_def, adjointTwo_def]
+
+@[simp]
+theorem adjointTwo_smul (c : ℝ) (F : SmoothForm I M 𝔨 2) :
+    adjointTwo X β ρ g A (c • F) = c • adjointTwo X β ρ g A F := by
+  rw [adjointTwo_def, divergence_smul X β ρ.val g.val A, LinearMapClass.map_smul_of_tower,
+    adjointTwo_def, smul_neg]
 
 theorem densityEquiv_adjointTwo (F : SmoothForm I M 𝔨 2) :
     densityEquiv ρ g (adjointTwo X β ρ g A F) = -divergence X β ρ.val g.val A F := by

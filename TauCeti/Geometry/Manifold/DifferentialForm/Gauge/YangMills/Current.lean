@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.YangMills.Variation
+import TauCeti.Geometry.Manifold.VectorField.Commute
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 
 /-!
@@ -36,6 +37,8 @@ open scoped Manifold ContDiff
 
 namespace TauCeti.YangMills
 
+open ContMDiffMap
+
 variable {E H M 𝔨 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ∞ M] [NormedAddCommGroup 𝔨] [NormedSpace ℝ 𝔨]
@@ -59,6 +62,16 @@ theorem gaugeTranspose_def (J : ι → C^∞⟮I, M; 𝓘(ℝ, 𝔨), 𝔨⟯) :
     gaugeTranspose X β A J = -∑ i, covDeriv (X i) β A (J i) :=
   (rfl)
 
+@[simp]
+theorem gaugeTranspose_add (J K : ι → C^∞⟮I, M; 𝓘(ℝ, 𝔨), 𝔨⟯) :
+    gaugeTranspose X β A (J + K) = gaugeTranspose X β A J + gaugeTranspose X β A K := by
+  simp only [gaugeTranspose_def, Pi.add_apply, map_add, Finset.sum_add_distrib, neg_add]
+
+@[simp]
+theorem gaugeTranspose_smul (c : ℝ) (J : ι → C^∞⟮I, M; 𝓘(ℝ, 𝔨), 𝔨⟯) :
+    gaugeTranspose X β A (c • J) = c • gaugeTranspose X β A J := by
+  simp only [gaugeTranspose_def, Pi.smul_apply, map_smul, smul_neg, Finset.smul_sum]
+
 include hκ in
 /-- **Green's identity on one-forms.** The total derivative is the boundary pairing of
 the parameter with the density coefficient. -/
@@ -67,7 +80,7 @@ theorem green_one (J : ι → C^∞⟮I, M; 𝓘(ℝ, 𝔨), 𝔨⟯) :
       pair κ (gaugeTranspose X β A J) ε +
         ∑ i, vectorFieldDerivation (X i) (pair κ (J i) ε) := by
   simp only [gaugeTranspose_def, map_neg, LinearMap.neg_apply, map_sum, LinearMap.sum_apply,
-    deriv_pair _ β κ A hκ, Finset.sum_add_distrib]
+    vectorFieldDerivation_pair _ β κ A hκ, Finset.sum_add_distrib]
   abel
 
 /-- Antisymmetric superpotential, in the order `(differentiated index, current index)`. -/
@@ -83,6 +96,11 @@ theorem superpotential_swap (i j : ι) :
     superpotential X β κ ρ g A ε i j = -superpotential X β κ ρ g A ε j i := by
   rw [superpotential_def, superpotential_def, raisedDensity_swap, map_neg, LinearMap.neg_apply]
 
+@[simp]
+theorem superpotential_self (i : ι) :
+    superpotential X β κ ρ g A ε i i = 0 := by
+  rw [superpotential_def, raisedDensity_self, map_zero, LinearMap.zero_apply]
+
 include hκ in
 /-- **The gauge current off shell.** On shell it is the divergence of the superpotential. -/
 theorem boundary_gaugeCovariantDeriv (i : ι) :
@@ -91,26 +109,21 @@ theorem boundary_gaugeCovariantDeriv (i : ι) :
       (∑ j, vectorFieldDerivation (X j) (superpotential X β κ ρ g A ε j i)) -
         pair κ (euler X β ρ g A i) ε := by
   simp only [boundary_def, ← covDeriv_def, superpotential_def, euler_def, divergence_def,
-    deriv_pair _ β κ A hκ, Finset.sum_add_distrib, map_sum, LinearMap.sum_apply]
+    vectorFieldDerivation_pair _ β κ A hκ, Finset.sum_add_distrib, map_sum,
+    LinearMap.sum_apply]
   rw [add_sub_cancel_left, ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [raisedDensity_swap X ρ g _ i j, map_neg, LinearMap.neg_apply, neg_neg]
 
 include hX in
 /-- The superpotential makes no contribution to the divergence of the current. -/
-theorem doubleDivergence_superpotential :
+theorem sum_vectorFieldDerivation_sum_superpotential_eq_zero :
     (∑ i, vectorFieldDerivation (X i) (∑ j, vectorFieldDerivation (X j)
       (superpotential X β κ ρ g A ε j i))) = 0 := by
   simp only [map_sum]
   refine Finset.sum_sum_eq_zero_of_diag _ (fun i _ ↦ ?_) fun i _ j _ _ ↦ ?_
-  · have h : superpotential X β κ ρ g A ε i i = 0 := by
-      ext x
-      have e := DFunLike.congr_fun (superpotential_swap X β κ ρ g A ε i i) x
-      simp only [ContMDiffMap.coe_neg, Pi.neg_apply] at e
-      rw [ContMDiffMap.coe_zero, Pi.zero_apply]
-      linarith
-    rw [h, map_zero, map_zero]
-  · rw [vectorFieldDerivation_comm_of_mlieBracket_eq_zero (X i) (X j) (hX i j),
+  · rw [superpotential_self, map_zero, map_zero]
+  · rw [(X i).vectorFieldDerivation_comm_of_mlieBracket_eq_zero (X j) (hX i j),
       superpotential_swap X β κ ρ g A ε j i, map_neg, map_neg, neg_add_cancel]
 
 include hX hβ hJ in
@@ -144,12 +157,13 @@ theorem gaugeTranspose_euler :
 include hX hβ hκ hg hJ in
 /-- The divergence of the gauge current pairs the negative Euler density with the
 infinitesimal gauge transformation. -/
-theorem divergence_gaugeCurrent :
+theorem sum_vectorFieldDerivation_boundary_gaugeCovariantDeriv :
     (∑ i, vectorFieldDerivation (X i) (boundary X κ ρ g (gaugeCurvature β A)
       (gaugeCovariantDeriv β A (SmoothForm.ofFunction ε)) i)) =
         -∑ i, pair κ (euler X β ρ g A i) (covDeriv (X i) β A ε) := by
   simp only [boundary_gaugeCovariantDeriv X β κ ρ g A ε hκ, map_sub, Finset.sum_sub_distrib,
-    doubleDivergence_superpotential X β κ ρ g A ε hX, zero_sub, green_one X β κ A ε hκ,
+    sum_vectorFieldDerivation_sum_superpotential_eq_zero X β κ ρ g A ε hX,
+    zero_sub, green_one X β κ A ε hκ,
     gaugeTranspose_euler X β ρ g A hX hβ hg hJ, map_zero, LinearMap.zero_apply, zero_add]
 
 end TauCeti.YangMills

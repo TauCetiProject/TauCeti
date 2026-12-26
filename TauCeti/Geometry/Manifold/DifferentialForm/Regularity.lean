@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.Algebra.SmoothFunctions
 public import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 public import TauCeti.Geometry.Manifold.DifferentialForm.Support
 public import TauCeti.Geometry.Manifold.DifferentialForm.Chart
@@ -634,6 +635,18 @@ def ofFunction [IsManifold I 1 M] (f : C^∞⟮I, M; 𝓘(ℝ, F), F⟯) : Smoot
 theorem coe_ofFunction [IsManifold I 1 M] (f : C^∞⟮I, M; 𝓘(ℝ, F), F⟯) :
     (ofFunction f : RoughForm I M F 0) = RoughForm.ofFunction I f :=
   (rfl)
+
+@[simp]
+theorem ofFunction_add [IsManifold I 1 M] (f g : C^∞⟮I, M; 𝓘(ℝ, F), F⟯) :
+    ofFunction (f + g) = ofFunction f + ofFunction g := by
+  ext x v
+  simp [RoughForm.ofFunction_apply]
+
+@[simp]
+theorem ofFunction_smul [IsManifold I 1 M] (c : ℝ) (f : C^∞⟮I, M; 𝓘(ℝ, F), F⟯) :
+    ofFunction (c • f) = c • ofFunction f := by
+  ext x v
+  simp [RoughForm.ofFunction_apply]
 
 /-- Evaluating the smooth `0`-form of a function on the empty tuple of tangent vectors recovers the
 function. -/

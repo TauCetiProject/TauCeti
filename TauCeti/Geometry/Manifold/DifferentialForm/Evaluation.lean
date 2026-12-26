@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
-public import TauCeti.Geometry.Manifold.VectorField.Derivation
-import TauCeti.Geometry.Manifold.DifferentialForm.Squared
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
@@ -15,15 +13,13 @@ import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 A smooth vector-valued form applied to a tuple of smooth fields gives a smooth function.
 Bundling that function allows its derivatives to enter subsequent component calculations.
-For scalar functions, the alternating evaluation of the second exterior derivative gives
-commutation of the directional derivatives in commuting directions.
 -/
 
 public section
 
 noncomputable section
 
-open Bundle VectorField
+open Bundle
 open scoped Manifold ContDiff
 
 namespace TauCeti
@@ -49,6 +45,35 @@ theorem evalFields_apply (η : SmoothForm I M F k)
     evalFields η V x = η.val x (fun i ↦ V i x) :=
   (rfl)
 
+section
+
+variable (V : Fin k → Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯)
+
+@[simp]
+theorem evalFields_zero : evalFields (0 : SmoothForm I M F k) V = 0 := by
+  ext x
+  simp
+
+@[simp]
+theorem evalFields_add (η θ : SmoothForm I M F k) :
+    evalFields (η + θ) V = evalFields η V + evalFields θ V := by
+  ext x
+  simp
+
+@[simp]
+theorem evalFields_neg (η : SmoothForm I M F k) :
+    evalFields (-η) V = -evalFields η V := by
+  ext x
+  simp
+
+@[simp]
+theorem evalFields_smul (c : ℝ) (η : SmoothForm I M F k) :
+    evalFields (c • η) V = c • evalFields η V := by
+  ext x
+  simp
+
+end
+
 variable (X Y : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯)
 
 theorem evalFields_one (b : SmoothForm I M F 1) (x : M) :
@@ -73,32 +98,13 @@ theorem evalFields_swap (η : SmoothForm I M F 2) :
   rw [ContMDiffMap.coe_neg, Pi.neg_apply, evalFields_two, evalFields_two]
   exact (η.val x).apply_vecCons_swap (Y x) (X x)
 
-end SmoothForm
-
-/-- Smooth vector fields with vanishing Lie bracket induce commuting derivations. This
-holds for every model with corners, with no completeness assumption on the model space. -/
-theorem vectorFieldDerivation_comm_of_mlieBracket_eq_zero
-    (X Y : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) (hX : ∀ x, mlieBracket I X Y x = 0)
-    (f : C^∞⟮I, M; ℝ⟯) :
-    vectorFieldDerivation X (vectorFieldDerivation Y f) =
-      vectorFieldDerivation Y (vectorFieldDerivation X f) := by
-  let df := mextDerivₗ I 0 (SmoothForm.ofFunction f)
-  have he (Z : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) :
-      (fun y ↦ df.val y ![Z y]) = vectorFieldDerivation Z f := by
-    funext y
-    rw [ContMDiffSection.vectorFieldDerivation_apply_apply]
-    unfold df
-    rw [mextDerivₗ_zero_apply, SmoothForm.ofFunction_apply_zero]
-  have hd : mextDeriv df.val = 0 := by
-    unfold df
-    rw [mextDerivₗ_apply, SmoothForm.mextDeriv_mextDeriv]
+@[simp]
+theorem evalFields_self (η : SmoothForm I M F 2) :
+    evalFields η ![X, X] = 0 := by
   ext x
-  have h := SmoothForm.mextDeriv_apply_one (φ := df)
-    (X.contMDiff.mdifferentiable (by simp) x) (Y.contMDiff.mdifferentiable (by simp) x)
-  rw [hd, Pi.zero_apply, zero_apply, he, he, hX,
-    (df.val x).map_coord_zero 0 (Matrix.cons_val_zero _ _), sub_zero] at h
-  rw [ContMDiffSection.vectorFieldDerivation_apply_apply,
-    ContMDiffSection.vectorFieldDerivation_apply_apply]
-  exact sub_eq_zero.mp h.symm
+  rw [evalFields_two]
+  exact (η.val x).map_eq_zero_of_eq _ (i := 0) (j := 1) rfl (by decide)
+
+end SmoothForm
 
 end TauCeti
