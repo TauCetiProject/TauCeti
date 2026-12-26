@@ -68,6 +68,8 @@ operators over an `RCLike` field, with the structure an instance provides in a c
 * `IsScalarTower.pow_smul_eq_algebraMap_add_of_le`: scaling an equation
   `r ^ j • z = algebraMap A B a + r ^ (j + m) • w` in a scalar tower `S → A → B` up to any
   exponent `k ≥ j`.
+* `Units.smul_eq_smul_of_algebraMap_eq`: a unit of an `R`-algebra that comes from `r : R` acts on
+  modules as `r`.
 -/
 
 public section
@@ -282,3 +284,9 @@ theorem IsScalarTower.pow_smul_eq_algebraMap_add_of_le {S A B : Type*} [CommSemi
     map_smul (IsScalarTower.toAlgHom S A B) (r ^ d) a
   simp only [add_tsub_cancel_left, hmap, pow_add, mul_comm (r ^ j), mul_smul, hz, smul_add,
     add_assoc]
+
+/-- A unit `u` of an `R`-algebra `A` that comes from `r : R` acts on `A`-modules as `r`. -/
+theorem Units.smul_eq_smul_of_algebraMap_eq {R A M : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M] {r : R} {u : Aˣ}
+    (h : algebraMap R A r = u) (x : M) : u • x = r • x := by
+  rw [Units.smul_def, ← h, algebraMap_smul]

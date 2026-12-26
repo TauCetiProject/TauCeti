@@ -31,6 +31,12 @@ iterates of a scalar multiple `c • φ` are the iterates of `φ`, scaled by the
   `φ`.
 * `LinearMap.iterate_mul_apply_eq_zpow_smul`: if `σ` fixes `c`, an equation `φ^[n] x = c ^ k • x`
   for a `σ`-semilinear map `φ` persists for the multiples of `n`.
+* `LinearMap.iterate_map_zpow_smul`: if `σ` fixes the unit `u`, the iterates of a `σ`-semilinear
+  map commute with the powers of `u`.
+* `LinearMap.iterate_mul_apply_eq_units_zpow_smul`: if `σ` fixes the unit `u`, an equation
+  `φ^[n] x = u ^ k • x` for a `σ`-semilinear map `φ` persists for the multiples of `n`.
+* `LinearMap.iterate_zpow_smul_iterate`: if `σ` fixes the unit `u`, the iterates of
+  `u ^ c • φ^[d]` for a `σ`-semilinear map `φ` are the `u ^ (c * m) • φ^[d * m]`.
 * `TauCeti.iterate_map_eq_zero_of_le`: an iterate killing a vector is followed by iterates
   killing it.
 * `TauCeti.iterate_map_sum`: the iterates of an additive map preserve finite sums.
@@ -116,5 +122,39 @@ theorem iterate_mul_apply_eq_zpow_smul {E V : Type*} [DivisionRing E] [AddCommMo
     (hx : φ^[n] x = c ^ k • x) (m : ℕ) : φ^[n * m] x = c ^ (k * m) • x := by
   rw [TauCeti.iterate_mul_apply_eq_pow_smul φ (by rw [map_zpow₀, hc]) hx m, ← zpow_natCast,
     ← zpow_mul]
+
+/-- If `σ` fixes the unit `u`, the iterates of a `σ`-semilinear map commute with the powers
+of `u`. -/
+theorem iterate_map_zpow_smul {E V : Type*} [Semiring E] [AddCommMonoid V] [Module E V]
+    {σ : E →+* E} (φ : V →ₛₗ[σ] V) {u : Eˣ} (hu : σ u = u) (c : ℤ) (d : ℕ) (x : V) :
+    φ^[d] (u ^ c • x) = u ^ c • φ^[d] x := by
+  have hu' : σ ↑(u ^ c) = ↑(u ^ c) := by
+    have : Units.map (σ : E →* E) (u ^ c) = u ^ c := by
+      rw [map_zpow, show Units.map (σ : E →* E) u = u from Units.ext hu]
+    exact congrArg Units.val this
+  rw [Units.smul_def, TauCeti.iterate_map_smulₛₗ, Function.iterate_fixed hu', ← Units.smul_def]
+
+/-- If `σ` fixes the unit `u` and an iterate of a `σ`-semilinear map satisfies
+`φ^[n] x = u ^ k • x`, then `φ^[n * m] x = u ^ (k * m) • x`. This is
+`LinearMap.iterate_mul_apply_eq_zpow_smul` over a ring that need not be a division ring. -/
+theorem iterate_mul_apply_eq_units_zpow_smul {E V : Type*} [Semiring E] [AddCommMonoid V]
+    [Module E V] {σ : E →+* E} {φ : V →ₛₗ[σ] V} {u : Eˣ} (hu : σ u = u) {n : ℕ} {k : ℤ} {x : V}
+    (hx : φ^[n] x = u ^ k • x) (m : ℕ) : φ^[n * m] x = u ^ (k * m) • x := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [Nat.mul_succ, Function.iterate_add_apply, hx, iterate_map_zpow_smul φ hu, ih, smul_smul,
+      ← zpow_add, Nat.cast_succ, mul_add_one, add_comm]
+
+/-- If `σ` fixes the unit `u`, the iterates of `u ^ c • φ^[d]` for a `σ`-semilinear map `φ` are
+`(u ^ c • φ^[d])^[m] = u ^ (c * m) • φ^[d * m]`. -/
+theorem iterate_zpow_smul_iterate {E V : Type*} [Semiring E] [AddCommMonoid V] [Module E V]
+    {σ : E →+* E} (φ : V →ₛₗ[σ] V) {u : Eˣ} (hu : σ u = u) (c : ℤ) (d m : ℕ) :
+    (u ^ c • φ^[d])^[m] = u ^ (c * m) • φ^[d * m] := by
+  have hcomm : Function.Commute (u ^ c • · : V → V) φ^[d] := fun x ↦
+    (iterate_map_zpow_smul φ hu c d x).symm
+  rw [show u ^ c • φ^[d] = (u ^ c • · : V → V) ∘ φ^[d] from rfl, hcomm.comp_iterate, smul_iterate,
+    ← Function.iterate_mul, zpow_mul, zpow_natCast]
+  rfl
 
 end LinearMap

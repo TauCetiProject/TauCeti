@@ -12,7 +12,11 @@ public import Mathlib.Algebra.Algebra.Basic
 
 Let `σ : A →+* B` be a ring homomorphism between algebras over `F` and `F'` which restricts to
 `τ : F →+* F'` on scalars. A map which is semilinear along `σ` is semilinear along `τ`. The case
-`τ = id` is `LinearMap.map_smul_of_tower_of_map_algebraMap`.
+`τ = id` is `LinearMap.map_smul_of_tower_of_map_algebraMap`. The resulting `τ`-semilinear map is
+`LinearMap.restrictScalarsₛₗ`.
+
+If an endomorphism `σ` of an algebra restricts to `τ` on scalars, its powers restrict to those of
+`τ` (`RingHom.pow_algebraMap`).
 
 A `σ`-semilinear map between algebras that sends `1` to `1` acts on scalars by `σ`
 (`LinearMap.map_algebraMap_of_map_one`).
@@ -20,15 +24,41 @@ A `σ`-semilinear map between algebras that sends `1` to `1` acts on scalars by 
 
 public section
 
+/-- If `σ` restricts to `τ` on scalars, then `σ ^ n` restricts to `τ ^ n`. -/
+theorem RingHom.pow_algebraMap {F A : Type*} [CommSemiring F] [Semiring A] [Algebra F A]
+    {σ : A →+* A} {τ : F →+* F} (h : ∀ a, σ (algebraMap F A a) = algebraMap F A (τ a)) (n : ℕ)
+    (a : F) : (σ ^ n) (algebraMap F A a) = algebraMap F A ((τ ^ n) a) := by
+  have := Function.Semiconj.iterate_right (f := algebraMap F A) (fun a ↦ (h a).symm) n
+  simpa using (this.eq a).symm
+
+section Tower
+
+variable {F F' A B M N : Type*} [CommSemiring F] [CommSemiring F'] [Semiring A] [Semiring B]
+  [Algebra F A] [Algebra F' B] [AddCommMonoid M] [Module A M] [Module F M] [IsScalarTower F A M]
+  [AddCommMonoid N] [Module B N] [Module F' N] [IsScalarTower F' B N] {σ : A →+* B} {τ : F →+* F'}
+
 /-- A `σ`-semilinear map is semilinear along `τ` for the scalars of `F`, if `σ` restricts to `τ`
 on scalars. -/
-theorem LinearMap.map_smulₛₗ_of_tower_of_map_algebraMap {F F' A B M N : Type*} [CommSemiring F]
-    [CommSemiring F'] [Semiring A] [Semiring B] [Algebra F A] [Algebra F' B] [AddCommMonoid M]
-    [Module A M] [Module F M] [IsScalarTower F A M] [AddCommMonoid N] [Module B N] [Module F' N]
-    [IsScalarTower F' B N] {σ : A →+* B} {τ : F →+* F'}
+theorem LinearMap.map_smulₛₗ_of_tower_of_map_algebraMap
     (hσ : ∀ a, σ (algebraMap F A a) = algebraMap F' B (τ a)) (f : M →ₛₗ[σ] N) (a : F) (x : M) :
     f (a • x) = τ a • f x := by
   rw [← algebraMap_smul A a x, f.map_smulₛₗ, hσ, algebraMap_smul]
+
+/-- Restriction of scalars of a semilinear map: a `σ`-semilinear map, as a `τ`-semilinear map, if
+`σ` restricts to `τ` on scalars. For linear maps this is `LinearMap.restrictScalars`. -/
+def LinearMap.restrictScalarsₛₗ (hσ : ∀ a, σ (algebraMap F A a) = algebraMap F' B (τ a))
+    (f : M →ₛₗ[σ] N) : M →ₛₗ[τ] N where
+  toFun := f
+  map_add' := map_add f
+  map_smul' := f.map_smulₛₗ_of_tower_of_map_algebraMap hσ
+
+/-- Restriction of scalars does not change the underlying function. -/
+@[simp]
+theorem LinearMap.coe_restrictScalarsₛₗ (hσ : ∀ a, σ (algebraMap F A a) = algebraMap F' B (τ a))
+    (f : M →ₛₗ[σ] N) : ⇑(f.restrictScalarsₛₗ hσ) = f :=
+  (rfl)
+
+end Tower
 
 /-- A `σ`-semilinear map `f` between algebras with `f 1 = 1` acts on scalars by `σ`. -/
 theorem LinearMap.map_algebraMap_of_map_one {R S A B : Type*} [CommSemiring R] [CommSemiring S]
