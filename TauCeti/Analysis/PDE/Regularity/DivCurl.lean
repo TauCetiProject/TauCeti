@@ -8,8 +8,10 @@ module
 public import TauCeti.Analysis.Fourier.RieszTransform.Basic
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import TauCeti.Analysis.Fourier.LpSpace
-import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
+import TauCeti.MeasureTheory.Function.Lp.FiniteDimensional
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Basic
 
 /-!
 # The div–curl estimate on the whole space
@@ -42,7 +44,8 @@ one-forms in the norm `‖∇u‖_p`, which contains the homogeneous Sobolev spa
 which these are dense.
 
 For divergence-free vector fields this is the estimate of the gradient by the vorticity,
-`TauCeti.exists_eLpNorm_weakFDeriv_le_eLpNorm_sub_adjoint`.
+`TauCeti.exists_eLpNorm_weakFDeriv_le_eLpNorm_sub_adjoint`, which is deduced from the estimate
+here.
 
 ## Main statements
 
@@ -193,30 +196,15 @@ private theorem eLpNorm_neg_sub_sum_le {p : ℝ≥0∞} (hp : 1 ≤ p) (a : Lp �
   · rw [eLpNorm_congr_ae (Lp.coeFn_finsetSum _ _)]
     exact eLpNorm_sum_le hp
 
-/-- `Rᵥ R_w` costs `C * C` on `Lᵖ` for unit vectors `v` and `w`, if each Riesz transform `R_y`
-costs `C * ‖y‖`. -/
-private theorem eLpNorm_rieszTransform_rieszTransform_le {p : ℝ≥0∞} {C : ℝ≥0}
-    (hC : ∀ (v : E) (f : Lp ℂ 2 (volume : Measure E)),
-      eLpNorm (rieszTransform ℂ v f) p volume ≤ C * ‖v‖₊ * eLpNorm f p volume)
-    {v w : E} (hv : ‖v‖ = 1) (hw : ‖w‖ = 1) (f : Lp ℂ 2 (volume : Measure E)) :
-    eLpNorm (rieszTransform ℂ v (rieszTransform ℂ w f)) p volume ≤
-      C * C * eLpNorm f p volume := by
-  have hv' : ‖v‖₊ = 1 := NNReal.eq hv
-  have hw' : ‖w‖₊ = 1 := NNReal.eq hw
-  calc _ ≤ C * ‖v‖₊ * (C * ‖w‖₊ * eLpNorm f p volume) :=
-        (hC v _).trans (by gcongr; exact hC w f)
-    _ = C * C * eLpNorm f p volume := by
-        simp only [hv', hw', ENNReal.coe_one, mul_one]
-        ring
-
 /-- The `Lᵖ` bound for one scalar entry `ℓ (U v e)` of the derivative, from the Riesz-transform
 identity, for unit vectors `v` and `e`. -/
 private theorem eLpNorm_apply_apply_le {p : ℝ≥0∞} (hp : 1 ≤ p) {C : ℝ≥0}
-    (hC : ∀ (v : E) (f : Lp ℂ 2 (volume : Measure E)),
-      eLpNorm (rieszTransform ℂ v f) p volume ≤ C * ‖v‖₊ * eLpNorm f p volume)
+    (hC : ∀ (v w : E) (f : Lp ℂ 2 (volume : Measure E)),
+      eLpNorm (rieszTransform ℂ v (rieszTransform ℂ w f)) p volume ≤
+        C * ‖v‖₊ * ‖w‖₊ * eLpNorm f p volume)
     (hU : HasWeakFDerivOn volume ⊤ u U) (hu : MemLp u 2 volume) (hU₂ : MemLp U 2 volume)
     (b : OrthonormalBasis ι ℝ E) (ℓ : V →L[ℝ] ℝ) {v e : E} (hv : ‖v‖ = 1) (he : ‖e‖ = 1) :
-    eLpNorm (fun x ↦ ℓ (U x v e)) p volume ≤ C * C * ‖ℓ‖₊ *
+    eLpNorm (fun x ↦ ℓ (U x v e)) p volume ≤ C * ‖ℓ‖₊ *
       (eLpNorm (fun x ↦ ∑ k, U x (b k) (b k)) p volume +
         Fintype.card ι * eLpNorm (fun x ↦ U x - (U x).flip) p volume) := by
   set g : E → E → Lp ℂ 2 (volume : Measure E) := fun y w ↦
@@ -260,49 +248,18 @@ private theorem eLpNorm_apply_apply_le {p : ℝ≥0∞} (hp : 1 ≤ p) {C : ℝ�
           hU.compLp_eq_neg_rieszTransform_sub_sum_rieszTransform hu hU₂ b ℓ v e
         rw [hid]
         exact eLpNorm_neg_sub_sum_le hp _ _
-    _ ≤ C * C * (‖ℓ‖₊ * eLpNorm (fun x ↦ ∑ k, U x (b k) (b k)) p volume) +
-          ∑ _k : ι, C * C * (‖ℓ‖₊ * eLpNorm (fun x ↦ U x - (U x).flip) p volume) := by
+    _ ≤ C * (‖ℓ‖₊ * eLpNorm (fun x ↦ ∑ k, U x (b k) (b k)) p volume) +
+          ∑ _k : ι, C * (‖ℓ‖₊ * eLpNorm (fun x ↦ U x - (U x).flip) p volume) := by
+        have hv' : ‖v‖₊ = 1 := NNReal.eq hv
         gcongr with k
-        · exact (eLpNorm_rieszTransform_rieszTransform_le hC hv he _).trans (by gcongr)
-        · exact (eLpNorm_rieszTransform_rieszTransform_le hC hv (b.norm_eq_one k) _).trans
-            (by gcongr; exact hD k)
+        · have he' : ‖e‖₊ = 1 := NNReal.eq he
+          exact (hC v e S).trans (by simp only [hv', he', ENNReal.coe_one, mul_one]; gcongr)
+        · have hb : ‖b k‖₊ = 1 := NNReal.eq (b.norm_eq_one k)
+          exact (hC v (b k) (D k)).trans
+            (by simp only [hv', hb, ENNReal.coe_one, mul_one]; gcongr; exact hD k)
     _ = _ := by
         rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
         ring
-
-omit [FiniteDimensional ℝ E] [BorelSpace E] in
-/-- A field `U` of bilinear maps is controlled in `Lᵖ` by its scalar entries `cₐ* (U bₗ bⱼ)`, for an
-orthonormal basis `b` of `E` and a basis `c` of `V` with coordinate functionals `cₐ*`. -/
-private theorem eLpNorm_le_sum_sum_sum_eLpNorm_coord [FiniteDimensional ℝ V] {p : ℝ≥0∞}
-    (hp : 1 ≤ p) {κ : Type*} [Fintype κ] (c : Module.Basis κ ℝ V) (b : OrthonormalBasis ι ℝ E)
-    {μ : Measure E} (hU : AEStronglyMeasurable U μ) :
-    eLpNorm U p μ ≤ ∑ l, ∑ j, ∑ a, ‖c a‖₊ *
-      eLpNorm (fun x ↦ LinearMap.toContinuousLinearMap (c.coord a) (U x (b l) (b j))) p μ := by
-  set ℓ : κ → V →L[ℝ] ℝ := fun a ↦ LinearMap.toContinuousLinearMap (c.coord a)
-  have hℓ (w : V) : ‖w‖ ≤ ∑ a, ‖c a‖ * ‖ℓ a w‖ := by
-    conv_lhs => rw [← c.sum_repr w]
-    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun a _ ↦ ?_)
-    simp [ℓ, norm_smul, mul_comm]
-  calc eLpNorm U p μ
-      ≤ eLpNorm (∑ l, ∑ j, ∑ a, fun x ↦ ‖c a‖ * ‖ℓ a (U x (b l) (b j))‖) p μ := by
-        refine eLpNorm_mono_ae_real (F := E →L[ℝ] E →L[ℝ] V) hU (.of_forall fun x ↦ ?_)
-        simp only [Finset.sum_apply]
-        refine ((U x).opNorm_le_sum_norm_apply_orthonormalBasis b).trans
-          (Finset.sum_le_sum fun l _ ↦ ?_)
-        exact ((U x (b l)).opNorm_le_sum_norm_apply_orthonormalBasis b).trans
-          (Finset.sum_le_sum fun j _ ↦ hℓ _)
-    _ ≤ ∑ l, ∑ j, ∑ a, eLpNorm (fun x ↦ ‖c a‖ * ‖ℓ a (U x (b l) (b j))‖) p μ :=
-        (eLpNorm_sum_le hp).trans (Finset.sum_le_sum fun l _ ↦ (eLpNorm_sum_le hp).trans
-          (Finset.sum_le_sum fun j _ ↦ eLpNorm_sum_le hp))
-    _ = _ := by
-        refine Finset.sum_congr rfl fun l _ ↦ Finset.sum_congr rfl fun j _ ↦
-          Finset.sum_congr rfl fun a _ ↦ ?_
-        have h : (fun x ↦ ‖c a‖ * ‖ℓ a (U x (b l) (b j))‖) =
-            ‖c a‖ • fun x ↦ ‖ℓ a (U x (b l) (b j))‖ := rfl
-        have hm : AEStronglyMeasurable (fun x ↦ ℓ a (U x (b l) (b j))) μ :=
-          (ℓ a ∘L apply ℝ V (b j) ∘L apply ℝ (E →L[ℝ] V) (b l)).continuous
-            |>.comp_aestronglyMeasurable hU
-        rw [h, eLpNorm_const_smul, eLpNorm_norm _ hm, eNorm_norm, eNorm_eq_nnNorm]
 
 /-- **The div–curl estimate.** For `1 < p < ∞` there is a constant `C`, depending only on `E`,
 `V` and `p`, such that every `V`-valued one-form `u ∈ L²` with weak derivative `U ∈ L²` satisfies
@@ -318,31 +275,26 @@ theorem exists_eLpNorm_weakFDeriv_le_eLpNorm_sum_add_eLpNorm_sub_flip [FiniteDim
       MemLp U 2 volume →
       eLpNorm U p volume ≤ C * (eLpNorm (fun x ↦ ∑ k, U x (b k) (b k)) p volume +
         eLpNorm (fun x ↦ U x - (U x).flip) p volume) := by
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · -- In dimension zero every derivative vanishes.
-    refine ⟨0, fun b u U _ _ hU₂ ↦ ?_⟩
-    refine (eLpNorm_mono_ae_real (F := E →L[ℝ] E →L[ℝ] V) (g := 0) hU₂.aestronglyMeasurable
-      (.of_forall fun x ↦ ?_)).trans ?_
-    · simp [Subsingleton.elim (U x) 0]
-    · simp
-  obtain ⟨C, hC⟩ := exists_eLpNorm_rieszTransform_le (E := E) (F := ℂ) hp hp_top
+  obtain ⟨C, hC⟩ := exists_eLpNorm_rieszTransform_rieszTransform_le (E := E) (F := ℂ) hp hp_top
+  have : Fact (1 ≤ p) := ⟨hp.le⟩
   set c := Module.finBasis ℝ V
   set ℓ : Fin (Module.finrank ℝ V) → V →L[ℝ] ℝ := fun a ↦
     LinearMap.toContinuousLinearMap (c.coord a)
   set n := Fintype.card ι
   set M : ℝ≥0 := ∑ a, ‖c a‖₊ * ‖ℓ a‖₊
-  refine ⟨n * n * M * (C * C) * (1 + n), fun b u U hu hU hU₂ ↦ ?_⟩
+  refine ⟨n * n * M * C * (1 + n), fun b u U hu hU hU₂ ↦ ?_⟩
   set A := eLpNorm (fun x ↦ ∑ k, U x (b k) (b k)) p volume
   set B := eLpNorm (fun x ↦ U x - (U x).flip) p volume
   -- Each entry `ℓ a (U bₗ bⱼ)` is bounded by `eLpNorm_apply_apply_le`.
-  have hentry (l j : ι) : ∑ a, ‖c a‖₊ * eLpNorm (fun x ↦ ℓ a (U x (b l) (b j))) p volume ≤
-      M * (C * C * (A + n * B)) := by
-    calc _ ≤ ∑ a, (‖c a‖₊ : ℝ≥0∞) * (C * C * ‖ℓ a‖₊ * (A + n * B)) :=
+  have hentry (l j : ι) : ∑ a, ‖c a‖ₑ * eLpNorm (fun x ↦ c.coord a (U x (b l) (b j))) p volume ≤
+      M * (C * (A + n * B)) := by
+    calc _ ≤ ∑ a, (‖c a‖₊ : ℝ≥0∞) * (C * ‖ℓ a‖₊ * (A + n * B)) :=
           Finset.sum_le_sum fun a _ ↦ by
+            rw [eNorm_eq_nnNorm]
             gcongr
             exact eLpNorm_apply_apply_le hp.le hC hU hu hU₂ b (ℓ a) (b.norm_eq_one l)
               (b.norm_eq_one j)
-      _ = M * (C * C * (A + n * B)) := by
+      _ = M * (C * (A + n * B)) := by
           simp only [M]
           push_cast
           rw [Finset.sum_mul]
@@ -352,31 +304,21 @@ theorem exists_eLpNorm_weakFDeriv_le_eLpNorm_sum_add_eLpNorm_sub_flip [FiniteDim
     gcongr
     · exact le_mul_of_one_le_left' le_self_add
     · exact le_add_self
+  -- Expand `U` in the orthonormal basis `b` twice, and its values in the basis `c`.
+  have hUm : AEStronglyMeasurable U volume := hU₂.aestronglyMeasurable
   calc eLpNorm U p volume
-      ≤ ∑ l, ∑ j, ∑ a, ‖c a‖₊ * eLpNorm (fun x ↦ ℓ a (U x (b l) (b j))) p volume :=
-        eLpNorm_le_sum_sum_sum_eLpNorm_coord hp.le c b hU₂.aestronglyMeasurable
-    _ ≤ ∑ _l : ι, ∑ _j : ι, M * (C * C * (A + n * B)) :=
+      ≤ ∑ l, ∑ j, ∑ a, ‖c a‖ₑ * eLpNorm (fun x ↦ c.coord a (U x (b l) (b j))) p volume :=
+        (hUm.eLpNorm_le_sum_eLpNorm_apply b hp.le).trans <| Finset.sum_le_sum fun l _ ↦
+          ((hUm.apply_continuousLinearMap (b l)).eLpNorm_le_sum_eLpNorm_apply b hp.le).trans <|
+            Finset.sum_le_sum fun j _ ↦ c.eLpNorm_le_sum_enorm_mul_eLpNorm_coord
+              ((hUm.apply_continuousLinearMap (b l)).apply_continuousLinearMap (b j))
+    _ ≤ ∑ _l : ι, ∑ _j : ι, M * (C * (A + n * B)) :=
         Finset.sum_le_sum fun l _ ↦ Finset.sum_le_sum fun j _ ↦ hentry l j
     _ ≤ _ := by
         simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-        calc (n : ℝ≥0∞) * (n * (M * (C * C * (A + n * B))))
-            ≤ n * (n * (M * (C * C * ((1 + n) * (A + B))))) := by gcongr
+        calc (n : ℝ≥0∞) * (n * (M * (C * (A + n * B))))
+            ≤ n * (n * (M * (C * ((1 + n) * (A + B))))) := by gcongr
           _ = _ := by push_cast; ring
-
-/-- A bounded operator `L` applied to `f` is controlled in `Lᵖ` by `L` applied to `g` and by
-`f - g`. -/
-private theorem eLpNorm_apply_le_add {α F G : Type*} [MeasurableSpace α] [NormedAddCommGroup F]
-    [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G] {μ : Measure α} {p : ℝ≥0∞}
-    (hp : 1 ≤ p) (L : F →L[ℝ] G) {c : ℝ} (hc : ∀ y, ‖L y‖ ≤ c * ‖y‖) {f g : α → F}
-    (hm : AEStronglyMeasurable (f - g) μ) :
-    eLpNorm (fun x ↦ L (f x)) p μ ≤
-      eLpNorm (fun x ↦ L (g x)) p μ + ENNReal.ofReal c * eLpNorm (f - g) p μ := by
-  calc _ = eLpNorm ((fun x ↦ L (g x)) + fun x ↦ L ((f - g) x)) p μ := by
-        congr 1
-        ext x
-        simp
-    _ ≤ _ := (eLpNorm_add_le hp).trans (add_le_add le_rfl (eLpNorm_le_mul_eLpNorm_of_ae_le_mul
-        (L.continuous.comp_aestronglyMeasurable hm) (.of_forall fun x ↦ hc _) p))
 
 omit [FiniteDimensional ℝ E] [BorelSpace E] in
 /-- **The div–curl estimate passes to `Lᵖ` limits.** If the derivatives `W n` satisfy the div–curl
@@ -407,20 +349,24 @@ theorem eLpNorm_le_eLpNorm_sum_add_eLpNorm_sub_flip_of_tendsto {α : Type*} {l :
   have hLc_le (T : E →L[ℝ] E →L[ℝ] V) : ‖Lc T‖ ≤ 2 * ‖T‖ := by
     rw [hLc, two_mul]
     exact (norm_sub_le (E := E →L[ℝ] E →L[ℝ] V) _ _).trans_eq (by rw [opNorm_flip])
-  have key : ∀ᶠ n in l, eLpNorm U p μ ≤ C * (A + B) + K * eLpNorm (W n - U) p μ := by
-    filter_upwards [hlim.eventually (gt_mem_nhds zero_lt_one)] with n hn
-    -- `W n - U` has finite norm, so it is measurable.
-    have hm : AEStronglyMeasurable (W n - U) μ := by
-      by_contra h
-      rw [eLpNorm_of_not_aestronglyMeasurable h] at hn
-      exact not_top_lt hn
+  have key (n : α) : eLpNorm U p μ ≤ C * (A + B) + K * eLpNorm (W n - U) p μ := by
     set D := eLpNorm (W n - U) p μ
     have hA : eLpNorm (fun x ↦ ∑ k, W n x (b k) (b k)) p μ ≤ A + Fintype.card ι * D := by
-      simpa only [hLd, ENNReal.ofReal_natCast] using
-        eLpNorm_apply_le_add (F := E →L[ℝ] E →L[ℝ] V) hp Ld hLd_le hm
+      have h := Ld.eLpNorm_comp_le_eLpNorm_comp_add_mul_eLpNorm_sub (𝕜 := ℝ) (𝕜₂ := ℝ)
+        (E := E →L[ℝ] E →L[ℝ] V) (f := W n) (g := U) (μ := μ) hp
+      simp only [hLd] at h
+      refine h.trans ?_
+      gcongr
+      rw [← ofReal_norm, ← ENNReal.ofReal_natCast]
+      exact ENNReal.ofReal_le_ofReal (opNorm_le_bound _ (Nat.cast_nonneg _) hLd_le)
     have hB : eLpNorm (fun x ↦ W n x - (W n x).flip) p μ ≤ B + 2 * D := by
-      simpa only [hLc, ENNReal.ofReal_ofNat] using eLpNorm_apply_le_add (F := E →L[ℝ] E →L[ℝ] V)
-        (G := E →L[ℝ] E →L[ℝ] V) hp Lc hLc_le hm
+      have h := Lc.eLpNorm_comp_le_eLpNorm_comp_add_mul_eLpNorm_sub (𝕜 := ℝ) (𝕜₂ := ℝ)
+        (E := E →L[ℝ] E →L[ℝ] V) (F := E →L[ℝ] E →L[ℝ] V) (f := W n) (g := U) (μ := μ) hp
+      simp only [hLc] at h
+      refine h.trans ?_
+      gcongr
+      rw [← ofReal_norm, ← ENNReal.ofReal_ofNat]
+      exact ENNReal.ofReal_le_ofReal (opNorm_le_bound _ zero_le_two hLc_le)
     calc eLpNorm U p μ = eLpNorm (W n - (W n - U)) p μ := by rw [sub_sub_cancel]
       _ ≤ eLpNorm (W n) p μ + D := eLpNorm_sub_le (E := E →L[ℝ] E →L[ℝ] V) hp
       _ ≤ C * ((A + Fintype.card ι * D) + (B + 2 * D)) + D := by
@@ -432,7 +378,7 @@ theorem eLpNorm_le_eLpNorm_sum_add_eLpNorm_sub_flip_of_tendsto {α : Type*} {l :
   have hlim' : Tendsto (fun n ↦ C * (A + B) + K * eLpNorm (W n - U) p μ) l
       (𝓝 (C * (A + B))) := by
     simpa using tendsto_const_nhds.add (ENNReal.Tendsto.const_mul hlim (Or.inr hK))
-  exact ge_of_tendsto hlim' key
+  exact ge_of_tendsto hlim' (.of_forall key)
 
 /-- **The div–curl estimate for compactly supported `C¹` one-forms.** For `1 < p < ∞` there is a
 constant `C`, depending only on `E`, `V` and `p`, such that every compactly supported `C¹` one-form
