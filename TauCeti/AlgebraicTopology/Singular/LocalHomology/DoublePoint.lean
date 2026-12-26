@@ -14,9 +14,11 @@ import TauCeti.AlgebraicTopology.Singular.LocalHomology.FrameChange
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Isolating
 import TauCeti.Analysis.Analytic.IsolatedCriticalPoints
 import TauCeti.Analysis.Calculus.DSlope.Analytic
-import TauCeti.Analysis.Calculus.DSlope.Integral
+import TauCeti.Analysis.Calculus.DSlope.Continuous
+import TauCeti.Analysis.Calculus.FDeriv.RestrictScalars
 import TauCeti.Geometry.Symplectic.JHolomorphic.Coincidence
 import TauCeti.LinearAlgebra.Complex.Determinant
+import TauCeti.Topology.Separation.Hausdorff
 
 /-!
 # The count of double points near a critical point of a holomorphic curve
@@ -84,18 +86,6 @@ namespace HomologicalOrientation
 variable {n : ℕ} (o : HomologicalOrientation (ℂ × ℂ) (ℂ × ℂ) n)
   (hn : finrank ℝ (ℂ × ℂ) = n) {F D : C(ℂ × ℂ, ℂ × ℂ)} {u : ℂ → ℂ × ℂ}
 
-/-- The divided difference vanishes at the double points and at the critical points. -/
-private theorem dslope_eq_zero_iff {a b : ℂ} :
-    dslope u a b = 0 ↔ a ≠ b ∧ u a = u b ∨ a = b ∧ deriv u a = 0 := by
-  rcases eq_or_ne a b with rfl | h
-  · simp
-  · rw [← smul_eq_zero_iff_right (sub_ne_zero.2 h.symm), sub_smul_dslope, sub_eq_zero]
-    simp [h, eq_comm]
-
-private theorem isOpen_offDiag {U : Set ℂ} (hU : IsOpen U) : IsOpen U.offDiag := by
-  rw [offDiag_eq_sep_prod]
-  exact (hU.prod hU).inter (isOpen_ne_fun continuous_fst continuous_snd)
-
 include hn in
 /-- **The local intersection number at a double point through the divided difference.** Let
 `u z = u w` with `z ≠ w`. If near `(z, w)` the map `F` is the difference `(a, b) ↦ u a - u b` and
@@ -106,6 +96,7 @@ theorem localIndex_eq_localIndex_dslope {q : ℂ × ℂ} (hq : q.1 ≠ q.2) (h :
     o.localIndex o F q = o.localIndex o D q := by
   let T : ℂ × ℂ → ℂ × ℂ →L[ℝ] ℂ × ℂ := fun p ↦
     ((p.1 - p.2) • ContinuousLinearMap.id ℂ (ℂ × ℂ)).restrictScalars ℝ
+  have hTapply (p v : ℂ × ℂ) : T p v = (p.1 - p.2) • v := by simp [T]
   have hdet : 0 < (T q).det := LinearMap.det_restrictScalars_pos_iff_injective.2 fun v w hvw ↦
     smul_right_injective _ (sub_ne_zero.2 hq) hvw
   have hT : Continuous T :=
@@ -114,8 +105,7 @@ theorem localIndex_eq_localIndex_dslope {q : ℂ × ℂ} (hq : q.1 ≠ q.2) (h :
   have key := o.localIndex_eq_sign_det_mul_of_eventually_eq_apply o hn (F := D) (G' := F) (T := T)
     (by
       filter_upwards [hF, hD] with p hp hp'
-      rw [hp, hp', ← neg_sub (u p.2), ← sub_smul_dslope, ← neg_smul, neg_sub]
-      rfl) hT.continuousAt hdet.ne'
+      rw [hp, hp', hTapply, dslope_comm, sub_smul_dslope]) hT.continuousAt hdet.ne'
     (by rw [hD.self_of_nhds, dslope_eq_zero_iff]; exact Or.inl ⟨hq, h⟩)
   rw [key, sign_pos hdet, SignType.coe_one, one_mul]
 
@@ -134,7 +124,7 @@ theorem localIndex_pos_of_finite_doublePoints {U : Set ℂ} (hU : IsOpen U)
   have hne := (hfin.subset sdiff_subset : ({q ∈ U.offDiag | u q.1 = u q.2} \ {q}).Finite)
     |>.isClosed.isOpen_compl.mem_nhds fun h ↦ h.2 rfl
   filter_upwards [nhdsWithin_le_nhds hF, nhdsWithin_le_nhds hne,
-    nhdsWithin_le_nhds ((isOpen_offDiag hU).mem_nhds hq), self_mem_nhdsWithin] with p hp hpS hpU hpq
+    nhdsWithin_le_nhds (hU.offDiag.mem_nhds hq), self_mem_nhdsWithin] with p hp hpS hpU hpq
   rw [hp, hF.self_of_nhds, h, sub_self, sub_ne_zero]
   exact fun hp' ↦ hpS ⟨⟨hpU, hp'⟩, hpq⟩
 
@@ -170,10 +160,8 @@ and at which the curve is immersed, is finite. -/
 private theorem finite_doublePoints_of_isCompact (hu : Differentiable ℂ u) {U : Set ℂ}
     (hU : IsOpen U) (hS : IsCompact {q ∈ U.offDiag | u q.1 = u q.2})
     (himm : ∀ z ∈ U, deriv u z ≠ 0) : {q ∈ U.offDiag | u q.1 = u q.2}.Finite := by
-  have hfd (z v : ℂ) : fderiv ℝ u z v = v • deriv u z := by
-    rw [(hu z).hasDerivAt.complexToReal_fderiv'.fderiv]
-    conv_rhs => rw [← Complex.re_add_im v]
-    simp [add_smul, mul_smul, mul_comm]
+  have hfd (z v : ℂ) : fderiv ℝ u z v = v • deriv u z :=
+    (hu z).fderiv_restrictScalars_eq_smul_deriv ℝ v
   have hCR : ∀ z ∈ (univ : Set ℂ), fderiv ℝ u z 1 + (Complex.I •
       ContinuousLinearMap.id ℂ (ℂ × ℂ)).restrictScalars ℝ (fderiv ℝ u z Complex.I) = 0 := by
     intro z _
@@ -182,7 +170,7 @@ private theorem finite_doublePoints_of_isCompact (hu : Differentiable ℂ u) {U 
   refine finite_setOf_apply_eq_of_isCompact
     (J := fun _ ↦ (Complex.I • ContinuousLinearMap.id ℂ (ℂ × ℂ)).restrictScalars ℝ) isOpen_univ
     isOpen_univ (hC 2) contDiffOn_const (mapsTo_univ _ _)
-    (fun _ _ v ↦ by simp [smul_smul]) hCR isOpen_univ (hC 1) hCR (isOpen_offDiag hU)
+    (fun _ _ v ↦ by simp [smul_smul]) hCR isOpen_univ (hC 1) hCR hU.offDiag
     (by simp) hS
     fun q hq _ h ↦ himm _ hq.1 ?_
   simpa [h] using (hfd q.1 1).symm

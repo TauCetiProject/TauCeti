@@ -10,10 +10,13 @@ public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Analysis.Calculus.ContDiff.Comp
-import Mathlib.Analysis.Calculus.FDeriv.Prod
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Topology.Compactness.Injectivity
 
 /-!
 # Local injectivity from an injective derivative within a convex set
@@ -37,9 +40,9 @@ model with corners.
   neighbourhood of `x` within `s`.
 * `ContDiffWithinAt.exists_nhdsWithin_injOn`: the same for a map that is `C^n`, `n ≠ 0`, within
   `s` at `x ∈ s`, with injective derivative within `s` at `x`.
-* `ContDiffAt.eventually_eq_of_apply_eq_of_injective_fderiv`: in a `C^n` family `u x`, `n ≠ 0`,
-  with the derivative of `u x₀` at `z₀` injective, the maps `u x` with `x` near `x₀` are injective
-  on a common neighbourhood of `z₀`.
+* `ContDiffAt.exists_mem_nhds_injOn_fst_prodMk`: in a `C^n` family `u x`, `n ≠ 0`, with the
+  derivative of `u x₀` at `z₀` injective, the maps `u x` with `x` near `x₀` are injective on a
+  common neighbourhood of `z₀`. The parameter `x` ranges over any normed space.
 * `IsCompact.eventually_forall_eq_of_apply_eq`: if the only pairs `(z, w)` in a compact set with
   `u x₀ z = u x₀ w` are diagonal pairs `z = w` at which `u x₀` is immersed, the same set contains no
   pair `z ≠ w` with `u x z = u x w` for `x` near `x₀`.
@@ -103,40 +106,40 @@ theorem ContDiffWithinAt.exists_nhdsWithin_injOn {n : WithTop ℕ∞}
 
 section Family
 
-variable {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X] [FiniteDimensional 𝕜 X]
-  {u : X → E → F} {x₀ : X} {n : WithTop ℕ∞}
+variable {𝕜 X E F : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
+  [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {u : X → E → F} {x₀ : X} {n : WithTop ℕ∞}
 
 /-- **Local injectivity, uniformly in a parameter.** Let `(x, z) ↦ u x z` be `C^n`, `n ≠ 0`, at
-`(x₀, z₀)`, and let the derivative of `u x₀` at `z₀` be injective. Then for `x` near `x₀` two points
-near `z₀` with the same image under `u x` are equal. -/
-theorem ContDiffAt.eventually_eq_of_apply_eq_of_injective_fderiv {z₀ : E}
+`(x₀, z₀)`, and let the derivative of `u x₀` at `z₀` be injective. Then `(x, z) ↦ (x, u x z)` is
+injective on a neighbourhood of `(x₀, z₀)`: for `x` near `x₀`, two points near `z₀` with the same
+image under `u x` are equal. The parameter space may have infinite dimension. -/
+theorem ContDiffAt.exists_mem_nhds_injOn_fst_prodMk {z₀ : E}
     (hu : ContDiffAt 𝕜 n (uncurry u) (x₀, z₀)) (hn : n ≠ 0)
     (hinj : Injective (fderiv 𝕜 (u x₀) z₀)) :
-    ∀ᶠ q : X × E × E in 𝓝 (x₀, z₀, z₀), u q.1 q.2.1 = u q.1 q.2.2 → q.2.1 = q.2.2 := by
+    ∃ t ∈ 𝓝 (x₀, z₀), InjOn (fun q : X × E ↦ (q.1, uncurry u q)) t := by
   let := IsRCLikeNormedField.rclike 𝕜
-  let : NormedSpace ℝ X := NormedSpace.restrictScalars ℝ 𝕜 X
-  -- The map `(x, z) ↦ (x, u x z)` has injective derivative at `(x₀, z₀)`.
-  have hd := hu.differentiableAt hn
-  have hslice : fderiv 𝕜 (u x₀) z₀ =
-      (fderiv 𝕜 (uncurry u) (x₀, z₀)).comp (ContinuousLinearMap.inr 𝕜 X E) :=
-    (hd.hasFDerivAt.comp z₀ (hasFDerivAt_prodMk_right x₀ z₀)).fderiv
-  have hG : ContDiffAt 𝕜 n (fun q : X × E ↦ (q.1, uncurry u q)) (x₀, z₀) :=
-    contDiffAt_fst.prodMk hu
-  have hGinj : Injective (fderiv 𝕜 (fun q : X × E ↦ (q.1, uncurry u q)) (x₀, z₀)) := by
-    rw [(hasFDerivAt_fst.prodMk hd.hasFDerivAt).fderiv, injective_iff_map_eq_zero]
-    rintro ⟨a, v⟩ h
-    obtain ⟨rfl : a = 0, h₂⟩ := Prod.mk.inj h
-    rw [Prod.mk_eq_zero]
-    exact ⟨rfl, (injective_iff_map_eq_zero _).1 hinj v (by rw [hslice]; exact h₂)⟩
-  obtain ⟨t, ht, htinj⟩ := (contDiffWithinAt_univ.2 hG).exists_nhdsWithin_injOn hn convex_univ
-    (mem_univ _) uniqueDiffWithinAt_univ (by rwa [fderivWithin_univ])
-  rw [nhdsWithin_univ] at ht
-  have h₁ : ∀ᶠ q : X × E × E in 𝓝 (x₀, z₀, z₀), (q.1, q.2.1) ∈ t :=
-    (by fun_prop : Continuous fun q : X × E × E ↦ (q.1, q.2.1)).continuousAt.eventually_mem ht
-  have h₂ : ∀ᶠ q : X × E × E in 𝓝 (x₀, z₀, z₀), (q.1, q.2.2) ∈ t :=
-    (by fun_prop : Continuous fun q : X × E × E ↦ (q.1, q.2.2)).continuousAt.eventually_mem ht
-  filter_upwards [h₁, h₂] with q hq₁ hq₂ h
-  exact congrArg Prod.snd (htinj hq₁ hq₂ (Prod.ext rfl h))
+  obtain ⟨K, hK, hL⟩ := (fderiv 𝕜 (u x₀) z₀ : E →ₗ[𝕜] F).injective_iff_antilipschitz.1 hinj
+  -- Near `(x₀, z₀)`, increments of `u` differ from those of its derivative by a small error.
+  obtain ⟨t, ht, hA⟩ := (hu.hasStrictFDerivAt_fderiv hn).approximates_deriv_on_nhds
+    (c := (2 * K)⁻¹) (Or.inr (by positivity))
+  refine ⟨t, ht, ?_⟩
+  rintro ⟨x, z⟩ hz ⟨y, w⟩ hw h
+  simp only [uncurry_apply_pair, Prod.mk.injEq] at h
+  obtain ⟨rfl, h⟩ := h
+  -- For equal images this bounds the derivative of `u x₀`, which is antilipschitz, on `z - w`.
+  have hslice : fderiv 𝕜 (uncurry u) (x₀, z₀) (0, z - w) = fderiv 𝕜 (u x₀) z₀ (z - w) := by
+    simpa using congrArg (· (z - w)) (TauCeti.fderiv_slice_right (hu.differentiableAt hn)).symm
+  have hsmall : ‖fderiv 𝕜 (u x₀) z₀ (z - w)‖ ≤ (2 * K : ℝ)⁻¹ * ‖z - w‖ := by
+    simpa [h, hslice, Prod.norm_def, norm_sub_rev] using hA _ hz _ hw
+  have hbound : ‖z - w‖ ≤ K * ‖fderiv 𝕜 (u x₀) z₀ (z - w)‖ := by
+    simpa [dist_eq_norm] using hL.le_mul_dist z w
+  have hhalf : ‖z - w‖ ≤ ‖z - w‖ / 2 := calc
+    ‖z - w‖ ≤ K * ((2 * K : ℝ)⁻¹ * ‖z - w‖) := hbound.trans (by gcongr)
+    _ = ‖z - w‖ / 2 := by field_simp
+  rw [Prod.mk.injEq, ← sub_eq_zero (a := z), ← norm_le_zero_iff]
+  exact ⟨rfl, by linarith⟩
 
 /-- **Double points do not appear away from old ones.** Let `(x, z) ↦ u x z` be `C^n`, `n ≠ 0`, and
 let `Q` be a compact set of pairs such that every `(z, w) ∈ Q` with `u x₀ z = u x₀ w` is a diagonal
@@ -145,19 +148,10 @@ with `u x z = u x w` is diagonal. -/
 theorem IsCompact.eventually_forall_eq_of_apply_eq {Q : Set (E × E)} (hQ : IsCompact Q)
     (hu : ContDiff 𝕜 n (uncurry u)) (hn : n ≠ 0)
     (h₀ : ∀ q ∈ Q, u x₀ q.1 = u x₀ q.2 → q.1 = q.2 ∧ Injective (fderiv 𝕜 (u x₀) q.1)) :
-    ∀ᶠ x in 𝓝 x₀, ∀ q ∈ Q, u x q.1 = u x q.2 → q.1 = q.2 := by
-  refine hQ.eventually_forall_of_forall_eventually fun q hq ↦ ?_
-  by_cases h : u x₀ q.1 = u x₀ q.2
-  · obtain ⟨z, w⟩ := q
-    obtain ⟨rfl : z = w, hinj⟩ := h₀ _ hq h
-    exact hu.contDiffAt.eventually_eq_of_apply_eq_of_injective_fderiv hn hinj
-  · have hc := hu.continuous
-    have h₁ : Continuous fun r : X × E × E ↦ u r.1 r.2.1 :=
-      hc.comp (by fun_prop : Continuous fun r : X × E × E ↦ (r.1, r.2.1))
-    have h₂ : Continuous fun r : X × E × E ↦ u r.1 r.2.2 :=
-      hc.comp (by fun_prop : Continuous fun r : X × E × E ↦ (r.1, r.2.2))
-    filter_upwards [(isOpen_ne_fun h₁ h₂).mem_nhds h] with r hr hr'
-    exact absurd hr' hr
+    ∀ᶠ x in 𝓝 x₀, ∀ q ∈ Q, u x q.1 = u x q.2 → q.1 = q.2 :=
+  hQ.eventually_forall_eq_of_injOn_fst_prodMk (φ := uncurry u)
+    (fun _ _ ↦ ⟨hu.continuous.continuousAt, hu.continuous.continuousAt⟩) fun q hq h ↦
+      (h₀ q hq h).imp_right (hu.contDiffAt.exists_mem_nhds_injOn_fst_prodMk hn)
 
 end Family
 

@@ -16,9 +16,11 @@ import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.DoublePoint
 import TauCeti.Analysis.Analytic.IsolatedCriticalPoints
+import TauCeti.Analysis.Analytic.PowBranch
 import TauCeti.Analysis.Calculus.ContDiff.LocalInjectivity
 import TauCeti.Analysis.Calculus.DSlope.Analytic
 import TauCeti.Analysis.Calculus.FDeriv.Perturbation
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 import TauCeti.Geometry.Symplectic.Complex.HolomorphicGraph
 
@@ -105,7 +107,8 @@ The local intersection numbers are computed as in
   `TauCeti.criticalBranchSplitting_eq_prod_of_norm_le`: it is the critical branch for `ε = 0` and
   outside the ball of radius `β.rOut`, and `∏_{j < k} (z + j ε) • (1, p z)` on the closed ball of
   radius `β.rIn`.
-* `TauCeti.contDiff_criticalBranchSplitting`: it is smooth when `p` is.
+* `TauCeti.contDiff_criticalBranchSplitting`, `TauCeti.contDiff_uncurry_criticalBranchSplitting`:
+  it is smooth when `p` is, also jointly in `(ε, z)`.
 * `TauCeti.criticalBranchSplitting_eq_zero_iff_tangencySplitting_eq_zero`,
   `TauCeti.criticalBranchSplitting_eq_zero_iff`,
   `TauCeti.criticalBranchSplitting_eq_criticalBranchSplitting_iff_of_ne`: its zeros and its double
@@ -207,6 +210,18 @@ variable (β k ε) in
 theorem contDiff_criticalBranchSplitting {n : ℕ∞} (hp : ContDiff ℝ n p) :
     ContDiff ℝ n (criticalBranchSplitting β k ε p) :=
   (contDiff_tangencySplitting β k ε).smul (contDiff_const.prodMk hp)
+
+variable (β k) in
+/-- The perturbed branch is smooth jointly in the parameter `ε` and the point `z`, as a function of
+real variables, when `p` is smooth. -/
+theorem contDiff_uncurry_criticalBranchSplitting {n : ℕ∞} (hp : ContDiff ℝ n p) :
+    ContDiff ℝ n (Function.uncurry fun ε ↦ criticalBranchSplitting β k ε p) := by
+  have h : (Function.uncurry fun ε ↦ criticalBranchSplitting β k ε p) = fun q : ℂ × ℂ ↦
+      Function.uncurry (tangencySplitting β k) q • ((1 : ℂ), p q.2) :=
+    funext fun q ↦ criticalBranchSplitting_apply q.2
+  rw [h]
+  exact (contDiff_uncurry_tangencySplitting β k).smul
+    (contDiff_const.prodMk (hp.comp contDiff_snd))
 
 /-! ### Zeros and double points -/
 
@@ -357,8 +372,7 @@ private theorem eventually_forall_annulus_prod_stdComplexSymplecticForm_fderiv_p
   refine ((isCompact_closedBall _ _).inter_right
     (isClosed_le continuous_const continuous_norm)).eventually_forall_fderiv_mem
     (f := fun ε ↦ criticalBranchSplitting β k ε p)
-    ((contDiff_uncurry_tangencySplitting β k).smul (contDiff_const.prodMk (hpC.comp contDiff_snd)))
-    hs fun z hz ↦ ?_
+    (contDiff_uncurry_criticalBranchSplitting β k hpC) hs fun z hz ↦ ?_
   rw [Set.mem_ofPred_eq, criticalBranchSplitting_zero_right]
   exact prod_stdComplexSymplecticForm_fderiv_pow_smul_prodMk_pos hk
     (ne_zero_of_norm_ne_zero (hr.trans_le hz.2).ne') (hp z)
@@ -437,11 +451,12 @@ private theorem eventually_deriv_ne_zero_of_injOn (hk : 2 ≤ k) (hp : Different
   -- If `p = c`, a primitive `k`th root of unity `ζ` gives the points `z ≠ ζ z` with equal images.
   have hζ := Complex.isPrimitiveRoot_exp k (by omega)
   set ζ := Complex.exp (2 * Real.pi * Complex.I / k)
-  have hζK : ∀ᶠ z in 𝓝[≠] (0 : ℂ), z ∈ K ∧ ζ * z ∈ K := nhdsWithin_le_nhds
-    (Filter.Eventually.and hK (((continuous_const_mul ζ).tendsto' 0 0 (mul_zero ζ)).eventually hK))
-  obtain ⟨z, ⟨hz, hz'⟩, hz₀⟩ := (hζK.and self_mem_nhdsWithin).exists
-  have h := hinj hz' hz (by simp [hc (Set.mem_univ _), mul_pow, hζ.pow_eq_one])
-  exact hζ.ne_one (by omega) (mul_right_cancel₀ hz₀ (h.trans (one_mul z).symm))
+  obtain ⟨z, ⟨w, hw, hwz, h⟩, hz⟩ := ((eventually_nhdsNE_exists_ne_pow_prodMk_eq (f := p)
+    hζ.pow_eq_one (hζ.ne_one (by omega))
+    (.of_forall fun z ↦ (hc (Set.mem_univ _)).trans (hc (Set.mem_univ z)).symm) hK).and
+      (nhdsWithin_le_nhds hK)).exists
+  rw [Prod.mk.injEq] at h
+  exact hwz (hinj hw hz (by simp only [h.1, h.2]))
 
 variable (β) in
 /-- **The double points of the perturbed branch shrink to the origin.** Let `k ≠ 0`, let `p` be
@@ -456,7 +471,7 @@ theorem eventually_forall_mem_ball_of_criticalBranchSplitting_eq (hk : k ≠ 0)
         z ∈ ball 0 r ∧ w ∈ ball 0 r := by
   have hpC : ContDiff ℝ 1 p := (hp.contDiff (n := 1)).restrict_scalars ℝ
   have hu : ContDiff ℝ 1 (Function.uncurry fun ε ↦ criticalBranchSplitting β k ε p) :=
-    (contDiff_uncurry_tangencySplitting β k).smul (contDiff_const.prodMk (hpC.comp contDiff_snd))
+    contDiff_uncurry_criticalBranchSplitting β k hpC
   have hQ : IsCompact ((K ×ˢ K) \ (ball (0 : ℂ) r ×ˢ ball (0 : ℂ) r)) :=
     (hK.prod hK).diff (isOpen_ball.prod isOpen_ball)
   refine (hQ.eventually_forall_eq_of_apply_eq (x₀ := 0) hu one_ne_zero ?_).mono
@@ -483,13 +498,9 @@ private theorem differentiable_and_continuous_deriv_prod_smul (hp : Differentiab
     (contDiff_prod fun j _ ↦ contDiff_snd.add (contDiff_const.mul contDiff_fst)).smul
       (contDiff_const.prodMk (hp.contDiff.comp contDiff_snd))
   refine ⟨fun ε ↦ (hC.comp (contDiff_prodMk_right ε)).differentiable one_ne_zero, ?_⟩
-  have hc : Continuous fun q : ℂ × ℂ ↦
-      fderiv ℂ (fun z ↦ (∏ j ∈ range k, (z + j * q.1)) • ((1 : ℂ), p z)) q.2 :=
-    (ContDiff.fderiv (m := 1) (n := 0)
-      (f := fun (q : ℂ × ℂ) z ↦ (∏ j ∈ range k, (z + j * q.1)) • ((1 : ℂ), p z))
-      (hC.comp ((contDiff_fst.comp contDiff_fst).prodMk contDiff_snd)) contDiff_snd
-      (by norm_num)).continuous
-  exact hc.clm_apply continuous_const
+  exact (continuous_fderiv_slice_right
+    (f := fun ε z : ℂ ↦ (∏ j ∈ range k, (z + j * ε)) • ((1 : ℂ), p z)) hC).clm_apply
+      continuous_const
 
 /-- Inside the ball of radius `β.rIn`, the holomorphic expression of the perturbed branch has
 nonzero derivative where the real derivative of the perturbed branch is injective. -/

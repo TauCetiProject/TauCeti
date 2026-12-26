@@ -10,7 +10,9 @@ public import Mathlib.Analysis.Calculus.DSlope
 public import Mathlib.Analysis.Complex.Liouville
 public import Mathlib.Analysis.Complex.RemovableSingularity
 public import TauCeti.Analysis.Calculus.DSlope.Basic
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Calculus.Deriv.Slope
+import TauCeti.Analysis.Calculus.DSlope.Integral
 
 /-!
 # Joint continuity of `dslope`
@@ -21,11 +23,15 @@ difference quotient, and at a diagonal point strict differentiability of `f` mak
 difference quotients converge to the derivative. For holomorphic `f` this yields, via Cauchy's
 estimate, a bound on `‖deriv (dslope f c) w‖` uniform for `c` in a compact set and `w` near a point.
 These are the analytic inputs Dixon's proof of the homology Cauchy theorem needs about the map
-`(c, w) ↦ dslope f c w`.
+`(c, w) ↦ dslope f c w`. The divided slopes of a family of functions depend continuously on the
+parameter and the two points together, as soon as the derivatives of the family are jointly
+continuous; this uses the integral representation of `dslope`.
 
 ## Main results
 
 * `TauCeti.continuousOn_dslope_prod` — joint continuity of `(c, w) ↦ dslope f c w` on `U ×ˢ U`.
+* `TauCeti.continuous_uncurry_dslope`: joint continuity of `(x, c, w) ↦ dslope (f x) c w` for a
+  family `f x` with jointly continuous derivatives.
 * `TauCeti.continuousOn_dslope_first_arg` — continuity of `c ↦ dslope f c w₀` on a set `U`, for
   `f` continuous on `U` and differentiable at `w₀` (over any nontrivially normed field).
 * `TauCeti.continuous_dslope_dslope` — continuity of the double divided difference
@@ -151,6 +157,23 @@ theorem continuousOn_dslope_prod {U : Set 𝕜} (hU : IsOpen U) (hf : ContDiffOn
     exact (((continuousAt_snd.sub continuousAt_fst).inv₀ (sub_ne_zero.2 hne)).smul
       (((hcont w₀ hw₀).comp continuousAt_snd).sub
         ((hcont c₀ hc₀).comp continuousAt_fst))).congr h_eq
+
+/-- **Joint continuity of the divided slopes of a family.** If the functions `f x` are
+differentiable and `(x, z) ↦ deriv (f x) z` is continuous, then `(x, c, w) ↦ dslope (f x) c w` is
+continuous, including on the diagonal `c = w`. -/
+theorem continuous_uncurry_dslope [CompleteSpace E] {X : Type*} [TopologicalSpace X]
+    {f : X → 𝕜 → E}
+    (hf : ∀ x, Differentiable 𝕜 (f x)) (hf' : Continuous fun q : X × 𝕜 ↦ deriv (f q.1) q.2) :
+    Continuous fun q : X × 𝕜 × 𝕜 ↦ dslope (f q.1) q.2.1 q.2.2 := by
+  let : NormedSpace ℝ E := NormedSpace.restrictScalars ℝ 𝕜 E
+  have hC (x : X) : ContDiffOn 𝕜 1 (f x) univ :=
+    (contDiff_one_iff_deriv.2 ⟨hf x, hf'.comp (by fun_prop : Continuous fun z ↦ (x, z))⟩).contDiffOn
+  simp_rw [fun q : X × 𝕜 × 𝕜 ↦
+    dslope_eq_integral_deriv isOpen_univ (hC q.1) (subset_univ (segment ℝ q.2.1 q.2.2))]
+  exact intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
+    (f := fun (q : X × 𝕜 × 𝕜) (t : ℝ) ↦ deriv (f q.1) (q.2.1 + t • (q.2.2 - q.2.1)))
+    (hf'.comp (by fun_prop :
+      Continuous fun r : (X × 𝕜 × 𝕜) × ℝ ↦ (r.1.1, r.1.2.1 + r.2 • (r.1.2.2 - r.1.2.1)))) 0 1
 
 end RCLike
 
