@@ -28,9 +28,9 @@ subgroup unless `s` is trivial: a nontrivial Mennicke symbol gives a subgroup of
 not a congruence subgroup.
 
 The homomorphism `κ` inverts under transposition, kills the matrices of `GL₂(A, I)` which are
-triangular, is invariant under conjugation by elementary, diagonal and permutation matrices of
-`GL₂(A)`, and takes equal values on matrices in oriented relation. These are the hypotheses under
-which Bass, Milnor and Serre extend a homomorphism from `GLₙ(A, I)` to `GLₙ₊₁(A, I)`.
+triangular, is invariant under conjugation by elementary and diagonal matrices of `GL₂(A)`, and
+takes equal values on matrices in oriented relation. These are the conditions on a homomorphism in
+the theorem by which Bass, Milnor and Serre extend it from `GLₙ(A, I)` to `GLₙ₊₁(A, I)`.
 
 ## The proof
 
