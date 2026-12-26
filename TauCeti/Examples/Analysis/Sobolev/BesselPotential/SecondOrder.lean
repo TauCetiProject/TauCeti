@@ -80,7 +80,8 @@ example (u : Lp ℂ 2 (volume : Measure E))
 its distributional second derivative, a difference of derivatives of Dirac masses, is not a
 square-integrable function. -/
 example (u : Lp ℂ 2 (volume : Measure ℝ)) (hu : u = Complex.ofRealCLM.compLp (indicatorConstLp 2
-      (measurableSet_Icc (a := (-1 : ℝ)) (b := 1)) measure_Icc_lt_top.ne (1 : ℝ))) :
+      (measurableSet_Icc (a := (-1 : ℝ)) (b := 1)).nullMeasurableSet
+      measure_Icc_lt_top.ne (1 : ℝ))) :
     ¬ MemSobolev 2 2 (u : 𝓢'(ℝ, ℂ)) ∧
     ¬ ((∃ v : Wkp (volume : Measure ℝ) ⊤ 2 2,
         (Wkp.value 2 v : ℝ → ℝ) =ᵐ[volume] fun x ↦ (u x).re) ∧
