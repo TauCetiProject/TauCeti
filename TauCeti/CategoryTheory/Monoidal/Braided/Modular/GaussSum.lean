@@ -105,13 +105,6 @@ private theorem trace_twist_tensor (i j : SimpleClasses C) :
     fusionCoeff_eq_simpleMultiplicities]
   ring
 
-omit [MonoidalPreadditive C] [MonoidalLinear k C] [Simple (𝟙_ C)]
-  [Fintype (SimpleClasses C)] [IsFiniteSemisimpleCategory C] in
-private theorem thetaMatrix_apply_mul_tMatrix_apply (i : SimpleClasses C) :
-    thetaMatrix k C i i * tMatrix k C i i = 1 := by
-  rw [thetaMatrix_apply_eq, tMatrix_apply_eq, ← map_mul, ← End.of_comp]
-  simp only [Iso.inv_hom_id_app, Functor.id_obj, End.of_id, map_one]
-
 /-- Taking the trace of balancing gives the twist-weighted fusion formula for the S-matrix. -/
 theorem thetaMatrix_mul_thetaMatrix_mul_sMatrix (i j : SimpleClasses C) :
     thetaMatrix k C i i * thetaMatrix k C j j * sMatrix k C i j =
@@ -144,11 +137,17 @@ theorem thetaMatrix_mul_thetaMatrix_mul_sMatrix (i j : SimpleClasses C) :
 theorem sMatrix_balancing (i j : SimpleClasses C) :
     sMatrix k C i j = tMatrix k C i i * tMatrix k C j j *
       ∑ a, (fusionCoeff k i j a : k) * thetaMatrix k C a a * simpleDim k C a := by
+  classical
+  have hθ (a : SimpleClasses C) : thetaMatrix k C a a * tMatrix k C a a = 1 := by
+    simpa only [thetaMatrix_eq_diagonal, Matrix.diagonal_mul, Matrix.diagonal_apply_eq,
+      thetaMatrix_apply_eq, Matrix.one_apply_eq] using
+        congrArg (fun M : Matrix (SimpleClasses C) (SimpleClasses C) k ↦ M a a)
+          (thetaMatrix_mul_tMatrix (k := k) (C := C))
   rw [← thetaMatrix_mul_thetaMatrix_mul_sMatrix]
   calc
     _ = (thetaMatrix k C i i * tMatrix k C i i) *
         (thetaMatrix k C j j * tMatrix k C j j) * sMatrix k C i j := by
-      simp only [thetaMatrix_apply_mul_tMatrix_apply, one_mul]
+      simp only [hθ, one_mul]
     _ = _ := by ring
 
 variable [SphericalCategory C]
@@ -158,6 +157,12 @@ variable [SphericalCategory C]
 theorem sum_thetaMatrix_mul_simpleDim_mul_sMatrix (j : SimpleClasses C) :
     ∑ i, thetaMatrix k C i i * simpleDim k C i * sMatrix k C i j =
       simpleDim k C j * tMatrix k C j j * gaussSumPos k C := by
+  classical
+  have hθ (a : SimpleClasses C) : thetaMatrix k C a a * tMatrix k C a a = 1 := by
+    simpa only [thetaMatrix_eq_diagonal, Matrix.diagonal_mul, Matrix.diagonal_apply_eq,
+      thetaMatrix_apply_eq, Matrix.one_apply_eq] using
+        congrArg (fun M : Matrix (SimpleClasses C) (SimpleClasses C) k ↦ M a a)
+          (thetaMatrix_mul_tMatrix (k := k) (C := C))
   calc
     _ = tMatrix k C j j * ∑ i, ∑ a, (fusionCoeff k j i a : k) *
         simpleDim k C i * thetaMatrix k C a a * simpleDim k C a := by
@@ -169,7 +174,7 @@ theorem sum_thetaMatrix_mul_simpleDim_mul_sMatrix (j : SimpleClasses C) :
             simpleDim k C i * ∑ a, (fusionCoeff k j i a : k) *
               thetaMatrix k C a a * simpleDim k C a := by ring
         _ = _ := by
-          rw [thetaMatrix_apply_mul_tMatrix_apply, mul_one, Finset.mul_sum, Finset.mul_sum]
+          rw [hθ, mul_one, Finset.mul_sum, Finset.mul_sum]
           refine Finset.sum_congr rfl fun a _ ↦ ?_
           ring
     _ = tMatrix k C j j * ∑ a, (∑ i, (fusionCoeff k j i a : k) * simpleDim k C i) *
