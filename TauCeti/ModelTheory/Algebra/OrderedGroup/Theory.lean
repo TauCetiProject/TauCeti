@@ -40,10 +40,10 @@ group, a `CommGroup` with a `LinearOrder` satisfying `IsOrderedMonoid`, is a mod
 (`TauCeti.OrderedGroup.model_orderedAbelianGroup`). Conversely, a model of
 `Theory.orderedAbelianGroup` carries a commutative group (`TauCeti.OrderedGroup.commGroupOfModel`)
 and a linear order (`TauCeti.OrderedGroup.linearOrderOfModel`) read off its symbols, which form an
-ordered abelian group (`TauCeti.OrderedGroup.isOrderedMonoid_ofModel`) whose
+ordered abelian group (`TauCeti.OrderedGroup.isOrderedMonoid_of_orderedAbelianGroup`) whose
 `orderedGroupStructure` is the structure it started with
-(`TauCeti.OrderedGroup.orderedGroupStructure_ofModel`). An ordered abelian group is a model of
-`Theory.doag` exactly when it is nontrivial and `IsRootableBy Γ ℕ`
+(`TauCeti.OrderedGroup.orderedGroupStructure_of_orderedAbelianGroup`). An ordered abelian group is
+a model of `Theory.doag` exactly when it is nontrivial and `IsRootableBy Γ ℕ`
 (`TauCeti.OrderedGroup.model_doag_iff`), and a model of `Theory.zGroup` exactly when it is a
 `ℤ`-group in the sense of `TauCeti.IsPresburgerGroup` (`TauCeti.OrderedGroup.model_zGroup_iff`).
 For instance `Multiplicative ℚ` is a model of `Theory.doag` and not of `Theory.zGroup`, and
@@ -155,6 +155,17 @@ theorem realize_rootSentence {Γ : Type*} [Group Γ] [LE Γ] (n : ℕ) :
   have := orderedGroupStructure_isExpansionOn (Γ := Γ)
   simp [rootSentence, LHom.realize_onTerm, Sentence.Realize, Formula.Realize, Fin.snoc]
 
+/-- The formula `isLeastOneLtFormula` holds of `ϖ` exactly when `ϖ` is the least element greater
+than `1`. -/
+@[simp]
+theorem realize_isLeastOneLtFormula {Γ : Type*} [One Γ] [Inv Γ] [Mul Γ] [Preorder Γ]
+    (v : Empty → Γ) (xs : Fin 1 → Γ) :
+    isLeastOneLtFormula.Realize v xs ↔ IsLeast {γ : Γ | 1 < γ} (xs 0) := by
+  have := orderedGroupStructure_isExpansionOn (Γ := Γ)
+  simp only [isLeastOneLtFormula, realize_inf, realize_all, realize_imp, Term.realize_lt,
+    Term.realize_le, LHom.realize_onTerm, Group.realize_one]
+  simp [Fin.snoc, IsLeast, lowerBounds]
+
 /-- The sentence `zGroupSentence n` holds in an ordered group exactly when there is a least
 element `ϖ > 1` such that every element is `ϖ ^ k * δ ^ n` for some `k < n`. -/
 @[simp]
@@ -162,11 +173,10 @@ theorem realize_zGroupSentence {Γ : Type*} [Group Γ] [Preorder Γ] (n : ℕ) :
     Γ ⊨ zGroupSentence n ↔ ∃ ϖ : Γ, IsLeast {γ : Γ | 1 < γ} ϖ ∧
       ∀ γ : Γ, ∃ k < n, ∃ δ : Γ, γ = ϖ ^ k * δ ^ n := by
   have := orderedGroupStructure_isExpansionOn (Γ := Γ)
-  simp only [zGroupSentence, isLeastOneLtFormula, Sentence.Realize, Formula.Realize,
-    realize_ex, realize_inf, realize_all, realize_imp, realize_iSup, Term.realize_lt,
-    Term.realize_le, realize_bdEqual, LHom.realize_onTerm, group.realize_wordTerm,
-    Group.realize_one]
-  simp [Fin.snoc, Fin.exists_iff, IsLeast, lowerBounds]
+  simp only [zGroupSentence, Sentence.Realize, Formula.Realize, realize_ex, realize_inf,
+    realize_isLeastOneLtFormula, realize_all, realize_iSup, realize_bdEqual, LHom.realize_onTerm,
+    group.realize_wordTerm]
+  simp [Fin.snoc, Fin.exists_iff]
 
 end Realize
 
@@ -184,6 +194,12 @@ instance model_orderedAbelianGroup (Γ : Type*) [CommGroup Γ] [LinearOrder Γ]
   exact ⟨⟨Group.model_group Γ, model_linearOrder⟩, mul_comm,
     fun _ _ z h => mul_le_mul_left h z⟩
 
+/-- The sentence `Sentence.cardGe L 2` holds exactly in the nontrivial structures. -/
+private theorem realize_cardGe_two_iff {L : Language} {M : Type*} [L.Structure M] :
+    M ⊨ Sentence.cardGe L 2 ↔ Nontrivial M := by
+  rw [Sentence.realize_cardGe, Nat.cast_ofNat, Cardinal.two_le_iff_one_lt,
+    Cardinal.one_lt_iff_nontrivial]
+
 /-- An ordered abelian group is a model of the theory of nontrivial divisible ordered abelian
 groups exactly when it is nontrivial and every element has an `n`-th root for every `n ≥ 1`. -/
 theorem model_doag_iff (Γ : Type*) [CommGroup Γ] [LinearOrder Γ] [IsOrderedMonoid Γ] :
@@ -192,8 +208,7 @@ theorem model_doag_iff (Γ : Type*) [CommGroup Γ] [LinearOrder Γ] [IsOrderedMo
       ∀ n : ℕ, ∀ x : Γ, ∃ y, y ^ (n + 1) = x := by
     simp [Theory.model_iff]
   rw [Theory.doag, Theory.model_union_iff, Theory.model_union_iff, Theory.model_singleton_iff,
-    Sentence.realize_cardGe, hrange, Nat.cast_ofNat, Cardinal.two_le_iff_one_lt,
-    Cardinal.one_lt_iff_nontrivial, isRootableBy_iff_pow_surjective]
+    realize_cardGe_two_iff, hrange, isRootableBy_iff_pow_surjective]
   refine ⟨fun ⟨⟨_, h⟩, hroot⟩ => ⟨h, fun {n} hn => ?_⟩,
     fun ⟨h, hroot⟩ => ⟨⟨inferInstance, h⟩, fun n => hroot n.succ_ne_zero⟩⟩
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
@@ -207,9 +222,9 @@ instance model_doag (Γ : Type*) [CommGroup Γ] [LinearOrder Γ] [IsOrderedMonoi
 
 /-- `Multiplicative ℚ` is a model of the theory of nontrivial divisible ordered abelian groups. -/
 theorem model_doag_multiplicative_rat : Multiplicative ℚ ⊨ Theory.doag := by
-  have : IsRootableBy (Multiplicative ℚ) ℕ := ⟨fun a n hn =>
-    ⟨Multiplicative.ofAdd (a.toAdd / n), by
-      rw [← ofAdd_nsmul, nsmul_eq_mul, mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hn), ofAdd_toAdd]⟩⟩
+  have : IsRootableBy (Multiplicative ℚ) ℕ := ⟨fun a _ hn =>
+    let ⟨m, hm⟩ := IsDivisibleBy.exists_div a.toAdd hn
+    ⟨.ofAdd m, by rw [← ofAdd_nsmul, hm, ofAdd_toAdd]⟩⟩
   infer_instance
 
 /-- `Multiplicative ℤ` is not divisible: the generator `Multiplicative.ofAdd 1` has no square
@@ -273,14 +288,11 @@ theorem orderedGroupStructure_eq {Γ : Type*} [S : orderedGroup.Structure Γ] [O
   apply Language.Structure.ext
   · funext n f xs
     rcases f with f | f
-    · rw [orderedGroupStructure_funMap]
-      cases f
-      · rw [Group.funMap_one, one]
-        exact congrArg _ (Subsingleton.elim _ _)
-      · rw [Group.funMap_inv, inv]
-        exact congrArg _ (funext fun i => by fin_cases i; rfl)
-      · rw [Group.funMap_mul, mul]
-        exact congrArg _ (funext fun i => by fin_cases i <;> rfl)
+    · -- `LHom.reduct` interprets each group symbol as its image under `LHom.sumInl`, by definition.
+      rw [orderedGroupStructure_funMap]
+      exact congrArg (fun T : Language.group.Structure Γ => T.funMap f xs)
+        (Group.structureOfGroup_eq (S := (LHom.sumInl : Language.group →ᴸ orderedGroup).reduct Γ)
+          one inv mul)
     · exact isEmptyElim f
   · funext n r xs
     rcases r with r | r
@@ -305,15 +317,26 @@ instance [h : Γ ⊨ Theory.orderedAbelianGroup] : Γ ⊨ orderedGroup.linearOrd
   h.mono (Set.subset_union_right.trans Set.subset_union_left)
 
 /-- A model of the theory of nontrivial divisible ordered abelian groups is nontrivial. -/
-theorem nontrivial_of_doag [Γ ⊨ Theory.doag] : Nontrivial Γ := by
-  have := Theory.realize_sentence_of_mem (M := Γ) Theory.doag
+theorem nontrivial_of_doag [Γ ⊨ Theory.doag] : Nontrivial Γ :=
+  realize_cardGe_two_iff.1 <| Theory.realize_sentence_of_mem (M := Γ) Theory.doag
     (Set.subset_union_left (Set.subset_union_right (Set.mem_singleton _)))
-  rwa [Sentence.realize_cardGe, Nat.cast_ofNat, Cardinal.two_le_iff_one_lt,
-    Cardinal.one_lt_iff_nontrivial] at this
 
 /-- A model of the theory of `ℤ`-groups is a model of the theory of ordered abelian groups. -/
 instance [h : Γ ⊨ Theory.zGroup] : Γ ⊨ Theory.orderedAbelianGroup :=
   h.mono Set.subset_union_left
+
+/-- The linear order carried by a model of the theory of linear orders: `x ≤ y` is the
+interpretation of the symbol `≤`. -/
+@[instance_reducible] noncomputable def linearOrderOfModel [Γ ⊨ orderedGroup.linearOrderTheory] :
+    LinearOrder Γ :=
+  letI := Classical.decRel fun x y : Γ => RelMap (leSymb : orderedGroup.Relations 2) ![x, y]
+  Language.linearOrderOfModels orderedGroup Γ
+
+/-- The order `linearOrderOfModel` is the interpretation of the symbol `≤`. -/
+theorem linearOrderOfModel_le [Γ ⊨ orderedGroup.linearOrderTheory] (x y : Γ) :
+    letI := linearOrderOfModel Γ
+    x ≤ y ↔ RelMap (leSymb : orderedGroup.Relations 2) ![x, y] :=
+  Iff.rfl
 
 variable [Γ ⊨ Theory.orderedAbelianGroup]
 
@@ -324,18 +347,6 @@ private theorem model_group_reduct :
   (@LHom.onTheory_model _ _ Γ ((LHom.sumInl : Language.group →ᴸ orderedGroup).reduct Γ) _
     LHom.sumInl _ Theory.group).1
       (Theory.Model.mono ‹_› (Set.subset_union_left.trans Set.subset_union_left))
-
-/-- The linear order carried by a model of the theory of ordered abelian groups: `x ≤ y` is the
-interpretation of the symbol `≤`. -/
-@[instance_reducible] noncomputable def linearOrderOfModel : LinearOrder Γ :=
-  letI := Classical.decRel fun x y : Γ => RelMap (leSymb : orderedGroup.Relations 2) ![x, y]
-  Language.linearOrderOfModels orderedGroup Γ
-
-/-- The order `linearOrderOfModel` is the interpretation of the symbol `≤`. -/
-theorem linearOrderOfModel_le (x y : Γ) :
-    letI := linearOrderOfModel Γ
-    x ≤ y ↔ RelMap (leSymb : orderedGroup.Relations 2) ![x, y] :=
-  Iff.rfl
 
 /-- An axiom of the theory of ordered abelian groups holds when it is read through the group
 carried by the group-language reduct of a model and through `linearOrderOfModel`. -/
@@ -393,7 +404,7 @@ theorem commGroupOfModel_mul (x y : Γ) :
 
 /-- Interpreting the group and the order carried by a model of the theory of ordered abelian
 groups through `orderedGroupStructure` recovers the structure of the model. -/
-theorem orderedGroupStructure_ofModel :
+theorem orderedGroupStructure_of_orderedAbelianGroup :
     letI := commGroupOfModel Γ
     letI := linearOrderOfModel Γ
     orderedGroupStructure Γ = ‹_› := by
@@ -404,7 +415,7 @@ theorem orderedGroupStructure_ofModel :
 
 /-- The group and the order carried by a model of the theory of ordered abelian groups form an
 ordered abelian group. -/
-theorem isOrderedMonoid_ofModel :
+theorem isOrderedMonoid_of_orderedAbelianGroup :
     letI := commGroupOfModel Γ
     letI := linearOrderOfModel Γ
     IsOrderedMonoid Γ := by
@@ -412,7 +423,7 @@ theorem isOrderedMonoid_ofModel :
   let := linearOrderOfModel Γ
   have h : Γ ⊨ mulRightMonoSentence :=
     Theory.realize_sentence_of_mem Theory.orderedAbelianGroup (by simp [Theory.orderedAbelianGroup])
-  rw [← orderedGroupStructure_ofModel Γ, realize_mulRightMonoSentence] at h
+  rw [← orderedGroupStructure_of_orderedAbelianGroup Γ, realize_mulRightMonoSentence] at h
   exact { mul_le_mul_left := fun x y hxy z => h x y z hxy }
 
 end OfModel
@@ -428,9 +439,9 @@ theorem isRootableBy_of_doag [h : Γ ⊨ Theory.doag] :
     IsRootableBy Γ ℕ := by
   let := commGroupOfModel Γ
   let := linearOrderOfModel Γ
-  have := isOrderedMonoid_ofModel Γ
+  have := isOrderedMonoid_of_orderedAbelianGroup Γ
   have hΓ := h
-  rw [← orderedGroupStructure_ofModel Γ] at hΓ
+  rw [← orderedGroupStructure_of_orderedAbelianGroup Γ] at hΓ
   exact ((model_doag_iff Γ).1 hΓ).2
 
 /-- The group and the order carried by a model of the theory of `ℤ`-groups form a `ℤ`-group. -/
@@ -440,9 +451,9 @@ theorem isPresburgerGroup_of_zGroup [h : Γ ⊨ Theory.zGroup] :
     IsPresburgerGroup Γ := by
   let := commGroupOfModel Γ
   let := linearOrderOfModel Γ
-  have := isOrderedMonoid_ofModel Γ
+  have := isOrderedMonoid_of_orderedAbelianGroup Γ
   have hΓ := h
-  rw [← orderedGroupStructure_ofModel Γ] at hΓ
+  rw [← orderedGroupStructure_of_orderedAbelianGroup Γ] at hΓ
   exact (model_zGroup_iff Γ).1 hΓ
 
 end ModelClasses
