@@ -22,8 +22,8 @@ one can integrate the estimate over complex phases before removing the smooth Fo
 factors in a sharp Littlewood–Paley estimate.
 
 The cell argument uses the top-cell expansion of
-`sum_haarShiftGeneration_eq_sum_sum_haarBlockGenerator_smul_haarCoeff` and the finite
-Haar multiplier bound `UMD.CubeBound.eLpNorm_sum_haarFun_smul_smul_haarCoeff_le`.
+`haarShiftGeneration_eq_sum_haarBlockGenerator_smul_haarCoeff_on_cell` and the
+level multiplier bound `UMD.CubeBound.eLpNorm_sum_smul_haar_level_le`.
 
 ## References
 
@@ -43,39 +43,6 @@ open TauCeti.unitInterval
 variable {ι 𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace ℝ X]
   [NormedSpace 𝕜 X] [CompleteSpace X] {p : ℝ≥0∞} {B : ℝ≥0}
 
-private theorem UMD.CubeBound.eLpNorm_sum_smul_haar_level_le
-    (hB : UMD.CubeBound 𝕜 X p B) (hp : 1 ≤ p) (ht : p ≠ ∞)
-    {g : I → X} (hg : MemLp g p volume) (s : Finset ι) (l : ι → ℕ)
-    (hl : InjOn l s) (c : ι → 𝕜) (hc : ∀ i ∈ s, ‖c i‖ ≤ 1) :
-    eLpNorm (fun t ↦ ∑ i ∈ s, c i • ∑ n ∈ Finset.Ico (2 ^ l i) (2 ^ (l i + 1)),
-      haarFun n t • haarCoeff g n) p volume ≤ B * eLpNorm g p volume := by
-  classical
-  rcases s.eq_empty_or_nonempty with rfl | hs
-  · simp
-  have := hs.to_type
-  let J (i : ι) := Finset.Ico (2 ^ l i) (2 ^ (l i + 1))
-  have hlog (i : ι) (n : ℕ) (hn : n ∈ J i) : Nat.log 2 n = l i :=
-    Nat.log_eq_of_pow_le_of_lt_pow (Finset.mem_Ico.mp hn).1 (Finset.mem_Ico.mp hn).2
-  have hd : PairwiseDisjoint (↑s) J := by
-    intro i hi j hj hij
-    exact Finset.disjoint_left.mpr fun n hni hnj ↦
-      hij (hl hi hj ((hlog i n hni).symm.trans (hlog j n hnj)))
-  let a (n : ℕ) := c (Function.invFunOn l s (Nat.log 2 n))
-  have ha (i) (hi : i ∈ s) (n) (hn : n ∈ J i) : a n = c i := by
-    dsimp only [a]
-    rw [hlog i n hn, hl.leftInvOn_invFunOn hi]
-  have hb (n) (hn : n ∈ s.biUnion J) : ‖a n‖ ≤ 1 := by
-    obtain ⟨i, hi, hn⟩ := Finset.mem_biUnion.mp hn
-    rw [ha i hi n hn]
-    exact hc i hi
-  refine le_of_eq_of_le ?_ (hB.eLpNorm_sum_haarFun_smul_smul_haarCoeff_le hp ht hg _ a hb)
-  congr 1
-  funext t
-  rw [Finset.sum_biUnion hd]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  rw [Finset.smul_sum]
-  exact Finset.sum_congr rfl fun n hn ↦ by rw [ha i hi n hn, smul_comm]
-
 omit [CompleteSpace X] in
 private theorem randomHaarShiftGeneration_haarStep_on_cell
     {f : ℝ → X} {r : ℝ} (hr : 0 < r) (ω : ℤ → Fin 2) (T : ℤ) (q : ℤ) (l : ℕ)
@@ -89,13 +56,10 @@ private theorem randomHaarShiftGeneration_haarStep_on_cell
           q • ((2 : ℝ) ^ T * r) + (2 : ℝ) ^ T * r * u)) n := by
   have hk (u : ℝ) : haarStep u =
       ∑ i ∈ Finset.range (2 ^ 0), (1 : ℝ) * haarStep (2 ^ 0 * u - i) := by simp
-  have h (N : ℕ) := sum_haarShiftGeneration_eq_sum_sum_haarBlockGenerator_smul_haarCoeff
-    (d := 0) (c := fun _ ↦ 1) hk (L := (2 : ℝ) ^ T * r) (by positivity)
-    (r * randomDyadicOffset ω T) q N ht hg
-  -- Subtract consecutive prefix expansions to isolate the requested level.
-  have h' := h (l + 1)
-  rw [Finset.sum_range_succ, Finset.sum_range_succ, h l] at h'
-  rw [randomHaarShiftGeneration_eq_haarShiftGeneration _ _ hr, add_left_cancel h']
+  rw [randomHaarShiftGeneration_eq_haarShiftGeneration _ _ hr,
+    haarShiftGeneration_eq_sum_haarBlockGenerator_smul_haarCoeff_on_cell
+      (d := 0) (c := fun _ ↦ 1) hk (L := (2 : ℝ) ^ T * r) (by positivity)
+      (r * randomDyadicOffset ω T) q l ht hg]
   refine Finset.sum_congr rfl fun n hn ↦ ?_
   rw [haarBlockGenerator_zero_depth, one_mul,
     Nat.sub_add_cancel (Nat.one_le_two_pow.trans (Finset.mem_Ico.mp hn).1)]

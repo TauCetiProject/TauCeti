@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Fourier.Interval
 public import TauCeti.Analysis.Fourier.Convolution
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.ChangeOfVariables
+import TauCeti.MeasureTheory.Integral.Dilation
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
@@ -31,7 +32,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Set ComplexConjugate
+open MeasureTheory Set ComplexConjugate ContinuousLinearMap
 open scoped FourierTransform Convolution
 
 namespace TauCeti
@@ -122,6 +123,21 @@ theorem fourier_shiftCorrelation_haarStep (ξ : ℝ) :
           simp only [Complex.ofReal_mul]
           ring
     _ = _ := by rw [hphase]; simp
+
+/-- The multiplier given by the Fourier transform of the even Haar correlation at
+frequency `r * ξ` acts by convolution with the correlation dilated by `r`. -/
+theorem fourierInv_smul_fourier_shiftCorrelation_haarStep
+    {g : ℝ → F} (hg : Integrable g) {r : ℝ} (hr : 0 < r) :
+    𝓕⁻ (fun ξ ↦ 𝓕 (fun t ↦ (shiftCorrelation (E := ℝ) haarStep t : ℂ)) (r * ξ) • g ξ) =
+      (fun t ↦ r⁻¹ * shiftCorrelation haarStep (t / r)) ⋆ 𝓕⁻ g := by
+  let k := fun t ↦ (shiftCorrelation (E := ℝ) haarStep t : ℂ)
+  have hk : Integrable k := (integrable_shiftCorrelation integrable_haarStep).ofReal
+  funext x
+  have h := Real.convolution_fourierInv_eq (lsmul ℂ ℂ)
+    (hk.inv_pow_finrank_smul_comp_inv_smul r) hg x
+  simp only [lsmul_apply, fourier_inv_pow_finrank_smul_comp_inv_smul k hr] at h
+  simpa only [k, convolution_def, lsmul_apply, Module.finrank_self, pow_one, smul_eq_mul,
+    div_eq_inv_mul, Complex.real_smul, ← Complex.ofReal_mul, Complex.coe_smul] using h.symm
 
 /-- The Fourier transform of the even Haar correlation is unchanged by taking the absolute
 value of the frequency. -/
