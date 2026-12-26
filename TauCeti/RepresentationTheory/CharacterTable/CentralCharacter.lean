@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Semisimple.CentralCharacter
 public import TauCeti.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.CharacterTable.ClassSum.Integral
 public import TauCeti.RepresentationTheory.CharacterTable.ClassSum.Representation
+import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.Character.Basic
 
 /-!
@@ -54,6 +55,8 @@ centre, and is `TauCeti.isClassEigenrow_classSumRow` applied to a central charac
 * `Representation.sum_mul_character_mul_mul_character_one`: for a class function `f`, the identity
   `(∑_g f(g) χ(x g)) · χ(1) = (∑_g f(g) χ(g)) · χ(x)`, the trace form of the scalar action of the
   central element `∑_g f(g) g`.
+* `Representation.sum_classFunction_smul_eq_smul_one`: for a class function `f`, the operator
+  `∑_g f(g) ρ(g)` is the scalar `d⁻¹ ∑_g f(g) χ(g)` if the degree `d` is nonzero in `k`.
 * `TauCeti.Representation.isIntegral_centralCharacter_classSumCenter`: the values of the central
   character on the class sums are algebraic integers.
 * `Representation.card_mul_character_div_sub_eq_centralCharacter_sub`,
@@ -306,6 +309,25 @@ end TauCeti
 namespace Representation
 
 open TauCeti TauCeti.Representation
+
+/-- **A class function acts on an irreducible representation by a scalar.** If the degree `d` of
+the irreducible representation `ρ` is nonzero in `k`, the operator `∑_g f(g) ρ(g)` of a class
+function `f` is the scalar `d⁻¹ ∑_g f(g) χ(g)`. -/
+theorem sum_classFunction_smul_eq_smul_one {k G V : Type*} [Field k] [IsAlgClosed k] [Group G]
+    [Fintype G] [AddCommGroup V] [Module k V]
+    (ρ : Representation k G V) [ρ.IsIrreducible] (hd : (finrank k V : k) ≠ 0)
+    (f : ClassFunction k G) :
+    ∑ g, f.val g • ρ g = ((finrank k V : k)⁻¹ * ∑ g, f.val g * ρ.character g) • 1 := by
+  classical
+  have : FiniteDimensional k V := ρ.asModuleEquiv.finiteDimensional
+  let z := ofConjClassesCenter (ClassFunction.toConjClasses f)
+  have hz : ρ.asAlgebraHom (z : k[G]) = ∑ g, f.val g • ρ g := by
+    simp [z, ρ.asAlgebraHom_eq_sum]
+  have htr : ∑ g, f.val g * ρ.character g = centralCharacter ρ z * finrank k V := by
+    rw [← trace_asAlgebraHom_center, hz]
+    simp [Representation.character]
+  rw [← hz, asAlgebraHom_center, htr, mul_comm, mul_inv_cancel_right₀ hd,
+    Module.End.one_eq_id]
 
 variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
   (ρ : Representation k G V) [IsAlgClosed k] [FiniteDimensional k V] [ρ.IsIrreducible]

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Basic
 public import TauCeti.RepresentationTheory.Semisimplification
-import TauCeti.LinearAlgebra.Charpoly.FinrankTwo
+import TauCeti.LinearAlgebra.Charpoly.Finrank.Two
 import TauCeti.RepresentationTheory.BrauerNesbitt
 import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Charpoly
 

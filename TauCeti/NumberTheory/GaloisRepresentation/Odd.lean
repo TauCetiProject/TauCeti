@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.ComplexConjug
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.AbsolutelyIrreducible
 import Mathlib.RingTheory.TensorProduct.Free
 import TauCeti.Algebra.CharP.Two
-import TauCeti.LinearAlgebra.Charpoly.FinrankTwo
+import TauCeti.LinearAlgebra.Charpoly.Finrank.Two
 import TauCeti.LinearAlgebra.Matrix.Determinant.Involution
 import TauCeti.RepresentationTheory.Irreducible.Absolute.RankOne
 
