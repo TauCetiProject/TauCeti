@@ -60,7 +60,7 @@ The elementary integral of a simple holding on a nondecreasing grid with left-me
 is its Itô integral against every process with almost surely continuous paths
 (`TauCeti.Probability.isItoIntegral_simpleGains`), and so is the elementary integral `V ● W` of a
 real simple process `V` (`TauCeti.SimpleProcess.isItoIntegral`). This file also establishes
-linearity, bounded initial and post-`u` multipliers, `(dt × P)`-a.e. integrand congruence for an
+linearity, initial and bounded post-`u` multipliers, `(dt × P)`-a.e. integrand congruence for an
 `SFinite` measure `P` (`TauCeti.Probability.IsItoIntegral.congr_integrand`), and gains convergence
 in measure for arbitrary approximating sequences against a filtered pre-Brownian motion. Against a
 filtered pre-Brownian integrator with almost surely continuous paths, existence of the integral is
@@ -506,7 +506,7 @@ theorem const {ξ : Ω → ℝ} (hcont : ∀ᵐ ω ∂P, Continuous (fun t ↦ W
     IsItoIntegral ℱ P W (fun _ ω ↦ ξ ω) (fun t ω ↦ ξ ω * W t ω) :=
   (const_sub_initial hcont hξ).congr (hW₀.mono fun _ hω _ ↦ by simp [hω])
 
-/-! ### Linearity and bounded initial multipliers -/
+/-! ### Linearity and initial multipliers -/
 
 /-- Multiplying an integrand by a bounded `ℱ 0`-measurable random variable `ξ` multiplies its Itô
 integral by `ξ`, on any measure `P` and for any integrator `W`. -/
@@ -525,6 +525,26 @@ theorem bdd_mul (hI : IsItoIntegral ℱ P W H I) {ξ : Ω → ℝ}
     (hgains.bdd_smul hCξ).congr (fun k ↦ .of_forall fun ω ↦ by
       rw [Finance.simpleGains_mul_left, smul_eq_mul]) .rfl⟩
   rw [Finance.simpleHolding_mul_left, ← mul_sub, eNorm_mul]
+
+/-- Multiplying an integrand by an `ℱ 0`-measurable random variable `ξ` multiplies its Itô integral
+by `ξ`, for any integrator `W`. On a finite measure space `ξ` need not be bounded or integrable. -/
+theorem initial_mul [IsFiniteMeasure P] (hI : IsItoIntegral ℱ P W H I) {ξ : Ω → ℝ}
+    (hξ : StronglyMeasurable[ℱ 0] ξ) :
+    IsItoIntegral ℱ P W (fun t ω ↦ ξ ω * H t ω) (fun t ω ↦ ξ ω * I t ω) := by
+  have hm : AEStronglyMeasurable ξ P := (hξ.mono (ℱ.le 0)).aestronglyMeasurable
+  refine ⟨(((locallyBrownianIntegrable_const_iff (P := P)).2 hξ).isStronglyPredictable).mul
+    hI.isStronglyPredictable, hI.ae_continuous.mono fun _ hω ↦ continuous_const.mul hω,
+    fun t ↦ ?_⟩
+  obtain ⟨n, τ, a, hτ, ha, henergy, hgains⟩ := hI.exists_approx t
+  refine ⟨n, τ, fun k i ω ↦ ξ ω * a k i ω, hτ,
+    fun k i hi ↦ (hξ.mono (ℱ.mono bot_le)).mul (ha k i hi), fun ε hε ↦ ?_, fun ε hε ↦ ?_⟩
+  · -- The square errors are multiplied by the finite random factor `ξ²`.
+    refine (MeasureTheory.tendsto_measure_le_enorm_mul (hm.pow 2) henergy hε).congr fun k ↦ ?_
+    simp only [Finance.simpleHolding_mul_left, ← mul_sub, eNorm_mul, mul_pow, Pi.pow_apply,
+      eNorm_pow, lintegral_const_mul' _ _ (ENNReal.pow_ne_top eNorm_ne_top)]
+  · refine (MeasureTheory.tendsto_measure_le_enorm_mul hm hgains hε).congr fun k ↦ ?_
+    simp only [Finance.simpleGains_mul_left, edist_dist, dist_eq_norm, ← mul_sub, norm_mul,
+      ENNReal.ofReal_mul (norm_nonneg _), ofReal_norm]
 
 /-- Scaling an integrand by a constant scales its Itô integral. -/
 theorem smul (hI : IsItoIntegral ℱ P W H I) (c : ℝ) :
