@@ -139,9 +139,11 @@ theorem integral_sub_left_mark_mul_sub_left_mark {R : Type*} [NonUnitalNormedRin
     [NormedSpace ℝ R] (g : ℝ × E → R) (s t : ℝ) :
     ∫ p, g (s - p.1, p.2) * g (t - p.1, p.2) ∂(volume.prod ν) =
       ∫ p, g p * g (p.1 + (t - s), p.2) ∂(volume.prod ν) := by
-  -- The map `(a, m) ↦ (s - a, m)` is a measurable equivalence, so no measurability of `g` is used.
-  let e : ℝ × E ≃ᵐ ℝ × E := (MeasurableEquiv.subLeft s).prodCongr (.refl E)
-  have h := (measurePreserving_sub_left_mark ν s).integral_comp e.measurableEmbedding
+  -- The map `(a, m) ↦ (s - a, m)` is a measurable embedding, so no measurability of `g` is used.
+  have he : MeasurableEmbedding fun p : ℝ × E ↦ (s - p.1, p.2) := by
+    simpa only [Prod.map_def, id_eq] using
+      (measurableEmbedding_subLeft s).prodMap (.id (α := E))
+  have h := (measurePreserving_sub_left_mark ν s).integral_comp he
     fun p ↦ g p * g (p.1 + (t - s), p.2)
   simpa only [sub_add_sub_cancel'] using h
 
