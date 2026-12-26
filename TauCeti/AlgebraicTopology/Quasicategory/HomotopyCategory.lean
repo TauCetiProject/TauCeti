@@ -49,7 +49,8 @@ image of a degenerate edge has invertible class
 (`SSet.Edge.isIso_homotopyCategoryHomMk_map_mk'_σ_zero`), and the image of an
 edge `(a, b)` of a product has invertible class as soon as the images of `(a, σ₀ y₀)` and
 `(σ₀ x₁, b)` do, as it is their composite
-(`SSet.Edge.isIso_homotopyCategoryHomMk_map_mk'_tensor`).
+(`SSet.Edge.isIso_homotopyCategoryHomMk_map_mk'_tensor`). On morphisms, compatibility with
+composition is `SSet.mapHomotopyCategory_comp_map`.
 
 For an arbitrary simplicial-set map, `SSet.HomotopyCategory.edgeClass` represents the image of
 an edge with endpoints transported by equalities; its congruence and composition lemmas do not
@@ -443,6 +444,14 @@ composite of the induced functors. -/
 lemma mapHomotopyCategory_comp {X Y Z : SSet.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) :
     mapHomotopyCategory (f ≫ g) = mapHomotopyCategory f ⋙ mapHomotopyCategory g :=
   congrArg Cat.Hom.toFunctor (hoFunctor.map_comp f g)
+
+/-- The functor of homotopy categories induced by a composite of maps of simplicial sets, on
+morphisms. -/
+lemma mapHomotopyCategory_comp_map {X Y Z : SSet.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) {x y : X _⦋0⦌}
+    (φ : HomotopyCategory.mk x ⟶ HomotopyCategory.mk y) :
+    (mapHomotopyCategory (f ≫ g)).map φ =
+      (mapHomotopyCategory g).map ((mapHomotopyCategory f).map φ) :=
+  eq_of_heq (Functor.hcongr_hom (mapHomotopyCategory_comp f g) φ)
 
 /-- In a quasicategory, any two consecutive edges have a composite. -/
 lemma Edge.exists_compStruct {X : SSet.{u}} [Quasicategory X] {x y z : X _⦋0⦌} (e : X.Edge x y)
