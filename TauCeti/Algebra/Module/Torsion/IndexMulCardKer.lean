@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.IndexNSmul
 public import TauCeti.Algebra.Module.Torsion.TateModule.PadicQuotient
 public import TauCeti.GroupTheory.Index.IndexMulCardKer
 import TauCeti.Algebra.Module.Torsion.Int
+import TauCeti.GroupTheory.Index.NSmul
 
 /-!
 # `#coker · #ker` for multiplication by `n`
@@ -19,8 +20,8 @@ multiplication by a prime is the basic case of this invariant.
 
 ## Main results
 
-* `TauCeti.indexMulCardKer_nsmul`: for multiplication by `n` and `M` free and finite over `ℤ`,
-  `Q = n ^ rank M · #D[n]`.
+* `TauCeti.indexMulCardKer_nsmul`: for multiplication by `n` and `M` finitely generated,
+  `Q = n ^ rank M · #M[n] · #D[n]`.
 * `TauCeti.indexMulCardKer_nsmul_padicQuotient`: for multiplication by a prime `p` on `M` and on
   `(ℚ_p ⧸ ℤ_p) ^ ι`, `Q = p ^ (rank M + #ι)`.
 
@@ -34,16 +35,21 @@ public section
 
 namespace TauCeti
 
-/-- **`Q` of multiplication by `n`.** On a free finite `ℤ`-module `M` and an abelian group `D` it
-is `n ^ rank M · #D[n]`. -/
-theorem indexMulCardKer_nsmul (M D : Type*) [AddCommGroup M] [Module.Free ℤ M] [Module.Finite ℤ M]
-    [AddCommGroup D] (n : ℕ) :
-    (nsmulAddMonoidHom (α := M) n).indexMulCardKer (nsmulAddMonoidHom (α := D) n) =
-      n ^ Module.finrank ℤ M * Nat.card (AddSubgroup.torsionBy D (n : ℤ)) := by
-  rw [AddMonoidHom.indexMulCardKer_def, AddSubgroup.index_range_nsmul]
-  congr 1
-  exact (TauCeti.natCard_ker_nsmulAddMonoidHom_eq_natCard_torsionBy D n).trans
+/-- The kernel of multiplication by `n` has the order of the `n`-torsion subgroup. -/
+private theorem card_ker_nsmul (G : Type*) [AddCommGroup G] (n : ℕ) :
+    Nat.card (nsmulAddMonoidHom (α := G) n).ker = Nat.card (AddSubgroup.torsionBy G (n : ℤ)) :=
+  (natCard_ker_nsmulAddMonoidHom_eq_natCard_torsionBy G n).trans
     (Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦ (Submodule.mem_toAddSubgroup _).symm))
+
+/-- **`Q` of multiplication by `n`.** On a finitely generated abelian group `M` and an abelian
+group `D` it is `n ^ rank M · #M[n] · #D[n]`. -/
+theorem indexMulCardKer_nsmul (M D : Type*) [AddCommGroup M] [AddGroup.FG M] [AddCommGroup D]
+    (n : ℕ) :
+    (nsmulAddMonoidHom (α := M) n).indexMulCardKer (nsmulAddMonoidHom (α := D) n) =
+      n ^ Module.finrank ℤ M * Nat.card (AddSubgroup.torsionBy M (n : ℤ)) *
+        Nat.card (AddSubgroup.torsionBy D (n : ℤ)) := by
+  rw [AddMonoidHom.indexMulCardKer_def, AddSubgroup.index_range_nsmul_of_fg,
+    card_ker_nsmul M, card_ker_nsmul D]
 
 /-- **`Q` of multiplication by a prime `p`** on a free finite `ℤ`-module `M` and on
 `(ℚ_p ⧸ ℤ_p) ^ ι` is `p ^ (rank M + #ι)`. -/
@@ -54,7 +60,8 @@ theorem indexMulCardKer_nsmul_padicQuotient (M ι : Type*) [AddCommGroup M] [Mod
       p ^ (Module.finrank ℤ M + Nat.card ι) := by
   have h := TateModule.natCard_tateModuleLevel_padicQuotient p 1
   simp only [TateModuleLevel, pow_one] at h
-  rw [indexMulCardKer_nsmul, pow_add, Nat.card_congr (AddSubgroup.torsionByPiEquiv
+  rw [AddMonoidHom.indexMulCardKer_def, AddSubgroup.index_range_nsmul, card_ker_nsmul, pow_add,
+    Nat.card_congr (AddSubgroup.torsionByPiEquiv
       (fun _ : ι ↦ ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])) _).toEquiv, Nat.card_fun, h]
 
 end TauCeti
