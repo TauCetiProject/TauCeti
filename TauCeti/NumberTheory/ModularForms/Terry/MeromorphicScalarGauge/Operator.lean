@@ -124,9 +124,10 @@ theorem nativeGaugeJet_one_apply_eq_mul_serreDerivative_inv_mul
     convert serreDerivative_mul_apply (-l) (k + l) hginv hF using 1 <;>
       (try simp only [Pi.inv_apply]) <;> push_cast <;> ring_nf
   rw [hprod, serreDerivative_inv_apply l hg hz]
-  simp only [nativeGaugeJet, nativeLogDerivative, Pi.sub_apply, Pi.mul_apply, Pi.div_apply]
-  field_simp
-  ring
+  simp only [nativeGaugeJet, nativeLogDerivative, Pi.sub_apply, Pi.mul_apply, Pi.div_apply,
+    Nat.cast_zero, mul_zero, add_zero]
+  field_simp [hz]
+  ring1
 
 /-- Genuine changing-weight Serre iterates preserve holomorphy. -/
 theorem nativeSerreIterate_mdifferentiable {k : ℤ} {F : ℍ → ℂ} (hF : MDiff F) (n : ℕ) :
