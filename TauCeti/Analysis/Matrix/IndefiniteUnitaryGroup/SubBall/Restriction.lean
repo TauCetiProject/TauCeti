@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.SubBall.Frame
 import Mathlib.Topology.LocalAtTarget
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MulVec
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 
 /-!
@@ -34,8 +35,8 @@ frame, and a change of frame of `W` changes the restriction homomorphism by a co
 
 ## Main results
 
-* `TauCeti.SubBallFrame.restriction_mk_eq`: its value on the class of `g`, by the matrix of `g` on
-  `W` in the frame.
+* `TauCeti.SubBallFrame.restriction_eq_mk_of_mulVec`: its value on the class of `g`, by the matrix
+  of `g` on `W` in the frame.
 * `TauCeti.SubBallFrame.homeomorphSubBall_restriction_smul`: it is the action on the sub-ball.
 * `TauCeti.SubBallFrame.continuous_restriction`, `TauCeti.SubBallFrame.restriction_surjective`.
 * `TauCeti.SubBallFrame.mem_ker_restriction_iff`: the kernel is the pointwise stabilizer.
@@ -136,7 +137,7 @@ private theorem exists_restriction (F : SubBallFrame r W)
 /-- **The restriction homomorphism** from the stabilizer of the sub-ball of `W` in `PU(1, q)` to
 `PU(1, r)`, for a frame `F` of `W` indexed by `r`. It sends the class of `g ∈ U(1, q)`, where
 `g W = W`, to the class of the matrix of the restriction of `g` to `W` in the frame
-(`TauCeti.SubBallFrame.restriction_mk_eq`). -/
+(`TauCeti.SubBallFrame.restriction_eq_mk_of_mulVec`). -/
 noncomputable def restriction (F : SubBallFrame r W) :
     MulAction.stabilizer (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) (subBall W) →*
       ProjectiveIndefiniteUnitaryGroup (Fin 1) r 𝕜 :=
@@ -147,13 +148,12 @@ noncomputable def restriction (F : SubBallFrame r W) :
       obtain ⟨g'', hg'', h''⟩ := (F.exists_restriction (γ * δ)).choose_spec
       rw [← QuotientGroup.mk_mul]
       refine F.mk_eq_mk_of_mulVec h'' (g' := g * g') (fun x ↦ ?_) ?_
-      · rw [Subgroup.coe_mul, Subgroup.coe_mul, Units.val_mul, Units.val_mul, ← mulVec_mulVec, h',
-          h, ← mulVec_mulVec]
+      · rw [coe_subgroup_mul_mulVec, h', h, coe_subgroup_mul_mulVec]
       · rw [hg'', QuotientGroup.mk_mul, hg, hg', Subgroup.coe_mul]
 
 /-- **The value of the restriction homomorphism**: if `h ∈ U(1, r)` is the matrix of the action of
 `g ∈ U(1, q)` on `W` in the frame, the restriction of the class of `g` is the class of `h`. -/
-theorem restriction_mk_eq (F : SubBallFrame r W)
+theorem restriction_eq_mk_of_mulVec (F : SubBallFrame r W)
     {γ : MulAction.stabilizer (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) (subBall W)}
     {g : indefiniteUnitaryGroup (Fin 1) q 𝕜} {h : indefiniteUnitaryGroup (Fin 1) r 𝕜}
     (hg : (g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) = γ)
@@ -173,7 +173,7 @@ theorem restriction_mk_unitaryProdHom (F : SubBallFrame r W)
     (hp : (unitaryProdHom F.subBall_nonempty p :
       ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) ∈ MulAction.stabilizer _ (subBall W)) :
     F.restriction ⟨_, hp⟩ = F.isometryGroupEquiv p.1 :=
-  F.restriction_mk_eq rfl (F.unitaryProdHom_mulVec_toLinearEquiv p)
+  F.restriction_eq_mk_of_mulVec rfl (F.unitaryProdHom_mulVec_toLinearEquiv p)
 
 /-- **The restriction homomorphism is surjective.** -/
 theorem restriction_surjective (F : SubBallFrame r W) : Function.Surjective F.restriction := by
@@ -195,24 +195,8 @@ theorem homeomorphSubBall_restriction_smul (F : SubBallFrame r W)
       (γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) •
         (F.homeomorphSubBall w : ball (0 : EuclideanSpace 𝕜 q) 1) := by
   obtain ⟨h, g, hg, hgh⟩ := F.exists_restriction γ
-  have hmem : (γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) •
-      (F.homeomorphSubBall w : ball (0 : EuclideanSpace 𝕜 q) 1) ∈ subBall W :=
-    (MulAction.mem_stabilizer_iff.1 γ.property).subset
-      (smul_mem_smul_set (F.homeomorphSubBall w).property)
-  refine congrArg Subtype.val ((F.homeomorphSubBall_eq_iff (v := ⟨_, hmem⟩)).2 ?_)
-  obtain ⟨c, hc, hw⟩ := F.homeomorphSubBall_eq_iff.1 (rfl : F.homeomorphSubBall w = _)
-  have hd := ballMapDenom_ne_zero g.property (w := ((F.homeomorphSubBall w :
-    ball (0 : EuclideanSpace 𝕜 q) 1) : EuclideanSpace 𝕜 q))
-    (mem_ball_zero_iff.1 (Subtype.property _)).le
-  have hd' := ballMapDenom_ne_zero h.property (mem_ball_zero_iff.1 w.property).le
-  refine ⟨_, mul_ne_zero (inv_ne_zero hd') (mul_ne_zero hc hd), ?_⟩
-  rw [F.restriction_mk_eq hg hgh, ProjectiveIndefiniteUnitaryGroup.coe_mk_smul_ball,
-    sumElim_one_ballMap hd', map_smul, Submodule.coe_smul, ← hgh, hw, mulVec_smul]
-  simp only [← hg]
-  rw [ProjectiveIndefiniteUnitaryGroup.coe_mk_smul_ball, sumElim_one_ballMap hd, smul_smul,
-    smul_smul]
-  congr 1
-  field_simp
+  rw [F.restriction_eq_mk_of_mulVec hg hgh, ← hg]
+  exact F.coe_homeomorphSubBall_mk_smul_of_mulVec F hgh w
 
 /-! ### Continuity -/
 
@@ -236,7 +220,7 @@ theorem continuous_restriction (F : SubBallFrame r W) : Continuous F.restriction
     exact ⟨F.isometryGroupEquiv p.1, hp ▸ F.unitaryProdHom_mulVec_toLinearEquiv p⟩
   choose h hh using hex
   have hr : F.restriction ∘ H.restrictPreimage π = QuotientGroup.mk ∘ h :=
-    funext fun g ↦ F.restriction_mk_eq rfl (hh g)
+    funext fun g ↦ F.restriction_eq_mk_of_mulVec rfl (hh g)
   rw [hr]
   refine QuotientGroup.continuous_mk.comp ?_
   -- the matrix of `g` on `W` is a continuous function of the matrix of `g`
@@ -286,7 +270,7 @@ theorem map_ker_restriction (F : SubBallFrame r W) :
   constructor
   · rintro ⟨γ, hγ, rfl⟩
     obtain ⟨_, ⟨p, rfl⟩, hp⟩ := (stabilizer_subBall_eq_map F.subBall_nonempty).le γ.property
-    have h := F.restriction_mk_eq hp (F.unitaryProdHom_mulVec_toLinearEquiv p)
+    have h := F.restriction_eq_mk_of_mulVec hp (F.unitaryProdHom_mulVec_toLinearEquiv p)
     rw [MonoidHom.mem_ker.1 hγ, eq_comm, QuotientGroup.eq_one_iff,
       indefiniteUnitaryGroup.center_eq_range_scalarHom] at h
     obtain ⟨u, hu⟩ := h
@@ -363,16 +347,22 @@ theorem restriction_eq_conj_of_mulVec {W' : Submodule 𝕜 (Fin 1 ⊕ q → 𝕜
     F'.restriction γ' = a * F.restriction γ *
       (a : ProjectiveIndefiniteUnitaryGroup (Fin 1) r 𝕜)⁻¹ := by
   obtain ⟨h, k, hk, hkh⟩ := F.exists_restriction γ
-  rw [F.restriction_mk_eq hk hkh, ← QuotientGroup.mk_inv, ← QuotientGroup.mk_mul,
+  rw [F.restriction_eq_mk_of_mulVec hk hkh, ← QuotientGroup.mk_inv, ← QuotientGroup.mk_mul,
     ← QuotientGroup.mk_mul]
-  refine F'.restriction_mk_eq (g := g * k * g⁻¹) ?_ fun x ↦ ?_
+  refine F'.restriction_eq_mk_of_mulVec (g := g * k * g⁻¹) ?_ fun x ↦ ?_
   · rw [hγ, ← hk, QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_inv]
-  -- write `x = a y`
-  obtain ⟨y, rfl⟩ : ∃ y, x = (a : GL (Fin 1 ⊕ r) 𝕜).val *ᵥ y :=
-    ⟨(a : GL (Fin 1 ⊕ r) 𝕜)⁻¹.val *ᵥ x, by rw [mulVec_mulVec, Units.mul_inv, one_mulVec]⟩
-  rw [← hga, mulVec_mulVec, mulVec_mulVec, ← Units.val_mul, ← Units.val_mul, ← Subgroup.coe_mul,
-    ← Subgroup.coe_mul, inv_mul_cancel_right, inv_mul_cancel_right, Subgroup.coe_mul,
-    Subgroup.coe_mul, Units.val_mul, Units.val_mul, ← mulVec_mulVec, ← mulVec_mulVec, hkh, hga]
+  -- `g⁻¹` acts from `W'` to `W` by the matrix `a⁻¹`
+  have hga' : ((g⁻¹ : indefiniteUnitaryGroup (Fin 1) q 𝕜) : GL (Fin 1 ⊕ q) 𝕜).val *ᵥ
+      (F'.toLinearEquiv x : Fin 1 ⊕ q → 𝕜) =
+        F.toLinearEquiv (((a⁻¹ : indefiniteUnitaryGroup (Fin 1) r 𝕜) :
+          GL (Fin 1 ⊕ r) 𝕜).val *ᵥ x) := by
+    have h1 : (F'.toLinearEquiv x : Fin 1 ⊕ q → 𝕜) = (g : GL (Fin 1 ⊕ q) 𝕜).val *ᵥ
+        (F.toLinearEquiv (((a⁻¹ : indefiniteUnitaryGroup (Fin 1) r 𝕜) :
+          GL (Fin 1 ⊕ r) 𝕜).val *ᵥ x) : Fin 1 ⊕ q → 𝕜) := by
+      rw [hga, ← coe_subgroup_mul_mulVec, mul_inv_cancel, Subgroup.coe_one, Units.val_one,
+        one_mulVec]
+    rw [h1, ← coe_subgroup_mul_mulVec, inv_mul_cancel, Subgroup.coe_one, Units.val_one, one_mulVec]
+  simp only [coe_subgroup_mul_mulVec, hga', hkh, hga]
 
 /-- **Compatibility of restriction with conjugation**: for `g ∈ U(1, q)`, the restriction of
 `[g] γ [g]⁻¹` to the sub-ball of `g W`, in the image under `g` of a frame of `W`, is the restriction
