@@ -23,7 +23,8 @@ particular, if `p` and `q` also agree at an index where `p` has a left-regular c
 
 Over a ring, division by a monic `Φ` of degree `k` sends polynomials of degree less than `k + N`
 to quotients of degree less than `N`, and a polynomial that is a multiple of `Φ` modulo an element
-`t` has remainder divisible by `t`. If moreover that polynomial is monic, then `t` is a unit or `Φ`
+`t` has remainder divisible by `t`; in particular a monic `Φ` of positive degree divides a constant
+`C r` modulo `t` only if `t ∣ r`. If moreover that polynomial is monic, then `t` is a unit or `Φ`
 has degree at most its degree. The quotient of `p` by `X - a` has the coefficients
 `∑ₖ aᵏ p_{n + k + 1}` of synthetic division.
 
@@ -67,6 +68,8 @@ every `b : R`, with no centrality assumption on `b`.
   remainder of `q` modulo `Φ`.
 * `Polynomial.C_dvd_divByMonic_sub_of_dvd_sub_mul`: if `q ≡ Φ a` modulo `t`, then the quotient of
   `q` by `Φ` is congruent to `a` modulo `t`.
+* `Polynomial.Monic.dvd_of_C_dvd_C_sub_mul`: a monic `Φ` of positive degree divides a constant
+  `C r` modulo `t` only if `t ∣ r`.
 * `Polynomial.Monic.isUnit_or_natDegree_le_of_C_dvd_sub_mul`: if a monic `f` satisfies `f ≡ Φ a`
   modulo `t` with `Φ` monic, then `t` is a unit or `deg Φ ≤ deg f`.
 * `Polynomial.coeff_modByMonic_X_pow`, `Polynomial.coeff_modByMonic_X_pow_of_le`: the
@@ -571,6 +574,15 @@ theorem C_dvd_divByMonic_sub_of_dvd_sub_mul {q Φ a : R[X]} {t : R} (hΦ : Φ.Mo
   rw [hq, add_divByMonic, smul_divByMonic, mul_divByMonic_cancel_left _ hΦ, add_sub_cancel_right,
     smul_eq_C_mul]
   exact dvd_mul_right _ _
+
+/-- A monic `Φ` of positive degree divides a constant `C r` modulo `t` only if `t ∣ r`. -/
+theorem Monic.dvd_of_C_dvd_C_sub_mul {Φ a : R[X]} {t r : R} (hΦ : Φ.Monic)
+    (hΦ0 : 0 < Φ.natDegree) (h : C t ∣ C r - Φ * a) : t ∣ r := by
+  nontriviality R
+  have hmod := C_dvd_modByMonic_of_dvd_sub_mul hΦ h
+  rw [(modByMonic_eq_self_iff hΦ).2 (degree_C_le.trans_lt (by
+    rwa [degree_eq_natDegree hΦ.ne_zero, Nat.cast_pos]))] at hmod
+  simpa using (C_dvd_iff_dvd_coeff _ _).1 hmod 0
 
 /-- If a monic `f` is a multiple of a monic `Φ` modulo `t`, then either `t` is a unit or `Φ` has
 degree at most that of `f`. -/
