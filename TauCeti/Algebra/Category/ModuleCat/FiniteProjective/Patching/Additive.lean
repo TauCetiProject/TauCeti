@@ -18,7 +18,9 @@ pullback of additive functors, so it is an additive category in which direct sum
 componentwise and every idempotent splits componentwise
 (`CategoryTheory.Limits.CategoricalPullback.instPreadditive`,
 `CategoryTheory.Limits.CategoricalPullback.instHasBinaryBiproducts`,
-`CategoryTheory.Limits.CategoricalPullback.isIdempotentComplete`).
+`CategoryTheory.Limits.CategoricalPullback.isIdempotentComplete`). For the last point, idempotents
+split in the categories of finitely generated projective modules because these are stable under
+retracts (`CategoryTheory.ObjectProperty.isIdempotentComplete_fullSubcategory`).
 
 This file shows that the patching functor `P ↦ (P ⊗_D A₁, P ⊗_D A₂, α_P)` and, when `π₁` or `π₂` is
 surjective, the patched module functor `M(-)` in the other direction are additive. In particular
@@ -81,8 +83,8 @@ theorem mem_range_patchedModuleFunctor_map_iff {T T' : π₁.PatchingTriples π�
 
 /-- **Patched modules are compatible with idempotent images.** For an idempotent endomorphism
 `e = (e₁, e₂)` of a patching triple `T`, the image of the idempotent `M(e)` of `M(T)` consists of
-the pairs `(x, y)` with `e₁ x = x` and `e₂ y = y`: it is the patched module of the images of `e₁`
-and `e₂`. -/
+the pairs `(x, y)` with `e₁ x = x` and `e₂ y = y`, that is, the pairs in `M(T)` whose components lie
+in the images of `e₁` and `e₂`. -/
 theorem mem_range_patchedModuleFunctor_map_iff_of_idempotent {T : π₁.PatchingTriples π₂} {e : T ⟶ T}
     (he : e ≫ e = e) {x : PatchedModule (op_pullback_comm_sq π₁ π₂) T.gluing.toLinearMap} :
     x ∈ ((patchedModuleFunctor π₁ π₂ hπ).map e).hom.hom.range ↔
