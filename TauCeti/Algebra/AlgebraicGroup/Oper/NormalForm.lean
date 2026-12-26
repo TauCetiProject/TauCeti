@@ -164,30 +164,6 @@ theorem hasOperSymbol_one_iff_sub_mem_layer_zero
     map_sub, LinearEquiv.apply_symm_apply, negSimpleTangent_apply, tmul_sum]
   simp only [Pi.one_apply]
 
-/-- If the roots span the character lattice of the torus, the Lie algebra of the dynamic unipotent
-subgroup `U_G(2ρ^∨)`, the sum of the positive weight spaces of `2ρ^∨`, is the sum of its weight
-spaces at the integers `≥ 2`, because `2ρ^∨` pairs evenly with all characters. -/
-theorem comap_lieSubalgebra_unipotentDefiningHopfIdeal_eq_layer_two (hspan : P.rootSpan ℤ = ⊤) :
-    ((π.cocharacter (P.twoWeylCocharacter b)).unipotentDefiningHopfIdeal.lieSubalgebra
-        (B := k)).toSubmodule.comap
-      (cotangentLinearEquiv (R := k) (A := H) (B := k)).toLinearMap =
-        (LieFiltration.ofEigenspaceAd k ((cotangentDualLieEquiv (R := k) (H := H)).symm
-        (derivationComp (B := k) (π.cocharacter (P.twoWeylCocharacter b))
-          ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1)))).layer 2 := by
-  rw [BialgHom.lieSubalgebra_unipotentDefiningHopfIdeal_toSubmodule,
-    Submodule.comap_map_eq_of_injective (LinearEquiv.injective _),
-    LieFiltration.ofEigenspaceAd_layer]
-  simp only [← BialgHom.adjointWeightSpace_cocharacter_eq_eigenspace]
-  refine le_antisymm (iSup₂_le fun n hn ↦ ?_)
-    (iSup₂_le fun n hn ↦ le_iSup₂_of_le n (by omega) le_rfl)
-  obtain rfl | hn := (Int.add_one_le_of_lt hn).eq_or_lt
-  · rw [BialgHom.adjointWeightSpace_cocharacter]
-    refine iSup₂_le fun χ hχ ↦ ?_
-    rw [π.adjointWeightSpace_eq_bot_of_rootSpan_eq_top_of_odd_pairing (b := b) hspan
-      (by rw [hχ]; decide)]
-    exact bot_le
-  · exact le_iSup₂_of_le n (by omega) le_rfl
-
 end Fin
 
 section Algebraic
@@ -237,7 +213,7 @@ theorem _root_.IsSl2Triple.existsUnique_mem_unipotent_pointGauge_sub_mem_ker_ad_
         (H := .of k H) (π.cocharacter (P.twoWeylCocharacter b)))).2
   rw [← BialgHom.quotientPointsSubgroup_unipotentDefiningHopfIdeal]
   exact t.existsUnique_mem_quotientPointsSubgroup_pointGauge_sub_mem_ker_ad_e
-    (comap_lieSubalgebra_unipotentDefiningHopfIdeal_eq_layer_two hspan) hJ D
+    (π.comap_lieSubalgebra_unipotentDefiningHopfIdeal_cocharacter_twoWeylCocharacter b hspan) hJ D
     (hasOperSymbol_one_iff_sub_mem_layer_zero.mp hA)
 
 variable (D : Derivation k B B) {A A' : Derivation k H (Bialgebra.CounitAlgebra k H B)}
