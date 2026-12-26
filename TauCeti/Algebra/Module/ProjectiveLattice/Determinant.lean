@@ -163,10 +163,9 @@ theorem IsBoundedBy.exists_minorsIdeal_integral_mul_eq_span_pow {c : B}
   rcases subsingleton_or_nontrivial B with _ | _
   · exact ⟨⊤, 0, Subsingleton.elim _ _⟩
   -- The integral vectors form a finite projective module, because `Λ` does.
-  let e : Λ.toSubmodule ≃ₗ[B] Λ.integral :=
-    (LinearEquiv.ofInjective (Λ.toPi h) fun x y hxy ↦ Subtype.ext <| by
-      rw [← algebraMap_comp_toPi h x, hxy, algebraMap_comp_toPi h]).trans
-        (LinearEquiv.ofEq _ _ (range_toPi h))
+  let e : Λ.toSubmodule ≃ₗ[B] Λ.integral := (Submodule.comap_equiv_self_of_inj_of_le
+    (FaithfulSMul.algebraMap_injective B K).comp_left
+    (toSubmodule_standard (B := B) (K := K) (ι := ι) ▸ toSubmodule_le_toSubmodule.mpr h)).symm
   have := Module.Finite.equiv e
   have := Module.Projective.of_equiv e
   have := exists_fittingIdeal_zero_quotient_mul_eq_span_pow hc.smul_mem_integral
