@@ -85,8 +85,7 @@ In particular its leading coefficient is one. -/
   intro j
   simp only [LinearMap.toPerfPair_apply, LinearMap.compr₂_apply, LinearMap.mul_apply_apply]
   rw [LinearMap.traceDualBasis_mul, Module.Basis.repr_self]
-  -- Mathlib defines the basis and generator of powerBasis' as powerBasisAux' and root.
-  have hpow : (powerBasisAux' hg) j = root g ^ j.val := (powerBasis' hg).basis_eq_pow j
+  have hpow := powerBasisAux'_apply hg j
   rw [hpow, Function.iterate_succ_apply, lastCoeff_mk_iterate_divX_mul_root_pow hg i.val j.isLt]
   simp only [Finsupp.single_apply]
   grind
@@ -100,10 +99,7 @@ theorem frobeniusCoalgebra_lastCoeff_comul (hg : g.Monic) (a : AdjoinRoot g) :
       ∑ i : Fin g.natDegree, (root g ^ i.val) ⊗ₜ[R] (mk g (divX^[i.val + 1] g) * a) := by
   let := hg.free_adjoinRoot
   let := hg.finite_adjoinRoot
-  -- The basis and generator fields of powerBasis' are powerBasisAux' and root.
-  have hpow (i : Fin g.natDegree) : (powerBasisAux' hg) i = root g ^ i.val :=
-    (powerBasis' hg).basis_eq_pow i
-  simpa only [hpow, traceDualBasis_lastCoeff] using
+  simpa only [powerBasisAux'_apply, traceDualBasis_lastCoeff] using
     (lastCoeff hg).frobeniusCoalgebra_comul_eq_sum (powerBasisAux' hg) a
 
 /-- The handle element of the coefficient-extraction Frobenius structure is the

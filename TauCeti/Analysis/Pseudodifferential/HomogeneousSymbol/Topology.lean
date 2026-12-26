@@ -39,6 +39,9 @@ lifts a homogeneous symbol to a symbol of order `m`, depends continuously on `a`
   Hausdorff (`TauCeti.HomogeneousSymbol.instT1Space`).
 * `TauCeti.HomogeneousSymbol.mixedDerivCLM`: every mixed derivative at a point with nonzero
   frequency is a continuous linear function of the homogeneous symbol.
+* `TauCeti.HomogeneousSymbol.exists_norm_iteratedFDeriv_coefficient_le_seminorm`: the
+  Fréchet derivatives of a homogeneous symbol on a compact set of positions and nonzero frequencies
+  are bounded by a continuous seminorm of the symbol.
 * `TauCeti.HomogeneousSymbol.continuous_iff_forall_continuousOn_iteratedFDeriv`: a family of
   homogeneous symbols is continuous in this topology exactly when its jets are jointly continuous
   in the parameter, the position and the frequency away from the zero frequency.
@@ -62,7 +65,10 @@ lifts a homogeneous symbol to a symbol of order `m`, depends continuously on `a`
 * `Continuous.homogeneousSymbol_comp`, `TauCeti.HomogeneousSymbol.continuous_spatialDeriv`,
   `TauCeti.HomogeneousSymbol.continuous_frequencyDeriv`: the pointwise composition and the
   derivatives in the position and in the frequency (in any direction) are continuous, since at
-  frequencies of norm greater than `2` they are the same operations on the cut-off terms.
+  frequencies of norm greater than `2` they are the same operations on the cut-off terms. So are
+  the images under continuous real-linear maps of the coefficient spaces
+  (`TauCeti.HomogeneousSymbol.continuous_map`), such as the pointwise adjoint
+  (`TauCeti.HomogeneousSymbol.continuous_adjoint`).
 
 ## Implementation notes
 
@@ -226,6 +232,14 @@ instance instLocallyConvexSpace :
     LocallyConvexSpace ℝ (HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m) :=
   withSeminorms.toLocallyConvexSpace
 
+instance instUniformSpace :
+    UniformSpace (HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m) :=
+  fast_instance% (seminormFamily n V W m).addGroupFilterBasis.uniformSpace
+
+instance instIsUniformAddGroup :
+    IsUniformAddGroup (HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m) :=
+  (seminormFamily n V W m).addGroupFilterBasis.isUniformAddGroup
+
 /-- The homogeneous symbols form a T1, hence Hausdorff, space: the seminorms `p_{K,[],[]}` over
 the singletons `K = {x}` separate them. -/
 instance instT1Space :
@@ -255,6 +269,28 @@ theorem mixedDerivCLM_apply (α β : List (Fin n)) (x : CoordinateSpace n) {ξ :
     (hξ : ξ ≠ 0) (a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m) :
     mixedDerivCLM V W m α β x hξ a = mixedDeriv α β a.coefficient x ξ := (rfl)
 
+/-- **Seminorms bound the derivatives on compact sets.** For a compact set `K` of positions and
+nonzero frequencies, a continuous seminorm on the homogeneous symbols of degree `m` bounds the
+Fréchet derivative of order `k` of every homogeneous symbol at every point of `K`. -/
+theorem exists_norm_iteratedFDeriv_coefficient_le_seminorm
+    {K : Set (CoordinateSpace n × CoordinateSpace n)} (hK : IsCompact K)
+    (hK0 : ∀ p ∈ K, p.2 ≠ 0) (k : ℕ) :
+    ∃ q : Seminorm ℂ (HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m),
+      Continuous q ∧ ∀ a, ∀ p ∈ K, ‖iteratedFDeriv ℝ k a.coefficient p‖ ≤ q a := by
+  let L : Compacts (CoordinateSpace n) := ⟨Prod.fst '' K, hK.image continuous_fst⟩
+  let α (w : Fin k → Fin n ⊕ Fin n) := (List.ofFn w).filterMap Sum.getLeft?
+  let β (w : Fin k → Fin n ⊕ Fin n) := (List.ofFn w).filterMap Sum.getRight?
+  -- The weight of each mixed derivative of order `k` is continuous on `K`.
+  have hcont (w) : ContinuousOn (fun p : CoordinateSpace n × CoordinateSpace n ↦
+      ‖p.2‖ ^ (m - (β w).length)) K :=
+    continuous_snd.norm.continuousOn.rpow_const fun p hp ↦ Or.inl (norm_ne_zero_iff.2 (hK0 p hp))
+  obtain ⟨q, hqc, hq⟩ := Seminorm.exists_continuous_sum_mul_le
+    (E := HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m)
+    (fun w ↦ withSeminorms.continuous_seminorm (L, α w, β w)) hK hcont
+  exact ⟨q, hqc, fun a p hp ↦ (norm_iteratedFDeriv_coefficient_le_sum a k p.1 (hK0 p hp)).trans
+    ((Finset.sum_le_sum fun w _ ↦ le_seminorm L (α w) (β w) a ⟨p, hp, rfl⟩ (hK0 p hp)).trans
+      (hq a p hp))⟩
+
 /-- Transporting a homogeneous symbol along an equality of degrees does not change its
 seminorms. -/
 @[simp]
@@ -277,22 +313,6 @@ end Topology
 
 section Family
 
-/-- Near a nonzero frequency `ξ₀`, frequencies are nonzero and every power of their norm is
-bounded by the same power of `‖ξ₀‖ / 2` plus that of `3 ‖ξ₀‖ / 2`. -/
-private theorem eventually_rpow_norm_le {ξ₀ : CoordinateSpace n} (hξ₀ : ξ₀ ≠ 0) :
-    ∀ᶠ ξ in 𝓝 ξ₀, ξ ≠ 0 ∧ ∀ e : ℝ, ‖ξ‖ ^ e ≤ (‖ξ₀‖ / 2) ^ e + (3 * (‖ξ₀‖ / 2)) ^ e := by
-  have hr : 0 < ‖ξ₀‖ / 2 := by positivity
-  filter_upwards [Metric.ball_mem_nhds ξ₀ hr] with ξ hξ
-  rw [Metric.mem_ball, dist_eq_norm] at hξ
-  have hlo : ‖ξ₀‖ / 2 ≤ ‖ξ‖ := by linarith [norm_sub_norm_le ξ₀ ξ, norm_sub_rev ξ₀ ξ]
-  have hhi : ‖ξ‖ ≤ 3 * (‖ξ₀‖ / 2) := by linarith [norm_sub_norm_le ξ ξ₀]
-  refine ⟨norm_pos_iff.1 (hr.trans_le hlo), fun e ↦ ?_⟩
-  rcases le_total 0 e with he | he
-  · exact (Real.rpow_le_rpow (norm_nonneg _) hhi he).trans
-      (le_add_of_nonneg_left (Real.rpow_nonneg hr.le _))
-  · exact (Real.rpow_le_rpow_of_nonpos hr hlo he).trans
-      (le_add_of_nonneg_right (Real.rpow_nonneg (by positivity) _))
-
 /-- Continuous families of homogeneous symbols have jointly continuous jets. -/
 private theorem continuousOn_iteratedFDeriv_of_continuous {Y : Type*} [TopologicalSpace Y]
     {a : Y → HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m} (ha : Continuous a)
@@ -308,36 +328,26 @@ private theorem continuousOn_iteratedFDeriv_of_continuous {Y : Type*} [Topologic
       iteratedFDeriv ℝ k (a y₀).coefficient p.2) (y₀, x₀, ξ₀) :=
     (((a y₀).contDiffAt_coefficient hξ₀).continuousAt_iteratedFDeriv
       (by exact_mod_cast le_top)).comp continuous_snd.continuousAt
-  -- Near `(x₀, ξ₀)`, positions lie in the closed unit ball `K` about `x₀` and the powers of the
-  -- frequency norms are bounded.
-  set K : Compacts (CoordinateSpace n) := ⟨Metric.closedBall x₀ 1, isCompact_closedBall _ _⟩
-  set α : (Fin k → Fin n ⊕ Fin n) → List (Fin n) := fun w ↦ (List.ofFn w).filterMap Sum.getLeft?
-  set β : (Fin k → Fin n ⊕ Fin n) → List (Fin n) := fun w ↦ (List.ofFn w).filterMap Sum.getRight?
-  set C : ℝ → ℝ := fun e ↦ (‖ξ₀‖ / 2) ^ e + (3 * (‖ξ₀‖ / 2)) ^ e
-  have hnear : ∀ᶠ p : Y × (CoordinateSpace n × CoordinateSpace n) in 𝓝 (y₀, x₀, ξ₀),
-      p.2.1 ∈ K ∧ p.2.2 ≠ 0 ∧ ∀ e : ℝ, ‖p.2.2‖ ^ e ≤ C e :=
-    ((continuous_snd.fst.tendsto (y₀, x₀, ξ₀)).eventually
-        (Metric.closedBall_mem_nhds x₀ one_pos)).and
-      ((continuous_snd.snd.tendsto (y₀, x₀, ξ₀)).eventually (eventually_rpow_norm_le hξ₀))
-  -- The difference is bounded by seminorms of `a y - a y₀`, which tend to `0`.
+  -- On a compact neighbourhood `K` of `(x₀, ξ₀)` with nonzero frequencies, a continuous seminorm of
+  -- `a y - a y₀`, which tends to `0`, bounds the difference.
+  obtain ⟨K, hK, hK0, hKc⟩ := local_compact_nhds
+    ((isOpen_ne_fun continuous_snd continuous_const).mem_nhds hξ₀ :
+      {p : CoordinateSpace n × CoordinateSpace n | p.2 ≠ 0} ∈ 𝓝 (x₀, ξ₀))
+  obtain ⟨q, hqc, hq⟩ := exists_norm_iteratedFDeriv_coefficient_le_seminorm
+    (V := V) (W := W) (m := m) hKc (fun p hp ↦ hK0 hp) k
+  have hnear : ∀ᶠ p : Y × (CoordinateSpace n × CoordinateSpace n) in 𝓝 (y₀, x₀, ξ₀), p.2 ∈ K :=
+    (continuous_snd.tendsto (y₀, x₀, ξ₀)).eventually hK
   have hF : Tendsto (fun p : Y × (CoordinateSpace n × CoordinateSpace n) ↦
       iteratedFDeriv ℝ k (a p.1 - a y₀).coefficient p.2) (𝓝 (y₀, x₀, ξ₀)) (𝓝 0) := by
     have hc : Continuous fun p : Y × (CoordinateSpace n × CoordinateSpace n) ↦
-        ∑ w, HomogeneousSymbol.seminorm K (α w) (β w) (a p.1 - a y₀) * C (m - (β w).length) :=
-      continuous_finsetSum _ fun w _ ↦
-        ((withSeminorms.continuous_seminorm (K, α w, β w)).comp
-          ((ha.comp continuous_fst).sub continuous_const)).mul continuous_const
-    refine squeeze_zero_norm' ?_ (by simpa using hc.tendsto (y₀, x₀, ξ₀))
-    filter_upwards [hnear] with p ⟨hpK, hp0, hpC⟩
-    refine (norm_iteratedFDeriv_coefficient_le_sum _ k p.2.1 hp0).trans
-      (Finset.sum_le_sum fun w _ ↦ ?_)
-    exact (le_seminorm K (α w) (β w) _ hpK hp0).trans
-      (mul_le_mul_of_nonneg_left (hpC _) (apply_nonneg _ _))
+        q (a p.1 - a y₀) := hqc.comp ((ha.comp continuous_fst).sub continuous_const)
+    exact squeeze_zero_norm' (hnear.mono fun p hp ↦ hq _ _ hp)
+      (by simpa using hc.tendsto (y₀, x₀, ξ₀))
   have h := hF.add hG
   rw [zero_add] at h
   refine h.congr' ?_
-  filter_upwards [hnear] with p ⟨_, hp0, _⟩
-  rw [iteratedFDeriv_coefficient_sub _ _ _ hp0, sub_add_cancel]
+  filter_upwards [hnear] with p hp
+  rw [iteratedFDeriv_coefficient_sub _ _ _ (hK0 hp), sub_add_cancel]
 
 /-- Families of homogeneous symbols with jointly continuous jets are continuous: as `y` tends to
 `y₀`, every mixed derivative of `a y` converges to that of `a y₀` uniformly on compact sets of
@@ -654,6 +664,26 @@ theorem continuous_frequencyDeriv (w : CoordinateSpace n) :
       fun a _ _ hξ ↦ coefficient_frequencyDeriv_cutoffSymbol_of_two_lt_norm _ j a hξ
   simp only [frequencyDeriv_eq_sum _ w]
   exact continuous_finsetSum _ fun j _ ↦ (continuous_const_smul _).comp' (h j)
+
+/-- **Images under coefficient maps are continuous.** The image `a ↦ a.map Φ` of homogeneous symbols
+under a continuous real-linear map `Φ` of the coefficient spaces is continuous. -/
+@[fun_prop]
+theorem continuous_map {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V']
+    [NormedAddCommGroup W'] [NormedSpace ℂ W'] (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) :
+    Continuous fun a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m ↦ a.map Φ :=
+  -- At frequencies of norm at least `2`, `a.map Φ` is the image under `Φ` of the cut-off term.
+  continuous_of_coefficient_eq
+    ((Symbol.continuous_map Φ).comp (continuous_cutoffSymbol V W m default))
+    fun a _ _ hξ ↦ by simp [coefficient_cutoffSymbol_of_two_le_norm _ _ hξ.le]
+
+/-- **The pointwise adjoint `a ↦ a†` of homogeneous symbols is continuous.** -/
+@[fun_prop]
+theorem continuous_adjoint {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
+    [CompleteSpace V] [NormedAddCommGroup W] [InnerProductSpace ℂ W] [CompleteSpace W] :
+    Continuous fun a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m ↦
+      a.adjoint :=
+  (continuous_map ContinuousLinearMap.adjointRealCLM).congr fun a ↦ by
+    ext1; funext p; simp
 
 end Operations
 

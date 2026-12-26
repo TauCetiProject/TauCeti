@@ -15,6 +15,8 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.InverseEstimate
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Measure.Hausdorff
 import TauCeti.NumericalAnalysis.FiniteElement.PolynomialNorm
 
@@ -48,7 +50,9 @@ reference inverse inequality holds because the space is finite-dimensional and, 
 every polynomial `w` with `Dᵐ w = 0` also has `Dˡ w = 0`, so that on it the seminorm `‖Dᵐ ·‖`
 controls `‖Dˡ ·‖` (`TauCeti.exists_eLpNorm_iteratedFDeriv_le_mul_eLpNorm_iteratedFDeriv`). There
 `P_K` is the same space, polynomials being invariant under affine changes of variables, which
-gives the local inverse estimate for polynomials (`TauCeti.exists_inverse_estimate`).
+gives the local inverse estimate for polynomials (`TauCeti.exists_inverse_estimate`). With
+`m = l = 0` and `q = ∞` it bounds the values of a polynomial on the closed cell by its `Lᵖ` norm
+(`TauCeti.exists_abs_apply_le_mul_lpNorm`).
 
 The same two steps give the **discrete trace inequality** (`TauCeti.exists_discrete_trace`): for
 `1 ≤ p ≤ ∞`, a polynomial `v` of degree at most `k` and a facet `F` of a cell `K` with
@@ -217,6 +221,36 @@ theorem exists_inverse_estimate {d : ℕ} [NeZero d] (k : ℕ) {l m : ℕ} (hml 
     (fun w hw ↦ contDiff_of_mem_polynomialsDegLE hw) hml C₀.coe_nonneg
     (fun w hw ↦ by simpa only [ENNReal.ofReal_coe_nnreal] using hC₀ w hw) σ
   exact ⟨C, hC, fun K hK v hv ↦ hCK K hK v (comp_affineMap_mem_polynomialsDegLE hv K.cellMap)⟩
+
+/-- **Pointwise inverse estimate.** Let `1 ≤ p ≤ ∞`. For every degree bound `k` and every real `σ`
+there is `C ≥ 0` such that on every `d`-simplex `K` of `ℝᵈ` with `h_K ≤ σ ρ_K`, every polynomial
+`v` of degree at most `k` satisfies `|v x| ≤ C h_K ^ (-d/p) ‖v‖_{Lᵖ(K)}` at every point `x` of the
+closed cell. -/
+theorem exists_abs_apply_le_mul_lpNorm {d : ℕ} [NeZero d] (k : ℕ) {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (σ : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d,
+      K.cellDiam ≤ σ * K.cellInball → ∀ v ∈ polynomialsDegLE (Fin d) k, ∀ x ∈ K.closedInterior,
+        |v x| ≤ C * K.cellDiam ^ (-((d : ℝ) / p.toReal)) *
+          lpNorm v p (volume.restrict K.closedInterior) := by
+  obtain ⟨C, hC, hCK⟩ := exists_inverse_estimate (d := d) k le_rfl hp le_top σ (m := 0) (l := 0)
+  refine ⟨C, hC, fun K hK v hv x hx ↦ ?_⟩
+  have hcont := (contDiff_of_mem_polynomialsDegLE (n := 0) hv).continuous
+  have hx' : x ∈ closure (interior K.closedInterior) := by
+    rwa [← K.coe_cellOpen, K.closure_cellOpen
+      (K.cellOpen_nonempty (K.affineSpan_eq_top finrank_euclideanSpace_fin))]
+  have h := (hcont.continuousWithinAt.eNorm_le_eLpNorm_top_restrict_of_mem_closure_interior
+    (μ := volume) hx').trans (by simpa only [eLpNorm_iteratedFDeriv_zero] using hCK K hK v hv)
+  have hfin : eLpNorm v p (volume.restrict K.closedInterior) ≠ ∞ :=
+    (hcont.continuousOn.memLp_restrict_of_subset_isCompact K.isCompact_closedInterior
+      K.isClosed_closedInterior.measurableSet subset_rfl p).eLpNorm_ne_top
+  have hexp : ((0 : ℕ) : ℝ) - (0 : ℕ) + d * ((⊤ : ℝ≥0∞)⁻¹.toReal - p⁻¹.toReal) =
+      -((d : ℝ) / p.toReal) := by
+    simp only [ENNReal.toReal_inv, ENNReal.inv_top, ENNReal.toReal_zero]
+    ring
+  rw [hexp] at h
+  have hr := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfin) h
+  rwa [toReal_eNorm, Real.norm_eq_abs, ENNReal.toReal_mul, ENNReal.toReal_ofReal
+    (mul_nonneg hC (Real.rpow_nonneg K.cellDiam_nonneg _)), toReal_eLpNorm] at hr
 
 /-- Transfer of a trace inequality from the reference simplex to a cell `K`: an estimate
 `‖v ∘ F_K‖_{Lᵖ(F̂ᵢ)} ≤ C₀ ‖v ∘ F_K‖_{Lᵖ(K̂)}` on the facet `F̂ᵢ` of `K̂` opposite its vertex `i`

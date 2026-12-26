@@ -71,6 +71,8 @@ the closure of `H`.
 
 ## Main results
 
+* `FixedPoints.mem_subfield` and `FixedPoints.coe_subfield`: the elements of the fixed subfield of
+  an action
 * `Subgroup.fixedField_inf` and `Subgroup.fixedField_sup`
 * `Subgroup.fixedField_iInf` and `Subgroup.fixedField_iSup`
 * `Subgroup.fixedField_sup_eq_top_iff`
@@ -87,6 +89,8 @@ the closure of `H`.
 * `IntermediateField.fixedField_fixingSubgroup`: the correspondence over an intermediate field `E`
   that is the fixed field of `Gal(M/E)`, for instance with `M / E` Galois, without a Galois
   assumption on the original base
+* `IntermediateField.exists_fixedField_zpowers_pow_algEquiv`: if `σ ^ r = 1`, the field fixed by
+  `σ ^ r` is the whole extension, compatibly with `σ`
 * `IntermediateField.fixingSubgroup_eq_top_iff` and `IntermediateField.fixingSubgroup_eq_bot_iff`:
   only `⊥` has fixing subgroup `⊤` when `K` is the fixed field of `Gal(M/K)`, and only `⊤` has
   trivial fixing subgroup among the `E` that are the fixed field of `Gal(M/E)`. Both hold in a
@@ -145,6 +149,23 @@ public section
 
 open IntermediateField
 
+namespace FixedPoints
+
+variable {G F : Type*} [Monoid G] [Field F] [MulSemiringAction G F]
+
+/-- Membership in the fixed subfield. -/
+@[simp]
+theorem mem_subfield {x : F} : x ∈ FixedPoints.subfield G F ↔ ∀ g : G, g • x = x :=
+  -- `FixedPoints.subfield` is defined as a copy with this underlying set.
+  Iff.rfl
+
+/-- The fixed subfield has the fixed points of the action as its underlying set. -/
+@[simp, norm_cast]
+theorem coe_subfield : (FixedPoints.subfield G F : Set F) = MulAction.fixedPoints G F :=
+  (rfl)
+
+end FixedPoints
+
 namespace IntermediateField
 
 variable {K M : Type*} [Field K] [Field M] [Algebra K M]
@@ -155,6 +176,18 @@ theorem mem_fixedField_zpowers_iff (σ : M ≃ₐ[K] M) (x : M) :
     x ∈ fixedField (Subgroup.zpowers σ) ↔ σ x = x := by
   rw [mem_fixedField_iff, Subgroup.forall_mem_zpowers]
   exact (MulAction.mem_fixedBy_zpowers_iff_mem_fixedBy (g := σ) (a := x))
+
+/-- If `σ ^ r = 1`, the field fixed by `σ ^ r` is isomorphic to the whole extension, and the
+isomorphism commutes with `σ`. -/
+theorem exists_fixedField_zpowers_pow_algEquiv (σ : M ≃ₐ[K] M) {r : ℕ} (hσ : σ ^ r = 1) :
+    ∃ e : fixedField (Subgroup.zpowers (σ ^ r)) ≃ₐ[K] M,
+      ∀ x, (e.symm (σ (e x)) : M) = σ x := by
+  have htop : fixedField (Subgroup.zpowers (σ ^ r)) = ⊤ := by
+    rw [hσ, Subgroup.zpowers_one_eq_bot, fixedField_bot]
+  let e := (equivOfEq htop).trans topEquiv
+  have he (x) : e x = (x : M) := by simp [e]
+  refine ⟨e, fun x ↦ ?_⟩
+  rw [← he (e.symm _), AlgEquiv.apply_symm_apply, he]
 
 /-- The Galois connection between fixing subgroups and fixed intermediate fields. -/
 theorem fixingSubgroup_fixedField_gc :

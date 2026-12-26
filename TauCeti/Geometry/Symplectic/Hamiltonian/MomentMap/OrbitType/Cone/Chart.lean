@@ -41,6 +41,8 @@ The slice chart sends `G · x` to an orbit `K · v` with `G_x` conjugate to `K_v
 A compact subgroup of a Lie group is conjugate to no proper subgroup of itself
 (`TauCeti.Lie.eq_of_le_of_map_conj_eq_map_conj`), and `K` is compact because the action is
 proper, so `G_x` is conjugate to `K` exactly when `K_v = K`, that is, when `v` is fixed by `K`.
+Off the apex, `χ` sends `G · x` to `(u, (t, [w]))` with `t > 0` and `w ∈ L`, and `G_x` is conjugate
+to `K_(u + t w) = K_w`: the orbit type depends only on the point `[w]` of the link `L / K`.
 
 **At a locally closed coadjoint orbit.** The value `ν` need not be fixed by the coadjoint action:
 when its coadjoint orbit `O` is locally closed in `𝔤*` and `G` is σ-compact, the reduced space
@@ -110,7 +112,8 @@ omit [I.Boundaryless] [ContMDiffSMul 𝓘(ℝ, F) I ∞ K G] [ProperSMul G M] in
 include I in
 /-- Composing a slice chart of a reduced space with the homeomorphism
 `μ_V⁻¹(0) / K ≃ₜ V^K × C(L / K)` gives a conical chart carrying the orbit-type stratum of `p` to
-the apex, when the slice chart sends `G · p` to `K · 0` and preserves orbit types. -/
+the apex, with constant orbit types along the rays of the cone, when the slice chart sends `G · p`
+to `K · 0` and preserves orbit types. -/
 private theorem exists_openPartialHomeomorph_prod_openCone_of_openPartialHomeomorph
     (hω : ∀ (k : K) (u w : V), ωV (k • u) (k • w) = ωV u w) (hKc : IsCompact (K : Set G))
     {ρ : V → ℝ} (hρ : (SymplecticForm.normalZeroLevel 𝓘(ℝ, F) hω).IsConeGauge ρ)
@@ -133,7 +136,11 @@ private theorem exists_openPartialHomeomorph_prod_openCone_of_openPartialHomeomo
         Quotient.mk _ ⟨p, hp⟩ ∈ χ'.source ∧ χ' (Quotient.mk _ ⟨p, hp⟩) = (0, OpenCone.apex _)) ∧
       ∀ (x : M) (hx : x ∈ Z), Quotient.mk _ ⟨x, hx⟩ ∈ χ'.source →
         ((χ' (Quotient.mk _ ⟨x, hx⟩)).2 = OpenCone.apex _ ↔
-          ∃ g : G, stabilizer G x = K.map (MulAut.conj g).toMonoidHom) := by
+          ∃ g : G, stabilizer G x = K.map (MulAut.conj g).toMonoidHom) ∧
+        ∀ (w : hρ.link) (t : NNReal), 0 < t →
+          (χ' (Quotient.mk _ ⟨x, hx⟩)).2 = OpenCone.mk (Quotient.mk _ w) t →
+            ∃ g : G, stabilizer G x =
+              ((stabilizer K (w : V)).map K.subtype).map (MulAut.conj g).toMonoidHom := by
   have : ContinuousSMul K V := ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, V)) ∞
   have : CompactSpace K := isCompact_iff_compactSpace.mp hKc
   have : IsTopologicalGroup K := topologicalGroup_of_lieGroup 𝓘(ℝ, F) ∞
@@ -153,14 +160,22 @@ private theorem exists_openPartialHomeomorph_prod_openCone_of_openPartialHomeomo
     rw [OpenPartialHomeomorph.transHomeomorph_apply, Function.comp_apply]
     obtain ⟨v, hv⟩ := Quotient.exists_rep (χ (Quotient.mk _ ⟨x, hx⟩))
     obtain ⟨g, hg⟩ := hχ x hx v v.property hxχ hv.symm
-    rw [← hv, SymplecticForm.snd_linearActionZeroLevelHomeomorphProdOpenCone_mk_eq_apex_iff]
-    have hKv : ((stabilizer K (v : V)).map K.subtype = K ↔ stabilizer K (v : V) = ⊤) := by
-      rw [← Subgroup.map_injective K.subtype_injective |>.eq_iff, ← MonoidHom.range_eq_map,
-        Subgroup.range_subtype]
-    refine ⟨fun htop ↦ ⟨g, by rw [hg, hKv.2 htop]⟩, fun ⟨g', hg'⟩ ↦ hKv.1 ?_⟩
-    -- `K_v ≤ K` is conjugate to `K`, so it is all of `K`.
-    refine Lie.eq_of_le_of_map_conj_eq_map_conj (I := I) hKc ?_ (hg.symm.trans hg')
-    exact (Subgroup.map_le_range _ _).trans_eq (Subgroup.range_subtype K)
+    rw [← hv]
+    refine ⟨?_, fun w t ht hw ↦ ?_⟩
+    · rw [SymplecticForm.snd_linearActionZeroLevelHomeomorphProdOpenCone_mk_eq_apex_iff]
+      have hKv : ((stabilizer K (v : V)).map K.subtype = K ↔ stabilizer K (v : V) = ⊤) := by
+        rw [← Subgroup.map_injective K.subtype_injective |>.eq_iff, ← MonoidHom.range_eq_map,
+          Subgroup.range_subtype]
+      refine ⟨fun htop ↦ ⟨g, by rw [hg, hKv.2 htop]⟩, fun ⟨g', hg'⟩ ↦ hKv.1 ?_⟩
+      -- `K_v ≤ K` is conjugate to `K`, so it is all of `K`.
+      refine Lie.eq_of_le_of_map_conj_eq_map_conj (I := I) hKc ?_ (hg.symm.trans hg')
+      exact (Subgroup.map_le_range _ _).trans_eq (Subgroup.range_subtype K)
+    · -- `K_v` is conjugate in `K` to the stabilizer of `w`.
+      obtain ⟨k, hk⟩ := open SymplecticForm in
+        exists_stabilizer_eq_map_conj_of_snd_linearActionZeroLevelHomeomorphProdOpenCone_mk_eq
+          hω hfix hρ ht hw
+      refine ⟨g * k, ?_⟩
+      rw [hg, hk, Subgroup.map_map_conj, Subgroup.map_conj_map_conj, Subgroup.coe_subtype]
 
 variable
   (hfK : ∀ (k : K) (z : StrongDual ℝ 𝔪 × V), localModelMap ωV ν P R (k • z) =
@@ -183,7 +198,9 @@ zero level `Z_W` of the normal representation of `K = G_p` on the symplectic sli
 in the reduced space `μ⁻¹(ν) / G` onto an open subset of `V^K × C(L / K)`, with
 `χ (G · p) = (0, apex)`. For `G · x` in its source, `χ (G · x)` lies over the apex exactly when the
 stabilizer `G_x` is conjugate to `K`: `χ` carries the orbit-type stratum of `p` onto the part of
-its image in `V^K × {apex}`. Since `Z_W` is closed
+its image in `V^K × {apex}`. For `χ (G · x) = (u, (t, [w]))` with `t > 0`, the stabilizer `G_x` is
+conjugate to the stabilizer `K_w` of the point `w` of the link: the orbit type depends neither on
+`u` nor on `t`. Since `Z_W` is closed
 (`TauCeti.SymplecticForm.isClosed_normalZeroLevel`), the orbit space `L / K` is compact
 (`SubMulAction.IsConeGauge.compactSpace_orbitRelQuotient_link`). -/
 theorem exists_openPartialHomeomorph_orbitRelQuotient_prod_openCone
@@ -216,7 +233,11 @@ theorem exists_openPartialHomeomorph_orbitRelQuotient_prod_openCone
       ∀ (x : M) (hx : x ∈ hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ)),
         Quotient.mk _ ⟨x, hx⟩ ∈ χ.source →
           ((χ (Quotient.mk _ ⟨x, hx⟩)).2 = OpenCone.apex _ ↔
-            ∃ g : G, stabilizer G x = K.map (MulAut.conj g).toMonoidHom) := by
+            ∃ g : G, stabilizer G x = K.map (MulAut.conj g).toMonoidHom) ∧
+          ∀ (w : hρ.link) (t : NNReal), 0 < t →
+            (χ (Quotient.mk _ ⟨x, hx⟩)).2 = OpenCone.mk (Quotient.mk _ w) t →
+              ∃ g : G, stabilizer G x =
+                ((stabilizer K (w : V)).map K.subtype).map (MulAut.conj g).toMonoidHom := by
   have hω (k : K) : ∀ u w : V, ωV (k • u) (k • w) = ωV u w :=
     (mpullback_smul_localModelForm_eq_iff (F := F) ωV k).1 (hσK k)
   -- The stabilizer `K` of a point of a proper action is compact, hence closed.
@@ -243,7 +264,9 @@ coadjoint action. Let `ρ` be a cone gauge on the zero level `Z_W` of the normal
 `K = G_p` on the symplectic slice `V`, with link `L = {w ∈ Z_W | ρ w = 1}`. Then there is a
 homeomorphism `χ` from an open neighbourhood of `G · p` in the reduced space `μ⁻¹(O) / G` onto an
 open subset of `V^K × C(L / K)`, with `χ (G · p) = (0, apex)`. For `G · x` in its source,
-`χ (G · x)` lies over the apex exactly when the stabilizer `G_x` is conjugate to `K`. -/
+`χ (G · x)` lies over the apex exactly when the stabilizer `G_x` is conjugate to `K`, and for
+`χ (G · x) = (u, (t, [w]))` with `t > 0` it is conjugate to the stabilizer `K_w` of the point `w` of
+the link. -/
 theorem exists_openPartialHomeomorph_orbitRelQuotient_prod_openCone_of_isLocallyClosed
     [SigmaCompactSpace G] [TopologicalSpace (Module.Dual ℝ (GroupLieAlgebra I G))]
     [IsModuleTopology ℝ (Module.Dual ℝ (GroupLieAlgebra I G))]
@@ -279,7 +302,11 @@ theorem exists_openPartialHomeomorph_orbitRelQuotient_prod_openCone_of_isLocally
       ∀ (x : M) (hx : x ∈ hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ)),
         Quotient.mk _ ⟨x, hx⟩ ∈ χ.source →
           ((χ (Quotient.mk _ ⟨x, hx⟩)).2 = OpenCone.apex _ ↔
-            ∃ g : G, stabilizer G x = K.map (MulAut.conj g).toMonoidHom) := by
+            ∃ g : G, stabilizer G x = K.map (MulAut.conj g).toMonoidHom) ∧
+          ∀ (w : hρ.link) (t : NNReal), 0 < t →
+            (χ (Quotient.mk _ ⟨x, hx⟩)).2 = OpenCone.mk (Quotient.mk _ w) t →
+              ∃ g : G, stabilizer G x =
+                ((stabilizer K (w : V)).map K.subtype).map (MulAut.conj g).toMonoidHom := by
   have hω (k : K) : ∀ u w : V, ωV (k • u) (k • w) = ωV u w :=
     (mpullback_smul_localModelForm_eq_iff (F := F) ωV k).1 (hσK k)
   -- The stabilizer `K` of a point of a proper action is compact, hence closed.

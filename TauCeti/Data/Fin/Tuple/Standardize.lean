@@ -33,8 +33,10 @@ are ranked from left to right. It is the inverse of Mathlib's stable sort `Tuple
 * `Tuple.standardize_comp_eq_self_iff`: for a monotone `g`, the standardization of `g ∘ w` is the
   permutation `w` exactly when `w⁻¹` is increasing on the level sets of `g`.
 * `Tuple.monotone_comp_standardize_inv`: the word `i ∘ (standardize i)⁻¹` is monotone.
-* `Tuple.standardize_comp_of_strictMono`: the standardization depends only on the order of the
-  letters.
+* `Tuple.standardize_eq_standardize_iff`: two words have the same standardization exactly when the
+  weak inequalities between their letters agree at all pairs of positions `x < y`.
+* `Tuple.standardize_comp_of_strictMono`: a strictly monotone relabelling of the letters does not
+  change the standardization.
 * `Tuple.standardize_mul_standardize`: the product of the standardizations of `i` and `j` is the
   standardization of the word `x ↦ (i (standardize j x), j x)` in the lexicographic order.
 
@@ -81,6 +83,13 @@ theorem inversions_standardize (i : Fin n → α) (s : Finset (Fin n)) :
   ext ⟨x, y⟩
   simp +contextual [Finset.mem_inversions, standardize_lt_standardize_iff_of_lt]
 
+/-- For positions `x ≤ y`, the standardization of `i` weakly increases from `x` to `y` exactly when
+the word `i` does. -/
+theorem standardize_le_standardize_iff {i : Fin n → α} {x y : Fin n} (hxy : x ≤ y) :
+    standardize i x ≤ standardize i y ↔ i x ≤ i y := by
+  rw [← not_lt, standardize_lt_standardize_iff, not_lt, Prod.Lex.toLex_le_toLex]
+  simp [hxy, ← le_iff_lt_or_eq]
+
 /-- A permutation `w` is the standardization of `i` exactly when `w x < w y` implies
 `(i x, x) < (i y, y)` in the lexicographic order. -/
 theorem standardize_eq_iff {i : Fin n → α} {w : Equiv.Perm (Fin n)} :
@@ -98,6 +107,11 @@ theorem standardize_eq_one_iff {i : Fin n → α} : standardize i = 1 ↔ Monoto
   rw [standardize_def, inv_eq_one]
   exact sort_eq_refl_iff_monotone
 
+/-- A permutation, read as a word, is its own standardization. -/
+@[simp]
+theorem standardize_coe (w : Equiv.Perm (Fin n)) : standardize w = w := by
+  rw [standardize_def, sort_perm, inv_inv]
+
 /-- For a monotone `g`, a permutation `w` is recovered as the standardization of the word `g ∘ w`
 exactly when its inverse is increasing on every level set of `g`. -/
 theorem standardize_comp_eq_self_iff {g : Fin n → α} (hg : Monotone g) {w : Equiv.Perm (Fin n)} :
@@ -112,13 +126,24 @@ theorem monotone_comp_standardize_inv (i : Fin n → α) : Monotone (i ∘ ⇑(s
   rw [standardize_def, inv_inv]
   exact monotone_sort i
 
-/-- The standardization of a word depends only on the order of its letters. -/
+/-- **Two words have the same standardization exactly when they compare alike**: for all positions
+`x < y`, the letters at `x` and `y` weakly increase in the one word exactly when they do in the
+other. The two words may be over different alphabets. -/
+theorem standardize_eq_standardize_iff {i : Fin n → α} {j : Fin n → β} :
+    standardize i = standardize j ↔ ∀ x y, x < y → (i x ≤ i y ↔ j x ≤ j y) := by
+  refine ⟨fun h x y hxy ↦ ?_, fun h ↦ standardize_eq_iff.2 fun x y hxy ↦ ?_⟩
+  · rw [← standardize_le_standardize_iff hxy.le, h, standardize_le_standardize_iff hxy.le]
+  · rw [standardize_lt_standardize_iff, Prod.Lex.toLex_lt_toLex] at hxy
+    rw [Prod.Lex.toLex_lt_toLex]
+    rcases lt_trichotomy x y with hlt | rfl | hgt
+    · simpa [hlt, ← le_iff_lt_or_eq, h x y hlt] using hxy
+    · simp at hxy
+    · simpa [hgt.not_gt, ← not_le, h y x hgt] using hxy
+
+/-- A strictly monotone relabelling of the letters of a word does not change its standardization. -/
 theorem standardize_comp_of_strictMono {f : α → β} (hf : StrictMono f) (i : Fin n → α) :
     standardize (f ∘ i) = standardize i :=
-  standardize_eq_iff.2 fun x y hxy ↦ by
-    rw [standardize_lt_standardize_iff] at hxy
-    simpa only [Prod.Lex.toLex_lt_toLex, Function.comp_apply, hf.lt_iff_lt,
-      hf.injective.eq_iff] using hxy
+  standardize_eq_standardize_iff.2 fun _ _ _ ↦ hf.le_iff_le
 
 /-- The product of the standardizations of two words `i` and `j` is the standardization of the
 word `x ↦ (i (standardize j x), j x)` on the alphabet `α × β` with the lexicographic order. -/

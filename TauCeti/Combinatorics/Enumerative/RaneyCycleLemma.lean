@@ -14,34 +14,46 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Finset.Max
 import Mathlib.Data.List.GetD
 import Mathlib.Tactic.Linarith
+import TauCeti.Combinatorics.Enumerative.CycleLemma
 
 /-!
 # Raney's cycle lemma
 
 If a list `a₀, …, a_{m-1}` of integers has sum `1`, exactly one of its `m` cyclic shifts
 `l.rotate j`, `j < m`, has all its nonempty prefix sums positive (Raney; Graham–Knuth–Patashnik,
-§7.5). The entries are arbitrary integers; for entries at most `1` and any positive sum `k` the
-count is `k`, which is the cycle lemma of Dvoretzky and Motzkin,
-`TauCeti.card_filter_forall_pos_rotate_eq` (applied to the negated steps of the reversed list).
+§7.5). The entries are arbitrary integers. If instead every entry is at most `1` and the sum is a
+natural number `k`, the count is `k`; for `k ≥ 2` the bound on the entries is needed, since
+`[3, -1]` has sum `2` and only one such shift.
 
-The proof follows Graham–Knuth–Patashnik. Extend the prefix sums `S` periodically, so that
+The first proof follows Graham–Knuth–Patashnik. Extend the prefix sums `S` periodically, so that
 `S (n + m) = S n + 1`, and let `R t = min {S (t + i) | i < m}` be the minimum over a window of
 one period. Then `R t = min (S t) (R (t + 1))`, the shift by `j` is good exactly when
 `R j < R (j + 1)`, and the increments `R (j + 1) - R j` over one period are nonnegative and add
 up to `R m - R 0 = 1`, so exactly one of them is positive.
 
+The second statement is the cycle lemma of Dvoretzky and Motzkin,
+`TauCeti.card_filter_forall_pos_rotate_eq`, for the negated entries of the reversed list. In a
+list with sum `k`, a proper suffix has sum less than `k` exactly when the complementary nonempty
+prefix has positive sum, and the suffixes are the prefixes of the reversed list.
+
 ## Main results
 
 * `List.card_filter_sum_take_rotate_pos`: Raney's cycle lemma.
+* `List.card_filter_sum_take_rotate_pos_of_le_one`: the cycle lemma for entries at most `1` and
+  sum `k`.
 
 ## References
 
 * R. L. Graham, D. E. Knuth and O. Patashnik, *Concrete Mathematics*, 2nd ed., Addison-Wesley,
-  1994, §7.5, p. 360, with the proof on p. 361.
+  1994, §7.5, p. 360, with the proof on p. 361, and p. 363 for entries at most `1`.
+* R. P. Stanley, *Enumerative Combinatorics*, Vol. 2, Cambridge University Press, 1999,
+  Lemma 5.3.7 and Example 5.3.8, for entries at most `1`.
 
-Adapted from B. Braams, `lean-COMB` (<https://github.com/bjbraams/lean-COMB>), file
-`COMB/LagrangeInversion/CycleLemma.lean` (`card_filter_partialSumsPos_rotate_eq_one` and the
-window-minimum lemmas before it).
+Raney's cycle lemma is adapted from B. Braams, `lean-COMB`
+(<https://github.com/bjbraams/lean-COMB>), file `COMB/LagrangeInversion/CycleLemma.lean`
+(`card_filter_partialSumsPos_rotate_eq_one` and the window-minimum lemmas before it). That file
+also proves the case of entries at most `1` (`card_filter_partialSumsPos_rotate_eq`), by the
+window minimum.
 -/
 
 public section
@@ -199,5 +211,73 @@ theorem card_filter_sum_take_rotate_pos {l : List ℤ} (hl : l.sum = 1) :
   · obtain ⟨hi1, hi2⟩ := Finset.mem_Icc.1 hi
     rw [sum_take_rotate_eq_sub l j hi2, sub_pos]
     simpa [show j + (i - 1) + 1 = j + i by omega] using h (i - 1) (by omega)
+
+/-- For `r < l.length`, all nonempty prefixes of `l.rotate (l.length - r)` have positive sum exactly
+when all proper prefixes of `l.reverse.rotate r` have sum less than `l.sum`: the latter are the
+reversals of the proper suffixes of `l.rotate (l.length - r)`. -/
+private theorem forall_sum_take_rotate_sub_pos_iff (l : List ℤ) {r : ℕ} (hr : r < l.length) :
+    (∀ i ∈ Finset.Icc 1 l.length, 0 < ((l.rotate (l.length - r)).take i).sum) ↔
+      ∀ s < l.length, ((l.reverse.rotate r).take s).sum < l.sum := by
+  have h (s : ℕ) : ((l.rotate (l.length - r)).take (l.length - s)).sum +
+      ((l.reverse.rotate r).take s).sum = l.sum := by
+    rw [rotate_reverse, Nat.mod_eq_of_lt hr, take_reverse, sum_reverse, length_rotate,
+      sum_take_add_sum_drop, (l.rotate_perm _).sum_eq]
+  simp only [Finset.mem_Icc]
+  refine ⟨fun hpos s hs ↦ ?_, fun hlt i hi ↦ ?_⟩
+  · have := hpos (l.length - s) (by omega)
+    linarith [h s]
+  · have := hlt (l.length - i) (by omega)
+    have hi' := h (l.length - i)
+    rw [Nat.sub_sub_self hi.2] at hi'
+    linarith
+
+open Classical in
+/-- **The cycle lemma for entries at most `1`** (Graham–Knuth–Patashnik, §7.5, p. 363; Stanley,
+*Enumerative Combinatorics*, Vol. 2, Lemma 5.3.7 and Example 5.3.8). If every entry of a list of
+integers is at most `1` and the sum is the natural number `k`, exactly `k` indices `j < l.length`
+make every nonempty prefix of `l.rotate j` have positive sum. The count is of indices, not of
+distinct rotated lists. -/
+theorem card_filter_sum_take_rotate_pos_of_le_one {l : List ℤ} {k : ℕ} (hl : l.sum = k)
+    (h1 : ∀ a ∈ l, a ≤ 1) :
+    ((Finset.range l.length).filter fun j ↦
+        ∀ i ∈ Finset.Icc 1 l.length, 0 < ((l.rotate j).take i).sum).card = k := by
+  -- The walk of the cycle lemma, driven by the negated entries of `l.reverse`.
+  have hwalk (r : ℕ) {s : ℕ} (hs : s ≤ l.length) :
+      ∑ i ∈ Finset.range s, -l.reverse.getD ((r + i) % l.length) 0 =
+        -((l.reverse.rotate r).take s).sum := by
+    rw [Finset.sum_neg_distrib, sum_take_rotate_eq_sub _ _ (by simpa using hs), cyclicPartialSum,
+      cyclicPartialSum, Finset.sum_range_add, add_sub_cancel_left, length_reverse]
+  have hstep : ∀ i < l.length, -1 ≤ -l.reverse.getD i 0 := fun i hi ↦ by
+    rw [getD_eq_getElem _ _ (by simpa using hi)]
+    exact neg_le_neg (h1 _ (mem_reverse.1 (getElem_mem _)))
+  have hsum : (k : ℤ) + ∑ i ∈ Finset.range l.length, -l.reverse.getD i 0 = 0 := by
+    have h := cyclicPartialSum_length l.reverse
+    rw [cyclicPartialSum, length_reverse, sum_reverse, hl] at h
+    rw [Finset.sum_neg_distrib, ← h, add_neg_eq_zero]
+    exact Finset.sum_congr rfl fun i hi ↦ by rw [Nat.mod_eq_of_lt (Finset.mem_range.1 hi)]
+  rw [← TauCeti.card_filter_forall_pos_rotate_eq hstep hsum]
+  -- The rotation of `l.reverse` by `r` reverses the rotation of `l` by `l.length - r`.
+  have hgood {r : ℕ} (hr : r < l.length) :
+      (∀ i ∈ Finset.Icc 1 l.length, 0 < ((l.rotate ((l.length - r) % l.length)).take i).sum) ↔
+        ∀ s < l.length,
+          0 < (k : ℤ) + ∑ i ∈ Finset.range s, -l.reverse.getD ((r + i) % l.length) 0 := by
+    rw [rotate_mod, forall_sum_take_rotate_sub_pos_iff l hr, hl]
+    exact forall₂_congr fun s hs ↦ by rw [hwalk r hs.le, ← sub_eq_add_neg, sub_pos]
+  have hinv {j : ℕ} (hj : j < l.length) :
+      (l.length - (l.length - j) % l.length) % l.length = j := by
+    rcases j.eq_zero_or_pos with rfl | hj0
+    · simp
+    · rw [Nat.mod_eq_of_lt (Nat.sub_lt (by omega) hj0), Nat.sub_sub_self hj.le,
+        Nat.mod_eq_of_lt hj]
+  refine Finset.card_nbij' (fun j ↦ (l.length - j) % l.length)
+    (fun r ↦ (l.length - r) % l.length) ?_ ?_ ?_ ?_
+  all_goals
+    intro j hj
+    simp only [Finset.coe_filter, Finset.mem_range, Set.mem_ofPred_eq] at hj ⊢
+    have hlt := Nat.mod_lt (l.length - j) (by omega : 0 < l.length)
+  · exact ⟨hlt, (hgood hlt).1 <| (hinv hj.1).symm ▸ hj.2⟩
+  · exact ⟨hlt, (hgood hj.1).2 hj.2⟩
+  · exact hinv hj.1
+  · exact hinv hj.1
 
 end List
