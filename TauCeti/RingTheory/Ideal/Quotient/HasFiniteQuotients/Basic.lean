@@ -46,10 +46,11 @@ theorem of_surjective {R S : Type*} [CommRing R] [CommRing S] [Ring.HasFiniteQuo
     have := finiteQuotient hI'
     exact Finite.of_surjective _ (Ideal.quotientMap_surjective (H := le_rfl) hf)
 
-/-- **An infinite commutative ring with finite quotients is a domain.** If `a b = 0` with `a` and
-`b` nonzero, then the ideal `(a) ≃ R ⧸ ann(a)` is finite, and so is the quotient by it. -/
+/-- **An infinite commutative ring with finite quotients is a domain.** -/
 theorem isDomain_of_infinite (R : Type*) [CommRing R] [Ring.HasFiniteQuotients R] [Infinite R] :
     IsDomain R := by
+  -- if `a b = 0` with `a` and `b` nonzero, then the ideal `(a) ≃ R ⧸ ann(a)` is finite, and so is
+  -- the quotient by it
   have : NoZeroDivisors R := ⟨fun {a b} hab ↦ by
     by_contra! h
     have hker : LinearMap.ker (LinearMap.toSpanSingleton R R a) ≠ ⊥ :=

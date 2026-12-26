@@ -289,9 +289,7 @@ theorem exists_serreElementarySubgroup_le_of_not_isOfFinOrder
   -- a power `g = diag(v, v⁻¹)` of `diag(u, u⁻¹)` lies in the normal core of `H`
   obtain ⟨n, hn, -, hmem⟩ := H.normalCore.exists_pow_mem_of_index_ne_zero
     FiniteIndex.index_ne_zero (diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1) u)
-  have hpow : diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1) u ^ n = diag2nUnit zero_ne_one (u ^ n) :=
-    (map_pow (MonoidHom.mk' (diag2nUnit zero_ne_one) (diag2nUnit_mul zero_ne_one)) u n).symm
-  rw [hpow] at hmem
+  rw [diag2nUnit_pow] at hmem
   set g := diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1) (u ^ n) with hg
   refine ⟨Ideal.span {((u ^ n : Aˣ) : A) ^ 2 - 1}, fun h ↦ hu ?_, le_trans
     (Ideal.serreElementarySubgroup_le_iff.2 fun t ht ↦ ?_) H.normalCore_le⟩
@@ -299,12 +297,8 @@ theorem exists_serreElementarySubgroup_le_of_not_isOfFinOrder
     simpa [Ideal.span_singleton_eq_bot, sub_eq_zero, ← pow_mul] using h
   · -- the commutator of `g` with `e₀₁(a)` is `e₀₁((v² - 1) a)`
     obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.1 ht
-    set e := transvection (zero_ne_one : (0 : Fin 2) ≠ 1) a with he
-    have h := mul_mem hmem (H.normalCore_normal.conj_mem _ (inv_mem hmem) e)
-    rw [← mul_assoc, ← mul_assoc, he, mul_transvection_zero_one_mul_inv _ (by simp [hg]),
-      transvection_inv, ← transvection_add] at h
-    convert h using 2
-    simp [hg]
-    ring
+    convert transvection_zero_one_sq_sub_one_mul_mem zero_ne_one hmem (by simp [hg]) (t := a)
+      (le_normalizer_of_normal (mem_top _)) using 2
+    simp [hg, mul_comm]
 
 end Subgroup

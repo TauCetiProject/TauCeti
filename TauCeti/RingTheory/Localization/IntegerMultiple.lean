@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Localization.Integer
 public import Mathlib.RingTheory.Ideal.Maps
-public import Mathlib.Data.Matrix.Diagonal
+public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Matrix.Defs
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 import Mathlib.Algebra.Algebra.Tower
@@ -34,6 +34,8 @@ of polynomials, over the localization.
   localization is killed by some element of the submonoid.
 * `TauCeti.IsLocalization.exists_matrix_map_eq_smul`: some element of the submonoid multiplies a
   matrix over the localization into the image of the matrices over the base ring.
+* `Matrix.map_one_add_mul_mul_eq`: if `b g = A` and `c h = B` have cleared denominators and
+  `h g = 1`, then `h (1 + b c C) g = 1 + B C A` for every matrix `C` over the base ring.
 * `TauCeti.IsLocalization.exists_diagonal_map_eq_smul_diagonal`: some element of the submonoid
   multiplies a diagonal matrix over the localization into the image of a diagonal matrix over the
   base ring, with nonzero entries wherever the original entries are nonzero.
@@ -103,6 +105,22 @@ lemma exists_matrix_map_eq_smul (M : Submonoid A) [IsLocalization M S] {m n : Ty
   refine ⟨b, Matrix.of fun i j ↦ N (i, j), ?_⟩
   ext i j
   rw [Matrix.map_apply, Matrix.of_apply, hN, Matrix.smul_apply]
+
+/-- **Conjugating a congruence matrix after clearing denominators.** If `A` and `B` are matrices
+over `R` mapping to `b g` and `c h`, where `h g = 1`, then `h (1 + b c C) g` is the image of the
+matrix `1 + B C A` for every matrix `C` over `R`. -/
+lemma _root_.Matrix.map_one_add_mul_mul_eq {R K m n : Type*} [CommSemiring R] [Semiring K]
+    [Algebra R K] [Fintype m] [DecidableEq m] [DecidableEq n] {b c : R}
+    {A : Matrix m n R} {B : Matrix n m R} {g : Matrix m n K} {h : Matrix n m K}
+    (hA : A.map (algebraMap R K) = b • g) (hB : B.map (algebraMap R K) = c • h) (hg : h * g = 1)
+    (C : Matrix m m R) :
+    (1 + B * C * A).map (algebraMap R K) =
+      h * (1 + (b * c) • C).map (algebraMap R K) * g := by
+  rw [Matrix.map_add _ (map_add _), Matrix.map_add _ (map_add _), Matrix.map_mul, Matrix.map_mul,
+    hA, hB, Matrix.map_one _ (map_zero _) (map_one _), Matrix.map_one _ (map_zero _) (map_one _),
+    Matrix.map_smul _ _ fun a ↦ by rw [smul_eq_mul, map_mul, Algebra.smul_def],
+    Matrix.mul_add, Matrix.add_mul, Matrix.mul_one, hg]
+  simp only [Matrix.smul_mul, Matrix.mul_smul, smul_smul]
 
 /-- **Clearing the denominators of a diagonal matrix.** Some element of `M` multiplies a diagonal
 matrix over the localization `S` into the image of a diagonal matrix over `A`, whose entries are

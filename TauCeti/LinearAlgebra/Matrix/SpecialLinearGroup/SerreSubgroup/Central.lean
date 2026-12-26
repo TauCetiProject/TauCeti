@@ -7,8 +7,8 @@ module
 
 public import Mathlib.GroupTheory.Commutator.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.SerreSubgroup.Noncentral
-import TauCeti.GroupTheory.Commutator.Basic
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Congruence.Kernel
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Congruence.Conj
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Quasisimple
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.SerreSubgroup.Transition
 import TauCeti.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
@@ -33,8 +33,8 @@ level `I` follows since `Γ₂(I) = Eˢ(A, I) Γ₂(J)` for `0 ≠ J ≤ I`.
 ## Main results
 
 * `Ideal.commutator_top_ker_map_quotientMk_le_serreElementarySubgroup`: the centrality theorem.
-* `Ideal.map_mk'_ker_map_quotientMk_le_center_iff`: the commutator form of centrality is equivalent
-  to centrality of the image of `Γ₂(I)` in `SL₂(A) / Eˢ(A, I)`.
+  By `Subgroup.map_mk'_le_center_iff` its conclusion `⁅SL₂(A), Γ₂(I)⁆ ≤ Eˢ(A, I)` says that the
+  image of `Γ₂(I)` in `SL₂(A) / Eˢ(A, I)` is central.
 
 ## References
 
@@ -49,18 +49,6 @@ open Matrix.SpecialLinearGroup
 open scoped commutatorElement
 
 namespace Ideal
-
-/-- The principal congruence subgroup of level `I` has central image modulo Serre's relative
-elementary subgroup exactly when its commutators with `SL₂(A)` lie in the latter. -/
-theorem map_mk'_ker_map_quotientMk_le_center_iff {A : Type*} [CommRing A] {I : Ideal A} :
-    (SpecialLinearGroup.map (Ideal.Quotient.mk I)).ker.map
-        (QuotientGroup.mk' I.serreElementarySubgroup) ≤
-          Subgroup.center (SpecialLinearGroup (Fin 2) A ⧸ I.serreElementarySubgroup) ↔
-      ⁅(⊤ : Subgroup (SpecialLinearGroup (Fin 2) A)),
-        (SpecialLinearGroup.map (Ideal.Quotient.mk I)).ker⁆ ≤ I.serreElementarySubgroup := by
-  rw [TauCeti.commutator_le_iff_map_mk'_eq_bot,
-    Subgroup.map_top_of_surjective _ (QuotientGroup.mk'_surjective _),
-    Subgroup.commutator_top_left_eq_bot_iff_le_center]
 
 variable {A : Type*} [CommRing A] [Ring.HasFiniteQuotients A]
 
@@ -84,10 +72,7 @@ private def asymptoticCentralizer (F : Type*) [Field F] [Algebra A F] [IsFractio
     obtain ⟨y, hy, hyz⟩ := hconj z hz
     have h₁ := mul_mem (Subgroup.mem_map_of_mem _ hy)
       (hgJ x (ker_map_quotientMk_mono inf_le_right hx))
-    rw [hyz, hzx] at h₁
-    convert h₁ using 1
-    simp only [commutatorElement_def]
-    group
+    rwa [hyz, hzx, ← commutatorElement_mul_left_eq_conj_mul] at h₁
   inv_mem' {g} hg I hI := by
     -- `⁅g⁻¹, x⁆ = g⁻¹ ⁅g, x⁆⁻¹ g`
     obtain ⟨I', hI', hconj⟩ := exists_forall_map_eq_conj_map_serreElementarySubgroup hu g⁻¹ hI
@@ -96,27 +81,32 @@ private def asymptoticCentralizer (F : Type*) [Field F] [Algebra A F] [IsFractio
     obtain ⟨z, hz, hzx⟩ := hgJ x hx
     obtain ⟨y, hy, hyz⟩ := hconj z⁻¹ (inv_mem hz)
     refine ⟨y, hy, ?_⟩
-    rw [hyz, map_inv, hzx]
-    simp only [commutatorElement_def]
-    group
+    rw [hyz, map_inv, hzx, commutatorElement_inv_left, commutatorElement_inv, inv_inv]
+
+private theorem mem_asymptoticCentralizer {F : Type*} [Field F] [Algebra A F] [IsFractionRing A F]
+    {u : Aˣ} {hu : ¬ IsOfFinOrder u} {g : SpecialLinearGroup (Fin 2) F} :
+    g ∈ asymptoticCentralizer (A := A) F hu ↔ ∀ I : Ideal A, I ≠ ⊥ → ∃ J : Ideal A, J ≠ ⊥ ∧
+      ∀ x ∈ (SpecialLinearGroup.map (Ideal.Quotient.mk J)).ker,
+        ⁅g, SpecialLinearGroup.map (algebraMap A F) x⁆ ∈
+          I.serreElementarySubgroup.map (SpecialLinearGroup.map (algebraMap A F)) :=
+  Iff.rfl
 
 /-- The matrices centralizing the congruence defects in the limit form a normal subgroup. -/
 private theorem normal_asymptoticCentralizer (F : Type*) [Field F] [Algebra A F]
     [IsFractionRing A F] {u : Aˣ} (hu : ¬ IsOfFinOrder u) :
     (asymptoticCentralizer (A := A) F hu).Normal where
-  conj_mem g hg k I hI := by
+  conj_mem g hg k := mem_asymptoticCentralizer.2 fun I hI ↦ by
     -- `⁅k g k⁻¹, x⁆ = k ⁅g, k⁻¹ x k⁆ k⁻¹`
     obtain ⟨I', hI', hconj⟩ := exists_forall_map_eq_conj_map_serreElementarySubgroup hu k hI
-    obtain ⟨J', hJ', hgJ⟩ := hg I' hI'
-    obtain ⟨J, hJ, hJconj⟩ := exists_forall_map_eq_conj_map k⁻¹ hJ'
+    obtain ⟨J', hJ', hgJ⟩ := mem_asymptoticCentralizer.1 hg I' hI'
+    obtain ⟨J, hJ, hJconj⟩ := exists_forall_map_eq_conj_map_ker_map_quotientMk k⁻¹ hJ'
     refine ⟨J, hJ, fun x hx ↦ ?_⟩
     obtain ⟨x', hx', hxx'⟩ := hJconj x hx
     obtain ⟨z, hz, hzx⟩ := hgJ x' hx'
     obtain ⟨y, hy, hyz⟩ := hconj z hz
     refine ⟨y, hy, ?_⟩
-    rw [hyz, hzx, hxx']
-    simp only [commutatorElement_def]
-    group
+    rw [hyz, hzx, hxx', conjugate_commutatorElement]
+    simp [mul_assoc]
 
 /-- **Centrality of the rank-two congruence defect** (Serre). Let `A` be a commutative ring
 with finite quotients and a unit of infinite order; such a ring is a domain. Suppose that some
@@ -145,7 +135,8 @@ theorem commutator_top_ker_map_quotientMk_le_serreElementarySubgroup {u : Aˣ}
   have hinj : Function.Injective φ :=
     SpecialLinearGroup.map_injective (IsFractionRing.injective A F)
   have : Infinite F := .of_injective _ (IsFractionRing.injective A F)
-  have hmem : φ g₀ ∈ asymptoticCentralizer (A := A) F hu := fun I hI ↦ by
+  have hmem : φ g₀ ∈ asymptoticCentralizer (A := A) F hu := by
+    refine mem_asymptoticCentralizer.2 fun I hI ↦ ?_
     obtain ⟨J, hJ, hx⟩ := h I hI
     refine ⟨J, hJ, fun x hxJ ↦ ⟨_, hx x hxJ, ?_⟩⟩
     rw [map_commutatorElement]
@@ -156,17 +147,20 @@ theorem commutator_top_ker_map_quotientMk_le_serreElementarySubgroup {u : Aˣ}
       hmem
     simpa using Subgroup.mem_center_iff.1 this (φ g)
   refine Subgroup.commutator_le.2 fun g _ x hx ↦ ?_
-  obtain ⟨J, hJ, hgJ⟩ := (htop ▸ Subgroup.mem_top (φ g) : φ g ∈ asymptoticCentralizer F hu) I hI
+  have hg : φ g ∈ asymptoticCentralizer (A := A) F hu := by
+    rw [htop]
+    exact Subgroup.mem_top _
+  obtain ⟨J, hJ, hgJ⟩ := mem_asymptoticCentralizer.1 hg I hI
   rw [← serreElementarySubgroup_sup_ker_map_quotientMk (inf_ne_bot_of_ne_bot hI hJ) inf_le_left,
     Subgroup.mem_sup_of_normal_left] at hx
   obtain ⟨e, he, y, hy, rfl⟩ := hx
   obtain ⟨z, hz, hzy⟩ := hgJ y (ker_map_quotientMk_mono inf_le_right hy)
   rw [← map_commutatorElement] at hzy
   have hgy : ⁅g, y⁆ ∈ I.serreElementarySubgroup := hinj hzy ▸ hz
-  have hfac : ⁅g, e * y⁆ = g * e * g⁻¹ * ⁅g, y⁆ * e⁻¹ := by
-    simp only [commutatorElement_def]
-    group
-  rw [hfac]
-  exact mul_mem (mul_mem (I.normal_serreElementarySubgroup.conj_mem e he g) hgy) (inv_mem he)
+  have hge : ⁅g, e⁆ ∈ I.serreElementarySubgroup := by
+    rw [commutatorElement_def]
+    exact mul_mem (I.normal_serreElementarySubgroup.conj_mem e he g) (inv_mem he)
+  rw [commutatorElement_mul_right_eq_mul_conj]
+  exact mul_mem (mul_mem (mul_mem hge he) hgy) (inv_mem he)
 
 end Ideal

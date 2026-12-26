@@ -7,7 +7,8 @@ module
 
 public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.SerreSubgroup.Basic
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Congruence.Kernel
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Congruence.Conj
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
 
 /-!
@@ -56,48 +57,6 @@ variable {A F : Type*} [CommRing A] [Field F] [Algebra A F]
 
 namespace Subgroup
 
-/-- A noncentral subgroup of `SL₂(F)` normalized by two lower transvections with distinct nonzero
-parameters contains a matrix with nonzero lower left entry. -/
-private theorem exists_mem_apply_one_zero_ne_zero {X : Subgroup (SpecialLinearGroup (Fin 2) F)}
-    (hX : ¬ X ≤ center (SpecialLinearGroup (Fin 2) F)) {t₁ t₂ : F} (h₁ : t₁ ≠ 0) (h₂ : t₂ ≠ 0)
-    (h₁₂ : t₁ ≠ t₂)
-    (hn₁ : transvection (one_ne_zero : (1 : Fin 2) ≠ 0) t₁ ∈ normalizer (X : Set _))
-    (hn₂ : transvection (one_ne_zero : (1 : Fin 2) ≠ 0) t₂ ∈ normalizer (X : Set _)) :
-    ∃ g ∈ X, g 1 0 ≠ 0 := by
-  by_contra! h
-  refine hX fun g hg ↦ ?_
-  have hg₀ : g 1 0 = 0 := h g hg
-  -- the lower left entry of the conjugate of `(a, b; 0, d)` by `e₁₀(t)` is `t (a - d - t b)`
-  have key {t : F} (ht : t ≠ 0)
-      (hn : transvection (one_ne_zero : (1 : Fin 2) ≠ 0) t ∈ normalizer (X : Set _)) :
-      g 0 0 - g 1 1 = t * g 0 1 := by
-    have h0 := h _ ((mem_normalizer_iff.1 hn g).1 hg)
-    simp [transvection_inv, Matrix.mul_apply, Matrix.vecMul, dotProduct, Fin.sum_univ_two,
-      hg₀] at h0
-    refine mul_left_cancel₀ ht ?_
-    linear_combination h0
-  have hb : g 0 1 = 0 := by
-    have : (t₁ - t₂) * g 0 1 = 0 := by linear_combination key h₂ hn₂ - key h₁ hn₁
-    exact (mul_eq_zero.1 this).resolve_left (sub_ne_zero.2 h₁₂)
-  have had : g 0 0 = g 1 1 := by
-    have := key h₁ hn₁
-    rwa [hb, mul_zero, sub_eq_zero] at this
-  have hdet := g.fin_two_mul_sub_mul_eq_one
-  refine SpecialLinearGroup.mem_center_iff.2 ⟨g 0 0, ?_, ?_⟩
-  · simpa [hb, had, sq] using hdet
-  · ext i j
-    fin_cases i <;> fin_cases j <;> simp [hb, hg₀, had]
-
-/-- If `X` contains an upper triangular matrix `y = (a, b; 0, d)` and is normalized by `e₀₁(t)`,
-then it contains the commutator `e₀₁((a² - 1) t)` of the two. -/
-private theorem transvection_sq_sub_one_mul_mem {X : Subgroup (SpecialLinearGroup (Fin 2) F)}
-    {y : SpecialLinearGroup (Fin 2) F} (hyX : y ∈ X) (hy : y 1 0 = 0) {t : F}
-    (ht : transvection (zero_ne_one : (0 : Fin 2) ≠ 1) t ∈ normalizer (X : Set _)) :
-    transvection (zero_ne_one : (0 : Fin 2) ≠ 1) ((y 0 0 ^ 2 - 1) * t) ∈ X := by
-  have h := mul_mem hyX ((mem_normalizer_iff.1 ht _).1 (inv_mem hyX))
-  rwa [← mul_assoc, ← mul_assoc, mul_transvection_zero_one_mul_inv _ hy, transvection_inv,
-    ← transvection_add, ← sub_eq_add_neg, ← sub_one_mul] at h
-
 variable [IsFractionRing A F] [Ring.HasFiniteQuotients A]
 
 /-- For `r ∈ F` and a unit `u` of `A`, some nonzero power of the conjugate of `diag(u, u⁻¹)` by
@@ -144,12 +103,7 @@ private theorem exists_map_eq_conj_diag2nUnit (H : Subgroup (SpecialLinearGroup 
       algebraMap A F p * algebraMap A F w * inv_mul_cancel₀ hs'
   obtain ⟨m, hm, -, hmem⟩ := H.exists_pow_mem_of_index_ne_zero FiniteIndex.index_ne_zero γ
   refine ⟨k * m, mul_ne_zero hk.ne' hm.ne', γ ^ m, hmem, ?_⟩
-  have hdiag : diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1)
-      (Units.map (algebraMap A F : A →* F) (u ^ (k * m))) =
-        diag2nUnit zero_ne_one (Units.map (algebraMap A F : A →* F) v) ^ m := by
-    rw [pow_mul, map_pow]
-    exact map_pow (MonoidHom.mk' (diag2nUnit zero_ne_one) (diag2nUnit_mul zero_ne_one)) _ m
-  rw [map_pow, hγ, hdiag, conj_pow]
+  rw [map_pow, hγ, conj_pow, diag2nUnit_pow, ← map_pow, ← pow_mul]
 
 /-- Let `X` be a noncentral subgroup of `SL₂(F)` normalized by a finite-index subgroup `H` of
 `SL₂(A)` that contains the transvections of some nonzero level `J`. If `A` has a unit of infinite
@@ -170,7 +124,7 @@ private theorem exists_forall_map_transvection_mem {X : Subgroup (SpecialLinearG
   -- a matrix `g = (a, b; c, d)` of `X` with `c ≠ 0`
   obtain ⟨t, htJ, ht₀⟩ := J.ne_bot_iff.1 hJ
   have hu₁ : (u : A) ≠ 1 := fun h ↦ hu (Units.val_eq_one.1 h ▸ IsOfFinOrder.one)
-  obtain ⟨g, hgX, hc⟩ := exists_mem_apply_one_zero_ne_zero hX (t₁ := algebraMap A F t)
+  obtain ⟨g, hgX, hc⟩ := exists_mem_apply_one_zero_ne_zero one_ne_zero hX (t₁ := algebraMap A F t)
     (t₂ := algebraMap A F (u * t)) (by simpa using ht₀) (by simpa using ht₀)
     (fun h ↦ hu₁ (mul_right_cancel₀ ht₀ (by simpa using (hinj h).symm)))
     (by simpa using hnorm (hJH (Ideal.transvection_one_zero_mem_serreElementarySubgroup htJ)))
@@ -205,8 +159,9 @@ private theorem exists_forall_map_transvection_mem {X : Subgroup (SpecialLinearG
     have : v⁻¹ ^ 4 = 1 := Units.ext (by simpa using h)
     rwa [inv_pow, inv_eq_one, hv, ← pow_mul] at this
   · obtain ⟨t, ht, rfl⟩ := Ideal.mem_span_singleton_mul.1 hx
-    have ht' := transvection_sq_sub_one_mul_mem hyX hy₁₀ (t := algebraMap A F t)
-      (by simpa using hnorm (hJH (Ideal.transvection_zero_one_mem_serreElementarySubgroup ht)))
+    have ht' := transvection_zero_one_sq_sub_one_mul_mem zero_ne_one hyX hy₁₀
+      (t := algebraMap A F t) (by
+        simpa using hnorm (hJH (Ideal.transvection_zero_one_mem_serreElementarySubgroup ht)))
     rw [hy₀₀] at ht'
     rw [map_transvection]
     convert ht' using 2
@@ -283,7 +238,8 @@ theorem exists_forall_map_eq_conj_map_serreElementarySubgroup {u : Aˣ} (hu : ¬
   set φ := SpecialLinearGroup.map (n := Fin 2) (algebraMap A F)
   -- a principal congruence subgroup `Γ(L)` with `k Γ(L) k⁻¹ ⊆ SL₂(A)` normalizes
   -- `k⁻¹ Eˢ(A, I) k`
-  obtain ⟨L, hL, hLk⟩ := exists_forall_map_eq_conj_map k (top_ne_bot : (⊤ : Ideal A) ≠ ⊥)
+  obtain ⟨L, hL, hLk⟩ := exists_forall_map_eq_conj_map_ker_map_quotientMk k
+    (top_ne_bot : (⊤ : Ideal A) ≠ ⊥)
   have := Ring.HasFiniteQuotients.finiteQuotient hL
   set X := (I.serreElementarySubgroup.map φ).comap (MulAut.conj k).toMonoidHom with hX
   have hcenter : ¬ X ≤ Subgroup.center (SpecialLinearGroup (Fin 2) F) := by
@@ -295,10 +251,9 @@ theorem exists_forall_map_eq_conj_map_serreElementarySubgroup {u : Aˣ} (hu : ¬
         Subgroup.mem_map_of_mem φ (transvection_zero_one_mem_serreElementarySubgroup htI))
     have hmem' := (inferInstance :
       (Subgroup.center (SpecialLinearGroup (Fin 2) F)).Normal).conj_mem _ hmem k
-    obtain ⟨r, -, hr⟩ := SpecialLinearGroup.mem_center_iff.1 hmem'
-    have h01 := congrFun (congrFun hr 0) 1
-    simp only [φ, mul_assoc, mul_inv_cancel_left, mul_inv_cancel, mul_one, map_transvection] at h01
-    exact ht₀ (by simpa using h01.symm)
+    simp only [φ, mul_assoc, mul_inv_cancel_left, mul_inv_cancel, mul_one, map_transvection,
+      transvection_mem_center_iff] at hmem'
+    exact ht₀ (by simpa using hmem')
   have hnorm : (SpecialLinearGroup.map (Ideal.Quotient.mk L)).ker.map φ ≤
       Subgroup.normalizer (X : Set _) := by
     rw [Subgroup.le_normalizer_iff]
