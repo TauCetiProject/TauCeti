@@ -7,15 +7,11 @@ module
 
 public import TauCeti.Algebra.Polynomial.Module.Torsion
 public import TauCeti.LinearAlgebra.End.JordanChain.Partition
-public import Mathlib.Algebra.Polynomial.Module.AEval
 public import Mathlib.Data.Multiset.Fintype
-import Mathlib.Algebra.Polynomial.Module.FiniteDimensional
-import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Order.BigOperators.Sum.Min
 import TauCeti.Algebra.Polynomial.Module.AEval
 import TauCeti.Data.Multiset.CountLE
 import TauCeti.LinearAlgebra.End.Prod
-import TauCeti.LinearAlgebra.Pi
 
 /-!
 # The orbit type of an endomorphism
@@ -80,35 +76,7 @@ noncomputable def orbitType (g : End K V) (f : MonicIrreducible K) : Σ m : ℕ,
   ⟨_, .ofMultiset (∑ i ∈ range (finrank K V), Multiset.replicate
     ((k (i + 1) - k i - (k (i + 2) - k (i + 1))) / f.val.natDegree) (i + 1))⟩
 
-/-- If `V`, as a `K[X]`-module through `g`, is a finite product of modules `K[X] ⧸ (p j ^ e j)` with
-`p j` monic irreducible, then the kernel of `f(g) ^ i` has dimension `natDegree f * ∑ min i (e j)`,
-summed over the `j` with `p j = f`. The exponents `e j` may be zero. -/
-theorem finrank_ker_aeval_pow_of_linearEquiv [DecidableEq (MonicIrreducible K)] {ι : Type*}
-    [Fintype ι] {g : End K V} {p : ι → MonicIrreducible K} {e : ι → ℕ}
-    (φ : AEval' g ≃ₗ[K[X]] ∀ j, K[X] ⧸ Ideal.span {(p j).val ^ e j})
-    (f : MonicIrreducible K) (i : ℕ) :
-    finrank K (LinearMap.ker (aeval g f.val ^ i)) =
-      f.val.natDegree * ∑ j with p j = f, min i (e j) := by
-  have (j : ι) : FiniteDimensional K (K[X] ⧸ Ideal.span {(p j).val ^ e j}) :=
-    ((p j).property.1.pow (e j)).finite_quotient
-  have (j : ι) : FiniteDimensional K
-      (Submodule.torsionBy K[X] (K[X] ⧸ Ideal.span {(p j).val ^ e j}) (f.val ^ i)) :=
-    .of_injective ((Submodule.torsionBy K[X] _ _).subtype.restrictScalars K) Subtype.val_injective
-  have (j : ι) : Module.Free K
-      (Submodule.torsionBy K[X] (K[X] ⧸ Ideal.span {(p j).val ^ e j}) (f.val ^ i)) :=
-    .of_divisionRing K _
-  rw [← map_pow, finrank_ker_aeval_eq_finrank_torsionBy φ, Submodule.torsionBy_pi,
-    ((Submodule.piEquiv _).restrictScalars K).finrank_eq, finrank_pi_fintype, mul_sum, sum_filter]
-  exact sum_congr rfl fun j _ ↦ finrank_torsionBy_quotient_span_pow _ _ _ _
-
 variable [FiniteDimensional K V]
-
-/-- The `K[X]`-module defined by an endomorphism of a finite-dimensional space is a finite product
-of modules `K[X] ⧸ (p ^ e)` with `p` monic irreducible and `e` positive. -/
-theorem exists_linearEquiv_pi_monicIrreducible (g : End K V) :
-    ∃ (n : ℕ) (p : Fin n → MonicIrreducible K) (e : Fin n → ℕ), (∀ j, 0 < e j) ∧
-      Nonempty (AEval' g ≃ₗ[K[X]] ∀ j, K[X] ⧸ Ideal.span {(p j).val ^ e j}) :=
-  Module.exists_linearEquiv_pi_monicIrreducible (AEval.isTorsion_of_finiteDimensional K V g)
 
 /-- The multiplicity of the part `i + 1` in the orbit type at `f` is the drop, divided by the degree
 of `f`, between two successive increases of the dimension of the kernel of `f(g) ^ i`. -/
