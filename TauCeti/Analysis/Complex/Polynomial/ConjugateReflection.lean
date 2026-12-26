@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
 -- Proof-only: the values, roots and root multiplicities of reflected polynomials.
 import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.Analysis.Normed.Ring.Multiset
 
 /-!
 # The conjugate reflection of a complex polynomial
@@ -39,6 +41,8 @@ theory of orthogonal polynomials on the unit circle; this file gives its algebra
   then `P.coeff (N - i) = conj (P.coeff i)` for `i ≤ N`.
 * `Polynomial.isRoot_inv_conj_of_reflect_map_conj_eq`: if moreover `P.natDegree ≤ N`, then the
   roots of `P` come in pairs `ζ`, `(conj ζ)⁻¹`.
+* `Polynomial.norm_pow_natDegree_mul_norm_eval_inv_conj_le`: if all roots of `P` lie in the closed
+  unit disc, then outside of it `P` dominates its conjugate reflection.
 * `TauCeti.eval_reversedPoly_of_ne_zero`: for `p.natDegree ≤ n` and `x ≠ 0`,
   `reversedPoly n p` takes the value `x ^ n * conj (p ((conj x)⁻¹))` at `x`.
 * `TauCeti.reversedPoly_reversedPoly`: the reversal of a fixed degree is an involution.
@@ -105,6 +109,38 @@ theorem isRoot_inv_conj_of_reflect_map_conj_eq {N : ℕ} {P : ℂ[X]} (hP : P.na
   rw [← h, isRoot_reflect_inv_iff _ (by rwa [natDegree_map]) ((_root_.map_ne_zero _).2 hζ0),
     isRoot_map_iff (starRingEnd ℂ).injective]
   exact hζ
+
+/-- **A necessary condition for all roots to lie in the closed unit disc.** If all roots of a
+complex polynomial `P` of degree `n` have norm at most `1`, then
+`‖w‖ ^ n * ‖P ((conj w)⁻¹)‖ ≤ ‖P w‖` for `1 ≤ ‖w‖`: the conjugate reflection of `P` is dominated
+by `P` outside the unit disc. -/
+theorem norm_pow_natDegree_mul_norm_eval_inv_conj_le {P : ℂ[X]} (hP : ∀ z ∈ P.roots, ‖z‖ ≤ 1)
+    {w : ℂ} (hw : 1 ≤ ‖w‖) : ‖w‖ ^ P.natDegree * ‖P.eval (conj w)⁻¹‖ ≤ ‖P.eval w‖ := by
+  have hw0 : conj w ≠ 0 := (_root_.map_ne_zero _).2 (norm_pos_iff.1 (one_pos.trans_le hw))
+  -- the inequality for one root
+  have key (z : ℂ) (hz : ‖z‖ ≤ 1) : ‖w‖ * ‖(conj w)⁻¹ - z‖ ≤ ‖w - z‖ := by
+    have h : ‖w‖ * ‖(conj w)⁻¹ - z‖ = ‖1 - conj w * z‖ := by
+      rw [← Complex.norm_conj w, ← norm_mul, mul_sub, mul_inv_cancel₀ hw0]
+    rw [h]
+    refine le_of_sq_le_sq ?_ (norm_nonneg _)
+    have h1 := one_le_pow₀ (n := 2) hw
+    have h2 := pow_le_one₀ (n := 2) (norm_nonneg z) hz
+    rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply] at h1 h2
+    rw [← Complex.normSq_eq_norm_sq, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply,
+      Complex.normSq_apply]
+    simp only [Complex.sub_re, Complex.sub_im, Complex.one_re, Complex.one_im, Complex.mul_re,
+      Complex.mul_im, Complex.conj_re, Complex.conj_im]
+    nlinarith [mul_nonneg (sub_nonneg.2 h1) (sub_nonneg.2 h2)]
+  have hs := IsAlgClosed.splits P
+  rw [hs.eval_eq_prod_roots, hs.eval_eq_prod_roots, norm_mul, norm_mul, Multiset.norm_prod_map,
+    Multiset.norm_prod_map, hs.natDegree_eq_card_roots, mul_left_comm]
+  gcongr
+  calc ‖w‖ ^ Multiset.card P.roots * (P.roots.map fun z ↦ ‖(conj w)⁻¹ - z‖).prod
+      = (P.roots.map fun z ↦ ‖w‖ * ‖(conj w)⁻¹ - z‖).prod := by
+        rw [Multiset.prod_map_mul, Multiset.map_const', Multiset.prod_replicate]
+    _ ≤ (P.roots.map fun z ↦ ‖w - z‖).prod :=
+        Multiset.prod_map_le_prod_map₀ _ _
+          (fun _ _ ↦ mul_nonneg (norm_nonneg _) (norm_nonneg _)) fun z hz ↦ key z (hP z hz)
 
 end Polynomial
 

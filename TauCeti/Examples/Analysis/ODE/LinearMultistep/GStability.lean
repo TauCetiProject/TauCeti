@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Notation
-public import TauCeti.Analysis.ODE.LinearMultistep.BDF
+public import TauCeti.Analysis.ODE.LinearMultistep.BDF.Basic
 public import TauCeti.Analysis.ODE.LinearMultistep.GStability
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Tactic.FinCases

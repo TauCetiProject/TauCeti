@@ -10,6 +10,7 @@ public import Mathlib.Analysis.ODE.Basic
 public import TauCeti.Analysis.ODE.LinearMultistep.Basic
 import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.RingTheory.Polynomial.Pochhammer
 import TauCeti.Analysis.Calculus.Taylor.Basic
 
 /-!
@@ -21,6 +22,8 @@ A linear `k`-step method `m` with coefficients `α` and `β` satisfies the *orde
 most `p` (`LinearMultistepMethod.orderConditions_iff_forall_natDegree_le`). The method is
 *consistent* (`LinearMultistepMethod.IsConsistent`) when `ρ(1) = 0` and `ρ'(1) = σ(1)`, which is
 the order conditions up to `1` (`LinearMultistepMethod.isConsistent_iff_orderConditions_one`).
+The order conditions up to `p` determine `ρ` from `β` up to a multiple of `(X - 1)^(p+1)`
+(`LinearMultistepMethod.OrderConditions.X_sub_one_pow_dvd_rho_sub_rho`).
 Prefixing a zero coefficient to `α` and to `β` (`LinearMultistepMethod.shift`) shifts the
 generated sequences by one index and does not change the order conditions.
 
@@ -132,6 +135,33 @@ theorem orderConditions_iff_forall_natDegree_le {p : ℕ} :
     simp only [eval_pow, eval_X, derivative_X_pow, eval_mul, eval_C] at hq'
     rw [hq', Finset.mul_sum]
     exact Finset.sum_congr rfl fun j _ ↦ by ring
+
+variable {m} in
+/-- Two methods with the same field coefficients that satisfy the order conditions up to `p` have
+first characteristic polynomials that agree to order `p` at `1`: `(X - 1) ^ (p + 1)` divides the
+difference. -/
+theorem OrderConditions.X_sub_one_pow_dvd_rho_sub_rho {m' : LinearMultistepMethod k} {p : ℕ}
+    (h : m.OrderConditions p) (h' : m'.OrderConditions p) (hβ : m.β = m'.β) :
+    (X - 1) ^ (p + 1) ∣ m.rho - m'.rho := by
+  have hcoeff (l : LinearMultistepMethod k) (d : ℕ) :
+      (taylor 1 l.rho).coeff d = ∑ j : Fin (k + 1), l.α j * (((j : ℕ).choose d : ℕ) : ℝ) := by
+    rw [taylor_coeff, rho_eq_sum_monomial]
+    simp only [map_sum, hasseDeriv_monomial, eval_finsetSum, eval_monomial, one_pow, one_mul,
+      mul_comm]
+  rw [← C_1, X_sub_C_pow_dvd_iff, ← taylor_apply, X_pow_dvd_iff]
+  intro d hd
+  -- the coefficient of index `d` at `1` is the sum of the binomial coefficients `j.choose d`,
+  -- the values of a polynomial of degree `d`
+  have hP : (C ((d ! : ℝ)⁻¹) * descPochhammer ℝ d).natDegree ≤ p :=
+    (natDegree_C_mul_le _ _).trans
+      ((descPochhammer_natDegree ℝ d).trans_le (Nat.le_of_lt_succ hd))
+  have heval (j : ℕ) :
+      (C ((d ! : ℝ)⁻¹) * descPochhammer ℝ d).eval (j : ℝ) = ((j.choose d : ℕ) : ℝ) := by
+    rw [eval_C_mul, Nat.cast_choose_eq_descPochhammer_div ℝ, div_eq_inv_mul]
+  have e := m.orderConditions_iff_forall_natDegree_le.1 h _ hP
+  have e' := m'.orderConditions_iff_forall_natDegree_le.1 h' _ hP
+  simp only [heval] at e e'
+  rw [map_sub, coeff_sub, hcoeff, hcoeff, e, e', hβ, sub_self]
 
 /-- Consistency is the order conditions up to `1`. -/
 theorem isConsistent_iff_orderConditions_one : m.IsConsistent ↔ m.OrderConditions 1 := by
