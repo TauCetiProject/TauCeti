@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 
 import Mathlib.RingTheory.Nakayama
 
@@ -19,9 +21,13 @@ precisely, every element of `𝔪` factors as a single product `s * k` with `s, 
 maximal ideal cannot be finitely generated. This is the algebraic input for almost mathematics over
 nondiscrete valuation rings; no rank or completeness assumption is needed.
 
-All results are stated for a nontrivial commutative ring in which any two elements are comparable
-by divisibility (a `PreValuationRing`); valuation domains are the main example. They need no domain
-assumption, so they also cover such rings with zero divisors.
+The maximal ideal of the ring of integers of a valuation is also idempotent if every value less than
+`1` is an `m`-th power of a value, for some `m ≥ 2`; in particular this holds for every valuation on
+an algebraically closed field (`Valuation.isIdempotentElem_maximalIdeal_integer`).
+
+The results on general rings are stated for a nontrivial commutative ring in which any two elements
+are comparable by divisibility (a `PreValuationRing`); valuation domains are the main example. They
+need no domain assumption, so they also cover such rings with zero divisors.
 
 ## References
 
@@ -79,3 +85,37 @@ theorem isIdempotentElem_maximalIdeal_iff (hne : maximalIdeal V ≠ ⊥) :
     (ringJacobson_eq_maximalIdeal V).ge
 
 end TauCeti.ValuationRing
+
+namespace Valuation
+
+variable {K Γ₀ : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation K Γ₀}
+
+/-- If every value of an element of the maximal ideal of the ring of integers `O` of a valuation is
+an `m`-th power of a value, for some `m ≥ 2`, then the maximal ideal of `O` is idempotent. This
+applies for instance if the value group is `p`-divisible for a prime `p`. -/
+theorem Integers.isIdempotentElem_maximalIdeal {O : Type*} [CommRing O] [IsLocalRing O]
+    [Algebra O K] (hv : v.Integers O) {m : ℕ} (hm : 2 ≤ m)
+    (h : ∀ x ∈ maximalIdeal O, ∃ y : K, v y ^ m = v (algebraMap O K x)) :
+    IsIdempotentElem (maximalIdeal O) := by
+  refine le_antisymm Ideal.mul_le_left fun x hx ↦ ?_
+  obtain ⟨y, hy⟩ := h x hx
+  obtain ⟨b, rfl⟩ := hv.exists_of_le_one
+    ((pow_le_one_iff (by lia : m ≠ 0)).mp (hy.trans_le (hv.map_le_one x)))
+  rw [← map_pow, ← map_pow] at hy
+  -- `b ^ m` and `x` have the same value, so they divide each other.
+  have hb : b ∈ maximalIdeal O :=
+    (maximalIdeal.isMaximal O).isPrime.mem_of_pow_mem m
+      (Ideal.mem_of_dvd _ (hv.dvd_of_le hy.le) hx)
+  rw [← sq]
+  exact Ideal.mem_of_dvd _ (hv.dvd_of_le hy.ge)
+    (Ideal.pow_le_pow_right hm (Ideal.pow_mem_pow hb m))
+
+/-- The maximal ideal of the ring of integers of a valuation on an algebraically closed field is
+idempotent. -/
+theorem isIdempotentElem_maximalIdeal_integer [IsAlgClosed K] (v : Valuation K Γ₀) :
+    IsIdempotentElem (maximalIdeal v.integer) :=
+  (integer.integers v).isIdempotentElem_maximalIdeal le_rfl fun x _ ↦ by
+    obtain ⟨y, hy⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap v.integer K x) two_pos
+    exact ⟨y, by rw [← map_pow, hy]⟩
+
+end Valuation

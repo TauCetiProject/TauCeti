@@ -12,7 +12,8 @@ public import TauCeti.RingTheory.WittVector.Teichmuller.Basic
 # Teichmüller representatives in finite Witt rings
 
 The finite Teichmüller map is the truncation of the full Witt representative.
-Multiplication by `[a]` scales coordinate `i` by `a ^ p ^ i`.
+Multiplication by `[a]` scales coordinate `i` by `a ^ p ^ i`. Hence `[a]` divides `x` exactly when
+`a ^ p ^ i` divides the coordinate `xᵢ` for every `i`, and `[a]` is a nonzerodivisor if `a` is.
 -/
 
 public section
@@ -81,5 +82,24 @@ theorem teichmuller_mul_coeff (a : A) (x : TruncatedWittVector p n A) (i : Fin n
   obtain ⟨x, rfl⟩ := WittVector.truncate_surjective (p := p) n A x
   rw [← wittVector_truncate_teichmuller, ← map_mul, WittVector.coeff_truncate,
     WittVector.teichmuller_mul_coeff, WittVector.coeff_truncate]
+
+variable {p n}
+
+/-- The Teichmüller representative `[a]` divides `x` exactly when `a ^ p ^ i` divides the `i`-th
+Witt coordinate of `x` for every `i`. -/
+theorem teichmuller_dvd_iff {a : A} {x : TruncatedWittVector p n A} :
+    teichmuller p n a ∣ x ↔ ∀ i, a ^ p ^ i.val ∣ x.coeff i := by
+  refine ⟨fun ⟨y, hy⟩ i ↦ ⟨y.coeff i, by rw [hy, teichmuller_mul_coeff]⟩, fun h ↦ ?_⟩
+  choose c hc using h
+  exact ⟨mk p c, ext fun i ↦ by rw [teichmuller_mul_coeff, coeff_mk, hc]⟩
+
+/-- The Teichmüller representative of a nonzerodivisor is a nonzerodivisor. -/
+theorem teichmuller_mem_nonZeroDivisors {a : A} (ha : a ∈ nonZeroDivisors A) :
+    teichmuller p n a ∈ nonZeroDivisors (TruncatedWittVector p n A) := by
+  refine mem_nonZeroDivisors_iff_left.mpr fun x hx ↦ ext fun i ↦ ?_
+  have h := congrArg (coeff i) hx
+  rw [teichmuller_mul_coeff, coeff_zero] at h
+  rw [coeff_zero]
+  exact mem_nonZeroDivisors_iff_left.mp (pow_mem ha _) _ h
 
 end TruncatedWittVector

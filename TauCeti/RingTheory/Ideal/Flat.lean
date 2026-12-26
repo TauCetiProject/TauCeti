@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Flat.EquationalCriterion
 public import TauCeti.RingTheory.Perfection
+import TauCeti.RingTheory.Ideal.DirectedDvd
 import Mathlib.Data.Finset.Order
 import Mathlib.Algebra.Regular.SMul
 
@@ -40,17 +41,8 @@ theorem flat_span_range_of_directed_dvd {ι : Type*} (r : ι → R)
   cases isEmpty_or_nonempty ι
   · rw [Set.range_eq_empty, span_empty]
     infer_instance
-  have hspan : Directed (· ≤ ·) (fun i ↦ span {r i}) := by
-    intro i j
-    obtain ⟨k, hi, hj⟩ := hdir i j
-    exact ⟨k, span_singleton_le_span_singleton.mpr hi,
-      span_singleton_le_span_singleton.mpr hj⟩
-  have hmem {x : R} (hx : x ∈ span (Set.range r)) : ∃ i, r i ∣ x := by
-    rw [← submodule_span_eq, Submodule.span_range_eq_iSup] at hx
-    obtain ⟨i, hi⟩ := Submodule.mem_iSup_of_directed _ hspan |>.mp hx
-    exact ⟨i, mem_span_singleton.mp hi⟩
   refine Module.Flat.of_forall_isTrivialRelation fun {l f x} hfx ↦ ?_
-  choose n hn using fun i ↦ hmem (x i).property
+  choose n hn using fun i ↦ (mem_span_range_iff_of_directed_dvd hdir).mp (x i).property
   obtain ⟨k, hk⟩ := hdir.finset_le (Finset.univ.image n)
   have hdiv (i : Fin l) : r k ∣ (x i : R) :=
     (hk (n i) (Finset.mem_image.mpr ⟨i, Finset.mem_univ i, rfl⟩)).trans (hn i)
