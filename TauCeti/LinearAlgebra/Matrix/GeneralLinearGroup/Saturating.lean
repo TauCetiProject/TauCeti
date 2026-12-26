@@ -149,10 +149,14 @@ private theorem isSaturating_of_span_col_transpose_eq
   have hw_inv := coe_inv_inverseTranspose u
   -- The columns of `1` and of `gᵀ` lie in the span of those of `w`, so `w⁻¹ = uᵀ` and
   -- `w⁻¹ gᵀ = (g u)ᵀ` have entries in `S`.
-  have hu := inv_mul_mem_matrix_of_col_mem_span w (B := 1) fun j ↦
-    hspan.ge (Submodule.mem_sup_left (Submodule.subset_span ⟨j, rfl⟩))
-  have hgu := inv_mul_mem_matrix_of_col_mem_span w (B := (g : Matrix n n A)ᵀ) fun j ↦
-    hspan.ge (Submodule.mem_sup_right (Submodule.subset_span ⟨j, rfl⟩))
+  have hu : (↑w⁻¹ : Matrix n n A) * 1 ∈ S.matrix :=
+    Subalgebra.mem_matrix.2
+      ((forall_col_mem_span_iff_of_leftInverse (C := 1) w.inv_mul).1
+        (fun j ↦ hspan.ge (Submodule.mem_sup_left (Submodule.subset_span ⟨j, rfl⟩)))).2
+  have hgu : (↑w⁻¹ : Matrix n n A) * (g : Matrix n n A)ᵀ ∈ S.matrix :=
+    Subalgebra.mem_matrix.2
+      ((forall_col_mem_span_iff_of_leftInverse (C := (g : Matrix n n A)ᵀ) w.inv_mul).1
+        (fun j ↦ hspan.ge (Submodule.mem_sup_right (Submodule.subset_span ⟨j, rfl⟩)))).2
   rw [Matrix.mul_one, hw_inv] at hu
   rw [hw_inv, ← transpose_mul] at hgu
   -- Each column of `w` is `y + gᵀ b` with `y`, `b` in `Sⁿ`.
