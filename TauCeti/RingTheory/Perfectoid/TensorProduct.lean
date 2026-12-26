@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Huber.TensorProduct.Completion
 public import TauCeti.RingTheory.Perfectoid.Basic
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.Huber.TensorProduct.Perfect
 import TauCeti.RingTheory.Perfectoid.PerfectRing
 
@@ -51,7 +52,8 @@ instance IsPerfectoidTateRing.completedTensor [CharP B p] [CharP C p] [PerfectRi
     IsPerfectoidTateRing p (CompletedTensor A B C) := by
   rcases subsingleton_or_nontrivial (CompletedTensor A B C) with _ | _
   · exact isPerfectoidTateRing_of_subsingleton p _
-  have : CharP (CompletedTensor A B C) p := CompletedTensor.charP p
+  have : CharP (CompletedTensor A B C) p :=
+    charP_of_ringHom_of_prime (CompletedTensor.inl A B C) p
   have : PerfectRing B p := IsPerfectoidTateRing.perfectRing
   have : PerfectRing C p := IsPerfectoidTateRing.perfectRing
   exact .of_perfectRing

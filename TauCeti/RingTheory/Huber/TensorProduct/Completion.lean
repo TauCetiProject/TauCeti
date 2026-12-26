@@ -323,12 +323,6 @@ theorem isRingOfIntegralElements_topologicalClosure_map_toCompletion
 
 variable {A B C}
 
-/-- A nonzero completed tensor ring has the prime characteristic of its left factor. -/
-theorem charP (p : ℕ) [Fact p.Prime] [CharP B p] [Nontrivial (CompletedTensor A B C)] :
-    CharP (CompletedTensor A B C) p :=
-  (CharP.charP_iff_prime_eq_zero Fact.out).mpr <| by
-    rw [← map_natCast (inl A B C), CharP.cast_eq_zero, map_zero]
-
 /-- Continuous maps out of the completed tensor ring are determined by the two factors. -/
 theorem hom_ext {S : Type*} [Semiring S] [TopologicalSpace S] [T2Space S]
     {f g : CompletedTensor A B C →+* S}

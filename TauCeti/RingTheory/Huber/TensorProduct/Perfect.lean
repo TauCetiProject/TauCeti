@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Huber.TensorProduct.Uniform
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.Huber.Perfect
+import TauCeti.RingTheory.Perfect.Basic
 
 /-!
 # Completed tensor products of perfect Huber rings
@@ -46,8 +48,6 @@ namespace TauCeti.Huber
 variable (A : Type*) {B C : Type*} [CommRing A] [CommRing B] [CommRing C]
   [Algebra A B] [Algebra A C]
 
-section Perfect
-
 namespace CompletedTensor
 
 variable [TopologicalSpace A] [TopologicalSpace B] [TopologicalSpace C]
@@ -64,9 +64,9 @@ theorem perfectRing_of_continuous {p : ℕ} [ExpChar B p] [ExpChar C p]
   obtain _ | ⟨hp⟩ := ‹ExpChar B p›
   · infer_instance
   rcases subsingleton_or_nontrivial (CompletedTensor A B C) with _ | _
-  · exact ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun x ↦ ⟨x, Subsingleton.elim _ _⟩⟩
+  · exact .of_subsingleton _ p
   have : Fact p.Prime := ⟨hp⟩
-  have : CharP (CompletedTensor A B C) p := charP p
+  have : CharP (CompletedTensor A B C) p := charP_of_ringHom_of_prime (inl A B C) p
   have : ExpChar (CompletedTensor A B C) p := .prime hp
   -- the `p`-th root maps of the factors agree on the base
   have h : ((inl A B C).comp (frobeniusEquiv B p).symm.toRingHom).comp (algebraMap A B) =
@@ -81,15 +81,10 @@ theorem perfectRing_of_continuous {p : ℕ} [ExpChar B p] [ExpChar C p]
   have hgF : g.comp (frobenius _ p) = .id _ :=
     hom_ext (hg.comp hF) continuous_id (by ext; simp [g, ← RingHom.map_frobenius])
       (by ext; simp [g, ← RingHom.map_frobenius])
-  have hFg : (frobenius _ p).comp g = .id _ :=
-    hom_ext (hF.comp hg) continuous_id (by ext; simp [g, ← RingHom.map_frobenius])
-      (by ext; simp [g, ← RingHom.map_frobenius])
   exact ⟨Function.bijective_iff_has_inverse.mpr
-    ⟨g, RingHom.congr_fun hgF, RingHom.congr_fun hFg⟩⟩
+    ⟨g, RingHom.congr_fun hgF, fun x ↦ (g.map_frobenius p x).symm.trans (RingHom.congr_fun hgF x)⟩⟩
 
 end CompletedTensor
-
-end Perfect
 
 section Tate
 
@@ -114,7 +109,8 @@ characteristic `p` is uniform (Kedlaya–Liu, Remark 3.1.6(c)). -/
 theorem CompletedTensor.isUniform_of_perfectRing : IsUniform (CompletedTensor A B C) := by
   rcases subsingleton_or_nontrivial (CompletedTensor A B C) with _ | _
   · infer_instance
-  have : CharP (CompletedTensor A B C) p := CompletedTensor.charP p
+  have : CharP (CompletedTensor A B C) p :=
+    charP_of_ringHom_of_prime (CompletedTensor.inl A B C) p
   exact .of_perfectRing p
 
 include p in
