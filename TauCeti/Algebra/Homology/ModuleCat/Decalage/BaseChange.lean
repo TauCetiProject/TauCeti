@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.Algebra.Homology.ModuleCat.Decalage.Basic
+public import TauCeti.RingTheory.Regular.Category
 
 /-!
 # Flat base change for the principal décalage
@@ -16,9 +17,11 @@ public import TauCeti.Algebra.Homology.ModuleCat.Decalage.Basic
 Let `f` be an element of a commutative ring `R` that acts injectively on the terms of a cochain
 complex `C` of `R`-modules. The degree-`n` term of the principal décalage `E_f(C)` is the pullback
 of the differential `Cⁿ ⟶ Cⁿ⁺¹` and the multiplication `f : Cⁿ⁺¹ ⟶ Cⁿ⁺¹`, and the divided
-differential is the second projection. So a functor to modules over a ring `S` that preserves
-finite limits and carries multiplication by `f` to multiplication by `g ∈ S` commutes with the
-principal décalage. For a flat ring homomorphism `φ : R →+* S` this gives the isomorphism
+differential is the second projection
+(`CochainComplex.isPullback_decalageSubmodule`). So a functor to modules over a ring `S`
+that preserves finite limits and carries multiplication by `f` to multiplication by `g ∈ S`
+commutes with the principal décalage.
+For a flat ring homomorphism `φ : R →+* S` this gives the isomorphism
 `S ⊗ E_f(C) ≅ E_{φ f}(S ⊗ C)`.
 
 ## Main definitions
@@ -28,14 +31,6 @@ principal décalage. For a flat ring homomorphism `φ : R →+* S` this gives th
   terms of `C` to multiplication by `g`.
 * `CochainComplex.extendScalarsPrincipalDecalageIso`: the isomorphism `S ⊗ E_f(C) ≅ E_{φ f}(S ⊗ C)`
   for a flat ring homomorphism `φ`.
-
-## Main results
-
-* `CochainComplex.isPullback_decalageSubmodule`: the pullback square of `E_f(C)ⁿ`, when `f` acts
-  injectively on the terms of `C`.
-* `CochainComplex.mapPrincipalDecalageIso_hom_naturality` and
-  `CochainComplex.extendScalarsPrincipalDecalageIso_hom_naturality`: under the hypotheses of the
-  two isomorphisms, they are natural in `C`.
 
 ## References
 
@@ -50,41 +45,11 @@ open scoped ChangeOfRings
 
 universe w v u₁ u₂
 
-/-- Let `F` be a functor between module categories that preserves monomorphisms and carries
-multiplication by `f` on `M` to multiplication by `g`. If `f` acts injectively on `M`, then `g`
-acts injectively on `F(M)`. -/
-lemma IsSMulRegular.moduleCat_obj {R : Type u₁} {S : Type u₂} [CommRing R] [CommRing S]
-    {F : ModuleCat.{v} R ⥤ ModuleCat.{w} S} [F.PreservesMonomorphisms] {f : R} {g : S}
-    {M : ModuleCat.{v} R} (hM : IsSMulRegular M f) (hF : F.map (f • 𝟙 M) = g • 𝟙 (F.obj M)) :
-    IsSMulRegular (F.obj M) g := by
-  have : Mono (f • 𝟙 M) := (ModuleCat.mono_iff_injective _).2 hM
-  exact (ModuleCat.mono_iff_injective (g • 𝟙 (F.obj M))).1 (hF ▸ inferInstance)
-
 namespace CochainComplex
 
 variable {R : Type u₁} {S : Type u₂} [CommRing R] [CommRing S]
   {C D : CochainComplex (ModuleCat.{v} R) ℤ} {f : R} (hC : ∀ n, IsSMulRegular (C.X n) f)
   (hD : ∀ n, IsSMulRegular (D.X n) f)
-
-/-- The degree-`n` term of `E_f(C)` is the pullback of the differential of `C` and multiplication
-by `f`. The projections are the inclusion into `Cⁿ` and the divided differential. -/
-lemma isPullback_decalageSubmodule (n : ℤ) :
-    IsPullback (ModuleCat.ofHom (C.decalageSubmodule f n).subtype)
-      (ModuleCat.ofHom ((C.decalageSubmodule f (n + 1)).subtype ∘ₗ principalDecalageD hC n))
-      (C.d n (n + 1)) (f • 𝟙 (C.X (n + 1))) where
-  w := by
-    ext x
-    exact (smul_principalDecalageD hC n x).symm
-  isLimit' := ⟨PullbackCone.IsLimit.mk _
-    (fun s ↦ ModuleCat.ofHom (s.fst.hom.codRestrict _ fun x ↦
-      mem_decalageSubmodule_of_smul_eq (ConcreteCategory.congr_hom s.condition x).symm))
-    (fun s ↦ rfl)
-    (fun s ↦ by
-      ext x
-      exact (principalDecalageD_eq_iff hC).2 (ConcreteCategory.congr_hom s.condition x).symm)
-    (fun s m hm _ ↦ by
-      ext x : 2
-      exact Subtype.ext (ConcreteCategory.congr_hom hm x))⟩
 
 section Functor
 
@@ -177,7 +142,7 @@ include hC hφ in
 injectively on the terms of `S ⊗ C`. -/
 lemma isSMulRegular_extendScalars_X (n : ℤ) : IsSMulRegular (((extφ).obj C).X n) (φ f) :=
   have := hφ.preservesHomology_extendScalars
-  (hC n).moduleCat_obj (F := ModuleCat.extendScalars φ) (g := φ f) (by simp)
+  (hC n).moduleCat_obj (F := ModuleCat.extendScalars φ) (s := φ f) (by simp)
 
 /-- Flat base change for the principal décalage: `S ⊗ E_f(C) ≅ E_{φ f}(S ⊗ C)` for a flat ring
 homomorphism `φ : R →+* S`. -/
