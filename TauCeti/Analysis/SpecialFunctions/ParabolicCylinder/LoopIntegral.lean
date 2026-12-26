@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Analysis.Complex.Annulus.HankelLoop
 public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Functions
-import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.LaplaceIntegral
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.LaplaceForm
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Recurrences
@@ -69,16 +70,6 @@ private theorem integrableOn_cpow_smul_cexp_neg (s z : ℂ) {r : ℝ} (hr : 0 < 
   simp only [cpow_smul_cexp_neg_eq]
   exact integrableOn_cpow_mul_cexp_neg_mul_sq_sub_mul_Ioi_of_pos hr (by norm_num) _ z
 
-/-- The derivative of the entire factor `e^{z w - w²/2}` of the loop integrand. -/
-private theorem hasDerivAt_cexp_mul_sub_sq_div_two (z w : ℂ) :
-    HasDerivAt (fun w ↦ cexp (z * w - w ^ 2 / 2))
-      (z • cexp (z * w - w ^ 2 / 2) + (-1 : ℂ) • w • cexp (z * w - w ^ 2 / 2)) w := by
-  have h : HasDerivAt (fun w ↦ z * w - w ^ 2 / 2) (z - w) w := by
-    simpa using ((hasDerivAt_id' w).const_mul z).fun_sub ((hasDerivAt_pow 2 w).div_const 2)
-  refine h.cexp.congr_deriv ?_
-  simp only [smul_eq_mul]
-  ring
-
 /-- **The recurrence of the loop integral** in the power, by integration by parts: with
 `L_s = ∫_{-∞}^{(0+)} e^{z w - w²/2} w ^ s dw`, `L_{s+1} = z L_s + s L_{s-1}`. -/
 private theorem hankelLoopIntegral_cexp_recurrence (s z : ℂ) {r : ℝ} (hr : 0 < r) :
@@ -93,9 +84,10 @@ private theorem hankelLoopIntegral_cexp_recurrence (s z : ℂ) {r : ℝ} (hr : 0
     (hi (s + 1)).congr_fun (fun t (ht : r < t) ↦ by
       simp only [cpow_add _ _ (ofReal_ne_zero.2 (hr.trans ht).ne'), cpow_one, hF, smul_eq_mul]
       ring) measurableSet_Ioi
-  have hparts := hankelLoopIntegral_deriv hr (s := s) (F := F)
-    (fun w _ ↦ hasDerivAt_cexp_mul_sub_sq_div_two z w) (by fun_prop)
-    (fun t _ ↦ hasDerivAt_cexp_mul_sub_sq_div_two z (-t)) (hi s) (by
+  have hderiv (w : ℂ) : HasDerivAt F (z • F w + (-1 : ℂ) • w • F w) w :=
+    (hasDerivAt_cexp_mul_sub_sq_div_two z w).congr_deriv (by simp only [hF, smul_eq_mul]; ring)
+  have hparts := hankelLoopIntegral_deriv hr (s := s) (F := F) (fun w _ ↦ hderiv w) (by fun_prop)
+    (fun t _ ↦ hderiv (-t)) (hi s) (by
       simp only [smul_add]
       exact hi₁.add hi₂)
   rw [hankelLoopIntegral_add hr (by fun_prop) (by fun_prop) hi₁ hi₂,
@@ -108,12 +100,9 @@ private theorem hankelLoopIntegral_cexp_recurrence (s z : ℂ) {r : ℝ} (hr : 0
 sides vanish. -/
 private theorem two_pi_I_mul_inv_Gamma_neg {s : ℂ} (hs : -1 < s.re) :
     2 * π * I * (Gamma (-s))⁻¹ = -2 * I * sin (π * s) * Gamma (s + 1) := by
-  have hΓ : Gamma (s + 1) ≠ 0 := Gamma_ne_zero_of_re_pos (by simp; linarith)
-  have hrefl := inv_Gamma_mul_inv_Gamma_one_sub (-s)
-  rw [sub_neg_eq_add, add_comm 1 s, mul_neg, sin_neg,
-    eq_div_iff (ofReal_ne_zero.2 Real.pi_ne_zero)] at hrefl
-  linear_combination 2 * I * Gamma (s + 1) * hrefl -
-    2 * π * I * (Gamma (-s))⁻¹ * mul_inv_cancel₀ hΓ
+  have h := Gamma_mul_sin_pi_mul (ne_neg_natCast_of_re_pos (b := s + 1) (by simp; linarith))
+  rw [show 1 - (s + 1) = -s by ring, mul_add, mul_one, sin_add_pi, div_eq_mul_inv] at h
+  linear_combination -2 * I * h
 
 /-- The loop integral for `Re s > -1`, collapsed onto the cut and evaluated by the Laplace form. -/
 private theorem hankelLoopIntegral_cexp_of_neg_one_lt_re {s : ℂ} (hs : -1 < s.re) (z : ℂ) {r : ℝ}

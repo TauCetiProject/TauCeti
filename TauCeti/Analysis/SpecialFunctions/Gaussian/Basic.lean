@@ -26,7 +26,7 @@ the linear growth `α r exp (-α r²) t ≤ exp (-α (r - t)²) - exp (-α r²)`
 `0 ≤ t ≤ r`, which makes a Gaussian a barrier with a positive inward slope at a sphere,
 the cocompact decay of `t ↦ exp (c - δ * t ^ 2)`, and modulus and vertical-shift bounds for
 `z ↦ exp (δ * (z - θ) ^ 2)`, the real derivatives of `e^{∓x²/2}`, together with the complex
-derivative of `w ↦ exp (a (w - b)²)`.
+derivatives of `w ↦ exp (a (w - b)²)` and `w ↦ exp (z w - w²/2)`.
 
 ## Main results
 
@@ -56,6 +56,8 @@ derivative of `w ↦ exp (a (w - b)²)`.
 * `Complex.hasDerivAt_cexp_mul_sub_sq`: the complex derivative of `w ↦ exp (a (w - b)²)`, for
   complex `a` and `b`; Gaussian kernels such as `z ↦ exp (-(c (t - z))²)` and
   `w ↦ exp (-(z + w)² / 2)` are the cases `a = -c²`, `b = t` and `a = -1/2`, `b = -z`.
+* `Complex.hasDerivAt_cexp_mul_sub_sq_div_two`: the complex derivative of `w ↦ exp (z w - w²/2)`,
+  the generating function of the probabilists' Hermite polynomials.
 -/
 
 public section
@@ -328,5 +330,11 @@ theorem hasDerivAt_cexp_mul_sub_sq (a b w : ℂ) :
   have h := (((hasDerivAt_id' w).sub_const b).fun_pow 2).const_mul a |>.cexp
   convert h using 1
   ring
+
+/-- The complex derivative of `w ↦ exp (z w - w²/2)` is `exp (z w - w²/2) · (z - w)`. -/
+theorem hasDerivAt_cexp_mul_sub_sq_div_two (z w : ℂ) :
+    HasDerivAt (fun w : ℂ => cexp (z * w - w ^ 2 / 2)) (cexp (z * w - w ^ 2 / 2) * (z - w)) w :=
+  (((hasDerivAt_id' w).const_mul z).sub ((hasDerivAt_pow 2 w).div_const 2)).cexp.congr_deriv
+    (by norm_num)
 
 end Complex
