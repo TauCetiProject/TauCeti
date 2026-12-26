@@ -48,15 +48,20 @@ assumption on `ρ` is needed there too, although the lemma does not state it. He
 explicit, the weights need not be dominant, and the zeros are described by the walls of `W_ℓ`; the
 larger group `W†` is not treated.
 
-The finite Weyl group needs no assumption: `d_{w ⬝ λ}(v) = ε(w) d_λ(v)` in `ℤ[v, v⁻¹]`. The rest
-follows from the quantum Weyl dimension formula
+The finite Weyl group needs no assumption: `d_{w ⬝ λ}(v) = ε(w) d_λ(v)` in `ℤ[v, v⁻¹]`
+(`RootPairing.qWeylDimension_latticeDotAction`, in
+`TauCeti/QuantumGroups/RootOfUnity/QuantumDimension.lean`). The rest follows from the quantum Weyl
+dimension formula
 `d_λ(v) ∏_{β > 0} [(ρ, β)]_v = ∏_{β > 0} [(λ + ρ, β)]_v`. In the first case its value at `u` is
 used, with the properties of `RootPairing.quantumWeylProduct`. For `u² = 1` the factors `[d_β]_v`,
 whose values at `u` may vanish, are cancelled first.
 
 ## Main results
 
-* `RootPairing.qWeylDimension_latticeDotAction`: `d_{w ⬝ λ}(v) = ε(w) d_λ(v)` for `w ∈ W`.
+* `RootPairing.laurentEval_one_qWeylDimension`: `d_λ(1)` is the sum of the coefficients of the Weyl
+  character of `λ`.
+* `RootPairing.IsSymmetrizer.laurentEval_qWeylDimension_mul_prod`: the quantum Weyl dimension
+  formula at a unit of a commutative ring, with the factors `[d_β]` cancelled.
 * `RootPairing.IsSymmetrizer.laurentEval_qWeylDimension_of_mem_affineWeylGroup_levelPairing`:
   `d_{f ⬝ λ}(u) = ε(w) d_λ(u)` for `ℓ ≠ 0` and `f ∈ W_ℓ` with linear part `w`, and
   `RootPairing.IsSymmetrizer.laurentEval_qWeylDimension_latticeDotAction_add` is the same statement
@@ -88,23 +93,17 @@ namespace RootPairing
 variable {ι M N : Type*} [Finite ι] [AddCommGroup M] [AddCommGroup N] {P : RootPairing ι ℤ M N}
   [P.IsReduced] (b : P.Base) {d : ι → ℕ}
 
-/-! ### The Weyl group -/
+/-! ### The value at `1` and the dimension formula at a unit -/
 
 /-- The value at `v = 1` of the quantum Weyl dimension of `λ` is the sum of the coefficients of the
 Weyl character `χ(λ)`, so it is the dimension of every module with character `χ(λ)`. -/
 theorem laurentEval_one_qWeylDimension {A : Type*} [CommRing A] (lam : M) :
     laurentEval (R := ℤ) (1 : Aˣ) (P.qWeylDimension b d lam) =
       ((weylCharacter P b lam).coeff.sum fun _ c ↦ c : ℤ) := by
-  rw [qWeylDimension_def]
-  induction weylCharacter P b lam using AddMonoidAlgebra.induction_linear with
-  | zero => simp
-  | add f g hf hg =>
-    rw [AddMonoidAlgebra.mapDomain_add, map_add, hf, hg, AddMonoidAlgebra.coeff_add,
-      Finsupp.sum_add_index' (fun _ ↦ rfl) fun _ _ _ ↦ rfl, Int.cast_add]
-  | single x c =>
-    rw [AddMonoidAlgebra.mapDomain_single, AddMonoidAlgebra.coeff_single,
-      Finsupp.sum_single_index rfl, single_eq_C_mul_T, map_mul, laurentEval_T]
-    simp
+  have h : (1 : Aˣ) = Units.map (Int.castRingHom A : ℤ →* A) 1 := (map_one _).symm
+  rw [h, ← RingHom.map_laurentEval, laurentEval_one_eq_sum, qWeylDimension_def,
+    AddMonoidAlgebra.coeff_mapDomain,
+    Finsupp.sum_mapDomain_index (fun _ ↦ rfl) fun _ _ _ ↦ rfl, eq_intCast]
 
 namespace IsSymmetrizer
 
@@ -176,7 +175,9 @@ private theorem laurentEval_qWeylNumerator_zero_ne_zero :
   rw [Ne, b.laurentEval_qWeylNumerator_eq_zero_iff (fun i ↦ (hd.pos i).ne')
     (fun i ↦ hd.apply_reflectionPerm i i) hu (ne_one_of_not_dvd_height_flip b hρ),
     ← exists_mem_posRootsFinset_iff P b fun i h ↦ by
-      rw [hd.rootLevel_reflectionPerm, b.coroot'_add_height_flip_reflectionPerm_self]
+      have hneg := b.coroot'_add_height_flip_reflectionPerm_self 0 i
+      rw [Int.cast_id, Int.cast_id] at hneg
+      rw [hd.rootLevel_reflectionPerm, hneg]
       exact h.neg_right]
   rintro ⟨i, hi, h⟩
   rw [map_zero, zero_add] at h
@@ -248,7 +249,7 @@ theorem IsSymmetrizer.laurentEval_qWeylDimension_of_mem_affineWeylGroup_levelPai
     AffineEquiv.dotAction_apply, sub_add_cancel]
   refine (b.baseChange K).quantumWeylProduct_apply_of_mem_affineWeylGroup_levelPairing hdK
     hu.pow_eq_one (sq_ne_one_of_not_dvd_height_flip b hu hρ) hf hw fun i ↦
-      ⟨_, P.coroot'_baseChange_one_tmul_add_weylVector K b i lam⟩
+      ⟨_, (P.coroot'_baseChange_one_tmul_add_weylVector K b i lam).trans (eq_intCast _ _)⟩
 
 include hd hu hρ in
 /-- **The quantum Weyl dimension at a root of unity on the weight lattice**:
@@ -286,7 +287,7 @@ theorem IsSymmetrizer.laurentEval_qWeylDimension_latticeDotAction_add (w : P.wey
   exact (b.baseChange ℚ).quantumWeylProduct_add_of_mem_span
     ((isSymmetrizer_baseChange_iff P ℚ).mpr hd) hu.pow_eq_one
     (sq_ne_one_of_not_dvd_height_flip b hu hρ)
-    (fun i ↦ ⟨_, P.coroot'_baseChange_one_tmul_add_weylVector ℚ b i x⟩) ht'
+    (fun i ↦ ⟨_, (P.coroot'_baseChange_one_tmul_add_weylVector ℚ b i x).trans (eq_intCast _ _)⟩) ht'
 
 end RootOfUnity
 
@@ -372,7 +373,9 @@ theorem laurentEval_qWeylDimension_eq_zero_iff_of_sq_eq_one (lam : M) :
     laurentEval (R := ℤ) u (P.qWeylDimension b d lam) = 0 ↔
       ∃ i, (p : ℤ) ∣ P.coroot' i lam + b.flip.height i := by
   rw [← exists_mem_posRootsFinset_iff P b fun i h ↦ by
-      rw [b.coroot'_add_height_flip_reflectionPerm_self]
+      have hneg := b.coroot'_add_height_flip_reflectionPerm_self lam i
+      rw [Int.cast_id, Int.cast_id] at hneg
+      rw [hneg]
       exact h.neg_right,
     ← mul_eq_zero_iff_right (prod_height_flip_ne_zero (A := A) b p hρ),
     hd.laurentEval_qWeylDimension_mul_prod_of_sq_eq_one b hu, Units.mul_right_eq_zero,

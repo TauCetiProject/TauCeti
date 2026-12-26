@@ -77,9 +77,9 @@ in `ℤ[v, v⁻¹]`.
   `d_λ(v) ∏_{β > 0} [(ρ, β)]_v = ∏_{β > 0} [(λ + ρ, β)]_v`.
 * `RootPairing.IsSymmetrizer.qWeylDimension_mul_qWeylNumerator_zero`: the same formula for a
   symmetrizer `d`, without a form in the hypotheses.
-* `RootPairing.qWeylDimension_eq_iff`: `d_λ(v)` is the unique Laurent polynomial with this
-  property, and `RootPairing.qWeylNumerator_zero_dvd`: the product formula defines a Laurent
-  polynomial.
+* `RootPairing.qWeylDimension_eq_iff` and `RootPairing.IsSymmetrizer.qWeylDimension_eq_iff`:
+  `d_λ(v)` is the unique Laurent polynomial with this property, and
+  `RootPairing.qWeylNumerator_zero_dvd`: the product formula defines a Laurent polynomial.
 * `RootPairing.twoRhoPairing_eq_apply_twoWeylVector` and
   `RootPairing.shiftedPairing_eq_apply_div_two`: the two integers are the pairings `(2ρ, μ)` and
   `(2λ + 2ρ, β)/2` of the form.
@@ -121,16 +121,6 @@ def shiftedPairing (lam : M) (i : ι) : ℤ :=
 theorem shiftedPairing_def (lam : M) (i : ι) :
     P.shiftedPairing b d lam i = d i * (P.coroot' i lam + b.flip.height i) :=
   (rfl)
-
-variable {P} in
-/-- `⟨λ + ρ, (-β)^∨⟩ = -⟨λ + ρ, β^∨⟩`, where `⟨λ + ρ, β^∨⟩` is written `⟨λ, β^∨⟩ + ht β^∨`. -/
-theorem Base.coroot'_add_height_flip_reflectionPerm_self (lam : M) (i : ι) :
-    P.coroot' (P.reflectionPerm i i) lam + b.flip.height (P.reflectionPerm i i) =
-      -(P.coroot' i lam + b.flip.height i) := by
-  let := P.indexNeg
-  have h : b.flip.height (P.reflectionPerm i i) = -b.flip.height i :=
-    b.flip.height_reflectionPerm_self i
-  rw [h, coroot'_reflectionPerm_self, LinearMap.neg_apply, neg_add]
 
 variable [Finite ι]
 
@@ -368,5 +358,14 @@ theorem IsSymmetrizer.qWeylDimension_mul_qWeylNumerator_zero [Module.Free ℤ N]
     P.qWeylDimension b d lam * P.qWeylNumerator b d 0 = P.qWeylNumerator b d lam := by
   obtain ⟨B, hsymm, hB⟩ := hd.exists_bilinForm ℚ
   exact P.qWeylDimension_mul_qWeylNumerator_zero b hsymm (by simpa using hB) lam
+
+variable {P d} in
+/-- **The quantum Weyl dimension for a symmetrizer is the quotient of the two products**. This is
+`RootPairing.qWeylDimension_eq_iff` without a form in the hypotheses. -/
+theorem IsSymmetrizer.qWeylDimension_eq_iff [Module.Free ℤ N] [Module.Finite ℤ N]
+    (hd : P.IsSymmetrizer d) {lam : M} {p : ℤ[T;T⁻¹]} :
+    P.qWeylDimension b d lam = p ↔ p * P.qWeylNumerator b d 0 = P.qWeylNumerator b d lam := by
+  obtain ⟨B, hsymm, hB⟩ := hd.exists_bilinForm ℚ
+  exact P.qWeylDimension_eq_iff b hsymm (by simpa using hB) fun i _ ↦ (hd.pos i).ne'
 
 end RootPairing

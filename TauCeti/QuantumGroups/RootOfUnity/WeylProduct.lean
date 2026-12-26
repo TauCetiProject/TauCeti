@@ -62,6 +62,8 @@ quotient, can fail when `N_q(ρ) = 0`. When `N_q(ρ) ≠ 0` they are proved in
   `RootPairing.Base.laurentEval_qWeylNumerator_baseChange`: the value at `q` of the numerator of the
   quantum Weyl dimension formula is `N_q(λ + ρ)`.
 * `RootPairing.Base.quantumWeylProduct_smul`: `N_q(w x) = ε(w) N_q(x)` for `w` in the Weyl group.
+* `RootPairing.Base.quantumWeylProduct_add_of_mem_span`: `N_q(x + t) = N_q(x)` for `t` in the
+  lattice spanned by the `ℓ_β β`.
 * `RootPairing.Base.quantumWeylProduct_apply_of_mem_affineWeylGroup_levelPairing`:
   `N_q(f x) = ε(w) N_q(x)` for `f ∈ W_ℓ` with linear part `w`.
 * `RootPairing.Base.quantumWeylProduct_eq_zero_iff`: `N_q(x) = 0` if and only if `x` lies on a wall
@@ -221,8 +223,8 @@ theorem laurentEval_qWeylNumerator_baseChange (u : Aˣ) (lam : M) :
         ((1 : S) ⊗ₜ[ℤ] lam + weylVector (P.baseChange S) (b.baseChange S)) := by
   have hn (i : ι) : (P.baseChange S).coroot' i
       ((1 : S) ⊗ₜ[ℤ] lam + weylVector (P.baseChange S) (b.baseChange S)) =
-        ((P.coroot' i lam + b.flip.height i : ℤ) : S) :=
-    P.coroot'_baseChange_one_tmul_add_weylVector S b i lam
+        ((P.coroot' i lam + b.flip.height i : ℤ) : S) := by
+    rw [P.coroot'_baseChange_one_tmul_add_weylVector S b i lam, eq_intCast, Int.cast_id]
   rw [quantumWeylProduct_eq _ d u hn, posRootsFinset_baseChange, qWeylNumerator_def, map_prod]
   simp only [shiftedPairing_def]
 
@@ -290,7 +292,7 @@ theorem laurentEval_qWeylNumerator_eq_zero_iff {M N : Type*} [AddCommGroup M] [A
       ∃ i, (rootLevel d ℓ i : ℤ) ∣ P.coroot' i lam + b.flip.height i := by
   simp only [qWeylNumerator_def, map_prod, shiftedPairing_def]
   exact b.prod_laurentEval_laurentQuantumInteger_eq_zero_iff hd0 hd hu hl
-    (b.coroot'_add_height_flip_reflectionPerm_self lam)
+    fun i ↦ by simpa only [Int.cast_id] using b.coroot'_add_height_flip_reflectionPerm_self lam i
 
 end Base
 
