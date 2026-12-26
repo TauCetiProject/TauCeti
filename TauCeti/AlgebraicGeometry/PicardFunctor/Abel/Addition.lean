@@ -16,9 +16,9 @@ degree `d` sends a relative effective divisor `D` of degree `d` to the class of 
 `Picᵈ_{X/S}`. Since `𝒪(D + E) = 𝒪(D) ⊗ 𝒪(E)`, the Abel morphisms carry the addition of divisors
 `Divᵐ ×_S Divⁿ ⟶ Divᵐ⁺ⁿ` to the addition of classes `Picᵐ ×_S Picⁿ ⟶ Picᵐ⁺ⁿ`.
 
-The addition of a point of the curve to a divisor is carried in the same way to the addition of the
-class of the point, given by the section-free Abel morphism `X ⟶ Pic¹_{X/S}`
-(`abelMorphismToPicardComponent`).
+The addition of a point of the curve to a divisor is the case `n = 1`, where the curve represents
+`Div¹`. It is carried to the addition of the class of the point, given by the section-free Abel
+morphism `X ⟶ Pic¹_{X/S}` (`abelMorphismToPicardComponent`).
 
 ## Main declarations
 
@@ -82,13 +82,9 @@ theorem effectiveCartierAddition_comp_abelMorphismOfDegree {d : ℕ} {D D' : Ove
       (abelMorphismOfDegree f e (picardComponentRepresentableBy f d) ⊗ₘ
           abelMorphismToPicardComponent f) ≫
         picardComponentAdd f d 1 ((d + 1 : ℕ) : ℤ) (Nat.cast_succ d).symm := by
-  refine (picardComponentRepresentableBy f ((d + 1 : ℕ) : ℤ)).homEquiv.injective (Subtype.ext ?_)
-  rw [homEquiv_comp_abelMorphismOfDegree_val, e.homEquiv_effectiveCartierAddition_val e', map_mul,
-    relativePicardToFppfSheafOfMul_app_mul, ← lift_fst_comp_snd_comp,
-    picardComponentRepresentableBy_homEquiv_add_val, homEquiv_comp_abelMorphismOfDegree_val,
-    picardComponentRepresentableBy_homEquiv_comp_abelMorphismToPicardComponent_val,
-    abelMapToPicFppf_app_eq_relativePicardToFppfSheafOfMul, abelMapMonoidHom_apply,
-    abelMapMonoidHom_apply]
+  have : HasPicardComponent f ((1 : ℕ) : ℤ) := by rwa [Nat.cast_one]
+  rw [e.effectiveCartierAddition_def, ← abelMorphismOfDegree_curveDegreeOneRepresentableBy]
+  exact effectiveCartierSum_comp_abelMorphismOfDegree f e (curveDegreeOneRepresentableBy f) e'
 
 end
 

@@ -93,6 +93,13 @@ def effectiveCartierAddition
     H ⊗ Over.mk f ⟶ H' :=
   e.effectiveCartierSum (curveDegreeOneRepresentableBy f) e'
 
+/-- Adding a point is the sum with divisors of degree one, represented by the curve. -/
+theorem effectiveCartierAddition_def
+    (e : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.RepresentableBy H)
+    (e' : (relativeEffectiveCartierDegreeSubfunctor f (d + 1)).toFunctor.RepresentableBy H') :
+    e.effectiveCartierAddition e' = e.effectiveCartierSum (curveDegreeOneRepresentableBy f) e' :=
+  (rfl)
+
 /-- On arbitrary test schemes, addition multiplies the ideal of the divisor by the graph ideal
 of the chosen point. -/
 -- Spell out the underlying relative-divisor carrier so this law matches ordinary simp goals.
