@@ -75,10 +75,9 @@ theorem cocharacter_def (t : IsSl2Triple h e f) : t.cocharacter =
     (d : Derivation k (LaurentPolynomial k) (Bialgebra.CounitAlgebra k (LaurentPolynomial k) k)) :
     derivationComp (B := k) t.cocharacter d = MultiplicativeGroup.tangentLinearEquiv d • h := by
   rw [cocharacter_def, derivationComp_comp, LinearMap.comp_apply,
-    SpecialLinear.derivationComp_simpleCorootCocharacter, t.derivationComp_sl2CoordinateMap_symm,
-    Fin.castSucc_zero, Fin.succ_zero_eq_one, ← mul_one (MultiplicativeGroup.tangentLinearEquiv d),
-    ← smul_eq_mul, map_smul, map_smul, t.isSl2TripleOrZero.toLieHom_singleSubSingle k,
-    smul_eq_mul, mul_one]
+    SpecialLinear.derivationComp_simpleCorootCocharacter, map_smul,
+    t.derivationComp_sl2CoordinateMap_symm, Fin.castSucc_zero, Fin.succ_zero_eq_one,
+    t.isSl2TripleOrZero.toLieHom_singleSubSingle k]
 
 /-- The unit tangent vector of `𝔾ₘ` maps under `t.cocharacter` to `h`. -/
 theorem derivationComp_cocharacter_unit (t : IsSl2Triple h e f) :

@@ -257,9 +257,8 @@ theorem derivationComp_cocharacter (ψ : ArthurHom W H)
     derivationComp (B := k) ψ.cocharacter d =
       MultiplicativeGroup.tangentLinearEquiv d • ψ.neutral := by
   rw [cocharacter_def, derivationComp_comp, LinearMap.comp_apply,
-    SpecialLinear.derivationComp_simpleCorootCocharacter, ← differential_apply,
-    Fin.castSucc_zero, Fin.succ_zero_eq_one, ← mul_one (MultiplicativeGroup.tangentLinearEquiv d),
-    ← smul_eq_mul, _root_.map_smul, _root_.map_smul, ← neutral_def, smul_eq_mul, mul_one]
+    SpecialLinear.derivationComp_simpleCorootCocharacter, _root_.map_smul, ← differential_apply,
+    Fin.castSucc_zero, Fin.succ_zero_eq_one, ← neutral_def]
 
 /-- The nilpotent element acts nilpotently on every representation on a finitely generated module,
 over any commutative ring. -/
@@ -322,15 +321,15 @@ neutral element and its nilpotent element. -/
 theorem ext_neutral_nilpotent {ψ ψ' : ArthurHom W H} (hw : ψ.weil = ψ'.weil)
     (hh : ψ.neutral = ψ'.neutral) (he : ψ.nilpotent = ψ'.nilpotent) : ψ = ψ' := by
   refine ArthurHom.ext hw <| CommHopfAlgCat.hom_ext <| BialgHom.ext fun x ↦ ?_
-  -- It suffices to compare the composites with a quotient `G → G'` of finite type such that `x` is a
-  -- function on `G'`. The Lie algebra of `G'` is finite-dimensional.
+  -- It suffices to compare the composites with a quotient `G → G'` of finite type such that `x` is
+  -- a function on `G'`. The Lie algebra of `G'` is finite-dimensional.
   obtain ⟨L, _, i, -, hi⟩ :=
     CommHopfAlgCat.exists_finiteType_injective_range_contains H {x} (Set.finite_singleton x)
-  obtain ⟨y, rfl⟩ := hi rfl
+  obtain ⟨y, rfl⟩ := hi (Set.mem_singleton x)
   have h : ψ.map i = ψ'.map i := by
     refine ext_differential (by rw [weil_map, weil_map, hw]) ?_
-    have hn : (ψ.map i).nilpotent = (ψ'.map i).nilpotent := by rw [nilpotent_map, nilpotent_map, he]
-    have hh' : (ψ.map i).neutral = (ψ'.map i).neutral := by rw [neutral_map, neutral_map, hh]
+    have hn : (ψ'.map i).nilpotent = (ψ.map i).nilpotent := by simp only [nilpotent_map, he]
+    have hh' : (ψ'.map i).neutral = (ψ.map i).neutral := by simp only [neutral_map, hh]
     ext1
     · rw [← nilpotent_def, ← nilpotent_def, hn]
     · exact IsSl2TripleOrZero.f_eq_of_isSl2TripleOrZero k (ψ.map i).isSl2TripleOrZero

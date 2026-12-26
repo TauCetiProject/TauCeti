@@ -173,8 +173,8 @@ section InvariantDerivation
 variable {R : Type u} [CommRing R] {M : Type v} [AddCommMonoid M] [Module R M]
 
 /-- The left-invariant derivation of a tangent vector `d` of a vector group is the directional
-derivative along the linear form that corresponds to `d`. -/
-@[simp]
+derivative along the linear form that corresponds to `d`. This is not a simp lemma, because it would
+rewrite the left sides of the simp lemmas on `leftInvariantDerivation`. -/
 theorem leftInvariantDerivation_eq_pderiv (d : Derivation R (SymmetricAlgebra R M)
     (CounitAlgebra R (SymmetricAlgebra R M) R)) :
     leftInvariantDerivation d = SymmetricAlgebra.pderiv (tangentLinearEquiv d) := by

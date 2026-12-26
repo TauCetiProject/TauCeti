@@ -144,16 +144,15 @@ theorem pointsMulEquiv_pointsHom_simpleCorootCocharacter_zero {A : Type v} [Comm
   simpa only [Fin.castSucc_zero, Fin.succ_zero_eq_one] using
     pointsMulEquiv_pointsHom_simpleCorootCocharacter (R := R) (0 : Fin 1) u
 
-/-- The differential of `simpleCorootCocharacter r R i` as a tangent vector of `SL_{r+1}`: the form
-of `tangentMatrix_derivationComp_simpleCorootCocharacter` for composing with a further
-differential. -/
+/-- The differential of `simpleCorootCocharacter r R i` sends a tangent vector of `𝔾ₘ` with
+parameter `c` to `c` times the tangent vector of `SL_{r+1}` with matrix
+`singleSubSingle i.castSucc i.succ 1`. -/
 theorem derivationComp_simpleCorootCocharacter {B : Type v} [CommRing B] [Algebra R B] (i : Fin r)
     (d : Derivation R (LaurentPolynomial R) (Bialgebra.CounitAlgebra R (LaurentPolynomial R) B)) :
     derivationComp (B := B) (simpleCorootCocharacter r R i) d =
-      (tangentLieEquivSl (R := R) (B := B) (r + 1)).symm
-        (LieAlgebra.SpecialLinear.singleSubSingle i.castSucc i.succ
-          (MultiplicativeGroup.tangentLinearEquiv d)) := by
-  rw [LieEquiv.eq_symm_apply, tangentLieEquivSl_apply,
+      MultiplicativeGroup.tangentLinearEquiv d • (tangentLieEquivSl (R := R) (B := B) (r + 1)).symm
+        (LieAlgebra.SpecialLinear.singleSubSingle i.castSucc i.succ 1) := by
+  rw [← map_smul, ← map_smul, smul_eq_mul, mul_one, LieEquiv.eq_symm_apply, tangentLieEquivSl_apply,
     tangentMatrix_derivationComp_simpleCorootCocharacter]
 
 end TauCeti.SpecialLinear
