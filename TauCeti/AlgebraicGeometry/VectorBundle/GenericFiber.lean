@@ -783,11 +783,7 @@ theorem exists_sectionsToGenericFiber_eq_smul (E : FiniteLocallyFreeSheaf X) {U 
       exact Submodule.mem_top)
   exact ⟨_, (map_ne_zero_iff _ (X.germToFunctionField_injective U)).mpr ha, s, hs⟩
 
-/-- **The functor is additive. `genericFiberBiprodEquiv` identifies the generic fiber of a direct
-sum with the product of the generic fibers, and `biprodGenericIso` acts componentwise
-in these coordinates.
-
-The generic fiber is exact.** If `E ⟶ F ⟶ G` is an exact sequence of finite locally free
+/-- **The generic fiber is exact.** If `E ⟶ F ⟶ G` is an exact sequence of finite locally free
 sheaves, then the image of `E_η` in `F_η` is the kernel of `F_η ⟶ G_η`. -/
 theorem range_genericFiber_map_eq_ker {E F G : FiniteLocallyFreeSheaf X} (f : E ⟶ F) (g : F ⟶ G)
     {w : f.hom ≫ g.hom = 0} (h : (ShortComplex.mk f.hom g.hom w).Exact) :

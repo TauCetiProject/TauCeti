@@ -198,18 +198,10 @@ theorem lengthIndex_map {f : M →ₗ[R] N} (hf : Function.Injective f) (A B : S
 theorem Commensurable.lengthIndex_prod {A B : Submodule R M} {C D : Submodule R N}
     (h : A.Commensurable B) (k : C.Commensurable D) :
     (A.prod C).lengthIndex (B.prod D) = A.lengthIndex B + C.lengthIndex D := by
-  have len (P Q : Submodule R M) (S T : Submodule R N) :
-      Module.length R (P.prod S ⧸ (Q.prod T).comap (P.prod S).subtype) =
-        Module.length R (P ⧸ Q.comap P.subtype) + Module.length R (S ⧸ T.comap S.subtype) := by
-    have hc : (Q.prod T).comap (P.prod S).subtype =
-        ((Q.comap P.subtype).prod (T.comap S.subtype)).comap (P.prodEquiv S).toLinearMap := by
-      ext x
-      simp [Submodule.mem_prod]
-    rw [hc, LinearMap.length_quotient_comap_of_surjective _ (P.prodEquiv S).surjective,
-      length_quotient_prod]
   obtain ⟨h₁, h₂⟩ := commensurable_iff_length_ne_top.mp h
   obtain ⟨k₁, k₂⟩ := commensurable_iff_length_ne_top.mp k
-  simp only [lengthIndex_def, len, ENat.toNat_add h₁ k₁, ENat.toNat_add h₂ k₂, Nat.cast_add]
+  simp only [lengthIndex_def, length_quotient_comap_subtype_prod, ENat.toNat_add h₁ k₁,
+    ENat.toNat_add h₂ k₂, Nat.cast_add]
   exact (sub_add_sub_comm ..).symm
 
 /-- Over a division ring the index is the relative dimension

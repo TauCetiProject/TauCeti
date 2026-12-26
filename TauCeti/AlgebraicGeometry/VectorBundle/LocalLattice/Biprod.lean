@@ -55,7 +55,7 @@ noncomputable section
 
 /-- A vector lies in the lattice of a direct sum exactly when both projections lie in
 the corresponding lattices. -/
-theorem mem_localLattice_biprod_iff (x : X) (w : ((genericFiber X).obj (E ⊞ F)).obj) :
+@[simp high] theorem mem_localLattice_biprod_iff (x : X) (w : ((genericFiber X).obj (E ⊞ F)).obj) :
     w ∈ (E ⊞ F).localLattice x ↔
       (genericFiberBiprodEquiv E F w).1 ∈ E.localLattice x ∧
         (genericFiberBiprodEquiv E F w).2 ∈ F.localLattice x := by

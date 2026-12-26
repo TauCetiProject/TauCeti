@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.Kernel
+import TauCeti.RingTheory.Length.Finiteness
 
 /-!
 # Commensurable submodules
@@ -115,6 +116,13 @@ theorem Commensurable.of_le_of_le (h : A.Commensurable C) (hAB : A ≤ B) (hBC :
   rw [commensurable_iff_of_le hAB, ← length_ne_top_iff]
   exact ne_top_of_le_ne_top (commensurable_iff_length_ne_top.1 h).2
     (length_quotient_comap_subtype_mono hBC A)
+
+/-- Products of commensurable pairs are commensurable. -/
+theorem Commensurable.prod {S T : Submodule R N} (h : A.Commensurable B)
+    (k : S.Commensurable T) : (A.prod S).Commensurable (B.prod T) := by
+  rw [commensurable_iff_length_ne_top] at h k ⊢
+  simp only [length_quotient_comap_subtype_prod, ne_eq, ENat.add_eq_top, not_or]
+  exact ⟨⟨h.1, k.1⟩, h.2, k.2⟩
 
 /-- Intersections of commensurable submodules are commensurable: if `A` and `B` are commensurable
 and `C` and `D` are commensurable, then so are `A ⊓ C` and `B ⊓ D`. -/
