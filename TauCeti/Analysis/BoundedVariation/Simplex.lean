@@ -61,7 +61,7 @@ outer normal there is `nᵢ`.
 
 public section
 
-open MeasureTheory Metric Module Set Filter Function TopologicalSpace TauCeti
+open MeasureTheory Metric Module Set Filter TopologicalSpace TauCeti
 open scoped ENNReal NNReal Topology RealInnerProductSpace
 
 namespace Affine.Simplex
@@ -109,25 +109,6 @@ theorem ae_outerNormal_interior_closedInterior_eq (hrank : finrank ℝ E = n) (h
   rw [← K.convexHull_eq_closedInterior, ← K.coe_affineBasis hK, b.convexHull_eq_nonneg_coord]
     at hxC
   exact (hxC j).lt_of_ne fun h => hxc j hj ⟨hxi, h.symm⟩
-
-/-- Integrating over the frontier of a full-dimensional open simplex amounts to summing
-the integrals over its closed facets, since their overlaps have zero surface measure. -/
-theorem setIntegral_frontier_interior_closedInterior_eq_sum (hrank : finrank ℝ E = n)
-    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] {f : E → G}
-    (hf : IntegrableOn f (frontier (interior K.closedInterior)) μHE[n - 1]) :
-    ∫ x in frontier (interior K.closedInterior), f x ∂μHE[n - 1] =
-      ∑ i, ∫ x in (K.faceOpposite i).closedInterior, f x ∂μHE[n - 1] := by
-  have hK := K.affineSpan_eq_top hrank
-  have hdisj : Pairwise (AEDisjoint μHE[n - 1] on fun i => (K.faceOpposite i).closedInterior) :=
-    fun i j hij => by
-      refine measure_mono_null ?_
-        (K.euclideanHausdorffMeasure_setOf_coord_eq_zero_and_coord_eq_zero hK hij)
-      exact fun x hx => ⟨K.coord_affineBasis_eq_zero_of_mem_closedInterior_faceOpposite hK hx.1,
-        K.coord_affineBasis_eq_zero_of_mem_closedInterior_faceOpposite hK hx.2⟩
-  rw [K.frontier_interior_closedInterior hK] at hf ⊢
-  rw [integral_iUnion_ae (fun i =>
-    (K.faceOpposite i).isCompact_closedInterior.measurableSet.nullMeasurableSet) hdisj hf,
-    tsum_fintype]
 
 /-- The divergence theorem on a simplex in dimension `n ≥ 2`, from the divergence theorem on the
 open cell as a convex set. -/

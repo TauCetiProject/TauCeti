@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Simplex
+public import TauCeti.Analysis.Sobolev.Trace.Green
 public import TauCeti.Analysis.Sobolev.Wkp.Laplacian
 public import TauCeti.Geometry.Euclidean.Altitude
 import TauCeti.Analysis.BoundedVariation.LipschitzDomain.OuterNormal
@@ -68,17 +69,14 @@ private theorem integrationByParts_of_divergence [p.HolderConjugate q] (e : E)
       W1p.value a =ᵐ[volume.restrict Ω] φ → W1p.value b =ᵐ[volume.restrict Ω] ψ →
       (∫ x in Ω, LinearMap.trace ℝ E
         (fderiv ℝ (fun y ↦ (φ y * ψ y) • e) x : E →ₗ[ℝ] E)) = R (a, b)) :
-    (∫ x in Ω, W1p.value u x * ⟪W1p.gradient v x, e⟫) +
-        (∫ x in Ω, W1p.value v x * ⟪W1p.gradient u x, e⟫) = R (u, v) := by
-  -- Bundle the integrand (a, w) ↦ a * ⟪w, e⟫ for the continuous Hölder pairing.
-  let B := (ContinuousLinearMap.id ℝ ℝ).smulRight
-    ((innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ).flip e)
-  have hB (a : ℝ) (w : E) : B a w = a * ⟪w, e⟫ := by
-    simp only [B, ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.id_apply,
-      smul_apply, ContinuousLinearMap.flip_apply, smul_eq_mul, innerSL_apply_apply]
+    (∫ x in Ω, W1p.directionalProductIntegrand e u v x) = R (u, v) := by
+  let M := (ContinuousLinearMap.mul ℝ ℝ).lpPairing (volume.restrict (Ω : Set E)) p q
   let L := fun z : W1p volume Ω p × W1p volume Ω q ↦
-    B.lpPairing _ p q (W1p.value z.1) (W1p.gradient z.2) +
-    B.flip.lpPairing _ p q (W1p.gradient z.1) (W1p.value z.2)
+    M (W1p.value z.1) (W1p.directionalGradientL e z.2) +
+      M (W1p.directionalGradientL e z.1) (W1p.value z.2)
+  have hL (z : W1p volume Ω p × W1p volume Ω q) :
+      L z = ∫ x in Ω, W1p.directionalProductIntegrand e z.1 z.2 x :=
+    W1p.lpPairing_add_lpPairing_eq_integral_directionalProductIntegrand e z.1 z.2
   -- Both functions can be approximated independently by smooth restrictions.
   have hd := W1p.denseRange_restrictL_ofTestFunctionₗ_top_of_isLipschitzDomain
     (mu := volume) hp hΩ hb
@@ -87,15 +85,11 @@ private theorem integrationByParts_of_divergence [p.HolderConjugate q] (e : E)
   have heq : L = R := by
     refine (hd.prodMap hd').equalizer (by unfold L; fun_prop) hR ?_
     funext ⟨φ, ψ⟩
-    simp only [Function.comp_apply, Prod.map_apply, L,
-      ContinuousLinearMap.lpPairing_eq_integral, ContinuousLinearMap.flip_apply, hB]
+    simp only [Function.comp_apply, Prod.map_apply, hL]
     have hφ := W1p.value_restrictL_ofTestFunctionₗ_ae (mu := volume) (p := p)
       (le_top : Ω ≤ ⊤) φ
     have hψ := W1p.value_restrictL_ofTestFunctionₗ_ae (mu := volume) (p := q)
       (le_top : Ω ≤ ⊤) ψ
-    have : q.HolderConjugate p := ENNReal.HolderConjugate.symm
-    rw [← integral_add ((Lp.memLp _).integrable_mul ((Lp.memLp _).inner_const e))
-      ((Lp.memLp _).integrable_mul ((Lp.memLp _).inner_const e))]
     refine Eq.trans ?_ (hdiv φ ψ _ _ hφ hψ)
     refine integral_congr_ae ?_
     filter_upwards [hφ, hψ, W1p.gradient_restrictL_ofTestFunctionₗ_ae
@@ -104,20 +98,19 @@ private theorem integrationByParts_of_divergence [p.HolderConjugate q] (e : E)
         (le_top : Ω ≤ ⊤) ψ] with x h₁ h₂ h₃ h₄
     have hdφ := φ.contDiff.differentiable (by simp) x
     have hdψ := ψ.contDiff.differentiable (by simp) x
-    rw [h₁, h₂, h₃, h₄, inner_gradient_left, inner_gradient_left]
+    rw [W1p.directionalProductIntegrand_apply, h₁, h₂, h₃, h₄]
+    simp only [inner_gradient_right, conj_trivial]
     rw [trace_fderiv_smul_const (hdφ.fun_mul hdψ), fderiv_fun_mul hdφ hdψ]
-    simp only [add_apply, smul_apply, smul_eq_mul]
-  simpa only [L, ContinuousLinearMap.lpPairing_eq_integral,
-    ContinuousLinearMap.flip_apply, hB] using congrFun heq (u, v)
+    simp only [add_apply, smul_apply, smul_eq_mul, mul_comm]
+  exact (hL (u, v)).symm.trans (congrFun heq (u, v))
 
 /-- **Directional integration by parts on a bounded Lipschitz domain** in dimension at least
 two. The boundary term pairs the traces of two first-order Sobolev functions with finite
 conjugate exponents, weighted by the component of the outer normal in direction `e`. -/
-theorem W1p.setIntegral_value_mul_inner_gradient_add_swap_eq_setIntegral_frontierTrace
+theorem W1p.setIntegral_directionalProductIntegrand_eq_setIntegral_frontierTrace
     (hn : 2 ≤ finrank ℝ E) [p.HolderConjugate q] (e : E)
     (u : W1p volume Ω p) (v : W1p volume Ω q) :
-    (∫ x in Ω, W1p.value u x * ⟪W1p.gradient v x, e⟫) +
-        (∫ x in Ω, W1p.value v x * ⟪W1p.gradient u x, e⟫) =
+    (∫ x in Ω, W1p.directionalProductIntegrand e u v x) =
       ∫ x in frontier (Ω : Set E), ⟪e, outerNormal volume ⊤ Ω x⟫ *
         (W1p.frontierTraceOfIsLipschitzDomain hp hΩ hb u x *
           W1p.frontierTraceOfIsLipschitzDomain hq hΩ hb v x) ∂μHE[finrank ℝ E - 1] := by
@@ -209,11 +202,10 @@ private theorem setIntegral_frontierTrace_eq_sum_facetTrace [Nontrivial E]
 /-- **Directional integration by parts on a simplex** in every positive dimension. For two
 first-order Sobolev functions with finite conjugate exponents, the boundary term pairs their
 traces on each facet, weighted by the outward normal component of the direction `e`. -/
-theorem setIntegral_value_mul_inner_gradient_add_swap_eq_sum_facetTrace
+theorem setIntegral_directionalProductIntegrand_eq_sum_facetTrace
     [p.HolderConjugate q] (e : E)
     (u : W1p volume K.cellOpen p) (v : W1p volume K.cellOpen q) :
-    (∫ x in K.cellOpen, W1p.value u x * ⟪W1p.gradient v x, e⟫) +
-        (∫ x in K.cellOpen, W1p.value v x * ⟪W1p.gradient u x, e⟫) =
+    (∫ x in K.cellOpen, W1p.directionalProductIntegrand e u v x) =
       ∑ i, ⟪e, K.facetNormal i⟫ * ∫ x in (K.faceOpposite i).closedInterior,
         K.facetTrace hE hp i u x * K.facetTrace hE hq i v x ∂μHE[n] := by
   let := nontrivial_of_finrank_eq_succ hE
@@ -226,7 +218,7 @@ theorem setIntegral_value_mul_inner_gradient_add_swap_eq_sum_facetTrace
   cases n with
   | succ n =>
     have hn : 2 ≤ n + 1 + 1 := by omega
-    rw [W1p.setIntegral_value_mul_inner_gradient_add_swap_eq_setIntegral_frontierTrace
+    rw [W1p.setIntegral_directionalProductIntegrand_eq_setIntegral_frontierTrace
       hΩ hb hp hq (hE ▸ hn)]
     exact K.setIntegral_frontierTrace_eq_sum_facetTrace hE hp hq hn hΩ hb e u v
   | zero =>
@@ -267,31 +259,27 @@ theorem setIntegral_inner_gradient_add_setIntegral_laplacian_eq_sum_facetTrace
         K.facetTrace hE hp i (Wkp.lineDerivL (K.facetNormal i) 1 u) x *
           K.facetTrace hE hq i v x ∂μHE[n] := by
   let b := stdOrthonormalBasis ℝ E
-  let D := fun j ↦ Wkp.lineDerivL (b j) 1 u
+  let D : Fin (finrank ℝ E) → W1p volume K.cellOpen p := fun j ↦ Wkp.lineDerivL (b j) 1 u
   have h := Finset.sum_congr (s₁ := Finset.univ) rfl (fun j _ ↦
-    K.setIntegral_value_mul_inner_gradient_add_swap_eq_sum_facetTrace hE hp hq (b j) (D j) v)
-  rw [Finset.sum_add_distrib, Finset.sum_comm] at h
+    K.setIntegral_directionalProductIntegrand_eq_sum_facetTrace hE hp hq (b j) (D j) v)
+  rw [Finset.sum_comm] at h
   refine Eq.trans ?_ (h.trans ?_)
-  · congr 1
-    · -- The first sum contracts the two gradients.
-      rw [← integral_finsetSum _ fun j _ ↦
-        (Lp.memLp _).integrable_mul ((Lp.memLp _).inner_const (b j))]
-      refine integral_congr_ae ?_
-      filter_upwards [ae_all_iff.2 fun j ↦ Wkp.value_lineDerivL_ae (b j) 1 u] with x hx
-      rw [← b.sum_inner_mul_inner]
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [← Wkp.value_one, hx, real_inner_comm (b j) (W1p.gradient v x)]
-    · -- The second sum is the weak Laplacian paired with the test.
-      have : q.HolderConjugate p := ENNReal.HolderConjugate.symm
-      rw [← integral_finsetSum _ fun j _ ↦
-        (Lp.memLp _).integrable_mul ((Lp.memLp _).inner_const (b j))]
-      simp only [Wkp.laplacianL_eq_sum b, sum_apply, ContinuousLinearMap.comp_apply]
-      refine integral_congr_ae ?_
-      filter_upwards [Wkp.value_finsetSum_ae 0 Finset.univ fun j ↦
-        Wkp.lineDerivL (b j) 0 (D j),
-        ae_all_iff.2 fun j ↦ Wkp.value_lineDerivL_ae (b j) 0 (D j)] with x hx hy
-      rw [hx, mul_comm, Finset.mul_sum]
-      simp only [hy, Wkp.firstOrder_zero]
+  · -- Sum the product rule pointwise to obtain the gradient and Laplacian terms.
+    rw [← integral_finsetSum _ fun j _ ↦ W1p.integrable_directionalProductIntegrand (b j) (D j) v,
+      ← integral_add ((Lp.memLp _).integrable_inner_of_holderConjugate (Lp.memLp _))
+        ((Lp.memLp _).integrable_mul (Lp.memLp _))]
+    simp only [Wkp.laplacianL_eq_sum b, sum_apply, ContinuousLinearMap.comp_apply]
+    refine integral_congr_ae ?_
+    filter_upwards [ae_all_iff.2 fun j ↦ Wkp.value_lineDerivL_ae (b j) 1 u,
+      Wkp.value_finsetSum_ae 0 Finset.univ fun j ↦ Wkp.lineDerivL (b j) 0 (D j),
+      ae_all_iff.2 fun j ↦ Wkp.value_lineDerivL_ae (b j) 0 (D j)] with x hx hy hz
+    simp only [W1p.directionalProductIntegrand_apply, Finset.sum_add_distrib]
+    rw [← b.sum_inner_mul_inner, hy, Finset.sum_mul]
+    congr 1
+    · refine Finset.sum_congr rfl fun j _ ↦ ?_
+      rw [← Wkp.value_one, hx, mul_comm]
+    · refine Finset.sum_congr rfl fun j _ ↦ ?_
+      rw [hz, Wkp.firstOrder_zero, real_inner_comm, mul_comm]
   · -- Each facet pairing is linear in the direction, so the basis sum recovers its normal.
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     let F := ((ContinuousLinearMap.mul ℝ ℝ).lpPairing _ p q).flip (K.facetTrace hE hq i v)
