@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.NumberTheory.Padics.ProperSpace
 public import TauCeti.NumberTheory.Padics.GeneralLinearGroup.Integral
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.CompactOpenSubgroup
+import TauCeti.NumberTheory.HeckeRing.GLn.LowerTriCosets
+import TauCeti.NumberTheory.HeckeRing.GLn.Padic.Basic
 
 /-!
 # Examples of compact open subgroups
@@ -33,14 +36,8 @@ variable (p : ℕ) [Fact p.Prime]
 
 /-- The compact open subgroup `pⁿ ℤ_p` of `ℚ_p`. -/
 noncomputable def closedBall (n : ℕ) : CompactOpenAddSubgroup ℚ_[p] where
-  carrier := Metric.closedBall 0 ((p : ℝ) ^ (-n : ℤ))
-  add_mem' {x y} hx hy := by
-    rw [mem_closedBall_zero_iff] at *
-    exact (Padic.nonarchimedean x y).trans (max_le hx hy)
-  zero_mem' := by simp
-  neg_mem' := by simp
-  isOpen' := IsUltrametricDist.isOpen_closedBall 0 <|
-    (zpow_pos (mod_cast (Fact.out : p.Prime).pos) _).ne'
+  __ := IsUltrametricDist.closedBall_openAddSubgroup ℚ_[p] (r := (p : ℝ) ^ (-n : ℤ)) <|
+    zpow_pos (mod_cast (Fact.out : p.Prime).pos) _
   isCompact' := isCompact_closedBall 0 _
 
 theorem mem_closedBall {n : ℕ} {x : ℚ_[p]} : x ∈ closedBall p n ↔ ‖x‖ ≤ (p : ℝ) ^ (-n : ℤ) :=
@@ -75,30 +72,19 @@ theorem isEmpty_compactOpenAddSubgroup_real : IsEmpty (CompactOpenAddSubgroup �
     (IsClopen.eq_univ ⟨U.isClosed, U.isOpen⟩ ⟨0, zero_mem U⟩) ▸ U.isCompact⟩
 
 /-- Conjugation by `diag(p, 1)` does not fix the compact open subgroup `GL₂(ℤ_p)` of `GL₂(ℚ_p)`. -/
-theorem rightConjEquivalence_functor_obj_ne {g : GL (Fin 2) ℚ_[p]}
-    (hg : (g : Matrix (Fin 2) (Fin 2) ℚ_[p]) = !![(p : ℚ_[p]), 0; 0, 1]) :
-    (CompactOpenSubgroup.rightConjEquivalence g).functor.obj (GLPadicInt.compactOpenSubgroup p) ≠
-      GLPadicInt.compactOpenSubgroup p := by
-  have hmem (y : GL (Fin 2) ℚ_[p]) :
-      y ∈ GLPadicInt.compactOpenSubgroup p ↔ y ∈ GLPadicInt (Fin 2) p := by
-    rw [← CompactOpenSubgroup.mem_toOpenSubgroup, GLPadicInt.toOpenSubgroup_compactOpenSubgroup,
-      ← OpenSubgroup.mem_toSubgroup, GLPadicInt.toSubgroup_openSubgroup]
+theorem rightConjEquivalence_functor_obj_ne {π : ℚ_[p]ˣ} (hπ : (π : ℚ_[p]) = p) :
+    (CompactOpenSubgroup.rightConjEquivalence (GeneralLinearGroup.diagonal ![π, 1])).functor.obj
+      (GLPadicInt.compactOpenSubgroup p) ≠ GLPadicInt.compactOpenSubgroup p := by
   intro h
-  -- The integral matrix `x = (1 0; 1 1)` has the conjugate `y = g x g⁻¹ = (1 0; p⁻¹ 1)`.
-  let x : GL (Fin 2) ℚ_[p] := GeneralLinearGroup.mkOfDetNeZero !![1, 0; 1, 1] (by simp)
-  have hx : x ∈ GLPadicInt (Fin 2) p := GLPadicInt.mem_iff.2
-    ⟨by simp [x, Fin.forall_fin_two, GeneralLinearGroup.mkOfDetNeZero], by
-      simp [x, GeneralLinearGroup.mkOfDetNeZero]⟩
-  rw [← hmem, ← h, CompactOpenSubgroup.mem_rightConjEquivalence_functor_obj, hmem] at hx
-  have hint := (GLPadicInt.mem_iff.1 hx).1 1 0
-  -- Compare the entries at `(1, 0)` of `y g = g x`.
-  have hy : g * x * g⁻¹ * g = g * x := inv_mul_cancel_right _ _
-  generalize g * x * g⁻¹ = y at hy hint
-  replace hy : y.val 1 0 * p = 1 := by
-    simpa [hg, x, Matrix.mul_apply, GeneralLinearGroup.mkOfDetNeZero] using
-      congrArg (fun m : GL (Fin 2) ℚ_[p] ↦ m.val 1 0) hy
-  have hn := congrArg norm hy
-  rw [norm_mul, norm_one] at hn
-  exact ((mul_le_of_le_one_left (norm_nonneg _) hint).trans_lt Padic.norm_p_lt_one).ne hn
+  -- The integral matrix `w = (1 0; 1 1)` has the conjugate `(1 0; p⁻¹ 1)`.
+  let w : GL (Fin 2) ℤ_[p] := transvectionUnit (one_ne_zero : (1 : Fin 2) ≠ 0) 1
+  have hw : GeneralLinearGroup.map (algebraMap ℤ_[p] ℚ_[p]) w ∈
+      GLPadicInt.compactOpenSubgroup p := by
+    rw [GLPadicInt.mem_compactOpenSubgroup]
+    exact ⟨w, rfl⟩
+  rw [← h, CompactOpenSubgroup.mem_rightConjEquivalence_functor_obj,
+    GLPadicInt.mem_compactOpenSubgroup,
+    diagGL_mul_map_mul_inv_mem_integralGL_iff (ϖ := (p : ℤ_[p])) (by simp [hπ])] at hw
+  exact PadicInt.prime_p.not_dvd_one (by simpa [w] using hw)
 
 end TauCeti.Examples.CompactOpenSubgroup
