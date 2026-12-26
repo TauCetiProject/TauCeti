@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.Ell.InvariantDifferential
-public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Descent
+public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Restrict
 
 /-!
 # Weakly holomorphic forms on a moduli problem of elliptic curves
