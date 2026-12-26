@@ -581,9 +581,10 @@ theorem mapDomain_pointsHom_torusNormalizerCocharacter (s : Aˣ) :
   ext x
   simp [Cocharacter.pointsHom_apply]
 
+-- `@[simp]` would fail `simpNF`: `simp` already rewrites the left-hand side by
+-- `BialgHom.mapDomain_apply`.
 variable (k) in
 /-- The Weyl point of the normalizer, as a point of `SL₂`. -/
-@[simp]
 theorem mapDomain_torusNormalizerWeylPoint :
     BialgHom.mapDomain (torusNormalizerRestrict k) (torusNormalizerWeylPoint k) = weylPoint k := by
   ext x
