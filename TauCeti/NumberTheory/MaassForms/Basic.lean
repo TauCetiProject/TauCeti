@@ -36,8 +36,8 @@ structural properties.
 * **Raising the level.** For `M ∣ N` with `N` positive, a Maass (cusp) form of level `M` and
   nebentypus `χ` is one of level `N` and nebentypus `χ` changed to level `N`:
   `S(M, χ, λ) ≤ S(N, χ, λ)` inside `ℍ → ℂ`. This is the inclusion through which oldforms arise.
-* **Constants.** At trivial character a constant is a Maass form with eigenvalue `0`, and a
-  nonzero constant is not a cusp form; a nonzero Maass form has exactly one eigenvalue.
+* **Constants.** For `N` positive and trivial character, a constant is a Maass form with eigenvalue
+  `0`, and a nonzero constant is not a cusp form. A nonzero Maass form has exactly one eigenvalue.
 
 ## Main definitions
 
@@ -55,8 +55,8 @@ structural properties.
   `TauCeti.MaassForms.maassCuspSpace_eq_bot_of_odd`: the parity lemma.
 * `TauCeti.MaassForms.maassFormSpace_le_maassFormSpace_changeLevel`,
   `TauCeti.MaassForms.maassCuspSpace_le_maassCuspSpace_changeLevel`: raising the level.
-* `TauCeti.MaassForms.isMaassForm_const`, `TauCeti.MaassForms.not_isMaassCuspForm_const`: a
-  constant lies in `M(N, 1, 0)`, and a nonzero one not in `S(N, 1, 0)`.
+* `TauCeti.MaassForms.isMaassForm_const`, `TauCeti.MaassForms.not_isMaassCuspForm_const`: for `N`
+  positive, a constant lies in `M(N, 1, 0)`, and a nonzero one not in `S(N, 1, 0)`.
 * `TauCeti.MaassForms.IsMaassForm.eigenvalue_eq`: a nonzero Maass form determines its eigenvalue.
 
 ## References
