@@ -96,7 +96,7 @@ theorem nonempty_unique_of_augmentation_eq_bot (hD : HopfIdeal.augmentation ℚ 
     (K : Subgroup D.FiniteAdelicPoints) : Nonempty (Unique (AnalyticPoints D K)) := by
   have := PureDatum.subsingleton_point_of_augmentation_eq_bot hD
   have : Subsingleton D.FiniteAdelicPoints :=
-    ⟨fun a b ↦ WithConv.ext (AlgHom.ext_of_augmentation_eq_bot a.ofConv b.ofConv hD)⟩
+    AlgHom.subsingleton_withConv_of_augmentation_eq_bot hD
   refine ⟨⟨⟨mk K (Classical.arbitrary D.Point) 1⟩, fun s ↦ ?_⟩⟩
   cases s
   exact congrArg₂ (mk K) (Subsingleton.elim _ _) (Subsingleton.elim _ _)
