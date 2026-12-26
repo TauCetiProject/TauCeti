@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Dimension
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Basic
-public import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors
+public import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors.Basic
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Star
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import Mathlib.Topology.Algebra.Star

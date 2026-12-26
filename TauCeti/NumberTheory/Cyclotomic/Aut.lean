@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Cyclotomic.Gal
 public import Mathlib.RingTheory.ZMod.UnitsCyclic
 import Mathlib.Algebra.Algebra.ZMod
+import Mathlib.FieldTheory.Galois.Infinite
 import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
@@ -60,6 +61,14 @@ primitive `n`-th root of unity is conjugate over `F` to its inverse.
 * `IsPrimitiveRoot.autToPow_surjective`: when `Φ_n` is irreducible over `K`, the cyclotomic
   character of any normal extension of `K` containing a primitive `n`-th root of unity is
   surjective.
+* `IsPrimitiveRoot.nontrivial_aut_of_not_exists_isPrimitiveRoot`: a Galois extension that acquires
+  a primitive `n`-th root of unity has a nontrivial Galois group.
+* `IsCyclotomicExtension.nontrivial_aut_iff_not_exists_isPrimitiveRoot`: an `n`-th cyclotomic
+  extension has a nontrivial Galois group exactly when the base has no primitive `n`-th root of
+  unity.
+* `IsPrimitiveRoot.inv_autToPow_eq_autToPow_iff`: for an `n`-th cyclotomic extension whose base has
+  no primitive `n`-th root of unity, with `(ZMod n)ˣ` cyclic, the cyclotomic character is its own
+  inverse exactly when the extension is quadratic.
 
 ## Implementation notes
 
@@ -380,5 +389,53 @@ theorem exists_apply_eq_inv_iff_aeval_inv [NeZero n] (hζ : IsPrimitiveRoot ζ n
     ← (IsPrimitiveRoot.coe_submonoidClass_iff.1 hζ).exists_apply_eq_inv_iff_aeval_inv_of_normal]
   exact ⟨IsCyclotomicExtension.exists_apply_eq_inv_of_dvd F dvd_rfl L M,
     IsCyclotomicExtension.exists_apply_eq_inv_of_dvd F dvd_rfl M L⟩
+
+/-- A Galois extension `E / F` with a primitive `n`-th root of unity in `E` but none in `F` has a
+nontrivial Galois group. -/
+theorem nontrivial_aut_of_not_exists_isPrimitiveRoot [IsGalois F E] (hζ : IsPrimitiveRoot ζ n)
+    (hF : ¬ ∃ x : F, IsPrimitiveRoot x n) : Nontrivial Gal(E/F) := by
+  refine not_subsingleton_iff_nontrivial.1 fun _ ↦ hF ?_
+  obtain ⟨x, hx⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed (k := F) ζ).2 fun σ ↦ by
+    rw [Subsingleton.elim σ 1, AlgEquiv.one_apply]
+  exact ⟨x, .of_map_of_injective (hx ▸ hζ) (algebraMap F E).injective⟩
+
+variable (n F E) in
+/-- An `n`-th cyclotomic extension has a nontrivial Galois group exactly when the base has no
+primitive `n`-th root of unity. -/
+theorem _root_.IsCyclotomicExtension.nontrivial_aut_iff_not_exists_isPrimitiveRoot
+    [IsCyclotomicExtension {n} F E] : Nontrivial Gal(E/F) ↔ ¬ ∃ x : F, IsPrimitiveRoot x n := by
+  have : IsGalois F E := IsCyclotomicExtension.isGalois {n} F E
+  rcases eq_or_ne n 0 with rfl | hn
+  · -- a `0`-th cyclotomic extension is trivial, and `0` is a primitive `0`-th root of unity
+    exact iff_of_false (fun _ ↦ (IsCyclotomicExtension.neZero_of_nontrivial_aut (n := 0) F E).out
+      rfl) (not_not_intro ⟨0, .zero⟩)
+  have : NeZero n := ⟨hn⟩
+  have hζ := IsCyclotomicExtension.zeta_spec n F E
+  refine ⟨fun h ⟨x, hx⟩ ↦ not_subsingleton Gal(E/F) ?_,
+    hζ.nontrivial_aut_of_not_exists_isPrimitiveRoot⟩
+  obtain ⟨i, -, hi⟩ := (hx.map_of_injective (algebraMap F E).injective).eq_pow_of_pow_eq_one
+    hζ.pow_eq_one
+  refine subsingleton_of_forall_eq 1 fun g ↦ (map_eq_one_iff _ (hζ.autToPow_injective F)).1 <|
+    (hζ.autToPow_eq_one_iff g).2 <| by rw [← hi, map_pow, g.commutes]
+
+/-- **When the cyclotomic character is its own inverse.** Let `E / F` be an `n`-th cyclotomic
+extension, where `(ZMod n)ˣ` is cyclic, for instance `n` prime, and `F` has no primitive `n`-th root
+of unity. The cyclotomic character of `E / F` is its own inverse exactly when `E / F` is
+quadratic. -/
+theorem inv_autToPow_eq_autToPow_iff [NeZero n] [IsCyclic (ZMod n)ˣ] [IsCyclotomicExtension {n} F E]
+    (hζ : IsPrimitiveRoot ζ n) (hF : ¬ ∃ x : F, IsPrimitiveRoot x n) :
+    (hζ.autToPow F)⁻¹ = hζ.autToPow F ↔ Module.finrank F E = 2 := by
+  have : IsGalois F E := IsCyclotomicExtension.isGalois {n} F E
+  have : FiniteDimensional F E := IsCyclotomicExtension.finiteDimensional {n} F E
+  have : IsCyclic Gal(E/F) := IsCyclotomicExtension.isCyclic_aut (n := n) F E
+  have : Nontrivial Gal(E/F) := hζ.nontrivial_aut_of_not_exists_isPrimitiveRoot hF
+  have hiff : (hζ.autToPow F)⁻¹ = hζ.autToPow F ↔ ∀ g : Gal(E/F), g ^ 2 = 1 := by
+    rw [MonoidHom.ext_iff]
+    refine forall_congr' fun g ↦ ?_
+    rw [inv_apply, inv_eq_iff_mul_eq_one, ← map_mul, ← sq,
+      map_eq_one_iff _ (hζ.autToPow_injective F)]
+  rw [hiff, ← Monoid.exponent_dvd_iff_forall_pow_eq_one, IsCyclic.exponent_eq_card,
+    Nat.dvd_prime Nat.prime_two, ← IsGalois.card_aut_eq_finrank]
+  exact or_iff_right Finite.one_lt_card.ne'
 
 end IsPrimitiveRoot

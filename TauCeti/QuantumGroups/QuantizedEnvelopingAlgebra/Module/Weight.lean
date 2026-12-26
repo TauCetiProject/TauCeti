@@ -12,7 +12,9 @@ public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Transport
 import TauCeti.Algebra.Module.Submodule.ISupRange
+import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
 # Type-1 weight modules and integrable modules
@@ -70,6 +72,9 @@ these classes are closed under quotients and direct sums, and under submodules.
   direct sum.
 * `TauCeti.QuantizedEnvelopingAlgebra.toralBinomial_smul_mem_weightSpace`: the toral binomials
   preserve the weight spaces.
+* `TauCeti.QuantizedEnvelopingAlgebra.toralBinomial_nsmul_smul_of_mem_weightSpace`: the binomial
+  `[K_(d y); c choose n]` in `q^d` acts on `M_λ` by `[⟨λ, y⟩ + c choose n]_(q^d)`, when
+  `[n]_(q^d)! ≠ 0`. For `d = dᵢ` and `y = hᵢ` this is the binomial `[Kᵢ; c choose n]` in `qᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.eq_weightSpace_of_iSup_eq_top`: for generic `q`, spanning
   submodules on which the `K_y` act by the characters of the weights are the weight spaces.
 * `TauCeti.QuantizedEnvelopingAlgebra.simpleToralBinomial_succ_smul_eq_zero_of_coweight_eq_zero`:
@@ -79,9 +84,18 @@ these classes are closed under quotients and direct sums, and under submodules.
 * `TauCeti.QuantizedEnvelopingAlgebra.list_prod_e_smul_mem_weightSpace`,
   `TauCeti.QuantizedEnvelopingAlgebra.list_prod_f_smul_mem_weightSpace`: words in the `Eᵢ` raise,
   and words in the `Fᵢ` lower, weights by the sum of the corresponding simple roots.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.map_smul_of_generators`: a `K`-linear
+  map out of a type-1 weight module is `U`-linear if it commutes with the generators on weight
+  vectors.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.exists_forall_list_prod_smul_eq_zero`:
   if long words in a family of elements of `U` kill every weight vector of a type-1 weight module,
   they kill every vector of it.
+* `LinearMap.comap_weightSpace_of_injective`: the preimage of a weight space under an injective
+  `U`-linear map is the weight space.
+* `TauCeti.QuantizedEnvelopingAlgebra.map_weightSpace_of_surjective`: a surjective `U`-linear map
+  out of a type-1 weight module maps weight spaces onto weight spaces, for every `q`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.exists_mem_weightSpace_map_eq`: a weight
+  vector in the image of a type-1 weight module lifts to a vector of the same weight.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.of_iSup_range`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrableAlong.of_iSup_range`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.of_iSup_range`,
@@ -352,6 +366,23 @@ theorem simpleToralBinomial_succ_smul_eq_zero_of_coweight_eq_zero {lam : X} {m :
     laurentEval_toralBinomialPolynomial, Finset.prod_range_succ']
   simp
 
+/-- For `d ∈ ℕ`, the binomial `[K_(d y); c choose n]` in `q^d` acts on `M_μ` by the Gaussian
+binomial `[⟨μ, y⟩ + c choose n]_(q^d)`, when `[n]_(q^d)! ≠ 0`. The Gaussian is the value at `q^d` of
+a Laurent polynomial, so `q` is given as a unit `u`. As `Kᵢ = K_(dᵢ hᵢ)`
+(`CartanDatum.simpleTorus_def`), the case `d = dᵢ`, `y = hᵢ` is the action of `[Kᵢ; c choose n]` in
+`qᵢ`. -/
+theorem toralBinomial_nsmul_smul_of_mem_weightSpace {u : Kˣ} (hu : (u : K) = q) {mu : X} {m : M}
+    (hm : m ∈ weightSpace D q M mu) (d : ℕ) (y : Y) (c : ℤ) {n : ℕ}
+    (hn : quantumFactorial (q ^ d) n ≠ 0) :
+    toralBinomial D q (q ^ d) (d • y) c n • m =
+      laurentEval (R := ℤ) (u ^ d) (signedLaurentQuantumBinomial (D.pairing mu y + c) n) • m := by
+  subst hu
+  have hk : k D (u : K) (d • y) • m = (((u ^ d) ^ D.pairing mu y : Kˣ) : K) • m := by
+    rw [mem_weightSpace.mp hm, map_nsmul, nsmul_eq_mul, Units.val_zpow_eq_zpow_val,
+      Units.val_pow_eq_pow_val, zpow_mul, zpow_natCast]
+  rw [← Units.val_pow_eq_pow_val] at hn ⊢
+  rw [toralBinomial_smul_of_k_smul D _ hk, laurentEval_zpow_toralBinomialPolynomial _ _ _ hn]
+
 /-- The toral binomials preserve the weight spaces. -/
 theorem toralBinomial_smul_mem_weightSpace {mu : X} {m : M} (hm : m ∈ weightSpace D q M mu)
     (u : K) (y : Y) (c : ℤ) (n : ℕ) :
@@ -587,6 +618,46 @@ theorem map_mem_weightSpace (g : M →ₗ[QuantizedEnvelopingAlgebra D q] N) {la
     (hm : m ∈ weightSpace D q M lam) : g m ∈ weightSpace D q N lam := fun y => by
   rw [← map_smul, hm y, g.map_smul_of_tower]
 
+/-- An injective `U`-linear map `g` identifies weight spaces: `g⁻¹(M_λ) = N_λ`. -/
+theorem _root_.LinearMap.comap_weightSpace_of_injective (g : N →ₗ[QuantizedEnvelopingAlgebra D q] M)
+    (hg : Function.Injective g) (lam : X) :
+    (weightSpace D q M lam).comap (g.restrictScalars K) = weightSpace D q N lam := by
+  ext n
+  rw [Submodule.mem_comap, LinearMap.restrictScalars_apply]
+  refine ⟨fun hn => mem_weightSpace.mpr fun y => hg ?_, map_mem_weightSpace g⟩
+  rw [map_smul, g.map_smul_of_tower]
+  exact mem_weightSpace.mp hn y
+
+/-- A surjective `U`-linear map out of a type-1 weight module is surjective on every type-1 weight
+space, for every `q`. -/
+theorem map_weightSpace_of_surjective (hM : IsTypeOneWeightModule D q M)
+    (g : M →ₗ[QuantizedEnvelopingAlgebra D q] N) (hg : Function.Surjective g) (lam : X) :
+    (weightSpace D q M lam).map (g.restrictScalars K) = weightSpace D q N lam := by
+  have hgK : Function.Surjective (g.restrictScalars K) := by
+    simpa only [LinearMap.coe_restrictScalars] using hg
+  rw [weightSpace_eq_iInf_eigenspace, weightSpace_eq_iInf_eigenspace]
+  refine map_iInf_eigenspace_eq_of_intertwine hgK (fun y m => ?_) ?_ fun y => q ^ D.pairing lam y
+  · simp only [DistribSMul.toLinearMap_apply, LinearMap.restrictScalars_apply, map_smul]
+  · -- The weight spaces are among the joint eigenspaces of the `K_y`, and they span `M`.
+    rw [eq_top_iff, ← isTypeOneWeightModule_iff.mp hM]
+    refine iSup_le fun mu => ?_
+    rw [weightSpace_eq_iInf_eigenspace]
+    exact le_iSup (fun χ : Y → K =>
+      ⨅ y, Module.End.eigenspace (DistribSMul.toLinearMap K M (k D q y)) (χ y)) _
+
+/-- A weight vector in the image of a `U`-linear map out of a type-1 weight module is the image of
+a vector of the same weight, for every `q`. The map need not be surjective. -/
+theorem IsTypeOneWeightModule.exists_mem_weightSpace_map_eq (hM : IsTypeOneWeightModule D q M)
+    {g : M →ₗ[QuantizedEnvelopingAlgebra D q] N} {lam : X} {n : N}
+    (hn : n ∈ weightSpace D q N lam) (hng : n ∈ LinearMap.range g) :
+    ∃ m ∈ weightSpace D q M lam, g m = n := by
+  have h : (⟨n, hng⟩ : LinearMap.range g) ∈ weightSpace D q (LinearMap.range g) lam := by
+    rw [← (LinearMap.range g).subtype.comap_weightSpace_of_injective Subtype.val_injective lam]
+    exact hn
+  rw [← map_weightSpace_of_surjective hM g.rangeRestrict g.surjective_rangeRestrict lam] at h
+  obtain ⟨m, hm, hmn⟩ := Submodule.mem_map.mp h
+  exact ⟨m, hm, congrArg Subtype.val hmn⟩
+
 /-- Let `σ` be a ring endomorphism of `U` which is semilinear along an endomorphism `τ` of `K` with
 `τ q = q⁻¹`, and which inverts the `K_y`. A map of `U`-modules which is semilinear along `σ` sends
 `M_λ` into `N_λ`. -/
@@ -622,6 +693,27 @@ theorem IsTypeOneWeightModule.exists_forall_list_prod_smul_eq_zero
     obtain ⟨l', hl'⟩ := hn
     exact ⟨max l l', fun w hw => by
       rw [smul_add, hl w (le_of_max_le_left hw), hl' w (le_of_max_le_right hw), add_zero]⟩
+
+/-- A `K`-linear map from a type-1 weight module to a `U`-module is `U`-linear if it commutes with
+the generators on weight vectors. -/
+theorem IsTypeOneWeightModule.map_smul_of_generators (hM : IsTypeOneWeightModule D q M)
+    {T : M →ₗ[K] N}
+    (hk : ∀ lam, ∀ m ∈ weightSpace D q M lam, ∀ y, T (k D q y • m) = k D q y • T m)
+    (he : ∀ lam, ∀ m ∈ weightSpace D q M lam, ∀ i, T (e D q i • m) = e D q i • T m)
+    (hf : ∀ lam, ∀ m ∈ weightSpace D q M lam, ∀ i, T (f D q i • m) = f D q i • T m)
+    (u : QuantizedEnvelopingAlgebra D q) (m : M) : T (u • m) = u • T m := by
+  have key (u : QuantizedEnvelopingAlgebra D q)
+      (h : ∀ lam, ∀ m ∈ weightSpace D q M lam, T (u • m) = u • T m) (m : M) :
+      T (u • m) = u • T m :=
+    LinearMap.congr_fun (Submodule.hom_ext_of_iSup_eq_top (isTypeOneWeightModule_iff.mp hM)
+      (f := T ∘ₗ DistribSMul.toLinearMap K M u) (g := DistribSMul.toLinearMap K N u ∘ₗ T) h) m
+  induction u using QuantizedEnvelopingAlgebra.induction generalizing m with
+  | algebraMap' c => simp only [algebraMap_smul, map_smul]
+  | e i => exact key _ (fun lam m hm => he lam m hm i) m
+  | f i => exact key _ (fun lam m hm => hf lam m hm i) m
+  | k y => exact key _ (fun lam m hm => hk lam m hm y) m
+  | add a b ha hb => rw [add_smul, map_add, ha, hb, add_smul]
+  | mul a b ha hb => rw [mul_smul, ha, hb, mul_smul]
 
 variable {α : Type*} {P : α → Type*} [∀ a, AddCommGroup (P a)] [∀ a, Module K (P a)]
   [∀ a, Module (QuantizedEnvelopingAlgebra D q) (P a)]

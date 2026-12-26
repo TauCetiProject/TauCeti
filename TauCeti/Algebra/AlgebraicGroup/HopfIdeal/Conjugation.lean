@@ -43,6 +43,8 @@ ambient group.
 * `TauCeti.HopfIdeal.IsNormal.le_conjugate`: rational points normalize a normal closed subgroup.
 * `TauCeti.HopfIdeal.quotientConjugationEquiv`: the coordinate isomorphism between
   conjugate closed subgroups, with formulas in both directions.
+* `TauCeti.HopfIdeal.prop_quotient_conjugate_iff`: a property of affine groups that is invariant
+  under isomorphism holds for a closed subgroup exactly when it holds for its conjugates.
 * `TauCeti.HopfIdeal.quotientConjugationIso`: the same isomorphism in the category of finite-type
   commutative Hopf algebras.
 * `TauCeti.HopfIdeal.comap_conjugate`: the image of a conjugate is a conjugate of the image.
@@ -350,6 +352,14 @@ noncomputable def quotientConjugationEquiv (I J : HopfIdeal R H)
     (_root_.CommHopfAlgCat.isoMk (HopfAlgebra.pointConjugationBialgEquiv g)) I
     ((conjugate_eq_comapOfSurjective I g).symm.trans hJ.symm))
 
+/-- An isomorphism-invariant property of commutative Hopf algebras holds for the coordinate algebra
+of a conjugate of a closed subgroup exactly when it holds for that of the subgroup. -/
+theorem prop_quotient_conjugate_iff
+    (P : CategoryTheory.ObjectProperty (_root_.CommHopfAlgCat.{v} R)) [P.IsClosedUnderIsomorphisms]
+    {H : _root_.CommHopfAlgCat.{v} R} (I : HopfIdeal R H) (g : WithConv (H →ₐ[R] R)) :
+    P (CommHopfAlgCat.quotient H (I.conjugate g)) ↔ P (CommHopfAlgCat.quotient H I) :=
+  P.prop_iff_of_iso (_root_.CommHopfAlgCat.isoMk (I.quotientConjugationEquiv _ g rfl))
+
 /-- The coordinate isomorphism of conjugation pulls back a function by point conjugation. -/
 @[simp]
 theorem quotientConjugationEquiv_mk (I J : HopfIdeal R H)
@@ -502,6 +512,21 @@ theorem mul_mul_inv_mem_conjugate_iff (I : HopfIdeal R H) (g x : WithConv (H →
   rwa [BialgHom.mapDomain_apply,
     HopfAlgebra.pointConjugationBialgEquiv_toAlgHom,
     HopfAlgebra.comp_pointConjugationAlgHom_self] at h
+
+/-- If conjugation by `g` takes `S` onto `T`, the rational points of `I.conjugate g`
+lie in `T` if and only if those of `I` lie in `S`. -/
+theorem quotientPointsSubgroup_conjugate_subset_iff
+    {I : HopfIdeal R H} {S T : Set (WithConv (H →ₐ[R] R))} (g : WithConv (H →ₐ[R] R))
+    (hST : ∀ x : WithConv (H →ₐ[R] R), g * x * g⁻¹ ∈ T ↔ x ∈ S) :
+    ↑(quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H) (I.conjugate g)
+        (CommAlgCat.of R R)) ⊆ T ↔
+      ↑(quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H) I (CommAlgCat.of R R)) ⊆ S := by
+  constructor
+  · intro h x hx
+    exact (hST x).mp (h ((mul_mul_inv_mem_conjugate_iff I g x).mpr hx))
+  · intro h y hy
+    obtain ⟨x, rfl⟩ := (MulAut.conj g).surjective y
+    exact (hST x).mpr (h ((mul_mul_inv_mem_conjugate_iff I g x).mp hy))
 
 /-- Conjugation by the inverse of a rational point `g`, extended to `A`-points, carries the points
 of the conjugated ideal `I.conjugate g` exactly onto the points of `I`. This is

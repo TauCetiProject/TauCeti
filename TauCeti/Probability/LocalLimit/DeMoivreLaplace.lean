@@ -11,7 +11,7 @@ import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.Distributions.Binomial.Basic
 import TauCeti.Probability.Distributions.Gaussian.Basic
-import TauCeti.Probability.LocalLimit.Lattice
+import TauCeti.Probability.LocalLimit.Lattice.Basic
 
 /-!
 # The local de Moivre–Laplace theorem

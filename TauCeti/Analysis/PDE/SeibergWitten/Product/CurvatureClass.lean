@@ -20,7 +20,8 @@ energy argument (`TauCeti.SeibergWitten.`
 `interior_eq_zero_and_integralTopForm_wedge_eq_zero_of_diracOperator_eq_zero`) shows that a
 solution of the Dirac equation whose curvature satisfies `∫ F ∧ F ≥ 0` has `ι_{∂ₛ} F = 0`; on the
 product with the product metric and `κ` pulled back from `Y`, Chern–Weil turns `d(e) ≥ 0` into
-`∫ F ∧ F ≥ 0`.
+`∫ F ∧ F ≥ 0` (`TauCeti.SeibergWitten.`
+`integralTopForm_wedge_self_curvaturePairing_nonneg_addCircle_prod`).
 The closed form `-F / 2π` represents the real first Chern class of the determinant line, the real
 image of `l`. This file shows that a label whose real determinant class has a closed representative
 without circle component is pulled back from `Y`, two-torsion included
@@ -36,10 +37,12 @@ without circle component is pulled back from `Y`, two-torsion included
   `homologyMap_two_smul_sub_mem_range_singularCohomologyMap_snd_addCircle_iff`).
 
 Two links are not formalized here: the instantiation of the abstract energy argument for the
-product `Spinᶜ` bundle on `X`, with its hypothesis `∫ F ∧ F ≥ 0` derived from `d(e) ≥ 0`, and the
+product `Spinᶜ` bundle on `X`, which needs the curvature of its spin connection, and the
 identification of the real class of `-F / 2π` with the real image of `l` (Chern–Weil), which is a
 hypothesis here. Together with them, this would say that a label that is not pulled back from `Y`
-and has `d(e) ≥ 0` admits no solution of the unperturbed equations.
+and has `d(e) ≥ 0` admits no solution of the unperturbed equations. The argument through the Euler
+class of the determinant line, which does not need the second link, is
+`TauCeti.SeibergWitten.exists_diracOperator_ne_zero_of_notMem_range_singularCohomologyMap_snd`.
 
 ## Main results
 

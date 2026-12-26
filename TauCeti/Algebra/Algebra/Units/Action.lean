@@ -1,0 +1,28 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Algebra.Equiv
+public import TauCeti.Algebra.GroupAction.TypeTags
+
+/-!
+# Algebra automorphisms acting on the units, written additively
+
+The automorphisms of an `R`-algebra `A` act on `Aˣ`, and through `Additive.distribMulAction` on
+`Additive Aˣ`. This file relates that action to the evaluation of the automorphism on `A`.
+
+## Main results
+
+* `AlgEquiv.coe_toMul_smul`: the element of `A` underlying `g • u` is `g u`.
+-/
+
+public section
+
+/-- The action of an algebra automorphism `g` on a unit `u`, written additively, is evaluation of
+`g` at the element underlying `u`. -/
+theorem AlgEquiv.coe_toMul_smul {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    (g : A ≃ₐ[R] A) (u : Additive Aˣ) : ((g • u).toMul : A) = g (u.toMul : A) := by
+  rw [Additive.toMul_smul, AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass]

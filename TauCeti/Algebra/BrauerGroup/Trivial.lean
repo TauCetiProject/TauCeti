@@ -125,13 +125,6 @@ abbrev IsBrauerTrivial {K : Type u} [Field K] (A : CSA.{u, u} K) : Prop :=
 
 /-! ### The algebras split by the base field form one Brauer class -/
 
-/-- The size of a matrix presentation of a nontrivial algebra is nonzero, because a `0 × 0` matrix
-algebra is the zero ring. -/
-theorem ne_zero_of_algEquiv_matrix {A : Type v} [Ring A] [Algebra K A] [Nontrivial A] {p : ℕ}
-    (e : A ≃ₐ[K] Matrix (Fin p) (Fin p) K) : p ≠ 0 := by
-  rintro rfl
-  exact not_subsingleton A e.toEquiv.subsingleton
-
 /-- **Two central simple algebras split by their own base field are Brauer equivalent.**
 
 Writing `A ≃ₐ Mₚ(K)` and `B ≃ₐ Mᵩ(K)`, both `Mᵩ(A)` and `Mₚ(B)` are the matrix algebra over `K`

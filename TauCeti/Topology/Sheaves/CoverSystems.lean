@@ -32,6 +32,8 @@ a neighborhood `N x` of each point `x`, there is a point-neighborhood cover `W` 
 `W x ⊆ U (r x) ∩ N x` whose overlaps are controlled by `U`: `x ∈ U (r z)` whenever `W x` meets
 `W z`. This is the shrinking argument used to kill Čech cochains of locally zero presheaves by
 refinement.
+For a locally finite cover on any space, the corresponding construction places `x` in the closure
+of `U (r z)` when `W x` meets `W z`.
 
 Both systems are preorders ordered towards finer covers. The relation remembers only the
 existence of a refinement, whereas an actual refinement is a native `FormalCoproduct` morphism.
@@ -171,6 +173,23 @@ theorem exists_refinement {ι : Type u} (U : ι → Opens X) (hU : IsOpenCover U
   choose a ha using hU.exists_mem
   exact ⟨⟨fun x ↦ U (a x), ha⟩, ⟨⟨a, fun _ ↦ 𝟙 _⟩⟩⟩
 
+/-- A locally finite open cover admits a point-neighborhood refinement subordinate to given
+neighborhoods. When `W x` meets `W z`, the point `x` lies in the closure of `U (r z)`. -/
+theorem exists_refinement_mem_closure_of_mem_of_mem {ι : Type*}
+    (U : ι → Opens X) (hU : IsOpenCover U) (hUf : LocallyFinite fun i ↦ (U i : Set X))
+    {N : X → Set X} (hN : ∀ x, N x ∈ 𝓝 x) :
+    ∃ (W : PointOpenCover X) (r : X → ι),
+      (∀ x, W.opens x ≤ U (r x) ∧ ↑(W.opens x) ⊆ N x) ∧
+      ∀ x y z, y ∈ W.opens x → y ∈ W.opens z → x ∈ closure (U (r z) : Set X) := by
+  classical
+  choose r hr using hU.exists_mem
+  choose V hV hVo hxV using fun x ↦ eventually_nhds_iff.1 <|
+    Filter.inter_mem ((U (r x)).isOpen.mem_nhds (hr x)) <|
+      Filter.inter_mem (hN x) (hUf.closure.eventually_subset (fun _ ↦ isClosed_closure) x)
+  let W : PointOpenCover X := ⟨fun x ↦ ⟨V x, hVo x⟩, hxV⟩
+  exact ⟨W, r, fun x ↦ ⟨fun y hy ↦ (hV x y hy).1, fun y hy ↦ (hV x y hy).2.1⟩,
+    fun x y z hy hz ↦ (hV x y hy).2.2 (subset_closure (hV z y hz).1)⟩
+
 /-- **Point-neighborhood refinements with controlled overlaps.** On a normal space, for a locally
 finite open cover `U`, for instance a finite one, and a neighborhood `N x` of each point `x`,
 there is a point-neighborhood cover `W`, with `W x ⊆ U (r x)` and `W x ⊆ N x`, such that
@@ -181,26 +200,15 @@ theorem exists_refinement_mem_of_mem_of_mem [NormalSpace X] {ι : Type*}
     {N : X → Set X} (hN : ∀ x, N x ∈ 𝓝 x) :
     ∃ (W : PointOpenCover X) (r : X → ι), (∀ x, W.opens x ≤ U (r x) ∧ ↑(W.opens x) ⊆ N x) ∧
       ∀ x y z, y ∈ W.opens x → y ∈ W.opens z → x ∈ U (r z) := by
-  -- shrink `U` to opens `v i` with `closure (v i) ⊆ U i`, and choose `x ∈ v (r x)`
   obtain ⟨v, hvU, hvo, hvc⟩ := exists_iUnion_eq_closure_subset (u := fun i ↦ (U i : Set X))
     (fun i ↦ (U i).isOpen) hUf.point_finite hU.iSup_set_eq_univ
-  choose r hr using fun x : X ↦ Set.mem_iUnion.1 (hvU ▸ Set.mem_univ x)
-  -- `W x` lies in `v (r x)` and in `N x`, and misses every `closure (v i)` not containing `x`
-  have key (x : X) : ∃ W : Opens X, x ∈ W ∧ ∀ y ∈ W, y ∈ v (r x) ∧ y ∈ N x ∧
-      ∀ i, x ∉ closure (v i) → y ∉ closure (v i) := by
-    -- the closures `closure (v i) ⊆ U i` form a locally finite family of closed sets
-    have h : ∀ᶠ y in 𝓝 x, ∀ i, x ∉ closure (v i) → y ∉ closure (v i) :=
-      Filter.mem_of_superset ((hUf.subset hvc).iInter_compl_mem_nhds (fun _ ↦ isClosed_closure) x)
-        fun y hy i hx ↦ Set.mem_iInter₂.1 hy i hx
-    obtain ⟨t, ht, hto, hxt⟩ := eventually_nhds_iff.1 <|
-      Filter.inter_mem ((hvo _).mem_nhds (hr x)) (Filter.inter_mem (hN x) h)
-    exact ⟨⟨t, hto⟩, hxt, ht⟩
-  choose W hxW hW using key
-  refine ⟨⟨W, hxW⟩, r, fun x ↦ ⟨fun y hy ↦ hvc _ (subset_closure (hW x y hy).1),
-    fun y hy ↦ (hW x y hy).2.1⟩, fun x y z hx hz ↦ hvc _ ?_⟩
-  -- `y ∈ v (r z)` lies in `closure (v (r z))`, which `W x` would miss unless it contains `x`
-  by_contra h
-  exact (hW x y hx).2.2 _ h (subset_closure (hW z y hz).1)
+  let V (i : ι) : Opens X := ⟨v i, hvo i⟩
+  have hV : IsOpenCover V := .of_sets hvo hvU
+  have hVf : LocallyFinite (fun i ↦ (V i : Set X)) :=
+    hUf.subset fun i ↦ subset_closure.trans (hvc i)
+  obtain ⟨W, r, hr, hm⟩ := exists_refinement_mem_closure_of_mem_of_mem V hV hVf hN
+  exact ⟨W, r, fun x ↦ ⟨(hr x).1.trans (fun _ hy ↦ hvc _ (subset_closure hy)), (hr x).2⟩,
+    fun x y z hy hz ↦ hvc _ (hm x y z hy hz)⟩
 
 variable {Y : Type v} [TopologicalSpace Y]
 

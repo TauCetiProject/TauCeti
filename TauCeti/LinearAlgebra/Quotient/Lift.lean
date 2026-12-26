@@ -21,6 +21,9 @@ the quotients is induced by a single linear map `W → V` taking `B` into `A`
 (`Submodule.exists_restrict_eq_and_mapQ_eq`): extend the first map to `W`, lift the second
 through `V → V ⧸ A`, and add.
 
+Over a ring, a linear map factors through a surjection if and only if it vanishes on the kernel of
+the surjection, and then the factorization is unique (`LinearMap.existsUnique_comp_eq_iff_ker_le`).
+
 Over any rings, a bilinear map which vanishes on the kernels of two surjections, one in each
 variable, descends uniquely along them (`LinearMap.liftOfSurjective₂`). This is the bilinear form
 of Mathlib's `LinearMap.liftOfSurjective`, and the way products of cocycles pass to cohomology.
@@ -41,6 +44,14 @@ namespace LinearMap
 variable {R S M N M' N' P : Type*} [Ring R] [Ring S] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module S N] [AddCommGroup M'] [Module R M'] [AddCommGroup N'] [Module S N']
   [AddCommGroup P] [Module R P] [Module S P] [SMulCommClass S R P]
+
+/-- A linear map `g` factors uniquely through a surjective linear map `f` if and only if it vanishes
+on the kernel of `f`. -/
+theorem existsUnique_comp_eq_iff_ker_le (g : M →ₗ[R] P) (f : M →ₗ[R] M')
+    (hf : Function.Surjective f) : (∃! h : M' →ₗ[R] P, h ∘ₗ f = g) ↔ ker f ≤ ker g := by
+  refine ⟨fun ⟨h, hh, _⟩ ↦ hh ▸ ker_le_ker_comp f h, fun hg ↦ ?_⟩
+  have h : f.liftOfSurjective hf ⟨g, hg⟩ ∘ₗ f = g := by ext; simp
+  exact ⟨_, h, fun h' hh' ↦ (cancel_right hf).1 (hh'.trans h.symm)⟩
 
 attribute [local instance] SMulCommClass.symm
 

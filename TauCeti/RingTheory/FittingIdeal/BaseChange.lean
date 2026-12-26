@@ -60,6 +60,8 @@ compatible ring isomorphisms of the bases and of the algebras.
   `k < dim_{κ(p)} κ(p) ⊗[R] M`.
 * `TauCeti.fittingIdeal_zero_eq_top_iff`: `Fitt₀(M) = R` exactly when `M = 0`, and
   `TauCeti.fittingIdeal_zero_map_eq_top_iff`: `Fitt₀(M) S = S` exactly when `S ⊗[R] M = 0`.
+* `Submodule.minorsIdeal_finrank_eq_top_iff`: a submodule of a finite free module is everything
+  exactly when its maximal minors generate the unit ideal.
 * `TauCeti.fittingIdeal_zero_ne_bot_iff_isTorsion`: over a domain, `Fitt₀(M) ≠ 0` exactly when
   `M` is torsion.
 * `TauCeti.fittingIdeal_kaehlerDifferential_eq_map`: `Fitt_k(Ω[B⁄S]) = Fitt_k(Ω[A⁄R]) B` for
@@ -305,6 +307,14 @@ theorem fittingIdeal_zero_eq_top_iff : fittingIdeal R M 0 = ⊤ ↔ Subsingleton
   rw [mem_support_iff_nontrivial_residueField_tensorProduct] at hp
   exact p.isPrime.ne_top <| top_le_iff.mp <|
     h ▸ (fittingIdeal_le_iff_lt_finrank p.asIdeal 0).mpr finrank_pos
+
+/-- A submodule `N` of a finite free module is everything exactly when its ideal of maximal minors
+is the unit ideal. -/
+theorem _root_.Submodule.minorsIdeal_finrank_eq_top_iff [Free R F] [Module.Finite R F]
+    {N : Submodule R F} : N.minorsIdeal (finrank R F) = ⊤ ↔ N = ⊤ := by
+  rw [← Submodule.Quotient.subsingleton_iff (p := N),
+    ← fittingIdeal_zero_eq_top_iff (R := R) (M := F ⧸ N),
+    fittingIdeal_eq_minorsIdeal_ker N.mkQ_surjective, N.ker_mkQ, Nat.sub_zero]
 
 /-- The base change `S ⊗[R] M` of a finite module `M` vanishes exactly when `Fitt₀(M)` extends to
 the unit ideal of `S`. -/

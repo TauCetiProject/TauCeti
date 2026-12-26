@@ -40,7 +40,8 @@ at each step, then `a` is summable with `∑ a ≤ e 0 - m`. If `∑ a` diverges
 converges, then `|b i| < ε` for infinitely many `i`, for every `ε > 0`. A summable real family
 times a bounded one is summable, so a summable real family is square summable. Mixing families
 `ν i`, each nonnegative and summing to one, with nonnegative weights `a i` summing to `A` gives a
-family summing to `A`.
+family summing to `A`. For nonnegative `a i` and any fixed `b > 0`, the terms
+`a i / (a i + b) ^ 2` and `a i / (a i ^ 2 + 1)` are summable together.
 
 Capping a summable real family by eventually nonnegative values keeps it summable, and the
 positive parts of the differences sum to the uncapped sum minus the sum of the minima.
@@ -100,6 +101,8 @@ double series `∑ (n choose k) aₙ x^(n-k) sᵏ` with that of `∑ aₙ (x + s
   when both are.
 * `TauCeti.summable_and_tendsto_of_tendsto_add_sum`: if `x n, z i ≥ 0` and
   `x n + ∑_{i<n} z i` converges, then `z` is summable and `x` converges.
+* `TauCeti.summable_div_add_sq_iff`: for `a i ≥ 0` and `b > 0`, the families
+  `a i / (a i + b) ^ 2` and `a i / (a i ^ 2 + 1)` are summable together.
 * `TauCeti.summable_mul_pow_of_le`: weighted powers with real weights stay summable
   when the nonnegative radius decreases.
 * `TauCeti.summable_sigma_fin_iff`: repeating each term `m i` times is summable
@@ -451,6 +454,31 @@ theorem summable_and_tendsto_of_tendsto_add_sum {x z : ℕ → ℝ} {L : ℝ}
   have hzs : Summable z := summable_of_sum_range_le hz fun n ↦
     (le_add_of_nonneg_left (hx n)).trans (hC ⟨n, rfl⟩)
   exact ⟨hzs, _, by simpa using h.sub hzs.hasSum.tendsto_sum_nat⟩
+
+/-- For nonnegative `a i` and any `b > 0`, the terms `a i / (a i + b) ^ 2` and
+`a i / (a i ^ 2 + 1)` are bounded by constant multiples of each other, so they are summable
+together. -/
+theorem summable_div_add_sq_iff {ι : Type*} {a : ι → ℝ} (ha : ∀ i, 0 ≤ a i) {b : ℝ}
+    (hb : 0 < b) :
+    Summable (fun i ↦ a i / (a i + b) ^ 2) ↔ Summable fun i ↦ a i / (a i ^ 2 + 1) := by
+  refine ⟨fun h ↦ .of_nonneg_of_le (fun i ↦ ?_) (fun i ↦ ?_) (h.mul_left (2 * (1 + b ^ 2))),
+    fun h ↦ .of_nonneg_of_le (fun i ↦ ?_) (fun i ↦ ?_) (h.mul_left (1 + (b ^ 2)⁻¹))⟩ <;>
+    have := ha i
+  · positivity
+  · have h1 : (a i + b) ^ 2 ≤ 2 * (1 + b ^ 2) * (a i ^ 2 + 1) := by
+      nlinarith [sq_nonneg (a i - b), sq_nonneg (a i * b)]
+    rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by positivity), mul_right_comm,
+      mul_comm (a i)]
+    gcongr
+  · positivity
+  · have h1 : a i ^ 2 + 1 ≤ (1 + (b ^ 2)⁻¹) * (a i + b) ^ 2 := by
+      have h2 : (b ^ 2)⁻¹ * b ^ 2 = 1 := inv_mul_cancel₀ (by positivity)
+      calc a i ^ 2 + 1 = a i ^ 2 + (b ^ 2)⁻¹ * b ^ 2 := by rw [h2]
+        _ ≤ (a i + b) ^ 2 + (b ^ 2)⁻¹ * (a i + b) ^ 2 := by gcongr <;> linarith
+        _ = _ := by ring
+    rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by positivity), mul_right_comm,
+      mul_comm (a i)]
+    gcongr
 
 /-- Weighted powers with real weights that are summable at radius `s` are summable
 at every nonnegative radius `r ≤ s`, for any family of natural-number exponents. -/

@@ -28,8 +28,8 @@ arbitrary sets. On the hyperplane the divided difference takes the coordinate-sl
 * `TauCeti.analyticAt_dslope_update`: the combined coordinate divided-difference theorem.
 * `AnalyticOnNhd.dslope_update`: coordinate divided differences preserve neighborhood
   analyticity when the function is analytic near both the source and updated points.
-* `AnalyticAt.dslope_fst`: the divided difference in the first variable of a function on
-  `𝕜 × 𝕜`.
+* `AnalyticAt.dslope_fst`, `AnalyticAt.dslope_snd`: the divided difference in the first or the
+  second variable of a function on `𝕜 × 𝕜`.
 -/
 
 public section
@@ -163,3 +163,13 @@ theorem AnalyticAt.dslope_fst [CompleteSpace F] {g : 𝕜 × 𝕜 → F} {c : �
   refine (h.comp ((e.symm : 𝕜 × 𝕜 →L[𝕜] (Fin 2 → 𝕜)).analyticAt p)).congr
     (Eventually.of_forall fun q ↦ ?_)
   simp [e]
+
+/-- With complete target, the divided difference in the second variable of a function on `𝕜 × 𝕜`
+analytic at `p` and at `(p.1, c)` is analytic at `p`: `AnalyticAt.dslope_fst` after swapping the
+coordinates. -/
+theorem AnalyticAt.dslope_snd [CompleteSpace F] {g : 𝕜 × 𝕜 → F} {c : 𝕜} {p : 𝕜 × 𝕜}
+    (hp : AnalyticAt 𝕜 g p) (hc : AnalyticAt 𝕜 g (p.1, c)) :
+    AnalyticAt 𝕜 (fun q : 𝕜 × 𝕜 ↦ dslope (fun w ↦ g (q.1, w)) c q.2) p := by
+  have hsw (q : 𝕜 × 𝕜) : AnalyticAt 𝕜 Prod.swap q := analyticAt_snd.prod analyticAt_fst
+  exact ((hp.comp (f := Prod.swap) (hsw p.swap)).dslope_fst
+    (hc.comp (f := Prod.swap) (hsw (c, p.1)))).comp (hsw p)

@@ -50,6 +50,20 @@ theorem norm_contactNormal {ε : ℝ} (hε : 0 < ε) (hρ : ENNReal.ofReal ε < 
   rw [contactNormal, norm_smul, norm_shortLift hlift, hxy, Real.norm_eq_abs,
     abs_of_nonneg (inv_nonneg.mpr hε.le), inv_mul_cancel₀ hε.ne']
 
+/-- The normal of two positions at distance `ε` is `0` or a unit vector, for every diameter `ε`. It
+is `0` when `ε` is `0` or at least the injectivity radius. -/
+theorem contactNormal_eq_zero_or_norm_eq_one {ε : ℝ} {x y : X} (hxy : dist x y = ε) :
+    contactNormal d ε x y = 0 ∨ ‖contactNormal d ε x y‖ = 1 := by
+  rcases lt_or_ge 0 ε with hε | hε
+  · rcases lt_or_ge (ENNReal.ofReal ε) (radius d X) with hρ | hρ
+    · exact Or.inr (norm_contactNormal hε hρ hxy)
+    · refine Or.inl ?_
+      rw [contactNormal_def, shortLift_eq_zero_of_radius_le, smul_zero]
+      rwa [← ofReal_norm, ← dist_eq_norm, hxy]
+  · have hε0 : ε = 0 := le_antisymm hε (hxy ▸ dist_nonneg)
+    refine Or.inl ?_
+    rw [contactNormal_def, hε0, inv_zero, zero_smul]
+
 /-- Translating both particles leaves the contact normal unchanged. -/
 theorem contactNormal_add (ε : ℝ) (x y a : X) :
     contactNormal d ε (x + a) (y + a) = contactNormal d ε x y := by
