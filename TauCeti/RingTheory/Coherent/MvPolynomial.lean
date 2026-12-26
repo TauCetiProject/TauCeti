@@ -46,7 +46,6 @@ namespace MvPolynomial
 `MvPolynomial σ R` is coherent for every variable type `σ` (Bourbaki, *Algèbre Commutative*,
 Ch. I, §2, Exercise 12(e)). This is the polynomial case of Swan’s criterion for filtered unions
 of coherent subrings (Lemma 3.2(2)). -/
-@[stacks 05CV]
 theorem isCoherentRing_of_forall_fin {R : Type*} [CommRing R]
     (hfin : ∀ n : ℕ, TauCeti.IsCoherentRing (MvPolynomial (Fin n) R)) (σ : Type*) :
     TauCeti.IsCoherentRing (MvPolynomial σ R) := by
@@ -86,7 +85,6 @@ theorem isCoherentRing_of_forall_fin {R : Type*} [CommRing R]
 /-- Every polynomial ring `MvPolynomial σ R` in arbitrarily (possibly infinitely) many variables
 over a Noetherian commutative ring `R` is a coherent ring (Swan, Corollary 3.3, for the
 infinite-variable case). -/
-@[stacks 05CV]
 instance isCoherentRing {R σ : Type*} [CommRing R] [IsNoetherianRing R] :
     TauCeti.IsCoherentRing (MvPolynomial σ R) :=
   isCoherentRing_of_forall_fin (fun _ ↦ inferInstance) σ

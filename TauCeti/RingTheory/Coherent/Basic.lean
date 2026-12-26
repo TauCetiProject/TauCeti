@@ -98,8 +98,8 @@ namespace Module
 variable (R M : Type*) [Semiring R] [AddCommMonoid M] [Module R M]
 
 /-- An `R`-module `M` is *coherent* if it is finitely generated and every finitely generated
-submodule of `M` is finitely presented (Stacks, Definition 10.90.1, Tag 05CU). -/
-@[stacks 05CU]
+submodule of `M` is finitely presented (Stacks, Definition 10.90.1, Tag 05CV). -/
+@[stacks 05CV]
 class IsCoherent : Prop extends Module.Finite R M where
   /-- Every finitely generated submodule of a coherent module is finitely presented. -/
   finitePresentation_of_fg : ∀ ⦃N : Submodule R M⦄, N.FG → Module.FinitePresentation R N
@@ -114,8 +114,8 @@ end Module
 namespace TauCeti
 
 /-- A (left) *coherent ring* is a semiring that is coherent as a left module over itself, i.e.
-every finitely generated left ideal is finitely presented (Stacks, Definition 10.90.1, Tag 05CU). -/
-@[stacks 05CU]
+every finitely generated left ideal is finitely presented (Stacks, Definition 10.90.1, Tag 05CV). -/
+@[stacks 05CV]
 abbrev IsCoherentRing (R : Type*) [Semiring R] : Prop :=
   Module.IsCoherent R R
 
@@ -659,7 +659,6 @@ variable (T : Submonoid R) {Rₜ Mₜ : Type*} [CommRing Rₜ] [Algebra R Rₜ]
   [AddCommGroup Mₜ] [Module R Mₜ] [Module Rₜ Mₜ] [IsScalarTower R Rₜ Mₜ]
 
 /-- Localization preserves coherent modules (Lombardi, Annexe I, Fait I.6). -/
-@[stacks 05CV]
 theorem Module.IsCoherent.of_isLocalizedModule [IsLocalization T Rₜ] [hM : Module.IsCoherent R M]
     (f : M →ₗ[R] Mₜ) [IsLocalizedModule T f] : Module.IsCoherent Rₜ Mₜ := by
   have hbc : IsBaseChange Rₜ f := (isLocalizedModule_iff_isBaseChange T Rₜ f).mp inferInstance
@@ -695,7 +694,6 @@ instance Module.IsCoherent.localizedModule [Module.IsCoherent R M] :
 
 /-- Localization of a coherent commutative ring is a coherent ring
 (Swan, Lemma 3.1). -/
-@[stacks 05CV]
 theorem TauCeti.IsCoherentRing.of_isLocalization [IsLocalization T Rₜ]
     [TauCeti.IsCoherentRing R] : TauCeti.IsCoherentRing Rₜ :=
   Module.IsCoherent.of_isLocalizedModule T (Algebra.linearMap R Rₜ)
