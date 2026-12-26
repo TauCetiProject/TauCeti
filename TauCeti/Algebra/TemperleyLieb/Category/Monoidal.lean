@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
 public import Mathlib.CategoryTheory.Monoidal.Linear
 public import TauCeti.Algebra.TemperleyLieb.Category
 public import TauCeti.Combinatorics.PlanarMatching.Monoidal
+import TauCeti.CategoryTheory.Monoidal.Preadditive
 
 /-!
 # The monoidal structure of the linear Temperley–Lieb category
@@ -48,6 +49,8 @@ self-duality, and monoidal functors out of `TLCat R δ`.
 * `TauCeti.TLCat.instMonoidalLiftDiag`: `liftDiag F hF` is a monoidal functor when `F` is.
 * `CategoryTheory.Functor.mapCap`: the image of the cap under a monoidal functor out of `TLCat R δ`,
   as a morphism from the tensor square of the image of one point to the unit object.
+* `TauCeti.TLCat.parity`: the parity `(-1) ^ n` of `of n`, as a monoidal endomorphism of the
+  identity functor, with square the identity (`TauCeti.TLCat.parity_comp_parity`).
 
 ## Main results
 
@@ -58,6 +61,8 @@ self-duality, and monoidal functors out of `TLCat R δ`.
   is `R`-bilinear.
 * `TauCeti.TLCat.coeff_whiskerRight`, `TauCeti.TLCat.tensorRight_faithful`: adding straight
   strands on the right preserves coefficients and is faithful at every loop value.
+* `TauCeti.TLCat.whiskerLeft_cap_comp`, `TauCeti.TLCat.comp_whiskerLeft_cup`: morphisms slide past
+  a cap or a cup on their right.
 * `TauCeti.TLCat.associator_hom`, `TauCeti.TLCat.leftUnitor_hom`, `TauCeti.TLCat.rightUnitor_hom`
   and their inverses: the monoidal structure is strict.
 * `TauCeti.TLCat.liftDiag_ε`, `TauCeti.TLCat.liftDiag_μ`: the structure morphisms of the
@@ -405,6 +410,52 @@ instance tensorRight_faithful (Z : TLCat R δ) : (tensorRight Z).Faithful where
       simpa only [Functor.flip_obj_map, curriedTensor_map_app] using h
     simpa only [coeff_whiskerRight] using congrArg Hom.coeff h'
 
+/-! ### Cups and caps to the right of straight strands -/
+
+section CupCap
+
+variable {n m : ℕ}
+
+/-- Adding no strand on the right does nothing. -/
+theorem whiskerRight_of_zero (x : (of n : TLCat R δ) ⟶ of m) : x ▷ of 0 = x := by
+  -- Normalizing the objects makes the unitors transports along `rfl`.
+  simpa only [rightUnitor_hom, tensorObj_of, tensorUnit_eq, Nat.add_zero, eqToHom_refl,
+    Category.id_comp, Category.comp_id] using rightUnitor_naturality x
+
+/-- Adding two strands on the right one at a time is adding them together. -/
+theorem whiskerRight_of_one_of_one (x : (of n : TLCat R δ) ⟶ of m) :
+    (x ▷ of 1) ▷ of 1 = x ▷ of 2 := by
+  -- Normalizing the objects makes the associators transports along `rfl`.
+  simpa only [associator_hom, associator_inv, tensorObj_of, Nat.reduceAdd, eqToHom_refl,
+    Category.id_comp, Category.comp_id] using (whiskerRight_tensor x (of 1) (of 1)).symm
+
+/-- A morphism slides past a cap on two strands to its right. -/
+@[reassoc]
+theorem whiskerLeft_cap_comp (x : (of n : TLCat R δ) ⟶ of m) :
+    (of n ◁ cap : (of (n + 2) : TLCat R δ) ⟶ of n) ≫ x =
+      (x ▷ of 1) ▷ of 1 ≫ (of m ◁ cap : (of (m + 2) : TLCat R δ) ⟶ of m) := by
+  rw [whiskerRight_of_one_of_one]
+  exact (congrArg (_ ≫ ·) (whiskerRight_of_zero x)).symm.trans (whisker_exchange x cap)
+
+/-- A morphism slides past a cup on two strands to its right. -/
+@[reassoc]
+theorem comp_whiskerLeft_cup (x : (of n : TLCat R δ) ⟶ of m) :
+    x ≫ (of m ◁ cup : (of m : TLCat R δ) ⟶ of (m + 2)) =
+      (of n ◁ cup : (of n : TLCat R δ) ⟶ of (n + 2)) ≫ (x ▷ of 1) ▷ of 1 := by
+  rw [whiskerRight_of_one_of_one]
+  exact (congrArg (· ≫ _) (whiskerRight_of_zero x)).symm.trans (whisker_exchange x cup).symm
+
+/-- Adding a cup on the right and closing it by a cap multiplies by `δ`. -/
+@[reassoc]
+theorem whiskerLeft_cup_comp_whiskerLeft_cap (n : ℕ) :
+    (of n ◁ cup : (of n : TLCat R δ) ⟶ of (n + 2)) ≫ (of n ◁ cap : _ ⟶ of n) = δ • 𝟙 (of n) := by
+  refine (MonoidalCategory.whiskerLeft_comp _ _ _).symm.trans ?_
+  rw [cup_comp_cap, MonoidalLinear.whiskerLeft_smul, MonoidalCategory.whiskerLeft_id]
+  -- What remains is `of n ⊗ of 0 = of n`, which holds by definition (`TLCat.tensorObj_of`).
+  rfl
+
+end CupCap
+
 /-! ### Linearization is a monoidal functor -/
 
 /-- Linearization preserves left whiskerings. -/
@@ -620,6 +671,41 @@ theorem _root_.CategoryTheory.Functor.mapCap_def (F : TLCat R δ ⥤ D) [F.LaxMo
   (rfl)
 
 end MonoidalFunctor
+
+/-! ### The parity as a monoidal involution of the identity functor -/
+
+variable (R δ) in
+/-- The **parity** of the Temperley–Lieb category: the endomorphism `(-1) ^ n` of `of n`, natural
+because nonzero morphisms join objects of the same parity. -/
+noncomputable def parity : 𝟭 (TLCat R δ) ⟶ 𝟭 (TLCat R δ) where
+  app X := ((-1) ^ X.as : ℤˣ) • 𝟙 X
+  naturality X Y f := by
+    by_cases h : Even (X.as + Y.as)
+    · have h' : (-1 : ℤˣ) ^ X.as = (-1) ^ Y.as := neg_one_pow_congr (Nat.even_add.mp h)
+      simp [Units.smul_def, h']
+    · simp [hom_eq_zero_of_not_even h f]
+
+@[simp]
+theorem parity_app (X : TLCat R δ) : (parity R δ).app X = ((-1) ^ X.as : ℤˣ) • 𝟙 X := (rfl)
+
+@[simp]
+theorem parity_comp_parity : parity R δ ≫ parity R δ = 𝟙 _ := by
+  ext X
+  simp only [NatTrans.comp_app, parity_app, Linear.comp_units_smul, Category.comp_id, smul_smul,
+    Int.units_mul_self, one_smul, NatTrans.id_app, Functor.id_obj]
+
+instance : NatTrans.IsMonoidal (parity R δ) where
+  unit := by simp
+  tensor X Y := by
+    simp [Units.smul_def, pow_add, tensorHom_def, smul_smul, mul_comm]
+
+theorem parity_app_of_even {X : TLCat R δ} (h : Even X.as) :
+    (parity R δ).app X = 𝟙 X := by
+  rw [parity_app, h.neg_one_pow, one_smul]
+
+theorem parity_app_of_odd {X : TLCat R δ} (h : Odd X.as) :
+    (parity R δ).app X = -𝟙 X := by
+  rw [parity_app, h.neg_one_pow, Units.neg_smul, one_smul]
 
 end TLCat
 

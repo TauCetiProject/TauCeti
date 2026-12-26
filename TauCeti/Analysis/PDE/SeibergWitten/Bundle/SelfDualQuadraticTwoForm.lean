@@ -17,6 +17,11 @@ The Hodge star from `Bundle.HodgeStar` gives the self-dual model for
 with this smaller codomain. The model map `Orientation.HalfSpinModel.quadraticTwoFormSelfDualHom`
 is `C^n`, and the descent sends `C^n` families of positive half-spinors to `C^n` families of
 self-dual two-forms.
+
+The polarization `q'` descends in the same way, to the symmetric real-bilinear maps
+`SpinCStructure.quadraticTwoFormSelfDualPolar : W⁺ × W⁺ → Λ⁺` with `q'(ψ, ψ) = 2 q(ψ)` and
+`q(ψ + φ) = q(ψ) + q(φ) + q'(ψ, φ)` (`SpinCStructure.quadraticTwoFormSelfDual_add`).
+
 Real self-dual forms represent imaginary forms via multiplication by
 `i`, as in the pointwise `SeibergWitten.quadraticTwoForm`.
 
@@ -90,6 +95,37 @@ theorem contDiff_quadraticTwoFormSelfDualHom {n : ℕ∞ω} :
   rw [← he]
   exact p.contDiff.comp contDiff_quadraticTwoFormHom
 
+/-- The model polarization takes self-dual values, being a difference of values of `q`. -/
+theorem quadraticTwoFormPolarL_mem_selfDual (ψ φ : o.HalfSpinModel hQ b ρ hρ 1) :
+    quadraticTwoFormPolarL o hQ b ρ hρ ψ φ ∈ selfDual o hQ b := by
+  rw [quadraticTwoFormPolarL_eq_sub]
+  exact sub_mem (sub_mem (quadraticTwoFormHom_mem_selfDual _) (quadraticTwoFormHom_mem_selfDual _))
+    (quadraticTwoFormHom_mem_selfDual _)
+
+variable (o hQ b ρ hρ) in
+/-- **The polarization of the self-dual model quadratic map** `(ψ, φ) ↦ q'(ψ, φ)`, as a continuous
+real-bilinear map with values in the self-dual model. -/
+def quadraticTwoFormSelfDualPolarL :
+    o.HalfSpinModel hQ b ρ hρ 1 →L[ℝ] o.HalfSpinModel hQ b ρ hρ 1 →L[ℝ] selfDual o hQ b :=
+  ContinuousLinearMap.compL ℝ _ _ _ (selfDual o hQ b).orthogonalProjectionOnto ∘L
+    quadraticTwoFormPolarL o hQ b ρ hρ
+
+/-- Coercing the self-dual model polarization gives the ambient polarization. -/
+@[simp]
+theorem coe_quadraticTwoFormSelfDualPolarL (ψ φ : o.HalfSpinModel hQ b ρ hρ 1) :
+    (quadraticTwoFormSelfDualPolarL o hQ b ρ hρ ψ φ : TwoFormModel hQ b) =
+      quadraticTwoFormPolarL o hQ b ρ hρ ψ φ :=
+  congrArg Subtype.val (Submodule.orthogonalProjectionOnto_mem_subspace_eq_self
+    (⟨_, quadraticTwoFormPolarL_mem_selfDual ψ φ⟩ : selfDual o hQ b))
+
+/-- **`Spinᶜ` equivariance of the self-dual model polarization**: `q'(g ψ, g φ) = g q'(ψ, φ)`. -/
+theorem quadraticTwoFormSelfDualPolarL_smul_smul (g : SpinC) (ψ φ : o.HalfSpinModel hQ b ρ hρ 1) :
+    quadraticTwoFormSelfDualPolarL o hQ b ρ hρ (g • ψ) (g • φ) =
+      g • quadraticTwoFormSelfDualPolarL o hQ b ρ hρ ψ φ :=
+  Subtype.ext <| by
+    simp only [coe_smul_selfDual, coe_quadraticTwoFormSelfDualPolarL,
+      quadraticTwoFormPolarL_smul_smul]
+
 end Orientation.HalfSpinModel
 
 namespace TauCeti.SpinCStructure
@@ -129,6 +165,71 @@ theorem quadraticTwoFormSelfDual_smul_of_norm_eq_one (s : SpinCStructure F E 4)
   apply selfDualTwoFormBundleInclusion_injective
   simp only [selfDualTwoFormBundleInclusion_quadraticTwoFormSelfDual,
     quadraticTwoForm_smul_of_norm_eq_one s hu ψ]
+
+variable (o hQ b ρ hρ) in
+/-- **The polarization of the self-dual quadratic map** `W⁺_x → Hom_ℝ (W⁺_x, Λ⁺_s x)` on the
+positive half-spinor bundle, with values in the self-dual two-form bundle: the model polarization
+descended to the associated bundles
+(`TauCeti.SpinCStructure.quadraticTwoFormSelfDualPolar_mk`). -/
+def quadraticTwoFormSelfDualPolar (s : SpinCStructure F E 4) (x : X) :
+    s.halfSpinorBundle o hQ b ρ hρ 1 x →L[ℝ]
+      s.halfSpinorBundle o hQ b ρ hρ 1 x →L[ℝ] s.selfDualTwoFormBundle o hQ b x :=
+  AssociatedBundle.bilinearMap (quadraticTwoFormSelfDualPolarL o hQ b ρ hρ)
+    quadraticTwoFormSelfDualPolarL_smul_smul x
+
+/-- In a principal frame, the polarization is given by the self-dual model polarization. -/
+@[simp]
+theorem quadraticTwoFormSelfDualPolar_mk (s : SpinCStructure F E 4) {x : X} (p : s.P x)
+    (ψ φ : o.HalfSpinModel hQ b ρ hρ 1) :
+    s.quadraticTwoFormSelfDualPolar o hQ b ρ hρ x (AssociatedBundle.mk SpinC p ψ)
+        (AssociatedBundle.mk SpinC p φ) =
+      AssociatedBundle.mk SpinC p (quadraticTwoFormSelfDualPolarL o hQ b ρ hρ ψ φ) :=
+  AssociatedBundle.bilinearMap_mk (quadraticTwoFormSelfDualPolarL o hQ b ρ hρ)
+    quadraticTwoFormSelfDualPolarL_smul_smul p ψ φ
+
+/-- Including the self-dual polarization recovers the polarization in the two-form bundle. -/
+@[simp]
+theorem selfDualTwoFormBundleInclusion_quadraticTwoFormSelfDualPolar (s : SpinCStructure F E 4)
+    {x : X} (ψ φ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    s.selfDualTwoFormBundleInclusion o hQ b (s.quadraticTwoFormSelfDualPolar o hQ b ρ hρ x ψ φ) =
+      s.quadraticTwoFormPolarBundle o hQ b ρ hρ x ψ φ := by
+  obtain ⟨p, ψ, rfl⟩ := AssociatedBundle.exists_mk ψ
+  obtain ⟨φ, rfl⟩ := (AssociatedBundle.mk_bijective (G := SpinC)
+    (F := o.HalfSpinModel hQ b ρ hρ 1) p).2 φ
+  simp only [quadraticTwoFormSelfDualPolar_mk, selfDualTwoFormBundleInclusion_mk,
+    quadraticTwoFormPolarBundle_mk, coe_quadraticTwoFormSelfDualPolarL]
+
+/-- The polarization of the self-dual quadratic map is symmetric. -/
+theorem quadraticTwoFormSelfDualPolar_comm (s : SpinCStructure F E 4) {x : X}
+    (ψ φ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    s.quadraticTwoFormSelfDualPolar o hQ b ρ hρ x ψ φ =
+      s.quadraticTwoFormSelfDualPolar o hQ b ρ hρ x φ ψ := by
+  apply selfDualTwoFormBundleInclusion_injective
+  simp only [selfDualTwoFormBundleInclusion_quadraticTwoFormSelfDualPolar,
+    quadraticTwoFormPolarBundle_comm s ψ φ]
+
+/-- On the diagonal the polarization is twice the self-dual quadratic map:
+`q'(ψ, ψ) = 2 q(ψ)`. -/
+@[simp]
+theorem quadraticTwoFormSelfDualPolar_self (s : SpinCStructure F E 4) {x : X}
+    (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    s.quadraticTwoFormSelfDualPolar o hQ b ρ hρ x ψ ψ =
+      (2 : ℝ) • s.quadraticTwoFormSelfDual o hQ b ρ hρ ψ := by
+  apply selfDualTwoFormBundleInclusion_injective
+  simp only [map_smul, selfDualTwoFormBundleInclusion_quadraticTwoFormSelfDualPolar,
+    quadraticTwoFormPolarBundle_self, selfDualTwoFormBundleInclusion_quadraticTwoFormSelfDual]
+
+/-- **Real polarization of the self-dual quadratic map**: `q(ψ + φ) = q(ψ) + q(φ) + q'(ψ, φ)` in
+the self-dual two-form bundle. -/
+theorem quadraticTwoFormSelfDual_add (s : SpinCStructure F E 4) {x : X}
+    (ψ φ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    s.quadraticTwoFormSelfDual o hQ b ρ hρ (ψ + φ) =
+      s.quadraticTwoFormSelfDual o hQ b ρ hρ ψ + s.quadraticTwoFormSelfDual o hQ b ρ hρ φ +
+        s.quadraticTwoFormSelfDualPolar o hQ b ρ hρ x ψ φ := by
+  apply selfDualTwoFormBundleInclusion_injective
+  simp only [map_add, selfDualTwoFormBundleInclusion_quadraticTwoFormSelfDual,
+    selfDualTwoFormBundleInclusion_quadraticTwoFormSelfDualPolar, quadraticTwoForm_add,
+    LinearEquiv.apply_symm_apply]
 
 end TauCeti.SpinCStructure
 
@@ -183,3 +284,14 @@ theorem TauCeti.SpinCStructure.contMDiff_quadraticTwoFormSelfDual (s : SpinCStru
       (fun p : TotalSpace S⁺ (s.halfSpinorBundle o hQ b ρ hρ 1) ↦
         TotalSpace.mk' Λ⁺ p.proj (s.quadraticTwoFormSelfDual o hQ b ρ hρ p.snd)) :=
   ContMDiff.quadraticTwoFormSelfDual (f := TotalSpace.proj) (ψ := TotalSpace.snd) contMDiff_id
+
+/-- The polarization of the self-dual quadratic map is the `C^n` section of the iterated Hom bundle
+`Hom (W⁺, Hom (W⁺, Λ⁺))` descended from the model polarization, for every `n`. It takes priority
+over `TauCeti.AssociatedBundle.bilinearSection_apply`, so that `simp` reaches the named
+polarization. -/
+@[simp high]
+theorem TauCeti.SpinCStructure.bilinearSection_quadraticTwoFormSelfDualPolarL_apply
+    (s : SpinCStructure F E 4) (x : X) :
+    AssociatedBundle.bilinearSection n IB s.P (quadraticTwoFormSelfDualPolarL o hQ b ρ hρ)
+      quadraticTwoFormSelfDualPolarL_smul_smul x = s.quadraticTwoFormSelfDualPolar o hQ b ρ hρ x :=
+  AssociatedBundle.bilinearSection_apply _ _ x

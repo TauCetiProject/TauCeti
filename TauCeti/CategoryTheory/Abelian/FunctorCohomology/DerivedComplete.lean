@@ -5,17 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.Grp.ZModuleEquivalence
-public import Mathlib.Algebra.Category.ModuleCat.Projective
-public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
+public import Mathlib.Algebra.Category.Grp.AB
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
+public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.FunctorCategory
 public import TauCeti.Algebra.Category.ModuleCat.Basic
 public import TauCeti.Algebra.Regular.SMul
+public import TauCeti.Algebra.Homology.DerivedCategory.Ext.Product
 public import TauCeti.Algebra.Homology.DerivedCategory.Ext.WithAction
 public import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
-public import TauCeti.CategoryTheory.Preadditive.Projective.FunctorCategory
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 
 /-!
@@ -39,7 +38,7 @@ in which `a • x` is the push-forward of `x` along multiplication by `a` on the
   is a multiple of `a` (`TauCeti.ModShortExact.exists_smul_eq_of_comp_mk₀_eq_zero`).
 * `CategoryTheory.Functor.isDerivedComplete_extWithAction`: if every value `Φ(A)` is derived
   `I`-complete for an ideal `I` of `S`, then every cohomology group `Extⁿ(N, Φ)` is derived
-  `I`-complete, under the size hypotheses stated there.
+  `I`-complete.
 * `CategoryTheory.Functor.IsExtComparisonBijective.of_mod`: the adic step. If a comparison of
   coefficient functors is bijective after reduction modulo `a`, and the cohomology groups are
   derived `a`-complete, then the comparison is bijective.
@@ -158,208 +157,103 @@ variable {C : Type u} [Category.{v} C] [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
 /-! ### Derived completeness of cohomology -/
 
 omit [HasExt (C ⥤ AddCommGrpCat)] in
-/-- Injectivity of the telescope map on sequences of morphisms `N ⟶ Φ`: a sequence killed
-by it vanishes at every object and every element, by derived completeness of the values. -/
-private lemma injective_telescope_hom {f : S} {I : Ideal S} (hf : f ∈ I)
-    (hΦ : ∀ A : C, IsDerivedComplete I (Φ.obj A)) (N : C ⥤ AddCommGrpCat.{w}) :
-    Function.Injective fun (g : ℕ → (N ⟶ moduleCoeff Φ)) (j : ℕ) ↦
-      g j - g (j + 1) ≫ (moduleScalarAction Φ f).asHom := by
-  classical
-  have h_act (A : C) (x : Φ.obj A) :
-      ((moduleScalarAction Φ f).asHom.app A) x = f • x :=
-    moduleScalarAction_app_apply Φ f A x
-  intro g₁ g₂ h
-  funext j
-  ext A x
-  have key : ∀ (g : ℕ → (N ⟶ moduleCoeff Φ)) (i : ℕ),
-      ((g i).app A) x - ((moduleScalarAction Φ f).asHom.app A) (((g (i + 1)).app A) x) =
-        ((g i - g (i + 1) ≫ (moduleScalarAction Φ f).asHom).app A) x := by
-    intro g i
-    -- Definitional: natural-transformation subtraction and composition are defined
-    -- pointwise, and the forgetful-functor coercion is the identity on elements, so
-    -- both sides are the same term once these definitions are unfolded.
-    rfl
-  have ht : telescope (Φ.obj A) f (fun i ↦ (g₁ i).app A x) =
-      telescope (Φ.obj A) f (fun i ↦ (g₂ i).app A x) := by
-    funext i
-    rw [telescope_apply, telescope_apply, ← h_act, ← h_act, key, key]
-    exact congrArg (fun θ ↦ (θ.app A) x) (congrFun h i)
-  have hinj := ((hΦ A).bijective hf).1 ht
-  rw [funext_iff] at hinj
-  exact hinj j
+variable (Φ) in
+/-- The functor `A ↦ (ℕ → Φ A)` of sequences in the values of `Φ`. -/
+private def seqCoeff : C ⥤ AddCommGrpCat.{w} where
+  obj A := AddCommGrpCat.of (ℕ → Φ.obj A)
+  map φ := AddCommGrpCat.ofHom ((Φ.map φ).hom.toAddMonoidHom.compLeft ℕ)
 
 omit [HasExt (C ⥤ AddCommGrpCat)] in
-/-- Surjectivity of the telescope map on sequences of morphisms `N ⟶ Φ`: solve the telescope
-equation at every object and element; the solutions are additive and natural because the
-telescope inverse is linear and commutes with postcomposition by linear maps. -/
-private lemma surjective_telescope_hom {f : S} {I : Ideal S} (hf : f ∈ I)
-    (hΦ : ∀ A : C, IsDerivedComplete I (Φ.obj A)) (N : C ⥤ AddCommGrpCat.{w}) :
-    Function.Surjective fun (g : ℕ → (N ⟶ moduleCoeff Φ)) (j : ℕ) ↦
-      g j - g (j + 1) ≫ (moduleScalarAction Φ f).asHom := by
-  classical
-  -- The inverse of the telescope map on sequences in `Φ A`.
-  set e : ∀ A : C, (ℕ → Φ.obj A) ≃ₗ[S] (ℕ → Φ.obj A) :=
-    fun A ↦ LinearEquiv.ofBijective (telescope (Φ.obj A) f) ((hΦ A).bijective hf)
-  have h_act (A : C) (x : Φ.obj A) :
-      ((moduleScalarAction Φ f).asHom.app A) x = f • x :=
-    moduleScalarAction_app_apply Φ f A x
-  intro h
-  let g : ℕ → (N ⟶ moduleCoeff Φ) := fun j ↦
-    { app := fun A ↦ AddCommGrpCat.ofHom
-        { toFun := fun x ↦ (e A).symm (fun k ↦ (h k).app A x) j
-          map_zero' := by
-            rw [show (fun k ↦ (h k).app A (0 : N.obj A)) = 0 from
-              funext fun k ↦ by simp, map_zero]
-            rfl
-          map_add' := fun x y ↦ by
-            rw [show (fun k ↦ (h k).app A (x + y)) =
-                (fun k ↦ (h k).app A x) + (fun k ↦ (h k).app A y) from
-              funext fun k ↦ by simp]
-            exact congrFun (_root_.map_add (e A).symm _ _) j }
-      naturality := by
-        intro A B φ
-        ext x
-        -- `change` unfolds the applications of the two composite morphisms to the
-        -- pointwise telescope-inverse expressions; the composites' homs are not a
-        -- rewrite normal form here.
-        change (e B).symm (fun k ↦ (h k).app B ((N.map φ) x)) j =
-          (Φ.map φ).hom ((e A).symm (fun k ↦ (h k).app A x) j)
-        rw [show (fun k ↦ (h k).app B ((N.map φ) x)) =
-            fun k ↦ (Φ.map φ).hom ((h k).app A x) from
-          funext fun k ↦ (h k).naturality_apply φ x]
-        rw [telescope_symm_compLeft ((hΦ A).bijective hf) ((hΦ B).bijective hf)
-          (Φ.map φ).hom (fun k ↦ (h k).app A x)] }
-  refine ⟨g, funext fun j ↦ ?_⟩
-  ext A x
-  have hg (i : ℕ) : ((g i).app A) x = (e A).symm (fun k ↦ (h k).app A x) i := rfl
-  -- `change` unfolds the application of the difference of the two morphisms pointwise.
-  change ((g j).app A) x - ((moduleScalarAction Φ f).asHom.app A) (((g (j + 1)).app A) x) =
-    ((h j).app A) x
-  rw [hg, hg, h_act]
-  have htel : telescope (Φ.obj A) f ((e A).symm (fun k ↦ (h k).app A x)) =
-      fun k ↦ (h k).app A x :=
-    (e A).apply_symm_apply _
-  have hcong := congrFun htel j
-  rw [telescope_apply] at hcong
-  exact hcong
+variable (Φ) in
+/-- The evaluation of sequences at `k`. -/
+private def seqCoeffProj (k : ℕ) : seqCoeff Φ ⟶ moduleCoeff Φ where
+  app A := AddCommGrpCat.ofHom (Pi.evalAddMonoidHom (fun _ ↦ Φ.obj A) k)
 
 omit [HasExt (C ⥤ AddCommGrpCat)] in
-/-- The telescope map for `f ∈ I` on `Ext⁰(N, Φ)`, transferred along
-`Ext.addEquiv₀` to sequences of morphisms `N ⟶ Φ`, is bijective when every `Φ A` is derived
-`I`-complete: at every object it is the telescope map of `Φ A`, evaluated pointwise. -/
-private lemma bijective_telescope_hom {f : S} {I : Ideal S} (hf : f ∈ I)
-    (hΦ : ∀ A : C, IsDerivedComplete I (Φ.obj A)) (N : C ⥤ AddCommGrpCat.{w}) :
-    Bijective fun (g : ℕ → (N ⟶ moduleCoeff Φ)) (j : ℕ) ↦
-      g j - g (j + 1) ≫ (moduleScalarAction Φ f).asHom :=
-  ⟨injective_telescope_hom hf hΦ N, surjective_telescope_hom hf hΦ N⟩
+variable (Φ) in
+/-- `seqCoeff Φ` as a fan over the constant family `moduleCoeff Φ`, with the evaluations. -/
+private def seqCoeffFan : Limits.Fan fun _ : ℕ ↦ moduleCoeff Φ :=
+  Limits.Fan.mk (seqCoeff Φ) (seqCoeffProj Φ)
 
-/-- Degree zero of `isDerivedComplete_extWithAction`: the telescope map on `Ext⁰(N, Φ)` is
-bijective, by transfer along `Ext.addEquiv₀`. -/
-private lemma bijective_telescope_extWithAction_zero {f : S} {I : Ideal S} (hf : f ∈ I)
-    (hΦ : ∀ A : C, IsDerivedComplete I (Φ.obj A)) (N : C ⥤ AddCommGrpCat.{w}) :
-    Bijective (telescope (ExtWithAction (moduleScalarAction Φ) N 0) f) := by
-  classical
-  -- The additive identification of `Ext⁰` classes with morphisms, applied degreewise.
-  let E : (ℕ → ExtWithAction (moduleScalarAction Φ) N 0) ≃ (ℕ → (N ⟶ moduleCoeff Φ)) :=
-    Equiv.piCongrRight fun _ ↦
-      ((ExtWithAction.toExt (moduleScalarAction Φ)).trans Ext.addEquiv₀).toEquiv
-  -- The identification `E` is the composite of the two wrappers `toExt` and `addEquiv₀`;
-  -- its pointwise form is a definitional unfolding of the wrappers.
-  have hE : ∀ (x : ℕ → ExtWithAction (moduleScalarAction Φ) N 0) (j : ℕ),
-      E x j = Ext.addEquiv₀ (ExtWithAction.toExt (moduleScalarAction Φ) (x j)) :=
-    fun _ _ ↦ rfl
-  have hcomm : ∀ x : ℕ → ExtWithAction (moduleScalarAction Φ) N 0,
-      E (telescope _ f x) = (fun (g : ℕ → (N ⟶ moduleCoeff Φ)) (j : ℕ) ↦
-        g j - g (j + 1) ≫ (moduleScalarAction Φ f).asHom) (E x) := by
-    intro x
-    funext j
-    -- `change` beta-reduces the application of the telescope-shaped lambda on the right.
-    change E (telescope _ f x) j =
-      E x j - E x (j + 1) ≫ (moduleScalarAction Φ f).asHom
-    rw [hE, hE, hE, telescope_apply, _root_.map_sub, ExtWithAction.toExt_smul,
-      _root_.map_sub]
-    congr 1
-    exact TauCeti.ext_addEquiv₀_comp_mk₀ _ _
-  have hbij := bijective_telescope_hom hf hΦ N
-  have hcomp : Bijective (E ∘ (telescope _ f)) := by
-    have h1 : E ∘ (telescope _ f) = (fun (g : ℕ → (N ⟶ moduleCoeff Φ)) (j : ℕ) ↦
-        g j - g (j + 1) ≫ (moduleScalarAction Φ f).asHom) ∘ E := funext hcomm
-    rw [h1]
-    exact hbij.comp E.bijective
-  exact (E.bijective.of_comp_iff' _).1 hcomp
+omit [HasExt (C ⥤ AddCommGrpCat)] in
+private lemma seqCoeffProj_app_apply (k : ℕ) (A : C) (x : (seqCoeff Φ).obj A) :
+    ((seqCoeffProj Φ k).app A).hom x = (x : ℕ → Φ.obj A) k :=
+  rfl
+
+omit [HasExt (C ⥤ AddCommGrpCat)] in
+/-- `seqCoeff Φ` is the product of countably many copies of `moduleCoeff Φ`: at every object it
+is the product cone of `AddCommGrpCat`. -/
+private def isLimitSeqCoeffFan : Limits.IsLimit (seqCoeffFan Φ) :=
+  Limits.evaluationJointlyReflectsLimits _ fun A ↦
+    (Limits.isLimitMapConeFanMkEquiv ((evaluation _ _).obj A) _ (seqCoeffProj Φ)).symm
+      (AddCommGrpCat.HasLimit.productLimitCone fun _ : ℕ ↦ (moduleCoeff Φ).obj A).isLimit
+
+omit [HasExt (C ⥤ AddCommGrpCat)] in
+/-- The telescope map of `f`, applied pointwise to sequences in the values of `Φ`. -/
+private def telescopeNatTrans (f : S) : seqCoeff Φ ⟶ seqCoeff Φ where
+  app A := AddCommGrpCat.ofHom (telescope (Φ.obj A) f).toAddMonoidHom
+  naturality A B φ := by
+    ext x
+    funext k
+    -- the components of `seqCoeff Φ` on morphisms are `compLeft` and those of this map are
+    -- `telescope`, by definition, so naturality is `compLeft_comp_telescope`
+    exact congrFun (LinearMap.congr_fun (compLeft_comp_telescope f (Φ.map φ).hom) x).symm k
+
+omit [HasExt (C ⥤ AddCommGrpCat)] in
+private lemma telescopeNatTrans_app_apply (f : S) (A : C) (x : (seqCoeff Φ).obj A) (k : ℕ) :
+    (((telescopeNatTrans f).app A).hom x : ℕ → Φ.obj A) k =
+      (x : ℕ → Φ.obj A) k - f • (x : ℕ → Φ.obj A) (k + 1) :=
+  telescope_apply f _ k
+
+omit [HasExt (C ⥤ AddCommGrpCat)] in
+/-- Evaluating the pointwise telescope map at `k` gives `x k - f • x (k + 1)`. -/
+private lemma telescopeNatTrans_comp_proj (f : S) (k : ℕ) :
+    telescopeNatTrans f ≫ seqCoeffProj Φ k =
+      seqCoeffProj Φ k - seqCoeffProj Φ (k + 1) ≫ (moduleScalarAction Φ f).asHom := by
+  refine NatTrans.ext (funext fun A ↦ ?_)
+  rw [NatTrans.comp_app, NatTrans.app_sub, NatTrans.comp_app]
+  ext x
+  rw [AddCommGrpCat.hom_sub, AddCommGrpCat.hom_comp, AddCommGrpCat.hom_comp,
+    AddMonoidHom.comp_apply, sub_apply, AddMonoidHom.comp_apply, moduleScalarAction_app_apply,
+    seqCoeffProj_app_apply, seqCoeffProj_app_apply, seqCoeffProj_app_apply,
+    telescopeNatTrans_app_apply]
 
 /-- If every value of `Φ` is derived `I`-complete, then every cohomology group
 `Extⁿ(N, Φ)` is derived `I`-complete: derived completeness of the coefficients passes to
 functor cohomology in every degree. For the principal ideal `I = Ideal.span {a}` this is
 the completeness input that the adic comparison step `IsExtComparisonBijective.of_mod`
-consumes. The two size hypotheses assume coproducts in `AddCommGrpCat.{w}` indexed by the
-objects of `C` and by the hom-sets of `C`. They do not hold for `C = TauCeti.TestRingCat.{u}`
-with coefficients in `ModuleCat.{u}`: `TestRingCat.{u}` is a `Type (u + 1)`, and
-`AddCommGrpCat.{u}` has no coproducts indexed by a `Type (u + 1)`. At that universe the
-statement is therefore not currently available at that universe. -/
+consumes. -/
 theorem isDerivedComplete_extWithAction {I : Ideal S}
-    [Limits.HasColimitsOfShape (Discrete C) AddCommGrpCat.{w}]
-    [∀ a b : C, Limits.HasCoproductsOfShape (a ⟶ b) AddCommGrpCat.{w}]
     (hΦ : ∀ A : C, IsDerivedComplete I (Φ.obj A))
     (N : C ⥤ AddCommGrpCat.{w}) (n : ℕ) :
     IsDerivedComplete I (ExtWithAction (moduleScalarAction Φ) N n) := by
-  -- Remark (not part of the result): the product-over-`ℕ` argument (cohomology commutes
-  -- with the product of the telescope coefficients) would avoid the size hypotheses, but
-  -- it needs a lemma that `Ext` commutes with products in the second variable, which is
-  -- not currently available.
-  have key : ∀ n : ℕ, ∀ N : C ⥤ AddCommGrpCat.{w},
-      IsDerivedComplete I (ExtWithAction (moduleScalarAction Φ) N n) := by
-    intro n
-    induction n with
-    | zero =>
-      intro N
-      exact isDerivedComplete_iff.mpr
-        (fun f hf ↦ bijective_telescope_extWithAction_zero hf hΦ N)
-    | succ n ih =>
-      -- Dimension shifting: for a projective presentation `0 → K → P → N → 0`, the
-      -- connecting homomorphism identifies `Extⁿ⁺¹(N, Φ)` with the quotient of
-      -- `Extⁿ(K, Φ)` by the image of `Extⁿ(P, Φ)`, and derived completeness passes to
-      -- that quotient (`IsDerivedComplete.quotient_range`).
-      intro N
-      classical
-      -- The size hypotheses are consumed here: the projective presentation of a functor
-      -- is built from coproducts over the objects and morphisms of `C`.
-      obtain ⟨pres⟩ :=
-        letI : EnoughProjectives AddCommGrpCat.{w} :=
-          (CategoryTheory.Equivalence.enoughProjectives_iff
-            (forget₂ (ModuleCat.{w} ℤ) AddCommGrpCat.{w}).asEquivalence).mp inferInstance
-        EnoughProjectives.presentation N
-      let S : ShortComplex (C ⥤ AddCommGrpCat.{w}) :=
-        ShortComplex.mk (Limits.kernel.ι pres.f) pres.f (Limits.kernel.condition pres.f)
-      have hS : S.ShortExact :=
-        ShortComplex.ShortExact.mk' (S.exact_of_f_is_kernel (Limits.kernelIsKernel _))
-          inferInstance pres.epi
-      have hSub : Subsingleton (ExtWithAction (moduleScalarAction Φ) S.X₂ (n + 1)) :=
-        letI : Projective pres.p := pres.projective
-        Ext.subsingleton_of_projective S.X₂ _ _
-      -- The connecting homomorphism `Extⁿ(N, Φ) → Extⁿ⁺¹` in the contravariant long exact
-      -- sequence, as an `S`-linear map out of the syzygy's cohomology.
-      let δ := ExtWithAction.precompLinearMap (moduleScalarAction Φ) hS.extClass (add_comm 1 n)
-      let gP := ExtWithAction.precompLinearMap (moduleScalarAction Φ) (Ext.mk₀ S.f) (zero_add n)
-      have hexact₂ : Function.Exact gP δ :=
-        ExtWithAction.exact_precompLinearMap_mk₀_f_extClass (moduleScalarAction Φ) hS n
-      have hexact₃ : Function.Exact δ
-          (ExtWithAction.precompLinearMap (moduleScalarAction Φ) (Ext.mk₀ S.g)
-            (zero_add (n + 1))) :=
-        ExtWithAction.exact_precompLinearMap_extClass_mk₀_g (moduleScalarAction Φ) hS n
-      have hsurj : Surjective δ := by
-        intro y
-        refine (hexact₃ y).1 ?_
-        exact @Subsingleton.elim _ hSub _ _
-      have hker : LinearMap.ker δ = LinearMap.range gP := by
-        apply Submodule.ext
-        intro x
-        simp only [LinearMap.mem_ker, LinearMap.mem_range]
-        exact hexact₂ x
-      have e := LinearMap.quotKerEquivOfSurjective δ hsurj
-      rw [hker] at e
-      exact (ih S.X₂).quotient_range (ih S.X₁) gP |>.of_linearEquiv e
-  exact key n N
+  -- Since `Ext` commutes with countable products, the telescope map of `f` on sequences in
+  -- `Extⁿ(N, Φ)` is postcomposition with the pointwise telescope map, which is an isomorphism.
+  refine isDerivedComplete_iff.2 fun f hf ↦ ?_
+  let ρ := moduleScalarAction Φ
+  let B : Ext N (seqCoeff Φ) n → (ℕ → ExtWithAction ρ N n) := fun e j ↦
+    (ExtWithAction.toExt ρ).symm (e.comp (Ext.mk₀ (seqCoeffProj Φ j)) (add_zero n))
+  have hB : Bijective B :=
+    (Equiv.piCongrRight fun _ ↦ (ExtWithAction.toExt ρ).symm.toEquiv).bijective.comp
+      (Ext.bijective_comp_mk₀_fan_proj N isLimitSeqCoeffFan n)
+  -- the underlying map of each component is `telescope (Φ.obj A) f`
+  -- (`telescopeNatTrans_app_apply`), which is bijective by derived completeness
+  have (A : C) : IsIso ((telescopeNatTrans (Φ := Φ) f).app A) :=
+    (ConcreteCategory.isIso_iff_bijective _).2 ((hΦ A).bijective hf)
+  have : IsIso (telescopeNatTrans (Φ := Φ) f) := NatIso.isIso_of_isIso_app _
+  let τ := asIso (telescopeNatTrans (Φ := Φ) f)
+  let T := extAddEquivOfIso (Iso.refl N) τ n
+  have hcomm : telescope _ f ∘ B = B ∘ T := by
+    funext e j
+    apply (ExtWithAction.toExt ρ).injective
+    simp only [Function.comp_apply, telescope_apply, B, T, ρ, extAddEquivOfIso_apply,
+      Iso.refl_inv, Ext.mk₀_id_comp,
+      ExtWithAction.toExt_smul, AddEquiv.apply_symm_apply, Ext.comp_assoc_of_second_deg_zero,
+      Ext.mk₀_comp_mk₀, τ, asIso_hom, telescopeNatTrans_comp_proj, sub_eq_add_neg, Ext.mk₀_add,
+      Ext.mk₀_neg, Ext.comp_add, Ext.comp_neg, _root_.map_add, _root_.map_neg]
+  have h := hB.comp T.bijective
+  rw [← hcomm] at h
+  exact (Bijective.of_comp_iff _ hB).1 h
 
 /-! ### The adic step -/
 

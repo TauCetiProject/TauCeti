@@ -6,8 +6,8 @@ Authors: Codex
 module
 
 public import Mathlib.AlgebraicGeometry.Noetherian
-import Mathlib.AlgebraicGeometry.PullbackCarrier
 public import TauCeti.AlgebraicGeometry.Fibers.SubsetOpen
+public import TauCeti.AlgebraicGeometry.RationalPoint.Dense
 public import TauCeti.AlgebraicGeometry.RationalPoint.Over
 public import TauCeti.Topology.Constructible.Jacobson
 
@@ -20,7 +20,8 @@ This compares the full scheme image, which can contain nonclosed points, with th
 rational points. No reducedness, smoothness or separability hypothesis is needed.
 
 Constructible subsets of a locally finite-type scheme are determined by their rational
-points; in particular a nonempty locally closed subset contains a rational point. Chevalley's
+points; in particular a nonempty locally closed subset contains a rational point, so the
+rational points are dense (`Over.denseRange_pointValue`). Chevalley's
 theorem, applied over the affine opens of a locally finite-type target, therefore detects on
 rational points the inclusion of the image of a morphism from a locally finite-type scheme in the
 image of a quasi-compact morphism from a locally finite-type scheme, and the surjectivity of a
@@ -233,3 +234,21 @@ theorem mem_fiberSubsetOpen_iff_forall_rationalPoint
     exact hxV (h x hx)
 
 end CategoryTheory.Over.Hom
+
+namespace CategoryTheory.Over
+
+open AlgebraicGeometry
+
+universe u
+
+variable {k : Type u} [Field k] [IsAlgClosed k]
+
+/-- Over an algebraically closed field, the underlying points of the rational points of a
+locally finite-type scheme are dense. -/
+theorem denseRange_pointValue (A : Over (Spec (.of k))) [LocallyOfFiniteType A.hom] :
+    DenseRange (pointValue : (𝟙_ (Over (Spec (.of k))) ⟶ A) → A.left) := by
+  refine dense_iff_inter_open.mpr fun U hU hne ↦ ?_
+  obtain ⟨p, hp, hx⟩ := hU.isLocallyClosed.exists_rationalPoint_mem A.hom hne
+  exact ⟨_, hx, Over.homMk p hp, rfl⟩
+
+end CategoryTheory.Over

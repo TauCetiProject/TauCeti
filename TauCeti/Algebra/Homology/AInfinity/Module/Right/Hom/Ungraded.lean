@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Block
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Ungraded.Matrix
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Finset.Range
-import TauCeti.Algebra.Homology.AInfinity.Module.Right.Block
 import TauCeti.LinearAlgebra.Multilinear.Comp.Split
-import TauCeti.LinearAlgebra.Multilinear.Restrict
 
 /-!
 # Morphisms of ungraded `A∞` right modules
@@ -83,16 +82,8 @@ a DG algebra in characteristic two they forget to morphisms of this kind
   whose idempotents are cycles, the maps induced by strictly unital morphisms and homotopies
   preserve the box tensor products over the idempotents
   (`TauCeti.LowDimTopology.Bordered.TypeA.Invariance`).
-* **Restriction.** If submodules `P ⊆ M` and `P' ⊆ M'` carry module structures whose operations
-  are those of `M` and `M'`, such as the restricted modules
-  (`TauCeti.UngradedAInfinityRightModule.restrict`), a morphism whose components send `P` into
-  `P'` restricts to a morphism between them (`TauCeti.UngradedAInfinityRightModuleHom.restrict`),
-  compatibly with identities and composites, and likewise for homotopies
-  (`TauCeti.UngradedAInfinityRightModuleHom.Homotopy.restrict`), including homotopies out of a
-  composite, read as homotopies out of the composite of the restrictions
-  (`TauCeti.UngradedAInfinityRightModuleHom.Homotopy.restrictComp`). This is how the morphisms
-  induced on box tensor products pass to the box tensor products over the idempotents
-  (`TauCeti.LowDimTopology.Bordered.TypeAA.TensorHom`).
+* **Restriction.** Morphisms and homotopies whose components preserve submodules restrict to them;
+  see `TauCeti.Algebra.Homology.AInfinity.Module.Right.Hom.Ungraded.Restrict`.
 
 ## Main definitions
 
@@ -100,6 +91,7 @@ a DG algebra in characteristic two they forget to morphisms of this kind
 * `TauCeti.UngradedAInfinityRightModuleHom.cone`: its mapping cone.
 * `TauCeti.UngradedAInfinityRightModuleHom.relation`: the left-hand side of the relation of length
   `n` of a family of components, as a multilinear map.
+* `TauCeti.UngradedAInfinityRightModuleHom.compMap`: the composite of two families of components.
 * `TauCeti.UngradedAInfinityRightModuleHom.ofCone`: the morphism given by the off-diagonal
   components of a block triangular module.
 * `TauCeti.UngradedAInfinityRightModuleHom.ofLinearMap`: the strict morphism of a linear map
@@ -123,11 +115,6 @@ a DG algebra in characteristic two they forget to morphisms of this kind
 * `TauCeti.UngradedAInfinityRightModuleHom.IsStrictlyUnital` and
   `TauCeti.UngradedAInfinityRightModuleHom.Homotopy.IsStrictlyUnital`: strictly unital morphisms
   and homotopies.
-* `TauCeti.UngradedAInfinityRightModuleHom.restrict` and
-  `TauCeti.UngradedAInfinityRightModuleHom.Homotopy.restrict`: the restrictions of a morphism and
-  of a homotopy to submodules preserved by the components.
-* `TauCeti.UngradedAInfinityRightModuleHom.Homotopy.restrictComp`: the restriction of a homotopy
-  out of a composite, as a homotopy out of the composite of the restrictions.
 
 ## Main results
 
@@ -135,7 +122,10 @@ a DG algebra in characteristic two they forget to morphisms of this kind
   and `m'₁`, over a ring of characteristic two.
 * `TauCeti.UngradedAInfinityRightModuleHom.cone_act_zero_eq_mappingCone`: the differential `m₁` of
   the mapping cone of `f` is the mapping cone of `f₁`.
-* `TauCeti.UngradedAInfinityRightModuleHom.comp_map_apply`: the components of a composite.
+* `TauCeti.UngradedAInfinityRightModuleHom.relation_compMap`: the Leibniz rule of the relation for
+  the composite of two families.
+* `TauCeti.UngradedAInfinityRightModuleHom.comp_map` and
+  `TauCeti.UngradedAInfinityRightModuleHom.comp_map_apply`: the components of a composite.
 * `TauCeti.UngradedAInfinityRightModuleHom.comp_id`,
   `TauCeti.UngradedAInfinityRightModuleHom.id_comp` and
   `TauCeti.UngradedAInfinityRightModuleHom.comp_assoc`: the identity and associativity laws.
@@ -155,11 +145,6 @@ a DG algebra in characteristic two they forget to morphisms of this kind
 * `TauCeti.UngradedAInfinityRightModuleHom.Homotopy.IsStrictlyUnital.compRight` and
   `TauCeti.UngradedAInfinityRightModuleHom.Homotopy.IsStrictlyUnital.compLeft`: a strictly unital
   homotopy composed with a strictly unital morphism is strictly unital.
-* `TauCeti.UngradedAInfinityRightModuleHom.restrict_id` and
-  `TauCeti.UngradedAInfinityRightModuleHom.restrict_comp`: restriction preserves identities and
-  composites.
-* `TauCeti.UngradedAInfinityRightModuleHom.comp_map_mem`: the components of a composite preserve
-  submodules preserved by those of its factors.
 
 ## References
 
@@ -750,31 +735,63 @@ variable (ψ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) 
 
 /-- The composite terms of a family `ψ` after a family `φ`: the component of length `n` is the sum
 over `i + j = n` of `ψ_{j+1}(φ_{i+1}(m, a₁, …, aᵢ), aᵢ₊₁, …, aₙ)`. -/
-private noncomputable def compMap (n : ℕ) :
+noncomputable def compMap (n : ℕ) :
     MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M'') :=
   ∑ k : Fin (n + 1), (ψ (n - k)).compSplit (φ k) (by omega : (k : ℕ) + (n - k) = n)
 
-private theorem compMap_apply (n : ℕ) (a : Fin n → A) (m : M) :
+/-- The composite terms of `ψ` after `φ` on their inputs. -/
+theorem compMap_apply (n : ℕ) (a : Fin n → A) (m : M) :
     compMap ψ φ n a m = ∑ k : Fin (n + 1), ψ (n - k)
       (fun l => a ⟨k + l, by have := l.isLt; omega⟩)
       (φ k (fun l => a ⟨l, by have := l.isLt; have := k.isLt; omega⟩) m) := by
   simp only [compMap, _root_.sum_apply, LinearMap.sum_apply, MultilinearMap.compSplit_apply]
+
+/-- The composite terms with the zero family applied last vanish. -/
+@[simp]
+theorem compMap_zero_left (n : ℕ) :
+    compMap (0 : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M' →ₗ[R] M''))
+      φ n = 0 := by ext; simp [compMap_apply]
+
+/-- The composite terms with the zero family applied first vanish. -/
+@[simp]
+theorem compMap_zero_right (n : ℕ) :
+    compMap ψ (0 : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M'))
+      n = 0 := by ext; simp [compMap_apply]
+
+/-- The composite terms are additive in the family applied last. -/
+theorem compMap_add_left
+    (ψ' : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M' →ₗ[R] M'')) (n : ℕ) :
+    compMap (fun k => ψ k + ψ' k) φ n = compMap ψ φ n + compMap ψ' φ n := by
+  ext; simp [compMap_apply, sum_add_distrib]
+
+/-- The composite terms are additive in the family applied first. -/
+theorem compMap_add_right
+    (φ' : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M')) (n : ℕ) :
+    compMap ψ (fun k => φ k + φ' k) n = compMap ψ φ n + compMap ψ φ' n := by
+  ext; simp [compMap_apply, sum_add_distrib]
 
 private theorem segOp_compMap (b : ℕ → A) (i n : ℕ) (m : M) :
     segOp (compMap ψ φ) b i n m =
       ∑ k ∈ range (n + 1), segOp ψ b (i + k) (n - k) (segOp φ b i k m) := by
   rw [segOp, compMap_apply, sum_comp_seg]
 
+/-- The composite terms of `ψ` after `φ` on a block split it into two consecutive blocks. -/
+theorem compMap_seqBlock (b : ℕ → A) (i n : ℕ) (m : M) :
+    compMap ψ φ n (seqBlock b i n) m =
+      ∑ k ∈ range (n + 1), ψ (n - k) (seqBlock b (i + k) (n - k)) (φ k (seqBlock b i k) m) :=
+  segOp_compMap ψ φ b i n m
+
 /-- The relation of a family on a block, with the arities and positions of all its terms. -/
-private theorem relation_seqBlock (b : ℕ → A) (i s : ℕ) (m : M) :
+theorem relation_seqBlock (b : ℕ → A) (i s : ℕ) (m : M) :
     relation Mm Mm' φ s (seqBlock b i s) m =
-      ∑ k ∈ range (s + 1), segOp φ b (i + k) (s - k) (segOp Mm.act b i k m) +
-        ∑ k ∈ range (s + 1), segOp Mm'.act b (i + k) (s - k) (segOp φ b i k m) +
-        ∑ l ∈ range s, segOp φ (Function.update b (i + l) (d (b (i + l)))) i s m +
-        ∑ l ∈ range (s - 1), segOp φ (seqContract b (i + l)) i (s - 1) m := by
+      ∑ k ∈ range (s + 1), φ (s - k) (seqBlock b (i + k) (s - k)) (Mm.act k (seqBlock b i k) m) +
+        ∑ k ∈ range (s + 1),
+          Mm'.act (s - k) (seqBlock b (i + k) (s - k)) (φ k (seqBlock b i k) m) +
+        ∑ l ∈ range s, φ s (seqBlock (Function.update b (i + l) (d (b (i + l)))) i s) m +
+        ∑ l ∈ range (s - 1), φ (s - 1) (seqBlock (seqContract b (i + l)) i (s - 1)) m := by
   rw [relation_apply, sum_comp_seg, sum_comp_seg, ungradedStasheffDiff_seqBlock,
     ungradedStasheffMul_seqBlock, LinearMap.sum_apply, LinearMap.sum_apply]
-  simp only [← segOp.eq_1]
+  simp only [segOp]
 
 /-- The terms of the relation of the composite terms in which an operation of `M` is followed by
 the composite terms are those of the relations of `φ` followed by `ψ`. -/
@@ -860,6 +877,7 @@ private theorem relation_compMap_seqBlock [CharP R 2] (b : ℕ → A) (n : ℕ) 
         ∑ s ∈ range (n + 1),
           relation Mm' Mm'' ψ (n - s) (seqBlock b s (n - s)) (segOp φ b 0 s m) := by
   simp only [relation_seqBlock, zero_add, map_add, sum_add_distrib]
+  simp only [← segOp.eq_1]
   rw [sum_segOp_compMap_act, sum_act_segOp_compMap, sum_segOp_compMap_update,
     sum_segOp_compMap_contract, sum_segOp_act_segOp]
   -- The terms common to both families of relations cancel.
@@ -867,18 +885,41 @@ private theorem relation_compMap_seqBlock [CharP R 2] (b : ℕ → A) (n : ℕ) 
     (segOp Mm'.act b s k (segOp φ b 0 s m)) = c
   linear_combination (norm := abel) -add_self_eq_zero_of_charTwo R c
 
+/-- **The Leibniz rule for the relation**: over a ring of characteristic two, the relation of the
+composite terms `ψ ∘ φ` is `ψ` after the relation of `φ`, plus the relation of `ψ` after `φ`. So
+the relation is a derivation for the composition of arbitrary families, morphisms or not. -/
+theorem relation_compMap [CharP R 2] (n : ℕ) :
+    relation Mm Mm'' (compMap ψ φ) n =
+      compMap ψ (relation Mm Mm' φ) n + compMap (relation Mm' Mm'' ψ) φ n := by
+  refine MultilinearMap.ext fun a => LinearMap.ext fun m => ?_
+  obtain ⟨b, rfl⟩ := exists_eq_seqBlock a
+  rw [relation_compMap_seqBlock (Mm' := Mm'), _root_.add_apply, LinearMap.add_apply,
+    compMap_seqBlock, compMap_seqBlock]
+  simp only [segOp, zero_add]
+
+/-- The composition of families is associative. -/
+theorem compMap_assoc {P : Type*} [AddCommGroup P] [Module R P]
+    (χ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M'' →ₗ[R] P)) (n : ℕ) :
+    compMap (compMap χ ψ) φ n = compMap χ (compMap ψ φ) n := by
+  refine MultilinearMap.ext fun a => LinearMap.ext fun m => ?_
+  obtain ⟨b, rfl⟩ := exists_eq_seqBlock a
+  refine (segOp_compMap (compMap χ ψ) φ b 0 n m).trans
+    (Eq.trans ?_ (segOp_compMap χ (compMap ψ φ) b 0 n m).symm)
+  simp only [segOp_compMap, zero_add, map_sum, Nat.sub_sub]
+  rw [sum_range_succ_sum_range_succ_comm]
+  simp only [Nat.add_sub_cancel_left]
+
 end CompMap
 
 variable (g : UngradedAInfinityRightModuleHom Mm' Mm'') (f : UngradedAInfinityRightModuleHom Mm Mm')
 
-/-- The relations of a composite vanish: on blocks, they are sums of the relations of `f` followed
-by `g` and of the relations of `g` following `f`. -/
+/-- The relations of a composite vanish by the Leibniz rule, as those of `f` and `g` do. -/
 private theorem compMap_stasheff [CharP R 2] (n : ℕ) (a : Fin n → A) (m : M) :
     relation Mm Mm'' (compMap g.map f.map) n a m = 0 := by
-  obtain ⟨b, rfl⟩ := exists_eq_seqBlock a
-  rw [relation_compMap_seqBlock (Mm' := Mm')]
-  simp only [relation_eq_zero, _root_.zero_apply, LinearMap.zero_apply, map_zero, sum_const_zero,
-    add_zero]
+  have hf : relation Mm Mm' f.map = 0 := funext (relation_eq_zero f)
+  have hg : relation Mm' Mm'' g.map = 0 := funext (relation_eq_zero g)
+  rw [relation_compMap (Mm' := Mm'), hf, hg, compMap_zero_left, compMap_zero_right, add_zero,
+    _root_.zero_apply, LinearMap.zero_apply]
 
 /-- The **composite** `g ∘ f` of morphisms of ungraded `A∞` right modules, over a ring of
 characteristic two. Its components are
@@ -888,6 +929,10 @@ noncomputable def comp [CharP R 2] (g : UngradedAInfinityRightModuleHom Mm' Mm''
     (f : UngradedAInfinityRightModuleHom Mm Mm') : UngradedAInfinityRightModuleHom Mm Mm'' where
   map := compMap g.map f.map
   stasheff n a m := (relation_apply Mm Mm'' _ n a m).symm.trans (compMap_stasheff g f n a m)
+
+/-- The family of components of a composite is the composite of the families of components. -/
+theorem comp_map [CharP R 2] : (g.comp f).map = compMap g.map f.map :=
+  (rfl)
 
 /-- The components of a composite: `(g ∘ f)_{n+1}(m, a₁, …, aₙ)` is the sum over `i + j = n` of
 `g_{j+1}(f_{i+1}(m, a₁, …, aᵢ), aᵢ₊₁, …, aₙ)`. -/
@@ -960,28 +1005,20 @@ theorem ofLinearMap_comp_ofLinearMap [CharP R 2] (L : M →ₗ[R] M') (L' : M' �
 @[simp]
 theorem comp_assoc [CharP R 2] {Q : Type*} [AddCommGroup Q] [Module R Q]
     {Mq : UngradedAInfinityRightModule d Q} (h : UngradedAInfinityRightModuleHom Mm'' Mq) :
-    (h.comp g).comp f = h.comp (g.comp f) := by
-  ext n a m
-  obtain ⟨b, rfl⟩ := exists_eq_seqBlock a
-  refine (segOp_comp _ f b 0 n m).trans (Eq.trans ?_ (segOp_comp h _ b 0 n m).symm)
-  simp only [segOp_comp, zero_add, map_sum, Nat.sub_sub]
-  rw [sum_range_succ_sum_range_succ_comm]
-  simp only [Nat.add_sub_cancel_left]
+    (h.comp g).comp f = h.comp (g.comp f) :=
+  UngradedAInfinityRightModuleHom.ext <| funext <| compMap_assoc g.map f.map h.map
 
 /-- Composition distributes over the sum of the morphisms composed after. -/
 @[simp]
 theorem add_comp [CharP R 2] (g₁ g₂ : UngradedAInfinityRightModuleHom Mm' Mm'') :
-    (g₁ + g₂).comp f = g₁.comp f + g₂.comp f := by
-  ext n a m
-  simp only [comp_map_apply, add_map, _root_.add_apply, LinearMap.add_apply, sum_add_distrib]
+    (g₁ + g₂).comp f = g₁.comp f + g₂.comp f :=
+  UngradedAInfinityRightModuleHom.ext <| funext <| compMap_add_left g₁.map f.map g₂.map
 
 /-- Composition distributes over the sum of the morphisms composed first. -/
 @[simp]
 theorem comp_add [CharP R 2] (f₁ f₂ : UngradedAInfinityRightModuleHom Mm Mm') :
-    g.comp (f₁ + f₂) = g.comp f₁ + g.comp f₂ := by
-  ext n a m
-  simp only [comp_map_apply, add_map, _root_.add_apply, LinearMap.add_apply, map_add,
-    sum_add_distrib]
+    g.comp (f₁ + f₂) = g.comp f₁ + g.comp f₂ :=
+  UngradedAInfinityRightModuleHom.ext <| funext <| compMap_add_right g.map f₁.map f₂.map
 
 end Comp
 
@@ -1015,6 +1052,13 @@ noncomputable def compRight [CharP R 2] (H : Homotopy f g)
       (segOp H.map b 0 s m) = 0 by rw [relation_eq_zero l]; rfl, add_zero]
     simp only [H.relation_eq, _root_.add_apply, LinearMap.add_apply, map_add, sum_add_distrib,
       ← segOp.eq_1, segOp_comp, zero_add]
+
+/-- The family of components of a postcomposed homotopy is the composite of the families of
+components. -/
+theorem compRight_map [CharP R 2] (H : Homotopy f g)
+    (l : UngradedAInfinityRightModuleHom Mm' Mm'') :
+    (H.compRight l).map = compMap l.map H.map :=
+  (rfl)
 
 /-- The components of a postcomposed homotopy:
 `∑_{i + j = n} l_{j+1}(h_{i+1}(m, a₁, …, aᵢ), aᵢ₊₁, …, aₙ)`. -/
@@ -1053,6 +1097,13 @@ noncomputable def compLeft [CharP R 2] (H : Homotopy f g)
       rw [relation_eq_zero l, _root_.zero_apply, LinearMap.zero_apply, map_zero], zero_add]
     simp only [H.relation_eq, _root_.add_apply, LinearMap.add_apply, sum_add_distrib,
       ← segOp.eq_1, segOp_comp, zero_add]
+
+/-- The family of components of a precomposed homotopy is the composite of the families of
+components. -/
+theorem compLeft_map [CharP R 2] (H : Homotopy f g)
+    (l : UngradedAInfinityRightModuleHom Ml Mm) :
+    (H.compLeft l).map = compMap H.map l.map :=
+  (rfl)
 
 /-- The components of a precomposed homotopy:
 `∑_{i + j = n} h_{j+1}(l_{i+1}(m, a₁, …, aᵢ), aᵢ₊₁, …, aₙ)`. -/
@@ -1247,156 +1298,6 @@ theorem Homotopy.IsStrictlyUnital.compLeft [CharP R 2] {L : Type*} [AddCommGroup
   fun _ _ _ _ hi => compMap_eq_zero_of_eq hH hl hi
 
 end StrictUnit
-
-/-! ### Restriction to submodules -/
-
-section Restrict
-
-variable {M'' : Type*} [AddCommGroup M''] [Module R M''] {Mm : UngradedAInfinityRightModule d M}
-  {Mm' : UngradedAInfinityRightModule d M'} {Mm'' : UngradedAInfinityRightModule d M''}
-  {P : Submodule R M} {P' : Submodule R M'} {P'' : Submodule R M''}
-  {Pm : UngradedAInfinityRightModule d P} {Pm' : UngradedAInfinityRightModule d P'}
-  {Pm'' : UngradedAInfinityRightModule d P''}
-  (hPm : ∀ n (a : Fin n → A) (m : P), (Pm.act n a m : M) = Mm.act n a m)
-  (hPm' : ∀ n (a : Fin n → A) (m : P'), (Pm'.act n a m : M') = Mm'.act n a m)
-  (hPm'' : ∀ n (a : Fin n → A) (m : P''), (Pm''.act n a m : M'') = Mm''.act n a m)
-
-include hPm hPm' in
-/-- The relation of length `n` of a restricted family, read in `M'`, is the relation of the
-family at an element of `P`. -/
-private theorem coe_restrictLinearMap_stasheff
-    (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M'))
-    (hφ : ∀ n (a : Fin n → A), ∀ m ∈ P, φ n a m ∈ P') (n : ℕ) (a : Fin n → A) (m : P) :
-    ((∑ k : Fin (n + 1), (φ (n - k)).restrictLinearMap (hφ _)
-        (fun l => a ⟨k + l, by have := l.isLt; omega⟩)
-        (Pm.act k (fun l => a ⟨l, by have := l.isLt; have := k.isLt; omega⟩) m) +
-      ∑ k : Fin (n + 1), Pm'.act (n - k) (fun l => a ⟨k + l, by have := l.isLt; omega⟩)
-        ((φ k).restrictLinearMap (hφ k)
-          (fun l => a ⟨l, by have := l.isLt; have := k.isLt; omega⟩) m) +
-      ungradedStasheffDiff (fun k => (φ k).restrictLinearMap (hφ k)) d n a m +
-      ungradedStasheffMul (fun k => (φ k).restrictLinearMap (hφ k)) n a m : P') : M') =
-    ∑ k : Fin (n + 1), φ (n - k) (fun l => a ⟨k + l, by have := l.isLt; omega⟩)
-        (Mm.act k (fun l => a ⟨l, by have := l.isLt; have := k.isLt; omega⟩) m) +
-      ∑ k : Fin (n + 1), Mm'.act (n - k) (fun l => a ⟨k + l, by have := l.isLt; omega⟩)
-        (φ k (fun l => a ⟨l, by have := l.isLt; have := k.isLt; omega⟩) m) +
-      ungradedStasheffDiff φ d n a m + ungradedStasheffMul φ n a m := by
-  cases n with
-  | zero => simp [ungradedStasheffDiff_apply, hPm, hPm']
-  | succ n => simp [ungradedStasheffDiff_apply, ungradedStasheffMul_succ_apply, hPm, hPm']
-
-/-- **The restriction of a morphism to submodules.** Let `P ⊆ M` and `P' ⊆ M'` carry `A∞` module
-structures whose operations are those of `M` and `M'`, such as the restrictions
-`TauCeti.UngradedAInfinityRightModule.restrict` to submodules preserved by the operations. If
-every component of `f` sends `P` into `P'`, the components of `f` restricted to `P` form a
-morphism between these modules. -/
-noncomputable def restrict (f : UngradedAInfinityRightModuleHom Mm Mm')
-    (hf : ∀ n (a : Fin n → A), ∀ m ∈ P, f.map n a m ∈ P') :
-    UngradedAInfinityRightModuleHom Pm Pm' where
-  map n := (f.map n).restrictLinearMap (hf n)
-  stasheff n a m := Subtype.ext <| by
-    rw [coe_restrictLinearMap_stasheff hPm hPm', f.stasheff, ZeroMemClass.coe_zero]
-
-/-- The components of the restriction of `f` are those of `f`. -/
-@[simp]
-theorem coe_restrict_map_apply (f : UngradedAInfinityRightModuleHom Mm Mm')
-    (hf : ∀ n (a : Fin n → A), ∀ m ∈ P, f.map n a m ∈ P') (n : ℕ) (a : Fin n → A) (m : P) :
-    ((f.restrict hPm hPm' hf).map n a m : M') = f.map n a m :=
-  (f.map n).coe_restrictLinearMap_apply (hf n) a m
-
-/-- The restriction of the identity morphism is the identity morphism. -/
-@[simp]
-theorem restrict_id [CharP R 2] (hf : ∀ n (a : Fin n → A), ∀ m ∈ P, (id Mm).map n a m ∈ P) :
-    (id Mm).restrict hPm hPm hf = id Pm := by
-  ext n a m
-  cases n <;> simp
-
-/-- The restriction of a composite is the composite of the restrictions. -/
-theorem restrict_comp [CharP R 2] (g : UngradedAInfinityRightModuleHom Mm' Mm'')
-    (f : UngradedAInfinityRightModuleHom Mm Mm')
-    (hg : ∀ n (a : Fin n → A), ∀ m ∈ P', g.map n a m ∈ P'')
-    (hf : ∀ n (a : Fin n → A), ∀ m ∈ P, f.map n a m ∈ P')
-    (hgf : ∀ n (a : Fin n → A), ∀ m ∈ P, (g.comp f).map n a m ∈ P'') :
-    (g.comp f).restrict hPm hPm'' hgf =
-      (g.restrict hPm' hPm'' hg).comp (f.restrict hPm hPm' hf) := by
-  ext n a m
-  simp [comp_map_apply]
-
-/-- The restriction of a strictly unital morphism is strictly unital. -/
-theorem IsStrictlyUnital.restrict {S : Type*} {ι : S → A}
-    {f : UngradedAInfinityRightModuleHom Mm Mm'} (hf : f.IsStrictlyUnital ι)
-    (hfP : ∀ n (a : Fin n → A), ∀ m ∈ P, f.map n a m ∈ P') :
-    (f.restrict hPm hPm' hfP).IsStrictlyUnital ι := fun _ _ _ _ hi =>
-  LinearMap.ext fun _ => Subtype.ext (by simp [hf.map_eq_zero hi])
-
-/-- **The restriction of a homotopy to submodules.** If every component of the homotopy `H`
-between `f` and `g` sends `P` into `P'`, its components restricted to `P` form a homotopy between
-the restrictions of `f` and `g`. -/
-noncomputable def Homotopy.restrict {f g : UngradedAInfinityRightModuleHom Mm Mm'}
-    (H : Homotopy f g) (hf : ∀ n (a : Fin n → A), ∀ m ∈ P, f.map n a m ∈ P')
-    (hg : ∀ n (a : Fin n → A), ∀ m ∈ P, g.map n a m ∈ P')
-    (hH : ∀ n (a : Fin n → A), ∀ m ∈ P, H.map n a m ∈ P') :
-    Homotopy (f.restrict hPm hPm' hf) (g.restrict hPm hPm' hg) where
-  map n := (H.map n).restrictLinearMap (hH n)
-  stasheff n a m := Subtype.ext <| by
-    rw [coe_restrictLinearMap_stasheff hPm hPm', H.stasheff, Submodule.coe_add,
-      coe_restrict_map_apply, coe_restrict_map_apply]
-
-/-- The components of the restriction of `H` are those of `H`. -/
-@[simp]
-theorem Homotopy.coe_restrict_map_apply {f g : UngradedAInfinityRightModuleHom Mm Mm'}
-    (H : Homotopy f g) (hf : ∀ n (a : Fin n → A), ∀ m ∈ P, f.map n a m ∈ P')
-    (hg : ∀ n (a : Fin n → A), ∀ m ∈ P, g.map n a m ∈ P')
-    (hH : ∀ n (a : Fin n → A), ∀ m ∈ P, H.map n a m ∈ P') (n : ℕ) (a : Fin n → A) (m : P) :
-    ((H.restrict hPm hPm' hf hg hH).map n a m : M') = H.map n a m :=
-  (H.map n).coe_restrictLinearMap_apply (hH n) a m
-
-/-- The components of a composite of morphisms sending `P` into `P'` and `P'` into `P''` send `P`
-into `P''`. -/
-theorem comp_map_mem [CharP R 2] {g : UngradedAInfinityRightModuleHom Mm' Mm''}
-    {f : UngradedAInfinityRightModuleHom Mm Mm'}
-    (hg : ∀ n (a : Fin n → A), ∀ m ∈ P', g.map n a m ∈ P'')
-    (hf : ∀ n (a : Fin n → A), ∀ m ∈ P, f.map n a m ∈ P') (n : ℕ) (a : Fin n → A) {m : M}
-    (hm : m ∈ P) : (g.comp f).map n a m ∈ P'' := by
-  rw [comp_map_apply]
-  exact sum_mem fun k _ => hg _ _ _ (hf _ _ _ hm)
-
-/-- **The restriction of a homotopy out of a composite.** If the components of `f`, `g`, `k` and of
-the homotopy `H` between `g ∘ f` and `k` preserve the submodules, the restriction of `H` is a
-homotopy between the composite of the restrictions of `f` and `g` and the restriction of `k`
-(`TauCeti.UngradedAInfinityRightModuleHom.restrict_comp`). -/
-noncomputable def Homotopy.restrictComp [CharP R 2] {g : UngradedAInfinityRightModuleHom Mm' Mm''}
-    {f : UngradedAInfinityRightModuleHom Mm Mm'} {k : UngradedAInfinityRightModuleHom Mm Mm''}
-    (H : Homotopy (g.comp f) k) (hg : ∀ n (a : Fin n → A), ∀ m ∈ P', g.map n a m ∈ P'')
-    (hf : ∀ n (a : Fin n → A), ∀ m ∈ P, f.map n a m ∈ P')
-    (hk : ∀ n (a : Fin n → A), ∀ m ∈ P, k.map n a m ∈ P'')
-    (hH : ∀ n (a : Fin n → A), ∀ m ∈ P, H.map n a m ∈ P'') :
-    Homotopy ((g.restrict hPm' hPm'' hg).comp (f.restrict hPm hPm' hf)) (k.restrict hPm hPm'' hk) :=
-  (ofEq (restrict_comp hPm hPm' hPm'' g f hg hf fun n a _ => comp_map_mem hg hf n a).symm).trans
-    (H.restrict hPm hPm'' _ hk hH)
-
-/-- The components of the restriction of a homotopy out of a composite are those of the
-homotopy. -/
-@[simp]
-theorem Homotopy.coe_restrictComp_map_apply [CharP R 2]
-    {g : UngradedAInfinityRightModuleHom Mm' Mm''} {f : UngradedAInfinityRightModuleHom Mm Mm'}
-    {k : UngradedAInfinityRightModuleHom Mm Mm''} (H : Homotopy (g.comp f) k)
-    (hg : ∀ n (a : Fin n → A), ∀ m ∈ P', g.map n a m ∈ P'')
-    (hf : ∀ n (a : Fin n → A), ∀ m ∈ P, f.map n a m ∈ P')
-    (hk : ∀ n (a : Fin n → A), ∀ m ∈ P, k.map n a m ∈ P'')
-    (hH : ∀ n (a : Fin n → A), ∀ m ∈ P, H.map n a m ∈ P'') (n : ℕ) (a : Fin n → A) (m : P) :
-    ((H.restrictComp hPm hPm' hPm'' hg hf hk hH).map n a m : M'') = H.map n a m := by
-  simp [restrictComp]
-
-/-- The restriction of a strictly unital homotopy is strictly unital. -/
-theorem Homotopy.IsStrictlyUnital.restrict {S : Type*} {ι : S → A}
-    {f g : UngradedAInfinityRightModuleHom Mm Mm'} {H : Homotopy f g} (hH : H.IsStrictlyUnital ι)
-    (hf : ∀ n (a : Fin n → A), ∀ m ∈ P, f.map n a m ∈ P')
-    (hg : ∀ n (a : Fin n → A), ∀ m ∈ P, g.map n a m ∈ P')
-    (hHP : ∀ n (a : Fin n → A), ∀ m ∈ P, H.map n a m ∈ P') :
-    (H.restrict hPm hPm' hf hg hHP).IsStrictlyUnital ι := fun _ _ _ _ hi =>
-  LinearMap.ext fun _ => Subtype.ext (by simp [hH.map_eq_zero hi])
-
-end Restrict
 
 end UngradedAInfinityRightModuleHom
 

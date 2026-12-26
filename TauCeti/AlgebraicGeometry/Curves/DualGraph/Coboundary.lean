@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Pi.Lemmas
 public import TauCeti.AlgebraicGeometry.Curves.DualGraph.Smoothing
 public import Mathlib.LinearAlgebra.Pi
 import Mathlib.Algebra.BigOperators.Pi
@@ -48,6 +49,8 @@ sections take arbitrary differences at the nodes as soon as `δ c = b` has a sol
   takes equal values on the two branches of every node but `e`, so `e` is separating. Conversely, if
   every node is separating, the construction above makes the coboundary with rational
   coefficients surjective, and its kernel contains the constants, so `#edges ≤ #vertices - 1`.
+
+* `TauCeti.DualGraph.reverseMulCoboundary` describes changes of node ratios under frame changes.
 
 ## Coefficients varying over the graph
 
@@ -121,6 +124,19 @@ variable {R W : Type*} [Semiring R] [AddCommGroup W] [Module R W]
 theorem coboundary_apply (c : G.Vertex → W) (e : G.Edge) :
     G.coboundary R W c e = c (G.endpoint e 0) - c (G.endpoint e 1) :=
   (rfl)
+
+variable {M : Type*} [CommGroup M]
+
+/-- Rescaling component frames by `c` multiplies each gluing ratio by
+`c (G.endpoint e 1) / c (G.endpoint e 0)`. This reverses the order in `coboundary`
+because the second component supplies the input to the gluing map. -/
+def reverseMulCoboundary : (G.Vertex → M) →* (G.Edge → M) :=
+  funLeftMonoidHom M (fun e ↦ G.endpoint e 1) / funLeftMonoidHom M (fun e ↦ G.endpoint e 0)
+
+@[simp]
+theorem reverseMulCoboundary_apply (c : G.Vertex → M) (e : G.Edge) :
+    G.reverseMulCoboundary c e = c (G.endpoint e 1) / c (G.endpoint e 0) := by
+  simp [reverseMulCoboundary, funLeftMonoidHom_apply]
 
 /-- Constant functions have zero coboundary. -/
 @[simp]

@@ -72,6 +72,8 @@ is a cycle.
   `TwistingCocycle.linearEquivFunOnFinite_rowFiniteTwistedDifferential_toRowFinite`: recovery of
   the finite prototype, and of any matrix satisfying the twisting equation on a finite set,
   through `Finsupp.linearEquivFunOnFinite`.
+* `TwistingCocycle.rowFiniteSignedMap_toRowFinite_m`: the signed extension on a row of a finite
+  twisting cocycle, as a sum with the Koszul signs of the entries.
 * `TwistingCocycle.wellFounded_mem_support_toRowFinite`: a finite twisting cocycle is semi-free.
 
 ## References
@@ -1199,6 +1201,17 @@ noncomputable def toRowFinite (m : TwistingCocycle 𝒜 d P ind) :
 theorem toRowFinite_m (m : TwistingCocycle 𝒜 d P ind) (x y : P) :
     m.toRowFinite.m x y = m.m x y :=
   (rfl)
+
+/-- The signed extension of a family `h` on the generators, on the row of a generator of a finite
+twisting cocycle: the sum of the terms `m x z • h z` with the Koszul signs of the entries. -/
+theorem rowFiniteSignedMap_toRowFinite_m [DirectSum.Decomposition 𝒜] {M : Type*} [AddCommGroup M]
+    [Module R M] [Module A M] [IsScalarTower R A M] (m : TwistingCocycle 𝒜 d P ind) (h : P → M)
+    (x : P) :
+    rowFiniteSignedMap (𝒜 := 𝒜) h (m.toRowFinite.m x) =
+      ∑ z, (ind z - ind x + 1).negOnePow • (m.m x z • h z) := by
+  rw [rowFiniteSignedMap_apply, Finsupp.sum_fintype _ _ fun _ ↦ by rw [map_zero, zero_smul]]
+  refine Finset.sum_congr rfl fun z _ ↦ ?_
+  rw [toRowFinite_m, koszulTwist_one_eq_negOnePow_smul (R := R) (m.mem_graded x z), smul_assoc]
 
 /-- **The row-finite twisted differential of a finite twisting cocycle is its twisted
 differential**, on the free module written as functions through

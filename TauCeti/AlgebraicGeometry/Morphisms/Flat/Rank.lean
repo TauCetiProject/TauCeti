@@ -70,6 +70,8 @@ over `K` of the intersection as the sum of the local intersection multiplicities
   has constant rank on a fibre of the second.
 * `AlgebraicGeometry.Scheme.Hom.finrank_eq_zero_iff_notMem_range`: the rank vanishes exactly at
   the points outside the image.
+* `AlgebraicGeometry.Scheme.Hom.finrank_eq_finrank_of_free`: over an affine base, free global
+  sections compute the rank at every point.
 * `AlgebraicGeometry.Scheme.Hom.finrank_eq_finrank_of_field`: over a field, the rank is the
   dimension of the global sections.
 * `AlgebraicGeometry.Scheme.Hom.finrank_eq_finsum_residueDegree_mul_length`: over a field, the rank
@@ -164,6 +166,21 @@ lemma Scheme.Hom.finrank_eq_finrank_appTop {Y : Scheme.{u}} [IsAffine Y]
   have : IsFinite (Spec.map f.appTop) := (IsFinite.SpecMap_iff _).mpr f.finite_appTop
   rw [← finrank_comp_right_of_isIso f Y.isoSpec.hom, ← Scheme.isoSpec_hom_naturality,
     finrank_comp_left_of_isIso, finrank_SpecMap_eq_finrank f.finite_appTop f.flat_appTop]
+
+/-- Over an affine base, if the global sections of the source of a finite morphism
+are free over those of the base, their rank is the rank of the morphism at every point. -/
+theorem Scheme.Hom.finrank_eq_finrank_of_free [IsAffine Y] (f : X ⟶ Y) [IsFinite f]
+    [hf : letI := f.appTop.hom.toAlgebra; Module.Free Γ(Y, ⊤) Γ(X, ⊤)] (y : Y) :
+    letI := f.appTop.hom.toAlgebra
+    f.finrank y = Module.finrank Γ(Y, ⊤) Γ(X, ⊤) := by
+  let := f.appTop.hom.toAlgebra
+  have : IsAffine X := isAffine_of_isAffineHom f
+  have : Flat f := HasRingHomProperty.iff_of_isAffine.mpr
+    (RingHom.flat_algebraMap_iff.mpr (inferInstance : Module.Flat Γ(Y, ⊤) Γ(X, ⊤)))
+  rw [f.finrank_eq_finrank_appTop, ← RingHom.algebraMap_toAlgebra f.appTop.hom,
+    RingHom.finrank_algebraMap, Module.rankAtStalk_eq_finrank_of_free]
+  -- The rank of a free module is the constant function with value its `finrank`.
+  rfl
 
 /-- A finite flat morphism whose rank is locally constant is locally of finite presentation. -/
 theorem Scheme.Hom.locallyOfFinitePresentation_of_isLocallyConstant_finrank (f : X ⟶ Y)
@@ -315,22 +332,11 @@ theorem Scheme.Hom.finrank_eq_finrank_of_field {K : Type u} [Field K] {X : Schem
     (f : X ⟶ Spec (.of K)) [IsFinite f] [Algebra K Γ(X, ⊤)]
     (hf : algebraMap K Γ(X, ⊤) = ((Scheme.ΓSpecIso (.of K)).inv ≫ f.appTop).hom)
     (s : Spec (.of K)) : f.finrank s = Module.finrank K Γ(X, ⊤) := by
-  have : IsAffine X := isAffine_of_isAffineHom f
-  have : Module.Finite K Γ(X, ⊤) := f.moduleFinite_appTop hf
-  have hfin : (CommRingCat.ofHom (algebraMap K Γ(X, ⊤))).hom.Finite := by
-    rwa [CommRingCat.hom_ofHom, RingHom.finite_algebraMap]
-  -- `f` is the spectrum of the map of global sections, up to the isomorphism `X ≅ Spec Γ(X, ⊤)`.
-  have e : f = X.isoSpec.hom ≫ Spec.map (CommRingCat.ofHom (algebraMap K Γ(X, ⊤))) := by
-    rw [hf, CommRingCat.ofHom_hom, Spec.map_comp, Scheme.isoSpec_hom,
-      ← Scheme.toSpecΓ_naturality_assoc, toSpecΓ_SpecMap_ΓSpecIso_inv, Category.comp_id]
-  have : IsFinite (Spec.map (CommRingCat.ofHom (algebraMap K Γ(X, ⊤)))) :=
-    (IsFinite.SpecMap_iff _).mpr hfin
-  have : Flat (Spec.map (CommRingCat.ofHom (algebraMap K Γ(X, ⊤)))) :=
-    Flat.SpecMap_iff.mpr (RingHom.flat_algebraMap_iff.mpr inferInstance)
-  rw [e, finrank_comp_left_of_isIso, finrank_SpecMap_algebraMap K Γ(X, ⊤) s,
-    Module.rankAtStalk_eq_finrank_of_free]
-  -- The rank of a free module is the constant function with value its `finrank`.
-  rfl
+  let e := (Scheme.ΓSpecIso (.of K)).commRingCatIsoToRingEquiv
+  let := (e.toMulEquiv.isField (Field.toIsField K)).toField
+  let := f.appTop.hom.toAlgebra
+  exact (f.finrank_eq_finrank_of_free s).trans (Algebra.finrank_eq_of_equiv_equiv e (.refl _)
+    (RingHom.ext <| by simp [hf, e, Iso.commRingCatIsoToRingEquiv, RingHom.algebraMap_toAlgebra]))
 
 /-- **Over a field, the rank is a sum of local lengths.** Let `f : X ⟶ Spec K` be finite.
 Then the rank of `f` is the sum over the finitely many points `x` of `X` of the length

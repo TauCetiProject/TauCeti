@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.Abelian
 public import Mathlib.Geometry.Manifold.GroupLieAlgebra
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Algebra.Lie.Hom
@@ -39,13 +40,16 @@ The construction works over any nontrivially normed field. Its differential only
 * `TauCeti.Lie.mfderiv_mul_right_mulInvariantVectorField`: right translation by `g` carries the
   left-invariant vector field of `X` to that of `Ad_{g⁻¹} X`.
 * `TauCeti.Lie.mulInvariantVectorField_eq_mulRightInvariantVectorField_adjoint`: the
-  left-invariant vector field of `X` at `g` is the right-invariant vector field of `Ad_g X` at `g`.
+  left-invariant vector field of `X` at `g` is the right-invariant vector field of `Ad_g X` at `g`;
+  `GroupLieAlgebra.mulRightInvariantVectorFieldEquiv_symm_mulInvariantVectorField` states this after
+  translation back to the identity.
 * `TauCeti.Lie.mfderiv_mul_left_mfderiv_inv`: translated back to the identity, the derivative of
   inversion at `g` is `-Ad_g`.
 * `TauCeti.Lie.adjointContinuousLinearMap_lie`: the differential preserves the Lie bracket.
 * `TauCeti.Lie.skew_of_eq_lie`, `TauCeti.Lie.leibniz_of_eq_lie`,
   `TauCeti.Lie.adjointContinuousLinearMap_apply_of_eq_lie`: the bracket, read as a continuous
   bilinear map `β`, is skew-symmetric, satisfies the Jacobi identity and is preserved by `Ad(g)`.
+* `TauCeti.Lie.mem_center_iff_of_eq_lie`: the centre of the Lie algebra in terms of `β`.
 * `TauCeti.Lie.adjointContinuousLinearMap_eq_id_of_mem_center`: the adjoint action of a central
   element is trivial; `TauCeti.Lie.adjointContinuousLinearMap_eq_id` is the case of a commutative
   Lie group, and `TauCeti.Lie.adjointContinuousLinearMap_apply_of_isMulCommutative` its pointwise
@@ -403,6 +407,15 @@ theorem mulInvariantVectorField_eq_mulRightInvariantVectorField_adjoint
   · exact (contMDiff_mul_right (I := I) (n := 1) (a := g)).contMDiffAt.mdifferentiableAt hreg
   · exact ((conjDiffeomorph (I := I) (n := 1) g).mdifferentiable hreg) _
 
+/-- Translated back to the identity from the right, the left-invariant vector field of `X` takes
+the value `Ad_g X` at `g`. -/
+theorem _root_.GroupLieAlgebra.mulRightInvariantVectorFieldEquiv_symm_mulInvariantVectorField
+    (X : GroupLieAlgebra I G) (g : G) :
+    (mulRightInvariantVectorFieldEquiv I g).symm (mulInvariantVectorField X g) =
+      adjointContinuousLinearMap (I := I) g X := by
+  rw [ContinuousLinearEquiv.symm_apply_eq, mulRightInvariantVectorFieldEquiv_apply,
+    mulInvariantVectorField_eq_mulRightInvariantVectorField_adjoint]
+
 /-- Pullback through inverse conjugation is the derivative of forward conjugation. -/
 theorem mpullback_conjugation (g x : G) (V : ∀ y : G, TangentSpace I y) :
     VectorField.mpullback I I (conjDiffeomorph (I := I) (n := 1) g⁻¹) V x =
@@ -520,6 +533,16 @@ theorem leibniz_of_eq_lie [CompleteSpace E] {β : E →L[𝕜] E →L[𝕜] E}
     β a (β b c) = β (β a b) c + β b (β a c) := by
   rw [hβ b c, hβ a b, hβ a c, hβ, hβ, hβ]
   exact leibniz_lie a b c
+
+/-- Let `β` be the Lie bracket as a continuous bilinear map on the model space. A vector `y` is
+central in the Lie algebra exactly when `β y z = 0` for every `z`. -/
+theorem mem_center_iff_of_eq_lie [CompleteSpace E] {β : E →L[𝕜] E →L[𝕜] E}
+    (hβ : ∀ a b : GroupLieAlgebra I G, β a b = ⁅a, b⁆) {y : E} :
+    (y : GroupLieAlgebra I G) ∈ LieAlgebra.center 𝕜 (GroupLieAlgebra I G) ↔ ∀ z, β y z = 0 := by
+  refine (LieModule.mem_maxTrivSubmodule 𝕜 (GroupLieAlgebra I G) (GroupLieAlgebra I G) y).trans
+    (forall_congr' fun z ↦ ?_)
+  rw [← hβ z y, skew_of_eq_lie hβ z y]
+  exact neg_eq_zero
 
 /-- `Ad(g)` preserves the bracket of the Lie algebra, read as the bilinear map `β`. -/
 theorem adjointContinuousLinearMap_apply_of_eq_lie [CompleteSpace E] {β : E →L[𝕜] E →L[𝕜] E}

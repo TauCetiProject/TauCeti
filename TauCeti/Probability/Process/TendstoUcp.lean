@@ -12,10 +12,12 @@ public import Mathlib.Topology.MetricSpace.UniformConvergence
 public import Mathlib.Topology.Order.Cadlag
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Cauchy
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.UniformCauchy
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.Process.Indistinguishable
 import TauCeti.Topology.Order.Cadlag.UniformLimit
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Order
 
 /-!
 # Convergence of processes uniformly on compacts in probability
@@ -47,6 +49,8 @@ order whose intervals `Ici T` are closed.
   `TauCeti.tendstoUcp_iff_forall_tendstoInMeasure`.
 * `TauCeti.tendstoUcp_iff_tendstoInMeasure_uniformFun`: convergence in ucp is convergence in
   measure, for every `T`, of the paths restricted to `Iic T`, in the space `Iic T →ᵤ G`.
+* `TauCeti.tendstoUcp_iff_tendsto_measure_exists_lt_norm`: convergence in ucp in terms of the events
+  `{∃ t ≤ T, ε < ‖Y n t - Z t‖}` for real `ε > 0`, the form in which maximal inequalities are used.
 * `TauCeti.TendstoUcp.uniformContinuous_comp`, `TauCeti.TendstoUcp.prodMk`: convergence in ucp is
   preserved by uniformly continuous maps and by pairing, hence by sums, differences and continuous
   linear maps.
@@ -139,6 +143,14 @@ theorem tendstoUcp_iff_tendstoInMeasure_uniformFun : TendstoUcp P Y Z ↔ ∀ T 
     TendstoInMeasure P (fun n ω ↦ UniformFun.ofFun fun t : Iic T ↦ Y n t ω) atTop
       (fun ω ↦ UniformFun.ofFun fun t : Iic T ↦ Z t ω) := by
   simp only [TendstoUcp, TendstoInMeasure, edist_ofFun_Iic]
+
+/-- Convergence uniformly on compacts in probability in terms of the events that the paths differ by
+more than a real `ε > 0` at some time `t ≤ T`. -/
+theorem tendstoUcp_iff_tendsto_measure_exists_lt_norm : TendstoUcp P Y Z ↔
+    ∀ (T : ι) (ε : ℝ), 0 < ε →
+      Tendsto (fun n ↦ P {ω | ∃ t ≤ T, ε < ‖Y n t ω - Z t ω‖}) atTop (𝓝 0) := by
+  simp only [tendstoUcp_iff_tendstoInMeasure_uniformFun, TendstoInMeasure,
+    TauCeti.MeasureTheory.tendsto_measure_le_edist_ofFun_iff, mem_Iic, dist_eq_norm]
 
 /-- To prove the convergence uniformly on compacts in probability, it suffices to consider finite
 levels `ε`. -/
@@ -387,15 +399,9 @@ theorem tendstoUcp_of_cauchy_of_ae_tendsto
     (hZ : ∀ T, ∀ᵐ ω ∂P, ∀ t ≤ T, Tendsto (fun k ↦ Y (φ k) t ω) atTop (𝓝 (Z t ω))) :
     TendstoUcp P Y Z := by
   refine tendstoUcp_iff_tendstoInMeasure_uniformFun.2 fun T ↦
-    tendstoInMeasure_of_cauchy_of_ae_edist_le_liminf (fun ε hε ↦ ?_) hφ ?_
-  · simpa only [edist_ofFun_Iic, prod_atTop_atTop_eq] using h T ε hε
-  · -- the uniform distance is lower semicontinuous for the pointwise convergence
-    filter_upwards [hZ T] with ω hω y
-    simp only [UniformFun.edist_def, UniformFun.toFun_ofFun]
-    refine iSup_le fun ⟨t, ht⟩ ↦ ?_
-    rw [← (tendsto_const_nhds.edist (hω t ht)).liminf_eq]
-    exact liminf_le_liminf (Eventually.of_forall fun k ↦
-      le_iSup (fun s : Iic T ↦ edist (UniformFun.toFun y s) (Y (φ k) s ω)) ⟨t, ht⟩)
+    TauCeti.MeasureTheory.tendstoInMeasure_uniformFun_of_cauchy_of_ae_tendsto (fun ε hε ↦ ?_) hφ
+      ((hZ T).mono fun ω hω t ↦ hω t t.property)
+  simpa only [edist_ofFun_Iic, prod_atTop_atTop_eq] using h T ε hε
 
 variable [IsDirectedOrder ι] [(atTop : Filter ι).IsCountablyGenerated]
 
@@ -456,15 +462,8 @@ theorem TendstoUcp.ae_isCadlag (h : TendstoUcp P Y Z) (hY : ∀ n, ∀ᵐ ω ∂
     ∀ᵐ ω ∂P, IsCadlag (Z · ω) := by
   obtain ⟨φ, -, hφ⟩ := h.exists_subseq_ae_tendstoUniformlyOn
   filter_upwards [hφ, ae_all_iff.2 hY] with ω hω hYω
-  refine TendstoLocallyUniformly.isCadlag (F := fun k t ↦ Y (φ k) t ω) (p := atTop)
-    (fun s hs t ↦ ?_) (Frequently.of_forall fun k ↦ hYω (φ k))
-  -- every time has a neighbourhood of the form `Iic T`
-  obtain ⟨T, hT⟩ : ∃ T, Iic T ∈ 𝓝 t := by
-    by_cases ht : IsMax t
-    · exact ⟨t, by simp [ht.isTop.Iic_eq]⟩
-    · obtain ⟨T, hT⟩ := not_isMax_iff.1 ht
-      exact ⟨T, Iic_mem_nhds hT⟩
-  exact ⟨Iic T, hT, hω T s hs⟩
+  exact (tendstoLocallyUniformly_of_forall_tendstoUniformlyOn_Iic hω).isCadlag
+    (Frequently.of_forall fun k ↦ hYω (φ k))
 
 /-- **Completeness for the convergence uniformly on compacts in probability, for adapted càdlàg
 processes**: for a linearly ordered time index with closed intervals `Ici T` and countably generated

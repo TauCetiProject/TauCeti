@@ -500,13 +500,16 @@ theorem mpullback_innerProductContactForm_apply_of_coe_eq {c : ℝ}
       c • (innerProductContactForm V).val x := by
   rw [mpullback_innerProductContactForm_of_coe_eq he, SmoothForm.smul_toRoughForm, Pi.smul_apply]
 
-/-- For `c ≠ 0`, a diffeomorphism `(q, p, z) ↦ (q, c p, c z)` of the standard contact space is a
+/-- A diffeomorphism `(q, p, z) ↦ (q, c p, c z)` of the standard contact space is a
 contactomorphism. -/
-theorem isContactomorphism_innerProductContactForm_of_coe_eq {c : ℝ} (hc : c ≠ 0)
+theorem isContactomorphism_innerProductContactForm_of_coe_eq {c : ℝ}
     {e : (V × V × ℝ) ≃ₘ[ℝ] (V × V × ℝ)} (he : ⇑e = fun x ↦ (x.1, c • x.2)) :
     e.IsContactomorphism (innerProductContactForm V) (innerProductContactForm V) := by
   rw [Diffeomorph.IsContactomorphism, mpullback_innerProductContactForm_of_coe_eq he]
-  exact SmoothForm.kerDistribution_smul hc
+  refine SmoothForm.kerDistribution_smul fun hc ↦ ?_
+  -- For `c = 0` the map is not surjective.
+  obtain ⟨x, hx⟩ := e.surjective (0, 0, 1)
+  simp [he, hc, Prod.ext_iff] at hx
 
 /-- A diffeomorphism `(q, p, z) ↦ (q, c p, c z)` of the standard contact space preserves the
 coorientation exactly when `c > 0`. -/
@@ -548,7 +551,7 @@ theorem exists_isContactomorphism_not_preservesCoorientation :
       e.IsContactomorphism (innerProductContactForm V) (innerProductContactForm V) ∧
         ¬ e.PreservesCoorientation (innerProductContactForm V) (innerProductContactForm V) := by
   obtain ⟨e, he⟩ := exists_diffeomorph_coe_eq (V := V) (c := -1) (by norm_num)
-  refine ⟨e, isContactomorphism_innerProductContactForm_of_coe_eq (by norm_num) he, ?_⟩
+  refine ⟨e, isContactomorphism_innerProductContactForm_of_coe_eq he, ?_⟩
   rw [preservesCoorientation_innerProductContactForm_iff_of_coe_eq he]
   norm_num
 

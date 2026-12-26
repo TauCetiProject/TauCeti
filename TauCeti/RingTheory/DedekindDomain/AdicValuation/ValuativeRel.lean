@@ -62,12 +62,15 @@ When `K_v` is a nonarchimedean local field, the steps of its unit filtration are
   zero-preserving normalized valuation of such a completion is the inverse of its adic valuation;
   consequently a unit of `K_v` is a uniformizer exactly when its adic valuation is `exp (-1)`
   (`isUniformizer_iff_valued_eq_exp_neg_one`), an element of `K` of valuation `exp (-1)` is a
-  uniformizer of `K_v` (`exists_isUniformizer_coe_eq_algebraMap`), `adicCompletionCongr` preserves
+  uniformizer of `K_v` (`isUniformizer_unitsMap_algebraMap_iff`,
+  `exists_isUniformizer_coe_eq_algebraMap`), `adicCompletionCongr` preserves
   uniformizers (`isUniformizer_unitsMap_adicCompletionCongr_iff`), and the fractional ideal `𝓂 ^ m`
   of the valuative relation is the ball `Valued.v x ≤ exp (-m)`
   (`valuation_le_uniformizer_zpow_iff_valued_le`).
 * `IsDedekindDomain.HeightOneSpectrum.compactSpace_adicCompletionIntegers`: the local integer ring
-  of an adic completion carrying a nonarchimedean local-field structure is compact.
+  of an adic completion carrying a nonarchimedean local-field structure is compact;
+  `compactSpace_valuationSubring_adicCompletion` is the form `(Valued.v).valuationSubring` used by
+  the lemmas on `GL_n` over a valued field.
 * `IsDedekindDomain.HeightOneSpectrum.mem_unitFiltration_adicCompletion_iff`: the unit filtration
   `U(K_v, n)` consists of the units `u` of `𝒪_v` with `Valued.v (u - 1) ≤ exp (-n)`; its
   depth-zero step is `Valued.v u = 1` (`mem_unitFiltration_zero_adicCompletion_iff`), which
@@ -351,6 +354,14 @@ theorem exists_isUniformizer_coe_eq_algebraMap [Finite (R ⧸ v.asIdeal)] {ϖ : 
     WithZero.exp_ne_zero (hval.symm.trans (by rw [h0, map_zero]))
   exact ⟨Units.mk0 _ h0, rfl, v.isUniformizer_iff_valued_eq_exp_neg_one.mpr hval⟩
 
+/-- A unit of `K` is a uniformizer of `K_v` exactly when its `v`-adic valuation is `exp (-1)`. -/
+theorem isUniformizer_unitsMap_algebraMap_iff [Finite (R ⧸ v.asIdeal)] {π : Kˣ} :
+    TauCeti.IsUniformizer (v.adicCompletion K)
+        (Units.map (algebraMap K (v.adicCompletion K) : K →* v.adicCompletion K) π) ↔
+      v.valuation K π = WithZero.exp (-1) := by
+  rw [isUniformizer_iff_valued_eq_exp_neg_one, Units.coe_map, MonoidHom.coe_ofClass,
+    valuedAdicCompletion_algebraMap]
+
 /-- `adicCompletionCongr` preserves uniformizers. -/
 theorem isUniformizer_unitsMap_adicCompletionCongr_iff
     {R' K' : Type*} [CommRing R'] [IsDedekindDomain R'] [Field K']
@@ -392,6 +403,14 @@ instance compactSpace_adicCompletionIntegers
   change CompactSpace ↥(v.adicCompletionIntegers K).toSubring
   rw [← v.integer_eq_adicCompletionIntegers]
   infer_instance
+
+/-- `𝒪_v` is compact, stated for the valuation subring `(Valued.v).valuationSubring` of `K_v` in
+which the lemmas on `GL_n` over a valued field are phrased. `v.adicCompletionIntegers K` is defined
+as that valuation subring, so the instance for `𝒪_v` applies by `inferInstanceAs`. -/
+instance compactSpace_valuationSubring_adicCompletion
+    [IsNonarchimedeanLocalField (v.adicCompletion K)] :
+    CompactSpace (Valued.v (R := v.adicCompletion K)).valuationSubring :=
+  inferInstanceAs (CompactSpace (v.adicCompletionIntegers K))
 
 /-- **The unit filtration of `K_v` in terms of the adic valuation.** A unit `u` of `K_v` lies in
 the `n`-th step `U(K_v, n)` of the unit filtration exactly when it is a unit of `𝒪_v` and

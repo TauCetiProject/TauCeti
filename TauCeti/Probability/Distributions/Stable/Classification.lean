@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Stable.LevyMeasure.Triplet
-public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction
+public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.NatScaling
+import TauCeti.Probability.Distributions.Stable.Mean
 import TauCeti.Probability.Distributions.Stable.Operations
 import TauCeti.Probability.Distributions.Stable.PDF
 import TauCeti.Probability.Distributions.Stable.Tails
@@ -41,7 +42,12 @@ the two tails give `β` and `s`, and the drift gives `m`.
 * `TauCeti.isStableLaw_iff_levyTriplet`: a law that is not a point mass is stable exactly when its
   Lévy measure is zero, or it has no Gaussian part and its Lévy measure has a power-law density.
 * `TauCeti.IsStableLaw.exists_index`: a stable law has an index `0 < α ≤ 2`.
+* `TauCeti.IsStableLaw.integrable_charFun`: the characteristic function of a stable law is
+  integrable.
 * `TauCeti.IsStableLawWithIndex.exists_eq_gaussianReal`: a stable law of index `2` is normal.
+* `TauCeti.IsStableLawWithIndex.index_le_two`: the index of a stable law is at most `2`.
+* `TauCeti.IsStableLawWithIndex.integrable_id_iff`: a stable law of index `α` has a mean exactly
+  when `α > 1`.
 * `TauCeti.Probability.iidSumLaw_stableMeasure`: the law of a sum of independent draws from
   `stableMeasure α β s m`.
 * `ProbabilityTheory.iIndepFun.exists_eq_stableMeasure_of_tendstoInDistribution`: a limit of
@@ -315,6 +321,11 @@ theorem IsStableLaw.exists_index (h : IsStableLaw μ) :
   obtain ⟨α, hα, β, hβ, s, hs, m, rfl⟩ := h.exists_eq_stableMeasure
   exact ⟨α, hα, isStableLawWithIndex_stableMeasure hα hβ hs m⟩
 
+/-- The characteristic function of a stable law is integrable. -/
+theorem IsStableLaw.integrable_charFun (h : IsStableLaw μ) : Integrable (charFun μ) := by
+  obtain ⟨α, -, β, -, s, hs, m, rfl⟩ := h.exists_eq_stableMeasure
+  exact integrable_charFun_stableMeasure α β hs m
+
 /-- A law on `ℝ` is stable with index `α` exactly when `0 < α ≤ 2` and it is a law
 `stableMeasure α β s m` with `|β| ≤ 1` and `s > 0`. -/
 theorem isStableLawWithIndex_iff_exists_eq_stableMeasure :
@@ -333,6 +344,16 @@ theorem IsStableLawWithIndex.exists_eq_gaussianReal (h : IsStableLawWithIndex 2 
     ∃ (m : ℝ) (v : ℝ≥0), 0 < v ∧ μ = gaussianReal m v := by
   obtain ⟨-, β, hβ, s, hs, m, rfl⟩ := isStableLawWithIndex_iff_exists_eq_stableMeasure.1 h
   exact ⟨m, 2 * s ^ 2, by positivity, stableMeasure_two hβ s m⟩
+
+/-- The index of a stable law is at most `2`. -/
+theorem IsStableLawWithIndex.index_le_two (h : IsStableLawWithIndex α μ) : α ≤ 2 :=
+  (isStableLawWithIndex_iff_exists_eq_stableMeasure.1 h).1.2
+
+/-- A stable law with index `α` has a mean exactly when `α > 1`. -/
+theorem IsStableLawWithIndex.integrable_id_iff (h : IsStableLawWithIndex α μ) :
+    Integrable id μ ↔ 1 < α := by
+  obtain ⟨hα, β, hβ, s, hs, m, rfl⟩ := isStableLawWithIndex_iff_exists_eq_stableMeasure.1 h
+  simp [integrable_id_stableMeasure_iff hα hβ, hs.ne']
 
 /-! ### Limits of normalized sums -/
 

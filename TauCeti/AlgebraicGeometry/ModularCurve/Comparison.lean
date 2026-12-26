@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.Gamma.Full
 public import TauCeti.AlgebraicGeometry.ModularCurve.Gamma.One
 public import TauCeti.AlgebraicGeometry.ModularCurve.NaiveLevel
 public import TauCeti.AlgebraicGeometry.ModularCurve.YOne.Basic
+import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Rank
 import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
@@ -39,7 +40,7 @@ This file compares the integral Drinfeld moduli problems `[Γ₁(N)]` (`ModuliPr
    `[Γ(N)] ⟶ [Γ(N)]_naive` (`ModuliProblem.gammaToGammaNaive`) and the isomorphism
    `[Γ(N)] ≅ [Γ(N)]_naive` (`ModuliProblem.gammaIsoGammaNaive`). Over such a base, `[Γ(N)]`
    therefore inherits from `[Γ(N)]_naive` freeness of the `GL₂(ℤ/Nℤ)`-action over nonempty bases
-   (`ModuliProblem.eq_one_of_gammaAction_hom_app_eq_self`), rigidity for `N ≥ 3`
+   (`ModuliProblem.actsFreely_gammaAction`), rigidity for `N ≥ 3`
    (`ModuliProblem.isRigid_gamma`), and étaleness over `Ell/B`
    (`ModuliProblem.hasProperty_etale_gammaRelRepData`), making `[Γ(N)]` finite étale over
    `Ell/B` together with `ModuliProblem.hasProperty_isFinite_gammaRelRepData`.
@@ -72,10 +73,12 @@ This file compares the integral Drinfeld moduli problems `[Γ₁(N)]` (`ModuliPr
   is étale over its base.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_etale_gammaOneRelRepData`: where `N` is
   invertible on `B`, `[Γ₁(N)]` is étale over `Ell/B` (Katz–Mazur 3.7.1).
+* `TauCeti.AlgebraicGeometry.ModuliProblem.finrank_gammaOne_rep_hom`: where `N` is invertible on
+  `B`, `[Γ₁(N)]` has rank `J₂(N) = N² ∏_{p ∣ N} (1 - p⁻²)` over `Ell/B`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveAction_hom_comp_gammaNaiveToGamma` and
   `TauCeti.AlgebraicGeometry.ModuliProblem.gammaAction_hom_comp_gammaToGammaNaive`: the comparison
   morphisms between `[Γ(N)]` and `[Γ(N)]_naive` are `GL₂(ℤ/Nℤ)`-equivariant.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.eq_one_of_gammaAction_hom_app_eq_self`: where `N` is
+* `TauCeti.AlgebraicGeometry.ModuliProblem.actsFreely_gammaAction`: where `N` is
   invertible on `B`, `GL₂(ℤ/Nℤ)` acts freely on `[Γ(N)]` over a nonempty base.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.isRigid_gamma`: where `N` is invertible on `B`,
   `[Γ(N)]` is rigid for `N ≥ 3` (Katz–Mazur 2.7.2).
@@ -346,15 +349,10 @@ theorem gammaAction_hom_comp_gammaToGammaNaive (g : (GL (Fin 2) (ZMod N))ᵐᵒ�
   simp
 
 /-- **Where `N` is invertible, `GL₂(ℤ/Nℤ)` acts freely on `[Γ(N)]` over a nonempty base.** -/
-theorem eq_one_of_gammaAction_hom_app_eq_self {X : EllObj B} [Nonempty X.base]
-    (hN : ∀ b : B, (N : B.residueField b) ≠ 0) {g : (GL (Fin 2) (ZMod N))ᵐᵒᵖ}
-    {α : (gamma B N).obj (op X)} (h : (gammaAction B N g).asIso.hom.app (op X) α = α) :
-    g = 1 := by
-  apply eq_one_of_gammaNaiveAction_hom_app_eq_self (α := (gammaToGammaNaive B N hN).app (op X) α)
-  have h' := congrArg ((gammaToGammaNaive B N hN).app (op X)) h
-  have hcomp := congrArg (fun f : gamma B N ⟶ gammaNaive B N ↦ f.app (op X) α)
-    (gammaAction_hom_comp_gammaToGammaNaive (hN := hN) g)
-  exact hcomp.symm.trans h'
+theorem actsFreely_gammaAction (hN : ∀ b : B, (N : B.residueField b) ≠ 0) :
+    ActsFreely (gammaAction B N) :=
+  .of_hom (gammaToGammaNaive B N hN) gammaAction_hom_comp_gammaToGammaNaive
+    actsFreely_gammaNaiveAction
 
 variable (B N) in
 /-- **`[Γ(N)]` is rigid for `N ≥ 3` where `N` is invertible** (Katz–Mazur, 2.7.2). Over a base `B`
@@ -428,6 +426,22 @@ theorem hasProperty_etale_gammaOneRelRepData (N : ℕ) (hN : ∀ b : B, (N : B.r
     (gammaOneRelRepData B N).HasProperty @Etale :=
   (RelRepData.hasProperty_iff _).mpr fun X ↦ etale_gammaOneRelRepData_rep_hom X fun _ ↦
     X.structureMap.natCast_residueField_ne_zero_iff.mpr (hN _)
+
+/-- **The rank of `[Γ₁(N)]`.** Where `N` is invertible on `B`, every scheme representing `[Γ₁(N)]`
+over an object `(E/S)` of `Ell/B` has rank `J₂(N) = N² ∏_{p ∣ N} (1 - p⁻²)` over `S`, the number of
+points of exact order `N` in each geometric fibre. -/
+theorem finrank_gammaOne_rep_hom (hN : ∀ b : B, (N : B.residueField b) ≠ 0)
+    (D : (gammaOne B N).RelRepData) (X : EllObj B) (s : X.base) :
+    ((D.rep X).hom.finrank s : ℤ) = ArithmeticFunction.jordanTotient 2 N := by
+  have : NeZero N := ⟨fun h ↦ hN (X.structureMap s) (by simp [h])⟩
+  refine D.finrank_rep_hom_eq
+    ((D.hasProperty_congr _ _).mpr (hasProperty_isFinite_gammaOneRelRepData B N))
+    ((D.hasProperty_congr _ _).mpr (hasProperty_etale_gammaOneRelRepData B N hN))
+    (fun {K} _ _ b E ↦ ?_) X s
+  obtain ⟨p⟩ : Nonempty (Spec (.of K)) := inferInstance
+  rw [Nat.card_congr (gammaOneEquiv _)]
+  exact E.natCard_isOfExactOrder <| (Spec.natCast_residueField_ne_zero_iff p).mp
+    (b.natCast_residueField_ne_zero_iff.mpr (hN _))
 
 end ModuliProblem
 

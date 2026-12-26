@@ -22,7 +22,9 @@ square energy is finite. These stopping times belong to the original raw filtrat
 
 For locally Brownian-integrable inputs, the integer levels form a native localizing sequence.
 On one common sample-full event the stopped cutoffs eventually agree with the original
-integrand on every finite horizon. No stochastic integral or usual augmentation is constructed.
+integrand on every finite horizon, and the original integrand cut off at a level is Brownian
+integrable (`TauCeti.LocallyBrownianIntegrable.brownianIntegrable_ite_le_energyLocalizer`).
+No stochastic integral or usual augmentation is constructed.
 
 ## References
 
@@ -103,6 +105,18 @@ theorem ae_eventually_ite_le_energyLocalizer_eqOn (hH : LocallyBrownianIntegrabl
   have hle : (t : WithTop ℝ≥0) ≤ nnvolume.energyLocalizer H ((n : ℝ≥0) + 1) ω :=
     (WithTop.coe_le_coe.mpr htime).trans hn.le
   simpa only [ite_eq_left hle] using nnvolume.finiteEnergyCutoff_eqOn (hfinite T) ht
+
+/-- Under a finite sample measure, a locally Brownian-integrable integrand cut off at a
+closed-level energy hit is Brownian integrable, without repairing its infinite-energy paths. -/
+theorem brownianIntegrable_ite_le_energyLocalizer [IsFiniteMeasure P]
+    (hH : LocallyBrownianIntegrable ℱ P H) (C : ℝ≥0) :
+    BrownianIntegrable ℱ P fun t ω ↦
+      if (t : WithTop ℝ≥0) ≤ nnvolume.energyLocalizer H C ω then H t ω else 0 := by
+  refine (hH.isStronglyPredictable.brownianIntegrable_ite_le_energyLocalizer C).congr
+    (hH.isStronglyPredictable.ite_le
+      (hH.isStronglyPredictable.isStoppingTime_energyLocalizer nnvolume C)) fun T ↦ ?_
+  filter_upwards [Measure.quasiMeasurePreserving_snd.ae hH.ae_accumulatedEnergy_lt_top] with p hp
+  simp only [Function.uncurry, nnvolume.finiteEnergyCutoff_of_lt_top (hp p.1)]
 
 /-- On one sample-full event, the elapsed Bochner square energy
 `t ↦ ∫ s, H s ω ^ 2 ∂TauCeti.Probability.timeMeasure t` has continuous paths. -/

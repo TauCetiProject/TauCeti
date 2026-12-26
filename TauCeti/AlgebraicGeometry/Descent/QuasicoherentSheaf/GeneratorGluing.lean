@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Sites.Big.Module
 import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.HomGluing
-import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Separated
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Fpqc
 
 /-!
 # Gluing along free generators
