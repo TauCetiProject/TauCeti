@@ -17,6 +17,7 @@ import Mathlib.Topology.Instances.Matrix
 import TauCeti.Algebra.Exact.Pi
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.LinearAlgebra.Matrix.PartialIsometry
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
 /-!
 # Algebraic, structural, and norm API for `CStarMatrix`
@@ -95,6 +96,21 @@ criterion and positivity-preserving matrix operations, see
 -/
 
 public section
+
+/-- A unital star homomorphism sends each entry of a unitary matrix to a contraction. -/
+theorem StarAlgHom.norm_apply_matrix_entry_le_one_of_mem_unitary
+    {A B n : Type*} [Ring A] [StarRing A] [Algebra ℂ A] [CStarAlgebra B]
+    [Fintype n] [DecidableEq n] (π : A →⋆ₐ[ℂ] B) {U : Matrix n n A}
+    (hU : U ∈ unitary (Matrix n n A)) (i j : n) : ‖π (U i j)‖ ≤ 1 := by
+  let := CStarAlgebra.spectralOrder B
+  let := CStarAlgebra.spectralOrderedRing B
+  let V := CStarMatrix.ofMatrixStarAlgEquiv (U.map π.toRingHom)
+  have hV : V ∈ unitary (CStarMatrix n n B) :=
+    Unitary.map_mem CStarMatrix.ofMatrixStarAlgEquiv
+      (Matrix.map_mem_unitary π.toRingHom (map_star π) hU)
+  have hentry : ‖V i j‖ ≤ 1 :=
+    CStarMatrix.norm_entry_le_norm.trans (CStarRing.norm_le_one_of_mem_unitary hV)
+  simpa [V, ← CStarMatrix.ofMatrix_eq_ofMatrixStarAlgEquiv] using hentry
 
 open Matrix
 

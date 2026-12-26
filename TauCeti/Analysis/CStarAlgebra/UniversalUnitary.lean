@@ -11,8 +11,7 @@ public import Mathlib.Analysis.Normed.Module.Completion
 public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
 public import Mathlib.GroupTheory.FreeGroup.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Star
-public import TauCeti.Analysis.CStarAlgebra.Completion
-public import TauCeti.Analysis.CStarAlgebra.UniversalSeminorm
+public import TauCeti.Analysis.CStarAlgebra.UniversalSeminorm.Completion
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import Mathlib.SetTheory.Cardinal.Free
 import TauCeti.Analysis.CStarAlgebra.MonoidAlgebra
@@ -50,11 +49,8 @@ would lose the universal property.
 
 * `TauCeti.UniversalUnitaryCStarAlgebra.universalSeminorm`: the universal C⋆-seminorm on
   `ℂ[F_ι]`.
-* `TauCeti.FreeUnitaryAlgebra ι`: the group ⋆-algebra `ℂ[F_ι]` with the universal seminorm.
 * `TauCeti.UniversalUnitaryCStarAlgebra ι`: its completion, a unital C⋆-algebra; for `ι = ℕ`
   this is `C*(F_∞)`.
-* `TauCeti.UniversalUnitaryCStarAlgebra.of`: the canonical unital ⋆-homomorphism from `ℂ[F_ι]`,
-  with dense range.
 * `TauCeti.UniversalUnitaryCStarAlgebra.generator`: the unitary generators.
 * `TauCeti.UniversalUnitaryCStarAlgebra.lift`: unital ⋆-homomorphisms into a unital C⋆-algebra
   `B` are the families of unitaries of `B` indexed by `ι`.
@@ -65,7 +61,6 @@ would lose the universal property.
   ⋆-homomorphism from `ℂ[F_ι]` into a unital C⋆-algebra is bounded by the universal seminorm.
 * `TauCeti.UniversalUnitaryCStarAlgebra.universalSeminorm_le_iff`: the universal seminorm is the
   least bound for the representations on Hilbert spaces in the universe of `ι`.
-* `TauCeti.UniversalUnitaryCStarAlgebra.norm_of`: `‖of x‖ = ‖x‖ᵤ`.
 * `TauCeti.UniversalUnitaryCStarAlgebra.lift_generator` and
   `TauCeti.UniversalUnitaryCStarAlgebra.hom_ext`: the universal property.
 * `TauCeti.UniversalUnitaryCStarAlgebra.topologicalClosure_adjoin_range_generator`: the
@@ -82,7 +77,7 @@ public section
 
 noncomputable section
 
-open UniformSpace MonoidAlgebra
+open MonoidAlgebra
 
 namespace TauCeti
 
@@ -165,171 +160,32 @@ open UniversalUnitaryCStarAlgebra
 
 variable (ι : Type u)
 
-/-- The group ⋆-algebra `ℂ[F_ι]` of the free group on `ι`, with the universal C⋆-seminorm
-`universalSeminorm ι` as its norm. Its completion is `UniversalUnitaryCStarAlgebra ι`. Use
-`FreeUnitaryAlgebra.equiv` to pass to and from `MonoidAlgebra ℂ (FreeGroup ι)`. -/
-@[expose] def FreeUnitaryAlgebra : Type u :=
-  MonoidAlgebra ℂ (FreeGroup ι)
-
-namespace FreeUnitaryAlgebra
-
-instance : Ring (FreeUnitaryAlgebra ι) :=
-  inferInstanceAs (Ring (MonoidAlgebra ℂ (FreeGroup ι)))
-
-instance : Algebra ℂ (FreeUnitaryAlgebra ι) :=
-  inferInstanceAs (Algebra ℂ (MonoidAlgebra ℂ (FreeGroup ι)))
-
-instance : StarRing (FreeUnitaryAlgebra ι) :=
-  inferInstanceAs (StarRing (MonoidAlgebra ℂ (FreeGroup ι)))
-
-instance : StarModule ℂ (FreeUnitaryAlgebra ι) :=
-  inferInstanceAs (StarModule ℂ (MonoidAlgebra ℂ (FreeGroup ι)))
-
-/-- `FreeUnitaryAlgebra ι` is `ℂ[F_ι]` as a ⋆-algebra. -/
-def equiv : MonoidAlgebra ℂ (FreeGroup ι) ≃⋆ₐ[ℂ] FreeUnitaryAlgebra ι :=
-  StarAlgEquiv.refl ℂ (MonoidAlgebra ℂ (FreeGroup ι))
-
-/-- The universal seminorm makes `ℂ[F_ι]` a seminormed group. -/
-instance : SeminormedAddCommGroup (FreeUnitaryAlgebra ι) :=
-  @AddGroupSeminorm.toSeminormedAddCommGroup (FreeUnitaryAlgebra ι) _
-    (universalSeminorm ι).toAddGroupSeminorm
-
-variable {ι}
-
-/-- The norm of `FreeUnitaryAlgebra ι` is the universal seminorm. -/
-@[simp]
-theorem norm_equiv (x : MonoidAlgebra ℂ (FreeGroup ι)) : ‖equiv ι x‖ = universalSeminorm ι x :=
-  (rfl)
-
-/-- The norm of `FreeUnitaryAlgebra ι` is the universal seminorm of the underlying element of
-`ℂ[F_ι]`. -/
-theorem norm_def (x : FreeUnitaryAlgebra ι) : ‖x‖ = universalSeminorm ι ((equiv ι).symm x) :=
-  (rfl)
-
-/-- The universal seminorm is submultiplicative, so `FreeUnitaryAlgebra ι` is a seminormed
-ring. -/
-instance : SeminormedRing (FreeUnitaryAlgebra ι) where
-  __ : SeminormedAddCommGroup (FreeUnitaryAlgebra ι) := inferInstance
-  __ : Ring (FreeUnitaryAlgebra ι) := inferInstance
-  norm_mul_le := universalSeminorm_mul_le (ι := ι)
-
-instance : NormedAlgebra ℂ (FreeUnitaryAlgebra ι) where
-  __ : Algebra ℂ (FreeUnitaryAlgebra ι) := inferInstance
-  norm_smul_le c x := (map_smul_eq_mul (universalSeminorm ι) c x).le
-
-/-- The involution is isometric for the universal seminorm. -/
-instance : NormedStarGroup (FreeUnitaryAlgebra ι) where
-  norm_star_le x := (universalSeminorm_star (ι := ι) x).le
-
-/-- The universal seminorm satisfies the C⋆-identity on `FreeUnitaryAlgebra ι`. -/
-theorem norm_star_mul_self (x : FreeUnitaryAlgebra ι) : ‖star x * x‖ = ‖x‖ * ‖x‖ :=
-  universalSeminorm_star_mul_self (ι := ι) x
-
-end FreeUnitaryAlgebra
-
 /-- **The universal unital C⋆-algebra on unitary generators indexed by `ι`**: the completion of
 the group ⋆-algebra `ℂ[F_ι]` of the free group on `ι` in the universal C⋆-seminorm, the supremum
 over all unitary representations of `F_ι`. For `ι = ℕ` it is `C*(F_∞)`. It is a unital
 C⋆-algebra with unitary generators `UniversalUnitaryCStarAlgebra.generator i`, and unital
 ⋆-homomorphisms out of it are the families of unitaries indexed by `ι`
 (`UniversalUnitaryCStarAlgebra.lift`). -/
-@[expose] def UniversalUnitaryCStarAlgebra : Type u :=
-  Completion (FreeUnitaryAlgebra ι)
+abbrev UniversalUnitaryCStarAlgebra : Type u :=
+  CStarAlgebra.UniversalCompletion (bddAbove_representationSeminorms (ι := ι))
 
 namespace UniversalUnitaryCStarAlgebra
 
-/-- The completion of `ℂ[F_ι]` in the universal seminorm is a unital C⋆-algebra. -/
-instance instCStarAlgebra : CStarAlgebra (UniversalUnitaryCStarAlgebra ι) :=
-  letI : CStarAlgebra (Completion (FreeUnitaryAlgebra ι)) :=
-    { toCStarRing := Completion.cstarRing fun x => (FreeUnitaryAlgebra.norm_star_mul_self x).ge
-      norm_smul_le := norm_smul_le }
-  inferInstanceAs (CStarAlgebra (Completion (FreeUnitaryAlgebra ι)))
-
-/-- The canonical unital ⋆-homomorphism from `ℂ[F_ι]` into the universal C⋆-algebra. -/
-def of : MonoidAlgebra ℂ (FreeGroup ι) →⋆ₐ[ℂ] UniversalUnitaryCStarAlgebra ι where
-  toFun x := (FreeUnitaryAlgebra.equiv ι x : Completion (FreeUnitaryAlgebra ι))
-  map_one' := by
-    rw [map_one]
-    exact Completion.coe_one _
-  map_mul' x y := by
-    rw [map_mul]
-    exact Completion.coe_mul' _ _
-  map_zero' := by
-    rw [map_zero]
-    exact Completion.coe_zero
-  map_add' x y := by
-    rw [map_add]
-    exact Completion.coe_add _ _
-  commutes' r := by
-    rw [AlgHomClass.commutes]
-    exact (Completion.algebraMap_def _ _ r).symm
-  map_star' x := by
-    rw [map_star]
-    exact Completion.coe_star _
+open CStarAlgebra.UniversalCompletion
 
 variable {ι}
-
-/-- The image of `x` under the completion map of `FreeUnitaryAlgebra ι` is `of ι x`. -/
-@[simp]
-theorem coe_equiv_eq_of (x : MonoidAlgebra ℂ (FreeGroup ι)) :
-    ((FreeUnitaryAlgebra.equiv ι x : Completion (FreeUnitaryAlgebra ι)) :
-      UniversalUnitaryCStarAlgebra ι) = of ι x :=
-  (rfl)
-
-/-- The norm of the image of `x` in the universal C⋆-algebra is its universal seminorm. -/
-@[simp]
-theorem norm_of (x : MonoidAlgebra ℂ (FreeGroup ι)) : ‖of ι x‖ = universalSeminorm ι x :=
-  (Completion.norm_coe (FreeUnitaryAlgebra.equiv ι x)).trans (FreeUnitaryAlgebra.norm_equiv x)
-
-/-- `ℂ[F_ι]` is dense in the universal C⋆-algebra. -/
-theorem denseRange_of : DenseRange (of ι) :=
-  Completion.denseRange_coe.comp (FreeUnitaryAlgebra.equiv ι).surjective.denseRange
-    (Completion.continuous_coe _)
-
-/-- To prove a closed property of every element of the universal C⋆-algebra, it suffices to
-prove it on `ℂ[F_ι]`. -/
-@[elab_as_elim]
-theorem induction_on {p : UniversalUnitaryCStarAlgebra ι → Prop}
-    (x : UniversalUnitaryCStarAlgebra ι) (hp : IsClosed {x | p x}) (ih : ∀ x, p (of ι x)) :
-    p x :=
-  Completion.induction_on (p := p) x hp fun y => by
-    have h := ih ((FreeUnitaryAlgebra.equiv ι).symm y)
-    rwa [← coe_equiv_eq_of, StarAlgEquiv.apply_symm_apply] at h
-
 variable {B : Type w} [CStarAlgebra B]
 
-open scoped _root_.CStarAlgebra in
-/-- Unital ⋆-homomorphisms out of the universal C⋆-algebra are determined on `ℂ[F_ι]`. -/
-theorem starAlgHom_ext {φ ψ : UniversalUnitaryCStarAlgebra ι →⋆ₐ[ℂ] B}
-    (h : φ.comp (of ι) = ψ.comp (of ι)) : φ = ψ :=
-  StarAlgHom.ext fun x => induction_on x (isClosed_eq (map_continuous φ) (map_continuous ψ))
-    fun y => congr($h y)
-
-/-- Extend a unital ⋆-homomorphism from `ℂ[F_ι]` into a unital C⋆-algebra to the universal
-C⋆-algebra. It is bounded by the universal seminorm, `norm_apply_le_universalSeminorm`. -/
-def extend (φ : MonoidAlgebra ℂ (FreeGroup ι) →⋆ₐ[ℂ] B) :
-    UniversalUnitaryCStarAlgebra ι →⋆ₐ[ℂ] B :=
-  (φ.comp (FreeUnitaryAlgebra.equiv ι).symm.toStarAlgHom).fromCompletion <|
-    AddMonoidHomClass.continuous_of_bound _ 1 fun x => by
-      simpa [FreeUnitaryAlgebra.norm_def] using
-        norm_apply_le_universalSeminorm φ ((FreeUnitaryAlgebra.equiv ι).symm x)
-
-/-- The extension agrees with the original ⋆-homomorphism on `ℂ[F_ι]`. -/
-@[simp]
-theorem extend_of (φ : MonoidAlgebra ℂ (FreeGroup ι) →⋆ₐ[ℂ] B)
-    (x : MonoidAlgebra ℂ (FreeGroup ι)) : extend φ (of ι x) = φ x := by
-  rw [← coe_equiv_eq_of]
-  -- `extend φ` is by definition the extension from the completion of `FreeUnitaryAlgebra ι`.
-  exact (StarAlgHom.fromCompletion_apply_coe _ _ (FreeUnitaryAlgebra.equiv ι x)).trans (by simp)
+local notation "hF" => bddAbove_representationSeminorms (ι := ι)
 
 variable (ι) in
 /-- The unitary generator of the universal C⋆-algebra indexed by `i`: the image of the free
 generator `FreeGroup.of i`. -/
 def generator (i : ι) : unitary (UniversalUnitaryCStarAlgebra ι) :=
-  ⟨of ι (single (FreeGroup.of i) 1), Unitary.map_mem (of ι) (single_one_mem_unitary _)⟩
+  ⟨of hF (single (FreeGroup.of i) 1), Unitary.map_mem (of hF) (single_one_mem_unitary _)⟩
 
 theorem coe_generator (i : ι) :
-    (generator ι i : UniversalUnitaryCStarAlgebra ι) = of ι (single (FreeGroup.of i) 1) :=
+    (generator ι i : UniversalUnitaryCStarAlgebra ι) = of hF (single (FreeGroup.of i) 1) :=
   (rfl)
 
 /-- **Unital ⋆-homomorphisms out of the universal C⋆-algebra are determined by their values on
@@ -337,9 +193,11 @@ the generators.** -/
 @[ext]
 theorem hom_ext {φ ψ : UniversalUnitaryCStarAlgebra ι →⋆ₐ[ℂ] B}
     (h : ∀ i, φ (generator ι i) = ψ (generator ι i)) : φ = ψ := by
-  refine starAlgHom_ext ((starLift ℂ (FreeGroup ι) B).symm.injective (FreeGroup.ext_hom _ _ fun i =>
-    Subtype.ext ?_))
-  simpa [coe_generator] using h i
+  apply CStarAlgebra.UniversalCompletion.hom_ext hF
+  have heq : φ.comp (of hF) = ψ.comp (of hF) :=
+    (starLift ℂ (FreeGroup ι) B).symm.injective (FreeGroup.ext_hom _ _ fun i =>
+      Subtype.ext (by simpa [coe_generator] using h i))
+  exact fun x => congr($heq x)
 
 variable (ι B) in
 /-- **The universal property of the universal C⋆-algebra on unitary generators.** Unital
@@ -347,7 +205,7 @@ variable (ι B) in
 `B` indexed by `ι`: a family `u` gives the unique unital ⋆-homomorphism sending `generator ι i`
 to `u i`, and a ⋆-homomorphism restricts to its values on the generators. -/
 def lift : (ι → unitary B) ≃ (UniversalUnitaryCStarAlgebra ι →⋆ₐ[ℂ] B) where
-  toFun u := extend (starLift ℂ (FreeGroup ι) B (FreeGroup.lift u))
+  toFun u := extend hF (starLift ℂ (FreeGroup ι) B (FreeGroup.lift u))
   invFun φ i := ⟨φ (generator ι i), Unitary.map_mem φ (generator ι i).property⟩
   left_inv u := funext fun i => Subtype.ext (by simp [coe_generator])
   right_inv φ := hom_ext fun i => by simp [coe_generator]
@@ -356,8 +214,8 @@ def lift : (ι → unitary B) ≃ (UniversalUnitaryCStarAlgebra ι →⋆ₐ[ℂ
 group ⋆-algebra given by the free group homomorphism it induces. -/
 @[simp]
 theorem lift_of (u : ι → unitary B) (x : MonoidAlgebra ℂ (FreeGroup ι)) :
-    lift ι B u (of ι x) = starLift ℂ (FreeGroup ι) B (FreeGroup.lift u) x :=
-  extend_of _ x
+    lift ι B u (of hF x) = starLift ℂ (FreeGroup ι) B (FreeGroup.lift u) x :=
+  extend_of hF _ x
 
 /-- The ⋆-homomorphism given by a family of unitaries sends each generator to its unitary. -/
 @[simp]
@@ -378,7 +236,7 @@ instance : Nontrivial (UniversalUnitaryCStarAlgebra ι) := by
 
 /-- `ℂ[F_ι]` lies in the span of the group elements in the universal C⋆-algebra. -/
 theorem range_of_subset_span :
-    Set.range (of ι) ⊆ Submodule.span ℂ (Set.range fun g : FreeGroup ι => of ι (single g 1)) := by
+    Set.range (of hF) ⊆ Submodule.span ℂ (Set.range fun g : FreeGroup ι => of hF (single g 1)) := by
   rintro _ ⟨x, rfl⟩
   rw [← sum_coeff_single x, Finsupp.sum, map_sum]
   refine Submodule.sum_mem _ fun g _ => ?_
@@ -387,9 +245,9 @@ theorem range_of_subset_span :
 
 /-- The group elements span a dense subspace of the universal C⋆-algebra. -/
 theorem dense_span_range_of_single :
-    Dense (Submodule.span ℂ (Set.range fun g : FreeGroup ι => of ι (single g 1)) :
+    Dense (Submodule.span ℂ (Set.range fun g : FreeGroup ι => of hF (single g 1)) :
       Set (UniversalUnitaryCStarAlgebra ι)) :=
-  denseRange_of.mono range_of_subset_span
+  (denseRange_of hF).mono range_of_subset_span
 
 /-- **The generators generate the universal C⋆-algebra**: the closure of the ⋆-subalgebra they
 generate is everything. -/
@@ -402,13 +260,13 @@ theorem topologicalClosure_adjoin_range_generator :
   generalize StarAlgebra.adjoin ℂ
     (Set.range fun i => (generator ι i : UniversalUnitaryCStarAlgebra ι)) = S at hs ⊢
   -- Every group element lies in `S`: the generators and their adjoints do.
-  have hg (g : FreeGroup ι) : of ι (single g 1) ∈ S := by
+  have hg (g : FreeGroup ι) : of hF (single g 1) ∈ S := by
     induction g using FreeGroup.induction_on with
     | one => simp [← one_def]
     | of i => exact hs ⟨i, rfl⟩
     | inv_of i _ => simpa [coe_generator, ← map_star] using star_mem (hs ⟨i, rfl⟩)
     | mul g h hg hh => simpa [← map_mul, single_mul_single] using S.mul_mem hg hh
-  have hS : (Submodule.span ℂ (Set.range fun g : FreeGroup ι => of ι (single g 1)) :
+  have hS : (Submodule.span ℂ (Set.range fun g : FreeGroup ι => of hF (single g 1)) :
       Set (UniversalUnitaryCStarAlgebra ι)) ⊆ S :=
     Submodule.span_le (p := S.toSubalgebra.toSubmodule).2 (Set.range_subset_iff.2 hg)
   exact eq_top_iff.2 fun x _ => closure_mono hS (dense_span_range_of_single x)

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.OqSL2.NormBounds
-public import TauCeti.Analysis.CStarAlgebra.UniversalSeminorm
+public import TauCeti.Analysis.CStarAlgebra.UniversalSeminorm.Basic
 
 /-!
 # The universal C*-seminorm of the compact quantum coordinate algebra
