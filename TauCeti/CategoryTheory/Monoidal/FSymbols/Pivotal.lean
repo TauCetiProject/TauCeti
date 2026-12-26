@@ -11,7 +11,7 @@ public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Rigid
 public import TauCeti.CategoryTheory.Linear.NatIsoSplitSimple
 public import TauCeti.CategoryTheory.Monoidal.NatIsoSplitSimple
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Torsor
-public import TauCeti.CategoryTheory.Monoidal.Rigid.DoubleMate
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.DoubleMate
 import TauCeti.CategoryTheory.Linear.Automorphism
 import TauCeti.CategoryTheory.Monoidal.Rigid.Linear
 import TauCeti.CategoryTheory.Preadditive.IdentityDecomposition
