@@ -180,7 +180,6 @@ private theorem apply_coefficientMatrix_comodule [Module.Finite ℂ W] (hρ : Is
 
 /-- **The comodule of a rational representation integrates it**: the complex point of `GLₙ`
 attached to `g` acts on `TauCeti.IsRationalRep.comodule` by `ρ g`. -/
-@[simp]
 theorem basePointsRepresentation_comodule (hρ : IsRationalRep ρ) (g : GL (Fin n) ℂ) :
     letI := hρ.comodule
     Comodule.basePointsRepresentation (H := coordinateHopfAlgebra ℂ n) W
@@ -192,6 +191,15 @@ theorem basePointsRepresentation_comodule (hρ : IsRationalRep ρ) (g : GL (Fin 
   rw [LinearMap.toMatrix_apply, ← apply_coefficientMatrix_comodule hρ g i j,
     Comodule.coefficientMatrix_apply, Comodule.apply_matrixCoefficient,
     Module.Basis.coord_apply]
+
+/-- An invertible matrix `g` acts on `TauCeti.IsRationalRep.comodule` by `ρ g`. This is the simp
+form of `TauCeti.IsRationalRep.basePointsRepresentation_comodule`. -/
+@[simp]
+theorem matrixAction_comodule (hρ : IsRationalRep ρ) (g : GL (Fin n) ℂ) :
+    letI := hρ.comodule
+    matrixAction W g = ρ g := by
+  let _ := hρ.comodule
+  rw [matrixAction_apply, hρ.basePointsRepresentation_comodule]
 
 /-- Every complex point `p` of `GLₙ` acts on `TauCeti.IsRationalRep.comodule` by `ρ` of the
 invertible matrix `p` names. -/
@@ -278,8 +286,7 @@ theorem apply_differential_apply (hρ : IsRationalRep ρ) (g : GL (Fin n) ℂ)
   let _ := hρ.comodule
   have h := matrixAction_mul_matrixDifferential_of_mul_eq W
     (Units.inv_mul_cancel_right ((g : Matrix (Fin n) (Fin n) ℂ) * X) g).symm
-  rw [matrixAction_apply, hρ.basePointsRepresentation_comodule,
-    ← hρ.differential_eq_matrixDifferential] at h
+  rw [hρ.matrixAction_comodule, ← hρ.differential_eq_matrixDifferential] at h
   exact LinearMap.congr_fun h w
 
 /-- **The standard representation differentiates to matrix multiplication**: a matrix `X` acts
