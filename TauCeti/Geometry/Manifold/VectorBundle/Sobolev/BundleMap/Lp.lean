@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Operator.Banach
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev.BundleMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp.Basic
+import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
+import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # Smooth bundle maps acting on the bundle Bessel-potential spaces

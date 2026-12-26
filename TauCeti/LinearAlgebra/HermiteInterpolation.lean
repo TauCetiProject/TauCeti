@@ -73,6 +73,9 @@ interpolation over arbitrary commutative rings and fields (`Polynomial.hermiteJe
 * `Polynomial.all_jets_vanish_iff_dvd`: over a commutative ring without zero divisors, for
   injective nodes, the jets of `f` all vanish iff `∏ i, (X - C (a i)) ^ m i ∣ f`;
   `all_jets_vanish_iff_dvd_of_pairwise_isUnit_sub` is the form over a commutative ring.
+* `Polynomial.forall_exists_forall_eval_eq_iff_pairwise_isUnit_sub`: over a commutative ring, every
+  function on finitely many nodes is given by a polynomial iff the differences of the nodes are
+  units.
 * `Polynomial.hasseJetQuotientEquiv`: `R[X] ⧸ (∏ i, (X - C (a i)) ^ m i) ≃ₗ[R] ∀ i, Fin (m i) → R`.
 * `Polynomial.hermiteQuotientEquiv`: the Chinese remainder isomorphism
   `R[X] ⧸ (∏ i, (X - C (a i)) ^ m i) ≃+* ∀ i, R[X] ⧸ ((X - C (a i)) ^ m i)`, and
@@ -308,6 +311,22 @@ theorem hasseJet_surjective [Finite ι] (ha : Pairwise fun i j => IsUnit (a i - 
   have h := TauCeti.taylorJet_eq_zero_iff.2 (hg i)
   rw [map_sub, sub_eq_zero, TauCeti.taylorJet_sum_smul_X_sub_C_pow] at h
   exact h
+
+/-- **Interpolation at points with unit differences.** Over any commutative ring, every function
+on finitely many points `a i` is given by a polynomial if and only if the pairwise differences of
+the points are units. -/
+theorem forall_exists_forall_eval_eq_iff_pairwise_isUnit_sub [Finite ι] :
+    (∀ f : ι → R, ∃ p : R[X], ∀ i, p.eval (a i) = f i) ↔
+      Pairwise fun i j ↦ IsUnit (a i - a j) := by
+  refine ⟨fun h i j hij ↦ ?_, fun h f ↦ ?_⟩
+  · classical
+    -- `a i - a j` divides `p (a i) - p (a j)`, which is `1` for a suitable `p`.
+    obtain ⟨p, hp⟩ := h (Pi.single i 1)
+    have hdvd := sub_dvd_eval_sub (a i) (a j) p
+    rw [hp, hp, Pi.single_eq_same, Pi.single_eq_of_ne' hij, sub_zero] at hdvd
+    exact isUnit_of_dvd_one hdvd
+  · obtain ⟨p, hp⟩ := hasseJet_surjective h (fun _ ↦ 1) fun i _ ↦ f i
+    exact ⟨p, fun i ↦ by simpa using congrFun (congrFun hp i) 0⟩
 
 variable [Fintype ι]
 
