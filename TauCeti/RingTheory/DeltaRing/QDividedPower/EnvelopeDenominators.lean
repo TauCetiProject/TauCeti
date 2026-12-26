@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.DeltaRing.CompleteEnvelope
 public import TauCeti.RingTheory.DeltaRing.QDividedPower.DenominatorSeries
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.Module.Rat
-import TauCeti.RingTheory.DeltaRing.PowerSeries
+import TauCeti.RingTheory.DeltaRing.QDividedPower.PowerSeries
 import TauCeti.RingTheory.DeltaRing.Subring
 import TauCeti.RingTheory.PowerSeries.QInteger
 
@@ -172,7 +172,7 @@ theorem existsUnique_completeEnvelope_algHom (hE : IsDeltaMap p (algebraMap D K�
     refine Ideal.map_le_iff_le_comap.2 fun j hj ↦ Ideal.mem_span_singleton.2
       ⟨⟨_, add_mem (gamma_mem_denominatorSeriesSubalgebra hE hX (hB j) (hJ j hj))
         (delta_mem_denominatorSeriesSubalgebra hE hX (hB j))⟩, Subtype.ext ?_⟩
-    rw [MulMemClass.coe_mul, hqB, hval, hP.map_frobenius, qInteger_mul_gamma_add_delta]
+    rw [MulMemClass.coe_mul, hqB, hval, hP.map_frobenius, qInteger_one_add_X_mul_gamma_add_delta]
   let ι : B →ₐ[P] K⟦X⟧ := { (B.val : B →+* K⟦X⟧) with commutes' := hval }
   refine ⟨ι.comp (CompleteEnvelope.lift hcB htors hdvd hPB),
     ⟨hsub.comp (CompleteEnvelope.isDeltaMap_lift hcB htors hdvd hPB), fun x ↦ Subtype.property _⟩,

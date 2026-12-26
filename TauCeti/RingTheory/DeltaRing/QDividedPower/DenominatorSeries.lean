@@ -11,6 +11,7 @@ import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.Algebra.Group.Submonoid.Membership
 import TauCeti.Algebra.Module.Rat
 import TauCeti.RingTheory.DeltaRing.PowerSeries
+import TauCeti.RingTheory.DeltaRing.QDividedPower.PowerSeries
 import TauCeti.RingTheory.Polynomial.QInteger
 import TauCeti.RingTheory.PowerSeries.Order
 import TauCeti.RingTheory.PowerSeries.QInteger
@@ -43,8 +44,8 @@ where `y_i ∈ D` and `y₀` is a polynomial over `D` of degree less than `p - 1
 coefficient in `J` (`TauCeti.QCrys.exists_iterate_gamma_eq_add`).
 
 For odd `p` the polynomial `y₀` is not constant in general: the coefficient of `X` in `γ_q x` is
-`-((p - 1) / 2) φ x / p` (`TauCeti.QCrys.coeff_one_gamma_algebraMap`). For `p = 3`, `D = ℤ` and
-`x = 3`, for instance, `γ_q x = 3 / [3]_q + 8 = 9 - X + ⋯`.
+`-((p - 1) / 2) φ x / p` (`TauCeti.QCrys.coeff_one_gamma_one_add_X_algebraMap`). For
+`p = 3`, `D = ℤ` and `x = 3`, for instance, `γ_q x = 3 / [3]_q + 8 = 9 - X + ⋯`.
 
 ## Main definitions
 
@@ -474,7 +475,7 @@ omit hE hq [DeltaRing p D] in
 private theorem inv_smul_qInteger_mul_gamma_add (f : K⟦X⟧) :
     (p : ℚ)⁻¹ • qInteger (1 + X) p * (gamma p (1 + X) f + delta p f) =
       (p : ℚ)⁻¹ • f ^ p + delta p f := by
-  rw [smul_mul_assoc, qInteger_mul_gamma_add_delta, frobenius_apply, smul_add,
+  rw [smul_mul_assoc, qInteger_one_add_X_mul_gamma_add_delta, frobenius_apply, smul_add,
     inv_natCast_smul_natCast_mul hp.out.ne_zero]
 
 /-- If `f ∈ B` has constant coefficient `a` with `a ^ p / p ∈ D`, then `γ_q f ∈ B`. -/

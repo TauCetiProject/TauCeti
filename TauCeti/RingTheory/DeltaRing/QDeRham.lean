@@ -59,7 +59,7 @@ variable (p) in
 /-- **The `δ`-structure of the `q`-de Rham prism** on `ℤ_[p]⟦q - 1⟧`, with variable `t = q - 1`:
 its Frobenius is `f(t) ↦ f((1 + t) ^ p - 1)`, so that `φ(q) = q ^ p`. It is the case `A = ℤ_[p]` of
 `TauCeti.DeltaRing.powerSeriesOneAddX`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def qDeRham : DeltaRing p ℤ_[p]⟦X⟧ :=
   powerSeriesOneAddX p ℤ_[p] PadicInt.isRegular_natCast_p
 
