@@ -164,19 +164,20 @@ end Source
 /-- **Composition with a proper `C¹` map.** If `u` is colocally weakly differentiable and
 `g : N → P` is `C¹` and proper, then `g ∘ u` is colocally weakly differentiable: compactly supported
 functions on `P` pull back to compactly supported functions on `N`. -/
-theorem IsColocallyWeaklyDifferentiable.contMDiff_comp_of_isProperMap [T2Space N] [BorelSpace N]
-    [BorelSpace P] (hu : IsColocallyWeaklyDifferentiable I J u) {g : N → P}
-    (hg : ContMDiff J K 1 g) (hgp : IsProperMap g) :
+theorem IsColocallyWeaklyDifferentiable.contMDiff_comp_of_isProperMap
+    [OpensMeasurableSpace N] [BorelSpace P] (hu : IsColocallyWeaklyDifferentiable I J u)
+    {g : N → P} (hg : ContMDiff J K 1 g) (hgp : IsProperMap g) :
     IsColocallyWeaklyDifferentiable I K (g ∘ u) :=
   ⟨hg.continuous.measurable.comp_isChartAEMeasurableMap hu.1, fun φ hφ hφc ↦
-    hu.2 (φ ∘ g) (hφ.comp hg) <| .intro (hgp.isCompact_preimage hφc.isCompact) fun _ hy ↦
-      image_eq_zero_of_notMem_tsupport (f := φ) hy⟩
+    hu.2 (φ ∘ g) (hφ.comp hg) <| .intro' (hgp.isCompact_preimage hφc.isCompact)
+      ((isClosed_tsupport φ).preimage hg.continuous) fun _ hy ↦
+        image_eq_zero_of_notMem_tsupport (f := φ) hy⟩
 
 /-- **Invariance under diffeomorphisms of the target.** Composition with a `C¹` diffeomorphism of
 the target preserves and reflects colocal weak differentiability. -/
 @[simp]
-theorem _root_.Diffeomorph.isColocallyWeaklyDifferentiable_diffeomorph_comp_iff [T2Space N]
-    [T2Space P] [BorelSpace N] [BorelSpace P] (g : N ≃ₘ^1⟮J, K⟯ P) :
+theorem _root_.Diffeomorph.isColocallyWeaklyDifferentiable_diffeomorph_comp_iff [BorelSpace N]
+    [BorelSpace P] (g : N ≃ₘ^1⟮J, K⟯ P) :
     IsColocallyWeaklyDifferentiable I K (g ∘ u) ↔ IsColocallyWeaklyDifferentiable I J u := by
   refine ⟨fun h ↦ ?_, fun h ↦
     h.contMDiff_comp_of_isProperMap g.contMDiff g.toHomeomorph.isProperMap⟩

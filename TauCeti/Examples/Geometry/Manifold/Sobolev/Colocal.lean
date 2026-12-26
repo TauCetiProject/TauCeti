@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Sobolev.Colocal.WeakDifferential
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.SpecialFunctions.NonIntegrable
+import TauCeti.Analysis.Complex.RemovableSingularity
 import TauCeti.Analysis.Sobolev.WeakDeriv.Connected
 import TauCeti.Analysis.Sobolev.WeakDeriv.LevelSet.FDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -34,28 +35,6 @@ open scoped Manifold Topology
 
 namespace TauCeti.Examples
 
-/-- For a compactly supported `C¹` function `φ`, the function `x ↦ φ x⁻¹`, changed to `0` at the
-origin, is `C¹`. -/
-private theorem contDiff_update_comp_inv {φ : ℝ → ℝ} (hφ : ContDiff ℝ 1 φ)
-    (hφc : HasCompactSupport φ) :
-    ContDiff ℝ 1 (Function.update (fun x : ℝ ↦ φ x⁻¹) 0 0) := by
-  refine contDiff_iff_contDiffAt.2 fun x ↦ ?_
-  rcases eq_or_ne x 0 with rfl | hx
-  · have h0 : ∀ᶠ x : ℝ in 𝓝[≠] 0, φ x⁻¹ = 0 := by
-      have h := hφc.isCompact.compl_mem_cocompact
-      have ht : Tendsto (fun x : ℝ ↦ x⁻¹) (𝓝[≠] 0) (Bornology.cobounded ℝ) :=
-        tendsto_inv₀_nhdsNE_zero
-      rw [Metric.cobounded_eq_cocompact] at ht
-      exact (ht.eventually h).mono fun x hx ↦ image_eq_zero_of_notMem_tsupport hx
-    refine (contDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq ?_
-    filter_upwards [eventually_nhdsWithin_iff.1 h0] with x hx
-    rcases eq_or_ne x 0 with rfl | hx0
-    · simp
-    · rw [Function.update_of_ne hx0, hx hx0]
-  · refine (hφ.contDiffAt.comp x (contDiffAt_inv ℝ hx)).congr_of_eventuallyEq ?_
-    filter_upwards [isOpen_ne.mem_nhds hx] with y hy
-    rw [Function.update_of_ne hy, Function.comp_apply]
-
 /-- **The inverse on the line.** The map `x ↦ x⁻¹` is colocally weakly differentiable, and its
 colocal weak differential at `x` is multiplication by `-(x²)⁻¹`. -/
 theorem hasColocalWeakMFDeriv_inv :
@@ -65,7 +44,7 @@ theorem hasColocalWeakMFDeriv_inv :
     ⟨isChartAEMeasurableMap_modelWithCornersSelf_iff.2 measurable_inv.aemeasurable,
       fun φ hφ hφc ↦ hasWeakMFDerivFun_modelWithCornersSelf_iff.2 ?_⟩
   rw [contMDiff_iff_contDiff] at hφ
-  have hv := contDiff_update_comp_inv hφ hφc
+  have hv := hφc.contDiff_update_comp_inv hφ
   have hne : ∀ᵐ x : ℝ, x ≠ 0 := by simp [ae_iff]
   refine ((hv.contDiffOn (s := ((⊤ : Opens ℝ) : Set ℝ))).hasWeakFDerivOn_fderiv
     (μ := volume)).congr_ae ?_ |>.congr_ae_deriv ?_

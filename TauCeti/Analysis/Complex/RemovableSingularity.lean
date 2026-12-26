@@ -33,8 +33,8 @@ The file also records the one-variable removable singularity at infinity used to
 functions to the Riemann sphere: if a `C^n` map `u : ℂ → E` is holomorphic near infinity and
 tends to `0` there, then `s ↦ u (1 / s)`, extended by `0` at `s = 0`, is `C^n`
 (`TauCeti.contDiff_update_comp_inv`). For compactly supported `u` this holds without
-holomorphy, since then `s ↦ u (1 / s)` vanishes near `0`
-(`HasCompactSupport.contDiff_update_comp_inv`).
+holomorphy, since then `s ↦ u (1 / s)` vanishes near `0`; this is stated for maps on any normed
+field over `ℝ` (`HasCompactSupport.contDiff_update_comp_inv`).
 
 Finally, it provides one-variable removable-singularity patching across a relatively closed
 discrete subset `E` (`Eᶜ ∈ codiscreteWithin Ω`): a function `f : ℂ → F` complex-differentiable on
@@ -225,7 +225,8 @@ section Infinity
 open Bornology
 open scoped ContDiff
 
-private theorem update_comp_inv_eventuallyEq {G : Type*} [Zero G] {u : ℂ → G} {s : ℂ}
+private theorem update_comp_inv_eventuallyEq {𝕜 G : Type*} [NormedField 𝕜] [DecidableEq 𝕜]
+    [Zero G] {u : 𝕜 → G} {s : 𝕜}
     (hs : s ≠ 0) :
     update (fun y ↦ u y⁻¹) 0 0 =ᶠ[𝓝 s] fun y ↦ u y⁻¹ := by
   filter_upwards [eventually_ne_nhds hs] with y hy using update_of_ne hy _ _
@@ -255,10 +256,11 @@ theorem contDiff_update_comp_inv {n : WithTop ℕ∞} {u : ℂ → E} (hu : Cont
   · exact (hu.contDiffAt.comp s ((contDiffAt_inv ℂ hs).restrict_scalars ℝ)).congr_of_eventuallyEq
       (update_comp_inv_eventuallyEq hs)
 
-/-- If a `C^n` map `u` on `ℂ` is compactly supported, then `s ↦ u (1 / s)`, extended by `0` at
-`s = 0`, is `C^n`: it vanishes near `s = 0`. -/
-theorem _root_.HasCompactSupport.contDiff_update_comp_inv {G : Type*} [NormedAddCommGroup G]
-    [NormedSpace ℝ G] {n : WithTop ℕ∞} {u : ℂ → G} (hc : HasCompactSupport u)
+/-- If a `C^n` map `u` on a normed field over `ℝ`, such as `ℝ` or `ℂ`, is compactly supported, then
+`s ↦ u (1 / s)`, extended by `0` at `s = 0`, is `C^n`: it vanishes near `s = 0`. -/
+theorem _root_.HasCompactSupport.contDiff_update_comp_inv {𝕜 G : Type*} [NormedField 𝕜]
+    [NormedAlgebra ℝ 𝕜] [DecidableEq 𝕜] [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {n : WithTop ℕ∞} {u : 𝕜 → G} (hc : HasCompactSupport u)
     (hu : ContDiff ℝ n u) :
     ContDiff ℝ n (update (fun s ↦ u s⁻¹) 0 0) := by
   rw [contDiff_iff_contDiffAt]
@@ -267,7 +269,7 @@ theorem _root_.HasCompactSupport.contDiff_update_comp_inv {G : Type*} [NormedAdd
   · obtain ⟨R, hR⟩ := hc.isCompact.isBounded.subset_closedBall 0
     have hR1 : 0 < max R 1 := lt_max_of_lt_right one_pos
     refine (contDiffAt_const (c := (0 : G))).congr_of_eventuallyEq ?_
-    filter_upwards [ball_mem_nhds (0 : ℂ) (inv_pos.2 hR1)] with y hy
+    filter_upwards [ball_mem_nhds (0 : 𝕜) (inv_pos.2 hR1)] with y hy
     rcases eq_or_ne y 0 with rfl | hy0
     · simp
     rw [update_of_ne hy0]
@@ -276,7 +278,7 @@ theorem _root_.HasCompactSupport.contDiff_update_comp_inv {G : Type*} [NormedAdd
     rw [mem_closedBall, dist_zero_right, norm_inv] at hyR
     rw [mem_ball, dist_zero_right] at hy
     linarith [le_max_left R 1, (lt_inv_comm₀ (norm_pos_iff.2 hy0) hR1).1 hy]
-  · exact (hu.contDiffAt.comp s ((contDiffAt_inv ℂ hs).restrict_scalars ℝ)).congr_of_eventuallyEq
+  · exact (hu.contDiffAt.comp s (contDiffAt_inv ℝ hs)).congr_of_eventuallyEq
       (update_comp_inv_eventuallyEq hs)
 
 end Infinity
