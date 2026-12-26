@@ -49,7 +49,7 @@ property of the derived completion at `S`.
 
 * F. Wagner, *q-Hodge complexes over the Habiro ring*, arXiv:2510.04782v2, Appendix B, Paragraph
   B.1, for the Habiro completion, the case of interest.
-* [Stacks Project, Section 15.93](https://stacks.math.columbia.edu/tag/091N), for derived
+* [Stacks Project, Section 15.94](https://stacks.math.columbia.edu/tag/091N), for derived
   completion along an ideal.
 -/
 
