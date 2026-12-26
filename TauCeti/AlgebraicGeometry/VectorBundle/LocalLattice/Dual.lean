@@ -143,6 +143,13 @@ when it is integral on the lattice at `x`. -/
     (Scheme.Modules.dualStalkLinearEquiv_stalkₗ_pre_apply f.hom _ s m)
 
 
+/-- Dualization commutes with the generic fiber as an isomorphism of finite projective
+modules over the function field. -/
+def dualGenericFiberIso :
+    (genericFiber X).obj (dual E) ≅
+      FiniteProjectiveModules.dual X.functionField ((genericFiber X).obj E) :=
+  ObjectProperty.isoMk _ E.dualGenericFiberEquiv.toModuleIso
+
 section Contragredient
 
 variable {E F H : FiniteLocallyFreeSheaf X}
@@ -152,54 +159,47 @@ variable {E F H : FiniteLocallyFreeSheaf X}
 the original map. In particular this is the dual gauge acting on the dual bundles. -/
 def contragredientGenericIso :
     (genericFiber X).obj (dual E) ≅ (genericFiber X).obj (dual F) :=
-  ObjectProperty.isoMk _ (E.dualGenericFiberEquiv.trans
-    ((((finiteProjectiveModules _).ι.mapIso g.symm).toLinearEquiv.dualMap).trans
-      F.dualGenericFiberEquiv.symm)).toModuleIso
+  E.dualGenericFiberIso ≪≫
+    (FiniteProjectiveModules.dualFunctor X.functionField).mapIso g.symm.op ≪≫
+    F.dualGenericFiberIso.symm
 
 @[simp↓] theorem dualGenericFiberEquiv_contragredientGenericIso_hom
     (v : ((genericFiber X).obj (dual E)).obj) :
     F.dualGenericFiberEquiv ((contragredientGenericIso g).hom.hom v) =
       g.inv.hom.hom.dualMap (E.dualGenericFiberEquiv v) := by
-  -- The underlying map is the dual of the inverse, transported to the two dual fibers.
-  change F.dualGenericFiberEquiv (F.dualGenericFiberEquiv.symm _) = _
-  rw [LinearEquiv.apply_symm_apply]
-  rfl
+  -- The middle object is written both as a dual and as the value of dualFunctor.
+  simp only [contragredientGenericIso, Iso.trans_hom,
+    ObjectProperty.FullSubcategory.comp_hom, ModuleCat.comp_apply]
+  erw [Iso.trans_hom, Iso.symm_hom,
+    Functor.mapIso_hom, Iso.op_hom, Iso.symm_hom, FiniteProjectiveModules.dualFunctor_map,
+    Quiver.Hom.unop_op, ObjectProperty.FullSubcategory.comp_hom,
+    FiniteProjectiveModules.dualMap_hom, ModuleCat.comp_apply]
+  -- The underlying maps of the two isoMk comparisons are the linear equivalence
+  -- and its inverse, viewed as ModuleCat morphisms through toModuleIso.
+  exact F.dualGenericFiberEquiv.apply_symm_apply (g.inv.hom.hom.dualMap (E.dualGenericFiberEquiv v))
+
+@[simp] theorem contragredientGenericIso_refl (E : FiniteLocallyFreeSheaf X) :
+    contragredientGenericIso (Iso.refl ((genericFiber X).obj E)) = Iso.refl _ := by
+  simp [contragredientGenericIso]
+
+@[simp] theorem contragredientGenericIso_symm :
+    contragredientGenericIso g.symm = (contragredientGenericIso g).symm := by
+  simp only [contragredientGenericIso, FiniteProjectiveModules.dualFunctor_obj,
+    Iso.symm_symm_eq, Iso.op_symm, Functor.mapIso_symm, Iso.trans_symm, Iso.trans_assoc]
+  erw [Iso.symm_symm_eq]
 
 @[simp↓] theorem dualGenericFiberEquiv_contragredientGenericIso_inv
     (v : ((genericFiber X).obj (dual F)).obj) :
     E.dualGenericFiberEquiv ((contragredientGenericIso g).inv.hom v) =
       g.hom.hom.hom.dualMap (F.dualGenericFiberEquiv v) := by
-  change E.dualGenericFiberEquiv (E.dualGenericFiberEquiv.symm _) = _
-  rw [LinearEquiv.apply_symm_apply]
-  rfl
-
-@[simp] theorem contragredientGenericIso_refl (E : FiniteLocallyFreeSheaf X) :
-    contragredientGenericIso (Iso.refl ((genericFiber X).obj E)) = Iso.refl _ := by
-  apply Iso.ext
-  apply ObjectProperty.hom_ext
-  ext v
-  apply E.dualGenericFiberEquiv.injective
-  ext w
-  simp
-
-@[simp] theorem contragredientGenericIso_symm :
-    contragredientGenericIso g.symm = (contragredientGenericIso g).symm := by
-  apply Iso.ext
-  apply ObjectProperty.hom_ext
-  ext v
-  apply E.dualGenericFiberEquiv.injective
-  simp
+  simpa only [contragredientGenericIso_symm, Iso.symm_hom, Iso.symm_inv] using
+    dualGenericFiberEquiv_contragredientGenericIso_hom g.symm v
 
 @[simp] theorem contragredientGenericIso_trans
     (h : (genericFiber X).obj F ≅ (genericFiber X).obj H) :
     contragredientGenericIso (g ≪≫ h) =
       contragredientGenericIso g ≪≫ contragredientGenericIso h := by
-  apply Iso.ext
-  apply ObjectProperty.hom_ext
-  ext v
-  apply H.dualGenericFiberEquiv.injective
-  ext w
-  simp
+  simp [contragredientGenericIso, Iso.trans_assoc]
 
 @[simp] theorem contragredientGenericIso_mapIso (e : E ≅ F) :
     contragredientGenericIso ((genericFiber X).mapIso e) =
