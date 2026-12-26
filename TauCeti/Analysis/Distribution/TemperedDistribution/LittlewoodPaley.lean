@@ -14,6 +14,7 @@ public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.TemperedDistribution.Bernstein
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
+import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicPartition
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.Support
@@ -44,9 +45,11 @@ functions as `R → ∞` (`SchwartzMap.tendsto_smulLeftCLM_contDiffBump`).
 
 The blocks are almost orthogonal: there is `L`, depending only on `F` and `φ`, with `Δⱼ Δₖ = 0`
 whenever `|j - k| ≥ L`. The same holds between the blocks `Δⱼ` and `Δ'ₖ` built from two bump
-functions `φ` and `φ'`, and so, applying `Δ'ⱼ` to the reconstruction of `u`, each block of `φ'` is a
-sum of boundedly many blocks of `φ` composed with it: `Δ'ⱼ u = ∑_{j - L ≤ k < j + L} Δ'ⱼ Δₖ u`. This
-is how a dyadic description of a function space is shown not to depend on the bump function. When
+functions `φ` and `φ'`. For general dyadic partitions, each block of one is a finite sum of its
+compositions with the nearby blocks of the other
+(`TauCeti.IsDyadicPartition.exists_fourierMultiplierCLM_eq_sum_Ico`); the independence of the Besov
+spaces from the partition is deduced from this in
+`TauCeti.Analysis.FunctionalSpaces.BesovSpace.DyadicPartition`. When
 `φ.rOut ≤ 2 φ.rIn`, as for a bump function equal to `1` on the ball of radius `1` and supported in
 the ball of radius `2`, one can take `L = 2` for a single partition, and then the neighbouring
 blocks reproduce each block, `(Δ_{j-1} + Δⱼ + Δ_{j+1}) Δⱼ = Δⱼ`. Blocks far from the spectrum of `u`
@@ -140,8 +143,6 @@ blocks `Δⱼ u`.
   (`TemperedDistribution.enlargedLittlewoodPaleyBlock_compL_littlewoodPaleyBlock`) and annihilated
   by distant blocks
   (`TemperedDistribution.littlewoodPaleyBlock_compL_enlargedLittlewoodPaleyBlock_eq_zero`).
-* `TemperedDistribution.exists_littlewoodPaleyBlock_eq_sum_Ico`: each block of one bump function
-  is a sum of boundedly many blocks of another, composed with it.
 * `TemperedDistribution.littlewoodPaleyBlock_besselPotential_comm`,
   `TemperedDistribution.littlewoodPaleyBlock_postcomp`,
   `TemperedDistribution.littlewoodPaleyBlock_postcomp_eq_compLp`: the blocks commute with the
@@ -691,29 +692,6 @@ theorem littlewoodPaleyBlock_enlargedLittlewoodPaleyBlock_eq_zero {L L' : ℕ}
     littlewoodPaleyBlock F φ k (enlargedLittlewoodPaleyBlock F φ L j u) = 0 :=
   congr($(littlewoodPaleyBlock_compL_enlargedLittlewoodPaleyBlock_eq_zero (F := F) φ hL' hjk) u)
 
-/-- **Change of bump function.** The blocks `Δⱼ` and `Δ'ₖ` built from two bump functions `φ` and
-`φ'` interact only at nearby indices: there is `L`, depending only on `F`, `φ` and `φ'`, such that
-`Δ'ⱼ u = ∑_{j - L ≤ k < j + L} Δ'ⱼ Δₖ u` for every `j` and every tempered distribution `u`. -/
-theorem exists_littlewoodPaleyBlock_eq_sum_Ico (φ' : ContDiffBump (0 : E)) :
-    ∃ L : ℕ, ∀ (j : ℕ) (u : 𝓢'(E, F)), littlewoodPaleyBlock F φ' j u =
-      ∑ k ∈ Finset.Ico (j - L) (j + L),
-        littlewoodPaleyBlock F φ' j (littlewoodPaleyBlock F φ k u) := by
-  obtain ⟨L₁, hL₁⟩ := exists_littlewoodPaleyBlock_compL_eq_zero (F := F) φ φ'
-  obtain ⟨L₂, hL₂⟩ := exists_littlewoodPaleyBlock_compL_eq_zero (F := F) φ' φ
-  refine ⟨max L₁ L₂, fun j u ↦ ?_⟩
-  -- Apply `Δ'ⱼ` to the reconstruction `u = ∑ₖ Δₖ u`: the partial sums are eventually constant.
-  have h := ((map_continuous (littlewoodPaleyBlock F φ' j)).tendsto u).comp
-    (tendsto_sum_littlewoodPaleyBlock φ u)
-  refine tendsto_nhds_unique h (tendsto_const_nhds.congr' ?_)
-  filter_upwards [eventually_ge_atTop (j + max L₁ L₂)] with N hN
-  simp only [Function.comp_apply, map_sum]
-  refine Finset.sum_subset (fun k hk ↦ Finset.mem_range.2 ((Finset.mem_Ico.1 hk).2.trans_le hN))
-    fun k _ hk ↦ ?_
-  rw [Finset.mem_Ico, not_and_or, not_le, not_lt] at hk
-  rcases hk with hk | hk
-  · exact congr($((hL₁ k j (by omega)).2) u)
-  · exact congr($((hL₂ j k (by omega)).1) u)
-
 /-- **Low-pass truncations against single blocks.** There is `L`, depending only on `F` and `φ`,
 such that the low-pass truncation `S_N = ∑_{j ≤ N} Δⱼ` fixes the block `Δₖ u` when `k + L ≤ N`, and
 the block `Δₖ` annihilates `S_N u` when `N + L ≤ k`. -/
@@ -928,15 +906,9 @@ theorem exists_littlewoodPaleyBlock_eq_and_norm_le [CompleteSpace F] :
     ∃ C : ℝ, ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℕ) (f : Lp F p (volume : Measure E)),
       ∃ g : Lp F p (volume : Measure E),
         littlewoodPaleyBlock F φ j (f : 𝓢'(E, F)) = g ∧ ‖g‖ ≤ C * ‖f‖ := by
-  -- The kernels `𝓕⁻ ψⱼ` are bounded in `L¹`: this is the zeroth moment bound.
-  obtain ⟨C, hC⟩ := φ.exists_integral_norm_pow_mul_norm_fourierInv_inhomogeneousLittlewoodPaley_le 0
-  refine ⟨C, fun {p} _ j f ↦ ?_⟩
-  have hK : ∫ x, ‖𝓕⁻ (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) x‖ ≤ C := by
-    simpa using hC j
-  obtain ⟨g, hg, hgf⟩ :=
-    exists_fourierMultiplierCLM_eq_and_norm_le (φ.inhomogeneousLittlewoodPaleySchwartz j) f
-  rw [φ.coe_inhomogeneousLittlewoodPaleySchwartz] at hg hgf
-  exact ⟨g, hg, hgf.trans (mul_le_mul_of_nonneg_right hK (norm_nonneg f))⟩
+  simpa only [littlewoodPaleyBlock_apply] using
+    φ.isDyadicPartition_inhomogeneousLittlewoodPaley.exists_fourierMultiplierCLM_eq_and_norm_le
+      (F := F)
 
 /-- **The enlarged Littlewood–Paley blocks are bounded on `Lᵖ` uniformly in `j` and `p`.** For
 every width `L`, there is `C ≥ 0`, depending only on `F`, `φ` and `L`, such that for every
