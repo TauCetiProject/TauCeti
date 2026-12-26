@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.Basic
-public import TauCeti.Algebra.Module.Submodule.Modification
-public import Mathlib.RingTheory.SimpleModule.Basic
-import TauCeti.RingTheory.LocalRing.CovBy
-import TauCeti.Algebra.Module.Submodule.Pointwise
+public import TauCeti.Algebra.Module.Submodule.Modification.CovBy
 
 /-!
 # Elementary modifications at a simple zero or pole
@@ -48,13 +45,6 @@ private theorem smul_coe_inv_smul (ht : t ≠ 0) (v : ((genericFiber X).obj E).o
     t • ((t : X.functionField)⁻¹ • v) = v := by
   rw [Subring.smul_def, smul_inv_smul₀ (mt ZeroMemClass.coe_eq_zero.mp ht)]
 
-private theorem maximal_smul_mem {L T : Submodule (X.stalkSubring x)
-    ((genericFiber X).obj E).obj} (hm : ¬IsUnit t) (h : L ⋖ T) {v} (hv : v ∈ T) :
-    t • v ∈ L := by
-  have : IsLocalRing (X.stalkSubring x) := (X.stalkSubringEquiv x).isLocalRing
-  have hm' := (IsLocalRing.mem_maximalIdeal t).mpr (mem_nonunits_iff.mpr hm)
-  exact maximalIdeal_smul_le_of_covBy h (Submodule.smul_mem_smul hm' hv)
-
 /-- At a simple zero, the map on local lattices modulo a nonzero nonunit has a simple
 kernel. The upper modification along this kernel is the full inverse image lattice. -/
 theorem upperModification_ker_of_covBy (ht : t ≠ 0) (hm : ¬IsUnit t)
@@ -65,28 +55,24 @@ theorem upperModification_ker_of_covBy (ht : t ≠ 0) (hm : ¬IsUnit t)
     (E.localLattice x).upperModification t d.ker = modifiedLattice g x ∧
       IsSimpleModule (X.stalkSubring x) d.ker := by
   intro f d
-  have he : (E.localLattice x).upperModification t d.ker = modifiedLattice g x := by
-    unfold d f
-    rw [upperModification_ker, ← modifiedLattice_eq_comap]
-    · rw [LinearMap.ker_lsmul ht]; exact bot_le
-    · rw [← modifiedLattice_eq_comap]
-      intro w hw
-      obtain ⟨v, hv, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hw
-      exact maximal_smul_mem x t hm h hv
-  refine ⟨he, ?_⟩
-  have hc : E.localLattice x ⋖ (E.localLattice x).upperModification t d.ker := he.symm ▸ h
-  have hr : Function.Surjective (LinearMap.lsmul (X.stalkSubring x)
-      ((genericFiber X).obj E).obj t) := by
-    intro v
-    exact ⟨_, (LinearMap.lsmul_apply _ _).trans (smul_coe_inv_smul x t ht v)⟩
-  exact ((E.localLattice x).upperModificationQuotientEquiv t d.ker
-    (by rw [LinearMap.ker_lsmul ht]; exact bot_le)
-    (by rw [range_eq_top.mpr hr]; exact le_top)).isSimpleModule_iff.mp
-      ((covBy_iff_quot_is_simple hc.le).mp hc)
+  have : IsLocalRing (X.stalkSubring x) := (X.stalkSubringEquiv x).isLocalRing
+  have hm' := (IsLocalRing.mem_maximalIdeal t).mpr (mem_nonunits_iff.mpr hm)
+  have hc : E.localLattice x ⋖ (F.localLattice x).comap f := by
+    rwa [modifiedLattice_eq_comap] at h
+  have hN : (LinearMap.lsmul _ _ t).ker ≤ F.localLattice x := by
+    rw [LinearMap.ker_lsmul ht]
+    exact bot_le
+  refine ⟨(Submodule.upperModification_ker_of_covBy _ t _ f hm' hc hN).trans
+    (modifiedLattice_eq_comap g x).symm, ?_⟩
+  apply Submodule.isSimpleModule_ker_of_covBy _ t _ f hm' hc hN
+  · rw [LinearMap.ker_lsmul ht]
+    exact bot_le
+  intro v _
+  exact ⟨_, (LinearMap.lsmul_apply _ _).trans (smul_coe_inv_smul x t ht v)⟩
 
 /-- At a simple zero, any lift of a nonzero vector in the reduction kernel gives the
 same enlarged lattice after division by the parameter. -/
-theorem modifiedLattice_eq_sup_span_of_covBy (ht : t ≠ 0) (hm : ¬IsUnit t)
+theorem modifiedLattice_eq_sup_span_of_covBy
     (h : E.localLattice x ⋖ modifiedLattice g x) (v : E.localLattice x)
     (hv : (Submodule.Quotient.mk v : QuotSMulTop t (E.localLattice x)) ≠ 0) :
     let f := g.hom.hom.hom.restrictScalars (X.stalkSubring x)
@@ -96,19 +82,35 @@ theorem modifiedLattice_eq_sup_span_of_covBy (ht : t ≠ 0) (hm : ¬IsUnit t)
       modifiedLattice g x = E.localLattice x ⊔
         (X.stalkSubring x) ∙ ((t : X.functionField)⁻¹ • v.val) := by
   intro f d hk
-  obtain ⟨(he : (E.localLattice x).upperModification t d.ker = modifiedLattice g x), hs⟩ :=
-    upperModification_ker_of_covBy g x t ht hm h
-  have ha : IsAtom d.ker := isSimpleModule_iff_isAtom.mp hs
-  have hd := (ha.le_iff.mp (span_le.mpr (Set.singleton_subset_iff.mpr hk))).resolve_left
-    (mt span_singleton_eq_bot.mp hv)
+  have ht : t ≠ 0 := by
+    intro ht
+    have hm := ((E.localLattice x).mem_lowerModification_iff t d.ker).mpr ⟨v.property, hk⟩
+    unfold d at hm
+    rw [lowerModification_ker, mem_inf, mem_comap, ht, mem_smul_pointwise_iff_exists] at hm
+    obtain ⟨y, _, hy⟩ := hm.2
+    unfold f at hy
+    rw [zero_smul, LinearMap.restrictScalars_apply] at hy
+    have hz : v = 0 := by
+      apply Subtype.ext
+      have hi : Function.Injective g.hom.hom :=
+        Function.LeftInverse.injective (Iso.hom_inv_id_apply g)
+      apply hi
+      rw [coe_zero, map_zero]
+      exact hy.symm
+    exact hv (by rw [hz, Quotient.mk_zero])
+  have hc : E.localLattice x ⋖ (F.localLattice x).comap f := by
+    rwa [modifiedLattice_eq_comap] at h
   let w := (t : X.functionField)⁻¹ • v.val
   have hw : t • w = v.val := smul_coe_inv_smul x t ht v.val
   have hL : t • w ∈ E.localLattice x := hw.symm ▸ v.property
   have heq : (⟨t • w, hL⟩ : E.localLattice x) = v := Subtype.ext hw
-  rw [← he, ← hd]
-  conv_lhs => rw [← heq]
-  exact (E.localLattice x).upperModification_span_singleton t
-    (by rw [LinearMap.ker_lsmul ht]; exact bot_le) w hL
+  refine (modifiedLattice_eq_comap g x).trans
+    (comap_eq_sup_span_of_covBy _ t _ f hc ?_ w hL ?_ ?_)
+  · rw [LinearMap.ker_lsmul ht]
+    exact bot_le
+  · rwa [heq]
+  · rw [heq]
+    exact hk
 
 /-- The principal part at a simple pole, given by reducing the scaled map modulo a
 nonzero nonunit, has simple image. Lowering along its kernel gives the inverse image lattice. -/
@@ -120,25 +122,10 @@ theorem lowerModification_ker_of_covBy (ht : t ≠ 0) (hm : ¬IsUnit t)
       (E.localLattice x).lowerModification t d.ker = modifiedLattice g x ∧
         IsSimpleModule (X.stalkSubring x) d.range := by
   intro f
-  have hf : ∀ v ∈ E.localLattice x, (t • f) v ∈ F.localLattice x := by
-    intro v hv
-    rw [LinearMap.smul_apply, ← map_smul]
-    exact Submodule.mem_comap.mp ((modifiedLattice_eq_comap g x).le
-      (maximal_smul_mem x t hm h hv))
-  refine ⟨hf, ?_⟩
-  intro d
-  have he : (E.localLattice x).lowerModification t d.ker = modifiedLattice g x := by
-    have hc : (t • F.localLattice x).comap (t • f) = modifiedLattice g x := by
-      have e : t • f = (LinearMap.lsmul (X.stalkSubring x) _ t).comp f := by
-        ext; simp
-      rw [e, comap_comp, ← map_lsmul_eq_smul, comap_map_eq_self, ← modifiedLattice_eq_comap]
-      rw [LinearMap.ker_lsmul ht]
-      exact bot_le
-    unfold d
-    rw [lowerModification_ker, hc, inf_eq_right.mpr h.le]
-  refine ⟨he, ?_⟩
-  have hc : (E.localLattice x).lowerModification t d.ker ⋖ E.localLattice x := he.symm ▸ h
-  exact (((E.localLattice x).lowerModificationQuotientEquiv t d.ker).trans
-    d.quotKerEquivRange).isSimpleModule_iff.mp ((covBy_iff_quot_is_simple hc.le).mp hc)
+  have : IsLocalRing (X.stalkSubring x) := (X.stalkSubringEquiv x).isLocalRing
+  have hm' := (IsLocalRing.mem_maximalIdeal t).mpr (mem_nonunits_iff.mpr hm)
+  rw [modifiedLattice_eq_comap] at h ⊢
+  exact Submodule.lowerModification_ker_of_covBy _ t _ f hm' h
+    (by rw [LinearMap.ker_lsmul ht]; exact bot_le)
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
