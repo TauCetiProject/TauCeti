@@ -51,11 +51,7 @@ private theorem smul_coe_inv_smul (ht : t ≠ 0) (v : ((genericFiber X).obj E).o
 private theorem maximal_smul_mem {L T : Submodule (X.stalkSubring x)
     ((genericFiber X).obj E).obj} (hm : ¬IsUnit t) (h : L ⋖ T) {v} (hv : v ∈ T) :
     t • v ∈ L := by
-  -- The stalk image is a quotient of a local ring.
-  let : IsLocalRing (X.stalkSubring x) := by
-    rw [Scheme.stalkSubring, Scheme.Hom.stalkSubringOver_def]
-    exact IsLocalRing.of_surjective' _
-      (Scheme.Hom.stalkToBaseFunctionField (𝟙 X) x).rangeRestrict_surjective
+  have : IsLocalRing (X.stalkSubring x) := (X.stalkSubringEquiv x).isLocalRing
   have hm' := (IsLocalRing.mem_maximalIdeal t).mpr (mem_nonunits_iff.mpr hm)
   exact maximalIdeal_smul_le_of_covBy h (Submodule.smul_mem_smul hm' hv)
 
@@ -65,7 +61,7 @@ theorem upperModification_ker_of_covBy (ht : t ≠ 0) (hm : ¬IsUnit t)
     (h : E.localLattice x ⋖ modifiedLattice g x) :
     let f := g.hom.hom.hom.restrictScalars (X.stalkSubring x)
     let d := QuotSMulTop.map t (f.restrict (p := E.localLattice x) (q := F.localLattice x)
-      (fun v hv ↦ show f v ∈ F.localLattice x from (mem_modifiedLattice_iff g x v).mp (h.le hv)))
+      (fun _ hv ↦ Submodule.mem_comap.mp ((modifiedLattice_eq_comap g x).le (h.le hv))))
     (E.localLattice x).upperModification t d.ker = modifiedLattice g x ∧
       IsSimpleModule (X.stalkSubring x) d.ker := by
   intro f d
@@ -74,14 +70,15 @@ theorem upperModification_ker_of_covBy (ht : t ≠ 0) (hm : ¬IsUnit t)
     rw [upperModification_ker, ← modifiedLattice_eq_comap]
     · rw [LinearMap.ker_lsmul ht]; exact bot_le
     · rw [← modifiedLattice_eq_comap]
-      rintro _ ⟨v, hv, rfl⟩
+      intro w hw
+      obtain ⟨v, hv, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hw
       exact maximal_smul_mem x t hm h hv
   refine ⟨he, ?_⟩
   have hc : E.localLattice x ⋖ (E.localLattice x).upperModification t d.ker := he.symm ▸ h
   have hr : Function.Surjective (LinearMap.lsmul (X.stalkSubring x)
       ((genericFiber X).obj E).obj t) := by
     intro v
-    exact ⟨(t : X.functionField)⁻¹ • v, smul_coe_inv_smul x t ht v⟩
+    exact ⟨_, (LinearMap.lsmul_apply _ _).trans (smul_coe_inv_smul x t ht v)⟩
   exact ((E.localLattice x).upperModificationQuotientEquiv t d.ker
     (by rw [LinearMap.ker_lsmul ht]; exact bot_le)
     (by rw [range_eq_top.mpr hr]; exact le_top)).isSimpleModule_iff.mp
@@ -94,7 +91,7 @@ theorem modifiedLattice_eq_sup_span_of_covBy (ht : t ≠ 0) (hm : ¬IsUnit t)
     (hv : (Submodule.Quotient.mk v : QuotSMulTop t (E.localLattice x)) ≠ 0) :
     let f := g.hom.hom.hom.restrictScalars (X.stalkSubring x)
     let d := QuotSMulTop.map t (f.restrict (p := E.localLattice x) (q := F.localLattice x)
-      (fun v hv ↦ show f v ∈ F.localLattice x from (mem_modifiedLattice_iff g x v).mp (h.le hv)))
+      (fun _ hv ↦ Submodule.mem_comap.mp ((modifiedLattice_eq_comap g x).le (h.le hv))))
     Submodule.Quotient.mk v ∈ d.ker →
       modifiedLattice g x = E.localLattice x ⊔
         (X.stalkSubring x) ∙ ((t : X.functionField)⁻¹ • v.val) := by
@@ -126,8 +123,8 @@ theorem lowerModification_ker_of_covBy (ht : t ≠ 0) (hm : ¬IsUnit t)
   have hf : ∀ v ∈ E.localLattice x, (t • f) v ∈ F.localLattice x := by
     intro v hv
     rw [LinearMap.smul_apply, ← map_smul]
-    exact (mem_modifiedLattice_iff g x _).mp
-      (maximal_smul_mem x t hm h hv)
+    exact Submodule.mem_comap.mp ((modifiedLattice_eq_comap g x).le
+      (maximal_smul_mem x t hm h hv))
   refine ⟨hf, ?_⟩
   intro d
   have he : (E.localLattice x).lowerModification t d.ker = modifiedLattice g x := by
