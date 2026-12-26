@@ -56,6 +56,10 @@ root system is irreducible exactly when its graph is connected.
   permutation induced by a power is the corresponding power.
 * `RootPairing.Equiv.componentEquiv_apply_of_indexEquiv`: an equivalence intertwining two
   automorphisms intertwines the permutations of the components they induce.
+* `RootPairing.componentOf_flip_eq_iff`, `RootPairing.supp_componentOf_flip`: the flipped pairing
+  has the same components.
+* `RootPairing.componentOf_eq_of_isIrreducible`: an irreducible root pairing has at most one
+  component.
 * `RootPairing.isIrreducible_iff_connected_nonorthogonalGraph`: irreducibility is connectedness of
   the graph.
 
@@ -133,6 +137,17 @@ theorem isOrthogonal_of_connectedComponentMk_comap_ne {V : Type*} {f : V → ι}
     exact h rfl
   refine h (SimpleGraph.ConnectedComponent.sound (SimpleGraph.Adj.reachable ?_))
   exact SimpleGraph.comap_adj.mpr (P.nonorthogonalGraph_adj.mpr ⟨hf.ne hne, huv⟩)
+
+/-- Two roots lie in the same component of the flipped pairing exactly when they lie in the same
+component. -/
+theorem componentOf_flip_eq_iff {i j : ι} :
+    P.flip.componentOf i = P.flip.componentOf j ↔ P.componentOf i = P.componentOf j := by
+  simp only [SimpleGraph.ConnectedComponent.eq, nonorthogonalGraph_flip]
+
+/-- The component of a root contains the same roots in the flipped pairing. -/
+@[simp]
+theorem supp_componentOf_flip (i : ι) : (P.flip.componentOf i).supp = (P.componentOf i).supp :=
+  Set.ext fun _ ↦ componentOf_flip_eq_iff
 
 /-- Roots in different irreducible components are orthogonal. -/
 theorem isOrthogonal_of_componentOf_ne {i j : ι} (h : P.componentOf i ≠ P.componentOf j) :
@@ -303,11 +318,10 @@ theorem mem_closure_coroot_inter_supp [P.IsRootSystem] {C : P.Component} {s : Se
     (hx : x ∈ AddSubmonoid.closure (P.coroot '' s)) (hxC : x ∈ P.corootComponentSpace C) :
     x ∈ AddSubmonoid.closure (P.coroot '' (s ∩ C.supp)) := by
   obtain ⟨i, rfl⟩ : ∃ i, P.componentOf i = C := C.exists_rep
-  have hsupp : (P.flip.componentOf i).supp = (P.componentOf i).supp :=
-    congrArg (fun G : SimpleGraph ι ↦ (G.connectedComponentMk i).supp) P.nonorthogonalGraph_flip
-  rw [← hsupp]
+  rw [← flip_root] at hx
+  rw [← supp_componentOf_flip, ← flip_root]
   refine P.flip.mem_closure_root_inter_supp hx ?_
-  rwa [componentSpace_def, hsupp, flip_root, ← corootComponentSpace_def]
+  rwa [componentSpace_def, supp_componentOf_flip, flip_root, ← corootComponentSpace_def]
 
 /-- **Component spaces are invariant under every reflection.** The reflection at a root of the
 component preserves its span; the reflection at any other root fixes it pointwise. -/
@@ -319,6 +333,16 @@ theorem componentSpace_mem_invtSubmodule (C : P.Component) (i : ι) :
     rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, reflection_apply,
       coroot'_eq_zero_of_mem_componentSpace hi hx, zero_smul, sub_zero]
     exact hx
+
+/-- **An irreducible root pairing has at most one irreducible component**: every root lies in every
+component. An irreducible pairing with no roots has no component. -/
+theorem componentOf_eq_of_isIrreducible [NeZero (2 : R)] [P.IsIrreducible] (C : P.Component)
+    (j : ι) : P.componentOf j = C := by
+  obtain ⟨i, hi⟩ := P.nonempty_supp_component C
+  have htop : P.componentSpace C = ⊤ :=
+    IsIrreducible.eq_top_of_invtSubmodule_reflection _ (componentSpace_mem_invtSubmodule C)
+      fun hbot ↦ P.ne_zero i (by simpa [hbot] using root_mem_componentSpace_of_mem_supp hi)
+  exact root_mem_componentSpace_iff.mp (htop ▸ Submodule.mem_top)
 
 /-- **Different component spaces are orthogonal under every invariant form.** -/
 theorem InvariantForm.apply_eq_zero_of_mem_componentSpace [IsDomain R] [NeZero (2 : R)]
@@ -546,13 +570,9 @@ theorem isIrreducible_iff_connected_nonorthogonalGraph [P.IsRootSystem] :
         exact Submodule.mem_top
       rw [Set.range_eq_empty, Submodule.span_empty, Submodule.mem_bot] at htop
       exact hx htop
-    refine { preconnected := fun i j ↦ ?_, nonempty := hne }
-    have htop : P.componentSpace (P.componentOf i) = ⊤ :=
-      IsIrreducible.eq_top_of_invtSubmodule_reflection _
-        (componentSpace_mem_invtSubmodule _) fun hbot ↦ P.ne_zero i (by
-          simpa [hbot] using root_mem_componentSpace (P := P) i)
-    have hj : P.root j ∈ P.componentSpace (P.componentOf i) := htop ▸ Submodule.mem_top
-    exact (SimpleGraph.ConnectedComponent.exact (root_mem_componentSpace_iff.mp hj)).symm
+    exact { preconnected := fun i j ↦
+              SimpleGraph.ConnectedComponent.exact (componentOf_eq_of_isIrreducible _ i)
+            nonempty := hne }
   · intro hc
     obtain ⟨i⟩ := hc.nonempty
     have : Nontrivial M := ⟨P.root i, 0, P.ne_zero i⟩

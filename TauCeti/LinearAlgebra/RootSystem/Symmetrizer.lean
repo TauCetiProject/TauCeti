@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Restrict.Basic
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Basic
 import TauCeti.LinearAlgebra.RootSystem.Flip
 import TauCeti.LinearAlgebra.RootSystem.InvariantSubmodule
+import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Basic
 import TauCeti.LinearAlgebra.RootSystem.Weyl.RootWeight
 
@@ -46,6 +47,8 @@ inversely proportional to every symmetrizer of the flip `P.flip`.
 * `RootPairing.IsSymmetrizer.apply_reflectionPerm`: a symmetrizer is reflection invariant.
 * `RootPairing.IsSymmetrizer.gcd_dvd_gcd_mul_pairingIn`: for every `ℓ`, `gcd(ℓ, dⱼ)` divides
   `gcd(ℓ, dᵢ) ⟨αⱼ, αᵢ^∨⟩`.
+* `RootPairing.IsSymmetrizer.nsmul_coroot_sub_mem_closure`: if `α - β` is a sum of roots `αₖ`
+  with `k ∈ s`, then `d_α α^∨ - d_β β^∨` is a sum of the scaled coroots `dₖ αₖ^∨` with `k ∈ s`.
 * `RootPairing.IsSymmetrizer.mul_eq_mul`: `dᵢ eⱼ = dⱼ eᵢ` for two symmetrizers `d` and `e` of an
   irreducible root pairing.
 * `RootPairing.IsSymmetrizer.mul_eq_mul_of_flip`: `dᵢ eᵢ = dⱼ eⱼ` for a symmetrizer `d` of an
@@ -137,6 +140,39 @@ theorem apply_reflectionPerm (i j : ι) : d (P.reflectionPerm i j) = d j := by
       linear_combination -h + (d (P.reflectionPerm i j) : ℤ) * h₁ - (d i : ℤ) * h₂ +
         hd.mul_pairingIn i j
     exact_mod_cast mul_right_cancel₀ hp h₃
+
+/-- For a symmetrizer `d`, if `α - β` is a sum of roots `αₖ` with `k ∈ s`, then `d_α α^∨ - d_β β^∨`
+is a sum of the scaled coroots `dₖ αₖ^∨` with `k ∈ s`. -/
+theorem nsmul_coroot_sub_mem_closure [Finite ι] [IsDomain R] {s : Set ι} {i j : ι}
+    (h : P.root i - P.root j ∈ AddSubmonoid.closure (P.root '' s)) :
+    d i • P.coroot i - d j • P.coroot j ∈
+      AddSubmonoid.closure ((fun k ↦ d k • P.coroot k) '' s) := by
+  have hsymm (k l : ι) : P.root' l (d k • P.coroot k) = d l * P.coroot' l (P.root k) := by
+    have h := congrArg (algebraMap ℤ R) (hd.mul_pairingIn k l)
+    simp only [map_mul, map_natCast, algebraMap_pairingIn] at h
+    simpa using h
+  have hspan (k : ι) : d k • P.coroot k ∈ P.flip.rootSpan ℤ := by
+    rw [← P.flip_root]
+    exact nsmul_mem (Submodule.subset_span (Set.mem_range_self k)) _
+  -- a sum of roots and the corresponding sum of scaled coroots have proportional pairings
+  obtain ⟨y, hy, hyspan, hyx⟩ : ∃ y ∈ AddSubmonoid.closure ((fun k ↦ d k • P.coroot k) '' s),
+      y ∈ P.flip.rootSpan ℤ ∧ ∀ l, P.root' l y = d l * P.coroot' l (P.root i - P.root j) := by
+    generalize P.root i - P.root j = x at h ⊢
+    induction h using AddSubmonoid.closure_induction with
+    | mem x hx =>
+      obtain ⟨k, hk, rfl⟩ := hx
+      exact ⟨_, AddSubmonoid.subset_closure ⟨k, hk, rfl⟩, hspan k, hsymm k⟩
+    | zero => exact ⟨0, zero_mem _, zero_mem _, by simp⟩
+    | add x x' _ _ hx hx' =>
+      obtain ⟨y, hy, hys, hyx⟩ := hx
+      obtain ⟨y', hy', hys', hyx'⟩ := hx'
+      exact ⟨y + y', add_mem hy hy', add_mem hys hys', fun l ↦ by
+        rw [map_add, hyx, hyx', map_add, mul_add]⟩
+  -- so they agree, an element of the coroot lattice being determined by its pairings with the roots
+  rwa [sub_eq_zero.mp (P.flip.eq_zero_of_mem_rootSpan_of_forall_coroot'_eq_zero
+    (sub_mem (sub_mem (hspan i) (hspan j)) hyspan) fun l ↦ ?_)]
+  rw [← P.flip.flip_root', flip_flip, map_sub, map_sub, hsymm, hsymm, hyx, map_sub,
+    mul_sub, sub_self]
 
 /-- `gcd(ℓ, dⱼ)` divides `gcd(ℓ, dᵢ) ⟨αⱼ, αᵢ^∨⟩`. -/
 theorem gcd_dvd_gcd_mul_pairingIn (ℓ : ℕ) (i j : ι) :
