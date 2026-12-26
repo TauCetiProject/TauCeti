@@ -135,9 +135,10 @@ theorem ι_wordTrace {Γ : Type w} [Group Γ] (q : Γ →* Q) (γ : Fin n → Γ
 theorem evalInvariantWord_ι_traceInvariant {Γ : Type w} [Group Γ] {A : Type a} [CommRing A]
     [Algebra k A] (q : Γ →* Q) (ρ : Γ →* GL (Fin d) A) (γ : Γ) :
     evalInvariantWord k q ρ (ι _ _ (map_one_apply _) q (fun _ ↦ γ)
-      (traceInvariant (k := k) (Q := Q) (d := d))) = (ρ γ).val.trace := by
-  rw [evalInvariantWord_ι, traceInvariant_apply]
-  exact congrArg (fun y : GL (Fin d) A ↦ y.val.trace) ((pointsMulEquiv d).apply_symm_apply _)
+      (traceInvariant (k := k) (Q := Q) (d := d))) = (ρ γ).val.trace :=
+  -- `trans`, because the tuple belongs to the semidirect product only after unfolding `obj A`.
+  (evalInvariantWord_ι q ρ _ _).trans <| (traceInvariant_apply _ _).trans <|
+    congrArg (fun y : GL (Fin d) A ↦ y.val.trace) ((pointsMulEquiv d).apply_symm_apply _)
 
 /-- At a representation `ρ`, the class of the trace of the word `w` at `γ` takes the value
 `tr (ρ (w(γ)))`. -/
