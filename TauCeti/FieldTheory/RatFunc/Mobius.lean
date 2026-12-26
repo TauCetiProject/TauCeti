@@ -61,6 +61,9 @@ invertible `2 × 2` matrix over `k` has nonzero determinant, so the construction
   `mobiusAutHom` is the centre of `GL₂(k)`.
 * `TauCeti.RatFunc.infinite_algEquiv`: over an infinite field the translations already make
   `Aut(k(X)/k)` infinite.
+* `TauCeti.RatFunc.exists_eq_C_of_forall_translationAut_eq` and
+  `TauCeti.RatFunc.fixedField_top_eq_bot`: over an infinite field only the constants are fixed by
+  every translation, so the fixed field of `Aut(k(X)/k)` is `k`.
 * `TauCeti.RatFunc.finite_algEquiv` and `TauCeti.RatFunc.infinite_algEquiv_iff`: over a finite
   field `Aut(k(X)/k) ≅ PGL₂(k)` is finite, so it is infinite exactly when `k` is.
 * `TauCeti.RatFunc.card_algEquiv`: over a field with `q` elements, `Aut(k(X)/k)` has order
@@ -517,6 +520,53 @@ translations. This is why the finiteness of the automorphism group of a function
 genus zero; `TauCeti.IsEllipticFunctionField.infinite_algEquiv` is the genus-one counterpart. -/
 theorem infinite_algEquiv [Infinite K] : Infinite (RatFunc K ≃ₐ[K] RatFunc K) :=
   Infinite.of_injective _ (translationAut_injective (K := K))
+
+/-- Translating a polynomial inside `RatFunc K` substitutes `X + b` for `X`. -/
+@[simp]
+theorem translationAut_algebraMap (p : K[X]) :
+    translationAut b (algebraMap K[X] (RatFunc K) p) =
+      algebraMap K[X] (RatFunc K) (p.comp (Polynomial.X + Polynomial.C b)) := by
+  rw [algebraMap_comp_eq_aeval, ← _root_.RatFunc.aeval_X_left_eq_algebraMap,
+    ← Polynomial.aeval_algHom_apply]
+  simp [_root_.RatFunc.algebraMap_X]
+
+/-- **Over an infinite field, a rational function invariant under every translation is
+constant.** -/
+theorem exists_eq_C_of_forall_translationAut_eq [Infinite K] {f : RatFunc K}
+    (h : ∀ b : K, translationAut b f = f) : ∃ c : K, f = C c := by
+  -- The denominator `Q` of `f = P / Q` does not vanish at some `c`, as `K` is infinite.
+  obtain ⟨c, hc⟩ : ∃ c : K, f.denom.eval c ≠ 0 := by
+    by_contra! hQ
+    exact f.denom_ne_zero (Polynomial.funext fun a ↦ by simp [hQ])
+  -- Cross-multiplying `f (X + b) = f` gives `P (X + b) Q = P Q (X + b)`.
+  have key (b : K) : f.num.comp (Polynomial.X + Polynomial.C b) * f.denom =
+      f.num * f.denom.comp (Polynomial.X + Polynomial.C b) := by
+    have hb := h b
+    rw [← f.num_div_denom, map_div₀, translationAut_algebraMap, translationAut_algebraMap,
+      div_eq_div_iff (by simpa [Polynomial.comp_X_add_C_eq_zero_iff] using f.denom_ne_zero)
+        (by simpa using f.denom_ne_zero), ← map_mul, ← map_mul] at hb
+    exact IsFractionRing.injective K[X] (RatFunc K) hb
+  -- Evaluating at `a` with `b = c - a` gives `P(c) Q(a) = P(a) Q(c)` for every `a`.
+  have hPQ : f.num * Polynomial.C (f.denom.eval c) = Polynomial.C (f.num.eval c) * f.denom := by
+    refine Polynomial.funext fun a ↦ ?_
+    have := congrArg (Polynomial.eval a) (key (c - a))
+    simp only [Polynomial.eval_mul, Polynomial.eval_comp, Polynomial.eval_add, Polynomial.eval_X,
+      Polynomial.eval_C, add_sub_cancel] at this ⊢
+    rw [this, mul_comm]
+  refine ⟨f.num.eval c / f.denom.eval c, ?_⟩
+  rw [map_div₀, ← _root_.RatFunc.algebraMap_C, ← _root_.RatFunc.algebraMap_C]
+  conv_lhs => rw [← f.num_div_denom]
+  rw [div_eq_div_iff (by simpa using f.denom_ne_zero) (by simpa using hc), ← map_mul, ← map_mul,
+    hPQ]
+
+/-- **Over an infinite field `K`, the automorphisms of `K(X)` fix only `K`.** Already the
+translations fix only `K`, by `TauCeti.RatFunc.exists_eq_C_of_forall_translationAut_eq`. -/
+theorem fixedField_top_eq_bot [Infinite K] :
+    IntermediateField.fixedField (⊤ : Subgroup (RatFunc K ≃ₐ[K] RatFunc K)) = ⊥ := by
+  refine eq_bot_iff.2 fun f hf ↦ ?_
+  obtain ⟨c, rfl⟩ := exists_eq_C_of_forall_translationAut_eq fun b ↦
+    (IntermediateField.mem_fixedField_iff _ _).1 hf _ (Subgroup.mem_top _)
+  exact IntermediateField.mem_bot.2 ⟨c, by rw [algebraMap_eq_C]⟩
 
 end Translation
 
