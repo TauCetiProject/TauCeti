@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Blowup.Restriction
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
 public import TauCeti.AlgebraicGeometry.Fibers.SchematicDensity
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
+import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
 
 /-!
 # Blowups of flat schemes over a Bezout domain
@@ -61,7 +62,7 @@ theorem flat_blowupToBase_comp {R : Type u} [CommRing R] [IsDomain R] [IsBezout 
   have : Flat ((I.blowupToBase ⁻¹ᵁ I.support.compl).ι ≫ I.blowupToBase ≫ toBase) := by
     rw [← Category.assoc, ← morphismRestrict_ι]
     infer_instance
-  exact Scheme.Hom.flat_of_isSchemeTheoreticallyDominant_of_flat_comp
+  exact Scheme.Hom.flat_of_isSchemeTheoreticallyDominant_of_flat_comp (fun _ ↦ inferInstance)
     (I.blowupToBase ⁻¹ᵁ I.support.compl).ι _
 
 end AlgebraicGeometry.Scheme.IdealSheafData

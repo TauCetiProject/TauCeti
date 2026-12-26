@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Cast
 public import TauCeti.AlgebraicGeometry.Morphisms.Contraction.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.IsoLocus
+public import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
 
 import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
@@ -93,7 +94,7 @@ finite type target, with its original generic-fibre identification. -/
   have : Flat (f ≫ g) := w.symm ▸ M.flat
   have : QuasiCompact (f ≫ g) := w.symm ▸ M.quasiCompact
   have : QuasiSeparated (f ≫ g) := w.symm ▸ M.quasiSeparated
-  have : Flat g := f.flat_of_isSchemeTheoreticallyDominant_of_flat_comp g
+  have : Flat g := f.flat_of_isSchemeTheoreticallyDominant_of_flat_comp (fun _ ↦ inferInstance) g
   have : QuasiCompact g := QuasiCompact.of_comp_surjective f g
   have : QuasiSeparated g := QuasiSeparated.of_comp_surjective f g
   exact ofIsPullback g (M.isPullback_genericι_comp_of_centre_subset_specialFiber f g w hc)

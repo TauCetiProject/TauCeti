@@ -14,18 +14,15 @@ public import TauCeti.RingTheory.TensorProduct.Pi
 # Orbits of `Res_{B/R} GLₙ` on the submodules of `Bⁿ`
 
 Let `B` be a commutative algebra over a commutative ring `R` that is finitely generated and
-projective as an `R`-module. This file studies the closures of the orbits of `Res_{B/R} GLₙ` on the
-Grassmannian of rank-`k` quotients of the `R`-module `Bⁿ`, for the action
-`TauCeti.Algebra.WeilRestriction.generalLinearStandardComodule`. For `B = R[X] ⧸ (Q)` with `Q`
-monic, the group is the group of jets of `GLₙ` along the divisor `Q = 0`.
-
-If `B' = B ⊗[R] R'`, then the base change `Res_{B'/R'} GLₙ ⟶ Res_{B/R} GLₙ`
-(`TauCeti.Algebra.WeilRestriction.generalLinearBaseChange`) is compatible with the actions on `B'ⁿ`
-and `Bⁿ`. So the results on orbit closures and base change of
-`TauCeti.Comodule.grassmannianOrbitClosure` apply to these groups. Moreover the coordinate ring of
-`Res_{B/R} GLₙ` is a domain when `R` is, even when `B` is not reduced
-(`TauCeti.Algebra.WeilRestriction.isDomain_generalLinear`), so over a domain its orbit closures are
-integral.
+projective as an `R`-module. The group `Res_{B/R} GLₙ` acts on the Grassmannian of rank-`k`
+quotients of the `R`-module `Bⁿ` through its action
+`TauCeti.Algebra.WeilRestriction.generalLinearStandardComodule`. This file shows that the orbit
+morphisms are compatible with base change in `R`: if `B' = B ⊗[R] R'`, then the orbit morphisms of
+`Res_{B'/R'} GLₙ` lie over those of `Res_{B/R} GLₙ`, through the projection
+`TauCeti.Algebra.WeilRestriction.generalLinearBaseChange` between the groups. This is the
+hypothesis under which `TauCeti.Comodule.grassmannianOrbitClosureMap` compares the orbit closures.
+For `B = R[X] ⧸ (Q)` with `Q` monic, the group is the group of jets of `GLₙ` along the divisor
+`Q = 0`.
 
 ## Main declarations
 

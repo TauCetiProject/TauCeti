@@ -10,8 +10,6 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.RingTheory.Flat.Localization
 public import Mathlib.RingTheory.Flat.TorsionFree
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.Dominant
-import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
 
@@ -37,8 +35,6 @@ generic fibre: closing up a subscheme of `X_K` inside `X` yields a flat model of
 * `AlgebraicGeometry.Scheme.Hom.flat_imageι_comp_of_valuationRing`: over an integral scheme `S`
   whose stalks are valuation rings, the scheme-theoretic image of a quasi-compact morphism from a
   scheme over `Spec K(S)` is flat over `S`.
-* `AlgebraicGeometry.Scheme.Hom.flat_imageι_comp_of_flat`: over such a scheme `S`, the
-  scheme-theoretic image of a quasi-compact morphism from a flat `S`-scheme is flat over `S`.
 * `AlgebraicGeometry.Scheme.Hom.flat_imageι_comp`: the special case of an affine base `Spec R`
   with `R` a Bezout domain and a scheme over any field `K` containing `R`.
 
@@ -95,21 +91,6 @@ theorem flat_imageι_comp_of_valuationRing {X S : Scheme.{u}} {p : X ⟶ S} [IsI
   apply g.toImage.app_injective V
   rw [map_zero, ← hunit.mul_right_eq_zero, ← map_mul]
   exact (congrArg (g.toImage.app V) hrb).trans (map_zero _)
-
-/-- Over an integral scheme `S` whose stalks are valuation rings, the scheme-theoretic image of a
-quasi-compact morphism `f : Z ⟶ X` from a flat `S`-scheme is flat over `S`. -/
-theorem flat_imageι_comp_of_flat {X S Z : Scheme.{u}} {p : X ⟶ S} [IsIntegral S]
-    (hS : ∀ s : S, ValuationRing (S.presheaf.stalk s)) (f : Z ⟶ X) [QuasiCompact f]
-    [Flat (f ≫ p)] : Flat (f.imageι ≫ p) := by
-  -- As `Z` is flat over `S`, its generic fibre is schematically dense in it.
-  let q := Limits.pullback.fst (f ≫ p) (S.fromSpecStalk (genericPoint S))
-  have : IsSchemeTheoreticallyDominant (S.fromSpecStalk (genericPoint S)) := .of_isDominant _
-  have : IsSchemeTheoreticallyDominant q := .of_isPullback (IsPullback.of_hasPullback _ _).flip
-  have h : Flat ((q ≫ f).ker.subschemeι ≫ p) :=
-    flat_imageι_comp_of_valuationRing hS (q ≫ f) (Limits.pullback.snd _ _)
-      ((Category.assoc _ _ _).trans Limits.pullback.condition)
-  -- So `f` and its restriction to the generic fibre have the same image.
-  rwa [q.ker_comp_of_isSchemeTheoreticallyDominant] at h
 
 /-- Let `R` be a Bezout domain with an injective map to a field `K`, let `g : X ⟶ Spec R`, and
 let `f : Y ⟶ X` be quasi-compact with `f ≫ g` factoring through `Spec K`. Then the
