@@ -15,7 +15,6 @@ import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Sobolev.Cylinder.WeakDeriv
 import TauCeti.Geometry.Symplectic.Floer.Gluing.Family
 import TauCeti.Geometry.Symplectic.Floer.Gluing.OneParameter
-import TauCeti.Geometry.Symplectic.Floer.Pregluing.ConnectingTrajectory
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Sobolev
 
@@ -185,7 +184,8 @@ theorem exists_continuousOn_isConnectingTrajectory_tendstoLocallyUniformly (hq :
       hK₀ (fun t y hy ↦ hJt t y (hK₀K' hy)) hL hx₀ hnd₀ hx hnd hx₁ hnd₁ hu hv hsu hku hsv hkv hlu
       hlv
   -- The glued cylinders are connecting trajectories in `K`.
-  obtain ⟨r₂, hr₂, hmem⟩ := exists_pos_eventually_preglue_add_continuousValue_mem hu hv hK₀ hK₀K q
+  obtain ⟨r₂, hr₂, hmem⟩ := exists_pos_eventually_preglue_add_continuousValue_mem hK₀ hu.mem hv.mem
+    hu.tendstoUniformly_atTop hv.tendstoUniformly_atBot hK₀K q
   obtain ⟨R₂, hR₂⟩ := eventually_atTop.1
     (hmem.and (hξ0.norm.eventually_le_const (u := r₂) (by simpa using hr₂)))
   have hw := continuous_uncurry_preglue (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt)

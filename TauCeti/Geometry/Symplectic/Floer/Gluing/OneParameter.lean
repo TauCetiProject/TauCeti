@@ -38,6 +38,10 @@ sections `ξ` for which `w_R + ξ` still does so are the kernel of the neck cons
   translated by `-R` and by `R`, converge locally uniformly to `u` and to `v`
   (`TauCeti.Floer.tendstoLocallyUniformly_preglue_add_continuousValue_sub` and
   `TauCeti.Floer.tendstoLocallyUniformly_preglue_add_continuousValue_add`).
+* **The family stays near the broken trajectory.** If `u` and `v` lie in a compact set `K`, then for
+  large `R` and small `ξ ∈ W^{1,q}(ℝ × S¹, V)` the maps `w_R + ξ` take values in any given
+  neighbourhood of `K` (`TauCeti.Floer.exists_pos_eventually_preglue_add_continuousValue_mem`). So
+  the glued cylinders stay where the Floer data are controlled.
 
 Conversely, given the uniqueness property above, a sequence of Floer cylinders converging to the
 broken trajectory eventually lies in this family, after translations tending to zero: this is
@@ -206,5 +210,52 @@ theorem tendstoLocallyUniformly_preglue_add_continuousValue_add (hξ : Tendsto �
   filter_upwards [eventually_ge_atTop (B + 1)] with R hR z hz
   have := neg_abs_le z.1
   rw [preglue_of_one_le (by simp; linarith), add_sub_cancel_right]
+
+/-- **Glued cylinders stay near the broken trajectory.** Let `u` and `v` take values in a compact
+set `K`, let the loops of `u` converge uniformly to `x` as `s → ∞` and those of `v` as `s → -∞`, and
+let `U` be a neighbourhood of `K`. Then there is `r > 0` such that for every large gluing parameter
+`R` the maps `w_R + ξ` with `ξ ∈ W^{1,q}(ℝ × S¹, V)` of norm at most `r` take values in `U`. -/
+theorem exists_pos_eventually_preglue_add_continuousValue_mem {K : Set V} (hK : IsCompact K)
+    (huK : ∀ z, u z ∈ K) (hvK : ∀ z, v z ∈ K)
+    (hux : TendstoUniformly (fun s t ↦ u (s, t)) x atTop)
+    (hvx : TendstoUniformly (fun s t ↦ v (s, t)) x atBot) {U : Set V} (hU : U ∈ 𝓝ˢ K)
+    (q : ℝ≥0∞) [Fact (1 ≤ q)] :
+    ∃ r > 0, ∀ᶠ R in atTop, ∀ ξ : W1p V q, ‖ξ‖ ≤ r → ∀ z,
+      preglue x u v R z + continuousValue q ξ z ∈ U := by
+  obtain ⟨W, hW, hKW, hWU⟩ := mem_nhdsSet_iff_exists.1 hU
+  obtain ⟨δ, hδ, hδW⟩ := hK.exists_thickening_subset_open hW hKW
+  set c := ‖continuousValue (V := V) q‖
+  have hc : 0 < c + 1 := by positivity
+  refine ⟨δ / 2 / (c + 1), by positivity, ?_⟩
+  -- Off the neck `w_R` has values in `K`, and on the neck it is near `x`.
+  have h₁ := Metric.tendstoUniformly_iff.1 hux (δ / 4) (by positivity)
+  have h₂ := Metric.tendstoUniformly_iff.1 hvx (δ / 4) (by positivity)
+  obtain ⟨s₁, hs₁⟩ := eventually_atTop.1 h₁
+  obtain ⟨s₂, hs₂⟩ := eventually_atBot.1 h₂
+  filter_upwards [eventually_ge_atTop (s₁ + 1), eventually_ge_atTop (1 - s₂)] with R hR₁ hR₂ ξ hξ z
+  have hval : ‖continuousValue q ξ z‖ < δ / 2 := by
+    calc ‖continuousValue q ξ z‖ ≤ ‖continuousValue q ξ‖ := (continuousValue q ξ).norm_coe_le_norm z
+      _ ≤ c * ‖ξ‖ := (continuousValue q).le_opNorm ξ
+      _ ≤ c * (δ / 2 / (c + 1)) := by gcongr
+      _ < (c + 1) * (δ / 2 / (c + 1)) := by gcongr; linarith
+      _ = δ / 2 := by field_simp
+  have hpre : ∃ y ∈ K, ‖preglue x u v R z - y‖ < δ / 2 := by
+    rcases le_total z.1 (-1) with hz | hz
+    · exact ⟨_, huK (z + (R, 0)), by rw [preglue_of_le_neg_one hz]; simpa using hδ⟩
+    rcases le_total 1 z.1 with hz' | hz'
+    · exact ⟨_, hvK (z - (R, 0)), by rw [preglue_of_one_le hz']; simpa using hδ⟩
+    have hu' := hs₁ (z.1 + R) (by linarith) z.2
+    have hv' := hs₂ (z.1 - R) (by linarith) z.2
+    rw [dist_eq_norm'] at hu' hv'
+    have hxK : x z.2 ∈ K :=
+      hK.isClosed.mem_of_tendsto (hux.tendsto_at z.2) (.of_forall fun _ ↦ huK _)
+    refine ⟨_, hxK, norm_preglue_sub_le.trans_lt ?_⟩
+    rw [show z + (R, 0) = (z.1 + R, z.2) by ext <;> simp,
+      show z - (R, 0) = (z.1 - R, z.2) by ext <;> simp]
+    linarith
+  obtain ⟨y, hy, hyz⟩ := hpre
+  refine hWU (hδW (Metric.mem_thickening_iff.2 ⟨y, hy, ?_⟩))
+  rw [dist_eq_norm, add_sub_right_comm]
+  linarith [norm_add_le (preglue x u v R z - y) (continuousValue q ξ z)]
 
 end TauCeti.Floer

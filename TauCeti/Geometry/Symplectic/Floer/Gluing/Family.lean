@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Geometry.Symplectic.Floer.Gluing.OneParameter
 import TauCeti.Geometry.Symplectic.Floer.Linearization.Truncation
-import TauCeti.Geometry.Symplectic.Floer.Pregluing.ConnectingTrajectory
 import TauCeti.Geometry.Symplectic.Floer.Pregluing.Continuity
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Decay
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.InfinitesimalTranslation
@@ -259,7 +258,8 @@ theorem exists_continuousOn_neckConstraint_eq_zero_ae_floer_preglue_add (hq : 2 
         (hv.floerOperator_eq_zero z)) hju hjv (B := max Bu Bv)
       hQu hQv hiu hiv hlu hlv
   -- Near the pre-glued maps the truncated data and the original ones give the same equation.
-  obtain ⟨r₂, hr₂, hU⟩ := exists_pos_eventually_preglue_add_continuousValue_mem hu hv hK hKX q
+  obtain ⟨r₂, hr₂, hU⟩ := exists_pos_eventually_preglue_add_continuousValue_mem hK hu.mem hv.mem
+    hu.tendstoUniformly_atTop hv.tendstoUniformly_atBot hKX q
   obtain ⟨R₂, hR₂⟩ := eventually_atTop.1
     (hU.and (hξ0.norm.eventually_le_const (u := min r₁ r₂) (by simpa using ⟨hr₁, hr₂⟩)))
   refine ⟨min r₁ r₂, lt_min hr₁ hr₂, max R₁ R₂, ξ, hξ0,
