@@ -12,7 +12,6 @@ public import TauCeti.Topology.ContinuousMap.Vervaat
 import TauCeti.Examples.Probability.GaltonWatson.LocalLimit.Basic
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Continuity
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Continuity
-import TauCeti.Topology.UnitInterval.Half
 
 /-!
 # Examples: scaling limits of size-conditioned trees

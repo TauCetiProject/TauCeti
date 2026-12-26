@@ -44,8 +44,8 @@ bounded continuous function is approximated from below and above by bounded Lips
   iterated limit.
 * `MeasureTheory.TendstoInDistribution.of_tendstoInProbability_dist`: Slutsky's lemma on varying
   spaces.
-* `MeasureTheory.tendsto_integral_of_dist_le`: Slutsky's lemma for integrals of bounded continuous
-  functions under measures of any mass, for families at a distance bounded by reals tending to `0`.
+* `MeasureTheory.tendsto_integral_of_tendstoInProbability_dist`: Slutsky's lemma for integrals of
+  bounded continuous functions, under measures which need not be probability measures.
 * `MeasureTheory.TendstoInDistribution.prodMk_of_tendstoInProbability_dist`: under the hypotheses of
   Slutsky's lemma, the two families converge jointly, to the diagonal.
 * `MeasureTheory.tendstoInDistribution_of_tendstoInMeasure_sub_of_measurable`: Slutsky's lemma in
@@ -164,49 +164,54 @@ theorem TendstoInDistribution.of_tendstoInProbability_dist {X Y : ∀ i, Ω i �
   · simp
   · simp [h.limsup_eq]
 
-/-- **Slutsky's lemma for test functions, under measures of any mass.** Suppose that
-`∫ F(X i) ∂ρ i → ∫ F(Z) ∂μ'` for every bounded continuous `F`, and that eventually
-`dist (Y i) (X i) ≤ c i` almost everywhere, for real numbers `c i → 0`. Then
-`∫ F(Y i) ∂ρ i → ∫ F(Z) ∂μ'` for every bounded continuous `F`. The `ρ i` need not be probability
-measures; the first hypothesis, for `F = 1`, implies that their total masses tend to `1`. -/
-theorem tendsto_integral_of_dist_le {ρ : ∀ i, Measure (Ω i)} {X Y : ∀ i, Ω i → E} {Z : Ω' → E}
-    {c : ι → ℝ} (hX : ∀ i, AEMeasurable (X i) (ρ i)) (hY : ∀ i, AEMeasurable (Y i) (ρ i))
-    (hZ : AEMeasurable Z μ')
-    (hXZ : ∀ F : E →ᵇ ℝ, Tendsto (fun i ↦ ∫ ω, F (X i ω) ∂ρ i) l (𝓝 (∫ ω, F (Z ω) ∂μ')))
-    (hXY : ∀ᶠ i in l, ∀ᵐ ω ∂ρ i, dist (Y i ω) (X i ω) ≤ c i) (hc : Tendsto c l (𝓝 0))
-    (F : E →ᵇ ℝ) : Tendsto (fun i ↦ ∫ ω, F (Y i ω) ∂ρ i) l (𝓝 (∫ ω, F (Z ω) ∂μ')) := by
-  have hmass : Tendsto (fun i ↦ (ρ i).real Set.univ) l (𝓝 1) := by
+/-- **Slutsky's lemma for test functions, under measures of any mass.** Let `P` be a finite nonzero
+measure. Suppose that `∫ F(X i) ∂ρ i → ∫ F(Z) ∂P` for every bounded continuous `F`, and that
+`dist (Y i) (X i) → 0` in probability under the measures `ρ i`, with all the `X i`, `Y i` and `Z`
+almost everywhere measurable. Then `∫ F(Y i) ∂ρ i → ∫ F(Z) ∂P` for every bounded continuous `F`. The
+`ρ i` need not be probability measures, nor finite; the first hypothesis, for `F = 1`, implies that
+the real numbers `(ρ i).real univ` tend to the total mass of `P`. -/
+theorem tendsto_integral_of_tendstoInProbability_dist {ρ : ∀ i, Measure (Ω i)} {P : Measure Ω'}
+    [IsFiniteMeasure P] [NeZero P] {X Y : ∀ i, Ω i → E} {Z : Ω' → E}
+    (hX : ∀ i, AEMeasurable (X i) (ρ i)) (hY : ∀ i, AEMeasurable (Y i) (ρ i))
+    (hZ : AEMeasurable Z P)
+    (hXZ : ∀ F : E →ᵇ ℝ, Tendsto (fun i ↦ ∫ ω, F (X i ω) ∂ρ i) l (𝓝 (∫ ω, F (Z ω) ∂P)))
+    (hXY : TendstoInProbability ρ (fun i ω ↦ dist (Y i ω) (X i ω)) l 0)
+    (F : E →ᵇ ℝ) : Tendsto (fun i ↦ ∫ ω, F (Y i ω) ∂ρ i) l (𝓝 (∫ ω, F (Z ω) ∂P)) := by
+  have hP : P.real Set.univ ≠ 0 := measureReal_univ_ne_zero
+  have hmass : Tendsto (fun i ↦ (ρ i).real Set.univ) l (𝓝 (P.real Set.univ)) := by
     simpa using hXZ (BoundedContinuousFunction.const _ 1)
   -- Keep the indices for which `ρ i` can be normalized to a probability measure `κ i`.
   let S : Set ι := {i | (ρ i).real Set.univ ≠ 0}
   have hS : Set.range ((↑) : S → ι) ∈ l := by
     rw [Subtype.range_coe]
-    exact hmass.eventually_ne one_ne_zero
+    exact hmass.eventually_ne hP
   have hmassS := hmass.comp (tendsto_comap (f := ((↑) : S → ι)))
   let κ (j : S) : Measure (Ω j) := (ρ j Set.univ)⁻¹ • ρ j
-  have (j : S) : IsProbabilityMeasure (κ j) :=
-    have ⟨h0, htop⟩ := ENNReal.toReal_ne_zero.1 j.property
-    ⟨ENNReal.inv_mul_cancel h0 htop⟩
-  have hκ (j : S) (f : Ω j → ℝ) : ∫ ω, f ω ∂κ j = ((ρ j).real Set.univ)⁻¹ * ∫ ω, f ω ∂ρ j := by
-    rw [← average_eq', average_eq, smul_eq_mul]
+  have hρ (j : S) : ρ j Set.univ ≠ 0 ∧ ρ j Set.univ ≠ ∞ := ENNReal.toReal_ne_zero.1 j.property
+  have (j : S) : IsProbabilityMeasure (κ j) := ⟨ENNReal.inv_mul_cancel (hρ j).1 (hρ j).2⟩
   have hmeas {V : ∀ i, Ω i → E} (hV : ∀ i, AEMeasurable (V i) (ρ i)) (j : S) :
       AEMeasurable (V j) (κ j) := (hV j).smul_measure _
-  have hXκ : TendstoInDistribution (fun (j : S) ↦ X j) (comap (↑) l) Z κ μ' := by
-    refine (tendstoInDistribution_iff_forall_integral_rclike_tendsto ℝ (hmeas hX) hZ).2 fun G ↦ ?_
-    simpa [hκ] using (hmassS.inv₀ one_ne_zero).mul ((hXZ G).comp tendsto_comap)
-  have hYκ : TendstoInDistribution (fun (j : S) ↦ Y j) (comap (↑) l) Z κ μ' := by
-    have hcκ : TendstoInProbability κ (fun j _ ↦ c j) (comap (↑) l) 0 :=
-      .of_tendsto_center (hc.comp tendsto_comap) fun ε hε ↦ by
-        simpa [hε.not_ge] using tendsto_const_nhds
-    refine hXκ.of_tendstoInProbability_dist (hmeas hY)
-      (hcκ.of_dist_le ((tendsto_comap.eventually hXY).mono fun j hj ↦ ?_))
-    filter_upwards [Measure.ae_smul_measure hj (ρ j Set.univ)⁻¹] with ω hω
-    simpa using hω.trans (le_abs_self _)
-  have hF := hmassS.mul
-    ((tendstoInDistribution_iff_forall_integral_rclike_tendsto ℝ (hmeas hY) hZ).1 hYκ F)
+  have hZP : AEMeasurable Z ((P Set.univ)⁻¹ • P) := hZ.smul_measure _
+  have hXκ : TendstoInDistribution (fun (j : S) ↦ X j) (comap (↑) l) Z κ
+      ((P Set.univ)⁻¹ • P) := by
+    refine (tendstoInDistribution_iff_forall_integral_rclike_tendsto ℝ (hmeas hX) hZP).2 fun G ↦ ?_
+    simpa [κ, integral_smul_measure, Measure.real] using
+      (hmassS.inv₀ hP).mul ((hXZ G).comp tendsto_comap)
+  -- The normalization multiplies the tails by numbers which converge in `ℝ≥0∞`.
+  have hXYκ : TendstoInProbability κ (fun (j : S) ω ↦ dist (Y j ω) (X j ω)) (comap (↑) l) 0 := by
+    refine tendstoInProbability_iff_dist.2 fun ε hε ↦ ?_
+    have hmassE : Tendsto (fun j : S ↦ ρ j Set.univ) (comap (↑) l) (𝓝 (P Set.univ)) := by
+      simpa [Function.comp_def, ofReal_measureReal, (hρ _).2] using
+        ENNReal.tendsto_ofReal hmassS
+    simpa [κ] using ENNReal.Tendsto.mul hmassE.inv (.inr ENNReal.zero_ne_top)
+      ((tendstoInProbability_iff_dist.1 hXY ε hε).comp tendsto_comap)
+      (.inr (ENNReal.inv_ne_top.2 (NeZero.ne _)))
+  have hF := hmassS.mul ((tendstoInDistribution_iff_forall_integral_rclike_tendsto ℝ (hmeas hY)
+    hZP).1 (hXκ.of_tendstoInProbability_dist (hmeas hY) hXYκ) F)
   rw [← tendsto_comap'_iff hS]
-  refine (hF.congr fun j ↦ ?_).trans_eq (by rw [one_mul])
-  rw [hκ, Function.comp_apply, mul_inv_cancel_left₀ j.property, Function.comp_apply]
+  refine (hF.congr fun j ↦ ?_).trans_eq ?_
+  · simp [κ, integral_smul_measure, ← measureReal_def, mul_inv_cancel_left₀ j.property]
+  · simp [integral_smul_measure, ← measureReal_def, mul_inv_cancel_left₀ hP]
 
 /-- **Slutsky's lemma, joint form for two families at vanishing distance.** If `X i → Z` in
 distribution and `dist (Y i) (X i) → 0` in probability along any filter, with every `Y i` almost
