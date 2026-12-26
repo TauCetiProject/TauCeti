@@ -10,6 +10,7 @@ public import Mathlib.Topology.Connected.LocallyConnected
 public import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 public import Mathlib.Topology.Order.DenselyOrdered
 public import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.Topology.ConnectedComponents
 
 /-!
 # Open preconnected sets are open intervals
@@ -32,6 +33,18 @@ order-connected set inside `U`, the connected component of `U` containing it
 In `ℝ` the bounded and unbounded cases combine: a nonempty open order-connected set is the set of
 real numbers strictly between two extended real numbers `a < b`
 (`Set.OrdConnected.exists_ereal_eq_of_isOpen`).
+
+For a densely ordered conditionally complete linear order, local connectedness is automatic (the
+public instance `TauCeti.locallyConnectedSpace_of_denselyOrdered`). For an open subset `U` of
+such an order without endpoints, we also record the component structure of `U`:
+
+* `IsOpen.connectedComponentIn_eq_Ioo`: a connected component of an open `U` that is bounded
+  below and above is the open interval between its infimum and supremum;
+* `IsOpen.sInf_connectedComponentIn_notMem`, `IsOpen.sSup_connectedComponentIn_notMem`: the
+  infimum (resp. supremum) of a connected component of an open set that is bounded below (resp.
+  above) lies outside `U`;
+* `TauCeti.le_sInf_connectedComponentIn`, `TauCeti.sSup_connectedComponentIn_le`: a point outside
+  `U` bounds the corresponding endpoint of the component of a point of `U` on the other side.
 -/
 
 public section
@@ -96,3 +109,110 @@ theorem Set.OrdConnected.exists_ereal_eq_of_isOpen {s : Set ℝ} (hs : s.OrdConn
   obtain ⟨u, hu, huy⟩ := by simpa only [iInf_lt_iff, exists_prop] using hy.1
   obtain ⟨v, hv, hyv⟩ := by simpa only [lt_iSup_iff, exists_prop] using hy.2
   exact hs.out hu hv ⟨(EReal.coe_lt_coe_iff.1 huy).le, (EReal.coe_lt_coe_iff.1 hyv).le⟩
+
+namespace TauCeti
+
+omit [NoMinOrder α] [NoMaxOrder α] in
+/-- In a densely ordered conditionally complete linear order, local connectedness is automatic:
+every neighbourhood of a point `x` contains a closed interval that is itself a neighbourhood of
+`x`, and closed intervals are connected. The instance has low priority so that more specific
+instances are preferred. -/
+instance (priority := 50) locallyConnectedSpace_of_denselyOrdered : LocallyConnectedSpace α :=
+  locallyConnectedSpace_iff_connected_subsets.2 fun _ _ hU =>
+    let ⟨b, c, _, hn, hs⟩ := exists_Icc_mem_subset_of_mem_nhds hU
+    ⟨Icc b c, hn, isPreconnected_Icc, hs⟩
+
+end TauCeti
+
+/-! ## Components of open subsets -/
+
+namespace IsOpen
+
+/-- A connected component of an open subset of a densely ordered conditionally complete linear
+order without endpoints that is bounded below and above is the open interval between its infimum
+and supremum. -/
+theorem connectedComponentIn_eq_Ioo {U : Set α} (hU : IsOpen U) {x : α} (hx : x ∈ U)
+    (hb : BddBelow (connectedComponentIn U x)) (ha : BddAbove (connectedComponentIn U x)) :
+    connectedComponentIn U x =
+      Ioo (sInf (connectedComponentIn U x)) (sSup (connectedComponentIn U x)) := by
+  have hCne : (connectedComponentIn U x).Nonempty := ⟨x, mem_connectedComponentIn hx⟩
+  have hCopen : IsOpen (connectedComponentIn U x) := hU.connectedComponentIn
+  exact isPreconnected_connectedComponentIn.eq_Ioo_csInf_csSup_of_isOpen hCopen hCne hb ha
+
+omit [NoMaxOrder α] in
+/-- The infimum of a connected component of an open set that is bounded below lies outside the
+set. -/
+theorem sInf_connectedComponentIn_notMem {U : Set α} (hU : IsOpen U) {x : α} (hx : x ∈ U)
+    (hb : BddBelow (connectedComponentIn U x)) :
+    sInf (connectedComponentIn U x) ∉ U := by
+  set C := connectedComponentIn U x
+  have hCne : C.Nonempty := ⟨x, mem_connectedComponentIn hx⟩
+  have hCopen : IsOpen C := hU.connectedComponentIn
+  have hmem : sInf C ∈ frontier C := by
+    rw [hCopen.frontier_eq]
+    refine ⟨csInf_mem_closure hCne hb, fun hmemC => ?_⟩
+    have hsub : C ⊆ Ici (sInf C) := fun _ hy => csInf_le hb hy
+    have hsub' : C ⊆ Ioi (sInf C) := by
+      simpa only [interior_Ici] using interior_maximal hsub hCopen
+    exact absurd (hsub' hmemC) (lt_irrefl (sInf C))
+  exact TauCeti.frontier_connectedComponentIn_subset_compl hU x hmem
+
+omit [NoMinOrder α] in
+/-- The supremum of a connected component of an open set that is bounded above lies outside the
+set. -/
+theorem sSup_connectedComponentIn_notMem {U : Set α} (hU : IsOpen U) {x : α} (hx : x ∈ U)
+    (ha : BddAbove (connectedComponentIn U x)) :
+    sSup (connectedComponentIn U x) ∉ U := by
+  set C := connectedComponentIn U x
+  have hCne : C.Nonempty := ⟨x, mem_connectedComponentIn hx⟩
+  have hCopen : IsOpen C := hU.connectedComponentIn
+  have hmem : sSup C ∈ frontier C := by
+    rw [hCopen.frontier_eq]
+    refine ⟨csSup_mem_closure hCne ha, fun hmemC => ?_⟩
+    have hsub : C ⊆ Iic (sSup C) := fun _ hy => le_csSup ha hy
+    have hsub' : C ⊆ Iio (sSup C) := by
+      simpa only [interior_Iic] using interior_maximal hsub hCopen
+    exact absurd (hsub' hmemC) (lt_irrefl (sSup C))
+  exact TauCeti.frontier_connectedComponentIn_subset_compl hU x hmem
+
+end IsOpen
+
+/-! ## Component endpoints -/
+
+namespace TauCeti
+
+omit [DenselyOrdered α] [NoMinOrder α] [NoMaxOrder α] in
+/-- A point outside `U`, strictly to the left of a point `x ∈ U`, is a lower bound of the component
+of `x`. -/
+private lemma mem_lowerBounds_connectedComponentIn {U : Set α} {a x : α} (haU : a ∉ U)
+    (hax : a < x) (hx : x ∈ U) : a ∈ lowerBounds (connectedComponentIn U x) := by
+  intro y hy
+  exact le_of_not_gt fun hya => haU (connectedComponentIn_subset U x
+    (isPreconnected_connectedComponentIn.ordConnected.out hy (mem_connectedComponentIn hx)
+      ⟨hya.le, hax.le⟩))
+
+omit [DenselyOrdered α] [NoMinOrder α] [NoMaxOrder α] in
+/-- A point outside `U`, strictly to the right of a point `x ∈ U`, is an upper bound of the
+component of `x`. -/
+private lemma mem_upperBounds_connectedComponentIn {U : Set α} {x b : α} (hbU : b ∉ U)
+    (hxb : x < b) (hx : x ∈ U) : b ∈ upperBounds (connectedComponentIn U x) := by
+  intro y hy
+  exact le_of_not_gt fun hby => hbU (connectedComponentIn_subset U x
+    (isPreconnected_connectedComponentIn.ordConnected.out (mem_connectedComponentIn hx) hy
+      ⟨hxb.le, hby.le⟩))
+
+omit [DenselyOrdered α] [NoMinOrder α] [NoMaxOrder α] in
+/-- A point outside a set `U`, strictly to the left of a point `x ∈ U`, bounds the infimum
+of the component of `x` from below. -/
+theorem le_sInf_connectedComponentIn {U : Set α} {a x : α} (haU : a ∉ U) (hax : a < x)
+    (hx : x ∈ U) : a ≤ sInf (connectedComponentIn U x) :=
+  le_csInf ⟨x, mem_connectedComponentIn hx⟩ (mem_lowerBounds_connectedComponentIn haU hax hx)
+
+omit [DenselyOrdered α] [NoMinOrder α] [NoMaxOrder α] in
+/-- A point outside a set `U`, strictly to the right of a point `x ∈ U`, bounds the supremum
+of the component of `x` from above. -/
+theorem sSup_connectedComponentIn_le {U : Set α} {x b : α} (hbU : b ∉ U) (hxb : x < b)
+    (hx : x ∈ U) : sSup (connectedComponentIn U x) ≤ b :=
+  csSup_le ⟨x, mem_connectedComponentIn hx⟩ (mem_upperBounds_connectedComponentIn hbU hxb hx)
+
+end TauCeti
