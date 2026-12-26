@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Fintype.Sigma
+public import Mathlib.Data.Fintype.Card
 public import TauCeti.LinearAlgebra.Finsupp.LSum
 public import Mathlib.LinearAlgebra.Finsupp.SumProd
 public import Mathlib.LinearAlgebra.Prod
