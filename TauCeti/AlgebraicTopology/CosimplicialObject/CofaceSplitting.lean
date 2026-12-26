@@ -129,6 +129,10 @@ def inclusion : (alternatingCofaceMapComplex _).obj X ⟶ Y :=
     rw [d_apply, map_sum, e.d_ι]
     simp only [map_zsmul, insert_zero]
 
+@[simp]
+lemma inclusion_f_apply (n : ℕ) (x : X.obj ⦋n⦌) :
+    (e.inclusion.f n).hom x = e.equiv n (.single 0 x) := by rfl
+
 /-- Extract the coefficient of the zero word. -/
 def π (n : ℕ) : Y.X n →ₗ[k] X.obj ⦋n⦌ :=
   (FunLike.evalLinearMap k ((Fin (n + 1) → S) →₀ X.obj ⦋n⦌) 0).comp
