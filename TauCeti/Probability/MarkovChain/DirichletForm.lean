@@ -16,6 +16,7 @@ import TauCeti.Probability.Kernel.Invariance
 import TauCeti.Probability.Kernel.Matrix.Spectral
 import TauCeti.MeasureTheory.Integral.Bochner.Fintype
 import TauCeti.Probability.Moments.Variance
+import TauCeti.Algebra.Order.Field.Picone
 import TauCeti.Analysis.SpecialFunctions.Pow.StroockVaropoulos
 
 /-!
@@ -36,6 +37,8 @@ the energy of `g ^ (q / 2)`; this is how a logarithmic Sobolev inequality, appli
 
 By definition every function satisfies the Poincaré inequality `γ Var_π f ≤ E(f)`, and for a
 probability measure `π` the infimum is attained as soon as some function has nonzero variance.
+A function `f` vanishing on `B` has variance at least `π(B) ∫ f² dπ`, so it satisfies
+`γ · π(B) · ∫ f² dπ ≤ E(f)`.
 For a Markov kernel with an invariant finite measure `π`, the Dirichlet form is
 `⟨f, f⟩_π - ⟨f, P f⟩_π`, where `⟨f, g⟩_π = Σ_x f x g x π {x}`, and it is at most `2 Var_π f`, so
 `γ ≤ 2`. Passing to the lazy kernel halves both the Dirichlet form and the spectral gap. The
@@ -60,16 +63,23 @@ reversible chain and Cheeger's inequality.
 * `ProbabilityTheory.Kernel.dirichletBilinForm`: the bilinear Dirichlet form `E(f, g)`.
 * `ProbabilityTheory.Kernel.mul_dirichletForm_rpow_div_two_le_dirichletBilinForm`: the
   Stroock–Varopoulos inequality `4 (q - 1) / q² · E(g ^ (q / 2)) ≤ E(g, g ^ (q - 1))`.
+* `ProbabilityTheory.Kernel.dirichletBilinForm_sq_div_le_dirichletForm`: Picone's inequality
+  `E(f² / u, u) ≤ E(f)` for a nonnegative `u` and an `f` vanishing wherever `u` does.
 * `ProbabilityTheory.Kernel.Invariant.dirichletForm_eq_sum_sub_sum_mulVec`: for an invariant `π`,
   `E(f) = ⟨f, f⟩_π - ⟨f, P f⟩_π`.
 * `ProbabilityTheory.Kernel.IsReversible.dirichletBilinForm_eq_sum_sub_sum_mulVec`: for a
   reversible `π`, `E(f, g) = ⟨f, g⟩_π - ⟨f, P g⟩_π`.
+* `ProbabilityTheory.Kernel.IsReversible.sum_mul_sq_div_le_dirichletForm`: for a reversible `π`,
+  if `u ≥ 0`, `f` vanishes wherever `u` does, and `w + P u ≤ u` where `f ≠ 0`, then
+  `Σ_x π {x} w x f x ² / u x ≤ E(f)`.
 * `ProbabilityTheory.Kernel.IsReversible.dirichletForm_sub`: for a reversible `π`,
   `E(g - u) = E(g) - 2 ⟨u - P u, g⟩_π + E(u)`.
 * `ProbabilityTheory.Kernel.Invariant.dirichletForm_eq_zero_of_ae_eq_const`: an observable
   that is almost everywhere constant under an invariant measure has zero Dirichlet form.
 * `ProbabilityTheory.Kernel.spectralGap_mul_variance_le_dirichletForm`: the Poincaré inequality
   `γ Var_π f ≤ E(f)`.
+* `ProbabilityTheory.Kernel.spectralGap_mul_measureReal_mul_integral_sq_le_dirichletForm`:
+  `γ · π(B) · ∫ f² dπ ≤ E(f)` for `f` vanishing on `B`.
 * `ProbabilityTheory.Kernel.exists_dirichletForm_div_variance_eq_spectralGap`: the infimum
   defining `γ` is attained.
 * `ProbabilityTheory.Kernel.dirichletForm_le_of_offDiag_le`: a kernel that moves between distinct
@@ -110,6 +120,8 @@ reversible chain and Cheeger's inequality.
   inequality implies hypercontractivity.
 * N. Th. Varopoulos, *Hardy–Littlewood theory for semigroups*, Journal of Functional Analysis
   63 (1985), 240–260.
+* J. Barta, *Sur la vibration fondamentale d'une membrane*, Comptes Rendus de l'Académie des
+  Sciences 204 (1937), 472–473, for the supersolution argument.
 -/
 
 public section
@@ -368,6 +380,15 @@ theorem mul_dirichletForm_rpow_div_two_le_dirichletBilinForm {g : S → ℝ} (hg
   rw [mul_comm (g x - g y)]
   exact Real.mul_sq_rpow_div_two_sub_rpow_div_two_le (hg y) (hg x) hq
 
+/-- **Picone's inequality.** For a nonnegative function `u` and a function `f` vanishing wherever
+`u` does, `E(f² / u, u) ≤ E(f)`, for every kernel and every measure. -/
+theorem dirichletBilinForm_sq_div_le_dirichletForm {f u : S → ℝ} (hu : 0 ≤ u)
+    (hfu : ∀ x, u x = 0 → f x = 0) :
+    κ.dirichletBilinForm π (fun x => f x ^ 2 / u x) u ≤ κ.dirichletForm π f := by
+  rw [dirichletForm_def, dirichletBilinForm_apply]
+  gcongr (∑ x, ∑ y, ?_ * _ * _) / _ with x _ y _
+  exact TauCeti.sq_div_sub_sq_div_mul_sub_le_sub_sq (hu x) (hu y) (hfu x) (hfu y)
+
 end BilinForm
 
 /-- The Dirichlet form of a kernel on `Bool` is
@@ -450,6 +471,26 @@ theorem IsReversible.dirichletBilinForm_eq_sum_sub_sum_mulVec (hrev : κ.IsRever
   rw [hrev.invariant.dirichletBilinForm_eq_sum_sub_sum_mulVec,
     hrev.sum_transitionMatrix_mulVec_mul f g]
   ring
+
+/-- **A weighted `L²` bound from a supersolution.** Let `κ` be reversible with respect to `π`, let
+`u ≥ 0`, and let `f` vanish wherever `u` does. If `w x + (P u) x ≤ u x` at every state `x` with
+`f x ≠ 0`, then `Σ_x π {x} w x f x ² / u x ≤ E(f)`. -/
+theorem IsReversible.sum_mul_sq_div_le_dirichletForm (hrev : κ.IsReversible π)
+    {f u w : S → ℝ} (hu : 0 ≤ u) (hfu : ∀ x, u x = 0 → f x = 0)
+    (hw : ∀ x, f x ≠ 0 → w x + (κ.transitionMatrix *ᵥ u) x ≤ u x) :
+    ∑ x, π.real {x} * (w x * f x ^ 2 / u x) ≤ κ.dirichletForm π f := by
+  refine le_trans ?_ (dirichletBilinForm_sq_div_le_dirichletForm κ π hu hfu)
+  rw [hrev.dirichletBilinForm_eq_sum_sub_sum_mulVec, ← Finset.sum_sub_distrib]
+  refine Finset.sum_le_sum fun x _ => ?_
+  rcases eq_or_ne (f x) 0 with hx | hx
+  · simp [hx]
+  calc π.real {x} * (w x * f x ^ 2 / u x) = π.real {x} * (f x ^ 2 / u x) * w x := by ring
+    _ ≤ π.real {x} * (f x ^ 2 / u x) * (u x - (κ.transitionMatrix *ᵥ u) x) := by
+        have := hu x
+        gcongr
+        · exact mul_nonneg measureReal_nonneg (div_nonneg (sq_nonneg _) this)
+        · linarith [hw x hx]
+    _ = _ := by ring
 
 /-- For a Markov kernel reversible with respect to `π`, the Dirichlet form is the quadratic form
 of the self-adjoint operator `1 - P` on `ℓ²(π)`, so
@@ -649,6 +690,17 @@ theorem spectralGap_mul_variance_le_dirichletForm (f : S → ℝ) :
     exact dirichletForm_nonneg κ π f
   · exact (le_div_iff₀ ((variance_nonneg f π).lt_of_ne' hf)).1
       (spectralGap_le_dirichletForm_div_variance hf)
+
+/-- **An `L²` bound from the spectral gap.** For every kernel `κ`, every probability measure `π`
+and every function `f` vanishing on `B`, `γ · π(B) · ∫ f² dπ ≤ E(f)`. -/
+theorem spectralGap_mul_measureReal_mul_integral_sq_le_dirichletForm [MeasurableSingletonClass S]
+    [IsProbabilityMeasure π] {B : Set S} {f : S → ℝ} (hf : ∀ x ∈ B, f x = 0) :
+    κ.spectralGap π * π.real B * ∫ x, f x ^ 2 ∂π ≤ κ.dirichletForm π f := by
+  rw [mul_assoc]
+  exact (mul_le_mul_of_nonneg_left
+    (TauCeti.measureReal_mul_integral_sq_le_variance B.toFinite.measurableSet
+      Measurable.of_discrete.aestronglyMeasurable hf)
+    spectralGap_nonneg).trans (spectralGap_mul_variance_le_dirichletForm f)
 
 /-- Every Rayleigh quotient is matched or beaten by a function of variance `1` whose values lie in
 `[-R, R]` for `R = 1 + Σ_x (π {x})⁻¹`: center and normalize, then clamp to `[-R, R]`. -/
