@@ -33,10 +33,17 @@ For bilinear multiplication, multiplying a linear combination by a member of the
 either side extracts its corresponding term (`IsCompleteSystem.mul_sum_smul` and
 `IsCompleteSystem.sum_smul_mul`). Over a commutative ring, each member is thus an eigenvector
 of left multiplication by the combination (`IsCompleteSystem.hasEigenvector_mulLeft_sum_smul`).
+In a commutative Jordan ring without `2`-torsion, the left multiplication operators of any two
+combinations of one complete system commute (`IsCompleteSystem.commute_mulLeft_sum_smul` and
+`IsCompleteSystem.mul_left_comm_sum_smul`).
 
 A linear combination of a complete system admits a polynomial calculus. Recursive powers
-act on the coefficients separately, so Lagrange interpolation recovers the idempotents
-when the coefficients are distinct. This gives uniqueness without any Jordan identity.
+act on the coefficients separately, so Lagrange interpolation acts coordinatewise
+(`IsCompleteSystem.smeval_interpolate_sum_smul`) and recovers the idempotents when the
+coefficients are distinct. In particular, both the set of coefficients
+(`IsCompleteSystem.range_eq_of_sum_smul_eq_sum_smul`) and the result of applying a scalar function
+to them (`IsCompleteSystem.sum_comp_smul_eq_of_sum_smul_eq_sum_smul`) depend only on the element,
+even with repeated coefficients. This gives uniqueness without any Jordan identity.
 
 In a finite-dimensional formally real Jordan algebra over a real closed field, the minimal
 polynomial splits and is squarefree. Evaluating the Lagrange basis at the element constructs
@@ -112,6 +119,14 @@ theorem mul_eq [DecidableEq ι] (hp : IsCompleteSystem p) (i j : ι) :
   · rw [hij, (hp.isIdempotentElem j).eq]
   · exact hp.orthogonal hij
 
+/-- Any partial sum of a complete system is idempotent. -/
+theorem isIdempotentElem_sum (hp : IsCompleteSystem p) (S : Finset ι) :
+    IsIdempotentElem (∑ i ∈ S, p i) := by
+  classical
+  rw [IsIdempotentElem, Finset.sum_mul_sum]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  simp [hp.mul_eq, hi]
+
 section Multiplication
 
 variable {R : Type*} [Semiring R] [Module R J] [SMulCommClass R J J]
@@ -137,6 +152,12 @@ theorem sum_smul_mul_sum_smul [IsScalarTower R J J] (hp : IsCompleteSystem p) (a
     (∑ i, a i • p i) * ∑ i, b i • p i = ∑ i, (a i * b i) • p i := by
   simp [Finset.sum_mul, smul_mul_assoc, hp.mul_sum_smul, mul_smul]
 
+/-- For a complete system, the left multiplication operators sum to the identity. -/
+theorem sum_mulLeft_eq_id (hp : IsCompleteSystem p) :
+    ∑ i, LinearMap.mulLeft R (p i) = LinearMap.id := by
+  ext x
+  simp [← Finset.sum_mul, hp.sum_eq_one]
+
 end Multiplication
 
 /-- Each member of a complete system is an eigenvector of left multiplication by a linear
@@ -147,6 +168,33 @@ theorem hasEigenvector_mulLeft_sum_smul {R J : Type*} [CommRing R] [NonAssocRing
     Module.End.HasEigenvector (LinearMap.mulLeft R (∑ j, a j • p j)) (a i) (p i) := by
   rw [Module.End.hasEigenvector_iff, Module.End.mem_eigenspace_iff, LinearMap.mulLeft_apply]
   exact ⟨hp.sum_smul_mul a i, hp.nonzero i⟩
+
+/-- Left multiplication operators of two combinations of one complete system commute. -/
+theorem commute_mulLeft_sum_smul {R A : Type*} [CommSemiring R] [NonAssocCommRing A]
+    [Module R A] [SMulCommClass R A A] [IsCommJordan A] {p : ι → A} (hp : IsCompleteSystem p)
+    (h2 : IsSMulRegular A (2 : ℕ)) (a b : ι → R) :
+    Commute (LinearMap.mulLeft R (∑ i, a i • p i)) (LinearMap.mulLeft R (∑ j, b j • p j)) := by
+  let : IsScalarTower R A A := IsScalarTower.of_commMagma R A
+  have hL (x : A) : LinearMap.mulLeft R x = LinearMap.mul R A x :=
+    LinearMap.ext fun y ↦ by simp
+  simp only [hL, map_sum, map_smul]
+  refine Commute.sum_left _ _ _ fun i _ ↦ Commute.sum_right _ _ _ fun j _ ↦ ?_
+  apply Commute.smul_left
+  apply Commute.smul_right
+  by_cases hij : i = j
+  · subst j
+    exact Commute.refl _
+  · exact LinearMap.ext (mul_left_comm_of_mul_eq_self_or_zero h2 (hp.isIdempotentElem i).eq
+      (Or.inr (hp.orthogonal hij)))
+
+/-- The pointwise commutation law for linear combinations of a complete system. -/
+theorem mul_left_comm_sum_smul {R A : Type*} [CommSemiring R] [NonAssocCommRing A]
+    [Module R A] [SMulCommClass R A A] [IsCommJordan A] {p : ι → A} (hp : IsCompleteSystem p)
+    (h2 : IsSMulRegular A (2 : ℕ)) (a b : ι → R) (w : A) :
+    (∑ i, a i • p i) * ((∑ j, b j • p j) * w) =
+      (∑ j, b j • p j) * ((∑ i, a i • p i) * w) := by
+  simpa only [mul_apply_eq_comp, LinearMap.mulLeft_apply] using
+    LinearMap.congr_fun (hp.commute_mulLeft_sum_smul h2 a b).eq w
 
 /-- Over a ring without zero divisors acting torsion-freely, for instance a division ring, the
 members of a complete system are linearly independent. -/
@@ -203,6 +251,18 @@ theorem smeval_sum_smul (hp : IsCompleteSystem p) (a : ι → R) (g : R[X]) :
 
 end Evaluation
 
+/-- A spectral coefficient occurs exactly when its grouped idempotent is nonzero. -/
+theorem sum_filter_ne_zero_iff {β : Type*} [DecidableEq β] (hp : IsCompleteSystem p)
+    (a : ι → β) (t : β) : ∑ i with a i = t, p i ≠ 0 ↔ t ∈ Set.range a := by
+  classical
+  constructor
+  · intro hn
+    obtain ⟨i, hi, -⟩ := Finset.exists_ne_zero_of_sum_ne_zero hn
+    exact ⟨i, (Finset.mem_filter.mp hi).2⟩
+  · rintro ⟨i, rfl⟩ hz
+    apply hp.nonzero i
+    simpa [Finset.mul_sum, hp.mul_eq] using congrArg (p i * ·) hz
+
 variable {K : Type*} [Field K] [Module K J] [SMulCommClass K J J] [IsScalarTower K J J]
   {a : ι → K} {b : κ → K} {q : κ → J}
 
@@ -216,6 +276,16 @@ theorem smeval_lagrangeBasis_sum_smul [DecidableEq K] (hp : IsCompleteSystem p)
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Lagrange.eval_basis_id_of_mem (hs i), ite_smul, one_smul, zero_smul]
 
+/-- Interpolation on any set containing the coefficients acts coordinatewise. -/
+theorem smeval_interpolate_sum_smul [DecidableEq K] (hp : IsCompleteSystem p)
+    {s : Finset K} (ha : ∀ i, a i ∈ s) (f : K → K) :
+    let _ : Pow J ℕ := ⟨fun x n ↦ npowRec n x⟩
+    (Lagrange.interpolate s id f).smeval (∑ i, a i • p i) = ∑ i, f (a i) • p i := by
+  intro _
+  rw [hp.smeval_sum_smul]
+  exact Finset.sum_congr rfl fun i _ ↦
+    congrArg (· • p i) (Lagrange.eval_interpolate_at_node f (Set.injOn_id _) (ha i))
+
 /-- Grouping by equal coefficients gives the same idempotents in any two decompositions
 of the same element. -/
 theorem sum_filter_eq_of_sum_smul_eq_sum_smul [DecidableEq K] (hp : IsCompleteSystem p)
@@ -225,6 +295,26 @@ theorem sum_filter_eq_of_sum_smul_eq_sum_smul [DecidableEq K] (hp : IsCompleteSy
   have ha : ∀ i, a i ∈ s := fun i ↦ Finset.mem_union_left _ (Finset.mem_image_of_mem a (by simp))
   have hb : ∀ j, b j ∈ s := fun j ↦ Finset.mem_union_right _ (Finset.mem_image_of_mem b (by simp))
   rw [← hp.smeval_lagrangeBasis_sum_smul ha t, ← hq.smeval_lagrangeBasis_sum_smul hb t, h]
+
+/-- The range of coefficients is intrinsic, including for repeated coefficients. -/
+theorem range_eq_of_sum_smul_eq_sum_smul (hp : IsCompleteSystem p) (hq : IsCompleteSystem q)
+    (h : ∑ i, a i • p i = ∑ j, b j • q j) : Set.range a = Set.range b := by
+  classical
+  ext t
+  rw [← hp.sum_filter_ne_zero_iff, ← hq.sum_filter_ne_zero_iff,
+    hp.sum_filter_eq_of_sum_smul_eq_sum_smul hq h]
+
+/-- A scalar function has the same value on any two representations of the same element. -/
+theorem sum_comp_smul_eq_of_sum_smul_eq_sum_smul (hp : IsCompleteSystem p)
+    (hq : IsCompleteSystem q) (h : ∑ i, a i • p i = ∑ j, b j • q j) (f : K → K) :
+    ∑ i, f (a i) • p i = ∑ j, f (b j) • q j := by
+  classical
+  have hab := hp.range_eq_of_sum_smul_eq_sum_smul hq h
+  have ha (i) : a i ∈ Finset.univ.image a := Finset.mem_image_of_mem _ (Finset.mem_univ i)
+  have hb (j) : b j ∈ Finset.univ.image a := by
+    simpa only [Finset.mem_image, Finset.mem_univ, true_and, ← Set.mem_range, hab] using
+      Set.mem_range_self (f := b) j
+  rw [← hp.smeval_interpolate_sum_smul ha, ← hq.smeval_interpolate_sum_smul hb, h]
 
 /-- When the first decomposition has distinct coefficients, each of its idempotents
 is the sum of the idempotents with the same coefficient in the second decomposition. -/

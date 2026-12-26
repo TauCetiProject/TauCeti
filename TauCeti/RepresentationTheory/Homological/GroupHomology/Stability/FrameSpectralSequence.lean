@@ -43,8 +43,9 @@ file identifies its first page and a range in which its abutment vanishes.
   (`TauCeti.HasStableRangeLE.isZero_groupHyperhomology_frameSystem`).
 
 When every residue field of `R` is infinite, the Nesterenko–Suslin property, that
-`g ↦ diag(g, 1)` induces isomorphisms `H_q(GL_{n-p}(R)) ≅ H_q(A_{n-p,p}(R))`, then rewrites the
-first page as `E¹_(p,q) ≅ H_q(GL_{n-p}(R))`.
+`g ↦ diag(g, 1)` induces isomorphisms `H_q(GL_{n-p}(R)) ≅ H_q(A_{n-p,p}(R))`
+(`TauCeti.groupHomology.isIso_map_affineInclusion`), then rewrites the first page as
+`E¹_(p,q) ≅ H_q(GL_{n-p}(R))`.
 
 ## Main definitions
 

@@ -46,10 +46,11 @@ and it is dense if `α i x₀ ≠ 0` for `i ∈ s` (`TauCeti.dense_preimage_open
 The application is Kirwan's convexity theorem on the closed Weyl chamber, where the generic part
 of the chamber map is the preimage of the open star of the principal face
 (Lerman–Meinrenken–Tolman–Woodward, Theorem 3.7). The points of the principal orbit type form a
-dense connected set, and Lerman–Meinrenken–Tolman–Woodward show that the chamber map of a connected
-Hamiltonian space is locally convex around them (the local content of their Lemma 3.8); this is not
-formalized here. This argument replaces their count of the codimension of the walls other than the
-principal one (their Lemma 3.9).
+dense connected set, and the chamber map of a connected Hamiltonian space is locally convex around
+them
+(`TauCeti.IsRootPlaneDecomposition.exists_isConvexChart_coe_chamberMap_of_mem_principalPoints`, the
+local content of their Lemma 3.8). This argument replaces their count of the codimension of the
+walls other than the principal one (their Lemma 3.9).
 
 ## Main results
 

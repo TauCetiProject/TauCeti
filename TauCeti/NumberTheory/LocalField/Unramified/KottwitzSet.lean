@@ -24,7 +24,8 @@ as abbreviations, so their API applies. In particular `B(G)` is functorial in `G
 (`MonoidHom.TwistedConjGroupoid.isomorphismClassesEquiv`), and for `G = 𝔾ₘ` and `G = GL_n` it is
 the set of `σ`-conjugacy classes of units and of invertible matrices over `Breve E`
 (`TauCeti.MultiplicativeGroup.twistedConjClassesEquiv`,
-`TauCeti.GeneralLinear.twistedConjClassesEquiv`).
+`TauCeti.GeneralLinear.twistedConjClassesEquiv`). For a product of groups it is the product of the
+sets (`AlgHom.TwistedConjClasses.tensorProductEquiv`).
 
 ## References
 

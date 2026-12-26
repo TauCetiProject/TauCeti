@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.GaltonWatson.Forest
-public import TauCeti.Probability.GaltonWatson.Kernel
 import TauCeti.Analysis.PSeries.Tail
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.GaltonWatson.GenerationSize
@@ -24,7 +23,8 @@ formula expresses `P(|F_r| = n)` through a sum of `n` offspring numbers. Togethe
 the point probabilities of this sum that are uniform in `n` and `r`, it gives estimates that hold
 for every `r` and every `n ≥ 1`, not only in the limit, with constants that depend only on `ν`:
 
-* `P(|F_r| = n) ≤ C r / (√n (n + r²))` and, for one tree, `P(|T| ≥ n) ≥ c / √n` with `c > 0`;
+* `P(|F_r| = n) ≤ C r n^(-3/2) exp (-c r² / n)` with `c > 0`, hence
+  `P(|F_r| = n) ≤ C r / (√n (n + r²))`, and, for one tree, `P(|T| ≥ n) ≥ c / √n` with `c > 0`;
 * `n P(|F_r| = n) ≤ C P(|F_r| ≥ n)`, and for one tree the converse `P(|T| ≥ n) ≤ C n P(|T| = n)`
   at the sizes `n` that `T` has with positive probability.
 
@@ -35,8 +35,9 @@ For one tree, `P(|T| = n) ≤ C / (n √n)` holds for every offspring law, and
 
 ## Main results
 
-* `MeasureTheory.Measure.exists_add_sq_mul_natCast_mul_bgwForestLaw_real_sum_vertexCount_le`: the
-  upper bound for `P(|F_r| = n)`.
+* `MeasureTheory.Measure.exists_natCast_mul_sqrt_mul_bgwForestLaw_real_sum_vertexCount_le_mul_exp`
+  and `MeasureTheory.Measure.exists_add_sq_mul_natCast_mul_bgwForestLaw_real_sum_vertexCount_le`:
+  the upper bounds for `P(|F_r| = n)`.
 * `MeasureTheory.Measure.exists_mul_sqrt_mul_bgwLaw_real_vertexCount_le`: the upper bound for
   `P(|T| = n)`, for every offspring law.
 * `MeasureTheory.Measure.exists_le_sqrt_mul_bgwLaw_real_setOf_le_vertexCount` and
@@ -52,6 +53,9 @@ For one tree, `P(|T| = n) ≤ C / (n √n)` holds for every offspring law, and
 * I. Kortchemski, *A simple proof of Duquesne's theorem on contour processes of conditioned
   Galton–Watson trees*, arXiv:1109.4138v3, Lemma 3 and (12), p. 10, for the limits of these ratios
   when the number of trees is of order `√n` (there for a stable domain of attraction).
+* L. Addario-Berry, L. Devroye and S. Janson, *Sub-Gaussian tail bounds for the width and height of
+  conditioned Galton–Watson trees*, arXiv:1011.4121v1, (2.3) and Lemma 2.1, p. 6,
+  for the exponential bound for `P(|F_r| = n)`.
 -/
 
 public section
@@ -65,37 +69,73 @@ variable {ν : Measure ℕ} [IsProbabilityMeasure ν]
 
 /-! ### Exactly `n` vertices -/
 
-/-- For `n ≥ 1` and `r ≤ n`, `n` offspring numbers add up to `n - r` with probability at most
-`C √n / (n + r²)`: as the mean is at least `1`, the value `n - r` is at distance at least `r` from
+/-- For `r ≤ n`, `n` offspring numbers add up to `n - r` with probability at most
+`(C / √n) exp (-c r² / n)`: as the mean is at least `1`, the value `n - r` is at least `r` below
 the mean of the sum. -/
-private theorem exists_convolutionPower_real_sub_le (hmean : 1 ≤ ν.offspringMean)
+private theorem exists_convolutionPower_real_sub_le_mul_exp (hmean : 1 ≤ ν.offspringMean)
     (hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) (h0 : ν {0} ≠ 0) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ n r : ℕ, r ≤ n →
-      (n + (r : ℝ) ^ 2) * (ν.convolutionPower n).real {n - r} ≤ C * √(n : ℝ) := by
+    ∃ C c : ℝ, 0 ≤ C ∧ 0 < c ∧ ∀ n r : ℕ, r ≤ n →
+      √(n : ℝ) * (ν.convolutionPower n).real {n - r} ≤ C * Real.exp (-(c * r ^ 2 / n)) := by
   have hcast := (ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)).comp
     (f := (Nat.cast : ℕ → ℤ)) .of_discrete
-  have hL2 : MemLp (fun ω : ℕ → ℕ ↦ (ω 0 : ℝ)) 2 (infinitePi fun _ : ℕ ↦ ν) :=
-    hν.comp_measurePreserving (measurePreserving_eval_infinitePi (fun _ ↦ ν) 0)
-  obtain ⟨C, hC⟩ := exists_add_sq_mul_measureReal_sum_le
+  obtain ⟨C, hC⟩ := exists_sqrt_mul_measureReal_sum_le_mul_exp
     (P := infinitePi fun _ : ℕ ↦ ν) (fun i ω ↦ (ω i : ℤ))
     hcast.iIndepFun (fun i ↦ hcast.identDistrib i 0)
     (hasMaximalSpan_map_natCast_eval_infinitePi h0
       (offspringSpan_pos_of_offspringMean_ne_zero (one_pos.trans_le hmean).ne').ne' 0)
-    (by simpa only [Int.cast_natCast] using hL2)
-  refine ⟨C, by simpa using (mul_nonneg (by positivity) measureReal_nonneg).trans (hC 1 0),
-    fun n r hr ↦ ?_⟩
-  have h := hC n ((n - r : ℕ) : ℤ)
-  rw [infinitePi_real_setOf_sum_natCast_eq, card_range] at h
-  simp only [Int.cast_natCast, integral_natCast_eval_infinitePi, Nat.cast_sub hr, Int.cast_sub] at h
-  refine le_trans ?_ h
+    (.of_forall fun ω ↦ Int.natCast_nonneg _)
   have h1 : 1 ≤ ∫ k, (k : ℝ) ∂ν := by
     rwa [offspringMean_eq_ofReal_integral (hν.integrable one_le_two), ENNReal.one_le_ofReal]
       at hmean
+  -- On `ℕ` the second moment is at least the mean.
+  have hM : 0 < ∫ k, (k : ℝ) ^ 2 ∂ν := by
+    refine (one_pos.trans_le h1).trans_le (integral_mono (hν.integrable one_le_two)
+      hν.integrable_sq fun k ↦ ?_)
+    exact_mod_cast Nat.le_self_pow two_ne_zero k
+  have hsq : ∫ ω : ℕ → ℕ, (ω 0 : ℝ) ^ 2 ∂infinitePi (fun _ : ℕ ↦ ν) = ∫ k, (k : ℝ) ^ 2 ∂ν :=
+    ((ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)).hasLaw 0).integral_comp
+      (f := fun k : ℕ ↦ (k : ℝ) ^ 2) .of_discrete
+  have hC0 : 0 ≤ C := by simpa using hC 0 0 (by simp)
+  refine ⟨C, 1 / (8 * ∫ k, (k : ℝ) ^ 2 ∂ν), hC0, by positivity, fun n r hr ↦ ?_⟩
   have hdist : (r : ℝ) ≤ n * ∫ k, (k : ℝ) ∂ν - (n - r) := by
     linarith [le_mul_of_one_le_right (n.cast_nonneg (α := ℝ)) h1]
-  gcongr ?_ * _
-  rw [← neg_sq ((n : ℝ) - r - _), neg_sub]
+  have h := hC n ((n - r : ℕ) : ℤ)
+  rw [infinitePi_real_setOf_sum_natCast_eq, card_range] at h
+  simp only [Int.cast_natCast, integral_natCast_eval_infinitePi, hsq, Nat.cast_sub hr,
+    Int.cast_sub] at h
+  refine (h (by linarith [r.cast_nonneg (α := ℝ)])).trans ?_
   gcongr
+  calc -(n * ∫ k, (k : ℝ) ∂ν - (n - r)) ^ 2 / (8 * n * ∫ k, (k : ℝ) ^ 2 ∂ν)
+      ≤ -(r : ℝ) ^ 2 / (8 * n * ∫ k, (k : ℝ) ^ 2 ∂ν) := by gcongr
+    _ = -(1 / (8 * ∫ k, (k : ℝ) ^ 2 ∂ν) * r ^ 2 / n) := by ring
+
+/-- **The size of a forest has Gaussian decay in the number of trees.** For an offspring law of mean
+at least `1` and finite variance, a forest of `r` independent BGW trees has `n ≥ 1` vertices with
+probability at most `C r n^(-3/2) exp (-c r² / n)`, where `c > 0`. -/
+theorem exists_natCast_mul_sqrt_mul_bgwForestLaw_real_sum_vertexCount_le_mul_exp
+    (hmean : 1 ≤ ν.offspringMean) (hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) :
+    ∃ C c : ℝ, 0 ≤ C ∧ 0 < c ∧ ∀ n r : ℕ,
+      n * √(n : ℝ) * (bgwForestLaw ν r).real {F | ∑ i, (F i).vertexCount = n} ≤
+        C * r * Real.exp (-(c * r ^ 2 / n)) := by
+  by_cases h0 : ν {0} = 0
+  · refine ⟨0, 1, le_rfl, one_pos, fun n r ↦ ?_⟩
+    rcases eq_or_ne n 0 with rfl | hn
+    · simp
+    · simp [measureReal_def, bgwForestLaw_sum_vertexCount_eq_zero_of_apply_zero_of_ne_zero h0 r hn]
+  obtain ⟨C, c, hC0, hc, hC⟩ := exists_convolutionPower_real_sub_le_mul_exp hmean hν h0
+  refine ⟨C, c, hC0, hc, fun n r ↦ ?_⟩
+  rcases le_or_gt r n with hr | hr
+  · have hK := congrArg ENNReal.toReal (natCast_mul_bgwForestLaw_sum_vertexCount ν hr)
+    simp only [ENNReal.toReal_mul, ENNReal.toReal_natCast, ← measureReal_def] at hK
+    calc _ = r * (√(n : ℝ) * (ν.convolutionPower n).real {n - r}) := by
+          rw [mul_right_comm, hK]
+          ring
+      _ ≤ r * (C * Real.exp (-(c * r ^ 2 / n))) :=
+          mul_le_mul_of_nonneg_left (hC n r hr) r.cast_nonneg
+      _ = _ := by ring
+  · rw [measureReal_def, bgwForestLaw_sum_vertexCount_eq_zero_of_lt _ hr]
+    simp only [ENNReal.toReal_zero, mul_zero]
+    positivity
 
 /-- For an offspring law of mean at least `1` and finite variance, a forest of `r` independent BGW
 trees has `n ≥ 1` vertices with probability at most `C r / (√n (n + r²))`. -/
@@ -104,24 +144,35 @@ theorem exists_add_sq_mul_natCast_mul_bgwForestLaw_real_sum_vertexCount_le
     ∃ C : ℝ, ∀ n r : ℕ,
       (n + (r : ℝ) ^ 2) * (n * (bgwForestLaw ν r).real {F | ∑ i, (F i).vertexCount = n}) ≤
         C * r * √(n : ℝ) := by
-  by_cases h0 : ν {0} = 0
-  · refine ⟨0, fun n r ↦ ?_⟩
-    rcases eq_or_ne r 0 with rfl | hr
-    · rcases eq_or_ne n 0 with rfl | hn
-      · simp
-      · simp [eq_comm (a := (0 : ℕ∞)), hn]
-    · simp [measureReal_def, bgwForestLaw_sum_vertexCount_eq_zero_of_apply_zero h0 hr n]
-  obtain ⟨C, hC0, hC⟩ := exists_convolutionPower_real_sub_le hmean hν h0
-  refine ⟨C, fun n r ↦ ?_⟩
-  rcases le_or_gt r n with hr | hr
-  · have hK := congrArg ENNReal.toReal (natCast_mul_bgwForestLaw_sum_vertexCount ν hr)
-    simp only [ENNReal.toReal_mul, ENNReal.toReal_natCast, ← measureReal_def] at hK
-    calc _ = r * ((n + (r : ℝ) ^ 2) * (ν.convolutionPower n).real {n - r}) := by rw [hK]; ring
-      _ ≤ r * (C * √(n : ℝ)) := mul_le_mul_of_nonneg_left (hC n r hr) r.cast_nonneg
-      _ = C * r * √(n : ℝ) := by ring
-  · rw [measureReal_def, bgwForestLaw_sum_vertexCount_eq_zero_of_lt _ hr]
-    simp only [ENNReal.toReal_zero, mul_zero]
-    positivity
+  obtain ⟨C, c, hC0, hc, hC⟩ :=
+    exists_natCast_mul_sqrt_mul_bgwForestLaw_real_sum_vertexCount_le_mul_exp hmean hν
+  refine ⟨C * (1 + 1 / c), fun n r ↦ ?_⟩
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp
+  set p := (bgwForestLaw ν r).real {F | ∑ i, (F i).vertexCount = n}
+  set u := (r : ℝ) ^ 2 / n with hu
+  have hu0 : 0 ≤ u := by positivity
+  -- `(1 + u) exp (-c u)` is bounded.
+  have hexp : (1 + u) * Real.exp (-(c * u)) ≤ 1 + 1 / c := by
+    rw [Real.exp_neg, ← div_eq_mul_inv, div_le_iff₀ (Real.exp_pos _)]
+    calc 1 + u ≤ (1 + 1 / c) * (c * u + 1) := by
+          have : 0 ≤ 1 / c := by positivity
+          have hexpand : (1 + 1 / c) * (c * u + 1) = 1 + u + (c * u + 1 / c) := by
+            field_simp
+            ring
+          rw [hexpand]
+          linarith [mul_nonneg hc.le hu0]
+      _ ≤ (1 + 1 / c) * Real.exp (c * u) := by gcongr; exact Real.add_one_le_exp _
+  calc (n + (r : ℝ) ^ 2) * (n * p) = (1 + u) * √(n : ℝ) * (n * √(n : ℝ) * p) := by
+        have hn' : (n : ℝ) ≠ 0 := by positivity
+        rw [show (n : ℝ) + r ^ 2 = (1 + u) * (√(n : ℝ) * √(n : ℝ)) by
+          rw [Real.mul_self_sqrt n.cast_nonneg, hu]; field_simp]
+        ring
+    _ ≤ (1 + u) * √(n : ℝ) * (C * r * Real.exp (-(c * r ^ 2 / n))) :=
+        mul_le_mul_of_nonneg_left (hC n r) (by positivity)
+    _ = C * r * √(n : ℝ) * ((1 + u) * Real.exp (-(c * u))) := by rw [hu, mul_div_assoc]; ring
+    _ ≤ C * r * √(n : ℝ) * (1 + 1 / c) := by gcongr
+    _ = C * (1 + 1 / c) * r * √(n : ℝ) := by ring
 
 /-! ### One tree -/
 

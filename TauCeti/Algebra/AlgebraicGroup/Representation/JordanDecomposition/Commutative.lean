@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
 import TauCeti.Algebra.AlgebraicGroup.FiniteType.Product
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Hom
 import TauCeti.Algebra.Coalgebra.Comodule.Transport
+import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
@@ -298,18 +299,13 @@ noncomputable def semisimplePartBialgHom : H →ₐc[k] H :=
       let h : WithConv (H →ₐ[k] k) := toConv (φ.comp Algebra.TensorProduct.includeRight)
       have hφ : φ = Algebra.TensorProduct.lift g.ofConv h.ofConv (fun _ _ ↦ .all _ _) :=
         Algebra.TensorProduct.ext (by ext; simp [g]) (by ext; simp [h])
-      have hσ : φ.comp (Algebra.TensorProduct.map (semisimplePartAlgHom k H)
-          (semisimplePartAlgHom k H)) =
-          Algebra.TensorProduct.lift (g.ofConv.comp (semisimplePartAlgHom k H))
-            (h.ofConv.comp (semisimplePartAlgHom k H)) (fun _ _ ↦ .all _ _) :=
-        Algebra.TensorProduct.ext (by ext; simp [g]) (by ext; simp [h])
       -- Evaluate both sides at `φ = (g, h)`: each is the value of `(g * h)_s = g_s * h_s` at `f`.
       have hl : φ (Algebra.TensorProduct.map (semisimplePartAlgHom k H)
           (semisimplePartAlgHom k H) (Coalgebra.comul (R := k) f)) =
           (semisimplePart k H k (g * h)).ofConv f := by
         rw [semisimplePart_mul_of_commute k H k (Commute.all g h),
           ← toConv_comp_semisimplePartAlgHom, ← toConv_comp_semisimplePartAlgHom,
-          AlgHom.convMul_apply, ← hσ, AlgHom.comp_apply]
+          AlgHom.toConv_comp_convMul_toConv_comp_apply, ← hφ]
       have hr : φ (Coalgebra.comul (R := k) (semisimplePartAlgHom k H f)) =
           (semisimplePart k H k (g * h)).ofConv f := by
         rw [semisimplePartAlgHom_apply, ← apply_semisimplePartFun, AlgHom.convMul_apply, ← hφ]

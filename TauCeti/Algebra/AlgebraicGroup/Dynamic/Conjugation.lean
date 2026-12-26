@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Parabolic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
@@ -43,6 +44,8 @@ over a commutative base ring.
 
 * `BialgHom.conjCocharacter`: the conjugate of a cocharacter by a rational point. It is the
   cocharacter itself exactly for the points of `Z(λ)` (`BialgHom.conjCocharacter_eq_self_iff`).
+  Conjugating a homomorphism of affine groups conjugates its composites with cocharacters
+  (`BialgHom.comp_smul_hom_eq_conjCocharacter`).
 * `BialgHom.genericPoint_conjCocharacter_mul_inv`: the ratio `(gλg⁻¹)(T) λ(T)⁻¹` of generic
   points. It extends over the origin for `g` in `P(λ)`
   (`BialgHom.ofPolyPoint_constPolyPoint_mul_extend_inv`).
@@ -97,6 +100,8 @@ open scoped TensorProduct
 
 namespace BialgHom
 
+universe u
+
 /-! ### Conjugate cocharacters -/
 
 section Points
@@ -109,6 +114,12 @@ coordinate rings it is `λ` precomposed with the coordinate automorphism of `x �
 noncomputable def conjCocharacter (l : H →ₐc[R] LaurentPolynomial R)
     (g : WithConv (H →ₐ[R] R)) : H →ₐc[R] LaurentPolynomial R :=
   l.comp (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom
+
+/-- The conjugate cocharacter is `λ` precomposed with the coordinate automorphism of
+`x ↦ g x g⁻¹`. -/
+theorem conjCocharacter_def (l : H →ₐc[R] LaurentPolynomial R) (g : WithConv (H →ₐ[R] R)) :
+    l.conjCocharacter g = l.comp (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom :=
+  (rfl)
 
 /-- On coordinates, the conjugate cocharacter precomposes with point conjugation. -/
 @[simp]
@@ -131,6 +142,15 @@ theorem conjCocharacter_conjCocharacter (l : H →ₐc[R] LaurentPolynomial R)
   ext h : 1
   rw [conjCocharacter_apply, conjCocharacter_apply, conjCocharacter_apply,
     HopfAlgebra.pointConjugationAlgHom_mul, AlgHom.comp_apply]
+
+/-- Conjugating a homomorphism `s : L → H` of affine groups by a rational point conjugates the
+cocharacter `s ∘ l` of `H`, for every cocharacter `l` of `L`. -/
+theorem comp_smul_hom_eq_conjCocharacter {R : Type u} [CommRing R] {H L : CommHopfAlgCat.{u} R}
+    (l : L →ₐc[R] LaurentPolynomial R)
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) (s : H ⟶ L) :
+    l.comp (g • s).hom = (l.comp s.hom).conjCocharacter g := by
+  rw [CommHopfAlgCat.smul_hom_def, CommHopfAlgCat.hom_comp,
+    CommHopfAlgCat.innerConjugationIso_hom_hom, conjCocharacter, comp_assoc]
 
 /-- For a homomorphism of groups, given by `φ` on coordinate rings, the image of the conjugate
 `g λ g⁻¹` is the conjugate of the image of `λ` by the image of `g`. -/
@@ -474,7 +494,7 @@ end Points
 
 section HopfIdeal
 
-universe u v
+universe v
 
 variable {R : Type u} {H : Type v} [CommRing R] [CommRing H] [HopfAlgebra R H]
 

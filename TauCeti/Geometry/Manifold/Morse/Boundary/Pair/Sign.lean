@@ -114,6 +114,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   once, with sign `1`.
 * `mapRange_signedPairMap`, `signedPairMap_reverse`: change of coefficients and of orientations.
 * `IsMorseSmalePair.intCast_signedPairCoeff`: the mod-two reduction of the coefficients.
+* `IsMorseSmalePair.signedPairCoeff_eq_one_or_eq_neg_one_of_inter_eq_singleton`: a coefficient
+  over a single point of intersection is `±1`.
 * `IsMorseSmale.signedPairMap_self`: for a single Morse–Smale pseudo-gradient, the map is the
   identity.
 
@@ -512,6 +514,19 @@ theorem IsMorseSmalePair.intCast_signedPairCoeff (h : IsMorseSmalePair hX₀ hX�
   rw [signedPairCoeff_of_morseIndex_eq hpq]
   exact intCast_signedPairCount (𝔬₀.coord_mfderiv_chart p) (𝔬₁.coord_mfderiv_chart q) h h₀ h₁ hf₀
     hf₁
+
+/-- **A coefficient over a single point is `±1`.** For a Morse–Smale pair of pseudo-gradients with
+`f₀` Morse, if `ind p = ind q` and `W^u_{X₀}(p) ∩ W^s_{X₁}(q)` is a single point, then the
+coefficient of `q` in the image of `p` is the sign `1` or `-1` of that point. -/
+theorem IsMorseSmalePair.signedPairCoeff_eq_one_or_eq_neg_one_of_inter_eq_singleton
+    (h : IsMorseSmalePair hX₀ hX₁) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) {p : criticalPoints 𝓘(ℝ, E) f₀}
+    {q : criticalPoints 𝓘(ℝ, E) f₁}
+    (hpq : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ q) {y : M}
+    (hy : hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet q = {y}) :
+    hX₀.signedPairCoeff hX₁ 𝔬₀ 𝔬₁ p q = 1 ∨ hX₀.signedPairCoeff hX₁ 𝔬₀ 𝔬₁ p q = -1 := by
+  rw [signedPairCoeff_of_morseIndex_eq hpq, signedPairCount_def, hy, finsum_mem_singleton]
+  exact pairSign_eq_one_or_eq_neg_one (𝔬₀.coord_mfderiv_chart p) (𝔬₁.coord_mfderiv_chart q) h hf₀
+    (hy ▸ mem_singleton y)
 
 open scoped Classical in
 /-- **For a single Morse–Smale pseudo-gradient, the coefficients form the identity matrix**, with

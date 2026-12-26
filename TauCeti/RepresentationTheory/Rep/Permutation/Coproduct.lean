@@ -28,6 +28,11 @@ so `k[X] ⊗ M` is the coproduct of the representations `k[G • x i] ⊗ M`.
 * `TauCeti.isColimitOrbitCofan`: `k[X]` is the coproduct of the permutation representations of the
   orbits of a family of representatives.
 * `Rep.isColimitOrbitTensorCofan`: the orbit coproduct after tensoring with `M`.
+
+## Main results
+
+* `TauCeti.isSplitMono_toRepRes_orbitInclusion`: the representation on one orbit is a direct
+  summand of `k[X]`.
 -/
 
 public section
@@ -83,6 +88,27 @@ def isColimitOrbitCofan [Group G] [MulAction G X] {x : ι → X}
         ofMulAction k G (orbit G (x i)) ⟶ ofMulAction k G X)) :=
   isColimitOfMulActionCofan k (fun i ↦ MulAction.orbitInclusion G (x i)) <| by
     simpa only [MulAction.orbitInclusion_apply] using (MulAction.bijective_sigma_orbit_iff G).2 hx
+
+/-- **The representation on one orbit is a direct summand.** The inclusion `k[G x] ⟶ k[X]` of the
+permutation representation on the orbit of `x` has a retraction. -/
+instance isSplitMono_toRepRes_orbitInclusion [Group G] [MulAction G X] (x : X) :
+    IsSplitMono ((MulAction.orbitInclusion G x).toRepRes (φ := MonoidHom.id G) :
+      ofMulAction k G (orbit G x) ⟶ ofMulAction k G X) := by
+  classical
+  -- complete `x` to a family of representatives of the orbits
+  obtain ⟨y, hy, i, rfl⟩ : ∃ y : orbitRel.Quotient G X → X,
+      Function.Bijective (fun i ↦ (Quotient.mk'' (y i) : orbitRel.Quotient G X)) ∧
+        ∃ i, y i = x := by
+    refine ⟨Function.update Quotient.out (Quotient.mk'' x) x, ?_, _, Function.update_self _ _ _⟩
+    convert Function.bijective_id using 1
+    funext i
+    rcases eq_or_ne i (Quotient.mk'' x) with rfl | hi
+    · simp
+    · simp [Function.update_of_ne hi]
+  have h := Cofan.IsColimit.fac (isColimitOrbitCofan k hy)
+    (fun j ↦ if h : j = i then eqToHom (by rw [h]) else 0) i
+  rw [cofan_mk_inj, dite_eq_left rfl, eqToHom_refl] at h
+  exact IsSplitMono.mk' ⟨_, h⟩
 
 section Tensor
 

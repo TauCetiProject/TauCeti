@@ -18,8 +18,9 @@ import TauCeti.RepresentationTheory.Continuous.Coinduced
 Let `π` be a continuous representation of a topological group `G` on `V`, let `Z` be a central
 subgroup of `G` and `c : Z →* R` a character. The vectors on which `Z` acts through `c` form the
 weight space `(π.restrict Z.subtype).toRepresentation.weightSpace c`. It is closed when `V` is
-Hausdorff (`ContRepresentation.isClosed_weightSpace`), and, `Z` being central, it is stable under
-`G`. So `G` acts on it continuously: `ContRepresentation.centralWeightSubrepresentation`.
+Hausdorff (`ContRepresentation.isClosed_toRepresentation_weightSpace`), and, `Z` being central,
+it is stable under `G`.
+So `G` acts on it continuously: `ContRepresentation.centralWeightSubrepresentation`.
 
 The main example is the space of continuous functions with a fixed central character. For a
 compact open subgroup `H` of a `p`-adic reductive group with centre `Z_H = H ∩ Z`, and a
@@ -30,7 +31,7 @@ character `δ` of `Z_H`, Dospinescu, Paškūnas and Schraen consider
 with `H` acting by left translation `(g f)(h) = f(g⁻¹ h)`, so that `z ∈ Z_H` acts by `δ(z)`. It is
 the central weight subrepresentation of Mathlib's `ContRepresentation.coind₁` of the trivial
 representation on `L`, for the character `δ`
-(`ContRepresentation.mem_weightSpace_restrict_coind₁_trivial_iff`).
+(`ContRepresentation.mem_toRepresentation_weightSpace_restrict_coind₁_trivial_iff`).
 
 More generally, for a continuous representation `π` of `G` on `V`, `π.coind₁` acts on `C(G, V)`
 by `(g F)(x) = π g (F (g⁻¹ x))`. The untwisting `F ↦ (x ↦ π x⁻¹ (F x))` is an equivalence of
@@ -38,7 +39,8 @@ by `(g F)(x) = π g (F (g⁻¹ x))`. The untwisting `F ↦ (x ↦ π x⁻¹ (F x
 (`ContRepresentation.coind₁EquivTrivial`), and every equivalence of continuous representations
 restricts to the central weight subrepresentations (`ContRepresentation.Equiv.centralWeight`).
 If `Z` acts on `V` by scalars `ψ`, the weight space of `π.coind₁` for `ψ * c` is the weight space
-of the trivial coinduction for `c` (`ContRepresentation.weightSpace_restrict_coind₁_mul`); for
+of the trivial coinduction for `c`
+(`ContRepresentation.toRepresentation_weightSpace_restrict_coind₁_mul`); for
 `ψ * c = 1` this says that the functions with `F (z x) = ψ(z) • F x`, with the diagonal action,
 are the `Z`-invariant functions of `π.coind₁`.
 
@@ -49,7 +51,8 @@ untwisting is an equivalence of representations of `G ⧸ Z` from the `Z`-invari
 `π.coind₁`, with their diagonal action, to the functions on `G ⧸ Z` with left translation. Take
 `G = H`, `Z = Z_H` and `V = T*`, for `T` a finite-dimensional representation of `H` on which `Z_H`
 acts through `δ`, so that `Z_H` acts on `T*` by `ψ = δ⁻¹`. Combined with
-`ContRepresentation.weightSpace_restrict_coind₁_mul`, this gives a continuous linear isomorphism
+`ContRepresentation.toRepresentation_weightSpace_restrict_coind₁_mul`, this gives a
+continuous linear isomorphism
 `C_δ(H, T*) ≃L C(H ⧸ Z_H, T*)` (`ContRepresentation.weightSpaceCoind₁EquivQuotient`); it
 carries no group action, and the equivariant statement, for the diagonal action of `π.coind₁` on
 `C_δ(H, T*)` rather than left translation, is `ContRepresentation.invariantsCoind₁EquivQuotient`.
@@ -69,12 +72,13 @@ used in the source, are not formalized here.
 
 ## Main results
 
-* `ContRepresentation.isClosed_weightSpace`: weight spaces are closed.
-* `ContRepresentation.invariants_eq_weightSpace_one`: the invariants are the weight space of the
-  trivial character.
-* `ContRepresentation.mem_weightSpace_restrict_coind₁_trivial_iff`: membership in `C_δ(G, V)`.
-* `ContRepresentation.weightSpace_restrict_coind₁_mul`: a scalar central action on `V` shifts the
-  character.
+* `ContRepresentation.isClosed_toRepresentation_weightSpace`: weight spaces are closed.
+* `ContRepresentation.invariants_eq_toRepresentation_weightSpace_one`:
+  the invariants are the weight space of the trivial character.
+* `ContRepresentation.mem_toRepresentation_weightSpace_restrict_coind₁_trivial_iff`:
+  membership in `C_δ(G, V)`.
+* `ContRepresentation.toRepresentation_weightSpace_restrict_coind₁_mul`:
+  a scalar central action on `V` shifts the character.
 
 ## References
 
@@ -100,7 +104,7 @@ variable {G : Type*} [Monoid G]
 
 /-- The vectors on which a continuous representation acts through a character form a closed
 subspace. -/
-theorem isClosed_weightSpace [T2Space V] [ContinuousConstSMul R V]
+theorem isClosed_toRepresentation_weightSpace [T2Space V] [ContinuousConstSMul R V]
     (π : ContRepresentation R G V) (c : G →* R) :
     IsClosed (π.toRepresentation.weightSpace c : Set V) := by
   have : (π.toRepresentation.weightSpace c : Set V) = ⋂ g, {v | π g v = c g • v} := by
@@ -114,7 +118,7 @@ theorem isClosed_weightSpace [T2Space V] [ContinuousConstSMul R V]
 -- `π.invariants`.
 /-- The invariants of a continuous representation are the vectors on which it acts through the
 trivial character. -/
-theorem invariants_eq_weightSpace_one (π : ContRepresentation R G V) :
+theorem invariants_eq_toRepresentation_weightSpace_one (π : ContRepresentation R G V) :
     π.invariants = π.toRepresentation.weightSpace 1 :=
   SetLike.ext fun _ ↦ by simp [mem_invariants]
 
@@ -123,8 +127,8 @@ variable {W : Type*} [AddCommGroup W] [Module R W] [TopologicalSpace W] [IsTopol
 
 /-- An equivalence of continuous representations carries the vectors on which `H` acts through a
 character, via `f : H →* G`, to the vectors on which it acts through the same character. -/
-theorem Equiv.apply_mem_weightSpace_restrict_iff (e : ρ.Equiv σ) (f : H →* G) (c : H →* R)
-    (v : V) :
+theorem Equiv.apply_mem_toRepresentation_weightSpace_restrict_iff (e : ρ.Equiv σ) (f : H →* G)
+    (c : H →* R) (v : V) :
     e v ∈ (σ.restrict f).toRepresentation.weightSpace c ↔
       v ∈ (ρ.restrict f).toRepresentation.weightSpace c :=
   Representation.Equiv.apply_mem_weightSpace_iff <|
@@ -133,15 +137,16 @@ theorem Equiv.apply_mem_weightSpace_restrict_iff (e : ρ.Equiv σ) (f : H →* G
 
 /-- An equivalence of continuous representations maps the weight space of `H`, acting via
 `f : H →* G`, onto the weight space for the same character. -/
-theorem Equiv.map_weightSpace_restrict (e : ρ.Equiv σ) (f : H →* G) (c : H →* R) :
+theorem Equiv.map_toRepresentation_weightSpace_restrict (e : ρ.Equiv σ) (f : H →* G) (c : H →* R) :
     ((ρ.restrict f).toRepresentation.weightSpace c).map
         (e.toContinuousLinearEquiv : V →ₗ[R] W) =
       (σ.restrict f).toRepresentation.weightSpace c := by
   ext w
   refine ⟨?_, fun hw ↦ ⟨e.symm w, ?_, e.apply_symm_apply w⟩⟩
   · rintro ⟨v, hv, rfl⟩
-    exact (e.apply_mem_weightSpace_restrict_iff f c v).mpr hv
-  · exact (e.apply_mem_weightSpace_restrict_iff f c (e.symm w)).mp (by rwa [e.apply_symm_apply])
+    exact (e.apply_mem_toRepresentation_weightSpace_restrict_iff f c v).mpr hv
+  · exact (e.apply_mem_toRepresentation_weightSpace_restrict_iff f c (e.symm w)).mp
+      (by rwa [e.apply_symm_apply])
 
 end Monoid
 
@@ -153,7 +158,7 @@ variable {Z : Subgroup G}
 
 /-- The vectors on which a central subgroup acts through a character are stable under the whole
 group. -/
-theorem apply_mem_weightSpace_restrict_subtype (π : ContRepresentation R G V)
+theorem apply_mem_toRepresentation_weightSpace_restrict_subtype (π : ContRepresentation R G V)
     (hZ : Z ≤ Subgroup.center G) (c : Z →* R) (g : G) {v : V}
     (hv : v ∈ (π.restrict Z.subtype).toRepresentation.weightSpace c) :
     π g v ∈ (π.restrict Z.subtype).toRepresentation.weightSpace c :=
@@ -168,7 +173,8 @@ continuous functions with `f (z x) = δ(z)⁻¹ • f x`, with left translation.
 def centralWeightSubrepresentation (π : ContRepresentation R G V) (hZ : Z ≤ Subgroup.center G)
     (c : Z →* R) :
     ContRepresentation R G ((π.restrict Z.subtype).toRepresentation.weightSpace c) :=
-  π.subrepresentation _ fun g _ hv ↦ apply_mem_weightSpace_restrict_subtype π hZ c g hv
+  π.subrepresentation _ fun g _ hv ↦
+    apply_mem_toRepresentation_weightSpace_restrict_subtype π hZ c g hv
 
 variable {π : ContRepresentation R G V} {hZ : Z ≤ Subgroup.center G} {c : Z →* R}
 
@@ -198,7 +204,8 @@ variable {W : Type*} [AddCommGroup W] [Module R W] [TopologicalSpace W] [IsTopol
 subrepresentations on which a central subgroup acts through a given character. -/
 def Equiv.centralWeight (e : ρ.Equiv σ) (hZ : Z ≤ Subgroup.center G) (c : Z →* R) :
     (ρ.centralWeightSubrepresentation hZ c).Equiv (σ.centralWeightSubrepresentation hZ c) :=
-  .mk (e.toContinuousLinearEquiv.ofSubmodules _ _ (e.map_weightSpace_restrict Z.subtype c))
+  .mk (e.toContinuousLinearEquiv.ofSubmodules _ _
+    (e.map_toRepresentation_weightSpace_restrict Z.subtype c))
     fun g ↦ by
       ext v
       simpa using congr($(e.isIntertwining g) (v : V))
@@ -226,7 +233,7 @@ variable [TopologicalSpace R] [ContinuousSMul R V] [TopologicalSpace G] [IsTopol
 
 /-- A function lies in the weight space of `π.coind₁` for a central character `c` when
 `π z (F (z⁻¹ x)) = c z • F x` for all `z` and `x`. -/
-theorem mem_weightSpace_restrict_coind₁_iff (c : Z →* R) (F : C(G, V)) :
+theorem mem_toRepresentation_weightSpace_restrict_coind₁_iff (c : Z →* R) (F : C(G, V)) :
     F ∈ (π.coind₁.restrict Z.subtype).toRepresentation.weightSpace c ↔
       ∀ (z : Z) (x : G), π z (F ((z : G)⁻¹ * x)) = c z • F x := by
   simp only [mem_weightSpace, toRepresentation_apply, restrict_apply_apply,
@@ -235,10 +242,10 @@ theorem mem_weightSpace_restrict_coind₁_iff (c : Z →* R) (F : C(G, V)) :
 /-- **The space `C_δ(G, V)`.** A function lies in the weight space of the coinduction of the trivial
 representation for a character `δ` of a subgroup `Z` exactly when `F (z x) = δ(z⁻¹) • F x`, that
 is, `F (z x) = δ(z)⁻¹ • F x`. -/
-theorem mem_weightSpace_restrict_coind₁_trivial_iff (δ : Z →* R) (F : C(G, V)) :
+theorem mem_toRepresentation_weightSpace_restrict_coind₁_trivial_iff (δ : Z →* R) (F : C(G, V)) :
     F ∈ ((trivial R G V).coind₁.restrict Z.subtype).toRepresentation.weightSpace δ ↔
       ∀ (z : Z) (x : G), F (z * x) = δ z⁻¹ • F x := by
-  rw [mem_weightSpace_restrict_coind₁_iff]
+  rw [mem_toRepresentation_weightSpace_restrict_coind₁_iff]
   simp only [trivial_apply]
   refine ⟨fun h z x ↦ ?_, fun h z x ↦ ?_⟩
   · simpa using h z⁻¹ x
@@ -249,12 +256,14 @@ weight space of `π.coind₁` for the character `ψ * c` is the weight space of 
 trivial representation for `c`, the space `C_δ(G, V)` for `δ = c`. For `ψ * c = 1` the left side
 consists of the `Z`-invariant functions of `π.coind₁`, so this identifies the functions with
 `F (z x) = ψ(z) • F x`, with the diagonal action of `π.coind₁`, with those `Z`-invariants. -/
-theorem weightSpace_restrict_coind₁_mul {ψ : Z →* R} (hψ : ∀ (z : Z) (v : V), π z v = ψ z • v)
+theorem toRepresentation_weightSpace_restrict_coind₁_mul {ψ : Z →* R}
+    (hψ : ∀ (z : Z) (v : V), π z v = ψ z • v)
     (c : Z →* R) :
     (π.coind₁.restrict Z.subtype).toRepresentation.weightSpace (ψ * c) =
       ((trivial R G V).coind₁.restrict Z.subtype).toRepresentation.weightSpace c := by
   ext F
-  rw [mem_weightSpace_restrict_coind₁_iff, mem_weightSpace_restrict_coind₁_iff]
+  rw [mem_toRepresentation_weightSpace_restrict_coind₁_iff,
+      mem_toRepresentation_weightSpace_restrict_coind₁_iff]
   simp only [hψ, trivial_apply, mul_apply, mul_smul]
   -- both sides differ by the scalar `ψ z`, a unit since `z` is
   exact forall₂_congr fun z x ↦ ((Group.isUnit z).map ψ).smul_left_cancel
@@ -265,7 +274,8 @@ variable [Z.Normal] {hq : IsProperMap (QuotientGroup.mk : G → G ⧸ Z)}
 variable (π) in
 /-- **The projection formula for `C_δ`.** Let `Z` act on `V` by scalars `ψ`, and let `ψ * δ = 1`.
 The weight space of the trivial coinduction for `δ`, the space `C_δ(G, V)`, consists of the
-`Z`-invariant functions of `π.coind₁` (`ContRepresentation.weightSpace_restrict_coind₁_mul`), and
+`Z`-invariant functions of `π.coind₁`
+(`ContRepresentation.toRepresentation_weightSpace_restrict_coind₁_mul`), and
 untwisting by `π` identifies it with `C(G ⧸ Z, V)`. This is a continuous linear isomorphism and
 carries no group action; the equivariant statement, for the diagonal action of `π.coind₁` on these
 `Z`-invariants (not left translation) and left translation on `C(G ⧸ Z, V)`, is the equivalence of
@@ -278,7 +288,8 @@ noncomputable def weightSpaceCoind₁EquivQuotient (hπ : Continuous fun gv : G 
     ((trivial R G V).coind₁.restrict Z.subtype).toRepresentation.weightSpace δ ≃L[R]
       C(G ⧸ Z, V) :=
   (ContinuousLinearEquiv.ofEq _ _ (by
-      rw [← weightSpace_restrict_coind₁_mul hψ, hδ, invariants_eq_weightSpace_one])).trans
+      rw [← toRepresentation_weightSpace_restrict_coind₁_mul hψ, hδ,
+        invariants_eq_toRepresentation_weightSpace_one])).trans
     (π.invariantsCoind₁EquivQuotient hπ hq).toContinuousLinearEquiv
 
 variable {ψ δ : Z →* R} {hψ : ∀ (z : Z) (v : V), π z v = ψ z • v} {hδ : ψ * δ = 1}

@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Chebotarev.Density.Chebotarev
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Basic
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Basic
+public import TauCeti.NumberTheory.NumberField.FiniteGaloisIntermediateField
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
 
 /-!
@@ -50,6 +51,9 @@ representations by their Frobenius characteristic polynomials.
 * `NumberField.Set.HasDirichletDensity.exists_forall_isArithFrobAtIntegralPrime_mem`: every
   neighbourhood of any `g ∈ G_F` contains all Frobenius lifts at some maximal ideal above a place of
   such a set.
+* `TauCeti.GaloisRep.exists_frobeniusPrimeSet_forall_isArithFrobAtIntegralPrime_mem_of_isOpen`:
+  for an open subgroup `U` and `g ∈ G_F`, the places of some Chebotarev set have a maximal ideal
+  above them whose inertia group lies in `U` and whose Frobenius lifts lie in `g U`.
 * `TauCeti.GaloisRep.dense_frobeniusSet`: the Frobenius set of a set of places of Dirichlet
   density one is dense in `G_F`.
 
@@ -202,6 +206,31 @@ theorem _root_.NumberField.Set.HasDirichletDensity.exists_forall_isArithFrobAtIn
     E.restrictNormalHom_ker ▸ (MonoidHom.eq_iff _).1 (h σ hσ)
   have hσW := Set.mem_preimage.1 (hEW hmem)
   rwa [mul_inv_cancel_left] at hσW
+
+/-- **Chebotarev sets inside an open subgroup.** For an open subgroup `U` of `G_F` and `g ∈ G_F`
+there are a finite Galois subextension `L` of `F^alg / F` and a conjugacy class `C` of
+`Gal(L/F)` such that every place `v` in the Chebotarev set of `C` has a maximal ideal `Q` of `O`
+above it with `I_Q ≤ U` and all of whose arithmetic Frobenius lifts lie in the coset `g U`. -/
+theorem exists_frobeniusPrimeSet_forall_isArithFrobAtIntegralPrime_mem_of_isOpen
+    {U : Subgroup (Field.absoluteGaloisGroup F)}
+    (hU : IsOpen (U : Set (Field.absoluteGaloisGroup F))) (g : Field.absoluteGaloisGroup F) :
+    ∃ (L : FiniteGaloisIntermediateField F (AlgebraicClosure F)) (C : ConjClasses (L ≃ₐ[F] L)),
+      ∀ v ∈ Chebotarev.frobeniusPrimeSet F L C,
+        ∃ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)), Q.IsMaximal ∧
+          Q.under (𝓞 F) = v.asIdeal ∧ inertiaGroup F Q ≤ U ∧
+          ∀ σ, IsArithFrobAtIntegralPrime σ Q → g⁻¹ * σ ∈ U := by
+  obtain ⟨E, _, _, hE⟩ := (krullTopology_mem_nhds_one_iff_of_normal F (AlgebraicClosure F)
+    (U : Set (Field.absoluteGaloisGroup F))).1 (hU.mem_nhds U.one_mem)
+  have : NumberField E := NumberField.of_module_finite F E
+  have : IsGalois F E := {}
+  refine ⟨⟨E⟩, ConjClasses.mk (AlgEquiv.restrictNormalHom E g), fun v hv ↦ ?_⟩
+  obtain ⟨hram, Q, hQ, hQv, h⟩ := (mem_frobeniusPrimeSet_restrictNormalHom_iff E g v).1 hv
+  have := hQ.isPrime
+  refine ⟨Q, hQ, hQv, (inertiaGroup_le_fixingSubgroup E hQv hram).trans hE, fun σ hσ ↦ ?_⟩
+  have hmem : g⁻¹ * σ ∈ E.fixingSubgroup := by
+    rw [← E.restrictNormalHom_ker]
+    exact (MonoidHom.eq_iff _).1 (h σ hσ)
+  exact hE hmem
 
 /-- **Frobenius elements are dense.** The Frobenius set of a set of finite places of `F` of
 Dirichlet density one is dense in `G_F`: every nonempty open set contains all Frobenius lifts at

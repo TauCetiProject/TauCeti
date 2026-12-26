@@ -31,7 +31,8 @@ which stretches the radial direction `x` by `a ‖x‖ ^ (a - 1)` and every dire
   (`TauCeti.minimalStretch_fderiv_norm_rpow_smul_self`), and `ℓ(D) = |a| ‖x‖ ^ (a - 1)` in every
   dimension when `|a| ≤ 1`;
 * the determinant `det D = a · (‖x‖ ^ (a - 1)) ^ n` with `n = dim E`
-  (`TauCeti.det_fderiv_norm_rpow_smul_self`), from the Jacobian of a radial rescaling.
+  (`TauCeti.det_fderiv_norm_rpow_smul_self`), from the Jacobian of a radial rescaling; it is
+  positive for `a > 0` (`TauCeti.det_fderiv_norm_rpow_smul_self_pos`).
 
 Hence, when `dim E ≥ 2`, the pointwise outer and inner distortions of the radial stretch are
 `a ^ (n - 1)` and `a` for `a ≥ 1`, and `1 / a` and `a ^ (1 - n)` for `0 < a ≤ 1`
@@ -239,6 +240,14 @@ theorem det_fderiv_norm_rpow_smul_self [FiniteDimensional ℝ E] (a : ℝ) {x : 
     field_simp
   rw [this]
   ring
+
+/-- For `a > 0` the derivative of the radial stretch at `x ≠ 0` has positive determinant. -/
+theorem det_fderiv_norm_rpow_smul_self_pos [FiniteDimensional ℝ E] {a : ℝ} (ha : 0 < a) {x : E}
+    (hx : x ≠ 0) :
+    0 < LinearMap.det (fderiv ℝ (fun y : E ↦ ‖y‖ ^ (a - 1) • y) x : E →ₗ[ℝ] E) := by
+  rw [det_fderiv_norm_rpow_smul_self a hx]
+  have := norm_pos_iff.2 hx
+  positivity
 
 /-! ### Pointwise distortion of the radial stretch -/
 

@@ -10,7 +10,10 @@ public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Generator
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Order
 public import TauCeti.FieldTheory.FunctionField.Basic
 import TauCeti.Analysis.Complex.RiemannSurface.Divisor.Meromorphic
+import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Divisor
 import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Separation
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Transcendental
+import TauCeti.FieldTheory.RatFunc.Transcendental
 
 /-!
 # Meromorphic functions with a single pole, and point separation
@@ -52,6 +55,8 @@ pole of order exactly `k + 1` at `x` and no other pole
   `[M(X) : ℂ(t)] = deg β`.
 * `TauCeti.RiemannSurface.MeromorphicFunction.isFunctionField`: `M(X)` is an algebraic function
   field over `ℂ`.
+* `TauCeti.RiemannSurface.MeromorphicFunction.finrank_adjoin_eq_degree`: `[M(X) : ℂ(f)] = deg f`
+  for every meromorphic function `f`.
 
 ## References
 
@@ -66,7 +71,7 @@ public noncomputable section
 
 open CategoryTheory Filter Opposite OnePoint
 open TauCeti.Topology TauCeti.AlgebraicGeometry
-open scoped Manifold
+open scoped IntermediateField Manifold
 
 namespace TauCeti.RiemannSurface.MeromorphicFunction
 
@@ -193,5 +198,30 @@ theorem isFunctionField : IsFunctionField ℂ (MeromorphicFunction X) := by
   have := isScalarTower_ratFunc β rfl
   have := finiteDimensional_ratFunc β rfl
   exact (IsFunctionField.ratFunc ℂ).finite_extension
+
+/-- **The degree of a meromorphic function is a field degree.** For a meromorphic function `f` on a
+compact connected Riemann surface `X`, the field `M(X)` has degree `deg f` over its subfield `ℂ(f)`,
+where `deg f` is the degree of `f` as a map to the Riemann sphere. For constant `f` both sides are
+`0`, the left one by the convention for infinite extensions. -/
+theorem finrank_adjoin_eq_degree (f : MeromorphicFunction X) :
+    Module.finrank ℂ⟮f⟯ (MeromorphicFunction X) = degree f := by
+  by_cases hf : ∃ x₁ x₂, f x₁ ≠ f x₂
+  · -- pulling back along `f` makes `M(X)` an algebra over `ℂ(t)`, with `t` acting as `f`
+    let β := FiniteHolomorphicMap.ofMDifferentiable f.mdifferentiable hf
+    have hβ : ⇑β = ⇑f := FiniteHolomorphicMap.coe_ofMDifferentiable _ _
+    have hcoord : comap β β.holomorphic β.nonconstant coordinate = f := by
+      simpa only [β, FiniteHolomorphicMap.coe_ofMDifferentiable] using comap_coordinate hf
+    let := ((comap β β.holomorphic β.nonconstant).comp ratFuncEquiv.toAlgHom).toRingHom.toAlgebra
+    have := isScalarTower_ratFunc β rfl
+    have hX : algebraMap (RatFunc ℂ) (MeromorphicFunction X) RatFunc.X = f := by
+      simp [RingHom.algebraMap_toAlgebra, hcoord]
+    have h := finrank_adjoin_algebraMap_X (k := ℂ) (F := MeromorphicFunction X)
+    rwa [hX, finrank_ratFunc_eq_degree β rfl, hβ] at h
+  · obtain ⟨c, rfl⟩ : f ∈ Set.range (algebraMap ℂ (MeromorphicFunction X)) := by
+      by_contra h
+      exact hf (exists_apply_ne_of_notMem_range_algebraMap h)
+    have : Algebra.Transcendental ℂ (MeromorphicFunction X) :=
+      ⟨isFunctionField.exists_transcendental⟩
+    rw [(isAlgebraic_algebraMap c).finrank_adjoin_eq_zero, coe_algebraMap, degree_const]
 
 end TauCeti.RiemannSurface.MeromorphicFunction
