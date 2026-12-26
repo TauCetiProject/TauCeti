@@ -57,11 +57,15 @@ solvable group over an algebraically closed field, in every characteristic. Here
 in characteristic zero only. The restriction comes from the two inputs named above, which assume
 `CharZero k`: the existence of a complement
 (`TauCeti.FiniteTypeCommHopfAlgCat.exists_isIso_coinvariantsι_unipotentRadical_comp_mkQuotient`)
-and the conjugacy into it (`TauCeti.FiniteTypeCommHopfAlgCat.exists_conjugate_le_of_isIso`). Both
-are proved by induction along the reduced connected centre `N` of `U`, using that `N` is the
+and the conjugacy into it (`TauCeti.FiniteTypeCommHopfAlgCat.exists_conjugate_le_of_isIso`). The
+existence of a complement is proved by induction along the centre of `U`
+(`TauCeti.FiniteTypeCommHopfAlgCat.unipotentRadicalCenter_induction_of_charZero`), which is the
 vector group on the primitive elements of its coordinate ring
-(`TauCeti.FiniteTypeCommHopfAlgCat.unipotentRadicalCenterVectorGroupEquiv`) and that conjugation
-acts on it linearly, as a natural action on a vector group over a `ℚ`-algebra does
+(`TauCeti.HopfAlgebra.symmetricAlgebraPrimitiveBialgEquiv`). The conjugacy is proved by induction
+along the reduced connected centre `N` of `U`, which is such a vector group too
+(`TauCeti.FiniteTypeCommHopfAlgCat.unipotentRadicalCenterVectorGroupEquiv`). Both arguments use
+that conjugation acts on the vector group linearly, as a natural action on a vector group over a
+`ℚ`-algebra does
 (`TauCeti.AdditiveGroup.linearAutOfNaturality`). Neither argument works in characteristic `p`: for
 `G = 𝔾ₐ` the primitive elements `x ^ p ^ n` of `k[x]` are linearly independent, so the symmetric
 algebra on them is not of finite type, and the Frobenius `a ↦ a ^ p` is a natural additive

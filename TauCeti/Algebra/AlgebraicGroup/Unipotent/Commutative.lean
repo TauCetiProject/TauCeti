@@ -13,6 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Logarithm
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
+import TauCeti.LinearAlgebra.SymmetricAlgebra.FiniteType
 
 /-!
 # Commutative unipotent groups in characteristic zero are vector groups
@@ -46,7 +47,10 @@ the rational points, since a Hopf algebra in characteristic zero is reduced (Car
   bijectively onto the coordinate Hopf algebra.
 * `TauCeti.HopfAlgebra.symmetricAlgebraPrimitiveBialgEquiv`: the corresponding isomorphism of
   bialgebras.
-* `TauCeti.HopfAlgebra.liftBialgHom_primitive_bijective_of_forall_isUnipotentPoint`: the same
+* `TauCeti.HopfAlgebra.finite_skewPrimitive_of_unipotent`: the space of primitive elements is
+  finite-dimensional.
+* `TauCeti.HopfAlgebra.liftBialgHom_primitive_bijective_of_forall_isUnipotentPoint`: the
+  symmetric algebra on the primitive elements maps bijectively onto the coordinate Hopf algebra,
   over an algebraically closed field when every rational point is unipotent.
 
 ## References
@@ -175,6 +179,15 @@ theorem symmetricAlgebraPrimitiveBialgEquiv_symm_apply_coe [Algebra.FiniteType k
     (p : Coalgebra.skewPrimitive k (1 : H) 1) :
     (symmetricAlgebraPrimitiveBialgEquiv hH).symm p = SymmetricAlgebra.ι k _ p := by
   rw [← symmetricAlgebraPrimitiveBialgEquiv_ι hH p, BialgEquiv.symm_apply_apply]
+
+/-- The primitive elements of the coordinate Hopf algebra of a commutative unipotent group of
+finite type over a field of characteristic zero form a finite-dimensional space. -/
+theorem finite_skewPrimitive_of_unipotent [Algebra.FiniteType k H]
+    (hH : unipotentCommHopfAlgProperty k (CommHopfAlgCat.of k H)) :
+    Module.Finite k (Coalgebra.skewPrimitive k (1 : H) 1) :=
+  have : Algebra.FiniteType k (SymmetricAlgebra k (Coalgebra.skewPrimitive k (1 : H) 1)) :=
+    Algebra.FiniteType.equiv inferInstance (symmetricAlgebraPrimitiveBialgEquiv hH).toAlgEquiv.symm
+  SymmetricAlgebra.module_finite_of_finiteType k _
 
 /-- **Over an algebraically closed field of characteristic zero, a commutative affine group of
 finite type whose rational points are unipotent is a vector group:** the symmetric algebra on the
