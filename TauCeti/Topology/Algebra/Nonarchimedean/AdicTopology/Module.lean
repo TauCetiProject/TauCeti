@@ -11,6 +11,7 @@ public import Mathlib.Topology.Maps.Strict.Basic
 public import TauCeti.RingTheory.Ideal.ArtinRees
 public import TauCeti.Topology.Algebra.Nonarchimedean.SubmodulesBasis
 import Mathlib.Topology.Algebra.Group.ClosedSubgroup
+import TauCeti.RingTheory.Ideal.Quotient.Index
 import TauCeti.Topology.Algebra.Module.Compact
 import TauCeti.Topology.Discrete
 
@@ -118,40 +119,8 @@ theorem isOpenQuotientMap_mkQ_pow_smul_top (I : Ideal R) (n : ℕ) :
   exact DiscreteTopology.eq_bot (X := M ⧸ (I ^ n • (⊤ : Submodule R M))) ▸
     (I ^ n • (⊤ : Submodule R M)).isOpenQuotientMap_mkQ
 
-/-- If `M ⧸ Iⁿ⁺¹ M` is finite, then `Iⁿ M` is generated modulo `Iⁿ⁺¹ M` by the multiples of `M` by
-finitely many elements of `Iⁿ`. -/
-private lemma exists_fg_pow_smul_top_le (I : Ideal R) (n : ℕ)
-    [Finite (M ⧸ (I ^ (n + 1) • ⊤ : Submodule R M))] :
-    ∃ J : Ideal R, J.FG ∧ J ≤ I ^ n ∧
-      (I ^ n • ⊤ : Submodule R M) ≤ J • ⊤ ⊔ I ^ (n + 1) • ⊤ := by
-  have hfg {x : M} (hx : x ∈ (I ^ n • ⊤ : Submodule R M)) :
-      ∃ J : Ideal R, J.FG ∧ J ≤ I ^ n ∧ x ∈ (J • ⊤ : Submodule R M) := by
-    refine Submodule.smul_induction_on hx (fun r hr m hm ↦ ?_) fun x y ↦ ?_
-    · exact ⟨span {r}, Submodule.fg_span_singleton r, (span_singleton_le_iff_mem _).2 hr,
-        Submodule.smul_mem_smul (mem_span_singleton_self r) hm⟩
-    · rintro ⟨J, hJ, hJn, hx⟩ ⟨K, hK, hKn, hy⟩
-      exact ⟨J ⊔ K, Submodule.FG.sup hJ hK, sup_le hJn hKn, add_mem
-        (Submodule.smul_mono_left le_sup_left hx) (Submodule.smul_mono_left le_sup_right hy)⟩
-  -- One such ideal suffices for each of the finitely many classes modulo `Iⁿ⁺¹ M`.
-  have hc (c : M ⧸ (I ^ (n + 1) • ⊤ : Submodule R M)) : ∃ J : Ideal R, J.FG ∧ J ≤ I ^ n ∧
-      ∀ x ∈ (I ^ n • ⊤ : Submodule R M), Submodule.Quotient.mk x = c →
-        x ∈ (J • ⊤ ⊔ I ^ (n + 1) • ⊤ : Submodule R M) := by
-    by_cases h : ∃ y ∈ (I ^ n • ⊤ : Submodule R M), Submodule.Quotient.mk y = c
-    · obtain ⟨y, hy, rfl⟩ := h
-      obtain ⟨J, hJ, hJn, hyJ⟩ := hfg hy
-      refine ⟨J, hJ, hJn, fun x _ hxy ↦ ?_⟩
-      exact Submodule.mem_sup.2 ⟨y, hyJ, x - y, (Submodule.Quotient.eq _).1 hxy, by abel⟩
-    · exact ⟨⊥, Submodule.fg_bot, bot_le, fun x hx hxc ↦ (h ⟨x, hx, hxc⟩).elim⟩
-  choose J hJ hJn hJc using hc
-  refine ⟨⨆ c, J c, Submodule.fg_iSup _ hJ, iSup_le hJn, fun x hx ↦ ?_⟩
-  have hle := Submodule.smul_mono_left (N := (⊤ : Submodule R M))
-    (le_iSup J (Submodule.Quotient.mk x))
-  exact sup_le_sup_right hle _ (hJc _ x hx rfl)
-
 /-- **A compact Hausdorff module topology coarser than the `I`-adic one is the `I`-adic one**, if
-the reductions `M ⧸ Iⁿ M` are finite. The ideal `I` need not be finitely generated: by successive
-approximation `Iⁿ M = J M` for a finitely generated ideal `J`, so the submodules `Iⁿ M` are compact,
-hence closed, of finite index, hence open. -/
+the reductions `M ⧸ Iⁿ M` are finite. The ideal `I` need not be finitely generated. -/
 theorem eq_adicModuleTopology_of_compactSpace [t : TopologicalSpace M] [ContinuousAdd M]
     [ContinuousConstSMul R M] [CompactSpace M] [T2Space M] {I : Ideal R}
     [∀ n : ℕ, Finite (M ⧸ (I ^ n • ⊤ : Submodule R M))] (h : I.adicModuleTopology M ≤ t) :
@@ -164,7 +133,10 @@ theorem eq_adicModuleTopology_of_compactSpace [t : TopologicalSpace M] [Continuo
   refine IsTopologicalAddGroup.ext this hadic (le_antisymm ?_ (nhds_mono h))
   refine I.hasBasis_nhds_zero_adicModule.ge_iff.2 fun n _ ↦ ?_
   let P : Submodule R M := I ^ n • ⊤
-  obtain ⟨J, hJ, hJn, hle⟩ := I.exists_fg_pow_smul_top_le (M := M) n
+  -- By successive approximation `P = J M` for a finitely generated ideal `J`, so `P` is compact,
+  -- hence closed. It has finite index, so it is open.
+  obtain ⟨J, hJ, hJn, hle⟩ :=
+    (I ^ n).exists_fg_smul_le_smul_sup (⊤ : Submodule R M) (I ^ (n + 1) • ⊤)
   have hle' (k : ℕ) : P ≤ J • ⊤ ⊔ I ^ (n + k) • ⊤ := by
     induction k with
     | zero => exact le_sup_right

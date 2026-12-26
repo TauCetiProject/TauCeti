@@ -140,35 +140,11 @@ lemma isContinuous_toTrivialKernelExtension_iff {E : SectionedExtension R H M} :
 
 variable {E : SectionedExtension R H M}
 
-/-- The projection of the middle term `V ≃ M × T` onto the kernel `T`. -/
-private noncomputable def toKer (E : SectionedExtension R H M) :
-    E.left.V →ₗ[R] ker E.toTrivialKernelExtension :=
-  LinearMap.snd R M.V _ ∘ₗ E.prodEquiv.symm.toLinearMap
-
-omit [TopologicalSpace Γ] in
-private lemma toKer_surjective : Function.Surjective E.toKer :=
-  (LinearMap.snd_surjective (R := R) (M := M.V)).comp E.prodEquiv.symm.surjective
-
-omit [TopologicalSpace Γ] in
-private lemma toKer_ρ_s (g : Γ) (m : M.V) : E.toKer (E.left.ρ g (E.s m)) = E.cocycle g m := by
-  have h := E.ρ_prodEquiv g (m, 0)
-  rw [prodEquiv_apply, Submodule.coe_zero, add_zero, zero_add] at h
-  rw [h, toKer, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
-    LinearMap.snd_apply]
-
-omit [TopologicalSpace Γ] in
-private lemma ρ_eq (g : Γ) (v : E.left.V) :
-    E.left.ρ g v = E.s (M.ρ g (E.hom.hom v)) + (E.toKer v + E.cocycle g (E.hom.hom v)) := by
-  obtain ⟨x, rfl⟩ := E.prodEquiv.surjective v
-  have h : E.hom.hom (E.prodEquiv x) = x.1 := by simp
-  rw [ρ_prodEquiv, h, prodEquiv_apply, Submodule.coe_add, toKer, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, LinearMap.snd_apply]
-
 /-- The kernel of a continuous extension with a section is finitely generated. -/
 lemma isContinuous.finite_ker (hE : isContinuous I E) :
     Module.Finite R (ker E.toTrivialKernelExtension) :=
   have := (isContinuous_iff.1 hE).finite
-  .of_surjective E.toKer toKer_surjective
+  .of_surjective E.toKer E.toKer_surjective
 
 /-- Modulo `Iⁿ`, the cocycle of a continuous extension vanishes on an open normal subgroup. -/
 lemma isContinuous.exists_openNormalSubgroup_cocycle_mem (hE : isContinuous I E) (n : ℕ) :
@@ -176,8 +152,7 @@ lemma isContinuous.exists_openNormalSubgroup_cocycle_mem (hE : isContinuous I E)
       E.cocycle u m ∈ (I ^ n • ⊤ : Submodule R (ker E.toTrivialKernelExtension)) := by
   obtain ⟨U, hU⟩ := (isContinuous_iff.1 hE).exists_openNormalSubgroup_sub_mem n
   refine ⟨U, fun u hu m ↦ ?_⟩
-  have h₁ : E.toKer (E.s m) = 0 := by simpa using toKer_ρ_s (E := E) 1 m
-  simpa [toKer_ρ_s, h₁] using Submodule.smul_top_le_comap_smul_top _ E.toKer (hU u hu (E.s m))
+  simpa using Submodule.smul_top_le_comap_smul_top _ E.toKer (hU u hu (E.s m))
 
 /-- **Continuity of an extension in terms of its cocycle**: an extension of `M` by `T` with a
 section is continuous if and only if `M` is a continuous representation on a finitely generated
@@ -199,7 +174,7 @@ theorem isContinuous_iff_continuous_cocycle :
     refine ((E.toKer.continuous_adicModuleTopology I).comp <|
       (isContinuous_iff.1 hE).continuous.comp <|
         continuous_id.prodMap (E.s.continuous_adicModuleTopology I)).congr fun p ↦ ?_
-    exact toKer_ρ_s p.1 p.2
+    simp
   · rintro ⟨hM, hT, hα⟩
     have := hM.finite
     refine isContinuous_iff.2 <| finiteAdicRepresentations_iff.2 ⟨.equiv E.prodEquiv, ?_⟩
@@ -209,7 +184,7 @@ theorem isContinuous_iff_continuous_cocycle :
       ((ker E.toTrivialKernelExtension).subtype.continuous_adicModuleTopology I).comp <|
         ((E.toKer.continuous_adicModuleTopology I).comp continuous_snd).add (hα.comp hπ))
       fun p ↦ ?_
-    exact (ρ_eq p.1 p.2).symm
+    exact (E.ρ_apply_eq p.1 p.2).symm
 
 /-- The extension `𝟙 M : M ⟶ M` is continuous if and only if `M` is a continuous representation on a
 finitely generated module. -/

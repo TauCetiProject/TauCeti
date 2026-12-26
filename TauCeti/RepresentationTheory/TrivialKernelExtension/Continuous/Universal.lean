@@ -257,8 +257,8 @@ variable [SeparatelyContinuousMul Γ]
 
 /-- **The universal continuous extension** of a continuous representation `M` on a finitely
 generated module, when `H₁(Γ, H; M)^` is finitely generated: the extension `M × H₁(Γ, H; M)^ ⟶ M`
-with action `g • (m, t) = (g • m, t + [g] ⊗ m)` and section `m ↦ (m, 0)`. It is initial
-(`universalIsInitial`). -/
+with action `g • (m, t) = (g • m, t + [g] ⊗ m)` and section `m ↦ (m, 0)`. If `R` is `I`-adically
+complete, it is initial (`universalIsInitial`). -/
 @[expose, simps]
 def universal (hM : finiteAdicRepresentations I M) : ContinuousSectionedExtension I H M where
   obj := completedUniversal I H M
