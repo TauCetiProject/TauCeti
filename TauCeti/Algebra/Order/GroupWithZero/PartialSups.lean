@@ -20,6 +20,8 @@ maxima of a rescaled real sequence.
 
 public section
 
+namespace TauCeti
+
 variable {ι G₀ : Type*} [GroupWithZero G₀] [SemilatticeSup G₀] [Preorder ι]
   [LocallyFiniteOrderBot ι]
 
@@ -27,3 +29,5 @@ variable {ι G₀ : Type*} [GroupWithZero G₀] [SemilatticeSup G₀] [Preorder 
 theorem partialSups_const_mul₀ [PosMulReflectLT G₀] {c : G₀} (hc : 0 ≤ c) (f : ι → G₀) (i : ι) :
     partialSups (c * f ·) i = c * partialSups f i := by
   rw [partialSups_apply, partialSups_apply, Finset.mul₀_sup' hc]
+
+end TauCeti
