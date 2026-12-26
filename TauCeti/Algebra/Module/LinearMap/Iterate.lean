@@ -10,7 +10,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Module.Rat
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 import Mathlib.Algebra.GroupWithZero.Units.Lemmas
-import TauCeti.Algebra.Group.Units.Hom
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
@@ -130,7 +130,7 @@ theorem iterate_map_zpow_smul {E V : Type*} [Semiring E] [AddCommMonoid V] [Modu
     {σ : E →+* E} (φ : V →ₛₗ[σ] V) {u : Eˣ} (hu : σ u = u) (c : ℤ) (d : ℕ) (x : V) :
     φ^[d] (u ^ c • x) = u ^ c • φ^[d] x := by
   rw [Units.smul_def, TauCeti.iterate_map_smulₛₗ,
-    Function.iterate_fixed (TauCeti.map_units_zpow_of_map_eq hu c), ← Units.smul_def]
+    Function.iterate_fixed (Units.map_val_zpow hu c), ← Units.smul_def]
 
 /-- If `σ` fixes the unit `u` and an iterate of a `σ`-semilinear map satisfies
 `φ^[n] x = u ^ k • x`, then `φ^[n * m] x = u ^ (k * m) • x`. This is
@@ -138,7 +138,7 @@ theorem iterate_map_zpow_smul {E V : Type*} [Semiring E] [AddCommMonoid V] [Modu
 theorem iterate_mul_apply_eq_units_zpow_smul {E V : Type*} [Semiring E] [AddCommMonoid V]
     [Module E V] {σ : E →+* E} {φ : V →ₛₗ[σ] V} {u : Eˣ} (hu : σ u = u) {n : ℕ} {k : ℤ} {x : V}
     (hx : φ^[n] x = u ^ k • x) (m : ℕ) : φ^[n * m] x = u ^ (k * m) • x := by
-  rw [TauCeti.iterate_mul_apply_eq_pow_smul φ (TauCeti.map_units_zpow_of_map_eq hu k)
+  rw [TauCeti.iterate_mul_apply_eq_pow_smul φ (Units.map_val_zpow hu k)
     (hx.trans (Units.smul_def _ _)) m, ← Units.val_pow_eq_pow_val, ← Units.smul_def,
     ← zpow_natCast, ← zpow_mul]
 

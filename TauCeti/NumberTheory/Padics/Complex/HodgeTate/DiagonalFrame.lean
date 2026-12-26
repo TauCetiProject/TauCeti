@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Frame
 
 import Mathlib.LinearAlgebra.Matrix.ToLin
-import TauCeti.Algebra.Group.Units.Hom
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Basic
 
 /-!
@@ -136,11 +136,11 @@ theorem col_eq_of_mul_diagonal_zpow_eq {θ : R →+* ℂ_[p]}
       W.map (algebraMap R K) * Matrix.diagonal fun i ↦ ((t ^ k i : Kˣ) : K)) (l : ι) :
     N.map θ *ᵥ (g • (W.map θ).col l) = twist (-k l) g.toRingEquiv • (W.map θ).col l := by
   have htz (n : ℤ) : φK ((t ^ n : Kˣ) : K) = algebraMap R K ((c ^ n : Rˣ) : R) * (t ^ n : Kˣ) := by
-    have h := TauCeti.map_units_zpow_of_map_eq (f := φK) (u := t)
+    have h := Units.map_val_zpow (g := φK) (u := t)
       (v := Units.map (algebraMap R K : R →* K) c * t) (by simpa using ht) n
     simpa [mul_zpow, ← map_zpow] using h
   have hθc (n : ℤ) : θ ((c ^ n : Rˣ) : R) = twist n g.toRingEquiv := by
-    have h := TauCeti.map_units_zpow_of_map_eq (f := θ) (u := c)
+    have h := Units.map_val_zpow (g := θ) (u := c)
       (v := Units.mk0 (twist 1 g.toRingEquiv) (twist_ne_zero 1 _)) (by simpa using hc) n
     rw [Units.val_zpow_eq_zpow_val, Units.val_mk0, ← twist_zsmul, smul_eq_mul, mul_one] at h
     exact h
