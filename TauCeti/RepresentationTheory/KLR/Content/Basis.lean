@@ -39,6 +39,8 @@ over the invariant fixed-content families. Both this expansion and its all-seque
 
 public section
 
+open Sym (content)
+
 noncomputable section
 
 namespace TauCeti.KLR

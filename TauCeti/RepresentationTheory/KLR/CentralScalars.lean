@@ -12,6 +12,8 @@ public import TauCeti.GroupTheory.Perm.FiberSubgroup
 public import TauCeti.RingTheory.MvPolynomial.PermInvariant.Basic
 public import TauCeti.RingTheory.MvPolynomial.PermInvariant.Family
 public import Mathlib.Algebra.Algebra.Pi
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Extension
+import TauCeti.RepresentationTheory.Symmetric.TensorAction.Basic
 
 /-!
 # Central polynomial scalars for coloured crossings
@@ -228,46 +230,34 @@ theorem evalFiberInvariants_eq_iff {i : σ → I} {f g : invariantPolynomialFami
   rw [coe_evalFiberInvariants_apply, coe_evalFiberInvariants_apply] at hi
   rw [apply_comp_eq_rename_of_mem f.property, apply_comp_eq_rename_of_mem g.property, hi]
 
-open Classical in
-/-- The family supported on the orbit of `i` whose value at `i ∘ w` is `rename w⁻¹ p`. -/
-private noncomputable def orbitFamily (i : σ → I) (p : MvPolynomial σ k) :
-    (σ → I) → MvPolynomial σ k :=
-  fun j ↦ if h : ∃ w : Equiv.Perm σ, i ∘ ⇑w = j then rename ⇑h.choose⁻¹ p else 0
-
-private theorem orbitFamily_comp {i : σ → I} {p : MvPolynomial σ k}
-    (hp : p ∈ permInvariants k (fiberSubgroup i)) (w : Equiv.Perm σ) :
-    orbitFamily i p (i ∘ ⇑w) = rename ⇑w⁻¹ p := by
-  have h : ∃ v : Equiv.Perm σ, i ∘ ⇑v = i ∘ ⇑w := ⟨w, rfl⟩
-  simp only [orbitFamily, h, dite_true]
-  refine rename_eq_rename_of_inv_mul_mem hp ?_
-  rw [inv_inv, mem_fiberSubgroup]
-  intro a
-  simpa using (congrFun h.choose_spec (h.choose⁻¹ a)).symm
-
-private theorem orbitFamily_of_not_exists {i j : σ → I} (p : MvPolynomial σ k)
-    (h : ¬∃ w : Equiv.Perm σ, i ∘ ⇑w = j) : orbitFamily i p j = 0 := by
-  simp only [orbitFamily, h, dite_false]
-
-private theorem orbitFamily_mem {i : σ → I} {p : MvPolynomial σ k}
-    (hp : p ∈ permInvariants k (fiberSubgroup i)) :
-    orbitFamily i p ∈ invariantPolynomialFamilies I σ k := by
-  intro u j
-  by_cases h : ∃ w : Equiv.Perm σ, i ∘ ⇑w = j
-  · obtain ⟨w, rfl⟩ := h
-    simp only [Function.comp_assoc, ← Equiv.Perm.coe_mul, orbitFamily_comp hp, rename_rename,
-      mul_inv_rev, inv_inv]
-  · have h' : ¬∃ w : Equiv.Perm σ, i ∘ ⇑w = j ∘ ⇑u⁻¹ := by
-      rintro ⟨w, hw⟩
-      refine h ⟨w * u, funext fun a ↦ ?_⟩
-      simpa using congrFun hw (u a)
-    rw [orbitFamily_of_not_exists p h, orbitFamily_of_not_exists p h', map_zero]
-
+open scoped TauCeti.TensorWord in
 /-- Every polynomial invariant under the permutations preserving `i` is the value at `i` of an
 invariant family. -/
 theorem evalFiberInvariants_surjective (i : σ → I) :
-    Function.Surjective (evalFiberInvariants I k i) := fun p ↦
-  ⟨⟨orbitFamily i p, orbitFamily_mem p.property⟩, Subtype.ext <| by
-    simpa using orbitFamily_comp p.property 1⟩
+    Function.Surjective (evalFiberInvariants I k i) := by
+  intro p
+  let : MulAction (Equiv.Perm σ) (MvPolynomial σ k) :=
+    { smul := fun w q ↦ rename (⇑w) q
+      one_smul := rename_id_apply
+      mul_smul := fun a b q ↦ (rename_rename (⇑b) (⇑a) q).symm }
+  have hfix : MulAction.stabilizer (Equiv.Perm σ) i ≤
+      MulAction.stabilizer (Equiv.Perm σ) p.val := by
+    rw [TensorWord.stabilizer_eq_fiberSubgroup]
+    intro w hw
+    exact MulAction.mem_stabilizer_iff.mpr (mem_permInvariants.mp p.property w hw)
+  obtain ⟨f, hi, hf, _⟩ := MulAction.exists_equivariant_of_stabilizer i p.val 0 hfix
+    (fun w ↦ map_zero (rename (R := k) (⇑w)))
+  -- The word action precomposes by the inverse, while the polynomial action renames by w.
+  exact ⟨⟨f, mem_invariantPolynomialFamilies.mpr hf⟩, Subtype.ext hi⟩
+
+private noncomputable def liftFiberInvariants {i : σ → I}
+    (p : permInvariants k (fiberSubgroup i)) : invariantPolynomialFamilies I σ k :=
+  Function.surjInv (evalFiberInvariants_surjective i) p
+
+private theorem liftFiberInvariants_apply {i : σ → I} (p : permInvariants k (fiberSubgroup i)) :
+    (liftFiberInvariants p).val i = p.val := by
+  rw [← coe_evalFiberInvariants_apply, liftFiberInvariants,
+    Function.surjInv_eq (evalFiberInvariants_surjective i) p]
 
 open MulAction in
 /-- The invariant family whose value at the representative of each orbit is prescribed. -/
@@ -275,14 +265,14 @@ private noncomputable def ofOrbitValues
     (g : ∀ O : orbitRel.Quotient (Equiv.Perm σ)ᵈᵐᵃ (σ → I),
       permInvariants k (fiberSubgroup O.out)) :
     invariantPolynomialFamilies I σ k :=
-  ⟨fun j ↦ orbitFamily (⟦j⟧ : orbitRel.Quotient (Equiv.Perm σ)ᵈᵐᵃ (σ → I)).out (g ⟦j⟧) j,
+  ⟨fun j ↦ (liftFiberInvariants (g ⟦j⟧)).val j,
     fun u j ↦ by
       have h : (⟦j ∘ ⇑u⁻¹⟧ : orbitRel.Quotient (Equiv.Perm σ)ᵈᵐᵃ (σ → I)) = ⟦j⟧ :=
         -- The domain action of `DomMulAct.mk u⁻¹` is precomposition by `u⁻¹`.
         orbitRel.Quotient.quotient_smul_eq (g := DomMulAct.mk u⁻¹)
       beta_reduce
       rw [h]
-      exact orbitFamily_mem (g ⟦j⟧).property u j⟩
+      exact (liftFiberInvariants (g ⟦j⟧)).property u j⟩
 
 open MulAction in
 private theorem ofOrbitValues_out_comp
@@ -293,11 +283,10 @@ private theorem ofOrbitValues_out_comp
   have h : (⟦O.out ∘ ⇑w⟧ : orbitRel.Quotient (Equiv.Perm σ)ᵈᵐᵃ (σ → I)) = O :=
     -- The domain action of `DomMulAct.mk w` is precomposition by `w`.
     (orbitRel.Quotient.quotient_smul_eq (g := DomMulAct.mk w)).trans (Quotient.out_eq O)
-  -- `ofOrbitValues g` evaluates by definition to `orbitFamily` at the orbit of its argument.
-  change orbitFamily (⟦O.out ∘ ⇑w⟧ : orbitRel.Quotient (Equiv.Perm σ)ᵈᵐᵃ (σ → I)).out
-    (g ⟦O.out ∘ ⇑w⟧).val (O.out ∘ ⇑w) = _
-  rw [h]
-  exact orbitFamily_comp (g O).property w
+  -- Expose the orbit index in the defining function so that h can rewrite it.
+  change (liftFiberInvariants (g ⟦O.out ∘ ⇑w⟧)).val (O.out ∘ ⇑w) = _
+  rw [h, apply_comp_eq_rename_of_mem (liftFiberInvariants (g O)).property,
+    liftFiberInvariants_apply]
 
 open MulAction in
 variable (I σ k) in

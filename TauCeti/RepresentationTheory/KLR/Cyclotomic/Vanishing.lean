@@ -62,6 +62,8 @@ applies. With no letters different from `c`, the first input gives the sharp bou
 
 public section
 
+open Sym (content content_apply degree_content)
+
 noncomputable section
 
 namespace TauCeti.KLR

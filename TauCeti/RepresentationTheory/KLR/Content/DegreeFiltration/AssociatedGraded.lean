@@ -30,6 +30,8 @@ colour sets, using the presentation on the finite support of the content.
 
 public section
 
+open Sym (content)
+
 noncomputable section
 
 open IsIdempotentElem MvPolynomial TauCeti.laurentCoeffSubalgebra

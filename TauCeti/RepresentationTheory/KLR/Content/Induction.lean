@@ -58,6 +58,8 @@ Everything holds over every commutative ring and for all parameters. The tensor 
 
 public section
 
+open Sym (content)
+
 noncomputable section
 
 open CategoryTheory

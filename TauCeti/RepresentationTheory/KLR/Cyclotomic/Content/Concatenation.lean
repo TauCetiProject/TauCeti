@@ -41,6 +41,8 @@ work over arbitrary commutative rings and for all parameter families.
 
 public section
 
+open Sym (content)
+
 noncomputable section
 
 open scoped TensorProduct

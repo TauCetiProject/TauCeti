@@ -41,6 +41,8 @@ ring and for all parameters.
 
 public section
 
+open Sym (content)
+
 noncomputable section
 
 namespace TauCeti.KLR

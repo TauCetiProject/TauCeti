@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.WordMonomial
 public import TauCeti.RepresentationTheory.Symmetric.TensorAction.Basic
+public import TauCeti.Data.Sym.Content
 public import TauCeti.RepresentationTheory.OfMulAction.Hecke.Basic
 public import TauCeti.RepresentationTheory.OfMulAction.Hecke.OrbitBasis
 public import TauCeti.RepresentationTheory.AsAlgebraHom
@@ -88,6 +89,17 @@ open scoped TensorProduct
 namespace TauCeti
 
 open scoped TensorWord
+
+open Sym (content) in
+/-- Two words have equal content exactly when one is a place permutation of the other. -/
+theorem TensorWord.content_eq_iff_mem_orbit {ι : Type*} {n : ℕ} {I J : Fin n → ι} :
+    content I = content J ↔ J ∈ MulAction.orbit (Equiv.Perm (Fin n)) I := by
+  rw [Sym.content_def, Sym.content_def, Sym.sum_single_eq_sum_single_iff, Sym.ofFn_eq_ofFn_iff]
+  constructor
+  · rintro ⟨σ, rfl⟩
+    exact ⟨σ⁻¹, funext fun t ↦ by simp⟩
+  · rintro ⟨σ, rfl⟩
+    exact ⟨σ⁻¹, funext fun t ↦ by simp⟩
 
 variable (R : Type*) {M κ : Type*} (ι : Type*) [Finite ι] [CommRing R]
   [AddCommMonoid M] [Module R M] (b : Module.Basis κ R M) [Finite (ι → κ)]
