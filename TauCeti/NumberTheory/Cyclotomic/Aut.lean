@@ -12,7 +12,7 @@ import Mathlib.FieldTheory.Galois.Infinite
 import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
-import TauCeti.NumberTheory.Cyclotomic.Irreducible
+import TauCeti.NumberTheory.Cyclotomic.Basic
 import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots

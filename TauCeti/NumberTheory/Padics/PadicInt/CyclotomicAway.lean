@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.CyclotomicAway
 
+import TauCeti.NumberTheory.Cyclotomic.Basic
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
 import TauCeti.NumberTheory.Padics.FractionField
 

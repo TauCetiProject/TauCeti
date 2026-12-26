@@ -62,18 +62,21 @@ domain, while over `ℤ[1/3, ζ₃]` it becomes a product of two power series ri
 ## Main results
 
 * `TauCeti.CycloCompletion.taylorAtPrimitiveRoots_injective`: the joint expansion is injective for
-  connected `S`.
+  connected `S`, if `A` contains `R` and a primitive `n`-th root of unity.
 * `TauCeti.CycloCompletion.forall_X_pow_dvd_taylorAtPrimitiveRoots_iff`: at the single order `n`,
-  all expansions are divisible by `X ^ k` if and only if `Φ_n ^ k` divides the element.
+  if `A` contains `R` and a primitive `n`-th root of unity, all expansions are divisible by `X ^ k`
+  if and only if `Φ_n ^ k` divides the element.
 * `TauCeti.CycloCompletion.taylorAtPrimitiveRoots_singleton_surjective_iff`: over `A` and at the
   single order `n`, the joint expansion is surjective if and only if the differences of the
   primitive `n`-th roots of unity are units.
 * `TauCeti.CycloCompletion.not_isDomain_of_pairwise_isUnit_sub`: in that case `A[q]^{n}` is not a
   domain if there are at least two primitive `n`-th roots of unity.
-* `TauCeti.CycloCompletion.exists_algEquiv_taylorAt_eq_map`: the expansions of an element of
-  `R[q]^S` at the primitive `n`-th roots of unity are conjugate under the automorphisms of `A` over
-  `R`.
-* `TauCeti.CycloCompletion.taylorAt_eq_zero_iff_taylorAtPrimitiveRoots_eq_zero`: the expansion of an
+* `TauCeti.CycloCompletion.exists_algEquiv_taylorAt_eq_map`: if `A` is an `n`-th cyclotomic
+  extension of `R`, a domain containing `R`, and `Φ_n` is irreducible over an integrally closed
+  domain containing `R`, the expansions of an element of `R[q]^S` at the primitive `n`-th roots of unity are conjugate under the
+  automorphisms of `A` over `R`.
+* `TauCeti.CycloCompletion.taylorAt_eq_zero_iff_taylorAtPrimitiveRoots_eq_zero`: if `A` contains `R`
+  and `Φ_n` is irreducible over an integrally closed domain containing `R`, the expansion of an
   element of `R[q]^S` vanishes at one primitive `n`-th root of unity if and only if it vanishes at
   all of them.
 
@@ -354,10 +357,10 @@ theorem exists_algEquiv_taylorAt_eq_map [IsCyclotomicExtension {n} R A]
   exact ⟨σ, rfl, fun x ↦ by
     simpa using taylorAt_algHom_apply hn hζ.aeval_cyclotomic (σ : A →ₐ[R] A) x⟩
 
-/-- **One root detects the elements of the original completion.** Let `A` be a domain containing
-`R`, and let `Φ_n` be irreducible over an integrally closed domain containing `R`. Then an element
-of `R[q]^S` has zero expansion at one primitive `n`-th root of unity of `A` exactly when its
-expansions at all of them vanish. This can fail for the elements of `A[q]^S`: if `A` has two
+/-- **The expansion vanishes at one primitive root if and only if it vanishes at all.** Let `A` be a
+domain containing `R`, and let `Φ_n` be irreducible over an integrally closed domain containing `R`.
+Then an element of `R[q]^S` has zero expansion at one primitive `n`-th root of unity of `A` exactly
+when its expansions at all of them vanish. This can fail for the elements of `A[q]^S`: if `A` has two
 primitive `n`-th roots of unity and the pairwise differences of all of them are units, the
 expansions of the elements of `A[q]^{n}` at the different roots are independent of each other, by
 `TauCeti.CycloCompletion.taylorAtPrimitiveRootsEquiv`. -/

@@ -11,11 +11,7 @@ public import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.FieldTheory.LinearDisjoint
 import Mathlib.NumberTheory.Padics.PadicIntegers
-import TauCeti.RingTheory.AdjoinRoot.Basic
-import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
-import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
-import TauCeti.RingTheory.Polynomial.Resultant.Basic
 
 /-!
 # Irreducibility of the cyclotomic polynomial from the degree of a cyclotomic extension
@@ -30,9 +26,6 @@ irreducible over `K`. That converse and Mathlib's forward direction give the equ
 
 * `IsPrimitiveRoot.finrank_eq_natDegree_minpoly`: `[L : K]` is the degree of the minimal
   polynomial of any primitive `n`-th root of unity of `L`.
-* `IsPrimitiveRoot.adjoinRootCyclotomicEquiv`: for an `n`-th cyclotomic extension `L` of a ring
-  `R`, if `Φ_n` is irreducible over an integrally closed domain containing `R`, then
-  `R[X] ⧸ (Φ_n)` is isomorphic to `L`, the adjoined root going to a chosen primitive root.
 * `IsCyclotomicExtension.finrank_le_totient`: `[L : K] ≤ φ n`.
 * `IsCyclotomicExtension.irreducible_cyclotomic_of_totient_le_finrank`: if `φ n ≤ [L : K]` then
   `Φ_n` is irreducible over `K`.
@@ -67,52 +60,6 @@ theorem IsPrimitiveRoot.finrank_eq_natDegree_minpoly {n : ℕ} [NeZero n] {K L :
     [CommRing L] [IsDomain L] [Algebra K L] [IsCyclotomicExtension {n} K L] {ζ : L}
     (hζ : IsPrimitiveRoot ζ n) : Module.finrank K L = (minpoly K ζ).natDegree := by
   rw [(hζ.powerBasis K).finrank, IsPrimitiveRoot.powerBasis_dim]
-
-section AdjoinRoot
-
-variable {n : ℕ} {R F L : Type*} [CommRing R] [CommRing F] [IsDomain F] [IsIntegrallyClosed F]
-  [Algebra R F] [FaithfulSMul R F] [CommRing L] [IsDomain L] [Algebra R L] [FaithfulSMul R L]
-  [IsCyclotomicExtension {n} R L] {ζ : L}
-
-variable (R) in
-/-- **`R[X] ⧸ (Φ_n)` is the `n`-th cyclotomic extension when `Φ_n` is irreducible.** Let `L` be an
-`n`-th cyclotomic extension of `R`, a domain containing `R`, and let `Φ_n` be irreducible over an
-integrally closed domain `F` containing `R`, for example over `R` itself if it is a field, or over
-the fraction field of `R`. Then for a primitive `n`-th root of unity `ζ ∈ L` the `R`-algebra map
-`R[X] ⧸ (Φ_n) → L` sending the adjoined root to `ζ` is an isomorphism: `ζ` generates `L`, and `Φ_n`
-divides every polynomial over `R` vanishing at `ζ`. -/
-noncomputable def IsPrimitiveRoot.adjoinRootCyclotomicEquiv (hζ : IsPrimitiveRoot ζ n)
-    (hirr : Irreducible (cyclotomic n F)) : AdjoinRoot (cyclotomic n R) ≃ₐ[R] L :=
-  have : NeZero n := ⟨ne_zero_of_irreducible_cyclotomic hirr⟩
-  AlgEquiv.ofBijective ((AdjoinRoot.algHomEquiv L (cyclotomic n R)).symm
-      ⟨ζ, hζ.aeval_cyclotomic⟩) <| by
-    refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun y ↦ ?_⟩
-    · obtain ⟨p, rfl⟩ := AdjoinRoot.mk_surjective x
-      rw [AdjoinRoot.algHomEquiv_symm_apply_mk] at hx
-      exact AdjoinRoot.mk_eq_zero.2 <| (cyclotomic.monic n R).dvd_of_aeval_eq_zero (F := F)
-        (by rwa [map_cyclotomic]) hζ.aeval_cyclotomic hx
-    · have hy : y ∈ Algebra.adjoin R {ζ} := by
-        rw [IsCyclotomicExtension.adjoin_primitive_root_eq_top hζ]
-        exact Algebra.mem_top
-      rw [Algebra.adjoin_singleton_eq_range_aeval] at hy
-      obtain ⟨p, rfl⟩ := hy
-      exact ⟨AdjoinRoot.mk _ p, AdjoinRoot.algHomEquiv_symm_apply_mk _ p⟩
-
-/-- The isomorphism `R[X] ⧸ (Φ_n) ≃ₐ[R] L` sends the adjoined root to `ζ`. -/
-@[simp]
-theorem IsPrimitiveRoot.adjoinRootCyclotomicEquiv_root (hζ : IsPrimitiveRoot ζ n)
-    (hirr : Irreducible (cyclotomic n F)) :
-    hζ.adjoinRootCyclotomicEquiv R hirr (AdjoinRoot.root (cyclotomic n R)) = ζ :=
-  (AlgEquiv.ofBijective_apply _ _ _).trans (AdjoinRoot.algHomEquiv_symm_apply_root _)
-
-/-- The inverse isomorphism `L ≃ₐ[R] R[X] ⧸ (Φ_n)` sends `ζ` to the adjoined root. -/
-@[simp]
-theorem IsPrimitiveRoot.adjoinRootCyclotomicEquiv_symm_self (hζ : IsPrimitiveRoot ζ n)
-    (hirr : Irreducible (cyclotomic n F)) :
-    (hζ.adjoinRootCyclotomicEquiv R hirr).symm ζ = AdjoinRoot.root (cyclotomic n R) := by
-  rw [AlgEquiv.symm_apply_eq, adjoinRootCyclotomicEquiv_root]
-
-end AdjoinRoot
 
 namespace IsCyclotomicExtension
 

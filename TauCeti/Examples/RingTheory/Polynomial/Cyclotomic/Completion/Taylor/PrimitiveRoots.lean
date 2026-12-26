@@ -125,7 +125,7 @@ example (σ : A ≃ₐ[R] A) (hζ : IsPrimitiveRoot ζ 3) (x : CycloCompletion R
           (hζ.map_of_injective σ.injective).aeval_cyclotomic (map (σ : A →+* A) {3} y) =
         PowerSeries.map (σ : A →+* A)
           (taylorAt (Set.mem_singleton 3) ζ hζ.aeval_cyclotomic y) :=
-  ⟨by rw [CycloCompletion.map_map, ← AlgEquiv.toAlgHom_toRingHom, AlgHom.comp_algebraMap],
+  ⟨by rw [← AlgEquiv.toAlgHom_toRingHom, map_algHom_map_algebraMap],
     taylorAt_map (ψ := (σ : A →+* A)) _ (by simp) _ y⟩
 
 end CubeRoots
