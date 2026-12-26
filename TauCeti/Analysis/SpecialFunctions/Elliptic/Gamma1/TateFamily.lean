@@ -37,8 +37,8 @@ The coefficients of the curve are given by the integral power series `a₄` and 
 in `q = exp (2 π i z / M) ^ M` (`TauCeti.hasSum_coeff_tateCurve_a₄`,
 `TauCeti.hasSum_coeff_tateCurve_a₆`). The coordinates of the marked point are given by the power
 series in `exp (2 π i z / M)` of `TauCeti.exists_hasSum_tateUniformizationX_pow` and
-`TauCeti.exists_hasSum_tateUniformizationY_pow`, which compute the Tate coordinates over `ℂ` and over
-`ℂ⸨X⸩` at the same time.
+`TauCeti.exists_hasSum_tateUniformizationY_pow`, which compute the Tate coordinates over `ℂ` and
+over `ℂ⸨X⸩` at the same time.
 
 ## References
 

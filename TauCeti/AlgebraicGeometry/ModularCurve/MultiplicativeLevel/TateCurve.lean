@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Weierst
 public import TauCeti.RingTheory.LaurentSeries.PeriodQuotient
 public import TauCeti.RingTheory.LaurentSeries.Ramified
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
+import TauCeti.NumberTheory.ModularForms.EisensteinSeries.GammaSet
 
 /-!
 # Multiplicative markings of the Tate curve
@@ -121,7 +122,8 @@ theorem orderOf_mk_tateCuspParameter [Nontrivial L] {N M : ℕ} (hM : M ≠ 0) {
 /-- For a primitive `N`-th root of unity `ζ` and the bottom row `(c, d)` of a matrix in `SL₂(ℤ)`,
 the parameter `ζ ^ d X ^ c` has order `N` modulo the powers of `X ^ N`. -/
 theorem orderOf_mk_tateCuspParameter_row [Nontrivial L] {N : ℕ} [NeZero N] {ζ : L}
-    (hζ : IsPrimitiveRoot ζ N) (γ : SL(2, ℤ)) : orderOf (tateCuspParameter (L := L) hζ.toRootsOfUnity (γ 1 1) (γ 1 0) :
+    (hζ : IsPrimitiveRoot ζ N) (γ : SL(2, ℤ)) :
+    orderOf (tateCuspParameter (L := L) hζ.toRootsOfUnity (γ 1 1) (γ 1 0) :
       L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ N : L⸨X⸩ˣ)) = N :=
   orderOf_mk_tateCuspParameter (NeZero.ne N) (IsPrimitiveRoot.coe_units_iff.mp hζ)
     (Matrix.SpecialLinearGroup.isCoprime_row γ 1) rfl
@@ -143,37 +145,29 @@ theorem mk_tateCuspParameter_eq_of_intCast_eq {N M : ℕ} {ζ : Lˣ} (hζ : ζ ^
     zpow_natCast, hζ, one_zpow]
   exact ⟨rfl, (ZMod.intCast_eq_intCast_iff_dvd_sub _ _ _).mp hb⟩
 
-/-- If `ζ ^ d X ^ b` has order `N` modulo the powers of `X ^ N`, then `b` and `d` generate the unit
-ideal modulo `N`. -/
-private theorem isCoprime_of_orderOf_mk_tateCuspParameter [Nontrivial L] {N : ℕ} [NeZero N]
+/-- If `ζ ^ d X ^ b` has order `N` modulo the powers of `X ^ N`, then `b`, `d` and `N` have no common
+prime divisor. -/
+private theorem coprime_gcd_of_orderOf_mk_tateCuspParameter [Nontrivial L] {N : ℕ} [NeZero N]
     {ζ : Lˣ} (hζ : IsPrimitiveRoot ζ N) {d b : ℤ}
     (h : orderOf (tateCuspParameter ζ d b : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ N : L⸨X⸩ˣ)) = N) :
-    IsCoprime (b : ZMod N) (d : ZMod N) := by
-  -- otherwise the order divides the quotient `n` of `N` by a common divisor of `b`, `d` and `N`
-  have hg : IsCoprime ((Int.gcd b d : ℕ) : ℤ) N := by
-    rw [Nat.isCoprime_iff_coprime]
-    obtain ⟨n, hn⟩ := Nat.gcd_dvd_right (Int.gcd b d) N
-    have hdvd (x : ℤ) (hx : ((Int.gcd b d : ℕ) : ℤ) ∣ x) : (N : ℤ) ∣ x * n := by
-      obtain ⟨y, hy⟩ := (Int.natCast_dvd_natCast.mpr (Nat.gcd_dvd_left _ N)).trans hx
-      exact ⟨y, by rw [hy, congrArg (Nat.cast (R := ℤ)) hn]; push_cast; ring⟩
-    have hle : N ∣ n := h ▸ orderOf_dvd_of_pow_eq_one
-      ((mk_tateCuspParameter_pow_eq_one_iff hζ n).mpr
-        ⟨hdvd d (Int.gcd_dvd_right ..), hdvd b (Int.gcd_dvd_left ..)⟩)
-    have hnN : n = N := Nat.dvd_antisymm (hn ▸ dvd_mul_left _ _) hle
-    exact Nat.eq_of_mul_eq_mul_right (NeZero.pos N) (by rw [one_mul]; exact hnN ▸ hn.symm)
-  obtain ⟨p, q, hpq⟩ := hg
-  refine ⟨p * Int.gcdA b d, p * Int.gcdB b d, ?_⟩
-  have := congrArg (Int.cast (R := ZMod N)) hpq
-  rw [Int.gcd_eq_gcd_ab] at this
-  push_cast at this
-  rw [ZMod.natCast_self, mul_zero, add_zero] at this
-  linear_combination this
+    Nat.Coprime (Int.gcd b d) N := by
+  -- the order divides the quotient `n` of `N` by a common divisor
+  obtain ⟨n, hn⟩ := Nat.gcd_dvd_right (Int.gcd b d) N
+  have hdvd (x : ℤ) (hx : ((Int.gcd b d : ℕ) : ℤ) ∣ x) : (N : ℤ) ∣ x * n := by
+    obtain ⟨y, hy⟩ := (Int.natCast_dvd_natCast.mpr (Nat.gcd_dvd_left _ N)).trans hx
+    exact ⟨y, by rw [hy, congrArg (Nat.cast (R := ℤ)) hn]; push_cast; ring⟩
+  have hle : N ∣ n := h ▸ orderOf_dvd_of_pow_eq_one
+    ((mk_tateCuspParameter_pow_eq_one_iff hζ n).mpr
+      ⟨hdvd d (Int.gcd_dvd_right ..), hdvd b (Int.gcd_dvd_left ..)⟩)
+  have hnN : n = N := Nat.dvd_antisymm (hn ▸ dvd_mul_left _ _) hle
+  exact Nat.eq_of_mul_eq_mul_right (NeZero.pos N) (by rw [one_mul]; exact hnN ▸ hn.symm)
 
-/-- **The parameters of the cusps.** Let `ζ` be a primitive `N`-th root of unity in a domain `L`. Modulo the
-powers of `X ^ N`, every unit of `L⸨X⸩` of order `N` is `ζ ^ d X ^ c` for the bottom row `(c, d)` of
-some matrix in `SL₂(ℤ)`. -/
+/-- **The parameters of the cusps.** Let `ζ` be a primitive `N`-th root of unity in a domain `L`.
+Modulo the powers of `X ^ N`, every unit of `L⸨X⸩` of order `N` is `ζ ^ d X ^ c` for the bottom row
+`(c, d)` of some matrix in `SL₂(ℤ)`. -/
 theorem exists_mk_eq_tateCuspParameter [IsDomain L] {N : ℕ} [NeZero N] {ζ : Lˣ}
-    (hζ : IsPrimitiveRoot ζ N) {u : L⸨X⸩ˣ} (hu : orderOf (u : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ N : L⸨X⸩ˣ)) = N) :
+    (hζ : IsPrimitiveRoot ζ N) {u : L⸨X⸩ˣ}
+    (hu : orderOf (u : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ N : L⸨X⸩ˣ)) = N) :
     ∃ γ : SL(2, ℤ), (u : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ N : L⸨X⸩ˣ)) =
       tateCuspParameter ζ (γ 1 1) (γ 1 0) := by
   -- modulo the powers of `X`, the class of `u` is that of a root of unity in `L`
@@ -191,11 +185,13 @@ theorem exists_mk_eq_tateCuspParameter [IsDomain L] {N : ℕ} [NeZero N] {ζ : L
   obtain rfl : u = tateCuspParameter ζ i a := by
     rw [tateCuspParameter_def, ha]
     simp [← hi]
-  have hcop := isCoprime_of_orderOf_mk_tateCuspParameter hζ hu
-  obtain ⟨g, hg₀, hg₁⟩ := hcop.exists_SL2_row 1
-  obtain ⟨γ, rfl⟩ := Matrix.SpecialLinearGroup.map_intCast_zmod_surjective g
-  exact ⟨γ, mk_tateCuspParameter_eq_of_intCast_eq hζ.pow_eq_one (by simpa using hg₁.symm)
-    (by simpa using hg₀.symm)⟩
+  have hcop := coprime_gcd_of_orderOf_mk_tateCuspParameter hζ hu
+  obtain ⟨y, hy, hy₁⟩ := (EisensteinSeries.nonempty_gammaSet_intCast_iff ![a, i]).mpr
+    (by simpa using hcop)
+  obtain ⟨γ, hγ₀, hγ₁⟩ := (Int.isCoprime_iff_gcd_eq_one.mpr hy₁).exists_SL2_row 1
+  refine ⟨γ, mk_tateCuspParameter_eq_of_intCast_eq hζ.pow_eq_one ?_ ?_⟩
+  · simpa [hγ₁] using (congrFun hy 1).symm
+  · simpa [hγ₀] using (congrFun hy 0).symm
 
 end Order
 
