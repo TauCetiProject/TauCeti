@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.ParabolicFourierODE.FourierRecovery
-import TauCeti.Analysis.Normed.Group.Pi
-import TauCeti.Analysis.Fourier.Monomial
-import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 import TauCeti.Topology.Algebra.Module.Matrix
+import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
 # Differentiated parabolic Fourier recovery
