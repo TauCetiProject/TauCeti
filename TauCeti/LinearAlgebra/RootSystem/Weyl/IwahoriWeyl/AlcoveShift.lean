@@ -234,7 +234,7 @@ theorem natCast_iwahoriWeylLength (f : P.extendedAffineWeylGroup) :
     have hj : b.IsPos j := by simpa using hj
     rw [alcoveShift_def, ← hu]
     simp only [hj, ite_true, root']
-    split_ifs <;> simp_all [sub_eq_add_neg]
+    split_ifs <;> simp [sub_eq_add_neg]
   have hZ : P.toLinearMap (twoWeylVector P b) (f.val 0) =
       ∑ j ∈ posRootsFinset P b, b.alcoveShift f j + (inversions P b u).ncard := by
     rw [hsum, sub_add_cancel]

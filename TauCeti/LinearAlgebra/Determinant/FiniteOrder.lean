@@ -142,7 +142,7 @@ theorem det_eq_neg_one_pow_of_comp_pow_eq_pow {L : Type*} [AddCommGroup L] [Modu
   have hdet (g : L →ₗ[ℤ] L) (hg : g ^ n = f ^ n) : ∃ hgK : ∀ x ∈ K, g x ∈ K,
       (g.restrict hgK).det * (-1) ^ finrank ℤ g.fixedSubmodule = (-1) ^ finrank ℤ K := by
     have hgK : ∀ x ∈ K, g x ∈ K := fun x hx ↦ by
-      rw [hK, ← hg, mem_fixedSubmodule_iff] at *
+      rw [hK, ← hg, mem_fixedSubmodule_iff] at hx ⊢
       rw [← mul_apply_eq_comp, ← pow_succ, pow_succ', mul_apply_eq_comp, hx]
     refine ⟨hgK, ?_⟩
     have hpow : (g.restrict hgK) ^ n = 1 := by
