@@ -11,7 +11,6 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.OneForm.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.LeviCivita
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.VectorField
 import TauCeti.Geometry.Manifold.VectorBundle.Prod
 import TauCeti.LinearAlgebra.CliffordAlgebra.OrthonormalBasis
@@ -30,9 +29,10 @@ one-form `θ` with metric dual `θ♯` and a section `ψ` of `W⁺` this file pr
 (`TauCeti.SpinCStructure.halfSpinorDiracOperator_cliffordMul_metricDual`), where
 `C_x(u ∧ w) = i c(u) c(w)` for `u ⟂ w` is the Clifford map of two-vectors
 (`TauCeti.SpinCStructure.cliffordRestriction`). Since `div θ♯ = -d*θ` and only the self-dual part of
-a two-form acts on `W⁺`, the zeroth-order terms in `ψ` are `d*θ` and `d⁺θ`. These are the first two
-components of the elliptic complex of the anti-self-dual equations, so the identity couples it to
-the Dirac operator in the linearization of the Seiberg–Witten equations.
+a two-form acts on `W⁺`, the zeroth-order terms in `ψ` are `d*θ` and `d⁺θ`. These are the two
+components of the gauge-fixed linearization `d* ⊕ d⁺` of the anti-self-dual equations, so the
+identity couples that operator to the Dirac operator in the linearization of the Seiberg–Witten
+equations.
 
 It is `CovariantDerivative.IsCliffordCompatibleAt.diracOperator_clifford_eq` on the graded Clifford
 module `W⁺ ⊕ W⁻`, with `dθ(u, w) = ⟪∇_u θ♯, w⟫ - ⟪∇_w θ♯, u⟫`.

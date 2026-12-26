@@ -22,11 +22,11 @@ Seiberg–Witten equations with perturbation `F_(A₀)⁺ - q(√r u₀)`, for e
 This file proves that this solution is nondegenerate for large `r`: a smooth variation in the kernel
 of the gauge-fixed linearization at `(A₀, √r u₀)` is zero
 (`TauCeti.OrthonormalFrameBundle.`
-`exists_forall_eq_zero_of_linearization_sqrt_smul_canonicalSpinor_eq_zero`). The canonical spinor
-has constant norm, so this is
-`TauCeti.SpinCStructure.exists_forall_eq_zero_of_linearization_sqrt_smul_eq_zero`. The argument uses
-neither the closedness of the Kähler form nor the choice of `A₀`, and the statement holds for every
-connection on the determinant circle bundle.
+`exists_forall_eq_zero_of_gaugeFixedLinearization_sqrt_smul_canonicalSpinor_eq_zero`). The
+canonical spinor has constant norm, so this is `TauCeti.SpinCStructure.`
+`exists_forall_eq_zero_of_gaugeFixedLinearization_sqrt_smul_eq_zero`. The argument uses neither the
+closedness of the Kähler form nor the choice of `A₀`, and the statement holds for every connection
+on the determinant circle bundle.
 
 ## References
 
@@ -124,7 +124,7 @@ bundle, for instance Taubes's `A₀`. For every sufficiently large `r`, the only
 `2 div θ♯ + Re⟪i √r u₀, φ⟫ = 0`, `d⁺θ = q'(√r u₀, φ)` and `D_A⁺ φ + (i / 2) c(θ♯) (√r u₀) = 0`,
 
 the gauge-fixing equation and the Seiberg–Witten equations linearized at `(A, √r u₀)`, is zero. -/
-theorem exists_forall_eq_zero_of_linearization_sqrt_smul_canonicalSpinor_eq_zero
+theorem exists_forall_eq_zero_of_gaugeFixedLinearization_sqrt_smul_canonicalSpinor_eq_zero
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀ : u ≠ 0) (hA' : IsConnectionForm A') :
     ∃ R, ∀ r ≥ R, ∀ (θ : SmoothForm IB B ℝ 1) (φ : ∀ y, (s_J).halfSpinorBundle o hQ b ρ hρ 1 y),
       ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
@@ -142,7 +142,7 @@ theorem exists_forall_eq_zero_of_linearization_sqrt_smul_canonicalSpinor_eq_zero
           (Complex.I / 2) • (s_J).cliffordMul o hQ b ρ hρ rfl x (RoughForm.metricDual θ.val x)
             (√r • u₀ x) = 0) →
       θ = 0 ∧ φ = 0 := by
-  exact (s_J).exists_forall_eq_zero_of_linearization_sqrt_smul_eq_zero hs hW hA'
+  exact (s_J).exists_forall_eq_zero_of_gaugeFixedLinearization_sqrt_smul_eq_zero hs hW hA'
     (contMDiff_canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu)
     (canonicalSpinor_ne_zero hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hu₀)
 

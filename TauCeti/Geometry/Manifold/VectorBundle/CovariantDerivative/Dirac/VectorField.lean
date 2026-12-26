@@ -23,8 +23,9 @@ tangent bundle, and Dirac operator `D σ = ∑ᵢ c(eᵢ) ∇_{eᵢ} σ`
 (`CovariantDerivative.IsCliffordCompatibleAt.diracOperator_clifford_eq`). For the Levi-Civita
 connection the third term is the divergence of `Y` and the last one is Clifford multiplication by
 the exterior derivative of the metric dual of `Y`. So `D` anticommutes with `c(Y)` up to a
-derivative along `Y`, and the zeroth-order terms are those of `(d + d*) Y♭`. When `c(Y)` is
-parallel this is `CovariantDerivative.diracOperator_clifford_eq`.
+derivative along `Y`, and the zeroth-order terms are those of `(d + d*) Y♭`. The Leibniz form
+below is `CovariantDerivative.diracOperator_clifford_eq_add_sum`, whose case of parallel `c(Y)`
+is `CovariantDerivative.diracOperator_clifford_eq`.
 
 The identity is what makes the first-order cross terms cancel in the linearization of the
 Seiberg–Witten equations at a configuration with nonzero spinor.
@@ -64,27 +65,24 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-- **The Dirac operator of `c(Y) σ`, in Leibniz form.** Let `∇` be Clifford compatible at `x` with
 `c` and a connection `∇ᵀ` on the tangent bundle, and let `c` satisfy the Clifford relation
-`c(u) c(w) + c(w) c(u) = -2 ⟪u, w⟫` at `x`. For a vector field `Y` and a section `σ`
+`c(u) c(Y) + c(Y) c(u) = -2 ⟪u, Y⟫` with `Y` at `x`. For a vector field `Y` and a section `σ`
 differentiable at `x`, and every orthonormal basis `eᵢ` of the tangent space,
 
 `D (c(Y) σ) = -c(Y) D σ - 2 ∇_Y σ + ∑ᵢ c(eᵢ) c(∇ᵀ_{eᵢ} Y) σ`. -/
 theorem IsCliffordCompatibleAt.diracOperator_clifford_eq_add_sum
     (hcomp : cov.IsCliffordCompatibleAt covT c x)
-    (hc : ∀ u w s, c x u (c x w s) + c x w (c x u s) = -(2 * ⟪u, w⟫) • s)
+    (hc : ∀ u s, c x u (c x (Y x) s) + c x (Y x) (c x u s) = -(2 * ⟪u, Y x⟫) • s)
     (hY : MDiffAt (T% Y) x) (hσ : MDiffAt (T% σ) x) {ι : Type*} [Fintype ι]
     (e : OrthonormalBasis ι ℝ (TangentSpace I x)) :
     cov.diracOperator c (fun y ↦ c y (Y y) (σ y)) x =
       -c x (Y x) (cov.diracOperator c σ x) - (2 : ℝ) • cov σ x (Y x) +
-        ∑ i, c x (e i) (c x (covT Y x (e i)) (σ x)) := by
-  -- Each term `c(eᵢ) c(Y) ∇_{eᵢ} σ` is `-c(Y) c(eᵢ) ∇_{eᵢ} σ - 2 ⟪eᵢ, Y⟫ ∇_{eᵢ} σ`.
-  have hterm (i : ι) : c x (e i) (c x (Y x) (cov σ x (e i))) =
-      -c x (Y x) (c x (e i) (cov σ x (e i))) - (2 : ℝ) • cov σ x (⟪e i, Y x⟫ • e i) := by
-    rw [map_smul, smul_smul]
-    linear_combination (norm := module) hc (e i) (Y x) (cov σ x (e i))
-  rw [diracOperator_eq_sum cov c _ x e, diracOperator_eq_sum cov c σ x e]
-  simp only [hcomp.leibniz hY hσ, map_add, hterm, Finset.sum_add_distrib, Finset.sum_sub_distrib,
-    Finset.sum_neg_distrib, ← map_sum, ← Finset.smul_sum, e.sum_repr']
-  abel
+        ∑ i, c x (e i) (c x (covT Y x (e i)) (σ x)) :=
+  cov.diracOperator_clifford_eq_add_sum c Y hc
+    (LinearMap.toContinuousLinearMap
+      { toFun v := c x (covT Y x v) (σ x)
+        map_add' v w := by simp only [map_add, add_apply]
+        map_smul' a v := by simp only [map_smul, smul_apply, RingHom.id_apply] })
+    (ContinuousLinearMap.ext fun v ↦ hcomp.leibniz hY hσ v) e
 
 /-- **The Dirac operator of `c(Y) σ`.** Under the hypotheses of
 `CovariantDerivative.IsCliffordCompatibleAt.diracOperator_clifford_eq_add_sum`,
@@ -114,7 +112,7 @@ theorem IsCliffordCompatibleAt.diracOperator_clifford_eq
       ∑ j, c x (e i) (c x (e j) (⟪covT Y x (e i), e j⟫ • σ x)) := by
     conv_lhs => rw [← e.sum_repr' (covT Y x (e i))]
     simp only [map_sum, map_smul, _root_.sum_apply, _root_.smul_apply, real_inner_comm]
-  rw [hcomp.diracOperator_clifford_eq_add_sum hc hY hσ e]
+  rw [hcomp.diracOperator_clifford_eq_add_sum (fun u s ↦ hc u (Y x) s) hY hσ e]
   simp only [hexp]
   simp only [← sub_smul, map_smul, ← Finset.sum_smul] at h ⊢
   linear_combination (norm := module) (2⁻¹ : ℝ) • h

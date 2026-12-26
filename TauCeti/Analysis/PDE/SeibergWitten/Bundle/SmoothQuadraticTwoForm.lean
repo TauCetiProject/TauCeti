@@ -77,11 +77,11 @@ smoothness of `P` itself is used.
   `TauCeti.SpinCStructure.quadraticTwoForm_add`: the descended polarization is the polarization of
   `q_x`.
 * `TauCeti.SpinCStructure.quadraticTwoFormPolarBundle_comm`: it is symmetric.
-* `TauCeti.SpinCStructure.cliffordRestriction_symm_quadraticTwoFormPolarBundle`,
-  `TauCeti.SpinCStructure.inner_symm_quadraticTwoFormPolarBundle`,
-  `TauCeti.SpinCStructure.norm_symm_quadraticTwoFormPolarBundle_sq`: its image under the Clifford
-  map, its pairing `⟪q'_x(ψ, φ), α⟫ = Re⟪φ, C_x(α) ψ⟫ / 2` with two-vectors and its norm
-  `‖q'_x(ψ, φ)‖² = (‖ψ‖² ‖φ‖² - Re⟪i ψ, φ⟫²) / 2`.
+* `TauCeti.SpinCStructure.cliffordRestriction_twoFormEquiv_symm_quadraticTwoFormPolarBundle`,
+  `TauCeti.SpinCStructure.inner_twoFormEquiv_symm_quadraticTwoFormPolarBundle`,
+  `TauCeti.SpinCStructure.norm_twoFormEquiv_symm_quadraticTwoFormPolarBundle_sq`: its image under
+  the Clifford map, its pairing `⟪q'_x(ψ, φ), α⟫ = Re⟪φ, C_x(α) ψ⟫ / 2` with two-vectors and its
+  norm `‖q'_x(ψ, φ)‖² = (‖ψ‖² ‖φ‖² - Re⟪i ψ, φ⟫²) / 2`.
 * `ContMDiff.quadraticTwoForm`: `q` sends `C^n` sections of `W⁺` to `C^n` sections of `Λ²_s`.
 * `TauCeti.SpinCStructure.contMDiff_quadraticTwoFormPolarBundle`: the descended polarization is a
   `C^n` section of the iterated Hom bundle.
@@ -300,7 +300,7 @@ theorem quadraticTwoForm_add (s : SpinCStructure F E 4) {x : X}
 
 /-- **The Clifford map of the polarization**: `C_x(q'_x(ψ, φ)) = ψφ* + φψ* - Re⟪ψ, φ⟫ Id` in complex
 rank two, the polarization of `C_x(q_x(ψ)) = ψψ* - (‖ψ‖² / 2) Id`. -/
-theorem cliffordRestriction_symm_quadraticTwoFormPolarBundle
+theorem cliffordRestriction_twoFormEquiv_symm_quadraticTwoFormPolarBundle
     (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (s : SpinCStructure F E 4) {x : X}
     (ψ φ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
     s.cliffordRestriction o hQ b ρ hρ x
@@ -313,7 +313,7 @@ theorem cliffordRestriction_symm_quadraticTwoFormPolarBundle
 
 /-- **The pairing of the polarization with a two-vector**:
 `⟪q'_x(ψ, φ), α⟫ = Re⟪φ, C_x(α) ψ⟫ / 2`. -/
-theorem inner_symm_quadraticTwoFormPolarBundle (s : SpinCStructure F E 4) {x : X}
+theorem inner_twoFormEquiv_symm_quadraticTwoFormPolarBundle (s : SpinCStructure F E 4) {x : X}
     [FiniteDimensional ℝ (E x)] (α : ⋀[ℝ]^2 (E x)) (ψ φ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
     ⟪(s.twoFormEquiv hQ b x).symm (s.quadraticTwoFormPolarBundle o hQ b ρ hρ x ψ φ), α⟫_ℝ =
       (⟪φ, s.cliffordRestriction o hQ b ρ hρ x α ψ⟫_ℂ).re / 2 := by
@@ -337,13 +337,13 @@ theorem inner_symm_quadraticTwoFormPolarBundle (s : SpinCStructure F E 4) {x : X
 /-- **The norm of the polarization**: `‖q'_x(ψ, φ)‖² = (‖ψ‖² ‖φ‖² - Re⟪i ψ, φ⟫²) / 2` in complex
 rank two. So `φ ↦ q'_x(ψ, φ)` is `‖ψ‖ / √2` times an isometry on the real orthogonal complement of
 the infinitesimal phase direction `i ψ`, which it annihilates. -/
-theorem norm_symm_quadraticTwoFormPolarBundle_sq (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)
-    (s : SpinCStructure F E 4) {x : X} [FiniteDimensional ℝ (E x)]
-    (ψ φ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+theorem norm_twoFormEquiv_symm_quadraticTwoFormPolarBundle_sq
+    (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (s : SpinCStructure F E 4) {x : X}
+    [FiniteDimensional ℝ (E x)] (ψ φ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
     ‖(s.twoFormEquiv hQ b x).symm (s.quadraticTwoFormPolarBundle o hQ b ρ hρ x ψ φ)‖ ^ 2 =
       (‖ψ‖ ^ 2 * ‖φ‖ ^ 2 - (⟪Complex.I • ψ, φ⟫_ℂ).re ^ 2) / 2 := by
-  rw [← real_inner_self_eq_norm_sq, inner_symm_quadraticTwoFormPolarBundle,
-    cliffordRestriction_symm_quadraticTwoFormPolarBundle h₂,
+  rw [← real_inner_self_eq_norm_sq, inner_twoFormEquiv_symm_quadraticTwoFormPolarBundle,
+    cliffordRestriction_twoFormEquiv_symm_quadraticTwoFormPolarBundle h₂,
     SeibergWitten.quadraticEndPolar_apply_apply, ← inner_conj_symm φ ψ]
   simp only [inner_sub_right, inner_add_right, inner_smul_right, inner_smul_left,
     inner_self_eq_norm_sq_to_K, ← inner_conj_symm φ ψ]
