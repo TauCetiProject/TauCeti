@@ -151,6 +151,7 @@ private theorem hexagon_reverse {s : R} (hs : s ^ 2 = -1) (X Y Z : (parityTwist 
   refine BraidedCategory.hexagon_reverse_of_inv (twistIso hs) X Y Z ?_
   have h (X Y : (parityTwist R δ).Twisted) : (twistIso hs X Y).inv =
       (letI := reverseBraiding (TLCat R δ); scaled (R := R) (δ := δ) (-s) Y X) :=
+    -- `toTwisted` is the identity on morphisms, by definition.
     scaledIso_inv (R := R) (δ := δ) (by linear_combination -hs) X Y
   rw [h, h, h]
   -- The two sides are composites in `TLCat R δ`, by `AssociatorTwist.associator_hom`.
@@ -196,6 +197,7 @@ theorem parityTwistBraidedCategory_braiding_inv (X Y : TLCat R δ) :
 theorem parityTwistBraidedCategory_braiding_hom_of_even_left {X : TLCat R δ} (hX : Even X.as)
     (Y : TLCat R δ) : ((parityTwistBraidedCategory δ hs).braiding X Y).hom = (β_ X Y).hom := by
   rw [parityTwistBraidedCategory_braiding_hom, ite_eq_left (.inl hX)]
+  -- The scalar action of the twist is that of `TLCat R δ`, by definition.
   exact one_smul R (β_ X Y).hom
 
 /-- The braiding of the parity twist is that of `TLCat R δ` if the second object is even. -/
@@ -203,6 +205,7 @@ theorem parityTwistBraidedCategory_braiding_hom_of_even_right (X : TLCat R δ) {
     (hY : Even Y.as) :
     ((parityTwistBraidedCategory δ hs).braiding X Y).hom = (β_ X Y).hom := by
   rw [parityTwistBraidedCategory_braiding_hom, ite_eq_left (.inr hY)]
+  -- The scalar action of the twist is that of `TLCat R δ`, by definition.
   exact one_smul R (β_ X Y).hom
 
 /-- **The braiding of the parity twist on two odd objects** is `s` times that of `TLCat R δ`. -/
@@ -219,6 +222,9 @@ theorem parityTwistBraidedCategory_braiding_hom_eq_oddScale [Invertible (2 : R)]
     (X Y : TLCat R δ) :
     ((parityTwistBraidedCategory δ hs).braiding X Y).hom =
       (β_ X Y).hom ≫ (parity R δ).oddScale s Y X := by
+  -- The left-hand side is a morphism of the twist and the right-hand side one of `TLCat R δ`. The
+  -- identities, the composition and the scalar action are the same by definition, which the `exact`
+  -- at the end of each case uses.
   rcases Nat.even_or_odd X.as with hX | hX
   · rw [parityTwistBraidedCategory_braiding_hom_of_even_left hs hX, NatTrans.oddScale_def,
       oddPart_eq_zero_of_app_eq_id R (parity_app_of_even hX), MonoidalPreadditive.tensor_zero,

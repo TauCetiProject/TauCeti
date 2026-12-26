@@ -96,14 +96,16 @@ noncomputable def signTwistFunctorBraided :
     have hμ : (parityTwist R δ').ofTwisted.map
         (Functor.LaxMonoidal.μ (signTwistFunctorOfAddEqZero h) (of 1) (of 1)) =
           𝟙 ((of 1 : TLCat R δ') ⊗ of 1) := by
-      rw [signTwistFunctorOfAddEqZero_μ]
-      rw [show TLDiagram.tensorSign (of 1 : TLCat R δ).as (of 1 : TLCat R δ).as = 1 by
+      rw [signTwistFunctorOfAddEqZero_μ,
+        show TLDiagram.tensorSign (of 1 : TLCat R δ).as (of 1 : TLCat R δ).as = 1 by
         simp [TLDiagram.tensorSign_def], one_smul]
+      -- The sign functor sends `of 1` to `of 1` (`signFunctorOfAddEqZero_obj_of`).
       rfl
     have hβ := (signFunctorOfAddEqZero_map_kauffmanBraiding_one_one h hs hA).trans
       (parityTwistBraidedCategory_braiding_hom_of_odd hs (X := of 1) (Y := of 1) (by simp)
         (by simp)).symm
-    -- `ofTwisted` is the identity on morphisms, so these are equations in the twist.
+    -- `ofTwisted` is the identity on morphisms, and the composition and the identities of the twist
+    -- are those of `TLCat R δ'`, by definition, so these are equations in the twist.
     exact (congrArg (· ≫ _) hμ).trans ((Category.id_comp _).trans
       (hβ.trans ((Category.comp_id _).symm.trans (congrArg (_ ≫ ·) hμ.symm))))
 
