@@ -11,6 +11,7 @@ import Mathlib.Algebra.CharP.Invertible
 import Mathlib.RingTheory.TensorProduct.DirectLimitFG
 import TauCeti.RingTheory.Adjoin.FG
 import TauCeti.RingTheory.Adjoin.Polynomial.Basic
+import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.Derivation.PMonomialOperator
 
 /-!
@@ -117,7 +118,7 @@ private theorem exists_mem_tensorSpan
     obtain ⟨t', ht'⟩ := hz
     exact ⟨t ∪ t', add_mem (mono subset_union_left ht) (mono subset_union_right ht')⟩
 
-variable [DecidableEq ι] (hD : ∀ i j, D i (s j) = if i = j then 1 else 0)
+variable [DecidableEq ι] (hD : ∀ i j, D i (s j) = if j = i then 1 else 0)
 include hD
 
 omit [Fact p.Prime] in
@@ -147,9 +148,10 @@ private theorem rTensor_eq_zero_of_mem_tensorSpan {i : ι} {t : Set ι} (hi : i 
   | add y z _ _ hy hz => rw [map_add, hy, hz, add_zero]
   | neg y _ hy => rw [map_neg, hy, neg_zero]
 
-/-- **Injectivity of descent in coordinates.** Let `E i` be additive operators on `M` that satisfy
-the Leibniz rule for `D i`. An injective map `f` into the common kernel of the `E i`, linear over
-the Frobenius image, has injective linear extension `A ⊗ N → M`. -/
+/-- **Injectivity of descent in coordinates.** Let `D i` be derivations of `A` and `s i` elements
+generating `A` over `frobeniusImage R A p`, with `D i (s j) = δ_{ij}`. Let `E i` be additive
+operators on `M` that satisfy the Leibniz rule for `D i`. An injective map `f` into the common
+kernel of the `E i`, linear over the Frobenius image, has injective linear extension `A ⊗ N → M`. -/
 theorem liftBaseChange_injective_of_apply_eq_zero {M : Type*} [AddCommGroup M] [Module A M]
     (hs : Algebra.adjoin (frobeniusImage R A p) (Set.range s) = ⊤) {E : ι → M →+ M}
     (hE : ∀ i (a : A) m, E i (a • m) = a • E i m + D i a • m)
@@ -296,12 +298,6 @@ variable {R A ι : Type*} [CommRing R] [CommRing A] [Algebra R A] {p : ℕ} [Fac
   (hs : Algebra.adjoin (frobeniusImage R A p) (Set.range s) = ⊤)
 include hb hs
 
-omit hs in
-private theorem dualDerivation_apply_eq [DecidableEq ι] (i j : ι) :
-    b.dualDerivation i (s j) = if i = j then 1 else 0 := by
-  rw [b.dualDerivation_apply_of_kaehlerD_eq hb]
-  simp [eq_comm]
-
 variable (N : Type*) [AddCommGroup N] [Module (frobeniusImage R A p) N]
 
 /-- **The converse in Cartier descent**: when `Ω[A⁄R]` has a basis `d (s i)` and the `s i`
@@ -312,7 +308,7 @@ theorem range_tensorProduct_mk_one_eq_ker_rTensor :
       LinearMap.ker (((KaehlerDifferential.D R A).toLinearMapFrobeniusImage p).rTensor N) := by
   classical
   ext z
-  refine ⟨?_, fun hz ↦ exists_one_tmul_eq (dualDerivation_apply_eq hb) hs fun i ↦ ?_⟩
+  refine ⟨?_, fun hz ↦ exists_one_tmul_eq (b.dualDerivation_apply_of_kaehlerD_eq hb) hs fun i ↦ ?_⟩
   · rintro ⟨n, rfl⟩
     simp
   · have h : (b.dualDerivation i).toLinearMapFrobeniusImage p =
@@ -329,10 +325,12 @@ kernel of `d ⊗ 1`. -/
 theorem tensorProduct_mk_one_injective :
     Function.Injective (TensorProduct.mk (frobeniusImage R A p) A N 1) := by
   classical
-  exact injective_one_tmul (dualDerivation_apply_eq hb) hs
+  exact injective_one_tmul (b.dualDerivation_apply_of_kaehlerD_eq hb) hs
 
 omit N in
-/-- **The kernel of `d` is the Frobenius image**, in coordinates. -/
+/-- **The kernel of `d` is the Frobenius image**, in coordinates: when `Ω[A⁄R]` has a basis
+`d (s i)` and the `s i` generate `A` over `A' = frobeniusImage R A p`, an element `a : A`
+satisfies `d a = 0` if and only if `a ∈ A'`. -/
 theorem kaehlerD_eq_zero_iff_mem_frobeniusImage {a : A} :
     KaehlerDifferential.D R A a = 0 ↔ a ∈ frobeniusImage R A p := by
   refine ⟨fun h ↦ ?_, apply_eq_zero_of_mem_frobeniusImage p (CharP.cast_eq_zero A p) _⟩

@@ -45,11 +45,9 @@ theorem liftBaseChange_subtype_injective_of_forall_mem_apply_eq_zero {M : Type*}
     (P : Submodule (frobeniusImage R A p) M) (hP : ∀ m ∈ P, c m = 0) :
     Function.Injective (P.subtype.liftBaseChange A) := by
   classical
-  refine liftBaseChange_injective_of_apply_eq_zero (fun i j ↦ ?_) hs
+  exact liftBaseChange_injective_of_apply_eq_zero (b.dualDerivation_apply_of_kaehlerD_eq hb) hs
     (E := fun i ↦ (c.evalDerivation (b.dualDerivation i)).toAddMonoidHom)
     (fun i a m ↦ c.evalDerivation_leibniz _ a m) P.injective_subtype
-    fun i m ↦ by simp [evalDerivation_eq_contract, contract_apply, hP m m.property]
-  rw [b.dualDerivation_apply_of_kaehlerD_eq hb]
-  simp [eq_comm]
+    fun i m ↦ c.evalDerivation_apply_eq_zero_of_apply_eq_zero _ (hP m m.property)
 
 end TauCeti.ModuleConnection

@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.FieldTheory.Minpoly.Basic
 import Mathlib.LinearAlgebra.Charpoly.Basic
-import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.RingTheory.PowerBasis
 import TauCeti.Algebra.Group.Action.Pow
 
@@ -40,6 +39,8 @@ finitely generated over `R`.
 
 * `TauCeti.Algebra.mem_span_range_iff_exists_aeval`: `x` lies in the `R[F]`-span of a finite
   family `v` if and only if `x = ∑ i, u i (F) • v i` for some polynomials `u i`.
+* `TauCeti.Algebra.exists_sum_pow_mul_of_mem_adjoin_insert`: if `x ^ p ∈ K`, every element
+  of `K[S, x]` is a `K[S]`-linear combination of `1, x, …, x ^ (p - 1)`.
 * `Polynomial.Monic.aeval_mem_span_pow`: if `x` is a root of a monic polynomial `p`, every
   polynomial expression in `x` is a combination of the powers `x ^ i` with `i < p.natDegree`.
 * `TauCeti.Algebra.toSubmodule_adjoin_singleton_eq_span_range_pow`: in an algebra free of finite
