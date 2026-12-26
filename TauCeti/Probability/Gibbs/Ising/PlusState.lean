@@ -59,7 +59,9 @@ nondecreasing in the spins are the antitone functions of the configuration.
   same statement for the minus state.
 * `TauCeti.IsIsingGibbs.integral_le_integral_isingKernel_plusConfig`: for `β ≥ 0`, every Gibbs
   measure gives an integrable function nondecreasing in the spins at most its expectation in a
-  finite volume with the plus boundary condition.
+  finite volume with the plus boundary condition, and
+  `TauCeti.IsIsingGibbs.integral_isingKernel_minusConfig_le_integral`: at least that with the minus
+  boundary condition.
 * `TauCeti.IsIsingGibbs.integral_between`: for `β ≥ 0`, every Ising Gibbs measure lies between the
   minus and plus states on nondecreasing local functions.
 * `TauCeti.IsPlusState.mem_extremePoints_gibbsMeasures`: for `β ≥ 0`, the plus state is extremal
@@ -350,6 +352,17 @@ theorem IsIsingGibbs.integral_le_integral_isingKernel_plusConfig (hβ : 0 ≤ β
     ∫ x, f x ∂ν ≤ ∫ x, f x ∂isingKernel d β h Λ (plusConfig d) :=
   hν.integral_le_integral_isingKernel hint fun ω ↦
     isingKernel_mono_boundary hβ h Λ (plusConfig_le ω) hf
+
+/-- For `β ≥ 0`, every Ising Gibbs measure gives an integrable function nondecreasing in the spins
+at least its expectation in every finite volume with the minus boundary condition. -/
+theorem IsIsingGibbs.integral_isingKernel_minusConfig_le_integral (hβ : 0 ≤ β)
+    {ν : Measure (IsingConfig d)} (hν : IsIsingGibbs d β h ν) {f : IsingConfig d → ℝ}
+    (hf : Antitone f) (hint : Integrable f ν) (Λ : Finset (Site d)) :
+    ∫ x, f x ∂isingKernel d β h Λ (minusConfig d) ≤ ∫ x, f x ∂ν := by
+  rw [← neg_le_neg_iff, ← integral_neg', ← integral_neg']
+  refine hν.integral_le_integral_isingKernel hint.neg fun ω ↦ ?_
+  rw [integral_neg', integral_neg', neg_le_neg_iff]
+  exact isingKernel_mono_boundary hβ h Λ (le_minusConfig ω) hf
 
 -- Apply this upper bound to the negated function for the lower bound.
 private theorem integral_le_of_isingKernelLimit {μ ν : Measure (IsingConfig d)}

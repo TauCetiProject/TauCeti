@@ -60,11 +60,11 @@ The kernels are covariant under the translations of `ℤ^d`, and the global spin
 * `TauCeti.measure_ext_of_plusOn`: a finite measure is determined by its masses of the events
   `TauCeti.plusOn A`.
 * `TauCeti.isingKernel_mono_field`, `TauCeti.continuous_integral_isingKernel_field`: in finite
-  volume, expectations of functions nondecreasing in the spins are nondecreasing in the field, and
-  all expectations are continuous in it, as the energy is affine in the field
-  (`TauCeti.hamiltonian_isingPotential_eq_sub`).
-* `TauCeti.integral_spin_eq_two_mul_measureReal_plusOn_sub_one`: the magnetization
-  `E[σ_i] = 2 P(σ_i = +1) - 1`.
+  volume, expectations of functions nondecreasing in the spins are nondecreasing in the field for
+  `β ≥ 0`, and for every `β` all expectations are continuous in it, as the energy is affine in the
+  field (`TauCeti.hamiltonian_isingPotential_eq_sub`).
+* `MeasureTheory.Measure.integral_spin_eq_two_mul_measureReal_plusOn_sub_one`: the
+  magnetization `E[σ_i] = 2 P(σ_i = +1) - 1`.
 * `TauCeti.measure_plusOn_singleton_eq`: under a translation-invariant measure all spins have the
   same probability to be `+1`.
 * `TauCeti.isingKernel_map_smul`, `TauCeti.isingKernel_map_spinFlip`: the images of the kernels
@@ -328,8 +328,8 @@ theorem measure_plusOn_singleton_eq {μ : Measure (IsingConfig d)}
 
 /-- The magnetization of a spin is determined by its probability to be `+1`:
 `E[σ_i] = 2 P(σ_i = +1) - 1`. -/
-theorem integral_spin_eq_two_mul_measureReal_plusOn_sub_one (μ : Measure (IsingConfig d))
-    [IsProbabilityMeasure μ] (i : Site d) :
+theorem _root_.MeasureTheory.Measure.integral_spin_eq_two_mul_measureReal_plusOn_sub_one
+    (μ : Measure (IsingConfig d)) [IsProbabilityMeasure μ] (i : Site d) :
     ∫ ω, spin ω.val i ∂μ = 2 * μ.real (plusOn {i}) - 1 := by
   have h (ω : IsingConfig d) :
       spin ω.val i = 2 * (plusOn {i}).indicator (1 : IsingConfig d → ℝ) ω - 1 := by

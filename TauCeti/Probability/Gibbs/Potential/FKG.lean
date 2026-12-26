@@ -69,8 +69,8 @@ theorem isSubmodular_hamiltonian (hΦ : Φ.IsAbsSummable) (hsub : ∀ B, IsSubmo
     ((hΦ.hasSum_hamiltonian Λ (fun B _ ↦ Φ.bddAbove_range_abs_apply B) _).add
       (hΦ.hasSum_hamiltonian Λ (fun B _ ↦ Φ.bddAbove_range_abs_apply B) _))
 
-/-- If every energy of `Ψ` is a monotone function less than that of `Φ`, then so is every
-Hamiltonian. -/
+/-- If the difference `Φ B - Ψ B` of the interaction energies is monotone for every `B`, then the
+difference of the Hamiltonians of `Φ` and `Ψ` is monotone in every finite volume. -/
 theorem monotone_hamiltonian_sub_hamiltonian (hΦ : Φ.IsAbsSummable) (hΨ : Ψ.IsAbsSummable)
     (hsub : ∀ B, Monotone (Φ B - Ψ B)) (Λ : Finset I) :
     Monotone (Φ.hamiltonian Λ - Ψ.hamiltonian Λ) := fun _ _ hxy ↦

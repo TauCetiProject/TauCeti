@@ -14,34 +14,41 @@ For `β ≥ 0` every Ising Gibbs measure lies between the minus and the plus sta
 one Gibbs measure if and only if these two states agree. As both are translation invariant, it is
 enough that they give the event `σ₀ = +1` the same probability. The probability of a spin `+1`
 determines the magnetization `E[σ₀] = 2 P(σ₀ = +1) - 1`
-(`TauCeti.integral_spin_eq_two_mul_measureReal_plusOn_sub_one`), so the Gibbs measure is unique if
-and only if the plus and the minus state have the same magnetization. Without external field it is
+(`MeasureTheory.Measure.integral_spin_eq_two_mul_measureReal_plusOn_sub_one`),
+so the Gibbs measure is unique if and only if the plus and the minus state have the same
+magnetization. Without external field it is
 unique if and only if the magnetization of the plus state is `0`, that is `P(σ₀ = +1) = 1 / 2`.
 
-The expectation of a local function that is nondecreasing in the spins under the plus state is a
-nondecreasing and right-continuous function of the field: in finite volume it is nondecreasing by
-Holley's inequality and continuous, and the plus state gives the infimum over the finite volumes. In
-the same way it is nondecreasing and left-continuous under the minus state.
+For `β ≥ 0`, the expectation of a local function that is nondecreasing in the spins under the plus
+state is a nondecreasing and right-continuous function of the field: in finite volume it is
+nondecreasing by Holley's inequality and continuous, and the plus state gives the infimum over the
+finite volumes. In the same way it is nondecreasing and left-continuous under the minus state. The
+continuity holds for every local function, as it is a difference of two that are nondecreasing in
+the spins (`TauCeti.IsLocal.exists_eq_sub_antitone`).
 
 ## Main results
 
 * `TauCeti.existsUnique_isIsingGibbs_iff`: for `β ≥ 0` there is exactly one Ising Gibbs measure if
   and only if the plus and the minus state agree.
-* `TauCeti.IsPlusState.eq_iff_measure_plusOn_eq`: the plus and the minus state agree if and only if
-  they give the event `σ₀ = +1` the same probability.
-* `TauCeti.existsUnique_isIsingGibbs_iff_measureReal_plusOn_eq_half`: at field `0` there is exactly
-  one Ising Gibbs measure if and only if the plus state gives `σ₀ = +1` the probability `1 / 2`;
+* `TauCeti.IsPlusState.eq_iff_measure_plusOn_eq`: for `β ≥ 0` the plus and the minus
+  state agree if and only if they give the event `σ₀ = +1` the same probability.
+* `TauCeti.existsUnique_isIsingGibbs_iff_measureReal_plusOn_eq_half`: for `β ≥ 0` and field
+  `0` there is exactly one Ising Gibbs measure if and only if the plus state gives `σ₀ = +1` the
+  probability `1 / 2`;
   `TauCeti.existsUnique_isIsingGibbs_iff_integral_spin_eq_zero`: if and only if it has magnetization
   `0`.
-* `TauCeti.IsPlusState.half_le_measureReal_plusOn`: at a field `h ≥ 0` the plus state gives a spin
-  the value `+1` with probability at least `1 / 2`.
+* `TauCeti.IsPlusState.half_le_measureReal_plusOn`: for `β ≥ 0` and a field `h ≥ 0` the plus state
+  gives a spin the value `+1` with probability at least `1 / 2`;
+  `TauCeti.IsMinusState.measureReal_plusOn_le_half`: for `β ≥ 0` and `h ≤ 0` the minus state gives
+  it with probability at most `1 / 2`.
 * `TauCeti.IsPlusState.monotone_integral_field`,
-  `TauCeti.IsPlusState.continuousWithinAt_integral_field`: under the plus state, expectations are
-  nondecreasing and right-continuous in the field;
+  `TauCeti.IsPlusState.continuousWithinAt_integral_field`: for `β ≥ 0`, the expectations of local
+  functions under the plus state are right-continuous in the field, and nondecreasing if the
+  function is nondecreasing in the spins;
   `TauCeti.plusState_magnetization_mono_continuousWithinAt` is the case of the event `σ₀ = +1`.
 * `TauCeti.IsMinusState.monotone_integral_field`,
-  `TauCeti.IsMinusState.continuousWithinAt_integral_field`: under the minus state, expectations are
-  nondecreasing and left-continuous in the field.
+  `TauCeti.IsMinusState.continuousWithinAt_integral_field`: the same under the minus state, with
+  left-continuity.
 
 ## References
 
@@ -75,10 +82,8 @@ theorem IsPlusState.eq_iff_measure_plusOn_eq (hβ : 0 ≤ β) (hp : IsPlusState 
   refine measure_ext_of_plusOn fun A ↦
     le_antisymm ?_ (hm.isIsingGibbs.measure_plusOn_le hβ hp A)
   have hloc : IsLocal (∑ i ∈ A, (plusOn {i}).indicator (1 : IsingConfig d → ℝ) -
-      (plusOn A).indicator 1) := by
-    refine IsLocal.sub ?_ (isLocal_indicator_plusOn A)
-    exact Finset.sum_induction _ IsLocal (fun _ _ ↦ IsLocal.add)
-      (isLocal_def.2 ⟨∅, fun _ _ _ ↦ rfl⟩) fun i _ ↦ isLocal_indicator_plusOn {i}
+      (plusOn A).indicator 1) :=
+    (IsLocal.sum fun i _ ↦ isLocal_indicator_plusOn {i}).sub (isLocal_indicator_plusOn A)
   have key := hm.isIsingGibbs.integral_le_of_isPlusState hβ hp
     (antitone_sum_indicator_plusOn_sub A) hloc
   have hval (μ : Measure (IsingConfig d)) [IsFiniteMeasure μ]
@@ -125,7 +130,7 @@ theorem existsUnique_isIsingGibbs_iff_integral_spin_eq_zero (hβ : 0 ≤ β)
     (∃! ν, IsIsingGibbs d β 0 ν) ↔ ∫ ω, spin ω.val 0 ∂μp = 0 := by
   have := hp.isProbabilityMeasure
   rw [existsUnique_isIsingGibbs_iff_measureReal_plusOn_eq_half hβ hp,
-    integral_spin_eq_two_mul_measureReal_plusOn_sub_one]
+    μp.integral_spin_eq_two_mul_measureReal_plusOn_sub_one]
   constructor <;> intro h <;> linarith
 
 /-! ### Dependence on the field -/
@@ -167,9 +172,7 @@ theorem IsPlusState.half_le_measureReal_plusOn (hβ : 0 ≤ β) (hh : 0 ≤ h)
     (measurableSet_plusOn _), Measure.real_map_spinFlip_plusOn] at h₃
   linarith
 
-/-- **The plus state is right-continuous in the field.** For `β ≥ 0`, the expectation of a local
-function nondecreasing in the spins under the plus state is right-continuous in the field. -/
-theorem IsPlusState.continuousWithinAt_integral_field (hβ : 0 ≤ β)
+private theorem IsPlusState.continuousWithinAt_integral_field_of_antitone (hβ : 0 ≤ β)
     (hμ : ∀ h, IsPlusState d β h (μ h)) (hf : Antitone f) (hloc : IsLocal f) (h : ℝ) :
     ContinuousWithinAt (fun h ↦ ∫ x, f x ∂μ h) (Set.Ici h) h := by
   refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun b hb ↦ ?_⟩
@@ -186,6 +189,17 @@ theorem IsPlusState.continuousWithinAt_integral_field (hβ : 0 ≤ β)
   exact ((hμ h').isIsingGibbs.integral_le_integral_isingKernel_plusConfig hβ hf
     (hloc.integrable _) (Δ n)).trans_lt hh'
 
+/-- **The plus state is right-continuous in the field.** For `β ≥ 0`, the expectation of a local
+function under the plus state is right-continuous in the field. -/
+theorem IsPlusState.continuousWithinAt_integral_field (hβ : 0 ≤ β)
+    (hμ : ∀ h, IsPlusState d β h (μ h)) (hloc : IsLocal f) (h : ℝ) :
+    ContinuousWithinAt (fun h ↦ ∫ x, f x ∂μ h) (Set.Ici h) h := by
+  obtain ⟨g, k, hg, hgloc, hk, hkloc, rfl⟩ := hloc.exists_eq_sub_antitone
+  have (h : ℝ) := (hμ h).isProbabilityMeasure
+  simp only [Pi.sub_apply, integral_sub (hgloc.integrable _) (hkloc.integrable _)]
+  exact (IsPlusState.continuousWithinAt_integral_field_of_antitone hβ hμ hg hgloc h).sub
+    (IsPlusState.continuousWithinAt_integral_field_of_antitone hβ hμ hk hkloc h)
+
 /-- **The magnetization of the plus state** is nondecreasing and right-continuous in the field, for
 `β ≥ 0`: the probability of the event `σ₀ = +1` is. -/
 theorem plusState_magnetization_mono_continuousWithinAt (hβ : 0 ≤ β)
@@ -195,43 +209,55 @@ theorem plusState_magnetization_mono_continuousWithinAt (hβ : 0 ≤ β)
   simp only [← integral_indicator_one (measurableSet_plusOn _)]
   exact ⟨IsPlusState.monotone_integral_field hβ hμ (antitone_indicator_plusOn _)
     (isLocal_indicator_plusOn _), IsPlusState.continuousWithinAt_integral_field hβ hμ
-      (antitone_indicator_plusOn _) (isLocal_indicator_plusOn _)⟩
+      (isLocal_indicator_plusOn _)⟩
 
-/-- The expectations under the minus state are those of the flipped function under a plus state. -/
-private theorem IsMinusState.integral_eq_neg_integral (hμ : ∀ h, IsMinusState d β h (μ h))
-    (hf : Antitone f) (hloc : IsLocal f) : Antitone (-(f ∘ spinFlip)) ∧ IsLocal (-(f ∘ spinFlip)) ∧
-      ∀ h, ∫ x, f x ∂μ h = -∫ x, (-(f ∘ spinFlip)) x ∂(μ h).map spinFlip := by
-  refine ⟨(hf.comp antitone_spinFlip).neg, hloc.comp_spinFlip.neg, fun h ↦ ?_⟩
-  have := (hμ h).isProbabilityMeasure
-  rw [integral_neg', neg_neg, integral_map measurable_spinFlip.aemeasurable
+/-- The expectation of a local function under the minus state is that of the flipped function under
+the flipped measure, the plus state at the opposite field. -/
+private theorem integral_eq_integral_comp_spinFlip (hloc : IsLocal f) (ν : Measure (IsingConfig d))
+    [IsFiniteMeasure ν] : ∫ x, f x ∂ν = ∫ x, (f ∘ spinFlip) x ∂ν.map spinFlip := by
+  rw [integral_map measurable_spinFlip.aemeasurable
     (hloc.comp_spinFlip.integrable _).aestronglyMeasurable]
   simp
+
+/-- For `β ≥ 0` and `h ≤ h'`, the expectation of a local function nondecreasing in the spins under
+the minus state at field `h` is at most that under the minus state at field `h'`. -/
+theorem IsMinusState.integral_le_integral_of_le (hβ : 0 ≤ β) {h' : ℝ} (hh : h ≤ h')
+    {μm' : Measure (IsingConfig d)} (hm : IsMinusState d β h μm) (hm' : IsMinusState d β h' μm')
+    (hf : Antitone f) (hloc : IsLocal f) : ∫ x, f x ∂μm ≤ ∫ x, f x ∂μm' := by
+  have := hm.isProbabilityMeasure
+  have := hm'.isProbabilityMeasure
+  have key := hm'.isPlusState_map_spinFlip.integral_le_integral_of_le hβ (neg_le_neg hh)
+    hm.isPlusState_map_spinFlip (hf.comp antitone_spinFlip).neg hloc.comp_spinFlip.neg
+  simp only [integral_neg, neg_le_neg_iff] at key
+  rwa [integral_eq_integral_comp_spinFlip hloc μm, integral_eq_integral_comp_spinFlip hloc μm']
 
 /-- **The minus state is monotone in the field.** For `β ≥ 0`, the expectation of a local function
 nondecreasing in the spins under the minus state is nondecreasing in the field. -/
 theorem IsMinusState.monotone_integral_field (hβ : 0 ≤ β) (hμ : ∀ h, IsMinusState d β h (μ h))
-    (hf : Antitone f) (hloc : IsLocal f) : Monotone fun h ↦ ∫ x, f x ∂μ h := by
-  obtain ⟨hf', hloc', heq⟩ := IsMinusState.integral_eq_neg_integral hμ hf hloc
-  have hν (h : ℝ) : IsPlusState d β h ((μ (-h)).map spinFlip) := by
-    simpa using (hμ (-h)).isPlusState_map_spinFlip
-  intro h h' hh
-  have key := IsPlusState.monotone_integral_field hβ hν hf' hloc' (neg_le_neg hh)
-  simp only [neg_neg] at key
-  simp only [heq]
-  exact neg_le_neg key
+    (hf : Antitone f) (hloc : IsLocal f) : Monotone fun h ↦ ∫ x, f x ∂μ h := fun h h' hh ↦
+  (hμ h).integral_le_integral_of_le hβ hh (hμ h') hf hloc
+
+/-- For `β ≥ 0` and a field `h ≤ 0`, the minus state gives a spin the value `+1` with probability at
+most `1 / 2`. -/
+theorem IsMinusState.measureReal_plusOn_le_half (hβ : 0 ≤ β) (hh : h ≤ 0)
+    (hm : IsMinusState d β h μm) (i : Site d) : μm.real (plusOn {i}) ≤ 1 / 2 := by
+  have := hm.isProbabilityMeasure
+  have key := hm.isPlusState_map_spinFlip.half_le_measureReal_plusOn hβ (neg_nonneg.2 hh) i
+  rw [Measure.real_map_spinFlip_plusOn] at key
+  linarith
 
 /-- **The minus state is left-continuous in the field.** For `β ≥ 0`, the expectation of a local
-function nondecreasing in the spins under the minus state is left-continuous in the field. -/
+function under the minus state is left-continuous in the field. -/
 theorem IsMinusState.continuousWithinAt_integral_field (hβ : 0 ≤ β)
-    (hμ : ∀ h, IsMinusState d β h (μ h)) (hf : Antitone f) (hloc : IsLocal f) (h : ℝ) :
+    (hμ : ∀ h, IsMinusState d β h (μ h)) (hloc : IsLocal f) (h : ℝ) :
     ContinuousWithinAt (fun h ↦ ∫ x, f x ∂μ h) (Set.Iic h) h := by
-  obtain ⟨hf', hloc', heq⟩ := IsMinusState.integral_eq_neg_integral hμ hf hloc
+  have (h : ℝ) := (hμ h).isProbabilityMeasure
   have hν (h : ℝ) : IsPlusState d β h ((μ (-h)).map spinFlip) := by
     simpa using (hμ (-h)).isPlusState_map_spinFlip
-  have key := (IsPlusState.continuousWithinAt_integral_field hβ hν hf' hloc' (-h)).comp
+  have key := (IsPlusState.continuousWithinAt_integral_field hβ hν hloc.comp_spinFlip (-h)).comp
     (continuous_neg.continuousWithinAt (s := Set.Iic h) (x := h)) fun x hx ↦ neg_le_neg hx
   simp only [Function.comp_def, neg_neg] at key
-  simp only [heq]
-  exact key.neg
+  simp only [integral_eq_integral_comp_spinFlip hloc]
+  exact key
 
 end TauCeti
