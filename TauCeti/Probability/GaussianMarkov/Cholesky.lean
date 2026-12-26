@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.Kernel.CondDistrib
 public import TauCeti.LinearAlgebra.Matrix.Cholesky.Basic
-public import TauCeti.Probability.Distributions.Gaussian.Coordinate
+public import TauCeti.Probability.Distributions.Gaussian.Coordinate.Basic
 
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Independence

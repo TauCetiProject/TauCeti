@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.Independence.Conditional
 public import TauCeti.LinearAlgebra.Matrix.Cholesky.Basic
-public import TauCeti.Probability.Distributions.Gaussian.Coordinate
+public import TauCeti.Probability.Distributions.Gaussian.Coordinate.Basic
 
 import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.Probability.Distributions.Gaussian.Conditional.Precision
