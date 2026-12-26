@@ -199,4 +199,17 @@ theorem wignerSmallD_eq_ferrers (l n : ℕ) (β : ℝ) :
   field_simp
   ring
 
+/-- The reflection of `TauCeti.SU2.wignerSmallD_eq_ferrers`: for `n ≤ l`,
+`d^l_{-n,0}(β) = (-1)^n √((l-n)!/(l+n)!) sin^n β P_l^{(n)}(cos β)`. -/
+theorem wignerSmallD_eq_ferrers_neg {l n : ℕ} (hn : n ≤ l) (β : ℝ) :
+    wignerSmallD (2 * l) (l - n) l β =
+      (-1) ^ n * Real.sqrt ((l - n).factorial / (l + n).factorial) * Real.sin β ^ n *
+        ((derivative^[n]) (jacobi (0 : ℝ) 0 l)).eval (Real.cos β) := by
+  have hrow : 2 * l - (l - n) = l + n := by omega
+  have hcol : 2 * l - l = l := by omega
+  rw [wignerSmallD_reflect (2 * l) (l - n) l (by omega) (by omega), hrow, hcol,
+    wignerSmallD_eq_ferrers, show (-1 : ℝ) ^ (l - n + l) = (-1) ^ n from
+      neg_one_pow_congr (by simp only [Nat.even_iff]; omega)]
+  ring
+
 end TauCeti.SU2
