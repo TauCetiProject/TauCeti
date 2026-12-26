@@ -109,7 +109,7 @@ theorem surjOn_sub_id_pow_smul_top_of_residue_eq_pow (h𝔪 : (maximalIdeal O).F
   have hF := ((TauCeti.isCompleteFiltration_pow_smul_top (M := M)
     (maximalIdeal O)).comp_add_right n).restrictScalars ℤ
   have h := hF.surjOn hF.eq_zero_of_forall_mem P
-    (fun m => map_le_iff_le_comap.2 fun x hx => by
+    (fun m x hx => by
       rw [restrictScalars_mem] at hx
       rw [mem_comap, hP, restrictScalars_mem]
       exact sub_mem (mem_comap.1 (hΨ (m + n) hx)) hx) fun m z hz => ?_

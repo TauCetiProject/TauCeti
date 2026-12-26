@@ -78,7 +78,7 @@ theorem surjOn_lattice {a b : ℤ} (T : HahnSeries ℤ V →ₗ[R] HahnSeries �
     Set.SurjOn T (lattice R V a) (lattice R W b) := by
   have h := (isCompleteFiltration_lattice R V a).surjOn
     (isCompleteFiltration_lattice R W b).eq_zero_of_forall_mem T
-    (fun n ↦ Submodule.map_le_iff_le_comap.2 (hT n)) fun n z hz ↦ by
+    hT fun n z hz ↦ by
       obtain ⟨v, hv⟩ := hcoeff n (z.coeff (b + n))
       have hv' := single_mem_lattice (R := R) (le_refl (a + (n : ℤ))) v
       refine ⟨single (a + n) v, hv', ?_⟩
