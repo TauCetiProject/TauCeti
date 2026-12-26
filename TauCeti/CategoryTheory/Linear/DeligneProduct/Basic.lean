@@ -51,6 +51,8 @@ morphisms between distinct members; this is the semisimplicity of the Deligne pr
 * `TauCeti.LinearTensor`: the `k`-linear tensor product of `C` and `D`, with its `Preadditive`
   and `Linear k` instances, the pure tensors `LinearTensor.tmul`, the composition rule
   `LinearTensor.tmul_comp_tmul` and the induction principle `LinearTensor.hom_induction_on`;
+* `TauCeti.LinearTensor.surjective_tmul_id`: if `X` has scalar endomorphisms, every morphism
+  `(X, Y) ⟶ (X, Y')` is of the form `𝟙 ⊗ g`;
 * `TauCeti.LinearTensor.bijective_algebraMap_mk`: a pair of objects with scalar endomorphisms has
   scalar endomorphisms;
 * `TauCeti.LinearTensor.bifunctor`, `TauCeti.LinearTensor.lift`,
@@ -270,6 +272,22 @@ instance {P Q : LinearTensor k C D} [Subsingleton (P.fst ⟶ Q.fst)] : Subsingle
 
 instance {P Q : LinearTensor k C D} [Subsingleton (P.snd ⟶ Q.snd)] : Subsingleton (P ⟶ Q) :=
   inferInstanceAs <| Subsingleton ((P.fst ⟶ Q.fst) ⊗[k] (P.snd ⟶ Q.snd))
+
+/-- If the endomorphisms of `X` are scalars, every morphism from `(X, Y)` to `(X, Y')` is a pure
+tensor `𝟙 ⊗ g`. -/
+theorem surjective_tmul_id {X : C} (hX : Function.Surjective (algebraMap k (End X))) (Y Y' : D) :
+    Function.Surjective fun g : Y ⟶ Y' ↦ tmul (k := k) (𝟙 X) g := by
+  intro t
+  induction t using hom_induction_on with
+  | tmul f g =>
+    obtain ⟨r, hr⟩ := hX (End.of f)
+    have hf : f = r • 𝟙 X := by
+      simpa [End.algebraMap_asHom] using congrArg End.asHom hr.symm
+    exact ⟨r • g, by simp only [hf, smul_tmul, tmul_smul]⟩
+  | add t t' ht ht' =>
+    obtain ⟨g, rfl⟩ := ht
+    obtain ⟨g', rfl⟩ := ht'
+    exact ⟨g + g', tmul_add _ _ _⟩
 
 /-- If `X` and `Y` have scalar endomorphisms, so does the pair `(X, Y)`: its endomorphisms are
 `End X ⊗[k] End Y = k ⊗[k] k = k`. -/

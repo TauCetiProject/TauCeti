@@ -77,6 +77,9 @@ finitely many split simple objects are read off as coordinates in bases of Hom m
   sum of composites through members;
 * `TauCeti.IsSplitSimpleFamily.natTrans_ext`: natural transformations out of an additive functor
   that agree on the members are equal;
+* `TauCeti.IsSplitSimpleFamily.bijective_map_comp` and
+  `TauCeti.IsSplitSimpleFamily.isIso_of_bijective_comp`: representability of the morphisms from the
+  values of an additive functor, and invertibility of a morphism, are detected on the members;
 * `TauCeti.IsSplitSimpleFamily.exists_dual_bases`, `TauCeti.IsSplitSimpleFamily.free_finite_hom`
   and `TauCeti.IsSplitSimpleFamily.free_finite_homTo`: the Hom modules are free of finite rank, with
   mutually dual bases;
@@ -85,9 +88,10 @@ finitely many split simple objects are read off as coordinates in bases of Hom m
   `TauCeti.IsSplitSimpleFamily.exists_homToDual` give the dual basis of any basis;
 * `TauCeti.IsSplitSimpleFamily.exists_finset_hom_eq_zero` and
   `TauCeti.IsSplitSimpleFamily.sum_sum_comp_eq_id`: the completeness relation;
-* `TauCeti.IsSplitSimpleFamily.finrank_hom_self`, `TauCeti.IsSplitSimpleFamily.finrank_hom_of_ne`
-  and `TauCeti.IsSplitSimpleFamily.moduleFinite_hom`: the members have one-dimensional
-  endomorphisms and no morphisms between each other, and every Hom module is finite;
+* `TauCeti.IsSplitSimpleFamily.finrank_hom_self`, `TauCeti.IsSplitSimpleFamily.finrank_hom_of_ne`,
+  `TauCeti.IsSplitSimpleFamily.moduleFinite_hom` and `TauCeti.IsSplitSimpleFamily.moduleFree_hom`:
+  the members have one-dimensional endomorphisms and no morphisms between each other, and every Hom
+  module is finite and free;
 * `TauCeti.IsSplitSimpleFamily.eq_of_iso`: isomorphic members have the same index;
 * `TauCeti.IsSplitSimpleFamily.finrank_end_eq_one_iff` and
   `TauCeti.IsSplitSimpleFamily.existsUnique_nonempty_iso`: an object has endomorphisms of rank one
@@ -336,6 +340,23 @@ theorem natTrans_ext {D : Type*} [Category* D] [Preadditive D] {F G : C ⥤ D} [
   obtain ⟨K, _, f, p, q, hpq⟩ := hS.exists_sum_comp_eq_id X
   exact F.hom_ext_of_sum_comp_eq_id hpq fun k ↦ by rw [α.naturality, β.naturality, h]
 
+/-- Let `ε : F.obj X ⟶ Y` for an additive functor `F`. If `g ↦ F.map g ≫ ε` is bijective on the
+morphisms to `X` from every member of a split simple family, then it is bijective on the morphisms
+to `X` from every object, so `X` represents the morphisms from the values of `F` to `Y`. -/
+theorem bijective_map_comp {D : Type*} [Category* D] [Preadditive D] (F : C ⥤ D) [F.Additive]
+    {X : C} {Y : D} (ε : F.obj X ⟶ Y)
+    (hε : ∀ i, Function.Bijective fun g : S i ⟶ X ↦ F.map g ≫ ε) (Z : C) :
+    Function.Bijective fun g : Z ⟶ X ↦ F.map g ≫ ε := by
+  obtain ⟨K, _, f, p, q, hpq⟩ := hS.exists_sum_comp_eq_id Z
+  exact F.bijective_map_comp_of_sum_comp_eq_id hpq ε fun k ↦ hε (f k)
+
+/-- A morphism that induces bijections on the morphisms from the members of a split simple family is
+an isomorphism. For the dual criterion, on morphisms to the members of a family, see
+`CategoryTheory.Preadditive.isIso_of_bijective_comp_of_sum_comp_eq_id`. -/
+theorem isIso_of_bijective_comp {X Y : C} (f : X ⟶ Y)
+    (hf : ∀ i, Function.Bijective fun g : S i ⟶ X ↦ g ≫ f) : IsIso f :=
+  isIso_of_yoneda_map_bijective f (hS.bijective_map_comp (𝟭 C) f hf)
+
 /-- Over a nontrivial semiring the members of the family are nonzero: the identity of `S i` is
 the image of `1` under the injective structure map. -/
 theorem id_ne_zero [Nontrivial R] (i : ι) : 𝟙 (S i) ≠ 0 := fun h ↦
@@ -579,6 +600,12 @@ theorem moduleFinite_hom (X Y : C) : Module.Finite R (X ⟶ Y) := by
   obtain ⟨κ, _, f, ⟨e⟩⟩ := hS.exists_iso_biproduct X
   have (a : κ) := (hS.free_finite_hom (f a) Y).2
   exact .equiv (Linear.homCongr R e (Iso.refl Y)).symm
+
+/-- **The Hom modules are free.** -/
+theorem moduleFree_hom (X Y : C) : Module.Free R (X ⟶ Y) := by
+  obtain ⟨κ, _, f, ⟨e⟩⟩ := hS.exists_iso_biproduct X
+  have (a : κ) := (hS.free_finite_hom (f a) Y).1
+  exact .of_equiv (Linear.homCongr R e (Iso.refl Y)).symm
 
 section DirectSum
 

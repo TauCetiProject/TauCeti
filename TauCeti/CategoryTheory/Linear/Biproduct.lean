@@ -98,6 +98,18 @@ instance moduleFinite_homTo_biproduct [Finite J] [∀ j, Module.Finite k (Y ⟶ 
     Module.Finite k (Y ⟶ ⨁ X) :=
   .equiv (homToBiproductLinearEquiv k X Y).symm
 
+/-- Morphisms out of a finite biproduct form a free module when the morphisms out of each summand
+do. -/
+instance moduleFree_hom_biproduct [Finite J] [∀ j, Module.Free k (X j ⟶ Y)] :
+    Module.Free k (⨁ X ⟶ Y) :=
+  .of_equiv (homBiproductLinearEquiv k X Y).symm
+
+/-- Morphisms into a finite biproduct form a free module when the morphisms into each summand
+do. -/
+instance moduleFree_homTo_biproduct [Finite J] [∀ j, Module.Free k (Y ⟶ X j)] :
+    Module.Free k (Y ⟶ ⨁ X) :=
+  .of_equiv (homToBiproductLinearEquiv k X Y).symm
+
 /-- The rank of Hom out of a finite biproduct is the sum of the ranks from its summands, when
 these are finite free modules. -/
 theorem finrank_hom_biproduct [Fintype J] [StrongRankCondition k]
