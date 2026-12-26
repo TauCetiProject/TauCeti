@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import TauCeti.LinearAlgebra.Matrix.AEval.Basic
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Companion
-public import TauCeti.LinearAlgebra.Matrix.Module.AEval
-import TauCeti.Algebra.Group.Conj
 
 /-!
 # The polynomial module of a block diagonal matrix of companion matrices
@@ -47,18 +46,30 @@ noncomputable def companionAEvalEquiv {p : R[X]} (hp : p.Monic) :
     (AdjoinRoot.powerBasisAux' hp).equivFun.symm
   LinearEquiv.ofAEval (toLin' p.companion) e fun v ↦ by
     obtain ⟨x, rfl⟩ := e.symm.surjective v
-    rw [LinearEquiv.apply_symm_apply, ← LinearEquiv.eq_symm_apply]
-    -- The companion matrix is the matrix of multiplication by the class of `X`.
-    rw [← leftMulMatrix_root_eq_companion hp]
-    exact Algebra.leftMulMatrix_mulVec_repr (AdjoinRoot.powerBasisAux' hp) (AdjoinRoot.root p) x
+    -- On `R[X] ⧸ (p)`, multiplication by `X` is multiplication by its class, which is by definition
+    -- the root of `AdjoinRoot p`.
+    have hX : (X : R[X]) • x = Ideal.Quotient.mk (Ideal.span {p}) X * x :=
+      Algebra.smul_def (A := R[X] ⧸ Ideal.span {p}) X x
+    -- The companion matrix is the matrix of multiplication by the root.
+    have h := Algebra.leftMulMatrix_mulVec_repr (AdjoinRoot.powerBasis' hp).basis
+      (AdjoinRoot.root p) x
+    rw [leftMulMatrix_root_eq_companion hp] at h
+    rw [LinearEquiv.apply_symm_apply, ← LinearEquiv.eq_symm_apply, End.smul_def, toLin'_apply',
+      mulVecLin_apply, hX]
+    -- The basis of `AdjoinRoot.powerBasis' hp` is by definition `AdjoinRoot.powerBasisAux' hp`, and
+    -- `e.symm` is by definition the coordinate function of the latter.
+    exact h
 
 /-- `Polynomial.Monic.companionAEvalEquiv` sends a vector `v` to the class of `∑ i, v i * X ^ i`. -/
+@[simp]
 theorem companionAEvalEquiv_of {p : R[X]} (hp : p.Monic) (v : Fin p.natDegree → R) :
     hp.companionAEvalEquiv (AEval'.of _ v) =
       Ideal.Quotient.mk (Ideal.span {p}) (∑ i, C (v i) * X ^ (i : ℕ)) := by
   simp_rw [C_mul_X_pow_eq_monomial]
+  rw [companionAEvalEquiv]
   refine (LinearEquiv.ofAEval_of _ _ v).trans ?_
-  -- `AdjoinRoot.mk p` is by definition the quotient map `Ideal.Quotient.mk (Ideal.span {p})`.
+  -- `AdjoinRoot.mk p` is by definition the quotient map `Ideal.Quotient.mk (Ideal.span {p})`, and
+  -- `equivFun` is by definition `repr` followed by `Finsupp.equivFunOnFinite`.
   exact AdjoinRoot.powerBasisAux'_repr_symm_apply hp (Finsupp.equivFunOnFinite.symm v)
 
 end Polynomial.Monic
@@ -76,6 +87,7 @@ noncomputable def blockDiagonal'CompanionAEvalEquiv [Fintype ι] (hp : ∀ i, (p
 
 /-- `TauCeti.blockDiagonal'CompanionAEvalEquiv` sends a vector to the family of the classes of the
 polynomials whose coefficients are the entries of its blocks. -/
+@[simp]
 theorem blockDiagonal'CompanionAEvalEquiv_of [Fintype ι] (hp : ∀ i, (p i).Monic)
     (v : (Σ i, Fin (p i).natDegree) → R) (i : ι) :
     blockDiagonal'CompanionAEvalEquiv hp (AEval'.of _ v) i =
@@ -95,16 +107,7 @@ theorem Matrix.isConj_reindex_blockDiagonal'_companion_iff [Finite ι] {n : Type
     IsConj A (reindex σ σ (blockDiagonal' fun i ↦ (p i).companion)) ↔
       Nonempty (AEval' (toLin' A) ≃ₗ[R[X]] ∀ i, R[X] ⧸ Ideal.span {p i}) := by
   have := Fintype.ofFinite ι
-  let B := reindex σ σ (blockDiagonal' fun i ↦ (p i).companion)
-  let e : AEval' (toLin' B) ≃ₗ[R[X]] ∀ i, R[X] ⧸ Ideal.span {p i} :=
-    reindexAEvalEquiv _ σ ≪≫ₗ TauCeti.blockDiagonal'CompanionAEvalEquiv hp
-  -- Matrices are conjugate exactly when an isomorphism intertwines their endomorphisms.
-  rw [← (toLinAlgEquiv' : Matrix n n R ≃ₐ[R] _).toMulEquiv.isConj_apply_iff]
-  constructor
-  · rintro ⟨u, hu⟩
-    obtain ⟨f⟩ := (AEval'.nonempty_linearEquiv_iff (f := toLin' A) (g := toLin' B)).2
-      ⟨LinearMap.GeneralLinearGroup.toLinearEquiv u, LinearMap.congr_fun hu.eq⟩
-    exact ⟨f ≪≫ₗ e⟩
-  · rintro ⟨f⟩
-    obtain ⟨g, hg⟩ := AEval'.nonempty_linearEquiv_iff.1 ⟨f ≪≫ₗ e.symm⟩
-    exact ⟨LinearMap.GeneralLinearGroup.ofLinearEquiv g, LinearMap.ext hg⟩
+  let e := reindexAEvalEquiv (blockDiagonal' fun i ↦ (p i).companion) σ ≪≫ₗ
+    TauCeti.blockDiagonal'CompanionAEvalEquiv hp
+  rw [TauCeti.isConj_matrix_iff_nonempty_linearEquiv]
+  exact ⟨fun ⟨f⟩ ↦ ⟨f ≪≫ₗ e⟩, fun ⟨f⟩ ↦ ⟨f ≪≫ₗ e.symm⟩⟩

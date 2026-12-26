@@ -345,6 +345,11 @@ theorem map_map (φ : R →+* S) (ψ : S →+* T) (f : BinaryQuadraticForm R) :
     (f.map φ).map ψ = f.map (ψ.comp φ) :=
   (rfl)
 
+/-- Mapping the coefficients along an injective ring homomorphism is injective. -/
+theorem map_injective {φ : R →+* S} (hφ : Function.Injective φ) :
+    Function.Injective (map φ : BinaryQuadraticForm R → BinaryQuadraticForm S) :=
+  fun _ _ h ↦ BinaryQuadraticForm.ext (hφ congr(($h).a)) (hφ congr(($h).b)) (hφ congr(($h).c))
+
 /-- Mapping the coefficients maps the values: `(f.map φ)(φ x, φ y) = φ (f(x, y))`. -/
 @[simp]
 theorem eval_map (φ : R →+* S) (f : BinaryQuadraticForm R) (x y : R) :

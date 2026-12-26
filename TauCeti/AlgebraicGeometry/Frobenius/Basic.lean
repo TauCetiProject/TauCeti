@@ -173,6 +173,13 @@ omit hp in
 theorem natCast_eq_zero_of_hom (f : X ⟶ Y) (hY : (p : Γ(Y, ⊤)) = 0) : (p : Γ(X, ⊤)) = 0 := by
   simpa using congr(f.appTop $hY)
 
+omit hp in
+/-- The characteristic `p` of a ring vanishes in the global sections of its spectrum. -/
+theorem natCast_spec_eq_zero (R : CommRingCat.{u}) [CharP R p] :
+    (p : Γ(Spec R, ⊤)) = 0 := by
+  have hR : (p : R) = 0 := CharP.cast_eq_zero R p
+  simpa only [map_natCast, map_zero] using congr((ΓSpecIso R).inv $hR)
+
 /-- **Every morphism of schemes over `𝔽_p` commutes with the absolute Frobenius.** -/
 @[reassoc]
 theorem frobenius_naturality (hX : (p : Γ(X, ⊤)) = 0) (hY : (p : Γ(Y, ⊤)) = 0) (f : X ⟶ Y) :

@@ -70,6 +70,10 @@ disconnected network, even between two vertices of one component.
 * `TauCeti.ElectricalNetwork.existsUnique_eqOn_laplacian_mulVec_eq`: the Dirichlet problem for
   Poisson's equation, boundary values on `B` and the Laplacian outside `B` determine a unique
   potential when every vertex can reach `B`.
+* `TauCeti.ElectricalNetwork.rank_laplacian_lt_card`: the rank of the Laplacian of a nonempty
+  network is less than the number of vertices.
+* `TauCeti.ElectricalNetwork.laplacian_eq_sum_edgeCond_smul_edgeLapMatrix`: the Laplacian is the
+  sum over the unordered pairs `s(x, y)` of `c x y • (δ_x - δ_y) (δ_x - δ_y)ᵀ`.
 * `TauCeti.ElectricalNetwork.isUnit_det_laplacian_submatrix`: a principal submatrix of the
   Laplacian is invertible when every vertex can reach one of the deleted vertices.
 * `TauCeti.ElectricalNetwork.isUnit_det_groundedLaplacian_iff`: the grounded Laplacian is invertible
@@ -159,6 +163,20 @@ constant potential. -/
 theorem laplacian_mulVec_one : N.laplacian *ᵥ 1 = 0 :=
   WeightedGraph.laplacian_mulVec_one _
 
+/-- The Laplacian of a network with at least one vertex does not have full rank, since it
+annihilates the constant potentials. -/
+theorem rank_laplacian_lt_card [Nonempty V] : N.laplacian.rank < Fintype.card V :=
+  WeightedGraph.rank_laplacian_lt_card _
+
+/-- The Laplacian is the conductance-weighted sum of the edge Laplacians
+`(δ_x - δ_y) (δ_x - δ_y)ᵀ` over all unordered pairs `s(x, y)` of vertices. Only the edges of the
+network contribute: distinct vertices that are not adjacent have conductance zero, and a loop has
+edge Laplacian zero. -/
+theorem laplacian_eq_sum_edgeCond_smul_edgeLapMatrix :
+    N.laplacian = ∑ e : Sym2 V, N.edgeCond e • e.edgeLapMatrix ℝ := by
+  simpa only [laplacian_def, edgeCond_mk] using
+    WeightedGraph.laplacian_eq_sum_smul_edgeLapMatrix N.edgeCond
+
 /-- The Laplacian sends a potential `f` to the current `∑ y, c x y * (f x - f y)` leaving `x`. -/
 theorem laplacian_mulVec_apply (f : V → ℝ) (x : V) :
     (N.laplacian *ᵥ f) x = ∑ y, N.cond x y * (f x - f y) := by
@@ -221,6 +239,13 @@ theorem laplacian_reweight_const (c : ℝ≥0) :
     simp only [laplacian_apply_self, Matrix.smul_apply, smul_eq_mul, reweight_cond,
       weight_eq_sum, ← Finset.mul_sum, mul_sub]
   · simp only [laplacian_apply_of_ne _ h, Matrix.smul_apply, smul_eq_mul, reweight_cond, mul_neg]
+
+/-- Multiplying all factors of a reweighting by `c` scales the Laplacian of the reweighted network
+by `c`. -/
+@[simp]
+theorem laplacian_reweight_const_mul (c : ℝ≥0) (s : Sym2 V → ℝ≥0) :
+    (N.reweight fun e => c * s e).laplacian = (c : ℝ) • (N.reweight s).laplacian := by
+  rw [← reweight_reweight, laplacian_reweight_const]
 
 /-! ### Principal submatrices of the Laplacian -/
 

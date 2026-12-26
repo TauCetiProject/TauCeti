@@ -42,6 +42,8 @@ The construction of the dense-subsite instances is adapted from
   and transporting it along `overEquivalence` is pushforward along the image functor `f(-)`.
 * `TopologicalSpace.Opens.isLeftAdjoint_sheafRestrict`: restriction of sheaves to an open subset
   is a left adjoint whenever restriction to the over site is a left adjoint.
+* `TopologicalSpace.Opens.coversTop_over_iff`: the coverings of the terminal object of the site of
+  open subsets of `U` are the open coverings of `U`.
 -/
 
 public section
@@ -394,3 +396,15 @@ lemma nestedRestrictionIso_hom_app_hom_app (h : V ≤ U)
   congr 1
 
 end TopologicalSpace.Opens
+
+/-- A family of open subsets of `U` covers the terminal object of the site of open subsets of `U`
+exactly when it covers `U` as a family of sets. -/
+theorem TopologicalSpace.Opens.coversTop_over_iff {X : Type*} [TopologicalSpace X] {U : Opens X}
+    {ι : Type*} (Y : ι → Over U) :
+    ((Opens.grothendieckTopology X).over U).CoversTop Y ↔ ∀ x ∈ U, ∃ i, x ∈ (Y i).left := by
+  refine ((Opens.grothendieckTopology X).coversTop_over_mk_iff fun i ↦ (Y i).hom).trans
+    (forall₂_congr fun x _ ↦ ⟨?_, ?_⟩)
+  · rintro ⟨V, _, ⟨_, g, _, ⟨i⟩, _⟩, hxV⟩
+    exact ⟨i, g.le hxV⟩
+  · rintro ⟨i, hi⟩
+    exact ⟨_, (Y i).hom, Sieve.ofArrows_mk _ _ i, hi⟩

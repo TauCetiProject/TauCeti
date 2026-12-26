@@ -83,7 +83,8 @@ private theorem exists_regularSystem_aux (dimension : ℕ) :
         (Submodule.FG.spanFinrank_le_iff_exists_fin_generating_family
           (maximalIdeal R).fg_of_isNoetherianRing _).mp le_rfl
       exact ⟨_, 0, generators, Nat.zero_le _, hspan, rfl, by simp [hzero]⟩
-    obtain ⟨parameter, hmem, hsquare⟩ := exists_mem_notMem_maximalIdeal_sq_of_quotient I hzero
+    obtain ⟨parameter, hmem, hsquare⟩ := exists_mem_notMem_maximalIdeal_sq_of_quotient I
+      I.fg_of_isNoetherianRing hzero
     have hmax : parameter ∈ maximalIdeal R :=
       le_maximalIdeal (Ideal.Quotient.nontrivial_iff.mp inferInstance) hmem
     have hparameter : parameter ≠ 0 := fun heq ↦ hsquare (heq ▸ (zero_mem _))
@@ -153,7 +154,8 @@ theorem exists_eq_span_singleton_of_height_eq_one {p : Ideal R}
   have : p.IsPrime :=
     (Quotient.isDomain_iff_prime p).mp TauCeti.IsRegularLocalRing.isDomain
   obtain ⟨x, hxp, hx2⟩ :=
-    exists_mem_notMem_maximalIdeal_sq_of_quotient p (ne_bot_of_height_eq_one h1)
+    exists_mem_notMem_maximalIdeal_sq_of_quotient p p.fg_of_isNoetherianRing
+      (ne_bot_of_height_eq_one h1)
   have hxm : x ∈ maximalIdeal R := le_maximalIdeal_of_isPrime p hxp
   have hxprime : Prime x :=
     (span_singleton_prime <| by rintro rfl; exact hx2 (zero_mem _)).mp

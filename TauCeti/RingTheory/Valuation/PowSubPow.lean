@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.GeomSum
+public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.RingTheory.Valuation.Basic
 
+import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Tactic.FieldSimp
 import TauCeti.RingTheory.Valuation.Basic
 
@@ -31,6 +33,11 @@ is close enough to one. The formulas also compute differences of integer powers 
 translation by an element of smaller valuation. These give the displacement orders of explicit
 uniformizers in wildly ramified Artin--Schreier extensions. Finally, for `1 < q` the value of
 `x ^ q - x` is `v x` when `v x < 1` and `v x ^ q` when `1 < v x`.
+
+Over a commutative ring, for a prime `p` with `v p < 1`, `w < p`, `v y ^ p ≤ v p ^ w`,
+`v d ≤ D`, `D ≠ 0` and `D ^ (p - 1) < v p ^ w`, `Valuation.map_add_pow_sub_pow_lt` gives the
+estimate `v ((y + d) ^ p - y ^ p) < v p ^ w * D`, so `x ↦ x ^ p / (-p) ^ w` contracts small
+differences.
 -/
 
 public section
@@ -136,6 +143,75 @@ theorem map_sub_one_le_of_map_pow_sub_one_le (v : Valuation R Γ₀) {x : R} {n 
   exact le_of_mul_le_mul_left ((mul_le_mul_left hc _).trans h) (zero_le.trans_lt hx)
 
 end GroupWithZero
+
+section CommRing
+
+variable {R Γ₀ : Type*} [CommRing R] [LinearOrderedCommMonoidWithZero Γ₀] {v : Valuation R Γ₀}
+  {p : ℕ}
+
+/-- The bound on the cross terms of `(y + d) ^ p`: if `M ^ p ≤ v p ^ w` with `w < p` (and
+`v p ^ w ≠ 0`, guaranteed by `D ^ (p - 1) < v p ^ w`), then `v p * M ^ (p - 1) < v p ^ w`. -/
+private lemma map_natCast_mul_pow_lt [hp : Fact p.Prime] (hp1 : v (p : R) < 1) {w : ℕ}
+    (hw : w < p) {M D : Γ₀} (hM : M ^ p ≤ v (p : R) ^ w) (hD : D ^ (p - 1) < v (p : R) ^ w) :
+    v (p : R) * M ^ (p - 1) < v (p : R) ^ w := by
+  rcases eq_or_ne (v (p : R)) 0 with h0 | h0
+  · rw [h0, zero_mul]
+    exact zero_le.trans_lt (h0 ▸ hD)
+  refine lt_of_pow_lt_pow_left₀ p zero_le ?_
+  calc (v (p : R) * M ^ (p - 1)) ^ p = v (p : R) ^ p * (M ^ p) ^ (p - 1) := by
+        rw [mul_pow, ← pow_mul, ← pow_mul, mul_comm (p - 1)]
+    _ ≤ v (p : R) ^ p * (v (p : R) ^ w) ^ (p - 1) := by gcongr; exact zero_le
+    _ = v (p : R) ^ (p + w * (p - 1)) := by rw [← pow_mul, ← pow_add]
+    _ < v (p : R) ^ (w * p) := by
+        refine pow_lt_pow_right_of_lt_one₀ (pos_iff_ne_zero.2 h0) hp1 ?_
+        obtain ⟨q, rfl⟩ : ∃ q, p = q + 1 := ⟨p - 1, by have := hp.out.one_le; omega⟩
+        rw [Nat.add_sub_cancel]
+        nlinarith
+    _ = (v (p : R) ^ w) ^ p := pow_mul _ _ _
+
+/-- The contraction estimate for `x ↦ x ^ p / (-p) ^ w`: if `v y ^ p ≤ v p ^ w`, `v d ≤ D` and
+`D ^ (p - 1) < v p ^ w` with `D ≠ 0` and `w < p`, then `v ((y + d) ^ p - y ^ p) < v p ^ w * D`.
+For the additive valuation `v₀` with `v₀ p = 1`: if `v₀ y ≥ w / p` and
+`v₀ d ≥ δ > w / (p - 1)`, then `v₀ ((y + d) ^ p - y ^ p) > w + δ`. -/
+theorem map_add_pow_sub_pow_lt [hp : Fact p.Prime] (hp1 : v (p : R) < 1) {w : ℕ} (hw : w < p)
+    {y d : R} {D : Γ₀} (hy : v y ^ p ≤ v (p : R) ^ w) (hd : v d ≤ D) (hD0 : D ≠ 0)
+    (hD : D ^ (p - 1) < v (p : R) ^ w) :
+    v ((y + d) ^ p - y ^ p) < v (p : R) ^ w * D := by
+  have hp1' := hp.out.one_le
+  have hDpos : 0 < D := pos_iff_ne_zero.2 hD0
+  have hD1 : D ≤ 1 := by
+    by_contra! h
+    exact (one_le_pow₀ h.le).not_gt (hD.trans_le (pow_le_one₀ zero_le (v.map_natCast_le_one p)))
+  -- Every cross term is bounded by `v p * M ^ (p - 1) * D`, where `M = max (v y) D`.
+  set M := max (v y) D with hMdef
+  have hM : M ^ p ≤ v (p : R) ^ w := by
+    rw [hMdef, max_pow_of_nonneg zero_le zero_le]
+    exact max_le hy ((pow_le_pow_right_of_le_one hD1 (Nat.sub_le p 1)).trans hD.le)
+  have hcross := map_natCast_mul_pow_lt hp1 hw hM hD
+  rw [add_pow_prime_eq' hp.out, add_assoc, add_sub_cancel_left]
+  refine v.map_add_lt ?_ ?_
+  · calc v (d ^ p) ≤ D ^ p := by rw [map_pow]; gcongr; exact zero_le
+      _ = D ^ (p - 1) * D := by rw [← pow_succ, Nat.sub_add_cancel hp1']
+      _ < v (p : R) ^ w * D := by gcongr
+  rw [map_mul]
+  calc v (p : R) * v (∑ k ∈ Finset.Ioo 0 p, y ^ k * d ^ (p - k) * ((p.choose k / p : ℕ) : R))
+      ≤ v (p : R) * (M ^ (p - 1) * D) := by
+        gcongr
+        refine v.map_sum_le fun k hk => ?_
+        obtain ⟨-, hkp⟩ := Finset.mem_Ioo.1 hk
+        rw [map_mul, map_mul, map_pow, map_pow]
+        calc v y ^ k * v d ^ (p - k) * v ((p.choose k / p : ℕ) : R)
+            ≤ M ^ k * D ^ (p - k) * 1 := by
+              gcongr
+              exacts [zero_le, le_max_left _ _, zero_le, v.map_natCast_le_one _]
+          _ = M ^ k * D ^ (p - k - 1) * D := by
+              rw [mul_one, mul_assoc, ← pow_succ, Nat.sub_add_cancel (by omega)]
+          _ ≤ M ^ k * M ^ (p - k - 1) * D := by gcongr; exact le_max_right _ _
+          _ = M ^ (p - 1) * D := by rw [← pow_add]; congr 2; omega
+    _ = v (p : R) * M ^ (p - 1) * D := (mul_assoc _ _ _).symm
+    _ < v (p : R) ^ w * D := by gcongr
+
+end CommRing
 
 section DivisionRing
 
