@@ -11,6 +11,7 @@ public import Mathlib.Topology.Order.Cadlag
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import TauCeti.Analysis.Normed.Group.InfiniteSum
 import TauCeti.Analysis.Normed.Operator.Bilinear
+import TauCeti.Analysis.QuadraticSums.Jumps
 import TauCeti.Order.Interval.Set.Subdivision
 import TauCeti.Topology.Order.Cadlag.Jumps
 import TauCeti.Topology.Order.Interval.Subdivision
@@ -89,6 +90,11 @@ private theorem norm_sum_sub_sum_cell_le {X E G : Type*} [Preorder X] [Seminorme
   have hne : c s ≠ i := fun h ↦ hi (Finset.mem_image.2 ⟨s, hs, h⟩)
   exact hu.notMem_Ioc_of_mem_Ioc_of_ne (hcN s) (Finset.mem_range.1 hiN) hne hsi (hc s)
 
+/-- The points of a monotone grid from `a` to `b` lie in `[a, b]`. -/
+private theorem mapsTo_Icc_of_subdivision {X : Type*} [Preorder X] {n : ℕ} {τ : ℕ → X} {a b : X}
+    (hτ : MonotoneOn τ (Iic n)) (h0 : τ 0 = a) (hn : τ n = b) : MapsTo τ (Icc 0 n) (Icc a b) :=
+  h0 ▸ hn ▸ (hτ.mono Icc_subset_Iic_self).mapsTo_Icc
+
 section LinearOrder
 
 variable {κ X E : Type*} [LinearOrder X] {l : Filter κ} {N : κ → ℕ} {u : κ → ℕ → X} {a b : X}
@@ -104,24 +110,6 @@ private theorem exists_cell (h0 : ∀ k, u k 0 = a) (hN : ∀ k, u k (N k) = b) 
 
 variable [TopologicalSpace X] [OrderTopology X] [TopologicalSpace E] {f f' : X → E}
 
-/-- The values of a right-continuous function at the ends of the cells containing `s` converge to
-its left value and its value at `s`. -/
-private theorem tendsto_cell (hf : IsRightContinuous f)
-    (hf' : ∀ s ∈ Ioc a b, Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 (f' s)))
-    (hu : ∀ k, MonotoneOn (u k) (Iic (N k))) (hN : ∀ k, u k (N k) = b)
-    (hfine : ∀ c d, a ≤ c → c < d → d ≤ b → ∀ᶠ k in l, ∃ i ≤ N k, u k i ∈ Ico c d)
-    {c : κ → Ioc a b → ℕ} (hcN : ∀ k s, c k s < N k)
-    (hc : ∀ k s, (s : X) ∈ Ioc (u k (c k s)) (u k (c k s + 1))) (s : Ioc a b) :
-    Tendsto (fun k ↦ (f (u k (c k s)), f (u k (c k s + 1)))) l (𝓝 (f' s, f s)) := by
-  obtain ⟨s, hs⟩ := s
-  refine Tendsto.prodMk_nhds ?_ ?_
-  · exact (tendsto_map'_iff.2 (hf' s hs)).comp <|
-      TauCeti.tendsto_map_coe_Iio_atTop_of_mem_Ioc hu hs.1
-        (fun d had hds ↦ hfine d s had hds hs.2) (fun k ↦ hcN k _) fun k ↦ hc k _
-  · exact (continuousWithinAt_Ioi_iff_Ici.1 (hf s)).tendsto.comp <|
-      TauCeti.tendsto_nhdsGE_of_mem_Ioc hu hN hs.2 (fun d hsd hdb ↦ hfine s d hs.1.le hsd hdb)
-        (fun k ↦ hcN k _) fun k ↦ hc k _
-
 /-- If the sums of a nonnegative continuous weight `w` over the cells of finer and finer grids of
 `[a, b]` stay bounded along a right-continuous path with left values `f' s`, then the family
 `w (f' s) (f s)`, indexed by all times `s` of `(a, b]`, is summable. -/
@@ -135,17 +123,21 @@ theorem IsRightContinuous.summable_of_isBoundedUnder [l.NeBot] {w : E → E → 
       ∑ i ∈ Finset.range (N k), w (f (u k i)) (f (u k (i + 1)))) :
     Summable fun s : Ioc a b ↦ w (f' s) (f s) := by
   obtain ⟨C, hC⟩ := hbdd
-  obtain ⟨c, hcN, hc⟩ := exists_cell h0 hN
-  refine summable_of_sum_le (c := C) (fun s ↦ hw0 _ _) fun F ↦ ?_
-  refine le_of_tendsto (tendsto_finsetSum F fun s _ ↦ (hw.tendsto (f' s, f s)).comp
-    (tendsto_cell hf hf' hu hN hfine hcN hc s)) ?_
-  filter_upwards [eventually_map.1 hC, TauCeti.eventually_injOn_of_mem_Ioc hu hfine hcN hc F]
-    with k hk hinj
-  refine le_trans ?_ hk
-  simp only [comp_apply, uncurry_apply_pair]
-  rw [← Finset.sum_image (f := fun i ↦ w (f (u k i)) (f (u k (i + 1)))) hinj]
-  exact Finset.sum_le_sum_of_subset_of_nonneg
-    (Finset.image_subset_iff.2 fun s _ ↦ Finset.mem_range.2 (hcN k s)) fun i _ _ ↦ hw0 _ _
+  have hle : ∑' s : Ioc a b, ENNReal.ofReal (w (f' s) (f s)) ≤ ENNReal.ofReal C := by
+    obtain hab | hab := le_or_gt b a
+    · simp [Ioc_eq_empty_of_le hab]
+    refine (LowerSemicontinuous.tsum_le_liminf_sum_range (φ := fun x y ↦ ENNReal.ofReal (w x y))
+      (ENNReal.continuous_ofReal.comp hw).lowerSemicontinuous (left_mem_Icc.2 hab.le)
+      (fun s hs ↦ ⟨Ioc_subset_Icc_self hs, hs.1⟩)
+      (fun s _ ↦ (continuousWithinAt_Ioi_iff_Ici.1 (hf s)).mono inter_subset_right) hf' hu
+      (fun k i hi ↦ mapsTo_Icc_of_subdivision (hu k) (h0 k) (hN k) ⟨i.zero_le, hi⟩)
+      fun s hs U hU ↦ TauCeti.eventually_exists_mem_of_mem_nhdsWithin_Icc hN hfine hs hU).trans ?_
+    refine liminf_le_of_frequently_le' (Eventually.frequently ?_)
+    filter_upwards [eventually_map.1 hC] with k hk
+    rw [← ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ hw0 _ _]
+    exact ENNReal.ofReal_le_ofReal hk
+  simpa only [ENNReal.toReal_ofReal (hw0 _ _)] using
+    ENNReal.summable_toReal (hle.trans_lt ENNReal.ofReal_lt_top).ne
 
 end LinearOrder
 
@@ -215,17 +207,22 @@ theorem tendsto_sum_of_forall_norm_le_mul [SeminormedAddCommGroup G] [CompleteSp
         fun _ hx ↦ ⟨hx.1, hx.2.le.trans s.property.2⟩) _
         (subset_closure (mem_image_of_mem f (Ioc_subset_Icc_self s.property))) (hFjump s hs)
   -- On the cells which meet `F`, the sums converge term by term.
+  have hmem (k : κ) := mapsTo_Icc_of_subdivision (hu k) (h0 k) (hN k)
   obtain ⟨c, hcN, hc⟩ := exists_cell h0 hN
-  have hF := tendsto_finsetSum F fun s _ ↦ (hr.tendsto (f' s, f s)).comp
-    (tendsto_cell hf.isRightContinuous hf' hu hN hfine hcN hc s)
+  have hcell (s : Ioc a b) := Eventually.of_forall (f := l) fun k ↦ And.intro (hcN k s) (hc k s)
+  have hF := tendsto_finsetSum F fun s _ ↦ (hr.tendsto (f' s, f s)).comp <|
+    TauCeti.tendsto_prodMk_of_mem_Ioc (left_mem_Icc.2 (s.property.1.le.trans s.property.2))
+      (Ioc_subset_Icc_self s.property) s.property.1
+      ((continuousWithinAt_Ioi_iff_Ici.1 (hf.isRightContinuous s)).mono inter_subset_right)
+      (hf' s s.property) hu (fun k i hi ↦ hmem k ⟨i.zero_le, hi⟩)
+      (fun t ht U hU ↦ TauCeti.eventually_exists_mem_of_mem_nhdsWithin_Icc hN hfine ht hU) (hcell s)
   filter_upwards [Metric.tendsto_nhds.1 hF _ (half_pos hε), eventually_map.1 hC,
-    TauCeti.eventually_injOn_of_mem_Ioc hu hfine hcN hc F] with k hk hCk hinj
-  have hmem : MapsTo (u k) (Icc 0 (N k)) (Icc a b) :=
-    h0 k ▸ hN k ▸ ((hu k).mono Icc_subset_Iic_self).mapsTo_Icc
+    TauCeti.eventually_injOn_of_mem_Ioc (S := Ioc a b) hu
+      (fun s hs t ht hst ↦ hfine s t hs.1.le hst ht.2) hcell F] with k hk hCk hinj
   have hcells := norm_sum_sub_sum_cell_le (f := f) (r := r) (hu k) (hcN k) (hc k) hinj hw0
     hη.le fun i hi hiF ↦
-      have hi0 := hmem ⟨i.zero_le, hi.le⟩
-      have hi1 := hmem ⟨(i + 1).zero_le, hi⟩
+      have hi0 := hmem k ⟨i.zero_le, hi.le⟩
+      have hi1 := hmem k ⟨(i + 1).zero_le, hi⟩
       hrδ _ (subset_closure (mem_image_of_mem f hi0)) _ (subset_closure (mem_image_of_mem f hi1)) <|
         hFcell _ _ hi0.1 (hu k (mem_Iic.2 hi.le) (mem_Iic.2 hi) i.le_succ) hi1.2 hiF
   have hCη := hcells.trans (mul_le_mul_of_nonneg_left hCk hη.le)
@@ -311,7 +308,7 @@ theorem tendsto_sum_apply_sub_of_boundedVariationOn [CompleteSpace G] (hf : IsCa
     exact h _ hxy.1 _
   refine isBoundedUnder_of ⟨(eVariationOn g (Icc a b)).toReal, fun k ↦ ?_⟩
   have hmem : MapsTo (u k) (Icc 0 (N k)) (Icc a b) :=
-    h0 k ▸ hN k ▸ ((hu k).mono Icc_subset_Iic_self).mapsTo_Icc
+    mapsTo_Icc_of_subdivision (hu k) (h0 k) (hN k)
   have hsum := ENNReal.toReal_mono hgv <| eVariationOn.sum_le_of_monotoneOn_Iic (f := g) (hu k)
     fun i hi ↦ hmem ⟨i.zero_le, hi⟩
   rw [ENNReal.toReal_sum fun _ _ ↦ edist_ne_top _ _] at hsum
