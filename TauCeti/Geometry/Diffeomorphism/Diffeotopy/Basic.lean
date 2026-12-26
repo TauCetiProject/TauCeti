@@ -481,12 +481,12 @@ theorem symm_apply_eq_self_iff {t : I} {x : M} : Φ.symm (t, x) = x ↔ Φ (t, x
     conv_lhs => rw [← h]
     exact (Φ.timeSlice t).symm_apply_apply x
 
-/-- A diffeotopy fixing every point of a set `A` at all times preserves `A` and its complement: at
-each time, a point lies in `A` exactly when its image does. -/
-theorem apply_mem_iff_of_forall_apply_eq {A : Set M} (hA : ∀ t, ∀ x ∈ A, Φ (t, x) = x) (t : I)
+/-- A diffeotopy whose time-`t` map fixes every point of a set `A` preserves `A` and its complement
+at time `t`: a point lies in `A` exactly when its image does. -/
+theorem apply_mem_iff_of_forall_apply_eq {A : Set M} (t : I) (hA : ∀ y ∈ A, Φ (t, y) = y)
     (x : M) : Φ (t, x) ∈ A ↔ x ∈ A := by
-  refine ⟨fun h ↦ ?_, fun h ↦ (hA t x h).symm ▸ h⟩
-  have h₁ : Φ.symm (t, Φ (t, x)) = Φ (t, x) := Φ.symm_apply_eq_self_iff.2 (hA t _ h)
+  refine ⟨fun h ↦ ?_, fun h ↦ (hA x h).symm ▸ h⟩
+  have h₁ : Φ.symm (t, Φ (t, x)) = Φ (t, x) := Φ.symm_apply_eq_self_iff.2 (hA _ h)
   rw [Φ.symm_apply_mk_apply] at h₁
   exact h₁ ▸ h
 
