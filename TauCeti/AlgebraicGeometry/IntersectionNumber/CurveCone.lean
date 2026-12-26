@@ -52,8 +52,8 @@ of nonnegative combinations `Σ tᵢ [Cᵢ]` of classes of curves over `S`.
 ## References
 
 * B. Bhatt et al., *Globally +-regular varieties and the minimal model program for threefolds in
-  mixed characteristic*, Publ. Math. IHÉS 138 (2023), §2.5, before Remark 2.22: the spaces
-  `N₁(X/S)` and the cone `NE(X/S)`.
+  mixed characteristic*, Publ. Math. IHÉS 138 (2023), §2.5, before Remark 2.22: curves over the
+  base and the space `N₁(X/S)`.
 * R. Lazarsfeld, *Positivity in Algebraic Geometry I*, Ergebnisse der Mathematik 48, Springer,
   2004, Section 1.4.C: numerical classes of curves and the cone of curves.
 -/
