@@ -127,7 +127,7 @@ theorem IsFree.pullback {S S' : C} (s : S' ⟶ S) {G X : Over S} [MonObj G] [Mod
   let := (Over.pullback s).modObjObj G X
   intro T g x hgx
   apply ((Over.mapPullbackAdj s).homEquiv T G).symm.injective
-  rw [Adjunction.homMulEquiv_symm_one]
+  rw [(Over.mapPullbackAdj s).homEquiv_symm_one]
   exact h _ (((Over.mapPullbackAdj s).homEquiv T X).symm x)
     (by rw [← Over.mapPullbackAdj_homEquiv_symm_smul, hgx])
 

@@ -10,6 +10,7 @@ public import Mathlib.Order.ModularLattice
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 import TauCeti.Order.Grade
 import TauCeti.Order.Interval.Finset.Basic
+import TauCeti.Order.ModularLattice.Cover
 
 /-!
 # The Möbius function of an upper semimodular lattice
@@ -27,6 +28,8 @@ semimodular exactly when it is semimodular in Stanley's sense.
 
 * `IncidenceAlgebra.mu_eq_neg_sum_filter_covBy`: the coatom recurrence
   `μ(s, u) = -∑_{t ⋖ u, s ≤ t, a ≰ t} μ(s, t)` for `s ⋖ a ≤ u`.
+* `IncidenceAlgebra.neg_one_pow_mul_mu_eq_sum_filter_covBy`: for a grading `ρ`, the same recurrence
+  without the minus sign for the signed values `(-1) ^ (ρ(t) - ρ(s)) μ(s, t)`.
 * `IncidenceAlgebra.neg_one_pow_mul_mu_nonneg`: *Rota's sign theorem*,
   `0 ≤ (-1) ^ (ρ(t) - ρ(s)) μ(s, t)` for a grading `ρ`.
 
@@ -60,13 +63,10 @@ theorem mu_eq_neg_sum_filter_covBy {𝕜 : Type*} [AddCommGroup 𝕜] [One 𝕜]
     constructor
     · rintro ⟨⟨hsx, hxu⟩, hxa⟩
       refine or_iff_not_imp_left.2 fun hne => ⟨⟨hsx, hxu⟩, ?_, fun hax => hne ?_⟩
-      · -- `x ⊓ a` lies in `[s, a]` and is not `a`, so it is `s ⋖ a`.
-        have hax : ¬a ≤ x := fun hax => hne (by rwa [sup_eq_left.2 hax] at hxa)
-        have hxa' : a ⊓ x ⋖ a := by
-          rwa [((hsa.eq_or_eq (le_inf hsa.le hsx) inf_le_left).resolve_right
-            fun h => hax (h ▸ inf_le_right))]
-        rw [← hxa, sup_comm]
-        exact covBy_sup_of_inf_covBy_left hxa'
+      · -- Joining `s ⋖ a` with `x` gives `x ⩿ u`.
+        have h := hsa.wcovBy.sup_right x
+        rw [sup_eq_right.2 hsx, sup_comm, hxa] at h
+        exact h.covBy_of_ne hne
       · rwa [sup_eq_left.2 hax] at hxa
     · rintro (rfl | ⟨⟨hsx, hxu⟩, hcov, hax⟩)
       · exact ⟨⟨hsa.le.trans hau, le_rfl⟩, sup_eq_left.2 hau⟩
@@ -76,6 +76,21 @@ theorem mu_eq_neg_sum_filter_covBy {𝕜 : Type*} [AddCommGroup 𝕜] [One 𝕜]
   exact hW
 
 variable [GradeOrder ℕ α]
+
+/-- The coatom recurrence for the signed values of the Möbius function, in a graded upper
+semimodular locally finite lattice with rank function `ρ`: if `s ⋖ a ≤ u`, then
+`(-1) ^ (ρ(u) - ρ(s)) μ(s, u)` is the sum of `(-1) ^ (ρ(t) - ρ(s)) μ(s, t)` over the coatoms `t` of
+`[s, u]` that do not lie above `a`. -/
+theorem neg_one_pow_mul_mu_eq_sum_filter_covBy {R : Type*} [Ring R] [DecidableLE α] {s a u : α}
+    [DecidablePred (· ⋖ u)] (hsa : s ⋖ a) (hau : a ≤ u) :
+    (-1) ^ (grade ℕ u - grade ℕ s) * mu R s u =
+      ∑ t ∈ Icc s u with t ⋖ u ∧ ¬a ≤ t, (-1) ^ (grade ℕ t - grade ℕ s) * mu R s t := by
+  rw [mu_eq_neg_sum_filter_covBy hsa hau, mul_neg, mul_sum, ← sum_neg_distrib]
+  refine sum_congr rfl fun t ht => ?_
+  obtain ⟨⟨hst, -⟩, htu, -⟩ := by simpa only [mem_filter, mem_Icc] using ht
+  -- The coatom `t` has rank `ρ(u) - 1`, so its sign is opposite to that of `u`.
+  rw [htu.grade_eq_add_one, Nat.sub_add_comm (grade_mono hst), pow_succ, mul_neg_one, neg_mul,
+    neg_neg]
 
 /-- *Rota's sign theorem*: in a graded upper semimodular locally finite lattice, the Möbius
 function alternates in sign with the rank, `0 ≤ (-1) ^ (ρ(t) - ρ(s)) μ(s, t)` for all `s` and `t`.
@@ -90,17 +105,10 @@ theorem neg_one_pow_mul_mu_nonneg (s t : α) :
   · simp [apply_eq_zero_of_not_le hst]
   obtain rfl | hst := hst.eq_or_lt
   · simp
-  -- Expand `μ(s, t)` by the coatom recurrence for an atom `a` of `[s, t]`: each coatom `x` has
-  -- rank `ρ(t) - 1`, so every term of the sum carries the sign `(-1) ^ (ρ(x) - ρ(s))`.
+  -- Expand by the coatom recurrence for an atom `a` of `[s, t]`.
   obtain ⟨a, hsa, hat⟩ := exists_covBy_le_of_lt hst
-  rw [mu_eq_neg_sum_filter_covBy (𝕜 := ℤ) hsa hat, mul_neg, mul_sum, ← sum_neg_distrib]
-  refine sum_nonneg fun x hx => ?_
-  obtain ⟨⟨hsx, -⟩, hcov, -⟩ := by simpa only [mem_filter, mem_Icc] using hx
-  have hgrade : grade ℕ t - grade ℕ s = grade ℕ x - grade ℕ s + 1 := by
-    have := grade_mono (𝕆 := ℕ) hsx
-    rw [hcov.grade_eq_add_one]
-    omega
-  have := ih _ (hn ▸ card_Icc_lt_card_Icc_right hst.le le_rfl hcov.lt) x rfl
-  simpa [hgrade, pow_succ] using this
+  rw [neg_one_pow_mul_mu_eq_sum_filter_covBy hsa hat]
+  refine sum_nonneg fun x hx => ih _ (hn ▸ card_Icc_lt_card_Icc_right hst.le le_rfl ?_) x rfl
+  exact (mem_filter.1 hx).2.1.lt
 
 end IncidenceAlgebra

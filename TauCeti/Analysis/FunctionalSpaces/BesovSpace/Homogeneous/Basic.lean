@@ -111,6 +111,9 @@ low-frequency blocks sum in `L^∞`
   `TauCeti.HomogeneousBesovSpace` namespace: a tempered distribution whose blocks are `Lᵖ`
   functions with weighted norms bounded by a sequence `b ∈ ℓ^q(ℤ)` is an element of
   `\dot B^s_{p,q}` of seminorm at most `‖b‖`.
+* `exists_toDistr_eq_and_norm_eq_tsum_of_homogeneousLittlewoodPaleyBlock_eq`, in the same
+  namespace: if the weighted norms of these `Lᵖ` functions are summable, the distribution is an
+  element of `\dot B^s_{p,1}` whose seminorm is their sum.
 * `TauCeti.HomogeneousBesovSpace.exists_lp_eq_two_rpow_smul_and_norm_le_of_le_sum_Ico`: `Lᵖ`
   functions whose weighted norms are bounded by window sums of the weighted block norms of
   `u ∈ \dot B^s_{p,q}` form, once weighted, an `ℓ^q` sequence of norm at most a constant times
@@ -335,7 +338,7 @@ from `p` to `r` costs exactly `n (1/p - 1/r)` orders of smoothness, at every fre
 theorem MemHomogeneousBesov.mono_exponent {u : 𝓢'(E, F)} {r : ℝ≥0∞} [Fact (1 ≤ r)]
     (hu : u.MemHomogeneousBesov φ s p q) (hpr : p ≤ r) :
     u.MemHomogeneousBesov φ (s - Module.finrank ℝ E * (p.toReal⁻¹ - r.toReal⁻¹)) r q := by
-  obtain ⟨C, _, hB⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le_of_le (F := F) φ hpr
+  obtain ⟨C, _, hB⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le_of_le φ hpr
   set a : ℝ := Module.finrank ℝ E * (p.toReal⁻¹ - r.toReal⁻¹)
   obtain ⟨f, hf, hmem⟩ := memHomogeneousBesov_iff.1 hu
   choose g hg hgf using fun j ↦ hB j u (f j) (hf j)
@@ -435,7 +438,7 @@ theorem exists_eq_and_two_rpow_mul_norm_le_of_eq_sum_Ico (φ : ContDiffBump (0 :
 /-- **The blocks of another bump function.** If the homogeneous blocks `Pₖ u` built from `φ` are
 `Lᵖ` functions `fₖ`, then the homogeneous blocks `P'ⱼ u` built from `φ'` are `Lᵖ` functions `f'ⱼ`,
 with `2^{js} ‖f'ⱼ‖_p ≤ K ∑_{-L ≤ i < L} 2^{(j + i)s} ‖f_{j + i}‖_p`. The constants `K` and `L`
-depend only on `φ`, `φ'` and `s`. -/
+depend only on `F`, `φ`, `φ'` and `s`. -/
 private theorem exists_homogeneousLittlewoodPaleyBlock_eq_and_le (φ φ' : ContDiffBump (0 : E))
     (s : ℝ) :
     ∃ K : ℝ, ∃ L : ℕ, 0 ≤ K ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] {u : 𝓢'(E, F)}
@@ -485,7 +488,7 @@ theorem MemHomogeneousBesov.exists_tendsto_sum_homogeneousLittlewoodPaleyBlock {
   -- Bernstein's inequality: the blocks are bounded functions `gⱼ`,
   -- `‖gⱼ‖_∞ ≤ C 2^{je} ‖Pⱼ u‖_p = C 2^{j(e - s)} (2^{js} ‖Pⱼ u‖_p)`.
   obtain ⟨C, -, hB⟩ :=
-    exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le_of_le (F := F) φ (le_top : p ≤ ∞)
+    exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le_of_le φ (le_top : p ≤ ∞)
   choose g hg hgf using fun j ↦ hB j u (f j) (hf j)
   simp only [ENNReal.toReal_top, inv_zero, sub_zero] at hgf
   -- The bounded blocks of nonpositive index are summable in `L^∞`.
@@ -507,9 +510,11 @@ variable (F) in
 /-- The **homogeneous Besov space** `\dot B^s_{p,q}` built from the Littlewood–Paley partition of
 the bump function `φ`: the tempered distributions `u` whose weighted homogeneous blocks
 `2^{js} Pⱼ u`, `j ∈ ℤ`, are `Lᵖ` functions forming an `ℓ^q` sequence. An element stores both `u`
-and this sequence, which determine each other. For `1 ≤ q` it is a seminormed space with
-`‖u‖ = ‖(2^{js} ‖Pⱼ u‖_p)ⱼ‖_{ℓ^q}`, whose null space is formed by the distributions with spectrum
-at the origin (`TauCeti.HomogeneousBesovSpace.norm_eq_zero_iff`). -/
+and this sequence. The distribution `u` determines the sequence, while the sequence determines `u`
+only modulo distributions with spectrum at the origin
+(`TauCeti.HomogeneousBesovSpace.weightedBlocks_eq_zero_iff`). For `1 ≤ q` it is a seminormed space
+with `‖u‖ = ‖(2^{js} ‖Pⱼ u‖_p)ⱼ‖_{ℓ^q}`, whose null space is formed by the distributions with
+spectrum at the origin (`TauCeti.HomogeneousBesovSpace.norm_eq_zero_iff`). -/
 structure HomogeneousBesovSpace (φ : ContDiffBump (0 : E)) (s : ℝ) (p q : ℝ≥0∞)
     [Fact (1 ≤ p)] where
   /-- The underlying tempered distribution. -/
@@ -871,6 +876,23 @@ theorem exists_toDistr_eq_and_norm_le_of_homogeneousLittlewoodPaleyBlock_eq {u :
   rw [norm_weightedBlocks_apply, hj]
   exact (hb j).trans (Real.le_norm_self _)
 
+/-- **Membership in `\dot B^s_{p,1}`.** If the homogeneous blocks `Pⱼ u` of a tempered distribution
+are `Lᵖ` functions `gⱼ` with `∑ⱼ 2^{js} ‖gⱼ‖_p < ∞`, then `u` is an element of `\dot B^s_{p,1}`, and
+this sum is its seminorm. -/
+theorem exists_toDistr_eq_and_norm_eq_tsum_of_homogeneousLittlewoodPaleyBlock_eq {u : 𝓢'(E, F)}
+    {g : ℤ → Lp F p (volume : Measure E)}
+    (hg : ∀ j, homogeneousLittlewoodPaleyBlock F φ j u = g j)
+    (hsum : Summable fun j : ℤ ↦ (2 : ℝ) ^ (s * j) * ‖g j‖) :
+    ∃ v : HomogeneousBesovSpace F φ s p 1, v.toDistr = u ∧
+      ‖v‖ = ∑' j : ℤ, (2 : ℝ) ^ (s * j) * ‖g j‖ := by
+  have hu : u.MemHomogeneousBesov φ s p 1 := (memHomogeneousBesov_iff_memℓp hg).2 <|
+    (memℓp_gen_iff (by simp)).2 (by simpa using hsum.norm)
+  refine ⟨hu.toHomogeneousBesovSpace, hu.toDistr_toHomogeneousBesovSpace, ?_⟩
+  have hb (j : ℤ) : hu.toHomogeneousBesovSpace.block j = g j :=
+    Lp.toTemperedDistribution_injective <| by
+      simp only [coe_block, MemHomogeneousBesov.toDistr_toHomogeneousBesovSpace, hg j]
+  simp [norm_eq_tsum_rpow ENNReal.one_ne_top, hb]
+
 /-- **Window sums of weighted blocks.** Let `u ∈ \dot B^s_{p,q}`. If the weighted norms
 `2^{jr} ‖fⱼ‖_p` of a sequence of `Lᵖ` functions are at most `K` times the window sums
 `∑_{-L ≤ i < L} 2^{(j + i)s} ‖P_{j + i} u‖_p` of the weighted block norms of `u`, then
@@ -948,7 +970,7 @@ private theorem exists_norm_le_of_toDistr_eq_of_exponent_le (hpr : p ≤ r) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {s : ℝ} {q : ℝ≥0∞} [Fact (1 ≤ q)] {u : HomogeneousBesovSpace F φ s p q}
       {v : HomogeneousBesovSpace F φ (s - Module.finrank ℝ E * (p.toReal⁻¹ - r.toReal⁻¹)) r q},
       u.toDistr = v.toDistr → ‖v‖ ≤ C * ‖u‖ := by
-  obtain ⟨C, hC, hB⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le_of_le (F := F) φ hpr
+  obtain ⟨C, hC, hB⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le_of_le φ hpr
   refine ⟨C, hC, fun {s q} _ {u v} h ↦ ?_⟩
   rw [← norm_weightedBlocks, ← norm_weightedBlocks]
   calc ‖v.weightedBlocks‖ ≤ ‖(C : ℂ) • u.weightedBlocks‖ :=
@@ -1004,7 +1026,7 @@ section ChangeOfBump
 variable [Fact (1 ≤ q)]
 
 /-- The homogeneous Besov seminorms built from two bump functions are comparable: there is `C`,
-depending only on `φ`, `φ'` and `s`, with `‖u‖_{\dot B'} ≤ C ‖u‖_{\dot B}`. -/
+depending only on `F`, `φ`, `φ'`, `s`, `p` and `q`, with `‖u‖_{\dot B'} ≤ C ‖u‖_{\dot B}`. -/
 private theorem exists_norm_toHomogeneousBesovSpace_of_bump_le (φ' : ContDiffBump (0 : E)) :
     ∃ C : ℝ, ∀ u : HomogeneousBesovSpace F φ s p q,
       ‖(u.memHomogeneousBesov_toDistr.of_bump φ').toHomogeneousBesovSpace‖ ≤ C * ‖u‖ := by
@@ -1063,8 +1085,8 @@ theorem block_eq_fourierMultiplierCLM {u : HomogeneousBesovSpace G φ s 2 q}
     rw [coe_block, hu, homogeneousLittlewoodPaleyBlock_toTemperedDistribution φ hm]
 
 variable (φ) in
-/-- **The blocks are reproduced by their neighbours.** There is `L`, depending only on `φ`, such
-that the block `Pⱼ u` of every `u ∈ \dot B^s_{2,q}` satisfies
+/-- **The blocks are reproduced by their neighbours.** There is `L`, depending only on `G`, `φ`, `s`
+and `q`, such that the block `Pⱼ u` of every `u ∈ \dot B^s_{2,q}` satisfies
 `∑_{-L ≤ d < L} P_{d + j} Pⱼ u = Pⱼ u`, where `Pₖ` acts on `L²` as the Fourier multiplier with any
 symbol almost everywhere equal to `ψₖ`. -/
 theorem exists_sum_fourierMultiplierCLM_block_eq :

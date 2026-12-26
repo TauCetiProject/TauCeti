@@ -527,7 +527,7 @@ end Points
 
 section YOne
 
-open _root_.CategoryTheory _root_.AlgebraicGeometry TauCeti.AlgebraicGeometry.UniversalTate
+open CategoryTheory _root_.AlgebraicGeometry TauCeti.AlgebraicGeometry.UniversalTate
 
 variable (K : Type u) [Field K] [DecidableEq K]
 

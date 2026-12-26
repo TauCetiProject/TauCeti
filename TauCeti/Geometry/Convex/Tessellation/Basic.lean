@@ -16,6 +16,7 @@ public import TauCeti.Analysis.Convex.Polyhedron.Basic
 
 import Mathlib.Topology.Algebra.Affine
 import TauCeti.Analysis.Convex.Exposed
+import TauCeti.Analysis.Convex.Polyhedron.Face
 import TauCeti.Analysis.Convex.Polyhedron.MinkowskiWeyl
 
 /-!
@@ -51,6 +52,9 @@ compact set with nonempty interior, so `E` is locally compact (Riesz). The numbe
 * `TauCeti.faces_finrank` and `TauCeti.IsTessellation.tessFaces_finrank`: in a space of
   dimension `d`, a nonempty compact set with nonempty interior is its own unique `d`-face, so the
   `d`-faces of a tessellation are its cells.
+* `TauCeti.IsTessellation.countable` and `TauCeti.IsTessellation.countable_tessFaces`: a
+  tessellation of a Hausdorff real topological vector space has countably many cells, and so,
+  each cell being a polyhedron with finitely many faces, countably many `k`-faces.
 * `TauCeti.IsFaceToFace.eq_of_subset` and `TauCeti.IsFaceToFace.incidence_self`: in a face-to-face
   tessellation two `k`-faces one of which contains the other are equal, so a `k`-face is
   incident with exactly one `k`-face, itself.
@@ -403,6 +407,26 @@ theorem tessFaces_finrank (hT : IsTessellation T) : tessFaces (finrank ℝ E) T 
     exact hF ▸ hK
   · intro hF
     exact ⟨F, hF, by rw [faces_finrank (hT.interior_nonempty F hF)]; rfl⟩
+
+/-- A tessellation of a Hausdorff real topological vector space has countably many cells. -/
+theorem countable (hT : IsTessellation T) : T.Countable := by
+  rcases T.eq_empty_or_nonempty with rfl | ⟨K, hK⟩
+  · exact countable_empty
+  -- `K` is a compact neighbourhood of an interior point, so `E` is finite-dimensional (Riesz),
+  -- hence homeomorphic to some `Fin n → ℝ` and σ-compact.
+  obtain ⟨x, hx⟩ := hT.interior_nonempty K hK
+  have := K.isCompact.locallyCompactSpace_of_mem_nhds_of_addGroup (mem_interior_iff_mem_nhds.1 hx)
+  have : FiniteDimensional ℝ E := .of_locallyCompactSpace ℝ
+  have : SecondCountableTopology E :=
+    (Module.finBasis ℝ E).equivFun.toContinuousLinearEquiv.toHomeomorph.secondCountableTopology
+  exact countable_coe_iff.1 <| countable_univ_iff.1 <|
+    hT.locallyFinite.countable_univ fun K ↦ (K : NonemptyCompacts E).nonempty
+
+/-- A tessellation of a Hausdorff real topological vector space has countably many `k`-faces:
+it has countably many cells, each a polyhedron with finitely many faces. -/
+theorem countable_tessFaces (hT : IsTessellation T) (k : ℕ) : (tessFaces k T).Countable :=
+  hT.countable.biUnion fun _ hK ↦ (((hT.isConvexPolyhedron hK).finite_setOf_isExposed.preimage
+    fun _ _ _ _ h ↦ NonemptyCompacts.ext h).countable).mono fun _ hF ↦ (mem_faces.1 hF).1
 
 end TopologicalVectorSpace
 

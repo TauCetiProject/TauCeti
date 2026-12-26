@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.MorphismProperty.Composition
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 public import Mathlib.AlgebraicGeometry.FunctionField
 public import TauCeti.RingTheory.Flat.Localization
+import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.RingTheory.Flat.Tower
 
 /-!
@@ -28,7 +29,12 @@ source to map to the generic point of the target, since the generic point of the
 generizes the image of the generic point of the source, and the generic point of the source has no
 proper generization. This is the dominance of a flat morphism between irreducible schemes, for
 instance of a flat model of a curve over a discrete valuation ring, whose generic point lies in
-the generic fibre.
+the generic fibre. It also follows that the base change of a quasi-compact dominant morphism along a
+flat morphism is dominant, and that the inverse image along a flat morphism of a dense open with
+quasi-compact inclusion is dense.
+
+Being flat and locally of finite presentation is local on the source, as both conditions are.
+Instance search does not find this from Mathlib's instance for properties of ring homomorphisms.
 
 ## Main results
 
@@ -41,6 +47,8 @@ the generic fibre.
   flat iff the localization of `Γ(X, V)` at the prime of `x` is flat over `Γ(Y, U)`.
 * `AlgebraicGeometry.flat_stalkMap_specMap_iff`: the stalk map of `Spec S ⟶ Spec R` at `q` is flat
   iff `S_q` is flat over `R`.
+* `AlgebraicGeometry.Scheme.Hom.moduleFlat_appTop`: the global sections of an affine scheme flat
+  over `Spec R` form a flat `R`-module.
 * `AlgebraicGeometry.Scheme.Hom.faithfullyFlat_stalkMap`: a flat stalk map is faithfully flat.
 * `AlgebraicGeometry.Scheme.Hom.isIso_stalkMap_of_flat_of_surjectiveOnStalks`: the stalk maps of
   a flat morphism surjective on stalks are isomorphisms.
@@ -52,6 +60,12 @@ the generic fibre.
   then `f` is flat.
 * `AlgebraicGeometry.Scheme.Hom.genericPoint_eq_of_flat`: a flat morphism between irreducible
   schemes sends the generic point to the generic point.
+* `AlgebraicGeometry.IsDominant.of_isPullback_of_flat`: the base change of a quasi-compact dominant
+  morphism along a flat morphism is dominant.
+* `AlgebraicGeometry.Scheme.Hom.dense_preimage_of_flat`: the inverse image along a flat morphism of
+  a dense open with quasi-compact inclusion is dense.
+* `AlgebraicGeometry.isZariskiLocalAtSource_flat_inf_locallyOfFinitePresentation`: flatness
+  together with local finite presentation is local on the source.
 
 ## References
 
@@ -99,6 +113,19 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 open CategoryTheory
 
+/-- Base change of a quasi-compact dominant morphism along a flat morphism is dominant, for any
+cartesian square. -/
+theorem _root_.AlgebraicGeometry.IsDominant.of_isPullback_of_flat {P X Y S : Scheme.{u}}
+    {fst : P ⟶ X} {snd : P ⟶ Y} {f : X ⟶ S} {g : Y ⟶ S} (H : IsPullback fst snd f g)
+    [QuasiCompact f] [IsDominant f] [Flat g] : IsDominant snd :=
+  .of_isPullback_of_generalizingMap H (Flat.generalizingMap g)
+
+/-- The inverse image along a flat morphism `g : X' ⟶ X` of a dense open `U` of `X` is dense, if
+the inclusion of `U` is quasi-compact (for instance, if `X` is locally Noetherian). -/
+theorem dense_preimage_of_flat {X X' : Scheme.{u}} (g : X' ⟶ X) [Flat g] {U : X.Opens}
+    [QuasiCompact U.ι] (hU : Dense (U : Set X)) : Dense (g ⁻¹ᵁ U : Set X') :=
+  g.dense_preimage_of_generalizingMap (Flat.generalizingMap g) hU
+
 /-- Flatness of a restriction is equivalent to flatness of the original stalk maps
 at all points lying above the chosen open subset of the target. -/
 theorem flat_restrict_iff {X Y : Scheme.{u}} (f : X ⟶ Y) (U : Y.Opens) :
@@ -111,6 +138,15 @@ theorem flat_restrict_iff {X Y : Scheme.{u}} (f : X ⟶ Y) (U : Y.Opens) :
   · intro h x
     exact (CommRingCat.flat.arrow_mk_iso_iff
       (morphismRestrictStalkMap f U x)).mpr (h x.val x.property)
+
+/-- The global sections of an affine scheme flat over `Spec R` form a flat `R`-module, for an
+`R`-algebra structure compatible with the map of global sections. -/
+theorem moduleFlat_appTop {R : Type u} [CommRing R] {X : Scheme.{u}} (f : X ⟶ Spec (.of R))
+    [IsAffine X] [Flat f] [Algebra R Γ(X, ⊤)]
+    (hf : algebraMap R Γ(X, ⊤) = ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom) :
+    Module.Flat R Γ(X, ⊤) := by
+  rw [← RingHom.flat_algebraMap_iff, hf]
+  exact (RingHom.Flat.respectsIso.cancel_left_isIso _ _).mpr f.flat_appTop
 
 /-- **A flat stalk map is faithfully flat**, being a local homomorphism of local rings. -/
 theorem faithfullyFlat_stalkMap {X Y : Scheme.{u}} (f : X ⟶ Y) (x : X)
@@ -196,5 +232,14 @@ theorem Flat.of_comp_surjective {X' : Scheme.{u}} (g : X' ⟶ X) (f : X ⟶ Y) [
 instance Flat.pow_asHom {X : Scheme} (f : End X) [Flat f.asHom] (n : ℕ) :
     Flat (f ^ n).asHom :=
   MorphismProperty.pow_asHom_mem @Flat f inferInstance n
+
+/-- Flatness together with local finite presentation is local on the source. -/
+instance isZariskiLocalAtSource_flat_inf_locallyOfFinitePresentation :
+    IsZariskiLocalAtSource (@Flat ⊓ @LocallyOfFinitePresentation : MorphismProperty Scheme.{u}) :=
+  have : IsZariskiLocalAtSource @Flat.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.Flat)
+  have : IsZariskiLocalAtSource @LocallyOfFinitePresentation.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.FinitePresentation)
+  .inf _ _
 
 end AlgebraicGeometry

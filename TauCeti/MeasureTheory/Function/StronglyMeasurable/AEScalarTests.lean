@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.InnerProductSpace.Orthogonal
 public import Mathlib.Analysis.InnerProductSpace.Orthonormal
 public import TauCeti.MeasureTheory.Function.StronglyMeasurable.ScalarTests
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
@@ -33,8 +33,10 @@ set. The full-dual criterion requires no completeness of the target or supportin
 Scalar tests also detect a.e. equality: two functions agree a.e. if a separating family of
 functionals does not distinguish them a.e. (`TauCeti.ae_eq_of_separating_tests`). In a separable
 inner product space, the inner products with constant vectors are such a family
-(`TauCeti.ae_eq_of_forall_inner`). Two fields of continuous linear maps into an inner product
-space agree a.e. if their entries in countable bases do
+(`TauCeti.ae_eq_of_forall_inner`); for an a.e. strongly measurable function, the inner products
+with the vectors of a set with trivial orthogonal complement suffice, in any inner product space
+(`TauCeti.ae_eq_zero_of_forall_mem_inner`). Two fields of continuous linear maps into an
+inner product space agree a.e. if their entries in countable bases do
 (`TauCeti.ae_eq_of_forall_inner_apply_ae_eq`). They also detect a.e. norm bounds: over `ℝ` or
 `ℂ`, an a.e. strongly measurable function is bounded a.e. by `b` once the real parts of all its
 scalar tests of norm at most one are
@@ -131,6 +133,33 @@ theorem ae_eq_of_forall_inner {𝕜 H S : Type*} [RCLike 𝕜] [NormedAddCommGro
   refine (sub_ae_eq_zero _ _).1 (ae_eq_zero_of_forall_inner (𝕜 := 𝕜) fun v ↦ ?_)
   filter_upwards [h v] with x hx
   simp [inner_sub_right, hx]
+
+/-- An a.e. strongly measurable function `U` with values in an inner product space vanishes a.e. if
+`⟪v, U s⟫` vanishes a.e. for every `v` in a set `S` whose span has trivial orthogonal complement;
+in a Hilbert space, this says that the span of `S` is dense
+(`Submodule.topologicalClosure_eq_top_iff`). The exceptional null set may depend on `v`, `S` may be
+uncountable, and the space need not be separable. -/
+theorem ae_eq_zero_of_forall_mem_inner {𝕜 H α : Type*} [RCLike 𝕜] [NormedAddCommGroup H]
+    [InnerProductSpace 𝕜 H] [MeasurableSpace α] {μ : Measure α} {S : Set H}
+    (hS : (Submodule.span 𝕜 S)ᗮ = ⊥) {U : α → H} (hU : AEStronglyMeasurable U μ)
+    (h : ∀ v ∈ S, (fun s ↦ inner 𝕜 v (U s)) =ᵐ[μ] 0) : U =ᵐ[μ] 0 := by
+  -- The values of `U` lie almost everywhere in a separable subspace, whose points are separated by
+  -- the inner products with the vectors of `S`.
+  obtain ⟨t, ht, hUt⟩ := hU.isSeparable_ae_range
+  have : SeparableSpace (Submodule.span 𝕜 t) := (ht.span (R := 𝕜)).separableSpace
+  refine ae_eq_of_separating_tests (E := Submodule.span 𝕜 t) (Y := innerSL 𝕜 '' S)
+    (fun x _ hx ↦ ?_) (hUt.mono fun _ hs ↦ Submodule.subset_span hs)
+    (.of_forall fun _ ↦ Submodule.zero_mem _) ?_
+  · rw [← Submodule.mem_bot 𝕜, ← hS, Submodule.mem_orthogonal]
+    intro v hv
+    induction hv using Submodule.span_induction with
+    | mem v hv => simpa using hx _ (mem_image_of_mem _ hv)
+    | zero => exact inner_zero_left _
+    | add v w _ _ hv hw => rw [inner_add_left, hv, hw, add_zero]
+    | smul c v _ hv => rw [inner_smul_left, hv, mul_zero]
+  · rintro _ ⟨v, hv, rfl⟩
+    filter_upwards [h v hv] with s hs
+    simpa using hs
 
 /-- Two fields of continuous linear maps `E →L[𝕜] F` agree a.e. if all their entries
 `⟪A s (b i), b' j⟫` in bases `b` of `E` and `b'` of `F`, indexed by countable types, agree a.e.:

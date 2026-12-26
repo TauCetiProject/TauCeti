@@ -87,6 +87,9 @@ Serre fibration over a base with no homotopy.
   over an `n`-connected or weakly equivalent inclusion of subspaces.
 * `TauCeti.TopCat.isWeakHomotopyEquivalence_pullbackFiberι`: the fibre inclusions into a base
   change of a Serre fibration to a contractible space.
+* `TauCeti.TopCat.isWeakHomotopyEquivalence_preimageMap_iff`: a map over `B` between Serre
+  fibrations is a weak homotopy equivalence on the preimages of `S` if and only if it is one
+  on every fibre over a point of `S`.
 
 ## References
 
@@ -249,7 +252,7 @@ private theorem joined_of_joined_map (hp : serreFibrations p) (hp' : serreFibrat
     (h : Joined (f a₁) (f a₂)) : Joined a₁ a₂ := by
   -- The images of `a₂` and `a₁` in `B` are joined, since `g` is injective on path components.
   have hpa : Joined (p a₂) (p a₁) := by
-    rw [← g.hom.joined_iff_of_injective_homotopyGroupMap (hg.injective 0 hn (p a₂))]
+    rw [← hg.joined_iff hn]
     have hw (a : E) : g (p a) = p' (f a) := (ConcreteCategory.congr_hom sq.w a).symm
     rw [hw, hw]
     exact h.symm.map p'.hom.continuous
@@ -445,6 +448,39 @@ theorem isWeakHomotopyEquivalence_iff_forall_fiberMap (hp : serreFibrations p)
     f.hom.IsWeakHomotopyEquivalence ↔ ∀ b, (sq.fiberMap b).hom.IsWeakHomotopyEquivalence :=
   ⟨fun hf b ↦ isWeakHomotopyEquivalence_fiberMap hp hp' sq hf hg b,
     isWeakHomotopyEquivalence_of_commSq hp hp' sq hg⟩
+
+/-- **Weak homotopy equivalences over a subset of the base are detected on the fibres.** For a map
+`f` over `B` between Serre fibrations `p : E ⟶ B` and `p' : E' ⟶ B` and a subset `S ⊆ B`, the map
+`p⁻¹(S) ⟶ p'⁻¹(S)` induced by `f` is a weak homotopy equivalence if and only if `f` is one on the
+fibre over every point of `S`. -/
+theorem isWeakHomotopyEquivalence_preimageMap_iff {E E' B : _root_.TopCat.{u}} {p : E ⟶ B}
+    {p' : E' ⟶ B} (hp : serreFibrations p) (hp' : serreFibrations p') {f : E ⟶ E'}
+    (hf : f ≫ p' = p) {S : Set B} :
+    (f.preimageMap hf S).hom.IsWeakHomotopyEquivalence ↔
+      ∀ b ∈ S, (f.preimageMap hf {b}).hom.IsWeakHomotopyEquivalence := by
+  let sq : CommSq (f.preimageMap hf S) (_root_.TopCat.ofHom (p.hom.restrictPreimage S))
+      (_root_.TopCat.ofHom (p'.hom.restrictPreimage S)) (𝟙 (_root_.TopCat.of S)) :=
+    ⟨_root_.TopCat.ext fun e ↦ Subtype.ext <|
+      (congrArg p' (f.coe_preimageMap_apply hf S e)).trans (ConcreteCategory.congr_hom hf e.val)⟩
+  rw [isWeakHomotopyEquivalence_iff_forall_fiberMap (mem_serreFibrations_restrictPreimage hp S)
+    (mem_serreFibrations_restrictPreimage hp' S) sq .id, Subtype.forall]
+  refine forall₂_congr fun b hb ↦ ?_
+  -- The fibres of the restrictions over `b` are those of `p` and `p'`.
+  have hcomp :
+      (p'.hom.preimageSingletonHomeomorphFiber hb).symm.toContinuousMap.comp
+        ((sq.fiberMap ⟨b, hb⟩).hom.comp
+          (p.hom.preimageSingletonHomeomorphFiber hb).toContinuousMap) =
+        (f.preimageMap hf {b}).hom := by
+    refine ContinuousMap.ext fun e ↦ Subtype.ext ?_
+    refine (p'.hom.coe_preimageSingletonHomeomorphFiber_symm_apply hb _).trans ?_
+    refine (congrArg Subtype.val (sq.fiberMap_apply_coe ⟨b, hb⟩ _)).trans ?_
+    rw [_root_.TopCat.Hom.coe_preimageMap_apply]
+    refine Eq.trans (congrArg f ?_) (f.coe_preimageMap_apply hf {b} e).symm
+    exact p.hom.coe_coe_preimageSingletonHomeomorphFiber_apply hb e
+  rw [← hcomp]
+  exact (Homeomorph.isWeakHomotopyEquivalence_comp_comp_iff
+    (p.hom.preimageSingletonHomeomorphFiber hb)
+    (p'.hom.preimageSingletonHomeomorphFiber hb).symm (sq.fiberMap ⟨b, hb⟩).hom).symm
 
 /-- The map on fibres over `b'` induced by the pullback square of the base change of `p` along
 `g : B' ⟶ B` is a weak homotopy equivalence: it is the homeomorphism

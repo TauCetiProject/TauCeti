@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Norm.Defs
 public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 public import TauCeti.RingTheory.Derivation.Basic
-public import TauCeti.RingTheory.Derivation.Matrix
+public import TauCeti.RingTheory.Derivation.Matrix.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.RingTheory.Derivation.MapCoeffs
 
@@ -21,7 +21,10 @@ a determinant by **Jacobi's formula** `D (det M) = tr (adj M * D M)`, where `D M
 every entry of the square matrix `M` (`Derivation.leibniz_det`). When `M` satisfies a linear
 Sylvester differential equation `M.map D = M * P - Q * M`, substituting into Jacobi's formula
 yields the **Abel–Jacobi–Liouville formula** `D (det M) = det M * (tr P - tr Q)`
-(`Derivation.leibniz_det_of_map_eq_mul_sub_mul`). Applied to the characteristic matrix, it shows
+(`Derivation.leibniz_det_of_map_eq_mul_sub_mul`). For an invertible matrix `g` it says that the
+trace of the right logarithmic derivative `(D g) g⁻¹` is the logarithmic derivative of `det g`
+(`Derivation.trace_matrixRightLogDeriv`), so a gauge transformation by `g` with `D (det g) = 0`
+preserves the trace of a connection matrix. Applied to the characteristic matrix, it shows
 that a derivation acting on `M` as a commutator kills every coefficient of the characteristic
 polynomial of `M` (`Derivation.map_charpoly_coeff_eq_zero_of_map_eq_mul_sub_mul`).
 
@@ -84,6 +87,29 @@ theorem leibniz_det_of_map_eq_mul_sub_mul {n : Type*} [Fintype n] [DecidableEq n
   have hQ : trace (adjugate M * (Q * M)) = M.det * Q.trace := by
     rw [trace_mul_comm, Matrix.mul_assoc, mul_adjugate, mul_smul_one, trace_smul, smul_eq_mul]
   rw [leibniz_det, h, Matrix.mul_sub, trace_sub, hP, hQ, mul_sub]
+
+section Gauge
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- The trace of the right logarithmic derivative `(D g) g⁻¹` of an invertible matrix `g` is the
+logarithmic derivative of its determinant. -/
+theorem trace_matrixRightLogDeriv (g : GL n A) :
+    (D.matrixRightLogDeriv g).trace = D g.det * ↑g.det⁻¹ := by
+  have h : (g : Matrix n n A).map D = g * (0 : Matrix n n A) - -D.matrixRightLogDeriv g * g := by
+    simp
+  rw [Units.eq_mul_inv_iff_mul_eq, GeneralLinearGroup.val_det_apply,
+    D.leibniz_det_of_map_eq_mul_sub_mul h]
+  simp [mul_comm]
+
+/-- The trace of a connection matrix is invariant under gauge transformations by matrices whose
+determinant is killed by `D`. -/
+theorem trace_matrixGauge_of_map_det_eq_zero {g : GL n A} (hg : D (g : Matrix n n A).det = 0)
+    (M : Matrix n n A) : (D.matrixGauge g M).trace = M.trace := by
+  rw [trace_matrixGauge, trace_matrixRightLogDeriv, GeneralLinearGroup.val_det_apply, hg, zero_mul,
+    sub_zero]
+
+end Gauge
 
 open Polynomial in
 /-- If a derivation `D` acts on a square matrix `M` as the commutator with a matrix `B`, then it

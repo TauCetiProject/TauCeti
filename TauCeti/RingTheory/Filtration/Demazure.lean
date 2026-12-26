@@ -131,6 +131,8 @@ itself.
   `M = 0`.
 * `Ideal.DemazureFiltration.nonempty_iff_of_forall_le_one`: a one-column filtration exists exactly
   when `I • M = 0` and `M` is finite locally free over `A ⧸ I` of the column rank.
+* `Ideal.DemazureFiltration.nonempty_iff_of_forall_eq_zero`: a filtration of type zero exists
+  exactly on the zero module.
 * `Ideal.DemazureFiltration.N_succ_eq_of_le`: two Demazure filtrations of type `μ` that agree at
   step `i`, with `G.N (i + 1) ≤ F.N (i + 1)`, agree at step `i + 1`.
 * `Ideal.DemazureFiltration.eq_of_forall_N_le`: comparable Demazure filtrations of the same type
@@ -217,6 +219,24 @@ theorem pow_smul_top_le (i : ℕ) : I ^ i • (⊤ : Submodule A M) ≤ F.N i :=
 theorem N_sup_eq_bot : F.N (univ.sup μ) = ⊥ :=
   F.N_eq_bot_of_forall_le _ fun j ↦ le_sup (mem_univ j)
 
+/-- The steps of a Demazure filtration are finite modules, since their graded pieces are finite. -/
+theorem finite_N (F : I.DemazureFiltration μ M) (i : ℕ) : Module.Finite A (F.N i) := by
+  obtain ⟨m, hm⟩ : ∃ m, F.N (i + m) = ⊥ :=
+    ⟨univ.sup μ, F.N_eq_bot_of_forall_le _ fun j ↦
+      (le_sup (mem_univ j)).trans (Nat.le_add_left _ _)⟩
+  induction m generalizing i with
+  | zero => exact (congrArg (fun N : Submodule A M ↦ Module.Finite A N) hm).mpr inferInstance
+  | succ m ih =>
+    have : Module.Finite A (F.N (i + 1)) := ih (i + 1) (by rwa [Nat.add_right_comm])
+    have : Module.Finite A ((F.N (i + 1)).comap (F.N i).subtype) :=
+      .equiv (Submodule.comapSubtypeEquivOfLe (F.mono i)).symm
+    -- The graded piece is its own reduction modulo `I`.
+    have : Module.Finite A (F.GradedPiece i) :=
+      have : Module.Finite A ((A ⧸ I) ⊗[A] F.GradedPiece i) := .trans (A ⧸ I) _
+      .equiv (quotTensorEquivQuotSMul _ I ≪≫ₗ
+        Submodule.quotEquivOfEqBot _ (F.smul_top_gr_eq_bot i))
+    exact .of_submodule_quotient ((F.N (i + 1)).comap (F.N i).subtype)
+
 include F in
 /-- If `M` carries a Demazure filtration for `I`, every vector of `M` is killed by a power of each
 element of `I`. -/
@@ -268,18 +288,15 @@ theorem nonempty_iff_of_forall_le_one (hμ : ∀ j, μ j ≤ 1) :
   constructor
   · rintro ⟨F⟩
     have h₁ : F.N 1 = ⊥ := F.N_eq_bot_of_forall_le 1 hμ
-    let e := (Submodule.subquotientEquivOfEqTop _ F.N_zero ≪≫ₗ
-      Submodule.quotEquivOfEqBot _ h₁).baseChange A (A ⧸ I)
+    let e := (Submodule.Subquotient.equivOfEqBotOfEqTop h₁ F.N_zero).baseChange A (A ⧸ I)
     refine ⟨eq_bot_iff.2 ?_, Module.Finite.equiv e, Module.Projective.of_equiv' e, fun 𝔭 ↦ ?_⟩
     · simpa [h₁] using F.pow_smul_top_le 1
     · rw [← rankAtStalk_eq_of_equiv e, F.rankAtStalk_gr]
   · rintro ⟨hI, _, _, hrank⟩
     -- The filtration `M ⊇ 0 ⊇ 0 ⊇ ⋯`; its zeroth graded piece is `M`, the later ones vanish.
-    let e := (Submodule.subquotientEquivOfEqTop _
-      (ite_eq_left rfl : (if 0 = 0 then ⊤ else ⊥ : Submodule A M) = ⊤) ≪≫ₗ
-      Submodule.quotEquivOfEqBot _
-        (ite_eq_right one_ne_zero : (if 1 = 0 then ⊤ else ⊥ : Submodule A M) = ⊥)).baseChange A
-        (A ⧸ I)
+    let e := (Submodule.Subquotient.equivOfEqBotOfEqTop
+      (ite_eq_right one_ne_zero : (if 1 = 0 then ⊤ else ⊥ : Submodule A M) = ⊥)
+      (ite_eq_left rfl : (if 0 = 0 then ⊤ else ⊥ : Submodule A M) = ⊤)).baseChange A (A ⧸ I)
     refine ⟨{
       N := fun i ↦ if i = 0 then ⊤ else ⊥
       mono := fun i ↦ by simp
@@ -311,6 +328,15 @@ theorem nonempty_iff_of_forall_le_one (hμ : ∀ j, μ j ≤ 1) :
         exact fun j _ ↦ ((hμ j).trans (Nat.le_add_left 1 i)).not_gt
 
 section Grassmannian
+
+/-- **Filtrations of type zero.** A Demazure filtration of type zero exists exactly on the zero
+module. -/
+theorem nonempty_iff_of_forall_eq_zero (hμ : ∀ j, μ j = 0) :
+    Nonempty (I.DemazureFiltration μ M) ↔ Subsingleton M :=
+  ⟨fun ⟨F⟩ ↦ F.subsingleton_of_forall_eq_zero hμ, fun _ ↦
+    (nonempty_iff_of_forall_le_one fun j ↦ (hμ j).trans_le zero_le_one).2
+      ⟨Subsingleton.elim _ _, inferInstance, inferInstance, fun 𝔭 ↦ by
+        simp [hμ]⟩⟩
 
 /-- Finiteness, projectivity and constant rank over `A ⧸ I` of a base change `(A ⧸ I) ⊗[A] X`,
 transported along an isomorphism. -/
@@ -592,6 +618,13 @@ theorem congr_N (h : I = J) (e : M ≃ₗ[A] M') (F : I.DemazureFiltration μ M)
     (congr h e F).N i = (F.N i).map e.toLinearMap :=
   (rfl)
 
+/-- An element lies in a step of a filtration exactly when its image lies in the corresponding step
+of the transported filtration. -/
+theorem apply_mem_congr_N_iff {h : I = J} {e : M ≃ₗ[A] M'} {F : I.DemazureFiltration μ M} {i : ℕ}
+    {x : M} : e x ∈ (congr h e F).N i ↔ x ∈ F.N i := by
+  rw [congr_N]
+  exact e.injective.mem_set_image
+
 /-- The inverse of transport is transport along the inverse. -/
 @[simp]
 theorem congr_symm (h : I = J) (e : M ≃ₗ[A] M') :
@@ -602,6 +635,11 @@ theorem congr_symm (h : I = J) (e : M ≃ₗ[A] M') :
 @[simp]
 theorem congr_refl : (congr rfl (.refl A M) : I.DemazureFiltration μ M ≃ _) = .refl _ :=
   Equiv.ext fun F ↦ ext fun i ↦ by simp
+
+/-- Transport along an automorphism that fixes every element does nothing. -/
+theorem congr_eq_self {e : M ≃ₗ[A] M} (he : ∀ x, e x = x) (F : I.DemazureFiltration μ M) :
+    congr rfl e F = F := by
+  rw [show e = .refl A M from LinearEquiv.ext he, congr_refl, Equiv.refl_apply]
 
 /-- Transport along a composite is the composite of the transports. -/
 theorem congr_trans (h : I = J) (h' : J = K) (e : M ≃ₗ[A] M') (e' : M' ≃ₗ[A] M'') :
@@ -782,8 +820,7 @@ theorem N_eq_pow_smul_top_of_length_eq {i : ℕ}
   rw [h, F.length_quotient_N] at hlen
   have h0 : Module.length A (↥(F.N i) ⧸ (I ^ i • ⊤ : Submodule A M).comap (F.N i).subtype) = 0 :=
     WithTop.add_right_cancel (ENat.natCast_ne_top _) (hlen.symm.trans (zero_add _).symm)
-  rwa [Module.length_eq_zero_iff, Submodule.Quotient.subsingleton_iff,
-    Submodule.comap_subtype_eq_top] at h0
+  rwa [Module.length_eq_zero_iff, Submodule.Subquotient.subsingleton_iff] at h0
 
 end DemazureFiltration
 

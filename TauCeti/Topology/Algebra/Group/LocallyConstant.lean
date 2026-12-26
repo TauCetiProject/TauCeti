@@ -5,6 +5,7 @@ Authors: Claude
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Hom
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.Topology.Algebra.ClopenNhdofOne
 public import Mathlib.Topology.CompactOpen
@@ -29,7 +30,8 @@ Conversely, a continuous homomorphism to a `T₁` space with finite range has op
 (`MonoidHom.isOpen_ker_of_finite_range`), so on a compact group the kernel is open exactly when the
 range is finite (`MonoidHom.isOpen_ker_iff_finite_range`). These criteria also have additive forms.
 The pointwise inverse of a locally constant homomorphism to a commutative group is locally constant
-(`IsLocallyConstant.monoidHom_inv`).
+(`IsLocallyConstant.monoidHom_inv`). If a character becomes locally constant after extending
+scalars, it stays locally constant under further algebra maps (`IsLocallyConstant.map_algebraMap`).
 
 A locally constant function `f : G → A` on a topological group is constant near each point, but
 the neighbourhood on which it is constant depends on the point. On a *compact* group the
@@ -173,6 +175,20 @@ theorem IsLocallyConstant.monoidHom_inv {G M : Type*} [Monoid G] [TopologicalSpa
     [CommGroup M] {μ : G →* M} (hμ : IsLocallyConstant μ) : IsLocallyConstant ⇑(μ⁻¹) := by
   rw [show ⇑μ⁻¹ = (⇑μ)⁻¹ from funext (inv_apply μ)]
   exact hμ.inv
+
+/-- Local constancy of a base character after scalar extension persists along algebra maps. -/
+theorem IsLocallyConstant.map_algebraMap {Λ A B G : Type*} [CommSemiring Λ]
+    [Semiring A] [Semiring B] [Algebra Λ A] [Algebra Λ B] [Monoid G] [TopologicalSpace G]
+    {χ : G →* Λˣ} (hχ : IsLocallyConstant ((Units.map (algebraMap Λ A : Λ →* A)).comp χ))
+    (f : A →ₐ[Λ] B) :
+    IsLocallyConstant ((Units.map (algebraMap Λ B : Λ →* B)).comp χ) := by
+  let φ := Units.map (f : A →* B)
+  have he : (Units.map (algebraMap Λ B : Λ →* B)).comp χ =
+      φ.comp ((Units.map (algebraMap Λ A : Λ →* A)).comp χ) := by
+    ext g
+    simp [φ]
+  rw [he]
+  exact hχ.comp φ
 
 namespace IsLocallyConstant
 

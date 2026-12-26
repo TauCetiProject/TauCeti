@@ -36,6 +36,8 @@ larger classes, and Foundation and Extensionality are those of substructures.
   inherited membership.
 * `ZFClass.subtypeEmbedding`: a class embeds into the universe of sets.
 * `ZFClass.inclusion`: a class embeds into every class including it.
+* `FirstOrder.Language.Equiv.toMemRelIso`: an isomorphism of structures between two classes, as an
+  isomorphism of their membership relations.
 * `ZFSet.coeClassEquiv`: a set and the class of its members are isomorphic structures.
 * `ZFClass.IsTransitive.realize_val_comp`, `ZFClass.IsTransitive.formula_realize_val_comp`: `Δ₀`
   formulas are absolute between a transitive class and the universe of sets.
@@ -190,6 +192,34 @@ theorem IsTransitive.formula_realize_inclusion_comp {φ : Language.set.Formula �
 end Absoluteness
 
 end ZFClass
+
+namespace FirstOrder.Language.Equiv
+
+variable {C D : ZFClass.{u}}
+
+/-- An isomorphism of structures for the language of set theory between two classes of sets, as an
+isomorphism between their membership relations. -/
+def toMemRelIso (e : C ≃[Language.set] D) :
+    (fun a b : C ↦ (a : ZFSet.{u}) ∈ (b : ZFSet.{u})) ≃r
+      fun a b : D ↦ (a : ZFSet.{u}) ∈ (b : ZFSet.{u}) where
+  toEquiv := EquivLike.toEquiv e
+  map_rel_iff' {a b} := by
+    simpa only [ZFClass.relMap_mem, Function.comp_apply, Matrix.cons_val_zero,
+      Matrix.cons_val_one, EquivLike.coe_coe] using e.map_rel Language.mem ![a, b]
+
+/-- The isomorphism `FirstOrder.Language.Equiv.toMemRelIso` has the same underlying map. -/
+@[simp]
+theorem toMemRelIso_apply (e : C ≃[Language.set] D) (x : C) : e.toMemRelIso x = e x :=
+  (rfl)
+
+/-- The inverse of `FirstOrder.Language.Equiv.toMemRelIso` is the inverse isomorphism of
+structures. -/
+@[simp]
+theorem toMemRelIso_symm_apply (e : C ≃[Language.set] D) (x : D) :
+    e.toMemRelIso.symm x = e.symm x :=
+  (rfl)
+
+end FirstOrder.Language.Equiv
 
 namespace ZFSet
 

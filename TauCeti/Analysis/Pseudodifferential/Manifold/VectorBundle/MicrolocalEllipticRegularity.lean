@@ -322,7 +322,7 @@ private theorem restrictCLM_re_inner_quantizeDistribution_eq [SigmaCompactSpace 
     (TestFunction.monoCLM ℝ φ' : 𝓓((⊤ : Opens (CoordinateSpace n)), ℝ))
   -- `Op(b) U` paired with `φ v` is `U` paired with `Op(a') (φ v) = eW ∘ Op(a) (φ eV⁻¹ v)`.
   rw [Distribution.restrictCLM_apply, Distribution.restrictCLM_apply, Distribution.mapCLM_apply,
-    Distribution.mapCLM_apply, chartComponent_apply,
+    Distribution.mapCLM_apply, chartComponent_apply, coe_algebraMap,
     sectionPseudodifferentialDualCLM_smulLeftDualCLM_chartTestCLM hP hc hcE hcF ha hΘs hρ hΘ1 T
       hχφ (eV.symm v)
       (u := (w.hasCompactSupport.toSchwartzMap w.contDiff).postcompCLM (eV.symm : V' →L[ℂ] V))
@@ -1155,7 +1155,7 @@ theorem exists_sectionPseudodifferentialDualCLM_of_notMem_waveFrontSet
   rcases eq_or_ne ξ 0 with rfl | hξ
   · refine ⟨0, zero_mem _, fun h ↦ (mem_sectionClassicalCharacteristicSet_iff.1 h).1 rfl,
       fun h ↦ (mem_sectionClassicalCharacteristicSet_iff.1 h).1 neg_zero, ?_⟩
-    convert waveFrontSet_zero (I := 𝓘(ℝ, CoordinateSpace n)) (F := W) (V := F)
+    convert waveFrontSet_zero (I := 𝓘(ℝ, CoordinateSpace n)) (F := W) (V := F) (𝕜 := ℝ)
     ext
     simp [sectionPseudodifferentialDualCLM_apply]
   have hP := Distribution.isInvariantMicrolocalRegularity_isMicrolocallySmoothAt
@@ -1223,7 +1223,7 @@ private theorem exists_sectionPseudodifferentialDualCLM_zero_of_notMem_sobolevWa
   rcases eq_or_ne ξ 0 with rfl | hξ
   · refine ⟨0, zero_mem _, fun h ↦ (mem_sectionClassicalCharacteristicSet_iff.1 h).1 rfl,
       fun h ↦ (mem_sectionClassicalCharacteristicSet_iff.1 h).1 neg_zero, ?_⟩
-    convert sobolevWaveFrontSet_zero (I := 𝓘(ℝ, CoordinateSpace n)) (F := W) (V := F) s
+    convert sobolevWaveFrontSet_zero (I := 𝓘(ℝ, CoordinateSpace n)) (F := W) (V := F) (𝕜 := ℝ) s
     ext
     simp [sectionPseudodifferentialDualCLM_apply]
   have hP := Distribution.isInvariantMicrolocalRegularity_isMicrolocallySobolevAt
