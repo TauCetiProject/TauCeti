@@ -58,8 +58,9 @@ namespace TauCeti.MooreLoopSpace
 universe u
 
 /-- **Double loops of a homotopy retract.** If a pointed map `s : (X, x) → (Q, q)` has a left
-inverse `r` up to homotopy relative to `x`, then `r` is pointed and `Ω²s : Ω²X → Ω²Q`, on Moore double loop
-spaces, is injective on singular homology in every degree and with any coefficients. -/
+inverse `r` up to homotopy relative to `x`, then `r` is pointed and `Ω²s : Ω²X → Ω²Q`, on
+Moore double loop spaces, is injective on singular homology in every degree and with any
+coefficients. -/
 theorem injective_singularHomologyMap_map_map_of_homotopicRel {X Q : Type u} [TopologicalSpace X]
     [TopologicalSpace Q] {x : X} {q : Q} {s : C(X, Q)} {r : C(Q, X)} (hs : s x = q)
     (h : (r.comp s).HomotopicRel (ContinuousMap.id X) {x}) (k : Type u) [Ring k] (m : ℕ) :
