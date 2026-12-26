@@ -272,7 +272,7 @@ private theorem inv_smul_pow_mem_of_constantCoeff_eq_zero {t : K⟦X⟧}
   rcases lt_or_ge n p with hn | hn
   · simp [coeff_pow_eq_zero_of_lt h0 hn]
   refine pow_mul_mem_range p (mul_exponent_add_one_le (m := n - k) hp.out.two_le (by omega)) ?_
-  rw [pow_succ, mul_assoc, natCast_mul_inv_natCast_smul hp.out.ne_zero]
+  rw [pow_succ, mul_assoc, mul_smul_comm, inv_natCast_smul_natCast_mul hp.out.ne_zero]
   simpa only [← hk] using pow_mul_coeff_pow_mem_range ht h0 k n
 
 /-- If `f ∈ B` has constant coefficient `a` with `a ^ p / p ∈ D`, then `f ^ p / p ∈ B`. -/
@@ -311,7 +311,7 @@ theorem inv_smul_qInteger_mem_denominatorSeriesSubalgebra :
   refine ⟨p, ?_⟩
   have : p - 1 + 2 - p = 0 + 1 := by have := hp.out.two_le; omega
   rw [this, denominatorExponent_succ, denominatorExponent_zero, mul_zero, zero_add,
-    pow_succ, mul_assoc, natCast_mul_inv_natCast_smul hp.out.ne_zero]
+    pow_succ, mul_assoc, mul_smul_comm, inv_natCast_smul_natCast_mul hp.out.ne_zero]
   simp
 
 /-- The quotient `[p]_q / p` at `q = 1 + X` has an inverse in `B`. -/

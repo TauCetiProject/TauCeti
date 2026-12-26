@@ -67,9 +67,8 @@ def qDeRham : DeltaRing p ℤ_[p]⟦X⟧ :=
 theorem frobenius_qDeRham :
     letI := qDeRham p
     frobenius p ℤ_[p]⟦X⟧ = cyclotomicFrobenius p (AlgHom.id ℤ_[p] ℤ_[p]) := by
-  rw [frobenius_powerSeriesOneAddX, frobenius_padicInt]
-  ext f : 1
-  simp [cyclotomicFrobenius_apply, PowerSeries.frobeniusSubst_apply]
+  rw [frobenius_powerSeriesOneAddX, frobenius_padicInt,
+    cyclotomicFrobenius_eq_frobeniusSubst_comp_map, AlgHom.id_toRingHom]
 
 /-- For `TauCeti.DeltaRing.qDeRham`, `φ(q) = q ^ p`. -/
 theorem frobenius_one_add_X_qDeRham :

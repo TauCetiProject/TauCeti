@@ -33,7 +33,6 @@ over a division ring of characteristic zero.
 
 * `TauCeti.inv_natCast_smul_nsmul`: `(n : ℚ)⁻¹ • (n • x) = x` for `n ≠ 0`.
 * `TauCeti.inv_natCast_smul_natCast_mul`: `(n : ℚ)⁻¹ • (n * x) = x` for `n ≠ 0`.
-* `TauCeti.natCast_mul_inv_natCast_smul`: `n * ((n : ℚ)⁻¹ • x) = x` for `n ≠ 0`.
 * `TauCeti.inv_natCast_mul_smul_nsmul`: `((n * m : ℕ) : ℚ)⁻¹ • (n • x) = (m : ℚ)⁻¹ • x` for `n ≠ 0`.
 * `TauCeti.bijective_zsmul_of_ne_zero`: multiplication by a nonzero integer is bijective on a module
   over a division ring of characteristic zero.
@@ -62,12 +61,6 @@ number `n`. -/
 theorem inv_natCast_smul_natCast_mul {A : Type*} [Semiring A] [Module ℚ A] {n : ℕ} (hn : n ≠ 0)
     (x : A) : (n : ℚ)⁻¹ • ((n : A) * x) = x := by
   rw [← nsmul_eq_mul, inv_natCast_smul_nsmul hn]
-
-/-- Over a semiring that is a `ℚ`-module, multiplication by a nonzero natural number `n` undoes
-`(n : ℚ)⁻¹ •`. -/
-theorem natCast_mul_inv_natCast_smul {A : Type*} [Semiring A] [Module ℚ A] {n : ℕ} (hn : n ≠ 0)
-    (x : A) : (n : A) * ((n : ℚ)⁻¹ • x) = x := by
-  rw [← nsmul_eq_mul, ← Nat.cast_smul_eq_nsmul ℚ, smul_inv_smul₀ (Nat.cast_ne_zero.2 hn)]
 
 /-- In a `ℚ`-module, a factor `n ≠ 0` of `n * m` cancels against `n •`:
 `((n * m : ℕ) : ℚ)⁻¹ • (n • x) = (m : ℚ)⁻¹ • x`. -/

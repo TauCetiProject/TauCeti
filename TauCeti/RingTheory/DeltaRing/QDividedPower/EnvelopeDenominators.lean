@@ -29,8 +29,8 @@ Give `K⟦X⟧` a `δ`-structure with `δ (1 + X) = 0` for which `D → K⟦X⟧
 (`TauCeti.QCrys.denominatorSeriesSubalgebra`) of power series with controlled denominators,
 for instance in `D⟦X⟧`. If the constant coefficient `a` of the image of every element of `J`
 satisfies `a ^ p / p ∈ D`, the map extends uniquely to a `δ`-map `C → B`
-(`TauCeti.QCrys.existsUnique_completeEnvelope_algHom`). This rests on `B` being
-derived `(p, [p]_q)`-complete: as a `D`-module it is a product of copies of the image of `D`, and
+(`TauCeti.QCrys.existsUnique_completeEnvelope_algHom`). This rests on `B` being derived
+`(p, [p]_q)`-complete: as a `D`-module it is a product of copies of the image of `D`, and
 `[p]_q / p` is a unit in it.
 
 By `TauCeti.QCrys.exists_natCast_pow_mul_eq_add_of_mem_denominatorSeriesSubalgebra`, the image of
@@ -40,8 +40,8 @@ By `TauCeti.QCrys.exists_natCast_pow_mul_eq_add_of_mem_denominatorSeriesSubalgeb
 ## Main results
 
 * `TauCeti.QCrys.isDerivedComplete_denominatorSeriesSubalgebra`,
-  `TauCeti.QCrys.isDerivedComplete_sup_denominatorSeriesSubalgebra`: `B` is derived
-  `p`-complete, and derived `(p, [p]_q)`-complete.
+  `TauCeti.QCrys.isDerivedComplete_sup_denominatorSeriesSubalgebra`: `B` is derived `p`-complete,
+  and derived `(p, [p]_q)`-complete.
 * `TauCeti.QCrys.existsUnique_completeEnvelope_algHom`: the extension to `C`.
 
 ## References
@@ -82,13 +82,14 @@ private noncomputable def denominatorSeriesSubalgebraEquiv :
     (Subalgebra.mem_toSubmodule _).2 <| mem_denominatorSeriesSubalgebra_iff.2 fun n ↦ by
       obtain ⟨a, ha⟩ := (d n).property
       exact ⟨a, by simpa [e, hsmul, hpow] using ha⟩
-  LinearEquiv.ofBijective (e.codRestrict _ he)
+  .trans (.ofBijective (e.codRestrict _ he)
     ⟨fun d d' h ↦ funext fun n ↦ Subtype.ext <|
       smul_right_injective K (inv_ne_zero (hpow n)) <| by
         simpa [e] using congrArg (coeff n) (congrArg Subtype.val h), fun f ↦ by
-      choose d hd using mem_denominatorSeriesSubalgebra_iff.1 f.property
+      choose d hd using mem_denominatorSeriesSubalgebra_iff.1
+        ((Subalgebra.mem_toSubmodule _).1 f.property)
       refine ⟨fun n ↦ ⟨algebraMap D K (d n), d n, rfl⟩, Subtype.ext <| PowerSeries.ext fun n ↦ ?_⟩
-      simp [e, hd, hsmul, hpow]⟩
+      simp [e, hd, hsmul, hpow]⟩) (Subalgebra.toSubmoduleEquiv _)
 
 /-- If the image of `D` in `K` is derived complete for an ideal `I` of `D`, so is the
 `D`-module `B`. When `D → K` is injective the hypothesis says that `D` is derived `I`-complete

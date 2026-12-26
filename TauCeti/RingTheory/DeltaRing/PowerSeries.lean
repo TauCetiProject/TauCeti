@@ -86,7 +86,8 @@ distinguished exactly when its constant coefficient is.
   `TauCeti.DeltaRing.delta_one_add_X_powerSeriesOneAddX`,
   `TauCeti.DeltaRing.isDeltaMap_C_powerSeriesOneAddX`,
   `TauCeti.DeltaRing.isDeltaMap_algebraMap_powerSeriesOneAddX`,
-  `TauCeti.DeltaRing.isDeltaMap_constantCoeff_powerSeriesOneAddX`: the same for
+  `TauCeti.DeltaRing.isDeltaMap_constantCoeff_powerSeriesOneAddX`,
+  `TauCeti.DeltaRing.constantCoeff_delta_powerSeriesOneAddX`: the same for
   `TauCeti.DeltaRing.powerSeriesOneAddX`, with `δ (1 + X) = 0`.
 * `TauCeti.DeltaRing.isDistinguished_powerSeries_iff`,
   `TauCeti.DeltaRing.isDistinguished_powerSeriesOneAddX_iff`,
@@ -158,10 +159,8 @@ theorem IsFrobeniusLift.frobeniusSubst {σ : A →+* A} (hσ : IsFrobeniusLift p
 theorem IsFrobeniusLift.cyclotomicFrobenius {O : Type*} [CommRing O] [Algebra ℤ_[p] O]
     {σ : O →ₐ[ℤ_[p]] O} (hσ : IsFrobeniusLift p (σ : O →+* O)) :
     IsFrobeniusLift p (TauCeti.cyclotomicFrobenius p σ) := by
-  have h : (PowerSeries.frobeniusSubst O p : O⟦X⟧ →+* O⟦X⟧).comp (PowerSeries.map (σ : O →+* O)) =
-      TauCeti.cyclotomicFrobenius p σ := RingHom.ext fun f ↦ by
-    simp [cyclotomicFrobenius_apply, PowerSeries.frobeniusSubst_apply]
-  exact h ▸ hσ.frobeniusSubst
+  rw [cyclotomicFrobenius_eq_frobeniusSubst_comp_map]
+  exact hσ.frobeniusSubst
 
 section DeltaOneAddX
 
@@ -337,6 +336,14 @@ theorem isDeltaMap_constantCoeff_powerSeriesOneAddX :
   rw [isDeltaMap_iff_comp_frobenius hA, frobenius_powerSeriesOneAddX]
   ext f : 1
   simp
+
+/-- For `TauCeti.DeltaRing.powerSeriesOneAddX`, the constant coefficient of `δ f` is `δ` of the
+constant coefficient of `f`. -/
+theorem constantCoeff_delta_powerSeriesOneAddX (f : A⟦X⟧) :
+    letI := powerSeriesOneAddX p A hA
+    PowerSeries.constantCoeff (delta p f) = delta p (PowerSeries.constantCoeff f) := by
+  let := powerSeriesOneAddX p A hA
+  exact (isDeltaMap_constantCoeff_powerSeriesOneAddX hA).map_delta f
 
 /-- For `TauCeti.DeltaRing.powerSeriesOneAddX`, a power series is distinguished exactly when its
 constant coefficient, its value at `q = 1`, is. -/
