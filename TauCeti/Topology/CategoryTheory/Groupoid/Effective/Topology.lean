@@ -315,13 +315,13 @@ theorem t2Space_arrows_iff :
       subst x₂
       simp [Prefunctor.mapTotal, (toEffectiveQuotient_map_eq_iff hs).mpr hmem']
 
-/-- In an étale topological groupoid with Hausdorff arrows, closedness of the ineffective arrows
-makes the effective arrow space Hausdorff. -/
-theorem t2Space_arrows_of_isClosed_ineffectiveArrows [T2Space (Quiver.Total C)]
+/-- In an étale topological groupoid with Hausdorff object space, closedness of the ineffective
+arrows makes the effective arrow space Hausdorff. The arrow space of the groupoid itself need not
+be Hausdorff. -/
+theorem t2Space_arrows_of_isClosed_ineffectiveArrows [T2Space C]
     (hc : IsClosed (ineffectiveArrows C)) :
     T2Space (Quiver.Total (EffectiveQuotient C)) :=
-  (t2Space_arrows_iff hs).mpr
-    ⟨(IsTopologicalGroupoid.isEmbedding_unit C).t2Space, hc⟩
+  (t2Space_arrows_iff hs).mpr ⟨inferInstance, hc⟩
 
 /-- Every ineffective kernel of the effective quotient is trivial. -/
 @[simp]
