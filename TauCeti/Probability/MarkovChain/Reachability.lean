@@ -38,31 +38,39 @@ private theorem measurableSet_forall_reaches (κ : Kernel S S) :
   simp only [ofPred_forall]
   measurability
 
+private theorem measurableSet_forall_apply_singleton_ne_zero (κ : Kernel S S) :
+    MeasurableSet {w : ℕ → S | ∀ n, κ (w n) {w (n + 1)} ≠ 0} := by
+  simp only [ofPred_forall]
+  exact MeasurableSet.iInter fun n => (Set.to_countable {p : S × S | κ p.1 {p.2} ≠ 0}).measurableSet
+    |>.preimage (by fun_prop : Measurable fun w : ℕ → S => (w n, w (n + 1)))
+
+/-- Almost every chain path moves only along positive-mass transitions: at every time `n`, the
+transition from the state at time `n` to the state at time `n + 1` has positive mass.
+No finiteness or normalization of the initial measure is required. -/
+theorem ae_forall_apply_singleton_ne_zero (κ : Kernel S S) [IsMarkovKernel κ] (ν : Measure S) :
+    ∀ᵐ w ∂markovChainLaw ν κ, ∀ n, κ (w n) {w (n + 1)} ≠ 0 := by
+  have hp : MeasurableSet {p : S × S | κ p.1 {p.2} ≠ 0} := (Set.to_countable _).measurableSet
+  have hdirac (x : S) : ∀ᵐ w ∂markovChainLaw (Measure.dirac x) κ,
+      ∀ n, κ (w n) {w (n + 1)} ≠ 0 := by
+    refine ae_all_iff.2 fun n => ?_
+    apply (ae_map_iff (μ := markovChainLaw (Measure.dirac x) κ)
+      (p := fun p : S × S => κ p.1 {p.2} ≠ 0)
+      (f := fun w : ℕ → S => (w n, w (n + 1))) (by fun_prop) hp).1
+    rw [markovChainLaw_map_pair_succ, Measure.ae_compProd_iff hp]
+    exact ae_of_all _ fun y => ae_iff_of_countable.2 fun z hz => hz
+  rw [Measure.markovChainLaw_eq_comp]
+  exact Measure.ae_comp_of_ae_ae (κ.measurableSet_forall_apply_singleton_ne_zero)
+    (ae_of_all _ fun x => by simpa only [markovChainKernel_apply] using hdirac x)
+
 /-- Almost every chain path respects reachability between all ordered pairs of times.
 No finiteness or normalization of the initial measure is required. -/
 theorem ae_forall_reaches (κ : Kernel S S) [IsMarkovKernel κ]
     (ν : Measure S) :
     ∀ᵐ w ∂markovChainLaw ν κ, ∀ m n, m ≤ n → κ.Reaches (w m) (w n) := by
-  have hdirac (x : S) : ∀ᵐ w ∂markovChainLaw (Measure.dirac x) κ,
-      ∀ m n, m ≤ n → κ.Reaches (w m) (w n) := by
-    have hstep : ∀ᵐ w ∂markovChainLaw (Measure.dirac x) κ,
-        ∀ n, κ.Reaches (w n) (w (n + 1)) := by
-      refine ae_all_iff.2 fun n => ?_
-      have hp : MeasurableSet {p : S × S | κ.Reaches p.1 p.2} :=
-        (Set.to_countable _).measurableSet
-      apply (ae_map_iff (μ := markovChainLaw (Measure.dirac x) κ)
-        (p := fun p : S × S => κ.Reaches p.1 p.2)
-        (f := fun w : ℕ → S => (w n, w (n + 1))) (by fun_prop) hp).1
-      rw [markovChainLaw_map_pair_succ, Measure.ae_compProd_iff hp]
-      exact ae_of_all _ fun y => ae_iff_of_countable.2 fun z hz =>
-        reaches_of_pos (pos_iff_ne_zero.2 hz)
-    filter_upwards [hstep] with w hw m n hmn
-    induction n, hmn using Nat.le_induction with
-    | base => exact Reaches.refl _
-    | succ n _ ih => exact ih.trans (hw n)
-  rw [Measure.markovChainLaw_eq_comp]
-  exact Measure.ae_comp_of_ae_ae (κ.measurableSet_forall_reaches) (ae_of_all _ fun x => by
-    simpa only [markovChainKernel_apply] using hdirac x)
+  filter_upwards [κ.ae_forall_apply_singleton_ne_zero ν] with w hw m n hmn
+  induction n, hmn using Nat.le_induction with
+  | base => exact Reaches.refl _
+  | succ n _ ih => exact ih.trans (reaches_of_pos (pos_iff_ne_zero.2 (hw n)))
 
 /-- Absorption is permanent: if one step of `κ` keeps the state `a` fixed, almost every chain path
 that is at `a` at some time stays at `a` at every later time. -/
@@ -97,6 +105,14 @@ namespace ProbabilityTheory.HasLaw
 variable {S Ω : Type*} [MeasurableSpace S] [Countable S] [MeasurableSingletonClass S]
   [MeasurableSpace Ω] {κ : Kernel S S} [IsMarkovKernel κ]
   {ν : Measure S} {μ : Measure Ω} {X : ℕ → Ω → S}
+
+/-- Every realization of a countable-state chain almost surely moves only along positive-mass
+transitions, not just the canonical path. -/
+theorem ae_forall_apply_singleton_ne_zero
+    (h : HasLaw (fun ω n => X n ω) (markovChainLaw ν κ) μ) :
+    ∀ᵐ ω ∂μ, ∀ n, κ (X n ω) {X (n + 1) ω} ≠ 0 :=
+  (h.ae_iff (measurableSet_setOfPred.1 (κ.measurableSet_forall_apply_singleton_ne_zero))).2
+    (κ.ae_forall_apply_singleton_ne_zero ν)
 
 /-- Reachability along all pairs of observation times holds in every realization of a
 countable-state chain, not just on the canonical path space. -/

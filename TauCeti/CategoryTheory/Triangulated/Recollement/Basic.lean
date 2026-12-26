@@ -13,7 +13,9 @@ public import Mathlib.CategoryTheory.Triangulated.Pretriangulated
 
 In a recollement of triangulated categories `Z`, `D`, `U` one has functors `i* ⊣ i_* ⊣ i!` between
 `Z` and `D`, functors `j_! ⊣ j* ⊣ j_*` between `U` and `D`, and `j* i_* = 0`. This file proves
-consequences of these data with plain arguments, without bundling the recollement.
+consequences of these data with plain arguments, without bundling the recollement. The bundled
+data are in `TauCeti.CategoryTheory.Recollement`, whose triangles are constructed in
+`TauCeti.CategoryTheory.Triangulated.Recollement.Triangle`.
 
 The vanishing `i* j_! = 0` and `i! j_* = 0`, which holds for adjunctions in general, is in
 `CategoryTheory.Adjunction.isZero_comp_left_obj` and
@@ -30,8 +32,8 @@ In the statements, `F`, `G` and `R` stand for `j_!`, `j*` and `i_*`.
 * `CategoryTheory.Pretriangulated.Triangle.isZero_obj_iff_mem_essImage`: for an object `X` in a
   distinguished triangle as above, `G X` is zero if and only if `X` is in the essential image of
   `R`.
-* `TauCeti.CategoryTheory.Recollement.kernel_eq_essImage`: if each object has such a triangle, the
-  kernel of `G` is the essential image of `R`.
+* `CategoryTheory.Pretriangulated.kernel_eq_essImage_of_distTriang`: if each object has such a
+  triangle, the kernel of `G` is the essential image of `R`.
 
 ## References
 
@@ -65,7 +67,8 @@ theorem CategoryTheory.Pretriangulated.Triangle.isZero_obj_iff_mem_essImage (T :
 morphisms, that `G (R z)` is zero for each `z`, and that each object `X` of `D` is in a
 distinguished triangle `F (G X) → X → R z → `. Then the kernel of `G` is the essential image of
 `R`. -/
-theorem TauCeti.CategoryTheory.Recollement.kernel_eq_essImage [F.PreservesZeroMorphisms]
+theorem CategoryTheory.Pretriangulated.kernel_eq_essImage_of_distTriang
+    [F.PreservesZeroMorphisms]
     (hGR : ∀ z, IsZero (G.obj (R.obj z)))
     (h : ∀ X : D, ∃ (z : Z) (f : F.obj (G.obj X) ⟶ X) (g : X ⟶ R.obj z)
       (δ : R.obj z ⟶ (F.obj (G.obj X))⟦(1 : ℤ)⟧), Triangle.mk f g δ ∈ distTriang D) :
