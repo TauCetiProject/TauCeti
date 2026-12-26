@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Basic
+public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Pullback
 public import TauCeti.AlgebraicGeometry.LineBundle.RealPicard
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.RealDegree
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.BaseChange
@@ -30,8 +30,8 @@ of the `ωᵢ`, and so depends only on these classes. It is an expansion over al
 only the diagonal ones: if `(a²) = (b²) = 0` and `(a · b) = 1` on a surface, then `[a] + [b]` has
 self-intersection `2`.
 
-Both are symmetric, invariant under extension of the ground field, and on a curve they are the
-real-linear extension of the degree.
+Both are symmetric, invariant under extension of the ground field, satisfy the projection formula for
+finite flat morphisms, and on a curve they are the real-linear extension of the degree.
 
 ## Main declarations
 
@@ -45,6 +45,8 @@ real-linear extension of the degree.
   combinations depends only on the real classes.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.realEulerIntersectionForm_baseChange_pullback`:
   extension of the ground field.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.realEulerIntersectionForm_pullback_eq_finrank_mul`: the
+  projection formula for finite flat morphisms.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.formalEulerIntersectionForm_mapDomain_pullback_unique`:
   the form with one argument on a curve is the degree.
 
@@ -183,6 +185,48 @@ theorem realEulerIntersectionForm_eq_zero_of_lt (h : topologicalKrullDim X < Fin
     simp
 
 end Real
+
+/-! ### The projection formula for finite flat morphisms -/
+
+section FiniteFlat
+
+variable {Y : Scheme.{u}} [Y.Over (Spec (.of k))] [IsProper (Y ↘ Spec (.of k))]
+  [IrreducibleSpace Y] (hY : topologicalKrullDim Y ≤ Fintype.card ι) (f : X ⟶ Y) [IsFinite f]
+  [Flat f] [f.IsOver (Spec (.of k))]
+
+include hY in
+/-- **The projection formula for finite flat morphisms**, for formal combinations: for `Y`
+irreducible and proper over `k` of dimension at most `|ι|`, and `f : X ⟶ Y` finite flat over `k`,
+pullback along `f` multiplies the form by the rank of `f` at any point. -/
+theorem formalEulerIntersectionForm_mapDomain_pullback_eq_finrank_mul
+    (ω : ι → LineBundleClass Y →₀ ℝ) (y : Y) :
+    formalEulerIntersectionForm k (fun i ↦ (ω i).mapDomain (pullback f)) =
+      f.finrank y * formalEulerIntersectionForm k ω := by
+  classical
+  rw [formalEulerIntersectionForm, Finsupp.multilinearCombination_mapDomain,
+    Finsupp.multilinearCombination_apply, formalEulerIntersectionForm_apply, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  rw [eulerIntersectionNumber_pullback_eq_finrank_mul k hY f a y]
+  push_cast
+  rw [smul_eq_mul]
+  ring
+
+/-- **The projection formula for finite flat morphisms**, for classes in `Pic(Y) ⊗ ℝ`: for `Y`
+irreducible and proper over `k` of dimension at most `|ι|`, and `f : X ⟶ Y` finite flat over `k`,
+pullback along `f` multiplies the real intersection form by the rank of `f` at any point. -/
+theorem realEulerIntersectionForm_pullback_eq_finrank_mul [IsProper (X ↘ Spec (.of k))]
+    (hX : topologicalKrullDim X ≤ Fintype.card ι)
+    (x : ι → ℝ ⊗[ℤ] Additive (LineBundleClass Y)) (y : Y) :
+    realEulerIntersectionForm k hX (fun i ↦ f.picardPullbackLinearMap.baseChange ℝ (x i)) =
+      f.finrank y * realEulerIntersectionForm k hY x := by
+  choose ω hω using fun i ↦ Y.formalToRealPicard_surjective (x i)
+  obtain rfl := funext hω
+  simp_rw [← Scheme.Hom.formalToRealPicard_mapDomain_pullback]
+  rw [realEulerIntersectionForm_formalToRealPicard,
+    formalEulerIntersectionForm_mapDomain_pullback_eq_finrank_mul k hY f ω y,
+    realEulerIntersectionForm_formalToRealPicard]
+
+end FiniteFlat
 
 /-! ### Extension of the ground field -/
 
