@@ -54,6 +54,9 @@ take energies with values in `(-∞, ∞]`; here `φ` may take the value `⊥`, 
   `|∂φ|(y) ≤ d(x, y) / τ` for `y ∈ J_τ x`.
 * `TauCeti.apply_add_sum_le_of_forall_mem_moreauYosidaResolvent`: the discrete energy estimate
   `φ (u N) + ∑_{n < N} d(u n, u (n + 1))² / (2τ) ≤ φ (u 0)` along a minimizing movement sequence.
+* `TauCeti.sum_dist_sq_le_of_forall_mem_moreauYosidaResolvent`: its real form
+  `∑_{n < N} d(u n, u (n + 1))² ≤ 2τ (φ (u 0) - φ (u N))` on a pseudometric space, for real
+  energies.
 * `TauCeti.moreauYosida_eq_iInf` and `TauCeti.mem_moreauYosidaResolvent_iff_isMinOn`: on a
   pseudometric space, `φ_τ(x)` is the infimum of the penalized energy over all points and `J_τ x`
   is its set of global minimizers; `TauCeti.apply_add_le_apply_add_of_mem_moreauYosidaResolvent`
@@ -380,6 +383,39 @@ theorem apply_add_le_apply_add_of_mem_moreauYosidaResolvent (hτ : 0 < τ)
       φ z + ((dist x z ^ 2 / (2 * τ) : ℝ) : EReal) := by
   rw [mem_moreauYosidaResolvent_iff_isMinOn, isMinOn_univ_iff] at hy
   simpa only [coe_edist_sq_div_eq_coe_dist_sq_div hτ] using hy z
+
+/-- **Discrete energy estimate, in real numbers.** Along a minimizing movement sequence with time
+step `τ` whose energies at times `0` and `N` are the real numbers `a` and `b`, the squared lengths
+of the first `N` steps add up to at most `2τ (a - b)`. For `τ = 0` every step has length `0`. -/
+theorem sum_dist_sq_le_of_forall_mem_moreauYosidaResolvent {u : ℕ → X}
+    (hu : ∀ n, u (n + 1) ∈ moreauYosidaResolvent φ τ (u n)) {N : ℕ} {a b : ℝ}
+    (ha : φ (u 0) = a) (hb : φ (u N) = b) :
+    ∑ n ∈ Finset.range N, dist (u n) (u (n + 1)) ^ 2 ≤ 2 * τ * (a - b) := by
+  have h := apply_add_sum_le_of_forall_mem_moreauYosidaResolvent hu N
+  rw [ha, hb] at h
+  -- The accumulated penalty is finite, since the energies at both ends are.
+  have hS : (∑ n ∈ Finset.range N, edist (u n) (u (n + 1)) ^ 2 / (2 * τ) : ℝ≥0∞) ≠ ⊤ := by
+    intro hS
+    rw [hS, EReal.coe_ennreal_top, EReal.coe_add_top, top_le_iff] at h
+    exact EReal.coe_ne_top a h
+  have hfin := ENNReal.sum_ne_top.1 hS
+  rcases eq_or_ne τ 0 with rfl | hτ
+  · -- With `τ = 0` a finite penalty forces every step to have length `0`.
+    refine (Finset.sum_eq_zero fun n hn ↦ ?_).le.trans_eq (by simp)
+    have he : edist (u n) (u (n + 1)) ^ 2 = 0 := by
+      by_contra hne
+      exact hfin n hn (ENNReal.div_eq_top_iff.2 (Or.inl ⟨hne, by simp⟩))
+    simp [dist_edist, (pow_eq_zero_iff two_ne_zero).1 he]
+  rw [← EReal.coe_ennreal_toReal hS, ← EReal.coe_add, EReal.coe_le_coe_iff,
+    ENNReal.toReal_sum hfin] at h
+  have hsum : ∑ n ∈ Finset.range N, (edist (u n) (u (n + 1)) ^ 2 / (2 * τ)).toReal =
+      (∑ n ∈ Finset.range N, dist (u n) (u (n + 1)) ^ 2) / (2 * τ) := by
+    rw [Finset.sum_div]
+    refine Finset.sum_congr rfl fun n _ ↦ ?_
+    simp only [ENNReal.toReal_div, ENNReal.toReal_pow, ENNReal.toReal_mul, ← dist_edist,
+      ENNReal.toReal_ofNat, ENNReal.coe_toReal]
+  rw [hsum, ← le_sub_iff_add_le', div_le_iff₀ (by positivity)] at h
+  linarith
 
 end PseudoMetricSpace
 
