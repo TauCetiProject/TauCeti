@@ -188,9 +188,15 @@ commutative `A`-algebra `R`, with basis `1 ⊗ Fᵢ^(j) v_λ`, `0 ≤ j ≤ n`, 
 noncomputable def baseChangeWeylLatticeBasisOfSubsingleton [Subsingleton ι] (i : ι) {n : ℕ}
     (hn : D.coweight lam i = n) :
     Basis (Fin (n + 1)) R (R ⊗[ℤ[T;T⁻¹]] weylLattice D K lam) :=
-  Algebra.TensorProduct.basis R ((weylLatticeBasisOfSubsingleton i hn).map
-    ((Submodule.restrictScalarsEquiv (S := ℤ[T;T⁻¹])
-      (p := weylLattice D K lam)).restrictScalars ℤ[T;T⁻¹]))
+  Algebra.TensorProduct.basis R (weylLatticeModuleBasisOfSubsingleton i hn)
+
+/-- The basis of `R ⊗_A V_A(λ)` is the image of the basis `weylLatticeModuleBasisOfSubsingleton` of
+`V_A(λ)`. -/
+theorem baseChangeWeylLatticeBasisOfSubsingleton_eq_one_tmul [Subsingleton ι] (i : ι) {n : ℕ}
+    (hn : D.coweight lam i = n) (j : Fin (n + 1)) :
+    baseChangeWeylLatticeBasisOfSubsingleton (K := K) R i hn j =
+      (1 : R) ⊗ₜ[ℤ[T;T⁻¹]] weylLatticeModuleBasisOfSubsingleton i hn j := by
+  rw [baseChangeWeylLatticeBasisOfSubsingleton, Algebra.TensorProduct.basis_apply]
 
 @[simp]
 theorem baseChangeWeylLatticeBasisOfSubsingleton_apply [Subsingleton ι] (i : ι) {n : ℕ}
@@ -199,13 +205,10 @@ theorem baseChangeWeylLatticeBasisOfSubsingleton_apply [Subsingleton ι] (i : ι
       (1 : R) ⊗ₜ[ℤ[T;T⁻¹]]
         ((⟨_, quantumDividedPower_f_mem_integralForm (D := D) (K := K) i j⟩ : integralForm D K) •
           weylLatticeHighestVector D K lam) := by
-  rw [baseChangeWeylLatticeBasisOfSubsingleton, Algebra.TensorProduct.basis_apply, Basis.map_apply]
-  congr 1
-  refine Subtype.ext ?_
-  rw [LinearEquiv.restrictScalars_apply, Submodule.coe_smul, coe_weylLatticeHighestVector,
-    Subalgebra.smul_def]
-  -- `Submodule.restrictScalarsEquiv` does not change the underlying vector.
-  exact coe_weylLatticeBasisOfSubsingleton_apply i hn j
+  rw [baseChangeWeylLatticeBasisOfSubsingleton_eq_one_tmul]
+  refine congrArg _ (Subtype.ext ?_)
+  rw [coe_weylLatticeModuleBasisOfSubsingleton_apply, Submodule.coe_smul,
+    coe_weylLatticeHighestVector, Subalgebra.smul_def]
 
 /-- **Rank one**: with one simple root `i` and `⟨λ, hᵢ⟩ = n ≥ 0`, `R ⊗_A V_A(λ)` has rank `n + 1`
 over every nontrivial commutative `A`-algebra `R`, when `A → K` is injective. -/
