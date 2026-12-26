@@ -98,19 +98,14 @@ private theorem not_isCollinear_of_coordinate_subset {s : Set (ℙ K (Fin 3 → 
     (h₀ : e₀ K ∈ s) (h₁ : e₁ K ∈ s) (h₂ : e₂ K ∈ s) : ¬ IsCollinear s := fun hs =>
   not_isCollinear_e₀_e₁_e₂ <| isCollinear_subset _ _ (by simp [Set.insert_subset_iff, *]) hs
 
-/-- A set of points with one point listed twice in front is collinear. -/
-private theorem isCollinear_triple_self (x y : ℙ K (Fin 3 → K)) : IsCollinear {x, x, y} := by
-  simpa using isCollinear_pair x y
-
 /-- The perspectivity through `A` cannot be dropped from Desargues' theorem: over every division
 ring, the triangles `A, B, C = [1:0:0], [0:1:0], [0:0:1]` and `A', B', C' = B, C, A`, with
 `O = [0:0:1]`, satisfy every other hypothesis, and their meets `X = [0:1:0]`, `Y = [1:0:0]`,
-`Z = [0:0:1]` are not collinear. (By `Projectivization.desargues`, `{O, A, A'}` is then not
-collinear.) -/
+`Z = [0:0:1]` are not collinear, while `{O, A, A'}` is not collinear. -/
 theorem exists_not_isCollinear_of_not_perspective :
     ∃ O A B C A' B' C' X Y Z : ℙ K (Fin 3 → K),
       ¬ IsCollinear {A, B, C} ∧ ¬ IsCollinear {A', B', C'} ∧
-      IsCollinear {O, B, B'} ∧ IsCollinear {O, C, C'} ∧
+      ¬ IsCollinear {O, A, A'} ∧ IsCollinear {O, B, B'} ∧ IsCollinear {O, C, C'} ∧
       ¬ IsCollinear {A, B, A', B'} ∧ ¬ IsCollinear {A, C, A', C'} ∧
       ¬ IsCollinear {B, C, B', C'} ∧
       IsCollinear {A, B, X} ∧ IsCollinear {A', B', X} ∧
@@ -119,6 +114,7 @@ theorem exists_not_isCollinear_of_not_perspective :
       ¬ IsCollinear {X, Y, Z} :=
   ⟨e₂ K, e₀ K, e₁ K, e₂ K, e₁ K, e₂ K, e₀ K, e₁ K, e₀ K, e₂ K,
     not_isCollinear_e₀_e₁_e₂, not_isCollinear_of_coordinate_subset (by simp) (by simp) (by simp),
+    not_isCollinear_of_coordinate_subset (by simp) (by simp) (by simp),
     isCollinear_triple_left_self _ _, isCollinear_triple_self _ _,
     not_isCollinear_of_coordinate_subset (by simp) (by simp) (by simp),
     not_isCollinear_of_coordinate_subset (by simp) (by simp) (by simp),
@@ -130,11 +126,11 @@ theorem exists_not_isCollinear_of_not_perspective :
 
 /-- A triangle of Desargues' theorem cannot be degenerate: over every division ring,
 `O = A = B = C = [1:1:1]` and the coordinate points `A', B', C' = [1:0:0], [0:1:0], [0:0:1]`
-satisfy every other hypothesis, and their meets `X = A'`, `Y = C'`, `Z = B'` are not
-collinear. -/
+make `{A, B, C}` collinear and satisfy every other hypothesis, and their meets `X = A'`,
+`Y = C'`, `Z = B'` are not collinear. -/
 theorem exists_not_isCollinear_of_degenerate :
     ∃ O A B C A' B' C' X Y Z : ℙ K (Fin 3 → K),
-      ¬ IsCollinear {A', B', C'} ∧
+      IsCollinear {A, B, C} ∧ ¬ IsCollinear {A', B', C'} ∧
       IsCollinear {O, A, A'} ∧ IsCollinear {O, B, B'} ∧ IsCollinear {O, C, C'} ∧
       ¬ IsCollinear {A, B, A', B'} ∧ ¬ IsCollinear {A, C, A', C'} ∧
       ¬ IsCollinear {B, C, B', C'} ∧
@@ -153,8 +149,8 @@ theorem exists_not_isCollinear_of_degenerate :
       ¬ IsCollinear {p₁₁₁ K, p₁₁₁ K, x, y} := fun h' =>
     h (isCollinear_subset _ _ (by simp [Set.insert_subset_iff]) h')
   exact ⟨p₁₁₁ K, p₁₁₁ K, p₁₁₁ K, p₁₁₁ K, e₀ K, e₁ K, e₂ K, e₀ K, e₂ K, e₁ K,
-    not_isCollinear_e₀_e₁_e₂, isCollinear_triple_self _ _, isCollinear_triple_self _ _,
-    isCollinear_triple_self _ _, hsub h₀₁, hsub h₀₂, hsub h₁₂,
+    isCollinear_triple_self _ _, not_isCollinear_e₀_e₁_e₂, isCollinear_triple_self _ _,
+    isCollinear_triple_self _ _, isCollinear_triple_self _ _, hsub h₀₁, hsub h₀₂, hsub h₁₂,
     isCollinear_triple_self _ _, isCollinear_triple_left_self _ _,
     isCollinear_triple_self _ _, isCollinear_triple_right_self _ _,
     isCollinear_triple_self _ _, isCollinear_triple_left_self _ _,
@@ -168,6 +164,7 @@ theorem exists_not_isCollinear_of_isCollinear_sides :
     ∃ O A B C A' B' C' X Y Z : ℙ K (Fin 3 → K),
       ¬ IsCollinear {A, B, C} ∧ ¬ IsCollinear {A', B', C'} ∧
       IsCollinear {O, A, A'} ∧ IsCollinear {O, B, B'} ∧ IsCollinear {O, C, C'} ∧
+      IsCollinear {A, B, A', B'} ∧
       ¬ IsCollinear {A, C, A', C'} ∧ ¬ IsCollinear {B, C, B', C'} ∧
       IsCollinear {A, B, X} ∧ IsCollinear {A', B', X} ∧
       IsCollinear {A, C, Y} ∧ IsCollinear {A', C', Y} ∧
@@ -186,6 +183,7 @@ theorem exists_not_isCollinear_of_isCollinear_sides :
   exact ⟨e₁ K, e₀ K, e₁ K, e₂ K, e₁ K, e₀ K, p₀₁₁ K, e₀ K, e₂ K, p₀₁₁ K,
     not_isCollinear_e₀_e₁_e₂, h₁₀, isCollinear_triple_left_self _ _,
     isCollinear_triple_self _ _, hq,
+    by simpa using isCollinear_pair (e₁ K) (e₀ K),
     not_isCollinear_of_coordinate_subset (by simp) (by simp) (by simp),
     not_isCollinear_of_coordinate_subset (by simp) (by simp) (by simp),
     isCollinear_triple_left_self _ _, isCollinear_triple_right_self _ _,
