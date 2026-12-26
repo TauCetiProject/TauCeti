@@ -29,9 +29,9 @@ deformations: frames at the places of a set `T` produce well-defined local lifts
 
 Along a quotient map `ι : Δ →ₜ* Γ` of topological groups, restriction is injective, and its image
 consists of the lifts trivial on the kernel of `ι`. Lifts are often automatically trivial there:
-if `ρ₀` is trivial on a pro-`ℓ` subgroup and the residue characteristic of `k` is prime to `ℓ`,
-every lift of `ρ₀` is trivial on it, since its values there have order both a power of the residue
-characteristic and a power of `ℓ`.
+if `ρ₀` is trivial on a pro-`ℓ` subgroup and `ℓ` is nonzero in `k`, every lift of `ρ₀` is trivial on
+it, since its values there have order a power of `ℓ` and lie in the strict kernel, which has no such
+torsion.
 
 ## Main definitions
 
@@ -54,7 +54,7 @@ characteristic and a power of `ℓ`.
 * `TauCeti.Deformation.Lift.exists_restrict_eq_iff`: a lift of `ρ₀ ∘ ι`, for a quotient map `ι`, is
   a restriction exactly when it is trivial on the kernel of `ι`.
 * `TauCeti.Deformation.Lift.le_ker_of_isProP`: a lift is trivial on every pro-`ℓ` subgroup on which
-  the residual representation is trivial, when the residue characteristic is prime to `ℓ`.
+  the residual representation is trivial, when `ℓ` is nonzero in `k`.
 
 ## References
 
@@ -245,21 +245,37 @@ theorem restrictEquiv_apply {ι : Δ →ₜ* Γ} (hι : Topology.IsQuotientMap �
     (ρ : Lift ρ₀ A) : restrictEquiv hι h ρ = ρ.restrict ι :=
   (rfl)
 
-/-- **Lifts stay trivial on pro-`ℓ` subgroups.** If `m` vanishes in `k` and is prime to `ℓ`, a lift
-of `ρ₀` is trivial on every pro-`ℓ` subgroup on which `ρ₀` is trivial: its values there lie in the
-strict kernel, whose elements have order dividing a power of `m`, and in a finite `ℓ`-group. -/
-theorem le_ker_of_isProP {P : Subgroup Γ} {ℓ m : ℕ} (hP : IsProP ℓ P) (hm : (m : k) = 0)
-    (hmℓ : m.Coprime ℓ) (hρ₀ : P ≤ ρ₀.ker) (ρ : Lift ρ₀ A) : P ≤ ρ.toMonoidHom.ker := by
+/-- The lift of `ρ₀` attached to `ρ` by the inverse of `restrictEquiv` restricts to `ρ`. -/
+@[simp]
+theorem restrict_restrictEquiv_symm {ι : Δ →ₜ* Γ} (hι : Topology.IsQuotientMap ι)
+    (h : ∀ ρ : Lift (ρ₀.comp (ι : Δ →* Γ)) A, (ι : Δ →* Γ).ker ≤ ρ.toMonoidHom.ker)
+    (ρ : Lift (ρ₀.comp (ι : Δ →* Γ)) A) : ((restrictEquiv hι h).symm ρ).restrict ι = ρ := by
+  rw [← restrictEquiv_apply hι h, Equiv.apply_symm_apply]
+
+/-- The lift of `ρ₀` attached to `ρ` by the inverse of `restrictEquiv` takes the value `ρ x` at
+`ι x`. -/
+@[simp]
+theorem restrictEquiv_symm_apply_apply {ι : Δ →ₜ* Γ} (hι : Topology.IsQuotientMap ι)
+    (h : ∀ ρ : Lift (ρ₀.comp (ι : Δ →* Γ)) A, (ι : Δ →* Γ).ker ≤ ρ.toMonoidHom.ker)
+    (ρ : Lift (ρ₀.comp (ι : Δ →* Γ)) A) (x : Δ) : (restrictEquiv hι h).symm ρ (ι x) = ρ x := by
+  rw [← restrict_apply, restrict_restrictEquiv_symm]
+
+/-- **Lifts stay trivial on pro-`ℓ` subgroups.** If `ℓ` is nonzero in `k`, a lift of `ρ₀` is trivial
+on every pro-`ℓ` subgroup on which `ρ₀` is trivial: its values there lie in an `ℓ`-group and in the
+strict kernel, which has no torsion of order invertible in `k`. -/
+theorem le_ker_of_isProP {P : Subgroup Γ} {ℓ : ℕ} (hP : IsProP ℓ P) (hℓ : (ℓ : k) ≠ 0)
+    (hρ₀ : P ≤ ρ₀.ker) (ρ : Lift ρ₀ A) : P ≤ ρ.toMonoidHom.ker := by
   intro x hx
   have hopen : IsOpen ((ρ.toMonoidHom.domRestrict P).ker : Set P) := by
     rw [MonoidHom.coe_ker]
     exact (ρ.isLocallyConstant.comp_continuous continuous_subtypeVal).isOpen_fiber 1
   obtain ⟨t, ht⟩ := hP.isPGroup_range _ hopen ⟨ρ x, ⟨x, hx⟩, rfl⟩
-  obtain ⟨s, hs⟩ := exists_pow_pow_eq_one_of_mem_strictKernel hm (a := ρ x) (by
-    rw [mem_strictKernel_iff, map_augmentation_apply]
-    exact hρ₀ hx)
-  have hgcd := pow_gcd_eq_one.mpr ⟨congrArg Subtype.val ht, hs⟩
-  rwa [((hmℓ.pow s t).symm).gcd_eq_one, pow_one] at hgcd
+  refine eq_one_of_pow_eq_one_of_mem_strictKernel (a := ρ x) (r := ℓ ^ t) ?_ ?_
+    (congrArg Subtype.val ht)
+  · rw [Nat.cast_pow]
+    exact pow_ne_zero t hℓ
+  · rw [mem_strictKernel_iff, map_augmentation_apply]
+    exact hρ₀ hx
 
 end Quotient
 

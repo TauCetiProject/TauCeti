@@ -165,20 +165,13 @@ theorem det_residual_eq (g : IwasawaGroup K) :
 theorem isOfFinOrder_apply (g : IwasawaGroup K) : IsOfFinOrder (ρbar g) :=
   ρbar.isOfFinOrder_of_finite_range h.isLocallyConstant.range_finite g
 
-/-- The field `k` has positive characteristic prime to `q`: the order `m` of the transvection
-`ρbar(τ)` vanishes in `k`, and it is prime to `q` since `σ` conjugates `ρbar(τ)` to its `q`-th
-power. -/
-theorem exists_natCast_eq_zero : ∃ m : ℕ, m ≠ 0 ∧ (m : k) = 0 ∧ (Nat.card 𝓀[K]).Coprime m := by
-  have hfin := h.isOfFinOrder_apply (iwasawaTau K)
-  refine ⟨orderOf (ρbar (iwasawaTau K)), hfin.orderOf_pos.ne', ?_,
-    coprime_orderOf_of_mul_mul_inv_eq_pow hfin (s := ρbar (iwasawaSigma K)) ?_⟩
-  · have hpow := one_add_pow_of_sq_eq_zero h.coe_apply_iwasawaTau_sub_one_sq_eq_zero
-      (orderOf (ρbar (iwasawaTau K)))
-    rw [add_sub_cancel, ← Units.val_pow_eq_pow_val, pow_orderOf_eq_one,
-      h.coe_apply_iwasawaTau] at hpow
-    simpa [-nsmul_eq_mul] using congrFun (congrFun hpow.symm 0) 1
-  · simpa only [map_mul, map_inv, map_pow] using
-      congrArg ρbar (iwasawaSigma_mul_iwasawaTau_mul_inv K)
+/-- The field `k` has positive characteristic: the transvection `ρbar(τ)` has finite order. -/
+theorem exists_natCast_eq_zero : ∃ m : ℕ, m ≠ 0 ∧ (m : k) = 0 := by
+  obtain ⟨m, hm, h1⟩ := isOfFinOrder_iff_pow_eq_one.mp (h.isOfFinOrder_apply (iwasawaTau K))
+  refine ⟨m, hm.ne', ?_⟩
+  have hpow := one_add_pow_of_sq_eq_zero h.coe_apply_iwasawaTau_sub_one_sq_eq_zero m
+  rw [add_sub_cancel, ← Units.val_pow_eq_pow_val, h1, h.coe_apply_iwasawaTau] at hpow
+  simpa [-nsmul_eq_mul] using congrFun (congrFun hpow.symm 0) 1
 
 end IsUnipotentInertiaNormalForm
 
@@ -317,7 +310,7 @@ private theorem exists_lift_of_intertwiningPair
       ρbar (iwasawaSigma K) :=
     Units.ext (by rw [GeneralLinearGroup.val_map_apply, hF, RingHom.coe_coe, hσ])
   -- The elements `T` and `F` have finite order because their reductions do.
-  obtain ⟨m, hm₀, hm, -⟩ := h.exists_natCast_eq_zero
+  obtain ⟨m, hm₀, hm⟩ := h.exists_natCast_eq_zero
   obtain ⟨φ, hφ, hφσ, hφτ⟩ := IwasawaGroup.exists_isLocallyConstant_monoidHom K
     ((isOfFinOrder_map_augmentation_iff hm₀ hm).mp (hTτ ▸ h.isOfFinOrder_apply _))
     ((isOfFinOrder_map_augmentation_iff hm₀ hm).mp (hFσ ▸ h.isOfFinOrder_apply _)) hrel

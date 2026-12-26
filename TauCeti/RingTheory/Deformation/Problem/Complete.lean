@@ -81,7 +81,9 @@ lifts of `ρ₀ ∘ ι` satisfying `D₀`.
   `TauCeti.Deformation.DeformationProblem.map_mem_continuousLiftSubfunctor_obj_iff`: it descends
   along injective morphisms.
 * `TauCeti.Deformation.DeformationProblem.comapHomEquiv_apply`: the continuous lift of `ρ₀ ∘ ι`
-  attached to a morphism is the restriction of the continuous lift of `ρ₀` attached to it.
+  attached to a morphism is the restriction of the continuous lift of `ρ₀` attached to it, and
+  `TauCeti.Deformation.DeformationProblem.comapHomEquiv_symm_apply`: the morphism attached to the
+  restriction of a continuous lift of `ρ₀` is the one attached to that lift.
 
 ## References
 
@@ -354,7 +356,7 @@ private theorem equivContinuousLift_restrictEquiv_symm_mem {B : ArtinLocalAlg Λ
     Lift.equivContinuousLift ((Lift.restrictEquiv hι (hker B)).symm ρ) ∈
       D₁.continuousLiftSubfunctor.obj ((toCompleteLocalAlg Λ k).obj B) := by
   rw [equivContinuousLift_mem_continuousLiftSubfunctor_obj_iff, ← hD, mem_comap_obj_iff,
-    ← Lift.restrictEquiv_apply hι (hker B), Equiv.apply_symm_apply]
+    Lift.restrict_restrictEquiv_symm]
   exact hρ
 
 /-- Over an object `B` of `C_Λ`, the morphisms `R ⟶ B` correspond to the lifts of `ρ₀` satisfying
@@ -375,7 +377,7 @@ private noncomputable def comapArtinHomEquiv (B : ArtinLocalAlg Λ k) :
     have h (ρ : Lift (ρ₀.comp (ι : Δ →* Γ)) B) :
         (Lift.equivContinuousLift.symm (Lift.equivContinuousLift
           ((Lift.restrictEquiv hι (hker B)).symm ρ))).restrict ι = ρ := by
-      rw [Equiv.symm_apply_apply, ← Lift.restrictEquiv_apply hι (hker B), Equiv.apply_symm_apply]
+      rw [Equiv.symm_apply_apply, Lift.restrict_restrictEquiv_symm]
     simp only [Equiv.apply_symm_apply]
     exact h _
 
@@ -432,6 +434,27 @@ theorem comapHomEquiv_apply (φ : R ⟶ A) :
   rw [A.toTruncation_hom_left_hom_apply, A.toTruncation_hom_left_hom_apply]
   exact h.trans (h' _)
 
+/-- The morphism attached by `comapHomEquiv` to a continuous lift `ρ` of `ρ₀ ∘ ι` is the one
+attached by `c` to the continuous lift `ρ'` of `ρ₀` whose restriction along `ι` is `ρ`. Such a `ρ'`
+exists by `TauCeti.Deformation.DeformationProblem.restrict_homEquiv_comapHomEquiv_symm`. -/
+theorem comapHomEquiv_symm_apply
+    {ρ : {ρ : ContinuousLift (ρ₀.comp (ι : Δ →* Γ)) A // ρ ∈ D₀.continuousLiftSubfunctor.obj A}}
+    {ρ' : {ρ : ContinuousLift ρ₀ A // ρ ∈ D₁.continuousLiftSubfunctor.obj A}}
+    (h : ρ'.val.restrict ι = ρ.val) :
+    (comapHomEquiv hι hker hD c A).symm ρ = c.homEquiv.symm ρ' := by
+  refine (Equiv.symm_apply_eq _).mpr (Subtype.ext (h.symm.trans ?_))
+  rw [comapHomEquiv_apply]
+  exact congrArg (fun ρ₁ ↦ ContinuousLift.restrict ι ρ₁.val) (c.homEquiv.apply_symm_apply ρ').symm
+
+/-- The continuous lift of `ρ₀` attached by `c` to the morphism classifying a continuous lift `ρ` of
+`ρ₀ ∘ ι` restricts to `ρ` along `ι`. -/
+@[simp]
+theorem restrict_homEquiv_comapHomEquiv_symm
+    (ρ : {ρ : ContinuousLift (ρ₀.comp (ι : Δ →* Γ)) A //
+      ρ ∈ D₀.continuousLiftSubfunctor.obj A}) :
+    ContinuousLift.restrict ι (c.homEquiv ((comapHomEquiv hι hker hD c A).symm ρ)).val = ρ.val := by
+  rw [← comapHomEquiv_apply hι hker hD c, Equiv.apply_symm_apply]
+
 /-- **Corepresentations descend along quotient maps**: the corepresentation of the continuous lifts
 of `ρ₀ ∘ ι` satisfying `D₀` whose bijections are `comapHomEquiv`. -/
 noncomputable def corepresentableByOfComap :
@@ -442,6 +465,14 @@ noncomputable def corepresentableByOfComap :
 /-- The bijections of `corepresentableByOfComap` are `comapHomEquiv`. -/
 theorem corepresentableByOfComap_homEquiv_apply (φ : R ⟶ A) :
     (corepresentableByOfComap hι hker hD c).homEquiv φ = comapHomEquiv hι hker hD c A φ :=
+  (rfl)
+
+/-- The inverse bijections of `corepresentableByOfComap` are those of `comapHomEquiv`. -/
+theorem corepresentableByOfComap_homEquiv_symm_apply
+    (ρ : {ρ : ContinuousLift (ρ₀.comp (ι : Δ →* Γ)) A //
+      ρ ∈ D₀.continuousLiftSubfunctor.obj A}) :
+    (corepresentableByOfComap hι hker hD c).homEquiv.symm ρ =
+      (comapHomEquiv hι hker hD c A).symm ρ :=
   (rfl)
 
 end Comap
