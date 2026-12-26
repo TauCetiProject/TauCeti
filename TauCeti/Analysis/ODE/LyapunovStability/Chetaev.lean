@@ -23,15 +23,15 @@ ball. Suppose that `V` takes positive values arbitrarily close to `x₀`, and th
 `TauCeti.not_isLyapunovStable_of_chetaev` shows that `x₀` is then not Lyapunov stable.
 
 Neither the value `V x₀` nor the condition `f x₀ = 0` enters. The theorem is the instability
-counterpart of Lyapunov's stability theorem `TauCeti.isLyapunovStable_of_lyapunov`, and it is the
-route to instability from a linearization with an eigenvalue of positive real part, where `V` is
-an indefinite quadratic form.
+counterpart of Lyapunov's stability theorem `TauCeti.isLyapunovStable_of_lyapunov`.
 
 `TauCeti.not_isLyapunovStable_of_forall_exists_le_fderiv` asks for less: `V` is differentiable
 on the ball, and for every `ε > 0` its derivative along `f` is bounded below by a
-positive number on the points of the ball with `V x ≥ ε`. Then `f` need not be continuous. Chetaev's
-theorem follows, since on a compact set where `V ≥ ε` the derivative of `V` along `f` is continuous
-and positive.
+positive number on the points of the ball with `V x ≥ ε`. Then `f` need not be continuous. This
+form gives instability from a linearization with an eigenvalue of positive real part
+(`TauCeti.not_isLyapunovStable_of_re_pos`), where `V` is an indefinite quadratic form. Chetaev's
+theorem also follows, since on a compact set where `V ≥ ε` the derivative of `V` along `f` is
+continuous and positive.
 
 Were `x₀` stable, a forward solution `γ` from a point `x` close to `x₀` with `V x > 0` would stay in
 the ball. The derivative of `V` along `f` is at least some `m > 0` where `V` is at least `V x`. A

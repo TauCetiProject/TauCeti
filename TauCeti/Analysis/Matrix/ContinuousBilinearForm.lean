@@ -41,6 +41,8 @@ of continuous bilinear forms applies to paths of matrices.
   `Mᵀ`.
 * `Matrix.nondegenerate_toBilinForm_toContinuousLinearMap₂'_iff_det_ne_zero`: the bilinear form
   of `M` is nondegenerate exactly when `M` is invertible.
+* `Matrix.toContinuousLinearMap₂'_mulVec_add`: the bilinear form of `Aᵀ * P + P * A` in terms of
+  that of `P`.
 * `Matrix.hasDerivWithinAt_toContinuousLinearMap₂'`: entrywise derivatives of a path of matrices
   give the derivative of its bilinear forms.
 -/
@@ -65,13 +67,15 @@ theorem toContinuousLinearMap₂'_apply (M : Matrix n n 𝕜) (x y : n → 𝕜)
     M.toContinuousLinearMap₂' x y = x ⬝ᵥ M *ᵥ y := by
   simp [toContinuousLinearMap₂', toLinearMap₂'_apply']
 
-/-- The derivative of the quadratic form `w ↦ w ⬝ᵥ P *ᵥ w` at `w` in the direction `A *ᵥ w` is the
-value at `w` of the quadratic form of the Lyapunov matrix `Aᵀ * P + P * A`. -/
-theorem toContinuousLinearMap₂'_mulVec_add (A P : Matrix n n 𝕜) (w : n → 𝕜) :
-    P.toContinuousLinearMap₂' w (A *ᵥ w) + P.toContinuousLinearMap₂' (A *ᵥ w) w =
-      w ⬝ᵥ (Aᵀ * P + P * A) *ᵥ w := by
+/-- **The Lyapunov identity.** For the bilinear form `B` of `P`, the sum
+`B x (A *ᵥ y) + B (A *ᵥ x) y` is the value at `(x, y)` of the bilinear form of `Aᵀ * P + P * A`. For
+`x = y` the sum is the derivative of the quadratic form `x ↦ B x x` at `x` in the direction
+`A *ᵥ x`. -/
+theorem toContinuousLinearMap₂'_mulVec_add (A P : Matrix n n 𝕜) (x y : n → 𝕜) :
+    P.toContinuousLinearMap₂' x (A *ᵥ y) + P.toContinuousLinearMap₂' (A *ᵥ x) y =
+      x ⬝ᵥ (Aᵀ * P + P * A) *ᵥ y := by
   simp only [toContinuousLinearMap₂'_apply, add_mulVec, dotProduct_add, ← mulVec_mulVec]
-  rw [dotProduct_mulVec w Aᵀ, vecMul_transpose, add_comm]
+  rw [dotProduct_mulVec x Aᵀ, vecMul_transpose, add_comm]
 
 /-- Forgetting continuity of the bilinear form of `M` gives `Matrix.toLinearMap₂'`. -/
 @[simp]
