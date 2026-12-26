@@ -421,7 +421,7 @@ theorem of_forall_notMem_criticalPoints
 
 /-- **The upper level may be lowered** through levels between which the comparison is a
 quasi-isomorphism. -/
-theorem of_le_right (hab : a ≤ b) (hbb' : b ≤ b')
+theorem cancel_right (hab : a ≤ b) (hbb' : b ≤ b')
     (h₁ : hX.IsMorseSublevelQuasiIso h hf hc hdense hθ K Γ a b')
     (h₂ : hX.IsMorseSublevelQuasiIso h hf hc hdense hθ K Γ b b') :
     hX.IsMorseSublevelQuasiIso h hf hc hdense hθ K Γ a b :=
@@ -437,7 +437,7 @@ theorem of_le_right (hab : a ≤ b) (hbb' : b ≤ b')
 
 /-- **The lower level may be raised** through levels between which the comparison is a
 quasi-isomorphism. -/
-theorem of_le_left (haa' : a' ≤ a) (hab : a ≤ b)
+theorem cancel_left (haa' : a' ≤ a) (hab : a ≤ b)
     (h₁ : hX.IsMorseSublevelQuasiIso h hf hc hdense hθ K Γ a' b)
     (h₂ : hX.IsMorseSublevelQuasiIso h hf hc hdense hθ K Γ a' a) :
     hX.IsMorseSublevelQuasiIso h hf hc hdense hθ K Γ a b :=
@@ -474,8 +474,8 @@ theorem of_forall_criticalPoints (hab : a ≤ b) (ha : ∀ x ∈ criticalPoints 
     ⟨_, lt_min hδ (lt_min (sub_pos.2 hap') (sub_pos.2 hpb')), le_rfl⟩
   simp only [le_min_iff] at hεδ
   obtain ⟨hεδ, hεa, hεb⟩ := hεδ
-  refine ⟨ε, hε, hεδ, of_le_left (a' := a') (by linarith) (by linarith)
-    (of_le_right (b' := b') (by linarith) (by linarith) hQ
+  refine ⟨ε, hε, hεδ, cancel_left (a' := a') (by linarith) (by linarith)
+    (cancel_right (b' := b') (by linarith) (by linarith) hQ
       (of_forall_notMem_criticalPoints fun y hy hby ↦ ?_))
     (of_forall_notMem_criticalPoints fun y hy hay ↦ ?_)⟩
   · by_contra! hyb

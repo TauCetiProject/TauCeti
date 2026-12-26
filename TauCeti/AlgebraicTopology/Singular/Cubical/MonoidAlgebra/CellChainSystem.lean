@@ -324,6 +324,7 @@ theorem evaluatedChain_mem {K : Type*} (C : CellChainSystem κ S) (x : P) :
 
 /-- Pushing the evaluated chains forward along a map `φ : Y → Y'` gives the chains evaluated
 along `φ ∘ e`. -/
+@[simp]
 theorem cubicalChainModuleLinearMap_evaluatedChain {Y Y' : Type*} [TopologicalSpace Y]
     [TopologicalSpace Y'] {e : ∀ x, C(U x, Y)} {K K' : Type*} (C : CellChainSystem κ S)
     (φ : C(Y, Y')) (x : P) :
