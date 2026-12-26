@@ -60,6 +60,7 @@ noncomputable def powers : DecalageFiltration.{v} R where
     infer_instance
 
 /-- Functoriality of décalage for the power filtration. -/
+@[expose]
 noncomputable def powersMap (φ : C ⟶ D) :
     (powers T s hC).decalage ⟶ (powers T s hD).decalage :=
   map (fun n ↦ ((T ^ n).functor.mapHomologicalComplex (ComplexShape.up ℤ)).map φ)

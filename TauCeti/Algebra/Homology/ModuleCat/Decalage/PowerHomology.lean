@@ -28,6 +28,7 @@ variable {R : Type u} [CommRing R] (T : ModuleCat.{v} R ≌ ModuleCat.{v} R)
   (hC : ∀ i, Mono (s.app (C.X i))) (n : ℤ)
 
 /-- The canonical cohomology comparison at one filtration level. -/
+@[expose]
 noncomputable def powerHomologyIso (j : ℤ) :
     ((powers T s hC).level n).homology j ≅ (T ^ n).functor.obj (C.homology j) :=
   (C.sc j).mapHomologyIso (T ^ n).functor
@@ -43,6 +44,7 @@ variable {Q : ModuleCat.{v} R} (q : C.homology (n + 1) ⟶ Q)
   (e : T.functor.map q ≫ g = s.app (C.homology (n + 1)))
 
 /-- The map from the cohomology at level `n+1` to the twist of the quotient. -/
+@[expose]
 noncomputable def powerQuotientMap :
     ((powers T s hC).level (n + 1)).homology (n + 1) ⟶ (T ^ (n + 1)).functor.obj Q :=
   (powerHomologyIso T s hC (n + 1) (n + 1)).hom ≫ (T ^ (n + 1)).functor.map q
