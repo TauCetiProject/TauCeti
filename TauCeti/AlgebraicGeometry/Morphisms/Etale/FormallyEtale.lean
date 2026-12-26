@@ -28,8 +28,8 @@ by unique infinitesimal lifting along affine first-order thickenings.
   takes its lifts from there.
 * `TauCeti.AlgebraicGeometry.etale_iff_formallyEtale`: a morphism locally of finite presentation
   is étale if and only if it is formally étale.
-* `TauCeti.AlgebraicGeometry.etale_left_of_formallyEtale`: a formally étale morphism between
-  schemes locally of finite presentation over a base is étale.
+* `TauCeti.AlgebraicGeometry.etale_left_of_formallyEtale`: a formally étale morphism over
+  a base, from a scheme locally of finite presentation to one locally of finite type, is étale.
 
 ## References
 
@@ -69,10 +69,10 @@ theorem etale_iff_formallyEtale (f : X ⟶ S) [LocallyOfFinitePresentation f] :
     Etale f ↔ FormallyEtale f :=
   ⟨fun _ ↦ inferInstance, fun _ ↦ etale_of_formallyEtale f⟩
 
-/-- A morphism of schemes locally of finite presentation over `S` is étale if it is formally
-étale. -/
+/-- A formally étale morphism over `S`, from a scheme locally of finite presentation over `S` to a
+scheme locally of finite type over `S`, is étale. -/
 theorem etale_left_of_formallyEtale {S : Scheme.{u}} {X Y : Over S} (f : X ⟶ Y)
-    [LocallyOfFinitePresentation X.hom] [LocallyOfFinitePresentation Y.hom]
+    [LocallyOfFinitePresentation X.hom] [LocallyOfFiniteType Y.hom]
     [FormallyEtale f.left] : Etale f.left := by
   have : LocallyOfFinitePresentation (f.left ≫ Y.hom) := by
     rw [Over.w f]
