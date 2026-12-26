@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.Algebra.ProperAction.Basic
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Measure.Haar.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Basic
 import TauCeti.Topology.Algebra.ConstMulAction
@@ -125,25 +126,16 @@ theorem integral_smul_pos {G M : Type*} [Group G] [TopologicalSpace G] [Measurab
     (hβ : ∀ ⦃L : Set (orbitRel.Quotient G M)⦄, IsCompact L →
       IsCompact (tsupport β ∩ Quotient.mk (orbitRel G M) ⁻¹' L))
     {a : G} {x : M} (hx : β (a • x) ≠ 0) : 0 < ∫ a, β (a • x) ∂ν := by
-  -- The orbit map of `x` is proper, so `b ↦ β (b • x)` vanishes off a compact set `K`.
-  set K : Set G := (· • x) ⁻¹' (tsupport β ∩ Quotient.mk (orbitRel G M) ⁻¹' {Quotient.mk _ x})
-  have hK : IsCompact K :=
-    (ProperSMul.isProperMap_smul_const (G := G) x).isCompact_preimage (hβ isCompact_singleton)
-  have hKx0 : ∀ b ∉ K, β (b • x) = 0 := fun b hb ↦ by
-    by_contra h0
-    exact hb ⟨subset_tsupport β h0, Quotient.sound ⟨b, rfl⟩⟩
-  have hc : Continuous fun b : G ↦ β (b • x) := hβc.comp (continuous_id.smul continuous_const)
-  -- The integrand is bounded and vanishes off `K`, so it is integrable.
-  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn hc.continuousOn
-  have hint : Integrable (fun b : G ↦ β (b • x)) ν := by
-    refine IntegrableOn.integrable_of_forall_notMem_eq_zero (s := K)
-      (Measure.integrableOn_of_bounded (M := max C 0) hK.measure_lt_top.ne
-        hc.aestronglyMeasurable (.of_forall fun b ↦ ?_)) hKx0
-    by_cases hb : b ∈ K
-    · exact (hC b hb).trans (le_max_left _ _)
-    · simp [hKx0 b hb]
-  exact (integral_pos_iff_support_of_nonneg (fun b ↦ hβ0 _) hint).2
-    (hc.isOpen_support.measure_pos ν ⟨a, hx⟩)
+  have hc : Continuous fun b : G ↦ b • x := continuous_id.smul continuous_const
+  -- The orbit map of `x` is proper, so `b ↦ β (b • x)` has compact support.
+  have hKc : IsClosed ((fun b : G ↦ b • x) ⁻¹' tsupport β) := (isClosed_tsupport β).preimage hc
+  have hK : IsCompact ((fun b : G ↦ b • x) ⁻¹' tsupport β) :=
+    ((ProperSMul.isProperMap_smul_const (G := G) x).isCompact_preimage
+      (hβ (isCompact_singleton (x := Quotient.mk _ x)))).of_isClosed_subset hKc
+        fun b hb ↦ ⟨hb, Quotient.sound ⟨b, rfl⟩⟩
+  exact (hβc.comp hc).integral_pos_of_hasCompactSupport_nonneg_ne_zero
+    (.intro' hK hKc fun _ hb ↦ image_eq_zero_of_notMem_tsupport (f := β) hb)
+    (fun _ ↦ hβ0 _) hx
 
 /-! ### Invariant cutoffs for proper actions -/
 
