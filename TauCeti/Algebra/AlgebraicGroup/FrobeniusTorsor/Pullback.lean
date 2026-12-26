@@ -170,8 +170,9 @@ private theorem baseChange_induction {P : FrobeniusTorsor H σ} {σ' : L' →ₐ
     (mul : ∀ (l : L') (a : P.carrier),
       p (algebraMap L' _ l * (P.toBaseChange σ' h).toAlgHom a))
     (add : ∀ x y, p x → p y → p (x + y)) (x : (P.baseChange σ' h).carrier) : p x := by
-  -- The ring of `P.baseChange σ' h` is by definition `L' ⊗[L] P.carrier`, so the induction principle
-  -- of the tensor product applies. There is no lemma to rewrite with, as the two are types.
+  -- The ring of `P.baseChange σ' h` is by definition `L' ⊗[L] P.carrier`, so the induction
+  -- principle of the tensor product applies. There is no lemma to rewrite with, as the two are
+  -- types.
   refine TensorProduct.inductionOn x (fun l a ↦ ?_) add
   rw [← algebraMap_mul_toBaseChange]
   exact mul l a
