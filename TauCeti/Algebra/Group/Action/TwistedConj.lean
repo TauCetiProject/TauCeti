@@ -83,6 +83,13 @@ theorem map_twistedConjugate {G' : Type*} [Group G'] {σ : G →* G} {τ : G' �
     κ (σ.twistedConjugate b g) = τ.twistedConjugate (κ b) (κ g) := by
   simp only [twistedConjugate_apply, map_mul, map_inv, ← MonoidHom.comp_apply, hκ]
 
+/-- A homomorphism intertwining `σ` with `τ` carries an equation `g * b * (σ g)⁻¹ = c` to the same
+equation for `τ`. -/
+theorem map_mul_mul_inv {G' : Type*} [Group G'] {σ : G →* G} {τ : G' →* G'}
+    {κ : G →* G'} (hκ : κ.comp σ = τ.comp κ) {b c g : G} (h : g * b * (σ g)⁻¹ = c) :
+    κ g * κ b * (τ (κ g))⁻¹ = κ c := by
+  rw [← h, map_mul, map_mul, map_inv, ← MonoidHom.comp_apply τ, ← hκ, MonoidHom.comp_apply]
+
 /-- Let `κ` be a homomorphism intertwining `σ` with `Ad(t) ∘ τ`. If the `τ`-twisted conjugate of
 `b` by `h` is `κ(b') t`, then its twisted conjugate by `h κ(g)` is `κ(g⁻¹ b' σ(g)) t`. -/
 theorem twistedConjugate_mul_map_eq {G' : Type*} [Group G'] {σ : G →* G} {τ : G' →* G'}

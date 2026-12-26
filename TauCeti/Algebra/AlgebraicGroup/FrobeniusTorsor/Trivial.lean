@@ -188,7 +188,8 @@ theorem ofPointHom_comp {θ : L →ₐ[k] L'} {θ' : L' →ₐ[k] L''} {θ'' : L
       ofPointHom θ'' (by rw [← e, ← AlgHom.comp_assoc, hθ', AlgHom.comp_assoc, hθ,
         AlgHom.comp_assoc]) (AlgHom.mapValue θ' g * g') (by
           rw [← e, AlgHom.mapValue_comp, MonoidHom.comp_apply,
-            ← AlgHom.mapValue_mul_mul_inv hθ' h, ← h', map_mul, mul_inv_rev]
+            ← MonoidHom.map_mul_mul_inv (AlgHom.mapValue_comp_mapValue_eq hθ'.symm) h, ← h',
+            map_mul, mul_inv_rev]
           simp only [mul_assoc]) :=
   SemilinearHom.ofPoint_ext fun x ↦ by
     simp [← AlgHom.comp_apply, e]
@@ -296,7 +297,8 @@ theorem pullbackOfPoint_hom_naturality (θ : L →ₐ[k] L') (hθ : σ'.comp θ 
     (h₁ : AlgHom.mapValue θ b₁ = c₁) (h₂ : AlgHom.mapValue θ b₂ = c₂) (g : WithConv (H →ₐ[k] L))
     (hg : g * b₁ * (AlgHom.mapValue σ g)⁻¹ = b₂) :
     ofPointMap (AlgHom.mapValue θ g) (by
-        rw [← h₁, ← h₂, AlgHom.mapValue_mul_mul_inv hθ hg]) ≫
+        rw [← h₁, ← h₂,
+          MonoidHom.map_mul_mul_inv (AlgHom.mapValue_comp_mapValue_eq hθ.symm) hg]) ≫
         (pullbackOfPoint θ hθ h₂).hom =
       (pullbackOfPoint θ hθ h₁).hom ≫ pullbackMap (ofPointMap g hg) θ hθ := by
   refine Hom.ext (SemilinearHom.pullback_ext ((ofPointEquiv σ b₂).surjective.forall.2 fun x ↦ ?_))
@@ -428,7 +430,7 @@ theorem ofPointFunctor_comp_pullbackFunctor_map (θ : L →ₐ[k] L') (hθ : σ'
 `b` is the torsor of `θ(b)`, naturally in `b`. -/
 noncomputable def ofPointFunctorCompPullbackIso (θ : L →ₐ[k] L') (hθ : σ'.comp θ = θ.comp σ) :
     MonoidHom.TwistedConjGroupoid.map (AlgHom.mapValue θ)
-        (by rw [← AlgHom.mapValue_comp, ← hθ, AlgHom.mapValue_comp]) ⋙ ofPointFunctor σ' ≅
+        (AlgHom.mapValue_comp_mapValue_eq hθ.symm) ⋙ ofPointFunctor σ' ≅
       ofPointFunctor (H := H) σ ⋙ pullbackFunctor θ hθ :=
   NatIso.ofComponents
     (fun b ↦ eqToIso (ofPointFunctor_obj _) ≪≫
@@ -530,7 +532,8 @@ one morphism between any two torsors under `Spec k` with a Frobenius. -/
 theorem nonempty_equivalence_punit (σ : L →ₐ[k] L) :
     Nonempty (FrobeniusTorsor k σ ≌ Discrete PUnit.{u + 1}) := by
   have h (P : FrobeniusTorsor k σ) : Nonempty (P ≅ ofPoint σ 1) := by
-    let e := AlgEquiv.ofBijective (Algebra.ofId L P.carrier) P.isTorsor.bijective_algebraMap
+    let e := AlgEquiv.ofBijective (Algebra.ofId L P.carrier)
+      P.isTorsor.bijective_algebraMap_of_trivial
     obtain ⟨b, hb⟩ := exists_nonempty_iso_ofPoint_iff.2 ⟨e.symm.toAlgHom⟩
     rwa [WithConv.convPoint_eq_one b] at hb
   refine (equiv_punit_iff_unique _).2 ⟨⟨ofPoint σ 1⟩, fun P Q ↦ ?_⟩

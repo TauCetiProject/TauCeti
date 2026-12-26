@@ -295,7 +295,8 @@ theorem kottwitzFunctor_map {b c : KottwitzGroupoid E H} (g : b ⟶ c) :
       FrobeniusTorsor.ofPointMap
         (AlgHom.mapValue ((coefficientEquiv π).symm : Breve E →ₐ[E] _) (conjugator g))
         (by
-          exact AlgHom.mapValue_mul_mul_inv (coefficientEquiv_symm_comp_frobenius π).symm
+          exact MonoidHom.map_mul_mul_inv
+            (AlgHom.mapValue_comp_mapValue_eq (coefficientEquiv_symm_comp_frobenius π))
             (conjugator_mul_mul_inv g)) ≫
       eqToHom (kottwitzFunctor_obj π c).symm := by
   unfold kottwitzFunctor
