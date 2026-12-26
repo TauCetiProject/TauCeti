@@ -31,8 +31,8 @@ time and every `ξ`, without any measurability:
   (`MeasureTheory.tendsto_singleJump_atTop`);
 * the value at the predecessor of `t` is also `ξ 1_{S < t}`
   (`MeasureTheory.singleJump_of_covBy`), and the value at `t` is `ξ 1_{S < t} + ξ 1_{S = t}`
-  (`MeasureTheory.singleJump_eq_indicator_lt_add_indicator_eq`), so the jump at `t` is `ξ 1_{S = t}`,
-  almost surely for any process indistinguishable from the single-jump process
+  (`MeasureTheory.singleJump_eq_indicator_lt_add_indicator_eq`), so the jump at `t` is
+  `ξ 1_{S = t}`, almost surely for any process indistinguishable from the single-jump process
   (`ProbabilityTheory.Indistinguishable.ae_jump_singleJump`);
 * the total variation of a path is at most `‖ξ‖` (`MeasureTheory.eVariationOn_singleJump_le`);
 * stopping at `τ` keeps the jump exactly on the event `{S ≤ τ}`
