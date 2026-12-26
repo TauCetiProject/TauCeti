@@ -32,7 +32,8 @@ stated for `N_r` and `N_{2r}`, that is over the field with `q ^ r` elements.
 
 * `TauCeti.IsWeilPolynomial.weilPowerSum_sq_le`: the Cauchy–Schwarz inequality
   `s_r ^ 2 ≤ g (s_{2r} + 2 g q ^ r)` for the power sums `s_r` of the roots of `P`.
-* `TauCeti.IsWeilPolynomial.virtualCurveCount_le_of_le_two_mul`: **Ihara's bound**.
+* `TauCeti.IsWeilPolynomial.virtualCurveCount_le_of_virtualCurveCount_le`: **Ihara's
+  bound**.
 * `TauCeti.IsWeilPolynomial.two_mul_genus_le_of_virtualCurveCount_eq`: if `N_r` attains the Weil
   bound, then `2 g ≤ q ^ r - √q ^ r`.
 
@@ -105,7 +106,8 @@ private theorem sq_add_mul_le (hP : IsWeilPolynomial q P) (hs : IsWeilSymmetric 
 /-- **Ihara's bound.** Let `P` be a Weil `q`-polynomial which is `q`-symmetric of genus `g`, and let
 `N_r ≤ N_{2r}`, as for the Weil polynomial of a curve. Then, with `Q = q ^ r`,
 `N_r ≤ Q + 1 + (√((8 Q + 1) g ^ 2 + 4 (Q ^ 2 - Q) g) - g) / 2`. -/
-theorem IsWeilPolynomial.virtualCurveCount_le_of_le_two_mul (hP : IsWeilPolynomial q P)
+theorem IsWeilPolynomial.virtualCurveCount_le_of_virtualCurveCount_le
+    (hP : IsWeilPolynomial q P)
     (hs : IsWeilSymmetric q g P) {r : ℕ}
     (h : virtualCurveCount q hP.monic r ≤ virtualCurveCount q hP.monic (2 * r)) :
     (virtualCurveCount q hP.monic r : ℝ) ≤ q ^ r + 1 +
