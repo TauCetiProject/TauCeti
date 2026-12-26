@@ -139,12 +139,12 @@ theorem bgwLaw_eq_extinctionProb_or_eq_one {A : Set LocallyFiniteTree} (hA : A.I
 trees either agrees almost surely with the set of finite trees, so that the BGW tree almost surely
 lacks the property on survival, or contains the BGW tree almost surely. -/
 theorem ae_eq_setOf_isFinite_or_ae_mem_of_isInherited {A : Set LocallyFiniteTree}
-    (hA : A.IsInherited) (hAm : MeasurableSet A) :
+    (hA : A.IsInherited) (hAm : NullMeasurableSet A (bgwLaw ν)) :
     A =ᵐ[bgwLaw ν] {T : LocallyFiniteTree | T.IsFinite} ∨ ∀ᵐ T ∂bgwLaw ν, T ∈ A := by
   refine (bgwLaw_eq_extinctionProb_or_eq_one ν hA).imp (fun h ↦ ?_) fun h ↦ ?_
   · refine (ae_eq_of_subset_of_measure_ge hA.setOf_isFinite_subset ?_
       measurableSet_setOf_isFinite.nullMeasurableSet (measure_ne_top _ _)).symm
     rw [h, ← bgwLaw_isFinite, ofReal_measureReal]
-  · rwa [ae_mem_iff_measure_eq hAm.nullMeasurableSet, measure_univ]
+  · rwa [ae_mem_iff_measure_eq hAm, measure_univ]
 
 end MeasureTheory.Measure
