@@ -57,6 +57,10 @@ and contains `D(X)` itself. The main instance is the common kernel `D(X ⧸ S) �
   extension of its value algebra.
 * `BialgHom.mem_centralizerPointsSubgroup_iff`: the same statement for the subgroup of points cut
   out by the centralizer ideal.
+* `BialgHom.conjugatesBy_id_iff_centralizerHopfIdeal_le_ker`,
+  `BialgHom.conjugatesBy_id_iff_mem_centralizerPointsSubgroup`: the points of the centralizer are
+  the points that act on `D(X)` through the identity of `X`, in the sense of
+  `BialgHom.ConjugatesBy`.
 * `BialgHom.centralizerHopfIdeal_le_ker_iff_comp_pointConjugationAlgHom_eq`: a rational point
   lies in the centralizer exactly when conjugation by it fixes the coordinate map `π`.
 * `BialgHom.normalizerCharacterHom_eq_one_iff_centralizerHopfIdeal_le_ker`: the rational points of
@@ -87,7 +91,7 @@ and contains `D(X)` itself. The main instance is the common kernel `D(X ⧸ S) �
 
 public section
 
-open TensorProduct WithConv
+open TauCeti.DiagonalizableGroup TensorProduct WithConv
 
 namespace BialgHom
 
@@ -339,6 +343,28 @@ theorem mem_centralizerPointsSubgroup_iff (A : CommAlgCat.{x} R) (g : WithConv (
   exact ⟨fun h x hx ↦ RingHom.mem_ker.mpr (h x (HopfIdeal.mem_toIdeal.mp hx)),
     fun h x hx ↦ RingHom.mem_ker.mp (h (HopfIdeal.mem_toIdeal.mpr hx))⟩
 
+variable {π} in
+/-- A point acts on `D(X)` through the identity of the character group if and only if it kills the
+centralizer ideal. -/
+theorem conjugatesBy_id_iff_centralizerHopfIdeal_le_ker {A : Type x} [CommRing A] [Algebra R A]
+    {n : WithConv (H →ₐ[R] A)} :
+    π.ConjugatesBy n (.id X) ↔
+      (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker (n.ofConv : H →+* A) := by
+  refine ⟨fun h ↦ (π.centralizerHopfIdeal_le_ker_iff n).mpr fun B _ _ φ t ↦ ?_,
+    fun h ↦ (conjugatesBy_iff _).mpr fun t ↦ ?_⟩
+  · rw [commute_iff_eq, h.mapValue_mul_mapDomain, pointsMap_id, MonoidHom.id_apply]
+  · rw [pointsMap_id, MonoidHom.id_apply]
+    exact (commute_mapValue_mapDomain_of_centralizerHopfIdeal_le_ker π h _ t).eq
+
+variable {π} in
+/-- A point acts on `D(X)` through the identity of the character group if and only if it is a point
+of the centralizer of `D(X)`. -/
+theorem conjugatesBy_id_iff_mem_centralizerPointsSubgroup {A : CommAlgCat.{x} R}
+    {n : WithConv (H →ₐ[R] A)} :
+    π.ConjugatesBy n (.id X) ↔ n ∈ π.centralizerPointsSubgroup A := by
+  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker,
+    conjugatesBy_id_iff_centralizerHopfIdeal_le_ker, AlgHom.toRingHom_eq_coe]
+
 /-! ## Rational points -/
 
 /-- **A rational point lies in the centralizer exactly when conjugation by it fixes the
@@ -347,40 +373,8 @@ theorem centralizerHopfIdeal_le_ker_iff_comp_pointConjugationAlgHom_eq
     (g : WithConv (H →ₐ[R] R)) :
     (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker (g.ofConv : H →+* R) ↔
       π.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom g) = π.toAlgHom := by
-  rw [centralizerHopfIdeal_le_ker_iff_commute_of_injective π g
-    (Algebra.TensorProduct.lid R (MonoidAlgebra R X)).toAlgHom
-    (Algebra.TensorProduct.lid R (MonoidAlgebra R X)).injective]
-  have hleft : AlgHom.mapValue (H := H)
-      ((Algebra.TensorProduct.lid R (MonoidAlgebra R X)).toAlgHom.comp
-        Algebra.TensorProduct.includeLeft) g =
-      AlgHom.mapValue (Algebra.ofId R (MonoidAlgebra R X)) g := by
-    apply ofConv_injective
-    ext x
-    simp only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
-      Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.lid_tmul,
-      Algebra.ofId_apply, Algebra.algebraMap_eq_smul_one]
-  have hright : BialgHom.mapDomain π (toConv
-      ((Algebra.TensorProduct.lid R (MonoidAlgebra R X)).toAlgHom.comp
-        Algebra.TensorProduct.includeRight)) = toConv π.toAlgHom := by
-    apply ofConv_injective
-    ext x
-    simp [BialgHom.mapDomain_apply]
-  have hconj := HopfAlgebra.comp_pointConjugationAlgHom g (toConv π.toAlgHom)
-  rw [ofConv_toConv] at hconj
-  rw [hleft, hright, ← toConv_injective.eq_iff, hconj, commute_iff_eq, ← mul_inv_eq_iff_eq_mul]
-
-/-- Conjugation by the inverse of a rational point fixes the coordinate map as soon as
-conjugation by the point does. -/
-private theorem comp_pointConjugationAlgHom_inv_eq_of_comp_eq {g : WithConv (H →ₐ[R] R)}
-    (hg : π.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom g) = π.toAlgHom) :
-    π.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom g⁻¹) = π.toAlgHom := by
-  calc
-    π.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom g⁻¹) =
-        (π.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom g)).comp
-          (HopfAlgebra.pointConjugationAlgHom g⁻¹) := by rw [hg]
-    _ = π.toAlgHom := by
-      rw [AlgHom.comp_assoc, HopfAlgebra.pointConjugationAlgHom_comp_pointConjugationAlgHom_inv,
-        AlgHom.comp_id]
+  rw [← conjugatesBy_id_iff_centralizerHopfIdeal_le_ker,
+    conjugatesBy_iff_comp_pointConjugationAlgHom, MonoidAlgebra.mapDomainAlgHom_id, AlgHom.id_comp]
 
 /-- A rational point of the centralizer normalizes the diagonalizable subgroup. -/
 theorem mem_normalizerPoints_of_centralizerHopfIdeal_le_ker (hπ : Function.Surjective π)
@@ -405,9 +399,11 @@ theorem normalizerCharacterHom_eq_one_iff_centralizerHopfIdeal_le_ker
       (centralizerHopfIdeal π).toIdeal ≤
         RingHom.ker ((g : WithConv (H →ₐ[R] R)).ofConv : H →+* R) := by
   rw [normalizerCharacterHom_eq_one_iff,
-    centralizerHopfIdeal_le_ker_iff_comp_pointConjugationAlgHom_eq]
-  refine ⟨fun h ↦ ?_, comp_pointConjugationAlgHom_inv_eq_of_comp_eq π⟩
-  simpa only [inv_inv] using comp_pointConjugationAlgHom_inv_eq_of_comp_eq π h
+    ← centralizerHopfIdeal_le_ker_iff_comp_pointConjugationAlgHom_eq,
+    ← conjugatesBy_id_iff_centralizerHopfIdeal_le_ker,
+    conjugatesBy_id_iff_mem_centralizerPointsSubgroup (A := .of R R), inv_mem_iff,
+    ← conjugatesBy_id_iff_mem_centralizerPointsSubgroup,
+    conjugatesBy_id_iff_centralizerHopfIdeal_le_ker]
 
 /-- **The kernel of the normalizer action on characters is the rational centralizer** of the
 diagonalizable subgroup scheme. -/
@@ -435,16 +431,12 @@ instance normal_centralizerPointsSubgroup_subgroupOf_normalizerPoints
 theorem centralizerHopfIdeal_le_kerOfSurjective (hπ : Function.Surjective π) :
     centralizerHopfIdeal π ≤ HopfIdeal.kerOfSurjective π hπ := by
   intro x hx
-  have hle : (centralizerHopfIdeal π).toIdeal ≤
-      RingHom.ker ((toConv π.toAlgHom).ofConv : H →+* MonoidAlgebra R X) := by
-    rw [centralizerHopfIdeal_le_ker_iff]
-    intro B _ _ φ t
-    have hφ : AlgHom.mapValue φ (toConv π.toAlgHom) = BialgHom.mapDomain π (toConv φ) := by
-      rw [AlgHom.mapValue_apply, BialgHom.mapDomain_apply, ofConv_toConv, ofConv_toConv]
-    rw [hφ]
-    exact (Commute.all (toConv φ) t).map (BialgHom.mapDomain π)
+  -- The universal point of `D(X)` acts trivially on `D(X)`.
+  have h := conjugatesBy_id_iff_centralizerHopfIdeal_le_ker.mp
+    (conjugatesBy_mapDomain (π := π) (toConv (AlgHom.id R (MonoidAlgebra R X))))
+  rw [BialgHom.mapDomain_apply, ofConv_toConv, ofConv_toConv, AlgHom.id_comp] at h
   rw [HopfIdeal.mem_kerOfSurjective]
-  exact RingHom.mem_ker.mp (hle (HopfIdeal.mem_toIdeal.mpr hx))
+  exact RingHom.mem_ker.mp (h (HopfIdeal.mem_toIdeal.mpr hx))
 
 /-- **The centralizer is the whole group exactly when the coordinate map `π` is a central point of
 `G`**, with values in `R[X]`. Here `D(X) → G` need not be a closed immersion; for a closed subgroup

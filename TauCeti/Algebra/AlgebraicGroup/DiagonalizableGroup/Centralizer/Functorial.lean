@@ -37,12 +37,7 @@ theorem centralizerHopfIdeal_comp_le_ker_iff
     (centralizerHopfIdeal (π.comp ρ)).toIdeal ≤
         RingHom.ker ((mapDomain ρ g).ofConv : H →+* A) ↔
       (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker (g.ofConv : K →+* A) := by
-  rw [centralizerHopfIdeal_le_ker_iff_commute_of_injective _ _ (AlgHom.id R _)
-      Function.injective_id,
-    centralizerHopfIdeal_le_ker_iff_commute_of_injective _ _ (AlgHom.id R _)
-      Function.injective_id]
-  simp only [AlgHom.id_comp, mapDomain_comp, MonoidHom.comp_apply]
-  rw [← MonoidHom.comp_apply, ← mapValue_mapDomain, MonoidHom.comp_apply]
-  exact commute_map_iff (mapDomain_injective_of_surjective ρ hρ)
+  rw [← conjugatesBy_id_iff_centralizerHopfIdeal_le_ker,
+    ← conjugatesBy_id_iff_centralizerHopfIdeal_le_ker, conjugatesBy_comp_iff hρ]
 
 end BialgHom
