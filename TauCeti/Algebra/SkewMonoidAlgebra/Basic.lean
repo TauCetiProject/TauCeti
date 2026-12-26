@@ -14,6 +14,7 @@ public import Mathlib.LinearAlgebra.Dimension.Finite
 This file records `SkewMonoidAlgebra.liftNCRingHom_single`, the value of the ring homomorphism
 `SkewMonoidAlgebra.liftNCRingHom f g h : SkewMonoidAlgebra k G →+* R` on `single a b`. It is the
 skew counterpart of Mathlib's `MonoidAlgebra.liftNCRingHom_single`.
+The lemma `SkewMonoidAlgebra.mapDomainRingHom_apply` computes `SkewMonoidAlgebra.mapDomainRingHom`.
 
 It also provides ring-homomorphism extensionality with an arbitrary target semiring,
 coefficient-support filtering (`SkewMonoidAlgebra.filter`,
@@ -60,6 +61,13 @@ theorem liftNCRingHom_single (f : k →+* R) (g : G →* R)
     (h_comm : ∀ {x y}, f (y • x) * g y = g y * f x) (a : G) (b : k) :
     liftNCRingHom f g h_comm (single a b) = f b * g a :=
   liftNC_single _ _ _ _
+
+/-- `SkewMonoidAlgebra.mapDomainRingHom` is `SkewMonoidAlgebra.mapDomain` on elements. -/
+@[simp]
+theorem mapDomainRingHom_apply {H F : Type*} [Monoid H] [MulSemiringAction H k] [FunLike F G H]
+    [MonoidHomClass F G H] {φ : F} (hφ : ∀ (g : G) (a : k), g • a = φ g • a)
+    (f : SkewMonoidAlgebra k G) : mapDomainRingHom hφ f = mapDomain φ f :=
+  (rfl)
 
 /-- Restrict a skew monoid algebra element to the exponents satisfying `p`. -/
 def filter {k G : Type*} [Zero k] (p : G → Prop) [DecidablePred p]
