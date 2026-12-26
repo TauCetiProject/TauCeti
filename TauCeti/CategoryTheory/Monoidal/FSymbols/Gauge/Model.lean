@@ -240,11 +240,14 @@ private theorem gaugeTensorator_associativity (X Y Z : Model P.toPreFSymbols) (d
           (P.Finv t.1 t.2.1 t.2.2 d)ᵀ).submatrix (leftEquiv X Y Z d) (rightEquiv X Y Z d))) =
     (blockDiagonal' fun t : ι × ι × ι ↦
         (1 : Matrix (X.basis t.1 × Y.basis t.2.1 × Z.basis t.2.2) _ R) ⊗ₖ
-          ((g • P).Finv t.1 t.2.1 t.2.2 d)ᵀ).submatrix (leftEquiv X Y Z d) (rightEquiv X Y Z d) *
+          ((g • P).Finv t.1 t.2.1 t.2.2 d)ᵀ).submatrix
+            (leftEquiv (⟨X.basis⟩ : Model (g • P).toPreFSymbols) ⟨Y.basis⟩ ⟨Z.basis⟩ d)
+            (rightEquiv (⟨X.basis⟩ : Model (g • P).toPreFSymbols) ⟨Y.basis⟩ ⟨Z.basis⟩ d) *
       ((blockDiagonal' fun a ↦ blockDiagonal' fun f ↦ (1 : Matrix (X.basis a) (X.basis a) R) ⊗ₖ
         (channelMatrix G Y Z f ⊗ₖ (1 : Matrix (Fin (N.N a f d)) (Fin (N.N a f d)) R))) *
           channelMatrix G X (tensorObj Y Z) d) := by
-  rw [← Matrix.mul_assoc, mul_channelMatrix_tensorObj_left_eq_submatrix,
+  rw [leftEquiv_mk_basis (g • P).toPreFSymbols, rightEquiv_mk_basis (g • P).toPreFSymbols,
+    ← Matrix.mul_assoc, mul_channelMatrix_tensorObj_left_eq_submatrix,
     mul_channelMatrix_tensorObj_right_eq_submatrix, submatrix_mul_equiv, submatrix_mul_equiv,
     ← blockDiagonal'_mul, ← blockDiagonal'_mul]
   simp only [← mul_kronecker_mul, Matrix.one_mul, gauge_Finv]
@@ -281,18 +284,9 @@ def gaugeCoreMonoidal :
     exact channelMatrix_comm _ (fun _ ↦ 1) f c
   associativity X Y Z := by
     funext d
-    -- `changeFunctor` sends `X` to `⟨X.basis⟩` by definition.
-    have hl : leftEquiv ((changeFunctor _ (g • P).toPreFSymbols).obj X)
-        ((changeFunctor _ (g • P).toPreFSymbols).obj Y)
-        ((changeFunctor _ (g • P).toPreFSymbols).obj Z) d = leftEquiv X Y Z d :=
-      leftEquiv_mk_basis _ X Y Z d
-    have hr : rightEquiv ((changeFunctor _ (g • P).toPreFSymbols).obj X)
-        ((changeFunctor _ (g • P).toPreFSymbols).obj Y)
-        ((changeFunctor _ (g • P).toPreFSymbols).obj Z) d = rightEquiv X Y Z d :=
-      rightEquiv_mk_basis _ X Y Z d
     simp only [comp_apply, changeFunctor_map, whiskerRight_apply, whiskerLeft_apply,
-      associator_hom_apply, hl, hr, gaugeTensorator_hom_apply]
-    -- `X ⊗ Y` is `tensorObj X Y`, and `changeFunctor` keeps the bases, both by definition.
+      associator_hom_apply, gaugeTensorator_hom_apply]
+    -- `X ⊗ Y` is `tensorObj X Y`, and `changeFunctor` sends `X` to `⟨X.basis⟩`, by definition.
     exact gaugeTensorator_associativity g P X Y Z d
   left_unitality X := by
     -- The unit comparison is the identity, since `changeFunctor` keeps `𝟙_` by definition.
@@ -300,15 +294,12 @@ def gaugeCoreMonoidal :
     rw [MonoidalCategory.id_whiskerRight]
     refine Eq.trans ?_ (Category.id_comp _).symm
     funext c
-    -- `changeFunctor` sends `X` to `⟨X.basis⟩` by definition.
-    have hX : leftUnitorEquiv ((changeFunctor _ (g • P).toPreFSymbols).obj X) c =
-        leftUnitorEquiv X c := leftUnitorEquiv_mk_basis _ X c
     rw [comp_apply, changeFunctor_map, gaugeTensorator_hom_apply, leftUnitor_hom_apply,
-      leftUnitor_hom_apply, hX]
+      leftUnitor_hom_apply, ← leftUnitorEquiv_mk_basis (g • P).toPreFSymbols X c]
     have h := channelMatrix_unit_left (fun a b c ↦ (g.val a b c).invᵀ) X (c := c) (by
       rw [FusionRules.gaugeGroup.unit_left]
       exact transpose_one)
-    -- `𝟙_` is `simple _ N.unit` by definition.
+    -- `𝟙_` is `simple _ N.unit`, and `changeFunctor` sends `X` to `⟨X.basis⟩`, by definition.
     exact ((congrArg (· * _) h).trans (Matrix.one_mul _)).symm
   right_unitality X := by
     -- The unit comparison is the identity, since `changeFunctor` keeps `𝟙_` by definition.
@@ -316,15 +307,12 @@ def gaugeCoreMonoidal :
     rw [MonoidalCategory.whiskerLeft_id]
     refine Eq.trans ?_ (Category.id_comp _).symm
     funext c
-    -- `changeFunctor` sends `X` to `⟨X.basis⟩` by definition.
-    have hX : rightUnitorEquiv ((changeFunctor _ (g • P).toPreFSymbols).obj X) c =
-        rightUnitorEquiv X c := rightUnitorEquiv_mk_basis _ X c
     rw [comp_apply, changeFunctor_map, gaugeTensorator_hom_apply, rightUnitor_hom_apply,
-      rightUnitor_hom_apply, hX]
+      rightUnitor_hom_apply, ← rightUnitorEquiv_mk_basis (g • P).toPreFSymbols X c]
     have h := channelMatrix_unit_right (fun a b c ↦ (g.val a b c).invᵀ) X (c := c) (by
       rw [FusionRules.gaugeGroup.unit_right]
       exact transpose_one)
-    -- `𝟙_` is `simple _ N.unit` by definition.
+    -- `𝟙_` is `simple _ N.unit`, and `changeFunctor` sends `X` to `⟨X.basis⟩`, by definition.
     exact ((congrArg (· * _) h).trans (Matrix.one_mul _)).symm
 
 /-- The monoidal structure on the functor `Model P ⥤ Model (g • P)` that is the identity on graded
