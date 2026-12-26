@@ -297,16 +297,14 @@ lemma homMk_eq_of_homotopy {l l' : X ⟶ X'} (H : Homotopy l l')
     (e : Edge (l.app _ y) (l'.app _ y))
     (he : e.edge = yonedaEquiv (lift (const y) (𝟙 Δ[1]) ≫ H.h)) :
     homMk (obj₀Equiv s₀) = homMk e ≫ homMk (obj₀Equiv s₁) := by
-  have t₀ : ι₀ ≫ T.h = a := T.h₀
-  have t₁ : ι₁ ≫ T.h = b := T.h₁
   let E : Edge ((toSliceModel _ _).app _ s₀) ((toSliceModel _ _).app _ s₁) :=
-    Edge.mk (T.h.app _ (verticalEdge (sliceModelVertex y)))
-      (by rw [← δ_naturality_apply, δ_one_verticalEdge, ← NatTrans.comp_app_apply, t₀, h₀])
-      (by rw [← δ_naturality_apply, δ_zero_verticalEdge, ← NatTrans.comp_app_apply, t₁, h₁])
+    (T.component (sliceModelVertex y)).ofEq h₀.symm h₁.symm
+  have hE : E.edge = yonedaEquiv (lift (const (sliceModelVertex y)) (𝟙 Δ[1]) ≫ T.h) :=
+    (Edge.ofEq_edge _ h₀.symm h₁.symm).trans (T.component_edge _)
   refine homMk_eq_homMk_comp_homMk E e ?_
-  simp only [E, Edge.mk_edge]
-  rw [he, yonedaEquiv_comp, yonedaEquiv_lift_const_id, ← NatTrans.comp_app_apply,
-    hT, NatTrans.comp_app_apply, whiskerRight_app_verticalEdge, sliceModelπ_app_sliceModelVertex]
+  rw [hE, he, yonedaEquiv_comp, yonedaEquiv_comp, yonedaEquiv_lift_const_id,
+    yonedaEquiv_lift_const_id, ← NatTrans.comp_app_apply, hT, NatTrans.comp_app_apply,
+    whiskerRight_app_verticalEdge, sliceModelπ_app_sliceModelVertex]
 
 /-- Two maps `X_{/y} ⟶ X'_{/y'}` over the same map whose values at the cone vertex have the same
 class in the homotopy category are homotopic over that map. -/

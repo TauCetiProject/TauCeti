@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.Analysis.SpecialFunctions.Log.TwoAdd
 import TauCeti.Analysis.SpecialFunctions.Pow.Exp.Weight
 
 /-!
@@ -16,7 +17,9 @@ Integrate the kernel `(x^s - y^s) / s` on a horizontal segment. Exponential deca
 real coordinate compensates for linear growth of the multiplier, giving a bound independent
 of how far left the contour is shifted. The half-interval specialization uses `y = x / 2`
 and the Perron abscissa `1 + 1 / log x`. For the single kernel `x^s / s`, a bound on the
-multiplier after division by `s` also gives a uniform edge estimate.
+multiplier after division by `s` also gives a uniform edge estimate. On a line with
+`x^c ≤ e x`, `perron_contour_error_le` bounds a contour error containing this edge factor by a
+constant times `x log² x / T`, for `x ≥ 2` and `0 < T ≤ x`.
 
 For the contour argument see Koukoulopoulos, *The Distribution of Prime Numbers*, Chapter 8,
 proof of Theorem 5.1; the subtracted kernel is the difference of the two endpoint kernels.
@@ -55,6 +58,31 @@ theorem norm_intervalIntegral_mul_cpow_div_le {f : ℂ → ℂ} {x a c t M : ℝ
     _ ≤ _ := by
       rw [intervalIntegral.integral_const_mul]
       exact mul_le_mul_of_nonneg_left (Real.intervalIntegral_rpow_mul_one_add_sub_le hx hac) hM
+
+/-- Let `D ≥ 0`, `x ≥ 2`, `0 < T ≤ x` and `x ^ c ≤ e x`. The sum of the edge error
+`D log² (T + 2) / T * (x ^ c * (1 / log x + 1 / log² x))` and the error `D x log (T + 2) / T`
+is at most `(24 e + 4) D x log² x / T`. -/
+theorem perron_contour_error_le {x T c D : ℝ} (hD : 0 ≤ D) (hx : 2 ≤ x)
+    (hT : 0 < T) (hTx : T ≤ x) (hpow : x ^ c ≤ x * exp 1) :
+    D * log (T + 2) / T *
+        (log (T + 2) * (x ^ c * ((log x)⁻¹ + (log x)⁻¹ ^ 2)) + x) ≤
+      (24 * exp 1 + 4) * D * x * log x ^ 2 / T := by
+  have hx₀ := hT.trans_le hTx
+  have hlog := Real.one_half_le_log_of_two_le hx
+  have hlog₀ : 0 < log x := by linarith
+  have hinv : (log x)⁻¹ ≤ 2 :=
+    (inv_le_comm₀ hlog₀ two_pos).mpr (by rwa [← one_div])
+  have hlogTx : log (T + 2) ≤ 2 * log x := by
+    simpa only [sub_add_cancel] using Real.log_add_two_le_two_mul_log_add_two
+      (sub_nonneg.mpr hx) hT.le (by linarith)
+  -- The last summand in the contour bound has only one logarithm.
+  have hxlog : x ≤ 2 * log x * x := le_mul_of_one_le_left hx₀.le (by linarith)
+  calc
+    _ ≤ D * (2 * log x) / T *
+        (2 * log x * (x * exp 1 * (2 + 2 ^ 2)) + 2 * log x * x) := by
+      gcongr
+      exact add_nonneg (mul_nonneg (Real.log_nonneg (by linarith)) (by positivity)) hx₀.le
+    _ = _ := by ring
 
 /-- Bound a horizontal integral of a subtracted Perron kernel with an arbitrary multiplier.
 The multiplier may grow linearly with the distance from the right endpoint `c`. -/

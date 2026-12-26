@@ -14,6 +14,7 @@ public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Probability.GeneratingFunction
 import Mathlib.Order.Interval.Set.Nat
 import Mathlib.Probability.Independence.InfinitePi
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 
 /-!
@@ -28,6 +29,9 @@ characterization of Mathlib's binomial measure.  The native law remains
 
 * `TauCeti.Probability.pgf_binomial` computes the probability-generating function on the native
   carrier;
+* `TauCeti.Probability.continuous_integral_binomial` and
+  `TauCeti.Probability.integrable_integral_binomial` prove continuity and finite-measure
+  integrability of parameter-dependent binomial expectations;
 * `TauCeti.Probability.variance_id_map_cast_binomial` computes the variance of the cast law;
 * `TauCeti.Probability.integral_sq_id_map_cast_binomial` computes its second raw moment;
 * `TauCeti.Probability.integrableExpSet_binomial` and
@@ -88,6 +92,26 @@ theorem pgf_binomial (n : ℕ) (p : unitInterval) (t : ℝ) :
   apply Finset.sum_congr rfl
   intro k _
   ring
+
+/-- If `f · k : unitInterval → E` is continuous for every `k ≤ n`, then the binomial expectation
+`p ↦ ∫ k, f p k ∂Bin(n, p)` is continuous on `unitInterval`. -/
+theorem continuous_integral_binomial {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (n : ℕ) {f : unitInterval → ℕ → E}
+    (hf : ∀ k ≤ n, Continuous fun p ↦ f p k) :
+    Continuous fun p : unitInterval ↦ ∫ k, f p k ∂Bin(n, p) := by
+  by_cases hE : CompleteSpace E; swap
+  · simpa [integral_of_not_completeSpace hE] using continuous_const
+  simp_rw [integral_binomial]
+  refine continuous_finsetSum _ fun k hk ↦ Continuous.smul ?_ (hf k (Finset.mem_Iic.1 hk))
+  fun_prop
+
+/-- If `f · k : unitInterval → E` is continuous for every `k ≤ n`, then the binomial expectation
+`p ↦ ∫ k, f p k ∂Bin(n, p)` is integrable against every finite measure on `unitInterval`. -/
+theorem integrable_integral_binomial {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (n : ℕ) {f : unitInterval → ℕ → E}
+    (hf : ∀ k ≤ n, Continuous fun p ↦ f p k) (π : Measure unitInterval) [IsFiniteMeasure π] :
+    Integrable (fun p : unitInterval ↦ ∫ k, f p k ∂Bin(n, p)) π :=
+  (continuous_integral_binomial n hf).integrable_of_compactSpace
 
 /-- Every real observable of a native binomial law has full exponential-integrability domain. -/
 @[simp]

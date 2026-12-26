@@ -33,6 +33,8 @@ discrete from their rank and real span, without a separate compactness argument.
   statements and their names follow Kevin H. Wilson's successive-minima proposal for Mathlib,
   `Mathlib/Algebra/Module/ZLattice/Basic.lean` at revision `8423d1c` of
   <https://github.com/khwilson/mathlib4>.
+- `ZLattice.finrank_int_le_finrank_real`: hence the rank of a discrete integer submodule is at most
+  the dimension of the ambient space.
 - `TauCeti.ZLattice.finrank_eq_two_mul_finrank_complex`: a full lattice in a finite-dimensional
   complex space has rank twice the complex dimension.
 - `TauCeti.ZLattice.finrank_addSubgroup_eq_two`: a full lattice in `ℂ` has rank two.
@@ -152,6 +154,13 @@ theorem setFinrank_real_eq_setFinrank_int_of_subset_discreteTopology {s : Set E}
 theorem setFinrank_real_eq_finrank_int : Set.finrank ℝ (L : Set E) = Module.finrank ℤ L := by
   rw [setFinrank_real_eq_setFinrank_int_of_subset_discreteTopology L le_rfl, Set.finrank,
     Submodule.span_eq]
+
+/-- The rank of a discrete integer submodule of a finite-dimensional real normed space is at most
+the dimension of the space; it is equal exactly for a full lattice (`ZLattice.rank`). -/
+theorem ZLattice.finrank_int_le_finrank_real [FiniteDimensional ℝ E] :
+    Module.finrank ℤ L ≤ Module.finrank ℝ E := by
+  rw [← setFinrank_real_eq_finrank_int L, Set.finrank]
+  exact Submodule.finrank_le _
 
 namespace TauCeti
 
