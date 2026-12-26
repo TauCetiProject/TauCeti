@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Derivative
+public import Mathlib.Data.Nat.Factorial.DoubleFactorial
 public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
 import Mathlib.Algebra.Module.Torsion.Field
 import Mathlib.Algebra.Polynomial.Taylor
@@ -42,6 +43,8 @@ The comparison with symmetric Jacobi polynomials
 normalizing factors are zero divisors. As in `Polynomial.jacobi_succ_contiguous_right`,
 we compare derivatives and values at `1`. Over a field, `Polynomial.gegenbauer_eq_smul_jacobi`
 gives the usual quotient whenever the denominator is nonzero.
+At parameter `1/2` we recover the Legendre polynomial (DLMF 18.7.9), whose successive
+derivatives are odd double factorials times Gegenbauer polynomials.
 
 Reference: NIST Digital Library of Mathematical Functions, equation 18.5.10 (the sum),
 Table 18.3.1 (the leading coefficient), Table 18.6.1 (the value at `1`), 18.9.19 (the derivative)
@@ -401,5 +404,36 @@ theorem gegenbauer_eq_smul_jacobi {K : Type*} [Field K] [CharZero K] (lam : K) (
   rw [div_eq_inv_mul, mul_smul, eq_inv_smul_iff₀ hne]
   simpa only [← eval_eq_smeval, map_div₀, map_one, map_ofNat] using
     ascPochhammer_smeval_smul_gegenbauer lam n
+
+/-- The Gegenbauer polynomial with parameter `1/2` is the Legendre polynomial
+in Jacobi normalization (DLMF 18.7.1 and 18.7.9). -/
+theorem gegenbauer_half_eq_jacobi (n : ℕ) :
+    gegenbauer (algebraMap ℚ R (1 / 2)) n = jacobi (0 : R) 0 n := by
+  have : HasUniqueDiv R[X] := .of_module_rat R[X]
+  apply HasUniqueDiv.nsmul_right_injective n.factorial_ne_zero
+  have hh : 2 * algebraMap ℚ R (1 / 2) = 1 := by
+    rw [← map_ofNat (algebraMap ℚ R) 2, ← map_mul]
+    norm_num
+  simpa only [← two_mul, hh, sub_self, ← eval_eq_smeval, ascPochhammer_eval_one,
+    Nat.cast_smul_eq_nsmul] using ascPochhammer_smeval_smul_gegenbauer (algebraMap ℚ R (1 / 2)) n
+
+/-- The `k`-th derivative of the Legendre polynomial of degree `j + k` is
+`(2k-1)‼ Cⱼ^{(k+1/2)}`. At `k = 0` the empty product is represented by `0‼ = 1`. -/
+theorem iterate_derivative_jacobi_zero_zero_eq_gegenbauer (k j : ℕ) :
+    derivative^[k] (jacobi (0 : R) 0 (j + k)) =
+      C ((2 * k - 1)‼ : R) * gegenbauer (k + algebraMap ℚ R (1 / 2)) j := by
+  have hodd : 2 ^ k * (ascPochhammer ℚ k).eval (1 / 2) = ((2 * k - 1)‼ : ℚ) := by
+    rw [TauCeti.two_pow_mul_ascPochhammer_eval_div_two]
+    cases k with
+    | zero => norm_num [Nat.doubleFactorial]
+    | succ k =>
+      rw [show 2 * (k + 1) - 1 = 2 * k + 1 by omega, Nat.doubleFactorial_eq_prod_odd,
+        prod_range_succ']
+      simp
+  have hscale : 2 ^ k * (ascPochhammer R k).smeval (algebraMap ℚ R (1 / 2)) =
+      ((2 * k - 1)‼ : R) := by
+    rw [← eval_eq_smeval, ← ascPochhammer_map (algebraMap ℚ R), eval_map, eval₂_hom]
+    simpa only [map_mul, map_pow, map_ofNat, map_natCast] using congrArg (algebraMap ℚ R) hodd
+  rw [← gegenbauer_half_eq_jacobi, iterate_derivative_gegenbauer, hscale, add_comm _ (k : R)]
 
 end Polynomial
