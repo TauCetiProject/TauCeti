@@ -8,7 +8,10 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.RingTheory.Polynomial.Basic
 public import TauCeti.Analysis.InnerProductSpace.GramSchmidt.LLL
+import TauCeti.Algebra.Polynomial.Coeff.Basic
 import TauCeti.Algebra.Polynomial.Div
+import TauCeti.LinearAlgebra.LinearIndependent.Smul
+import TauCeti.RingTheory.Polynomial.DegreeLT
 import TauCeti.RingTheory.Polynomial.Resultant.Hadamard
 
 /-!
@@ -78,16 +81,6 @@ theorem mem_factorLattice {u : ℤ[X]} {m : ℤ} {j : ℕ} {b : ℤ[X]} :
   · rintro ⟨w, c, hc⟩
     exact ⟨w, c, by linear_combination -hc⟩
 
-/-- A multiple `v p` with `deg p < k` is an integer combination of the `v X^i` with `i < k`. -/
-private theorem mul_mem_span_mul_X_pow (v : ℤ[X]) {p : ℤ[X]} {k : ℕ} (hp : p.degree < k) :
-    v * p ∈ span ℤ (Set.range fun i : Fin k ↦ v * X ^ (i : ℕ)) := by
-  rcases eq_or_ne p 0 with rfl | hp0
-  · simp
-  rw [as_sum_range_C_mul_X_pow' p ((natDegree_lt_iff_degree_lt hp0).2 hp), mul_sum]
-  refine sum_mem fun i hi ↦ ?_
-  rw [mul_left_comm, ← smul_eq_C_mul]
-  exact smul_mem _ _ (subset_span ⟨⟨i, mem_range.1 hi⟩, rfl⟩)
-
 /-- The factor lattice of a monic `u` of degree `d ≤ j` is spanned by the `u X^i` with `i < j - d`
 and the `m X^i` with `i < d`. -/
 theorem factorLattice_eq_span {u : ℤ[X]} (hu : u.Monic) (m : ℤ) {j : ℕ}
@@ -119,8 +112,8 @@ theorem factorLattice_eq_span {u : ℤ[X]} (hu : u.Monic) (m : ℤ) {j : ℕ}
       rw [degree_eq_natDegree h0, Nat.cast_lt]
       omega
     rw [← modByMonic_add_div b u, hrs]
-    exact add_mem (span_mono Set.subset_union_right (mul_mem_span_mul_X_pow _ hs))
-      (span_mono Set.subset_union_left (mul_mem_span_mul_X_pow _ hq))
+    exact add_mem (span_mono Set.subset_union_right (mul_mem_span_mul_X_pow _ (mem_degreeLT.2 hs)))
+      (span_mono Set.subset_union_left (mul_mem_span_mul_X_pow _ (mem_degreeLT.2 hq)))
   · rintro _ (⟨i, rfl⟩ | ⟨i, rfl⟩) <;> rw [SetLike.mem_coe, mem_factorLattice]
     · refine ⟨?_, X ^ (i : ℕ), by simp⟩
       rw [degree_eq_natDegree (hu.mul (monic_X_pow _)).ne_zero, hu.natDegree_mul (monic_X_pow _),
@@ -150,9 +143,24 @@ theorem coeffVector_add (j : ℕ) (f g : ℤ[X]) :
     coeffVector j (f + g) = coeffVector j f + coeffVector j g := by
   ext; simp
 
+@[simp]
+theorem coeffVector_neg (j : ℕ) (f : ℤ[X]) : coeffVector j (-f) = -coeffVector j f := by
+  ext; simp
+
+@[simp]
+theorem coeffVector_sub (j : ℕ) (f g : ℤ[X]) :
+    coeffVector j (f - g) = coeffVector j f - coeffVector j g := by
+  ext; simp
+
 theorem coeffVector_smul (j : ℕ) (c : ℤ) (f : ℤ[X]) :
     coeffVector j (c • f) = c • coeffVector j f := by
   ext; simp
+
+/-- The `simp` form of `Polynomial.coeffVector_smul`: `simp` rewrites `c • f` to `c * f`. -/
+@[simp]
+theorem coeffVector_intCast_mul (j : ℕ) (c : ℤ) (f : ℤ[X]) :
+    coeffVector j ((c : ℤ[X]) * f) = c • coeffVector j f := by
+  rw [← zsmul_eq_mul, coeffVector_smul]
 
 /-- The coefficient vector of an integer combination is the combination of the coefficient
 vectors. -/
@@ -160,17 +168,20 @@ theorem coeffVector_sum_smul (j : ℕ) {ι : Type*} (s : Finset ι) (c : ι → 
     coeffVector j (∑ i ∈ s, c i • b i) = ∑ i ∈ s, c i • coeffVector j (b i) := by
   ext; simp
 
+/-- The coefficient vector of an integer combination of the `b i` is an integer combination of their
+coefficient vectors. -/
+theorem coeffVector_mem_span_range (j : ℕ) {ι : Type*} {b : ι → ℤ[X]} {f : ℤ[X]}
+    (hf : f ∈ span ℤ (Set.range b)) :
+    coeffVector j f ∈ span ℤ (Set.range fun i ↦ coeffVector j (b i)) := by
+  obtain ⟨a, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hf
+  rw [Finsupp.sum, coeffVector_sum_smul]
+  exact sum_mem fun i _ ↦ smul_mem _ _ (subset_span ⟨i, rfl⟩)
+
 /-- For `deg f < j` the squared length of the coefficient vector of `f` is `∑ᵢ fᵢ²`. -/
 theorem norm_coeffVector_sq {j : ℕ} {f : ℤ[X]} (hf : f.degree < j) :
     ‖coeffVector j f‖ ^ 2 = ((∑ i ∈ f.support, f.coeff i ^ 2 : ℤ) : ℝ) := by
-  rcases eq_or_ne f 0 with rfl | hf0
-  · simp
-  have h := f.sum_over_range' (f := fun _ c ↦ c ^ 2) (fun _ ↦ zero_pow two_ne_zero) j
-    ((natDegree_lt_iff_degree_lt hf0).2 hf)
-  rw [sum_def] at h
-  rw [EuclideanSpace.real_norm_sq_eq, h, Int.cast_sum]
-  simp only [coeffVector_apply, Int.cast_pow]
-  exact Fin.sum_univ_eq_sum_range (fun i : ℕ ↦ ((f.coeff i : ℤ) : ℝ) ^ 2) j
+  rw [EuclideanSpace.real_norm_sq_eq]
+  simpa [sum_def] using sum_fin (fun _ (c : ℤ) ↦ (c : ℝ) ^ 2) (by simp) hf
 
 /-- For `deg f < j` the coefficient vector of `f` vanishes only for `f = 0`. -/
 theorem coeffVector_eq_zero_iff {j : ℕ} {f : ℤ[X]} (hf : f.degree < j) :
@@ -182,15 +193,6 @@ theorem coeffVector_eq_zero_iff {j : ℕ} {f : ℤ[X]} (hf : f.degree < j) :
   · exact coeff_eq_zero_of_degree_lt (hf.trans_le (by exact_mod_cast hk))
 
 /-! ### Short vectors of the factor lattice -/
-
-/-- A nonzero integer polynomial has `∑ᵢ fᵢ² ≥ 1`. -/
-private theorem one_le_sum_coeff_sq {f : ℤ[X]} (hf : f ≠ 0) :
-    1 ≤ ∑ i ∈ f.support, f.coeff i ^ 2 := by
-  obtain ⟨i, hi⟩ := support_nonempty.2 hf
-  have hi' := mem_support_iff.1 hi
-  have h0 : 0 < f.coeff i ^ 2 := by positivity
-  exact (show 1 ≤ f.coeff i ^ 2 by omega).trans
-    (single_le_sum (fun k _ ↦ sq_nonneg (f.coeff k)) hi)
 
 /-- **The first vector of a reduced basis.** Let `u` be monic of positive degree, `g ∈ ℤ[X]`
 irreducible with `deg g < j` and `u` dividing `g` modulo `m`, and `b` a family that spans the factor
@@ -209,11 +211,7 @@ theorem dvd_of_isLLLReduced_factorLattice {u g : ℤ[X]} {m : ℤ} {j : ℕ} (hj
   have hgdeg : g.degree < j := degree_le_natDegree.trans_lt (by exact_mod_cast hgj)
   -- `g` lies in the lattice, so the LLL inequality bounds `‖b₀‖² ≤ 2^(j-1) ‖g‖²`.
   have hgL : g ∈ span ℤ (Set.range b) := hspan ▸ mem_factorLattice.2 ⟨hgdeg, hug⟩
-  obtain ⟨a, ha⟩ := (mem_span_range_iff_exists_fun ℤ).1 hgL
-  have hgv : coeffVector j g ∈ span ℤ (Set.range fun i ↦ coeffVector j (b i)) := by
-    rw [← ha, coeffVector_sum_smul]
-    exact sum_mem fun i _ ↦ smul_mem _ _ (subset_span ⟨i, rfl⟩)
-  have hshort := hred.norm_sq_le_two_pow_mul_norm_sq hj hgv
+  have hshort := hred.norm_sq_le_two_pow_mul_norm_sq hj (coeffVector_mem_span_range j hgL)
     ((coeffVector_eq_zero_iff hgdeg).not.2 hg.ne_zero)
   rw [norm_coeffVector_sq hb₀j, norm_coeffVector_sq hgdeg] at hshort
   have hN : ∑ i ∈ (b ⟨0, hj⟩).support, (b ⟨0, hj⟩).coeff i ^ 2 ≤
@@ -234,8 +232,10 @@ theorem dvd_of_isLLLReduced_factorLattice {u g : ℤ[X]} {m : ℤ} {j : ℕ} (hj
     _ = 2 ^ ((j - 1) * g.natDegree) *
         (∑ i ∈ g.support, g.coeff i ^ 2) ^ (j - 1 + g.natDegree) := by ring
 
-/-- **Recovery of the factor.** With `j = deg g + 1` and `2^((deg g)²) ‖g‖^(4 deg g) < m²`, the
-first vector of an LLL-reduced basis of the factor lattice of `(u, m, j)` is `± g`. -/
+/-- **Recovery of the factor.** Let `u` be monic of positive degree, `g ∈ ℤ[X]` irreducible with `u`
+dividing `g` modulo `m`, and `b` a family that spans the factor lattice of `(u, m, deg g + 1)` and
+whose coefficient vectors are LLL-reduced. If `2^((deg g)²) ‖g‖^(4 deg g) < m²`, then `b₀ = ± g`,
+that is, `b₀` and `g` are associated. -/
 theorem associated_of_isLLLReduced_factorLattice {u g : ℤ[X]} {m : ℤ} (hu : u.Monic)
     (hu0 : 0 < u.natDegree) (hg : Irreducible g) (hug : ∃ w : ℤ[X], C m ∣ g - u * w)
     {b : Fin (g.natDegree + 1) → ℤ[X]}
@@ -246,7 +246,7 @@ theorem associated_of_isLLLReduced_factorLattice {u g : ℤ[X]} {m : ℤ} (hu : 
     Associated (b 0) g := by
   obtain ⟨c, hc⟩ := dvd_of_isLLLReduced_factorLattice (Nat.succ_pos _) hu hu0 hg
     (Nat.lt_succ_self _) hug hspan hred (by simpa [two_mul] using hm)
-  change b 0 = g * c at hc
+  rw [Fin.mk_zero'] at hc
   -- `b₀ ≠ 0`, and `deg b₀ ≤ deg g`, so the cofactor `c` is a constant `C c₀`.
   have hb₀ : b 0 ≠ 0 := fun h ↦ hred.linearIndependent.ne_zero 0 (by simp [h])
   have hc0 : c ≠ 0 := by rintro rfl; simp_all
@@ -256,24 +256,14 @@ theorem associated_of_isLLLReduced_factorLattice {u g : ℤ[X]} {m : ℤ} (hu : 
     omega
   rw [hc, natDegree_mul hg.ne_zero hc0] at hdeg
   rw [eq_C_of_natDegree_eq_zero (by omega : c.natDegree = 0)] at hc
-  -- Write `g` in the basis `b`; then `b₀ = c₀ g` forces `c₀ a₀ = 1`.
+  -- `g` lies in the lattice and `b₀ = c₀ g` belongs to a basis of it, so `c₀` is a unit.
   have hgL : g ∈ span ℤ (Set.range b) :=
     hspan ▸ mem_factorLattice.2 ⟨degree_le_natDegree.trans_lt (by
       exact_mod_cast Nat.lt_succ_self g.natDegree), hug⟩
-  obtain ⟨a, ha⟩ := (mem_span_range_iff_exists_fun ℤ).1 hgL
-  have h1 : ∑ i, ((c.coeff 0 * a i : ℤ) : ℝ) • coeffVector (g.natDegree + 1) (b i) =
-      coeffVector (g.natDegree + 1) (b 0) := by
-    simp_rw [Int.cast_smul_eq_zsmul, ← coeffVector_sum_smul, mul_smul, ← smul_sum, ha, hc,
-      mul_comm g, ← smul_eq_C_mul]
-  have h2 : ∑ i, (Pi.single 0 1 : Fin (g.natDegree + 1) → ℝ) i •
-      coeffVector (g.natDegree + 1) (b i) = coeffVector (g.natDegree + 1) (b 0) := by
-    simp [Pi.single_apply]
-  have hsum : ∑ i, (((c.coeff 0 * a i : ℤ) : ℝ) - (Pi.single 0 1 : Fin _ → ℝ) i) •
-      coeffVector (g.natDegree + 1) (b i) = 0 := by
-    simp only [sub_smul, sum_sub_distrib, h1, h2, sub_self]
-  have h0 := Fintype.linearIndependent_iff.1 hred.linearIndependent _ hsum 0
-  simp only [Pi.single_eq_same, sub_eq_zero] at h0
-  have hunit : IsUnit (c.coeff 0) := IsUnit.of_mul_eq_one (a 0) (by exact_mod_cast h0)
+  have hunit : IsUnit (c.coeff 0) :=
+    (hred.linearIndependent.restrict_scalars' ℤ).isUnit_of_eq_smul_of_mem_span (i := 0)
+      (coeffVector_mem_span_range _ hgL)
+      (by rw [hc, mul_comm, ← smul_eq_C_mul, coeffVector_smul])
   rw [hc]
   exact (associated_mul_unit_right g _ (isUnit_C.2 hunit)).symm
 

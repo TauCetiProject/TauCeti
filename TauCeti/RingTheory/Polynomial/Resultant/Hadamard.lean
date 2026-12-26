@@ -20,14 +20,14 @@ The Sylvester matrix of `f` and `g` has `deg g` columns that are shifted coeffic
 and `deg f` columns that are shifted coefficient vectors of `g`, so Hadamard's inequality for its
 columns bounds the resultant: `Res(f, g)² ≤ ‖f‖^(2 deg g) ‖g‖^(2 deg f)`.
 
-The bound turns a congruence into an equality. If `f` and `g` have a common monic factor `u` of
-positive degree modulo `m`, then `m` divides `Res(f, g)`, because `Res(f, g) = s f + t g` for
-integer polynomials `s`, `t` and a monic polynomial of positive degree divides no nonzero constant
-modulo `m`. When `m² > ‖f‖^(2 deg g) ‖g‖^(2 deg f)` this forces `Res(f, g) = 0`, so `f` and `g`
-have a common factor of positive degree over `ℚ`. For an irreducible `g` this common factor is `g`
-itself, by Gauss's lemma: a short integer polynomial that is divisible by `u` modulo `m` is a
-multiple of `g`. This is the statement through which the reduction algorithm of Lenstra, Lenstra
-and Lovász recovers the irreducible factors of an integer polynomial.
+The bound turns a congruence into an equality. If `f` and `g` are not both constant and have a
+common monic factor `u` of positive degree modulo `m`, then `m` divides `Res(f, g)`, because
+`Res(f, g) = s f + t g` for integer polynomials `s`, `t` and a monic polynomial of positive degree
+divides no nonzero constant modulo `m`. When `m² > ‖f‖^(2 deg g) ‖g‖^(2 deg f)` this forces
+`Res(f, g) = 0`, so `f` and `g` have a common factor of positive degree over `ℚ`. For an irreducible
+`g` this common factor is `g` itself, by Gauss's lemma: a short integer polynomial that is divisible
+by `u` modulo `m` is a multiple of `g`. This is the statement through which the reduction algorithm
+of Lenstra, Lenstra and Lovász recovers the irreducible factors of an integer polynomial.
 
 ## Main results
 
@@ -59,15 +59,11 @@ private theorem sum_fin_coeff_X_pow_mul_sq {p : ℤ[X]} {a n N : ℕ} (hp : p.na
     ∑ i : Fin N, (((X ^ a * p).coeff i : ℤ) : ℝ) ^ 2 =
       ((∑ i ∈ p.support, p.coeff i ^ 2 : ℤ) : ℝ) := by
   obtain ⟨c, rfl⟩ : ∃ c, N = a + c := ⟨N - a, by omega⟩
-  refine (Fin.sum_univ_eq_sum_range (fun i : ℕ ↦ (((X ^ a * p).coeff i : ℤ) : ℝ) ^ 2) _).trans ?_
-  rw [sum_range_add, sum_eq_zero fun i hi ↦ by
-      rw [coeff_X_pow_mul', ite_eq_right_iff.2 fun h ↦ absurd h (by simpa using mem_range.mp hi)]
-      simp, zero_add]
-  have h := p.sum_over_range' (f := fun _ c ↦ c ^ 2) (fun _ ↦ zero_pow two_ne_zero) c (by omega)
-  rw [sum_def] at h
-  rw [h, Int.cast_sum]
-  refine sum_congr rfl fun i _ ↦ ?_
-  rw [add_comm a i, coeff_X_pow_mul, Int.cast_pow]
+  have hc : p.degree < c := degree_le_natDegree.trans_lt (Nat.cast_lt.2 (by omega))
+  have h := sum_fin (fun _ (z : ℤ) ↦ (z : ℝ) ^ 2) (by simp) hc
+  -- The first `a` coefficients of `X ^ a * p` vanish; the others are those of `p`.
+  rw [Fin.sum_univ_add, sum_eq_zero fun i _ ↦ by simp [coeff_X_pow_mul', i.isLt.not_ge], zero_add]
+  simpa [sum_def, coeff_X_pow_mul'] using h
 
 /-- **Hadamard's bound for the resultant.** For integer polynomials `f` and `g`,
 `Res(f, g)² ≤ ‖f‖^(2 deg g) ‖g‖^(2 deg f)`, where `‖f‖² = ∑ᵢ fᵢ²`. -/
@@ -77,16 +73,16 @@ theorem resultant_sq_le (f g : ℤ[X]) :
   have hres : (sylvester f g f.natDegree g.natDegree).det = resultant f g := by rw [resultant]
   have h := Matrix.natAbs_det_le_prod_norm_toLp_col (sylvester f g f.natDegree g.natDegree)
   have hsq := pow_le_pow_left₀ (Nat.cast_nonneg _) h 2
-  rw [hres] at hsq
+  rw [hres, Nat.cast_natAbs, Int.cast_abs, sq_abs] at hsq
   -- The columns are the coefficient vectors of `X ^ a * g` for `a < deg f` and of `X ^ b * f` for
   -- `b < deg g`.
   rw [sylvester_eq_coeff_X_pow_mul le_rfl le_rfl, ← prod_pow, Fin.prod_univ_add] at hsq
   simp only [EuclideanSpace.real_norm_sq_eq, Matrix.of_apply, Fin.addCases_left,
     Fin.addCases_right] at hsq
   rw [prod_congr rfl fun a _ ↦ sum_fin_coeff_X_pow_mul_sq le_rfl (by omega),
-    prod_congr rfl fun b _ ↦ sum_fin_coeff_X_pow_mul_sq le_rfl (by omega), prod_const, prod_const,
-    card_univ, card_univ, Fintype.card_fin, Fintype.card_fin, ← Int.cast_natCast,
-    Int.natCast_natAbs, Int.cast_abs, sq_abs, mul_comm] at hsq
+    prod_congr rfl fun b _ ↦ sum_fin_coeff_X_pow_mul_sq le_rfl (by omega)] at hsq
+  simp only [prod_const, card_univ, Fintype.card_fin] at hsq
+  rw [mul_comm (_ ^ g.natDegree)]
   exact_mod_cast hsq
 
 /-- **Common factors modulo `m`.** Let `f, g ∈ ℤ[X]`, not both constant, and let a monic `u` of
