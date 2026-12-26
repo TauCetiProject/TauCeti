@@ -24,7 +24,7 @@ import TauCeti.Topology.Algebra.Module.Baire
 import TauCeti.Topology.VectorBundle.Hom
 
 /-!
-# Convexity of torus moment maps for presymplectic manifolds and symplectic orbifolds
+# Convexity of torus moment maps for presymplectic manifolds
 
 Let a compact commutative Lie group `G`, such as a torus, act smoothly on a manifold `M` preserving
 a closed two-form `σ`, with moment map `μ : M → 𝔤*`. The form may be degenerate, but its kernel is
@@ -40,17 +40,18 @@ are connected, and that
 where `𝔤_x` is the isotropy algebra of `x`. For `𝔨 = 0` the form is symplectic and this is the
 theorem of Atiyah and Guillemin–Sternberg.
 
-## Symplectic orbifolds
+## Orbit spaces
 
-If a compact subgroup `K` of `G` with Lie algebra `𝔨` acts locally freely on `M`, the orbit space
-`M/K` is an orbifold, `σ` descends to a symplectic form on it, and `G ⧸ K` acts on it. Regular
-levels of moment maps with the restricted form are the standard source of examples: their quotients
-are the reduced spaces, for instance weighted projective spaces. If `μ` is `K`-invariant, as it is
-for connected `K`, it descends to `M/K`, and the results above say that the induced map
-`μ_K : M/K → 𝔤*` has connected fibres and convex image, the convex hull of the values of `μ_K` at
-the fixed points of `G ⧸ K`. This is the convexity theorem for Hamiltonian torus actions on compact
-symplectic orbifolds. The finite isotropy groups of `K` play no role in the statements or the
-proofs, and neither does local freeness: no quotient of `M` is taken as a manifold.
+If `μ` is constant on the orbits of a subgroup `K` of `G`, it descends to a map `μ_K : M/K → 𝔤*` on
+the orbit space, with the same image and with fibres the images of those of `μ`. So `μ_K` has convex
+image and connected fibres, and when `G` is connected and `K` contains `exp 𝔨`, its image is the
+convex hull of its values at the fixed points of `G ⧸ K`. These are statements about the topological
+space `M/K` with its action of `G ⧸ K`, for an arbitrary subgroup `K`.
+
+They are not a convexity theorem for symplectic orbifolds. When `K` is compact with Lie algebra `𝔨`
+and acts locally freely, one expects `M/K` to be a symplectic orbifold with moment map `μ_K`, but
+this file does not construct an orbifold structure on `M/K` or a symplectic form on it, and it
+does not treat orbifolds that are not given as such a quotient.
 
 ## The proof
 
@@ -88,14 +89,14 @@ The following declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentM
   `isPreconnected_preimage_singleton_toContinuousLinearMap_of_codRestrict_of_ker_bilinFormAt_eq`:
   convexity and connected fibres for noncompact `M`, when `μ` is proper into a convex open set.
 * `convex_range_orbitRelQuotient`, `isPreconnected_preimage_singleton_orbitRelQuotient`,
-  `range_eq_convexHull_image_fixedPoints_orbitRelQuotient`: the convexity theorem on the orbit space
-  `M/K`.
+  `range_eq_convexHull_image_fixedPoints_orbitRelQuotient`: the corresponding statements for the map
+  induced by `μ` on the orbit space `M/K`.
 
 ## References
 
 * E. Lerman and S. Tolman, *Hamiltonian torus actions on symplectic orbifolds and toric varieties*,
   Transactions of the American Mathematical Society 349 (1997), 4201–4230 (convexity and connected
-  fibres for symplectic orbifolds).
+  fibres for symplectic orbifolds, which are not treated here).
 * Y. Lin and R. Sjamaar, *Convexity properties of presymplectic moment maps*, arXiv:1706.00520.
 * T. S. Ratiu and N. T. Zung, *Presymplectic convexity and (ir)rational polytopes*, Journal of
   Symplectic Geometry 17 (2019), 1479–1511.
@@ -597,19 +598,20 @@ end Global
 
 /-! ### Orbit spaces
 
-Let `K` be a subgroup of `G` for which `μ` descends to a map `μK` on the orbit space `M/K`. When `K`
-is compact with Lie algebra `𝔨` and acts locally freely, `M/K` is a symplectic orbifold with an
-action of `G ⧸ K`, and the following theorems are the convexity theorem for this action. -/
+Let `K` be a subgroup of `G` for which `μ` descends to a map `μK` on the orbit space `M/K`. The
+following corollaries transfer the theorems above to `μK`. They concern the topological space `M/K`
+with its action of `G ⧸ K`; no orbifold structure on `M/K` is used or constructed. -/
 
 section OrbitSpace
 
 variable [CompactSpace M] [PreconnectedSpace M] {K : Subgroup G}
   {μK : orbitRel.Quotient K M → Module.Dual ℝ (GroupLieAlgebra I G)}
 
-/-- **Orbifold convexity.** Let a compact commutative Lie group `G` act smoothly on a compact
-preconnected manifold `M` without boundary, preserving a closed two-form `σ` whose kernel at every
-point `y` is `{κ_M(y) | κ ∈ 𝔨}`, for a subspace `𝔨 ⊆ 𝔤`, with a moment map that descends to a map
-`μK` on the orbit space `M/K` of a subgroup `K`. Then the image of `μK` is convex. -/
+/-- **Convexity on the orbit space of a presymplectic torus action.** Let a compact commutative Lie
+group `G` act smoothly on a compact preconnected manifold `M` without boundary, preserving a closed
+two-form `σ` whose kernel at every point `y` is `{κ_M(y) | κ ∈ 𝔨}`, for a subspace `𝔨 ⊆ 𝔤`, with a
+moment map that descends to a map `μK` on the orbit space `M/K` of a subgroup `K`. Then the image of
+`μK` is convex. -/
 theorem convex_range_orbitRelQuotient
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsClosed)
     (h𝔨 : ∀ x, LinearMap.ker (σ.bilinFormAt x) =
@@ -621,11 +623,11 @@ theorem convex_range_orbitRelQuotient
   rw [← Quotient.mk''_surjective.range_comp μK, show μK ∘ Quotient.mk'' = μ from funext hμK]
   exact h.convex_range_of_ker_bilinFormAt_eq hσ h𝔨 hG
 
-/-- **Connected fibres on the orbifold.** Let a compact commutative Lie group `G` act smoothly on a
-compact preconnected manifold `M` without boundary, preserving a closed two-form `σ` whose kernel at
-every point `y` is `{κ_M(y) | κ ∈ 𝔨}`, for a subspace `𝔨 ⊆ 𝔤`, with a moment map that descends to a
-map `μK` on the orbit space `M/K` of a subgroup `K`. Then every fibre of `μK` is preconnected, so
-connected when nonempty. -/
+/-- **Connected fibres on the orbit space of a presymplectic torus action.** Let a compact
+commutative Lie group `G` act smoothly on a compact preconnected manifold `M` without boundary,
+preserving a closed two-form `σ` whose kernel at every point `y` is `{κ_M(y) | κ ∈ 𝔨}`, for a
+subspace `𝔨 ⊆ 𝔤`, with a moment map that descends to a map `μK` on the orbit space `M/K` of a
+subgroup `K`. Then every fibre of `μK` is preconnected, so connected when nonempty. -/
 theorem isPreconnected_preimage_singleton_orbitRelQuotient
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsClosed)
     (h𝔨 : ∀ x, LinearMap.ker (σ.bilinFormAt x) =
@@ -639,12 +641,13 @@ theorem isPreconnected_preimage_singleton_orbitRelQuotient
   exact (h.isPreconnected_preimage_singleton_of_ker_bilinFormAt_eq hσ h𝔨 hG ν).image _
     continuous_quotient_mk'.continuousOn
 
-/-- **The convexity theorem for symplectic orbifolds.** Let a compact connected commutative Lie
-group `G`, a torus, act smoothly on a compact preconnected manifold `M` without boundary, preserving
-a closed two-form `σ` whose kernel at every point `y` is `{κ_M(y) | κ ∈ 𝔨}`, for a subspace `𝔨 ⊆ 𝔤`,
-with a moment map that descends to a map `μK` on the orbit space `M/K` of a subgroup `K`. If `K`
-contains the exponentials of the elements of `𝔨`, then the image of `μK` is the convex hull of its
-values at the fixed points of `G ⧸ K` in `M/K`. -/
+/-- **The image of the induced map on the orbit space as a convex hull.** This is the orbit space
+form of `range_eq_convexHull_image_setOf_sup_isotropy_eq_top`. Let a compact connected commutative
+Lie group `G`, a torus, act smoothly on a compact preconnected manifold `M` without boundary,
+preserving a closed two-form `σ` whose kernel at every point `y` is `{κ_M(y) | κ ∈ 𝔨}`, for a
+subspace `𝔨 ⊆ 𝔤`, with a moment map that descends to a map `μK` on the orbit space `M/K` of a
+subgroup `K`. If `K` contains the exponentials of the elements of `𝔨`, then the image of `μK` is the
+convex hull of its values at the fixed points of `G ⧸ K` in `M/K`. -/
 theorem range_eq_convexHull_image_fixedPoints_orbitRelQuotient [T2Space G] [PreconnectedSpace G]
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsClosed)
     (h𝔨 : ∀ x, LinearMap.ker (σ.bilinFormAt x) =
@@ -666,7 +669,7 @@ theorem range_eq_convexHull_image_fixedPoints_orbitRelQuotient [T2Space G] [Prec
   -- Write `g = exp (κ + η)` with `κ ∈ 𝔨` and `η ∈ 𝔤ₓ`; then `g • x = exp κ • x`.
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
   obtain ⟨ξ, rfl⟩ := mulInvariantExp_surjective (I := I) (G := G) g
-  obtain ⟨κ, hκ, η, hη, rfl⟩ := Submodule.mem_sup.1 
+  obtain ⟨κ, hκ, η, hη, rfl⟩ := Submodule.mem_sup.1
     ((mem_ofPred_eq.mp hx).ge (Submodule.mem_top (x := ξ)))
   have hηx : mulInvariantExp (I := I) η • x = x := by
     simpa only [one_smul, mem_stabilizer_iff] using Lie.mem_isotropy_fundamental_iff.1 hη 1
