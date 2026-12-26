@@ -214,6 +214,8 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
   `c ≠ 0, ∞` and `s ≤ 0`.
 * `ENNReal.rpow_le_self_of_one_le`: `x ^ z ≤ x` for `1 ≤ x` and `z ≤ 1`.
 * `ENNReal.rpow_inv_sub_inv_ne_top`: `a ^ (1/q - 1/p)` is finite for finite `a` and `0 < q ≤ p`.
+* `ENNReal.rpow_inv_one_sub_rpow_ne_top`: `(1 - x ^ p)⁻¹ ^ (1 / p)` is finite for `x < 1` and any
+  real `p`.
 * `ENNReal.rpow_le_rpow_sub_mul_rpow`: `a ^ (p - q) ≤ b ^ (p - q)` gives
   `a ^ p ≤ b ^ (p - q) * a ^ q` for `a ≠ ∞` and `0 < p`.
 * `ENNReal.eventually_forall_mem_Icc_rpow_le_add`: `y ^ d ≤ x ^ d + ε` for `y ∈ [x, z]` and `z`
@@ -752,6 +754,17 @@ theorem rpow_inv_sub_inv_ne_top {a : ℝ≥0∞} (ha : a ≠ ∞) {q p : ℝ≥0
   · simp
   · exact inv_anti₀ (ENNReal.toReal_pos hq (ne_top_of_le_ne_top hp hqp))
       (ENNReal.toReal_mono hp hqp)
+
+/-- For `x < 1` and every real `p`, the constant `(1 - x ^ p)⁻¹ ^ (1 / p)` is finite. For
+`p = p'.toReal` with `p' ≠ 0` it is the `ℓ^{p'}` norm of the geometric sequence `(x ^ k)_k`
+(`MeasureTheory.eLpNorm_count_pow`), so that sequence lies in every `ℓ^{p'}`. -/
+theorem rpow_inv_one_sub_rpow_ne_top {x : ℝ≥0∞} (hx : x < 1) (p : ℝ) :
+    (1 - x ^ p)⁻¹ ^ (1 / p) ≠ ∞ := by
+  rw [Ne, ENNReal.rpow_eq_top_iff, ENNReal.inv_eq_zero, ENNReal.inv_eq_top, one_div_pos,
+    tsub_eq_zero_iff_le]
+  rintro (⟨h, -⟩ | ⟨h, hp⟩)
+  · exact ENNReal.sub_ne_top ENNReal.one_ne_top h
+  · exact (ENNReal.rpow_lt_one hx hp).not_ge h
 
 /-- Since `a ^ p = a ^ (p - q) * a ^ q` for `a ≠ 0, ∞`, a bound `a ^ (p - q) ≤ b ^ (p - q)` gives
 `a ^ p ≤ b ^ (p - q) * a ^ q`, trading the power `p` of `a` for the power `q`. For `0 < p` the
