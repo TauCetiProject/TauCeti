@@ -69,22 +69,6 @@ open scoped ENNReal InnerProductSpace
 
 namespace TauCeti
 
-/-- Compressing multiplication by `a` to Hardy space does not increase the operator norm. -/
-private theorem norm_compress_multiplicationOperator_le
-    (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) :
-    ‖hardySubmodule.orthogonalProjectionOnto ∘L Lp.multiplicationOperator a ∘L
-      hardySubmodule.subtypeL‖ ≤ ‖a‖ := by
-  calc _ ≤ ‖hardySubmodule.orthogonalProjectionOnto‖ *
-        (‖Lp.multiplicationOperator (E := ℂ) a‖ * ‖hardySubmodule.subtypeL‖) :=
-        (ContinuousLinearMap.opNorm_comp_le _ _).trans
-          (mul_le_mul_of_nonneg_left (ContinuousLinearMap.opNorm_comp_le _ _) (norm_nonneg _))
-    _ ≤ 1 * (‖a‖ * 1) := by
-        gcongr
-        · exact hardySubmodule.orthogonalProjectionOnto_norm_le
-        · exact Lp.norm_multiplicationOperator_le a
-        · exact Submodule.norm_subtypeL_le _
-    _ = ‖a‖ := by ring
-
 /-- The Toeplitz operator map, sending an essentially bounded symbol `a` on the unit circle to the
 compression `T_a = P M_a |H²` of multiplication by `a` to boundary Hardy space. -/
 def toeplitz :
@@ -98,7 +82,8 @@ def toeplitz :
       map_smul' c a := by
         simp only [Lp.multiplicationOperator_smul, ContinuousLinearMap.smul_comp,
           ContinuousLinearMap.comp_smul, RingHom.id_apply] }
-    1 fun a ↦ (one_mul ‖a‖).symm ▸ norm_compress_multiplicationOperator_le a
+    1 fun a ↦ (one_mul ‖a‖).symm ▸ (hardySubmodule.norm_orthogonalCompression_le _).trans
+      (Lp.norm_multiplicationOperator_le a)
 
 /-- The Toeplitz operator of `a` compresses the multiplication operator of `a` to Hardy space. -/
 theorem toeplitz_apply (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) :
@@ -359,8 +344,9 @@ theorem ker_toeplitz_fourierLp_neg_one :
 
 /-- The operator norm of the Toeplitz operator `T_a` is at most the `L∞` norm of its symbol. -/
 theorem norm_toeplitz_le (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) :
-    ‖toeplitz a‖ ≤ ‖a‖ :=
-  norm_compress_multiplicationOperator_le a
+    ‖toeplitz a‖ ≤ ‖a‖ := by
+  rw [toeplitz_apply]
+  exact (hardySubmodule.norm_orthogonalCompression_le _).trans (Lp.norm_multiplicationOperator_le a)
 
 /-- Multiplication by `a` on circle `L²` has norm at most the norm of `T_a`. -/
 private theorem norm_multiplicationOperator_le_norm_toeplitz
