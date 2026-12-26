@@ -17,8 +17,9 @@ morphism. Applying `F` and composing with `c` gives maps `Extⁿ(P, Y) ⟶ Ext�
 cohomology groups defined as `Ext` groups out of a unit object are compared along a functor, for
 instance the functor which forgets the module structure of a sheaf of modules.
 
-If the map is bijective in degree `0` for all `Y`, and `Extⁿ(Q, F I) = 0` for `I` injective and
-`n > 0`, then it is bijective in every degree. The functor `F` need not preserve injective objects.
+If `C` has enough injectives, the map is bijective in degree `0` for all `Y`, and
+`Extⁿ(Q, F I) = 0` for `I` injective and `n > 0`, then it is bijective in every degree. The functor
+`F` need not preserve injective objects.
 
 ## Main declarations
 
@@ -66,6 +67,13 @@ lemma mapExtPrecomp_comp {Y Z : C} {n m p : ℕ} (x : Ext.{w} P Y n) (y : Ext.{w
       (F.mapExtPrecomp c Y n x).comp (y.mapExactFunctor F) h := by
   rw [mapExtPrecomp_apply, mapExtPrecomp_apply, Ext.mapExactFunctor_comp,
     Ext.comp_assoc _ _ _ (zero_add n) h (by lia)]
+
+/-- The map `Extⁿ(P, Y) ⟶ Extⁿ(Q, F Y)` is `R`-linear when `F` is. -/
+@[simp]
+lemma mapExtPrecomp_smul {R : Type*} [Ring R] [CategoryTheory.Linear R C]
+    [CategoryTheory.Linear R D] [F.Linear R] {Y : C} {n : ℕ} (r : R) (x : Ext.{w} P Y n) :
+    F.mapExtPrecomp c Y n (r • x) = r • (F.mapExtPrecomp c Y n x : Ext.{w'} Q (F.obj Y) n) := by
+  simp only [mapExtPrecomp_apply, mapExactFunctor_smul, Ext.comp_smul]
 
 attribute [local instance] Ext.subsingleton_of_injective in
 /-- **Dimension shifting for maps on `Ext`.** Suppose that `C` has enough injectives, that

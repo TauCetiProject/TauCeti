@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Sites.Pullback.Monoidal
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.ModuleExt
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Module.Ext
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Pullback
+import TauCeti.CategoryTheory.Limits.Final
 
 /-!
 # Inverse images of sheaves of modules and of their underlying abelian sheaves
@@ -19,16 +20,13 @@ abelian sheaf of `F` to the underlying abelian sheaf of `u^* F`, natural in `F`.
 adjoint to `F ⟶ u_* u^* F`.
 
 The unit `Λ` of the tensor product of sheaves of `Λ`-modules receives a morphism `ℤ ⟶ Λ` of abelian
-sheaves, given by `1 ∈ Λ`. If `u` is final, for example if it defines a morphism of sites, these
-morphisms on the two sites correspond to each other under inverse image. This is what is needed to
-compare the maps which `u` induces on `Extⁿ(Λ, F)` and on the cohomology of the underlying abelian
-sheaves.
+sheaves, given by `1 ∈ Λ` (`CategoryTheory.Sheaf.intToForgetUnit`). If `u` is final,
+for example if it defines a morphism of sites, these morphisms on the two sites correspond to each
+other under inverse image. This is what is needed to compare the maps which `u` induces on
+`Extⁿ(Λ, F)` and on the cohomology of the underlying abelian sheaves.
 
 ## Main declarations
 
-* `CategoryTheory.Sheaf.intToForgetUnit J Λ`: the morphism `ℤ ⟶ Λ` to the unit.
-* `CategoryTheory.Sheaf.intToForgetUnit_comp_bijective`: morphisms `Λ ⟶ F` correspond to morphisms
-  from `ℤ` to the underlying abelian sheaf of `F`.
 * `CategoryTheory.Functor.sheafPullbackForget`: the natural transformation between the two inverse
   images.
 * `CategoryTheory.Functor.sheafPullback_map_intToForgetUnit`: compatibility of the morphisms
@@ -46,56 +44,6 @@ universe w
 attribute [local instance] Sheaf.monoidalCategory
 
 namespace CategoryTheory
-
-section Unit
-
-variable {C : Type*} [Category* C] (J : GrothendieckTopology C) (Λ : Type w) [CommRing Λ]
-  [HasSheafify J AddCommGrpCat.{w}] [HasSheafify J (ModuleCat.{w} Λ)]
-  [(J.W (A := ModuleCat.{w} Λ)).IsMonoidal]
-
-/-- The morphism of abelian sheaves `ℤ ⟶ Λ` given by `1 ∈ Λ`. The target is the underlying abelian
-sheaf of the unit of the tensor product of sheaves of `Λ`-modules, which is the constant sheaf
-`Λ`. -/
-def Sheaf.intToForgetUnit : (constantSheaf J AddCommGrpCat.{w}).obj (.of (ULift.{w} ℤ)) ⟶
-    (sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).obj
-      (𝟙_ (Sheaf J (ModuleCat.{w} Λ))) :=
-  Sheaf.constantIntToForget J Λ ≫
-    (sheafCompose J _).map (Sheaf.tensorUnitIsoConstantSheaf J (ModuleCat.{w} Λ)).inv
-
-/-- The formula for the morphism `ℤ ⟶ Λ` to the unit. -/
-lemma Sheaf.intToForgetUnit_eq : Sheaf.intToForgetUnit J Λ = Sheaf.constantIntToForget J Λ ≫
-    (sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).map
-      (Sheaf.tensorUnitIsoConstantSheaf J (ModuleCat.{w} Λ)).inv :=
-  (rfl)
-
-/-- The morphism `ℤ ⟶ Λ` sends the section `m` of the constant sheaf `ℤ` to the section `m` of the
-unit. -/
-lemma Sheaf.intToForgetUnit_app_toSheafify (V : Cᵒᵖ) (m : ULift.{w} ℤ) :
-    (Sheaf.intToForgetUnit J Λ).hom.app V
-        ((toSheafify J ((Functor.const Cᵒᵖ).obj (AddCommGrpCat.of (ULift.{w} ℤ)))).app V m) =
-      (Sheaf.toTensorUnit J (ModuleCat.{w} Λ)).app V (m.down : Λ) := by
-  let e := Sheaf.tensorUnitIsoConstantSheaf J (ModuleCat.{w} Λ)
-  have h : Sheaf.toTensorUnit J (ModuleCat.{w} Λ) =
-      toSheafify J ((Functor.const Cᵒᵖ).obj (ModuleCat.of Λ Λ)) ≫ e.inv.hom := by
-    have he : e.hom.hom ≫ e.inv.hom = 𝟙 _ := congrArg (·.hom) e.hom_inv_id
-    refine Eq.trans ?_ (congrArg (· ≫ e.inv.hom)
-      (Sheaf.toTensorUnit_comp_tensorUnitIsoConstantSheaf_hom_hom J (ModuleCat.{w} Λ)))
-    rw [Category.assoc, he, Category.comp_id]
-  rw [h, NatTrans.comp_app, ConcreteCategory.comp_apply,
-    ← Sheaf.constantIntToForget_app_toSheafify]
-  rfl
-
-/-- Morphisms from the unit `Λ` to a sheaf of `Λ`-modules `F` correspond to morphisms from the
-constant sheaf `ℤ` to the underlying abelian sheaf of `F`. -/
-theorem Sheaf.intToForgetUnit_comp_bijective (F : Sheaf J (ModuleCat.{w} Λ)) :
-    Function.Bijective fun f : 𝟙_ (Sheaf J (ModuleCat.{w} Λ)) ⟶ F ↦ Sheaf.intToForgetUnit J Λ ≫
-      (sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).map f := by
-  let e := Sheaf.tensorUnitIsoConstantSheaf J (ModuleCat.{w} Λ)
-  have h := (Sheaf.constantIntToForget_comp_bijective F).comp (e.homCongr (Iso.refl F)).bijective
-  convert h using 2 with f
-  simp [Sheaf.intToForgetUnit_eq, e]
-
-end Unit
 
 section Pullback
 
@@ -157,19 +105,6 @@ section PullbackUnit
 variable {C : Type*} [Category* C] {J : GrothendieckTopology C}
   {D : Type*} [Category* D] {K : GrothendieckTopology D} (u : C ⥤ D) [u.Final]
 
-/-- For `u : C ⥤ D` final, morphisms from a constant presheaf on `D` are determined by their
-values on the objects `u(X)`. -/
-private lemma const_hom_ext {A : Type*} [Category* A] {M : A} {P : Dᵒᵖ ⥤ A}
-    {a b : (Functor.const Dᵒᵖ).obj M ⟶ P}
-    (h : ∀ X : C, a.app (op (u.obj X)) = b.app (op (u.obj X))) : a = b := by
-  ext V
-  obtain ⟨V⟩ := V
-  let s : StructuredArrow V u := Classical.arbitrary _
-  have ha := a.naturality s.hom.op
-  have hb := b.naturality s.hom.op
-  simp only [Functor.const_obj_obj, Functor.const_obj_map, Category.id_comp] at ha hb
-  exact ha.trans ((congrArg (· ≫ _) (h s.right)).trans hb.symm)
-
 variable [u.IsContinuous J K] (Λ : Type w) [CommRing Λ]
   [(u.sheafPushforwardContinuous AddCommGrpCat.{w} J K).IsRightAdjoint]
   [(u.sheafPushforwardContinuous (ModuleCat.{w} Λ) J K).IsRightAdjoint]
@@ -186,8 +121,11 @@ theorem Functor.sheafPullback_map_intToForgetUnit :
         (sheafCompose K (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).map
           (Functor.OplaxMonoidal.η (u.sheafPullback (ModuleCat.{w} Λ) J K)) =
       Sheaf.intToForgetUnit K Λ := by
+  -- As `u` is final, a morphism from a constant presheaf is determined by its values on the `u(X)`.
   refine Sheaf.hom_ext (sheafify_hom_ext K _ _ (ObjectProperty.FullSubcategory.property _)
-    (const_hom_ext u fun X ↦ ?_))
+    ((Functor.Initial.constHomEquiv u.op _ _).injective (NatTrans.ext (funext fun ⟨X⟩ ↦ ?_))))
+  rw [Functor.Initial.constHomEquiv_apply, Functor.Initial.constHomEquiv_apply,
+    Functor.whiskerLeft_app, Functor.whiskerLeft_app]
   have h₁ := NatTrans.congr_app
     (Sheaf.H.whiskerLeft_toSheafify_comp_sheafPullback_map (K := K) u _
       (Sheaf.intToForgetUnit J Λ)) (op X)

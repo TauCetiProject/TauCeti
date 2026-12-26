@@ -6,26 +6,27 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 public import TauCeti.Algebra.Homology.Ext.Map.Precomp
 public import TauCeti.CategoryTheory.Preadditive.TorsionFree
 public import TauCeti.CategoryTheory.Sites.Limits
-public import TauCeti.CategoryTheory.Sites.ModuleCat
+public import TauCeti.CategoryTheory.Sites.Linear
+public import TauCeti.CategoryTheory.Sites.Monoidal
 public import TauCeti.CategoryTheory.Sites.Preadditive
-import Mathlib.Algebra.FreeAbelianGroup.Finsupp
 import Mathlib.Algebra.Homology.ShortComplex.Ab
 import Mathlib.CategoryTheory.Adjunction.Whiskering
-import Mathlib.LinearAlgebra.TensorProduct.Tower
-import Mathlib.RingTheory.Flat.Equalizer
-import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.Algebra.Category.ModuleCat.ForgetAdjunction
 import TauCeti.Algebra.Homology.Ext.VanishingClass
+import TauCeti.CategoryTheory.Sites.TorsionFree
 
 /-!
 # Cohomology of a sheaf of modules and of its underlying abelian sheaf
 
-Let `Λ` be a ring and `(C, J)` a site. For a sheaf of `Λ`-modules `F`, the group
+Let `Λ` be a commutative ring and `(C, J)` a site. For a sheaf of `Λ`-modules `F`, the group
 `Extⁿ(Λ, F)` computed in sheaves of `Λ`-modules, where `Λ` is the constant sheaf, is the cohomology
 `Hⁿ(F) = Extⁿ(ℤ, F)` of the underlying abelian sheaf (`CategoryTheory.Sheaf.H`). This file
-constructs the comparison map and proves that it is bijective in every degree.
+constructs the comparison isomorphism. The sheaf `Λ` is taken to be the unit of the tensor product
+of sheaves of `Λ`-modules, which is the form that cup products use.
 
 The map forgets the module structures and composes with the morphism of abelian sheaves `ℤ ⟶ Λ`
 given by `1 ∈ Λ`. In degree `0` it is bijective because both sides are the compatible families of
@@ -34,24 +35,28 @@ embedding of `F` in an injective sheaf of `Λ`-modules `I`. The underlying abeli
 not be injective, but it has no cohomology in positive degrees: for a short exact sequence
 `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` of torsion-free abelian sheaves, the maps `Λ ⊗ X₁(V) ⟶ Λ ⊗ X₂(V)` are
 injective, so that every morphism `X₁ ⟶ I` extends to `X₂`, and this suffices by
-`CategoryTheory.Abelian.Ext.subsingleton_of_forall_exists_extension`.
+`CategoryTheory.Abelian.Ext.subsingleton_of_forall_exists_extension`. The statements about the
+constant sheaf `Λ` and about injective sheaves hold for any ring `Λ`.
 
-No condition is imposed on the site beyond the existence of sheafification and of enough injective
-sheaves of modules. In particular it need not have a final object, and it may be large, like the
-small étale site of a scheme.
+No condition is imposed on the site beyond the existence of sheafification, compatible with tensor
+products, and of enough injective sheaves of modules. In particular it need not have a final object,
+and it may be large, like the small étale site of a scheme.
 
 For the relative cohomology along a morphism `U ⟶ V` of a small site,
 `TauCeti.CategoryTheory.relativeExtToForget` is the analogous comparison.
 
 ## Main declarations
 
-* `CategoryTheory.Sheaf.constantIntToForget J Λ`: the morphism `ℤ ⟶ Λ` of abelian sheaves.
 * `CategoryTheory.Sheaf.subsingleton_H_forget_of_injective`: the underlying abelian sheaf of an
   injective sheaf of `Λ`-modules has no cohomology in positive degrees.
-* `CategoryTheory.Sheaf.extConstantToH`: the comparison `Extⁿ(Λ, F) →+ Hⁿ(F)`.
-* `CategoryTheory.Sheaf.extConstantToH_bijective`: it is bijective.
-* `CategoryTheory.Sheaf.extConstantEquivH`: the resulting isomorphism.
-* `CategoryTheory.Sheaf.extConstantToH_comp`: naturality in `Ext` classes between sheaves of
+* `CategoryTheory.Sheaf.constantIntToForget J Λ`: the morphism `ℤ ⟶ Λ` of abelian sheaves, to the
+  constant sheaf `Λ`.
+* `CategoryTheory.Sheaf.intToForgetUnit J Λ`: the morphism `ℤ ⟶ Λ` to the unit of the tensor
+  product.
+* `CategoryTheory.Sheaf.intToForgetUnit_comp_bijective`: morphisms `Λ ⟶ F` correspond to morphisms
+  from `ℤ` to the underlying abelian sheaf of `F`.
+* `CategoryTheory.Sheaf.extUnitEquivH`: the isomorphism `Extⁿ(Λ, F) ≃+ Hⁿ(F)`.
+* `CategoryTheory.Sheaf.extUnitEquivH_comp`: naturality in `Ext` classes between sheaves of
   `Λ`-modules.
 
 ## References
@@ -63,63 +68,11 @@ public section
 
 noncomputable section
 
-open CategoryTheory Limits Abelian Opposite TensorProduct
+open CategoryTheory Limits Abelian MonoidalCategory Opposite
 
 universe t t' w v u
 
 namespace CategoryTheory.Sheaf
-
-section Extension
-
-variable (Λ : Type w) [Ring Λ]
-
-/-- Extension of scalars `A ↦ Λ ⊗ A` from abelian groups to `Λ`-modules. -/
-private def extendInt : AddCommGrpCat.{w} ⥤ ModuleCat.{w} Λ where
-  obj A := .of Λ (Λ ⊗[ℤ] A)
-  map f := ModuleCat.ofHom (AlgebraTensorModule.map LinearMap.id f.hom.toIntLinearMap)
-  map_id A := by
-    ext : 1
-    exact AlgebraTensorModule.map_id
-  map_comp f g := by
-    ext : 1
-    exact AlgebraTensorModule.ext fun _ _ ↦ rfl
-
-/-- Extension of scalars is left adjoint to the functor forgetting the module structure. -/
-private def extendIntAdj : extendInt Λ ⊣ forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w} :=
-  Adjunction.mkOfHomEquiv
-    { homEquiv A M :=
-        { toFun f := AddCommGrpCat.ofHom
-            (f.hom.toAddMonoidHom.comp (TensorProduct.mk ℤ Λ A 1).toAddMonoidHom)
-          invFun g := ModuleCat.ofHom (AlgebraTensorModule.lift
-            ((LinearMap.toSpanSingleton Λ (A →ₗ[ℤ] M) (AddMonoidHom.toIntLinearMap g.hom))))
-          left_inv f := by
-            ext : 1
-            refine AlgebraTensorModule.ext fun r a ↦ ?_
-            exact (f.hom.map_smul r (1 ⊗ₜ a)).symm.trans
-              (congrArg (fun s : Λ ↦ f.hom (s ⊗ₜ[ℤ] a)) (mul_one r))
-          right_inv g := by
-            ext a
-            exact one_smul Λ (show M from g.hom a) }
-      homEquiv_naturality_left_symm f g := by
-        ext : 1
-        exact AlgebraTensorModule.ext fun _ _ ↦ rfl
-      homEquiv_naturality_right f g := rfl }
-
-/-- If `f : X₁ ⟶ X₂` is injective and is the kernel of a morphism to a torsion-free abelian group,
-then `Λ ⊗ X₁ ⟶ Λ ⊗ X₂` is injective: the image of the morphism is torsion-free, hence flat. -/
-private lemma mono_extendInt_map {S : ShortComplex AddCommGrpCat.{w}} (hS : S.Exact) [Mono S.f]
-    (h : ObjectProperty.torsionFree _ S.X₃) : Mono ((extendInt Λ).map S.f) := by
-  have : Module.IsTorsionFree ℤ S.X₃ := by
-    refine ⟨fun m hm ↦ ?_⟩
-    have := (ObjectProperty.torsionFree_iff _).1 h m hm.ne_zero
-    exact fun x y hxy ↦ (AddCommGrpCat.mono_iff_injective (m • 𝟙 S.X₃)).1 this (by simpa using hxy)
-  let g := S.g.hom.toIntLinearMap
-  exact (ModuleCat.mono_iff_injective _).2 (LinearMap.lTensor_injective_of_exact_of_flat
-    g.rangeRestrict g.surjective_rangeRestrict S.f.hom.toIntLinearMap
-    ((AddCommGrpCat.mono_iff_injective S.f).1 inferInstance)
-    (fun x ↦ Subtype.ext_iff.trans ((ShortComplex.ab_exact_iff_function_exact _).1 hS x)) Λ)
-
-end Extension
 
 section Vanishing
 
@@ -135,44 +88,21 @@ private lemma exists_extension [HasSheafify J AddCommGrpCat.{w}] {Λ : Type w} [
     (φ : S.X₁ ⟶ (sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).obj I) :
     ∃ ψ : S.X₂ ⟶ (sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).obj I,
       S.f ≫ ψ = φ := by
-  let L := (Functor.whiskeringRight Cᵒᵖ _ _).obj (extendInt Λ)
-  let adj := (extendIntAdj Λ).whiskerRight Cᵒᵖ
+  let L := (Functor.whiskeringRight Cᵒᵖ _ _).obj (ModuleCat.extendScalarsInt Λ)
+  let adj := (ModuleCat.extendScalarsIntAdj Λ).whiskerRight Cᵒᵖ
   have : Injective ((sheafToPresheaf J (ModuleCat.{w} Λ)).obj I) :=
     Injective.injective_of_adjoint (sheafificationAdjunction J (ModuleCat.{w} Λ)) I
   have := hS.mono_f
-  have hmono : Mono (L.map S.f.hom) := by
-    refine @NatTrans.mono_of_mono_app _ _ _ _ _ _ _ fun V ↦ ?_
+  have (V : Cᵒᵖ) : Mono ((L.map S.f.hom).app V) := by
     let G := sheafToPresheaf J AddCommGrpCat.{w} ⋙ (evaluation Cᵒᵖ AddCommGrpCat.{w}).obj V
     have : Mono (S.map G).f := inferInstanceAs (Mono (G.map S.f))
-    exact mono_extendInt_map Λ (S := S.map G)
+    exact ModuleCat.mono_extendScalarsInt_map Λ (S := S.map G)
       (hS.exact.map_of_mono_of_preservesKernel G hS.mono_f inferInstance) (h.map G)
+  have : Mono (L.map S.f.hom) := NatTrans.mono_of_mono_app _
   refine ⟨⟨adj.homEquiv _ _ (Injective.factorThru ((adj.homEquiv _ _).symm φ.hom)
     (L.map S.f.hom))⟩, Sheaf.hom_ext ?_⟩
   refine (adj.homEquiv_naturality_left _ _).symm.trans ?_
   rw [Injective.comp_factorThru, Equiv.apply_symm_apply]
-
-/-- A presheaf of torsion-free abelian groups is torsion-free. -/
-private lemma torsionFree_presheaf (P : Cᵒᵖ ⥤ AddCommGrpCat.{w})
-    (h : ∀ V, Module.IsTorsionFree ℤ (P.obj V)) : ObjectProperty.torsionFree _ P := by
-  refine (ObjectProperty.torsionFree_iff _).2 fun m hm ↦ ?_
-  refine @NatTrans.mono_of_mono_app _ _ _ _ _ _ _ fun V ↦ ?_
-  refine (AddCommGrpCat.mono_iff_injective _).2 fun x y hxy ↦ ?_
-  rw [NatTrans.app_zsmul, NatTrans.id_app] at hxy
-  exact (h V).isSMulRegular (isRegular_iff_ne_zero.2 hm) (by simpa using hxy)
-
-/-- Every abelian sheaf is a quotient of a torsion-free one. -/
-private lemma exists_epi_torsionFree [HasSheafify J AddCommGrpCat.{w}]
-    (F : Sheaf J AddCommGrpCat.{w}) :
-    ∃ (Z : Sheaf J AddCommGrpCat.{w}) (f : Z ⟶ F), Epi f ∧ ObjectProperty.torsionFree _ Z := by
-  let p := Functor.whiskerLeft F.obj AddCommGrpCat.adj.counit
-  have : Epi p := by
-    refine @NatTrans.epi_of_epi_app _ _ _ _ _ _ _ fun V ↦ ?_
-    refine (AddCommGrpCat.epi_iff_surjective _).2 fun x ↦ ⟨FreeAddCommGroup.of x, ?_⟩
-    exact FreeAddCommGroup.lift_apply_of _ _
-  refine ⟨_, (presheafToSheaf J _).map p ≫ (sheafificationAdjunction J _).counit.app F,
-    inferInstance, ObjectProperty.torsionFree.map (torsionFree_presheaf _ fun V ↦ ?_) _⟩
-  exact (FreeAddCommGroup.equivFinsupp _).injective.moduleIsTorsionFree _ fun m x ↦
-    map_zsmul (FreeAddCommGroup.equivFinsupp _) m x
 
 /-- **Vanishing.** The underlying abelian sheaf of an injective sheaf of `Λ`-modules has no
 cohomology in positive degrees. More generally, `Extⁿ⁺¹(X, I) = 0` for every torsion-free abelian
@@ -187,12 +117,6 @@ theorem subsingleton_ext_forget_of_injective [HasSheafify J AddCommGrpCat.{w}]
   Ext.subsingleton_of_forall_exists_extension (ObjectProperty.torsionFree _)
     exists_epi_torsionFree (fun hS _ h₃ φ ↦ exists_extension hS h₃ I φ) hX n
 
-/-- The constant abelian sheaf `ℤ` is torsion-free. -/
-lemma torsionFree_constantSheaf_int [HasSheafify J AddCommGrpCat.{w}] :
-    ObjectProperty.torsionFree _ ((constantSheaf J AddCommGrpCat.{w}).obj (.of (ULift ℤ))) :=
-  ObjectProperty.torsionFree.map (torsionFree_presheaf _ fun _ ↦
-    inferInstanceAs (Module.IsTorsionFree ℤ (ULift.{w} ℤ))) (presheafToSheaf J _)
-
 /-- The underlying abelian sheaf of an injective sheaf of `Λ`-modules has no cohomology in positive
 degrees. -/
 theorem subsingleton_H_forget_of_injective [HasSheafify J AddCommGrpCat.{w}]
@@ -205,7 +129,7 @@ theorem subsingleton_H_forget_of_injective [HasSheafify J AddCommGrpCat.{w}]
 
 end Vanishing
 
-section Comparison
+section Constant
 
 variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C) (Λ : Type w) [Ring Λ]
   [HasSheafify J AddCommGrpCat.{w}] [HasSheafify J (ModuleCat.{w} Λ)]
@@ -249,12 +173,11 @@ private lemma toSheafify_comp_constantIntToForget_comp {F : Sheaf J (ModuleCat.{
     toSheafify J _ ≫ (constantIntToForget J Λ ≫
         (sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).map f).hom =
       constIntToForget Λ ≫ Functor.whiskerRight (toSheafify J _ ≫ f.hom) _ := by
-  have h := toSheafify_sheafifyLift J (constIntToForget Λ ≫ Functor.whiskerRight (toSheafify J _) _)
-    ((sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).obj
-      ((constantSheaf J (ModuleCat.{w} Λ)).obj (.of Λ Λ))).property
-  refine (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) h).trans ?_)
-  rw [Functor.whiskerRight_comp, Category.assoc]
-  rfl
+  have h : toSheafify J _ ≫ (constantIntToForget J Λ).hom =
+      constIntToForget Λ ≫ Functor.whiskerRight (toSheafify J _) _ :=
+    toSheafify_sheafifyLift J _ (ObjectProperty.FullSubcategory.property _)
+  rw [ObjectProperty.FullSubcategory.comp_hom, sheafCompose_map_hom, reassoc_of% h,
+    Functor.whiskerRight_comp]
 
 /-- Morphisms from the constant sheaf `Λ` to a sheaf of `Λ`-modules `F` correspond to morphisms from
 the constant sheaf `ℤ` to the underlying abelian sheaf of `F`: both are compatible families of
@@ -292,58 +215,110 @@ theorem constantIntToForget_comp_bijective (F : Sheaf J (ModuleCat.{w} Λ)) :
     refine (Int.cast_smul_eq_zsmul Λ m.down (b := (show F.obj.obj V from b.app V ⟨1⟩))).trans ?_
     exact ((map_zsmul (b.app V).hom m.down _).symm.trans (congrArg (b.app V).hom (hm m).symm))
 
-variable [HasExt.{t} (Sheaf J (ModuleCat.{w} Λ))] [HasExt.{t'} (Sheaf J AddCommGrpCat.{w})]
+end Constant
 
-/-- The comparison `Extⁿ(Λ, F) ⟶ Hⁿ(F)` from the cohomology of a sheaf of `Λ`-modules, computed in
-sheaves of `Λ`-modules, to the cohomology of the underlying abelian sheaf: forget the module
-structures, and compose with `ℤ ⟶ Λ`. -/
-def extConstantToH (F : Sheaf J (ModuleCat.{w} Λ)) (n : ℕ) :
-    Ext.{t} ((constantSheaf J (ModuleCat.{w} Λ)).obj (.of Λ Λ)) F n →+
+section Unit
+
+attribute [local instance] Sheaf.monoidalCategory
+
+variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C) (Λ : Type w) [CommRing Λ]
+  [HasSheafify J AddCommGrpCat.{w}] [HasSheafify J (ModuleCat.{w} Λ)]
+  [(J.W (A := ModuleCat.{w} Λ)).IsMonoidal]
+
+/-- The morphism of abelian sheaves `ℤ ⟶ Λ` given by `1 ∈ Λ`. The target is the underlying abelian
+sheaf of the unit of the tensor product of sheaves of `Λ`-modules, which is the constant sheaf
+`Λ`. -/
+def intToForgetUnit : (constantSheaf J AddCommGrpCat.{w}).obj (.of (ULift.{w} ℤ)) ⟶
+    (sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).obj
+      (𝟙_ (Sheaf J (ModuleCat.{w} Λ))) :=
+  constantIntToForget J Λ ≫
+    (sheafCompose J _).map (tensorUnitIsoConstantSheaf J (ModuleCat.{w} Λ)).inv
+
+/-- The formula for the morphism `ℤ ⟶ Λ` to the unit. -/
+lemma intToForgetUnit_eq : intToForgetUnit J Λ = constantIntToForget J Λ ≫
+    (sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).map
+      (tensorUnitIsoConstantSheaf J (ModuleCat.{w} Λ)).inv :=
+  (rfl)
+
+/-- The morphism `ℤ ⟶ Λ` sends the section `m` of the constant sheaf `ℤ` to the section `m` of the
+unit. -/
+lemma intToForgetUnit_app_toSheafify (V : Cᵒᵖ) (m : ULift.{w} ℤ) :
+    (intToForgetUnit J Λ).hom.app V
+        ((toSheafify J ((Functor.const Cᵒᵖ).obj (AddCommGrpCat.of (ULift.{w} ℤ)))).app V m) =
+      (toTensorUnit J (ModuleCat.{w} Λ)).app V (m.down : Λ) := by
+  let e := tensorUnitIsoConstantSheaf J (ModuleCat.{w} Λ)
+  have h : toTensorUnit J (ModuleCat.{w} Λ) =
+      toSheafify J ((Functor.const Cᵒᵖ).obj (ModuleCat.of Λ Λ)) ≫ e.inv.hom := by
+    have he : e.hom.hom ≫ e.inv.hom = 𝟙 _ := congrArg (·.hom) e.hom_inv_id
+    refine Eq.trans ?_ (congrArg (· ≫ e.inv.hom)
+      (toTensorUnit_comp_tensorUnitIsoConstantSheaf_hom_hom J (ModuleCat.{w} Λ)))
+    rw [Category.assoc, he, Category.comp_id]
+  -- The second factor of `intToForgetUnit` is the additive map underlying `e.inv`, on sections.
+  have h' : (intToForgetUnit J Λ).hom.app V = (constantIntToForget J Λ).hom.app V ≫
+      (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w}).map (e.inv.hom.app V) := by
+    rw [intToForgetUnit_eq, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
+      sheafCompose_map_hom, Functor.whiskerRight_app]
+  rw [h, h', NatTrans.comp_app, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
+    constantIntToForget_app_toSheafify]
+  -- By definition `forget₂` does not change the underlying function of a morphism.
+  rfl
+
+/-- Morphisms from the unit `Λ` to a sheaf of `Λ`-modules `F` correspond to morphisms from the
+constant sheaf `ℤ` to the underlying abelian sheaf of `F`. -/
+theorem intToForgetUnit_comp_bijective (F : Sheaf J (ModuleCat.{w} Λ)) :
+    Function.Bijective fun f : 𝟙_ (Sheaf J (ModuleCat.{w} Λ)) ⟶ F ↦ intToForgetUnit J Λ ≫
+      (sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).map f := by
+  let e := tensorUnitIsoConstantSheaf J (ModuleCat.{w} Λ)
+  have h := (constantIntToForget_comp_bijective F).comp (e.homCongr (Iso.refl F)).bijective
+  convert h using 2 with f
+  simp [intToForgetUnit_eq, e]
+
+variable {J Λ} [HasExt.{t} (Sheaf J (ModuleCat.{w} Λ))] [HasExt.{t'} (Sheaf J AddCommGrpCat.{w})]
+  [EnoughInjectives (Sheaf J (ModuleCat.{w} Λ))]
+
+/-- **Cohomology of a sheaf of modules and of its underlying abelian sheaf.** The cohomology
+`Extⁿ(Λ, F)` of a sheaf of `Λ`-modules, computed in sheaves of `Λ`-modules, is the cohomology of the
+underlying abelian sheaf. The isomorphism forgets the module structures and composes with the
+morphism `ℤ ⟶ Λ` given by `1 ∈ Λ`. -/
+def extUnitEquivH (F : Sheaf J (ModuleCat.{w} Λ)) (n : ℕ) :
+    Ext.{t} (𝟙_ (Sheaf J (ModuleCat.{w} Λ))) F n ≃+
       H.{t'} ((sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).obj F) n :=
-  (sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).mapExtPrecomp
-    (constantIntToForget J Λ) F n
+  Functor.mapExtPrecompEquiv _ (intToForgetUnit J Λ) (intToForgetUnit_comp_bijective J Λ)
+    (fun I _ n ↦ subsingleton_H_forget_of_injective I n) F n
 
-/-- The formula for the comparison `Extⁿ(Λ, F) ⟶ Hⁿ(F)`. -/
-lemma extConstantToH_apply {F : Sheaf J (ModuleCat.{w} Λ)} {n : ℕ}
-    (x : Ext.{t} ((constantSheaf J (ModuleCat.{w} Λ)).obj (.of Λ Λ)) F n) :
-    extConstantToH.{t, t'} F n x = (Ext.mk₀ (constantIntToForget J Λ)).comp
+/-- The formula for the isomorphism `Extⁿ(Λ, F) ≃+ Hⁿ(F)`. -/
+lemma extUnitEquivH_apply {F : Sheaf J (ModuleCat.{w} Λ)} {n : ℕ}
+    (x : Ext.{t} (𝟙_ (Sheaf J (ModuleCat.{w} Λ))) F n) :
+    extUnitEquivH.{t, t'} F n x = (Ext.mk₀ (intToForgetUnit J Λ)).comp
       (x.mapExactFunctor (sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})))
         (zero_add n) :=
-  Functor.mapExtPrecomp_apply _ _ x
+  (Functor.mapExtPrecompEquiv_apply _ _ _ _ x).trans (Functor.mapExtPrecomp_apply _ _ x)
 
-/-- **Cohomology of a sheaf of modules and of its underlying abelian sheaf.** The comparison
-`Extⁿ(Λ, F) ⟶ Hⁿ(F)` is bijective in every degree. -/
-theorem extConstantToH_bijective [EnoughInjectives (Sheaf J (ModuleCat.{w} Λ))]
-    (F : Sheaf J (ModuleCat.{w} Λ)) (n : ℕ) :
-    Function.Bijective (extConstantToH.{t, t'} F n) :=
-  Functor.mapExtPrecomp_bijective _ _ constantIntToForget_comp_bijective
-    (fun I _ n ↦ subsingleton_H_forget_of_injective I n) F n
-
-/-- The cohomology `Extⁿ(Λ, F)` of a sheaf of `Λ`-modules, computed in sheaves of `Λ`-modules, is
-the cohomology of the underlying abelian sheaf. -/
-def extConstantEquivH [EnoughInjectives (Sheaf J (ModuleCat.{w} Λ))]
-    (F : Sheaf J (ModuleCat.{w} Λ)) (n : ℕ) :
-    Ext.{t} ((constantSheaf J (ModuleCat.{w} Λ)).obj (.of Λ Λ)) F n ≃+
-      H.{t'} ((sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).obj F) n :=
-  Functor.mapExtPrecompEquiv _ (constantIntToForget J Λ) constantIntToForget_comp_bijective
-    (fun I _ n ↦ subsingleton_H_forget_of_injective I n) F n
-
-@[simp]
-lemma extConstantEquivH_apply [EnoughInjectives (Sheaf J (ModuleCat.{w} Λ))]
-    {F : Sheaf J (ModuleCat.{w} Λ)} {n : ℕ}
-    (x : Ext.{t} ((constantSheaf J (ModuleCat.{w} Λ)).obj (.of Λ Λ)) F n) :
-    extConstantEquivH.{t, t'} F n x = extConstantToH F n x :=
-  Functor.mapExtPrecompEquiv_apply _ _ _ _ x
-
-/-- The comparison `Extⁿ(Λ, F) ⟶ Hⁿ(F)` is natural for `Ext` classes between sheaves of
+/-- The isomorphism `Extⁿ(Λ, F) ≃+ Hⁿ(F)` is natural for `Ext` classes between sheaves of
 `Λ`-modules, in particular for morphisms and for connecting maps. -/
-lemma extConstantToH_comp {F G : Sheaf J (ModuleCat.{w} Λ)} {n m p : ℕ}
-    (x : Ext.{t} ((constantSheaf J (ModuleCat.{w} Λ)).obj (.of Λ Λ)) F n) (y : Ext.{t} F G m)
-    (h : n + m = p) :
-    extConstantToH.{t, t'} G p (x.comp y h) = (extConstantToH.{t, t'} F n x).comp
+lemma extUnitEquivH_comp {F G : Sheaf J (ModuleCat.{w} Λ)} {n m p : ℕ}
+    (x : Ext.{t} (𝟙_ (Sheaf J (ModuleCat.{w} Λ))) F n) (y : Ext.{t} F G m) (h : n + m = p) :
+    extUnitEquivH.{t, t'} G p (x.comp y h) = (extUnitEquivH.{t, t'} F n x).comp
       (y.mapExactFunctor (sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w}))) h :=
-  Functor.mapExtPrecomp_comp _ _ x y h
+  Functor.mapExtPrecompEquiv_comp _ _ _ _ x y h
 
-end Comparison
+/-- The isomorphism `Extⁿ(Λ, F) ≃+ Hⁿ(F)` is natural in `F`. -/
+lemma extUnitEquivH_comp_mk₀ {F G : Sheaf J (ModuleCat.{w} Λ)} {n : ℕ}
+    (x : Ext.{t} (𝟙_ (Sheaf J (ModuleCat.{w} Λ))) F n) (f : F ⟶ G) :
+    extUnitEquivH.{t, t'} G n (x.comp (Ext.mk₀ f) (add_zero n)) =
+      H.map ((sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).map f) n
+        (extUnitEquivH F n x) := by
+  rw [extUnitEquivH_comp, Ext.mapExactFunctor_mk₀, H.map_apply]
+
+/-- Under the isomorphism `Extⁿ(Λ, F) ≃+ Hⁿ(F)`, multiplication by `r : Λ` is the map induced by
+multiplication by `r` on `F`. -/
+lemma extUnitEquivH_smul {F : Sheaf J (ModuleCat.{w} Λ)} {n : ℕ} (r : Λ)
+    (x : Ext.{t} (𝟙_ (Sheaf J (ModuleCat.{w} Λ))) F n) :
+    extUnitEquivH.{t, t'} F n (r • x) =
+      H.map ((sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).map (r • 𝟙 F)) n
+        (extUnitEquivH F n x) := by
+  rw [← extUnitEquivH_comp_mk₀, Ext.mk₀_smul, Ext.comp_smul, Ext.comp_mk₀_id]
+
+end Unit
 
 end CategoryTheory.Sheaf

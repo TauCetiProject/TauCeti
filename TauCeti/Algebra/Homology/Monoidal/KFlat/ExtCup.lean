@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Ext.Map.Precomp
-public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivedTensorSingle
+public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Single
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.MapDerivedTensor.CupProduct
 
 /-!
@@ -94,24 +94,24 @@ theorem cup_naturality (x : ShiftedHom 𝟙ᴰ ((singleFunctor C 0).obj A) i)
     ← Functor.map_comp, Category.assoc, derivedTensorSingle_naturality]
 
 /-- The unit class is a left unit for the cup product with values in `A ⊗ B`. -/
+@[simp]
 theorem mk₀_id_cup (y : ShiftedHom 𝟙ᴰ ((singleFunctor C 0).obj B) j) :
     cup (ShiftedHom.mk₀ (0 : ℤ) rfl (𝟙 𝟙ᴰ)) y (zero_add j) =
       y ≫ ((singleFunctor C 0).map (λ_ B).inv)⟦j⟧' := by
-  have h := mk₀_id_derivedCup y
-  rw [← derivedTensorSingle_leftUnitor, Functor.map_comp, ← Category.assoc, ← cup_eq] at h
-  nth_rw 2 [← h]
-  rw [Category.assoc, ← Functor.map_comp, ← Functor.map_comp, Iso.hom_inv_id]
-  simp
+  rw [← cancel_mono (((singleFunctor C 0).map (λ_ B).hom)⟦j⟧'), cup_eq, Category.assoc,
+    Category.assoc, ← Functor.map_comp, ← Functor.map_comp, ← Functor.map_comp, Iso.inv_hom_id,
+    derivedTensorSingle_leftUnitor, mk₀_id_derivedCup y]
+  simp only [Functor.map_id, Category.comp_id]
 
 /-- The unit class is a right unit for the cup product with values in `A ⊗ B`. -/
+@[simp]
 theorem cup_mk₀_id (x : ShiftedHom 𝟙ᴰ ((singleFunctor C 0).obj A) i) :
     cup x (ShiftedHom.mk₀ (0 : ℤ) rfl (𝟙 𝟙ᴰ)) (add_zero i) =
       x ≫ ((singleFunctor C 0).map (ρ_ A).inv)⟦i⟧' := by
-  have h := derivedCup_mk₀_id x
-  rw [← derivedTensorSingle_rightUnitor, Functor.map_comp, ← Category.assoc, ← cup_eq] at h
-  nth_rw 2 [← h]
-  rw [Category.assoc, ← Functor.map_comp, ← Functor.map_comp, Iso.hom_inv_id]
-  simp
+  rw [← cancel_mono (((singleFunctor C 0).map (ρ_ A).hom)⟦i⟧'), cup_eq, Category.assoc,
+    Category.assoc, ← Functor.map_comp, ← Functor.map_comp, ← Functor.map_comp, Iso.inv_hom_id,
+    derivedTensorSingle_rightUnitor, derivedCup_mk₀_id x]
+  simp only [Functor.map_id, Category.comp_id]
 
 end CategoryTheory.ShiftedHom
 
@@ -122,18 +122,15 @@ section MapUnit
 variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [HasExt.{w} C]
   {D : Type*} [Category* D] [Abelian D] [MonoidalCategory D] [HasExt.{w'} D]
   (F : C ⥤ D) [F.Additive] [F.Monoidal] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
-  {A A' : C} {n : ℕ}
+  {A : C} {n : ℕ}
 
 /-- The map `Hⁿ(A) → Hⁿ(F A)` induced by an exact monoidal functor `F`, where `Hⁿ(A)` is
-`Extⁿ(𝟙, A)`: apply `F` to a class, and identify `F 𝟙` with `𝟙`. It is
-`CategoryTheory.Functor.mapExtPrecomp` for the unit comparison `𝟙 ⟶ F 𝟙`. -/
-def mapExtUnit (x : Ext.{w} (𝟙_ C) A n) : Ext.{w'} (𝟙_ D) (F.obj A) n :=
-  F.mapExtPrecomp (LaxMonoidal.ε F) A n x
-
-/-- The formula for the map `Hⁿ(A) → Hⁿ(F A)`. -/
-lemma mapExtUnit_eq (x : Ext.{w} (𝟙_ C) A n) :
-    F.mapExtUnit x = (Ext.mk₀ (LaxMonoidal.ε F)).comp (x.mapExactFunctor F) (zero_add n) :=
-  F.mapExtPrecomp_apply _ x
+`Extⁿ(𝟙, A)`: apply `F` to a class, and identify `F 𝟙` with `𝟙`. It is an abbreviation for
+`CategoryTheory.Functor.mapExtPrecomp` for the unit comparison `𝟙 ⟶ F 𝟙`, so the lemmas about that
+map, such as `CategoryTheory.Functor.mapExtPrecomp_mk₀` in degree `0` and
+`CategoryTheory.Functor.mapExtPrecomp_comp`, apply to it. -/
+abbrev mapExtUnit : Ext.{w} (𝟙_ C) A n →+ Ext.{w'} (𝟙_ D) (F.obj A) n :=
+  F.mapExtPrecomp (LaxMonoidal.ε F) A n
 
 /-- The map `Hⁿ(A) → Hⁿ(F A)` is given in the derived categories by
 `CategoryTheory.Functor.mapShiftedHomUnit`. -/
@@ -142,41 +139,15 @@ lemma mapExtUnit_hom [HasDerivedCategory.{w₁} C] [HasDerivedCategory.{w₂} D]
     (F.mapExtUnit x : Ext.{w'} (𝟙_ D) (F.obj A) n).hom ≫
         ((F.mapDerivedCategorySingleFunctor 0).inv.app A)⟦(n : ℤ)⟧' =
       F.mapShiftedHomUnit x.hom := by
-  rw [mapExtUnit_eq, Ext.comp_hom, Ext.mk₀_hom, ShiftedHom.mk₀_comp, Ext.mapExactFunctor_hom,
+  rw [mapExtPrecomp_apply, Ext.comp_hom, Ext.mk₀_hom, ShiftedHom.mk₀_comp, Ext.mapExactFunctor_hom,
     mapShiftedHomUnit_eq, mapDerivedUnitIso_hom]
   simp only [Category.assoc, ← Functor.map_comp, Iso.hom_inv_id_app]
   simp
 
-/-- The map `Hⁿ(A) → Hⁿ(F A)` is additive. -/
-@[simp]
-lemma mapExtUnit_add (x y : Ext.{w} (𝟙_ C) A n) :
-    (F.mapExtUnit (x + y) : Ext.{w'} (𝟙_ D) (F.obj A) n) = F.mapExtUnit x + F.mapExtUnit y :=
-  (F.mapExtPrecomp (LaxMonoidal.ε F) A n).map_add x y
-
-/-- The map `Hⁿ(A) → Hⁿ(F A)` sends `0` to `0`. -/
-@[simp]
-lemma mapExtUnit_zero :
-    (F.mapExtUnit (0 : Ext.{w} (𝟙_ C) A n) : Ext.{w'} (𝟙_ D) (F.obj A) n) = 0 :=
-  (F.mapExtPrecomp (LaxMonoidal.ε F) A n).map_zero
-
-/-- The map `Hⁿ(A) → Hⁿ(F A)` is `R`-linear when `F` is. -/
-@[simp]
-lemma mapExtUnit_smul {R : Type*} [Ring R] [CategoryTheory.Linear R C]
-    [CategoryTheory.Linear R D] [F.Linear R] (r : R) (x : Ext.{w} (𝟙_ C) A n) :
-    (F.mapExtUnit (r • x) : Ext.{w'} (𝟙_ D) (F.obj A) n) = r • F.mapExtUnit x := by
-  simp only [mapExtUnit_eq, mapExactFunctor_smul, Ext.comp_smul]
-
-/-- The map `Hⁿ(A) → Hⁿ(F A)` is compatible with composition with a class `y ∈ Extᵐ(A, A')`. -/
-lemma mapExtUnit_comp {m p : ℕ} (x : Ext.{w} (𝟙_ C) A n) (y : Ext.{w} A A' m) (h : n + m = p) :
-    (F.mapExtUnit (x.comp y h) : Ext.{w'} (𝟙_ D) (F.obj A') p) =
-      (F.mapExtUnit x).comp (y.mapExactFunctor F) h :=
-  F.mapExtPrecomp_comp _ x y h
-
 /-- For the identity functor, the map `Hⁿ(A) → Hⁿ(F A)` is the identity. -/
-@[simp]
 lemma mapExtUnit_id (x : Ext.{w} (𝟙_ C) A n) :
     ((𝟭 C).mapExtUnit x : Ext.{w} (𝟙_ C) A n) = x := by
-  rw [mapExtUnit_eq, Ext.id_mapExactFunctor]
+  rw [mapExtPrecomp_apply, Ext.id_mapExactFunctor]
   exact Ext.mk₀_id_comp x
 
 end MapUnit
@@ -414,6 +385,7 @@ theorem cup_naturality (x : Ext.{w} (𝟙_ C) A i) (y : Ext.{w} (𝟙_ C) B j) (
   simp only [cup_hom, comp_hom, mk₀_hom, ShiftedHom.comp_mk₀, ShiftedHom.cup_naturality]
 
 /-- The cup product with a class of degree `0` on the left. -/
+@[simp]
 theorem mk₀_cup (f : 𝟙_ C ⟶ A) (y : Ext.{w} (𝟙_ C) B j) :
     (mk₀ f).cup y (zero_add j) = y.comp (mk₀ ((λ_ B).inv ≫ f ▷ B)) (add_zero j) := by
   have h₁ : (mk₀ (𝟙 (𝟙_ C))).cup y (zero_add j) = y.comp (mk₀ (λ_ B).inv) (add_zero j) := by
@@ -427,6 +399,7 @@ theorem mk₀_cup (f : 𝟙_ C ⟶ A) (y : Ext.{w} (𝟙_ C) B j) :
   exact h₂
 
 /-- The cup product with a class of degree `0` on the right. -/
+@[simp]
 theorem cup_mk₀ (x : Ext.{w} (𝟙_ C) A i) (g : 𝟙_ C ⟶ B) :
     x.cup (mk₀ g) (add_zero i) = x.comp (mk₀ ((ρ_ A).inv ≫ A ◁ g)) (add_zero i) := by
   have h₁ : x.cup (mk₀ (𝟙 (𝟙_ C))) (add_zero i) = x.comp (mk₀ (ρ_ A).inv) (add_zero i) := by
@@ -441,6 +414,7 @@ theorem cup_mk₀ (x : Ext.{w} (𝟙_ C) A i) (g : 𝟙_ C ⟶ B) :
 
 /-- **The cup product in degree `0`** is the tensor product of morphisms: for `f : 𝟙 ⟶ A` and
 `g : 𝟙 ⟶ B`, `f ∪ g` is `𝟙 ≅ 𝟙 ⊗ 𝟙 ⟶ A ⊗ B`. -/
+@[simp high]
 theorem mk₀_cup_mk₀ (f : 𝟙_ C ⟶ A) (g : 𝟙_ C ⟶ B) :
     (mk₀ f).cup (mk₀ g) (zero_add 0) = (mk₀ ((λ_ (𝟙_ C)).inv ≫ (f ⊗ₘ g)) : Ext.{w} _ _ 0) := by
   rw [mk₀_cup, mk₀_comp_mk₀, MonoidalCategory.tensorHom_def',

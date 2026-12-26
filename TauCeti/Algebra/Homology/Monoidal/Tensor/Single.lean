@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Homology.Additive
 public import Mathlib.Algebra.Homology.Monoidal
 public import Mathlib.CategoryTheory.Monoidal.Preadditive
+public import TauCeti.Algebra.Homology.Bifunctor.Stalk
+public import TauCeti.Algebra.Homology.Monoidal.Tensor.Map
 import TauCeti.Algebra.Homology.Bifunctor.Single
 import TauCeti.Algebra.Homology.Monoidal.Summand
 import TauCeti.CategoryTheory.GradedObject.Monoidal
@@ -23,6 +25,13 @@ with coefficients in `M`.
 
 This is Mathlib's `HomologicalComplex.rightUnitor` with an arbitrary object in place of the
 monoidal unit.
+
+For cochain complexes `A[0]` and `B[0]` which are both concentrated in degree `0`, the isomorphism
+`A[0] ⊗ B[0] ≅ (A ⊗ B)[0]` is `CategoryTheory.Functor.mapBifunctorSingleIso` for the tensor product
+of `C`. This file proves that it is compatible with the unitors
+(`HomologicalComplex.mapBifunctorSingleIso_hom_comp_leftUnitor`,
+`HomologicalComplex.mapBifunctorSingleIso_hom_comp_rightUnitor`) and with monoidal functors
+(`CategoryTheory.Functor.tensorHom_comp_mapCochainTensorIso_hom_comp_mapBifunctorSingleIso`).
 -/
 
 public section
@@ -128,4 +137,101 @@ lemma tensorSingleIso_hom_naturality_right {M' : C} [HasTensor K ((single C c 0)
 
 end Naturality
 
+section SingleSingle
+
+variable {C : Type*} [Category* C] [Preadditive C] [MonoidalCategory C] [MonoidalPreadditive C]
+  [HasZeroObject C] [∀ X₁ X₂ : GradedObject ℤ C, GradedObject.HasTensor X₁ X₂]
+  [∀ X₂, PreservesColimit (Functor.empty.{0} C) ((curriedTensor C).flip.obj X₂)]
+  [∀ X Y Z : GradedObject ℤ C, GradedObject.HasGoodTensor₁₂Tensor X Y Z]
+  [∀ X Y Z : GradedObject ℤ C, GradedObject.HasGoodTensorTensor₂₃ X Y Z]
+
+/-- The comparison `𝟙[0] ⊗ B[0] ≅ (𝟙 ⊗ B)[0]` is compatible with the left unitors. -/
+@[reassoc]
+lemma mapBifunctorSingleIso_hom_comp_leftUnitor (B : C) :
+    ((curriedTensor C).mapBifunctorSingleIso (𝟙_ C) B 0 0).hom ≫
+        (single C (.up ℤ) 0).map (λ_ B).hom =
+      (λ_ ((single C (.up ℤ) 0).obj B)).hom := by
+  refine (((curriedTensor C).mapBifunctorSingleIso (𝟙_ C) B 0 0).inv_comp_eq.1 ?_).symm
+  apply from_single_hom_ext
+  refine (congrArg (· ≫ _) ((curriedTensor C).mapBifunctorSingleIso_inv_f (𝟙_ C) B 0 0)).trans ?_
+  dsimp only [curriedTensor_obj_map, curriedTensor_map_app, curriedTensor_obj_obj]
+  rw [Category.assoc, Category.assoc, Category.assoc]
+  -- `𝟙_ (HomologicalComplex C c)` is by definition the single complex on `𝟙_ C`.
+  refine (congrArg (fun u ↦ _ ≫ _ ≫ _ ≫ u) (ι_leftUnitor_hom_f _ 0)).trans ?_
+  rw [inv_hom_whiskerRight_assoc, leftUnitor_naturality]
+  exact (single_map_f_self (.up ℤ) 0 (λ_ B).hom).symm
+
+/-- The comparison `A[0] ⊗ 𝟙[0] ≅ (A ⊗ 𝟙)[0]` is compatible with the right unitors. -/
+@[reassoc]
+lemma mapBifunctorSingleIso_hom_comp_rightUnitor (A : C) :
+    ((curriedTensor C).mapBifunctorSingleIso A (𝟙_ C) 0 0).hom ≫
+        (single C (.up ℤ) 0).map (ρ_ A).hom =
+      (ρ_ ((single C (.up ℤ) 0).obj A)).hom := by
+  refine (((curriedTensor C).mapBifunctorSingleIso A (𝟙_ C) 0 0).inv_comp_eq.1 ?_).symm
+  apply from_single_hom_ext
+  refine (congrArg (· ≫ _) ((curriedTensor C).mapBifunctorSingleIso_inv_f A (𝟙_ C) 0 0)).trans ?_
+  dsimp only [curriedTensor_obj_map, curriedTensor_map_app, curriedTensor_obj_obj]
+  rw [Category.assoc, Category.assoc, Category.assoc, whisker_exchange_assoc]
+  -- `𝟙_ (HomologicalComplex C c)` is by definition the single complex on `𝟙_ C`.
+  refine (congrArg (fun u ↦ _ ≫ _ ≫ _ ≫ u) (ι_rightUnitor_hom_f _ 0)).trans ?_
+  rw [whiskerLeft_inv_hom_assoc, rightUnitor_naturality]
+  exact (single_map_f_self (.up ℤ) 0 (ρ_ A).hom).symm
+
+end SingleSingle
+
 end HomologicalComplex
+
+namespace CategoryTheory.Functor
+
+open HomologicalComplex
+
+variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D]
+  [MonoidalCategory C] [MonoidalCategory D] [MonoidalPreadditive C] [MonoidalPreadditive D]
+  [HasZeroObject C] [HasZeroObject D]
+  [∀ X₁ X₂ : GradedObject ℤ C, GradedObject.HasTensor X₁ X₂]
+  [∀ X₁ X₂ : GradedObject ℤ D, GradedObject.HasTensor X₁ X₂]
+  [∀ X₂, PreservesColimit (Functor.empty.{0} D) ((curriedTensor D).flip.obj X₂)]
+  [∀ X Y Z : GradedObject ℤ C, GradedObject.HasGoodTensor₁₂Tensor X Y Z]
+  [∀ X Y Z : GradedObject ℤ C, GradedObject.HasGoodTensorTensor₂₃ X Y Z]
+  [∀ X Y Z : GradedObject ℤ D, GradedObject.HasGoodTensor₁₂Tensor X Y Z]
+  [∀ X Y Z : GradedObject ℤ D, GradedObject.HasGoodTensorTensor₂₃ X Y Z]
+  (F : C ⥤ D) [F.Additive] [F.LaxMonoidal] [∀ X Y, IsIso (LaxMonoidal.μ F X Y)]
+  [∀ n : ℤ, PreservesColimitsOfShape (Discrete {pq : ℤ × ℤ // pq.1 + pq.2 = n}) F]
+
+/-- The cochain tensor comparison `F K ⊗ F L ≅ F (K ⊗ L)`, on complexes concentrated in the degrees
+`i` and `j`, is the tensorator of `F` placed in degree `i + j`. -/
+@[reassoc]
+lemma tensorHom_comp_mapCochainTensorIso_hom_comp_mapBifunctorSingleIso (A B : C) (i j : ℤ) :
+    ((singleMapHomologicalComplex F (.up ℤ) i).inv.app A ⊗ₘ
+          (singleMapHomologicalComplex F (.up ℤ) j).inv.app B) ≫
+        (F.mapCochainTensorIso ((single C (.up ℤ) i).obj A) ((single C (.up ℤ) j).obj B)).hom ≫
+        (F.mapHomologicalComplex (.up ℤ)).map
+          ((curriedTensor C).mapBifunctorSingleIso A B i j).hom =
+      ((curriedTensor D).mapBifunctorSingleIso (F.obj A) (F.obj B) i j).hom ≫
+        (single D (.up ℤ) (i + j)).map (LaxMonoidal.μ F A B) ≫
+        (singleMapHomologicalComplex F (.up ℤ) (i + j)).inv.app (A ⊗ B) := by
+  -- The components of the two comparisons in degree `i + j`, in terms of the tensor product.
+  have hι : ιTensorObj ((single C (.up ℤ) i).obj A) ((single C (.up ℤ) j).obj B) i j (i + j)
+        rfl ≫ ((curriedTensor C).mapBifunctorSingleIso A B i j).hom.f (i + j) =
+      ((singleObjXSelf (.up ℤ) i A).hom ⊗ₘ (singleObjXSelf (.up ℤ) j B).hom) ≫
+        (singleObjXSelf (.up ℤ) (i + j) (A ⊗ B)).inv := by
+    rw [tensorHom_def, Category.assoc]
+    exact (curriedTensor C).ι_mapBifunctorSingleIso_hom_f A B i j
+  have hinv : ((curriedTensor D).mapBifunctorSingleIso (F.obj A) (F.obj B) i j).inv.f (i + j) =
+      (singleObjXSelf (.up ℤ) (i + j) (F.obj A ⊗ F.obj B)).hom ≫
+        ((singleObjXSelf (.up ℤ) i (F.obj A)).inv ⊗ₘ (singleObjXSelf (.up ℤ) j (F.obj B)).inv) ≫
+        ιTensorObj _ _ i j (i + j) rfl := by
+    rw [tensorHom_def', Category.assoc]
+    exact (curriedTensor D).mapBifunctorSingleIso_inv_f (F.obj A) (F.obj B) i j
+  rw [← Iso.inv_comp_eq]
+  apply from_single_hom_ext
+  dsimp only [Functor.comp_obj, curriedTensor_obj_obj]
+  simp only [comp_f, hinv, Category.assoc, ι_tensorHom_f_assoc,
+    mapHomologicalComplex_map_f, mapCochainTensorIso_hom_f, ι_mapCochainTensorXIso_hom_assoc,
+    singleMapHomologicalComplex_inv_app_self, single_map_f_self, Iso.inv_hom_id_assoc,
+    tensorHom_comp_tensorHom_assoc]
+  rw [← F.map_comp, hι, F.map_comp,
+    LaxMonoidal.μ_natural_assoc, ← F.map_comp_assoc, tensorHom_comp_tensorHom,
+    Iso.inv_hom_id, Iso.inv_hom_id, id_tensorHom_id, F.map_id, Category.id_comp]
+
+end CategoryTheory.Functor
