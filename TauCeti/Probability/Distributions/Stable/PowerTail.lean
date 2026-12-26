@@ -37,7 +37,10 @@ constants:
 The location `β s tan (π α / 2)` is the one for which the stable law is strictly stable: in Nolan's
 `S₁` parametrization its location is zero. For `s = 0` the tails are `o(x ^ (-α))`, the limit is the
 point mass at `0`, and the statements are weak laws of large numbers. Laws of index `α = 1` that are
-not symmetric are not covered, since they need a different centering.
+not symmetric are not covered here, since they need a different centering: see
+`ProbabilityTheory.iIndepFun.tendstoInDistribution_stableMeasure_of_tendsto_tails_one` in
+`TauCeti.Probability.Distributions.Stable.TailAttraction`. That file also treats every index in
+`(0, 2)` with a centering through truncated means.
 
 By `TauCeti.isLittleO_charFun_sub_of_tendsto_tails_of_lt_one` and its companions, the characteristic
 function of `X 0` agrees up to `o(|t| ^ α)` at the origin with that of a stable law with the same

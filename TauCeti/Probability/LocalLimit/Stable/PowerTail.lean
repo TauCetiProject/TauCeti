@@ -45,8 +45,12 @@ In both cases:
   is the density of `stableMeasure α 0 s 0`.
 
 The location `β s tan (π α / 2)` is the one for which the stable law is strictly stable: in Nolan's
-`S₁` parametrization its location is zero. Laws with `α = 1` that are not symmetric are not covered,
-since they need a different centering.
+`S₁` parametrization its location is zero. For `α = 1` this file treats symmetric laws only. Integer
+variables with other tails of index one are treated in
+`TauCeti.Probability.LocalLimit.Stable.TailAttraction`, with the centering expressed through
+truncated means: see `ProbabilityTheory.iIndepFun.localLimit_lattice_of_tendsto_tails_one`, and
+`ProbabilityTheory.iIndepFun.localLimit_lattice_of_tendsto_tails` for every `α ∈ (0, 2)`. When the
+two tails are not balanced, `β ≠ 0`, the centering at index one is of order `n log n`.
 
 The convergence in distribution of `(Sₙ - bₙ) / n ^ (1 / α)` is proved in
 `TauCeti.Probability.Distributions.Stable.PowerTail`. The local limit theorems are then those of
@@ -84,22 +88,6 @@ open scoped NNReal Topology
 namespace TauCeti.Probability
 
 variable {α β : ℝ} {s : ℝ≥0} {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-
-/-- If `x ^ α P(A x) → C_α s ^ α (1 + β)` and `x ^ α P(B x) → C_α s ^ α (1 - β)` as `x → ∞`, where
-`0 < α < 2`, `s > 0` and `C_α = stableTailConstant α`, then `|β| ≤ 1`. -/
-private theorem abs_le_one_of_tendsto_tails {A B : ℝ → Set Ω} (hα : α ∈ Ioo 0 2) (hs : 0 < s)
-    (hA : Tendsto (fun x : ℝ ↦ x ^ α * P.real (A x)) atTop
-      (𝓝 (stableTailConstant α * (s : ℝ) ^ α * (1 + β))))
-    (hB : Tendsto (fun x : ℝ ↦ x ^ α * P.real (B x)) atTop
-      (𝓝 (stableTailConstant α * (s : ℝ) ^ α * (1 - β)))) : |β| ≤ 1 := by
-  have hK : 0 < stableTailConstant α * (s : ℝ) ^ α :=
-    mul_pos (stableTailConstant_pos hα) (rpow_pos_of_pos (NNReal.coe_pos.2 hs) α)
-  have hnn (A : ℝ → Set Ω) : ∀ᶠ x : ℝ in atTop, 0 ≤ x ^ α * P.real (A x) := by
-    filter_upwards [eventually_ge_atTop 0] with x hx
-    positivity
-  have h1 := nonneg_of_mul_nonneg_right (ge_of_tendsto hA (hnn A)) hK
-  have h2 := nonneg_of_mul_nonneg_right (ge_of_tendsto hB (hnn B)) hK
-  exact abs_le.2 ⟨by linarith, by linarith⟩
 
 /-! ### Integer variables -/
 
