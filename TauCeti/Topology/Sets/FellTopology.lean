@@ -232,7 +232,9 @@ theorem secondCountableTopology_fell [LocallyCompactSpace X] [SecondCountableTop
   obtain ⟨𝒦, h𝒦c, h𝒦, hbetween⟩ := exists_countable_compact_between X
   obtain ⟨B, hBc, -, hB⟩ := exists_countable_basis X
   exact ⟨⟨_, (h𝒦c.image _).union (hBc.image _),
-    fellTopology_eq_generateFrom_of_isTopologicalBasis h𝒦 hbetween hB⟩⟩
+    fellTopology_eq_generateFrom_of_isTopologicalBasis h𝒦 (fun C W hC hW hCW ↦
+      (hbetween C W hC hW hCW).imp fun _ ⟨hK, hCK, hKW⟩ ↦
+        ⟨hK, hCK.trans interior_subset, hKW⟩) hB⟩⟩
 
 /-- In a locally compact, second-countable space, the Fell topology on the closed sets is compact,
 Hausdorff and second countable. -/

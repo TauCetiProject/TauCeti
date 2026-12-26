@@ -14,6 +14,7 @@ public import TauCeti.Topology.Constructions.SumProd
 import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Order.IntermediateValue
+import Mathlib.Topology.Separation.AlexandrovDiscrete
 import Mathlib.Topology.Separation.Hausdorff
 
 /-!
@@ -31,10 +32,12 @@ compact one (`TauCeti.exists_mem_nhdsSetWithin_isCompact_subset`), and the tube 
 
 In a locally compact, second-countable space there is a countable family of compact sets such that
 every compact set `C` and every open set `W ⊇ C` have a member `K` of the family with
-`C ⊆ K ⊆ W` (`TauCeti.exists_countable_compact_between`; compare Mathlib's single-set
-`exists_compact_between`, which also gives `C ⊆ interior K`). This is what makes hyperspace
-topologies defined through compact sets, such as the Fell topology on the closed sets, second
-countable. No separation axiom is needed.
+`C ⊆ interior K` and `K ⊆ W` (`TauCeti.exists_countable_compact_between`; compare Mathlib's
+single-set `exists_compact_between`). This is what makes hyperspace topologies defined through
+compact sets, such as the Fell topology on the closed sets, second countable. No separation axiom
+is needed. In a `T₁` space, if the neighbourhood filter of a set `C` is countably
+generated, any basis of this filter contains a decreasing sequence that forms a basis and has
+intersection `C` (`Filter.HasBasis.exists_antitone_iInter_eq`).
 
 On an open subset of a locally compact space, functions eventually bounded above on every compact
 subset are eventually bounded above near each point
@@ -119,11 +122,12 @@ theorem exists_mem_nhdsSetWithin_isCompact_subset {X : Type*} [TopologicalSpace 
 
 /-- **A countable family of compact sets between compact and open sets.** In a locally compact,
 second-countable space there is a countable family of compact sets such that every compact set
-`C` and every open set `W` containing it have a member `K` of the family with `C ⊆ K ⊆ W`. -/
+`C` and every open set `W` containing it have a member `K` of the family with `C ⊆ interior K` and
+`K ⊆ W`. -/
 theorem exists_countable_compact_between (X : Type*) [TopologicalSpace X] [LocallyCompactSpace X]
     [SecondCountableTopology X] :
     ∃ 𝒦 : Set (Set X), 𝒦.Countable ∧ (∀ K ∈ 𝒦, IsCompact K) ∧
-      ∀ C W, IsCompact C → IsOpen W → C ⊆ W → ∃ K ∈ 𝒦, C ⊆ K ∧ K ⊆ W := by
+      ∀ C W, IsCompact C → IsOpen W → C ⊆ W → ∃ K ∈ 𝒦, C ⊆ interior K ∧ K ⊆ W := by
   classical
   obtain ⟨B, hBc, -, hB⟩ := TopologicalSpace.exists_countable_basis X
   have := hBc.to_subtype
@@ -149,7 +153,9 @@ theorem exists_countable_compact_between (X : Type*) [TopologicalSpace X] [Local
     fun x hx ↦ (hB.isOpen (p x hx).1.property).mem_nhds (hxp x hx)
   refine ⟨_, ⟨t.image fun x : C ↦ p x x.property, rfl⟩, fun y hy ↦ ?_, iUnion₂_subset fun q hq ↦ ?_⟩
   · obtain ⟨x, hxt, hyx⟩ := mem_iUnion₂.1 (ht hy)
-    exact mem_biUnion (Finset.mem_image_of_mem _ hxt) ((hKP _ (hpK x x.property)).2.1 hyx)
+    exact interior_mono (subset_biUnion_of_mem (Finset.mem_image_of_mem _ hxt))
+      ((hB.isOpen (p x x.property).1.property).subset_interior_iff.2
+        (hKP _ (hpK x x.property)).2.1 hyx)
   · obtain ⟨x, -, rfl⟩ := Finset.mem_image.1 hq
     exact (hKP _ (hpK x x.property)).2.2.trans (hpW x x.property)
 
@@ -300,6 +306,18 @@ theorem Continuous.exists_opens_isEmbedding_restrict {X Y : Type*} [TopologicalS
 instance Subtype.instLocallyCompactSpaceNe {X : Type*} [TopologicalSpace X] [LocallyCompactSpace X]
     [T1Space X] {x₀ : X} : LocallyCompactSpace {x : X // x ≠ x₀} :=
   isClosed_singleton.isOpen_compl.locallyCompactSpace
+
+/-- In a `T₁` space, suppose the neighbourhood filter of `C` is countably generated.
+From any basis `K` of this filter with predicate `p`, one can select a decreasing basis
+`K (D n)` whose indices satisfy `p` and whose intersection is `C`. -/
+theorem Filter.HasBasis.exists_antitone_iInter_eq {E ι : Type*} [TopologicalSpace E] [T1Space E]
+    {C : Set E} [(𝓝ˢ C).IsCountablyGenerated] {p : ι → Prop} {K : ι → Set E}
+    (hB : (𝓝ˢ C).HasBasis p K) :
+    ∃ D : ℕ → ι, (𝓝ˢ C).HasAntitoneBasis (K ∘ D) ∧ (∀ n, p (D n)) ∧ ⋂ n, K (D n) = C := by
+  obtain ⟨D, hD, hanti⟩ := hB.exists_antitone_subbasis
+  refine ⟨D, hanti, hD, ?_⟩
+  -- In a `T₁` space the kernel `nhdsKer C` of the neighbourhood filter of `C` is `C`.
+  simpa only [iInter_true] using hanti.ker.symm.trans (nhdsKer_eq_of_t1Space C)
 
 section Tendsto
 
