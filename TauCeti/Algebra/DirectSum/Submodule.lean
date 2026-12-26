@@ -1,0 +1,102 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Algebra.Operations
+public import Mathlib.RingTheory.Ideal.Defs
+public import TauCeti.Algebra.DirectSum.Internal
+import Mathlib.RingTheory.Ideal.Operations
+
+/-!
+# Direct sums of submodules: suprema, ideals and spans
+
+Let `N i` be an `R`-submodule of `M i` for every `i`. Their direct sum `DirectSum.piSubmodule N`
+consists of the elements of `⨁ i, M i` all of whose components lie in the `N i`. This file describes
+it as a supremum, and shows that it is compatible with multiplication by an ideal and with the span
+over a second semiring `S` that acts on the `M i`.
+
+## Main results
+
+* `TauCeti.DirectSum.piSubmodule_eq_iSup_map_lof`: it is the supremum of the images of the `N i`.
+* `TauCeti.DirectSum.lof_mem_piSubmodule_iff`: which elements of one summand it contains.
+* `TauCeti.DirectSum.smul_piSubmodule`: `I • piSubmodule N` is the direct sum of the `I • N i`.
+* `TauCeti.DirectSum.span_piSubmodule`: its `S`-span is the direct sum of the `S`-spans of the
+  `N i`.
+-/
+
+public section
+
+open scoped DirectSum
+
+namespace TauCeti
+
+namespace DirectSum
+
+variable {R ι : Type*} {M : ι → Type*} [Semiring R] [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
+
+section DecidableEq
+
+variable [DecidableEq ι]
+
+/-- The inclusions of a summand that are linear over two semirings are the same map. -/
+theorem lof_eq_lof (R S : Type*) [Semiring R] [Semiring S] [∀ i, Module R (M i)]
+    [∀ i, Module S (M i)] (i : ι) (v : M i) :
+    DirectSum.lof R ι M i v = DirectSum.lof S ι M i v := by
+  rw [DirectSum.lof_eq_of, DirectSum.lof_eq_of]
+
+/-- The direct sum of submodules `N i` is the supremum of their images. -/
+theorem piSubmodule_eq_iSup_map_lof (N : ∀ i, Submodule R (M i)) :
+    piSubmodule N = ⨆ i, (N i).map (DirectSum.lof R ι M i) := by
+  classical
+  refine le_antisymm (fun x hx ↦ ?_) (iSup_le fun i ↦ Submodule.map_le_iff_le_comap.mpr fun v hv ↦
+    lof_mem_piSubmodule N i ⟨v, hv⟩)
+  rw [← DirectSum.sum_support_of x]
+  refine Submodule.sum_mem _ fun i _ ↦ Submodule.mem_iSup_of_mem i ?_
+  rw [← DirectSum.lof_eq_of R]
+  exact Submodule.mem_map_of_mem ((mem_piSubmodule_iff N x).mp hx i)
+
+/-- An element `v` of the summand `M i` lies in the direct sum of submodules `N j` if and only if it
+lies in `N i`. The priority is high so that `simp` uses this lemma before `mem_piSubmodule_iff`. -/
+@[simp high]
+theorem lof_mem_piSubmodule_iff {N : ∀ i, Submodule R (M i)} {i : ι} {v : M i} :
+    DirectSum.lof R ι M i v ∈ piSubmodule N ↔ v ∈ N i :=
+  ⟨fun h ↦ by simpa only [DirectSum.lof_apply] using (mem_piSubmodule_iff N _).mp h i,
+    fun h ↦ lof_mem_piSubmodule N i ⟨v, h⟩⟩
+
+end DecidableEq
+
+/-- The multiple by an ideal `I` of the direct sum of submodules `N i` is the direct sum of the
+`I • N i`. -/
+theorem smul_piSubmodule (I : Ideal R) (N : ∀ i, Submodule R (M i)) :
+    I • piSubmodule N = piSubmodule fun i ↦ I • N i := by
+  classical
+  simp only [piSubmodule_eq_iSup_map_lof, Submodule.smul_iSup, Submodule.map_smul'']
+
+variable {S : Type*} [Semiring S] [∀ i, Module S (M i)]
+
+/-- An element `v` of the summand `M i` lies in `I • piSubmodule N` if and only if it lies in
+`I • N i`. The inclusion of the summand can be the linear one over any semiring `S`. -/
+theorem lof_mem_smul_piSubmodule_iff [DecidableEq ι] {I : Ideal R} {N : ∀ i, Submodule R (M i)}
+    {i : ι} {v : M i} : DirectSum.lof S ι M i v ∈ I • piSubmodule N ↔ v ∈ I • N i := by
+  rw [lof_eq_lof S R, smul_piSubmodule, lof_mem_piSubmodule_iff]
+
+variable (S) in
+/-- The span over a second semiring `S` of the direct sum of `R`-submodules `N i` is the direct sum
+of the `S`-spans of the `N i`. -/
+theorem span_piSubmodule (N : ∀ i, Submodule R (M i)) :
+    Submodule.span S (piSubmodule N : Set (⨁ i, M i)) =
+      piSubmodule fun i ↦ Submodule.span S (N i : Set (M i)) := by
+  classical
+  refine le_antisymm (Submodule.span_le.mpr fun x hx ↦ (mem_piSubmodule_iff _ x).mpr fun i ↦
+    Submodule.subset_span ((mem_piSubmodule_iff N x).mp hx i)) ?_
+  rw [piSubmodule_eq_iSup_map_lof fun i ↦ Submodule.span S (N i : Set (M i))]
+  refine iSup_le fun i ↦ (Submodule.map_span_le _ _ _).mpr fun v hv ↦ ?_
+  rw [lof_eq_lof S R]
+  exact Submodule.subset_span (lof_mem_piSubmodule_iff.mpr hv)
+
+end DirectSum
+
+end TauCeti
