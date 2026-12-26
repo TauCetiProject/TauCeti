@@ -56,6 +56,8 @@ those components.
   intertwining map.
 * `Representation.Equiv.charEigenspaceEquiv e χ`: the restriction `V^χ ≃ W^χ` of an equivalence
   of representations.
+* `Representation.charEigenspaceEquivInv ρ χ`: the equivalence `V^χ ≃ V^{χ⁻¹}` given by an
+  involution `w` with `w ρ(g) = ρ(g⁻¹) w`.
 * `Representation.charSum ρ χ`: the character sum `v ↦ ∑ g, χ(g)⁻¹ ρ(g) v`.
 
 ## Main results
@@ -73,6 +75,8 @@ those components.
   on `V^χ` as the scalar `χ(x)`.
 * `Representation.apply_mem_charEigenspace_of_forall_commute`: the eigensubmodule of the
   restriction along `ι : Δ →* G` is stable under the elements commuting with the image of `ι`.
+* `Representation.apply_mem_charEigenspace_inv`: an operator `w` with `w ρ(g) = ρ(g⁻¹) w` for all
+  `g` maps `V^χ` into `V^{χ⁻¹}`.
 * `Representation.exists_mem_charEigenspace_of_apply_mem_span`: over a field, a nonzero vector
   spanning a `G`-stable line lies in `V^χ` for some linear character `χ`;
   `Representation.finrank_charEigenspace_of_span_singleton_eq_top`: on a line with character `ψ`,
@@ -268,6 +272,42 @@ theorem charEigenspace_eq_invariants_charTwist :
 theorem charEigenspace_one : ρ.charEigenspace 1 = ρ.invariants := by
   ext v
   simp [mem_invariants]
+
+variable {ρ χ} in
+/-- **An operator inverting the action inverts the characters.** If `w` satisfies
+`w * ρ g = ρ g⁻¹ * w` for every `g`, it maps `V^χ` into `V^{χ⁻¹}`. For an involution `w`, this
+says that `w` conjugates `ρ g` to `ρ g⁻¹`. -/
+theorem apply_mem_charEigenspace_inv {w : Module.End k V} (hw : ∀ g, w * ρ g = ρ g⁻¹ * w) {v : V}
+    (hv : v ∈ ρ.charEigenspace χ) : w v ∈ ρ.charEigenspace χ⁻¹ := by
+  rw [mem_charEigenspace_iff] at hv ⊢
+  intro g
+  have h := congr($(hw g⁻¹) v)
+  simp only [mul_apply_eq_comp, inv_inv, hv, map_smul] at h
+  rw [← h, inv_apply, map_inv]
+
+/-- **An involution inverting the action identifies `V^χ` with `V^{χ⁻¹}`.** If `w * w = 1` and
+`w * ρ g = ρ g⁻¹ * w` for every `g`, then `w` restricts to a linear equivalence
+`V^χ ≃ V^{χ⁻¹}`, whose inverse is again the restriction of `w`. -/
+def charEigenspaceEquivInv {w : Module.End k V} (hw : w * w = 1)
+    (hwρ : ∀ g, w * ρ g = ρ g⁻¹ * w) : ρ.charEigenspace χ ≃ₗ[k] ρ.charEigenspace χ⁻¹ where
+  __ := w.restrict fun _ ↦ apply_mem_charEigenspace_inv hwρ
+  invFun v := ⟨w v, by simpa using apply_mem_charEigenspace_inv hwρ v.property⟩
+  left_inv v := Subtype.ext <| by simpa using congr($hw v)
+  right_inv v := Subtype.ext <| by simpa using congr($hw v)
+
+/-- The equivalence `V^χ ≃ V^{χ⁻¹}` given by an involution `w` acts as `w`. -/
+@[simp]
+theorem coe_charEigenspaceEquivInv_apply {w : Module.End k V} (hw : w * w = 1)
+    (hwρ : ∀ g, w * ρ g = ρ g⁻¹ * w) (v : ρ.charEigenspace χ) :
+    (ρ.charEigenspaceEquivInv χ hw hwρ v : V) = w v :=
+  (rfl)
+
+/-- The inverse of the equivalence `V^χ ≃ V^{χ⁻¹}` given by an involution `w` acts as `w`. -/
+@[simp]
+theorem coe_charEigenspaceEquivInv_symm_apply {w : Module.End k V} (hw : w * w = 1)
+    (hwρ : ∀ g, w * ρ g = ρ g⁻¹ * w) (v : ρ.charEigenspace χ⁻¹) :
+    ((ρ.charEigenspaceEquivInv χ hw hwρ).symm v : V) = w v :=
+  (rfl)
 
 /-- **Eigenvectors of the contragredient.** A linear form `ψ` lies in the `χ`-eigensubmodule of
 the dual representation exactly when `ψ(ρ(g) v) = χ(g)⁻¹ ψ(v)` for every `g` and `v`. -/

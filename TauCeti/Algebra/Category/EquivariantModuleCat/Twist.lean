@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.EquivariantModuleCat.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Twist
-public import TauCeti.CategoryTheory.Monoidal.Action.EquivariantObject
+public import TauCeti.CategoryTheory.Monoidal.Action.EquivariantObject.Basic
 
 /-!
 # Equivariant modules are the equivariant objects of the twisting action

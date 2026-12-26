@@ -40,6 +40,8 @@ As for `TauCeti.FGContinuous`, the closure properties are `fun_prop` lemmas.
 * `TauCeti.fgContinuousOnCompacts_iff_isLocallyConstant_of_isOpen_torsionOf`: on a weakly locally
   compact space, the functions to a module whose elements have open annihilators that satisfy the
   condition are the locally constant functions.
+* `TauCeti.FGContinuousOnCompacts.isClosed_eq`: over a noetherian compact Hausdorff ring, two
+  functions on a weakly locally compact space that satisfy the condition agree on a closed set.
 
 ## References
 
@@ -232,6 +234,19 @@ theorem fgContinuousOnCompacts_iff_isLocallyConstant_of_isOpen_torsionOf [Ring R
   have := (IsLocallyConstant.iff_eventually_eq _).1 hloc ⟨x, mem_of_mem_nhds hx⟩
   rw [nhds_subtype_eq_comap, Filter.eventually_comap] at this
   filter_upwards [this, hx] with y hy hyK using hy ⟨y, hyK⟩ rfl
+
+/-- Let `R` be a noetherian compact Hausdorff ring. On a weakly locally compact space, two functions
+that are FG-continuous on compact subsets agree on a closed set. -/
+protected theorem FGContinuousOnCompacts.isClosed_eq [Ring R] [IsTopologicalRing R] [CompactSpace R]
+    [T2Space R] [IsNoetherianRing R] [WeaklyLocallyCompactSpace X] {M : Type*} [AddCommGroup M]
+    [Module R M] {f g : X → M} (hf : FGContinuousOnCompacts R f)
+    (hg : FGContinuousOnCompacts R g) : IsClosed {x | f x = g x} := by
+  refine isClosed_iff_frequently.2 fun x hx ↦ ?_
+  obtain ⟨K, hK, hxK⟩ := exists_compact_mem_nhds x
+  have hcl := (hf K hK).isClosed_eq (hg K hK)
+  refine isClosed_iff_frequently.1 hcl ⟨x, mem_of_mem_nhds hxK⟩ ?_
+  rw [nhds_subtype_eq_comap, Filter.frequently_comap]
+  exact (hx.and_eventually hxK).mono fun y hy ↦ ⟨⟨y, hy.2⟩, rfl, hy.1⟩
 
 end Ring
 
