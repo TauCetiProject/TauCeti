@@ -41,7 +41,7 @@ Singular homology is linear in the coefficient map
 (`AlgebraicTopology.singularHomologyFunctor_linear`). So for an element `r` of a commutative ring
 that is regular on a module `M`, the Bockstein homomorphism `Hₙ(X; M/rM) ⟶ Hₘ(X; M)` of the
 sequence `0 ⟶ M ⟶ M ⟶ M/rM ⟶ 0`, with first map multiplication by `r`, takes values in the classes
-killed by `r` (`TopCat.smul_singularHomologyBockstein_smulShortComplex`).
+killed by `r` (`TopCat.smul_singularHomologyBockstein_smulShortComplex_eq_zero`).
 
 ## Main declarations
 
@@ -53,7 +53,7 @@ killed by `r` (`TopCat.smul_singularHomologyBockstein_smulShortComplex`).
   `TopCat.singularHomology_exact_coefficient₃`: exactness at the three kinds of terms.
 * `TopCat.singularHomologyBockstein_naturality`,
   `TopCat.singularHomologyBockstein_naturality_coefficients`: naturality.
-* `TopCat.smul_singularHomologyBockstein_smulShortComplex`: the Bockstein homomorphism of
+* `TopCat.smul_singularHomologyBockstein_smulShortComplex_eq_zero`: the Bockstein homomorphism of
   multiplication by `r` is killed by `r`.
 * `TopCat.singularHomologyBocksteinOfRegular`: the Bockstein homomorphism of a regular element as a
   linear map; it vanishes exactly on the reductions of classes with coefficients in `M`
@@ -195,7 +195,7 @@ section Smul
 multiplication by an element `r` that is regular on `M`, takes values in the classes killed
 by `r`. -/
 @[simp]
-theorem smul_singularHomologyBockstein_smulShortComplex {k : Type u} [CommRing k]
+theorem smul_singularHomologyBockstein_smulShortComplex_eq_zero {k : Type u} [CommRing k]
     {M : ModuleCat.{w} k} {r : k} (hr : IsSMulRegular M r) (X : TopCat.{w}) (n m : ℕ)
     (h : m + 1 = n := by lia) :
     r • X.singularHomologyBockstein hr.smulShortComplex_shortExact n m h = 0 := by
@@ -249,12 +249,12 @@ abbrev singularHomologyReduction (X : TopCat.{w}) (M : ModuleCat.{w} k) (r : k) 
 /-- The Bockstein homomorphism of a regular element `r` takes values in the classes killed
 by `r`. -/
 @[simp]
-theorem smul_singularHomologyBocksteinOfRegular (X : TopCat.{w}) (n m : ℕ) (h : m + 1 = n)
+theorem smul_singularHomologyBocksteinOfRegular_eq_zero (X : TopCat.{w}) (n m : ℕ) (h : m + 1 = n)
     (y : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj
       (ModuleCat.of k (QuotSMulTop r M))).obj X) :
     r • X.singularHomologyBocksteinOfRegular hr n m h y = 0 :=
-  LinearMap.congr_fun
-    (congrArg ModuleCat.Hom.hom (smul_singularHomologyBockstein_smulShortComplex hr X n m h)) y
+  LinearMap.congr_fun (congrArg ModuleCat.Hom.hom
+    (smul_singularHomologyBockstein_smulShortComplex_eq_zero hr X n m h)) y
 
 /-- The Bockstein homomorphism of a regular element `r` vanishes exactly on the reductions of
 classes with coefficients in `M`. -/
@@ -268,8 +268,8 @@ theorem singularHomologyBocksteinOfRegular_eq_zero_iff (X : TopCat.{w}) (n m : �
 
 /-- The Bockstein homomorphism of a regular element `r` is zero on reductions. -/
 @[simp]
-theorem singularHomologyBocksteinOfRegular_reduction (X : TopCat.{w}) (n m : ℕ) (h : m + 1 = n)
-    (x : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj M).obj X) :
+theorem singularHomologyBocksteinOfRegular_singularHomologyReduction_eq_zero (X : TopCat.{w})
+    (n m : ℕ) (h : m + 1 = n) (x : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj M).obj X) :
     X.singularHomologyBocksteinOfRegular hr n m h (X.singularHomologyReduction M r n x) = 0 :=
   (X.singularHomologyBocksteinOfRegular_eq_zero_iff hr n m h _).2 ⟨x, rfl⟩
 

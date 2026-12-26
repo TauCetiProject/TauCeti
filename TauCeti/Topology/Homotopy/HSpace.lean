@@ -17,7 +17,7 @@ constructions that only see an H-space up to homotopy, such as the product on it
 functorial.
 
 Identities and composites of H-maps are H-maps, and a map homotopic to an H-map is an H-map. A
-continuous homomorphism of topological groups is an H-map. For a product of H-spaces, the two
+continuous homomorphism of topological monoids is an H-map. For a product of H-spaces, the two
 projections (`ContinuousMap.isHMap_fst`, `ContinuousMap.isHMap_snd`) and the two inclusions of the
 factors at the unit (`ContinuousMap.isHMap_prodMk_e`, `ContinuousMap.isHMap_e_prodMk`) are H-maps.
 
@@ -94,9 +94,17 @@ theorem isHMap_e_prodMk :
 
 end ContinuousMap
 
-/-- A continuous homomorphism of topological groups is an H-map. -/
-@[to_additive /-- A continuous homomorphism of additive topological groups is an H-map. -/]
-theorem ContinuousMonoidHom.isHMap {G H : Type*} [TopologicalSpace G] [Group G]
-    [IsTopologicalGroup G] [TopologicalSpace H] [Group H] [IsTopologicalGroup H] (φ : G →ₜ* H) :
+/-- A continuous homomorphism of topological monoids is an H-map, for the H-space structures given
+by the multiplications. For topological groups these are the instances
+`IsTopologicalGroup.hSpace`. -/
+@[to_additive /-- A continuous homomorphism of additive topological monoids is an H-map, for the
+H-space structures given by the additions. For additive topological groups these are the instances
+`IsTopologicalAddGroup.hSpace`. -/]
+theorem ContinuousMonoidHom.isHMap {M N : Type*} [Monoid M] [TopologicalSpace M] [ContinuousMul M]
+    [Monoid N] [TopologicalSpace N] [ContinuousMul N] (φ : M →ₜ* N) :
+    letI := IsTopologicalGroup.toHSpace M
+    letI := IsTopologicalGroup.toHSpace N
     φ.toContinuousMap.IsHMap :=
+  letI := IsTopologicalGroup.toHSpace M
+  letI := IsTopologicalGroup.toHSpace N
   .of_map_hmul (map_mul φ)

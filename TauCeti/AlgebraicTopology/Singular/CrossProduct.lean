@@ -37,6 +37,10 @@ cross products `Hₚ(X; k) ⊗ H_q(Y; k) ⟶ Hₙ(X × Y; k)` is an isomorphism,
 corresponding statement for the direct sum of the algebraic cross products of the singular chain
 complexes.
 
+Followed by the maps induced by a pairing of spaces `X × Y ⟶ Z` and a pairing of coefficients
+`R ⊗ S ⟶ T`, the cross product becomes a product `Hₚ(X; R) ⊗ H_q(Y; S) ⟶ Hₙ(Z; T)`
+(`TopCat.singularHomologyCrossPairing`), such as the Pontryagin product of a topological monoid.
+
 The class of a point is a unit for the cross product: for a point `y` of `Y`, the cross product
 `a × [y]` is the image of `a` under the inclusion `X → X × Y`, `x ↦ (x, y)`, with the coefficients
 `R ≅ R ⊗ 𝟙_ C` (`TopCat.singularHomology₀Section_singularHomologyCross`). On chains, the shuffle
@@ -69,6 +73,8 @@ with `𝟙_ C` through the left unitor, the statement needs no coefficient braid
 * `TopCat.singularHomologyCross_naturality` and
   `TopCat.singularHomologyCross_coefficient_naturality`: naturality in the spaces and in the
   coefficients.
+* `TopCat.singularHomologyCrossPairing`: the product `Hₚ(X; R) ⊗ H_q(Y; S) ⟶ Hₙ(Z; T)` of a pairing
+  of spaces and a pairing of coefficients, natural in all of them.
 * `TopCat.singularHomology₀Section_singularHomologyCross`: the cross product with the class of a
   point is the inclusion of the first factor at that point.
 * `TopCat.singularHomologyCross_comp_homologyMap_alexanderWhitney`: under the Eilenberg–Zilber
@@ -213,6 +219,88 @@ lemma singularHomologyCross_coefficient_naturality (X Y : TopCat.{w}) {R S R' S'
     (homologyMap (shuffle X Y R' S') n)
   rw [← homologyMap_comp, hsh, homologyMap_comp] at this
   exact this.trans (Category.assoc _ _ _).symm
+
+section CrossPairing
+
+variable {X Y Z : TopCat.{w}} (m : X ⊗ Y ⟶ Z) {R S T : C} (c : R ⊗ S ⟶ T) (p q n : ℕ)
+  (h : p + q = n)
+  [PreservesColimitsOfShape WalkingParallelPair
+    (tensorLeft (((toSSet.obj X).chainComplex R).homology p))]
+  [PreservesColimitsOfShape WalkingParallelPair
+    (tensorRight (((toSSet.obj Y).chainComplex S).cycles q))]
+  [PreservesColimitsOfShape WalkingParallelPair
+    (tensorRight (((toSSet.obj Y).chainComplex S).X ((ComplexShape.down ℕ).prev q)))]
+
+/-- **The product on homology of a pairing of spaces** `m : X × Y ⟶ Z` **and a pairing of
+coefficients** `c : R ⊗ S ⟶ T`: the morphism `Hₚ(X; R) ⊗ H_q(Y; S) ⟶ Hₙ(Z; T)`, for `p + q = n`,
+which is the homology cross product followed by the maps induced by `c` and `m`. No condition is
+imposed on `m` and `c`. -/
+def singularHomologyCrossPairing :
+    ((singularHomologyFunctor C p).obj R).obj X ⊗ ((singularHomologyFunctor C q).obj S).obj Y ⟶
+      ((singularHomologyFunctor C n).obj T).obj Z :=
+  singularHomologyCross X Y R S p q n h ≫ ((singularHomologyFunctor C n).map c).app (X ⊗ Y) ≫
+    ((singularHomologyFunctor C n).obj T).map m
+
+/-- The product of a pairing of spaces and a pairing of coefficients is the homology cross product
+followed by the maps induced by the two pairings. -/
+lemma singularHomologyCrossPairing_def :
+    singularHomologyCrossPairing m c p q n h =
+      singularHomologyCross X Y R S p q n h ≫
+        ((singularHomologyFunctor C n).map c).app (X ⊗ Y) ≫
+          ((singularHomologyFunctor C n).obj T).map m :=
+  (rfl)
+
+/-- A map out of the target of a pairing of spaces can be moved into the pairing. -/
+@[reassoc (attr := simp)]
+lemma singularHomologyCrossPairing_comp_map {Z' : TopCat.{w}} (f : Z ⟶ Z') :
+    singularHomologyCrossPairing m c p q n h ≫ ((singularHomologyFunctor C n).obj T).map f =
+      singularHomologyCrossPairing (m ≫ f) c p q n h := by
+  simp only [singularHomologyCrossPairing_def, Functor.map_comp, Category.assoc]
+
+/-- A coefficient map out of the target of a pairing of coefficients can be moved into the
+pairing. -/
+@[reassoc (attr := simp)]
+lemma singularHomologyCrossPairing_comp_map_app {T' : C} (φ : T ⟶ T') :
+    singularHomologyCrossPairing m c p q n h ≫ ((singularHomologyFunctor C n).map φ).app Z =
+      singularHomologyCrossPairing m (c ≫ φ) p q n h := by
+  simp only [singularHomologyCrossPairing_def, Functor.map_comp, NatTrans.comp_app, Category.assoc,
+    NatTrans.naturality]
+
+/-- **Naturality in the spaces**: maps into the factors of a pairing of spaces can be moved into
+the pairing. -/
+@[reassoc (attr := simp)]
+lemma map_tensorHom_map_singularHomologyCrossPairing {X' Y' : TopCat.{w}} (f : X' ⟶ X)
+    (g : Y' ⟶ Y)
+    [PreservesColimitsOfShape WalkingParallelPair
+      (tensorLeft (((toSSet.obj X').chainComplex R).homology p))]
+    [PreservesColimitsOfShape WalkingParallelPair
+      (tensorRight (((toSSet.obj Y').chainComplex S).cycles q))]
+    [PreservesColimitsOfShape WalkingParallelPair
+      (tensorRight (((toSSet.obj Y').chainComplex S).X ((ComplexShape.down ℕ).prev q)))] :
+    (((singularHomologyFunctor C p).obj R).map f ⊗ₘ ((singularHomologyFunctor C q).obj S).map g) ≫
+        singularHomologyCrossPairing m c p q n h =
+      singularHomologyCrossPairing ((f ⊗ₘ g) ≫ m) c p q n h := by
+  rw [singularHomologyCrossPairing_def, singularHomologyCross_naturality_assoc,
+    NatTrans.naturality_assoc, ← Functor.map_comp, singularHomologyCrossPairing_def]
+
+/-- **Naturality in the coefficients**: maps into the factors of a pairing of coefficients can be
+moved into the pairing. -/
+@[reassoc (attr := simp)]
+lemma map_app_tensorHom_map_app_singularHomologyCrossPairing {R' S' : C} (φ : R' ⟶ R)
+    (ψ : S' ⟶ S)
+    [PreservesColimitsOfShape WalkingParallelPair
+      (tensorLeft (((toSSet.obj X).chainComplex R').homology p))]
+    [PreservesColimitsOfShape WalkingParallelPair
+      (tensorRight (((toSSet.obj Y).chainComplex S').cycles q))]
+    [PreservesColimitsOfShape WalkingParallelPair
+      (tensorRight (((toSSet.obj Y).chainComplex S').X ((ComplexShape.down ℕ).prev q)))] :
+    (((singularHomologyFunctor C p).map φ).app X ⊗ₘ ((singularHomologyFunctor C q).map ψ).app Y) ≫
+        singularHomologyCrossPairing m c p q n h =
+      singularHomologyCrossPairing m ((φ ⊗ₘ ψ) ≫ c) p q n h := by
+  rw [singularHomologyCrossPairing_def, singularHomologyCross_coefficient_naturality_assoc,
+    ← NatTrans.comp_app_assoc, ← Functor.map_comp, singularHomologyCrossPairing_def]
+
+end CrossPairing
 
 omit [CategoryWithHomology C] in
 /-- On chains, the shuffle product with a vertex `y`, weighted by `t : 𝟙_ C ⟶ S`, followed by the

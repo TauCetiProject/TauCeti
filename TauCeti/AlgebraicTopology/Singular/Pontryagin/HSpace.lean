@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.Singular.ModuleChains.HomologyCross
 public import TauCeti.AlgebraicTopology.Singular.Pontryagin.Basic
 public import TauCeti.Topology.Homotopy.HSpace
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
+import TauCeti.Algebra.Category.ModuleCat.QuotSMulTop
 import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 
 /-!
@@ -96,8 +97,9 @@ theorem pontryaginMul_eq_map_singularHomologyCrossBilinear (p q n : ℕ) (h : p 
         (TopCat.singularHomologyCrossBilinear k (TopCat.of X) (TopCat.of X) p q n h a b) := by
   rw [pontryaginMul_apply, ModuleCat.ofHom_mul'_eq_leftUnitor_hom,
     TopCat.singularHomologyCrossPairing_def]
-  -- the two sides present `X × X` and the homology of `singularChains k` differently, up to
-  -- definitional equality
+  -- `singularHomologyCrossBilinear` is stated for the homology of `singularChains k` and for
+  -- `TopCat.of (X × X)`, which are by definition the values of `singularHomologyFunctor` with
+  -- coefficients `k` and the product `TopCat.of X ⊗ TopCat.of X`
   exact congrArg _ (TopCat.singularHomologyCrossBilinear_apply k _ _ p q n h a b).symm
 
 section Naturality
@@ -115,20 +117,28 @@ theorem map_pontryaginMul {f : C(X, Y)} (hf : f.IsHMap) (p q n : ℕ) (h : p + q
           (TopCat.ofHom f) a)
         (((singularHomologyFunctor (ModuleCat.{w} k) q).obj (ModuleCat.of k A)).map
           (TopCat.ofHom f) b) := by
+  have hX : hmulHom X ≫ TopCat.ofHom f = TopCat.ofHom (f.comp HSpace.hmul) := by
+    ext x
+    exact congrArg f (hmulHom_apply x)
+  have hY : (TopCat.ofHom f ⊗ₘ TopCat.ofHom f) ≫ hmulHom Y =
+      TopCat.ofHom (HSpace.hmul.comp (f.prodMap f)) := by
+    ext x
+    exact (congrArg (hmulHom Y) (TopCat.tensor_apply _ _ x)).trans (hmulHom_apply (f x.1, f x.2))
   have hf' : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (ModuleCat.of k A)).map
       (hmulHom X ≫ TopCat.ofHom f) =
         ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (ModuleCat.of k A)).map
-          ((TopCat.ofHom f ⊗ₘ TopCat.ofHom f) ≫ hmulHom Y) :=
-    -- in `TopCat` the tensor product of maps is their product, so both sides are the maps induced
-    -- by the two homotopic maps in the definition of an H-map
-    ContinuousMap.singularHomologyFunctor_map_eq_of_homotopic _ n (ContinuousMap.isHMap_iff.1 hf)
+          ((TopCat.ofHom f ⊗ₘ TopCat.ofHom f) ≫ hmulHom Y) := by
+    rw [hX, hY]
+    exact ContinuousMap.singularHomologyFunctor_map_eq_of_homotopic _ n
+      (ContinuousMap.isHMap_iff.1 hf)
   have key := TopCat.map_tensorHom_map_singularHomologyCrossPairing (hmulHom Y)
     (R := ModuleCat.of k A) (S := ModuleCat.of k A) (T := ModuleCat.of k A)
     (ModuleCat.ofHom (LinearMap.mul' k A)) p q n h (TopCat.ofHom f) (TopCat.ofHom f)
   rw [TopCat.singularHomologyCrossPairing_def ((TopCat.ofHom f ⊗ₘ TopCat.ofHom f) ≫ hmulHom Y),
     ← hf', ← TopCat.singularHomologyCrossPairing_def,
     ← TopCat.singularHomologyCrossPairing_comp_map] at key
-  exact (ConcreteCategory.congr_hom key (a ⊗ₜ b)).symm
+  rw [pontryaginMul_apply, pontryaginMul_apply, ← ModuleCat.MonoidalCategory.tensorHom_tmul,
+    ← CategoryTheory.comp_apply, ← CategoryTheory.comp_apply, key]
 
 end Naturality
 
@@ -153,7 +163,8 @@ theorem map_coefficient_pontryaginMul {B : Type w} [Ring B] [Algebra k B] (φ : 
     (ModuleCat.ofHom (LinearMap.mul' k B)) p q n h (ModuleCat.ofHom φ.toLinearMap)
     (ModuleCat.ofHom φ.toLinearMap)
   rw [hφ, ← TopCat.singularHomologyCrossPairing_comp_map_app] at key
-  exact (ConcreteCategory.congr_hom key (a ⊗ₜ b)).symm
+  rw [pontryaginMul_apply, pontryaginMul_apply, ← ModuleCat.MonoidalCategory.tensorHom_tmul,
+    ← CategoryTheory.comp_apply, ← CategoryTheory.comp_apply, key]
 
 /-- On a topological monoid `M`, with the H-space structure given by its multiplication, the
 Pontryagin product is the product `TopCat.pontryaginMul` of the monoid object `TopCat.of M`. -/
@@ -183,10 +194,11 @@ theorem singularHomologyReduction_pontryaginMul (p q n : ℕ) (h : p + q = n)
         (pontryaginMul k k X p q n h a b) =
       pontryaginMul k (QuotSMulTop r k) X p q n h
         ((TopCat.of X).singularHomologyReduction (ModuleCat.of k k) r p a)
-        ((TopCat.of X).singularHomologyReduction (ModuleCat.of k k) r q b) :=
-  -- `QuotSMulTop r k` is the quotient ring of `k` by the ideal `r • ⊤`, and the second map of
-  -- `ModuleCat.smulShortComplex` is its quotient map
-  map_coefficient_pontryaginMul (Ideal.Quotient.mkₐ k (r • (⊤ : Ideal k))) p q n h a b
+        ((TopCat.of X).singularHomologyReduction (ModuleCat.of k k) r q b) := by
+  -- `QuotSMulTop r k` is the quotient ring of `k` by the ideal `r • ⊤`
+  rw [TopCat.singularHomologyReduction, TopCat.singularHomologyReduction,
+    TopCat.singularHomologyReduction, ModuleCat.smulShortComplex_self_g]
+  exact map_coefficient_pontryaginMul (Ideal.Quotient.mkₐ k (r • (⊤ : Ideal k))) p q n h a b
 
 /-- **The Bockstein homomorphism vanishes on products of classes on which it vanishes.** Let `r` be
 an element of `k` that is not a zero divisor, and let `β : Hₙ₊₁(X; k/r) → Hₙ(X; k)` be its

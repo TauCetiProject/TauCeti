@@ -198,7 +198,8 @@ theorem integralDecomposables_one : integralDecomposables hϖ X 1 = ⊥ := by
       (TopCat.of X).singularHomologyBocksteinPow (M := ModuleCat.of k k) hϖ s 0 a = 0 :=
     Module.Flat.isSMulRegular_of_isRegular
       ((Commute.isRegular_iff (Commute.all _)).2 (hϖ.pow s).isLeftRegular)
-      ((TopCat.smul_singularHomologyBocksteinOfRegular _ _ _ _ _ _).trans (smul_zero _).symm)
+      ((TopCat.smul_singularHomologyBocksteinOfRegular_eq_zero _ _ _ _ _ _).trans
+        (smul_zero _).symm)
   exact (Submodule.mem_bot k).2 <|
     singularHomologyBocksteinOfRegular_pontryaginMul_eq_zero (hϖ.pow s) h rfl rfl rfl (hβ a) (hβ b)
 
@@ -290,7 +291,7 @@ theorem toIntegralIndecomposables_eq_zero_iff {n : ℕ} (hn : n ≠ 0)
 
 /-- Products of classes of positive degree vanish in the integral indecomposables. -/
 @[simp]
-theorem toIntegralIndecomposables_pontryaginMul {p q n : ℕ} (h : p + q = n) (hp : p ≠ 0)
+theorem toIntegralIndecomposables_pontryaginMul_eq_zero {p q n : ℕ} (h : p + q = n) (hp : p ≠ 0)
     (hq : q ≠ 0) (a : singularHomologyModule k k X p) (b : singularHomologyModule k k X q) :
     toIntegralIndecomposables hϖ X n (pontryaginMul k k X p q n h a b) = 0 :=
   (toIntegralIndecomposables_eq_zero_iff hϖ (by omega) _).2
@@ -298,7 +299,7 @@ theorem toIntegralIndecomposables_pontryaginMul {p q n : ℕ} (h : p + q = n) (h
 
 /-- Bocksteins of products of classes of positive degree vanish in the integral indecomposables. -/
 @[simp]
-theorem toIntegralIndecomposables_singularHomologyBocksteinPow_pontryaginMul {s p q n : ℕ}
+theorem toIntegralIndecomposables_singularHomologyBocksteinPow_pontryaginMul_eq_zero {s p q n : ℕ}
     (h : p + q = n + 1) (hp : p ≠ 0) (hq : q ≠ 0)
     (a : singularHomologyModule k (QuotSMulTop (ϖ ^ s) k) X p)
     (b : singularHomologyModule k (QuotSMulTop (ϖ ^ s) k) X q) :
@@ -313,17 +314,31 @@ variable (X) in
 `H₁(X; k) → Q₁(X)` is an isomorphism. -/
 def homologyOneEquivIntegralIndecomposables :
     singularHomologyModule k k X 1 ≃ₗ[k] IntegralIndecomposables hϖ X 1 :=
-  LinearEquiv.ofBijective (toIntegralIndecomposables hϖ X 1)
-    ⟨LinearMap.ker_eq_bot.1 (by
-      rw [ker_toIntegralIndecomposables,
-        integralIndecomposablesRelations_of_ne_zero hϖ X one_ne_zero, integralDecomposables_one]),
-      toIntegralIndecomposables_surjective hϖ X 1⟩
+  (Submodule.quotEquivOfEqBot _ (by
+    rw [integralIndecomposablesRelations_of_ne_zero hϖ X one_ne_zero,
+      integralDecomposables_one])).symm
 
 /-- The isomorphism `H₁(X; k) ≃ Q₁(X)` is the projection. -/
 @[simp]
 theorem homologyOneEquivIntegralIndecomposables_apply (x : singularHomologyModule k k X 1) :
     homologyOneEquivIntegralIndecomposables hϖ X x = toIntegralIndecomposables hϖ X 1 x :=
   (rfl)
+
+/-- The inverse of the isomorphism `H₁(X; k) ≃ Q₁(X)` sends the class of `x` to `x`. -/
+@[simp]
+theorem homologyOneEquivIntegralIndecomposables_symm_toIntegralIndecomposables
+    (x : singularHomologyModule k k X 1) :
+    (homologyOneEquivIntegralIndecomposables hϖ X).symm (toIntegralIndecomposables hϖ X 1 x) =
+      x := by
+  rw [← homologyOneEquivIntegralIndecomposables_apply, LinearEquiv.symm_apply_apply]
+
+/-- The inverse of the isomorphism `H₁(X; k) ≃ Q₁(X)` is a section of the projection. -/
+@[simp]
+theorem toIntegralIndecomposables_homologyOneEquivIntegralIndecomposables_symm
+    (y : IntegralIndecomposables hϖ X 1) :
+    toIntegralIndecomposables hϖ X 1 ((homologyOneEquivIntegralIndecomposables hϖ X).symm y) =
+      y := by
+  rw [← homologyOneEquivIntegralIndecomposables_apply, LinearEquiv.apply_symm_apply]
 
 /-! ### Functoriality -/
 
@@ -356,11 +371,8 @@ theorem mapIntegralIndecomposables_toIntegralIndecomposables {f : C(X, Y)} (hf :
 @[simp]
 theorem mapIntegralIndecomposables_id (n : ℕ) :
     mapIntegralIndecomposables hϖ (ContinuousMap.isHMap_id X) n = LinearMap.id := by
-  refine integralIndecomposables_linearMap_ext hϖ <| LinearMap.ext fun x ↦ ?_
-  refine (mapIntegralIndecomposables_toIntegralIndecomposables hϖ (ContinuousMap.isHMap_id X) n
-    x).trans ?_
-  rw [TopCat.ofHom_id, CategoryTheory.Functor.map_id, ModuleCat.id_apply, LinearMap.comp_apply,
-    LinearMap.id_apply]
+  simp only [mapIntegralIndecomposables, TopCat.ofHom_id, CategoryTheory.Functor.map_id,
+    ModuleCat.hom_id, Submodule.mapQ_id]
 
 /-- The map induced on integral indecomposables by a composite is the composite of the induced
 maps. -/
@@ -368,20 +380,15 @@ theorem mapIntegralIndecomposables_comp {g : C(Y, Z)} {f : C(X, Y)} (hg : g.IsHM
     (n : ℕ) :
     mapIntegralIndecomposables hϖ (hg.comp hf) n =
       mapIntegralIndecomposables hϖ hg n ∘ₗ mapIntegralIndecomposables hϖ hf n := by
-  refine integralIndecomposables_linearMap_ext hϖ <| LinearMap.ext fun x ↦ ?_
-  refine (mapIntegralIndecomposables_toIntegralIndecomposables hϖ (hg.comp hf) n x).trans ?_
-  rw [TopCat.ofHom_comp, Functor.map_comp, ModuleCat.comp_apply, LinearMap.comp_apply,
-    LinearMap.comp_apply, mapIntegralIndecomposables_toIntegralIndecomposables,
-    mapIntegralIndecomposables_toIntegralIndecomposables]
+  simp only [mapIntegralIndecomposables, TopCat.ofHom_comp, Functor.map_comp, ModuleCat.hom_comp]
+  exact Submodule.mapQ_comp ..
 
 /-- Homotopic H-maps induce the same map on integral indecomposables. -/
 theorem mapIntegralIndecomposables_eq_of_homotopic {f g : C(X, Y)} (hf : f.IsHMap) (hg : g.IsHMap)
     (h : f.Homotopic g) (n : ℕ) :
     mapIntegralIndecomposables hϖ hf n = mapIntegralIndecomposables hϖ hg n := by
-  refine integralIndecomposables_linearMap_ext hϖ <| LinearMap.ext fun x ↦ ?_
-  refine (mapIntegralIndecomposables_toIntegralIndecomposables hϖ hf n x).trans ?_
-  rw [ContinuousMap.singularHomologyFunctor_map_eq_of_homotopic (ModuleCat.of k k) n h]
-  exact (mapIntegralIndecomposables_toIntegralIndecomposables hϖ hg n x).symm
+  simp only [mapIntegralIndecomposables,
+    ContinuousMap.singularHomologyFunctor_map_eq_of_homotopic (ModuleCat.of k k) n h]
 
 end Map
 
@@ -402,8 +409,8 @@ def liftIntegralIndecomposables (φ : singularHomologyModule k k X n →ₗ[k] M
     rw [integralIndecomposablesRelations_of_ne_zero hϖ X hn, integralDecomposables_le_iff]
     refine ⟨hφ, fun s p q h _ _ a b ↦ LinearMap.mem_ker.2 <| hM.pow s ?_⟩
     exact ((map_smul φ _ _).symm.trans ((congrArg φ
-      (TopCat.smul_singularHomologyBocksteinOfRegular _ _ _ _ _ _)).trans (map_zero φ))).trans
-        (smul_zero _).symm
+      (TopCat.smul_singularHomologyBocksteinOfRegular_eq_zero _ _ _ _ _ _)).trans
+        (map_zero φ))).trans (smul_zero _).symm
 
 /-- The descended map sends the class of `x` to `φ x`. -/
 @[simp]
@@ -430,6 +437,7 @@ variable {M : ModuleCat.{w} k} {n : ℕ}
   {c : (TopCat.of X).singularCohomology (ModuleCat.of k k) k M n}
 
 /-- A class `c` is primitive exactly when `μ^* c = pr₁^* c + pr₂^* c`. -/
+@[simp]
 theorem mem_primitiveCohomology_iff :
     c ∈ primitiveCohomology X M n ↔ TopCat.singularCohomologyMap (hmulHom X) n c =
       TopCat.singularCohomologyMap (fst (TopCat.of X) (TopCat.of X)) n c +
@@ -441,18 +449,26 @@ theorem singularKronecker_pontryaginMul_eq_zero (hc : c ∈ primitiveCohomology 
     (h : p + q = n) (hp : p ≠ 0) (hq : q ≠ 0)
     (a : singularHomologyModule k k X p) (b : singularHomologyModule k k X q) :
     (TopCat.of X).singularKronecker k n c (pontryaginMul k k X p q n h a b) = 0 := by
-  have hnat (f : TopCat.of X ⊗ TopCat.of X ⟶ TopCat.of X) := ConcreteCategory.congr_hom
-    (TopCat.singularKronecker_naturality f k n c)
-    (TopCat.singularHomologyCrossBilinear k (TopCat.of X) (TopCat.of X) p q n h a b)
-  have hfst := TopCat.singularHomologyMap_fst_singularHomologyCrossBilinear_eq_zero k h hq a b
-  have hsnd := TopCat.singularHomologyMap_snd_singularHomologyCrossBilinear_eq_zero k h hp a b
-  have hμ := hnat (hmulHom X)
-  rw [mem_primitiveCohomology_iff.1 hc, map_add] at hμ
-  rw [pontryaginMul_eq_map_singularHomologyCrossBilinear]
-  let κ : singularHomologyModule k k X n →ₗ[k] M := ((TopCat.of X).singularKronecker k n c).hom
-  exact hμ.symm.trans <| (congrArg₂ (fun u v : M ↦ u + v)
-    ((hnat _).trans ((congrArg κ hfst).trans κ.map_zero))
-    ((hnat _).trans ((congrArg κ hsnd).trans κ.map_zero))).trans (add_zero _)
+  let z : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (ModuleCat.of k k)).obj
+    (TopCat.of X ⊗ TopCat.of X) :=
+      TopCat.singularHomologyCrossBilinear k (TopCat.of X) (TopCat.of X) p q n h a b
+  have hmul : pontryaginMul k k X p q n h a b =
+      ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (ModuleCat.of k k)).map (hmulHom X) z :=
+    pontryaginMul_eq_map_singularHomologyCrossBilinear p q n h a b
+  -- the maps induced by the projections of `X × X` are by definition those of the morphisms `fst`
+  -- and `snd` of the cartesian structure of `TopCat`
+  have hfst : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (ModuleCat.of k k)).map
+      (fst (TopCat.of X) (TopCat.of X)) z = 0 :=
+    TopCat.singularHomologyMap_fst_singularHomologyCrossBilinear_eq_zero k h hq a b
+  have hsnd : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (ModuleCat.of k k)).map
+      (snd (TopCat.of X) (TopCat.of X)) z = 0 :=
+    TopCat.singularHomologyMap_snd_singularHomologyCrossBilinear_eq_zero k h hp a b
+  rw [hmul, ← CategoryTheory.comp_apply, ← TopCat.singularKronecker_naturality,
+    mem_primitiveCohomology_iff.1 hc, map_add, TopCat.singularKronecker_naturality,
+    TopCat.singularKronecker_naturality]
+  refine (LinearMap.congr_fun (ModuleCat.hom_add _ _) z).trans ?_
+  rw [LinearMap.add_apply, ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply,
+    LinearMap.comp_apply, hfst, hsnd, map_zero, add_zero]
 
 /-- **The pairing of primitive cohomology classes with the integral indecomposables**, for `n ≠ 0`
 and values in a module `M` without `ϖ`-torsion: the Kronecker pairing `Hⁿ(X; M) → Hom(Hₙ(X; k), M)`
@@ -462,11 +478,11 @@ def integralIndecomposablesPairing (hM : IsSMulRegular M ϖ) (hn : n ≠ 0) :
   toFun c := liftIntegralIndecomposables hϖ hM hn ((TopCat.of X).singularKronecker k n c.val).hom
     fun _ _ h hp hq a b ↦ singularKronecker_pontryaginMul_eq_zero c.property h hp hq a b
   map_add' c d := by
-    refine integralIndecomposables_linearMap_ext hϖ <| LinearMap.ext fun x ↦ ?_
-    exact ConcreteCategory.congr_hom (map_add ((TopCat.of X).singularKronecker k n) c.val d.val) x
+    ext x
+    simp
   map_smul' r c := by
-    refine integralIndecomposables_linearMap_ext hϖ <| LinearMap.ext fun x ↦ ?_
-    exact ConcreteCategory.congr_hom (map_smul ((TopCat.of X).singularKronecker k n) r c.val) x
+    ext x
+    simp
 
 /-- The pairing of a primitive class `c` with the class of `x` is the Kronecker pairing `⟨c, x⟩`. -/
 @[simp]
@@ -498,6 +514,7 @@ def hurewiczIntegralIndecomposables :
 
 /-- The Hurewicz map to the integral indecomposables sends `a` to the class of its Hurewicz
 class. -/
+@[simp]
 theorem hurewiczIntegralIndecomposables_apply (a : Additive (HomotopyGroup (Fin (n + 1)) X x)) :
     hurewiczIntegralIndecomposables hϖ x n a = toIntegralIndecomposables hϖ X (n + 1)
       ((HomotopyGroup.hurewicz (ModuleCat.of k k) n a.toMul).hom (1 : k)) :=
@@ -545,8 +562,8 @@ def hurewiczIntegralIndecomposablesOneBaseChange :
 @[simp]
 theorem hurewiczIntegralIndecomposablesOneBaseChange_tmul (r : k) (a : HomotopyGroup (Fin 1) X x) :
     hurewiczIntegralIndecomposablesOneBaseChange hϖ x (r ⊗ₜ .ofMul (Group.Abelianization.of a)) =
-      r • hurewiczIntegralIndecomposables hϖ x 0 (.ofMul a) :=
-  LinearMap.liftBaseChange_tmul k _ _ _
+      r • hurewiczIntegralIndecomposables hϖ x 0 (.ofMul a) := by
+  simp [hurewiczIntegralIndecomposablesOneBaseChange]
 
 end Hurewicz
 
