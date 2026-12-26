@@ -28,6 +28,8 @@ A linear map is *unipotent along the flag* when it moves each `xₖ` only within
 * `TauCeti.spanFlag_le_iff`, `TauCeti.spanFlag_mono`, `TauCeti.spanFlag_of_le`: the basic order
   properties of the flag; `TauCeti.spanFlag_succ`: each step adjoins one vector;
   `TauCeti.map_spanFlag`, `TauCeti.map_spanFlag_of_apply_eq`: its image under a linear map.
+* `TauCeti.mem_spanFlag_iff_symm_mem`: a linear equivalence carrying one family to another
+  transports membership in each flag step.
 * `TauCeti.mem_spanFlag_iff`: the vectors of `X_j` are the combinations of the whole family whose
   coefficients vanish from `j` on.
 * `LinearIndependent.finrank_spanFlag`: the flag of a linearly independent family has dimension
@@ -113,6 +115,13 @@ theorem spanFlag_succ (k : Fin r) : spanFlag R x (k + 1) = spanFlag R x k ⊔ R 
 theorem map_spanFlag {N : Type*} [AddCommMonoid N] [Module R N] (g : M →ₗ[R] N) (j : ℕ) :
     (spanFlag R x j).map g = spanFlag R (g ∘ x) j := by
   rw [spanFlag, spanFlag, Submodule.map_span, Set.image_comp]
+
+/-- If a linear equivalence sends each `x k` to `y k`, membership in the flag of `y` is
+equivalent to membership of the inverse image in the corresponding step of the flag of `x`. -/
+theorem mem_spanFlag_iff_symm_mem {N : Type*} [AddCommMonoid N] [Module R N]
+    {y : Fin r → N} (e : M ≃ₗ[R] N) (he : ∀ k, e (x k) = y k) (j : ℕ) (z : N) :
+    z ∈ spanFlag R y j ↔ e.symm z ∈ spanFlag R x j := by
+  rw [← Submodule.mem_map_equiv, map_spanFlag, show e.toLinearMap ∘ x = y from funext he]
 
 /-- A linear map fixing every `xₖ` maps each subspace of the flag onto itself. -/
 theorem map_spanFlag_of_apply_eq {g : M →ₗ[R] M} (hg : ∀ k, g (x k) = x k) (j : ℕ) :

@@ -30,6 +30,7 @@ with two degrees of freedom.
 * `Finset.incidences`: the number of incidences between a finite set of points and a finite
   family.
 * `Finset.HasDegreesOfFreedom`: a finite family has `k` degrees of freedom with multiplicity `s`.
+* `Finset.richPoints`: the points lying on at least `k` members of a finite family.
 
 ## Main results
 
@@ -45,6 +46,8 @@ with two degrees of freedom.
   one if and only if two distinct members share at most one point.
 * `Finset.hasDegreesOfFreedom_two_one_of_finrank_direction_eq_one`: a finite family of lines of
   an affine space over a division ring has two degrees of freedom with multiplicity one.
+* `Finset.finite_richPoints`: if two distinct members of a family share only finitely many points,
+  then only finitely many points lie on two or more members.
 
 ## Implementation notes
 
@@ -281,6 +284,63 @@ theorem incidences_le_mul_card_add_mul_pow (P : Finset α) (Γ : Finset β) {k s
     incidences P Γ ≤ (k - 1) * #Γ + s * #P ^ k :=
   (incidences_le_mul_card_add_mul_pow_mul_card P Γ h le_rfl).trans_eq <| by
     rw [mul_assoc, ← pow_succ, Nat.sub_add_cancel hk]
+
+/-- The points lying on at least `k` members of a finite family `Γ`. -/
+def richPoints (Γ : Finset β) (k : ℕ) : Set α :=
+  {p | k ≤ {γ | γ ∈ Γ ∧ p ∈ γ}.ncard}
+
+/-- A point is `k`-rich if and only if at least `k` members of the family contain it, for any
+decidability of the membership relation. -/
+@[simp]
+theorem mem_richPoints {Γ : Finset β} {k : ℕ} {p : α} [DecidablePred fun γ : β => p ∈ γ] :
+    p ∈ richPoints Γ k ↔ k ≤ #{γ ∈ Γ | p ∈ γ} := by
+  rw [richPoints, Set.mem_ofPred_eq, ← Set.ncard_coe_finset, coe_filter]
+
+/-- Every point lies on at least zero members. -/
+@[simp]
+theorem richPoints_zero (Γ : Finset β) : richPoints Γ 0 = (Set.univ : Set α) := by
+  simp [richPoints]
+
+/-- Raising the threshold shrinks the set of rich points. -/
+theorem richPoints_antitone (Γ : Finset β) : Antitone (richPoints Γ : ℕ → Set α) :=
+  fun _ _ hk _ hp => hk.trans hp
+
+/-- Enlarging the family enlarges the set of rich points. -/
+@[gcongr]
+theorem richPoints_subset_richPoints {Γ Γ' : Finset β} (hΓ : Γ ⊆ Γ') (k : ℕ) :
+    richPoints Γ k ⊆ (richPoints Γ' k : Set α) := by
+  classical
+  intro p hp
+  rw [mem_richPoints] at hp ⊢
+  exact hp.trans (card_le_card (filter_subset_filter _ hΓ))
+
+/-- No point lies on more members than the family has. -/
+theorem richPoints_eq_empty {Γ : Finset β} {k : ℕ} (hk : #Γ < k) :
+    richPoints Γ k = (∅ : Set α) := by
+  classical
+  refine Set.eq_empty_of_forall_notMem fun p hp => ?_
+  exact ((mem_richPoints.1 hp).trans (card_filter_le _ _)).not_gt hk
+
+/-- If two distinct members of a finite family share only finitely many points, then only finitely
+many points lie on two or more of its members. -/
+theorem finite_richPoints {Γ : Finset β} {k : ℕ}
+    (h : ∀ γ ∈ Γ, ∀ γ' ∈ Γ, γ ≠ γ' → {p : α | p ∈ γ ∧ p ∈ γ'}.Finite) (hk : 2 ≤ k) :
+    (richPoints Γ k : Set α).Finite := by
+  classical
+  refine (Γ.offDiag.finite_toSet.biUnion (t := fun x => {p : α | p ∈ x.1 ∧ p ∈ x.2})
+    fun x hx => ?_).subset fun p hp => ?_
+  · obtain ⟨h₁, h₂, hne⟩ := mem_offDiag.1 (mem_coe.1 hx)
+    exact h _ h₁ _ h₂ hne
+  · obtain ⟨γ, hγ, γ', hγ', hne⟩ := one_lt_card.1 (hk.trans (mem_richPoints.1 hp))
+    rw [mem_filter] at hγ hγ'
+    exact Set.mem_biUnion (x := (γ, γ')) (by simp [hγ.1, hγ'.1, hne]) ⟨hγ.2, hγ'.2⟩
+
+/-- If a family has `m` degrees of freedom, only finitely many points lie on two or more of its
+members. -/
+theorem HasDegreesOfFreedom.finite_richPoints {Γ : Finset β} {m s k : ℕ}
+    (h : HasDegreesOfFreedom Γ m s) (hk : 2 ≤ k) : (richPoints Γ k : Set α).Finite :=
+  Finset.finite_richPoints (fun γ hγ γ' hγ' hne =>
+    Set.finite_of_encard_le_coe (h.encard_setOf_mem_and_mem_le γ hγ γ' hγ' hne)) hk
 
 end Incidences
 

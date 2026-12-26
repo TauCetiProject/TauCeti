@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Ring.Semireal.Defs
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Complex.Trigonometric
+public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
 public import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Algebra.Order.BigOperators.Group.Multiset
 import TauCeti.Topology.Order.Interval.Basic
@@ -146,6 +147,12 @@ difference of the real parts then the imaginary parts agree
 (`Complex.im_eq_im_of_dist_le_re_sub_re`). A closed disc `closedBall c R` with `θ + R < c.re`,
 and an open disc `ball c R` with `θ + R ≤ c.re`, lie in the open half-plane `{z | θ < z.re}`
 (`Complex.closedBall_subset_setOfPred_lt_re`, `Complex.ball_subset_setOfPred_lt_re`).
+
+For `0 ≤ r`, the circle of centre `c` and radius `r` has the equation
+`(z.re - c.re) ^ 2 + (z.im - c.im) ^ 2 = r ^ 2` in real coordinates
+(`Complex.mem_sphere_iff_re_im`) and the equation `(z - c) * conj (z - c) = r ^ 2` in terms of `z`
+and its conjugate (`Complex.mem_sphere_iff_mul_conj`). The points of the line through `a` and `b`
+are the `a + r * (b - a)` with `r` real (`Complex.mem_affineSpan_pair_iff`).
 
 On the closed right half-plane `0 ≤ z.re`, `1 + z` has real part and norm at least `1`
 (`Complex.one_le_re_one_add`, `Complex.one_le_norm_one_add`). More generally, on the closed
@@ -930,6 +937,24 @@ theorem re_sub_re_le_dist (z w : ℂ) : z.re - w.re ≤ dist z w := by
 differences of their real and imaginary parts. -/
 theorem sq_dist_eq_re_im (z w : ℂ) : dist z w ^ 2 = (z.re - w.re) ^ 2 + (z.im - w.im) ^ 2 := by
   rw [dist_eq_re_im, Real.sq_sqrt (by positivity)]
+
+/-- The equation of a circle in the complex plane, in real coordinates. -/
+theorem mem_sphere_iff_re_im {c z : ℂ} {r : ℝ} (hr : 0 ≤ r) :
+    z ∈ Metric.sphere c r ↔ (z.re - c.re) ^ 2 + (z.im - c.im) ^ 2 = r ^ 2 := by
+  rw [Metric.mem_sphere, ← sq_dist_eq_re_im, sq_eq_sq₀ dist_nonneg hr]
+
+/-- The equation of a circle in the complex plane, in terms of `z` and its conjugate. -/
+theorem mem_sphere_iff_mul_conj {c z : ℂ} {r : ℝ} (hr : 0 ≤ r) :
+    z ∈ Metric.sphere c r ↔ (z - c) * conj (z - c) = r ^ 2 := by
+  rw [mem_sphere_iff_norm, mul_conj', ← sq_eq_sq₀ (norm_nonneg _) hr]
+  norm_cast
+
+/-- The points of the line through `a` and `b` in the complex plane are the points
+`a + r * (b - a)` for real `r`. -/
+theorem mem_affineSpan_pair_iff {a b z : ℂ} :
+    z ∈ line[ℝ, a, b] ↔ ∃ r : ℝ, z = a + r * (b - a) := by
+  simp only [mem_affineSpan_pair_iff_exists_lineMap_eq, AffineMap.lineMap_apply, vsub_eq_sub,
+    vadd_eq_add, real_smul, add_comm _ a, eq_comm]
 
 /-- If the distance between two complex numbers is at most the difference of their real parts,
 then they have the same imaginary part. -/

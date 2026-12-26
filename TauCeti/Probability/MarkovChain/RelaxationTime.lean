@@ -204,7 +204,8 @@ theorem IsReversible.tvDist_pow_apply_sq_le [Finite S] [IsMarkovKernel κ]
   classical
   have := Fintype.ofFinite S
   have hp (y : S) : 0 < π.real {y} := ENNReal.toReal_pos (hpos y).ne' (measure_ne_top _ _)
-  refine (tvDist_sq_le_measureReal_univ_mul_sum_sq_div _ _ fun y => (hpos y).ne').trans_eq ?_
+  refine (tvDist_sq_le_measureReal_univ_mul_sum_sq_div _ _ fun y hy =>
+    absurd hy (hpos y).ne').trans_eq ?_
   -- Detailed balance for `κ ^ t` and the Chapman–Kolmogorov equation for `κ ^ (t + t)`.
   have hdb (y : S) : ((κ ^ t) x).real {y} / π.real {y} = ((κ ^ t) y).real {x} / π.real {x} := by
     rw [div_eq_div_iff (hp y).ne' (hp x).ne']

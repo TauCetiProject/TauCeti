@@ -541,14 +541,15 @@ namespace PlaneTree
   rw [generationSize, vertices_node]
   simp [PlaneForest.countP_length_verticesFrom]
 
-/-- There are no vertices deeper than the height. -/
-theorem generationSize_eq_zero_of_height_lt {t : PlaneTree α} {h : ℕ} (hh : t.height < h) :
-    t.generationSize h = 0 := by
-  rw [generationSize, List.countP_eq_zero]
-  intro u hu
-  have := length_le_height hu
-  simp only [decide_eq_true_eq]
-  omega
+/-- A generation is empty exactly when it lies beyond the height. -/
+@[simp] theorem generationSize_eq_zero_iff {t : PlaneTree α} {h : ℕ} :
+    t.generationSize h = 0 ↔ t.height < h := by
+  simp only [generationSize, List.countP_eq_zero, decide_eq_true_eq]
+  refine ⟨fun h0 ↦ ?_, fun hh u hu ↦ ((length_le_height hu).trans_lt hh).ne⟩
+  by_contra! hh
+  -- A vertex of maximal depth has an ancestor at depth `h`.
+  obtain ⟨u, hu, hlen⟩ := exists_mem_vertices_length_eq_height t
+  exact h0 _ (take_mem_vertices hu h) (by simp [hlen, hh])
 
 /-- The first `n` generation sizes add up to the number of vertices of depth less than `n`. -/
 theorem sum_range_generationSize_eq_countP (t : PlaneTree α) (n : ℕ) :
