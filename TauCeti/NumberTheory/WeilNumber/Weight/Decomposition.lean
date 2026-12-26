@@ -428,6 +428,15 @@ theorem le_weightPart_of_isPure {U : Submodule K V} (hU : U ≤ U.comap F)
     (by ext; simp)
   rwa [weightPart_eq_top_iff.2 h, Submodule.map_top, Submodule.range_subtype] at this
 
+/-- An eigenvector of `F` whose eigenvalue is a Weil `q`-number of weight `n` lies in the weight-`n`
+part of `F`. -/
+theorem mem_weightPart_of_apply_eq_smul {α : K} (hα : IsWeilNumber q n α) {x : V}
+    (hx : F x = α • x) : x ∈ weightPart q n F := by
+  have h := (LinearMap.toSpanSingleton K V x).map_weightPart_le (q := q) (n := n)
+    (F := α • (1 : End K K)) (G := F) (by ext; simp [hx])
+  rw [weightPart_eq_top_iff.2 (isPure_smul_one hα)] at h
+  exact h ⟨1, Submodule.mem_top, by simp⟩
+
 /-- Let `U` be an `F`-stable subspace on which `F` is pure of weight `n`, such that `F` is pure of
 a different weight `m` on `V ⧸ U`. Then `U` has a unique `F`-stable complement, the weight-`m`
 part of `F`. -/

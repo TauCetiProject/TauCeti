@@ -36,6 +36,8 @@ universes. Consequently, base-valued points carry `sl₂` triples in `Lie(G)` to
   `CommHopfAlgCat.dualCotangentMap_innerConjugationIso` is its categorical form.
 * `Derivation.cotangentLinearEquiv_basePointsRepresentation`: the adjoint comodule and
   `Derivation.adjointRepresentation` give the same action of a base-valued point.
+* `Derivation.basePointsRepresentation_cotangentDualLieEquiv_symm`: the same through
+  `Derivation.cotangentDualLieEquiv`, with the action given by `Derivation.adDerivation`.
 * `IsSl2Triple.basePointsRepresentation_adjointComodule`: the base-point adjoint action carries
   `sl₂` triples to `sl₂` triples.
 
@@ -113,6 +115,21 @@ theorem cotangentLinearEquiv_basePointsRepresentation (g : WithConv (H →ₐ[R]
   rw [← dualCotangentMap_pointConjugationBialgEquiv, cotangentLinearEquiv_dualCotangentMap,
     derivationComp_pointConjugationBialgEquiv, mapValue_ofId_eq_pointInCounitAlgebra,
     adjointRepresentation_apply]
+
+/-- On the cotangent-dual Lie algebra, a base-valued point acts on a derivation at the identity by
+`Derivation.adDerivation`. -/
+theorem basePointsRepresentation_cotangentDualLieEquiv_symm (g : WithConv (H →ₐ[R] R))
+    (d : Derivation R H (Bialgebra.CounitAlgebra R H R)) :
+    letI := adjointComodule (R := R) (H := H)
+    Comodule.basePointsRepresentation (H := H) (Module.Dual R (Bialgebra.CotangentSpace R H)) g
+        (cotangentDualLieEquiv.symm d) =
+      cotangentDualLieEquiv.symm
+        (adDerivation R ((Bialgebra.CounitAlgebra.pointsMulEquiv R H R).symm g) d) := by
+  let _ := adjointComodule (R := R) (H := H)
+  apply (cotangentLinearEquiv (R := R) (A := H) (B := R)).injective
+  simp only [cotangentLinearEquiv_basePointsRepresentation, cotangentDualLieEquiv_symm_apply,
+    LinearEquiv.apply_symm_apply, adjointRepresentation_apply,
+    pointInCounitAlgebra_eq_pointsMulEquiv_symm]
 
 /-- Every base-valued point acts on the cotangent-dual Lie algebra by a Lie algebra automorphism. -/
 noncomputable def basePointsAdjointLieEquiv (g : WithConv (H →ₐ[R] R)) :
