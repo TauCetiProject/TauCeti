@@ -12,7 +12,6 @@ public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Period.Basic
 public import TauCeti.NumberTheory.HeckeRing.GL2.Gamma0.Diagonal.Coset
 import Mathlib.Algebra.MvPolynomial.Funext
 import TauCeti.NumberTheory.HeckeRing.GL2.Sigma0.Action
-import TauCeti.NumberTheory.ModularForms.HeckeSlash.Independence
 
 /-!
 # Hecke equivariance of the period symbol
@@ -186,10 +185,8 @@ theorem rawPeriodSymbol_heckeSlashCuspFormEnd {Γ : Subgroup SL(2, ℤ)} [Γ.Fin
     have hD : (0 : ℚ) < ((δ i : Matrix (Fin 2) (Fin 2) ℤ).det : ℚ) :=
       hdet ▸ (Matrix.mem_glpos _).mp hDpos
     exact_mod_cast hD
-  refine rawPeriodSymbol_eq_slashSum f hk _ hδ ?_
-  rw [coe_heckeSlashCuspFormEnd, heckeSlashSum_eq_sum_of_rightCosets k D _ hcover hinj _
-    fun γ hγ ↦ ModularForm.slash_eq_of_mem_map_mapGL
-      (fun γ hγ ↦ SlashInvariantFormClass.slash_action_eq f γ hγ) hγ]
+  exact rawPeriodSymbol_eq_slashSum f hk _ hδ
+    (coe_heckeSlashCuspFormEnd_eq_sum k D hDpos _ hcover hinj f)
 
 end DoubleCoset
 
