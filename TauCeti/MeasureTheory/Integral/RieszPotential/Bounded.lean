@@ -799,37 +799,22 @@ section Sharpness
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
 
-/-- The extreme exponents `p = 0` and `p = ∞` of
-`TauCeti.exists_memLp_rieszPotential_restrict_eq_top`, on a nontrivial space. -/
-private theorem exists_memLp_rieszPotential_restrict_eq_top_of_eq_zero_or_eq_top [Nontrivial E]
-    {Ω : Set E} {x : E} (hx : x ∈ interior Ω) {p : ℝ≥0∞} {α : ℝ} (hp_ext : p = 0 ∨ p = ∞)
-    (hα : α < (finrank ℝ E : ℝ) * p.toReal⁻¹) :
+/-- The exponents `α ≤ 0` of `TauCeti.exists_memLp_rieszPotential_restrict_eq_top`, on a nontrivial
+space: the indicator of a small ball around `x` inside `Ω` is a witness for every `p`. -/
+private theorem exists_memLp_rieszPotential_restrict_eq_top_of_nonpos [Nontrivial E]
+    {Ω : Set E} {x : E} (hx : x ∈ interior Ω) (p : ℝ≥0∞) {α : ℝ} (hα : α ≤ 0) :
     ∃ f : E → ℝ, MemLp f p (μ.restrict Ω) ∧ rieszPotential (μ.restrict Ω) α f x = ∞ := by
-  have hα0 : α < 0 := by rcases hp_ext with rfl | rfl <;> simpa using hα
-  rcases hp_ext with rfl | rfl
-  · -- For `p = 0` the witness must have support of finite measure: take the indicator of a
-    -- small ball around `x` inside `Ω`.
-    obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 hx)
-    refine ⟨(ball x r).indicator fun _ => (1 : ℝ), ?_, ?_⟩
-    · refine memLp_zero_iff.2
-        ⟨(aestronglyMeasurable_const.indicator measurableSet_ball), ?_⟩
-      have hsub : (support fun y => ‖(ball x r).indicator (fun _ => (1 : ℝ)) y‖ₑ) ⊆
-          ball x r :=
-        Function.support_subset_iff'.2 fun y hy => by simp [hy]
-      refine (measure_mono hsub).trans_lt ?_
-      rw [Measure.restrict_apply measurableSet_ball]
-      exact (measure_mono inter_subset_left).trans_lt measure_ball_lt_top
-    · have hdiv : ∫⁻ y in ball x r, ‖x - y‖ₑ ^ (α - finrank ℝ E) ∂μ = ∞ :=
-        setLIntegral_enorm_sub_rpow_eq_top_of_mem_interior (by linarith)
-          (by rw [isOpen_ball.interior_eq]; exact mem_ball_self hr)
-      rw [rieszPotential_def, ← top_le_iff, ← hdiv]
-      refine le_trans (le_of_eq (setLIntegral_congr_fun measurableSet_ball fun y hy => ?_))
-        (lintegral_mono_set hball)
-      simp [indicator_of_mem hy]
-  · refine ⟨fun _ => 1, memLp_top_const 1, ?_⟩
-    simpa [rieszPotential_def] using
-      setLIntegral_enorm_sub_rpow_eq_top_of_mem_interior (mu := μ)
-        (s := α - finrank ℝ E) (by linarith) hx
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 hx)
+  refine ⟨(ball x r).indicator fun _ => (1 : ℝ),
+    memLp_indicator_const p measurableSet_ball.nullMeasurableSet 1
+      (Or.inr ((Measure.restrict_apply_le _ _).trans_lt measure_ball_lt_top).ne), ?_⟩
+  have hdiv : ∫⁻ y in ball x r, ‖x - y‖ₑ ^ (α - finrank ℝ E) ∂μ = ∞ :=
+    setLIntegral_enorm_sub_rpow_eq_top_of_mem_interior (by linarith)
+      (by rw [isOpen_ball.interior_eq]; exact mem_ball_self hr)
+  rw [rieszPotential_def, ← top_le_iff, ← hdiv]
+  refine le_trans (le_of_eq (setLIntegral_congr_fun measurableSet_ball fun y hy => ?_))
+    (lintegral_mono_set hball)
+  simp [indicator_of_mem hy]
 
 /-- The exponents `0 < p < ∞` of `TauCeti.exists_memLp_rieszPotential_restrict_eq_top`, on a
 nontrivial space. The witness is `y ↦ ‖x - y‖ ^ (-α)` on a small ball around `x`. -/
@@ -845,21 +830,13 @@ private theorem exists_memLp_rieszPotential_restrict_eq_top_of_ne_zero_of_ne_top
         _ = finrank ℝ E := by field_simp
     linarith
   let f : E → ℝ := (ball x r).indicator fun y => ‖x - y‖ ^ (-α)
-  have hf_meas : AEStronglyMeasurable f μ :=
-    ((by fun_prop : Measurable fun y : E => ‖x - y‖ ^ (-α)).indicator
-      measurableSet_ball).aestronglyMeasurable
   have hf_mem : MemLp f p (μ.restrict Ω) := by
-    refine MemLp.mono_measure Measure.restrict_le_self ?_
-    rw [← integrable_norm_rpow_iff hf_meas hp0 hp_top]
-    have heq : (fun y : E => ‖f y‖ ^ p.toReal) =
-        (ball x r).indicator fun y => ‖x - y‖ ^ (-α * p.toReal) := by
-      funext y
-      by_cases hy : y ∈ ball x r
-      · simp only [f, indicator_of_mem hy, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _),
-          ← Real.rpow_mul (norm_nonneg _)]
-      · simp [f, hy, Real.zero_rpow hp_pos.ne']
-    rw [heq, integrable_indicator_iff measurableSet_ball]
-    exact integrableOn_norm_sub_rpow_ball hs x
+    refine MemLp.mono_measure Measure.restrict_le_self
+      ((memLp_indicator_iff_restrict measurableSet_ball.nullMeasurableSet).2
+        (isBounded_ball.memLp_of_ae_norm_le_mul_norm_sub_rpow (s := -α) (C := 1) hp_top hs x
+          (by fun_prop : Measurable fun y : E => ‖x - y‖ ^ (-α)).aestronglyMeasurable
+          (ae_of_all _ fun y => ?_)))
+    rw [one_mul, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]
   refine ⟨f, hf_mem, top_unique ?_⟩
   have hdiv : ∫⁻ y in ball x r, ‖x - y‖ₑ ^ (-(finrank ℝ E : ℝ)) ∂μ = ∞ :=
     setLIntegral_enorm_sub_rpow_eq_top_of_mem_interior le_rfl
@@ -893,7 +870,8 @@ theorem exists_memLp_rieszPotential_restrict_eq_top {Ω : Set E} {x : E}
     refine ⟨fun _ => 1, memLp_const 1, ?_⟩
     simp [rieszPotential_def, h0, finrank_zero_of_subsingleton, hα0, hΩ]
   by_cases hp_ext : p = 0 ∨ p = ∞
-  · exact exists_memLp_rieszPotential_restrict_eq_top_of_eq_zero_or_eq_top hx hp_ext hα
+  · have hα0 : α < 0 := by rcases hp_ext with rfl | rfl <;> simpa using hα
+    exact exists_memLp_rieszPotential_restrict_eq_top_of_nonpos hx p hα0.le
   obtain ⟨hp0, hp_top⟩ := not_or.1 hp_ext
   exact exists_memLp_rieszPotential_restrict_eq_top_of_ne_zero_of_ne_top hx hp0 hp_top hα
 
