@@ -11,7 +11,7 @@ import Mathlib.MeasureTheory.Integral.Indicator
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.Process.Stopping
-import TauCeti.Topology.Order.LeftRight
+import TauCeti.Topology.Order.WithTop
 
 /-!
 # Attained infima of foretellable times and restriction to `{σ < τ}`
@@ -81,7 +81,7 @@ private theorem isForetellable_of_forall_le_of_exists_eq_nat [IsFiniteMeasure P]
     IsForetellable 𝓕 τ P := by
   choose u hu hann using fun i ↦ (hT i).exists_announces
   -- Every `v < τ ω` lies below some level `e j < τ ω`.
-  obtain ⟨D, hD, hDt⟩ := TopologicalSpace.exists_countable_forall_lt_exists_mem_Ico (WithTop ι)
+  obtain ⟨D, hD, hDt⟩ := WithTop.exists_countable_forall_lt_exists_mem (WithTop ι)
   obtain ⟨e, he⟩ := (hD.insert ⊥).exists_eq_range (insert_nonempty _ _)
   obtain ⟨ε, hε, hεsum⟩ := ENNReal.exists_pos_sum_of_countable' one_ne_zero (ℕ × ℕ)
   choose m hm hP using fun i ↦
@@ -98,7 +98,8 @@ private theorem isForetellable_of_forall_le_of_exists_eq_nat [IsFiniteMeasure P]
   refine ⟨fun k l hkl ↦ iInf_mono fun i ↦ (hω i).monotone ((hm i).monotone hkl),
     fun k ↦ (hiInf k).trans (hi ▸ (hω i).le _),
     fun h0 k ↦ (hiInf k).trans_lt (hi ▸ (hω i).lt (hi ▸ h0) _), fun v hv ↦ ?_⟩
-  obtain ⟨q, hqD, hvq, hqτ⟩ := hDt v _ hv
+  obtain ⟨q, hqD, hvq, hqτ⟩ := hDt v _ (WithTop.coe_lt_coe.2 hv)
+  rw [WithTop.coe_lt_coe] at hqτ
   obtain ⟨j, rfl⟩ : q ∈ range e := he ▸ mem_insert_of_mem _ hqD
   -- Beyond the finitely many exceptional pairs, all the `u i (m i k)` have reached the level `e j`.
   obtain ⟨K, hK⟩ := (hfin.image Prod.snd).bddAbove

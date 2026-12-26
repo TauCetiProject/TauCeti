@@ -23,9 +23,10 @@ error `ψ − c − ∑ wᵢ Yᵢ` under a probability measure.
 Likewise the integral of a bilinear expression `F ⬝ᵥ (A *ᵥ G)` is `∑ᵢⱼ Aᵢⱼ ∫ Fᵢ Gⱼ`, and the
 expression stays integrable when `A` varies measurably with almost everywhere bounded entries.
 The step function `c + ∑ aⱼ 1_{Sⱼ}` on measurable sets `Sⱼ` is measurable, and under a finite
-measure it is integrable with integral `c μ(univ) + ∑ aⱼ μ(Sⱼ)`; in particular, under a
-probability measure the lower layer-cake step function `a + ∑_{j < k} h μ(a + (j + 1) h ≤ g)` of
-an integrable `g ≥ a` is at most `∫ g dμ`.
+measure it is integrable with integral `c μ(univ) + ∑ aⱼ μ(Sⱼ)`. Thus a count `∑ᵢ 1_{Aᵢ}` of
+measurable events has mean `∑ᵢ μ(Aᵢ)`, and the product of two such counts has mean
+`∑ᵢ ∑ⱼ μ(Aᵢ ∩ Bⱼ)`. Under a probability measure the lower layer-cake step function
+`a + ∑_{j < k} h μ(a + (j + 1) h ≤ g)` of an integrable `g ≥ a` is at most `∫ g dμ`.
 For integrable scalar weights, finite sums satisfy Jensen's inequality even when the vector
 space is incomplete (`MeasureTheory.norm_sum_integral_smul_le_integral_norm`). The
 common-marginal version `TauCeti.eNorm_sum_integral_smul_le` also bounds every moment
@@ -155,6 +156,33 @@ theorem integral_const_add_sum_mul_indicator {Ω ι : Type*} [MeasurableSpace Ω
   congr 1
   refine Finset.sum_congr rfl fun j hj ↦ ?_
   rw [integral_const_mul, integral_indicator_one (hS j hj)]
+
+/-- Under a finite measure, the number `∑ᵢ 1_{Aᵢ}` of a finite family of measurable events
+`Aᵢ` that occur has mean `∑ᵢ μ(Aᵢ)`. This is the case `c = 0`, `aᵢ = 1` of
+`MeasureTheory.integral_const_add_sum_mul_indicator`. -/
+theorem integral_finsetSum_indicator_one {Ω ι : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
+    [IsFiniteMeasure μ] (s : Finset ι) {A : ι → Set Ω} (hA : ∀ i ∈ s, MeasurableSet (A i)) :
+    ∫ ω, ∑ i ∈ s, (A i).indicator (1 : Ω → ℝ) ω ∂μ = ∑ i ∈ s, μ.real (A i) := by
+  simpa using integral_const_add_sum_mul_indicator μ 0 s (fun _ ↦ 1) hA
+
+/-- Under a finite measure, the product of the numbers `∑ᵢ 1_{Aᵢ}` and `∑ⱼ 1_{Bⱼ}` of events
+of two finite families of measurable events that occur has mean `∑ᵢ ∑ⱼ μ(Aᵢ ∩ Bⱼ)`. -/
+theorem integral_finsetSum_indicator_one_mul_finsetSum_indicator_one {Ω ι κ : Type*}
+    [MeasurableSpace Ω] (μ : Measure Ω) [IsFiniteMeasure μ] (s : Finset ι) (t : Finset κ)
+    {A : ι → Set Ω} {B : κ → Set Ω} (hA : ∀ i ∈ s, MeasurableSet (A i))
+    (hB : ∀ j ∈ t, MeasurableSet (B j)) :
+    ∫ ω, (∑ i ∈ s, (A i).indicator (1 : Ω → ℝ) ω) * ∑ j ∈ t, (B j).indicator (1 : Ω → ℝ) ω ∂μ =
+      ∑ i ∈ s, ∑ j ∈ t, μ.real (A i ∩ B j) := by
+  have h (ω : Ω) : (∑ i ∈ s, (A i).indicator (1 : Ω → ℝ) ω) *
+      ∑ j ∈ t, (B j).indicator (1 : Ω → ℝ) ω =
+        ∑ i ∈ s, ∑ j ∈ t, (A i ∩ B j).indicator (1 : Ω → ℝ) ω := by
+    simp_rw [Finset.sum_mul_sum, Set.inter_indicator_one, Pi.mul_apply]
+  simp_rw [h]
+  rw [integral_finsetSum _ fun i hi ↦ ?_]
+  · exact Finset.sum_congr rfl fun i hi ↦
+      integral_finsetSum_indicator_one μ t fun j hj ↦ (hA i hi).inter (hB j hj)
+  · exact integrable_finsetSum _ fun j hj ↦
+      (integrable_const 1).indicator ((hA i hi).inter (hB j hj))
 
 /-- Under a probability measure, the lower layer-cake step function of a measurable integrable
 `g ≥ a` at the levels `a + (j + 1) h` integrates to at most `∫ g dμ`:

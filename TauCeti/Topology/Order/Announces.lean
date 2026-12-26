@@ -10,7 +10,7 @@ public import Mathlib.Order.SuccPred.WithBot
 public import Mathlib.Topology.Order.Basic
 import Mathlib.Order.PartialSups
 import Mathlib.Topology.Order.MonotoneConvergence
-import TauCeti.Topology.Order.LeftRight
+import TauCeti.Topology.Order.WithTop
 
 /-!
 # Sequences announcing a point from strictly below
@@ -236,7 +236,7 @@ announced by some sequence. -/
 theorem exists_announces [TopologicalSpace α] [OrderTopology α] [SecondCountableTopology α] :
     ∃ u : ℕ → α, Announces u t := by
   classical
-  obtain ⟨D, hD, hDt⟩ := TopologicalSpace.exists_countable_forall_lt_exists_mem_Ico α
+  obtain ⟨D, hD, hDt⟩ := WithTop.exists_countable_forall_lt_exists_mem α
   -- The sequence of the points of `D ∪ {⊥}` strictly below `t`, replaced by `⊥` when above `t`.
   obtain ⟨e, he⟩ := (hD.insert ⊥).exists_eq_range (insert_nonempty _ _)
   let d : ℕ → α := fun i ↦ if e i < t then e i else ⊥
@@ -248,7 +248,8 @@ theorem exists_announces [TopologicalSpace α] [OrderTopology α] [SecondCountab
     fun ht n ↦ ?_, fun v hv ↦ ?_⟩
   · rw [partialSups_eq_sup_range]
     exact (Finset.sup_lt_iff ht).2 fun i _ ↦ by by_cases h : e i < t <;> simp [d, h, ht]
-  obtain ⟨q, hqD, hvq, hqt⟩ := hDt v t hv
+  obtain ⟨q, hqD, hvq, hqt⟩ := hDt v t (WithTop.coe_lt_coe.2 hv)
+  rw [WithTop.coe_lt_coe] at hqt
   obtain ⟨i, rfl⟩ : q ∈ range e := he ▸ mem_insert_of_mem _ hqD
   exact ⟨i, hvq.trans <| (by simp [d, hqt] : e i ≤ d i).trans (le_partialSups d i)⟩
 

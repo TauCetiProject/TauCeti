@@ -25,7 +25,7 @@ This is the case of the identity form of the Cayley measure
 (`Matrix.unitaryGroupOf.cayleyMeasure`), transferred from the unitary group
 `Matrix.unitaryGroupOf 1` inside `GL n ℂ` to `Matrix.unitaryGroup (Fin n) ℂ`. The normalized Haar
 measure is the Cayley measure divided by its total mass `vol U(n)`
-(`Matrix.unitaryGroupOf.eq_inv_smul_cayleyMeasure_one`), and integrals for the Cayley measure are
+(`Matrix.unitaryGroupOf.eq_compactDualMeasure_one`), and integrals for the Cayley measure are
 integrals over the skew-Hermitian matrices (`Matrix.unitaryGroupOf.lintegral_cayleyMeasure`). The
 chart of that measure at a skew-Hermitian matrix `S` is the Cayley transform of `H = -i S / 2`,
 which gives the factor `2 ^ n²`.
@@ -122,7 +122,8 @@ theorem lintegral_haarProb_unitaryGroup_eq_lintegral_cayley (f : unitaryGroup (F
         simp only [he, hF]
     _ = (ENNReal.ofReal (unitaryGroupVolume n))⁻¹ *
           ∫⁻ H, G ((2 : ℝ)⁻¹ • (H : Matrix (Fin n) (Fin n) ℂ)) ∂hermitianLebesgue n := by
-        rw [unitaryGroupOf.eq_inv_smul_cayleyMeasure_one μ, lintegral_smul_measure, smul_eq_mul,
+        rw [unitaryGroupOf.eq_compactDualMeasure_one μ, unitaryGroupOf.compactDualMeasure_def,
+          lintegral_smul_measure, smul_eq_mul,
           unitaryGroupOf.lintegral_cayleyMeasure _ isHermitian_one]
         simp_rw [cayleyDensity_one_mul_cayleyChartUnitary_one F]
         rw [lintegral_skewHermitianLebesgue n fun S ↦ G ((2 : ℝ)⁻¹ • (-I • S))]
