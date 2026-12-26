@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Topology.Order.MonotoneConvergence
+public import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # Monotone convergence on a closed half-line and along finite exhaustions
@@ -20,6 +21,13 @@ trajectory that is only defined, or only monotone, in forward time.
 Along a monotone exhaustion of the domain by nonempty `Finset`s, the finite maxima of a function
 bounded above increase and tend to the supremum of the function. This reduces a supremum over a
 domain exhausted by finite subsets, such as a countable one, to a limit of finite maxima.
+
+Without any completeness of the order, a monotone family that eventually stays in a compact set
+converges, as soon as the upper and lower rays `[x, ∞)` and `(-∞, x]` are closed: each of its
+cluster points is an upper bound of its values below every other upper bound, so there is only one.
+This is the compactness form of monotone convergence used for monotone iteration in ordered function
+spaces, such as spaces of continuous functions with the pointwise order, which are not
+conditionally complete.
 
 ## Main results
 
@@ -105,3 +113,18 @@ theorem tendsto_finset_sup'_ciSup {T : Type*} [ConditionallyCompleteLattice α]
     exact tendsto_bot
 
 end TauCeti
+
+/-- **A monotone family in a compact set converges.** In a partial order whose upper and lower rays
+are closed, a monotone family indexed by a directed order which eventually lies in a compact set `K`
+converges to a point of `K`, and that limit is the least upper bound of its values. -/
+theorem Monotone.exists_tendsto_of_isCompact {ι α : Type*} [Preorder ι] [IsDirectedOrder ι]
+    [Nonempty ι] [TopologicalSpace α] [PartialOrder α] [ClosedIicTopology α] [ClosedIciTopology α]
+    {f : ι → α} {K : Set α} (hf : Monotone f) (hK : IsCompact K) (hfK : ∀ᶠ i in atTop, f i ∈ K) :
+    ∃ x ∈ K, IsLUB (Set.range f) x ∧ Tendsto f atTop (𝓝 x) := by
+  -- A cluster point of a monotone family is the least upper bound of its values; this is the
+  -- order dual of `MapClusterPt.isGLB_range_of_antitone`.
+  have hlub {y : α} (hy : MapClusterPt y atTop f) : IsLUB (Set.range f) y :=
+    MapClusterPt.isGLB_range_of_antitone (Y := αᵒᵈ) hy hf.dual_right
+  obtain ⟨x, hxK, hx⟩ := hK.exists_mapClusterPt (tendsto_principal.2 hfK)
+  exact ⟨x, hxK, hlub hx,
+    hK.tendsto_nhds_of_unique_mapClusterPt hfK fun y _ hy ↦ (hlub hy).unique (hlub hx)⟩
