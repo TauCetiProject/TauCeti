@@ -179,13 +179,19 @@ theorem cyclicQuotientMatrixEquiv_apply [Ring k] [Module k A] [Nonempty n]
     cyclicQuotientMatrixEquiv k A n c = cyclicQuotientMatrixTrace k A n c := by
   rw [cyclicQuotientMatrixEquiv, LinearEquiv.ofBijective_apply]
 
+/-- `cyclicQuotientMatrixEquiv` sends the class of a matrix to the class of its trace. -/
+@[simp]
+theorem cyclicQuotientMatrixEquiv_mk [Ring k] [Module k A] [Nonempty n] (a : Matrix n n A) :
+    cyclicQuotientMatrixEquiv k A n (Submodule.Quotient.mk a) = Submodule.Quotient.mk a.trace := by
+  rw [cyclicQuotientMatrixEquiv_apply, cyclicQuotientMatrixTrace_mk]
+
 /-- The inverse of `cyclicQuotientMatrixEquiv` sends the class of `x` to the class of the matrix
 with `x` as only entry, at any diagonal position. -/
 theorem cyclicQuotientMatrixEquiv_symm_mk [Ring k] [Module k A] [Nonempty n]
     [DecidableEq n] (r : n) (x : A) :
     (cyclicQuotientMatrixEquiv k A n).symm (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk (single r r x) :=
-  (LinearEquiv.symm_apply_eq _).2 (by simp [cyclicQuotientMatrixEquiv_apply])
+  (LinearEquiv.symm_apply_eq _).2 (by simp)
 
 end Unital
 

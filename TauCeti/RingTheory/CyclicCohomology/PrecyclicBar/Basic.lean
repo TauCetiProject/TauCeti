@@ -216,6 +216,14 @@ lemma precyclicBarMap_app_tprod (f : A →ₙₐ[R] B) (n : ℕ) (a : Fin (n + 1
     ((precyclicBarMap f).app n).hom (tprod R a) = tprod R (f ∘ a) :=
   ofHom_map_tprod f n a
 
+/-- Precomposition with `precyclicBarMap f` is the pullback of multilinear cochains along `f`. -/
+@[reassoc (attr := simp)]
+lemma precyclicBarMap_app_comp_desc (f : A →ₙₐ[R] B) {n : ℕ} {M : ModuleCat.{max u v} R}
+    (φ : MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1) ↦ B) M) :
+    (precyclicBarMap f).app n ≫ precyclicBar.desc φ =
+      precyclicBar.desc (φ.compLinearMap fun _ ↦ (f : A →ₗ[R] B)) :=
+  precyclicBar.hom_ext fun a ↦ by simp [Function.comp_def]
+
 @[simp]
 lemma precyclicBarMap_id : precyclicBarMap (NonUnitalAlgHom.id R A) = 𝟙 _ :=
   PrecyclicObject.hom_ext fun n ↦ precyclicBar.hom_ext fun a ↦ by
