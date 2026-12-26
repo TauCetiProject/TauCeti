@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import Mathlib.Probability.Kernel.Disintegration.StandardBorel
+import TauCeti.Probability.Kernel.Composition.IntegralCompProd
 
 /-!
 # The composition-product of a measure and a kernel, in the reversed coordinate order
@@ -26,6 +28,9 @@ rectangle, the integral of a general function, the second marginal of a Markov c
 * `MeasureTheory.Measure.swapCompProd`: the measure `(μ ⊗ₘ κ).map Prod.swap` on `Ω × V`, with
   `MeasureTheory.Measure.swapCompProd_prod` and `MeasureTheory.Measure.lintegral_swapCompProd`
   evaluating it.
+* `MeasureTheory.Integrable.integral_swapCompProd` and
+  `MeasureTheory.Measure.integral_swapCompProd`: Fubini's theorem for the Bochner integral of a
+  function integrable against `μ.swapCompProd κ`.
 * `MeasureTheory.Measure.swapCompProd_snd_condKernel`: every finite measure whose first
   coordinate is nonempty standard Borel is the `swapCompProd` of its second marginal and its
   conditional kernel, by disintegration.
@@ -76,6 +81,25 @@ theorem lintegral_swapCompProd (μ : Measure V) [SFinite μ] (κ : Kernel V Ω)
     Kernel.lintegral_compProd₀ (f := fun z => f z.swap) _ _ _
       (hf.comp_measurable measurable_swap)]
   simp
+
+/-- If `f` is integrable against an assembled measure, then its integral over the kernel fibre is
+integrable against the base measure. -/
+theorem _root_.MeasureTheory.Integrable.integral_swapCompProd {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {μ : Measure V} [SFinite μ] {κ : Kernel V Ω} [IsSFiniteKernel κ]
+    {f : Ω × V → E} (hf : Integrable f (μ.swapCompProd κ)) :
+    Integrable (fun q ↦ ∫ p, f (p, q) ∂κ q) μ := by
+  rw [swapCompProd] at hf
+  exact (hf.comp_measurable measurable_swap).integral_measure_compProd
+
+/-- **Fubini's theorem for an assembled measure**: the Bochner integral of an integrable function
+is obtained by integrating over the kernel fibre and then over the base measure. -/
+theorem integral_swapCompProd {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {μ : Measure V} [SFinite μ] {κ : Kernel V Ω} [IsSFiniteKernel κ] {f : Ω × V → E}
+    (hf : Integrable f (μ.swapCompProd κ)) :
+    ∫ y, f y ∂(μ.swapCompProd κ) = ∫ q, ∫ p, f (p, q) ∂κ q ∂μ := by
+  rw [swapCompProd] at hf ⊢
+  rw [integral_map measurable_swap.aemeasurable hf.aestronglyMeasurable]
+  exact integral_compProd (hf.comp_measurable measurable_swap)
 
 /-- The second marginal of an assembled measure is the measure it was assembled from. -/
 @[simp]
