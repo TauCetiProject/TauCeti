@@ -238,7 +238,8 @@ theorem isMIntegralCurve_glueInr
         (Φ.glueForm hl hr α β.symplectization hαβ).val)
     (y : ℝ × S) :
     IsMIntegralCurve (fun τ ↦ Φ.toOpenPartialHomeomorph.glueInr (y.1 + τ, y.2)) Z := by
-  have hline := isMIntegralCurve_prodVectorField_constVectorField_one_zero (I := J) y
+  have hline := isMIntegralCurve_prodVectorField_constVectorField_zero (I := J) (1 : ℝ) y
+  simp only [smul_eq_mul, mul_one] at hline
   rw [isMIntegralCurve_iff_isMIntegralCurveOn] at hline ⊢
   exact hline.map_of_mfderiv_eq (fun _ _ ↦ (hr _).mdifferentiableAt (by simp))
     fun τ _ ↦ mfderiv_glueInr_apply_prodVectorField hω hZ _

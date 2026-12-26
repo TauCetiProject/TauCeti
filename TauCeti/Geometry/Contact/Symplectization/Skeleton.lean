@@ -40,7 +40,7 @@ theorem liouvilleSkeleton_prodVectorField_constVectorField_one_zero :
       (0 : (x : M) → TangentSpace I x)) = ∅ := by
   refine eq_empty_of_forall_notMem fun p ↦ notMem_liouvilleSkeleton_of_tendsto_atTop
     continuous_fst ?_
-  simp only [fst_flowOf_prodVectorField_constVectorField_one_zero]
+  simp only [fst_flowOf_prodVectorField_constVectorField_zero, smul_eq_mul, mul_one]
   exact tendsto_atTop_add_const_left _ _ tendsto_id
 
 /-- At minimum height, backward translation contradicts the outward condition for a
@@ -55,7 +55,8 @@ theorem SmoothForm.not_isLiouvilleDomain_symplectization [IsManifold I ∞ M]
     exact α.interior_mextDeriv_symplectization
   obtain ⟨p, hp, hmin⟩ := h.isCompact.exists_isMinOn hW continuous_fst.continuousOn
   obtain ⟨f, c, hf, rfl, hfc⟩ := h.exists_sublevel_of_interior_eq hZ
-  have hγ := Manifold.isMIntegralCurve_prodVectorField_constVectorField_one_zero (I := I) p
+  have hγ := Manifold.isMIntegralCurve_prodVectorField_constVectorField_zero (I := I) (1 : ℝ) p
+  simp only [smul_eq_mul, mul_one] at hγ
   have hm := (hγ.isMIntegralCurveOn univ).apply_lt_of_apply_le (f := f) (c := c)
     (a := -1) (b := 0) isOpen_univ (subset_univ _) (hf.comp hγ.continuous).continuousOn
     (fun _ _ he ↦ ⟨(hfc _ he).1.mdifferentiableAt (by simp), (hfc _ he).2⟩)
