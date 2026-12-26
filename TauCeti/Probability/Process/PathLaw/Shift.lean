@@ -19,7 +19,7 @@ This file records the elementary path-space API for iterating the one-sided shif
 `TauCeti.Probability.shift`: the shift-invariant σ-algebra on path space is built on them, as are
 comparisons of finite-dimensional path laws after discarding an initial block. Under the action
 of the iterates of the shift, `n` reindexes coordinates by `k ↦ k + n`
-(`iterateMulAct_shift_smul_eq_comp`).
+(`iterateMulAct_shift_smul_eq_comp`). Every iterate is surjective (`shift_iterate_surjective`).
 
 It also records how *shift-fixed sets* behave under time reindexing:
 `preimage_reindex_eq_of_preimage_shift_eq_of_eventually_add` shows that a reindexing which is
@@ -79,6 +79,12 @@ theorem shift_iterate_apply (n k : ℕ) (x : ℕ → α) :
   | succ n ih =>
       rw [Function.iterate_succ_apply]
       simpa [shift_apply, Nat.add_assoc] using ih k (shift α x)
+
+omit [MeasurableSpace α] in
+/-- Every iterate of the one-sided shift is surjective: any path is the future, from time `n` on,
+of some path. -/
+theorem shift_iterate_surjective (n : ℕ) : Function.Surjective ((shift α)^[n]) :=
+  fun y => ⟨fun k => y (k - n), funext fun k => by simp⟩
 
 /-- The partial sum of `ω` over `range (j + k)` is the partial sum over `range j` plus the
 partial sum over `range k` of `ω` shifted `j` times. -/
