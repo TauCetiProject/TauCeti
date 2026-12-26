@@ -34,11 +34,6 @@ namespace MuMarkedWeierstrassCurve
 
 variable {A B : Type u} [CommRing A] [CommRing B] {N : ℕ} [NeZero N]
 
-local instance (a : (ZMod N)ˣ) (Y : MuMarkedWeierstrassCurve A N) :
-    IsClosedImmersion ((muPow (Spec (.of A)) N a).hom.hom ≫ Y.marking).left := by
-  rw [Over.comp_left]
-  infer_instance
-
 /-- A unit acts by precomposing the marking with its power map on `μ_N`. -/
 noncomputable instance instSMulUnits : SMul (ZMod N)ˣ (MuMarkedWeierstrassCurve A N) where
   smul d X := ⟨X.curve, (muPow (Spec (.of A)) N d).hom.hom ≫ X.marking⟩
@@ -87,6 +82,22 @@ theorem map_units_smul (φ : A →+* B) : (d • X).map φ = d • X.map φ := b
   rw [map_def, map_def X]
   exact pullback_units_smul d X _ _ _
 
+/-- A diamond raises the distinguished section to any integer power representing the unit. -/
+theorem units_smul_ofSection
+    {ζ : 𝟙_ (Over (Spec (.of A))) ⟶ (mu (Spec (.of A)) N).X} (hζ : IsPrimitiveSection ζ)
+    (W : WeierstrassCurve A) [W.IsElliptic]
+    (P : 𝟙_ (Over (Spec (.of A))) ⟶ Over.mk W.toEllipticCurveGeom.structureMap)
+    (hP : W.toEllipticCurveGeom.IsOfExactOrder P N) {n : ℤ} (hn : (n : ZMod N) = d) :
+    d • ofSection hζ W P hP = ofSection hζ W (P ^ n) (hP.zpow (hn.symm ▸ d.isUnit)) := by
+  let α : (mu (Spec (.of A)) N).X ⟶ (W.toEllipticCurveGeom.torsion N).X :=
+    (ofSection hζ W P hP).marking
+  have : IsMonHom α := (ofSection hζ W P hP).isMonHom
+  have : IsClosedImmersion α.left := (ofSection hζ W P hP).isClosedImmersion
+  refine (mk_eq_ofSection_iff hζ W _ _ ((muPow (Spec (.of A)) N d).hom.hom ≫ α)).mpr ?_
+  rw [Category.assoc, ← Category.assoc, comp_muPow, MonObj.pow_comp, ← zpow_natCast,
+    ← hn, ← ZMod.cast_eq_val, ZMod.coe_intCast, zpow_eq_zpow_emod' n hP.pow_eq_one]
+  exact congrArg (· ^ (n % N : ℤ)) (comp_ofSection_marking hζ W P hP)
+
 /-- With a primitive section fixed, multiplying the marked point by `d` corresponds to
 precomposition of the marking by `[d]`. -/
 @[simp]
@@ -98,20 +109,13 @@ theorem ofPoint_units_smul {F : Type u} [Field F] [DecidableEq F]
   have he := PointedWeierstrassCurve.val_units_smul_of_intCast_eq d Y hd
   obtain ⟨⟨W, P⟩, hP⟩ := Y
   have := ((PointedWeierstrassCurve.mem_exactOrder_iff _).mp hP).1
-  simp only [natCast_zsmul] at he
   -- Project the subtype equality before substituting the new marked point.
   generalize d • (⟨⟨W, P⟩, hP⟩ : PointedWeierstrassCurve.exactOrder F N) = Z at he ⊢
   obtain ⟨Q, hQ⟩ := Z
   dsimp only at he
   subst Q
-  rw [ofPoint_mk hζ hP, eq_comm]
-  have hα (R : {P // W.toEllipticCurveGeom.IsOfExactOrder P N}) :
-      IsMonHom ((EllipticCurveGeom.muImmersionEquivExactOrder hζ).symm R).val :=
-    ((EllipticCurveGeom.muImmersionEquivExactOrder hζ).symm R).property.1
-  simp only [ofSection, units_smul_def]
-  rw [mk_eq_ofPoint_iff, Category.assoc, ← Category.assoc, comp_muPow]
-  rw [MonObj.pow_comp,
-    EllipticCurveGeom.comp_muImmersionEquivExactOrder_symm, ofAdd_nsmul, map_pow]
+  rw [ofPoint_mk hζ hP, ofPoint_mk hζ hQ, units_smul_ofSection d hζ W _ _ hd]
+  exact ofSection_congr _ rfl (by rw [ofAdd_zsmul, map_zpow])
 
 end MuMarkedWeierstrassCurve
 

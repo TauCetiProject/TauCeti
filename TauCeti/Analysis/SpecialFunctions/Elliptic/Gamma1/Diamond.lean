@@ -37,17 +37,7 @@ theorem UpperHalfPlane.units_smul_muMarkedWeierstrassCurve (z : ℍ) (γ : Gamma
     (Gamma0Map N).toHomUnits γ • z.muMarkedWeierstrassCurve N =
       ofPoint (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection
         ⟨_, mk_weierstrassPoint_denom_div_mem_exactOrder (γ : SL(2, ℤ)) z⟩ := by
-  rw [muMarkedWeierstrassCurve_def, ← ofPoint_units_smul]
-  refine congrArg _ (Subtype.ext ?_)
-  rw [PointedWeierstrassCurve.val_units_smul_of_intCast_eq
-    (n := (γ : SL(2, ℤ)) 1 1) _ _ (by rw [MonoidHom.coe_toHomUnits, Gamma0Map_apply])]
-  -- Remove the exact-order subtype projections before rewriting the curve. The proof of
-  -- membership depends on the curve and would otherwise make the rewrite ill-typed.
-  change (⟨(z.pointedWeierstrassCurve N).curve,
-    (γ : SL(2, ℤ)) 1 1 • (z.pointedWeierstrassCurve N).point⟩ : PointedWeierstrassCurve ℂ) = _
-  rw [pointedWeierstrassCurve_def]
-  exact smul_left_cancel _ ((smul_mk_zsmul_weierstrassPoint_one_div N γ.property z).trans
-    (smul_mk_weierstrassPoint_denom_div N γ z).symm)
+  rw [muMarkedWeierstrassCurve_def, ← ofPoint_units_smul, units_smul_pointedWeierstrassCurve]
 
 namespace TauCeti
 
