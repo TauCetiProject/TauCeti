@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.SpecializedGrading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Character
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Specialization
 
 /-!
 # Vectors of weight `μ` in modules over the specialized integral form
@@ -29,6 +30,8 @@ This fails for the conditions on the `K_y` alone, which do not depend on `μ` if
   maps weight `μ` to weight `μ + ν`.
 * `one_tmul_smul_of_mem_toralWeightSpace` (same namespace): toral elements act on vectors of weight
   `μ` by their values at the character `e_y ↦ v^⟨μ, y⟩`.
+* `specializedToralBinomialPow_smul_of_mem_toralWeightSpace` (same namespace): the value of
+  `[K_(d y); c choose n]`, in the parameter `v^d` with `d > 0`, on a vector of weight `μ`.
 * `specializedSimpleToralBinomial_smul_of_mem_toralWeightSpace` (same namespace): the value of
   `[Kᵢ; 0 choose n]` on a vector of weight `μ`.
 
@@ -240,36 +243,27 @@ theorem one_tmul_smul_of_mem_toralWeightSpace {μ : X} {m : M} (hm : m ∈ toral
   obtain rfl : t' = t := Subtype.ext (ht'.trans ht.symm)
   exact h
 
+/-- For `d > 0`, the toral binomial `[K_(d y); c choose n]` in the parameter `v^d` acts on vectors
+of weight `μ` by `[⟨μ, y⟩ + c choose n]` in `v^d`. For `d = 0` and `n > 0` the toral binomial is
+`0`, since `v^0 = 1` makes its denominator vanish. -/
+theorem specializedToralBinomialPow_smul_of_mem_toralWeightSpace {μ : X} {m : M}
+    (hm : m ∈ toralWeightSpace D R M μ) {d : ℕ} (hd : 0 < d) (y : Y) (c : ℤ) (n : ℕ) :
+    specializedToralBinomialPow D R d y c n • m =
+      algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ d)
+        (signedLaurentQuantumBinomial (D.pairing μ y + c) n)) • m := by
+  rw [← specializedTorusHom_toralBinomial_pow, specializedTorusHom_apply,
+    one_tmul_smul_of_mem_toralWeightSpace hm _ rfl,
+    AddMonoidHom.integralToralCharacter_toralBinomial_pow _ hd, LinearMap.toAddMonoidHom_coe]
+
 /-- `[Kᵢ; 0 choose n]` acts on vectors of weight `μ` by `[⟨μ, hᵢ⟩ choose n]` in `vᵢ`. -/
 theorem specializedSimpleToralBinomial_smul_of_mem_toralWeightSpace {μ : X} {m : M}
     (hm : m ∈ toralWeightSpace D R M μ) (i : ι) (n : ℕ) :
     specializedSimpleToralBinomial D R i n • m =
       algebraMap ℤ[T;T⁻¹] R (laurentEval ((isUnit_T (R := ℤ) (D.symmetrizer i)).unit)
         (signedLaurentQuantumBinomial (D.pairing μ (D.coroot i)) n)) • m := by
-  have hv := isGenericQuantumParameter_laurentParameter K₀
-  have ht := simpleToralBinomial_mem_integralFormTorus D (i := i) (Or.inl hv) n
-  rw [integralFormTorus_eq_map] at ht
-  obtain ⟨f, hf, hft⟩ := ht
-  rw [AlgHom.coe_toRingHom, AlgHom.restrictScalars_apply] at hft
-  obtain rfl : f = groupAlgebraEval K₀ (D.simpleTorus i)
-      (toralBinomialPolynomial (v ^ D.symmetrizer i) 0 n) := torusAlgHom_injective D v (by
-    rw [hft, torusAlgHom_groupAlgebraEval, simpleToralBinomial_def, toralBinomial_def])
-  rw [specializedSimpleToralBinomial_def, one_tmul_smul_of_mem_toralWeightSpace hm ⟨_, hf⟩ hft.symm]
-  congr 2
-  -- The value of `[Kᵢ; 0 choose n]` at the character `μ`.
-  refine FaithfulSMul.algebraMap_injective ℤ[T;T⁻¹] K₀ ?_
-  have hu : Units.map ((laurentEval (laurentParameterUnit K₀) : K₀[T;T⁻¹] →ₐ[K₀] K₀) :
-      K₀[T;T⁻¹] →* K₀)
-      (genericUnit K₀ ^ (D.pairing μ).toAddMonoidHom (D.simpleTorus i)) =
-        (laurentParameterUnit K₀ ^ D.symmetrizer i) ^ D.pairing μ (D.coroot i) := by
-    rw [← zpow_natCast, ← zpow_mul, ← nsmul_eq_mul, ← map_nsmul, ← D.simpleTorus_def]
-    exact Units.ext (by simp)
-  have h := laurentEval_zpow_toralBinomialPolynomial
-    (laurentParameterUnit K₀ ^ D.symmetrizer i) (D.pairing μ (D.coroot i)) 0 (m := n) (by
-      rw [Units.val_pow_eq_pow_val, val_laurentParameterUnit]
-      exact quantumFactorial_ne_zero (hv.pow (D.symmetrizer_pos i)) n)
-  rw [Units.val_pow_eq_pow_val, val_laurentParameterUnit, add_zero] at h
-  rw [AddMonoidHom.algebraMap_integralToralCharacter, mapDomainAlgHom_groupAlgebraEval,
-    ← AlgHom.comp_apply, comp_laurentEval, hu, h, algebraMap_laurentEval_T]
+  have h : genericUnit ℤ ^ D.symmetrizer i = (isUnit_T (R := ℤ) (D.symmetrizer i)).unit :=
+    Units.ext (by simp [genericUnit_val, T_pow])
+  rw [← specializedToralBinomialPow_symmetrizer_coroot,
+    specializedToralBinomialPow_smul_of_mem_toralWeightSpace hm (D.symmetrizer_pos i), add_zero, h]
 
 end TauCeti.QuantizedEnvelopingAlgebra

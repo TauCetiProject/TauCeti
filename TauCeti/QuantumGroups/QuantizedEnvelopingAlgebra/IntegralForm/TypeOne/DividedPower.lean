@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.DividedPowerCommutation
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Torus
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.DividedPower
 
 /-!
 # Divided powers on the weight spaces of type-1 modules
@@ -20,10 +20,10 @@ satisfying the type-1 weight laws. For `x ∈ M_μ`, `n = ⟨μ, hᵢ⟩` and `q
 The coefficients are signed Gaussian binomials specialized at `qᵢ`, so the formulas hold at roots of
 unity of every order and in every characteristic.
 
-They follow from Lusztig's commutation formula in `U_k`
-(`specializedDividedE_mul_specializedDividedF`), whose toral factor `[Kᵢ; c choose t]` is the image
-of an element of the torus of `U_A` and so acts on `M_μ` by a scalar
-(`SatisfiesWeightLaws.toralBinomial_pow_smul`).
+They are the case of a field of the formulas on weight vectors over a commutative ring
+(`specializedDividedE_smul_specializedDividedF_smul` and
+`specializedDividedF_smul_specializedDividedE_smul`), since the vectors of `M_μ` have weight `μ`
+(`SatisfiesWeightLaws.le_toralWeightSpace`).
 
 ## Main results
 
@@ -59,15 +59,8 @@ theorem SatisfiesWeightLaws.dividedE_smul_dividedF_smul (h : SatisfiesWeightLaws
       ∑ t ∈ range (min a b + 1), laurentEval (R := ℤ) (laurentParameterUnit k ^ D.symmetrizer i)
         (signedLaurentQuantumBinomial (D.pairing μ (D.coroot i) + a - b) t) •
           specializedDividedF D k i (b - t) • specializedDividedE D k i (a - t) • x := by
-  rw [← mul_smul, specializedDividedE_mul_specializedDividedF, sum_smul]
-  refine sum_congr rfl fun t ht => ?_
-  have hta : t ≤ a := by rw [mem_range] at ht; omega
-  have harg : D.pairing (μ + (a - t) • D.root i) (D.coroot i) + (2 * t - a - b) =
-      D.pairing μ (D.coroot i) + a - b := by
-    rw [D.pairing_add_nsmul_root_coroot_self, Nat.cast_sub hta]
-    ring
-  rw [mul_smul, mul_smul, h.toralBinomial_pow_smul (h.dividedE_smul_mem hx i _)
-    (D.symmetrizer_pos i), smul_algebra_smul_comm, harg]
+  simpa only [algebraMap_laurentEval_genericUnit_pow] using
+    specializedDividedE_smul_specializedDividedF_smul (h.le_toralWeightSpace μ hx) i a b
 
 /-- **Commutation of divided powers on a weight space**, in the other order. For `x` of weight `μ`
 in a type-1 module and `n = ⟨μ, hᵢ⟩`,
@@ -78,15 +71,8 @@ theorem SatisfiesWeightLaws.dividedF_smul_dividedE_smul (h : SatisfiesWeightLaws
       ∑ t ∈ range (min a b + 1), laurentEval (R := ℤ) (laurentParameterUnit k ^ D.symmetrizer i)
         (signedLaurentQuantumBinomial (-D.pairing μ (D.coroot i) + a - b) t) •
           specializedDividedE D k i (b - t) • specializedDividedF D k i (a - t) • x := by
-  rw [← mul_smul, specializedDividedF_mul_specializedDividedE, sum_smul]
-  refine sum_congr rfl fun t ht => ?_
-  have hta : t ≤ a := by rw [mem_range] at ht; omega
-  have harg : D.pairing (μ - (a - t) • D.root i) (-D.coroot i) + (2 * t - a - b) =
-      -D.pairing μ (D.coroot i) + a - b := by
-    rw [map_neg, D.pairing_sub_nsmul_root_coroot_self, Nat.cast_sub hta]
-    ring
-  rw [mul_smul, mul_smul, h.toralBinomial_pow_smul (h.dividedF_smul_mem hx i _)
-    (D.symmetrizer_pos i), smul_algebra_smul_comm, harg]
+  simpa only [algebraMap_laurentEval_genericUnit_pow] using
+    specializedDividedF_smul_specializedDividedE_smul (h.le_toralWeightSpace μ hx) i a b
 
 end QuantizedEnvelopingAlgebra
 
