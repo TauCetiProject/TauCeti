@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Frame
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Truncation
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Frame
-import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Polar
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.UnitaryFrame
 import TauCeti.Topology.VectorBundle.Pullback.Hom
 import TauCeti.Topology.VectorBundle.Complex.ThricePuncturedSphere
@@ -86,39 +85,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 /-! ### Continuous complex frames with prescribed inputs -/
 
-/-- **Real frames as frames of a pulled back complex structure.** Let `Kc` be a continuous complex
-structure on the pullback of `TM` along a continuous map `g`. A frame `ψ` along `g` which is
-continuous and complex linear for `Kc` over a set `A` is, over `A`, a complex frame of `Kc.Fiber`
-which is continuous over `A`; off `A` it is completed by a frame `φ₀`. -/
-private theorem exists_continuousOn_fiber_frame [Fact (finrank ℝ E = 2 * finrank ℂ F)]
-    {X : Type*} [TopologicalSpace X] {g : C(X, M)}
-    (Kc : Bundle.ContinuousComplexStructure E ((g : X → M) *ᵖ (TangentSpace I)))
-    (φ₀ : ∀ x, F ≃L[ℂ] Kc.Fiber x) {A : Set X} {ψ : ∀ x, F ≃L[ℝ] TangentSpace I (g x)}
-    (hψ : ContinuousOn (fun p : X × F ↦ (⟨g p.1, ψ p.1 p.2⟩ : TangentBundle I M)) (A ×ˢ univ))
-    (hψK : ∀ x ∈ A, ∀ v, ψ x (Complex.I • v) = Kc x (ψ x v)) :
-    ∃ φ : ∀ x, F ≃L[ℂ] Kc.Fiber x,
-      ContinuousOn (fun p : X × F ↦ TotalSpace.mk' F p.1 (φ p.1 p.2)) (A ×ˢ univ) ∧
-      ∀ x ∈ A, ∀ v, Kc.fiberEquiv x (φ x v) = ψ x v := by
-  have hφ (x : X) : ∃ φ : F ≃L[ℂ] Kc.Fiber x, x ∈ A → ∀ v, Kc.fiberEquiv x (φ v) = ψ x v := by
-    by_cases hx : x ∈ A
-    · let φ : F ≃L[ℝ] Kc.Fiber x := (ψ x).trans (Kc.fiberEquiv x).symm
-      have hφ (v : F) : Kc.fiberEquiv x (φ v) = ψ x v := (Kc.fiberEquiv x).apply_symm_apply _
-      have hcomm (v : F) : φ (Complex.I • v) = Complex.I • φ v :=
-        (Kc.fiberEquiv x).injective (by rw [hφ, Kc.fiberEquiv_I_smul, hφ, hψK x hx])
-      exact ⟨φ.complexOfMapISmul hcomm, fun _ v ↦ by
-        rw [ContinuousLinearEquiv.complexOfMapISmul_apply, hφ]⟩
-    · exact ⟨φ₀ x, fun hx' ↦ absurd hx' hx⟩
-  choose φ hφ using hφ
-  -- In the total space of the pullback, `ψ` is continuous over `A`.
-  have h : ContinuousOn (fun p : X × F ↦
-      TotalSpace.mk' E (E := (g : X → M) *ᵖ (TangentSpace I)) p.1 (ψ p.1 p.2)) (A ×ˢ univ) :=
-    (inducing_pullbackTotalSpaceEmbedding E _ _).continuousOn_iff.2
-      (continuous_fst.continuousOn.prodMk hψ)
-  refine ⟨φ, ((Kc.totalSpaceHomeomorph F).symm.continuous.comp_continuousOn h).congr
-    fun p hp ↦ ?_, hφ⟩
-  rw [Function.comp_apply, Bundle.ContinuousComplexStructure.totalSpaceHomeomorph_symm_apply,
-    ← hφ p.1 hp.1 p.2, ContinuousLinearEquiv.symm_apply_apply]
-
 /-- **Complex frames along `ℂ ∖ {0, 1}` with prescribed values over the discs about `0` and `1`.**
 Let `K w` be complex structures on the tangent spaces along a map `f` from `ℂ ∖ {0, 1}`, forming a
 continuous map into the endomorphism bundle, and let `ψ_q`, for `q = 0, 1`, be frames along `f`
@@ -155,8 +121,10 @@ private theorem exists_continuous_complex_frame_eq_on_discs [Fact (finrank ℝ E
   -- A global frame, and the frames `ψ_q` read in `(f^* TM, K)` over the discs.
   obtain ⟨φ₀, hφ₀⟩ := ThricePuncturedSphere.exists_continuous_frame (F := F) (E := Kc.Fiber)
     continuous_id
-  have hψc (q : Puncture) (hq : q ≠ .inf) := exists_continuousOn_fiber_frame Kc φ₀ (hψ q hq)
-    fun w hw v ↦ hψK q hq w hw v
+  have hψc (q : Puncture) (hq : q ≠ .inf) :=
+    Kc.exists_continuousOn_fiber_frame F (g := fun w ↦ w)
+      ((inducing_pullbackTotalSpaceEmbedding E _ _).continuousOn_iff.2
+        (continuous_fst.continuousOn.prodMk (hψ q hq))) fun w hw v ↦ hψK q hq w hw v
   obtain ⟨ψ₀, hψ₀, hψ₀ψ⟩ := hψc .zero (by simp)
   obtain ⟨ψ₁, hψ₁, hψ₁ψ⟩ := hψc .one (by simp)
   simp only [Puncture.endCenter_zero, Puncture.endCenter_one, sub_zero] at hψ₀ hψ₀ψ hψ₁ hψ₁ψ
@@ -168,23 +136,28 @@ private theorem exists_continuous_complex_frame_eq_on_discs [Fact (finrank ℝ E
     ((φ w).restrictScalars' ℝ).trans (Kc.fiberEquiv w)
   have hχ (w : ThricePuncturedSphere) (v : F) : χ w v = Kc.fiberEquiv w (φ w v) := by
     refine (ContinuousLinearEquiv.trans_apply _ _ _).trans ?_
-    rw [ContinuousLinearEquiv.coe_restrictScalars']
-    rfl
+    exact congrArg (Kc.fiberEquiv w)
+      (congrFun (ContinuousLinearEquiv.coe_restrictScalars' ℝ (φ w)) v)
   refine ⟨χ, ((Pullback.continuous_lift E (TangentSpace I) (g : ThricePuncturedSphere → M)).comp
-    ((Kc.totalSpaceHomeomorph F).continuous.comp hφ)).congr fun p ↦ by
-      rw [Function.comp_apply, Function.comp_apply,
-        Bundle.ContinuousComplexStructure.totalSpaceHomeomorph_apply, hχ]
+    (Kc.continuous_totalSpaceMk_fiberEquiv F (g := Prod.fst) hφ)).congr fun p ↦ by
+      rw [Function.comp_apply, hχ]
+      exact Pullback.lift_mk _ _ _,
+    fun w v ↦ by
+      rw [hχ, hχ, map_smul, Kc.fiberEquiv_I_smul]
+      -- `Kc w` is `K w` as a continuous linear map, by the definition of `Kc`.
       rfl,
-    fun w v ↦ by rw [hχ, hχ, map_smul, Kc.fiberEquiv_I_smul]; rfl, fun q hq w hw ↦ ?_⟩
+    fun q hq w hw ↦ ?_⟩
   ext v
   refine (hχ w v).trans ?_
   cases q with
   | zero =>
     rw [Puncture.endCenter_zero, sub_zero] at hw
-    rw [hφψ₀ w hw, hψ₀ψ w hw]
+    rw [hφψ₀ w hw]
+    exact hψ₀ψ w hw v
   | one =>
     rw [Puncture.endCenter_one] at hw
-    rw [hφψ₁ w hw, hψ₁ψ w hw]
+    rw [hφψ₁ w hw]
+    exact hψ₁ψ w hw v
   | inf => exact absurd rfl hq
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℂ F] in
@@ -229,8 +202,8 @@ private theorem exists_continuousOn_of_continuous_comp_equivRealProdCLM
 /-- **Complex frames along a pair of pants with prescribed inputs.** Let `J z` be complex
 structures on the tangent spaces along `u : S → M`, forming a continuous map into the endomorphism
 bundle. Given frames `ψ_q` along the ends of `u`, complex linear for `J` and continuous beyond the
-height `T`, there is a continuous complex frame along all of `u` which agrees with `ψ_0` and `ψ_1`
-beyond every height `T' > T` of the two input ends. -/
+height `T ≥ 0`, then for every `T' > T` there is a continuous complex frame along all of `u` which
+agrees with `ψ_0` and `ψ_1` beyond the height `T'` of the two input ends. -/
 private theorem exists_continuousOn_complex_frame_eq_input
     (hJc : ContinuousOn (fun z ↦ TotalSpace.mk' (E →L[ℝ] E)
       (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (u z)

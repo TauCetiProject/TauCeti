@@ -577,7 +577,7 @@ theorem IsNondegenerate.exists_contMDiff_unitary_frame_eqOn_of_frame {n : ℕ∞
   -- Over `S` the smoothed frame `φ₁` is `φ₀`, which is unitary, hence its own unitarization.
   have h₁ : φ₁ y = φ₀ y := hφ₁S.self_of_nhdsSet y hy
   rw [hφu, h₁, SymplecticForm.unitarization_eq_self fun v w ↦ ?_]
-  · rfl
+  · rw [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv]
   · have hw : K y (φ₀ y w) = φ₀ y (Complex.I • w) := (hφ₀K y w).symm
     rw [IsNondegenerate.symplecticFormAt_apply]
     refine (congrArg (σ.eval₂ (f y) (φ₀ y v)) hw).trans ((hφ₀σ y hy v _).trans ?_)
