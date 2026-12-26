@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.Brauer.Index
 import Mathlib.Algebra.Field.Shrink
-import TauCeti.Algebra.BrauerGroup.Division
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.BaseChange
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Brauer.Exactness
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Brauer.Splitting
@@ -82,10 +81,7 @@ theorem exists_divisionAlgebra_of_sum_eq_zero (S : Finset (HeightOneSpectrum (�
       ∀ w : InfinitePlace K, Algebra.IsSplittingField K D w.Completion := by
   obtain ⟨x, hfin, hinf⟩ := exists_br_of_sum_eq_zero K S f hS (fun _ ↦ 0)
     (fun _ _ ↦ zero_mem _) (fun _ _ ↦ rfl) (by simp [hsum])
-  obtain ⟨D, _, _, _, _, hD⟩ :=
-    BrauerGroup.exists_eq_mk_centralDivisionRing K ((brauerGroupEquivBr K).symm x).toMul
-  have hx : brauerGroupEquivBr K (.ofMul (BrauerGroup.mk (CSA.of K D))) = x := by
-    rw [← hD, ofMul_toMul, AddEquiv.apply_symm_apply]
+  obtain ⟨D, _, _, _, _, hx, hdim, -⟩ := exists_divisionAlgebra_of_br x
   refine ⟨D, inferInstance, inferInstance, inferInstance, inferInstance, ?_, by rwa [hx],
     by rwa [hx], isSplittingField_of_forall_infiniteInvAt_eq_zero D (by rwa [hx])⟩
   have hord : addOrderOf x = S.lcm fun v ↦ addOrderOf (f v) := by
@@ -98,9 +94,7 @@ theorem exists_divisionAlgebra_of_sum_eq_zero (S : Finset (HeightOneSpectrum (�
         by_contra hvS
         exact (mem_brauerSupport K).1 hv ((hfin v).trans (hS v hvS)))
     · simp [hinf]
-  rw [← hord, ← hx, CSA.addOrderOf_brauerGroupEquivBr_mk_eq_index]
-  exact ((congrArg (· ^ 2) (Algebra.index_eq_deg_of_divisionRing (K := K) D)).trans
-    (Algebra.deg_sq K D)).symm
+  rw [← hord, hdim]
 
 end TauCeti.ClassFieldTheory
 

@@ -30,6 +30,8 @@ invariants of a central simple algebra over a number field divides its index.
 
 * `TauCeti.ClassFieldTheory.nsmul_eq_zero_iff_forall_finiteInvAt_infiniteInvAt`: `n • x = 0`
   exactly when `n` kills every local invariant of `x`.
+* `TauCeti.ClassFieldTheory.br_ext_of_invAt`: two classes with the same invariants at the finite and
+  the real places are equal.
 * `TauCeti.ClassFieldTheory.addOrderOf_eq_lcm_finiteInvAt_infiniteInvAt`: the order of a global
   Brauer class is the least common multiple of the orders of its local invariants.
 * `TauCeti.BrauerGroup.orderOf_eq_lcm_finiteInvAt_infiniteInvAt`: the same for the Brauer group of
@@ -61,6 +63,18 @@ theorem nsmul_eq_zero_iff_forall_finiteInvAt_infiniteInvAt (n : ℕ) (x : Br K) 
   simp only [← map_nsmul, finiteInvAt_eq_zero_iff, infiniteInvAt_eq_zero_iff]
   rw [← map_eq_zero_iff _ (brLocalization_injective K), Prod.ext_iff, DFinsupp.ext_iff, funext_iff]
   simp
+
+variable {K} in
+/-- **A global Brauer class is determined by its invariants at the finite and the real places.** -/
+theorem br_ext_of_invAt {x y : Br K}
+    (hfin : ∀ v : HeightOneSpectrum (𝓞 K), finiteInvAt K v x = finiteInvAt K v y)
+    (hreal : ∀ w : InfinitePlace K, w.IsReal → infiniteInvAt K w x = infiniteInvAt K w y) :
+    x = y := by
+  rw [← sub_eq_zero, ← one_nsmul (x - y), nsmul_eq_zero_iff_forall_finiteInvAt_infiniteInvAt]
+  refine ⟨fun v ↦ by simp [hfin], fun w ↦ ?_⟩
+  rcases w.isReal_or_isComplex with hw | hw
+  · simp [hreal w hw]
+  · rw [infiniteInvAt_eq_zero_of_isComplex K w hw, nsmul_zero]
 
 /-- **The period of a global Brauer class is the least common multiple of the orders of its local
 invariants**, at the finite places of its ramification set and at the infinite places. -/
