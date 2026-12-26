@@ -45,7 +45,8 @@ an ideal `I` and a submodule `J`, the image of `M ⊗[R] (I • J)` in `M ⊗[R]
 The product of tensor products of submodules is the tensor product of their products
 (`Submodule.map₂_mk_mul_map₂_mk`). Linear maps `f : A →ₗ[R] B` of scalar factors and
 `g : M →ₗ[R] N` carry `p.baseChange A` into `(p.map g).baseChange B` under `f ⊗ g`
-(`Submodule.map_mem_baseChange`), and for an algebra map
+(`Submodule.map_mem_baseChange`), a linear form on `A` carries `p.baseChange A` into `p`
+(`Submodule.lid_rTensor_mem_of_mem_baseChange`), and for an algebra map
 `f : A →ₐ[R] B` the `B`-span of the image of `span A s` under `f ⊗ id` equals the `B`-span of the
 image of `s` (`Submodule.span_rTensor_image_span`). In particular, if a family `X` spans `M` over
 `R`, then the tensors `1 ⊗ X i` span `A ⊗[R] M` over `A` (`TauCeti.span_one_tmul_eq_top`), and
@@ -189,6 +190,14 @@ theorem map_mem_baseChange (p : Submodule R M) (f : A →ₗ[R] B) (g : M →ₗ
   induction y using TensorProduct.inductionOn with
   | tmul a m => simp
   | add y z hy hz => simp only [map_add, hy, hz]
+
+/-- A linear form `f` on the scalar factor carries the scalar extension of a submodule `p` into
+`p`. -/
+theorem lid_rTensor_mem_of_mem_baseChange (p : Submodule R M) (f : A →ₗ[R] R) {x : A ⊗[R] M}
+    (hx : x ∈ p.baseChange A) : TensorProduct.lid R M (f.rTensor M x) ∈ p := by
+  have h := mem_map_of_mem (f := (TensorProduct.lid R M).toLinearMap)
+    (p.map_mem_baseChange f .id hx)
+  rwa [map_baseChange_self _ .id (by simp), map_id, map_id] at h
 
 /-- For an `R`-algebra map `f : A →ₐ[R] B`, the `B`-span of the image of `span A s` under `f ⊗ id`
 equals the `B`-span of the image of `s`. -/
