@@ -22,6 +22,8 @@ So for a word `T` in the braid operators, `T Fₗ` is a nonzero multiple of `ω 
 
 * `braidOperator_chevalleyInvolution`, `braidOperator_symm_chevalleyInvolution`: the formula for
   `Tᵢ` and for `Tᵢ⁻¹`, with the same scalar.
+* `reverse_chevalleyInvolution`: `ω` commutes with the anti-involution `reverse`, which fixes every
+  `Eₗ` and `Fₗ` and inverts `K_y`.
 * `exists_list_prod_map_braidOperator_chevalleyInvolution`: a word in the braid operators commutes
   with `ω` up to a nonzero scalar on every graded piece, the same scalar for all elements of the
   piece.
@@ -39,6 +41,14 @@ namespace TauCeti.QuantizedEnvelopingAlgebra
 variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq ι]
   {D : CartanDatum ι X Y} {q : K} (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i))
   {c : ι →₀ ℤ} {u : QuantizedEnvelopingAlgebra D q}
+
+/-- The anti-involution `reverse` commutes with the Chevalley involution. -/
+theorem reverse_chevalleyInvolution (u : QuantizedEnvelopingAlgebra D q) :
+    reverse D q (chevalleyInvolution D q u) = chevalleyInvolution D q (reverse D q u) := by
+  have h : ((reverseOpEquiv D q).toAlgHom).comp (chevalleyInvolution D q).toAlgHom =
+      (AlgHom.op (chevalleyInvolution D q).toAlgHom).comp (reverseOpEquiv D q).toAlgHom := by
+    apply hom_ext <;> intro <;> simp
+  simpa [reverse_apply] using congrArg MulOpposite.unop (DFunLike.congr_fun h u)
 
 /-- `Tᵢ(Fₗ) = (-qᵢ)^(-aᵢₗ) ω(Tᵢ(Eₗ))`. -/
 private theorem braidOperator_f_eq_zpow_smul (i l : ι) :
