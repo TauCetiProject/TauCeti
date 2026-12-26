@@ -43,8 +43,12 @@ equivalence, and level-hitting distributions on native `ProbabilityTheory.IsBrow
 * `ProbabilityTheory.IsBrownianReal.hasLaw_iSup_Iic_map_abs` and `hasLaw_iSup_Iic`: the running
   maximum `⨆ s : Set.Iic t, B s ω` has law `(gaussianReal 0 t).map (|·|)` for all `t : ℝ≥0`, and
   `foldedNormalMeasure 0 √t` when `t ≠ 0`.
+* `ProbabilityTheory.IsBrownianReal.memLp_iSup_Iic`: the running maximum has finite moments of
+  every finite order.
 * `ProbabilityTheory.IsBrownianReal.hasLaw_iInf_Iic_map_neg_abs`: the running minimum
   `⨅ s : Set.Iic t, B s ω` has law `(gaussianReal 0 t).map (-|·|)` for all `t : ℝ≥0`.
+* `ProbabilityTheory.IsBrownianReal.memLp_iInf_Iic`: the running minimum has finite moments of
+  every finite order.
 * `ProbabilityTheory.IsBrownianReal.nullSingletonClass_map_iSup_Iic` and
   `nullSingletonClass_map_iInf_Iic`: for `t ≠ 0` these two laws give every point mass zero.
 
@@ -473,6 +477,14 @@ theorem hasLaw_iSup_Iic (hB : IsBrownianReal B P) {t : ℝ≥0} (ht : t ≠ 0) :
     HasLaw (fun ω ↦ ⨆ s : Iic t, B s ω) (foldedNormalMeasure 0 √(t : ℝ)) P :=
   gaussianReal_map_abs_eq_foldedNormalMeasure 0 ht ▸ hB.hasLaw_iSup_Iic_map_abs t
 
+/-- The running maximum `⨆ s : Set.Iic t, B s ω` of a real Brownian motion has finite moments of
+every finite order. -/
+theorem memLp_iSup_Iic (hB : IsBrownianReal B P) (t : ℝ≥0) {p : ℝ≥0∞} (hp : p ≠ ∞) :
+    MemLp (fun ω ↦ ⨆ s : Iic t, B s ω) p P := by
+  refine (hB.hasLaw_iSup_Iic_map_abs t).memLp ?_
+  rw [memLp_map_measure_iff aestronglyMeasurable_id (by fun_prop)]
+  exact (memLp_id_gaussianReal' p hp).abs
+
 /-- For every time `t ≥ 0` (including `t = 0`), the running minimum `⨅ s : Set.Iic t, B s ω` of a
 real Brownian motion has the same law as `-|B t|`, namely `(gaussianReal 0 t).map (-|·|)`. -/
 theorem hasLaw_iInf_Iic_map_neg_abs (hB : IsBrownianReal B P) (t : ℝ≥0) :
@@ -482,6 +494,14 @@ theorem hasLaw_iInf_Iic_map_neg_abs (hB : IsBrownianReal B P) (t : ℝ≥0) :
   rw [Measure.map_map measurable_neg (by fun_prop)] at h
   refine h.congr (.of_forall fun ω ↦ ?_)
   simp [← Real.iInf_neg]
+
+/-- The running minimum `⨅ s : Set.Iic t, B s ω` of a real Brownian motion has finite moments of
+every finite order. -/
+theorem memLp_iInf_Iic (hB : IsBrownianReal B P) (t : ℝ≥0) {p : ℝ≥0∞} (hp : p ≠ ∞) :
+    MemLp (fun ω ↦ ⨅ s : Iic t, B s ω) p P := by
+  refine (hB.hasLaw_iInf_Iic_map_neg_abs t).memLp ?_
+  rw [memLp_map_measure_iff aestronglyMeasurable_id (by fun_prop)]
+  exact (memLp_id_gaussianReal' p hp).abs.neg
 
 /-- At positive time `t ≠ 0`, the law of the running maximum `⨆ s : Set.Iic t, B s ω` gives every
 point mass zero. -/
