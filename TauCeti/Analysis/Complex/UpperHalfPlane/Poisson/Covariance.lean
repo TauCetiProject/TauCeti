@@ -58,19 +58,16 @@ theorem upperHalfPlanePoissonKernel_div (z : ℂ) {c : ℝ} (hc : c ≠ 0) (x : 
   simp only [mul_im, ofReal_re, ofReal_im, zero_mul, add_zero]
   field_simp
 
-/-- **Affine covariance of the Poisson kernel.** For `b ≠ 0`, the affine map `w ↦ a + b w` moves
-the pole and the boundary point together at the cost of the factor `b⁻¹`:
-`P(a + b w, a + b x) = b⁻¹ P(w, x)`. -/
-theorem upperHalfPlanePoissonKernel_add_mul (a : ℝ) {b : ℝ} (hb : b ≠ 0) (w : ℂ) (x : ℝ) :
+/-- **Affine covariance of the Poisson kernel.** The affine map `w ↦ a + b w` moves the pole and
+the boundary point together at the cost of the factor `b⁻¹`:
+`P(a + b w, a + b x) = b⁻¹ P(w, x)`. For `b = 0` both sides are `0`. -/
+theorem upperHalfPlanePoissonKernel_add_mul (a b : ℝ) (w : ℂ) (x : ℝ) :
     upperHalfPlanePoissonKernel ((a : ℂ) + b * w) (a + b * x) =
       b⁻¹ * upperHalfPlanePoissonKernel w x := by
-  rw [upperHalfPlanePoissonKernel_eq, upperHalfPlanePoissonKernel_eq]
-  have h : ((a + b * x : ℝ) : ℂ) - ((a : ℂ) + b * w) = (b : ℂ) * ((x : ℂ) - w) := by
-    push_cast
-    ring
-  rw [h, normSq_mul, normSq_ofReal]
-  simp only [add_im, ofReal_im, mul_im, ofReal_re, zero_add, zero_mul, add_zero]
-  field_simp
+  rcases eq_or_ne b 0 with rfl | hb
+  · simp [upperHalfPlanePoissonKernel_eq]
+  · rw [eq_inv_mul_iff_mul_eq₀ hb, add_comm a, upperHalfPlanePoissonKernel_add,
+      add_sub_cancel_left, ← upperHalfPlanePoissonKernel_div w hb, mul_div_cancel_left₀ _ hb]
 
 /-- **Translation covariance of the Poisson integral.** For the translate of `ν` by `u ∈ ℝ`,
 `P[ν_u](z) = P[ν](z - u)`. -/
