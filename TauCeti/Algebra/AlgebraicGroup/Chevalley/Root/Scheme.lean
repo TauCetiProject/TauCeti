@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Coordinate
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Subgroup
 
 /-!
@@ -21,10 +22,13 @@ from points over fields.
 `TauCeti.DynkinType.chevalleyRootSubgroupToToral` needs only Kostant stability, nilpotence of the
 simple generators, a lattice basis and torus characters. Its specialization
 `TauCeti.DynkinType.ChevalleyDatum.rootSubgroup` is the morphism `𝔾ₐ → G_D`, distinct from
-`TauCeti.DynkinType.ChevalleyDatum.rootSubgroupPoints`, the homomorphism on matrix points. Their
-composites into `GLₙ` are the polynomial exponentials, agreeing at positive and negative simple
-roots with the original Kostant root subgroups. Their action on scheme-valued points is the lattice
-action in the chosen basis. This file does not assert that these morphisms are closed immersions.
+`TauCeti.DynkinType.ChevalleyDatum.rootSubgroupPoints`, the homomorphism on matrix points.
+`TauCeti.DynkinType.ChevalleyDatum.rootSubgroupCoordinateMap` is the same morphism as a homomorphism
+of Hopf algebras `ℤ[G_D] → ℤ[𝔾ₐ]`, and on points over a commutative ring it gives
+`rootSubgroupPoints`. The composites of the morphisms `𝔾ₐ → G_D` into `GLₙ` are the polynomial
+exponentials, agreeing at positive and negative simple roots with the original Kostant root
+subgroups. Their action on scheme-valued points is the lattice action in the chosen basis. This file
+does not assert that these morphisms are closed immersions.
 
 The construction uses the all-root exponential and Weyl conjugation of
 `TauCeti.DynkinType.chevalleyRootSubgroup`, and the polynomial reconstruction
@@ -135,6 +139,15 @@ theorem mkQuotient_comp_chevalleyRootSubgroupToralCoordinateMap (γ : Fin t.numR
         (isNilpotent_apply_ι_chevalleySystem ρ hnil γ) b :=
   CommHopfAlgCat.mkQuotient_comp_liftQuotient _ _ _
 
+/-- A surjective root coordinate map remains surjective after factoring through the pinned
+Kostant toral closure. -/
+theorem chevalleyRootSubgroupToralCoordinateMap_surjective_of_surjective (γ : Fin t.numRoots)
+    (hγ : Function.Surjective (kostantRootSubgroupCoordinateMap (t.chevalleySystem ht)
+      (t.lieBasis ht).h ρ M (kostantForm_chevalleySystem_smul_mem ρ M hM hnil) γ
+      (isNilpotent_apply_ι_chevalleySystem ρ hnil γ) b).hom) :
+    Function.Surjective (chevalleyRootSubgroupToralCoordinateMap ρ M hM hnil b χ γ).hom :=
+  CommHopfAlgCat.liftQuotient_surjective_of_surjective _ _ _ hγ
+
 /-- The integral root-subgroup morphism into the pinned Kostant toral closure for every
 numbered root. -/
 def chevalleyRootSubgroupToToral (γ : Fin t.numRoots) :
@@ -233,6 +246,37 @@ theorem rootSubgroup_def (γ : Fin t.numRoots) :
         D.isNilpotent_representation_rootGenerator D.basis D.coordinateWeight γ :=
   (rfl)
 
+/-- The root subgroup of a root of a Chevalley datum, as a homomorphism of coordinate Hopf
+algebras. -/
+def rootSubgroupCoordinateMap (γ : Fin t.numRoots) :
+    D.coordinateHopfAlgebra ⟶ AdditiveGroup.coordinateHopfAlgebra ℤ :=
+  chevalleyRootSubgroupToralCoordinateMap D.representation D.lattice D.representation_mem_lattice
+    D.isNilpotent_representation_rootGenerator D.basis D.coordinateWeight γ
+
+theorem rootSubgroupCoordinateMap_def (γ : Fin t.numRoots) : D.rootSubgroupCoordinateMap γ =
+    chevalleyRootSubgroupToralCoordinateMap D.representation D.lattice D.representation_mem_lattice
+      D.isNilpotent_representation_rootGenerator D.basis D.coordinateWeight γ :=
+  (rfl)
+
+/-- Composed with the quotient map from the coordinate algebra of `GLₙ`, a root subgroup is the
+polynomial exponential of its root vector. -/
+@[simp]
+theorem mkQuotient_comp_rootSubgroupCoordinateMap (γ : Fin t.numRoots) :
+    CommHopfAlgCat.mkQuotient _ _ ≫ D.rootSubgroupCoordinateMap γ =
+      kostantRootSubgroupCoordinateMap (t.chevalleySystem ht)
+        (t.lieBasis ht).h D.representation D.lattice
+        (kostantForm_chevalleySystem_smul_mem D.representation D.lattice
+          D.representation_mem_lattice D.isNilpotent_representation_rootGenerator) γ
+        (isNilpotent_apply_ι_chevalleySystem D.representation
+          D.isNilpotent_representation_rootGenerator γ) D.basis := by
+  rw [rootSubgroupCoordinateMap_def, mkQuotient_comp_chevalleyRootSubgroupToralCoordinateMap]
+
+/-- A root subgroup of a Chevalley datum is the spectrum of `rootSubgroupCoordinateMap`. -/
+theorem rootSubgroup_eq_eqToHom_comp_hopfSpec_map (γ : Fin t.numRoots) :
+    D.rootSubgroup γ = eqToHom (AdditiveGroup.groupScheme_def ℤ) ≫
+      (AlgebraicGeometry.hopfSpec (CommRingCat.of ℤ)).map (D.rootSubgroupCoordinateMap γ).op := by
+  rw [rootSubgroup_def, chevalleyRootSubgroupToToral_def, rootSubgroupCoordinateMap_def]
+
 /-- Including the root morphism into `GLₙ` recovers the original polynomial exponential. -/
 @[simp]
 theorem rootSubgroup_comp_groupSchemeι (γ : Fin t.numRoots) :
@@ -310,6 +354,24 @@ theorem schemePointsMulEquiv_rootSubgroup (γ : Fin t.numRoots) (A : Type) [Comm
           Matrix.GeneralLinearGroup (Fin D.dim) A) := by
   rw [rootSubgroup_def, groupSchemeι_def, schemePointsMulEquiv_chevalleyRootSubgroupToToral,
     coe_rootSubgroupPoints, kostantRootSubgroupMatrix_eq_matrix_chevalleyRootSubgroup]
+
+/-- On points over a commutative ring `A`, `rootSubgroupCoordinateMap γ` is
+`D.rootSubgroupPoints γ A`. -/
+-- With plain `simp` this never applies, because `mapDomain_apply` rewrites the left side first.
+@[simp↓]
+theorem mulEquiv_mapDomain_rootSubgroupCoordinateMap (γ : Fin t.numRoots) (A : Type v) [CommRing A]
+    [i : Algebra ℤ A] (q : WithConv (SymmetricAlgebra ℤ ℤ →ₐ[ℤ] A)) :
+    (D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)
+      ((D.rootSubgroupCoordinateMap γ).hom.mapDomain q) =
+        D.rootSubgroupPoints γ A (AdditiveGroup.gaPointsMulEquiv q) := by
+  -- `D.rootSubgroupPoints γ A` uses the canonical `ℤ`-algebra structure on `A`.
+  obtain rfl : i = Ring.toIntAlgebra A := Subsingleton.elim _ _
+  apply Subtype.ext
+  rw [GeneralLinear.IntegralPointsPresentation.coe_mulEquiv_mapDomain,
+    mkQuotient_comp_rootSubgroupCoordinateMap, coe_rootSubgroupPoints,
+    ← kostantRootSubgroupMatrix_eq_matrix_chevalleyRootSubgroup,
+    ← pointsMulEquiv_kostantRootSubgroupCoordinateMap,
+    GeneralLinear.pointsMulEquiv_apply, BialgHom.mapDomain_apply]
 
 end ChevalleyDatum
 
