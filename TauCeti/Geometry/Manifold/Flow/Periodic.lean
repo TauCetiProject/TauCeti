@@ -120,6 +120,8 @@ orbit at that end.
   along a half-cylinder `(a, ∞) × ℝ` with one contractible slice, is contractible.
 * `TauCeti.exists_mem_periodicSolutions_comp_eq`: periodic solutions in `e(K)` of a field agreeing
   there with the pushforward `d e (X_t)` are read through `e` from periodic solutions in `K`.
+* `TauCeti.timeDependentFlowOf_contractiblePeriodicSolutions_apply`: the flow through a point of a
+  contractible periodic solution is that solution.
 * `TauCeti.timeDependentFlowOf_add_period_add_period`,
   `TauCeti.timeDependentFlowOf_add_period_of_mem`: translating both times by a period of the field
   preserves the flow and its domain.
@@ -494,6 +496,14 @@ variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
     (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
   {s t : ℝ} {x : M}
 include hX
+
+/-- **The flow along a contractible periodic solution.** The flow of `X` from time `s` to time `t`
+carries the point `x s` of a contractible `T`-periodic solution `x` to `x t`. -/
+theorem timeDependentFlowOf_contractiblePeriodicSolutions_apply
+    (x : contractiblePeriodicSolutions X T) (s t : ℝ) :
+    timeDependentFlowOf X s t (x.val s) = x.val t :=
+  timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX
+    (mem_periodicSolutions.1 (contractiblePeriodicSolutions_subset x.property)).1 s t
 
 omit [BoundarylessManifold I M] in
 /-- **The flow of a time-periodic field is invariant under translation of time by a period.** If
