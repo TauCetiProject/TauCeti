@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level.Component
 public import TauCeti.LinearAlgebra.Projectivization.PSL.Stabilizer
+-- `Subgroup.strictPeriodsConjEquiv`: strict periods of a conjugate are translations at a cusp.
+public import TauCeti.NumberTheory.ModularForms.Cusps.StrictPeriods
 -- The `ℤ`-rank of a fractional ideal of a number field.
 public import Mathlib.NumberTheory.NumberField.FractionalIdeal
 -- Non-public: `TauCeti.Gamma0Component.upperRightHom_mem_iff`, the translations at `∞`.
