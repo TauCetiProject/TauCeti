@@ -44,8 +44,12 @@ In the namespace `TauCeti.Manifold.LorentzianMetric.TimeOrientationCover`:
 * `isFutureTimelike_canonicalTimeOrientation_iff`: a tangent vector at `p` is future-directed
   timelike for the canonical time orientation exactly when its image in the base lies in the cone
   of `p`.
-* `isFutureTimelike_mfderiv_deck_iff`: the deck involution reverses the canonical time orientation.
-* `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isFutureTimelike_mfderiv_coverSection_iff`:
+* `isFutureCausal_canonicalTimeOrientation_iff`: it is future-directed causal exactly when its image
+  is causal and pairs negatively with every vector of the cone of `p`.
+* `isFutureTimelike_mfderiv_deck_iff` and `isFutureCausal_mfderiv_deck_iff`: the deck involution
+  reverses the canonical time orientation.
+* `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isFutureTimelike_mfderiv_coverSection_iff` and
+  `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isFutureCausal_mfderiv_coverSection_iff`:
   the section given by a time orientation carries it to the canonical time orientation.
 
 ## References
@@ -188,11 +192,18 @@ theorem isLocalIsometry_proj (g : LorentzianMetric I M) :
   exact g.val.isLocalIsometry_pullback contMDiff_proj isInvertible_mfderiv_proj
 
 /-- A tangent vector of the cover is timelike exactly when its image in the base is. -/
+@[simp]
 theorem isTimelike_coverMetric_iff {p : TimeOrientationCover g} {v : TangentSpace I p} :
     (coverMetric g p).toBilinForm.IsTimelike v ↔ (g p.proj).toBilinForm.IsTimelike
-      (mfderiv I I (proj : TimeOrientationCover g → M) p v) := by
-  simp only [LinearMap.BilinForm.isTimelike_iff, ContinuousLinearMap.toBilinForm_apply,
-    coverMetric_apply]
+      (mfderiv I I (proj : TimeOrientationCover g → M) p v) :=
+  isTimelike_pullback_iff ..
+
+/-- A tangent vector of the cover is causal exactly when its image in the base is. -/
+@[simp]
+theorem isCausal_coverMetric_iff {p : TimeOrientationCover g} {v : TangentSpace I p} :
+    (coverMetric g p).toBilinForm.IsCausal v ↔ (g p.proj).toBilinForm.IsCausal
+      (mfderiv I I (proj : TimeOrientationCover g → M) p v) :=
+  isCausal_pullback_iff ..
 
 /-- The deck involution is an isometry of the metric of the cover. -/
 theorem coverMetric_mfderiv_deck (p : TimeOrientationCover g) (v w : TangentSpace I p) :
@@ -253,6 +264,19 @@ theorem isFutureTimelike_canonicalTimeOrientation_iff {p : TimeOrientationCover 
       mfderiv I I (proj : TimeOrientationCover g → M) p v ∈ p.cone :=
   existsUnique_isFutureTimelike_iff_mfderiv_proj_mem.choose_spec.1 p v
 
+/-- A tangent vector of the cover is future-directed causal for the canonical time orientation
+exactly when its image in the base is causal and pairs negatively with every vector of the cone of
+its base point. -/
+@[simp]
+theorem isFutureCausal_canonicalTimeOrientation_iff {p : TimeOrientationCover g}
+    {v : TangentSpace I p} :
+    (canonicalTimeOrientation g).IsFutureCausal v ↔
+      (g p.proj).toBilinForm.IsCausal (mfderiv I I (proj : TimeOrientationCover g → M) p v) ∧
+        ∀ w ∈ p.cone, g p.proj (mfderiv I I (proj : TimeOrientationCover g → M) p v) w < 0 := by
+  rw [TimeOrientation.isFutureCausal_iff_forall, isCausal_coverMetric_iff,
+    (isInvertible_mfderiv_proj p).surjective.forall]
+  simp only [isFutureTimelike_canonicalTimeOrientation_iff, coverMetric_apply]
+
 /-- The metric of the time-orientation double cover is time-orientable, whether or not the metric of
 the base is. -/
 instance instNonemptyTimeOrientation : Nonempty (coverMetric g).TimeOrientation :=
@@ -269,6 +293,17 @@ theorem isFutureTimelike_mfderiv_deck_iff {p : TimeOrientationCover g} {v : Tang
     TimeOrientation.isFutureTimelike_neg_iff, isFutureTimelike_canonicalTimeOrientation_iff,
     map_neg]
   exact mem_cone_deck_iff
+
+/-- The differential of the deck involution maps a vector to a future-directed causal vector exactly
+when the vector is future-directed causal for the opposite of the canonical time orientation. -/
+theorem isFutureCausal_mfderiv_deck_iff {p : TimeOrientationCover g} {v : TangentSpace I p} :
+    (canonicalTimeOrientation g).IsFutureCausal
+      (mfderiv I I (deck : TimeOrientationCover g → TimeOrientationCover g) p v) ↔
+        (-canonicalTimeOrientation g).IsFutureCausal v := by
+  obtain ⟨w, hw⟩ := (-canonicalTimeOrientation g).exists_isFutureTimelike p
+  rw [(isFutureTimelike_mfderiv_deck_iff.mpr hw).isFutureCausal_iff, hw.isFutureCausal_iff,
+    coverMetric_mfderiv_deck, isCausal_coverMetric_iff, isCausal_coverMetric_iff,
+    mfderiv_proj_mfderiv_deck, proj_deck]
 
 end Canonical
 
@@ -315,6 +350,18 @@ theorem isFutureTimelike_mfderiv_coverSection_iff [T2Space M] [ParacompactSpace 
   rw [TimeOrientationCover.isFutureTimelike_canonicalTimeOrientation_iff,
     mfderiv_proj_mfderiv_coverSection]
   exact τ.mem_cone_coverSection_iff
+
+/-- A tangent vector is future-directed causal for a time orientation `τ` exactly when its image
+under the differential of the section given by `τ` is so for the canonical time orientation. -/
+theorem isFutureCausal_mfderiv_coverSection_iff [T2Space M] [ParacompactSpace M] {x : M}
+    {v : TangentSpace I x} :
+    (TimeOrientationCover.canonicalTimeOrientation g).IsFutureCausal
+      (mfderiv I I τ.coverSection x v) ↔ τ.IsFutureCausal v := by
+  obtain ⟨w, hw⟩ := τ.exists_isFutureTimelike x
+  rw [(τ.isFutureTimelike_mfderiv_coverSection_iff.mpr hw).isFutureCausal_iff,
+    hw.isFutureCausal_iff, coverMetric_mfderiv_coverSection,
+    TimeOrientationCover.isCausal_coverMetric_iff, mfderiv_proj_mfderiv_coverSection,
+    proj_coverSection]
 
 end TimeOrientation
 

@@ -644,6 +644,17 @@ theorem isFutureTimelike_equivCoverSection_symm_iff [T2Space M] [ParacompactSpac
     (equivCoverSection.symm s).IsFutureTimelike v ↔ v ∈ (s.val x).cone := by
   rw [← mem_cone_coverSection_iff, coverSection_equivCoverSection_symm]
 
+/-- The future-directed causal vectors at `x` of the time orientation corresponding to a continuous
+section `s` of the cover are the causal vectors pairing negatively with every vector of the cone of
+`s x`. -/
+@[simp]
+theorem isFutureCausal_equivCoverSection_symm_iff [T2Space M] [ParacompactSpace M]
+    {s : {s : C(M, TimeOrientationCover g) // ∀ x, (s x).proj = x}} {x : M}
+    {v : TangentSpace I x} :
+    (equivCoverSection.symm s).IsFutureCausal v ↔ (g x).toBilinForm.IsCausal v ∧
+      ∀ w : TangentSpace I x, w ∈ (s.val x).cone → g x v w < 0 := by
+  simp only [isFutureCausal_iff_forall, isFutureTimelike_equivCoverSection_symm_iff]
+
 end TimeOrientation
 
 /-! ### Time-orientability -/

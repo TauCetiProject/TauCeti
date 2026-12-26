@@ -53,6 +53,9 @@ restriction to a nonempty open set, loses no information.
 
 * `TauCeti.Manifold.LorentzianMetric.pullback_id` and
   `TauCeti.Manifold.LorentzianMetric.pullback_comp`: pulling back Lorentzian metrics is functorial.
+* `TauCeti.Manifold.LorentzianMetric.isTimelike_pullback_iff` and
+  `TauCeti.Manifold.LorentzianMetric.isCausal_pullback_iff`: a tangent vector is timelike (resp.
+  causal) for the pullback metric exactly when its image under the differential is.
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isFutureCausal_pullback_iff` and
   `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isFutureTimelike_pullback_iff`: the
   future-directed vectors of the pullback are those whose image under the differential is
@@ -127,6 +130,24 @@ differential. -/
 theorem pullback_apply (x : M) (v w : TangentSpace I x) :
     g.pullback hf hdf x v w = g (f x) (mfderiv I J f x v) (mfderiv I J f x w) := by
   rw [← val_apply, val_pullback, ContMDiffNondegenerateMetric.pullback_apply, val_apply]
+
+/-- A tangent vector is timelike for the pullback metric exactly when its image under the
+differential is timelike. -/
+@[simp]
+theorem isTimelike_pullback_iff {x : M} {v : TangentSpace I x} :
+    (g.pullback hf hdf x).toBilinForm.IsTimelike v ↔
+      (g (f x)).toBilinForm.IsTimelike (mfderiv I J f x v) := by
+  simp only [LinearMap.BilinForm.isTimelike_iff, ContinuousLinearMap.toBilinForm_apply,
+    pullback_apply]
+
+/-- A tangent vector is causal for the pullback metric exactly when its image under the
+differential is causal. -/
+@[simp]
+theorem isCausal_pullback_iff {x : M} {v : TangentSpace I x} :
+    (g.pullback hf hdf x).toBilinForm.IsCausal v ↔
+      (g (f x)).toBilinForm.IsCausal (mfderiv I J f x v) := by
+  simp only [LinearMap.BilinForm.isCausal_iff, ContinuousLinearMap.toBilinForm_apply,
+    pullback_apply, ne_eq, map_eq_zero_iff _ (hdf x).injective]
 
 /-- Pulling back along the identity does nothing. -/
 @[simp]

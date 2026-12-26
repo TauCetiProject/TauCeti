@@ -69,6 +69,9 @@ smooth representative, whatever the regularity of the metric.
   and a future timelike vector pair negatively, and
   `TauCeti.Manifold.LorentzianMetric.TimeOrientation.IsFutureCausal.add`: the sum of two future
   causal vectors is future causal.
+* `TauCeti.Manifold.LorentzianMetric.TimeOrientation.IsFutureTimelike.isFutureCausal_iff` and
+  `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isFutureCausal_iff_forall`: the future causal
+  vectors are the causal vectors pairing negatively with one, or with every, future timelike vector.
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isOpen_setOf_isFutureTimelike`: the
   future-directed timelike vectors form an open subset of the tangent bundle.
 * `TauCeti.Manifold.LorentzianMetric.TimelikeVectorField.exists_contMDiff_equiv` and
@@ -545,6 +548,27 @@ theorem exists_isFutureTimelike (τ : g.TimeOrientation) (x : M) :
     ∃ v : TangentSpace I x, τ.IsFutureTimelike v := by
   induction τ using TimeOrientation.ind with | h T => ?_
   exact ⟨T x, isFutureTimelike_mk_apply T x⟩
+
+/-- A vector is future-directed causal exactly when it is causal and pairs negatively with a given
+future-directed timelike vector. -/
+theorem IsFutureTimelike.isFutureCausal_iff {τ : g.TimeOrientation} {x : M}
+    {v w : TangentSpace I x} (hw : τ.IsFutureTimelike w) :
+    τ.IsFutureCausal v ↔ (g x).toBilinForm.IsCausal v ∧ g x v w < 0 := by
+  refine ⟨fun hv ↦ ⟨hv.isCausal, hv.apply_neg hw⟩, fun ⟨hv, hvw⟩ ↦ ?_⟩
+  induction τ using TimeOrientation.ind with | h T => ?_
+  rw [isFutureTimelike_mk_iff] at hw
+  exact isFutureCausal_mk_iff.mpr
+    ⟨hv, (g.isLorentzian x).neg_of_neg_of_neg hv hw.1 (T.isTimelike x) hvw hw.2⟩
+
+/-- A vector is future-directed causal exactly when it is causal and pairs negatively with every
+future-directed timelike vector. -/
+theorem isFutureCausal_iff_forall {τ : g.TimeOrientation} {x : M} {v : TangentSpace I x} :
+    τ.IsFutureCausal v ↔
+      (g x).toBilinForm.IsCausal v ∧
+        ∀ w : TangentSpace I x, τ.IsFutureTimelike w → g x v w < 0 := by
+  obtain ⟨w, hw⟩ := τ.exists_isFutureTimelike x
+  exact ⟨fun hv ↦ ⟨hv.isCausal, fun _ hu ↦ hv.apply_neg hu⟩,
+    fun ⟨hv, h⟩ ↦ hw.isFutureCausal_iff.mpr ⟨hv, h w hw⟩⟩
 
 /-- The future-directed timelike vectors at a point form the time cone of any one of them. -/
 theorem setOf_isFutureTimelike_eq_timeCone {τ : g.TimeOrientation} {x : M} {v : TangentSpace I x}
