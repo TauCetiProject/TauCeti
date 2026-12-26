@@ -33,6 +33,8 @@ tableaux, each as an equivalence `(∀ ξ, …) ↔ α ≤ α₀`, and derive th
   `c = (1/2 - √3/6, 1/2 + √3/6)`, has `A⁻¹ = (3, -3 + 2√3; -3 - 2√3, 3)`; with `d = (1, 1)` the
   quadratic form is `3 (ξ 0 - ξ 1)²`, so `α₀ = 0` and with this weight the theorem gives
   uniqueness only for `h μ < 0`.
+* Other weights do better: `d = (9, 1)` gives uniqueness for the Radau IIA stages when
+  `h μ < 3/2`, and `d = (2 + √3, 2 - √3)` for the Gauss stages when `h μ < 3`.
 
 ## References
 
@@ -191,13 +193,19 @@ theorem radauIIA_exists_inv_quadratic_neg :
   ⟨![4, 3], by rw [radauIIA_A_inv]; norm_num [Fin.sum_univ_two]⟩
 
 /-- **Uniqueness of the two-stage Radau IIA stages.** For a field with one-sided Lipschitz
-constant `μ`, `0 ≤ h` and `h μ < 1`, two stage vectors of the two-stage Radau IIA tableau from the
-same `y` agree. -/
+constant `μ`, `0 ≤ h` and `h μ < 3/2`, two stage vectors of the two-stage Radau IIA tableau from
+the same `y` agree. This applies `TauCeti.ButcherTableau.isStage_unique` with the weight
+`d = (9, 1)`, for which the quadratic form of `A⁻¹` is `(27/2) ξ 0 ² + (5/2) ξ 1 ²`, so `α = 3/2`;
+the weight `d = b` gives only `h μ < 1` (`radauIIA_b_weighted_inv_quadratic_lower_bound_iff`). -/
 theorem radauIIA_isStage_unique {f : ℝ → F → F} {μ t h : ℝ} {y : F} {k k' : Fin 2 → F}
-    (hf : ∀ r u v, ⟪f r u - f r v, u - v⟫_ℝ ≤ μ * ‖u - v‖ ^ 2) (hh : 0 ≤ h) (hμ : h * μ < 1)
+    (hf : ∀ r u v, ⟪f r u - f r v, u - v⟫_ℝ ≤ μ * ‖u - v‖ ^ 2) (hh : 0 ≤ h) (hμ : h * μ < 3 / 2)
     (hk : radauIIA.IsStage f t y h k) (hk' : radauIIA.IsStage f t y h k') : k = k' :=
-  isStage_unique _ isUnit_radauIIA_A_det (fun i ↦ by fin_cases i <;> norm_num)
-    (radauIIA_b_weighted_inv_quadratic_lower_bound_iff.mpr le_rfl) (fun _ ↦ hf _ _ _) hh hμ hk hk'
+  isStage_unique _ isUnit_radauIIA_A_det (d := ![9, 1]) (fun i ↦ by fin_cases i <;> norm_num)
+    (fun ξ ↦ by
+      simp only [radauIIA_A_inv, Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val',
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+      nlinarith [sq_nonneg (ξ 1)])
+    (fun _ ↦ hf _ _ _) hh hμ hk hk'
 
 /-! ### The two-stage Gauss tableau -/
 
@@ -232,16 +240,22 @@ theorem gaussLegendre_inv_quadratic_lower_bound_iff {α : ℝ} :
   · nlinarith [sq_nonneg (ξ 0 - ξ 1), mul_nonneg (neg_nonneg.mpr hα)
       (add_nonneg (sq_nonneg (ξ 0)) (sq_nonneg (ξ 1)))]
 
-/-- **Uniqueness of the two-stage Gauss stages**, as far as `TauCeti.ButcherTableau.isStage_unique`
-gives it with the weight `d = (1, 1)`: for a field with one-sided Lipschitz constant `μ`, `0 ≤ h`
-and `h μ < 0` (so `h > 0` and `μ < 0`), two stage vectors of the two-stage Gauss tableau from the
-same `y` agree. -/
+/-- **Uniqueness of the two-stage Gauss stages.** For a field with one-sided Lipschitz constant
+`μ`, `0 ≤ h` and `h μ < 3`, two stage vectors of the two-stage Gauss tableau from the same `y`
+agree. This applies `TauCeti.ButcherTableau.isStage_unique` with the weight
+`d = (2 + √3, 2 - √3)`, for which the quadratic form of `A⁻¹` is `3 ∑ i, d i ξ i ²`, so `α = 3`;
+the weight `d = (1, 1)` gives only `h μ < 0` (`gaussLegendre_inv_quadratic_lower_bound_iff`). -/
 theorem gaussLegendre_isStage_unique {f : ℝ → F → F} {μ t h : ℝ} {y : F} {k k' : Fin 2 → F}
-    (hf : ∀ r u v, ⟪f r u - f r v, u - v⟫_ℝ ≤ μ * ‖u - v‖ ^ 2) (hh : 0 ≤ h) (hμ : h * μ < 0)
-    (hk : gaussLegendre.IsStage f t y h k) (hk' : gaussLegendre.IsStage f t y h k') : k = k' :=
-  isStage_unique _ isUnit_gaussLegendre_A_det (d := fun _ ↦ 1) (fun _ ↦ one_pos)
-    (fun ξ ↦ by
-      simpa only [one_mul] using gaussLegendre_inv_quadratic_lower_bound_iff.mpr le_rfl ξ)
+    (hf : ∀ r u v, ⟪f r u - f r v, u - v⟫_ℝ ≤ μ * ‖u - v‖ ^ 2) (hh : 0 ≤ h) (hμ : h * μ < 3)
+    (hk : gaussLegendre.IsStage f t y h k) (hk' : gaussLegendre.IsStage f t y h k') : k = k' := by
+  have h3 : √3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  have h32 : √3 < 2 := (Real.sqrt_lt' two_pos).mpr (by norm_num)
+  refine isStage_unique _ isUnit_gaussLegendre_A_det (d := ![2 + √3, 2 - √3])
+    (Fin.forall_fin_two.mpr
+      ⟨add_pos_of_pos_of_nonneg two_pos (Real.sqrt_nonneg 3), sub_pos.mpr h32⟩) (fun ξ ↦ ?_)
     (fun _ ↦ hf _ _ _) hh hμ hk hk'
+  simp only [gaussLegendre_A_inv, Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val',
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+  exact le_of_eq (by linear_combination (-4 * ξ 0 * ξ 1) * h3)
 
 end TauCeti.Examples.ButcherTableau
