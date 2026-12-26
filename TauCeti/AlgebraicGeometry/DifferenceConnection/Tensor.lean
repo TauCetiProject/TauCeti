@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.HomCongr
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Monoidal
 public import TauCeti.AlgebraicGeometry.DifferenceConnection.Basic
 
 /-!
@@ -60,18 +61,22 @@ theorem tensor_connectionIso :
 
 variable {E F} {E' F' : RationalDifferenceConnection σ}
 
+open scoped CategoryTheory.Limits.CategoricalPullback
+
+-- A connection determines a diagonal object of the categorical pullback. Its
+-- monoidal structure supplies the horizontal squares for all the coherence maps.
+private def diagonal (E : RationalDifferenceConnection σ) :
+    (genericFiber X) ⊡ (FiniteLocallyFreeSheaf.pullback σ.hom ⋙ genericFiber X) :=
+  ⟨E.bundle, E.bundle, E.connectionIso⟩
+
+private def diagonalMap (f : E ⟶ E') : diagonal E ⟶ diagonal E' :=
+  ⟨(forgetBundle σ).map f, (forgetBundle σ).map f, comm f⟩
+
 /-- The tensor of two regular horizontal maps. -/
 def tensorHom (f : E ⟶ E') (g : F ⟶ F') : E.tensor F ⟶ E'.tensor F' :=
   homMk ((forgetBundle σ).map f ⊗ₘ (forgetBundle σ).map g) (by
-    let P := FiniteLocallyFreeSheaf.pullback σ.hom ⋙ genericFiber X
-    simp only [tensor_connectionIso, Iso.trans_hom, Iso.symm_hom, μIso_inv, tensorIso_hom,
-      μIso_hom]
-    -- Identify the bundles of the tensor models with the tensors in the forgetful functor.
-    erw [Category.assoc, Category.assoc, ← δ_natural_assoc, tensorHom_comp_tensorHom_assoc,
-      comm, comm, ← tensorHom_comp_tensorHom_assoc]
-    exact congrArg (fun h ↦ δ (genericFiber X) E.bundle F.bundle ≫
-      (E.connectionIso.hom ⊗ₘ F.connectionIso.hom) ≫ h)
-      (μ_natural P ((forgetBundle σ).map f) ((forgetBundle σ).map g)))
+    simp only [tensor_connectionIso]
+    exact (diagonalMap f ⊗ₘ diagonalMap g).w)
 
 variable (E F)
 
@@ -113,20 +118,6 @@ def tensorFrobeniusIso :
   unfold tensorFrobeniusIso
   exact FrobeniusModuleCat.isoMk_inv_hom_f _ _
 
-/-- Frobenius acts componentwise on pure tensors in the generic fiber. -/
-theorem tensor_frobenius_tmul (v : ((genericFiber X).obj E.bundle).obj)
-    (w : ((genericFiber X).obj F.bundle).obj) :
-    (E.tensor F).toFrobeniusModule.obj.frobenius
-      ((μ (genericFiber X) E.bundle F.bundle).hom.hom (v ⊗ₜ[X.functionField] w)) =
-    (μ (genericFiber X) E.bundle F.bundle).hom.hom
-      (E.toFrobeniusModule.obj.frobenius v ⊗ₜ[X.functionField]
-        F.toFrobeniusModule.obj.frobenius w) := by
-  have h := FrobeniusModuleCat.map_frobenius (E.tensorFrobeniusIso F).hom
-    (v ⊗ₜ[X.functionField] w)
-  -- Unfold the carriers of the tensor and individual Frobenius modules to generic fibers.
-  erw [FrobeniusModuleCat.tensor_frobenius_tmul, tensorFrobeniusIso_hom_hom_f] at h
-  exact h.symm
-
 variable {E F}
 
 variable (σ) in
@@ -143,43 +134,6 @@ def tensorUnit : RationalDifferenceConnection σ :=
 
 variable (E F)
 
-section Coherence
-
-variable {C D : Type*} [Category* C] [Category* D] [MonoidalCategory C] [MonoidalCategory D]
-    (P Q : C ⥤ D) [P.Monoidal] [Q.Monoidal] {U V W : C}
-    (a : P.obj U ≅ Q.obj U) (b : P.obj V ≅ Q.obj V) (c : P.obj W ≅ Q.obj W)
-
-private def pairIso : P.obj (U ⊗ V) ≅ Q.obj (U ⊗ V) :=
-  (μIso P U V).symm ≪≫ (a ⊗ᵢ b) ≪≫ μIso Q U V
-
-private theorem assoc_comm :
-    P.map (α_ U V W).hom ≫ (pairIso P Q a (pairIso P Q b c)).hom =
-      (pairIso P Q (pairIso P Q a b) c).hom ≫ Q.map (α_ U V W).hom := by
-  simp only [pairIso, Iso.trans_hom, Iso.symm_hom, μIso_inv, μIso_hom,
-    tensorIso_hom, map_associator, Category.assoc, μ_δ_assoc]
-  rw [whiskerLeft_comp_tensorHom_assoc, μ_δ_assoc, tensorHom_comp_whiskerRight_assoc,
-    Category.assoc, Category.assoc, μ_δ, Category.comp_id,
-    ← whiskerRight_comp_tensorHom_assoc, ← tensorHom_comp_whiskerLeft_assoc,
-    associator_naturality_assoc]
-
-private theorem left_comm :
-    P.map (λ_ U).hom ≫ a.hom =
-      (pairIso P Q ((εIso P).symm ≪≫ εIso Q) a).hom ≫ Q.map (λ_ U).hom := by
-  simp only [pairIso, Iso.trans_hom, Iso.symm_hom, μIso_inv, μIso_hom, εIso_inv, εIso_hom,
-    tensorIso_hom, map_leftUnitor, Category.assoc, μ_δ_assoc]
-  rw [tensorHom_comp_whiskerRight_assoc, Category.assoc, ε_η, Category.comp_id,
-    tensorHom_def, Category.assoc, leftUnitor_naturality]
-
-private theorem right_comm :
-    P.map (ρ_ U).hom ≫ a.hom =
-      (pairIso P Q a ((εIso P).symm ≪≫ εIso Q)).hom ≫ Q.map (ρ_ U).hom := by
-  simp only [pairIso, Iso.trans_hom, Iso.symm_hom, μIso_inv, μIso_hom, εIso_inv, εIso_hom,
-    tensorIso_hom, map_rightUnitor, Category.assoc, μ_δ_assoc]
-  rw [tensorHom_comp_whiskerLeft_assoc, Category.assoc, ε_η, Category.comp_id,
-    tensorHom_def', Category.assoc, rightUnitor_naturality]
-
-end Coherence
-
 instance : MonoidalCategoryStruct (RationalDifferenceConnection σ) where
   tensorObj := tensor
   tensorHom := tensorHom
@@ -188,31 +142,79 @@ instance : MonoidalCategoryStruct (RationalDifferenceConnection σ) where
   tensorUnit := tensorUnit σ
   associator E F G := isoMk (α_ E.bundle F.bundle G.bundle) (by
     simp only [tensor_connectionIso]
-    exact assoc_comm (genericFiber X) (FiniteLocallyFreeSheaf.pullback σ.hom ⋙ genericFiber X)
-      E.connectionIso F.connectionIso G.connectionIso)
+    exact (α_ (diagonal E) (diagonal F) (diagonal G)).hom.w)
   leftUnitor E := isoMk (λ_ E.bundle) (by
     simp only [tensor_connectionIso, tensorUnit_connectionIso]
-    exact left_comm (genericFiber X) (FiniteLocallyFreeSheaf.pullback σ.hom ⋙ genericFiber X)
-      E.connectionIso)
+    exact (λ_ (diagonal E)).hom.w)
   rightUnitor E := isoMk (ρ_ E.bundle) (by
     simp only [tensor_connectionIso, tensorUnit_connectionIso]
-    exact right_comm (genericFiber X) (FiniteLocallyFreeSheaf.pullback σ.hom ⋙ genericFiber X)
-      E.connectionIso)
+    exact (ρ_ (diagonal E)).hom.w)
 
 @[simp] theorem tensorObj_bundle : (E ⊗ F).bundle = E.bundle ⊗ F.bundle := rfl
-@[simp] theorem unit_bundle : (𝟙_ (RationalDifferenceConnection σ)).bundle = 𝟙_ _ := rfl
+@[simp] theorem tensorUnit_bundle : (𝟙_ (RationalDifferenceConnection σ)).bundle = 𝟙_ _ := rfl
+
+@[simp]
+theorem tensorObj_connectionIso :
+    (E ⊗ F).connectionIso = (μIso (genericFiber X) E.bundle F.bundle).symm ≪≫
+      (E.connectionIso ⊗ᵢ F.connectionIso) ≪≫
+      μIso (FiniteLocallyFreeSheaf.pullback σ.hom ⋙ genericFiber X) E.bundle F.bundle :=
+  tensor_connectionIso E F
+
+@[simp] theorem unit_connectionIso :
+    (𝟙_ (RationalDifferenceConnection σ)).connectionIso = (εIso (genericFiber X)).symm ≪≫
+      εIso (FiniteLocallyFreeSheaf.pullback σ.hom ⋙ genericFiber X) :=
+  tensorUnit_connectionIso
+
+/-- Frobenius acts componentwise on pure tensors in the generic fiber. -/
+theorem tensor_frobenius_tmul (v : ((genericFiber X).obj E.bundle).obj)
+    (w : ((genericFiber X).obj F.bundle).obj) :
+    (E ⊗ F).toFrobeniusModule.obj.frobenius
+      ((μ (genericFiber X) E.bundle F.bundle).hom.hom (v ⊗ₜ[X.functionField] w)) =
+    (μ (genericFiber X) E.bundle F.bundle).hom.hom
+      (E.toFrobeniusModule.obj.frobenius v ⊗ₜ[X.functionField]
+        F.toFrobeniusModule.obj.frobenius w) := by
+  have h := FrobeniusModuleCat.map_frobenius (E.tensorFrobeniusIso F).hom
+    (v ⊗ₜ[X.functionField] w)
+  -- Unfold the carriers of the tensor and individual Frobenius modules to generic fibers.
+  erw [FrobeniusModuleCat.tensor_frobenius_tmul, tensorFrobeniusIso_hom_hom_f] at h
+  exact h.symm
+
+@[simp] theorem associator_hom_hom_hom (E F G : RationalDifferenceConnection σ) :
+    (α_ E F G).hom.hom.hom = (α_ E.bundle F.bundle G.bundle).hom := by
+  exact isoMk_hom_hom_hom _ _
+
+@[simp] theorem associator_inv_hom_hom (E F G : RationalDifferenceConnection σ) :
+    (α_ E F G).inv.hom.hom = (α_ E.bundle F.bundle G.bundle).inv := by
+  exact isoMk_inv_hom_hom _ _
+
+@[simp] theorem leftUnitor_hom_hom_hom (E : RationalDifferenceConnection σ) :
+    (λ_ E).hom.hom.hom = (λ_ E.bundle).hom := by
+  exact isoMk_hom_hom_hom _ _
+
+@[simp] theorem leftUnitor_inv_hom_hom (E : RationalDifferenceConnection σ) :
+    (λ_ E).inv.hom.hom = (λ_ E.bundle).inv := by
+  exact isoMk_inv_hom_hom _ _
+
+@[simp] theorem rightUnitor_hom_hom_hom (E : RationalDifferenceConnection σ) :
+    (ρ_ E).hom.hom.hom = (ρ_ E.bundle).hom := by
+  exact isoMk_hom_hom_hom _ _
+
+@[simp] theorem rightUnitor_inv_hom_hom (E : RationalDifferenceConnection σ) :
+    (ρ_ E).inv.hom.hom = (ρ_ E.bundle).inv := by
+  exact isoMk_inv_hom_hom _ _
 
 variable {E F}
 
+theorem tensorHom_eq (f : E ⟶ E') (g : F ⟶ F') : tensorHom f g = f ⊗ₘ g := rfl
+
 @[simp] theorem tensorHom_hom_hom (f : E ⟶ E') (g : F ⟶ F') :
     (f ⊗ₘ g).hom.hom = f.hom.hom ⊗ₘ g.hom.hom := by
-  change (tensorHom f g).hom.hom = _
-  unfold tensorHom
+  rw [← tensorHom_eq, tensorHom]
   exact homMk_hom_hom _ _
 
 variable (σ) in
 /-- The bundle functor preserves tensor, unit and coherence maps on the nose. -/
-def forgetData : Monoidal.InducingFunctorData (forgetBundle σ) where
+def forgetBundleInducingFunctorData : Monoidal.InducingFunctorData (forgetBundle σ) where
   -- The identity comparisons here have endpoints that coincide after reducing
   -- forgetBundle on tensor products and the unit, hence the use of erw.
   μIso _ _ := Iso.refl _
@@ -220,6 +222,7 @@ def forgetData : Monoidal.InducingFunctorData (forgetBundle σ) where
   tensorHom_eq f g := by
     erw [Category.id_comp, Category.comp_id]
     exact tensorHom_hom_hom f g
+  -- Both whiskerings are defined as tensoring with the corresponding identity.
   whiskerLeft_eq E _ _ g := by
     change (forgetBundle σ).map (𝟙 E ⊗ₘ g) = _
     erw [Category.id_comp, Category.comp_id, ← id_tensorHom, ← CategoryTheory.Functor.map_id]
@@ -232,22 +235,32 @@ def forgetData : Monoidal.InducingFunctorData (forgetBundle σ) where
     erw [Iso.trans_hom, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, tensorIso_hom,
       Iso.symm_hom, tensorIso_hom, id_tensorHom_id, id_tensorHom_id, Category.id_comp,
       Category.comp_id]
-    exact isoMk_hom_hom_hom _ _
+    exact associator_hom_hom_hom E F G
   leftUnitor_eq E := by
     erw [Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, tensorIso_hom, Iso.symm_hom,
       id_tensorHom_id, Category.id_comp]
-    exact isoMk_hom_hom_hom _ _
+    exact leftUnitor_hom_hom_hom E
   rightUnitor_eq E := by
     erw [Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, tensorIso_hom, Iso.symm_hom,
       id_tensorHom_id, Category.id_comp]
-    exact isoMk_hom_hom_hom _ _
+    exact rightUnitor_hom_hom_hom E
 
 /-- The monoidal structure on connections with regular horizontal maps. -/
 instance : MonoidalCategory (RationalDifferenceConnection σ) :=
-  Monoidal.induced (forgetBundle σ) (forgetData σ)
+  Monoidal.induced (forgetBundle σ) (forgetBundleInducingFunctorData σ)
+
+@[simp] theorem whiskerLeft_hom_hom (E : RationalDifferenceConnection σ) (g : F ⟶ F') :
+    (E ◁ g).hom.hom = E.bundle ◁ g.hom.hom := by
+  rw [← id_tensorHom, tensorHom_hom_hom]
+  exact id_tensorHom _ _
+
+@[simp] theorem whiskerRight_hom_hom (f : E ⟶ E') (F : RationalDifferenceConnection σ) :
+    (f ▷ F).hom.hom = f.hom.hom ▷ F.bundle := by
+  rw [← tensorHom_id, tensorHom_hom_hom]
+  exact tensorHom_id _ _
 
 instance : (forgetBundle σ).Monoidal :=
-  Monoidal.fromInducedMonoidal (forgetBundle σ) (forgetData σ)
+  Monoidal.fromInducedMonoidal (forgetBundle σ) (forgetBundleInducingFunctorData σ)
 
 variable (σ) in
 /-- The generic fiber of the unit connection has the standard semilinear action. -/
@@ -270,6 +283,16 @@ def unitFrobeniusIso :
         ObjectProperty.FullSubcategory.id_hom] at h
       erw [← Category.assoc, h, Category.id_comp])
 
+@[simp] theorem unitFrobeniusIso_hom_hom_f :
+    (unitFrobeniusIso σ).hom.hom.f = (ε (genericFiber X)).hom := by
+  unfold unitFrobeniusIso
+  exact FrobeniusModuleCat.isoMk_hom_hom_f _ _
+
+@[simp] theorem unitFrobeniusIso_inv_hom_f :
+    (unitFrobeniusIso σ).inv.hom.f = (η (genericFiber X)).hom := by
+  unfold unitFrobeniusIso
+  exact FrobeniusModuleCat.isoMk_inv_hom_f _ _
+
 namespace WithRationalHom
 
 variable (σ) in
@@ -283,6 +306,26 @@ def tensorComparison (A B : WithRationalHom σ) :
     (genericFiberFunctor σ).obj A ⊗ (genericFiberFunctor σ).obj B ≅
       (genericFiberFunctor σ).obj ((toWithRationalHom σ).obj (A.tensor B)) :=
   (FrobeniusModuleCat.isFiniteProjective _).isoMk (A.tensorFrobeniusIso B)
+
+@[simp] theorem tensorComparison_hom_hom (A B : WithRationalHom σ) :
+    (tensorComparison A B).hom.hom = (A.tensorFrobeniusIso B).hom := by
+  unfold tensorComparison
+  erw [ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom]
+
+@[simp] theorem tensorComparison_inv_hom (A B : WithRationalHom σ) :
+    (tensorComparison A B).inv.hom = (A.tensorFrobeniusIso B).inv := by
+  unfold tensorComparison
+  erw [ObjectProperty.isoMk_inv, ObjectProperty.homMk_hom]
+
+@[simp] theorem unitComparison_hom_hom :
+    (unitComparison σ).hom.hom = (unitFrobeniusIso σ).hom := by
+  unfold unitComparison
+  erw [ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom]
+
+@[simp] theorem unitComparison_inv_hom :
+    (unitComparison σ).inv.hom = (unitFrobeniusIso σ).inv := by
+  unfold unitComparison
+  erw [ObjectProperty.isoMk_inv, ObjectProperty.homMk_hom]
 
 instance : MonoidalCategoryStruct (WithRationalHom σ) where
   tensorObj A B := (toWithRationalHom σ).obj (A.tensor B)
@@ -308,109 +351,159 @@ instance : MonoidalCategoryStruct (WithRationalHom σ) where
 
 variable (σ) in
 /-- Tensor rational maps by conjugation through the generic fiber comparison. -/
-def genericFiberData : Monoidal.InducingFunctorData (genericFiberFunctor σ) where
+def genericFiberFunctorInducingFunctorData :
+    Monoidal.InducingFunctorData (genericFiberFunctor σ) where
   μIso := tensorComparison
   εIso := unitComparison σ
   whiskerLeft_eq _ _ _ _ := rfl
   whiskerRight_eq _ _ := rfl
   tensorHom_eq _ _ := rfl
+  -- The generic fiber of each InducedCategory.isoMk is its defining composite.
   associator_eq _ _ _ := by simp only [Iso.trans_hom, Category.assoc]; rfl
   leftUnitor_eq _ := by simp only [Iso.trans_hom, Category.assoc]; rfl
   rightUnitor_eq _ := by simp only [Iso.trans_hom, Category.assoc]; rfl
 
 /-- The monoidal structure on connections with rational horizontal maps. -/
 instance : MonoidalCategory (WithRationalHom σ) :=
-  Monoidal.induced (genericFiberFunctor σ) (genericFiberData σ)
+  Monoidal.induced (genericFiberFunctor σ) (genericFiberFunctorInducingFunctorData σ)
 
 /-- Generic fiber preserves tensor products and the unit of rational connections. -/
 instance : (genericFiberFunctor σ).Monoidal :=
-  Monoidal.fromInducedMonoidal (genericFiberFunctor σ) (genericFiberData σ)
+  Monoidal.fromInducedMonoidal (genericFiberFunctor σ) (genericFiberFunctorInducingFunctorData σ)
 
 variable {A B C D : WithRationalHom σ}
 
-@[simp] theorem μ_genericFiberFunctor (A B : WithRationalHom σ) :
+/-- Tensor comparison on generic fibers. -/
+@[simp] theorem genericFiberFunctor_μ (A B : WithRationalHom σ) :
     μ (genericFiberFunctor σ) A B = (tensorComparison A B).hom := (rfl)
 
-@[simp] theorem δ_genericFiberFunctor (A B : WithRationalHom σ) :
+/-- Inverse tensor comparison on generic fibers. -/
+@[simp] theorem genericFiberFunctor_δ (A B : WithRationalHom σ) :
     δ (genericFiberFunctor σ) A B = (tensorComparison A B).inv := (rfl)
 
-@[simp] theorem ε_genericFiberFunctor :
+/-- Unit comparison on generic fibers. -/
+@[simp] theorem genericFiberFunctor_ε :
     ε (genericFiberFunctor σ) = (unitComparison σ).hom := (rfl)
 
-@[simp] theorem η_genericFiberFunctor :
+/-- Inverse unit comparison on generic fibers. -/
+@[simp] theorem genericFiberFunctor_η :
     η (genericFiberFunctor σ) = (unitComparison σ).inv := (rfl)
 
 variable (σ) in
--- Forget finite projectivity and the Frobenius. The underlying map is fiberMap.hom.
 private abbrev underlying :=
-  genericFiberFunctor σ ⋙ (FrobeniusModuleCat.isFiniteProjective _).ι ⋙
-    FrobeniusModuleCat.forget σ.hom.functionFieldMap.hom
+  genericFiberFunctor σ ⋙ FrobeniusModuleCat.forgetFiniteProjective σ.hom.functionFieldMap.hom
 
+private theorem underlying_map (f : A ⟶ B) :
+    (underlying σ).map f = fiberMap f := by
+  apply ObjectProperty.hom_ext
+  exact (fiberMap_hom f).symm
+
+-- Forgetting projectivity and Frobenius exposes the linear map in each comparison.
 private theorem underlying_μ (A B : WithRationalHom σ) :
-    μ (underlying σ) A B = (μ (genericFiber X) A.bundle B.bundle).hom := by
-  simp only [underlying, comp_μ, ObjectProperty.ι_μ, FrobeniusModuleCat.forget_μ,
-    μ_genericFiberFunctor, Functor.comp_map, ObjectProperty.ι_map, FrobeniusModuleCat.forget_map]
-  -- Both forgetful functors have identity comparisons after unfolding the carriers.
-  erw [FrobeniusModuleCat.id_hom_f, Category.id_comp]
-  unfold tensorComparison
-  erw [ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom, tensorFrobeniusIso_hom_hom_f]
+    μ (underlying σ) A B = μ (genericFiber X) A.bundle B.bundle := by
+  apply ObjectProperty.hom_ext
+  unfold underlying
+  rw [comp_μ, genericFiberFunctor_μ, ObjectProperty.FullSubcategory.comp_hom]
+  erw [ObjectProperty.lift_ι_comp_μ_hom, FrobeniusModuleCat.forget_μ, Category.id_comp]
+  change (A.tensorComparison B).hom.hom.hom.f = _
+  rw [tensorComparison_hom_hom, tensorFrobeniusIso_hom_hom_f]
 
 private theorem underlying_δ (A B : WithRationalHom σ) :
-    δ (underlying σ) A B = (δ (genericFiber X) A.bundle B.bundle).hom := by
-  apply (cancel_epi (μ (underlying σ) A B)).mp
-  rw [μ_δ, underlying_μ]
-  exact (congrArg (fun u ↦ u.hom) (μ_δ (genericFiber X) A.bundle B.bundle)).symm
-
-@[simp] theorem fiberMap_associator_hom (A B C : WithRationalHom σ) :
-    fiberMap (α_ A B C).hom = (genericFiber X).map (α_ A.bundle B.bundle C.bundle).hom := by
+    δ (underlying σ) A B = δ (genericFiber X) A.bundle B.bundle := by
   apply ObjectProperty.hom_ext
-  rw [fiberMap_hom, map_associator]
-  change (underlying σ).map (α_ A B C).hom = _
-  rw [map_associator, underlying_δ, underlying_δ, underlying_μ, underlying_μ]
-  rfl
+  unfold underlying
+  rw [comp_δ, genericFiberFunctor_δ, ObjectProperty.FullSubcategory.comp_hom]
+  erw [ObjectProperty.lift_ι_comp_δ_hom, FrobeniusModuleCat.forget_δ, Category.comp_id]
+  change (A.tensorComparison B).inv.hom.hom.f = _
+  rw [tensorComparison_inv_hom, tensorFrobeniusIso_inv_hom_f]
+
+private theorem underlying_ε :
+    ε (underlying σ) = ε (genericFiber X) := by
+  apply ObjectProperty.hom_ext
+  unfold underlying
+  rw [comp_ε, genericFiberFunctor_ε, ObjectProperty.FullSubcategory.comp_hom]
+  erw [ObjectProperty.lift_ι_comp_ε_hom, FrobeniusModuleCat.forget_ε, Category.id_comp]
+  change (unitComparison σ).hom.hom.hom.f = _
+  rw [unitComparison_hom_hom, unitFrobeniusIso_hom_hom_f]
 
 private theorem underlying_η :
-    η (underlying σ) = (η (genericFiber X)).hom := by
-  simp only [underlying, comp_η, ObjectProperty.ι_η, FrobeniusModuleCat.forget_η,
-    η_genericFiberFunctor, Functor.comp_map, ObjectProperty.ι_map, FrobeniusModuleCat.forget_map]
-  -- Both forgetful functors have identity comparisons after unfolding the carriers.
-  erw [FrobeniusModuleCat.id_hom_f, Category.comp_id]
-  unfold unitComparison
-  erw [ObjectProperty.isoMk_inv, ObjectProperty.homMk_hom]
-  unfold unitFrobeniusIso
-  exact FrobeniusModuleCat.isoMk_inv_hom_f _ _
+    η (underlying σ) = η (genericFiber X) := by
+  apply ObjectProperty.hom_ext
+  unfold underlying
+  rw [comp_η, genericFiberFunctor_η, ObjectProperty.FullSubcategory.comp_hom]
+  erw [ObjectProperty.lift_ι_comp_η_hom, FrobeniusModuleCat.forget_η, Category.comp_id]
+  change (unitComparison σ).inv.hom.hom.f = _
+  rw [unitComparison_inv_hom, unitFrobeniusIso_inv_hom_f]
 
+/-- The associator acts on fibers by the corresponding bundle map. -/
+@[simp] theorem fiberMap_associator_hom (A B C : WithRationalHom σ) :
+    fiberMap (α_ A B C).hom = (genericFiber X).map (α_ A.bundle B.bundle C.bundle).hom := by
+  rw [← underlying_map, map_associator, map_associator]
+  simp only [underlying_μ, underlying_δ]
+  -- The underlying functor and genericFiber agree on the bundles by definition.
+  rfl
+
+/-- The inverse associator acts on fibers by the corresponding bundle map. -/
+@[simp] theorem fiberMap_associator_inv (A B C : WithRationalHom σ) :
+    fiberMap (α_ A B C).inv = (genericFiber X).map (α_ A.bundle B.bundle C.bundle).inv := by
+  rw [← underlying_map, map_associator_inv, map_associator_inv]
+  simp only [underlying_μ, underlying_δ]
+  -- The underlying functor and genericFiber agree on the bundles by definition.
+  rfl
+
+/-- The left unitor acts on fibers by the corresponding bundle map. -/
 @[simp] theorem fiberMap_leftUnitor_hom (A : WithRationalHom σ) :
     fiberMap (λ_ A).hom = (genericFiber X).map (λ_ A.bundle).hom := by
-  apply ObjectProperty.hom_ext
-  rw [fiberMap_hom, map_leftUnitor]
-  change (underlying σ).map (λ_ A).hom = _
-  rw [map_leftUnitor, underlying_δ, underlying_η]
+  rw [← underlying_map, map_leftUnitor, map_leftUnitor]
+  simp only [underlying_δ, underlying_η]
+  -- The underlying functor and genericFiber agree on the bundles by definition.
   rfl
 
+/-- The inverse left unitor acts on fibers by the corresponding bundle map. -/
+@[simp] theorem fiberMap_leftUnitor_inv (A : WithRationalHom σ) :
+    fiberMap (λ_ A).inv = (genericFiber X).map (λ_ A.bundle).inv := by
+  rw [← underlying_map, map_leftUnitor_inv, map_leftUnitor_inv]
+  simp only [underlying_ε, underlying_μ]
+  -- The underlying functor and genericFiber agree on the bundles by definition.
+  rfl
+
+/-- The right unitor acts on fibers by the corresponding bundle map. -/
 @[simp] theorem fiberMap_rightUnitor_hom (A : WithRationalHom σ) :
     fiberMap (ρ_ A).hom = (genericFiber X).map (ρ_ A.bundle).hom := by
-  apply ObjectProperty.hom_ext
-  rw [fiberMap_hom, map_rightUnitor]
-  change (underlying σ).map (ρ_ A).hom = _
-  rw [map_rightUnitor, underlying_δ, underlying_η]
+  rw [← underlying_map, map_rightUnitor, map_rightUnitor]
+  simp only [underlying_δ, underlying_η]
+  -- The underlying functor and genericFiber agree on the bundles by definition.
   rfl
 
-/-- On generic fibers, tensoring maps is conjugation by the generic fiber comparisons. -/
+/-- The inverse right unitor acts on fibers by the corresponding bundle map. -/
+@[simp] theorem fiberMap_rightUnitor_inv (A : WithRationalHom σ) :
+    fiberMap (ρ_ A).inv = (genericFiber X).map (ρ_ A.bundle).inv := by
+  rw [← underlying_map, map_rightUnitor_inv, map_rightUnitor_inv]
+  simp only [underlying_ε, underlying_μ]
+  -- The underlying functor and genericFiber agree on the bundles by definition.
+  rfl
+
+/-- Tensoring maps on generic fibers uses the generic fiber comparison at each end. -/
 @[simp] theorem fiberMap_tensorHom (f : A ⟶ C) (g : B ⟶ D) :
     fiberMap (f ⊗ₘ g) = δ (genericFiber X) A.bundle B.bundle ≫
       (fiberMap f ⊗ₘ fiberMap g) ≫ μ (genericFiber X) C.bundle D.bundle := by
-  apply ObjectProperty.hom_ext
-  rw [fiberMap_hom]
-  change (underlying σ).map (f ⊗ₘ g) = _
-  rw [map_tensor, underlying_δ, underlying_μ]
-  simp only [ObjectProperty.FullSubcategory.comp_hom]
-  rw [show (underlying σ).map f = (fiberMap f).hom from (fiberMap_hom f).symm,
-    show (underlying σ).map g = (fiberMap g).hom from (fiberMap_hom g).symm]
+  rw [← underlying_map, map_tensor, underlying_δ, underlying_μ, underlying_map, underlying_map]
+  -- The tensor of module maps reduces to the tensor of their underlying linear maps.
   rfl
+
+@[simp] theorem fiberMap_whiskerLeft (A : WithRationalHom σ) (g : B ⟶ D) :
+    fiberMap (A ◁ g) = δ (genericFiber X) A.bundle B.bundle ≫
+      ((genericFiber X).obj A.bundle ◁ fiberMap g) ≫ μ (genericFiber X) A.bundle D.bundle := by
+  rw [← id_tensorHom, fiberMap_tensorHom, fiberMap_id, id_tensorHom]
+
+@[simp] theorem fiberMap_whiskerRight (f : A ⟶ C) (B : WithRationalHom σ) :
+    fiberMap (f ▷ B) = δ (genericFiber X) A.bundle B.bundle ≫
+      (fiberMap f ▷ (genericFiber X).obj B.bundle) ≫ μ (genericFiber X) C.bundle B.bundle := by
+  rw [← tensorHom_id, fiberMap_tensorHom, fiberMap_id, tensorHom_id]
 
 end WithRationalHom
 
+/-- Tensoring regular maps commutes with passing to rational horizontal maps. -/
 @[simp] theorem toWithRationalHom_map_tensorHom (f : E ⟶ E') (g : F ⟶ F') :
     (toWithRationalHom σ).map (f ⊗ₘ g) =
       (toWithRationalHom σ).map f ⊗ₘ (toWithRationalHom σ).map g := by
@@ -421,13 +514,12 @@ end WithRationalHom
   exact map_tensor (genericFiber X) f.hom.hom g.hom.hom
 
 open WithRationalHom in
-/-- Passing to rational maps is strictly monoidal. The comparison maps are identities
-after reducing the tensor and unit on the two categories, so the rewrites below
-unfold these object projections. -/
+/-- Passing to rational maps is strictly monoidal. Both comparisons are identities. -/
 instance : (toWithRationalHom σ).Monoidal :=
   Functor.CoreMonoidal.toMonoidal {
     εIso := Iso.refl _
     μIso _ _ := Iso.refl _
+    -- The identity comparisons require unfolding tensor and unit object projections.
     μIso_hom_natural_left f F := by
       erw [Category.comp_id, Category.id_comp, ← tensorHom_id, ← tensorHom_id,
         ← CategoryTheory.Functor.map_id, toWithRationalHom_map_tensorHom]
@@ -440,20 +532,44 @@ instance : (toWithRationalHom σ).Monoidal :=
       apply WithRationalHom.hom_ext
       erw [fiberMap_associator_hom, toWithRationalHom_map_fiberMap]
       apply congrArg (genericFiber X).map
-      exact isoMk_hom_hom_hom _ _
+      exact associator_hom_hom_hom E F G
     left_unitality E := by
       erw [id_whiskerRight, Category.id_comp, Category.id_comp]
       apply WithRationalHom.hom_ext
       erw [fiberMap_leftUnitor_hom, toWithRationalHom_map_fiberMap]
       apply congrArg (genericFiber X).map
       symm
-      exact isoMk_hom_hom_hom _ _
+      exact leftUnitor_hom_hom_hom E
     right_unitality E := by
       erw [whiskerLeft_id, Category.id_comp, Category.id_comp]
       apply WithRationalHom.hom_ext
       erw [fiberMap_rightUnitor_hom, toWithRationalHom_map_fiberMap]
       apply congrArg (genericFiber X).map
       symm
-      exact isoMk_hom_hom_hom _ _ }
+      exact rightUnitor_hom_hom_hom E }
+
+@[simp] theorem forgetBundle_μ (E F : RationalDifferenceConnection σ) :
+    μ (forgetBundle σ) E F = 𝟙 (E.bundle ⊗ F.bundle) := (rfl)
+
+@[simp] theorem forgetBundle_δ (E F : RationalDifferenceConnection σ) :
+    δ (forgetBundle σ) E F = 𝟙 (E.bundle ⊗ F.bundle) := (rfl)
+
+@[simp] theorem forgetBundle_ε :
+    ε (forgetBundle σ) = 𝟙 (𝟙_ _) := (rfl)
+
+@[simp] theorem forgetBundle_η :
+    η (forgetBundle σ) = 𝟙 (𝟙_ _) := (rfl)
+
+@[simp] theorem toWithRationalHom_μ (E F : RationalDifferenceConnection σ) :
+    μ (toWithRationalHom σ) E F = 𝟙 ((toWithRationalHom σ).obj (E ⊗ F)) := (rfl)
+
+@[simp] theorem toWithRationalHom_δ (E F : RationalDifferenceConnection σ) :
+    δ (toWithRationalHom σ) E F = 𝟙 ((toWithRationalHom σ).obj (E ⊗ F)) := (rfl)
+
+@[simp] theorem toWithRationalHom_ε :
+    ε (toWithRationalHom σ) = 𝟙 ((toWithRationalHom σ).obj (𝟙_ _)) := (rfl)
+
+@[simp] theorem toWithRationalHom_η :
+    η (toWithRationalHom σ) = 𝟙 ((toWithRationalHom σ).obj (𝟙_ _)) := (rfl)
 
 end TauCeti.AlgebraicGeometry.RationalDifferenceConnection
