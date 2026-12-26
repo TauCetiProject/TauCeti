@@ -99,6 +99,17 @@ lemma homEquiv_basePoint_comp_abelJacobi (T : Over S) :
   (homEquiv_comp_abelJacobi f hx₀ hPic (basePoint hx₀ T)).trans
     (abelJacobiMapToPicZeroFppf_app_basePoint f hx₀ (op T))
 
+/-- The Abel–Jacobi morphisms into two representing objects of the degree-zero Picard fppf sheaf
+differ by the canonical comparison `uniqueUpToIso` of the representing objects. -/
+@[reassoc]
+theorem abelJacobi_comp_uniqueUpToIso_inv {J' : Over S}
+    (hPic' : ((relativePicardDegreeZeroFppfSheaf f).obj ⋙ forget AddCommGrpCat).RepresentableBy
+      J') :
+    abelJacobi f hx₀ hPic' ≫ (hPic.uniqueUpToIso hPic').inv = abelJacobi f hx₀ hPic :=
+  hPic.homEquiv.injective <| by
+    rw [Functor.RepresentableBy.homEquiv_comp_uniqueUpToIso_inv, homEquiv_abelJacobi,
+      homEquiv_abelJacobi]
+
 section EffectiveDivisors
 
 variable {d : ℕ} {D : Over S}
