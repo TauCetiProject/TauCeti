@@ -35,6 +35,9 @@ def cast {i j : ℤ} (h : i = j) : C.X i →ₗ[R] C.X j :=
   (C.XIsoOfEq h).hom.hom
 
 @[simp]
+lemma cast_rfl {i : ℤ} (x : C.X i) : cast C rfl x = x := (rfl)
+
+@[simp]
 lemma cast_d {i j : ℤ} (h : i = j) (k : ℤ) (x : C.X k) :
     cast C h (C.d k i x) = C.d k j x := by
   subst j
