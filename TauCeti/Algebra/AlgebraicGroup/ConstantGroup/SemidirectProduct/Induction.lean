@@ -34,6 +34,8 @@ representatives `γ` of the conjugates of `M`, on which `n` acts as `γ n γ⁻�
 
 ## Main results
 
+* `TauCeti.ConstantGroup.restrictActing_id` and
+  `TauCeti.ConstantGroup.restrictActing_comp_restrictActing`: functoriality in the acting group.
 * `TauCeti.ConstantGroup.isRightTransversal_restrictActing` and
   `TauCeti.ConstantGroup.isRightTransversal_restrictActing_of_isComplement`: coset representatives
   are a right transversal.
@@ -86,10 +88,48 @@ theorem semidirectProductAlgEquiv_restrictActing (x : (action ρ).coordinateHopf
 
 /-- The restriction of a function on `Spec H ⋊ Γ_R` to `Spec H ⋊ Δ_R` and then to `Spec H` is its
 restriction to `Spec H`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem restrictActing_comp_coordinateInl :
     restrictActing ρ j ≫ (action (ρ.comp j)).coordinateInl = (action ρ).coordinateInl := by
   rw [restrictActing, GrpObj.Action.coordinateMap_comp_coordinateInl, Category.comp_id]
+
+/-- The restriction of a function on `Spec H ⋊ Γ_R` to `Spec H ⋊ Δ_R` and then to `Δ_R` is its
+restriction to `Γ_R`, followed by the map `O(Γ_R) → O(Δ_R)` given by `j`. -/
+@[reassoc (attr := simp)]
+theorem restrictActing_comp_coordinateInr :
+    restrictActing ρ j ≫ (action (ρ.comp j)).coordinateInr =
+      (action ρ).coordinateInr ≫ _root_.CommHopfAlgCat.ofHom (coordinateBialgHom R Δ Γ j) := by
+  rw [restrictActing, GrpObj.Action.coordinateMap_comp_coordinateInr]
+
+/-- The projections of `Spec H ⋊ Δ_R` and `Spec H ⋊ Γ_R` to the acting groups are compatible with
+`restrictActing`. -/
+@[reassoc (attr := simp)]
+theorem coordinateRightHom_comp_restrictActing :
+    (action ρ).coordinateRightHom ≫ restrictActing ρ j =
+      _root_.CommHopfAlgCat.ofHom (coordinateBialgHom R Δ Γ j) ≫
+        (action (ρ.comp j)).coordinateRightHom := by
+  rw [restrictActing, GrpObj.Action.coordinateRightHom_comp_coordinateMap]
+
+/-- The identity of the acting group induces the identity. -/
+@[simp]
+theorem restrictActing_id : restrictActing ρ (.id Γ) = 𝟙 (action ρ).coordinateHopfAlgebra := by
+  ext x
+  apply (semidirectProductAlgEquiv ρ).injective
+  funext γ
+  -- The coordinate algebras for `ρ.comp (.id Γ)` and `ρ` agree by definition.
+  exact semidirectProductAlgEquiv_restrictActing ρ (.id Γ) x γ
+
+/-- Changes of the acting group compose. -/
+@[reassoc (attr := simp)]
+theorem restrictActing_comp_restrictActing {Θ : Type u} [Finite Θ] [Group Θ] (i : Θ →* Δ) :
+    restrictActing ρ j ≫ restrictActing (ρ.comp j) i = restrictActing ρ (j.comp i) := by
+  ext x
+  apply (semidirectProductAlgEquiv (ρ.comp (j.comp i))).injective
+  funext θ
+  -- The coordinate algebras for `(ρ.comp j).comp i` and `ρ.comp (j.comp i)` agree by definition.
+  exact ((semidirectProductAlgEquiv_restrictActing (ρ.comp j) i _ θ).trans
+    (semidirectProductAlgEquiv_restrictActing ρ j x (i θ))).trans
+    (semidirectProductAlgEquiv_restrictActing ρ (j.comp i) x θ).symm
 
 variable {j} in
 /-- If `j` is injective, then the homomorphism `Spec H ⋊ Δ_R → Spec H ⋊ Γ_R` is a closed immersion:
@@ -176,6 +216,7 @@ theorem coordinateInlConj_apply (γ : Γ) (x : (action (ρ.comp j)).coordinateHo
 
 omit [Finite Γ] in
 /-- The conjugate by the identity is the inclusion of the normal factor. -/
+@[simp]
 theorem coordinateInlConj_one :
     coordinateInlConj ρ j 1 = (action (ρ.comp j)).coordinateInl := by
   simp [coordinateInlConj]

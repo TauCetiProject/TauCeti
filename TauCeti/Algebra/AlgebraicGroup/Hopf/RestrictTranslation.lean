@@ -124,9 +124,8 @@ theorem counit_restrictMulLeft (x : C) :
 theorem toConv_comp_restrictMulRight {A : Type*} [CommSemiring A] [Algebra R A] (n : D →ₐ[R] A) :
     toConv (n.comp (restrictMulRight f g)) =
       f.mapDomain (toConv n) * AlgHom.mapValue (Algebra.ofId R A) g := by
-  have h := congrArg (AlgHom.mapValue n) (toConv_restrictMulRight f g)
-  rw [map_mul, AlgHom.mapValue_mapValue_ofId] at h
-  simpa using h
+  rw [← TauCeti.HopfAlgebra.comp_rightTranslationAlgHom, BialgHom.mapDomain_apply,
+    ofConv_toConv, ofConv_toConv, AlgHom.comp_assoc, restrictMulRight]
 
 /-- Restriction along `n ↦ n * g` commutes with left translations by `N`:
 `(n * n') * g = n * (n' * g)`. -/
@@ -134,11 +133,9 @@ theorem comulAlgHom_comp_restrictMulRight :
     (Bialgebra.comulAlgHom R D).comp (restrictMulRight f g) =
       (Algebra.TensorProduct.map (f : C →ₐ[R] D) (restrictMulRight f g)).comp
         (Bialgebra.comulAlgHom R C) := by
-  apply toConv_injective
-  rw [AlgHom.toConv_comp_comulAlgHom, Algebra.TensorProduct.map_comp_includeLeft,
-    Algebra.TensorProduct.map_comp_includeRight, toConv_comp_restrictMulRight,
-    toConv_comp_restrictMulRight, ← mul_assoc, TauCeti.Bialgebra.comulPoint_eq_include_mul, map_mul,
-    BialgHom.mapDomain_apply f (toConv _), ofConv_toConv]
+  rw [restrictMulRight, ← AlgHom.comp_assoc, ← BialgHom.map_comp_comulAlgHom, AlgHom.comp_assoc,
+    ← map_id_rightTranslationAlgHom_comp_comulAlgHom, ← AlgHom.comp_assoc,
+    ← Algebra.TensorProduct.map_comp, AlgHom.comp_id]
 
 /-- The elementwise form of `BialgHom.comulAlgHom_comp_restrictMulRight`, with the restrictions of
 the two factors written as linear maps. -/
@@ -146,12 +143,11 @@ theorem comul_restrictMulRight (x : C) :
     comul (R := R) (restrictMulRight f g x) =
       (restrictMulRight f g).toLinearMap.lTensor D
         ((f : C →ₐ[R] D).toLinearMap.rTensor C (comul (R := R) x)) := by
-  have h := DFunLike.congr_fun (comulAlgHom_comp_restrictMulRight f g) x
-  rw [AlgHom.comp_apply, AlgHom.comp_apply, Bialgebra.comulAlgHom_apply,
-    Bialgebra.comulAlgHom_apply] at h
-  rw [h, ← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor,
-    ← TensorProduct.AlgebraTensorModule.map_eq, ← Algebra.TensorProduct.toLinearMap_map,
-    AlgHom.toLinearMap_apply]
+  rw [restrictMulRight_apply, ← CoalgHomClass.map_comp_comul_apply, comul_rightTranslationAlgHom,
+    ← LinearMap.comp_apply, LinearMap.map_comp_lTensor,
+    ← LinearMap.comp_apply (LinearMap.lTensor D _), LinearMap.lTensor_comp_rTensor,
+    restrictMulRight, AlgHom.comp_toLinearMap, AlgHom.toLinearMap_eq_coe (f : C →ₐ[R] D),
+    BialgHom.toAlgHom_toLinearMap]
 
 end Definitions
 
