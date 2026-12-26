@@ -247,26 +247,33 @@ private lemma exists_multipliers_of_dual_lower_bound (hQ : Q.PosSemidef) {L : �
       E' *ᵥ Sum.elim z (Sum.elim y w) = -c ↔ Q *ᵥ z + c + y ᵥ* A + w ᵥ* E = 0 := by
     simp only [E', fromCols_mulVec_sumElim, mulVec_transpose, eq_neg_iff_add_eq_zero]
     rw [show Q *ᵥ z + (y ᵥ* A + w ᵥ* E) + c = Q *ᵥ z + c + y ᵥ* A + w ᵥ* E by abel]
+  have hquad (z : ι → ℝ) (y : I → ℝ) (w : J → ℝ) :
+      Sum.elim z (Sum.elim y w) ⬝ᵥ fromBlocks Q 0 0 0 *ᵥ Sum.elim z (Sum.elim y w) =
+        z ⬝ᵥ Q *ᵥ z := by
+    simp [sumElim_dotProduct_fromBlocks_zero₁₂_zero₂₁_mulVec]
+  have hlin (z : ι → ℝ) (y : I → ℝ) (w : J → ℝ) :
+      Sum.elim 0 (Sum.elim b d) ⬝ᵥ Sum.elim z (Sum.elim y w) = y ⬝ᵥ b + w ⬝ᵥ d := by
+    simp [sumElim_dotProduct_sumElim, dotProduct_comm]
+  have hstat' (z : ι → ℝ) (y : I → ℝ) (w : J → ℝ) (s : I → ℝ) (u : ι → ℝ) :
+      fromBlocks Q 0 0 0 *ᵥ Sum.elim z (Sum.elim y w) + Sum.elim (0 : ι → ℝ) (Sum.elim b d) +
+          s ᵥ* A' + u ᵥ* E' =
+        Sum.elim (Q *ᵥ z + Q *ᵥ u) (Sum.elim (b - s + A *ᵥ u) (d + E *ᵥ u)) := by
+    have hcol : u ᵥ* Q = Q *ᵥ u := by rw [← mulVec_transpose, hQ.isHermitian.isSymm.eq]
+    ext (i | i | j) <;>
+      simp [A', E', fromBlocks_mulVec, vecMul_fromCols, vecMul_transpose, vecMul_neg, hcol,
+        sub_eq_add_neg]
   obtain ⟨z₀, y₀, w₀, hy₀, h₀⟩ := hfeas
   obtain ⟨p, s, u, hs, hstat, hval⟩ :=
     (hQ.fromBlocks_zero_zero .zero).exists_quadraticProgram_dual_of_primal_lower_bound (A := A')
       (b := 0) (E := E') (d := -c) (c := Sum.elim 0 (Sum.elim b d)) (L := L)
       ⟨Sum.elim z₀ (Sum.elim y₀ w₀), by simpa [hA'] using hy₀, (hE' _ _ _).2 h₀⟩ fun p hpA hpE ↦ by
         obtain ⟨z, y, w, rfl⟩ := hsplit p
-        rw [sumElim_dotProduct_fromBlocks_zero₁₂_zero₂₁_mulVec, zero_mulVec, dotProduct_zero,
-          add_zero, sumElim_dotProduct_sumElim, sumElim_dotProduct_sumElim, zero_dotProduct,
-          zero_add, dotProduct_comm b, dotProduct_comm d]
+        rw [hquad, hlin]
         exact hL z y w (by simpa [hA'] using hpA) ((hE' _ _ _).1 hpE)
   obtain ⟨z, y, w, rfl⟩ := hsplit p
-  have hcol : u ᵥ* Q = Q *ᵥ u := by rw [← mulVec_transpose, hQ.isHermitian.isSymm.eq]
-  refine ⟨z, s, u, hs, funext fun i ↦ ?_, funext fun i ↦ ?_, funext fun j ↦ ?_, ?_⟩
-  · simpa [A', E', fromBlocks_mulVec, vecMul_fromCols, hcol] using congrFun hstat (Sum.inl i)
-  · simpa [A', E', fromBlocks_mulVec, vecMul_fromCols, vecMul_transpose, vecMul_neg,
-      ← sub_eq_add_neg] using congrFun hstat (Sum.inr (Sum.inl i))
-  · simpa [A', E', fromBlocks_mulVec, vecMul_fromCols, vecMul_transpose] using
-      congrFun hstat (Sum.inr (Sum.inr j))
-  · rwa [sumElim_dotProduct_fromBlocks_zero₁₂_zero₂₁_mulVec, zero_mulVec, dotProduct_zero,
-      add_zero, dotProduct_zero, sub_zero, dotProduct_neg, sub_neg_eq_add] at hval
+  rw [hstat', ← Sum.elim_zero_zero, ← Sum.elim_zero_zero, Sum.elim_eq_iff, Sum.elim_eq_iff] at hstat
+  rw [hquad, dotProduct_zero, sub_zero, dotProduct_neg, sub_neg_eq_add] at hval
+  exact ⟨z, s, u, hs, hstat.1, hstat.2.1, hstat.2.2, hval⟩
 
 /-- If the dual of a convex quadratic program is feasible and its objective is at most `U` on the
 dual-feasible set, then the primal objective is at most `U` at some primal-feasible point. -/
