@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.Algebra.MvPolynomial.Rename
 public import Mathlib.Topology.Algebra.Algebra
 public import TauCeti.RingTheory.TowerLimit.Topology
+import TauCeti.RingTheory.HahnSeries.Map
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
@@ -523,14 +524,11 @@ space of Laurent tuples and of each of its stages. -/
 theorem IsPoleBound.exists_map_eq {S F : Type*} [Zero S] [FunLike F R S] [ZeroHomClass F R S]
     {f : F} (hf : Function.Surjective f) {q : ι → LaurentSeries S} {N : ℕ} (hN : IsPoleBound q N) :
     ∃ p : ι → LaurentSeries R, IsPoleBound p N ∧ ∀ i, (p i).map f = q i := by
-  classical
-  -- a section of `f` which preserves zero
-  let g : ZeroHom S R := ⟨fun s ↦ if s = 0 then 0 else (hf s).choose, ite_eq_left rfl⟩
-  have hg (s : S) : f (g s) = s := by
-    by_cases hs : s = 0
-    · rw [hs, map_zero, map_zero]
-    · simpa [g, hs] using (hf s).choose_spec
-  exact ⟨fun i ↦ (q i).map g, hN.map g, fun i ↦ by ext; simp [hg]⟩
+  choose p hp hsupp using fun i ↦
+    HahnSeries.exists_map_eq_and_support_eq (x := q i) fun j ↦ hf ((q i).coeff j)
+  refine ⟨p, isPoleBound_iff.2 fun i j hj ↦ ?_, hp⟩
+  rw [← not_ne_iff, ← HahnSeries.mem_support, hsupp, HahnSeries.mem_support, not_ne_iff]
+  exact isPoleBound_iff.1 hN i j hj
 
 end PoleBound
 

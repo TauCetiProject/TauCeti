@@ -131,22 +131,18 @@ theorem apply_mem_pow_of_forall_mem (D : Derivation R A A) {I : Ideal A} (hD : �
       rw [map_add]
       exact add_mem ha hb
 
+/-- If `a` divides `D a`, then the derivation `D` maps every ideal `(a ^ n)` into itself. -/
+theorem apply_mem_span_pow (D : Derivation R A A) {a : A} (ha : a ∣ D a) {n : ℕ} {x : A}
+    (hx : x ∈ Ideal.span {a ^ n}) : D x ∈ Ideal.span {a ^ n} := by
+  rw [← Ideal.span_singleton_pow] at hx ⊢
+  exact D.apply_mem_pow_of_forall_mem
+    (fun _ ↦ D.apply_mem_of_mem_span le_rfl (by simpa [Ideal.mem_span_singleton] using ha)) hx
+
 /-- If `a` divides `D a`, then the derivation `D` maps multiples of `a ^ n` to multiples of
 `a ^ n`. -/
 theorem pow_dvd_apply (D : Derivation R A A) {a : A} (ha : a ∣ D a) {n : ℕ} {x : A}
-    (hx : a ^ n ∣ x) : a ^ n ∣ D x := by
-  obtain ⟨x, rfl⟩ := hx
-  rw [D.leibniz, D.leibniz_pow]
-  refine dvd_add (dvd_mul_right _ _) (Dvd.dvd.mul_left ?_ _)
-  rcases n with _ | n
-  · simp
-  · rw [Nat.add_sub_cancel, pow_succ, smul_eq_mul, nsmul_eq_mul]
-    exact (mul_dvd_mul_left _ ha).mul_left _
-
-/-- If `a` divides `D a`, then the derivation `D` maps every ideal `(a ^ n)` into itself. -/
-theorem apply_mem_span_pow (D : Derivation R A A) {a : A} (ha : a ∣ D a) {n : ℕ} {x : A}
-    (hx : x ∈ Ideal.span {a ^ n}) : D x ∈ Ideal.span {a ^ n} :=
-  Ideal.mem_span_singleton.2 (D.pow_dvd_apply ha (Ideal.mem_span_singleton.1 hx))
+    (hx : a ^ n ∣ x) : a ^ n ∣ D x :=
+  Ideal.mem_span_singleton.1 (D.apply_mem_span_pow ha (Ideal.mem_span_singleton.2 hx))
 
 /-- A product of `s` derivations of `A` into itself maps the power `J ^ (n + s)` of an ideal into
 `J ^ n`. -/
