@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.Enumerative.Partition.Basic
 public import Mathlib.GroupTheory.PGroup
 public import TauCeti.Combinatorics.Enumerative.Partition.Basic
 public import TauCeti.GroupTheory.FiniteAbelian.InvariantFactors
-import TauCeti.Algebra.Group.Exponent
 import TauCeti.Data.Multiset.Sort
 import TauCeti.Data.ZMod.PiReverse
+import TauCeti.GroupTheory.ExponentPrime.Basic
 
 /-!
 # Partition classes of finite abelian `p`-groups
@@ -29,7 +30,8 @@ Cohen–Lenstra measure, and their surjection moments are sums over this carrier
 * `TauCeti.FinAbPGroupClass.toGroup`: the product of the cyclic groups `ZMod (p ^ λᵢ)`, the parts
   taken in decreasing order.
 * The class `0 = (0, ∅)` of the trivial group.
-* `TauCeti.columnClass m`: the class of the elementary abelian group of rank `m`.
+* `TauCeti.FinAbPGroupClass.columnClass r`: the class `(1^r)` of the elementary abelian group of
+  rank `r`.
 
 ## Main results
 
@@ -43,6 +45,8 @@ Cohen–Lenstra measure, and their surjection moments are sums over this carrier
   `p`-group is isomorphic to the representative of exactly one class.
 * `TauCeti.FinAbPGroupClass.nonempty_addEquiv_toGroup_iff`: distinct classes have
   non-isomorphic representatives.
+* `TauCeti.FinAbPGroupClass.nonempty_addEquiv_toGroup_columnClass_iff`: a commutative group is of
+  type `(1^r)` exactly when it has order `p ^ r` and is killed by `p`.
 
 ## Proof
 
@@ -158,9 +162,7 @@ the number of parts of `λ`, the `p`-rank of the group. -/
 theorem card_torsionBy_prime {p : ℕ} [NeZero p] (A : FinAbPGroupClass) :
     Nat.card (AddSubgroup.torsionBy (toGroup p A) (p : ℤ)) = p ^ Multiset.card A.2.parts := by
   have h := card_torsionBy_pow (p := p) A 1
-  rw [pow_one, Multiset.map_congr rfl fun e he ↦ min_eq_left (A.2.parts_pos he),
-    Multiset.map_const', Multiset.sum_replicate, smul_eq_mul, mul_one] at h
-  exact h
+  rwa [pow_one, Nat.Partition.sum_map_min_one] at h
 
 /-- For `p > 1`, distinct classes have non-isomorphic representatives. -/
 theorem nonempty_addEquiv_toGroup_iff {p : ℕ} (hp : 1 < p) {A B : FinAbPGroupClass} :
@@ -214,6 +216,59 @@ theorem existsUnique_nonempty_addEquiv_toGroup {p : ℕ} (hp : p.Prime) (G : Typ
   obtain ⟨A, ⟨e⟩⟩ := exists_nonempty_addEquiv_toGroup hp G hG
   exact ⟨A, ⟨e⟩, fun B ⟨f⟩ ↦ ((nonempty_addEquiv_toGroup_iff hp.one_lt).1 ⟨f.symm.trans e⟩)⟩
 
+/-- The class `(1^r)` of the elementary abelian groups `(ZMod p)^r` of rank `r`: its partition
+is `TauCeti.Nat.Partition.ones r`. -/
+def columnClass (r : ℕ) : FinAbPGroupClass :=
+  ⟨r, TauCeti.Nat.Partition.ones r⟩
+
+/-- The class `(1^r)` has size `r`. -/
+@[simp]
+theorem fst_columnClass (r : ℕ) : (columnClass r).1 = r :=
+  (rfl)
+
+/-- Unfolds `TauCeti.FinAbPGroupClass.columnClass` to the pair `(r, (1^r))`. -/
+theorem columnClass_def (r : ℕ) : columnClass r = ⟨r, TauCeti.Nat.Partition.ones r⟩ :=
+  (rfl)
+
+/-- The partition of a column class has all parts equal to one. -/
+@[simp]
+theorem snd_columnClass (r : ℕ) : (columnClass r).2 =
+    TauCeti.Nat.Partition.ones (columnClass r).1 := by
+  rw [columnClass_def]
+
+/-- The class `(1^0)` is the class of the trivial group. -/
+@[simp]
+theorem columnClass_zero : columnClass 0 = 0 :=
+  eq_zero_iff.2 (fst_columnClass 0)
+
+/-- **Elementary abelian groups.** For a prime `p`, a commutative group is isomorphic to the
+representative of the class `(1^r)` exactly when it has order `p ^ r` and is killed by `p`. -/
+theorem nonempty_addEquiv_toGroup_columnClass_iff {p : ℕ} (hp : p.Prime) {G : Type*}
+    [AddCommGroup G] (r : ℕ) :
+    Nonempty (G ≃+ toGroup p (columnClass r)) ↔ Nat.card G = p ^ r ∧ ∀ x : G, p • x = 0 := by
+  -- The representative of `(1^r)` is a product of groups `ZMod (p ^ 1)`, so it is killed by `p`.
+  have hcol (x : toGroup p (columnClass r)) : p • x = 0 := by
+    funext i
+    have hi : ((columnClass r).2.parts.sort (· ≥ ·))[i] = 1 := by
+      refine Multiset.eq_of_mem_replicate (n := r) ?_
+      rw [← TauCeti.Nat.Partition.ones_parts, ← Multiset.mem_sort (· ≥ ·)]
+      exact List.getElem_mem _
+    rw [Pi.smul_apply, nsmul_eq_mul, (ZMod.natCast_eq_zero_iff _ _).2 (by rw [hi, pow_one]),
+      zero_mul, Pi.zero_apply]
+  refine ⟨fun ⟨e⟩ ↦ ⟨by rw [Nat.card_congr e.toEquiv, card_toGroup, fst_columnClass],
+    fun x ↦ e.injective (by rw [map_nsmul, hcol, map_zero])⟩, fun ⟨hcard, hkill⟩ ↦ ?_⟩
+  -- Both groups are elementary abelian of order `p ^ r`.
+  obtain ⟨e⟩ := nonempty_mulEquiv_of_exponent_dvd_of_natCard_eq_pow (G := Multiplicative G) hp
+    (Monoid.exponent_dvd_of_forall_pow_eq_one fun x ↦ by
+      rw [← ofAdd_toAdd x, ← ofAdd_nsmul, hkill, ofAdd_zero])
+    ((Nat.card_congr Multiplicative.toAdd).trans hcard)
+  obtain ⟨f⟩ := nonempty_mulEquiv_of_exponent_dvd_of_natCard_eq_pow
+    (G := Multiplicative (toGroup p (columnClass r))) hp
+    (Monoid.exponent_dvd_of_forall_pow_eq_one fun x ↦ by
+      rw [← ofAdd_toAdd x, ← ofAdd_nsmul, hcol, ofAdd_zero])
+    ((Nat.card_congr Multiplicative.toAdd).trans (card_toGroup p _))
+  exact ⟨AddEquiv.toMultiplicative.symm (e.trans f.symm)⟩
+
 /-- The representative of a class has at least one additive automorphism, so the automorphism
 count `|Aut A_λ|` in the Cohen–Lenstra weights is positive. -/
 theorem natCard_addEquiv_pos {p : ℕ} [NeZero p] (A : FinAbPGroupClass) :
@@ -221,58 +276,5 @@ theorem natCard_addEquiv_pos {p : ℕ} [NeZero p] (A : FinAbPGroupClass) :
   Nat.card_pos_iff.2 ⟨⟨AddEquiv.refl _⟩, inferInstance⟩
 
 end FinAbPGroupClass
-
-open FinAbPGroupClass
-
-variable {p m : ℕ}
-
-/-- The single column of height `m`, representing the elementary abelian group of rank `m`
-at a prime `p`. -/
-abbrev columnClass (m : ℕ) : FinAbPGroupClass := ⟨m, Nat.Partition.ones m⟩
-
-/-- The size of the column class is its height. -/
-@[simp]
-theorem fst_columnClass (m : ℕ) : (columnClass m).1 = m := (rfl)
-
-/-- The partition of a column class has all parts equal to one. -/
-@[simp]
-theorem snd_columnClass (m : ℕ) : (columnClass m).2 = Nat.Partition.ones m := (rfl)
-
-/-- The empty column represents the trivial group. -/
-@[simp]
-theorem columnClass_zero : columnClass 0 = 0 :=
-  eq_zero_iff.mpr rfl
-
-/-- An abelian group has type `(1^m)` exactly when it has order `p^m` and is killed by `p`. -/
-theorem nonempty_addEquiv_columnClass_iff (hp : p.Prime) (G : Type*) [AddCommGroup G] :
-    Nonempty (G ≃+ (columnClass m).toGroup p) ↔
-      Nat.card G = p ^ m ∧ ∀ x : G, p • x = 0 := by
-  have : NeZero p := ⟨hp.ne_zero⟩
-  constructor
-  · rintro ⟨e⟩
-    have hc := (Nat.card_congr e.toEquiv).trans (card_toGroup p (columnClass m))
-    have : Finite G := Finite.of_equiv _ e.symm.toEquiv
-    have ht : AddSubgroup.torsionBy G (p : ℤ) = ⊤ := by
-      apply AddSubgroup.eq_top_of_card_eq
-      rw [Nat.card_congr (e.torsionByCongr p).toEquiv, card_torsionBy_prime, hc]
-      simp [Nat.Partition.ones_parts]
-    exact ⟨hc, fun x ↦ AddSubgroup.torsionBy.nsmul_iff.mp (ht ▸ AddSubgroup.mem_top x)⟩
-  · rintro ⟨hc, hk⟩
-    have : Finite G := Nat.finite_of_card_ne_zero (hc ▸ pow_ne_zero _ hp.ne_zero)
-    obtain ⟨⟨n, μ⟩, ⟨e⟩⟩ := exists_nonempty_addEquiv_toGroup hp G (IsAddPGroup.of_card hc)
-    have hn : n = m := Nat.pow_right_injective hp.two_le <|
-      (card_toGroup p ⟨n, μ⟩).symm.trans ((Nat.card_congr e.toEquiv).symm.trans hc)
-    subst n
-    have ht : AddSubgroup.torsionBy G (p : ℤ) = ⊤ :=
-      torsionBy_eq_top_of_forall_nsmul_eq_zero hk
-    have hμ : μ.parts.card = m := by
-      have h := card_torsionBy_prime (p := p) ⟨m, μ⟩
-      rw [← Nat.card_congr (e.torsionByCongr p).toEquiv, ht, AddSubgroup.card_top, hc] at h
-      exact Nat.pow_right_injective hp.two_le h.symm
-    have : μ = Nat.Partition.ones m := by
-      apply (μ.sum_pow_parts_eq_self_iff (k := 0) (by decide)).mp
-      simp [hμ]
-    subst μ
-    exact ⟨e⟩
 
 end TauCeti

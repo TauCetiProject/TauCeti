@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteComponent
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.InfinityType
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IdealCharacter
-import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteIdeal
 import TauCeti.NumberTheory.NumberField.Global.Ideles.WeakApproximation
 
 /-!

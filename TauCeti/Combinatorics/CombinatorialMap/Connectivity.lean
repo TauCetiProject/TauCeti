@@ -111,6 +111,10 @@ theorem isConnected_iff_graph_connected : M.IsConnected ↔ M.graph.Connected :=
         exact M.vertexOf_surjective.forall₂.symm
   rw [isConnected_iff, SimpleGraph.connected_iff, hpre, and_comm, nonempty_quotient_iff]
 
+/-- The graph of a connected map is connected. -/
+theorem IsConnected.graph_connected (hM : M.IsConnected) : M.graph.Connected :=
+  M.isConnected_iff_graph_connected.1 hM
+
 /-! ### Bridges -/
 
 variable (M) in

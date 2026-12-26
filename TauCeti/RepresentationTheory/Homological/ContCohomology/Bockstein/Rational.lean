@@ -16,6 +16,8 @@ public import Mathlib.Algebra.Module.ULift
 
 For a compact group with trivial discrete coefficients, the connecting map of
 `0 → ℤ → ℚ → ℚ/ℤ → 0` identifies `Hⁿ(G, ℚ/ℤ)` with `Hⁿ⁺¹(G, ℤ)` for `n > 0`.
+In particular one of the two groups vanishes exactly when the other does
+(`TauCeti.ContCohomology.subsingleton_continuousCohomology_ratCircle_iff`).
 In degree one this describes integral second cohomology by continuous rational characters.
 It is the connecting-map half of the computation of second integral cohomology of the
 profinite integers.
@@ -188,6 +190,23 @@ theorem rationalIntegralDeltaIso_hom_res (T : Subgroup G) [CompactSpace T] (n : 
           (fun g ↦ hC g) n).hom := by
   simpa only [rationalIntegralDeltaIso_hom, rationalIntegralShortExact_restrict] using
     (rationalIntegralShortExact G C e hℤ hℚ hC).delta_res T (n + 1)
+
+omit [DistribMulAction G (ULift.{u} ℚ)] [TopologicalSpace (ULift.{u} ℚ)]
+  [DiscreteTopology (ULift.{u} ℚ)] [ContinuousSMul G (ULift.{u} ℚ)] in
+include e hℤ hC in
+/-- For a compact group with trivial discrete coefficients, `Hⁿ⁺¹(G, ℚ/ℤ)` vanishes if and only if
+`Hⁿ⁺²(G, ℤ)` does. No rational coefficient module appears in the statement. -/
+theorem subsingleton_continuousCohomology_ratCircle_iff (n : ℕ) :
+    Subsingleton (continuousCohomology (n + 1) (ofDiscreteModule ℤ G C)) ↔
+      Subsingleton (continuousCohomology (n + 1 + 1) (ofDiscreteModule ℤ G (ULift.{u} ℤ))) := by
+  -- give `ℚ` the discrete topology and the trivial action
+  let _ : TopologicalSpace (ULift.{u} ℚ) := ⊥
+  have : DiscreteTopology (ULift.{u} ℚ) := ⟨rfl⟩
+  let _ : DistribMulAction G (ULift.{u} ℚ) :=
+    DistribMulAction.compHom _ (1 : G →* AddMonoid.End (ULift.{u} ℚ))
+  have : ContinuousSMul G (ULift.{u} ℚ) := ⟨continuous_snd⟩
+  exact (rationalIntegralDeltaIso G C e hℤ (fun _ _ ↦ rfl) hC
+    n).toContinuousLinearEquiv.toEquiv.subsingleton_congr
 
 variable [ContinuousSMul G C]
 

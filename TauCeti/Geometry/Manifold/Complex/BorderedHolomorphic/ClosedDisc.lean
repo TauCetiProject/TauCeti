@@ -153,14 +153,13 @@ theorem im_cayleyChart_pos_iff {z : 𝕔𝔻} : 0 < (cayleyChart ζ hζ z : ℂ)
   rw [im_cayleyChart_apply, div_pos_iff_of_pos_right (by positivity), sub_pos,
     sq_lt_one_iff₀ (norm_nonneg _)]
 
-/-- A point of the source of a Cayley chart has real image exactly when it lies on the unit
-circle. -/
-theorem im_cayleyChart_eq_zero_iff {z : 𝕔𝔻} (hz : z ∈ (cayleyChart ζ hζ).source) :
+/-- The image of a point under a Cayley chart is real exactly when the point lies on the unit
+circle. At `z = -ζ`, outside the source, the chart takes the value `0` and `‖z‖ = 1`, so both sides
+hold there too. -/
+theorem im_cayleyChart_eq_zero_iff {z : 𝕔𝔻} :
     (cayleyChart ζ hζ z : ℂ).im = 0 ↔ ‖(z : ℂ)‖ = 1 := by
-  rw [cayleyChart_source] at hz
-  have hz0 : ‖ζ + z‖ ^ 2 ≠ 0 := pow_ne_zero _ (norm_ne_zero_iff.2 (add_ne_zero_of_ne_neg hz))
-  rw [im_cayleyChart_apply, div_eq_zero_iff, or_iff_left hz0, sub_eq_zero, eq_comm,
-    pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero]
+  have h : 0 ≤ (cayleyChart ζ hζ z : ℂ).im := (cayleyChart ζ hζ z).property
+  rw [← h.not_lt_iff_eq', im_cayleyChart_pos_iff, z.norm_le_one.not_lt_iff_eq]
 
 /-- The norm of a Cayley chart: `‖I (ζ - z) / (ζ + z)‖ = ‖ζ - z‖ / ‖ζ + z‖`. -/
 theorem norm_coe_cayleyChart_apply (z : 𝕔𝔻) :
