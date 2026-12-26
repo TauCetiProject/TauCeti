@@ -800,19 +800,8 @@ theorem isFullLattice_comap_of_isLocalization (M : Submonoid R) [IsLocalization 
     have hA : LinearIndepOn A id (f '' s) :=
       IsLattice.linearIndepOn (f '' s) (Set.image_subset_iff.mpr hs) hR
     exact LinearIndepOn.of_comp f ((linearIndepOn_iff_image hf.injOn).mpr hA)
-  span_eq_top := by
-    apply top_unique
-    intro w _
-    obtain ⟨r, hr⟩ := multiple_mem_span_of_mem_localization_span M A (S : Set V) (f w)
-      (by rw [_root_.Submodule.IsFullLattice.span_eq_top]; exact Submodule.mem_top)
-    have hmem : (r : R) • w ∈ S.comap (f.restrictScalars R) := by
-      simpa only [Submonoid.smul_def, Submodule.span_eq, Submodule.mem_comap,
-        LinearMap.restrictScalars_apply, LinearMap.map_smul_of_tower] using hr
-    have hspan : algebraMap R A (r : R) • w ∈
-        Submodule.span A (S.comap (f.restrictScalars R) : Set W) := by
-      rw [algebraMap_smul]
-      exact Submodule.subset_span hmem
-    exact (Submodule.smul_mem_iff_of_isUnit _ (IsLocalization.map_units A r)).mp hspan
+  span_eq_top :=
+    Submodule.span_comap_eq_top_of_isLocalization M f _root_.Submodule.IsFullLattice.span_eq_top
 
 /-- Pulling back a full lattice along an injective linear map over the total ring of fractions
 of a Noetherian commutative ring gives a full lattice. -/

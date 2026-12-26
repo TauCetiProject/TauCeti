@@ -55,6 +55,8 @@ Compatibility with associativity is not treated here.
 
 * [Stacks Project, Section 15.60](https://stacks.math.columbia.edu/tag/06XY), for derived tensor
   products of complexes of modules and K-flat complexes.
+* The comparison and its isomorphism criterion are adapted from the canonical comparison for exact
+  functors in [Tau Ceti PR #47483](https://github.com/TauCetiProject/TauCeti/pull/47483).
 -/
 
 public section

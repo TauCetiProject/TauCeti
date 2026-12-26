@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.UniformIntegrable
 import TauCeti.MeasureTheory.Measure.Portmanteau
@@ -39,6 +40,9 @@ moment also gives convergence of the moments of a continuous function of the ran
 * `MeasureTheory.TendstoInDistribution.tendsto_eLpNorm_comp_of_bound` — an eventual uniform
   bound on a moment of order `q > p > 0` of a continuous function gives convergence of its
   `Lᵖ` seminorms.
+* `MeasureTheory.TendstoInDistribution.tendsto_integral_comp_of_bound` — an eventual uniform
+  bound on a moment of order `p > 1` of a continuous real function gives convergence of its
+  expectations.
 * `MeasureTheory.TendstoInDistribution.comp_tendsto` — precompose the index along a filter limit.
 * `MeasureTheory.TendstoInDistribution.mono_left` — weaken the index filter.
 * `MeasureTheory.TendstoInDistribution.congr_map` — transfer convergence in distribution between
@@ -56,6 +60,8 @@ moment also gives convergence of the moments of a continuous function of the ran
   tending to the filter.
 * `MeasureTheory.tendstoInDistribution_comp_iff_tendsto_map` — `g ∘ Xᵢ → g ∘ Z` in distribution
   exactly when the images under `g` of the laws of the `Xᵢ` converge weakly.
+* `MeasureTheory.TendstoInDistribution.continuous_comp_of_measurable` — the continuous mapping
+  theorem for a measurable continuous map into a space whose open sets are measurable.
 * `MeasureTheory.TendstoInDistribution.comp_of_ae_continuousAt` — the mapping theorem:
   `g ∘ Xᵢ → g ∘ Z` in distribution when `g` is almost everywhere measurable for the laws of the
   `Xᵢ` and continuous at almost every point for the law of `Z`.
@@ -281,6 +287,18 @@ theorem tendstoInDistribution_comp_iff_tendsto_map {F : Type*} [TopologicalSpace
   exact ⟨fun h ↦ h.tendsto, fun h ↦
     ⟨fun i ↦ (hg i).comp_aemeasurable (hX i), hgZ.comp_aemeasurable hZ, h⟩⟩
 
+/-- **Continuous mapping theorem** for a space `F` whose open sets are measurable, such as a product
+with its product `σ`-algebra: if `X i → Z` in distribution and `g : E → F` is continuous and
+measurable, then `g ∘ X i → g ∘ Z` in distribution. When `F` has its Borel `σ`-algebra, `g` is
+automatically measurable and this is Mathlib's `TendstoInDistribution.continuous_comp`. -/
+theorem TendstoInDistribution.continuous_comp_of_measurable {F : Type*} [TopologicalSpace F]
+    [MeasurableSpace F] [OpensMeasurableSpace F] {l : Filter ι} {X : ∀ i, Ω i → E} {Z : Ω' → E}
+    {g : E → F} (hg : Continuous g) (hgm : Measurable g) (h : TendstoInDistribution X l Z μ μ') :
+    TendstoInDistribution (fun i ω ↦ g (X i ω)) l (fun ω ↦ g (Z ω)) μ μ' :=
+  (tendstoInDistribution_comp_iff_tendsto_map h.forall_aemeasurable h.aemeasurable_limit
+    (fun _ ↦ hgm.aemeasurable) hgm.aemeasurable).2 <|
+      ((ProbabilityMeasure.continuous_map_of_measurable hg hgm).tendsto _).comp h.tendsto
+
 /-- **The mapping theorem for convergence in distribution.** If `X i` converges in distribution to
 `Z` and `g` is almost everywhere measurable for the law of every `X i` and continuous at almost
 every point for the law of `Z`, then `g ∘ X i` converges in distribution to `g ∘ Z`. This is an
@@ -400,6 +418,30 @@ theorem TendstoInDistribution.tendsto_eLpNorm_comp_of_bound
   simpa only [Function.comp_apply, ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
     Measure.coe_toProbabilityMeasure, eLpNorm_map_measure hG.aestronglyMeasurable
       (h.forall_aemeasurable _), eLpNorm_map_measure hG.aestronglyMeasurable h.aemeasurable_limit]
+    using hlim
+
+/-- **Convergence of expectations.** Along random variables `X i` converging in distribution to
+`Z`, an eventual uniform bound on a moment of order `p > 1` of `G ∘ X i`, for a continuous real
+function `G`, gives convergence of the expectations of `G ∘ X i` to that of `G ∘ Z`. -/
+theorem TendstoInDistribution.tendsto_integral_comp_of_bound {l : Filter ι} {X : ∀ i, Ω i → E}
+    {Z : Ω' → E} (h : TendstoInDistribution X l Z μ μ') {G : E → ℝ} (hG : Continuous G)
+    {p : ℝ} (hp : 1 < p) {M : ℝ≥0} (hM : ∀ᶠ i in l, eLpNorm (G ∘ X i) (.ofReal p) (μ i) ≤ M) :
+    Tendsto (fun i ↦ ∫ ω, G (X i ω) ∂μ i) l (𝓝 (∫ ω, G (Z ω) ∂μ')) := by
+  have hp0 : 0 < p := one_pos.trans hp
+  have hlint (ν : Measure E) : ∫⁻ x, ‖G x‖ₑ ^ p ∂ν = eLpNorm G (.ofReal p) ν ^ p := by
+    simpa only [ENNReal.toReal_ofReal hp0.le] using lintegral_rpow_enorm_eq_eLpNorm_rpow
+      (ENNReal.ofReal_pos.2 hp0).ne' ENNReal.ofReal_ne_top hG.aestronglyMeasurable (μ := ν)
+  have hlim := TauCeti.tendsto_integral_of_rpow_bound hG
+    ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds _).1 h.tendsto) hp
+    (C := M ^ p) (hM.mono fun i hi ↦ by
+      rw [Function.comp_apply, ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
+        Measure.coe_toProbabilityMeasure,
+        hlint, eLpNorm_map_measure hG.aestronglyMeasurable (h.forall_aemeasurable i),
+        ENNReal.coe_rpow_of_nonneg _ hp0.le]
+      gcongr)
+  simpa only [Function.comp_apply, ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
+    Measure.coe_toProbabilityMeasure, integral_map (h.forall_aemeasurable _)
+      hG.aestronglyMeasurable, integral_map h.aemeasurable_limit hG.aestronglyMeasurable]
     using hlim
 
 section BoundedInProbability

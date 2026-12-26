@@ -40,7 +40,7 @@ This file compares the integral Drinfeld moduli problems `[Γ₁(N)]` (`ModuliPr
    `[Γ(N)] ⟶ [Γ(N)]_naive` (`ModuliProblem.gammaToGammaNaive`) and the isomorphism
    `[Γ(N)] ≅ [Γ(N)]_naive` (`ModuliProblem.gammaIsoGammaNaive`). Over such a base, `[Γ(N)]`
    therefore inherits from `[Γ(N)]_naive` freeness of the `GL₂(ℤ/Nℤ)`-action over nonempty bases
-   (`ModuliProblem.eq_one_of_gammaAction_hom_app_eq_self`), rigidity for `N ≥ 3`
+   (`ModuliProblem.actsFreely_gammaAction`), rigidity for `N ≥ 3`
    (`ModuliProblem.isRigid_gamma`), and étaleness over `Ell/B`
    (`ModuliProblem.hasProperty_etale_gammaRelRepData`), making `[Γ(N)]` finite étale over
    `Ell/B` together with `ModuliProblem.hasProperty_isFinite_gammaRelRepData`.
@@ -78,7 +78,7 @@ This file compares the integral Drinfeld moduli problems `[Γ₁(N)]` (`ModuliPr
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveAction_hom_comp_gammaNaiveToGamma` and
   `TauCeti.AlgebraicGeometry.ModuliProblem.gammaAction_hom_comp_gammaToGammaNaive`: the comparison
   morphisms between `[Γ(N)]` and `[Γ(N)]_naive` are `GL₂(ℤ/Nℤ)`-equivariant.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.eq_one_of_gammaAction_hom_app_eq_self`: where `N` is
+* `TauCeti.AlgebraicGeometry.ModuliProblem.actsFreely_gammaAction`: where `N` is
   invertible on `B`, `GL₂(ℤ/Nℤ)` acts freely on `[Γ(N)]` over a nonempty base.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.isRigid_gamma`: where `N` is invertible on `B`,
   `[Γ(N)]` is rigid for `N ≥ 3` (Katz–Mazur 2.7.2).
@@ -349,15 +349,10 @@ theorem gammaAction_hom_comp_gammaToGammaNaive (g : (GL (Fin 2) (ZMod N))ᵐᵒ�
   simp
 
 /-- **Where `N` is invertible, `GL₂(ℤ/Nℤ)` acts freely on `[Γ(N)]` over a nonempty base.** -/
-theorem eq_one_of_gammaAction_hom_app_eq_self {X : EllObj B} [Nonempty X.base]
-    (hN : ∀ b : B, (N : B.residueField b) ≠ 0) {g : (GL (Fin 2) (ZMod N))ᵐᵒᵖ}
-    {α : (gamma B N).obj (op X)} (h : (gammaAction B N g).asIso.hom.app (op X) α = α) :
-    g = 1 := by
-  apply eq_one_of_gammaNaiveAction_hom_app_eq_self (α := (gammaToGammaNaive B N hN).app (op X) α)
-  have h' := congrArg ((gammaToGammaNaive B N hN).app (op X)) h
-  have hcomp := congrArg (fun f : gamma B N ⟶ gammaNaive B N ↦ f.app (op X) α)
-    (gammaAction_hom_comp_gammaToGammaNaive (hN := hN) g)
-  exact hcomp.symm.trans h'
+theorem actsFreely_gammaAction (hN : ∀ b : B, (N : B.residueField b) ≠ 0) :
+    ActsFreely (gammaAction B N) :=
+  .of_hom (gammaToGammaNaive B N hN) gammaAction_hom_comp_gammaToGammaNaive
+    actsFreely_gammaNaiveAction
 
 variable (B N) in
 /-- **`[Γ(N)]` is rigid for `N ≥ 3` where `N` is invertible** (Katz–Mazur, 2.7.2). Over a base `B`
