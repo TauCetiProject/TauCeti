@@ -95,7 +95,7 @@ theorem rightUnitor_comm (X : Inserter F G) :
   rw [← right_unitality G, rightUnitor_naturality, ← right_unitality_hom F]
   simp only [Category.assoc]
 
-instance : MonoidalCategoryStruct (Inserter F G) where
+instance instMonoidalCategoryStruct : MonoidalCategoryStruct (Inserter F G) where
   tensorObj X Y := ⟨δ F X.obj Y.obj ≫ (X.hom ⊗ₘ Y.hom) ≫ μ G X.obj Y.obj⟩
   whiskerLeft X _ _ g := ⟨X.obj ◁ g.hom, by
     simpa using tensorHom_comm (𝟙 X) g⟩
@@ -160,11 +160,11 @@ def projInducingFunctorData : Monoidal.InducingFunctorData (proj F G) where
 
 /-- The inserter of an oplax monoidal functor and a lax monoidal functor is monoidal, with the
 tensor product, unit and structure isomorphisms of `C`. -/
-instance : MonoidalCategory (Inserter F G) :=
+instance instMonoidalCategory : MonoidalCategory (Inserter F G) :=
   Monoidal.induced (proj F G) (projInducingFunctorData F G)
 
 /-- The projection of the inserter to `C` is monoidal. -/
-instance : (proj F G).Monoidal :=
+instance instMonoidalProj : (proj F G).Monoidal :=
   Monoidal.fromInducedMonoidal (proj F G) (projInducingFunctorData F G)
 
 section Braided
@@ -186,7 +186,7 @@ theorem braiding_comm (X Y : Inserter F G) :
 
 /-- The inserter of a braided functor and a lax braided functor is braided, with the braiding of
 `C`. -/
-instance : BraidedCategory (Inserter F G) where
+instance instBraidedCategory : BraidedCategory (Inserter F G) where
   braiding X Y := mkIso (β_ X.obj Y.obj) (braiding_comm X Y)
   braiding_naturality_right X _ _ f := hom_ext
     (BraidedCategory.braiding_naturality_right X.obj f.hom)
@@ -204,7 +204,7 @@ end
 
 /-- The inserter of a braided functor and a lax braided functor out of a symmetric monoidal
 category is symmetric. -/
-instance [SymmetricCategory C] [BraidedCategory D] [F.Braided] [G.LaxBraided] :
+instance instSymmetricCategory [SymmetricCategory C] [BraidedCategory D] [F.Braided] [G.LaxBraided] :
     SymmetricCategory (Inserter F G) where
   symmetry X Y := hom_ext (SymmetricCategory.symmetry X.obj Y.obj)
 
