@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Etale.Proper.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity
 import TauCeti.Analysis.Convex.LocalToGlobal.Operations
 import TauCeti.Geometry.Manifold.Etale.Proper.Coarse
-import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.CategoryTheory.Etale
 
 /-!
 # Convexity of torus moment maps on symplectic orbifolds
@@ -51,8 +51,9 @@ principle applies to `μ'`.
 For the convex hull, let `ξ ∈ 𝔤` generate a dense one-parameter subgroup of `G`. The component of
 `μ'` along `ξ` attains its maximum on `|C|` at the class of an object `x`. Then `x` is a critical
 point of `μ^ξ` on the objects, so it is fixed by `G`. The classes of the fixed objects form a closed
-set, because a connected group preserving an isomorphism class of a proper étale groupoid fixes each
-of its members (`TauCeti.IsProperEtaleGroupoid.mem_fixedPoints_iff_forall_nonempty_hom`).
+set (`TauCeti.isClosed_isomorphismClasses_image_fixedPoints`), because a connected group preserving
+an isomorphism class of an étale groupoid with second countable arrows fixes each of its members
+(`TauCeti.mem_fixedPoints_iff_forall_nonempty_hom`).
 
 ## Main results
 
@@ -60,13 +61,15 @@ The following declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentM
 
 * `exists_isConvexChart_isomorphismClasses`: every point of the coarse space lies in a convexity
   chart of `μ'`.
+* `continuous_toContinuousLinearMap_isomorphismClasses`: `μ'` is continuous, read in the continuous
+  dual `𝔤*`.
 * `convex_range_isomorphismClasses`: the image of `μ'` is convex.
 * `isPreconnected_preimage_singleton_isomorphismClasses`: the fibres of `μ'` are connected.
-* `range_subset_convexHull_image_isomorphismClasses`: the image of `μ'` lies in the convex hull of
-  its values at the points of the coarse space fixed by `G`; the coarse space need not be
-  connected.
-* `range_eq_convexHull_image_isomorphismClasses`: the image of `μ'` is the convex hull of its values
-  at the points of the coarse space fixed by `G`.
+* `range_subset_convexHull_image_fixedPoints_isomorphismClasses`: the image of `μ'` lies in the
+  convex hull of its values at the points of the coarse space fixed by `G`; the coarse space need
+  not be connected.
+* `range_eq_convexHull_image_fixedPoints_isomorphismClasses`: the image of `μ'` is the convex hull
+  of its values at the points of the coarse space fixed by `G`.
 
 ## References
 
@@ -121,7 +124,7 @@ theorem exists_isConvexChart_isomorphismClasses
     ∃ U, q ∈ U ∧
       IsConvexChart (fun q ↦ (LinearMap.toContinuousLinearMap (μ' q) : StrongDual ℝ E)) U := by
   have := IsLieGroupoid.t2Space_objects (I := I') (J := J) (C := C)
-  have hπ := IsProperEtaleGroupoid.isOpenQuotientMap_isomorphismClassesMk I' J (C := C)
+  have hπ := IsLieGroupoid.isOpenQuotientMap_isomorphismClassesMk I' J C
   obtain ⟨x, rfl⟩ := hπ.surjective q
   obtain ⟨U, hxU, hU⟩ := h.exists_isConvexChart hσ hG x
   refine ⟨_, mem_image_of_mem _ hxU,
@@ -129,13 +132,14 @@ theorem exists_isConvexChart_isomorphismClasses
   simpa only [comp_def, hμ'] using hU
 
 omit [I.Boundaryless] [CompactSpace G] in
-/-- The moment map induced on the coarse space is continuous. -/
-private theorem continuous_toContinuousLinearMap_isomorphismClasses
+/-- **Continuity of the orbifold moment map.** Let a commutative Lie group `G` act smoothly on the
+objects of a proper étale Lie groupoid `C` with a two-form `σ`, with a moment map `μ` induced by a
+map `μ'` on the coarse space of `C`. Then `μ'` is continuous, read in the continuous dual `𝔤*`. -/
+theorem continuous_toContinuousLinearMap_isomorphismClasses
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' C) μ)
     (hμ' : ∀ x : C, μ' (Quotient.mk _ x) = μ x) :
     Continuous fun q ↦ (LinearMap.toContinuousLinearMap (μ' q) : StrongDual ℝ E) := by
-  rw [(IsProperEtaleGroupoid.isOpenQuotientMap_isomorphismClassesMk I' J
-    (C := C)).isQuotientMap.continuous_iff]
+  rw [(IsLieGroupoid.isOpenQuotientMap_isomorphismClassesMk I' J C).isQuotientMap.continuous_iff]
   simpa only [comp_def, hμ'] using h.contMDiff_toContinuousLinearMap.continuous
 
 variable [CompactSpace (Quotient (isIsomorphicSetoid C))]
@@ -155,6 +159,8 @@ theorem convex_range_isomorphismClasses
     (hμ' : ∀ x : C, μ' (Quotient.mk _ x) = μ x) :
     Convex ℝ (range μ') := by
   have := IsProperEtaleGroupoid.t2Space_isomorphismClasses I' J (C := C)
+  -- `GroupLieAlgebra I G` is the tangent space of `G` at `1`, which is the model space `E` by
+  -- definition, so the passage between the two duals is the one stated on `E`.
   exact (LinearMap.convex_range_toContinuousLinearMap_iff (W := E)).1 <|
     (h.continuous_toContinuousLinearMap_isomorphismClasses J hμ').isProperMap
       |>.convex_range_of_isConvexChart (h.exists_isConvexChart_isomorphismClasses J hσ hG hμ')
@@ -176,6 +182,7 @@ theorem isPreconnected_preimage_singleton_isomorphismClasses
       (h.exists_isConvexChart_isomorphismClasses J hσ hG hμ')
       (LinearMap.toContinuousLinearMap ν) using 1
   ext q
+  -- `GroupLieAlgebra I G` is the tangent space of `G` at `1`, which is `E` by definition.
   exact (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).injective.eq_iff.symm
 
 end Connected
@@ -189,31 +196,30 @@ its objects. Let a compact connected commutative Lie group `G`, a torus, act smo
 objects, carrying isomorphic objects to isomorphic objects, with a moment map `μ` induced by a map
 `μ'` on the coarse space. Then the image of `μ'` lies in the convex hull of its values at the points
 of the coarse space fixed by `G`. -/
-theorem range_subset_convexHull_image_isomorphismClasses
+theorem range_subset_convexHull_image_fixedPoints_isomorphismClasses
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' C) μ) (hσ : σ.IsNondegenerate)
     (hiso : ∀ (g : G) {x y : C}, (x ⟶ y) → Nonempty (g • x ⟶ g • y))
     (hμ' : ∀ x : C, μ' (Quotient.mk _ x) = μ x) :
     range μ' ⊆ convexHull ℝ (μ' '' (Quotient.mk _ '' fixedPoints G C)) := by
   have := IsLieGroupoid.t2Space_objects (I := I') (J := J) (C := C)
+  have := IsLieGroupoid.secondCountableTopology_objects I' J C
+  have := IsLieGroupoid.secondCountableTopology_arrows (I := I') (J := J) (C := C)
+  have : LocallyCompactSpace C := Manifold.locallyCompact_of_finiteDimensional I'
+  -- A regular second countable space is normal, so the objects are completely regular.
+  have : T4Space C := { }
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have : IsMulCommutative G := ⟨⟨mul_comm⟩⟩
   have : ContinuousSMul G C := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
-  have hπ := IsProperEtaleGroupoid.isOpenQuotientMap_isomorphismClassesMk I' J (C := C)
-  -- An object isomorphic to a fixed object is fixed, so the classes of the fixed objects form a
-  -- closed set.
-  have hF : IsClosed (Quotient.mk (isIsomorphicSetoid C) '' fixedPoints G C) := by
-    rw [← hπ.isQuotientMap.isClosed_preimage]
-    convert isClosed_fixedPoints_of_continuousConstSMul (M := G) (X := C) using 1
-    refine (subset_preimage_image _ _).antisymm' ?_
-    rintro y ⟨x, hx, hxy⟩
-    obtain ⟨e⟩ := Quotient.exact hxy
-    refine (IsProperEtaleGroupoid.mem_fixedPoints_iff_forall_nonempty_hom I' J).2 fun g ↦ ?_
-    obtain ⟨f⟩ := hiso g e.hom
-    exact ⟨e.inv ≫ eqToHom (hx g).symm ≫ f⟩
-  have hcont (ξ : GroupLieAlgebra I G) : Continuous fun q ↦ μ' q ξ := by
-    rw [hπ.isQuotientMap.continuous_iff]
-    simpa only [comp_def, hμ'] using (h.contMDiff ξ).continuous
+  have hπ := IsLieGroupoid.isOpenQuotientMap_isomorphismClassesMk I' J C
+  have hF := isClosed_isomorphismClasses_image_fixedPoints
+    (IsProperEtaleGroupoid.isLocalDiffeomorph_source (I := I') (J := J) (C := C)).isLocalHomeomorph
+      hiso
+  -- `ξ : GroupLieAlgebra I G` is a vector of the model space `E`, by definition of the tangent
+  -- space at `1`, so it can be fed to the continuous functionals on `E`.
+  have hcont (ξ : GroupLieAlgebra I G) : Continuous fun q ↦ μ' q ξ :=
+    (ContinuousLinearMap.apply ℝ ℝ (show E from ξ)).continuous.comp
+      (h.continuous_toContinuousLinearMap_isomorphismClasses J hμ')
   rintro _ ⟨p, rfl⟩
   refine hF.isCompact.mem_convexHull_image_of_dense (fun ξ ↦ (hcont ξ).continuousOn)
     (dense_setOf_criticalPoints_eq_fixedPoints G h hσ) fun ξ hξ ↦ ?_
@@ -233,8 +239,8 @@ compact connected commutative Lie group `G`, a torus, act smoothly on the object
 and carrying isomorphic objects to isomorphic objects, with a moment map `μ` induced by a map `μ'`
 on the coarse space. Then the image of `μ'` is the convex hull of its values at the points of the
 coarse space fixed by `G`; these are the classes of the objects fixed by `G`
-(`TauCeti.IsProperEtaleGroupoid.mem_fixedPoints_iff_forall_nonempty_hom`). -/
-theorem range_eq_convexHull_image_isomorphismClasses
+(`TauCeti.mem_fixedPoints_iff_forall_nonempty_hom`). -/
+theorem range_eq_convexHull_image_fixedPoints_isomorphismClasses
     [PreconnectedSpace (Quotient (isIsomorphicSetoid C))]
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' C) μ) (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : C ↦ g • x)
@@ -242,7 +248,8 @@ theorem range_eq_convexHull_image_isomorphismClasses
     (hiso : ∀ (g : G) {x y : C}, (x ⟶ y) → Nonempty (g • x ⟶ g • y))
     (hμ' : ∀ x : C, μ' (Quotient.mk _ x) = μ x) :
     range μ' = convexHull ℝ (μ' '' (Quotient.mk _ '' fixedPoints G C)) :=
-  (h.range_subset_convexHull_image_isomorphismClasses J hσ.isNondegenerate hiso hμ').antisymm
+  (h.range_subset_convexHull_image_fixedPoints_isomorphismClasses J hσ.isNondegenerate hiso
+    hμ').antisymm
     (convexHull_min (image_subset_range μ' _) (h.convex_range_isomorphismClasses J hσ hG hμ'))
 
 end SmoothTwoForm.IsMomentMap

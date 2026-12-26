@@ -860,6 +860,8 @@ theorem convex_range (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I'
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) :
     Convex ℝ (range μ) := by
   have hc := h.convex_range_toContinuousLinearMap hσ hG
+  -- `GroupLieAlgebra I G` is the tangent space of `G` at `1`, which is the model space `E` by
+  -- definition, so the passage between the two duals is the one stated on `E`.
   exact (LinearMap.convex_range_toContinuousLinearMap_iff (W := E)).1 hc
 
 /-- **Connectedness of the fibres of torus moment maps, in the continuous dual.** Let a compact
