@@ -5,18 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Localization.HomotopyColimits
+public import TauCeti.CategoryTheory.Localization.Homotopy.Colimits
 public import Mathlib.CategoryTheory.Functor.Derived.Adjunction
 public import TauCeti.CategoryTheory.Limits.HasLimits
-public import Mathlib.CategoryTheory.Yoneda
 
 /-!
 # Derived colimits and homotopy-colimit cocones
 
 An adjunction `adj` between a left derived colimit functor and the localized constant-diagram
 functor, compatible with `α` via `hunit`, detects homotopy-colimit cocones by invertibility of the
-derived comparison. This is the Hom-universal-property form of Cisinski, *Higher Categories and
-Homotopical Algebra*, Definition 2.3.20 and §2.3.14.
+derived comparison. Mathlib's `CategoryTheory.Adjunction.derived` constructs adjunctions of this
+kind, and `CategoryTheory.Adjunction.derivedη_fac_app` is the corresponding compatibility of the
+unit.
+
+## References
+
+* D.-C. Cisinski, *Higher Categories and Homotopical Algebra*, Cambridge Studies in Advanced
+  Mathematics 180, Cambridge University Press, 2019, §2.3.14 and Definition 2.3.20.
 -/
 
 public section
@@ -72,8 +77,8 @@ lemma homEquiv_derivedColimitComparison {F : J ⥤ C} (c : Cocone F) :
   simp only [← Category.assoc, ← LJ.map_comp,
     colimConstAdj_unit_comp_const_map_desc, homotopyColimitCoconeι_eq]
 
-/-- Transporting a map postcomposed with the derived-colimit comparison through the derived
-adjunction gives the homotopy-colimit Hom map of that map. -/
+/-- The derived-adjunction Hom equivalence sends the derived-colimit comparison followed by `f` to
+`homotopyColimitMap W L LJ c f`. -/
 @[simp]
 lemma homEquiv_derivedColimitComparison_comp {F : J ⥤ C} (c : Cocone F)
     {Y : D} (f : L.obj c.pt ⟶ Y) :
@@ -84,7 +89,7 @@ lemma homEquiv_derivedColimitComparison_comp {F : J ⥤ C} (c : Cocone F)
 
 /-- At each target, precomposition with the derived-colimit comparison is bijective exactly when
 the cocone's homotopy-colimit Hom map is bijective. -/
-lemma bijective_comp_derivedColimitComparison_iff {F : J ⥤ C} (c : Cocone F) (Y : D) :
+lemma derivedColimitComparison_comp_bijective_iff {F : J ⥤ C} (c : Cocone F) (Y : D) :
     Function.Bijective (fun f : L.obj c.pt ⟶ Y ↦ derivedColimitComparison L LJ α c ≫ f) ↔
       Function.Bijective (homotopyColimitMap W L LJ c (Y := Y)) := by
   let e := adj.homEquiv (LJ.obj F) Y
@@ -96,19 +101,18 @@ lemma bijective_comp_derivedColimitComparison_iff {F : J ⥤ C} (c : Cocone F) (
   exact (Equiv.comp_bijective _ e).symm
 
 /-- If `adj` is compatible with `α` via `hunit`, then a cocone exhibits a homotopy colimit
-exactly when its derived-colimit comparison is invertible. This is Cisinski's criterion in
-*Higher Categories and Homotopical Algebra*, Definition 2.3.20 and §2.3.14. -/
+exactly when its derived-colimit comparison is invertible. -/
 theorem isHomotopyColimitCocone_iff_isIso_derivedColimitComparison
     {F : J ⥤ C} (c : Cocone F) :
     IsHomotopyColimitCocone W L LJ c ↔ IsIso (derivedColimitComparison L LJ α c) := by
   rw [isIso_iff_coyoneda_map_bijective]
   constructor
   · intro h Y
-    exact (bijective_comp_derivedColimitComparison_iff W L LJ adj hunit c Y).2
+    exact (derivedColimitComparison_comp_bijective_iff W L LJ adj hunit c Y).2
       (IsHomotopyColimitCocone.bijective W L LJ h Y)
   · intro h
     apply IsHomotopyColimitCocone.of_bijective
     intro Y
-    exact (bijective_comp_derivedColimitComparison_iff W L LJ adj hunit c Y).1 (h Y)
+    exact (derivedColimitComparison_comp_bijective_iff W L LJ adj hunit c Y).1 (h Y)
 
 end CategoryTheory.Localization
