@@ -12,6 +12,8 @@ public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.Univer
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart.Basic
 public import TauCeti.RingTheory.Etale.Coordinates
 
+import TauCeti.RingTheory.Ideal.Radical
+
 /-!
 # Universal points of restriction to Hodge–Tate pairs
 
@@ -75,8 +77,7 @@ theorem existsUnique_hom_map_pt_eq {n : ℕ} (a : EtaleChart W n) {c : PadicTest
       W.map (s ≫ (pairAlg hker hτ ρ).map g).op.op a.pt = z ∧ g.testHom = f := by
   obtain ⟨χ, hχ, hχπ⟩ := a.exists_map_pt_eq_of_surjective ((pairAlgToGeneric hker hτ ρ).app D)
     (pairAlgToGeneric_app_surjective hker hτ ρ D)
-    (fun x hx ↦ have ⟨m, hm⟩ := isNilpotent_ker_pairAlgToGeneric_app hker hτ ρ D
-      ⟨m, hm ▸ Ideal.pow_mem_pow hx m⟩) hz
+    (Ideal.le_nilradical_of_isNilpotent (isNilpotent_ker_pairAlgToGeneric_app hker hτ ρ D)) hz
   have hχ' (i : Fin n) : D.pairRingToGeneric (χ.hom (a.coord i)) =
       genericRingMap (c := c) f (c.thickeningProj (b i)) := by
     have h := congrArg (fun φ ↦ φ.hom (a.coord i)) hχπ
