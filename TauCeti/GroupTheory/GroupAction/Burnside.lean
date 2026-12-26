@@ -13,6 +13,7 @@ public import Mathlib.Algebra.Group.Action.Sigma
 public import Mathlib.Algebra.Group.Action.Sum
 public import Mathlib.Data.Set.Card
 import Mathlib.Algebra.Group.Pointwise.Set.Card
+import Mathlib.Basic.Finite.Sum
 import Mathlib.GroupTheory.GroupAction.FixedPoints
 import Mathlib.Logic.Equiv.Sigma
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
@@ -44,6 +45,11 @@ Weighting the points instead, by a function `f : X → M` constant on the orbits
 count gives `∑ g, ∑ x ∈ X^g, f x = |G| • ∑_{orbits} f x`, since by orbit–stabilizer the
 stabilizers of the points of one orbit have orders summing to `|G|`.
 
+Counting only the pairs whose point lies in a given set of orbits gives `|G|` times the number of
+those orbits. For the orbits with nontrivial stabilizers this bounds their number by
+`2 / |G| * ∑ g ≠ 1, |X^g|`: the pairs `(1, x)` with `x` in such an orbit are at most as many as the
+pairs `(g, x)` with `g ≠ 1`.
+
 ## Main statements
 
 * `TauCeti.fixedBy_prod`: the fixed points of `g` on `X × Y` are the product of its fixed points
@@ -59,6 +65,10 @@ stabilizers of the points of one orbit have orders summing to `|G|`.
   depends only on the orbit.
 * `TauCeti.sum_sum_fixedBy_eq_natCard_nsmul_sum_quotient`: Burnside's lemma with weights on the
   points, `∑ g, ∑ x ∈ X^g, f x = |G| • ∑_{orbits} f x` for `f` constant on the orbits.
+* `TauCeti.natCard_subtype_orbitRelQuotient_mul_natCard`: Burnside's lemma for the orbits with a
+  given property.
+* `TauCeti.natCard_orbitRelQuotient_stabilizer_ne_bot_mul_natCard_le`: the number of orbits with
+  nontrivial stabilizers, times `|G|`, is at most `2 * ∑ g ≠ 1, |X^g|`.
 * `Subgroup.sum_card_fixedBy_quotient_nsmul`: the twisted Burnside lemma on a coset space `G ⧸ H`.
 
 ## Implementation notes
@@ -216,6 +226,65 @@ theorem sum_sum_fixedBy_eq_natCard_nsmul_sum_quotient [Fintype X]
   rw [smul_smul, Nat.card_coe_set_eq, ← index_stabilizer, Subgroup.index_mul_card]
 
 end Twisted
+
+section Orbits
+
+variable {X}
+
+/-- **Burnside's lemma on a set of orbits.** For any property `p` of orbits, the number of orbits
+with `p` times the order of `G` is the number of pairs `(g, x)` with `g • x = x` for which the
+orbit of `x` has `p`. No finiteness is needed, as `Nat.card` vanishes on infinite types. -/
+theorem natCard_subtype_orbitRelQuotient_mul_natCard (p : orbitRel.Quotient G X → Prop) :
+    Nat.card {ω // p ω} * Nat.card G =
+      Nat.card {q : Σ g : G, fixedBy X g // p ⟦(q.snd : X)⟧} := by
+  -- Mathlib states no evaluation lemma for `sigmaFixedByEquivOrbitsProdGroup`, so the definition
+  -- must be unfolded: its first component is the orbit of the fixed point.
+  have hfst (q : Σ g : G, fixedBy X g) :
+      (sigmaFixedByEquivOrbitsProdGroup G X q).fst = ⟦(q.snd : X)⟧ := rfl
+  rw [← Nat.card_prod]
+  exact Nat.card_congr (Equiv.prodSubtypeFstEquivSubtypeProd.symm.trans
+    ((sigmaFixedByEquivOrbitsProdGroup G X).subtypeEquiv fun q ↦ by rw [hfst]).symm)
+
+/-- **Orbits with a nontrivial stabilizer are few when nonidentity elements fix few points.** For
+a finite group `G` acting on `X`, the number of orbits containing a point with nontrivial
+stabilizer, times the order of `G`, is at most twice the sum over `g ≠ 1` of the number of fixed
+points of `g`. If there are infinitely many such orbits, their `Nat.card` is `0`. -/
+theorem natCard_orbitRelQuotient_stabilizer_ne_bot_mul_natCard_le [Fintype G] [DecidableEq G] :
+    Nat.card {ω : orbitRel.Quotient G X // ∃ x, ⟦x⟧ = ω ∧ stabilizer G x ≠ ⊥} * Nat.card G ≤
+      2 * ∑ g ∈ Finset.univ.erase (1 : G), Nat.card (fixedBy X g) := by
+  rw [natCard_subtype_orbitRelQuotient_mul_natCard]
+  set T := {q : Σ g : G, fixedBy X g // ∃ x, (⟦x⟧ : orbitRel.Quotient G X) = ⟦(q.snd : X)⟧ ∧
+    stabilizer G x ≠ ⊥}
+  rcases finite_or_infinite T with hT | hT
+  swap
+  · simp
+  -- A pair `(g, x)` in `T` has `g ≠ 1`, or `g = 1` and `x` is fixed by some `b ≠ 1`.
+  let U := Σ g : {g : G // g ≠ 1}, fixedBy X (g : G)
+  have hU (u : U) : stabilizer G (u.snd : X) ≠ ⊥ :=
+    Subgroup.ne_bot_iff_exists_ne_one.2 ⟨⟨u.fst, u.snd.property⟩, fun h ↦
+      u.fst.property (congrArg Subtype.val h)⟩
+  let i : U → T := fun u ↦ ⟨⟨u.fst, u.snd⟩, u.snd, rfl, hU u⟩
+  let j : U → T := fun u ↦ ⟨⟨1, u.snd, one_smul G _⟩, u.snd, rfl, hU u⟩
+  have hij : Function.Surjective (Sum.elim i j) := by
+    rintro ⟨⟨g, x⟩, y, hy, hs⟩
+    by_cases hg : g = 1
+    · subst hg
+      obtain ⟨a, rfl⟩ := Quotient.exact hy
+      have hx : stabilizer G (x : X) ≠ ⊥ := fun h ↦ hs <| by
+        rw [stabilizer_smul_eq_stabilizer_map_conj, h, Subgroup.map_bot]
+      obtain ⟨⟨b, hb⟩, hb1⟩ := Subgroup.ne_bot_iff_exists_ne_one.1 hx
+      exact ⟨.inr ⟨⟨b, fun h ↦ hb1 (Subtype.ext h)⟩, x, hb⟩, rfl⟩
+    · exact ⟨.inl ⟨⟨g, hg⟩, x⟩, rfl⟩
+  have : Finite U := .of_injective i fun u v h ↦
+    (Subtype.val_injective.sigma_map fun _ ↦ Function.injective_id) (congrArg Subtype.val h)
+  have (g : {g : G // g ≠ 1}) : Finite (fixedBy X (g : G)) :=
+    .of_injective (Sigma.mk g : _ → U) sigma_mk_injective
+  calc Nat.card T ≤ Nat.card (U ⊕ U) := Nat.card_le_card_of_surjective _ hij
+    _ = 2 * ∑ g ∈ Finset.univ.erase (1 : G), Nat.card (fixedBy X g) := by
+      rw [Nat.card_sum, ← two_mul, Nat.card_sigma,
+        Finset.sum_subtype (p := (· ≠ 1)) _ (by simp) fun g ↦ Nat.card (fixedBy X g)]
+
+end Orbits
 
 end TauCeti
 
