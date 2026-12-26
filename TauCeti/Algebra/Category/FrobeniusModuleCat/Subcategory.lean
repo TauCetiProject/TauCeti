@@ -278,6 +278,22 @@ theorem frobeniusDual_coevaluation_hom (M : P.FullSubcategory) :
     (η_ M Mᘁ).hom = η_ M.obj M.obj.dual :=
   ObjectProperty.exactPairingFullSubcategory_coevaluation_hom M M.frobeniusDual
 
+open scoped TensorProduct in
+/-- The categorical right mate acts on linear forms by precomposition. -/
+theorem rightAdjointMate_apply {M N : P.FullSubcategory} (f : M ⟶ N)
+    (φ : Module.Dual S N.obj.carrier)
+    (v : M.obj.carrier) :
+    (show Module.Dual S M.obj.carrier from (fᘁ).hom.hom.f.hom φ) v = φ (f.hom.hom.f.hom v) := by
+  have h := congrArg (fun u ↦ u.hom.hom.f) (rightAdjointMate_comp_evaluation f)
+  rw [comp_hom, comp_hom, frobeniusDual_evaluation_hom, frobeniusDual_evaluation_hom,
+    TauCeti.FrobeniusModuleCat.comp_hom_f, TauCeti.FrobeniusModuleCat.comp_hom_f] at h
+  -- Whiskering in the full subcategory wraps the ambient map in homMk.
+  erw [ObjectProperty.homMk_hom, ObjectProperty.homMk_hom, whiskerRight_hom_f,
+    whiskerLeft_hom_f] at h
+  have he := congrArg (fun u ↦ u.hom (φ ⊗ₜ[S] v)) h
+  exact ((M.obj.evaluation_hom_f_tmul _ _).symm.trans he).trans
+    (N.obj.evaluation_hom_f_tmul _ _)
+
 end CategoryTheory.ObjectProperty.FullSubcategory
 
 namespace TauCeti.FrobeniusModuleCat
