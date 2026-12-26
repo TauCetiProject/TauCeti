@@ -40,9 +40,9 @@ open Finset OrderDual Polynomial
 
 namespace TauCeti.Arrangement
 
-section Whitney
+section Semiring
 
-variable {K ι d : Type*} [Field K] [Fintype ι] [Fintype d] (A : Arrangement K ι d)
+variable {K ι d : Type*} [Semiring K] [Fintype ι] [Fintype d] (A : Arrangement K ι d)
 
 omit [Fintype ι] in
 /-- Summing over the fibres of `B ↦ ∩B` above a finite set `t` of the intersection poset that
@@ -117,6 +117,12 @@ theorem mu_space_eq_sum {R : Type*} [Ring R] [DecidableEq A.IntersectionPoset]
   rw [sum_Icc_sum_eq, filter_subset_flat_eq_powerset, sum_powerset_neg_one_pow_card_of_ring]
   exact if_congr (filter_subset_hyperplane_eq_empty_iff A Y) rfl rfl
 
+end Semiring
+
+section Field
+
+variable {K ι d : Type*} [Field K] [Fintype ι] [Fintype d] (A : Arrangement K ι d)
+
 open Classical in
 /-- **Whitney's formula** for the characteristic polynomial of an arrangement:
 `χ_A(q) = ∑_B (-1)^|B| q^(dim ∩B)`, the sum over the sets `B` of indices whose hyperplanes have a
@@ -135,7 +141,7 @@ theorem charPoly_eq_sum :
     exact IntersectionPoset.nonempty X
   · rw [← (mem_filter.1 hB).2.2, ofDual_toDual, map_pow, map_neg, map_one]
 
-end Whitney
+end Field
 
 /-- The empty arrangement in `d → K` has characteristic polynomial `q^|d|`. -/
 theorem charPoly_of_isEmpty {K ι d : Type*} [Field K] [IsEmpty ι] [Fintype d]
