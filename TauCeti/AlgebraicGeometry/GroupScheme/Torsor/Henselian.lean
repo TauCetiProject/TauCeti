@@ -16,12 +16,12 @@ import TauCeti.CategoryTheory.Comma.Over.Pullback
 # Torsors over henselian local rings
 
 Let `R` be a henselian local ring with residue field `κ` and `G` a smooth group scheme over
-`Spec R`. A `G`-torsor `X` is smooth over `R`, so by Hensel's lemma every `κ`-point of its special
-fibre lifts to a section: `X` is trivial exactly when its special fibre is. More precisely, the
-special fibre determines a `G`-torsor up to isomorphism when `G` is affine: the equivariant
-morphisms `X ⟶ Y` are the sections of the contracted product `X ×^G Y`, which is again smooth over
-`R`, so an equivariant morphism of special fibres implies an equivariant morphism over `R`. This
-is the injectivity of the restriction map `H¹(R, G) → H¹(κ, G)`.
+`Spec R`. All torsors here are for the fppf topology. A `G`-torsor `X` is smooth over `R`, so by
+Hensel's lemma every `κ`-point of its special fibre lifts to a section: `X` is trivial exactly when
+its special fibre is. More precisely, the special fibre determines a `G`-torsor up to isomorphism
+when `G` is affine: the equivariant morphisms `X ⟶ Y` are the sections of the contracted product
+`X ×^G Y`, which is again smooth over `R`, so an equivariant morphism of special fibres implies an
+equivariant morphism over `R`. This is the injectivity of the restriction map `H¹(R, G) → H¹(κ, G)`.
 
 When `κ` is finite, Lang's theorem supplies `κ`-points. So for `G` smooth and commutative with
 connected special fibre every `G`-torsor has a section over `R`, and `H¹(R, G) = 1` for `G` affine.
@@ -76,7 +76,7 @@ theorem exists_comp_hom_eq_iff_localClosedPoint [Smooth G.X.hom]
     (h : (Scheme.fppfTopology.over S).IsTorsor G X) :
     (∃ s : Spec R ⟶ X.left, s ≫ X.hom = j) ↔
       ∃ x : Spec (.of (ResidueField R)) ⟶ X.left, x ≫ X.hom = R.localClosedPoint ≫ j := by
-  have := smooth_of_isTorsor h
+  have := smooth_of_isTorsor Scheme.fppfTopology_le_fpqcTopology h
   refine ⟨fun ⟨s, hs⟩ ↦ ⟨R.localClosedPoint ≫ s, by rw [Category.assoc, hs]⟩, fun ⟨x, hx⟩ ↦ ?_⟩
   obtain ⟨s, hs, -⟩ := R.exists_lift_localClosedPoint_comp j X.hom x hx
   exact ⟨s, hs⟩
@@ -154,8 +154,8 @@ theorem mk_toTorsor_eq_mk_toTorsor_iff_pullback_localClosedPoint [IsAffineHom G.
     Sheaf.NonabelianH1.mk hX.toTorsor.{w} = Sheaf.NonabelianH1.mk hY.toTorsor.{w} ↔
       Sheaf.NonabelianH1.mk (isTorsor_pullback_obj R.localClosedPoint hX).toTorsor.{w} =
         Sheaf.NonabelianH1.mk (isTorsor_pullback_obj R.localClosedPoint hY).toTorsor.{w} := by
-  have := isAffineHom_of_isTorsor hY
-  have := smooth_of_isTorsor hY
+  have := isAffineHom_of_isTorsor Scheme.fppfTopology_le_fpqcTopology hY
+  have := smooth_of_isTorsor Scheme.fppfTopology_le_fpqcTopology hY
   let F := Over.pullback R.localClosedPoint
   let : ModObj (F.mapGrp.obj G).X (F.obj X) := F.modObjObj G.X X
   let : ModObj (F.mapGrp.obj G).X (F.obj Y) := F.modObjObj G.X Y

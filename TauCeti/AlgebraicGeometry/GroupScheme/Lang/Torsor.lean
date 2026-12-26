@@ -13,11 +13,11 @@ import TauCeti.AlgebraicGeometry.RationalPoint.Image
 /-!
 # Torsors over a finite field
 
-Let `G` be a group scheme over a finite field `k` with `q` elements, `F` the `q`-power Frobenius
-and `X` a `G`-torsor. A point `x` of `X` over a nonempty `k`-scheme `T` differs from its
-Frobenius transform by a point `c` of `G`, `F(x) = c • x`. The point `g • x` is fixed by Frobenius
-exactly when `F(g) * c = g`, and a Frobenius-fixed point comes from a rational point. So `X` has a
-rational point if and only if this equation has a solution `g` over `T`
+Let `G` be a group scheme over a finite field `k` with `q` elements, `F` the `q`-power Frobenius and
+`X` a `G`-torsor for the fppf topology. A point `x` of `X` over a nonempty `k`-scheme `T` differs
+from its Frobenius transform by a point `c` of `G`, `F(x) = c • x`. The point `g • x` is fixed by
+Frobenius exactly when `F(g) * c = g`, and a Frobenius-fixed point comes from a rational point. So
+`X` has a rational point if and only if this equation has a solution `g` over `T`
 (`TauCeti.GroupScheme.nonempty_rationalPoint_iff_exists_qPowerFrobeniusOver_comp_mul_eq`).
 
 For commutative `G` the equation says `F(g) / g = c⁻¹`, so it is solved over an algebraic closure
@@ -101,8 +101,8 @@ theorem nonempty_rationalPoint_of_isTorsor [Finite k] [IsCommMonObj G.X]
   let Ω := AlgebraicClosure k
   let T := Over.mk (Spec.algebraMap k Ω)
   have : Nonempty T.left := inferInstanceAs (Nonempty (Spec (.of Ω)))
-  have := surjective_of_isTorsor h
-  have := locallyOfFinitePresentation_of_isTorsor h
+  have := surjective_of_isTorsor Scheme.fppfTopology_le_fpqcTopology h
+  have := locallyOfFinitePresentation_of_isTorsor Scheme.fppfTopology_le_fpqcTopology h
   obtain ⟨x₀, hx₀⟩ := (X.hom.exists_comp_eq_iff_mem_range T.hom).2 (X.hom.surjective _)
   let x : T ⟶ X := Over.homMk x₀ hx₀
   obtain ⟨c, hc, -⟩ := h.existsUnique_smul_eq x (qPowerFrobeniusOver k a ha T ≫ x)

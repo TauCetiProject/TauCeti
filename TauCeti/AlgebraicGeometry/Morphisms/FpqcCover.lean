@@ -9,6 +9,8 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 import Mathlib.CategoryTheory.Sites.EffectiveEpimorphic
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
+import TauCeti.CategoryTheory.Sites.Precoverage
+import TauCeti.CategoryTheory.Sites.Sieves.Basic
 
 /-!
 # Fpqc covers by a single morphism
@@ -22,10 +24,20 @@ quasi-compact, and Mathlib's descent results are stated separately for quasi-com
 for morphisms locally of finite presentation. This class allows descent arguments to treat them
 together.
 
+Fpqc covers describe the covering sieves of the fpqc topology. Every such sieve on `X` contains a
+family `Yᵢ ⟶ X` for which `∐ Yᵢ ⟶ X` is an fpqc cover, and a morphism, flat or not, generates a
+covering sieve if and only if some fpqc cover factors through it.
+
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.isFpqcCover_iff_singleton_mem_fpqcPrecoverage`: fpqc covers are the
   morphisms which by themselves are coverings for Mathlib's fpqc precoverage.
+* `TauCeti.AlgebraicGeometry.isFpqcCover_iff_flat_and_generate_singleton_mem_fpqcTopology`: fpqc
+  covers are the flat morphisms which generate a covering sieve of the fpqc topology.
+* `TauCeti.AlgebraicGeometry.Scheme.exists_isFpqcCover_sigmaDesc_of_mem_fpqcTopology`: an fpqc
+  covering sieve of `X` contains a small family `Yᵢ ⟶ X` such that `∐ Yᵢ ⟶ X` is an fpqc cover.
+* `AlgebraicGeometry.Scheme.Hom.generate_singleton_mem_fpqcTopology_iff`: a morphism generates an
+  fpqc covering sieve if and only if some fpqc cover factors through it.
 * `TauCeti.AlgebraicGeometry.IsFpqcCover.of_quasiCompact` and
   `TauCeti.AlgebraicGeometry.IsFpqcCover.of_universallyOpen`: the two sources of fpqc covers.
 * `TauCeti.AlgebraicGeometry.IsFpqcCover.sigmaDesc`: the coproduct of the members of an open cover
@@ -103,13 +115,69 @@ theorem _root_.TauCeti.AlgebraicGeometry.isFpqcCover_iff_singleton_mem_fpqcPreco
     obtain ⟨hs, hf⟩ := (Scheme.singleton_mem_precoverage_iff _ f).mp h₂
     exact ⟨hf, ⟨hs⟩, hqc.mp h₁⟩
 
+/-- A morphism is an fpqc cover if and only if it is flat and generates a covering sieve of the fpqc
+topology. -/
+theorem
+    _root_.TauCeti.AlgebraicGeometry.isFpqcCover_iff_flat_and_generate_singleton_mem_fpqcTopology
+    (f : X ⟶ Y) :
+    IsFpqcCover f ↔ Flat f ∧ Sieve.generate (Presieve.singleton f) ∈ Scheme.fpqcTopology Y := by
+  refine ⟨fun h ↦ ⟨h.flat, Precoverage.generate_mem_toGrothendieck
+    ((isFpqcCover_iff_singleton_mem_fpqcPrecoverage f).mp h)⟩, fun ⟨_, hf⟩ ↦ ?_⟩
+  rw [Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition] at hf
+  obtain ⟨R, hR, hle⟩ := hf
+  rw [Scheme.fpqcPrecoverage] at hR
+  obtain ⟨𝒰, _, rfl⟩ :=
+    (Scheme.mem_propQCPrecoverage_iff_exists_quasiCompactCover
+      (P := show MorphismProperty Scheme.{u} from @Flat)).mp hR
+  -- Each member of the covering family `𝒰` factors through `f`.
+  have hU (k : 𝒰.I₀) : ∃ l : 𝒰.X k ⟶ X, l ≫ f = 𝒰.f k :=
+    (Sieve.generateSingleton_eq f).le _ (hle _ _ ⟨k⟩)
+  choose l hl using hU
+  refine ⟨‹_›, ⟨fun y ↦ ?_⟩, .of_hom (𝒱 := 𝒰.toPreZeroHypercover) ⟨fun _ ↦ ⟨⟩, l, hl⟩⟩
+  obtain ⟨k, z, rfl⟩ := 𝒰.exists_eq y
+  exact ⟨l k z, by rw [← Scheme.Hom.comp_apply, hl]⟩
+
+/-- Every covering sieve of the fpqc topology on `X` contains a family of morphisms `fᵢ : Yᵢ ⟶ X`,
+indexed by a type in the universe of `X`, such that the morphism `∐ Yᵢ ⟶ X` is an fpqc cover. -/
+theorem _root_.TauCeti.AlgebraicGeometry.Scheme.exists_isFpqcCover_sigmaDesc_of_mem_fpqcTopology
+    {R : Sieve X} (hR : R ∈ Scheme.fpqcTopology X) :
+    ∃ (ι : Type u) (Y : ι → Scheme.{u}) (f : ∀ i, Y i ⟶ X),
+      (∀ i, R (f i)) ∧ IsFpqcCover (Sigma.desc f) := by
+  rw [Scheme.fpqcTopology_eq_propQCTopology] at hR
+  -- Instance search finds the smallness of the precoverage once the type of `@Flat` is written out.
+  obtain ⟨ι, Y, f, hf, hle, _⟩ :=
+    Precoverage.exists_ofArrows_le_of_mem_toGrothendieck_of_le.{u}
+      (Scheme.propQCPrecoverage (show MorphismProperty Scheme.{u} from @Flat)) @Flat
+      (Scheme.propQCPrecoverage_le_precoverage.trans inf_le_right) hR
+  refine ⟨ι, Y, f, fun i ↦ hle _ (Sieve.ofArrows_mk _ _ i),
+    (isFpqcCover_iff_flat_and_generate_singleton_mem_fpqcTopology _).2 ⟨inferInstance, ?_⟩⟩
+  rw [Scheme.fpqcTopology_eq_propQCTopology, Sieve.generateSingleton_eq]
+  exact GrothendieckTopology.superset_covering _
+    (Sieve.ofArrows_le_iff.2 fun i ↦ ⟨Sigma.ι Y i, Sigma.ι_comp_desc _ _⟩) hf
+
+/-- A morphism `f` generates a covering sieve of the fpqc topology if and only if some fpqc cover
+factors through `f`. The morphism `f` need not be flat. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.generate_singleton_mem_fpqcTopology_iff (f : X ⟶ Y) :
+    Sieve.generate (Presieve.singleton f) ∈ Scheme.fpqcTopology Y ↔
+      ∃ (Z : Scheme.{u}) (g : Z ⟶ X), IsFpqcCover (g ≫ f) := by
+  refine ⟨fun hf ↦ ?_, fun ⟨Z, g, hg⟩ ↦ ?_⟩
+  · obtain ⟨ι, Z, q, hq, hq'⟩ :=
+      TauCeti.AlgebraicGeometry.Scheme.exists_isFpqcCover_sigmaDesc_of_mem_fpqcTopology hf
+    have hf' (i : ι) : ∃ a : Z i ⟶ X, a ≫ f = q i := (Sieve.generateSingleton_eq f).le _ (hq i)
+    choose a ha using hf'
+    refine ⟨∐ Z, Sigma.desc a, ?_⟩
+    rwa [show Sigma.desc a ≫ f = Sigma.desc q by ext1; simp [ha]]
+  · refine Scheme.fpqcTopology.superset_covering ?_
+      ((isFpqcCover_iff_flat_and_generate_singleton_mem_fpqcTopology _).1 hg).2
+    rw [Sieve.generate_le_iff, Presieve.singleton_le_iff, Sieve.generateSingleton_eq]
+    exact ⟨g, rfl⟩
+
 /-- Fpqc covers are effective epimorphisms. -/
 instance effectiveEpi (f : X ⟶ Y) [IsFpqcCover f] : EffectiveEpi f := by
   rw [← Sieve.effectiveEpimorphic_singleton,
     Presieve.EffectiveEpimorphic.iff_forall_isSheafFor_yoneda]
   exact fun Z ↦ (GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable _).isSheafFor _
-    (Precoverage.generate_mem_toGrothendieck
-      ((isFpqcCover_iff_singleton_mem_fpqcPrecoverage f).mp ‹_›))
+    ((isFpqcCover_iff_flat_and_generate_singleton_mem_fpqcTopology f).mp ‹_›).2
 
 /-- Every quasi-compact open of the target of an fpqc cover is the image of a quasi-compact open. -/
 theorem exists_isCompact_image_eq (f : X ⟶ Y) [IsFpqcCover f] {U : Y.Opens}
