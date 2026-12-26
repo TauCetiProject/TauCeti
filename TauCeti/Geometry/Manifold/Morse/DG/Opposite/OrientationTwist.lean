@@ -244,8 +244,6 @@ or `-1` according to whether transport along it carries the orientation of `T_p 
 `T_q M`. -/
 private theorem orientation_ρ_morseLoopEvaluation {R : Type*} [CommRing R] {d : ℕ}
     (hd : Module.finrank ℝ E = d) {q p : criticalPoints 𝓘(ℝ, E) (-f)}
-    (hpq : manifoldMorseIndex 𝓘(ℝ, E) f (Set.equivOfEq criticalPoints_neg p) =
-      manifoldMorseIndex 𝓘(ℝ, E) f (Set.equivOfEq criticalPoints_neg q) + 1)
     (w : hX.morseBrokenTrajectorySpace c (Set.equivOfEq criticalPoints_neg p)
       (Set.equivOfEq criticalPoints_neg q)) {y : M}
     (hy : y ∈ hX.flow.unstableSet (Set.equivOfEq criticalPoints_neg p : M) ∩
@@ -269,7 +267,7 @@ private theorem orientation_ρ_morseLoopEvaluation {R : Type*} [CommRing R] {d :
               (𝔬.orientation (Set.equivOfEq criticalPoints_neg q)) (o' q) then 1 else -1) := by
   rw [RankOneLocalSystem.orientation_ρ_apply, MooreLoopSpace.fundamentalGroupHom_apply, map_inv,
     Int.units_inv_eq_self, hX.mk_toPath_morseLoopEvaluation hf hdense hθ
-      (ne_of_manifoldMorseIndex_eq_add_one hpq) _ hy hw,
+      _ hy hw,
     Manifold.OrientationCover.orientationCharacter_eq_orientationCharacter_tangentSpace hd x₀]
   exact congrArg _ (VectorBundleOrientationCover.orientationCharacter_fromPath_map_eq_ite
     (Fintype.card_fin _) K (hθ _) (hθ _) (Flow.connectingPath hy.1 hy.2) (ho p) (ho q))
@@ -327,7 +325,7 @@ theorem zeroEquiv_negMorseRankOneTwist_orientation_chain :
     (𝔬.orientation (Set.equivOfEq criticalPoints_neg p)) (o' p)
     (𝔬.orientation (Set.equivOfEq criticalPoints_neg q)) (o' q) h hpq hy
   rw [hX.zeroEquiv_negMorseRankOneTwist_chain hf hdense hθ hc _ S hpq w, hS,
-    orientation_ρ_morseLoopEvaluation hf hdense K hθ 𝔬 o' ho hd hpq w hy
+    orientation_ρ_morseLoopEvaluation hf hdense K hθ 𝔬 o' ho hd w hy
       (h.exists_flow_morseBrokenTrajectorySpaceEquivSlice hf (hdense _ _) hpq w)]
   exact (neg_inv_ite_mul_intCast _ _ _).trans (congrArg (fun s : ℤ ↦
     (((-1) ^ (manifoldMorseIndex 𝓘(ℝ, E) f p + 1) * s : ℤ) : R)) hsign).symm

@@ -513,7 +513,7 @@ theorem isUnit_zeroEquiv_apply_of_isFundamentalClassRel (k : Type) [CommRing k]
     (ha : IsRepresentingChain a μ) (w : hX.morseBrokenTrajectorySpace c x y) :
     IsUnit (NormalizedCubicalChain.zeroEquiv _ k (a 0) w) := by
   -- The trajectory space is discrete with empty boundary.
-  have := h.discreteTopology_morseBrokenTrajectorySpace hf hxy
+  have := h.discreteTopology_morseBrokenTrajectorySpace (c := c) hf hxy
   have hw : w ∉ hX.morseBrokenTrajectorySpaceBoundary c x y := by
     rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty hf hxy]
     exact notMem_empty w

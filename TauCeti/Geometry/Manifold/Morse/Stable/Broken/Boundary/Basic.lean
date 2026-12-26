@@ -456,7 +456,7 @@ theorem nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary [Countabl
         exact ⟨v, hv⟩
     exact ⟨ChartedSpace.empty _ _⟩
 
-omit [Countable ι] hc hdense in
+omit hc hdense in
 /-- **Between consecutive indices the trajectory space is discrete.** For points `x` and `y` with
 `ind x ≤ ind y + 1`, the trajectory space `L(x, y)` is finite
 (`IsMorseSmale.finite_coe_morseBrokenTrajectorySpace`), hence discrete: between critical points in
