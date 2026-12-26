@@ -25,10 +25,12 @@ coordinate rings `D` and `C`, let `f : C → D` be the restriction of functions,
 
 ## Main results
 
-* `BialgHom.toConv_comp_restrictMulRight`: a point `n` of `N`, composed with `restrictMulRight`, is
-  the point `n * g` of `L`.
+* `BialgHom.toConv_comp_restrictMulRight` and `BialgHom.toConv_comp_restrictMulLeft`: a point `n` of
+  `N`, composed with `restrictMulRight` or `restrictMulLeft`, is the point `n * g` or `g * n` of `L`.
 * `BialgHom.comulAlgHom_comp_restrictMulRight` and `BialgHom.comul_restrictMulRight`: restriction
   along `n ↦ n * g` commutes with left translations by `N`.
+* `BialgHom.comulAlgHom_comp_restrictMulLeft` and `BialgHom.comul_restrictMulLeft`: restriction
+  along `n ↦ g * n` commutes with right translations by `N`.
 * `BialgHom.restrictMulRight_baseChange` and `BialgHom.restrictMulLeft_baseChange`: compatibility
   with base change.
 
@@ -147,6 +149,36 @@ theorem comul_restrictMulRight (x : C) :
     (comulAlgHom_comp_restrictMulRight f g)) x
   simpa only [AlgHom.comp_toLinearMap, Algebra.TensorProduct.toLinearMap_map,
     TensorProduct.AlgebraTensorModule.map_eq, ← LinearMap.lTensor_comp_rTensor,
+    LinearMap.comp_apply, AlgHom.toLinearMap_apply, Bialgebra.comulAlgHom_apply] using h
+
+/-- An `A`-valued point `n` of `N`, composed with restriction along `n ↦ g * n`, is the point
+`g * n` of `L`. -/
+theorem toConv_comp_restrictMulLeft {A : Type*} [CommSemiring A] [Algebra R A] (n : D →ₐ[R] A) :
+    toConv (n.comp (restrictMulLeft f g)) =
+      AlgHom.mapValue (Algebra.ofId R A) g * f.mapDomain (toConv n) := by
+  rw [← toConv_comp_leftTranslationAlgEquiv, BialgHom.mapDomain_apply,
+    ofConv_toConv, ofConv_toConv, AlgHom.comp_assoc, restrictMulLeft]
+
+/-- Restriction along `n ↦ g * n` commutes with right translations by `N`:
+`g * (n * n') = (g * n) * n'`. -/
+theorem comulAlgHom_comp_restrictMulLeft :
+    (Bialgebra.comulAlgHom R D).comp (restrictMulLeft f g) =
+      (Algebra.TensorProduct.map (restrictMulLeft f g) (f : C →ₐ[R] D)).comp
+        (Bialgebra.comulAlgHom R C) := by
+  rw [restrictMulLeft, ← AlgHom.comp_assoc, ← BialgHom.map_comp_comulAlgHom, AlgHom.comp_assoc,
+    ← map_leftTranslationAlgEquiv_id_comp_comulAlgHom, ← AlgHom.comp_assoc,
+    ← Algebra.TensorProduct.map_comp, AlgHom.comp_id]
+
+/-- The elementwise form of `BialgHom.comulAlgHom_comp_restrictMulLeft`, with the restrictions of
+the two factors written as linear maps. -/
+theorem comul_restrictMulLeft (x : C) :
+    comul (R := R) (restrictMulLeft f g x) =
+      (restrictMulLeft f g).toLinearMap.rTensor D
+        ((f : C →ₐ[R] D).toLinearMap.lTensor C (comul (R := R) x)) := by
+  have h := LinearMap.congr_fun (congrArg AlgHom.toLinearMap
+    (comulAlgHom_comp_restrictMulLeft f g)) x
+  simpa only [AlgHom.comp_toLinearMap, Algebra.TensorProduct.toLinearMap_map,
+    TensorProduct.AlgebraTensorModule.map_eq, ← LinearMap.rTensor_comp_lTensor,
     LinearMap.comp_apply, AlgHom.toLinearMap_apply, Bialgebra.comulAlgHom_apply] using h
 
 end Definitions

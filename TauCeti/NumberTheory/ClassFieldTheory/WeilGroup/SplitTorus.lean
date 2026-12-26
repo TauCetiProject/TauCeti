@@ -49,7 +49,7 @@ variable {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchim
 Weil group. -/
 def splitTorusComponent (i : σ) : openKerHom (WeilGroup K) Eˣ :=
   ⟨((Pi.evalMonoidHom _ i).comp SplitTorus.pointsMulEquiv.toMonoidHom).comp φ,
-    mem_openKerHom.mpr <| Subgroup.isOpen_mono (fun w hw ↦ by simp [MonoidHom.mem_ker.mp hw]) hφ⟩
+    mem_openKerHom.mpr (MonoidHom.isOpen_ker_comp_left hφ _)⟩
 
 @[simp]
 theorem splitTorusComponent_apply (i : σ) (w : WeilGroup K) :

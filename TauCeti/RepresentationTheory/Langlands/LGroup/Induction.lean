@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Langlands.LGroup.Restriction
 public import TauCeti.RepresentationTheory.WeilDeligne.Local.Geometric.Induction
 import TauCeti.Algebra.Group.Hom.Powers
 import TauCeti.RingTheory.Idempotents.Connected.Spectrum
+import TauCeti.Topology.Algebra.Group.OpenKerHom.Basic
 
 /-!
 # Induction of representations of an L-group
@@ -207,13 +208,6 @@ variable [Module.Flat k H] [Module.Finite k M] {K : Type u} [Field K] [Algebra k
   [ValuativeExtension F E] {ι : E →ₐ[F] SeparableClosure F} {φ : WeilGroup F →* LGroup ρ K}
   {φ' : WeilGroup E →* LGroup (ρ.comp j) K}
 
-omit [Finite Γ] [Module.Flat k H] [Module.Finite k M] [Algebra ℚ K] in
-/-- If `φ'` has open kernel, then so does its composite with an algebraic representation. -/
-private theorem isOpen_ker_representation_comp (hφ' : IsOpen (φ'.ker : Set (WeilGroup E))) :
-    IsOpen (((representation (ρ.comp j) K M).comp φ').ker : Set (WeilGroup E)) :=
-  Subgroup.isOpen_mono (MonoidHom.comap_ker (representation (ρ.comp j) K M) φ' ▸
-    Subgroup.ker_le_comap φ' _) hφ'
-
 /-- **Integer weights under induction, for a finite extension of local fields.** Let `φ'` be the
 restriction to `W_E` of a homomorphism `φ` from `W_F` to an L-group, with open kernel, and let `M`
 be a finite-dimensional representation of `G ⋊ Δ`. The induced representation of `G ⋊ Γ` has integer
@@ -228,7 +222,7 @@ theorem isGeometric_representation_induced_weilTransfer_iff (hj : Function.Injec
       Representation.IsGeometric ((representation (ρ.comp j) K M).comp φ') (Nat.card 𝓀[E]) := by
   have := finite_induced_restrictActing ρ hj M
   exact (inducedCompEquiv ρ M hj h).isGeometric_iff.trans <|
-    isGeometric_coind_weilTransfer_iff ι (isOpen_ker_representation_comp ρ M hφ')
+    isGeometric_coind_weilTransfer_iff ι (MonoidHom.isOpen_ker_comp_left hφ' _)
 
 /-- **The weights of an induced representation, for a finite extension of local fields.** Let
 `w ∈ W_F` and `w' ∈ W_E` have the same degree. The weights of the induced representation at `φ w`
@@ -244,7 +238,7 @@ theorem weightMultiset_representation_induced_weilTransfer (hj : Function.Inject
         weightMultiset (Nat.card 𝓀[E]) (representation (ρ.comp j) K M (φ' w')) := by
   have := finite_induced_restrictActing ρ hj M
   exact ((inducedCompEquiv ρ M hj h).weightMultiset_apply w).trans <|
-    weightMultiset_coind_weilTransfer_apply ι (isOpen_ker_representation_comp ρ M hφ') hw
+    weightMultiset_coind_weilTransfer_apply ι (MonoidHom.isOpen_ker_comp_left hφ' _) hw
 
 end Local
 

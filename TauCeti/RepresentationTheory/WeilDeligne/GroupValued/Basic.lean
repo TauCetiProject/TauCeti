@@ -21,6 +21,7 @@ import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Comodule
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.Equivariance
+import TauCeti.Topology.Algebra.Group.OpenKerHom.Basic
 
 /-!
 # Weil–Deligne parameters with values in an affine group
@@ -122,8 +123,7 @@ variable (D : GroupWeilDeligneParameter E W H deg q) (M : Type*) [AddCommGroup M
 with an algebraic representation `ρ` on `M`. -/
 def algebraicComp : WeilDeligneParameter E W M deg q where
   r := (basePointsRepresentation M).comp D.φ
-  isOpen_ker := Subgroup.isOpen_mono
-    ((D.φ.ker_le_comap _).trans (MonoidHom.comap_ker _ _).le) D.isOpen_ker
+  isOpen_ker := MonoidHom.isOpen_ker_comp_left D.isOpen_ker _
   N := differential (R := E) (H := H) (M := M) D.N
   isNilpotent_N :=
     isNilpotent_differential_of_finite_of_forall_exists_iterate_leftInvariantDerivation_eq_zero
@@ -241,8 +241,7 @@ monodromy is mapped by its differential. -/
 def map (f : H' →ₐc[E] H) (D : GroupWeilDeligneParameter E W H deg q) :
     GroupWeilDeligneParameter E W H' deg q where
   φ := (BialgHom.mapDomain f).comp D.φ
-  isOpen_ker := Subgroup.isOpen_mono
-    ((D.φ.ker_le_comap _).trans (MonoidHom.comap_ker _ _).le) D.isOpen_ker
+  isOpen_ker := MonoidHom.isOpen_ker_comp_left D.isOpen_ker _
   N := derivationComp f D.N
   exists_iterate_N :=
     f.exists_iterate_leftInvariantDerivation_derivationComp_eq_zero D.N D.exists_iterate_N

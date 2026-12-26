@@ -14,6 +14,7 @@ public import TauCeti.RepresentationTheory.Coinduced.Precomp
 public import TauCeti.RepresentationTheory.Intertwining
 
 import Mathlib.LinearAlgebra.TensorProduct.Pi
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
@@ -109,7 +110,8 @@ private theorem mem_induced_of_tensorEquiv_eq {t : M ⊗[R] C} {m : ι → M}
       ((f.toCoalgHom : C →ₗ[R] D).rTensor C ∘ₗ Coalgebra.comul) =
         Coalgebra.comul ∘ₗ (f.restrictMulRight (s i)).toLinearMap := by
     ext c
-    exact (BialgHom.comul_restrictMulRight f (s i) c).symm
+    rw [← CoalgHom.toLinearMap_eq_ofClass, BialgHom.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap]
+    simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, BialgHom.comul_restrictMulRight]
   -- On the coset of `s i`, the function `(h, g) ↦ h • F(g)` is `(h, h') ↦ h • (h' • m i)`.
   have hcoact : (f.restrictMulRight (s i)).toLinearMap.lTensor (M ⊗[R] D)
       ((coact (R := R) (C := D)).rTensor C t) =
@@ -151,7 +153,7 @@ noncomputable def inducedEquivPi : induced f.toCoalgHom M ≃ₗ[R] (ι → M) w
   right_inv m := funext fun i ↦ by
     have hm := lTensor_restrictMulRight_of_mem_induced f (s i)
       (mem_induced_of_tensorEquiv_eq hs ((hs.tensorEquiv M).apply_symm_apply fun i ↦ coact (m i)))
-    rw [← hs.tensorEquiv_apply, LinearEquiv.apply_symm_apply] at hm
+    rw [hs.lTensor_restrictMulRight_tensorEquiv_symm] at hm
     exact (coact_injective hm).symm
 
 /-- The component of `inducedEquivPi` at `i` is the value at `s i`. -/
@@ -160,12 +162,19 @@ theorem inducedEquivPi_apply (F : induced f.toCoalgHom M) (i : ι) :
     inducedEquivPi M hs F i = TensorProduct.lid R M (pointCochain M (s i).ofConv F) :=
   (rfl)
 
+/-- The induced function with the values `m i` has the value `m i` at `s i`. -/
+@[simp]
+theorem lid_pointCochain_inducedEquivPi_symm (m : ι → M) (i : ι) :
+    TensorProduct.lid R M
+      (pointCochain M (s i).ofConv ((inducedEquivPi M hs).symm m : M ⊗[R] C)) = m i := by
+  rw [← inducedEquivPi_apply hs, LinearEquiv.apply_symm_apply]
+
 /-- The induced function with the values `m i` is `h ↦ h • m i` on the coset `H s i`. -/
 theorem lTensor_restrictMulRight_inducedEquivPi_symm (m : ι → M) (i : ι) :
     (f.restrictMulRight (s i)).toLinearMap.lTensor M ((inducedEquivPi M hs).symm m : M ⊗[R] C) =
       coact (m i) := by
   rw [lTensor_restrictMulRight_of_mem_induced f (s i) (SetLike.coe_mem _),
-    ← inducedEquivPi_apply hs, LinearEquiv.apply_symm_apply]
+    lid_pointCochain_inducedEquivPi_symm]
 
 /-- The description of induced functions by their values is natural in the comodule `M`. -/
 theorem inducedEquivPi_inducedMap {M' : Type*} [AddCommMonoid M'] [Module R M'] [Comodule R D M']
@@ -260,7 +269,12 @@ noncomputable def inducedEvalAt (s : WithConv (C →ₐ[R] R)) (g : C →ₐc[R]
   letI := Corestrict (M := M) θ.toCoalgHom
   { toLinearMap := (TensorProduct.lid R M).toLinearMap ∘ₗ pointCochain M s.ofConv ∘ₗ
       SMulMemClass.subtype (induced f.toCoalgHom M)
-    map_coact := LinearMap.ext fun F ↦ rTensor_eval_lTensor_coact h F }
+    map_coact := LinearMap.ext fun F ↦ by
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, corestrict_coact_apply,
+        corestrict_coact_apply, BialgHom.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap,
+        BialgHom.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap, ← LinearMap.lTensor_def,
+        ← LinearMap.lTensor_def, ← LinearMap.rTensor_def]
+      exact rTensor_eval_lTensor_coact h F }
 
 /-- Evaluation at `s` sends an induced function to its value at `s`. -/
 @[simp]
@@ -354,8 +368,7 @@ noncomputable def inducedPointsEquiv [ConnectedSpace (PrimeSpectrum A)] :
     Representation.Equiv
       (pointsRepresentation (A := A) (induced f.toCoalgHom M) : Representation A _ _)
       (Representation.coind f.mapDomain (pointsRepresentation (A := A) M)) :=
-  .mk (.ofBijective (inducedPointsHom M A f).toLinearMap (inducedPointsHom_bijective hs))
-    (inducedPointsHom M A f).isIntertwining'
+  (inducedPointsHom M A f).ofBijective (inducedPointsHom_bijective hs)
 
 /-- The isomorphism `inducedPointsEquiv` is `inducedPointsHom`. -/
 @[simp]

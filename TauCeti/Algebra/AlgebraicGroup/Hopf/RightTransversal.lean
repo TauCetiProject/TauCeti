@@ -82,6 +82,12 @@ noncomputable def algEquiv : C ≃ₐ[R] (ι → D) :=
 theorem algEquiv_apply (x : C) (i : ι) : hs.algEquiv x i = f.restrictMulRight (s i) x :=
   (rfl)
 
+/-- The function on `L` given by a family `y` of functions on `N` is `n * s i ↦ y i n`. -/
+@[simp]
+theorem restrictMulRight_algEquiv_symm (y : ι → D) (i : ι) :
+    f.restrictMulRight (s i) (hs.algEquiv.symm y) = y i := by
+  rw [← hs.algEquiv_apply, AlgEquiv.apply_symm_apply]
+
 section Tensor
 
 variable [Finite ι] {M : Type*} [AddCommMonoid M] [Module R M]
@@ -101,6 +107,13 @@ theorem tensorEquiv_apply (t : M ⊗[R] C) (i : ι) :
   induction t with
   | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
   | tmul m x => simp [tensorEquiv]
+
+/-- The function on `L` with values in `M` given by a family `t` of functions on `N` is
+`n * s i ↦ t i n`. -/
+@[simp]
+theorem lTensor_restrictMulRight_tensorEquiv_symm (t : ι → M ⊗[R] D) (i : ι) :
+    (f.restrictMulRight (s i)).toLinearMap.lTensor M ((hs.tensorEquiv M).symm t) = t i := by
+  rw [← hs.tensorEquiv_apply, LinearEquiv.apply_symm_apply]
 
 end Tensor
 

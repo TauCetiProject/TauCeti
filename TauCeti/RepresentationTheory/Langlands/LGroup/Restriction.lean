@@ -17,7 +17,8 @@ reductive group over a local field `F` with the action of the Galois group `Γ` 
 Let `j : Δ → Γ` be a homomorphism, for example the inclusion of the Galois group over a finite
 extension `E` of `F`. A homomorphism `φ : W → G(K) ⋊ Γ`, for example an L-parameter, restricts to a
 homomorphism `φ' : W' → G(K) ⋊ Δ` on the preimage `W'` of `Δ` in `W`. This file defines what it
-means that `φ'` is the restriction of `φ`, and proves that restrictions exist if `j` is injective.
+means that `φ'` is the restriction of `φ`. If `j` is injective, then there is at most one
+restriction, and there is one if the projection of `φ` to `Γ` is transitive on the cosets of `j(Δ)`.
 
 For finite `Γ` and `Δ` the homomorphism `G(K) ⋊ Δ → G(K) ⋊ Γ` given by `j` is the one on the points
 of the affine groups `G ⋊ Δ` and `G ⋊ Γ`.
@@ -30,7 +31,9 @@ of the affine groups `G ⋊ Δ` and `G ⋊ Γ`.
 
 * `TauCeti.Langlands.LGroup.IsRestriction.index_range`: the index of `W'` in `W` is the index of the
   image of `Δ` in `Γ`.
-* `TauCeti.Langlands.LGroup.exists_isRestriction`: existence of the restriction.
+* `TauCeti.Langlands.LGroup.IsRestriction.unique`: uniqueness of the restriction, for injective `j`.
+* `TauCeti.Langlands.LGroup.exists_isRestriction`: existence of the restriction, if `j` is injective
+  and the projection of `φ` to `Γ` is transitive on the cosets of `j(Δ)`.
 * `TauCeti.Langlands.LGroup.mapDomain_restrictActing_semidirectPoint_eq_map`: the homomorphism of
   L-groups given by `j`, on the points of `G ⋊ Δ` and `G ⋊ Γ`.
 
@@ -102,23 +105,30 @@ theorem finiteIndex_range [j.range.FiniteIndex] (h : IsRestriction φ φ' ψ) :
     ψ.range.FiniteIndex :=
   ⟨h.index_range ▸ Subgroup.FiniteIndex.index_ne_zero⟩
 
+/-- If `j` is injective, then `φ` has at most one restriction along `ψ`. -/
+theorem unique (hj : Function.Injective j) {φ₁ φ₂ : W' →* LGroup (ρ.comp j) K}
+    (h₁ : IsRestriction φ φ₁ ψ) (h₂ : IsRestriction φ φ₂ ψ) : φ₁ = φ₂ :=
+  MonoidHom.ext fun w ↦ SemidirectProduct.ext ((h₁.map_left w).trans (h₂.map_left w).symm)
+    (hj ((h₁.map_right w).trans (h₂.map_right w).symm))
+
 end IsRestriction
 
-/-- If `j` is injective and `W` acts transitively on the cosets of `j(Δ)` in `Γ`, then `φ` has a
-restriction to the preimage of `j(Δ)` in `W`. -/
-theorem exists_isRestriction (hj : Function.Injective j) (φ : W →* LGroup ρ K)
+/-- Let `j` be injective, and let `W` act transitively on the cosets of `j(Δ)` in `Γ`. If `ψ` is an
+isomorphism from `W'` to the preimage of `j(Δ)` in `W`, then `φ` has a restriction along `ψ`. -/
+theorem exists_isRestriction (hj : Function.Injective j) (hψ : Function.Injective ψ)
+    (hrange : ψ.range = j.range.comap (rightHom.comp φ))
     (hφ : ∀ γ : Γ, ∃ (δ : Δ) (w : W), j δ * (φ w).right = γ) :
-    ∃ φ' : j.range.comap (rightHom.comp φ) →* LGroup (ρ.comp j) K,
-      IsRestriction φ φ' (j.range.comap (rightHom.comp φ)).subtype := by
-  choose δ hδ using fun w : j.range.comap (rightHom.comp φ) ↦ w.property
-  have hδ' (w) : j (δ w) = (φ w).right := hδ w
-  refine ⟨⟨⟨fun w ↦ ⟨(φ w).left, δ w⟩, ?_⟩, fun w w' ↦ ?_⟩, Subtype.val_injective, ?_, ?_, hφ⟩
-  · exact SemidirectProduct.ext (by simp) (hj (by simp [hδ']))
-  · refine SemidirectProduct.ext ?_ (hj (by simp [hδ']))
-    simp [pointsAction_comp, hδ']
+    ∃ φ' : W' →* LGroup (ρ.comp j) K, IsRestriction φ φ' ψ := by
+  have h (w : W') : ψ w ∈ j.range.comap (rightHom.comp φ) := hrange ▸ ⟨w, rfl⟩
+  have h' (w : W') : ∃ δ, j δ = (φ (ψ w)).right := h w
+  choose δ hδ using h'
+  refine ⟨⟨⟨fun w ↦ ⟨(φ (ψ w)).left, δ w⟩, ?_⟩, fun w w' ↦ ?_⟩, hψ, ?_, fun w hw ↦ ?_, hφ⟩
+  · exact SemidirectProduct.ext (by simp) (hj (by simp [hδ]))
+  · refine SemidirectProduct.ext ?_ (hj (by simp [hδ]))
+    simp [pointsAction_comp, hδ]
   · ext1 w
-    exact SemidirectProduct.ext (by simp) (by simp [hδ'])
-  · exact fun w hw ↦ ⟨⟨w, hw⟩, rfl⟩
+    exact SemidirectProduct.ext (by simp) (by simp [hδ])
+  · exact hrange ▸ Subgroup.mem_comap.mpr hw
 
 variable (ρ) in
 /-- On points, restriction of functions to `G ⋊ Δ` is the homomorphism of L-groups given by `j`. -/
