@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 public import TauCeti.NumberTheory.NumberField.CMType.Primitive.Basic
-public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Basic
+public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Primitive
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.FieldTheory.IntermediateField.Map
 import TauCeti.FieldTheory.IntermediateField.Quadratic
@@ -28,7 +28,9 @@ to `±i√2` (`apply_eq_or_apply_eq_neg`), and the embeddings sending `s` to `i�
 at `s`, so `Φ` is induced from the corresponding type on `ℚ(√-2)` (`induced_Φ₀`) and is not
 primitive (`not_isPrimitive_Φ`). An induced type has the reflex field of the type it is induced
 from, so the reflex field of `Φ` is `ℚ(i√2) ⊆ ℂ` (`reflexField_Φ`), of degree two
-(`finrank_reflexField_Φ`), not the degree-four field `K`.
+(`finrank_reflexField_Φ`), not the degree-four field `K`. The double reflex, the reflex field of
+the reflex type of `Φ`, is the primitive core: it has degree two as well
+(`finrank_reflexField_reflexType_Φ`).
 
 ## References
 
@@ -235,5 +237,26 @@ theorem reflexField_Φ : Φ.reflexField = ℚ⟮I * √2⟯ := by
 theorem finrank_reflexField_Φ : Module.finrank ℚ Φ.reflexField = 2 := by
   rw [reflexField_Φ]
   exact finrank_adjoin_eq_two I_mul_sqrt_two_sq
+
+/-! ### The double reflex -/
+
+/-- `ℚ(ζ₈)` is a CM field, so `Aut(ℂ)` acts on its CM types and reflex types are defined. -/
+local instance instIsCMFieldK : NumberField.IsCMField K :=
+  IsCyclotomicExtension.Rat.isCMField K (S := {8}) ⟨8, rfl, by norm_num⟩
+
+/-- **The double reflex of `Φ` has degree two.** For every embedding `τ` of `ℚ(ζ₈)`, the reflex
+field of the reflex type of `Φ` lies in `τ(ℚ(√-2))`, because `Φ` is induced from `ℚ(√-2)`, and it
+is a CM field. So the double reflex is the quadratic primitive core, not the quartic field
+`ℚ(ζ₈)`. -/
+theorem finrank_reflexField_reflexType_Φ (τ : K →+* ℂ) :
+    Module.finrank ℚ (Φ.reflexType τ).reflexField = 2 := by
+  have := (F.equivMap τ.toRatAlgHom).toLinearEquiv.finiteDimensional
+  have hle := finrank_le_of_le_right (CMType.reflexField_reflexType_le_map ⟨Φ₀, induced_Φ₀⟩ τ)
+  rw [← (F.equivMap τ.toRatAlgHom).toLinearEquiv.finrank_eq, finrank_F] at hle
+  have hcm := NumberField.IsCMField.finrank_eq_two_mul_finrank_maximalRealSubfield
+    (Φ.reflexType τ).reflexField
+  have hpos : 0 < Module.finrank ℚ
+      (NumberField.maximalRealSubfield (Φ.reflexType τ).reflexField) := Module.finrank_pos
+  omega
 
 end TauCeti.EighthCyclotomicCMType
