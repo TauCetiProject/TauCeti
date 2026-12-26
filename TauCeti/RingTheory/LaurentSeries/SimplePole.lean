@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.LaurentSeries.Basic
+import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
 # Laurent series with at most a simple pole
@@ -71,26 +72,12 @@ theorem exists_eq_single_add_of_X_mul_mul_eq {R : Type*} [Semiring R] {f : R⸨X
     single_mul_single, one_mul, add_zero, add_comm]
   simp
 
-/-- If `ζ ^ a = 1` and `a` is a unit, then `(ζ + X) ^ a - 1` is `X` times a unit power series with
-constant coefficient `a ζ ^ (a - 1)`. -/
-private theorem exists_C_add_X_pow_sub_one_eq {R : Type*} [CommRing R] {ζ : R} {a : ℕ}
-    (ha : IsUnit (a : R)) (hζ : ζ ^ a = 1) : ∃ v : R⟦X⟧,
-      IsUnit v ∧ constantCoeff v = a * ζ ^ (a - 1) ∧ (PowerSeries.C ζ + X) ^ a - 1 = X * v := by
-  obtain ⟨v, hv⟩ : X ∣ (PowerSeries.C ζ + X) ^ a - 1 := X_dvd_iff.2 (by simp [hζ])
-  have hvc : constantCoeff v = a * ζ ^ (a - 1) := by
-    -- Both sides are the constant coefficient of the derivative of `(ζ + X) ^ a - 1`.
-    simpa [eq_comm] using congrArg (fun f ↦ constantCoeff (d⁄dX f)) hv
-  refine ⟨v, isUnit_iff_constantCoeff.2 ?_, hvc, hv⟩
-  rcases eq_or_ne a 0 with rfl | ha0
-  · simpa [hvc] using ha
-  · exact hvc ▸ ha.mul ((IsUnit.of_pow_eq_one hζ ha0).pow _)
-
 /-- If `ζ ^ a = 1` and `a` is a unit, then `(ζ + X) ^ a - 1` is a unit of the ring of Laurent
 series. -/
 theorem isUnit_ofPowerSeries_C_add_X_pow_sub_one {R : Type*} [CommRing R] {ζ : R} {a : ℕ}
     (ha : IsUnit (a : R)) (hζ : ζ ^ a = 1) :
     IsUnit (ofPowerSeries ℤ R ((PowerSeries.C ζ + X) ^ a - 1)) := by
-  obtain ⟨v, hv, -, h⟩ := exists_C_add_X_pow_sub_one_eq ha hζ
+  obtain ⟨v, hv, -, h⟩ := exists_C_add_X_pow_sub_one_eq_X_mul ha hζ
   rw [h, map_mul, ofPowerSeries_X, ← val_unitX]
   exact (Units.isUnit _).mul (hv.map _)
 
@@ -101,7 +88,7 @@ theorem exists_eq_single_add_of_C_add_X_pow_sub_one_mul_eq {R : Type*} [CommRing
     (h : ofPowerSeries ℤ R ((PowerSeries.C ζ + X) ^ a - 1) * f = ofPowerSeries ℤ R c) {r : R}
     (hr : a * r = ζ * constantCoeff c) :
     ∃ g : R⟦X⟧, f = single (-1) r + ofPowerSeries ℤ R g := by
-  obtain ⟨v, hv, hvc, hX⟩ := exists_C_add_X_pow_sub_one_eq ha hζ
+  obtain ⟨v, hv, hvc, hX⟩ := exists_C_add_X_pow_sub_one_eq_X_mul ha hζ
   refine exists_eq_single_add_of_X_mul_mul_eq hv (hX ▸ h) ?_
   have hpow : ζ * ζ ^ (a - 1) = 1 := by
     rcases eq_or_ne a 0 with rfl | ha0

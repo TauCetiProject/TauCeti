@@ -69,6 +69,8 @@ of an iterated weighted derivative as a factorial-scaled coefficient after subst
   vanishes.
 * `PowerSeries.constantCoeff_eq_zero_of_pow_eq_X_pow_mul`: an `n`-th root of `X ^ n F` has no
   constant term if neither `n` nor the constant coefficient of `F` is a zero divisor.
+* `PowerSeries.exists_C_add_X_pow_sub_one_eq_X_mul`: if `ζ ^ a = 1` and `a` is a unit, then
+  `(ζ + X) ^ a - 1` is `X` times a unit.
 * `PowerSeries.iterate_derivative_coe`: iterated derivatives of a polynomial are computed as
   polynomials.
 * `PowerSeries.coeff_iterate_derivative_eq_descFactorial`: the `M`-th coefficient of `f⁽ⁱ⁾` is
@@ -577,6 +579,20 @@ theorem constantCoeff_eq_zero_of_pow_eq_X_pow_mul {n : ℕ} (hn : (n : R) ∈ no
       linear_combination y * h' - ((m + 1 : ℕ) : R⟦X⟧) * d⁄dX y * h)
   refine mem_nonZeroDivisors_iff_right.mp (mul_mem hn hF) _ ?_
   simpa [mul_comm] using (congrArg constantCoeff hy).symm
+
+/-- If `ζ ^ a = 1` and `a` is a unit, then `(ζ + X) ^ a - 1` is `X` times a unit power series with
+constant coefficient `a ζ ^ (a - 1)`. -/
+theorem exists_C_add_X_pow_sub_one_eq_X_mul {ζ : R} {a : ℕ}
+    (ha : IsUnit (a : R)) (hζ : ζ ^ a = 1) : ∃ v : R⟦X⟧,
+      IsUnit v ∧ constantCoeff v = a * ζ ^ (a - 1) ∧ (C ζ + X) ^ a - 1 = X * v := by
+  obtain ⟨v, hv⟩ : X ∣ (C ζ + X) ^ a - 1 := X_dvd_iff.2 (by simp [hζ])
+  have hvc : constantCoeff v = a * ζ ^ (a - 1) := by
+    -- Both sides are the constant coefficient of the derivative of `(ζ + X) ^ a - 1`.
+    simpa [eq_comm] using congrArg (fun f ↦ constantCoeff (d⁄dX f)) hv
+  refine ⟨v, isUnit_iff_constantCoeff.2 ?_, hvc, hv⟩
+  rcases eq_or_ne a 0 with rfl | ha0
+  · simpa [hvc] using ha
+  · exact hvc ▸ ha.mul ((IsUnit.of_pow_eq_one hζ ha0).pow _)
 
 end CommRing
 

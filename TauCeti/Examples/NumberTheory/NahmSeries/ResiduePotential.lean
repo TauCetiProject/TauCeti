@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NahmSeries.FormalSeries.Residue
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 
 /-!
 # Residue potentials of small matrices

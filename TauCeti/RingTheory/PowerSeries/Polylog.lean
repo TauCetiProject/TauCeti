@@ -182,10 +182,11 @@ theorem subst_rationalPolylogSeries_one_one_sub {f : MvPowerSeries σ A}
   have hX : (1 - X : A⟦X⟧).subst (1 - f) = f := by
     rw [← PowerSeries.coe_substAlgHom h, map_sub, map_one, PowerSeries.substAlgHom_X,
       sub_sub_cancel]
+  have hlog : (logOf (1 - X : A⟦X⟧)).subst (1 - f) = MvPowerSeries.logOf f := by
+    rw [← mvPowerSeries_logOf_subst (by simp) h, hX]
   rw [← PowerSeries.subst_map_algebraMap h, rationalPolylogSeries_one, map_neg,
-    map_logOf _ (by simp), map_sub, map_one, map_X, ← PowerSeries.coe_substAlgHom h, map_neg,
-    PowerSeries.coe_substAlgHom h, logOf_eq_mvPowerSeries_logOf, PowerSeries.subst_def,
-    ← MvPowerSeries.logOf_subst h.const (by simp [← constantCoeff_eq]), ← PowerSeries.subst_def, hX]
+    map_logOf _ (by simp), map_sub, map_one, map_X, ← hlog, ← PowerSeries.coe_substAlgHom h,
+    map_neg]
 
 /-- **The partial derivatives of the dilogarithm `Li₂(1 - f)`**, for a power series `f` in several
 variables with constant coefficient `1`: `(1 - f) ∂ᵢ (Li₂(1 - f)) = log f ∂ᵢ f`. -/
@@ -262,8 +263,8 @@ theorem subst_rationalPolylogSeries_two_one_sub_val_inv {u : (MvPowerSeries σ A
       (.of_constantCoeff_zero' (by simp [hw])) hs]
   have hlog : Φ (MvPowerSeries.logOf (v : A⟦X⟧)) =
       MvPowerSeries.logOf (u : MvPowerSeries σ A) := by
-    rw [← hΦv, PowerSeries.coe_substAlgHom, PowerSeries.subst_def, PowerSeries.subst_def,
-      MvPowerSeries.logOf_subst hs.const (by rwa [← constantCoeff_eq])]
+    rw [← hΦv, PowerSeries.coe_substAlgHom, mvPowerSeries_logOf_subst hv1 hs,
+      logOf_eq_mvPowerSeries_logOf]
   -- The identity for `v` is an instance of the one in several variables: `A⟦X⟧` and its constant
   -- coefficient are by definition those of `MvPowerSeries Unit A`.
   have h := congrArg Φ

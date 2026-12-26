@@ -73,7 +73,8 @@ finite field with `q` elements whose point counts are `1 + qⁿ - tₙ`.
 * `PowerSeries.logOf_mul`: `log (f g) = log f + log g`.
 * `PowerSeries.logOf_pow`: `log (f ^ n) = n log f`.
 * `PowerSeries.logOf_rescale`, `PowerSeries.logOf_expand`, `PowerSeries.logOf_subst`: `log`
-  commutes with rescaling, expansion and substitution of a series without constant term.
+  commutes with rescaling, expansion and substitution of a series without constant term;
+  `PowerSeries.mvPowerSeries_logOf_subst` allows a substituted series in several variables.
 * `PowerSeries.map_logOf`, `PowerSeries.map_subst_exp`: the formal logarithm and substitution
   into `exp` commute with ring homomorphisms between `ℚ`-algebras.
 * `PowerSeries.coeff_logOf_sub_mem`: if two series with constant coefficient one are congruent
@@ -360,13 +361,19 @@ theorem logOf_expand (p : ℕ) (hp : p ≠ 0) {f : A⟦X⟧} (hf : constantCoeff
   rw [logOf_eq_mvPowerSeries_logOf, logOf_eq_mvPowerSeries_logOf, expand,
     MvPowerSeries.logOf_expand p hp hf]
 
+/-- The formal logarithm of a series `f` in one variable with constant coefficient one commutes with
+the substitution of a series `g` in several variables for the variable of `f`. -/
+theorem mvPowerSeries_logOf_subst {τ : Type*} {f : A⟦X⟧} {g : MvPowerSeries τ A}
+    (hf : constantCoeff f = 1) (hg : HasSubst g) :
+    MvPowerSeries.logOf (f.subst g) = (logOf f).subst g := by
+  rw [constantCoeff_eq] at hf
+  rw [logOf_eq_mvPowerSeries_logOf, subst_def, subst_def, MvPowerSeries.logOf_subst hg.const hf]
+
 /-- The formal logarithm commutes with substitution of a substitutable series `g` (for instance
 one without constant term): `log (f (g)) = (log f) (g)` when `f` has constant coefficient one. -/
 theorem logOf_subst {f g : A⟦X⟧} (hf : constantCoeff f = 1) (hg : HasSubst g) :
     logOf (f.subst g) = (logOf f).subst g := by
-  rw [constantCoeff_eq] at hf
-  rw [logOf_eq_mvPowerSeries_logOf, logOf_eq_mvPowerSeries_logOf, subst, subst,
-    MvPowerSeries.logOf_subst hg.const hf]
+  rw [logOf_eq_mvPowerSeries_logOf, mvPowerSeries_logOf_subst hf hg]
 
 /-- The formal logarithm commutes with ring homomorphisms between `ℚ`-algebras, on power series
 with constant coefficient one. -/
