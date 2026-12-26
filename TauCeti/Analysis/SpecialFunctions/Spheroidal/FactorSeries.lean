@@ -284,7 +284,7 @@ theorem factorSeries_ode {z : ℂ} (hz : ‖z‖ < 1) :
 
 /-! ### Joint analyticity -/
 
-/-- The coefficients are polynomials in `(λ, γ²)`, so they are differentiable. -/
+/-- Each coefficient is jointly complex differentiable in `(λ, γ²)`. -/
 theorem differentiable_factorCoeff (k : ℕ) :
     Differentiable ℂ fun p : ℂ × ℂ ↦ factorCoeff m p.1 p.2 j k := by
   induction k using Nat.strong_induction_on with
@@ -337,7 +337,7 @@ theorem analyticOnNhd_factorSeries :
 
 /-- **The power series solutions of the factor equation.** The series `TauCeti.factorSeries`
 converges on the unit disc, is analytic there jointly in `(λ, γ², z)`, solves the factor equation,
-and has the initial values of its parity. For `j ≥ 2` it is the zero function. -/
+and has the initial values of its parity. For `j ≥ 2`, both initial values vanish. -/
 theorem factorSeries_spec :
     AnalyticOnNhd ℂ (fun p : ℂ × ℂ × ℂ ↦ factorSeries m p.1 p.2.1 j p.2.2)
         (univ ×ˢ univ ×ˢ ball 0 1) ∧
