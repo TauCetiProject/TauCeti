@@ -48,9 +48,10 @@ that bound is strict for a graph that is not regular
 (`SimpleGraph.two_mul_card_edgeFinset_lt_card_mul_largestEigenvalue`). The complete graph on `n`
 vertices has the sorted spectrum `n - 1, -1, …, -1` (`SimpleGraph.largestEigenvalue_top`,
 `SimpleGraph.adjEigenvalues_top_of_ne_zero`), so for `n ≥ 2` its nontrivial spectral radius is `1`
-(`SimpleGraph.nontrivialSpectralRadius_top`). A cycle on at least three vertices has largest
-eigenvalue `2` (`SimpleGraph.largestEigenvalue_cycleGraph`). Gershgorin’s theorem
-bounds the absolute value of every adjacency eigenvalue by the maximum degree
+(`SimpleGraph.nontrivialSpectralRadius_top`), and by monotonicity every graph on `n` vertices has
+largest eigenvalue at most `n - 1` (`SimpleGraph.largestEigenvalue_le_card_sub_one`). A cycle on
+at least three vertices has largest eigenvalue `2` (`SimpleGraph.largestEigenvalue_cycleGraph`).
+Gershgorin’s theorem bounds the absolute value of every adjacency eigenvalue by the maximum degree
 (`SimpleGraph.abs_adjEigenvalues_le_maxDegree`). The two Rayleigh bounds together give
 `‖A x‖² ≤ θ₁² ‖x‖²` (`SimpleGraph.adjMatrix_mulVec_dotProduct_adjMatrix_mulVec_le`); at the
 all-ones vector this is Hofmeister's bound `θ₁ ≥ √(∑ d(x)² / n)`
@@ -730,6 +731,11 @@ theorem largestEigenvalue_top [Nonempty V] [DecidableRel (⊤ : SimpleGraph V).A
     (⊤ : SimpleGraph V).largestEigenvalue = Fintype.card V - 1 := by
   rw [IsRegularOfDegree.largestEigenvalue_eq (k := Fintype.card V - 1) fun v ↦ by simp,
     Nat.cast_pred Fintype.card_pos]
+
+/-- The index of a graph on `n` vertices is at most `n - 1`. -/
+theorem largestEigenvalue_le_card_sub_one [Nonempty V] :
+    G.largestEigenvalue ≤ Fintype.card V - 1 :=
+  (largestEigenvalue_mono le_top).trans_eq largestEigenvalue_top
 
 /-- Every adjacency eigenvalue of the complete graph other than the first entry of the sorted list
 is `-1`. -/

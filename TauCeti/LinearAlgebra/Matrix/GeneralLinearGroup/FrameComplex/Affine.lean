@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameComplex
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ColumnRowFixing
+public import TauCeti.RingTheory.StableRange
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.StableRange
 
 /-!
