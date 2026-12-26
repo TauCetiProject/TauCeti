@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Complex.Module
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.UnitaryGroup
+public import Mathlib.RingTheory.Norm.Defs
 import TauCeti.LinearAlgebra.Complex.Determinant
 import TauCeti.LinearAlgebra.Matrix.StdBasis
 
@@ -19,7 +20,8 @@ import TauCeti.LinearAlgebra.Matrix.StdBasis
 On the square matrices `Matrix n n R` over a commutative ring, the `R`-linear map
 `X ↦ A * X * B` has the Kronecker product `A ⊗ₖ Bᵀ` as its matrix in the standard basis
 (`Matrix.toMatrix_stdBasis_mulLeft_comp_mulRight`), so its determinant is
-`det A ^ n * det B ^ n` (`Matrix.det_mulLeft_comp_mulRight`). For `B = Aᴴ` this computes the
+`det A ^ n * det B ^ n` (`Matrix.det_mulLeft_comp_mulRight`). Hence the regular norm of the matrix
+algebra is `M ↦ det M ^ n` (`Matrix.algebraNorm_eq_det_pow`). For `B = Aᴴ` this computes the
 determinant of the congruence action of `GL_n` on matrices. In particular, unitary conjugation
 has determinant one, including over the real scalars for complex matrices, and left
 multiplication by a complex matrix `P` has real determinant `|det P| ^ (2 n)`
@@ -55,6 +57,15 @@ theorem det_mulLeft_comp_mulRight (A B : Matrix n n R) :
 theorem det_mulLeft_comp_mulRight_of_mul_eq_one (A B : Matrix n n R) (h : A * B = 1) :
     LinearMap.det (LinearMap.mulLeft R A ∘ₗ LinearMap.mulRight R B) = 1 := by
   rw [det_mulLeft_comp_mulRight, ← mul_pow, ← det_mul, h, det_one, one_pow]
+
+/-- **The regular norm of a matrix algebra** over its base ring is a power of the determinant: left
+multiplication by `M` on `n × n` matrices has determinant `det M ^ n`. -/
+@[simp]
+theorem algebraNorm_eq_det_pow (M : Matrix n n R) :
+    Algebra.norm R M = M.det ^ Fintype.card n := by
+  have h : Algebra.lmul R (Matrix n n R) M = LinearMap.mulLeft R M ∘ₗ LinearMap.mulRight R 1 :=
+    LinearMap.ext fun Z ↦ by simp
+  rw [Algebra.norm_apply, h, det_mulLeft_comp_mulRight, det_one, one_pow, mul_one]
 
 /-- **The real determinant of left multiplication** on complex matrices: `X ↦ P * X` on `n × n`
 complex matrices has real determinant `|det P| ^ (2 n)`, written `normSq (det P) ^ n`. -/
