@@ -53,8 +53,8 @@ the disc glued from the lifted discs would be a frame over the glued disc, and a
 zero. In general the two loops of frames at an input differ by a loop `L_q` of linear symplectic
 maps, and the defect at that input is minus twice its Maslov index. Twisting the frame over `S` at
 `z` by `L_0` along the inverse of the direction of `z` and by `L_1` along the inverse of the
-direction of `1 - z` corrects it at both inputs. At the output `z` and `1 - z` both turn once, so there
-the twist subtracts twice the sum of the two Maslov indices.
+direction of `1 - z` corrects it at both inputs. At the output `z` and `1 - z` both turn once, so
+there the twist subtracts twice the sum of the two Maslov indices.
 
 ## Main results
 
