@@ -77,6 +77,34 @@ theorem isLocallyClosed_singleton_inverseTopology_iff [PrespectralSpace X] :
     exact ⟨by rintro rfl; exact ⟨hx, specializes_refl _⟩,
       fun h ↦ Classical.byContradiction fun hne ↦ h.1 (hgen y h.2 hne)⟩
 
+/-- Weak visibility forces the punctured space of generalizations to be quasi-compact.
+The inclusion of all generalizations is spectral, so we can restrict a compact open
+witness without assuming that the ambient space is compact. -/
+theorem isCompact_strictGeneralizations_of_isLocallyClosed_singleton_inverseTopology
+    [PrespectralSpace X] [QuasiSober X] [QuasiSeparatedSpace X]
+    (h : @IsLocallyClosed X (inverseTopology X) {x}) :
+    IsCompact {y : X | y ⤳ x ∧ y ≠ x} := by
+  obtain ⟨U, ho, hc, hx, hgen⟩ := (isLocallyClosed_singleton_inverseTopology_iff x).mp h
+  have hU := (isProConstructible_setOfPred_specializes x).isSpectralMap_subtypeVal
+    |>.isCompact_preimage_of_isOpen ho hc
+  rw [Subtype.isCompact_iff, Subtype.image_preimage_coe] at hU
+  convert hU using 1
+  ext y
+  exact ⟨fun hy ↦ ⟨hy.1, hgen y hy.1 hy.2⟩, fun hy ↦ ⟨hy.1, fun e ↦ hx (e ▸ hy.2)⟩⟩
+
+/-- In a T₀ prespectral space, quasi-compactness of the strict generalizations
+suffices for weak visibility, even without quasi-sobriety or quasi-separatedness. -/
+theorem isLocallyClosed_singleton_inverseTopology_of_isCompact_strictGeneralizations
+    [PrespectralSpace X] [T0Space X] (h : IsCompact {y : X | y ⤳ x ∧ y ≠ x}) :
+    @IsLocallyClosed X (inverseTopology X) {x} := by
+  have hs : {y : X | y ⤳ x ∧ y ≠ x} ⊆ (closure {x})ᶜ := by
+    intro y hy hxy
+    exact hy.2 (hy.1.antisymm (specializes_iff_mem_closure.mpr hxy)).eq
+  obtain ⟨U, hc, ho, hsub, hU⟩ :=
+    PrespectralSpace.exists_isCompact_and_isOpen_between h isClosed_closure.isOpen_compl hs
+  exact (isLocallyClosed_singleton_inverseTopology_iff x).mpr
+    ⟨U, ho, hc, fun hx ↦ hU hx (subset_closure rfl), fun _ hy hne ↦ hsub ⟨hy, hne⟩⟩
+
 /-- In a T₀ prespectral space, a point comparable with every point under specialization
 is weakly visible if and only if it is visible. -/
 theorem isLocallyClosed_singleton_inverseTopology_iff_isOpen_closure [PrespectralSpace X]
