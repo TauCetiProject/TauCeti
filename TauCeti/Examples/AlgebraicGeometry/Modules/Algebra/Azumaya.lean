@@ -27,9 +27,9 @@ example (X : Scheme.{u}) : (matrix X (Fin 2)).IsAzumaya :=
 
 /-- The dual numbers over a field `k` do not give an Azumaya sheaf of algebras on `Spec k`. -/
 example (k : Type u) [Field k] : ¬ (ofAlgebra k (DualNumber k)).IsAzumaya :=
-  isAzumaya_ofAlgebra_iff.not.mpr (TauCeti.Brauer.not_isAzumaya_dualNumber k)
+  isAzumaya_ofAlgebra_iff.not.mpr (TauCeti.not_isAzumaya_dualNumber k)
 
 /-- The Lipschitz order of integer quaternions does not give an Azumaya sheaf of algebras on
 `Spec ℤ`. -/
 example : ¬ (ofAlgebra ℤ ℍ[ℤ]).IsAzumaya :=
-  isAzumaya_ofAlgebra_iff.not.mpr TauCeti.Brauer.not_isAzumaya_quaternion_int
+  isAzumaya_ofAlgebra_iff.not.mpr TauCeti.not_isAzumaya_quaternion_int
