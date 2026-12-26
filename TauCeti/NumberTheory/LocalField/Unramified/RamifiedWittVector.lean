@@ -198,13 +198,8 @@ theorem breveEquiv_algebraMap_integer (hρ : IsStrictLift π ρ) (a : 𝒪[E]) :
 `breveEquiv` is a map of `E`-algebras. -/
 @[simp]
 theorem breveEquiv_algebraMap_base [Algebra E F] [IsScalarTower 𝒪[E] E F] (hρ : IsStrictLift π ρ)
-    (c : E) : hρ.breveEquiv F (algebraMap E F c) = algebraMap E (Breve E) c := by
-  have h : (hρ.breveEquiv F : F →+* Breve E).comp (algebraMap E F) = algebraMap E (Breve E) := by
-    refine IsLocalization.ringHom_ext (nonZeroDivisors 𝒪[E]) (RingHom.ext fun a ↦ ?_)
-    rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.comp_apply,
-      ← IsScalarTower.algebraMap_apply 𝒪[E] E F]
-    exact hρ.breveEquiv_algebraMap_integer a
-  exact RingHom.congr_fun h c
+    (c : E) : hρ.breveEquiv F (algebraMap E F c) = algebraMap E (Breve E) c :=
+  ((hρ.breveEquiv F).extendScalarsOfIsLocalization E (nonZeroDivisors 𝒪[E])).commutes c
 
 /-- `breveEquiv` is the only `𝒪[E]`-algebra map which extends `breveIntegerEquiv`. -/
 theorem eq_breveEquiv (hρ : IsStrictLift π ρ) {g : F →ₐ[𝒪[E]] Breve E}

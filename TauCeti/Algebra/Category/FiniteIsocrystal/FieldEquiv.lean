@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Category.FiniteIsocrystal.Dual
 public import TauCeti.Algebra.Category.FiniteIsocrystal.ExtendScalars
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.LinearAlgebra.Basis.Semilinear
 
 /-!
 # Finite isocrystals along an isomorphism of fields
@@ -138,8 +139,8 @@ noncomputable def restrictScalarsOfRingEquiv :
     FiniteIsocrystal.{w} σ' ⥤ FiniteIsocrystal.{w} σ where
   obj D :=
     { toModuleCat := (ModuleCat.restrictScalars (e : L →+* L')).obj D.toModuleCat
-      finite := .of_surjective (e.restrictScalarsSemilinearEquiv D.toModuleCat).symm.toLinearMap
-        (LinearEquiv.surjective _)
+      finite :=
+        ((e : L →+* L').finite_restrictScalars_iff e.surjective D.toModuleCat).2 inferInstance
       frobenius := restrictFrobenius e he D
       frobenius_bijective := (e.restrictScalarsSemilinearEquiv D.toModuleCat).symm.bijective.comp
         (D.frobenius_bijective.comp (e.restrictScalarsSemilinearEquiv D.toModuleCat).bijective) }
@@ -210,10 +211,8 @@ theorem linear_restrictScalarsOfRingEquiv [Algebra E L'] {τ : L' ≃ₐ[E] L'} 
 /-- Restriction of scalars along an isomorphism of fields preserves the rank. -/
 @[simp]
 theorem finrank_restrictScalarsOfRingEquiv (D : FiniteIsocrystal.{w} σ') :
-    Module.finrank L ((restrictScalarsOfRingEquiv e he).obj D) = Module.finrank L' D := by
-  have h := rank_eq_of_equiv_equiv e (restrictScalarsOfRingEquivSemilinearEquiv e he D).toAddEquiv
-    e.bijective (restrictScalarsOfRingEquivSemilinearEquiv e he D).map_smulₛₗ
-  exact congrArg Cardinal.toNat h
+    Module.finrank L ((restrictScalarsOfRingEquiv e he).obj D) = Module.finrank L' D :=
+  (restrictScalarsOfRingEquivSemilinearEquiv e he D).finrank_eqₛₗ
 
 /-! ### Isomorphisms from semilinear equivalences -/
 
