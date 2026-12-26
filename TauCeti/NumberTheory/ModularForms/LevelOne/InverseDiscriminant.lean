@@ -59,6 +59,7 @@ theorem laurentQExpansion_discriminant_mul_inv :
     (analyticAt_cuspFunction_discriminant (N := N)).meromorphicAt, mul_inv_cancel₀ hne]
 
 /-- **`Δ⁻¹` has a pole of order `N` at period `N`.** -/
+@[simp]
 theorem orderTop_laurentQExpansion_inv_discriminant :
     (laurentQExpansion N discriminant⁻¹).orderTop = (-(N : ℤ) : ℤ) := by
   have horder := orderTop_laurentQExpansion_discriminant_pow (N := N) 1
@@ -80,6 +81,7 @@ private theorem laurentQExpansion_inv_discriminant_mem_lattice :
     (orderTop_laurentQExpansion_inv_discriminant (N := N)).ge
 
 /-- **The expansion of `Δ⁻¹` begins with `q⁻ᴺ`**: its coefficient of `q⁻ᴺ` is `1`. -/
+@[simp]
 theorem laurentQExpansion_inv_discriminant_coeff_neg :
     (laurentQExpansion N discriminant⁻¹).coeff (-(N : ℤ)) = 1 := by
   have hcoeff :
