@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import Mathlib.AlgebraicGeometry.GammaSpecAdjunction
+public import Mathlib.Algebra.Polynomial.Monomial
 
 /-!
 # The spectrum of ring and algebra homomorphisms
@@ -230,6 +231,21 @@ theorem ext_of_specHomRingHom_eq {A : Type u} [CommRing A] {P : Scheme.{u}}
     change (Scheme.ΓSpecIso (.of A)).inv ≫ (f ≫ Spec.map (CommRingCat.ofHom φ)).appTop =
       CommRingCat.ofHom φ ≫ (Scheme.ΓSpecIso (.of B)).inv ≫ f.appTop
     rw [Scheme.Hom.comp_appTop, ← Category.assoc, ← Scheme.ΓSpecIso_inv_naturality, Category.assoc]
+
+open Polynomial
+
+/-- A morphism to the relative affine line is determined by its base map and coordinate. -/
+theorem ext_toSpecPolynomial {R : Type u} [CommRing R] {S : Scheme.{u}}
+    {f g : S ⟶ Spec (.of R[X])}
+    (hC : f ≫ Spec.map (CommRingCat.ofHom (C : R →+* R[X])) =
+      g ≫ Spec.map (CommRingCat.ofHom (C : R →+* R[X])))
+    (hX : f.appTop ((Scheme.ΓSpecIso (.of R[X])).inv X) =
+      g.appTop ((Scheme.ΓSpecIso (.of R[X])).inv X)) : f = g := by
+  apply ext_of_specHomRingHom_eq
+  apply Polynomial.ringHom_ext'
+  · rw [← comp_SpecMap_specHomRingHom, ← comp_SpecMap_specHomRingHom, hC]
+  · rw [specHomRingHom_def, specHomRingHom_def]
+    exact hX
 
 end AlgebraicGeometry.Scheme.Hom
 

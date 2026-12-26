@@ -26,19 +26,13 @@ open TauCeti.AlgebraicGeometry
 
 universe u
 
-variable (K : Type u) [Field K]
+variable {K : Type u} [Field K]
 
 local notation "A₁" => ModularPolynomialCoordinateRing 1 K
 local notation "η" => Scheme.fromSpecStalk (modularPolynomialPlane 1 K)
   (genericPoint (modularPolynomialPlane 1 K))
 
-/-- The isomorphism from the j-line over `K` to the normalization of the level-one equation.
-Its coordinate X corresponds to the common value of the two plane coordinates. -/
-noncomputable def jLineNormalizationIso : Spec (.of K[X]) ≅ (η).normalization :=
-  asIso (Spec.map (modularPolynomialCoordinateRingOneEquiv K).toRingEquiv.toCommRingCatIso.hom)
-    ≪≫ (asIso (η).fromNormalization).symm
-
-variable {K} {S : Scheme.{u}} (E : EllipticCurveGeom S) (s : S ⟶ Spec (.of K))
+variable {S : Scheme.{u}} (E : EllipticCurveGeom S) (s : S ⟶ Spec (.of K))
 
 /-- The classifying morphism to the normalized level-one modular equation. -/
 noncomputable def toLevelOneModularPolynomialNormalization : S ⟶ (η).normalization :=
@@ -50,20 +44,6 @@ theorem toLevelOneModularPolynomialNormalization_comp_inv :
     toLevelOneModularPolynomialNormalization E s ≫ (jLineNormalizationIso K).inv =
       E.toJLine s := by
   simp [toLevelOneModularPolynomialNormalization]
-
-/-- The j-line isomorphism pulls a plane polynomial back to its diagonal restriction. -/
-@[simp] theorem jLineNormalizationIso_hom_fromNormalization_appTop (p : K[X][Y]) :
-    ((jLineNormalizationIso K).hom ≫ (η).fromNormalization).appTop
-      ((Scheme.ΓSpecIso (.of A₁)).inv (Ideal.Quotient.mk (modularPolynomialPlaneIdeal 1 K) p)) =
-        (Scheme.ΓSpecIso (.of K[X])).inv (p.eval X) := by
-  simp only [jLineNormalizationIso, Iso.trans_hom, Iso.symm_hom, asIso_hom, asIso_inv,
-    Category.assoc, IsIso.inv_hom_id, Category.comp_id]
-  let e := modularPolynomialCoordinateRingOneEquiv K
-  have h := ConcreteCategory.congr_hom
-    (Scheme.ΓSpecIso_inv_naturality e.toRingEquiv.toCommRingCatIso.hom)
-    (Ideal.Quotient.mk (modularPolynomialPlaneIdeal 1 K) p)
-  exact h.symm.trans (congrArg (fun x ↦ (Scheme.ΓSpecIso (.of K[X])).inv x)
-    (modularPolynomialCoordinateRingOneEquiv_mk K p))
 
 /-- Pulling a plane polynomial back along the level-one family morphism substitutes the geometric
 j-invariant of the family for both variables. -/
@@ -82,10 +62,10 @@ variable {E} {S' : Scheme.{u}} {E' : EllipticCurveGeom S'} {f : S' ⟶ S}
 /-- The normalized level-one family morphism is compatible with arbitrary base change. -/
 @[reassoc]
 theorem comp_toLevelOneModularPolynomialNormalization
-    (hg : IsPullback g E'.structureMap E.structureMap f) (h0 : E'.zero ≫ g = f ≫ E.zero) :
+    (hg : IsPullback g E'.structureMap E.structureMap f) :
     f ≫ toLevelOneModularPolynomialNormalization E s =
       toLevelOneModularPolynomialNormalization E' (f ≫ s) := by
   rw [toLevelOneModularPolynomialNormalization, toLevelOneModularPolynomialNormalization,
-    ← Category.assoc, EllipticCurveGeom.comp_toJLine s hg h0]
+    ← Category.assoc, EllipticCurveGeom.comp_toJLine s hg]
 
 end TauCeti.ModularForm

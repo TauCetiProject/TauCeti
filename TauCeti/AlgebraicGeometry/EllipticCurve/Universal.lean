@@ -691,7 +691,7 @@ theorem exists_map_eq_of_isElliptic :
 
 /-- An elliptic equation over a ring receiving a map from a reduced ring descends to a
 reduced algebra over that ring, compatibly with the given coefficient map. -/
-theorem exists_reduced_weierstrass_model {k : Type u} [CommRing k] [IsReduced k] (a : k →+* R) :
+theorem exists_isReduced_map_eq {k : Type u} [CommRing k] [IsReduced k] (a : k →+* R) :
     ∃ (D : Type u) (_ : CommRing D) (_ : IsReduced D) (_ : Algebra k D)
       (V : WeierstrassCurve D) (_ : V.IsElliptic) (f : D →+* R), V.map f = W ∧
         f.comp (algebraMap k D) = a := by

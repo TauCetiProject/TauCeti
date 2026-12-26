@@ -6,13 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.LevelOne.Families
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.GeometricJ
 
 /-!
 # Geometric points of the normalized level-one modular equation
 
-Over the rationals every field-valued point of the normalization comes from an elliptic
-curve. Over a separably closed field two families give the same point precisely when they are
+Every field-valued point of the normalization comes from an elliptic curve over that field.
+Over a separably closed field two families give the same point precisely when they are
 isomorphic over that field by an isomorphism preserving their origins.
 -/
 
@@ -54,8 +53,7 @@ theorem levelOneNormalizationCoordinate_def (f : S ⟶ (η).normalization) :
     (g : S' ⟶ S) (f : S ⟶ (η).normalization) :
     levelOneNormalizationCoordinate (g ≫ f) = g.appTop (levelOneNormalizationCoordinate f) := by
   rw [levelOneNormalizationCoordinate_def, Category.assoc, Scheme.Hom.comp_appTop,
-    levelOneNormalizationCoordinate_def]
-  rfl
+    CommRingCat.comp_apply, levelOneNormalizationCoordinate_def]
 
 /-- The first plane coordinate is the standard coordinate on the j-line. -/
 @[simp] theorem levelOneNormalizationCoordinate_jLineNormalizationIso_hom :
@@ -64,15 +62,13 @@ theorem levelOneNormalizationCoordinate_def (f : S ⟶ (η).normalization) :
   rw [levelOneNormalizationCoordinate_def, jLineNormalizationIso_hom_fromNormalization_appTop,
     eval_C]
 
-/-- If the coefficient map is unique, the first coordinate determines the morphism. -/
-theorem levelOneNormalizationCoordinate_injective [Subsingleton (k →+* Γ(S, ⊤))] :
-    Function.Injective (levelOneNormalizationCoordinate (k := k) (S := S)) := by
-  intro f g h
+/-- The structure map and first coordinate determine a map to the normalization. -/
+theorem levelOneNormalization_ext {f g : S ⟶ (η).normalization}
+    (hs : f ≫ (jLineNormalizationIso k).inv ≫ Spec.map (CommRingCat.ofHom (C : k →+* k[X])) =
+      g ≫ (jLineNormalizationIso k).inv ≫ Spec.map (CommRingCat.ofHom (C : k →+* k[X])))
+    (h : levelOneNormalizationCoordinate f = levelOneNormalizationCoordinate g) : f = g := by
   apply (cancel_mono (jLineNormalizationIso k).inv).mp
-  apply ext_of_isAffine
-  apply (cancel_epi (Scheme.ΓSpecIso (.of k[X])).inv).mp
-  apply CommRingCat.hom_ext
-  apply Polynomial.ringHom_ext' (Subsingleton.elim _ _)
+  apply Scheme.Hom.ext_toSpecPolynomial (by simpa only [Category.assoc] using hs)
   have hc (v : S ⟶ (η).normalization) :
       (v ≫ (jLineNormalizationIso k).inv).appTop ((Scheme.ΓSpecIso (.of k[X])).inv X) =
         levelOneNormalizationCoordinate v := by
@@ -89,36 +85,26 @@ theorem levelOneNormalizationCoordinate_injective [Subsingleton (k →+* Γ(S, �
 
 end Coordinate
 
-variable {K : Type u} [Field K] (s : Spec (.of K) ⟶ Spec (.of k))
+variable {K : Type u} [Field K]
 
-/-- Every field-valued point of the normalization with unique coefficient map comes from an
-elliptic curve over the same field. -/
-theorem toLevelOneModularPolynomialNormalization_surjective
-    [Subsingleton (k →+* Γ(Spec (.of K), ⊤))] :
-    Function.Surjective (fun E : EllipticCurveGeom (Spec (.of K)) ↦
-      toLevelOneModularPolynomialNormalization E s) := by
-  intro f
-  obtain ⟨E, hE⟩ := EllipticCurveGeom.j_surjective (levelOneNormalizationCoordinate f)
-  exact ⟨E, levelOneNormalizationCoordinate_injective (by simpa using hE)⟩
+/-- Every field-valued point comes from an elliptic curve with the induced coefficient map. -/
+theorem exists_toLevelOneModularPolynomialNormalization_eq (f : Spec (.of K) ⟶ (η).normalization) :
+    ∃ E : EllipticCurveGeom (Spec (.of K)),
+      toLevelOneModularPolynomialNormalization E (f ≫ (jLineNormalizationIso k).inv ≫
+        Spec.map (CommRingCat.ofHom (C : k →+* k[X]))) = f := by
+  obtain ⟨E, hE⟩ := EllipticCurveGeom.exists_toJLine_eq (f ≫ (jLineNormalizationIso k).inv)
+  refine ⟨E, (cancel_mono (jLineNormalizationIso k).inv).mp ?_⟩
+  rw [toLevelOneModularPolynomialNormalization_comp_inv]
+  rwa [Category.assoc] at hE
 
 /-- The geometric fibres of the level-one family map are pointed isomorphism classes. -/
 theorem toLevelOneModularPolynomialNormalization_eq_iff_exists_iso [IsSepClosed K]
-    (E F : EllipticCurveGeom (Spec (.of K))) :
+    (s : Spec (.of K) ⟶ Spec (.of k)) (E F : EllipticCurveGeom (Spec (.of K))) :
     toLevelOneModularPolynomialNormalization E s = toLevelOneModularPolynomialNormalization F s ↔
       ∃ e : E.carrier ≅ F.carrier, e.hom ≫ F.structureMap = E.structureMap ∧
         E.zero ≫ e.hom = F.zero := by
-  rw [← EllipticCurveGeom.j_eq_iff_exists_iso]
-  constructor
-  · intro h
-    simpa using congrArg levelOneNormalizationCoordinate h
-  · intro h
-    apply (cancel_mono (jLineNormalizationIso k).inv).mp
-    rw [toLevelOneModularPolynomialNormalization_comp_inv,
-      toLevelOneModularPolynomialNormalization_comp_inv]
-    apply ext_of_isAffine
-    apply (cancel_epi (Scheme.ΓSpecIso (.of k[X])).inv).mp
-    apply ConcreteCategory.hom_ext
-    intro p
-    exact (E.toJLine_appTop s p).trans (by rw [h]; exact (F.toJLine_appTop s p).symm)
+  rw [← cancel_mono (jLineNormalizationIso k).inv,
+    toLevelOneModularPolynomialNormalization_comp_inv,
+    toLevelOneModularPolynomialNormalization_comp_inv, EllipticCurveGeom.toJLine_eq_iff_exists_iso]
 
 end TauCeti.ModularForm

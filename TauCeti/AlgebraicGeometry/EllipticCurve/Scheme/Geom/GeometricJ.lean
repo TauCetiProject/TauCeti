@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.OfWeierstrass
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Geom
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.GroupLaw
+import TauCeti.CategoryTheory.Monoidal.Grp.Translation
 import Mathlib.AlgebraicGeometry.EllipticCurve.IsomOfJ
 import Mathlib.AlgebraicGeometry.EllipticCurve.ModelsWithJ
 
@@ -31,6 +33,24 @@ open CategoryTheory AlgebraicGeometry
 universe u
 
 namespace TauCeti.AlgebraicGeometry.EllipticCurveGeom
+
+open MonoidalCategory in
+/-- Isomorphisms over the base preserve j even when the origins do not correspond. -/
+theorem j_eq_of_unpointed_iso {S : Scheme.{u}} {E F : EllipticCurveGeom S}
+    (e : E.carrier ≅ F.carrier) (he : e.hom ≫ F.structureMap = E.structureMap) :
+    E.j = F.j := by
+  let P : 𝟙_ (Over S) ⟶ Over.mk F.structureMap :=
+    Over.homMk (E.zero ≫ e.hom) (by simp [he])
+  let τ := (Over.forget S).mapIso (leftTranslation P)
+  have hτ : F.zero ≫ τ.hom = E.zero ≫ e.hom := by
+    have h := congrArg Over.Hom.left (one_comp_leftTranslation_hom P)
+    rw [Over.comp_left, hom_one_left, Over.tensorUnit_hom] at h
+    exact (congrArg (· ≫ τ.hom) (Category.id_comp F.zero).symm).trans h
+  apply j_eq_of_iso (e ≪≫ τ.symm)
+  · have hw : τ.inv ≫ F.structureMap = F.structureMap := Over.w (leftTranslation P).inv
+    rw [Iso.trans_hom, Iso.symm_hom, Category.assoc, hw, he]
+  · rw [Iso.trans_hom, Iso.symm_hom, ← Category.assoc, ← hτ, Category.assoc,
+      Iso.hom_inv_id, Category.comp_id]
 
 variable {K : Type u} [Field K]
 

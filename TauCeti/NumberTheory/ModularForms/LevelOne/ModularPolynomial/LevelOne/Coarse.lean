@@ -12,9 +12,8 @@ public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.Level
 # Universal property of the normalized level-one modular equation
 
 In characteristic different from two and three, the normalization of Φ₁ = 0 has the
-universal property of the coarse j-line. This includes the rational case of the target in
-ModularCurves §6.5. The geometric point conditions over the rationals are
-`toLevelOneModularPolynomialNormalization_surjective` and
+universal property of the coarse j-line. This includes the rational case of Katz–Mazur 8.2.1.
+The geometric point conditions are `exists_toLevelOneModularPolynomialNormalization_eq` and
 `toLevelOneModularPolynomialNormalization_eq_iff_exists_iso`.
 
 ## References

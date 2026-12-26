@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.Algebra.MvPolynomial.Nilpotent
-import Mathlib.Algebra.MvPolynomial.Equiv
-import Mathlib.RingTheory.LocalProperties.Reduced
-public import TauCeti.AlgebraicGeometry.ModularCurve.ReducedInvariants
+public import TauCeti.AlgebraicGeometry.ModularCurve.Ell.Invariant.Reduced
 public import TauCeti.AlgebraicGeometry.ModularCurve.Legendre.Line
+import Mathlib.RingTheory.LocalProperties.Reduced
+import TauCeti.RingTheory.Polynomial.Nilpotent
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.AlgebraicGeometry.RationalPoint.Geometric
 import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.UniversalProperty
 
@@ -44,24 +44,27 @@ local notation "B" => Spec (CommRingCat.of R)
 noncomputable def legendreCurve [Invertible (2 : R)] : EllipticCurveGeom (Spec (.of A)) :=
   (freyCurve (1 : A) (-lambda R)).toEllipticCurveGeom
 
+/-- The Weierstrass model of the Legendre family has roots 0, 1 and λ. -/
+theorem legendreCurve_def [Invertible (2 : R)] :
+    legendreCurve R = (freyCurve (1 : A) (-lambda R)).toEllipticCurveGeom :=
+  (rfl)
+
 /-- The j-invariant of the Legendre family is 256 times the quotient coordinate. -/
 @[simp] theorem legendreCurve_j [Invertible (2 : R)] :
     (legendreCurve R).j = (Scheme.ΓSpecIso (.of A)).inv (256 * algebraMap R[X] A X) := by
-  rw [legendreCurve, j_toEllipticCurveGeom, freyCurve_one_neg_lambda_j]
+  rw [legendreCurve_def, j_toEllipticCurveGeom, freyCurve_one_neg_lambda_j]
 
 local notation "L" => (EllObj.mk (Spec (CommRingCat.of A))
   (Spec.map (CommRingCat.ofHom (algebraMap R A))) (legendreCurve R))
 
 /-- The value of a natural invariant on the Legendre family is fixed by every
 anharmonic substitution of λ. -/
-theorem EllObj.invariant_legendre [Invertible (2 : R)] [IsReduced R]
+theorem EllObj.SpecMap_anharmonicGroup_comp_invariant_legendre [Invertible (2 : R)] [IsReduced R]
     {T : Scheme.{u}}
     (t : ∀ X : EllObj B, X.base ⟶ T) (ht : ∀ {W X : EllObj B} (f : W ⟶ X), f.base ≫ t X = t W)
     (σ : anharmonicGroup R) :
     Spec.map (CommRingCat.ofHom σ.val.toRingEquiv.toRingHom) ≫ t L =
       t L := by
-  let e := (MvPolynomial.uniqueAlgEquiv R Unit).symm
-  have : IsReduced R[X] := isReduced_of_injective e e.injective
   have : IsReduced A := isReduced_of_injective (equivLocalization R) (equivLocalization R).injective
   let f := Spec.map (CommRingCat.ofHom σ.val.toRingEquiv.toRingHom)
   let s : Spec (.of A) ⟶ B := Spec.map (CommRingCat.ofHom (algebraMap R A))
@@ -77,9 +80,7 @@ theorem EllObj.invariant_legendre [Invertible (2 : R)] [IsReduced R]
   have hj : (E.baseChange f).j = E.j := by
     rw [EllipticCurveGeom.j_baseChange]
     simp only [E, legendreCurve_j]
-    have hh := Scheme.ΓSpecIso_inv_naturality (CommRingCat.ofHom σ.val.toRingEquiv.toRingHom)
-    have hh' := ConcreteCategory.congr_hom hh (256 * algebraMap R[X] A X)
-    refine hh'.symm.trans ?_
+    rw [Spec.map_appTop_ΓSpecIso_inv]
     apply congrArg ((Scheme.ΓSpecIso (.of A)).inv ·)
     -- The underlying ring map of the bundled automorphism acts by σ.val.
     change σ.val (256 * algebraMap R[X] A X) = _
@@ -92,11 +93,17 @@ theorem EllObj.invariant_legendre [Invertible (2 : R)] [IsReduced R]
 /-- On the Legendre family every scheme-valued natural invariant factors uniquely
 through the coordinate `u = j / 256` on the affine line. -/
 theorem EllObj.existsUnique_invariant_legendre_desc [Invertible (2 : R)] [IsReduced R]
-    [Nontrivial R] (h6 : (6 : R) ∈ nonZeroDivisors R)
+    (h6 : (6 : R) ∈ nonZeroDivisors R)
     {T : Scheme.{u}}
     (t : ∀ X : EllObj B, X.base ⟶ T) (ht : ∀ {W X : EllObj B} (f : W ⟶ X), f.base ≫ t X = t W) :
     ∃! k : Spec (.of R[X]) ⟶ T,
       Spec.map (CommRingCat.ofHom (algebraMap R[X] A)) ≫ k = t L := by
+  rcases subsingleton_or_nontrivial R with h | h
+  · have : IsEmpty (Spec (.of R[X])) := inferInstanceAs (IsEmpty (PrimeSpectrum R[X]))
+    have : IsEmpty (Spec (.of A)) :=
+      Function.isEmpty (Spec.map (CommRingCat.ofHom (algebraMap R[X] A)))
+    exact ⟨isInitialOfIsEmpty.to T, isInitialOfIsEmpty.hom_ext _ _,
+      fun _ _ ↦ isInitialOfIsEmpty.hom_ext _ _⟩
   let G := anharmonicGroup R
   have : Nontrivial A := Module.nontrivial_of_finrank_pos (R := R[X]) (by
     rw [finrank_legendreRing]; decide)
@@ -112,7 +119,7 @@ theorem EllObj.existsUnique_invariant_legendre_desc [Invertible (2 : R)] [IsRedu
   obtain ⟨l, hl, huniq⟩ := AffineInvariantQuotient.existsUnique_desc_of_finite
     (t L) (fun σ : G ↦ by
       rw [AffineInvariantQuotient.specComap_def]
-      exact invariant_legendre R t ht σ)
+      exact SpecMap_anharmonicGroup_comp_invariant_legendre R t ht σ)
   refine ⟨inv i ≫ l, ?_, fun k hk ↦ ?_⟩
   · dsimp only
     rw [← hπ, Category.assoc, IsIso.hom_inv_id_assoc]
@@ -125,10 +132,13 @@ theorem EllObj.existsUnique_invariant_legendre_desc [Invertible (2 : R)] [IsRedu
     rwa [← Category.assoc, hπ]
 
 /-- Every geometric point of the `u`-line lifts to the Legendre line. -/
-theorem legendre_geometricPoints_surjective [Nontrivial R]
+theorem legendre_geometricPoints_surjective
     (K : Type u) [Field K] [IsAlgClosed K] :
     Function.Surjective (fun f : Spec (.of K) ⟶ Spec (.of A) ↦
       f ≫ Spec.map (CommRingCat.ofHom (algebraMap R[X] A))) := by
+  rcases subsingleton_or_nontrivial R with h | h
+  · intro v
+    exact IsEmpty.elim (inferInstanceAs (IsEmpty (PrimeSpectrum R[X]))) (v default)
   have : Nontrivial A := Module.nontrivial_of_finrank_pos (R := R[X]) (by
     rw [finrank_legendreRing]; decide)
   let i := Spec.map (CommRingCat.ofHom (algebraMap R[X] A))

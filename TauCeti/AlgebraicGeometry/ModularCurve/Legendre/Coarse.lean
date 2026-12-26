@@ -7,14 +7,14 @@ module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.Legendre.Invariants
 public import TauCeti.AlgebraicGeometry.ModularCurve.JLine
-import TauCeti.AlgebraicGeometry.ModularCurve.InvariantExt
+import TauCeti.AlgebraicGeometry.ModularCurve.Ell.Invariant.Ext
 
 /-!
 # The universal property of the relative j-line
 
 Over a reduced ring in which 2 is invertible and 6 is regular, every natural invariant of
 elliptic curves with values in a scheme factors uniquely through the j-line. This is the
-Legendre case of the coarse j-line target in ModularCurves §6.5.
+Legendre case of Katz–Mazur 8.2.1.
 
 ## References
 
@@ -49,28 +49,21 @@ private theorem exists_legendre_rescaling :
   let φ := e.toRingEquiv.toCommRingCatIso.hom
   refine ⟨asIso (Spec.map φ), ?_⟩
   rw [asIso_hom, ← Spec.map_comp]
-  apply ext_of_isAffine
-  apply (cancel_epi (Scheme.ΓSpecIso (.of R[X])).inv).mp
-  rw [← Scheme.ΓSpecIso_inv_naturality]
-  apply CommRingCat.hom_ext
-  apply Polynomial.ringHom_ext
-  · intro x
-    refine Eq.trans ?_ ((legendreCurve R).toJLine_appTop s₀ (C x)).symm
-    rw [eval₂_C]
-    refine Eq.trans ?_ (ConcreteCategory.congr_hom
-      (Scheme.ΓSpecIso_inv_naturality (CommRingCat.ofHom (algebraMap R A))) x)
-    apply congrArg (fun z ↦ (Scheme.ΓSpecIso (.of A)).inv z)
-    -- The ring hom of the composite applies e before the scalar map.
+  apply Scheme.Hom.ext_toSpecPolynomial
+  · rw [EllipticCurveGeom.toJLine_comp_SpecMap_C, ← Spec.map_comp]
+    apply congrArg Spec.map
+    apply CommRingCat.hom_ext
+    ext x
+    -- On constants the composite first applies e, then the scalar map.
     change algebraMap R[X] A (e (algebraMap R R[X] x)) = algebraMap R A x
     rw [e.commutes, IsScalarTower.algebraMap_apply R R[X] A]
-  · refine Eq.trans ?_ ((legendreCurve R).toJLine_appTop s₀ X).symm
-    rw [eval₂_X, legendreCurve_j]
+  · rw [Spec.map_appTop_ΓSpecIso_inv, EllipticCurveGeom.toJLine_appTop, eval₂_X, legendreCurve_j]
     apply congrArg (fun z ↦ (Scheme.ΓSpecIso (.of A)).inv z)
     -- Evaluate the same composite ring hom on X.
     change algebraMap R[X] A (e X) = _
     simp only [e, algEquivCMulXAddC_apply, aeval_X, map_zero, add_zero, map_mul, map_ofNat]
 
-variable [Nontrivial R] {T : Scheme.{u}}
+variable {T : Scheme.{u}}
 
 /-- Agreement on the Legendre family gives agreement at every geometric point. -/
 private theorem toJLine_comp_eq_of_isAlgClosed
@@ -85,13 +78,11 @@ private theorem toJLine_comp_eq_of_isAlgClosed
   have hv : g ≫ (legendreCurve R).toJLine s₀ = E.toJLine s := by
     rw [← he, ← Category.assoc, hg, Category.assoc, Iso.inv_hom_id, Category.comp_id]
   have hs : g ≫ s₀ = s := by
-    simpa only [Category.assoc, EllipticCurveGeom.toJLine_comp] using
+    simpa only [Category.assoc, EllipticCurveGeom.toJLine_comp_SpecMap_C] using
       congrArg (· ≫ Spec.map (CommRingCat.ofHom (C : R →+* R[X]))) hv
   have hj : ((legendreCurve R).baseChange g).j = E.j := by
-    have h := congrArg (fun f ↦ f.appTop ((Scheme.ΓSpecIso (.of R[X])).inv X)) hv
-    rw [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, EllipticCurveGeom.toJLine_appTop,
-      EllipticCurveGeom.toJLine_appTop, eval₂_X, eval₂_X] at h
-    exact (EllipticCurveGeom.j_baseChange _ _).trans h
+    apply (EllipticCurveGeom.toJLine_eq_iff _ (g ≫ s₀) _).mp
+    rw [EllipticCurveGeom.toJLine_baseChange, hs, hv]
   let ρ := (L).baseChangeHom (T := Over.mk s) (Over.homMk g hs)
   have hρ := ht ρ
   rw [baseChangeHom_base] at hρ
@@ -114,8 +105,8 @@ theorem existsUnique_toJLine_desc [IsReduced R]
   · apply invariant_ext_of_isAlgClosed (fun X ↦ X.curve.toJLine X.structureMap ≫ k) t _ ht
       (toJLine_comp_eq_of_isAlgClosed R t ht e he k hk)
     intro W X f
-    rw [← Category.assoc, EllipticCurveGeom.comp_toJLine X.structureMap f.isPullback
-      f.zero_total, f.base_structureMap]
+    rw [← Category.assoc, EllipticCurveGeom.comp_toJLine X.structureMap f.isPullback,
+      f.base_structureMap]
   · apply (cancel_epi e.hom).mp
     rw [hkl]
     apply hu

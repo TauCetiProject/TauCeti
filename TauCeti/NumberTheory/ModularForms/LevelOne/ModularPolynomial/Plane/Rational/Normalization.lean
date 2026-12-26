@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.LevelOne.Normalization
+public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.Plane.Projection
 public import TauCeti.AlgebraicGeometry.Normalization.Modification
 public import TauCeti.AlgebraicGeometry.Normalization.Regular
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.FunctionField
@@ -19,8 +19,7 @@ import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 
 The normalization of the rational plane curve in its function field is a regular curve, smooth over
 `ℚ`, finite over the plane curve and an isomorphism over a dense open. Its function field is
-generated over `ℚ` by $j(τ)$ and $j(nτ)$. At level one the equation is the diagonal, so the
-normalization maps isomorphically to the plane curve.
+generated over `ℚ` by $j(τ)$ and $j(nτ)$.
 
 ## References
 
