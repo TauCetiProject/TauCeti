@@ -46,6 +46,7 @@ CM field rather than on an abstract finite set.
   together with it is a transversal.
 * `TauCeti.IsInvolutionTransversal.prod_mul_prod_comp`: a transversal splits a product over `S`
   into the product over `T` and the product over `T` of the composite with `f`.
+* `TauCeti.IsInvolutionTransversal.two_mul_card`: a transversal contains half of the elements.
 * `TauCeti.map_mem_sdiff_pair`: removing one orbit `{a, f a}` of an involution of `S` leaves a
   set it still maps to itself.
 * `TauCeti.IsInvolutionTransversal.card_filter_add_card_filter`,
@@ -107,6 +108,12 @@ theorem IsInvolutionTransversal.prod_mul_prod_comp (hT : IsInvolutionTransversal
     fun _ _ => rfl
   · exact Finset.mem_sdiff.2 ⟨hmaps a (hT.subset ha), hT.map_notMem_of_mem ha⟩
   · exact hT.map_mem_of_notMem (Finset.mem_sdiff.1 ha).1 (Finset.mem_sdiff.1 ha).2
+
+/-- A transversal of an involution of `S` contains half of the elements of `S`. -/
+theorem IsInvolutionTransversal.two_mul_card (hT : IsInvolutionTransversal f S T)
+    (hmaps : ∀ a ∈ S, f a ∈ S) (hinvol : ∀ a ∈ S, f (f a) = a) : 2 * T.card = S.card := by
+  rw [two_mul, Finset.card_eq_sum_ones, Finset.card_eq_sum_ones]
+  exact hT.sum_add_sum_comp (fun _ ↦ 1) hmaps hinvol
 
 /-- There are only finitely many transversals, since each is a subset of `S`. -/
 theorem finite_setOf_isInvolutionTransversal (f : α → α) (S : Finset α) :
