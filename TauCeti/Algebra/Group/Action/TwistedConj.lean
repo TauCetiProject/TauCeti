@@ -65,6 +65,11 @@ theorem twistedConjugate_mul (σ : G →* G) (b g i : G) :
     σ.twistedConjugate b (g * i) = i⁻¹ * σ.twistedConjugate b g * σ i := by
   simp only [twistedConjugate_apply, mul_inv_rev, map_mul, mul_assoc]
 
+/-- Twisted conjugation by `g` and then by `i` is twisted conjugation by `g * i`. -/
+theorem twistedConjugate_twistedConjugate (σ : G →* G) (b g i : G) :
+    σ.twistedConjugate (σ.twistedConjugate b g) i = σ.twistedConjugate b (g * i) := by
+  rw [twistedConjugate_mul, twistedConjugate_apply]
+
 /-- Left multiplication of the conjugating element by `h` is compensated by replacing `b`
 with its `σ`-conjugate `h * b * (σ h)⁻¹`. -/
 theorem twistedConjugate_mul_left (σ : G →* G) (b h g : G) :
@@ -77,6 +82,15 @@ theorem map_twistedConjugate {G' : Type*} [Group G'] {σ : G →* G} {τ : G' �
     (κ : G →* G') (hκ : κ.comp σ = τ.comp κ) (b g : G) :
     κ (σ.twistedConjugate b g) = τ.twistedConjugate (κ b) (κ g) := by
   simp only [twistedConjugate_apply, map_mul, map_inv, ← MonoidHom.comp_apply, hκ]
+
+/-- Let `κ` be a homomorphism intertwining `σ` with `Ad(t) ∘ τ`. If the `τ`-twisted conjugate of
+`b` by `h` is `κ(b') t`, then its twisted conjugate by `h κ(g)` is `κ(g⁻¹ b' σ(g)) t`. -/
+theorem twistedConjugate_mul_map_eq {G' : Type*} [Group G'] {σ : G →* G} {τ : G' →* G'}
+    {κ : G →* G'} {t : G'} (hκ : ∀ g, κ (σ g) = t * τ (κ g) * t⁻¹) {b h : G'} {b' : G}
+    (hb : τ.twistedConjugate b h = κ b' * t) (g : G) :
+    τ.twistedConjugate b (h * κ g) = κ (σ.twistedConjugate b' g) * t := by
+  rw [twistedConjugate_mul, hb]
+  simp [hκ, mul_assoc]
 
 /-- A homomorphism `κ` intertwining `σ` with `τ`, as a map from `G` with the `σ`-twisted
 conjugation action to `G'` with the `τ`-twisted one that is equivariant along `κ`. -/

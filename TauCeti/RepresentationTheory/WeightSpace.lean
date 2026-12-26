@@ -67,7 +67,8 @@ provided each element of its image lifts through `red`. The resulting representa
 * `Representation.weightSpace_prod`, `Representation.mem_weightSpace_directSum`: the weight space
   of a product or a direct sum is computed componentwise.
 * `Representation.Equiv.apply_mem_weightSpace_iff`: an equivalence of representations preserves
-  and reflects weight vectors.
+  and reflects weight vectors; `Representation.weightSpace_eq_bot_iff_of_equiv`: equivalent
+  representations have nonzero weight vectors of the same weights.
 * `Representation.map_mem_weightSpace_of_commute`: a linear map commuting with every `ρ g`
   preserves `ρ.weightSpace c`.
 * `Representation.weightSpace_comp_map_subtype`: the weight space of `ρ` restricted to `K.map f`
@@ -186,6 +187,16 @@ theorem Equiv.apply_mem_weightSpace_iff {W : Type*} [AddCommMonoid W] [Module k 
   have h : σ g (e v) = e (ρ g v) :=
     (IntertwiningMap.isIntertwining ρ σ e.toIntertwiningMap g v).symm
   rw [h, ← map_smul, (EquivLike.injective e).eq_iff]
+
+/-- Equivalent representations have a nonzero vector on which `G` acts through `c` together. -/
+theorem weightSpace_eq_bot_iff_of_equiv {W : Type*} [AddCommMonoid W] [Module k W]
+    {ρ : Representation k G V} {σ : Representation k G W} (e : ρ.Equiv σ) {c : G →* k} :
+    ρ.weightSpace c = ⊥ ↔ σ.weightSpace c = ⊥ := by
+  simp only [Submodule.eq_bot_iff]
+  refine ⟨fun h w hw ↦ ?_, fun h v hv ↦ ?_⟩
+  · rw [← e.apply_symm_apply w] at hw ⊢
+    rw [h _ (e.apply_mem_weightSpace_iff.mp hw), map_zero]
+  · exact (map_eq_zero_iff e (EquivLike.injective e)).mp (h _ (e.apply_mem_weightSpace_iff.mpr hv))
 
 /-- A linear map commuting with every `ρ g` preserves the subspace on which `ρ` acts through `c`. -/
 theorem map_mem_weightSpace_of_commute {ρ : Representation k G V} {c : G →* k} {v : V}

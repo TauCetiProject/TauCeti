@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
-public import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Etale
 public import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Fiber
 import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Grp
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure

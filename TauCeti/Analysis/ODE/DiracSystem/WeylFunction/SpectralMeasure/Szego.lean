@@ -106,8 +106,8 @@ theorem integral_upperHalfPlanePoissonMeasure_log_norm_diracHermiteBiehler_le
           (exp_neg_le_norm_diracHermiteBiehler_ofReal hqI' x)) h
     _ = π * Real.log 2 +
           ∫ x : ℝ, Real.log ‖diracScatteringA q t x‖ ∂upperHalfPlanePoissonMeasure := by
-        rw [integral_add (integrable_const _) haI', integral_const, measureReal_def,
-          upperHalfPlanePoissonMeasure_univ, ENNReal.toReal_ofReal Real.pi_pos.le, smul_eq_mul]
+        rw [integral_add (integrable_const _) haI', integral_const,
+          upperHalfPlanePoissonMeasure_real_univ, smul_eq_mul]
     _ ≤ π * Real.log 2 + ∫ x : ℝ, Real.log ‖diracScatteringA q t x‖ := by
         exact add_le_add_right (integral_mono_measure upperHalfPlanePoissonMeasure_le_volume
           (.of_forall fun x ↦ Real.log_nonneg (ha x)) haI) _

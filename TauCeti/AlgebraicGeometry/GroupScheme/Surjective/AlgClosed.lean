@@ -9,8 +9,7 @@ public import Mathlib.AlgebraicGeometry.AlgClosed.Basic
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
-import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
-import TauCeti.AlgebraicGeometry.RationalPoint.Image
+import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Transitive
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
@@ -22,10 +21,8 @@ Let `K` be an algebraically closed field, `f₁ f₂ : G ⟶ H` two homomorphism
 `x ↦ (f₁ x)⁻¹ * a * f₂ x`. If all these orbits are open, there is only one: `x ↦ (f₁ x)⁻¹ * f₂ x`
 is surjective.
 
-Orbits which meet are equal. Every `K`-point of `H` lies in its orbit, and every nonempty closed
-subset of `H` contains a `K`-point, so the orbits cover `H`. Thus the orbit of the identity and the
-union of the orbits disjoint from it are complementary open sets, and the first is all of `H` by
-connectedness.
+This is the case of the two-sided action on `H` of a general fact on actions of group schemes on
+connected schemes (`TauCeti.SchemeAction.orbit_eq_univ_of_forall_isOpen`).
 
 For `f₁ = 1` the orbits are the translates `a · U` of the image `U` of `f₂`. They are open as soon
 as `U` is, so a homomorphism with open image onto `H` is surjective.
@@ -96,37 +93,10 @@ theorem surjective_inv_mul_of_isOpen_range (f₁ f₂ : G ⟶ H) [IsMonHom f₁]
       IsOpen (Set.range (f₁⁻¹ * (toUnit G ≫ a) * f₂).left)) :
     Surjective (f₁⁻¹ * f₂).left := by
   let := ModObj.twoSided f₁ f₂
-  let T (a : 𝟙_ (Over (Spec (CommRingCat.of K))) ⟶ H) : Set H.left := SchemeAction.orbit G a
-  have hT (a) : Set.range (f₁⁻¹ * (toUnit G ≫ a) * f₂).left = T a :=
-    range_inv_mul_mul_eq_orbit f₁ f₂ a
-  have hT_open (a) : IsOpen (T a) := hT a ▸ hf a
-  have hT_mem (a) : a.left (IsLocalRing.closedPoint K) ∈ T a :=
-    SchemeAction.left_apply_mem_orbit G a _
-  have hT_one : T 1 = Set.range (f₁⁻¹ * f₂).left := by
-    rw [← hT, MonObj.comp_one, _root_.mul_one]
-  -- The orbits disjoint from `T 1` cover its complement, since every nonempty closed subset of
-  -- `H` contains a `K`-point.
-  let W : Set H.left := ⋃ (a) (_ : Disjoint (T 1) (T a)), T a
-  have hW_open : IsOpen W := isOpen_iUnion fun a ↦ isOpen_iUnion fun _ ↦ hT_open a
-  have hcover : T 1 ∪ W = Set.univ := by
-    by_contra hne
-    obtain ⟨z, hz, hzC⟩ := ((hT_open 1).union hW_open).isClosed_compl
-      |>.isLocallyClosed.exists_rationalPoint_mem H.hom (Set.nonempty_compl.2 hne)
-    let a : 𝟙_ (Over (Spec (CommRingCat.of K))) ⟶ H := Over.homMk z hz
-    refine hzC (?_ : a.left (IsLocalRing.closedPoint K) ∈ T 1 ∪ W)
-    by_cases ha : Disjoint (T 1) (T a)
-    · exact Or.inr (Set.mem_iUnion₂.2 ⟨a, ha, hT_mem a⟩)
-    · have h : T 1 = T a := SchemeAction.orbit_eq_orbit_of_nonempty_inter G 1 a
-        (Set.not_disjoint_iff_nonempty_inter.1 ha)
-      exact Or.inl (h ▸ hT_mem a)
-  have hW : W = ∅ := by
-    by_contra hne
-    obtain ⟨z, hz, hzW⟩ := nonempty_inter (hT_open 1) hW_open hcover ⟨_, hT_mem 1⟩
-      (Set.ne_empty_iff_nonempty.1 hne)
-    obtain ⟨a, ha, hza⟩ := Set.mem_iUnion₂.1 hzW
-    exact Set.disjoint_left.1 ha hz hza
-  rw [hW, Set.union_empty, hT_one] at hcover
-  exact ⟨Set.range_eq_univ.1 hcover⟩
+  have hT (a) := range_inv_mul_mul_eq_orbit f₁ f₂ a
+  have h := SchemeAction.orbit_eq_univ_of_forall_isOpen G (fun a ↦ hT a ▸ hf a) 1
+  rw [← hT, MonObj.comp_one, _root_.mul_one] at h
+  exact ⟨Set.range_eq_univ.1 h⟩
 
 /-- **A homomorphism with open image onto a connected group scheme is surjective.** Let
 `f : G ⟶ H` be a homomorphism of group schemes over an algebraically closed field `K`, with `H`
