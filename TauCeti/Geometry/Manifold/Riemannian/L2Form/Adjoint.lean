@@ -28,6 +28,10 @@ extensions of `Δ`.
 * `TauCeti.compactlySupportedForms.inner_toL2Form_mextDerivₗ`: `⟪dα, β⟫ = ⟪α, d*β⟫` in `L²`.
 * `TauCeti.compactlySupportedForms.inner_toL2Form_hodgeLaplacian`: `⟪Δα, β⟫ = ⟪α, Δβ⟫` in `L²`.
 * `TauCeti.compactlySupportedForms.inner_toL2Form_hodgeLaplacian_self_nonneg`: `0 ≤ ⟪Δα, α⟫`.
+* `TauCeti.SmoothForm.integralTopForm_inner_self_smul_riemannianVolumeForm_nonneg`,
+  `TauCeti.SmoothForm.sq_integralTopForm_inner_smul_riemannianVolumeForm_le`: the inner product of
+  `L²Ωᵏ(M)` gives `0 ≤ ∫_M |α|² vol` and the Cauchy–Schwarz inequality
+  `(∫_M ⟨α, β⟩ vol)² ≤ ∫_M |α|² vol * ∫_M |β|² vol` for compactly supported smooth forms.
 
 ## References
 
@@ -134,5 +138,52 @@ theorem inner_toL2Form_hodgeLaplacian_self_nonneg (o : Manifold.Orientation I M 
 end compactlySupportedForms
 
 end Oriented
+
+namespace SmoothForm
+
+variable [IsManifold I ∞ M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [SigmaCompactSpace M] {m : ℕ}
+
+/-- **The `L²` energy of a compactly supported smooth form is nonnegative**, `0 ≤ ∫_M |α|² vol`, in
+every dimension. In positive dimension
+`TauCeti.RoughForm.integralTopForm_inner_self_smul_riemannianVolumeForm_nonneg` needs neither
+smoothness nor compact support. -/
+theorem integralTopForm_inner_self_smul_riemannianVolumeForm_nonneg
+    (o : Manifold.Orientation I M (Fin m)) {α : SmoothForm I M ℝ k}
+    (hα : α ∈ compactlySupportedForms I M k) :
+    0 ≤ integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x) •
+      riemannianVolumeForm o x) := by
+  borelize M
+  have := I.secondCountableTopology
+  have := ChartedSpace.secondCountable_of_sigmaCompact H M
+  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
+  rw [compactlySupportedForms.integralTopForm_inner_smul_riemannianVolumeForm_eq_inner_toL2Form o
+    ⟨α, hα⟩ ⟨α, hα⟩]
+  exact real_inner_self_nonneg
+
+/-- **The Cauchy–Schwarz inequality for the `L²` pairing of forms**: compactly supported smooth
+`k`-forms satisfy `(∫_M ⟨α, β⟩ vol)² ≤ ∫_M |α|² vol * ∫_M |β|² vol`. -/
+theorem sq_integralTopForm_inner_smul_riemannianVolumeForm_le
+    (o : Manifold.Orientation I M (Fin m)) {α β : SmoothForm I M ℝ k}
+    (hα : α ∈ compactlySupportedForms I M k) (hβ : β ∈ compactlySupportedForms I M k) :
+    integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (α.val x) (β.val x) •
+        riemannianVolumeForm o x) ^ 2 ≤
+      integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x) •
+          riemannianVolumeForm o x) *
+        integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (β.val x) (β.val x) •
+          riemannianVolumeForm o x) := by
+  borelize M
+  have := I.secondCountableTopology
+  have := ChartedSpace.secondCountable_of_sigmaCompact H M
+  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
+  have h := real_inner_mul_inner_self_le (compactlySupportedForms.toL2Form I M k ⟨α, hα⟩)
+    (compactlySupportedForms.toL2Form I M k ⟨β, hβ⟩)
+  simpa only [sq,
+    ← compactlySupportedForms.integralTopForm_inner_smul_riemannianVolumeForm_eq_inner_toL2Form o]
+    using h
+
+end SmoothForm
 
 end TauCeti

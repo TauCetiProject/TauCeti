@@ -98,43 +98,25 @@ theorem sq_intersectionForm_mk_le (ψ ζ : closedForms I M k) :
             riemannianVolumeForm o x) - intersectionForm o (mk I k ψ) (mk I k ψ)) *
         integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
           (ζ.val.val x) (ζ.val.val x) • riemannianVolumeForm o x) := by
-  borelize M
-  have := I.secondCountableTopology
-  have := ChartedSpace.secondCountable_of_sigmaCompact H M
   have hc (α : SmoothForm I M ℝ k) : α ∈ compactlySupportedForms I M k := by
     simp [compactlySupportedForms_eq_top]
-  -- The first factor on the right is `∫ |ψ|² vol`.
-  have hψ := SmoothForm.integralTopForm_inner_self_smul_riemannianVolumeForm_eq_add o (hc ψ.val)
-  have hQ := intersectionForm_mk_self o ψ
-  -- `ψ ∧ ζ = ± ⟨ψ, ⋆ζ⟩ vol`, and `|⋆ζ| = |ζ|`.
-  let ξ := SmoothForm.hodgeStar o rfl ζ.val
-  have hξ : integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
-      (ξ.val x) (ξ.val x) • riemannianVolumeForm o x) =
-      integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
-        (ζ.val.val x) (ζ.val.val x) • riemannianVolumeForm o x) := by
-    congr 1
-    funext x
-    let := o.fact_finrank_tangentSpace x
-    simp only [ξ, SmoothForm.coe_hodgeStar, RoughForm.hodgeStar_apply,
-      Orientation.alternatingFormInner_formHodgeStar]
+  -- `ψ ∧ ζ = ± ⟨ψ, ⋆ζ⟩ vol`.
   have hw : integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
-      (ψ.val.val x) (ξ.val x) • riemannianVolumeForm o x) =
+      (ψ.val.val x) ((SmoothForm.hodgeStar o rfl ζ.val).val x) • riemannianVolumeForm o x) =
       (-1) ^ (k * k) * intersectionForm o (mk I k ψ) (mk I k ζ) := by
     rw [SmoothForm.inner_smul_riemannianVolumeForm_eq_wedge_hodgeStar o rfl,
       SmoothForm.hodgeStar_hodgeStar, intersectionForm_mk, map_smul, ← integralTopForm_smul]
     simp
-  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
-  have hCS := real_inner_mul_inner_self_le
-    (compactlySupportedForms.toL2Form I M k (compactlySupportedForms.ofCompactSpace I M k ψ.val))
-    (compactlySupportedForms.toL2Form I M k (compactlySupportedForms.ofCompactSpace I M k ξ))
-  open compactlySupportedForms in
-  simp only [← integralTopForm_inner_smul_riemannianVolumeForm_eq_inner_toL2Form o,
-    coe_ofCompactSpace] at hCS
   have hs : ((-1 : ℝ) ^ (k * k)) ^ 2 = 1 := by simp [← pow_mul]
-  rw [hw, hξ, ← sq, mul_pow, hs, one_mul] at hCS
+  -- Cauchy–Schwarz for `ψ` and `⋆ζ`, where `∫ |⋆ζ|² vol = ∫ |ζ|² vol`.
+  have hCS := SmoothForm.sq_integralTopForm_inner_smul_riemannianVolumeForm_le o (hc ψ.val)
+    (hc (SmoothForm.hodgeStar o rfl ζ.val))
+  rw [hw, mul_pow, hs, one_mul, SmoothForm.coe_hodgeStar,
+    RoughForm.integralTopForm_inner_hodgeStar_smul_riemannianVolumeForm] at hCS
+  -- The first factor on the right is `∫ |ψ|² vol`.
   refine hCS.trans_eq ?_
-  rw [hψ, hQ]
+  rw [SmoothForm.integralTopForm_inner_self_smul_riemannianVolumeForm_eq_add o (hc ψ.val),
+    intersectionForm_mk_self]
   ring
 
 /-- **The self-dual energy of the closed forms in a class with nonnegative square is bounded
@@ -156,15 +138,8 @@ theorem exists_pos_forall_le_integralTopForm_inner_selfDualPart {c : deRhamCohom
   have hy' := sq_pos_of_ne_zero hy
   set Z := integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
     (ζ.val.val x) (ζ.val.val x) • riemannianVolumeForm o x) with hZ
-  have hZ₀ : 0 ≤ Z := by
-    borelize M
-    have := I.secondCountableTopology
-    have := ChartedSpace.secondCountable_of_sigmaCompact H M
-    have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-      IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
-    open compactlySupportedForms in
-    rw [hZ, integralTopForm_inner_self_smul_riemannianVolumeForm_eq_norm_toL2Form_sq]
-    positivity
+  have hZ₀ : 0 ≤ Z := SmoothForm.integralTopForm_inner_self_smul_riemannianVolumeForm_nonneg o
+    (by simp [compactlySupportedForms_eq_top])
   have hZpos : 0 < Z := hZ₀.lt_of_ne fun h ↦ by
     have := sq_intersectionForm_mk_le o φ ζ
     rw [← hZ, ← h, mul_zero] at this
