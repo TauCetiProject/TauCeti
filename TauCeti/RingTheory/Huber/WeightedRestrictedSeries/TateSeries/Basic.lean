@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Rename
 
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.GaussValuation
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.NonUnit
-import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Polynomial
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 
@@ -122,6 +121,11 @@ theorem tateSeries.X_cast {n m : ℕ} (h : n = m) (j : Fin m) :
 theorem tateSeries.coe_algebraMap (a : A) :
     (algebraMap A (tateSeries N A) a : MvPowerSeries (Fin N) A) = MvPowerSeries.C a := by
   rw [algebraMap_weightedRestrictedSubring, coe_weightedC]
+
+/-- The structure map `A → A⟨T₁, …, T_N⟩` is continuous. -/
+theorem tateSeries.continuous_algebraMap : Continuous (algebraMap A (tateSeries N A)) := by
+  rw [algebraMap_weightedRestrictedSubring]
+  exact continuous_weightedC isWeightFamily_one_weight
 
 /-- A pseudouniformiser of `A` remains a pseudouniformiser in `tateSeries N A` via `algebraMap`. -/
 theorem tateSeries.isPseudoUniformizer_algebraMap {ϖ : A} (hϖ : IsPseudoUniformizer ϖ) :
