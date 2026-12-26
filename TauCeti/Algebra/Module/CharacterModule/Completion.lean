@@ -83,10 +83,6 @@ theorem adicCharacterEquiv_symm_apply_of_eval_eq
   have ha : a.val • χ = 0 := Subtype.ext (hχ a)
   rw [← Submodule.coe_smul_of_tower, ← map_smul, ha, _root_.map_zero, Submodule.coe_zero]
 
-private theorem congr_apply {N : Type*} [AddCommGroup N] [Module R N]
-    (e : M ≃ₗ[R] N) (c : CharacterModule M) (b : N) :
-    CharacterModule.congr e c b = c (e.symm b) := rfl
-
 variable [∀ n : ℕ, Finite (M ⧸ (I ^ n • ⊤ : Submodule R M))]
 
 /-- For finite reductions, the completion is dual to the ideal-power torsion characters. -/
@@ -106,7 +102,7 @@ theorem adicCompletionEquivCharacterBidual_apply (x : AdicCompletion I M)
     (χ : I.primaryComponent (CharacterModule M)) :
     hI.adicCompletionEquivCharacterBidual M x χ = ((hI.adicCharacterEquiv M).symm χ).val x := by
   rw [adicCompletionEquivCharacterBidual, LinearEquiv.trans_apply,
-    TauCeti.CharacterModule.adicEvalEquiv_apply, congr_apply, Ideal.adicEval_apply]
+    TauCeti.CharacterModule.adicEvalEquiv_apply, CharacterModule.congr_apply, Ideal.adicEval_apply]
 
 /-- The biduality pairing with a character killed by an ideal power uses just that residue. -/
 theorem adicCompletionEquivCharacterBidual_apply_of_eval_eq (x : AdicCompletion I M)

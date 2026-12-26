@@ -36,6 +36,16 @@ open Submodule CharacterModule TauCeti.CharacterModule
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
+/-- Transport of a character evaluates by precomposition with the inverse equivalence. -/
+@[simp] theorem CharacterModule.congr_apply {N : Type*} [AddCommGroup N] [Module R N]
+    (e : M ≃ₗ[R] N) (c : CharacterModule M) (b : N) :
+    CharacterModule.congr e c b = c (e.symm b) := rfl
+
+/-- Inverse transport of a character evaluates by precomposition with the equivalence. -/
+@[simp] theorem CharacterModule.congr_symm_apply {N : Type*} [AddCommGroup N] [Module R N]
+    (e : M ≃ₗ[R] N) (c : CharacterModule N) (a : M) :
+    (CharacterModule.congr e).symm c a = c (e a) := rfl
+
 /-- The ideal torsion in the adic dual is finite whenever the reduction is finite. -/
 instance Ideal.finite_torsionBySet_primaryComponent_characterModule (I J : Ideal R)
     [Finite (M ⧸ (J • ⊤ : Submodule R M))] :

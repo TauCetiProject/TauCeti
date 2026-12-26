@@ -52,61 +52,70 @@ private theorem exists_circleLift (χ : CharacterModule A)
   let g : A →+ ratCirclePrimaryComponent p :=
     (χ : A →+ AddCircle (1 : ℚ)).codRestrict _ h
   refine ⟨(ratCirclePrimaryEquivPadicQuotient p).toAddMonoidHom.comp g, ?_⟩
-  ext x
-  change circleEmbedding p (ratCirclePrimaryEquivPadicQuotient p (g x)) = χ x
-  rw [circleEmbedding_apply, AddEquiv.symm_apply_apply]
-  -- The value of the codomain restriction is the original character value.
-  rfl
+  apply AddMonoidHom.ext
+  intro x
+  -- Rewrite through the character module definition to evaluate the composite.
+  erw [circleComp, AddMonoidHom.compHom_apply_apply, AddMonoidHom.comp_apply,
+    AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, circleEmbedding_apply,
+    AddEquiv.symm_apply_apply, AddMonoidHom.codRestrict_apply]
+
+omit [Fact p.Prime] in
+private theorem mem_torsionBySet_pow_iff {B : Type*} [AddCommGroup B] [m : Module ℤ B]
+    (b : B) (n : ℕ) :
+    b ∈ Submodule.torsionBySet ℤ B ↑(𝔭 ^ n) ↔ p ^ n • b = 0 := by
+  rw [Ideal.span_singleton_pow, Submodule.torsionBySet_ideal_span_singleton_eq,
+    Submodule.mem_torsionBy_iff]
+  have he : m.smul ((p : ℤ) ^ n) b = p ^ n • b := by
+    refine (int_smul_eq_zsmul m _ _).trans ?_
+    rw [← Int.natCast_pow, natCast_zsmul]
+  exact ⟨he.symm.trans, he.trans⟩
+
+omit [Fact p.Prime] in
+private theorem mem_primaryComponent_iff_exists_pow_nsmul {B : Type*} [AddCommGroup B]
+    [Module ℤ B] (b : B) :
+    b ∈ (𝔭).primaryComponent B ↔ ∃ n : ℕ, p ^ n • b = 0 := by
+  simp only [Ideal.primaryComponent_mem, mem_torsionBySet_pow_iff]
+
+variable [Module.Finite ℤ A]
+
+variable {A} in
+/-- A single power of `p` kills all values of a `ℚ_p/ℤ_p`-valued character on a finitely
+generated abelian group. -/
+theorem _root_.AddMonoidHom.exists_pow_nsmul_eq_zero_padicQuotient (f : A →+ D) :
+    ∃ n : ℕ, p ^ n • f = 0 := by
+  have h (x : D) : x ∈ (𝔭).primaryComponent D := by
+    obtain ⟨n, hn⟩ := AddCommGroup.mem_primaryComponent.mp
+      ((ratCirclePrimaryEquivPadicQuotient p).symm x).property
+    refine (mem_primaryComponent_iff_exists_pow_nsmul p x).mpr ⟨n, ?_⟩
+    apply circleEmbedding_injective p
+    rw [map_nsmul, map_zero, circleEmbedding_apply]
+    exact hn
+  obtain ⟨n, hn⟩ := (mem_primaryComponent_iff_exists_pow_nsmul p _).mp
+    ((𝔭).mem_primaryComponent_linearMap_of_finite h f.toIntLinearMap)
+  exact ⟨n, AddMonoidHom.ext fun x ↦ DFunLike.congr_fun hn x⟩
 
 -- Use the action by precomposition consistently with the general adic comparison.
 attribute [local instance high] CharacterModule.instModule Submodule.module
 
-variable [Module.Finite ℤ A]
-
 private theorem bounded_character (f : A →+ D) :
-    circleComp p A f ∈
-      (𝔭).primaryComponent (CharacterModule A) := by
-  have h (x : D) : x ∈ (𝔭).primaryComponent D := by
-    obtain ⟨n, hn⟩ := AddCommGroup.mem_primaryComponent.mp
-      ((ratCirclePrimaryEquivPadicQuotient p).symm x).property
-    refine (Ideal.mem_primaryComponent_span_singleton_iff _).mpr ⟨n, ?_⟩
-    apply circleEmbedding_injective p
-    rw [map_zsmul, map_zero, ← Int.natCast_pow, natCast_zsmul]
-    exact hn
-  obtain ⟨n, hn⟩ := (Ideal.mem_primaryComponent_span_singleton_iff _).mp
-    ((𝔭).mem_primaryComponent_linearMap_of_finite h f.toIntLinearMap)
-  refine (Ideal.mem_primaryComponent_span_singleton_iff (N := CharacterModule A) _).mpr ⟨n, ?_⟩
-  ext x
-  have hx := DFunLike.congr_fun hn x
-  rw [LinearMap.smul_apply, ← map_smul] at hx
-  exact (congrArg (circleEmbedding p) hx).trans (map_zero _)
+    circleComp p A f ∈ (𝔭).primaryComponent (CharacterModule A) := by
+  obtain ⟨n, hn⟩ := f.exists_pow_nsmul_eq_zero_padicQuotient p
+  refine (mem_primaryComponent_iff_exists_pow_nsmul p _).mpr ⟨n, ?_⟩
+  rw [← map_nsmul, hn, map_zero]
 
-/-- The `ℚ_p/ℤ_p`-valued characters of a finitely generated group identify with the
-`p`-primary characters in its rational circle dual. -/
-def padicCharacterEquiv :
+private def padicCharacterEquiv :
     (A →+ D) ≃+ (𝔭).primaryComponent (CharacterModule A) := by
   refine AddEquiv.ofBijective ((circleComp p A).codRestrict _ (bounded_character p A))
     ⟨fun _ _ h ↦ circleComp_injective p A (congrArg Subtype.val h), ?_⟩
-  · intro χ
-    obtain ⟨n, hn⟩ := (Ideal.mem_primaryComponent_span_singleton_iff _).mp χ.property
-    obtain ⟨f, hf⟩ := exists_circleLift p A χ.val fun x ↦ by
-      apply AddCommGroup.mem_primaryComponent.mpr
-      refine ⟨n, ?_⟩
-      rw [← natCast_zsmul, Int.natCast_pow, ← map_zsmul]
-      exact DFunLike.congr_fun hn x
-    exact ⟨f, Subtype.ext hf⟩
+  intro χ
+  obtain ⟨n, hn⟩ := (mem_primaryComponent_iff_exists_pow_nsmul p _).mp χ.property
+  obtain ⟨f, hf⟩ := exists_circleLift p A χ.val fun x ↦
+    AddCommGroup.mem_primaryComponent.mpr ⟨n, DFunLike.congr_fun hn x⟩
+  exact ⟨f, Subtype.ext hf⟩
 
-/-- The character equivalence uses the primary rational representative of each value. -/
-@[simp] theorem padicCharacterEquiv_apply (f : A →+ D) (x : A) :
+private theorem padicCharacterEquiv_apply (f : A →+ D) (x : A) :
     (padicCharacterEquiv p A f).val x =
-      ((ratCirclePrimaryEquivPadicQuotient p).symm (f x)).val := (rfl)
-
-/-- The inverse character equivalence recovers each value in the rational circle. -/
-@[simp] theorem padicCharacterEquiv_symm_apply
-    (χ : (𝔭).primaryComponent (CharacterModule A)) (x : A) :
-    ((ratCirclePrimaryEquivPadicQuotient p).symm ((padicCharacterEquiv p A).symm χ x)).val =
-      χ.val x := by
-  rw [← padicCharacterEquiv_apply, AddEquiv.apply_symm_apply]
+      ((ratCirclePrimaryEquivPadicQuotient p).symm (f x)).val := rfl
 
 private def outerEquiv :
     ((𝔭).primaryComponent (CharacterModule A) →+ D) ≃+
@@ -114,14 +123,11 @@ private def outerEquiv :
   refine AddEquiv.ofBijective (circleComp p _) ⟨circleComp_injective p _, ?_⟩
   intro χ
   refine exists_circleLift p _ χ fun x ↦ ?_
-  obtain ⟨n, hn⟩ := (Ideal.mem_primaryComponent_span_singleton_iff _).mp x.property
+  obtain ⟨n, hn⟩ := (mem_primaryComponent_iff_exists_pow_nsmul p _).mp x.property
   apply AddCommGroup.mem_primaryComponent.mpr
   refine ⟨n, ?_⟩
   rw [← map_nsmul]
-  have hz := (int_smul_eq_zsmul (CharacterModule.instModule ℤ A)
-    ((p : ℤ) ^ n) x.val).symm.trans hn
-  rw [← Int.natCast_pow, natCast_zsmul] at hz
-  exact (congrArg χ (Subtype.ext hz : p ^ n • x = 0)).trans (map_zero χ)
+  exact (congrArg χ (Subtype.ext hn : p ^ n • x = 0)).trans (map_zero χ)
 
 omit [Module.Finite ℤ A] in
 private theorem outerEquiv_apply (f : (𝔭).primaryComponent (CharacterModule A) →+ D)
@@ -144,9 +150,9 @@ private theorem circleEmbedding_padicCompletionEquivBidual
       h.adicCompletionEquivCharacterBidual A x (padicCharacterEquiv p A f) := by
   rw [padicCompletionEquivBidual, AddEquiv.trans_apply, AddEquiv.trans_apply,
     AddEquiv.addMonoidHomCongrLeft_apply, AddEquiv.symm_symm, AddMonoidHom.comp_apply,
-    ← outerEquiv_apply, AddEquiv.apply_symm_apply]
-  -- Passing from a linear equivalence to its additive equivalence preserves its values.
-  rfl
+    ← outerEquiv_apply, AddEquiv.apply_symm_apply, LinearEquiv.coe_toAddEquiv,
+    LinearEquiv.coe_addEquiv_apply, ← AddEquiv.toAddMonoidHom_eq_coe,
+    AddEquiv.coe_toAddMonoidHom]
 
 /-- The completion map corresponds to evaluation on all characters. -/
 @[simp] theorem padicCompletionEquivBidual_of (x : A) (f : A →+ D) :
@@ -167,10 +173,7 @@ theorem padicCompletionEquivBidual_apply_of_eval_eq (x : PadicCompletion p A) (f
   let h : (𝔭).FG := Submodule.fg_span_singleton _
   have hχ : (padicCharacterEquiv p A f).val ∈
       Submodule.torsionBySet ℤ (CharacterModule A) ↑(𝔭 ^ n) := by
-    rw [Ideal.span_singleton_pow, Submodule.torsionBySet_ideal_span_singleton_eq,
-      Submodule.mem_torsionBy_iff]
-    refine (int_smul_eq_zsmul (CharacterModule.instModule ℤ A) _ _).trans ?_
-    rw [← Int.natCast_pow, natCast_zsmul, ← Submodule.coe_smul_of_tower, ← map_nsmul, hf,
+    rw [mem_torsionBySet_pow_iff, ← Submodule.coe_smul_of_tower, ← map_nsmul, hf,
       map_zero, Submodule.coe_zero]
   apply circleEmbedding_injective p
   rw [circleEmbedding_padicCompletionEquivBidual p A h,
