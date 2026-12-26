@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.Padics.Distribution.Derivative
 public import TauCeti.NumberTheory.Padics.Distribution.LocallyAnalytic.Residue
 public import TauCeti.NumberTheory.Padics.Distribution.Topology
 public import TauCeti.NumberTheory.Padics.Measure.Weight
+import TauCeti.Order.Filter.Cofinite.Basic
 
 /-!
 # Multiplication by the coordinate on locally analytic functions and distributions
@@ -105,17 +106,12 @@ private theorem norm_mulCoordCoeff_le_norm (c : AnalyticStage p h E) (i : ZMod (
 private theorem tendsto_mulCoordCoeff (c : AnalyticStage p h E) :
     Tendsto (mulCoordCoeff c) cofinite (𝓝 0) := by
   -- Lowering the degree by one has fibres of at most two elements.
-  have hφ : Tendsto (fun i : ZMod (p ^ h) × ℕ ↦ (i.1, i.2 - 1)) cofinite cofinite :=
-    Tendsto.cofinite_of_finite_preimage_singleton fun j ↦ Set.finite_coe_iff.mpr <|
-      (Set.toFinite ({j, (j.1, j.2 + 1)} : Set (ZMod (p ^ h) × ℕ))).subset fun i hi ↦ by
-        obtain ⟨a, n⟩ := i
-        obtain ⟨b, m⟩ := j
-        simp only [Set.mem_preimage, Set.mem_singleton_iff, Prod.mk.injEq] at hi
-        obtain ⟨rfl, rfl⟩ := hi
-        rcases n with _ | n <;> simp
+  have hφ : Tendsto (Prod.map id (· - 1) : ZMod (p ^ h) × ℕ → _) cofinite cofinite := by
+    rw [← coprod_cofinite]
+    exact tendsto_id.prodMap_coprod (tendsto_tsub_const_cofinite 1)
   have hc := tendsto_zero_iff_norm_tendsto_zero.mp c.tendsto_cofinite
   refine squeeze_zero_norm (norm_mulCoordCoeff_le c) ?_
-  simpa using hc.max (hc.comp hφ)
+  simpa [Prod.map] using hc.max (hc.comp hφ)
 
 variable (S : Type*) [Semiring S] [Module S E] [ContinuousConstSMul S E] [SMulCommClass ℤ_[p] S E]
 
