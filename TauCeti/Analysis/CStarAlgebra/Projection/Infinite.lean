@@ -121,13 +121,6 @@ theorem IsProperlyInfiniteProjection.isInfiniteProjection {p : R}
 
 /-! ### Permanence under equivalence and splitting -/
 
-/-- An element `v` with `v⋆v ≤ p` and `vv⋆ ≤ p` for an idempotent `p`, such as a witness for a
-subprojection of `p`, is fixed by `p` on both sides: `p v = v` and `v p = v`. -/
-private theorem mul_eq_self_and_mul_eq_self {p v : R} (hp : IsIdempotentElem p)
-    (hv : star v * v ≤ p) (hvp : v * star v ≤ p) : p * v = v ∧ v * p = v :=
-  ⟨StarOrderedRing.mul_eq_self_of_mul_star_self_le hvp hp.eq,
-    StarOrderedRing.mul_eq_self_of_star_mul_self_le hv hp.eq⟩
-
 /-- Conjugating a witness: if `u⋆u = p`, `uu⋆ = q`, `v⋆v = p` and `vv⋆ ≤ p`, then `w = u v u⋆`
 has `w⋆w = q`, `ww⋆ = u (vv⋆) u⋆` and `ww⋆ ≤ q`. -/
 private theorem conj_witness {p q u v : R} (hp : IsStarProjection p) (hu : star u * u = p)
@@ -135,7 +128,8 @@ private theorem conj_witness {p q u v : R} (hp : IsStarProjection p) (hu : star 
     star (u * v * star u) * (u * v * star u) = q ∧
       u * v * star u * star (u * v * star u) = u * (v * star v) * star u ∧
       u * v * star u * star (u * v * star u) ≤ q := by
-  obtain ⟨hpv, hvp'⟩ := mul_eq_self_and_mul_eq_self hp.isIdempotentElem hv.le hvp
+  have hpv := StarOrderedRing.mul_eq_self_of_mul_star_self_le hvp hp.isIdempotentElem.eq
+  have hvp' := StarOrderedRing.mul_eq_self_of_star_mul_self_le hv.le hp.isIdempotentElem.eq
   have hup : u * p = u :=
     StarOrderedRing.mul_eq_self_of_star_mul_self_le hu.le hp.isIdempotentElem.eq
   have hqe : u * p * star u = q := by rw [hup, hu']
@@ -217,7 +211,8 @@ private theorem exists_seq_of_star_mul_eq_zero {p w x : R} (hpp : IsStarProjecti
     (hxw : star x * w = 0) :
     ∃ f : ℕ → R, (∀ i, star (f i) * f i = star x * x) ∧ (∀ i, f i * star (f i) ≤ p) ∧
       Pairwise fun i j ↦ f i * star (f i) * (f j * star (f j)) = 0 := by
-  obtain ⟨hpw, hwp'⟩ := mul_eq_self_and_mul_eq_self hpp.isIdempotentElem hw.le hwp
+  have hpw := StarOrderedRing.mul_eq_self_of_mul_star_self_le hwp hpp.isIdempotentElem.eq
+  have hwp' := StarOrderedRing.mul_eq_self_of_star_mul_self_le hw.le hpp.isIdempotentElem.eq
   set f : ℕ → R := fun i ↦ (w * ·)^[i] x
   have hzero : f 0 = x := Function.iterate_zero_apply _ _
   have hsucc (i : ℕ) : f (i + 1) = w * f i := Function.iterate_succ_apply' _ _ _
@@ -273,7 +268,7 @@ theorem IsProperlyInfiniteProjection.exists_seq {p : R} (hp : IsProperlyInfinite
     ((IsStarPartialIsometry.of_star_mul_self_eq hpp hv).star_mul_eq_zero_iff
       (IsStarPartialIsometry.of_star_mul_self_eq hpp hw)).mpr hvw
   exact (exists_seq_of_star_mul_eq_zero hpp hw hwp
-    (mul_eq_self_and_mul_eq_self hpp.isIdempotentElem hv.le hvp).1 hvp hvw').imp
+    (StarOrderedRing.mul_eq_self_of_mul_star_self_le hvp hpp.isIdempotentElem.eq) hvp hvw').imp
     fun _ hf ↦ ⟨fun i ↦ (hf.1 i).trans hv, hf.2⟩
 
 /-- **An infinite projection contains an infinite orthogonal sequence of equivalent projections**:
@@ -286,7 +281,7 @@ theorem IsInfiniteProjection.exists_seq {p : R} (hp : IsInfiniteProjection p) :
       Pairwise fun i j ↦ f i * star (f i) * (f j * star (f j)) = 0 := by
   obtain ⟨hpp, v, hv, hvp, hne⟩ := hp
   have hvi := IsStarPartialIsometry.of_star_mul_self_eq hpp hv
-  have hpv := (mul_eq_self_and_mul_eq_self hpp.isIdempotentElem hv.le hvp).1
+  have hpv := StarOrderedRing.mul_eq_self_of_mul_star_self_le hvp hpp.isIdempotentElem.eq
   have hq : IsStarProjection (p - v * star v) :=
     (hvi.isStarProjection_mul_star_self.le_iff_isStarProjection_sub hpp).1 hvp
   have hqq : star (p - v * star v) * (p - v * star v) = p - v * star v := by

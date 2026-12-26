@@ -15,9 +15,16 @@ Mathlib's `IsStarPartialIsometry u` says that `u * star u * u = u`. For a bounde
 Hilbert space this is the usual notion: `star u * u` is then the orthogonal projection onto the
 initial space of `u`, and `u` is isometric there and zero on its orthogonal complement. Mathlib
 proves that the adjoint of a partial isometry is one, that its initial and final projections are
-star projections, and the converse in a ring with a proper star. This file adds the order and
-corner theory of partial isometries in a star-ordered ring. The Hilbert-space characterizations
-are in `TauCeti/Analysis/InnerProductSpace/PartialIsometry.lean`.
+star projections, and the converse in a ring with a proper star. This file adds:
+* a criterion for being a partial isometry;
+* when a partial isometry is fixed by an element that fixes its initial or final projection;
+* when two partial isometries have orthogonal final projections;
+* when the initial projections of a partial isometry and of an extension compare;
+* in a star-ordered ring, that the initial and final projections lie below every star
+  projection fixing `u`.
+
+The Hilbert-space characterizations are in
+`TauCeti/Analysis/InnerProductSpace/PartialIsometry.lean`.
 
 ## Main statements
 

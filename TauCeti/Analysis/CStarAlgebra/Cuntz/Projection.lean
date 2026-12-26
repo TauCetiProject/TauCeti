@@ -19,9 +19,10 @@ For projections `p` and `q` of a C⋆-algebra, Cuntz subequivalence `p ≼ q` is
 subequivalence: `p ≼ q` iff some `v` has `v⋆v = p` and `vv⋆ ≤ q`
 (`TauCeti.cuntzLE_iff_exists_star_mul_self_eq_and_mul_star_self_le`, Rørdam, §4.1).
 
-* If `v⋆v = p` and `vv⋆ ≤ q`, then `q v = v`, so `v⋆ q v = v⋆v = p`
-  (`IsIdempotentElem.star_mul_mul_eq_star_mul_self`) exhibits `p` as an element `x⋆ q x`
-  (`TauCeti.cuntzLE_of_star_mul_self_eq_of_mul_star_self_le`).
+* If `v⋆v = p` and `vv⋆ ≤ q`, then `p ≼ q`; this holds for all positive `p` and `q`
+  (`TauCeti.cuntzLE_of_star_mul_self_eq_of_mul_star_self_le`). For a projection `q` it is
+  realized exactly: `q v = v`, so `v⋆ q v = v⋆v = p`
+  (`IsIdempotentElem.star_mul_mul_eq_star_mul_self`).
 * Conversely, a single `x` with `‖x⋆ q x - p‖ < 1` already gives such a `v`
   (`TauCeti.exists_star_mul_self_eq_and_mul_star_self_le_of_norm_star_mul_mul_sub_lt_one`): the
   compression `w = q x p` has `w⋆w = p (x⋆ q x) p` within distance `1` of `p`, and the polar part
@@ -44,14 +45,6 @@ public section
 namespace TauCeti
 
 variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-
-/-- **Murray–von Neumann subequivalence implies Cuntz subequivalence.** For projections `p` and
-`q`, if some `v` has `v⋆v = p` and `vv⋆ ≤ q`, then `p ≼ q`, realized exactly as `p = v⋆ q v`. -/
-theorem cuntzLE_of_star_mul_self_eq_of_mul_star_self_le {p q v : A} (hp : IsStarProjection p)
-    (hq : IsStarProjection q) (hv : star v * v = p) (hvq : v * star v ≤ q) :
-    CuntzLE ⟨p, hp.nonneg⟩ ⟨q, hq.nonneg⟩ := by
-  convert cuntzLE_star_mul_mul v ⟨q, hq.nonneg⟩ using 2
-  rw [hq.isIdempotentElem.star_mul_mul_eq_star_mul_self hvq, hv]
 
 /-- **A compression close to a projection gives a subequivalence.** For projections `p` and `q`,
 if `‖x⋆ q x - p‖ < 1` for some `x`, then some `v` has `v⋆v = p` and `vv⋆ ≤ q`. -/
@@ -83,7 +76,7 @@ projections `p` and `q`, `p ≼ q` iff some `v` has `v⋆v = p` and `vv⋆ ≤ q
 theorem cuntzLE_iff_exists_star_mul_self_eq_and_mul_star_self_le {p q : A}
     (hp : IsStarProjection p) (hq : IsStarProjection q) :
     CuntzLE ⟨p, hp.nonneg⟩ ⟨q, hq.nonneg⟩ ↔ ∃ v : A, star v * v = p ∧ v * star v ≤ q := by
-  refine ⟨fun h ↦ ?_, fun ⟨v, hv, hvq⟩ ↦ cuntzLE_of_star_mul_self_eq_of_mul_star_self_le hp hq hv
+  refine ⟨fun h ↦ ?_, fun ⟨v, hv, hvq⟩ ↦ cuntzLE_of_star_mul_self_eq_of_mul_star_self_le hv
     hvq⟩
   obtain ⟨_, ⟨x, rfl⟩, hx⟩ := Metric.mem_closure_iff.1 (cuntzLE_def.1 h) 1 one_pos
   rw [dist_comm, dist_eq_norm] at hx
@@ -108,6 +101,6 @@ theorem cuntzLE_iff_exists_norm_star_mul_mul_sub_lt_one {p q : A} (hp : IsStarPr
     exact ⟨x, by simp [hx]⟩
   · obtain ⟨v, hv, hvq⟩ :=
       exists_star_mul_self_eq_and_mul_star_self_le_of_norm_star_mul_mul_sub_lt_one hp hq hx
-    exact cuntzLE_of_star_mul_self_eq_of_mul_star_self_le hp hq hv hvq
+    exact cuntzLE_of_star_mul_self_eq_of_mul_star_self_le hv hvq
 
 end TauCeti

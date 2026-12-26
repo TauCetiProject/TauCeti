@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Order.Star.Basic
 import Mathlib.Algebra.Order.GroupWithZero.Basic
 public import Mathlib.Algebra.Order.Ring.Star
-import Mathlib.Tactic.NoncommRing
 
 /-!
 # Inequalities in star-ordered rings
@@ -18,11 +17,10 @@ nonnegative element is nonnegative, and `StarOrderedRing.posMulReflectLT` shows 
 multiplication by a positive element reflects strict inequalities in a star-ordered field.
 
 With a proper star, a right unit `e` of `b` is a right unit of every `t` with `t⋆ t ≤ b`
-(`StarOrderedRing.mul_eq_self_of_star_mul_self_le`). The map
-`z ↦ z - z e - e⋆ z + e⋆ z e`, which is `z ↦ (1 - e)⋆ z (1 - e)` written without a unit, is
-additive and sends `s⋆ s` to `(s - s e)⋆ (s - s e)`, so it is monotone; it sends `b` to `0` and
-`t⋆ t` to `(t - t e)⋆ (t - t e)`. Taking stars, a left unit of `b` is a left unit of every `t`
-with `t t⋆ ≤ b` (`StarOrderedRing.mul_eq_self_of_mul_star_self_le`).
+(`StarOrderedRing.mul_eq_self_of_star_mul_self_le`). Conjugating `t⋆ t ≤ b` by `x - e x`, which
+`b` kills, gives `(t (x - e x))⋆ (t (x - e x)) ≤ 0`, so `t (x - e x) = 0` for every `x`; for
+`x = (t - t e)⋆` this says `(t - t e) (t - t e)⋆ = 0`. Taking stars, a left unit of `b` is a left
+unit of every `t` with `t t⋆ ≤ b` (`StarOrderedRing.mul_eq_self_of_mul_star_self_le`).
 
 So for an idempotent `q`, every `u` with `u⋆ u ≤ q` and `u u⋆ ≤ q` lies in the corner `q R q`
 (`IsIdempotentElem.mul_mul_eq_self_of_le`), and `u u⋆ ≤ q` alone gives `u⋆ q u = u⋆ u`
@@ -59,33 +57,17 @@ with `t⋆ t ≤ b`. -/
 theorem StarOrderedRing.mul_eq_self_of_star_mul_self_le {R : Type*} [NonUnitalRing R]
     [PartialOrder R] [StarRing R] [StarOrderedRing R] [IsProperStar R] {t b e : R}
     (h : star t * t ≤ b) (hb : b * e = b) : t * e = t := by
-  -- `Φ z = z - z e - e⋆ z + e⋆ z e` is nonnegative on sums of elements `s⋆ s`.
-  have hΦ {p : R} (hp : p ∈ AddSubmonoid.closure (Set.range fun s : R ↦ star s * s)) :
-      0 ≤ p - p * e - star e * p + star e * p * e := by
-    induction hp using AddSubmonoid.closure_induction with
-    | mem _ hx =>
-      obtain ⟨s, rfl⟩ := hx
-      convert star_mul_self_nonneg (s - s * e) using 1
-      simp only [star_sub, star_mul]
-      noncomm_ring
-    | zero => simp
-    | add p q _ _ hp hq =>
-      convert add_nonneg hp hq using 1
-      noncomm_ring
-  -- `b = t⋆ t + p` with `Φ p ≥ 0`, and `Φ b = 0` since `b e = b`.
-  obtain ⟨p, hp, rfl⟩ := (StarOrderedRing.le_iff _ _).mp h
-  have hΦb : star (t - t * e) * (t - t * e) + (p - p * e - star e * p + star e * p * e) = 0 := by
-    have h0 : (star t * t + p) - (star t * t + p) * e - star e * (star t * t + p) +
-        star e * ((star t * t + p) * e) = 0 := by
-      rw [hb]
-      abel
-    rw [← h0]
-    simp only [star_sub, star_mul]
-    noncomm_ring
-  have hle : star (t - t * e) * (t - t * e) ≤ 0 := by
-    rw [← neg_eq_of_add_eq_zero_left hΦb, neg_nonpos]
-    exact hΦ hp
-  exact (sub_eq_zero.mp (star_mul_self_eq_zero.mp (le_antisymm hle (star_mul_self_nonneg _)))).symm
+  -- Conjugating `star t * t ≤ b` by `x - e * x`, which `b` kills, gives `t * (x - e * x) = 0`.
+  have key (x : R) : t * (x - e * x) = 0 := by
+    rw [← star_mul_self_eq_zero]
+    refine le_antisymm ?_ (star_mul_self_nonneg _)
+    calc star (t * (x - e * x)) * (t * (x - e * x))
+        = star (x - e * x) * (star t * t) * (x - e * x) := by simp only [star_mul, mul_assoc]
+      _ ≤ star (x - e * x) * b * (x - e * x) := star_left_conjugate_le_conjugate h _
+      _ = 0 := by rw [mul_assoc, mul_sub, ← mul_assoc b, hb, sub_self, mul_zero]
+  -- For `x = star (t - t * e)` this says `(t - t * e) * star (t - t * e) = 0`.
+  rw [eq_comm, ← sub_eq_zero, ← mul_star_self_eq_zero, sub_mul, mul_assoc, ← mul_sub]
+  exact key _
 
 /-- In a star-ordered ring with a proper star, a left unit `e` of `b` is a left unit of every `t`
 with `t t⋆ ≤ b`. -/
