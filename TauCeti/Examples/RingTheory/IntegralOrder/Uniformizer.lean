@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.IntegralOrder.PadicInt
+public import TauCeti.RingTheory.IntegralOrder.LocalMaximality
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.IntegralClosure.Pi
 import Mathlib.Algebra.QuadraticAlgebra.Basic
