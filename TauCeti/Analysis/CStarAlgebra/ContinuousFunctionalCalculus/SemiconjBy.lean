@@ -29,9 +29,10 @@ The main case is `a = x⋆x`, `b = xx⋆`: for every real function `g`,
 `x g(x⋆x) = g(xx⋆) x` (`TauCeti.mul_cfcₙ_star_mul_self`); the two quasispectra coincide
 (`quasispectrum.mul_comm`), so this holds with no hypothesis on `g`.
 
-As a consequence, for `h` continuous on the quasispectrum of `x⋆x` with `h(0) = 0` there is `y`
-with `y⋆y = h(x⋆x)²` and `yy⋆ = h(xx⋆)²` (`TauCeti.exists_star_mul_self_eq_and_mul_star_self_eq`).
-With
+As a consequence, for every real function `h` there is `y` with `y⋆y = (h²)(x⋆x)` and
+`yy⋆ = (h²)(xx⋆)` (`TauCeti.exists_star_mul_self_eq_and_mul_star_self_eq`). If `h²` is not
+continuous on the quasispectrum of `x⋆x`, or `h(0) ≠ 0`, both values are `0` by convention.
+Otherwise `|h|` has the same square and is continuous, so let `h` be continuous. With
 `k_n(t) = h(t) / √(max t εₙ)` and `y_n = x k_n(x⋆x)`, the intertwining gives `y_n⋆ y_n = H_n(x⋆x)²`
 and `y_n y_n⋆ = H_n(xx⋆)²` for `H_n(t) = √t k_n(t)`, and `‖y_m - y_n‖ = ‖H_m(x⋆x) - H_n(x⋆x)‖`.
 As `εₙ → 0`, `H_n → h` uniformly on the quasispectrum, so `y_n` converges to the required `y`.
@@ -40,7 +41,8 @@ As `εₙ → 0`, `H_n → h` uniformly on the quasispectrum, so `y_n` converges
 
 * `SemiconjBy.mul_cfcₙ_real`: `x a = b x` gives `x g(a) = g(b) x`.
 * `TauCeti.mul_cfcₙ_star_mul_self`: `x g(x⋆x) = g(xx⋆) x`.
-* `TauCeti.exists_star_mul_self_eq_and_mul_star_self_eq`: `h(x⋆x)² = y⋆y` and `h(xx⋆)² = yy⋆`.
+* `TauCeti.exists_star_mul_self_eq_and_mul_star_self_eq`: `(h²)(x⋆x) = y⋆y` and
+  `(h²)(xx⋆) = yy⋆`.
 * `SemiconjBy.sqrt`: `x a = b x` for positive `a` and `b` gives `x √a = √b x`.
 * `CStarAlgebra.sqrt_mul_sqrt_one_sub_star_mul_self`,
   `CStarAlgebra.sqrt_mul_sqrt_one_sub_mul_star_self`: the defect operators of a contraction
@@ -246,10 +248,9 @@ private theorem tendstoUniformlyOn_sqrt_mul_div {s : Set ℝ} (hs : ∀ t ∈ s,
     calc |h t| * (1 - √t / √(max t (ε n))) ≤ |h t| * 1 := by gcongr; linarith
       _ < δ := by rwa [mul_one]
 
-/-- **`h(x⋆x)²` and `h(xx⋆)²` are `y⋆y` and `yy⋆`.** For every real function `h` continuous on
-the quasispectrum of `x⋆x` with `h 0 = 0`, there is `y` with `y⋆y = h(x⋆x)²` and
-`yy⋆ = h(xx⋆)²`. -/
-theorem exists_star_mul_self_eq_and_mul_star_self_eq (x : A) (h : ℝ → ℝ)
+/-- The case of `TauCeti.exists_star_mul_self_eq_and_mul_star_self_eq` in which `h` is continuous
+on the quasispectrum of `x⋆x` and `h 0 = 0`. -/
+private theorem exists_star_mul_self_eq_and_mul_star_self_eq_of_continuousOn (x : A) (h : ℝ → ℝ)
     (hh : ContinuousOn h (quasispectrum ℝ (star x * x))) (hh0 : h 0 = 0) :
     ∃ y : A, star y * y = cfcₙ (fun t ↦ h t * h t) (star x * x) ∧
       y * star y = cfcₙ (fun t ↦ h t * h t) (x * star x) := by
@@ -300,6 +301,26 @@ theorem exists_star_mul_self_eq_and_mul_star_self_eq (x : A) (h : ℝ → ℝ)
       (hwb.mul hwb).congr fun n ↦ (mul_star_self_mul_cfcₙ hnna (hk n) (hk0 n)).symm
     rw [tendsto_nhds_unique h1 h2, ← cfcₙ_mul h h b (hf := hhb) (hf0 := hh0) (hg := hhb)
       (hg0 := hh0)]
+
+/-- **`(h²)(x⋆x)` and `(h²)(xx⋆)` are `y⋆y` and `yy⋆`.** For every real function `h` there is `y`
+with `y⋆y = (h²)(x⋆x)` and `yy⋆ = (h²)(xx⋆)`. If `h²` is not continuous on the quasispectrum of
+`x⋆x`, or `h 0 ≠ 0`, both values of the functional calculus are `0` by convention, and `y = 0`. -/
+theorem exists_star_mul_self_eq_and_mul_star_self_eq (x : A) (h : ℝ → ℝ) :
+    ∃ y : A, star y * y = cfcₙ (fun t ↦ h t * h t) (star x * x) ∧
+      y * star y = cfcₙ (fun t ↦ h t * h t) (x * star x) := by
+  by_cases hc : ContinuousOn (fun t ↦ h t * h t) (quasispectrum ℝ (star x * x))
+  swap
+  · have hc' := hc
+    rw [quasispectrum.mul_comm] at hc'
+    exact ⟨0, by simp [cfcₙ_apply_of_not_continuousOn _ hc, cfcₙ_apply_of_not_continuousOn _ hc']⟩
+  by_cases hh0 : h 0 = 0
+  swap
+  · have h0 : ¬ (fun t ↦ h t * h t) 0 = 0 := mul_self_ne_zero.2 hh0
+    exact ⟨0, by simp [cfcₙ_apply_of_not_map_zero (f := fun t ↦ h t * h t) _ h0]⟩
+  -- `|h| = √(h²)` is continuous, vanishes at `0` and has the same square as `h`.
+  simpa only [abs_mul_abs_self] using
+    exists_star_mul_self_eq_and_mul_star_self_eq_of_continuousOn x (fun t ↦ |h t|)
+      (by simpa only [Real.sqrt_mul_self_eq_abs] using hc.sqrt) (by simp [hh0])
 
 end TauCeti
 
