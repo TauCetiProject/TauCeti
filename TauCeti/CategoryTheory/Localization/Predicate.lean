@@ -45,6 +45,8 @@ fractions: over a small category, the morphisms of `W.Localization` are classes 
 * `CategoryTheory.Functor.IsLocalization.of_exists_comp_iso_Q`: the recognition criterion.
 * `CategoryTheory.Functor.IsLocalization.essentiallySmall`: a localization of an essentially
   `w`-small category is essentially `w`-small.
+* `CategoryTheory.Functor.IsLocalization.isEquivalence_of_le_isomorphisms`: a localization with
+  respect to a class of isomorphisms is an equivalence.
 * `CategoryTheory.Localization.isZero_obj`: a localization functor preserves zero objects.
 -/
 
@@ -74,6 +76,13 @@ theorem of_exists_comp_iso_Q (hL : W.IsInvertedBy L)
   obtain ⟨e₂⟩ : Nonempty (G ⋙ F ≅ 𝟭 D) := hR _ _ ⟨(Functor.associator _ _ _).symm ≪≫
     Functor.isoWhiskerRight e F ≪≫ eqToIso hF ≪≫ (Functor.rightUnitor _).symm⟩
   exact ⟨hL, (CategoryTheory.Equivalence.mk F G e₁.symm e₂).isEquivalence_functor⟩
+
+/-- A localization functor with respect to a class of isomorphisms is an equivalence. The converse
+is `CategoryTheory.Functor.IsLocalization.of_isEquivalence`. -/
+theorem isEquivalence_of_le_isomorphisms [L.IsLocalization W]
+    (hW : W ≤ MorphismProperty.isomorphisms C) : L.IsEquivalence := by
+  have : (𝟭 C).IsLocalization W := for_id W hW
+  exact isEquivalence_of_iso (Localization.isoUniqFunctor (𝟭 C) L W L L.leftUnitor).symm
 
 /-- **A localization of an essentially small category is essentially small.** -/
 theorem essentiallySmall [L.IsLocalization W] [EssentiallySmall.{w} C] :

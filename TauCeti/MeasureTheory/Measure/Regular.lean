@@ -63,6 +63,8 @@ measures given only through a domination bound, such as the variation of a sum o
 * `MeasureTheory.Measure.Regular.add`: the sum of two regular measures is regular.
 * `MeasureTheory.Measure.OuterRegular.le_of_isOpen`: domination by an outer regular measure
   can be checked on open sets.
+* `MeasureTheory.Measure.OuterRegular.exists_isGδ_superset_measure_eq_zero`: a null set of an outer
+  regular measure is contained in a null `Gδ` set.
 * `MeasureTheory.Measure.InnerRegularCompactLTTop.comap'`: compact inner regularity on sets of
   finite measure pulls back along an open embedding between Borel spaces.
 * `MeasureTheory.Measure.InnerRegularCompactLTTop.map_ofMul`: compact inner regularity on sets of
@@ -149,6 +151,16 @@ theorem OuterRegular.le_of_isOpen [OuterRegular ν] (h : ∀ U, IsOpen U → μ 
   refine Measure.le_iff'.2 fun A ↦ ?_
   rw [A.measure_eq_iInf_isOpen ν]
   exact le_iInf₂ fun U hAU ↦ le_iInf fun hU ↦ (measure_mono hAU).trans (h U hU)
+
+/-- A null set for an outer regular measure is contained in a null `Gδ` set. -/
+theorem OuterRegular.exists_isGδ_superset_measure_eq_zero [OuterRegular μ] {s : Set α}
+    (hs : μ s = 0) : ∃ t, s ⊆ t ∧ IsGδ t ∧ μ t = 0 := by
+  choose U hsU hUo hU using fun n : ℕ =>
+    s.exists_isOpen_lt_of_lt (μ := μ) ((n : ℝ≥0∞) + 1)⁻¹ (by simp [hs])
+  refine ⟨⋂ n, U n, subset_iInter hsU, .iInter_of_isOpen hUo, ?_⟩
+  refine le_antisymm (ge_of_tendsto' (ENNReal.tendsto_inv_nat_nhds_zero.comp
+    (Filter.tendsto_add_atTop_nat 1)) fun n => ?_) zero_le
+  simpa using (measure_mono (iInter_subset U n)).trans (hU n).le
 
 /-- The sum of two outer regular measures is outer regular. -/
 instance OuterRegular.add [OuterRegular μ] [OuterRegular ν] : OuterRegular (μ + ν) where
