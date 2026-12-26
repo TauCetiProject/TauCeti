@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Star
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Normed.Group.NearbyNorm
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
@@ -41,7 +42,8 @@ also described without the discontinuous argument, by the continuous strict ineq
 
 * `TauCeti.isOpen_deltaDomain`, `TauCeti.starConvex_deltaDomain`,
   `TauCeti.ball_subset_deltaDomain`, `TauCeti.one_mem_closure_deltaDomain`, and their
-  conjunction `TauCeti.deltaDomain_basic`.
+  conjunction `TauCeti.deltaDomain_basic`. For `1 < R` even the closed unit disc without `1` is
+  contained in `Δ(φ, R)` (`TauCeti.closedBall_sdiff_singleton_subset_deltaDomain`).
 * `TauCeti.circleMap_mem_deltaDomain`: the circle about `1` through a point `z` of `Δ(φ, R)`
   stays in `Δ(φ, R)` on the side of `z` away from the excluded sector, as far as the real point
   `1 - ‖z - 1‖`; `TauCeti.ofReal_mem_deltaDomain_of_abs_le`: so do the real points `x` with
@@ -63,7 +65,7 @@ also described without the discontinuous argument, by the continuous strict ineq
 public section
 
 open Complex Metric Set
-open scoped Real
+open scoped Real Topology
 
 namespace TauCeti
 
@@ -218,6 +220,18 @@ theorem ball_subset_deltaDomain (hφ : φ ≤ π / 2) (hR : 1 ≤ R) :
   refine ⟨hz.trans_le hR, fun h ↦ by simp [h] at hz, ?_⟩
   exact hφ.trans_lt (not_le.mp fun h ↦ (abs_arg_le_pi_div_two_iff.mp h).not_gt hre)
 
+/-- For `φ ≤ π / 2` and `1 < R`, `Δ(φ, R)` contains the closed unit disc without the point `1`. -/
+theorem closedBall_sdiff_singleton_subset_deltaDomain (hφ : φ ≤ π / 2) (hR : 1 < R) :
+    closedBall (0 : ℂ) 1 \ {1} ⊆ deltaDomain φ R := by
+  rintro z ⟨hz, hz1⟩
+  rw [mem_closedBall_zero_iff] at hz
+  have hre : (z - 1).re < 0 := by
+    have := re_one_sub_pos hz hz1
+    rw [sub_re] at this ⊢
+    linarith
+  exact ⟨hz.trans_lt hR, hz1,
+    hφ.trans_lt (not_le.mp fun h ↦ (abs_arg_le_pi_div_two_iff.mp h).not_gt hre)⟩
+
 /-- For `φ < π` and `1 ≤ R`, the vertex `1` lies in the closure of `Δ(φ, R)`: it is the limit of
 the real points `1 - t`, `t → 0⁺`. -/
 theorem one_mem_closure_deltaDomain (hφ : φ < π) (hR : 1 ≤ R) :
@@ -228,6 +242,16 @@ theorem one_mem_closure_deltaDomain (hφ : φ < π) (hR : 1 ≤ R) :
     rw [closure_Ioo zero_ne_one]
     exact right_mem_Icc.mpr zero_le_one
   simpa using map_mem_closure continuous_ofReal h1 hseg
+
+/-- The distance to the vertex tends to `0` in a Δ-domain: `‖1 - z‖⁻¹ → ∞` as `z → 1` in
+`Δ(φ, R)`. -/
+theorem tendsto_inv_norm_one_sub_nhdsWithin_deltaDomain_atTop (φ R : ℝ) :
+    Filter.Tendsto (fun z : ℂ ↦ ‖1 - z‖⁻¹) (𝓝[deltaDomain φ R] 1) Filter.atTop := by
+  have h : Filter.Tendsto (fun z : ℂ ↦ ‖z - 1‖) (𝓝[≠] 1) (𝓝[>] 0) :=
+    tendsto_norm_sub_self_nhdsNE 1
+  simp only [norm_sub_rev (1 : ℂ)]
+  exact (tendsto_inv_nhdsGT_zero.comp h).mono_left
+    (nhdsWithin_mono _ fun z hz ↦ (mem_deltaDomain.1 hz).2.1)
 
 /-- **Basic geometry of Δ-domains.** For `0 ≤ φ ≤ π / 2` and `1 ≤ R`, `Δ(φ, R)` is open,
 star-shaped about `0`, contains the open unit disc and has `1` in its closure

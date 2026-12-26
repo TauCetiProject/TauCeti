@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Order.HarderNarasimhan.Basic
+import Mathlib.Order.Preorder.Finite
 import Mathlib.Order.WellFounded
 import Mathlib.Tactic.Linarith
+import TauCeti.Order.LTSeries
 
 /-!
 # Threshold filtration of a lattice with a rank and a degree
@@ -44,6 +46,18 @@ Harder–Narasimhan filtration.
 * `TauCeti.RankDegree.IsHNSeries.isThresholdPiece_iff`: for a Harder–Narasimhan series `p` and a
   term `p i`, `p i` is the threshold piece of `[p.head, p.last]` at `μ` exactly when each step up to
   `p i` has slope at least `μ` and each later step has slope less than `μ`.
+* `TauCeti.RankDegree.IsHNSeries.isThresholdPiece_succ`: the upper end of each step of a
+  Harder–Narasimhan series is the threshold piece at the slope of this step.
+* `TauCeti.RankDegree.IsHNSeries.isThresholdPiece_succ_iff`: the common end of two consecutive steps
+  is the threshold piece at `μ` exactly when `μ` lies between their slopes.
+* `TauCeti.RankDegree.IsHNSeries.isThresholdPiece_succ_min`: for `ν` larger than the slope of the
+  later step, this is the case at the minimum of `ν` and the slope of the earlier step.
+* `TauCeti.RankDegree.IsHNSeries.exists_eq_of_isThresholdPiece`: every threshold piece of
+  `[p.head, p.last]` is a term of the Harder–Narasimhan series `p`.
+* `TauCeti.RankDegree.IsHNSeries.slope_eraseLast_last_le`: the last step of a Harder–Narasimhan
+  series `p` has at most the slope of `[c, p.last]`, for every `c` in `[p.head, p.last)`.
+* `TauCeti.RankDegree.IsHNSeries.eraseLast_last_le_of_slope_eq`: if these slopes are equal, the
+  next-to-last term of `p` is at most `c`.
 * `TauCeti.RankDegree.left_le_thresholdPiece`, `thresholdPiece_le_right` and `thresholdPiece_mono`:
   the chosen threshold piece lies in the interval and is monotone in its ends.
 * `TauCeti.RankDegree.IsCompatible.galoisConnection`: compatible maps form a Galois connection.
@@ -201,6 +215,101 @@ theorem IsHNSeries.isThresholdPiece_iff {D : RankDegree L 𝕜} {p : LTSeries L}
       exact lt_of_le_of_ne (by linarith [h.1]) fun he ↦ hix.ne' (h.2 (by linarith))
     exact (D.isThresholdPiece_iff_forall_le_and_forall_lt (p.monotone (Fin.zero_le i))
       (p.monotone (Fin.le_last i))).2 ⟨below i le_rfl, above⟩
+
+/-- The upper end of each step of a Harder–Narasimhan series is the threshold piece at the slope of
+this step. -/
+theorem IsHNSeries.isThresholdPiece_succ {D : RankDegree L 𝕜} {p : LTSeries L}
+    (hp : D.IsHNSeries p) (i : Fin p.length) :
+    D.IsThresholdPiece p.head p.last (D.slope (p i.castSucc) (p i.succ)) (p i.succ) :=
+  hp.isThresholdPiece_iff.2
+    ⟨fun _ hk ↦ hp.strictAnti_slope.antitone (Fin.succ_le_succ_iff.1 hk),
+      fun _ hk ↦ hp.strictAnti_slope (Fin.succ_le_castSucc_iff.1 hk)⟩
+
+/-- For consecutive steps `i` and `j` of a Harder–Narasimhan series, the common end `p i.succ` of
+the two steps is the threshold piece of `[p.head, p.last]` at `μ` exactly when `μ` is larger than
+the slope of the step `j` and at most the slope of the step `i`. -/
+theorem IsHNSeries.isThresholdPiece_succ_iff {D : RankDegree L 𝕜} {p : LTSeries L}
+    (hp : D.IsHNSeries p) {i j : Fin p.length} (hij : i.succ = j.castSucc) :
+    D.IsThresholdPiece p.head p.last μ (p i.succ) ↔
+      D.slope (p j.castSucc) (p j.succ) < μ ∧ μ ≤ D.slope (p i.castSucc) (p i.succ) := by
+  rw [hp.isThresholdPiece_iff, and_comm]
+  refine and_congr ⟨fun h ↦ h j hij.le, fun h k hk ↦ ?_⟩ ⟨fun h ↦ h i le_rfl, fun h k hk ↦ ?_⟩
+  · exact (hp.strictAnti_slope.antitone (Fin.castSucc_le_castSucc_iff.1 (hij.ge.trans hk))).trans_lt
+      h
+  · exact h.trans (hp.strictAnti_slope.antitone (Fin.succ_le_succ_iff.1 hk))
+
+/-- For consecutive steps `i` and `j` of a Harder–Narasimhan series and `ν` larger than the slope of
+the step `j`, the common end `p i.succ` of the two steps is the threshold piece of
+`[p.head, p.last]` at the minimum of `ν` and the slope of the step `i`. -/
+theorem IsHNSeries.isThresholdPiece_succ_min {D : RankDegree L 𝕜} {p : LTSeries L}
+    (hp : D.IsHNSeries p) {i j : Fin p.length} (hij : i.succ = j.castSucc) {ν : 𝕜}
+    (hν : D.slope (p j.castSucc) (p j.succ) < ν) :
+    D.IsThresholdPiece p.head p.last (min (D.slope (p i.castSucc) (p i.succ)) ν) (p i.succ) :=
+  (hp.isThresholdPiece_succ_iff hij).2
+    ⟨lt_min (hp.strictAnti_slope (Fin.succ_le_castSucc_iff.1 hij.le)) hν, min_le_left _ _⟩
+
+/-- Every threshold piece of `[p.head, p.last]`, for a Harder–Narasimhan series `p`, is a term of
+`p`. -/
+theorem IsHNSeries.exists_eq_of_isThresholdPiece {D : RankDegree L 𝕜} {p : LTSeries L}
+    (hp : D.IsHNSeries p) (hc : D.IsThresholdPiece p.head p.last μ c) : ∃ i, p i = c := by
+  -- Take the last index `i` such that all steps up to `p i` have slope at least `μ`.
+  obtain ⟨i, hi, hmax⟩ := (Set.toFinite {i : Fin (p.length + 1) | ∀ j : Fin p.length, j.succ ≤ i →
+    μ ≤ D.slope (p j.castSucc) (p j.succ)}).exists_maximal
+      ⟨0, fun j hj ↦ absurd hj (Fin.succ_pos j).not_ge⟩
+  refine ⟨i, (hp.isThresholdPiece_iff.2 ⟨hi, fun j hj ↦ lt_of_not_ge fun hμ ↦ ?_⟩).unique hc⟩
+  exact (hj.trans_lt Fin.castSucc_lt_succ).not_ge (hmax (fun k hk ↦
+    hμ.trans (hp.strictAnti_slope.antitone (Fin.succ_le_succ_iff.1 hk)))
+      (hj.trans Fin.castSucc_lt_succ.le))
+
+/-- The last step of a Harder–Narasimhan series has the least slope among the quotients: for `c`
+in `[p.head, p.last)`, its slope is at most the slope of `[c, p.last]`. -/
+theorem IsHNSeries.slope_eraseLast_last_le {D : RankDegree L 𝕜} {p : LTSeries L}
+    (hp : D.IsHNSeries p) (hac : p.head ≤ c) (hc : c < p.last) :
+    D.slope p.eraseLast.last p.last ≤ D.slope c p.last := by
+  obtain ⟨j, hj, hj'⟩ := p.exists_succ_eq_last_and_castSucc_eq_last_eraseLast
+    (RelSeries.length_ne_zero_of_nontrivial
+      ⟨_, p.head_mem, _, p.last_mem, (hac.trans_lt hc).ne⟩)
+  have hlast := hp.isThresholdPiece_succ j
+  rw [hj] at hlast
+  rw [← hj', D.le_slope_iff hc]
+  linarith [hlast.sub_le c hac hc.le]
+
+/-- If `[c, p.last]` has the slope of the last step of a Harder–Narasimhan series, then the
+next-to-last term of the series is at most `c`. For subbundles this says that the quotient of least
+slope and largest rank is the last one. -/
+theorem IsHNSeries.eraseLast_last_le_of_slope_eq {D : RankDegree L 𝕜} {p : LTSeries L}
+    (hp : D.IsHNSeries p) (hac : p.head ≤ c) (hc : c ≤ p.last)
+    (h : D.slope c p.last = D.slope p.eraseLast.last p.last) : p.eraseLast.last ≤ c := by
+  rcases hc.lt_or_eq with hc | rfl
+  swap
+  · exact p.last_eraseLast.trans_le (p.monotone (Fin.le_last _))
+  obtain ⟨j, hj, hj'⟩ := p.exists_succ_eq_last_and_castSucc_eq_last_eraseLast
+    (RelSeries.length_ne_zero_of_nontrivial
+      ⟨_, p.head_mem, _, p.last_mem, (hac.trans_lt hc).ne⟩)
+  rw [← hj'] at h ⊢
+  by_cases h0 : j.castSucc = 0
+  · rwa [h0, p.apply_zero]
+  -- `p j.castSucc` is the threshold piece at the slope of the step `i` before the last one, and
+  -- `c ⊓ p j.castSucc` has at least its value at the smaller slope of the last step.
+  obtain ⟨i, hi⟩ := Fin.exists_succ_eq.2 h0
+  have hij : i < j := Fin.castSucc_lt_castSucc_iff.1 (Fin.castSucc_lt_succ.trans_eq hi)
+  have hν := hp.isThresholdPiece_succ i
+  have hlast := hp.isThresholdPiece_succ j
+  have hμ : D.slope (p j.castSucc) (p j.succ) < D.slope (p i.castSucc) (p i.succ) :=
+    hp.strictAnti_slope hij
+  rw [hi] at hν hμ
+  rw [hj] at hlast hμ
+  have h1 := hν.sub_le (c ⊓ p j.castSucc) (le_inf hac hν.left_le) (inf_le_left.trans hc.le)
+  have h2 := D.degree_sub_mul_rank_add_le (D.slope (p j.castSucc) p.last) c (p j.castSucc)
+  have h3 := hlast.sub_le (c ⊔ p j.castSucc) (hac.trans le_sup_left)
+    (sup_le hc.le hν.le_right)
+  have h4 := D.degree_sub_degree_eq_slope_mul hc.le
+  have h5 := D.degree_sub_degree_eq_slope_mul hν.le_right
+  rw [h] at h4
+  have h6 : (D.rank (p j.castSucc) : 𝕜) - D.rank (c ⊓ p j.castSucc) ≤ 0 :=
+    le_of_mul_le_mul_left (a := D.slope (p i.castSucc) (p j.castSucc) -
+      D.slope (p j.castSucc) p.last) (by linarith) (sub_pos.2 hμ)
+  exact inf_eq_right.1 (D.eq_of_le_of_rank_le inf_le_right (Nat.cast_le.1 (sub_nonpos.1 h6)))
 
 /-! ### Functoriality -/
 

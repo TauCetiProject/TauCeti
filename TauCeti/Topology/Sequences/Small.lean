@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.SetTheory.Cardinal.Arithmetic
+public import Mathlib.SetTheory.Cardinal.Basic
 public import Mathlib.Topology.Sequences
 
 /-!
@@ -22,10 +22,6 @@ Hilbert spaces in a fixed universe.
 
 The same sequences bound the cardinality of the space itself: if a map from `A` to it has dense
 range, then it has at most `#A ^ ℵ₀` points, `DenseRange.lift_mk_le_pow_aleph0`.
-
-Without the Fréchet–Urysohn hypothesis, a point of a Hausdorff space is still determined by the
-trace of its neighbourhood filter on `A`, so the space has at most `2 ^ 2 ^ #A` points,
-`DenseRange.lift_mk_le_two_pow_two_pow`.
 -/
 
 public section
@@ -59,14 +55,3 @@ theorem DenseRange.lift_mk_le_pow_aleph0 {X : Type u} {A : Type v} [TopologicalS
   choose a ha using h
   have hinj : Function.Injective a := fun x y hxy ↦ tendsto_nhds_unique (ha x) (hxy ▸ ha y)
   simpa [mk_arrow] using lift_mk_le_lift_mk_of_injective hinj
-
-/-- A Hausdorff space that receives a map with dense range from `A` has cardinality at most
-`2 ^ 2 ^ #A`. -/
-theorem DenseRange.lift_mk_le_two_pow_two_pow {X : Type u} {A : Type v} [TopologicalSpace X]
-    [T2Space X] {f : A → X} (hf : DenseRange f) :
-    Cardinal.lift.{v} #X ≤ (2 : Cardinal) ^ (2 : Cardinal) ^ Cardinal.lift.{u} #A := by
-  have hinj : Function.Injective (fun x : X ↦ (comap f (𝓝 x)).sets) := by
-    intro x y hxy
-    have : (comap f (𝓝 x)).NeBot := comap_neBot fun _ ht ↦ hf.mem_nhds ht
-    exact tendsto_nhds_unique tendsto_comap (tendsto_iff_comap.2 (filter_eq hxy).le)
-  simpa [mk_set] using lift_mk_le_lift_mk_of_injective hinj

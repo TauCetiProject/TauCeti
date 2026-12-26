@@ -48,8 +48,9 @@ differentiation commutes with this extension.
 * `TauCeti.contMDiffOn_mextDerivWithin`, `TauCeti.isSmoothBundleForm_mextDeriv`,
   `TauCeti.isSmoothForm_mextDeriv`: the exterior derivative lowers regularity by one.
 * `TauCeti.mextDeriv_mem_smoothBundleForms`: the exterior derivative preserves smooth forms.
-* `TauCeti.exists_mextDeriv_eq_of_forall_eventuallyEq_add_const`: a global function which near
-  every point differs by a constant from a local primitive of a `1`-form is itself a primitive.
+* `TauCeti.isSmoothForm_ofFunction_and_mextDeriv_eq_of_forall_eventuallyEq_add_const`: a global
+  function which near every point differs by a constant from a local `C^r` primitive of a `1`-form
+  is itself a `C^r` primitive.
 * `TauCeti.mextDerivₗ`: the exterior derivative as a linear map on smooth fixed-coefficient forms,
   which vanishes in degrees at least the dimension (`TauCeti.mem_ker_mextDerivₗ_of_finrank_le`).
 * `TauCeti.contMDiffAt_ofFunction_iff`, `TauCeti.isSmoothForm_ofFunction_iff`: the `0`-form of a
@@ -532,12 +533,12 @@ theorem mdifferentiableAt_ofFunction [IsManifold I 1 M] {f : M → F} {x : M}
 /-- **Local primitives glue to a global one.** If near every point `x` the function `f` differs by
 a constant from a function `g` which is `C^r` at `x` with `d g = φ` at `x`, then the
 `0`-form of `f` is a `C^r` primitive of `φ`. -/
-theorem exists_mextDeriv_eq_of_forall_eventuallyEq_add_const [IsManifold I 1 M]
-    {r : WithTop ℕ∞} {φ : RoughForm I M F 1} {f : M → F}
+theorem isSmoothForm_ofFunction_and_mextDeriv_eq_of_forall_eventuallyEq_add_const
+    [IsManifold I 1 M] {r : WithTop ℕ∞} {φ : RoughForm I M F 1} {f : M → F}
     (hloc : ∀ x, ∃ g : M → F, ∃ c : F, ContMDiffAt I 𝓘(ℝ, F) r g x ∧
       (∀ᶠ y in 𝓝 x, f y = g y + c) ∧ mextDeriv (RoughForm.ofFunction I g) x = φ x) :
-    ∃ ψ : RoughForm I M F 0, IsSmoothForm I r ψ ∧ mextDeriv ψ = φ := by
-  refine ⟨RoughForm.ofFunction I f, isSmoothForm_ofFunction_iff.mpr fun x ↦ ?_, funext fun x ↦ ?_⟩
+    IsSmoothForm I r (RoughForm.ofFunction I f) ∧ mextDeriv (RoughForm.ofFunction I f) = φ := by
+  refine ⟨isSmoothForm_ofFunction_iff.mpr fun x ↦ ?_, funext fun x ↦ ?_⟩
   · obtain ⟨g, c, hg, hfg, -⟩ := hloc x
     exact (hg.add contMDiffAt_const).congr_of_eventuallyEq hfg
   · obtain ⟨g, c, -, hfg, hdg⟩ := hloc x

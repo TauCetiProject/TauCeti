@@ -35,6 +35,8 @@ inverse `s - x`. Exchanging the factors once more, with `-Λ` in place of `Λ`, 
 
 ## Main results
 
+* `Commute.isUnit_sub_of_aeval_eq_zero`: if `a` and `b` commute, `p(b) = 0` and `p(a)` is a unit,
+  then `a - b` is a unit.
 * `LinearMap.mulLeft_sub_mulRight_injective`,
   `LinearMap.mulLeft_sub_mulRight_surjective`, `LinearMap.isUnit_mulLeft_sub_mulRight`: if
   `p(x) = 0` and `p(y)` is left regular, respectively a unit, the Sylvester operator is injective,
@@ -62,6 +64,27 @@ public section
 
 open Polynomial
 
+namespace Commute
+
+variable {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A] {a b : A} {p : R[X]}
+
+/-- **Sylvester's theorem for commuting elements.** If `a` and `b` commute, `p(b) = 0` and `p(a)`
+is a unit, then `a - b` is a unit. -/
+theorem isUnit_sub_of_aeval_eq_zero (hc : Commute a b) (hb : aeval b p = 0)
+    (ha : IsUnit (aeval a p)) : IsUnit (a - b) := by
+  -- `a - b` divides `p(a) - p(b) = p(a)` on both sides, on the left by passing to `Aᵐᵒᵖ`.
+  obtain ⟨G, hG⟩ := hc.sub_dvd_aeval_sub_aeval p
+  obtain ⟨H, hH⟩ := hc.op.sub_dvd_aeval_sub_aeval p
+  rw [hb, sub_zero] at hG
+  replace hH := congrArg MulOpposite.unop hH
+  simp only [aeval_op_apply, hb, MulOpposite.unop_sub, MulOpposite.unop_op, sub_zero,
+    MulOpposite.unop_mul] at hH
+  refine isUnit_iff_exists_and_exists.2 ⟨⟨G * ↑ha.unit⁻¹, ?_⟩, ⟨↑ha.unit⁻¹ * H.unop, ?_⟩⟩
+  · rw [← mul_assoc, ← hG, IsUnit.mul_val_inv]
+  · rw [mul_assoc, ← hH, IsUnit.val_inv_mul]
+
+end Commute
+
 namespace LinearMap
 
 section Ring
@@ -84,22 +107,19 @@ theorem mulLeft_sub_mulRight_injective (hx : aeval x p = 0) (hy : IsLeftRegular 
   simp only [← aeval_eq_smeval, hx, mul_zero] at this
   simpa using this.symm
 
-/-- If `p(x) = 0` and `p(y)` is a unit, then `a ↦ y * a - a * x` is surjective. -/
-theorem mulLeft_sub_mulRight_surjective (hx : aeval x p = 0) (hy : IsUnit (aeval y p)) :
-    Function.Surjective (mulLeft R y - mulRight R x) := by
-  -- `p(L) - p(R')` is divisible by `L - R'`, and `p(R') = 0`.
-  obtain ⟨G, hG⟩ := (commute_mulLeft_right (R := R) y x).sub_dvd_aeval_sub_aeval p
-  rw [aeval_mulLeft, aeval_mulRight, hx, mulRight_zero_eq_zero, sub_zero] at hG
-  intro z
-  refine ⟨G (↑hy.unit⁻¹ * z), ?_⟩
-  rw [← mul_apply_eq_comp, ← hG, mulLeft_apply, ← mul_assoc, IsUnit.mul_val_inv, one_mul]
-
 /-- **Sylvester's theorem.** If `p(x) = 0` and `p(y)` is a unit, then the Sylvester operator
 `a ↦ y * a - a * x` is invertible. -/
 theorem isUnit_mulLeft_sub_mulRight (hx : aeval x p = 0) (hy : IsUnit (aeval y p)) :
-    IsUnit (mulLeft R y - mulRight R x) :=
-  (Module.End.isUnit_iff _).2
-    ⟨mulLeft_sub_mulRight_injective hx hy.isRegular.left, mulLeft_sub_mulRight_surjective hx hy⟩
+    IsUnit (mulLeft R y - mulRight R x) := by
+  refine (commute_mulLeft_right (R := R) y x).isUnit_sub_of_aeval_eq_zero
+    (by rw [aeval_mulRight, hx, mulRight_zero_eq_zero]) ?_
+  rw [aeval_mulLeft]
+  exact hy.map (Algebra.lmul R A)
+
+/-- If `p(x) = 0` and `p(y)` is a unit, then `a ↦ y * a - a * x` is surjective. -/
+theorem mulLeft_sub_mulRight_surjective (hx : aeval x p = 0) (hy : IsUnit (aeval y p)) :
+    Function.Surjective (mulLeft R y - mulRight R x) :=
+  ((Module.End.isUnit_iff _).1 (isUnit_mulLeft_sub_mulRight hx hy)).2
 
 end Ring
 

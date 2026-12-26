@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.BesselPotential.ImaginaryOrder
 public import TauCeti.Analysis.Sobolev.BesselPotential.LineDeriv
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Distribution.Sobolev
+import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Fourier.Postcomposition
 import TauCeti.Analysis.Normed.Operator.Compact.StrongConvergence
 import TauCeti.Analysis.Sobolev.BesselPotential.Friedrichs
@@ -263,12 +264,9 @@ theorem besselPotentialCLM_mollifierCLM (θ : 𝓢(E, ℂ)) (ε : ℝ) (z : ℂ)
         (besselPotentialCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top z u) := by
   rcases eq_or_ne ε 0 with rfl | hε
   · simp only [mollifierCLM_zero, zero_apply, map_zero]
-  have hθ : (fun ξ : E ↦ θ (ε • ξ)).HasTemperateGrowth := by fun_prop
-  have hz := TauCeti.hasTemperateGrowth_japaneseBracketCpow (H := E) z
   refine ext ?_
   rw [toDistr_besselPotentialCLM, toDistr_mollifierCLM θ hε, toDistr_mollifierCLM θ hε,
-    toDistr_besselPotentialCLM, fourierMultiplierCLM_fourierMultiplierCLM_apply hθ hz,
-    fourierMultiplierCLM_fourierMultiplierCLM_apply hz hθ, mul_comm]
+    toDistr_besselPotentialCLM, fourierMultiplierCLM_fourierMultiplierCLM_comm]
 
 /-- **Self-adjointness.** For real-valued `θ` the mollifier is self-adjoint on every `Hˢ`, in
 particular on `L² = H⁰`. -/
@@ -358,7 +356,7 @@ theorem norm_mollifierSymbol_le (θ : 𝓢(E, ℂ)) {ε j C : ℝ} (hε₀ : 0 <
     ‖mollifierSymbol θ ε j ξ‖ ≤ C * ε ^ (-j) := by
   have hεj : 0 < ε ^ j := Real.rpow_pos_of_pos hε₀ j
   have hbracket :=
-    TauCeti.min_mul_one_add_norm_sq_rpow_le_one_add_norm_smul_sq_rpow hε₀.ne' j ξ
+    TauCeti.min_mul_one_add_norm_sq_rpow_le_one_add_norm_smul_sq_rpow ε j ξ
   rw [abs_of_pos hε₀, min_eq_right (Real.rpow_le_one hε₀.le hε₁ hj)] at hbracket
   rw [mollifierSymbol_apply, norm_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity),
     Real.rpow_neg hε₀.le, ← div_eq_mul_inv, le_div_iff₀ hεj]

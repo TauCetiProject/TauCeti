@@ -11,6 +11,8 @@ public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Algebra.Group.Action.TotalSpace
 public import TauCeti.Geometry.Manifold.ContMDiff.Groupoid
 public import TauCeti.Topology.FiberBundle.Trivial
+import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
+import TauCeti.Topology.FiberBundle.Trivialization
 
 /-!
 # Smooth fibre bundles with a manifold as fibre
@@ -90,6 +92,11 @@ right action is constant on the fibres, because each fibre is a single orbit.
   either the total-space inverse or the fibre-valued inverse followed by `TotalSpace.mk`.
   `TauCeti.contMDiffAt_totalSpaceMk_trivializationAt_symm` is the same statement in Mathlib's
   total-space charts for a normed fibre, with no smoothness assumption on coordinate changes.
+* `TauCeti.mdifferentiableWithinAt_comp_proj_iff` and `TauCeti.mdifferentiableAt_comp_proj_iff`:
+  for a normed model fibre, differentiability within a set at `z.proj` is equivalent to
+  differentiability of the pullback within its preimage at `z`, even at the boundary.
+* `TauCeti.mfderiv_comp_proj`: the chain rule for pulling back a map by the bundle projection,
+  including points of nondifferentiability.
 * `TauCeti.ManifoldTotalSpace.contMDiffWithinAt_comp_proj_iff` and `contMDiffAt_comp_proj_iff`: a
   map out of the base is `C^n` at the base point of `x` exactly when its composite with the
   projection is `C^n` at `x`.
@@ -105,6 +112,8 @@ right action is constant on the fibres, because each fibre is a single orbit.
   section differentiable at `x`, in the preferred trivialization at `x`, is differentiable at `x`.
 * `TauCeti.ManifoldTotalSpace.contMDiffOn_trivialization` and `contMDiffOn_trivialization_symm`:
   the trivializations of the atlas are `C^n` with `C^n` inverses.
+* `TauCeti.ManifoldTotalSpace.contMDiffOn_totalSpaceMk_trivialization_symm`: over a subset of the
+  base set of a trivialization of the atlas, a section with `C^n` fibre coordinate is `C^n`.
 * `TauCeti.ManifoldTotalSpace.exists_contMDiffOn_section_apply_eq`: a `C^n` local section passes
   through every point of the total space.
 * `TauCeti.ManifoldTotalSpace.contMDiff_homeomorph` and `contMDiff_homeomorph_symm`: for a normed
@@ -349,6 +358,17 @@ theorem homeomorph_symm_fiberwiseMap (φ : ∀ b, E b → E' b) (x : ManifoldTot
     (homeomorph F' E').symm (fiberwiseMap φ x) =
       ⟨((homeomorph F E).symm x).proj, φ _ ((homeomorph F E).symm x).snd⟩ := by
   simp [fiberwiseMap]
+
+/-- A fibrewise map lies over the identity of the base. -/
+@[simp]
+theorem proj_fiberwiseMap (φ : ∀ b, E b → E' b) (x : ManifoldTotalSpace F E) :
+    proj F' E' (fiberwiseMap φ x) = proj F E x := by
+  simp only [proj, homeomorph_symm_fiberwiseMap]
+
+/-- A fibrewise map lies over the identity of the base, as an equation of maps. -/
+theorem proj_comp_fiberwiseMap (φ : ∀ b, E b → E' b) :
+    proj F' E' ∘ fiberwiseMap (F := F) φ = proj F E :=
+  funext (proj_fiberwiseMap φ)
 
 /-- The fibrewise map of the identity maps is the identity on the charted total space. -/
 @[simp]
@@ -611,6 +631,21 @@ theorem mfderiv_proj_mfderiv_homeomorph_mk {s : ∀ y, E y} {x : B}
     funext fun y ↦ proj_homeomorph F y _
   rw [hid, mfderiv_id] at hcomp
   exact (congrArg (fun T ↦ T v) hcomp).symm
+
+/-- **The derivative of a fibrewise map commutes with the derivatives of the projections**: for a
+fibrewise map `φ` differentiable at `x`, `dπ (dφ v) = dπ v`. -/
+theorem mfderiv_proj_mfderiv_fiberwiseMap
+    {F' EF' HF' : Type*} [NormedAddCommGroup EF'] [NormedSpace 𝕜 EF'] [TopologicalSpace HF']
+    {IF' : ModelWithCorners 𝕜 EF' HF'} [TopologicalSpace F'] [ChartedSpace HF' F']
+    {E' : B → Type*} [TopologicalSpace (TotalSpace F' E')] [∀ b, TopologicalSpace (E' b)]
+    [FiberBundle F' E'] {φ : ∀ b, E b → E' b} {x : ManifoldTotalSpace F E}
+    (hφ : MDifferentiableAt (IB.prod IF) (IB.prod IF') (fiberwiseMap (F' := F') φ) x)
+    (v : TangentSpace (IB.prod IF) x) :
+    mfderiv (IB.prod IF') IB (proj F' E') (fiberwiseMap φ x)
+        (mfderiv (IB.prod IF) (IB.prod IF') (fiberwiseMap (F' := F') φ) x v) =
+      mfderiv (IB.prod IF) IB (proj F E) x v := by
+  rw [← mfderiv_comp_apply x (mdifferentiableAt_proj _) hφ,
+    proj_comp_fiberwiseMap φ]
 
 variable (n IB IF) in
 /-- Near a point `x` of the total space, the fibre coordinate in the trivialization at the base
@@ -915,6 +950,15 @@ theorem contMDiffOn_trivialization_symm (e : Trivialization F (π F E))
     exact (ContMDiffFiberBundle.contMDiffOn_coordChange e e₀).contMDiffAt
       (((e.open_baseSet.inter e₀.open_baseSet).prod isOpen_univ).mem_nhds hp₀)
 
+/-- Over a subset `a` of the base set of a trivialization `e` of the atlas of a `C^n` fibre
+bundle, the section `y ↦ e.symm y (f y)` with fibre coordinate `f` is `C^n` on `a` when `f` is. -/
+theorem contMDiffOn_totalSpaceMk_trivialization_symm [∀ b, Nonempty (E b)]
+    (e : Trivialization F (π F E)) [MemTrivializationAtlas e] {f : B → F} {a : Set B}
+    (hf : ContMDiffOn IB IF n f a) (ha : a ⊆ e.baseSet) :
+    ContMDiffOn IB (IB.prod IF) n (fun y ↦ homeomorph F E ⟨y, e.symm y (f y)⟩) a :=
+  ((contMDiffOn_trivialization_symm e).comp (contMDiffOn_id.prodMk hf) fun y hy ↦
+    e.mem_target.2 (ha hy)).congr fun y hy ↦ by rw [Function.comp_apply, id, e.mk_symm (ha hy)]
+
 /-- **A `C^n` local section passes through every point** of a `C^n` fibre bundle: the section of the
 preferred trivialization at `b` with the constant fibre coordinate of `p`. -/
 theorem exists_contMDiffOn_section_apply_eq (b : B) (p : E b) :
@@ -926,10 +970,7 @@ theorem exists_contMDiffOn_section_apply_eq (b : B) (p : E b) :
   have hb : b ∈ e.baseSet := mem_baseSet_trivializationAt F E b
   refine ⟨e.baseSet, fun y ↦ e.symm y (e ⟨b, p⟩).2, e.open_baseSet, hb, ?_,
     e.symm_apply_apply_mk hb p⟩
-  refine ((contMDiffOn_trivialization_symm e).comp
-    (contMDiffOn_id.prodMk (contMDiffOn_const (c := (e ⟨b, p⟩).2))) fun y hy ↦
-      e.mem_target.2 hy).congr fun y hy ↦ ?_
-  rw [Function.comp_apply, id, e.mk_symm hy]
+  exact contMDiffOn_totalSpaceMk_trivialization_symm e contMDiffOn_const subset_rfl
 
 variable (n F E IB IF) in
 /-- The total space of a `C^n` fibre bundle over a `C^n` manifold, with a `C^n` manifold as fibre,
@@ -991,6 +1032,41 @@ theorem contMDiffAt_totalSpaceMk_trivializationAt_symm [∀ b, Nonempty (E b)] (
     filter_upwards [(trivializationAt F E b₀).open_baseSet.mem_nhds
       (mem_baseSet_trivializationAt F E b₀)] with b hb
     rw [Trivialization.apply_mk_symm _ hb]
+
+/-- For a bundle with normed model fibre, a map on the base is differentiable within `s` at
+`z.proj` exactly when its pullback is differentiable within the preimage of `s` at `z`. -/
+@[simp] theorem mdifferentiableWithinAt_comp_proj_iff {g : B → M} {s : Set B}
+    {z : TotalSpace F E} :
+    MDifferentiableWithinAt (IB.prod 𝓘(𝕜, F)) IM (g ∘ TotalSpace.proj)
+        (TotalSpace.proj ⁻¹' s) z ↔ MDifferentiableWithinAt IB IM g s z.proj := by
+  refine ⟨fun hg ↦ ?_, fun hg ↦ hg.comp _ (Bundle.mdifferentiableWithinAt_proj E) Subset.rfl⟩
+  let e := trivializationAt F E z.proj
+  have hz : z.proj ∈ e.baseSet := mem_baseSet_trivializationAt _ _ _
+  have := nonempty_fiber_of_nonempty F E
+  -- Fixing the fibre coordinate gives a local section through `z` differentiable at `z.proj`.
+  have hs := (contMDiffAt_totalSpaceMk_trivializationAt_symm
+    (IB := IB) (E := E) (n := 1) z.proj (e z).2).mdifferentiableAt one_ne_zero
+  exact hg.comp_of_eq z.proj hs.mdifferentiableWithinAt Subset.rfl
+    (congrArg (TotalSpace.mk' F z.proj) (e.symm_proj_apply z hz))
+
+/-- For a bundle with normed model fibre, a map on the base is differentiable at `z.proj` if and
+only if its pullback by the projection is differentiable at `z`. This holds even at boundary
+points of the base and requires no smoothness of the bundle's coordinate changes. -/
+@[simp] theorem mdifferentiableAt_comp_proj_iff {g : B → M} {z : TotalSpace F E} :
+    MDifferentiableAt (IB.prod 𝓘(𝕜, F)) IM (g ∘ TotalSpace.proj) z ↔
+      MDifferentiableAt IB IM g z.proj := by
+  simpa only [preimage_univ, mdifferentiableWithinAt_univ] using
+    mdifferentiableWithinAt_comp_proj_iff (IB := IB) (IM := IM) (g := g) (s := univ) (z := z)
+
+/-- The chain rule for composition with the bundle projection holds without a differentiability
+assumption. At points where `g` is not differentiable, both differentials vanish by convention. -/
+theorem mfderiv_comp_proj (g : B → M) (z : TotalSpace F E) :
+    mfderiv (IB.prod 𝓘(𝕜, F)) IM (g ∘ TotalSpace.proj) z =
+      mfderiv IB IM g z.proj ∘L mfderiv (IB.prod 𝓘(𝕜, F)) IB (π F E) z := by
+  by_cases hg : MDifferentiableAt IB IM g z.proj
+  · exact mfderiv_comp z hg (Bundle.mdifferentiableAt_proj E)
+  rw [mfderiv_zero_of_not_mdifferentiableAt (mdifferentiableAt_comp_proj_iff.not.mpr hg),
+    mfderiv_zero_of_not_mdifferentiableAt hg, ContinuousLinearMap.zero_comp]
 
 end NormedFiber
 

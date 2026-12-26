@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.Separation.Cardinality
 public import TauCeti.Topology.Sequences.Small
 public import TauCeti.Topology.UniformSpace.Completion.Basic
 

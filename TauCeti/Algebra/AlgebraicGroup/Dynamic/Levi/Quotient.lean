@@ -17,7 +17,9 @@ scheme-theoretic kernel is the dynamic unipotent subgroup. Consequently the fppf
 quotient `P(λ)/U(λ)` is represented by `Z(λ)`, compatibly with the limit projection.
 On coordinate rings, the constant Laurent coefficient of the conjugation family of a function
 vanishing on `Z(λ)` vanishes on `P(λ)`
-(`TauCeti.Cocharacter.coeff_zero_conjugationAlgHom_mem_parabolicDefiningHopfIdeal`).
+(`TauCeti.Cocharacter.coeff_zero_conjugationAlgHom_mem_parabolicDefiningHopfIdeal`); the same
+statement for the kernels of linear maps is
+`TauCeti.Cocharacter.ker_le_ker_comp_conjugationCoeff_zero`.
 For any function on `P(λ)`, that coefficient is its restriction to `Z(λ)` pulled back along the
 limit (`BialgHom.parabolicLimitToLeviCoordinateMap_quotientMapOfLe_apply`).
 
@@ -309,5 +311,18 @@ theorem coeff_zero_conjugationAlgHom_mem_parabolicDefiningHopfIdeal
   rw [hz, map_zero] at h₀
   exact (CommHopfAlgCat.mkQuotient_eq_zero_iff
     (_root_.CommHopfAlgCat.of R H) (parabolicDefiningHopfIdeal l) _).mp h₀.symm
+
+/-- **Restricting limits to the dynamic parabolic factors through the dynamic Levi**, in terms of
+kernels. Let `p` be a linear map on functions whose kernel lies in the ideal of the dynamic Levi
+`Z(λ)`, such as the restriction to a subgroup containing `Z(λ)`, and let `f` be a linear map
+vanishing on the ideal of the dynamic parabolic `P(λ)`. Then `f ∘ c₀` vanishes on the kernel of
+`p`, where `c₀` is the constant coefficient of universal conjugation by `λ`. -/
+theorem ker_le_ker_comp_conjugationCoeff_zero {M N : Type*} [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] {l : H →ₐc[R] LaurentPolynomial R} {p : H →ₗ[R] M}
+    {f : H →ₗ[R] N} (hp : ∀ h, p h = 0 → h ∈ leviDefiningHopfIdeal l)
+    (hf : ∀ h ∈ parabolicDefiningHopfIdeal l, f h = 0) :
+    LinearMap.ker p ≤ LinearMap.ker (f ∘ₗ conjugationCoeff l 0) := fun h hh ↦ by
+  rw [LinearMap.mem_ker, LinearMap.comp_apply, conjugationCoeff_apply]
+  exact hf _ (coeff_zero_conjugationAlgHom_mem_parabolicDefiningHopfIdeal l (hp h hh))
 
 end TauCeti.Cocharacter
