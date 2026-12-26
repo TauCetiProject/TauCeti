@@ -44,7 +44,9 @@ Weil restriction, and of the morphism forgetting the level structure, is not tre
   level structure are morphisms of bundles compatible with the trivializations;
 * `TauCeti.AlgebraicGeometry.vectorBundleLevelStack.forget`,
   `TauCeti.AlgebraicGeometry.vectorBundleLevelStack.restrict`: forget the level structure, or
-  restrict it along `N' ⟶ N`;
+  restrict it along `N' ⟶ N`, functorially up to the isomorphisms
+  `TauCeti.AlgebraicGeometry.vectorBundleLevelStack.restrictId` and
+  `TauCeti.AlgebraicGeometry.vectorBundleLevelStack.restrictComp`;
 * `TauCeti.AlgebraicGeometry.vectorBundleLevelStack.trivialization_map_obj`,
   `TauCeti.AlgebraicGeometry.vectorBundleLevelStack.trivialization_restrict`: the trivializations of
   a base change along `T' ⟶ T`, and of a restriction along `N' ⟶ N`, are pullbacks;
@@ -123,6 +125,27 @@ noncomputable abbrev restrict {N' : Over B} (j : N' ⟶ N) (k : N' ⟶ X) (h : j
     vectorBundleLevelStack n i ⟶ vectorBundleLevelStack n k :=
   Pseudofunctor.framedMappingRestrict.{u, u, u + 1, u + 1}
     (Descent.vectorBundlePseudofunctor n).core i j k h (Descent.mapFreeVectorBundleIso n j.left)
+
+/-- **Restriction of level structures along the identity** is isomorphic to the identity. It is the
+identity on underlying bundles
+(`CategoryTheory.Pseudofunctor.framedMappingForget_app_map_framedMappingRestrictId_hom`). -/
+noncomputable abbrev restrictId :
+    restrict n i (𝟙 N) i (Category.id_comp i) ≅ 𝟙 (vectorBundleLevelStack n i) :=
+  Pseudofunctor.framedMappingRestrictId.{u, u, u + 1, u + 1}
+    (Descent.vectorBundlePseudofunctor n).core i _
+      (Descent.mapFreeVectorBundleIso_id_hom n (𝟙 N : N ⟶ N).left rfl)
+
+/-- **Restriction of level structures along a composite** `j' ≫ j = l` is isomorphic to restriction
+along `j` followed by restriction along `j'`, for instance for closed subschemes
+`N'' ⊆ N' ⊆ N` of `X`. It is the identity on underlying bundles
+(`CategoryTheory.Pseudofunctor.framedMappingForget_app_map_framedMappingRestrictComp_hom`). -/
+noncomputable abbrev restrictComp {N' N'' : Over B} (j : N' ⟶ N) (k : N' ⟶ X) (h : j ≫ i = k)
+    (j' : N'' ⟶ N') (l : N'' ⟶ N) (hl : j' ≫ j = l) (k' : N'' ⟶ X) (h' : j' ≫ k = k') :
+    restrict n i l k' (by rw [← hl, Category.assoc, h, h']) ≅
+      restrict n i j k h ≫ restrict n k j' k' h' :=
+  Pseudofunctor.framedMappingRestrictComp.{u, u, u + 1, u + 1}
+    (Descent.vectorBundlePseudofunctor n).core i j k h _ j' l hl k' h' _ _
+      (Descent.mapFreeVectorBundleIso_comp n j'.left j.left l.left (by rw [← hl]; rfl)).symm
 
 section Trivialization
 
@@ -356,6 +379,28 @@ lemma forget_app_mapIso_isoMk {x y : (vectorBundleLevelStack n i).obj (.mk (op T
         (trivialization x).hom) :
     ((forget n i).app (.mk (op T))).toFunctor.mapIso (isoMk a h) = a :=
   Pseudofunctor.framedMapping.framedMappingForget_app_mapIso_isoMk _ _
+
+/-- The morphism of bundles underlying `isoMk a h` is `a`. -/
+@[simp]
+lemma forget_app_map_isoMk_hom {x y : (vectorBundleLevelStack n i).obj (.mk (op T))}
+    (a : ((forget n i).app (.mk (op T))).toFunctor.obj x ≅
+      ((forget n i).app (.mk (op T))).toFunctor.obj y)
+    (h : (FixedRank.pullback (((Over.fiberProduct B).map i).app T)).map
+      ((vectorBundleStack.objEquiv n X T).functor.map a.hom).iso.hom ≫ (trivialization y).hom =
+        (trivialization x).hom) :
+    ((forget n i).app (.mk (op T))).toFunctor.map (isoMk a h).hom = a.hom :=
+  congrArg Iso.hom (forget_app_mapIso_isoMk a h)
+
+/-- The morphism of bundles underlying the inverse of `isoMk a h` is the inverse of `a`. -/
+@[simp]
+lemma forget_app_map_isoMk_inv {x y : (vectorBundleLevelStack n i).obj (.mk (op T))}
+    (a : ((forget n i).app (.mk (op T))).toFunctor.obj x ≅
+      ((forget n i).app (.mk (op T))).toFunctor.obj y)
+    (h : (FixedRank.pullback (((Over.fiberProduct B).map i).app T)).map
+      ((vectorBundleStack.objEquiv n X T).functor.map a.hom).iso.hom ≫ (trivialization y).hom =
+        (trivialization x).hom) :
+    ((forget n i).app (.mk (op T))).toFunctor.map (isoMk a h).inv = a.inv :=
+  congrArg Iso.inv (forget_app_mapIso_isoMk a h)
 
 /-- The trivialization of a point is its framing followed by the identification
 `Descent.mapFreeVectorBundleIso` of the pullback of the trivial bundle along `T ×_B N ⟶ N`, read on

@@ -5,25 +5,27 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
-public import TauCeti.AlgebraicGeometry.Fibers.Finite
+public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
-import TauCeti.AlgebraicGeometry.LineBundle.Fiber.Triviality
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
+import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Semilocal
 
 /-!
 # Local triviality of line bundles over finite morphisms
 
 A line bundle on a scheme finite over a base is trivial on the preimage of an open
-neighborhood of each point of the base.
+neighborhood of each point of the base. This is the rank-one case of
+`FiniteLocallyFreeSheaf.FixedRank.exists_mem_nonempty_pullback_iso_free`, for classes of line
+bundles.
 -/
 
 public section
 
-open CategoryTheory TopologicalSpace
+open CategoryTheory
 
 namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 
-open _root_.AlgebraicGeometry Scheme
+open _root_.AlgebraicGeometry
 
 universe u
 
@@ -33,19 +35,15 @@ theorem exists_preimage_trivialization_of_isFinite {X Y : Scheme.{u}} (f : X ⟶
     [IsFinite f] (L : InvertibleSheaf X) (y : Y) :
     ∃ W : Y.Opens, y ∈ W ∧
       LineBundleClass.pullback (f ⁻¹ᵁ W).ι (LineBundleClass.mk L) = 1 := by
-  obtain ⟨U, hU, hyU, _⟩ := exists_isAffineOpen_mem_and_subset (U := ⊤) (x := y) (by trivial)
-  have hFU : f ⁻¹' ({y} : Set Y) ⊆ f ⁻¹ᵁ U := fun x hx ↦
-    f.mem_preimage.mpr ((Set.mem_singleton_iff.mp hx).symm ▸ hyU)
-  obtain ⟨s, hs⟩ := Scheme.Modules.exists_subset_nonvanishingLocus_of_finite L.obj
-    (hU.preimage f) (f.finite_preimage_singleton_of_isFinite_fiberToSpecResidueField y)
-    hFU
-  let d := (f ⁻¹ᵁ U).ι
-  have hV : ⊤ ≤ d ⁻¹ᵁ (f ⁻¹ᵁ U) := fun x _ ↦ x.property
-  refine L.exists_trivialization_open_of_fiber_subset_nonvanishingLocus d
-    (d.pullbackSectionsLE L.obj (f ⁻¹ᵁ U) ⊤ hV s) f f.isClosedMap y ?_
-  intro x hx
-  refine ⟨⟨x, hFU hx⟩, ?_, rfl⟩
-  rw [d.nonvanishingLocus_pullbackSectionsLE hV s, top_inf_eq]
-  exact hs hx
+  obtain ⟨W, hW, ⟨e⟩⟩ := FiniteLocallyFreeSheaf.FixedRank.exists_mem_nonempty_pullback_iso_free f
+    ((toFixedRankOne X).obj L) y
+  refine ⟨W, hW, ?_⟩
+  rw [LineBundleClass.pullback_mk, LineBundleClass.mk_eq_one_iff]
+  let e₁ := (Scheme.Modules.isFiniteLocallyFree _).ι.mapIso
+    ((FiniteLocallyFreeSheaf.isConstantRank _ 1).ι.mapIso e)
+  let e₂ : SheafOfModules.free (R := (f ⁻¹ᵁ W).toScheme.ringCatSheaf) (ULift.{u} (Fin 1)) ≅ _ :=
+    SheafOfModules.freeFunctor.mapIso (Equiv.ofUnique _ PUnit).toIso ≪≫
+      SheafOfModules.freePUnitIsoUnit _
+  exact ⟨eqToIso (by simp) ≪≫ e₁ ≪≫ e₂⟩
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

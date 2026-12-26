@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Descent.FiniteLocallyFreeSheaf.FixedRank
 public import TauCeti.AlgebraicGeometry.VectorBundle.Free.Basic
+import TauCeti.CategoryTheory.Bicategory.Functor.Cat
 import TauCeti.CategoryTheory.EqToHom
 
 /-!
@@ -22,6 +23,7 @@ group of this point over `X` is `GL_n(Γ(X, 𝒪_X))`, compatibly with pullback.
 * `TauCeti.AlgebraicGeometry.Descent.freeVectorBundle n X`: the free sheaf of rank `n` on `X`, as an
   object of the stack over `X`;
 * `TauCeti.AlgebraicGeometry.Descent.mapFreeVectorBundleIso n f`: its pullback along `f`, with
+  `TauCeti.AlgebraicGeometry.Descent.mapFreeVectorBundleIso_id_hom` for an identity and
   `TauCeti.AlgebraicGeometry.Descent.mapFreeVectorBundleIso_comp` for a composite. On sheaves it
   is `FixedRank.pullbackFreeIso`
   (`vectorBundlePseudofunctorEquiv_map_map_comp_mapFreeVectorBundleIso`);
@@ -95,6 +97,21 @@ theorem mapFreeVectorBundleIso_comp (f : X ⟶ Y) (g : Y ⟶ Z) (h : X ⟶ Z) (h
   refine Core.hom_ext (ObjectProperty.hom_ext _ (ObjectProperty.hom_ext _ ?_))
   -- On underlying modules this is the compatibility of the pullbacks of `𝒪^n`.
   exact pullbackObjFreeIso_comp f g (ULift.{u} (Fin n))
+
+/-- For a morphism `f` equal to an identity, the identification of the pullback of the free sheaf
+along `f` is the unit comparison of the stack of vector bundles. -/
+theorem mapFreeVectorBundleIso_id_hom (f : X ⟶ X) (hf : f = 𝟙 X) :
+    (mapFreeVectorBundleIso n f).hom =
+      ((vectorBundlePseudofunctor n).core.mapId' f.op.toLoc (by rw [hf]; rfl)).hom.toNatTrans.app
+        (freeVectorBundle n X) := by
+  have hf' : f.op.toLoc = 𝟙 _ := by rw [hf]; rfl
+  have h := mapFreeVectorBundleIso_comp n f f f (by rw [hf, Category.comp_id])
+  rw [← Category.assoc, ← cancel_mono (mapFreeVectorBundleIso n f).inv, Category.assoc,
+    Iso.hom_inv_id, Category.comp_id] at h
+  refine (Pseudofunctor.map_inj_of_eq_id _ hf').1 ?_
+  rw [← cancel_epi (((vectorBundlePseudofunctor n).core.mapComp' f.op.toLoc f.op.toLoc f.op.toLoc
+    (by rw [hf', Bicategory.Strict.id_comp])).hom.toNatTrans.app (freeVectorBundle n X)), h,
+    Pseudofunctor.mapComp'_hom_app_comp_map_mapId'_hom_app]
 
 /-- The identifications of the pullbacks of free sheaves are compatible with the isomorphism that
 the pseudofunctor assigns to a commutative square `f ≫ g = f' ≫ g'`. -/
