@@ -5,12 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.ODE.LinearMultistep.AStability
+public import TauCeti.Analysis.ODE.LinearMultistep.AStability.Basic
 public import TauCeti.Analysis.ODE.LinearMultistep.Order
 import Mathlib.Analysis.Complex.PhragmenLindelof
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.Analysis.Polynomial.MahlerMeasure
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Analysis.Complex.NormSq
+import TauCeti.Analysis.Polynomial.RootLocation
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 
 /-!
 # The second Dahlquist barrier
@@ -18,15 +22,20 @@ import Mathlib.Topology.Algebra.Polynomial
 A linear multistep method is A-stable if it damps every solution of `y' = λ y` with `re λ < 0`, for
 every step size. Such methods are used for stiff problems. This file proves the two limits on them.
 
-* A consistent explicit method is not A-stable
+* An explicit A-stable method has `β = 0`
+  (`TauCeti.LinearMultistepMethod.IsAStable.β_eq_zero_of_isExplicit`). So an explicit method with
+  `ρ(1) = 0`, in particular a consistent one, is not A-stable
   (`TauCeti.LinearMultistepMethod.not_isAStable_of_isExplicit`).
 * An A-stable method has order at most `2`: it does not satisfy the order conditions up to `3`
   (`TauCeti.LinearMultistepMethod.not_orderConditions_three_of_isAStable`).
 
 Both use that all roots of the stability polynomial `ρ - μ σ` are in the unit disc for `μ` in the
 region of absolute stability, so that its coefficients are at most its leading coefficient times
-binomial coefficients. For an explicit method the leading coefficient does not depend on `μ`, and
-`μ → -∞` gives a contradiction. For any consistent A-stable method, `μ → 0` gives `α k ≠ 0`.
+binomial coefficients
+(`TauCeti.LinearMultistepMethod.norm_sub_le_choose_mul_of_mem_stabilityRegion`). For an explicit
+method the leading coefficient does not depend on `μ`, and `μ → -∞` gives a contradiction. For any
+A-stable method with `ρ ≠ 0`, `μ → 0` gives `α k ≠ 0`
+(`TauCeti.LinearMultistepMethod.IsAStable.α_last_ne_zero`).
 
 For the second barrier let `ψ(z) = σ(ζ) / ρ(ζ) - z / 2` with `ζ = (z + 1) / (z - 1)`, which maps
 `re z > 0` to `|ζ| > 1`. A-stability says that `ρ(ζ) ≠ μ σ(ζ)` for `re μ < 0`, hence
@@ -54,11 +63,13 @@ variable {k : ℕ} {m : LinearMultistepMethod k}
 
 /-! ### Coefficients and values of the stability polynomial -/
 
-/-- `-t` is in the open left half-plane for `t > 0`. -/
+/-- The region of absolute stability of an A-stable method contains `-t` for `t > 0`. -/
 private theorem IsAStable.neg_mem (hA : m.IsAStable) {t : ℝ} (ht : 0 < t) :
     -(t : ℂ) ∈ m.stabilityRegion :=
   m.isAStable_iff.1 hA _ (by simpa using ht)
 
+/-- For `μ` in the region of absolute stability, all roots of `ρ - μ σ` are in the open unit
+disc. -/
 private theorem norm_lt_one_of_mem_roots {μ z : ℂ} (hμ : μ ∈ m.stabilityRegion)
     (hz : z ∈ (m.stabilityPolynomial μ).roots) : ‖z‖ < 1 := by
   refine (m.mem_stabilityRegion_iff.1 hμ).2 z (sub_eq_zero.1 ?_)
@@ -71,19 +82,13 @@ theorem norm_sub_le_choose_mul_of_mem_stabilityRegion {μ : ℂ} (hμ : μ ∈ m
     (j : Fin (k + 1)) :
     ‖(m.α j : ℂ) - μ * m.β j‖ ≤
       k.choose j * ‖(m.α (Fin.last k) : ℂ) - μ * m.β (Fin.last k)‖ := by
-  set c := (m.α (Fin.last k) : ℂ) - μ * m.β (Fin.last k)
-  have hc : c ≠ 0 := (m.mem_stabilityRegion_iff.1 hμ).1
-  have hlead := m.leadingCoeff_stabilityPolynomial_of_ne_zero hc
-  have hmonic : (C c⁻¹ * m.stabilityPolynomial μ).Monic :=
-    monic_C_mul_of_mul_leadingCoeff_eq_one (by rw [hlead, inv_mul_cancel₀ hc])
-  have h := coeff_le_of_roots_le (f := RingHom.id ℂ) (B := 1) (j : ℕ) hmonic
-    (IsAlgClosed.splits _) fun z hz ↦ by
-      rw [Polynomial.map_id, roots_C_mul _ (inv_ne_zero hc)] at hz
-      exact (norm_lt_one_of_mem_roots hμ hz).le
-  rw [Polynomial.map_id, coeff_C_mul, natDegree_C_mul (inv_ne_zero hc),
-    m.natDegree_stabilityPolynomial_of_ne_zero hc, coeff_stabilityPolynomial, one_pow, one_mul,
-    norm_mul, norm_inv, ← div_eq_inv_mul, div_le_iff₀ (norm_pos_iff.2 hc)] at h
-  exact h
+  have hc := (m.mem_stabilityRegion_iff.1 hμ).1
+  have h := norm_coeff_le_choose_mul_mahlerMeasure j (m.stabilityPolynomial μ)
+  -- all roots are in the unit disc, so the Mahler measure is the norm of the leading coefficient
+  rwa [mahlerMeasure_eq_leadingCoeff_mul_prod_roots, Multiset.map_congr rfl fun z hz ↦
+    max_eq_left (norm_lt_one_of_mem_roots hμ hz).le, Multiset.map_const', Multiset.prod_replicate,
+    one_pow, mul_one, m.natDegree_stabilityPolynomial_of_ne_zero hc,
+    m.leadingCoeff_stabilityPolynomial_of_ne_zero hc, coeff_stabilityPolynomial] at h
 
 /-- For `μ` in the region of absolute stability, the stability polynomial is bounded below outside
 the unit disc. -/
@@ -92,56 +97,44 @@ private theorem norm_mul_pow_le_of_mem_stabilityRegion {μ : ℂ} (hμ : μ ∈ 
     ‖(m.α (Fin.last k) : ℂ) - μ * m.β (Fin.last k)‖ * (‖ζ‖ - 1) ^ k ≤
       ‖aeval ζ m.rho - μ * aeval ζ m.sigma‖ := by
   have hc := (m.mem_stabilityRegion_iff.1 hμ).1
-  have hsplits : (m.stabilityPolynomial μ).Splits := IsAlgClosed.splits _
-  rw [← eval_stabilityPolynomial, hsplits.eval_eq_prod_roots, norm_mul,
-    m.leadingCoeff_stabilityPolynomial_of_ne_zero hc]
-  refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
-  have hcard : (m.stabilityPolynomial μ).roots.card = k :=
-    hsplits.natDegree_eq_card_roots.symm.trans (m.natDegree_stabilityPolynomial_of_ne_zero hc)
-  have key (s : Multiset ℂ) (hs : ∀ z ∈ s, ‖z‖ < 1) :
-      (‖ζ‖ - 1) ^ s.card ≤ ‖(s.map (ζ - ·)).prod‖ := by
-    induction s using Multiset.induction_on with
-    | empty => simp
-    | cons z s ih =>
-      rw [Multiset.card_cons, Multiset.map_cons, Multiset.prod_cons, norm_mul, pow_succ']
-      have hz := hs z (Multiset.mem_cons_self z s)
-      refine mul_le_mul ?_ (ih fun w hw ↦ hs w (Multiset.mem_cons_of_mem hw))
-        (pow_nonneg (sub_nonneg.2 hζ.le) _) (norm_nonneg _)
-      linarith [norm_sub_norm_le ζ z]
-  simpa only [hcard] using key _ fun z hz ↦ norm_lt_one_of_mem_roots hμ hz
+  have hs := _root_.IsAlgClosed.splits (m.stabilityPolynomial μ)
+  have h := hs.norm_leadingCoeff_mul_pow_le_norm_eval
+    (sub_nonneg.2 hζ.le) fun z hz ↦ (sub_le_sub_left (norm_lt_one_of_mem_roots hμ hz).le _).trans
+      (norm_sub_norm_le ζ z)
+  rwa [m.leadingCoeff_stabilityPolynomial_of_ne_zero hc,
+    m.natDegree_stabilityPolynomial_of_ne_zero hc, eval_stabilityPolynomial] at h
 
 /-! ### Explicit methods -/
 
-/-- **A consistent explicit linear multistep method is not A-stable.** -/
-theorem not_isAStable_of_isExplicit (hm : m.IsExplicit) (hcons : m.IsConsistent) :
+/-- An explicit A-stable linear multistep method has no field coefficients: `β = 0`. -/
+theorem IsAStable.β_eq_zero_of_isExplicit (hA : m.IsAStable) (hm : m.IsExplicit) : m.β = 0 := by
+  -- `β j t` is bounded for `t → ∞`
+  funext j
+  by_contra hj
+  have hbound (t : ℝ) (ht : 0 < t) :
+      |m.α j + t * m.β j| ≤ k.choose j * |m.α (Fin.last k)| := by
+    have h := norm_sub_le_choose_mul_of_mem_stabilityRegion (hA.neg_mem ht) j
+    rw [m.isExplicit_iff.1 hm] at h
+    simp only [ofReal_zero, mul_zero, sub_zero, neg_mul, sub_neg_eq_add] at h
+    exact_mod_cast h
+  have htend : Tendsto (fun t : ℝ ↦ |m.α j + t * m.β j|) atTop atTop := by
+    rcases lt_or_gt_of_ne hj with hj | hj
+    · exact tendsto_abs_atBot_atTop.comp
+        (tendsto_atBot_add_const_left _ _ (tendsto_id.atTop_mul_const_of_neg hj))
+    · exact tendsto_abs_atTop_atTop.comp
+        (tendsto_atTop_add_const_left _ _ (tendsto_id.atTop_mul_const hj))
+  obtain ⟨t, ht, ht₀⟩ := ((htend.eventually_gt_atTop _).and (eventually_gt_atTop 0)).exists
+  exact (hbound t ht₀).not_gt ht
+
+/-- **An explicit linear multistep method with `ρ(1) = 0`, in particular a consistent one, is not
+A-stable.** -/
+theorem not_isAStable_of_isExplicit (hm : m.IsExplicit) (h₁ : m.rho.eval 1 = 0) :
     ¬m.IsAStable := by
   intro hA
-  -- All field coefficients vanish, since `β j t` is bounded for `t → ∞`.
-  have hβ (j : Fin (k + 1)) : m.β j = 0 := by
-    by_contra hj
-    have hbound (t : ℝ) (ht : 0 < t) :
-        |m.α j + t * m.β j| ≤ k.choose j * |m.α (Fin.last k)| := by
-      have h := norm_sub_le_choose_mul_of_mem_stabilityRegion (hA.neg_mem ht) j
-      rw [m.isExplicit_iff.1 hm] at h
-      simp only [ofReal_zero, mul_zero, sub_zero, neg_mul, sub_neg_eq_add] at h
-      exact_mod_cast h
-    have htend : Tendsto (fun t : ℝ ↦ |m.α j + t * m.β j|) atTop atTop := by
-      rcases lt_or_gt_of_ne hj with hj | hj
-      · exact tendsto_abs_atBot_atTop.comp
-          (tendsto_atBot_add_const_left _ _ (tendsto_id.atTop_mul_const_of_neg hj))
-      · exact tendsto_abs_atTop_atTop.comp
-          (tendsto_atTop_add_const_left _ _ (tendsto_id.atTop_mul_const hj))
-    obtain ⟨t, ht, ht₀⟩ := ((htend.eventually_gt_atTop _).and (eventually_gt_atTop 0)).exists
-    exact (hbound t ht₀).not_gt ht
   -- So `1` is a root of the stability polynomial for every `μ`.
   have hroot := (m.mem_stabilityRegion_iff.1 (hA.neg_mem one_pos)).2 1 (by
-    have h₁ : aeval (1 : ℂ) m.rho = 0 := by
-      have := (m.isConsistent_iff.1 hcons).1
-      rw [rho_eval_one] at this
-      simp only [aeval_rho, one_pow, real_smul, mul_one]
-      exact_mod_cast this
-    rw [h₁]
-    simp [aeval_sigma, hβ])
+    rw [← map_one (algebraMap ℝ ℂ), aeval_algebraMap_apply_eq_algebraMap_eval, h₁, map_zero]
+    simp [aeval_sigma, hA.β_eq_zero_of_isExplicit hm])
   simp at hroot
 
 /-! ### A-stable methods -/
@@ -205,14 +198,6 @@ private theorem differentiable_cayley (c : Fin (k + 1) → ℝ) : Differentiable
   unfold cayley
   fun_prop
 
-/-- The Cayley map sends the right half-plane to the outside of the unit disc. -/
-private theorem one_lt_norm_div {z : ℂ} (hz : 0 < z.re) (hz₁ : z ≠ 1) :
-    1 < ‖(z + 1) / (z - 1)‖ := by
-  rw [norm_div, one_lt_div (norm_pos_iff.2 (sub_ne_zero.2 hz₁)), ← sq_lt_sq₀ (norm_nonneg _)
-    (norm_nonneg _), Complex.sq_norm, Complex.sq_norm, normSq_apply, normSq_apply]
-  simp only [sub_re, one_re, sub_im, one_im, add_re, add_im]
-  nlinarith
-
 private theorem cayley_rho_ne_zero (hA : m.IsAStable) (hk : m.α (Fin.last k) ≠ 0) {z : ℂ}
     (hz : 0 < z.re) : cayley m.α z ≠ 0 := by
   by_cases hz₁ : z = 1
@@ -220,7 +205,7 @@ private theorem cayley_rho_ne_zero (hA : m.IsAStable) (hk : m.α (Fin.last k) �
     exact mul_ne_zero (ofReal_ne_zero.2 hk) (by norm_num)
   · rw [cayley_eq hz₁, ← aeval_rho]
     exact mul_ne_zero (pow_ne_zero _ (sub_ne_zero.2 hz₁))
-      (hA.aeval_rho_ne_zero hk (one_lt_norm_div hz hz₁))
+      (hA.aeval_rho_ne_zero hk ((one_lt_norm_add_one_div_sub_one_iff z).2 ⟨hz₁, hz⟩))
 
 private theorem cayley_ne_mul (hA : m.IsAStable) {z μ : ℂ} (hz : 0 < z.re) (hμ : μ.re < 0) :
     cayley m.α z ≠ μ * cayley m.β z := by
@@ -231,7 +216,7 @@ private theorem cayley_ne_mul (hA : m.IsAStable) {z μ : ℂ} (hz : 0 < z.re) (h
   · rw [cayley_eq hz₁, cayley_eq hz₁, ← aeval_rho, ← aeval_sigma, mul_left_comm]
     intro h
     exact (h₂ _ (mul_left_cancel₀ (pow_ne_zero _ (sub_ne_zero.2 hz₁)) h)).not_gt
-      (one_lt_norm_div hz hz₁)
+      ((one_lt_norm_add_one_div_sub_one_iff z).2 ⟨hz₁, hz⟩)
 
 /-- The function `σ(ζ) / ρ(ζ) - z / 2` for `ζ = (z + 1) / (z - 1)`. -/
 private noncomputable def psi (m : LinearMultistepMethod k) (z : ℂ) : ℂ :=
@@ -298,37 +283,8 @@ private theorem re_psi_nonneg (hA : m.IsAStable) (hk : m.α (Fin.last k) ≠ 0)
 private theorem tendsto_rho_sub_div (h₃ : m.OrderConditions 3) :
     Tendsto (fun h : ℝ ↦ (m.rho.eval (Real.exp h) - h * m.sigma.eval (Real.exp h)) / h ^ 3) (𝓝[>] 0)
       (𝓝 0) := by
-  obtain ⟨C, hC⟩ := m.hasOrder_iff.1 h₃.hasOrder Real.exp Real.contDiff_exp 0 k
-  have h₀ : Tendsto (fun h : ℝ ↦ C * h) (𝓝[>] 0) (𝓝 0) :=
-    (Continuous.tendsto' (by fun_prop) _ _ (by simp)).mono_left nhdsWithin_le_nhds
-  refine squeeze_zero_norm' ?_ h₀
-  filter_upwards [Ioo_mem_nhdsGT (zero_lt_one (α := ℝ))] with h hh
-  have hh₀ : 0 < h := hh.1
-  have := hC 0 h le_rfl hh₀.le (by nlinarith [hh.2, (Nat.cast_nonneg k : (0 : ℝ) ≤ k)])
-  simp only [zero_add, Real.deriv_exp, Real.exp_natCast_mul] at this
-  rw [norm_div, Real.norm_of_nonneg (pow_nonneg hh₀.le 3), div_le_iff₀ (by positivity), rho_eval,
-    sigma_eval]
-  exact this.trans_eq (by ring)
-
-/-- `2 (e ^ h - 1) - h (e ^ h + 1)` is `-h ^ 3 / 6` up to terms of higher order. -/
-private theorem tendsto_two_mul_exp_sub_one_sub_div :
-    Tendsto (fun h : ℝ ↦ (2 * (Real.exp h - 1) - h * (Real.exp h + 1)) / h ^ 3) (𝓝[>] 0)
-      (𝓝 (-(1 / 6))) := by
-  have h₁ : Tendsto (fun h : ℝ ↦ (Real.exp h - ∑ i ∈ Finset.range 4, h ^ i / i.factorial) / h ^ 3)
-      (𝓝[>] 0) (𝓝 0) :=
-    (Real.exp_sub_sum_range_succ_isLittleO_pow 3).tendsto_div_nhds_zero.mono_left nhdsWithin_le_nhds
-  have h₂ : Tendsto (fun h : ℝ ↦ (2 - h) *
-      ((Real.exp h - ∑ i ∈ Finset.range 4, h ^ i / i.factorial) / h ^ 3) + (-(1 / 6) - h / 6))
-      (𝓝[>] 0) (𝓝 ((2 - 0) * 0 + (-(1 / 6) - 0 / 6))) := by
-    have hid : Tendsto (fun h : ℝ ↦ h) (𝓝[>] 0) (𝓝 0) := nhdsWithin_le_nhds
-    exact ((hid.const_sub 2).mul h₁).add ((hid.div_const 6).const_sub _)
-  simp only [mul_zero, zero_div, sub_zero, zero_add] at h₂
-  refine h₂.congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with h (hh : 0 < h)
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]
-  push_cast
-  field_simp
-  ring
+  exact (h₃.isBigO_rho_exp_sub_mul_sigma_exp.trans_isLittleO
+    (isLittleO_pow_pow (by norm_num))).tendsto_div_nhds_zero.mono_left nhdsWithin_le_nhds
 
 /-- For order `3` and `σ(1) ≠ 0`, the function `ψ` at the point with `ζ = e ^ h` is `-h / 12` up to
 terms of higher order. -/
@@ -353,7 +309,8 @@ private theorem tendsto_div_sub_div (h₃ : m.OrderConditions 3) (hσ : m.sigma.
     have h := (hasDerivAt_iff_tendsto_slope.1 (Real.hasDerivAt_exp 0)).mono_left
       (nhdsGT_le_nhdsNE 0)
     simpa [slope_fun_def_field] using h
-  have h := ((hs.mul tendsto_two_mul_exp_sub_one_sub_div).sub (hδ.mul (hexp.add_const 1))).div
+  have h := ((hs.mul (Real.tendsto_two_mul_exp_sub_one_sub_mul_exp_add_one_div_pow_three.mono_left
+    (nhdsGT_le_nhdsNE 0))).sub (hδ.mul (hexp.add_const 1))).div
     ((hr.const_mul 2).mul he) (by simpa using hσ)
   have hval : (m.sigma.eval 1 * -(1 / 6) - 0 * (1 + 1)) / (2 * m.sigma.eval 1 * 1) = -(1 / 12) := by
     field_simp
@@ -398,7 +355,7 @@ theorem not_orderConditions_three_of_isAStable (hA : m.IsAStable) : ¬m.OrderCon
     intro h₀
     have h := (m.mem_stabilityRegion_iff.1 (hA.neg_mem one_pos)).2 1 (by
       have h₁ (p : ℝ[X]) (hp : p.eval 1 = 0) : aeval (1 : ℂ) p = 0 := by
-        rw [← map_one (algebraMap ℝ ℂ), aeval_algebraMap_apply, coe_aeval_eq_eval, hp, map_zero]
+        rw [← map_one (algebraMap ℝ ℂ), aeval_algebraMap_apply_eq_algebraMap_eval, hp, map_zero]
       rw [h₁ _ hcons.1, h₁ _ h₀, mul_zero])
     simp at h
   have hk := hA.α_last_ne_zero fun h ↦ hσ (by rw [← hcons.2, h, derivative_zero, eval_zero])

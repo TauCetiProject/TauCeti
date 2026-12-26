@@ -173,6 +173,19 @@ theorem one_lt_norm_div_sub_one_iff (z : ℂ) : 1 < ‖z / (z - 1)‖ ↔ z ≠ 
   rw [← ofReal_one, normSq_sub_ofReal, normSq_apply z]
   constructor <;> intro h <;> nlinarith only [h]
 
+/-- The Cayley transformation `z ↦ (z + 1) / (z - 1)` has modulus greater than one precisely on the
+open right half-plane, except at `1`, where Lean's division by zero gives zero. -/
+theorem one_lt_norm_add_one_div_sub_one_iff (z : ℂ) :
+    1 < ‖(z + 1) / (z - 1)‖ ↔ z ≠ 1 ∧ 0 < z.re := by
+  by_cases hz : z = 1
+  · subst z
+    simp
+  rw [and_iff_right hz, norm_div, one_lt_div (norm_pos_iff.mpr (sub_ne_zero.mpr hz)),
+    ← sq_lt_sq₀ (norm_nonneg _) (norm_nonneg _), Complex.sq_norm, Complex.sq_norm, normSq_apply,
+    normSq_apply]
+  simp only [sub_re, one_re, sub_im, one_im, add_re, add_im]
+  constructor <;> intro h <;> nlinarith only [h]
+
 /-- The modulus of `z / (z - 1)` is less than one to the left of `re z = 1 / 2`. -/
 theorem norm_div_sub_one_lt_one_of_re_lt_half {z : ℂ} (hz : z.re < 1 / 2) : ‖z / (z - 1)‖ < 1 := by
   have hne : z ≠ 1 := by rintro rfl; norm_num at hz

@@ -26,6 +26,8 @@ relative error in Linnik's range, small once `x ≥ q ^ L`.
 * `Real.tendsto_exp_mul_abs_sub_nhds`: `e^{a |t - s|} → 1` as `t → s`.
 * `Real.le_of_forall_pos_le_exp_mul`: a bound `a ≤ e^{δ c} N` for all `δ > 0` gives `a ≤ N`.
 * `Real.tendsto_exp_mul_sub_one_div`: `(e^{a t} - 1) / t → a` as `t → 0`, `t ≠ 0`.
+* `Real.tendsto_two_mul_exp_sub_one_sub_mul_exp_add_one_div_pow_three`:
+  `(2 (e^h - 1) - h (e^h + 1)) / h^3 → -1/6` as `h → 0`, `h ≠ 0`.
 * `Real.eventually_mul_lt_and_exp_mul_sub_one_lt`: near `0`, both `a x` and `e^{b x} - 1` are
   smaller than a given `ε > 0`.
 * `Real.isBigO_exp_comp_sub_one`: if `f → 0` and `f = O(g)` along a filter, then
@@ -68,6 +70,27 @@ theorem le_of_forall_pos_le_exp_mul {a c N : ℝ} (h : ∀ δ > 0, a ≤ exp (δ
 theorem tendsto_exp_mul_sub_one_div (a : ℝ) :
     Tendsto (fun t => (exp (a * t) - 1) / t) (𝓝[≠] 0) (𝓝 a) := by
   simpa [div_eq_inv_mul] using ((hasDerivAt_id (0 : ℝ)).const_mul a).exp.tendsto_slope_zero
+
+/-- `2 (e ^ h - 1) - h (e ^ h + 1)` is `-h ^ 3 / 6` up to terms of higher order as `h → 0`. It
+measures how far `(e ^ h + 1) / (e ^ h - 1)` is from `2 / h`. -/
+theorem tendsto_two_mul_exp_sub_one_sub_mul_exp_add_one_div_pow_three :
+    Tendsto (fun h : ℝ ↦ (2 * (exp h - 1) - h * (exp h + 1)) / h ^ 3) (𝓝[≠] 0)
+      (𝓝 (-(1 / 6))) := by
+  have h₁ : Tendsto (fun h : ℝ ↦ (exp h - ∑ i ∈ Finset.range 4, h ^ i / i.factorial) / h ^ 3)
+      (𝓝[≠] 0) (𝓝 0) :=
+    (exp_sub_sum_range_succ_isLittleO_pow 3).tendsto_div_nhds_zero.mono_left nhdsWithin_le_nhds
+  have h₂ : Tendsto (fun h : ℝ ↦ (2 - h) *
+      ((exp h - ∑ i ∈ Finset.range 4, h ^ i / i.factorial) / h ^ 3) + (-(1 / 6) - h / 6))
+      (𝓝[≠] 0) (𝓝 ((2 - 0) * 0 + (-(1 / 6) - 0 / 6))) := by
+    have hid : Tendsto (fun h : ℝ ↦ h) (𝓝[≠] 0) (𝓝 0) := nhdsWithin_le_nhds
+    exact ((hid.const_sub 2).mul h₁).add ((hid.div_const 6).const_sub _)
+  simp only [mul_zero, zero_div, sub_zero, zero_add] at h₂
+  refine h₂.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with h (hh : h ≠ 0)
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]
+  push_cast
+  field_simp
+  ring
 
 /-- For `ε > 0`, both `a x` and `e^{b x} - 1` are smaller than `ε` for `x` near `0`: the choice
 of a small parameter making a linear displacement bound and an exponential derivative bound
