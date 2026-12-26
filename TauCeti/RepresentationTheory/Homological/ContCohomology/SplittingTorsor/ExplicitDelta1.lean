@@ -8,9 +8,10 @@ module
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Duality.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.SplittingTorsor.Basic
-import Mathlib.LinearAlgebra.Dual.Lemmas
-import Mathlib.Algebra.Module.LinearMap.Defs
 import Mathlib.Algebra.Module.ZMod
+import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Naturality
 
 /-!
 # The explicit degree-one connecting map as a cup product with the splitting class
@@ -25,19 +26,19 @@ product with `[γ]` formed with the evaluation pairing `Hom_pt(C, A) × C → A`
 δ¹ x = [γ] ⌣ x.
 ```
 
-When `C` is finitely generated, the pointwise topology on `Hom_pt(C, A)` is discrete, so `[γ]`
-transports to a class in `H¹(G, InternalHom G C A)`
-(`TauCeti.ContCohomology.DiscreteShortExact.explicitDiscreteSplittingClass`). When `C` is finite,
-`δ¹ x` is `TauCeti.ContCohomology.explicitDualityPairing11` evaluated at this class and `x`. When
-moreover `A = ℤ/p` for a prime `p` and Tate's degree-one duality map `dualityMap1 G C N` is
-surjective for a `G`-module `N` equivariantly isomorphic to `ℤ/p`, a nonzero splitting class forces
-`δ¹` to be surjective
+When `C` is finite, the pointwise topology on `Hom_pt(C, A)` is discrete, so `[γ]` transports to a
+class in `H¹(G, InternalHom G C A)`
+(`TauCeti.ContCohomology.DiscreteShortExact.explicitDiscreteSplittingClass`), and `δ¹ x` is
+`TauCeti.ContCohomology.explicitDualityPairing11` evaluated at this class and `x`. When moreover
+`A = ℤ/p` for a prime `p` and Tate's degree-one duality map `dualityMap1 G C N` is surjective for a
+`G`-module `N` equivariantly isomorphic to `ℤ/p`, a nonzero splitting class forces `δ¹` to be
+surjective
 (`TauCeti.ContCohomology.DiscreteShortExact.explicitDelta1_surjective_of_surjective_dualityMap1`).
 
 ## Main definitions
 
 * `TauCeti.ContCohomology.DiscreteShortExact.explicitDiscreteSplittingClass`: the splitting class
-  in `H¹(G, InternalHom G C A)` for finitely generated `C`.
+  in `H¹(G, InternalHom G C A)` for finite `C`.
 
 ## Main statements
 
@@ -164,28 +165,15 @@ end CupFormula
 
 section DualitySurjectivity
 
-/-- On a `ZMod p`-vector space (`p` prime), every nonzero vector is sent to any prescribed vector
-in another `ZMod p`-vector space by a linear map. -/
-private theorem exists_linearMap_apply_eq {p : ℕ} [Fact p.Prime] {V W : Type*}
-    [AddCommGroup V] [Module (ZMod p) V] [AddCommGroup W] [Module (ZMod p) W]
-    {v : V} (hv : v ≠ 0) (w : W) : ∃ L : V →ₗ[ZMod p] W, L v = w := by
-  have hne : ∃ ψ : Module.Dual (ZMod p) V, ψ v ≠ 0 := by
-    by_contra h
-    push Not at h
-    exact hv ((Module.forall_dual_apply_eq_zero_iff (ZMod p) v).1 h)
-  obtain ⟨ψ, hψ⟩ := hne
-  refine ⟨(LinearMap.toSpanSingleton (ZMod p) W ((ψ v)⁻¹ • w)).comp ψ, ?_⟩
-  simp [smul_smul, mul_inv_cancel₀ hψ]
-
 /-- On a `p`-torsion abelian group (`p` prime), every nonzero element is sent to any prescribed
 element of another `p`-torsion abelian group by some additive homomorphism. -/
 private theorem exists_addMonoidHom_apply_eq {p : ℕ} [Fact p.Prime] {V W : Type*}
     [AddCommGroup V] [AddCommGroup W] (hV : ∀ v : V, p • v = 0) (hW : ∀ w : W, p • w = 0)
     {v : V} (hv : v ≠ 0) (w : W) : ∃ φ : V →+ W, φ v = w := by
-  let modV : Module (ZMod p) V := AddCommGroup.zmodModule hV
-  let modW : Module (ZMod p) W := AddCommGroup.zmodModule hW
-  obtain ⟨L, hL⟩ := @exists_linearMap_apply_eq p _ V W _ modV _ modW v hv w
-  exact ⟨L.toAddMonoidHom, hL⟩
+  have : Module (ZMod p) V := AddCommGroup.zmodModule hV
+  have : Module (ZMod p) W := AddCommGroup.zmodModule hW
+  obtain ⟨ψ, hψ⟩ := Module.Projective.exists_dual_eq_one (ZMod p) hv
+  exact ⟨(ψ.smulRight w).toAddMonoidHom, by simp [hψ]⟩
 
 /-- Naturality of `explicitDualityPairing11` under a continuous equivariant homomorphism in the
 target coefficient module. -/
@@ -203,20 +191,17 @@ private theorem explicitCoeff2_explicitDualityPairing11 {G : Type uG} [Group G]
       explicitDualityPairing11 G C N
         (explicitCoeff1 G (InternalHom G C A) (InternalHom.postcomp G f)
           continuous_of_discreteTopology γ) x := by
-  induction γ using QuotientAddGroup.induction_on with
-  | _ a =>
-    induction x using QuotientAddGroup.induction_on with
-    | _ b =>
-      rw [explicitDualityPairing11_mk, explicitCoeff2_mk, explicitCoeff1_mk,
-        explicitDualityPairing11_mk]
-      refine congrArg (H2pi G N) (Subtype.ext (funext fun ⟨g, h⟩ ↦ ?_))
-      refine (cocyclesMap2_apply G A G N (ContinuousMonoidHom.id G)
-        (DistribMulActionHom.toAddMonoidHom f) _ _ _ g h).trans ?_
-      refine (InternalHom.evalPairing_postcomp (G := G) f (a.val g) (g • b.val h)).symm.trans ?_
-      exact congrArg (fun φ ↦ InternalHom.evalPairing G φ (g • b.val h))
-        (cocyclesMap1_apply G (InternalHom G C A) G (InternalHom G C N)
-          (ContinuousMonoidHom.id G) (DistribMulActionHom.toAddMonoidHom (InternalHom.postcomp G f))
-          _ _ a g).symm
+  rw [explicitDualityPairing11_def, explicitDualityPairing11_def]
+  have h := explicitCoeff2_explicitCup11 G (InternalHom G C A) C A
+    (InternalHom G C N) C N
+    (InternalHom.evalPairing G) continuous_of_discreteTopology
+    (InternalHom.evalPairing_equivariant (G := G))
+    (InternalHom.evalPairing G) continuous_of_discreteTopology
+    (InternalHom.evalPairing_equivariant (G := G))
+    (InternalHom.postcomp G f) (DistribMulActionHom.id G) f
+    continuous_of_discreteTopology continuous_id continuous_of_discreteTopology
+    (fun φ c ↦ (InternalHom.evalPairing_postcomp (G := G) f φ c).symm) γ x
+  simpa [explicitCoeff1_id] using h
 
 /-- **Surjectivity of `δ¹` from degree-one duality.** Let `0 → ℤ/p → B → C → 0` be a short exact
 sequence of discrete `G`-modules that splits additively, with `p` prime and `C` finite. Suppose `N`
@@ -249,17 +234,9 @@ theorem explicitDelta1_surjective_of_surjective_dualityMap1 {G : Type uG} [Group
   have hN : ∀ y : N, p • y = 0 := fun y ↦ by
     obtain ⟨a, rfl⟩ := e.surjective y
     rw [← map_nsmul, show p • a = 0 by simp [nsmul_eq_mul], map_zero]
-  have hH1 : ∀ z : H1 G (InternalHom G C N), p • z = 0 := fun z ↦ by
-    induction z using QuotientAddGroup.induction_on with
-    | _ c =>
-      have h0 : p • c = 0 := Subtype.ext (funext fun g ↦ InternalHom.ext
-        (AddMonoidHom.ext fun m ↦ hN _))
-      exact (map_nsmul (H1pi G (InternalHom G C N)) p c).symm.trans (by rw [h0, map_zero])
-  have hH2 : ∀ z : H2 G N, p • z = 0 := fun z ↦ by
-    induction z using QuotientAddGroup.induction_on with
-    | _ c =>
-      have h0 : p • c = 0 := Subtype.ext (funext fun q ↦ hN _)
-      exact (map_nsmul (H2pi G N) p c).symm.trans (by rw [h0, map_zero])
+  have hH1 : ∀ z : H1 G (InternalHom G C N), p • z = 0 :=
+    nsmul_H1_eq_zero fun φ ↦ InternalHom.ext (AddMonoidHom.ext fun _ ↦ hN _)
+  have hH2 : ∀ z : H2 G N, p • z = 0 := nsmul_H2_eq_zero hN
   have hv : explicitCoeff1 G (InternalHom G C (ZMod p)) (InternalHom.postcomp G f)
       continuous_of_discreteTopology S.explicitDiscreteSplittingClass ≠ 0 :=
     (map_ne_zero_iff _ h1_inj).2 hγ

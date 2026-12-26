@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.BoundaryRetraction
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Massey.CornerClass
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.SplittingTorsor.ExplicitDelta1
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Central.Defect
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
@@ -81,20 +82,48 @@ variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ]
   {R : Type} [Ring R] [TopologicalSpace R] [DiscreteTopology R]
   [DistribMulAction Γ R] [ContinuousSMul Γ R] {n : ℕ} [NeZero n]
 
-omit [TopologicalSpace R] [DiscreteTopology R] in
-private theorem cornerFactorSet_one_one :
-    cornerFactorSet (R := R) (n := n) (1, 1) = 1 := by
-  apply Multiplicative.toAdd.injective
-  simp only [cornerFactorSet_apply, cornerSection_one, OneMemClass.coe_one, Units.val_one,
-    toAdd_one]
-  rw [toAdd_ofAdd]
-  exact Finset.sum_eq_zero fun m hm ↦ by
-    rw [Matrix.one_apply_ne (Finset.mem_Ioo.1 hm).1.ne, zero_mul]
+omit [Ring R] [DistribMulAction Γ R] [ContinuousSMul Γ R] in
+/-- A homomorphism `ρ : Γ →* U` whose values depend continuously on `a : Γ → R` (with `R` discrete)
+and are constant on an open neighbourhood `s` of `1` once `a g = a 1` has open kernel. -/
+private theorem isOpen_ker_of_central_mul {U : Type*} [Group U] (ρ : Γ →* U) {a : Γ → R}
+    (ha : Continuous a) {s : Set Γ} (hs : IsOpen s) (hs1 : (1 : Γ) ∈ s)
+    (hconst : ∀ g ∈ s, a g = a 1 → ρ g = ρ 1) : IsOpen (ρ.ker : Set Γ) :=
+  Subgroup.isOpen_of_mem_nhds ρ.ker (Filter.mem_of_superset
+    (((ha.isOpen_preimage {a 1} (isOpen_discrete _)).inter hs).mem_nhds ⟨rfl, hs1⟩)
+    fun g ⟨hag, hgs⟩ ↦ (hconst g hgs hag).trans ρ.map_one)
+
+/-- Turn a vanishing central obstruction `H2pi Γ R f = 0` for `b : Γ → Uₙ₊₁(R)` into a
+multiplicative central correction `g ↦ cornerHom (ofAdd (a g)) * b g` with continuous `a : Γ → R`,
+via `TauCeti.NonabelianH1.H2pi_eq_zero_iff_exists_central_mul_isCocycle`. -/
+private theorem exists_central_mul_hom_of_H2pi_eq_zero (htriv : ∀ (g : Γ) (r : R), g • r = r)
+    {b : Γ → upperUnitriangularGroup (Fin (n + 1)) R} {f : Z2 Γ R}
+    (hf : ∀ g h : Γ,
+      cornerHom (Multiplicative.ofAdd (f.val (g, h))) = b g * b h * (b (g * h))⁻¹)
+    (h0 : H2pi Γ R f = 0) :
+    ∃ (a : Γ → R) (ρ' : Γ →* upperUnitriangularGroup (Fin (n + 1)) R),
+      Continuous a ∧ ∀ g : Γ, ρ' g = cornerHom (Multiplicative.ofAdd (a g)) * b g := by
+  let _ : MulDistribMulAction Γ (upperUnitriangularGroup (Fin (n + 1)) R) :=
+    MulDistribMulAction.compHom (upperUnitriangularGroup (Fin (n + 1)) R)
+      (1 : Γ →* MulAut (upperUnitriangularGroup (Fin (n + 1)) R))
+  have htrivU (g : Γ) (u : upperUnitriangularGroup (Fin (n + 1)) R) : g • u = u := rfl
+  have hequiv : ∀ (g : Γ) (m : Multiplicative R),
+      cornerHom (n := n) (g • m) = g • cornerHom (n := n) m := fun g m ↦ by
+    have hsm : g • m = m := Multiplicative.toAdd.injective (htriv g m.toAdd)
+    rw [hsm, htrivU]
+  have hcent : (cornerHom (R := R) (n := n)).range ≤
+      Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R) := by
+    rintro _ ⟨t, rfl⟩; exact cornerHom_mem_center t
+  obtain ⟨a, ha_cont, hmul⟩ :=
+    (NonabelianH1.H2pi_eq_zero_iff_exists_central_mul_isCocycle (G := Γ) (M := R)
+      (B := upperUnitriangularGroup (Fin (n + 1)) R) (i := cornerHom (R := R) (n := n))
+      cornerHom_injective hequiv hcent (b := b)
+      (fun ⟨g, h⟩ ↦ by rw [NonabelianH1.defect_apply, htrivU]; exact hf g h)).1 h0
+  exact ⟨a, MonoidHom.mk' (fun g ↦ cornerHom (Multiplicative.ofAdd (a g)) * b g)
+    (fun g h ↦ by simpa only [htrivU] using hmul g h), ha_cont, fun _ ↦ rfl⟩
 
 /-- **A homomorphism to `U/Z` with vanishing corner class lifts to `U`.** If `β*u = 0` in
-`H²(Γ, R)` (trivial action), then a continuous primitive `ξ : Γ → R` of the pulled-back corner
-factor set corrects the corner-zero section `cornerSection ∘ β` into a continuous homomorphism
-`ρ' : Γ → U` lifting `β`. -/
+`H²(Γ, R)` (trivial action), then a continuous central correction turns the corner-zero section
+`cornerSection ∘ β` into a continuous homomorphism `ρ' : Γ → U` lifting `β`. -/
 theorem exists_lift_of_pullbackCornerExtensionClass_eq_zero
     (htriv : ∀ (g : Γ) (r : R), g • r = r)
     (β : Γ →* upperUnitriangularGroup (Fin (n + 1)) R ⧸
@@ -104,42 +133,18 @@ theorem exists_lift_of_pullbackCornerExtensionClass_eq_zero
     ∃ ρ' : Γ →* upperUnitriangularGroup (Fin (n + 1)) R,
       IsOpen (ρ'.ker : Set Γ) ∧ (QuotientGroup.mk' _).comp ρ' = β := by
   rw [pullbackCornerExtensionClass_eq_H2pi] at h0
-  have hB := (QuotientAddGroup.eq_zero_iff (N := (B2 Γ R).addSubgroupOf (Z2 Γ R)) _).1 h0
-  rw [AddSubgroup.mem_addSubgroupOf, mem_B2_iff'] at hB
-  obtain ⟨ξ, hξcont, hξ⟩ := hB
-  have hξ' (g h : Γ) :
-      ξ h - ξ (g * h) + ξ g = (cornerFactorSet (β g, β h)).toAdd := by
-    simpa only [htriv] using hξ g h
-  let ρ' : Γ →* upperUnitriangularGroup (Fin (n + 1)) R :=
-    { toFun := fun g ↦ cornerHom (Multiplicative.ofAdd (-ξ g)) * cornerSection (β g)
-      map_one' := by
-        have h1 := hξ' 1 1
-        rw [one_mul, map_one, cornerFactorSet_one_one, toAdd_one, sub_self, zero_add] at h1
-        simp [h1]
-      map_mul' := fun g h ↦ by
-        have hcomm (t : Multiplicative R) (u : upperUnitriangularGroup (Fin (n + 1)) R) :
-            u * cornerHom t = cornerHom t * u :=
-          Subgroup.mem_center_iff.1 (cornerHom_mem_center t) u
-        have hadd : Multiplicative.ofAdd (-ξ (g * h)) = Multiplicative.ofAdd (-ξ g) *
-            Multiplicative.ofAdd (-ξ h) *
-              Multiplicative.ofAdd (cornerFactorSet (β g, β h)).toAdd := by
-          rw [← ofAdd_add, ← ofAdd_add]; congr 1; rw [← hξ' g h]; abel
-        rw [mul_assoc, ← mul_assoc (cornerSection (β g)), hcomm, mul_assoc, β.map_mul g h,
-          cornerSection_mul_cornerSection, ← cornerFactorSet_apply,
-          ← ofAdd_toAdd (cornerFactorSet (β g, β h)), hcomm, ← mul_assoc, ← mul_assoc,
-          hadd, map_mul, map_mul] }
+  have hdef (g h : Γ) :
+      cornerHom (Multiplicative.ofAdd (cornerFactorSet (β g, β h)).toAdd) =
+        cornerSection (β g) * cornerSection (β h) * (cornerSection (β (g * h)))⁻¹ := by
+    rw [ofAdd_toAdd, cornerSection_mul_cornerSection, ← β.map_mul, ← cornerFactorSet_apply,
+      Subgroup.mem_center_iff.1 (cornerHom_mem_center _) (cornerSection (β (g * h))),
+      mul_inv_cancel_right]
+  obtain ⟨a, ρ', ha_cont, hρ'⟩ := exists_central_mul_hom_of_H2pi_eq_zero htriv hdef h0
   have hρ'open : IsOpen (ρ'.ker : Set Γ) :=
-    Subgroup.isOpen_of_mem_nhds ρ'.ker (Filter.mem_of_superset
-      (((hξcont.isOpen_preimage {ξ 1} (isOpen_discrete _)).inter hβ).mem_nhds ⟨rfl, one_mem _⟩)
-      fun g ⟨hξg, hβg⟩ ↦ by
-        change ρ' g = 1
-        have h1 : ρ' g = ρ' 1 := by
-          simp only [ρ', MonoidHom.coe_mk, OneHom.coe_mk, Set.mem_preimage,
-            Set.mem_singleton_iff] at hξg ⊢
-          rw [hξg, MonoidHom.mem_ker.1 hβg, β.map_one]
-        exact h1.trans ρ'.map_one)
+    isOpen_ker_of_central_mul ρ' ha_cont hβ (one_mem _) fun g hg hag ↦ by
+      rw [hρ' g, hρ' 1, hag, MonoidHom.mem_ker.1 hg, β.map_one]
   refine ⟨ρ', hρ'open, MonoidHom.ext fun g ↦ ?_⟩
-  simp only [MonoidHom.comp_apply, QuotientGroup.mk'_apply, ρ', MonoidHom.coe_mk, OneHom.coe_mk]
+  simp only [MonoidHom.comp_apply, QuotientGroup.mk'_apply, hρ']
   rw [QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff _).2 (cornerHom_mem_center _), one_mul,
     mk_cornerSection]
 
@@ -240,82 +245,45 @@ instance [Finite R] : Finite (TwoBoundaryQuotientModule hrs β) :=
     ((twoBoundaryQuotientEquiv (R := R) (by omega) (by omega)).symm.toEquiv.trans
       Multiplicative.toAdd)
 
-/-- Conjugation by a representative of `mk u ∈ U/Z` is conjugation by `u`, independent of the
-choice of representative because `Z` is central. -/
-private theorem coe_conjNormal_out_of_mk (u : upperUnitriangularGroup (Fin (n + 1)) R)
-    (x : twoBoundarySubgroup (R := R) n r s) :
-    ((MulAut.conjNormal (QuotientGroup.mk u : upperUnitriangularGroup (Fin (n + 1)) R ⧸
-        Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)).out x :
-      twoBoundarySubgroup (R := R) n r s) :
-      upperUnitriangularGroup (Fin (n + 1)) R) = u * x * u⁻¹ := by
-  let q : upperUnitriangularGroup (Fin (n + 1)) R ⧸
-      Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R) := QuotientGroup.mk u
-  have hz : q.out * u⁻¹ ∈ Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R) := by
-    rw [← QuotientGroup.eq_one_iff, QuotientGroup.mk_mul, QuotientGroup.mk_inv,
-      QuotientGroup.out_eq', mul_inv_cancel]
-  have hcomm := Subgroup.mem_center_iff.1 hz (u * x * u⁻¹)
-  change q.out * x * q.out⁻¹ = u * x * u⁻¹
-  calc q.out * x * q.out⁻¹
-      = (q.out * u⁻¹) * (u * x * u⁻¹) * (q.out * u⁻¹)⁻¹ := by
-        simp only [_root_.mul_inv_rev, inv_inv, mul_assoc, inv_mul_cancel_left]
-    _ = (u * x * u⁻¹) * (q.out * u⁻¹) * (q.out * u⁻¹)⁻¹ := by rw [hcomm]
-    _ = u * x * u⁻¹ := mul_inv_cancel_right _ _
+/-- Conjugation of `P_(r,s)` by `Uₙ₊₁(R)` descends to `Uₙ₊₁(R)/Z`, because central elements act
+trivially. -/
+noncomputable def twoBoundaryConjHom :
+    (upperUnitriangularGroup (Fin (n + 1)) R ⧸
+        Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) →*
+      MulAut (twoBoundarySubgroup (R := R) n r s) :=
+  QuotientGroup.lift (Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R))
+    (MulAut.conjNormal (H := twoBoundarySubgroup (R := R) n r s)) fun u hu ↦
+    MulEquiv.ext fun x ↦ Subtype.ext <| by
+      change u * x.val * u⁻¹ = x.val
+      rw [← Subgroup.mem_center_iff.1 hu x.val, mul_inv_cancel_right]
 
-private theorem conjNormal_out_one (x : twoBoundarySubgroup (R := R) n r s) :
-    MulAut.conjNormal (1 : upperUnitriangularGroup (Fin (n + 1)) R ⧸
-      Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)).out x = x :=
-  Subtype.ext <| by
-    have := coe_conjNormal_out_of_mk (1 : upperUnitriangularGroup (Fin (n + 1)) R) x
-    simpa using this
+private theorem twoBoundaryConjHom_mk (u : upperUnitriangularGroup (Fin (n + 1)) R) :
+    twoBoundaryConjHom (R := R) (n := n) (r := r) (s := s) (QuotientGroup.mk u) =
+      MulAut.conjNormal u :=
+  rfl
 
-private theorem conjNormal_out_mul
-    (q₁ q₂ : upperUnitriangularGroup (Fin (n + 1)) R ⧸
-      Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R))
-    (x : twoBoundarySubgroup (R := R) n r s) :
-    MulAut.conjNormal (q₁ * q₂).out x =
-      MulAut.conjNormal q₁.out (MulAut.conjNormal q₂.out x) :=
-  Subtype.ext <| by
-    obtain ⟨u₁, rfl⟩ := QuotientGroup.mk_surjective q₁
-    obtain ⟨u₂, rfl⟩ := QuotientGroup.mk_surjective q₂
-    rw [← QuotientGroup.mk_mul, coe_conjNormal_out_of_mk,
-      coe_conjNormal_out_of_mk, coe_conjNormal_out_of_mk]
-    simp only [_root_.mul_inv_rev, mul_assoc]
-
-/-- Conjugation by any element of `U/Z` fixes the central subgroup `Z ∩ P = Z`. -/
-theorem conjNormal_out_preserves_corner
+private theorem twoBoundaryConjHom_preserves_corner
     (q : upperUnitriangularGroup (Fin (n + 1)) R ⧸
       Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R))
     (x : twoBoundarySubgroup (R := R) n r s)
     (hx : x ∈ (superdiagonalSubgroup (n := n + 1) n).subgroupOf (twoBoundarySubgroup n r s)) :
-    MulAut.conjNormal q.out x ∈
+    twoBoundaryConjHom (R := R) (n := n) (r := r) (s := s) q x ∈
       (superdiagonalSubgroup (n := n + 1) n).subgroupOf (twoBoundarySubgroup n r s) := by
   obtain ⟨u, rfl⟩ := QuotientGroup.mk_surjective q
-  rw [Subgroup.mem_subgroupOf, coe_conjNormal_out_of_mk]
+  rw [twoBoundaryConjHom_mk, Subgroup.mem_subgroupOf]
+  change u * x.val * u⁻¹ ∈ superdiagonalSubgroup (n := n + 1) n
   have hz : (x : upperUnitriangularGroup (Fin (n + 1)) R) ∈
-      Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R) := by
-    rw [center_eq_superdiagonalSubgroup]
-    exact hx
+      Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R) :=
+    center_eq_superdiagonalSubgroup (R := R) (n := n) ▸ hx
   rw [Subgroup.mem_center_iff.1 hz u, mul_inv_cancel_right]
   exact hx
 
 /-- `Γ` acts on `TwoBoundaryModule` by conjugation through `β`. -/
-noncomputable instance : DistribMulAction Γ (TwoBoundaryModule hrs β) where
-  smul g x := TwoBoundaryModule.ofSubgroup hrs β (MulAut.conjNormal (β g).out x.toSubgroup)
-  one_smul x := by
-    apply Additive.toMul.injective
-    change MulAut.conjNormal (β 1).out x.toSubgroup = x.toSubgroup
-    rw [map_one, conjNormal_out_one]
-  mul_smul g h x := by
-    apply Additive.toMul.injective
-    change MulAut.conjNormal (β (g * h)).out x.toSubgroup =
-      MulAut.conjNormal (β g).out (MulAut.conjNormal (β h).out x.toSubgroup)
-    rw [map_mul, conjNormal_out_mul]
-  smul_zero g := by
-    apply Additive.toMul.injective
-    exact map_one (MulAut.conjNormal (β g).out)
-  smul_add g x y := by
-    apply Additive.toMul.injective
-    exact map_mul (MulAut.conjNormal (β g).out) x.toSubgroup y.toSubgroup
+noncomputable instance : DistribMulAction Γ (TwoBoundaryModule hrs β) :=
+  letI : MulDistribMulAction Γ (twoBoundarySubgroup (R := R) n r s) :=
+    MulDistribMulAction.compHom (twoBoundarySubgroup (R := R) n r s)
+      ((twoBoundaryConjHom (R := R) (n := n) (r := r) (s := s)).comp β)
+  inferInstanceAs (DistribMulAction Γ (Additive (twoBoundarySubgroup (R := R) n r s)))
 
 /-- Conjugation by any lift `u` of `β g` computes the `Γ`-action on `TwoBoundaryModule`. -/
 theorem coe_smul_twoBoundaryModule_of_mk (g : Γ) (x : TwoBoundaryModule hrs β)
@@ -324,59 +292,60 @@ theorem coe_smul_twoBoundaryModule_of_mk (g : Γ) (x : TwoBoundaryModule hrs β)
       Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) = β g) :
     ((g • x).toSubgroup.val : upperUnitriangularGroup (Fin (n + 1)) R) =
       u * x.toSubgroup.val * u⁻¹ := by
-  change (MulAut.conjNormal (β g).out x.toSubgroup).val = u * x.toSubgroup.val * u⁻¹
-  rw [← hu]
-  exact coe_conjNormal_out_of_mk u x.toSubgroup
-
-/-- The induced conjugation endomorphism on `P_(r,s)/Z`. -/
-noncomputable def twoBoundaryQuotientEnd
-    (q : upperUnitriangularGroup (Fin (n + 1)) R ⧸
-      Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) :
-    (twoBoundarySubgroup (R := R) n r s ⧸
-        (superdiagonalSubgroup (n := n + 1) n).subgroupOf (twoBoundarySubgroup n r s)) →*
-      (twoBoundarySubgroup (R := R) n r s ⧸
-        (superdiagonalSubgroup (n := n + 1) n).subgroupOf (twoBoundarySubgroup n r s)) :=
-  QuotientGroup.map
-    ((superdiagonalSubgroup (n := n + 1) n).subgroupOf (twoBoundarySubgroup (R := R) n r s))
-    ((superdiagonalSubgroup (n := n + 1) n).subgroupOf (twoBoundarySubgroup (R := R) n r s))
-    (MulAut.conjNormal q.out).toMonoidHom
-    (show (superdiagonalSubgroup (n := n + 1) n).subgroupOf (twoBoundarySubgroup (R := R) n r s) ≤
-        Subgroup.comap (MulAut.conjNormal q.out).toMonoidHom
-          ((superdiagonalSubgroup (n := n + 1) n).subgroupOf (twoBoundarySubgroup (R := R) n r s))
-      from fun y hy ↦ conjNormal_out_preserves_corner q y hy)
-
-private theorem twoBoundaryQuotientEnd_mk
-    (q : upperUnitriangularGroup (Fin (n + 1)) R ⧸
-      Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R))
-    (y : twoBoundarySubgroup (R := R) n r s) :
-    twoBoundaryQuotientEnd q (QuotientGroup.mk y) =
-      QuotientGroup.mk (MulAut.conjNormal q.out y) :=
+  change (twoBoundaryConjHom (R := R) (n := n) (r := r) (s := s) (β g) x.toSubgroup).val =
+    u * x.toSubgroup.val * u⁻¹
+  rw [← hu, twoBoundaryConjHom_mk]
   rfl
 
+/-- Conjugation by `Uₙ₊₁(R)/Z` descends to automorphisms of `P_(r,s)/Z`. -/
+noncomputable def twoBoundaryQuotientConjHom :
+    (upperUnitriangularGroup (Fin (n + 1)) R ⧸
+        Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) →*
+      MulAut (twoBoundarySubgroup (R := R) n r s ⧸
+        (superdiagonalSubgroup (n := n + 1) n).subgroupOf (twoBoundarySubgroup n r s)) where
+  toFun q :=
+    { toFun := QuotientGroup.map
+        ((superdiagonalSubgroup (n := n + 1) n).subgroupOf (twoBoundarySubgroup (R := R) n r s))
+        ((superdiagonalSubgroup (n := n + 1) n).subgroupOf (twoBoundarySubgroup (R := R) n r s))
+        (twoBoundaryConjHom (R := R) (n := n) (r := r) (s := s) q).toMonoidHom
+        (fun y hy ↦ twoBoundaryConjHom_preserves_corner (R := R) (n := n) (r := r) (s := s) q y hy)
+      invFun := QuotientGroup.map
+        ((superdiagonalSubgroup (n := n + 1) n).subgroupOf (twoBoundarySubgroup (R := R) n r s))
+        ((superdiagonalSubgroup (n := n + 1) n).subgroupOf (twoBoundarySubgroup (R := R) n r s))
+        (twoBoundaryConjHom (R := R) (n := n) (r := r) (s := s) q⁻¹).toMonoidHom
+        (fun y hy ↦ twoBoundaryConjHom_preserves_corner (R := R) (n := n) (r := r) (s := s)
+          q⁻¹ y hy)
+      left_inv := fun x ↦ by
+        obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective x
+        change QuotientGroup.mk (twoBoundaryConjHom (R := R) (n := n) (r := r) (s := s) q⁻¹
+          (twoBoundaryConjHom (R := R) (n := n) (r := r) (s := s) q y)) = _
+        rw [← MulAut.mul_apply, ← map_mul, inv_mul_cancel, map_one, MulAut.one_apply]
+      right_inv := fun x ↦ by
+        obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective x
+        change QuotientGroup.mk (twoBoundaryConjHom (R := R) (n := n) (r := r) (s := s) q
+          (twoBoundaryConjHom (R := R) (n := n) (r := r) (s := s) q⁻¹ y)) = _
+        rw [← MulAut.mul_apply, ← map_mul, mul_inv_cancel, map_one, MulAut.one_apply]
+      map_mul' := map_mul _ }
+  map_one' := MulEquiv.ext fun x ↦ by
+    obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective x
+    change QuotientGroup.mk (twoBoundaryConjHom (R := R) (n := n) (r := r) (s := s) 1 y) =
+      QuotientGroup.mk y
+    rw [map_one, MulAut.one_apply]
+  map_mul' q₁ q₂ := MulEquiv.ext fun x ↦ by
+    obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective x
+    change QuotientGroup.mk (twoBoundaryConjHom (R := R) (n := n) (r := r) (s := s) (q₁ * q₂) y) =
+      QuotientGroup.mk (twoBoundaryConjHom (R := R) (n := n) (r := r) (s := s) q₁
+        (twoBoundaryConjHom (R := R) (n := n) (r := r) (s := s) q₂ y))
+    rw [map_mul, MulAut.mul_apply]
+
 /-- `Γ` acts on `TwoBoundaryQuotientModule` by the induced conjugation action through `β`. -/
-noncomputable instance : DistribMulAction Γ (TwoBoundaryQuotientModule hrs β) where
-  smul g x := TwoBoundaryQuotientModule.ofQuotient hrs β (twoBoundaryQuotientEnd (β g) x.toQuotient)
-  one_smul x := by
-    obtain ⟨y, hy⟩ := QuotientGroup.mk_surjective x.toQuotient
-    apply Additive.toMul.injective
-    change twoBoundaryQuotientEnd (β 1) x.toQuotient = x.toQuotient
-    rw [← hy, map_one, twoBoundaryQuotientEnd_mk, conjNormal_out_one]
-  mul_smul g h x := by
-    obtain ⟨y, hy⟩ := QuotientGroup.mk_surjective x.toQuotient
-    apply Additive.toMul.injective
-    change twoBoundaryQuotientEnd (β (g * h)) x.toQuotient =
-      twoBoundaryQuotientEnd (β g) (twoBoundaryQuotientEnd (β h) x.toQuotient)
-    rw [← hy, map_mul, twoBoundaryQuotientEnd_mk, twoBoundaryQuotientEnd_mk,
-      twoBoundaryQuotientEnd_mk, conjNormal_out_mul]
-  smul_zero g := by
-    apply Additive.toMul.injective
-    change twoBoundaryQuotientEnd (β g) 1 = 1
-    exact map_one _
-  smul_add g x y := by
-    apply Additive.toMul.injective
-    change twoBoundaryQuotientEnd (β g) (x.toQuotient * y.toQuotient) =
-      twoBoundaryQuotientEnd (β g) x.toQuotient * twoBoundaryQuotientEnd (β g) y.toQuotient
-    exact map_mul _ x.toQuotient y.toQuotient
+noncomputable instance : DistribMulAction Γ (TwoBoundaryQuotientModule hrs β) :=
+  letI : MulDistribMulAction Γ (twoBoundarySubgroup (R := R) n r s ⧸
+      (superdiagonalSubgroup (n := n + 1) n).subgroupOf (twoBoundarySubgroup n r s)) :=
+    MulDistribMulAction.compHom _
+      ((twoBoundaryQuotientConjHom (R := R) (n := n) (r := r) (s := s)).comp β)
+  inferInstanceAs (DistribMulAction Γ (Additive (twoBoundarySubgroup (R := R) n r s ⧸
+    (superdiagonalSubgroup (n := n + 1) n).subgroupOf (twoBoundarySubgroup n r s))))
 
 /-- The action on `TwoBoundaryQuotientModule` is computed on representatives in
 `TwoBoundaryModule`. -/
@@ -384,8 +353,8 @@ noncomputable instance : DistribMulAction Γ (TwoBoundaryQuotientModule hrs β) 
 theorem smul_twoBoundaryQuotientModule_mk (g : Γ) (x : twoBoundarySubgroup (R := R) n r s) :
     g • TwoBoundaryQuotientModule.ofQuotient hrs β (QuotientGroup.mk x) =
       TwoBoundaryQuotientModule.ofQuotient hrs β
-        (QuotientGroup.mk (g • TwoBoundaryModule.ofSubgroup hrs β x).toSubgroup) :=
-  congrArg (TwoBoundaryQuotientModule.ofQuotient hrs β) (twoBoundaryQuotientEnd_mk (β g) x)
+        (QuotientGroup.mk (g • TwoBoundaryModule.ofSubgroup hrs β x).toSubgroup) := by
+  rfl
 
 /-- If `m` kills `R`, then `m` kills `TwoBoundaryQuotientModule`. -/
 theorem nsmul_twoBoundaryQuotientModule_eq_zero {m : ℕ} (hm : ∀ x : R, m • x = 0)
@@ -406,35 +375,18 @@ section ContinuousAction
 variable [TopologicalSpace Γ] [IsTopologicalGroup Γ]
 
 theorem continuousSMul_twoBoundaryModule (hβ : IsOpen (β.ker : Set Γ)) :
-    ContinuousSMul Γ (TwoBoundaryModule hrs β) := by
-  refine ⟨continuous_prod_of_discrete_right.2 fun x ↦ continuous_discrete_rng.2 fun y ↦
-    isOpen_iff_forall_mem_open.2 fun g (hg : g • x = y) ↦
-      ⟨(fun k ↦ g⁻¹ * k) ⁻¹' (β.ker : Set Γ), fun k hk ↦ ?_,
-        hβ.preimage (continuous_const.mul continuous_id), by simp⟩⟩
-  have hbk : β k = β g := (eq_of_inv_mul_eq_one (by simpa [map_mul, map_inv] using hk)).symm
-  apply Additive.toMul.injective
-  rw [← hg]
-  change MulAut.conjNormal (β k).out x.toSubgroup = MulAut.conjNormal (β g).out x.toSubgroup
-  rw [hbk]
+    ContinuousSMul Γ (TwoBoundaryModule hrs β) :=
+  continuousSMul_iff_stabilizer_isOpen.2 fun x ↦ Subgroup.isOpen_mono (H₁ := β.ker)
+    (fun g hg ↦ Additive.toMul.injective <| by
+      change twoBoundaryConjHom (β g) x.toSubgroup = x.toSubgroup
+      rw [MonoidHom.mem_ker.1 hg, map_one, MulAut.one_apply]) hβ
 
 theorem continuousSMul_twoBoundaryQuotientModule (hβ : IsOpen (β.ker : Set Γ)) :
-    ContinuousSMul Γ (TwoBoundaryQuotientModule hrs β) := by
-  refine ⟨continuous_prod_of_discrete_right.2 fun x ↦ continuous_discrete_rng.2 fun y ↦
-    isOpen_iff_forall_mem_open.2 fun g (hg : g • x = y) ↦
-      ⟨(fun k ↦ g⁻¹ * k) ⁻¹' (β.ker : Set Γ), fun k hk ↦ ?_,
-        hβ.preimage (continuous_const.mul continuous_id), by simp⟩⟩
-  have hbk : β k = β g := (eq_of_inv_mul_eq_one (by simpa [map_mul, map_inv] using hk)).symm
-  obtain ⟨z, hz⟩ := QuotientGroup.mk_surjective x.toQuotient
-  apply Additive.toMul.injective
-  rw [← hg, ← TwoBoundaryQuotientModule.ofQuotient_toQuotient hrs β x, ← hz]
-  change (k • TwoBoundaryQuotientModule.ofQuotient hrs β (QuotientGroup.mk z)).toQuotient =
-    (g • TwoBoundaryQuotientModule.ofQuotient hrs β (QuotientGroup.mk z)).toQuotient
-  rw [smul_twoBoundaryQuotientModule_mk, smul_twoBoundaryQuotientModule_mk]
-  change (QuotientGroup.mk (MulAut.conjNormal (β k).out z) :
-      twoBoundarySubgroup (R := R) n r s ⧸
-        (superdiagonalSubgroup (n := n + 1) n).subgroupOf (twoBoundarySubgroup n r s)) =
-    QuotientGroup.mk (MulAut.conjNormal (β g).out z)
-  rw [hbk]
+    ContinuousSMul Γ (TwoBoundaryQuotientModule hrs β) :=
+  continuousSMul_iff_stabilizer_isOpen.2 fun x ↦ Subgroup.isOpen_mono (H₁ := β.ker)
+    (fun g hg ↦ Additive.toMul.injective <| by
+      change twoBoundaryQuotientConjHom (β g) x.toQuotient = x.toQuotient
+      rw [MonoidHom.mem_ker.1 hg, map_one, MulAut.one_apply]) hβ
 
 end ContinuousAction
 
@@ -756,76 +708,6 @@ private theorem mul_twoBoundaryLift_eq {R : Type} [Ring R] {n r s : ℕ} [NeZero
                 ((cHat (g * h)).val * cornerSection (β g * β h)) := by rw [hch]; group
           _ = _ := by rw [← map_mul]
 
-/-- Assemble the corrected homomorphism `ρ'` from a continuous boundary lift `cHat` and a continuous
-primitive `ξ` cancelling the combined corner defect. -/
-private theorem exists_twoBoundary_lift_of_cocycle_primitive
-    {R : Type} [Ring R] [TopologicalSpace R] [DiscreteTopology R] {n r s : ℕ} [NeZero n]
-    (hrs : r + s < n)
-    {β : Γ →* upperUnitriangularGroup (Fin (n + 1)) R ⧸
-      Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)}
-    (hβ : IsOpen (β.ker : Set Γ))
-    {cHat : Γ → twoBoundarySubgroup (R := R) n r s} {a : Γ × Γ → R}
-    (hchcont : Continuous (fun g : Γ ↦ (TwoBoundaryModule.ofSubgroup hrs β (cHat g))))
-    (ha_group : ∀ g h : Γ,
-      cornerHom (Multiplicative.ofAdd (a (g, h))) =
-        (cornerSection (β g) * (cHat h).val * (cornerSection (β g))⁻¹) *
-          (cHat (g * h)).val⁻¹ * (cHat g).val)
-    {ξ : Γ → R} (hξcont : Continuous ξ)
-    (hξ' : ∀ g h : Γ, ξ h - ξ (g * h) + ξ g = a (g, h) + (cornerFactorSet (β g, β h)).toAdd) :
-    ∃ ρ' : Γ →* upperUnitriangularGroup (Fin (n + 1)) R,
-      IsOpen (ρ'.ker : Set Γ) ∧
-        ∀ g : Γ, ∃ x : upperUnitriangularGroup (Fin (n + 1)) R,
-          IsTwoBoundary n r s
-              ((x : GL (Fin (n + 1)) R) : Matrix (Fin (n + 1)) (Fin (n + 1)) R) ∧
-            (QuotientGroup.mk (ρ' g * x) : upperUnitriangularGroup (Fin (n + 1)) R ⧸
-              Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) = β g := by
-  have hcomm (t : Multiplicative R) (u : upperUnitriangularGroup (Fin (n + 1)) R) :
-      u * cornerHom t = cornerHom t * u := Subgroup.mem_center_iff.1 (cornerHom_mem_center t) u
-  have hmul_id (g h : Γ) := mul_twoBoundaryLift_eq hrs ha_group g h
-  let ρ' : Γ →* upperUnitriangularGroup (Fin (n + 1)) R :=
-    { toFun := fun g ↦
-        cornerHom (Multiplicative.ofAdd (-ξ g)) * ((cHat g).val * cornerSection (β g))
-      map_one' := by
-        have h1 := hmul_id 1 1; have h2 := hξ' 1 1; simp only [one_mul, sub_self, zero_add] at h1 h2
-        have hcancel :
-            (cHat 1).val * cornerSection (β 1) = cornerHom (Multiplicative.ofAdd (ξ 1)) := by
-          rw [h2]; exact mul_right_cancel (by simpa only [mul_assoc] using h1)
-        rw [hcancel, ← map_mul, ← ofAdd_add, neg_add_cancel, ofAdd_zero, map_one]
-      map_mul' := fun g h ↦ by
-        have hadd : Multiplicative.ofAdd (-ξ (g * h)) = Multiplicative.ofAdd (-ξ g) *
-            Multiplicative.ofAdd (-ξ h) *
-              Multiplicative.ofAdd (a (g, h) + (cornerFactorSet (β g, β h)).toAdd) := by
-          rw [← ofAdd_add, ← ofAdd_add]; congr 1; rw [← hξ' g h]; abel
-        rw [hadd, map_mul, map_mul, mul_assoc (cornerHom (Multiplicative.ofAdd (-ξ g)) * _),
-          ← hmul_id g h]
-        have hc := hcomm (Multiplicative.ofAdd (-ξ h)) ((cHat g).val * cornerSection (β g))
-        calc _ = cornerHom (Multiplicative.ofAdd (-ξ g)) *
-                (cornerHom (Multiplicative.ofAdd (-ξ h)) * ((cHat g).val * cornerSection (β g))) *
-                ((cHat h).val * cornerSection (β h)) := by group
-          _ = _ := by rw [← hc]; group }
-  have hρ'open : IsOpen (ρ'.ker : Set Γ) :=
-    Subgroup.isOpen_of_mem_nhds ρ'.ker (Filter.mem_of_superset
-      ((((hξcont.isOpen_preimage {ξ 1} (isOpen_discrete _)).inter
-        (hchcont.isOpen_preimage {TwoBoundaryModule.ofSubgroup hrs β (cHat 1)}
-          (isOpen_discrete _))).inter hβ).mem_nhds ⟨⟨rfl, rfl⟩, one_mem _⟩)
-      fun g ⟨⟨hξg, hchg⟩, hβg⟩ ↦ by
-        have h1 : ρ' g = ρ' 1 := by
-          simp only [ρ', MonoidHom.coe_mk, OneHom.coe_mk, Set.mem_preimage,
-            Set.mem_singleton_iff] at hξg ⊢
-          rw [hξg, Additive.ofMul.injective hchg, MonoidHom.mem_ker.1 hβg, β.map_one]
-        exact h1.trans ρ'.map_one)
-  refine ⟨ρ', hρ'open, fun g ↦ ?_⟩
-  let x := (cornerSection (β g))⁻¹ * (cHat g).val⁻¹ * cornerSection (β g)
-  have hx : x ∈ twoBoundarySubgroup (R := R) n r s := by
-    simpa only [x, inv_inv] using twoBoundarySubgroup_normal.conj_mem (cHat g).val⁻¹
-      (inv_mem (cHat g).property) (cornerSection (β g))⁻¹
-  refine ⟨x, mem_twoBoundarySubgroup_iff.1 hx, ?_⟩
-  have hprod : ρ' g * x = cornerHom (Multiplicative.ofAdd (-ξ g)) * cornerSection (β g) := by
-    change (cornerHom (Multiplicative.ofAdd (-ξ g)) * ((cHat g).val * cornerSection (β g))) * x = _
-    simp only [x]; group
-  rw [hprod, QuotientGroup.mk_mul,
-    (QuotientGroup.eq_one_iff _).2 (cornerHom_mem_center _), one_mul, mk_cornerSection]
-
 /-- **Obstruction cancellation through `P_(r,s)`.** For `r + s < n`, if `-β*u` lies in the image
 of `δ¹ : H¹(Γ, P_(r,s)/Z) → H²(Γ, R)`, then `β` agrees modulo `P_(r,s)` with a continuous
 homomorphism `ρ' : Γ → Uₙ₊₁(R)`. -/
@@ -881,11 +763,28 @@ theorem exists_twoBoundary_lift_of_neg_pullbackCornerExtensionClass_mem_range
         hcont_e ha_spec⟩ = -pullbackCornerExtensionClass htriv β hβ :=
       (S.explicitDelta1_apply f hcont_e hproj_e ha_spec).symm.trans hc
     rw [pullbackCornerExtensionClass_eq_H2pi, eq_neg_iff_add_eq_zero, ← map_add] at hδ
-    have hB := (QuotientAddGroup.eq_zero_iff (N := (B2 Γ R).addSubgroupOf (Z2 Γ R)) _).1 hδ
-    rw [AddSubgroup.mem_addSubgroupOf, mem_B2_iff'] at hB
-    obtain ⟨ξ, hξcont, hξ⟩ := hB
-    exact exists_twoBoundary_lift_of_cocycle_primitive hrs hβ hcont_e ha_group hξcont
-      (fun g h ↦ by simpa only [htriv, AddSubgroup.coe_add, Pi.add_apply] using hξ g h)
+    have hdef (g h : Γ) :
+        cornerHom (Multiplicative.ofAdd (a (g, h) + (cornerFactorSet (β g, β h)).toAdd)) =
+          ((cHat g).val * cornerSection (β g)) * ((cHat h).val * cornerSection (β h)) *
+            ((cHat (g * h)).val * cornerSection (β (g * h)))⁻¹ :=
+      eq_mul_inv_of_mul_eq (mul_twoBoundaryLift_eq hrs ha_group g h).symm
+    obtain ⟨ξ, ρ', hξcont, hρ'⟩ := exists_central_mul_hom_of_H2pi_eq_zero htriv hdef hδ
+    have hρ'open : IsOpen (ρ'.ker : Set Γ) :=
+      isOpen_ker_of_central_mul ρ' hξcont
+        ((hcont_e.isOpen_preimage {TwoBoundaryModule.ofSubgroup hrs β (cHat 1)}
+          (isOpen_discrete _)).inter hβ) ⟨rfl, one_mem _⟩ fun g ⟨hcg, hβg⟩ hξg ↦ by
+        have hc1 : cHat g = cHat 1 := Additive.ofMul.injective hcg
+        rw [hρ' g, hρ' 1, hξg, hc1, MonoidHom.mem_ker.1 hβg, β.map_one]
+    refine ⟨ρ', hρ'open, fun g ↦ ?_⟩
+    let x := (cornerSection (β g))⁻¹ * (cHat g).val⁻¹ * cornerSection (β g)
+    have hx : x ∈ twoBoundarySubgroup (R := R) n r s := by
+      simpa only [x, inv_inv] using twoBoundarySubgroup_normal.conj_mem (cHat g).val⁻¹
+        (inv_mem (cHat g).property) (cornerSection (β g))⁻¹
+    refine ⟨x, mem_twoBoundarySubgroup_iff.1 hx, ?_⟩
+    have hprod : ρ' g * x = cornerHom (Multiplicative.ofAdd (ξ g)) * cornerSection (β g) := by
+      rw [hρ' g]; simp only [x]; group
+    rw [hprod, QuotientGroup.mk_mul,
+      (QuotientGroup.eq_one_iff _).2 (cornerHom_mem_center _), one_mul, mk_cornerSection]
 
 /-- **Refined lifting from degree-one duality.** Over `𝔽_p` (`p` prime) with `r + s + 1 = n`,
 suppose `N` is a discrete `Γ`-module equivariantly isomorphic to `𝔽_p` (with trivial `Γ`-action)

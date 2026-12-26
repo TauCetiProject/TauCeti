@@ -7,10 +7,10 @@ module
 
 public import TauCeti.FieldTheory.GaloisCohomology.AdditiveHilbert90
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ShortExact
-import Mathlib.FieldTheory.Separable
-import TauCeti.Algebra.Polynomial.Monic
 import TauCeti.FieldTheory.ArtinSchreier.Basic
 import TauCeti.RepresentationTheory.Homological.ContCohomology.LongExact
+import TauCeti.RingTheory.Etale.ArtinSchreier
+import TauCeti.RingTheory.Etale.FiniteEtaleSplit.Basic
 
 /-!
 # The Artin–Schreier exact sequence in Galois cohomology
@@ -46,8 +46,6 @@ field `K` of characteristic `p` (`TauCeti.subsingleton_H2_zmod_of_charP`).
 
 public section
 
-open Polynomial
-
 namespace TauCeti
 
 open ContCohomology
@@ -55,18 +53,6 @@ open ContCohomology
 variable (K : Type*) [Field K] (p : ℕ) [Fact p.Prime] [CharP K p]
   [DistribMulAction (AbsoluteGaloisGroup K) (ZMod p)]
   [ContinuousSMul (AbsoluteGaloisGroup K) (ZMod p)]
-
-private theorem artinSchreier_exists_root {F : Type*} [Field F] [IsSepClosed F] (p : ℕ)
-    [Fact p.Prime] [CharP F p] (a : F) : ∃ y : F, y ^ p - y = a := by
-  have hsep : (X ^ p - X - C a : F[X]).Separable := by
-    simpa [sub_eq_add_neg] using
-      separable_C_mul_X_pow_add_C_mul_X_add_C' p p (1 : F) (-1) (-a) dvd_rfl (by simp)
-  have hdeg : (X ^ p - X - C a : F[X]).degree ≠ 0 := by
-    rw [degree_eq_natDegree (monic_X_pow_sub_X_sub_C a (Fact.out : p.Prime).one_lt).ne_zero,
-      natDegree_sub_C, natDegree_X_pow_sub_X (Fact.out : p.Prime).one_lt]
-    exact Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero
-  obtain ⟨y, hy⟩ := IsSepClosed.exists_root _ hdeg hsep
-  exact ⟨y, sub_eq_zero.1 (by simpa [eval_sub, eval_pow, eval_X, eval_C] using hy)⟩
 
 /-- **The Artin–Schreier short exact sequence** `0 → ℤ/p → Kˢ → Kˢ → 0` of discrete `G_K`-modules
 for a field `K` of prime characteristic `p` and trivial `G_K`-action on `ℤ/p`. -/
@@ -101,7 +87,7 @@ noncomputable def artinSchreierShortExact
       incl_injective := e.injective.comp (ZMod.castHom dvd_rfl (SeparableClosure K)).injective
       proj_surjective := fun z ↦ by
         obtain ⟨a, rfl⟩ := e.surjective z
-        obtain ⟨y, hy⟩ := artinSchreier_exists_root p a
+        obtain ⟨y, hy⟩ := IsFiniteEtaleSplit.exists_pow_sub_self_eq (CharP.cast_eq_zero _ p) a
         exact ⟨e y, by simpa [℘] using congrArg e hy⟩
       exact := fun z ↦ by
         obtain ⟨y, rfl⟩ := e.surjective z

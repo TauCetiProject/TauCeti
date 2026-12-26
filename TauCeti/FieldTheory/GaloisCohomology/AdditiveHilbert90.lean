@@ -166,6 +166,31 @@ variable {K L : Type*} [Field K] [Field L] [Algebra K L]
 
 variable [IsGalois K L]
 
+private theorem finiteDimensional_fixedField_openNormalSubgroup
+    (U : OpenNormalSubgroup Gal(L/K)) :
+    FiniteDimensional K (IntermediateField.fixedField U.toSubgroup) :=
+  (InfiniteGalois.isOpen_iff_finite _).1 <|
+    (InfiniteGalois.fixingSubgroup_fixedField ⟨U.toSubgroup, U.toOpenSubgroup.isClosed⟩).symm ▸
+      U.isOpen
+
+private theorem normalAutEquivQuotient_mk_apply (U : OpenNormalSubgroup Gal(L/K))
+    (σ : Gal(L/K)) (x : IntermediateField.fixedField U.toSubgroup) :
+    ((InfiniteGalois.normalAutEquivQuotient ⟨U.toSubgroup, U.toOpenSubgroup.isClosed⟩
+        (QuotientGroup.mk σ) x : IntermediateField.fixedField U.toSubgroup) : L) = σ x := by
+  rw [InfiniteGalois.normalAutEquivQuotient_apply]
+  exact AlgEquiv.restrictNormal_commutes σ _ x
+
+omit [IsGalois K L] in
+private theorem mem_fixedField_addEquivSymmHom (U : OpenNormalSubgroup Gal(L/K))
+    (m : FixedPoints.addSubgroup U.toSubgroup (ForcedDiscrete L)) :
+    ForcedDiscrete.addEquivSymmHom (G := Gal(L/K)) L m ∈
+      IntermediateField.fixedField U.toSubgroup := by
+  let ψ := ForcedDiscrete.addEquivSymmHom (G := Gal(L/K)) L
+  rw [← ψ.coe_fixedPointsMap U.toSubgroup m]
+  refine (IntermediateField.mem_fixedField_iff _ _).2 fun σ hσ ↦ ?_
+  simpa only [Subgroup.smul_def, AlgEquiv.smul_def] using
+    (ψ.fixedPointsMap U.toSubgroup m).property ⟨σ, hσ⟩
+
 /-- **The additive Hilbert 90 at a finite layer of a Galois extension.** For an open normal
 subgroup `U` of `Gal(L/K)`, every `1`-cocycle of the finite group `Gal(L/K) ⧸ U` with values in the
 invariants `L^U` is a coboundary. No continuity is assumed: the quotient is finite, and this is the
@@ -175,29 +200,18 @@ theorem isCoboundary₁_of_isCocycle₁_of_quotient_to_fixedPoints_forcedDiscret
     {f : Gal(L/K) ⧸ U.toSubgroup → FixedPoints.addSubgroup U.toSubgroup (ForcedDiscrete L)}
     (hf : IsCocycle₁ f) : IsCoboundary₁ f := by
   -- The fixed field `F` of `U` is finite Galois over `K`, with group `Gal(L/K) ⧸ U`.
-  let H : ClosedSubgroup Gal(L/K) := ⟨U.toSubgroup, U.toOpenSubgroup.isClosed⟩
   let F := IntermediateField.fixedField U.toSubgroup
-  have : FiniteDimensional K F := by
-    refine (InfiniteGalois.isOpen_iff_finite F).1 ?_
-    rw [InfiniteGalois.fixingSubgroup_fixedField H]
-    exact U.isOpen
-  let e : Gal(L/K) ⧸ U.toSubgroup ≃* Gal(F/K) := InfiniteGalois.normalAutEquivQuotient H
-  have he (σ : Gal(L/K)) (x : F) : ((e σ x : F) : L) = σ x := by
-    rw [InfiniteGalois.normalAutEquivQuotient_apply]
-    exact AlgEquiv.restrictNormal_commutes σ F x
-  -- An element of `L` fixed by `U` lies in `F`.
+  have : FiniteDimensional K F := finiteDimensional_fixedField_openNormalSubgroup U
+  let e : Gal(L/K) ⧸ U.toSubgroup ≃* Gal(F/K) :=
+    InfiniteGalois.normalAutEquivQuotient ⟨U.toSubgroup, U.toOpenSubgroup.isClosed⟩
+  have he (σ : Gal(L/K)) (x : F) : ((e σ x : F) : L) = σ x :=
+    normalAutEquivQuotient_mk_apply U σ x
   let ψ := ForcedDiscrete.addEquivSymmHom (G := Gal(L/K)) L
-  have hmem (m : FixedPoints.addSubgroup U.toSubgroup (ForcedDiscrete L)) :
-      ψ m ∈ F := by
-    rw [← ψ.coe_fixedPointsMap U.toSubgroup m]
-    refine (IntermediateField.mem_fixedField_iff _ _).2 fun σ hσ ↦ ?_
-    simpa only [Subgroup.smul_def, AlgEquiv.smul_def] using
-      (ψ.fixedPointsMap U.toSubgroup m).property ⟨σ, hσ⟩
   -- The cocycle `f`, transported to `Gal(F/K) → F`.
-  let g : Gal(F/K) → F := fun τ => ⟨_, hmem (f (e.symm τ))⟩
+  let g : Gal(F/K) → F := fun τ => ⟨_, mem_fixedField_addEquivSymmHom U (f (e.symm τ))⟩
   have hg_apply (q : Gal(L/K) ⧸ U.toSubgroup) :
       ((g (e q) : F) : L) = ψ (f q) := by
-    simp [g]
+    simp [g, ψ]
   have hg : IsCocycle₁ g := by
     intro τ₁ τ₂
     obtain ⟨q₁, rfl⟩ := e.surjective τ₁
@@ -226,22 +240,17 @@ theorem isCoboundary₂_of_isCocycle₂_of_quotient_to_fixedPoints_forcedDiscret
     {f : (Gal(L/K) ⧸ U.toSubgroup) × (Gal(L/K) ⧸ U.toSubgroup) →
       FixedPoints.addSubgroup U.toSubgroup (ForcedDiscrete L)}
     (hf : IsCocycle₂ f) : IsCoboundary₂ f := by
-  let H : ClosedSubgroup Gal(L/K) := ⟨U.toSubgroup, U.toOpenSubgroup.isClosed⟩
   let F := IntermediateField.fixedField U.toSubgroup
-  have : FiniteDimensional K F := (InfiniteGalois.isOpen_iff_finite F).1 <|
-    (InfiniteGalois.fixingSubgroup_fixedField H).symm ▸ U.isOpen
-  let e : Gal(L/K) ⧸ U.toSubgroup ≃* Gal(F/K) := InfiniteGalois.normalAutEquivQuotient H
+  have : FiniteDimensional K F := finiteDimensional_fixedField_openNormalSubgroup U
+  let e : Gal(L/K) ⧸ U.toSubgroup ≃* Gal(F/K) :=
+    InfiniteGalois.normalAutEquivQuotient ⟨U.toSubgroup, U.toOpenSubgroup.isClosed⟩
   have he (σ : Gal(L/K)) (x : F) : ((e σ x : F) : L) = σ x :=
-    (InfiniteGalois.normalAutEquivQuotient_apply H σ ▸ AlgEquiv.restrictNormal_commutes σ F x)
+    normalAutEquivQuotient_mk_apply U σ x
   let ψ := ForcedDiscrete.addEquivSymmHom (G := Gal(L/K)) L
-  have hmem (m : FixedPoints.addSubgroup U.toSubgroup (ForcedDiscrete L)) : ψ m ∈ F := by
-    rw [← ψ.coe_fixedPointsMap U.toSubgroup m]
-    exact (IntermediateField.mem_fixedField_iff _ _).2 fun σ hσ ↦ by
-      simpa only [Subgroup.smul_def, AlgEquiv.smul_def] using
-        (ψ.fixedPointsMap U.toSubgroup m).property ⟨σ, hσ⟩
-  let g : Gal(F/K) × Gal(F/K) → F := fun q ↦ ⟨_, hmem (f (e.symm q.1, e.symm q.2))⟩
+  let g : Gal(F/K) × Gal(F/K) → F :=
+    fun q ↦ ⟨_, mem_fixedField_addEquivSymmHom U (f (e.symm q.1, e.symm q.2))⟩
   have hg_apply (q₁ q₂ : Gal(L/K) ⧸ U.toSubgroup) :
-      ((g (e q₁, e q₂) : F) : L) = ψ (f (q₁, q₂)) := by simp [g]
+      ((g (e q₁, e q₂) : F) : L) = ψ (f (q₁, q₂)) := by simp [g, ψ]
   have hg : IsCocycle₂ g := fun τ₁ τ₂ τ₃ ↦ by
     obtain ⟨q₁, rfl⟩ := e.surjective τ₁
     obtain ⟨q₂, rfl⟩ := e.surjective τ₂
