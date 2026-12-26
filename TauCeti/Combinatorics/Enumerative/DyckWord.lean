@@ -10,7 +10,7 @@ public import Mathlib.Combinatorics.Enumerative.DyckWord
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 
 /-!
-# Basic counting lemmas for Dyck steps and Dyck words
+# Basic lemmas for Dyck steps and Dyck words, and the reversal of a Dyck word
 
 The numbers of up and down steps of a list of Dyck steps add up to its length
 (`List.count_U_add_count_D`). The steps of `p + q` and of `p.nest` are `p ++ q` and `U p D`
@@ -20,6 +20,9 @@ of semilength `n + 1` splits by the first-return decomposition `U p D q` into a 
 Dyck words of semilengths adding up to `n` (`DyckWord.sum_semilength_succ`). The walks with the
 steps of the Dyck words, `1` for `U` and `-1` for `D`, are the nonnegative walks with steps `1` and
 `-1` that start and end at `0` (`DyckWord.exists_count_sub_count_eq_iff`).
+
+Reading a Dyck path from right to left, which exchanges the up and the down steps, gives another
+Dyck path of the same semilength, `DyckWord.reverse`.
 -/
 
 public section
@@ -32,6 +35,18 @@ theorem count_U_add_count_D (l : List DyckStep) :
   induction l with
   | nil => simp
   | cons a l ih => cases a <;> simp <;> omega
+
+/-- Exchanging the steps `U` and `D` turns the `D` steps into the `U` steps. -/
+@[simp]
+theorem count_U_map_swap (l : List DyckStep) :
+    (l.map (Equiv.swap DyckStep.U DyckStep.D)).count DyckStep.U = l.count DyckStep.D := by
+  simpa using l.count_map_of_injective _ (Equiv.swap DyckStep.U DyckStep.D).injective .D
+
+/-- Exchanging the steps `U` and `D` turns the `U` steps into the `D` steps. -/
+@[simp]
+theorem count_D_map_swap (l : List DyckStep) :
+    (l.map (Equiv.swap DyckStep.U DyckStep.D)).count DyckStep.D = l.count DyckStep.U := by
+  simpa using l.count_map_of_injective _ (Equiv.swap DyckStep.U DyckStep.D).injective .U
 
 end List
 
@@ -62,6 +77,63 @@ theorem sum_semilength_zero {M : Type*} [AddCommMonoid M] (g : DyckWord → M) :
   Finset.sum_eq_single (f := fun p : {p : DyckWord // p.semilength = 0} => g p.val) ⟨0, rfl⟩
     (fun p _ h => (h (Subtype.ext (semilength_eq_zero_iff.mp p.prop))).elim)
     fun h => (h (Finset.mem_univ _)).elim
+
+/-- The **reversal** of a Dyck word: its steps in the reverse order, with `U` and `D` exchanged. The
+path of `p.reverse` is the mirror image of the path of `p` in a vertical line. -/
+def reverse (p : DyckWord) : DyckWord where
+  toList := (p.toList.map (Equiv.swap DyckStep.U DyckStep.D)).reverse
+  count_U_eq_count_D := by simp [p.count_U_eq_count_D]
+  count_D_le_count_U i := by
+    -- The first `i` steps of the reversal are the last `i` steps of `p`.
+    have h := p.count_D_le_count_U (p.toList.length - i)
+    have h' := p.count_U_eq_count_D
+    rw [← List.take_append_drop (p.toList.length - i) p.toList, List.count_append,
+      List.count_append] at h'
+    rw [List.take_reverse, List.length_map, ← List.map_drop, List.count_reverse,
+      List.count_reverse, List.count_D_map_swap, List.count_U_map_swap]
+    omega
+
+/-- The steps of the reversal of a Dyck word. -/
+@[simp]
+theorem toList_reverse (p : DyckWord) :
+    p.reverse.toList = (p.toList.map (Equiv.swap DyckStep.U DyckStep.D)).reverse := (rfl)
+
+/-- Reversing a Dyck word twice gives the word back. -/
+@[simp]
+theorem reverse_reverse (p : DyckWord) : p.reverse.reverse = p := by
+  ext1
+  simp [Function.comp_def]
+
+/-- Reversal is injective on Dyck words. -/
+theorem reverse_injective : Function.Injective reverse :=
+  Function.LeftInverse.injective reverse_reverse
+
+/-- Two Dyck words are equal exactly when their reversals are. -/
+@[simp]
+theorem reverse_inj {p q : DyckWord} : p.reverse = q.reverse ↔ p = q :=
+  reverse_injective.eq_iff
+
+/-- Reversal preserves the semilength. -/
+@[simp]
+theorem semilength_reverse (p : DyckWord) : p.reverse.semilength = p.semilength := by
+  simp [semilength_eq_count_D, p.count_U_eq_count_D]
+
+/-- The reversal of the empty word is empty. -/
+@[simp]
+theorem reverse_zero : (0 : DyckWord).reverse = 0 := by
+  rw [← semilength_eq_zero_iff, semilength_reverse, semilength_zero]
+
+/-- Reversal exchanges the order of a concatenation. -/
+@[simp]
+theorem reverse_add (p q : DyckWord) : (p + q).reverse = q.reverse + p.reverse := by
+  ext1
+  simp
+
+/-- The reversal of `U p D` is `U p.reverse D`. -/
+@[simp]
+theorem reverse_nest (p : DyckWord) : p.nest.reverse = p.reverse.nest := by
+  ext1
+  simp
 
 open BinaryTree Finset in
 /-- **First-return decomposition of Dyck words.** Every Dyck word of semilength `n + 1` is
