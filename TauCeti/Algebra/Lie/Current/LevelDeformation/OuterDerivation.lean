@@ -123,7 +123,7 @@ theorem levelDividedDerivation_eq_of_commutator_eq
   refine derivationLieAlgebra_ext_single Φ hΦ hΦs a (continuous_levelDividedDerivation ..) hD
     fun k y ↦ ?_
   obtain ⟨q, hq, hDq⟩ := h k y
-  rw [← hDq, envelopingι_apply, ← levelSpecialization_toLevelDeformation_ι]
+  rw [← hDq, envelopingι_apply, CentralQuotient.ι_apply, ← levelSpecialization_toLevelDeformation]
   exact AlgHom.centerDividedDerivation_apply_of_commutator_eq _ _ _ _ _ _ x hq
 
 /-- **The value of `θ` at `dz` is computed by the commutators of one lift with the modes.** Let

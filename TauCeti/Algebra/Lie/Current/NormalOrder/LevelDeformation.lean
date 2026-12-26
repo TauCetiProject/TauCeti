@@ -45,12 +45,9 @@ theorem summable_lieHomNormalOrderedSummand_toLevelDeformation (n : ℤ) (x y : 
     Summable fun m ↦ lieHomNormalOrderedSummand ((toLevelDeformation Φ hΦ hΦs a).toLieHom.comp
       (UniversalEnvelopingAlgebra.ι R)) 0 n m x y := by
   refine (ModuleTower.summable_iff_forall_eventually_limπ_eq_zero _ _).2 fun N ↦
-    Filter.eventually_cofinite.2 <|
-      (Finset.Ico (min (n + 1 - N) 0) (max (N : ℤ) 0)).finite_toSet.subset fun m hm ↦ ?_
-  by_contra h
-  apply hm
+    (eventually_cofinite_lieHomNormalOrderedSummand_mem (I := extensionOrderLeftIdeal Φ hΦ hΦs N)
+      _ (fun _ ↦ ι_ofProd_mem_extensionOrderLeftIdeal) 0 n x y).mono fun m hm ↦ ?_
   rw [← map_lieHomNormalOrderedSummand]
-  exact limπ_toLevelDeformation_eq_zero_of_mem (lieHomNormalOrderedSummand_mem _
-    (fun u hu ↦ ι_ofProd_mem_extensionOrderLeftIdeal hu) h x y)
+  exact limπ_toLevelDeformation_eq_zero_of_mem hm
 
 end TauCeti.CurrentAlgebra

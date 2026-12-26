@@ -36,8 +36,10 @@ where `κ = a`, and to its deformation in the level, where `κ = a + ℏ`.
 
 ## Main results
 
-* `TauCeti.CurrentAlgebra.lieHomNormalOrderedSummand_mem`: a left ideal which contains the currents
-  of order at least `N` contains all but finitely many summands.
+* `TauCeti.CurrentAlgebra.lieHomNormalOrderedSummand_mem`,
+  `TauCeti.CurrentAlgebra.eventually_cofinite_lieHomNormalOrderedSummand_mem`: a left ideal which
+  contains the currents of order at least `N` contains all summands outside an explicit finite
+  window, and so all but finitely many of them.
 * `TauCeti.CurrentAlgebra.lieHom_mul_lieHomNormalOrderedMode_sub_mul`: the commutator formula.
 * `TauCeti.CurrentAlgebra.map_lieHomNormalOrderedMode`: compatibility with continuous algebra
   morphisms.
@@ -119,6 +121,14 @@ theorem lieHomNormalOrderedSummand_mem {I : Submodule A A} {p n m N : ℤ}
   split_ifs with hm
   · exact I.smul_mem _ (hI _ (single_tmul_mem_orderSubmodule R L (by omega) 1 y))
   · exact I.smul_mem _ (hI _ (single_tmul_mem_orderSubmodule R L (by omega) 1 x))
+
+/-- A left ideal containing the currents of order at least `N` contains all but finitely many of the
+summands of `:x y:_n`, ordered at any cut. -/
+theorem eventually_cofinite_lieHomNormalOrderedSummand_mem {I : Submodule A A} {N : ℤ}
+    (hI : ∀ u ∈ orderSubmodule R L N, F (ofProd _ (u, 0)) ∈ I) (p n : ℤ) (x y : L) :
+    ∀ᶠ m in Filter.cofinite, lieHomNormalOrderedSummand F p n m x y ∈ I :=
+  (Finset.Ico (min (n + 1 - N) p) (max N p)).eventually_cofinite_notMem.mono fun _ hm ↦
+    lieHomNormalOrderedSummand_mem F hI hm x y
 
 /-- The summands at the cut `p` differ from those at the cut `0` by the commutator
 `[xₘ, y_{n-m}]` when `0 ≤ m < p`, and by its negative when `p ≤ m < 0`. -/

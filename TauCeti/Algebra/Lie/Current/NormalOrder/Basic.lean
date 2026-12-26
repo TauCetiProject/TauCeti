@@ -38,9 +38,10 @@ level.
 The same argument applies when the summands are ordered at any other cut `p`, putting `xₘ` on the
 left exactly for `m < p` (`TauCeti.CurrentAlgebra.normalOrderedSummand`). Moving the cut from `0`
 to `p` changes the sum by the finitely many commutators `[xₘ, y_{n-m}]` with `m` between `0` and
-`p` (`TauCeti.CurrentAlgebra.tsum_normalOrderedSummand`). This reindexing identity is the form in
+`p`, also after weighting the summands by scalars
+(`TauCeti.CurrentAlgebra.tsum_smul_normalOrderedSummand`). This reindexing identity is the form in
 which normally ordered products are compared after shifting mode indices, as in the computation of
-commutators of currents with quadratic Sugawara modes.
+the action of the Witt vector fields on them.
 
 The commutator of a current generator `z_k` with `:x y:_n` is again a combination of normally
 ordered modes, current generators and a central term
@@ -84,8 +85,7 @@ field and at every central value.
 * `TauCeti.CurrentAlgebra.limSmul_normalOrderedMode`: its action on a smooth vector is a finite
   sum.
 * `TauCeti.CurrentAlgebra.normalOrderedSummand_eq_add_sub`,
-  `TauCeti.CurrentAlgebra.tsum_smul_normalOrderedSummand`,
-  `TauCeti.CurrentAlgebra.tsum_normalOrderedSummand`: moving the cut of the normal ordering.
+  `TauCeti.CurrentAlgebra.tsum_smul_normalOrderedSummand`: moving the cut of the normal ordering.
 * `TauCeti.CurrentAlgebra.coordinateEnvelopingAut_homothety_normalOrderedSummand`: homothety
   scaling of each normally ordered summand at any cut.
 * `TauCeti.CurrentAlgebra.coordinateCompletedEnvelopingAut_homothety_tsum_normalOrderedSummand`:
@@ -137,12 +137,18 @@ def normalOrderedSummand (p n m : ℤ) : L →ₗ[R] L →ₗ[R] UK :=
 
 variable {Φ hΦ hΦs a}
 
+/-- The normally ordered summands in `U` are those of the canonical morphism from the central
+extension to `U`. -/
+theorem normalOrderedSummand_def (p n m : ℤ) :
+    normalOrderedSummand Φ hΦ hΦs a p n m =
+      lieHomNormalOrderedSummand (CentralQuotient.ι (centralElement _) a) p n m :=
+  (rfl)
+
 /-- The normally ordered summand is `xₘ y_{n-m}` below the cut and `y_{n-m} xₘ` at or above it. -/
 theorem normalOrderedSummand_apply (p n m : ℤ) (x y : L) :
     normalOrderedSummand Φ hΦ hΦs a p n m x y =
       if m < p then ι[x, m] * ι[y, n - m] else ι[y, n - m] * ι[x, m] := by
-  simp only [envelopingι_apply]
-  exact lieHomNormalOrderedSummand_apply ..
+  simp only [normalOrderedSummand_def, lieHomNormalOrderedSummand_apply, envelopingι_apply]
 
 /-- Below the cut, the mode of `x` stands on the left. -/
 theorem normalOrderedSummand_of_lt {p n m : ℤ} (h : m < p) (x y : L) :
@@ -154,14 +160,22 @@ theorem normalOrderedSummand_of_le {p n m : ℤ} (h : p ≤ m) (x y : L) :
     normalOrderedSummand Φ hΦ hΦs a p n m x y = ι[y, n - m] * ι[x, m] := by
   simp [normalOrderedSummand_apply, not_lt.2 h]
 
+/-- The image in `U` of a current of order at least `N` lies in `I_N`. -/
+private theorem ι_ofProd_mem_orderLeftIdeal {N : ℤ} {u : currentAlgebra R L}
+    (hu : u ∈ orderSubmodule R L N) :
+    CentralQuotient.ι (centralElement _) a
+      (LieAlgebra.ofProd (twoCocycleOfBilinear R L Φ hΦ hΦs) (u, 0)) ∈
+        orderLeftIdeal Φ hΦ hΦs a N := by
+  simpa only [envelopingι_apply] using envelopingι_mem_orderLeftIdeal hu
+
 /-- Outside the finite window `min (n + 1 - N) p ≤ m < max N p`, the summand lies in `I_N`: for
 large `m` its right factor `xₘ` has order at least `N`, and for small `m` its right factor
 `y_{n-m}` does. -/
 private theorem normalOrderedSummand_mem_orderLeftIdeal {p n m N : ℤ}
     (h : m ∉ Finset.Ico (min (n + 1 - N) p) (max N p)) (x y : L) :
-    normalOrderedSummand Φ hΦ hΦs a p n m x y ∈ orderLeftIdeal Φ hΦ hΦs a N :=
-  lieHomNormalOrderedSummand_mem _ (fun u hu ↦ by
-    simpa only [envelopingι_apply] using envelopingι_mem_orderLeftIdeal hu) h x y
+    normalOrderedSummand Φ hΦ hΦs a p n m x y ∈ orderLeftIdeal Φ hΦ hΦs a N := by
+  rw [normalOrderedSummand_def]
+  exact lieHomNormalOrderedSummand_mem _ (fun _ ↦ ι_ofProd_mem_orderLeftIdeal) h x y
 
 variable (Φ hΦ hΦs a) in
 /-- The normally ordered summands at any cut form a summable family in the completion: modulo
@@ -169,13 +183,10 @@ each `I_N`, all summands outside a finite window vanish. -/
 theorem summable_normalOrderedSummand (p n : ℤ) (x y : L) :
     Summable fun m ↦
       toCompletedEnveloping Φ hΦ hΦs a (normalOrderedSummand Φ hΦ hΦs a p n m x y) := by
-  refine (ModuleTower.summable_iff_forall_eventually_limπ_eq_zero _ _).2 fun N ↦ ?_
-  refine Filter.eventually_cofinite.2 <|
-    (Finset.Ico (min (n + 1 - N) p) (max (N : ℤ) p)).finite_toSet.subset fun m hm ↦ ?_
-  by_contra h
-  apply hm
-  rw [limπ_toCompletedEnveloping, ModuleTower.quotientsπ_eq_zero_iff]
-  exact normalOrderedSummand_mem_orderLeftIdeal h x y
+  refine (ModuleTower.summable_iff_forall_eventually_limπ_eq_zero _ _).2 fun N ↦
+    (eventually_cofinite_lieHomNormalOrderedSummand_mem (I := orderLeftIdeal Φ hΦ hΦs a N)
+      _ (fun _ ↦ ι_ofProd_mem_orderLeftIdeal) p n x y).mono fun m hm ↦ ?_
+  rwa [limπ_toCompletedEnveloping, ModuleTower.quotientsπ_eq_zero_iff, normalOrderedSummand_def]
 
 /-- The coordinate in `U / I_N` of the sum of the normally ordered summands at a cut `p` is the
 class of the finite sum over the window `min (n + 1 - N) p ≤ m < max N p`. -/
@@ -198,7 +209,7 @@ modes to the current generators form summable families. -/
 theorem summable_lieHomNormalOrderedSummand_toCompletedEnveloping (n : ℤ) (x y : L) :
     Summable fun m ↦ lieHomNormalOrderedSummand ((toCompletedEnveloping Φ hΦ hΦs a).toLieHom.comp
       (CentralQuotient.ι (centralElement _) a)) 0 n m x y := by
-  simpa only [normalOrderedSummand, map_lieHomNormalOrderedSummand] using
+  simpa only [normalOrderedSummand_def, map_lieHomNormalOrderedSummand] using
     summable_normalOrderedSummand Φ hΦ hΦs a 0 n x y
 
 /-- **The normally ordered modes** `:x y:_n = ∑_{m < 0} xₘ y_{n-m} + ∑_{m ≥ 0} y_{n-m} xₘ` of the
@@ -227,7 +238,7 @@ theorem normalOrderedMode_apply (n : ℤ) (x y : L) :
     normalOrderedMode Φ hΦ hΦs a n x y =
       ∑' m, toCompletedEnveloping Φ hΦ hΦs a (normalOrderedSummand Φ hΦ hΦs a 0 n m x y) := by
   rw [normalOrderedMode_def, lieHomNormalOrderedMode_apply]
-  simp only [normalOrderedSummand, map_lieHomNormalOrderedSummand]
+  simp only [normalOrderedSummand_def, map_lieHomNormalOrderedSummand]
 
 /-- **Convergence of the normally ordered modes.** The mode `:x y:_n` is the sum in `Û` of its
 summands `xₘ y_{n-m}` for `m < 0` and `y_{n-m} xₘ` for `m ≥ 0`. -/
@@ -279,7 +290,7 @@ theorem normalOrderedSummand_eq_add_sub (p n m : ℤ) (x y : L) :
       normalOrderedSummand Φ hΦ hΦs a 0 n m x y +
         (if m ∈ Finset.Ico 0 p then ι[x, m] * ι[y, n - m] - ι[y, n - m] * ι[x, m] else 0) -
         (if m ∈ Finset.Ico p 0 then ι[x, m] * ι[y, n - m] - ι[y, n - m] * ι[x, m] else 0) := by
-  simp only [envelopingι_apply]
+  simp only [normalOrderedSummand_def, envelopingι_apply]
   exact lieHomNormalOrderedSummand_eq_add_sub ..
 
 variable (Φ hΦ hΦs a) in
@@ -322,19 +333,6 @@ theorem tsum_smul_normalOrderedSummand (p n : ℤ) (w : ℤ → R) (x y : L) :
   exact (((summable_smul_normalOrderedSummand Φ hΦ hΦs a 0 n w x y).hasSum).add
     (hasSum_map_ite_mem (toCompletedEnveloping Φ hΦ hΦs a) _ _)).sub
     (hasSum_map_ite_mem (toCompletedEnveloping Φ hΦ hΦs a) _ _)
-
-/-- **Moving the cut of the normal ordering.** If the summands of `:x y:_n` are ordered at the cut
-`p` instead of `0`, putting `xₘ` on the left exactly when `m < p`, the series still converges in
-`Û` (`TauCeti.CurrentAlgebra.summable_normalOrderedSummand`), and its sum differs from `:x y:_n`
-by the commutators `[xₘ, y_{n-m}]` for `0 ≤ m < p`, minus those for `p ≤ m < 0`. At most one of
-these two finite sums is nonempty. -/
-theorem tsum_normalOrderedSummand (p n : ℤ) (x y : L) :
-    ∑' m, toCompletedEnveloping Φ hΦ hΦs a (normalOrderedSummand Φ hΦ hΦs a p n m x y) =
-      normalOrderedMode Φ hΦ hΦs a n x y + toCompletedEnveloping Φ hΦ hΦs a
-        (∑ m ∈ Finset.Ico 0 p, (ι[x, m] * ι[y, n - m] - ι[y, n - m] * ι[x, m]) -
-          ∑ m ∈ Finset.Ico p 0, (ι[x, m] * ι[y, n - m] - ι[y, n - m] * ι[x, m])) := by
-  simpa only [Pi.one_apply, one_smul, ← normalOrderedMode_apply] using
-    tsum_smul_normalOrderedSummand (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) (a := a) p n 1 x y
 
 end NormalOrder
 

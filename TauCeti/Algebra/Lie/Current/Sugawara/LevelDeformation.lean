@@ -87,7 +87,7 @@ theorem deformedSugawaraMode_def (n : ℤ) :
 theorem levelSpecialization_deformedSugawaraMode (n : ℤ) :
     levelSpecialization Φ hΦ hΦs a (deformedSugawaraMode Φ hΦ hΦs a n) =
       sugawaraMode Φ hΦ hΦs a n := by
-  rw [deformedSugawaraMode, sugawaraMode_def, normalOrderedMode_def, ← AlgHom.toLinearMap_apply,
+  rw [deformedSugawaraMode_def, sugawaraMode_def, normalOrderedMode_def, ← AlgHom.toLinearMap_apply,
     ← LinearMap.comp_apply]
   congr 1
   refine TensorProduct.ext' fun x y ↦ ?_
@@ -97,7 +97,8 @@ theorem levelSpecialization_deformedSugawaraMode (n : ℤ) :
     (isOpenQuotientMap_levelSpecialization ..).continuous
     (F' := (toCompletedEnveloping Φ hΦ hΦs a).toLieHom.comp
       (CentralQuotient.ι (centralElement _) a))
-    (levelSpecialization_toLevelDeformation_ι Φ hΦ hΦs a)
+    (fun u ↦ by simp only [LieHom.comp_apply, AlgHom.toLieHom_apply, CentralQuotient.ι_apply,
+      levelSpecialization_toLevelDeformation])
     (summable_lieHomNormalOrderedSummand_toCompletedEnveloping Φ hΦ hΦs a) n x y
 
 /-- **The commutator of a current with the modes `Sₙ(ℏ)`.** For the image `z_k` in `A_ℏ` of the mode
@@ -108,9 +109,10 @@ theorem toLevelDeformation_mul_deformedSugawaraMode_sub_mul {z w : L}
     ιℏ[z, k] * deformedSugawaraMode Φ hΦ hΦs a n - deformedSugawaraMode Φ hΦ hΦs a n * ιℏ[z, k] =
       (k : K) • ιℏ[z, n + k] -
         (2 * k : K) • ((algebraMap K _ a + levelParameter Φ hΦ hΦs a) * ιℏ[w, n + k]) := by
-  rw [← toLevelDeformation_ι_centralElement]
-  exact lieHom_mul_lift_lieHomNormalOrderedMode_casimir_sub_mul _
-    (summable_lieHomNormalOrderedSummand_toLevelDeformation Φ hΦ hΦs a) hw k n
+  rw [← toLevelDeformation_ι_centralElement, deformedSugawaraMode_def]
+  simpa only [LieHom.comp_apply, AlgHom.toLieHom_apply] using
+    lieHom_mul_lift_lieHomNormalOrderedMode_casimir_sub_mul _
+      (summable_lieHomNormalOrderedSummand_toLevelDeformation Φ hΦ hΦs a) hw k n
 
 /-- **The commutator of the modes `Sₙ(ℏ)` with a current at the critical level** `2 a Φ = κ_L`:
 `[Sₙ(ℏ), z_k] = ℏ a⁻¹ k z_{n+k}`. -/
@@ -119,8 +121,8 @@ theorem levelParameter_mul_eq_deformedSugawaraMode_mul_sub_mul
     levelParameter Φ hΦ hΦs a * ((a⁻¹ * k) • ιℏ[z, n + k]) =
       deformedSugawaraMode Φ hΦ hΦs a n * ιℏ[z, k] -
         ιℏ[z, k] * deformedSugawaraMode Φ hΦ hΦs a n := by
-  have hι (r : K) (m : ℤ) : ιℏ[r • z, m] = r • ιℏ[z, m] :=
-    lieHom_single_tmul_smul
+  have hι (r : K) (m : ℤ) : ιℏ[r • z, m] = r • ιℏ[z, m] := by
+    simpa only [LieHom.comp_apply, AlgHom.toLieHom_apply] using lieHom_single_tmul_smul
       ((toLevelDeformation Φ hΦ hΦs a).toLieHom.comp (UniversalEnvelopingAlgebra.ι K)) r z m
   rcases subsingleton_or_nontrivial L with _ | _
   · have h₀ (m : ℤ) : ιℏ[z, m] = 0 := by

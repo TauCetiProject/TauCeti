@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Current.OuterDerivation
+public import TauCeti.Algebra.Lie.Current.LevelDeformation.OuterDerivation
 public import TauCeti.Algebra.Lie.Current.Sugawara.LevelDeformation
 
 import TauCeti.Algebra.Lie.Current.Sugawara.Degree
@@ -96,7 +96,8 @@ theorem completedCotangentToOuterDerivation_d_criticalSugawaraMode (n : ℤ) :
   refine completedCotangentToOuterDerivation_d_eq_mkQ
     ((levelSpecialization_deformedSugawaraMode n).trans (coe_criticalSugawaraMode hΦ hΦs h n).symm)
     _ fun k z ↦ ⟨_, levelParameter_mul_eq_deformedSugawaraMode_mul_sub_mul h z k n, ?_⟩
-  rw [map_smul, levelSpecialization_toLevelDeformation_ι, ← envelopingι_apply]
+  rw [map_smul, levelSpecialization_toLevelDeformation, ← CentralQuotient.ι_apply,
+    ← envelopingι_apply]
   simp only [SetLike.val_smul, LinearMap.smul_apply,
     vectorFieldCompletedEnvelopingDerivation_single_add_one_envelopingι_single_tmul,
     ← Int.cast_smul_eq_zsmul K, smul_smul]
