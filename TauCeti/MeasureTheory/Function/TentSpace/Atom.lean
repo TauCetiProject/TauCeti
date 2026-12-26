@@ -37,7 +37,7 @@ measurable function supported in the box is an atom in the sense of this file as
 * `TauCeti.IsTentAtom.lintegral_areaFunctional_le_one`: the area functional of an atom of any
   aperture `α ≤ 1` has integral at most `1`.
 * `TauCeti.IsTentAtom.memLp_areaFunctional`: the area functional of an atom of any aperture lies in
-  `L¹`; in particular, atoms lie in `T¹₂`.
+  `L^p` for every `p ≤ 2`; for `p = 1` this says that atoms lie in `T¹₂`.
 * `TauCeti.IsDoubling.lintegral_areaFunctional_le_rpow_of_carlesonBox`: the bound `D^(1/2)` for the
   normalization by Carleson boxes.
 * `TauCeti.IsDoubling.isTentAtom_of_carlesonBox`: a function supported in the Carleson box over
@@ -152,21 +152,23 @@ theorem IsTentAtom.lintegral_areaFunctional_le_one [TopologicalSpace E] [ENorm E
   rw [← ENNReal.mul_rpow_of_nonneg _ _ h0]
   exact ENNReal.rpow_le_one (ENNReal.le_inv_iff_mul_le.1 hint) h0
 
-/-- **Atoms lie in `T¹₂`.** Let `X` be second countable with measurable open sets, let `μ` be finite
-on balls. Then the area functional of every aperture `α` of every `T¹₂`-atom lies in `L¹(μ)`. For
-`α ≤ 1` its integral is at most `1`, by `TauCeti.IsTentAtom.lintegral_areaFunctional_le_one`. -/
+/-- **Atoms lie in `T¹₂`.** Let `X` be second countable with measurable open sets, and let `μ` be
+finite on balls. Then the area functional of every aperture `α` of every `T¹₂`-atom lies in `L^p(μ)`
+for every `p ≤ 2`. The case `p = 1`, `hF.memLp_areaFunctional hfin α one_le_two`, says that atoms
+lie in `T¹₂`. For `α ≤ 1` the integral of the area functional is at most `1`, by
+`TauCeti.IsTentAtom.lintegral_areaFunctional_le_one`. -/
 theorem IsTentAtom.memLp_areaFunctional [TopologicalSpace E] [ENorm E] [SecondCountableTopology X]
-    {F : X × ℝ → E} (hF : IsTentAtom F μ) (hfin : ∀ (x : X) (r : ℝ), μ (ball x r) ≠ ∞) (α : ℝ) :
-    MemLp (μ.areaFunctional α F) 1 μ := by
+    {F : X × ℝ → E} (hF : IsTentAtom F μ) (hfin : ∀ (x : X) (r : ℝ), μ (ball x r) ≠ ∞) (α : ℝ)
+    {p : ℝ≥0∞} (hp : p ≤ 2) : MemLp (μ.areaFunctional α F) p μ := by
   obtain ⟨-, c, r, -, hsupp, hint⟩ := hF
-  refine Measure.memLp_areaFunctional_of_tent hfin α isBounded_ball hsupp ?_ one_le_two
+  refine Measure.memLp_areaFunctional_of_tent hfin α isBounded_ball hsupp ?_ hp
   rcases eq_or_ne (μ (ball c r)) 0 with h0 | h0
   · -- The tent over a null ball is a null set, so `F` vanishes almost everywhere.
     have hT : μ.upperHalfSpaceMeasure (tent (ball c r)) = 0 :=
       measure_mono_null (tent_subset_prod _) (by simp [h0])
-    have hF0 : ∀ᵐ p ∂μ.upperHalfSpaceMeasure, ‖F p‖ₑ ^ 2 = 0 := by
-      filter_upwards [hsupp, measure_eq_zero_iff_ae_notMem.1 hT] with p hp hpT
-      simp [hp hpT]
+    have hF0 : ∀ᵐ q ∂μ.upperHalfSpaceMeasure, ‖F q‖ₑ ^ 2 = 0 := by
+      filter_upwards [hsupp, measure_eq_zero_iff_ae_notMem.1 hT] with q hq hqT
+      simp [hq hqT]
     simp [lintegral_eq_zero_of_ae_eq_zero hF0]
   · exact ne_top_of_le_ne_top (ENNReal.inv_ne_top.2 h0) hint
 

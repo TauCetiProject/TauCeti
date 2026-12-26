@@ -25,10 +25,6 @@ vertices of the cones that meet `T(O)` form a bounded set, so `A_α(F)` lies in 
 
 ## Main results
 
-* `TauCeti.Carleson.isBounded_setOf_not_disjoint_tent_coneAt`: the vertices of the cones of a given
-  aperture that meet the tent over a bounded set form a bounded set.
-* `MeasureTheory.Measure.areaFunctional_eq_zero_of_disjoint`: if `‖F ·‖ₑ` vanishes a.e. outside a
-  set that does not meet `Γ_α(x)`, then `A_α(F)(x) = 0`.
 * `MeasureTheory.Measure.areaFunctional_eq_zero_of_notMem`: if `‖F ·‖ₑ` vanishes a.e. outside
   `T(O)` and `α ≤ 1`, then `A_α(F)` vanishes outside `O`.
 * `MeasureTheory.Measure.eLpNorm_areaFunctional_le_mul_measure_rpow`: for `p ≤ 2`, the `L^p` norm
@@ -55,40 +51,7 @@ open scoped ENNReal NNReal
 variable {X E : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [ENorm E] {μ : Measure X} {α : ℝ}
   {F : X × ℝ → E}
 
-/-- Let `O` be bounded. Then the vertices `x` of the cones `Γ_α(x)` that meet the tent over `O` form
-a bounded set, for every aperture `α`. If `O` is not the whole space, the heights of the points of
-the tent are bounded, by the distances to a point outside `O`. -/
-theorem TauCeti.Carleson.isBounded_setOf_not_disjoint_tent_coneAt {X : Type*} [PseudoMetricSpace X]
-    {O : Set X} (hO : Bornology.IsBounded O) (α : ℝ) :
-    Bornology.IsBounded {x | ¬Disjoint (tent O) (coneAt α x)} := by
-  rcases eq_or_ne O univ with rfl | hne
-  · exact hO.subset (subset_univ _)
-  obtain ⟨z, hz⟩ := (ne_univ_iff_exists_notMem O).1 hne
-  obtain ⟨R, hR⟩ := hO.subset_closedBall z
-  refine (isBounded_closedBall (x := z) (r := |α| * R + R)).subset fun x hx => ?_
-  obtain ⟨p, hpO, hpx⟩ := not_disjoint_iff.1 hx
-  obtain ⟨hp0, hpb⟩ := mem_tent.1 hpO
-  have hpz : dist p.1 z ≤ R := mem_closedBall.1 (hR (hpb (mem_ball_self hp0)))
-  have hpR : p.2 ≤ R := (not_lt.1 fun h => hz (hpb (mem_ball'.2 h))).trans hpz
-  have hxp : dist x p.1 < α * p.2 := mem_ball.1 (mem_coneAt_iff_mem_ball.1 hpx)
-  have hαp : α * p.2 ≤ |α| * R :=
-    mul_le_mul (le_abs_self α) hpR hp0.le (abs_nonneg α)
-  exact mem_closedBall.2 ((dist_triangle x p.1 z).trans (by linarith))
-
 namespace MeasureTheory.Measure
-
-/-- If `‖F ·‖ₑ` vanishes `μ.upperHalfSpaceMeasure`-almost everywhere outside a set `S` that does not
-meet the cone `Γ_α(x)`, then the area functional `A_α(F)` vanishes at `x`. Neither `F` nor `S` nor
-the open subsets of `X` need to be measurable. -/
-theorem areaFunctional_eq_zero_of_disjoint {S : Set (X × ℝ)}
-    (hF : ∀ᵐ p ∂μ.upperHalfSpaceMeasure, p ∉ S → ‖F p‖ₑ = 0) {x : X}
-    (hx : Disjoint S (coneAt α x)) : μ.areaFunctional α F x = 0 := by
-  have h : ∫⁻ p in coneAt α x, ‖F p‖ₑ ^ 2 / μ (ball p.1 (α * p.2)) ∂μ.upperHalfSpaceMeasure ≤
-      ∫⁻ _ in coneAt α x, 0 ∂μ.upperHalfSpaceMeasure :=
-    setLIntegral_mono_ae aemeasurable_const (hF.mono fun p hp hpx => by
-      simp [hp fun hpS => hx.notMem_of_mem_left hpS hpx])
-  rw [areaFunctional_def, nonpos_iff_eq_zero.1 (h.trans_eq lintegral_zero),
-    ENNReal.zero_rpow_of_pos (by norm_num)]
 
 /-- Let `α ≤ 1`, and let `‖F ·‖ₑ` vanish `μ.upperHalfSpaceMeasure`-almost everywhere outside the
 tent over `O`. Then the area functional `A_α(F)` vanishes at every point outside `O`. Neither `F`

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Carleson.Basic
+public import TauCeti.MeasureTheory.Measure.Carleson.Cone
 public import TauCeti.MeasureTheory.Measure.Doubling
 public import TauCeti.MeasureTheory.Measure.Haar.MultHaar.UpperHalfSpace
 import Mathlib.MeasureTheory.Covering.Vitali
@@ -41,6 +42,8 @@ part of a tent.
 * `Set.measurableSet_tent`: if open subsets of `X` are measurable, so is the tent over any set.
 * `TauCeti.Carleson.carlesonBox_subset_tent_ball`: the Carleson box over `B(x, r)` lies in the tent
   over `B(x, 2 * r)`.
+* `TauCeti.Carleson.isBounded_setOf_not_disjoint_tent_coneAt`: the vertices of the cones of a given
+  aperture that meet the tent over a bounded set form a bounded set.
 * `TauCeti.IsDoubling.measure_tent_le_of_forall_measure_carlesonBox_le`: the tent bound, from a
   bound on all Carleson boxes, for every doubling measure `μ` on a space whose open sets are
   measurable.
@@ -157,6 +160,25 @@ theorem carlesonBox_subset_tent_ball (x : X) (r : ℝ) :
   refine mem_tent.2 ⟨hpos, ball_subset_ball' ?_⟩
   rw [two_mul]
   exact (add_lt_add hlt hdist).le
+
+/-- Let `O` be bounded. Then the vertices `x` of the cones `Γ_α(x)` that meet the tent over `O` form
+a bounded set, for every aperture `α`. If `O` is not the whole space, the heights of the points of
+the tent are bounded, by the distances to a point outside `O`. -/
+theorem isBounded_setOf_not_disjoint_tent_coneAt {O : Set X} (hO : Bornology.IsBounded O) (α : ℝ) :
+    Bornology.IsBounded {x | ¬Disjoint (tent O) (coneAt α x)} := by
+  rcases eq_or_ne O univ with rfl | hne
+  · exact hO.subset (subset_univ _)
+  obtain ⟨z, hz⟩ := (ne_univ_iff_exists_notMem O).1 hne
+  obtain ⟨R, hR⟩ := hO.subset_closedBall z
+  refine (isBounded_closedBall (x := z) (r := |α| * R + R)).subset fun x hx => ?_
+  obtain ⟨p, hpO, hpx⟩ := not_disjoint_iff.1 hx
+  obtain ⟨hp0, hpb⟩ := mem_tent.1 hpO
+  have hpz : dist p.1 z ≤ R := mem_closedBall.1 (hR (hpb (mem_ball_self hp0)))
+  have hpR : p.2 ≤ R := (not_lt.1 fun h => hz (hpb (mem_ball'.2 h))).trans hpz
+  have hxp : dist x p.1 < α * p.2 := mem_ball.1 (mem_coneAt_iff_mem_ball.1 hpx)
+  have hαp : α * p.2 ≤ |α| * R :=
+    mul_le_mul (le_abs_self α) hpR hp0.le (abs_nonneg α)
+  exact mem_closedBall.2 ((dist_triangle x p.1 z).trans (by linarith))
 
 end TauCeti.Carleson
 
