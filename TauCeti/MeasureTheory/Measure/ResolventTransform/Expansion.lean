@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Atoms
@@ -70,28 +69,21 @@ open scoped Topology
 
 namespace Complex
 
-/-- The closed form `(x - z)⁻¹ = -(z - c)⁻¹ (1 - (x - c) (z - c)⁻¹)⁻¹` of the real resolvent
-kernel about a centre `c` with `|x - c| < |z - c|`. -/
-private theorem resolvent_real_eq_inv_one_sub_mul {z c : ℂ} {x : ℝ}
-    (h : ‖(x : ℂ) - c‖ < ‖z - c‖) :
-    resolvent z x = -(z - c)⁻¹ * (1 - ((x : ℂ) - c) * (z - c)⁻¹)⁻¹ := by
-  have hw : z - c ≠ 0 := norm_pos_iff.1 ((norm_nonneg _).trans_lt h)
-  have hx : (x : ℂ) - z = -((z - c) * (1 - ((x : ℂ) - c) * (z - c)⁻¹)) := by
-    rw [mul_sub, mul_one, mul_left_comm, mul_inv_cancel₀ hw, mul_one]
-    ring
-  rw [resolvent_real_eq_inv, hx, inv_neg, mul_inv, neg_mul]
-
 /-- The real resolvent kernel is the geometric series
 `(x - z)⁻¹ = -∑ₙ (x - c) ^ n (z - c)^(-(n+1))` about any centre `c` with `|x - c| < |z - c|`. -/
 theorem hasSum_resolvent_real {z c : ℂ} {x : ℝ} (h : ‖(x : ℂ) - c‖ < ‖z - c‖) :
     HasSum (fun n ↦ -(((x : ℂ) - c) ^ n * (z - c)⁻¹ ^ (n + 1))) (resolvent z x) := by
+  have hw : z - c ≠ 0 := norm_pos_iff.1 ((norm_nonneg _).trans_lt h)
   have hr : ‖((x : ℂ) - c) * (z - c)⁻¹‖ < 1 := by
     rwa [norm_mul, norm_inv, ← div_eq_mul_inv, div_lt_one ((norm_nonneg _).trans_lt h)]
+  have hx : (x : ℂ) - z = -((z - c) * (1 - ((x : ℂ) - c) * (z - c)⁻¹)) := by
+    rw [mul_sub, mul_one, mul_left_comm, mul_inv_cancel₀ hw, mul_one]
+    ring
   convert (hasSum_geometric_of_norm_lt_one hr).mul_left (-(z - c)⁻¹) using 1
   · ext n
     rw [mul_pow, pow_succ]
     ring
-  · exact resolvent_real_eq_inv_one_sub_mul h
+  · rw [resolvent_real_eq_inv, hx, inv_neg, mul_inv, neg_mul]
 
 end Complex
 
@@ -106,32 +98,25 @@ theorem hasSum_resolventTransform_of_ae_norm_le [IsFiniteMeasure μ] {z c : ℂ}
     (hμ : ∀ᵐ x : ℝ ∂μ, ‖(x : ℂ) - c‖ ≤ R) (hz : R < ‖z - c‖) :
     HasSum (fun n ↦ -(∫ x, ((x : ℂ) - c) ^ n ∂μ) * (z - c)⁻¹ ^ (n + 1))
       (resolventTransform μ z) := by
-  have hzc : 0 ≤ ‖z - c‖ := norm_nonneg _
-  have hratio : R * ‖z - c‖⁻¹ < 1 := by
-    rcases hzc.eq_or_lt with h | h
+  -- Dominate the terms by a geometric series with nonnegative ratio `max R 0 / |z - c|`.
+  set R' := max R 0
+  have hρ : R' * ‖z - c‖⁻¹ < 1 := by
+    rcases (norm_nonneg (z - c)).eq_or_lt with h | h
     · simp [← h]
     · rw [← div_eq_mul_inv, div_lt_one h]
-      exact hz
-  have hg : Integrable (fun _ : ℝ ↦ -(z - c)⁻¹) μ := integrable_const _
-  have hsum := hg.hasSum_integral_pow_smul
-    (q := fun x : ℝ ↦ ((x : ℂ) - c) * (z - c)⁻¹) (by fun_prop) hratio (by
-      filter_upwards [hμ] with x hx
-      rw [norm_mul, norm_inv]
-      exact mul_le_mul_of_nonneg_right hx (inv_nonneg.2 hzc))
-  have hlim : (∫ x : ℝ, (1 - ((x : ℂ) - c) * (z - c)⁻¹)⁻¹ • (-(z - c)⁻¹) ∂μ) =
-      resolventTransform μ z := by
-    rw [resolventTransform_apply]
-    refine integral_congr_ae ?_
-    filter_upwards [hμ] with x hx
-    rw [smul_eq_mul, mul_comm]
-    exact (Complex.resolvent_real_eq_inv_one_sub_mul (hx.trans_lt hz)).symm
-  rw [← hlim]
-  refine hsum.congr_fun fun n ↦ ?_
-  simp_rw [mul_pow, smul_eq_mul, pow_succ]
-  rw [← integral_neg, ← integral_mul_const]
-  congr 1
-  funext x
-  ring
+      exact max_lt hz h
+  simp_rw [← integral_neg, ← integral_mul_const, neg_mul]
+  rw [resolventTransform_apply]
+  refine hasSum_integral_of_dominated_convergence (fun n _ ↦ R' ^ n * ‖z - c‖⁻¹ ^ (n + 1))
+    (fun n ↦ by fun_prop) (fun n ↦ ?_) (ae_of_all _ fun _ ↦ ?_) (integrable_const _) ?_
+  · filter_upwards [hμ] with x hx
+    rw [norm_neg, norm_mul, norm_pow, norm_pow, norm_inv]
+    gcongr
+    exact hx.trans (le_max_left R 0)
+  · simpa only [pow_succ, mul_pow, ← mul_assoc] using
+      ((summable_geometric_of_lt_one (by positivity) hρ).mul_right ‖z - c‖⁻¹)
+  · filter_upwards [hμ] with x hx
+    exact Complex.hasSum_resolvent_real (hx.trans_lt hz)
 
 /-- **Decay of the resolvent transform at infinity.** If a finite measure `μ` on `ℝ` is
 concentrated on `[-r, r]`, then `m_μ(z) → 0` as `|z| → ∞`. -/

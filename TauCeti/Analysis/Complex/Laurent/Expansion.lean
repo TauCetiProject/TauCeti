@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Complex.Laurent.Series
 import Mathlib.Analysis.Normed.Algebra.Spectrum
 import TauCeti.Analysis.Contour.Cauchy.Circle
-import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 import TauCeti.Topology.MetricSpace.EBall
 
 /-!
@@ -104,36 +103,40 @@ theorem hasSum_circleIntegral_geometric_inv_sub {f : ℂ → E} {c w : ℂ} {r :
   have hw_norm : r < ‖w - c‖ := by simpa only [dist_eq_norm] using hw
   have hwc_pos : 0 < ‖w - c‖ := hr.trans hw_norm
   have hwc_ne : w - c ≠ 0 := norm_pos_iff.mp hwc_pos
-  have hrw : r / ‖w - c‖ < 1 := (div_lt_one hwc_pos).2 hw_norm
-  set g : ℝ → E :=
-    fun θ ↦ deriv (circleMap c r) θ • (w - c)⁻¹ • f (circleMap c r θ)
-  have hg : MeasureTheory.Integrable g (MeasureTheory.volume.restrict (Ioc 0 (2 * π))) := by
-    have h : IntervalIntegrable g MeasureTheory.volume 0 (2 * π) :=
-      (hf.smul (w - c)⁻¹).continuousOn_smul (by
-        rw [funext (deriv_circleMap c r)]
-        fun_prop)
-    rw [intervalIntegrable_iff, uIoc_of_le Real.two_pi_pos.le] at h
-    exact h
-  have hsum := hg.hasSum_integral_pow_smul
-    (q := fun θ ↦ (circleMap c r θ - c) / (w - c)) (by fun_prop) hrw
-    (MeasureTheory.ae_of_all _ fun θ ↦ by
-      rw [norm_div, circleMap_sub_center, norm_circleMap_zero, abs_of_pos hr])
-  have hlim (θ : ℝ) : (1 - (circleMap c r θ - c) / (w - c))⁻¹ * (w - c)⁻¹ =
-      (w - circleMap c r θ)⁻¹ := by
-    rw [← mul_inv]
-    congr 1
-    rw [sub_mul, one_mul, div_mul_cancel₀ _ hwc_ne]
-    ring
-  simp only [circleIntegral]
-  simp_rw [intervalIntegral.integral_of_le Real.two_pi_pos.le]
-  convert hsum using 1
-  · funext n
-    refine MeasureTheory.integral_congr_ae (MeasureTheory.ae_of_all _ fun θ ↦ ?_)
-    exact smul_comm _ _ _
-  · refine MeasureTheory.integral_congr_ae (MeasureTheory.ae_of_all _ fun θ ↦ ?_)
-    dsimp only [g]
-    rw [← hlim θ]
-    simp only [mul_smul, smul_comm _ ((1 - (circleMap c r θ - c) / (w - c))⁻¹ : ℂ)]
+  have hrw : r / ‖w - c‖ ∈ Ico (0 : ℝ) 1 :=
+    ⟨div_nonneg hr.le hwc_pos.le, (div_lt_one hwc_pos).2 hw_norm⟩
+  refine intervalIntegral.hasSum_integral_of_dominated_convergence
+      (fun n θ => (r * ‖w - c‖⁻¹) * ‖f (circleMap c r θ)‖ * (r / ‖w - c‖) ^ n)
+      (fun n => ?_) (fun n => ?_) ?_ ?_ ?_
+  · simp only [deriv_circleMap]
+    apply_rules [MeasureTheory.AEStronglyMeasurable.smul, hf.def'.1] <;>
+      apply Measurable.aestronglyMeasurable
+    · fun_prop
+    · fun_prop
+    · fun_prop
+  · refine Eventually.of_forall fun θ _ => ?_
+    simp only [deriv_circleMap, circleMap_sub_center, norm_smul, norm_mul, norm_circleMap_zero,
+      abs_of_pos hr, norm_I, mul_one, norm_pow, norm_div, norm_inv]
+    exact le_of_eq (by ring)
+  · exact Eventually.of_forall fun _ _ => (summable_geometric_of_lt_one hrw.1 hrw.2).mul_left _
+  · have hint :
+        IntervalIntegrable (fun θ => ‖f (circleMap c r θ)‖) MeasureTheory.volume 0 (2 * π) :=
+      hf.norm
+    simpa only [tsum_mul_left, tsum_geometric_of_lt_one hrw.1 hrw.2, mul_assoc] using
+      (hint.const_mul (r * ‖w - c‖⁻¹)).mul_const (1 - r / ‖w - c‖)⁻¹
+  · refine Eventually.of_forall fun θ _ => HasSum.const_smul _ ?_
+    simp only [smul_smul]
+    refine HasSum.smul_const ?_ _
+    have hlt : ‖(circleMap c r θ - c) / (w - c)‖ < 1 := by
+      simpa only [circleMap_sub_center, norm_div, norm_circleMap_zero, abs_of_pos hr] using hrw.2
+    have hlim : (1 - (circleMap c r θ - c) / (w - c))⁻¹ * (w - c)⁻¹ =
+        (w - circleMap c r θ)⁻¹ := by
+      rw [← mul_inv]
+      congr 1
+      rw [sub_mul, one_mul, div_mul_cancel₀ _ hwc_ne]
+      ring
+    rw [← hlim]
+    exact (hasSum_geometric_of_norm_lt_one hlt).mul_right (w - c)⁻¹
 
 /-- For any circle-integrable function `f` on `C(c, r)` (`0 < r`) and any `w` with `r < dist w c`,
 the negative-degree circle Laurent series converges to minus the inner Cauchy integral

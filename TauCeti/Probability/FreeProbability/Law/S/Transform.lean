@@ -13,7 +13,6 @@ public import TauCeti.RingTheory.PowerSeries.EvalAt
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Analytic
 import TauCeti.Analysis.Analytic.OfScalars
-import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 import TauCeti.MeasureTheory.Measure.Support.Bounded
 import TauCeti.Probability.Moments.Basic
@@ -135,28 +134,29 @@ and `r |z| < 1`, `ψ_μ(z) = ∑_{n ≥ 0} (∫ xⁿ⁺¹ dμ) zⁿ⁺¹`. -/
 theorem hasSum_psiTransform [IsFiniteMeasure μ] (hμ : ∀ᵐ x ∂μ, |x| ≤ r) {z : ℂ}
     (hz : r * ‖z‖ < 1) :
     HasSum (fun n ↦ ((∫ x, x ^ (n + 1) ∂μ : ℝ) : ℂ) * z ^ (n + 1)) (μ.psiTransform z) := by
-  have hg : Integrable (fun x : ℝ ↦ (z : ℂ) * x) μ := by
-    refine Integrable.of_bound (by fun_prop) (‖z‖ * max r 0) ?_
-    filter_upwards [hμ] with x hx
-    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+  -- Dominate the terms by a geometric series with nonnegative ratio `max r 0 * |z|`.
+  set R := max r 0
+  have hR : R * ‖z‖ < 1 := by
+    rcases le_total r 0 with h | h
+    · simp [R, max_eq_right h]
+    · simpa only [R, max_eq_left h] using hz
+  have hterm (n : ℕ) : ((∫ x, x ^ (n + 1) ∂μ : ℝ) : ℂ) * z ^ (n + 1) =
+      ∫ x : ℝ, ((z : ℂ) * x) ^ (n + 1) ∂μ := by
+    simp_rw [mul_pow, ← Complex.ofReal_pow, integral_const_mul, integral_complex_ofReal, mul_comm]
+  simp_rw [hterm, psiTransform]
+  refine hasSum_integral_of_dominated_convergence (fun n _ ↦ (R * ‖z‖) ^ (n + 1))
+    (fun n ↦ by fun_prop) (fun n ↦ ?_) (ae_of_all _ fun _ ↦ ?_) (integrable_const _) ?_
+  · filter_upwards [hμ] with x hx
+    rw [norm_pow, norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_comm]
     gcongr
     exact hx.trans (le_max_left r 0)
-  have hsum := hg.hasSum_integral_pow_smul (q := fun x : ℝ ↦ (z : ℂ) * x) (by fun_prop) hz (by
-    filter_upwards [hμ] with x hx
-    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_comm]
-    exact mul_le_mul_of_nonneg_right hx (norm_nonneg z))
-  have hlim :
-      (∫ x : ℝ, (1 - (z : ℂ) * x)⁻¹ • ((z : ℂ) * x) ∂μ) = μ.psiTransform z := by
-    simp only [psiTransform, smul_eq_mul, div_eq_mul_inv, mul_comm]
-  rw [← hlim]
-  refine hsum.congr_fun fun n ↦ ?_
-  have hterm : (∫ x : ℝ, ((z : ℂ) * x) ^ (n + 1) ∂μ) =
-      ((∫ x, x ^ (n + 1) ∂μ : ℝ) : ℂ) * z ^ (n + 1) := by
-    simp_rw [mul_pow, ← Complex.ofReal_pow, integral_const_mul, integral_complex_ofReal, mul_comm]
-  rw [← hterm]
-  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-  simp only [smul_eq_mul, pow_succ']
-  ring
+  · exact (summable_nat_add_iff 1).2 (summable_geometric_of_lt_one (by positivity) hR)
+  · filter_upwards [hμ] with x hx
+    have hq : ‖(z : ℂ) * x‖ < 1 := by
+      rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_comm]
+      exact (mul_le_mul_of_nonneg_right hx (norm_nonneg z)).trans_lt hz
+    simpa only [pow_succ', div_eq_mul_inv] using
+      (hasSum_geometric_of_norm_lt_one hq).mul_left ((z : ℂ) * x)
 
 /-- **The ψ-transform is analytic.** For a finite measure `μ` concentrated on `[-r, r]`, the
 ψ-transform is analytic on the disc `r |z| < 1`, with the reduced moment series

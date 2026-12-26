@@ -14,7 +14,6 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Normed.Group.AddCircle
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
-import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 import TauCeti.Topology.Circle.Metric
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 
@@ -320,7 +319,7 @@ theorem integral_fourier_mul_deriv_fourier_comp {F F' : ℝ → ℝ}
 
 section GeometricKernel
 
-open _root_.MeasureTheory AddCircle
+open MeasureTheory AddCircle
 
 /-- For `‖c‖ < 1` the geometric kernel `(1 - c * e_m)⁻¹` is continuous on the circle, since
 `c * e_m` never equals `1`. -/
@@ -340,11 +339,28 @@ theorem hasSum_integral_inv_one_sub_mul_fourier {f : AddCircle T → ℂ}
   have hpow (n : ℕ) (t : AddCircle T) :
       (AddCircle.fourier m t : ℂ) ^ n = AddCircle.fourier (n * m) t := by
     rw [← fourier_pow, pow_apply]
-  have hsum := hf.hasSum_integral_pow_smul (q := fun t ↦ c * AddCircle.fourier m t)
-    (by fun_prop) hc (ae_of_all _ fun t ↦ by rw [norm_mul, norm_fourier_apply, mul_one])
-  refine hsum.congr_fun fun n ↦ ?_
-  simp only [smul_eq_mul, mul_pow, hpow, mul_assoc, integral_const_mul, AddCircle.fourierCoeff,
-    neg_neg]
+  set F : ℕ → AddCircle T → ℂ := fun n t ↦ c ^ n * (AddCircle.fourier (n * m) t * f t) with hF
+  have hF_int (n : ℕ) : Integrable (F n) haarAddCircle :=
+    (hf.bdd_mul (c := 1) (AddCircle.fourier _).continuous.aestronglyMeasurable
+      (ae_of_all _ fun t ↦ (norm_fourier_apply _ t).le)).const_mul _
+  have hF_norm (n : ℕ) : ∫ t, ‖F n t‖ ∂haarAddCircle = ‖c‖ ^ n * ∫ t, ‖f t‖ ∂haarAddCircle := by
+    simp only [hF, norm_mul, norm_pow, norm_fourier_apply, one_mul]
+    exact integral_const_mul _ _
+  have hsum := hasSum_integral_of_summable_integral_norm hF_int (by
+    simp_rw [hF_norm]
+    exact (summable_geometric_of_lt_one (norm_nonneg _) hc).mul_right _)
+  have hcoeff (n : ℕ) :
+      ∫ t, F n t ∂haarAddCircle = c ^ n * AddCircle.fourierCoeff f (-(n * m)) := by
+    rw [integral_const_mul, AddCircle.fourierCoeff, neg_neg]
+    simp only [smul_eq_mul]
+  have hker (t : AddCircle T) : ∑' n, F n t = (1 - c * AddCircle.fourier m t)⁻¹ * f t := by
+    have hg :
+        HasSum (fun n : ℕ ↦ (c * AddCircle.fourier m t) ^ n) (1 - c * AddCircle.fourier m t)⁻¹ :=
+      hasSum_geometric_of_norm_lt_one (by rwa [norm_mul, norm_fourier_apply, mul_one])
+    refine ((hg.mul_right (f t)).congr_fun fun n ↦ ?_).tsum_eq
+    simp only [hF, mul_pow, hpow, mul_assoc]
+  simp_rw [hcoeff, hker] at hsum
+  exact hsum
 
 end GeometricKernel
 
