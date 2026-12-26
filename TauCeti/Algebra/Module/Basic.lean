@@ -61,8 +61,8 @@ is `x`. -/
 theorem smul_add_one_sub_smul_cancel {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
     {c a : R} (h : c * a = 1) (x y : M) :
     c • (a • x + (1 - a) • y) + (1 - c) • y = x := by
-  rw [smul_add, smul_smul, smul_smul, h, one_smul, add_assoc, ← add_smul, mul_sub, mul_one, h,
-    sub_add_sub_cancel', sub_self, zero_smul, add_zero]
+  simp only [smul_add, sub_smul, smul_sub, smul_smul, one_smul, h]
+  abel
 
 /-- **The braid relation for affine combinations.** Three strands enter a triangle with values
 `a`, `b`, `c` and cross pairwise; at a crossing of two strands with entering values `x` and `y`,
