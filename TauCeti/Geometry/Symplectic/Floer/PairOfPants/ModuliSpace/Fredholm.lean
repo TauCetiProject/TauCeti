@@ -70,6 +70,20 @@ variable {E H' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDime
   {J : ℝ × ℝ → ∀ x : M, AlmostComplexStructure (TangentSpace I x)}
   {Jq : Puncture → ℝ → ∀ x : M, AlmostComplexStructure (TangentSpace I x)}
 
+/-- A family `J` over the pair of pants which is smooth in the charts of `M` is a smooth section of
+the bundle of endomorphisms of the tangent spaces. -/
+private theorem contMDiffAt_mk_structure
+    (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
+      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
+    {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) (x : M) :
+    ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) (⊤ : ℕ∞)
+      (fun p : (ℝ × ℝ) × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) p.2
+          (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, x) :=
+  contMDiffAt_mk_of_contDiffWithinAt_almostComplexInChartAt
+    ((hJ x).contDiffAt (prod_mem_nhds (isOpen_thricePuncturedSphereReal.mem_nhds hz)
+      (extChartAt_target_mem_nhds x))).contDiffWithinAt
+
 /-- End structures `J_q(t)` of a family `J` which is smooth in the charts of `M` form a `C¹` section
 of the bundle of endomorphisms of the tangent spaces, since they are the structures of `J` along a
 circle far out on the end `q`. -/
@@ -86,9 +100,9 @@ private theorem contMDiff_mk_endStructure
     (((contDiff_positiveEndChart q 1).comp
       (contDiff_const.prodMk contDiff_id)).contMDiff.comp contMDiff_fst).prodMk contMDiff_snd
   refine fun p ↦ ContMDiffAt.congr_of_eventuallyEq
-    (((contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt isOpen_thricePuncturedSphereReal
-      (positiveEndChart_mem_thricePuncturedSphereReal (lt_max_of_lt_right one_pos))
-      (hJ p.2)).of_le (by simp)).comp p (hmap p)) (.of_forall fun p ↦ ?_)
+    (((contMDiffAt_mk_structure hJ
+      (positiveEndChart_mem_thricePuncturedSphereReal (lt_max_of_lt_right one_pos)) p.2).of_le
+      (by simp)).comp p (hmap p)) (.of_forall fun p ↦ ?_)
   simp only [comp_apply, hJe q _ p.1 p.2 (le_max_left T₀ 1)]
 
 end Data
@@ -155,8 +169,7 @@ theorem IsFloerPairOfPants.isFredholm_jetOperator_floerFrameConformalJetCoeff
       (H1 F thricePuncturedSphereReal cylindricalWeight).subtypeL).IsFredholm :=
   hχ.isFredholm_jetOperator_floerFrameConformalJetCoeff hσ hΘ hχe cov htor hH hHs hKH hJe
     (contMDiff_mk_endStructure hJ hJe)
-    (fun z hz ↦ (contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt
-      isOpen_thricePuncturedSphereReal hz (hJ (u z))).of_le (by simp))
+    (fun _ hz ↦ (contMDiffAt_mk_structure hJ hz _).of_le (by simp))
     (fun v z hz ↦ (hK z hz (u z) v).of_le (by simp)) hu.isComplexLinearMap
     (fun q t _ ↦ (hu.tendsto_curveVelocity_fst hσ hK hKH hH hHs hJ hJt hJe q t).mono_left
       (prod_mono le_rfl nhdsWithin_le_nhds)) hχJ hx
@@ -245,8 +258,7 @@ theorem IsFloerPairOfPants.isFredholm_jetOperator_floerFrameConformalJetCoeff_an
         μ .zero + μ .one - μ .inf - Module.finrank ℂ F :=
   hχ.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq hσ hc cov htor hH hHs hKH hJe
     (contMDiff_mk_endStructure hJ hJe)
-    (fun z hz ↦ (contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt
-      isOpen_thricePuncturedSphereReal hz (hJ (u z))).of_le (by simp))
+    (fun _ hz ↦ (contMDiffAt_mk_structure hJ hz _).of_le (by simp))
     (fun v z hz ↦ (hK z hz (u z) v).of_le (by simp)) hu.isComplexLinearMap hx
     (fun q t _ ↦ (hu.tendsto_curveVelocity_fst hσ.isNondegenerate hK hKH hH hHs hJ hJt hJe q
       t).mono_left (prod_mono le_rfl nhdsWithin_le_nhds)) hχJ hΘ hχe κ

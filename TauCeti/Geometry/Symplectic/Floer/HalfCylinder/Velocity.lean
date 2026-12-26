@@ -133,13 +133,13 @@ private theorem exists_subseq_tendsto_mfderiv_comp_add {R : ℕ → ℝ} (hR : T
   -- Near `z₀` the translates are eventually differentiable, and their derivatives converge.
   obtain ⟨r, hr⟩ : ∃ r, r < z₀.1 := exists_lt _
   have hsub : Ioi r ×ˢ univ ⊆ (univ : Set (ℝ × ℝ)) := subset_univ _
-  have key := tendsto_tangentBundle_mfderiv_of_tendstoLocallyUniformlyOn hemb.continuous
-    hemb.injective (u := fun n z ↦ u (z + (R (φ n), 0))) (isOpen_Ioi.prod isOpen_univ)
+  have key := tendsto_tangentBundle_mfderiv_of_tendstoLocallyUniformlyOn hemb.isInducing
+    (u := fun n z ↦ u (z + (R (φ n), 0))) (isOpen_Ioi.prod isOpen_univ)
     ((hRφ.eventually_ge_atTop (a - r)).mono fun n hn ↦
       ((hu.mdifferentiableOn (by simp)).comp_add_right _).mono fun z hz ↦
         ⟨(sub_le_iff_le_add'.1 hn).trans_lt (by simpa using hz.1), mem_univ _⟩)
-    (hv.mono hsub) (hconv.mono hsub)
-    (fun α ↦ (hd α).mono (inter_subset_inter_left _ hsub)) (z₀ := z₀) ⟨hr, mem_univ _⟩ w
+    (hv.mono hsub) (hconv.mono hsub) (z₀ := z₀) ⟨hr, mem_univ _⟩
+    ((hd _).mono (inter_subset_inter_left _ hsub)) w
   exact key.congr fun p ↦ congrArg (fun L : ℝ × ℝ →L[ℝ] TangentSpace I _ ↦
     (⟨u (p.2 + (R (φ p.1), 0)), L w⟩ : TangentBundle I M)) (mfderiv_comp_add_right u _ _)
 
@@ -173,13 +173,14 @@ theorem tendsto_tangentBundle_mfderiv_atTop_of_floer (t : ℝ) (w : ℝ × ℝ) 
     hu hper hfl hint hx (tendsto_fst.comp hz)
   have hw : mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ x z.2) (0, t) w =
       w.2 • ω.hamiltonianVectorField (H t) (x t) := by
-    obtain ⟨h₁, h₂⟩ := mfderiv_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq
-      (v := fun z ↦ x z.2) (hv.mdifferentiable one_ne_zero (0, t)) (hvfl (0, t)) fun _ ↦ rfl
-    have hw' : w = w.1 • stdComplexLineReal + w.2 • stdComplexLineImag := by
-      simp [stdComplexLineReal_eq, stdComplexLineImag_eq]
-    refine (congrArg _ hw').trans ((map_add _ _ _).trans ?_)
-    refine (congrArg₂ (· + ·) (map_smul _ _ _) (map_smul _ _ _)).trans ?_
-    rw [h₁, h₂, smul_zero, zero_add]
+    -- The tangent space of `ℝ × ℝ` is `ℝ × ℝ`; `L` is the derivative as a map on `ℝ × ℝ` itself.
+    let L : ℝ × ℝ →L[ℝ] TangentSpace I (x t) :=
+      mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ x z.2) (0, t)
+    obtain ⟨h₁, h₂⟩ : L stdComplexLineReal = 0 ∧
+        L stdComplexLineImag = ω.hamiltonianVectorField (H t) (x t) :=
+      mfderiv_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq
+        (v := fun z ↦ x z.2) (hv.mdifferentiable one_ne_zero (0, t)) (hvfl (0, t)) fun _ ↦ rfl
+    exact (L.apply_stdComplexLine w).trans (by rw [h₁, h₂, smul_zero, zero_add])
   have hpts : Tendsto (fun n ↦ (n, ((0 : ℝ), (z (φ n)).2))) atTop (atTop ×ˢ 𝓝 ((0 : ℝ), t)) :=
     tendsto_id.prodMk (tendsto_const_nhds.prodMk_nhds
       (tendsto_snd.comp (hz.comp hφ.tendsto_atTop)))

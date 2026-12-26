@@ -48,9 +48,9 @@ In the chart at a point `α`, the equation becomes a coordinate Floer equation o
   `U` of parameters, as are the structures of families of punctured domains, is `Cⁿ` in the chart
   over `U` (`TauCeti.Floer.contDiffOn_almostComplexInChartAt`, and
   `TauCeti.Floer.contDiffOn_almostComplexInChartAt_almostComplexStructureAt` for families of
-  smooth structures). Conversely, a family which is `Cⁿ` in the charts over an open set `U` of
-  parameters is a `Cⁿ` section of the tangent endomorphism bundle at the points of `U × M`
-  (`TauCeti.Floer.contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt`).
+  smooth structures). Conversely, a family which is `Cⁿ` at a point in the chart there is a `Cⁿ`
+  section of the tangent endomorphism bundle at that point
+  (`TauCeti.Floer.contMDiffAt_mk_of_contDiffWithinAt_almostComplexInChartAt`).
 * For a nondegenerate `ω` and Hamiltonians `K(z)` which are jointly `C^(n+1)` in `z` and the
   target point, the Hamiltonian vector field in the chart is `C^n` on the chart target
   (`TauCeti.SmoothTwoForm.IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt`): it is
@@ -400,14 +400,14 @@ theorem contDiffOn_almostComplexInChartAt {Q : Type*} [NormedAddCommGroup Q] [No
     hJ).congr fun _ _ ↦ by rw [almostComplexInChartAt, hom_trivializationAt_apply]
 
 /-- **A family of almost complex structures which is `Cⁿ` in the charts of `M` is a `Cⁿ` section**
-of the bundle of endomorphisms of the tangent spaces, jointly in the parameter and the point, over
-an open set `U` of parameters. It suffices to know this in the chart at the point considered. This
-is the converse of `TauCeti.Floer.contDiffOn_almostComplexInChartAt`. -/
-theorem contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt [I.Boundaryless] {P : Type*}
+of the bundle of endomorphisms of the tangent spaces, jointly in the parameter and the point. At a
+point `(z, x)` it suffices to know this in the chart at `x`, within the range of the model with
+corners. This is the converse of `TauCeti.Floer.contDiffOn_almostComplexInChartAt`. -/
+theorem contMDiffAt_mk_of_contDiffWithinAt_almostComplexInChartAt {P : Type*}
     [NormedAddCommGroup P] [NormedSpace ℝ P] {n : ℕ∞}
-    {J : P → (x : M) → AlmostComplexStructure (TangentSpace I x)} {U : Set P} (hU : IsOpen U)
-    {z : P} (hz : z ∈ U) {x : M}
-    (hJ : ContDiffOn ℝ n (almostComplexInChartAt I x J) (U ×ˢ (extChartAt I x).target)) :
+    {J : P → (x : M) → AlmostComplexStructure (TangentSpace I x)} {z : P} {x : M}
+    (hJ : ContDiffWithinAt ℝ n (almostComplexInChartAt I x J) (univ ×ˢ range I)
+      (z, extChartAt I x x)) :
     ContMDiffAt (𝓘(ℝ, P).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
       (fun p : P × M ↦ TotalSpace.mk' (E →L[ℝ] E)
         (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) p.2
@@ -417,9 +417,10 @@ theorem contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt [I.Boundaryless] {P 
       (fun p : P × M ↦ (p.1, extChartAt I x p.2)) (z, x) :=
     contMDiffAt_fst.prodMk_space
       ((contMDiffAt_extChartAt.of_le (by exact_mod_cast le_top)).comp (z, x) contMDiffAt_snd)
-  have hmem : U ×ˢ (extChartAt I x).target ∈ 𝓝 (z, extChartAt I x x) :=
-    prod_mem_nhds (hU.mem_nhds hz) (extChartAt_target_mem_nhds x)
-  refine ((hJ.contDiffAt hmem).contMDiffAt.comp (z, x) hc).congr_of_eventuallyEq ?_
+  have hmaps : MapsTo (fun p : P × M ↦ (p.1, extChartAt I x p.2)) univ (univ ×ˢ range I) :=
+    fun p _ ↦ ⟨mem_univ _, by rw [extChartAt_coe]; exact mem_range_self _⟩
+  refine (contMDiffWithinAt_univ.1 (hJ.contMDiffWithinAt.comp (z, x) hc.contMDiffWithinAt
+    hmaps)).congr_of_eventuallyEq ?_
   filter_upwards [continuousAt_snd.preimage_mem_nhds
     (extChartAt_source_mem_nhds (I := I) x)] with p hp
   -- The coordinates of the bundle at `x` are those in which `J` is read in the chart at `x`.

@@ -218,14 +218,14 @@ end HasMFDerivAt
 
 namespace MDifferentiableOn
 
-variable {E F H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H] {I : ModelWithCorners ℝ F H}
+variable {𝕜 E F H M : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [TopologicalSpace H] {I : ModelWithCorners 𝕜 F H}
   [TopologicalSpace M] [ChartedSpace H M]
 
 /-- A translate `w ↦ u (w + c)` of a map differentiable on `U` is differentiable on the translate
 `(· + c) ⁻¹' U` of `U`. -/
-theorem comp_add_right {u : E → M} {U : Set E} (hu : MDifferentiableOn 𝓘(ℝ, E) I u U) (c : E) :
-    MDifferentiableOn 𝓘(ℝ, E) I (fun w ↦ u (w + c)) ((· + c) ⁻¹' U) :=
+theorem comp_add_right {u : E → M} {U : Set E} (hu : MDifferentiableOn 𝓘(𝕜, E) I u U) (c : E) :
+    MDifferentiableOn 𝓘(𝕜, E) I (fun w ↦ u (w + c)) ((· + c) ⁻¹' U) :=
   hu.comp (differentiable_id.add_const c).mdifferentiable.mdifferentiableOn fun _ hz ↦ hz
 
 end MDifferentiableOn
