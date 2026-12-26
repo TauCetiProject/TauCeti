@@ -180,7 +180,7 @@ theorem isPullback_affineBranchContraction :
     rw [← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp]
     exact congrArg (fun f : A →ₐ[R] B => CommRingCat.ofHom (f : A →+* B))
       (AlgHom.pullbackSnd_comp_branchContractionAlgHom εA εB)
-  exact AlgebraicGeometry.isPullback_spec_of_surjective
+  exact AlgebraicGeometry.isPullback_SpecMap_of_surjective_of_map_ker_eq
     (CommRingCat.ofHom (εA.pullbackSnd εB : εA.pullback εB →+* B))
     (CommRingCat.ofHom (algebraMap R B))
     (CommRingCat.ofHom (AlgHom.branchContractionAlgHom εA εB : A →+* εA.pullback εB))
