@@ -70,13 +70,6 @@ variable {E HM M G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 namespace Floer.PSSPlane
 
-/-- The end discs at two heights differ by a dilation: the end disc at the height `S` is the part of
-radius `exp (2π (S - R))` of the end disc at the height `R`. -/
-private theorem endDisc_eq_endDisc_exp_mul (p : PSSPlane) (S R r t : ℝ) :
-    p.endDisc S (r, t) = p.endDisc R (Real.exp (2 * π * (S - R)) * r, t) := by
-  rw [endDisc_eq_circleMap, endDisc_eq_circleMap,
-    show 2 * π * S = 2 * π * R + 2 * π * (S - R) by ring, Real.exp_add, mul_assoc]
-
 /-- **Two-forms over the end cylinder of a plane.** For a continuous two-form `φ` and a `C¹` map `u`
 of the plane, the integral of `φ` over the end loops of `u` between the heights `S` and `R`, that is
 over the rectangle `[S, R] × [0, 1]`, is `ε` times the difference of the integrals of `u^* φ` over
@@ -191,10 +184,11 @@ two-form on a closed manifold `M`. Let `K_s` and `K_t` be the components of a `C
 datum on the plane, and `J(z, x)` almost complex structures tamed by `ω`, `C²` in the charts of `M`.
 Suppose that beyond the height `T₀` of the end the datum is the perturbation of the PSS plane `p`
 given by a `C³` Hamiltonian `H` of period one whose one-periodic orbits are isolated, and the
-structure is `J_∞(t)`, where `φ` is the end lift of the positive plane and `J(φ(s, t)) = J_∞(t)`
-for `s ≥ T₀`. Then for every closed `C¹` two-form `φ` on `M` and every `E₀` there is a constant `C`
-such that `‖∫_{D_R} u^* φ‖ ≤ C` for every solution `u` of the Floer equation `(du - X_K)^{0,1} = 0`
-on the plane of energy at most `E₀` and every disc `D_R = {‖w‖ ≤ exp (2πR)}`. -/
+structure is `J_∞(t)`: for either sign of `p`, `J(ℓ(s, t), x) = J_∞(t, x)` for `s ≥ T₀`, where `ℓ`
+is the end lift of the positive plane in real coordinates. Then for every closed `C¹` two-form `φ`
+on `M` and every `E₀` there is a constant `C` such that `‖∫_{D_R} u^* φ‖ ≤ C` for every solution `u`
+of the Floer equation `(du - X_K)^{0,1} = 0` on the plane of energy at most `E₀` and every disc
+`D_R = {‖w‖ ≤ exp (2πR)}`. -/
 theorem IsNondegenerate.exists_forall_norm_setIntegral_closedBall_le_of_floer
     (hω : ω.IsNondegenerate) (p : PSSPlane) (hφ : IsSmoothForm I 1 φ) (hdφ : mextDeriv φ = 0)
     (hKs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Ks))

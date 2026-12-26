@@ -125,9 +125,11 @@ nondegenerate two-form on a closed manifold `M`, let `K_s` and `K_t` be the comp
 perturbation datum on the plane, and `J(z, x)` almost complex structures tamed by `ω` and `C²` in
 the charts of `M`. Suppose that beyond the height `T₀` of the end the datum is the perturbation of
 the PSS plane `p` given by a `C³` Hamiltonian `H` of period one with isolated one-periodic orbits,
-and the structure is `J_∞(t)`. Let `v_i` be smooth solutions of the Floer equation
-`(dv - X_K)^{0,1} = 0` of energy at most `E₀`, whose end loops converge to a contractible loop `γ`,
-in `C¹` through charts of `M`. Then the planes `v_i` have only finitely many cap classes.
+and the structure is `J_∞(t)`: for either sign of `p`, `J(ℓ(s, t), x) = J_∞(t, x)` for `s ≥ T₀`,
+where `ℓ` is the end lift of the positive plane in real coordinates. Let `v_i` be smooth solutions
+of the Floer equation `(dv - X_K)^{0,1} = 0` of energy at most `E₀`, whose end loops converge to a
+contractible loop `γ`, in `C¹` through charts of `M`. Then the planes `v_i` have only finitely many
+cap classes.
 
 The homomorphisms `a` and `c` on `H₂(M; ℤ)` that define the cap classes are arbitrary; in
 particular the periods of `a` may be dense, and `ω` need not be closed. -/
@@ -182,11 +184,13 @@ perturbation of the PSS plane `p` given by a `C³` Hamiltonian `H` of period one
 one-periodic orbits, and `δ = δ_s ds + δ_t dt` a `C¹` perturbation vanishing off a compact set `D`
 contained in an open set `U` of the pole disc `‖w‖ ≤ exp (2π)`. Let `J(z, x)` be almost complex
 structures tamed by `ω`, `C²` in the charts of `M`, and equal to `J_∞(t)` beyond the height `T₀` of
-the end. Let `v_i` be smooth solutions of the Floer equation `(dv - X_{K + δ})^{0,1} = 0` with
-integrable energy and area densities, whose end loops converge to `γ` in `C¹` through charts of `M`,
-and let `κ` be a cap class of `γ`. Then for every `L` only finitely many classes `A` in the
-spherical period group with `ε a(A) < L`, where `ε` is the sign of the end of `p`, are represented
-by a solution, that is, of the form `A = κ -ᵥ u_i` for the cap class `u_i` of `v_i`.
+the end: for either sign of `p`, `J(ℓ(s, t), x) = J_∞(t, x)` for `s ≥ T₀`, where `ℓ` is the end lift
+of the positive plane in real coordinates. Let `v_i` be smooth solutions of the Floer equation
+`(dv - X_{K + δ})^{0,1} = 0` with integrable energy and area densities, whose end loops converge to
+`γ` in `C¹` through charts of `M`, and let `κ` be a cap class of `γ`. Then for every `L` only
+finitely many classes `A` in the spherical period group with `ε a(A) < L`, where `ε` is the sign of
+the end of `p`, are represented by a solution, that is, of the form `A = κ -ᵥ u_i` for the cap class
+`u_i` of `v_i`.
 
 No bound on the energy is assumed, and the areas of the spherical classes may be dense in `ℝ`. For
 coefficients `n(A)` that count solutions in the class `A` this says that only finitely many `A` with
