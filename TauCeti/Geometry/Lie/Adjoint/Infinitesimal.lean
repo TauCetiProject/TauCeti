@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Lie.Adjoint.Exponential.Basic
 import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
 import TauCeti.Geometry.Lie.InvariantVectorField.Commutation
+import TauCeti.Geometry.Lie.InvariantVectorField.Deriv
 import TauCeti.Geometry.Lie.Tangent.LieEquiv
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Manifold.VectorField.Regularity
@@ -30,9 +31,7 @@ to the derivation-valued group adjoint representation.
 
 ## References
 
-* The two-parameter Clairaut argument adapts
-  `TauCeti.Lie.mvfderiv_mulRightInvariantVectorField_mulInvariantVectorField_commute`; its
-  mixed-partial step uses `TauCeti.Analysis.Calculus.ParametricFDeriv`, which in turn adapts
+* The mixed-partial step uses `TauCeti.Analysis.Calculus.ParametricFDeriv`, which adapts
   Sébastien Gouëzel's `ContDiffAt.isSymmSndFDerivAt`.
 -/
 
@@ -145,9 +144,14 @@ private theorem mvfderiv_conjugationGenerator_eq_bracket
     (RXf.contMDiff.mdifferentiable (by simp)).mdifferentiableAt
     (LXf.contMDiff.mdifferentiable (by simp)).mdifferentiableAt]
   simp only [sub_apply]
-  have hcomm :=
-    mvfderiv_mulRightInvariantVectorField_mulInvariantVectorField_commute f (1 : G) X Y
-  rw [mulRightInvariantVectorField_one, mulInvariantVectorField_one] at hcomm
+  have hL : (LYf : G → ℝ) = frameDeriv I mulInvariantVectorField Y f := funext fun g ↦ by
+    rw [frameDeriv_apply, tangentToLeftInvariantDerivation_apply]
+  have hR : (RXf : G → ℝ) = frameDeriv I mulRightInvariantVectorField X f := funext fun g ↦ by
+    rw [frameDeriv_apply, rightInvariantDerivative_apply]
+  have hcomm := congrFun (frameDeriv_mulRightInvariantVectorField_mulInvariantVectorField_comm X Y
+    (f.contMDiff.of_le (by simp))) 1
+  rw [← hL, ← hR, frameDeriv_apply, frameDeriv_apply, mulRightInvariantVectorField_one,
+    mulInvariantVectorField_one] at hcomm
   rw [← hcomm]
   have hbridge := congrArg
     (fun D : LeftInvariantDerivation I G => D f 1)

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.Algebra.Group.Basic
+public import TauCeti.Analysis.Asymptotics.RapidDecay
 import Mathlib.Analysis.Normed.Group.Continuity
 import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Topology.Order.Compact
@@ -46,6 +47,11 @@ Growth conditions that allow every exponent see a height only up to polynomial e
   to zero along every filter along which the height tends to infinity.
 * `TauCeti.GroupHeight.const_mem_rapidlyDecreasing_iff`: if the height is unbounded, the only
   rapidly decreasing constant function is zero.
+* `TauCeti.GroupHeight.PolyLE.rapidlyDecreasing_le`: the rapidly decreasing functions depend on the
+  height only up to polynomial equivalence. They are preserved by translations and inversion
+  (`TauCeti.GroupHeight.comp_mul_right_mem_rapidlyDecreasing`,
+  `TauCeti.GroupHeight.comp_mul_left_mem_rapidlyDecreasing`,
+  `TauCeti.GroupHeight.comp_inv_mem_rapidlyDecreasing`).
 -/
 
 public section
@@ -156,47 +162,56 @@ theorem pow_mul_norm_add_le {F : Type*} [SeminormedAddGroup F] (r : ℕ) (x : G)
 variable (𝕜 F : Type*) [NormedField 𝕜] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
 
 /-- The functions `f : G → F` which are **rapidly decreasing** relative to the height `H`: the
-function `H x ^ r * ‖f x‖` is bounded for every `r`. -/
+function `H x ^ r * ‖f x‖` is bounded for every `r` (`TauCeti.HasRapidDecay`). -/
 def rapidlyDecreasing : Submodule 𝕜 (G → F) where
-  carrier := {f | ∀ r : ℕ, ∃ C : ℝ, ∀ x, H x ^ r * ‖f x‖ ≤ C}
-  add_mem' {f f'} hf hf' r := by
-    obtain ⟨C, hC⟩ := hf r
-    obtain ⟨C', hC'⟩ := hf' r
-    exact ⟨C + C', fun x ↦ (H.pow_mul_norm_add_le r x _ _).trans (add_le_add (hC x) (hC' x))⟩
-  zero_mem' r := ⟨0, fun x ↦ by simp⟩
-  smul_mem' c f hf r := by
-    obtain ⟨C, hC⟩ := hf r
-    refine ⟨‖c‖ * C, fun x ↦ ?_⟩
-    rw [Pi.smul_apply, norm_smul, mul_left_comm]
-    exact mul_le_mul_of_nonneg_left (hC x) (norm_nonneg c)
+  carrier := {f | HasRapidDecay H f}
+  add_mem' hf hf' := hf.add hf' H.nonneg
+  zero_mem' := hasRapidDecay_zero
+  smul_mem' c _ hf := hf.const_smul H.nonneg c
 
 variable {𝕜 F H}
 
+/-- The rapidly decreasing functions are those of rapid decay in the sense of
+`TauCeti.HasRapidDecay`. -/
+theorem mem_rapidlyDecreasing_iff_hasRapidDecay {f : G → F} :
+    f ∈ H.rapidlyDecreasing 𝕜 F ↔ HasRapidDecay H f :=
+  Iff.rfl
+
 theorem mem_rapidlyDecreasing {f : G → F} :
     f ∈ H.rapidlyDecreasing 𝕜 F ↔ ∀ r : ℕ, ∃ C : ℝ, ∀ x, H x ^ r * ‖f x‖ ≤ C :=
-  Iff.rfl
+  hasRapidDecay_iff
 
 /-- A rapidly decreasing function tends to zero along every filter along which the height tends to
 infinity, for instance at infinity if the height is proper. -/
 theorem tendsto_zero_of_mem_rapidlyDecreasing {f : G → F} (hf : f ∈ H.rapidlyDecreasing 𝕜 F)
-    {l : Filter G} (hl : Tendsto H l atTop) : Tendsto f l (𝓝 0) := by
-  obtain ⟨C, hC⟩ := mem_rapidlyDecreasing.1 hf 1
-  refine squeeze_zero_norm (fun x ↦ ?_) (tendsto_const_nhds.div_atTop hl : Tendsto (C / H ·) l _)
-  rw [le_div_iff₀' (H.pos x)]
-  simpa using hC x
+    {l : Filter G} (hl : Tendsto H l atTop) : Tendsto f l (𝓝 0) :=
+  (mem_rapidlyDecreasing_iff_hasRapidDecay.1 hf).tendsto_zero hl
 
 /-- **Constants are not rapidly decreasing** relative to an unbounded height, except zero. -/
 theorem const_mem_rapidlyDecreasing_iff {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     (hH : ¬ BddAbove (Set.range H)) {c : F} :
-    (fun _ ↦ c) ∈ H.rapidlyDecreasing 𝕜 F ↔ c = 0 := by
-  refine ⟨fun hc ↦ ?_, ?_⟩
-  · by_contra h0
-    obtain ⟨C, hC⟩ := mem_rapidlyDecreasing.1 hc 1
-    refine hH ⟨C / ‖c‖, Set.forall_mem_range.2 fun x ↦ ?_⟩
-    rw [le_div_iff₀ (norm_pos_iff.2 h0)]
-    simpa using hC x
-  · rintro rfl
-    exact zero_mem _
+    (fun _ ↦ c) ∈ H.rapidlyDecreasing 𝕜 F ↔ c = 0 :=
+  mem_rapidlyDecreasing_iff_hasRapidDecay.trans (hasRapidDecay_const_iff hH)
+
+/-- Right translates of rapidly decreasing functions are rapidly decreasing. -/
+theorem comp_mul_right_mem_rapidlyDecreasing {f : G → F} (hf : f ∈ H.rapidlyDecreasing 𝕜 F)
+    (y : G) : (fun x ↦ f (x * y)) ∈ H.rapidlyDecreasing 𝕜 F := by
+  obtain ⟨C, -, hC⟩ := H.exists_mul_le
+  exact HasRapidDecay.comp_of_le (C := C * H y⁻¹) (N := 1) hf H.nonneg H.nonneg fun x ↦ by
+    simpa [mul_assoc, mul_comm (H y⁻¹)] using hC (x * y) y⁻¹
+
+/-- Left translates of rapidly decreasing functions are rapidly decreasing. -/
+theorem comp_mul_left_mem_rapidlyDecreasing {f : G → F} (hf : f ∈ H.rapidlyDecreasing 𝕜 F)
+    (y : G) : (fun x ↦ f (y * x)) ∈ H.rapidlyDecreasing 𝕜 F := by
+  obtain ⟨C, -, hC⟩ := H.exists_mul_le
+  exact HasRapidDecay.comp_of_le (C := C * H y⁻¹) (N := 1) hf H.nonneg H.nonneg fun x ↦ by
+    simpa [mul_assoc] using hC y⁻¹ (y * x)
+
+/-- Inversion preserves the rapidly decreasing functions. -/
+theorem comp_inv_mem_rapidlyDecreasing {f : G → F} (hf : f ∈ H.rapidlyDecreasing 𝕜 F) :
+    (fun x ↦ f x⁻¹) ∈ H.rapidlyDecreasing 𝕜 F := by
+  obtain ⟨C, N, -, hC⟩ := H.exists_inv_le
+  exact HasRapidDecay.comp_of_le hf H.nonneg H.nonneg fun x ↦ by simpa using hC x⁻¹
 
 end RapidlyDecreasing
 
@@ -230,6 +245,14 @@ theorem PolyLE.trans (h : PolyLE H H') (h' : PolyLE H' H'') : PolyLE H H'' := by
   refine ⟨C * D ^ N, M * N, fun x ↦ (hC x).trans ?_⟩
   rw [mul_assoc, pow_mul, ← mul_pow]
   exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (H'.nonneg x) (hD x) N) hC0.le
+
+/-- **A larger height has fewer rapidly decreasing functions**: if `H'` is polynomially dominated by
+`H`, the functions rapidly decreasing relative to `H` are so relative to `H'`. -/
+theorem PolyLE.rapidlyDecreasing_le (h : PolyLE H' H) (𝕜 F : Type*) [NormedField 𝕜]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] :
+    H.rapidlyDecreasing 𝕜 F ≤ H'.rapidlyDecreasing 𝕜 F := fun _ hf ↦ by
+  obtain ⟨C, N, hC⟩ := h
+  exact HasRapidDecay.comp_of_le (φ := id) hf H.nonneg H'.nonneg hC
 
 /-- On a compact group every height is polynomially dominated by every other: heights on a compact
 group are bounded. -/

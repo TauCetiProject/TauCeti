@@ -20,10 +20,11 @@ nontrivially normed field, multiplication `G × G → G` relates the horizontal 
 right-invariant field of `X` and the vertical lift of the left-invariant field of `Y` to these two
 fields, and the lifts commute.
 
-On a real Lie group the same symmetry is given for the exponential lines: the two partial
-derivatives of `(s, t) ↦ f (exp(sX) g exp(tY))` are the right- and left-invariant derivatives of
-`f`, and Clairaut symmetry shows that the corresponding derivations of smooth scalar functions
-commute.
+On a real Lie group the two partial derivatives of `(s, t) ↦ f (exp(sX) g exp(tY))` are the right-
+and left-invariant derivatives of `f`.
+
+That differentiation of functions along these fields commutes is
+`TauCeti.frameDeriv_mulRightInvariantVectorField_mulInvariantVectorField_comm`.
 
 ## Main results
 
@@ -36,8 +37,6 @@ commute.
 * `spatialFDeriv_mulInvariantExp_mul_mulInvariantExp` and
   `timeFDeriv_mulInvariantExp_mul_mulInvariantExp`: identify its two partial derivatives with
   left- and right-invariant differentiation.
-* `mvfderiv_mulRightInvariantVectorField_mulInvariantVectorField_commute`: left- and
-  right-invariant scalar differentiation commute at every group point.
 -/
 
 public section
@@ -204,48 +203,6 @@ theorem timeFDeriv_mulInvariantExp_mul_mulInvariantExp
     exact hdirection
   rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   exact hpartial.unique hdirection'
-
-/-- Left- and right-invariant scalar differentiation commute at every group point. -/
-theorem mvfderiv_mulRightInvariantVectorField_mulInvariantVectorField_commute
-    (f : C^∞⟮I, G; ℝ⟯) (g : G) (X Y : GroupLieAlgebra I G) :
-    mvfderiv I (tangentToLeftInvariantDerivation Y f) g
-        (mulRightInvariantVectorField X g) =
-      mvfderiv I (rightInvariantDerivative X f) g
-        (mulInvariantVectorField Y g) := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  let γX : ℝ → G := fun t => mulInvariantExp (I := I) (G := G) (t • X)
-  let γY : ℝ → G := fun t => mulInvariantExp (I := I) (G := G) (t • Y)
-  let F : ℝ × ℝ → ℝ := fun p => f (γX p.1 * g * γY p.2)
-  let LYf := tangentToLeftInvariantDerivation (I := I) (G := G) Y f
-  let RXf := rightInvariantDerivative (I := I) X f
-  have hF : ContDiff ℝ 2 F :=
-    (contDiff_comp_mulInvariantExp_mul_mulInvariantExp f.contMDiff g X Y).of_le
-      (by simp)
-  -- Identify the two partial derivatives with the invariant directional derivatives.
-  have hspaceFun : (fun s => spatialFDeriv (𝕜 := ℝ) F 0 s 1) =
-      fun s => LYf (γX s * g) := by
-    funext s
-    simpa only [LYf, tangentToLeftInvariantDerivation_apply] using
-      spatialFDeriv_mulInvariantExp_mul_mulInvariantExp f g X Y s
-  have htimeFun : timeFDeriv F 0 =
-      fun t => RXf (g * γY t) := by
-    funext t
-    simpa only [RXf, rightInvariantDerivative_apply] using
-      timeFDeriv_mulInvariantExp_mul_mulInvariantExp f g X Y t
-  -- Clairaut symmetry equates the derivatives of those two partial-derivative functions.
-  have hFmin : ContDiffAt ℝ (minSmoothness ℝ 2) F (0, 0) := by
-    simpa using hF.contDiffAt
-  have hmixed := deriv_spatialFDeriv_apply (F := F) (x := (0 : ℝ)) (w := (1 : ℝ)) hFmin
-  rw [hspaceFun, htimeFun, fderiv_apply_one_eq_deriv] at hmixed
-  -- Transport the two one-variable derivatives back to manifold derivatives at `g`.
-  have hLY := HasMFDerivAt.hasDerivAt_comp_mulInvariantExp_smul_mul_zero
-    (LYf.contMDiff.mdifferentiable (by simp) g |>.hasMFDerivAt) X
-  have hRX := HasMFDerivAt.hasDerivAt_comp_mul_mulInvariantExp_smul_zero
-    (RXf.contMDiff.mdifferentiable (by simp) g |>.hasMFDerivAt) Y
-  rw [hLY.deriv, hRX.deriv] at hmixed
-  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
-    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
-  exact hmixed
 
 end Complete
 

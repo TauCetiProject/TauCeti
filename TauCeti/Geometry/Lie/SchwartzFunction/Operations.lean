@@ -38,6 +38,7 @@ The conventions are those of test functions on `G` (`TauCeti.LieTestFunction`).
 
 ## Main results
 
+* `TauCeti.GroupHeight.PolyLE.schwartzSubmodule_le`: a larger height has fewer Schwartz functions.
 * `TauCeti.LieSchwartzFunction.leftDeriv_leftTranslate`,
   `TauCeti.LieSchwartzFunction.rightDeriv_rightTranslate`: translations transform the derivatives
   through the adjoint representation.
@@ -98,6 +99,14 @@ private theorem exists_continuous_seminorm_of_comp
         mul_le_mul_of_nonneg_left (le_seminorm _ w' v' f _) (pow_nonneg hK r)
 
 /-! ### Independence of the height -/
+
+/-- **A larger height has fewer Schwartz functions**: if the height `H'` is polynomially dominated
+by `H`, the Schwartz functions relative to `H` are Schwartz functions relative to `H'`. -/
+theorem _root_.TauCeti.GroupHeight.PolyLE.schwartzSubmodule_le (h : H'.PolyLE H) :
+    schwartzSubmodule I H ≤ schwartzSubmodule I H' := fun _ hf ↦
+  mem_schwartzSubmodule.2 fun r w v ↦ GroupHeight.mem_rapidlyDecreasing.1
+    (h.rapidlyDecreasing_le ℂ ℂ <| GroupHeight.mem_rapidlyDecreasing.2 fun r ↦
+      mem_schwartzSubmodule.1 hf r w v) r
 
 /-- If the height `H'` is polynomially dominated by `H`, then a Schwartz function relative to `H`
 is one relative to `H'`, and this inclusion is continuous. -/
@@ -324,6 +333,14 @@ theorem leftTranslate_rightTranslate (x y : G) (f : LieSchwartzFunction I H) :
     leftTranslate x (rightTranslate y f) = rightTranslate y (leftTranslate x f) :=
   ext fun g ↦ by simp [mul_assoc]
 
+theorem leftTranslate_ofPolyLE (h : H'.PolyLE H) (y : G) (f : LieSchwartzFunction I H) :
+    leftTranslate y (ofPolyLE h f) = ofPolyLE h (leftTranslate y f) :=
+  ext fun g ↦ by simp
+
+theorem rightTranslate_ofPolyLE (h : H'.PolyLE H) (y : G) (f : LieSchwartzFunction I H) :
+    rightTranslate y (ofPolyLE h f) = ofPolyLE h (rightTranslate y f) :=
+  ext fun g ↦ by simp
+
 /-- Right differentiation commutes with left translation. -/
 theorem rightDeriv_leftTranslate (X : GroupLieAlgebra I G) (y : G) (f : LieSchwartzFunction I H) :
     rightDeriv X (leftTranslate y f) = leftTranslate y (rightDeriv X f) := by
@@ -396,6 +413,10 @@ theorem conj_rightTranslate (y : G) (f : LieSchwartzFunction I H) :
     conj (rightTranslate y f) = rightTranslate y (conj f) :=
   ext fun g ↦ by simp
 
+theorem conj_ofPolyLE (h : H'.PolyLE H) (f : LieSchwartzFunction I H) :
+    conj (ofPolyLE h f) = ofPolyLE h (conj f) :=
+  ext fun g ↦ by simp
+
 /-- Right differentiation commutes with complex conjugation. -/
 theorem rightDeriv_conj (X : GroupLieAlgebra I G) (f : LieSchwartzFunction I H) :
     rightDeriv X (conj f) = conj (rightDeriv X f) :=
@@ -437,6 +458,10 @@ theorem inversion_rightTranslate (y : G) (f : LieSchwartzFunction I H) :
   ext fun g ↦ by simp
 
 theorem conj_inversion (f : LieSchwartzFunction I H) : conj (inversion f) = inversion (conj f) :=
+  ext fun g ↦ by simp
+
+theorem inversion_ofPolyLE (h : H'.PolyLE H) (f : LieSchwartzFunction I H) :
+    inversion (ofPolyLE h f) = ofPolyLE h (inversion f) :=
   ext fun g ↦ by simp
 
 /-- **Inversion exchanges left and right differentiation**: `L_X (f (·⁻¹)) = -(R_X f) (·⁻¹)`. -/
@@ -481,6 +506,10 @@ theorem involution_leftTranslate (y : G) (f : LieSchwartzFunction I H) :
 
 theorem involution_rightTranslate (y : G) (f : LieSchwartzFunction I H) :
     involution (rightTranslate y f) = leftTranslate y (involution f) :=
+  ext fun g ↦ by simp
+
+theorem involution_ofPolyLE (h : H'.PolyLE H) (f : LieSchwartzFunction I H) :
+    involution (ofPolyLE h f) = ofPolyLE h (involution f) :=
   ext fun g ↦ by simp
 
 /-- **The involution exchanges left and right differentiation**: `L_X (f^*) = -(R_X f)^*`. -/

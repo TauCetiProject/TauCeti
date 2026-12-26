@@ -35,7 +35,8 @@ bounded because `R_v` is continuous on the fixed-support space.
 
 * `TauCeti.LieSchwartzFunction.leftDeriv_ofTestFunction`,
   `TauCeti.LieSchwartzFunction.rightDeriv_ofTestFunction`: the inclusion commutes with left and
-  right differentiation.
+  right differentiation. It also commutes with translations, conjugation, inversion and the
+  involution, for instance `TauCeti.LieSchwartzFunction.involution_ofTestFunction`.
 
 ## References
 
@@ -143,6 +144,33 @@ theorem rightDeriv_ofTestFunction (X : GroupLieAlgebra I G) (a : LieTestFunction
     rightDeriv X (ofTestFunction I H a) = ofTestFunction I H (LieTestFunction.rightDeriv X a) := by
   rw [← DFunLike.coe_fn_eq, coe_rightDeriv, funext (ofTestFunction_apply a),
     funext (ofTestFunction_apply _), LieTestFunction.coe_rightDeriv]
+
+/-- The inclusion of the test functions commutes with left translation. -/
+theorem leftTranslate_ofTestFunction (y : G) (a : LieTestFunction I G) :
+    leftTranslate y (ofTestFunction I H a) =
+      ofTestFunction I H (LieTestFunction.leftTranslate y a) :=
+  ext fun g ↦ by simp
+
+/-- The inclusion of the test functions commutes with right translation. -/
+theorem rightTranslate_ofTestFunction (y : G) (a : LieTestFunction I G) :
+    rightTranslate y (ofTestFunction I H a) =
+      ofTestFunction I H (LieTestFunction.rightTranslate y a) :=
+  ext fun g ↦ by simp
+
+/-- The inclusion of the test functions commutes with complex conjugation. -/
+theorem conj_ofTestFunction (a : LieTestFunction I G) :
+    conj (ofTestFunction I H a) = ofTestFunction I H (LieTestFunction.conj a) :=
+  ext fun g ↦ by simp
+
+/-- The inclusion of the test functions commutes with inversion. -/
+theorem inversion_ofTestFunction [CompleteSpace E] (a : LieTestFunction I G) :
+    inversion (ofTestFunction I H a) = ofTestFunction I H (LieTestFunction.inversion a) :=
+  ext fun g ↦ by simp
+
+/-- The inclusion of the test functions commutes with the involution. -/
+theorem involution_ofTestFunction [CompleteSpace E] (a : LieTestFunction I G) :
+    involution (ofTestFunction I H a) = ofTestFunction I H (LieTestFunction.involution a) :=
+  ext fun g ↦ by simp
 
 /-! ### Compact groups -/
 
