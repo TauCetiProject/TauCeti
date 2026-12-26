@@ -130,6 +130,17 @@ theorem pow_mem_unipotentConePoints {g : WithConv (H →ₐ[k] A)}
     (convPow_id_apply_mem_classFunctions hf n), ← AlgHom.convOne_apply (A := A),
     AlgHom.ofConv_convPow_id_apply, one_pow, AlgHom.convOne_apply]
 
+/-- The unipotent cone is stable under inversion. -/
+@[simp]
+theorem inv_mem_unipotentConePoints_iff {g : WithConv (H →ₐ[k] A)} :
+    g⁻¹ ∈ unipotentConePoints k H A ↔ g ∈ unipotentConePoints k H A := by
+  have h {x : WithConv (H →ₐ[k] A)} (hx : x ∈ unipotentConePoints k H A) :
+      x⁻¹ ∈ unipotentConePoints k H A := by
+    refine mem_unipotentConePoints.mpr fun f hf ↦ ?_
+    rw [algHom_inv_apply, mem_unipotentConePoints.mp hx _ (antipode_mem_classFunctions hf),
+      _root_.HopfAlgebra.counit_antipode]
+  exact ⟨fun hg ↦ inv_inv g ▸ h hg, h⟩
+
 /-- The unipotent cone is stable under conjugation. -/
 @[simp]
 theorem mul_mul_inv_mem_unipotentConePoints_iff {g x : WithConv (H →ₐ[k] A)} :

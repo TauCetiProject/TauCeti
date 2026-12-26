@@ -37,6 +37,9 @@ The last statement is the surjectivity of `O(G)^G → O(𝔤)^G` on homogeneous 
 `uⁿ` is equivariant from the conjugation action to the adjoint action, and an equivariant
 surjection of comodules is surjective on invariants if the group is linearly reductive.
 
+The second statement and the formulas for the values of `uⁿ h` do not use inverses in `G`. They are
+proved for commutative bialgebras over a commutative ring with finite projective cotangent space.
+
 ## Main declarations
 
 * `TauCeti.tangentPolynomial`: the generic tangent vector.
@@ -64,14 +67,12 @@ universe u
 
 attribute [local instance] Derivation.adjointComodule
 
-variable {k H : Type u}
+section Bialgebra
+
+variable {k H : Type*} [CommRing k] [CommRing H] [_root_.Bialgebra k H]
 
 local notation "𝔤" => Module.Dual k (Bialgebra.CotangentSpace k H)
 local notation "P" => SymmetricAlgebra k (Module.Dual k 𝔤)
-
-section CommRing
-
-variable [CommRing k] [CommRing H] [HopfAlgebra k H]
 
 variable (k H) in
 /-- **The generic tangent vector**: the linear map `H → O(𝔤)` that sends a function `h` on the group
@@ -107,12 +108,8 @@ theorem algebraMapInv_convPow_tangentPolynomial_apply {n : ℕ} (hn : n ≠ 0) (
   rw [← AlgHom.toLinearMap_apply, ← LinearMap.comp_apply, ← AlgHom.convPostcomp_apply_ofConv,
     map_pow, h₀, zero_pow hn, ofConv_zero, LinearMap.zero_apply]
 
-end CommRing
-
-section Field
-
-variable [Field k] [CommRing H] [HopfAlgebra k H] {A : Type*} [CommRing A] [Algebra k A]
-  [Module.Finite k (Bialgebra.CotangentSpace k H)]
+variable {A : Type*} [CommRing A] [Algebra k A] [Module.Finite k (Bialgebra.CotangentSpace k H)]
+  [Module.Projective k (Bialgebra.CotangentSpace k H)]
 
 /-- **The generic tangent vector specializes to every tangent vector**: its value at `z ∈ A ⊗ 𝔤` is
 the tangent vector `z`, as a linear map `H → A`. -/
@@ -143,6 +140,41 @@ theorem lift_convPow_tangentPolynomial_apply (z : A ⊗[k] 𝔤) (n : ℕ) (h : 
   rw [← convPostcomp_lift_tangentPolynomial, ← map_pow, AlgHom.convPostcomp_apply_ofConv,
     LinearMap.comp_apply, AlgHom.toLinearMap_apply]
 
+/-- **Every homogeneous polynomial on the Lie algebra is a Taylor polynomial** of a function on the
+group, if the base ring contains `ℚ`. -/
+theorem exists_convPow_tangentPolynomial_apply_eq [Algebra ℚ k] {n : ℕ} {p : P}
+    (hp : p ∈ SymmetricAlgebra.homogeneousSubmodule k (Module.Dual k 𝔤) n) :
+    ∃ h : H, (tangentPolynomial k H ^ n).ofConv h = p := by
+  rw [SymmetricAlgebra.homogeneousSubmodule_eq_span] at hp
+  suffices hle : _ ≤ LinearMap.range (tangentPolynomial k H ^ n).ofConv from hle hp
+  rw [Submodule.span_le]
+  rintro _ ⟨l, hl, rfl⟩
+  -- A linear function on `𝔤` is the differential of a function that vanishes at the identity.
+  have hsurj (φ : Module.Dual k 𝔤) : ∃ h : H, Coalgebra.counit (R := k) h = 0 ∧
+      (tangentPolynomial k H).ofConv h = SymmetricAlgebra.ι k _ φ := by
+    obtain ⟨c, rfl⟩ := (Module.evalEquiv k (Bialgebra.CotangentSpace k H)).surjective φ
+    obtain ⟨h, rfl⟩ := Bialgebra.cotangentMap_surjective (R := k) (A := H) c
+    refine ⟨h - algebraMap k H (Coalgebra.counit h), by simp, ?_⟩
+    simp [tangentPolynomial_apply, Algebra.algebraMap_eq_smul_one]
+  choose s hs₀ hs using hsurj
+  refine ⟨algebraMap ℚ k (n.factorial : ℚ)⁻¹ • (l.map s).prod, ?_⟩
+  have h := pow_length_apply_prod_of_comp_mul' toConv_tangentPolynomial_comp_mul' (l := l.map s)
+    (by simpa using fun a _ ↦ hs₀ a)
+  rw [List.length_map, hl, List.map_map] at h
+  rw [map_smul, h, ← Nat.cast_smul_eq_nsmul k, smul_smul, ← map_natCast (algebraMap ℚ k), ← map_mul,
+    inv_mul_cancel₀ (by exact_mod_cast n.factorial_ne_zero), map_one, one_smul]
+  simp only [Function.comp_def, hs]
+
+end Bialgebra
+
+section Field
+
+variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H] {A : Type*} [CommRing A]
+  [Algebra k A] [Module.Finite k (Bialgebra.CotangentSpace k H)]
+
+local notation "𝔤" => Module.Dual k (Bialgebra.CotangentSpace k H)
+local notation "P" => SymmetricAlgebra k (Module.Dual k 𝔤)
+
 /-- The convolution powers of `Ad(g) z` are the conjugates by `g` of the convolution powers of
 `z`. -/
 private theorem toConv_tangentScalarExtensionEquiv_endOfPoint_pow (z : A ⊗[k] 𝔤)
@@ -170,31 +202,6 @@ theorem convPow_tangentPolynomial_apply_mem_adjointInvariantPolynomials {f : H}
   rw [lift_convPow_tangentPolynomial_apply, lift_convPow_tangentPolynomial_apply,
     ← ofConv_toConv g, toConv_tangentScalarExtensionEquiv_endOfPoint_pow,
     HopfAlgebra.convMul_convMul_inv_apply_of_mem_classFunctions _ _ hf]
-
-/-- **Every homogeneous polynomial on the Lie algebra is a Taylor polynomial** of a function on the
-group, in characteristic zero. -/
-theorem exists_convPow_tangentPolynomial_apply_eq [CharZero k] {n : ℕ} {p : P}
-    (hp : p ∈ SymmetricAlgebra.homogeneousSubmodule k (Module.Dual k 𝔤) n) :
-    ∃ h : H, (tangentPolynomial k H ^ n).ofConv h = p := by
-  rw [SymmetricAlgebra.homogeneousSubmodule_eq_span] at hp
-  suffices hle : _ ≤ LinearMap.range (tangentPolynomial k H ^ n).ofConv from hle hp
-  rw [Submodule.span_le]
-  rintro _ ⟨l, hl, rfl⟩
-  -- A linear function on `𝔤` is the differential of a function that vanishes at the identity.
-  have hsurj (φ : Module.Dual k 𝔤) : ∃ h : H, Coalgebra.counit (R := k) h = 0 ∧
-      (tangentPolynomial k H).ofConv h = SymmetricAlgebra.ι k _ φ := by
-    obtain ⟨c, rfl⟩ := (Module.evalEquiv k (Bialgebra.CotangentSpace k H)).surjective φ
-    obtain ⟨h, rfl⟩ := Bialgebra.cotangentMap_surjective (R := k) (A := H) c
-    refine ⟨h - algebraMap k H (Coalgebra.counit h), by simp, ?_⟩
-    simp [tangentPolynomial_apply, Algebra.algebraMap_eq_smul_one]
-  choose s hs₀ hs using hsurj
-  refine ⟨(n.factorial : k)⁻¹ • (l.map s).prod, ?_⟩
-  have h := pow_length_apply_prod_of_comp_mul' toConv_tangentPolynomial_comp_mul' (l := l.map s)
-    (by simpa using fun a _ ↦ hs₀ a)
-  rw [List.length_map, hl, List.map_map] at h
-  rw [map_smul, h, ← Nat.cast_smul_eq_nsmul k, smul_smul,
-    inv_mul_cancel₀ (by exact_mod_cast n.factorial_ne_zero), one_smul]
-  simp only [Function.comp_def, hs]
 
 /-- The map `uⁿ : H → O(𝔤)` is equivariant at the functions `h` with `uⁿ h` invariant: it sends the
 conjugation coaction of `h` to the trivial coaction of `uⁿ h`. -/

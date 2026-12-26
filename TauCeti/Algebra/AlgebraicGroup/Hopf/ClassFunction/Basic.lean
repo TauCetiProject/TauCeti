@@ -42,6 +42,8 @@ Laurent polynomial is a class function on the multiplicative group.
   rational point fixes class functions.
 * `TauCeti.HopfAlgebra.convPow_id_apply_mem_classFunctions`: the power maps `x ↦ x ^ n` pull class
   functions back to class functions.
+* `TauCeti.HopfAlgebra.antipode_mem_classFunctions`: the inversion `x ↦ x⁻¹` pulls class functions
+  back to class functions.
 * `TauCeti.HopfAlgebra.classFunctionsMap`: the algebra map of class functions induced by a
   bialgebra map, with `classFunctionsMap_id` and `classFunctionsMap_comp`.
 * `TauCeti.HopfAlgebra.classFunctions_eq_top_iff_isCocomm`: all functions are class functions
@@ -140,6 +142,14 @@ theorem convPow_id_apply_mem_classFunctions {f : H} (hf : f ∈ classFunctions k
     (toConv (AlgHom.id k H) ^ n).ofConv f ∈ classFunctions k H := by
   refine mem_classFunctions_iff_forall.mpr fun A _ _ g x ↦ ?_
   rw [AlgHom.ofConv_convPow_id_apply, AlgHom.ofConv_convPow_id_apply, conj_pow,
+    apply_mul_mul_inv_of_mem_classFunctions hf]
+
+/-- **Class functions pull back to class functions under inversion**: if `f` is a class function,
+then so is `x ↦ f(x⁻¹)`, which is the antipode of `f`. -/
+theorem antipode_mem_classFunctions {f : H} (hf : f ∈ classFunctions k H) :
+    HopfAlgebraStruct.antipode k f ∈ classFunctions k H := by
+  refine mem_classFunctions_iff_forall.mpr fun A _ _ g x ↦ ?_
+  rw [← algHom_inv_apply, ← algHom_inv_apply, conj_inv,
     apply_mul_mul_inv_of_mem_classFunctions hf]
 
 /-- The class functions are the whole coordinate algebra exactly when the coordinate map of
