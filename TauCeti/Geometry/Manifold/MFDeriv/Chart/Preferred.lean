@@ -79,6 +79,8 @@ chart, as in Morse theory, are identified with the zeros of `mvfderiv`.
     expression of a composite is the composite of the coordinate expressions.
   - `TauCeti.contMDiffAt_iff_contDiffAt_comp_extChartAt_symm`,
     `TauCeti.contMDiffAt_iff_contDiffAt_comp_extend_symm`,
+    `TauCeti.mdifferentiableAt_iff_differentiableAt_comp_extend_symm`,
+    `MDifferentiableAt.differentiableAt_comp_extChartAt_symm_of_mem_source`,
     `ContMDiffAt.contDiffAt_comp_extChartAt_symm`,
     `ContMDiffAt.contDiffAt_comp_extChartAt_symm_of_mem_target`,
     `MDifferentiableAt.differentiableAt_comp_extChartAt_symm`,
@@ -588,6 +590,17 @@ theorem contMDiffAt_iff_contDiffAt_comp_extend_symm {n : WithTop ℕ∞}
     preimage_univ, univ_inter, ModelWithCorners.Boundaryless.range_eq_univ,
     contMDiffWithinAt_univ, contMDiffAt_iff_contDiffAt]
 
+/-- On a boundaryless manifold, a map into a normed space is differentiable at `x` exactly when its
+coordinate expression in a chart of the `C¹` maximal atlas containing `x` is differentiable at the
+chart image of `x`. -/
+theorem mdifferentiableAt_iff_differentiableAt_comp_extend_symm
+    {e : OpenPartialHomeomorph M H} (he : e ∈ IsManifold.maximalAtlas I 1 M) (hx : x ∈ e.source) :
+    MDifferentiableAt I 𝓘(𝕜, F) f x ↔
+      DifferentiableAt 𝕜 (f ∘ (e.extend I).symm) (e.extend I x) := by
+  rw [← mdifferentiableWithinAt_univ, mdifferentiableWithinAt_iff_source_of_mem_maximalAtlas he hx,
+    preimage_univ, univ_inter, ModelWithCorners.Boundaryless.range_eq_univ,
+    mdifferentiableWithinAt_univ, mdifferentiableAt_iff_differentiableAt]
+
 /-- On a boundaryless manifold, the differential of a map into a normed space vanishes exactly
 when the derivative of its coordinate expression in a chart of the `C¹` maximal atlas containing
 `x` vanishes at the chart image of `x`. Both sides are `0` when the map is not differentiable
@@ -595,13 +608,7 @@ at `x`. -/
 theorem mvfderiv_eq_zero_iff_fderiv_comp_extend_symm_eq_zero
     {e : OpenPartialHomeomorph M H} (he : e ∈ IsManifold.maximalAtlas I 1 M) (hx : x ∈ e.source) :
     mvfderiv I f x = 0 ↔ fderiv 𝕜 (f ∘ (e.extend I).symm) (e.extend I x) = 0 := by
-  have hiff : MDifferentiableAt I 𝓘(𝕜, F) f x ↔
-      DifferentiableAt 𝕜 (f ∘ (e.extend I).symm) (e.extend I x) := by
-    have h := mdifferentiableWithinAt_iff_source_of_mem_maximalAtlas (s := univ) (f := f)
-      (I' := 𝓘(𝕜, F)) he hx
-    rwa [preimage_univ, univ_inter, ModelWithCorners.Boundaryless.range_eq_univ,
-      mdifferentiableWithinAt_univ, mdifferentiableWithinAt_univ,
-      mdifferentiableAt_iff_differentiableAt] at h
+  have hiff := mdifferentiableAt_iff_differentiableAt_comp_extend_symm (f := f) he hx
   by_cases hf : MDifferentiableAt I 𝓘(𝕜, F) f x
   swap
   · rw [mvfderiv, mfderiv_zero_of_not_mdifferentiableAt hf,
@@ -652,6 +659,16 @@ theorem ContMDiffAt.contDiffAt_comp_extChartAt_symm_of_mem_target {n : WithTop �
   have h := (TauCeti.contMDiffAt_iff_contDiffAt_comp_extend_symm
     (IsManifold.chart_mem_maximalAtlas x) hsrc).1 hf
   rwa [← extChartAt, (extChartAt I x).right_inv hw] at h
+
+/-- On a boundaryless `C¹` manifold, a map into a normed space which is differentiable at a point
+`y` of the source of the preferred extended chart at `x`, read in that chart, is differentiable at
+the chart image of `y`, not only at the chart image of `x`. -/
+theorem MDifferentiableAt.differentiableAt_comp_extChartAt_symm_of_mem_source [IsManifold I 1 M]
+    {y : M} (hf : MDifferentiableAt I 𝓘(𝕜, F) f y) (hy : y ∈ (extChartAt I x).source) :
+    DifferentiableAt 𝕜 (f ∘ (extChartAt I x).symm) (extChartAt I x y) :=
+  -- `extChartAt I x` is by definition `(chartAt H x).extend I`.
+  (TauCeti.mdifferentiableAt_iff_differentiableAt_comp_extend_symm
+    (IsManifold.chart_mem_maximalAtlas x) (by rwa [extChartAt_source] at hy)).1 hf
 
 /-- On a product of boundaryless manifolds, a map into a normed space which is `C^n` at `(x, x')`
 has a `C^n` coordinate expression in the preferred extended charts at `x` and `x'`, at the pair of
