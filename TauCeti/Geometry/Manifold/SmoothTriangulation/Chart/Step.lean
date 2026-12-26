@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.SmoothTriangulation.ManifoldExtension
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.ManifoldRectification
 import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Edgewise.Approximation
 import TauCeti.Analysis.Convex.SimplicialComplex.Basic
+import TauCeti.Geometry.Manifold.Boundary.Invariance
 import TauCeti.Geometry.Manifold.ExtChartAt.Image
 import TauCeti.Geometry.Manifold.ExtChartAt.Perturbation
 
@@ -33,22 +34,34 @@ chart (`TauCeti.chartComplex`). The result is an injective star immersion `H` of
 finitely many points of `M` with image `G(|K'|) ∪ φ⁻¹(|P|)`
 (`TauCeti.IsStarMImmersion.eventually_exists_isStarMImmersion_range_eq_union`).
 
-The perturbation may uncover part of the image of `f` near `φ⁻¹(|P|)`. When `M` has no boundary
-this does not happen to a compact set in the interior of the image of `f`, once the perturbation
-is small enough (`TauCeti.exists_pos_forall_subset_interior_range`, by Brouwer's fixed-point
-theorem). So a compact set `C` in the interior of the image of `f` lies, together with
-`φ⁻¹` of the interior of `|P|`, in the interior of the image of `H`
-(`TauCeti.IsStarMImmersion.exists_isStarMImmersion_subset_interior_range`). The proof first
-chooses a bounded open neighbourhood `U` of `|P|` whose closure lies in the chart target, and then
-passes to a fine edgewise subdivision of `K`, on which every closed simplex whose image meets
-`φ⁻¹(U)` is mapped into the chart source. This is the invariant that the induction over a finite
-cover of a compact manifold by chart simplices preserves.
+The perturbation may uncover part of the image of `f` near `φ⁻¹(|P|)`. For a model with range
+`{y | c ≤ ℓ y}`, if `f` meets the boundary in whole closed carrier simplices near the
+perturbation region, a sufficiently small perturbation keeps any compact set `C` in the interior
+of the image of `f` covered (`TauCeti.exists_pos_forall_subset_interior_range_of_range_eq`, by
+Brouwer's fixed-point theorem). For nonzero `ℓ`, the chart reads the boundary as a hyperplane
+(`ModelWithCorners.mem_boundary_iff_extChartAt_eq_of_range_eq`), so the rectification preserves
+it and the half-space covering theorem applies. The gained region is the interior in `M` of
+`φ⁻¹(|P|)`, which can contain boundary points. This step assumes fineness over the chart and
+boundary compatibility; it does not assert boundary compatibility of the enlarged complex, as
+would be needed to iterate it.
+
+When `M` has no boundary, the fine chart step is the zero-functional case `ℓ = 0`, `c = 0` of
+this theorem. The boundaryless result
+`TauCeti.IsStarMImmersion.exists_isStarMImmersion_subset_interior_range` first chooses a bounded
+open neighbourhood `U` of `|P|` whose closure lies in the chart target, and then passes to a fine
+edgewise subdivision of `K`, on which every closed simplex whose image meets `φ⁻¹(U)` is mapped
+into the chart source. Thus `C` and `φ⁻¹` of the interior of `|P|` lie in the interior of the
+image of `H`. This is the invariant that the induction over a finite cover of a compact manifold
+by chart simplices preserves.
 
 ## Main results
 
 * `TauCeti.IsStarMImmersion.eventually_exists_isStarMImmersion_range_eq_union`: on every fine
   edgewise subdivision, a perturbation `G` of `f` supported near `φ⁻¹(|P|)` and an injective star
   immersion of a complex on finitely many points of `M` with image `G(|K'|) ∪ φ⁻¹(|P|)`.
+* For a half-space model and a fine, boundary-compatible input complex,
+  `TauCeti.IsStarMImmersion.exists_isStarMImmersion_subset_interior_range_of_range_eq_of_forall_range_subset`
+  gives an enlargement keeping `C` and the interior in `M` of `φ⁻¹(|P|)` covered.
 * `TauCeti.IsStarMImmersion.exists_isStarMImmersion_subset_interior_range`: without boundary, an
   injective star immersion of a complex on finitely many points of `M` whose image has `C` and
   `φ⁻¹` of the interior of `|P|` in its interior.
@@ -156,9 +169,10 @@ variable {f : Realization K → M}
 /-- **One chart step of the construction of a smooth triangulation.** Let `f` be an injective `Cⁿ`
 star immersion, `1 ≤ n`, of a complex `K` on a finite vertex type into a `Cⁿ` manifold modelled on
 a finite-dimensional real normed space, and let `φ` be the extended chart at `x₀`. Let `P` be a
-finite geometric complex in the chart target, `U` an open neighbourhood of `|P|` contained in the
-chart target, and suppose that every closed simplex of `K` whose image meets `φ⁻¹(U)` is mapped
-into the chart source. Let `ε > 0`. For all sufficiently large `k` there are a map `G` on the
+finite geometric complex in the chart target, `U` an open neighbourhood of `|P|` whose intersection
+with the model range lies in the chart target, and suppose that every closed simplex of `K` whose
+image meets `φ⁻¹(U)` is mapped into the chart source. Let `ε > 0`. For all sufficiently large `k`
+there are a map `G` on the
 `k`-th edgewise subdivision of `K` and an injective `C^(min n ∞)` star immersion `H` of a complex
 on finitely many points of `M` such that, where `π` is the canonical map onto `|K|`,
 
@@ -166,11 +180,17 @@ on finitely many points of `M` such that, where `π` is the canonical map onto `
 * at every point which `f ∘ π` sends into the chart source, `G` lands in the chart source, within
   `ε` of `f ∘ π` read in the chart;
 * `G` agrees with `f ∘ π` at every point that `f ∘ π` sends outside `φ⁻¹(U)`;
-* the image of `H` is `G(|K'|) ∪ φ⁻¹(|P|)`. -/
+* the image of `H` is `G(|K'|) ∪ φ⁻¹(|P|)`.
+
+The same `G` keeps every set read by the chart as a convex set, under the carrier-simplex
+hypothesis of the rectification theorem. In particular, for a half-space model whose chart reads
+the boundary as a hyperplane, it keeps boundary points when `f` meets the boundary in whole
+closed simplices. -/
 theorem IsStarMImmersion.eventually_exists_isStarMImmersion_range_eq_union [Finite ι]
     [LinearOrder ι] [FiniteDimensional ℝ E] [IsManifold I n M] (h : IsStarMImmersion I n f)
     (hn : 1 ≤ n) (hf : Injective f) {P : Geometry.SimplicialComplex ℝ E} (hP : P.faces.Finite)
-    {U : Set E} (hU : IsOpen U) (hPU : P.space ⊆ U) (hUt : U ⊆ (extChartAt I x₀).target)
+    {U : Set E} (hU : IsOpen U) (hPU : P.space ⊆ U ∩ range I)
+    (hUt : U ∩ range I ⊆ (extChartAt I x₀).target)
     (hfine : ∀ σ : Face K,
       (∃ z, f (faceInclusion K σ z) ∈ (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' U) →
       range (f ∘ faceInclusion K σ) ⊆ (extChartAt I x₀).source)
@@ -184,15 +204,22 @@ theorem IsStarMImmersion.eventually_exists_isStarMImmersion_range_eq_union [Fini
       (∀ x, f (edgewiseSubdivisionRealizationMap K k x) ∉
           (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' U →
         G x = f (edgewiseSubdivisionRealizationMap K k x)) ∧
+      (∀ (T : Set M) (S : Set E), Convex ℝ S →
+        (∀ y ∈ (extChartAt I x₀).source, y ∈ T ↔ extChartAt I x₀ y ∈ S) →
+        (∀ x x' : Realization K,
+          f x ∈ (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' U → f x ∈ T →
+            x'.val.support ⊆ x.val.support → f x' ∈ T) →
+        ∀ x, f (edgewiseSubdivisionRealizationMap K k x) ∈ T → G x ∈ T) ∧
       ∃ (V : Set M) (K'' : AbstractSimplicialComplex V) (H : Realization K'' → M),
         Finite V ∧ IsStarMImmersion I (min n ∞) H ∧ Injective H ∧
         range H = range G ∪ (extChartAt I x₀).symm '' P.space := by
   have : IsManifold I 1 M := IsManifold.of_le hn
   have : IsManifold I (min n ∞) M := IsManifold.of_le (min_le_left _ _)
   filter_upwards [h.eventually_exists_isStarMImmersion_and_injective_and_eq_sum hn hf
-    (Geometry.SimplicialComplex.isCompact_space_of_finite hP) hU hPU (inter_subset_left.trans hUt)
+    (Geometry.SimplicialComplex.isCompact_space_of_finite hP) hU
+    (hPU.trans inter_subset_left) hUt
     hfine hε]
-    with k ⟨G, hG, hGi, hclose, hout, hlin, _⟩
+    with k ⟨G, hG, hGi, hclose, hout, hlin, hconv⟩
   -- Every closed simplex whose image meets `φ⁻¹(|P|)` lies over the chart.
   have hcov (σ : Face (K.edgewiseSubdivision k))
       (hσ : ∃ z, G (faceInclusion _ σ z) ∈
@@ -208,7 +235,78 @@ theorem IsStarMImmersion.eventually_exists_isStarMImmersion_range_eq_union [Fini
       (map_chartComplex_le (Function.Embedding.coe_subtype _))
       (apply_realizationMap_chartComplex_mem_extChartAt_source (Function.Embedding.coe_subtype _))
       hP (hPU.trans hUt) hcov (eq_sum_of_forall_face hlin)
-  exact ⟨G, hG, hGi, hclose, hout, V, K'', H, finite_of_forall_mem hJf hNf hK'', hH, hHi, hHr⟩
+  exact ⟨G, hG, hGi, hclose, hout, hconv, V, K'', H,
+    finite_of_forall_mem hJf hNf hK'', hH, hHi, hHr⟩
+
+/-- **One half-space chart step keeps the covered region.** Let `f` be an injective `Cⁿ` star
+immersion of a complex with finitely many vertices into a Hausdorff manifold whose model range is
+`{y | c ≤ ℓ y}` for a continuous linear functional `ℓ`. The functional may be zero, in which
+case the model range is the whole space and `M` has no boundary. Let `P` be a finite polyhedron
+in the chart target, and `U` a bounded
+open neighbourhood of it whose closure, within the model range, lies in the chart target. If
+every closed simplex meeting the inverse chart image of `U` is mapped into the chart source,
+and `f` sends the closed carrier simplex of each point mapped into the boundary over `U` to the
+boundary, then one can enlarge the embedded complex to cover the interior of the inverse chart
+image of `P` while keeping any prescribed compact subset `C` of the interior of the old image
+covered. -/
+theorem
+  IsStarMImmersion.exists_isStarMImmersion_subset_interior_range_of_range_eq_of_forall_range_subset
+    [Finite ι] [FiniteDimensional ℝ E] [T2Space M] [IsManifold I n M]
+    (h : IsStarMImmersion I n f) (hn : 1 ≤ n) (hf : Injective f)
+    {ℓ : E →L[ℝ] ℝ} {c : ℝ} (hI : range I = {y | c ≤ ℓ y})
+    {C : Set M} (hC : IsCompact C) (hCf : C ⊆ interior (range f))
+    {P : Geometry.SimplicialComplex ℝ E} (hP : P.faces.Finite)
+    {U : Set E} (hU : IsOpen U) (hUb : Bornology.IsBounded U)
+    (hPU : P.space ⊆ U ∩ range I)
+    (hUt : closure U ∩ range I ⊆ (extChartAt I x₀).target)
+    (hfine : ∀ σ : Face K,
+      (∃ z, f (faceInclusion K σ z) ∈
+        (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' U) →
+      range (f ∘ faceInclusion K σ) ⊆ (extChartAt I x₀).source)
+    (hfbd : ∀ x x' : Realization K,
+      f x ∈ (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' U →
+      f x ∈ I.boundary M → x'.val.support ⊆ x.val.support → f x' ∈ I.boundary M) :
+    ∃ (V : Set M) (K' : AbstractSimplicialComplex V) (F : Realization K' → M),
+      Finite V ∧ IsStarMImmersion I (min n ∞) F ∧ Injective F ∧
+        C ∪ interior ((extChartAt I x₀).symm '' P.space) ⊆ interior (range F) := by
+  set φ := extChartAt I x₀
+  have := Fintype.ofFinite ι
+  let : LinearOrder ι := LinearOrder.lift' _ (Fintype.equivFin ι).injective
+  have : CompactSpace (Realization K) := K.compactSpace_realization_of_finite_faces (Set.toFinite _)
+  -- Only the part of the perturbation support within the model range matters.
+  obtain ⟨ε, hε, hcover⟩ := exists_pos_forall_subset_interior_range_of_range_eq hI x₀
+    (h.continuous.isClosedEmbedding hf).isInducing hC hCf
+    (hUb.isCompact_closure.inter_right I.isClosed_range) hUt
+  obtain ⟨k, ⟨G, hG, -, hclose, hout, hconv, V, K', F, hV, hF, hFi, hFr⟩, hk⟩ :=
+    ((h.eventually_exists_isStarMImmersion_range_eq_union hn hf hP hU hPU
+      ((inter_subset_inter_left _ subset_closure).trans hUt) hfine hε).and
+        (eventually_ne_atTop 0)).exists
+  -- Rectification keeps the boundary; for a proper half-space it reads as `ℓ = c`.
+  have hbd : ∀ x, f (edgewiseSubdivisionRealizationMap K k x) ∈ I.boundary M →
+      G x ∈ I.boundary M := by
+    by_cases hℓ : ℓ = 0
+    · obtain ⟨y, hy⟩ := I.nonempty_interior
+      have hc : c ≤ 0 := by simpa [hI, hℓ] using (interior_subset hy : y ∈ range I)
+      have : I.Boundaryless := ⟨by rw [hI, hℓ]; simp [hc]⟩
+      simp [ModelWithCorners.Boundaryless.boundary_eq_empty]
+    · exact hconv (I.boundary M) {y | ℓ y = c}
+        (convex_hyperplane ℓ.toLinearMap.isLinear c)
+        (fun y hy => I.mem_boundary_iff_extChartAt_eq_of_range_eq hℓ hI hy) hfbd
+  set e := edgewiseSubdivisionRealizationHomeomorph K hk
+  have he (x) : edgewiseSubdivisionRealizationMap K k (e.symm x) = x := by
+    rw [← edgewiseSubdivisionRealizationHomeomorph_apply hk, Homeomorph.apply_symm_apply]
+  have hCG := hcover (G ∘ e.symm) (hG.continuous.comp e.symm.continuous)
+    (fun x hx => by simpa only [comp_apply, he] using hclose (e.symm x) (by rwa [he]))
+    (fun x hx => by
+      simpa only [comp_apply, he] using hout (e.symm x) fun hx' => hx (by
+        rw [he] at hx'
+        exact ⟨hx'.1, subset_closure hx'.2,
+          extChartAt_target_subset_range x₀ (φ.map_source hx'.1)⟩))
+    (fun x hx => hbd (e.symm x) (by rwa [he]))
+  rw [e.symm.surjective.range_comp] at hCG
+  refine ⟨V, K', F, hV, hF, hFi, union_subset
+    (hCG.trans (interior_mono (hFr ▸ subset_union_left))) ?_⟩
+  exact interior_mono (hFr ▸ subset_union_right)
 
 /-- **One chart step keeps the covered region**, for a complex that is already fine. Let `M` be a
 Hausdorff `Cⁿ` manifold without boundary modelled on a finite-dimensional real normed space, `f` an
@@ -234,36 +332,19 @@ private theorem
       Finite V ∧ IsStarMImmersion I (min n ∞) H ∧ Injective H ∧
       C ∪ (extChartAt I x₀).symm '' interior P.space ⊆ interior (range H) := by
   set φ := extChartAt I x₀
-  -- Edgewise subdivision needs an order on the vertices; any one will do.
-  have := Fintype.ofFinite ι
-  let : LinearOrder ι := LinearOrder.lift' _ (Fintype.equivFin ι).injective
-  have : CompactSpace (Realization K) := K.compactSpace_realization_of_finite_faces (toFinite _)
-  -- A perturbation small enough in the chart, supported over `closure U`, keeps `C` covered.
-  obtain ⟨ε, hε, hcover⟩ := exists_pos_forall_subset_interior_range x₀
-    (h.continuous.isClosedEmbedding hf).isInducing hC hCf hUb.isCompact_closure hUt
-  obtain ⟨k, ⟨G, hG, -, hclose, hout, V, K'', H, hV, hH, hHi, hHr⟩, hk⟩ :=
-    ((h.eventually_exists_isStarMImmersion_range_eq_union hn hf hP hU hPU
-      (subset_closure.trans hUt) hfine hε).and (eventually_ne_atTop 0)).exists
-  refine ⟨V, K'', H, hV, hH, hHi, union_subset ?_ ?_⟩
-  · -- Read on `|K|` through the canonical homeomorphism, `G` is a perturbation of `f` as in
-    -- `exists_pos_forall_subset_interior_range`, so `C` stays in the interior of its image.
-    set e := edgewiseSubdivisionRealizationHomeomorph K hk
-    have he (x) : edgewiseSubdivisionRealizationMap K k (e.symm x) = x := by
-      rw [← edgewiseSubdivisionRealizationHomeomorph_apply hk, Homeomorph.apply_symm_apply]
-    have hCG := hcover (G ∘ e.symm) (hG.continuous.comp e.symm.continuous)
-      (fun x hx => by simpa only [comp_apply, he] using hclose (e.symm x) (by rwa [he]))
-      (fun x hx => by
-        simpa only [comp_apply, he] using hout (e.symm x) fun hx' => hx (by
-          rw [he] at hx'
-          exact ⟨hx'.1, subset_closure hx'.2⟩))
-    rw [e.symm.surjective.range_comp] at hCG
-    exact hCG.trans (interior_mono (hHr ▸ subset_union_left))
-  · -- `φ⁻¹` of the interior of `|P|` is open, and contained in the image of `H`.
-    have hPt : interior P.space ⊆ φ.target :=
-      interior_subset.trans (hPU.trans (subset_closure.trans hUt))
-    refine interior_maximal (hHr ▸ subset_union_right.trans' (image_mono interior_subset)) ?_
-    rw [φ.symm_image_eq_source_inter_preimage hPt]
-    exact isOpen_extChartAt_preimage' x₀ isOpen_interior
+  obtain ⟨V, K'', H, hV, hH, hHi, hcover⟩ :=
+    h.exists_isStarMImmersion_subset_interior_range_of_range_eq_of_forall_range_subset hn hf
+      (ℓ := 0) (c := 0) (by simp [I.range_eq_univ]) hC hCf hP hU hUb
+      (by simpa only [I.range_eq_univ, inter_univ] using hPU)
+      (inter_subset_left.trans hUt) hfine
+      (by simp [ModelWithCorners.Boundaryless.boundary_eq_empty])
+  refine ⟨V, K'', H, hV, hH, hHi, (union_subset_union_right _ ?_).trans hcover⟩
+  -- `φ⁻¹` of the interior of `|P|` is open inside the inverse chart image of `|P|`.
+  have hPt : interior P.space ⊆ φ.target :=
+    interior_subset.trans (hPU.trans (subset_closure.trans hUt))
+  refine interior_maximal (image_mono interior_subset) ?_
+  rw [φ.symm_image_eq_source_inter_preimage hPt]
+  exact isOpen_extChartAt_preimage' x₀ isOpen_interior
 
 /-- **One chart step keeps the covered region.** Let `M` be a Hausdorff `Cⁿ` manifold without
 boundary modelled on a finite-dimensional real normed space, `f` an injective `Cⁿ` star immersion,
