@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Functor.OfSequence
 public import Mathlib.Topology.Category.TopCat.Limits.Pullbacks
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.Topology.Homotopy.TopCat.Basic
 public import Mathlib.Topology.Connected.PathConnected
 public import Mathlib.Topology.Path
@@ -21,6 +22,8 @@ A commutative square of topological spaces whose top horizontal map is an embedd
 bottom horizontal map is injective is a pullback when the range of the top map is the preimage of
 the range of the bottom one. This range criterion is useful for geometric constructions presented
 as embedded open subspaces.
+The restriction of a pullback square to subsets of its bases is a pullback square
+(`CategoryTheory.IsPullback.restrictPreimage`).
 
 The base change `TopCat.pullbackFst g p` of a morphism `p : E ⟶ B` along `g : B' ⟶ B` has the
 same fibres as `p`: its fibre over `b'` is the fibre of `p` over `g b'`
@@ -38,6 +41,8 @@ changes (`CategoryTheory.CommSq.pullbackMapOfCompEq`), which is the map of fibre
 inclusions (`CategoryTheory.CommSq.pullbackFiberι_comp_pullbackMapOfCompEq`); for the identity of
 the parameter space and of the base it is `TopCat.pullbackMapOfCompEq`
 (`CategoryTheory.CommSq.pullbackMapOfCompEq_id_eq_topCatPullbackMapOfCompEq`).
+For the identity of the parameter space, its restriction to the fibres is the map of fibres of the
+original maps (`CategoryTheory.CommSq.preimageMap_pullbackMapOfCompEq_id`).
 
 The maps of a diagram of spaces `F` are maps over the apex of any cocone `c` over it. So for a map
 `p : E ⟶ c.pt` the base changes `F j ×_{c.pt} E` of `p` along the legs form a diagram
@@ -90,6 +95,34 @@ theorem isPullback_of_isEmbedding_of_range_eq_preimage
   exact CategoryTheory.congr_fun (hm.trans (lift_fst s).symm) x
 
 end TauCeti.TopCat
+
+namespace CategoryTheory.IsPullback
+
+open TauCeti.TopCat
+
+universe u
+
+variable {E E' B B' : TopCat.{u}} {f : E ⟶ E'} {p : E ⟶ B} {p' : E' ⟶ B'} {g : B ⟶ B'}
+
+/-- The restriction of a pullback square of spaces to subsets `S` and `S'` of the bases, where the
+map of bases carries `S` into `S'`, is a pullback square. -/
+theorem restrictPreimage (sq : IsPullback f p p' g) {S : Set B} {S' : Set B'}
+    (hS : MapsTo g S S') :
+    IsPullback (TopCat.ofHom ⟨(f.mapsTo_preimage_of_comp_eq_comp sq.w hS).restrict,
+        f.hom.continuous.restrict _⟩)
+      (TopCat.ofHom (p.hom.restrictPreimage S)) (TopCat.ofHom (p'.hom.restrictPreimage S'))
+      (TopCat.ofHom ⟨hS.restrict, g.hom.continuous.restrict hS⟩) := by
+  have hincl {E B : TopCat.{u}} (p : E ⟶ B) (S : Set B) :
+      IsPullback (TopCat.ofHom (ContinuousMap.subtypeVal (p ⁻¹' S)))
+        (TopCat.ofHom (p.hom.restrictPreimage S)) p
+        (TopCat.ofHom (ContinuousMap.subtypeVal S)) :=
+    isPullback_of_isEmbedding_of_range_eq_preimage .subtypeVal Subtype.val_injective rfl <|
+      Subtype.range_val.trans (congrArg (p ⁻¹' ·) Subtype.range_val).symm
+  exact .of_right ((hincl p S).paste_horiz sq) (by
+    ext x
+    exact ConcreteCategory.congr_hom sq.w x.val) (hincl p' S')
+
+end CategoryTheory.IsPullback
 
 namespace TopCat
 
@@ -286,11 +319,97 @@ lemma preimageMap_pullbackMapOfCompEq {E' : TopCat.{u}} {p : E ⟶ B} {p' : E' �
 
 end TopCat.Hom
 
+namespace TopCat.Homotopy
+
+universe u
+
+open CartesianMonoidalCategory (lift)
+open scoped MonoidalCategory
+
+variable {E' X B' : TopCat.{u}} {p' : E' ⟶ B'} {g₀ g₁ g : X ⟶ B'}
+  (H : TopCat.Homotopy g₀ g₁)
+
+/-- The inclusion `e ↦ ((p e, t), f e)` of a pullback of `p'` along the slice of `H` at the time
+`t` into the pullback of `p'` along `H`. -/
+noncomputable def pullbackSlice {E : _root_.TopCat.{u}} {f : E ⟶ E'} {p : E ⟶ X}
+    (sq : IsPullback f p p' g) (t : _root_.TopCat.I.{u})
+    (ht : lift (𝟙 X) (_root_.TopCat.const t) ≫ H.h = g) :
+    E ⟶ _root_.TopCat.of {z : ↑(X ⊗ _root_.TopCat.I.{u}) × E' // H.h z.1 = p' z.2} :=
+  _root_.TopCat.ofHom ⟨fun e ↦ ⟨((p e, t), f e), by
+    have h₁ := ConcreteCategory.congr_hom ht (p e)
+    have h₂ := ConcreteCategory.congr_hom sq.w e
+    exact h₁.trans h₂.symm⟩, by fun_prop⟩
+
+/-- A point of the slice records the base point, the time and the image in the total space. -/
+@[simp↓]
+lemma coe_pullbackSlice_apply {E : _root_.TopCat.{u}} {f : E ⟶ E'} {p : E ⟶ X}
+    (sq : IsPullback f p p' g) (t : _root_.TopCat.I.{u})
+    (ht : lift (𝟙 X) (_root_.TopCat.const t) ≫ H.h = g) (e : E) :
+    (H.pullbackSlice sq t ht e).val = ((p e, t), f e) :=
+  (rfl)
+
+/-- The first projection of the slice includes the base at time `t` in the cylinder. -/
+@[reassoc (attr := simp)]
+lemma pullbackSlice_comp_pullbackFst {E : _root_.TopCat.{u}} {f : E ⟶ E'} {p : E ⟶ X}
+    (sq : IsPullback f p p' g) (t : _root_.TopCat.I.{u})
+    (ht : lift (𝟙 X) (_root_.TopCat.const t) ≫ H.h = g) :
+    H.pullbackSlice sq t ht ≫ _root_.TopCat.pullbackFst H.h p' =
+      p ≫ lift (𝟙 X) (_root_.TopCat.const t) :=
+  (rfl)
+
+/-- The inclusion of a slice is the base change of the inclusion of the slice of the cylinder. -/
+lemma isPullback_pullbackSlice {E : _root_.TopCat.{u}} {f : E ⟶ E'} {p : E ⟶ X}
+    (sq : IsPullback f p p' g) (t : _root_.TopCat.I.{u})
+    (ht : lift (𝟙 X) (_root_.TopCat.const t) ≫ H.h = g) :
+    IsPullback (H.pullbackSlice sq t ht) p (_root_.TopCat.pullbackFst H.h p')
+      (lift (𝟙 X) (_root_.TopCat.const t)) := by
+  refine .of_right (h₁₂ := _root_.TopCat.pullbackSnd H.h p') (h₂₂ := H.h)
+    (v₁₃ := p') ?_ (by ext x <;> rfl) (_root_.TopCat.isPullback_pullbackSnd_pullbackFst _ _)
+  rw [ht]
+  exact sq
+
+/-- The inclusion of a slice, followed by the projection to `E'`, is the map to `E'`. -/
+@[reassoc (attr := simp)]
+lemma pullbackSlice_comp_pullbackSnd {E : _root_.TopCat.{u}} {f : E ⟶ E'} {p : E ⟶ X}
+    (sq : IsPullback f p p' g) (t : _root_.TopCat.I.{u})
+    (ht : lift (𝟙 X) (_root_.TopCat.const t) ≫ H.h = g) :
+    H.pullbackSlice sq t ht ≫ _root_.TopCat.pullbackSnd H.h p' = f :=
+  (rfl)
+
+end TopCat.Homotopy
+
 namespace CategoryTheory.CommSq
 
 universe u
 
 variable {E E' B B' K K' : TopCat.{u}} {f : E ⟶ E'} {p : E ⟶ B} {p' : E' ⟶ B'} {g : B ⟶ B'}
+
+/-- The canonical factorization of the top arrow through the base change of the right arrow. -/
+noncomputable def pullbackLift (sq : CommSq f p p' g) :
+    E ⟶ TopCat.of {x : B × E' // g x.1 = p' x.2} :=
+  (TopCat.isPullback_pullbackSnd_pullbackFst g p').lift f p sq.w
+
+@[reassoc (attr := simp)]
+lemma pullbackLift_comp_pullbackFst (sq : CommSq f p p' g) :
+    sq.pullbackLift ≫ TopCat.pullbackFst g p' = p :=
+  IsPullback.lift_snd ..
+
+@[reassoc (attr := simp)]
+lemma pullbackLift_comp_pullbackSnd (sq : CommSq f p p' g) :
+    sq.pullbackLift ≫ TopCat.pullbackSnd g p' = f :=
+  IsPullback.lift_fst ..
+
+/-- On a fibre the canonical lift induces the original fibre map under the base change
+identification. -/
+lemma preimageMap_pullbackLift_comp_fiberPullbackFstIso_hom (sq : CommSq f p p' g) (b : B) :
+    sq.pullbackLift.preimageMap sq.pullbackLift_comp_pullbackFst {b} ≫
+      (p'.fiberPullbackFstIso g b).hom = sq.fiberMap b := by
+  ext x
+  rw [ConcreteCategory.comp_apply, TopCat.Hom.fiberPullbackFstIso_hom_apply_coe,
+    sq.fiberMap_apply_coe]
+  exact (congrArg (fun y : TopCat.of {x : B × E' // g x.1 = p' x.2} ↦ y.val.2)
+    (sq.pullbackLift.coe_preimageMap_apply sq.pullbackLift_comp_pullbackFst _ x)).trans
+      (ConcreteCategory.congr_hom sq.pullbackLift_comp_pullbackSnd x.val)
 
 /-- The map `(k, e) ↦ (φ k, f e)` from the base change of `p` along `h : K ⟶ B` to the base change
 of `p'` along `h' : K' ⟶ B'`, induced by a map of fibrations, that is, a commutative square from
@@ -356,6 +475,27 @@ lemma pullbackFiberι_comp_pullbackMapOfCompEq (sq : CommSq f p p' g) {h : K ⟶
   ext x
   · rfl
   · exact (sq.fiberMap_apply_coe b x).symm
+
+/-- For the identity of the parameter space `K`, the map of base changes induced by a map of
+fibrations from `p` to `p'` is, on the fibre over `k`, the map of fibres of `p` and `p'` over `h k`,
+conjugated by the identifications `TopCat.Hom.fiberPullbackFstIso`. This is
+`TopCat.Hom.preimageMap_pullbackMapOfCompEq` for a map over a map of bases. -/
+lemma preimageMap_pullbackMapOfCompEq_id (sq : CommSq f p p' g) (h : K ⟶ B)
+    (hl : sq.pullbackMapOfCompEq (h := h) (h' := h ≫ g) (𝟙 K) (Category.id_comp _) ≫
+      TopCat.pullbackFst (h ≫ g) p' = TopCat.pullbackFst h p) (k : K) :
+    (sq.pullbackMapOfCompEq (h := h) (h' := h ≫ g) (𝟙 K) (Category.id_comp _)).preimageMap hl {k} =
+      (p.fiberPullbackFstIso h k).hom ≫ sq.fiberMap (h k) ≫
+        (p'.fiberPullbackFstIso (h ≫ g) k).inv := by
+  rw [← Category.assoc, Iso.eq_comp_inv]
+  ext z
+  -- Both sides send `z` to `f z.1.1.2`.
+  refine (TopCat.Hom.fiberPullbackFstIso_hom_apply_coe p' (h ≫ g) k _).trans <|
+    Eq.trans ?_ (sq.fiberMap_apply_coe (h k) ((p.fiberPullbackFstIso h k).hom z)).symm
+  rw [TopCat.Hom.fiberPullbackFstIso_hom_apply_coe]
+  exact (congrArg (fun y : TopCat.of {x : K × E' // (h ≫ g) x.1 = p' x.2} ↦ y.val.2)
+    (TopCat.Hom.coe_preimageMap_apply _ hl _ z)).trans
+      (congrArg (fun y : K × E' ↦ y.2)
+        (sq.coe_pullbackMapOfCompEq_apply (𝟙 K) (Category.id_comp _) z.val))
 
 /-- The map on fibres over `b'` induced by the canonical pullback square of `p : E ⟶ B` along
 `g : B' ⟶ B` is the canonical isomorphism `p.fiberPullbackFstIso g b'`. -/
