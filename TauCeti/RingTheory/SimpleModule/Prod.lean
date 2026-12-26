@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.SimpleModule.Basic
-import Mathlib.LinearAlgebra.Isomorphisms
+import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # Comparing simple modules through a cyclic submodule of their product
@@ -43,11 +43,6 @@ theorem exists_linearEquiv_of_forall_isCoatom_eq {R S S' : Type*} [Ring R] [AddC
     LinearMap.surjective_of_ne_zero fun h0 => hm' (LinearMap.congr_fun h0 v)
   have hker : LinearMap.ker f = LinearMap.ker g :=
     h _ _ (LinearMap.isCoatom_ker_of_surjective hf) (LinearMap.isCoatom_ker_of_surjective hg)
-  refine ⟨(f.quotKerEquivOfSurjective hf).symm.trans
-    ((Submodule.quotEquivOfEq _ _ hker).trans (g.quotKerEquivOfSurjective hg)), ?_⟩
-  have h1 : (f.quotKerEquivOfSurjective hf).symm m = Submodule.Quotient.mk v :=
-    (LinearEquiv.symm_apply_eq _).2 (LinearMap.quotKerEquivOfSurjective_apply_mk f hf v).symm
-  rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply, h1, Submodule.quotEquivOfEq_mk]
-  exact LinearMap.quotKerEquivOfSurjective_apply_mk g hg v
+  exact ⟨f.equivOfSurjectiveOfKerEq g hf hg hker, f.equivOfSurjectiveOfKerEq_apply g hf hg hker v⟩
 
 end TauCeti

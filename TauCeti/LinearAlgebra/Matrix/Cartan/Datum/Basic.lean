@@ -588,6 +588,20 @@ theorem eq_zero_of_mem_closure_of_neg_mem {x : X}
   rw [← Submodule.span_nat_eq_addSubmonoidClosure, Submodule.mem_toAddSubmonoid] at h h'
   exact (D.linearIndependent_root.restrict_scalars' ℕ).eq_zero_of_mem_natSpan_of_neg_mem h h'
 
+/-- A multiple `n αᵢ`, `n ≥ 0`, of a simple root is a sum of simple roots. -/
+theorem nsmul_root_mem_closure (i : ι) (n : ℕ) :
+    n • D.root i ∈ AddSubmonoid.closure (Set.range D.root) :=
+  nsmul_mem (AddSubmonoid.subset_closure (Set.mem_range_self i)) n
+
+/-- A sum of simple roots with a positive multiple of a simple root among them is nonzero. -/
+theorem add_succ_nsmul_root_ne_zero {x : X} (hx : x ∈ AddSubmonoid.closure (Set.range D.root))
+    (i : ι) (n : ℕ) : x + (n + 1) • D.root i ≠ 0 := by
+  intro h
+  refine D.list_sum_map_root_ne_zero (List.cons_ne_nil i (List.replicate n i)) ?_
+  rw [← List.replicate_succ, List.map_replicate, List.sum_replicate]
+  exact D.eq_zero_of_mem_closure_of_neg_mem (D.nsmul_root_mem_closure i _)
+    (by rwa [neg_eq_of_add_eq_zero_left h])
+
 /-! ### Braid lengths -/
 
 variable [DecidableEq ι]
