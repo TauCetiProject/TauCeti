@@ -9,6 +9,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Group.Prod
+import TauCeti.MeasureTheory.Group.Convolution.Support
 import TauCeti.MeasureTheory.Group.Opposite
 
 /-!
@@ -45,6 +46,12 @@ the convolutions of Mathlib in `TauCeti.MeasureTheory.Group.Convolution.Comparis
 * `MeasureTheory.mconvolution_comp_mul_left`, `MeasureTheory.mconvolution_comp_mul_right`:
   convolution commutes with left translation of the first factor and with right translation of
   the second.
+* `MeasureTheory.mconvolution_apply_inv`: `(f ⋆ₘ[μ] g) x⁻¹` is the convolution of the inverted
+  factors in the opposite order, evaluated at `x`.
+* `MeasureTheory.const_mconvolution`: convolving a constant `c` with `g` gives the constant
+  `c * ∫ g`, for a measure invariant under right translation and inversion.
+* `MeasureTheory.support_mconvolution_subset`: `f ⋆ₘ[μ] g` is supported in
+  `support f * support g`.
 * `MeasureTheory.mconvolution_map_op_apply`: convolution on the opposite group `Gᵐᵒᵖ` with respect
   to `μ.map MulOpposite.op` reverses the factors.
 * `MeasureTheory.mconvolution_assoc_apply`: pointwise associativity
@@ -202,6 +209,33 @@ theorem mconvolution_comp_mul_left [MeasurableMul G] [μ.IsMulLeftInvariant] (x 
   simp only [mconvolution_def]
   rw [← integral_mul_left_eq_self (fun z ↦ f z * g (z⁻¹ * (x * y))) x]
   simp [mul_assoc]
+
+/-- Inverting the point at which a convolution is evaluated exchanges its factors and inverts
+both of them: `(f ⋆ₘ[μ] g) x⁻¹ = ((fun y ↦ g y⁻¹) ⋆ₘ[μ] fun y ↦ f y⁻¹) x` for a left-invariant
+measure. -/
+theorem mconvolution_apply_inv [MeasurableMul G] [μ.IsMulLeftInvariant] (f g : G → 𝕜) (x : G) :
+    (f ⋆ₘ[μ] g) x⁻¹ = ((fun y ↦ g y⁻¹) ⋆ₘ[μ] fun y ↦ f y⁻¹) x := by
+  rw [mconvolution_def, mconvolution_def,
+    ← integral_mul_left_eq_self (fun y ↦ g y⁻¹ * f (y⁻¹ * x)⁻¹) x]
+  refine integral_congr_ae (.of_forall fun y ↦ ?_)
+  simp only [mul_inv_rev, inv_inv, inv_mul_cancel_left, mul_comm (f y)]
+
+/-- Convolving a constant function `c` with `g` gives the constant `c * ∫ g`, for a measure
+invariant under right translation and inversion. -/
+theorem const_mconvolution [MeasurableMul G] [MeasurableInv G] [μ.IsMulRightInvariant]
+    [μ.IsInvInvariant] (c : 𝕜) (g : G → 𝕜) :
+    ((fun _ ↦ c) ⋆ₘ[μ] g) = fun _ ↦ c * ∫ y, g y ∂μ := by
+  ext x
+  rw [mconvolution_def, integral_const_mul, ← integral_mul_right_eq_self g x,
+    ← integral_inv_eq_self (fun y ↦ g (y * x)) μ]
+
+open scoped Pointwise in
+/-- The convolution `f ⋆ₘ[μ] g` vanishes off the pointwise product `support f * support g`. -/
+theorem support_mconvolution_subset (f g : G → 𝕜) (μ : Measure G) :
+    Function.support (f ⋆ₘ[μ] g) ⊆ Function.support f * Function.support g := by
+  rw [show f ⋆ₘ[μ] g = fun x ↦ ∫ y, f y * g (y⁻¹ * x) ∂μ from funext mconvolution_def]
+  exact TauCeti.support_integral_subset_mul μ fun _ _ h ↦
+    ⟨left_ne_zero_of_mul h, right_ne_zero_of_mul h⟩
 
 /-- Convolution on the opposite group `Gᵐᵒᵖ` with respect to `μ.map MulOpposite.op` reverses the
 factors: `((g ∘ unop) ⋆ₘ[μ.map op] (f ∘ unop)) (op y) = (f ⋆ₘ[μ] g) y`. -/
