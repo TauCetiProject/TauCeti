@@ -214,6 +214,7 @@ theorem localModelMap_zero : localModelMap ωV ν P R 0 = ν := by
 omit [FiniteDimensional ℝ V] in
 /-- On the summand `𝔪*` of the fibre, the fibre moment map of the local model is
 `f (a, 0) = ν + a ∘ P`. -/
+@[simp]
 theorem localModelMap_prodMk_zero (a : StrongDual ℝ 𝔪) :
     localModelMap ωV ν P R (a, 0) = ν + a.comp P := by
   ext ξ

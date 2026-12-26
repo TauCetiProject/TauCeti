@@ -13,6 +13,7 @@ import TauCeti.Analysis.Convex.MinkowskiCaratheodory
 import TauCeti.Geometry.Lie.Subgroup.Torus.OrbitType
 import TauCeti.Geometry.Manifold.GroupAction.Slice.OrbitType.LocallyFinite
 import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Curve
+import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.LevelAction
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.FixedPoints
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Invariance
 
@@ -43,8 +44,8 @@ polytope: it has finitely many extreme points, and it is their convex hull.
   (`eventually_add_smul_mem_closedChamber_and_apply_mem_range`). If `p` is an extreme point of `Δ`,
   then `q = 0` (`eq_zero_of_mem_extremePoints`).
 * **Finiteness.** The extreme points `p` at which a given set of roots vanishes have covectors
-  `B p` with the same coadjoint stabilizer `L`. The group `L` acts on the fibres `μ⁻¹(B p)`, which
-  contain the stabilizers of their points in `L`, and has finitely many orbit types on `M`
+  `B p` with the same coadjoint stabilizer `L`. The group `L` acts on the fibres `μ⁻¹(B p)` and
+  contains the stabilizers in `G` of their points, and it has finitely many orbit types on `M`
   (`ProperSMul.exists_finite_forall_exists_mem_stabilizer_smul_inf_mem`). So each of these fibres
   has a point whose stabilizer is one of finitely many subgroups `K`. For a fixed `K`, with Lie
   algebra `𝔨`, the restriction of `B p` to `𝔨` is a value of the moment map of `K` on `M^K`, of
@@ -147,8 +148,8 @@ theorem eventually_add_smul_mem_closedChamber_and_apply_mem_range
       exact (hc.continuousAt.eventually_const_lt (by simpa using h0)).mono fun _ ↦ le_of_lt
   -- `⁅p, 𝔤⁆` is an invariant complement of the stabilizer of `μ m = B p`, and `B q` vanishes on it.
   have hBL := lieInvariant_of_isInvariantForm_adjointRepresentation hB
-  have hstab : stabilizer G m ≤ (coadjointRepresentation ℝ I G).stabilizer (B p) := fun g hg ↦ by
-    rw [Representation.mem_stabilizer, ← hm, ← h.apply_smul, mem_stabilizer_iff.1 hg]
+  have hstab : stabilizer G m ≤ (coadjointRepresentation ℝ I G).stabilizer (B p) :=
+    hm ▸ h.stabilizer_le_stabilizer_coadjointRepresentation m
   let 𝔮 : Subrepresentation ((adjointRepresentation ℝ I G).comp (stabilizer G m).subtype) :=
     { toSubmodule := LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p)
       apply_mem_toSubmodule := fun g _ hv ↦ by
@@ -244,13 +245,9 @@ theorem finite_extremePoints_setOf_mem_closedChamber_apply_mem_range [CompactSpa
     (X := X) h hσ Z K).subset fun p hp ↦ ?_
   obtain ⟨m, hm⟩ := hp.1.1.2
   obtain ⟨l, hl, hlS⟩ := hSL m
-  have hlm : μ (l • m) = B p := by
-    rw [h.apply_smul, hm]
-    exact (Representation.mem_stabilizer ..).1 (hL hp.2 ▸ hl)
+  have hlm : μ (l • m) = B p := h.apply_smul_eq_of_mem_stabilizer (hL hp.2 ▸ hl) hm
   have hle : stabilizer G (l • m) ≤ (coadjointRepresentation ℝ I G).stabilizer (B p₀) :=
-    fun g hg ↦ by
-      rw [← hL hp.2, Representation.mem_stabilizer, ← hlm, ← h.apply_smul,
-        mem_stabilizer_iff.1 hg]
+    hL hp.2 ▸ hlm ▸ h.stabilizer_le_stabilizer_coadjointRepresentation (l • m)
   rw [inf_eq_left.2 hle] at hlS
   exact mem_biUnion hlS ⟨hp.1, hp.2, l • m, hlm, rfl⟩
 
