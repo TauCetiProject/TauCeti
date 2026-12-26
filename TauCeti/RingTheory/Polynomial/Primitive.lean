@@ -34,6 +34,13 @@ open Polynomial
 
 namespace Polynomial
 
+/-- Every natural power of a primitive polynomial is primitive. -/
+theorem IsPrimitive.pow {R : Type*} [CommRing R] [NormalizedGCDMonoid R] {p : R[X]}
+    (hp : p.IsPrimitive) (n : ℕ) : (p ^ n).IsPrimitive := by
+  induction n with
+  | zero => simp
+  | succ n ih => simpa only [pow_succ] using ih.mul hp
+
 /-- Reversal preserves primitivity, including for polynomials with zero constant term. -/
 @[simp]
 theorem isPrimitive_reverse_iff {R : Type*} [CommSemiring R] (p : R[X]) :

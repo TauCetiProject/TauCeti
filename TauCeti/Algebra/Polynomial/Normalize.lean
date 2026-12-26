@@ -34,6 +34,13 @@ theorem exists_monic_eq_C_leadingCoeff_mul {R A : Type*} [Field R] [CommRing A] 
   exact ⟨normalize T, monic_normalize hT, (leadingCoeff_mul_normalize T).symm,
     (associated_map_map f (normalize_associated T)).roots_eq⟩
 
+/-- Associated integer polynomials with positive leading coefficients are equal. -/
+theorem _root_.Associated.eq_of_leadingCoeff_pos {p q : ℤ[X]} (h : Associated p q)
+    (hp : 0 < p.leadingCoeff) (hq : 0 < q.leadingCoeff) : p = q := by
+  have hnorm (f : ℤ[X]) (hf : 0 < f.leadingCoeff) : normalize f = f := by
+    simp [normalize_apply, Int.normUnit_eq, hf.le]
+  exact h.eq_of_normalized (hnorm p hp) (hnorm q hq)
+
 variable {R : Type*} [CommRing R] [NoZeroDivisors R] [NormalizationMonoid R]
 
 /-- Normalizing a polynomial preserves its degree. This generalizes Mathlib's

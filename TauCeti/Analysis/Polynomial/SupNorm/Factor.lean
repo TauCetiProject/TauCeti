@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Polynomial.MahlerMeasure
+public import TauCeti.Analysis.Polynomial.MahlerMeasure
 public import TauCeti.Analysis.Polynomial.SupNorm.Basic
 public import TauCeti.Data.Nat.Choose.Central
 import TauCeti.Analysis.Normed.Module.Basic
@@ -55,9 +55,6 @@ theorem prod_supNorm_le_two_pow_mul_supNorm_prod
     simp [hp, hn]
   · have hne : ∀ i ∈ s, f i ≠ 0 := by simpa using hz
     have hdegree := Polynomial.natDegree_prod s f hne
-    have hmahler : (∏ i ∈ s, f i).mahlerMeasure = ∏ i ∈ s, (f i).mahlerMeasure := by
-      simpa only [Finset.prod, Multiset.map_map, Function.comp_def] using
-        Polynomial.prod_mahlerMeasure_eq_mahlerMeasure_prod (s.val.map f)
     calc
       ∏ i ∈ s, (f i).supNorm ≤
           ∏ i ∈ s, ((f i).natDegree.choose ((f i).natDegree / 2) : ℝ) *
@@ -65,7 +62,7 @@ theorem prod_supNorm_le_two_pow_mul_supNorm_prod
         exact Finset.prod_le_prod₀ (fun i _ ↦ (f i).supNorm_nonneg)
           (fun i _ ↦ (f i).supNorm_le_choose_natDegree_div_two_mul_mahlerMeasure)
       _ = (∏ i ∈ s, ((f i).natDegree.choose ((f i).natDegree / 2) : ℝ)) *
-          (∏ i ∈ s, f i).mahlerMeasure := by rw [Finset.prod_mul_distrib, hmahler]
+          (∏ i ∈ s, f i).mahlerMeasure := by rw [Finset.prod_mul_distrib, mahlerMeasure_finset_prod]
       _ ≤ ((∏ i ∈ s, f i).natDegree.choose ((∏ i ∈ s, f i).natDegree / 2) : ℝ) *
           (∏ i ∈ s, f i).mahlerMeasure := by
         refine mul_le_mul_of_nonneg_right ?_ (Polynomial.mahlerMeasure_nonneg _)
