@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.Clopen
 import TauCeti.AlgebraicGeometry.Curves.Node.DeltaInvariant
 import TauCeti.AlgebraicGeometry.Curves.Node.Genus
-import TauCeti.AlgebraicGeometry.Curves.Node.Reduced
 import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
 
 /-!
@@ -100,13 +99,8 @@ theorem genus_add_card_vertex_dualGraph [IsAlgClosed K] :
       ∑ v, (X.dualGraph p).genus v + 1 +
         Module.finrank K Γ((cokernel (SheafOfModules.unitToPushforwardObjUnit
           (X.singularLocus K).blowupToBase.toRingCatSheafHom) : X.Modules), ⊤) := by
-  let := X.singularLocusBlowupOver K
   have hnodal : AtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of K)) :=
     PrestableFamily.atWorstNodalOfRelativeDimensionOne
-  have : IsReduced X := hnodal.isReduced
-  have := X.isOver_blowupToBase_singularLocus (K := K)
-  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of K))
-  have := X.isProper_blowup_singularLocus hnodal
   have : Nonempty X := (X ↘ Spec (.of K)).surjective.nonempty
   have hχ := X.eulerCharBelow_blowup_eq_add_finrank_singularLocus hnodal default
   rw [← X.finrank_globalSections_cokernel_blowupToBase_singularLocus hnodal default] at hχ

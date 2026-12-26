@@ -8,10 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.Cohomology.Genus
 public import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 public import TauCeti.AlgebraicGeometry.Curves.Node.Normalization.Basic
-public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.AlgebraicGeometry.Curves.Node.DeltaInvariant
 import TauCeti.AlgebraicGeometry.Curves.Node.Reduced
-import TauCeti.AlgebraicGeometry.IdealSheaf.Conductor.Cohomology
 
 /-!
 # Counting nodes over the ground field
@@ -53,7 +51,6 @@ theorem eulerCharBelow_blowup_eq_add_finrank_singularLocus
   let := hn.syntomic
   let := X.singularLocusBlowupOver k
   have : IsReduced X := hn.isReduced
-  have := X.surjective_blowupToBase_singularLocus hn
   have := X.isFinite_blowupToBase_singularLocus hn
   have := X.isModification_blowupToBase_singularLocus hn
   have : IsSchemeTheoreticallyDominant (X.singularLocus k).blowupToBase := .of_isDominant _
@@ -77,10 +74,6 @@ theorem finrank_singularLocus_add_genus_blowup
         Module.finrank k (Cohomology (InvertibleSheaf.trivial X).obj 0) =
       X.genus k + Module.finrank k
         (Cohomology (InvertibleSheaf.trivial (X.singularLocus k).blowup).obj 0) := by
-  let := hn.syntomic
-  let := X.singularLocusBlowupOver k
-  let := X.isOver_blowupToBase_singularLocus (K := k)
-  let := X.isProper_blowup_singularLocus hn
   have he := X.eulerCharBelow_blowup_eq_add_finrank_singularLocus hn s
   rw [eulerCharBelow_two, eulerCharBelow_two] at he
   rw [genus_def, genus_def]
