@@ -43,7 +43,10 @@ The state at the center `(1 + i)/2` with direction `1` points inward, flies free
 (`TauCeti.Examples.UnitSquare.flightTime_center_one`) and hits the right side at `1 + i/2`, a point
 of the relative interior of the side from `1` to `1 + i`, whose direction is `i`. There the
 direction is reflected to `σ(1) = i² = −1`: the first collision state is `(1 + i/2, −1)`
-(`TauCeti.Examples.UnitSquare.collisionState_center_one`).
+(`TauCeti.Examples.UnitSquare.collisionState_center_one`). More generally, the horizontal free
+flights from a point `x + iy` of the square with `0 < y < 1` take the time `1 - x` in the direction
+`1` and `x` in the direction `−1` (`TauCeti.Examples.UnitSquare.flightTime_one`,
+`TauCeti.Examples.UnitSquare.flightTime_neg_one`).
 -/
 
 open Complex Set MeasureTheory
@@ -351,17 +354,66 @@ theorem center_mem_interior : center ∈ interior unitSquareTable.carrier := by
 theorem pointsInward_center_one : unitSquareTable.PointsInward center 1 :=
   pointsInward_of_mem_interior center_mem_interior 1
 
-/-- **From the center in direction `1`, the free flight time is `1/2`.** -/
-theorem flightTime_center_one : unitSquareTable.flightTime center 1 = 1 / 2 := by
+/-- The center, written as `x + iy`. -/
+theorem center_eq : center = ((1 / 2 : ℝ) : ℂ) + ((1 / 2 : ℝ) : ℂ) * I := by
+  push_cast
+  ring
+
+/-- From `x + iy` with `0 < y < 1`, in a horizontal direction `v = s`, the free flight time is `τ`
+when the point at time `τ` lies on a vertical side and the points at times in `(0, τ)` lie strictly
+between the vertical sides. -/
+private theorem flightTime_horizontal {x y s τ : ℝ} {v : Circle} (hv : (v : ℂ) = s)
+    (hy : 0 < y) (hy1 : y < 1) (hτ : 0 < τ) (hend : x + τ * s = 0 ∨ x + τ * s = 1)
+    (hmid : ∀ t, 0 < t → t < τ → 0 < x + t * s ∧ x + t * s < 1) :
+    unitSquareTable.flightTime (x + y * I) v = τ := by
   rw [flightTime_def]
-  refine IsLeast.csInf_eq ⟨⟨by norm_num, ?_⟩, fun t (htf : 0 < t ∧ _) => ?_⟩
+  refine IsLeast.csInf_eq ⟨⟨hτ, ?_⟩, fun t (htf : 0 < t ∧ _) => ?_⟩
   · rw [carrier_unitSquareTable, frontier_rectangle]
-    refine Or.inr ⟨?_, ?_⟩ <;> norm_num [center, uIcc_of_le]
+    refine Or.inr ⟨?_, ?_⟩
+    · simpa [hv] using hend
+    · simp [hv, uIcc_of_le, hy.le, hy1.le]
   · obtain ⟨ht, hf⟩ := htf
     by_contra! h
+    obtain ⟨h0, h1⟩ := hmid t ht h
     refine Set.disjoint_left.1 disjoint_interior_frontier ?_ hf
     rw [interior_carrier_unitSquareTable, mem_reProdIm]
-    refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> norm_num [center] <;> linarith
+    refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> simpa [hv]
+
+/-- From `x + iy`, in a horizontal direction `v = s` along which no later point lies between the
+vertical sides, the trajectory leaves the unit square: the free flight time is the junk value
+`0`. -/
+private theorem flightTime_horizontal_eq_zero {x y s : ℝ} {v : Circle} (hv : (v : ℂ) = s)
+    (h : ∀ t, 0 < t → x + t * s ∉ Icc 0 1) : unitSquareTable.flightTime (x + y * I) v = 0 := by
+  rw [flightTime_def]
+  refine (congrArg sInf (Set.eq_empty_of_forall_notMem fun t (htf : 0 < t ∧ _) => ?_)).trans
+    Real.sInf_empty
+  have hm := unitSquareTable.isClosed_carrier.frontier_subset htf.2
+  rw [carrier_unitSquareTable, mem_rectangle_iff (by simp) (by simp)] at hm
+  exact h t htf.1 (by simpa [hv] using hm.1)
+
+/-- From a point `x + iy` of the unit square with `0 ≤ x ≤ 1` and `0 < y < 1`, the free flight time
+in the direction `1` is `1 - x`. -/
+theorem flightTime_one {x y : ℝ} (hx : 0 ≤ x) (hx1 : x ≤ 1) (hy : 0 < y) (hy1 : y < 1) :
+    unitSquareTable.flightTime (x + y * I) 1 = 1 - x := by
+  rcases hx1.lt_or_eq with hx1 | rfl
+  · refine flightTime_horizontal (s := 1) (by simp) hy hy1 (by linarith) (Or.inr (by ring))
+      fun t ht ht' => ⟨by linarith, by linarith⟩
+  · rw [sub_self]
+    exact flightTime_horizontal_eq_zero (s := 1) (by simp) fun t ht h => by linarith [h.2]
+
+/-- From a point `x + iy` of the unit square with `0 ≤ x ≤ 1` and `0 < y < 1`, the free flight time
+in the direction `−1` is `x`. -/
+theorem flightTime_neg_one {x y : ℝ} (hx : 0 ≤ x) (hx1 : x ≤ 1) (hy : 0 < y) (hy1 : y < 1) :
+    unitSquareTable.flightTime (x + y * I) (-1) = x := by
+  rcases hx.lt_or_eq with hx | rfl
+  · refine flightTime_horizontal (s := -1) (by simp) hy hy1 hx (Or.inl (by ring))
+      fun t ht ht' => ⟨by linarith, by linarith⟩
+  · exact flightTime_horizontal_eq_zero (s := -1) (by simp) fun t ht h => by linarith [h.1]
+
+/-- **From the center in direction `1`, the free flight time is `1/2`.** -/
+theorem flightTime_center_one : unitSquareTable.flightTime center 1 = 1 / 2 := by
+  rw [center_eq, flightTime_one (by norm_num) (by norm_num) (by norm_num) (by norm_num)]
+  norm_num
 
 /-- From the center in direction `1`, the trajectory hits the frontier at `1 + i/2`. -/
 theorem hitPoint_center_one : unitSquareTable.hitPoint center 1 = 1 + I / 2 := by
@@ -373,6 +425,10 @@ theorem hitPoint_center_one : unitSquareTable.hitPoint center 1 = 1 + I / 2 := b
 theorem coe_direction_squareSide_one : ((squareSide 1).direction : ℂ) = I := by
   simp [Side.coe_direction]
 
+/-- The left side of the unit square, from `i` to `0`, has direction `−i`. -/
+theorem coe_direction_squareSide_three : ((squareSide 3).direction : ℂ) = -I := by
+  simp [Side.coe_direction]
+
 /-- The point `1 + i/2` lies in the relative interior of the right side. -/
 theorem one_add_I_div_two_mem_sideInterior :
     1 + I / 2 ∈ unitSquareTable.sideInterior (squareSide 1) := by
@@ -380,6 +436,15 @@ theorem one_add_I_div_two_mem_sideInterior :
   refine ⟨1 / 2, ⟨by norm_num, by norm_num⟩, ?_⟩
   simp only [Fin.isValue, squarePolygon_one, show (1 + 1 : Fin 4) = 2 from rfl, squarePolygon_two,
     add_sub_cancel_left, real_smul]
+  push_cast
+  ring
+
+/-- The point `i/2` lies in the relative interior of the left side. -/
+theorem I_div_two_mem_sideInterior : I / 2 ∈ unitSquareTable.sideInterior (squareSide 3) := by
+  rw [sideInterior_eq_openSegment, start_squareSide, finish_squareSide, openSegment_eq_image']
+  refine ⟨1 / 2, ⟨by norm_num, by norm_num⟩, ?_⟩
+  simp only [Fin.isValue, squarePolygon_three, show (3 + 1 : Fin 4) = 0 from rfl,
+    squarePolygon_zero, zero_sub, real_smul]
   push_cast
   ring
 

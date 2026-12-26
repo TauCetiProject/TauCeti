@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Stalk
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Pushforward
 public import TauCeti.Topology.Sheaves.Stalks
+public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.Topology.Sheaves.Stalks.FiniteFamilies
 
 /-!
 # Linear maps from stalks of presheaves of modules
@@ -19,7 +21,14 @@ map from the stalk. Over commutative coefficients, `germSemilinear` bundles the 
 sections as a map semilinear along the ring germ map, and `stalkMapCommRing` is the stalk map of a
 morphism, linear over the commutative-ring stalk. As a function it is the stalk map of the
 underlying morphism of abelian presheaves (`coe_stalkMapCommRing`). It is functorial, so an
-isomorphism induces the linear stalk equivalence `stalkLinearEquivCommRing`.
+isomorphism induces the linear stalk equivalence `stalkLinearEquivCommRing`. The stalk of the
+unit presheaf of modules is the ring stalk (`unitStalkLinearEquivCommRing`).
+
+Relations between germs spread out: finitely many germs in the image of a stalk map lift to
+sections over a neighbourhood (`exists_forall_stalkMapCommRing_germ_eq`), and finitely many germs in
+the span of the germs of given sections are linear combinations of them over a neighbourhood
+(`exists_forall_germ_eq_linearCombination`).
+
 It also constructs the stalk map of a morphism defined on a neighborhood, for use with
 local morphisms such as sections of an internal Hom.
 -/
@@ -216,6 +225,112 @@ theorem bijective_stalkMapCommRing_iff_isIso (f : N ⟶ N') :
       IsIso ((TopCat.Presheaf.stalkFunctor AddCommGrpCat x).map ((toPresheaf _).map f)) := by
   rw [coe_stalkMapCommRing]
   exact (ConcreteCategory.isIso_iff_bijective _).symm
+
+variable (N) in
+/-- The germ of a linear combination of sections is the linear combination of their germs. The
+sections may live over an open `U` larger than the open `V` carrying the coefficients. -/
+theorem germ_sum_smul_map {ι : Type*} [Fintype ι] {U V : Opens X} (f : V ⟶ U) (hx : x ∈ V)
+    (c : ι → S.obj (op V)) (s : ι → N.obj (op U)) :
+    dsimp% only [presheaf_obj_coe]
+    (TopCat.Presheaf.germ N.presheaf V x hx (∑ i, c i • N.map f.op (s i)) =
+      Fintype.linearCombination ↑(S.stalk x)
+        (fun i ↦ TopCat.Presheaf.germ N.presheaf U x (f.le hx) (s i))
+        fun i ↦ S.germ V x hx (c i)) :=
+  (map_sum (TopCat.Presheaf.germ N.presheaf V x hx).hom _ _).trans
+    (Finset.sum_congr rfl fun i _ ↦ (N.germ_smul x V hx (c i) _).trans
+      (congrArg _ (TopCat.Presheaf.germ_res_apply N.presheaf f x hx (s i))))
+
+/-- If the germs at `x` of finitely many sections `t k` of `N'` are in the image of the stalk map
+of `f : N ⟶ N'`, then near `x` the `t k` are, on germs, the images of sections of `N`. -/
+theorem exists_forall_stalkMapCommRing_germ_eq (f : N ⟶ N') {κ : Type*} [Finite κ]
+    {U : Opens X} (hx : x ∈ U) (t : κ → N'.obj (op U))
+    (h : ∀ k, TopCat.Presheaf.germ N'.presheaf U x hx (t k) ∈
+      LinearMap.range (stalkMapCommRing x f)) :
+    ∃ (V : Opens X) (hVU : V ≤ U) (_ : x ∈ V) (s : κ → N.obj (op V)), ∀ y (hy : y ∈ V) k,
+      stalkMapCommRing y f (TopCat.Presheaf.germ N.presheaf V y hy (s k)) =
+        TopCat.Presheaf.germ N'.presheaf U y (hVU hy) (t k) := by
+  choose z hz using h
+  obtain ⟨V, _, hxV, s, hs⟩ := TopCat.Presheaf.exists_le_germ_eq_family N.presheaf z hx
+  obtain ⟨W, hWV, hWU, hxW, hW⟩ := TopCat.Presheaf.exists_forall_germ_eq_family N'.presheaf hxV hx
+    (fun k ↦ f.app (op V) (s k)) t fun k ↦ by
+      rw [← hz k, ← hs k]
+      exact (stalkMapCommRing_germ x f V hxV (s k)).symm
+  refine ⟨W, hWU, hxW, fun k ↦ N.map (homOfLE hWV).op (s k), fun y hy k ↦ ?_⟩
+  rw [← hW y hy k]
+  exact (congrArg _ (TopCat.Presheaf.germ_res_apply N.presheaf (homOfLE hWV) y hy (s k))).trans
+    (stalkMapCommRing_germ y f V (hWV hy) (s k))
+
+variable (N) in
+/-- If the germs at `x` of finitely many sections `t k` lie in the span of the germs of the finitely
+many sections `s i`, then near `x` the `t k` are, on germs, linear combinations of the `s i` with
+coefficients in the sections of `S`. -/
+theorem exists_forall_germ_eq_linearCombination {ι κ : Type*} [Fintype ι] [Finite κ]
+    {U V : Opens X} (hxU : x ∈ U) (hxV : x ∈ V) (s : ι → N.obj (op U)) (t : κ → N.obj (op V))
+    (h : ∀ k, TopCat.Presheaf.germ N.presheaf V x hxV (t k) ∈
+      Submodule.span ↑(S.stalk x)
+        (Set.range fun i ↦ TopCat.Presheaf.germ N.presheaf U x hxU (s i))) :
+    ∃ (W : Opens X) (hWU : W ≤ U) (hWV : W ≤ V) (_ : x ∈ W) (a : κ → ι → S.obj (op W)),
+      ∀ y (hy : y ∈ W) k, TopCat.Presheaf.germ N.presheaf V y (hWV hy) (t k) =
+        Fintype.linearCombination ↑(S.stalk y)
+          (fun i ↦ TopCat.Presheaf.germ N.presheaf U y (hWU hy) (s i))
+          fun i ↦ S.germ W y hy (a k i) := by
+  simp only [← Fintype.range_linearCombination, LinearMap.mem_range] at h
+  choose c hc using h
+  obtain ⟨W, hWU, hxW, a, ha⟩ := S.exists_le_germ_eq_family (fun p : κ × ι ↦ c p.1 p.2) hxU
+  obtain ⟨W', hW', hW'V, hxW', H⟩ := TopCat.Presheaf.exists_forall_germ_eq_family N.presheaf hxW hxV
+    (fun k ↦ ∑ i, a (k, i) • N.map (homOfLE hWU).op (s i)) t fun k ↦ by
+      rw [← hc k]
+      exact (N.germ_sum_smul_map x (homOfLE hWU) hxW _ s).trans
+        (congrArg _ (funext fun i ↦ ha (k, i)))
+  exact ⟨W', hW'.trans hWU, hW'V, hxW', fun k i ↦ S.map (homOfLE hW').op (a (k, i)),
+    fun y hy k ↦ (H y hy k).symm.trans ((N.germ_sum_smul_map y (homOfLE hWU) (hW' hy) _ s).trans
+      (congrArg _ (funext fun i ↦ (S.germ_res_apply (homOfLE hW') y hy _).symm)))⟩
+
+variable (S)
+
+/-- The comparison `unitStalkLinearEquivCommRing` as an isomorphism of abelian groups: the forgetful
+functor from commutative rings to abelian groups preserves the filtered colimit defining a stalk. -/
+private def unitStalkIso :
+    AddCommGrpCat.of (S.stalk x) ≅
+      TopCat.Presheaf.stalk (unit (S ⋙ forget₂ CommRingCat RingCat.{u})).presheaf x :=
+  preservesColimitIso (forget₂ CommRingCat RingCat ⋙ forget₂ RingCat AddCommGrpCat)
+    ((OpenNhds.inclusion x).op ⋙ S)
+
+private theorem unitStalkIso_hom_germ (U : Opens X) (hx : x ∈ U) (r : S.obj (op U)) :
+    (unitStalkIso x S).hom (S.germ U x hx r) =
+      TopCat.Presheaf.germ (unit (S ⋙ forget₂ CommRingCat RingCat.{u})).presheaf U x hx r :=
+  ConcreteCategory.congr_hom
+    (ι_preservesColimitIso_hom (forget₂ CommRingCat RingCat ⋙ forget₂ RingCat AddCommGrpCat)
+      ((OpenNhds.inclusion x).op ⋙ S) (op (⟨U, hx⟩ : OpenNhds x))) r
+
+/-- The stalk of a presheaf of commutative rings, regarded as a presheaf of modules over itself, is
+the ring stalk. -/
+def unitStalkLinearEquivCommRing :
+    ↑(S.stalk x) ≃ₗ[S.stalk x]
+      ↑(TopCat.Presheaf.stalk (unit (S ⋙ forget₂ CommRingCat RingCat.{u})).presheaf x) :=
+  (unitStalkIso x S).addCommGroupIsoToAddEquiv.toLinearEquiv fun a m ↦ by
+    obtain ⟨U, hxU, r, rfl⟩ := S.exists_germ_eq a
+    obtain ⟨V, hVU, hxV, s, rfl⟩ := S.exists_le_germ_eq m hxU
+    rw [← S.germ_res_apply (homOfLE hVU) x hxV r, smul_eq_mul, ← map_mul]
+    refine (unitStalkIso_hom_germ x S V hxV _).trans ?_
+    refine Eq.trans ?_ (congrArg _ (unitStalkIso_hom_germ x S V hxV s)).symm
+    exact (unit (S ⋙ forget₂ CommRingCat RingCat.{u})).germ_smul x V hxV _ s
+
+/-- The unit stalk equivalence sends a ring germ to the germ of the same section. -/
+@[simp]
+theorem unitStalkLinearEquivCommRing_germ (U : Opens X) (hx : x ∈ U) (r : S.obj (op U)) :
+    unitStalkLinearEquivCommRing x S (S.germ U x hx r) =
+      TopCat.Presheaf.germ (unit (S ⋙ forget₂ CommRingCat RingCat.{u})).presheaf U x hx r :=
+  unitStalkIso_hom_germ x S U hx r
+
+/-- The inverse unit stalk equivalence sends the germ of a section to its ring germ. -/
+@[simp]
+theorem unitStalkLinearEquivCommRing_symm_germ (U : Opens X) (hx : x ∈ U) (r : S.obj (op U)) :
+    dsimp% only [presheaf_obj_coe, Functor.comp_obj, CommRingCat.forgetToRingCat_obj]
+    ((unitStalkLinearEquivCommRing x S).symm
+      (TopCat.Presheaf.germ (unit (S ⋙ forget₂ CommRingCat RingCat.{u})).presheaf U x hx r) =
+      S.germ U x hx r) :=
+  (LinearEquiv.symm_apply_eq _).mpr (unitStalkLinearEquivCommRing_germ x S U hx r).symm
 
 end CommRing
 

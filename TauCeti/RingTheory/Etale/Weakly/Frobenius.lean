@@ -28,7 +28,8 @@ every element of the target has a `p`-power in the image, is bijective.
 
 * `Algebra.WeaklyEtale.bijective_algebraMap_of_pow_mem_range`: the criterion for bijectivity.
 * `Algebra.WeaklyEtale.isPushout_frobenius`: the relative Frobenius is an isomorphism.
-* `Algebra.WeaklyEtale.perfectRing`: weakly étale algebras over perfect rings are perfect.
+* `Algebra.WeaklyEtale.perfectRing`: weakly étale algebras over a perfect ring in which `p = 0`
+  are perfect.
 
 ## References
 
@@ -104,7 +105,7 @@ theorem isPushout_frobenius [CharP A p] [CharP B p] :
   let := (pushout.inl _ _ : CommRingCat.of A ⟶ P).hom.toAlgebra
   have : WeaklyEtale A P := by
     let := (frobenius A p).toAlgebra
-    exact of_isPushout (R := A) (S := B) (T := A) h
+    exact of_commRingCat_isPushout (R := A) (S := B) (T := A) h
   let := d.hom.toAlgebra
   have : IsScalarTower A P B := .of_algebraMap_eq fun a ↦
     (ConcreteCategory.congr_hom (h.inl_desc _ _ w) a).symm
@@ -151,10 +152,14 @@ private theorem perfectRing_aux [CharP A p] [PerfectRing A p] : PerfectRing B p 
 end
 
 attribute [local instance] ULift.algebra' in
-/-- A weakly étale algebra over a perfect ring is perfect. -/
+/-- **A weakly étale algebra over a perfect ring in which `p = 0` is perfect.** This applies in
+particular to étale algebras. -/
 theorem perfectRing (A : Type u) (B : Type v) [CommRing A] [CommRing B] [Algebra A B]
-    [WeaklyEtale A B] (p : ℕ) [Fact p.Prime] [CharP A p] [PerfectRing A p] :
+    [WeaklyEtale A B] (p : ℕ) [Fact p.Prime] (hA : (p : A) = 0) [PerfectRing A p] :
     PerfectRing B p := by
+  rcases TauCeti.subsingleton_or_charP_of_natCast_eq_zero (Fact.out : p.Prime) hA with _ | _
+  · have : Subsingleton B := Module.subsingleton A B
+    exact PerfectRing.of_subsingleton B p
   -- Lift both rings to a common universe, where the pushout square is available.
   have : WeaklyEtale (ULift.{v} A) (ULift.{u} B) := ulift_iff.2 inferInstance
   have := (ULift.ringEquiv : ULift.{v} A ≃+* A).symm.toMulEquiv.perfectRing p

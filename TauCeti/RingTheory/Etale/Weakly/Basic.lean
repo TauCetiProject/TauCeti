@@ -88,21 +88,31 @@ theorem of_restrictScalars (R S T : Type*) [CommRing R] [CommRing S] [CommRing T
     ⟨1 ⊗ₜ t, by simp [RingHom.algebraMap_toAlgebra, m]⟩
   exact .trans S (S ⊗[R] T) T
 
-/-- Weakly étale ring maps are stable under cobase change. -/
-theorem of_isPushout {R S T P : Type u} [CommRing R] [CommRing S] [CommRing T]
+/-- Weakly étale algebras are stable under cobase change. -/
+theorem of_isPushout (R S T P : Type*) [CommRing R] [CommRing S] [CommRing T] [CommRing P]
+    [Algebra R S] [Algebra R T] [Algebra R P] [Algebra S P] [Algebra T P] [IsScalarTower R S P]
+    [IsScalarTower R T P] [Algebra.IsPushout R T S P] [WeaklyEtale R S] : WeaklyEtale T P := by
+  let e : T ⊗[R] S ≃ₐ[T] P := Algebra.IsPushout.equiv R T S P
+  let := e.toAlgHom.toRingHom.toAlgebra
+  have : IsScalarTower T (T ⊗[R] S) P := .of_algHom e.toAlgHom
+  have : Module.Flat (T ⊗[R] S) P := RingHom.Flat.of_bijective e.bijective
+  have : WeaklyEtale (T ⊗[R] S) P := of_surjective _ _ e.surjective
+  exact .trans T (T ⊗[R] S) P
+
+/-- Weakly étale ring maps are stable under cobase change: the form of
+`Algebra.WeaklyEtale.of_isPushout` for a pushout square in the category of commutative rings. -/
+theorem of_commRingCat_isPushout {R S T P : Type u} [CommRing R] [CommRing S] [CommRing T]
     [CommRing P] [Algebra R S] [Algebra R T] [Algebra T P] [WeaklyEtale R S]
     {g : S →+* P}
     (h : CategoryTheory.IsPushout (CommRingCat.ofHom (algebraMap R T))
       (CommRingCat.ofHom (algebraMap R S))
       (CommRingCat.ofHom (algebraMap T P)) (CommRingCat.ofHom g)) : WeaklyEtale T P := by
-  have h' := CommRingCat.isPushout_tensorProduct R T S
-  let e := (h'.isoIsPushout _ _ h).commRingCatIsoToRingEquiv
-  let := e.toRingHom.toAlgebra
-  have : IsScalarTower T (T ⊗[R] S) P := .of_algebraMap_eq fun t ↦
-    (ConcreteCategory.congr_hom (h'.inl_isoIsPushout_hom _ _ h) t).symm
-  have : Module.Flat (T ⊗[R] S) P := RingHom.Flat.of_bijective e.bijective
-  have : WeaklyEtale (T ⊗[R] S) P := of_surjective _ _ e.surjective
-  exact .trans T (T ⊗[R] S) P
+  let := g.toAlgebra
+  let := (g.comp (algebraMap R S)).toAlgebra
+  have : IsScalarTower R S P := .of_algebraMap_eq' rfl
+  have : IsScalarTower R T P := .of_algebraMap_eq fun r ↦ (ConcreteCategory.congr_hom h.w r).symm
+  have : Algebra.IsPushout R T S P := CommRingCat.isPushout_iff_isPushout.1 h
+  exact of_isPushout R S T P
 
 /-- A filtered colimit of weakly étale algebras is weakly étale. -/
 theorem of_isColimit {R : Type u} [CommRing R] {J : Type u} [SmallCategory J]

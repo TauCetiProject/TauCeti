@@ -11,8 +11,8 @@ public import TauCeti.RingTheory.Etale.Torsor.Tower.Basic
 
 import TauCeti.Algebra.Category.CommAlgCat.DirectLimit
 import TauCeti.Algebra.Colimit.FinitePresentation
-import TauCeti.AlgebraicGeometry.Frobenius.Perfect
 import TauCeti.RingTheory.Etale.Torsor.Splitting
+import TauCeti.RingTheory.Etale.Weakly.Frobenius
 import TauCeti.RingTheory.Flat.FaithfullyFlat.Colimit
 import TauCeti.RingTheory.IntegralClosure.DirectLimit
 
@@ -212,11 +212,11 @@ theorem perfectRing_colim (p : ℕ) [Fact p.Prime] (hA : (p : A) = 0) [PerfectRi
     PerfectRing T.colim p := by
   refine ⟨fun x y hxy ↦ ?_, fun x ↦ ?_⟩
   · obtain ⟨B, hB, _, -⟩ := T.exists_subalgebra_of_finite (Set.toFinite {x, y})
-    have := Algebra.Etale.perfectRing B hA
+    have := Algebra.WeaklyEtale.perfectRing A B p hA
     exact congr(($((PerfectRing.bijective_frobenius (R := B) (p := p)).1
       (a₁ := ⟨x, hB (by simp)⟩) (a₂ := ⟨y, hB (by simp)⟩) (Subtype.ext hxy)) : T.colim))
   · obtain ⟨B, hB, _, -⟩ := T.exists_subalgebra_of_finite (Set.finite_singleton x)
-    have := Algebra.Etale.perfectRing B hA
+    have := Algebra.WeaklyEtale.perfectRing A B p hA
     obtain ⟨y, hy⟩ := (PerfectRing.bijective_frobenius (R := B) (p := p)).2 ⟨x, hB rfl⟩
     exact ⟨y, congr(($hy : T.colim))⟩
 

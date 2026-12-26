@@ -180,9 +180,12 @@ theorem RingHom.Flat.mulLeft {R S : Type*} [CommRing R] [CommRing S] [Algebra R 
     (h : (Algebra.TensorProduct.lmul' R (S := S)).Flat) (T : Type*) [CommRing T]
     [Algebra R T] [Algebra S T] [IsScalarTower R S T] :
     (Algebra.TensorProduct.mulLeft : S ⊗[R] T →ₐ[S] T).toRingHom.Flat := by
-  have h' : (Algebra.TensorProduct.lmul'' R (S := S)).toRingHom.Flat := h
-  have hone (s : S) : Algebra.TensorProduct.lmul'' R (S := S) (1 ⊗ₜ[R] s) = s :=
-    (Algebra.TensorProduct.lmul'_apply_tmul (R := R) 1 s).trans (one_mul s)
+  -- By definition, `lmul'` is `lmul''` with the scalars restricted from `S` to `R`.
+  have hl : (Algebra.TensorProduct.lmul'' R (S := S)).toRingHom =
+      (Algebra.TensorProduct.lmul' R (S := S)).toRingHom := rfl
+  have h' : (Algebra.TensorProduct.lmul'' R (S := S)).toRingHom.Flat := by rwa [hl]
+  have hone (s : S) : Algebra.TensorProduct.lmul'' R (S := S) (1 ⊗ₜ[R] s) = s := by
+    simpa using RingHom.congr_fun hl (1 ⊗ₜ[R] s)
   -- The map is the base change of `S ⊗[R] S → S` along `S → T`, up to isomorphisms. Mathlib's
   -- `RingHom.Flat.mapOfCompatibleSMul` would need `R`, `S` and `T` in one universe.
   have heq : (Algebra.TensorProduct.mulLeft : S ⊗[R] T →ₐ[S] T).toRingHom =
@@ -192,10 +195,6 @@ theorem RingHom.Flat.mulLeft {R S : Type*} [CommRing R] [CommRing S] [Algebra R 
         ((Algebra.TensorProduct.cancelBaseChange R S S T S).symm.toAlgHom.toRingHom.comp
           (Algebra.TensorProduct.comm R S T).toAlgHom.toRingHom)) := by
     refine RingHom.ext fun x ↦ ?_
-    change Algebra.TensorProduct.mulLeft x = Algebra.TensorProduct.rid S S T
-      (Algebra.TensorProduct.map (AlgHom.id S T) (Algebra.TensorProduct.lmul'' R (S := S))
-        ((Algebra.TensorProduct.cancelBaseChange R S S T S).symm
-          (Algebra.TensorProduct.comm R S T x)))
     induction x using TensorProduct.inductionOn with
     | tmul s t => simp [hone, Algebra.smul_def]
     | add x y hx hy => simp only [map_add, hx, hy]
