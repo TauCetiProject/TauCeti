@@ -19,8 +19,8 @@ adding to a smallest one. Every part of the new partition meets `s` in a part of
 the old parts are neither split nor merged. This is how the leftover elements of a construction
 that produces parts of equal size are absorbed at the end.
 
-When the `k` old parts all have the same size, a new part receives fewer than `#(t \ s) / k + 1`
-elements of `t \ s`.
+When the `k` old parts all have the same size, a new part receives at most `⌈#(t \ s) / k⌉` elements
+of `t \ s`.
 
 ## Main statements
 
@@ -49,12 +49,13 @@ private theorem IsEquipartition.exists_insert {P : Finpartition s} (hP : P.IsEqu
   let R : Finpartition (insert a s) :=
     P.extend (b := {a}) (singleton_nonempty a).ne_empty (disjoint_singleton_right.2 ha)
       (by rw [union_comm, ← insert_eq])
-  have hXR : X ∈ R.parts := mem_insert_of_mem hX
-  have haR : {a} ∈ R.parts := mem_insert_self _ _
+  have hR : R.parts = insert {a} P.parts := P.extend_parts ..
+  have hXR : X ∈ R.parts := hR ▸ mem_insert_of_mem hX
+  have haR : {a} ∈ R.parts := hR ▸ mem_insert_self _ _
   have hne : X ≠ {a} := fun h => haP hX (h ▸ mem_singleton_self a)
   have hparts {Y : Finset α} (hY : Y ∈ (R.mergeParts hXR haR).parts) :
       Y = insert a X ∨ Y ∈ P.parts := by
-    simp only [parts_mergeParts, mem_insert, mem_erase, R, extend] at hY
+    simp only [parts_mergeParts, hR, mem_insert, mem_erase] at hY
     rcases hY with rfl | ⟨hYa, -, hY⟩
     · exact .inl (by rw [union_comm, ← insert_eq])
     · exact .inr (hY.resolve_left hYa)
@@ -96,7 +97,8 @@ theorem IsEquipartition.exists_isEquipartition_inter_mem_parts {P : Finpartition
     exact hYs ▸ hQP _ (hQQ Y hY)
 
 /-- Let `Q` be an equipartition of `t` into `k` parts, and let `s ⊆ t` have `k * m` elements. A part
-of `Q` that meets `s` in `m` elements has fewer than `#(t \ s) / k + 1` elements outside `s`. -/
+`Y` of `Q` that meets `s` in `m` elements has at most `⌈#(t \ s) / k⌉` elements outside `s`, stated
+without division as `k * #(Y \ s) < #(t \ s) + k`. -/
 theorem IsEquipartition.card_parts_mul_card_sdiff_lt {Q : Finpartition t}
     (hQ : Q.IsEquipartition) (hst : s ⊆ t) {m : ℕ} (hs : #s = #Q.parts * m) {Y : Finset α}
     (hY : Y ∈ Q.parts) (hYs : #(Y ∩ s) = m) :
