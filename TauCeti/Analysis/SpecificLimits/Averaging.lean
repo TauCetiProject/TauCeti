@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
 import TauCeti.Analysis.Normed.Ring.InfiniteProd.Basic
+import TauCeti.Analysis.PSeries.Shifted
 
 /-!
 # Averaging iterations with step sizes of divergent sum
@@ -31,6 +32,14 @@ running average of `w 0, …, w (t - 1)` and this is Kronecker's lemma. In stoch
 approximation the series is a martingale transform whose convergence comes from the martingale
 convergence theorem.
 
+The steps `(1 + b) / (n + 1 + θ)` arise from recursions with a forcing and a noise,
+
+`u (n + 1) = (1 - b / (n + θ)) * u n + a n + (S (n + 1) - S n)`,
+
+in which `a n → c` and the accumulated noise `S n` is `o(n)`. For `b > -1` the solutions grow
+linearly at the rate `c / (1 + b)`. Counts in urn schemes and growing random graphs satisfy such
+recursions, where `S` is a martingale.
+
 ## Main results
 
 * `TauCeti.tendsto_prod_range_one_sub_of_not_summable`: `∏_{s < t} (1 - α s) → 0`.
@@ -43,6 +52,8 @@ convergence theorem.
   tending to `0` tends to `0`.
 * `TauCeti.tendsto_zero_of_tendsto_sum_range_smul`: the averaging iteration of a sequence `w` for
   which `∑ α t • w t` converges tends to `0`.
+* `TauCeti.tendsto_div_natCast_of_succ_eq_one_sub_div_mul_add`: linear growth of the solutions of a
+  recursion with steps of order `1 / n`, a convergent forcing and a noise of order `o(n)`.
 
 ## References
 
@@ -177,5 +188,59 @@ theorem tendsto_zero_of_tendsto_sum_range_smul {α : ℕ → ℝ} {w W : ℕ →
     fun t ↦ by rw [hW, zero_add]] with t ht
   rw [dist_zero_right]
   linarith
+
+/-- **Linear growth from a noisy recursion.** Suppose that eventually
+`u (n + 1) = (1 - b / (n + θ)) * u n + a n + (S (n + 1) - S n)` with `b > -1`, where the forcing
+`a n` tends to `c` and the accumulated noise `S n` is `o(n)`. Then `u n / n → c / (1 + b)`. -/
+theorem tendsto_div_natCast_of_succ_eq_one_sub_div_mul_add {u a S : ℕ → ℝ} {b c θ : ℝ}
+    (hb : -1 < b) (ha : Tendsto a atTop (𝓝 c)) (hS : Tendsto (fun n : ℕ ↦ S n / n) atTop (𝓝 0))
+    (hu : ∀ᶠ n : ℕ in atTop, u (n + 1) = (1 - b / (n + θ)) * u n + a n + (S (n + 1) - S n)) :
+    Tendsto (fun n : ℕ ↦ u n / n) atTop (𝓝 (c / (1 + b))) := by
+  have hb' : 0 < 1 + b := by linarith
+  have hcast : Tendsto (fun n : ℕ ↦ (n : ℝ) + θ) atTop atTop :=
+    tendsto_atTop_add_const_right _ _ tendsto_natCast_atTop_atTop
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hu.and (hcast.eventually_gt_atTop 0))
+  have hrec (t : ℕ) := (hN (t + N) (Nat.le_add_left N t)).1
+  have hpos (t : ℕ) : 0 < ((t + N : ℕ) : ℝ) + θ := (hN (t + N) (Nat.le_add_left N t)).2
+  have hratio : Tendsto (fun n : ℕ ↦ (n : ℝ) / (n + θ)) atTop (𝓝 1) :=
+    tendsto_natCast_div_add_atTop θ
+  have hSθ : Tendsto (fun n : ℕ ↦ S n / (n + θ)) atTop (𝓝 0) := by
+    refine (by simpa using hS.mul hratio : Tendsto (fun n : ℕ ↦ S n / n * (n / (n + θ))) atTop
+      (𝓝 0)).congr' ?_
+    filter_upwards [eventually_ne_atTop 0] with n hn
+    have : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
+    rw [div_mul_div_cancel₀ this]
+  -- After subtracting the noise and the drift, `u n / (n + θ)` is an averaging iteration.
+  have hα : Tendsto (fun t : ℕ ↦ (1 + b) / (((t + N : ℕ) : ℝ) + θ + 1)) atTop (𝓝 0) :=
+    ((tendsto_atTop_add_const_right _ 1 hcast).comp (tendsto_add_atTop_nat N)).const_div_atTop _
+  have hz := tendsto_zero_of_succ_eq_one_sub_smul_add_smul
+    (α := fun t : ℕ ↦ (1 + b) / (((t + N : ℕ) : ℝ) + θ + 1))
+    (z := fun t : ℕ ↦ (u (t + N) - S (t + N)) / (((t + N : ℕ) : ℝ) + θ) - c / (1 + b))
+    (r := fun t : ℕ ↦ (a (t + N) - c - b * (S (t + N) / (((t + N : ℕ) : ℝ) + θ))) / (1 + b))
+    (.of_forall fun t ↦ div_nonneg hb'.le (by linarith [hpos t]))
+    (hα.eventually (ge_mem_nhds one_pos)) ?_ ?_ fun t ↦ ?_
+  · refine (tendsto_add_atTop_iff_nat (f := fun n : ℕ ↦ u n / n) N).1 ?_
+    have hlim := (((hz.add_const (c / (1 + b))).add
+      (hSθ.comp (tendsto_add_atTop_nat N))).div (hratio.comp (tendsto_add_atTop_nat N)) one_ne_zero)
+    simp only [zero_add, add_zero, div_one] at hlim
+    refine hlim.congr' ?_
+    filter_upwards [eventually_ne_atTop 0] with t ht
+    have h₁ : ((t + N : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
+    have h₂ := (hpos t).ne'
+    simp only [Pi.div_apply, Function.comp_apply]
+    field_simp
+    ring
+  · simpa [add_assoc] using Real.not_summable_div_natCast_add hb'.ne' (N + (θ + 1))
+  · have := ((ha.comp (tendsto_add_atTop_nat N)).sub_const c).sub
+      ((hSθ.comp (tendsto_add_atTop_nat N)).const_mul b)
+    simpa using this.div_const (1 + b)
+  · have h₁ := (hpos t).ne'
+    have h₂ : ((t + N : ℕ) : ℝ) + θ + 1 ≠ 0 := (add_pos (hpos t) one_pos).ne'
+    have h₃ : ((t + 1 + N : ℕ) : ℝ) + θ = ((t + N : ℕ) : ℝ) + θ + 1 := by push_cast; ring
+    rw [h₃, show t + 1 + N = t + N + 1 by omega, hrec t]
+    generalize ((t + N : ℕ) : ℝ) + θ = d at *
+    simp only [smul_eq_mul]
+    field_simp
+    ring
 
 end TauCeti
