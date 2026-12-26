@@ -88,16 +88,6 @@ private theorem hexR_tensor_iff {W A B D : Model P.toPreFSymbols} (hAB : X.HexR 
   hexagon_reverse_tensor_iff (fun Y ↦ (X.braiding Y W).hom)
     (X.braiding_naturality_left · W) hAB hBD
 
--- The tensor unit of the model unfolds to the simple object at the unit label.
-private theorem nonempty_tensorUnit_basis :
-    Nonempty ((𝟙_ (Model P.toPreFSymbols)).basis N.unit) :=
-  ⟨(default : (simple P.toPreFSymbols N.unit).basis N.unit)⟩
-
--- The tensor product of the model unfolds to `tensorObj`, whose basis the equivalence describes.
-private theorem nonempty_tensor_basis {d v e : ι} (he : N.N d v e ≠ 0) :
-    Nonempty ((simple P.toPreFSymbols d ⊗ simple P.toPreFSymbols v).basis e) :=
-  ⟨simpleTensorIndexEquiv _ _ _ ⟨0, Nat.pos_of_ne_zero he⟩⟩
-
 variable (X)
 
 /-- **Forward hexagon, third slot.** Fix the first outer index `a`. If the forward hexagon equations
