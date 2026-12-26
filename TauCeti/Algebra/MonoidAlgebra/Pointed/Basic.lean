@@ -429,6 +429,18 @@ theorem mapAlgHom_apply {R : Type*} [CommSemiring R] [Algebra R k] [Algebra R l]
     (a : PointedMonoidAlgebra k P) : mapAlgHom P f a = mapRingHom P (f : k →+* l) a :=
   (rfl)
 
+@[simp]
+theorem mapAlgHom_id (R : Type*) [CommSemiring R] [Algebra R k] :
+    mapAlgHom P (.id R k) = .id R (PointedMonoidAlgebra k P) :=
+  AlgHom.ext fun a ↦ by simp
+
+theorem mapAlgHom_comp {R : Type*} [CommSemiring R] [Algebra R k] [Algebra R l] [Algebra R m]
+    (g : l →ₐ[R] m) (f : k →ₐ[R] l) :
+    mapAlgHom P (g.comp f) = (mapAlgHom P g).comp (mapAlgHom P f) :=
+  AlgHom.ext fun a ↦ by
+    simp only [mapAlgHom_apply, AlgHom.comp_apply, AlgHom.comp_toRingHom, mapRingHom_comp,
+      RingHom.comp_apply]
+
 /-- The functorialities of `k(P)` in `k` and in `P` commute. -/
 theorem mapRingHom_map {Q : Type*} [MonoidWithZero Q] (f : k →+* l) (g : P →*₀ Q)
     (a : PointedMonoidAlgebra k P) :

@@ -9,13 +9,14 @@ public import TauCeti.Algebra.Category.ModuleCat.ReducedFree
 public import TauCeti.Algebra.MonoidAlgebra.Pointed.TensorProduct
 public import TauCeti.AlgebraicTopology.CyclicObject.Bar.Algebra.Basic
 public import TauCeti.AlgebraicTopology.CyclicObject.Bar.Weight
-import Mathlib.Algebra.Category.ModuleCat.AB
+public import TauCeti.AlgebraicTopology.SimplicialObject.ReducedHomology
 import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
 import Mathlib.CategoryTheory.Adjunction.Evaluation
 import Mathlib.CategoryTheory.Adjunction.Limits
 import Mathlib.CategoryTheory.Adjunction.Whiskering
+import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 import Mathlib.LinearAlgebra.PiTensorProduct.Basis
-import TauCeti.Algebra.Homology.HomologicalComplex.Colimits
+import TauCeti.Algebra.Category.ModuleCat.AB
 import TauCeti.CategoryTheory.Category.Pointed.Limits
 
 /-!
@@ -57,7 +58,6 @@ computes the derived Hochschild homology of `k` and of `k(P)` over `R` when `k` 
 * `TauCeti.reducedCyclicBar.isColimitLinearWeightPart`,
   `TauCeti.reducedCyclicBar.isColimitTensorWeightPart`: the weight decompositions of `B^cy(k(P)/k)`
   and `B^cy(k(P)/R)`.
-* `TauCeti.ConnesCyclicObject.reducedHomology k n`: the reduced homology of a cyclic pointed set.
 * `TauCeti.reducedCyclicBarHomologyIso k P n`: the reduced homology of `B^cy(P)` is the Hochschild
   homology of `k(P)` over `k`.
 * `TauCeti.reducedCyclicBar.isColimitHomologyWeightPart`: the weight decomposition of the Hochschild
@@ -68,7 +68,7 @@ computes the derived Hochschild homology of `k` and of `k(P)` over `R` when `k` 
 * `TauCeti.reducedCyclicBarLinearIso_hom_naturality`,
   `TauCeti.reducedCyclicBarTensorIso_hom_naturality`,
   `TauCeti.reducedCyclicBarHomologyIso_hom_naturality`: naturality in `P` and, for the splitting
-  over a base ring, in `k`.
+  over a base ring, in `k`. For monoid algebras, `TauCeti.cyclicBarLinearIso_hom_naturality`.
 
 ## References
 
@@ -127,9 +127,10 @@ private lemma reducedCyclicBarLinearAppIso_hom_mk {a : CyclicCategory} (x : Fin 
     rw [Equiv.symm_apply_apply, Basis.piTensorProduct_apply, ModuleCat.reducedFreeBasis_apply,
       Pointed.smashPow.coe_piNePointEquiv_apply] at h
     simp only [PointedMonoidAlgebra.basis_apply] at h
-    rw [reducedCyclicBarLinearAppIso, Iso.trans_hom, Iso.trans_hom, Functor.mapIso_hom,
-      ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
-      ModuleCat.reducedFree_map_mk, reducedCyclicBar.objIso_hom_mk]
+    simp only [reducedCyclicBarLinearAppIso, Iso.trans_hom, Functor.mapIso_hom, ModuleCat.hom_comp,
+      LinearMap.comp_apply, ModuleCat.reducedFree_map_mk, reducedCyclicBar.objIso_hom_mk]
+    -- The linear map underlying `LinearEquiv.toModuleIso e` is `e`, and `x i` is the element
+    -- underlying `y i`, both by definition.
     exact (congrArg (algebraCyclicBar.objIso k _ (op a)).inv.hom h).trans
       (algebraCyclicBar.objIso_inv_tprod k _)
 
@@ -140,27 +141,30 @@ def reducedCyclicBarLinearIso :
     reducedCyclicBar P ⋙ reducedFree k ≅ algebraCyclicBar k (PointedMonoidAlgebra k P) :=
   ConnesCyclicObject.isoMk (fun a ↦ reducedCyclicBarLinearAppIso k P a.unop) fun a b f ↦ by
     refine ModuleCat.reducedFree_hom_ext (reducedCyclicBar.mk_surjective.forall.2 fun x ↦ ?_)
-    rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
-      Functor.comp_map, ModuleCat.reducedFree_map_mk]
-    exact (congrArg _ (congrArg _ (reducedCyclicBar.map_toCyclic_map_mk f x))).trans <|
-      (reducedCyclicBarLinearAppIso_hom_mk _).trans <|
-        (congrArg _ (ParacyclicCategory.comp_barMap (PointedMonoidAlgebra.of k P) f x)).trans <|
-          (algebraCyclicBar.map_toCyclic_map_mk f _).symm.trans
-            (congrArg _ (reducedCyclicBarLinearAppIso_hom_mk x).symm)
+    refine algebraCyclicBar.map_comp_apply_eq_of_eq_mk (X := reducedCyclicBar P ⋙ reducedFree k)
+      (fun a ↦ (reducedCyclicBarLinearAppIso k P a).hom) f ?_
+        (reducedCyclicBarLinearAppIso_hom_mk x) ((reducedCyclicBarLinearAppIso_hom_mk _).trans
+          (congrArg _ (ParacyclicCategory.comp_barMap (PointedMonoidAlgebra.of k P) f x)))
+    -- These are not rewrites for the reason given at `algebraCyclicBar.map_comp_apply_eq_of_eq_mk`.
+    exact (ModuleCat.reducedFree_map_mk _ _).trans
+      (congrArg _ (reducedCyclicBar.map_toCyclic_map_mk f x))
 
 variable {k P}
 
 /-- The linear splitting sends the generator of a tuple to the pure tensor of its entries. -/
+@[simp]
 lemma reducedCyclicBarLinearIso_hom_app_mk {a : CyclicCategory} (x : Fin (a.len + 1) → P) :
-    ((reducedCyclicBarLinearIso k P).hom.app (op a)).hom
-      (reducedFreeMk (reducedCyclicBar.mk x)) =
+    ModuleCat.Hom.hom (A := (reducedFree k).obj ((reducedCyclicBar P).obj (op a)))
+      ((reducedCyclicBarLinearIso k P).hom.app (op a)) (reducedFreeMk (reducedCyclicBar.mk x)) =
         algebraCyclicBar.mk k (PointedMonoidAlgebra.of k P ∘ x) := by
   rw [reducedCyclicBarLinearIso, ConnesCyclicObject.isoMk_hom_app]
   exact reducedCyclicBarLinearAppIso_hom_mk x
 
 /-- The inverse of the linear splitting on pure tensors of elements of `P`. -/
+@[simp]
 lemma reducedCyclicBarLinearIso_inv_app_mk {a : CyclicCategory} (x : Fin (a.len + 1) → P) :
-    ((reducedCyclicBarLinearIso k P).inv.app (op a)).hom
+    ModuleCat.Hom.hom (B := (reducedFree k).obj ((reducedCyclicBar P).obj (op a)))
+      ((reducedCyclicBarLinearIso k P).inv.app (op a))
       (algebraCyclicBar.mk k (PointedMonoidAlgebra.of k P ∘ x)) =
         reducedFreeMk (reducedCyclicBar.mk x) := by
   rw [← reducedCyclicBarLinearIso_hom_app_mk]
@@ -174,12 +178,7 @@ lemma reducedCyclicBarLinearIso_hom_naturality {Q : Type u} [MonoidWithZero Q] (
       (reducedCyclicBarLinearIso k P).hom ≫ algebraCyclicBarMap (PointedMonoidAlgebra.map k φ) := by
   refine NatTrans.ext (funext fun ⟨a⟩ ↦ ModuleCat.reducedFree_hom_ext
     (reducedCyclicBar.mk_surjective.forall.2 fun x ↦ ?_))
-  rw [NatTrans.comp_app, NatTrans.comp_app, ModuleCat.hom_comp, ModuleCat.hom_comp,
-    LinearMap.comp_apply, LinearMap.comp_apply, reducedCyclicBarLinearIso_hom_app_mk,
-    algebraCyclicBarMap_app_mk, Functor.whiskerRight_app, ModuleCat.reducedFree_map_mk,
-    reducedCyclicBarMap_app_mk]
-  refine (reducedCyclicBarLinearIso_hom_app_mk _).trans (congrArg _ (funext fun i ↦ ?_))
-  simp
+  simp [Function.comp_def]
 
 end Splitting
 
@@ -202,27 +201,23 @@ def reducedCyclicBarTensorIso :
 variable {R k P}
 
 /-- The splitting over a base ring sends `(c₀ ⊗ ⋯ ⊗ cₙ) ⊗ (x₀, …, xₙ)` to `c₀x₀ ⊗ ⋯ ⊗ cₙxₙ`. -/
+@[simp]
 lemma reducedCyclicBarTensorIso_hom_app_mk_tmul_mk {a : CyclicCategory} (c : Fin (a.len + 1) → k)
     (x : Fin (a.len + 1) → P) :
-    ((reducedCyclicBarTensorIso R k P).hom.app (op a)).hom
+    ModuleCat.Hom.hom (A := (algebraCyclicBar R k).obj (op a) ⊗
+        (reducedFree R).obj ((reducedCyclicBar P).obj (op a)))
+      ((reducedCyclicBarTensorIso R k P).hom.app (op a))
       (algebraCyclicBar.mk R c ⊗ₜ reducedFreeMk (reducedCyclicBar.mk x)) =
         algebraCyclicBar.mk R fun i ↦ c i • PointedMonoidAlgebra.of k P (x i) := by
-  have h : ((Iso.refl (algebraCyclicBar R k) ⊗ᵢ reducedCyclicBarLinearIso R P).hom.app (op a)).hom
-      (algebraCyclicBar.mk R c ⊗ₜ reducedFreeMk (reducedCyclicBar.mk x)) =
-        algebraCyclicBar.mk R c ⊗ₜ algebraCyclicBar.mk R (PointedMonoidAlgebra.of R P ∘ x) :=
-    -- The tensor product of morphisms of cyclic modules is degreewise the tensor product of linear
-    -- maps by definition.
-    congrArg (algebraCyclicBar.mk R c ⊗ₜ ·) (reducedCyclicBarLinearIso_hom_app_mk x)
-  rw [reducedCyclicBarTensorIso, Iso.trans_hom, Iso.trans_hom, NatTrans.comp_app, NatTrans.comp_app,
-    ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply, h,
-    algebraCyclicBar.tensorIso_hom_app_mk_tmul_mk, algebraCyclicBarCongr_hom]
-  refine (algebraCyclicBarMap_app_mk _ _).trans (congrArg _ (funext fun i ↦ ?_))
-  simp
+  simp [reducedCyclicBarTensorIso, Function.comp_def]
 
 /-- The inverse of the splitting over a base ring separates coefficients and elements of `P`. -/
+@[simp]
 lemma reducedCyclicBarTensorIso_inv_app_mk {a : CyclicCategory} (c : Fin (a.len + 1) → k)
     (x : Fin (a.len + 1) → P) :
-    ((reducedCyclicBarTensorIso R k P).inv.app (op a)).hom
+    ModuleCat.Hom.hom (B := (algebraCyclicBar R k).obj (op a) ⊗
+        (reducedFree R).obj ((reducedCyclicBar P).obj (op a)))
+      ((reducedCyclicBarTensorIso R k P).inv.app (op a))
       (algebraCyclicBar.mk R fun i ↦ c i • PointedMonoidAlgebra.of k P (x i)) =
         algebraCyclicBar.mk R c ⊗ₜ reducedFreeMk (reducedCyclicBar.mk x) := by
   rw [← reducedCyclicBarTensorIso_hom_app_mk_tmul_mk]
@@ -235,6 +230,8 @@ lemma algebraCyclicBar.tensor_reducedCyclicBar_hom_ext {a : CyclicCategory} {M :
     (h : ∀ (c : Fin (a.len + 1) → k) (x : Fin (a.len + 1) → P),
       f.hom (algebraCyclicBar.mk R c ⊗ₜ reducedFreeMk (reducedCyclicBar.mk x)) =
         g.hom (algebraCyclicBar.mk R c ⊗ₜ reducedFreeMk (reducedCyclicBar.mk x))) : f = g :=
+  -- Both extensionality lemmas are applied to linear maps `F` through `(ModuleCat.ofHom F).hom`,
+  -- which is `F` by definition.
   ModuleCat.hom_ext <| TensorProduct.ext <| congrArg ModuleCat.Hom.hom <|
     algebraCyclicBar.hom_ext (f := ModuleCat.ofHom _) (g := ModuleCat.ofHom _) fun c ↦
       congrArg ModuleCat.Hom.hom <| ModuleCat.reducedFree_hom_ext (f := ModuleCat.ofHom _)
@@ -251,18 +248,7 @@ lemma reducedCyclicBarTensorIso_hom_naturality {l Q : Type u} [CommRing l] [Alge
           ((PointedMonoidAlgebra.map k φ).restrictScalars R)) := by
   refine NatTrans.ext (funext fun ⟨a⟩ ↦ algebraCyclicBar.tensor_reducedCyclicBar_hom_ext
     fun c x ↦ ?_)
-  have h : ((algebraCyclicBarMap f ⊗ₘ
-      Functor.whiskerRight (reducedCyclicBarMap φ) (reducedFree R)).app (op a)).hom
-        (algebraCyclicBar.mk R c ⊗ₜ reducedFreeMk (reducedCyclicBar.mk x)) =
-          algebraCyclicBar.mk R (f ∘ c) ⊗ₜ reducedFreeMk (reducedCyclicBar.mk (φ ∘ x)) :=
-    -- The tensor product of morphisms of cyclic modules is degreewise the tensor product of linear
-    -- maps by definition.
-    congrArg₂ (· ⊗ₜ ·) (algebraCyclicBarMap_app_mk f c) <|
-      (ModuleCat.reducedFree_map_mk _ _).trans (congrArg _ (reducedCyclicBarMap_app_mk φ x))
-  rw [NatTrans.comp_app, NatTrans.comp_app, ModuleCat.hom_comp, ModuleCat.hom_comp,
-    LinearMap.comp_apply, LinearMap.comp_apply, h, reducedCyclicBarTensorIso_hom_app_mk_tmul_mk,
-    reducedCyclicBarTensorIso_hom_app_mk_tmul_mk, algebraCyclicBarMap_app_mk]
-  exact congrArg _ (funext fun i ↦ by simp)
+  simp [Function.comp_def]
 
 end Tensor
 
@@ -286,21 +272,47 @@ def cyclicBarLinearIso : cyclicBar M ⋙ ModuleCat.free k ≅ algebraCyclicBar k
 variable {k M}
 
 /-- The generator of a tuple corresponds to the pure tensor of its entries. -/
+@[simp]
 lemma cyclicBarLinearIso_hom_app_freeMk {a : CyclicCategory} (x : Fin (a.len + 1) → M) :
-    ((cyclicBarLinearIso k M).hom.app (op a)).hom
+    ModuleCat.Hom.hom (A := (ModuleCat.free k).obj ((cyclicBar M).obj (op a)))
+      ((cyclicBarLinearIso k M).hom.app (op a))
       (ModuleCat.freeMk (X := (cyclicBar M).obj (op a)) x) =
         algebraCyclicBar.mk k (MonoidAlgebra.of k M ∘ x) := by
   have h₁ := ModuleCat.typeToPointedCompReducedFreeIso_inv_app_freeMk (R := k)
     (X := (cyclicBar M).obj (op a)) x
-  have h₂ := (ModuleCat.reducedFree_map_mk (R := k) ((cyclicBarWithZeroIso M).hom.app (op a))
-    _).trans (congrArg reducedFreeMk (cyclicBarWithZeroIso_hom_app_some M a x))
-  have h₃ := reducedCyclicBarLinearIso_hom_app_mk (k := k) fun i ↦ (x i : WithZero M)
-  have h₄ := algebraCyclicBarMap_app_mk (PointedMonoidAlgebra.withZeroEquiv k M).toAlgHom
-    (PointedMonoidAlgebra.of k (WithZero M) ∘ fun i ↦ (x i : WithZero M))
-  -- The components of the composite isomorphism are evaluated one after the other, by definition.
-  refine ((congrArg _ ((congrArg _ ((congrArg _ h₁).trans h₂)).trans h₃)).trans h₄).trans
-    (congrArg _ (funext fun i ↦ ?_))
-  exact PointedMonoidAlgebra.withZeroEquiv_of_coe k (x i)
+  have h₂ := ModuleCat.reducedFree_map_mk (R := k) ((cyclicBarWithZeroIso M).hom.app (op a))
+    (some x)
+  simp [cyclicBarLinearIso, h₁, h₂, Function.comp_def]
+
+/-- The isomorphism is natural in the monoid. -/
+@[reassoc]
+lemma cyclicBarLinearIso_hom_naturality {N : Type u} [Monoid N] (φ : M →* N) :
+    Functor.whiskerRight (cyclicBarMap φ) (ModuleCat.free k) ≫ (cyclicBarLinearIso k N).hom =
+      (cyclicBarLinearIso k M).hom ≫
+        algebraCyclicBarMap (MonoidAlgebra.mapDomainAlgHom k k φ) := by
+  refine NatTrans.ext (funext fun ⟨a⟩ ↦ ModuleCat.free_hom_ext fun x ↦ ?_)
+  have h (y : Fin (a.len + 1) → M) :
+      MonoidAlgebra.mapDomainAlgHom k k φ ∘ MonoidAlgebra.of k M ∘ y =
+        MonoidAlgebra.of k N ∘ φ ∘ y :=
+    funext fun i ↦ by simp
+  rw [NatTrans.comp_app, NatTrans.comp_app, ConcreteCategory.comp_apply,
+    ConcreteCategory.comp_apply, Functor.whiskerRight_app, ModuleCat.free_map_apply]
+  -- The elements of `(cyclicBar M).obj (op a)` are tuples only up to unfolding, so these lemmas
+  -- cannot be used to rewrite.
+  exact (congrArg _ (congrArg _ (cyclicBarMap_app_apply φ (op a) x))).trans <|
+    (cyclicBarLinearIso_hom_app_freeMk (φ ∘ x)).trans <| Eq.symm <|
+    (congrArg _ (cyclicBarLinearIso_hom_app_freeMk x)).trans <|
+      (algebraCyclicBarMap_app_mk _ _).trans (congrArg _ (h x))
+
+/-- The inverse isomorphism on pure tensors of elements of `M`. -/
+@[simp]
+lemma cyclicBarLinearIso_inv_app_mk {a : CyclicCategory} (x : Fin (a.len + 1) → M) :
+    ModuleCat.Hom.hom (B := (ModuleCat.free k).obj ((cyclicBar M).obj (op a)))
+      ((cyclicBarLinearIso k M).inv.app (op a))
+      (algebraCyclicBar.mk k (MonoidAlgebra.of k M ∘ x)) =
+        ModuleCat.freeMk (X := (cyclicBar M).obj (op a)) x := by
+  rw [← cyclicBarLinearIso_hom_app_freeMk]
+  exact (cyclicBarLinearIso k M).hom_inv_id_app_apply (op a) _
 
 end MonoidAlgebra
 
@@ -346,46 +358,47 @@ section Homology
 
 variable (k : Type u) [CommRing k] (P : Type u) [MonoidWithZero P] (n : ℕ)
 
-/-- The reduced homology in degree `n`, with coefficients in `k`, of a cyclic pointed set: the
-homology of the chain complex of its reduced free `k`-modules with the alternating sum of the faces
-as differential. -/
-@[expose]
-def ConnesCyclicObject.reducedHomology : ConnesCyclicObject Pointed.{u} ⥤ ModuleCat.{u} k :=
-  (ConnesCyclicObject.whiskering _ _).obj (reducedFree k) ⋙ ConnesCyclicObject.toSimplicial _ ⋙
-    AlgebraicTopology.alternatingFaceMapComplex _ ⋙ HomologicalComplex.homologyFunctor _ _ n
-
-/-- Reduced homology of cyclic pointed sets preserves coproducts. -/
-instance {W : Type w} [UnivLE.{w, u}] :
-    PreservesColimitsOfShape (Discrete W) (ConnesCyclicObject.reducedHomology k n) :=
-  have : PreservesColimitsOfShape (Discrete W) ((ConnesCyclicObject.whiskering _ _).obj
-      (reducedFree k) ⋙ ConnesCyclicObject.toSimplicial _ ⋙
-        AlgebraicTopology.alternatingFaceMapComplex _) :=
-    HomologicalComplex.preservesColimitsOfShape_of_eval _ fun m ↦
-      -- By definition, the term of degree `m` is the reduced free module on the `m`-simplices.
-      inferInstanceAs (PreservesColimitsOfShape _
-        ((evaluation _ Pointed.{u}).obj (op (CyclicCategory.mk m)) ⋙ reducedFree k))
-  have : HasExactColimitsOfShape (Discrete W) (ModuleCat.{u} k) :=
-    .of_domain_equivalence _ (Discrete.equivalence (equivShrink.{u} W).symm)
-  inferInstanceAs (PreservesColimitsOfShape _ (((ConnesCyclicObject.whiskering _ _).obj
-    (reducedFree k) ⋙ ConnesCyclicObject.toSimplicial _ ⋙
-      AlgebraicTopology.alternatingFaceMapComplex _) ⋙ HomologicalComplex.homologyFunctor _ _ n))
-
 /-- **Hochschild homology of a pointed monoid algebra.** The Hochschild homology of `k(P)` over `k`
 is the reduced homology of `B^cy(P)` with coefficients in `k`. -/
 def reducedCyclicBarHomologyIso :
-    (ConnesCyclicObject.reducedHomology k n).obj (reducedCyclicBar P) ≅
+    (SimplicialObject.reducedHomology k n).obj
+        ((ConnesCyclicObject.toSimplicial _).obj (reducedCyclicBar P)) ≅
       hochschildHomology k (PointedMonoidAlgebra k P) (PointedMonoidAlgebra k P) n :=
+  -- The simplicial set underlying `B^cy(P)` has as reduced free modules those underlying
+  -- `k~[B^cy(P)]`, as restriction to `Δ` commutes with postcomposition by definition
+  -- (`ConnesCyclicObject.toSimplicial_comp_whiskering`).
   (AlgebraicTopology.alternatingFaceMapComplex _ ⋙
     HomologicalComplex.homologyFunctor _ _ n).mapIso
       ((ConnesCyclicObject.toSimplicial _).mapIso (reducedCyclicBarLinearIso k P) ≪≫
         (algebraCyclicBar.hochschildSimplicialIso k _).symm)
+
+/-- The identification with Hochschild homology is induced by the linear splitting, followed by the
+comparison with Hochschild chains. -/
+lemma reducedCyclicBarHomologyIso_hom :
+    (reducedCyclicBarHomologyIso k P n).hom =
+      (AlgebraicTopology.alternatingFaceMapComplex _ ⋙
+        HomologicalComplex.homologyFunctor _ _ n).map
+          ((ConnesCyclicObject.toSimplicial _).map (reducedCyclicBarLinearIso k P).hom ≫
+            (algebraCyclicBar.hochschildSimplicialIso k _).inv) :=
+  (rfl)
+
+/-- The inverse of the identification with Hochschild homology is induced by the comparison with
+Hochschild chains, followed by the inverse of the linear splitting. -/
+lemma reducedCyclicBarHomologyIso_inv :
+    (reducedCyclicBarHomologyIso k P n).inv =
+      (AlgebraicTopology.alternatingFaceMapComplex _ ⋙
+        HomologicalComplex.homologyFunctor _ _ n).map
+          ((algebraCyclicBar.hochschildSimplicialIso k _).hom ≫
+            (ConnesCyclicObject.toSimplicial _).map (reducedCyclicBarLinearIso k P).inv) :=
+  (rfl)
 
 variable {P}
 
 /-- The identification of the Hochschild homology of `k(P)` is natural in the monoid with zero. -/
 @[reassoc]
 lemma reducedCyclicBarHomologyIso_hom_naturality {Q : Type u} [MonoidWithZero Q] (φ : P →*₀ Q) :
-    (ConnesCyclicObject.reducedHomology k n).map (reducedCyclicBarMap φ) ≫
+    (SimplicialObject.reducedHomology k n).map
+        ((ConnesCyclicObject.toSimplicial _).map (reducedCyclicBarMap φ)) ≫
         (reducedCyclicBarHomologyIso k Q n).hom =
       (reducedCyclicBarHomologyIso k P n).hom ≫
         ModuleCat.ofHom (hochschildHomologyMap (PointedMonoidAlgebra.map k φ)
@@ -404,21 +417,28 @@ lemma reducedCyclicBarHomologyIso_hom_naturality {Q : Type u} [MonoidWithZero Q]
     rw [← Category.assoc, Iso.comp_inv_eq, ← S.map_comp, reducedCyclicBarLinearIso_hom_naturality,
       S.map_comp, Category.assoc, Category.assoc,
       algebraCyclicBar.hochschildSimplicialIso_hom_naturality, Iso.inv_hom_id_assoc]
-  rw [hochschildHomologyMap_def, hochschildChainComplexMap_def]
+  rw [hochschildHomologyMap_def, hochschildChainComplexMap_def, reducedCyclicBarHomologyIso_hom,
+    reducedCyclicBarHomologyIso_hom]
   -- All four morphisms are images under `H` of morphisms of simplicial modules by definition.
   exact (H.map_comp _ _).symm.trans ((congrArg H.map h).trans (H.map_comp _ _))
 
 /-- **The weight decomposition of Hochschild homology.** The Hochschild homology of `k(P)` over `k`
 is the direct sum of the reduced homology groups of the weight parts of `B^cy(P)`. -/
-def reducedCyclicBar.isColimitHomologyWeightPart {W : Type w} [AddCommMonoid W] [UnivLE.{w, u}]
+def reducedCyclicBar.isColimitHomologyWeightPart {W : Type w} [AddCommMonoid W] [Small.{u} W]
     (w : PointedMonoidWeight P W) :
     IsColimit (Cofan.mk
       (hochschildHomology k (PointedMonoidAlgebra k P) (PointedMonoidAlgebra k P) n) fun m ↦
-        (ConnesCyclicObject.reducedHomology k n).map (weightPartι w m) ≫
+        (SimplicialObject.reducedHomology k n).map
+            ((ConnesCyclicObject.toSimplicial _).map (weightPartι w m)) ≫
           (reducedCyclicBarHomologyIso k P n).hom) :=
-  (isColimitCofanMkObjOfIsColimit (ConnesCyclicObject.reducedHomology k n) _ _
-    (isColimitWeightPart w)).ofIsoColimit
-      (Cofan.ext (reducedCyclicBarHomologyIso k P n) fun _ ↦ rfl)
+  have : HasColimitsOfShape (Discrete W) Pointed.{u} := hasCoproductsOfShape_of_small _ W
+  have : PreservesColimitsOfShape (Discrete W) (ConnesCyclicObject.toSimplicial Pointed.{u}) :=
+    -- `toSimplicial` is precomposition with `Δᵒᵖ ⥤ Λᵒᵖ` by definition.
+    inferInstanceAs (PreservesColimitsOfShape _ ((Functor.whiskeringLeft _ _ _).obj _))
+  (isColimitCofanMkObjOfIsColimit
+    (ConnesCyclicObject.toSimplicial _ ⋙ SimplicialObject.reducedHomology k n) _ _
+      (isColimitWeightPart w)).ofIsoColimit
+        (Cofan.ext (reducedCyclicBarHomologyIso k P n) fun _ ↦ rfl)
 
 end Homology
 

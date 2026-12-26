@@ -241,6 +241,11 @@ def basis : Module.Basis {x : α // x ≠ a} R (ReducedFreeModule R a) where
 lemma basis_apply (x : {x : α // x ≠ a}) : basis R a x = mk R (x : α) := by
   simp [basis]
 
+@[simp]
+lemma basis_repr_mk {x : α} (hx : x ≠ a) :
+    (basis R a).repr (mk R x) = Finsupp.single ⟨x, hx⟩ 1 := by
+  rw [← basis_apply R a ⟨x, hx⟩, Module.Basis.repr_self]
+
 end Basis
 
 section MapRing

@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.HochschildHomology.Functoriality
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import Mathlib.CategoryTheory.Monoidal.FunctorCategory
 public import Mathlib.RingTheory.TensorProduct.Maps
+import Mathlib.GroupTheory.NoncommCoprod
 import TauCeti.AlgebraicTopology.CyclicCategory.Factorization
 import TauCeti.AlgebraicTopology.SimplicialObject.FaceDegeneracyData
 import TauCeti.LinearAlgebra.PiTensorProduct.Fin
@@ -81,16 +82,6 @@ section BarTensorMap
 
 variable (R : Type u) [CommRing R] {A : Type v} [Ring A] [Algebra R A]
 
-/-- The linear map inserting `1` in position `i` of a pure tensor. -/
-private def insertOne {n : ℕ} (i : Fin (n + 2)) :
-    (⨂[R] _ : Fin (n + 1), A) →ₗ[R] ⨂[R] _ : Fin (n + 2), A :=
-  lift ((tprod R (s := fun _ : Fin (n + 2) ↦ A)).compInsertNth i 1)
-
-variable {R} in
-private lemma insertOne_tprod {n : ℕ} (i : Fin (n + 2)) (x : Fin (n + 1) → A) :
-    insertOne R i (tprod R x) = tprod R (i.insertNth (α := fun _ ↦ A) 1 x) := by
-  rw [insertOne, lift.tprod, MultilinearMap.compInsertNth_apply]
-
 /-- The action of `f` on tuples extends to a linear map of tensor powers. This holds for every
 morphism of `Λ_∞`, see `actsLinearly`; it is a predicate so that it can be checked on generators. -/
 private def ActsLinearly {a b : ParacyclicCategory} (f : a ⟶ b) : Prop :=
@@ -116,7 +107,7 @@ private lemma actsLinearly_fromSimplex_map {m n : SimplexCategory} (φ : m ⟶ n
   have hW : W = ⊤ := SimplexCategory.morphismProperty_eq_top W
     (fun i ↦ ⟨((precyclicBar R A).δ i).hom, fun x ↦ (precyclicBar.δ_tprod i x).trans
       (congrArg _ (ParacyclicCategory.barMap_fromSimplex_map_δ i x).symm)⟩)
-    (fun i ↦ ⟨insertOne R i.succ, fun x ↦ (insertOne_tprod i.succ x).trans
+    (fun i ↦ ⟨insertNth R (fun _ ↦ A) i.succ 1, fun x ↦ (insertNth_tprod ..).trans
       (congrArg _ (ParacyclicCategory.barMap_fromSimplex_map_σ i x).symm)⟩)
   exact MorphismProperty.of_eq_top hW φ
 
@@ -139,7 +130,8 @@ private lemma actsLinearly {a b : ParacyclicCategory} (f : a ⟶ b) :
       ParacyclicCategory.ofSimplex_eq φ ▸ actsLinearly_fromSimplex_map R φ⟩
   | τ_comp g ih =>
     obtain ⟨f, rfl, hf⟩ := ih
-    exact ⟨ParacyclicCategory.τ m ≫ f, toCyclic.map_comp _ _, ActsLinearly.comp R
+    exact ⟨ParacyclicCategory.τ m ≫ f, (toCyclic.map_comp _ _).trans
+      (congrArg (· ≫ toCyclic.map f) (ParacyclicCategory.toCyclic_map_τ m)), ActsLinearly.comp R
       ⟨((precyclicBar R A).t m).asHom.hom, fun x ↦ (precyclicBar.t_tprod x).trans
         (congrArg _ (ParacyclicCategory.barMap_τ x).symm)⟩ hf⟩
 
@@ -197,6 +189,19 @@ lemma objIso_inv_tprod (x : Fin (a.len + 1) → A) :
     (objIso R A (op a)).inv.hom (tprod R x) = mk R x :=
   (rfl)
 
+/-- Pure tensors are additive in every entry. -/
+@[simp]
+lemma mk_update_add (x : Fin (a.len + 1) → A) (i : Fin (a.len + 1)) (u v : A) :
+    mk R (Function.update x i (u + v)) =
+      mk R (Function.update x i u) + mk R (Function.update x i v) :=
+  (tprod R).map_update_add x i u v
+
+/-- Pure tensors are homogeneous in every entry. -/
+@[simp]
+lemma mk_update_smul (x : Fin (a.len + 1) → A) (i : Fin (a.len + 1)) (c : R) (u : A) :
+    mk R (Function.update x i (c • u)) = c • mk R (Function.update x i u) :=
+  (tprod R).map_update_smul x i c u
+
 /-- A pure tensor with a zero entry is zero. -/
 lemma mk_eq_zero {x : Fin (a.len + 1) → A} (i : Fin (a.len + 1)) (hi : x i = 0) : mk R x = 0 :=
   (tprod R).map_coord_zero i hi
@@ -214,6 +219,25 @@ lemma map_toCyclic_map_mk {a b : ParacyclicCategory} (f : a ⟶ b) (x : Fin (b.l
     ((algebraCyclicBar R A).map (toCyclic.map f).op).hom (mk R (a := toCyclic.obj b) x) =
       mk R (a := toCyclic.obj a) (barMap f x) :=
   barTensorMap_tprod f x
+
+/-- Let `F` be a family of maps from the terms of a cyclic module `X` to those of a cyclic bar
+construction. If `F` sends `y` to a pure tensor and its image under a morphism `f` of `Λ_∞` to the
+pure tensor on which `f` has acted, then `F` is compatible with the action of `f` on `y`.
+
+The lengths of an object `a` of `Λ_∞` and of its image `toCyclic.obj a` in `Λ` agree only up to
+unfolding `toCyclic`. In applications of this lemma, the formulas for `hy`, `h` and `h'` are
+therefore given as terms, and are not used to rewrite. -/
+lemma map_comp_apply_eq_of_eq_mk {X : ConnesCyclicObject (ModuleCat.{max u v} R)}
+    (F : ∀ a : CyclicCategory, X.obj (op a) ⟶ (algebraCyclicBar R A).obj (op a))
+    {a b : ParacyclicCategory} (f : a ⟶ b) {y : X.obj (op (toCyclic.obj b))}
+    {y' : X.obj (op (toCyclic.obj a))} {x : Fin (b.len + 1) → A}
+    (hy : (X.map (toCyclic.map f).op).hom y = y')
+    (h : (F (toCyclic.obj b)).hom y = mk R (a := toCyclic.obj b) x)
+    (h' : (F (toCyclic.obj a)).hom y' = mk R (a := toCyclic.obj a) (barMap f x)) :
+    (X.map (toCyclic.map f).op ≫ F (toCyclic.obj a)).hom y =
+      (F (toCyclic.obj b) ≫ (algebraCyclicBar R A).map (toCyclic.map f).op).hom y := by
+  rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply, hy, h, h',
+    map_toCyclic_map_mk]
 
 /-- The cyclic operator is `t(x₀ ⊗ ⋯ ⊗ xₙ) = xₙ ⊗ x₀ ⊗ ⋯ ⊗ xₙ₋₁`. -/
 @[simp]
@@ -272,20 +296,17 @@ private lemma algebraCyclicBarMapApp_mk (φ : A →ₐ[R] B) {a : CyclicCategory
     (x : Fin (a.len + 1) → A) : (algebraCyclicBarMapApp φ a).hom (mk R x) = mk R (φ ∘ x) := by
   rw [algebraCyclicBarMapApp, ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply,
     LinearMap.comp_apply, objIso_hom_mk, ModuleCat.hom_ofHom, map_tprod]
+  -- The values of `φ.toLinearMap` are those of `φ` by definition.
   exact objIso_inv_tprod R _
 
 /-- The morphism of cyclic modules induced by a homomorphism of algebras, applying it to every
 factor of a pure tensor. -/
 def algebraCyclicBarMap (φ : A →ₐ[R] B) : algebraCyclicBar R A ⟶ algebraCyclicBar R B :=
-  ConnesCyclicObject.homMk (fun a ↦ algebraCyclicBarMapApp φ a.unop) fun _ _ f ↦
-    hom_ext fun x ↦ by
-      rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply]
-      -- The next lemmas cannot be used to rewrite, as the lengths of `a` and `toCyclic.obj a` agree
-      -- only up to unfolding.
-      exact (congrArg _ (map_toCyclic_map_mk f x)).trans <|
-        (algebraCyclicBarMapApp_mk φ _).trans <|
-          (congrArg (mk R) (ParacyclicCategory.comp_barMap φ f x)).trans <|
-            (map_toCyclic_map_mk f _).symm.trans (congrArg _ (algebraCyclicBarMapApp_mk φ x).symm)
+  ConnesCyclicObject.homMk (fun a ↦ algebraCyclicBarMapApp φ a.unop) fun _ _ f ↦ hom_ext fun x ↦
+    -- The arguments are terms for the reason given at `map_comp_apply_eq_of_eq_mk`.
+    map_comp_apply_eq_of_eq_mk (algebraCyclicBarMapApp φ) f (map_toCyclic_map_mk f x)
+      (algebraCyclicBarMapApp_mk φ x) <|
+        (algebraCyclicBarMapApp_mk φ _).trans (congrArg _ (ParacyclicCategory.comp_barMap φ f x))
 
 @[simp]
 lemma algebraCyclicBarMap_app_mk (φ : A →ₐ[R] B) {a : CyclicCategory} (x : Fin (a.len + 1) → A) :
@@ -306,12 +327,21 @@ lemma algebraCyclicBarMap_comp (φ : A →ₐ[R] B) (ψ : B →ₐ[R] C) :
   simp [Function.comp_assoc]
 
 /-- Isomorphic algebras have isomorphic cyclic bar constructions. -/
-@[expose, simps]
 def algebraCyclicBarCongr (e : A ≃ₐ[R] B) : algebraCyclicBar R A ≅ algebraCyclicBar R B where
   hom := algebraCyclicBarMap e.toAlgHom
   inv := algebraCyclicBarMap e.symm.toAlgHom
   hom_inv_id := by simp [← algebraCyclicBarMap_comp]
   inv_hom_id := by simp [← algebraCyclicBarMap_comp]
+
+@[simp]
+lemma algebraCyclicBarCongr_hom (e : A ≃ₐ[R] B) :
+    (algebraCyclicBarCongr e).hom = algebraCyclicBarMap e.toAlgHom :=
+  (rfl)
+
+@[simp]
+lemma algebraCyclicBarCongr_inv (e : A ≃ₐ[R] B) :
+    (algebraCyclicBarCongr e).inv = algebraCyclicBarMap e.symm.toAlgHom :=
+  (rfl)
 
 end Functoriality
 
@@ -324,6 +354,8 @@ precyclic bar construction. -/
 def toPrecyclicIso :
     ((ConnesCyclicObject.toCyclicObject _).obj (algebraCyclicBar R A)).toPrecyclic ≅
       precyclicBar R A :=
+  -- The faces and cyclic operators of the underlying precyclic module are those of the cyclic
+  -- module by definition.
   PrecyclicObject.isoMk (fun n ↦ objIso R A (op (.mk n)))
     (fun n i ↦ hom_ext fun x ↦ (congrArg (objIso R A (op (.mk n))).hom.hom (map_δ_mk i x)).trans
       (precyclicBar.δ_tprod i x).symm)
@@ -340,6 +372,22 @@ lemma toPrecyclicIso_inv_app {n : ℕ} :
     (toPrecyclicIso R A).inv.app n = (objIso R A (op (.mk n))).inv :=
   PrecyclicObject.isoMk_inv_app ..
 
+variable {R A} in
+/-- The comparison with the precyclic bar construction is natural in the algebra. -/
+@[reassoc]
+lemma toPrecyclicIso_hom_naturality {B : Type v} [Ring B] [Algebra R B] (φ : A →ₐ[R] B) :
+    CyclicObject.toPrecyclicMap
+          ((ConnesCyclicObject.toCyclicObject _).map (algebraCyclicBarMap φ)) ≫
+        (toPrecyclicIso R B).hom =
+      (toPrecyclicIso R A).hom ≫ precyclicBarMap (φ : A →ₙₐ[R] B) := by
+  refine PrecyclicObject.hom_ext fun n ↦ hom_ext fun x ↦ ?_
+  rw [PrecyclicObject.comp_app, PrecyclicObject.comp_app, toPrecyclicIso_hom_app,
+    toPrecyclicIso_hom_app, CyclicObject.toPrecyclicMap_app]
+  -- Restriction to `Δ` keeps the components of a morphism of cyclic modules by definition.
+  exact (congrArg _ (algebraCyclicBarMap_app_mk φ x)).trans <| (objIso_hom_mk R _).trans <|
+    (precyclicBarMap_app_tprod (φ : A →ₙₐ[R] B) n x).symm.trans
+      (congrArg _ (objIso_hom_mk R x).symm)
+
 section Hochschild
 
 variable (k A : Type u) [CommRing k] [Ring A] [Algebra k A]
@@ -354,7 +402,10 @@ variable {k A} in
 private lemma hochschildSimplicialAppIso_hom_tmul_tprod {n : ℕ} (a₀ : A) (x : Fin n → A) :
     (hochschildSimplicialAppIso k A n).hom.hom (a₀ ⊗ₜ tprod k x) =
       mk k (a := .mk n) (Fin.cons a₀ x) :=
-  congrArg (objIso k A (op (.mk n))).inv.hom (finConsEquiv_tmul k (fun _ ↦ A) a₀ x)
+  -- The composite is evaluated by definition: `X _⦋n⦌` is a tensor product only up to unfolding
+  -- `hochschildSimplicial`, so the lemmas on composites cannot be used to rewrite.
+  (congrArg _ (finConsEquiv_tmul k (fun _ ↦ A) a₀ x)).trans
+    (objIso_inv_tprod k (a := .mk n) (Fin.cons a₀ x))
 
 variable {k A} in
 private lemma δ_comp_hochschildSimplicialAppIso_hom {n : ℕ} (i : Fin (n + 2)) :
@@ -411,9 +462,18 @@ variable {k A} in
 @[simp]
 lemma hochschildSimplicialIso_hom_app_tmul_tprod {n : ℕ} (a₀ : A) (x : Fin n → A) :
     ((hochschildSimplicialIso k A).hom.app (op ⦋n⦌)).hom (a₀ ⊗ₜ tprod k x) =
-      mk k (a := .mk n) (Fin.cons a₀ x) :=
-  (congrArg (fun f ↦ ModuleCat.Hom.hom f (a₀ ⊗ₜ tprod k x))
-    (hochschildSimplicialHom_app k A n)).trans (hochschildSimplicialAppIso_hom_tmul_tprod a₀ x)
+      mk k (a := .mk n) (Fin.cons a₀ x) := by
+  rw [hochschildSimplicialIso, asIso_hom, hochschildSimplicialHom_app]
+  exact hochschildSimplicialAppIso_hom_tmul_tprod a₀ x
+
+variable {k A} in
+@[simp]
+lemma hochschildSimplicialIso_inv_app_mk {n : ℕ} (x : Fin (n + 1) → A) :
+    ((hochschildSimplicialIso k A).inv.app (op ⦋n⦌)).hom (mk k (a := .mk n) x) =
+      x 0 ⊗ₜ tprod k (Fin.tail x) :=
+  (congrArg _ ((hochschildSimplicialIso_hom_app_tmul_tprod _ _).trans
+    (congrArg (mk k) (Fin.cons_self_tail x))).symm).trans
+      ((hochschildSimplicialIso k A).hom_inv_id_app_apply (op ⦋n⦌) _)
 
 /-- The comparison with the Hochschild simplicial module is natural in the algebra. -/
 @[reassoc]
@@ -455,27 +515,26 @@ variable {k A B}
 
 private lemma tensorAppIso_hom_mk_tmul_mk {a : CyclicCategory} (x : Fin (a.len + 1) → A)
     (y : Fin (a.len + 1) → B) :
-    (tensorAppIso k A B a).hom.hom (mk k x ⊗ₜ mk k y) = mk k fun i ↦ x i ⊗ₜ y i :=
-  congrArg (objIso k (A ⊗[k] B) (op a)).inv.hom (tensorDistribEquiv_symm_tmul x y)
-
-variable (k A B) in
-/-- Pure tensors, as a homomorphism of monoids. -/
-private def tmulHom : A × B →* A ⊗[k] B where
-  toFun p := p.1 ⊗ₜ p.2
-  map_one' := rfl
-  map_mul' _ _ := (Algebra.TensorProduct.tmul_mul_tmul ..).symm
+    (tensorAppIso k A B a).hom.hom (mk k x ⊗ₜ mk k y) = mk k fun i ↦ x i ⊗ₜ y i := by
+  simp only [tensorAppIso, Iso.trans_hom, ModuleCat.hom_comp, LinearMap.comp_apply, tensorIso_hom,
+    ModuleCat.hom_tensorHom]
+  rw [TensorProduct.map_tmul, objIso_hom_mk, objIso_hom_mk]
+  -- The linear map underlying `LinearEquiv.toModuleIso e` is `e` by definition.
+  exact (congrArg _ (tensorDistribEquiv_symm_tmul x y)).trans (objIso_inv_tprod k _)
 
 /-- The action of `Λ_∞` on tuples of pure tensors is the action on both components. -/
 private lemma barMap_tmul {a b : ParacyclicCategory} (f : a ⟶ b) (x : Fin (b.len + 1) → A)
     (y : Fin (b.len + 1) → B) :
     (fun i ↦ barMap f x i ⊗ₜ[k] barMap f y i) = barMap f fun i ↦ x i ⊗ₜ[k] y i := by
-  let z i := (x i, y i)
-  have h₁ : barMap f x = Prod.fst ∘ barMap f z :=
-    (ParacyclicCategory.comp_barMap (MonoidHom.fst A B) f z).symm
-  have h₂ : barMap f y = Prod.snd ∘ barMap f z :=
-    (ParacyclicCategory.comp_barMap (MonoidHom.snd A B) f z).symm
-  rw [h₁, h₂]
-  exact ParacyclicCategory.comp_barMap (tmulHom k A B) f z
+  -- Pure tensors are multiplicative in the pair of their factors.
+  let φ : A × B →* A ⊗[k] B :=
+    ((Algebra.TensorProduct.includeLeft : A →ₐ[k] A ⊗[k] B) : A →* A ⊗[k] B).noncommCoprod
+      ((Algebra.TensorProduct.includeRight : B →ₐ[k] A ⊗[k] B) : B →* A ⊗[k] B)
+      fun _ _ ↦ (Commute.one_right _).tmul (Commute.one_left _)
+  have hφ (p : A × B) : φ p = p.1 ⊗ₜ p.2 :=
+    (MonoidHom.noncommCoprod_apply ..).trans (by simp)
+  simpa [ParacyclicCategory.barMap_prodMk, Function.comp_def, hφ] using
+    ParacyclicCategory.comp_barMap φ f fun i ↦ (x i, y i)
 
 /-- Morphisms out of a tensor product of terms of cyclic bar constructions agree if they agree on
 tensor products of pure tensors. -/
@@ -492,23 +551,28 @@ def tensorIso :
     algebraCyclicBar k A ⊗ algebraCyclicBar k B ≅ algebraCyclicBar k (A ⊗[k] B) :=
   ConnesCyclicObject.isoMk (fun a ↦ tensorAppIso k A B a.unop) fun a b f ↦
     tensor_hom_ext fun x y ↦ by
-      rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply]
-      exact (congrArg (tensorAppIso k A B _).hom.hom (congrArg₂ (· ⊗ₜ ·)
-          (map_toCyclic_map_mk f x) (map_toCyclic_map_mk f y))).trans <|
-        (tensorAppIso_hom_mk_tmul_mk _ _).trans <| (congrArg (mk k) (barMap_tmul f x y)).trans <|
-          (map_toCyclic_map_mk f _).symm.trans
-            (congrArg _ (tensorAppIso_hom_mk_tmul_mk x y).symm)
+      refine map_comp_apply_eq_of_eq_mk (X := algebraCyclicBar k A ⊗ algebraCyclicBar k B)
+        (fun a ↦ (tensorAppIso k A B a).hom) f ?_ (tensorAppIso_hom_mk_tmul_mk x y)
+          ((tensorAppIso_hom_mk_tmul_mk _ _).trans (congrArg _ (barMap_tmul f x y)))
+      rw [Monoidal.tensorObj_map, ModuleCat.hom_tensorHom, TensorProduct.map_tmul]
+      -- These are not rewrites for the reason given at `map_comp_apply_eq_of_eq_mk`.
+      exact congrArg₂ (· ⊗ₜ ·) (map_toCyclic_map_mk f x) (map_toCyclic_map_mk f y)
 
 /-- The isomorphism regroups the factors of pure tensors. -/
+@[simp]
 lemma tensorIso_hom_app_mk_tmul_mk {a : CyclicCategory} (x : Fin (a.len + 1) → A)
     (y : Fin (a.len + 1) → B) :
-    ((tensorIso k A B).hom.app (op a)).hom (mk k x ⊗ₜ mk k y) = mk k fun i ↦ x i ⊗ₜ y i :=
-  tensorAppIso_hom_mk_tmul_mk x y
+    ModuleCat.Hom.hom (A := (algebraCyclicBar k A).obj (op a) ⊗ (algebraCyclicBar k B).obj (op a))
+      ((tensorIso k A B).hom.app (op a)) (mk k x ⊗ₜ mk k y) = mk k fun i ↦ x i ⊗ₜ y i := by
+  rw [tensorIso, ConnesCyclicObject.isoMk_hom_app]
+  exact tensorAppIso_hom_mk_tmul_mk x y
 
 /-- The inverse isomorphism separates the factors of pure tensors. -/
+@[simp]
 lemma tensorIso_inv_app_mk {a : CyclicCategory} (x : Fin (a.len + 1) → A)
     (y : Fin (a.len + 1) → B) :
-    ((tensorIso k A B).inv.app (op a)).hom (mk k fun i ↦ x i ⊗ₜ y i) = mk k x ⊗ₜ mk k y := by
+    ModuleCat.Hom.hom (B := (algebraCyclicBar k A).obj (op a) ⊗ (algebraCyclicBar k B).obj (op a))
+      ((tensorIso k A B).inv.app (op a)) (mk k fun i ↦ x i ⊗ₜ y i) = mk k x ⊗ₜ mk k y := by
   rw [← tensorIso_hom_app_mk_tmul_mk]
   exact (tensorIso k A B).hom_inv_id_app_apply (op a) _
 
@@ -519,15 +583,7 @@ lemma tensorIso_hom_naturality {A' B' : Type u} [Ring A'] [Algebra k A'] [Ring B
     (algebraCyclicBarMap φ ⊗ₘ algebraCyclicBarMap ψ) ≫ (tensorIso k A' B').hom =
       (tensorIso k A B).hom ≫ algebraCyclicBarMap (Algebra.TensorProduct.map φ ψ) := by
   refine NatTrans.ext (funext fun ⟨a⟩ ↦ tensor_hom_ext fun x y ↦ ?_)
-  rw [NatTrans.comp_app, NatTrans.comp_app, ModuleCat.hom_comp, ModuleCat.hom_comp,
-    LinearMap.comp_apply, LinearMap.comp_apply, tensorIso_hom_app_mk_tmul_mk,
-    algebraCyclicBarMap_app_mk]
-  -- The tensor product of morphisms of cyclic modules is degreewise the tensor product of linear
-  -- maps by definition.
-  exact (congrArg ((tensorIso k A' B').hom.app (op a)).hom (congrArg₂ (· ⊗ₜ ·)
-    (algebraCyclicBarMap_app_mk φ x) (algebraCyclicBarMap_app_mk ψ y))).trans <|
-      (tensorIso_hom_app_mk_tmul_mk _ _).trans <|
-        congrArg _ (funext fun i ↦ (Algebra.TensorProduct.map_tmul φ ψ (x i) (y i)).symm)
+  simp [Function.comp_def]
 
 end Tensor
 

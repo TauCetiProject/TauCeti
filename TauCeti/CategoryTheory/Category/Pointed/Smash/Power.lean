@@ -169,6 +169,11 @@ variable (X ι) in
 lemma coe_piNePointEquiv_apply (f : ι → {x : X // x ≠ X.point}) :
     (piNePointEquiv X ι f : X.smashPow ι) = mk fun i ↦ (f i : X) := (rfl)
 
+@[simp]
+lemma piNePointEquiv_symm_mk (f : ι → X) (hf : mk f ≠ (X.smashPow ι).point) :
+    (piNePointEquiv X ι).symm ⟨mk f, hf⟩ = fun i ↦ ⟨f i, fun hi ↦ hf (mk_eq_point i hi)⟩ :=
+  (Equiv.symm_apply_eq _).2 (Subtype.ext (by simp))
+
 /-- The smash power of a pointed map, applied in every coordinate. -/
 noncomputable def map (ι : Type v) (g : X ⟶ Y) : X.smashPow ι ⟶ Y.smashPow ι :=
   lift (fun f ↦ mk (g.toFun ∘ f)) fun f i hi ↦ mk_eq_point i (by simp [hi, g.map_point])
