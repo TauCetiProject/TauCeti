@@ -35,6 +35,14 @@ dimension. The facet dimension formulas and facet coverage assume that the paren
 finite-dimensional. With continuous addition and scalar multiplication, the intrinsic frontier
 is the union of its nonempty exposed facets.
 
+Conversely, for a given presentation in which every row is violated at a point satisfying all the
+others, the facets are exactly the active faces of the single rows
+(`TauCeti.facets_eq_range_active`), and different rows have different active
+faces (`TauCeti.active_injective_of_exterior_witness`). When the affine span is the whole space, the
+presentation need not mention it, and the facets are the nonempty exposed faces of codimension one
+in the ambient space (`TauCeti.facets_eq_range_active_of_affineSpan_eq_top`,
+`TauCeti.active_injective_of_exterior_witness_of_affineSpan_eq_top`).
+
 Near a relative interior point of a facet, the polyhedron agrees locally in its affine span
 with a single closed half-space. This local description is adapted from
 `Mei/Geometry/Convex/Polyhedron/Face/Local.lean` at commit
@@ -99,9 +107,7 @@ theorem single_active_of_exterior_witness [Finite ι] (g : ι → (V →ᵃ[ℝ]
     obtain ⟨x, hxA, _, _⟩ := hw j
     exact (affineSpan_nonempty ℝ).mp ⟨x, hxA⟩
   let A := affineSpan ℝ P
-  have hconv : Convex ℝ P := by
-    rw [hf, Set.ofPred_and, SetLike.setOfPred_mem_eq, Set.ofPred_forall]
-    exact A.convex.inter (convex_iInter fun j => (convex_Iic (0 : ℝ)).affine_preimage (g j))
+  have hconv : Convex ℝ P := hf ▸ convex_setOf_mem_and_forall_le A g
   obtain ⟨q, hq, hqzero⟩ := hconv.exists_mem_zero_iff_forall hne g
   have hqstrict (j : ι) : g j q < 0 := by
     refine lt_of_le_of_ne ((hf ▸ hq).2 j) fun hz => ?_
@@ -146,6 +152,25 @@ theorem exists_irredundant_affine_subfamily [Finite ι] (f : ι → (V →ᵃ[�
   refine ⟨S, hS, single_active_of_exterior_witness (fun j : S => f j) ?_ hw⟩
   simpa only [Subtype.forall] using hS
 
+/-- In an irredundant finite presentation of `P` within its affine span, distinct rows have distinct
+active faces. -/
+theorem active_injective_of_exterior_witness [Finite ι] (g : ι → (V →ᵃ[ℝ] ℝ))
+    (hf : P = {x | x ∈ affineSpan ℝ P ∧ ∀ j, g j x ≤ 0})
+    (hw : ∀ j, ∃ x ∈ affineSpan ℝ P, 0 < g j x ∧ ∀ l ≠ j, g l x ≤ 0) :
+    Function.Injective fun j => {x ∈ P | g j x = 0} := by
+  intro j k hjk
+  obtain ⟨p, hp, hpj, hpl⟩ := (single_active_of_exterior_witness g hf hw j).1
+  by_contra hne
+  exact (hpl k (Ne.symm hne)).ne ((Set.ext_iff.mp hjk p).mp ⟨hp, hpj⟩).2
+
+/-- In an irredundant finite presentation of a set with full affine span, distinct rows have
+distinct active faces. -/
+theorem active_injective_of_exterior_witness_of_affineSpan_eq_top [Finite ι]
+    (g : ι → (V →ᵃ[ℝ] ℝ)) (hspan : affineSpan ℝ P = ⊤) (hf : P = {x | ∀ j, g j x ≤ 0})
+    (hw : ∀ j, ∃ x, 0 < g j x ∧ ∀ l ≠ j, g l x ≤ 0) :
+    Function.Injective fun j => {x ∈ P | g j x = 0} :=
+  active_injective_of_exterior_witness g (by simpa [hspan] using hf) (by simpa [hspan] using hw)
+
 variable [TopologicalSpace V]
 
 /-- A finite subfamily `S` of `f` still presents `P` within its affine span. Each `j ∈ S`
@@ -183,6 +208,57 @@ theorem IsConvexPolyhedron.exists_irredundant_presentation (hP : IsConvexPolyhed
 section FiniteDimension
 
 variable [FiniteDimensional ℝ (vectorSpan ℝ P)]
+
+/-- **Facets of an irredundant presentation.** Let a finite family of inequalities `g j x ≤ 0`
+present `P` within its affine span, and suppose that each row `j` is violated at some point of the
+affine span satisfying all other rows. Then the facets of `P`, the nonempty exposed faces of
+relative codimension one, are exactly the active faces of the single rows. -/
+theorem facets_eq_range_active [Finite ι] (g : ι → (V →ᴬ[ℝ] ℝ))
+    (hf : P = {x | x ∈ affineSpan ℝ P ∧ ∀ j, g j x ≤ 0})
+    (hw : ∀ j, ∃ x ∈ affineSpan ℝ P, 0 < g j x ∧ ∀ l ≠ j, g l x ≤ 0) :
+    {F | IsExposed ℝ P F ∧ F.Nonempty ∧
+      finrank ℝ (vectorSpan ℝ F) + 1 = finrank ℝ (vectorSpan ℝ P)} =
+      range fun j => {x ∈ P | g j x = 0} := by
+  have hrows := single_active_of_exterior_witness (fun j => (g j).toAffineMap) hf hw
+  have hbound (j : ι) (x : V) (hx : x ∈ P) : g j x ≤ 0 := ((Set.ext_iff.mp hf x).mp hx).2 j
+  ext F
+  constructor
+  · rintro ⟨hF, hne, hd⟩
+    obtain ⟨y, hy, hyF⟩ : ∃ y ∈ P, y ∉ F := by
+      by_contra! h
+      rw [hF.subset.antisymm h] at hd
+      omega
+    have hconv : Convex ℝ P :=
+      hf ▸ convex_setOf_mem_and_forall_le (affineSpan ℝ P) (fun j => (g j).toAffineMap)
+    obtain ⟨p, hp, hzero⟩ := (hF.convex hconv).exists_mem_zero_iff_forall hne
+      (fun j => (g j).toAffineMap)
+    obtain ⟨j, hjp, hjy⟩ := hF.exists_active_ne_zero_of_notMem g hf hp hy hyF
+    refine ⟨j, (hF.eq_of_subset_of_finrank_add_one hne hd
+      ((g j).isExposed_setOf_eq_of_le (hbound j))
+      (fun z hz => ⟨hF.subset hz, (hzero j).mp hjp z hz⟩) fun he => hjy ?_).symm⟩
+    exact (he.symm ▸ hy : y ∈ {x ∈ P | g j x = 0}).2
+  · rintro ⟨j, rfl⟩
+    obtain ⟨⟨p, hp, hpj, -⟩, hspan, hn⟩ := hrows j
+    refine ⟨(g j).isExposed_setOf_eq_of_le (hbound j), ⟨p, hp, hpj⟩, ?_⟩
+    simp only [ContinuousAffineMap.coe_toAffineMap] at hspan
+    rw [hspan, inf_comm]
+    exact Module.Dual.finrank_ker_inf_add_one hn
+
+omit [FiniteDimensional ℝ (vectorSpan ℝ P)] in
+/-- **Facets of a full-dimensional irredundant presentation.** Let a finite family of inequalities
+`g j x ≤ 0` present a set `P` whose affine span is the whole finite-dimensional space, and suppose
+that each row `j` is violated at some point satisfying all other rows. Then the facets of `P`, the
+nonempty exposed faces of codimension one, are exactly the active faces of the single rows. -/
+theorem facets_eq_range_active_of_affineSpan_eq_top [FiniteDimensional ℝ V]
+    [Finite ι] (g : ι → (V →ᴬ[ℝ] ℝ)) (hspan : affineSpan ℝ P = ⊤)
+    (hf : P = {x | ∀ j, g j x ≤ 0}) (hw : ∀ j, ∃ x, 0 < g j x ∧ ∀ l ≠ j, g l x ≤ 0) :
+    {F | IsExposed ℝ P F ∧ F.Nonempty ∧ finrank ℝ (vectorSpan ℝ F) + 1 = finrank ℝ V} =
+      range fun j => {x ∈ P | g j x = 0} := by
+  have hdim : finrank ℝ (vectorSpan ℝ P) = finrank ℝ V := by
+    rw [← direction_affineSpan, hspan, direction_top, finrank_top]
+  rw [← hdim]
+  exact facets_eq_range_active g (by simpa [hspan] using hf)
+    (by simpa [hspan] using hw)
 
 namespace IsConvexPolyhedron
 
