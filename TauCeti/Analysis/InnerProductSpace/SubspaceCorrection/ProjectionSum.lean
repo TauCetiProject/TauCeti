@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
-public import Mathlib.Analysis.InnerProductSpace.Positive
-import TauCeti.Analysis.InnerProductSpace.Coercive
+public import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 
 /-!
 # Upper bounds for sums of energy projections
@@ -65,10 +64,8 @@ theorem norm_starProjection_add_sum_starProjection_le {C : ℝ} (hC : 0 ≤ C)
   (norm_add_le _ _).trans ((add_le_add U.starProjection_norm_le
     (norm_sum_starProjection_le hC h)).trans_eq (add_comm _ _))
 
-section Real
-
-variable {V ι : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V]
-  [Fintype ι] {W : ι → Submodule ℝ V} [∀ j, (W j).HasOrthogonalProjection]
+variable [CompleteSpace V] [Algebra ℝ (V →L[𝕜] V)]
+  [IsScalarTower ℝ 𝕜 (V →L[𝕜] V)]
 
 /-- The spectrum of the projection sum lies between zero and the vector-sum energy bound. -/
 theorem spectrum_sum_starProjection_subset {C : ℝ} (hC : 0 ≤ C)
@@ -76,26 +73,18 @@ theorem spectrum_sum_starProjection_subset {C : ℝ} (hC : 0 ≤ C)
     spectrum ℝ (∑ j, (W j).starProjection) ⊆ Set.Icc 0 C := by
   have hP := ContinuousLinearMap.isPositive_sum Finset.univ fun j _ ↦
     (Submodule.isSymmetricProjection_starProjection (W j)).isPositive
-  intro μ hμ
-  exact ⟨ContinuousLinearMap.spectrum_subset_le_re_of_le_re_inner _
-    (fun x ↦ by simpa using hP.re_inner_nonneg_left x) hμ,
-    (le_abs_self μ).trans ((spectrum.norm_le_norm_of_mem hμ).trans
-      (norm_sum_starProjection_le hC h))⟩
+  exact hP.spectrum_subset_Icc_of_norm_le (norm_sum_starProjection_le hC h)
 
 /-- With a coarse energy projection the upper spectral endpoint increases by at most one. -/
 theorem spectrum_starProjection_add_sum_starProjection_subset {C : ℝ} (hC : 0 ≤ C)
     (h : ∀ g : ι → V, (∀ j, g j ∈ W j) → ‖∑ j, g j‖ ^ 2 ≤ C * ∑ j, ‖g j‖ ^ 2)
-    (U : Submodule ℝ V) [U.HasOrthogonalProjection] :
+    (U : Submodule 𝕜 V) [U.HasOrthogonalProjection] :
     spectrum ℝ (U.starProjection + ∑ j, (W j).starProjection) ⊆ Set.Icc 0 (C + 1) := by
-  have hP := (Submodule.isSymmetricProjection_starProjection U).isPositive.add
+  have hP : (U.starProjection + ∑ j, (W j).starProjection).IsPositive :=
+    (Submodule.isSymmetricProjection_starProjection U).isPositive.add
     (ContinuousLinearMap.isPositive_sum Finset.univ fun j _ ↦
       (Submodule.isSymmetricProjection_starProjection (W j)).isPositive)
-  intro μ hμ
-  exact ⟨ContinuousLinearMap.spectrum_subset_le_re_of_le_re_inner _
-    (fun x ↦ by simpa using hP.re_inner_nonneg_left x) hμ,
-    (le_abs_self μ).trans ((spectrum.norm_le_norm_of_mem hμ).trans
-      (norm_starProjection_add_sum_starProjection_le hC h U))⟩
-
-end Real
+  exact hP.spectrum_subset_Icc_of_norm_le
+    (norm_starProjection_add_sum_starProjection_le hC h U)
 
 end TauCeti

@@ -30,8 +30,8 @@ bounds `N + 1` and `[0, N + 1]`. These are the upper spectral estimates for the 
 additive Schwarz method. They require neither shape regularity nor a stable decomposition;
 the latter is needed for a positive lower spectral bound.
 
-The operators act on the ambient space of square-integrable vector fields. On gradients of
-finite element functions their action is exactly the gradient of the sum of the local solves.
+The operators act on the ambient space of square-integrable vector fields. For any input field
+their action is exactly the gradient of the sum of the corresponding local variational solves.
 The ambient spectrum can contain zero, including on the orthogonal complement of all the local
 gradient spaces.
 
@@ -62,6 +62,11 @@ def localLagrangeGradientSpace (k : ℕ) (S : Set (Fin M.numCells)) :
   (M.localLagrangeSubmoduleW1p0 k 2 S).map
     (W1p.gradient.toLinearMap.comp (W1p0 volume M.domainOpens 2).subtype)
 
+/-- The local gradient space is the image of the local zero-boundary Lagrange space. -/
+theorem localLagrangeGradientSpace_def (S : Set (Fin M.numCells)) :
+    M.localLagrangeGradientSpace k S = (M.localLagrangeSubmoduleW1p0 k 2 S).map
+      (W1p.gradient.toLinearMap.comp (W1p0 volume M.domainOpens 2).subtype) := (rfl)
+
 /-- A vector field lies in the local gradient space exactly when it is the gradient of a
 local finite element function. -/
 @[simp]
@@ -82,6 +87,19 @@ instance finiteDimensional_localLagrangeGradientSpace (S : Set (Fin M.numCells))
     FiniteDimensional ℝ (M.localLagrangeGradientSpace k S) := by
   unfold localLagrangeGradientSpace
   infer_instance
+
+/-- A local variational solve has gradient equal to the local energy projection of its data. -/
+theorem isPivotProjection_localLagrangeSubmoduleW1p0_iff {S : Set (Fin M.numCells)}
+    {g : Lp (EuclideanSpace ℝ (Fin d)) 2
+      (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))))}
+    {w : W1p0 volume M.domainOpens 2} :
+    PDE.IsPivotProjection
+      (W1p.gradient.toLinearMap.comp (W1p0 volume M.domainOpens 2).subtype)
+      (M.localLagrangeSubmoduleW1p0 k 2 S) g w ↔
+      w ∈ M.localLagrangeSubmoduleW1p0 k 2 S ∧
+        W1p.gradient w = (M.localLagrangeGradientSpace k S).starProjection g := by
+  simp only [localLagrangeGradientSpace_def]
+  exact PDE.isPivotProjection_iff
 
 /-- **Energy of a sum of local gradients.** A cell overlap of at most `N` bounds the squared
 norm of their sum by `N` times the sum of their squared norms. -/
@@ -106,15 +124,16 @@ def lagrangeAdditiveSchwarz (k : ℕ) {ι : Type*} [Fintype ι] (S : ι → Set 
   ∑ j, schwarzOp (fun j ↦ (M.localLagrangeGradientSpace k (S j)).subtypeL) j
 
 /-- The concrete operator is the abstract additive Schwarz operator for the local inclusions. -/
-theorem lagrangeAdditiveSchwarz_eq_sum_schwarzOp {ι : Type*} [Fintype ι]
+theorem lagrangeAdditiveSchwarz_def {ι : Type*} [Fintype ι]
     (S : ι → Set (Fin M.numCells)) :
     M.lagrangeAdditiveSchwarz k S =
       ∑ j, schwarzOp (fun j ↦ (M.localLagrangeGradientSpace k (S j)).subtypeL) j := (rfl)
 
 /-- The additive Schwarz operator is the sum of the exact local energy projections. -/
-theorem lagrangeAdditiveSchwarz_def {ι : Type*} [Fintype ι] (S : ι → Set (Fin M.numCells)) :
+theorem lagrangeAdditiveSchwarz_eq_sum_starProjection {ι : Type*} [Fintype ι]
+    (S : ι → Set (Fin M.numCells)) :
     M.lagrangeAdditiveSchwarz k S = ∑ j, (M.localLagrangeGradientSpace k (S j)).starProjection := by
-  simp only [lagrangeAdditiveSchwarz_eq_sum_schwarzOp, schwarzOp_subtypeL]
+  simp only [lagrangeAdditiveSchwarz_def, schwarzOp_subtypeL]
 
 /-- Applying the additive Schwarz operator amounts to adding the local energy projections. -/
 @[simp]
@@ -123,7 +142,7 @@ theorem lagrangeAdditiveSchwarz_apply {ι : Type*} [Fintype ι] (S : ι → Set 
       (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))))) :
     M.lagrangeAdditiveSchwarz k S g =
       ∑ j, (M.localLagrangeGradientSpace k (S j)).starProjection g := by
-  rw [lagrangeAdditiveSchwarz_def, sum_apply]
+  rw [lagrangeAdditiveSchwarz_eq_sum_starProjection, sum_apply]
 
 /-- Every additive correction belongs to the full fine gradient space. -/
 theorem lagrangeAdditiveSchwarz_apply_mem {ι : Type*} [Fintype ι]
@@ -138,23 +157,25 @@ theorem lagrangeAdditiveSchwarz_apply_mem {ι : Type*} [Fintype ι]
 /-- The additive Schwarz operator is positive, and therefore self-adjoint. -/
 theorem isPositive_lagrangeAdditiveSchwarz {ι : Type*} [Fintype ι]
     (S : ι → Set (Fin M.numCells)) : (M.lagrangeAdditiveSchwarz k S).IsPositive := by
-  rw [lagrangeAdditiveSchwarz_def]
+  rw [lagrangeAdditiveSchwarz_eq_sum_starProjection]
   exact ContinuousLinearMap.isPositive_sum Finset.univ fun j _ ↦
     (Submodule.isSymmetricProjection_starProjection _).isPositive
 
-/-- On gradients, the additive Schwarz operator is the gradient of the sum of the exact local
-variational corrections. -/
+/-- For any square-integrable vector field, the additive Schwarz operator is the gradient of
+the sum of its exact local variational corrections. -/
 theorem gradient_sum_eq_lagrangeAdditiveSchwarz {ι : Type*} [Fintype ι]
-    (S : ι → Set (Fin M.numCells)) {u : W1p volume M.domainOpens 2}
+    (S : ι → Set (Fin M.numCells))
+    {g : Lp (EuclideanSpace ℝ (Fin d)) 2
+      (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))))}
     {w : ι → W1p0 volume M.domainOpens 2}
     (hw : ∀ j, PDE.IsPivotProjection
       (W1p.gradient.toLinearMap.comp (W1p0 volume M.domainOpens 2).subtype)
-      (M.localLagrangeSubmoduleW1p0 k 2 (S j)) (W1p.gradient u) (w j)) :
+      (M.localLagrangeSubmoduleW1p0 k 2 (S j)) g (w j)) :
     W1p.gradient (∑ j, (w j : W1p volume M.domainOpens 2)) =
-      M.lagrangeAdditiveSchwarz k S (W1p.gradient u) := by
+      M.lagrangeAdditiveSchwarz k S g := by
   rw [map_sum, lagrangeAdditiveSchwarz_apply]
   exact Finset.sum_congr rfl fun j _ ↦
-    (PDE.isPivotProjection_iff.mp (hw j)).2
+    (M.isPivotProjection_localLagrangeSubmoduleW1p0_iff.mp (hw j)).2
 
 /-- The quadratic form of the additive Schwarz operator is the sum of the energies of the
 local corrections. In particular it is nonnegative. -/
@@ -163,7 +184,7 @@ theorem inner_lagrangeAdditiveSchwarz_self {ι : Type*} [Fintype ι] (S : ι →
       (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))))) :
     ⟪M.lagrangeAdditiveSchwarz k S g, g⟫_ℝ =
       ∑ j, ‖(M.localLagrangeGradientSpace k (S j)).starProjection g‖ ^ 2 := by
-  rw [lagrangeAdditiveSchwarz_eq_sum_schwarzOp]
+  rw [lagrangeAdditiveSchwarz_def]
   simpa only [Submodule.adjoint_subtypeL, Submodule.starProjection_apply, Submodule.norm_coe]
     using inner_sum_schwarzOp_apply_self
       (fun j ↦ (M.localLagrangeGradientSpace k (S j)).subtypeL) g
@@ -183,7 +204,7 @@ sum of the exact local solvers has operator norm at most the maximum cell overla
 theorem norm_lagrangeAdditiveSchwarz_le {ι : Type*} [Fintype ι]
     {S : ι → Set (Fin M.numCells)} {N : ℕ} (hN : ∀ i, {j | i ∈ S j}.ncard ≤ N) :
     ‖M.lagrangeAdditiveSchwarz k S‖ ≤ N := by
-  rw [lagrangeAdditiveSchwarz_def]
+  rw [lagrangeAdditiveSchwarz_eq_sum_starProjection]
   exact norm_sum_starProjection_le (Nat.cast_nonneg N)
     (fun _ hg ↦ M.norm_sum_sq_le_of_mem_localLagrangeGradientSpace hN hg)
 
@@ -192,7 +213,7 @@ coordinates lies in `[0, N]` if each cell belongs to at most `N` local subdomain
 theorem spectrum_lagrangeAdditiveSchwarz_subset {ι : Type*} [Fintype ι]
     {S : ι → Set (Fin M.numCells)} {N : ℕ} (hN : ∀ i, {j | i ∈ S j}.ncard ≤ N) :
     spectrum ℝ (M.lagrangeAdditiveSchwarz k S) ⊆ Icc 0 (N : ℝ) := by
-  rw [lagrangeAdditiveSchwarz_def]
+  rw [lagrangeAdditiveSchwarz_eq_sum_starProjection]
   exact spectrum_sum_starProjection_subset (Nat.cast_nonneg N)
     (fun _ hg ↦ M.norm_sum_sq_le_of_mem_localLagrangeGradientSpace hN hg)
 
@@ -205,7 +226,7 @@ theorem norm_starProjection_add_lagrangeAdditiveSchwarz_le
       (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))))))
     [U.HasOrthogonalProjection] :
     ‖U.starProjection + M.lagrangeAdditiveSchwarz k S‖ ≤ (N : ℝ) + 1 := by
-  rw [lagrangeAdditiveSchwarz_def]
+  rw [lagrangeAdditiveSchwarz_eq_sum_starProjection]
   exact norm_starProjection_add_sum_starProjection_le (Nat.cast_nonneg N)
     (fun _ hg ↦ M.norm_sum_sq_le_of_mem_localLagrangeGradientSpace hN hg) U
 
@@ -219,7 +240,7 @@ theorem spectrum_starProjection_add_lagrangeAdditiveSchwarz_subset
     [U.HasOrthogonalProjection] :
     spectrum ℝ (U.starProjection + M.lagrangeAdditiveSchwarz k S) ⊆
       Icc 0 ((N : ℝ) + 1) := by
-  rw [lagrangeAdditiveSchwarz_def]
+  rw [lagrangeAdditiveSchwarz_eq_sum_starProjection]
   exact spectrum_starProjection_add_sum_starProjection_subset (Nat.cast_nonneg N)
     (fun _ hg ↦ M.norm_sum_sq_le_of_mem_localLagrangeGradientSpace hN hg) U
 
