@@ -119,8 +119,7 @@ theorem Splits.exists_l1Norm_X_pow_mod_le {p : K[X]} (hs : p.Splits)
     rintro rfl
     simpa using (hr 1 (by simp)).2 norm_one
   revert hr
-  refine hs.induction_on_X_sub_C_mul hp (motive := fun p ↦ (∀ z : K, p.IsRoot z → ‖z‖ ≤ 1 ∧
-    (‖z‖ = 1 → p.rootMultiplicity z = 1)) → ∃ M : ℝ, ∀ n : ℕ, (X ^ n % p).l1Norm ≤ M)
+  refine hs.induction_on_X_sub_C_mul hp
     (fun c hc _ ↦ ⟨0, fun n ↦ by rw [mod_C hc, l1Norm_zero]⟩) (fun z q hq _ ih hr ↦ ?_)
   have hp : (X - C z) * q ≠ 0 := mul_ne_zero (X_sub_C_ne_zero z) hq
   have hdvd := dvd_mul_left q (X - C z)
@@ -149,8 +148,7 @@ theorem Splits.summable_l1Norm_X_pow_mod {p : K[X]} (hs : p.Splits)
     rintro rfl
     simpa using hr 1 (by simp)
   revert hr
-  refine hs.induction_on_X_sub_C_mul hp (motive := fun p ↦ (∀ z : K, p.IsRoot z → ‖z‖ < 1) →
-    Summable fun n : ℕ ↦ (X ^ n % p).l1Norm)
+  refine hs.induction_on_X_sub_C_mul hp
     (fun c hc _ ↦ by simp [mod_C hc, l1Norm_zero]) (fun z q _ _ ih hr ↦ ?_)
   exact summable_l1Norm_X_pow_mod_of_norm_lt_one (hr z (by simp))
     (ih fun w hw ↦ hr w (by simp [IsRoot.def, hw.eq_zero]))
