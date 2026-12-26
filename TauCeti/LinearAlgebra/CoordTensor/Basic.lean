@@ -73,6 +73,8 @@ parties, even with no party, where a tensor is a scalar.
   products of the matrices.
 * `TauCeti.CoordTensor.sum_abs_coeff_mul`, `TauCeti.CoordTensor.sum_abs_coeff_npowRec`: the sum of
   the absolute values of the coordinates is multiplicative under the Kronecker product.
+* `TauCeti.CoordTensor.exists_coeff_npowRec_eq_pow`: every power `t_x ^ n` of a coordinate is a
+  coordinate of the Kronecker power `npowRec n t`.
 * `TauCeti.CoordTensor.restrictLE_of_coeff_eq`: reading the coordinates of `t` through maps of
   indices gives a restriction of `t`.
 * `TauCeti.CoordTensor.antisymmRel_restrictLE_of_coeff_eq`: relabelling the indices by bijections
@@ -257,6 +259,24 @@ theorem coeff_unaryCast [CommSemiring F] [Fintype ι] (r : ℕ)
         refine (Finset.sum_eq_zero fun i _ => (ite_eq_right_iff.2 fun h' => ?_)).symm
         exact absurd (h' p) (by omega)
     · exact if_congr (forall_congr' fun p => by have := hx p; omega) rfl rfl
+
+/-- The Kronecker power `npowRec n t` has the coordinate `t.coeff x ^ n` at the index that
+repeats `x` in each of its `n` factors. -/
+theorem exists_coeff_npowRec_eq_pow [Monoid F] (t : CoordTensor F ι) (n : ℕ)
+    (x : ∀ p, Fin (t.dim p)) : ∃ y, (npowRec n t).coeff y = t.coeff x ^ n := by
+  -- `npowRec 0 t` is `1` and `npowRec (n + 1) t` is `npowRec n t * t`, by definition. The index
+  -- types depend on `n`, so `rw [npowRec]` gives a motive that is not type-correct, and the
+  -- definition is unfolded definitionally instead (by `change`, and in the base case by `exact`).
+  induction n with
+  | zero => exact ⟨fun _ => ⟨0, Nat.one_pos⟩, (pow_zero (t.coeff x)).symm⟩
+  | succ n ih =>
+    obtain ⟨y, hy⟩ := ih
+    refine ⟨fun p => finProdFinEquiv (y p, x p), ?_⟩
+    have h (p : ι) := finProdFinEquiv_symm_apply (finProdFinEquiv (y p, x p))
+    simp only [Equiv.symm_apply_apply, Prod.ext_iff] at h
+    change (npowRec n t * t).coeff _ = _
+    rw [coeff_mul, pow_succ, ← hy]
+    simp only [← (h _).1, ← (h _).2]
 
 end Operations
 
