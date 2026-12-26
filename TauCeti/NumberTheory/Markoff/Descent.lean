@@ -124,12 +124,16 @@ theorem three_mul_mul_sub_eq_iff_of_markoff (h : a ^ 2 + b ^ 2 + c ^ 2 = 3 * a *
     norm_num
 
 /-- In a positive Markoff triple other than `(1, 1, 1)` whose last coordinate `c` is a largest
-one, the other root `3ab - c` in that coordinate is strictly smaller than `c`. -/
+one, the other root `3ab - c` in that coordinate is strictly smaller than `c`. It is enough to
+assume `0 < a`: then `c ≥ a` is positive, and the equation makes `3abc`, hence `b`, positive. -/
 theorem three_mul_mul_sub_lt_of_markoff (h : a ^ 2 + b ^ 2 + c ^ 2 = 3 * a * b * c)
-    (ha : 0 < a) (hb : 0 < b) (hac : a ≤ c) (hbc : b ≤ c) (hne : ¬(a = 1 ∧ b = 1 ∧ c = 1)) :
+    (ha : 0 < a) (hac : a ≤ c) (hbc : b ≤ c) (hne : ¬(a = 1 ∧ b = 1 ∧ c = 1)) :
     3 * a * b - c < c := by
+  have hc := ha.trans_le hac
+  have hb : 0 < b := pos_of_mul_pos_right
+    (hc.trans (sub_pos.1 (three_mul_mul_sub_pos_of_markoff h hc))) (by positivity : 0 ≤ 3 * a)
   wlog hab : a ≤ b generalizing a b
-  · have := this (b := a) (a := b) (by linear_combination h) hb ha hbc hac (by tauto) (by omega)
+  · have := this (b := a) (a := b) (by linear_combination h) hb hbc hac (by tauto) ha (by omega)
     linarith
   exact (three_mul_mul_sub_le_of_markoff h ha hab hbc hne).trans_lt
     (lt_of_markoff h ha hab hbc hne)
@@ -152,8 +156,8 @@ theorem markoffVieta_apply_self_lt (hx : x ∈ positiveMarkoffTriples) (hmax : �
     (hne : x ≠ 1) : markoffVieta i x i < x i := by
   obtain ⟨hx, hpos⟩ := mem_positiveMarkoffTriples.mp hx
   rw [markoffVieta_apply_self]
-  refine three_mul_mul_sub_lt_of_markoff (markoff_rotate hx i) (hpos _) (hpos _) (hmax _)
-    (hmax _) fun ⟨h1, h2, h3⟩ => hne ?_
+  refine three_mul_mul_sub_lt_of_markoff (markoff_rotate hx i) (hpos _) (hmax _) (hmax _)
+    fun ⟨h1, h2, h3⟩ => hne ?_
   ext j
   fin_cases i <;> fin_cases j <;> simp_all
 
