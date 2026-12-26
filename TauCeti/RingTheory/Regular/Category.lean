@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
+public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.QuotSMulTop
 public import Mathlib.RingTheory.Regular.Category
 
@@ -21,6 +22,8 @@ multiplication by `r`, is a split epimorphism exactly when `r M = M`
 
 The first two terms of this sequence are `M` itself, so they are projective when `M` is
 (`ModuleCat.smulShortComplex_X₁_projective`, `ModuleCat.smulShortComplex_X₂_projective`).
+For `M = R` the projection is the homomorphism of algebras `R → R ⧸ r R`
+(`ModuleCat.smulShortComplex_self_g`).
 -/
 
 public section
@@ -40,6 +43,13 @@ instance smulShortComplex_X₁_projective : Projective (M.smulShortComplex r).X�
 /-- The middle term of `ModuleCat.smulShortComplex M r` is `M`, so it is projective when `M` is. -/
 instance smulShortComplex_X₂_projective : Projective (M.smulShortComplex r).X₂ :=
   inferInstanceAs (Projective M)
+
+/-- For a ring `R` as a module over itself, the quotient map `R ⟶ R ⧸ r • ⊤` of
+`ModuleCat.smulShortComplex` is the quotient homomorphism of `R`-algebras. -/
+theorem smulShortComplex_self_g :
+    ((of R R).smulShortComplex r).g =
+      ofHom (Ideal.Quotient.mkₐ R (r • (⊤ : Ideal R))).toLinearMap :=
+  hom_ext (LinearMap.ext fun _ ↦ rfl)
 
 end ModuleCat
 
