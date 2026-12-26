@@ -261,6 +261,14 @@ theorem dickson_eval_neg (k : ℕ) (a t : R) (n : ℕ) :
     (dickson k a n).eval (-t) = (-1) ^ n * (dickson k a n).eval t := by
   simpa using dickson_sq_mul_eval_mul k (-1 : R) t a n
 
+/-- **The Dickson polynomials are homogeneous under square roots of unity**, as an identity of
+polynomials: for every kind `k`, if `s ^ 2 = 1`, then `D_n(s q, a) = s ^ n D_n(q, a)` for every
+polynomial `q`. For `s = -1` and `q = X` this is the parity `Polynomial.dickson_eval_neg` as an
+identity of polynomials. -/
+theorem dickson_comp_C_mul_of_sq_eq_one (k : ℕ) {s : R} (a : R) (q : R[X]) (n : ℕ)
+    (hs : s ^ 2 = 1) : (dickson k a n).comp (C s * q) = C (s ^ n) * (dickson k a n).comp q := by
+  simpa [hs] using dickson_sq_mul_comp_C_mul k s a q n
+
 /-- **The Dickson polynomial of the second kind with square parameter is a rescaled Chebyshev
 polynomial**.
 
