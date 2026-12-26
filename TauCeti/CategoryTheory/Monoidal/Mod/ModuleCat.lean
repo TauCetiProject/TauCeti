@@ -76,17 +76,26 @@ theorem toMod_obj_smul_hom_tmul (M : ModuleCat.{u} A) (a : A) (x : M) :
       γ[ModuleCat.of R A, ((toMod A).obj M).X].hom (a ⊗ₜ[R] x) = a • x :=
   (rfl)
 
+/-- On a module object over the monoid object `A` of `ModuleCat R`, the image of `r : R` in `A` acts
+as `r`. -/
+private theorem smul_hom_algebraMap_tmul (N : Mod (ModuleCat.{u} R) (ModuleCat.of R A)) (r : R)
+    (x : N.X) : γ[ModuleCat.of R A, N.X].hom (algebraMap R A r ⊗ₜ[R] x) = r • x :=
+  -- This is the unit law of `N` on `r ⊗ₜ x`: by definition, the unit `η` of the monoid object `A`
+  -- is `algebraMap R A`, and the left unitor sends `r ⊗ₜ x` to `r • x`.
+  LinearMap.congr_fun (ModuleCat.hom_ext_iff.mp
+    (ModObj.one_smul_self (ModuleCat.of R A) N.X)) (r ⊗ₜ x)
+
 /-- The `A`-module structure `a • x = γ (a ⊗ x)` on a module object over the monoid object `A` of
 `ModuleCat R`. -/
 @[expose, instance_reducible]
 noncomputable def moduleOfMod (N : Mod (ModuleCat.{u} R) (ModuleCat.of R A)) : Module A N.X where
   smul a x := γ[ModuleCat.of R A, N.X].hom (a ⊗ₜ x)
   one_smul x := by
-    let f := γ[ModuleCat.of R A, N.X].hom
-    have h := LinearMap.congr_fun (ModuleCat.hom_ext_iff.mp
-      (ModObj.one_smul_self (ModuleCat.of R A) N.X)) ((1 : R) ⊗ₜ x)
-    refine Eq.trans ?_ (h.trans (one_smul R x))
-    exact congrArg (fun a : A ↦ f (a ⊗ₜ x)) (map_one (algebraMap R A)).symm
+    have h := smul_hom_algebraMap_tmul A N 1 x
+    rw [map_one, one_smul] at h
+    exact h
+  -- This is the associativity law of `N` on `(a ⊗ₜ b) ⊗ₜ x`: by definition, the multiplication of
+  -- the monoid object `A` sends `a ⊗ₜ b` to `a * b`.
   mul_smul a b x :=
     LinearMap.congr_fun (ModuleCat.hom_ext_iff.mp
       (ModObj.mul_smul_self (ModuleCat.of R A) N.X)) ((a ⊗ₜ b) ⊗ₜ x)
@@ -140,8 +149,7 @@ noncomputable def ofModCompRestrictScalarsIso :
   NatIso.ofComponents fun N ↦
     let e : (restrictScalars (algebraMap R A)).obj ((ofMod A).obj N) ≃ₗ[R] N.X :=
       { __ := AddEquiv.refl N.X
-        map_smul' r x := LinearMap.congr_fun (ModuleCat.hom_ext_iff.mp
-          (ModObj.one_smul_self (ModuleCat.of R A) N.X)) (r ⊗ₜ x) }
+        map_smul' r x := by exact smul_hom_algebraMap_tmul A N r x }
     e.toModuleIso
 
 @[simp]
@@ -150,6 +158,8 @@ theorem ofModCompRestrictScalarsIso_hom_app_hom_apply
     dsimp% only [Functor.comp_obj] ((ofModCompRestrictScalarsIso A).hom.app N).hom x = x :=
   (rfl)
 
+-- The body is exposed so that adjunctions and equivalences built from this one have types in terms
+-- of `toMod A` and `ofMod A`.
 /-- **Modules over an `R`-algebra `A` are module objects** over the monoid object `A` of
 `ModuleCat R`. -/
 @[expose]
@@ -180,6 +190,38 @@ theorem modEquivalence_functor : (modEquivalence A).functor = toMod A :=
 
 @[simp]
 theorem modEquivalence_inverse : (modEquivalence A).inverse = ofMod A :=
+  (rfl)
+
+/-- The unit of `modEquivalence A` is the identity on elements. -/
+@[simp]
+theorem modEquivalence_unitIso_hom_app_hom_apply (M : ModuleCat.{u} A) (x : M) :
+    dsimp% only [Functor.comp_obj, Functor.id_obj]
+      ((modEquivalence A).unitIso.hom.app M).hom x = x :=
+  (rfl)
+
+/-- The inverse of the unit of `modEquivalence A` is the identity on
+elements. -/
+@[simp]
+theorem modEquivalence_unitIso_inv_app_hom_apply (M : ModuleCat.{u} A) (x : M) :
+    dsimp% only [Functor.comp_obj, Functor.id_obj]
+      ((modEquivalence A).unitIso.inv.app M).hom x = x :=
+  (rfl)
+
+/-- The counit of `modEquivalence A` is the identity on elements. -/
+@[simp]
+theorem modEquivalence_counitIso_hom_app_hom_hom_apply
+    (N : Mod (ModuleCat.{u} R) (ModuleCat.of R A)) (x : N.X) :
+    dsimp% only [Functor.comp_obj, Functor.id_obj]
+      ((modEquivalence A).counitIso.hom.app N).hom.hom x = x :=
+  (rfl)
+
+/-- The inverse of the counit of `modEquivalence A` is the identity on
+elements. -/
+@[simp]
+theorem modEquivalence_counitIso_inv_app_hom_hom_apply
+    (N : Mod (ModuleCat.{u} R) (ModuleCat.of R A)) (x : N.X) :
+    dsimp% only [Functor.comp_obj, Functor.id_obj]
+      ((modEquivalence A).counitIso.inv.app N).hom.hom x = x :=
   (rfl)
 
 end ModuleCat

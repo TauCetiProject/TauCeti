@@ -40,6 +40,8 @@ commutativity.
   scalar `f a` may multiply on either side.
 * `CategoryTheory.MonObj.mul_assoc_of_tensorHom_comp_eq`: a multiplication descended from a
   monoid object along a morphism with epimorphic tensor cube is associative.
+* `CategoryTheory.Adjunction.isMonHom_unit_app`: the unit of a monoidal adjunction with strong
+  monoidal left adjoint is a homomorphism at each monoid object.
 * `CategoryTheory.Adjunction.isMonHom_homEquiv_iff`: along a monoidal adjunction `F ⊣ G`, the
   transpose `M ⟶ G N` of a morphism `F M ⟶ N` is a monoid homomorphism exactly when the
   morphism is compatible with the unit and multiplication of `M` transported by the oplax
@@ -236,6 +238,19 @@ universe v₁ v₂ u₁ u₂
 
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
 variable {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D]
+
+/-- The unit of a monoidal adjunction with strong monoidal left adjoint is a homomorphism of monoid
+objects at each monoid object. -/
+instance isMonHom_unit_app {F : C ⥤ D} {G : D ⥤ C} (adj : F ⊣ G) [F.Monoidal] [G.LaxMonoidal]
+    [adj.IsMonoidal] (A : C) [MonObj A] :
+    IsMonHom (M := A) (N := G.obj (F.obj A)) (adj.unit.app A) where
+  one_hom := by
+    rw [Functor.obj.η_def, Functor.obj.η_def, ← adj.unit_app_unit_comp_map_η, Category.assoc,
+      ← G.map_comp, Functor.Monoidal.η_ε_assoc, adj.unit_naturality]
+  mul_hom := by
+    rw [Functor.obj.μ_def, Functor.obj.μ_def, ← adj.unit_app_tensor_comp_map_δ_assoc,
+      ← G.map_comp, Functor.Monoidal.δ_μ_assoc, adj.unit_naturality]
+
 variable {F : C ⥤ D} {G : D ⥤ C} (adj : F ⊣ G) [F.OplaxMonoidal] [G.LaxMonoidal]
   [adj.IsMonoidal]
 

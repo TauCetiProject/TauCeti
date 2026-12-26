@@ -32,6 +32,8 @@ acts by `V^a ≅ V^a ⊗ V^a ⟶ A ⊗ M ⟶ M`. This is the module of almost el
 
 * `TauCeti.Almost.Algebra.toAlmostMod`: almostification `M ↦ M^a` from `R`-modules to modules over
   the almost algebra `R^a`.
+* `TauCeti.Almost.Algebra.adjElementsMod`: it is left adjoint to the functor `N ↦ N_*` of almost
+  elements, `TauCeti.Almost.Algebra.elementsMod`.
 * `TauCeti.Almost.Algebra.isLocalization_toAlmostMod`: it is the localization of `R`-modules at
   the almost isomorphisms of the setup `S.baseChange R`.
 * `TauCeti.Almost.Algebra.baseChangeEquiv`: the equivalence
@@ -95,6 +97,20 @@ theorem toAlmostMod_map_hom {M N : ModuleCat.{u} R} (f : M ⟶ N) :
       (Module.toAlmost S).map ((ModuleCat.restrictScalars (algebraMap V R)).map f) :=
   (rfl)
 
+/-- The almost algebra `R^a` acts on `M^a` by the tensorator of almostification followed by the
+almostification of the action `r ⊗ₜ m ↦ r • m` of `R` on `M`
+(`ModuleCat.toMod_obj_smul_hom_tmul`). -/
+@[simp]
+theorem toAlmostMod_obj_smul (M : ModuleCat.{u} R) :
+    letI := ModuleCat.MonModuleEquivalenceAlgebra.inverseObj (AlgCat.of V R)
+    γ[((toAlmost S).obj R).X, ((toAlmostMod S R).obj M).X] =
+      Functor.LaxMonoidal.μ (Module.toAlmost S) (ModuleCat.of V R)
+          ((ModuleCat.restrictScalars (algebraMap V R)).obj M) ≫
+        (Module.toAlmost S).map
+          γ[ModuleCat.of V R, ((ModuleCat.toMod (AlgCat.of V R)).obj M).X] :=
+  letI := ModuleCat.MonModuleEquivalenceAlgebra.inverseObj (AlgCat.of V R)
+  (Module.toAlmost S).mapMod_obj_smul (ModuleCat.of V R) ((ModuleCat.toMod (AlgCat.of V R)).obj M)
+
 -- The body is exposed so that types such as the carrier `Hom(V^a, N)` below can be stated.
 /-- The functor of almost elements `N ↦ N_* = Hom(V^a, N)` from modules over the almost algebra
 `R^a` to `R`-modules. The action of `R` is described by `elementsMod_obj_smul`. -/
@@ -134,20 +150,26 @@ theorem elementsMod_obj_smul (N : Mod (Module S) ((toAlmost S).obj R).X) (r : R)
   let := ModuleCat.MonModuleEquivalenceAlgebra.inverseObj (AlgCat.of V R)
   let P := ((Module.elements S).mapMod ((Module.toAlmost S).obj (ModuleCat.of V R))).obj N
   let u := (Module.adjElements S).unit.app (ModuleCat.of V R)
+  -- The module object `(Mod.comap u).obj P` carries `Mod.scalarRestriction u P.X` by definition.
   have h : γ[ModuleCat.of V R, ((Mod.comap (A := ModuleCat.of V R)
       (B := (Module.elements S).obj ((Module.toAlmost S).obj (ModuleCat.of V R))) u).obj P).X] =
       u ▷ (Module.elements S).obj N.X ≫ Functor.LaxMonoidal.μ (Module.elements S) _ N.X ≫
         (Module.elements S).map γ[((toAlmost S).obj R).X, N.X] :=
-    congrArg (u ▷ (Module.elements S).obj N.X ≫ ·) (Functor.mapMod_obj_smul _ _ N)
-  refine (ModuleCat.ofMod_obj_smul (AlgCat.of V R) _ r x).trans ?_
-  refine (LinearMap.congr_fun (ModuleCat.hom_ext_iff.mp h) (r ⊗ₜ[V] x)).trans ?_
+    (Mod.scalarRestriction_smul (A := ModuleCat.of V R)
+      (B := (Module.elements S).obj ((Module.toAlmost S).obj (ModuleCat.of V R))) u P.X).trans
+      (congrArg (u ▷ (Module.elements S).obj N.X ≫ ·) (Functor.mapMod_obj_smul _ _ N))
   have hr : u.hom r = (Module.toAlmost S).map
       (ModuleCat.ofHom (LinearMap.toSpanSingleton V R r)) :=
     Module.adjElements_unit_app_hom_apply S (ModuleCat.of V R) r
   have hμ := Module.elements_μ_hom_tmul S _ N.X (u.hom r) x
+  refine (ModuleCat.ofMod_obj_smul (AlgCat.of V R) _ r x).trans ?_
+  refine (LinearMap.congr_fun (ModuleCat.hom_ext_iff.mp h) (r ⊗ₜ[V] x)).trans ?_
   rw [← hr]
-  exact (congrArg (· ≫ γ[((toAlmost S).obj R).X, N.X]) hμ).trans
-    ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (Category.assoc _ _ _)))
+  -- By definition of the composition and of `u ▷ _` in `ModuleCat V`, the right side of `h` sends
+  -- `r ⊗ₜ x` to `μ (u r ⊗ₜ x) ≫ γ` (`Module.elements_map_hom_apply`). The lemmas for these steps do
+  -- not rewrite here, because the carrier of `N_*` is a type of morphisms only up to unfolding.
+  refine (congrArg (· ≫ γ[((toAlmost S).obj R).X, N.X]) hμ).trans ?_
+  exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (Category.assoc _ _ _))
 
 /-- The underlying `V`-module of the `R`-module `N_*` is the module of almost elements of the
 underlying almost module of `N`. -/
@@ -176,6 +198,46 @@ noncomputable def adjElementsMod : toAlmostMod S R ⊣ elementsMod S R :=
   (ModuleCat.modEquivalence (AlgCat.of V R)).toAdjunction.comp
     ((Module.adjElements S).mapMod (ModuleCat.of V R))
 
+/-- The unit `M → (M^a)_*` of `adjElementsMod` sends `x` to the almostification of the map `V → M`,
+`1 ↦ x`. -/
+@[simp]
+theorem adjElementsMod_unit_app_hom_apply (M : ModuleCat.{u} R) (x : M) :
+    dsimp% only [Functor.comp_obj, Functor.id_obj]
+      ((adjElementsMod S R).unit.app M).hom x =
+        (Module.toAlmost S).map (ModuleCat.ofHom (LinearMap.toSpanSingleton V
+          ((ModuleCat.restrictScalars (algebraMap V R)).obj M) x)) := by
+  let := ModuleCat.MonModuleEquivalenceAlgebra.inverseObj (AlgCat.of V R)
+  have h := (Module.adjElements S).mapMod_unit_app_hom (ModuleCat.of V R)
+    ((ModuleCat.toMod (AlgCat.of V R)).obj M)
+  refine (LinearMap.congr_fun (ModuleCat.hom_ext_iff.mp (Adjunction.comp_unit_app
+    (ModuleCat.modEquivalence (AlgCat.of V R)).toAdjunction
+    ((Module.adjElements S).mapMod (ModuleCat.of V R)) M)) x).trans ?_
+  -- The unit of `ModuleCat.modEquivalence` and the functor `ModuleCat.ofMod` do not change elements
+  -- (`ModuleCat.modEquivalence_unitIso_hom_app_hom_apply`, `ModuleCat.ofMod_map_hom_apply`).
+  refine (LinearMap.congr_fun (ModuleCat.hom_ext_iff.mp h) x).trans ?_
+  exact Module.adjElements_unit_app_hom_apply S
+    ((ModuleCat.restrictScalars (algebraMap V R)).obj M) x
+
+/-- The underlying morphism of the counit `(N_*)^a ⟶ N` of `adjElementsMod` is the counit of the
+adjunction of almost modules, after the identification `elementsModCompRestrictScalarsIso` of the
+`V`-module underlying `N_*` with the almost elements of `N.X`. -/
+@[simp]
+theorem adjElementsMod_counit_app_hom (N : Mod (Module S) ((toAlmost S).obj R).X) :
+    dsimp% only [Functor.comp_obj, Functor.id_obj]
+      ((adjElementsMod S R).counit.app N).hom =
+        (Module.toAlmost S).map ((elementsModCompRestrictScalarsIso S R).hom.app N) ≫
+          (Module.adjElements S).counit.app N.X := by
+  let := ModuleCat.MonModuleEquivalenceAlgebra.inverseObj (AlgCat.of V R)
+  refine (congrArg Mod.Hom.hom (Adjunction.comp_counit_app
+    (ModuleCat.modEquivalence (AlgCat.of V R)).toAdjunction
+    ((Module.adjElements S).mapMod (ModuleCat.of V R)) N)).trans ?_
+  -- By definition, the underlying morphism of a composite in `Mod` is the composite of the
+  -- underlying morphisms, and that of the counit of `ModuleCat.modEquivalence` is a component of
+  -- `ModuleCat.ofModCompRestrictScalarsIso`, of which `elementsModCompRestrictScalarsIso` is a
+  -- whiskering.
+  exact (Module.toAlmost S).map ((elementsModCompRestrictScalarsIso S R).hom.app N) ≫=
+    (Module.adjElements S).mapMod_counit_app_hom (ModuleCat.of V R) N
+
 /-- The functor `N ↦ N_*` from modules over `R^a` to `R`-modules is fully faithful. -/
 noncomputable def fullyFaithfulElementsMod : (elementsMod S R).FullyFaithful :=
   letI := ModuleCat.MonModuleEquivalenceAlgebra.inverseObj (AlgCat.of V R)
@@ -199,7 +261,10 @@ theorem isIso_toAlmostMod_map_iff {M N : ModuleCat.{u} R} (f : M ⟶ N) :
   let : _root_.Module V N := _root_.Module.compHom N (algebraMap V R)
   have : IsScalarTower V R M := .of_algebraMap_smul fun _ _ ↦ rfl
   have : IsScalarTower V R N := .of_algebraMap_smul fun _ _ ↦ rfl
-  rw [BasicSetup.isAlmostIso_baseChange_iff, ← isIso_iff_of_reflects_iso _ (Mod.forget _)]
+  rw [BasicSetup.isAlmostIso_baseChange_iff, ← isIso_iff_of_reflects_iso _ (Mod.forget _),
+    Mod.forget_map, toAlmostMod_map_hom]
+  -- The linear map of `(ModuleCat.restrictScalars (algebraMap V R)).map f` is
+  -- `f.hom.restrictScalars V` by definition.
   exact Module.isIso_toAlmost_map_iff S ((ModuleCat.restrictScalars (algebraMap V R)).map f)
 
 /-- **Modules over `R^a` are the localization of `R`-modules at the almost isomorphisms** of the
@@ -209,8 +274,8 @@ instance isLocalization_toAlmostMod : (toAlmostMod S R).IsLocalization
   have h : ((S.baseChange R).almostZero : ObjectProperty (ModuleCat.{u} R)).isoModSerre =
       (MorphismProperty.isomorphisms _).inverseImage (toAlmostMod S R) := by
     ext M N f
-    rw [← BasicSetup.isAlmostIso_iff_isoModSerre, ← isIso_toAlmostMod_map_iff]
-    exact Iff.rfl
+    rw [← BasicSetup.isAlmostIso_iff_isoModSerre, MorphismProperty.inverseImage_iff,
+      MorphismProperty.isomorphisms.iff, isIso_toAlmostMod_map_iff]
   rw [h]
   exact (adjElementsMod S R).isLocalization
 
@@ -245,9 +310,17 @@ section ModuleEquiv
 
 variable (A : Algebra S)
 
+-- `moduleElements` below is by definition restriction of scalars along `(counitIsoX S A).hom`,
+-- followed by `elementsMod` (`counitIsoX_hom`). The isomorphisms
+-- `moduleElementsCompRestrictScalarsIso` and `moduleEquivElementsIso` are whiskerings with this
+-- restriction and rely on it.
 /-- The isomorphism `(A_*)^a ≅ A` of monoid objects in almost modules. -/
 private noncomputable def counitIsoX : ((toAlmost S).obj ((elements S).obj A)).X ≅ A.X :=
   (CommMon.forget (Module S)).mapIso (asIso ((adj S).counit.app A))
+
+/-- The morphism of `counitIsoX` is the counit of `adj S` on underlying monoid objects. -/
+private theorem counitIsoX_hom : (counitIsoX S A).hom = ((adj S).counit.app A).hom.hom :=
+  (rfl)
 
 private instance : IsMonHom (counitIsoX S A).hom :=
   ((adj S).counit.app A).hom.isMonHom_hom
@@ -288,13 +361,18 @@ theorem moduleElements_obj_smul (M : Mod (Module S) A.X) (a : (elements S).obj A
         Functor.LaxMonoidal.ε (Module.toAlmost S) ▷ _ ≫
           ((a : (Module.toAlmost S).obj (ModuleCat.of V V) ⟶ A.X) ⊗ₘ
             (x : (Module.toAlmost S).obj (ModuleCat.of V V) ⟶ M.X)) ≫ γ[A.X, M.X] := by
-  refine (elementsMod_obj_smul S _ ((Mod.comap (counitIsoX S A).hom).obj M) a x).trans ?_
   have ha : (Module.toAlmost S).map (ModuleCat.ofHom (LinearMap.toSpanSingleton V _ a)) ≫
       (counitIsoX S A).hom = a :=
-    (congrArg (_ ≫ ·) (adj_counit_app_hom_hom S A)).trans
+    (congrArg (_ ≫ ·) ((counitIsoX_hom S A).trans (adj_counit_app_hom_hom S A))).trans
       (Module.toAlmost_map_toSpanSingleton_comp_adjElements_counit_app S A.X a)
-  exact congrArg (_ ≫ _ ≫ ·) ((Category.assoc _ _ _).symm.trans
-    (congrArg (· ≫ γ[A.X, M.X]) ((tensorHom_comp_whiskerRight _ _ _).trans (congrArg (· ⊗ₘ _) ha))))
+  -- The module object `(Mod.comap f).obj M` carries `Mod.scalarRestriction f M.X` by definition.
+  have hγ : γ[((toAlmost S).obj ((elements S).obj A)).X,
+      ((Mod.comap (counitIsoX S A).hom).obj M).X] = (counitIsoX S A).hom ▷ M.X ≫ γ[A.X, M.X] :=
+    Mod.scalarRestriction_smul (counitIsoX S A).hom M.X
+  refine (elementsMod_obj_smul S _ ((Mod.comap (counitIsoX S A).hom).obj M) a x).trans ?_
+  refine congrArg (_ ≫ _ ≫ ·) ((congrArg (_ ≫ ·) hγ).trans ?_)
+  exact (Category.assoc _ _ _).symm.trans
+    (congrArg (· ≫ γ[A.X, M.X]) ((tensorHom_comp_whiskerRight _ _ _).trans (congrArg (· ⊗ₘ _) ha)))
 
 /-- The underlying `V`-module of the `A_*`-module `M_*` is the module of almost elements of the
 underlying almost module of `M`. -/
@@ -353,6 +431,19 @@ noncomputable def moduleEquivForgetIso :
       (ModuleCat.restrictScalars (algebraMap V ((elements S).obj A)) ⋙ Module.toAlmost S) ≪≫
     Functor.isoWhiskerRight (moduleElementsCompRestrictScalarsIso S A) (Module.toAlmost S) ≪≫
       Functor.isoWhiskerLeft (Mod.forget A.X) (asIso (Module.adjElements S).counit)
+
+/-- At an `A`-module `M`, the isomorphism `moduleEquivForgetIso` is the almostification of the
+identification `moduleEquivElementsIso` of the almost elements with `M_*`, followed by the counit
+`(M_*)^a ⟶ M` of the adjunction between almostification and almost elements. -/
+theorem moduleEquivForgetIso_hom_app (M : Mod (Module S) A.X) :
+    dsimp% only [Functor.comp_obj, Functor.id_obj]
+      (moduleEquivForgetIso S A).hom.app M =
+        (Module.toAlmost S).map
+            ((ModuleCat.restrictScalars (algebraMap V ((elements S).obj A))).map
+              ((moduleEquivElementsIso S A).hom.app M)) ≫
+          (Module.toAlmost S).map ((moduleElementsCompRestrictScalarsIso S A).hom.app M) ≫
+            (Module.adjElements S).counit.app M.X :=
+  (rfl)
 
 end ModuleEquiv
 

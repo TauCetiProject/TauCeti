@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.RingTheory.Almost.ModuleObject
+import TauCeti.RingTheory.Almost.Module.Object
 
 /-!
 # Examples of modules over almost algebras

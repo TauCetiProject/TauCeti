@@ -669,9 +669,12 @@ iff it is an almost isomorphism of `V`-modules. -/
 theorem isAlmostIso_baseChange_iff {X Y : Type*} [AddCommGroup X] [Module W X] [Module V X]
     [IsScalarTower V W X] [AddCommGroup Y] [Module W Y] [Module V Y] [IsScalarTower V W Y]
     {f : X →ₗ[W] Y} : (S.baseChange W).IsAlmostIso f ↔ S.IsAlmostIso (f.restrictScalars V) := by
-  rw [isAlmostIso_iff, isAlmostIso_iff, isAlmostZero_baseChange_iff, isAlmostZero_baseChange_iff]
+  rw [isAlmostIso_iff, isAlmostIso_iff, LinearMap.ker_restrictScalars,
+    LinearMap.range_restrictScalars,
+    (((LinearMap.ker f).restrictScalarsEquiv V W X).restrictScalars V).isAlmostZero_iff S,
+    (Submodule.Quotient.restrictScalarsEquiv V (LinearMap.range f)).isAlmostZero_iff S,
+    isAlmostZero_baseChange_iff, isAlmostZero_baseChange_iff]
   simp only [algebraMap_smul, isAlmostZero_iff]
-  exact Iff.rfl
 
 /-- Base change preserves the classical setup. -/
 @[simp]

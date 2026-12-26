@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
+public import TauCeti.CategoryTheory.Monoidal.Mon
 
 /-!
 # Lax monoidal functors on categories of module objects
@@ -23,8 +24,6 @@ example modules with almost modules.
 ## Main declarations
 
 * `CategoryTheory.Functor.mapMod`: the functor `Mod C A ⥤ Mod D (F.obj A)`.
-* `CategoryTheory.Adjunction.isMonHom_unit_app`: the unit of a monoidal adjunction with strong
-  monoidal left adjoint is a homomorphism at each monoid object.
 * `CategoryTheory.Adjunction.mapMod`: for such an adjunction `F ⊣ G`, the adjunction between
   `F.mapMod A` and `G.mapMod (F.obj A)` followed by restriction of scalars along the unit.
 * `CategoryTheory.Adjunction.isIso_mapMod_counit`: if the counit of `F ⊣ G` is an isomorphism, so
@@ -79,15 +78,6 @@ namespace Adjunction
 variable {F : C ⥤ D} {G : D ⥤ C} (adj : F ⊣ G) [F.Monoidal] [G.LaxMonoidal] [adj.IsMonoidal]
   (A : C) [MonObj A]
 
-/-- The unit of a monoidal adjunction is a homomorphism of monoid objects at each monoid object. -/
-instance isMonHom_unit_app : IsMonHom (M := A) (N := G.obj (F.obj A)) (adj.unit.app A) where
-  one_hom := by
-    rw [Functor.obj.η_def, Functor.obj.η_def, ← adj.unit_app_unit_comp_map_η, Category.assoc,
-      ← G.map_comp, Functor.Monoidal.η_ε_assoc, adj.unit_naturality]
-  mul_hom := by
-    rw [Functor.obj.μ_def, Functor.obj.μ_def, ← adj.unit_app_tensor_comp_map_δ_assoc,
-      ← G.map_comp, Functor.Monoidal.δ_μ_assoc, adj.unit_naturality]
-
 /-- The unit of a monoidal adjunction `F ⊣ G` is equivariant for the action of `A` on
 `G.obj (F.obj X)` through the unit `A ⟶ G.obj (F.obj A)`. -/
 private theorem smul_comp_unit_app (X : C) [ModObj A X] :
@@ -118,18 +108,29 @@ private theorem smul_comp_counit_app (Y : D) [ModObj (F.obj A) Y] :
 /-- **Adjunctions lift to module objects.** For a monoidal adjunction `F ⊣ G` with `F` strong
 monoidal and a monoid object `A`, the functor `F.mapMod A` from `A`-modules to `F.obj A`-modules is
 left adjoint to `G`, followed by restriction of scalars along the unit `A ⟶ G.obj (F.obj A)`. -/
-@[expose]
 def mapMod : F.mapMod A ⊣ G.mapMod (F.obj A) ⋙ Mod.comap (adj.unit.app A) where
   unit.app M :=
     { hom := adj.unit.app M.X
-      isModHom.smul_hom := by exact adj.smul_comp_unit_app A M.X }
+      isModHom.smul_hom := by
+        -- The module object `(Mod.comap f).obj N` carries `Mod.scalarRestriction f N.X` by
+        -- definition, so this lemma gives its action.
+        have h := Mod.scalarRestriction_smul (A := A) (B := G.obj (F.obj A)) (adj.unit.app A)
+          ((G.mapMod (F.obj A)).obj ((F.mapMod A).obj M)).X
+        exact (adj.smul_comp_unit_app A M.X).trans (congrArg (A ◁ adj.unit.app M.X ≫ ·) h.symm) }
   unit.naturality _ _ f := Mod.hom_ext _ _ (adj.unit.naturality f.hom)
   counit.app N :=
     { hom := adj.counit.app N.X
       isModHom.smul_hom := by
-        let := G.modObjObj (F.obj A) N.X
-        let := Mod.scalarRestriction (A := A) (B := G.obj (F.obj A)) (adj.unit.app A) (G.obj N.X)
-        exact (F.modObjObj_smul A (G.obj N.X) =≫ _).trans (adj.smul_comp_counit_app A N.X) }
+        let M := (Mod.comap (A := A) (B := G.obj (F.obj A)) (adj.unit.app A)).obj
+          ((G.mapMod (F.obj A)).obj N)
+        -- As for the unit, the action on `M` is that of `Mod.scalarRestriction` by definition.
+        have h : γ[A, M.X] = adj.unit.app A ▷ G.obj N.X ≫
+            γ[G.obj (F.obj A), ((G.mapMod (F.obj A)).obj N).X] :=
+          Mod.scalarRestriction_smul (A := A) (B := G.obj (F.obj A)) (adj.unit.app A)
+            ((G.mapMod (F.obj A)).obj N).X
+        have h' := (F.mapMod_obj_smul A M).trans
+          (congrArg (Functor.LaxMonoidal.μ F A (G.obj N.X) ≫ F.map ·) h)
+        exact (h' =≫ adj.counit.app N.X).trans (adj.smul_comp_counit_app A N.X) }
   counit.naturality _ _ f := Mod.hom_ext _ _ (adj.counit.naturality f.hom)
   left_triangle_components M := Mod.hom_ext _ _ (adj.left_triangle_components M.X)
   right_triangle_components N := Mod.hom_ext _ _ (adj.right_triangle_components N.X)
