@@ -483,11 +483,7 @@ variable {ι : Type w} [Finite ι] {D D' : ι → FiniteIsocrystal.{max w u} σ}
 def piMapIso (R : ∀ i, D i ≅ D' i) : pi D ≅ pi D' :=
   isoMk (LinearEquiv.piCongrRight fun i => (isoEquivLinearEquiv (R i)).val) fun x => by
     funext i
-    -- By definition, the Frobenius of `pi` is `piFrobenius` and `LinearEquiv.piCongrRight`
-    -- applies its `i`-th equivalence in the coordinate `i`; `change` uses both equalities.
-    change (isoEquivLinearEquiv (R i)).val (piFrobenius D x i) =
-      piFrobenius D' (fun j => (isoEquivLinearEquiv (R j)).val (x j)) i
-    rw [piFrobenius_apply, piFrobenius_apply]
+    simp only [LinearEquiv.piCongrRight_apply, piFrobenius_apply]
     exact (isoEquivLinearEquiv (R i)).property (x i)
 
 /-- `piMapIso R` applies `R i` in the coordinate `i`. -/
@@ -580,12 +576,9 @@ def piIsoPiPi (hn : n = g * k) :
   isoMk ((LinearEquiv.funCongrLeft L D (finProdFinEquiv.trans (finCongr hn.symm))).trans
     (LinearEquiv.curry L D (Fin g) (Fin k))) fun x => by
       funext i j
-      -- By definition, the Frobenius of `pi` is `piFrobenius`, also in the nested sum, and the
-      -- equivalence reads the coordinate `(i, j)` at `finProdFinEquiv (i, j)`.
-      change piFrobenius (fun _ : Fin n => D) x (Fin.cast hn.symm (finProdFinEquiv (i, j))) =
-        piFrobenius (fun _ : Fin k => D)
-          (fun l => x (Fin.cast hn.symm (finProdFinEquiv (i, l)))) j
-      rw [piFrobenius_apply, piFrobenius_apply]
+      simp only [LinearEquiv.trans_apply, LinearEquiv.coe_curry, Function.curry_apply,
+        LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply, Equiv.trans_apply,
+        piFrobenius_apply]
 
 /-- The coordinate `(i, j)` of the image of `x` under `piIsoPiPi` is the coordinate of `x` with
 index `finProdFinEquiv (i, j)`. -/
