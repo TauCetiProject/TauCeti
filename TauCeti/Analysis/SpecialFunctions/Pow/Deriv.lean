@@ -7,10 +7,11 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
-# Derivatives of power-logarithm products
+# Derivatives of products with a power
 
 Away from zero, differentiating the product of a real or complex power with the real natural
 logarithm yields `(r * log x + 1) * x ^ (r - 1)`. Because both `Real.hasDerivAt_log` and
@@ -22,6 +23,9 @@ These identities arise directly as antiderivatives when integrating by parts aga
 weights, for instance in Abel summation of Dirichlet-series derivatives and in evaluating
 improper integrals of `t ^ a * log t`.
 
+Likewise, away from zero, the product `x ^ s * exp (b * x ^ 2)` of a real or complex power with a
+Gaussian exponential has derivative `(s + 2 * b * x ^ 2) * x ^ (s - 1) * exp (b * x ^ 2)`.
+
 We also differentiate a complex power `(a - x) ^ s` along the real line, for complex `a`, and the
 product `x ^ γ (b - x) ^ δ (c - x) ^ ε` of three such powers, a weight of Jacobi type.
 
@@ -31,6 +35,9 @@ product `x ^ γ (b - x) ^ δ (c - x) ^ ε` of three such powers, a weight of Jac
   `x ≠ 0`.
 * `Complex.hasDerivAt_ofReal_cpow_mul_log`: derivative of `y ↦ (y : ℂ) ^ r * Real.log y` for any
   `r : ℂ` and `x ≠ 0`.
+* `Real.hasDerivAt_rpow_mul_exp_mul_sq`, `Complex.hasDerivAt_ofReal_cpow_mul_cexp_mul_sq`:
+  derivative of `y ↦ y ^ s * exp (b * y ^ 2)` in the real variable `y` at `x ≠ 0`, for real,
+  respectively complex, `s` and `b`.
 * `Complex.hasDerivAt_const_sub_ofReal_cpow_const`: derivative of `x ↦ (a - x) ^ s` in the real
   variable `x`, for `a s : ℂ`, at every real `t ≠ a`, also where `a - t` is on the branch cut;
   `Complex.continuousAt_const_sub_ofReal_cpow_const`: its continuity there.
@@ -56,6 +63,18 @@ theorem hasDerivAt_rpow_mul_log (r : ℝ) {x : ℝ} (hx : x ≠ 0) :
   rw [hinv]
   ring
 
+/-- For real `s` and `b` and nonzero `x : ℝ`, the derivative of `y ↦ y ^ s * exp (b * y ^ 2)` at
+`x` is `(s + 2 * b * x ^ 2) * x ^ (s - 1) * exp (b * x ^ 2)`. -/
+theorem hasDerivAt_rpow_mul_exp_mul_sq (s b : ℝ) {x : ℝ} (hx : x ≠ 0) :
+    HasDerivAt (fun y : ℝ ↦ y ^ s * exp (b * y ^ 2))
+      ((s + 2 * b * x ^ 2) * x ^ (s - 1) * exp (b * x ^ 2)) x := by
+  refine ((Real.hasDerivAt_rpow_const (Or.inl hx)).mul
+    ((hasDerivAt_pow 2 x).const_mul b).exp).congr_deriv ?_
+  rw [Real.rpow_sub_one hx]
+  field_simp
+  push_cast
+  ring
+
 end Real
 
 namespace Complex
@@ -77,6 +96,22 @@ theorem hasDerivAt_ofReal_cpow_mul_log (r : ℂ) {x : ℝ} (hx : x ≠ 0) :
         ← sub_eq_add_neg]
     rw [hinv]
     ring
+
+/-- For complex `s` and `b` and nonzero `x : ℝ`, the derivative of
+`y ↦ (y : ℂ) ^ s * exp (b * y ^ 2)` at `x` is
+`(s + 2 * b * x ^ 2) * (x : ℂ) ^ (s - 1) * exp (b * x ^ 2)`. -/
+theorem hasDerivAt_ofReal_cpow_mul_cexp_mul_sq (s b : ℂ) {x : ℝ} (hx : x ≠ 0) :
+    HasDerivAt (fun y : ℝ ↦ (y : ℂ) ^ s * exp (b * (y : ℂ) ^ 2))
+      ((s + 2 * b * (x : ℂ) ^ 2) * (x : ℂ) ^ (s - 1) * exp (b * (x : ℂ) ^ 2)) x := by
+  have hpow : HasDerivAt (fun y : ℝ ↦ (y : ℂ) ^ s) (s * (x : ℂ) ^ (s - 1)) x := by
+    rcases eq_or_ne s 0 with rfl | hs
+    · simpa using hasDerivAt_const x (1 : ℂ)
+    · exact hasDerivAt_ofReal_cpow_const hx hs
+  have hexp := (hasDerivAt_cexp_mul_sub_sq b 0 (x : ℂ)).comp_ofReal
+  simp only [sub_zero] at hexp
+  refine (hpow.mul hexp).congr_deriv ?_
+  rw [← mul_cpow_sub_one (ofReal_ne_zero.mpr hx) s]
+  ring
 
 /-- For a complex `a` and a real `t ≠ a`, the function `x ↦ (a - x) ^ s` of the real variable `x`
 has derivative `-s (a - t) ^ (s - 1)` at `t`. This includes the case that `a - t` is a negative

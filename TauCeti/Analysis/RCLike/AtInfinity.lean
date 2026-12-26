@@ -10,9 +10,10 @@ public import Mathlib.Analysis.RCLike.Basic
 /-!
 # Limits at infinity in `RCLike` fields
 
-For any `c : K`, the reciprocal `((t : K) * c)⁻¹` tends to zero as the real number `t → ∞`. The
-unit direction `z / |z|` is asymptotically invariant under a fixed translation: the ratio of
-`(z + a) / |z + a|` to `z / |z|` tends to one at infinity.
+For any `c : K`, the reciprocal `((t : K) * c)⁻¹` tends to zero as the real number `t → ∞`, and
+so does `((t : K) ^ n)⁻¹` for `n ≠ 0`. The unit direction `z / |z|` is asymptotically
+invariant under a fixed translation: the ratio of `(z + a) / |z + a|` to `z / |z|` tends to one at
+infinity.
 
 Limits at infinity that hold in any normed ring or field are in
 `TauCeti.Analysis.Normed.Field.AtInfinity`.
@@ -32,6 +33,11 @@ theorem tendsto_inv_ofReal_mul_atTop_zero (c : K) :
   simpa using
     ((continuous_ofReal (K := K)).tendsto' 0 0 ofReal_zero |>.comp tendsto_inv_atTop_zero).const_mul
       c⁻¹
+
+/-- For `n ≠ 0`, the inverse power `((t : K) ^ n)⁻¹` tends to `0` as `t → +∞`. -/
+theorem tendsto_inv_ofReal_pow_atTop_zero {n : ℕ} (hn : n ≠ 0) :
+    Tendsto (fun t : ℝ => ((t : K) ^ n)⁻¹) atTop (𝓝 0) := by
+  simpa [zero_pow hn] using (tendsto_inv_ofReal_mul_atTop_zero (1 : K)).pow n
 
 /-- The unit direction `z / |z|` changes by a factor tending to one under a fixed translation:
 `((z + a) / |z + a|) / (z / |z|) → 1` as `z` tends to infinity. -/
