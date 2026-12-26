@@ -90,4 +90,28 @@ theorem eNorm_finiteCoefficientEquiv (hν : MemLp id p ν) (h0 : eLpNorm id p ν
   rw [← ofReal_norm, ← Submodule.norm_coe, ofReal_norm, coe_finiteCoefficientEquiv,
     eNorm_synthesisLp_coordinates hν]
 
+/-- Synthesis into the finite coefficient space is continuous in the tuple. -/
+@[fun_prop]
+theorem continuous_finiteCoefficientEquiv (hν : MemLp id p ν) (h0 : eLpNorm id p ν ≠ 0) :
+    Continuous (finiteCoefficientEquiv (ι := ι) (X := X) hν h0) := by
+  refine Topology.IsInducing.subtypeVal.continuous_iff.2 ?_
+  simp only [Function.comp_def, coe_finiteCoefficientEquiv]
+  exact continuous_synthesisLp _
+
+/-- Recovering the tuple from a finite random sum is continuous, even for incomplete fibres. -/
+@[fun_prop]
+theorem continuous_finiteCoefficientEquiv_symm (hν : MemLp id p ν) (h0 : eLpNorm id p ν ≠ 0) :
+    Continuous (finiteCoefficientEquiv (ι := ι) (X := X) hν h0).symm := by
+  refine AddMonoidHomClass.continuous_of_bound _ (eLpNorm id p ν).toReal⁻¹ fun y ↦ ?_
+  obtain ⟨x, rfl⟩ := (finiteCoefficientEquiv hν h0).surjective y
+  rw [LinearEquiv.symm_apply_apply]
+  refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ ?_
+  let e : Unit ↪ ι := ⟨fun _ ↦ i, Function.injective_of_subsingleton _⟩
+  have h := lawNorm_comp_embedding_le (ν := ν) (p := p) Fact.out e x
+  rw [lawNorm_of_subsingleton (), ← eNorm_finiteCoefficientEquiv hν h0] at h
+  rw [le_inv_mul_iff₀ (ENNReal.toReal_pos h0 hν.eLpNorm_ne_top)]
+  have he : e () = i := rfl
+  simpa only [ENNReal.toReal_mul, toReal_eNorm, Function.comp_apply, he] using
+    ENNReal.toReal_mono eNorm_ne_top h
+
 end TauCeti
