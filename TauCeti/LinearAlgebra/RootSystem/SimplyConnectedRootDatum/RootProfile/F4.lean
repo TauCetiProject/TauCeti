@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.RootProfile.Basic
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.RootProfile.Candidate
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.F4.Coefficient
-import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.RootProfile.Bounds
 
 /-!
 # Adjoint root profiles in type F₄
@@ -15,7 +14,10 @@ import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.RootProfile.Bou
 The forty-eight roots of the pinned F₄ datum, given by the positive coefficient table and its
 negative in the Bourbaki-numbered simple-root basis, compute the adjoint profile of any integral
 labelled F₄ diagram. Among diagrams labelled by `0`, `1`, `2`, the profile determines the diagram,
-without imposing the necessary inequalities on the graded multiplicities of a triple.
+without imposing the necessary inequalities on the graded multiplicities of a triple. In
+particular it is injective on the candidate characteristics
+(`TauCeti.DynkinType.candidateCharacteristics`), among which is the principal labelling
+`(2, 2, 2, 2)`.
 
 The profile formula and separation proof follow the G₂ formalizations
 `adjointRootProfile_G2_apply` and `adjointRootProfile_G2_injective`.
@@ -47,12 +49,8 @@ theorem adjointRootProfile_F4_apply (ht : F4.Valid) (a : Fin 4 → ℤ) (m : ℤ
 support, including for negative integral labels. -/
 theorem adjointRootProfile_F4_eq_zero_of_bound_lt_abs (ht : F4.Valid)
     (a : Fin 4 → ℤ) {m : ℤ} (hm : (∑ i, |a i| * ![2, 3, 4, 2] i) < |m|) :
-    F4.adjointRootProfile ht a m = 0 := by
-  have hb (k : Fin 48) (i : Fin 4) : F4.simpleRootCoefficients ht k i ≤ ![2, 3, 4, 2] i := by
-    rw [simpleRootCoefficients_F4, f4SignedCoefficients_apply]
-    simp only [f4RootCoefficients_apply]
-    decide +revert
-  exact F4.adjointRootProfile_eq_zero_of_bound_lt_abs ht hb a hm
+    F4.adjointRootProfile ht a m = 0 :=
+  F4.adjointRootProfile_eq_zero_of_bound_lt_abs ht (simpleRootCoefficients_F4_le ht) a hm
 
 /-- In F₄ the adjoint root profile separates all diagrams with labels `0`, `1`, `2`, without
 needing the extra inequalities satisfied by characteristics of triples. -/
@@ -65,5 +63,20 @@ theorem adjointRootProfile_F4_injective (ht : F4.Valid) :
       f4SignedCoefficients_apply, f4RootCoefficients_apply]
     decide
   exact Function.Injective.of_comp (f := fun p : ℤ →₀ ℕ ↦ fun m : Fin 9 ↦ p (m : ℤ)) hi
+
+/-- In F₄ the adjoint root profile is injective on the candidate characteristics. -/
+theorem adjointRootProfile_F4_injOn_candidateCharacteristics (ht : F4.Valid) :
+    Set.InjOn (fun a : Fin 4 → Fin 3 ↦ F4.adjointRootProfile ht (fun i ↦ (a i : ℤ)))
+      (F4.candidateCharacteristics ht) :=
+  (adjointRootProfile_F4_injective ht).injOn
+
+/-- The principal labelling `(2, 2, 2, 2)` is a candidate characteristic of F₄. -/
+theorem two_mem_candidateCharacteristics_F4 (ht : F4.Valid) :
+    2 ∈ F4.candidateCharacteristics ht := by
+  refine (mem_candidateCharacteristics_iff_of_le F4 ht (simpleRootCoefficients_F4_le ht)
+    (B := 22) (by decide)).2 ⟨fun _ ↦ rfl, ?_⟩
+  simp +instances only [adjointRootProfile_F4_apply, rank, f4SignedCoefficients_apply,
+    f4RootCoefficients_apply]
+  decide
 
 end TauCeti.DynkinType

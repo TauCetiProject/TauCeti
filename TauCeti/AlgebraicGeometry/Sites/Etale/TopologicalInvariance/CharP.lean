@@ -107,14 +107,9 @@ theorem essSurj_smallEtaleBaseChange_of_natCast_eq_zero (p : ℕ) [Fact p.Prime]
     (hY : (p : Γ(Y, ⊤)) = 0) : f.smallEtaleBaseChange.EssSurj := by
   refine f.essSurj_smallEtaleBaseChange_of_isAffineOpen fun U hU V _ v _ ↦ ?_
   have : IsAffine U := hU
-  have : IsAffine (f ⁻¹ᵁ U) := hU.preimage f
   have : IsUniversalHomeomorphism (f ∣_ U) := IsZariskiLocalAtTarget.restrict ‹_› U
-  have : IsUniversalHomeomorphism (Spec.map (f ∣_ U).appTop) := by
-    rw [← MorphismProperty.cancel_left_of_respectsIso @IsUniversalHomeomorphism
-      (f ⁻¹ᵁ U).toScheme.isoSpec.hom, Scheme.isoSpec_hom_naturality]
-    infer_instance
   have hU₀ := natCast_eq_zero_of_hom U.ι hY
-  have := IsUniversalHomeomorphism.isPRadical p (f ∣_ U).appTop hU₀
+  have := IsUniversalHomeomorphism.isPRadical_appTop p (f ∣_ U) hU₀
   exact TauCeti.AlgebraicGeometry.exists_etale_isPullback_specMap p (f ∣_ U).appTop.hom hU₀ v
 
 /-- **Topological invariance of the small étale site in characteristic `p`** (Stacks, Tag 04DZ). If

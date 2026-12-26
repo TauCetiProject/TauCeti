@@ -9,7 +9,7 @@ public import TauCeti.Topology.Homotopy.Extension.Prod
 public import TauCeti.Topology.Homotopy.Extension.Sphere
 public import TauCeti.Topology.Homotopy.HurewiczFibration.Basic
 public import TauCeti.Topology.MappingSpace.Evaluation
-public import TauCeti.Topology.MappingSpace.FreeLoop
+public import TauCeti.Topology.MappingSpace.FreeLoop.Basic
 import TauCeti.Topology.Homotopy.Extension.Cube
 
 /-!
