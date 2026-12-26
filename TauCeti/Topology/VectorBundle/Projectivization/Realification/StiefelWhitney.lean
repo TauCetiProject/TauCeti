@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicTopology.Cohomology.Cup.Even
 public import TauCeti.Topology.VectorBundle.Projectivization.Chern.Basic
 public import TauCeti.Topology.VectorBundle.Projectivization.StiefelWhitney.Total
 import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Algebra.CharP.Two
+import TauCeti.LinearAlgebra.Complex.Finrank
 import TauCeti.Topology.VectorBundle.Projectivization.Realification.LineClass
 
 /-!
@@ -31,8 +33,9 @@ along the complex span `q : P(E_ℝ) → P(E)`. Since `q^*(a mod 2) = x²` for t
 `∑ᵢ π^* (cᵢ(E) mod 2) x²ⁿ⁻²ⁱ = 0`. The Stiefel–Whitney classes are the only coefficients of such a
 relation.
 
-The real structures of `E` are separate instances, compatible with the complex ones on the fibres,
-and the real inner products of the fibres need not be the real parts of the complex ones.
+The real inner product structures of the fibres are separate instances that induce the same norms as
+the complex ones. So the real inner products are equal to the real parts of the complex ones, but
+need not be so by definition.
 
 ## Main results
 
@@ -70,19 +73,7 @@ attribute [local instance 1100] ModuleCat.instLinear
 private theorem neg_one_pow_eq_one_modTwo (X : TopCat.{0}) (k : ℕ) :
     ((-1) ^ k : ⨁ n, ((X.singularCohomology (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2)
       (𝟙_ (ModuleCat.{0} (ZMod 2))) n : Type))) = 1 := by
-  have h : ((-1 : ZMod 2) ^ k) = 1 := by rw [show (-1 : ZMod 2) = 1 by decide, one_pow]
-  have h' := congrArg (algebraMap (ZMod 2) (⨁ n, ((X.singularCohomology
-    (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2) (𝟙_ (ModuleCat.{0} (ZMod 2))) n : Type)))) h
-  rwa [map_pow, map_neg, map_one] at h'
-
-/-- The real dimension of a complex normed space is twice its complex dimension. The real normed
-structure is not assumed to be compatible with the complex one: it is so automatically, since a
-continuous additive map between real normed spaces is linear. -/
-private theorem finrank_real_eq_two_mul (F : Type*) [NormedAddCommGroup F] [NormedSpace ℂ F]
-    [NormedSpace ℝ F] : finrank ℝ F = 2 * finrank ℂ F := by
-  have : IsScalarTower ℝ ℂ F := ⟨fun c z v ↦ map_real_smul
-    (AddMonoidHom.flip (smulAddHom ℂ F) v) (continuous_id.smul continuous_const) c z⟩
-  rw [← finrank_mul_finrank ℝ ℂ F, Complex.finrank_real_complex]
+  rw [neg_eq_self_of_charTwo (ZMod 2), one_pow]
 
 section Realification
 
@@ -150,7 +141,7 @@ theorem totalStiefelWhitneyClass_eq_singularCohomologyRingCoefficientHom_totalCh
       (Int.castRingHom (ZMod 2)) (2 * i) (chernClass F E V i) := by
     rw [hd, TopCat.singularCohomologyRingCoefficientHom_apply,
       TopCat.evenSingularCohomologyInclusion_apply_two_mul, totalChernClass_apply]
-  have hrank : finrank ℝ F = 2 * finrank ℂ F := finrank_real_eq_two_mul F
+  have hrank : finrank ℝ F = 2 * finrank ℂ F := finrank_real_eq_two_mul_finrank_complex
   have h0 : d 0 = (TopCat.of B).singularCohomologyZeroOne :=
     (heven 0).trans ((congrArg _ chernClass_zero).trans
       (TopCat.singularCohomologyRingCoefficientMap_singularCohomologyZeroOne _ _))
@@ -227,9 +218,8 @@ variable {B : Type} [TopologicalSpace B] [CompactSpace B] [T2Space B]
 
 /-- **The tautological complex line bundle of a projectivization has `w₂ ≠ 0`** as a real plane
 bundle. Here `E` is a complex vector bundle of rank at least two over a nonempty compact Hausdorff
-base, and `L` is any complex line bundle over `P(E)` isomorphic to the tautological one, with any
-real inner products on its fibres. Over a point and in rank two this is the statement
-`w₂(𝒪(-1)_ℝ) ≠ 0` on the complex projective line. -/
+base, and `L` is any complex line bundle over `P(E)` isomorphic to the tautological one. Over a
+point and in rank two this is the statement `w₂(𝒪(-1)_ℝ) ≠ 0` on the complex projective line. -/
 theorem stiefelWhitneyClass_two_ne_zero_of_tautologicalBundle [Nonempty B] (h : 1 < finrank ℂ F)
     (hG : finrank ℂ G = 1) {ψ : ∀ y, L y ≃L[ℂ] TautologicalBundle ℂ F E V y}
     (hψ : Continuous fun v : TotalSpace G L ↦

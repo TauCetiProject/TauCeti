@@ -11,6 +11,7 @@ public import TauCeti.Topology.VectorBundle.Projectivization.LineClass
 public import TauCeti.Topology.VectorBundle.Projectivization.Realification.Basic
 import TauCeti.AlgebraicTopology.Cohomology.BaseChange.Cup
 import TauCeti.AlgebraicTopology.Cohomology.Point
+import TauCeti.Topology.FiberBundle.Trivial
 import TauCeti.Topology.VectorBundle.RestrictScalars
 import TauCeti.Topology.VectorBundle.Subbundle.Orthogonal
 import TauCeti.Topology.VectorBundle.TrivialEmbedding
@@ -220,7 +221,6 @@ theorem eq_singularCohomologyPow_modTwoLineClass_of_ne_zero [CompactSpace B] [Co
     · obtain ⟨⟨⟨p, q⟩, h⟩, u, hu⟩ := i
       refine (hq q ?_).elim _ _
       rintro rfl
-      simp only at h
       obtain rfl : p = n := h
       exact hi rfl
   have hj := TopCat.lerayHirsch_lof (projHom ℝ F E W) n
@@ -263,24 +263,16 @@ private theorem exists_injective_trivial_fin_sum_two [CompactSpace B] [T2Space B
     (E := E)
   refine ⟨N, ?_⟩
   let G := EuclideanSpace ℂ (Fin N ⊕ Fin 2)
-  let φ₀ (b : B) : E b →ₗ[ℂ] G :=
-    { toFun v := WithLp.toLp 2 (Sum.elim (j b v) 0)
-      map_add' v w := by
-        ext (i | _)
-        · exact congrFun (map_add (j b) v w) i
-        · exact (add_zero (0 : ℂ)).symm
-      map_smul' c v := by
-        ext (i | _)
-        · exact congrFun (map_smul (j b) c v) i
-        · exact (smul_zero c).symm }
-  let φ (b : B) : E b →ₗ[ℂ] Trivial B G b := φ₀ b
-  refine ⟨φ, fun b v w h ↦ hinj b (funext fun i ↦ congrFun (congrArg WithLp.ofLp h) (Sum.inl i)),
-    (Trivial.isInducing_toProd B G).continuous_iff.2
-      ((FiberBundle.continuous_proj F E).prodMk ?_)⟩
-  refine (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦ ?_)
-  rcases i with i | _
-  · exact (continuous_apply i).comp hj
-  · exact continuous_const
+  -- Extension by zero from `Fin N` to `Fin N ⊕ Fin 2`.
+  let ι : (Fin N → ℂ) →ₗ[ℂ] G := (WithLp.linearEquiv 2 ℂ _).symm.toLinearMap ∘ₗ
+    (LinearEquiv.sumArrowLequivProdArrow (Fin N) (Fin 2) ℂ ℂ).symm.toLinearMap ∘ₗ
+      LinearMap.inl ℂ _ _
+  have hι : Function.Injective ι := (WithLp.linearEquiv 2 ℂ _).symm.injective.comp
+    ((LinearEquiv.sumArrowLequivProdArrow (Fin N) (Fin 2) ℂ ℂ).symm.injective.comp
+      LinearMap.inl_injective)
+  let φ (b : B) : E b →ₗ[ℂ] Trivial B G b := ι ∘ₗ (j b).toLinearMap
+  refine ⟨φ, fun b ↦ hι.comp (hinj b), (Trivial.isInducing_toProd B G).continuous_iff.2
+    ((FiberBundle.continuous_proj F E).prodMk (ι.continuous_of_finiteDimensional.comp hj))⟩
 
 variable (V W) in
 /-- **The complex span and the line classes.** The complex span `q : P(E_ℝ) → P(E)` pulls the
@@ -297,8 +289,7 @@ theorem singularCohomologyMap_spanComplex_complexLineClass [CompactSpace B] [T2S
   let ψ (b : B) : E b →ₗ[ℝ] Trivial B G b := (φ b).restrictScalars ℝ
   have hΦ : Continuous fun x : TotalSpace G (Trivial B G) ↦
       TotalSpace.mk' G (E := Trivial Unit G) (ContinuousMap.const B () x.proj) x.snd :=
-    (Trivial.isInducing_toProd Unit G).continuous_iff.2
-      (continuous_const.prodMk (continuous_snd.comp (Trivial.isInducing_toProd B G).continuous))
+    Trivial.continuous_totalSpaceMap continuous_const continuous_id
   have : Fact (finrank ℂ G = finrank ℂ G) := ⟨rfl⟩
   have : Fact (finrank ℝ G = finrank ℝ G) := ⟨rfl⟩
   have hψc : Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' G v.proj (ψ v.proj v.snd) := hφc

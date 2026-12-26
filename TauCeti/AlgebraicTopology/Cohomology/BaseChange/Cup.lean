@@ -78,15 +78,10 @@ private theorem cochainValuesEquiv_eq_of_restrictScalars_eq {p : ℕ}
     ((toSSet.obj X).ιChainComplex_chainComplexFunctor_map_app_f (ModuleCat.ofHom
       (ULift.moduleEquiv.{w, w} (R := R) (M := R)).toLinearMap) σ =≫
       (α ≫ ModuleCat.unitToRestrictScalars f)) ⟨1⟩
-  have h₃ := ConcreteCategory.congr_hom (X.ιChainComplex_restrictScalarsChainMap_f_assoc f
-    (ModuleCat.uliftUnitToRestrictScalars f) σ ((ModuleCat.restrictScalars f).map β)) ⟨1⟩
   rw [TauCeti.cochainValuesEquiv_apply, TauCeti.cochainValuesEquiv_apply]
   rw [← Category.assoc] at h₁
-  refine Eq.trans ?_ (((h₃.symm.trans h₁.symm).trans h₂).trans
-    (ModuleCat.unitToRestrictScalars_apply f _))
-  exact congrArg (fun x : k ↦ β
-      ((toSSet.obj X).ιChainComplex (R := 𝟙_ (ModuleCat.{w} k)) σ x))
-    ((ModuleCat.uliftUnitToRestrictScalars_apply f ⟨1⟩).trans (map_one f)).symm
+  exact (((restrictScalarsChainMap_uliftUnit_comp_map_apply f β σ).symm.trans h₁.symm).trans
+    h₂).trans (ModuleCat.unitToRestrictScalars_apply f _)
 
 /-- **Change of coefficients on cocycles.** For an `R`-valued cocycle `a` there is a `k`-valued
 cocycle `b` with `b(σ) = f (a(σ))` for every simplex `σ`, and its class is the image of the class of
@@ -301,8 +296,8 @@ private theorem exists_eq_smul_of_singularCohomologyRingCoefficientMap_eq_zero
   have hs : X.singularCohomologyValueMap (R := 𝟙_ (ModuleCat.{w} R)) R
       (r • 𝟙 (𝟙_ (ModuleCat.{w} R))) n = r • 𝟙 _ := by
     rw [singularCohomologyValueMap, ChainComplex.linearYonedaObjMap_smul,
-      ChainComplex.linearYonedaObjMap_id, HomologicalComplex.homologyMap_smul]
-    exact congrArg (r • ·) (HomologicalComplex.homologyMap_id _ _)
+      HomologicalComplex.homologyMap_smul]
+    exact congrArg (r • ·) (X.singularCohomologyValueMap_id R _ n)
   exact ConcreteCategory.congr_hom hs b
 
 /-- **The kernel of the change of coefficients.** Let `f : R →+* k` be surjective with kernel

@@ -20,9 +20,9 @@ It is continuous, and natural for maps of projectivizations induced by fibrewise
 fibrewise injective linear maps. Pulling the projective relation of the Chern classes of `E` back
 along it compares them with the Stiefel–Whitney classes of `E_ℝ`.
 
-The real structures of `E` are taken as separate instances, compatible with the complex ones on the
-fibres. Any real inner products on the fibres are allowed; they need not be the real parts of the
-complex ones.
+The real structures of `E` are taken as separate instances. The real inner products of the fibres
+induce the same norms as the complex ones, so they are equal to the real parts of the complex ones,
+but need not be so by definition.
 
 The last result lifts maps along the span. If `L` is a real vector bundle over `Q`, and `L` maps
 injectively into the complex lines of a map `g : Q → P(E)`, then the composite of `P(L) → Q` with
