@@ -19,13 +19,14 @@ import TauCeti.Order.WithBot
 
 A stopping time remains a stopping time for a larger filtration. This transports stopping
 arguments and localizing sequences when augmenting a filtration. Finite and countable suprema
-preserve the stopping-time property (`MeasureTheory.IsStoppingTime.iSup`, for any filtration), as
-does rounding up to the least point of a finite set of times
-(`MeasureTheory.IsStoppingTime.finset_min_filter_le`), as does gluing two stopping times along an
-event measurable in both stopping σ-algebras (`MeasureTheory.IsStoppingTime.piecewise`); in
-particular, restricting a stopping time to an event known at that time by setting it to `⊤` outside
-(`piecewise_top`) yields a stopping time. When the filtration is trivial at a time `i`, a stopping
-time is at most `i` either everywhere or nowhere
+preserve the stopping-time property (`MeasureTheory.IsStoppingTime.iSup`, for any filtration). The
+least point of a finite set of times at which an event known at that time occurs is a stopping time
+(`MeasureTheory.isStoppingTime_finset_min_filter`); in particular, so is a stopping time rounded up
+to a finite set of times (`MeasureTheory.IsStoppingTime.finset_min_filter_le`). Gluing two stopping
+times along an event measurable in both stopping σ-algebras also gives a stopping time
+(`MeasureTheory.IsStoppingTime.piecewise`); in particular, so does restricting a stopping time to an
+event known at that time by setting it to `⊤` outside (`piecewise_top`). When the filtration is
+trivial at a time `i`, a stopping time is at most `i` either everywhere or nowhere
 (`MeasureTheory.IsStoppingTime.forall_le_or_forall_not_le_of_eq_bot`).
 When the time index has a countable cofinal family, the event that a stopping time is finite is
 known at that time (`MeasureTheory.IsStoppingTime.measurableSet_lt_top`); every event of
@@ -114,6 +115,23 @@ theorem isStoppingTime_top {ι Ω : Type*} [Preorder ι] {mΩ : MeasurableSpace 
     (ℱ : Filtration ι mΩ) : IsStoppingTime ℱ (fun _ ↦ (⊤ : WithTop ι)) :=
   fun _ ↦ by simp
 
+/-- If each event `A x`, for `x` in a finite set `D` of times, is known at time `x`, then the least
+`x ∈ D` for which `A x` occurs, equal to `⊤` if there is none, is a stopping time. This holds for
+any filtration on a linear order. -/
+theorem isStoppingTime_finset_min_filter {ι Ω : Type*} [LinearOrder ι] {mΩ : MeasurableSpace Ω}
+    {ℱ : Filtration ι mΩ} {D : Finset ι} {A : ι → Set Ω} [∀ ω, DecidablePred (ω ∈ A ·)]
+    (hA : ∀ x ∈ D, MeasurableSet[ℱ x] (A x)) :
+    IsStoppingTime ℱ (fun ω ↦ ({x ∈ D | ω ∈ A x} : Finset ι).min) := by
+  intro t
+  have heq : {ω | ({x ∈ D | ω ∈ A x} : Finset ι).min ≤ (t : WithTop ι)} =
+      ⋃ x ∈ D, ⋃ _ : x ≤ t, A x := by
+    ext ω
+    simp only [Set.mem_ofPred_eq, Finset.min, Finset.inf_le_iff (WithTop.coe_lt_top t),
+      Finset.mem_filter, WithTop.coe_le_coe, Set.mem_iUnion, exists_prop]
+    tauto
+  rw [heq]
+  exact D.measurableSet_biUnion fun x hx ↦ .iUnion fun hxt ↦ ℱ.mono hxt _ (hA x hx)
+
 namespace IsStoppingTime
 
 /-- A stopping time for a filtration is also a stopping time for any larger filtration. -/
@@ -137,16 +155,8 @@ of `D` at or above `τ`, equal to `⊤` if there is none, is a stopping time for
 linear order. -/
 theorem finset_min_filter_le {ι Ω : Type*} [LinearOrder ι] {mΩ : MeasurableSpace Ω}
     {ℱ : Filtration ι mΩ} {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) (D : Finset ι) :
-    IsStoppingTime ℱ (fun ω ↦ ({x ∈ D | τ ω ≤ x} : Finset ι).min) := by
-  intro t
-  have heq : {ω | ({x ∈ D | τ ω ≤ x} : Finset ι).min ≤ (t : WithTop ι)} =
-      ⋃ x ∈ D, ⋃ _ : x ≤ t, {ω | τ ω ≤ x} := by
-    ext ω
-    simp only [Set.mem_ofPred_eq, Finset.min, Finset.inf_le_iff (WithTop.coe_lt_top t),
-      Finset.mem_filter, WithTop.coe_le_coe, Set.mem_iUnion, exists_prop]
-    tauto
-  rw [heq]
-  exact Finset.measurableSet_biUnion _ fun x _ ↦ MeasurableSet.iUnion fun hx ↦ ℱ.mono hx _ (hτ x)
+    IsStoppingTime ℱ (fun ω ↦ ({x ∈ D | τ ω ≤ x} : Finset ι).min) :=
+  isStoppingTime_finset_min_filter (A := fun x : ι ↦ {ω | τ ω ≤ x}) fun x _ ↦ hτ x
 
 /-- The event `{τ < ⊤}` that a stopping time is finite is known at that stopping time, as soon as
 the time index has a countable cofinal family. -/
