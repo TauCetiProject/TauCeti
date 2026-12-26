@@ -33,7 +33,8 @@ span criterion. By Abel's identity the Wronskian of two solutions is `C / (1 - z
 criterion a solution is a combination of a fundamental pair with constant coefficients, which can
 be fixed from values or limits. They are special cases of general identities: Lagrange's of
 `TauCeti.hasDerivAt_mul_wronskian_of_sturmLiouville`, Abel's of
-`IsOpen.mul_wronskian_eq_of_sturmLiouville`, and the span criterion of
+`IsOpen.mul_wronskian_eq_of_sturmLiouville`, the nonvanishing of the Wronskian of
+`IsOpen.wronskian_ne_zero_of_sturmLiouville`, and the span criterion of
 `IsOpen.exists_eq_mul_add_mul_of_secondOrderLinearEquation`, whose leading coefficient `1 - z²` is
 nonzero off `{1, -1}`.
 
@@ -134,16 +135,11 @@ theorem wronskian_ne_zero_of_legendreEquation {ν μ : ℂ} (hV : IsOpen V) (hVc
     {z₀ z : ℂ} (hz₀ : z₀ ∈ V)
     (hW : f z₀ * deriv g z₀ - deriv f z₀ * g z₀ ≠ 0) (hz : z ∈ V) :
     f z * deriv g z - deriv f z * g z ≠ 0 := by
-  intro h
-  -- By Abel's identity the Wronskian vanishes on `V` off `±1`, and by continuity on `V`.
-  have h₀ : Set.EqOn (fun y ↦ f y * deriv g y - deriv f y * g y) 0 (V ∩ ({1}ᶜ ∩ {-1}ᶜ)) :=
-    fun y hy ↦ by
-      have := one_sub_sq_mul_wronskian_eq_of_legendreEquation hV hVc hf hg hfe hge hy.1 hz
-      rw [h, mul_zero] at this
-      exact (mul_eq_zero.1 this).resolve_left (one_sub_sq_ne_zero hy.2)
-  exact hW (h₀.of_subset_closure
-    ((hf.fun_mul (hg.deriv hV)).fun_sub ((hf.deriv hV).fun_mul hg)).continuousOn continuousOn_const
-    Set.inter_subset_left (dense_compl_one_inter_compl_neg_one.open_subset_closure_inter hV) hz₀)
+  exact hV.wronskian_ne_zero_of_sturmLiouville hVc dense_compl_one_inter_compl_neg_one
+    (q := fun z ↦ ν * (ν + 1) - μ ^ 2 / (1 - z ^ 2)) (fun z _ ↦ hasDerivAt_one_sub_sq z)
+    (fun z hz ↦ one_sub_sq_ne_zero hz.2) hf hg
+    (fun z hz ↦ legendreEquation_sturmLiouville (hfe z hz.1 (one_sub_sq_ne_zero hz.2)))
+    (fun z hz ↦ legendreEquation_sturmLiouville (hge z hz.1 (one_sub_sq_ne_zero hz.2))) hz₀ hW hz
 
 /-- **Span criterion for the associated Legendre equation.** On a preconnected open set `V`, if
 two solutions `f`, `g` of the associated Legendre equation with degree `ν` and order `μ` have
