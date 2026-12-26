@@ -126,11 +126,6 @@ private theorem integrable_sq_div_norm_pow_four (hn : 5 ≤ finrank ℝ E) (hu :
   integrable_div_norm_pow (g := fun x ↦ u x ^ 2) hn (hu.pow 2)
     (hc.comp_left (g := fun t : ℝ ↦ t ^ 2) (by simp))
 
-/-- The square of the Laplacian of a compactly supported `C²` function is integrable. -/
-private theorem integrable_laplacian_sq (hu : ContDiff ℝ 2 u) (hc : HasCompactSupport u) :
-    Integrable (fun x ↦ Δ u x ^ 2) μ :=
-  hu.continuous_laplacian.integrable_sq_of_hasCompactSupport hc.laplacian
-
 /-- Integrals against the regularized weights `(‖x‖² + ε)⁻¹` tend to the integral against
 `‖x‖⁻²`. -/
 private theorem tendsto_integral_inv_norm_sq_add_mul (hn : 3 ≤ finrank ℝ E) {g : E → ℝ}
@@ -258,7 +253,8 @@ theorem rellich_integral_le (hn : 4 ≤ finrank ℝ E) (hu : ContDiff ℝ 2 u)
   have hI := integrable_sq_div_norm_pow_four (μ := μ) hn hu.continuous hc
   have hJ : Integrable (fun x ↦ u x * Δ u x / ‖x‖ ^ 2) μ :=
     integrable_div_norm_pow (by omega) (hu.continuous.mul hu.continuous_laplacian) hc.mul_right
-  have hD := integrable_laplacian_sq (μ := μ) hu hc
+  have hD : Integrable (fun x ↦ Δ u x ^ 2) μ :=
+    hu.continuous_laplacian.integrable_sq_of_hasCompactSupport hc.laplacian
   have hid := integral_norm_gradient_sq_div_norm_sq_eq (μ := μ) hn hu hc
   have hH := hardy_inv_norm_sq_integral_le (μ := μ) hn (hu.of_le one_le_two) hc
   -- Hardy's inequality turns the energy identity into a lower bound for `-∫ u Δu / ‖x‖²`
@@ -287,7 +283,8 @@ theorem rellich_le (hn : 4 ≤ finrank ℝ E) (hu : ContDiff ℝ 2 u) (hc : HasC
   · simp [← hn4]
   have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
   have hI := integrable_sq_div_norm_pow_four (μ := μ) hn5 hu.continuous hc
-  have hD := integrable_laplacian_sq (μ := μ) hu hc
+  have hD : Integrable (fun x ↦ Δ u x ^ 2) μ :=
+    hu.continuous_laplacian.integrable_sq_of_hasCompactSupport hc.laplacian
   have hL : ∫⁻ x, ‖u x‖ₑ ^ 2 / ‖x‖ₑ ^ 4 ∂μ = ENNReal.ofReal (∫ x, u x ^ 2 / ‖x‖ ^ 4 ∂μ) := by
     rw [ofReal_integral_eq_lintegral_ofReal hI (.of_forall fun x ↦ by positivity)]
     refine lintegral_congr_ae ?_
