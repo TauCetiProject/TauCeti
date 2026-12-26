@@ -69,6 +69,8 @@ lemma opposite_one (A : Mon C) : η[A.opposite.X] = η[A.X] := rfl
 @[simp]
 lemma opposite_mul (A : Mon C) : μ[A.opposite.X] = (β_ A.X A.X).hom ≫ μ[A.X] := rfl
 
+-- The body is exposed because `oppositeFunctor_map_hom` compares morphisms with the carriers of
+-- `oppositeFunctor.obj A` and of `A`, so its statement needs `oppositeFunctor.obj` to unfold.
 /-- The opposite of monoid objects is functorial, with the same underlying morphisms. -/
 @[expose, simps! obj map_hom]
 def oppositeFunctor : Mon C ⥤ Mon C where
@@ -85,22 +87,38 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C] [SymmetricCate
 
 /-- In a symmetric monoidal category the opposite of the opposite of a monoid object is the original
 monoid object, by the identity of the underlying object. -/
-@[expose, simps! hom_hom inv_hom]
 def oppositeOppositeIso (A : Mon C) : A.opposite.opposite ≅ A :=
   mkIso (Iso.refl A.X) (Category.comp_id _) <| by
     rw [opposite_mul, opposite_mul]
     dsimp only [opposite_X, Iso.refl_hom]
     simp
 
+@[simp]
+theorem oppositeOppositeIso_hom_hom (A : Mon C) : (oppositeOppositeIso A).hom.hom = 𝟙 A.X :=
+  (rfl)
+
+@[simp]
+theorem oppositeOppositeIso_inv_hom (A : Mon C) : (oppositeOppositeIso A).inv.hom = 𝟙 A.X :=
+  (rfl)
+
 /-- In a symmetric monoidal category the opposite of a tensor product of monoid objects is the
 tensor product of the opposites, by the identity of the underlying object. -/
-@[expose, simps! hom_hom inv_hom]
 def oppositeTensorIso (A B : Mon C) : (A ⊗ B).opposite ≅ A.opposite ⊗ B.opposite :=
   mkIso (Iso.refl (A.X ⊗ B.X)) (Category.comp_id _) <| by
     rw [opposite_mul, tensorObj_mul, tensorObj_mul, opposite_mul, opposite_mul]
     dsimp only [opposite_X, Iso.refl_hom, monMonoidalStruct_tensorObj_X]
     rw [Category.comp_id, id_tensorHom_id, Category.id_comp, ← tensorHom_comp_tensorHom,
       TauCeti.braiding_comp_tensorμ_assoc]
+
+@[simp]
+theorem oppositeTensorIso_hom_hom (A B : Mon C) :
+    (oppositeTensorIso A B).hom.hom = 𝟙 (A.X ⊗ B.X) :=
+  (rfl)
+
+@[simp]
+theorem oppositeTensorIso_inv_hom (A B : Mon C) :
+    (oppositeTensorIso A B).inv.hom = 𝟙 (A.X ⊗ B.X) :=
+  (rfl)
 
 end Symmetric
 
@@ -114,12 +132,21 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C] [BraidedCatego
 -- `Functor.obj.μ_def` applies to `F.mapMon.obj A` once its carrier is seen as `F.obj A.X`.
 attribute [local implicit_reducible] mapMon in
 /-- Braided functors commute with passing to the opposite monoid object. -/
-@[expose, simps! hom_hom inv_hom]
 def mapMonOppositeIso (F : C ⥤ D) [F.LaxBraided] (A : Mon C) :
     F.mapMon.obj A.opposite ≅ (F.mapMon.obj A).opposite :=
   Mon.mkIso (Iso.refl (F.obj A.X)) (Category.comp_id _) <| by
     rw [Mon.opposite_mul, obj.μ_def, obj.μ_def, Mon.opposite_mul]
     dsimp only [mapMon, Mon.opposite_X, Iso.refl_hom]
     simp [LaxBraided.braided_assoc]
+
+@[simp]
+theorem mapMonOppositeIso_hom_hom (F : C ⥤ D) [F.LaxBraided] (A : Mon C) :
+    (F.mapMonOppositeIso A).hom.hom = 𝟙 (F.obj A.X) :=
+  (rfl)
+
+@[simp]
+theorem mapMonOppositeIso_inv_hom (F : C ⥤ D) [F.LaxBraided] (A : Mon C) :
+    (F.mapMonOppositeIso A).inv.hom = 𝟙 (F.obj A.X) :=
+  (rfl)
 
 end CategoryTheory.Functor

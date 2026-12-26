@@ -227,12 +227,21 @@ theorem oppositeMap_comp {A B C : SheafAlgebra X} (g : A ⟶ B) (h : B ⟶ C) :
   hom_ext_of_hom (by simp)
 
 /-- Isomorphic sheaves of algebras have isomorphic opposites. -/
-@[expose, simps]
 def oppositeIso {A B : SheafAlgebra X} (e : A ≅ B) : A.opposite ≅ B.opposite where
   hom := oppositeMap e.hom
   inv := oppositeMap e.inv
   hom_inv_id := by rw [← oppositeMap_comp, e.hom_inv_id, oppositeMap_id]
   inv_hom_id := by rw [← oppositeMap_comp, e.inv_hom_id, oppositeMap_id]
+
+@[simp]
+theorem oppositeIso_hom {A B : SheafAlgebra X} (e : A ≅ B) :
+    (oppositeIso e).hom = oppositeMap e.hom :=
+  (rfl)
+
+@[simp]
+theorem oppositeIso_inv {A B : SheafAlgebra X} (e : A ≅ B) :
+    (oppositeIso e).inv = oppositeMap e.inv :=
+  (rfl)
 
 /-- The opposite of the opposite of a sheaf of algebras is the original one. -/
 def oppositeOppositeIso (A : SheafAlgebra X) : A.opposite.opposite ≅ A :=
@@ -244,7 +253,8 @@ def oppositeOppositeIso (A : SheafAlgebra X) : A.opposite.opposite ≅ A :=
 theorem oppositeOppositeIso_hom_hom_hom (A : SheafAlgebra X) :
     (oppositeOppositeIso A).hom.hom.hom =
       eqToHom ((opposite_obj_X A.opposite).trans (opposite_obj_X A)) :=
-  (rfl)
+  -- The transport is an identity here, where `opposite` unfolds.
+  (Mon.oppositeOppositeIso_hom_hom A.obj).trans (eqToHom_refl _ _).symm
 
 /-- The opposite of a tensor product of sheaves of algebras is the tensor product of the
 opposites. -/
@@ -258,7 +268,8 @@ theorem oppositeTensorIso_hom_hom_hom (A B : SheafAlgebra X) :
     (oppositeTensorIso A B).hom.hom.hom =
       eqToHom ((opposite_obj_X (A ⊗ B)).trans
         (congrArg₂ (· ⊗ ·) (opposite_obj_X A) (opposite_obj_X B)).symm) :=
-  (rfl)
+  -- The transport is an identity here, where `opposite` unfolds.
+  (Mon.oppositeTensorIso_hom_hom A.obj B.obj).trans (eqToHom_refl _ _).symm
 
 /-- Pullback of sheaves of algebras commutes with opposites. -/
 def pullbackOppositeIso (f : Y ⟶ X) (A : SheafAlgebra X) :
