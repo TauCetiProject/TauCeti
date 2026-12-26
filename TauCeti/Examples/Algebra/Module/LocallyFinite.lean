@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.Algebra.Module.LocallyFinite
+import TauCeti.Algebra.DirectSum.Prod
 
 /-!
 # Locally finite modules and localization along an algebra map: checks
@@ -60,24 +61,6 @@ private theorem nontrivial_atPrime_prod_quotient_iff {B : Type*} [CommRing B]
       (fun h₁ ↦ (hmax₁.eq_of_le ‹𝔐.IsMaximal›.ne_top h₁).symm)
       (fun h₂ ↦ (hmax₂.eq_of_le ‹𝔐.IsMaximal›.ne_top h₂).symm),
     fun h ↦ h.imp Eq.ge Eq.ge⟩
-
-private noncomputable def directSumEquivProdOfTwo {A ι : Type*} [Semiring A]
-    {F : ι → Type*} [∀ i, AddCommMonoid (F i)] [∀ i, Module A (F i)]
-    {i₁ i₂ : ι} (hne : i₁ ≠ i₂) (hmem : ∀ i, i = i₁ ∨ i = i₂) :
-    DirectSum ι F ≃ₗ[A] F i₁ × F i₂ := by
-  classical
-  exact
-    { toFun x := (x i₁, x i₂)
-      invFun p := DirectSum.of F i₁ p.1 + DirectSum.of F i₂ p.2
-      map_add' _ _ := Prod.ext (DirectSum.add_apply _ _ _) (DirectSum.add_apply _ _ _)
-      map_smul' _ _ := Prod.ext (DirectSum.smul_apply _ _ _) (DirectSum.smul_apply _ _ _)
-      left_inv x := DFinsupp.ext fun i ↦ by
-        rcases hmem i with rfl | rfl
-        · simp [DirectSum.of_eq_of_ne i₂ i _ hne]
-        · simp [DirectSum.of_eq_of_ne i₁ i _ hne.symm]
-      right_inv _ := Prod.ext
-        (by simp [DirectSum.of_eq_of_ne i₂ i₁ _ hne])
-        (by simp [DirectSum.of_eq_of_ne i₁ i₂ _ hne.symm]) }
 
 /-- Toy case: for `A = 𝔽₃`, `B = 𝔽₃[U^{±1}]`, and `M = B ⧸ (U - 1) × B ⧸ (U - 2)`, `M` is locally
 finite, its supported maximal ideals are precisely `(U - 1)` and `(U - 2)` (both lying over `⊥`),
@@ -140,7 +123,9 @@ theorem laurentPolynomial_prod_quotient_splitting :
     (Subtype.ext ∘ MaximalSpectrum.ext) (Subtype.ext ∘ MaximalSpectrum.ext)
   exact ⟨inferInstance, hmax₁, hmax₂, hne, hunder 1, hunder (-1), inferInstance, hsupp,
     ⟨(Module.IsLocallyFinite.atPrimeEquivDirectSumOver B M ⊥).trans
-      (directSumEquivProdOfTwo hi_ne hi_mem)⟩⟩
+      (DirectSum.linearEquivProdOfSubsingleton (ZMod 3)
+        (fun i : ι ↦ LocalizedModule.AtPrime i.val.asIdeal M) hi_ne
+        fun i h₁ h₂ ↦ ((hi_mem i).elim h₁ h₂).elim)⟩⟩
 
 /-- A locally finite module supported at a maximal ideal lying over `𝔪' ≠ 𝔪` vanishes after
 localizing at `𝔪`, while its localization at `𝔐` is nontrivial. -/

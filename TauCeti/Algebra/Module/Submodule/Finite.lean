@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.Index
 public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.Quotient.Basic
+import Mathlib.Algebra.Group.Pointwise.Set.Finite
 import TauCeti.LinearAlgebra.LinearMap.Ker
 import TauCeti.Order.CompactlyGenerated
 
@@ -54,6 +55,8 @@ One below the supremum of a directed family of submodules lies below a single me
   ideal multiple is controlled by a finitely generated submodule of the relevant piece.
 * `Submodule.FG.exists_le_of_le_iSup`: a finitely generated submodule below a directed supremum
   lies below one member.
+* `Submodule.finite_coe_biSup`: the supremum of a finite family of submodules with finite carriers
+  has a finite carrier.
 * `Submodule.fg_comap_subtype_iff`: the pullback of `N` into a submodule `P` is finitely
   generated exactly when `P ⊓ N` is.
 * `TauCeti.instModuleFiniteToAddSubgroup`: a finitely generated `ℤ`-submodule stays finitely
@@ -152,6 +155,18 @@ theorem FG.exists_le_of_le_iSup {ι : Type*} [Nonempty ι] {N : ι → Submodule
     ((fg_iff_compact A).1 hA) (Set.range N) (Set.range_nonempty N) hN.directedOn_range
     (by rwa [sSup_range])
   exact ⟨i, hi⟩
+
+/-- The supremum of a finite family of submodules whose carriers are finite sets has a finite
+carrier. -/
+theorem finite_coe_biSup {ι : Type*} {s : Set ι} (hs : s.Finite)
+    (S : ι → Submodule R M) (hS : ∀ i ∈ s, (S i : Set M).Finite) :
+    ((⨆ i ∈ s, S i : Submodule R M) : Set M).Finite := by
+  induction s, hs using Set.Finite.induction_on with
+  | empty => simp
+  | insert _ _ ih =>
+    rw [iSup_insert, Submodule.coe_sup]
+    exact (hS _ (Set.mem_insert _ _)).add
+      (ih fun j hj ↦ hS j (Set.mem_insert_of_mem _ hj))
 
 /-- The pullback of `N` into a submodule `P` is finitely generated exactly when `P ⊓ N` is. -/
 theorem fg_comap_subtype_iff {P N : Submodule R M} : (N.comap P.subtype).FG ↔ (P ⊓ N).FG := by

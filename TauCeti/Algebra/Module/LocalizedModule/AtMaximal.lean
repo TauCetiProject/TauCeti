@@ -19,8 +19,10 @@ import Mathlib.RingTheory.LocalProperties.Submodule
 import Mathlib.RingTheory.Spectrum.Prime.Noetherian
 import TauCeti.Algebra.Module.LocalizedModule.Basic
 import TauCeti.Algebra.Module.LocalizedModule.DirectSum
+import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Data.DFinsupp.Basic
 import TauCeti.RingTheory.Artinian.FiniteLength
+import TauCeti.RingTheory.Ideal.Basic
 import TauCeti.RingTheory.Localization.AtPrime.Basic
 import TauCeti.RingTheory.Support.Basic
 
@@ -416,7 +418,8 @@ private theorem exists_smul_eq_of_toDirectSumAtMaximalDisjoint_eq
   classical
   let ι := {𝔐 : MaximalSpectrum B // Nontrivial (LocalizedModule.AtPrime 𝔐.asIdeal M)}
   let d := equivDirectSumAtMaximal hM (x₁ - x₂)
-  have hkill (𝔐 : ι) (h𝔐 : 𝔐 ∈ d.support) : ∃ (a : S) (n : ℕ), (a : A) ^ n • d 𝔐 = 0 := by
+  have hkill (𝔐 : ι) (h𝔐 : 𝔐 ∈ d.support) :
+      ∃ s ∈ S, ∀ z : (A ∙ d 𝔐), s • z = 0 := by
     have hnot : ¬ Disjoint (S : Set A) (algebraMap A B ⁻¹' (𝔐.val.asIdeal : Set B)) := by
       intro hdisj
       have h0 : toDirectSumAtMaximalDisjoint hM S (x₁ - x₂) ⟨𝔐.val, hdisj, 𝔐.property⟩ = 0 := by
@@ -425,22 +428,21 @@ private theorem exists_smul_eq_of_toDirectSumAtMaximalDisjoint_eq
       exact DFinsupp.mem_support_iff.mp h𝔐 h0
     obtain ⟨a, haS, ha𝔐⟩ := Set.not_disjoint_iff.mp hnot
     obtain ⟨n, hn⟩ := exists_pow_smul_eq_zero_atPrime hM 𝔐.val.asIdeal (d 𝔐)
-    exact ⟨⟨a, haS⟩, n, by
-      rw [← IsScalarTower.algebraMap_smul B (a ^ n), map_pow]
-      exact hn (algebraMap A B a) ha𝔐⟩
-  choose a n han using hkill
-  let c : S := ∏ 𝔐 ∈ d.support.attach, a 𝔐.val 𝔐.property ^ n 𝔐.val 𝔐.property
-  refine ⟨c, sub_eq_zero.mp ?_⟩
-  rw [← smul_sub, Submonoid.smul_def, ← IsScalarTower.algebraMap_smul B (c : A)]
+    refine ⟨a ^ n, S.pow_mem haS n, fun z ↦ Subtype.ext ?_⟩
+    obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp z.property
+    change (a ^ n) • (z : LocalizedModule.AtPrime 𝔐.val.asIdeal M) = 0
+    rw [← hr, smul_comm, ← IsScalarTower.algebraMap_smul B (a ^ n), map_pow,
+      hn (algebraMap A B a) ha𝔐, smul_zero]
+  obtain ⟨c, hcS, hc⟩ :=
+    Submonoid.exists_forall_smul_eq_zero_of_forall_exists_smul_eq_zero S d.support hkill
+  refine ⟨⟨c, hcS⟩, sub_eq_zero.mp ?_⟩
+  rw [← smul_sub, Submonoid.mk_smul, ← IsScalarTower.algebraMap_smul B c]
   apply (equivDirectSumAtMaximal hM).injective
   rw [map_zero, map_smul]
   refine DFinsupp.ext fun 𝔐 ↦ ?_
   rw [DirectSum.smul_apply, IsScalarTower.algebraMap_smul, DFinsupp.zero_apply]
   by_cases hmem : 𝔐 ∈ d.support
-  · rw [show (c : A) = ∏ q ∈ d.support.attach, (a q.val q.property : A) ^ n q.val q.property from
-      (map_prod S.subtype _ _).trans (by simp only [Submonoid.coe_subtype, map_pow]),
-      ← Finset.prod_erase_mul _ _ (Finset.mem_attach d.support ⟨𝔐, hmem⟩), mul_smul,
-      han 𝔐 hmem, smul_zero]
+  · exact congrArg Subtype.val (hc 𝔐 hmem ⟨d 𝔐, Submodule.mem_span_singleton_self _⟩)
   · rw [show d 𝔐 = 0 from DFinsupp.notMem_support_iff.mp hmem, smul_zero]
 
 /-- If every cyclic `B`-submodule of `M` is Artinian and `S` is a submonoid of `A`, then
@@ -484,7 +486,7 @@ theorem equivDirectSumAtMaximalDisjoint_symm_toDirectSumAtMaximalDisjoint
   IsLocalizedModule.iso_symm_apply S ((toDirectSumAtMaximalDisjoint hM S).restrictScalars A) x
 
 @[simp]
-theorem equivDirectSumAtMaximalDisjoint_mk (hM : ∀ x : M, IsArtinian B (B ∙ x))
+theorem equivDirectSumAtMaximalDisjoint_mk_apply (hM : ∀ x : M, IsArtinian B (B ∙ x))
     (S : Submonoid A) (x : M) (s : S)
     (𝔐 : {𝔐 : MaximalSpectrum B //
         Disjoint (S : Set A) (algebraMap A B ⁻¹' (𝔐.asIdeal : Set B)) ∧
@@ -563,8 +565,8 @@ theorem isLocalizedModule_toDirectSumAtMaximalOver (hM : ∀ x : M, IsArtinian B
     (fun 𝔐 ↦ by
       have hdisj : Disjoint (𝔭.primeCompl : Set A) (algebraMap A B ⁻¹' (𝔐.asIdeal : Set B)) ↔
           𝔐.asIdeal.under A ≤ 𝔭 := by
-        change Disjoint ((𝔭 : Set A)ᶜ) ((𝔐.asIdeal.under A : Ideal A) : Set A) ↔ _
-        rw [Set.disjoint_compl_left_iff_subset, SetLike.coe_subset_coe]
+        rw [← Ideal.coe_comap, ← Ideal.under_def]
+        exact Ideal.disjoint_primeCompl_iff_le
       exact ⟨fun ⟨hd, hnt⟩ ↦ ⟨hmax 𝔐 hnt (hdisj.mp hd), hnt⟩,
         fun ⟨heq, hnt⟩ ↦ ⟨hdisj.mpr heq.le, hnt⟩⟩)
 
@@ -610,7 +612,7 @@ theorem atPrimeEquivDirectSumOver_symm_toDirectSumAtMaximalOver
     ((toDirectSumAtMaximalOver hM 𝔭).restrictScalars A) x
 
 @[simp]
-theorem atPrimeEquivDirectSumOver_mk (hM : ∀ x : M, IsArtinian B (B ∙ x))
+theorem atPrimeEquivDirectSumOver_mk_apply (hM : ∀ x : M, IsArtinian B (B ∙ x))
     (𝔭 : Ideal A) [𝔭.IsPrime]
     (hmax : ∀ 𝔐 : MaximalSpectrum B,
       Nontrivial (LocalizedModule.AtPrime 𝔐.asIdeal M) →
@@ -635,16 +637,10 @@ theorem subsingleton_atPrime_iff_forall_over (hM : ∀ x : M, IsArtinian B (B �
       ∀ (𝔐 : Ideal B) [𝔐.IsMaximal], 𝔐.under A = 𝔭 →
         Subsingleton (LocalizedModule.AtPrime 𝔐 M) := by
   rw [subsingleton_iff_forall_disjoint hM 𝔭.primeCompl]
-  refine ⟨fun h 𝔐 _ heq ↦ h 𝔐 (by
-      change Disjoint ((𝔭 : Set A)ᶜ) ((𝔐.under A : Ideal A) : Set A)
-      rw [Set.disjoint_compl_left_iff_subset, SetLike.coe_subset_coe]
-      exact heq.le),
+  refine ⟨fun h 𝔐 _ heq ↦ h 𝔐 (Ideal.disjoint_primeCompl_iff_le.mpr heq.le),
     fun h 𝔐 h𝔐 hdisj ↦ ?_⟩
   refine (subsingleton_or_nontrivial (LocalizedModule.AtPrime 𝔐 M)).resolve_right fun hnt ↦ ?_
-  have hle : 𝔐.under A ≤ 𝔭 := by
-    change Disjoint ((𝔭 : Set A)ᶜ) ((𝔐.under A : Ideal A) : Set A) at hdisj
-    rw [Set.disjoint_compl_left_iff_subset, SetLike.coe_subset_coe] at hdisj
-    exact hdisj
+  have hle : 𝔐.under A ≤ 𝔭 := Ideal.disjoint_primeCompl_iff_le.mp hdisj
   exact not_subsingleton_iff_nontrivial.mpr hnt
     (h 𝔐 (hmax ⟨𝔐, h𝔐⟩ hnt hle))
 

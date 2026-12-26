@@ -11,12 +11,14 @@ public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Support
 public import TauCeti.Algebra.Module.LocalizedModule.AtMaximal
 
-import Mathlib.Algebra.Group.Pointwise.Set.Finite
 import Mathlib.Algebra.Module.Torsion.Basic
 import Mathlib.RingTheory.Artinian.Module
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.IntegralDomain
+import TauCeti.Algebra.Colimit.Module.Range
 import TauCeti.Algebra.DirectSum.Module
+import TauCeti.Algebra.Module.Submodule.Finite
+import TauCeti.RingTheory.Ideal.LiesOver
 import TauCeti.RingTheory.Support.Basic
 
 /-!
@@ -45,7 +47,7 @@ in the support of `M`.
 * `TauCeti.Module.isLocallyFinite_iff_finite_span_singleton`,
   `TauCeti.Module.isLocallyFinite_iff_forall_fg`,
   `TauCeti.Module.isLocallyFinite_iff_exists_finite_submodule`,
-  `TauCeti.Module.isLocallyFinite_iff_biUnion_finite_submodule`,
+  `TauCeti.Module.isLocallyFinite_iff_biUnion_finite_submodule_eq_univ`,
   `TauCeti.Module.isLocallyFinite_iff_finite_quotient_annihilator`: characterizations of locally
   finite modules.
 * `TauCeti.Module.IsLocallyFinite.finite`: a finitely generated locally finite module is finite as
@@ -55,12 +57,14 @@ in the support of `M`.
   surjective images.
 * `TauCeti.Module.IsLocallyFinite.finite_quotient_of_mem_support`,
   `TauCeti.Module.IsLocallyFinite.isMaximal_of_mem_support`,
-  `TauCeti.Module.IsLocallyFinite.isMaximal_under_of_mem_support`: residue fields and contractions
+  `TauCeti.Module.IsLocallyFinite.isMaximal_under_of_mem_support`,
+  `TauCeti.Module.IsLocallyFinite.under_eq_of_nontrivial_of_le`: residue fields and contractions
   at primes in the support.
-* `TauCeti.Module.IsLocallyFinite.atPrimeEquivDirectSumOver`,
+* `TauCeti.Module.IsLocallyFinite.isLocalizedModule_toDirectSumAtMaximalOver`,
+  `TauCeti.Module.IsLocallyFinite.atPrimeEquivDirectSumOver`,
   `TauCeti.Module.IsLocallyFinite.atPrimeEquivDirectSumOver_mk_one`,
   `TauCeti.Module.IsLocallyFinite.atPrimeEquivDirectSumOver_symm_toDirectSumAtMaximalOver`,
-  `TauCeti.Module.IsLocallyFinite.atPrimeEquivDirectSumOver_mk`,
+  `TauCeti.Module.IsLocallyFinite.atPrimeEquivDirectSumOver_mk_apply`,
   `TauCeti.Module.IsLocallyFinite.subsingleton_atPrime_iff_forall_over`,
   `TauCeti.Module.IsLocallyFinite.nontrivial_atPrime_iff_exists_over`: localization of a locally
   finite `B`-module at a prime ideal of `A` along `A →+* B`.
@@ -95,17 +99,6 @@ theorem Module.isLocallyFinite_iff_finite_span_singleton :
     Module.IsLocallyFinite R M ↔ ∀ x : M, Finite (R ∙ x) :=
   ⟨fun h ↦ h.finite_span_singleton, fun h ↦ ⟨h⟩⟩
 
-private theorem finite_biSup_of_finite {ι : Type*} (s : Finset ι)
-    (S : ι → Submodule R M) (hS : ∀ i ∈ s, Set.Finite (S i : Set M)) :
-    Set.Finite ((⨆ i ∈ s, S i : Submodule R M) : Set M) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i t _ ih =>
-    rw [Finset.iSup_insert, Submodule.coe_sup]
-    exact (hS i (Finset.mem_insert_self i t)).add
-      (ih fun j hj ↦ hS j (Finset.mem_insert_of_mem hj))
-
 /-- A module is locally finite if and only if every finitely generated submodule is finite as a
 set. -/
 theorem Module.isLocallyFinite_iff_forall_fg :
@@ -115,7 +108,7 @@ theorem Module.isLocallyFinite_iff_forall_fg :
     obtain ⟨s, rfl⟩ := hS
     have hfin : Set.Finite ((Submodule.span R (s : Set M) : Submodule R M) : Set M) := by
       rw [Submodule.span_eq_iSup_of_singleton_spans]
-      exact finite_biSup_of_finite s (fun a ↦ R ∙ a) fun a _ ↦
+      exact Submodule.finite_coe_biSup s.finite_toSet (fun a ↦ R ∙ a) fun a _ ↦
         have := h.finite_span_singleton a
         Set.toFinite (R ∙ a : Set M)
     exact hfin.to_subtype
@@ -136,7 +129,7 @@ theorem Module.isLocallyFinite_iff_exists_finite_submodule :
     exact (hS.subset (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hx))).to_subtype
 
 /-- A module is locally finite if and only if it is the union of its finite submodules. -/
-theorem Module.isLocallyFinite_iff_biUnion_finite_submodule :
+theorem Module.isLocallyFinite_iff_biUnion_finite_submodule_eq_univ :
     Module.IsLocallyFinite R M ↔
       (⋃ (S : Submodule R M) (_ : Set.Finite (S : Set M)), (S : Set M)) = Set.univ := by
   rw [Module.isLocallyFinite_iff_exists_finite_submodule, Set.eq_univ_iff_forall]
@@ -226,7 +219,8 @@ instance directSum {ι : Type*} {F : ι → Type*}
   intro x
   have hfin_sup : Set.Finite ((⨆ i ∈ x.support, (R ∙ x i).map (DirectSum.lof R ι F i) :
       Submodule R (⨁ i, F i)) : Set (⨁ i, F i)) :=
-    finite_biSup_of_finite x.support (fun i ↦ (R ∙ x i).map (DirectSum.lof R ι F i)) fun i _ ↦
+    Submodule.finite_coe_biSup x.support.finite_toSet
+      (fun i ↦ (R ∙ x i).map (DirectSum.lof R ι F i)) fun i _ ↦
       have := Module.IsLocallyFinite.finite_span_singleton (R := R) (x i)
       (Set.toFinite (R ∙ x i : Set (F i))).image (DirectSum.lof R ι F i)
   refine ⟨⨆ i ∈ x.support, (R ∙ x i).map (DirectSum.lof R ι F i), hfin_sup, ?_⟩
@@ -268,20 +262,9 @@ instance directLimit {ι : Type*} [Preorder ι] [DecidableEq ι] {G : ι → Typ
     (f : ∀ i j, i ≤ j → G i →ₗ[R] G j) :
     Module.IsLocallyFinite R (_root_.Module.DirectLimit G f) := by
   refine of_iSup_range_eq_top (_root_.Module.DirectLimit.of R ι G f) ?_
-  set S : Submodule R (_root_.Module.DirectLimit G f) :=
-    ⨆ i, LinearMap.range (_root_.Module.DirectLimit.of R ι G f i)
-  let lift : _root_.Module.DirectLimit G f →ₗ[R] S :=
-    _root_.Module.DirectLimit.lift R ι G f
-      (fun i ↦ (_root_.Module.DirectLimit.of R ι G f i).codRestrict S
-        fun x ↦ Submodule.mem_iSup_of_mem i ⟨x, rfl⟩)
-      fun i j hij x ↦ Subtype.ext (_root_.Module.DirectLimit.of_f (x := x))
-  have hid : S.subtype ∘ₗ lift = LinearMap.id :=
-    _root_.Module.DirectLimit.hom_ext fun i ↦ LinearMap.ext fun x ↦ by
-      simp [lift]
-  exact eq_top_iff.mpr fun x _ ↦
-    have hx : (lift x : _root_.Module.DirectLimit G f) = x :=
-      congrArg (fun g : _root_.Module.DirectLimit G f →ₗ[R] _root_.Module.DirectLimit G f ↦ g x) hid
-    hx ▸ (lift x).property
+  rw [← _root_.Module.DirectLimit.range_lift_eq_iSup (_root_.Module.DirectLimit.of R ι G f)
+    (fun _ _ _ _ ↦ _root_.Module.DirectLimit.of_f), _root_.Module.DirectLimit.lift_of',
+    LinearMap.range_id]
 
 /-- Every cyclic submodule of a locally finite module is Artinian. -/
 theorem isArtinian_span_singleton [Module.IsLocallyFinite R M] (x : M) :
@@ -340,11 +323,20 @@ theorem isMaximal_under_of_mem_support {A : Type*} [CommRing A] [Algebra A R]
     [Module.IsLocallyFinite R M] {P : PrimeSpectrum R} (hP : P ∈ _root_.Module.support R M) :
     (P.asIdeal.under A).IsMaximal := by
   have := finite_quotient_of_mem_support hP
-  have : Finite (A ⧸ P.asIdeal.under A) :=
-    Finite.of_injective _ (Ideal.quotientMap_injective (I := P.asIdeal) (f := algebraMap A R))
+  have := Ideal.finite_quotient_of_liesOver (P.asIdeal.under A) P.asIdeal
   have : IsDomain (A ⧸ P.asIdeal.under A) := Ideal.Quotient.isDomain (P.asIdeal.under A)
   exact Ideal.Quotient.maximal_of_isField _
     (Finite.isField_of_domain (A ⧸ P.asIdeal.under A))
+
+/-- If `M` is a locally finite `R`-module and `𝔐` is a prime ideal of `R` with nontrivial
+localization whose contraction to `A` is contained in a proper ideal `𝔭` of `A`, then
+`𝔐.under A = 𝔭`. -/
+theorem under_eq_of_nontrivial_of_le {A : Type*} [CommRing A] [Algebra A R]
+    [Module.IsLocallyFinite R M] {𝔭 : Ideal A} (h𝔭 : 𝔭 ≠ ⊤)
+    {𝔐 : Ideal R} [𝔐.IsPrime] (hnt : Nontrivial (LocalizedModule.AtPrime 𝔐 M))
+    (hle : 𝔐.under A ≤ 𝔭) : 𝔐.under A = 𝔭 :=
+  (isMaximal_under_of_mem_support (R := R) (M := M) (P := ⟨𝔐, ‹_›⟩)
+    (_root_.Module.mem_support_iff.mpr hnt)).eq_of_le h𝔭 hle
 
 end Module.IsLocallyFinite
 
@@ -358,12 +350,17 @@ variable {A B M : Type*} [CommRing A] [CommRing B] [Algebra A B]
 
 namespace Module.IsLocallyFinite
 
-omit [Module A M] [IsScalarTower A B M] in
-private theorem under_eq_of_nontrivial_of_le (𝔭 : Ideal A) [𝔭.IsPrime]
-    (𝔐 : MaximalSpectrum B) (hnt : Nontrivial (LocalizedModule.AtPrime 𝔐.asIdeal M))
-    (hle : 𝔐.asIdeal.under A ≤ 𝔭) : 𝔐.asIdeal.under A = 𝔭 :=
-  (isMaximal_under_of_mem_support (R := B) (M := M) (P := 𝔐.toPrimeSpectrum)
-    (_root_.Module.mem_support_iff.mpr hnt)).eq_of_le ‹𝔭.IsPrime›.ne_top hle
+variable (B M) in
+/-- For a locally finite `B`-module `M` and a prime ideal `𝔭` of `A`, projecting `M` to the
+direct sum of its localizations at the maximal ideals of `B` lying over `𝔭` in its support is a
+localization map at `𝔭`. -/
+theorem isLocalizedModule_toDirectSumAtMaximalOver (𝔭 : Ideal A) [𝔭.IsPrime] :
+    IsLocalizedModule.AtPrime 𝔭
+      ((LocalizedModule.toDirectSumAtMaximalOver
+        (isArtinian_span_singleton (R := B) (M := M)) 𝔭).restrictScalars A) :=
+  LocalizedModule.isLocalizedModule_toDirectSumAtMaximalOver
+    (isArtinian_span_singleton (R := B) (M := M)) 𝔭
+    (fun _ ↦ under_eq_of_nontrivial_of_le ‹𝔭.IsPrime›.ne_top)
 
 variable (B M) in
 /-- Localization of a locally finite `B`-module `M` at a prime ideal `𝔭` of `A` decomposes as the
@@ -375,7 +372,7 @@ noncomputable def atPrimeEquivDirectSumOver (𝔭 : Ideal A) [𝔭.IsPrime] :
         LocalizedModule.AtPrime 𝔐.val.asIdeal M :=
   LocalizedModule.atPrimeEquivDirectSumOver
     (isArtinian_span_singleton (R := B) (M := M)) 𝔭
-    (under_eq_of_nontrivial_of_le (A := A) (B := B) (M := M) 𝔭)
+    (fun _ ↦ under_eq_of_nontrivial_of_le ‹𝔭.IsPrime›.ne_top)
 
 @[simp]
 theorem atPrimeEquivDirectSumOver_mk_one (𝔭 : Ideal A) [𝔭.IsPrime] (x : M) :
@@ -384,7 +381,7 @@ theorem atPrimeEquivDirectSumOver_mk_one (𝔭 : Ideal A) [𝔭.IsPrime] (x : M)
         (isArtinian_span_singleton (R := B) (M := M)) 𝔭 x :=
   LocalizedModule.atPrimeEquivDirectSumOver_mk_one
     (isArtinian_span_singleton (R := B) (M := M)) 𝔭
-    (under_eq_of_nontrivial_of_le (A := A) (B := B) (M := M) 𝔭) x
+    (fun _ ↦ under_eq_of_nontrivial_of_le ‹𝔭.IsPrime›.ne_top) x
 
 @[simp]
 theorem atPrimeEquivDirectSumOver_symm_toDirectSumAtMaximalOver (𝔭 : Ideal A) [𝔭.IsPrime]
@@ -395,18 +392,18 @@ theorem atPrimeEquivDirectSumOver_symm_toDirectSumAtMaximalOver (𝔭 : Ideal A)
       LocalizedModule.mk x 1 :=
   LocalizedModule.atPrimeEquivDirectSumOver_symm_toDirectSumAtMaximalOver
     (isArtinian_span_singleton (R := B) (M := M)) 𝔭
-    (under_eq_of_nontrivial_of_le (A := A) (B := B) (M := M) 𝔭) x
+    (fun _ ↦ under_eq_of_nontrivial_of_le ‹𝔭.IsPrime›.ne_top) x
 
 @[simp]
-theorem atPrimeEquivDirectSumOver_mk (𝔭 : Ideal A) [𝔭.IsPrime] (x : M) (s : 𝔭.primeCompl)
+theorem atPrimeEquivDirectSumOver_mk_apply (𝔭 : Ideal A) [𝔭.IsPrime] (x : M) (s : 𝔭.primeCompl)
     (𝔐 : {𝔐 : MaximalSpectrum B //
         𝔐.asIdeal.under A = 𝔭 ∧ Nontrivial (LocalizedModule.AtPrime 𝔐.asIdeal M)}) :
     atPrimeEquivDirectSumOver B M 𝔭 (LocalizedModule.mk x s) 𝔐 =
       LocalizedModule.mk x
         ⟨algebraMap A B s, Localization.le_comap_primeCompl_iff.mpr 𝔐.property.1.le s.property⟩ :=
-  LocalizedModule.atPrimeEquivDirectSumOver_mk
+  LocalizedModule.atPrimeEquivDirectSumOver_mk_apply
     (isArtinian_span_singleton (R := B) (M := M)) 𝔭
-    (under_eq_of_nontrivial_of_le (A := A) (B := B) (M := M) 𝔭) x s 𝔐
+    (fun _ ↦ under_eq_of_nontrivial_of_le ‹𝔭.IsPrime›.ne_top) x s 𝔐
 
 variable (B M) in
 /-- For a locally finite `B`-module `M`, the localization at a prime ideal `𝔭` of `A` vanishes if
@@ -417,7 +414,7 @@ theorem subsingleton_atPrime_iff_forall_over (𝔭 : Ideal A) [𝔭.IsPrime] :
         Subsingleton (LocalizedModule.AtPrime 𝔐 M) :=
   LocalizedModule.subsingleton_atPrime_iff_forall_over
     (isArtinian_span_singleton (R := B) (M := M)) 𝔭
-    (under_eq_of_nontrivial_of_le (A := A) (B := B) (M := M) 𝔭)
+    (fun _ ↦ under_eq_of_nontrivial_of_le ‹𝔭.IsPrime›.ne_top)
 
 variable (B M) in
 /-- For a locally finite `B`-module `M`, the localization at a prime ideal `𝔭` of `A` is nontrivial
@@ -428,7 +425,7 @@ theorem nontrivial_atPrime_iff_exists_over (𝔭 : Ideal A) [𝔭.IsPrime] :
         Nontrivial (LocalizedModule.AtPrime 𝔐 M) :=
   LocalizedModule.nontrivial_atPrime_iff_exists_over
     (isArtinian_span_singleton (R := B) (M := M)) 𝔭
-    (under_eq_of_nontrivial_of_le (A := A) (B := B) (M := M) 𝔭)
+    (fun _ ↦ under_eq_of_nontrivial_of_le ‹𝔭.IsPrime›.ne_top)
 
 end Module.IsLocallyFinite
 
