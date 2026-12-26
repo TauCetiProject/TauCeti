@@ -9,7 +9,6 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
 import Mathlib.Algebra.FiniteSupport.Basic
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
-import TauCeti.LinearAlgebra.LinearIndependent.NatSpan
 
 /-!
 # Expansions of reflection-invariant characters
@@ -144,22 +143,6 @@ private theorem eq_zero_of_finsum_eq_zero {i : ι} {g d : X → S} {lam : X}
   refine right_ne_zero_of_mul h0 (hδ ▸ hgi (δ i) fun hz => hκ ?_)
   rw [hz, zero_smul] at hδ
   exact (sub_eq_zero.mp hδ.symm)
-
-variable (D) in
-/-- Only finitely many weights `κ` satisfy `κ ∈ λ - Q⁺` and `κ ∈ ν + Q⁺`. -/
-theorem finite_setOf_exists_add_eq_and_exists_eq_sub (lam ν : X) :
-    {κ : X | (∃ γ : ι →₀ ℕ, κ + Finsupp.linearCombination ℕ D.root γ = lam) ∧
-      ∃ δ : ι →₀ ℕ, Finsupp.linearCombination ℕ D.root δ = κ - ν}.Finite := by
-  have hmem (γ : ι →₀ ℕ) : Σα γ ∈ Submodule.span ℕ (Set.range D.root) :=
-    Finsupp.range_linearCombination ℕ (v := D.root) ▸ LinearMap.mem_range_self _ γ
-  have hv : LinearIndependent ℕ D.root := D.linearIndependent_root.restrict_scalars' ℕ
-  refine ((hv.finite_pairs_sub_mem_natSpan lam 0 ν).image Prod.fst).subset ?_
-  rintro κ ⟨⟨γ, hγ⟩, δ, hδ⟩
-  refine ⟨(κ, ν - κ), ⟨?_, ?_, add_sub_cancel κ ν⟩, rfl⟩
-  · rw [← hγ, add_sub_cancel_left]
-    exact hmem γ
-  · rw [zero_sub, neg_sub, ← hδ]
-    exact hmem δ
 
 /-- If `f` is supported on `Q⁺` and `c` on `λ - Q⁺`, then `κ ↦ c(κ) f(κ - ν)` has finite support. -/
 private theorem finite_support_mul {c f : X → S} {lam : X}

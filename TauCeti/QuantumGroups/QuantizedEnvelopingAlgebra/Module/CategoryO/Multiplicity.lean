@@ -11,7 +11,6 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.GradedActi
 import Mathlib.Algebra.Exact.Basic
 import Mathlib.Algebra.Group.Submonoid.Finsupp
 import TauCeti.LinearAlgebra.Dimension.RankNullity
-import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Dot.Alternating.Basic
 
 /-!
 # Weight multiplicities and local finiteness in the category `O(U)`
