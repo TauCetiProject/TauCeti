@@ -360,26 +360,46 @@ theorem BruhatLE.rtPolynomial_eq_X {u w : W} (h : cs.BruhatLE u w)
 theorem rtPolynomial_one_simple_mul_simple_mul_simple {i j : B}
     (hlen : cs.length (cs.simple i * cs.simple j * cs.simple i) = 3) :
     cs.rtPolynomial 1 (cs.simple i * cs.simple j * cs.simple i) = X ^ 3 + X := by
+  have hred : cs.IsReduced [i, j, i] := by
+    simpa [IsReduced, wordProd_cons, mul_assoc] using hlen
   have hst : cs.length (cs.simple i * cs.simple j) = 2 := by
-    have hred : cs.IsReduced [i, j, i] := by
-      simpa [IsReduced, wordProd_cons, mul_assoc] using hlen
     simpa [wordProd_cons] using (hred.take 2).eq
   have hi : cs.IsRightDescent (cs.simple i * cs.simple j * cs.simple i) i := by
-    simp [IsRightDescent, hst, hlen]
+    simpa [wordProd_cons, mul_assoc] using hred.isRightDescent_wordProd_concat (ω := [i, j])
   have hj : cs.IsRightDescent (cs.simple i * cs.simple j) j := by
-    simp [IsRightDescent, hst]
+    simpa [wordProd_cons] using (hred.take 2).isRightDescent_wordProd_concat (ω := [i])
+  have hji : ¬cs.BruhatLE (cs.simple j) (cs.simple i) := fun h => by
+    simp [cs.simple_bruhatLE_simple_iff.mp h] at hst
   have hs : cs.BruhatLE (cs.simple i) (cs.simple i * cs.simple j) :=
     (cs.bruhatStep_mul_simple j (by simp [hst])).bruhatLE
   have h₁ := hs.rtPolynomial_eq_X (by simp [hst])
-  have h₂ : ¬cs.BruhatLE (cs.simple j) (cs.simple i) := by
-    intro h
-    have hne : cs.simple j ≠ cs.simple i := by
-      intro he
-      simp [he] at hst
-    simpa using h.length_lt_of_ne hne
   rw [rtPolynomial_eq_of_not_isRightDescent hi (cs.not_isRightDescent_one i), one_mul,
     simple_mul_simple_cancel_right, h₁,
     rtPolynomial_eq_of_not_isRightDescent hj (cs.not_isRightDescent_one j)]
-  simp [h₂, pow_succ, add_comm, mul_assoc]
+  simp [hji, pow_succ, add_comm, mul_assoc]
+
+/-- The R-polynomial from the identity to a reduced word `s t s`. -/
+theorem rPolynomial_one_simple_mul_simple_mul_simple {i j : B}
+    (hlen : cs.length (cs.simple i * cs.simple j * cs.simple i) = 3) :
+    cs.rPolynomial 1 (cs.simple i * cs.simple j * cs.simple i) =
+      X ^ 3 - 2 * X ^ 2 + 2 * X - 1 := by
+  rw [rPolynomial_eq_iff_toLaurent_expand, rtPolynomial_one_simple_mul_simple_mul_simple hlen,
+    hlen, cs.length_one]
+  simp only [map_add, map_sub, map_mul, map_pow, map_ofNat, map_one, expand_X, toLaurent_X,
+    eval₂_add, eval₂_pow, eval₂_X, Nat.cast_ofNat, Nat.cast_zero, sub_zero]
+  have hT : (T 1 : ℤ[T;T⁻¹]) * (T 1 - T (-1)) = T 2 - 1 := by
+    rw [mul_sub, ← T_add, ← T_add]
+    norm_num [T_zero]
+  have h₂ : (T 1 : ℤ[T;T⁻¹]) ^ 2 = T 2 := by rw [T_pow]; norm_num
+  have h₃ : (T 1 : ℤ[T;T⁻¹]) ^ 3 = T 3 := by rw [T_pow]; norm_num
+  -- Absorb one Laurent power into each factor of the tilde-R variable.
+  symm
+  calc
+    _ = (T 1 * (T 1 - T (-1))) ^ 3 + T 1 ^ 2 * (T 1 * (T 1 - T (-1))) := by
+      rw [← h₃]
+      ring
+    _ = _ := by
+      rw [hT, ← h₂]
+      ring
 
 end CoxeterSystem

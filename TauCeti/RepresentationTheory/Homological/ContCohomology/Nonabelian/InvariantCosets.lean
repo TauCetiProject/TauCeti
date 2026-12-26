@@ -42,6 +42,9 @@ this defines the connecting map. No continuous section of `B → B ⧸ i(A)` is 
   left multiplication (`TauCeti.NonabelianH1.connecting_eq_connecting_iff`).
 * At `H¹(G, A)`: a class is killed in `H¹(G, B)` exactly when it is a connecting class.
 
+So the connecting map induces a bijection from the `Bᴳ`-orbits of `(B ⧸ i(A))ᴳ` to the kernel of
+`H¹(G, A) → H¹(G, B)` (`TauCeti.NonabelianH1.connectingEquiv`).
+
 For a normal subgroup the same sequence is the beginning of the exact sequence of
 `TauCeti/RepresentationTheory/Homological/ContCohomology/Nonabelian/ExactSequence.lean`. The
 non-normal case is needed for the subgroup `U(ℚ_p) ≤ U(B_cris)` of points of a unipotent group:
@@ -56,6 +59,8 @@ Unlike the normal case, `(B ⧸ i(A))ᴳ` carries no group structure, and only `
   range of an equivariant homomorphism `f`.
 * `TauCeti.NonabelianH1.invariantCoset`: the coset map `Bᴳ → (B ⧸ f(A))ᴳ`.
 * `TauCeti.NonabelianH1.connecting`: the connecting map `(B ⧸ i(A))ᴳ → H¹(G, A)`.
+* `TauCeti.NonabelianH1.connectingEquiv`: the bijection from the invariant cosets modulo `Bᴳ` to
+  the kernel of `H¹(G, A) → H¹(G, B)`.
 
 ## Main results
 
@@ -76,7 +81,7 @@ Unlike the normal case, `(B ⧸ i(A))ᴳ` carries no group structure, and only `
 ## References
 
 * J.-P. Serre, *Galois Cohomology*, Springer, 1997, I.5.4, the exact sequence associated to a
-  subgroup.
+  subgroup, and its Corollary 1: the kernel of `H¹(G, A) → H¹(G, B)` is `(B ⧸ A)ᴳ` modulo `Bᴳ`.
 * M. Kim, *The motivic fundamental group of `P¹ ∖ {0, 1, ∞}` and the theorem of Siegel*, Invent.
   Math. 161 (2005), §1.
 * M. Kim, *The unipotent Albanese map and Selmer varieties for curves*, Publ. RIMS 45 (2009),
@@ -116,6 +121,23 @@ theorem mk_mem_invariantCosets_iff {b : B} :
   simp only [invariantCosets_def, MulAction.mem_fixedPoints, MulAction.Quotient.smul_mk]
   exact forall_congr' fun g ↦ by rw [eq_comm, QuotientGroup.eq]
 
+/-- The fixed points `Bᴳ` act on the invariant cosets by left multiplication. -/
+instance : MulAction (FixedPoints.subgroup G B) (invariantCosets f hf) :=
+  haveI := MonoidHom.quotientAction_range f hf
+  SubMulAction.mulAction
+    { carrier := invariantCosets f hf
+      smul_mem' := fun t q hq ↦ by
+        rw [invariantCosets_def, MulAction.mem_fixedPoints] at hq ⊢
+        intro g
+        rw [Subgroup.smul_def, smul_distrib_smul,
+          (FixedPoints.mem_subgroup G B _).mp t.property g, hq g] }
+
+/-- The action of `t` in `Bᴳ` on an invariant coset is left multiplication by `t`. -/
+@[simp]
+theorem coe_smul_invariantCosets (t : FixedPoints.subgroup G B) (q : invariantCosets f hf) :
+    ((t • q : invariantCosets f hf) : B ⧸ f.range) = (t : B) • (q : B ⧸ f.range) :=
+  (rfl)
+
 /-- The **coset map** `Bᴳ → (B ⧸ f(A))ᴳ`, sending a fixed point of `B` to its left coset. -/
 def invariantCoset (b : FixedPoints.subgroup G B) : invariantCosets f hf :=
   ⟨(b : B), (mk_mem_invariantCosets_iff f hf).mpr fun g ↦ by
@@ -127,6 +149,14 @@ def invariantCoset (b : FixedPoints.subgroup G B) : invariantCosets f hf :=
 theorem coe_invariantCoset (b : FixedPoints.subgroup G B) :
     (invariantCoset f hf b : B ⧸ f.range) = ((b : B) : B ⧸ f.range) :=
   (rfl)
+
+/-- The coset map is equivariant for left multiplication by `Bᴳ`. -/
+@[simp]
+theorem smul_invariantCoset (t b : FixedPoints.subgroup G B) :
+    t • invariantCoset f hf b = invariantCoset f hf (t * b) :=
+  Subtype.ext <| by
+    rw [coe_smul_invariantCosets, coe_invariantCoset, coe_invariantCoset,
+      MulAction.Quotient.smul_mk, smul_eq_mul, Subgroup.coe_mul]
 
 /-- **The fibres of the coset map `Bᴳ → (B ⧸ f(A))ᴳ`** are the orbits of `Aᴳ` acting by right
 multiplication through `f`. -/
@@ -331,6 +361,14 @@ theorem connecting_eq_connecting_iff
     MonoidHom.coe_ofClass]
   exact exists_congr fun a ↦ by rw [eq_inv_mul_iff_mul_eq, eq_comm]
 
+/-- The connecting map is invariant under the action of `Bᴳ`. -/
+@[simp]
+theorem connecting_smul (t : FixedPoints.subgroup G B)
+    (q : invariantCosets (i : A →* B) (NonabelianH1.map_smul h)) :
+    connecting h hi (t • q) = connecting h hi q :=
+  ((connecting_eq_connecting_iff h hi).mpr
+    ⟨t, t.property, (coe_smul_invariantCosets _ _ t q).symm⟩).symm
+
 /-- **Exactness at `H¹(G, A)`**: a class is killed in `H¹(G, B)` exactly when it is in the image of
 the connecting map. -/
 theorem map_eq_one_iff_mem_range_connecting {x : NonabelianH1 G A} :
@@ -343,6 +381,36 @@ theorem map_eq_one_iff_mem_range_connecting {x : NonabelianH1 G A} :
       connecting_eq_mk h hi hb rfl⟩
   · rintro ⟨q, rfl⟩
     exact ⟨_, _, rfl⟩
+
+/-- The connecting class of an invariant coset is killed in `H¹(G, B)`. -/
+@[simp]
+theorem map_connecting (q : invariantCosets (i : A →* B) (NonabelianH1.map_smul h)) :
+    map (ContinuousMonoidHom.id G) i h (connecting h hi q) = 1 :=
+  (map_eq_one_iff_mem_range_connecting h hi).mpr ⟨q, rfl⟩
+
+/-- **Serre I.5.4, Corollary 1**: the connecting map induces a bijection from the invariant cosets
+`(B ⧸ i(A))ᴳ` modulo `Bᴳ` to the kernel of `H¹(G, A) → H¹(G, B)`. For a normal subgroup with
+quotient `C`, the next step of the sequence is
+`TauCeti.NonabelianH1.IsGroupExtension.orbitRelQuotientEquiv`: `H¹(G, A)` modulo `Cᴳ` is in
+bijection with the kernel of `H¹(G, B) → H¹(G, C)`. -/
+noncomputable def connectingEquiv :
+    MulAction.orbitRel.Quotient (FixedPoints.subgroup G B)
+        (invariantCosets (i : A →* B) (NonabelianH1.map_smul h)) ≃
+      {x : NonabelianH1 G A // map (ContinuousMonoidHom.id G) i h x = 1} :=
+  (Quotient.congrRight fun q q' ↦ by
+      rw [Setoid.ker_def, eq_comm, connecting_eq_connecting_iff, MulAction.orbitRel_apply,
+        MulAction.mem_orbit_iff, Subtype.exists]
+      simp only [exists_prop, Subtype.ext_iff, coe_smul_invariantCosets]).trans
+    ((Setoid.quotientKerEquivRange (connecting h hi)).trans
+      (Set.equivOfEq (t := {x | map (ContinuousMonoidHom.id G) i h x = 1}) (Set.ext fun _ ↦
+        (map_eq_one_iff_mem_range_connecting h hi).symm)))
+
+/-- The orbit of an invariant coset `q` goes to its connecting class. -/
+@[simp]
+theorem coe_connectingEquiv_mk
+    (q : invariantCosets (i : A →* B) (NonabelianH1.map_smul h)) :
+    (connectingEquiv h hi (Quotient.mk _ q) : NonabelianH1 G A) = connecting h hi q :=
+  (rfl)
 
 end NonabelianH1
 

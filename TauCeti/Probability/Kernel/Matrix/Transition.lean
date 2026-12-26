@@ -61,6 +61,11 @@ the fundamental matrix of a finite chain.
   It annihilates exactly the functions of zero integral (`stationaryMatrix_mulVec_eq_zero_iff`).
 * `ProbabilityTheory.Kernel.transitionMatrix_sub_stationaryMatrix_pow`: `(P - Π) ^ t = P ^ t - Π`
   for `t ≠ 0`.
+* `ProbabilityTheory.Kernel.one_sub_transitionMatrix_add_stationaryMatrix_mul_stationaryMatrix`:
+  `(1 - P + Π) Π = Π²`.
+* `ProbabilityTheory.Kernel.Invariant.one_sub_transitionMatrix_add_stationaryMatrix_mul_pow_sub`:
+  `(1 - P + Π) (P ^ t - Π) = (P ^ t - Π) - (P ^ (t + 1) - Π)`, the telescoping behind the series
+  `Σ_t (P ^ t - Π)`.
 * `ProbabilityTheory.Kernel.transitionMatrix_pow_sub_stationaryMatrix_apply`,
   `ProbabilityTheory.Kernel.transitionMatrix_pow_sub_stationaryMatrix_mulVec_apply`: the entries
   of `P ^ t - Π` are `κ ^ t (x, {y}) - π {y}`, and `(P ^ t - Π) f` is a difference of means.
@@ -478,6 +483,14 @@ theorem Invariant.stationaryMatrix_mul_one_sub_transitionMatrix_add_stationaryMa
   rw [mul_add, mul_sub, mul_one, hπ.stationaryMatrix_mul_transitionMatrix]
   rw [sub_self, zero_add]
 
+/-- For a Markov kernel and any measure, multiplying `1 - P + Π` by `Π` on the right gives `Π²`,
+which is `Π` for a probability measure (`Measure.stationaryMatrix_mul_self`). -/
+theorem one_sub_transitionMatrix_add_stationaryMatrix_mul_stationaryMatrix [DecidableEq S]
+    (κ : Kernel S S) [IsMarkovKernel κ] (π : Measure S) :
+    (1 - κ.transitionMatrix + π.stationaryMatrix) * π.stationaryMatrix =
+      π.stationaryMatrix * π.stationaryMatrix := by
+  rw [add_mul, sub_mul, one_mul, transitionMatrix_mul_stationaryMatrix, sub_self, zero_add]
+
 /-- For a Markov kernel with an invariant probability measure `π`, the powers of `P - Π` are the
 centred powers of `P`: `(P - Π) ^ t = P ^ t - Π` for every `t ≠ 0`. -/
 theorem transitionMatrix_sub_stationaryMatrix_pow [DecidableEq S] (κ : Kernel S S)
@@ -496,6 +509,20 @@ theorem transitionMatrix_sub_stationaryMatrix_pow [DecidableEq S] (κ : Kernel S
       hπ.stationaryMatrix_mul_transitionMatrix, Measure.stationaryMatrix_mul_self]
     abel
 
+/-- `(1 - P + Π) (P ^ t - Π) = (P ^ t - Π) - (P ^ (t + 1) - Π)` for a stationary probability. -/
+theorem Invariant.one_sub_transitionMatrix_add_stationaryMatrix_mul_pow_sub [DecidableEq S]
+    {κ : Kernel S S} [IsMarkovKernel κ] {π : Measure S} [IsProbabilityMeasure π]
+    (hπ : κ.Invariant π) (t : ℕ) :
+    (1 - κ.transitionMatrix + π.stationaryMatrix) *
+        (κ.transitionMatrix ^ t - π.stationaryMatrix) =
+      (κ.transitionMatrix ^ t - π.stationaryMatrix) -
+        (κ.transitionMatrix ^ (t + 1) - π.stationaryMatrix) := by
+  have hPiP : π.stationaryMatrix * κ.transitionMatrix ^ t = π.stationaryMatrix := by
+    rw [← transitionMatrix_pow,
+      Invariant.stationaryMatrix_mul_transitionMatrix (κ := κ ^ t) (hπ.pow_comp t)]
+  rw [mul_sub, add_mul, sub_mul, one_mul, add_mul, sub_mul, one_mul,
+    transitionMatrix_mul_stationaryMatrix, Measure.stationaryMatrix_mul_self, hPiP, ← pow_succ']
+  abel
 
 /-- The `(x, y)` entry of `P ^ t - Π` is `κ ^ t (x, {y}) - π {y}`. -/
 theorem transitionMatrix_pow_sub_stationaryMatrix_apply [DecidableEq S] (κ : Kernel S S)
