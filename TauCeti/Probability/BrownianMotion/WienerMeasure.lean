@@ -55,6 +55,8 @@ results (`isAEKolmogorovProcess_two_mul`, `exists_continuous_modification`,
   gives one as the coordinate process of a law on `C(I, ℝ)`. More generally, so is any random
   path which agrees with a pre-Brownian motion at each time of `[0, 1]`
   (`ProbabilityTheory.IsPreBrownianReal.isBrownianOnUnit`).
+* `ProbabilityTheory.IsPreBrownianReal.isGaussianProcess_continuousMap`: a random continuous path on
+  `[0, T]` which agrees with a pre-Brownian motion at each time is a Gaussian process.
 * `TauCeti.IsBrownianOnUnit.hasLaw_eval`: Brownian motion on `[0, 1]` has law `gaussianReal 0 t` at
   time `t`.
 * `TauCeti.eq_wienerMeasure_iff_isBrownianReal`, `TauCeti.eq_wienerMeasure_iff_isPreBrownianReal`,
@@ -412,6 +414,16 @@ theorem _root_.ProbabilityTheory.IsPreBrownianReal.isBrownianOnUnit {Ω : Type*}
   · rw [integral_congr_ae (h t), hX.integral_eval]
   · rw [covariance_congr_ae (h s) (h t), hX.covariance_eval]
     simp
+
+/-- A random continuous path on `[0, T]` whose value at each time `t` is almost surely that of a
+pre-Brownian motion at `t` is a Gaussian process. The null set may depend on `t`. -/
+theorem _root_.ProbabilityTheory.IsPreBrownianReal.isGaussianProcess_continuousMap {Ω : Type*}
+    {_ : MeasurableSpace Ω} {P : Measure Ω} {B : ℝ≥0 → Ω → ℝ} {T : ℝ} {X : Ω → C(Icc 0 T, ℝ)}
+    (hB : IsPreBrownianReal B P)
+    (hX : ∀ t : Icc 0 T, (fun ω ↦ X ω t) =ᵐ[P] B (t : ℝ).toNNReal) :
+    IsGaussianProcess (fun t ω ↦ X ω t) P :=
+  (hB.isGaussianProcess.comp_right fun t : Icc 0 T ↦ (t : ℝ).toNNReal).congr
+    fun t ↦ (hX t).symm
 
 /-- The value at time `t` of a Brownian motion on `[0, 1]` is a centred Gaussian variable of
 variance `t`. -/
