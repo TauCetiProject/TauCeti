@@ -48,8 +48,7 @@ theorem shortExact_smul_id_unitToRestrictScalars (hf : Function.Surjective f)
     rw [ShortComplex.moduleCat_exact_iff]
     intro x hx
     have hx' : x ∈ RingHom.ker f := (unitToRestrictScalars_apply f x).symm.trans hx
-    rw [hker, Ideal.mem_span_singleton] at hx'
-    obtain ⟨y, rfl⟩ := hx'
+    obtain ⟨y, rfl⟩ := Ideal.mem_span_singleton.1 (hker.le hx')
     exact ⟨y, rfl⟩
   mono_f := (mono_iff_injective _).2 fun _ _ h ↦ (mul_cancel_left_mem_nonZeroDivisors hr).1 h
   epi_g := (epi_iff_surjective _).2 fun y ↦
