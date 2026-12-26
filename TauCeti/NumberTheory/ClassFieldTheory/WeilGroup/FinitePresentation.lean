@@ -9,7 +9,7 @@ import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup
 public import TauCeti.GroupTheory.FinitelyPresentedGroup
 import TauCeti.GroupTheory.Index.Map
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Discretization
-public import TauCeti.NumberTheory.LocalField.Tame.Discrete
+public import TauCeti.NumberTheory.LocalField.Tame.Discrete.Basic
 
 /-!
 # Finite presentation of finite-wild quotients of the discretized Weil group

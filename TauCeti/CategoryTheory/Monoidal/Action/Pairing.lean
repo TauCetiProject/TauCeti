@@ -6,6 +6,7 @@ Authors: Jin-Cheng Guu
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Action.Coherence
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 public import Mathlib.CategoryTheory.Adjunction.Basic
 
@@ -16,7 +17,8 @@ An exact pairing in a monoidal category induces an adjunction between the corres
 left-action functors on any acted-on category. Its unit and counit are the acted-on
 coevaluation and evaluation, with the action unitors and associators. The counit formula and the
 injectivity of the inverse adjunction equivalence give a criterion for equality of maps
-into the action of the right adjoint.
+into the action of the right adjoint. The acted-on evaluation is also computed on mates of morphisms
+and on tensor products of pairings.
 
 If an object `Z` has a right (left) dual, its action functor is therefore a right (left) adjoint
 (`MonoidalLeftAction.isRightAdjoint_actionLeft`,
@@ -96,6 +98,14 @@ theorem actionPairing_left_triangle (m : M) :
   rw [actionUnitIso_hom_naturality, ← action_exchange_assoc]
   simp only [tensor_actionHomRight, Category.assoc, Iso.inv_hom_id_assoc]
 
+/-- A morphism `s : Y ⊙ₗ a ⟶ m` is recovered from its transpose `a ⟶ X ⊙ₗ m` by acting by `Y` and
+evaluating. -/
+@[reassoc]
+theorem actionPairing_transpose_eval {a m : M} (s : Y ⊙ₗ a ⟶ m) :
+    Y ⊴ₗ (actionPairingUnit X Y a ≫ X ⊴ₗ s) ≫ actionPairingCounit X Y m = s := by
+  rw [actionHomRight_comp, Category.assoc, actionPairingCounit_naturality,
+    reassoc_of% actionPairing_left_triangle X Y a]
+
 /-- An exact pairing induces an adjunction on any category with a monoidal left action. -/
 noncomputable def actionLeftAdjunction : actionLeft M Y ⊣ actionLeft M X where
   unit :=
@@ -147,6 +157,39 @@ lemma eq_of_actionHomRight_comp_actionPairingCounit_eq {a m : M} {f g : a ⟶ X 
   simp only [actionPairingCounit, comp_actionHomLeft, Category.assoc,
     whiskerRight_actionHomLeft, leftUnitor_actionHom, Iso.inv_hom_id_assoc]
   rw [reassoc_of% (associator_actionHom_inv_hom Y X A m)]
+
+/-! ### Mates and tensor products of pairings -/
+
+/-- Acting by the left mate of `f` and then evaluating is acting by `f` and then evaluating. -/
+@[reassoc]
+theorem actionHomRight_leftMate_comp_actionPairingCounit {X X' Y Y' : C} (pX : ExactPairing X' X)
+    (pY : ExactPairing Y' Y) (f : X ⟶ Y) (m : M) :
+    X ⊴ₗ ExactPairing.leftMate pX pY f ⊵ₗ m ≫ actionPairingCounit X' X m =
+      f ⊵ₗ (Y' ⊙ₗ m) ≫ actionPairingCounit Y' Y m := by
+  simp only [actionPairingCounit_def, actionHomLeft_action, actionHomRight_actionHomLeft,
+    Category.assoc, Iso.hom_inv_id_assoc, ← comp_actionHomLeft_assoc,
+    ExactPairing.leftMate_comp_evaluation]
+
+/-- The acted-on evaluation of the pairing of the unit object with itself is given by the action
+unitors. -/
+theorem actionPairingCounit_unit (m : M) :
+    actionPairingCounit (𝟙_ C) (𝟙_ C) m = (λₗ (𝟙_ C ⊙ₗ m)).hom ≫ (λₗ m).hom := by
+  rw [actionPairingCounit_def, TauCeti.ExactPairing.unit_evaluation, ← unitors_equal,
+    leftUnitor_actionHom, Category.assoc, Iso.inv_hom_id_assoc]
+
+/-- The acted-on evaluation of a tensor product of exact pairings evaluates the inner factors
+first and the outer factors second. -/
+theorem actionPairingCounit_tensorObj (X Y X' Y' : C) [ExactPairing X Y] [ExactPairing X' Y']
+    (m : M) :
+    actionPairingCounit (X ⊗ X') (Y' ⊗ Y) m =
+      (αₗ Y' Y ((X ⊗ X') ⊙ₗ m)).hom ≫ Y' ⊴ₗ Y ⊴ₗ (αₗ X X' m).hom ≫
+        Y' ⊴ₗ actionPairingCounit X Y (X' ⊙ₗ m) ≫ actionPairingCounit X' Y' m := by
+  rw [← actionHomRight_comp_assoc, actionPairingCounit_tensor, actionHomRight_comp_assoc,
+    actionHomRight_actionHomLeft_assoc, actionPairingCounit_def X' Y', Iso.hom_inv_id_assoc,
+    ← associator_actionHom_hom_inv_assoc, actionPairingCounit_def,
+    ExactPairing.tensor_evaluation_eq_comp]
+  simp only [comp_actionHomLeft, Category.assoc, MonoidalCategory.whiskerLeft_comp,
+    Iso.hom_inv_id_assoc]
 
 /-! ### Exactness in the module variable
 

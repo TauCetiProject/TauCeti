@@ -9,7 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.Equiv
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Defs
 public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
-import TauCeti.RingTheory.MvPolynomial.LineRestriction
+import TauCeti.RingTheory.MvPolynomial.Line.Restriction
 
 /-!
 # Zero loci as level sets and roots in one variable
@@ -43,6 +43,8 @@ the zero set of a product `P Q` exactly when it lies in the zero set of `P` or i
   descriptions of the level-set zero locus.
 * `TauCeti.affineZeroLocus_map_eq_zeroLocus`: the level-set zero locus in `K^σ` of a family of
   polynomials over `k` is the zero locus of the ideal it generates.
+* `Ideal.card_algHom_quotient_eq_ncard_zeroLocus`: the algebra maps from the quotient by `I` with a
+  property of their values are counted by the points of `I` whose evaluation has it.
 * `Ideal.finite_zeroLocus`: an ideal with finite-dimensional quotient has finitely many points.
 * `Ideal.finite_zeroLocus_of_algHom`: if there are finitely many points over `K`, there are
   finitely many over any field admitting a `k`-algebra embedding into `K`.
@@ -163,6 +165,18 @@ theorem coe_zeroLocusEquivAlgHom_symm_apply (I : Ideal (MvPolynomial σ k))
     (φ : MvPolynomial σ k ⧸ I →ₐ[k] K) (i : σ) :
     ((zeroLocusEquivAlgHom I).symm φ : σ → K) i = φ (Ideal.Quotient.mk I (X i)) :=
   (rfl)
+
+/-- The `k`-algebra maps `φ` from the quotient by `I` to `K` with a property of the values
+`p ↦ φ (mk p)` are as many as the points `a` of `I` over `K` whose evaluation `p ↦ aeval a p` has
+this property. -/
+theorem card_algHom_quotient_eq_ncard_zeroLocus (I : Ideal (MvPolynomial σ k))
+    (P : (MvPolynomial σ k → K) → Prop) :
+    Nat.card {φ : MvPolynomial σ k ⧸ I →ₐ[k] K // P fun p ↦ φ (Ideal.Quotient.mk I p)} =
+      {a ∈ zeroLocus K I | P fun p ↦ aeval a p}.ncard := by
+  rw [← Nat.card_coe_set_eq]
+  refine Nat.card_congr ((Equiv.Set.sep _ _).trans ?_).symm
+  refine (zeroLocusEquivAlgHom I).subtypeEquiv fun a ↦ ?_
+  simp only [Set.mem_ofPred_eq, zeroLocusEquivAlgHom_apply_mk]
 
 variable (K) in
 /-- An ideal of `MvPolynomial σ k` with finite-dimensional quotient has finitely many points over

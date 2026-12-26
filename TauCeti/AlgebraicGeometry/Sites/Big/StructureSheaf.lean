@@ -50,6 +50,7 @@ fpqc topology, `μ_n`, regarded as a sheaf for `J`, is still the kernel of the `
   `AlgebraicGeometry.Scheme.muObjSpecEquiv`: the values `R`, `Rˣ` and `μ_n(R)` of `𝔾_a`, `𝔾_m`
   and `μ_n` on an affine `S`-scheme `Spec R`.
 * `AlgebraicGeometry.Scheme.powHom`: the `n`-th power map of `𝔾_m`.
+* `AlgebraicGeometry.Scheme.powHom_eq_nsmul_id` identifies this map with `n` times the identity.
 * `AlgebraicGeometry.Scheme.isLimitMuKernelFork`: `μ_n` is the kernel of `powHom`.
 * `AlgebraicGeometry.Scheme.isLimitMuKernelForkMap`: the same holds for every topology coarser
   than the fpqc topology, such as the étale topology.
@@ -245,11 +246,21 @@ noncomputable def powHom (n : ℕ) : Gm S ⟶ Gm S where
 lemma powHom_app_apply (n : ℕ) (T : Over S) (u : Additive Γ(T.left, ⊤)ˣ) :
     (powHom S n).hom.app (op T) u = Additive.ofMul (u.toMul ^ n) := (rfl)
 
+-- The section calculation is adapted from Tau Ceti PR #64801.
+/-- Power maps are multiples of the identity on the abelian sheaf of units. -/
+lemma powHom_eq_nsmul_id (n : ℕ) : powHom S n = n • 𝟙 (Gm S) := by
+  apply (sheafToPresheaf _ _).map_injective
+  rw [Functor.map_nsmul, CategoryTheory.Functor.map_id]
+  ext T x
+  rw [NatTrans.app_nsmul, NatTrans.id_app, AddCommGrpCat.hom_nsmul, AddMonoidHom.smul_apply,
+    AddCommGrpCat.hom_id, AddMonoidHom.id_apply]
+  exact (powHom_app_apply S n T.unop x).trans
+    ((ofMul_pow n _).trans (congrArg (n • ·) (ofMul_toMul _)))
+
 /-- The first power map of `𝔾_m` is the identity. -/
 @[simp]
 lemma powHom_one : powHom S 1 = 𝟙 (Gm S) := by
-  ext T u
-  exact (powHom_app_apply S 1 T.unop u).trans (congrArg Additive.ofMul (pow_one _))
+  rw [powHom_eq_nsmul_id, one_smul]
 
 /-- On an affine test scheme `Spec R`, the `n`-th power map of `𝔾_m` is `u ↦ uⁿ` on `Rˣ`,
 which is multiplication by `n` in additive notation. -/
@@ -438,10 +449,8 @@ lemma GmOverMapPullbackIso_hom_comp_powHom (n : ℕ) :
     (GmOverMapPullbackIso f).hom ≫ powHom T n =
       (fpqcTopology.overMapPullback AddCommGrpCat.{u} f).map (powHom S n) ≫
         (GmOverMapPullbackIso f).hom := by
-  ext ⟨X⟩ a
-  simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app, AddCommGrpCat.hom_comp,
-    AddMonoidHom.comp_apply, GmOverMapPullbackIso_hom_hom_app_apply]
-  exact (powHom_app_apply T n X a).trans (powHom_app_apply S n ((Over.map f).obj X) a).symm
+  simp only [powHom_eq_nsmul_id, Functor.map_nsmul, CategoryTheory.Functor.map_id,
+    Preadditive.comp_nsmul, Preadditive.nsmul_comp, Category.comp_id, Category.id_comp]
 
 /-- The restriction of the inclusion `μ_n ⟶ 𝔾_m` of `S` along `f : T ⟶ S` is the inclusion
 `μ_n ⟶ 𝔾_m` of `T`. -/

@@ -84,13 +84,16 @@ fields commute with the norms between levels.
   (`TauCeti.CompatibleCyclotomicTower.finite_fieldAlgebra`).
 * `TauCeti.CompatibleCyclotomicTower.autToPow_restrictNormal`: if `σ ∈ Gal(K(ζ_n) / K)` sends `ζ_n`
   to `ζ_n ^ a`, its restriction to `K(ζ_m)` sends `ζ_m` to `ζ_m ^ (a mod m)`.
+* `TauCeti.CompatibleCyclotomicTower.restrictNormal_eq_of_apply_zeta`: in that case the restriction
+  is the automorphism of `K(ζ_m) / K` raising `ζ_m` to the power `a`.
 * `TauCeti.CompatibleCyclotomicTower.realField_eq_adjoin_add_inv`: `K(ζ_m + ζ_m⁻¹) = K(ξ + ξ⁻¹)`
   for every primitive `m`-th root of unity `ξ`.
 * `TauCeti.CompatibleCyclotomicTower.realField_le`: `K(ζ_m + ζ_m⁻¹) ≤ K(ζ_n + ζ_n⁻¹)` for `m ∣ n`.
   Along the algebra `TauCeti.CompatibleCyclotomicTower.realFieldAlgebra` the real fields form scalar
   towers over `K` (`TauCeti.CompatibleCyclotomicTower.isScalarTower_realFieldAlgebra`) and along
   divisibility chains
-  (`TauCeti.CompatibleCyclotomicTower.isScalarTower_realFieldAlgebra_realFieldAlgebra`). With
+  (`TauCeti.CompatibleCyclotomicTower.isScalarTower_realFieldAlgebra_realFieldAlgebra`), and are
+  finite over each other (`TauCeti.CompatibleCyclotomicTower.finite_realFieldAlgebra`). With
   `K(ζ_n)` an algebra over `K(ζ_m + ζ_m⁻¹)` by
   `TauCeti.CompatibleCyclotomicTower.realFieldFieldAlgebra`, the square of real and full fields at
   levels `m ∣ n` consists of scalar towers
@@ -357,6 +360,23 @@ theorem autToPow_restrictNormal {m n : ℕ} [NeZero m] [NeZero n] (h : m ∣ n)
   (T.isPrimitiveRoot_zeta K n).autToPow_restrictNormal h (T.isPrimitiveRoot_zeta K m)
     (T.inclusion_zeta K h) σ
 
+/-- **Restricting a power automorphism along the tower.** For `m ∣ n`, an automorphism `τ` of
+`K(ζ_n) / K` with `τ ζ_n = ζ_n ^ a` restricts to the automorphism `σ` of `K(ζ_m) / K` with
+`σ ζ_m = ζ_m ^ a`; here `K(ζ_n)` is a `K(ζ_m)`-algebra through the inclusion. -/
+theorem restrictNormal_eq_of_apply_zeta {m n : ℕ} [NeZero m] [NeZero n] (h : m ∣ n)
+    {τ : T.field K n ≃ₐ[K] T.field K n} {σ : T.field K m ≃ₐ[K] T.field K m} {a : ℕ}
+    (hτ : τ (T.zeta K n) = T.zeta K n ^ a) (hσ : σ (T.zeta K m) = T.zeta K m ^ a) :
+    letI := T.fieldAlgebra K h
+    haveI := T.isScalarTower_fieldAlgebra K h
+    τ.restrictNormal (T.field K m) = σ := by
+  let _ := T.fieldAlgebra K h
+  have := T.isScalarTower_fieldAlgebra K h
+  refine IsCyclotomicExtension.algEquiv_eq_of_apply_eq {m} K (T.field K m) fun k hk _ ↦ ?_
+  obtain rfl : k = m := hk
+  refine ⟨T.zeta K k, T.isPrimitiveRoot_zeta K k, (algebraMap _ (T.field K n)).injective ?_⟩
+  rw [AlgEquiv.restrictNormal_commutes, T.algebraMap_zeta K h, map_pow, hτ, hσ, map_pow,
+    T.algebraMap_zeta K h, ← pow_mul, ← pow_mul, mul_comm]
+
 end Field
 
 section RealField
@@ -545,6 +565,15 @@ theorem isScalarTower_realFieldAlgebra {n : ℕ} [NeZero n] (h : m ∣ n) :
     IsScalarTower K (T.realField K m) (T.realField K n) :=
   letI := T.realFieldAlgebra K h
   IsScalarTower.of_algebraMap_eq' rfl
+
+variable (T K) in
+/-- For `m ∣ n`, `K(ζ_n + ζ_n⁻¹)` is finite over `K(ζ_m + ζ_m⁻¹)`. -/
+theorem finite_realFieldAlgebra {n : ℕ} [NeZero n] (h : m ∣ n) :
+    letI := T.realFieldAlgebra K h
+    Module.Finite (T.realField K m) (T.realField K n) :=
+  letI := T.realFieldAlgebra K h
+  haveI := T.isScalarTower_realFieldAlgebra K h
+  Module.Finite.of_restrictScalars_finite K _ _
 
 variable (T K) in
 /-- For `l ∣ m ∣ n`, the inclusions of real fields

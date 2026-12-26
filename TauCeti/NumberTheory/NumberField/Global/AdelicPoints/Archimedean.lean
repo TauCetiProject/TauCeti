@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.NumberField.Completion.InfinitePlace
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
-public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 

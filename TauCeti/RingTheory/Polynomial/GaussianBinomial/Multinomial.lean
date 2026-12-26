@@ -33,6 +33,8 @@ polynomial with natural coefficients, namely `[n; a₁, …, a_r]_X` in `ℕ[X]`
   part `f a`, and allowing parts equal to `0`.
 * `Multiset.qMultinomial_mul_prod_qFactorial`, `Finsupp.qMultinomial_mul_prod_qFactorial`:
   `[n; a₁, …, a_r]_q [a₁]_q! ⋯ [a_r]_q! = [n]_q!` over every commutative semiring.
+* `Multiset.qMultinomial_mul_prod_qPochhammer`, `Finsupp.qMultinomial_mul_prod_qPochhammer`:
+  `[n; a₁, …, a_r]_q (q; q)_{a₁} ⋯ (q; q)_{a_r} = (q; q)_n` over every commutative ring.
 * `Multiset.qMultinomial_one`, `Finsupp.qMultinomial_one`: at `q = 1` it is the multinomial
   coefficient.
 * `TauCeti.prod_gaussianBinomial_eq_qMultinomial`: for multiplicities `c a` of the elements `a` of a
@@ -211,6 +213,18 @@ theorem qMultinomial_mul_prod_qFactorial {R : Type*} [CommSemiring R] (q : R) (m
       ← gaussianBinomial_add_mul_qFactorial_mul_qFactorial, ← ih]
     ring
 
+/-- **The q-Pochhammer form of the Gaussian multinomial coefficient**, without division:
+`[n; a₁, …, a_r]_q (q; q)_{a₁} ⋯ (q; q)_{a_r} = (q; q)_n` for `n = a₁ + ⋯ + a_r`. -/
+theorem qMultinomial_mul_prod_qPochhammer {R : Type*} [CommRing R] (q : R) (m : Multiset ℕ) :
+    qMultinomial q m * (m.map (qPochhammer q q)).prod = qPochhammer q q m.sum := by
+  induction m using Multiset.induction_on with
+  | empty => simp
+  | cons a m ih =>
+    have h := gaussianBinomial_mul_qPochhammer_mul_qPochhammer q (Nat.le_add_right a m.sum)
+    rw [Nat.add_sub_cancel_left] at h
+    rw [qMultinomial_cons, map_cons, prod_cons, sum_cons, ← h, ← ih]
+    ring
+
 end Multiset
 
 /-! ### Finitely supported families of parts -/
@@ -293,6 +307,15 @@ theorem qMultinomial_mul_prod_qFactorial {R : Type*} [CommSemiring R] (q : R) (f
     f.qMultinomial q * (f.prod fun _ k ↦ qFactorial q k) = qFactorial q (f.sum fun _ ↦ id) := by
   simpa [qMultinomial_def, Finsupp.prod, Finsupp.sum] using
     Multiset.qMultinomial_mul_prod_qFactorial q (f.support.val.map f)
+
+/-- **The q-Pochhammer form of the Gaussian multinomial coefficient** of `f : α →₀ ℕ`, without
+division: its product with the q-Pochhammer products `(q; q)_{f a}` is `(q; q)_N`, where `N` is the
+sum of the values of `f`. -/
+theorem qMultinomial_mul_prod_qPochhammer {R : Type*} [CommRing R] (q : R) (f : α →₀ ℕ) :
+    f.qMultinomial q * (f.prod fun _ k ↦ qPochhammer q q k) =
+      qPochhammer q q (f.sum fun _ ↦ id) := by
+  simpa [qMultinomial_def, Finsupp.prod, Finsupp.sum] using
+    Multiset.qMultinomial_mul_prod_qPochhammer q (f.support.val.map f)
 
 /-- At `q = 1` the Gaussian multinomial coefficient is the multinomial coefficient. -/
 @[simp]
