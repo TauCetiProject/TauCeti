@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.IsTensorProduct
 public import TauCeti.LinearAlgebra.TensorProduct.Along
+import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -114,18 +115,15 @@ theorem of_lift_unique
       ∃! g' : N →ₗ[S] Q, g'.comp f = g) : f.IsSemilinearBaseChange := by
   let _ : Algebra R S := σ.toAlgebra
   let _ : Module R N := Module.compHom N σ
-  have _ : IsScalarTower R S N := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
-  let fR : M →ₗ[R] N :=
-    { toFun := f, map_add' := f.map_add, map_smul' := fun r m ↦ f.map_smulₛₗ r m }
-  rw [isSemilinearBaseChange_iff_isBaseChange (S := S) (f := f) (fR := fR) fun _ ↦ rfl]
+  have _ : IsScalarTower R S N := IsScalarTower.of_compHom R S N
+  let fR : M →ₗ[R] N := f.toLinearMapOfCompHom fun _ _ ↦ rfl
+  rw [isSemilinearBaseChange_iff_isBaseChange (S := S) (f := f) (fR := fR) fun _ ↦ by simp [fR]]
   exact IsBaseChange.of_lift_unique fR fun Q _ _ _ _ g ↦ by
     let gσ : M →ₛₗ[σ] Q :=
-      { toFun := g, map_add' := g.map_add,
-        map_smul' := fun r m ↦ by
-          rw [g.map_smul, ← algebraMap_smul S, RingHom.algebraMap_toAlgebra] }
+      g.toSemilinearMapOfCompHom (σ := σ) fun r q ↦ (IsScalarTower.algebraMap_smul S r q).symm
     obtain ⟨g', hg', huniq⟩ := hlift Q gσ
-    exact ⟨g', LinearMap.ext fun m ↦ LinearMap.congr_fun hg' m,
-      fun h hh ↦ huniq h (LinearMap.ext fun m ↦ LinearMap.congr_fun hh m)⟩
+    exact ⟨g', LinearMap.ext fun m ↦ by simpa [fR, gσ] using LinearMap.congr_fun hg' m,
+      fun h hh ↦ huniq h (LinearMap.ext fun m ↦ by simpa [fR, gσ] using LinearMap.congr_fun hh m)⟩
 
 /-- The `S`-linear map out of the base change `N` of `M` induced by a `σ`-semilinear map out of
 `M`. -/
@@ -143,8 +141,7 @@ theorem hom_ext (h : f.IsSemilinearBaseChange) {g₁ g₂ : N →ₗ[S] P}
     (hg : ∀ m, g₁ (f m) = g₂ (f m)) : g₁ = g₂ := by
   have heq : g₁.comp h.equiv.toLinearMap = g₂.comp h.equiv.toLinearMap :=
     TauCeti.TensorAlong.ext fun m ↦ by simpa using hg m
-  refine LinearMap.ext fun n ↦ ?_
-  simpa using LinearMap.congr_fun heq (h.equiv.symm n)
+  exact (LinearEquiv.eq_comp_toLinearMap_iff g₁ g₂).mp heq
 
 section Map
 
