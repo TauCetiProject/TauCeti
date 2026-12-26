@@ -45,6 +45,8 @@ maxima as an upper bound for this rank.
 
 * `LE.le.covBy_iff_grade_eq_add_one`: for `a ≤ b`, `b` covers `a` exactly when its grade is one
   more.
+* `LE.le.grade_sub_grade_eq_zero_iff`: a closed interval has length zero exactly when its endpoints
+  are equal.
 * `LE.le.exists_mem_Icc_grade_eq`: a closed interval has an element of each intermediate grade.
 * `TauCeti.grade_eq_add_of_forall_covBy` gives the grade after a sequence of covers by adding
   its length to the initial grade.
@@ -103,6 +105,13 @@ theorem LE.le.covBy_iff_grade_eq_add_one {α : Type*} [PartialOrder α] [GradeOr
     ⟨h.lt_of_ne ?_, Nat.covBy_iff_add_one_eq.2 hab.symm⟩⟩
   rintro rfl
   omega
+
+/-- In an `ℕ`-graded partial order, an interval `[a, b]` with `a ≤ b` has length zero exactly when
+its endpoints are equal. -/
+theorem LE.le.grade_sub_grade_eq_zero_iff {α : Type*} [PartialOrder α] [GradeOrder ℕ α]
+    {a b : α} (h : a ≤ b) : grade ℕ b - grade ℕ a = 0 ↔ a = b := by
+  refine ⟨fun hab ↦ h.eq_of_not_lt fun hlt ↦ ?_, by rintro rfl; exact Nat.sub_self _⟩
+  exact (Nat.sub_pos_of_lt (grade_strictMono hlt)).ne' hab
 
 /-- For `a ≤ b` in an `ℕ`-graded partial order, the interval `[a, b]` has an element of each grade
 between the grades of `a` and `b`. -/
