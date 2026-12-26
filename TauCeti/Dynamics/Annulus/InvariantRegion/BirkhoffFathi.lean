@@ -13,6 +13,7 @@ import TauCeti.Dynamics.Annulus.InvariantRegion.HalfOpenAnnulus
 import TauCeti.Dynamics.Annulus.InvariantRegion.Twist
 import TauCeti.Logic.Equiv.Set
 import TauCeti.Order.Hom.OrdConnected
+import TauCeti.Topology.Instances.AddCircle.BoundaryCircle
 import TauCeti.Topology.Order.LocalExtr
 
 /-!
@@ -36,11 +37,11 @@ interior outside its image would project to wandering points, so both are empty
 of a function, which is lower semicontinuous because `U` is open and upper semicontinuous because of
 the twist condition (`TauCeti.DeviatesRight.eventually_notMem`).
 
-The hypothesis that `U` is a half-open annulus is used twice: for the first step, and to show that
-`F` preserves the bottom line (`TauCeti.snd_apply_bot_of_homeomorph_halfOpenAnnulus`), so that `F`
-or `F⁻¹` deviates the verticals to the right (`TauCeti.DeviatesRight`). The last two steps are
-proved for every lift that deviates the verticals to the right and every region whose preimage has
-separating verticals
+By invariance of domain, every homeomorphism of the annulus preserves the boundary circle
+(`TauCeti.snd_apply_bot_of_isOpenEmbedding`), so `F` preserves the bottom line, and `F` or `F⁻¹`
+deviates the verticals to the right (`TauCeti.DeviatesRight`). The hypothesis that `U` is a
+half-open annulus is used only for the first step. The last two steps are proved for every lift that
+deviates the verticals to the right and every region whose preimage has separating verticals
 (`TauCeti.HasSeparatingVerticals.exists_continuousMap_eq_setOfPred_snd_lt_apply_fst`).
 
 As in `TauCeti.Dynamics.Annulus.Sides`, the interval is a linear order `Y` with an order embedding
@@ -228,7 +229,8 @@ theorem exists_continuousMap_frontier_eq_graph (hj : (range j).OrdConnected) (h�
     obtain ⟨y, hy⟩ := exists_gt b
     exact ⟨y, fun h ↦ hy.not_ge (hb ⟨_, subset_closure h, rfl⟩)⟩
   have hbot (x : ℝ) : (F (x, ⊥)).2 = ⊥ := by
-    have h := snd_apply_bot_of_homeomorph_halfOpenAnnulus hj hℓ hU e hHU x
+    have h := snd_apply_bot_of_isOpenEmbedding hj hj hℓ
+      (F.annulusHomeomorphOfLift hd).isOpenEmbedding x
     rwa [F.annulusHomeomorphOfLift_coe] at h
   have hreg := hasSeparatingVerticals_of_homeomorph_halfOpenAnnulus hj hℓ hU e
   have hHU' (z : AddCircle ℓ × Y) : F.annulusHomeomorphOfLift hd z ∈ U ↔ z ∈ U := by
