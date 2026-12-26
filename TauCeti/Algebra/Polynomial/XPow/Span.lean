@@ -10,18 +10,38 @@ public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.LinearAlgebra.Basis.Basic
 
 /-!
-# Spanning a module over a polynomial ring by the powers of `X`
+# Spans of powers of `X`
+
+A polynomial is an `R`-linear combination of powers `X ^ e i` exactly when all the exponents in its
+support are of the form `e i`.
 
 The `R[X]`-span of a family `m` in a module over `R[X]` is, as an `R`-module, the supremum of
 the `R`-submodules spanned by the elements `X ^ i • m k` with `k` ranging over the index type.
 
 ## Main declarations
 
+* `Polynomial.mem_span_range_X_pow_iff`: the span of the powers `X ^ e i` in terms of supports.
 * `TauCeti.iSup_span_range_X_pow_smul`: these `R`-submodules have supremum the `R[X]`-span
   of `m`, restricted to `R`.
 -/
 
 public section
+
+namespace Polynomial
+
+/-- A polynomial is a linear combination of the powers `X ^ e i` exactly when every exponent in its
+support is one of the `e i`. -/
+theorem mem_span_range_X_pow_iff {R ι : Type*} [Semiring R] {e : ι → ℕ} {f : R[X]} :
+    f ∈ Submodule.span R (Set.range fun i ↦ (X : R[X]) ^ e i) ↔
+      ∀ n ∈ f.support, n ∈ Set.range e := by
+  have hspan : Submodule.span R (Set.range fun i ↦ (X : R[X]) ^ e i) =
+      AddMonoidAlgebra.supported R R (Set.range e) := by
+    rw [AddMonoidAlgebra.supported_eq_span_single, ← Set.range_comp]
+    simp [Function.comp_def, single_eq_monomial, X_pow_eq_monomial]
+  rw [hspan, AddMonoidAlgebra.mem_supported']
+  simp [not_imp_comm]
+
+end Polynomial
 
 namespace TauCeti
 

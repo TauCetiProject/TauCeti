@@ -17,6 +17,7 @@ scales the evaluation point by `f q` when the evaluation point commutes with `f 
 * `Polynomial.monomial_comp_C_mul_X`: `(monomial n a).comp (C q * X) = monomial n (a * q ^ n)`.
   This is the monomial case of Mathlib's `Polynomial.comp_C_mul_X_coeff`, stated as an equality of
   polynomials so that it can be used to rewrite monomials directly.
+* `Polynomial.comp_C_mul_X_eq_C_mul_iff`: `f(a X) = b f(X)` in terms of coefficients.
 * `Polynomial.coeff_aeval_C_mul_X_mapAlgHom`: applying an algebra homomorphism `f` coefficientwise
   and then substituting `X ↦ a X` acts on the `n`-th coefficient by `c ↦ aⁿ f(c)`.
 * `Polynomial.eval₂_comp_C_mul_X_of_pow_eq`: `(Q.comp (C c * X)).eval₂ f β = Q.eval₂ f β'`
@@ -50,6 +51,12 @@ theorem monomial_comp_C_mul_X (q a : R) (n : ℕ) :
   split_ifs with h
   · rw [h]
   · rw [zero_mul]
+
+/-- The homogeneity condition `f(a X) = b f(X)` in terms of coefficients: `fₙ aⁿ = b fₙ` for
+every `n`. -/
+theorem comp_C_mul_X_eq_C_mul_iff {a b : R} {f : R[X]} :
+    f.comp (C a * X) = C b * f ↔ ∀ n, f.coeff n * a ^ n = b * f.coeff n := by
+  simp [AddMonoidAlgebra.ext_iff, DFunLike.ext_iff]
 
 /-- Applying an algebra homomorphism `f` coefficientwise and then substituting `X ↦ a X` acts on
 the `n`-th coefficient by `c ↦ aⁿ f(c)`. -/

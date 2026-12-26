@@ -39,6 +39,8 @@ characteristic: multiplication by `q` is injective on such torsion.
   satisfies `x ^ (i + 1) = x` exactly when `#F - 1 ∣ i`.
 * `TauCeti.FiniteField.forall_pow_pow_eq_self_iff_dvd`: in a field with `p ^ n` elements, `1 < p`,
   every element is fixed by `x ↦ x ^ p ^ m` exactly when `n ∣ m`.
+* `TauCeti.FiniteField.pow_natCard_module`: scalars of a finite vector space `V` satisfy
+  `c ^ Nat.card V = c`.
 * `TauCeti.FiniteField.card_sub_one_dvd_card_sub_one`: in a finite extension `F'/F` of finite
   fields, `#F - 1 ∣ #F' - 1`.
 * `TauCeti.FiniteField.natCast_natCard_units_ne_zero`: the order of `Kˣ` is nonzero in `K` if `Kˣ`
@@ -151,6 +153,18 @@ theorem forall_pow_pow_eq_self_iff_dvd {p n m : ℕ} (hp : 1 < p) (hF : Nat.card
   have : Finite F := finite_of_natCard_eq_pow (by lia) hF
   rw [← Nat.pow_sub_one_dvd_pow_sub_one_iff hp, ← hF, ← forall_pow_add_one_eq_self_iff_dvd,
     Nat.sub_add_cancel (Nat.one_le_pow _ _ (by lia))]
+
+/-- For a finite vector space `V` over a field `K`, every scalar is fixed by the power map of
+exponent `Nat.card V`. If `V ≠ 0` then `K` is finite and `Nat.card V` is a power of its order. The
+case `V = K` is `TauCeti.pow_natCard`. -/
+theorem pow_natCard_module {K : Type*} [Field K] (V : Type*) [AddCommGroup V] [Module K V]
+    [Finite V] (c : K) : c ^ Nat.card V = c := by
+  rcases subsingleton_or_nontrivial V with _ | _
+  · simp
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  have : Finite K := .of_injective _ (smul_left_injective K hv)
+  have := Fintype.ofFinite K
+  rw [Module.natCard_eq_pow_finrank (K := K), Nat.card_eq_fintype_card, FiniteField.pow_card_pow]
 
 /-! ### The order of a finite field extension -/
 
