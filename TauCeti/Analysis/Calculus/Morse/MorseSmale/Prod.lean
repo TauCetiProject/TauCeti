@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Calculus.Morse.MorseSmale.Basic
 public import TauCeti.Analysis.Calculus.Morse.Prod
 import TauCeti.Analysis.Calculus.TangentCone.Prod
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Topology.Order.Sublevel
 
 /-!
 # The negative-gradient flow of a separated sum
@@ -28,7 +27,8 @@ Everything that the mod-two Morse complex is built from therefore splits:
   points, and the Morse index is additive (`TauCeti.Analysis.Calculus.Morse.Prod`);
 * the stable and unstable sets of a pair of critical points are the products of the stable and
   unstable sets of its components;
-* if `f` and `g` have compact sublevels, so has `separatedSum f g`;
+* if `f` and `g` have compact sublevels, so has `separatedSum f g`
+  (`TauCeti.Analysis.Calculus.Morse.Prod`);
 * if `f` and `g` are Morse–Smale, so is `separatedSum f g`, because the span of the tangent cone of
   a product contains the product of the spans of the tangent cones of the factors.
 
@@ -42,7 +42,6 @@ the tensor product of the complexes of `f` and `g`, in
   sum is the product of the two flows.
 * `TauCeti.mem_stableSet_separatedSum` and `TauCeti.mem_unstableSet_separatedSum`: stable and
   unstable sets of pairs are products.
-* `TauCeti.isCompact_sublevel_separatedSum`: compact sublevels.
 * `TauCeti.IsMorseSmale.separatedSum`: the separated sum of Morse–Smale functions is Morse–Smale.
 
 ## References
@@ -59,40 +58,6 @@ open Filter Set Topology
 open scoped Gradient NNReal
 
 namespace TauCeti
-
-section Sublevel
-
-variable {E F : Type*} [TopologicalSpace E] [T2Space E] [TopologicalSpace F] [T2Space F]
-  {f : E → ℝ} {g : F → ℝ}
-
-/-- **A separated sum of functions with compact sublevels has compact sublevels.** -/
-theorem isCompact_sublevel_separatedSum (hcf : ∀ c, IsCompact {x | f x ≤ c})
-    (hcg : ∀ c, IsCompact {y | g y ≤ c}) (c : ℝ) :
-    IsCompact {z : WithLp 2 (E × F) | separatedSum f g z ≤ c} := by
-  -- Compact sublevels are closed, so `f` and `g` are lower semicontinuous, hence bounded below.
-  have hfc : LowerSemicontinuous f := lowerSemicontinuous_iff_isClosed_preimage.2
-    fun c ↦ (hcf c).isClosed
-  have hgc : LowerSemicontinuous g := lowerSemicontinuous_iff_isClosed_preimage.2
-    fun c ↦ (hcg c).isClosed
-  obtain ⟨mf, -, hxf⟩ := (hcf 0).exists_lt_forall_lt_of_sublevel (hfc.lowerSemicontinuousOn _)
-  obtain ⟨mg, -, hxg⟩ := (hcg 0).exists_lt_forall_lt_of_sublevel (hgc.lowerSemicontinuousOn _)
-  let e := WithLp.homeomorphProd 2 E F
-  have hsum : separatedSum f g = (f ∘ Prod.fst + g ∘ Prod.snd) ∘ e :=
-    funext fun z ↦ separatedSum_apply z
-  have hcont : LowerSemicontinuous (separatedSum f g) := by
-    rw [hsum]
-    exact ((hfc.comp continuous_fst).add (hgc.comp continuous_snd)).comp e.continuous
-  refine (((hcf (c - mg)).prod (hcg (c - mf))).image e.symm.continuous).of_isClosed_subset
-    (hcont.isClosed_preimage c) fun z hz ↦ ?_
-  rw [mem_ofPred_eq, separatedSum_apply] at hz
-  refine ⟨(z.fst, z.snd), mk_mem_prod ?_ ?_, ?_⟩
-  · rw [mem_ofPred_eq]
-    linarith [hxg z.snd]
-  · rw [mem_ofPred_eq]
-    linarith [hxf z.fst]
-  · exact e.symm_apply_apply z
-
-end Sublevel
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [NormedAddCommGroup F] [InnerProductSpace ℝ F] {f : E → ℝ} {g : F → ℝ}
