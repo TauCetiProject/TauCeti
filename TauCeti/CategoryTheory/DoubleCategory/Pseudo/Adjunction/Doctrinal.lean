@@ -50,6 +50,9 @@ and counits are isomorphisms.
   `TauCeti.isIso_mateEquiv_symm_mapCompNatTrans`: criteria proving invertibility, which callers
   can use to provide local instances when `G` has invertible unit/composition comparisons and the
   relevant adjunction units and counits are isomorphisms.
+* `TauCeti.PseudoDoubleFunctor.ofStrictPrelaxInverse`: transfers a pseudo double functor structure
+  to a strict prelax inverse, proving the strict inverse laws (`comp_ofStrictPrelaxInverse`,
+  `ofStrictPrelaxInverse_comp`) and characterizing its unit and composition comparison cells.
 
 ## References
 
@@ -889,6 +892,457 @@ theorem isIso_mateEquiv_symm_mapCompNatTrans {F : PrelaxDoubleFunctor D E}
   Adjunction.isIso_mateEquiv_symm adj.adjPair adj.adj₁ G.mapCompNatTrans
 
 end IsIso
+
+/-! ### Pseudo double structure on a strict prelax inverse -/
+
+section StrictInverse
+
+private theorem cell_eqToHom_comp_eqToHom_heq {X₁ X₂ Y₁ Y₂ : LooseArrow D}
+    (hX : X₁ = X₂) (hY : Y₁ = Y₂) (φ : X₂ ⟶ Y₁) :
+    (eqToHom hX ≫ φ ≫ eqToHom hY).cell ≍ φ.cell := by
+  subst hX hY
+  rw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
+
+private theorem cell_heq_cellId_of_eq_eqToHom_comp {X₁ X₂ Y : LooseArrow D}
+    (h₁ : X₁ = Y) (h₂ : Y = X₂) (φ : X₁ ⟶ X₂) (h : φ = eqToHom h₁ ≫ eqToHom h₂) :
+    φ.cell ≍ cellId Y.loose := by
+  subst h₁ h₂ h
+  rw [eqToHom_refl, Category.id_comp, LooseArrow.id_cell]
+
+private theorem globularIso_hom_heq_of_inv_heq
+    {x₁ y₁ x₂ y₂ : D} {m₁ n₁ : Loose x₁ y₁} {m₂ n₂ : Loose x₂ y₂}
+    (hx : x₁ = x₂) (hy : y₁ = y₂) (hm : m₁ ≍ m₂) (hn : n₁ ≍ n₂)
+    (α : GlobularIso m₁ n₁) (β : GlobularIso m₂ n₂) (hinv : α.inv ≍ β.inv) :
+    α.hom ≍ β.hom := by
+  subst hx hy
+  obtain rfl := eq_of_heq hm
+  obtain rfl := eq_of_heq hn
+  exact heq_of_eq (congrArg CellIso.hom (CellIso.ext_inv (eq_of_heq hinv)))
+
+private theorem mateEquiv_symm_app_eq_eqToHom_map
+    {A B C D' : Type*} [Category A] [Category B] [Category C] [Category D']
+    {L₁ : A ⥤ B} {R₁ : B ⥤ A} (adj₁ : L₁ ⊣ R₁)
+    {L₂ : C ⥤ D'} {R₂ : D' ⥤ C} (adj₂ : L₂ ⊣ R₂)
+    {U_A : A ⥤ C} {U_B : B ⥤ D'} (α : R₁ ⋙ U_A ≅ U_B ⋙ R₂)
+    (hLR₁ : L₁ ⋙ R₁ = 𝟭 A) (hRL₂ : R₂ ⋙ L₂ = 𝟭 D')
+    (hu₁ : adj₁.unit = eqToHom hLR₁.symm)
+    (hc₂ : adj₂.counit = eqToHom hRL₂)
+    (a : A) :
+    ((mateEquiv adj₁ adj₂).symm α.hom).app a =
+      eqToHom (congrArg (fun x => L₂.obj (U_A.obj x))
+        (by simpa only [Functor.comp_obj, Functor.id_obj] using
+          (Functor.congr_obj hLR₁ a).symm)) ≫
+        L₂.map (α.hom.app (L₁.obj a)) ≫
+        eqToHom (Functor.congr_obj hRL₂ (U_B.obj (L₁.obj a))) := by
+  simp only [Functor.comp_obj, Functor.id_obj, mateEquiv_symm_apply, NatTrans.comp_app,
+    Functor.leftUnitor_inv_app, Functor.whiskerRight_app, Functor.comp_map,
+    Functor.associator_inv_app, Functor.associator_hom_app, Functor.map_id,
+    Functor.whiskerLeft_app, Functor.rightUnitor_hom_app, Category.comp_id, Category.id_comp,
+    hu₁, hc₂, eqToHom_app, eqToHom_map]
+
+private theorem whiskerRight_inv_comp_whiskerLeft_mateEquiv_symm_eq
+    {A B C D' : Type*} [Category A] [Category B] [Category C] [Category D']
+    {L₁ : A ⥤ B} {R₁ : B ⥤ A} (adj₁ : L₁ ⊣ R₁)
+    {L₂ : C ⥤ D'} {R₂ : D' ⥤ C} (adj₂ : L₂ ⊣ R₂)
+    {U_A : A ⥤ C} {U_B : B ⥤ D'} (α : R₁ ⋙ U_A ≅ U_B ⋙ R₂)
+    (hLR₁ : L₁ ⋙ R₁ = 𝟭 A) (hRL₁ : R₁ ⋙ L₁ = 𝟭 B) (hRL₂ : R₂ ⋙ L₂ = 𝟭 D')
+    (hu₁ : adj₁.unit = eqToHom hLR₁.symm)
+    (hc₂ : adj₂.counit = eqToHom hRL₂)
+    (b : B) :
+    (Functor.whiskerRight α.inv L₂ ≫
+      Functor.whiskerLeft R₁ ((mateEquiv adj₁ adj₂).symm α.hom)).app b =
+      eqToHom (Functor.congr_obj hRL₂ (U_B.obj b)) ≫
+        eqToHom (congrArg U_B.obj (Functor.congr_obj hRL₁ b).symm) := by
+  have hobj : L₁.obj (R₁.obj b) = b := Functor.congr_obj hRL₁ b
+  have hnat := congrArg L₂.map (α.hom.naturality (eqToHom hobj))
+  simp only [Functor.comp_map, eqToHom_map, L₂.map_comp] at hnat
+  have hsrc : R₁.obj b = R₁.obj (L₁.obj (R₁.obj b)) := by
+    simpa only [Functor.comp_obj, Functor.id_obj] using (Functor.congr_obj hLR₁ (R₁.obj b)).symm
+  have hpull :
+      eqToHom (congrArg (fun x => L₂.obj (U_A.obj x)) hsrc) ≫
+        L₂.map (α.hom.app (L₁.obj (R₁.obj b))) =
+      L₂.map (α.hom.app b) ≫
+        eqToHom (congrArg (fun x => L₂.obj (R₂.obj (U_B.obj x))) hobj.symm) := by
+    have h1 := congrArg (fun f =>
+      eqToHom (congrArg (fun x => L₂.obj (U_A.obj x)) hsrc) ≫ f ≫
+        eqToHom (congrArg (fun x => L₂.obj (R₂.obj (U_B.obj x))) hobj.symm)) hnat
+    simpa only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp,
+      eqToHom_trans, Category.comp_id] using h1.symm
+  simp only [NatTrans.comp_app, Functor.whiskerRight_app, Functor.whiskerLeft_app]
+  rw [mateEquiv_symm_app_eq_eqToHom_map adj₁ adj₂ α hLR₁ hRL₂ hu₁ hc₂ (R₁.obj b),
+    ← Category.assoc (eqToHom _), hpull]
+  simp only [Category.assoc, ← L₂.map_comp_assoc, Iso.inv_hom_id_app, L₂.map_id,
+    Category.id_comp, eqToHom_trans]
+
+private theorem whiskerRight_mateEquiv_symm_comp_whiskerLeft_inv_eq
+    {A B C D' : Type*} [Category A] [Category B] [Category C] [Category D']
+    {L₁ : A ⥤ B} {R₁ : B ⥤ A} (adj₁ : L₁ ⊣ R₁)
+    {L₂ : C ⥤ D'} {R₂ : D' ⥤ C} (adj₂ : L₂ ⊣ R₂)
+    {U_A : A ⥤ C} {U_B : B ⥤ D'} (α : R₁ ⋙ U_A ≅ U_B ⋙ R₂)
+    (hLR₁ : L₁ ⋙ R₁ = 𝟭 A) (hLR₂ : L₂ ⋙ R₂ = 𝟭 C) (hRL₂ : R₂ ⋙ L₂ = 𝟭 D')
+    (hu₁ : adj₁.unit = eqToHom hLR₁.symm)
+    (hc₂ : adj₂.counit = eqToHom hRL₂)
+    (a : A) :
+    (Functor.whiskerRight ((mateEquiv adj₁ adj₂).symm α.hom) R₂ ≫
+      Functor.whiskerLeft L₁ α.inv).app a =
+      eqToHom (Functor.congr_obj hLR₂ (U_A.obj a)) ≫
+        eqToHom (congrArg U_A.obj (Functor.congr_obj hLR₁ a).symm) := by
+  have hnatL₂ := Functor.congr_hom hLR₂ (α.hom.app (L₁.obj a))
+  simp only [Functor.comp_map, Functor.id_map] at hnatL₂
+  simp only [NatTrans.comp_app, Functor.whiskerRight_app, Functor.whiskerLeft_app]
+  rw [mateEquiv_symm_app_eq_eqToHom_map adj₁ adj₂ α hLR₁ hRL₂ hu₁ hc₂ a,
+    R₂.map_comp, R₂.map_comp]
+  simp only [eqToHom_map, Category.assoc]
+  rw [hnatL₂]
+  simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp,
+    Iso.hom_inv_id_app, Functor.comp_obj, eqToHom_trans]
+  simp [Category.comp_id]
+
+/-- Transfer a pseudo double functor structure from `F : PseudoDoubleFunctor D E` to a strict
+prelax inverse `G : PrelaxDoubleFunctor E D` (so `F.comp G = id D` and `G.comp F = id E`) by
+applying doctrinal adjunction to `PrelaxAdjunction.ofCompEqId G F.toPrelaxDoubleFunctor hGF hFG`. -/
+-- Exposed so `toPrelaxDoubleFunctor`, `obj`, and `mapLoose` reduce in the dependent types of
+-- the comparison-cell lemmas.
+@[expose] noncomputable def PseudoDoubleFunctor.ofStrictPrelaxInverse
+    (F : PseudoDoubleFunctor D E) (G : PrelaxDoubleFunctor E D)
+    (hFG : F.toPrelaxDoubleFunctor.comp G = PrelaxDoubleFunctor.id D)
+    (hGF : G.comp F.toPrelaxDoubleFunctor = PrelaxDoubleFunctor.id E) :
+    PseudoDoubleFunctor E D :=
+  let adj : PrelaxAdjunction G F.toLax.toPrelaxDoubleFunctor :=
+    PrelaxAdjunction.ofCompEqId G F.toPrelaxDoubleFunctor hGF hFG
+  letI : IsIso adj.adj₁.unit := by
+    rw [PrelaxAdjunction.ofCompEqId_adj₁_unit]
+    exact (eqToIso (show 𝟭 (LooseArrow E) = G.mapLooseArrow ⋙ F.toLax.mapLooseArrow from
+      (congrArg PrelaxDoubleFunctor.mapLooseArrow hGF).symm)).isIso_hom
+  letI : IsIso adj.adj₁.counit := by
+    rw [PrelaxAdjunction.ofCompEqId_adj₁_counit]
+    exact (eqToIso (show F.toLax.mapLooseArrow ⋙ G.mapLooseArrow = 𝟭 (LooseArrow D) from
+      congrArg PrelaxDoubleFunctor.mapLooseArrow hFG)).isIso_hom
+  have hUnit : IsIso ((mateEquiv adj.adj₀ adj.adj₁).symm F.toLax.mapUnitNatTrans) :=
+    isIso_mateEquiv_symm_mapUnitNatTrans_of_isIso_adj₁_unit F.toLax adj
+  have hComp : IsIso ((mateEquiv adj.adjPair adj.adj₁).symm F.toLax.mapCompNatTrans) :=
+    isIso_mateEquiv_symm_mapCompNatTrans F.toLax adj
+  @PseudoDoubleFunctor.ofOplax _ _ _ _ _ _ (OplaxDoubleFunctor.ofLaxRightAdjoint F.toLax adj)
+    ((OplaxDoubleFunctor.isNormal_ofLaxRightAdjoint_iff F.toLax adj).mpr hUnit)
+    ((OplaxDoubleFunctor.isIsoCell_ofLaxRightAdjoint_mapComp_iff F.toLax adj).mpr hComp)
+
+@[simp]
+theorem PseudoDoubleFunctor.ofStrictPrelaxInverse_toPrelaxDoubleFunctor
+    (F : PseudoDoubleFunctor D E) (G : PrelaxDoubleFunctor E D)
+    (hFG : F.toPrelaxDoubleFunctor.comp G = PrelaxDoubleFunctor.id D)
+    (hGF : G.comp F.toPrelaxDoubleFunctor = PrelaxDoubleFunctor.id E) :
+    (F.ofStrictPrelaxInverse G hFG hGF).toPrelaxDoubleFunctor = G := (rfl)
+
+@[simp]
+theorem PseudoDoubleFunctor.ofStrictPrelaxInverse_toOplax
+    (F : PseudoDoubleFunctor D E) (G : PrelaxDoubleFunctor E D)
+    (hFG : F.toPrelaxDoubleFunctor.comp G = PrelaxDoubleFunctor.id D)
+    (hGF : G.comp F.toPrelaxDoubleFunctor = PrelaxDoubleFunctor.id E) :
+    (F.ofStrictPrelaxInverse G hFG hGF).toOplax =
+      OplaxDoubleFunctor.ofLaxRightAdjoint F.toLax
+        (PrelaxAdjunction.ofCompEqId G F.toPrelaxDoubleFunctor hGF hFG) := by
+  let adj : PrelaxAdjunction G F.toLax.toPrelaxDoubleFunctor :=
+    PrelaxAdjunction.ofCompEqId G F.toPrelaxDoubleFunctor hGF hFG
+  have : IsIso adj.adj₁.unit := by
+    rw [PrelaxAdjunction.ofCompEqId_adj₁_unit]
+    exact (eqToIso (show 𝟭 (LooseArrow E) = G.mapLooseArrow ⋙ F.toLax.mapLooseArrow from
+      (congrArg PrelaxDoubleFunctor.mapLooseArrow hGF).symm)).isIso_hom
+  have : IsIso adj.adj₁.counit := by
+    rw [PrelaxAdjunction.ofCompEqId_adj₁_counit]
+    exact (eqToIso (show F.toLax.mapLooseArrow ⋙ G.mapLooseArrow = 𝟭 (LooseArrow D) from
+      congrArg PrelaxDoubleFunctor.mapLooseArrow hFG)).isIso_hom
+  have hUnit : IsIso ((mateEquiv adj.adj₀ adj.adj₁).symm F.toLax.mapUnitNatTrans) :=
+    isIso_mateEquiv_symm_mapUnitNatTrans_of_isIso_adj₁_unit F.toLax adj
+  have hComp : IsIso ((mateEquiv adj.adjPair adj.adj₁).symm F.toLax.mapCompNatTrans) :=
+    isIso_mateEquiv_symm_mapCompNatTrans F.toLax adj
+  exact @PseudoDoubleFunctor.toOplax_ofOplax _ _ _ _ _ _
+    (OplaxDoubleFunctor.ofLaxRightAdjoint F.toLax adj)
+    ((OplaxDoubleFunctor.isNormal_ofLaxRightAdjoint_iff F.toLax adj).mpr hUnit)
+    ((OplaxDoubleFunctor.isIsoCell_ofLaxRightAdjoint_mapComp_iff F.toLax adj).mpr hComp)
+
+private theorem oplax_mapUnitNatTrans_heq {K₁ K₂ : OplaxDoubleFunctor E D} (h : K₁ = K₂) :
+    K₁.mapUnitNatTrans ≍ K₂.mapUnitNatTrans := by
+  subst h; rfl
+
+private theorem oplax_mapCompNatTrans_heq {K₁ K₂ : OplaxDoubleFunctor E D} (h : K₁ = K₂) :
+    K₁.mapCompNatTrans ≍ K₂.mapCompNatTrans := by
+  subst h; rfl
+
+private theorem ofStrictPrelaxInverse_mapUnitNatTrans
+    (F : PseudoDoubleFunctor D E) (G : PrelaxDoubleFunctor E D)
+    (hFG : F.toPrelaxDoubleFunctor.comp G = PrelaxDoubleFunctor.id D)
+    (hGF : G.comp F.toPrelaxDoubleFunctor = PrelaxDoubleFunctor.id E) :
+    (F.ofStrictPrelaxInverse G hFG hGF).toOplax.mapUnitNatTrans =
+      (mateEquiv (PrelaxAdjunction.ofCompEqId G F.toPrelaxDoubleFunctor hGF hFG).adj₀
+        (PrelaxAdjunction.ofCompEqId G F.toPrelaxDoubleFunctor hGF hFG).adj₁).symm
+        F.toLax.mapUnitNatTrans :=
+  eq_of_heq <|
+    (oplax_mapUnitNatTrans_heq
+      (PseudoDoubleFunctor.ofStrictPrelaxInverse_toOplax F G hFG hGF)).trans
+    (heq_of_eq (OplaxDoubleFunctor.ofLaxRightAdjoint_mapUnitNatTrans F.toLax
+      (PrelaxAdjunction.ofCompEqId G F.toPrelaxDoubleFunctor hGF hFG)))
+
+private theorem ofStrictPrelaxInverse_mapCompNatTrans
+    (F : PseudoDoubleFunctor D E) (G : PrelaxDoubleFunctor E D)
+    (hFG : F.toPrelaxDoubleFunctor.comp G = PrelaxDoubleFunctor.id D)
+    (hGF : G.comp F.toPrelaxDoubleFunctor = PrelaxDoubleFunctor.id E) :
+    (F.ofStrictPrelaxInverse G hFG hGF).toOplax.mapCompNatTrans =
+      (mateEquiv (PrelaxAdjunction.ofCompEqId G F.toPrelaxDoubleFunctor hGF hFG).adjPair
+        (PrelaxAdjunction.ofCompEqId G F.toPrelaxDoubleFunctor hGF hFG).adj₁).symm
+        F.toLax.mapCompNatTrans :=
+  eq_of_heq <|
+    (oplax_mapCompNatTrans_heq
+      (PseudoDoubleFunctor.ofStrictPrelaxInverse_toOplax F G hFG hGF)).trans
+    (heq_of_eq (OplaxDoubleFunctor.ofLaxRightAdjoint_mapCompNatTrans F.toLax
+      (PrelaxAdjunction.ofCompEqId G F.toPrelaxDoubleFunctor hGF hFG)))
+
+/-- Composing a pseudo double functor with the pseudo structure on its strict prelax inverse
+yields the identity pseudo double functor. -/
+@[simp]
+theorem PseudoDoubleFunctor.comp_ofStrictPrelaxInverse
+    (F : PseudoDoubleFunctor D E) (G : PrelaxDoubleFunctor E D)
+    (hFG : F.toPrelaxDoubleFunctor.comp G = PrelaxDoubleFunctor.id D)
+    (hGF : G.comp F.toPrelaxDoubleFunctor = PrelaxDoubleFunctor.id E) :
+    F.comp (F.ofStrictPrelaxInverse G hFG hGF) = PseudoDoubleFunctor.id D := by
+  let G' := F.ofStrictPrelaxInverse G hFG hGF
+  let adj : PrelaxAdjunction G F.toLax.toPrelaxDoubleFunctor :=
+    PrelaxAdjunction.ofCompEqId G F.toPrelaxDoubleFunctor hGF hFG
+  apply PseudoDoubleFunctor.ext_toOplax
+  rw [PseudoDoubleFunctor.comp_toOplax, PseudoDoubleFunctor.id_toOplax]
+  refine OplaxDoubleFunctor.hext hFG (fun a => ?_) (fun {a b c} m n => ?_)
+  · have hc := cell_heq_cellId_of_eq_eqToHom_comp _ _ _ (show
+        (F.toOplax.comp G'.toOplax).mapUnitNatTrans.app a =
+          eqToHom (Functor.congr_obj (congrArg PrelaxDoubleFunctor.mapLooseArrow hFG)
+              ((PseudoDoubleCategory.unit D).obj a)) ≫
+            eqToHom (congrArg (PseudoDoubleCategory.unit D).obj
+              (Functor.congr_obj (congrArg PrelaxDoubleFunctor.toFunctor hFG) a).symm) by
+      rw [OplaxDoubleFunctor.comp_mapUnitNatTrans,
+        ofStrictPrelaxInverse_mapUnitNatTrans F G hFG hGF,
+        ← F.mapUnitNatIso_inv, ← F.mapUnitNatIso_hom]
+      exact whiskerRight_inv_comp_whiskerLeft_mateEquiv_symm_eq adj.adj₀ adj.adj₁
+        F.mapUnitNatIso (congrArg PrelaxDoubleFunctor.toFunctor hGF)
+        (congrArg PrelaxDoubleFunctor.toFunctor hFG)
+        (congrArg PrelaxDoubleFunctor.mapLooseArrow hFG)
+        (PrelaxAdjunction.ofCompEqId_adj₀_unit _ _ _ _)
+        (PrelaxAdjunction.ofCompEqId_adj₁_counit _ _ _ _) a)
+    rw [OplaxDoubleFunctor.mapUnitNatTrans_app] at hc
+    rw [OplaxDoubleFunctor.id_mapUnit]
+    exact hc
+  · have hc := cell_heq_cellId_of_eq_eqToHom_comp _ _ _ (show
+        (F.toOplax.comp G'.toOplax).mapCompNatTrans.app ⟨a, b, c, m, n⟩ =
+          eqToHom (Functor.congr_obj (congrArg PrelaxDoubleFunctor.mapLooseArrow hFG)
+              ((PseudoDoubleCategory.hcompFunctor D).obj ⟨a, b, c, m, n⟩)) ≫
+            eqToHom (congrArg (PseudoDoubleCategory.hcompFunctor D).obj
+              (Functor.congr_obj (congrArg PrelaxDoubleFunctor.mapComposablePair hFG)
+                ⟨a, b, c, m, n⟩).symm) by
+      rw [OplaxDoubleFunctor.comp_mapCompNatTrans,
+        ofStrictPrelaxInverse_mapCompNatTrans F G hFG hGF,
+        ← F.mapCompNatIso_inv, ← F.mapCompNatIso_hom]
+      exact whiskerRight_inv_comp_whiskerLeft_mateEquiv_symm_eq adj.adjPair adj.adj₁
+        F.mapCompNatIso (congrArg PrelaxDoubleFunctor.mapComposablePair hGF)
+        (congrArg PrelaxDoubleFunctor.mapComposablePair hFG)
+        (congrArg PrelaxDoubleFunctor.mapLooseArrow hFG)
+        (PrelaxAdjunction.ofCompEqId_adjPair_unit _ _ _ _)
+        (PrelaxAdjunction.ofCompEqId_adj₁_counit _ _ _ _) ⟨a, b, c, m, n⟩)
+    rw [OplaxDoubleFunctor.mapCompNatTrans_app] at hc
+    rw [OplaxDoubleFunctor.id_mapComp]
+    exact hc
+
+/-- Composing the pseudo structure on a strict prelax inverse with the original pseudo double
+functor yields the identity pseudo double functor. -/
+@[simp]
+theorem PseudoDoubleFunctor.ofStrictPrelaxInverse_comp
+    (F : PseudoDoubleFunctor D E) (G : PrelaxDoubleFunctor E D)
+    (hFG : F.toPrelaxDoubleFunctor.comp G = PrelaxDoubleFunctor.id D)
+    (hGF : G.comp F.toPrelaxDoubleFunctor = PrelaxDoubleFunctor.id E) :
+    (F.ofStrictPrelaxInverse G hFG hGF).comp F = PseudoDoubleFunctor.id E := by
+  let G' := F.ofStrictPrelaxInverse G hFG hGF
+  let adj : PrelaxAdjunction G F.toLax.toPrelaxDoubleFunctor :=
+    PrelaxAdjunction.ofCompEqId G F.toPrelaxDoubleFunctor hGF hFG
+  apply PseudoDoubleFunctor.ext_toOplax
+  rw [PseudoDoubleFunctor.comp_toOplax, PseudoDoubleFunctor.id_toOplax]
+  refine OplaxDoubleFunctor.hext hGF (fun b => ?_) (fun {a b c} m n => ?_)
+  · have hc := cell_heq_cellId_of_eq_eqToHom_comp _ _ _ (show
+        (G'.toOplax.comp F.toOplax).mapUnitNatTrans.app b =
+          eqToHom (Functor.congr_obj (congrArg PrelaxDoubleFunctor.mapLooseArrow hGF)
+              ((PseudoDoubleCategory.unit E).obj b)) ≫
+            eqToHom (congrArg (PseudoDoubleCategory.unit E).obj
+              (Functor.congr_obj (congrArg PrelaxDoubleFunctor.toFunctor hGF) b).symm) by
+      rw [OplaxDoubleFunctor.comp_mapUnitNatTrans,
+        ofStrictPrelaxInverse_mapUnitNatTrans F G hFG hGF,
+        ← F.mapUnitNatIso_inv, ← F.mapUnitNatIso_hom]
+      exact whiskerRight_mateEquiv_symm_comp_whiskerLeft_inv_eq adj.adj₀ adj.adj₁
+        F.mapUnitNatIso (congrArg PrelaxDoubleFunctor.toFunctor hGF)
+        (congrArg PrelaxDoubleFunctor.mapLooseArrow hGF)
+        (congrArg PrelaxDoubleFunctor.mapLooseArrow hFG)
+        (PrelaxAdjunction.ofCompEqId_adj₀_unit _ _ _ _)
+        (PrelaxAdjunction.ofCompEqId_adj₁_counit _ _ _ _) b)
+    rw [OplaxDoubleFunctor.mapUnitNatTrans_app] at hc
+    rw [OplaxDoubleFunctor.id_mapUnit]
+    exact hc
+  · have hc := cell_heq_cellId_of_eq_eqToHom_comp _ _ _ (show
+        (G'.toOplax.comp F.toOplax).mapCompNatTrans.app ⟨a, b, c, m, n⟩ =
+          eqToHom (Functor.congr_obj (congrArg PrelaxDoubleFunctor.mapLooseArrow hGF)
+              ((PseudoDoubleCategory.hcompFunctor E).obj ⟨a, b, c, m, n⟩)) ≫
+            eqToHom (congrArg (PseudoDoubleCategory.hcompFunctor E).obj
+              (Functor.congr_obj (congrArg PrelaxDoubleFunctor.mapComposablePair hGF)
+                ⟨a, b, c, m, n⟩).symm) by
+      rw [OplaxDoubleFunctor.comp_mapCompNatTrans,
+        ofStrictPrelaxInverse_mapCompNatTrans F G hFG hGF,
+        ← F.mapCompNatIso_inv, ← F.mapCompNatIso_hom]
+      exact whiskerRight_mateEquiv_symm_comp_whiskerLeft_inv_eq adj.adjPair adj.adj₁
+        F.mapCompNatIso (congrArg PrelaxDoubleFunctor.mapComposablePair hGF)
+        (congrArg PrelaxDoubleFunctor.mapLooseArrow hGF)
+        (congrArg PrelaxDoubleFunctor.mapLooseArrow hFG)
+        (PrelaxAdjunction.ofCompEqId_adjPair_unit _ _ _ _)
+        (PrelaxAdjunction.ofCompEqId_adj₁_counit _ _ _ _) ⟨a, b, c, m, n⟩)
+    rw [OplaxDoubleFunctor.mapCompNatTrans_app] at hc
+    rw [OplaxDoubleFunctor.id_mapComp]
+    exact hc
+
+/-- The inverse unit comparison of `ofStrictPrelaxInverse` is `G` applied to the unit comparison
+of `F`. -/
+theorem PseudoDoubleFunctor.ofStrictPrelaxInverse_mapUnit_inv_heq
+    (F : PseudoDoubleFunctor D E) (G : PrelaxDoubleFunctor E D)
+    (hFG : F.toPrelaxDoubleFunctor.comp G = PrelaxDoubleFunctor.id D)
+    (hGF : G.comp F.toPrelaxDoubleFunctor = PrelaxDoubleFunctor.id E) (b : E) :
+    ((F.ofStrictPrelaxInverse G hFG hGF).mapUnit b).inv ≍
+      G.mapGlobular (F.mapUnit (G.obj b)).hom := by
+  let adj : PrelaxAdjunction G F.toPrelaxDoubleFunctor :=
+    PrelaxAdjunction.ofCompEqId G F.toPrelaxDoubleFunctor hGF hFG
+  have hnt := mateEquiv_symm_app_eq_eqToHom_map adj.adj₀ adj.adj₁ F.mapUnitNatIso
+    (congrArg PrelaxDoubleFunctor.toFunctor hGF)
+    (congrArg PrelaxDoubleFunctor.mapLooseArrow hFG)
+    (PrelaxAdjunction.ofCompEqId_adj₀_unit _ _ _ _)
+    (PrelaxAdjunction.ofCompEqId_adj₁_counit _ _ _ _) b
+  have hc : (((mateEquiv adj.adj₀ adj.adj₁).symm F.mapUnitNatIso.hom).app b).cell ≍
+      (G.mapLooseArrow.map (F.mapUnitNatIso.hom.app (G.obj b))).cell := by
+    rw [hnt]
+    exact cell_eqToHom_comp_eqToHom_heq _ _
+      (G.mapLooseArrow.map (F.mapUnitNatIso.hom.app (G.obj b)))
+  rw [F.mapUnitNatIso_hom] at hc
+  dsimp only [adj] at hc
+  rw [← ofStrictPrelaxInverse_mapUnitNatTrans F G hFG hGF,
+    OplaxDoubleFunctor.mapUnitNatTrans_app, PseudoDoubleFunctor.toOplax_mapUnit] at hc
+  refine hc.trans ?_
+  rw [PrelaxDoubleFunctor.mapLooseArrow_map,
+    LaxDoubleFunctor.mapUnitNatTrans_app, PseudoDoubleFunctor.toLax_mapUnit,
+    PrelaxDoubleFunctor.mapGlobular_def]
+  exact (Cell.cast_heq _ _ _).symm
+
+/-- The unit comparison of `ofStrictPrelaxInverse` is `G` applied to the inverse unit comparison
+of `F`. -/
+theorem PseudoDoubleFunctor.ofStrictPrelaxInverse_mapUnit_hom_heq
+    (F : PseudoDoubleFunctor D E) (G : PrelaxDoubleFunctor E D)
+    (hFG : F.toPrelaxDoubleFunctor.comp G = PrelaxDoubleFunctor.id D)
+    (hGF : G.comp F.toPrelaxDoubleFunctor = PrelaxDoubleFunctor.id E) (b : E) :
+    ((F.ofStrictPrelaxInverse G hFG hGF).mapUnit b).hom ≍
+      G.mapGlobular (F.mapUnit (G.obj b)).inv := by
+  have hm : G.mapLoose (F.mapLoose (looseId (G.obj b))) ≍ looseId (G.obj b) :=
+    congr_arg_heq (fun H : PrelaxDoubleFunctor D D => H.mapLoose (looseId (G.obj b))) hFG
+  have hdom : G.obj (F.obj (G.obj b)) = G.obj b :=
+    Functor.congr_obj (congrArg PrelaxDoubleFunctor.toFunctor hFG) (G.obj b)
+  have hcod : F.obj (G.obj b) = b :=
+    Functor.congr_obj (congrArg PrelaxDoubleFunctor.toFunctor hGF) b
+  have htgt : G.mapLoose (looseId b) ≍ G.mapLoose (looseId (F.obj (G.obj b))) :=
+    (fun {x y : E} (h : x = y) => show G.mapLoose (looseId x) ≍ G.mapLoose (looseId y) from by
+      subst h; rfl) hcod.symm
+  refine (globularIso_hom_heq_of_inv_heq hdom.symm hdom.symm
+    hm.symm htgt
+    ((F.ofStrictPrelaxInverse G hFG hGF).mapUnit b)
+    (G.mapGlobularIso (F.mapUnit (G.obj b)).symm) ?_).trans ?_
+  · rw [PrelaxDoubleFunctor.mapGlobularIso_inv, CellIso.symm_inv]
+    exact PseudoDoubleFunctor.ofStrictPrelaxInverse_mapUnit_inv_heq F G hFG hGF b
+  · rw [PrelaxDoubleFunctor.mapGlobularIso_hom, CellIso.symm_hom]
+
+/-- The inverse composition comparison of `ofStrictPrelaxInverse` is `G` applied to the
+composition comparison of `F`. -/
+theorem PseudoDoubleFunctor.ofStrictPrelaxInverse_mapComp_inv_heq
+    (F : PseudoDoubleFunctor D E) (G : PrelaxDoubleFunctor E D)
+    (hFG : F.toPrelaxDoubleFunctor.comp G = PrelaxDoubleFunctor.id D)
+    (hGF : G.comp F.toPrelaxDoubleFunctor = PrelaxDoubleFunctor.id E)
+    {a b c : E} (m : Loose a b) (n : Loose b c) :
+    ((F.ofStrictPrelaxInverse G hFG hGF).mapComp m n).inv ≍
+      G.mapGlobular (F.mapComp (G.mapLoose m) (G.mapLoose n)).hom := by
+  let adj : PrelaxAdjunction G F.toPrelaxDoubleFunctor :=
+    PrelaxAdjunction.ofCompEqId G F.toPrelaxDoubleFunctor hGF hFG
+  let Y : LooseArrow.ComposablePair E := ⟨a, b, c, m, n⟩
+  have hnt := mateEquiv_symm_app_eq_eqToHom_map adj.adjPair adj.adj₁ F.mapCompNatIso
+    (congrArg PrelaxDoubleFunctor.mapComposablePair hGF)
+    (congrArg PrelaxDoubleFunctor.mapLooseArrow hFG)
+    (PrelaxAdjunction.ofCompEqId_adjPair_unit _ _ _ _)
+    (PrelaxAdjunction.ofCompEqId_adj₁_counit _ _ _ _) Y
+  have hc : (((mateEquiv adj.adjPair adj.adj₁).symm F.mapCompNatIso.hom).app Y).cell ≍
+      (G.mapLooseArrow.map (F.mapCompNatIso.hom.app (G.mapComposablePair.obj Y))).cell := by
+    rw [hnt]
+    exact cell_eqToHom_comp_eqToHom_heq _ _
+      (G.mapLooseArrow.map (F.mapCompNatIso.hom.app (G.mapComposablePair.obj Y)))
+  rw [F.mapCompNatIso_hom] at hc
+  dsimp only [adj] at hc
+  rw [← ofStrictPrelaxInverse_mapCompNatTrans F G hFG hGF,
+    OplaxDoubleFunctor.mapCompNatTrans_app, PseudoDoubleFunctor.toOplax_mapComp] at hc
+  refine hc.trans ?_
+  rw [PrelaxDoubleFunctor.mapLooseArrow_map,
+    LaxDoubleFunctor.mapCompNatTrans_app, PseudoDoubleFunctor.toLax_mapComp,
+    PrelaxDoubleFunctor.mapGlobular_def]
+  exact (Cell.cast_heq _ _ _).symm
+
+private theorem looseComp_heq_of_heq {a₁ b₁ c₁ a₂ b₂ c₂ : D}
+    (ha : a₁ = a₂) (hb : b₁ = b₂) (hc : c₁ = c₂)
+    {m₁ : Loose a₁ b₁} {m₂ : Loose a₂ b₂} {n₁ : Loose b₁ c₁} {n₂ : Loose b₂ c₂}
+    (hm : m₁ ≍ m₂) (hn : n₁ ≍ n₂) : m₁ ⊙ n₁ ≍ m₂ ⊙ n₂ := by
+  subst ha hb hc
+  obtain rfl := eq_of_heq hm
+  obtain rfl := eq_of_heq hn
+  rfl
+
+private theorem mapLoose_heq_of_heq (G : PrelaxDoubleFunctor E D)
+    {a₁ b₁ a₂ b₂ : E} (ha : a₁ = a₂) (hb : b₁ = b₂)
+    {m₁ : Loose a₁ b₁} {m₂ : Loose a₂ b₂} (hm : m₁ ≍ m₂) :
+    G.mapLoose m₁ ≍ G.mapLoose m₂ := by
+  subst ha hb
+  obtain rfl := eq_of_heq hm
+  rfl
+
+/-- The composition comparison of `ofStrictPrelaxInverse` is `G` applied to the inverse
+composition comparison of `F`. -/
+theorem PseudoDoubleFunctor.ofStrictPrelaxInverse_mapComp_hom_heq
+    (F : PseudoDoubleFunctor D E) (G : PrelaxDoubleFunctor E D)
+    (hFG : F.toPrelaxDoubleFunctor.comp G = PrelaxDoubleFunctor.id D)
+    (hGF : G.comp F.toPrelaxDoubleFunctor = PrelaxDoubleFunctor.id E)
+    {a b c : E} (m : Loose a b) (n : Loose b c) :
+    ((F.ofStrictPrelaxInverse G hFG hGF).mapComp m n).hom ≍
+      G.mapGlobular (F.mapComp (G.mapLoose m) (G.mapLoose n)).inv := by
+  have hdomA : G.obj (F.obj (G.obj a)) = G.obj a :=
+    Functor.congr_obj (congrArg PrelaxDoubleFunctor.toFunctor hFG) (G.obj a)
+  have hdomC : G.obj (F.obj (G.obj c)) = G.obj c :=
+    Functor.congr_obj (congrArg PrelaxDoubleFunctor.toFunctor hFG) (G.obj c)
+  have hcodA : F.obj (G.obj a) = a :=
+    Functor.congr_obj (congrArg PrelaxDoubleFunctor.toFunctor hGF) a
+  have hcodB : F.obj (G.obj b) = b :=
+    Functor.congr_obj (congrArg PrelaxDoubleFunctor.toFunctor hGF) b
+  have hcodC : F.obj (G.obj c) = c :=
+    Functor.congr_obj (congrArg PrelaxDoubleFunctor.toFunctor hGF) c
+  have hsrc : G.mapLoose m ⊙ G.mapLoose n ≍
+      G.mapLoose (F.mapLoose (G.mapLoose m ⊙ G.mapLoose n)) :=
+    (congr_arg_heq (fun H : PrelaxDoubleFunctor D D =>
+      H.mapLoose (G.mapLoose m ⊙ G.mapLoose n)) hFG).symm
+  have hm' : F.mapLoose (G.mapLoose m) ≍ m :=
+    congr_arg_heq (fun H : PrelaxDoubleFunctor E E => H.mapLoose m) hGF
+  have hn' : F.mapLoose (G.mapLoose n) ≍ n :=
+    congr_arg_heq (fun H : PrelaxDoubleFunctor E E => H.mapLoose n) hGF
+  have htgt : G.mapLoose (m ⊙ n) ≍
+      G.mapLoose (F.mapLoose (G.mapLoose m) ⊙ F.mapLoose (G.mapLoose n)) :=
+    (mapLoose_heq_of_heq G hcodA hcodC
+      (looseComp_heq_of_heq hcodA hcodB hcodC hm' hn')).symm
+  refine (globularIso_hom_heq_of_inv_heq hdomA.symm hdomC.symm hsrc htgt
+    ((F.ofStrictPrelaxInverse G hFG hGF).mapComp m n)
+    (G.mapGlobularIso (F.mapComp (G.mapLoose m) (G.mapLoose n)).symm) ?_).trans
+    (heq_of_eq (by rw [PrelaxDoubleFunctor.mapGlobularIso_hom, CellIso.symm_hom]))
+  rw [PrelaxDoubleFunctor.mapGlobularIso_inv, CellIso.symm_inv]
+  exact PseudoDoubleFunctor.ofStrictPrelaxInverse_mapComp_inv_heq F G hFG hGF m n
+
+end StrictInverse
 
 end
 
