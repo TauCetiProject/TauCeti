@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.NodalDomain
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.CosPiMulDiv
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
@@ -33,8 +34,6 @@ polynomial, and which has as many elements as the vertex count, is the whole Lap
 - `SimpleGraph.lapMatrix_pathGraph_mulVec_pathCosVec` : the cosine vectors are eigenvectors.
 - `SimpleGraph.dotProduct_mulVec_lapMatrix_pathGraph` : the quadratic form of `L(Pₘ₊₁)` is the
   sum of the squares of the `m` consecutive differences.
-- `SimpleGraph.strictMonoOn_two_sub_two_mul_cos` : the values `2 - 2 cos (π j / n)` increase
-  strictly with `j ≤ n`.
 - `SimpleGraph.lapSpectrum_pathGraph` : `L(Pₙ)` has spectrum `{2 - 2 cos (π j / n) | j < n}`.
 - `SimpleGraph.algebraicConnectivity_pathGraph` : `a(Pₙ) = 2 - 2 cos (π / n)` for `n ≥ 2`.
 - `SimpleGraph.card_filter_lapEigenvalues_pathGraph_lt` : exactly `j` Laplacian eigenvalues of
@@ -164,25 +163,6 @@ theorem dotProduct_mulVec_lapMatrix_pathGraph {R : Type*} [Ring R] {m : ℕ} (x 
   rw [dotProduct_mulVec_lapMatrix_self, sum_edgeFinset_pathGraph_add_one]
   refine sum_congr rfl fun k _ ↦ ?_
   rw [Sym2.lift_mk, ← neg_sub, neg_sq]
-
-/-- The path Laplacian values `2 - 2 cos (π j / n)` are strictly increasing in `j ≤ n`, since
-`cos` is strictly antitone on `[0, π]`. -/
-theorem strictMonoOn_two_sub_two_mul_cos (n : ℕ) :
-    StrictMonoOn (fun j : ℕ => 2 - 2 * cos (π * j / n)) (Set.Iic n) := by
-  intro a ha b hb hab
-  have hn0 : (0 : ℝ) < n := by exact_mod_cast (Nat.zero_lt_of_lt hab).trans_le hb
-  have hI : ∀ k : ℕ, k ≤ n → π * k / n ∈ Set.Icc 0 π := by
-    intro k hk
-    refine ⟨by positivity, ?_⟩
-    rw [div_le_iff₀ hn0]
-    have hk' : (k : ℝ) ≤ n := by exact_mod_cast hk
-    exact (mul_le_mul_iff_right₀ pi_pos).2 hk'
-  have hangle : π * a / n < π * b / n := by
-    rw [div_lt_div_iff_of_pos_right hn0]
-    have hab' : (a : ℝ) < b := by exact_mod_cast hab
-    exact (mul_lt_mul_iff_right₀ pi_pos).2 hab'
-  have hcos := Real.strictAntiOn_cos (hI a ha) (hI b hb) hangle
-  linarith
 
 /-- **The Laplacian spectrum of the path** (Brouwer–Haemers, §1.4.4): `L(Pₙ)` has the `n`
 simple eigenvalues `2 - 2 cos (π j / n)` for `j = 0, …, n - 1`. -/

@@ -80,24 +80,17 @@ theorem rw1_eigenvalue_four :
       ![0, (3 - √5) / 2, (5 - √5) / 2, (3 + √5) / 2, (5 + √5) / 2] := by
   have h5 : √5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
   have h1 : cos (π / 5) = (1 + √5) / 4 := cos_pi_div_five
-  have h2 : cos (2 * (π / 5)) = (√5 - 1) / 4 := by
-    rw [cos_two_mul, h1]
+  have h2 : cos (π * 2 / 5) = (√5 - 1) / 4 := by
+    rw [mul_div_right_comm, mul_comm, cos_two_mul, h1]
     linear_combination h5 / 8
+  have h3 : cos (π * 3 / 5) = -((√5 - 1) / 4) := by
+    rw [← h2, ← cos_pi_sub]
+    ring_nf
+  have h4 : cos (π * 4 / 5) = -((1 + √5) / 4) := by
+    rw [← h1, ← cos_pi_sub]
+    ring_nf
   funext k
-  fin_cases k
-  · simp
-  · change 1 * (2 - 2 * cos (π * ((1 : ℕ) : ℝ) / ((4 : ℕ) + 1))) = (3 - √5) / 2
-    rw [show π * ((1 : ℕ) : ℝ) / ((4 : ℕ) + 1) = π / 5 by norm_num, h1]
-    ring
-  · change 1 * (2 - 2 * cos (π * ((2 : ℕ) : ℝ) / ((4 : ℕ) + 1))) = (5 - √5) / 2
-    rw [show π * ((2 : ℕ) : ℝ) / ((4 : ℕ) + 1) = 2 * (π / 5) by norm_num; ring, h2]
-    ring
-  · change 1 * (2 - 2 * cos (π * ((3 : ℕ) : ℝ) / ((4 : ℕ) + 1))) = (3 + √5) / 2
-    rw [show π * ((3 : ℕ) : ℝ) / ((4 : ℕ) + 1) = π - 2 * (π / 5) by norm_num; ring, cos_pi_sub, h2]
-    ring
-  · change 1 * (2 - 2 * cos (π * ((4 : ℕ) : ℝ) / ((4 : ℕ) + 1))) = (5 + √5) / 2
-    rw [show π * ((4 : ℕ) : ℝ) / ((4 : ℕ) + 1) = π - π / 5 by norm_num; ring, cos_pi_sub, h1]
-    ring
+  fin_cases k <;> norm_num [h1, h2, h3, h4] <;> ring
 
 /-- For `κ = 0` the rank is `0` and the generalized determinant is `1`. For `n ≥ 1` these are not
 the values `n` and `0 ^ n (n + 1)`. -/

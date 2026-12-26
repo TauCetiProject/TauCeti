@@ -187,7 +187,7 @@ theorem rw1Precision_mulVec_pathCosVec (n : ℕ) (κ : ℝ) (k : ℕ) :
 
 /-- **The eigenvalues of the first-order random walk** are the numbers
 `κ (2 - 2 cos (π k / (n + 1)))` with `k ≤ n`. For `κ ≠ 0` they are different, see
-`SimpleGraph.strictMonoOn_two_sub_two_mul_cos`. -/
+`Real.strictMonoOn_two_sub_two_mul_cos`. -/
 theorem spectrum_rw1Precision (n : ℕ) (κ : ℝ) :
     spectrum ℝ (rw1Precision n κ) =
       (fun k : ℕ ↦ κ * (2 - 2 * cos (π * k / (n + 1)))) '' Set.Iic n := by
