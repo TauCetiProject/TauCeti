@@ -59,7 +59,8 @@ remainder bound `TauCeti.abs_sub_taylorWithinEval_le` along the segment `[0, 1]`
 * `ContDiffAt.isBigO_sub_sub_sum_iteratedDeriv_of_hasDerivAt`: the expansion of a primitive of a
   `C^n` curve, in terms of the derivatives of that curve.
 * `ContDiffAt.isBigO_quadrature`: the expansion in `h` of the error of a quadrature formula
-  `u 0 + h • ∑ j, β j • v (c j * h)` for the primitive `u` of a `C^p` curve `v`.
+  `u 0 + h • ∑ j, β j • v (c j * h)` with finitely many nodes, for the primitive
+  `u` of a `C^p` curve `v`.
 -/
 
 public section
@@ -421,11 +422,12 @@ theorem ContDiffAt.isBigO_sub_sub_sum_iteratedDeriv_of_hasDerivAt {u v : ℝ →
 
 open Finset Asymptotics Filter in
 /-- **The error of a quadrature formula.** For a curve `u` with `u' = v` near `0` and `v` of
-class `C^p` at `0`, the error of the formula `u 0 + h • ∑ j, β j • v (c j * h)` as an
-approximation of `u (θ * h)` has the Taylor coefficients
+class `C^p` at `0`, the error of the formula `u 0 + h • ∑ j, β j • v (c j * h)`, with weights `β`
+and nodes `c` indexed by a finite type, as an approximation of `u (θ * h)` has the Taylor
+coefficients
 `θ ^ (m + 1) / (m + 1)! - ∑ j, β j * c j ^ m / m!`. -/
-theorem ContDiffAt.isBigO_quadrature {s : ℕ} {u v : ℝ → F} {p : ℕ}
-    (hu : ∀ᶠ t in 𝓝 0, HasDerivAt u (v t) t) (hv : ContDiffAt ℝ p v 0) (β c : Fin s → ℝ) (θ : ℝ) :
+theorem ContDiffAt.isBigO_quadrature {ι : Type*} [Fintype ι] {u v : ℝ → F} {p : ℕ}
+    (hu : ∀ᶠ t in 𝓝 0, HasDerivAt u (v t) t) (hv : ContDiffAt ℝ p v 0) (β c : ι → ℝ) (θ : ℝ) :
     (fun h ↦ u (θ * h) - (u 0 + h • ∑ j, β j • v (c j * h)) - ∑ m ∈ range p,
       h ^ (m + 1) • (θ ^ (m + 1) / (m + 1)! - (∑ j, β j * c j ^ m) / (m ! : ℝ)) •
         iteratedDeriv m v 0)
@@ -438,7 +440,7 @@ theorem ContDiffAt.isBigO_quadrature {s : ℕ} {u v : ℝ → F} {p : ℕ}
   have hT' := hv.isBigO_sub_sub_sum_iteratedDeriv_of_hasDerivAt hu
   simp only [sub_zero] at hT hT'
   have h1 := (hT'.comp_tendsto (hmul θ)).trans (hpow θ _)
-  have h2 (j : Fin s) := ((hT.comp_tendsto (hmul (c j))).trans (hpow (c j) _)).const_smul_left (β j)
+  have h2 (j : ι) := ((hT.comp_tendsto (hmul (c j))).trans (hpow (c j) _)).const_smul_left (β j)
   have h3 := (isBigO_refl (fun h : ℝ ↦ h) (𝓝 0)).smul (IsBigO.fun_sum (s := univ) fun j _ ↦ h2 j)
   refine (h1.sub (h3.congr_right fun h ↦ (pow_succ' h p).symm)).congr_left fun h ↦ ?_
   have hswap : h • ∑ j, β j • ∑ m ∈ range p, (c j * h) ^ m • (m ! : ℝ)⁻¹ • iteratedDeriv m v 0 =

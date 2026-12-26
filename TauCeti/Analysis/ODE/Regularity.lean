@@ -21,7 +21,8 @@ derivative over a right-hand side that is already differentiable on its range. T
 set is arbitrary, so the result also applies at closed interval endpoints. It holds over any
 nontrivially normed field and for finite or infinite order of differentiability. At a single
 point, a solution near `t₀` of `f' = v(f)` is `C^(n + 1)` at `t₀` when `v` is `C^n` at `f t₀`
-(`TauCeti.contDiffAt_succ_of_hasDerivAt_comp`).
+(`TauCeti.contDiffAt_succ_of_hasDerivAt_comp`), and `g ∘ f` is `C^n` at `t₀` when `g` is also `C^n`
+at `f t₀` (`TauCeti.contDiffAt_comp_of_hasDerivAt_comp`).
 A solution of a time-dependent equation `x' = X(t, x)` with a jointly `C^n` right-hand side is
 `C^(n + 1)` (`TauCeti.contDiff_succ_of_hasDerivAt`); in particular it is `C¹` when the right-hand
 side is jointly continuous (`TauCeti.contDiff_one_of_hasDerivAt`).
@@ -171,14 +172,14 @@ theorem contDiffAt_succ_of_hasDerivAt_comp {𝕜 F : Type*} [NontriviallyNormedF
   | coe m => exact key m le_rfl
 
 /-- If `f' = v (f)` near `t₀` and both `g` and `v` are `C^n` at `f t₀`, then `g ∘ f` is `C^n` at
-`t₀`. -/
+`t₀`. The order `n` may be infinite. -/
 theorem contDiffAt_comp_of_hasDerivAt_comp {𝕜 F G : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
-    {n : ℕ} {f : 𝕜 → F} {v : F → F} {g : F → G} {t₀ : 𝕜}
+    {n : ℕ∞} {f : 𝕜 → F} {v : F → F} {g : F → G} {t₀ : 𝕜}
     (hg : ContDiffAt 𝕜 n g (f t₀)) (hv : ContDiffAt 𝕜 n v (f t₀))
     (hf : ∀ᶠ t in 𝓝 t₀, HasDerivAt f (v (f t)) t) :
     ContDiffAt 𝕜 n (g ∘ f) t₀ :=
-  hg.comp t₀ ((contDiffAt_succ_of_hasDerivAt_comp (n := n) hv hf).of_le (mod_cast n.le_succ))
+  hg.comp t₀ ((contDiffAt_succ_of_hasDerivAt_comp hv hf).of_le le_self_add)
 
 /-- A solution of a time-dependent first-order equation `x' = X(t, x)` with a jointly `C^n`
 right-hand side is `C^(n + 1)`: the curve `t ↦ (t, x t)` solves the autonomous equation of the

@@ -111,8 +111,8 @@ resolvent-type functions, which are `O(1 / y)` there.
   whenever `n ≤ m`.
 * `Asymptotics.isBigO_pow_pow_nhds_zero_of_le`: `x ^ m = O(x ^ n)` at the origin of a normed
   division ring whenever `n ≤ m`.
-* `Asymptotics.isBigO_smul_sum`: if each `w i` is `O(h ^ n)` at `0`, then
-  `h • ∑ i, a i • w i h` is `O(h ^ (n + 1))`.
+* `Asymptotics.isBigO_smul_sum`: if each `w i` is `O(h ^ n)` along a filter on a normed division
+  ring, then `h • ∑ i, a i • w i h` is `O(h ^ (n + 1))` along it.
 * `Asymptotics.IsBigO.norm_pow_of_tendsto_zero`: if `f = O(g)` and `g → 0`, then
   `‖f‖ ^ m = O(g ^ n)` for `n ≤ m`.
 * `Asymptotics.isBigO_norm_of_isBigO_sub_norm_pow`: `w x - x = O(‖x‖ ^ k)` at the origin with
@@ -243,12 +243,13 @@ theorem isBigO_pow_pow_nhds_zero_of_le {𝕜 : Type*} [NormedDivisionRing 𝕜] 
   isBigO_norm_norm.1 <| by
     simpa only [norm_pow] using isBigO_norm_pow_norm_pow_nhds_zero_of_le (E := 𝕜) h
 
-/-- If each `w i` is `O(h ^ n)` at `0`, then `h • ∑ i, a i • w i h` is `O(h ^ (n + 1))`. -/
-theorem isBigO_smul_sum {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] {ι : Type*}
-    [Fintype ι] {w : ι → ℝ → X} {n : ℕ} (a : ι → ℝ)
-    (hw : ∀ i, w i =O[𝓝 0] fun h ↦ h ^ n) :
-    (fun h ↦ h • ∑ i, a i • w i h) =O[𝓝 0] fun h ↦ h ^ (n + 1) :=
-  ((isBigO_refl (fun h : ℝ ↦ h) (𝓝 0)).smul (IsBigO.fun_sum (s := Finset.univ) fun i _ ↦
+/-- If each `w i` is `O(h ^ n)` along a filter `l` on a normed division ring, then
+`h • ∑ i, a i • w i h` is `O(h ^ (n + 1))` along `l`. -/
+theorem isBigO_smul_sum {𝕜 X : Type*} [NormedDivisionRing 𝕜] [SeminormedAddCommGroup X]
+    [Module 𝕜 X] [IsBoundedSMul 𝕜 X] {ι : Type*} [Fintype ι] {l : Filter 𝕜} {w : ι → 𝕜 → X}
+    {n : ℕ} (a : ι → 𝕜) (hw : ∀ i, w i =O[l] fun h ↦ h ^ n) :
+    (fun h ↦ h • ∑ i, a i • w i h) =O[l] fun h ↦ h ^ (n + 1) :=
+  ((isBigO_refl (fun h : 𝕜 ↦ h) l).smul (IsBigO.fun_sum (s := Finset.univ) fun i _ ↦
     (hw i).const_smul_left (a i))).congr_right fun h ↦ (pow_succ' h n).symm
 
 /-- **A map within `O(‖x‖ ^ k)` of the identity is `O(‖x‖)` at the origin.** If

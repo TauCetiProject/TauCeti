@@ -146,7 +146,7 @@ include hu hk hstage in
 private theorem isBigO_errors (hc : ∀ i, T.c i = ∑ j, T.A i j) (hF : ContDiffAt ℝ 1 F (u 0)) :
     (∀ i, pointError T u k i =O[𝓝 0] fun h ↦ h ^ 2) ∧
       ∀ i, slopeError T F u k i =O[𝓝 0] fun h ↦ h ^ 2 := by
-  have hv : ContDiffAt ℝ 1 (F ∘ u) 0 := contDiffAt_comp_of_hasDerivAt_comp hF hF hu
+  have hv : ContDiffAt ℝ 1 (F ∘ u) 0 := contDiffAt_comp_of_hasDerivAt_comp (n := 1) hF hF hu
   have key {n : ℕ} (hn : n ≤ 1) (hρ : ∀ i, slopeError T F u k i =O[𝓝 0] fun h ↦ h ^ n) (i : Fin s) :
       pointError T u k i =O[𝓝 0] fun h ↦ h ^ (n + 1) := by
     have h1 := isBigO_pointError_sub (T := T) (k := k) (p := 1) hu (by exact_mod_cast hv) i
@@ -163,8 +163,8 @@ private theorem isBigO_fderiv_sub (hu : ∀ᶠ t in 𝓝 0, HasDerivAt u (F (u t
     (fun h ↦ fderiv ℝ F (u (T.c i * h)) - ∑ m ∈ range n, (T.c i * h) ^ m • (m ! : ℝ)⁻¹ •
       iteratedDeriv m (fun t ↦ fderiv ℝ F (u t)) 0) =O[𝓝 0] fun h ↦ h ^ n := by
   have hd : ContDiffAt ℝ n (fun t ↦ fderiv ℝ F (u t)) 0 :=
-    contDiffAt_comp_of_hasDerivAt_comp (hF.fderiv_right (m := n) (by simp))
-      (hF.of_le (by exact_mod_cast n.le_succ)) hu
+    contDiffAt_comp_of_hasDerivAt_comp (n := n) (hF.fderiv_right (m := n) (by simp))
+      (hF.of_le (m := n) (by exact_mod_cast n.le_succ)) hu
   have hT := hd.isBigO_sub_sum_iteratedDeriv
   simp only [sub_zero] at hT
   refine (hT.comp_tendsto
@@ -202,7 +202,8 @@ private theorem isBigO_errors_two (hc : ∀ i, T.c i = ∑ j, T.A i j) (hF : Con
     ∀ i, (fun h ↦ slopeError T F u k i h - h ^ 2 • coeffTwo T i •
       fderiv ℝ F (u 0) (deriv (F ∘ u) 0)) =O[𝓝 0] fun h ↦ h ^ 3 := by
   have hF' : ContDiffAt ℝ (2 : ℕ) F (u 0) := by exact_mod_cast hF
-  have hv : ContDiffAt ℝ (2 : ℕ) (F ∘ u) 0 := contDiffAt_comp_of_hasDerivAt_comp hF' hF' hu
+  have hv : ContDiffAt ℝ (2 : ℕ) (F ∘ u) 0 :=
+    contDiffAt_comp_of_hasDerivAt_comp (n := (2 : ℕ)) hF' hF' hu
   obtain ⟨hδ, hρ⟩ := isBigO_errors hu hk hstage hc (hF.of_le (by norm_num))
   have hP (i : Fin s) : (fun h ↦ pointError T u k i h - h ^ 2 • coeffTwo T i • deriv (F ∘ u) 0)
       =O[𝓝 0] fun h ↦ h ^ 3 := by
@@ -232,7 +233,8 @@ private theorem isBigO_errors_three (hc : ∀ i, T.c i = ∑ j, T.A i j)
       =O[𝓝 0] fun h ↦ h ^ 4 := by
   have hF' : ContDiffAt ℝ (3 : ℕ) F (u 0) := by exact_mod_cast hF
   have hF₂ : ContDiffAt ℝ 2 F (u 0) := hF.of_le (by norm_num)
-  have hv : ContDiffAt ℝ (3 : ℕ) (F ∘ u) 0 := contDiffAt_comp_of_hasDerivAt_comp hF' hF' hu
+  have hv : ContDiffAt ℝ (3 : ℕ) (F ∘ u) 0 :=
+    contDiffAt_comp_of_hasDerivAt_comp (n := (3 : ℕ)) hF' hF' hu
   have hδ := (isBigO_errors hu hk hstage hc (hF.of_le (by norm_num))).1 i
   obtain ⟨hP, hS⟩ := isBigO_errors_two hu hk hstage hc hF₂
   have hP₃ : (fun h ↦ pointError T u k i h - h ^ 2 • coeffTwo T i • deriv (F ∘ u) 0 -
@@ -315,7 +317,7 @@ include hu hk hstage in
 private theorem isBigO_of_orderConditions_autonomous (hc : ∀ i, T.c i = ∑ j, T.A i j) {p : ℕ}
     (hp : p ≤ 4) (hT : T.OrderConditions p) (hF : ContDiffAt ℝ p F (u 0)) :
     (fun h ↦ u h - (u 0 + h • ∑ i, T.b i • k h i)) =O[𝓝 0] fun h ↦ h ^ (p + 1) := by
-  have hv : ContDiffAt ℝ p (F ∘ u) 0 := contDiffAt_comp_of_hasDerivAt_comp hF hF hu
+  have hv : ContDiffAt ℝ p (F ∘ u) 0 := contDiffAt_comp_of_hasDerivAt_comp (n := p) hF hF hu
   have hB := simplifyingB_iff.1 (hT.simplifyingB hp)
   refine ((ContDiffAt.isBigO_quadrature (v := F ∘ u) hu hv T.b T.c 1).sub
     (isBigO_sum_slopeError hu hk hstage hc hp hT hF)).congr_left fun h ↦ ?_
