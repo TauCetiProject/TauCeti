@@ -10,8 +10,8 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Trivial
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
+import TauCeti.Algebra.Coalgebra.Comodule.Schur
 import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.GroupLike
-import TauCeti.Algebra.Coalgebra.Comodule.Weight.Vector
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finrank
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 
@@ -31,8 +31,10 @@ determinant character.
 * `GroupLike.line`: the comodule `R` with coaction `r ↦ r ⊗ g`.
 * `GroupLike.lineEquiv`: its underlying module is `R`.
 * `GroupLike.lineHom`: the morphism from that line given by a vector with coaction `m ↦ m ⊗ g`.
-* `GroupLike.exists_hom_line_bijective_iff`: over a field, the lines of two group-like elements are
-  isomorphic exactly when the elements are equal.
+* `GroupLike.exists_hom_line_bijective_iff`: the lines of two group-like elements are isomorphic
+  exactly when the elements are equal.
+* `GroupLike.lineHom_bijective`: over a field, a nonzero vector with coaction `m ↦ m ⊗ g` in a
+  simple comodule `M` gives an isomorphism from the line of `g` to `M`.
 * `GroupLike.lineCongr`, `GroupLike.lineTensorIso`, `GroupLike.lineOneIso`: the lines of equal
   elements, of a product and of `1`.
 * `CoalgHom.corestrictLineIso`: the corestriction of a line.
@@ -95,6 +97,22 @@ theorem lineHom_apply {M : Type w} [AddCommMonoid M] [Module R M] [Comodule R C 
     (x : g.line) : g.lineHom m hm x = g.lineEquiv x • m :=
   LinearMap.toSpanSingleton_apply R M m (g.lineEquiv x)
 
+/-- The lines of two group-like elements are isomorphic comodules exactly when the elements
+are equal. -/
+theorem exists_hom_line_bijective_iff {g h : GroupLike R C} :
+    (∃ f : Comodule.Hom R C g.line h.line, Function.Bijective f) ↔ g = h := by
+  constructor
+  · rintro ⟨f, hf⟩
+    obtain ⟨e, he⟩ := hf.surjective (h.lineEquiv.symm 1)
+    -- The coaction of `f e` is `f e ⊗ g` because `f` is a morphism, and `f e ⊗ h` in the line of `h`.
+    have hfe := f.map_coact_apply e
+    rw [g.line_coact_apply, TensorProduct.map_tmul, LinearMap.id_apply,
+      Comodule.Hom.coe_toLinearMap, h.line_coact_apply, he] at hfe
+    refine val_injective ?_
+    simpa using congrArg (TensorProduct.lid R C ∘ h.lineEquiv.toLinearMap.rTensor C) hfe
+  · rintro rfl
+    exact ⟨Comodule.Hom.id _ _ _, Function.bijective_id⟩
+
 /-- The matrix coefficients of the line of `g` are the multiples of `g`. -/
 @[simp]
 theorem matrixCoefficientSubmodule_line (g : GroupLike R C) :
@@ -129,18 +147,15 @@ instance isSimpleOrder_line (g : GroupLike k C) : IsSimpleOrder (Subcomodule k C
   Subcomodule.isSimpleOrder_of_finrank_eq_one <|
     g.lineEquiv.finrank_eq.trans (Module.finrank_self k)
 
-/-- The lines of two group-like elements are isomorphic comodules exactly when the elements
-are equal. -/
-theorem exists_hom_line_bijective_iff {g h : GroupLike k C} :
-    (∃ f : Comodule.Hom k C g.line h.line, Function.Bijective f) ↔ g = h := by
-  constructor
-  · rintro ⟨f, hf⟩
-    obtain ⟨e, he⟩ := exists_ne (0 : g.line)
-    refine val_injective (Comodule.eq_of_coact_eq_tmul ((map_ne_zero_iff f hf.injective).mpr he) ?_
-      (h.line_coact_apply (f e)))
-    exact (f.map_coact_apply e).symm.trans (congrArg _ (g.line_coact_apply e))
-  · rintro rfl
-    exact ⟨Comodule.Hom.id _ _ _, Function.bijective_id⟩
+/-- A nonzero vector with coaction `m ↦ m ⊗ g` in a simple comodule `M` gives an isomorphism from the
+line of `g` to `M`. -/
+theorem lineHom_bijective {C : Type v} [AddCommGroup C] [Module k C] [Coalgebra k C]
+    {M : Type w} [AddCommGroup M] [Module k M] [Comodule k C M] [IsSimpleOrder (Subcomodule k C M)]
+    (g : GroupLike k C) {m : M} (hm0 : m ≠ 0)
+    (hm : Comodule.coact (R := k) (C := C) m = m ⊗ₜ[k] (g : C)) :
+    Function.Bijective (g.lineHom m hm) :=
+  Comodule.Hom.bijective_of_ne_zero fun h ↦ hm0 <| by
+    simpa [h] using (g.lineHom_apply m hm (g.lineEquiv.symm 1)).symm
 
 end Field
 

@@ -22,7 +22,7 @@ character. It is `1` on `T` and `-1` at the Weyl point `w = [[0, -1], [1, 0]]`, 
 exactly when `k` has characteristic two (`torusNormalizerSign_eq_one_iff`).
 
 The weights of `W_n` for the cocharacter `t ↦ diag(t, t⁻¹)` are `n` and `-n`, each of multiplicity
-one, and the trivial and the sign character have weight `0`.
+one, and the sign character has weight `0`, like the trivial character.
 
 The coordinate ring of `N(T)`, its coordinate matrix, its cocharacter and its Weyl point are defined
 in `TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.RankOne.Normalizer`.
@@ -76,7 +76,7 @@ variable (k) in
 /-- The matrix of `n`-th powers `[[aⁿ, bⁿ], [cⁿ, dⁿ]]` defines a comodule structure on `k²` over
 the coordinate ring of the normalizer of the diagonal torus of `SL₂`, for `n ≥ 1`. -/
 @[instance_reducible]
-noncomputable def torusNormalizerPowerComodule (n : ℕ+) :
+private noncomputable def torusNormalizerPowerComodule (n : ℕ+) :
     Comodule k (diagonalTorusNormalizerCoordinateHopfAlgebra k) (Fin 2 → k) :=
   Comodule.matrixComodule k ((torusNormalizerMatrix k).map (· ^ (n : ℕ)))
     ((Comodule.map_comul_iff k _).mpr (comul_torusNormalizerMatrix_pow n.ne_zero))
@@ -211,19 +211,10 @@ theorem cocharacterWeightSpace_torusNormalizerPowerRepresentation_eq_bot_iff (n 
     finrank_cocharacterWeightSpace_torusNormalizerPowerRepresentation]
   simp
 
-/-- The trivial character has weight `0`. -/
-theorem cocharacterWeightSpace_line_one (m : ℤ) :
-    (torusNormalizerCocharacter k).cocharacterWeightSpace
-      (1 : GroupLike k (diagonalTorusNormalizerCoordinateHopfAlgebra k)).line m =
-        if m = 0 then ⊤ else ⊥ :=
-  -- The line of `g` is by definition `k` with the comodule structure `Comodule.groupLike g`.
-  BialgHom.cocharacterWeightSpace_groupLike _ k _ (by simp) m
-
 /-- The sign character has weight `0`, like the trivial character. -/
 theorem cocharacterWeightSpace_line_torusNormalizerSign (m : ℤ) :
     (torusNormalizerCocharacter k).cocharacterWeightSpace (torusNormalizerSign k).line m =
       if m = 0 then ⊤ else ⊥ :=
-  -- The line of `g` is by definition `k` with the comodule structure `Comodule.groupLike g`.
-  BialgHom.cocharacterWeightSpace_groupLike _ k _ (by simp) m
+  BialgHom.cocharacterWeightSpace_line _ _ (by simp) m
 
 end TauCeti.SpecialLinear

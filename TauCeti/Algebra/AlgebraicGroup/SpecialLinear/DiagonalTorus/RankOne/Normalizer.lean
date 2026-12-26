@@ -336,7 +336,6 @@ theorem not_connectedSpace_quotient_normalizer_diagonalTorusDefiningIdeal_one
 
 variable (k) in
 /-- The coordinate Hopf algebra of the normalizer `N(T)` of the diagonal torus of `SL₂`. -/
-@[expose]
 noncomputable def diagonalTorusNormalizerCoordinateHopfAlgebra : CommHopfAlgCat.{u} k :=
   CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2) (diagonalTorusDefiningIdeal 1 k).normalizer
 
@@ -365,6 +364,21 @@ the normalizer of the defining ideal of the torus. -/
 theorem torusNormalizerRestrict_eq_zero_iff {x : coordinateHopfAlgebra k 2} :
     torusNormalizerRestrict k x = 0 ↔ x ∈ (diagonalTorusDefiningIdeal 1 k).normalizer :=
   CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ _
+
+/-- **A point of `SL₂` factors through the normalizer of the diagonal torus** exactly when its
+matrix `[[a, b], [c, d]]` satisfies `a b = 0` and `c d = 0`. -/
+theorem exists_mapDomain_torusNormalizerRestrict_eq_iff {A : Type (max u w)} [CommRing A]
+    [Algebra k A] {g : WithConv (coordinateHopfAlgebra k 2 →ₐ[k] A)} :
+    (∃ h : WithConv (diagonalTorusNormalizerCoordinateHopfAlgebra k →ₐ[k] A),
+        BialgHom.mapDomain (torusNormalizerRestrict k) h = g) ↔
+      pointsMulEquiv (R := k) (A := A) 2 g 0 0 * pointsMulEquiv (R := k) (A := A) 2 g 0 1 = 0 ∧
+        pointsMulEquiv (R := k) (A := A) 2 g 1 0 * pointsMulEquiv (R := k) (A := A) 2 g 1 1 =
+          0 := by
+  rw [← mem_quotientPointsSubgroup_normalizer_diagonalTorusDefiningIdeal_one_iff.{u, w}]
+  -- By definition `torusNormalizerRestrict` is the quotient map, and the points of `N(T)` in `SL₂`
+  -- are the points restricted along it.
+  exact exists_congr fun h ↦ Eq.congr_left
+    (congrFun (CommHopfAlgCat.coe_quotientPointsHom _ _ (CommAlgCat.of k A)) h).symm
 
 /-- A point of the normalizer takes the coordinate matrix to its matrix. -/
 theorem apply_torusNormalizerMatrix {A : Type w} [CommRing A] [Algebra k A]
