@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Calculus.ContDiff.InverseOnImage
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 public import Mathlib.Geometry.Manifold.MFDeriv.Atlas
-import Mathlib.Geometry.Manifold.MFDeriv.UniqueDifferential
 import TauCeti.Geometry.Manifold.ExtChartAt.Image
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 
@@ -50,6 +49,8 @@ theorem hasMFDerivWithinAt_image (hg : LeftInvOn g Φ s) {v : V} (hv : v ∈ s)
     (hA : HasMFDerivWithinAt 𝓘(𝕜, V) I Φ s v (A : V →L[𝕜] TangentSpace I (Φ v))) :
     HasMFDerivWithinAt I 𝓘(𝕜, V) g (Φ '' s) (Φ v) (A.symm : TangentSpace I (Φ v) →L[𝕜] V) := by
   refine ⟨hgc, ?_⟩
+  -- `TangentSpace I (Φ v)` is by definition the model space `E`. The chart expression of `Φ` is a
+  -- map of normed spaces, so its derivative has to be stated with values in `E`.
   let e : V ≃L[𝕜] E := A
   have hd : HasFDerivWithinAt (extChartAt I (Φ v) ∘ Φ) (e : V →L[𝕜] E)
       (s ∩ Φ ⁻¹' (extChartAt I (Φ v)).source) v := by
@@ -65,6 +66,7 @@ theorem hasMFDerivWithinAt_image (hg : LeftInvOn g Φ s) {v : V} (hv : v ∈ s)
       (continuousAt_extChartAt_symm (Φ v)).continuousWithinAt fun z hz ↦ hz.1
   have h := (hg.comp_extChartAt_symm (Φ v)).hasFDerivWithinAt_image
     ⟨hv, mem_extChartAt_source (Φ v)⟩ hd hc
+  -- `e.symm` is `A.symm` by the same identification.
   exact (hasFDerivWithinAt_congr_set (image_extChartAt_comp_eventuallyEqSet (Φ v))).1 h
 
 /-- **An inverse on an image in a manifold is as regular as the map.** Let `Φ` be `C^n`, `n ≤ ∞`,

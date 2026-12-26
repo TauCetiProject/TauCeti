@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.SmoothTriangulation.SimplicialMap.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Orientation.Preserving
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.OpenSimplex.Closure
 import TauCeti.Geometry.Manifold.Orientation.Pullback
+import TauCeti.Geometry.Manifold.SmoothTriangulation.Pure
 import TauCeti.Geometry.Manifold.SmoothTriangulation.TopSimplex
 
 /-!
@@ -21,14 +22,16 @@ a simplicial map of the triangulating complexes. The simplicial map of manifolds
 every open top simplex (`TauCeti.IsOrientationPreservingSimplicialMap`). At the other points `p`
 need not be differentiable.
 
-If the triangulations are `C¹`, `s` is non-degenerate and `p` is orientation preserving, then on
-every closed top simplex `κ₁(σ)` the derivative of `p` within `κ₁(σ)` preserves the orientations at
-every point, boundary points included: it varies continuously, is invertible, and preserves the
-orientations on the dense open simplex. For Riemannian metrics on `M` and `N` this says that the
-Jacobian of `p` is positive on the whole of `κ₁(σ)`.
+If the triangulations are smooth and `p` is orientation preserving, then `s` is non-degenerate: the
+derivative of `p` is invertible at the points of the open top simplices, so `s` is injective on the
+vertices of every top simplex, and every simplex is a face of a top simplex. If the triangulations
+are `C¹`, then on every closed top simplex `κ₁(σ)` the derivative of `p` within `κ₁(σ)` preserves
+the orientations at every point, boundary points included: it varies continuously, is invertible,
+and preserves the orientations on the dense open simplex. For Riemannian metrics on `M` and `N` this
+says that the Jacobian of `p` is positive on the whole of `κ₁(σ)`.
 
 Composites of non-degenerate orientation-preserving simplicial maps are again such maps, and so is
-the identity.
+the identity. These two facts hold without regularity of the triangulations.
 
 ## Main definitions
 
@@ -37,6 +40,8 @@ the identity.
 
 ## Main results
 
+* `TauCeti.IsOrientationPreservingSimplicialMap.isNondegenerate`: an orientation-preserving
+  simplicial map of smoothly triangulated manifolds is non-degenerate.
 * `TauCeti.IsOrientationPreservingSimplicialMap.exists_map_orientationAt_eq`: the derivative
   within a closed top simplex preserves the orientations at every point of it.
 * `TauCeti.IsOrientationPreservingSimplicialMap.orientedJacobian_mfderivWithin_pos`: the Jacobian is
@@ -124,22 +129,46 @@ theorem comp {t : SimplicialMap K₂.toPreAbstractSimplicialComplex K₃.toPreAb
   rw [simplicialManifoldMap_apply_apply]
   exact ht _ hcard
 
+/-- An orientation-preserving simplicial map of smoothly triangulated manifolds is injective on the
+vertices of every top simplex, since its derivative is invertible on the open simplex. -/
+theorem injOn (h : IsOrientationPreservingSimplicialMap oM oN κ₁ κ₂ s) {n m : WithTop ℕ∞}
+    (h₁ : IsSmoothTriangulation I n κ₁) (h₂ : IsSmoothTriangulation J m κ₂) (σ : Face K₁)
+    (hcard : σ.val.card = finrank ℝ E + 1) : InjOn s (σ.val : Set α) := by
+  obtain ⟨x, hx⟩ := exists_support_eq σ.property
+  have hy : κ₁ x ∈ κ₁ '' {x : Realization K₁ | x.val.support = σ.val} := mem_image_of_mem κ₁ hx
+  have hnhds := h₁.image_range_faceInclusion_mem_nhds σ hcard hy
+  obtain ⟨D, hD, -⟩ := (isOrientationPreservingAt_iff _ _ _ _).1
+    (isOrientationPreservingSimplicialMap_iff.1 h σ hcard _ hy)
+  refine (h₁.isInvertible_mfderivWithin_simplicialManifoldMap_iff h₂
+    (oM.card_eq.symm.trans oN.card_eq) σ hcard (mem_of_mem_nhds hnhds)).1 ⟨D, ?_⟩
+  rw [hD, mfderivWithin_of_mem_nhds hnhds]
+
+/-- **Orientation-preserving simplicial maps are non-degenerate.** For smooth triangulations `κ₁`
+and `κ₂`, of any class, a simplicial map `s` with `κ₂ ∘ |s| ∘ κ₁⁻¹` orientation preserving is
+injective on the vertices of every simplex. -/
+theorem isNondegenerate (h : IsOrientationPreservingSimplicialMap oM oN κ₁ κ₂ s) {n m : WithTop ℕ∞}
+    (h₁ : IsSmoothTriangulation I n κ₁) (h₂ : IsSmoothTriangulation J m κ₂) :
+    s.IsNondegenerate := by
+  refine SimplicialMap.isNondegenerate_iff.2 fun σ hσ ↦ ?_
+  obtain ⟨τ, hτ, hστ, hcard⟩ := h₁.isPure.exists_coface hσ
+  exact (h.injOn h₁ h₂ ⟨τ, hτ⟩ hcard).mono (Finset.coe_subset.2 hστ)
+
 /-- **An orientation-preserving simplicial map preserves orientations up to the boundary of every
-top simplex.** Let `κ₁` and `κ₂` be `C¹` triangulations of oriented manifolds and `s` a
-non-degenerate simplicial map with `κ₂ ∘ |s| ∘ κ₁⁻¹` orientation preserving. At every point `y` of a
-closed top simplex `κ₁(σ)`, boundary points included, the derivative of `κ₂ ∘ |s| ∘ κ₁⁻¹` within
-`κ₁(σ)` is an equivalence carrying the orientation of `M` to that of `N`. -/
+top simplex.** Let `κ₁` and `κ₂` be `C¹` triangulations of oriented manifolds and `s` a simplicial
+map with `κ₂ ∘ |s| ∘ κ₁⁻¹` orientation preserving. At every point `y` of a closed top simplex
+`κ₁(σ)`, boundary points included, the derivative of `κ₂ ∘ |s| ∘ κ₁⁻¹` within `κ₁(σ)` is an
+equivalence carrying the orientation of `M` to that of `N`. -/
 theorem exists_map_orientationAt_eq (h : IsOrientationPreservingSimplicialMap oM oN κ₁ κ₂ s)
     (h₁ : IsSmoothTriangulation I 1 κ₁) (h₂ : IsSmoothTriangulation J 1 κ₂)
-    (hnd : s.IsNondegenerate) (σ : Face K₁) (hcard : σ.val.card = finrank ℝ E + 1) {y : M}
+    (σ : Face K₁) (hcard : σ.val.card = finrank ℝ E + 1) {y : M}
     (hy : y ∈ κ₁ '' range (faceInclusion K₁ σ)) :
     ∃ D : TangentSpace I y ≃L[ℝ] TangentSpace J (simplicialManifoldMap κ₁ κ₂ s y),
       (D : TangentSpace I y →L[ℝ] TangentSpace J (simplicialManifoldMap κ₁ κ₂ s y)) =
         mfderivWithin I J (simplicialManifoldMap κ₁ κ₂ s) (κ₁ '' range (faceInclusion K₁ σ)) y ∧
       _root_.Orientation.map ι D.toLinearEquiv (oM.orientationAt y) =
         oN.orientationAt (simplicialManifoldMap κ₁ κ₂ s y) := by
-  obtain ⟨D, hD⟩ := h₁.isInvertible_mfderivWithin_simplicialManifoldMap (n := 1) (m := 1) h₂ hnd
-    (oM.card_eq.symm.trans oN.card_eq) σ hcard hy
+  obtain ⟨D, hD⟩ := (h₁.isInvertible_mfderivWithin_simplicialManifoldMap_iff h₂
+    (oM.card_eq.symm.trans oN.card_eq) σ hcard hy).2 (h.injOn h₁ h₂ σ hcard)
   have hsub : κ₁ '' {x : Realization K₁ | x.val.support = σ.val} ⊆
       κ₁ '' range (faceInclusion K₁ σ) :=
     image_mono fun x hx ↦ (mem_range_faceInclusion_iff K₁ σ x).2 (Eq.subset hx)
@@ -149,22 +178,21 @@ theorem exists_map_orientationAt_eq (h : IsOrientationPreservingSimplicialMap oM
     (fun z hz ↦ ?_) D hD⟩
   · rwa [← κ₁.image_closure, closure_setOf_support_eq]
   · -- On the open simplex, which is open in `M`, the derivative within `κ₁(σ)` is the derivative.
-    rw [mfderivWithin_of_mem_nhds (Filter.mem_of_superset
-      ((h₁.isOpen_image_setOf_support_eq σ.property hcard).mem_nhds hz) hsub)]
+    rw [mfderivWithin_of_mem_nhds (h₁.image_range_faceInclusion_mem_nhds σ hcard hz)]
     exact (isOrientationPreservingAt_iff _ _ _ _).1
       (isOrientationPreservingSimplicialMap_iff.1 h σ hcard z hz)
 
 /-- **The Jacobian of an orientation-preserving simplicial map is positive on closed top
 simplices.** Let `κ₁` and `κ₂` be `C¹` triangulations of oriented Riemannian `n`-manifolds and `s` a
-non-degenerate simplicial map with `κ₂ ∘ |s| ∘ κ₁⁻¹` orientation preserving. The Jacobian of the
-derivative of `κ₂ ∘ |s| ∘ κ₁⁻¹` within the closed top simplex `κ₁(σ)` is positive at every point of
-`κ₁(σ)`, boundary points included. -/
+simplicial map with `κ₂ ∘ |s| ∘ κ₁⁻¹` orientation preserving. The Jacobian of the derivative of
+`κ₂ ∘ |s| ∘ κ₁⁻¹` within the closed top simplex `κ₁(σ)` is positive at every point of `κ₁(σ)`,
+boundary points included. -/
 theorem orientedJacobian_mfderivWithin_pos [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
     [RiemannianBundle (fun x : N ↦ TangentSpace J x)] {n : ℕ}
     {oM : Manifold.Orientation I M (Fin n)} {oN : Manifold.Orientation J N (Fin n)}
     (h : IsOrientationPreservingSimplicialMap oM oN κ₁ κ₂ s)
     (h₁ : IsSmoothTriangulation I 1 κ₁) (h₂ : IsSmoothTriangulation J 1 κ₂)
-    (hnd : s.IsNondegenerate) (σ : Face K₁) (hcard : σ.val.card = finrank ℝ E + 1) {y : M}
+    (σ : Face K₁) (hcard : σ.val.card = finrank ℝ E + 1) {y : M}
     (hy : y ∈ κ₁ '' range (faceInclusion K₁ σ)) :
     letI := oM.fact_finrank_tangentSpace y
     letI := oN.fact_finrank_tangentSpace (simplicialManifoldMap κ₁ κ₂ s y)
@@ -174,7 +202,7 @@ theorem orientedJacobian_mfderivWithin_pos [RiemannianBundle (fun x : M ↦ Tang
         (κ₁ '' range (faceInclusion K₁ σ)) y).toLinearMap := by
   let := oM.fact_finrank_tangentSpace y
   let := oN.fact_finrank_tangentSpace (simplicialManifoldMap κ₁ κ₂ s y)
-  obtain ⟨D, hD, ho⟩ := h.exists_map_orientationAt_eq h₁ h₂ hnd σ hcard hy
+  obtain ⟨D, hD, ho⟩ := h.exists_map_orientationAt_eq h₁ h₂ σ hcard hy
   exact (_root_.Orientation.orientedJacobian_pos_iff _ _).2
     ⟨D.toLinearEquiv, congrArg (·.toLinearMap) hD, ho⟩
 

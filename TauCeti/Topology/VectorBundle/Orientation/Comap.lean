@@ -110,7 +110,7 @@ theorem eventually_mapOrientation_map_eq (hι : Fintype.card ι = finrank ℝ F'
       (o : Orientation ℝ (E' x) ι) :
       e.mapOrientation ι hx (Orientation.map ι (φ x).toLinearEquiv o) =
         Orientation.map ι (T x hx' hx).toLinearEquiv (e'.mapOrientation ι hx' o) :=
-    e'.mapOrientation_map e hx' hx (φ x).toLinearEquiv o
+    e'.mapOrientation_map_continuousLinearEquiv e hx' hx (φ x) o
   have hU : e'.baseSet ∩ g ⁻¹' e.baseSet ∈ 𝓝 b' :=
     (e'.open_baseSet.inter (e.open_baseSet.preimage g.continuous)).mem_nhds ⟨hb', hb⟩
   -- Read without membership hypotheses, `T x` is continuous at `b'`.

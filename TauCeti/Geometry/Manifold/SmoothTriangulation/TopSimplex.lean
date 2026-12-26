@@ -9,7 +9,8 @@ public import TauCeti.Geometry.Manifold.SmoothTriangulation.Dimension
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Star.Basic
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Realization
-import TauCeti.Geometry.Convex.ConvexSpace.Defs
+import TauCeti.Geometry.Manifold.ContMDiff.Submodule
+import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.Geometry.Manifold.SmoothTriangulation.SimplexPlane
 
 /-!
@@ -40,6 +41,8 @@ the inverse function theorem only asks for an interior point of the source, here
   `Cⁿ` local diffeomorphism at that point.
 * `TauCeti.IsSmoothTriangulation.isOpen_image_setOf_support_eq`: the image `κ(σ°)` of the open
   simplex of a top simplex is open.
+* `TauCeti.IsSmoothTriangulation.image_range_faceInclusion_mem_nhds`: the image of the closed
+  simplex is a neighbourhood of every point of `κ(σ°)`.
 * `TauCeti.IsSmoothTriangulation.exists_isLocalDiffeomorphAt`: read on the plane of a top simplex
   through a point of its open simplex, `κ` is a `Cⁿ` local diffeomorphism at that point.
 * `TauCeti.IsSmoothTriangulation.contMDiffOn_coordinates_symm`: the barycentric coordinates of
@@ -86,10 +89,10 @@ theorem exists_isLocalDiffeomorphAt [IsManifold I n M] {σ : Finset ι}
   obtain ⟨t₀, ht₀ : ⇑t₀.weights = w₀ + ((0 : V) : σ → ℝ)⟩ := hgU h0U
   obtain ⟨F', hF'd, hF'inj⟩ := hF' t₀
   have hΨd : HasMFDerivAt 𝓘(ℝ, V) I (fun v : V => F (w₀ + (v : σ → ℝ))) 0 (F'.comp V.subtypeL) :=
-    ((ht₀ ▸ hF'd).comp_const_add_singleParityCheckCode hgU).hasMFDerivAt
+    ((ht₀ ▸ hF'd).comp_const_add_subtypeL hgU).hasMFDerivAt
       ((isOpen_setOf_add_singleParityCheckCode_pos w₀).mem_nhds h0U)
   refine isLocalDiffeomorphAt_of_injective_mfderiv
-    (hF.comp (contMDiff_const_add_singleParityCheckCode w₀).contMDiffOn hgU)
+    (hF.comp ((singleParityCheckCode ℝ σ).contMDiff_const_add w₀).contMDiffOn hgU)
     (isOpen_setOf_add_singleParityCheckCode_pos w₀) h0U BoundarylessManifold.isInteriorPoint hn
     ?_ ?_
   · rw [hΨd.mfderiv]
@@ -107,6 +110,16 @@ theorem isOpen_image_setOf_support_eq (h : IsSmoothTriangulation I n κ) {σ : F
     (hσ : σ ∈ K) (hcard : σ.card = finrank ℝ E + 1) :
     IsOpen (κ '' {x : Realization K | x.val.support = σ}) :=
   κ.isOpenMap _ (K.isOpen_setOf_support_eq_of_maximal (h.maximal_of_card_eq hσ hcard))
+
+/-- In a smooth triangulation of a manifold modelled on a finite-dimensional space `E`, the image of
+the closed simplex of a face with `dim E + 1` vertices is a neighbourhood of every point of the
+image of its open simplex. -/
+theorem image_range_faceInclusion_mem_nhds (h : IsSmoothTriangulation I n κ) (σ : Face K)
+    (hcard : σ.val.card = finrank ℝ E + 1) {y : M}
+    (hy : y ∈ κ '' {x : Realization K | x.val.support = σ.val}) :
+    κ '' range (faceInclusion K σ) ∈ 𝓝 y :=
+  Filter.mem_of_superset ((h.isOpen_image_setOf_support_eq σ.property hcard).mem_nhds hy)
+    (image_mono fun x hx => (mem_range_faceInclusion_iff K σ x).2 (Eq.subset hx))
 
 /-- The barycentric coordinates of a point of the open simplex on `σ` are positive on `σ` and
 sum to one there. -/
@@ -181,7 +194,7 @@ theorem contMDiffOn_coordinates_symm [IsManifold I n M] (h : IsSmoothTriangulati
     simp only [comp_apply, id_eq] at hyF
     rw [← coordinates_symm_apply_eq hσ hFg (w := w₀ + (φ y : σ → ℝ))
       ((add_singleParityCheckCode_mem_range_weights_iff hw₀).2 fun a => (hyU a).le), hyF]
-  exact ((contMDiff_const_add_singleParityCheckCode w₀).contMDiffAt.comp _
+  exact (((singleParityCheckCode ℝ σ).contMDiff_const_add w₀).contMDiffAt.comp _
     hloc.contMDiffAt_localInverse).congr_of_eventuallyEq heq
 
 end IsSmoothTriangulation

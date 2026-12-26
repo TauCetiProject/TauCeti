@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Map
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.ClosedSimplex
 import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Realization
 import TauCeti.Data.Finsupp.MapDomain
-import TauCeti.Geometry.Convex.ConvexSpace.Defs
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.SmoothTriangulation.SimplexPlane
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
@@ -317,8 +317,9 @@ theorem isInvertible_mfderivWithin_simplicialManifoldMap_iff [FiniteDimensional 
   have : FiniteDimensional ℝ (TangentSpace J (simplicialManifoldMap κ₁ κ₂ s y)) :=
     inferInstanceAs (FiniteDimensional ℝ E')
   have hdim' : finrank ℝ (TangentSpace I y) =
-      finrank ℝ (TangentSpace J (simplicialManifoldMap κ₁ κ₂ s y)) := hdim
-  have hy' : finrank ℝ (TangentSpace I y) = finrank ℝ E := rfl
+      finrank ℝ (TangentSpace J (simplicialManifoldMap κ₁ κ₂ s y)) := by
+    rw [finrank_tangentSpace, finrank_tangentSpace, hdim]
+  have hy' : finrank ℝ (TangentSpace I y) = finrank ℝ E := finrank_tangentSpace y
   have hpos : 0 < (σ.val.image s).card :=
     Finset.card_pos.2 ((Finset.card_pos.1 (by omega)).image s)
   rw [ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq hdim', ← Finset.card_image_iff]

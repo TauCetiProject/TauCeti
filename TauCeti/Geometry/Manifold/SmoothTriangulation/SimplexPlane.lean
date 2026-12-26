@@ -20,21 +20,20 @@ coordinate sum one. After the choice of a point `w₀` of it, it is parametrized
 `v` in the space of directions, the vectors with coordinate sum zero
 (`TauCeti.singleParityCheckCode ℝ σ`). A map of the closed simplex into a manifold of dimension
 `|σ| - 1` can be read in this parametrization as a map between spaces of the same dimension. This
-file describes the directions that lead into the closed and the open simplex.
+file describes the directions that lead into the closed and the open simplex. The parametrization is
+smooth by `Submodule.contMDiff_const_add`, and `HasMFDerivWithinAt.comp_const_add_subtypeL` gives
+the derivative of a map read in it.
 
 ## Main results
 
-* `TauCeti.contMDiff_const_add_singleParityCheckCode`: the parametrization is smooth.
 * `TauCeti.add_singleParityCheckCode_mem_range_weights_iff`: `w₀ + v` lies in the closed simplex
   exactly when its coordinates are nonnegative.
 * `TauCeti.isOpen_setOf_add_singleParityCheckCode_pos`: the directions into the open simplex form an
   open set.
 * `TauCeti.uniqueDiffOn_setOf_add_singleParityCheckCode_nonneg`: the directions into the closed
   simplex, from a point of the open one, form a set with unique derivatives.
-* `HasMFDerivWithinAt.comp_const_add_singleParityCheckCode`,
-  `TauCeti.injective_comp_subtypeL_singleParityCheckCode`: the derivative of a map read in the
-  parametrization is the restriction to the directions, and it is injective if the derivative of the
-  map vanishes at no nonzero direction.
+* `TauCeti.injective_comp_subtypeL_singleParityCheckCode`: the restriction to the directions of the
+  derivative of a map is injective if the derivative vanishes at no nonzero direction.
 -/
 
 public section
@@ -45,12 +44,6 @@ open scoped Manifold ContDiff
 namespace TauCeti
 
 variable {σ : Type*} [Fintype σ]
-
-/-- Translating the directions of the simplex on `σ` by `w₀` is smooth. -/
-theorem contMDiff_const_add_singleParityCheckCode {n : ℕ∞ω} (w₀ : σ → ℝ) :
-    ContMDiff 𝓘(ℝ, singleParityCheckCode ℝ σ) 𝓘(ℝ, σ → ℝ) n
-      (fun v : singleParityCheckCode ℝ σ ↦ w₀ + (v : σ → ℝ)) :=
-  ContDiff.contMDiff (contDiff_const.add (singleParityCheckCode ℝ σ).subtypeL.contDiff)
 
 /-- A point of the plane of the simplex on `σ` lies in the closed simplex exactly when its
 coordinates are nonnegative. -/
@@ -83,23 +76,6 @@ theorem uniqueDiffOn_setOf_add_singleParityCheckCode_nonneg {w₀ : σ → ℝ} 
     linarith
   · exact mem_interior.2 ⟨{v | ∀ a, 0 < (w₀ + v) a}, fun v hv a ↦ (hv a).le,
       isOpen_setOf_add_singleParityCheckCode_pos w₀, by simpa using hw₀⟩
-
-/-- If a map `F` on the plane of the simplex on `σ` has the derivative `F'` within `S` at `w₀ + v`,
-then `F` read in the directions, `v ↦ F (w₀ + v)`, has the restriction of `F'` to the directions as
-derivative at `v`. -/
-theorem _root_.HasMFDerivWithinAt.comp_const_add_singleParityCheckCode {E H M : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    [TopologicalSpace M] [ChartedSpace H M] {F : (σ → ℝ) → M} {S : Set (σ → ℝ)}
-    {D : Set (singleParityCheckCode ℝ σ)} {w₀ : σ → ℝ} {v : singleParityCheckCode ℝ σ}
-    {F' : (σ → ℝ) →L[ℝ] TangentSpace I (F (w₀ + v))}
-    (hF : HasMFDerivWithinAt 𝓘(ℝ, σ → ℝ) I F S (w₀ + v) F')
-    (hD : MapsTo (fun v : singleParityCheckCode ℝ σ ↦ w₀ + (v : σ → ℝ)) D S) :
-    HasMFDerivWithinAt 𝓘(ℝ, singleParityCheckCode ℝ σ) I
-      (fun v : singleParityCheckCode ℝ σ ↦ F (w₀ + (v : σ → ℝ))) D v
-      (F'.comp (singleParityCheckCode ℝ σ).subtypeL) :=
-  HasMFDerivWithinAt.comp (f := fun v : singleParityCheckCode ℝ σ ↦ w₀ + (v : σ → ℝ)) v hF
-    ((singleParityCheckCode ℝ σ).subtypeL.hasFDerivAt.const_add w₀).hasMFDerivAt.hasMFDerivWithinAt
-    hD.subset_preimage
 
 /-- A linear map of coordinates which vanishes at no nonzero direction of the simplex on `σ`, as the
 derivative of a simplex immersion, is injective on the directions. -/

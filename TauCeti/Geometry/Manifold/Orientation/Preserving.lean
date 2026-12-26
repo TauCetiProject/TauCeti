@@ -206,9 +206,8 @@ theorem isOrientationPreservingAt_iff_map_eq [IsManifold I 1 M] [IsManifold I' 1
           ((trivializationAt E (TangentSpace I) x).mapOrientation ι hx (o.orientationAt x)) =
         (trivializationAt E' (TangentSpace I') b).mapOrientation ι hp (o'.orientationAt (g x)) := by
   rw [isOrientationPreservingAt_iff_of_coe_eq o o' _ x D hDc]
-  -- A trivialization's continuous equivalence has its linear equivalence as underlying map.
-  have hmap := (trivializationAt E (TangentSpace I) x).mapOrientation_map
-    (trivializationAt E' (TangentSpace I') b) hx hp D.toLinearEquiv (o.orientationAt x)
+  have hmap := (trivializationAt E (TangentSpace I) x).mapOrientation_map_continuousLinearEquiv
+    (trivializationAt E' (TangentSpace I') b) hx hp D (o.orientationAt x)
   refine Iff.trans ?_ (Eq.congr_left hmap)
   exact ((trivializationAt E' (TangentSpace I') b).mapOrientation ι hp).injective.eq_iff.symm
 

@@ -181,6 +181,8 @@ theorem isInvertible_fderivWithin_extChartAt_comp [IsManifold I 1 M] {V : Type*}
   have hc : HasMFDerivAt I 𝓘(𝕜, E) (extChartAt I x) (Φ v)
       (B : TangentSpace I (Φ v) →L[𝕜] TangentSpace 𝓘(𝕜, E) (extChartAt I x (Φ v))) :=
     hB ▸ (mdifferentiableAt_extChartAt ((extChartAt_source I x) ▸ hv)).hasMFDerivAt
+  -- `TangentSpace 𝓘(𝕜, E) _` is by definition `E`. The chart expression of `Φ` is a map of normed
+  -- spaces, so its derivative has to be stated with values in `E`.
   let e : V ≃L[𝕜] E := A.trans B
   have h : HasFDerivWithinAt (extChartAt I x ∘ Φ) (e : V →L[𝕜] E) s v :=
     (hc.comp_hasMFDerivWithinAt v hA).hasFDerivWithinAt

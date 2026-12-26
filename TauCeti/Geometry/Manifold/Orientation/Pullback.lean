@@ -136,8 +136,14 @@ theorem eventually_mapOrientation_map_symm_eq {f : M → M'} {a : M}
   have hread (x : M) (hx : x ∈ e.baseSet) (hfx : f x ∈ e'.baseSet) :
       e.mapOrientation ι hx (_root_.Orientation.map ι (D x).symm.toLinearEquiv (ω x)) =
         _root_.Orientation.map ι (T x hx hfx).symm.toLinearEquiv
-          (e'.mapOrientation ι hfx (ω x)) :=
-    e'.mapOrientation_map e hfx hx (D x).symm.toLinearEquiv (ω x)
+          (e'.mapOrientation ι hfx (ω x)) := by
+    have hT : (T x hx hfx).symm = ((e'.continuousLinearEquivAt ℝ (f x) hfx).symm.trans
+        (D x).symm).trans (e.continuousLinearEquivAt ℝ x hx) := by
+      ext v
+      simp only [T, ContinuousLinearEquiv.symm_trans_apply, ContinuousLinearEquiv.trans_apply,
+        ContinuousLinearEquiv.symm_symm]
+    rw [hT]
+    exact e'.mapOrientation_map_continuousLinearEquiv e hfx hx (D x).symm (ω x)
   let c := inTangentCoordinates I I' id f (mfderiv I I' f) a
   have hc : ContinuousAt c a := (hf.mfderiv_const (m := 0) (by simp)).continuousAt
   have hcT (x : M) (hDx : (D x : TangentSpace I x →L[ℝ] TangentSpace I' (f x)) = mfderiv I I' f x)
@@ -429,7 +435,7 @@ theorem map_orientationAt_eq_of_mem_closure {f : M → M'} {s t : Set M} {a : M}
       _root_.Orientation.map ι (T x hx hfx A).toLinearEquiv
           (e.mapOrientation ι hx (o.orientationAt x)) =
         e'.mapOrientation ι hfx (_root_.Orientation.map ι A.toLinearEquiv (o.orientationAt x)) :=
-    (e.mapOrientation_map e' hx hfx A.toLinearEquiv (o.orientationAt x)).symm
+    (e.mapOrientation_map_continuousLinearEquiv e' hx hfx A (o.orientationAt x)).symm
   -- In the trivializations the derivative within `t` varies continuously.
   let c := inTangentCoordinates I I' id f (mfderivWithin I I' f t) a
   have hc : ContinuousWithinAt c t a :=

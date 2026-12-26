@@ -7,9 +7,12 @@ module
 
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.Basic
 public import TauCeti.InformationTheory.Coding.Elementary.Basic
+import Mathlib.Geometry.Manifold.MFDeriv.UniqueDifferential
 import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Realization
 import TauCeti.Geometry.Convex.ConvexSpace.Defs
 import TauCeti.Geometry.Manifold.ContMDiff.InverseOnImage
+import TauCeti.Geometry.Manifold.ContMDiff.Submodule
+import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.Geometry.Manifold.SmoothTriangulation.SimplexPlane
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
@@ -104,7 +107,7 @@ private theorem exists_parametrization {n : WithTop ℕ∞} {σ : Finset ι} {g 
     obtain ⟨x, hx⟩ := hv
     exact ⟨x, hx, by rw [← hFg x, ← hx]⟩
   refine ⟨w₀, D, fun v ↦ F (w₀ + (v : σ → ℝ)), hD,
-    hF.comp (contMDiff_const_add_singleParityCheckCode w₀).contMDiffOn hmaps, fun v hv ↦ ?_,
+    hF.comp ((singleParityCheckCode ℝ σ).contMDiff_const_add w₀).contMDiffOn hmaps, fun v hv ↦ ?_,
     fun v hv ↦ hsurj v (hmaps hv), Subset.antisymm ?_ ?_⟩
   · obtain ⟨t, ht : ⇑t.weights = w₀ + (v : σ → ℝ)⟩ := hmaps hv
     obtain ⟨F', hF'd, hF'inj⟩ := hF' t
@@ -113,7 +116,7 @@ private theorem exists_parametrization {n : WithTop ℕ∞} {σ : Finset ι} {g 
       omega
     obtain ⟨A, hA⟩ := (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq hdim).2
       (injective_comp_subtypeL_singleParityCheckCode hF'inj)
-    exact ⟨A, hA ▸ (ht ▸ hF'd).comp_const_add_singleParityCheckCode hmaps⟩
+    exact ⟨A, hA ▸ (ht ▸ hF'd).comp_const_add_subtypeL hmaps⟩
   · rintro _ ⟨v, hv, rfl⟩
     obtain ⟨x, -, hx⟩ := hsurj v (hmaps hv)
     exact ⟨x, hx.symm⟩
@@ -166,7 +169,7 @@ private theorem coordinates_aux (h : IsSimplexImmersion I n g) (hcard : σ.card 
     simp only [hGΦ v hv, hG₀ hv]
   refine ⟨?_, ?_⟩
   · rintro m rfl _
-    refine ((contMDiff_const_add_singleParityCheckCode w₀).comp_contMDiffOn
+    refine (((singleParityCheckCode ℝ σ).contMDiff_const_add w₀).comp_contMDiffOn
       (hG₀.contMDiffOn_image hD hΦ (fun v hv ↦ ?_) hG₀c)).congr hGG₀
     obtain ⟨A, hA⟩ := hΦ' v hv
     rw [hA.mfderivWithin (hD v hv).uniqueMDiffWithinAt]
