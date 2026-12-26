@@ -6,18 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.BoxIntegral.Oriented.Calculus
+public import TauCeti.Analysis.BoxIntegral.Perron
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.NumberTheory.Harmonic.Bounds
+import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
 # A conditionally integrable derivative
 
 The primitive `t² sin(t⁻²)`, with value zero at zero, has Henstock–Kurzweil derivative integral
-`sin 1` on the unit interval. Its oscillations accumulate infinite total variation at zero.
+`sin 1` on the unit interval, and its derivative has Perron integral `sin 1` there as well. Its
+oscillations accumulate infinite total variation at zero.
 Non-Bochner-integrability follows from Mathlib's
 `IntervalIntegrable.absolutelyContinuousOnInterval_intervalIntegral`: an integrable derivative
 would force an absolutely continuous primitive, contradicting its infinite variation.
@@ -88,6 +91,14 @@ theorem hasHenstockIntervalIntegral_deriv_oscillatoryPrimitive :
   simpa only [oscillatoryPrimitive_zero, oscillatoryPrimitive_one, sub_zero] using
     TauCeti.BoxIntegral.hasHenstockIntervalIntegral_of_hasDerivAt_off_countable
       (a := 0) (b := 1) (s := ∅) countable_empty hc.continuousOn (fun t _ ↦ hd t)
+
+/-- The derivative has Perron integral `sin 1` on the unit interval: the primitive is both a major
+and a minor function of it. -/
+theorem hasPerronIntegral_deriv_oscillatoryPrimitive :
+    TauCeti.HasPerronIntegral (deriv oscillatoryPrimitive) 0 1 (Real.sin 1) := by
+  simpa only [oscillatoryPrimitive_zero, oscillatoryPrimitive_one, sub_zero] using
+    TauCeti.hasPerronIntegral_of_hasDerivWithinAt zero_le_one fun t _ ↦
+      (hasDerivAt_oscillatoryPrimitive t).differentiableAt.hasDerivAt.hasDerivWithinAt
 
 /-- The same conditional derivative has the negative gauge value on the reversed interval. -/
 theorem hasHenstockIntervalIntegral_deriv_oscillatoryPrimitive_reverse :
@@ -170,12 +181,10 @@ theorem not_boundedVariationOn_oscillatoryPrimitive :
   have hsum (N : ℕ) :
       (∑ n ∈ Finset.range N,
         ‖oscillatoryPrimitive (sampleTime (n + 1)) - oscillatoryPrimitive (sampleTime n)‖) ≤ V := by
-    have h := (eVariationOn.sum_le (f := oscillatoryPrimitive ∘ sampleTime)
-      (n := N) (u := id) monotone_id (fun n ↦ mem_univ n)).trans hvar
-    have hr := ENNReal.toReal_mono hBV h
-    rw [ENNReal.toReal_sum (fun _ _ ↦ edist_ne_top _ _)] at hr
-    simp only [Function.comp_apply, id_eq, edist_dist, dist_eq_norm] at hr
-    simpa only [ENNReal.toReal_ofReal (norm_nonneg _)] using hr
+    have h := BoundedVariationOn.sum_dist_le (ne_top_of_le_ne_top hBV hvar) (n := N)
+      (u := id) (monotone_id.monotoneOn _) fun n _ ↦ mem_univ n
+    simp only [Function.comp_apply, id_eq, dist_eq_norm] at h
+    exact h.trans (ENNReal.toReal_mono hBV hvar)
   have hH (N : ℕ) : (harmonic N : ℝ) ≤ (2 * Real.pi) * V := by
     have hh := (Finset.sum_le_sum (fun n _ ↦ scaled_harmonic_le_sample_increment n)).trans (hsum N)
     have heq : ∑ n ∈ Finset.range N, ((n + 1 : ℕ) : ℝ)⁻¹ = (harmonic N : ℝ) := by

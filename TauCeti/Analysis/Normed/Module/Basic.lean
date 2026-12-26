@@ -37,6 +37,8 @@ normed spaces:
   satisfy `‖u i‖ ≤ C` (or perturbations satisfy `‖u i - v i‖ ≤ δ`) on `s`, the scalar-weighted sum
   `∑ i ∈ s, a i • u i` (or difference `∑ i ∈ s, a i • u i - ∑ i ∈ s, a i • v i`) has norm at most
   `(∑ i ∈ s, ‖a i‖) * C` (respectively `(∑ i ∈ s, ‖a i‖) * δ`).
+* `TauCeti.norm_sum_smul_le_add_of_norm_sub_le`: moving each coefficient by at most `r`
+  changes the norm of the finite sum by at most `r ∑ i ∈ s, ‖x i‖`.
 * `TauCeti.norm_sum_range_smul_le_of_bounded_prefix` bounds a weighted sum by the prefix bound
   times the sum of the last weight's norm and the variation, using `Finset.sum_range_by_parts`.
   The nonnegative decreasing case gives `TauCeti.norm_sum_range_smul_le_of_antitoneOn` and
@@ -45,6 +47,14 @@ normed spaces:
   `a`.
 * `TauCeti.norm_inv_sqrt_smul_sq`: scaling a vector by `(√a)⁻¹`, `a ≥ 0`, divides its squared
   norm by `a`.
+* `TauCeti.mul_norm_inv_smul_sq_le`: if `‖x‖² ≤ b c` with `0 ≤ c`, then `b ‖b⁻¹ • x‖² ≤ c`, also
+  for `b = 0`.
+* `TauCeti.sum_norm_inv_sqrt_smul_sq_le`: replacing each vector of a finite family by `n` copies
+  scaled by `(√n)⁻¹` does not increase the sum of the squared norms.
+* `TauCeti.norm_inv_norm_smul_smul`, `TauCeti.norm_sqrt_inv_norm_smul_smul`: rescaling `r • x` by
+  `‖x‖⁻¹` gives norm `‖r‖` when `‖x‖ ≠ 0`, and rescaling it by `‖x‖^{-1/2}` gives norm
+  `‖r‖ ‖x‖^{1/2}`.
+* `TauCeti.norm_inv_norm_sq_smul`: rescaling `x` by `(‖x‖ ^ 2)⁻¹` gives norm `‖x‖⁻¹`.
 * `TauCeti.norm_inv_smul_le_of_le_mul_norm_smul`: for `t ≠ 0`, a bound
   `‖v‖ ≤ C * ‖t • e‖` implies `‖t⁻¹ • v‖ ≤ C * ‖e‖`.
 * `TauCeti.norm_sum_choose_smul_le`: a binomially weighted sum `∑ j ≤ r, (r choose j) • w j` of
@@ -87,6 +97,9 @@ normed spaces:
   their norms, for instance `‖F‖ ≤ ‖F⁺‖ + ‖F⁻‖` for the self-dual and anti-self-dual parts.
 * `TauCeti.enorm_le_max_enorm_sub_enorm_neg_sub`: on a real seminormed space, a point `c` is at
   extended distance at least `‖x‖ₑ` from `x` or from `-x`.
+* `TauCeti.two_mul_norm_le_norm_add_norm_of_add_eq` and `TauCeti.lt_norm_or_lt_norm_of_add_eq`:
+  on a real seminormed space, if `a + b = v + v` then `2 ‖v‖ ≤ ‖a‖ + ‖b‖`, so one of `‖a‖` and
+  `‖b‖` exceeds any `t < ‖v‖`.
 * `TauCeti.exists_nsmul_eq_and_norm_eq_div`: on a real normed space every `x` is `n • y` with
   `‖y‖ = ‖x‖ / n`, for `n ≠ 0`.
 * `TauCeti.nonneg_of_forall_norm_eq_abs_le`: a bound on the absolute values of a real function on
@@ -190,6 +203,21 @@ theorem norm_sum_smul_sub_smul_le {ι A E : Type*} [SeminormedAddGroup A]
   simpa only [smul_sub, Finset.sum_sub_distrib] using
     norm_sum_smul_le_sum_norm_mul (a := a) huv
 
+/-- Moving coefficients by at most `r` changes the norm of their finite sum by at most
+`r ∑ i ∈ s, ‖x i‖`. -/
+theorem norm_sum_smul_le_add_of_norm_sub_le {ι A E : Type*} [SeminormedRing A]
+    [SeminormedAddCommGroup E] [Module A E] [IsBoundedSMul A E] {s : Finset ι}
+    {u θ : ι → A} {r : ℝ}
+    (h : ∀ i ∈ s, ‖u i - θ i‖ ≤ r) (x : ι → E) :
+    ‖∑ i ∈ s, u i • x i‖ ≤ ‖∑ i ∈ s, θ i • x i‖ + r * ∑ i ∈ s, ‖x i‖ := by
+  calc ‖∑ i ∈ s, u i • x i‖ = ‖∑ i ∈ s, θ i • x i + ∑ i ∈ s, (u i - θ i) • x i‖ := by
+        simp [sub_smul, Finset.sum_sub_distrib]
+    _ ≤ ‖∑ i ∈ s, θ i • x i‖ + r * ∑ i ∈ s, ‖x i‖ := by
+        refine (norm_add_le _ _).trans (add_le_add le_rfl ?_)
+        simpa only [div_one, mul_comm] using
+          norm_sum_smul_le_sum_div_mul (r := fun _ ↦ 1) (fun _ _ ↦ one_pos)
+            (a := fun i ↦ u i - θ i) (fun i hi ↦ by simpa using h i hi)
+
 section SummationByParts
 
 open Finset
@@ -269,6 +297,47 @@ theorem norm_sqrt_smul_sq {E : Type*} [SeminormedAddCommGroup E] [NormedSpace �
 theorem norm_inv_sqrt_smul_sq {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {a : ℝ}
     (ha : 0 ≤ a) (x : E) : ‖(√a)⁻¹ • x‖ ^ 2 = ‖x‖ ^ 2 / a := by
   simp [norm_smul, mul_pow, Real.sq_sqrt ha, div_eq_inv_mul]
+
+/-- If `0 ≤ c`, then dividing `x` with `‖x‖² ≤ b c` by `b` gives an element whose squared norm,
+weighted by `b`, is at most `c`. The degenerate case `b = 0` is included. -/
+theorem mul_norm_inv_smul_sq_le {E : Type*} [Norm E] [SMul ℝ E] [NormSMulClass ℝ E]
+    {b c : ℝ} (hc : 0 ≤ c) {x : E} (hx : ‖x‖ ^ 2 ≤ b * c) : b * ‖b⁻¹ • x‖ ^ 2 ≤ c := by
+  rcases le_or_gt b 0 with hb | hb
+  · exact (mul_nonpos_of_nonpos_of_nonneg hb (sq_nonneg _)).trans hc
+  · have h : b * ‖b⁻¹ • x‖ ^ 2 = b⁻¹ * ‖x‖ ^ 2 := by
+      rw [norm_smul, norm_inv, Real.norm_of_nonneg hb.le]
+      field_simp
+    rwa [h, inv_mul_le_iff₀ hb]
+
+/-- Replacing each vector of a finite family by `n` copies scaled by `(√n)⁻¹` does not increase
+the sum of the squared norms. -/
+theorem sum_norm_inv_sqrt_smul_sq_le {ι E : Type*} [Fintype ι] [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] (v : ι → E) (n : ℕ) :
+    ∑ j : ι × Fin n, ‖(√(n : ℝ))⁻¹ • v j.1‖ ^ 2 ≤ ∑ i, ‖v i‖ ^ 2 := by
+  simp only [norm_inv_sqrt_smul_sq (Nat.cast_nonneg n), Fintype.sum_prod_type, Finset.sum_const,
+    Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  refine Finset.sum_le_sum fun i _ ↦ ?_
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp
+  · rw [mul_div_cancel₀ _ (by positivity)]
+
+/-- Rescaling `r • x` by `‖x‖⁻¹` gives a vector of norm `‖r‖`, when `‖x‖ ≠ 0`. -/
+theorem norm_inv_norm_smul_smul {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {x : E}
+    (hx : ‖x‖ ≠ 0) (r : ℝ) : ‖‖x‖⁻¹ • (r • x)‖ = ‖r‖ := by
+  rw [norm_smul, norm_smul, norm_inv, norm_norm, mul_left_comm, inv_mul_cancel₀ hx, mul_one]
+
+/-- Rescaling `r • x` by `‖x‖^{-1/2}` gives a vector of norm `‖r‖ ‖x‖^{1/2}`. -/
+theorem norm_sqrt_inv_norm_smul_smul {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    (x : E) (r : ℝ) : ‖√‖x‖⁻¹ • (r • x)‖ = ‖r‖ * √‖x‖ := by
+  rw [norm_smul, norm_smul, Real.norm_of_nonneg (Real.sqrt_nonneg _), mul_left_comm,
+    Real.sqrt_inv, inv_mul_eq_div, Real.div_sqrt]
+
+/-- Rescaling `x` by `(‖x‖ ^ 2)⁻¹` gives a vector of norm `‖x‖⁻¹`. -/
+@[simp]
+theorem norm_inv_norm_sq_smul {E : Type*} [Norm E] [SMul ℝ E] [NormSMulClass ℝ E] (x : E) :
+    ‖(‖x‖ ^ 2)⁻¹ • x‖ = ‖x‖⁻¹ := by
+  rw [norm_smul, norm_inv, Real.norm_of_nonneg (sq_nonneg _), sq, ← div_eq_inv_mul,
+    div_self_mul_self']
 
 /-- A binomially weighted sum `∑ j ≤ r, (r choose j) • w j` of vectors of norm at most `c` has norm
 at most `2 ^ r * c`. -/
@@ -486,6 +555,18 @@ theorem eNorm_smul_sub_self_le {R E : Type*} [SeminormedRing R] [NormOneClass R]
     _ ≤ (‖c‖ₑ + 1) * ‖x‖ₑ := by
       gcongr
       exact eNorm_sub_le.trans_eq (by rw [eNorm_one])
+
+/-- On a real seminormed space, if `a + b = v + v` then `2 ‖v‖ ≤ ‖a‖ + ‖b‖`. -/
+theorem two_mul_norm_le_norm_add_norm_of_add_eq {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] {a b v : E} (h : a + b = v + v) : 2 * ‖v‖ ≤ ‖a‖ + ‖b‖ := by
+  rw [← Real.norm_two, ← norm_smul, two_smul, ← h]
+  exact norm_add_le a b
+
+/-- On a real seminormed space, if `a + b = v + v` and `t < ‖v‖`, then `t < ‖a‖` or `t < ‖b‖`. -/
+theorem lt_norm_or_lt_norm_of_add_eq {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    {a b v : E} {t : ℝ} (h : a + b = v + v) (hv : t < ‖v‖) : t < ‖a‖ ∨ t < ‖b‖ := by
+  by_contra! h'
+  linarith [two_mul_norm_le_norm_add_norm_of_add_eq h, h'.1, h'.2]
 
 /-- On a real normed space every `x` is `n` times `n⁻¹ • x`, a point of norm `‖x‖ / n`, for
 `n ≠ 0`. -/

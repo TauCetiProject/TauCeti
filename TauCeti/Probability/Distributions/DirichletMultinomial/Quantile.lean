@@ -84,7 +84,7 @@ theorem tendsto_quantile_map_cast_eval_dirichletMultinomialMeasure_nhdsGT_zero
     have hcard : Fintype.card ι = 1 := Fintype.card_unique
     simp only [hcard, ite_true]
     apply tendsto_const_nhds.congr'
-    filter_upwards [Ioo_mem_nhdsGT (α := ℝ) zero_lt_one] with u hu
+    filter_upwards [Ioo_mem_nhdsGT (X := ℝ) zero_lt_one] with u hu
     rw [quantile_map_cast_eval_dirichletMultinomialMeasure_of_card_eq_one ha hcard n i
       ⟨hu.1, hu.2.le⟩]
     norm_cast
@@ -109,7 +109,7 @@ theorem tendsto_quantile_map_cast_eval_dirichletMultinomialMeasure_nhdsLT_one
   · let _ : Unique ι := uniqueOfSubsingleton i
     have hcard : Fintype.card ι = 1 := Fintype.card_unique
     apply tendsto_const_nhds.congr'
-    filter_upwards [Ioo_mem_nhdsLT (α := ℝ) zero_lt_one] with u hu
+    filter_upwards [Ioo_mem_nhdsLT (X := ℝ) zero_lt_one] with u hu
     rw [quantile_map_cast_eval_dirichletMultinomialMeasure_of_card_eq_one ha hcard n i
       ⟨hu.1, hu.2.le⟩]
     norm_cast

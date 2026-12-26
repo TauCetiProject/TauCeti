@@ -12,7 +12,6 @@ public import Mathlib.LinearAlgebra.CliffordAlgebra.Star
 public import TauCeti.LinearAlgebra.CliffordAlgebra.VectorNormalizer.Action
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
 import Mathlib.Tactic.LinearCombination
-import TauCeti.LinearAlgebra.CliffordAlgebra.Grading
 import TauCeti.LinearAlgebra.CliffordAlgebra.Reversal.Basic
 import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Units
 
@@ -47,11 +46,11 @@ the `star` norm `CliffordAlgebra.lipschitzNorm` of the Lipschitz group; it is no
 norm `CliffordAlgebra.cliffordNorm` of
 `TauCeti.LinearAlgebra.CliffordAlgebra.Lipschitz.ReverseNorm`, which differs on odd elements.
 
-When `ι` and the scalars embed in the Clifford algebra, as they do for free `M` in every
-characteristic (`CliffordAlgebra.ι_injective_of_free`,
-`CliffordAlgebra.algebraMap_injective_of_free`) and whenever `2` is invertible, the vector action
-`CliffordAlgebra.vectorNormalizerAction` of the vector normalizer restricts to the *vector action*
-`ρ : GPin(Q) → O(Q)` (`CliffordAlgebra.cliffordGroupToOrthogonal`), with
+When `ι` and the scalars embed in the Clifford algebra, as they do for projective `M` in every
+characteristic (`CliffordAlgebra.ι_injective_of_projective`,
+`CliffordAlgebra.algebraMap_injective_of_projective`) and whenever `2` is invertible, the vector
+action `CliffordAlgebra.vectorNormalizerAction` of the vector normalizer restricts to the *vector
+action* `ρ : GPin(Q) → O(Q)` (`CliffordAlgebra.cliffordGroupToOrthogonal`), with
 `ι (ρ(g) v) = α(g) ι(v) g⁻¹`.
 
 These are the groups of points over `R` of the Clifford and general spin group functors of
@@ -171,7 +170,8 @@ def locallyHomogeneousUnits : Subgroup (CliffordAlgebra Q)ˣ where
         f • (x : CliffordAlgebra Q) ∈ evenOdd Q i →
         f • ((x⁻¹ : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) ∈ evenOdd Q i := by
       intro f i hf hxf
-      refine mem_evenOdd_of_mul_eq_algebraMap hxf (f := f) ?_ ?_ ?_
+      refine TauCeti.GradedAlgebra.mem_of_mul_eq_algebraMap (evenOdd Q)
+        ((by decide : ∀ j : ZMod 2, j + j = 0) i) hxf (f := f) ?_ ?_ ?_
       · rw [smul_smul, hf.eq]
       · rw [smul_mul_smul, hf.eq, Units.mul_inv, Algebra.algebraMap_eq_smul_one]
       · rw [smul_mul_smul, hf.eq, Units.inv_mul, Algebra.algebraMap_eq_smul_one]
@@ -463,8 +463,9 @@ theorem normOneSpinGroup_eq_map_ker :
 
 variable (Q) in
 /-- **The vector action** `ρ : GPin(Q) → O(Q)` of the Clifford group, in every characteristic,
-whenever `ι` and the scalars embed in the Clifford algebra (for instance for a free module, by
-`CliffordAlgebra.ι_injective_of_free` and `CliffordAlgebra.algebraMap_injective_of_free`):
+whenever `ι` and the scalars embed in the Clifford algebra (for instance for a projective
+module, by `CliffordAlgebra.ι_injective_of_projective` and
+`CliffordAlgebra.algebraMap_injective_of_projective`):
 `ι (ρ(g) v) = α(g) ι(v) g⁻¹`. -/
 noncomputable def cliffordGroupToOrthogonal (hι : Function.Injective (ι Q))
     (hinj : Function.Injective (algebraMap R (CliffordAlgebra Q))) :

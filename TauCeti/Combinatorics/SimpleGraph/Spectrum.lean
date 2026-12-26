@@ -82,6 +82,8 @@ adjacency spectrum with multiplicities.
 * `SimpleGraph.eval_charpoly_adjMatrix_largestEigenvalue`: `χ_A(θ₁) = 0`.
 * `SimpleGraph.eval_charpoly_adjMatrix_nonneg`, `SimpleGraph.eval_charpoly_adjMatrix_pos`:
   `χ_A(x) ≥ 0` for `x ≥ θ₁`, and `χ_A(x) > 0` for `x > θ₁`.
+* `SimpleGraph.abs_le_maxDegree_of_mem_adjSpectrum`: `|θ| ≤ Δ(G)` for every adjacency eigenvalue
+  `θ` (with `SimpleGraph.IsRegularOfDegree.abs_le_of_mem_adjSpectrum` for `k`-regular graphs).
 * `SimpleGraph.Embedding.le_largestEigenvalue_of_mem_adjSpectrum`: every adjacency eigenvalue of
   an induced subgraph is at most `θ₁` of the ambient graph.
 * `SimpleGraph.sum_map_pow_three_adjSpectrum`: `∑ θᵢ³ = 6t`, where `t` is the number of
@@ -95,6 +97,8 @@ adjacency spectrum with multiplicities.
 * `SimpleGraph.largestEigenvalue_eq_of_adjSpectrum_eq`: `θ₁` is determined by the adjacency
   spectrum.
 * `SimpleGraph.Iso.adjSpectrum_eq`: isomorphic graphs have the same adjacency spectrum.
+* `SimpleGraph.isRamanujan_iff_adjSpectrum`, `SimpleGraph.Iso.isRamanujan_iff`: the Ramanujan
+  property read on the adjacency spectrum, and its invariance under isomorphism.
 
 ## References
 
@@ -343,6 +347,29 @@ theorem le_largestEigenvalue_of_mem_adjSpectrum [Nonempty V] {θ : ℝ} (h : θ 
   obtain ⟨i, -, rfl⟩ := Multiset.mem_map.1 h
   exact G.adjEigenvalues_le_largestEigenvalue i
 
+/-- The Ramanujan property read on the adjacency spectrum: every eigenvalue `θ` with
+`|θ| ≠ q + 1` satisfies `|θ| ≤ 2 √q`. -/
+theorem isRamanujan_iff_adjSpectrum (q : ℕ) :
+    G.IsRamanujan q ↔ ∀ θ ∈ G.adjSpectrum, |θ| ≠ q + 1 → |θ| ≤ 2 * √q := by
+  simp [isRamanujan_iff_adjEigenvalues, adjSpectrum_def]
+
+/-- Every element of the adjacency spectrum has absolute value at most the maximum vertex
+degree. -/
+theorem abs_le_maxDegree_of_mem_adjSpectrum {θ : ℝ} (h : θ ∈ G.adjSpectrum) :
+    |θ| ≤ G.maxDegree := by
+  obtain ⟨i, -, rfl⟩ := Multiset.mem_map.1 h
+  exact G.abs_adjEigenvalues_le_maxDegree i
+
+variable {G} in
+/-- In a `k`-regular graph every adjacency eigenvalue has absolute value at most `k`. -/
+theorem IsRegularOfDegree.abs_le_of_mem_adjSpectrum {k : ℕ} (hk : G.IsRegularOfDegree k) {θ : ℝ}
+    (hθ : θ ∈ G.adjSpectrum) : |θ| ≤ k := by
+  have : Nonempty V := by
+    rw [← Fintype.card_pos_iff, ← G.card_adjSpectrum]
+    exact Multiset.card_pos_iff_exists_mem.2 ⟨θ, hθ⟩
+  rw [← hk.maxDegree_eq]
+  exact G.abs_le_maxDegree_of_mem_adjSpectrum hθ
+
 /-- The characteristic polynomial of the adjacency matrix vanishes at the largest adjacency
 eigenvalue. -/
 @[simp]
@@ -444,5 +471,9 @@ theorem largestEigenvalue_eq_of_adjSpectrum_eq [Nonempty V] [Nonempty W]
 theorem Iso.adjSpectrum_eq (e : G ≃g H) : G.adjSpectrum = H.adjSpectrum := by
   rw [adjSpectrum_eq_roots_charpoly, adjSpectrum_eq_roots_charpoly, ← e.reindex_adjMatrix ℝ,
     charpoly_reindex]
+
+/-- The Ramanujan property is invariant under graph isomorphism. -/
+theorem Iso.isRamanujan_iff (e : G ≃g H) {q : ℕ} : G.IsRamanujan q ↔ H.IsRamanujan q := by
+  rw [isRamanujan_iff_adjSpectrum, isRamanujan_iff_adjSpectrum, e.adjSpectrum_eq]
 
 end SimpleGraph

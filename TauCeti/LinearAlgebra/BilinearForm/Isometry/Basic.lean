@@ -16,8 +16,10 @@ public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
 # Isometric endomorphisms of a bilinear form
 
 This file defines the predicate that an endomorphism preserves a bilinear form and provides its
-elementary API, including the bridge to Mathlib's bundled isometric maps. The underlying linear
-equivalence determines an isometric equivalence
+elementary API, including the bridge to Mathlib's bundled isometric maps and the fact that a right
+inverse of an isometry is its adjoint
+(`TauCeti.BilinForm.IsIsometry.isAdjointPair_of_mul_eq_one`). The underlying linear equivalence
+determines an isometric equivalence
 (`LinearMap.BilinForm.IsometryEquiv.toLinearEquiv_injective`).
 It also records that
 scaling two forms by the same regular scalar preserves whether they are isometric
@@ -98,6 +100,13 @@ protected theorem id : IsIsometry B LinearMap.id := fun _ _ => rfl
 
 protected theorem comp (hf : IsIsometry B f) (hg : IsIsometry B g) : IsIsometry B (f ∘ₗ g) :=
   fun x y => (hf (g x) (g y)).trans (hg x y)
+
+/-- **A right inverse of an isometry is its adjoint.** If `f` is an isometry of `B` and `f * g = 1`,
+then `B (f x) y = B x (g y)`. In particular an isometry `f` with `f * f = 1` is self-adjoint. -/
+theorem isAdjointPair_of_mul_eq_one (hf : IsIsometry B f) (h : f * g = 1) :
+    LinearMap.IsAdjointPair B B f g := fun x y ↦ by
+  have hy : f (g y) = y := by simpa using congr($h y)
+  rw [← hf.apply x (g y), hy]
 
 end IsIsometry
 
@@ -240,6 +249,11 @@ theorem map_orthogonal (f : B₁.IsometryEquiv B₂) (N : Submodule R M₁) :
   rw [Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply]
   simp only [orthogonal, Submodule.orthogonalBilin_map, Submodule.mem_orthogonalBilin,
     LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_toLinearEquiv, map_app]
+
+/-- Symmetry is invariant under isometric equivalence. -/
+theorem isSymm_iff (f : B₁.IsometryEquiv B₂) : B₂.IsSymm ↔ B₁.IsSymm :=
+  ⟨fun h ↦ ⟨fun x y ↦ by simpa only [f.map_app] using h.eq (f x) (f y)⟩,
+    fun h ↦ ⟨fun x y ↦ by simpa only [f.symm.map_app] using h.eq (f.symm x) (f.symm y)⟩⟩
 
 /-- Reflexivity is invariant under isometric equivalence. -/
 theorem isRefl_iff (f : B₁.IsometryEquiv B₂) : B₂.IsRefl ↔ B₁.IsRefl :=

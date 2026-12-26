@@ -9,6 +9,8 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
+import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
+import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
 import TauCeti.MeasureTheory.Measure.WithDensity.Trim
 
 /-!
@@ -29,7 +31,9 @@ A function `f` in `Lᵖ(t ∩ s)` extends by zero off a measurable set `s` to a 
 (`TauCeti.memLp_indicator_of_memLp_restrict_inter`), and its `Lᵖ(t)` seminorm is the `Lᵖ(s ∩ t)`
 seminorm of `f` (`TauCeti.eLpNorm_indicator_restrict_eq_eLpNorm_restrict_inter`). A function
 vanishing off `s` has the same `Lᵖ` seminorm as its indicator of `s`
-(`TauCeti.eLpNorm_eq_eLpNorm_indicator_of_forall_notMem`). If `w` vanishes off a measurable set
+(`TauCeti.eLpNorm_eq_eLpNorm_indicator_of_forall_notMem`). For `1 ≤ p` and a measure concentrated
+on `U`, `‖f‖_p ≤ ‖1_s f‖_p + ‖1_{sᶜ ∩ U} f‖_p`
+(`TauCeti.eLpNorm_le_indicator_add_indicator_compl_inter`). If `w` vanishes off a measurable set
 `C` and is `ε`-close to `g` on `C`, then `‖w - g‖_p ≤ ε μ(C)^{1/p} + ‖1_{Cᶜ} g‖_p`
 (`TauCeti.eLpNorm_sub_le_of_forall_mem`): the error splits into a uniform error on `C` and the
 part of `g` that `w` does not see. In the other direction, a function with `K ≤ ‖f‖` almost
@@ -38,6 +42,12 @@ everywhere on a measurable set `s` of positive measure has `K μ(s)^{1/p} ≤ �
 
 Conversely, a bound `M` on the `Lᵖ` seminorms of the restrictions `1_{A k} f` to an exhausting
 sequence of measurable sets bounds `‖f‖_p` (`TauCeti.eLpNorm_le_of_forall_eLpNorm_indicator_le`).
+
+For `1 ≤ p`, if almost every point lies in one of finitely many null-measurable sets `t i`, then
+`‖f‖_p ≤ ∑ᵢ ‖1_{t i} f‖_p` (`MeasureTheory.eLpNorm_le_sum_eLpNorm_indicator_of_ae_mem_iUnion`). This
+is the indicator form of `MeasureTheory.eLpNorm_restrict_le_sum_of_subset_iUnion`: estimates proved
+separately on the pieces of a cover of the whole space, such as the compact core and the ends of a
+punctured surface, add up to an estimate of `f`.
 
 If `μ` is σ-finite on a sub-σ-algebra `m`, a function in `Lᵖ`, `p < ∞`, has arbitrarily small
 `Lᵖ` seminorm off some `m`-measurable set of finite measure
@@ -49,6 +59,21 @@ such set serves finitely many functions at once
 For `1 ≤ p`, a product `v • a` approximated by `1_s ψ • b` has error at most the part of `v • a`
 on `sᶜ`, the multiplier error `ψ • a - v • a`, and `‖1_s ψ‖_∞` times the error `a - b` on `s`
 (`TauCeti.eLpNorm_smul_sub_indicator_smul_le`).
+
+For a null-measurable set `s` and an exponent `p < ∞`, the constant indicator
+`s.indicator (fun _ ↦ c)` lies in `Lᵖ` if and only if `c = 0` or `μ s ≠ ∞`
+(`TauCeti.memLp_indicator_const_iff`).
+
+For the normalised indicator `(μ.real W)⁻¹ • W.indicator 1`, its pointwise norm is at most
+`(μ.real W)⁻¹` (`MeasureTheory.norm_measureReal_inv_smul_indicator_one_le`). Sets that agree
+almost everywhere have normalised indicators that agree almost everywhere
+(`MeasureTheory.measureReal_inv_smul_indicator_one_ae_eq`). For a null-measurable set `W` with
+`μ W ≠ 0` and `q ≠ 0`, its `L^q` seminorm is `(μ W)⁻¹ * μ W ^ (1 / q.toReal)`
+(`MeasureTheory.eLpNorm_measureReal_inv_smul_indicator_one`; when `μ W = ∞`, both sides are `0`).
+
+For an almost everywhere measurable index `Y` with finitely many values and functions `h y` in
+`Lᵖ`, the function `ω ↦ h (Y ω) ω` is the sum of the restrictions of the `h y` to the sets
+`{Y = y}`, so it lies in `Lᵖ` (`MeasureTheory.memLp_eval_of_finite`).
 -/
 
 public section
@@ -131,6 +156,22 @@ theorem eLpNorm_eq_eLpNorm_indicator_of_forall_notMem {α ε : Type*} [Measurabl
     (h : ∀ x ∉ s, f x = 0) (p : ℝ≥0∞) : eLpNorm f p μ = eLpNorm (s.indicator f) p μ := by
   rw [Set.indicator_eq_self.2 (Function.support_subset_iff'.2 h)]
 
+/-- For `1 ≤ p` and a measure concentrated on `U`, the `Lᵖ` seminorm of `f` is at most the sum of
+those of its parts on `s` and on the rest `sᶜ ∩ U` of `U`. -/
+theorem eLpNorm_le_indicator_add_indicator_compl_inter {α E : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup E] {μ : Measure α} {p : ℝ≥0∞} (hp : 1 ≤ p) (f : α → E) (s : Set α)
+    {U : Set α} (hU : ∀ᵐ x ∂μ, x ∈ U) :
+    eLpNorm f p μ ≤ eLpNorm (s.indicator f) p μ + eLpNorm ((sᶜ ∩ U).indicator f) p μ := by
+  have hae : f =ᵐ[μ] s.indicator f + (sᶜ ∩ U).indicator f := by
+    filter_upwards [hU] with x hx
+    by_cases hxs : x ∈ s
+    · rw [Pi.add_apply, Set.indicator_of_mem hxs,
+        Set.indicator_of_notMem fun h : x ∈ sᶜ ∩ U ↦ h.1 hxs, add_zero]
+    · rw [Pi.add_apply, Set.indicator_of_notMem hxs,
+        Set.indicator_of_mem (⟨hxs, hx⟩ : x ∈ sᶜ ∩ U), zero_add]
+  rw [eLpNorm_congr_ae hae]
+  exact eLpNorm_add_le hp
+
 /-- **A lower bound on a set bounds the `Lᵖ` seminorm from below.** If `K ≤ ‖f x‖ₑ` for almost
 every `x` in a measurable set `s` with `μ s ≠ 0`, then `K μ(s)^{1/p} ≤ ‖f‖_p` for every `p ≠ 0`,
 including `p = ∞`, where the factor `μ(s)^{1/p}` is `1`. -/
@@ -189,6 +230,22 @@ theorem eLpNorm_le_of_forall_eLpNorm_indicator_le {α E : Type*} [MeasurableSpac
     rw [Set.indicator_of_mem hk]
 
 end TauCeti
+
+/-- **Subadditivity of `eLpNorm` over the indicators of a finite cover.** For `1 ≤ p`, if almost
+every point lies in one of finitely many null-measurable sets `t i`, the `Lᵖ` seminorm of `f` is at
+most the sum of the `Lᵖ` seminorms of the indicators `(t i).indicator f`. -/
+theorem MeasureTheory.eLpNorm_le_sum_eLpNorm_indicator_of_ae_mem_iUnion {α ε ι : Type*}
+    {m : MeasurableSpace α} [TopologicalSpace ε] [ESeminormedAddMonoid ε]
+    [TopologicalSpace.PseudoMetrizableSpace ε] {p : ℝ≥0∞} {μ : Measure α} [Fintype ι] (f : α → ε)
+    (hp : 1 ≤ p) {t : ι → Set α} (ht : ∀ i, NullMeasurableSet (t i) μ)
+    (h : ∀ᵐ x ∂μ, x ∈ ⋃ i, t i) :
+    eLpNorm f p μ ≤ ∑ i, eLpNorm ((t i).indicator f) p μ := by
+  calc eLpNorm f p μ = eLpNorm f p (μ.restrict (⋃ i, t i)) := by
+        rw [Measure.restrict_eq_self_of_ae_mem h]
+    _ ≤ ∑ i, eLpNorm f p (μ.restrict (t i)) :=
+        eLpNorm_restrict_le_sum_of_subset_iUnion f hp subset_rfl
+    _ = ∑ i, eLpNorm ((t i).indicator f) p μ := by
+        simp only [eLpNorm_indicator_eq_eLpNorm_restrict (ht _)]
 
 /-- If `μ` is σ-finite on a sub-σ-algebra `m`, a function in `Lᵖ`, `p < ∞`, has arbitrarily small
 `Lᵖ` seminorm off some `m`-measurable set of finite measure.
@@ -253,3 +310,59 @@ theorem TauCeti.eLpNorm_smul_sub_indicator_smul_le {α 𝕜 E : Type*} [Measurab
     (add_le_add le_rfl (eLpNorm_indicator_le _ hs))) ?_)
   rw [eLpNorm_indicator_eq_eLpNorm_restrict hs, eLpNorm_indicator_eq_eLpNorm_restrict hs]
   exact eLpNorm_smul_le_eLpNorm_top_mul_eLpNorm p hψ.restrict
+
+/-- For a null-measurable set and an exponent `p < ∞`, the indicator of the set with a constant
+value is in `Lᵖ` if and only if the constant is zero or the set has finite measure. -/
+theorem TauCeti.memLp_indicator_const_iff {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E]
+    {μ : Measure α} {p : ℝ≥0∞} {s : Set α} (hs : NullMeasurableSet s μ) (hp : p ≠ ∞) {c : E} :
+    MemLp (s.indicator fun _ ↦ c) p μ ↔ c = 0 ∨ μ s ≠ ∞ := by
+  rw [memLp_indicator_iff_restrict hs, memLp_const_iff hp, Measure.restrict_apply_univ,
+    lt_top_iff_ne_top]
+
+/-- Pointwise bound on a normalised indicator: `‖(μ.real W)⁻¹ • W.indicator 1 x‖ ≤ (μ.real W)⁻¹`. -/
+theorem MeasureTheory.norm_measureReal_inv_smul_indicator_one_le {α 𝕜 : Type*} [MeasurableSpace α]
+    [SeminormedAddCommGroup 𝕜] [NormedSpace ℝ 𝕜] [One 𝕜] [NormOneClass 𝕜]
+    {μ : Measure α} (W : Set α) (x : α) :
+    ‖(μ.real W)⁻¹ • W.indicator (1 : α → 𝕜) x‖ ≤ (μ.real W)⁻¹ := by
+  have hnn : 0 ≤ (μ.real W)⁻¹ := inv_nonneg.2 ENNReal.toReal_nonneg
+  rw [norm_smul, Real.norm_of_nonneg hnn]
+  simpa only [Pi.one_apply, norm_one, mul_one] using
+    mul_le_mul_of_nonneg_left (norm_indicator_le_norm_self (s := W) (1 : α → 𝕜) x) hnn
+
+/-- Sets that agree almost everywhere have normalised indicators that agree almost everywhere:
+`(μ.real s)⁻¹ • s.indicator 1 =ᵐ[μ] (μ.real t)⁻¹ • t.indicator 1` whenever `s =ᵐ[μ] t`. -/
+theorem MeasureTheory.measureReal_inv_smul_indicator_one_ae_eq {α 𝕜 : Type*} [MeasurableSpace α]
+    [Zero 𝕜] [One 𝕜] [SMul ℝ 𝕜] {μ : Measure α} {s t : Set α} (h : s =ᵐ[μ] t) :
+    (μ.real s)⁻¹ • s.indicator (1 : α → 𝕜) =ᵐ[μ]
+      (μ.real t)⁻¹ • t.indicator (1 : α → 𝕜) := by
+  rw [show μ.real s = μ.real t by simp [measureReal_def, measure_congr h]]
+  exact (indicator_ae_eq_of_ae_eq_set h).const_smul _
+
+/-- The `L^q` seminorm of the normalised indicator `(μ.real W)⁻¹ • W.indicator 1` of a
+null-measurable set `W` of positive measure is `(μ W)⁻¹ * μ W ^ (1 / q.toReal)` for every
+`q ≠ 0` (including `q = ∞`, where the second factor is `1`, and `μ W = ∞`, where both sides are
+`0`). -/
+theorem MeasureTheory.eLpNorm_measureReal_inv_smul_indicator_one {α 𝕜 : Type*} [MeasurableSpace α]
+    [SeminormedAddCommGroup 𝕜] [NormedSpace ℝ 𝕜] [One 𝕜] [NormOneClass 𝕜]
+    {μ : Measure α} {W : Set α} (hW : NullMeasurableSet W μ) (hW₀ : μ W ≠ 0)
+    {q : ℝ≥0∞} (hq : q ≠ 0) :
+    eLpNorm ((μ.real W)⁻¹ • W.indicator (1 : α → 𝕜)) q μ = (μ W)⁻¹ * μ W ^ (1 / q.toReal) := by
+  by_cases hW₁ : μ W = ∞
+  · simp [measureReal_def, hW₁]
+  rw [measureReal_def, eLpNorm_inv_smul_of_pos (ENNReal.toReal_pos hW₀ hW₁),
+    ENNReal.ofReal_toReal hW₁, ENNReal.div_eq_inv_mul, Pi.one_def,
+    eLpNorm_indicator_const' hW hW₀ hq, eNorm_one, one_mul]
+
+/-- Following the branch `h y` selected by an almost everywhere measurable finite index `Y`
+preserves membership in `Lᵖ`. -/
+theorem MeasureTheory.memLp_eval_of_finite {Ω β E : Type*} [MeasurableSpace Ω] [MeasurableSpace β]
+    [Finite β] [MeasurableSingletonClass β] [TopologicalSpace E] [ESeminormedAddCommMonoid E]
+    [ContinuousAdd E] {μ : Measure Ω} {p : ℝ≥0∞} {Y : Ω → β} (hY : AEMeasurable Y μ)
+    {h : β → Ω → E}
+    (hh : ∀ y, MemLp (h y) p μ) : MemLp (fun ω ↦ h (Y ω) ω) p μ := by
+  classical
+  have := Fintype.ofFinite β
+  have hsum := memLp_finsetSum Finset.univ fun y _ ↦
+    (hh y).indicator (hY.nullMeasurableSet_preimage (measurableSet_singleton y))
+  refine hsum.ae_eq (.of_forall fun ω ↦ ?_)
+  simp [Set.indicator_apply]

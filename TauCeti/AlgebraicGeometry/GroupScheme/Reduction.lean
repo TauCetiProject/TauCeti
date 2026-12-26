@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicGeometry.Group.Affine
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
-import Mathlib.AlgebraicGeometry.ValuativeCriterion
+import TauCeti.AlgebraicGeometry.ValuativeCriterion
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 
 /-!
@@ -115,12 +115,8 @@ extends to an integral point. -/
 theorem restrictIntegralPointsHom_surjective [UniversallyClosed G.hom] :
     Function.Surjective (restrictIntegralPointsHom G K) := by
   intro P
-  let S : ValuativeCommSq G.hom := ⟨R, K, P.left, 𝟙 _, ⟨by simp⟩⟩
-  have h : UniversallyClosed G.hom := inferInstance
-  rw [UniversallyClosed.eq_valuativeCriterion] at h
-  obtain ⟨⟨l⟩⟩ := h.1 S
-  exact ⟨Over.homMk l.l (by simpa only [Over.tensorUnit_hom] using l.fac_right),
-    Over.OverMorphism.ext l.fac_left⟩
+  obtain ⟨Q, hQ⟩ := UniversallyClosed.exists_specMap_comp_left_eq G P.left (by simp)
+  exact ⟨Q, Over.OverMorphism.ext (by rw [restrictIntegralPointsHom_apply_left, hQ])⟩
 
 variable [UniversallyClosed G.hom] [IsSeparated G.hom]
 

@@ -584,7 +584,7 @@ theorem IsAlphaBetaGammaTriangleDomain.rectangleMaslovIndex_add (χ : Region →
   have hα' := hE.alphaDeltaGeneratorPointMeasure_sub D
   have hcomm := Q.sum_intersection_comm D E
   simp only [rectangleMaslovIndex_apply, alphaBetaGammaMaslovIndex_apply,
-    alphaGammaDeltaMaslovIndex_apply, map_add, AddMonoidHom.add_apply,
+    alphaGammaDeltaMaslovIndex_apply, map_add, add_apply,
     Q.alphaDeltaIntersection_eq_zero_of_deltaBoundary_eq_zero hDδ,
     Q.betaDeltaIntersection_eq_zero_of_deltaBoundary_eq_zero hDδ,
     Q.gammaDeltaIntersection_eq_zero_of_deltaBoundary_eq_zero hDδ,
@@ -607,7 +607,7 @@ theorem IsBetaGammaDeltaTriangleDomain.rectangleMaslovIndex_add (χ : Region →
   have hβ' := hE.alphaBetaGeneratorPointMeasure_sub D
   have hδ' := hE.betaDeltaGeneratorPointMeasure_sub D
   simp only [rectangleMaslovIndex_apply, betaGammaDeltaMaslovIndex_apply,
-    alphaBetaDeltaMaslovIndex_apply, map_add, AddMonoidHom.add_apply,
+    alphaBetaDeltaMaslovIndex_apply, map_add, add_apply,
     Q.alphaBetaIntersection_eq_zero_of_alphaBoundary_eq_zero hDα,
     Q.alphaDeltaIntersection_eq_zero_of_alphaBoundary_eq_zero hDα,
     Q.betaGammaIntersection_eq_zero_of_gammaBoundary_eq_zero hEγ,
@@ -625,7 +625,7 @@ theorem IsAlphaBetaDomainBetween.rectangleMaslovIndex_add (χ : Region → ℤ)
   obtain ⟨-, -, hDγ, hDδ⟩ := isAlphaBetaDomainBetween_iff.mp hD
   have hβ := hD.alphaBetaGeneratorPointMeasure_sub E
   have hα := hE.alphaDeltaGeneratorPointMeasure_sub D
-  simp only [rectangleMaslovIndex_apply, map_add, AddMonoidHom.add_apply,
+  simp only [rectangleMaslovIndex_apply, map_add, add_apply,
     Q.alphaGammaIntersection_eq_zero_of_gammaBoundary_eq_zero hDγ,
     Q.betaGammaIntersection_eq_zero_of_gammaBoundary_eq_zero hDγ,
     Q.gammaDeltaIntersection_eq_zero_of_gammaBoundary_eq_zero hDγ,
@@ -647,7 +647,7 @@ theorem IsBetaGammaDomainBetween.rectangleMaslovIndex_add (χ : Region → ℤ)
   have hEβ := hE.alphaBetaGeneratorPointMeasure_sub D
   have hEα := hE.alphaDeltaGeneratorPointMeasure_sub D
   have hcomm := Q.sum_intersection_comm D E
-  simp only [rectangleMaslovIndex_apply, map_add, AddMonoidHom.add_apply,
+  simp only [rectangleMaslovIndex_apply, map_add, add_apply,
     Q.alphaBetaIntersection_eq_zero_of_alphaBoundary_eq_zero hDα,
     Q.alphaGammaIntersection_eq_zero_of_alphaBoundary_eq_zero hDα,
     Q.alphaDeltaIntersection_eq_zero_of_alphaBoundary_eq_zero hDα,
@@ -670,7 +670,7 @@ theorem IsGammaDeltaDomainBetween.rectangleMaslovIndex_add (χ : Region → ℤ)
   have hEβ := hE.alphaBetaGeneratorPointMeasure_sub D
   have hEα := hE.alphaDeltaGeneratorPointMeasure_sub D
   have hcomm := Q.sum_intersection_comm D E
-  simp only [rectangleMaslovIndex_apply, map_add, AddMonoidHom.add_apply,
+  simp only [rectangleMaslovIndex_apply, map_add, add_apply,
     Q.alphaBetaIntersection_eq_zero_of_alphaBoundary_eq_zero hDα,
     Q.alphaGammaIntersection_eq_zero_of_alphaBoundary_eq_zero hDα,
     Q.alphaDeltaIntersection_eq_zero_of_alphaBoundary_eq_zero hDα,
@@ -691,7 +691,7 @@ theorem IsRectangleDomain.rectangleMaslovIndex_add (χ : Region → ℤ)
   have hα := hD.alphaDeltaGeneratorPointMeasure_sub E
   have hEα := hE.alphaDeltaGeneratorPointMeasure_sub D
   have hcomm := Q.sum_intersection_comm D E
-  simp only [rectangleMaslovIndex_apply, map_add, AddMonoidHom.add_apply,
+  simp only [rectangleMaslovIndex_apply, map_add, add_apply,
     Q.alphaBetaIntersection_eq_zero_of_betaBoundary_eq_zero hDβ,
     Q.betaGammaIntersection_eq_zero_of_betaBoundary_eq_zero hDβ,
     Q.betaDeltaIntersection_eq_zero_of_betaBoundary_eq_zero hDβ,
@@ -710,7 +710,7 @@ theorem rectangleMaslovIndex_add_zsmul_one {χ : Region → ℤ}
   have hχ' : ∑ r, (χ r : ℚ) - Fintype.card PointAB - Fintype.card PointBC -
       Fintype.card PointCD - Fintype.card PointAD - Fintype.card PointAC -
       Fintype.card PointBD = 2 - 2 * n := by exact_mod_cast hχ
-  simp only [rectangleMaslovIndex_apply, map_add, AddMonoidHom.add_apply,
+  simp only [rectangleMaslovIndex_apply, map_add, add_apply,
     Q.betaGammaIntersection_eq_zero_of_betaBoundary_eq_zero Q.betaBoundary_one,
     Q.betaGammaIntersection_eq_zero_of_gammaBoundary_eq_zero Q.gammaBoundary_one,
     Q.betaDeltaIntersection_eq_zero_of_betaBoundary_eq_zero Q.betaBoundary_one,

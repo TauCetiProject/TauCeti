@@ -9,24 +9,32 @@ public import TauCeti.Topology.Homotopy.HomotopyGroup.CompactApproximation
 public import TauCeti.Topology.Homotopy.HomotopyGroup.ConnectedMap.Basic
 
 /-!
-# Connectivity of the stages of a sequential colimit
+# Connectivity of the stages of a coherent approximation
 
-Let `F` be a sequence of `T1` spaces `F 0 → F 1 → ⋯` with colimit `c` in `TopCat`, whose maps
+Let `F` be a diagram of spaces with a cocone `c` which approximates its apex coherently on compact
+sets (`CategoryTheory.Limits.Cocone.IsCoherentCompactApprox`). If the maps of the diagram
+out of a stage `F j` are `n`-connected, then so is the leg `F j → c.pt`
+(`CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.isNConnected_ι_app`), and if they are weak
+homotopy equivalences, then so is the leg
+(`CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.isWeakHomotopyEquivalence_ι_app`).
+Indeed every class in a homotopy group of the apex comes from a later stage, and two classes with
+the same image in the apex already have the same image in a later stage
+(`TauCeti.exists_homotopyGroupMap_map_eq_of_homotopyGroupMap_ι_app_eq` and
+`CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.exists_homotopyGroupMap_ι_app_eq`).
+
+This applies to a sequence of `T1` spaces `F 0 → F 1 → ⋯` with colimit `c` in `TopCat`, whose maps
 from the stages to the colimit are embeddings, as for the union `⋃ₙ RPⁿ` of the real projective
-spaces with its final topology. If the maps `F m → F (m + 1)` of the sequence are `n`-connected
-from the stage `N` on, then so is the map `F N → colim F` from the stage `N` to the colimit
-(`TauCeti.TopCat.isNConnected_ι_app_of_isColimit`).
-
-Indeed every map of a compact space into the colimit lands in a single stage, and so does every
-homotopy between such maps, so the homotopy groups of the colimit are the colimits of those of the
-stages (`TauCeti.exists_homotopyGroupMap_map_eq_of_homotopyGroupMap_ι_app_eq` and
-`CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.exists_homotopyGroupMap_ι_app_eq`, for the
-coherent approximation `TauCeti.TopCat.isCoherentCompactApprox_of_isColimit`), and the maps
-`F N → F m` for `N ≤ m` are `n`-connected as composites of `n`-connected maps
-(`TauCeti.TopCat.isNConnected_map_homOfLE`).
+spaces with its final topology (`TauCeti.TopCat.isCoherentCompactApprox_of_isColimit`). If the maps
+`F m → F (m + 1)` of the sequence are `n`-connected from the stage `N` on, then so are their
+composites `F N → F m` (`TauCeti.TopCat.isNConnected_map_homOfLE`), and hence so is the map
+`F N → colim F` (`TauCeti.TopCat.isNConnected_ι_app_of_isColimit`).
 
 ## Main results
 
+* `CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.isNConnected_ι_app`,
+  `CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.isWeakHomotopyEquivalence_ι_app`: a leg of
+  a coherent approximation is `n`-connected, or a weak homotopy equivalence, when the maps of the
+  diagram out of that stage are.
 * `TauCeti.TopCat.isNConnected_map_homOfLE`: the maps `F N → F m` of the sequence are
   `n`-connected when its one-step maps from `F N` on are.
 * `TauCeti.TopCat.isNConnected_ι_app_of_isColimit`: the map from a stage to the colimit is
@@ -45,6 +53,48 @@ open CategoryTheory Limits Set
 open scoped Topology Topology.Homotopy
 
 universe w
+
+namespace CategoryTheory.Limits.Cocone.IsCoherentCompactApprox
+
+variable {J : Type*} [Category J] {F : J ⥤ TopCat.{w}} {c : Cocone F}
+
+/-- **The stages of a coherent approximation are as connected as the maps after them.** Let `c` be a
+cocone over a diagram of spaces which approximates its apex coherently on compact sets. If the maps
+`F.map f` of the diagram out of `F j` are `n`-connected, then so is the leg `c.ι.app j`. -/
+theorem isNConnected_ι_app (hc : c.IsCoherentCompactApprox) {j : J} {n : ℕ}
+    (hF : ∀ ⦃k : J⦄ (f : j ⟶ k), (F.map f).hom.IsNConnected n) :
+    (c.ι.app j).hom.IsNConnected n := by
+  have hw {k k' : J} (f : k ⟶ k') : (c.ι.app k').hom.comp (F.map f).hom = (c.ι.app k).hom := by
+    rw [← TopCat.hom_comp, c.w]
+  refine ⟨fun y ↦ ?_, fun m hm x a b hab ↦ ?_, fun m hm x α ↦ ?_⟩
+  · -- `y` is joined to the image of a point of a stage `k` after `j`, which is joined to a point of
+    -- the image of `F j`.
+    obtain ⟨k, f, e, G, -, -⟩ := hc.exists_homotopies j ∅ {y} isCompact_empty isCompact_singleton
+      (mapsTo_empty _ _)
+    obtain ⟨x, hx⟩ := (hF f).exists_joined (e ⟨y, rfl⟩)
+    have h := hx.map (c.ι.app k).hom.continuous
+    rw [← ContinuousMap.comp_apply, hw] at h
+    exact ⟨x, h.trans ⟨G.evalAt ⟨y, rfl⟩⟩⟩
+  · -- Two classes with the same image in the apex have the same image in a later stage.
+    obtain ⟨k, f, hk⟩ := TauCeti.exists_homotopyGroupMap_map_eq_of_homotopyGroupMap_ι_app_eq
+      hc.exists_comp_ι_app_homotopic_map hab
+    exact (hF f).injective m hm x hk
+  · -- A class of the apex comes from a later stage, and there from `F j`.
+    obtain ⟨k, f, β, rfl⟩ := hc.exists_homotopyGroupMap_ι_app_eq x α
+    obtain ⟨γ, rfl⟩ := (hF f).surjective m hm x β
+    exact ⟨γ, (congrFun (HomotopyGroup.map_comp_map_of_comp_eq (hw f) _ rfl rfl) γ).symm⟩
+
+/-- **The legs of a coherent approximation along weak homotopy equivalences are weak homotopy
+equivalences.** Let `c` be a cocone over a diagram of spaces which approximates its apex
+coherently on compact sets. If the maps `F.map f` of the diagram out of `F j` are weak homotopy
+equivalences, then so is the leg `c.ι.app j`. -/
+theorem isWeakHomotopyEquivalence_ι_app (hc : c.IsCoherentCompactApprox) {j : J}
+    (hF : ∀ ⦃k : J⦄ (f : j ⟶ k), (F.map f).hom.IsWeakHomotopyEquivalence) :
+    (c.ι.app j).hom.IsWeakHomotopyEquivalence :=
+  ContinuousMap.isWeakHomotopyEquivalence_iff_forall_isNConnected.2 fun n ↦
+    hc.isNConnected_ι_app fun _ f ↦ (hF f).isNConnected n
+
+end CategoryTheory.Limits.Cocone.IsCoherentCompactApprox
 
 namespace TauCeti.TopCat
 
@@ -73,36 +123,9 @@ If the one-step maps `F m → F (m + 1)` are `n`-connected for every `m ≥ N`, 
 theorem isNConnected_ι_app_of_isColimit {c : Cocone F} [∀ n, T1Space (F.obj n)]
     (hc : IsColimit c) (hι : ∀ n, Topology.IsEmbedding (c.ι.app n))
     (hF : ∀ m, N ≤ m → (F.map (homOfLE m.le_succ)).hom.IsNConnected n) :
-    (c.ι.app N).hom.IsNConnected n := by
-  have hcoh := isCoherentCompactApprox_of_isColimit hc hι
+    (c.ι.app N).hom.IsNConnected n :=
   -- Every morphism `N ⟶ m` of `ℕ` is `homOfLE`, so its map is `n`-connected.
-  have hmap {m : ℕ} (f : N ⟶ m) : (F.map f).hom.IsNConnected n :=
+  (isCoherentCompactApprox_of_isColimit hc hι).isNConnected_ι_app fun _ f ↦
     isNConnected_map_homOfLE hF (leOfHom f)
-  have hw {m : ℕ} (f : N ⟶ m) : (c.ι.app m).hom.comp (F.map f).hom = (c.ι.app N).hom := by
-    rw [← TopCat.hom_comp, c.w]
-  refine ⟨fun y ↦ ?_, fun k hk x a b hab ↦ ?_, fun k hk x α ↦ ?_⟩
-  · -- `y` lies in some stage `j`, which we push on to a stage `m` after `N`, where it is joined
-    -- to the image of `F N`.
-    obtain ⟨j, hj⟩ := exists_subset_range_ι_of_isCompact
-      (fun _ _ hij ↦ injective_map_of_injective_ι_app (fun n ↦ (hι n).injective) (homOfLE hij))
-      hc (isCompact_singleton (x := y))
-    obtain ⟨z, hz⟩ := hj rfl
-    let f : N ⟶ max N j := homOfLE (le_max_left N j)
-    obtain ⟨x, hx⟩ := (hmap f).exists_joined (F.map (homOfLE (le_max_right N j)) z)
-    refine ⟨x, ?_⟩
-    have h₁ : c.ι.app N x = c.ι.app (max N j) (F.map f x) :=
-      (ConcreteCategory.congr_hom (c.w f) x).symm
-    have h₂ : c.ι.app (max N j) (F.map (homOfLE (le_max_right N j)) z) = y :=
-      (ConcreteCategory.congr_hom (c.w _) z).trans hz
-    rw [h₁, ← h₂]
-    exact hx.map (c.ι.app (max N j)).hom.continuous
-  · -- Two classes with the same image in the colimit have the same image in a later stage.
-    obtain ⟨m, f, hm⟩ := exists_homotopyGroupMap_map_eq_of_homotopyGroupMap_ι_app_eq
-      hcoh.exists_comp_ι_app_homotopic_map hab
-    exact (hmap f).injective k hk x hm
-  · -- A class of the colimit comes from a later stage, and there from the stage `N`.
-    obtain ⟨m, f, β, rfl⟩ := hcoh.exists_homotopyGroupMap_ι_app_eq x α
-    obtain ⟨γ, rfl⟩ := (hmap f).surjective k hk x β
-    exact ⟨γ, (congrFun (HomotopyGroup.map_comp_map_of_comp_eq (hw f) _ rfl rfl) γ).symm⟩
 
 end TauCeti.TopCat

@@ -9,9 +9,11 @@ public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.LinearAlgebra.Matrix.SemiringInverse
+public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.Data.Int.SumSquares
+import TauCeti.LinearAlgebra.PerfectPairing.Basis
 
 /-!
 # The bilinear form of a basis
@@ -25,11 +27,13 @@ More generally, weights `w : ι → R` define the weighted form `b.weightedToDua
 basis vectors are orthogonal with `⟨b i, b i⟩ = w i`; the weight `1` gives `b.toDual`. The weighted
 form is symmetric, a weighted dot product of coordinates, nondegenerate when the weights are
 non-zero-divisors and positive definite when they are positive, and the corresponding facts about
-`b.toDual` are its case `w = 1`.
+`b.toDual` are its case `w = 1`. When `b` is finite and the weights are units, the weighted form is
+moreover a perfect pairing.
 
 Over a linearly ordered semiring the form `b.toDual` is positive definite, since `b.toDual x x` is
 the sum of the squares of the coordinates of `x`. Over `ℤ` a nonzero square is at least `1`, so
-the vectors with `b.toDual x x = 1` are exactly the `± b i`.
+the vectors with `b.toDual x x = 1` are exactly the `± b i`; among the vectors with nonnegative
+coordinates they are exactly the `b i`.
 
 For a finite basis `b`, the element `∑ i, b i ⊗ b i` of `M ⊗ M` is the tensor dual to the form
 `b.toDual`: contracting its first factor against `b.toDual f` returns `f`, and it is the only
@@ -51,6 +55,9 @@ of the symmetric functions.
 * `Module.Basis.isSymm_weightedToDual`, `Module.Basis.nondegenerate_weightedToDual`,
   `Module.Basis.posDef_toQuadraticMap_weightedToDual`: the weighted form is symmetric,
   nondegenerate for non-zero-divisor weights and positive definite for positive weights.
+* `Module.Basis.weightedToDual_smul_apply`, `Module.Basis.isPerfPair_weightedToDual`: for weights
+  `w` with inverses `w'` the families `w' i • b i` and `b i` are dual, and the weighted form of a
+  finite basis is a perfect pairing.
 * `Module.Basis.toDual_comm`: `b.toDual x y = b.toDual y x`.
 * `Module.Basis.isSymm_toDual`, `Module.Basis.nondegenerate_toDual`: the form `b.toDual` is
   symmetric and nondegenerate.
@@ -62,6 +69,8 @@ of the symmetric functions.
   nonnegative coordinates and a common basis vector in their supports.
 * `Module.Basis.toDual_self_eq_one_iff`: for a basis over `ℤ`, `b.toDual x x = 1` exactly when
   `x = b i` or `x = -b i` for some `i`.
+* `Module.Basis.toDual_self_eq_one_iff_of_nonneg`: if `x` has nonnegative coordinates, then
+  `b.toDual x x = 1` exactly when `x = b i` for some `i`.
 * `Module.Basis.lid_rTensor_toDual_sum_tmul_self`,
   `Module.Basis.forall_lid_rTensor_toDual_eq_iff`: `∑ i, b i ⊗ b i` is the unique element of
   `M ⊗ M` whose contraction against `b.toDual f` is `f` for every `f`.
@@ -147,6 +156,22 @@ theorem nondegenerate_weightedToDual {w : ι → R} (hw : ∀ i, w i ∈ nonZero
       simpa [mul_left_mem_nonZeroDivisors_eq_zero_iff (hw j)] using
         (b.weightedToDual_apply_left w x j).symm.trans (hx (b j))
   exact ⟨hL, fun y hy => hL y fun x => (b.weightedToDual_comm w y x).trans (hy x)⟩
+
+/-- **The families `w' i • b i` and `b i` are dual for the form with weights `w`**, when `w'` is
+inverse to `w`. -/
+theorem weightedToDual_smul_apply {w w' : ι → R} (hw : ∀ i, w i * w' i = 1) (i j : ι) :
+    b.weightedToDual w (w' i • b i) (b j) = if i = j then 1 else 0 := by
+  rw [LinearMap.map_smul₂, weightedToDual_apply, smul_eq_mul, mul_ite, mul_zero, mul_comm, hw]
+
+/-- **The weighted bilinear form of a finite basis is a perfect pairing when the weights are
+units.** -/
+theorem isPerfPair_weightedToDual [Finite ι] {w : ι → R} (hw : ∀ i, IsUnit (w i)) :
+    (b.weightedToDual w).IsPerfPair := by
+  choose w' hw' using fun i => (hw i).exists_right_inv
+  refine (b.isUnitSMul fun i => .of_mul_eq_one_right (w i) (hw' i)).isPerfPair_of_apply_eq_ite b _
+    (.refl ι) fun i j => ?_
+  rw [isUnitSMul_apply, b.weightedToDual_smul_apply hw', Equiv.refl_apply]
+  exact if_congr eq_comm rfl rfl
 
 /-- **The weighted bilinear form of a basis is positive definite for positive weights**, over a
 linearly ordered semiring: `b.weightedToDual w x x`, the sum of the squares of the coordinates of
@@ -292,6 +317,28 @@ end Module.Basis
 
 namespace Module.Basis
 
+section AddCommMonoid
+
+variable {M ι : Type*} [AddCommMonoid M] [Module ℤ M] [DecidableEq ι] (b : Basis ι ℤ M)
+
+/-- The vectors of norm one in terms of their coordinates. -/
+private theorem toDual_self_eq_one_iff_repr (x : M) :
+    b.toDual x x = 1 ↔ ∃ i, b.repr x = Finsupp.single i 1 ∨ b.repr x = -Finsupp.single i 1 := by
+  rw [← TauCeti.finsuppSum_sq_eq_one_iff]
+  simp [toDual_apply_eq_finsuppSum, Finsupp.sum, sq]
+
+/-- **The vectors of norm one with nonnegative coordinates in a basis over `ℤ` are the basis
+vectors.** -/
+theorem toDual_self_eq_one_iff_of_nonneg {x : M} (hx : ∀ i, 0 ≤ b.repr x i) :
+    b.toDual x x = 1 ↔ ∃ i, x = b i := by
+  rw [toDual_self_eq_one_iff_repr]
+  refine exists_congr fun i => ?_
+  rw [← b.repr.injective.eq_iff, b.repr_self, or_iff_left]
+  intro h
+  simpa [h] using hx i
+
+end AddCommMonoid
+
 variable {M ι : Type*} [AddCommGroup M] [DecidableEq ι] (b : Basis ι ℤ M)
 
 /-- **The vectors of norm one for the form of a basis over `ℤ` are the `± b i`.** Over `ℤ` a
@@ -299,9 +346,7 @@ nonzero square is at least `1`, so a sum of squares equal to `1` has exactly one
 and that term is `1`. The analogue for a basis over `ℚ` fails: for `i ≠ j`, the vector
 `x = (3 b i + 4 b j) / 5` has `b.toDual x x = 1`. -/
 theorem toDual_self_eq_one_iff (x : M) : b.toDual x x = 1 ↔ ∃ i, x = b i ∨ x = -b i := by
-  have hx : b.toDual x x = (b.repr x).sum fun _ c => c ^ 2 := by
-    simp [toDual_apply_eq_finsuppSum, Finsupp.sum, sq]
-  rw [hx, TauCeti.finsuppSum_sq_eq_one_iff]
+  rw [toDual_self_eq_one_iff_repr]
   refine exists_congr fun i => or_congr ?_ ?_
   · rw [← b.repr_self, b.repr.injective.eq_iff]
   · rw [← b.repr_self, ← map_neg, b.repr.injective.eq_iff]

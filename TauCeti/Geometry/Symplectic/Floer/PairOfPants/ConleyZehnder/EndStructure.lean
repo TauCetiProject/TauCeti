@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Orbit
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Linearization
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Stationary
@@ -146,7 +147,10 @@ private theorem isFredholm_and_memLp_of_convergesExpAt {H : Puncture → ℝ →
   unfold ConvergesExpAt at hexp
   choose C κ hκ hux hdux using hexp
   have hend (q : Puncture) :=
-    tendstoUniformlyOn_and_sliceDefect_of_norm_sub_le_exp (hHs₂ q) (hy q) (hκ q) (hux q) (hdux q)
+    tendstoUniformlyOn_and_sliceDefect_of_norm_sub_le
+      ((imInnerSymplecticForm F).contDiff_hamiltonianVectorField_uncurry (n := 1)
+        (contDiff_uncurry_positiveEndHamiltonian (hHs₂ q))).continuous
+      (hy q) (tendsto_const_mul_exp_neg_mul_atTop (C q) (hκ q)) (hux q) (hdux q)
   exact ⟨isFredholm_floerConformalSobolevOperator_pairOfPants _ imInnerSymplecticForm_apply hH hHs
     hX hy hyp hnd hJe (fun q t ↦ hJec q t _) hJx hJr hK (fun z hz ↦ hJ z hz (u z))
     (fun z hz ↦ hKs z hz (u z)) (fun z hz ↦ hKt z hz (u z)) hu₁ hc hF (fun q ↦ (hend q).1)
@@ -362,8 +366,8 @@ private theorem compatible_and_isComplexLinearMap_preglueEnd_orbit {H : Puncture
       (contDiff_uncurry_positiveEndHamiltonian (hHs q)) (hy q)).of_le (by norm_num)
     have hw := contDiffOn_preglueEnd (q := q) hyq (hyp q) hu (hyq.comp contDiff_snd)
       (fun _ ↦ hyp q) (by linarith : (1 : ℝ) ≤ R)
-    exact isComplexLinearMap_perturbedFDeriv_of_comp_positiveEndChart_eq hH
-      (fun p t ↦ (((hHs p).of_le (by norm_num : (2 : WithTop ℕ∞) ≤ 3)).differentiable
+    exact isComplexLinearMap_perturbedFDeriv_of_comp_positiveEndChart_eq (hH q)
+      (fun t ↦ (((hHs q).of_le (by norm_num : (2 : WithTop ℕ∞) ≤ 3)).differentiable
         two_ne_zero).comp ((differentiable_const t).prodMk differentiable_id))
       (T := R + 1) (by linarith) (fun ζ hζ ↦ hJr q ζ (by linarith))
       (fun z hz hzT ↦ hK q z hz (by linarith)) (hy q)

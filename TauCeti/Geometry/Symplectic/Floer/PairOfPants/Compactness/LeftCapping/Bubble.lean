@@ -235,19 +235,16 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_cappedE
   refine ⟨δ, hδ, κ, hκ, fun c u x₁ xinf A hcC hu hfl hx₁ hxinf harea htop ↦ ?_⟩
   obtain ⟨φ, hφ, c₀, hc₀, hcφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
     hmE⟩ := hacc hcC hu hfl hx₁ hxinf harea htop
-  -- The energy densities are integrable over `S`, since the end loops converge, hence over the
-  -- capped domain `S₁`, which is `S` up to the null set `{0}`.
+  -- The energy densities are integrable over the capped domain `S₁`, since the end loops converge.
   have hSS₁ : thricePuncturedSphereReal ⊆ S₁ := fun z hz ↦
     (mem_thricePuncturedSphereReal_iff.1 hz).2
-  have hint (k : ℕ) :=
-    hω.integrableOn_floerEnergyDensity_cappedExchangePerturbation_of_tendsto_endLoop hH
+  have hint₁ (k : ℕ) :=
+    hω.integrableOn_floerEnergyDensity_cappedExchangePerturbation_ne_one hH
       (fun q ↦ (hHs q).of_le (by norm_num)) hB hL (hC₀₁ (hcC k)).1 (hC₀₁ (hcC k)).2
       (((hu k).mono hSS₁).of_le (by norm_cast)) (hx₁ k) (hxinf k) (harea k)
       (J := fun z ↦ J (c k) z (u k z))
       (fun z hz ↦ hJt (c k, z) (hCW ⟨hcC k, hSS₁ hz⟩) (hSS₁ hz) _)
       (fun z hz ↦ hfl k z (hSS₁ hz))
-  have hint₁ (n : ℕ) := (hint n).mono_set_ae (show S₁ ≤ᵐ[volume] thricePuncturedSphereReal by
-    filter_upwards [ae_mem_thricePuncturedSphereReal] with z hz _ using hz)
   exact ⟨φ, hφ, c₀, hc₀, hcφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
     hmE, fun z hz ↦ hbub (fun n ↦ hcC (φ n)) hc₀ hcφ (hZ hz) Z.finite_toSet hδ (fun n ↦ hu (φ n))
       (fun n ↦ hfl (φ n)) (fun n ↦ hint₁ (φ n)) (hconc z hz) hint_v (hm z hz)⟩
@@ -344,12 +341,12 @@ theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_off_finset_cappedExchang
             (fun z x ↦ cappedExchangePerturbation H L c₀ (equivRealProdCLM.symm z) x 1)
             (fun z x ↦ cappedExchangePerturbation H L c₀ (equivRealProdCLM.symm z) x Complex.I)
             v y) + ∑ z ∈ Z, m z ≤ A + (B zero + ∑ q, B q) ∧
-        ∀ z ∈ Z, ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (b : OnePoint ℂ → M)
-          (J₀ : SmoothAlmostComplexStructure I M), StrictMono ψ ∧
+        ∀ z ∈ Z, ∃ J₀ : SmoothAlmostComplexStructure I M, (∀ x v, J c₀ z x v = J₀ x v) ∧
+          ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (b : OnePoint ℂ → M), StrictMono ψ ∧
           (∀ n, 0 < ε n) ∧ Tendsto c' atTop (𝓝 z) ∧ Tendsto ε atTop (𝓝 0) ∧
           TendstoLocallyUniformly (fun n y ↦ e (u (φ (ψ n)) (c' n + ε n • y)))
             (fun y ↦ e (b (equivRealProdCLM.symm y : ℂ))) atTop ∧
-          (∀ x v, J c₀ z x v = J₀ x v) ∧ ∃ hb : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) b,
+          ∃ hb : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) b,
           IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J₀ b ∧
           sphereIntegral ω.val (b OnePoint.infty)
             (HomotopyGroup.map ⟨b, hb.continuous⟩ rfl ⟦riemannSphereSquare⟧) ∈
@@ -362,9 +359,9 @@ theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_off_finset_cappedExchang
     hmE, hbub⟩ := hacc hcC hu hfl hx₁ hxinf harea htop
   -- Each bubble is holomorphic for a frozen structure, a smooth structure tamed by `ω`.
   exact ⟨φ, hφ, c₀, hc₀, hcφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
-    hmE, fun z hz ↦
-      hω.exists_rescale_sphereIntegral_mem_Icc_of_exists_rescale_lintegral_eval₂_le hωc
-        (hJt (c₀, z) (hCW ⟨hc₀, hZ hz⟩) (hZ hz)) (hJ₀ c₀ hc₀ z (hZ hz)) he he_inj
-        (hκ c₀ hc₀ z (hZ hz)) (u := fun n ↦ u (φ n)) (by simp) (hbub z hz)⟩
+    hmE, fun z hz ↦ (hJ₀ c₀ hc₀ z (hZ hz)).imp fun _ hJ₀z ↦
+      ⟨hJ₀z, hω.exists_rescale_sphereIntegral_mem_Icc_of_forall_eq hωc
+        (hJt (c₀, z) (hCW ⟨hc₀, hZ hz⟩) (hZ hz)) hJ₀z
+        (hκ c₀ hc₀ z (hZ hz)) (u := fun n ↦ u (φ n)) (by simp) (hbub z hz)⟩⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Calculus.TangentCone.Basic
 public import TauCeti.Dynamics.Flow.OfLipschitz
 public import TauCeti.Dynamics.Flow.Stable
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
+import Mathlib.Analysis.ODE.Transform
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Dynamics.Flow.Variational
 
@@ -37,9 +38,9 @@ Lyapunov descent along every orbit.
 
 * `TauCeti.negativeGradientFlow`: the negative gradient flow of a function with globally Lipschitz
   gradient.
-* `TauCeti.contDiff_negativeGradientFlow`: for a globally `C²` function, this flow is `C¹` jointly.
-  `TauCeti.contDiff_negativeGradientFlow_apply`: for a globally `C^(n+1)` function the time maps
-  are `C^n` (`TauCeti.differentiable_negativeGradientFlow_apply`: for a globally `C²` function each
+* `TauCeti.contDiff_negativeGradientFlow`, `TauCeti.contDiff_negativeGradientFlow_apply`: for a
+  globally `C^(n+1)` function, this flow is `C^n`, jointly and at each fixed time, for every
+  `n : ℕ∞` (`TauCeti.differentiable_negativeGradientFlow_apply`: for a globally `C²` function each
   time map is differentiable).
 * `TauCeti.hasDerivAt_fderiv_negativeGradientFlow`: the variational equation
   `d/dt Dφₜ(x) = -D(∇f)(φₜ x) ∘ Dφₜ(x)`.
@@ -64,6 +65,8 @@ Lyapunov descent along every orbit.
   half-orbits, and `TauCeti.mem_stableSet_negativeGradientFlow_iff_of_gradient_eq`,
   `TauCeti.mem_unstableSet_negativeGradientFlow_iff_of_gradient_eq`: then `y` lies in the stable
   (resp. unstable) set of any given point for one flow exactly when it does for the other.
+* `TauCeti.negativeGradientFlow_const_smul`: the flow of `c • f` is the time change by `c` of the
+  flow of `f`.
 * `TauCeti.forall_negativeGradientFlow_eq_self_iff`: its rest points are the zeros of `∇ f`.
 * `TauCeti.gradient_negativeGradientFlow_eq_zero_iff`: an orbit meets a zero of `∇ f` only if it
   starts at one.
@@ -95,26 +98,20 @@ noncomputable def negativeGradientFlow (f : E → ℝ) {K : ℝ≥0} (hf : Lipsc
     _root_.Flow ℝ E :=
   flowOfLipschitz (fun x ↦ -∇ f x) hf.neg
 
-/-- **The negative-gradient flow of a globally `C²` function is `C¹`**, jointly in time and
-the initial condition. The global Lipschitz hypothesis supplies completeness of every orbit, while
-the two derivatives of `f` make its negative-gradient field `C¹`. -/
+/-- **The negative-gradient flow of a globally `C^(n+1)` function is `C^n`**, jointly in time and
+the initial condition, for every `n : ℕ∞`. The global Lipschitz hypothesis supplies completeness of
+every orbit, while the `n + 1` derivatives of `f` make its negative-gradient field `C^n`. -/
 theorem contDiff_negativeGradientFlow (f : E → ℝ) (hf : LipschitzWith K (∇ f))
-    (hfs : ContDiff ℝ 2 f) :
-    ContDiff ℝ 1 (Function.uncurry (negativeGradientFlow f hf)) := by
-  apply contDiff_flowOfLipschitz 0 (fun x ↦ -∇ f x) hf.neg
-  exact (hfs.gradient_right (m := 1) (by norm_num)).neg
+    {n : ℕ∞} (hfs : ContDiff ℝ (n + 1) f) :
+    ContDiff ℝ n (Function.uncurry (negativeGradientFlow f hf)) :=
+  contDiff_flowOfLipschitz n (fun x ↦ -∇ f x) hf.neg (hfs.gradient_right le_rfl).neg
 
 /-- **The time-`t` maps of the negative-gradient flow of a globally `C^(n+1)` function are `C^n`**
-in the initial condition: the negative-gradient field is globally Lipschitz and `C^n`. -/
+in the initial condition, for every `n : ℕ∞`. -/
 theorem contDiff_negativeGradientFlow_apply (f : E → ℝ) (hf : LipschitzWith K (∇ f))
-    {n : ℕ} (hfs : ContDiff ℝ (n + 1) f) (t : ℝ) :
-    ContDiff ℝ n (negativeGradientFlow f hf t) := by
-  cases n with
-  | zero =>
-    exact contDiff_zero.2 (lipschitzWith_flowOfLipschitz hf.neg t).continuous
-  | succ m =>
-    apply contDiff_flowOfLipschitz_apply m (fun x ↦ -∇ f x) hf.neg
-    exact (hfs.gradient_right (m := m + 1) le_rfl).neg
+    {n : ℕ∞} (hfs : ContDiff ℝ (n + 1) f) (t : ℝ) :
+    ContDiff ℝ n (negativeGradientFlow f hf t) :=
+  (contDiff_negativeGradientFlow f hf hfs).comp (contDiff_const.prodMk contDiff_id)
 
 /-- For a globally `C²` function, each time-`t` map of the negative-gradient flow is
 differentiable. -/
@@ -253,6 +250,24 @@ theorem mem_unstableSet_negativeGradientFlow_iff_of_gradient_eq {g : E → ℝ} 
   exact Flow.tendsto_atBot_iff_mem_unstableSet_of_eqOn (a := 0) fun t ht ↦ by
     simpa only [sub_zero] using
       negativeGradientFlow_apply_eq_of_forall_nonpos_gradient_eq hg hf hfg ht
+
+/-- **Rescaling the function rescales time.** The negative gradient flow of `c • f` is the time
+change by `c` of the negative gradient flow of `f`: its value at time `t` is the flow of `f` at time
+`c * t`. For `c ≠ 0` the orbits are therefore the same curves, run at speed `|c|`, in the reverse
+direction when `c < 0`. -/
+theorem negativeGradientFlow_const_smul (c : ℝ) {K' : ℝ≥0} (hf : LipschitzWith K (∇ f))
+    (hcf : LipschitzWith K' (∇ (c • f))) :
+    negativeGradientFlow (c • f) hcf = (negativeGradientFlow f hf).timeChange c := by
+  refine _root_.Flow.ext fun t x ↦ ?_
+  have hγ : IsIntegralCurve (fun s ↦ negativeGradientFlow f hf (c * s) x)
+      fun _ y ↦ -∇ (c • f) y := by
+    convert ((isNegativeGradient_negativeGradientFlow f hf).isIntegralCurve x).comp_mul c using 1
+    · ext s
+      simp only [Function.comp_apply, mul_comm]
+    · ext s y
+      simp only [Function.comp_apply, Pi.smul_apply, gradient_const_smul, RCLike.conj_to_real,
+        smul_neg]
+  simpa using (eq_negativeGradientFlow (c • f) hcf hγ t).symm
 
 /-- Translating the negative-gradient field to displacement coordinates preserves its Lipschitz
 constant. -/

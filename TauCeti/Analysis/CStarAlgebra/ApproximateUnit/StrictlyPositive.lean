@@ -15,7 +15,6 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unique
 import Mathlib.Analysis.CStarAlgebra.PositiveLinearMap
 import Mathlib.Analysis.InnerProductSpace.Adjoint
-import Mathlib.Analysis.InnerProductSpace.StarOrder
 import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Analysis.Normed.Operator.NormedSpace
 import Mathlib.Analysis.SpecificLimits.Basic
@@ -26,7 +25,6 @@ import TauCeti.Analysis.CStarAlgebra.GNS.Nondegenerate
 import TauCeti.Analysis.CStarAlgebra.GNS.Unitization.Basic
 import TauCeti.Analysis.CStarAlgebra.PositiveLinearFunctional.Basic
 import TauCeti.Analysis.CStarAlgebra.PositiveLinearFunctional.Decomposition
-import TauCeti.Analysis.InnerProductSpace.Positive.VectorFunctional
 import TauCeti.Analysis.LocallyConvex.Mazur
 import TauCeti.Analysis.Normed.Operator.Dense
 import TauCeti.Analysis.Normed.Ring.Lipschitz
@@ -68,7 +66,8 @@ every `a : A`. When `h` is strictly positive, `eₙ` is an increasing approximat
   `tendsto_apply_strictlyPositiveApproximateUnit_of_isNondegenerate`:
   order, cone, dense-range *-homomorphism permanence, and nondegenerate-representation actions
   of strict positivity.
-* `TauCeti.CStarAlgebra.isStrictlyPositive_tsum_of_forall_apply_eq_zero_imp_eq_zero` and
+* `TauCeti.CStarAlgebra.isStrictlyPositive_tsum_of_forall_apply_eq_zero_imp_eq_zero`,
+  `exists_isStrictlyPositive_tsum_smul_of_forall_apply_eq_zero_imp_eq_zero`, and
   `exists_isStrictlyPositive_of_forall_apply_eq_zero_imp_eq_zero`: constructing strictly positive
   elements from positive families not jointly annihilated by any nonzero positive functional.
 * `TauCeti.CStarAlgebra.exists_isStrictlyPositive_iff_exists_seq_isIncreasingApproximateUnit`,
@@ -386,35 +385,6 @@ private theorem eq_zero_of_forall_re_apply_pos {h : A}
   rw [hφh, Complex.zero_re] at hlt
   exact lt_irrefl 0 hlt
 
-/-- If `0 ≤ h` is strictly positive on every nonzero positive functional of `A`, then `π h` has
-dense range in any nondegenerate Hilbert-space representation `π` of `A`. -/
-private theorem dense_range_of_forall_re_apply_pos {H : Type*}
-    [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-    (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) (hπ : π.IsNondegenerate) {h : A} (hh : 0 ≤ h)
-    (hpos : ∀ φ : A →P[ℂ] ℂ, φ ≠ 0 → 0 < (φ h).re) :
-    Dense (Set.range (π h)) := by
-  rw [← ContinuousLinearMap.coe_coe, ← LinearMap.coe_range,
-    Submodule.dense_iff_topologicalClosure_eq_top, Submodule.topologicalClosure_eq_top_iff,
-    ContinuousLinearMap.orthogonal_range, ← ContinuousLinearMap.star_eq_adjoint, ← map_star,
-    hh.isSelfAdjoint.star_eq, Submodule.eq_bot_iff]
-  intro v hv
-  have hπhv : π h v = 0 := LinearMap.mem_ker.mp hv
-  let φv : A →P[ℂ] ℂ := PositiveContinuousLinearMap.ofClass
-    ((ContinuousLinearMap.innerPositiveLinearMap ℂ v).comp (.ofClass π))
-  have hφv_apply : ∀ b, φv b = ⟪v, π b v⟫_ℂ := fun b => by
-    simp [φv, PositiveLinearMap.ofClass]
-  have hφv0 : φv = 0 := eq_zero_of_forall_re_apply_pos hpos <| by
-    rw [hφv_apply h, hπhv, inner_zero_right]
-  refine (NonUnitalStarAlgHom.isNondegenerate_iff_forall_apply_eq_zero.mp hπ) v fun b => ?_
-  have hinner0 : ⟪π b v, π b v⟫_ℂ = 0 := by
-    have hval : ⟪v, π (star b * b) v⟫_ℂ = 0 := by
-      rw [← hφv_apply (star b * b), hφv0]
-      simp
-    rw [map_mul, map_star, ContinuousLinearMap.star_eq_adjoint, mul_apply_eq_comp,
-      ContinuousLinearMap.adjoint_inner_right] at hval
-    exact hval
-  exact inner_self_eq_zero.mp hinner0
-
 /-- If `0 ≤ h` is strictly positive on every nonzero positive functional of `A`, then in any
 nondegenerate Hilbert-space representation `π` of `A`, `π (strictlyPositiveApproximateUnit h n)`
 converges strongly to the identity. -/
@@ -424,7 +394,7 @@ private theorem tendsto_apply_strictlyPositiveApproximateUnit_of_forall_re_apply
     (hpos : ∀ φ : A →P[ℂ] ℂ, φ ≠ 0 → 0 < (φ h).re) (η : H) :
     Tendsto (fun n => π (strictlyPositiveApproximateUnit h n) η) atTop (𝓝 η) := by
   refine ContinuousLinearMap.tendsto_apply_of_dense
-    (dense_range_of_forall_re_apply_pos π hπ hh hpos) (C := 1)
+    (hπ.dense_range_of_forall_apply_eq_zero fun _ => eq_zero_of_forall_re_apply_pos hpos) (C := 1)
     (f := fun n => π (strictlyPositiveApproximateUnit h n)) (g := ContinuousLinearMap.id ℂ H)
     (.of_forall fun n =>
       (NonUnitalStarAlgHom.norm_apply_le π _).trans
@@ -565,6 +535,7 @@ theorem IsStrictlyPositive.isIncreasingApproximateUnit {h : A}
     (atTop.map (strictlyPositiveApproximateUnit h)).IsIncreasingApproximateUnit :=
   isStrictlyPositive_iff_isIncreasingApproximateUnit.mp hh
 
+omit [StarOrderedRing A] in
 /-- If `h` is strictly positive, then `π h` has dense range in any nondegenerate Hilbert-space
 representation `π` of `A`. -/
 theorem IsStrictlyPositive.dense_range_of_isNondegenerate {H : Type*}
@@ -572,7 +543,7 @@ theorem IsStrictlyPositive.dense_range_of_isNondegenerate {H : Type*}
     {h : A} (hh : CStarAlgebra.IsStrictlyPositive h)
     (π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)) (hπ : π.IsNondegenerate) :
     Dense (Set.range (π h)) :=
-  dense_range_of_forall_re_apply_pos π hπ hh.nonneg fun _ hφ => hh.re_apply_pos_of_ne_zero hφ
+  hπ.dense_range_of_denseRange_mul_left hh.dense_range_mul_left
 
 /-- If `h` is strictly positive, then in any nondegenerate Hilbert-space representation `π` of `A`,
 `π (strictlyPositiveApproximateUnit h n)` converges strongly to the identity. -/
@@ -650,12 +621,13 @@ theorem isStrictlyPositive_tsum_of_forall_apply_eq_zero_imp_eq_zero {ι : Type*}
   exact hφ (hsep φ hterm0)
 
 /-- If `b : ι → A` is a countable family of nonnegative elements such that no nonzero positive
-continuous linear functional vanishes on every `b i`, then `A` admits a strictly positive element;
-see `isStrictlyPositive_tsum_of_forall_apply_eq_zero_imp_eq_zero` for an explicit `tsum`
-construction. -/
-theorem exists_isStrictlyPositive_of_forall_apply_eq_zero_imp_eq_zero {ι : Type*} [Countable ι]
-    {b : ι → A} (hb : ∀ i, 0 ≤ b i) (hsep : ∀ φ : A →P[ℂ] ℂ, (∀ i, φ (b i) = 0) → φ = 0) :
-    ∃ h : A, CStarAlgebra.IsStrictlyPositive h := by
+continuous linear functional vanishes on every `b i`, then there are weights `w i > 0` for which
+`∑' i, w i • b i` converges in norm to a strictly positive element. -/
+theorem exists_isStrictlyPositive_tsum_smul_of_forall_apply_eq_zero_imp_eq_zero {ι : Type*}
+    [Countable ι] {b : ι → A} (hb : ∀ i, 0 ≤ b i)
+    (hsep : ∀ φ : A →P[ℂ] ℂ, (∀ i, φ (b i) = 0) → φ = 0) :
+    ∃ w : ι → ℝ, (∀ i, 0 < w i) ∧ Summable (fun i ↦ w i • b i) ∧
+      CStarAlgebra.IsStrictlyPositive (∑' i, w i • b i) := by
   let _ : Encodable ι := Encodable.ofCountable ι
   let w : ι → ℝ := fun i => (2 : ℝ)⁻¹ ^ (Encodable.encode i + 1) * (1 + ‖b i‖)⁻¹
   let f : ι → A := fun i => w i • b i
@@ -675,11 +647,23 @@ theorem exists_isStrictlyPositive_of_forall_apply_eq_zero_imp_eq_zero {ι : Type
     have hnat : Summable (fun n : ℕ => (2 : ℝ)⁻¹ ^ (n + 1)) := by
       simpa [pow_succ'] using summable_geometric_two.mul_left (2 : ℝ)⁻¹
     exact hnat.comp_injective Encodable.encode_injective
-  refine ⟨∑' i, f i, isStrictlyPositive_tsum_of_forall_apply_eq_zero_imp_eq_zero hf_nonneg
-    (Summable.of_norm_bounded hgeom hf_norm) fun φ hterm0 => hsep φ fun i => ?_⟩
+  have hsum : Summable f := .of_norm_bounded hgeom hf_norm
+  refine ⟨w, hw_pos, hsum, isStrictlyPositive_tsum_of_forall_apply_eq_zero_imp_eq_zero hf_nonneg
+    hsum fun φ hterm0 => hsep φ fun i => ?_⟩
   have hsmul : ((w i : ℝ) : ℂ) * φ (b i) = 0 := by
     simpa [f, ← Complex.coe_smul, map_smul, smul_eq_mul] using hterm0 i
   exact (mul_eq_zero.mp hsmul).resolve_left (Complex.ofReal_ne_zero.mpr (hw_pos i).ne')
+
+/-- If `b : ι → A` is a countable family of nonnegative elements such that no nonzero positive
+continuous linear functional vanishes on every `b i`, then `A` admits a strictly positive element;
+see `exists_isStrictlyPositive_tsum_smul_of_forall_apply_eq_zero_imp_eq_zero` for one of the form
+`∑' i, w i • b i`. -/
+theorem exists_isStrictlyPositive_of_forall_apply_eq_zero_imp_eq_zero {ι : Type*} [Countable ι]
+    {b : ι → A} (hb : ∀ i, 0 ≤ b i) (hsep : ∀ φ : A →P[ℂ] ℂ, (∀ i, φ (b i) = 0) → φ = 0) :
+    ∃ h : A, CStarAlgebra.IsStrictlyPositive h :=
+  let ⟨_, _, _, h⟩ :=
+    exists_isStrictlyPositive_tsum_smul_of_forall_apply_eq_zero_imp_eq_zero hb hsep
+  ⟨_, h⟩
 
 /-- A C⋆-algebra has a strictly positive element if and only if it admits a countable left
 approximate unit. -/

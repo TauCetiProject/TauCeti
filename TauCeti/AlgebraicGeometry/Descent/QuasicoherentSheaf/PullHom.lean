@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
@@ -28,6 +28,8 @@ of restrictions act on sections.
   morphism `φ`.
 * `AlgebraicGeometry.Scheme.Modules.pullHom_comp_pullback_map`: restricting `φ ≫ f'^* ψ` gives the
   restriction of `φ` followed by the pullback of `ψ`.
+* `AlgebraicGeometry.Scheme.Modules.modulesPullHom_eq_iff`: the restriction of `φ` along `g` is the
+  morphism `ψ` when `g^* φ` and `ψ` form a commutative square with the comparisons of pullback.
 * `AlgebraicGeometry.Scheme.Modules.modulesPullHom_app_modulesPullHom_app_of_comp_eq`,
   `AlgebraicGeometry.Scheme.Modules.modulesPullHom_app_of_eq_id`: a cocycle or unit condition on
   restrictions, read on sections.
@@ -40,6 +42,10 @@ of restrictions act on sections.
 * `AlgebraicGeometry.Scheme.Modules.pullHom_tensor_comp_pullHom_tensor` and
   `AlgebraicGeometry.Scheme.Modules.pullHom_tensor_eq_id`: tensor products preserve cocycle
   and unit equations for these restrictions.
+* `TauCeti.AlgebraicGeometry.Descent.qcohPseudofunctor.presheafHom_map_hom`: restriction of a
+  Hom section pulls back its underlying morphism and applies the pullback composition comparisons.
+* `TauCeti.AlgebraicGeometry.Descent.qcohPseudofunctor.presheafHom_map_eq_iff`: two Hom sections
+  have equal restrictions exactly when the pullbacks of their underlying morphisms agree.
 * `TauCeti.AlgebraicGeometry.qcohSmul`: multiplication by a global function on a quasi-coherent
   module, as a morphism in the categories of
   `TauCeti.AlgebraicGeometry.Descent.qcohPseudofunctor`, with the same interaction with `pullHom`
@@ -98,6 +104,18 @@ lemma pullHom_comp_pullback_map {X X' Y Y' : Scheme.{u}} {M : X.Modules} {N N' :
   (Pseudofunctor.pullHom_comp (F := modulesPseudofunctor) (M₁ := M) (M₂ := N) (M₃ := N')
     (f₁ := f) (f₂ := f') (f₃ := f') φ ((pullback f').map ψ) g gf gf' gf' hgf hgf' hgf').trans
       (congrArg (_ ≫ ·) (Pseudofunctor.pullHom_map (F := modulesPseudofunctor) ψ f' g gf' hgf'))
+
+/-- The restriction of `φ : f₁^* M₁ ⟶ f₂^* M₂` along `g` is `ψ : gf₁^* M₁ ⟶ gf₂^* M₂` exactly when
+`g^* φ` and `ψ` agree through the identifications `g^* fᵢ^* Mᵢ ≅ gfᵢ^* Mᵢ`. -/
+lemma modulesPullHom_eq_iff {X₁ X₂ Y Y' : Scheme.{u}} {M₁ : X₁.Modules} {M₂ : X₂.Modules}
+    {f₁ : Y ⟶ X₁} {f₂ : Y ⟶ X₂} (φ : (pullback f₁).obj M₁ ⟶ (pullback f₂).obj M₂) (g : Y' ⟶ Y)
+    (gf₁ : Y' ⟶ X₁) (gf₂ : Y' ⟶ X₂) (hgf₁ : g ≫ f₁ = gf₁) (hgf₂ : g ≫ f₂ = gf₂)
+    (ψ : (pullback gf₁).obj M₁ ⟶ (pullback gf₂).obj M₂) :
+    modulesPullHom φ g gf₁ gf₂ hgf₁ hgf₂ = ψ ↔
+      (pullback g).map φ ≫ (pullbackComp g f₂).hom.app M₂ ≫ (pullbackCongr hgf₂).hom.app M₂ =
+        (pullbackComp g f₁).hom.app M₁ ≫ (pullbackCongr hgf₁).hom.app M₁ ≫ ψ := by
+  rw [modulesPullHom_eq_pullHom, modulesPseudofunctor_pullHom, ← Iso.app_inv, ← Iso.app_inv,
+    Iso.inv_comp_eq, Iso.inv_comp_eq, Iso.app_hom, Iso.app_hom]
 
 /-- If the restrictions of `φ : f₁^* M ⟶ f₂^* M` along `g` and then along `g'` compose to its
 restriction along `g''`, as in a cocycle condition, then on sections applying the first two
@@ -344,3 +362,42 @@ lemma qcohSmul_eq_hom_comp {ι : Type*} {S : Scheme.{u}} {X : ι → Scheme.{u}}
   rw [← qcohSmul_naturality_assoc, D.hom_comp, D.hom_self q f₁ hf₁, Category.comp_id]
 
 end TauCeti.AlgebraicGeometry
+
+namespace TauCeti.AlgebraicGeometry.Descent.qcohPseudofunctor
+
+open AlgebraicGeometry Opposite Scheme.Modules
+open Pseudofunctor.LocallyDiscreteOpToCat
+
+variable {S : Scheme.{u}} (M N : QuasicoherentSheaf S) {U V : Over S}
+
+/-- Restriction in the quasi-coherent Hom presheaf pulls back the underlying morphism
+and transports its source and target along the pullback composition isomorphisms. -/
+lemma presheafHom_map_hom (f : U ⟶ V) (x : (qcohPseudofunctor.presheafHom M N).obj (op V)) :
+    let e := pullbackComp f.left V.hom ≪≫ pullbackCongr f.w
+    ((qcohPseudofunctor.presheafHom M N).map f.op x).hom =
+      e.inv.app M.obj ≫ (pullback f.left).map x.hom ≫ e.hom.app N.obj :=
+  qcohPseudofunctor_pullHom_hom_eq (L := M) (M := N) x _ _ _ f.w f.w
+
+/-- Two elements of the quasi-coherent Hom presheaf have equal restrictions exactly when
+the pullbacks of their underlying morphisms are equal. -/
+lemma presheafHom_map_eq_iff (f : U ⟶ V)
+    (x y : (qcohPseudofunctor.presheafHom M N).obj (op V)) :
+    (qcohPseudofunctor.presheafHom M N).map f.op x =
+        (qcohPseudofunctor.presheafHom M N).map f.op y ↔
+      (pullback f.left).map x.hom = (pullback f.left).map y.hom := by
+  let e := pullbackComp f.left V.hom ≪≫ pullbackCongr f.w
+  let c := Iso.homCongr (e.app M.obj) (e.app N.obj)
+  -- Type the comparisons in the underlying module category: the Hom presheaf
+  -- uses bundled quasi-coherent objects, which rewriting does not unfold.
+  have hx : ((qcohPseudofunctor.presheafHom M N).map f.op x).hom =
+      c ((pullback f.left).map x.hom) := presheafHom_map_hom M N f x
+  have hy : ((qcohPseudofunctor.presheafHom M N).map f.op y).hom =
+      c ((pullback f.left).map y.hom) := presheafHom_map_hom M N f y
+  constructor
+  · intro h
+    exact c.injective (hx.symm.trans ((congrArg (·.hom) h).trans hy))
+  · intro h
+    apply ObjectProperty.hom_ext
+    exact hx.trans ((congrArg c h).trans hy.symm)
+
+end TauCeti.AlgebraicGeometry.Descent.qcohPseudofunctor

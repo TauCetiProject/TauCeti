@@ -18,7 +18,9 @@ The range of the composite `V(I) ⟶ X ⟶ Y` is the image of the support of `I`
 
 Let `f : X ⟶ Y` be a morphism of schemes, and let `I` and `J` be ideal sheaves on `X` and `Y` with
 `J ≤ I.map f`, so that `f` restricts to the morphism `subschemeMap I J f H : V(I) ⟶ V(J)` of
-closed subschemes. This file describes that morphism on sections.
+closed subschemes. When `f` is a closed immersion, for instance an isomorphism, with
+`I.map f = J`, this morphism is an isomorphism (`isIso_subschemeMap_of_map_eq`). This file also
+describes that morphism on sections.
 
 For opens `U ⊆ Y` and `V ⊆ f⁻¹ U`, restricting sections to the closed subschemes commutes with
 the section maps of `f` and of `subschemeMap I J f H` (`subschemeι_app_subschemeMap_appLE`).
@@ -42,6 +44,15 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
+/-- The maps induced by a morphism commute with inclusions of closed subschemes. -/
+@[reassoc]
+theorem inclusion_subschemeMap {X Y : Scheme.{u}} {I₁ I₂ : X.IdealSheafData}
+    {J₁ J₂ : Y.IdealSheafData} (hI : I₁ ≤ I₂) (hJ : J₁ ≤ J₂) (f : X ⟶ Y)
+    (h₁ : J₁ ≤ I₁.map f) (h₂ : J₂ ≤ I₂.map f) :
+    inclusion hI ≫ subschemeMap I₁ J₁ f h₁ = subschemeMap I₂ J₂ f h₂ ≫ inclusion hJ := by
+  rw [← cancel_mono J₁.subschemeι]
+  simp
+
 /-- A morphism lifts uniquely through a closed subscheme exactly when its kernel
 contains the defining ideal sheaf. -/
 theorem existsUnique_lift_iff_le_ker {A B : Scheme.{u}} (D : B.IdealSheafData) (f : A ⟶ B) :
@@ -53,6 +64,22 @@ theorem existsUnique_lift_iff_le_ker {A B : Scheme.{u}} (D : B.IdealSheafData) (
     refine ⟨IsClosedImmersion.lift D.subschemeι f (by rwa [ker_subschemeι]),
       IsClosedImmersion.lift_fac _ _ _, fun t ht ↦ ?_⟩
     rw [← cancel_mono D.subschemeι, ht, IsClosedImmersion.lift_fac]
+
+/-- Closed subschemes covering the support of a larger closed subscheme also cover it
+via the induced inclusions. -/
+theorem exists_mem_range_inclusion_of_support_cover {X : Scheme} {ι : Type*}
+    {D : X.IdealSheafData} {J : ι → X.IdealSheafData} (h : ∀ i, D ≤ J i)
+    (hs : ∀ x ∈ D.support, ∃ i, x ∈ (J i).support) (x : D.subscheme) :
+    ∃ i, x ∈ Set.range (inclusion (h i)) := by
+  have hx : D.subschemeι x ∈ (D.support : Set X) := by
+    rw [← range_subschemeι]
+    exact Set.mem_range_self x
+  obtain ⟨i, hi⟩ := hs _ hx
+  rw [← SetLike.mem_coe, ← range_subschemeι] at hi
+  obtain ⟨y, hy⟩ := hi
+  refine ⟨i, y, D.subschemeι.isEmbedding.injective ?_⟩
+  rw [← Scheme.Hom.comp_apply, inclusion_subschemeι]
+  exact hy
 
 /-- The range of the inclusion of the closed subscheme cut out by `I` followed by `f`
 is the image of the support of `I` under `f`. -/
@@ -75,6 +102,15 @@ variable {X Y : Scheme.{u}} {I : X.IdealSheafData} {J : Y.IdealSheafData} {f : X
 theorem subschemeMap_apply_subschemeι (h : J ≤ I.map f) (y : I.subscheme) :
     J.subschemeι (subschemeMap I J f h y) = f (I.subschemeι y) := by
   rw [← Scheme.Hom.comp_apply, subschemeMap_subschemeι, Scheme.Hom.comp_apply]
+
+/-- **A closed immersion carrying one ideal sheaf onto another induces an isomorphism of closed
+subschemes.** If `f` is a closed immersion, for instance an isomorphism, and `I.map f = J`, then
+`subschemeMap I J f _ : V(I) ⟶ V(J)` is an isomorphism. -/
+theorem isIso_subschemeMap_of_map_eq [IsClosedImmersion f] (h : I.map f = J) :
+    IsIso (subschemeMap I J f h.ge) :=
+  -- Both `V(I) ⟶ X ⟶ Y` and `V(J) ⟶ Y` are closed immersions into `Y` with the same ideal sheaf.
+  IsClosedImmersion.isIso_of_ker_eq _ _ _ (subschemeMap_subschemeι ..)
+    (h.trans (ker_subschemeι _).symm)
 
 /-- The inverse image under `subschemeMap I J f H` of the part of `V(J)` over an open `U` of `Y`
 is the part of `V(I)` over `f⁻¹ U`. -/
@@ -166,5 +202,15 @@ theorem topologicalKrullDim_comap_subscheme_eq_of_isPullback (I : Y.IdealSheafDa
     topologicalKrullDim (I.comap f).subscheme = topologicalKrullDim Z := by
   have := I.isIso_comap_subschemeι_comp_of_isPullback h
   exact ((I.comap f).subschemeι ≫ g).homeomorph.isHomeomorph.topologicalKrullDim_eq
+
+/-- A closed subscheme is nonempty exactly when its ideal sheaf is proper. -/
+@[simp] lemma nonempty_subscheme_iff_ne_top {X : Scheme.{u}} (I : X.IdealSheafData) :
+    Nonempty I.subscheme ↔ I ≠ ⊤ := by
+  rw [← not_isEmpty_iff, ← I.subschemeι.ker_eq_top_iff_isEmpty, I.ker_subschemeι]
+
+/-- A closed subscheme is empty exactly when its ideal sheaf is the unit ideal sheaf. -/
+@[simp] lemma isEmpty_subscheme_iff_eq_top {X : Scheme.{u}} (I : X.IdealSheafData) :
+    IsEmpty I.subscheme ↔ I = ⊤ := by
+  rw [← not_nonempty_iff, nonempty_subscheme_iff_ne_top, ne_eq, not_not]
 
 end AlgebraicGeometry.Scheme.IdealSheafData

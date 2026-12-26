@@ -6,14 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.LogLikelihoodRatio
+import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
+import TauCeti.MeasureTheory.Measure.Smul
 
 /-!
-# Log-likelihood ratios of measures with real densities
+# Log-likelihood ratios of measures with real densities and of comparable measures
 
 Two measures `P = R.withDensity (ofReal ∘ p)` and `Q = R.withDensity (ofReal ∘ q)` with real
 densities against a common reference measure `R` have log-likelihood ratio `log p - log q`,
 `P`-almost everywhere, as soon as `P ≪ Q` and `Q` is σ-finite. Writing `P` as a density against
 `Q` itself, the proof needs no σ-finiteness instance on `R`.
+
+An upper bound `μ ≤ c • ν` bounds the log-likelihood ratio `llr μ ν` above by `log c`, and two
+bounds `exp a • ν ≤ μ ≤ exp b • ν` put it in `[a, b]`.
 
 ## Main statements
 
@@ -21,18 +26,26 @@ densities against a common reference measure `R` have log-likelihood ratio `log 
   measure it defines.
 * `TauCeti.llr_withDensity_ofReal_ae_eq`: `llr P Q =ᵐ[P] log p - log q`.
 * `TauCeti.llr_ae_eq_neg_log_rnDeriv`: `llr μ ν =ᵐ[μ] -log (dν/dμ)` when `μ ≪ ν`.
+* `TauCeti.llr_inv_smul_ae_eq`: for finite measures `μ ≪ ν`, the log-likelihood ratio of `μ`
+  against the normalized measure `(ν univ)⁻¹ • ν` is `log ν(univ) - llr ν μ`, `μ`-almost
+  everywhere.
+* `TauCeti.ae_llr_le_log_of_le_smul`: if `μ ≤ c • ν`, then `llr μ ν ≤ log c`, `μ`-almost everywhere.
+* `TauCeti.ae_llr_mem_Icc_of_smul_le_of_le_smul`: if `exp a • ν ≤ μ ≤ exp b • ν`, then `llr μ ν`
+  takes values in `[a, b]`, `ν`-almost everywhere.
+* `MeasureTheory.exists_eq_withDensity_exp_of_smul_le_of_le_smul`: a measure `μ` with
+  `exp a • ν ≤ μ ≤ exp b • ν` has density `exp g` against `ν`, with `g` taking values in `[a, b]`.
 
 ## References
 
-The statement is adapted from `llr_ae_eq_log_sub_log` in the lean-CKSD project
-(<https://github.com/bjbraams/lean-CKSD>, `CKSD/Bayes/Evidence/Bounds.lean`), which assumes a
-σ-finite reference measure and positive densities.
+The statement of `TauCeti.llr_withDensity_ofReal_ae_eq` is adapted from `llr_ae_eq_log_sub_log` in
+the lean-CKSD project (<https://github.com/bjbraams/lean-CKSD>, `CKSD/Bayes/Evidence/Bounds.lean`),
+which assumes a σ-finite reference measure and positive densities.
 -/
 
 public section
 
 open MeasureTheory Measure
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -89,4 +102,77 @@ theorem llr_ae_eq_neg_log_rnDeriv {μ ν : Measure α} [SigmaFinite μ] [SigmaFi
   simp only [llr_def ν μ, Pi.neg_apply] at hx
   rw [← hx, neg_neg]
 
+/-- For finite measures `μ ≪ ν`, the log-likelihood ratio of `μ` against the scaled measure
+`(ν univ)⁻¹ • ν` is `log ν(univ) - llr ν μ`, `μ`-almost everywhere. When `μ ≠ 0`, the mass
+`ν univ` is positive and `(ν univ)⁻¹ • ν` is the probability measure proportional to `ν`. -/
+theorem llr_inv_smul_ae_eq {μ ν : Measure α} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    (hμν : μ ≪ ν) :
+    llr μ ((ν Set.univ)⁻¹ • ν) =ᵐ[μ] fun x ↦ Real.log (ν.real Set.univ) - llr ν μ x := by
+  rcases eq_zero_or_neZero μ with rfl | _
+  · simp [Filter.EventuallyEq]
+  have hν : ν Set.univ ≠ 0 := (hμν.pos_mono (measure_univ_pos.2 (NeZero.ne μ))).ne'
+  filter_upwards [llr_smul_right hμν _ (ENNReal.inv_ne_zero.2 (measure_ne_top ν _))
+    (ENNReal.inv_ne_top.2 hν), neg_llr hμν] with x hx hneg
+  calc llr μ ((ν Set.univ)⁻¹ • ν) x = llr μ ν x - Real.log ((ν Set.univ)⁻¹).toReal := hx
+    _ = Real.log (ν.real Set.univ) - llr ν μ x := by
+      rw [← hneg, Pi.neg_apply, ENNReal.toReal_inv, Real.log_inv, measureReal_def]
+      ring
+
+/-- If `μ ≤ c • ν`, then `dμ/dν ≤ c`, so the log-likelihood ratio `llr μ ν` is at most `log c`
+almost everywhere for `μ`. For `c = 0` the measure `μ` is zero and the claim is vacuous. -/
+theorem ae_llr_le_log_of_le_smul {μ ν : Measure α} [SigmaFinite ν] {c : ℝ≥0}
+    (h : μ ≤ c • ν) : ∀ᵐ x ∂μ, llr μ ν x ≤ Real.log c := by
+  have : SigmaFinite μ := Measure.sigmaFinite_of_le (c • ν) h
+  have hac : μ ≪ ν := Measure.absolutelyContinuous_of_le_smul (c := c) h
+  have hrn : ∀ᵐ x ∂μ, μ.rnDeriv ν x ≤ c := hac.ae_le <|
+    Measure.rnDeriv_le_of_le_smul (c := (c : ℝ≥0∞)) (by rwa [ENNReal.smul_def] at h)
+  filter_upwards [hrn, Measure.rnDeriv_pos hac] with x hx hpos
+  rw [llr_def]
+  exact Real.log_le_log (ENNReal.toReal_pos hpos.ne' (hx.trans_lt ENNReal.coe_lt_top).ne)
+    (by simpa using ENNReal.toReal_mono ENNReal.coe_ne_top hx)
+
+/-- If `exp a • ν ≤ μ ≤ exp b • ν` for a σ-finite measure `ν`, then the log-likelihood ratio of `μ`
+and `ν` takes values in `[a, b]` almost everywhere. -/
+theorem ae_llr_mem_Icc_of_smul_le_of_le_smul {μ ν : Measure α} [SigmaFinite ν] {a b : ℝ}
+    (ha : ENNReal.ofReal (Real.exp a) • ν ≤ μ) (hb : μ ≤ ENNReal.ofReal (Real.exp b) • ν) :
+    ∀ᵐ x ∂ν, llr μ ν x ∈ Set.Icc a b := by
+  have hνμ : ν ≪ μ :=
+    Measure.absolutelyContinuous_of_smul_le (ENNReal.ofReal_pos.2 (Real.exp_pos a)).ne' ha
+  rw [Measure.smul_le_iff_le_inv_smul (ENNReal.ofReal_pos.2 (Real.exp_pos a)).ne'
+    ENNReal.ofReal_ne_top, ← ENNReal.ofReal_inv_of_pos (Real.exp_pos a), ← Real.exp_neg,
+    ENNReal.ofReal, Measure.coe_nnreal_smul] at ha
+  rw [ENNReal.ofReal, Measure.coe_nnreal_smul] at hb
+  have : SigmaFinite μ := Measure.sigmaFinite_of_le _ hb
+  filter_upwards [hνμ.ae_le (ae_llr_le_log_of_le_smul hb), ae_llr_le_log_of_le_smul ha,
+    neg_llr hνμ] with x h₁ h₂ h₃
+  rw [Real.coe_toNNReal _ (Real.exp_pos _).le, Real.log_exp] at h₁ h₂
+  rw [Pi.neg_apply] at h₃
+  exact ⟨by linarith, h₁⟩
+
 end TauCeti
+
+namespace MeasureTheory
+
+/-- **Comparable measures have a bounded log-density.** If `exp a • ν ≤ μ ≤ exp b • ν` for a
+σ-finite measure `ν` and `a ≤ b`, then `μ` has density `exp g` against `ν`, for a measurable
+function `g` with values in `[a, b]`. -/
+theorem exists_eq_withDensity_exp_of_smul_le_of_le_smul {α : Type*} [MeasurableSpace α]
+    {μ ν : Measure α} [SigmaFinite ν] {a b : ℝ} (hab : a ≤ b)
+    (ha : ENNReal.ofReal (Real.exp a) • ν ≤ μ) (hb : μ ≤ ENNReal.ofReal (Real.exp b) • ν) :
+    ∃ g : α → ℝ, Measurable g ∧ (∀ x, g x ∈ Set.Icc a b) ∧
+      μ = ν.withDensity fun x ↦ ENNReal.ofReal (Real.exp (g x)) := by
+  have hνμ : ν ≪ μ :=
+    Measure.absolutelyContinuous_of_smul_le (ENNReal.ofReal_pos.2 (Real.exp_pos a)).ne' ha
+  have hμν : μ ≪ ν := Measure.absolutelyContinuous_of_le_smul hb
+  have : SigmaFinite μ := Measure.sigmaFinite_of_le ((Real.exp b).toNNReal • ν) <| by
+    rwa [ENNReal.ofReal, Measure.coe_nnreal_smul] at hb
+  refine ⟨fun x ↦ Set.projIcc a b hab (llr μ ν x),
+    (continuous_subtypeVal.comp continuous_projIcc).measurable.comp (measurable_llr μ ν),
+    fun x ↦ (Set.projIcc a b hab _).property, ?_⟩
+  conv_lhs => rw [← Measure.withDensity_rnDeriv_eq μ ν hμν]
+  refine withDensity_congr_ae ?_
+  filter_upwards [TauCeti.ae_llr_mem_Icc_of_smul_le_of_le_smul ha hb, exp_llr_of_ac' μ ν hνμ,
+    Measure.rnDeriv_ne_top μ ν] with x h₁ h₂ h₃
+  rw [Set.projIcc_of_mem hab h₁, h₂, ENNReal.ofReal_toReal h₃]
+
+end MeasureTheory

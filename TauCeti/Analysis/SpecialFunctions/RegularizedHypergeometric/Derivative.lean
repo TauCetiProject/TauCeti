@@ -34,6 +34,8 @@ second-order equations of the particular solutions of inhomogeneous Bessel equat
 
 * `Complex.sub_one_mul_regularizedHGFun_add_mul_deriv_of_mem_right`: the lowering relation for a
   lower parameter.
+* `Complex.hasFPowerSeriesOnBall_regularizedHGFun`: on its open disk of convergence,
+  `𝐅(𝐚; 𝐛; ·)` has the power series of its coefficients.
 * `Complex.hasSum_mul_deriv_regularizedHGFun`: inside the disk of convergence, `z 𝐅′(𝐚; 𝐛; z)` is
   the series `∑ₙ n cₙ zⁿ`.
 * `Complex.iteratedDeriv_regularizedHGFun_of_card_le`, `Complex.hasSum_regularizedHGFun_add`: for
@@ -57,14 +59,23 @@ open scoped Nat
 
 namespace Complex
 
+/-- On the open disk of convergence of Mathlib's series, `regularizedHGFun a b` has the power
+series with the coefficients `regularizedHGFunCoeff a b`. -/
+theorem hasFPowerSeriesOnBall_regularizedHGFun {a b : Multiset ℂ}
+    (hr : 0 < (regularizedHGFunSeries a b).radius) :
+    HasFPowerSeriesOnBall (regularizedHGFun a b)
+      (FormalMultilinearSeries.ofScalars ℂ (regularizedHGFunCoeff a b)) 0
+      (regularizedHGFunSeries a b).radius :=
+  TauCeti.hasFPowerSeriesOnBall_of_hasSum_mul_pow hr fun _ hz =>
+    hasSum_regularizedHGFun_of_mem_eball hz
+
 /-- Inside the disk of convergence of Mathlib's series `regularizedHGFun a b`, `z` times its
 derivative is the sum of the series `∑ₙ n cₙ zⁿ`, where `cₙ` are its coefficients. -/
 theorem hasSum_mul_deriv_regularizedHGFun {a b : Multiset ℂ} {z : ℂ}
     (hz : ‖z‖ₑ < (regularizedHGFunSeries a b).radius) :
     HasSum (fun n : ℕ => n * regularizedHGFunCoeff a b n * z ^ n)
-      (z * deriv (regularizedHGFun a b) z) := by
-  exact HasFPowerSeriesOnBall.hasSum_mul_deriv_ofScalars
-    ((regularizedHGFunSeries a b).hasFPowerSeriesOnBall (bot_le.trans_lt hz)) hz
+      (z * deriv (regularizedHGFun a b) z) :=
+  (hasFPowerSeriesOnBall_regularizedHGFun (bot_le.trans_lt hz)).hasSum_mul_deriv_ofScalars hz
 
 /-- The lowering relation for a lower parameter `u` of the entire regularized hypergeometric
 series: `(u − 1) 𝐅(𝐚; 𝐛; z) + z 𝐅′(𝐚; 𝐛; z) = 𝐅(𝐚; 𝐛 with u replaced by u − 1; z)`, for all

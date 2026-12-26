@@ -12,6 +12,7 @@ import Mathlib.AlgebraicGeometry.ResidueField
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.Topology.Connected.CardComponents
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
+import TauCeti.AlgebraicGeometry.Scheme.Connected.Basic
 import TauCeti.Topology.ConnectedComponents
 
 /-!
@@ -50,9 +51,16 @@ geometrically connected, so `X_M` is connected, and it surjects onto `X_K`.
   with geometrically connected, universally open spectra is geometrically connected.
 * `TauCeti.geometricallyConnected_of_section`: a connected scheme over a field with a rational
   point is geometrically connected.
+* `TauCeti.connectedSpace_of_connectedSpace_pullback`: a scheme over `S` is connected if its
+  base change along some surjective morphism to `S` is.
+* `TauCeti.connectedSpace_pullback_of_isIso`: the base change of an isomorphism along a morphism
+  with connected source is connected.
 * `AlgebraicGeometry.GeometricallyConnected.of_comp_surjective`: if `f ≫ g` is geometrically
   connected and `f` is surjective, then `g` is geometrically connected. In particular a retract of
   a geometrically connected scheme over `S` is geometrically connected over `S`.
+* `AlgebraicGeometry.GeometricallyConnected.of_forall_isIso_appTop_pullback_snd`: a morphism
+  whose base changes along field-valued points are isomorphisms on global functions is
+  geometrically connected.
 
 ## References
 
@@ -74,6 +82,18 @@ base change. -/
 instance geometricallyConnected_respectsIso :
     MorphismProperty.RespectsIso @GeometricallyConnected :=
   MorphismProperty.IsStableUnderBaseChange.respectsIso
+
+/-- If the base change `X ×_S S'` of `X ⟶ S` along a surjective morphism `S' ⟶ S` is connected, so
+is `X`, as the projection `X ×_S S' ⟶ X` is surjective. -/
+theorem connectedSpace_of_connectedSpace_pullback {X S S' : Scheme.{u}} (p : X ⟶ S) (g : S' ⟶ S)
+    [Surjective g] [ConnectedSpace ↥(pullback p g)] : ConnectedSpace X :=
+  (pullback.fst p g).surjective.connectedSpace (Scheme.Hom.continuous _)
+
+/-- The base change `X ×_S Y` of an isomorphism `X ⟶ S` along `Y ⟶ S` is connected if `Y` is, as the
+projection `X ×_S Y ⟶ Y` is an isomorphism. -/
+instance connectedSpace_pullback_of_isIso {X Y S : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S) [IsIso f]
+    [ConnectedSpace Y] : ConnectedSpace ↥(pullback f g) :=
+  (pullback.snd f g).homeomorph.symm.surjective.connectedSpace (Homeomorph.continuous _)
 
 section TensorProduct
 
@@ -148,8 +168,7 @@ theorem geometricallyConnected_of_section (hs : s ≫ f = 𝟙 _) : Geometricall
   have : ConnectedSpace (pullback (pullback.snd f x) a : Scheme.{u}) :=
     (pullbackLeftPullbackSndIso f x a).inv.homeomorph.connectedSpace_iff.mp inferInstance
   -- `X_M ⟶ X_K` is surjective.
-  exact (pullback.fst (pullback.snd f x) a).surjective.connectedSpace
-    (pullback.fst (pullback.snd f x) a).continuous
+  exact connectedSpace_of_connectedSpace_pullback (pullback.snd f x) a
 
 end RationalPoint
 
@@ -170,5 +189,19 @@ theorem GeometricallyConnected.of_comp_surjective {X Y Z : Scheme.{u}} (f : X �
     (pullbackRightPullbackFstIso g y f).hom.homeomorph.connectedSpace_iff.mpr inferInstance
   exact (pullback.snd f (pullback.fst g y)).surjective.connectedSpace
     (pullback.snd f (pullback.fst g y)).continuous
+
+/-- A morphism `f : X ⟶ S` is geometrically connected if, for every field-valued point
+`y : Spec K ⟶ S`, the base change `X ×_S Spec K ⟶ Spec K` is an isomorphism on global functions:
+then the global functions of `X ×_S Spec K` are `K`, a local ring, so it is connected. -/
+theorem GeometricallyConnected.of_forall_isIso_appTop_pullback_snd {X S : Scheme.{u}}
+    {f : X ⟶ S}
+    (H : ∀ (K : Type u) [Field K] (y : Spec (.of K) ⟶ S), IsIso (pullback.snd f y).appTop) :
+    GeometricallyConnected f := by
+  refine ⟨geometrically_iff_of_isClosedUnderIsomorphisms.mpr fun K _ y ↦ ?_⟩
+  have := H K y
+  let e : CommRingCat.of K ≅ Γ(pullback f y, ⊤) :=
+    (Scheme.ΓSpecIso (.of K)).symm ≪≫ asIso (pullback.snd f y).appTop
+  have : IsLocalRing Γ(pullback f y, ⊤) := e.commRingCatIsoToRingEquiv.isLocalRing
+  exact Scheme.connectedSpace_of_isLocalRing_Γ _
 
 end AlgebraicGeometry

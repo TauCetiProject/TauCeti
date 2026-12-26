@@ -189,22 +189,28 @@ theorem pairing_zpow_left (m : M) (n : ℤ) (ψ : M →* Multiplicative ℤ) :
     pairing (m ^ n) ψ = n * pairing m ψ := by
   simp only [pairing_def, map_zpow, toAdd_zpow, smul_eq_mul]
 
+/-- The pairing with a quotient of characters: `⟨m / m', ψ⟩ = ⟨m, ψ⟩ - ⟨m', ψ⟩`. -/
+@[simp]
+theorem pairing_div_left (m m' : M) (ψ : M →* Multiplicative ℤ) :
+    pairing (m / m') ψ = pairing m ψ - pairing m' ψ := by
+  simp only [pairing_def, map_div, toAdd_div]
+
 /-- The pairing is additive in the cocharacter: `⟨m, ψ * ψ'⟩ = ⟨m, ψ⟩ + ⟨m, ψ'⟩`. -/
 @[simp]
 theorem pairing_mul_right (m : M) (ψ ψ' : M →* Multiplicative ℤ) :
     pairing m (ψ * ψ') = pairing m ψ + pairing m ψ' := by
-  simp only [pairing_def, MonoidHom.mul_apply, toAdd_mul]
+  simp only [pairing_def, mul_apply, toAdd_mul]
 
 /-- The pairing negates under inverting the cocharacter: `⟨m, ψ⁻¹⟩ = -⟨m, ψ⟩`. -/
 @[simp]
 theorem pairing_inv_right (m : M) (ψ : M →* Multiplicative ℤ) :
     pairing m ψ⁻¹ = -pairing m ψ := by
-  simp only [pairing_def, MonoidHom.inv_apply, toAdd_inv]
+  simp only [pairing_def, inv_apply, toAdd_inv]
 
 /-- The pairing vanishes on the identity cocharacter: `⟨m, 1⟩ = 0`. -/
 @[simp]
 theorem pairing_one_right (m : M) : pairing m (1 : M →* Multiplicative ℤ) = 0 := by
-  simp only [pairing_def, MonoidHom.one_apply, toAdd_one]
+  simp only [pairing_def, one_apply, toAdd_one]
 
 /-- **The pairing is realized as a power endomorphism of `𝔾ₘ`.** Composing the character `m`
 after the cocharacter `ψ` is the `⟨m, ψ⟩`-power endomorphism of `𝔾ₘ`, so on points it is

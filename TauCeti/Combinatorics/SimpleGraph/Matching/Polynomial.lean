@@ -9,14 +9,17 @@ public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Algebra.Polynomial.Monic
 public import Mathlib.Basic.Finite.Sum
 public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
+public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Combinatorics.SimpleGraph.Matching
 public import Mathlib.Combinatorics.SimpleGraph.Sum
 public import TauCeti.Combinatorics.SimpleGraph.Matching.Basic
 
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.Combinatorics.SimpleGraph.Subgraph
 import TauCeti.Combinatorics.SimpleGraph.Sum
+import TauCeti.Data.Finset.Card
 
 /-!
 # The matching polynomial of a finite simple graph
@@ -43,6 +46,8 @@ relative of the characteristic polynomial of the adjacency matrix, and for fores
 * `SimpleGraph.matchingCount_eq_zero_of_card_lt_two_mul`: there is no matching with more than
   `n / 2` edges.
 * `SimpleGraph.matchingCount_card_div_two`: for `n` even, `m_(n/2)` counts the perfect matchings.
+* `SimpleGraph.matchingCount_eq_card_filter_powersetCard`: `m_k` is the number of sets of `k`
+  edges covering `2 k` vertices, a decidable count.
 * `SimpleGraph.coeff_matchingPolynomial_card_sub_two_mul`: the coefficient of `x^(n - 2k)` is
   `(-1)^k m_k`, and `SimpleGraph.coeff_matchingPolynomial_eq_zero_of_odd`: only powers `x^j` with
   `j ≡ n (mod 2)` occur.
@@ -65,6 +70,11 @@ relative of the characteristic polynomial of the adjacency matrix, and for fores
   `G - v` is `G.induce {v}ᶜ` (Godsil, Theorem 2.1 (d)). Both follow by regrouping the sum over
   matchings: a matching of `G ⊕g H` is a pair of matchings, and a matching of `G` with `k` edges
   misses exactly `n - 2k` vertices.
+* `SimpleGraph.matchingCount_congr`, `SimpleGraph.matchingPolynomial_congr`: isomorphic graphs
+  have the same matching numbers and the same matching polynomial.
+* `SimpleGraph.matchingPolynomial_induce_eq_mul_induce_sdiff`: if no edge joins `t ⊆ s` to
+  `s \ t`, then `μ(G[s]) = μ(G[t]) μ(G[s \ t])` for the induced graphs, and
+  `SimpleGraph.matchingPolynomial_induce_induce`: inducing twice is inducing once.
 
 * `SimpleGraph.matchingPolynomial_eq_X_mul_sub_sum`: the vertex-deletion recurrence
   `μ(G) = x μ(G - u) - Σ_(w ~ u) μ(G - u - w)` (Godsil, Theorem 2.1 (c)).
@@ -185,6 +195,45 @@ theorem matchingCount_bot (k : ℕ) :
   · rw [← Set.ncard_empty (⊥ : SimpleGraph V).Subgraph]
     exact congrArg Set.ncard
       (Set.eq_empty_iff_forall_notMem.2 fun M ⟨hM, h⟩ ↦ hk (by simp [← h, hM]))
+
+open scoped Finset in
+/-- On a graph with finitely many edges, `m_k` is the number of sets of `k` edges of `G` that
+cover `2 k` vertices, that is, of sets of `k` pairwise disjoint edges. The right-hand side is
+decidable, so this computes `m_k` for explicit graphs. -/
+theorem matchingCount_eq_card_filter_powersetCard [DecidableEq V] (G : SimpleGraph V)
+    [Fintype G.edgeSet] (k : ℕ) :
+    G.matchingCount k =
+      #{t ∈ G.edgeFinset.powersetCard k | #(t.biUnion Sym2.toFinset) = 2 * k} := by
+  have hinj : Set.InjOn Subgraph.edgeSet {M : G.Subgraph | M.IsMatching ∧ M.edgeSet.ncard = k} :=
+    Subgraph.IsMatching.injOn_edgeSet.mono fun _ hM ↦ hM.1
+  rw [matchingCount_def, ← hinj.ncard_image, ← Set.ncard_coe_finset,
+    ← Set.ncard_image_of_injective _ Finset.coe_injective]
+  congr 1
+  ext s
+  simp only [Set.mem_image, Set.mem_ofPred_eq, Finset.coe_filter, Finset.mem_powersetCard]
+  constructor
+  · -- The edge set of a matching with `k` edges covers its `2 k` vertices.
+    rintro ⟨M, ⟨hM, rfl⟩, rfl⟩
+    have hfin : M.edgeSet.Finite := G.edgeSet.toFinite.subset M.edgeSet_subset
+    refine ⟨hfin.toFinset, ⟨⟨fun e he ↦ ?_, (Set.ncard_eq_toFinset_card _ hfin).symm⟩, ?_⟩,
+      hfin.coe_toFinset⟩
+    · exact mem_edgeFinset.2 (M.edgeSet_subset (hfin.mem_toFinset.1 he))
+    · have hverts : (↑(hfin.toFinset.biUnion Sym2.toFinset) : Set V) = M.verts := by
+        rw [hM.verts_eq_biUnion_edgeSet]
+        ext v
+        simp [Sym2.mem_toFinset]
+      rw [← Set.ncard_coe_finset, hverts, hM.ncard_verts, Set.ncard_eq_toFinset_card _ hfin]
+  · -- `k` edges covering `2 k` vertices are pairwise disjoint, so they form a matching.
+    rintro ⟨t, ⟨⟨hsub, rfl⟩, hcov⟩, rfl⟩
+    have ht : (t : Set (Sym2 V)) ⊆ G.edgeSet := fun e he ↦ mem_edgeFinset.1 (hsub he)
+    have hsum : ∑ e ∈ t, #e.toFinset = 2 * #t := by
+      rw [Finset.sum_congr rfl fun e he ↦
+        Sym2.card_toFinset_of_not_isDiag e (G.not_isDiag_of_mem_edgeSet (ht he))]
+      simp [mul_comm]
+    have hdisj : (t : Set (Sym2 V)).PairwiseDisjoint Sym2.toFinset := by
+      rw [← Finset.card_biUnion_eq_sum_card_iff, hcov, hsum]
+    obtain ⟨M, hM, hMt⟩ := Subgraph.exists_isMatching_edgeSet_eq ht hdisj
+    exact ⟨M, ⟨hM, by rw [hMt, Set.ncard_coe_finset]⟩, hMt⟩
 
 /-! ### Coefficients, degree and leading coefficient -/
 
@@ -374,6 +423,35 @@ theorem matchingPolynomial_sum [Finite V] [Finite W] (G : SimpleGraph V) (H : Si
 
 end sum
 
+/-! ### Invariance under isomorphism -/
+
+section congr
+
+variable {W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
+
+/-- Isomorphic graphs have the same number of matchings with `k` edges. -/
+theorem matchingCount_congr (f : G ≃g H) (k : ℕ) : G.matchingCount k = H.matchingCount k := by
+  have hleft : Function.LeftInverse (Subgraph.map f.symm.toHom) (Subgraph.map f.toHom) :=
+    fun M ↦ by simp [← Subgraph.map_comp]
+  have hright : Function.RightInverse (Subgraph.map f.symm.toHom) (Subgraph.map f.toHom) :=
+    fun N ↦ by simp [← Subgraph.map_comp]
+  rw [matchingCount_def, matchingCount_def, ← Set.ncard_image_of_injective _ hleft.injective]
+  congr 1
+  ext N
+  constructor
+  · rintro ⟨M, ⟨hM, hk⟩, rfl⟩
+    exact ⟨(Subgraph.Iso.isMatching_map f).2 hM,
+      by rw [Subgraph.ncard_edgeSet_map _ _ f.injective.injOn, hk]⟩
+  · rintro ⟨hN, hk⟩
+    refine ⟨N.map f.symm.toHom, ⟨(Subgraph.Iso.isMatching_map f.symm).2 hN, ?_⟩, hright N⟩
+    rw [Subgraph.ncard_edgeSet_map _ _ f.symm.injective.injOn, hk]
+
+/-- Isomorphic graphs have the same matching polynomial. -/
+theorem matchingPolynomial_congr (f : G ≃g H) : G.matchingPolynomial = H.matchingPolynomial := by
+  simp only [matchingPolynomial_def, Nat.card_congr f.toEquiv, matchingCount_congr f]
+
+end congr
+
 /-! ### Induced subgraphs and the derivative -/
 
 /-- The matching polynomial of the induced graph `G.induce s` as a sum over the matchings `M` of `G`
@@ -387,6 +465,33 @@ theorem matchingPolynomial_induce [Finite V] (G : SimpleGraph V) (s : Set V) :
     matchingPolynomial_eq_finsum, Nat.card_coe_set_eq]
   exact finsum_congr fun M ↦ by
     rw [matchingInduceEquiv_apply_coe_coe, ncard_edgeSet_subgraphInduceEquiv]
+
+/-- If no edge of `G` joins a subset `t` of `s` to the rest `s \ t`, the graph induced on `s` is
+the disjoint union of the graphs induced on `t` and on `s \ t`, and its matching polynomial is the
+product of theirs. -/
+theorem matchingPolynomial_induce_eq_mul_induce_sdiff [Finite V] (G : SimpleGraph V)
+    {s t : Set V} (hts : t ⊆ s) (h : ∀ a ∈ t, ∀ b ∈ s \ t, ¬G.Adj a b) :
+    (G.induce s).matchingPolynomial =
+      (G.induce t).matchingPolynomial * (G.induce (s \ t)).matchingPolynomial := by
+  classical
+  rw [← matchingPolynomial_sum]
+  refine (matchingPolynomial_congr
+    { toEquiv := Equiv.Set.sumDiffSubset hts
+      map_rel_iff' := ?_ }).symm
+  rintro (a | a) (b | b)
+  · simp [Equiv.Set.sumDiffSubset_apply_inl]
+  · simpa [Equiv.Set.sumDiffSubset_apply_inl, Equiv.Set.sumDiffSubset_apply_inr] using
+      h a a.property b b.property
+  · simpa [Equiv.Set.sumDiffSubset_apply_inl, Equiv.Set.sumDiffSubset_apply_inr, adj_comm] using
+      h b b.property a a.property
+  · simp [Equiv.Set.sumDiffSubset_apply_inr]
+
+/-- Inducing on a set `t` of vertices of the induced graph `G.induce s` gives the graph that `G`
+induces on the image of `t` in `V`, so the two have the same matching polynomial. -/
+theorem matchingPolynomial_induce_induce (G : SimpleGraph V) (s : Set V) (t : Set s) :
+    ((G.induce s).induce t).matchingPolynomial =
+      (G.induce (Subtype.val '' t)).matchingPolynomial :=
+  matchingPolynomial_congr ((Embedding.induce s).isoInduceImage t)
 
 /-- The derivative of the matching polynomial is the sum of the matching polynomials of the graphs
 `G - v` obtained by deleting one vertex: `μ(G)' = Σ_v μ(G - v)`. -/

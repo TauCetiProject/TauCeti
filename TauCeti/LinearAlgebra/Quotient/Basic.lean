@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.QuotientGroup.Defs
+public import Mathlib.LinearAlgebra.Dimension.RankNullity
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Regular.IsSMulRegular
@@ -29,6 +31,10 @@ form a basis of the quotient by any submodule.
 
 ## Main results
 
+* `Submodule.quotientAddSubgroupEquiv`: the quotient by the underlying additive subgroup is
+  additively equivalent to the submodule quotient.
+* `Submodule.multiplicativeQuotientEquiv`: the multiplicative tag of a quotient module
+  agrees with the quotient group by the tagged submodule.
 * `Submodule.Quotient.mk_span_singleton_self`: the class of a vector modulo its own span is zero.
 * `Submodule.mapQ_surjective`: induced maps on quotients preserve surjectivity.
 * `Submodule.mapQ_injective_iff`: the map `M ⧸ p → M₂ ⧸ q` induced by `f` is injective exactly
@@ -63,6 +69,14 @@ form a basis of the quotient by any submodule.
 * `Submodule.commute_mapQ`, `Submodule.mapQ_sub_algebraMap`: commuting endomorphisms preserving
   `p` induce commuting endomorphisms of `M ⧸ p`, and `T - c` induces the endomorphism induced by
   `T`, minus `c`.
+* `Submodule.finrank_sub_card_le_finrank_quotient_span_range`: the span of a finite family
+  `v : ι → M` has corank at least `finrank R M - card ι`, over any ring with rank-nullity.
+
+## References
+
+* `Submodule.finrank_sub_card_le_finrank_quotient_span_range` is adapted from B. Braams,
+  `lean-POLY`, file `POLY/FiniteField/ChevalleyWarning.lean`,
+  <https://github.com/bjbraams/lean-POLY>.
 -/
 
 public section
@@ -70,6 +84,31 @@ public section
 universe u
 
 namespace Submodule
+
+/-- A submodule quotient and the quotient by its underlying additive subgroup use the same
+coset relation. -/
+def quotientAddSubgroupEquiv {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    (P : Submodule R M) : (M ⧸ P.toAddSubgroup) ≃+ (M ⧸ P) :=
+  AddEquiv.refl _
+
+/-- The additive subgroup quotient comparison preserves the coset representative. -/
+@[simp] theorem quotientAddSubgroupEquiv_mk {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    (P : Submodule R M) (x : M) :
+    P.quotientAddSubgroupEquiv (QuotientAddGroup.mk x) = Quotient.mk x :=
+  AddEquiv.refl_apply _
+
+/-- The additive and multiplicative quotients use the same coset relation. -/
+def multiplicativeQuotientEquiv {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    (S : Submodule R M) :
+    Multiplicative (M ⧸ S) ≃* Multiplicative M ⧸ S.toAddSubgroup.toSubgroup :=
+  MulEquiv.refl _
+
+/-- The multiplicative quotient equivalence preserves the coset representative. -/
+@[simp] theorem multiplicativeQuotientEquiv_mk {R M : Type*} [Ring R] [AddCommGroup M]
+    [Module R M] (S : Submodule R M) (x : M) :
+    S.multiplicativeQuotientEquiv (Multiplicative.ofAdd (Submodule.Quotient.mk x)) =
+      QuotientGroup.mk (Multiplicative.ofAdd x) :=
+  MulEquiv.refl_apply _
 
 variable {R M R₂ M₂ : Type*} [Ring R] [AddCommGroup M] [Module R M] [Ring R₂] [AddCommGroup M₂]
   [Module R₂ M₂] {τ₁₂ : R →+* R₂} (p : Submodule R M) (q : Submodule R₂ M₂)
@@ -280,5 +319,25 @@ theorem mapQ_sub_algebraMap {R M : Type*} [CommRing R] [AddCommGroup M] [Module 
       p.mapQ p T hT - algebraMap R (Module.End R (M ⧸ p)) c :=
   linearMap_qext _ <| LinearMap.ext fun x ↦ by
     simp [Module.algebraMap_end_apply, Quotient.mk_smul]
+
+end Submodule
+
+namespace Submodule
+
+/-- The span of a finite family `v : ι → M` has corank at least `finrank R M - card ι`, over any
+ring with rank-nullity, such as a division ring or a commutative domain. If `M` has infinite rank,
+then `finrank R M = 0` and the bound is trivial. -/
+theorem finrank_sub_card_le_finrank_quotient_span_range {R : Type*} {M : Type u} {ι : Type*}
+    [Ring R] [HasRankNullity.{u} R] [StrongRankCondition R] [AddCommGroup M] [Module R M]
+    [Fintype ι] (v : ι → M) :
+    Module.finrank R M - Fintype.card ι ≤ Module.finrank R (M ⧸ span R (Set.range v)) := by
+  have h := rank_quotient_add_rank (span R (Set.range v))
+  rcases lt_or_ge (Module.rank R M) Cardinal.aleph0 with hM | hM
+  · rw [← h, Cardinal.add_lt_aleph0_iff] at hM
+    have hr : Module.finrank R (span R (Set.range v)) ≤ Fintype.card ι := finrank_range_le_card v
+    rw [Module.finrank, ← h, Cardinal.toNat_add hM.1 hM.2]
+    exact tsub_le_iff_right.2 (Nat.add_le_add_left hr _)
+  · rw [Module.finrank, Cardinal.toNat_apply_of_aleph0_le hM, zero_tsub]
+    exact Nat.zero_le _
 
 end Submodule

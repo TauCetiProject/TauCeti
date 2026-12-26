@@ -9,6 +9,8 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import TauCeti.AlgebraicGeometry.Cohomology.ClosedImmersion.Linear
 public import TauCeti.AlgebraicGeometry.Cohomology.Spec
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+import TauCeti.AlgebraicGeometry.Cohomology.Biproduct
+import TauCeti.AlgebraicGeometry.Cohomology.PushforwardAcyclic.Affine
 import TauCeti.AlgebraicGeometry.Cohomology.QuasiSeparated
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.Free
@@ -36,8 +38,10 @@ sum as soon as the cohomology vanishes in large degrees
 (`Scheme.Modules.lengthEulerChar_eq_sum_range`), which on a quasi-compact quasi-separated scheme
 happens in a range independent of the quasi-coherent module
 (`Scheme.Modules.exists_lengthEulerChar_eq_sum_range`). It is unchanged by direct image along a
-closed immersion (`Scheme.Hom.lengthEulerChar_pushforward`) and by replacing `R` by a quotient
-ring over which `X` also lies (`Scheme.Modules.lengthEulerChar_eq_of_surjective`). On an affine
+closed immersion (`Scheme.Hom.lengthEulerChar_pushforward`), by direct image of a quasi-coherent
+module along an affine morphism (`Scheme.Hom.lengthEulerChar_pushforward_of_isAffineHom`), and by
+replacing `R` by a quotient ring over which `X` also lies
+(`Scheme.Modules.lengthEulerChar_eq_of_surjective`). On an affine
 scheme it is the length of the global sections
 (`Scheme.Modules.lengthEulerChar_eq_length_of_isAffine`).
 
@@ -52,6 +56,7 @@ infinitely many terms are nonzero the `finsum` is `0`. The statements that read
 
 * `Scheme.Modules.lengthEulerChar R M`: the Euler characteristic `∑ᵢ (-1)ⁱ ℓ_R Hⁱ(X, M)`.
 * `Scheme.Modules.lengthEulerChar_eq_add`: additivity on short exact sequences.
+* `Scheme.Modules.lengthEulerChar_biproduct_const`: `χ_R(X, ⨁_I M) = |I| · χ_R(X, M)`.
 * `Scheme.Modules.lengthEulerChar_eq_eulerCharBelow`: over a field, the alternating sum of
   dimensions.
 * `Scheme.Modules.lengthEulerChar_trivial_spec`: the structure sheaf of `Spec B` has Euler
@@ -127,6 +132,19 @@ theorem exists_lengthEulerChar_eq_sum_range (X : Scheme.{u}) [X.Over (Spec (.of 
 theorem lengthEulerChar_congr {M N : X.Modules} (e : M ≅ N) :
     lengthEulerChar R M = lengthEulerChar R N :=
   finsum_congr fun i ↦ by rw [(cohomologyBaseLinearEquivOfIso R e i).length_eq]
+
+/-- The length Euler characteristic of a finite direct sum of copies of a sheaf:
+`χ_R(X, ⨁_I M) = |I| · χ_R(X, M)`, with no finiteness hypothesis. -/
+theorem lengthEulerChar_biproduct_const (M : X.Modules) (I : Type*) [Fintype I]
+    [Limits.HasBiproduct fun _ : I ↦ M] :
+    lengthEulerChar R (⨁ fun _ : I ↦ M) = Fintype.card I * lengthEulerChar R M := by
+  rw [lengthEulerChar_def, lengthEulerChar_def, mul_finsum]
+  refine finsum_congr fun i ↦ ?_
+  rw [(cohomologyBiproductLinearEquiv R (fun _ : I ↦ M) i).length_eq,
+    Module.length_pi_of_fintype, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
+    ENat.toNat_mul, ENat.toNat_natCast]
+  push_cast
+  ring
 
 /-- **The Euler characteristic over a quotient ring.** If `X` lies over `Spec S` and over
 `Spec R` compatibly with a surjective ring map `R → S`, then the length Euler characteristics over
@@ -212,13 +230,22 @@ namespace AlgebraicGeometry.Scheme.Hom
 open TauCeti.AlgebraicGeometry.Scheme.Modules
 
 variable (R : Type u) [CommRing R] {X Y : Scheme.{u}} [X.Over (Spec (.of R))]
-  [Y.Over (Spec (.of R))] (f : X ⟶ Y) [IsClosedImmersion f] [f.IsOver (Spec (.of R))]
+  [Y.Over (Spec (.of R))] (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
 
 /-- Direct image along a closed immersion over `R` preserves the length Euler characteristic,
 since it preserves cohomology as an `R`-module. -/
 @[simp]
-theorem lengthEulerChar_pushforward (M : X.Modules) :
+theorem lengthEulerChar_pushforward [IsClosedImmersion f] (M : X.Modules) :
     Modules.lengthEulerChar R ((Modules.pushforward f).obj M) = Modules.lengthEulerChar R M :=
   finsum_congr fun i ↦ by rw [(f.cohomologyPushforwardBaseLinearEquiv R M i).length_eq]
+
+/-- Direct image along an affine morphism over `R` preserves the length Euler characteristic of a
+quasi-coherent module, since it preserves its cohomology as an `R`-module. -/
+@[simp]
+theorem lengthEulerChar_pushforward_of_isAffineHom [IsAffineHom f] (M : X.Modules)
+    [M.IsQuasicoherent] :
+    Modules.lengthEulerChar R ((Modules.pushforward f).obj M) = Modules.lengthEulerChar R M :=
+  finsum_congr fun i ↦ by
+    rw [(f.cohomologyPushforwardBaseLinearEquivOfIsAffineHom R M i).length_eq]
 
 end AlgebraicGeometry.Scheme.Hom

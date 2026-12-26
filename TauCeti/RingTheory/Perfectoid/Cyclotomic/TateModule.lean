@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import TauCeti.Algebra.Module.Torsion.TateModule
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.RootSystem
+public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
 
 /-!
@@ -156,6 +157,19 @@ theorem coe_tateModuleProj_tateModuleEquiv (x : Additive (tateSubgroup A p)) (n 
       (((frobeniusEquiv (PreTilt A p) p).symm^[n]) x.toMul.val.val).untilt :=
   coe_tateModuleProj_toTateModule x n
 
+/-- Applying a ring homomorphism level by level to a Tate system corresponds to applying
+the induced map of tilts to its tilt unit. -/
+theorem _root_.RingHom.map_tateModuleEquiv {B : Type*} [CommRing B] [Fact ¬IsUnit (p : B)]
+    [IsAdicComplete (span {(p : B)}) B] (f : A →+* B) (x : Additive (tateSubgroup A p)) :
+    TateModule.map (Units.map f.toMonoidHom).toAdditive (tateModuleEquiv A p x) =
+      tateModuleEquiv B p (.ofMul ((PreTilt.map p f x.toMul.val.val).toTateSubgroup
+        (by rw [untilt_natural, mem_tateSubgroup.mp x.toMul.property, map_one]))) := by
+  apply PadicTateTwist.ext_coe_tateModuleProj
+  intro n
+  simp only [MonoidHom.coe_tateModuleProj_map_unitsMap, RingHom.coe_toMonoidHom,
+    coe_tateModuleProj_tateModuleEquiv, toMul_ofMul, _root_.PreTilt.coe_toTateSubgroup]
+  rw [← (PreTilt.map p f).map_iterate_frobeniusEquiv_symm p, untilt_natural]
+
 /-- The untilt of the `p ^ n`-th root of the tilt element corresponding to `y` is the `n`-th
 level of `y`. -/
 @[simp]
@@ -174,6 +188,22 @@ theorem eq_smul_iff_untilt_iterate {x y : TateModule p (Additive Aˣ)} {c : ℤ_
         ((tateModuleEquiv A p).symm x).toMul.val.val).untilt ^ (c.toZModPow n).val := by
   simp only [untilt_iterate_tateModuleEquiv_symm, ← PadicTateTwist.coe_tateModuleProj_smul]
   exact ⟨by rintro rfl n; rfl, PadicTateTwist.ext_coe_tateModuleProj⟩
+
+/-- Without a primitive root system, every compatible system of roots of unity is trivial. -/
+theorem subsingleton_tateModule_of_not_exists_isPrimitiveRootSystem
+    (he : ¬ ∃ ε : PreTilt A p, IsPrimitiveRootSystem ε) :
+    Subsingleton (TateModule p (Additive Aˣ)) := by
+  have hu (x : Additive (tateSubgroup A p)) (n : ℕ) :
+      (((frobeniusEquiv (PreTilt A p) p).symm^[n]) x.toMul.val.val).untilt = 1 := by
+    induction n with
+    | zero => exact mem_tateSubgroup.mp x.toMul.property
+    | succ n ih =>
+      rw [Function.iterate_succ_apply']
+      exact of_not_not fun hn ↦ he ⟨_, ih, hn⟩
+  refine ⟨fun x y ↦ ?_⟩
+  apply (tateModuleEquiv A p).symm.injective
+  exact Additive.toMul.injective <| Subtype.ext <| Units.ext <|
+    PreTilt.ext_untilt_iterate fun n ↦ (hu _ n).trans (hu _ n).symm
 
 section PrimitiveRootSystem
 

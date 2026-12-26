@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.GL2.CompactCartan
 public import TauCeti.Algebra.Lie.Sl2.Coordinates
 public import TauCeti.LinearAlgebra.Finsupp.Supported
+import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 
 /-!
 # The `𝔤𝔩₂(ℂ)`-module of all compact weights
@@ -51,6 +52,8 @@ give explicit `𝔤𝔩₂(ℂ)`-modules, such as the discrete series of `GL₂(
 * `TauCeti.CompactWeightModule.eq_bot_or_eq_of_forall_weightVector_mem`: a Lie submodule of a Lie
   submodule of the vectors supported on `S` is `⊥` or everything as soon as one weight vector of
   `S` in it brings every weight vector of `S` into it.
+* `LieSubmodule.finite_setOf_weightVector_mem`: a finite-dimensional Lie submodule contains finitely
+  many weight vectors.
 * `TauCeti.CompactWeightModule.one_lie_lieSubmodule`: the central scalar of every Lie submodule of
   `TauCeti.CompactWeightModule k μ` is `μ`.
 * `TauCeti.CompactWeightModule.gl2Casimir_lieSubmodule`: the Casimir operator of every Lie
@@ -270,6 +273,13 @@ theorem weightVector_ne_zero (ℓ : ℤ) : weightVector k μ ℓ ≠ 0 :=
 theorem weightBasis_repr : (weightBasis k μ).repr = equivFinsupp k μ :=
   (rfl)
 
+/-- A linear map built on the weight basis sends `v_ℓ` to the prescribed vector. -/
+@[simp]
+theorem constr_weightVector {W : Type*} [AddCommGroup W] [Module ℂ W] (f : ℤ → W) (ℓ : ℤ) :
+    (weightBasis k μ).constr ℂ f (weightVector k μ ℓ) = f ℓ := by
+  rw [← weightBasis_apply]
+  exact Module.Basis.constr_basis _ _ _ _
+
 end CompactWeightModule
 
 variable {k μ : ℂ}
@@ -398,6 +408,31 @@ theorem weightVector_mem_of_mem
     weightVector k μ ℓ ∈ N :=
   (N.toSubmodule.smul_mem_iff hℓ).mp (smul_weightVector_mem hv ℓ)
 
+/-- An eigenvector of `H_c` for the eigenvalue `ℓ` is a multiple of `v_ℓ`. -/
+theorem eq_smul_weightVector_of_lie_compactCartanH {v : CompactWeightModule k μ} {ℓ : ℤ}
+    (hv : ⁅compactCartanH, v⁆ = (ℓ : ℂ) • v) :
+    v = equivFinsupp k μ v ℓ • weightVector k μ ℓ := by
+  have h := ((weightBasis k μ).mem_eigenspace_iff_of_apply_eq_smul
+    (f := LieModule.toEnd ℂ _ _ compactCartanH) (a := fun j : ℤ ↦ (j : ℂ)) (by simp)).1
+      (Module.End.mem_eigenspace_iff.2 hv)
+  simpa using (weightBasis k μ).eq_smul_of_repr_support_subset_singleton fun j hj ↦
+    Finset.mem_singleton.2 (by_contra fun hjℓ ↦
+      Finsupp.mem_support_iff.1 hj (h j (Int.cast_injective.ne hjℓ)))
+
+/-- A finite-dimensional Lie submodule of `TauCeti.CompactWeightModule k μ` contains finitely many
+weight vectors. -/
+theorem _root_.LieSubmodule.finite_setOf_weightVector_mem
+    (N : LieSubmodule ℂ (Matrix (Fin 2) (Fin 2) ℂ) (CompactWeightModule k μ))
+    [FiniteDimensional ℂ N] : {ℓ | weightVector k μ ℓ ∈ N}.Finite := by
+  have h : LinearIndependent ℂ fun ℓ : {ℓ | weightVector k μ ℓ ∈ N} ↦
+      (⟨weightVector k μ ℓ, ℓ.property⟩ : N) := by
+    have h := (weightBasis k μ).linearIndependent.comp
+      (Subtype.val : {ℓ | weightVector k μ ℓ ∈ N} → ℤ) Subtype.val_injective
+    simp only [Function.comp_def, weightBasis_apply] at h
+    exact .of_comp N.toSubmodule.subtype h
+  have := h.finite_of_isNoetherian
+  exact Set.toFinite _
+
 /-! ### Raising and lowering inside a Lie submodule -/
 
 /-- **Raising inside a Lie submodule**: if `k + ℓ ≠ 0`, so that `X_c v_ℓ` is a nonzero multiple of
@@ -524,6 +559,14 @@ theorem weightVector_mem_weightLieSubmodule {S : Set ℤ} {hX : ∀ ℓ ∈ S, �
     {hY : ∀ ℓ ∈ S, ℓ - 2 ∉ S → k - ℓ = 0} {ℓ : ℤ} (hℓ : ℓ ∈ S) :
     weightVector k μ ℓ ∈ weightLieSubmodule k μ S hX hY :=
   mem_weightLieSubmodule.2 (Finsupp.single_mem_supported ℂ _ hℓ)
+
+/-- `v_ℓ` lies in the Lie submodule of a set of weights exactly when the set contains `ℓ`. -/
+@[simp]
+theorem weightVector_mem_weightLieSubmodule_iff {S : Set ℤ}
+    {hX : ∀ ℓ ∈ S, ℓ + 2 ∉ S → k + ℓ = 0} {hY : ∀ ℓ ∈ S, ℓ - 2 ∉ S → k - ℓ = 0} {ℓ : ℤ} :
+    weightVector k μ ℓ ∈ weightLieSubmodule k μ S hX hY ↔ ℓ ∈ S :=
+  ⟨fun h ↦ (Finsupp.mem_supported ℂ _).1 (mem_weightLieSubmodule.1 h) (by simp),
+    weightVector_mem_weightLieSubmodule⟩
 
 /-- **Irreducibility of a Lie submodule spanned by weight vectors.** Let `L` be a Lie submodule of
 the vectors supported on a set `S` of weights. If one weight vector of `S` in a Lie submodule `N`

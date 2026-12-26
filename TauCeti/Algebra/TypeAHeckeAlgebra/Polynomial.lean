@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Finite
-public import TauCeti.RingTheory.MvPolynomial.Demazure.Lusztig
+public import TauCeti.RingTheory.MvPolynomial.Demazure.Laurent
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 import TauCeti.Algebra.Algebra.Basic
 
@@ -25,6 +25,15 @@ the polynomial representation of the affine Hecke algebra of `GL_n`, in which th
 by multiplication. It is linear over every polynomial invariant under the corresponding
 transposition. At `q = 1` it is the permutation action of the symmetric group by renaming
 variables (`TauCeti.TypeAHeckeAlgebra.polynomialRepresentation_one_T`).
+
+The representation extends to the Laurent ring `TauCeti.LaurentRing R (Fin n)`, the localization
+of the polynomial ring at the product of the variables, through the Laurent Demazure–Lusztig
+operators `TauCeti.LaurentRing.demazureLusztig`. This is
+`TauCeti.TypeAHeckeAlgebra.laurentRepresentation`, and
+`TauCeti.TypeAHeckeAlgebra.laurentRepresentation_toLaurent` says that it restricts to
+`polynomialRepresentation` on polynomials. It is linear over every Laurent polynomial invariant
+under the corresponding transposition, in particular over the product of all the variables and
+its inverse.
 
 ## References
 
@@ -83,5 +92,71 @@ theorem polynomialRepresentation_T_mul_of_rename_eq (r : Fin (n - 1))
 theorem polynomialRepresentation_one_T (r : Fin (n - 1)) :
     polynomialRepresentation R 1 n (T 1 r) = (rename (R := R) (transposition r)).toLinearMap := by
   simp [transposition_eq_swap, demazureLusztig_one_eq_rename]
+
+variable (R q n)
+
+/-- The Laurent extension of the polynomial representation: the generator `T i` acts on the
+Laurent ring `LaurentRing R (Fin n)` by `q⁻¹` times the Laurent Demazure–Lusztig operator with
+parameter `q ^ 2` on the strands `i` and `i + 1`. -/
+def laurentRepresentation :
+    TypeAHeckeAlgebra R q n →ₐ[R] Module.End R (LaurentRing R (Fin n)) :=
+  lift (fun r ↦ (↑q⁻¹ : R) • LaurentRing.adjDemazureLusztig ((q : R) ^ 2) n r)
+    (fun r ↦ inv_smul_mul_self_of_mul_self q
+      (by rw [← pow_two, LaurentRing.adjDemazureLusztig_sq]))
+    (fun h ↦ by
+      simp only [smul_mul_smul_comm]
+      rw [LaurentRing.adjDemazureLusztig_braid _ n h])
+    (fun h ↦ by
+      rw [smul_mul_smul_comm, smul_mul_smul_comm, (LaurentRing.adjDemazureLusztig_comm _ n h).eq])
+
+variable {R q n}
+
+/-- In the Laurent representation, the generator `T i` acts by `q⁻¹` times the Laurent
+Demazure–Lusztig operator with parameter `q ^ 2` on the strands `i` and `i + 1`. -/
+@[simp]
+theorem laurentRepresentation_T (r : Fin (n - 1)) :
+    laurentRepresentation R q n (T q r) =
+      (↑q⁻¹ : R) • LaurentRing.demazureLusztig ((q : R) ^ 2) (strand_ne_strandSucc r) := by
+  rw [laurentRepresentation, lift_T, LaurentRing.adjDemazureLusztig_def]
+  congr 1
+  exact LaurentRing.demazureLusztig_congr _ (Fin.ext (val_strand r).symm)
+    (Fin.ext (val_strandSucc r).symm) _ _
+
+/-- The Laurent representation extends the polynomial representation along the inclusion of
+polynomials in Laurent polynomials. -/
+@[simp]
+theorem laurentRepresentation_toLaurent (a : TypeAHeckeAlgebra R q n)
+    (p : MvPolynomial (Fin n) R) :
+    laurentRepresentation R q n a p.toLaurent =
+      (polynomialRepresentation R q n a p).toLaurent := by
+  have ha : a ∈ Algebra.adjoin R (Set.range (T (n := n) q)) := by
+    rw [adjoin_range_T]
+    trivial
+  induction ha using Algebra.adjoin_induction generalizing p with
+  | mem x hx =>
+    obtain ⟨r, rfl⟩ := hx
+    simp
+  | algebraMap r => simp [Algebra.algebraMap_eq_smul_one]
+  | add x y _ _ hx hy => simp [hx, hy]
+  | mul x y _ _ hx hy => simp [mul_apply_eq_comp, hx, hy]
+
+/-- The Hecke algebra acts on Laurent polynomials linearly over each Laurent polynomial invariant
+under the transposition of the strands of a generator, such as the product of all the
+variables. -/
+theorem laurentRepresentation_T_mul_of_rename_eq (r : Fin (n - 1))
+    {p : LaurentRing R (Fin n)} (hp : LaurentRing.rename (transposition r) p = p)
+    (f : LaurentRing R (Fin n)) :
+    laurentRepresentation R q n (T q r) (p * f) =
+      p * laurentRepresentation R q n (T q r) f := by
+  rw [transposition_eq_swap] at hp
+  rw [laurentRepresentation_T, LinearMap.smul_apply, LinearMap.smul_apply,
+    LaurentRing.demazureLusztig_mul_of_rename_eq _ _ hp, mul_smul_comm]
+
+/-- At `q = 1` the generator `T i` acts on Laurent polynomials by exchanging the variables `X i`
+and `X (i + 1)`. -/
+theorem laurentRepresentation_one_T (r : Fin (n - 1)) :
+    laurentRepresentation R 1 n (T 1 r) =
+      (LaurentRing.rename (R := R) (transposition r)).toLinearMap := by
+  simp [transposition_eq_swap, LaurentRing.demazureLusztig_one_eq_rename]
 
 end TauCeti.TypeAHeckeAlgebra

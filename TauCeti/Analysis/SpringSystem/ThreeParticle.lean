@@ -15,6 +15,7 @@ public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.Algebra.MonoidAlgebra.CyclicTwo
 public import TauCeti.Data.ZMod.MonoidHomEquiv
 public import TauCeti.LinearAlgebra.Eigenspace.Separation
+public import TauCeti.LinearAlgebra.Pi.NegFunLeft
 
 /-!
 # Three particles on a line: the reflection symmetry and the normal modes
@@ -173,16 +174,14 @@ theorem eigenspace_toLin'_threeParticleForceMatrix_neg_three :
 /-- The **reflection** `r (x₁, x₂, x₃) = (-x₃, -x₂, -x₁)` of three particles on a line about the
 middle rest point: it exchanges the two outer particles and reverses every displacement. -/
 noncomputable def threeParticleReflection : (Fin 3 → ℝ) ≃ₗ[ℝ] (Fin 3 → ℝ) :=
-  LinearEquiv.ofInvolutive (-LinearMap.funLeft ℝ ℝ Fin.rev) fun x ↦ by
-    ext i
-    simp [LinearMap.funLeft_apply]
+  LinearEquiv.negFunLeft ℝ ℝ Fin.rev_involutive
 
 /-- The reflection in coordinates, `r (x₁, x₂, x₃) = (-x₃, -x₂, -x₁)`. -/
 @[simp]
 theorem threeParticleReflection_apply (x : Fin 3 → ℝ) :
     threeParticleReflection x = ![-x 2, -x 1, -x 0] := by
   ext i
-  fin_cases i <;> simp [threeParticleReflection] <;> rfl
+  fin_cases i <;> simp [threeParticleReflection]
 
 /-- The reflection is an involution. -/
 theorem threeParticleReflection_sq : threeParticleReflection ^ 2 = 1 := by
@@ -295,7 +294,7 @@ theorem isCompl_invariants_threeParticleRep :
       ⨅ g, End.eigenspace (threeParticleRep g) ((1 : Multiplicative (ZMod 2) →* ℝ) g) := by
     ext x
     simp [Representation.mem_invariants]
-  rw [hinv, h, h, cyclicTwoSign_ofAdd_one, MonoidHom.one_apply]
+  rw [hinv, h, h, cyclicTwoSign_ofAdd_one, one_apply]
   exact isCompl_eigenspace_one_neg_one two_ne_zero.isUnit fun x ↦ by
     simpa [pow_two] using LinearEquiv.congr_fun threeParticleReflection_sq x
 

@@ -22,7 +22,7 @@ import TauCeti.Algebra.Homology.Embedding.DownFin
 import TauCeti.Algebra.Homology.HomologicalComplex.Projective.Cycles
 import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Factorization
-import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Restriction
+import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Pure
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Tor
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Colimits
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.DimensionShift
@@ -58,11 +58,10 @@ sequences with flat middle term
 filtered colimits and direct sums, having flat dimension `< n` passes to them
 (`TauCeti.ModCat.HasFlatDimensionLT.of_isColimit`).
 
-An equivalence of module categories that preserves and reflects flatness also preserves flat
-dimension (`CategoryTheory.Equivalence.flatDimension_functor_obj`), since it carries flat
-resolutions to flat resolutions. In particular, restriction along an additive equivalence
-`e : S ≌ C` of essentially small preadditive categories preserves flat dimension
-(`CategoryTheory.Equivalence.flatDimension_restrictModCat_functor_obj`).
+An equivalence of module categories preserves flat dimension
+(`CategoryTheory.Equivalence.flatDimension_functor_obj`), since it preserves flatness
+(`CategoryTheory.Equivalence.flat_functor_obj_iff`) and so carries flat resolutions to flat
+resolutions.
 
 Since `Tor` over `Cᵒᵖ` swaps to `Tor` over `C` (`TauCeti.ModCat.forall_isZero_tor_op_iff`), a
 right module `G` has flat dimension `≤ n` exactly when `Tor_{n+1}(G, F) = 0` for every left module
@@ -505,10 +504,11 @@ open TauCeti.ModCat (HasFlatDimensionLT HasFlatDimensionLE)
 variable {S : Type u'} [Category.{v} S] [Preadditive S] [EssentiallySmall.{v} S]
   {C : Type u} [Category.{v} C] [Preadditive C] [EssentiallySmall.{v} C]
 
-/-- An equivalence of module categories which preserves flatness preserves flat dimension
-`≤ n`, as it carries flat resolutions of length `≤ n` to flat resolutions of length `≤ n`. -/
-private theorem hasFlatDimensionLE_functor_obj (E : ModCat.{v} C ≌ ModCat.{v} S)
-    (hE : ∀ F : ModCat.{v} C, F.Flat → (E.functor.obj F).Flat) (F : ModCat.{v} C) (n : ℕ)
+variable (E : ModCat.{v} C ≌ ModCat.{v} S)
+
+/-- An equivalence of module categories preserves flat dimension `≤ n`, as it preserves flatness
+and so carries flat resolutions of length `≤ n` to flat resolutions of length `≤ n`. -/
+private theorem hasFlatDimensionLE_functor_obj (F : ModCat.{v} C) (n : ℕ)
     (hF : HasFlatDimensionLE F n) : HasFlatDimensionLE (E.functor.obj F) n := by
   obtain ⟨K, π, _, hflat, hzero⟩ := ((TauCeti.ModCat.hasFlatDimensionLE_tfae F n).out 1 4).1 hF
   have : E.functor.Additive := E.functor.additive_of_preserves_binary_products
@@ -516,50 +516,33 @@ private theorem hasFlatDimensionLE_functor_obj (E : ModCat.{v} C ≌ ModCat.{v} 
   exact h.2 ⟨(E.functor.mapHomologicalComplex _).obj K,
       (E.functor.mapHomologicalComplex _).map π ≫
         (HomologicalComplex.singleMapHomologicalComplex E.functor _ 0).hom.app F,
-      inferInstance, fun i ↦ hE _ (hflat i), fun i hi ↦ E.functor.map_isZero (hzero i hi)⟩
+      inferInstance, fun i ↦ (E.flat_functor_obj_iff _).2 (hflat i),
+      fun i hi ↦ E.functor.map_isZero (hzero i hi)⟩
 
-/-- An equivalence of module categories which preserves flatness preserves flat dimension
-`< n`. -/
-private theorem hasFlatDimensionLT_functor_obj (E : ModCat.{v} C ≌ ModCat.{v} S)
-    (hE : ∀ F : ModCat.{v} C, F.Flat → (E.functor.obj F).Flat) (F : ModCat.{v} C) (n : ℕ)
+/-- An equivalence of module categories preserves flat dimension `< n`. -/
+private theorem hasFlatDimensionLT_functor_obj (F : ModCat.{v} C) (n : ℕ)
     (hF : HasFlatDimensionLT F n) : HasFlatDimensionLT (E.functor.obj F) n := by
   cases n with
   | zero =>
     exact (TauCeti.ModCat.hasFlatDimensionLT_zero_iff_isZero _).2
       (E.functor.map_isZero ((TauCeti.ModCat.hasFlatDimensionLT_zero_iff_isZero F).1 hF))
-  | succ n => exact hasFlatDimensionLE_functor_obj E hE F n hF
+  | succ n => exact hasFlatDimensionLE_functor_obj E F n hF
 
-/-- An equivalence of module categories which preserves and reflects flatness preserves and
-reflects flat dimension `< n`. -/
-theorem hasFlatDimensionLT_functor_obj_iff (E : ModCat.{v} C ≌ ModCat.{v} S)
-    (hE : ∀ F : ModCat.{v} C, (E.functor.obj F).Flat ↔ F.Flat) (F : ModCat.{v} C) (n : ℕ) :
+/-- An equivalence of module categories preserves and reflects flat dimension `< n`. -/
+@[simp]
+theorem hasFlatDimensionLT_functor_obj_iff (F : ModCat.{v} C) (n : ℕ) :
     HasFlatDimensionLT (E.functor.obj F) n ↔ HasFlatDimensionLT F n := by
-  refine ⟨fun h ↦ ?_, hasFlatDimensionLT_functor_obj E (fun F ↦ (hE F).2) F n⟩
+  refine ⟨fun h ↦ ?_, hasFlatDimensionLT_functor_obj E F n⟩
   have : HasFlatDimensionLT (E.inverse.obj (E.functor.obj F)) n :=
-    hasFlatDimensionLT_functor_obj E.symm (fun G hG ↦ (hE _).1
-      (TauCeti.ModCat.Flat.of_iso (F := G) (E.counitIso.app G).symm)) _ n h
+    hasFlatDimensionLT_functor_obj E.symm _ n h
   exact TauCeti.ModCat.hasFlatDimensionLT_of_iso (F := E.inverse.obj (E.functor.obj F))
     (E.unitIso.symm.app F) n
 
-/-- An equivalence of module categories which preserves and reflects flatness preserves flat
-dimension. -/
-theorem flatDimension_functor_obj (E : ModCat.{v} C ≌ ModCat.{v} S)
-    (hE : ∀ F : ModCat.{v} C, (E.functor.obj F).Flat ↔ F.Flat) (F : ModCat.{v} C) :
-    (E.functor.obj F).flatDimension = F.flatDimension := by
-  simp only [TauCeti.ModCat.flatDimension_def, E.hasFlatDimensionLT_functor_obj_iff hE]
-
-variable (e : S ≌ C) [e.functor.Additive]
-
-/-- Restriction of a module along an additive equivalence preserves and reflects flat dimension
-`< n`. -/
-theorem hasFlatDimensionLT_restrictModCat_functor_obj_iff (F : ModCat.{v} C) (n : ℕ) :
-    HasFlatDimensionLT (e.restrictModCat.functor.obj F) n ↔ HasFlatDimensionLT F n :=
-  e.restrictModCat.hasFlatDimensionLT_functor_obj_iff e.flat_restrictModCat_functor_iff F n
-
-/-- Restriction of a module along an additive equivalence preserves flat dimension. -/
+/-- **Flat dimension is a categorical property.** An equivalence of module categories preserves
+flat dimension. -/
 @[simp]
-theorem flatDimension_restrictModCat_functor_obj (F : ModCat.{v} C) :
-    (e.restrictModCat.functor.obj F).flatDimension = F.flatDimension :=
-  e.restrictModCat.flatDimension_functor_obj e.flat_restrictModCat_functor_iff F
+theorem flatDimension_functor_obj (F : ModCat.{v} C) :
+    (E.functor.obj F).flatDimension = F.flatDimension := by
+  simp only [TauCeti.ModCat.flatDimension_def, E.hasFlatDimensionLT_functor_obj_iff]
 
 end CategoryTheory.Equivalence

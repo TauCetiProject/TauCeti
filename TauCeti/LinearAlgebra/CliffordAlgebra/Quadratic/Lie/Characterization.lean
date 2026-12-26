@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.CliffordAlgebra.Reversal.Basic
 import TauCeti.Algebra.Lie.Derivation.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Derivation
 import TauCeti.LinearAlgebra.CliffordAlgebra.Reversal.Four
-import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors
+import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors.Basic
 
 /-!
 # Characterizing quadratic Clifford elements

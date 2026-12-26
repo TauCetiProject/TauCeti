@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.FundamentalVectorField.Circle
+public import TauCeti.Geometry.Lie.FundamentalVectorField.Character
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Curvature
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Metric
@@ -13,7 +13,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivat
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.LinearMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Metric
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.SurfaceIntegral
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Analysis.Complex.Inner
 
 /-!
@@ -43,7 +42,7 @@ evaluates its integrals over closed surfaces by the Euler class of `V`:
   (`TauCeti.AssociatedBundle.covariantDerivative`) is metric, so `(V, J, ∇)` is a Hermitian line
   (`TauCeti.AssociatedBundle.isHermitianLine_covariantDerivative`).
 * **Its curvature.** The curvature of `∇` is `ρ_*(F_A)`
-  (`TauCeti.AssociatedBundle.curvatureOperator_covariantDerivative_of_eventuallyEq_mk`), which here
+  (`TauCeti.AssociatedBundle.curvatureTensor_covariantDerivative_mk`), which here
   is `R(a, b) = c_L(A)(a, b) J`
   (`TauCeti.AssociatedBundle.curvatureTensor_covariantDerivative_eq_smul`). So the real curvature
   form `f` of the Hermitian line, with `R = f J`, is `c_L(A)`
@@ -68,6 +67,14 @@ evaluates its integrals over closed surfaces by the Euler class of `V`:
   `evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero_circle`, in the namespace
   `TauCeti.AssociatedBundle`, where the hypotheses on the representation are checked for the circle
   acting on `ℂ` by multiplication.
+* **Characters.** More generally, for a continuous character `χ : G → U(1)` the hypotheses hold
+  for `G` acting on `ℂ` through `χ` (`TauCeti.CharacterLine`), with `J₀ = i` and `L` the real
+  weight `ξ ↦ Im (ι_* (dχ ξ))` of `χ` (`ContinuousMonoidHom.groupLieAlgebraWeight`). So the
+  Chern–Weil formula and its flat case hold for the line `P ×_G ℂ_χ` of every character
+  (`integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_eulerClass_characterLine` and
+  `evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero_characterLine`, in the
+  namespace `TauCeti.AssociatedBundle`), for instance the determinant line of a principal
+  `U(n)`-bundle.
 
 ## References
 
@@ -130,41 +137,13 @@ theorem curvatureTensor_covariantDerivative_eq_smul
       (hA.curvaturePairing hβ hL).val x ![a, b] • continuousLinearMap (P := P) J₀ hJ₀ x w := by
   have := contMDiffCovariantDerivative_covariantDerivative (F := F) hA ⊤
   have := fun b ↦ nonempty_fiber_of_nonempty G P b
-  have : ContMDiffSMul IG 𝓘(ℝ, F) (minSmoothness ℝ 2) G F :=
-    ContMDiffSMul.of_le (by rw [minSmoothness_of_isRCLikeNormedField])
-  -- Evaluate the curvature operator on smooth fields and a smooth section through `a`, `b`, `w`.
-  obtain ⟨X, hX, rfl⟩ := FiberBundle.exists_contMDiff_section_eq IB EB ∞ a
-  obtain ⟨Y, hY, rfl⟩ := FiberBundle.exists_contMDiff_section_eq IB EB ∞ b
-  obtain ⟨σ, hσ, rfl⟩ := FiberBundle.exists_contMDiff_section_eq IB F ∞ w
-  rw [CovariantDerivative.curvatureTensor_apply _ x hX hY hσ]
-  -- Read `σ` in the preferred frame of `P` at `x`.
-  have hs : ContMDiffAt IB (IB.prod IG) 2 (fun y ↦ ManifoldTotalSpace.homeomorph G P
-      ⟨y, (trivializationAt G P x).symm y 1⟩) x :=
-    PrincipalBundle.preferredSection_def (G := G) (P := P) x ▸
-      PrincipalBundle.contMDiffAt_preferredSection (IB := IB) (IG := IG) x
-  have hu : ContMDiffAt IB 𝓘(ℝ, F) 2
-      (fun y ↦ (trivializationAt F (AssociatedBundle G P F) x ⟨y, σ y⟩).2) x :=
-    ((contMDiffAt_section_iff x).1 (hσ x)).of_le ENat.LEInfty.out
-  have hσ' := eventually_eq_mk_symm_one_trivializationAt_snd
-    (mem_baseSet_trivializationAt G P x) σ
-  rw [curvatureOperator_covariantDerivative_of_eventuallyEq_mk β hβ hA hs hu
-    ((hX x).mdifferentiableAt (by simp)) ((hY x).mdifferentiableAt (by simp)) hσ',
-    hLJ, mk_smul_scalar]
-  conv_rhs => rw [hσ'.self_of_nhds, continuousLinearMap_mk]
-  congr 1
-  -- The scalar is `L` applied to the curvature of `A` on the lifts of `X x` and `Y x` along the
-  -- preferred section, which the projection carries back to `X x` and `Y x`.
-  have hpt : ∀ (y : B), y = x → ∀ v : Fin 2 → EB,
-      (hA.curvaturePairing hβ hL).val y v = (hA.curvaturePairing hβ hL).val x v := by
-    rintro _ rfl v
-    rfl
-  rw [mpullback_apply_pair,
-    ← PrincipalBundle.IsConnectionForm.curvaturePairing_apply_mfderiv (hβ := hβ) (hL := hL) hA]
-  refine (hpt _ (ManifoldTotalSpace.proj_homeomorph G x _) _).trans ?_
-  congr 1
-  funext i
-  fin_cases i <;> simpa using
-    ManifoldTotalSpace.mfderiv_proj_mfderiv_homeomorph_mk (hs.mdifferentiableAt (by simp)) _
+  have hs := PrincipalBundle.mdifferentiableAt_preferredSection (G := G) (P := P) (IB := IB)
+    (IG := IG) x
+  rw [PrincipalBundle.preferredSection_def] at hs
+  -- Read `w` in the preferred frame of `P` at `x`.
+  obtain ⟨w, rfl⟩ := (mk_bijective (G := G) (F := F) ((trivializationAt G P x).symm x 1)).2 w
+  rw [curvatureTensor_covariantDerivative_mk hβ hA, hLJ, mk_smul_scalar, continuousLinearMap_mk,
+    PrincipalBundle.preferredSection_def, hA.curvaturePairing_apply_eq_mpullback hs]
 
 end Curvature
 
@@ -364,6 +343,83 @@ theorem evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero_circle
     exact ⟨b, hb, by rw [hJ, hb']⟩
 
 end Circle
+
+section Character
+
+variable {B G : Type} {P : B → Type}
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB} [IB.Boundaryless]
+  [TopologicalSpace B] [ChartedSpace HB B] [T2Space B]
+  {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimensional ℝ EG]
+  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG} [IG.Boundaryless]
+  [Group G] [TopologicalSpace G] [ChartedSpace HG G]
+  [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
+  [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
+  [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
+  {β : EG →L[ℝ] EG →L[ℝ] EG} {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+  {χ : G →ₜ* Circle}
+  {X N : Type} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [FiniteDimensional ℝ X]
+  [TopologicalSpace N] [ChartedSpace X N] [IsManifold 𝓘(ℝ, X) ∞ N] [T2Space N] [CompactSpace N]
+
+/-- **Rank-one Chern–Weil for the line of a character.** Let `χ : G → U(1)` be a continuous
+character and `V = P ×_G ℂ_χ` its line (`TauCeti.CharacterLine`), oriented as a complex line by
+`o`: each fibre has an orthonormal basis `(e, i e)` positive for `o`. For a connection form `A` on
+`P` and a smooth map `g : N → B` from a closed surface oriented by `oN`, the central curvature form
+`c_χ(A)` of the real weight `ξ ↦ Im (ι_* (dχ ξ))` of `χ` satisfies
+
+`∫_N g^* c_χ(A) = -2π ⟨e(V), g_*[N]⟩`. -/
+theorem integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_eulerClass_characterLine
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : PrincipalBundle.IsConnectionForm A)
+    (hX : finrank ℝ X = 2) (oN : Manifold.Orientation 𝓘(ℝ, X) N (Fin 2))
+    (o : VectorBundleOrientation (CharacterLine χ) (AssociatedBundle G P (CharacterLine χ)) (Fin 2))
+    (hJo : ∀ x, ∃ b : OrthonormalBasis (Fin 2) ℝ (AssociatedBundle G P (CharacterLine χ) x),
+      b.toBasis.orientation = o x ∧ b 1 = Complex.I • b 0)
+    (g : C^∞⟮𝓘(ℝ, X), N; IB, B⟯) :
+    integralTopForm oN (mpullback 𝓘(ℝ, X) IB g (hA.curvaturePairing hβ
+        (χ.groupLieAlgebraWeight_adjointContinuousLinearMap (IG := IG))).val) =
+      -(2 * π * ((oN.toHomologicalOrientation hX).evalFundamentalClass hX
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.ofClass g)
+        (o.eulerClass (CharacterLine.finrank_real_eq_two χ))).down) := by
+  have : ContMDiffVectorBundle ∞ (CharacterLine χ) (AssociatedBundle G P (CharacterLine χ)) IB :=
+    contMDiffVectorBundle IG
+  have hJ₀ : ∀ (g : G) (w : CharacterLine χ), ContinuousLinearMap.lsmul ℝ ℂ Complex.I (g • w) =
+      g • ContinuousLinearMap.lsmul ℝ ℂ Complex.I w := fun g w ↦ (smul_comm g Complex.I w).symm
+  refine
+    integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_evalFundamentalClass_eulerClass hJ₀
+    (CharacterLine.finrank_real_eq_two χ) CharacterLine.real_inner_I_smul_left
+    (fun a ↦ by simp [smul_smul])
+    hβ hA (fun ξ w ↦ fundamentalLinearMap_characterLine_apply ξ w) hX oN o (fun x ↦ ?_) g
+  -- The model `J₀ = i` descends to multiplication by `i` on each fibre.
+  obtain ⟨b, hb, hb'⟩ := hJo x
+  obtain ⟨p, v, hv⟩ := exists_mk (b 0)
+  exact ⟨b, hb, by rw [hb', ← hv, continuousLinearMap_mk, ContinuousLinearMap.lsmul_apply,
+    mk_smul_scalar]⟩
+
+/-- **The line of a character of a flat bundle has degree zero on every closed surface.** Let
+`χ : G → U(1)` be a continuous character and `V = P ×_G ℂ_χ` its line, oriented as a complex line
+by `o`. If `P` carries a flat connection form `A`, then `⟨e(V), g_*[N]⟩ = 0` for every smooth map
+`g` from a closed oriented surface `N`. In particular, over a closed oriented surface `B`, with `g`
+the identity, a principal `G`-bundle for which the line of some character has nonzero degree
+carries no flat connection. -/
+theorem evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero_characterLine
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : PrincipalBundle.IsConnectionForm A)
+    (hflat : gaugeCurvature β A = 0) (hX : finrank ℝ X = 2)
+    (oN : Manifold.Orientation 𝓘(ℝ, X) N (Fin 2))
+    (o : VectorBundleOrientation (CharacterLine χ) (AssociatedBundle G P (CharacterLine χ)) (Fin 2))
+    (hJo : ∀ x, ∃ b : OrthonormalBasis (Fin 2) ℝ (AssociatedBundle G P (CharacterLine χ) x),
+      b.toBasis.orientation = o x ∧ b 1 = Complex.I • b 0)
+    (g : C^∞⟮𝓘(ℝ, X), N; IB, B⟯) :
+    (oN.toHomologicalOrientation hX).evalFundamentalClass hX (ModuleCat.of ℤ (ULift.{0} ℤ))
+      (ContinuousMap.ofClass g) (o.eulerClass (CharacterLine.finrank_real_eq_two χ)) = 0 := by
+  -- A flat connection has zero central curvature form, so the Chern–Weil integral vanishes.
+  have h := integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_eulerClass_characterLine
+    hβ hA hX oN o hJo g
+  rw [PrincipalBundle.IsConnectionForm.curvaturePairing_eq_zero_of_gaugeCurvature_eq_zero hA hflat,
+    ZeroMemClass.coe_zero, map_zero, integralTopForm_zero, eq_comm, neg_eq_zero, mul_eq_zero] at h
+  refine ULift.ext ?_
+  exact_mod_cast h.resolve_left (by positivity)
+
+end Character
 
 end AssociatedBundle
 

@@ -72,7 +72,7 @@ theorem exists_seq_tendsto_sum_smul_spectralPVM_proj (a : H →L[ℂ] H) [IsStar
   rcases subsingleton_or_nontrivial H with hH | hH
   · refine ⟨fun _ ↦ SimpleFunc.const _ 0, fun n z ↦ absurd z.property (by simp), fun f _ ↦ ?_⟩
     exact tendsto_const_nhds.congr fun n ↦ Subsingleton.elim _ _
-  obtain ⟨y₀, h₀⟩ := spectrum.nonempty a
+  obtain ⟨y₀, h₀⟩ := Complex.nonempty_spectrum a
   have hK := spectrum.isCompact (𝕜 := ℂ) a
   let s : ℕ → SimpleFunc (spectrum ℂ a) ℂ :=
     SimpleFunc.approxOn Subtype.val measurable_subtypeVal (spectrum ℂ a) y₀ h₀
