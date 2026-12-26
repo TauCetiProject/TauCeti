@@ -59,7 +59,6 @@ instance wordMonoidalCategoryStruct : MonoidalCategoryStruct (ListTensorCategory
   rightUnitor l := eqToIso (by exact List.append_nil l)
 
 /-- The evaluation constraints identify a concatenation with the tensor of its two factors. -/
-@[expose]
 def inducingData : Monoidal.InducingFunctorData (eval X) :=
   { μIso := fun l m ↦ (listTensorAppendIso X l m).symm
     εIso := Iso.refl _
