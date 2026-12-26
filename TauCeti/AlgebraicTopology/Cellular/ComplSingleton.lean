@@ -142,20 +142,6 @@ lemma complexCellLocalClass_def {n : ℕ} {i : cell C n} (x : C) (hx : (x : X) �
           (skeletonComplSingletonToComplex C x (openCell_subset_skeletonLT n i hx)) R n :=
   (rfl)
 
-/-- The map `Hₙ(C) ⟶ Hₙ(C, C ∖ {x})` factors through `Hₙ(C, X⁻¹)`. -/
-private lemma singularHomologyπ_comp_singularHomologyMap_complexBasePairToComplSingleton
-    (x : C) (hx : (x : X) ∉ (skeletonLT C 0 : Set X)) (n : ℕ) :
-    (complexBasePair C).singularHomologyπ R n ≫
-        TopPair.singularHomologyMap (complexBasePairToComplSingleton C x hx) R n =
-      (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of C))).singularHomologyπ R n := by
-  have hid : SSet.homologyMap (TopCat.toSSet.map
-      (TopPair.Hom.fst (complexBasePairToComplSingleton C x hx))) R n = 𝟙 _ := by
-    rw [complexBasePairToComplSingleton_fst]
-    exact (congrArg (SSet.homologyMap · R n) (TopCat.toSSet.map_id _)).trans
-      (SSet.homologyMap_id _ R n)
-  rw [← TopPair.singularHomologyπ_naturality, hid]
-  exact Category.id_comp _
-
 end Coefficients
 
 section Ring
@@ -227,9 +213,9 @@ theorem singularHomologyπ_cellularSingularHomologyIsoOfCWComplex_hom_homologyπ
   -- becomes the relative one
   refine (ConcreteCategory.congr_hom
     (((cellularSingularHomologyIsoOfCWComplex C (ModuleCat.of R R) n).hom ≫=
-      (singularHomologyπ_comp_singularHomologyMap_complexBasePairToComplSingleton C
-        (ModuleCat.of R R) x (fun h ↦ notMem_skeletonLT_of_mem_openCell n hx
-          (skeletonLT_zero_subset_skeletonLT C n h)) n).symm).trans
+      (TopPair.singularHomologyπ_comp_singularHomologyMap_of_fst_eq_id (ModuleCat.of R R) _
+        (complexBasePairToComplSingleton_fst C x (fun h ↦ notMem_skeletonLT_of_mem_openCell n hx
+          (skeletonLT_zero_subset_skeletonLT C n h))) n).symm).trans
       (cellularSingularHomologyIsoOfCWComplex_hom_comp_singularHomologyπ_assoc C
         (ModuleCat.of R R) n _)) _).trans ?_
   exact singularHomologyMap_complexBasePairToComplSingleton_cellularSingularHomologyIso_hom

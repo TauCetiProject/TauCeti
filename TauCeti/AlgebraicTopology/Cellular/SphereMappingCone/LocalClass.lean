@@ -47,7 +47,10 @@ namespace TauCeti
 
 variable {ι : Type u} [Fintype ι] {n k : ℕ} (h : Fintype.card ι = n + 1 + 1) (hk : n + 1 < k)
   (f : C(sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1, sphere (0 : EuclideanSpace ℝ ι) 1))
-  (R : Type u) [CommRing R]
+
+section Homology
+
+variable (R : Type u) [Ring R]
 
 /-- **The top homology class of `Sⁿ⁺¹ ∪_f Dᵏ⁺¹` is the local class of the top cell.** For
 `n + 1 < k`, `r : R` and a point `x` of the open `(k + 1)`-cell, the image of `r` times the homology
@@ -68,12 +71,18 @@ theorem singularHomologyπ_sphereMappingConeSingularHomologyTopCellLinearEquiv_s
   let K := cellularChainComplex (sphereMappingCone f) (ModuleCat.of R R)
   let z := K.moduleCatCyclesMk (eqToHom (cellularChainComplex_X _ (ModuleCat.of R R) (k + 1)).symm
     (r • cellularChainBasis _ R (k + 1) (sphereMappingConeTopCell h hk.le f))) k
-    (by simp) (by rw [cellularChainComplex_sphereMappingCone_d_top_eq_zero h R hk]; rfl)
+    (by simp) (by rw [cellularChainComplex_sphereMappingCone_d_top_eq_zero h R hk]; simp)
   rw [sphereMappingConeSingularHomologyTopCellLinearEquiv_symm_apply h R hk f r z
       (K.iCycles_moduleCatCyclesMk _ _ _ _ _),
     singularHomologyπ_cellularSingularHomologyIsoOfCWComplex_hom_homologyπ _ R x hx z
       (K.iCycles_moduleCatCyclesMk _ _ _ _ _), map_smul, Module.Basis.repr_self,
     smul_apply, Finsupp.single_eq_same, smul_eq_mul, mul_one]
+
+end Homology
+
+section Cohomology
+
+variable (R : Type u) [CommRing R]
 
 /-- **Top classes of `Sⁿ⁺¹ ∪_f Dᵏ⁺¹` are read off in local cohomology.** For `n + 1 < k`, a point
 `x` of the open `(k + 1)`-cell and a relative class `w ∈ Hᵏ⁺¹(X, X ∖ {x}; M)`, the image of `w` in
@@ -97,5 +106,7 @@ theorem sphereMappingConeSingularCohomologyTopCellLinearEquiv_singularCohomology
     (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of (sphereMappingCone f)))) R (k + 1) w _).trans ?_
   rw [singularHomologyπ_sphereMappingConeSingularHomologyTopCellLinearEquiv_symm h hk f R x hx,
     one_smul]
+
+end Cohomology
 
 end TauCeti

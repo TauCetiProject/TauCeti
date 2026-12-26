@@ -131,11 +131,13 @@ theorem hopfInvariant_eq_singularKronecker (x : sphereMappingCone f)
         (2 * n + 3 + 1) w
         (letI := sphereMappingConeCWComplex h (by omega) f;
           complexCellLocalClass (sphereMappingCone f) (𝟙_ (ModuleCat.{0} ℤ)) x hx 1) := by
-  refine Eq.trans ?_ (sphereMappingConeSingularCohomologyTopCellLinearEquiv_singularCohomologyπ h
-    (by omega) f ℤ (𝟙_ (ModuleCat.{0} ℤ)) x hx w)
-  -- the chain coefficients `ModuleCat.of ℤ ℤ` of the local formula are the monoidal unit
-  erw [hw]
-  rfl
+  -- `H(f)` is the top-cell coordinate of `u ⌣ u`, that is, of the image of `w`. The local formula
+  -- has chain coefficients `ModuleCat.of ℤ ℤ`, which is by definition the monoidal unit in `hw`
+  rw [hopfInvariant]
+  exact (congrArg (sphereMappingConeSingularCohomologyTopCellLinearEquiv h (by omega) f ℤ
+    (𝟙_ (ModuleCat.{0} ℤ))) hw.symm).trans
+    (sphereMappingConeSingularCohomologyTopCellLinearEquiv_singularCohomologyπ h (by omega) f ℤ
+      (𝟙_ (ModuleCat.{0} ℤ)) x hx w)
 
 /-- **The Hopf invariant vanishes in odd dimensions.** For `f : S²ᵈ⁻¹ → Sᵈ` with `d = n + 2` odd,
 graded commutativity gives `u ⌣ u = -(u ⌣ u)`, and `H²ᵈ(Sᵈ ∪_f D²ᵈ; ℤ) ≅ ℤ` has no `2`-torsion, so
