@@ -176,9 +176,15 @@ private theorem restrictAddEquiv_restrictIso (Y : EquivariantModuleCat.{v} A H)
         (restrictCompIso hφ).symm Y)
     dsimp only [restrictIso, Iso.trans_hom, NatTrans.comp_app]
     have hc : (adjunctionOfModuleSkewMonoidAlgebra A G).toEquivalence.symm.unitIso.inv.app
-        ((restrict hφ).obj Y) = (unitIso ((restrict hφ).obj Y)).inv :=
-      adjunctionOfModuleSkewMonoidAlgebra_counit_app _
+        ((restrict hφ).obj Y) = (unitIso ((restrict hφ).obj Y)).inv := by
+      rw [Equivalence.symm_unitIso, Iso.symm_inv, Adjunction.toEquivalence_counitIso_hom_app,
+        adjunctionOfModuleSkewMonoidAlgebra_counit_app]
+    -- `rw` finds no component of `compInverseIso` here: the goal has the component of the
+    -- associator followed by `compInverseIso`, which is that of `compInverseIso` only by
+    -- definition, the associator being the identity. So we use `erw`.
     erw [happ, hc]
+    -- What is left is a composite of morphisms applied to `m`, which is by definition the two
+    -- maps applied one after the other.
     exact ((unitIso_inv_hom_apply _ _).trans
         (ofModuleSkewMonoidAlgebra_map_hom_apply ((restrictCompIso hφ).inv.app Y) m))
   exact (congrArg _ h).trans (restrictCompIso_inv_app_apply hφ Y _)
