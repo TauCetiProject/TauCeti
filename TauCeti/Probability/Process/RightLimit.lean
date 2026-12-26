@@ -32,6 +32,11 @@ time `t` is that `X s` tends to `X t` in measure as `s` decreases to `t` along `
 every path of `X` has a right limit at `t` along `T`. For this criterion the values may lie in any
 extended metric space.
 
+If, along every countable set of times, almost every path of `X` has a right limit at `t`, then the
+right limit along a countable dense set `T` is also the limit in measure of `X s` as `s` decreases
+to `t` among all times. It therefore does not depend on `T`, up to a null set, and the condition of
+right-continuity in measure becomes necessary and sufficient.
+
 ## Main results
 
 * `MeasureTheory.StronglyAdapted.rightLimWithin`: adaptedness of the process of right limits of a
@@ -42,6 +47,11 @@ extended metric space.
   `X t` if `X` is right-continuous in measure at `t` along `T` and almost every path has a right
   limit at `t` along `T`. The neighbourhoods of `t` from the right along `T` must be countably
   generated, as they are for `T` countable.
+* `MeasureTheory.tendstoInMeasure_rightLimWithin`: the right limit at `t` along a countable dense
+  set is the limit of `X` in measure from the right at `t`, if almost every path has a right limit
+  at `t` along every countable set.
+* `MeasureTheory.rightLimWithin_ae_eq_iff`: in this case, the right limit at `t` is almost surely
+  `X t` if and only if `X` is right-continuous in measure at `t`.
 -/
 
 public section
@@ -156,5 +166,42 @@ theorem TendstoInMeasure.rightLimWithin_ae_eq [EMetricSpace E] {t : ι}
   · exact .of_forall fun ω ↦ rightLimWithin_eq_of_eq_bot _ ht
   filter_upwards [h.ae_tendsto_of_ae_exists_tendsto hlim] with ω hω
   exact tendsto_nhds_unique (tendsto_rightLimWithin_of_tendsto ⟨_, hω⟩) hω
+
+section Dense
+
+variable [EMetricSpace E] [IsFiniteMeasure μ] [FirstCountableTopology ι] {t : ι}
+
+/-- **Right limits along a countable dense set are limits in measure.** Suppose that, along every
+countable set of times, almost every path of `X` has a right limit at `t`. Then `X s` tends in
+measure, as `s` decreases to `t` among all times, to the right limit of `X` at `t` along any
+countable dense set of times. -/
+theorem tendstoInMeasure_rightLimWithin (hX : ∀ s, AEStronglyMeasurable (X s) μ)
+    (h : ∀ S : Set ι, S.Countable → ∀ᵐ ω ∂μ, ∃ y, Tendsto (X · ω) (𝓝[S ∩ Ioi t] t) (𝓝 y))
+    (hT : T.Countable) (hTd : Dense T) :
+    TendstoInMeasure μ X (𝓝[>] t) fun ω ↦ Function.rightLimWithin (X · ω) T t := by
+  rcases eq_or_neBot (𝓝[>] t) with ht | ht
+  · exact fun ε _ ↦ by simp [ht]
+  obtain ⟨g, hg⟩ := exists_tendstoInMeasure_of_forall_countable (l := 𝓝[>] t) hX fun S hS ↦ by
+    simpa only [nhdsWithin_inter', inter_comm S, nhdsWithin, inf_assoc, inf_principal] using h S hS
+  have := hT.isCountablyGenerated_nhdsWithin_inter_Ioi t
+  have : (𝓝[T ∩ Ioi t] t).NeBot := hTd.nhdsWithin_inter_Ioi_neBot
+  refine hg.congr_right ?_
+  filter_upwards [(hg.mono (nhdsWithin_mono t inter_subset_right)).ae_tendsto_of_ae_exists_tendsto
+    (h T hT)] with ω hω using hω.rightLimWithin_eq.symm
+
+/-- **When the right limit is the value.** Suppose that, along every countable set of times, almost
+every path of `X` has a right limit at `t`. Then the right limit at `t` along a countable dense set
+of times is almost surely `X t` if and only if `X s` tends to `X t` in measure as `s` decreases to
+`t`. Both hold if `t` is isolated on the right. -/
+theorem rightLimWithin_ae_eq_iff (hX : ∀ s, AEStronglyMeasurable (X s) μ)
+    (h : ∀ S : Set ι, S.Countable → ∀ᵐ ω ∂μ, ∃ y, Tendsto (X · ω) (𝓝[S ∩ Ioi t] t) (𝓝 y))
+    (hT : T.Countable) (hTd : Dense T) :
+    (fun ω ↦ Function.rightLimWithin (X · ω) T t) =ᵐ[μ] X t ↔
+      TendstoInMeasure μ X (𝓝[>] t) (X t) := by
+  refine ⟨fun heq ↦ (tendstoInMeasure_rightLimWithin hX h hT hTd).congr_right heq, fun hlim ↦ ?_⟩
+  have := hT.isCountablyGenerated_nhdsWithin_inter_Ioi t
+  exact (hlim.mono (nhdsWithin_mono t inter_subset_right)).rightLimWithin_ae_eq (h T hT)
+
+end Dense
 
 end MeasureTheory
