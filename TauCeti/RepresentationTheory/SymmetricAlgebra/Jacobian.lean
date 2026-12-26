@@ -108,7 +108,7 @@ theorem jacobian_ne_zero_of_surjective_aeval [IsDomain R] [CharZero R] [Finite G
 section Field
 
 variable {K G V : Type*} [Field K] [Group G] [AddCommGroup V] [Module K V]
-  [FiniteDimensional K V] (ρ : Representation K G V)
+  (ρ : Representation K G V)
   {n : Type*} [Fintype n] [DecidableEq n]
 
 /-- **The hyperplane multiplicity in the Jacobian.** If `g` fixes the kernel `ker ℓ`
@@ -121,20 +121,14 @@ order of its determinant character; no order-two assumption is made. -/
 theorem dual_ι_pow_sub_one_dvd_jacobian (b : Module.Basis n K (Module.Dual K V))
     {g : G} {ℓ : Module.Dual K V}
     (hfix : LinearMap.ker ℓ ≤ (ρ g).fixedSubmodule)
-    {e : ℕ} (he : 0 < e) (hζ : IsPrimitiveRoot (LinearMap.det (ρ g)) e)
+    {e : ℕ} (hζ : IsPrimitiveRoot (LinearMap.det (ρ g)) e)
     {f : n → SymmetricAlgebra K (Module.Dual K V)}
     (hf : ∀ i, f i ∈ ρ.dual.symmetricAlgebraInvariants) :
     ι K (Module.Dual K V) ℓ ^ (e - 1) ∣ jacobian b f := by
-  by_cases hℓ : ℓ = 0
-  · have hg : ρ g = LinearMap.id := by
-      rw [← LinearMap.fixedSubmodule_eq_top_iff, eq_top_iff]
-      simpa only [hℓ, LinearMap.ker_zero] using hfix
-    rw [hg, LinearMap.det_id] at hζ
-    rw [IsPrimitiveRoot.one_left_iff.1 hζ]
-    simp
-  apply ι_pow_sub_one_dvd_jacobian b hℓ
+  have : FiniteDimensional K V := (Module.finite_dual_iff K).1 (.of_basis b)
+  apply ι_pow_sub_one_dvd_jacobian b
     (ρ.sub_dual_apply_mem_span_singleton (by
-      simpa only [LinearMap.fixedSubmodule_eq_ker, Module.End.one_eq_id] using hfix)) he
+      simpa only [LinearMap.fixedSubmodule_eq_ker, Module.End.one_eq_id] using hfix))
   · rw [dual_apply, ← LinearMap.dualMap_def, LinearMap.det_dualMap]
     have hinv : LinearMap.det (ρ g⁻¹) = (LinearMap.det (ρ g))⁻¹ :=
       map_inv (LinearMap.det.comp ρ) g
