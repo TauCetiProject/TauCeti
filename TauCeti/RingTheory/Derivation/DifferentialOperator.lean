@@ -273,13 +273,12 @@ theorem smulCommutator_comp (a : A) (P : N →ₗ[R] O) (Q : M →ₗ[R] N) :
   abel
 
 /-- The general Leibniz rule for iterated commutators of a composition. This is
-`Module.End.pow_apply_bilinear_of_leibniz` with the composition as the biadditive map. -/
+`Module.End.pow_apply_map₂_of_leibniz` with the composition as the map of two variables. -/
 theorem smulCommutator_pow_comp (a : A) (P : N →ₗ[R] O) (Q : M →ₗ[R] N) (n : ℕ) :
     (smulCommutator R a ^ n) (P ∘ₗ Q) =
       ∑ ij ∈ antidiagonal n,
         n.choose ij.1 • ((smulCommutator R a ^ ij.1) P ∘ₗ (smulCommutator R a ^ ij.2) Q) :=
-  Module.End.pow_apply_bilinear_of_leibniz
-    (LinearMap.toAddMonoidHom'.comp (LinearMap.llcomp R M N O).toAddMonoidHom)
+  Module.End.pow_apply_map₂_of_leibniz (· ∘ₗ ·)
     (fun P Q ↦ (smulCommutator_comp a P Q).trans (add_comm _ _)) n P Q
 
 /-! ### The order filtration -/

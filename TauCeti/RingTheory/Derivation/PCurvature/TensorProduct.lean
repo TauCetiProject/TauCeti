@@ -67,8 +67,7 @@ theorem pCurvature_tensor_tmul (c : ModuleConnection (KaehlerDifferential.D R A)
     · have : Fact p.Prime := ⟨hp⟩
       have : CharP A p := (expChar_prime_iff A hp).mp ‹ExpChar A p›
       -- In characteristic `p` only the extreme terms of the binomial expansion survive.
-      exact Module.End.pow_apply_bilinear_of_leibniz_of_nsmul_eq_zero
-        (LinearMap.toAddMonoidHom'.comp (TensorProduct.mk A M N).toAddMonoidHom)
+      exact Module.End.pow_apply_map₂_of_leibniz_of_nsmul_eq_zero (· ⊗ₜ ·)
         (evalDerivation_tensor_tmul c c' D)
         (Module.nsmul_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero A p)) m n
     · simp
