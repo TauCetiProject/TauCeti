@@ -8,17 +8,19 @@ module
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.Convex.Mul
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import TauCeti.Analysis.Calculus.Deriv.MeanValue
 
 /-!
 # Certifying quadratic exponential mixture bounds
 
 For positive `p` and `h`, consider `R(t) = exp (-t / 2) - p * exp (-h * t² / 2)`.
-For `p ≥ 1/2`, two derivative tests bracket its positive local maximum: if
+For `p ≥ 1/2`, two derivative tests certify an upper bound for `R` on `t ≥ 1/h`: if
 `R'(z) ≥ 0` and `R'(Z) ≤ 0`, with `0 < z < Z`, then every value at `t ≥ 1/h`
 is at most `exp (-z / 2) - p * exp (-h * Z² / 2)`. Thus a finite collection of
 exponential inequalities controls the entire unbounded part of a mixture bound.
+The tests do not assert that `R` has a local maximum on the positive half-line: for
+`p = h = 1/2` and `z = 2` they hold for every `Z > 2`, but `R` is decreasing there.
 
 The logarithm of the ratio of the two terms in `R'` is concave on the positive
 half-line. Its superlevel interval controls the sign changes of `R'`, including
@@ -103,11 +105,10 @@ private theorem mixtureGap_le_of_le (hp : 0 < p) (hh : 0 < h) {u z t : ℝ}
   have hz : 0 < z := hu.trans_le (hut.trans htz)
   have hu' := (deriv_mixtureGap_nonneg_iff hp hh hu).1 hdu
   have hz' := (deriv_mixtureGap_nonneg_iff hp hh hz).1 hdz
-  have hdiff (s : ℝ) := (hasDerivAt_mixtureGap p h s).differentiableAt
   have hmono : MonotoneOn (mixtureGap p h) (Icc u z) := by
-    refine monotoneOn_of_deriv_nonneg (convex_Icc _ _)
-      (fun s _ ↦ (hdiff s).continuousAt.continuousWithinAt)
-      (fun s _ ↦ (hdiff s).differentiableWithinAt) ?_
+    refine TauCeti.monotoneOn_of_hasDerivAt_nonneg (f' := deriv (mixtureGap p h))
+      (convex_Icc _ _)
+      (fun s _ ↦ (hasDerivAt_mixtureGap p h s).differentiableAt.hasDerivAt) ?_
     intro s hs
     rw [interior_Icc] at hs
     apply (deriv_mixtureGap_nonneg_iff hp hh (hu.trans hs.1)).2
@@ -121,11 +122,10 @@ private theorem mixtureGap_le_of_ge (hp : 0 < p) (hh : 0 < h) {z Z t : ℝ}
     mixtureGap p h t ≤ mixtureGap p h Z := by
   have hz' := (deriv_mixtureGap_nonneg_iff hp hh hz).1 hdz
   have hZ' := (deriv_mixtureGap_nonpos_iff hp hh (hz.trans hzZ)).1 hdZ
-  have hdiff (s : ℝ) := (hasDerivAt_mixtureGap p h s).differentiableAt
   have hanti : AntitoneOn (mixtureGap p h) (Ici Z) := by
-    refine antitoneOn_of_deriv_nonpos (convex_Ici _)
-      (fun s _ ↦ (hdiff s).continuousAt.continuousWithinAt)
-      (fun s _ ↦ (hdiff s).differentiableWithinAt) ?_
+    refine TauCeti.antitoneOn_of_hasDerivAt_nonpos (f' := deriv (mixtureGap p h))
+      (convex_Ici _)
+      (fun s _ ↦ (hasDerivAt_mixtureGap p h s).differentiableAt.hasDerivAt) ?_
     intro s hs
     rw [interior_Ici] at hs
     apply (deriv_mixtureGap_nonpos_iff hp hh ((hz.trans hzZ).trans hs)).2
@@ -133,7 +133,7 @@ private theorem mixtureGap_le_of_ge (hp : 0 < p) (hh : 0 < h) {z Z t : ℝ}
       ((hz.trans hzZ).trans hs) hzZ hs.le (hZ'.trans hz')).trans hZ'
   exact hanti (mem_Ici.mpr le_rfl) hZt hZt
 
-/-- **Bracketing the maximum of a quadratic exponential gap.** For `p ≥ 1/2`,
+/-- **A two-point upper bound for a quadratic exponential gap.** For `p ≥ 1/2`,
 two derivative tests at `0 < z < Z` force `h > 0` and bound
 `exp (-t/2) - p exp (-h t²/2)` for every `t ≥ 1/h` by the rectangle with corners `z,Z`.
 No assertion about the derivative between or outside the test points is assumed. -/
