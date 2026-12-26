@@ -5,7 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Fppf
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Fppf.Basic
 import TauCeti.CategoryTheory.Yoneda
 
 /-!
@@ -104,6 +104,15 @@ theorem homEquiv_comp_abelMorphismOfDegree {P T : Over S}
         ((Functor.representableByUliftFunctorEquiv.symm rD).homEquiv q) :=
   (Functor.representableByUliftFunctorEquiv.symm rD).homEquiv_comp_homOfNatTrans rP _ q
 
+/-- A `T`-point of `Picᵈ` lifts along the represented degree-`d` Abel morphism exactly when its
+class is the class of a relative effective Cartier divisor of degree `d` over `T`. -/
+theorem exists_comp_abelMorphismOfDegree_eq_iff {P T : Over S}
+    (rP : (relativePicardDegreeFppfSubfunctor f d).toFunctor.RepresentableBy P) (q : T ⟶ P) :
+    (∃ x : T ⟶ D, x ≫ abelMorphismOfDegree f rD rP = q) ↔
+      rP.homEquiv q ∈ Set.range ((abelMapOfDegreeToPicardDegreeFppf f d).app (op T)) :=
+  (Functor.representableByUliftFunctorEquiv.symm rD).exists_comp_eq_iff_of_homEquiv_comp rP _ _
+    (homEquiv_comp_abelMorphismOfDegree f rD rP) q
+
 /-- The represented degree-`d` Abel–Jacobi morphism takes the class of the universal divisor
 minus `d` copies of the marked divisor. -/
 def abelJacobiMorphismOfDegree : D ⟶ J :=
@@ -141,23 +150,11 @@ private def basePointClass (T : (Over S)ᵒᵖ) :
   (abelMapOfDegreeToPicardDegreeFppf f d).app T (ULift.up
     ⟨_, graphDivisor_basePoint_pow_mem_relativeEffectiveCartierDegreeSubfunctor_obj f hx₀ d T⟩)
 
-private theorem basePointClass_val (T : (Over S)ᵒᵖ) :
-    (basePointClass f hx₀ d T).val = (relativePicardToFppfSheafOfMul f).app T
-      ((abelMap f).app T (ULift.up ((graphDivisor f).app T (basePoint hx₀ T.unop))) ^ d) := by
-  rw [basePointClass, abelMapOfDegreeToPicardDegreeFppf_app_val]
-  simp only [← abelMapMonoidHom_apply, map_pow]
-
 private theorem map_basePointClass_val {T T' : (Over S)ᵒᵖ} (φ : T ⟶ T') :
-    ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map φ (basePointClass f hx₀ d T).val =
+    (relativePicardFppfSheaf f).obj.map φ (basePointClass f hx₀ d T).val =
       (basePointClass f hx₀ d T').val := by
-  rw [basePointClass_val, basePointClass_val]
-  refine (NatTrans.naturality_apply (relativePicardToFppfSheafOfMul f) φ _).symm.trans
-    (congrArg _ ?_)
-  have h := relativePicardPresheaf_map_abelMap_app f φ.unop
-    ((graphDivisor f).app T (basePoint hx₀ T.unop))
-  refine (map_pow ((relativePicardPresheaf f).map φ).hom _ d).trans (congrArg (· ^ d) ?_)
-  refine h.trans ?_
-  rw [← comp_basePoint hx₀ φ.unop, graphDivisor_app_comp, Quiver.Hom.op_unop]
+  rw [basePointClass, relativePicardFppfSheaf_map_abelMapOfDegreeToPicardDegreeFppf_app,
+    relativeEffectiveCartierDegreeSubfunctor_map_pow_basePoint, basePointClass]
 
 /-- A section `x₀` of `f` turns a representing object `J` of the degree-zero part of the Picard
 functor into a representing object of the degree-`d` part, in such a way that the normalized

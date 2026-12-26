@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansi
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.Calculus.Taylor.Integral
+import TauCeti.Analysis.SpecialFunctions.Pow.NhdsZero
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
@@ -25,9 +26,15 @@ The second moment is controlled by the real part of the characteristic function:
 `2 (μ(ℝ) - Re (charFun μ h)) / h² = ∫ x² sinc (h x / 2)² dμ`, and the integrand tends to `x²` as
 `h → 0`. Fatou's lemma bounds `∫ x² dμ` by the `liminf` of the left side as `h → 0` with `h ≠ 0`
 (`TauCeti.lintegral_ofReal_sq_le_liminf_charFun`). Hence `μ` has a second moment exactly when
-`μ(ℝ) - Re (charFun μ t) = O(t²)` as `t → 0` (`TauCeti.memLp_two_iff_isBigO_sub_re_charFun`). If
-`charFun μ` is `C²` at `0`, this holds: the real part of `charFun μ` is maximal at `0`, so its
-first derivative vanishes there, and Taylor's theorem gives the bound.
+`μ(ℝ) - Re (charFun μ t) = O(t²)` as `t → 0` (`TauCeti.memLp_two_iff_isBigO_sub_re_charFun`),
+and `μ` is carried by the origin when this difference is `o(t²)`
+(`Asymptotics.IsLittleO.ae_eq_zero_of_sub_re_charFun`). If `charFun μ` is `C²` at `0`, then the
+bound `O(t²)` holds: the real part of `charFun μ` is maximal at `0`, so its first derivative
+vanishes there, and Taylor's theorem gives the bound.
+
+For a probability measure `μ` other than the point mass at `0`, it follows that `1 - charFun μ t`
+cannot be of an order `|t| ^ α` with `α > 2`; it cannot be of an order with `α ≤ 0` either, by
+continuity at `0` (`TauCeti.mem_Ioc_of_tendsto_one_sub_charFun_div`).
 
 For higher orders, if `μ` has a moment of order `2k`, the finite measure `x ^ (2k) • μ` has the
 characteristic function `(-1) ^ k iteratedDeriv (2k) (charFun μ)`, the `2k`-th derivative of
@@ -40,6 +47,13 @@ induction on `k` gives `ContDiffAt.memLp_id_of_charFun`.
 * `TauCeti.lintegral_ofReal_sq_le_liminf_charFun`: Fatou's bound for the second moment.
 * `TauCeti.memLp_two_iff_isBigO_sub_re_charFun`: `μ` has a second moment if and only if
   `μ(ℝ) - Re (charFun μ t) = O(t²)` as `t → 0`.
+* `Asymptotics.IsLittleO.ae_eq_zero_of_sub_re_charFun`: if this difference is `o(t²)`, then `μ` is
+  carried by the origin.
+* `TauCeti.ae_eq_zero_of_isBigO_sub_re_charFun` and
+  `TauCeti.charFun_eq_measureReal_univ_of_isBigO_sub_re_charFun`: the same conclusion when the
+  difference is `O(|t| ^ α)` with `α > 2`.
+* `TauCeti.mem_Ioc_of_tendsto_one_sub_charFun_div`: if `μ` is a probability measure and
+  `(1 - charFun μ t) / |t| ^ α` has a nonzero limit at `0`, then `0 < α ≤ 2`.
 * `ContDiffAt.memLp_id_of_charFun`: if `charFun μ` is `C^(2k)` at `0`, then `μ` has a
   moment of order `2k`.
 
@@ -125,6 +139,81 @@ theorem memLp_two_iff_isBigO_sub_re_charFun :
     nlinarith [le_abs_self (μ.real univ - (charFun μ t).re)]
   exact aemeasurable_id.memLp_two_iff_lintegral_ofReal_sq_ne_top.2
     (hle.trans_lt ENNReal.ofReal_lt_top).ne
+
+/-- If `μ(ℝ) - Re (charFun μ t) = o(t²)` as `t → 0` for a finite measure `μ` on `ℝ`, then `μ` is
+carried by the origin. -/
+theorem _root_.Asymptotics.IsLittleO.ae_eq_zero_of_sub_re_charFun
+    (h : (fun t ↦ μ.real univ - (charFun μ t).re) =o[𝓝 0] fun t ↦ t ^ 2) : ∀ᵐ x ∂μ, x = 0 := by
+  have hlim : Tendsto (fun t ↦ ENNReal.ofReal (2 * (μ.real univ - (charFun μ t).re) / t ^ 2))
+      (𝓝[≠] 0) (𝓝 0) := by
+    simpa [mul_div_assoc] using ENNReal.tendsto_ofReal
+      ((h.tendsto_div_nhds_zero.mono_left nhdsWithin_le_nhds).const_mul 2)
+  have h0 := nonpos_iff_eq_zero.1 (lintegral_ofReal_sq_le_liminf_charFun.trans_eq hlim.liminf_eq)
+  filter_upwards [(lintegral_eq_zero_iff (by fun_prop)).1 h0] with x hx
+  exact pow_eq_zero_iff two_ne_zero |>.1 ((ENNReal.ofReal_eq_zero.1 hx).antisymm (sq_nonneg x))
+
+/-- If `μ(ℝ) - Re (charFun μ t) = O(|t| ^ α)` as `t → 0` with `α > 2`, for a finite measure `μ` on
+`ℝ`, then `μ` is carried by the origin. For `α = 2` this says only that `μ` has a second moment. -/
+theorem ae_eq_zero_of_isBigO_sub_re_charFun {α : ℝ} (hα : 2 < α)
+    (h : (fun t ↦ μ.real univ - (charFun μ t).re) =O[𝓝 0] fun t ↦ |t| ^ α) : ∀ᵐ x ∂μ, x = 0 := by
+  have ho : (fun t : ℝ ↦ |t| ^ α) =o[𝓝 0] fun t ↦ t ^ 2 := by
+    simpa using isLittleO_norm_rpow_norm_rpow_nhds_zero (E := ℝ) hα (by linarith)
+  exact (h.trans_isLittleO ho).ae_eq_zero_of_sub_re_charFun
+
+omit [IsFiniteMeasure μ] in
+/-- If `μ(ℝ) - Re (charFun μ t) = O(|t| ^ α)` as `t → 0` with `α > 2`, for a measure `μ` on `ℝ`,
+then `charFun μ` is constant. If `μ` is finite, it is a multiple of the point mass at `0`; otherwise
+both sides are `0` by convention. -/
+theorem charFun_eq_measureReal_univ_of_isBigO_sub_re_charFun {α : ℝ} (hα : 2 < α)
+    (h : (fun t ↦ μ.real univ - (charFun μ t).re) =O[𝓝 0] fun t ↦ |t| ^ α) (t : ℝ) :
+    charFun μ t = μ.real univ := by
+  by_cases hμ : IsFiniteMeasure μ
+  swap
+  · simp [charFun_of_not_isFiniteMeasure hμ, measureReal_def, not_isFiniteMeasure_iff.1 hμ]
+  rw [charFun_apply_real, integral_congr_ae (g := fun _ ↦ 1)
+    ((ae_eq_zero_of_isBigO_sub_re_charFun hα h).mono fun x hx ↦ by simp [hx])]
+  simp
+
+omit [IsFiniteMeasure μ] in
+/-- A bound for `charFun μ t - μ(ℝ)` bounds its real part, the function of the moment criteria. -/
+theorem _root_.Asymptotics.IsBigO.sub_re_charFun {l : Filter ℝ} {g : ℝ → ℝ}
+    (h : (fun t ↦ charFun μ t - μ.real univ) =O[l] g) :
+    (fun t ↦ μ.real univ - (charFun μ t).re) =O[l] g := by
+  refine (isBigO_of_le _ fun t ↦ ?_).trans h
+  rw [← norm_neg, neg_sub]
+  simpa using Complex.abs_re_le_norm (charFun μ t - μ.real univ)
+
+/-- If the characteristic function `φ` of a probability measure on `ℝ` satisfies
+`(1 - φ t) / |t| ^ α → c` as `t → 0`, with `c ≠ 0`, then `0 < α ≤ 2`. -/
+theorem mem_Ioc_of_tendsto_one_sub_charFun_div {μ : Measure ℝ} [IsProbabilityMeasure μ] {α : ℝ}
+    {c : ℂ} (hc : c ≠ 0) (hμ : Tendsto (fun t ↦ (1 - charFun μ t) / (|t| ^ α : ℝ)) (𝓝[≠] 0) (𝓝 c)) :
+    α ∈ Set.Ioc 0 2 := by
+  constructor
+  · -- If `α ≤ 0`, then `|t| ^ α ≥ 1` near `0`, and the quotient tends to `0`.
+    by_contra! hα
+    have h0 : Tendsto (fun t ↦ 1 - charFun μ t) (𝓝[≠] 0) (𝓝 0) := by
+      simpa using (((continuous_charFun (μ := μ)).tendsto 0).const_sub 1).mono_left
+        nhdsWithin_le_nhds
+    refine hc (tendsto_nhds_unique hμ (squeeze_zero_norm' ?_
+      (tendsto_zero_iff_norm_tendsto_zero.1 h0)))
+    filter_upwards [self_mem_nhdsWithin,
+      nhdsWithin_le_nhds (Metric.closedBall_mem_nhds (0 : ℝ) one_pos)] with t ht ht1
+    rw [mem_closedBall_zero_iff, Real.norm_eq_abs] at ht1
+    have h1 := Real.one_le_rpow_of_pos_of_le_one_of_nonpos (abs_pos.2 ht) ht1 hα
+    rw [norm_div, Complex.norm_real, Real.norm_of_nonneg (zero_le_one.trans h1)]
+    exact div_le_self (norm_nonneg _) h1
+  · -- If `α > 2`, then `1 - φ t = O(|t| ^ α) = o(t ^ 2)`, so `μ` is the point mass at `0`.
+    by_contra! hα
+    have hO : (fun t ↦ 1 - charFun μ t) =O[𝓝 0] fun t ↦ |t| ^ α := by
+      rw [← nhdsNE_sup_pure, isBigO_sup]
+      refine ⟨Complex.isBigO_ofReal_right.1 (isBigO_of_div_tendsto_nhds ?_ c hμ),
+        isBigO_pure.2 (by simp)⟩
+      filter_upwards [self_mem_nhdsWithin] with t ht h
+      exact absurd h (Complex.ofReal_ne_zero.2 (Real.rpow_pos_of_pos (abs_pos.2 ht) α).ne')
+    have h1 (t : ℝ) : charFun μ t = 1 := by
+      simpa using charFun_eq_measureReal_univ_of_isBigO_sub_re_charFun (μ := μ) hα
+        (hO.neg_left.congr_left fun t ↦ by simp).sub_re_charFun t
+    exact hc (tendsto_nhds_unique hμ (by simp [h1]))
 
 /-- **Even moments from the smoothness of the characteristic function.** If the characteristic
 function of a finite measure `μ` on `ℝ` is `C^(2k)` at `0`, then `μ` has a moment of order

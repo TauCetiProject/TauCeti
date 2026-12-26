@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Holder.OpenSet.Basic
+public import TauCeti.Analysis.Holder.OpenSet.Const
 public import Mathlib.Topology.ExtendFrom
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Tactic.IntervalCases
@@ -44,8 +45,13 @@ an element of `C^{1,α}(Ω)`, for every exponent `α`
 * `TauCeti.CkHolderSpaceOn.tendsto_closureExtend`,
   `TauCeti.CkHolderSpaceOn.lipschitzOnWith_closureExtend`: the element converges at each point of
   the closure to its extension, which is Lipschitz on the closure with the same constant.
+* `TauCeti.CkHolderSpaceOn.closureExtend_const`: a constant element extends by the constant.
 * `TauCeti.CkHolderSpaceOn.closureEvalL`: the value of the extension at a point of the closure,
   as a continuous linear functional on `C^{k+1,α}(Ω)` of norm at most one.
+* `TauCeti.CkHolderSpaceOn.eventually_forall_dist_closureExtend_lt`,
+  `TauCeti.CkHolderSpaceOn.eventually_forall_closureExtend_mem`: elements close to `u₀` have
+  extensions uniformly close to that of `u₀`; near a constant they take their values on the
+  closure near the constant.
 * `TauCeti.exists_ckHolderSpaceOn_one_of_isCompact_closure`: an element of `C^{1,α}(Ω)` from a
   function differentiable on `Ω` whose value and derivative are continuous on the compact closure,
   with derivative `α`-Hölder on `Ω`. Unlike
@@ -147,6 +153,13 @@ theorem closureExtend_zero {x : E} (hx : x ∈ closure (Ω : Set E)) :
   filter_upwards [self_mem_nhdsWithin] with y hy
   rw [extend_apply _ ⟨y, hy⟩, coe_zero, Pi.zero_apply]
 
+/-- The extension of a constant element of `C^{k,α}(Ω)` is that constant on the closure of `Ω`. -/
+@[simp]
+theorem closureExtend_const (c : F) {x : E} (hx : x ∈ closure (Ω : Set E)) :
+    (const k α Ω c).closureExtend x = c :=
+  closureExtend_eq_of_continuousWithinAt _ (g := fun _ ↦ c) (const_apply c) hx
+    continuousWithinAt_const
+
 variable [CompleteSpace F]
 
 /-- On a convex open set, an element of `C^{k+1,α}(Ω)` with complete values converges along `Ω`
@@ -222,6 +235,27 @@ theorem closureEvalL_apply (hΩ : Convex ℝ (Ω : Set E)) {x : E} (hx : x ∈ c
 theorem norm_closureEvalL_le (hΩ : Convex ℝ (Ω : Set E)) {x : E}
     (hx : x ∈ closure (Ω : Set E)) : ‖closureEvalL (k := k) (α := α) (F := F) hΩ hx‖ ≤ 1 :=
   LinearMap.mkContinuous_norm_le _ zero_le_one _
+
+/-- On a convex open set, the extensions to the closure of elements of `C^{k+1,α}(Ω)` close to
+`u₀` are uniformly close to that of `u₀` on the closure of `Ω`. -/
+theorem eventually_forall_dist_closureExtend_lt (hΩ : Convex ℝ (Ω : Set E))
+    (u₀ : CkHolderSpaceOn (k + 1) α Ω F) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ u in 𝓝 u₀, ∀ x ∈ closure (Ω : Set E), dist (u.closureExtend x) (u₀.closureExtend x) < ε := by
+  filter_upwards [Metric.ball_mem_nhds u₀ hε] with u hu x hx
+  rw [dist_eq_norm, ← closureEvalL_apply hΩ hx u, ← closureEvalL_apply hΩ hx u₀, ← map_sub,
+    closureEvalL_apply]
+  exact (norm_closureExtend_le hΩ _ hx).trans_lt (mem_ball_iff_norm.1 hu)
+
+/-- On a convex open set, elements of `C^{k+1,α}(Ω)` close to the constant `c` take all their
+values on the closure of `Ω` in a given neighbourhood of `c`. -/
+theorem eventually_forall_closureExtend_mem (hΩ : Convex ℝ (Ω : Set E)) (c : F) {V : Set F}
+    (hV : V ∈ 𝓝 c) :
+    ∀ᶠ u in 𝓝 (const (k + 1) α Ω c), ∀ x ∈ closure (Ω : Set E), u.closureExtend x ∈ V := by
+  obtain ⟨ε, hε, hεV⟩ := Metric.mem_nhds_iff.1 hV
+  filter_upwards [eventually_forall_dist_closureExtend_lt hΩ _ hε] with u hu x hx
+  have h := hu x hx
+  rw [closureExtend_const c hx] at h
+  exact hεV h
 
 end TauCeti.CkHolderSpaceOn
 

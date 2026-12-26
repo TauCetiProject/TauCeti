@@ -42,6 +42,8 @@ product of members of these spans for `s` and `t` lies in the span for `s + t`
   universal-property and membership characterizations of `polynomialsOfDegreeLE E t`.
 * `OrthonormalBasis.polynomialsOfDegreeLE_eq_map`: in the coordinates of an orthonormal basis
   indexed by `ι`, `polynomialsOfDegreeLE E t` is the image of `polynomialsDegLE ι t`.
+* `OrthonormalBasis.polynomialsOfDegreeLE_le_iff_eval`: containment in a submodule can be
+  checked on coordinate polynomials of total degree at most `t`.
 * `TauCeti.polynomialsOfDegreeLE_euclideanSpace`: on `EuclideanSpace ℝ ι` the two spaces agree.
 * `OrthonormalBasis.pow_inner_mem_span_pow_inner_iff`: the power `⟪c, ·⟫ ^ m` lies in the span of
   the powers `⟪a, ·⟫ ^ m` with `a ∈ Ω` exactly when every homogeneous polynomial of degree `m`
@@ -241,6 +243,22 @@ theorem _root_.OrthonormalBasis.polynomialsOfDegreeLE_eq_map (b : OrthonormalBas
       (eval_inner_mem_polynomialsOfDegreeLE (homogeneousComponent_mem d p) b) using 1
     ext x
     simp [LinearMap.funLeft_apply, polynomialEvalₗ_apply, b.repr_apply_apply]
+
+/-- Testing containment of the space of polynomials of degree at most `m` in a submodule
+amounts to testing all coordinate polynomials of that degree bound in any orthonormal basis. -/
+theorem _root_.OrthonormalBasis.polynomialsOfDegreeLE_le_iff_eval
+    (u : OrthonormalBasis ι ℝ E) {m : ℕ}
+    {M : Submodule ℝ (E → ℝ)} :
+    polynomialsOfDegreeLE E m ≤ M ↔ ∀ p : MvPolynomial ι ℝ, p.totalDegree ≤ m →
+      (fun x ↦ MvPolynomial.eval (fun i ↦ ⟪u i, x⟫_ℝ) p) ∈ M := by
+  have heval (p : MvPolynomial ι ℝ) :
+      LinearMap.funLeft ℝ ℝ u.repr (polynomialEvalₗ ι p) =
+        fun x ↦ eval (fun i ↦ ⟪u i, x⟫_ℝ) p := by
+    ext x
+    simp [LinearMap.funLeft_apply, u.repr_apply_apply]
+  rw [u.polynomialsOfDegreeLE_eq_map, polynomialsDegLE_def,
+    Submodule.map_le_iff_le_comap, Submodule.map_le_iff_le_comap]
+  simp only [IsMemLE.le_iff_mem_imp_mem, mem_restrictTotalDegree, Submodule.mem_comap, heval]
 
 /-- **Powers of an inner product and vanishing homogeneous polynomials.** Let `u` be an orthonormal
 basis of `E`, and read a polynomial `q` in the variables indexed by `ι` as the function

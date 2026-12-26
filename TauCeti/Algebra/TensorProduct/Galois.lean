@@ -12,6 +12,7 @@ import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.Algebra.TensorProduct.BaseChange
+import TauCeti.Algebra.TensorProduct.Ideal
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
@@ -53,8 +54,15 @@ For integral extensions, each tensor also has an open stabilizer in the Krull to
   from the base ring.
 * `TauCeti.GaloisDescent.tensorProduct_forall_map_eq_self_iff_exists_one_tmul_eq`: the fixed
   tensors are exactly those coming from the original vector space.
-* `Submodule.baseChange_comap_eq_of_forall_map_mem`: a stable subspace of a scalar
-  extension is the scalar extension of its intersection with the original space.
+* `Submodule.baseChange_comap_eq_of_forall_smul_mem`: a subspace of a scalar extension that is
+  stable under a group with fixed field `k` is the scalar extension of its intersection with the
+  original space.
+* `Submodule.baseChange_comap_eq_of_forall_map_mem`: the same for the automorphism group.
+* `Ideal.map_comap_includeRight_eq_of_forall_smul_mem`: a left ideal of the scalar extension of
+  an algebra that is stable under a group with fixed field `k` is extended from its
+  contraction.
+* `Ideal.map_comap_includeLeft_eq_of_forall_map_mem`: the same for the tensor product with the
+  algebra as the left factor.
 * `Submodule.existsUnique_baseChange_eq_iff_forall_map_mem`: the subspaces arising by scalar
   extension are exactly the stable ones, and each arises from a unique subspace.
 * `LinearMap.existsUnique_baseChange_eq_iff`: a linear map between scalar extensions descends
@@ -140,12 +148,19 @@ namespace Submodule
 open TauCeti.GaloisDescent
 
 variable {k L V : Type*} [Field k] [Field L] [Algebra k L]
-variable [AddCommGroup V] [Module k V] [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
+variable [AddCommGroup V] [Module k V]
 
-/-- A subspace of a scalar extension that is stable under the automorphisms of the extension field
-and contains no nonzero tensor `1 ⊗ v` is zero. -/
-private theorem eq_bot_of_forall_map_mem (W : Submodule L (L ⊗[k] V))
-    (hW : ∀ σ : L ≃ₐ[k] L, ∀ x ∈ W, TensorProduct.map σ.toLinearMap LinearMap.id x ∈ W)
+section Group
+
+variable (G : Type*) [Group G] [MulSemiringAction G L] [SMulCommClass G k L]
+  [Algebra.IsInvariant k L G]
+
+local instance : SMulCommClass k G L := SMulCommClass.symm _ _ _
+
+/-- A subspace of a scalar extension that is stable under a group acting on the extension field
+with fixed field `k` and contains no nonzero tensor `1 ⊗ v` is zero. -/
+private theorem eq_bot_of_forall_smul_mem (W : Submodule L (L ⊗[k] V))
+    (hW : ∀ g : G, ∀ x ∈ W, g • x ∈ W)
     (h : ∀ v : V, 1 ⊗ₜ[k] v ∈ W → v = 0) : W = ⊥ := by
   classical
   let c := (Module.Free.chooseBasis k V).baseChange L
@@ -168,33 +183,31 @@ private theorem eq_bot_of_forall_map_mem (W : Submodule L (L ⊗[k] V))
     exact Finsupp.support_smul_eq (inv_ne_zero hwi)
   -- A translate of `u` differs from `u` by an element of `W` of smaller support, so it
   -- agrees with `u`.
-  have hfix (σ : L ≃ₐ[k] L) : TensorProduct.map σ.toLinearMap LinearMap.id u = u := by
+  have hfix (g : G) : g • u = u := by
     by_contra hne'
-    set d := TensorProduct.map σ.toLinearMap LinearMap.id u - u
-    have hrepr (j) : c.repr d j = σ (c.repr u j) - c.repr u j := by
-      simp only [d, map_sub, sub_apply, c, AlgEquiv.toLinearMap_apply,
-        ← (Module.Free.chooseBasis k V).map_baseChange_repr σ.toLinearMap]
+    set d := g • u - u
+    have hrepr (j) : c.repr d j = g • c.repr u j - c.repr u j := by
+      simp only [d, c, map_sub, sub_apply, Module.Basis.baseChange_repr_smul]
     have hsub : (c.repr d).support ⊂ (c.repr u).support := by
       refine (Finset.ssubset_iff_of_subset fun j hj ↦ ?_).mpr ⟨i, by rwa [hsupp], ?_⟩
       · rw [Finsupp.mem_support_iff] at hj ⊢
         intro hu0
-        exact hj (by rw [hrepr, hu0, map_zero, sub_zero])
-      · rw [Finsupp.notMem_support_iff, hrepr, hui, map_one, sub_self]
-    have hmin := Nat.find_min' hex ⟨d, W.sub_mem (hW σ u hu) hu, sub_ne_zero.mpr hne', rfl⟩
+        exact hj (by rw [hrepr, hu0, smul_zero, sub_zero])
+      · rw [Finsupp.notMem_support_iff, hrepr, hui, smul_one, sub_self]
+    have hmin := Nat.find_min' hex ⟨d, W.sub_mem (hW g u hu) hu, sub_ne_zero.mpr hne', rfl⟩
     have := Finset.card_lt_card hsub
     rw [hsupp] at this
     omega
   -- Hence `u` is a fixed tensor `1 ⊗ v`, which forces `u = 0`.
-  obtain ⟨v, hv⟩ := (tensorProduct_forall_map_eq_self_iff_exists_one_tmul_eq u).mp hfix
+  obtain ⟨v, hv⟩ := (tensorProduct_forall_smul_eq_self_iff_exists_one_tmul_eq G u).mp hfix
   rw [h v (hv ▸ hu), TensorProduct.tmul_zero] at hv
   simp [← hv] at hui
 
-/-- **Descent of subspaces.** Along a field extension `L / k` whose automorphism group has fixed
-field `k`, for instance a Galois extension, a subspace of `L ⊗[k] V` stable under the scalar-factor
-action of the automorphisms is the scalar extension of the subspace of `V` consisting of the
-vectors `v` with `1 ⊗ v` in it. -/
-theorem baseChange_comap_eq_of_forall_map_mem (W : Submodule L (L ⊗[k] V))
-    (hW : ∀ σ : L ≃ₐ[k] L, ∀ x ∈ W, TensorProduct.map σ.toLinearMap LinearMap.id x ∈ W) :
+/-- Let a group `G` act on the field `L` over `k` with fixed field `k`. A subspace of `L ⊗[k] V`
+stable under the action of `G` on the scalar factor is the scalar extension of the subspace of `V`
+consisting of the vectors `v` with `1 ⊗ v` in it. -/
+theorem baseChange_comap_eq_of_forall_smul_mem (W : Submodule L (L ⊗[k] V))
+    (hW : ∀ g : G, ∀ x ∈ W, g • x ∈ W) :
     ((W.restrictScalars k).comap (TensorProduct.mk k L V 1)).baseChange L = W := by
   set p := (W.restrictScalars k).comap (TensorProduct.mk k L V 1)
   have hle : p.baseChange L ≤ W := baseChange_le_iff_le_comap.mpr le_rfl
@@ -207,17 +220,17 @@ theorem baseChange_comap_eq_of_forall_map_mem (W : Submodule L (L ⊗[k] V))
   have hker {y : L ⊗[k] V} (hy : f y = 0) : y ∈ p.baseChange L := by
     rw [hf, ← LinearMap.mem_ker, lTensor_mkQ] at hy
     obtain ⟨z, rfl⟩ := hy
-    exact ⟨z, rfl⟩
-  have hcomm (σ : L ≃ₐ[k] L) (y : L ⊗[k] V) :
-      TensorProduct.map σ.toLinearMap LinearMap.id (f y) =
-        f (TensorProduct.map σ.toLinearMap LinearMap.id y) := by
-    induction y using TensorProduct.inductionOn with
-    | tmul a v => simp [hf]
-    | add y z hy hz => simp only [map_add, hy, hz]
+    rw [Submodule.baseChange]
+    exact LinearMap.mem_range.2 ⟨z, by rw [LinearMap.baseChange_eq_lTensor]⟩
+  have hcomm (g : G) (y : L ⊗[k] V) : g • f y = f (g • y) := by
+    rw [← TauCeti.tensorProductMap_toLinearMap_eq_smul,
+      ← TauCeti.tensorProductMap_toLinearMap_eq_smul, hf, hf, ← LinearMap.rTensor_def,
+      ← LinearMap.rTensor_def]
+    exact (LinearMap.lTensor_rTensor_comm (DistribSMul.toLinearMap k L g) p.mkQ y).symm
   have hbot : W.map f = ⊥ := by
-    refine eq_bot_of_forall_map_mem _ ?_ ?_
-    · rintro σ _ ⟨y, hy, rfl⟩
-      exact ⟨_, hW σ y hy, (hcomm σ y).symm⟩
+    refine eq_bot_of_forall_smul_mem G _ ?_ ?_
+    · rintro g _ ⟨y, hy, rfl⟩
+      exact ⟨_, hW g y hy, (hcomm g y).symm⟩
     · intro v ⟨y, hy, hyv⟩
       obtain ⟨v, rfl⟩ := p.mkQ_surjective v
       have hdiff : y - 1 ⊗ₜ[k] v ∈ W := hle (hker (by rw [map_sub, hyv]; simp [hf]))
@@ -226,6 +239,20 @@ theorem baseChange_comap_eq_of_forall_map_mem (W : Submodule L (L ⊗[k] V))
   have hfx : f x ∈ W.map f := ⟨x, hx, rfl⟩
   rw [hbot, Submodule.mem_bot] at hfx
   exact hker hfx
+
+end Group
+
+variable [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
+
+/-- **Descent of subspaces.** Along a field extension `L / k` whose automorphism group has fixed
+field `k`, for instance a Galois extension, a subspace of `L ⊗[k] V` stable under the scalar-factor
+action of the automorphisms is the scalar extension of the subspace of `V` consisting of the
+vectors `v` with `1 ⊗ v` in it. -/
+theorem baseChange_comap_eq_of_forall_map_mem (W : Submodule L (L ⊗[k] V))
+    (hW : ∀ σ : L ≃ₐ[k] L, ∀ x ∈ W, TensorProduct.map σ.toLinearMap LinearMap.id x ∈ W) :
+    ((W.restrictScalars k).comap (TensorProduct.mk k L V 1)).baseChange L = W :=
+  W.baseChange_comap_eq_of_forall_smul_mem (L ≃ₐ[k] L) fun σ x hx ↦ by
+    simpa only [TauCeti.ScalarAut.tensorProductMap_eq_smul] using hW σ x hx
 
 /-- Along a field extension `L / k` whose automorphism group has fixed field `k`, a subspace of
 `L ⊗[k] V` is the scalar extension of a subspace of `V` exactly when it is stable under the
@@ -241,6 +268,63 @@ theorem existsUnique_baseChange_eq_iff_forall_map_mem (W : Submodule L (L ⊗[k]
       baseChange_injective (hp.trans (W.baseChange_comap_eq_of_forall_map_mem hW).symm)⟩
 
 end Submodule
+
+namespace Ideal
+
+open TauCeti.GaloisDescent
+
+variable {k L A : Type*} [Field k] [Field L] [Algebra k L]
+variable [Ring A] [Algebra k A]
+variable (G : Type*) [Group G] [MulSemiringAction G L] [SMulCommClass G k L]
+  [Algebra.IsInvariant k L G]
+
+local instance : SMulCommClass k G L := SMulCommClass.symm _ _ _
+
+/-- Let a group `G` act on the field `L` over `k` with fixed field `k`. An ideal of the scalar
+extension `L ⊗[k] A` of an algebra that is stable under the action of `G` on the scalar factor is
+extended from its contraction to `A`. -/
+theorem map_comap_includeRight_eq_of_forall_smul_mem (I : Ideal (L ⊗[k] A))
+    (hI : ∀ g : G, ∀ x ∈ I, g • x ∈ I) :
+    (I.comap (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom).map
+      (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom = I := by
+  -- As subspaces of `A`, the contraction of `I` and the vectors `a` with `1 ⊗ a` in `I` agree.
+  have hcomap : (I.comap (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom
+      ).restrictScalars k =
+        ((I.restrictScalars L).restrictScalars k).comap (TensorProduct.mk k L A 1) := by
+    ext a
+    simp
+  apply Submodule.restrictScalars_injective k
+  rw [← Ideal.rightTensorIdeal_def, Ideal.restrictScalars_rightTensorIdeal_eq_baseChange, hcomap,
+    Submodule.baseChange_comap_eq_of_forall_smul_mem G _ hI,
+    Submodule.restrictScalars_restrictScalars]
+
+/-- Let a group `G` act on the field `L` over `k` with fixed field `k`. An ideal of the scalar
+extension `A ⊗[k] L` of an algebra that is stable under the action of `G` on the scalar factor is
+extended from its contraction to `A`. -/
+theorem map_comap_includeLeft_eq_of_forall_map_mem (I : Ideal (A ⊗[k] L))
+    (hI : ∀ g : G, ∀ x ∈ I,
+      TensorProduct.map LinearMap.id (DistribSMul.toLinearMap k L g) x ∈ I) :
+    (I.comap (Algebra.TensorProduct.includeLeftRingHom : A →+* A ⊗[k] L)).map
+      (Algebra.TensorProduct.includeLeftRingHom : A →+* A ⊗[k] L) = I := by
+  -- Exchange the two factors and apply the statement for the right factor.
+  let e := Algebra.TensorProduct.comm k L A
+  let f : L ⊗[k] A →+* A ⊗[k] L := e.toAlgHom.toRingHom
+  have hf : f.comp (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom =
+      Algebra.TensorProduct.includeLeftRingHom :=
+    RingHom.ext fun a ↦ by simp [f, e]
+  have hfe (y : L ⊗[k] A) : f y = e y := by simp [f]
+  have hsurj : Function.Surjective f := fun z ↦ by
+    obtain ⟨y, hy⟩ := e.surjective z
+    exact ⟨y, (hfe y).trans hy⟩
+  have hstable (g : G) (y : L ⊗[k] A) (hy : y ∈ I.comap f) : g • y ∈ I.comap f := by
+    rw [Ideal.mem_comap, hfe] at hy ⊢
+    rw [Algebra.TensorProduct.comm_smul_eq_map]
+    exact hI g _ hy
+  have h := map_comap_includeRight_eq_of_forall_smul_mem G (I.comap f) hstable
+  replace h := congrArg (Ideal.map f) h
+  rwa [Ideal.map_map, Ideal.comap_comap, hf, Ideal.map_comap_of_surjective f hsurj] at h
+
+end Ideal
 
 namespace LinearMap
 

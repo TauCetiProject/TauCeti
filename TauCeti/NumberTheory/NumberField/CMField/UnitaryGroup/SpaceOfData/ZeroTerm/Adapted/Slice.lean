@@ -30,6 +30,8 @@ Superposing translates of the vacuum gives the slices of `ω(g) f` for every `f`
   `θ(f) = ∑_{ξ ∈ M_{q×p}(E)} θ₀(f[ξ])`.
 * `TauCeti.IsotropicSplitting.IsAdapted.exists_ne_zero_slice_dataWeilRep_dataVacuum`: for `g`
   adapted to `t` and `θ ≠ 0` there is `c ≠ 0` with `(ω(g) vac)[x] = c |vac(t* x)|² vac₀`.
+* `TauCeti.IsotropicSplitting.IsAdapted.exists_ne_zero_zeroTerm_dataVacuum`: for `D` adapted to
+  `1` and `t`, and `θ ≠ 0`, the zero term of the vacuum is `c vac₀` with `c ≠ 0`.
 * `TauCeti.IsotropicSplitting.IsMixedLaw.eq_slice_iff_hasSum`: the theta sum on a single vector
   with nonzero theta value characterizes the slices among families satisfying the mixed law.
 * `TauCeti.IsotropicSplitting.IsMixedLaw.exists_eq_smul_slice`: for `θ ≠ 0`, every family with the
@@ -119,6 +121,26 @@ theorem IsAdapted.exists_ne_zero_slice_dataWeilRep_dataVacuum {g : adelicUnitary
   obtain ⟨c, hc⟩ := hg.exists_apply_dataWeilRep_dataVacuum_of_isMixedLaw W h₄ h₇ hT
   exact ⟨c, hT.ne_zero_of_apply_dataWeilRep_dataVacuum W h₄ h₇
     (by rw [slice_zero]; exact D.zeroTerm_ne_zero W μ hθ h₄ h₇ hθ₀ h_ne) hc, hc⟩
+
+include hθ h₄ h₇ hθ₀ in
+/-- **The zero term of the vacuum.** Let `D` be adapted to `1` and some `t`, as a base-adapted
+splitting is (with `t = 1`), and `θ ≠ 0`. There is `c ≠ 0` with `ev_D(vac) = c vac₀`, for the
+zero term `ev_D` of `D`: this is the slice at `0` of
+`IsAdapted.exists_ne_zero_slice_dataWeilRep_dataVacuum`. Here `E` contains
+primitive fourth and seventh roots of unity, `θ` is invariant under the rational vectors of `V`,
+`θ₀` is a theta functional of `V₀` for a right-invariant probability measure on the core
+quotient, and the zero term is taken against a right-invariant probability measure `μ` on
+`𝔸^p / E^p`. -/
+theorem IsAdapted.exists_ne_zero_zeroTerm_dataVacuum
+    {t : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]} (hg : D.IsAdapted 1 t) (h_ne : θ ≠ 0) :
+    ∃ c ≠ (0 : ℂ), D.zeroTerm W μ θ θ₀ (W.dataVacuum s) = c • W.dataVacuum s₀ := by
+  obtain ⟨c, hc, h⟩ :=
+    IsAdapted.exists_ne_zero_slice_dataWeilRep_dataVacuum D W μ hθ h₄ h₇ hθ₀ hg h_ne
+  refine ⟨c, hc, ?_⟩
+  have h0 := h 0
+  rwa [map_one, one_apply_eq_self, slice_zero, map_zero,
+    (W.isVacuum_adelicVacuum (1 : p → ℤˣ)).apply_zero, norm_one, Complex.ofReal_one, one_pow,
+    mul_one] at h0
 
 include hθ h₄ h₇ hθ₀ in
 /-- **The slices of a moved vector.** Let `g` be adapted to `t`, `θ ≠ 0`, and write

@@ -20,6 +20,7 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 import TauCeti.LinearAlgebra.Eigenspace.Split
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.Trace.IsIntegral
 import TauCeti.LinearAlgebra.Trace.Basic
@@ -89,6 +90,9 @@ on endomorphisms.
   finite order `n` to the trace of its `j`-th power, with no condition on the characteristic.
 * `Module.End.conj_trace_eq_trace_pow_sub_one`: over `ℂ`, the conjugate of the trace of an
   endomorphism of finite order `n` is the trace of its inverse `f ^ (n - 1)`.
+* `Module.End.map_conj_charpoly_eq_charpoly_pow_sub_one`: over `ℂ`, the complex conjugate of the
+  characteristic polynomial of an endomorphism of finite order `n` is the characteristic
+  polynomial of its inverse `f ^ (n - 1)`.
 * `Module.End.exists_eq_smul_of_norm_trace_eq_finrank`: over `ℂ`, an endomorphism of finite order
   whose trace has absolute value the dimension **is a scalar**, the scalar being a root of unity.
   The trace is the sum of `finrank ℂ V` many roots of unity, so that absolute value is the largest
@@ -304,6 +308,24 @@ theorem conj_trace_eq_trace_pow_sub_one {f : End ℂ V} {n : ℕ} (hn : n ≠ 0)
     rw [← Complex.inv_eq_conj (Complex.norm_eq_one_of_pow_eq_one hμ hn)]
     exact inv_eq_of_mul_eq_one_right
       (by rw [← pow_succ', Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 hn), hμ])
+
+/-- **Complex conjugation of the characteristic polynomial inverts the endomorphism.** If
+`f ^ n = 1` with `n ≠ 0`, then conjugating the coefficients of the characteristic polynomial of `f`
+gives the characteristic polynomial of its inverse `f ^ (n - 1)`. The traces of the powers of the
+two sides agree by `Module.End.conj_trace_eq_trace_pow_sub_one`, and over a field of
+characteristic zero these traces determine the characteristic polynomial. -/
+theorem map_conj_charpoly_eq_charpoly_pow_sub_one {f : End ℂ V} {n : ℕ} (hn : n ≠ 0)
+    (hf : f ^ n = 1) : f.charpoly.map (starRingEnd ℂ) = (f ^ (n - 1)).charpoly := by
+  let b := Module.finBasis ℂ V
+  rw [← LinearMap.charpoly_toMatrix f b, ← LinearMap.charpoly_toMatrix (f ^ (n - 1)) b,
+    ← Matrix.charpoly_map]
+  refine Matrix.charpoly_eq_of_trace_pow_eq rfl fun j _ _ ↦ ?_
+  have hj : (f ^ j) ^ n = 1 := by rw [← pow_mul, mul_comm, pow_mul, hf, one_pow]
+  have htr : starRingEnd ℂ (LinearMap.trace ℂ V (f ^ j)) =
+      LinearMap.trace ℂ V ((f ^ (n - 1)) ^ j) := by
+    rw [conj_trace_eq_trace_pow_sub_one hn hj, ← pow_mul, ← pow_mul, mul_comm]
+  simpa [← Matrix.map_pow, ← AddMonoidHom.map_trace, ← LinearMap.toMatrix_pow,
+    LinearMap.trace_eq_matrix_trace ℂ b] using htr
 
 /-- **An endomorphism of finite order whose trace has the largest possible absolute value is a
 scalar.** The eigenvalues of `f` are `n`-th roots of unity and the trace is their sum, weighted by

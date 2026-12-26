@@ -9,10 +9,12 @@ public import Mathlib.Data.Finset.Image
 public import Mathlib.Topology.Algebra.Group.Neighborhood
 
 /-!
-# Finite approximation along dense maps
+# Approximation along dense maps into topological groups
 
-A dense map into a topological additive group approximates a finite set in both directions,
-while retaining prescribed small elements in the source. A separate element can be
+The range of a dense map into a topological group meets every coset of an open subgroup.
+
+Moreover, a dense map into a topological additive group approximates a finite set in both
+directions, while retaining prescribed small elements in the source. A separate element can be
 approximated in the same neighbourhood. This supplies the finite data for perturbing
 rational presentations, with padding chosen to generate an open ideal or contain a unit.
 -/
@@ -20,6 +22,19 @@ rational presentations, with padding chosen to generate an open ideal or contain
 public section
 
 open Topology
+open scoped Pointwise
+
+/-- If `f` has dense range in `G` and `U` is an open subgroup, then every element of `G` is a
+product `f x * u` with `u ∈ U`. -/
+@[to_additive /-- If `f` has dense range in the additive group `G` and `U` is an open
+additive subgroup, then every element of `G` is a sum `f x + u` with `u ∈ U`. -/]
+theorem DenseRange.exists_mul_eq {G : Type*} [Group G] [TopologicalSpace G]
+    [ContinuousConstSMul G G] {X : Type*} {f : X → G} (hf : DenseRange f) {U : Subgroup G}
+    (hU : IsOpen (U : Set G)) (g : G) :
+    ∃ x, ∃ u ∈ U, f x * u = g := by
+  obtain ⟨x, hx⟩ := hf.exists_mem_open (hU.smul g) ⟨g, 1, U.one_mem, mul_one g⟩
+  rw [Set.mem_smul_set_iff_inv_smul_mem, smul_eq_mul] at hx
+  exact ⟨x, (f x)⁻¹ * g, by simpa using U.inv_mem hx, mul_inv_cancel_left _ g⟩
 
 /-- A finite set containing zero and a separate element admit approximations along a dense map,
 within a neighbourhood of zero. The approximating finite set may be required to contain

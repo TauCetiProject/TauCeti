@@ -22,6 +22,11 @@ When such subgroups form a neighbourhood basis, the smooth dual separates points
 representation on a projective module. Over a field, evaluation into the smooth bidual is
 bijective exactly for admissible representations.
 
+Over a noetherian ring, and again when such subgroups form a neighbourhood basis of `1`, the smooth
+dual of an admissible representation is admissible (`Representation.IsAdmissible.smoothDual`), and a
+smooth representation on a projective module is admissible exactly when its smooth dual is
+(`Representation.isAdmissible_smoothDual_iff`).
+
 ## References
 
 * J. Bernstein, *Representations of p-adic groups*, Chapter I, §2.2, Propositions 6–7.
@@ -159,5 +164,34 @@ theorem smoothDualEval_bijective_iff_isAdmissible (hG : TauCeti.HasCofinalUnitPr
     exact ⟨v.val, by simpa using congrArg Subtype.val hv⟩
 
 end Field
+
+section Admissible
+
+variable [IsNoetherianRing A] {ρ}
+
+omit [IsSmooth ρ] in
+/-- **The smooth dual of an admissible representation is admissible**, over a noetherian ring and if
+the compact open subgroups of invertible pro-order form a neighbourhood basis of `1`: for such a
+subgroup `U`, `(V^∨)^U` is the dual of the finitely generated module `V^U`. -/
+theorem IsAdmissible.smoothDual [IsAdmissible ρ] (hG : TauCeti.HasCofinalUnitProOrder A G) :
+    IsAdmissible (V := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual := by
+  apply IsAdmissible.of_hasBasis (U := fun U : OpenSubgroup G ↦ U.toSubgroup) hG.hasBasis_nhds_one
+  rintro U ⟨hUc, hU⟩
+  have : CompactSpace U := isCompact_iff_compactSpace.mp hUc
+  have := IsAdmissible.finite_invariants (ρ := ρ) U hUc
+  exact Module.Finite.equiv (ρ.smoothDualInvariantsEquiv U hU).symm
+
+/-- A smooth representation on a projective module over a noetherian ring is admissible exactly when
+its smooth dual is, if the compact open subgroups of invertible pro-order form a neighbourhood
+basis of `1`. -/
+theorem isAdmissible_smoothDual_iff [Module.Projective A V]
+    (hG : TauCeti.HasCofinalUnitProOrder A G) :
+    IsAdmissible (V := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual ↔ IsAdmissible ρ := by
+  refine ⟨fun _ ↦ ?_, fun _ ↦ .smoothDual hG⟩
+  have := IsAdmissible.smoothDual (V := ρ.dual.smoothVectors.toSubmodule) (ρ := ρ.smoothDual) hG
+  exact .of_injective (W := ρ.smoothDual.dual.smoothVectors.toSubmodule)
+    (σ := ρ.smoothDual.smoothDual) ρ.smoothDualEval (ρ.smoothDualEval_injective hG)
+
+end Admissible
 
 end Representation

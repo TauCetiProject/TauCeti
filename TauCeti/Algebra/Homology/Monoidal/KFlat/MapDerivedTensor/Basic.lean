@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor
+public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Basic
 public import Mathlib.Algebra.Homology.DerivedCategory.ExactFunctor
 
 /-!

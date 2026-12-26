@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Support
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basis
 import TauCeti.AlgebraicGeometry.AdicSpace.SpvOfIdeal.Spectral
 import TauCeti.RingTheory.Huber.OpenIdeal
-import TauCeti.RingTheory.Valuation.ValuativeRel.BigOperators
+import TauCeti.RingTheory.Valuation.ValuativeRel.RefinementProducts
 
 /-!
 # Standard rational refinements of covers of the adic spectrum
@@ -29,12 +29,12 @@ of the products `∏ᵢ tᵢ` with `tᵢ ∈ Tᵢ ∪ {sᵢ}` for every `i` and 
 such a product, `R(S/∏ᵢ tᵢ) ⊆ R(Tₖ/sₖ)`. A point `v` of the left-hand side lies in some
 `R(Tₗ/sₗ)`, so putting `sₗ` in the `l`-th slot does not lower the value of the product at `v`. Once
 `sₗ` is in the `l`-th slot, the `k`-th slot may hold any `t ∈ Tₖ`, and comparing with `∏ᵢ tᵢ`
-bounds `v(t)` by `v(sₖ)`. No point kills all of `S`, so `S` generates the unit ideal by Corollary
-7.53.
+bounds `v(t)` by `v(sₖ)`. No point kills all of the `sᵢ`, so they generate the unit ideal by
+Corollary 7.53, and then so does `S` (`TauCeti.span_refinementProducts_eq_top`).
 
-That last step uses, at each point, an element of every `Tᵢ` that the point does not kill, which is
-automatic when every `Tᵢ` generates the unit ideal. In a Tate ring every open ideal is the unit
-ideal, so every rational subset has such a presentation. Over a general Huber ring a point need
+That last step uses that every `Tᵢ ∪ {sᵢ}` generates the unit ideal, which is automatic when every
+`Tᵢ` does. In a Tate ring every open ideal is the unit ideal, so every rational subset has such a
+presentation. Over a general Huber ring a point need
 not have a rational neighbourhood inside the cover with numerators generating the unit ideal (in
 `Spa(ℤ_p, ℤ_p)` the generic point is open, and no such neighbourhood is contained in it). Instead,
 each point `x` is replaced by its restriction `x|cΓ_x` to its characteristic subgroup
@@ -86,20 +86,6 @@ section Products
 
 variable {ι : Type*} [DecidableEq A] [Fintype ι] [DecidableEq ι]
 
-/- The products `∏ i, σ i` with `σ i ∈ insert (s i) (T i)` for all `i` and some `σ k = s k`. -/
-private def refinementProducts (T : ι → Finset A) (s : ι → A) : Finset A :=
-  {σ ∈ Fintype.piFinset fun i ↦ insert (s i) (T i) | ∃ i, σ i = s i}.image fun σ ↦ ∏ i, σ i
-
-private theorem mem_refinementProducts {T : ι → Finset A} {s : ι → A} {f : A} :
-    f ∈ refinementProducts T s ↔ ∃ σ : ι → A, (∀ i, σ i ∈ insert (s i) (T i)) ∧ (∃ i, σ i = s i) ∧
-      ∏ i, σ i = f := by
-  simp [refinementProducts, and_assoc]
-
-private theorem prod_update_update_mem_refinementProducts {T : ι → Finset A} {s : ι → A} {σ : ι → A}
-    (hσ : ∀ i, σ i ∈ insert (s i) (T i)) {l k : ι} (hlk : l ≠ k) {t : A} (ht : t ∈ T k) :
-    ∏ i, Function.update (Function.update σ l (s l)) k t i ∈ refinementProducts T s :=
-  mem_refinementProducts.mpr ⟨_, fun i ↦ by grind, ⟨l, by simp [hlk]⟩, rfl⟩
-
 private theorem rationalSubset_refinementProducts_subset [TopologicalSpace A] (Aplus : Subring A)
     {T : ι → Finset A} {s : ι → A} (hcov : spa Aplus ⊆ ⋃ i, rationalSubset Aplus (T i) (s i))
     {σ : ι → A} (hσ : ∀ i, σ i ∈ insert (s i) (T i)) {k : ι} (hk : σ k = s k) :
@@ -107,38 +93,15 @@ private theorem rationalSubset_refinementProducts_subset [TopologicalSpace A] (A
       rationalSubset Aplus (T k) (s k) := by
   intro v hv
   let _ := v.toValuativeRel
-  obtain ⟨hvspa, hvle, hv0 : 0 <ᵥ ∏ i, σ i⟩ := (mem_rationalSubset_iff _ _ _ v).mp hv
+  obtain ⟨hvspa, hvle, hv0⟩ := (mem_rationalSubset_iff _ _ _ v).mp hv
   obtain ⟨l, hl⟩ := Set.mem_iUnion.mp (hcov hvspa)
-  rcases eq_or_ne l k with rfl | hlk
-  · exact hl
-  -- putting `s l` in the `l`-th slot does not lower the value of the product
-  have hle := ValuativeRel.prod_vle_prod_update (s := Finset.univ) <|
-    (Finset.mem_insert.mp (hσ l)).elim (· ▸ .rfl) (((mem_rationalSubset_iff _ _ _ v).mp hl).2.1 _)
-  refine (mem_rationalSubset_iff _ _ _ v).mpr ⟨hvspa, fun t ht ↦ ?_,
-    hk ▸ ValuativeRel.zero_vlt_prod_iff.mp hv0 k (Finset.mem_univ k)⟩
-  -- with `s l` in the `l`-th slot, the `k`-th slot may hold any `t ∈ T k`
-  simpa [hk, hlk.symm] using (ValuativeRel.prod_update_vle_prod_iff (fun i hi _ ↦
-    ValuativeRel.zero_vlt_prod_iff.mp (hv0.trans_vle hle) i hi) (Finset.mem_univ k)).mp
-    ((hvle _ (prod_update_update_mem_refinementProducts hσ hlk ht)).trans hle)
+  obtain ⟨hk0, hkT⟩ := ValuativeRel.zero_vlt_and_forall_vle_of_refinementProducts_vle hσ hk hv0
+    hvle ((mem_rationalSubset_iff _ _ _ v).mp hl).2.1
+  exact (mem_rationalSubset_iff _ _ _ v).mpr ⟨hvspa, hkT, hk0⟩
 
 end Products
 
 variable [TopologicalSpace A] [IsTopologicalRing A]
-
-private theorem span_refinementProducts_eq_top [IsHuberRing A] [IsHenselian A] [DecidableEq A]
-    {ι : Type*} [Fintype ι] [DecidableEq ι] (Aplus : Subring A)
-    (hplus : IsRingOfIntegralElements Aplus) {T : ι → Finset A} {s : ι → A}
-    (hT : ∀ i, Ideal.span (T i : Set A) = ⊤)
-    (hcov : spa Aplus ⊆ ⋃ i, rationalSubset Aplus (T i) (s i)) :
-    Ideal.span (refinementProducts T s : Set A) = ⊤ := by
-  refine (span_eq_top_iff_forall_mem_spa_exists_notMem_supp Aplus hplus).mpr fun v hv ↦ ?_
-  let _ := v.toValuativeRel
-  obtain ⟨l, hl⟩ := Set.mem_iUnion.mp (hcov hv)
-  -- in every other slot, an element of `T i` that `v` does not kill
-  choose r hrT hr using fun i ↦ mem_rationalSubset_of_span_eq_top_of_mem_spa Aplus (hT i) hv
-  refine ⟨_, mem_refinementProducts.mpr ⟨Function.update r l (s l), fun i ↦ by grind, ⟨l, by simp⟩,
-    rfl⟩, mt (mem_supp_iff v _).mp <| ValuativeRel.zero_vlt_prod_iff.mpr fun i _ ↦ ?_⟩
-  grind [mem_rationalSubset_iff]
 
 /-- **A standard rational refinement of a rational cover.** This is Wedhorn Lemma 7.54 (Huber
 Lemma 2.6) for a cover of `Spa (A, A⁺)` by rational subsets `R(Tᵢ/sᵢ)` whose numerator sets `Tᵢ`
@@ -165,9 +128,14 @@ theorem exists_span_eq_top_forall_rationalSubset_subset [IsHuberRing A] [IsHense
   have hcov' : spa Aplus ⊆ ⋃ i : t, rationalSubset Aplus (T i) (s i) := fun v hv ↦ by
     obtain ⟨i, hi, hvi⟩ := Set.mem_iUnion₂.mp (ht (Set.mem_univ ⟨v, hv⟩))
     exact Set.mem_iUnion.mpr ⟨⟨i, hi⟩, hvi⟩
+  -- no point of the spectrum kills every denominator of the finite subcover
+  have hs : Ideal.span (Set.range fun i : t ↦ s i) = ⊤ := by
+    refine (span_eq_top_iff_forall_mem_spa_exists_notMem_supp Aplus hplus).mpr fun v hv ↦ ?_
+    obtain ⟨l, hl⟩ := Set.mem_iUnion.mp (hcov' hv)
+    exact ⟨_, ⟨l, rfl⟩, mt (mem_supp_iff v _).mp ((mem_rationalSubset_iff _ _ _ v).mp hl).2.2⟩
   -- Huber's products over the finite subcover
-  refine ⟨refinementProducts (fun i : t ↦ T i) (fun i ↦ s i),
-    span_refinementProducts_eq_top Aplus hplus (fun i ↦ hT i) hcov', fun f hf ↦ ?_⟩
+  refine ⟨refinementProducts (fun i : t ↦ T i) (fun i ↦ s i), span_refinementProducts_eq_top
+    (fun i ↦ eq_top_mono (Ideal.span_mono (Set.subset_insert _ _)) (hT i)) hs, fun f hf ↦ ?_⟩
   obtain ⟨σ, hσ, ⟨k, hk⟩, rfl⟩ := mem_refinementProducts.mp hf
   exact ⟨k, rationalSubset_refinementProducts_subset Aplus hcov' hσ hk⟩
 

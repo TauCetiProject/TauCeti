@@ -42,24 +42,23 @@ distribution is reconstructed from its Littlewood–Paley blocks, `u = ∑ⱼ Δ
 is deduced, by duality, from the convergence of the truncations `φ (R⁻¹ ·) • f → f` of Schwartz
 functions as `R → ∞` (`SchwartzMap.tendsto_smulLeftCLM_contDiffBump`).
 
-The blocks are almost orthogonal: there is `L`, depending only on `φ`, with `Δⱼ Δₖ = 0` whenever
-`|j - k| ≥ L`. The same holds between the blocks `Δⱼ` and `Δ'ₖ` built from two bump functions
-`φ` and `φ'`, and so, applying `Δ'ⱼ` to the reconstruction of `u`, each block of `φ'` is a sum of
-boundedly many blocks of `φ` composed with it: `Δ'ⱼ u = ∑_{j - L ≤ k < j + L} Δ'ⱼ Δₖ u`. This
-is how a dyadic description of a function space is shown not to depend on the bump function.
-When `φ.rOut ≤ 2 φ.rIn`, as for a bump function equal to `1` on the ball of radius `1` and
-supported in the ball of radius `2`, one can take `L = 2` for a single partition, and then the
-neighbouring blocks reproduce each block, `(Δ_{j-1} + Δⱼ + Δ_{j+1}) Δⱼ = Δⱼ`.
-Blocks far from the spectrum of `u` vanish: if `𝓕 u` vanishes outside the closed ball of radius
-`2^j R`, then `Δₖ u = 0` for `k ≥ j + L`, and if it vanishes on the open ball of radius
-`2^j a`, `a > 0`, then `Δₖ u = 0` for `k + L ≤ j`, with `L` depending only on `φ` and `R`,
-respectively `a`. So a distribution whose spectrum lies in the dyadic annulus
-`2^j a ≤ ‖ξ‖ ≤ 2^j R` is the sum of its boundedly many blocks of index near `j`. Being Fourier
-multipliers, the blocks commute with every Fourier multiplier of temperate growth, in particular
-with the Bessel potentials `J^s` of Mathlib's Bessel-potential spaces.
+The blocks are almost orthogonal: there is `L`, depending only on `F` and `φ`, with `Δⱼ Δₖ = 0`
+whenever `|j - k| ≥ L`. The same holds between the blocks `Δⱼ` and `Δ'ₖ` built from two bump
+functions `φ` and `φ'`, and so, applying `Δ'ⱼ` to the reconstruction of `u`, each block of `φ'` is a
+sum of boundedly many blocks of `φ` composed with it: `Δ'ⱼ u = ∑_{j - L ≤ k < j + L} Δ'ⱼ Δₖ u`. This
+is how a dyadic description of a function space is shown not to depend on the bump function. When
+`φ.rOut ≤ 2 φ.rIn`, as for a bump function equal to `1` on the ball of radius `1` and supported in
+the ball of radius `2`, one can take `L = 2` for a single partition, and then the neighbouring
+blocks reproduce each block, `(Δ_{j-1} + Δⱼ + Δ_{j+1}) Δⱼ = Δⱼ`. Blocks far from the spectrum of `u`
+vanish: if `𝓕 u` vanishes outside the closed ball of radius `2^j R`, then `Δₖ u = 0` for
+`k ≥ j + L`, and if it vanishes on the open ball of radius `2^j a`, `a > 0`, then `Δₖ u = 0` for
+`k + L ≤ j`, with `L` depending only on `F`, `φ` and `R`, respectively `a`. So a distribution whose
+spectrum lies in the dyadic annulus `2^j a ≤ ‖ξ‖ ≤ 2^j R` is the sum of its boundedly many blocks of
+index near `j`. Being Fourier multipliers, the blocks commute with every Fourier multiplier,
+in particular with the Bessel potentials `J^s` of Mathlib's Bessel-potential spaces.
 
-The blocks are bounded on every `Lᵖ`, `1 ≤ p ≤ ∞`, uniformly in `j`: there is `C`, depending only
-on `φ`, with `‖Δⱼ f‖_p ≤ C ‖f‖_p` for every `f ∈ Lᵖ`. The kernel `𝓕⁻ ψⱼ` of `Δⱼ` is a Schwartz
+The blocks are bounded on every `Lᵖ`, `1 ≤ p ≤ ∞`, uniformly in `j`: there is `C`, depending only on
+`F` and `φ`, with `‖Δⱼ f‖_p ≤ C ‖f‖_p` for every `f ∈ Lᵖ`. The kernel `𝓕⁻ ψⱼ` of `Δⱼ` is a Schwartz
 function, and for `j ≥ 1` it is the `L¹`-normalised dilate `2^{(j-1)n} 𝓕⁻ ψ₁ (2^{j-1} ·)` of the
 first dyadic kernel, since `ψ_{j+1} = ψ₁ (2^{-j} ·)`; so all the kernels have `L¹` norm at most
 `max ‖𝓕⁻ ψ₀‖₁ ‖𝓕⁻ ψ₁‖₁`, and Young's inequality bounds the blocks.
@@ -68,7 +67,8 @@ The same dilation makes the `k`-th moment `∫ ‖x‖ ^ k ‖𝓕⁻ ψⱼ x‖
 kernel lives at the spatial scale `2^{-j}`. Hence, by the first moment bound, the commutator of
 `Δⱼ` with multiplication by a
 `K`-Lipschitz function `f` gains one derivative,
-`‖Δⱼ (f • g) - f • Δⱼ g‖_p ≤ C 2^{-j} K ‖g‖_p` for `1 ≤ p ≤ ∞`, with `C` depending only on `φ`:
+`‖Δⱼ (f • g) - f • Δⱼ g‖_p ≤ C 2^{-j} K ‖g‖_p` for `1 ≤ p ≤ ∞`, with `C` depending only on `F`
+and `φ`:
 the commutator gains the factor `2^{-j}` over the uniform bound `‖Δⱼ g‖_p ≤ C ‖g‖_p`, and the
 estimate involves only the Lipschitz constant of `f`, not its size. This is the commutator
 estimate used for paraproducts and transport equations (Bahouri–Chemin–Danchin, Lemma 2.97).
@@ -359,8 +359,7 @@ theorem isVanishingOn_fourier_sum_littlewoodPaleyBlock {s : Finset ℕ} {n : ℕ
 /-- The Littlewood–Paley blocks commute with directional derivatives. -/
 theorem littlewoodPaleyBlock_lineDerivOp (j : ℕ) (m : E) (u : 𝓢'(E, F)) :
     littlewoodPaleyBlock F φ j (∂_{m} u) = ∂_{m} (littlewoodPaleyBlock F φ j u) := by
-  rw [littlewoodPaleyBlock_apply, littlewoodPaleyBlock_apply, lineDerivOp_fourierMultiplierCLM
-    (φ.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley j)]
+  rw [littlewoodPaleyBlock_apply, littlewoodPaleyBlock_apply, lineDerivOp_fourierMultiplierCLM]
 
 /-- The Littlewood–Paley blocks commute with iterated directional derivatives. -/
 theorem littlewoodPaleyBlock_iteratedLineDerivOp (j : ℕ) {k : ℕ} (m : Fin k → E)
@@ -404,7 +403,7 @@ theorem littlewoodPaleyBlock_eq_zero_of_isVanishingOn {u : 𝓢'(E, F)} {s : Set
     (tsupport_comp_subset Complex.ofReal_zero _).trans hk
 
 open Distribution in
-/-- **Blocks far above the spectrum vanish.** For every `R` there is `L`, depending only on `φ`
+/-- **Blocks far above the spectrum vanish.** For every `R` there is `L`, depending only on `F`, `φ`
 and `R`, such that if the Fourier transform of `u` vanishes outside the closed ball of radius
 `2^j R`, then `Δₖ u = 0` for every `k ≥ j + L`. -/
 theorem exists_littlewoodPaleyBlock_eq_zero_of_isVanishingOn_compl_closedBall (R : ℝ) :
@@ -427,7 +426,7 @@ theorem exists_littlewoodPaleyBlock_eq_zero_of_isVanishingOn_compl_closedBall (R
 
 open Distribution in
 /-- **Blocks far below the spectrum vanish.** For every `a > 0` there is `L`, depending only on
-`φ` and `a`, such that if the Fourier transform of `u` vanishes on the open ball of radius
+`F`, `φ` and `a`, such that if the Fourier transform of `u` vanishes on the open ball of radius
 `2^j a`, then `Δₖ u = 0` for every `k` with `k + L ≤ j`. -/
 theorem exists_littlewoodPaleyBlock_eq_zero_of_isVanishingOn_ball {a : ℝ} (ha : 0 < a) :
     ∃ L : ℕ, ∀ (j k : ℕ) (u : 𝓢'(E, F)),
@@ -446,7 +445,7 @@ theorem exists_littlewoodPaleyBlock_eq_zero_of_isVanishingOn_ball {a : ℝ} (ha 
 
 open Distribution in
 /-- **Blocks away from a dyadic annulus vanish.** For `a > 0` and every `b` there is `L`, depending
-only on `φ`, `a` and `b`, with the following property. If the Fourier transform of `u` vanishes
+only on `F`, `φ`, `a` and `b`, with the following property. If the Fourier transform of `u` vanishes
 outside the closed ball of radius `2^j b` and, when `j > 0`, on the open ball of radius `2^j a`,
 then `Δₖ u = 0` whenever `k + L ≤ j` or `j + L ≤ k`. -/
 theorem exists_littlewoodPaleyBlock_eq_zero_of_isVanishingOn_annulus {a : ℝ} (ha : 0 < a)
@@ -693,7 +692,7 @@ theorem littlewoodPaleyBlock_enlargedLittlewoodPaleyBlock_eq_zero {L L' : ℕ}
   congr($(littlewoodPaleyBlock_compL_enlargedLittlewoodPaleyBlock_eq_zero (F := F) φ hL' hjk) u)
 
 /-- **Change of bump function.** The blocks `Δⱼ` and `Δ'ₖ` built from two bump functions `φ` and
-`φ'` interact only at nearby indices: there is `L`, depending only on `φ` and `φ'`, such that
+`φ'` interact only at nearby indices: there is `L`, depending only on `F`, `φ` and `φ'`, such that
 `Δ'ⱼ u = ∑_{j - L ≤ k < j + L} Δ'ⱼ Δₖ u` for every `j` and every tempered distribution `u`. -/
 theorem exists_littlewoodPaleyBlock_eq_sum_Ico (φ' : ContDiffBump (0 : E)) :
     ∃ L : ℕ, ∀ (j : ℕ) (u : 𝓢'(E, F)), littlewoodPaleyBlock F φ' j u =
@@ -715,9 +714,9 @@ theorem exists_littlewoodPaleyBlock_eq_sum_Ico (φ' : ContDiffBump (0 : E)) :
   · exact congr($((hL₁ k j (by omega)).2) u)
   · exact congr($((hL₂ j k (by omega)).1) u)
 
-/-- **Low-pass truncations against single blocks.** There is `L`, depending only on `φ`, such
-that the low-pass truncation `S_N = ∑_{j ≤ N} Δⱼ` fixes the block `Δₖ u` when `k + L ≤ N`, and the
-block `Δₖ` annihilates `S_N u` when `N + L ≤ k`. -/
+/-- **Low-pass truncations against single blocks.** There is `L`, depending only on `F` and `φ`,
+such that the low-pass truncation `S_N = ∑_{j ≤ N} Δⱼ` fixes the block `Δₖ u` when `k + L ≤ N`, and
+the block `Δₖ` annihilates `S_N u` when `N + L ≤ k`. -/
 theorem exists_sum_littlewoodPaleyBlock_littlewoodPaleyBlock :
     ∃ L : ℕ, ∀ k N : ℕ,
       (k + L ≤ N → ∀ u : 𝓢'(E, F),
@@ -740,9 +739,9 @@ theorem exists_sum_littlewoodPaleyBlock_littlewoodPaleyBlock :
       omega
     simpa using DFunLike.congr_fun (hL j k hjk).2 u
 
-/-- **Window-sum formula for low-pass truncation remainders.** There is `L`, depending only on `φ`,
-such that for every `k` and `N`, the block `Δₖ (u - ∑_{j < N} Δⱼ u)` is the finite window sum of
-`Δₖ Δⱼ u` over `k - L ≤ j < k + L` with `N ≤ j`. -/
+/-- **Window-sum formula for low-pass truncation remainders.** There is `L`, depending only on `F`
+and `φ`, such that for every `k` and `N`, the block `Δₖ (u - ∑_{j < N} Δⱼ u)` is the finite window
+sum of `Δₖ Δⱼ u` over `k - L ≤ j < k + L` with `N ≤ j`. -/
 theorem exists_littlewoodPaleyBlock_sub_sum_range_eq :
     ∃ L : ℕ, ∀ (N k : ℕ) (u : 𝓢'(E, F)),
       littlewoodPaleyBlock F φ k (u - ∑ j ∈ Finset.range N, littlewoodPaleyBlock F φ j u) =
@@ -780,16 +779,12 @@ theorem exists_littlewoodPaleyBlock_sub_sum_range_eq :
   · simp [hj, not_le.2 hj]
   · simp [hj, not_lt.2 hj]
 
-/-- The Littlewood–Paley blocks commute with every Fourier multiplier of temperate growth. -/
-theorem littlewoodPaleyBlock_fourierMultiplierCLM_comm {g : E → ℂ} (hg : g.HasTemperateGrowth)
-    (j : ℕ) (u : 𝓢'(E, F)) :
+/-- The Littlewood–Paley blocks commute with every Fourier multiplier. -/
+theorem littlewoodPaleyBlock_fourierMultiplierCLM_comm (g : E → ℂ) (j : ℕ) (u : 𝓢'(E, F)) :
     littlewoodPaleyBlock F φ j (fourierMultiplierCLM F g u) =
       fourierMultiplierCLM F g (littlewoodPaleyBlock F φ j u) := by
   rw [littlewoodPaleyBlock_apply, littlewoodPaleyBlock_apply,
-    fourierMultiplierCLM_fourierMultiplierCLM_apply hg
-      (φ.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley j),
-    fourierMultiplierCLM_fourierMultiplierCLM_apply
-      (φ.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley j) hg, mul_comm]
+    fourierMultiplierCLM_fourierMultiplierCLM_comm]
 
 /-- **The Littlewood–Paley blocks commute with translations**: `Δⱼ (T (· + a)) = (Δⱼ T) (· + a)`. -/
 theorem littlewoodPaleyBlock_compCLM_addRight (j : ℕ) (a : E)
@@ -805,15 +800,14 @@ theorem littlewoodPaleyBlock_comm (j k : ℕ) (u : 𝓢'(E, F)) :
     littlewoodPaleyBlock F φ j (littlewoodPaleyBlock F φ k u) =
       littlewoodPaleyBlock F φ k (littlewoodPaleyBlock F φ j u) := by
   simp only [littlewoodPaleyBlock_apply φ k]
-  exact littlewoodPaleyBlock_fourierMultiplierCLM_comm φ
-    (φ.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley k) j u
+  exact littlewoodPaleyBlock_fourierMultiplierCLM_comm φ _ j u
 
 /-- The Littlewood–Paley blocks commute with the Bessel potentials `J^s`. -/
 theorem littlewoodPaleyBlock_besselPotential_comm (s : ℝ) (j : ℕ) (u : 𝓢'(E, F)) :
     littlewoodPaleyBlock F φ j (besselPotential E F s u) =
       besselPotential E F s (littlewoodPaleyBlock F φ j u) := by
   simp only [besselPotential]
-  exact littlewoodPaleyBlock_fourierMultiplierCLM_comm φ (by fun_prop) j u
+  exact littlewoodPaleyBlock_fourierMultiplierCLM_comm φ _ j u
 
 /-- Littlewood–Paley blocks commute with post-composition by a continuous linear map on the fiber:
 `Δⱼ` acts on test functions, whereas `L` acts on values. -/
@@ -928,8 +922,8 @@ theorem littlewoodPaleyBlock_postcomp_eq_compLp {G : Type*} [NormedAddCommGroup 
   rw [PointwiseConvergenceCLM.postcomp_apply_apply, Lp.toTemperedDistribution_compLp_apply]
 
 /-- **The Littlewood–Paley blocks are bounded on `Lᵖ` uniformly in `j`.** There is `C`, depending
-only on `φ`, such that for every `1 ≤ p ≤ ∞`, every `j` and every `f ∈ Lᵖ`, the block `Δⱼ f` is a
-function in `Lᵖ` with `‖Δⱼ f‖_p ≤ C ‖f‖_p`. -/
+only on `F` and `φ`, such that for every `1 ≤ p ≤ ∞`, every `j` and every `f ∈ Lᵖ`, the block `Δⱼ f`
+is a function in `Lᵖ` with `‖Δⱼ f‖_p ≤ C ‖f‖_p`. -/
 theorem exists_littlewoodPaleyBlock_eq_and_norm_le [CompleteSpace F] :
     ∃ C : ℝ, ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℕ) (f : Lp F p (volume : Measure E)),
       ∃ g : Lp F p (volume : Measure E),
@@ -945,8 +939,8 @@ theorem exists_littlewoodPaleyBlock_eq_and_norm_le [CompleteSpace F] :
   exact ⟨g, hg, hgf.trans (mul_le_mul_of_nonneg_right hK (norm_nonneg f))⟩
 
 /-- **The enlarged Littlewood–Paley blocks are bounded on `Lᵖ` uniformly in `j` and `p`.** For
-every width `L`, there is `C ≥ 0`, depending only on `φ` and `L`, such that for every `1 ≤ p ≤ ∞`,
-every `j`, and every `f ∈ Lᵖ`, the enlarged block `Δ'ⱼ f` is a function in `Lᵖ` with
+every width `L`, there is `C ≥ 0`, depending only on `F`, `φ` and `L`, such that for every
+`1 ≤ p ≤ ∞`, every `j`, and every `f ∈ Lᵖ`, the enlarged block `Δ'ⱼ f` is a function in `Lᵖ` with
 `‖Δ'ⱼ f‖_p ≤ C ‖f‖_p`. -/
 theorem exists_enlargedLittlewoodPaleyBlock_eq_and_norm_le [CompleteSpace F] (L : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℕ) (f : Lp F p (volume : Measure E)),
@@ -1074,7 +1068,7 @@ theorem ae_eq_convolution_of_littlewoodPaleyBlock_eq [CompleteSpace F] (j : ℕ)
 open ContinuousLinearMap in
 open scoped Convolution in
 /-- **The commutator of a Littlewood–Paley block with a Lipschitz function gains one
-derivative.** There is `C`, depending only on `φ`, with the following property. Let
+derivative.** There is `C`, depending only on `F` and `φ`, with the following property. Let
 `1 ≤ p, q, r, s ≤ ∞`, let `f : E → ℂ` be `K`-Lipschitz, and let `g ∈ Lᵖ` be such that `f • g` is in
 `Lᵠ`, represented by `fg`. If `u ∈ Lʳ` and `w ∈ Lˢ` are the functions `Δⱼ g` and `Δⱼ (f • g)`
 (for instance with `r = p` and `s = q`, by
@@ -1113,23 +1107,26 @@ theorem exists_eLpNorm_littlewoodPaleyBlock_smul_sub_smul_le [CompleteSpace F] :
         ring
 
 /-- **Bernstein's inequality for the Littlewood–Paley blocks.** For `1 ≤ p ≤ r ≤ ∞` there is `C`,
-depending only on `E`, `F`, `p`, `r` and `φ`, with the following property. If the block `Δⱼ u` of
-a tempered distribution is an `Lᵖ` function `f`, then it is also an `Lʳ` function `g`, with
+depending only on `E`, `p`, `r` and `φ`, with the following property. If the block `Δⱼ u` of a
+tempered distribution with values in any complex Banach space `F` is an `Lᵖ` function `f`, then it
+is also an `Lʳ` function `g`, with
 
 `‖g‖_r ≤ C 2^{j n (1/p - 1/r)} ‖f‖_p`,
 
 where `n` is the dimension of `E` and `1/∞ = 0`. The Fourier transform of the block is carried by
 the ball of radius `2^j φ.rOut`, so this is Bernstein's inequality at that radius. -/
-theorem exists_littlewoodPaleyBlock_eq_and_norm_le_of_le [CompleteSpace F] {p r : ℝ≥0∞}
-    [Fact (1 ≤ p)] [Fact (1 ≤ r)] (hpr : p ≤ r) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (j : ℕ) (u : 𝓢'(E, F)) (f : Lp F p (volume : Measure E)),
+theorem exists_littlewoodPaleyBlock_eq_and_norm_le_of_le {p r : ℝ≥0∞} [Fact (1 ≤ p)]
+    [Fact (1 ≤ r)] (hpr : p ≤ r) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+      (j : ℕ) (u : 𝓢'(E, F)) (f : Lp F p (volume : Measure E)),
       littlewoodPaleyBlock F φ j u = f → ∃ g : Lp F r (volume : Measure E),
         littlewoodPaleyBlock F φ j u = g ∧
           ‖g‖ ≤ C * 2 ^ (Module.finrank ℝ E * (p.toReal⁻¹ - r.toReal⁻¹) * j) * ‖f‖ := by
   obtain ⟨C, hC, hB⟩ :=
-    TauCeti.exists_eq_and_norm_le_of_isVanishingOn_fourier (E := E) (F := F) hpr
+    TauCeti.exists_eq_and_norm_le_of_isVanishingOn_fourier (E := E) hpr
   set a : ℝ := Module.finrank ℝ E * (p.toReal⁻¹ - r.toReal⁻¹)
-  refine ⟨C * φ.rOut ^ a, mul_nonneg hC (Real.rpow_nonneg φ.rOut_pos.le a), fun j u f hf ↦ ?_⟩
+  refine ⟨C * φ.rOut ^ a, mul_nonneg hC (Real.rpow_nonneg φ.rOut_pos.le a),
+    fun {F} _ _ _ j u f hf ↦ ?_⟩
   -- Bernstein's inequality without derivatives, at the radius `2^j φ.rOut` carrying `Δⱼ u`.
   obtain ⟨g, hg, hgf⟩ := hB (mul_pos (pow_pos two_pos j) φ.rOut_pos) f
     (hf ▸ isVanishingOn_fourier_littlewoodPaleyBlock φ j u)
@@ -1187,7 +1184,7 @@ theorem littlewoodPaleyBlockLp_ae_eq_fourierMultiplierCLM {p : ℝ≥0∞} [Fact
       (φ.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley j) hψ, ← hm']
 
 /-- **The Littlewood–Paley blocks of an `L²` function are square summable.** There is `C ≥ 0`,
-depending only on `φ`, such that the blocks `Δⱼ f` of every `f ∈ L²` are `L²` functions with
+depending only on `H` and `φ`, such that the blocks `Δⱼ f` of every `f ∈ L²` are `L²` functions with
 `∑ⱼ ‖Δⱼ f‖² ≤ C ‖f‖²`. -/
 theorem exists_littlewoodPaleyBlock_eq_and_sum_norm_sq_le :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ f : Lp H 2 (volume : Measure E), ∃ g : ℕ → Lp H 2 (volume : Measure E),
@@ -1202,9 +1199,9 @@ theorem exists_littlewoodPaleyBlock_eq_and_sum_norm_sq_le :
     (φ.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley j) (hm j)
 
 /-- **Almost orthogonality of `L²` blocks.** Let `Δ` and `Δ'` be the Littlewood–Paley blocks built
-from `φ` and `φ'`. There is `L`, depending only on `φ` and `φ'`, such that if the block `Δᵢ u` of a
-tempered distribution `u` is an `L²` function `f` and the block `Δ'ₖ v` of a tempered distribution
-`v` is an `L²` function `g`, then `⟪f, g⟫ = 0` whenever `i + L ≤ k`. -/
+from `φ` and `φ'`. There is `L`, depending only on `H`, `φ` and `φ'`, such that if the block `Δᵢ u`
+of a tempered distribution `u` is an `L²` function `f` and the block `Δ'ₖ v` of a tempered
+distribution `v` is an `L²` function `g`, then `⟪f, g⟫ = 0` whenever `i + L ≤ k`. -/
 theorem exists_inner_eq_zero_of_littlewoodPaleyBlock_eq (φ' : ContDiffBump (0 : E)) :
     ∃ L : ℕ, ∀ {u v : 𝓢'(E, H)} {i k : ℕ} {f g : Lp H 2 (volume : Measure E)},
       littlewoodPaleyBlock H φ i u = f → littlewoodPaleyBlock H φ' k v = g → i + L ≤ k →
@@ -1253,8 +1250,8 @@ theorem exists_inner_eq_zero_of_littlewoodPaleyBlock_eq (φ' : ContDiffBump (0 :
   rw [← hTf, ← hTs.adjoint_eq, ContinuousLinearMap.adjoint_inner_left, hTg, inner_zero_right]
 
 /-- **A tempered distribution with square-summable `L²` blocks is an `L²` function.** There is
-`C`, depending only on `φ`, such that if every block `Δⱼ v` of `v ∈ 𝓢'` is an `L²` function `gⱼ`
-with `∑ⱼ ‖gⱼ‖² < ∞`, then `v = ∑ⱼ gⱼ` is an `L²` function `f` with `‖f‖² ≤ C ∑ⱼ ‖gⱼ‖²`. -/
+`C`, depending only on `H` and `φ`, such that if every block `Δⱼ v` of `v ∈ 𝓢'` is an `L²` function
+`gⱼ` with `∑ⱼ ‖gⱼ‖² < ∞`, then `v = ∑ⱼ gⱼ` is an `L²` function `f` with `‖f‖² ≤ C ∑ⱼ ‖gⱼ‖²`. -/
 theorem exists_eq_and_norm_sq_le_of_littlewoodPaleyBlock_eq :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (v : 𝓢'(E, H)) (g : ℕ → Lp H 2 (volume : Measure E)),
       (∀ j, littlewoodPaleyBlock H φ j v = g j) → Summable (fun j ↦ ‖g j‖ ^ 2) →

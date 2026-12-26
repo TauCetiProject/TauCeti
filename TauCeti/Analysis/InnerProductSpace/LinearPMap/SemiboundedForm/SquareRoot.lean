@@ -22,8 +22,12 @@ nonnegative, and `q` is recovered from its square root: the form domain of `q` i
 
 (`TauCeti.SemiboundedForm.domain_eq_domain_sqrtPosPart_subScalar`,
 `TauCeti.SemiboundedForm.form_eq_inner_sqrtPosPart_subScalar`). For a nonnegative form, `γ = 0`
-gives the domain of `A ^ (1 / 2)` and the value `⟪A ^ (1 / 2) u, A ^ (1 / 2) v⟫`. No compactness is
-assumed. The square root is the one of the spectral calculus, `LinearPMap.sqrtPosPart`.
+gives the domain of `A ^ (1 / 2)` and the value `⟪A ^ (1 / 2) u, A ^ (1 / 2) v⟫`. When the
+operator of `q` is known through an equation `q.operator hd = A`, use
+`TauCeti.SemiboundedForm.domain_eq_domain_sqrtPosPart_of_operator_eq`,
+`TauCeti.SemiboundedForm.form_eq_inner_sqrtPosPart_of_operator_eq` and
+`TauCeti.SemiboundedForm.norm_sq_sqrtPosPart_of_operator_eq`. No compactness is assumed.
+The square root is the one of the spectral calculus, `LinearPMap.sqrtPosPart`.
 
 Conversely, for a self-adjoint `A` with lower bound `γ`, the right-hand side is a closed form that
 represents `A` (`IsSelfAdjoint.operator_ofLinearPMap_sqrtPosPart_subScalar`).
@@ -163,5 +167,39 @@ theorem norm_sq_sqrtPosPart (h0 : q.IsLowerBound 0) (u : q.domain) :
         ⟨u, domain_eq_domain_sqrtPosPart hq hd h0 ▸ u.property⟩‖ ^ 2 = re (q.form u u) := by
   simpa using
     (re_form_self_of_eq_ofLinearPMap (eq_ofLinearPMap_sqrtPosPart hq hd h0) u _).symm
+
+section OperatorEq
+
+variable {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) (h : q.operator hd = A)
+
+include hq h
+
+/-- The form domain of a nonnegative closed form with `q.operator hd = A` is `D(A ^ (1 / 2))`. -/
+theorem domain_eq_domain_sqrtPosPart_of_operator_eq (h0 : q.IsLowerBound 0) :
+    q.domain = (A.sqrtPosPart hA).domain := by
+  subst h
+  exact domain_eq_domain_sqrtPosPart hq hd h0
+
+/-- A nonnegative closed form with `q.operator hd = A` is `q u v = ⟪A ^ (1 / 2) u, A ^ (1 / 2) v⟫`.
+-/
+theorem form_eq_inner_sqrtPosPart_of_operator_eq (h0 : q.IsLowerBound 0) (u v : q.domain) :
+    q.form u v =
+      ⟪A.sqrtPosPart hA
+          ⟨u, (domain_eq_domain_sqrtPosPart_of_operator_eq hq hd hA h h0).le u.property⟩,
+        A.sqrtPosPart hA
+          ⟨v, (domain_eq_domain_sqrtPosPart_of_operator_eq hq hd hA h h0).le v.property⟩⟫_ℂ := by
+  subst h
+  exact form_eq_inner_sqrtPosPart hq hd h0 u v
+
+/-- The norm of the square root for a nonnegative closed form with `q.operator hd = A`:
+`‖A ^ (1 / 2) u‖ ^ 2 = re (q u u)`. -/
+theorem norm_sq_sqrtPosPart_of_operator_eq (h0 : q.IsLowerBound 0) (u : q.domain) :
+    ‖A.sqrtPosPart hA
+        ⟨u, (domain_eq_domain_sqrtPosPart_of_operator_eq hq hd hA h h0).le u.property⟩‖ ^ 2 =
+      re (q.form u u) := by
+  subst h
+  exact norm_sq_sqrtPosPart hq hd h0 u
+
+end OperatorEq
 
 end TauCeti.SemiboundedForm

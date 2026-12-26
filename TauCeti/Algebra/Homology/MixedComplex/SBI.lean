@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.HomologySequenceLemmas
 public import TauCeti.Algebra.Homology.Embedding.Restriction.Surjective
 public import TauCeti.Algebra.Homology.MixedComplex.Cyclic.Basic
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
 /-!
 # Connes' `SBI` exact sequence
@@ -43,8 +44,9 @@ isomorphism in degree `0` and an epimorphism in degree `1`.
   `TauCeti.MixedComplex.exact_cyclicHomologyS_cyclicHomologyB`,
   `TauCeti.MixedComplex.exact_cyclicHomologyB_homologyMap_toCyclic`: exactness of the `SBI`
   sequence at `HC_n(M)`, at `HC_{n - 2}(M)` and at `HH_{n - 1}(M)`.
-* `TauCeti.MixedComplex.liftCycles_homologyπ_cyclicHomologyS`: `S` sends the class of a cycle `z`
-  to the class of `u z`.
+* `TauCeti.MixedComplex.liftCycles_homologyπ_cyclicHomologyS`,
+  `TauCeti.MixedComplex.homologyπ_cyclicHomologyS`: `S` sends the class of a cycle `z` to the
+  class of `u z`.
 * `TauCeti.MixedComplex.liftCycles_homologyπ_cyclicHomologyB`: the connecting map sends the class
   of a cycle `z` to the class of `B z_0`.
 * `TauCeti.MixedComplex.cyclicS_naturality`, `TauCeti.MixedComplex.cyclicHomologyS_naturality`,
@@ -274,6 +276,17 @@ theorem liftCycles_homologyπ_cyclicHomologyS {n : ℤ} {A : C} (z : A ⟶ M.cyc
   congr 2
   -- the transport along `n + -2 = n - 2` is the identity by definition
   exact Category.comp_id _
+
+/-- The map `S : HC_n(M) ⟶ HC_{n - 2}(M)` of Connes' `SBI` sequence, on the class of the universal
+cycle of `CC(M)_n`: it is the class of its image under multiplication by `u`. -/
+@[reassoc]
+theorem homologyπ_cyclicHomologyS (n : ℤ) :
+    M.cyclic.homologyπ n ≫ M.cyclicHomologyS n =
+      M.cyclic.liftCycles (M.cyclic.iCycles n ≫ M.cyclicS.f n) (n - 3) (by simp; omega)
+          (M.comp_cyclicS_f_d_eq_zero _ (by simp)) ≫
+        M.cyclic.homologyπ (n - 2) := by
+  have := M.liftCycles_homologyπ_cyclicHomologyS (M.cyclic.iCycles n) (by simp)
+  rwa [HomologicalComplex.liftCycles_iCycles, Category.id_comp] at this
 
 /-- If `M` vanishes in negative degrees, so does `HC(M)`. -/
 lemma isZero_cyclic_homology_of_neg (hM : ∀ n < 0, IsZero (M.complex.X n)) {n : ℤ}

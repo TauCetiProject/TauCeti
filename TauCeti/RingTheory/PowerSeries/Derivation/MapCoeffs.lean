@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Derivative
+public import TauCeti.RingTheory.PowerSeries.Operator
 
 /-!
 # Coefficientwise derivations of formal power series
@@ -15,6 +16,7 @@ This is the formal power series analogue of `Derivation.mapCoeffs` in
 
 A derivation of the coefficient algebra extends coefficientwise to the entire formal power
 series algebra. The extension satisfies the Leibniz rule and commutes with formal differentiation.
+It is the action of a constant power series of operators (`Derivation.endEquiv_C_apply`).
 No convergence, rank, or characteristic assumption is required.
 -/
 
@@ -96,5 +98,19 @@ theorem mapCoeffsPowerSeries_derivative (D : Derivation R A A) (f : PowerSeries 
   simp only [coeff_mapCoeffsPowerSeries, coeff_derivative]
   simp only [← Nat.cast_add_one]
   rw [mul_comm, ← nsmul_eq_mul, map_nsmul, nsmul_eq_mul, mul_comm]
+
+/-- The constant series `D` of operators acts on `A⟦X⟧` as the coefficientwise extension of the
+derivation `D`. -/
+theorem endEquiv_C_apply (D : Derivation R A A) (f : A⟦X⟧) :
+    endEquiv R A (C (D : Module.End R A)) f = D.mapCoeffsPowerSeries f := by
+  ext n
+  rw [coeff_endEquiv_C_apply, coeff_mapCoeffsPowerSeries, coeFn_coe]
+
+/-- The coefficientwise extensions of commuting derivations to `A⟦X⟧` commute. -/
+theorem pairwise_commute_endEquiv_C {ι : Type*} {d : ι → Derivation R A A}
+    (hd : Pairwise fun i j ↦ Commute (d i : Module.End R A) (d j)) :
+    Pairwise fun i j ↦ Commute (endEquiv R A (C (d i : Module.End R A)))
+      (endEquiv R A (C (d j : Module.End R A))) :=
+  fun _ _ h ↦ ((hd h).map C).map (endEquiv R A)
 
 end Derivation

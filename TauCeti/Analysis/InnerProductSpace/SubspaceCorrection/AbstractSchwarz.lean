@@ -375,10 +375,11 @@ theorem spectrum_schwarz_subset {Rt : ∀ i, Vi i →L[ℝ] V} {C₀ ω : ℝ}
     {ε : Matrix (Fin N) (Fin N) ℝ} (h₀ : IsStableDecomposition Rt C₀)
     (hε : IsStrengthenedCauchySchwarz Rt ε) (hω : IsLocallyStable Rt ω) :
     spectrum ℝ (∑ i, schwarzOp Rt i) ⊆ Set.Icc ((C₀ ^ 2)⁻¹) (ω * (‖ε‖ + 1)) := fun _ hc ↦
-  ⟨ContinuousLinearMap.spectrum_subset_Ici_of_forall_mul_norm_sq_le_inner _
-      h₀.inv_mul_norm_sq_le hc,
-    ContinuousLinearMap.spectrum_subset_Iic_of_forall_inner_le_mul_norm_sq _
-      (schwarz_upper hε hω) hc⟩
+  by simpa only [Set.mem_Icc, Set.mem_ofPred_eq, RCLike.re_to_real] using
+    And.intro (ContinuousLinearMap.spectrum_subset_le_re_of_le_re_inner _
+      (fun u ↦ by simpa only [RCLike.re_to_real] using h₀.inv_mul_norm_sq_le u) hc)
+      (ContinuousLinearMap.spectrum_subset_re_le_of_re_inner_le _
+        (fun u ↦ by simpa only [RCLike.re_to_real] using schwarz_upper hε hω u) hc)
 
 omit [CompleteSpace V] [∀ i, CompleteSpace (Vi i)] in
 /-- Under the strengthened Cauchy–Schwarz inequalities, each diagonal entry `ε k k` is `1`

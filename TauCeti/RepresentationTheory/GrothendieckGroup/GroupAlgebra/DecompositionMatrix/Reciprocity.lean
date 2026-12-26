@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.Hom
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMatrix.Basic
 import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.RepresentationTheory.AsModule.Projective
 import TauCeti.RepresentationTheory.BaseChange.Intertwiner
 import TauCeti.RepresentationTheory.GroupAlgebra.ProjectiveLift
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Semisimple
@@ -45,6 +46,7 @@ side of this computation is `TauCeti.transpose_mul_decompositionMatrix_apply_of_
 * `TauCeti.decompositionMatrix_eq_finrank_intertwiningMap`: decomposition numbers are
   multiplicities in projective lifts.
 * `TauCeti.character_baseChange_eq_sum_decompositionMatrix_smul`: `Φ i = ∑ c, D c i • χ c`.
+* `TauCeti.trace_eq_sum_decompositionMatrix_smul_trace`: the same identity for traces in `O`.
 * `TauCeti.cartanMatrix_eq_transpose_mul_decompositionMatrix`: `C = Dᵀ D`.
 
 ## References
@@ -132,6 +134,32 @@ theorem character_baseChange_eq_sum_decompositionMatrix_smul {ι : Type*} {S : �
       ∑ c, decompositionMatrix ρ S c i • (Representation.baseChange K (ρ c)).character := by
   rw [Representation.character_eq_sum_finrank_intertwiningMap_nsmul _ hρ hcomp hendK]
   simp only [decompositionMatrix_eq_finrank_intertwiningMap K ρ hend ξ e hf, natCast_zsmul]
+
+include hρ hcomp hendK in
+/-- **Projective characters over `O`**: `Φ i = ∑ c, D c i • χ c` as an identity of traces in `O`.
+This is `TauCeti.character_baseChange_eq_sum_decompositionMatrix_smul` before extension of scalars
+to a field `K` containing `O`. -/
+theorem trace_eq_sum_decompositionMatrix_smul_trace [FaithfulSMul O K] {ι : Type*} {S : ι → Type*}
+    [∀ i, AddCommGroup (S i)] [∀ i, Module (IsLocalRing.ResidueField O) (S i)]
+    [∀ i, Module (IsLocalRing.ResidueField O)[G] (S i)]
+    [∀ i, IsScalarTower (IsLocalRing.ResidueField O) (IsLocalRing.ResidueField O)[G] (S i)]
+    {i : ι} [IsSimpleModule (IsLocalRing.ResidueField O)[G] (S i)]
+    (hend : Module.finrank (IsLocalRing.ResidueField O)
+      (Module.End (IsLocalRing.ResidueField O)[G] (S i)) = 1)
+    {X : Type u} [AddCommGroup X] [Module O X] [Module.Finite O X]
+    (ξ : Representation O G X) [Module.Projective O[G] ξ.asModule]
+    {Y : Type*} [AddCommGroup Y] [Module (IsLocalRing.ResidueField O)[G] Y]
+    (e : (Representation.baseChange (IsLocalRing.ResidueField O) ξ).asModule
+      ≃ₗ[(IsLocalRing.ResidueField O)[G]] Y)
+    {f : Y →ₗ[(IsLocalRing.ResidueField O)[G]] S i} (hf : IsProjectiveCover f) (x : G) :
+    LinearMap.trace O X (ξ x) =
+      ∑ c, decompositionMatrix ρ S c i • LinearMap.trace O (L c) (ρ c x) := by
+  have := ξ.free_of_projective_asModule
+  apply FaithfulSMul.algebraMap_injective O K
+  simpa only [Finset.sum_apply, Pi.smul_apply, map_sum, map_zsmul,
+      Representation.character_baseChange_eq_algebraMap_trace]
+    using congrFun (character_baseChange_eq_sum_decompositionMatrix_smul K ρ hρ hcomp hendK hend
+      ξ e hf) x
 
 open scoped ModuleCat.Algebra in
 include hρ hcomp hendK in

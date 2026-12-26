@@ -13,6 +13,7 @@ public import Mathlib.GroupTheory.Coset.Basic
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.Index
 import Mathlib.GroupTheory.OrderOfElement
+import TauCeti.Algebra.Group.Subgroup.MulOpposite
 
 /-!
 # Evaluating the decomposition of a group into cosets and a subgroup
@@ -86,7 +87,10 @@ isomorphism of groups, and under translation:
   `QuotientGroup.mk_inv_out_quotientRightRelEquivQuotientLeftRel_symm`: the inverse of the chosen
   representative of the right coset matching `q` lies in `q`; and
   `QuotientGroup.quotientRightRelEquivQuotientLeftRel_symm_smul`: translating `q` by `g⁻¹` moves
-  the matching right coset to that of the representative times `g`.
+  the matching right coset to that of the representative times `g`. Along this equivalence,
+  `QuotientGroup.sum_rightRel_out_eq_sum_out_inv` rewrites the sum of a left `H`-invariant function
+  over the chosen representatives of the right cosets as the sum over the left cosets of its values
+  at the inverses of their chosen representatives.
 
 All of these have additive versions. The tower-coordinate reconstruction rules retain the inverse
 laws after the coordinate maps themselves have been evaluated on quotients. Finally,
@@ -160,7 +164,6 @@ namespace Subgroup
 /-- Every left-coset equivalence class of a finite subgroup is finite. -/
 theorem finite_leftRel {G : Type*} [Group G] (K : Subgroup G) [Finite K] (x : G) :
     {y | QuotientGroup.leftRel K y x}.Finite := by
-  let : Finite K.op := Finite.of_equiv K K.equivOp
   simpa only [QuotientGroup.leftRel, MulAction.orbitRel_apply, Set.ofPred_mem_eq] using
     (Finite.finite_mulAction_orbit (M := K.op) x)
 
@@ -647,6 +650,23 @@ the negative of its chosen representative. -/]
 theorem quotientRightRelEquivQuotientLeftRel_apply (q : Quotient (rightRel H)) :
     quotientRightRelEquivQuotientLeftRel H q = (q.out⁻¹ : G) := by
   rw [← quotientRightRelEquivQuotientLeftRel_mk, Quotient.out_eq']
+
+/-- **Summing over right cosets through left cosets.** The sum over the chosen representatives of
+the right cosets of `H` of a function invariant under left multiplication by `H` is the sum over
+the left cosets of its values at the inverses of their chosen representatives: the right coset
+`H x` is matched with the left coset `x⁻¹ H`. -/
+@[to_additive /-- **Summing over right cosets through left cosets.** The sum over the chosen
+representatives of the right cosets of `H` of a function invariant under left addition of `H` is
+the sum over the left cosets of its values at the negatives of their chosen representatives: the
+right coset `H + x` is matched with the left coset `-x + H`. -/]
+theorem sum_rightRel_out_eq_sum_out_inv {X : Type*} [AddCommMonoid X] (H : Subgroup G)
+    [Fintype (Quotient (rightRel H))] [Fintype (G ⧸ H)] (f : G → X)
+    (hf : ∀ h ∈ H, ∀ x, f (h * x) = f x) :
+    ∑ q : Quotient (rightRel H), f q.out = ∑ q : G ⧸ H, f q.out⁻¹ :=
+  Fintype.sum_equiv (quotientRightRelEquivQuotientLeftRel H) _ _ fun q ↦ by
+    rw [quotientRightRelEquivQuotientLeftRel_apply,
+      apply_out_mk (f := fun y ↦ f y⁻¹) (fun y h hh ↦ by rw [mul_inv_rev, hf _ (H.inv_mem hh)]),
+      inv_inv]
 
 /-- The inverse of the right-to-left-coset equivalence sends the left coset of `x` to the right
 coset of `x⁻¹`. -/

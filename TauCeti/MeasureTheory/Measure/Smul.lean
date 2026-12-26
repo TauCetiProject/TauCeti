@@ -17,6 +17,8 @@ If `a μ ≤ b μ` for a nonzero measure `μ` and a positive scalar `a`, then `b
 
 * `MeasureTheory.Measure.smul_restrict_le_of_subset`: a scalar multiple of a restricted measure
   stays below the same upper bound when the restriction set shrinks.
+* `MeasureTheory.Measure.measure_inter_eq_zero_of_smul_restrict_le`: if a positive multiple of
+  `μ.restrict s` is at most `ν`, then `μ` gives measure zero to the part in `s` of a `ν`-null set.
 * `MeasureTheory.Measure.pos_of_smul_le_smul`: if `a μ ≤ b μ` for a nonzero measure `μ`, with
   `a > 0`, then `b > 0`.
 -/
@@ -35,6 +37,15 @@ theorem smul_restrict_le_of_subset {α : Type*} [MeasurableSpace α] {μ ν : Me
     {s t : Set α} {a : ℝ≥0∞} (hst : s ⊆ t) (h : a • μ.restrict t ≤ ν) :
     a • μ.restrict s ≤ ν :=
   (smul_le_smul_left a (μ.restrict_mono_set hst)).trans h
+
+/-- If a positive multiple of `μ.restrict s` is at most `ν`, then `μ (s ∩ t) = 0` for every set `t`
+with `ν t = 0`. -/
+theorem measure_inter_eq_zero_of_smul_restrict_le {α : Type*} [MeasurableSpace α]
+    {μ ν : Measure α} {s t : Set α} {a : ℝ≥0∞} (ha : 0 < a) (h : a • μ.restrict s ≤ ν)
+    (ht : ν t = 0) : μ (s ∩ t) = 0 := by
+  rw [inter_comm]
+  exact measure_inter_eq_zero_of_restrict
+    (((absolutelyContinuous_smul ha.ne').trans (absolutelyContinuous_of_le h)) ht)
 
 /-- If `a μ ≤ b μ` for a nonzero measure `μ`, with `a > 0`, then `b > 0`. -/
 theorem pos_of_smul_le_smul {α : Type*} [MeasurableSpace α] {μ : Measure α} {a b : ℝ≥0∞}

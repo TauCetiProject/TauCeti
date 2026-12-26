@@ -41,6 +41,7 @@ angular frequency `k` of a character of `ℂˣ` from its restriction to the unit
 
 ## Main results
 
+* `Complex.div_norm_pow_mul_conj_pow`: `(z / |z|) ^ n * conj (z ^ n) = |z| ^ n`.
 * `TauCeti.existsUnique_eq_expUnitHom_complex`: continuous homomorphisms `ℝ → ℂˣ` are
   exponentials.
 * `TauCeti.realUnitsCharacter_comp_expUnitHom`, `TauCeti.realUnits_ext`: restriction to the
@@ -80,6 +81,7 @@ noncomputable section
 namespace TauCeti
 
 open Complex
+open scoped ComplexConjugate
 
 /-! ### The basic characters -/
 
@@ -117,6 +119,11 @@ def complexAngularCharacter : ℂˣ →ₜ* ℂˣ where
 theorem coe_complexAngularCharacter_apply (z : ℂˣ) :
     (complexAngularCharacter z : ℂ) = (z : ℂ) / (‖(z : ℂ)‖ : ℂ) :=
   (rfl)
+
+/-- The angular factor `(z / |z|) ^ n` cancels the argument of `conj (z ^ n)`, leaving `|z| ^ n`. -/
+theorem _root_.Complex.div_norm_pow_mul_conj_pow (z : ℂ) (n : ℕ) :
+    (z / (‖z‖ : ℂ)) ^ n * conj (z ^ n) = (‖z‖ : ℂ) ^ n := by
+  rw [map_pow, ← mul_pow, div_mul_eq_mul_div, mul_conj', sq, mul_self_div_self]
 
 /-! ### Characters of `ℝˣ` -/
 

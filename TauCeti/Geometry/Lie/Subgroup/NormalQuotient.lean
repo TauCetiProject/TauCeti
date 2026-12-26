@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Lie.Subgroup.Differential
 public import TauCeti.Geometry.Lie.Subgroup.Quotient
 import TauCeti.Algebra.Lie.Quotient
 import TauCeti.Geometry.Lie.FundamentalVectorField.OrbitMap
+import TauCeti.Geometry.Lie.Subgroup.Quotient.LieAlgebra
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Manifold.Algebra.LieGroup
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
@@ -222,51 +223,18 @@ theorem lieMap_quotientMkSmoothHom_eq_zero_iff [N.Normal] (hN : IsClosed (N : Se
   let _ := quotientChartedSpaceOfIsClosed I hN
   have := lieGroup_quotientOfIsClosed (I := I) hN
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  have := FiniteDimensional.completeSpace ℝ E
-  let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hN
-  let _ := d.chartedSpace
-  let _ := d.lieGroup
-  let e := leftInvariantDerivationLieEquivGroupLieAlgebra
-    (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G))
+  let _ : T2Space (G ⧸ N) := 𝓘(ℝ, QuotientModelSpace I N).t2Space_of_lieGroup ∞
   let e' := leftInvariantDerivationLieEquivGroupLieAlgebra
     (ContMDiffMul.isInteriorPoint (I := 𝓘(ℝ, QuotientModelSpace I N)) (n := ∞) (by simp)
       (1 : G ⧸ N))
-  let eN := leftInvariantDerivationLieEquivGroupLieAlgebra
-    (ContMDiffMul.isInteriorPoint
-      (I := 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) N).toSubmodule)) (n := ∞) (by simp)
-      (1 : N))
-  -- Read at the identity, the Lie maps of `π` and of the inclusion `N → G` are differentials.
+  -- Read at the identity, the Lie map of `π` is the differential of `π`.
   have hπ : e' (lieMap (quotientMkSmoothHom I hN) D) =
-      mfderiv I 𝓘(ℝ, QuotientModelSpace I N) (QuotientGroup.mk : G → G ⧸ N) 1 (e D) :=
+      mfderiv I 𝓘(ℝ, QuotientModelSpace I N) (QuotientGroup.mk : G → G ⧸ N) 1
+        (leftInvariantDerivationLieEquivGroupLieAlgebra
+          BoundarylessManifold.isInteriorPoint D) :=
     leftInvariantDerivationLieEquivGroupLieAlgebra_lieMap (quotientMkSmoothHom I hN) D
-  have hι (Y : LeftInvariantDerivation
-      𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) N).toSubmodule) N) :
-      e (lieMap d.subtypeVal Y) =
-        mfderiv 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) N).toSubmodule) I
-          (fun k : N ↦ 1 * (k : G)) 1 (eN Y) := by
-    -- At the identity, `k ↦ 1 * k` is the inclusion of `N`.
-    rw [mfderiv_congr (funext fun k : N ↦ (one_mul (k : G)).trans (d.subtypeVal_apply k).symm)]
-    exact leftInvariantDerivationLieEquivGroupLieAlgebra_lieMap d.subtypeVal Y
-  -- The kernel of the differential of `π` at the identity is the tangent space of `N`.
-  have hker : mfderiv I 𝓘(ℝ, QuotientModelSpace I N) (QuotientGroup.mk : G → G ⧸ N) 1 (e D) = 0 ↔
-      ∃ w, mfderiv 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) N).toSubmodule) I
-        (fun k : N ↦ 1 * (k : G)) 1 w = e D :=
-    SetLike.ext_iff.1 (ker_mfderiv_quotientMk (I := I) hN 1) (e D)
-  calc lieMap (quotientMkSmoothHom I hN) D = 0
-      ↔ e' (lieMap (quotientMkSmoothHom I hN) D) = 0 := (map_eq_zero_iff e' e'.injective).symm
-    _ ↔ ∃ w, mfderiv 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) N).toSubmodule) I
-          (fun k : N ↦ 1 * (k : G)) 1 w = e D := by rw [hπ]; exact hker
-    _ ↔ ∃ Y, d.lieMapSubtypeVal Y = D := by
-        constructor
-        · rintro ⟨w, hw⟩
-          have h := hι (eN.symm w)
-          rw [LieEquiv.apply_symm_apply, hw] at h
-          exact ⟨eN.symm w, e.injective ((congrArg e (d.lieMapSubtypeVal_apply _)).trans h)⟩
-        · rintro ⟨Y, rfl⟩
-          refine ⟨eN Y, ?_⟩
-          rw [d.lieMapSubtypeVal_apply, hι]
-    _ ↔ D ∈ Lie.lieSubalgebraOfSubgroup (I := I) N :=
-        (LieHom.mem_range _ _).symm.trans (SetLike.ext_iff.1 d.range_lieMapSubtypeVal_eq D)
+  rw [← map_eq_zero_iff e' e'.injective, hπ, leftInvariantDerivationLieEquivGroupLieAlgebra_apply]
+  exact mfderiv_quotientMk_one_eq_zero_iff hN
 
 /-- **The kernel of the Lie map of the projection onto `G ⧸ N` is the Lie algebra of `N`**, as an
 equality of Lie subalgebras of the Lie algebra of `G`. -/

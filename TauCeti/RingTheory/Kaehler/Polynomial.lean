@@ -30,6 +30,30 @@ noncomputable section
 
 open Polynomial
 
+namespace KaehlerDifferential
+
+/-- The basis of the polynomial differential module given by the differential of `X`. -/
+def polynomialBasis (R : Type*) [CommRing R] : Module.Basis Unit R[X] Ω[R[X]⁄R] :=
+  (Module.Basis.singleton Unit R[X]).map (polynomialEquiv R).symm
+
+@[simp]
+theorem polynomialBasis_apply (R : Type*) [CommRing R] (i : Unit) :
+    polynomialBasis R i = D R R[X] X :=
+  (polynomialEquiv R).injective (by simp [polynomialBasis])
+
+@[simp]
+theorem polynomialBasis_repr_apply {R : Type*} [CommRing R] (f : R[X]) (i : Unit) :
+    (polynomialBasis R).repr (D R R[X] f) i = derivative f := by
+  simp [polynomialBasis]
+
+/-- The differential of the variable generates the polynomial differential module. -/
+theorem span_singleton_D_X (R : Type*) [CommRing R] :
+    Submodule.span R[X] {D R R[X] X} = ⊤ := by
+  simpa only [show ⇑(polynomialBasis R) = fun _ ↦ D R R[X] X from
+    funext (polynomialBasis_apply R), Set.range_const] using (polynomialBasis R).span_eq
+
+end KaehlerDifferential
+
 /-- The polynomial differential formula remains valid after enlarging the base ring
 in a scalar tower. -/
 theorem KaehlerDifferential.polynomial_D_apply_of_tower

@@ -20,11 +20,15 @@ import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
 # Local rings on the spectrum of a stalk
 
 The canonical map `Spec 𝒪_{X,x} ⟶ X` identifies local rings at corresponding points.
-Consequently the height of a prime of `𝒪_{X,x}` is the local dimension at its image in `X`.
-Together with `Scheme.range_fromSpecStalk`, this identifies height-one primes of a stalk
-with codimension-one generizations of its point, as needed to pass between local algebra
-and pointwise ramification conditions. Since its stalk maps are isomorphisms, the canonical map
-is flat (`Scheme.flat_fromSpecStalk`).
+Consequently the height of a prime of `𝒪_{X,x}` is the local dimension at its image in `X`, and
+so the codimension of that image (`Scheme.coheight_fromSpecStalk`).
+Together with `Scheme.range_fromSpecStalk`, this identifies the primes of height `c` of a stalk
+with the generizations of codimension `c` of its point (`Scheme.bijOn_fromSpecStalk`). The case
+`c = 1` is needed to pass between local algebra and pointwise ramification conditions. Since its
+stalk maps are isomorphisms, the canonical map is flat (`Scheme.flat_fromSpecStalk`), so the base
+change of a reduced scheme along it is reduced (`Scheme.isReduced_pullback_fromSpecStalk`). A point
+of `X` with values in a local ring whose closed point specialises to `x` factors through
+`Spec 𝒪_{X,x}` (`Scheme.SpecMap_stalkSpecializes_stalkClosedPointTo_fromSpecStalk`).
 
 The local-ring comparison uses Mathlib's
 `isIso_specMap_stalkMap_localization` on an affine neighbourhood.
@@ -99,10 +103,42 @@ theorem height_eq_ringKrullDim_fromSpecStalk (X : Scheme.{u}) (x : X)
   exact (ringKrullDim_eq_of_ringEquiv
     (asIso ((X.fromSpecStalk x).stalkMap q)).commRingCatIsoToRingEquiv).symm
 
+/-- The codimension in `X` of the image of a point of `Spec 𝒪_{X,x}` is the height of the
+corresponding prime. -/
+theorem coheight_fromSpecStalk (X : Scheme.{u}) (x : X) (q : Spec (X.presheaf.stalk x)) :
+    Order.coheight (X.fromSpecStalk x q) = q.asIdeal.height := by
+  have h := X.height_eq_ringKrullDim_fromSpecStalk x q
+  rw [ringKrullDim_stalk_eq_coheight] at h
+  exact_mod_cast h.symm
+
+/-- The primes of height `c` of `𝒪_{X,x}` are the points of codimension `c` of `X` specializing
+to `x`. -/
+theorem bijOn_fromSpecStalk (X : Scheme.{u}) (x : X) (c : ℕ∞) :
+    Set.BijOn (X.fromSpecStalk x) {q | q.asIdeal.height = c}
+      {y | Order.coheight y = c ∧ y ⤳ x} := by
+  refine ⟨fun q hq ↦ ⟨(X.coheight_fromSpecStalk x q).trans hq, range_fromSpecStalk.subset ⟨q, rfl⟩⟩,
+    (X.fromSpecStalk x).isEmbedding.injective.injOn, fun y ⟨hy, hyx⟩ ↦ ?_⟩
+  obtain ⟨q, rfl⟩ := range_fromSpecStalk.superset hyx
+  exact ⟨q, (X.coheight_fromSpecStalk x q).symm.trans hy, rfl⟩
+
 /-- The canonical morphism from the spectrum of a stalk is flat. -/
 instance flat_fromSpecStalk (X : Scheme.{u}) (x : X) : Flat (X.fromSpecStalk x) :=
   Flat.of_stalkMap _ fun q ↦
     RingHom.Flat.of_bijective (ConcreteCategory.bijective_of_isIso ((X.fromSpecStalk x).stalkMap q))
+
+/-- The base change of a reduced scheme to the spectrum of a stalk of the base is reduced. -/
+theorem isReduced_pullback_fromSpecStalk {A S : Scheme.{u}} [IsReduced A] (z : A ⟶ S) (s : S) :
+    IsReduced (pullback z (S.fromSpecStalk s)) :=
+  (pullback.fst z (S.fromSpecStalk s)).isReduced_of_flat_of_surjectiveOnStalks
+
+/-- A point `f` of `S` with values in a local ring whose closed point specialises to `x` factors
+through the spectrum of the stalk at `x`. -/
+theorem SpecMap_stalkSpecializes_stalkClosedPointTo_fromSpecStalk {S : Scheme.{u}}
+    {R : CommRingCat.{u}} [IsLocalRing R] (f : Spec R ⟶ S) {x : S}
+    (h : f (IsLocalRing.closedPoint R) ⤳ x) :
+    Spec.map (S.presheaf.stalkSpecializes h ≫ stalkClosedPointTo f) ≫ S.fromSpecStalk x = f := by
+  rw [Spec.map_comp, Category.assoc, SpecMap_stalkSpecializes_fromSpecStalk,
+    Spec_stalkClosedPointTo_fromSpecStalk]
 
 /-- If the image of `f` consists of generizations of `y`, its base change to `Spec 𝒪_{Y,y}`
 projects isomorphically to the source of `f`. The condition only concerns the image of `f`,
@@ -155,8 +191,7 @@ theorem Hom.isIso_of_isIso_pullback_fromSpecStalk {X Y : Scheme.{u}} (p : X ⟶ 
     let a := pullback.fst p (Y.fromSpecStalk (p x))
     let b := pullback.snd p (Y.fromSpecStalk (p x))
     have : IsIso b := h _
-    have : IsIso (a.stalkMap z) := (ConcreteCategory.isIso_iff_bijective _).mpr
-      ⟨(a.faithfullyFlat_stalkMap z (Flat.stalkMap a z)).injective, a.stalkMap_surjective z⟩
+    have := a.isIso_stalkMap_of_flat_of_surjectiveOnStalks z
     have hc : IsIso ((a ≫ p).stalkMap z) := by
       rw [show a ≫ p = b ≫ Y.fromSpecStalk (p x) from pullback.condition, Hom.stalkMap_comp]
       have hb : IsIso (b.stalkMap z) := (isIso_iff_isIso_stalkMap b).mp inferInstance |>.2 z

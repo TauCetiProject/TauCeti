@@ -102,8 +102,7 @@ theorem unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_range_realify_i
     (unitsLieAlgebraLieEquiv (R := Matrix (n ⊕ n) (n ⊕ n) ℝ)).symm A ∈
         lieSubalgebraOfSubgroup (GeneralLinearGroup.realify n 𝕜).range ↔
       ∃ B : Matrix n n 𝕜, B.realify = A := by
-  rw [unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff
-    (GeneralLinearGroup.isClosed_range_realify n 𝕜)]
+  rw [unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff]
   refine ⟨fun h ↦ ?_, ?_⟩
   · -- The realified matrices form a closed subspace containing the whole exponential line.
     have hA : A ∈ LinearMap.range (realifyLinearMap n n 𝕜) :=

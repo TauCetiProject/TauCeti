@@ -41,12 +41,15 @@ which generators and relations of a finitely presented sheaf are handled locally
   tautological sections `freeSection i`, whose coordinates show that the restriction maps of a
   finite free sheaf are injective wherever those of the sheaf of rings are
   (`TauCeti.SheafOfModules.free_map_injective`);
-* `TauCeti.SheafOfModules.bijective_linearCombination_of_isIso`: if a finite family of sections
-  defines an isomorphism out of a free sheaf, it is a basis of the sections over every object;
+* `TauCeti.SheafOfModules.isIso_freeHomEquiv_symm_iff`: a finite family of sections defines an
+  isomorphism out of a free sheaf exactly when it is a basis of the sections over every object;
 * `TauCeti.SheafOfModules.exists_eq_sum_smul_freeSection`: every section of a finite free sheaf
   is a linear combination of the tautological sections;
 * `TauCeti.SheafOfModules.freeHomEquiv_symm_val_app_sum_smul`: evaluation of the morphism out
   of a free sheaf on such a linear combination;
+* `TauCeti.SheafOfModules.unitHomEquiv_symm_val_app_eq_smul`: for a sheaf of commutative rings, the
+  endomorphism of `unit R` attached to a global section `a` is multiplication by the restrictions
+  of `a`;
 * `TauCeti.SheafOfModules.isIso_unitHomEquiv_symm`: the morphism `unit R ⟶ M` attached to a
   global section `s` is an isomorphism when scalar multiplication on `s` is bijective over every
   object, that is, when `s` is a global basis of `M`.
@@ -162,6 +165,20 @@ lemma unitHomEquiv_symm_val_app {M : _root_.SheafOfModules.{u} R} (s : M.section
     (r : R.obj.obj Y) :
     (M.unitHomEquiv.symm s).val.app Y r = r • s.eval Y :=
   (rfl)
+
+omit [HasWeakSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrpCat.{u}] in
+/-- For a sheaf of commutative rings `S`, the endomorphism of `S` attached to a global section `a`
+is multiplication by the restrictions of `a`. -/
+theorem unitHomEquiv_symm_val_app_eq_smul [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
+    {S : Sheaf J CommRingCat.{u}} (a : (_root_.SheafOfModules.unit (ringCatSheaf S)).sections)
+    {U V : Cᵒᵖ} (f : U ⟶ V) (r : (_root_.SheafOfModules.unit (ringCatSheaf S)).val.obj V) :
+    ((_root_.SheafOfModules.unit (ringCatSheaf S)).unitHomEquiv.symm a).val.app V r =
+      S.obj.map f (a.eval U) • r :=
+  -- by definition the module `unit` over `V` is `S(V)` acting on itself by multiplication, so that
+  -- its scalar multiplication is commutative
+  (unitHomEquiv_symm_val_app a V r).trans
+    ((mul_comm (G := S.obj.obj V) _ _).trans
+      (congrArg (fun s : S.obj.obj V ↦ s • r) (a.property f).symm))
 
 omit [HasWeakSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrpCat.{u}] in
 /-- The morphism `unit R ⟶ M` attached to a global section `s` is an isomorphism as soon as, over
@@ -308,30 +325,33 @@ theorem free_map_injective {W W' : Cᵒᵖ} (f : W ⟶ W') (hf : Function.Inject
   exact hf ((h0 k).trans (map_zero _).symm)
 
 omit [Finite I] in
-/-- **Bases of sections from a free presentation.** If the morphism `free I ⟶ M` defined by a
-finite family of sections `s` of `M` is an isomorphism, then over every object `W` the sections
+/-- **Free presentations and bases of sections.** The morphism `free I ⟶ M` defined by a finite
+family of sections `s` of `M` is an isomorphism exactly when, over every object `W`, the sections
 `s i` form a basis of `M(W)`: the map `(I → R(W)) → M(W)` sending `c` to `∑ i, c i • s i` is
 bijective. -/
-theorem bijective_linearCombination_of_isIso [Fintype I] {M : SheafOfModules.{u} (ringCatSheaf R)}
-    (s : I → M.sections) [hs : IsIso (M.freeHomEquiv.symm s)] (W : Cᵒᵖ) :
-    Function.Bijective (Fintype.linearCombination (R.obj.obj W)
-      (M := PresheafOfModulesOfCommRing.obj (R := R.obj) M.val W) fun k ↦ (s k).eval W) := by
-  have : IsIso ((M.freeHomEquiv.symm s).val.app W) :=
-    Functor.map_isIso (SheafOfModules.forget _ ⋙ PresheafOfModules.evaluation _ W)
-      (M.freeHomEquiv.symm s)
-  have hφ : Function.Bijective ((M.freeHomEquiv.symm s).val.app W) :=
-    (ConcreteCategory.isIso_iff_bijective _).mp inferInstance
+theorem isIso_freeHomEquiv_symm_iff [Fintype I] {M : SheafOfModules.{u} (ringCatSheaf R)}
+    (s : I → M.sections) :
+    IsIso (M.freeHomEquiv.symm s) ↔ ∀ W : Cᵒᵖ,
+      Function.Bijective (Fintype.linearCombination (R.obj.obj W)
+        (M := PresheafOfModulesOfCommRing.obj (R := R.obj) M.val W) fun k ↦ (s k).eval W) := by
   -- Through the basis `freeBasis I W`, the linear combination map is the component at `W` of the
-  -- isomorphism `free I ⟶ M`.
-  have heq : ⇑(Fintype.linearCombination (R.obj.obj W)
+  -- morphism `free I ⟶ M`.
+  have heq (W : Cᵒᵖ) : ⇑(Fintype.linearCombination (R.obj.obj W)
       (M := PresheafOfModulesOfCommRing.obj (R := R.obj) M.val W) fun k ↦ (s k).eval W) =
       (M.freeHomEquiv.symm s).val.app W ∘ (freeBasis (R := R) I W).equivFun.symm := by
     funext c
     simp only [Fintype.linearCombination_apply, Function.comp_apply,
       Module.Basis.equivFun_symm_apply, freeBasis_apply]
     exact (freeHomEquiv_symm_val_app_sum_smul s W c).symm
-  rw [heq]
-  exact hφ.comp (freeBasis (R := R) I W).equivFun.symm.bijective
+  simp only [heq, EquivLike.bijective_comp]
+  refine ⟨fun _ W ↦ (ConcreteCategory.isIso_iff_bijective _).mp
+    (Functor.map_isIso (SheafOfModules.forget _ ⋙ PresheafOfModules.evaluation _ W)
+      (M.freeHomEquiv.symm s)), fun h ↦ ?_⟩
+  have (W : Cᵒᵖ) : IsIso ((M.freeHomEquiv.symm s).val.app W) :=
+    (ConcreteCategory.isIso_iff_bijective _).mpr (h W)
+  rw [← isIso_iff_of_reflects_iso _ (SheafOfModules.forget _)]
+  exact (PresheafOfModules.isoMk (fun W ↦ asIso ((M.freeHomEquiv.symm s).val.app W))
+    fun _ _ f ↦ (M.freeHomEquiv.symm s).val.naturality f).isIso_hom
 
 end SheafOfModules
 

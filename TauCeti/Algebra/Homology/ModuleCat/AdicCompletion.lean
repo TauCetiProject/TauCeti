@@ -247,7 +247,8 @@ theorem isAdicComplete_homology_of_bounded_torsion
   have hi := (hH i).isPrecomplete (Submodule.fg_span_singleton r)
   have hj := ((hH j).bijective (Ideal.mem_span_singleton_self r)).injective
   let e := K.adicCompletionHomologyEquiv h hij hi hj
-  refine (hH i).isAdicComplete_of_bounded_torsion (k := k) fun x hx ↦ ?_
+  refine (hH i).isAdicComplete_span_singleton_of_bounded_torsion_adicCompletion (k := k)
+    fun x hx ↦ ?_
   apply e.injective
   rw [map_smul, map_zero]
   apply ht

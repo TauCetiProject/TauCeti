@@ -50,7 +50,9 @@ determined by its restrictions to the sets of an open cover of `W`
 * `Euclidean.lintegral_weight`, `Euclidean.integral_weight`: `∫ φ d‖V‖ = ∫ φ ∘ π dV`.
 * `Euclidean.weight_restrict`: `‖V⌞A‖ = ‖V‖⌞A`.
 * `Euclidean.isCompact_setOf_coe_fst_mem`: the pairs over a compact subset of `W` form a compact
-  set.
+  set. Conversely a compact set of pairs lies over a ball (`Euclidean.exists_forall_norm_fst_lt`),
+  so bounds on the masses of balls give bounds on the masses of compact sets of pairs
+  (`Euclidean.iSup_measure_ne_top_of_weight_ball_le`).
 * `Euclidean.measurableEmbedding_prodMap_subtypeVal`: the inclusion of `W × G(E, k)` in
   `E × (E →L[ℝ] E)` is a measurable embedding.
 * `Euclidean.weight_lt_top_of_isCompact`: `‖V‖` is finite on the compact subsets of `W`, in
@@ -209,6 +211,15 @@ theorem isCompact_setOf_coe_fst_mem [FiniteDimensional ℝ E] {K : Set E} (hK : 
   isProperMap_fst_of_compactSpace.isCompact_preimage
     (Topology.IsInducing.subtypeVal.isCompact_preimage' hK (by simpa using hKW))
 
+omit [MeasurableSpace E] in
+/-- A compact set of pairs of `W × G(E, k)` lies over a ball about `0`. -/
+theorem exists_forall_norm_fst_lt {K : Set (W × grassmannian ℝ E k)} (hK : IsCompact K) :
+    ∃ R > 0, ∀ q ∈ K, ‖(q.1 : E)‖ < R := by
+  obtain ⟨R, hR, hsub⟩ := ((hK.image continuous_fst).image
+    continuous_subtypeVal).isBounded.subset_ball_lt 0 0
+  exact ⟨R, hR, fun q hq ↦ mem_ball_zero_iff.1
+    (hsub (mem_image_of_mem _ (mem_image_of_mem _ hq)))⟩
+
 variable [BorelSpace E]
 
 /-- The weight of a varifold is finite on the compact subsets of `W`. -/
@@ -222,6 +233,17 @@ theorem weight_ball_ne_top [FiniteDimensional ℝ E] [IsFiniteMeasureOnCompacts 
     (hsW : Metric.closedBall x s ⊆ W) : weight V (Metric.ball x s) ≠ ∞ :=
   ((measure_mono Metric.ball_subset_closedBall).trans_lt
     (weight_lt_top_of_isCompact (isCompact_closedBall x s) hsW)).ne
+
+/-- **Bounds on balls give bounds on compact sets.** If the weights of the varifolds in a set `S`
+have a common finite bound on each ball about `0`, then the varifolds in `S` have a common finite
+bound on each compact set of pairs. -/
+theorem iSup_measure_ne_top_of_weight_ball_le {S : Set (Measure (W × grassmannian ℝ E k))}
+    {c : ℝ → ℝ≥0∞} (hc : ∀ R, c R ≠ ∞) (h : ∀ V ∈ S, ∀ R, weight V (Metric.ball 0 R) ≤ c R)
+    {K : Set (W × grassmannian ℝ E k)} (hK : IsCompact K) : ⨆ V ∈ S, V K ≠ ∞ := by
+  obtain ⟨R, -, hKR⟩ := exists_forall_norm_fst_lt hK
+  refine ne_top_of_le_ne_top (hc R) (iSup₂_le fun V hV ↦ le_trans ?_ (h V hV R))
+  rw [weight_apply measurableSet_ball]
+  exact measure_mono fun q hq ↦ mem_ball_zero_iff.2 (hKR q hq)
 
 /-- A continuous function compactly supported in `W` is integrable against the weight of a
 varifold finite on compact sets. -/

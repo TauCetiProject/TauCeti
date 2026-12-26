@@ -28,6 +28,9 @@ of modifications between their projections (`pi.homMk`, `pi.isoMk`) and are dete
 are (`isEquivalence_piMap_app`), and a family of modifications `m i : f i ⟶ g i` induces their
 product `TauCeti.Stack.piMap₂ m : piMap f ⟶ piMap g`, whose projections are the `m i`
 (`piMap₂_whiskerRight_π`), compatibly with identities and composition (`piMap₂_id`, `piMap₂_comp`).
+Products of transformations respect identities and composition up to isomorphisms with identity
+components (`piMapId`, `piMapComp`). The product commutes with restriction to the slices of `C`
+(`pi.overEquivalence`).
 
 The product of the empty family is the terminal pseudofunctor `TauCeti.Stack.terminal`, whose
 fibers are the category with one object and one morphism: every pseudofunctor has a strong
@@ -57,6 +60,9 @@ The fibers of `pi F` for `I : Type w` and `F i` with values in `Cat.{v', u'}` li
   `isEquivalence_piMap_app`.
 * `TauCeti.Stack.piMap₂`: the product of a family of modifications, with
   `piMap₂_whiskerRight_π`, `piMap₂_id` and `piMap₂_comp`.
+* `TauCeti.Stack.piMapId`, `TauCeti.Stack.piMapComp`: the product of identities and of composites.
+* `TauCeti.Stack.pi.overEquivalence`: the restriction of a product to a slice is the product of the
+  restrictions.
 * `TauCeti.Stack.terminal`: the terminal pseudofunctor, with `terminal.lift`, `terminal.homMk`,
   `terminal.hom_ext` and `terminal.isEquivalence_lift_app`.
 -/
@@ -614,6 +620,97 @@ lemma piMap₂_comp {f g h : ∀ i, F i ⟶ G i} (m : ∀ i, f i ⟶ g i) (n : �
     piMap₂_as_app_app]
   -- The two composites differ only in how their middle object is written.
   rfl
+
+/-! ### Identities, composites and slices -/
+
+variable (F) in
+/-- The product of the identity transformations is the identity, by an isomorphism with identity
+components. -/
+def piMapId : piMap (fun i ↦ 𝟙 (F i)) ≅ 𝟙 (pi F) :=
+  pi.isoMk fun i ↦ piMapCompπ _ i ≪≫ ρ_ _ ≪≫ (λ_ _).symm
+
+@[simp]
+lemma piMapId_hom_as_app (X : LocallyDiscrete Cᵒᵖ) : (piMapId F).hom.as.app X = 𝟙 _ := by
+  ext x
+  funext i
+  simp only [piMapId, pi.isoMk_hom, pi.homMk_as_app_app, Iso.trans_hom, Iso.symm_hom,
+    Pseudofunctor.StrongTrans.homCategory_comp_as_app, piMapCompπ_hom_as_app,
+    Pseudofunctor.StrongTrans.rightUnitor_hom_as_app,
+    Pseudofunctor.StrongTrans.leftUnitor_inv_as_app]
+  -- The unitors of `Cat` have identity components, over objects written differently.
+  exact (Category.id_comp _).trans (Category.id_comp _)
+
+@[simp]
+lemma piMapId_inv_as_app (X : LocallyDiscrete Cᵒᵖ) : (piMapId F).inv.as.app X = 𝟙 _ := by
+  have h := congrArg (fun m ↦ m.as.app X) (piMapId F).hom_inv_id
+  simp only [Pseudofunctor.StrongTrans.homCategory_comp_as_app, piMapId_hom_as_app] at h
+  exact (Category.id_comp _).symm.trans h
+
+variable {H : I → Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{max w v', max w u'}}
+
+/-- The product of composite transformations is the composite of the products, by an isomorphism
+with identity components. -/
+def piMapComp (f : ∀ i, F i ⟶ G i) (g : ∀ i, G i ⟶ H i) :
+    piMap (fun i ↦ f i ≫ g i) ≅ piMap f ≫ piMap g :=
+  pi.isoMk fun i ↦ piMapCompπ _ i ≪≫ (α_ _ _ _).symm ≪≫
+    whiskerRightIso (piMapCompπ f i).symm _ ≪≫ α_ _ _ _ ≪≫
+    whiskerLeftIso _ (piMapCompπ g i).symm ≪≫ (α_ _ _ _).symm
+
+@[simp]
+lemma piMapComp_hom_as_app (f : ∀ i, F i ⟶ G i) (g : ∀ i, G i ⟶ H i) (X : LocallyDiscrete Cᵒᵖ) :
+    (piMapComp f g).hom.as.app X = 𝟙 _ := by
+  ext x
+  funext i
+  simp only [piMapComp, pi.isoMk_hom, pi.homMk_as_app_app, Iso.trans_hom, Iso.symm_hom,
+    whiskerRightIso_hom, whiskerLeftIso_hom, Pseudofunctor.StrongTrans.comp_app,
+    Pseudofunctor.StrongTrans.homCategory_comp_as_app,
+    Pseudofunctor.StrongTrans.whiskerRight_as_app, Pseudofunctor.StrongTrans.whiskerLeft_as_app,
+    Pseudofunctor.StrongTrans.associator_hom_as_app, Cat.associator_hom,
+    Pseudofunctor.StrongTrans.associator_inv_as_app, Cat.associator_inv, piMapCompπ_hom_as_app,
+    piMapCompπ_inv_as_app, Category.comp_id, Category.id_comp]
+  -- The whiskered identities live over components that are only definitionally those of the
+  -- product, so the lemmas on identities apply only up to unfolding.
+  erw [Category.id_comp, Bicategory.id_whiskerRight, Bicategory.whiskerLeft_id, Category.id_comp]
+  rfl
+
+@[simp]
+lemma piMapComp_inv_as_app (f : ∀ i, F i ⟶ G i) (g : ∀ i, G i ⟶ H i) (X : LocallyDiscrete Cᵒᵖ) :
+    (piMapComp f g).inv.as.app X = 𝟙 _ := by
+  have h := congrArg (fun m ↦ m.as.app X) (piMapComp f g).hom_inv_id
+  simp only [Pseudofunctor.StrongTrans.homCategory_comp_as_app, piMapComp_hom_as_app] at h
+  exact (Category.id_comp _).symm.trans h
+
+variable (F) in
+/-- **The product commutes with restriction to a slice**: the restriction of `pi F` to the slice
+over `U` is equivalent to the product of the restrictions of the `F i`, by the transformation whose
+projections are the restrictions of the projections of `pi F`. Both have the fibre
+`∀ i, (F i).obj X.left` over `X : Over U`, and both directions of the equivalence have the identity
+functors of these fibres as components. -/
+@[expose]
+def pi.overEquivalence (U : C) :
+    Bicategory.Equivalence ((pi F).over U) (pi fun i ↦ (F i).over U) :=
+  (pi.lift fun i ↦ (Over.forget U).op.toPseudofunctor.whiskerLeft (pi.π F i)).equivalenceMk
+    (fun X ↦ (Bicategory.Equivalence.id (((pi F).over U).obj X)).inv)
+    (fun X ↦ (Bicategory.Equivalence.id (((pi F).over U).obj X)).unit)
+    (fun X ↦ (Bicategory.Equivalence.id (((pi F).over U).obj X)).counit)
+    fun X ↦ (Bicategory.Equivalence.id (((pi F).over U).obj X)).left_triangle
+
+@[simp]
+lemma pi.overEquivalence_hom (U : C) : (pi.overEquivalence F U).hom =
+    pi.lift fun i ↦ (Over.forget U).op.toPseudofunctor.whiskerLeft (pi.π F i) :=
+  (rfl)
+
+@[simp]
+lemma pi.overEquivalence_inv_app_obj (U : C) (X : LocallyDiscrete (Over U)ᵒᵖ)
+    (x : (pi fun i ↦ (F i).over U).obj X) :
+    ((pi.overEquivalence F U).inv.app X).toFunctor.obj x = x :=
+  (rfl)
+
+@[simp]
+lemma pi.overEquivalence_inv_app_map (U : C) (X : LocallyDiscrete (Over U)ᵒᵖ)
+    {x y : (pi fun i ↦ (F i).over U).obj X} (f : x ⟶ y) :
+    ((pi.overEquivalence F U).inv.app X).toFunctor.map f = f :=
+  (rfl)
 
 end TauCeti.Stack
 

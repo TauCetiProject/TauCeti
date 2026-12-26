@@ -12,8 +12,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Prod.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Group
 public import TauCeti.Geometry.Manifold.Riemannian.Prod.Gradient
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Descent
-import TauCeti.Geometry.Manifold.IntegralCurve.Basic
-import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 
 /-!
 # The metric `dt² + g` on the mapping torus of an isometry
@@ -38,7 +37,7 @@ Hence
 * for every negative gradient trajectory `γ` of `h` on `M` (over any time set) and every `t`, the
   curve `σ ↦ [t, γ σ]` is a negative gradient trajectory of `h_Y` on `Y`
   (`TauCeti.SmoothMappingTorus.isMIntegralCurveOn_mk_neg_mgradient_liftOfInvariant`);
-* every negative gradient trajectory of `h_Y` over an open preconnected time set stays in one fibre
+* every negative gradient trajectory of `h_Y` over a preconnected time set stays in one fibre
   of the projection `Y → ℝ / ℤ`: its coordinate `t` is constant
   (`TauCeti.SmoothMappingTorus.proj_eq_of_isMIntegralCurveOn_neg_mgradient_liftOfInvariant`).
 
@@ -272,15 +271,15 @@ theorem isMIntegralCurve_mk_neg_mgradient_liftOfInvariant
       (isMIntegralCurve_iff_isMIntegralCurveOn.1 hγ)
 
 /-- **Negative gradient trajectories keep `t` constant.** Every negative gradient trajectory of
-the induced function `[t, x] ↦ h x` on the mapping torus over an open preconnected time set `s`
+the induced function `[t, x] ↦ h x` on the mapping torus over a preconnected time set `s`
 stays in one fibre of the projection `Y → ℝ / ℤ`. -/
 theorem proj_eq_of_isMIntegralCurveOn_neg_mgradient_liftOfInvariant
     (hY : IsLocalRiemannianIsometry (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)))
     (hd : ContMDiff I 𝓘(ℝ) 1 h) {Γ : ℝ → SmoothMappingTorus φ} {s : Set ℝ}
     (hΓ : IsMIntegralCurveOn Γ (-mgradient (𝓘(ℝ).prod I) (liftOfInvariant φ h hh)) s)
-    (hs : IsOpen s) (hs' : IsPreconnected s) {σ σ' : ℝ} (hσ : σ ∈ s) (hσ' : σ' ∈ s) :
+    (hs : IsPreconnected s) {σ σ' : ℝ} (hσ : σ ∈ s) (hσ' : σ' ∈ s) :
     proj φ (Γ σ) = proj φ (Γ σ') :=
-  hΓ.apply_eq_of_mfderiv_apply_eq_zero hs hs'
+  hΓ.apply_eq_of_mfderiv_apply_eq_zero hs
     (fun r _ ↦ (contMDiff_proj φ (Γ r)).mdifferentiableAt (by simp))
     (fun r _ ↦ by
       rw [Pi.neg_apply, map_neg, mfderiv_proj_mgradient_liftOfInvariant hh hY hd, neg_zero])
@@ -295,7 +294,7 @@ theorem proj_eq_of_isMIntegralCurve_neg_mgradient_liftOfInvariant
     (hΓ : IsMIntegralCurve Γ (-mgradient (𝓘(ℝ).prod I) (liftOfInvariant φ h hh)))
     (σ σ' : ℝ) : proj φ (Γ σ) = proj φ (Γ σ') :=
   proj_eq_of_isMIntegralCurveOn_neg_mgradient_liftOfInvariant hh hY hd
-    (isMIntegralCurve_iff_isMIntegralCurveOn.1 hΓ) isOpen_univ isPreconnected_univ
+    (isMIntegralCurve_iff_isMIntegralCurveOn.1 hΓ) isPreconnected_univ
     (mem_univ σ) (mem_univ σ')
 
 end Gradient

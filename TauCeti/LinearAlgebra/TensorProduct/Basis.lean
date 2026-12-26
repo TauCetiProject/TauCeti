@@ -7,8 +7,11 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
-import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import Mathlib.LinearAlgebra.Basis.VectorSpace
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Tensor-product basis coordinates
@@ -30,6 +33,8 @@ consists of pure tensors.
   detect equality of tensors with values in any module.
 * `Submodule.tensor_mem_range_iff_forall_tensorComponent_mem`: contractions against a projective
   right factor detect membership in the tensor product with a submodule of the left factor.
+* `Module.Basis.coord_tensorProduct`: the coordinate functionals of a tensor product basis are the
+  images of the tensor products of the coordinate functionals under `TensorProduct.dualDistrib`.
 * `Module.Basis.dualBasis_tensorProduct_apply`: the dual basis of a tensor product basis is the
   image of the tensor products of the dual bases under `TensorProduct.dualDistrib`.
 * `Module.Basis.tensorComponent_coord_sum_tmul`: contracting against a coordinate functional of a
@@ -40,14 +45,26 @@ consists of pure tensors.
   when it kills every coordinate.
 * `Module.Basis.mem_range_lTensor_subtype_iff`: an element of `M ⊗ N` lies in `M ⊗ W` exactly
   when its coordinates in a basis of `M` lie in `W`.
+* `Module.Basis.mem_span_rTensor_of_forall_rTensor_coord_mem`: for a basis of `B` over `A`, an
+  element of `B ⊗[R] M` whose coordinates in `A ⊗[R] M` lie in a submodule `W` lies in the span of
+  the image of `W`.
+* `TauCeti.exists_basis_forall_eq_one_tmul`: a scalar extension to a division ring has a basis
+  of elements `1 ⊗ m`.
 * `TensorProduct.forall_lTensor_eq_zero_iff_mem_range`: for projective `M`, the common kernel of
   the maps `1 ⊗ f_j` is `M ⊗ ⋂ ker f_j`.
 * `Module.Basis.baseChange_reindex`: scalar extension of a basis commutes with reindexing it.
+* `Module.Basis.baseChange_prod`: scalar extension of a product basis is transported to
+  the product of the scalar-extended bases by `TensorProduct.prodRight`.
+* `Module.Basis.baseChange_tensorProduct`: scalar extension of a tensor product basis is
+  transported to the tensor product of the scalar-extended bases.
 * `Module.Basis.baseChange_repr_tmul_basis`, `Module.Basis.baseChange_repr_tmul_eq_smul_mapRange`,
   `Module.Basis.baseChange_repr_one_tmul`, `Module.Basis.baseChange_equivFun_one_tmul`,
   `Module.Basis.baseChange_equivFun_symm_algebraMap`, and
   `Module.Basis.baseChange_repr_symm_single`: coordinates of pure tensors and single-coordinate
   inverses in a base-changed basis.
+* `Module.Basis.mem_range_rTensor_iff`: a tensor of `S ⊗[R] M` lies in the image of `N ⊗[R] M`
+  under `f ⊗ id`, for a linear map `f : N → S`, exactly when its coordinates in a base-changed
+  basis lie in the range of `f`.
 * `Module.Basis.baseChange_map_equivFun_baseChange`: coordinates in the base change of `b.map f`
   of the base change of `f`.
 * `Module.Basis.map_baseChange_repr`: applying a scalar map to a coordinate in a base-changed
@@ -70,6 +87,8 @@ consists of pure tensors.
 * `Module.Basis.baseChange_equivFun_map`: coordinates in `c.baseChange T` of
   `TensorProduct.map σ f` for `σ : S →ₗ[R] T` and `f : M →ₗ[R] N` are obtained by multiplying the
   `σ`-twisted `e.baseChange S`-coordinates by `(LinearMap.toMatrix e c f).map (algebraMap R T)`.
+* `Module.Basis.iterate_map_tensorProduct_apply_eq_smul`: the tensor product of two bases of
+  eigenvectors of the iterates is a basis of eigenvectors, with the products of the eigenvalues.
 * `TauCeti.piTensorEquiv`: coordinates of `(Fin m → R) ⊗[R] (Fin n → R)` in the reindexed tensor
   product of standard bases, storing the `(i, j)` coefficient at `finProdFinEquiv (i, j)`.
 -/
@@ -143,32 +162,6 @@ theorem tensor_eq_of_forall_dualDistrib_eq {P : Type*} [AddCommMonoid P] [Module
 
 end TensorProduct
 
-namespace Submodule
-
-variable {R M N : Type*} [CommRing R]
-  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [Module.Projective R N]
-
-/-- A tensor lies in the tensor product with a submodule exactly when all its contractions
-against linear functionals on the projective right factor lie in that submodule. -/
-theorem tensor_mem_range_iff_forall_tensorComponent_mem (S : Submodule R M) (z : M ⊗[R] N) :
-    z ∈ LinearMap.range (TensorProduct.map S.subtype (LinearMap.id : N →ₗ[R] N)) ↔
-      ∀ f : N →ₗ[R] R, LinearMap.tensorComponent f z ∈ S := by
-  constructor
-  · rintro ⟨w, hw⟩ f
-    rw [← hw]
-    have h := LinearMap.tensorComponent_map f S.subtype (LinearMap.id : N →ₗ[R] N) w
-    rw [LinearMap.comp_id] at h
-    rw [h]
-    exact (LinearMap.tensorComponent f w).property
-  · intro h
-    rw [← LinearMap.rTensor_def, ← rTensor_mkQ, LinearMap.mem_ker]
-    apply TensorProduct.tensor_eq_of_forall_tensorComponent_eq
-    intro f
-    rw [map_zero, LinearMap.tensorComponent_rTensor]
-    simpa only [mkQ_apply, Quotient.mk_eq_zero] using h f
-
-end Submodule
-
 namespace Module.Basis
 
 universe u v w
@@ -222,6 +215,42 @@ theorem mem_range_lTensor_subtype_iff (W : Submodule R N) (x : M ⊗[R] N) :
 
 end EquivFinsuppOfBasisLeft
 
+/-- The coordinate functional of a tensor product of bases at `(i, j)` is the tensor product of the
+coordinate functionals at `i` and at `j`. -/
+theorem coord_tensorProduct {ι κ : Type*} (b : Basis ι R M) (c : Basis κ R N) (i : ι) (j : κ) :
+    (b.tensorProduct c).coord (i, j) =
+      TensorProduct.dualDistrib R M N (b.coord i ⊗ₜ[R] c.coord j) := by
+  ext m n
+  simp [mul_comm]
+
+/-- Let `B` be an algebra over an `R`-algebra `A` with an `A`-basis `e`. If the coordinates in
+`A ⊗[R] M` of an element `y` of `B ⊗[R] M` lie in an `A`-submodule `W`, then `y` is a
+`B`-linear combination of images of elements of `W`. -/
+theorem mem_span_rTensor_of_forall_rTensor_coord_mem {R A B M ι : Type*} [CommSemiring R]
+    [CommSemiring A] [Algebra R A] [CommSemiring B] [Algebra R B] [Algebra A B]
+    [IsScalarTower R A B] [AddCommMonoid M] [Module R M] (e : Module.Basis ι A B)
+    {W : Submodule A (A ⊗[R] M)} {y : B ⊗[R] M}
+    (hy : ∀ i, AlgebraTensorModule.rTensor R M (e.coord i) y ∈ W) :
+    y ∈ Submodule.span B ((IsScalarTower.toAlgHom R A B).toLinearMap.rTensor M '' W) := by
+  classical
+  let κ := AlgebraTensorModule.cancelBaseChange R A B B M
+  -- The coordinates of `κ x` are those of `x` as an element of `B ⊗[A] (A ⊗[R] M)`.
+  have hκ (i : ι) (x : B ⊗[A] (A ⊗[R] M)) :
+      AlgebraTensorModule.rTensor R M (e.coord i) (κ x) = equivFinsuppOfBasisLeft e x i := by
+    induction x with
+    | add x y hx hy => simp only [map_add, add_apply, hx, hy]
+    | tmul b z =>
+      rw [equivFinsuppOfBasisLeft_apply_tmul_apply]
+      induction z with
+      | add x y hx hy => simp only [tmul_add, map_add, smul_add, hx, hy]
+      | tmul a m => simp [κ, smul_tmul', mul_comm]
+  rw [← Submodule.map_cancelBaseChange_baseChange]
+  refine ⟨κ.symm y, ?_, κ.apply_symm_apply y⟩
+  obtain ⟨x, hx⟩ := (e.mem_range_lTensor_subtype_iff W (κ.symm y)).2 fun i ↦ by
+    rw [← hκ, κ.apply_symm_apply]
+    exact hy i
+  exact ⟨x, hx⟩
+
 section DualBasis
 
 variable {ι κ : Type*} [Finite ι] [DecidableEq ι] [Finite κ] [DecidableEq κ]
@@ -230,11 +259,26 @@ variable {ι κ : Type*} [Finite ι] [DecidableEq ι] [Finite κ] [DecidableEq �
 bases under `TensorProduct.dualDistrib`. -/
 theorem dualBasis_tensorProduct_apply (b : Basis ι R M) (c : Basis κ R N) (i : ι) (j : κ) :
     (b.tensorProduct c).dualBasis (i, j) =
-      TensorProduct.dualDistrib R M N (b.dualBasis i ⊗ₜ c.dualBasis j) :=
-  (b.tensorProduct c).ext fun ⟨k, l⟩ ↦ by
-    simp [mul_comm]
+      TensorProduct.dualDistrib R M N (b.dualBasis i ⊗ₜ c.dualBasis j) := by
+  simp only [coe_dualBasis, coord_tensorProduct]
 
 end DualBasis
+
+section Iterate
+
+variable {ι κ : Type*} {σ : R →+* R}
+
+/-- **Tensor products of eigenbases.** If the vectors of the bases `e` and `f` are eigenvectors of
+`Φ ^ n` and `Φ' ^ n`, with `Φ ^ n (e i) = α i • e i` and `Φ' ^ n (f j) = β j • f j`, then the
+vectors of the tensor product basis are eigenvectors of `(Φ ⊗ Φ') ^ n`, with
+`(Φ ⊗ Φ') ^ n (e i ⊗ f j) = (α i * β j) • (e i ⊗ f j)`. -/
+theorem iterate_map_tensorProduct_apply_eq_smul {e : Basis ι R M} {f : Basis κ R N}
+    {Φ : M →ₛₗ[σ] M} {Φ' : N →ₛₗ[σ] N} {n : ℕ} {α : ι → R} {β : κ → R}
+    (he : ∀ i, Φ^[n] (e i) = α i • e i) (hf : ∀ j, Φ'^[n] (f j) = β j • f j) (p : ι × κ) :
+    (TensorProduct.map Φ Φ')^[n] (e.tensorProduct f p) = (α p.1 * β p.2) • e.tensorProduct f p := by
+  rw [tensorProduct_apply', TensorProduct.iterate_map_tmul_eq_smul (he p.1) (hf p.2)]
+
+end Iterate
 
 end Module.Basis
 
@@ -278,6 +322,55 @@ theorem forall_lTensor_eq_zero_iff_mem_range [Module.Projective R M] (f : ι →
 
 end TensorProduct
 
+namespace TauCeti
+
+/-- **The scalar extension of a module to a division ring `K` has a basis of elements `1 ⊗ m`**,
+since these elements span it. -/
+theorem exists_basis_forall_eq_one_tmul (R K M : Type*) [CommSemiring R] [DivisionRing K]
+    [Algebra R K] [AddCommMonoid M] [Module R M] :
+    ∃ (s : Set (K ⊗[R] M)) (b : Module.Basis s K (K ⊗[R] M)), ∀ i, ∃ m : M, b i = 1 ⊗ₜ m := by
+  let := Module.addCommMonoidToAddCommGroup K (M := K ⊗[R] M)
+  have hspan := (span_one_tmul_eq_top (R := R) (A := K) (X := (id : M → M))
+    (by rw [Set.range_id, Submodule.span_univ])).ge
+  exact ⟨_, .ofSpan hspan, fun i ↦
+    (Module.Basis.ofSpan_subset hspan ⟨i, rfl⟩).imp fun _ ↦ Eq.symm⟩
+
+end TauCeti
+
+namespace Submodule
+
+variable {R M N : Type*} [CommSemiring R]
+  [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [Module.Projective R N]
+
+/-- A tensor lies in the tensor product with a submodule exactly when all its contractions
+against linear functionals on the projective right factor lie in that submodule. -/
+theorem tensor_mem_range_iff_forall_tensorComponent_mem (S : Submodule R M) (z : M ⊗[R] N) :
+    z ∈ LinearMap.range (TensorProduct.map S.subtype (LinearMap.id : N →ₗ[R] N)) ↔
+      ∀ f : N →ₗ[R] R, LinearMap.tensorComponent f z ∈ S := by
+  constructor
+  · rintro ⟨w, hw⟩ f
+    rw [← hw]
+    have h := LinearMap.tensorComponent_map f S.subtype (LinearMap.id : N →ₗ[R] N) w
+    rw [LinearMap.comp_id] at h
+    rw [h]
+    exact (LinearMap.tensorComponent f w).property
+  · intro h
+    classical
+    -- Push `z` into `M ⊗ (N →₀ R)`, where membership is read off in a basis, and pull the witness
+    -- back along the retraction of `N →₀ R` onto `N`.
+    obtain ⟨s, hs⟩ := Module.projective_def'.mp (inferInstance : Module.Projective R N)
+    obtain ⟨w, hw⟩ := (Finsupp.basisSingleOne.mem_range_lTensor_subtype_iff S
+      (TensorProduct.comm R M (N →₀ R) (s.lTensor M z))).mpr fun i ↦ by
+        rw [TensorProduct.equivFinsuppOfBasisLeft_apply, LinearMap.rTensor_comm,
+          TensorProduct.lid_comm, ← LinearMap.lTensor_comp_apply]
+        simpa only [LinearMap.tensorComponent_def, LinearMap.comp_apply,
+          LinearEquiv.coe_toLinearMap] using h (Finsupp.basisSingleOne.coord i ∘ₗ s)
+    refine ⟨(Finsupp.linearCombination R id).lTensor S (TensorProduct.comm R _ _ w), ?_⟩
+    rw [← LinearMap.rTensor_def, ← LinearMap.lTensor_rTensor_comm, LinearMap.rTensor_comm, hw,
+      TensorProduct.comm_comm, ← LinearMap.lTensor_comp_apply, hs, LinearMap.lTensor_id_apply]
+
+end Submodule
+
 namespace Module.Basis
 
 universe u v w x
@@ -295,6 +388,24 @@ variable {T : Type w} [Semiring T] [Algebra R T]
 theorem baseChange_reindex {ι' : Type*} (b : Basis ι R M) (e : ι ≃ ι') :
     (b.reindex e).baseChange S = (b.baseChange S).reindex e :=
   eq_of_apply_eq fun i => by simp
+
+/-- Scalar extension of a product basis is transported to the product of the extended bases
+by the tensor-product distributivity equivalence. -/
+theorem baseChange_prod {κ N : Type*} [AddCommMonoid N] [Module R N]
+    (b : Basis ι R M) (c : Basis κ R N) :
+    ((b.prod c).baseChange S).map (TensorProduct.prodRight R S S M N) =
+      (b.baseChange S).prod (c.baseChange S) := by
+  ext i <;> cases i <;> simp
+
+/-- Scalar extension of a tensor product basis is transported to the tensor product of the
+extended bases by the canonical distributivity equivalence. -/
+theorem baseChange_tensorProduct {A κ N : Type*} [CommSemiring A] [Algebra R A]
+    [AddCommMonoid N] [Module R N] (b : Basis ι R M) (c : Basis κ R N) :
+    ((b.tensorProduct c).baseChange A).map (AlgebraTensorModule.distribBaseChange R A M N) =
+      (b.baseChange A).tensorProduct (c.baseChange A) := by
+  apply Basis.eq_of_apply_eq
+  rintro ⟨i, j⟩
+  simp [TensorProduct.AlgebraTensorModule.distribBaseChange_tmul]
 
 /-- In a base-changed basis, the coordinate vector of `s ⊗ₜ b i` is `Finsupp.single i s`. -/
 theorem baseChange_repr_tmul_basis (b : Basis ι R M) (s : S) (i : ι) :
@@ -327,6 +438,24 @@ theorem exists_one_tmul_eq_of_baseChange_repr_mem_range (b : Basis ι R M) (y : 
   obtain ⟨c, hc⟩ := hr
   refine ⟨b.repr.symm c, (b.baseChange S).repr.injective ?_⟩
   rw [b.baseChange_repr_one_tmul, LinearEquiv.apply_symm_apply, hc]
+
+/-- **Tensors in the image of `N ⊗[R] M`, in coordinates.** For a linear map `f : N → S` and a
+basis `b` of `M`, a tensor of `S ⊗[R] M` lies in the image of `f ⊗ id` exactly when all of its
+coordinates in the base-changed basis `b.baseChange S` lie in the range of `f`. -/
+theorem mem_range_rTensor_iff {N : Type*} [AddCommMonoid N] [Module R N] (b : Basis ι R M)
+    (f : N →ₗ[R] S) {x : S ⊗[R] M} :
+    x ∈ LinearMap.range (f.rTensor M) ↔
+      ∀ i, (b.baseChange S).repr x i ∈ LinearMap.range f := by
+  constructor
+  · rintro ⟨y, rfl⟩ i
+    induction y using TensorProduct.inductionOn with
+    | tmul a m => exact ⟨b.repr m i • a, by simp [Algebra.smul_def, Algebra.commutes]⟩
+    | add y z hy hz => simpa using add_mem hy hz
+  · intro h
+    choose a ha using h
+    rw [← (b.baseChange S).linearCombination_repr x, Finsupp.linearCombination_apply]
+    exact Submodule.finsuppSum_mem _ _ _ _ fun i _ ↦
+      ⟨a i ⊗ₜ b i, by simp [ha, smul_tmul']⟩
 
 /-- In a base-changed basis, the coordinates of `1 ⊗ₜ m` are those of `m`, mapped along
 `algebraMap R S`. -/
@@ -375,15 +504,8 @@ theorem baseChange_repr_smul {G : Type*} [Monoid G] [DistribMulAction G S] [SMul
     (b : Basis ι R M) (g : G) (x : S ⊗[R] M) (i : ι) :
     (b.baseChange S).repr (g • x) i = g • (b.baseChange S).repr x i := by
   let _ : SMulCommClass G R S := SMulCommClass.symm _ _ _
-  let φ := DistribSMul.toLinearMap R S g
-  have hact : g • x = TensorProduct.map φ LinearMap.id x := by
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => rw [smul_add, map_add, hx, hy]
-    | tmul s m =>
-      simp only [TensorProduct.smul_tmul', TensorProduct.map_tmul, LinearMap.id_apply,
-        φ, DistribSMul.toLinearMap_apply]
-  rw [hact]
-  exact (b.map_baseChange_repr φ x i).symm
+  rw [← TauCeti.tensorProductMap_toLinearMap_eq_smul]
+  exact (b.map_baseChange_repr (DistribSMul.toLinearMap R S g) x i).symm
 
 /-- Over a basis with at most one index, every element of a scalar extension is the pure tensor
 of its unique coordinate with the corresponding basis vector.  This isolates the tensor

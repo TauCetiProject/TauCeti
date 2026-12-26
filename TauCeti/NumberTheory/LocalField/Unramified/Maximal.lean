@@ -9,10 +9,12 @@ public import Mathlib.FieldTheory.Galois.Infinite
 public import TauCeti.NumberTheory.LocalField.Unramified.Existence
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 public import TauCeti.NumberTheory.LocalField.Uniformizer
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.Algebra.Group.Pow
 import TauCeti.Data.Nat.GCD
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.GaloisGroups.Stabilizer
 import TauCeti.FieldTheory.Kummer.Extension
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.NumberTheory.LocalField.PowerSubgroup.Basic
@@ -77,6 +79,9 @@ Frobenius corresponding to `1`.
   `TauCeti.X_pow_sub_C_irreducible_maximalUnramifiedExtension`: a uniformizer `π` of `K` has no
   nontrivial root in `K^{ur}`: for every `m ≠ 0`, `X ^ m − π` is irreducible over each `K_f` when
   `Ω` is separably closed, and over `K^{ur}` when `Ω` is algebraically closed.
+* `TauCeti.exists_algEquiv_maximalUnramifiedExtension_apply_eq_of_pow_eq_uniformizer`: in an
+  algebraic closure `Ω` of `K`, two `m`-th roots of a uniformizer of `K` are conjugate over
+  `K^{ur}`.
 
 ## References
 
@@ -655,5 +660,29 @@ theorem X_pow_sub_C_irreducible_maximalUnramifiedExtension {π : Kˣ} (hπ : IsU
   exact minpoly.irreducible hint
 
 end IsAlgClosed
+
+variable {K Ω} in
+/-- Let `π` be a uniformizer of `K`, and let `Ω` be an algebraic closure of `K`. Two `m`-th roots of
+`π` in `Ω` are conjugate under `Gal(Ω / K^{ur})`. -/
+theorem exists_algEquiv_maximalUnramifiedExtension_apply_eq_of_pow_eq_uniformizer
+    [IsAlgClosure K Ω] {π : Kˣ} (hπ : IsUniformizer K π) {m : ℕ} {x y : Ω}
+    (hx : x ^ m = algebraMap K Ω π) (hy : y ^ m = algebraMap K Ω π) :
+    ∃ g : Ω ≃ₐ[maximalUnramifiedExtension K Ω] Ω, g x = y := by
+  have hm := Algebra.ne_zero_of_pow_eq_algebraMap_of_injective (algebraMap K Ω).injective
+    hπ.ne_one hx
+  set E := maximalUnramifiedExtension K Ω
+  have : IsAlgClosed Ω := IsAlgClosure.isAlgClosed K
+  have : Normal K Ω := IsAlgClosure.normal K Ω
+  have : Normal E Ω := Normal.tower_top_of_normal K E Ω
+  have hirr := X_pow_sub_C_irreducible_maximalUnramifiedExtension (Ω := Ω) hπ hm
+  have hroot {z : Ω} (hz : z ^ m = algebraMap K Ω π) :
+      z ∈ (X ^ m - C (algebraMap K E π)).rootSet Ω := by
+    rw [mem_rootSet_of_ne hirr.ne_zero, map_sub, map_pow, aeval_X, aeval_C,
+      ← IsScalarTower.algebraMap_apply, hz, sub_self]
+  have hyx : (y : Ω) ∈ MulAction.orbit (Ω ≃ₐ[E] Ω) x := by
+    rw [← coe_rootSet_eq_orbit_of_irreducible hirr (hroot hx)]
+    exact hroot hy
+  obtain ⟨g, hg⟩ := hyx
+  exact ⟨g, hg⟩
 
 end TauCeti

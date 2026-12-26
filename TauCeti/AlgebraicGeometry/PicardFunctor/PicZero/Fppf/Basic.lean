@@ -344,6 +344,18 @@ theorem relativePicardDegreeZeroFppfSheafι_hom_app_toFppfSheaf {T : (Over S)ᵒ
   ConcreteCategory.congr_hom (NatTrans.congr_app
     (relativePicardDegreeZeroToFppfSheaf_comp_relativePicardDegreeZeroFppfSheafι_hom f) T) c
 
+/-- Injectivity of sheafification on the full Picard presheaf at a test scheme implies
+injectivity on its degree-zero subpresheaf there. -/
+theorem relativePicardDegreeZeroToFppfSheaf_app_injective_of_injective {T : (Over S)ᵒᵖ}
+    (h : Function.Injective ((relativePicardToFppfSheaf f).app T)) :
+    Function.Injective ((relativePicardDegreeZeroToFppfSheaf f).app T) := by
+  intro c d hcd
+  apply (AddCommGrpCat.mono_iff_injective ((relativePicardDegreeZeroAddPresheafι f).app T)).mp
+    inferInstance
+  apply h
+  simpa only [relativePicardDegreeZeroFppfSheafι_hom_app_toFppfSheaf] using
+    congrArg ((relativePicardDegreeZeroFppfSheafι f).hom.app T) hcd
+
 /-- The image in the full Picard fppf sheaf of a class sheafified in degree zero agrees with
 its sheafification as a class in the full relative Picard presheaf. -/
 @[simp↓]

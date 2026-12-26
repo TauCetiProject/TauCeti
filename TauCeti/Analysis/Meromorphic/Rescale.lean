@@ -111,6 +111,38 @@ theorem order_rescale (q : 𝕜ˣ) (φ : meromorphicGerms 𝕜 0) : order (resca
   rw [← orderTop_laurentSeries, laurentSeries_rescale, LaurentSeries.orderTop_rescale,
     orderTop_laurentSeries]
 
+section
+
+variable (q : 𝕜ˣ) (b : ℤ)
+
+/-- Dilation of germs restricted to a fixed order bound. -/
+def rescaleOrderGE : Module.End 𝕜 (orderGE (0 : 𝕜) b) :=
+  (rescale q).toLinearMap.restrict fun x hx ↦ by
+    simpa only [AlgEquiv.toLinearMap_apply, mem_orderGE, order_rescale] using hx
+
+@[simp]
+theorem rescaleOrderGE_apply (x : orderGE (0 : 𝕜) b) :
+    (rescaleOrderGE q b x).val = rescale q x.val := by rfl
+
+@[simp]
+theorem rescaleOrderGE_one : rescaleOrderGE (1 : 𝕜ˣ) b = 1 := by
+  apply LinearMap.ext
+  intro x
+  apply Subtype.ext
+  rw [rescaleOrderGE_apply, map_one]
+  rfl
+
+theorem rescaleOrderGE_mul (r : 𝕜ˣ) :
+    rescaleOrderGE (q * r) b = rescaleOrderGE q b * rescaleOrderGE r b := by
+  apply LinearMap.ext
+  intro x
+  apply Subtype.ext
+  rw [mul_apply_eq_comp, rescaleOrderGE_apply, rescaleOrderGE_apply,
+    rescaleOrderGE_apply, map_mul]
+  rfl
+
+end
+
 /-- An infinite-order rescaling fixes exactly the constant meromorphic germs at zero. -/
 theorem rescale_eq_self_iff_mem_range_algebraMap {q : 𝕜ˣ} (hq : ¬ IsOfFinOrder q)
     (φ : meromorphicGerms 𝕜 0) :
@@ -123,6 +155,27 @@ theorem rescale_eq_self_iff_mem_range_algebraMap {q : 𝕜ˣ} (hq : ¬ IsOfFinOr
       rwa [AlgHom.commutes, _root_.LaurentSeries.algebraMap_apply])⟩
   · rintro ⟨c, rfl⟩
     exact (rescale q).commutes c
+
+/-- Rescaling preserves the principal part precisely when it fixes each exponent
+in the negative support. -/
+theorem order_rescale_sub_nonneg_iff (q : 𝕜ˣ) (F : meromorphicGerms 𝕜 0) :
+    0 ≤ order (rescale q F - F) ↔
+      ∀ n : ℤ, n < 0 → (laurentSeries 0 F).coeff n ≠ 0 → q ^ n = 1 := by
+  rw [← orderTop_laurentSeries, map_sub, laurentSeries_rescale, HahnSeries.le_orderTop_iff_forall]
+  refine forall_congr' fun n ↦ ?_
+  rw [HahnSeries.coeff_sub, LaurentSeries.coeff_rescale, ← sub_one_mul,
+    mul_eq_zero, sub_eq_zero, Units.val_eq_one]
+  simp only [WithTop.coe_lt_zero, Ne, imp_iff_or_not, not_not, or_comm]
+
+/-- At infinite order the additive difference detects every pole. -/
+theorem order_rescale_sub_nonneg_iff_of_not_isOfFinOrder {q : 𝕜ˣ} (hq : ¬ IsOfFinOrder q)
+    (F : meromorphicGerms 𝕜 0) : 0 ≤ order (rescale q F - F) ↔ 0 ≤ order F := by
+  rw [order_rescale_sub_nonneg_iff, ← orderTop_laurentSeries, HahnSeries.le_orderTop_iff_forall]
+  simp only [WithTop.coe_lt_zero]
+  exact ⟨fun h n hn ↦ by
+    by_contra hne
+    exact hq (isOfFinOrder_iff_zpow_eq_one.mpr ⟨n, hn.ne, h n hn hne⟩),
+    fun h n hn hne ↦ (hne (h n hn)).elim⟩
 
 /-- A rescaling eigenvector has zero Laurent coefficients outside its eigencharacter. -/
 theorem coeff_eq_zero_of_rescale_eq_smul {p : 𝕜ˣ} {g : meromorphicGerms 𝕜 0} {u : 𝕜} {k : ℤ}

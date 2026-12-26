@@ -22,7 +22,9 @@ A `k`-linear endomorphism `L` of `Ω[S⁄R]` satisfying `L (D R S s) = D R S (δ
 only if** `∀ r : R, D R S (δ (algebraMap R S r)) = 0` (`Derivation.exists_apply_D_eq_iff`).
 This condition holds automatically for relative derivations `δ : Derivation R S S`
 (`Derivation.D_apply_algebraMap_eq_zero`), for compatible derivation pairs in
-`Derivation.couple k R S` (`Derivation.Compatible.D_apply_algebraMap_eq_zero`), and is closed under
+`Derivation.couple k R S` (`Derivation.Compatible.D_apply_algebraMap_eq_zero`), passes from `P` to
+`Q` when `P - Q` is an `R`-derivation (`Derivation.D_algebraMap_eq_zero_of_sub_eq`), and is closed
+under
 addition, negation, subtraction, finite sums, `k`-scalar multiplication in a tower `k → R → S`,
 `R`-scalar multiplication via `algebraMap R S`, Lie brackets
 (`Derivation.D_commutator_algebraMap_eq_zero`), and `p`-th powers in exponential characteristic `p`
@@ -54,6 +56,8 @@ homomorphisms (`Derivation.mapSemilinear_kaehlerLieDeriv`).
   `Derivation.kaehlerLieDeriv_add`, `Derivation.kaehlerLieDeriv_neg`,
   `Derivation.kaehlerLieDeriv_sub`, `Derivation.kaehlerLieDeriv_sum`,
   `Derivation.smul_kaehlerLieDeriv`: congruence and linearity in the derivation.
+* `Derivation.kaehlerLieDeriv_smul_derivation_apply`: `L_{f δ} ω = f • L_δ ω + ω(δ) • df` for
+  `f : S` and an `R`-derivation `δ`.
 * `Derivation.kaehlerLieDeriv_commutator`: `(⁅δ₁, δ₂⁆).kaehlerLieDeriv` is the commutator of
   `δ₁.kaehlerLieDeriv` and `δ₂.kaehlerLieDeriv`.
 * `Derivation.kaehlerLieDeriv_pPow`: in exponential characteristic `p`, the Lie derivative along
@@ -226,6 +230,15 @@ theorem D_sub_algebraMap_eq_zero {δ₁ δ₂ : Derivation k S S}
     KaehlerDifferential.D R S ((δ₁ - δ₂) (algebraMap R S r)) = 0 := by
   simp [h₁ r, h₂ r]
 
+/-- If `P : Derivation k S S` satisfies the lift condition for `Ω[S⁄R]` and `P - Q` agrees
+pointwise with an `R`-derivation `ε`, then `Q` satisfies the lift condition too. -/
+theorem D_algebraMap_eq_zero_of_sub_eq {P Q : Derivation k S S} {ε : Derivation R S S}
+    (hP : ∀ r : R, KaehlerDifferential.D R S (P (algebraMap R S r)) = 0)
+    (hε : ∀ s, P s - Q s = ε s) (r : R) :
+    KaehlerDifferential.D R S (Q (algebraMap R S r)) = 0 := by
+  rw [← sub_sub_cancel (P _) (Q _), hε, ε.map_algebraMap, sub_zero]
+  exact hP r
+
 /-- If each `δ i : Derivation k S S` for `i ∈ t` satisfies the lift condition for `Ω[S⁄R]`, so
 does `∑ i ∈ t, δ i`. -/
 theorem D_sum_algebraMap_eq_zero {ι : Type*} (t : Finset ι) (δ : ι → Derivation k S S)
@@ -324,6 +337,22 @@ theorem smul_kaehlerLieDeriv [Algebra k R] [IsScalarTower k R S] (c : k) {δ : D
   · rw [LinearMap.smul_apply, kaehlerLieDeriv_D, _root_.smul_apply,
       ← IsScalarTower.algebraMap_smul R c (δ s), map_smul, IsScalarTower.algebraMap_smul]
   · simp [smul_add, smul_comm c s]
+
+/-- **The Lie derivative along a multiple of a derivation**: for an `R`-derivation `δ` of `S` and
+`f : S`, `L_{f δ} ω = f • L_δ ω + ω(δ) • df`, where `ω(δ) = δ.liftKaehlerDifferential ω` is the
+contraction of `ω` with `δ`. -/
+theorem kaehlerLieDeriv_smul_derivation_apply (f : S) (δ : Derivation R S S) (ω : Ω[S⁄R]) :
+    (f • δ).kaehlerLieDeriv (f • δ).D_apply_algebraMap_eq_zero ω =
+      f • δ.kaehlerLieDeriv δ.D_apply_algebraMap_eq_zero ω +
+        δ.liftKaehlerDifferential ω • KaehlerDifferential.D R S f := by
+  induction ω using KaehlerDifferential.inductionOn with
+  | D s => simp
+  | smul s ω ih =>
+    simp only [kaehlerLieDeriv_smul, ih, _root_.smul_apply, LinearMap.map_smul, smul_add, smul_smul,
+      smul_eq_mul, mul_comm f s, add_assoc]
+  | add _ _ ih₁ ih₂ =>
+    simp only [map_add, ih₁, ih₂, smul_add, add_smul]
+    abel
 
 /-- On `Ω[S⁄R]`, the Lie derivative of `⁅δ₁, δ₂⁆` is the commutator of the degree-one Lie
 derivatives. -/

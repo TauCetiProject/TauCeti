@@ -15,13 +15,16 @@ import Mathlib.LinearAlgebra.TensorProduct.Matrix
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
+import TauCeti.LinearAlgebra.Matrix.Vec
 
 /-!
 # Kronecker products of invertible matrices
 
 The Kronecker product gives the homomorphism from a product of general linear groups to the
 one indexed by pairs (`Matrix.GeneralLinearGroup.kroneckerHom`), together with the induced
-coordinate action on `m × n → R` (`Matrix.GeneralLinearGroup.kroneckerDistribMulAction`). It
+coordinate action on `m × n → R` (`Matrix.GeneralLinearGroup.kroneckerDistribMulAction`), where
+`(g, h)` acts as `y ↦ g y hᵀ` on `m × n` matrices
+(`Matrix.GeneralLinearGroup.of_curry_kroneckerHom_smul`). It
 expresses the action on a tensor product in product-basis coordinates: under
 `Matrix.GeneralLinearGroup.toLin`, `kroneckerHom` is the tensor product of automorphisms
 (`Matrix.GeneralLinearGroup.toLin_kroneckerHom`).
@@ -30,6 +33,8 @@ Entrywise ring homomorphisms commute with it (`RingHom.map_kroneckerHom`), and i
 If one factor is block diagonal, so is the product, along the induced splitting of the pairs
 (`Matrix.GeneralLinearGroup.kroneckerHom_reindexGL_fromBlocksGL_left`,
 `Matrix.GeneralLinearGroup.kroneckerHom_reindexGL_fromBlocksGL_right`).
+Exchanging the two factors of the index set exchanges the two arguments of `kroneckerHom`
+(`Matrix.GeneralLinearGroup.kroneckerHom_smul_comp_swap`).
 -/
 
 public section
@@ -73,6 +78,17 @@ def kroneckerHom : GL m R × GL n R →* GL (m × n) R :=
 theorem coe_kroneckerHom (g : GL m R × GL n R) :
     (kroneckerHom g : Matrix (m × n) (m × n) R) =
       (g.1 : Matrix m m R) ⊗ₖ (g.2 : Matrix n n R) := (rfl)
+
+/-- The action of `(g, h)` on families indexed by `m × n` is `y ↦ g y hᵀ` on the `m × n`
+matrices. -/
+theorem of_curry_kroneckerHom_smul (g : GL m R) (h : GL n R) (y : m × n → R) :
+    of (Function.curry (kroneckerHom (g, h) • y)) =
+      (g : Matrix m m R) * of (Function.curry y) * (h : Matrix n n R)ᵀ := by
+  rw [Units.smul_def, smul_eq_mulVec, coe_kroneckerHom]
+  -- `y` is `uncurry (of (curry y))` and `of (curry (uncurry Z))` is `Z` by definition
+  -- (`Function.uncurry_curry`, `Function.curry_uncurry`, and `of` is the identity on functions).
+  exact congrArg (fun v ↦ of (Function.curry v))
+    (kronecker_mulVec_uncurry (g : Matrix m m R) (of (Function.curry y)) (h : Matrix n n R))
 
 section Block
 
@@ -137,6 +153,14 @@ theorem kroneckerDistribMulAction_smulCommClass {G : Type*} [Monoid G] (σ : G �
     SMulCommClass R G (m × n → R) := by
   let := kroneckerDistribMulAction σ ρ
   exact ⟨fun _ _ _ ↦ by simp [Matrix.mulVec_smul]⟩
+
+/-- Exchanging the factors of the index set carries `(g, h)` to `(h, g)`. -/
+theorem kroneckerHom_smul_comp_swap (g : GL m R) (h : GL n R) (x : n × m → R) :
+    (kroneckerHom (h, g) • x) ∘ Prod.swap = kroneckerHom (g, h) • (x ∘ Prod.swap) := by
+  ext ⟨i, j⟩
+  simp only [Function.comp_apply, Units.smul_def, Matrix.smul_eq_mulVec, coe_kroneckerHom,
+    mulVec, dotProduct, Prod.swap_prod_mk]
+  exact Fintype.sum_equiv (Equiv.prodComm n m) _ _ fun p ↦ by simp [mul_comm]
 
 section CommRing
 

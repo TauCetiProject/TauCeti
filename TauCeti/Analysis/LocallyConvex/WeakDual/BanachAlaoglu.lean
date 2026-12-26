@@ -6,16 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.WeakDual
+public import TauCeti.Analysis.LocallyConvex.Polar.Basic
 public import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
 import Mathlib.Analysis.LocallyConvex.Basic
 
 /-!
-# The Banach–Alaoglu theorem for topological vector spaces
+# The Alaoglu–Bourbaki theorem for topological vector spaces
 
 Mathlib proves the Banach–Alaoglu theorem (`WeakDual.isCompact_polar`) when the primal space is a
 seminormed space. For general topological vector spaces — such as Fréchet spaces, projective
 limits, and strong duals — the same compactness argument works because neighbourhoods of the
 origin are absorbing and linear maps bounded on a neighbourhood of zero are continuous.
+
+In a topological vector space the polars of neighbourhoods of zero are exactly the
+equicontinuous sets of continuous linear functionals, up to taking subsets. Bourbaki's form of
+the theorem says that equicontinuous sets are relatively weak-star compact; together with the
+companion facts below and in `TauCeti.Analysis.LocallyConvex.Polar.Basic`, it lets later arguments
+pass between equicontinuity, weak-star compactness and strong boundedness in the dual.
 
 This file provides:
 
@@ -24,11 +31,21 @@ This file provides:
 * `WeakDual.isCompact_polar_of_mem_nhds`: the **Banach–Alaoglu theorem** for topological vector
   spaces over proper nontrivially normed fields: `WeakDual.polar 𝕜 s` is weak-star compact for
   every neighbourhood `s` of `0`.
+* `WeakDual.equicontinuous_iff_exists_range_subset_polar`: the weak-star form of
+  `StrongDual.equicontinuous_iff_exists_range_subset_polar` (in
+  `TauCeti.Analysis.LocallyConvex.Polar.Basic`), a family in `WeakDual 𝕜 E` is equicontinuous if
+  and only if it lies in the polar of a neighbourhood of `0`.
+* `WeakDual.isCompact_closure_range_of_equicontinuous`: the **Alaoglu–Bourbaki theorem**, an
+  equicontinuous family is relatively compact in the weak-star topology.
+* `WeakDual.equicontinuous_closedAbsConvexHull_range`: over `ℝ` or `ℂ`, the weak-star closed
+  absolutely convex hull of an equicontinuous family is equicontinuous.
 
 ## References
 
 * N. Bourbaki, *Topological Vector Spaces*, Chapter III, §3, no. 4 (Banach–Alaoglu theorem).
-* H. H. Schaefer, *Topological Vector Spaces*, Chapter III, §4.3.
+* H. H. Schaefer, M. P. Wolff, *Topological Vector Spaces*, Chapter III, §4 (equicontinuous sets
+  and the Alaoglu–Bourbaki theorem).
+* G. Köthe, *Topological Vector Spaces I*, §20.
 -/
 
 public section
@@ -93,5 +110,46 @@ theorem isCompact_polar_of_mem_nhds [ProperSpace 𝕜] {s : Set E} (hs : s ∈ �
   simpa only [Metric.mem_closedBall, dist_zero_right] using hr x φ hφ
 
 end BanachAlaoglu
+
+section Equicontinuous
+
+variable {𝕜 E ι : Type*}
+
+/-- A family in `WeakDual 𝕜 E` of continuous linear functionals on a topological vector space `E`
+is equicontinuous (for the topology of `E`) if and only if it lies in `WeakDual.polar 𝕜 U` for some
+neighbourhood `U` of zero. -/
+theorem equicontinuous_iff_exists_range_subset_polar [NontriviallyNormedField 𝕜] [AddCommGroup E]
+    [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousConstSMul 𝕜 E]
+    {f : ι → WeakDual 𝕜 E} :
+    Equicontinuous ((↑) ∘ f) ↔ ∃ U ∈ 𝓝 (0 : E), range f ⊆ polar 𝕜 U := by
+  have hcoe : ((↑) ∘ toStrongDual ∘ f : ι → E → 𝕜) = (↑) ∘ f :=
+    funext fun i ↦ coe_toStrongDual (f i)
+  rw [← hcoe, StrongDual.equicontinuous_iff_exists_range_subset_polar, range_comp]
+  simp only [image_subset_iff, polar]
+
+/-- **The Alaoglu–Bourbaki theorem**: an equicontinuous family of continuous linear functionals
+on a topological vector space over a proper nontrivially normed field is relatively compact in the
+weak-star topology. -/
+theorem isCompact_closure_range_of_equicontinuous [NontriviallyNormedField 𝕜] [ProperSpace 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    [ContinuousSMul 𝕜 E] {f : ι → WeakDual 𝕜 E} (hf : Equicontinuous ((↑) ∘ f)) :
+    IsCompact (closure (range f)) :=
+  let ⟨_, hU, hfU⟩ := equicontinuous_iff_exists_range_subset_polar.1 hf
+  (isCompact_polar_of_mem_nhds hU).of_isClosed_subset isClosed_closure
+    (closure_minimal hfU (isClosed_polar 𝕜 _))
+
+open scoped ComplexOrder in
+/-- The weak-star closed absolutely convex hull of an equicontinuous family of continuous linear
+functionals is equicontinuous. -/
+theorem equicontinuous_closedAbsConvexHull_range [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E]
+    [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousConstSMul 𝕜 E]
+    {f : ι → WeakDual 𝕜 E} (hf : Equicontinuous ((↑) ∘ f)) :
+    Equicontinuous fun g : closedAbsConvexHull 𝕜 (range f) ↦ ⇑(g : WeakDual 𝕜 E) := by
+  obtain ⟨U, hU, hfU⟩ := equicontinuous_iff_exists_range_subset_polar.1 hf
+  refine equicontinuous_iff_exists_range_subset_polar.2 ⟨U, hU, ?_⟩
+  rw [Subtype.range_coe]
+  exact closedAbsConvexHull_min hfU (absConvex_polar U) (isClosed_polar 𝕜 U)
+
+end Equicontinuous
 
 end WeakDual

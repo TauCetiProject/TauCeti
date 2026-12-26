@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
@@ -237,6 +238,31 @@ theorem normalizerCharacterHom_eq_one_iff (g : normalizerPoints π hπ) :
     simpa only [MulAut.one_def, MonoidAlgebra.domCongr_refl,
       AlgEquiv.refl_toAlgHom, AlgHom.id_comp] using hg
 
+/-- **Conjugation of points of the diagonalizable subgroup.** Inverse conjugation by a normalizing
+point `g` carries the point of the character `χ` to that of `χ ∘ w`, where `w` is the automorphism
+of the character group induced by `g`. -/
+theorem inv_mul_mapDomain_mul (g : normalizerPoints π hπ)
+    (t : WithConv (MonoidAlgebra R X →ₐ[R] R)) :
+    (g : WithConv (H →ₐ[R] R))⁻¹ * BialgHom.mapDomain π t * g =
+      BialgHom.mapDomain π (toConv (DiagonalizableGroup.point
+        ((DiagonalizableGroup.charOfPoint t.ofConv).comp
+          (normalizerCharacterHom π hπ g).toMonoidHom))) := by
+  have ht : t.ofConv.comp (MonoidAlgebra.domCongr R R (normalizerCharacterHom π hπ g)).toAlgHom =
+      DiagonalizableGroup.point ((DiagonalizableGroup.charOfPoint t.ofConv).comp
+        (normalizerCharacterHom π hπ g).toMonoidHom) := by
+    apply MonoidAlgebra.algHom_ext
+    · intro x
+      simp
+    · ext
+  have hcomp : (t.ofConv.comp π.toAlgHom).comp
+      (HopfAlgebra.pointConjugationAlgHom (g : WithConv (H →ₐ[R] R))⁻¹) =
+        (DiagonalizableGroup.point ((DiagonalizableGroup.charOfPoint t.ofConv).comp
+          (normalizerCharacterHom π hπ g).toMonoidHom)).comp π.toAlgHom := by
+    rw [AlgHom.comp_assoc, normalizerCharacterHom_comp, ← ht, AlgHom.comp_assoc]
+  simpa [BialgHom.mapDomain_apply, hcomp] using
+    (HopfAlgebra.comp_pointConjugationAlgHom_self (g : WithConv (H →ₐ[R] R))⁻¹
+      (BialgHom.mapDomain π t)).symm
+
 /-- Points of the diagonalizable subgroup act trivially on its character group. -/
 @[simp]
 theorem normalizerCharacterHom_mapDomainToNormalizer
@@ -244,6 +270,18 @@ theorem normalizerCharacterHom_mapDomainToNormalizer
     normalizerCharacterHom π hπ (mapDomainToNormalizer π hπ t) = 1 := by
   rw [normalizerCharacterHom_eq_one_iff, coe_mapDomainToNormalizer, ← map_inv]
   exact comp_pointConjugationAlgHom_mapDomain_of_isCocomm π t⁻¹
+
+/-- If a normalizing point `g` conjugates a point `φ(t) f` of the coset of a normalizing point `f`
+to a point `φ(t') f` of the same coset, then the automorphisms of the character group induced by `g`
+and `f` commute. -/
+theorem commute_normalizerCharacterHom_of_conj_mul {t t' : WithConv (MonoidAlgebra R X →ₐ[R] R)}
+    {g f : normalizerPoints π hπ}
+    (h : g⁻¹ * (mapDomainToNormalizer π hπ t * f) * g = mapDomainToNormalizer π hπ t' * f) :
+    Commute (normalizerCharacterHom π hπ g) (normalizerCharacterHom π hπ f) := by
+  have hw := congrArg (normalizerCharacterHom π hπ) h
+  simp only [map_mul, map_inv, normalizerCharacterHom_mapDomainToNormalizer, one_mul] at hw
+  rw [mul_assoc, inv_mul_eq_iff_eq_mul] at hw
+  exact ((commute_iff_eq _ _).mpr hw).symm
 
 end
 

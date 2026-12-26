@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Baire.BaireMeasurable
 public import Mathlib.Topology.Baire.Lemmas
 public import Mathlib.Topology.Homeomorph.Defs
 import Mathlib.Topology.Closure
+import Mathlib.Topology.Constructions
 
 /-!
 # Meagre sets and closed covers of open sets
@@ -20,6 +22,9 @@ In a Baire space, a nonempty open set covered by countably many closed sets meet
 one of them. This is the form of the Baire category theorem used in arguments that localize a
 property holding at every point of an open set to an open subset where it holds uniformly.
 
+Being a Baire space is a local property: a space in which every point has an open neighbourhood
+which is a Baire space is itself one.
+
 ## Main results
 
 * `IsMeagre.congr`: if `s` is meagre and `s =ᶠ[residual X] t`, then `t` is meagre.
@@ -27,8 +32,11 @@ property holding at every point of an open set to an open subset where it holds 
 * `TauCeti.isMeagre_iUnion_iff`: a countable union is meagre exactly when each member is.
 * `Homeomorph.isMeagre_preimage`, `Homeomorph.isMeagre_image`: meagreness is invariant under
   homeomorphisms.
+* `BaireMeasurableSet.exists_isOpen_nonempty_isMeagre_sdiff`: a non-meagre set with the Baire
+  property is comeagre in some nonempty open set.
 * `IsOpen.exists_inter_interior_nonempty_of_subset_iUnion`: a countable closed cover of a nonempty
   open set `W` in a Baire space has a member whose interior meets `W`.
+* `BaireSpace.of_forall_exists_isOpen`: a space covered by open Baire subspaces is a Baire space.
 -/
 
 public section
@@ -54,6 +62,15 @@ theorem Homeomorph.isMeagre_image {X Y : Type*} [TopologicalSpace X] [Topologica
     (e : X ≃ₜ Y) {s : Set X} : IsMeagre (e '' s) ↔ IsMeagre s := by
   rw [← e.preimage_symm, e.symm.isMeagre_preimage]
 
+/-- A non-meagre set with the Baire property is comeagre in some nonempty open set: it differs
+from an open set `u` by a meagre set, so `u` is not meagre, hence nonempty. -/
+theorem BaireMeasurableSet.exists_isOpen_nonempty_isMeagre_sdiff {X : Type*} [TopologicalSpace X]
+    {s : Set X} (hs : BaireMeasurableSet s) (hn : ¬ IsMeagre s) :
+    ∃ u, IsOpen u ∧ u.Nonempty ∧ IsMeagre (u \ s) := by
+  obtain ⟨u, hu, hsu⟩ := hs.residualEq_isOpen
+  exact ⟨u, hu, nonempty_of_not_isMeagre fun h ↦ hn (h.congr hsu.symm),
+    hsu.mono fun _ hx hxus ↦ hxus.2 (hx.2 hxus.1)⟩
+
 /-- **The Baire category theorem for a cover of an open set.** In a Baire space, if a nonempty
 open set `W` is covered by countably many closed sets, then the interior of one of them meets `W`.
 For `W = univ` this is `nonempty_interior_of_iUnion_of_closed`. -/
@@ -75,6 +92,19 @@ theorem IsOpen.exists_inter_interior_nonempty_of_subset_iUnion {X ι : Type*} [T
   cases o with
   | none => exact absurd hxW (interior_subset ho)
   | some i => exact ⟨i, x, hxW, ho⟩
+
+/-- **Being a Baire space is a local property.** If every point of `X` has an open neighbourhood
+which is a Baire space, then `X` is a Baire space. The converse is `IsOpen.baireSpace`. -/
+theorem BaireSpace.of_forall_exists_isOpen {X : Type*} [TopologicalSpace X]
+    (h : ∀ x : X, ∃ U : Set X, IsOpen U ∧ x ∈ U ∧ BaireSpace U) : BaireSpace X := by
+  refine ⟨fun f hf hfd ↦ dense_iff_inter_open.2 fun V hV ⟨x, hx⟩ ↦ ?_⟩
+  -- An open neighbourhood `U` of `x` is a Baire space, so `⋂ n, f n` is dense in it.
+  obtain ⟨U, hU, hxU, _⟩ := h x
+  obtain ⟨y, hyV, hy⟩ := (dense_iInter_of_isOpen_nat
+    (fun n ↦ (hf n).preimage continuous_subtypeVal)
+    (fun n ↦ (hfd n).preimage hU.isOpenMap_subtypeVal)).inter_open_nonempty _
+      (hV.preimage continuous_subtypeVal) ⟨⟨x, hxU⟩, hx⟩
+  exact ⟨y, hyV, mem_iInter.2 fun n ↦ mem_iInter.1 hy n⟩
 
 namespace TauCeti
 

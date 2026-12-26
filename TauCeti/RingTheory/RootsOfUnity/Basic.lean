@@ -52,6 +52,8 @@ Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th ro
   subgroup.
 * `rootsOfUnity.eq_of_mul_eq_mul_left`: in a monoid with zero and left cancellation, a nonzero
   multiple of a root of unity determines the root of unity.
+* `IsPrimitiveRoot.restrictRootsOfUnity`: a primitive root of unity stays primitive under an
+  injective monoid homomorphism.
 * `TauCeti.compHom_subtype_rootsOfUnity_bijective`: postcomposition with
   `(rootsOfUnity n M).subtype` is bijective on homomorphisms out of a monoid whose elements satisfy
   `g ^ n = 1`.
@@ -131,6 +133,14 @@ theorem restrictRootsOfUnity_injective {R S F : Type*} [CommMonoid R] [CommMonoi
     [FunLike F R S] [MonoidHomClass F R S] (f : F) (n : ℕ) (hf : Function.Injective f) :
     Function.Injective (restrictRootsOfUnity f n) :=
   fun _ _ h ↦ Subtype.ext (Units.map_injective hf (congrArg Subtype.val h))
+
+/-- A primitive `n`-th root of unity in `μₙ(R)` stays primitive under an injective monoid
+homomorphism. -/
+theorem _root_.IsPrimitiveRoot.restrictRootsOfUnity {R S F : Type*} [CommMonoid R] [CommMonoid S]
+    [FunLike F R S] [MonoidHomClass F R S] {n : ℕ} {ζ : rootsOfUnity n R}
+    (hζ : IsPrimitiveRoot ζ n) {f : F} (hf : Function.Injective f) :
+    IsPrimitiveRoot (_root_.restrictRootsOfUnity f n ζ) n :=
+  hζ.map_of_injective (restrictRootsOfUnity_injective f n hf)
 
 /-- Postcomposition with `(rootsOfUnity n M).subtype` is bijective on homomorphisms out of a
 monoid `G` whose elements satisfy `g ^ n = 1`: every homomorphism `G →* Mˣ` lands in `μₙ(M)`. -/

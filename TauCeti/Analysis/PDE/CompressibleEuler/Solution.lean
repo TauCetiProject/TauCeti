@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.CompressibleEuler.EquationOfState
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.Mul
+import TauCeti.Analysis.Calculus.FDeriv.ConstSMul
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.SpacetimeDivergence
 
@@ -44,6 +45,8 @@ The main results are:
 * `TauCeti.CompressibleEuler.EquationOfState.fderivWithin_pressure_apply`: the derivative of the
   pressure along a fluid field is the variation `∂_ρP r + ∂_sP σ` (`pressureVariation`) along the
   derivative `(r, y, σ)` of the field;
+* `TauCeti.CompressibleEuler.EquationOfState.IsSolution.comp_smul_add`: the pullback
+  `q ↦ U (k q + b)`, `k ≠ 0`, of a classical solution is a classical solution;
 * congruence with fields agreeing on `D`, change of the equation of state away from the states of
   the field, restriction to smaller sets, constant states, and the expanding flow
   `ρ = ρ₀ (1 + t)⁻ⁿ`, `v = x / (1 + t)`, which is a solution for every equation of state.
@@ -244,6 +247,27 @@ theorem IsSolution.of_pressure_eq {e' : EquationOfState} (h : e.IsSolution D U)
     e'.IsSolution D U := by
   refine ⟨h.uniqueDiffOn, h.contDiffOn, hmem, h.mass, fun q hq w ↦ ?_, h.entropy⟩
   rw [h.momentum q hq w, fderivWithin_congr' (𝕜 := ℝ) hP hq]
+
+/-- The pullback `q ↦ U (k q + b)`, `k ≠ 0`, of a classical solution on `D` is a classical solution
+on the preimage of `D`. The map `q ↦ k q + b` preserves velocities, and the equations are
+homogeneous of degree one in the derivatives. -/
+theorem IsSolution.comp_smul_add (h : e.IsSolution D U) {k : ℝ} (hk : k ≠ 0)
+    (b : ℝ × EuclideanSpace ℝ (Fin n)) :
+    e.IsSolution ((fun q ↦ k • q + b) ⁻¹' D) (fun q ↦ U (k • q + b)) := by
+  have hU (q) (hq : k • q + b ∈ D) := fderivWithin_comp_smul_add (f := U)
+    (h.uniqueDiffOn _ hq) hk
+  have hP (q) (hq : k • q + b ∈ D) := fderivWithin_comp_smul_add
+    (f := fun r ↦ e.pressure ((U r).1, (U r).2.2)) (h.uniqueDiffOn _ hq) hk
+  refine ⟨h.uniqueDiffOn.preimage_smul_add hk b,
+    h.contDiffOn.comp (by fun_prop) (mapsTo_preimage _ _), fun q hq ↦ h.mem_domain _ hq,
+    fun q hq ↦ ?_, fun q hq w ↦ ?_, fun q hq ↦ ?_⟩
+  · simp only [hU q hq, smul_apply, Prod.smul_fst, Prod.smul_snd, PiLp.smul_apply, h.mass _ hq,
+      smul_eq_mul, ← Finset.mul_sum]
+    ring
+  · simp only [hU q hq, hP q hq, smul_apply, Prod.smul_fst, Prod.smul_snd, real_inner_smul_left,
+      h.momentum _ hq, smul_eq_mul]
+    ring
+  · simp only [hU q hq, smul_apply, Prod.smul_snd, h.entropy _ hq, smul_zero]
 
 /-- A constant state with admissible density and entropy is a classical solution on every set of
 unique differentiability. -/

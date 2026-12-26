@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Probability.Process.HittingTime
 import Mathlib.Order.Int.ConditionallyCompleteOrder
+import TauCeti.Order.SuccPred.IntermediateValue
+import TauCeti.Probability.Process.StoppedValue
 
 /-!
 # Basic properties and composition identities for hitting times
@@ -49,8 +51,15 @@ It is a stopping time once the entrance events after `n` are measurable at their
 
 * `Function.hittingAfter_eq_iff`: in well-founded time, a first hit is a hit with no earlier
   visit since the start.
+* `Function.hittingAfter_lt_iff_exists`: a first hit is before a possibly infinite time exactly when
+  some hit is.
+* `Function.hittingAfter_singleton_eq_iff_of_le_succ`: a sequence that starts at or below `y` and
+  increases by at most one successor at each step first hits `y` when it is at `y` with all its
+  values since the start below `y`.
 * `MeasureTheory.hittingAfter_comp`: postcomposing the process pulls back the target set.
 * `Set.MapsTo.hittingAfter_comp_le`: monotonicity under `Set.MapsTo`.
+* `Function.hittingAfter_le_natCast_iff`, `Function.hittingAfter_eq_natCast_iff`: in discrete time,
+  the sublevel and exact-hit characterizations at a time cast from `ℕ`.
 * `Function.Injective.hittingAfter_singleton`: singleton hitting times under injective state
   maps.
 * `MeasureTheory.hittingAfter_succ_of_notMem`, `MeasureTheory.hittingBtwn_succ_of_notMem`:
@@ -93,6 +102,31 @@ theorem Function.hittingAfter_eq_iff {ι α : Type*} [ConditionallyCompleteLinea
   simp only [Set.mem_Icc, Set.mem_Ico]
   grind
 
+/-- The first hit from time `t₀` is before `τ` exactly when the path hits the target at some time
+from `t₀` on that is before `τ`. Here `τ` may be infinite; for finite `τ` this is Mathlib's
+`Function.hittingAfter_lt_iff`. -/
+theorem Function.hittingAfter_lt_iff_exists {ι α : Type*} [ConditionallyCompleteLinearOrder ι]
+    {f : ι → α} {A : Set α} {t₀ : ι} {τ : WithTop ι} :
+    hittingAfter f A t₀ < τ ↔ ∃ s, t₀ ≤ s ∧ (s : WithTop ι) < τ ∧ f s ∈ A := by
+  rw [← not_le, le_hittingAfter_iff]
+  simp only [not_forall, not_le, exists_prop]
+  exact exists_congr fun _ ↦ and_congr_right fun _ ↦ and_comm
+
+/-- A sequence that is at or below `y` at time `t₀` and from then on increases by at most one
+successor at each step first hits `y` after `t₀` at time `t` exactly when `t₀ ≤ t`, it is at `y` at
+time `t`, and it is strictly below `y` at all times from `t₀` up to but excluding `t`. -/
+theorem Function.hittingAfter_singleton_eq_iff_of_le_succ {α : Type*} [LinearOrder α]
+    [SuccOrder α] {f : ℕ → α} {y : α} {t₀ t : ℕ} (h₀ : f t₀ ≤ y)
+    (hstep : ∀ i ≥ t₀, f (i + 1) ≤ Order.succ (f i)) :
+    hittingAfter f {y} t₀ = t ↔ t₀ ≤ t ∧ f t = y ∧ ∀ s ∈ Set.Ico t₀ t, f s < y := by
+  rw [Nat.cast_withTop, hittingAfter_eq_iff]
+  simp only [Set.mem_singleton_iff]
+  refine and_congr_right fun _ ↦ and_congr_right fun _ ↦
+    ⟨fun h s hs ↦ lt_of_not_ge fun hys ↦ ?_, fun h s hs ↦ (h s hs).ne⟩
+  obtain ⟨i, hi, hfi⟩ :=
+    Nat.exists_mem_Icc_eq_of_le_succ hs.1 (fun i hi _ ↦ hstep i hi) h₀ hys
+  exact h i ⟨hi.1, hi.2.trans_lt hs.2⟩ hfi
+
 /-- Moving the start forward no further than the first hit leaves the hitting time unchanged. -/
 theorem Function.hittingAfter_eq_of_le_hittingAfter {ι α : Type*}
     [ConditionallyCompleteLattice ι] {x : ι → α} {B : Set α} {m n : ι}
@@ -102,6 +136,18 @@ theorem Function.hittingAfter_eq_of_le_hittingAfter {ι α : Type*}
   intro t ht htB
   have hnt := h.trans (hittingAfter_le_of_mem ht htB)
   exact hittingAfter_le_of_mem (WithTop.coe_le_coe.mp hnt) htB
+
+/-- In discrete time, the first hit from time `m` on is at most `n` exactly when the path hits the
+target at some time in `[m, n]`, with `n` cast to `WithTop ℕ` as a natural number. -/
+theorem Function.hittingAfter_le_natCast_iff {α : Type*} {f : ℕ → α} {A : Set α} {m n : ℕ} :
+    hittingAfter f A m ≤ n ↔ ∃ j ∈ Set.Icc m n, f j ∈ A := by
+  rw [Nat.cast_withTop, hittingAfter_le_iff]
+
+/-- In discrete time, the first hit from time `m` on is at `n` exactly when the path hits the target
+at `n` and avoids it at the times in `[m, n)`, with `n` cast to `WithTop ℕ` as a natural number. -/
+theorem Function.hittingAfter_eq_natCast_iff {α : Type*} {f : ℕ → α} {A : Set α} {m n : ℕ} :
+    hittingAfter f A m = n ↔ m ≤ n ∧ f n ∈ A ∧ ∀ j ∈ Set.Ico m n, f j ∉ A := by
+  rw [Nat.cast_withTop, hittingAfter_eq_iff]
 
 namespace MeasureTheory
 
@@ -320,13 +366,10 @@ theorem eNorm_stoppedProcess_hittingAfter_le_max (u : ι → Ω → E) (a : ℝ�
     (hnj : n ≤ j) (hjk : j ≤ k) (ω : Ω) :
     ‖stoppedProcess u (fun ω ↦ Function.hittingAfter (fun i ↦ ‖u i ω‖ₑ) (Set.Ioi a) n) j ω‖ₑ ≤
       max a ‖stoppedProcess u
-        (fun ω ↦ Function.hittingAfter (fun i ↦ ‖u i ω‖ₑ) (Set.Ioi a) n) k ω‖ₑ := by
-  set τ := fun ω ↦ Function.hittingAfter (fun i ↦ ‖u i ω‖ₑ) (Set.Ioi a) n
-  rcases le_or_gt (τ ω) j with h | h
-  · rw [stoppedProcess_eq_of_ge h, stoppedProcess_eq_of_ge (h.trans (WithTop.coe_le_coe.2 hjk))]
-    exact le_max_right _ _
-  · rw [stoppedProcess_eq_of_le h.le]
-    exact (Set.notMem_Ioi.1 (Function.notMem_of_lt_hittingAfter hnj h)).trans (le_max_left _ _)
+        (fun ω ↦ Function.hittingAfter (fun i ↦ ‖u i ω‖ₑ) (Set.Ioi a) n) k ω‖ₑ :=
+  eNorm_stoppedProcess_le_max
+    (fun h ↦ Set.notMem_Ioi.1
+      (Function.notMem_of_lt_hittingAfter (f := fun i ↦ ‖u i ω‖ₑ) hnj h)) hjk
 
 end FirstCrossing
 

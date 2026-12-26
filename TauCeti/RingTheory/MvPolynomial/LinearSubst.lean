@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 public import Mathlib.LinearAlgebra.Matrix.Transvection
 public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.RepresentationTheory.Basic
+public import Mathlib.RingTheory.GradedAlgebra.RingHom
 public import TauCeti.Algebra.MvPolynomial.AffineMap
 public import TauCeti.Algebra.MvPolynomial.PDeriv
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
@@ -54,6 +55,8 @@ degree `d` it is the representation `TauCeti.polynomialRep` of the general linea
 * `TauCeti.polynomialAction`: the substitution of standard vectors by a square matrix.
 * `TauCeti.polynomialRep`: its restriction to forms of degree `d`, as a representation of
   `GL σ R`.
+* `Matrix.polynomialActionGraded`: the substitution of standard vectors, as a graded ring
+  homomorphism for the grading by total degree.
 
 ## Main results
 
@@ -651,6 +654,34 @@ end TauCeti
 
 namespace Matrix
 
+section PolynomialActionGraded
+
+open TauCeti
+
+variable {σ R : Type*} [Fintype σ] [CommSemiring R]
+
+/-- The substitution of standard vectors `TauCeti.polynomialAction g`, as a graded ring
+homomorphism for the grading of the polynomial ring by total degree. -/
+noncomputable def polynomialActionGraded (g : Matrix σ σ R) :
+    MvPolynomial.homogeneousSubmodule σ R →+*ᵍ MvPolynomial.homogeneousSubmodule σ R where
+  __ := (polynomialAction g).toRingHom
+  map_mem hp := hp.polynomialAction g
+
+/-- The graded substitution has the same value as the polynomial action. -/
+@[simp]
+theorem polynomialActionGraded_apply (g : Matrix σ σ R) (p : MvPolynomial σ R) :
+    g.polynomialActionGraded p = polynomialAction g p := (rfl)
+
+/-- Inverse matrices give inverse graded substitutions. -/
+theorem GeneralLinearGroup.polynomialActionGraded_inv_apply [DecidableEq σ] (g : GL σ R)
+    (p : MvPolynomial σ R) :
+    ((g⁻¹ : GL σ R) : Matrix σ σ R).polynomialActionGraded
+      ((g : Matrix σ σ R).polynomialActionGraded p) = p := by
+  simp only [polynomialActionGraded_apply, ← polynomialAction_mul_apply,
+    Units.inv_mul, polynomialAction_one, AlgHom.id_apply]
+
+end PolynomialActionGraded
+
 /-- The linear polynomial associated to row `i` of `A` is the sum of its entries times
 the corresponding variables. -/
 theorem toMvPolynomial_eq_sum_smul_X {σ τ R : Type*} [CommSemiring R]
@@ -694,6 +725,14 @@ theorem eval_aeval_toMvPolynomial {m n R : Type*} [Fintype n] [CommSemiring R]
     MvPolynomial.comp_aeval_apply (f := A.toMvPolynomial) (MvPolynomial.aeval x) p
 
 end Matrix
+
+/-- The partial derivative of the polynomial of an affine functional `ℓ` in the variable `j` is
+the constant `ℓ.linear (Pi.single j 1)`. -/
+@[simp]
+theorem AffineMap.pderiv_toMvPolynomial {R σ : Type*} [CommRing R] [Fintype σ] [DecidableEq σ]
+    (ℓ : (σ → R) →ᵃ[R] R) (j : σ) :
+    MvPolynomial.pderiv j ℓ.toMvPolynomial = MvPolynomial.C (ℓ.linear (Pi.single j 1)) := by
+  simp [AffineMap.toMvPolynomial_eq_sum, MvPolynomial.pderiv_X, Pi.single_apply]
 
 namespace MvPolynomial
 

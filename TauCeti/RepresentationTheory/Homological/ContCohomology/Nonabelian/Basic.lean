@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Actions
 public import TauCeti.GroupTheory.CrossedCocycle.Basic
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import Mathlib.Data.FunLike.Fintype
 
 /-!
 # Continuous nonabelian first cohomology
@@ -75,6 +76,14 @@ restriction. Inflation, the other named instance, is in
 * `TauCeti.NonabelianH1.map_one`, `TauCeti.NonabelianH1.map_id` and
   `TauCeti.NonabelianH1.map_map`: the induced maps are maps of pointed sets, and the construction
   is functorial.
+* `TauCeti.NonabelianH1.map_leftInverse`: a left inverse of a compatible pair induces a left
+  inverse on classes.
+* `TauCeti.NonabelianH1.Cocycle.apply_eq_one_of_res_eq_one`: a cocycle whose class restricts to
+  the base point on `S` is `1` at each element of `S` that acts trivially.
+* The instances `TauCeti.NonabelianH1.Cocycle.instFinite` and `TauCeti.NonabelianH1.instFinite`:
+  for `G` and `A` finite there are finitely many cocycles and classes.
+* `TauCeti.NonabelianH1.Cocycle.ext_of_topologicalClosure_closure_eq_top`: a continuous cocycle
+  with values in a Hausdorff group is determined by its values on a topological generating set.
 
 ## References
 
@@ -164,6 +173,22 @@ theorem apply_one (f : Cocycle G A) : f 1 = 1 :=
 @[simp]
 theorem apply_inv (f : Cocycle G A) (g : G) : f g⁻¹ = g⁻¹ • (f g)⁻¹ :=
   (f.toCrossedCocycle toMulAut_apply_eq_smul).apply_inv g
+
+/-- **Cocycles are determined by their values on a topological generating set.** Two continuous
+cocycles with values in a Hausdorff `G`-group that agree on a set `s` whose generated subgroup is
+dense in `G` are equal. -/
+theorem ext_of_topologicalClosure_closure_eq_top [IsTopologicalGroup G] [T2Space A] {s : Set G}
+    (hs : (Subgroup.closure s).topologicalClosure = ⊤) {f f' : Cocycle G A}
+    (h : Set.EqOn f f' s) : f = f' := by
+  have hcl : Set.EqOn f f' (Subgroup.closure s) := fun g hg ↦ by
+    induction hg using Subgroup.closure_induction with
+    | mem g hg => exact h hg
+    | one => simp
+    | mul g k _ _ hg hk => rw [apply_mul, apply_mul, hg, hk]
+    | inv g _ hg => rw [apply_inv, apply_inv, hg]
+  have htop := hcl.closure f.continuous f'.continuous
+  rw [← Subgroup.topologicalClosure_coe, hs] at htop
+  exact ext fun g ↦ htop (Subgroup.mem_top g)
 
 /-- The trivial cocycle `g ↦ 1`; its underlying crossed cocycle is the unit crossed cocycle
 (`TauCeti.NonabelianH1.Cocycle.toCrossedCocycle_one`). -/
@@ -276,6 +301,14 @@ def mk (f : Cocycle G A) : NonabelianH1 G A :=
 
 theorem mk_surjective : Function.Surjective (mk : Cocycle G A → NonabelianH1 G A) :=
   Quotient.mk_surjective
+
+/-- For `G` and `A` finite there are finitely many cocycles of `G` with values in `A`. -/
+instance Cocycle.instFinite [Finite G] [Finite A] : Finite (Cocycle G A) :=
+  FunLike.finite _
+
+/-- For `G` and `A` finite, `H¹(G, A)` is finite. -/
+instance instFinite [Finite G] [Finite A] : Finite (NonabelianH1 G A) :=
+  Finite.of_surjective mk mk_surjective
 
 @[elab_as_elim]
 theorem induction_on {motive : NonabelianH1 G A → Prop} (c : NonabelianH1 G A)
@@ -409,6 +442,17 @@ theorem map_map {G'' A'' : Type*} [Group G''] [TopologicalSpace G''] [Group A'']
       map (ψ.comp ψ') (φ'.comp φ) (fun g a ↦ by simp [h, h']) c := by
   induction c using induction_on
   simpa only [map_mk] using congrArg mk (Cocycle.map_map _ ψ φ h ψ' φ' h')
+
+/-- If `ψ ∘ ψ'` and `φ' ∘ φ` are identities, then the map induced by `(ψ', φ')` is a left inverse
+of the map induced by `(ψ, φ)`. -/
+theorem map_leftInverse {ψ : G' →ₜ* G} {φ : A →ₜ* A'}
+    (h : ∀ (g : G') (a : A), φ (ψ g • a) = g • φ a) {ψ' : G →ₜ* G'} {φ' : A' →ₜ* A}
+    (h' : ∀ (g : G) (a : A'), φ' (ψ' g • a) = g • φ' a) (hψ : Function.LeftInverse ψ ψ')
+    (hφ : Function.LeftInverse φ' φ) :
+    Function.LeftInverse (map ψ' φ' h') (map ψ φ h) := fun x ↦ by
+  induction x using induction_on with | mk f =>
+  simp only [map_mk]
+  exact congrArg mk (Cocycle.ext fun g ↦ by simp [hψ g, hφ (f g)])
 
 /-- The bijection `H¹(G, A) ≃ H¹(G', A')` induced by a bijection of cocycles that preserves and
 reflects the cohomology relation. -/
@@ -611,6 +655,15 @@ theorem res_mk (S : Subgroup G) (f : Cocycle G A) :
       mk (f.map (ContinuousMonoidHom.subgroupSubtype S) (ContinuousMonoidHom.id A)
         (fun s a ↦ by simp [Subgroup.smul_def])) :=
   map_mk _ _ _ f
+
+/-- If the class of `f` restricts to the base point of `H¹(S, A)`, then `f` takes the value `1`
+at each element of `S` that acts trivially on `A`. -/
+theorem Cocycle.apply_eq_one_of_res_eq_one {S : Subgroup G} {f : Cocycle G A}
+    (h : res S (NonabelianH1.mk f) = 1) {s : G} (hs : s ∈ S) (hsA : ∀ a : A, s • a = a) :
+    f s = 1 := by
+  rw [res_mk, mk_eq_one_iff] at h
+  obtain ⟨a, ha⟩ := h
+  simpa [hsA] using ha ⟨s, hs⟩
 
 /-- Restriction preserves the base point. -/
 @[simp]

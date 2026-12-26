@@ -38,8 +38,15 @@ Let `V`, `W`, `X` be oriented real inner product spaces of the same finite dimen
   submultiplicativity.
 * `Orientation.outerDistortion_le_one_iff`, `Orientation.outerDistortion_eq_one_iff`: the maps of
   outer distortion at most `1`, and exactly `1`.
+* `Orientation.outerDistortion_eq_one_iff_exists_linearIsometryEquiv`: the maps of outer distortion
+  `1` are the positive multiples of isometric isomorphisms of oriented Jacobian `1`.
+* `Orientation.outerDistortion_comp_of_outerDistortion_eq_one`,
+  `Orientation.innerDistortion_comp_of_outerDistortion_eq_one`: precomposing with a map of outer
+  distortion `1` changes neither distortion.
 * `Orientation.outerDistortion_le_ofReal_iff`, `Orientation.innerDistortion_le_iff`: the
   distortion inequalities `‖A‖ⁿ ≤ K J(A)` and `J(A) ≤ K ℓ(A)ⁿ`.
+* `Orientation.innerDistortion_le_iff_forall_mul_norm_pow_le`: the second inequality tested on
+  vectors, `J(A) ‖v‖ⁿ ≤ K ‖A v‖ⁿ`.
 * `Orientation.ofReal_innerDistortion_le_outerDistortion_pow`,
   `Orientation.outerDistortion_le_ofReal_innerDistortion_pow`: `q_I ≤ q_Oⁿ⁻¹` and `q_O ≤ q_Iⁿ⁻¹`.
 * `Orientation.outerDistortion_eq_ofReal_innerDistortion_of_fin_two`: `q_O = q_I` in dimension `2`.
@@ -207,6 +214,40 @@ theorem outerDistortion_eq_one_iff {A : V →ₗ[ℝ] W} :
     · simp [oV.outerDistortion_zero oW hn] at h
   · exact hA
 
+/-- `q_O(A) = 1` exactly when `A` is a positive multiple of an isometric isomorphism of oriented
+Jacobian `1`. Compared with `outerDistortion_eq_one_iff`, the isometry is an isomorphism, because
+`V` and `W` have the same dimension. -/
+theorem outerDistortion_eq_one_iff_exists_linearIsometryEquiv {A : V →ₗ[ℝ] W} :
+    oV.outerDistortion oW A = 1 ↔
+      ∃ c : ℝ, 0 < c ∧ ∃ U : V ≃ₗᵢ[ℝ] W,
+        oV.orientedJacobian oW (U : V →ₗ[ℝ] W) = 1 ∧ A = c • (U : V →ₗ[ℝ] W) := by
+  refine (oV.outerDistortion_eq_one_iff oW).trans
+    ⟨fun ⟨c, hc, U, hU, hA⟩ ↦ ?_, fun ⟨c, hc, U, hU, hA⟩ ↦ ⟨c, hc, U.toLinearIsometry, hU, hA⟩⟩
+  have hdim : finrank ℝ V = finrank ℝ W :=
+    (Fact.out : finrank ℝ V = n).trans (Fact.out : finrank ℝ W = n).symm
+  exact ⟨c, hc, U.toLinearIsometryEquiv hdim, hU, hA⟩
+
+omit [FiniteDimensional ℝ X] in
+/-- Precomposing with a map of outer distortion `1`, that is, with a positive multiple of an
+orientation-preserving isometry, changes no outer distortion. -/
+theorem outerDistortion_comp_of_outerDistortion_eq_one {A : V →ₗ[ℝ] W}
+    (hA : oV.outerDistortion oW A = 1) (B : W →ₗ[ℝ] X) :
+    oV.outerDistortion oX (B ∘ₗ A) = oW.outerDistortion oX B := by
+  obtain ⟨c, hc, U, hU, rfl⟩ :=
+    (oV.outerDistortion_eq_one_iff_exists_linearIsometryEquiv oW).mp hA
+  rw [LinearMap.comp_smul, oV.outerDistortion_smul oX (pow_pos hc n),
+    oW.outerDistortion_comp_linearIsometryEquiv oX oV U hU]
+
+/-- Precomposing with a map of outer distortion `1`, that is, with a positive multiple of an
+orientation-preserving isometry, changes no inner distortion. -/
+theorem innerDistortion_comp_of_outerDistortion_eq_one {A : V →ₗ[ℝ] W}
+    (hA : oV.outerDistortion oW A = 1) (B : W →ₗ[ℝ] X) :
+    oV.innerDistortion oX (B ∘ₗ A) = oW.innerDistortion oX B := by
+  obtain ⟨c, hc, U, hU, rfl⟩ :=
+    (oV.outerDistortion_eq_one_iff_exists_linearIsometryEquiv oW).mp hA
+  rw [LinearMap.comp_smul, oV.innerDistortion_smul oX (pow_pos hc n),
+    oW.innerDistortion_comp_linearIsometryEquiv oX oV U hU]
+
 /-! ### The distortion inequalities -/
 
 omit [FiniteDimensional ℝ W] [FiniteDimensional ℝ X] [Fact (finrank ℝ X = n)] in
@@ -236,6 +277,28 @@ theorem innerDistortion_le_iff {K : ℝ} (hK : 0 ≤ K) {A : V →ₗ[ℝ] W} :
   · rw [oV.innerDistortion_of_nonpos oW (not_lt.mp hJ)]
     exact iff_of_true hK
       ((not_lt.mp hJ).trans (mul_nonneg hK (pow_nonneg A.minimalStretch_nonneg n)))
+
+omit [FiniteDimensional ℝ X] [Fact (finrank ℝ X = n)] in
+/-- For real `K ≥ 0`, `q_I(A) ≤ K` exactly when `J(A) ‖v‖ⁿ ≤ K ‖A v‖ⁿ` for every vector `v`. This
+form of the bound does not involve the minimal stretch, and each inequality is closed in `(A, v)`
+when `J` is continuous. -/
+theorem innerDistortion_le_iff_forall_mul_norm_pow_le {K : ℝ} (hK : 0 ≤ K) {A : V →ₗ[ℝ] W} :
+    oV.innerDistortion oW A ≤ K ↔
+      ∀ v, oV.orientedJacobian oW A * ‖v‖ ^ n ≤ K * ‖A v‖ ^ n := by
+  rw [oV.innerDistortion_le_iff oW hK]
+  refine ⟨fun h v ↦ ?_, fun h ↦ ?_⟩
+  · refine (mul_le_mul_of_nonneg_right h (pow_nonneg (norm_nonneg v) n)).trans ?_
+    rw [mul_assoc, ← mul_pow]
+    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀
+      (mul_nonneg A.minimalStretch_nonneg (norm_nonneg v))
+      (A.minimalStretch_mul_norm_le_norm_apply v) n) hK
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simpa using h 0
+  -- Test the inequality on a unit vector at which the minimal stretch is attained.
+  have : Nontrivial V :=
+    Module.nontrivial_of_finrank_pos (R := ℝ) ((Fact.out : finrank ℝ V = n).symm ▸ hn)
+  obtain ⟨v, hv, hAv⟩ := A.exists_mem_sphere_norm_apply_eq_minimalStretch
+  simpa [mem_sphere_zero_iff_norm.mp hv, hAv] using h v
 
 /-! ### Comparison of the exponents -/
 

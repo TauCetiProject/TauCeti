@@ -86,7 +86,7 @@ theorem isAbelNonspecial_iff : IsAbelNonspecial f rD j ↔
   Iff.rfl
 
 variable {f rD j} in
-/-- The lifting property of the Abel map over the nonspecial open `W`, for a line bundle given on
+/-- The lifting property of the Abel map over the open `W`, for a line bundle given on
 the family over `Spec B`. -/
 private theorem IsAbelNonspecial.exists_lift [IsOpenImmersion j.left]
     (hj : IsAbelNonspecial f rD j) {B B₀ : CommRingCat.{u}} [IsNoetherianRing B] (φ : B ⟶ B₀)
@@ -141,9 +141,8 @@ private theorem homEquiv_comp_val_of_eq {U T : Over S} (u : U ⟶ P)
     (rP.homEquiv (t ≫ u)).val =
       (relativePicardToFppfSheaf f).app (op T) (relativePicardAddPresheafMk f (op T)
         (LineBundleClass.pullback ((Over.pullback f).map t).left c)) := by
-  rw [rP.homEquiv_comp]
-  exact (congrArg ((relativePicardFppfSheaf f).obj.map t.op) hc.symm).trans
-    (relativePicardFppfSheaf_map_toFppfSheaf_mk f t _)
+  rw [rP.homEquiv_comp_val, ← hc]
+  exact relativePicardFppfSheaf_map_toFppfSheaf_mk f t _
 
 /-- If the Picard section classified by `u : U ⟶ P` is the class of a line bundle `c`, then a
 divisor over `T` whose image in `P` factors through `t : T ⟶ U` has the class of the pullback of
@@ -176,7 +175,7 @@ private theorem divisorBundleClass_comp_eq_of_pullback_eq {T U V Y : Over S} (a 
   let pb {T T' : Over S} (i : T' ⟶ T) := LineBundleClass.pullback ((Over.pullback f).map i).left
   calc divisorBundleClass f (rD.homEquiv ((a ≫ v) ≫ q)).val
       = pb (a ≫ v) (divisorBundleClass f (rD.homEquiv q).val) := by
-        rw [rD.homEquiv_comp]
+        rw [rD.homEquiv_comp_val]
         exact (pullback_divisorBundleClass f (a ≫ v).op _).symm
     _ = pb a (pb v (divisorBundleClass f (rD.homEquiv q).val)) :=
         LineBundleClass.pullback_overPullback_map_comp f a v _
@@ -185,7 +184,7 @@ private theorem divisorBundleClass_comp_eq_of_pullback_eq {T U V Y : Over S} (a 
     _ = pb ((a ≫ v) ≫ p) c := (LineBundleClass.pullback_overPullback_map_comp f (a ≫ v) p c).symm
 
 variable {f rD j} in
-/-- The base change of the Abel map on the nonspecial open `W` to a locally Noetherian test scheme
+/-- The base change of the Abel map on the open `W` to a locally Noetherian test scheme
 over which the universal Picard class is represented by a line bundle is smooth. -/
 private theorem IsAbelNonspecial.smooth_pullback_snd [IsOpenImmersion j.left]
     [LocallyOfFinitePresentation (j ≫ abelMorphismOfDegree f rD rP).left]
@@ -279,9 +278,7 @@ theorem IsAbelNonspecial.smooth_comp_abelMorphismOfDegree_left [IsLocallyNoether
   obtain ⟨c, hc⟩ := h𝒰 i
   obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective c
   refine hj.smooth_pullback_snd rP hΓ u L (hc.trans ?_)
-  rw [← Category.comp_id u, rP.homEquiv_comp, Subfunctor.toFunctor_map]
-  -- The value of the restricted section is by definition the restriction of its value along `u`,
-  -- which is the morphism `Over.homMk (𝒰.f i)` of `h𝒰`; the functor `forget` does not change it.
-  rfl
+  -- `u` is the morphism `Over.homMk (𝒰.f i)` of `h𝒰`.
+  exact (rP.homEquiv_comp_val u (𝟙 P)).symm.trans (by rw [Category.comp_id])
 
 end TauCeti.AlgebraicGeometry

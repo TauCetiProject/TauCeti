@@ -11,7 +11,11 @@ public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Algebra.Order.Monoid.Defs
 public import Mathlib.Algebra.Order.ZeroLEOne
 public import Mathlib.Order.Monotone.Monovary
+public import Mathlib.Algebra.Order.Ring.Defs
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Order.GroupWithZero.Basic
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
 
 /-!
@@ -36,6 +40,9 @@ least `k` terms is at most `B`.
 Padding two samples with the same observations adds the same amount to both sums, so
 monovariance of the sums of two functions over samples of one size passes to all smaller sizes.
 
+In comparisons with the path graph, the squared difference across each edge bounds the sum
+of the squared consecutive gaps it crosses when the vertices are ordered by value.
+
 ## Main results
 
 * `Fin.sum_le_two_pow_of_le`: if `rₙ ≤ δₙᵢ + ∑_{k < n} r_k` for every `n`, then
@@ -52,14 +59,21 @@ monovariance of the sums of two functions over samples of one size passes to all
 * `Fin.partialProd_castSucc_mul_le`, `Fin.partialSum_castSucc_add_le`: for entries at least `1`
   (nonnegative entries), the partial product (sum) through the `i`-th entry is at most the full
   product (sum).
+* `Fin.mul_pow_le_last_of_mul_le_succ`, `Fin.add_nsmul_le_last_of_add_le_succ`: if each step of
+  `m : Fin (n + 1) → M` multiplies by (adds) at least `a`, then `m 0 * a ^ n ≤ m (last n)`
+  (`m 0 + n • a ≤ m (last n)`).
 * `Fin.prod_pow_le_prod_of_monotone`: if `c` is nonnegative and monotone on `Fin (D * k)` and
   `s j ≤ D * j`, then `(∏ⱼ c (s j)) ^ D ≤ ∏ᵢ cᵢ`.
 * `Fin.pow_sub_le_prod_of_monotone`: if `c : Fin n → R` is monotone with `1 ≤ cⱼ`, then
   `cᵢ ^ (n - i) ≤ ∏ⱼ cⱼ`.
 * `Fin.le_of_prod_le_pow_of_monotone`: if moreover `∏ⱼ cⱼ ≤ B ^ k` with `0 ≤ B` and `k ≠ 0`, then
   `cᵢ ≤ B` whenever `i + k ≤ n`.
+* `Fin.forall_pos_of_prod_filter_val_lt_pos`: if all initial products `∏_{i < k} fᵢ` are positive,
+  then so are all entries `fᵢ`.
 * `Fin.monovary_sum_of_le`: if the sums of `f` and `g` over samples of size `m` vary together,
   so do their sums over samples of every size `n ≤ m`.
+* `Monotone.sum_sq_succ_sub_castSucc_le` shows that for monotone `g`, the sum of squared
+  consecutive gaps from `i` to `j` is at most `(g i - g j) ^ 2`.
 -/
 
 public section
@@ -109,6 +123,15 @@ theorem prod_pow_le_prod_of_monotone {R : Type*} [CommMonoidWithZero R] [Preorde
   rw [Fin.le_iff_val_le_val, he]
   exact (hs j).trans (Nat.le_add_left _ _)
 
+/-- A finite sequence all of whose initial products `∏_{i < k} fᵢ` are positive has positive
+entries. -/
+theorem forall_pos_of_prod_filter_val_lt_pos {R : Type*} [CommMonoidWithZero R] [Preorder R]
+    [PosMulReflectLT R] {n : ℕ} {f : Fin n → R}
+    (h : ∀ k ≤ n, 0 < ∏ i : Fin n with i.val < k, f i) (i : Fin n) : 0 < f i := by
+  have hi := h (i + 1) i.isLt
+  rw [prod_filter_val_lt_succ f i.isLt] at hi
+  exact pos_of_mul_pos_right hi (h i i.isLt.le).le
+
 /-- The partial products of entries at least `1` are monotone. -/
 @[to_additive /-- The partial sums of nonnegative entries are monotone. -/]
 theorem monotone_partialProd {M : Type*} [Monoid M] [Preorder M] [MulLeftMono M] {n : ℕ}
@@ -149,6 +172,20 @@ theorem partialProd_castSucc_mul_le {M : Type*} [Monoid M] [Preorder M] [MulLeft
     partialProd f i.castSucc * f i ≤ partialProd f (last n) := by
   rw [← partialProd_succ]
   exact monotone_partialProd hf (le_last _)
+
+/-- If each step of a sequence `m : Fin (n + 1) → M` multiplies it by at least `a`, then its last
+term is at least `m 0 * a ^ n`. -/
+@[to_additive /-- If each step of a sequence `m : Fin (n + 1) → M` adds at least `a` to it, then its
+last term is at least `m 0 + n • a`. -/]
+theorem mul_pow_le_last_of_mul_le_succ {M : Type*} [Monoid M] [Preorder M] [MulRightMono M]
+    {n : ℕ} {m : Fin (n + 1) → M} {a : M} (h : ∀ j : Fin n, m j.castSucc * a ≤ m j.succ) :
+    m 0 * a ^ n ≤ m (last n) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have ih' := ih (m := fun i ↦ m i.castSucc) fun j ↦ by simpa using h j.castSucc
+    rw [pow_succ, ← mul_assoc, ← succ_last]
+    exact (mul_le_mul_left ih' a).trans (h (last n))
 
 /-- In a monotone sequence `c : Fin n → R` of terms at least `1`, the `i`-th term raised to the
 power `n - i` is at most the product of the whole sequence: the `n - i` terms from position `i`
@@ -282,3 +319,21 @@ theorem exists_mul_rev_lt_of_prod_sq_lt {R : Type*} [CommMonoidWithZero R] [Line
     _ = (a 0 * ∏ i, a i) ^ 2 := by rw [Fin.prod_univ_castSucc a, ← mul_pow]; congr 1; ac_rfl
 
 end Fin
+
+open Finset in
+/-- For a nondecreasing sequence, the sum of the squares of the consecutive differences between
+two indices is at most the square of the difference of the values at these indices. -/
+theorem Monotone.sum_sq_succ_sub_castSucc_le {R : Type*} [Ring R] [PartialOrder R] [IsOrderedRing R]
+    {m : ℕ} {g : Fin (m + 1) → R} (hg : Monotone g) (i j : Fin (m + 1)) :
+    ∑ k : Fin m with i ≤ k.castSucc ∧ k.succ ≤ j, (g k.succ - g k.castSucc) ^ 2 ≤
+      (g i - g j) ^ 2 := by
+  rcases lt_or_ge i j with hij | hij
+  · obtain ⟨a, rfl⟩ := Fin.exists_castSucc_eq.mpr (hij.trans_le (Fin.le_last _)).ne
+    obtain ⟨b, rfl⟩ := Fin.exists_succ_eq.mpr ((Fin.zero_le _).trans_lt hij).ne'
+    have hab := Fin.castSucc_lt_succ_iff.mp hij
+    simp only [Fin.castSucc_le_castSucc_iff, Fin.succ_le_succ_iff, filter_le_le_eq_Icc]
+    refine (sum_sq_le_sq_sum_of_nonneg fun k _ ↦ sub_nonneg.2 (hg k.castSucc_le_succ)).trans ?_
+    rw [Fin.sum_Icc_sub hab g, ← neg_sub, neg_sq]
+  · refine (sum_eq_zero fun k hk ↦ ?_).trans_le (pow_nonneg (sub_nonneg.2 (hg hij)) 2)
+    obtain ⟨_, h₁, h₂⟩ := mem_filter.mp hk
+    exact (Fin.castSucc_lt_succ.not_ge (h₂.trans (hij.trans h₁))).elim

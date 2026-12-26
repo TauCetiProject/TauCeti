@@ -33,7 +33,8 @@ map.
 * `TauCeti.Probability.inverseGammaMeasure`, `inverseGammaPDFReal`, and `inverseGammaPDF` define
   the law and its density;
 * `inverseGammaMeasure_eq_withDensity`, `hasPDF_of_hasLaw_inverseGammaMeasure`, and
-  `rnDeriv_inverseGammaMeasure` identify the density;
+  `rnDeriv_inverseGammaMeasure` identify the density, and `continuous_inverseGammaPDFReal` says
+  that it is continuous on `ℝ`;
 * `inverseGammaMeasure_map_const_mul` and `ProbabilityTheory.HasLaw.const_mul_inverseGammaMeasure`
   multiply the scale under positive scaling at the measure and random-variable levels;
 * `measurable_inverseGammaMeasure` makes the parameterized family available to kernels.
@@ -181,6 +182,39 @@ theorem inverseGammaPDFReal_nonneg (a r x : ℝ) : 0 ≤ inverseGammaPDFReal a r
 theorem toReal_inverseGammaPDF (a r x : ℝ) :
     (inverseGammaPDF a r x).toReal = inverseGammaPDFReal a r x := by
   rw [inverseGammaPDF, ENNReal.toReal_ofReal (inverseGammaPDFReal_nonneg a r x)]
+
+/-- The real inverse-gamma density is continuous in the sample point, for all parameters: at `0` the
+factor `exp (-r / x)` dominates the power of `x`. -/
+@[fun_prop]
+theorem continuous_inverseGammaPDFReal (a r : ℝ) : Continuous (inverseGammaPDFReal a r) := by
+  by_cases h : 0 < a ∧ 0 < r
+  swap
+  · simpa only [funext (inverseGammaPDFReal_of_not_pos h)] using continuous_const
+  refine continuous_iff_continuousAt.2 fun x ↦ ?_
+  rcases lt_trichotomy x 0 with hx | rfl | hx
+  · refine (continuousAt_const (y := (0 : ℝ))).congr ?_
+    filter_upwards [Iio_mem_nhds hx] with y hy
+    exact (inverseGammaPDFReal_of_nonpos hy.le a r).symm
+  · rw [continuousAt_iff_continuous_left'_right']
+    constructor
+    · refine (continuousWithinAt_const (b := (0 : ℝ))).congr (fun y hy ↦ ?_) (by simp)
+      exact inverseGammaPDFReal_of_nonpos (le_of_lt hy) a r
+    · -- In terms of `x⁻¹ → ∞` the density is a power times a decaying exponential.
+      have hlim := ((tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero (a + 1) r h.2).comp
+        tendsto_inv_nhdsGT_zero).const_mul (r ^ a / Real.Gamma a)
+      rw [mul_zero] at hlim
+      rw [ContinuousWithinAt, inverseGammaPDFReal_of_nonpos le_rfl]
+      refine hlim.congr' ?_
+      filter_upwards [self_mem_nhdsWithin] with y (hy : 0 < y)
+      rw [inverseGammaPDFReal_of_pos h.1 h.2 hy, Function.comp_apply, Real.inv_rpow hy.le,
+        ← Real.rpow_neg hy.le, mul_assoc, neg_add', neg_mul, neg_div, div_eq_mul_inv r]
+  · have hformula : ContinuousAt
+        (fun y ↦ r ^ a / Real.Gamma a * y ^ (-a - 1) * Real.exp (-r / y)) x :=
+      (continuousAt_const.mul (Real.continuousAt_rpow_const x _ (.inl hx.ne'))).mul
+        (continuousAt_const.div continuousAt_id hx.ne').rexp
+    refine hformula.congr ?_
+    filter_upwards [Ioi_mem_nhds hx] with y hy
+    exact (inverseGammaPDFReal_of_pos h.1 h.2 hy).symm
 
 /-- The real inverse-gamma density is measurable in the sample point. -/
 @[fun_prop]

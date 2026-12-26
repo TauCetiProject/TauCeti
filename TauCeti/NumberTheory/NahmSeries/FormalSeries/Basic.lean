@@ -169,9 +169,7 @@ theorem formalNahmSeries_qDifference [DecidableEq ι] {A : Matrix ι ι ℤ} (hA
     formalNahmSeries A q - torusScale q (Pi.single j 1) (formalNahmSeries A q) =
       C (((-q) ^ A j j : Rˣ) : R) * X j * torusScale q (A.col j) (formalNahmSeries A q) := by
   refine sub_torusScale_single_eq_iff.2 fun m ↦ ?_
-  have hsum : (m.sum fun i k ↦ A.col j i * (k : ℤ)) = A.col j ⬝ᵥ fun i ↦ (m i : ℤ) :=
-    Finsupp.sum_fintype _ _ (by simp)
-  rw [coeff_torusScale, hsum]
+  rw [coeff_torusScale_eq_zpow_dotProduct]
   exact one_sub_pow_mul_coeff_formalNahmSeries hA hq j m
 
 /-- **Characterization of the formal Nahm series.** For a symmetric integral matrix `A` and a unit
@@ -212,21 +210,14 @@ theorem formalNahmSeries_fromBlocks {A : Matrix ι ι ℤ} (hA : A.IsSymm) (B : 
         rename Function.Embedding.inr (formalNahmSeries B q) := by
   ext n
   obtain ⟨⟨m, k⟩, rfl⟩ := Finsupp.sumFinsuppEquivProdFinsupp.symm.surjective n
-  have hsplit : Finsupp.sumFinsuppEquivProdFinsupp.symm (m, k) =
-      m.embDomain (Function.Embedding.inl : ι ↪ ι ⊕ κ) +
-        k.embDomain (Function.Embedding.inr : κ ↪ ι ⊕ κ) := by
-    ext (i | i) <;> simp [Finsupp.embDomain_inl, Finsupp.embDomain_inr]
-  have hn : (fun i ↦ ((Finsupp.sumFinsuppEquivProdFinsupp.symm (m, k)) i : ℤ)) =
+  have hn : (fun i ↦ ((m.sumElim k) i : ℤ)) =
       Sum.elim (fun i ↦ (m i : ℤ)) fun i ↦ (k i : ℤ) := by
     ext (i | i) <;> simp
-  have hcoeff := coeff_embDomain_add_embDomain_rename_mul_rename (formalNahmSeries A q)
-    (formalNahmSeries B q) (e₁ := Function.Embedding.inl) (e₂ := Function.Embedding.inr)
-    (by simp) m k
-  rw [← hsplit] at hcoeff
-  rw [hcoeff, coeff_formalNahmSeries, hn, formalExponent_fromBlocks hA, diag_fromBlocks,
-    sumElim_dotProduct_sumElim]
+  rw [Finsupp.sumFinsuppEquivProdFinsupp_symm_apply]
+  rw [coeff_sumElim_rename_inl_mul_rename_inr, coeff_formalNahmSeries, hn,
+    formalExponent_fromBlocks hA, diag_fromBlocks, sumElim_dotProduct_sumElim]
   simp only [coeff_formalNahmSeries, Fintype.prod_sum_type, _root_.zpow_add, Units.val_mul,
-    Finsupp.sumFinsuppEquivProdFinsupp_symm_inl, Finsupp.sumFinsuppEquivProdFinsupp_symm_inr]
+    Finsupp.sumElim_inl, Finsupp.sumElim_inr]
   ring
 
 /-- Reindexing a formal Nahm datum renames the variables of its formal Nahm series. -/

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain
 
 import TauCeti.Analysis.Sobolev.W1p.ContDiff
+import TauCeti.Analysis.Calculus.Gradient.Exp
 import TauCeti.Analysis.InnerProductSpace.Laplacian.DriftMaximumPrinciple
 
 /-!

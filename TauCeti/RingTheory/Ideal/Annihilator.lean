@@ -22,7 +22,8 @@ This is the input that splits an idempotent off the total ring of fractions of a
 Noetherian ring with two minimal primes, as in `IsLocalRing.isDomain_of_isIntegrallyClosed`.
 
 A nilpotent ideal of a nontrivial ring, at the other extreme, kills a nonzero element: its last
-nonzero power does. For a submodule and its quotient, the product of their
+nonzero power does. By contrast, if no nonzero element kills an ideal, then none kills a power of
+it; this applies to invertible ideals. For a submodule and its quotient, the product of their
 annihilators annihilates the ambient module.
 
 ## Main results
@@ -31,6 +32,7 @@ annihilators annihilates the ambient module.
   together with its annihilator contains a nonzerodivisor.
 * `Ideal.exists_ne_zero_forall_mul_eq_zero_of_isNilpotent`: a nilpotent ideal of a nontrivial
   ring kills a nonzero element.
+* `Ideal.annihilator_pow_eq_bot`: the powers of a faithful ideal have zero annihilator.
 * `Submodule.annihilator_mul_annihilator_quotient_le`: the product of annihilators in an extension.
 -/
 
@@ -67,6 +69,22 @@ theorem Ideal.exists_ne_zero_forall_mul_eq_zero_of_isNilpotent {R : Type*} [Comm
   have hmem := Ideal.mul_mem_mul hx hsmem
   rwa [← pow_succ', Nat.sub_add_cancel (pos_nilpotencyClass_iff.mpr hI), pow_nilpotencyClass hI,
     Ideal.zero_eq_bot, Ideal.mem_bot] at hmem
+
+/-- If an ideal `I` is a faithful module, for instance if it is invertible, then only `0` kills
+`I ^ n`. For the ideal of a prism `(R, I)`, this says that `R` has no `I ^ n`-torsion (Bhatt and
+Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022), Lemma 3.7(2) for `M = R`). -/
+theorem Ideal.annihilator_pow_eq_bot {R : Type*} [CommSemiring R] (I : Ideal R) [FaithfulSMul R I]
+    (n : ℕ) : (I ^ n).annihilator = ⊥ := by
+  refine (Submodule.eq_bot_iff _).2 fun b hb ↦ ?_
+  rw [Submodule.mem_annihilator] at hb
+  induction n generalizing b with
+  | zero => simpa using hb 1 (by simp)
+  | succ n ih =>
+    refine FaithfulSMul.eq_of_smul_eq_smul (α := I) fun a ↦ Subtype.ext ?_
+    rw [zero_smul, Submodule.coe_smul, Submodule.coe_zero]
+    refine ih _ fun c hc ↦ ?_
+    rw [smul_assoc]
+    exact hb _ (pow_succ' I n ▸ Ideal.mul_mem_mul a.property hc)
 
 /-- The product of the annihilators of a submodule and its quotient annihilates the
 ambient module. -/

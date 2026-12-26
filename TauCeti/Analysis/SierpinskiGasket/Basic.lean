@@ -35,17 +35,14 @@ def corner : Fin 3 → Plane :=
   ![WithLp.toLp 2 ![0, 0], WithLp.toLp 2 ![1, 0], WithLp.toLp 2 ![1 / 2, Real.sqrt 3 / 2]]
 
 /-- The first corner is the origin. -/
-@[simp]
 theorem corner_zero : corner 0 = WithLp.toLp 2 ![0, 0] := by
   rfl
 
 /-- The second corner has coordinates `(1, 0)`. -/
-@[simp]
 theorem corner_one : corner 1 = WithLp.toLp 2 ![1, 0] := by
   rfl
 
 /-- The third corner has coordinates `(1 / 2, √3 / 2)`. -/
-@[simp]
 theorem corner_two : corner 2 = WithLp.toLp 2 ![1 / 2, Real.sqrt 3 / 2] := by
   rfl
 
@@ -58,6 +55,11 @@ theorem corner_apply_zero (i : Fin 3) : corner i 0 = ![0, 1, 1 / 2] i := by
 @[simp]
 theorem corner_apply_one (i : Fin 3) : corner i 1 = ![0, 0, Real.sqrt 3 / 2] i := by
   fin_cases i <;> simp [corner, PiLp.toLp_apply]
+
+/-- The three corners are distinct: their first coordinates are `0`, `1` and `1 / 2`. -/
+theorem corner_injective : Function.Injective corner := fun i j h ↦ by
+  have h0 := congrArg (· 0) h
+  fin_cases i <;> fin_cases j <;> norm_num [corner_apply_zero] at h0 <;> rfl
 
 /-- The similarity centered at `corner i` with scale `1 / 2`. -/
 def cellMap (i : Fin 3) : Plane → Plane :=
@@ -112,6 +114,10 @@ theorem sierpinskiIFS_apply (i : Fin 3) : sierpinskiIFS i = cellMap i :=
 @[simp]
 theorem sierpinskiIFS_ratio (i : Fin 3) : sierpinskiIFS.ratio i = 1 / 2 :=
   (rfl)
+
+/-- The composite of the cell maps along every word is injective. -/
+theorem wordMap_injective (w : List (Fin 3)) : Function.Injective (sierpinskiIFS.wordMap w) :=
+  sierpinskiIFS.wordMap_injective (fun i ↦ by rw [sierpinskiIFS_apply]; exact cellMap_injective i) w
 
 /-- A constant word fixes the corresponding corner. -/
 @[simp]

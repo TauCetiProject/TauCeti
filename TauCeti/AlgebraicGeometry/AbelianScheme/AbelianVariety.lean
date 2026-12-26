@@ -42,6 +42,11 @@ local rings is irreducible.
   point of `Spec K` is zero.
 * `AbelianScheme.dim_toAbelianVariety_eq_zero_iff`: an abelian scheme over `Spec K` has dimension
   zero as an abelian variety exactly when its relative dimension vanishes.
+* `AbelianVariety.relativeDimension_ofAbelianVariety`: the relative dimension of the abelian scheme
+  associated with an abelian variety `A` is the dimension of `A`.
+* `AbelianScheme.relativeDimension_eq_dim_of_baseChange_iso`: an abelian scheme that becomes
+  isomorphic to the constant family of an abelian variety `B` after a surjective base change has
+  relative dimension `dim B` everywhere.
 
 ## References
 
@@ -265,6 +270,14 @@ lemma isIso_toOver_hom_iff_relativeDimension_closedPoint_eq_zero (A : AbelianVar
   exact ⟨fun h ↦ h (IsLocalRing.closedPoint K), fun h s ↦
     (Subsingleton.elim (IsLocalRing.closedPoint K) s) ▸ h⟩
 
+/-- The relative dimension at the point of `Spec K` of the abelian scheme associated with an
+abelian variety `A` is the dimension of `A`. -/
+@[simp]
+theorem relativeDimension_ofAbelianVariety (A : AbelianVariety K) (x : Spec (.of K)) :
+    ((AbelianScheme.ofAbelianVariety A).relativeDimension x : WithBot ℕ∞) = A.dim := by
+  rw [← AbelianScheme.topologicalKrullDim_fiber, dim_def]
+  exact TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_subsingleton _ x
+
 end AbelianVariety
 
 namespace AbelianScheme
@@ -278,6 +291,17 @@ theorem dim_toAbelianVariety_eq_zero_iff (A : AbelianScheme (Spec (.of K))) (x :
   rw [← AbelianVariety.isIso_toOver_hom_iff,
     AbelianVariety.isIso_toOver_hom_iff_relativeDimension_closedPoint_eq_zero,
     ofAbelianVariety_toAbelianVariety, Subsingleton.elim x (IsLocalRing.closedPoint K)]
+
+/-- If the base change of `A` along a surjective morphism `q : S' ⟶ S` is isomorphic to the base
+change of an abelian variety `B` over `K` along some `g : S' ⟶ Spec K`, then `A` has relative
+dimension `dim B` at every point of `S`. -/
+theorem relativeDimension_eq_dim_of_baseChange_iso {S S' : Scheme.{u}} {A : AbelianScheme S}
+    (q : S' ⟶ S) [Surjective q] (B : AbelianVariety K) {g : S' ⟶ Spec (.of K)}
+    (e : A.baseChange q ≅ (ofAbelianVariety B).baseChange g) (s : S) :
+    (A.relativeDimension s : WithBot ℕ∞) = B.dim := by
+  obtain ⟨s', rfl⟩ := q.surjective s
+  rw [← relativeDimension_baseChange, relativeDimension_eq_of_iso (toOverFunctor.mapIso e),
+    relativeDimension_baseChange, AbelianVariety.relativeDimension_ofAbelianVariety]
 
 end AbelianScheme
 

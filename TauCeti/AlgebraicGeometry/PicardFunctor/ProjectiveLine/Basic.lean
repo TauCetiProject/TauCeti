@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Relative
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Coproduct
+public import TauCeti.AlgebraicGeometry.PicardFunctor.SheafPoints
 
 /-!
 # Relative Picard classes of the projective line
@@ -36,12 +37,14 @@ relative Picard sheaf. -/
 def relativePicardCoproductMap :
     uliftYoneda.{u + 1}.obj (sigmaConstOver (S := S₀) ℤ) ⟶
       (relativePicardFppfSheaf f₀).obj ⋙ forget AddCommGrpCat :=
-  picardClassCoproductMap f₀ (twistingSheafClass k)
+  picardSectionCoproductMap f₀
+    (fun n ↦ picardSheafPoints.ofLineBundleClass f₀ (Additive.ofMul (twistingSheafClass k n)))
 
-/-- The degree-indexed map is the coproduct map associated to the twisting sheaf classes. -/
-theorem relativePicardCoproductMap_eq_picardClassCoproductMap :
+/-- The degree-indexed map glues the Picard sections of the twists. -/
+theorem relativePicardCoproductMap_eq_picardSectionCoproductMap :
     relativePicardCoproductMap k =
-      picardClassCoproductMap f₀ (twistingSheafClass k) := by
+      picardSectionCoproductMap f₀ (fun n ↦
+        picardSheafPoints.ofLineBundleClass f₀ (Additive.ofMul (twistingSheafClass k n))) := by
   unfold relativePicardCoproductMap
   rfl
 
@@ -140,8 +143,12 @@ private theorem imageSieve_relativePicardCoproductMap_mem_of_representative (T :
     change (relativePicardCoproductMap k).app (op (U t')) ⟨g ≫ sigmaConstOverι (n t')⟩ =
       (relativePicardFppfSheaf f₀).obj.map (j t').op
         ((relativePicardToFppfSheaf f₀).app (op T) (relativePicardAddPresheafMk f₀ (op T) L))
-    rw [relativePicardCoproductMap, picardClassCoproductMap_app_comp_ι,
-      ← NatTrans.naturality_apply, relativePicardAddPresheaf_map_mk]
+    rw [relativePicardCoproductMap_eq_picardSectionCoproductMap]
+    refine (picardSectionCoproductMap_app_comp_ι f₀
+      (fun n ↦ picardSheafPoints.ofLineBundleClass f₀ (Additive.ofMul (twistingSheafClass k n)))
+      g (n t')).trans ((picardSheafPoints.map_ofLineBundleClass f₀ g.op
+        (Additive.ofMul (twistingSheafClass k (n t')))).trans ?_)
+    rw [← NatTrans.naturality_apply, relativePicardAddPresheaf_map_mk]
     exact congrArg (fun a ↦ (relativePicardToFppfSheaf f₀).app (op (U t'))
       (relativePicardAddPresheafMk f₀ (op (U t')) a)) (hL t').symm
   have hR' : ((Sieve.overEquiv T).symm (Sieve.overEquiv T R)) = R :=

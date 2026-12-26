@@ -20,10 +20,11 @@ import TauCeti.RingTheory.LocalRing.Basic
 Let `p` be a prime, `Γ` a group with `j : Γ →* Gal(PadicAlgCl p / ℚ_p)` having open image
 (`Set.range j ∈ 𝓝 1`), and `K_Γ = IntermediateField.fixedField j.range`. For a discrete valuation
 ring `R` with fraction field `K`, a `Γ`-action compatible with `algebraMap R K`, a `Γ`-equivariant
-residue map `θ : R →+* ℂ_p`, a `Γ`-equivariant section `ι : PadicAlgCl p →+* R` of `θ`, and a
-uniformizer `t` with `g • t = ι (χ(j g)) * t` (as in `B_dR⁺ ⊂ B_dR`), any `x ∈ K` with
-`g • x - x ∈ S` for an `R`-submodule `S ≤ K` satisfies `x - algebraMap R K (ι a) ∈ S` for some
-`a ∈ K_Γ`. Taking `S = ⊥`, the `Γ`-invariants of `K` are precisely the image of `K_Γ`.
+residue map `θ : R →+* ℂ_p`, a `Γ`-equivariant section `ι : PadicAlgCl p →+* R` of `θ` over
+`PadicAlgCl p ⊆ ℂ_p`, and a uniformizer `t` with `g • t = ι (χ(j g)) * t` (as in
+`B_dR⁺ ⊂ B_dR`), any `x ∈ K` with `g • x - x ∈ S` for an `R`-submodule `S ≤ K` satisfies
+`x - algebraMap R K (ι a) ∈ S` for some `a ∈ K_Γ`. Taking `S = ⊥`, the `Γ`-invariants of `K` are
+precisely the image of `K_Γ`.
 
 ## Main results
 
@@ -35,6 +36,8 @@ uniformizer `t` with `g • t = ι (χ(j g)) * t` (as in `B_dR⁺ ⊂ B_dR`), an
   `ι` of an equivariant map `θ : R →+* ℂ_p`, the maximal ideal lies in `RingHom.ker θ`.
 * `TauCeti.PadicComplex.exists_sub_algebraMap_mem_of_smul_sub_mem`: `g • x - x ∈ S` implies
   `x - algebraMap R K (ι a) ∈ S` for some `a ∈ K_Γ`.
+* `TauCeti.PadicComplex.exists_sub_algebraMap_mem_of_fixedField_subset_range`: if `R` is
+  an `L`-algebra and the image of `L` contains `ι(K_Γ)`, then `a` can be taken in `L`.
 * `TauCeti.PadicComplex.forall_smul_eq_iff_exists_eq_algebraMap`: `x ∈ K` is `Γ`-invariant iff it
   lies in the image of `K_Γ`.
 * `TauCeti.PadicComplex.exists_finiteDimensional_eq_algebraMap_mul_of_eventually_mul_smul_eq`:
@@ -234,6 +237,19 @@ theorem exists_sub_algebraMap_mem_of_smul_sub_mem (S : Submodule R K) {x : K}
     IsFractionRing.injective R K <| by rw [map_sub, ← hv, ← hu]; simp
   exact (IsLocalRing.isUnit_iff_map_ne_zero θ hle _).mp (huv ▸ v.isUnit)
     (by rw [map_sub, hres, hθ_ι, sub_self])
+
+/-- **Invariants modulo a submodule, with larger constants.** Let `R` be an algebra over `L` such
+that the image of `L` contains `ι(K_Γ)`. Modulo every `R`-submodule `S` of `K`, each `Γ`-invariant
+class of `K` comes from `L`. -/
+theorem exists_sub_algebraMap_mem_of_fixedField_subset_range {L : Type*} [CommSemiring L]
+    [Algebra L R] [Algebra L K] [IsScalarTower L R K]
+    (hL : ∀ a ∈ IntermediateField.fixedField j.range, ι a ∈ Set.range (algebraMap L R))
+    (S : Submodule R K) (x : K) (hx : ∀ g : Γ, g • x - x ∈ S) :
+    ∃ a : L, x - algebraMap L K a ∈ S := by
+  obtain ⟨a, ha, h⟩ := exists_sub_algebraMap_mem_of_smul_sub_mem j hj hmap θ hθ_smul ι hθ_ι hι_smul
+    ht ht_smul S hx
+  obtain ⟨l, hl⟩ := hL a ha
+  exact ⟨l, by rwa [IsScalarTower.algebraMap_apply L R K, hl]⟩
 
 /-- An element of `K` is fixed by `Γ` iff it lies in the image of `K_Γ`. -/
 theorem forall_smul_eq_iff_exists_eq_algebraMap {x : K} :

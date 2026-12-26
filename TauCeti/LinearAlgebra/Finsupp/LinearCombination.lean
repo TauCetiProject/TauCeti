@@ -62,6 +62,8 @@ coefficients in `R` is the combination over an `R`-algebra `A` with the coeffici
   letter counts of `l` as coefficients.
 * `Finsupp.linearCombination_eq_sum_coe_of_support_subset`: if `a` is supported in `s`, then
   `linearCombination R v a = ∑ i : s, a i • v i`.
+* `Fintype.mem_span_image_iff_exists_fun_support`: for a finite family `v`, the span of `v '' s`
+  consists of the sums `∑ i, c i • v i` with `c` vanishing outside `s`.
 * `Finsupp.linearCombination_apply_eq_sum_of_forall_ne_zero`: the coefficient at `j` of
   `linearCombination R f c` is `∑ i ∈ s, c i • f i j` for any `s` containing the `i` with
   `f i j ≠ 0`.
@@ -185,6 +187,19 @@ theorem _root_.Finsupp.linearCombination_eq_sum_coe_of_support_subset {v : ι �
   rw [Finset.sum_coe_sort s (fun i ↦ a i • v i)]
   exact Finsupp.linearCombination_apply_of_mem_supported R
     ((Finsupp.mem_supported R a).2 (Finset.coe_subset.2 h))
+
+/-- An element lies in the span of the image of a set `s` under a finite family `v` exactly when it
+is a combination `∑ᵢ cᵢ • vᵢ` of the whole family whose coefficients vanish outside `s`. -/
+theorem _root_.Fintype.mem_span_image_iff_exists_fun_support [Fintype ι] {v : ι → M} {s : Set ι}
+    {x : M} :
+    x ∈ Submodule.span R (v '' s) ↔ ∃ c : ι → R, (∀ i, c i ≠ 0 → i ∈ s) ∧ ∑ i, c i • v i = x := by
+  rw [Finsupp.mem_span_image_iff_linearCombination]
+  refine ⟨fun ⟨l, hl, hlx⟩ ↦ ⟨l, fun i hi ↦ by_contra fun h ↦ hi
+    ((Finsupp.mem_supported' R l).1 hl i h), ?_⟩, fun ⟨c, hc, hcx⟩ ↦
+    ⟨Finsupp.equivFunOnFinite.symm c, (Finsupp.mem_supported' R _).2 fun i hi ↦
+      by_contra fun h ↦ hi (hc i h), ?_⟩⟩
+  · simp [← hlx, Finsupp.linearCombination_apply, Finsupp.sum_fintype]
+  · simp [← hcx, Finsupp.linearCombination_apply, Finsupp.sum_fintype]
 
 /-- A submodule over `S` contains every `R`-linear combination of vectors lying in it on the
 support of the coefficients, for scalars `R` acting on `M` through `S`. -/

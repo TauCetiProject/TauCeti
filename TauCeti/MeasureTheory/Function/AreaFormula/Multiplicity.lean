@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
 import TauCeti.MeasureTheory.Function.Jacobian.Decomposition
-import TauCeti.Topology.Algebra.InfiniteSum.Extend
 import TauCeti.MeasureTheory.Function.AreaFormula.Integral
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.IntegerSeries
@@ -116,34 +115,22 @@ theorem measurable_tsum_fiber_of_injective_fderiv
     [NormedAddCommGroup V] [NormedSpace ℝ V] [SecondCountableTopology V]
     [MeasurableSpace U] [BorelSpace U] [MeasurableSpace V] [BorelSpace V]
     {f : U → V} {s : Set U} {g : U → ℝ≥0∞}
-    (hs : MeasurableSet s) (hd : ∀ x ∈ s, DifferentiableAt ℝ f x)
+    (hs : MeasurableSet s)
     (hinj : ∀ x ∈ s, Injective (fderiv ℝ f x)) (hg : Measurable g) :
     Measurable (fun y ↦ ∑' x : ↥(s ∩ f ⁻¹' {y}), g x) := by
   classical
   obtain ⟨p, L, K, hpm, hpd, hcover, hp⟩ :=
     exists_partition_lipschitz_antilipschitz_of_hasFDerivWithinAt hs
-      (fun x hx ↦ (hd x hx).hasFDerivAt.hasFDerivWithinAt) hinj
+      (fun x hx ↦
+        (differentiableAt_of_fderiv_injective (hinj x hx)).hasFDerivAt.hasFDerivWithinAt) hinj
   have he (n : ℕ) : MeasurableEmbedding ((p n).domRestrict f) :=
     ContinuousOn.measurableEmbedding (hpm n)
       (continuousOn_iff_continuous_domRestrict.2 (hp n).1.continuous)
       (fun x hx y hy hxy ↦ congrArg Subtype.val
         ((hp n).2.injective (a₁ := ⟨x, hx⟩) (a₂ := ⟨y, hy⟩) hxy))
-  have hsum (n : ℕ) (y : V) : (∑' x : ↥(p n ∩ f ⁻¹' {y}), g x) =
-      extend ((p n).domRestrict f) (fun x ↦ g x) 0 y := by
-    let e : ↥(p n ∩ f ⁻¹' {y}) ≃ ((p n).domRestrict f ⁻¹' {y}) :=
-      { toFun := fun x ↦ ⟨⟨x, x.property.1⟩, x.property.2⟩
-        invFun := fun x ↦ ⟨x.val.val, x.val.property, x.property⟩
-        left_inv := fun _ ↦ rfl
-        right_inv := fun _ ↦ rfl }
-    exact (e.tsum_eq (fun x ↦ g x.val.val)).trans
-      ((he n).injective.tsum_fiber_eq_extend (fun x ↦ g x) y)
-  have hfiber (y : V) : (∑' x : ↥(s ∩ f ⁻¹' {y}), g x) =
-      ∑' n, extend ((p n).domRestrict f) (fun x ↦ g x) 0 y := by
-    rw [← hcover, tsum_fiber_iUnion f g p hpd y]
-    exact tsum_congr fun n ↦ hsum n y
-  simp_rw [hfiber]
-  exact Measurable.tsum fun n ↦
-    (he n).measurable_extend (hg.comp measurable_subtypeVal) measurable_const
+  rw [← hcover]
+  simp_rw [tsum_fiber_iUnion f g p hpd]
+  exact Measurable.tsum fun n ↦ (he n).measurable_tsum_fiber_of_domRestrict hg
 
 variable {U V : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [FiniteDimensional ℝ U]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
@@ -153,20 +140,21 @@ variable {U V : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [FiniteD
 /-- The weighted area formula on a measurable set of points with injective derivative,
 without any injectivity assumption on the parametrization itself. -/
 theorem lintegral_normDet_fderiv_mul_eq_lintegral_tsum_of_injective_fderiv
-    (hs : MeasurableSet s) (hd : ∀ x ∈ s, DifferentiableAt ℝ f x)
+    (hs : MeasurableSet s)
     (hinj : ∀ x ∈ s, Injective (fderiv ℝ f x)) (hg : Measurable g) :
     ∫⁻ x in s, ENNReal.ofReal (fderiv ℝ f x).normDet * g x =
       ∫⁻ y, ∑' x : ↥(s ∩ f ⁻¹' {y}), g x ∂μHE[finrank ℝ U] := by
   classical
   obtain ⟨p, L, K, hpm, hpd, hcover, hp⟩ :=
     exists_partition_lipschitz_antilipschitz_of_hasFDerivWithinAt hs
-      (fun x hx ↦ (hd x hx).hasFDerivAt.hasFDerivWithinAt) hinj
+      (fun x hx ↦
+        (differentiableAt_of_fderiv_injective (hinj x hx)).hasFDerivAt.hasFDerivWithinAt) hinj
   have hps (n : ℕ) : p n ⊆ s := by rw [← hcover]; exact subset_iUnion p n
   have hpi (n : ℕ) : InjOn f (p n) := fun x hx y hy hxy ↦
     congrArg Subtype.val ((hp n).2.injective (a₁ := ⟨x, hx⟩) (a₂ := ⟨y, hy⟩) hxy)
   have hmeas (n : ℕ) : Measurable (fun y ↦ ∑' x : ↥(p n ∩ f ⁻¹' {y}), g x) :=
     measurable_tsum_fiber_of_injective_fderiv (hpm n)
-      (fun x hx ↦ hd x (hps n hx)) (fun x hx ↦ hinj x (hps n hx)) hg
+      (fun x hx ↦ hinj x (hps n hx)) hg
   have hpiece (n : ℕ) :
       (∫⁻ x in p n, ENNReal.ofReal (fderiv ℝ f x).normDet * g x) =
         ∫⁻ y, ∑' x : ↥(p n ∩ f ⁻¹' {y}), g x ∂μHE[finrank ℝ U] := by
@@ -177,7 +165,7 @@ theorem lintegral_normDet_fderiv_mul_eq_lintegral_tsum_of_injective_fderiv
         exact hz (Subtype.ext (hpi n z.property.1 hx z.property.2))
     rw [← setLIntegral_eq_of_support_subset (support_tsum_fiber_subset_image f (p n) g),
       lintegral_image_eq_lintegral_normDet_fderiv_mul (hpm n)
-        (fun x hx ↦ hd x (hps n hx)) (fun x hx ↦ hinj x (hps n hx)) (hpi n)]
+        (fun x hx ↦ hinj x (hps n hx)) (hpi n)]
     exact setLIntegral_congr_fun (hpm n) fun x hx ↦ by rw [hvalue x hx]
   rw [← hcover, lintegral_iUnion hpm hpd]
   simp_rw [hpiece]
@@ -244,7 +232,7 @@ theorem aemeasurable_tsum_fiber (hf : LipschitzWith K f) (hs : NullMeasurableSet
   have hinj (x : U) (hx : x ∈ G) : Injective (fderiv ℝ f x) :=
     ((fderiv ℝ f x).toLinearMap.normDet_ne_zero_tfae.out 1 5).mp hx.2
   exact (measurable_tsum_fiber_of_injective_fderiv (ht.inter hG)
-    (fun x hx ↦ hx.2.1) (fun x hx ↦ hinj x hx.2) hg).aemeasurable.congr
+    (fun x hx ↦ hinj x hx.2) hg).aemeasurable.congr
       (tsum_fiber_inter_setOf_regular_ae_eq t g hf)
 
 /-- **The weighted area formula with multiplicity.** Integrating the geometric Jacobian
@@ -269,7 +257,7 @@ theorem lintegral_normDet_fderiv_mul_eq_lintegral_tsum (hf : LipschitzWith K f)
     rw [not_not.1 fun h ↦ hxs.2 ⟨hx, h⟩, ENNReal.ofReal_zero, zero_mul]
   rw [← lintegral_inter_add_sdiff _ t hG, hzero, add_zero,
     lintegral_normDet_fderiv_mul_eq_lintegral_tsum_of_injective_fderiv (ht.inter hG)
-      (fun x hx ↦ hx.2.1) (fun x hx ↦ ?_) hg]
+      (fun x hx ↦ ?_) hg]
   · exact lintegral_congr_ae (tsum_fiber_inter_setOf_regular_ae_eq t g hf)
   · exact ((fderiv ℝ f x).toLinearMap.normDet_ne_zero_tfae.out 1 5).mp hx.2.2
 
@@ -403,7 +391,6 @@ theorem measurable_encard_inter_preimage_singleton (hs : MeasurableSet s)
     (hdet : ∀ x ∈ s, (fderiv ℝ f x).det ≠ 0) :
     Measurable fun y ↦ ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞) := by
   simpa only [ENNReal.tsum_set_one] using measurable_tsum_fiber_of_injective_fderiv hs
-    (fun x hx ↦ differentiableAt_of_det_fderiv_ne_zero (hdet x hx))
     (fun x hx ↦ ((fderiv ℝ f x).toContinuousLinearEquivOfDetNeZero (hdet x hx)).injective)
     (g := fun _ ↦ (1 : ℝ≥0∞)) measurable_const
 
@@ -649,7 +636,7 @@ theorem map_withDensity_abs_det_fderiv_eq_withDensity_encard (hs : NullMeasurabl
   rw [Measure.map_congr ((withDensity_absolutelyContinuous _ _).ae_le
     (ae_restrict_of_forall_mem ht hff'))]
   ext B hB
-  have h := lintegral_normDet_fderiv_mul_eq_lintegral_tsum_of_injective_fderiv ht hd
+  have h := lintegral_normDet_fderiv_mul_eq_lintegral_tsum_of_injective_fderiv ht
     (fun x hx ↦ ((fderiv ℝ f x).toContinuousLinearEquivOfDetNeZero (hdet x hx)).injective)
     ((measurable_one.indicator hB).comp hf)
   rw [InnerProductSpace.euclideanHausdorffMeasure_eq_volume] at h

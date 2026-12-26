@@ -42,6 +42,8 @@ Infinitary formulas are not modelled by extending Mathlib's finitary `BoundedFor
 * The derived connectives `not`, `⊤`, `⊥`, `⊓`, `⊔`, `iff` and `ex`, the quantifier closures
   `alls` and `exs`, and the existential quantification `exsLast k` of the last `k` slots.
 * `FirstOrder.Language.BoundedFormulaInf.IsAtomic`: equations and relational atoms.
+* `FirstOrder.Language.BoundedFormulaInf.iterate_not_injective`: the iterated negations of a
+  formula are pairwise distinct.
 * `FirstOrder.Language.BoundedFormula.toInf`: the carrier-generic embedding of finitary formulas,
   with its `ι := ℕ` case `BoundedFormula.toOmega`; it is injective
   (`FirstOrder.Language.BoundedFormula.toInf_injective`).
@@ -208,6 +210,16 @@ theorem exsLast_zero (φ : L.BoundedFormulaInf ι α (n + 0)) : exsLast φ = φ 
 @[simp]
 theorem exsLast_succ {k : ℕ} (φ : L.BoundedFormulaInf ι α (n + (k + 1))) :
     exsLast φ = exsLast (k := k) φ.ex := (rfl)
+
+/-- The iterated negations of any formula are pairwise distinct: each negation makes the formula
+strictly larger. -/
+theorem iterate_not_injective (φ : L.BoundedFormulaInf ι α n) :
+    Function.Injective fun k => BoundedFormulaInf.not^[k] φ := by
+  have h : StrictMono fun k => sizeOf (BoundedFormulaInf.not^[k] φ) :=
+    strictMono_nat_of_lt_succ fun k => by
+      simp only [Function.iterate_succ_apply', BoundedFormulaInf.not, imp.sizeOf_spec]
+      omega
+  exact h.injective.of_comp
 
 /-- An infinitary formula is **atomic** when it is an equation between terms or a relation symbol
 applied to terms, as for Mathlib's finitary `BoundedFormula.IsAtomic`. -/

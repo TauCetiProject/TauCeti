@@ -51,6 +51,8 @@ lines, and that the inverse of a positive twist lift twists negatively.
   threshold exceeds it by at most `q`.
 * `TauCeti.exists_pos_nat_mul_inv_lt`: for `0 < c` there is `n > 0` with `L * n⁻¹ < c`.
 * `TauCeti.exists_div_pow_lt`: for `1 < r` and `0 < ε` there is `m` with `w / r ^ m < ε`.
+* `TauCeti.exists_mul_pow_lt`: for `r < 1` and `0 < ε` there is `m` with `w * r ^ m < ε`.
+* `TauCeti.exists_lt_pow_mul`: for `1 < r` and `0 < u`, `r ^ n * u` is unbounded above.
 * `TauCeti.eq_zero_of_forall_pow_mul_le`: for `1 < r`, a nonnegative `u` with `r ^ n * u`
   bounded above for every `n` is `0`.
 * `TauCeti.exists_div_pow_lt_and_forall_mul_pow_lt_one`: for `1 < r`, `s < r` and `0 < p`
@@ -132,13 +134,27 @@ theorem exists_div_pow_lt [ExistsAddOfLE K] (w : K) {r ε : K} (hr : 1 < r) (hε
   rw [div_lt_iff₀ (pow_pos (zero_lt_one.trans hr) m), ← div_lt_iff₀' hε]
   exact hm
 
+/-- For `r < 1` and `ε > 0`, multiplying any `w` by some power of `r` brings it below `ε`. -/
+theorem exists_mul_pow_lt [ExistsAddOfLE K] (w : K) {r ε : K} (hr : r < 1) (hε : 0 < ε) :
+    ∃ m : ℕ, w * r ^ m < ε := by
+  rcases le_or_gt w 0 with hw | hw
+  · exact ⟨0, by simpa using hw.trans_lt hε⟩
+  · obtain ⟨m, hm⟩ := exists_pow_lt_of_lt_one (div_pos hε hw) hr
+    exact ⟨m, (lt_div_iff₀' hw).1 hm⟩
+
+/-- A geometric sequence with positive initial value and ratio greater than one is unbounded. -/
+theorem exists_lt_pow_mul [ExistsAddOfLE K] {r u : K} (hr : 1 < r) (hu : 0 < u) (w : K) :
+    ∃ n : ℕ, w < r ^ n * u := by
+  obtain ⟨n, hn⟩ := exists_div_pow_lt w hr hu
+  exact ⟨n, (div_lt_iff₀' (pow_pos (zero_lt_one.trans hr) n)).mp hn⟩
+
 /-- A nonnegative `u` whose multiples `r ^ n * u` by the powers of some `r > 1` are bounded above
 is `0`. -/
 theorem eq_zero_of_forall_pow_mul_le [ExistsAddOfLE K] {r u δ : K} (hr : 1 < r) (hu : 0 ≤ u)
     (h : ∀ n : ℕ, r ^ n * u ≤ δ) : u = 0 := by
   by_contra hu'
-  obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (δ / u) hr
-  exact (h n).not_gt ((div_lt_iff₀ (hu.lt_of_ne (Ne.symm hu'))).1 hn)
+  obtain ⟨n, hn⟩ := exists_lt_pow_mul hr (hu.lt_of_ne (Ne.symm hu')) δ
+  exact (h n).not_gt hn
 
 /-- For any `L` and `c > 0` there is a positive integer `n` with `L * n⁻¹ < c`. -/
 theorem exists_pos_nat_mul_inv_lt (L : K) {c : K} (hc : 0 < c) :

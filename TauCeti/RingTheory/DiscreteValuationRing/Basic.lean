@@ -32,6 +32,8 @@ which a natural number generates a positive power of the maximal ideal has chara
 
 ## Main results
 
+* `Dvd.dvd.eq_mul_quotient` gives exact division by `IsDiscreteValuationRing.quotient` in any
+  commutative ring when the divisor divides the dividend.
 * `TauCeti.IsDiscreteValuationRing.mem_maximalIdeal_of_mul_pow_mem_maximalIdeal_pow_succ`: if
   `c * ϖ ^ n ∈ 𝔪 ^ (n + 1)` for a uniformizer `ϖ`, then `c ∈ 𝔪`.
 * `TauCeti.IsDiscreteValuationRing.mem_maximalIdeal_pow_iff_le_addVal`: `x ∈ 𝔪 ^ n` is
@@ -92,6 +94,12 @@ which a natural number generates a positive power of the maximal ideal has chara
 -/
 
 public section
+
+open IsDiscreteValuationRing in
+/-- A divisor times its chosen quotient recovers the dividend, even for a zero divisor. -/
+theorem Dvd.dvd.eq_mul_quotient {A : Type*} [CommRing A] {x y : A} (h : y ∣ x) :
+    x = y * quotient x y := by
+  by_cases hy : y = 0 <;> simpa [quotient, hy, h] using h.choose_spec
 
 open IsLocalRing
 

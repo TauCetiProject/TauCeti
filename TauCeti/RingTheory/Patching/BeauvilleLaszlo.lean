@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Patching.FiniteProjective
+public import TauCeti.RingTheory.Patching.FiniteProjective.Basic
 public import TauCeti.RingTheory.Patching.Glueable
 import Mathlib.Algebra.Module.LocalizedModule.Away
 import Mathlib.RingTheory.Localization.BaseChange

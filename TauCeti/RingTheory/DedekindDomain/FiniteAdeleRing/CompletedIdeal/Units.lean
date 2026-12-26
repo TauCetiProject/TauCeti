@@ -9,6 +9,7 @@ public import Mathlib.Data.ZMod.QuotientRing
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal.Support
+import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # Lifting units modulo an ideal to the integral finite adeles
@@ -124,31 +125,32 @@ section ZMod
 
 variable (N : ℕ) [NeZero N]
 
-private theorem span_natCast_ne_bot : Ideal.span {(N : ℤ)} ≠ ⊥ := by
-  simp [NeZero.ne N]
-
 /-- The reduction `Ô → ℤ/N` of the integral finite adeles of `ℚ` modulo `N`. -/
 noncomputable def integralAdelesToZMod : integralAdeles ℤ ℚ →+* ZMod N :=
   (Int.quotientSpanNatEquivZMod N).toRingHom.comp
-    (integralAdelesToQuotient ℚ (span_natCast_ne_bot N))
+    (integralAdelesToQuotient ℚ (Ideal.span_singleton_natCast_ne_bot (NeZero.ne N)))
 
 /-- The reduction `Ô → ℤ/N` is surjective. -/
 theorem integralAdelesToZMod_surjective : Function.Surjective (integralAdelesToZMod N) :=
   (Int.quotientSpanNatEquivZMod N).surjective.comp
-    (integralAdelesToQuotient_surjective (K := ℚ) (span_natCast_ne_bot N))
+    (integralAdelesToQuotient_surjective (K := ℚ)
+      (Ideal.span_singleton_natCast_ne_bot (NeZero.ne N)))
 
 /-- The kernel of the reduction `Ô → ℤ/N` is `NÔ`. -/
 theorem ker_integralAdelesToZMod :
     RingHom.ker (integralAdelesToZMod N) = completedIdeal ℚ (Ideal.span {(N : ℤ)}) := by
-  rw [integralAdelesToZMod, ← ker_integralAdelesToQuotient (span_natCast_ne_bot N)]
-  exact RingHom.ker_equiv_comp (integralAdelesToQuotient ℚ (span_natCast_ne_bot N))
+  rw [integralAdelesToZMod,
+    ← ker_integralAdelesToQuotient (Ideal.span_singleton_natCast_ne_bot (NeZero.ne N))]
+  exact RingHom.ker_equiv_comp
+    (integralAdelesToQuotient ℚ (Ideal.span_singleton_natCast_ne_bot (NeZero.ne N)))
     (Int.quotientSpanNatEquivZMod N)
 
 /-- The reduction `Ôˣ → (ℤ/N)ˣ` is surjective. -/
 theorem units_map_integralAdelesToZMod_surjective :
     Function.Surjective (Units.map (integralAdelesToZMod N : integralAdeles ℤ ℚ →* ZMod N)) := by
   intro u
-  obtain ⟨ε, hε⟩ := units_map_integralAdelesToQuotient_surjective ℚ (span_natCast_ne_bot N)
+  obtain ⟨ε, hε⟩ := units_map_integralAdelesToQuotient_surjective ℚ
+    (Ideal.span_singleton_natCast_ne_bot (NeZero.ne N))
     (Units.map (Int.quotientSpanNatEquivZMod N).symm.toMonoidHom u)
   refine ⟨ε, Units.ext ?_⟩
   have h := congrArg Units.val hε

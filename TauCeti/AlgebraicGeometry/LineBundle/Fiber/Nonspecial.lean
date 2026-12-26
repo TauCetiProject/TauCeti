@@ -273,8 +273,7 @@ theorem zeroIdealSheaf_eq_zeroIdealSheaf_pullbackSections
     refine (L'.pullbackSections_fiberι_ne_zero_iff_of_isPullback f Hq t
       (IsLocalRing.closedPoint K)).mpr (ht _) ?_
     exact (congrArg _ h0).trans (map_zero _)
-  let v := Units.map (baseRingToGlobalSections A Y).toMonoidHom hu.unit
-  exact (congrArg L'.zeroIdealSheaf ha).trans (L'.zeroIdealSheaf_units_smul v s')
+  exact (congrArg L'.zeroIdealSheaf ha).trans (L'.zeroIdealSheaf_base_smul hu s')
 
 variable {L} in
 /-- If the first cohomology of a line bundle vanishes on every residue fibre of a proper flat family
@@ -302,9 +301,9 @@ theorem exists_pullbackSections_eq_of_forall_subsingleton_cohomology_one_fiber
     (hR : Function.Surjective (algebraMap R R'))
     (s : Γ((Scheme.Modules.pullback g).obj L.obj, ⊤)) :
     ∃ t : Γ(L.obj, ⊤), g.pullbackSections L.obj ⊤ t = s :=
-  exists_pullbackSections_eq_of_surjective_cohomologyBaseChange_zero H.toCommSq L.obj
+  surjective_pullbackSections_of_surjective_cohomologyBaseChange_zero H.toCommSq L.obj hR
     (L.bijective_cohomologyBaseChange_zero_of_forall_subsingleton_cohomology_one_fiber hL
-      H).surjective hR s
+      H).surjective s
 
 /-- Near a point of the rank-one nonspecial locus, the zeroth cohomology of the fibres has
 dimension at most one and their first cohomology vanishes. -/

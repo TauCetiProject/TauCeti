@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.FGModuleCat.EssentiallySmall
+public import Mathlib.CategoryTheory.Monoidal.Rigid.Braided
 public import Mathlib.CategoryTheory.Monoidal.Rigid.OfEquivalence
 public import TauCeti.Algebra.Bialgebra.Equiv
 public import TauCeti.Algebra.Category.FGModuleCat.Rigid
 public import TauCeti.Algebra.HopfAlgebra.Antipode
 public import TauCeti.Algebra.HopfAlgebra.OfRigidFiniteComodules
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 public import TauCeti.CategoryTheory.Tannaka.Reconstruction.Bialgebra
 
 /-!
@@ -52,6 +54,12 @@ trivial Hopf algebra structure
 
 ## Main results
 
+* `CategoryTheory.Functor.exists_hopfAlgebra_braided_equivalence_fgComoduleCat`: **neutral
+  Tannakian recognition** for a left exact fibre functor `ω : C ⥤ FGModuleCat K`. The category
+  `C` is braided monoidally equivalent to the finite comodules over a commutative Hopf algebra,
+  and the forgetful functor after this equivalence is monoidally isomorphic to `ω`. No
+  identification of `End (𝟙_ C)` with `K`, no tensor generator and no right exactness of `ω` is
+  assumed.
 * `TauCeti.FGModuleCat.forget₂ReconstructionBialgEquiv_apply` and
   `TauCeti.FGModuleCat.forget₂ReconstructionBialgEquiv_symm_apply`: this equivalence is the
   counit, and its inverse is `algebraMap`.
@@ -77,6 +85,8 @@ open scoped TensorProduct
 universe w v u
 
 namespace CategoryTheory.Functor
+
+section HopfAlgebra
 
 variable {K : Type u} [Field K] {C : Type v} [Category.{w} C] [EssentiallySmall.{u} C]
   [Abelian C] (ω : C ⥤ ModuleCat.{u} K) [ω.Additive] [PreservesFiniteLimits ω]
@@ -108,6 +118,51 @@ equivalence is still monoidal and the comparison of fibre functors is still mono
 monoidal structure of `FGComoduleCat K B` only depends on the underlying bialgebra. -/
 example : ω.reconstructionEquivalence.IsMonoidal ∧ ω.reconstructionFiberIso.hom.IsMonoidal :=
   ⟨inferInstance, inferInstance⟩
+
+end HopfAlgebra
+
+/-! ### Neutral Tannakian recognition -/
+
+section Recognition
+
+variable {K : Type u} [Field K] {C : Type v} [Category.{w} C] [EssentiallySmall.{u} C]
+  [Abelian C] [CategoryTheory.Linear K C] [MonoidalCategory C] [BraidedCategory C]
+  [LeftRigidCategory C]
+
+/-- **Neutral Tannakian recognition.** Let `C` be an essentially small abelian `K`-linear braided
+monoidal category with left duals, and `ω : C ⥤ FGModuleCat K` a `K`-linear, left exact and
+faithful braided monoidal functor. Then there are a commutative Hopf algebra `H` over `K`, an
+equivalence `E` from `C` to the finite comodules over `H` whose functor is braided monoidal, and a
+monoidal isomorphism `α` from the forgetful functor after `E` to `ω`, both read in
+`SemimoduleCat K`.
+
+For a symmetric `C` the equivalence is symmetric monoidal. No identification of `End (𝟙_ C)`
+with `K`, no tensor generator and no right exactness of `ω` is assumed. -/
+theorem exists_hopfAlgebra_braided_equivalence_fgComoduleCat (ω : C ⥤ FGModuleCat.{u} K)
+    [ω.Linear K] [ω.Faithful] [PreservesFiniteLimits ω] [ω.Braided] :
+    ∃ (H : Type u) (_ : CommRing H) (_ : HopfAlgebra K H)
+      (E : C ≌ FGComoduleCat.{u, u, u} K H) (_ : E.functor.Braided),
+      ∃ α : E.functor ⋙ forget₂ _ (SemimoduleCat.{u} K) ≅
+        (ω ⋙ forget₂ _ (ModuleCat.{u} K)) ⋙ ModuleCat.equivalenceSemimoduleCat.functor,
+        NatTrans.IsMonoidal α.hom := by
+  -- A left exact functor between abelian categories is additive, and by duality it preserves
+  -- epimorphisms, using the right duals that the braiding gives `C`.
+  have : ω.Additive := ω.additive_of_preserves_binary_products
+  let := BraidedCategory.rightRigidCategoryOfLeftRigidCategory (C := C)
+  have : ω.PreservesEpimorphisms := ω.preservesEpimorphisms_of_preservesMonomorphisms
+  -- The forgetful functor of `FGModuleCat K` is additive, linear, faithful, braided and exact,
+  -- with finite-dimensional values, so reconstruction applies to `ω ⋙ forget₂ _ (ModuleCat K)`.
+  -- The Hopf algebra structure of its bialgebra extends the bialgebra structure
+  -- (`reconstructionCoalgebra_toBialgebra`, by `rfl`), so its finite comodules are the target of
+  -- the reconstruction equivalence. The functor of that equivalence is the lift
+  -- `toReconstructionComodule` (`reconstructionEquivalence_functor`, by `rfl`), which is the
+  -- source of `reconstructionFiberIso`.
+  exact ⟨(ω ⋙ forget₂ _ (ModuleCat.{u} K)).ReconstructionCoalgebra, inferInstance, inferInstance,
+    (ω ⋙ forget₂ _ (ModuleCat.{u} K)).reconstructionEquivalence, inferInstance,
+    (ω ⋙ forget₂ _ (ModuleCat.{u} K)).reconstructionFiberIso,
+    (ω ⋙ forget₂ _ (ModuleCat.{u} K)).reconstructionFiberIso_hom_isMonoidal⟩
+
+end Recognition
 
 end CategoryTheory.Functor
 

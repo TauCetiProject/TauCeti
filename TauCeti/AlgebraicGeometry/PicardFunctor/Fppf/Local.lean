@@ -51,8 +51,7 @@ private theorem exists_ofArrows_mem_fppfTopology_pullback_eq
       Sieve.ofArrows (fun i ↦ (U i).left) (fun i ↦ (g i).left) ∈ Scheme.fppfTopology T.left ∧
         ∀ i, LineBundleClass.pullback ((Over.pullback f).map (g i)).left a =
           LineBundleClass.pullback ((Over.pullback f).map (g i)).left b := by
-  have hc := Presheaf.equalizerSieve_mem (Scheme.fppfTopology.over S)
-    (relativePicardToFppfSheaf f) _ _ h
+  have hc := (relativePicardToFppfSheaf_app_eq_iff_equalizerSieve_mem f _ _).mp h
   rw [GrothendieckTopology.mem_over_iff] at hc
   obtain ⟨𝒰, h𝒰⟩ := Scheme.exists_cover_of_mem_grothendieckTopology
     (P := @Flat ⊓ @LocallyOfFinitePresentation) hc

@@ -232,7 +232,6 @@ direct sum of its summands over the `ε`-classes. -/
 theorem isInternal_hatHomologySummand : DirectSum.IsInternal (H.hatHomologySummand hd) := by
   have := Fintype.ofFinite H.EpsilonClass
   exact LinearMap.isInternal_range_homologyMap Finset.univ
-    (fun c => LinearMap.ext (epsilonProjection_epsilonProjection c))
     (fun _ _ h => LinearMap.ext (epsilonProjection_epsilonProjection_of_ne h))
     sum_epsilonProjection_eq_id
 

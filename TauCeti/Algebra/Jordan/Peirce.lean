@@ -6,6 +6,7 @@ Authors: Bryan Ehrlich
 module
 
 public import TauCeti.Algebra.Jordan.Basic
+public import Mathlib.Algebra.Algebra.NonUnitalSubalgebra
 public import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 public import Mathlib.Data.Fin.VecNotation
 public import TauCeti.Algebra.DirectSum.Component
@@ -33,8 +34,16 @@ operators commute, and products of half-space elements have no half-component. M
 by an extreme-space element preserves every Peirce space. Together these laws reduce Jordan
 algebra calculations to components at an idempotent, including diagonal frames in Albert algebras.
 The four-variable identity used here is shared with the theory of inner derivations.
+
 The base ring need only have `2` invertible; no unit in the algebra, inner product or
 finite dimension is required.
+
+The `1`-space of an idempotent `c` is closed under multiplication, and `c` is a unit for it:
+`TauCeti.Jordan.peirceOneSubalgebra` is this subalgebra, with its own (non-associative)
+commutative ring structure, with unit `c`, even when the ambient algebra has no unit. It inherits
+the Jordan identity, formal reality and finite generation. In a unital algebra the `0`-space of `c`
+is the `1`-space of `1 - c` (`TauCeti.Jordan.peirceSpace_one_sub`), so it is the Peirce subalgebra
+of `1 - c`.
 
 The projection proofs are adapted from Bryan Ehrlich's euclidean-jordan,
 `EuclideanJordan/Peirce.lean`, `PeirceMul.lean` and `Orthogonal.lean` at a83407e4.
@@ -66,6 +75,15 @@ theorem peirceSpace_def (c : J) (μ : R) :
 @[simp]
 theorem mem_peirceSpace {c y : J} {μ : R} : y ∈ peirceSpace R c μ ↔ c * y = μ • y :=
   Module.End.mem_eigenspace_iff
+
+/-- The Peirce spaces of `1 - c` are those of `c` at the complementary eigenvalues. -/
+@[simp]
+theorem peirceSpace_one_sub {R J : Type*} [CommRing R] [NonAssocCommRing J] [Module R J]
+    [SMulCommClass R J J] (c : J) (μ : R) :
+    peirceSpace R (1 - c) μ = peirceSpace R c (1 - μ) := by
+  ext y
+  simp only [mem_peirceSpace, sub_mul, one_mul, sub_smul, one_smul]
+  exact ⟨fun h ↦ by rw [← h, sub_sub_cancel], fun h ↦ by rw [h, sub_sub_cancel]⟩
 
 open Polynomial in
 variable (R) in
@@ -457,5 +475,52 @@ theorem mul_left_comm_of_mem_peirceSpace_one_of_mem_peirceSpace_zero {c x y : J}
   exact mul_left_comm_of_mul_eq_self_of_mul_eq_zero (isSMulRegular_two R J) hc
     ((mem_peirceSpace.mp hx).trans (one_smul R x))
     ((mem_peirceSpace.mp hy).trans (zero_smul R y)) w
+
+section Subalgebra
+
+variable {c : J} (hc : IsIdempotentElem c)
+
+variable (R) in
+/-- The Peirce `1`-space of an idempotent `c` as a subalgebra. It has `c` as its unit, and
+contains the unit of the ambient algebra, if there is one, only when `c` is that unit. -/
+def peirceOneSubalgebra : NonUnitalSubalgebra R J :=
+  (peirceSpace R c 1).toNonUnitalSubalgebra fun _ _ hx hy ↦
+    mul_mem_peirceSpace_of_mem_one hc.eq hx hy
+
+/-- The underlying submodule of the Peirce subalgebra is the Peirce `1`-space. -/
+@[simp]
+theorem toSubmodule_peirceOneSubalgebra :
+    (peirceOneSubalgebra R hc).toSubmodule = peirceSpace R c 1 := (rfl)
+
+/-- An element lies in the Peirce subalgebra of `c` exactly when `c` fixes it. -/
+@[simp]
+theorem mem_peirceOneSubalgebra {y : J} : y ∈ peirceOneSubalgebra R hc ↔ c * y = y := by
+  rw [← NonUnitalSubalgebra.mem_toSubmodule, toSubmodule_peirceOneSubalgebra, mem_peirceSpace,
+    one_smul]
+
+/-- An idempotent lies in its own Peirce subalgebra. -/
+theorem self_mem_peirceOneSubalgebra : c ∈ peirceOneSubalgebra R hc :=
+  (mem_peirceOneSubalgebra hc).mpr hc.eq
+
+/-- The Peirce subalgebra of `c` is a non-associative commutative ring with unit `c`. -/
+instance : NonAssocCommRing (peirceOneSubalgebra R hc) where
+  __ : NonUnitalNonAssocCommRing (peirceOneSubalgebra R hc) := inferInstance
+  one := ⟨c, self_mem_peirceOneSubalgebra hc⟩
+  one_mul y := Subtype.ext ((mem_peirceOneSubalgebra hc).mp y.property)
+  mul_one y := Subtype.ext ((mul_comm _ _).trans ((mem_peirceOneSubalgebra hc).mp y.property))
+
+/-- The unit of the Peirce subalgebra of `c` is `c`. -/
+@[simp]
+theorem coe_one_peirceOneSubalgebra : ((1 : peirceOneSubalgebra R hc) : J) = c := (rfl)
+
+/-- The Peirce subalgebra of an idempotent in a finitely generated module is finitely generated:
+its underlying submodule is the range of the projection `peirceOne`. -/
+instance [Module.Finite R J] : Module.Finite R (peirceOneSubalgebra R hc) :=
+  have : Module.Finite R (peirceOneSubalgebra R hc).toSubmodule := by
+    rw [toSubmodule_peirceOneSubalgebra, ← range_peirceOne hc.eq]
+    exact Module.Finite.range (peirceOne R c)
+  Module.Finite.equiv (peirceOneSubalgebra R hc).toSubmoduleEquiv
+
+end Subalgebra
 
 end TauCeti.Jordan

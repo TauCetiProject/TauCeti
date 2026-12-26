@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finset.Defs
+public import Mathlib.Data.Finset.Card
+public import Mathlib.Data.Fintype.Defs
 public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.Data.Rat.Lemmas
 
@@ -27,7 +28,8 @@ the scaling `(A, B) ↦ (r⁴A, r⁶B)` between two integral short Weierstrass e
 
 Also proves the nonnegative specialization `Rat.den_dvd_iff_exists_mul_natCast_eq` and simultaneous
 denominator clearing across a `Finset` of nonnegative rationals
-(`Finset.exists_nat_mul_eq_natCast`).
+(`Finset.exists_nat_mul_eq_natCast`), and a criterion for denominators to divide multiplicities in
+a finite tuple (`TauCeti.forall_exists_int_card_mul_eq_iff_forall_den_dvd`).
 
 ## Main results
 
@@ -43,6 +45,9 @@ denominator clearing across a `Finset` of nonnegative rationals
   natural number.
 * `Finset.exists_nat_mul_eq_natCast`: nonnegative rational families on a `Finset` clear
   denominators simultaneously.
+* `TauCeti.forall_exists_int_card_mul_eq_iff_forall_den_dvd`: in a finite tuple of rationals, the
+  product of every entry with its multiplicity is an integer exactly when every denominator divides
+  the multiplicity.
 -/
 
 public section
@@ -154,5 +159,24 @@ theorem exists_nat_mul_eq_natCast {ι : Type*} (s : Finset ι) {x : ι → ℚ}
   rw [mul_comm, hk ⟨i, hi⟩]
 
 end Finset
+
+namespace TauCeti
+
+open Finset
+
+/-- In a finite tuple `s` of rationals, every entry `λ`, occurring with multiplicity `m`, satisfies
+`m λ ∈ ℤ` exactly when the denominator of every rational number divides its multiplicity in `s`. -/
+theorem forall_exists_int_card_mul_eq_iff_forall_den_dvd {ι : Type*} [Fintype ι] {s : ι → ℚ} :
+    (∀ i, ∃ z : ℤ, (#{j | s j = s i} : ℚ) * s i = z) ↔ ∀ q : ℚ, q.den ∣ #{i | s i = q} := by
+  have key (q : ℚ) : q.den ∣ #{i | s i = q} ↔ ∃ z : ℤ, (#{i | s i = q} : ℚ) * q = z := by
+    rw [← Int.natCast_dvd_natCast, Rat.den_dvd_iff_exists_mul_intCast_eq]
+    simp [mul_comm]
+  refine ⟨fun h q ↦ ?_, fun h i ↦ (key _).1 (h _)⟩
+  by_cases hq : ∃ i, s i = q
+  · obtain ⟨i, rfl⟩ := hq
+    exact (key _).2 (h i)
+  · simp [filter_false_of_mem fun i _ hi ↦ hq ⟨i, hi⟩]
+
+end TauCeti
 
 end

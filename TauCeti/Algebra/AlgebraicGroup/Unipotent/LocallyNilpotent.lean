@@ -8,8 +8,10 @@ module
 public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Convolution
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Comodule
 import TauCeti.Algebra.Coalgebra.Comodule.Convolution.BaseChange
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.BaseChange
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
@@ -40,6 +42,10 @@ be a field. An `A`-linear functional on `A ⊗[k] H` vanishing at `1` acts local
 with upper-unitriangular coefficient matrix stays such a basis after extension of scalars. Hence
 every left-invariant vector field of `G_A` is locally nilpotent, and every `A`-point of `G` is
 locally unipotent. The statement over `k` is the case `A = k`, read through `k ⊗[k] M ≃ M`.
+Likewise, for a homomorphism from `G` to an affine monoid `G'`, for instance the inclusion of a
+closed unipotent subgroup, the left-invariant vector field on `G'_A` of the image of an `A`-valued
+tangent vector of `G` is locally nilpotent, since `G` acts on the coordinate ring of `G'` by
+translation. If `G'` has finite-dimensional Lie algebra, that image is therefore `ad`-nilpotent.
 
 These statements hold in every characteristic, and `G` need not be reduced, connected or of
 finite type. In characteristic zero they supply the local-nilpotence hypothesis of the polynomial
@@ -58,6 +64,11 @@ of the logarithm `TauCeti.HopfAlgebra.logPoint` of a point.
   `exists_iterate_leftInvariantDerivation_baseChange_eq_zero` and
   `exists_pow_rightTranslationAlgHom_baseChange_sub_one_apply_eq_zero` in the same namespace: the
   three statements for the base change of a unipotent group to a commutative algebra.
+* `exists_iterate_leftInvariantDerivation_baseChange_derivationComp_eq_zero` in the same namespace:
+  the vector fields of a unipotent group are locally nilpotent on every affine monoid to which it
+  maps.
+* `isNilpotent_ad_derivationComp` in the same namespace: the tangent vectors of a unipotent group
+  are `ad`-nilpotent in every affine monoid with finite-dimensional Lie algebra to which it maps.
 
 ## References
 
@@ -190,6 +201,33 @@ theorem exists_pow_rightTranslationAlgHom_baseChange_sub_one_apply_eq_zero
         x = 0 :=
   HopfAlgebra.exists_pow_rightTranslationAlgHom_sub_one_apply_eq_zero_of_convolutionAction
     (fun _ hf ↦ exists_pow_convolutionAction_baseChange_self_apply_eq_zero hH A hf) g x
+
+variable {A}
+
+/-- **The vector fields of a unipotent subgroup are locally nilpotent on the whole group.** Let
+`f : K → H` be the comorphism of a homomorphism from a unipotent group `Spec H` to an affine monoid
+`Spec K`, for instance the inclusion of a closed unipotent subgroup. For every `A`-valued tangent
+vector `d` of the unipotent group, every element of `A ⊗[k] K` is killed by a power of the
+left-invariant derivation of the image of `d`. -/
+theorem exists_iterate_leftInvariantDerivation_baseChange_derivationComp_eq_zero
+    {K : Type w} [CommRing K] [Bialgebra k K] (f : K →ₐc[k] H)
+    (d : Derivation k H (Bialgebra.CounitAlgebra k H A)) (x : A ⊗[k] K) :
+    ∃ n, (Bialgebra.leftInvariantDerivation
+      (tangentBaseChangeLieEquiv (derivationComp f d)))^[n] x = 0 := by
+  rw [f.tangentBaseChangeLieEquiv_derivationComp]
+  exact BialgHom.exists_iterate_leftInvariantDerivation_derivationComp_eq_zero _ _
+    (exists_iterate_leftInvariantDerivation_baseChange_eq_zero hH A _) x
+
+/-- **The tangent vectors of a unipotent subgroup are `ad`-nilpotent.** Let `f : K → H` be the
+comorphism of a homomorphism from a unipotent group `Spec H` to an affine monoid `Spec K` with
+finite-dimensional Lie algebra. The image in `Lie(Spec K)(A)` of every `A`-valued tangent vector of
+the unipotent group is `ad`-nilpotent. -/
+theorem isNilpotent_ad_derivationComp {K : Type w} [CommRing K] [Bialgebra k K]
+    [Module.Finite k (Bialgebra.CotangentSpace k K)] (f : K →ₐc[k] H)
+    (d : Derivation k H (Bialgebra.CounitAlgebra k H A)) :
+    IsNilpotent (LieAlgebra.ad k _ (derivationComp f d)) :=
+  Derivation.isNilpotent_ad_of_forall_exists_iterate_leftInvariantDerivation_baseChange_eq_zero
+    (exists_iterate_leftInvariantDerivation_baseChange_derivationComp_eq_zero hH f d)
 
 end BaseChange
 

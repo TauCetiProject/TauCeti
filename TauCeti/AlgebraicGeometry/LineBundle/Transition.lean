@@ -156,9 +156,8 @@ noncomputable def ofCoordinateCover : InvertibleSheaf X :=
 noncomputable def ofCoordinateCoverPullbackIso (i : I) :
     (Modules.pullback (U i).ι).obj (ofCoordinateCover U a hcover hself hmul).obj ≅
       Scheme.Modules.unit (U i).toScheme :=
-  (CategoryTheory.ObjectProperty.ι _).mapIso
-    (DescentData.isoApp (coordinateDescentIso U a hcover hself hmul) i) ≪≫
-      pullbackObjUnitIso (U i).ι
+  qcohPullbackIsoOfToDescentDataIso (coordinateDescentIso U a hcover hself hmul) i ≪≫
+    pullbackObjUnitIso (U i).ι
 
 /-- The global coordinate section obtained from the compatible family of chart coefficients. -/
 noncomputable def ofCoordinateCoverSection (k : I) :
@@ -209,8 +208,7 @@ theorem ofCoordinateCoverPullbackIso_hom_app_pullbackSectionsLE (i k : I) :
       (fun l m ↦ coordinateSection_overlap U a hself hmul l m k) i
   have hτ : τ.hom = γ ≫ E.hom := by
     -- Take the underlying map of the chart component, then identify the pulled-back unit.
-    exact congrArg (fun θ ↦ (CategoryTheory.ObjectProperty.ι _).map θ ≫ E.hom)
-      (DescentData.isoApp_hom e i)
+    exact congrArg (· ≫ E.hom) (qcohPullbackIsoOfToDescentDataIso_hom e i)
   refine (congrArg (τ.hom.app ⊤) (j.pullbackSectionsLE_top M (M.unitHomEquivTop φ))).trans ?_
   apply app_pullbackSections_unitHomEquivTop_eq_of_comp_eq j φ τ.hom r
   rw [hτ, ← Category.assoc ((Modules.pullback j).map φ), hchart,

@@ -496,7 +496,7 @@ theorem map_maximalGeodesic_eq_of_isGeodesicCurveOnFrom_horizontalLift
 
 /-- A Riemannian submersion intertwines maximal geodesics along any horizontal initial velocity at
 every parameter in the source maximal geodesic interval. -/
-theorem map_maximalGeodesic_of_mem [I.Boundaryless] [J.Boundaryless] [T2Space N]
+theorem map_maximalGeodesic_of_mem [J.Boundaryless] [T2Space N]
     {p : M} {v : TangentSpace I p} {t : ℝ} (hv : v ∈ (mfderiv I J f p).kerᗮ)
     (ht : t ∈ geodesicInterval I M p v) :
     f (maximalGeodesic I M p v t) = maximalGeodesic J N (f p) (mfderiv I J f p v) t := by
@@ -509,7 +509,7 @@ theorem map_maximalGeodesic_of_mem [I.Boundaryless] [J.Boundaryless] [T2Space N]
 
 /-- A Riemannian submersion intertwines maximal geodesics along horizontally lifted initial
 velocities at every parameter in the source maximal geodesic interval. -/
-theorem map_maximalGeodesic_horizontalLift_of_mem [I.Boundaryless] [J.Boundaryless] [T2Space N]
+theorem map_maximalGeodesic_horizontalLift_of_mem [J.Boundaryless] [T2Space N]
     {p : M} {w : TangentSpace J (f p)} {t : ℝ}
     (ht : t ∈ geodesicInterval I M p (h.horizontalLift p w)) :
     f (maximalGeodesic I M p (h.horizontalLift p w) t) = maximalGeodesic J N (f p) w t := by
@@ -518,7 +518,7 @@ theorem map_maximalGeodesic_horizontalLift_of_mem [I.Boundaryless] [J.Boundaryle
 
 /-- If `M` is geodesically complete at `p`, then `f` intertwines the maximal geodesic from `(p, v)`
 with the maximal geodesic from `(f p, df_p v)` at all times for every horizontal `v ∈ T_p M`. -/
-theorem map_maximalGeodesic [I.Boundaryless] [J.Boundaryless] [T2Space N]
+theorem map_maximalGeodesic [J.Boundaryless] [T2Space N]
     {p : M} (hp : IsGeodesicallyCompleteAt I M p) {v : TangentSpace I p}
     (hv : v ∈ (mfderiv I J f p).kerᗮ) (t : ℝ) :
     f (maximalGeodesic I M p v t) = maximalGeodesic J N (f p) (mfderiv I J f p v) t :=
@@ -526,7 +526,7 @@ theorem map_maximalGeodesic [I.Boundaryless] [J.Boundaryless] [T2Space N]
 
 /-- If `M` is geodesically complete at `p`, then `f` intertwines the maximal geodesic from
 `(p, horizontalLift p w)` with the maximal geodesic from `(f p, w)` at all times. -/
-theorem map_maximalGeodesic_horizontalLift [I.Boundaryless] [J.Boundaryless] [T2Space N]
+theorem map_maximalGeodesic_horizontalLift [J.Boundaryless] [T2Space N]
     {p : M} (hp : IsGeodesicallyCompleteAt I M p) (w : TangentSpace J (f p)) (t : ℝ) :
     f (maximalGeodesic I M p (h.horizontalLift p w) t) = maximalGeodesic J N (f p) w t := by
   simpa only [h.mfderiv_horizontalLift] using
@@ -534,7 +534,7 @@ theorem map_maximalGeodesic_horizontalLift [I.Boundaryless] [J.Boundaryless] [T2
 
 /-- **Naturality of the exponential map on horizontal vectors.** For a horizontal vector
 `v ∈ expDomain I M p`, projecting `exp_p v` yields `exp_{f p} (df_p v)`. -/
-theorem map_riemannianExp_of_mem [I.Boundaryless] [J.Boundaryless] [T2Space N]
+theorem map_riemannianExp_of_mem [J.Boundaryless] [T2Space N]
     {p : M} {v : TangentSpace I p} (hv : v ∈ expDomain I M p)
     (hhor : v ∈ (mfderiv I J f p).kerᗮ) :
     f (riemannianExp I M p v) = riemannianExp J N (f p) (mfderiv I J f p v) := by
@@ -543,7 +543,7 @@ theorem map_riemannianExp_of_mem [I.Boundaryless] [J.Boundaryless] [T2Space N]
 
 /-- Whenever `horizontalLift p w` belongs to `expDomain I M p`, projecting
 `exp_p (horizontalLift p w)` yields `exp_{f p} w`. -/
-theorem map_riemannianExp_horizontalLift_of_mem [I.Boundaryless] [J.Boundaryless] [T2Space N]
+theorem map_riemannianExp_horizontalLift_of_mem [J.Boundaryless] [T2Space N]
     {p : M} {w : TangentSpace J (f p)} (hw : h.horizontalLift p w ∈ expDomain I M p) :
     f (riemannianExp I M p (h.horizontalLift p w)) = riemannianExp J N (f p) w := by
   simpa only [h.mfderiv_horizontalLift] using
@@ -551,7 +551,7 @@ theorem map_riemannianExp_horizontalLift_of_mem [I.Boundaryless] [J.Boundaryless
 
 /-- If `M` is geodesically complete at `p`, then `f (exp_p v) = exp_{f p} (df_p v)` for every
 horizontal vector `v ∈ T_p M`. -/
-theorem map_riemannianExp [I.Boundaryless] [J.Boundaryless] [T2Space N]
+theorem map_riemannianExp [J.Boundaryless] [T2Space N]
     {p : M} (hp : IsGeodesicallyCompleteAt I M p) {v : TangentSpace I p}
     (hv : v ∈ (mfderiv I J f p).kerᗮ) :
     f (riemannianExp I M p v) = riemannianExp J N (f p) (mfderiv I J f p v) :=
@@ -560,7 +560,7 @@ theorem map_riemannianExp [I.Boundaryless] [J.Boundaryless] [T2Space N]
 
 /-- If `M` is geodesically complete at `p`, then `f (exp_p (horizontalLift p w)) = exp_{f p} w`
 for every `w ∈ T_{f p} N`. -/
-theorem map_riemannianExp_horizontalLift [I.Boundaryless] [J.Boundaryless] [T2Space N]
+theorem map_riemannianExp_horizontalLift [J.Boundaryless] [T2Space N]
     {p : M} (hp : IsGeodesicallyCompleteAt I M p) (w : TangentSpace J (f p)) :
     f (riemannianExp I M p (h.horizontalLift p w)) = riemannianExp J N (f p) w := by
   simpa only [h.mfderiv_horizontalLift] using
@@ -617,7 +617,7 @@ theorem eqOn_of_isGeodesicCurveOn_horizontalLift [T2Space M]
   rw [curveVelocityLiftWithin_apply, curveVelocityLiftWithin_apply] at htan ⊢
   exact h.totalSpace_eq_of_tangentMap_eq hpt hhor₁ hhor₂ htan
 
-private theorem exists_Ioo_horizontalLift_from [I.Boundaryless] [J.Boundaryless] [T2Space N]
+private theorem exists_Ioo_horizontalLift_from [I.Boundaryless] [T2Space N]
     {c₀ : ℝ → N} {δ : ℝ} {p : M} {q : N} {w : TangentSpace J q}
     (hδ : 0 < δ) (hq : f p = q) (hc₀ : IsGeodesicCurveOnFrom J c₀ (Ioo (-δ) δ) q w) :
     ∃ a₁ b₁ : ℝ, 0 ∈ Ioo a₁ b₁ ∧ Ioo a₁ b₁ ⊆ Ioo (-δ) δ ∧
@@ -654,7 +654,7 @@ private theorem exists_Ioo_horizontalLift_from [I.Boundaryless] [J.Boundaryless]
 `s` which is a neighbourhood of `t₀`, and let `p ∈ M` satisfy `f p = c t₀`. Then there exist an
 open interval `(a, b) ⊆ s` containing `t₀` and a horizontal geodesic `γ` in `M` on `(a, b)` with
 `γ t₀ = p` and `f ∘ γ = c` on `(a, b)`. -/
-theorem exists_Ioo_isGeodesicCurveOn_horizontalLift [I.Boundaryless] [J.Boundaryless] [T2Space N]
+theorem exists_Ioo_isGeodesicCurveOn_horizontalLift [I.Boundaryless] [T2Space N]
     {c : ℝ → N} {s : Set ℝ} {t₀ : ℝ} {p : M}
     (hc : IsGeodesicCurveOn J c s) (hs : s ∈ 𝓝 t₀) (hp : f p = c t₀) :
     ∃ a b : ℝ, t₀ ∈ Ioo a b ∧ Ioo a b ⊆ s ∧

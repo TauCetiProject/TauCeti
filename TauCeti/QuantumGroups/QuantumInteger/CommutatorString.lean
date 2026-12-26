@@ -32,6 +32,10 @@ of Lusztig's braid operator `Tᵢ` on `Eⱼ`.
   left across `w`.
 * `TauCeti.qCommString_mul`: the twisted Leibniz rule for the term of length `r` of the string of a
   product, for `[r]_q! ≠ 0`.
+* `TauCeti.qCommString_mul_eq_zero`, `TauCeti.qCommString_pow_eq_zero`,
+  `TauCeti.qCommString_quantumDividedPower_eq_zero`: if the string of `w` vanishes at length
+  `m + 1`, those of `w ^ n` and of the divided power `w^(n)` vanish at every length `r > n m` with
+  `[r]_q! ≠ 0`, and similarly for a product.
 * `TauCeti.qCommString_quantumDividedPower`: if `[n m]_q! ≠ 0` and the string of `w` in weight `-n`
   is `0` at length `n + 1` and `s` at length `n`, then that of `w^(m)` in weight `-(n m)` is `s^(m)`
   at length `n m`.
@@ -331,6 +335,37 @@ theorem qCommString_mul {q : K} (a b : ℤ) (z w w' : A) {r : ℕ} (hr : quantum
           exact sum_congr rfl hterm
       _ = _ := by rw [← hsum, ← smul_sum]
 
+/-- If the string of `w` vanishes at length `m + 1` and that of `w'` at length `n + 1`, then the
+string of `w * w'` vanishes at every length `r > m + n` with `[r]_q! ≠ 0`. -/
+theorem qCommString_mul_eq_zero {q : K} {a b : ℤ} {z w w' : A} {m n r : ℕ}
+    (hw : qCommString q a z w (m + 1) = 0) (hw' : qCommString q b z w' (n + 1) = 0)
+    (hr : quantumFactorial q r ≠ 0) (hmn : m + n < r) :
+    qCommString q (a + b) z (w * w') r = 0 := by
+  rw [qCommString_mul a b z w w' hr]
+  refine sum_eq_zero fun p hp => ?_
+  have hp' := mem_antidiagonal.1 hp
+  obtain h | h : m + 1 ≤ p.1 ∨ n + 1 ≤ p.2 := by omega
+  · rw [qCommString_eq_zero_of_le h (quantumFactorial_ne_zero_of_le (by omega) hr) hw, zero_mul,
+      smul_zero]
+  · rw [qCommString_eq_zero_of_le h (quantumFactorial_ne_zero_of_le (by omega) hr) hw', mul_zero,
+      smul_zero]
+
+/-- If the string of `w` vanishes at length `m + 1`, then the string of `w ^ n` vanishes at every
+length `r > n * m` with `[r]_q! ≠ 0`. -/
+theorem qCommString_pow_eq_zero {q : K} {a : ℤ} {z w : A} {m : ℕ}
+    (hw : qCommString q a z w (m + 1) = 0) (n : ℕ) {r : ℕ} (hr : quantumFactorial q r ≠ 0)
+    (hmn : n * m < r) : qCommString q (n * a) z (w ^ n) r = 0 := by
+  induction n generalizing r with
+  | zero =>
+    refine qCommString_eq_zero_of_le (r := 1) (by omega) hr ?_
+    simp [qCommString_def, sum_range_succ]
+  | succ n ih =>
+    rw [Nat.succ_mul] at hmn
+    have hn : qCommString q (n * a) z (w ^ n) (n * m + 1) = 0 :=
+      ih (quantumFactorial_ne_zero_of_le (by omega) hr) (by omega)
+    have h := qCommString_mul_eq_zero hn hw hr hmn
+    rwa [← pow_succ, show (n : ℤ) * a + a = ((n + 1 : ℕ) : ℤ) * a by push_cast; ring] at h
+
 /-- Commutator of a twisted commutator `E x - c x E` with `F`: a twisted Leibniz rule,
 `[E x - c x E, F] = [E, F] x - c x [E, F] + (E [x, F] - c [x, F] E)`. -/
 theorem commutator_twistedComm_left (c : K) (E F x : A) :
@@ -366,47 +401,39 @@ theorem qCommString_smul (q : K) (a : ℤ) (c d : K) (z w : A) (r : ℕ) :
   rw [← Nat.sub_add_cancel ht, pow_add, Nat.add_sub_cancel]
   ring
 
-/-- Let `[N]_q! ≠ 0`. If the terms of the string of `w` in weight `-n` vanish at the lengths `r`
-with `n < r ≤ N`, then those of the string of `w ^ m` in weight `-(n m)` vanish at the lengths `r`
-with `n m < r ≤ N`, and, if `n m ≤ N`, the term of length `n m` is the `m`-th power of the term of
-length `n` for `w`. -/
-private theorem qCommString_pow_aux {q : K} {n N : ℕ} {z w : A} (hN : quantumFactorial q N ≠ 0)
-    (h : ∀ r ≤ N, n < r → qCommString q (-n) z w r = 0) (m : ℕ) :
-    (∀ r ≤ N, n * m < r → qCommString q (-(n * m : ℕ)) z (w ^ m) r = 0) ∧
-      (n * m ≤ N → qCommString q (-(n * m : ℕ)) z (w ^ m) (n * m) =
-        qCommString q (-n) z w n ^ m) := by
+/-- If the string of `w` vanishes at length `m + 1`, then the string of the divided power `w^(n)`,
+taken in any parameter `p`, vanishes at every length `r > n * m` with `[r]_q! ≠ 0`. -/
+theorem qCommString_quantumDividedPower_eq_zero {q : K} (p : K) {a : ℤ} {z w : A} {m : ℕ}
+    (hw : qCommString q a z w (m + 1) = 0) (n : ℕ) {r : ℕ} (hr : quantumFactorial q r ≠ 0)
+    (hmn : n * m < r) : qCommString q (n * a) z (quantumDividedPower p w n) r = 0 := by
+  have h := qCommString_smul q (n * a) 1 (quantumFactorial p n)⁻¹ z (w ^ n) r
+  rwa [qCommString_pow_eq_zero hw n hr hmn, smul_zero, one_smul, ← quantumDividedPower_def] at h
+
+/-- Let `[n m]_q! ≠ 0`. If the term of length `n + 1` of the string of `w` in weight `-n` is `0`,
+then the term of length `n m` of the string of `w ^ m` in weight `-(n m)` is the `m`-th power of the
+term of length `n` of the string of `w`. -/
+private theorem qCommString_pow_aux {q : K} {n m : ℕ} {z w : A}
+    (hq : quantumFactorial q (n * m) ≠ 0) (h : qCommString q (-n) z w (n + 1) = 0) :
+    qCommString q (-(n * m : ℕ)) z (w ^ m) (n * m) = qCommString q (-n) z w n ^ m := by
   induction m with
-  | zero =>
-    have h1 (r : ℕ) (hr : r + 1 ≤ N) : qCommString q 0 z (1 : A) (r + 1) = 0 := by
-      refine qCommString_eq_zero_of_le (Nat.le_add_left 1 r)
-        (quantumFactorial_ne_zero_of_le hr hN) ?_
-      simp [qCommString_def, sum_range_succ]
-    refine ⟨fun r hr h0 => ?_, fun _ => by simp⟩
-    obtain ⟨r, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : r ≠ 0)
-    simpa using h1 r hr
+  | zero => simp
   | succ m ih =>
-    have key (r : ℕ) (hr : r ≤ N) := qCommString_mul (-(n * m : ℕ)) (-n) z (w ^ m) w
-      (quantumFactorial_ne_zero_of_le hr hN)
-    have e : (-(n * m : ℕ) : ℤ) + -n = -(n * (m + 1) : ℕ) := by push_cast; ring
-    simp only [e, ← pow_succ] at key
-    have hz (x : ℕ × ℕ) (hx : x.1 + x.2 ≤ N) (hx' : n * m < x.1 ∨ n < x.2) :
-        qCommString q (-(n * m : ℕ)) z (w ^ m) x.1 * qCommString q (-n) z w x.2 = 0 := by
-      rcases hx' with hx' | hx'
-      · rw [ih.1 _ (by omega) hx', zero_mul]
-      · rw [h _ (by omega) hx', mul_zero]
-    refine ⟨fun r hr hlt => ?_, fun hle => ?_⟩
-    · rw [key r hr]
-      refine sum_eq_zero fun x hx => ?_
-      have hx := mem_antidiagonal.mp hx
-      rw [hz x (by omega) (by rw [mul_add_one] at hlt; omega), smul_zero]
-    · rw [key _ hle, sum_eq_single_of_mem (n * m, n) (by simp [mul_add_one]) fun x hx hne => ?_]
-      · rw [ih.2 (by rw [mul_add_one] at hle; omega), pow_succ]
-        simp
-      · have hx := mem_antidiagonal.mp hx
-        rw [hz x (by omega) ?_, smul_zero]
+    have e : (-(n * (m + 1) : ℕ) : ℤ) = -(n * m : ℕ) + -n := by push_cast; ring
+    have hfac {r : ℕ} (hr : r ≤ n * (m + 1)) := quantumFactorial_ne_zero_of_le hr hq
+    rw [pow_succ, e, qCommString_mul _ _ z _ w hq,
+      sum_eq_single_of_mem (n * m, n) (by simp [mul_add_one]) fun x hx hne => ?_]
+    · rw [ih (hfac (by rw [mul_add_one]; omega)), pow_succ]
+      simp
+    · have hx := mem_antidiagonal.mp hx
+      obtain h1 | h1 : n * m < x.1 ∨ n < x.2 := by
         by_contra! hc
         rw [mul_add_one] at hx
         exact hne (Prod.ext (by dsimp; omega) (by dsimp; omega))
+      · have h2 := qCommString_pow_eq_zero h m (hfac (by omega : x.1 ≤ _))
+          (by rwa [mul_comm] at h1)
+        rw [show (m : ℤ) * -n = -(n * m : ℕ) by push_cast; ring] at h2
+        rw [h2, zero_mul, smul_zero]
+      · rw [qCommString_eq_zero_of_le h1 (hfac (by omega)) h, mul_zero, smul_zero]
 
 /-- Let `[n m]_q! ≠ 0`. If the term of length `n + 1` of the string of `w` in weight `-n` is `0`,
 then the term of length `n m` of the string of `w^(m)` in weight `-(n m)` is the `m`-th divided
@@ -416,9 +443,7 @@ theorem qCommString_quantumDividedPower {q : K} (p : K) {n m : ℕ} {z w : A}
     (hq : quantumFactorial q (n * m) ≠ 0) (h : qCommString q (-n) z w (n + 1) = 0) :
     qCommString q (-(n * m : ℕ)) z (quantumDividedPower p w m) (n * m) =
       quantumDividedPower p (qCommString q (-n) z w n) m := by
-  have h' := (qCommString_pow_aux hq (fun r hr hnr => qCommString_eq_zero_of_le hnr
-    (quantumFactorial_ne_zero_of_le hr hq) h) m).2 le_rfl
-  rw [quantumDividedPower_def, quantumDividedPower_def, ← h']
+  rw [quantumDividedPower_def, quantumDividedPower_def, ← qCommString_pow_aux hq h]
   simpa using qCommString_smul q (-(n * m : ℕ)) 1 (quantumFactorial p m)⁻¹ z (w ^ m) (n * m)
 
 /-- A subalgebra contains the `q`-commutator strings of its elements. -/

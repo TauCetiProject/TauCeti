@@ -26,7 +26,10 @@ entry at `e|ℓ| + r` is `ℓ[r]` (`List.getElem_flatten_replicate`). A list whi
 `v₁` nor `v₂` starts with `x`, an equality `replicate m x ++ v₁ = replicate n x ++ v₂` forces `m =
 n` and `v₁ = v₂` (`List.replicate_append_eq_replicate_append_iff`). A list with no entry in `l₁`
 that is an infix of `l₁ ++ l₂` is an infix of `l₂`. An injective map preserves and reflects infixes.
-A bijection of lists preserving and reflecting prefixes preserves the parent `l ↦ l.dropLast`.
+A bijection of lists preserving and reflecting prefixes preserves the parent `l ↦ l.dropLast`. In
+the tree of lists, with an edge between each nonempty list and its parent, a path from `[]` out of a
+set containing `[]` crosses an edge that leaves the set
+(`List.exists_prefix_notMem_and_dropLast_mem`).
 -/
 
 public section
@@ -191,6 +194,18 @@ theorem dropLast_ne_self {l : List α} (hl : l ≠ []) : l.dropLast ≠ l := fun
   rw [length_dropLast] at this
   have := length_pos_of_ne_nil hl
   omega
+
+/-- If a set of lists contains `[]` but not `l`, the path from `[]` to `l` leaves it: some prefix
+of `l` is not in the set, while its parent is. -/
+theorem exists_prefix_notMem_and_dropLast_mem {A : Set (List α)} (h0 : [] ∈ A) {l : List α}
+    (hl : l ∉ A) : ∃ v, v <+: l ∧ v ∉ A ∧ v.dropLast ∈ A := by
+  induction l using reverseRecOn with
+  | nil => exact absurd h0 hl
+  | append_singleton l x ih =>
+    by_cases h : l ∈ A
+    · exact ⟨_, prefix_rfl, hl, by rwa [dropLast_concat]⟩
+    · obtain ⟨v, hv, hvA⟩ := ih h
+      exact ⟨v, hv.trans (prefix_append _ _), hvA⟩
 
 /-- **The parent is the greatest proper prefix.** A proper prefix `l'` of `l` of which every proper
 prefix of `l` is a prefix is `l.dropLast`. -/

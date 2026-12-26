@@ -22,19 +22,19 @@ import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Surjective
 
 Let `C` be a smooth proper geometrically connected curve of genus `g` over a field, and let `D` and
 `P` represent the functors `Divᵍ` and `Picᵍ`. The effective divisors `E` of degree `g` with
-`h⁰(𝒪(E)) = 1` and `h¹(𝒪(E)) = 0` form a nonempty open subscheme `U` of the irreducible scheme
-`D` (`nonempty_nonspecialDivisorScheme`). On `U` the Abel map is smooth, since `h¹` vanishes, and a
-monomorphism, since `E` is the only effective divisor in its class. So `U ⟶ P` is an open immersion.
-Its image is dense because the Abel map is surjective in degree `g`, and `U` is the full preimage of
-its image.
+`h⁰(𝒪(E)) = 1` and `h¹(𝒪(E)) = 0` form a nonempty open subscheme `U` of the irreducible scheme `D`
+(`nonempty_rankOneNonspecialDivisorScheme`). On `U` the Abel map is smooth, since `h¹` vanishes, and
+a monomorphism, since `E` is the only effective divisor in its class. So `U ⟶ P` is an open
+immersion. Its image is dense because the Abel map is surjective in degree `g`, and `U` is the full
+preimage of its image.
 
 ## Main results
 
-* `isOpenImmersion_nonspecialDivisorSchemeι_comp_abelMorphismOfDegree`: the Abel map restricts to an
-  open immersion on `U`.
+* `isOpenImmersion_rankOneNonspecialDivisorSchemeι_comp_abelMorphismOfDegree`: the Abel map
+  restricts to an open immersion on `U`.
 * `TauCeti.AlgebraicGeometry.exists_isIso_morphismRestrict_abelMorphismOfDegree_genus`: the Abel map
   is an isomorphism over a dense open with dense preimage.
-* `TauCeti.AlgebraicGeometry.birationalOver_hom_of_representableBy_of_genus_eq`: `Divᵍ` and `Picᵍ`
+* `TauCeti.AlgebraicGeometry.birationalOver_effectiveDivisor_picardDegree_genus`: `Divᵍ` and `Picᵍ`
   are birational over the ground field.
 * `TauCeti.AlgebraicGeometry.isModification_abelMorphismOfDegree_genus`: the Abel map is a
   modification if `Picᵍ` is separated.
@@ -68,14 +68,15 @@ variable {d : ℕ} {D P : Over (Spec (.of k))}
   (rP : (relativePicardDegreeFppfSubfunctor (C ↘ Spec (.of k)) d).toFunctor.RepresentableBy P)
   (hd : C.genus k = d)
 
-private theorem isAbelNonspecial_nonspecialDivisorSchemeι :
-    IsAbelNonspecial π rD (nonspecialDivisorSchemeι rD) := by
+private theorem isAbelNonspecial_rankOneNonspecialDivisorSchemeι :
+    IsAbelNonspecial π rD (rankOneNonspecialDivisorSchemeι rD) := by
   rw [isAbelNonspecial_iff]
   intro T a L h t
   have hloc : relativePicardRankOneNonspecialLocus π
-      ((relativePicardPresheaf π).map a.op (nonspecialDivisorClass rD)) = Set.univ := by
+      ((relativePicardPresheaf π).map a.op (rankOneNonspecialDivisorClass rD)) = Set.univ := by
     simp
-  rw [map_nonspecialDivisorClass_eq_abelMap, h, relativePicardRankOneNonspecialLocus_mk] at hloc
+  rw [map_rankOneNonspecialDivisorClass_eq_abelMap, h,
+    relativePicardRankOneNonspecialLocus_mk] at hloc
   exact ((L.mem_rankOneNonspecialLocus_iff _ t).mp (hloc.ge (Set.mem_univ t))).2
 
 private theorem bijective_appTop (T : Over (Spec (.of k))) :
@@ -86,33 +87,33 @@ private theorem bijective_appTop (T : Over (Spec (.of k))) :
 include hd in
 /-- In degree the genus, the restriction of the Abel map to the open scheme of effective divisors
 `E` with `h⁰(𝒪(E)) = 1` and `h¹(𝒪(E)) = 0` is an open immersion. -/
-theorem isOpenImmersion_nonspecialDivisorSchemeι_comp_abelMorphismOfDegree :
-    IsOpenImmersion (nonspecialDivisorSchemeι rD ≫ abelMorphismOfDegree π rD rP).left := by
-  have := smoothOfRelativeDimension_nonspecialDivisorScheme rD
-  have : Smooth (nonspecialDivisorScheme rD).hom := SmoothOfRelativeDimension.smooth d _
-  have := (isAbelNonspecial_nonspecialDivisorSchemeι rD).smooth_comp_abelMorphismOfDegree_left rP
-    bijective_appTop
-  -- A nonspecial divisor of degree the genus is the only effective divisor in its class.
-  have : Mono (nonspecialDivisorSchemeι rD ≫ abelMorphismOfDegree π rD rP) := by
-    refine ⟨fun {T} a b h ↦ map_nonspecialDivisorClass_injective rD hd T ?_⟩
+theorem isOpenImmersion_rankOneNonspecialDivisorSchemeι_comp_abelMorphismOfDegree :
+    IsOpenImmersion (rankOneNonspecialDivisorSchemeι rD ≫ abelMorphismOfDegree π rD rP).left := by
+  have := smoothOfRelativeDimension_rankOneNonspecialDivisorScheme rD
+  have : Smooth (rankOneNonspecialDivisorScheme rD).hom := SmoothOfRelativeDimension.smooth d _
+  have := (isAbelNonspecial_rankOneNonspecialDivisorSchemeι
+    rD).smooth_comp_abelMorphismOfDegree_left rP bijective_appTop
+  -- A rank-one nonspecial divisor of degree the genus is the only effective divisor in its class.
+  have : Mono (rankOneNonspecialDivisorSchemeι rD ≫ abelMorphismOfDegree π rD rP) := by
+    refine ⟨fun {T} a b h ↦ map_rankOneNonspecialDivisorClass_injective rD hd T ?_⟩
     rw [← Category.assoc, ← Category.assoc] at h
-    simpa only [map_nonspecialDivisorClass_eq_abelMap] using
+    simpa only [map_rankOneNonspecialDivisorClass_eq_abelMap] using
       abelMap_app_eq_of_comp_abelMorphismOfDegree_eq π rD rP bijective_appTop h
   exact .of_flat_of_mono _
 
-/-- The nonspecial divisors are the full preimage of their image under the Abel map. -/
-private theorem mem_range_nonspecialDivisorSchemeι {y : D.left}
+/-- The rank-one nonspecial divisors are the full preimage of their image under the Abel map. -/
+private theorem mem_range_rankOneNonspecialDivisorSchemeι {y : D.left}
     (hy : (abelMorphismOfDegree π rD rP).left y ∈
-      Set.range (nonspecialDivisorSchemeι rD ≫ abelMorphismOfDegree π rD rP).left) :
-    y ∈ Set.range (nonspecialDivisorSchemeι rD).left := by
+      Set.range (rankOneNonspecialDivisorSchemeι rD ≫ abelMorphismOfDegree π rD rP).left) :
+    y ∈ Set.range (rankOneNonspecialDivisorSchemeι rD).left := by
   obtain ⟨w, hw⟩ := hy
   let A := abelMorphismOfDegree π rD rP
-  let q := nonspecialDivisorSchemeι rD ≫ A
+  let q := rankOneNonspecialDivisorSchemeι rD ≫ A
   let a := pullback.fst A q
   let b := pullback.snd A q
   obtain ⟨z, rfl, -⟩ := Scheme.exists_preimage_of_isPullback
     ((IsPullback.of_hasPullback A q).map (Over.forget _)) y w hw.symm
-  have hab : a ≫ A = (b ≫ nonspecialDivisorSchemeι rD) ≫ A := by
+  have hab : a ≫ A = (b ≫ rankOneNonspecialDivisorSchemeι rD) ≫ A := by
     rw [Category.assoc]
     exact pullback.condition
   have h := congrArg (relativePicardRankOneNonspecialLocus π)
@@ -131,18 +132,18 @@ theorem exists_isIso_morphismRestrict_abelMorphismOfDegree_genus :
       Dense ((abelMorphismOfDegree π rD rP).left ⁻¹ᵁ V : Set D.left) ∧
       IsIso ((abelMorphismOfDegree π rD rP).left ∣_ V) := by
   let A := (abelMorphismOfDegree π rD rP).left
-  let j := (nonspecialDivisorSchemeι rD).left
-  let q := (nonspecialDivisorSchemeι rD ≫ abelMorphismOfDegree π rD rP).left
+  let j := (rankOneNonspecialDivisorSchemeι rD).left
+  let q := (rankOneNonspecialDivisorSchemeι rD ≫ abelMorphismOfDegree π rD rP).left
   have : IsOpenImmersion q :=
-    isOpenImmersion_nonspecialDivisorSchemeι_comp_abelMorphismOfDegree rD rP hd
+    isOpenImmersion_rankOneNonspecialDivisorSchemeι_comp_abelMorphismOfDegree rD rP hd
   have hpre : A ⁻¹ᵁ q.opensRange = j.opensRange := by
-    refine le_antisymm (fun y hy ↦ mem_range_nonspecialDivisorSchemeι rD rP hy) ?_
+    refine le_antisymm (fun y hy ↦ mem_range_rankOneNonspecialDivisorSchemeι rD rP hy) ?_
     rintro _ ⟨y, rfl⟩
     exact ⟨y, rfl⟩
   have := geometricallyIntegral_of_representableBy_relativeEffectiveCartierDegreeSubfunctor d
     (fun _ _ ↦ inferInstance) rD
   have : IsIntegral D.left := GeometricallyIntegral.isIntegral_of_subsingleton D.hom
-  have := nonempty_nonspecialDivisorScheme rD hd
+  have := nonempty_rankOneNonspecialDivisorScheme rD hd
   have hdense : Dense (j.opensRange : Set D.left) :=
     j.opensRange.isOpen.dense (Set.range_nonempty j)
   have hsurj : Surjective A :=
@@ -158,7 +159,7 @@ include rD rP hd in
 /-- The scheme of effective divisors of degree the genus `g` and the degree-`g` component of the
 Picard scheme of a smooth proper geometrically connected curve are birational over the ground
 field, through the Abel map. -/
-theorem birationalOver_hom_of_representableBy_of_genus_eq : Scheme.BirationalOver D.hom P.hom := by
+theorem birationalOver_effectiveDivisor_picardDegree_genus : Scheme.BirationalOver D.hom P.hom := by
   obtain ⟨V, hV, hV', _⟩ := exists_isIso_morphismRestrict_abelMorphismOfDegree_genus rD rP hd
   have h := (abelMorphismOfDegree π rD rP).left.birationalOver_of_isIso_morphismRestrict P.hom
     V hV hV'

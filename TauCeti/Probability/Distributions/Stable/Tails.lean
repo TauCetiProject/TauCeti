@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Distributions.Stable.LevyMeasure
+public import TauCeti.Probability.Distributions.Stable.LevyMeasure.Basic
 
 /-!
 # Tail constants of stable Lévy measures
@@ -85,6 +85,20 @@ theorem rpow_mul_toReal_stableLevyMeasure_Iio (hα : α ∈ Ioo 0 2) (hβ : |β|
       (mul_nonneg (stableLevyDensity_coefficient_pos hα).le
         (by linarith [(abs_le.mp hβ).2]))
       (mul_nonneg hα.1.le (rpow_nonneg hx.le α))
+
+/-- The right tail of a stable Lévy measure is a power law. -/
+theorem measureReal_stableLevyMeasure_Ioi (hα : α ∈ Ioo 0 2) (hβ : |β| ≤ 1) {x : ℝ}
+    (hx : 0 < x) :
+    (stableLevyMeasure α β).real (Ioi x) = stableTailConstant α * (1 + β) * x ^ (-α) := by
+  rw [measureReal_def, ← rpow_mul_toReal_stableLevyMeasure_Ioi hα hβ hx, rpow_neg hx.le]
+  field_simp
+
+/-- The left tail of a stable Lévy measure is a power law. -/
+theorem measureReal_stableLevyMeasure_Iio (hα : α ∈ Ioo 0 2) (hβ : |β| ≤ 1) {x : ℝ}
+    (hx : 0 < x) :
+    (stableLevyMeasure α β).real (Iio (-x)) = stableTailConstant α * (1 - β) * x ^ (-α) := by
+  rw [measureReal_def, ← rpow_mul_toReal_stableLevyMeasure_Iio hα hβ hx, rpow_neg hx.le]
+  field_simp
 
 /-- The right tail of a stable Lévy measure has its stable power-law constant at infinity. -/
 theorem tendsto_rpow_mul_toReal_stableLevyMeasure_Ioi (hα : α ∈ Ioo 0 2)

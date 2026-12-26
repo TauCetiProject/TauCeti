@@ -36,6 +36,8 @@ including the zero ideal and zero-dimensional cases.
 * `Ideal.isPrincipal_of_height_eq_one`: such an ideal is principal.
 * `Ideal.exists_eq_span_singleton_of_ringKrullDim_quotient_add_one`: the same conclusion when
   `dim (R ⧸ I) + 1 = dim R`, the dimension count forcing height one;
+* `Ideal.isRegularLocalRing_quotient_of_inf_sq_le`: conversely, `R ⧸ I` is regular when
+  `I ⊓ 𝔪 ^ 2 ≤ 𝔪 * I`;
 * `Ideal.linearIndependent_toCotangent_of_ringKrullDim_quotient_add_card_le`: over any
   Noetherian local ring, `c` generators of an ideal with regular quotient of dimension at most
   `dim R - c` are part of a regular system of parameters, that is, their classes in the cotangent
@@ -198,6 +200,44 @@ theorem exists_eq_span_singleton_of_ringKrullDim_quotient_add_one {I : Ideal R}
     exact hne
   exact exists_eq_span_singleton_of_height_eq_one h1
 
+/-- The case of `Ideal.isRegularLocalRing_quotient_of_inf_sq_le` where `R` has embedding dimension
+`n`, by induction on `n`: divide by an element of `I` outside `𝔪 ^ 2`. -/
+private theorem isRegularLocalRing_quotient_aux (n : ℕ) :
+    ∀ (R : Type u) [CommRing R] [IsRegularLocalRing R], (maximalIdeal R).spanFinrank = n →
+      ∀ I : Ideal R, I ≤ maximalIdeal R → I ⊓ maximalIdeal R ^ 2 ≤ maximalIdeal R * I →
+        IsRegularLocalRing (R ⧸ I) := by
+  induction n using Nat.strong_induction_on with
+  | ind n ih =>
+    intro R _ _ hn I hI hsq
+    by_cases hle : I ≤ maximalIdeal R ^ 2
+    · have : I = ⊥ := Submodule.eq_bot_of_le_smul_of_le_jacobson (maximalIdeal R) I
+        I.fg_of_isNoetherianRing (by simpa [inf_eq_left.2 hle] using hsq)
+        (ringJacobson_eq_maximalIdeal R).ge
+      subst this
+      exact .of_ringEquiv (RingEquiv.quotientBot R).symm
+    obtain ⟨x, hxI, hx⟩ := not_le_iff_exists_mem_notMem.1 hle
+    have hx0 : x ≠ 0 := by rintro rfl; exact hx (zero_mem _)
+    have := TauCeti.IsRegularLocalRing.quotient_span_singleton (hI hxI) hx
+    have hdrop :=
+      TauCeti.IsRegularLocalRing.spanFinrank_maximalIdeal_quotient_span_singleton_add_one hx0
+    let π := Ideal.Quotient.mk (span {x})
+    have hπ : (maximalIdeal R).map π = maximalIdeal (R ⧸ span {x}) :=
+      map_maximalIdeal_of_surjective _ Ideal.Quotient.mk_surjective
+    have hxle : span {x} ≤ I := (span_singleton_le_iff_mem _).2 hxI
+    have := ih _ (by omega) (R ⧸ span {x}) rfl (I.map π) (hπ ▸ Ideal.map_mono hI) <| by
+      rw [← hπ, ← Ideal.map_pow, ← Ideal.map_mul]
+      rintro y ⟨hyI, hy⟩
+      obtain ⟨z, hz, rfl⟩ := (Ideal.mem_map_iff_of_surjective π Ideal.Quotient.mk_surjective).1 hy
+      refine Ideal.mem_map_of_mem _ (hsq ⟨?_, hz⟩)
+      exact (Ideal.mem_quotient_iff_mem hxle).1 hyI
+    exact .of_ringEquiv (DoubleQuot.quotQuotEquivQuotOfLE hxle)
+
+/-- **A quotient by an ideal meeting `𝔪 ^ 2` in `𝔪 I` is regular.** Let `R` be a regular local
+ring with maximal ideal `𝔪` and `I ≤ 𝔪` an ideal with `I ⊓ 𝔪 ^ 2 ≤ 𝔪 * I`, that is, for which
+`I ⧸ 𝔪 I` injects into the cotangent space `𝔪 ⧸ 𝔪 ^ 2`. Then `R ⧸ I` is a regular local ring. -/
+theorem isRegularLocalRing_quotient_of_inf_sq_le {I : Ideal R} (hI : I ≤ maximalIdeal R)
+    (h : I ⊓ maximalIdeal R ^ 2 ≤ maximalIdeal R * I) : IsRegularLocalRing (R ⧸ I) :=
+  isRegularLocalRing_quotient_aux _ R rfl I hI h
 
 end Regular
 

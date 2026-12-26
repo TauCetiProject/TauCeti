@@ -12,6 +12,7 @@ public import Mathlib.Topology.Sets.OpenCover
 public import TauCeti.Geometry.Manifold.Immersion.Basic
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import all Mathlib.Geometry.Manifold.LocalDiffeomorph
+import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 
 /-!
@@ -81,8 +82,8 @@ noncomputable section
 
 namespace TauCeti
 
-open Manifold Set Topology
-open scoped Manifold ContDiff
+open _root_.Manifold Set Topology
+open scoped _root_.Manifold ContDiff
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -373,13 +374,8 @@ theorem _root_.Manifold.IsImmersion.isLocalDiffeomorph {g : X → Y} (hg : IsImm
   rcases isEmpty_or_nonempty X with hX | ⟨⟨x₀⟩⟩
   · exact fun x ↦ isEmptyElim x
   have hn0 : n ≠ 0 := by rintro rfl; simp at hn
-  -- The tangent space of `X` embeds in that of `Y`, so it is finite-dimensional.
-  have : FiniteDimensional 𝕂 F := by
-    have : FiniteDimensional 𝕂 (TangentSpace K' (g x₀)) :=
-      inferInstanceAs (FiniteDimensional 𝕂 F')
-    exact FiniteDimensional.of_injective (mfderiv K K' g x₀).toLinearMap
-      (hg.isDiffImmersionAt hn0 x₀).mfderiv_injective
-  have := FiniteDimensional.completeSpace 𝕂 F
+  have : FiniteDimensional 𝕂 F := hg.finiteDimensional_tangentSpace x₀ hn0
+  have := hg.completeSpace x₀ hn0
   exact fun y ↦ isLocalDiffeomorphAt_of_injective_mfderiv hg.contMDiff.contMDiffOn isOpen_univ
     (mem_univ y) BoundarylessManifold.isInteriorPoint hn
     (hg.isDiffImmersionAt hn0 y).mfderiv_injective hd

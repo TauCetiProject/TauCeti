@@ -29,7 +29,7 @@ representable. The genus of `X` is arbitrary.
 
 The proof covers the relative Picard functor by translates of one open chart. The chart is the open
 subscheme of the scheme of effective divisors of degree the genus which represents the classes
-that are rank-one nonspecial at every point (`nonspecialDivisorSchemeRepresentableBy`). Every
+that are rank-one nonspecial at every point (`rankOneNonspecialDivisorSchemeRepresentableBy`). Every
 field-valued class has a translate by a line bundle on `X` which is nonspecial, so the translates
 cover. The relative Picard presheaf is already an fppf sheaf, because `X` has a rational point
 (`isIso_relativePicardToFppfSheaf_of_isSepClosed`), so the Picard scheme represents
@@ -86,12 +86,13 @@ variable {k X} {d : ℕ} {D : Over (Spec (.of k))}
   (hd : X.genus k = d)
 
 include hd in
-/-- The pullback of the open chart by a class is represented by its nonspecial locus. -/
+/-- The pullback of the open chart by a class is represented by its rank-one nonspecial
+locus. -/
 private theorem exists_opens_chart {T : Over (Spec (.of k))}
     (x : (relativePicardPresheaf f).obj (op T)) :
     ∃ U : T.left.Opens, ∀ (W : Over (Spec (.of k))) (a : W ⟶ T),
-      (∃ b : W ⟶ nonspecialDivisorScheme rD, (relativePicardPresheaf f).map a.op x =
-        (relativePicardPresheaf f).map b.op (nonspecialDivisorClass rD)) ↔
+      (∃ b : W ⟶ rankOneNonspecialDivisorScheme rD, (relativePicardPresheaf f).map a.op x =
+        (relativePicardPresheaf f).map b.op (rankOneNonspecialDivisorClass rD)) ↔
           Set.range a.left ⊆ U := by
   refine ⟨⟨_, isOpen_relativePicardRankOneNonspecialLocus x⟩, fun W a ↦ ?_⟩
   have h : Set.range a.left ⊆ relativePicardRankOneNonspecialLocus f x ↔
@@ -101,16 +102,16 @@ private theorem exists_opens_chart {T : Over (Spec (.of k))}
   refine Iff.trans ⟨?_, fun hx ↦ ?_⟩ h.symm
   · rintro ⟨b, hb⟩
     simp [hb]
-  · exact (exists_map_nonspecialDivisorClass_eq rD hd hx).imp fun _ h ↦ h.symm
+  · exact (exists_map_rankOneNonspecialDivisorClass_eq rD hd hx).imp fun _ h ↦ h.symm
 
 include hd in
 /-- Every field-valued class has a translate by a class over the base in the open chart. -/
 private theorem exists_translate_chart [IsSepClosed k] (K : Type u) [Field K]
     (s : Spec (.of K) ⟶ Spec (.of k)) (x : (relativePicardPresheaf f).obj (op (Over.mk s))) :
     ∃ (g : (relativePicardPresheaf f).obj (op (Over.mk (𝟙 (Spec (.of k))))))
-      (b : Over.mk s ⟶ nonspecialDivisorScheme rD),
+      (b : Over.mk s ⟶ rankOneNonspecialDivisorScheme rD),
       (relativePicardPresheaf f).map (Over.mkIdTerminal.from (Over.mk s)).op g * x =
-        (relativePicardPresheaf f).map b.op (nonspecialDivisorClass rD) := by
+        (relativePicardPresheaf f).map b.op (rankOneNonspecialDivisorClass rD) := by
   obtain ⟨φ, rfl⟩ := Spec.map_surjective s
   let _ : Algebra k K := φ.hom.toAlgebra
   let _ : (pullback (Spec.map φ) f).Over (Spec (.of K)) := ⟨pullback.fst _ _⟩
@@ -134,7 +135,7 @@ private theorem exists_translate_chart [IsSepClosed k] (K : Type u) [Field K]
       (QuotientGroup.mk (LineBundleClass.mk N)) = Set.univ :=
     (relativePicardRankOneNonspecialLocus_mk f (T := Over.mk (Spec.map φ)) N).trans
       (N.rankOneNonspecialLocus_eq_univ_of_field h₀ h₁)
-  obtain ⟨b, hb⟩ := exists_map_nonspecialDivisorClass_eq rD hd hloc
+  obtain ⟨b, hb⟩ := exists_map_rankOneNonspecialDivisorClass_eq rD hd hloc
   refine ⟨g, b, ?_⟩
   rw [hb, hg]
   exact (mul_comm (G := (relativePicardPresheaf f).obj (op (Over.mk (Spec.map φ)))) _ _).trans
@@ -176,8 +177,9 @@ instance hasPicardScheme_of_isSepClosed [IsSepClosed k] : HasPicardScheme f := b
   let rD := (relativeEffectiveCartierDegreeSubfunctor f (X.genus k)).toFunctor.representableBy
   have hrep : (relativePicardGrpPresheaf f ⋙ forget GrpCat).IsRepresentable :=
     Scheme.LocalRepresentability.isRepresentable_of_translates (relativePicardGrpPresheaf f)
-      (isSheaf_groupPresheaf k X) (A := nonspecialDivisorScheme rD) (nonspecialDivisorClass rD)
-      (fun _ _ h ↦ map_nonspecialDivisorClass_injective rD rfl _ h)
+      (isSheaf_groupPresheaf k X) (A := rankOneNonspecialDivisorScheme rD)
+      (rankOneNonspecialDivisorClass rD)
+      (fun _ _ h ↦ map_rankOneNonspecialDivisorClass_injective rD rfl _ h)
       (fun _ _ x ↦ (exists_opens_chart rD rfl x).imp fun _ h W _ a ↦ h W a)
       (exists_translate_chart rD rfl)
   exact ((Functor.representableBy _).ofIso (groupPresheafForgetIso k X)).isRepresentable
@@ -203,18 +205,18 @@ theorem relativePicardToFppfSheaf_app_relativePicardGrpPresheafRepresentableBy_h
 
 variable {k X} in
 /-- Every point of the Picard scheme of a smooth proper geometrically connected curve over a
-separably closed field lies in an open subscheme isomorphic to the scheme of nonspecial divisors
-of degree the genus. -/
-theorem exists_isOpenImmersion_nonspecialDivisorScheme [IsSepClosed k] {d : ℕ}
+separably closed field lies in an open subscheme isomorphic to the scheme of rank-one nonspecial
+divisors of degree the genus. -/
+theorem exists_isOpenImmersion_rankOneNonspecialDivisorScheme [IsSepClosed k] {d : ℕ}
     {D : Over (Spec (.of k))}
     (rD : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.RepresentableBy D)
     (hd : X.genus k = d)
     (t : (picardScheme f).left) :
-    ∃ ψ : nonspecialDivisorScheme rD ⟶ picardScheme f,
+    ∃ ψ : rankOneNonspecialDivisorScheme rD ⟶ picardScheme f,
       IsOpenImmersion ψ.left ∧ t ∈ Set.range ψ.left :=
   Scheme.LocalRepresentability.exists_isOpenImmersion_of_translates (relativePicardGrpPresheaf f)
-    (nonspecialDivisorClass rD)
-    (fun _ _ h ↦ map_nonspecialDivisorClass_injective rD hd _ h)
+    (rankOneNonspecialDivisorClass rD)
+    (fun _ _ h ↦ map_rankOneNonspecialDivisorClass_injective rD hd _ h)
     (fun _ _ x ↦ (exists_opens_chart rD hd x).imp fun _ h W _ a ↦ h W a)
     (exists_translate_chart rD hd) (relativePicardGrpPresheafRepresentableBy k X) t
 
@@ -223,11 +225,11 @@ field is smooth, of relative dimension the genus. -/
 theorem smoothOfRelativeDimension_picardScheme_of_isSepClosed [IsSepClosed k] :
     SmoothOfRelativeDimension (X.genus k) (picardScheme f).hom := by
   let rD := (relativeEffectiveCartierDegreeSubfunctor f (X.genus k)).toFunctor.representableBy
-  choose ψ hψ ht using exists_isOpenImmersion_nonspecialDivisorScheme rD rfl
+  choose ψ hψ ht using exists_isOpenImmersion_rankOneNonspecialDivisorScheme rD rfl
   let 𝒰 : (picardScheme f).left.OpenCover := Scheme.Cover.mkOfCovers (picardScheme f).left
-    (fun _ ↦ (nonspecialDivisorScheme rD).left) (fun t ↦ (ψ t).left) (fun t ↦ ⟨t, ht t⟩) hψ
+    (fun _ ↦ (rankOneNonspecialDivisorScheme rD).left) (fun t ↦ (ψ t).left) (fun t ↦ ⟨t, ht t⟩) hψ
   refine IsZariskiLocalAtSource.of_openCover (P := @SmoothOfRelativeDimension _) 𝒰 fun t ↦ ?_
-  have h := smoothOfRelativeDimension_nonspecialDivisorScheme rD
+  have h := smoothOfRelativeDimension_rankOneNonspecialDivisorScheme rD
   rwa [← Over.w (ψ t)] at h
 
 /-- Every degree component of the Picard scheme of a smooth proper geometrically connected curve

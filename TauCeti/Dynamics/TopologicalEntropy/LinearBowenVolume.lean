@@ -13,7 +13,7 @@ public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.Analysis.Normed.Operator.Prod
 import Mathlib.LinearAlgebra.Projection
-import TauCeti.Analysis.Normed.Operator.SpectralPower
+import TauCeti.Analysis.Normed.Operator.Spectral.Power
 import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.LinearAlgebra.End.Prod
 

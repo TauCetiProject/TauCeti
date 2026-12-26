@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.Flow.Complete
 import TauCeti.Geometry.Manifold.RegularValue
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reeb.Liouville
 import TauCeti.Geometry.Symplectic.Liouville.Flow.Out
+import TauCeti.Geometry.Symplectic.Liouville.Flow.Radial
 import TauCeti.Geometry.Symplectic.Liouville.Scaling
 
 /-!
@@ -40,11 +41,14 @@ cylindrical end, the Reeb field `R` of `ι^* α` is carried to minus the radial 
 
 (`TauCeti.IsLiouvilleCompletion.mfderiv_flowOf_comp_reebVectorField`). Hence the Liouville flow
 carries the Reeb orbits of `∂W`, run backwards, to the orbits of `X_r` on each level `{r = c}`,
-`c > 1` (`TauCeti.IsLiouvilleCompletion.isMIntegralCurve_flowOf_comp_reebVectorField`). When `S`
-is compact, `ι` is injective and its image is the whole frontier of `W`, every orbit of `X_r` on
-the level `c` arises this way, so `X_r` has a `T`-periodic orbit on the level `c` exactly when
-the Reeb field of `ι^* α` has a `T`-periodic orbit
-(`TauCeti.IsLiouvilleCompletion.exists_periodic_hamiltonianVectorField_iff_reebVectorField`).
+`c > 1` (`TauCeti.IsLiouvilleCompletion.isMIntegralCurve_flowOf_comp_reebVectorField`). When `ι` is
+injective and its image is the whole frontier of `W`, every orbit of `X_r` on the level `c` arises
+this way, so `X_r` has a `T`-periodic orbit on the level `c` exactly when the Reeb field of `ι^* α`
+has a `T`-periodic orbit
+(`TauCeti.IsLiouvilleCompletion.exists_periodic_hamiltonianVectorField_iff_reebVectorField`). Off
+`W` the radial coordinate is the radial function of the flow-out of `∂W`, so this is a special case
+of the corresponding statement on every level of that radial function
+(`TauCeti.IsLiouvilleDomain.exists_periodic_hamiltonianVectorField_iff_reebVectorField`).
 
 The slope condition of symplectic homology therefore reads as usual: if the slope `a ≠ 0` of a
 Hamiltonian linear at infinity is not the period of a closed Reeb orbit of `∂W`, then all its
@@ -202,25 +206,21 @@ theorem isMIntegralCurve_flowOf_comp_reebVectorField (h : IsLiouvilleCompletion 
     (ht : 0 < t) {γ : ℝ → S}
     (hγ : IsMIntegralCurve γ (SmoothForm.mpullback ι hι α).reebVectorField) :
     IsMIntegralCurve (fun τ ↦ flowOf Z t (ι (γ (-τ))))
-      (ω.hamiltonianVectorField (liouvilleRadialCoordinate Z W)) := by
-  have hγ' := hγ.comp_mul (-1)
-  rw [isMIntegralCurve_iff_isMIntegralCurveOn] at hγ' ⊢
-  have hmap := hγ'.map_of_mfderiv_eq (f := flowOf Z t ∘ ι)
-    (fun τ _ ↦ (h.contMDiff_flowOf_comp hZ hι t _).mdifferentiableAt (by simp))
-    (fun τ _ ↦ by
-      rw [Pi.smul_apply, map_smul, h.mfderiv_flowOf_comp_reebVectorField hZ hι hιW hιs hdim ht,
-        neg_one_smul, neg_neg, comp_apply])
-  simpa [comp_def] using hmap
+      (ω.hamiltonianVectorField (liouvilleRadialCoordinate Z W)) :=
+  hγ.map_comp_neg_of_mfderiv_eq_neg (f := flowOf Z t ∘ ι)
+    (fun _ ↦ (h.contMDiff_flowOf_comp hZ hι t _).mdifferentiableAt (by simp))
+    (fun _ ↦ h.mfderiv_flowOf_comp_reebVectorField hZ hι hιW hιs hdim ht _)
 
 /-- **The periods of the radial field are the Reeb periods of the boundary.** Let `ι : S → M` be
-an injective smooth map with injective differentials from a compact boundaryless manifold of one
-dimension less onto the frontier of the Liouville domain. For a level `c > 1` of the radial
-coordinate, the Hamiltonian vector field `X_r` has a `T`-periodic integral curve on the level `c`
-exactly when the Reeb field of the contact form `ι^* α` has a `T`-periodic integral curve: the
-Liouville flow `ψ_{log c} ∘ ι` carries the reversed Reeb orbits onto the orbits of `X_r` on the
-level `c`. -/
+an injective smooth map with injective differentials from a boundaryless manifold of one dimension
+less onto the frontier of the Liouville domain. For a level `c > 1` of the radial coordinate, the
+Hamiltonian vector field `X_r` has a `T`-periodic integral curve on the level `c` exactly when the
+Reeb field of the contact form `ι^* α` has a `T`-periodic integral curve: the Liouville flow
+`ψ_{log c} ∘ ι` carries the reversed Reeb orbits onto the orbits of `X_r` on the level `c`. Off `W`
+the radial coordinate is the radial function of the flow-out of `∂W`, so this is the case `c > 1`
+of `TauCeti.IsLiouvilleDomain.exists_periodic_hamiltonianVectorField_iff_reebVectorField`. -/
 theorem exists_periodic_hamiltonianVectorField_iff_reebVectorField [FiniteDimensional ℝ E']
-    [BoundarylessManifold J S] [CompactSpace S] (h : IsLiouvilleCompletion ω α W)
+    [BoundarylessManifold J S] (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) (hι : ContMDiff J I (⊤ : ℕ∞) ι)
     (hιW : ∀ s, ι s ∈ frontier W)
     (hιs : ∀ s, Function.Injective (mfderiv J I ι s)) (hdim : finrank ℝ E' + 1 = finrank ℝ E)
@@ -229,51 +229,43 @@ theorem exists_periodic_hamiltonianVectorField_iff_reebVectorField [FiniteDimens
         Periodic δ T ∧ ∀ τ, liouvilleRadialCoordinate Z W (δ τ) = c) ↔
       ∃ γ : ℝ → S, IsMIntegralCurve γ (SmoothForm.mpullback ι hι α).reebVectorField ∧
         Periodic γ T := by
-  have : T2Space S := T2Space.of_injective_continuous hinj hι.continuous
-  have ht : 0 < Real.log c := Real.log_pos hc
-  have hlevel (γ : ℝ → S) (τ : ℝ) :
-      liouvilleRadialCoordinate Z W (flowOf Z (Real.log c) (ι (γ (-τ)))) = c := by
-    rw [h.liouvilleRadialCoordinate_flowOf hZ (hιW _) ht.le, Real.exp_log (one_pos.trans hc)]
-  constructor
-  · rintro ⟨δ, hδ, hδT, hδc⟩
-    -- The orbit of `X_r` through `δ 0` starts over the boundary point `ψ_{-log c} (δ 0) = ι s₀`.
-    have h0W : δ 0 ∉ W := (h.one_lt_liouvilleRadialCoordinate_iff hZ).1 (by rw [hδc]; exact hc)
-    obtain ⟨s₀, hs₀⟩ := hWι (h.flowOf_neg_log_liouvilleRadialCoordinate_mem_frontier hZ
-      fun hi ↦ h0W (interior_subset hi))
-    have hδ0 : flowOf Z (Real.log c) (ι s₀) = δ 0 := by
-      rw [hs₀, hδc, h.flowOf_flowOf hZ, add_neg_cancel, flowOf_zero Z]
-    -- The Reeb field of the compact boundary is complete; follow its orbit through `s₀`.
-    have hR : ContMDiff J J.tangent 1 (T% (SmoothForm.mpullback ι hι α).reebVectorField) :=
-      (h.toIsLiouvilleDomain.isContactForm_mpullback hι hιW hιs
-        hdim).contMDiff_reebVectorField.of_le (by simp)
-    set γ := fun τ ↦ globalFlow _ hR (isCompleteVectorField_of_compactSpace hR) τ s₀
-    have hγ : IsMIntegralCurve γ (SmoothForm.mpullback ι hι α).reebVectorField :=
-      isMIntegralCurve_globalFlow _ _ s₀
-    have heq : (fun τ ↦ flowOf Z (Real.log c) (ι (γ (-τ)))) = δ :=
-      h.eq_of_isMIntegralCurve_hamiltonianVectorField_liouvilleRadialCoordinate hZ hc
-        (h.isMIntegralCurve_flowOf_comp_reebVectorField hZ hι hιW hιs hdim ht hγ) hδ (hlevel γ)
-        (by simp only [neg_zero, γ, Flow.map_zero_apply, hδ0])
-    -- `ψ_{log c} ∘ ι` is injective, so the periodicity of `δ` passes to `γ`.
-    have hinjg : Injective (flowOf Z (Real.log c) ∘ ι) := by
-      rw [h.flowOf_eq_globalFlowDiffeomorph hZ]
-      exact (Diffeomorph.toEquiv _).injective.comp hinj
-    refine ⟨γ, hγ, fun τ ↦ hinjg ?_⟩
-    have e₁ := congrFun heq (-(τ + T))
-    have e₂ := congrFun heq (-τ)
-    simp only [neg_neg] at e₁ e₂
-    rw [comp_apply, comp_apply, e₁, e₂, ← hδT (-(τ + T)), neg_add, neg_add_cancel_right]
-  · rintro ⟨γ, hγ, hγT⟩
-    refine ⟨fun τ ↦ flowOf Z (Real.log c) (ι (γ (-τ))),
-      h.isMIntegralCurve_flowOf_comp_reebVectorField hZ hι hιW hιs hdim ht hγ, fun τ ↦ ?_,
-      hlevel γ⟩
-    simp only [neg_add, ← sub_eq_add_neg, hγT.sub_eq]
+  have hcpl := h.isCompleteVectorField hZ
+  rw [← h.toIsLiouvilleDomain.exists_periodic_hamiltonianVectorField_iff_reebVectorField hZ hcpl hι
+    hιs ((range_subset_iff.2 hιW).antisymm hWι) hdim hinj (one_pos.trans hc)]
+  -- Off `W` the radial coordinate `r` is the radial function `ρ` of the flow-out, near every point.
+  have hρ {x : M} (hx : x ∉ W) : liouvilleRadialCoordinate Z W x = liouvilleFlowOutRadius Z W x :=
+    (h.liouvilleFlowOutRadius_eq_liouvilleRadialCoordinate hZ fun hi ↦ hx (interior_subset hi)).symm
+  have hX {x : M} (hx : x ∉ W) :
+      ω.hamiltonianVectorField (liouvilleRadialCoordinate Z W) x =
+        ω.hamiltonianVectorField (liouvilleFlowOutRadius Z W) x :=
+    Filter.EventuallyEq.hamiltonianVectorField_eq ω
+      (Filter.eventually_of_mem (h.isClosed.isOpen_compl.mem_nhds hx) fun _ ↦ hρ)
+  -- The level `c > 1` of `r` is the level `c` of `ρ` in the flow-out.
+  have hlev {x : M} : liouvilleRadialCoordinate Z W x = c ↔
+      x ∈ liouvilleFlowOut Z W ∧ liouvilleFlowOutRadius Z W x = c := by
+    constructor
+    · intro hx
+      have hxW : x ∉ W := (h.one_lt_liouvilleRadialCoordinate_iff hZ).1 (hx ▸ hc)
+      exact ⟨mem_liouvilleFlowOut.2 ⟨_, h.flowOf_neg_log_liouvilleRadialCoordinate_mem_frontier hZ
+        fun hi ↦ hxW (interior_subset hi)⟩, hρ hxW ▸ hx⟩
+    · rintro ⟨hxU, hx⟩
+      have hxW : x ∉ W := fun hxW ↦ by
+        linarith [(h.mem_iff_liouvilleFlowOutRadius_le_one hZ hcpl hxU).1 hxW]
+      rwa [hρ hxW]
+  have hW {δ : ℝ → M} (hδ : ∀ τ, liouvilleRadialCoordinate Z W (δ τ) = c) (τ : ℝ) : δ τ ∉ W :=
+    (h.one_lt_liouvilleRadialCoordinate_iff hZ).1 ((hδ τ).symm ▸ hc)
+  refine exists_congr fun δ ↦ ⟨fun ⟨hδ, hT, hδc⟩ ↦ ⟨?_, hT, fun τ ↦ hlev.1 (hδc τ)⟩,
+    fun ⟨hδ, hT, hδc⟩ ↦ ⟨?_, hT, fun τ ↦ hlev.2 (hδc τ)⟩⟩
+  · exact (isMIntegralCurve_congr_vectorField fun τ ↦ hX (hW hδc τ)).1 hδ
+  · exact (isMIntegralCurve_congr_vectorField fun τ ↦
+      hX (hW (fun τ ↦ hlev.2 (hδc τ)) τ)).2 hδ
 
 end IsLiouvilleCompletion
 
 /-- **Periodic orbits of Hamiltonians linear at infinity lie in a compact set** when the slope is
 not a Reeb period of the boundary. On a completion of the Liouville domain `W`, let `ι : S → M`
-be an injective smooth map with injective differentials from a compact boundaryless manifold of
-one dimension less onto the frontier of `W`. If `F` is linear at infinity with slope `a ≠ 0`, and
+be an injective smooth map with injective differentials from a boundaryless manifold of one
+dimension less onto the frontier of `W`. If `F` is linear at infinity with slope `a ≠ 0`, and
 the Reeb field of the contact form `ι^* α` has no `a`-periodic integral curve, then a compact set
 contains every `1`-periodic orbit of `F`. -/
 theorem IsLinearAtInfinity.exists_isCompact_forall_mem_of_reebVectorField {E H M : Type*}
@@ -282,7 +274,7 @@ theorem IsLinearAtInfinity.exists_isCompact_forall_mem_of_reebVectorField {E H M
     [IsManifold I (⊤ : ℕ∞) M] [T2Space M] {E' H' S : Type*} [NormedAddCommGroup E']
     [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [TopologicalSpace H']
     {J : ModelWithCorners ℝ E' H'} [TopologicalSpace S] [ChartedSpace H' S]
-    [IsManifold J (⊤ : ℕ∞) S] [BoundarylessManifold J S] [CompactSpace S] {ω : SmoothTwoForm I M}
+    [IsManifold J (⊤ : ℕ∞) S] [BoundarylessManifold J S] {ω : SmoothTwoForm I M}
     {α : SmoothForm I M ℝ 1} {W : Set M} {Z : (x : M) → TangentSpace I x} {ι : S → M}
     {F : M → ℝ} {a : ℝ} (hF : IsLinearAtInfinity Z W F a) (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) (hι : ContMDiff J I (⊤ : ℕ∞) ι)

@@ -13,6 +13,7 @@ public import Mathlib.Topology.Connected.Basic
 public import Mathlib.Topology.DiscreteSubset
 public import Mathlib.Topology.Separation.Hausdorff
 public import TauCeti.Topology.Sets.Opens.SubtypeVal
+import Mathlib.Topology.Compactness.NhdsKer
 import TauCeti.Topology.Maps.IsInducing
 import TauCeti.Topology.Separation.InvFunOn
 
@@ -69,7 +70,9 @@ eventually lie in `K` (`IsCompact.exists_tendsto_of_tendsto_comp`) can be read t
 are the versions, for compact sets, of the results for an inducing restriction in
 `TauCeti.Topology.Maps.IsInducing`. Without injectivity, the points of `K` mapped near `y` still
 lie in any open set containing the points of `K` mapped to `y`
-(`IsCompact.exists_mem_nhds_inter_preimage_subset_of_forall_eq`).
+(`IsCompact.exists_mem_nhds_inter_preimage_subset_of_forall_eq`). So convergence of a family
+eventually in `K` to a point `x` is still read through `f` when `x` is the only point of `K` with
+the value `f x` (`IsCompact.tendsto_nhds_of_unique_preimage`).
 
 A nonempty compact set totally ordered by specialization contains a point specializing all of its
 points (`IsCompact.exists_forall_specializes`).
@@ -318,14 +321,33 @@ theorem _root_.IsCompact.exists_mem_nhds_inter_preimage_subset_of_forall_eq {Y :
   by_contra hxN
   exact hxt ⟨x, ⟨hxK, hxN⟩, rfl⟩
 
+/-- **A value taken only once determines the limit.** Let `f` be continuous on a compact set `K`
+with values in a Hausdorff space, and let `x` be the only point of `K` with the value `f x`. If `g`
+eventually takes values in `K` and `f ∘ g` tends to `f x`, then `g` tends to `x`. For a real
+function with a unique maximiser on `K`, approximate maximisers converge to it.
+
+Adapted from LML (https://github.com/anhhuyalex/LML at commit
+f5adb9c714b7b0527d02aa8de8c77786ab12a332, Apache 2.0), file
+`LeanMachineLearning/ForMathlib/Topology/UniqueValueConvergence.lean`
+(`IsCompact.tendsto_nhds_of_unique_preimage`). -/
+theorem _root_.IsCompact.tendsto_nhds_of_unique_preimage {Y ι : Type*} [TopologicalSpace Y]
+    [T2Space Y] {K : Set X} {f : X → Y} (hK : IsCompact K) (hf : ContinuousOn f K) {x : X}
+    (hx : ∀ y ∈ K, f y = f x → y = x) {l : Filter ι} {g : ι → X} (hg : ∀ᶠ i in l, g i ∈ K)
+    (h : Tendsto (f ∘ g) l (𝓝 (f x))) : Tendsto g l (𝓝 x) := by
+  refine (nhds_basis_opens x).tendsto_right_iff.2 fun N ⟨hxN, hN⟩ ↦ ?_
+  obtain ⟨t, ht, htN⟩ := hK.exists_mem_nhds_inter_preimage_subset_of_forall_eq hf hN
+    fun y hy hfy ↦ hx y hy hfy ▸ hxN
+  exact (hg.and (h ht)).mono fun i hi ↦ htN hi
+
 /-- **Convergence in a compact set is read through a continuous injection.** Let `f` be continuous
 and injective on a compact set `K` with values in a Hausdorff space, and let `g` eventually take
-values in `K`. If `f ∘ g` tends to `f x` for some `x ∈ K`, then `g` tends to `x`. -/
+values in `K`. If `f ∘ g` tends to `f x` for some `x ∈ K`, then `g` tends to `x`. This is the case
+of `IsCompact.tendsto_nhds_of_unique_preimage` where every value is taken only once. -/
 theorem _root_.IsCompact.tendsto_nhds_of_tendsto_comp {Y ι : Type*} [TopologicalSpace Y]
     [T2Space Y] {K : Set X} {f : X → Y} (hK : IsCompact K) (hf : ContinuousOn f K)
     (hinj : InjOn f K) {l : Filter ι} {g : ι → X} (hg : ∀ᶠ i in l, g i ∈ K) {x : X} (hx : x ∈ K)
     (h : Tendsto (f ∘ g) l (𝓝 (f x))) : Tendsto g l (𝓝 x) :=
-  (hK.isClosedEmbedding_domRestrict hf hinj).isInducing.tendsto_nhds_of_tendsto_comp hg hx h
+  hK.tendsto_nhds_of_unique_preimage hf (fun _ hy hfy ↦ hinj hy hx hfy) hg h
 
 /-- **Limits read back through a continuous injection.** Let `f` be continuous and injective on a
 compact set `K`, with values in a Hausdorff space, and let `x i` be maps from a space `T` whose
@@ -622,6 +644,20 @@ theorem _root_.IsCompact.exists_forall_specializes {K : Set X} (hK : IsCompact K
     · exact ⟨y, subset_rfl, specializes_iff_closure_subset.1 h⟩
   obtain ⟨y, hy⟩ := hK.elim_directed_family_closed _ (fun _ ↦ isClosed_closure) H hdir
   exact disjoint_left.1 hy y.property (subset_closure rfl)
+
+/-- A set is compact if one of its points is a specialization of every point of the set.
+No comparability among the other points is required. -/
+theorem _root_.IsCompact.of_forall_specializes {K : Set X} {y : X} (hy : y ∈ K)
+    (h : ∀ z ∈ K, z ⤳ y) : IsCompact K :=
+  isCompact_singleton.nhdsKer.of_subset_of_specializes
+    (fun _ hz ↦ mem_nhdsKer_singleton.2 (h _ hz))
+    fun _ hz ↦ ⟨y, hy, mem_nhdsKer_singleton.1 hz⟩
+
+/-- A nonempty specialization chain is compact exactly when it has a last point. -/
+theorem isCompact_iff_exists_forall_specializes {K : Set X} (hne : K.Nonempty)
+    (hc : IsChain (· ⤳ ·) K) : IsCompact K ↔ ∃ y ∈ K, ∀ z ∈ K, z ⤳ y :=
+  ⟨fun h ↦ h.exists_forall_specializes hne hc,
+    fun ⟨_, hy, h⟩ ↦ IsCompact.of_forall_specializes hy h⟩
 
 /-- If maps `f i` converge to `g` continuously within a compact set `A` at every point of `A`,
 that is `f p.1 p.2 → g a` as `p → (l, a)` with the second coordinate in `A`, and `g` maps `A` into

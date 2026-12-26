@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.MaximalFunction.RadialKernel
 import TauCeti.Analysis.Convolution.Dilation
+import TauCeti.Analysis.Convolution.RightArgument
 import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
@@ -23,6 +24,12 @@ the **smooth maximal function** of `f : E → F` is `M_φ f(x) = ⨆ t > 0, ‖(
   centred Hardy–Littlewood maximal function.
 * `TauCeti.smoothMaximalFunction_inv_pow_finrank_smul_comp_inv_smul`:
   `L¹`-dilation equivariance.
+* `TauCeti.nontangentialSmoothMaximalFunction`: the nontangential smooth maximal function
+  `M^*_{α, φ} f` of aperture `α`.
+* `TauCeti.smoothMaximalFunction_le_nontangentialSmoothMaximalFunction`: comparison bound
+  `M_φ f ≤ M^*_{α, φ} f` for `0 < α`.
+* `TauCeti.nontangentialSmoothMaximalFunction_inv_pow_finrank_smul_comp_inv_smul`:
+  `L¹`-dilation equivariance of the nontangential smooth maximal function.
 
 ## References
 
@@ -80,41 +87,50 @@ theorem lt_smoothMaximalFunction_iff {μ : Measure E} {φ : E → 𝕜} {f : E �
 
 /-- Negating `f` leaves its smooth maximal function unchanged. -/
 @[simp] theorem smoothMaximalFunction_neg (μ : Measure E) (φ : E → 𝕜) (f : E → F) (x : E) :
-    smoothMaximalFunction μ φ (-f) x = smoothMaximalFunction μ φ f x := by
-  simp [smoothMaximalFunction, convolution_def, integral_neg]
+    smoothMaximalFunction μ φ (-f) x = smoothMaximalFunction μ φ f x :=
+  iSup_congr fun _ => iSup_congr fun _ => by rw [convolution_neg, Pi.neg_apply, eNorm_neg]
 
 /-- Scalar multiplication pulls out of `smoothMaximalFunction` as `‖c‖ₑ`. -/
 @[simp] theorem smoothMaximalFunction_const_smul (μ : Measure E) (φ : E → 𝕜) (c : 𝕜) (f : E → F)
     (x : E) : smoothMaximalFunction μ φ (c • f) x = ‖c‖ₑ * smoothMaximalFunction μ φ f x := by
-  have : SMulCommClass ℝ 𝕜 F := (ContinuousConstSMul.smulCommClass_real 𝕜 F).symm
   simp only [smoothMaximalFunction, ENNReal.mul_iSup]
-  refine iSup_congr fun t => iSup_congr fun _ => ?_
-  simpa [eNorm_smul] using congrArg (‖· x‖ₑ) (convolution_smul (L := lsmul 𝕜 𝕜) (μ := μ)
-    (f := fun y => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • y)) (g := f) (y := c))
+  exact iSup_congr fun _ => iSup_congr fun _ => eNorm_convolution_smul (lsmul 𝕜 𝕜) μ _ c f x
 
-/-- The smooth maximal function is subadditive whenever the dilated convolutions of `f` and `g`
-exist at `x` for every `t > 0`. -/
+/-- Scalars pull out of the kernel of a dilated convolution as `‖c‖ₑ`. -/
+private theorem eNorm_convolution_const_smul_left (μ : Measure E) (c : 𝕜)
+    (φ : E → 𝕜) (f : E → F) (t : ℝ) (y : E) :
+    ‖((fun z => (t ^ finrank ℝ E)⁻¹ • (c • φ) (t⁻¹ • z)) ⋆[lsmul 𝕜 𝕜, μ] f) y‖ₑ =
+      ‖c‖ₑ * ‖((fun z => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z)) ⋆[lsmul 𝕜 𝕜, μ] f) y‖ₑ := by
+  have : SMulCommClass ℝ 𝕜 F := (ContinuousConstSMul.smulCommClass_real 𝕜 F).symm
+  have : SMulCommClass ℝ 𝕜 𝕜 := (ContinuousConstSMul.smulCommClass_real 𝕜 𝕜).symm
+  have h : (fun z => (t ^ finrank ℝ E)⁻¹ • (c • φ) (t⁻¹ • z)) =
+      c • fun z => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z) := funext fun z => smul_comm _ c _
+  rw [h, smul_convolution, Pi.smul_apply, eNorm_smul]
+
+/-- Scalar multiplication of the kernel pulls out of `smoothMaximalFunction` as `‖c‖ₑ`. -/
+@[simp] theorem smoothMaximalFunction_const_smul_left (μ : Measure E) (c : 𝕜) (φ : E → 𝕜)
+    (f : E → F) (x : E) :
+    smoothMaximalFunction μ (c • φ) f x = ‖c‖ₑ * smoothMaximalFunction μ φ f x := by
+  simp only [smoothMaximalFunction, ENNReal.mul_iSup]
+  exact iSup_congr fun t => iSup_congr fun _ => eNorm_convolution_const_smul_left μ c φ f t x
+
+/-- The smooth maximal function is subadditive whenever the dilated convolutions of `f` exist
+at `x` for every `t > 0`. -/
 theorem smoothMaximalFunction_add_le {μ : Measure E} {φ : E → 𝕜} {f g : E → F} {x : E}
     (hf : ∀ t : ℝ, 0 < t →
-      ConvolutionExistsAt (fun y => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • y)) f x (lsmul 𝕜 𝕜) μ)
-    (hg : ∀ t : ℝ, 0 < t →
-      ConvolutionExistsAt (fun y => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • y)) g x (lsmul 𝕜 𝕜) μ) :
+      ConvolutionExistsAt (fun y => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • y)) f x (lsmul 𝕜 𝕜) μ) :
     smoothMaximalFunction μ φ (f + g) x ≤
       smoothMaximalFunction μ φ f x + smoothMaximalFunction μ φ g x :=
-  smoothMaximalFunction_le fun t ht => by
-    rw [(hf t ht).distrib_add (hg t ht)]
-    exact (eNorm_add_le _ _).trans <| add_le_add
+  smoothMaximalFunction_le fun t ht =>
+    (eNorm_convolution_add_le (hf t ht)).trans <| add_le_add
       (eNorm_convolution_le_smoothMaximalFunction μ φ f x ht)
       (eNorm_convolution_le_smoothMaximalFunction μ φ g x ht)
 
 /-- A.e.-equal functions have equal smooth maximal functions under left- and neg-invariant `μ`. -/
 theorem smoothMaximalFunction_congr_ae {μ : Measure E} [MeasurableAdd E] [MeasurableNeg E]
     [μ.IsAddLeftInvariant] [μ.IsNegInvariant] {φ : E → 𝕜} {f g : E → F} (h : f =ᵐ[μ] g) (x : E) :
-    smoothMaximalFunction μ φ f x = smoothMaximalFunction μ φ g x := by
-  simp only [smoothMaximalFunction, convolution_def]
-  refine iSup_congr fun t => iSup_congr fun _ => congrArg (‖·‖ₑ) (integral_congr_ae ?_)
-  exact ((Measure.measurePreserving_sub_left μ x).quasiMeasurePreserving.ae h).mono fun y hy => by
-    dsimp only; rw [hy]
+    smoothMaximalFunction μ φ f x = smoothMaximalFunction μ φ g x :=
+  iSup_congr fun _ => iSup_congr fun _ => by rw [convolution_congr_ae_right h]
 
 end Basic
 
@@ -151,4 +167,174 @@ theorem smoothMaximalFunction_inv_pow_finrank_smul_comp_inv_smul (φ : E → �
       mul_div_cancel_left₀ r hs.ne', eNorm_smul, Real.eNorm_eq_ofReal (by positivity)]
 
 end Haar
+
+section Nontangential
+
+variable {E 𝕜 F : Type*} [MeasurableSpace E] [AddCommGroup E] [Module ℝ E] [Dist E]
+  [NontriviallyNormedField 𝕜] [NormedSpace ℝ 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [NormedSpace ℝ F]
+
+/-- The **nontangential smooth maximal function** of aperture `α` for `φ : E → 𝕜`:
+`M^*_{α, φ} f x = ⨆ t > 0, ⨆ dist y x < α * t, ‖(φ_t ⋆ f) y‖ₑ`. -/
+noncomputable def nontangentialSmoothMaximalFunction (μ : Measure E) (α : ℝ) (φ : E → 𝕜)
+    (f : E → F) (x : E) : ℝ≥0∞ :=
+  ⨆ (t : ℝ) (_ : 0 < t) (y : E) (_ : dist y x < α * t),
+    ‖((fun z => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z)) ⋆[lsmul 𝕜 𝕜, μ] f) y‖ₑ
+
+/-- Unfolding lemma for `TauCeti.nontangentialSmoothMaximalFunction`. -/
+theorem nontangentialSmoothMaximalFunction_def (μ : Measure E) (α : ℝ) (φ : E → 𝕜) (f : E → F)
+    (x : E) :
+    nontangentialSmoothMaximalFunction μ α φ f x =
+      ⨆ (t : ℝ) (_ : 0 < t) (y : E) (_ : dist y x < α * t),
+        ‖((fun z => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z)) ⋆[lsmul 𝕜 𝕜, μ] f) y‖ₑ := (rfl)
+
+/-- For `0 < t` and `dist y x < α * t`, the extended norm of the dilated convolution at `y` is
+bounded by `nontangentialSmoothMaximalFunction μ α φ f x`. -/
+theorem eNorm_convolution_le_nontangentialSmoothMaximalFunction (μ : Measure E) {α : ℝ}
+    (φ : E → 𝕜) (f : E → F) {t : ℝ} (ht : 0 < t) {x y : E} (hy : dist y x < α * t) :
+    ‖((fun z => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z)) ⋆[lsmul 𝕜 𝕜, μ] f) y‖ₑ ≤
+      nontangentialSmoothMaximalFunction μ α φ f x :=
+  le_iSup₂_of_le t ht (le_iSup₂_of_le y hy le_rfl)
+
+/-- Upper-bound characterization of `nontangentialSmoothMaximalFunction`. -/
+theorem nontangentialSmoothMaximalFunction_le_iff {μ : Measure E} {α : ℝ} {φ : E → 𝕜}
+    {f : E → F} {x : E} {C : ℝ≥0∞} :
+    nontangentialSmoothMaximalFunction μ α φ f x ≤ C ↔
+      ∀ t : ℝ, 0 < t → ∀ y : E, dist y x < α * t →
+        ‖((fun z => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z)) ⋆[lsmul 𝕜 𝕜, μ] f) y‖ₑ ≤ C := by
+  simp only [nontangentialSmoothMaximalFunction_def, iSup_le_iff]
+
+/-- Strict lower-bound witness characterization of `nontangentialSmoothMaximalFunction`. -/
+theorem lt_nontangentialSmoothMaximalFunction_iff {μ : Measure E} {α : ℝ} {φ : E → 𝕜}
+    {f : E → F} {x : E} {a : ℝ≥0∞} :
+    a < nontangentialSmoothMaximalFunction μ α φ f x ↔
+      ∃ t : ℝ, 0 < t ∧ ∃ y : E, dist y x < α * t ∧
+        a < ‖((fun z => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z)) ⋆[lsmul 𝕜 𝕜, μ] f) y‖ₑ := by
+  simp only [nontangentialSmoothMaximalFunction_def, lt_iSup_iff, exists_prop]
+
+/-- Monotonicity of `nontangentialSmoothMaximalFunction` in the aperture `α`. -/
+@[gcongr]
+theorem nontangentialSmoothMaximalFunction_mono {μ : Measure E} {α β : ℝ} (hαβ : α ≤ β)
+    (φ : E → 𝕜) (f : E → F) (x : E) :
+    nontangentialSmoothMaximalFunction μ α φ f x ≤
+      nontangentialSmoothMaximalFunction μ β φ f x :=
+  nontangentialSmoothMaximalFunction_le_iff.2 fun _ ht _ hy =>
+    eNorm_convolution_le_nontangentialSmoothMaximalFunction μ φ f ht
+      (hy.trans_le (mul_le_mul_of_nonneg_right hαβ ht.le))
+
+/-- The nontangential smooth maximal function of the zero map is zero. -/
+@[simp]
+theorem nontangentialSmoothMaximalFunction_zero (μ : Measure E) (α : ℝ) (φ : E → 𝕜) (x : E) :
+    nontangentialSmoothMaximalFunction μ α φ (0 : E → F) x = 0 := by
+  simp [nontangentialSmoothMaximalFunction_def]
+
+/-- Negating `f` leaves its nontangential smooth maximal function unchanged. -/
+@[simp]
+theorem nontangentialSmoothMaximalFunction_neg (μ : Measure E) (α : ℝ) (φ : E → 𝕜)
+    (f : E → F) (x : E) :
+    nontangentialSmoothMaximalFunction μ α φ (-f) x =
+      nontangentialSmoothMaximalFunction μ α φ f x :=
+  iSup_congr fun _ => iSup_congr fun _ => iSup_congr fun y => iSup_congr fun _ =>
+    by rw [convolution_neg, Pi.neg_apply, eNorm_neg]
+
+/-- Scalar multiplication pulls out of `nontangentialSmoothMaximalFunction` as `‖c‖ₑ`. -/
+@[simp]
+theorem nontangentialSmoothMaximalFunction_const_smul (μ : Measure E) (α : ℝ) (φ : E → 𝕜)
+    (c : 𝕜) (f : E → F) (x : E) :
+    nontangentialSmoothMaximalFunction μ α φ (c • f) x =
+      ‖c‖ₑ * nontangentialSmoothMaximalFunction μ α φ f x := by
+  simp only [nontangentialSmoothMaximalFunction_def, ENNReal.mul_iSup]
+  exact iSup_congr fun _ => iSup_congr fun _ => iSup_congr fun y => iSup_congr fun _ =>
+    eNorm_convolution_smul (lsmul 𝕜 𝕜) μ _ c f y
+
+/-- Scalar multiplication of the kernel pulls out of `nontangentialSmoothMaximalFunction` as
+`‖c‖ₑ`. -/
+@[simp]
+theorem nontangentialSmoothMaximalFunction_const_smul_left (μ : Measure E) (α : ℝ) (c : 𝕜)
+    (φ : E → 𝕜) (f : E → F) (x : E) :
+    nontangentialSmoothMaximalFunction μ α (c • φ) f x =
+      ‖c‖ₑ * nontangentialSmoothMaximalFunction μ α φ f x := by
+  simp only [nontangentialSmoothMaximalFunction_def, ENNReal.mul_iSup]
+  exact iSup_congr fun t => iSup_congr fun _ => iSup_congr fun y => iSup_congr fun _ =>
+    eNorm_convolution_const_smul_left μ c φ f t y
+
+/-- The nontangential smooth maximal function is subadditive whenever the dilated convolutions of
+`f` exist at every `(t, y)` with `0 < t` and `dist y x < α * t`. -/
+theorem nontangentialSmoothMaximalFunction_add_le {μ : Measure E} {α : ℝ} {φ : E → 𝕜}
+    {f g : E → F} {x : E}
+    (hf : ∀ t : ℝ, 0 < t → ∀ y : E, dist y x < α * t →
+      ConvolutionExistsAt (fun z => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z)) f y (lsmul 𝕜 𝕜) μ) :
+    nontangentialSmoothMaximalFunction μ α φ (f + g) x ≤
+      nontangentialSmoothMaximalFunction μ α φ f x +
+        nontangentialSmoothMaximalFunction μ α φ g x :=
+  nontangentialSmoothMaximalFunction_le_iff.2 fun t ht y hy =>
+    (eNorm_convolution_add_le (hf t ht y hy)).trans <| add_le_add
+      (eNorm_convolution_le_nontangentialSmoothMaximalFunction μ φ f ht hy)
+      (eNorm_convolution_le_nontangentialSmoothMaximalFunction μ φ g ht hy)
+
+/-- A.e.-equal functions have equal nontangential smooth maximal functions under left- and
+neg-invariant `μ`. -/
+theorem nontangentialSmoothMaximalFunction_congr_ae {μ : Measure E} [MeasurableAdd E]
+    [MeasurableNeg E] [μ.IsAddLeftInvariant] [μ.IsNegInvariant] {α : ℝ} {φ : E → 𝕜}
+    {f g : E → F} (h : f =ᵐ[μ] g) (x : E) :
+    nontangentialSmoothMaximalFunction μ α φ f x =
+      nontangentialSmoothMaximalFunction μ α φ g x :=
+  iSup_congr fun _ => iSup_congr fun _ => iSup_congr fun y => iSup_congr fun _ =>
+    by rw [convolution_congr_ae_right h]
+
+end Nontangential
+
+section NontangentialComparison
+
+variable {E 𝕜 F : Type*} [MeasurableSpace E] [AddCommGroup E] [Module ℝ E] [PseudoMetricSpace E]
+  [NontriviallyNormedField 𝕜] [NormedSpace ℝ 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [NormedSpace ℝ F]
+
+/-- For every positive aperture `α`, the smooth maximal function is bounded by the
+nontangential smooth maximal function. -/
+theorem smoothMaximalFunction_le_nontangentialSmoothMaximalFunction (μ : Measure E) {α : ℝ}
+    (hα : 0 < α) (φ : E → 𝕜) (f : E → F) (x : E) :
+    smoothMaximalFunction μ φ f x ≤ nontangentialSmoothMaximalFunction μ α φ f x :=
+  smoothMaximalFunction_le fun _ ht =>
+    eNorm_convolution_le_nontangentialSmoothMaximalFunction μ φ f ht
+      (by simpa using mul_pos hα ht)
+
+end NontangentialComparison
+
+section NontangentialHaar
+
+variable {E 𝕜 F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+  [BorelSpace E] [FiniteDimensional ℝ E] {μ : Measure E} [μ.IsAddHaarMeasure]
+  [NontriviallyNormedField 𝕜] [NormedSpace ℝ 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [NormedSpace ℝ F]
+
+/-- **`L¹`-dilation equivariance** of the nontangential smooth maximal function:
+`M^*_{α, φ} (f_s) x = (s ^ n)⁻¹ * M^*_{α, φ} f (s⁻¹ • x)` for `s > 0` and every aperture `α`. -/
+theorem nontangentialSmoothMaximalFunction_inv_pow_finrank_smul_comp_inv_smul (α : ℝ) (φ : E → 𝕜)
+    (f : E → F) {s : ℝ} (hs : 0 < s) (x : E) :
+    nontangentialSmoothMaximalFunction μ α φ (fun y => (s ^ finrank ℝ E)⁻¹ • f (s⁻¹ • y)) x =
+      ENNReal.ofReal (s ^ finrank ℝ E)⁻¹ *
+        nontangentialSmoothMaximalFunction μ α φ f (s⁻¹ • x) := by
+  have hdist (y : E) : dist (s⁻¹ • y) (s⁻¹ • x) = s⁻¹ * dist y x := by
+    rw [dist_smul₀, Real.norm_of_nonneg (inv_nonneg.2 hs.le)]
+  refine le_antisymm (nontangentialSmoothMaximalFunction_le_iff.2 fun t ht y hy => ?_) ?_
+  · rw [convolution_inv_pow_finrank_smul_comp_inv_smul φ f hs t y, eNorm_smul,
+      Real.eNorm_eq_ofReal (by positivity)]
+    gcongr
+    refine eNorm_convolution_le_nontangentialSmoothMaximalFunction μ φ f (div_pos ht hs) ?_
+    rw [hdist, inv_mul_eq_div, ← mul_div_assoc]
+    gcongr
+  · simp only [nontangentialSmoothMaximalFunction_def μ α φ f, ENNReal.mul_iSup]
+    refine iSup₂_le fun r hr => iSup₂_le fun z hz => ?_
+    have hy : dist (s • z) x < α * (s * r) := by
+      rw [← inv_smul_smul₀ hs.ne' z, hdist, inv_mul_lt_iff₀ hs] at hz
+      exact hz.trans_eq (mul_left_comm _ _ _)
+    refine le_trans (le_of_eq ?_)
+      (eNorm_convolution_le_nontangentialSmoothMaximalFunction μ φ _ (mul_pos hs hr) hy)
+    rw [convolution_inv_pow_finrank_smul_comp_inv_smul φ f hs (s * r) (s • z),
+      mul_div_cancel_left₀ r hs.ne', inv_smul_smul₀ hs.ne', eNorm_smul,
+      Real.eNorm_eq_ofReal (by positivity)]
+
+end NontangentialHaar
+
 end TauCeti

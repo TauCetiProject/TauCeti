@@ -35,6 +35,10 @@ invertible over `Ô` has index `1`.
 
 * `NumberField.FiniteAdeleRing.genIndex`: the generalised index `𝔸_f →*₀ ℚ`.
 * `NumberField.FiniteAdeleRing.genIndex_units_eq_inv_norm`: `[t] = ‖t‖⁻¹` for a finite idele `t`.
+* `NumberField.FiniteAdeleRing.mem_toFractionalIdeal_iff_forall_norm_le`: `a` lies in the
+  fractional ideal of `t` exactly when `‖a‖_v ≤ ‖t_v‖` at every finite place `v`.
+* `NumberField.FiniteAdeleRing.exists_units_forall_norm_apply_eq`: a finite idele with prescribed
+  norms of its components.
 * `NumberField.FiniteAdeleRing.genIndex_unitsOfAdicCompletion`: the generalised index of a finite
   idele that is `1` away from one place.
 * `TauCeti.GlobalNumberFields.coe_ideleClassNorm_ofFiniteIdele`: the idele class with finite part
@@ -123,6 +127,36 @@ theorem genIndex_units_eq_inv_norm (t : 𝔸ᶠ[K]ˣ) :
     map_finprod (Rat.castHom ℝ) (FractionalIdeal.hasFiniteMulSupport_zpow_count _ _),
     finprod_congr hnorm, finprod_inv_distrib, inv_inv]
   simp
+
+/-- **Membership in the fractional ideal of a finite idele, through norms.** An element `a` of `K`
+lies in the fractional ideal of the finite idele `t` exactly when `‖a‖_v ≤ ‖t_v‖` in the
+completion at every finite place `v`. -/
+theorem mem_toFractionalIdeal_iff_forall_norm_le (t : 𝔸ᶠ[K]ˣ) {a : K} :
+    a ∈ (toFractionalIdeal t : FractionalIdeal (𝓞 K)⁰ K) ↔
+      ∀ v : HeightOneSpectrum (𝓞 K), ‖(a : v.adicCompletion K)‖ ≤ ‖(t : 𝔸ᶠ[K]) v‖ := by
+  rw [mem_toFractionalIdeal_iff]
+  refine forall_congr' fun v ↦ ?_
+  have ht : 0 < ‖(t : 𝔸ᶠ[K]) v‖ := norm_pos_iff.2 (coe_units_apply_ne_zero t v)
+  have hcoe : algebraMap K (v.adicCompletion K) a = a := by
+    simp [HeightOneSpectrum.algebraMap_adicCompletion]
+  rw [HeightOneSpectrum.mem_adicCompletionIntegers, ← Valued.toNormedField.norm_le_one_iff,
+    hcoe, FiniteAdeleRing.coe_units_inv_apply, norm_mul, norm_inv, inv_mul_le_iff₀ ht, mul_one]
+
+/-- **Finite ideles of prescribed norms.** If `R v` is the norm of a nonzero element of the
+completion at every finite place `v`, and `R v = 1` at all but finitely many `v`, then some finite
+idele `t` has `‖t_v‖ = R v` at every finite place. -/
+theorem exists_units_forall_norm_apply_eq {R : HeightOneSpectrum (𝓞 K) → ℝ}
+    (hR : ∀ v, ∃ y : v.adicCompletion K, y ≠ 0 ∧ ‖y‖ = R v)
+    (hcof : ∀ᶠ v in Filter.cofinite, R v = 1) :
+    ∃ t : 𝔸ᶠ[K]ˣ, ∀ v, ‖(t : 𝔸ᶠ[K]) v‖ = R v := by
+  classical
+  choose y hy0 hy using hR
+  refine ⟨∏ v ∈ (Filter.eventually_cofinite.mp hcof).toFinset,
+    unitsOfAdicCompletion K v (Units.mk0 (y v) (hy0 v)), fun v ↦ ?_⟩
+  rw [← coe_unitsProj_apply, unitsProj_prod_unitsOfAdicCompletion]
+  split_ifs with hv
+  · exact hy v
+  · simpa [eq_comm] using (Set.Finite.mem_toFinset _).not.mp hv
 
 /-- The generalised index of a finite adele that is not a unit is `0`. -/
 theorem genIndex_of_not_isUnit {a : 𝔸ᶠ[K]} (ha : ¬ IsUnit a) : genIndex K a = 0 := by

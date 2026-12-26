@@ -64,8 +64,11 @@ theorem eulerDegree_fiber_eq_of_mk_eq_abelMap_app {T : Over S}
     letI := (pullback.fst T.hom f).fiberOverSpecResidueField t
     ((InvertibleSheaf.pullback ((pullback.fst T.hom f).fiberι t)).obj L).eulerDegree
       (T.left.residueField t) = d := by
-  rw [← relativePicardFiberDegree_fromSpecResidueField_mk, h]
-  exact relativePicardFiberDegree_abelMap_app_of_mem f (T := op T) _ D.property
+  have hdeg := relativePicardFiberDegree_mk_eq_eulerDegree_pullback f
+    (T.left.fromSpecResidueField t) (LineBundleClass.mk L)
+  rw [h, relativePicardFiberDegree_abelMap_app_of_mem f (T := op T) _ D.property,
+    LineBundleClass.pullback_mk, LineBundleClass.eulerDegree_mk] at hdeg
+  exact hdeg.symm
 
 /-- Let `i : T' ⟶ T` be surjective on points, `L` a line bundle on `X_T` and `D₀` a relative
 effective Cartier divisor of degree `d` on `X_{T'}` cut out by the restriction of a section of `L`.

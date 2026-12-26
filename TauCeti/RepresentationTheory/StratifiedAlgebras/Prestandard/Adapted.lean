@@ -31,7 +31,11 @@ namespace TauCeti.StratifiedAlgebras
 
 universe u v w
 
-variable {R : Type u} [Ring R] {I : Type w} [r : Preorder I]
+variable {R : Type u} [Ring R] {I : Type w}
+
+section
+
+variable [r : Preorder I]
 
 /-- At a label with strictly higher kernel flag, the trace of the strictly higher
 projectives already contains the full standard kernel. -/
@@ -62,6 +66,18 @@ theorem IsPrestandardlyStratified.isAdapted (h : IsPrestandardlyStratified D) :
   isAdapted_iff_isIso_pseudostandardComparison.mpr fun i ↦
     isIso_pseudostandardComparison_of_hasFiniteFlag D.P i (fun _ _ ↦ inferInstance)
       ((isPrestandardlyStratified_def D).mp h i)
+
+end
+
+variable {D : LabelledCovers.{u, v} R I}
+
+variable [r : PartialOrder I] in
+/-- A partial order for which the labelled covers are quasihereditary is adapted. -/
+theorem IsQuasihereditary.isAdapted (h : IsQuasihereditary D) :
+    IsAdapted D :=
+  ((isQuasihereditary_def D).mp h).1.isAdapted
+
+variable [r : Preorder I]
 
 /-- A refinement that keeps strict comparisons strict preserves the given
 prestandard stratification. The kernel stays fixed and the allowed labels grow. -/

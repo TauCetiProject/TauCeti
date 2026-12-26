@@ -34,6 +34,8 @@ degree-`0` cosine mode has square norm `π`.
 
 * `TauCeti.integral_cos_int_mul`: `∫₀^π cos (k θ) dθ` is `π` when the integer `k` is zero and `0`
   otherwise.
+* `TauCeti.integral_zero_two_pi_complex_cos_int_mul`: over the full period `[0, 2π]`, the
+  integral of the complex function `cos (k θ)` is `0` for a nonzero integer `k`.
 * `TauCeti.integral_sin_int_mul_mul_sin_int_mul`: the orthogonality relation
   `∫₀^π sin (m θ) sin (n θ) dθ = (π / 2) · (δ_{m,n} - δ_{m,-n})` for all integers `m` and `n`.
 * `TauCeti.integral_sin_int_mul_sq` and `TauCeti.integral_cos_int_mul_sq`: `∫₀^π sin (k θ)² dθ`
@@ -63,6 +65,14 @@ theorem integral_cos_int_mul (k : ℤ) :
   · simp [hk]
   · simp [intervalIntegral.integral_comp_mul_left _ (Int.cast_ne_zero.mpr hk : (k : ℝ) ≠ 0),
       Real.sin_int_mul_pi]
+
+/-- For a nonzero integer `k`, the integral of the complex function `cos (k θ)` over `[0, 2π]`
+vanishes. -/
+theorem integral_zero_two_pi_complex_cos_int_mul {k : ℤ} (hk : k ≠ 0) :
+    ∫ θ in (0 : ℝ)..2 * Real.pi, Complex.cos (k * θ) = 0 := by
+  have hs : Complex.sin (k * (2 * Real.pi)) = 0 := by
+    simpa using Complex.sin_add_int_mul_two_pi 0 k
+  simp [integral_cos_mul_complex (Int.cast_ne_zero.mpr hk), hs]
 
 /-- **Orthogonality of the sine system on `[0, π]`.** For integers `m` and `n`,
 `∫₀^π sin (m θ) sin (n θ) dθ = (π / 2) · (δ_{m,n} - δ_{m,-n})`.

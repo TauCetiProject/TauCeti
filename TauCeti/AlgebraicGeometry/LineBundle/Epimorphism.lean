@@ -5,20 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.LineBundle.Stalk
-import Mathlib.RingTheory.PicardGroup
+public import TauCeti.AlgebraicGeometry.LineBundle.Basic
+import TauCeti.AlgebraicGeometry.VectorBundle.Epimorphism
 
 /-!
 # Epimorphisms of line bundles
 
-An invertible sheaf has no proper invertible quotient. On stalks,
-`Module.Invertible.bijective_of_surjective` gives bijectivity of a surjective linear map between
-invertible modules.
+An invertible sheaf has no proper invertible quotient. This is the rank-one case of
+`AlgebraicGeometry.Scheme.Modules.Hom.isIso_of_epi_of_rank_le`.
 -/
 
 public section
 
-open CategoryTheory
+open CategoryTheory TauCeti.AlgebraicGeometry
 
 namespace AlgebraicGeometry.Scheme.Modules
 
@@ -26,22 +25,12 @@ universe u
 
 /-- An epimorphism between invertible sheaves is an isomorphism. -/
 theorem Hom.isIso_of_epi_of_isInvertible {X : Scheme.{u}} {M N : X.Modules}
-    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
-    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X N] (φ : M ⟶ N) [Epi φ] : IsIso φ := by
-  have hb (x : X) : Function.Bijective ((TopCat.Presheaf.stalkFunctor Ab x).map φ.mapPresheaf) := by
-    rw [← φ.coe_stalkₗ x]
-    have (L : X.Modules) [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X L] :
-        Module.Invertible (X.presheaf.stalk x) (L.presheaf.stalk x) :=
-      .congr (nonempty_linearEquiv_stalk_of_isInvertible L x).some
-    exact Module.Invertible.bijective_of_surjective (f := φ.stalkₗ x) (φ.stalkₗ_surjective_of_epi x)
-  let ψ := (TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf X).map φ
-  have : IsIso ψ := (TopCat.Presheaf.isIso_iff_stalkFunctor_map_iso ψ).mpr fun x ↦ by
-    rw [TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf_map_hom,
-      ConcreteCategory.isIso_iff_bijective]
-    exact hb x
-  have : IsIso ((toPresheaf X).map φ) := by
-    rw [toPresheaf_map, ← TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf_map_hom]
-    exact (TopCat.Sheaf.forget Ab X).map_isIso ψ
-  exact isIso_of_reflects_iso φ (toPresheaf X)
+    [SheafOfModules.isInvertible X M] [SheafOfModules.isInvertible X N] (φ : M ⟶ N) [Epi φ] :
+    IsIso φ := by
+  have hM := X.isInvertible_le_isFiniteLocallyFree M ‹_›
+  have hN := X.isInvertible_le_isFiniteLocallyFree N ‹_›
+  refine isIso_of_epi_of_rank_le (E := ⟨M, hM⟩) (F := ⟨N, hN⟩) φ fun x ↦ le_of_eq ?_
+  rw [(FiniteLocallyFreeSheaf.isInvertible_iff_forall_rank_eq_one ⟨M, hM⟩).mp ‹_› x,
+    (FiniteLocallyFreeSheaf.isInvertible_iff_forall_rank_eq_one ⟨N, hN⟩).mp ‹_› x]
 
 end AlgebraicGeometry.Scheme.Modules

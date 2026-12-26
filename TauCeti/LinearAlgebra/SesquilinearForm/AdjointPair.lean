@@ -7,12 +7,14 @@ module
 
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
+public import Mathlib.RingTheory.Nilpotent.Exp
 public import TauCeti.LinearAlgebra.Charpoly.Dual
 public import TauCeti.LinearAlgebra.Dimension.Submodule
 public import TauCeti.LinearAlgebra.Eigenspace.Anticommute
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Neg
 import Mathlib.Algebra.Polynomial.Inductions
 import Mathlib.LinearAlgebra.Eigenspace.Zero
+import Mathlib.RingTheory.TensorProduct.Maps
 
 /-!
 # Generalized eigenspaces of adjoint and skew-adjoint endomorphisms
@@ -83,6 +85,10 @@ odd polynomial, `p(-X) = -p` (`LinearMap.IsSkewAdjoint.aeval_of_comp_neg_X_eq_ne
   (`LinearMap.IsSkewAdjoint.charpoly_comp_neg_X`): the eigenvalues of `f` come in pairs `±μ`
   with equal geometric and algebraic multiplicities.
 
+When `M` carries a `ℚ`-action, the exponentials of a nilpotent adjoint pair are adjoint
+(`LinearMap.IsAdjointPair.nilpotentExp`), so the exponential of a nilpotent skew-adjoint
+endomorphism preserves `B` (`LinearMap.IsSkewAdjoint.apply_nilpotentExp_apply_nilpotentExp`).
+
 For an anisotropic `B`, a vector killed by a power of an endomorphism `f` with
 `B (f x) y = c • B x (f y)` is killed by `f` (`LinearMap.apply_eq_zero_of_pow_apply_eq_zero`); this
 covers self-adjoint (`c = 1`) and skew-adjoint (`c = -1`) endomorphisms. Hence for a
@@ -128,17 +134,18 @@ theorem exists_isAdjointPair_of_mem_adjoin {S : Set (Module.End R M)}
     exact ⟨g' * g, h.mul h'⟩
 
 
-/-- If `U'` is left-adjoint to `U` for a `σ`-sesquilinear pairing `B` on a `U`-invariant subset
-`S`, then `B (aeval U' G a) y = B a (aeval U (G.map σ) y)` for every polynomial `G`, every `a : V`,
-and every `y ∈ S`.
+/-- If `U'` is left-adjoint to `U` for a `σ`-sesquilinear pairing `B` of `V₁` and `V₂` on a
+`U`-invariant subset `S` of `V₂`, then `B (aeval U' G a) y = B a (aeval U (G.map σ) y)` for every
+polynomial `G`, every `a : V₁`, and every `y ∈ S`.
 
 Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit `72fead1`, Apache 2.0,
 Copyright 2026 Anthropic, PBC), file `src/Lib/LocalGL/SphericalChainLemma.lean`. -/
-theorem apply_aeval_apply_eq_apply_aeval_map_of_mem {R V M₂ : Type*} [CommSemiring R]
-    [AddCommMonoid V] [Module R V] [AddCommMonoid M₂] [Module R M₂] {σ : R →+* R}
-    (B : V →ₛₗ[σ] V →ₗ[R] M₂) {U U' : Module.End R V} {S : Set V}
-    (hS : ∀ y ∈ S, U y ∈ S ∧ ∀ a : V, B (U' a) y = B a (U y))
-    (G : R[X]) (a : V) {y : V} (hy : y ∈ S) :
+theorem apply_aeval_apply_eq_apply_aeval_map_of_mem {K k V₁ V₂ M₂ : Type*}
+    [CommSemiring K] [CommSemiring k] [AddCommMonoid V₁] [Module K V₁] [AddCommMonoid V₂]
+    [Module k V₂] [AddCommMonoid M₂] [Module k M₂] {σ : K →+* k} (B : V₁ →ₛₗ[σ] V₂ →ₗ[k] M₂)
+    {U' : Module.End K V₁} {U : Module.End k V₂} {S : Set V₂}
+    (hS : ∀ y ∈ S, U y ∈ S ∧ ∀ a : V₁, B (U' a) y = B a (U y))
+    (G : K[X]) (a : V₁) {y : V₂} (hy : y ∈ S) :
     B (aeval U' G a) y = B a (aeval U (G.map σ) y) := by
   induction G using Polynomial.recOnHorner generalizing a y with
   | M0 => simp
@@ -150,14 +157,16 @@ theorem apply_aeval_apply_eq_apply_aeval_map_of_mem {R V M₂ : Type*} [CommSemi
     rw [hmul, hadj, ih a hU]
     simp [mul_apply_eq_comp]
 
-/-- If `U'` is left-adjoint to `U` for a `σ`-sesquilinear pairing `B`, then
+/-- If `U'` is left-adjoint to `U` for a `σ`-sesquilinear pairing `B` of `V₁` and `V₂`, then
 `B (aeval U' G a) y = B a (aeval U (G.map σ) y)` for every polynomial `G`.
 
 Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit `72fead1`, Apache 2.0,
 Copyright 2026 Anthropic, PBC), file `src/Lib/LocalGL/SphericalChainLemma.lean`. -/
-theorem apply_aeval_apply_eq_apply_aeval_map {R V M₂ : Type*} [CommSemiring R] [AddCommMonoid V]
-    [Module R V] [AddCommMonoid M₂] [Module R M₂] {σ : R →+* R} (B : V →ₛₗ[σ] V →ₗ[R] M₂)
-    {U U' : Module.End R V} (adj : ∀ a y : V, B (U' a) y = B a (U y)) (G : R[X]) (a y : V) :
+theorem apply_aeval_apply_eq_apply_aeval_map {K k V₁ V₂ M₂ : Type*} [CommSemiring K]
+    [CommSemiring k] [AddCommMonoid V₁] [Module K V₁] [AddCommMonoid V₂] [Module k V₂]
+    [AddCommMonoid M₂] [Module k M₂] {σ : K →+* k} (B : V₁ →ₛₗ[σ] V₂ →ₗ[k] M₂)
+    {U' : Module.End K V₁} {U : Module.End k V₂}
+    (adj : ∀ (a : V₁) (y : V₂), B (U' a) y = B a (U y)) (G : K[X]) (a : V₁) (y : V₂) :
     B (aeval U' G a) y = B a (aeval U (G.map σ) y) :=
   B.apply_aeval_apply_eq_apply_aeval_map_of_mem (S := Set.univ)
     (fun _ _ ↦ ⟨trivial, fun a ↦ adj a _⟩) G a trivial
@@ -202,6 +211,21 @@ theorem pow (h : IsAdjointPair B B f g) (n : ℕ) : IsAdjointPair B B ⇑(f ^ n)
 theorem aeval (h : IsAdjointPair B B f g) (p : R[X]) :
     IsAdjointPair B B ⇑(aeval f p) ⇑(aeval g p) := fun a y ↦ by
   simpa [Polynomial.map_id] using B.apply_aeval_apply_eq_apply_aeval_map h p a y
+
+/-- The exponentials of a nilpotent adjoint pair are adjoint. No `ℚ`-action on the target of `B` is
+needed. -/
+theorem nilpotentExp [Module ℚ M] (h : IsAdjointPair B B f g) (hf : IsNilpotent f)
+    (hg : IsNilpotent g) : IsAdjointPair B B ⇑(IsNilpotent.exp f) ⇑(IsNilpotent.exp g) :=
+  fun x y ↦ by
+  obtain ⟨m, hm⟩ := hf
+  obtain ⟨n, hn⟩ := hg
+  -- `B` is balanced over `ℚ`, as it factors through the tensor product over `R`.
+  have hB (q : ℚ) (x y : M) : B (q • x) y = B x (q • y) := by
+    simpa only [TensorProduct.lift.tmul] using
+      congrArg (TensorProduct.lift B) (TensorProduct.smul_tmul (R := R) q x y)
+  rw [IsNilpotent.exp_eq_sum (pow_eq_zero_of_le (le_max_left m n) hm),
+    IsNilpotent.exp_eq_sum (pow_eq_zero_of_le (le_max_right m n) hn)]
+  simp only [LinearMap.sum_apply, LinearMap.smul_apply, map_sum, hB, h.pow _ x _, map_rat_smul]
 
 /-- **Adjoints are unique** for a right-separating bilinear map. -/
 theorem right_unique (hB : B.SeparatingRight) {g' : Module.End R M}
@@ -371,6 +395,14 @@ namespace IsSkewAdjoint
 theorem isAdjointPair_aeval (h : B.IsSkewAdjoint f) (p : R[X]) :
     IsAdjointPair B B ⇑(Polynomial.aeval f p) ⇑(Polynomial.aeval f (p.comp (-X))) := by
   simpa [aeval_comp] using IsAdjointPair.aeval (f := f) (g := -f) h p
+
+/-- The exponential of a nilpotent skew-adjoint endomorphism preserves `B`. The analogue for the
+analytic exponential is `LinearMap.IsSkewAdjoint.apply_exp_apply_exp`. -/
+theorem apply_nilpotentExp_apply_nilpotentExp [Module ℚ M] (h : B.IsSkewAdjoint f)
+    (hf : IsNilpotent f) (x y : M) :
+    B (IsNilpotent.exp f x) (IsNilpotent.exp f y) = B x y := by
+  rw [IsAdjointPair.nilpotentExp (g := -f) h hf hf.neg, ← mul_apply_eq_comp,
+    IsNilpotent.exp_neg_mul_exp_self hf, one_apply_eq_self]
 
 /-- For a skew-adjoint `f` and an odd polynomial `p`, `p(-X) = -p`, the endomorphism `p(f)` is
 skew-adjoint. -/

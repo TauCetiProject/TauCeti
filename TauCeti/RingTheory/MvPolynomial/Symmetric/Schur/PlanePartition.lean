@@ -15,7 +15,7 @@ import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.HookContent
 
 The plane partitions in the `a × b × c` box correspond to the semistandard tableaux of the
 rectangular shape `YoungDiagram.rect a b` in the alphabet `{0, …, a + c - 1}`
-(`TauCeti.BoundedSSYT.planePartitionEquiv`), and the entries of the tableau of `π` add up to
+(`TauCeti.BoundedSSYT.boxPlanePartitionEquiv`), and the entries of the tableau of `π` add up to
 `|π| + ∑_((i, j) ∈ rect a b) i`. The Schur polynomial of the rectangle evaluated at
 `xᵢ = qⁱ` is the generating function of these tableaux by the sum of their entries
 (`TauCeti.aeval_pow_diagramSchurPoly`), so it is `q ^ (∑_((i, j)) i)` times the generating function
@@ -41,9 +41,9 @@ partitions in the box: for `a = b = c = 2` there are `(3 · 4 · 4 · 5) / (1 ·
 * `TauCeti.aeval_pow_diagramSchurPoly_rect`: for every element `q` of a commutative `R`-algebra,
   `s_(rect a b)(1, q, …, q^(a+c-1)) = q ^ (∑_((i, j) ∈ rect a b) i) · ∑_π q ^ |π|`, the sum over
   the plane partitions in the `a × b × c` box.
-* `TauCeti.sum_planePartition_mul_prod`: MacMahon's box formula, with the denominators cleared, at
-  every element `q` of every commutative semiring.
-* `TauCeti.card_planePartition_mul_prod`: its value at `q = 1`, the number of plane partitions in
+* `TauCeti.sum_boxPlanePartition_mul_prod`: MacMahon's box formula, with the denominators cleared,
+  at every element `q` of every commutative semiring.
+* `TauCeti.card_boxPlanePartition_mul_prod`: its value at `q = 1`, the number of plane partitions in
   the box times `∏_(i < a) ∏_(j < b) (i + j + 1)` is `∏_(i < a) ∏_(j < b) (i + j + c + 1)`.
 
 ## References
@@ -70,15 +70,15 @@ theorem aeval_pow_diagramSchurPoly_rect {R A : Type*} [CommSemiring R] [CommSemi
     [Algebra R A] (a b c : ℕ) (q : A) :
     aeval (fun i : Fin (a + c) => q ^ (i : ℕ)) (diagramSchurPoly (a + c) R (YoungDiagram.rect a b))
       = q ^ (∑ x ∈ (YoungDiagram.rect a b).cells, x.1) *
-          ∑ π : PlanePartition a b c, q ^ ∑ p, (π.val p : ℕ) := by
-  rw [aeval_pow_diagramSchurPoly, ← (BoundedSSYT.planePartitionEquiv a b c).sum_comp, mul_sum]
+          ∑ π : BoxPlanePartition a b c, q ^ ∑ p, (π.val p : ℕ) := by
+  rw [aeval_pow_diagramSchurPoly, ← (BoundedSSYT.boxPlanePartitionEquiv a b c).sum_comp, mul_sum]
   exact sum_congr rfl fun π _ => by
-    rw [BoundedSSYT.sum_planePartitionEquiv_entry, pow_add, mul_comm]
+    rw [BoundedSSYT.sum_boxPlanePartitionEquiv_entry, pow_add, mul_comm]
 
 /-- **MacMahon's box formula in `ℕ[q]`**, at the variable `q = X`; the general statement
-`TauCeti.sum_planePartition_mul_prod` is its image under evaluation. -/
-private theorem sum_X_pow_planePartition_mul_prod (a b c : ℕ) :
-    (∑ π : PlanePartition a b c, (Polynomial.X : Polynomial ℕ) ^ ∑ p, (π.val p : ℕ)) *
+`TauCeti.sum_boxPlanePartition_mul_prod` is its image under evaluation. -/
+private theorem sum_X_pow_boxPlanePartition_mul_prod (a b c : ℕ) :
+    (∑ π : BoxPlanePartition a b c, (Polynomial.X : Polynomial ℕ) ^ ∑ p, (π.val p : ℕ)) *
         ∏ i ∈ range a, ∏ j ∈ range b, qInteger Polynomial.X (i + j + 1) =
       ∏ i ∈ range a, ∏ j ∈ range b, qInteger (Polynomial.X : Polynomial ℕ) (i + j + c + 1) := by
   have h := aeval_pow_diagramSchurPoly_mul_prod_qInteger_hookLength (R := ℕ) (a + c)
@@ -94,19 +94,19 @@ in the `a × b × c` box by their size `|π| = ∑_p π p` satisfies
 where `[m]_q = 1 + q + ⋯ + q ^ (m - 1)` is the `q`-integer. This is MacMahon's product
 `∏_(i < a) ∏_(j < b) [i + j + c + 1]_q / [i + j + 1]_q` with the denominators cleared, and it
 holds at every element `q` of every commutative semiring. -/
-theorem sum_planePartition_mul_prod {A : Type*} [CommSemiring A] (a b c : ℕ) (q : A) :
-    (∑ π : PlanePartition a b c, q ^ ∑ p, (π.val p : ℕ)) *
+theorem sum_boxPlanePartition_mul_prod {A : Type*} [CommSemiring A] (a b c : ℕ) (q : A) :
+    (∑ π : BoxPlanePartition a b c, q ^ ∑ p, (π.val p : ℕ)) *
         ∏ i ∈ range a, ∏ j ∈ range b, qInteger q (i + j + 1) =
       ∏ i ∈ range a, ∏ j ∈ range b, qInteger q (i + j + c + 1) := by
   simpa only [map_mul, map_sum, map_prod, map_pow, map_qInteger, Polynomial.aeval_X] using
-    congrArg (Polynomial.aeval q) (sum_X_pow_planePartition_mul_prod a b c)
+    congrArg (Polynomial.aeval q) (sum_X_pow_boxPlanePartition_mul_prod a b c)
 
 /-- **The number of plane partitions in a box**, MacMahon's box formula at `q = 1`: the number of
 plane partitions in the `a × b × c` box, times `∏_(i < a) ∏_(j < b) (i + j + 1)`, is
 `∏_(i < a) ∏_(j < b) (i + j + c + 1)`. -/
-theorem card_planePartition_mul_prod (a b c : ℕ) :
-    Fintype.card (PlanePartition a b c) * ∏ i ∈ range a, ∏ j ∈ range b, (i + j + 1) =
+theorem card_boxPlanePartition_mul_prod (a b c : ℕ) :
+    Fintype.card (BoxPlanePartition a b c) * ∏ i ∈ range a, ∏ j ∈ range b, (i + j + 1) =
       ∏ i ∈ range a, ∏ j ∈ range b, (i + j + c + 1) := by
-  simpa using sum_planePartition_mul_prod a b c (1 : ℕ)
+  simpa using sum_boxPlanePartition_mul_prod a b c (1 : ℕ)
 
 end TauCeti

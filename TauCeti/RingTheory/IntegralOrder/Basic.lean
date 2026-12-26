@@ -17,6 +17,7 @@ public import TauCeti.RingTheory.Trace.Regular
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.LinearAlgebra.Pi
+import TauCeti.LinearAlgebra.Unimodular.Basis
 import TauCeti.RingTheory.IntegralClosure.TensorProduct
 
 /-!
@@ -58,6 +59,12 @@ units with integral traces, such as a group of reduced-norm-one quaternions, spa
 * `TauCeti.IntegralOrder.IsOrder.inf`: over a noetherian ring with a fraction field, the
   intersection of two orders is an order.
 * `TauCeti.IntegralOrder.IsOrder.isIntegral`: every element of an order is integral over `R`.
+* `TauCeti.IntegralOrder.IsOrder.exists_basis_zero_eq_one`: over a principal ideal domain, an
+  order has an `R`-basis whose first vector is `1`.
+* `TauCeti.IntegralOrder.algebraMap_mem_iff_of_isIntegral` and
+  `TauCeti.IntegralOrder.IsOrder.algebraMap_mem_iff`: over an integrally closed domain `R` with
+  fraction field `F`, for an integral `R`-subalgebra `Λ`, such as an order, of a nonzero
+  `F`-algebra, `q • 1 ∈ Λ` iff `q ∈ R`, for `q` in `F`.
 * `TauCeti.IntegralOrder.not_isOrder_top_rat`: `ℚ` is not a `ℤ`-order in itself.
 * `TauCeti.IntegralOrder.IsOrder.le_integralClosure`: in a commutative algebra, every order lies in
   the integral closure of `R`.
@@ -88,6 +95,7 @@ units with integral traces, such as a group of reduced-norm-one quaternions, spa
 * H. Johnston, *Notes on Galois modules*, Definition 3.8 and Examples 3.10.
 * J. Voight, *Quaternion algebras*, Definition 10.2.1 and Lemma 10.3.7; the integrality criterion
   is proved there for separable algebras with the reduced trace, and here with the regular trace.
+  Lemma 10.3.2 and Exercise 10.3 for an order over `ℤ` having a basis beginning with `1`.
 
 `TauCeti.IntegralOrder.toSubmodule_le_span_dualBasis` and the proof of
 `TauCeti.IntegralOrder.isOrder_of_isIntegral` follow Mathlib's
@@ -176,6 +184,31 @@ theorem isOrder_bot [Algebra R F] : IsOrder F (⊥ : Subalgebra R F) := by
 
 end Basic
 
+section Scalars
+
+variable {R F E : Type*} [CommRing R] [Field F] [Ring E] [Algebra R F] [IsFractionRing R F]
+  [Algebra F E] [Algebra R E] [IsScalarTower R F E] {Λ : Subalgebra R E}
+
+/-- **The scalars of an integral subalgebra are the integers.** Over an integrally closed domain
+`R` with fraction field `F`, a scalar `q • 1` of a nonzero `F`-algebra lies in an `R`-subalgebra
+all of whose elements are integral over `R` exactly when `q` lies in `R`. -/
+theorem algebraMap_mem_iff_of_isIntegral [IsIntegrallyClosed R] [Nontrivial E]
+    (hΛ : ∀ x ∈ Λ, IsIntegral R x) {q : F} :
+    algebraMap F E q ∈ Λ ↔ q ∈ (algebraMap R F).range := by
+  refine ⟨fun hq => IsIntegrallyClosed.isIntegral_iff.1 (hΛ _ hq).tower_bot_of_field, ?_⟩
+  rintro ⟨r, rfl⟩
+  rw [← IsScalarTower.algebraMap_apply]
+  exact Λ.algebraMap_mem r
+
+/-- **The scalars of an order are the integers.** Over an integrally closed domain `R` with
+fraction field `F`, a scalar `q • 1` of a nonzero `F`-algebra lies in an `R`-order exactly when `q`
+lies in `R`. -/
+theorem IsOrder.algebraMap_mem_iff [IsIntegrallyClosed R] [Nontrivial E] (h : IsOrder F Λ)
+    {q : F} : algebraMap F E q ∈ Λ ↔ q ∈ (algebraMap R F).range :=
+  algebraMap_mem_iff_of_isIntegral fun _ => h.isIntegral
+
+end Scalars
+
 section Commutative
 
 variable {R F E : Type*} [CommRing R] [CommRing F] [CommRing E] [Algebra F E] [Algebra R E]
@@ -228,6 +261,22 @@ theorem IsOrder.inf [IsNoetherianRing R] {Λ Γ : Subalgebra R E} (hΛ : IsOrder
   have := isOrder_iff_isFullLattice.1 hΓ
   rw [isOrder_iff_isFullLattice, Algebra.inf_toSubmodule]
   infer_instance
+
+/-- **An order has a basis beginning with `1`.** Over a principal ideal domain `R` with fraction
+field `F`, an order `Λ` in an `F`-algebra `E` of dimension `n + 1` has an `R`-basis indexed by
+`Fin (n + 1)` whose first vector is `1`. The order is a finitely generated torsion-free, hence free,
+`R`-module of rank `n + 1`, so this is `Module.Free.exists_basis_zero_eq_one`. -/
+theorem IsOrder.exists_basis_zero_eq_one [IsPrincipalIdealRing R] {n : ℕ}
+    (hn : finrank F E = n + 1) {Λ : Subalgebra R E} (h : IsOrder F Λ) :
+    ∃ b : Basis (Fin (n + 1)) R Λ, b 0 = 1 := by
+  have := IsDomain.of_faithfulSMul R F
+  have := isOrder_iff_isFullLattice.1 h
+  have : Module.Finite R Λ := h.finite
+  -- `Λ` is torsion-free, as an `R`-submodule of the `F`-vector space `E`
+  have : IsTorsionFree R E := .trans_faithfulSMul R F E
+  refine Module.Free.exists_basis_zero_eq_one ?_
+  rw [← hn]
+  exact Submodule.IsFullLattice.finrank_eq F (Subalgebra.toSubmodule Λ)
 
 end Lattice
 

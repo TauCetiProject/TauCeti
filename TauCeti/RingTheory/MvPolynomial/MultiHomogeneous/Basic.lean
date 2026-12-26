@@ -62,6 +62,8 @@ conditions of the construction be imposed on derivatives.
 * `MvPolynomial.IsMultiHomogeneous.isHomogeneous`: a multihomogeneous polynomial is homogeneous of
   total degree `∑ h, d h`, and `MvPolynomial.IsMultiHomogeneous.degreeOf_le` bounds the degree in
   each variable of block `h` by `d h`.
+* `MvPolynomial.isMultiHomogeneous_iff_isHomogeneous`: with a single block, multihomogeneity is
+  homogeneity.
 * `MvPolynomial.IsMultiHomogeneous.hasseDeriv`: the Hasse derivative of order `I` is
   multihomogeneous of multidegree `fun h ↦ d h - ∑ i, I (h, i)`, and
   `MvPolynomial.IsMultiHomogeneous.sum_le_of_hasseDeriv_ne_zero`: if it is nonzero, then
@@ -157,6 +159,15 @@ theorem IsMultiHomogeneous.isHomogeneous [Fintype κ] (hP : IsMultiHomogeneous d
     Pi.one_apply]
   rw [sum_comm]
   simp
+
+/-- With a single block, multihomogeneity of multidegree `d` is homogeneity of degree
+`d default`. -/
+theorem isMultiHomogeneous_iff_isHomogeneous [Unique κ] :
+    IsMultiHomogeneous d P ↔ P.IsHomogeneous (d default) := by
+  have h : (fun p : κ × ι ↦ if p.1 = default then 1 else 0) = 1 :=
+    funext fun p ↦ by simp [Unique.eq_default p.1]
+  rw [isMultiHomogeneous_iff_forall_isWeightedHomogeneous, Unique.forall_iff, h]
+  exact Iff.rfl
 
 @[simp]
 theorem isMultiHomogeneous_zero (d : κ → ℕ) : IsMultiHomogeneous d (0 : MvPolynomial (κ × ι) R) :=

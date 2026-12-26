@@ -28,6 +28,8 @@ of restrictions act on sections.
   morphism `φ`.
 * `AlgebraicGeometry.Scheme.Modules.pullHom_comp_pullback_map`: restricting `φ ≫ f'^* ψ` gives the
   restriction of `φ` followed by the pullback of `ψ`.
+* `AlgebraicGeometry.Scheme.Modules.modulesPullHom_eq_iff`: the restriction of `φ` along `g` is the
+  morphism `ψ` when `g^* φ` and `ψ` form a commutative square with the comparisons of pullback.
 * `AlgebraicGeometry.Scheme.Modules.modulesPullHom_app_modulesPullHom_app_of_comp_eq`,
   `AlgebraicGeometry.Scheme.Modules.modulesPullHom_app_of_eq_id`: a cocycle or unit condition on
   restrictions, read on sections.
@@ -102,6 +104,18 @@ lemma pullHom_comp_pullback_map {X X' Y Y' : Scheme.{u}} {M : X.Modules} {N N' :
   (Pseudofunctor.pullHom_comp (F := modulesPseudofunctor) (M₁ := M) (M₂ := N) (M₃ := N')
     (f₁ := f) (f₂ := f') (f₃ := f') φ ((pullback f').map ψ) g gf gf' gf' hgf hgf' hgf').trans
       (congrArg (_ ≫ ·) (Pseudofunctor.pullHom_map (F := modulesPseudofunctor) ψ f' g gf' hgf'))
+
+/-- The restriction of `φ : f₁^* M₁ ⟶ f₂^* M₂` along `g` is `ψ : gf₁^* M₁ ⟶ gf₂^* M₂` exactly when
+`g^* φ` and `ψ` agree through the identifications `g^* fᵢ^* Mᵢ ≅ gfᵢ^* Mᵢ`. -/
+lemma modulesPullHom_eq_iff {X₁ X₂ Y Y' : Scheme.{u}} {M₁ : X₁.Modules} {M₂ : X₂.Modules}
+    {f₁ : Y ⟶ X₁} {f₂ : Y ⟶ X₂} (φ : (pullback f₁).obj M₁ ⟶ (pullback f₂).obj M₂) (g : Y' ⟶ Y)
+    (gf₁ : Y' ⟶ X₁) (gf₂ : Y' ⟶ X₂) (hgf₁ : g ≫ f₁ = gf₁) (hgf₂ : g ≫ f₂ = gf₂)
+    (ψ : (pullback gf₁).obj M₁ ⟶ (pullback gf₂).obj M₂) :
+    modulesPullHom φ g gf₁ gf₂ hgf₁ hgf₂ = ψ ↔
+      (pullback g).map φ ≫ (pullbackComp g f₂).hom.app M₂ ≫ (pullbackCongr hgf₂).hom.app M₂ =
+        (pullbackComp g f₁).hom.app M₁ ≫ (pullbackCongr hgf₁).hom.app M₁ ≫ ψ := by
+  rw [modulesPullHom_eq_pullHom, modulesPseudofunctor_pullHom, ← Iso.app_inv, ← Iso.app_inv,
+    Iso.inv_comp_eq, Iso.inv_comp_eq, Iso.app_hom, Iso.app_hom]
 
 /-- If the restrictions of `φ : f₁^* M ⟶ f₂^* M` along `g` and then along `g'` compose to its
 restriction along `g''`, as in a cocycle condition, then on sections applying the first two
