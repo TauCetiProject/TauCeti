@@ -102,7 +102,8 @@ private theorem not_isLocalMax_inner_add_mul_norm_sq {U : TopologicalSpace.Opens
 dimension and `U ⊆ K` an open set of manifold-interior points. If a map `f` into a Euclidean space
 is continuous on `K`, and `C²`, isometric and with zero mean curvature vector on `U`, then `f '' K`
 lies in the convex hull of `f '' (K \ U)`. -/
-theorem _root_.ContinuousOn.image_subset_convexHull_sdiff_of_immersionMeanCurvatureVector_eq_zero
+theorem
+    _root_.ContinuousOn.image_subset_convexHull_image_sdiff_of_immersionMeanCurvatureVector_eq_zero
     {K U : Set M} (hfc : ContinuousOn f K) (hK : IsCompact K) (hU : IsOpen U) (hUK : U ⊆ K)
     (hUint : ∀ x ∈ U, I.IsInteriorPoint x) (hE : finrank ℝ E ≠ 0)
     (hf : ∀ x ∈ U, ContMDiffAt I 𝓘(ℝ, F) 2 f x)
@@ -136,11 +137,11 @@ theorem _root_.ContinuousOn.image_subset_convexHull_sdiff_of_immersionMeanCurvat
 
 /-- The image of a compact subset of a positive-dimensional Euclidean minimal immersion in a
 boundaryless manifold lies in the convex hull of the image of its frontier. -/
-theorem IsMinimalImmersion.image_subset_convexHull_frontier [BoundarylessManifold I M]
+theorem IsMinimalImmersion.image_subset_convexHull_image_frontier [BoundarylessManifold I M]
     (h : IsMinimalImmersion I (leviCivitaConnection 𝓘(ℝ, F) F) f) (hE : finrank ℝ E ≠ 0)
     {K : Set M} (hK : IsCompact K) : f '' K ⊆ convexHull ℝ (f '' frontier K) := by
   have hfc : ContinuousOn f K := h.contMDiff.continuous.continuousOn
-  refine (hfc.image_subset_convexHull_sdiff_of_immersionMeanCurvatureVector_eq_zero hK
+  refine (hfc.image_subset_convexHull_image_sdiff_of_immersionMeanCurvatureVector_eq_zero hK
       isOpen_interior interior_subset (fun _ _ ↦ BoundarylessManifold.isInteriorPoint) hE
       (fun y _ ↦ h.contMDiff y) (fun y _ ↦ h.inner_eq_inner_mvfderiv y)
       fun y _ ↦ h.meanCurvatureVector_eq_zero y).trans ?_
@@ -148,12 +149,12 @@ theorem IsMinimalImmersion.image_subset_convexHull_frontier [BoundarylessManifol
 
 /-- On a compact manifold, the image of a positive-dimensional Euclidean minimal immersion lies
 in the convex hull of the image of the manifold boundary. -/
-theorem IsMinimalImmersion.range_subset_convexHull_boundary [CompactSpace M]
+theorem IsMinimalImmersion.range_subset_convexHull_image_boundary [CompactSpace M]
     (h : IsMinimalImmersion I (leviCivitaConnection 𝓘(ℝ, F) F) f) (hE : finrank ℝ E ≠ 0) :
     range f ⊆ convexHull ℝ (f '' I.boundary M) := by
   have hfc : ContinuousOn f univ := h.contMDiff.continuous.continuousOn
   simpa only [image_univ, ← compl_eq_univ_sdiff, I.compl_interior] using
-    hfc.image_subset_convexHull_sdiff_of_immersionMeanCurvatureVector_eq_zero isCompact_univ
+    hfc.image_subset_convexHull_image_sdiff_of_immersionMeanCurvatureVector_eq_zero isCompact_univ
       (I.isOpen_interior two_ne_zero) (subset_univ _) (fun _ hy ↦ hy) hE
       (fun y _ ↦ h.contMDiff y) (fun y _ ↦ h.inner_eq_inner_mvfderiv y)
       (fun y _ ↦ h.meanCurvatureVector_eq_zero y)
@@ -164,7 +165,7 @@ theorem not_isMinimalImmersion_model_space_of_compactSpace [BoundarylessManifold
     [CompactSpace M] [Nonempty M] (hE : finrank ℝ E ≠ 0) :
     ¬IsMinimalImmersion I (leviCivitaConnection 𝓘(ℝ, F) F) f := by
   intro h
-  have := h.image_subset_convexHull_frontier hE isCompact_univ
+  have := h.image_subset_convexHull_image_frontier hE isCompact_univ
   rw [frontier_univ, image_empty, convexHull_empty, subset_empty_iff, image_eq_empty] at this
   exact univ_nonempty.ne_empty this
 
