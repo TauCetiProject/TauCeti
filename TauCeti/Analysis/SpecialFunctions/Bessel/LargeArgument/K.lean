@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import TauCeti.Analysis.SpecialFunctions.Bessel.K.Basic
+public import TauCeti.Analysis.SpecialFunctions.Bessel.PositiveAxisK
 public import TauCeti.Analysis.SpecialFunctions.SchlafliIntegral.Amplitude
 import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.LaplaceTransform.BinomialKernel
 import TauCeti.Analysis.SpecialFunctions.Bessel.K.Laplace
+import TauCeti.Analysis.SpecialFunctions.Bessel.K.Schlafli
 
 /-!
 # Hankel's expansion of `K_ν` for large argument
@@ -33,6 +36,10 @@ follow from `K_{-ν} = K_ν`.
 ## Main results
 
 * `Complex.isBigO_besselK_sub_sum`: the expansion.
+* `Complex.isEquivalent_positiveAxisBesselK`: on the positive axis,
+  `K_ν(x) ~ (π/(2x))^{1/2} e^{-x}` as `x → ∞`.
+* `Complex.tendsto_sqrt_mul_exp_mul_positiveAxisBesselK`: the same as a limit, at every scale
+  `c > 0`: `(2cy/π)^{1/2} e^{cy} K_ν(cy) → 1` as `y → ∞`.
 
 ## References
 
@@ -111,5 +118,50 @@ theorem isBigO_besselK_sub_sum (ν : ℂ) {δ : ℝ} (hδ : 0 < δ) (N : ℕ) :
   · exact isBigO_besselK_sub_sum_of_neg_half_lt hν hδ N
   · simpa only [besselK_neg, hankelCoeff_neg] using
       isBigO_besselK_sub_sum_of_neg_half_lt (ν := -ν) (by rw [neg_re]; linarith) hδ N
+
+/-! ### The positive axis -/
+
+/-- **The leading asymptotic of `K_ν` on the positive axis** (DLMF 10.40.2): for every complex order
+`ν`, `K_ν(x) ~ (π/(2x))^{1/2} e^{-x}` as `x → ∞`. -/
+theorem isEquivalent_positiveAxisBesselK (ν : ℂ) :
+    positiveAxisBesselK ν ~[atTop] fun x : ℝ ↦ ((√(π / (2 * x)) * Real.exp (-x) : ℝ) : ℂ) := by
+  have h := (isBigO_besselK_sub_sum ν Real.pi_pos 1).comp_tendsto
+    (tendsto_ofReal_atTop_cobounded_sector le_rfl)
+  have ho : (fun x : ℝ ↦ ‖cexp (-(x : ℂ))‖ * ‖(x : ℂ)‖ ^ (-((1 : ℕ) : ℝ) - 1 / 2)) =o[atTop]
+      fun x : ℝ ↦ ((√(π / (2 * x)) * Real.exp (-x) : ℝ) : ℂ) := by
+    have hinv : (fun x : ℝ ↦ x⁻¹) =o[atTop] fun _ ↦ (1 : ℝ) :=
+      (isLittleO_one_iff ℝ).mpr tendsto_inv_atTop_zero
+    have := (isBigO_refl (fun x : ℝ ↦ √(π / (2 * x)) * Real.exp (-x)) atTop).mul_isLittleO hinv
+    refine IsLittleO.of_norm_right ((this.const_mul_left (√(π / 2))⁻¹).congr' ?_ ?_)
+    · filter_upwards [eventually_gt_atTop 0] with x hx
+      have ha : √(π / 2) ≠ 0 := (Real.sqrt_pos.mpr (by positivity)).ne'
+      have hs : √(π / (2 * x)) = √(π / 2) / √x := by
+        rw [← Real.sqrt_div (by positivity), div_div]
+      rw [hs, norm_exp, neg_re, ofReal_re, norm_real, Real.norm_of_nonneg hx.le,
+        Real.rpow_sub hx, ← Real.sqrt_eq_rpow, Nat.cast_one, Real.rpow_neg_one]
+      field_simp
+    · exact .of_forall fun x ↦ by
+        simp only [mul_one, norm_real, Real.norm_of_nonneg
+          (mul_nonneg (Real.sqrt_nonneg (π / (2 * x))) (Real.exp_nonneg (-x)))]
+  refine (h.trans_isLittleO ho).congr' ?_ EventuallyEq.rfl
+  filter_upwards [eventually_gt_atTop 0] with x hx
+  have hsqrt : ((π : ℂ) / (2 * x)) ^ (1 / 2 : ℂ) = (√(π / (2 * x)) : ℝ) := by
+    rw [Real.sqrt_eq_rpow, ofReal_cpow (by positivity)]
+    push_cast
+    rfl
+  simp [besselK_ofReal_eq_positiveAxisBesselK ν hx, -one_div, hsqrt]
+
+/-- **The normalized limit of `K_ν` on the positive axis**: for every complex order `ν` and every
+scale `c > 0`, `(2cy/π)^{1/2} e^{cy} K_ν(cy) → 1` as `y → ∞`. -/
+theorem tendsto_sqrt_mul_exp_mul_positiveAxisBesselK (ν : ℂ) {c : ℝ} (hc : 0 < c) :
+    Tendsto (fun y : ℝ ↦ ((√(2 * c * y / π) * Real.exp (c * y) : ℝ) : ℂ) *
+      positiveAxisBesselK ν (c * y)) atTop (𝓝 1) := by
+  have hne : ∀ᶠ x : ℝ in atTop, ((√(π / (2 * x)) * Real.exp (-x) : ℝ) : ℂ) ≠ 0 := by
+    filter_upwards [eventually_gt_atTop 0] with x hx
+    exact ofReal_ne_zero.mpr (by positivity)
+  refine (((isEquivalent_iff_tendsto_one hne).mp (isEquivalent_positiveAxisBesselK ν)).comp
+    (tendsto_id.const_mul_atTop hc)).congr fun y ↦ ?_
+  rw [Function.comp_apply, Pi.div_apply, id, div_eq_inv_mul, ← ofReal_inv, mul_inv,
+    ← Real.sqrt_inv, inv_div, Real.exp_neg, inv_inv, mul_assoc]
 
 end Complex
