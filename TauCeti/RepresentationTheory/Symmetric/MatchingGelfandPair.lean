@@ -46,9 +46,9 @@ If the coset type `μ` of `g` has `ℓ` parts, then `K g K` is the union of
   a Gelfand subgroup of the group of permutations.
 * `TauCeti.PerfectMatching.card_doubleCosetQuotient_centralizer`: there are as many double cosets as
   partitions of `n`.
-* `TauCeti.PerfectMatching.card_orbit_centralizer_mul`,
-  `TauCeti.PerfectMatching.card_doubleCoset_centralizer_mul`: the number of left cosets in a double
-  coset, and the number of its elements.
+* `TauCeti.PerfectMatching.card_orbit_centralizer_mul_two_pow_mul_zPart`,
+  `TauCeti.PerfectMatching.card_doubleCoset_centralizer_mul_two_pow_mul_zPart`: the number of left
+  cosets in a double coset, and the number of its elements.
 
 ## References
 
@@ -221,10 +221,10 @@ theorem isGelfandPair_centralizer {k : Type*} [CommSemiring k] [DecidableEq α] 
 /-- **The number of left cosets in a double coset.** Let `K` be the centralizer of a perfect
 matching of `2 n` points. If the coset type `μ` of `g` has `ℓ` parts, then `K g K` is the union of
 `2 ^ n * n ! / (2 ^ ℓ * z_μ)` left cosets of `K`, which form the `K`-orbit of the coset of `g`. -/
-theorem card_orbit_centralizer_mul (g : Perm α) :
+theorem card_orbit_centralizer_mul_two_pow_mul_zPart (g : Perm α) :
     Nat.card (MulAction.orbit (centralizer {D.val}) (g : Perm α ⧸ centralizer {D.val})) *
       (2 ^ Multiset.card (D.cosetType hα g).parts * zPart (D.cosetType hα g)) = 2 ^ n * n ! := by
-  rw [← card_subtype_unionCycleType_eq_parts_mul hα D (D.cosetType hα g)]
+  rw [← card_subtype_unionCycleType_eq_parts_mul_two_pow_mul_zPart hα D (D.cosetType hα g)]
   congr 1
   refine Nat.card_congr (D.quotientCentralizerEquiv.subtypeEquiv fun q ↦ ?_)
   obtain ⟨h, rfl⟩ := QuotientGroup.mk_surjective q
@@ -234,13 +234,13 @@ theorem card_orbit_centralizer_mul (g : Perm α) :
 /-- **The size of a double coset.** Let `K` be the centralizer of a perfect matching of `2 n`
 points. If the coset type `μ` of `g` has `ℓ` parts, then `K g K` has
 `(2 ^ n * n !) ^ 2 / (2 ^ ℓ * z_μ)` elements. -/
-theorem card_doubleCoset_centralizer_mul (g : Perm α) :
+theorem card_doubleCoset_centralizer_mul_two_pow_mul_zPart (g : Perm α) :
     Nat.card (DoubleCoset.doubleCoset g (centralizer {D.val} : Set (Perm α))
         (centralizer {D.val})) *
       (2 ^ Multiset.card (D.cosetType hα g).parts * zPart (D.cosetType hα g)) =
         (2 ^ n * n !) ^ 2 := by
   rw [← preimage_orbit_eq_doubleCoset,
     Nat.card_congr (QuotientGroup.preimageMkEquivSubgroupProdSet _ _), Nat.card_prod, mul_assoc,
-    D.card_orbit_centralizer_mul hα, D.card_centralizer hα, sq]
+    D.card_orbit_centralizer_mul_two_pow_mul_zPart hα, D.card_centralizer hα, sq]
 
 end TauCeti.PerfectMatching
