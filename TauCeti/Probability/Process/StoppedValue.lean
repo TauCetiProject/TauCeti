@@ -1,10 +1,11 @@
 /-
-Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Copyright (c) 2023 Rémy Degenne, 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: Rémy Degenne, The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.MeasureTheory.Function.Piecewise
 public import TauCeti.Data.Set.Countable
@@ -40,7 +41,22 @@ stopped value of a coordinatewise measurable process measurable in the ambient �
 measurable gluing for adapted processes without any topology on time and without a separability
 assumption or any algebraic structure on the values. Capping such a time at each deterministic
 horizon shows that a strongly adapted process remains strongly adapted after stopping, including on
-a raw filtration. For restarted increments `u (τ + t) - u τ`,
+a raw filtration. Events known at such a time `τ` are known at `min τ σ` once restricted to
+`{τ < σ}`
+(`MeasureTheory.IsStoppingTime.measurableSet_inter_lt_of_countable_range`), and also once restricted
+to `{τ ≤ σ}` if each event `{σ < i}` is known at time `i` and the event where both times are
+infinite is measurable for `⨆ i, ℱ i`
+(`MeasureTheory.IsStoppingTime.measurableSet_inter_le_of_countable_range`), again with no topology
+on time. For such `τ` and `σ`, an integrable variable known at `τ` is unchanged on `{τ ≤ σ}` by
+conditioning on the past of `σ`
+(`MeasureTheory.condExp_stopping_time_ae_eq_restrict_le_of_countable_range`). If moreover `σ` has
+countable range, conditioning a variable known at `τ` on the past of `σ` or of `min σ τ` gives the
+same result (`MeasureTheory.condExp_min_stopping_time_ae_eq_of_countable_range`).
+
+Stopping commutes with inner products of processes (`MeasureTheory.stoppedValue_inner`,
+`MeasureTheory.stoppedProcess_inner`).
+
+For restarted increments `u (τ + t) - u τ`,
 `MeasureTheory.stoppedValue_add_const_sub_stoppedValue`,
 `MeasureTheory.stoppedValue_add_const_sub_stoppedValue_of_eq_top`, and
 `MeasureTheory.continuous_stoppedValue_add_const_sub_stoppedValue` relate the difference of stopped
@@ -117,6 +133,11 @@ from a step of the proof of `ProjectionSetting.IsAdmissible.isProjection_iff_int
 brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
 `BrownianMotion/GeneralTheory/Projection.lean` by Rémy Degenne.
+
+The proofs of `MeasureTheory.condExp_stopping_time_ae_eq_restrict_le_of_countable_range` and
+`MeasureTheory.condExp_min_stopping_time_ae_eq_of_countable_range` adapt those of Rémy Degenne in
+Mathlib's `Mathlib.Probability.Martingale.OptionalSampling`, where the random variable is the value
+at `τ` of a martingale indexed by a locally finite order.
 
 The statement of `MeasureTheory.stronglyMeasurable_indicator_comp_of_measurableSet` is adapted from
 the file `BrownianMotion/GeneralTheory/Optional.lean` by Rémy Degenne in the same repository, at the
@@ -331,6 +352,26 @@ private theorem stoppedValue_eq_partition (ω : Ω) :
   have h := Set.mem_ofPred_eq.mp ((stoppedValuePartition τ).mem_index ω)
   simp only [stoppedValue, h]
 
+section Inner
+
+open scoped RealInnerProductSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- The stopped value of a process of inner products is the inner product of the stopped values. -/
+@[simp]
+theorem stoppedValue_inner (M N : ι → Ω → E) (τ : Ω → WithTop ι) :
+    stoppedValue (fun t ω ↦ ⟪M t ω, N t ω⟫) τ =
+      fun ω ↦ ⟪stoppedValue M τ ω, stoppedValue N τ ω⟫ := rfl
+
+/-- Stopping a process of inner products gives the inner products of the stopped processes. -/
+@[simp]
+theorem stoppedProcess_inner [LinearOrder ι] (M N : ι → Ω → E) (τ : Ω → WithTop ι) :
+    stoppedProcess (fun t ω ↦ ⟪M t ω, N t ω⟫) τ =
+      fun t ω ↦ ⟪stoppedProcess M τ t ω, stoppedProcess N τ t ω⟫ := rfl
+
+end Inner
+
 /-- If two processes are almost everywhere equal at each time, then so are their values at a random
 time with countable range. No measurability is needed. -/
 theorem stoppedValue_ae_eq_of_countable_range {μ : Measure Ω} {v : ι → Ω → β}
@@ -483,6 +524,141 @@ theorem IsStoppingTime.sigmaFinite_stopping_time_of_countable_range [PartialOrde
       ((iUnion_spanningSets (μ.trim (ℱ.le (τ ω).untopA))).symm ▸ Set.mem_univ ω)
     exact Set.mem_sUnion.2 ⟨S (τ ω) n, Set.mem_biUnion (Set.mem_range_self ω)
       (Set.mem_range_self n), hn, rfl⟩
+
+omit [Nonempty ι] in
+/-- If `τ` has countable range, then an event known at time `τ`, restricted to an event
+`R ⊆ {τ ≤ σ}`, is known at time `min τ σ`, as soon as `R` coincides on each `{τ = i}` with an event
+`C i` known at time `i`, and `R ∩ {τ = ⊤}` is measurable for `⨆ i, ℱ i`. -/
+private theorem IsStoppingTime.measurableSet_inter_of_forall_eq_of_countable_range [LinearOrder ι]
+    {ℱ : Filtration ι m} {σ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) (hσ : IsStoppingTime ℱ σ)
+    (hc : (Set.range τ).Countable) {R : Set Ω} {C : ι → Set Ω}
+    (hC : ∀ i, MeasurableSet[ℱ i] (C i)) (hCR : ∀ (i : ι) ω, τ ω = i → (ω ∈ C i ↔ ω ∈ R))
+    (hle : ∀ ω ∈ R, τ ω ≤ σ ω) (htop : MeasurableSet[⨆ i, ℱ i] (R ∩ {ω | τ ω = ⊤})) {s : Set Ω}
+    (hs : MeasurableSet[hτ.measurableSpace] s) :
+    MeasurableSet[(hτ.min hσ).measurableSpace] (s ∩ R) := by
+  have heq : s ∩ R = s ∩ (R ∩ {ω | τ ω = ⊤}) ∪ ⋃ i ∈ WithTop.some ⁻¹' Set.range τ,
+      s ∩ {ω | τ ω = i} ∩ C i ∩ {ω | min (τ ω) (σ ω) = i} := by
+    ext ω
+    simp only [Set.mem_union, Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_iUnion, exists_prop]
+    refine ⟨fun ⟨hω, h⟩ ↦ ?_, ?_⟩
+    · by_cases hω_top : τ ω = ⊤
+      · exact .inl ⟨hω, h, hω_top⟩
+      obtain ⟨i, hi⟩ := WithTop.ne_top_iff_exists.1 hω_top
+      exact .inr ⟨i, ⟨ω, hi.symm⟩, ⟨⟨hω, hi.symm⟩, (hCR i ω hi.symm).2 h⟩,
+        (min_eq_left (hle ω h)).trans hi.symm⟩
+    · rintro (⟨hω, h, _⟩ | ⟨i, _, ⟨⟨hω, hi⟩, h⟩, _⟩)
+      exacts [⟨hω, h⟩, ⟨hω, (hCR i ω hi).1 h⟩]
+  -- where `τ = ⊤`, also `min τ σ = ⊤`
+  have hsub_top : s ∩ (R ∩ {ω | τ ω = ⊤}) ⊆ {ω | min (τ ω) (σ ω) = ⊤} :=
+    fun ω ⟨_, h, hω⟩ ↦ (min_eq_left (hle ω h)).trans hω
+  have hmin_top := (hτ.min hσ).measurableSet_inter_eq_top_iff (s ∩ (R ∩ {ω | τ ω = ⊤}))
+  rw [Set.inter_eq_left.2 hsub_top] at hmin_top
+  rw [heq]
+  refine .union (hmin_top.2 ((hτ.measurableSpace_le' _ hs).inter htop))
+    (.biUnion (hc.preimage WithTop.coe_injective) fun i _ ↦
+      ((hτ.min hσ).measurableSet_inter_eq_iff _ i).2 ?_)
+  have hsub : s ∩ {ω | τ ω = i} ∩ C i ⊆ {ω | min (τ ω) (σ ω) = i} :=
+    fun ω ⟨⟨_, hi⟩, h⟩ ↦ (min_eq_left (hle ω ((hCR i ω hi).1 h))).trans hi
+  rw [Set.inter_eq_left.2 hsub]
+  exact ((hτ.measurableSet_inter_eq_iff s i).1
+    (hs.inter (hτ.measurableSet_stopping_eq_of_countable_range hc i))).inter (hC i)
+
+omit [Nonempty ι] in
+/-- If `τ` has countable range, then an event known at time `τ`, restricted to `{τ < σ}`, is known
+at time `min τ σ`. Unlike Mathlib's `MeasureTheory.IsStoppingTime.measurableSet_inter_le`, which
+concerns `{τ ≤ σ}` and needs a second-countable order topology on time, this needs no topology, only
+that `τ` has countable range. -/
+theorem IsStoppingTime.measurableSet_inter_lt_of_countable_range [LinearOrder ι]
+    {ℱ : Filtration ι m} {σ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) (hσ : IsStoppingTime ℱ σ)
+    (hc : (Set.range τ).Countable) {s : Set Ω} (hs : MeasurableSet[hτ.measurableSpace] s) :
+    MeasurableSet[(hτ.min hσ).measurableSpace] (s ∩ {ω | τ ω < σ ω}) :=
+  hτ.measurableSet_inter_of_forall_eq_of_countable_range hσ hc hσ.measurableSet_gt
+    (fun i ω hi ↦ by simp only [Set.mem_ofPred_eq, hi]) (fun _ h ↦ le_of_lt h)
+    (by
+      convert @MeasurableSet.empty Ω (⨆ i, ℱ i)
+      exact Set.eq_empty_of_forall_notMem fun ω ⟨h, hω⟩ ↦ ne_top_of_lt h hω) hs
+
+omit [Nonempty ι] in
+/-- If `τ` has countable range, then an event known at time `τ`, restricted to `{τ ≤ σ}`, is known
+at time `min τ σ`, as soon as each event `{σ < i}` is known at time `i` and the event where both
+times are infinite is measurable for `⨆ i, ℱ i`. The first condition holds if `σ` has countable
+range (`IsStoppingTime.measurableSet_lt_of_countable_range`), and for every stopping time if time
+has a first-countable order topology (`IsStoppingTime.measurableSet_lt`). The second one holds if
+`τ` is finite, and if `σ` has countable range
+(`IsStoppingTime.measurableSet_eq_top_of_countable_range`). -/
+theorem IsStoppingTime.measurableSet_inter_le_of_countable_range [LinearOrder ι]
+    {ℱ : Filtration ι m} {σ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) (hσ : IsStoppingTime ℱ σ)
+    (hc : (Set.range τ).Countable) (htop : MeasurableSet[⨆ i, ℱ i] {ω | τ ω = ⊤ ∧ σ ω = ⊤})
+    (hlt : ∀ i : ι, MeasurableSet[ℱ i] {ω | σ ω < i}) {s : Set Ω}
+    (hs : MeasurableSet[hτ.measurableSpace] s) :
+    MeasurableSet[(hτ.min hσ).measurableSpace] (s ∩ {ω | τ ω ≤ σ ω}) :=
+  hτ.measurableSet_inter_of_forall_eq_of_countable_range hσ hc (fun i ↦ (hlt i).compl)
+    (fun i ω hi ↦ by simp only [Set.mem_compl_iff, Set.mem_ofPred_eq, not_lt, hi]) (fun _ h ↦ h)
+    (by
+      convert htop using 1
+      ext ω
+      exact ⟨fun ⟨h, hω⟩ ↦ ⟨hω, top_le_iff.1 (hω.symm.trans_le h)⟩,
+        fun ⟨hω, h⟩ ↦ ⟨le_top.trans_eq h.symm, hω⟩⟩) hs
+
+omit [Nonempty ι] in
+/-- An integrable random variable known at a stopping time `τ` with countable range is also known at
+the stopping time `σ` on the event `{τ ≤ σ}`: there it agrees with its conditional expectation given
+the past of `σ`. No topology on time is needed. The range of `σ` need not be countable, but each
+event `{σ < i}` must be known at time `i`, and the event where both times are infinite must be
+measurable for `⨆ i, ℱ i`. See `IsStoppingTime.measurableSet_inter_le_of_countable_range` for
+sufficient conditions. -/
+theorem condExp_stopping_time_ae_eq_restrict_le_of_countable_range [LinearOrder ι]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {μ : Measure Ω}
+    {ℱ : Filtration ι m} {σ : Ω → WithTop ι} {f : Ω → E} (hτ : IsStoppingTime ℱ τ)
+    (hσ : IsStoppingTime ℱ σ) [SigmaFinite (μ.trim hσ.measurableSpace_le)]
+    (hc : (Set.range τ).Countable) (htop : MeasurableSet[⨆ i, ℱ i] {ω | τ ω = ⊤ ∧ σ ω = ⊤})
+    (hlt : ∀ i : ι, MeasurableSet[ℱ i] {ω | σ ω < i})
+    (hf : StronglyMeasurable[hτ.measurableSpace] f) (hint : Integrable f μ) :
+    μ[f | hσ.measurableSpace] =ᵐ[μ.restrict {ω | τ ω ≤ σ ω}] f :=
+  condExp_stopping_time_ae_eq_restrict_le_of_measurableSet_inter_le hτ hσ
+    (fun _ hs ↦ hτ.measurableSet_inter_le_of_countable_range hσ hc htop hlt hs) hf hint
+
+omit [Nonempty ι] in
+/-- For a random variable known at a stopping time `τ`, conditioning on the past of a stopping time
+`σ` is the same as conditioning on the past of `min σ τ`, if both times have countable range.
+Unlike `MeasureTheory.condExp_min_stopping_time_ae_eq_of_stronglyMeasurable`, this needs no
+topology on time. -/
+theorem condExp_min_stopping_time_ae_eq_of_countable_range [LinearOrder ι]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {μ : Measure Ω}
+    {ℱ : Filtration ι m} {σ : Ω → WithTop ι} {f : Ω → E} (hσ : IsStoppingTime ℱ σ)
+    (hτ : IsStoppingTime ℱ τ) [SigmaFinite (μ.trim (hσ.min hτ).measurableSpace_le)]
+    (hcσ : (Set.range σ).Countable) (hcτ : (Set.range τ).Countable)
+    (hf : StronglyMeasurable[hτ.measurableSpace] f) :
+    μ[f | (hσ.min hτ).measurableSpace] =ᵐ[μ] μ[f | hσ.measurableSpace] := by
+  by_cases hint : Integrable f μ
+  swap
+  · rw [condExp_of_not_integrable hint, condExp_of_not_integrable hint]
+  have hcmin := hcσ.range_comp₂ hcτ min
+  have : SigmaFinite (μ.trim hσ.measurableSpace_le) :=
+    sigmaFiniteTrim_mono _ ((hσ.min hτ).measurableSpace_mono hσ fun _ ↦ min_le_left _ _)
+  have hlt {t : Set Ω} (ht : MeasurableSet[hσ.measurableSpace] t) :=
+    hσ.measurableSet_inter_lt_of_countable_range hτ hcσ ht
+  have hA : MeasurableSet[hσ.measurableSpace] {ω | σ ω < τ ω} := by
+    simpa only [Set.univ_inter] using ((hσ.measurableSet_min_iff hτ _).1 (hlt .univ)).1
+  refine ae_of_ae_restrict_of_ae_restrict_compl {ω | σ ω < τ ω} ?_ ?_
+  · -- on `{σ < τ}`, the σ-algebras at `σ` and at `min σ τ` agree
+    refine (condExp_ae_eq_restrict_of_measurableSpace_eq_on hσ.measurableSpace_le
+      (hσ.min hτ).measurableSpace_le hA fun t ↦
+        ⟨fun ht ↦ ?_, fun ht ↦ ((hσ.measurableSet_min_iff hτ _).1 ht).1⟩).symm
+    have h := hlt ht
+    rwa [Set.inter_right_comm, Set.inter_self] at h
+  · -- on `{τ ≤ σ}`, the variable is known both at `σ` and at `min σ τ`
+    have htop : MeasurableSet[⨆ i, ℱ i] {ω | τ ω = ⊤ ∧ σ ω = ⊤} :=
+      (hτ.measurableSpace_le' _ (hτ.measurableSet_stopping_eq_of_countable_range hcτ ⊤)).inter
+        (hσ.measurableSpace_le' _ (hσ.measurableSet_stopping_eq_of_countable_range hcσ ⊤))
+    have hle := condExp_stopping_time_ae_eq_restrict_le_of_countable_range hτ hσ hcτ htop
+      (hσ.measurableSet_lt_of_countable_range hcσ) hf hint
+    have hle' := condExp_stopping_time_ae_eq_restrict_le_of_countable_range hτ (hσ.min hτ) hcτ
+      (by simpa +contextual [min_eq_top, and_comm] using htop)
+      ((hσ.min hτ).measurableSet_lt_of_countable_range hcmin) hf hint
+    simp only [le_min_iff, le_refl, and_true] at hle'
+    simp only [Set.compl_ofPred, not_lt]
+    exact hle'.trans hle.symm
 
 section CountableTime
 
