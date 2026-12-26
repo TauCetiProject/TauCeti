@@ -58,15 +58,6 @@ section Eigenvalues
 
 variable [NeZero (2 : K)]
 
-private theorem pow_eq_npowRec (K : Type*) [Field K] [NeZero (2 : K)] [Module K A]
-    [P : Pow A ℕ] [NatPowAssoc A] :
-    P = ⟨fun y n ↦ npowRec n y⟩ := by
-  let : Invertible (2 : K) := invertibleOfNonzero (NeZero.ne _)
-  have hp (y : A) (n : ℕ) : y ^ n = npowRec n y :=
-    @NatPowAssoc.map_npow A A _ _ P _ _ ⟨fun z n ↦ npowRec n z⟩
-      (natPowAssoc (TauCeti.isSMulRegular_two K A)) _ _ (MonoidHom.id A) y n
-  exact congrArg Pow.mk (funext fun y ↦ funext (hp y))
-
 variable (K) in
 open Classical in
 /-- The distinct roots of the minimal polynomial for the recursive Jordan powers.
@@ -80,7 +71,8 @@ noncomputable def spectralEigenvalues (x : A) : Finset K :=
 /-- The spectrum agrees with the minimal-polynomial spectrum for any power-associative power. -/
 theorem spectralEigenvalues_eq_eigenvalues [DecidableEq K] [P : Pow A ℕ] [NatPowAssoc A]
     (x : A) : spectralEigenvalues K x = NatPowAssoc.eigenvalues K x := by
-  have hP : P = ⟨fun y n ↦ npowRec n y⟩ := pow_eq_npowRec K
+  have hP : P = ⟨fun y n ↦ npowRec n y⟩ :=
+    congrArg Pow.mk (funext fun y ↦ funext (NatPowAssoc.npow_eq_npowRec y))
   subst P
   have hd : ‹DecidableEq K› = Classical.typeDecidableEq K := Subsingleton.elim _ _
   rw [spectralEigenvalues, hd]
@@ -153,6 +145,31 @@ theorem spectralMap_def [DecidableEq K] (f : K → K) (x : A) :
   rw [hd]
   rfl
 
+/-- Two functions give the same element exactly when they agree on its spectrum. -/
+theorem spectralMap_eq_iff {f g : K → K} {x : A} :
+    spectralMap K f x = spectralMap K g x ↔ Set.EqOn f g ↑(spectralEigenvalues K x) := by
+  classical
+  constructor
+  · intro h μ hμ
+    let : Invertible (2 : K) := invertibleOfNonzero (NeZero.ne _)
+    let : Pow A ℕ := ⟨fun y n ↦ npowRec n y⟩
+    have : NatPowAssoc A := natPowAssoc (TauCeti.isSMulRegular_two K A)
+    have hμ' : μ ∈ spectralEigenvalues K x := Finset.mem_coe.mp hμ
+    have hf : (Lagrange.interpolate (spectralEigenvalues K x) id f).eval μ = f μ :=
+      Lagrange.eval_interpolate_at_node f (Set.injOn_id _) hμ'
+    have hg : (Lagrange.interpolate (spectralEigenvalues K x) id g).eval μ = g μ :=
+      Lagrange.eval_interpolate_at_node g (Set.injOn_id _) hμ'
+    rw [spectralMap_def, spectralMap_def, ← NatPowAssoc.smevalRingHom_apply (R := K),
+      ← NatPowAssoc.smevalRingHom_apply (R := K), ← sub_eq_zero, ← map_sub,
+      ← NatPowAssoc.minpoly_dvd_iff] at h
+    rw [spectralEigenvalues_eq_eigenvalues, NatPowAssoc.mem_eigenvalues] at hμ'
+    have hev := eval_eq_zero_of_dvd_of_eval_eq_zero h (isRoot_of_mem_roots hμ')
+    rw [eval_sub, sub_eq_zero, hf, hg] at hev
+    exact hev
+  · intro h
+    rw [spectralMap_def, spectralMap_def,
+      Lagrange.interpolate_eq_of_values_eq_on f g fun μ hμ ↦ h hμ]
+
 /-- The functional calculus expands as a linear combination of the canonical spectral
 idempotents weighted by the values of `f` on the spectrum. -/
 theorem spectralMap_eq_sum_spectralIdempotent [DecidableEq K] [P : Pow A ℕ] [NatPowAssoc A]
@@ -160,7 +177,8 @@ theorem spectralMap_eq_sum_spectralIdempotent [DecidableEq K] [P : Pow A ℕ] [N
     spectralMap K f x =
       ∑ μ ∈ spectralEigenvalues K x, f μ • NatPowAssoc.spectralIdempotent K x μ := by
   rw [spectralEigenvalues_eq_eigenvalues]
-  have hP : P = ⟨fun y n ↦ npowRec n y⟩ := pow_eq_npowRec K
+  have hP : P = ⟨fun y n ↦ npowRec n y⟩ :=
+    congrArg Pow.mk (funext fun y ↦ funext (NatPowAssoc.npow_eq_npowRec y))
   subst P
   let : Pow A ℕ := ⟨fun y n ↦ npowRec n y⟩
   rw [spectralMap_def, spectralEigenvalues_eq_eigenvalues, Lagrange.interpolate_apply,
@@ -258,19 +276,6 @@ end Eigenvalues
 section Calculus
 
 variable [IsRealClosed K] [Module.Finite K A] [IsFormallyReal A]
-
-/-- Two functions give the same element exactly when they agree on its spectrum. -/
-theorem spectralMap_eq_iff {f g : K → K} {x : A} :
-    spectralMap K f x = spectralMap K g x ↔ Set.EqOn f g ↑(spectralEigenvalues K x) := by
-  obtain ⟨_, p, a, hp, -, hx⟩ := spectralResolution K x
-  rw [spectralMap_eq_sum_of_isCompleteSystem hp hx, spectralMap_eq_sum_of_isCompleteSystem hp hx]
-  constructor
-  · intro h μ hμ
-    obtain ⟨i, rfl⟩ := (mem_spectralEigenvalues_iff_of_isCompleteSystem hp hx).mp hμ
-    exact Fintype.linearIndependent_iffₛ.mp (hp.linearIndependent (R := K)) (f ∘ a) (g ∘ a) h i
-  · intro h
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [h ((mem_spectralEigenvalues_iff_of_isCompleteSystem hp hx).mpr ⟨i, rfl⟩)]
 
 /-- The spectrum of a function of an element is the image of its spectrum. -/
 theorem spectralEigenvalues_spectralMap [DecidableEq K] (f : K → K) (x : A) :
