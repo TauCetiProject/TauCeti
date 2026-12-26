@@ -417,9 +417,8 @@ theorem descendedInverseEquation_plus {N : ℕ} (hN : N ≠ 0) {x : ℂ} (hx₀ 
     x * (x - 1) ^ 2 * deriv (deriv y) x + (1 - 1 / N) * (x - 1) ^ 2 * deriv y x +
       (1 / 4 + (x - 1) / (4 * N ^ 2)) * y x = 0 := by
   have hev : ∀ᶠ w in 𝓝 x, w ∈ slitPlane ∧ 1 - w ∈ slitPlane :=
-    Filter.Eventually.and (isOpen_slitPlane.mem_nhds hx₀) <|
-      ((continuous_const.sub continuous_id).continuousAt (x := x)).eventually_mem
-        (isOpen_slitPlane.mem_nhds (one_sub_mem_slitPlane_of_norm_lt_one hx))
+    isOpen_slitPlane_inter_setOf_one_sub_mem_slitPlane.mem_nhds
+      ⟨hx₀, one_sub_mem_slitPlane_of_norm_lt_one hx⟩
   exact descendedInverseEquation_plus_of_hasDerivAt hN (slitPlane_ne_zero hx₀) hx
     (hev.mono fun w hw ↦ hasDerivAt_sqrt_one_sub_mul_cpow hw.1 hw.2)
 

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Ba
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
+import TauCeti.Analysis.Calculus.IteratedDeriv.Weighted
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.IntegerCompl
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
@@ -341,7 +342,7 @@ theorem iterate_mul_deriv_mul_cpow_mul_kummerU (n : ℕ) (a b : ℂ) :
         fun z => z ^ (a - 1) * kummerU a b z)
       (fun z => (ascPochhammer ℂ n).eval a * (ascPochhammer ℂ n).eval (a - b + 1) *
         z ^ (a + n - 1) * kummerU (a + n) b z) slitPlane := by
-  have h := TauCeti.iterate_smul_deriv_smul_eqOn_of_tower (n := n)
+  have h := TauCeti.iterate_weight_smul_deriv_smul_eqOn_of_tower (n := n) (fun t => t)
     (F := fun k z => (ascPochhammer ℂ k).eval a * (ascPochhammer ℂ k).eval (a - b + 1) *
       z ^ (a + k - 1) * kummerU (a + k) b z) isOpen_slitPlane fun k _ x hx => by
     have hk := ((hasDerivAt_mul_cpow_mul_kummerU b (a + k) hx).const_mul
@@ -417,7 +418,7 @@ theorem iterate_mul_deriv_mul_cpow_mul_exp_neg_mul_kummerU (n : ℕ) (a b : ℂ)
     EqOn ((fun g : ℂ → ℂ => fun z => z * deriv (fun t => t * g t) z)^[n]
         fun z => z ^ (b - a - 1) * exp (-z) * kummerU a b z)
       (fun z => (-1) ^ n * z ^ (b - a + n - 1) * exp (-z) * kummerU (a - n) b z) slitPlane := by
-  have h := TauCeti.iterate_smul_deriv_smul_eqOn_of_tower (n := n)
+  have h := TauCeti.iterate_weight_smul_deriv_smul_eqOn_of_tower (n := n) (fun t => t)
     (F := fun k z => (-1) ^ k * z ^ (b - a + k - 1) * exp (-z) * kummerU (a - k) b z)
     isOpen_slitPlane fun k _ x hx => by
     have hk := ((hasDerivAt_mul_cpow_mul_exp_neg_mul_kummerU b (a - k) hx).const_mul

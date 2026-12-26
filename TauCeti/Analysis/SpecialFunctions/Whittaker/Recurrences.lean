@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Whittaker.Regularized
 public import TauCeti.Analysis.SpecialFunctions.Whittaker.W
-import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
+import TauCeti.Analysis.Calculus.IteratedDeriv.Weighted
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Relations
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Contiguous
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
@@ -544,7 +544,7 @@ theorem iterate_mul_deriv_mul_exp_mul_cpow_mul_regularizedWhittakerM (n : ℕ) (
         regularizedWhittakerM (κ - n) μ z := by
   obtain ⟨a, rfl⟩ : ∃ a, κ = 1 / 2 + μ - a := ⟨1 / 2 + μ - κ, by ring⟩
   rw [sub_sub_cancel]
-  have h := TauCeti.iterate_smul_deriv_smul_eqOn_of_tower (n := n)
+  have h := TauCeti.iterate_weight_smul_deriv_smul_eqOn_of_tower (n := n) (fun t => t)
     (F := fun k w => (ascPochhammer ℂ k).eval a * cexp (w / 2) * w ^ (k - (1 / 2 + μ - a) - 1) *
       regularizedWhittakerM (1 / 2 + μ - a - k) μ w) isOpen_slitPlane fun k _ x hx => by
     have hx₀ := slitPlane_ne_zero hx
@@ -622,7 +622,7 @@ theorem iterate_mul_deriv_mul_exp_neg_mul_cpow_mul_regularizedWhittakerM (n : �
   -- Write the Pochhammer argument `½ + μ + κ` as `b - a` with `b = 1 + 2μ`, the form the
   -- tower below is stated in; `ring_nf` would also rewrite the other parameters.
   rw [show 1 / 2 + μ + (1 / 2 + μ - a) = 1 + 2 * μ - a by ring]
-  have h := TauCeti.iterate_smul_deriv_smul_eqOn_of_tower (n := n)
+  have h := TauCeti.iterate_weight_smul_deriv_smul_eqOn_of_tower (n := n) (fun t => t)
     (F := fun k w => (ascPochhammer ℂ k).eval (1 + 2 * μ - a) * cexp (-w / 2) *
       w ^ (1 / 2 + μ - a + k - 1) * regularizedWhittakerM (1 / 2 + μ - a + k) μ w)
     isOpen_slitPlane fun k _ x hx => by
