@@ -13,8 +13,6 @@ import Mathlib.Topology.Order.IsLUB
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.Probability.Independence.Limit
 import TauCeti.Probability.Independence.Sup
-import TauCeti.Probability.Process.Filtration.Comp
-import TauCeti.Probability.Process.Filtration.Natural
 
 /-!
 # Increments independent of the past
@@ -57,13 +55,6 @@ optimal stopping, where the filtration may carry more information than the proce
   `MeasureTheory.Adapted.measure_biInter_preimage_eq_prod`: in discrete time, if each value
   `X (i + 1)` is independent of `ℱ i`, an event of `ℱ m` and events of `X` at distinct times after
   `m` multiply, and so do events of `X` at distinct times.
-* `ProbabilityTheory.iIndepFun.indep_iSup_comap_natural`: for independent `f 0, …, f (n - 1)`, the
-  values after time `i` are jointly independent of the natural filtration at time `i`.
-* `ProbabilityTheory.iIndepFun.indep_comap_natural_of_lt_of_lt`: for independent
-  `f 0, …, f (n - 1)`, each `f j`, `j < n`, is independent of the natural filtration at every
-  earlier time, which supplies the hypothesis of
-  `MeasureTheory.Adapted.measure_inter_biInter_preimage_eq_mul_prod` and
-  `MeasureTheory.Adapted.measure_biInter_preimage_eq_prod` for the natural filtration.
 -/
 
 public section
@@ -411,43 +402,3 @@ theorem measure_biInter_preimage_eq_prod [IsProbabilityMeasure μ] (hX : Adapted
     fun j hj ↦ hB j (Finset.mem_of_mem_erase hj)
 
 end MeasureTheory.Adapted
-
-namespace ProbabilityTheory
-
-variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [TopologicalSpace E]
-  [TopologicalSpace.MetrizableSpace E] [MeasurableSpace E] [BorelSpace E] {f : ℕ → Ω → E}
-  {n i j : ℕ}
-
-/-- If `f 0, …, f (n - 1)` are independent, then for every time `i` the values `f k`, `i < k < n`,
-are jointly independent of the natural filtration of `f` at time `i`. -/
-theorem iIndepFun.indep_iSup_comap_natural (hf : ∀ k, StronglyMeasurable (f k))
-    (hfi : iIndepFun (fun k : Fin n ↦ f k) μ) (i : ℕ) :
-    Indep (⨆ (k : Fin n) (_ : i < k), MeasurableSpace.comap (f k) inferInstance)
-      (Filtration.natural f hf i) μ := by
-  have := hfi.isProbabilityMeasure
-  rcases le_or_gt n i with hni | hin
-  · -- There is no value after time `i`.
-    have hbot : ⨆ (k : Fin n) (_ : i < k), MeasurableSpace.comap (f k) inferInstance = ⊥ :=
-      iSup₂_eq_bot.2 fun k hk ↦ by omega
-    rw [hbot]
-    exact indep_bot_left _
-  -- Before time `n`, restrict the filtration to the times in `Fin n`.
-  have h := TauCeti.indep_iSup_comap_of_iIndepFun
-    (F := (Filtration.natural f hf).comp Fin.val_strictMono.monotone)
-    (fun k ↦ (hf k).measurable) hfi (fun k ↦ ?_) Set.univ ⟨i, hin⟩
-  · simpa only [Set.mem_univ, iSup_pos, Fin.lt_def, Filtration.comp_apply] using h
-  · rw [Filtration.comp_apply]
-    exact iSup₂_le fun j hj ↦ le_iSup₂_of_le (⟨j, hj.trans_lt k.isLt⟩ : Fin n) hj le_rfl
-
-/-- If `f 0, …, f (n - 1)` are independent, then each `f j`, `j < n`, is independent of the
-natural filtration of `f` at every earlier time `i`. This is
-`ProbabilityTheory.iIndepFun.indep_comap_natural_of_lt` for a family that is only known to be
-independent up to time `n`, which supplies the hypothesis of
-`MeasureTheory.Adapted.measure_inter_biInter_preimage_eq_mul_prod` for the natural filtration. -/
-theorem iIndepFun.indep_comap_natural_of_lt_of_lt (hf : ∀ k, StronglyMeasurable (f k))
-    (hfi : iIndepFun (fun k : Fin n ↦ f k) μ) (hij : i < j) (hj : j < n) :
-    Indep (MeasurableSpace.comap (f j) inferInstance) (Filtration.natural f hf i) μ :=
-  indep_of_indep_of_le_left (hfi.indep_iSup_comap_natural hf i)
-    (le_iSup₂_of_le (⟨j, hj⟩ : Fin n) hij le_rfl)
-
-end ProbabilityTheory

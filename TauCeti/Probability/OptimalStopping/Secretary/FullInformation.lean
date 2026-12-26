@@ -13,9 +13,9 @@ import TauCeti.Algebra.Order.Field.OneAddInvPow
 import TauCeti.Analysis.MeanInequalities.ProdOneAdd
 import TauCeti.MeasureTheory.Measure.AEMeasurable
 import TauCeti.Probability.Cdf
-import TauCeti.Probability.Independence.Filtration
 import TauCeti.Probability.OptimalStopping.Odds.LowerBound
 import TauCeti.Probability.OptimalStopping.Odds.Optimality
+import TauCeti.Probability.Process.Filtration.Natural
 import TauCeti.Probability.Process.StoppedValue
 
 /-!
@@ -397,7 +397,7 @@ theorem bestChoice_le_pow_of_extremal {Ω : Type*} {m0 : MeasurableSpace Ω} {μ
   -- The expected reward is the probability of the event `W` of stopping on the last success.
   set W := {ω | stoppedValue R τ ω = 1}
   rw [integral_stoppedValue_lastSuccessReward (A := fun j ↦ {ω | X j ω ∈ Ioi (0 : ℝ)})
-    (fun l _ ↦ hXm l measurableSet_Ioi) hτ.measurable']
+    (fun l _ ↦ (hXm l measurableSet_Ioi).nullMeasurableSet) hτ.measurable'.aemeasurable]
   -- Almost surely, selecting the largest observation is stopping on the last positive one.
   refine ENNReal.toReal_mono (measure_ne_top μ W) (measure_mono_ae ?_)
   filter_upwards [ae_mem_of_extremal hlaw₀ hlaw] with ω ⟨h₀, h⟩ hwin

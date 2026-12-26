@@ -14,8 +14,8 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.Indicator
 import TauCeti.Algebra.BigOperators.Field
 public import TauCeti.Probability.OptimalStopping.LastSuccessReward
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
-import TauCeti.Probability.Independence.Filtration
 import TauCeti.Probability.Martingale.OptionalSampling
+import TauCeti.Probability.Process.Filtration.Natural
 
 /-!
 # Relative ranks and the reward of the secretary problem

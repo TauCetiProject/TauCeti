@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.Probability.Process.Stopping
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Algebra.Notation.Indicator
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.MeasureTheory.Measure.AEMeasurable
 
 /-!
 # The reward for stopping on the last success
@@ -33,9 +33,9 @@ use this reward.
   otherwise.
 * `TauCeti.lastSuccessReward_apply_eq_zero_or_eq_one`: the reward takes only the values `0` and
   `1`.
-* `TauCeti.integral_stoppedValue_lastSuccessReward`: the expected reward collected at a measurable
-  random time is the probability of the event where it is `1`; for a random time with finite
-  values, this is the event of stopping on the last success.
+* `TauCeti.integral_stoppedValue_lastSuccessReward`: the expected reward collected at an
+  almost everywhere measurable random time is the probability of the event where it is `1`; for a
+  random time with finite values, this is the event of stopping on the last success.
 * `TauCeti.measurable_lastSuccessReward`, `TauCeti.aemeasurable_lastSuccessReward`: the reward at
   `i` is (almost everywhere) measurable when the success events of trials `i, …, n - 1` are
   measurable (null-measurable).
@@ -128,19 +128,22 @@ theorem integrable_lastSuccessReward [IsFiniteMeasure μ]
   .of_bound (aemeasurable_lastSuccessReward hA).aestronglyMeasurable 1
     (ae_of_all _ fun ω ↦ (norm_indicator_le_norm_self _ ω).trans (by simp))
 
-/-- The expected reward collected at a measurable random time `τ` is the probability of the event
-where it is `1`, which for `τ` with finite values is the event of stopping on the last success. -/
-theorem integral_stoppedValue_lastSuccessReward (hA : ∀ j < n, MeasurableSet (A j))
-    {τ : Ω → WithTop ℕ} (hτ : Measurable τ) :
+/-- The expected reward collected at an almost everywhere measurable random time `τ` is the
+probability of the event where it is `1`, which for `τ` with finite values is the event of stopping
+on the last success. The success events need only be null-measurable. -/
+theorem integral_stoppedValue_lastSuccessReward (hA : ∀ j < n, NullMeasurableSet (A j) μ)
+    {τ : Ω → WithTop ℕ} (hτ : AEMeasurable τ μ) :
     ∫ ω, stoppedValue (lastSuccessReward n A) τ ω ∂μ =
       μ.real {ω | stoppedValue (lastSuccessReward n A) τ ω = 1} := by
-  have hW : MeasurableSet {ω | stoppedValue (lastSuccessReward n A) τ ω = 1} :=
-    measurable_stoppedValue_of_countable
-      (fun _ ↦ measurable_lastSuccessReward fun j hj ↦ hA j (Finset.mem_Ico.1 hj).2) hτ
-      (measurableSet_singleton 1)
-  -- `stoppedValue u τ ω` is by definition `u (τ ω).untopA ω`, so it takes only the values 0 and 1.
-  rw [← integral_indicator_one hW, ← Set.eq_indicator_one_of_eq_zero_or_eq_one
-    (f := stoppedValue (lastSuccessReward n A) τ)
-    fun ω ↦ lastSuccessReward_apply_eq_zero_or_eq_one (i := (τ ω).untopA) ω]
+  -- `stoppedValue u τ ω` is by definition `u (τ ω).untopA ω`, the process at a random index.
+  have hR : AEMeasurable (stoppedValue (lastSuccessReward n A) τ) μ :=
+    (WithTop.measurable_untopA.comp_aemeasurable hτ).eval_selector_of_countable fun _ _ ↦
+      aemeasurable_lastSuccessReward fun j hj ↦ hA j (Finset.mem_Ico.1 hj).2
+  have hW : NullMeasurableSet {ω | stoppedValue (lastSuccessReward n A) τ ω = 1} μ :=
+    hR.nullMeasurableSet_preimage (measurableSet_singleton 1)
+  -- The reward takes only the values 0 and 1.
+  rw [← setIntegral_one_eq_measureReal, ← integral_indicator₀ hW]
+  exact congrArg (fun f : Ω → ℝ ↦ ∫ ω, f ω ∂μ) <| Set.eq_indicator_one_of_eq_zero_or_eq_one
+    fun ω ↦ lastSuccessReward_apply_eq_zero_or_eq_one (i := (τ ω).untopA) ω
 
 end TauCeti

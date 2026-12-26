@@ -255,7 +255,7 @@ theorem integral_stoppedValue_lastSuccessReward_le (hX : Adapted 𝓕 X) (hS : M
     simp [Nat.le_zero.1 h]
   -- The expected reward is the probability of the win event.
   rw [integral_stoppedValue_lastSuccessReward (A := fun l ↦ {ω | X l ω ∈ S})
-    (fun l _ ↦ (hX l).mono (𝓕.le l) le_rfl hS) hτ.measurable']
+    (fun l _ ↦ ((hX l).mono (𝓕.le l) le_rfl hS).nullMeasurableSet) hτ.measurable'.aemeasurable]
   -- Run the backward induction from trial `0`, with the whole space as the event.
   have h := measureReal_inter_win_le_of_succ hX hS hfut hp hτ hn MeasurableSet.univ
     (fun ω _ ↦ bot_le) (by rw [Set.univ_inter, probReal_univ, one_mul, hp 0 hn])
