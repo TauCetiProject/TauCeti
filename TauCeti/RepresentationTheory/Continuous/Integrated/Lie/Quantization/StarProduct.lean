@@ -16,6 +16,7 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 import TauCeti.Analysis.Distribution.TestFunction.FiberIntegral
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.LocalMul
 import TauCeti.Geometry.Lie.Exponential.Smoothness
 
 /-!
