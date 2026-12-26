@@ -256,12 +256,7 @@ noncomputable def translationIdealEquiv {c : ℙ K (Fin 2 → K)}
     (hσ : σ • mk K ![(1 : K), 0] (by simp) = c) :
     Multiplicative (translationIdeal 𝔫 𝔞 σ) ≃*
       ((lineStab c.submodule).map toGL).subgroupOf (Gamma0Component 𝔫 𝔞) :=
-  (AddEquiv.toMultiplicative
-    { toFun b := ⟨b, Subgroup.mem_strictPeriods_conjAct_inv_iff.mpr
-        (mem_translationIdeal_iff.mp b.property)⟩
-      invFun b := ⟨b, mem_translationIdeal_iff.mpr
-        (Subgroup.mem_strictPeriods_conjAct_inv_iff.mp b.property)⟩
-      map_add' _ _ := rfl }).trans
+  (AddEquiv.addSubgroupCongr toAddSubgroup_translationIdeal).toMultiplicative.trans
     (Subgroup.strictPeriodsConjEquiv _ σ hσ)
 
 @[simp]
