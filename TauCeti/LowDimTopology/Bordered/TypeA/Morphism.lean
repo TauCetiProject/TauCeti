@@ -441,19 +441,6 @@ theorem typeABoxMap_add_of_lt (N : TypeDStructure d ι X) (N' : TypeDStructure d
     typeABoxMap N N' Mm (F + G) = typeABoxMap N N' Mm F + typeABoxMap N N' Mm G :=
   (bound_of_lt Mm h hh h' hh').typeABoxMap_add F G
 
-/-- **A homomorphism of bounded type `D` structures induces a chain map of box tensor products.**
-If `∂F = 0`, then `∂' ∘ T_F = T_F ∘ ∂`. -/
-theorem typeABoxDifferential_typeABoxMap_of_morphismDifferential_eq_zero_of_lt [CharP R 2]
-    (N : TypeDStructure d ι X) (N' : TypeDStructure d ι X') (Mm : UngradedAInfinityRightModule d M)
-    (h : X → ℕ) (hh : ∀ x y, N.coeff x y ≠ 0 → h x < h y) (h' : X' → ℕ)
-    (hh' : ∀ x y, N'.coeff x y ≠ 0 → h' x < h' y) {F : Matrix X X' A}
-    (hF : morphismDifferential N N' F = 0) (φ : X → M) :
-    N'.typeABoxDifferential Mm (typeABoxMap N N' Mm F φ) =
-      typeABoxMap N N' Mm F (N.typeABoxDifferential Mm φ) :=
-  (add_eq_zero_iff_eq_of_charTwo R).mp <| by
-    rw [typeABoxDifferential_typeABoxMap_of_lt N N' Mm h hh h' hh', hF, typeABoxMap_zero,
-      LinearMap.zero_apply]
-
 /-- **Homotopic homomorphisms of bounded type `D` structures induce homotopic chain maps of box
 tensor products.** If `∂H = F + G`, then `T_F + T_G = ∂' ∘ T_H + T_H ∘ ∂`. -/
 theorem typeABoxMap_add_typeABoxMap_of_lt [CharP R 2] (N : TypeDStructure d ι X)

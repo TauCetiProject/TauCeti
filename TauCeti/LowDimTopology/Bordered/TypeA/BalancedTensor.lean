@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Bordered.BalancedTensor
 public import TauCeti.LowDimTopology.Bordered.TypeA.Basic
+public import TauCeti.LowDimTopology.Bordered.TypeA.Homology
 
 /-!
 # The type `A` box tensor product of a differential module
@@ -31,6 +32,8 @@ the type `A` box tensor product `TauCeti.TypeDStructure.typeABoxTensor`.
 
 * `TauCeti.TypeDStructure.typeABoxTensorEquivBalancedTensor_comp_typeABoxTensorDifferential`: the
   identification is an isomorphism of complexes.
+* `TauCeti.TypeDStructure.lTensor_inducedHom_typeABoxTensorEquivBalancedTensor`: the
+  identification is natural in the type `D` structure.
 
 ## References
 
@@ -96,6 +99,23 @@ theorem typeABoxTensorEquivBalancedTensor_comp_typeABoxTensorDifferential [Decid
   rw [LinearEquiv.coe_ofEq_apply, coe_typeABoxTensorDifferential_apply,
     typeABoxDifferential_toUngradedAInfinityRightModule, coe_boxTensorDifferential_apply,
     LinearEquiv.coe_ofEq_apply]
+
+/-- The identification of `P ⊠ N` with `P ⊗_A (A ⊠ N)` is natural in the type `D` structure: a
+morphism `F` acts by `T_F` on the former and by `1 ⊗ F` on the latter. -/
+theorem lTensor_inducedHom_typeABoxTensorEquivBalancedTensor [DecidableEq X] {X' : Type*}
+    [Fintype X'] [DecidableEq X'] {N' : TypeDStructure d ι X'} {F : Matrix X X' A}
+    (hidem : ∀ s, IsIdempotentElem (ι s)) (hι : ∀ s, d (ι s) = 0) (hF : F ∈ morphisms N N')
+    (φ : N.typeABoxTensor hP.toUngradedAInfinityRightModule) :
+    BalancedTensorProduct.lTensor R P (inducedHom N N' ⟨F, hF⟩)
+        (N.typeABoxTensorEquivBalancedTensor hP hidem φ) =
+      N'.typeABoxTensorEquivBalancedTensor hP hidem
+        (typeABoxTensorMap N N' _ (hP.isStrictlyUnital_toUngradedAInfinityRightModule ι) hι
+          (mul_idMorphism hF) φ) := by
+  rw [← LinearEquiv.symm_apply_eq, typeABoxTensorEquivBalancedTensor_apply]
+  refine Subtype.ext (funext fun y => ?_)
+  rw [coe_typeABoxTensorMap_apply, typeABoxMap_toUngradedAInfinityRightModule]
+  refine Eq.trans ?_ (continuationMap_apply (R := R) (M := P) F φ y).symm
+  simp [coe_inducedHom_generator, -coe_inducedHom_apply]
 
 end TypeDStructure
 

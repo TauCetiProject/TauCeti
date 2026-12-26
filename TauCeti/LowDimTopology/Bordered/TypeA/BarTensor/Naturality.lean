@@ -146,23 +146,6 @@ theorem lTensor_inducedHom_comp_barTensorDifferential (hF' : morphismDifferentia
 variable [DecidableEq X] [DecidableEq X'] (hMm : Mm.IsStrictlyUnital ι) (hN : N.IsBounded)
   (hN' : N'.IsBounded) (hF' : morphismDifferential N N' F = 0)
 
-/-- For a differential module `P`, the identification of `P ⊠ N` with `P ⊗_A (A ⊠ N)` is natural in
-the type `D` structure: a morphism `F` acts by `T_F` on the former and by `1 ⊗ F` on the latter. -/
-theorem lTensor_inducedHom_typeABoxTensorEquivBalancedTensor {P : Type*} [AddCommGroup P]
-    [Module R P] [Module Aᵐᵒᵖ P] [SMulCommClass R Aᵐᵒᵖ P] [IsScalarTower R Aᵐᵒᵖ P] {dP : P →ₗ[R] P}
-    (hP : IsUngradedDGRightModule d dP)
-    (φ : N.typeABoxTensor hP.toUngradedAInfinityRightModule) :
-    BalancedTensorProduct.lTensor R P (inducedHom N N' ⟨F, hF⟩)
-        (N.typeABoxTensorEquivBalancedTensor hP hidem φ) =
-      N'.typeABoxTensorEquivBalancedTensor hP hidem
-        (typeABoxTensorMap N N' _ (hP.isStrictlyUnital_toUngradedAInfinityRightModule ι) hι
-          (mul_idMorphism hF) φ) := by
-  rw [← LinearEquiv.symm_apply_eq, typeABoxTensorEquivBalancedTensor_apply]
-  refine Subtype.ext (funext fun y => ?_)
-  rw [coe_typeABoxTensorMap_apply, typeABoxMap_toUngradedAInfinityRightModule]
-  refine Eq.trans ?_ (continuationMap_apply (R := R) (M := P) F φ y).symm
-  simp [coe_inducedHom_generator, -coe_inducedHom_apply]
-
 include hN hN' hF' in
 /-- **The comparison map is natural in the type `D` structure up to chain homotopy**:
 `(1 ⊗ F) ∘ T - T' ∘ T_F = D ∘ K + K ∘ ∂` for the comparison maps `T` and `T'` of `M` with bounded
@@ -189,12 +172,14 @@ theorem lTensor_inducedHom_comp_typeABoxTensorToBarTensor_sub :
     (Mm.isStrictlyUnital_normalizedBarSection hd) (mul_idMorphism hF) hN hN' hF'
   have hE := typeABoxTensorEquivBalancedTensor_comp_typeABoxTensorDifferential (N := N') hP hd
     hidem hι
-  rw [typeABoxTensorToBarTensor_def, typeABoxTensorToBarTensor_def, barTensorDifferential_def,
-    ← LinearMap.comp_assoc _ _ (BalancedTensorProduct.ungradedDifferential _ _), ← hE,
-    LinearMap.comp_assoc, LinearMap.comp_assoc, LinearMap.comp_assoc, ← LinearMap.comp_add, ← hK,
-    LinearMap.comp_sub]
-  congr 1
-  exact LinearMap.ext fun φ => lTensor_inducedHom_typeABoxTensorEquivBalancedTensor hidem hι hF hP _
+  refine LinearMap.ext fun φ => ?_
+  have hKφ := congr($hK φ)
+  have hEφ (ψ) := congr($hE ψ)
+  simp only [typeABoxTensorToBarTensor_def, barTensorDifferential_def, LinearMap.sub_apply,
+    LinearMap.add_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hKφ hEφ ⊢
+  -- `(1 ⊗ F) ∘ E = E' ∘ T_F`, `D ∘ E' = E' ∘ ∂'` and the interchange homotopy identity.
+  rw [lTensor_inducedHom_typeABoxTensorEquivBalancedTensor hP hidem hι hF, ← hEφ, ← map_add, ← hKφ,
+    map_sub]
 
 /-- **The isomorphism `H(M ⊠ N) ≅ H(B M ⊗_A (A ⊠ N))` is natural in the type `D` structure**: it
 carries the map induced by `T_F` to the map induced by `1 ⊗ F`. -/

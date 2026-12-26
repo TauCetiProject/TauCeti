@@ -117,18 +117,16 @@ theorem typeABoxMap_typeABoxMapOfHom_add_of_isBounded [CharP R 2] (hN : N.IsBoun
         N'.typeABoxMapOfHom f (typeABoxMap N N' Mm F φ) =
       N'.typeABoxDifferential Mm' (typeABoxInterchange N N' f F φ) +
         typeABoxInterchange N N' f F (N.typeABoxDifferential Mm φ) := by
-  -- With unit idempotents every matrix is a morphism, so the cycle `F` has a mapping cone.
-  rw [← isBounded_withUnitIdem_iff] at hN hN'
   rw [← morphismDifferential_withUnitIdem] at hF'
-  have hC := isBounded_cone (hF := mem_morphisms_withUnitIdem N N' F) (hF' := hF') hN hN'
-  obtain ⟨K, hK⟩ := hC.exists_matrixAct_eq_zero
-  obtain ⟨K', hK'⟩ := hC.exists_matrixAct_eq_zero
-  obtain ⟨K'', hK''⟩ := hC.exists_matrixAct_eq_zero
-  simp only [cone_coeff] at hK hK' hK''
+  have hC := isBounded_cone_withUnitIdem hN hN' hF'
+  -- Bounds on the operations of `M`, of `M'` and of the mapping cone of `f`, along the cone of `F`.
+  obtain ⟨K, hK⟩ := hC.exists_matrixAct_fromBlocks_eq_zero Mm
+  obtain ⟨K', hK'⟩ := hC.exists_matrixAct_fromBlocks_eq_zero Mm'
+  obtain ⟨K'', hK''⟩ := hC.exists_matrixAct_fromBlocks_eq_zero f.cone
   -- The map induced by `f` commutes with the box tensor differentials of the mapping cone.
   have h := typeABoxDifferential_typeABoxMapOfHom_of_isBounded _ f hC (Sum.elim φ 0)
-  rw [typeABoxMapOfHom_cone_sumElim (hK'' f.cone), typeABoxDifferential_cone_sumElim (hK' Mm'),
-    typeABoxDifferential_cone_sumElim (hK Mm), typeABoxMapOfHom_cone_sumElim (hK'' f.cone),
+  rw [typeABoxMapOfHom_cone_sumElim hK'', typeABoxDifferential_cone_sumElim hK',
+    typeABoxDifferential_cone_sumElim hK, typeABoxMapOfHom_cone_sumElim hK'',
     map_zero, map_zero, add_zero, add_zero] at h
   have hz := congrArg (· ∘ Sum.inr) h
   simp only [Sum.elim_comp_inr, typeABoxDifferential_withUnitIdem, typeABoxMap_withUnitIdem,

@@ -11,9 +11,8 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.Algebra.CharP.Two
 public import TauCeti.Algebra.Homology.DG.Ungraded
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
-public import Mathlib.LinearAlgebra.TensorAlgebra.Basic
 public import TauCeti.LinearAlgebra.PiTensorProduct.Dual
-import Mathlib.LinearAlgebra.TensorAlgebra.ToTensorPower
+public import TauCeti.LinearAlgebra.TensorAlgebra.ToTensorPower
 import Mathlib.Tactic.Abel
 import TauCeti.Data.Fin.StrictMono
 import TauCeti.Data.Matrix.Block
@@ -1055,15 +1054,15 @@ theorem isBounded_iff :
 
 /-- The iterate `δᵏ` is the `k`-th power of the coefficient matrix over the tensor algebra of `A`,
 in which products of coefficients are their tensor products. -/
-theorem lift_tensorAlgebra_tprod_iteratedCoeff (k : ℕ) (x z : X) :
-    PiTensorProduct.lift (TensorAlgebra.tprod R A k) (N.iteratedCoeff k x z) =
+theorem toTensorAlgebra_iteratedCoeff (k : ℕ) (x z : X) :
+    TensorPower.toTensorAlgebra (N.iteratedCoeff k x z) =
       (N.coeff.map (TensorAlgebra.ι R) ^ k) x z := by
   induction k generalizing x with
   | zero =>
     rw [iteratedCoeff_zero, pow_zero, Matrix.one_apply]
     split_ifs <;> simp [TensorAlgebra.tprod_apply]
   | succ k ih =>
-    rw [lift_iteratedCoeff_succ, pow_succ', Matrix.mul_apply]
+    rw [TensorPower.toTensorAlgebra, lift_iteratedCoeff_succ, pow_succ', Matrix.mul_apply]
     refine Finset.sum_congr rfl fun y _ => ?_
     have h : (TensorAlgebra.tprod R A (k + 1)).curryLeft (N.coeff x y) =
         (LinearMap.mulLeft R (TensorAlgebra.ι R (N.coeff x y))).compMultilinearMap
@@ -1078,20 +1077,10 @@ theorem lift_tensorAlgebra_tprod_iteratedCoeff (k : ℕ) (x z : X) :
 tensor algebra** of `A`. -/
 theorem isBounded_iff_isNilpotent :
     N.IsBounded ↔ IsNilpotent (N.coeff.map (TensorAlgebra.ι R)) := by
-  -- The tensor powers of `A` embed in its tensor algebra.
-  have hinj (k : ℕ) : Function.Injective (PiTensorProduct.lift (TensorAlgebra.tprod R A k)) := by
-    have h : TensorAlgebra.toDirectSum.toLinearMap ∘ₗ
-        PiTensorProduct.lift (TensorAlgebra.tprod R A k) =
-          DirectSum.lof R ℕ (fun n => TensorPower R n A) k :=
-      PiTensorProduct.ext <| MultilinearMap.ext fun a => by
-        simpa [DirectSum.lof_eq_of] using TensorAlgebra.toDirectSum_tensorPower_tprod a
-    refine .of_comp (f := TensorAlgebra.toDirectSum) ?_
-    rw [← AlgHom.coe_toLinearMap, ← LinearMap.coe_comp, h]
-    exact DirectSum.of_injective k
   have hk (k : ℕ) : (∀ x z, N.iteratedCoeff k x z = 0) ↔
       N.coeff.map (TensorAlgebra.ι R) ^ k = 0 := by
-    simp only [← Matrix.ext_iff, ← lift_tensorAlgebra_tprod_iteratedCoeff, Matrix.zero_apply,
-      map_eq_zero_iff _ (hinj k)]
+    simp only [← Matrix.ext_iff, ← toTensorAlgebra_iteratedCoeff, Matrix.zero_apply,
+      map_eq_zero_iff _ (TensorPower.toTensorAlgebra_injective k)]
   simp only [isBounded_iff, hk]
   exact ⟨fun ⟨K, h⟩ => ⟨K, h K le_rfl⟩, fun ⟨K, h⟩ => ⟨K, fun k hKk => pow_eq_zero_of_le hKk h⟩⟩
 
@@ -1221,6 +1210,14 @@ theorem isBounded_cone [DecidableEq X] [DecidableEq X'] {F : Matrix X X' A}
   rw [pow_add, Matrix.fromBlocks_zero₂₁_pow, Matrix.fromBlocks_zero₂₁_pow, hm, hn,
     Matrix.fromBlocks_multiply]
   simp
+
+/-- With unit idempotents every matrix is a morphism, so a cycle `F` of the morphism differential
+between bounded type `D` structures has a bounded mapping cone. -/
+theorem isBounded_cone_withUnitIdem [DecidableEq X] [DecidableEq X'] {F : Matrix X X' A}
+    (hN : N.IsBounded) (hN' : N'.IsBounded)
+    (hF' : morphismDifferential N.withUnitIdem N'.withUnitIdem F = 0) :
+    (cone N.withUnitIdem N'.withUnitIdem F (mem_morphisms_withUnitIdem N N' F) hF').IsBounded :=
+  isBounded_cone (N.isBounded_withUnitIdem_iff.mpr hN) (N'.isBounded_withUnitIdem_iff.mpr hN')
 
 end TypeDStructure
 

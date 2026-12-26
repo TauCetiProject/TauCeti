@@ -134,6 +134,16 @@ theorem typeABoxDifferential_cone_sumElim_of_act_eq_zero (hK : ∀ n, K ≤ n �
   typeABoxDifferential_cone_sumElim (K := K) (fun n hn => by
     rw [Mm.matrixAct_eq_zero_of_act_eq_zero _ (hK n hn), zero_apply]) a b
 
+/-- **The operations vanish along the coefficients of a bounded mapping cone from some arity on**:
+if the mapping cone of `F` is bounded, then for each module, `m_{n+1}(·, C, …, C)` vanishes for
+large `n`, where `C = fromBlocks δ F 0 δ'`. -/
+theorem IsBounded.exists_matrixAct_fromBlocks_eq_zero (hC : (cone N N' F hF hF').IsBounded)
+    (Mm : UngradedAInfinityRightModule d M) :
+    ∃ K, ∀ n, K ≤ n →
+      (Mm.matrixAct (X ⊕ X') n fun _ => Matrix.fromBlocks N.coeff F 0 N'.coeff) = 0 := by
+  obtain ⟨K, hK⟩ := hC.exists_matrixAct_eq_zero
+  exact ⟨K, by simpa only [cone_coeff] using hK Mm⟩
+
 /-- **A homomorphism of bounded type `D` structures induces a chain map of box tensor products.**
 Over a ring of characteristic two, if the iterates of `N` and `N'` vanish eventually and `∂F = 0`,
 then `∂' ∘ T_F = T_F ∘ ∂`, whatever the operations of `M`: the box tensor differential of the
@@ -142,14 +152,11 @@ theorem typeABoxDifferential_typeABoxMap_of_isBounded [CharP R 2] (hN : N.IsBoun
     (hN' : N'.IsBounded) (hF' : morphismDifferential N N' F = 0) (φ : X → M) :
     N'.typeABoxDifferential Mm (typeABoxMap N N' Mm F φ) =
       typeABoxMap N N' Mm F (N.typeABoxDifferential Mm φ) := by
-  -- With unit idempotents every matrix is a morphism, so the cycle `F` has a mapping cone.
-  rw [← isBounded_withUnitIdem_iff] at hN hN'
   rw [← morphismDifferential_withUnitIdem] at hF'
-  have hC := isBounded_cone (hF := mem_morphisms_withUnitIdem N N' F) (hF' := hF') hN hN'
-  obtain ⟨K, hK⟩ := hC.exists_matrixAct_eq_zero
-  simp only [cone_coeff] at hK
+  have hC := isBounded_cone_withUnitIdem hN hN' hF'
+  obtain ⟨K, hK⟩ := hC.exists_matrixAct_fromBlocks_eq_zero Mm
   have h (a : X → M) (b : X' → M) := typeABoxDifferential_cone_sumElim
-    (hF := mem_morphisms_withUnitIdem N N' F) (hF' := hF') (hK Mm) a b
+    (hF := mem_morphisms_withUnitIdem N N' F) (hF' := hF') hK a b
   have hsq := typeABoxDifferential_typeABoxDifferential_of_isBounded _ Mm hC (Sum.elim φ 0)
   rw [h, h, map_zero, add_zero] at hsq
   have hz := congrArg (· ∘ Sum.inr) hsq
