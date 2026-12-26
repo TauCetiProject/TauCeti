@@ -12,7 +12,9 @@ import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Product
+import TauCeti.Probability.Distributions.Gaussian.Density
 import TauCeti.Probability.Distributions.Gaussian.Interpolation
+import TauCeti.Probability.Distributions.Gaussian.Isotropic
 
 /-!
 # Slepian's lemma
@@ -29,6 +31,11 @@ increments of `N(0, S)` are dominated by those of `N(0, T)`:
   `∑ᵢ ∑ⱼ (S i j - T i j) ∂ᵢ∂ⱼ f` of the Gaussian interpolation formula is nonnegative under the
   hypotheses of Slepian's lemma.
 * `TauCeti.Probability.slepian`: Slepian's lemma.
+* `TauCeti.Probability.measureReal_exists_le_multivariateGaussian_smul_one_lt` and
+  `TauCeti.Probability.exists_posSemidef_posSemidef_measureReal_exists_le_lt`: the equality of
+  variances cannot be dropped. For variances `0 ≤ a < b` the increments of `N(0, a I)` are
+  dominated by those of `N(0, b I)`, yet every negative level is reached with strictly larger
+  probability under `N(0, a I)`.
 
 ## Implementation notes
 
@@ -112,5 +119,79 @@ theorem slepian [DecidableEq ι] {S T : Matrix ι ι ℝ} (hS : S.PosSemidef) (h
     (contDiff_prod fun k _ ↦ Real.smoothTransition.contDiff.comp (by fun_prop))
     ⟨C, fun x ↦ by simpa using hC 2 le_rfl x⟩
     (sum_sum_mul_iteratedFDeriv_two_prod_smoothTransition_nonneg hdiag hinc _ τ)
+
+/-- **The equality of variances cannot be dropped from Slepian's lemma.** For variances
+`0 ≤ a < b`, the increments of `N(0, a I)`, equal to `2 a` between distinct coordinates, are
+dominated by those of `N(0, b I)`, equal to `2 b`, but at every level `τ < 0` the first vector
+is strictly more likely than the second to have a coordinate reaching `τ`, as soon as there is
+at least one coordinate. -/
+theorem measureReal_exists_le_multivariateGaussian_smul_one_lt [Nonempty ι] [DecidableEq ι]
+    {a b τ : ℝ} (ha : 0 ≤ a) (hab : a < b) (hτ : τ < 0) :
+    (multivariateGaussian 0 (b • (1 : Matrix ι ι ℝ))).real {x | ∃ i, τ ≤ x i} <
+      (multivariateGaussian 0 (a • (1 : Matrix ι ι ℝ))).real {x | ∃ i, τ ≤ x i} := by
+  -- Write both laws as images of the standard Gaussian `μ` under `z ↦ σ • z`.
+  set μ := stdGaussian (EuclideanSpace ℝ ι)
+  set s := √a
+  set t := √b
+  have hst : s < t := Real.sqrt_lt_sqrt ha hab
+  have hs : 0 ≤ s := Real.sqrt_nonneg a
+  have hlaw (σ : ℝ) : (multivariateGaussian 0 (σ ^ 2 • (1 : Matrix ι ι ℝ))).real
+      {x | ∃ i, τ ≤ x i} = μ.real {z | ∃ i, τ ≤ σ * z i} := by
+    rw [EuclideanSpace.multivariateGaussian_sq_smul_one_eq_map_stdGaussian,
+      map_measureReal_apply (by fun_prop)]
+    · simp [μ]
+    · simp only [Set.ofPred_exists]
+      exact MeasurableSet.iUnion fun i ↦ measurableSet_le measurable_const (by fun_prop)
+  rw [← Real.sq_sqrt ha, ← Real.sq_sqrt (ha.trans hab.le), hlaw, hlaw]
+  -- The open box `U` of points with `t * z i < τ < s * z i` for every `i` lies in the event
+  -- for `s` and outside the event for `t`, which the event for `s` contains.
+  set U : Set (EuclideanSpace ℝ ι) := ⋂ i, {z | t * z i < τ ∧ τ < s * z i}
+  have hU : IsOpen U :=
+    isOpen_iInter_of_finite fun i ↦
+      (isOpen_lt (by fun_prop : Continuous fun z : EuclideanSpace ℝ ι ↦ t * z i)
+        continuous_const).inter
+      (isOpen_lt continuous_const (by fun_prop : Continuous fun z : EuclideanSpace ℝ ι ↦ s * z i))
+  have hUne : U.Nonempty := by
+    -- The constant vector with entries `2 τ / (s + t)` lies in `U`.
+    have hst' : 0 < s + t := by linarith
+    refine ⟨WithLp.toLp 2 fun _ ↦ 2 * τ / (s + t), Set.mem_iInter.mpr fun i ↦ ?_⟩
+    simp only [Set.mem_ofPred_eq]
+    constructor
+    · rw [mul_div_assoc', div_lt_iff₀ hst']
+      nlinarith
+    · rw [mul_div_assoc', lt_div_iff₀ hst']
+      nlinarith
+  have hsub : {z : EuclideanSpace ℝ ι | ∃ i, τ ≤ t * z i} ∪ U ⊆
+      {z | ∃ i, τ ≤ s * z i} := by
+    rintro z (⟨i, hi⟩ | hz)
+    · refine ⟨i, ?_⟩
+      rcases le_or_gt 0 (z i) with h | h <;> nlinarith
+    · obtain ⟨i⟩ := ‹Nonempty ι›
+      exact ⟨i, (Set.mem_iInter.mp hz i).2.le⟩
+  have hdisj : Disjoint {z : EuclideanSpace ℝ ι | ∃ i, τ ≤ t * z i} U := by
+    refine Set.disjoint_left.mpr fun z ⟨i, hi⟩ hz ↦ ?_
+    linarith [(Set.mem_iInter.mp hz i).1]
+  calc μ.real {z | ∃ i, τ ≤ t * z i}
+      < μ.real {z | ∃ i, τ ≤ t * z i} + μ.real U :=
+        lt_add_of_pos_right _ (ENNReal.toReal_pos (hU.measure_pos μ hUne).ne' (by finiteness))
+    _ = μ.real ({z | ∃ i, τ ≤ t * z i} ∪ U) := (measureReal_union hdisj hU.measurableSet).symm
+    _ ≤ μ.real {z | ∃ i, τ ≤ s * z i} := measureReal_mono hsub
+
+/-- **Slepian's lemma needs equal variances.** On every nonempty finite index type there are
+positive semidefinite `S` and `T` such that the increments of `N(0, S)` are dominated by those of
+`N(0, T)`, while some level `τ` is reached by a coordinate with strictly larger probability under
+`N(0, S)` than under `N(0, T)`. -/
+theorem exists_posSemidef_posSemidef_measureReal_exists_le_lt [Nonempty ι] [DecidableEq ι] :
+    ∃ S T : Matrix ι ι ℝ, S.PosSemidef ∧ T.PosSemidef ∧
+      (∀ i j, S i i + S j j - 2 * S i j ≤ T i i + T j j - 2 * T i j) ∧ ∃ τ : ℝ,
+        (multivariateGaussian 0 T).real {x | ∃ i, τ ≤ x i} <
+          (multivariateGaussian 0 S).real {x | ∃ i, τ ≤ x i} := by
+  refine ⟨(1 : ℝ) • 1, (2 : ℝ) • 1, Matrix.PosSemidef.one.smul zero_le_one,
+    Matrix.PosSemidef.one.smul zero_le_two, fun i j ↦ ?_, -1,
+    measureReal_exists_le_multivariateGaussian_smul_one_lt zero_le_one one_lt_two
+      neg_one_lt_zero⟩
+  rcases eq_or_ne i j with rfl | hij
+  · norm_num
+  · norm_num [Matrix.one_apply_ne hij]
 
 end TauCeti.Probability
