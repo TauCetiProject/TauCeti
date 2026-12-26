@@ -5,23 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.ArtinMap
+public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Artin.Map
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Character
 
 /-!
 # Arithmetic reciprocity of characters at a real place
 
 Pulling a character of ℝˣ back along inverse arithmetic reciprocity reverses its radial
-exponent and preserves its parity. Restriction to the complex Weil group forgets exactly
-the parity. In particular, arithmetic and geometric reciprocity agree precisely for
-the characters that factor through the sign.
+exponent and preserves its parity. In particular, arithmetic and geometric reciprocity
+agree precisely for the characters that factor through the sign.
 -/
 
 public section
 
 namespace TauCeti.ClassFieldTheory.WeilGroupReal
 
-/-- The local character correspondence for arithmetic reciprocity at a real place. -/
+/-- For any commutative group `A` with a topology, pullback along inverse arithmetic
+reciprocity identifies continuous homomorphisms from `ℝˣ` to `A` with those from the real
+Weil group to `A`. It sends `χ` to `w ↦ χ (norm w)⁻¹`, inverting the value of the norm pullback. -/
 noncomputable def localWeilArtinCharacterEquiv (A : Type*) [CommGroup A] [TopologicalSpace A] :
     (ℝˣ →ₜ* A) ≃ (WeilGroupReal →ₜ* A) :=
   (Function.Involutive.toPerm (fun χ : ℝˣ →ₜ* A ↦ χ.comp (ContinuousMonoidHom.inv ℝˣ))
