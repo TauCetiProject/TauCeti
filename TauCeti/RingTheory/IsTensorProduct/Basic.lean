@@ -25,6 +25,8 @@ Hodge structures of `TauCeti/Geometry/Hodge/`.
 
 * `TauCeti.isBaseChange_restrictScalars_id`: for an epimorphism `R → S`, the identity of an
   `S`-module, viewed as `R`-linear, exhibits it as its own base change along `R → S`.
+* `TauCeti.isBaseChange_restrictScalars_id_of_tensorProduct_mk_surjective`: the same for
+  an `S`-module `U` such that `U → S ⊗[R] U`, `u ↦ 1 ⊗ u`, is surjective, over any `R → S`.
 * `TauCeti.isBaseChange_ratTensorMap`: for a `ℚ`-algebra `A`, the map `u ↦ 1 ⊗ₜ u` exhibits
   `A ⊗[ℚ] U` as the base change of `U` along `ℤ → A`.
 -/
@@ -44,6 +46,18 @@ theorem isBaseChange_restrictScalars_id (R S U : Type*) [CommSemiring R] [CommSe
     [IsScalarTower R S U] :
     IsBaseChange S ((LinearMap.id : U →ₗ[S] U).restrictScalars R) :=
   .of_equiv (TensorProduct.lid' R S U) fun _ ↦ by simp
+
+/-- An `S`-module `U` for which the map `U → S ⊗[R] U`, `u ↦ 1 ⊗ u`, is surjective is its own base
+change along `R → S`: the identity map, viewed as a map of `R`-modules, exhibits it as such. -/
+theorem isBaseChange_restrictScalars_id_of_tensorProduct_mk_surjective {R S U : Type*}
+    [CommSemiring R] [CommSemiring S] [Algebra R S] [AddCommMonoid U] [Module R U] [Module S U]
+    [IsScalarTower R S U] (h : Function.Surjective (TensorProduct.mk R S U 1)) :
+    IsBaseChange S ((LinearMap.id : U →ₗ[S] U).restrictScalars R) := by
+  let l := ((LinearMap.id : U →ₗ[S] U).restrictScalars R).liftBaseChange S
+  have hl (u : U) : l (1 ⊗ₜ u) = u := by simp [l]
+  have hinj : Function.Injective (l ∘ TensorProduct.mk R S U 1) :=
+    Function.LeftInverse.injective (g := id) hl
+  exact .of_equiv (.ofBijective l ⟨hinj.of_comp_right h, fun u ↦ ⟨_, hl u⟩⟩) hl
 
 variable (A : Type*) [CommRing A] [Algebra ℚ A]
 variable (U : Type*) [AddCommGroup U] [Module ℚ U]

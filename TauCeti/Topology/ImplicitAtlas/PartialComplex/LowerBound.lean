@@ -142,33 +142,21 @@ For an implicit atlas with boundary, finite sets of indices `I` and `J ⊆ B` an
 `K ⊆ X`, the local homology `Hₖ(∂ₓD, ∂ₓD ∖ Z_K)` of the physical boundary `∂ₓD` of `D_(I,J,B)`
 along the support `Z_K ∩ ∂ₓD`, with coefficients in a module, vanishes in every degree
 `k > d + m_B + |I|`. The physical boundary is the deformation space of the boundary atlas, of
-virtual dimension `d - 1` (`TauCeti.ImplicitAtlasWithBoundary.deformationBoundaryInclusion`), and
+virtual dimension `d - 1` (`TauCeti.ImplicitAtlasWithBoundary.deformationBoundaryHomeomorph`), and
 the support is closed in it. -/
 theorem isZero_localHomology_boundarySupportHom [T2Space X] {Λ : Type u} [Ring Λ]
     (N : ModuleCat.{u} Λ) (I : Finset A) {J B : Finset A} (hJB : J ⊆ B)
     (K : Compacts (TopCat.of X)) {k : ℕ}
     (hk : d + ∑ α ∈ B, (Module.finrank ℝ (E α) : ℤ) + I.card < k) :
     IsZero (localHomology N (𝒜.boundarySupportHom I hJB K) k) := by
-  -- The inclusion of the deformation space of the boundary atlas, onto the physical boundary.
-  have hr : ∀ q, q ∈ range (𝒜.deformationBoundaryInclusion I hJB) ↔
-      q ∈ 𝒜.deformationBoundary I hJB := fun q ↦ by
-    rw [𝒜.range_deformationBoundaryInclusion I hJB, SetLike.mem_coe]
-  let j : C(𝒜.boundaryAtlas.deformationSpace I hJB, 𝒜.deformationBoundary I hJB) :=
-    ⟨fun p ↦ ⟨𝒜.deformationBoundaryInclusion I hJB p, (hr _).1 (mem_range_self p)⟩,
-      (𝒜.continuous_deformationBoundaryInclusion I hJB).subtype_mk _⟩
-  have hsurj : Function.Surjective j := fun q ↦ by
-    obtain ⟨p, hp⟩ := (hr q.val).2 q.property
-    exact ⟨p, Subtype.ext hp⟩
-  have hj : IsOpenEmbedding j :=
-    ((𝒜.isClosedEmbedding_deformationBoundaryInclusion I hJB).isEmbedding.codRestrict _
-      fun p ↦ (hr _).1 (mem_range_self p)).isOpenEmbedding_of_surjective hsurj
+  let e := 𝒜.deformationBoundaryHomeomorph I hJB
   have hZ : IsClosed (𝒜.boundarySupportHom I hJB K) := by
     rw [boundarySupportHom_apply]
     exact (𝒜.isClosed_deformationSupport K.isCompact.isClosed).preimage continuous_subtypeVal
-  refine (isZero_localHomology_iff_of_isOpenEmbedding N j hj rfl hZ
-    (fun q _ ↦ hsurj q) k).1 ?_
+  refine (isZero_localHomology_iff_of_isOpenEmbedding N e.toContinuousMap e.isOpenEmbedding rfl hZ
+    (fun q _ ↦ e.surjective q) k).1 ?_
   exact ImplicitAtlas.isZero_localHomology_of_isClosed_deformationSpace (𝒜 := 𝒜.boundaryAtlas) N
-    hJB (hZ.preimage j.continuous) (by lia)
+    hJB (hZ.preimage e.continuous) (by lia)
 
 /-! ### The lower bounds of the partial virtual complexes -/
 

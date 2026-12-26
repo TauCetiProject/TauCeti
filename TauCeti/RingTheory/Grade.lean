@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Depth.Basic
 import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.MapBijective
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
 
 /-!
 # The grade of a module over a ring
@@ -51,6 +52,8 @@ proofs of its basic properties follow those of `ModuleCat.depth` in
   same grade, also across universes.
 * `ModuleCat.grade_min_fst_trd_le_snd`, `ModuleCat.grade_min_snd_trd_sub_one_le_fst` and
   `ModuleCat.grade_min_snd_fst_add_one_le_trd`: the grade inequalities of a short exact sequence.
+* `ModuleCat.grade_quotient_span_singleton_eq_one`: for a regular non-unit `x`, the module `R ⧸ R x`
+  has grade `1`.
 
 ## References
 
@@ -220,6 +223,53 @@ theorem grade_min_snd_fst_add_one_le_trd (S : ShortComplex (ModuleCat.{v} R))
     exact AddCommGrpCat.subsingleton_of_isZero <| ShortComplex.Exact.isZero_of_both_zeros
       (Ext.contravariant_sequence_exact₃' hS _ i (i + 1) (by omega))
       (zero1.eq_zero_of_src _) (zero2.eq_zero_of_tgt _)
+
+/-- For a regular element `x` of `R` that is not a unit, the module `R ⧸ R x` has grade `1`. For
+instance `O ⧸ ϖ O` has grade `1` over a discrete valuation ring `O` with uniformizer `ϖ`. -/
+theorem grade_quotient_span_singleton_eq_one {x : R} (hx : IsRegular x) (hu : ¬IsUnit x) :
+    (of R (Shrink.{v} (R ⧸ Submodule.span R {x}))).grade = 1 := by
+  let e := Shrink.linearEquiv.{v} R R
+  let q := Shrink.linearEquiv.{v} R (R ⧸ Submodule.span R {x})
+  -- The presentation `0 → R → R → R ⧸ R x → 0` by right multiplication by `x`, in universe `v`.
+  have hexact : Function.Exact (LinearMap.toSpanSingleton R R x) (Submodule.span R {x}).mkQ := by
+    rw [LinearMap.span_singleton_eq_range]
+    exact LinearMap.exact_map_mkQ_range _
+  let S := shortComplexOfConj e e q
+    (LinearMap.toSpanSingleton R R x) (Submodule.span R {x}).mkQ hexact.linearMap_comp_eq_zero
+  have hS : S.ShortExact := shortComplexOfConj_shortExact _ _ _ _ _ hexact
+    (fun a b h ↦ hx.right (by simpa only [LinearMap.toSpanSingleton_apply, smul_eq_mul] using h))
+    (Submodule.mkQ_surjective _)
+  rw [← Nat.cast_one, grade_eq_iff]
+  refine ⟨?_, fun i hi ↦ subsingleton_ext_of_lt_grade ?_⟩
+  · -- If `Ext¹(R ⧸ R x, R)` vanished, the identity of `R` would factor through right
+    -- multiplication by `x` as `g ∘ (· * x) = id`; then `z = g 1` satisfies `x * z = g x = 1`,
+    -- and `x` would be a unit since it is left regular.
+    rw [← not_subsingleton_iff_nontrivial]
+    intro h
+    obtain ⟨y, hy⟩ := Ext.contravariant_sequence_exact₁ hS (of R (Shrink.{v} R))
+      (Ext.mk₀ (𝟙 _)) (add_zero 1) (Subsingleton.elim _ _)
+    obtain ⟨g, rfl⟩ := (Ext.mk₀_bijective _ _).2 y
+    rw [Ext.mk₀_comp_mk₀] at hy
+    have hg := congrArg (fun f ↦ e (f.hom (e.symm 1))) ((Ext.mk₀_bijective _ _).1 hy)
+    rw [shortComplexOfConj_f] at hg
+    simp only [hom_comp, hom_ofHom, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.apply_symm_apply, LinearMap.toSpanSingleton_apply, one_smul, hom_id,
+      LinearMap.id_coe, id_eq] at hg
+    have hxz : x * e (g.hom (e.symm 1)) = 1 := by
+      rw [← smul_eq_mul, ← map_smul e, ← g.hom.map_smul, ← map_smul e.symm, smul_eq_mul, mul_one,
+        hg]
+    exact hu ⟨⟨x, _, hxz, hx.left.mul_eq_one_symm hxz⟩, rfl⟩
+  · -- A linear map `φ : R ⧸ R x → R` has `x * φ 1 = φ x = 0`, so `φ 1 = 0` as `x` is left regular.
+    obtain rfl : i = 0 := Nat.lt_one_iff.1 hi
+    rw [Nat.cast_zero, pos_iff_ne_zero, Ne, grade_eq_zero_iff_nontrivial_linearMap,
+      not_nontrivial_iff_subsingleton, (q.congrLeft R ℕ).subsingleton_congr]
+    refine subsingleton_of_forall_eq 0 fun φ ↦ ?_
+    have h : x * φ (Submodule.Quotient.mk 1) = x * 0 := by
+      rw [mul_zero, ← smul_eq_mul, ← map_smul, ← Submodule.Quotient.mk_smul, smul_eq_mul,
+        mul_one, (Submodule.Quotient.mk_eq_zero _).2 (Submodule.mem_span_singleton_self x),
+        map_zero]
+    ext
+    simp [hx.left h]
 
 /-- Over a commutative ring, the grade of `M` is Mathlib's depth `ModuleCat.depth M R` of the pair
 `(M, R)`. -/

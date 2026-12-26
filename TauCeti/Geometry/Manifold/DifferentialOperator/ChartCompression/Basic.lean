@@ -90,6 +90,9 @@ with no continuity assumed) and computes their principal symbols:
 * `TauCeti.exists_locallyFinite_finsum_sq_cutoffPullback_eq_one`: a Hausdorff σ-compact manifold
   has a locally finite family of cutoffs in preferred charts whose pullbacks have squares summing
   to `1` everywhere, through which operators on a noncompact manifold are assembled symmetrically.
+* `TauCeti.exists_locallyFinite_finsum_sq_cutoffPullback_eq_one_and_eq_one_on_tsupport`: the
+  same in charts of the maximal atlas, together with cutoffs equal to `1` on the supports of the
+  square partition.
 * `TauCeti.exists_locallyFinite_finsum_cutoffPullback_eq_one`: a Hausdorff σ-compact manifold has
   cutoffs in preferred charts whose pullbacks sum to `1` everywhere, inside open sets of the chart
   targets whose chart preimages form a locally finite family, so that cutoffs equal to `1` near
@@ -1193,6 +1196,28 @@ theorem exists_locallyFinite_finsum_sq_cutoffPullback_eq_one [SigmaCompactSpace 
     exists_locallyFinite_finsum_sq_cutoffPullback_eq_one_of_mem_source (M := M) (chartAt E)
       IsManifold.chart_mem_maximalAtlas (mem_chart_source E)
   exact ⟨ι, c, χ, hWf.subset fun i ↦ image_mono (hW i).2.1, h⟩
+
+variable (E M) in
+/-- **Chart cutoffs with square sum `1`, and cutoffs equal to `1` on their supports.** On a
+Hausdorff σ-compact manifold modelled on a finite-dimensional space there are charts `eᵢ` of the
+maximal atlas, cutoffs `χᵢ` with locally finite supports whose squares, read on `M`, add up to `1`,
+and cutoffs `θᵢ` equal to `1` on the support of `χᵢ`. This strengthens
+`TauCeti.exists_locallyFinite_finsum_sq_cutoffPullback_eq_one` by the cutoffs `θᵢ`. -/
+theorem exists_locallyFinite_finsum_sq_cutoffPullback_eq_one_and_eq_one_on_tsupport
+    [SigmaCompactSpace M] :
+    ∃ (ι : Type u) (e : ι → OpenPartialHomeomorph M E)
+      (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M)
+      (χ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)),
+      (LocallyFinite fun i ↦ (e i).symm '' tsupport (χ i)) ∧
+        (∀ i, ∀ y ∈ tsupport (χ i), θ i y = 1) ∧
+        ∀ y, ∑ᶠ i, (e i).cutoffPullback (he i) (χ i) 1 y ^ 2 = 1 := by
+  obtain ⟨ι, c, χ, hχ, hsq⟩ :=
+    exists_locallyFinite_finsum_sq_cutoffPullback_eq_one (E := E) (M := M)
+  choose θ hθ using fun i ↦ TestFunction.exists_eventually_eq_one
+    (Ω := ⟨(chartAt E (c i)).target, (chartAt E (c i)).open_target⟩) (n := ⊤)
+    (χ i).hasCompactSupport.isCompact (χ i).tsupport_subset
+  exact ⟨ι, fun i ↦ chartAt E (c i), fun i ↦ IsManifold.chart_mem_maximalAtlas (c i), χ, θ, hχ,
+    fun i y hy ↦ (hθ i).1.self_of_nhdsSet y hy, hsq⟩
 
 /-- **Cutoffs for patched quantizations in prescribed charts.** Let `M` be σ-compact, with every
 point `x` in the source of a chart `eₓ` of the maximal atlas. There are points `cᵢ` and cutoffs

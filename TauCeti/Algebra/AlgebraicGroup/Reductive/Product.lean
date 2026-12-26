@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Image
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Image.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Image.Unipotent
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 
 /-!
 # Products of reductive affine groups
@@ -72,14 +73,8 @@ private theorem ker_projection_eq_augmentation
         (FiniteTypeCommHopfAlgCat.quotient P I).obj :=
     f.hom ≫ (FiniteTypeCommHopfAlgCat.mkQuotient P I).hom
   have hker : HopfIdeal.ker g.hom =
-      I.comap (FiniteTypeCommHopfAlgCat.toBialgHom f) := by
-    ext x
-    rw [HopfIdeal.mem_ker, HopfIdeal.mem_comap]
-    -- Unfold the categorical composite just enough to expose the underlying quotient map;
-    -- `mkQuotient_eq_zero_iff` is stated for this concrete map rather than its wrappers.
-    change (FiniteTypeCommHopfAlgCat.mkQuotient P I).hom.hom
-        (FiniteTypeCommHopfAlgCat.toBialgHom f x) = 0 ↔ _
-    exact FiniteTypeCommHopfAlgCat.mkQuotient_eq_zero_iff P I _
+      I.comap (FiniteTypeCommHopfAlgCat.toBialgHom f) :=
+    CommHopfAlgCat.ker_comp_mkQuotient f.hom I
   have hnormal : (HopfIdeal.ker g.hom).IsNormal := by
     rw [hker]
     exact hI.comap_of_injective _ hf

@@ -23,7 +23,7 @@ Bourbaki numbering `1, …, n` they are
 and there are none in types `E₈`, `F₄` and `G₂`. The nodes are those of
 `TauCeti.DynkinType.cartanMatrix`, numbered from `0`; the numbering of Mathlib's `CartanMatrix.D n`
 is the reverse of Bourbaki's. That these are the nodes with a minuscule fundamental weight is
-`TauCeti.DynkinType.isMinuscule_iff`, in `SimplyConnectedRootDatum/Minuscule.lean`.
+`TauCeti.DynkinType.isMinuscule_single_iff`, in `SimplyConnectedRootDatum/Minuscule.lean`.
 
 ## Main definitions
 
@@ -40,7 +40,7 @@ public section
 namespace TauCeti.DynkinType
 
 /-- The **nodes of a Dynkin type whose fundamental weight is minuscule**, in the numbering of
-`TauCeti.DynkinType.cartanMatrix`: see `TauCeti.DynkinType.isMinuscule_iff`. -/
+`TauCeti.DynkinType.cartanMatrix`: see `TauCeti.DynkinType.isMinuscule_single_iff`. -/
 def IsMinuscule : (t : DynkinType) → Fin t.rank → Prop
   | .A _, _ => True
   | .B n, k => (k : ℕ) + 1 = n

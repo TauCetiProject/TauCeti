@@ -88,16 +88,11 @@ theorem exists_preimage_nonvanishingLocus_eq_of_subsingleton_cohomology_one (M :
     (g : Γ(((pullback I.subschemeι).obj M).obj, ⊤)) :
     ∃ z : Γ(M.obj, ⊤), I.subschemeι ⁻¹ᵁ M.obj.nonvanishingLocus z =
       ((pullback I.subschemeι).obj M).obj.nonvanishingLocus g := by
-  obtain ⟨(z : Γ(M.obj, ⊤)), hz⟩ :=
-    I.surjective_pullbackSectionsLE_of_subsingleton_cohomology_one
-      ((toFiniteLocallyFree X).obj M) hvan (eqToHom (pullback_obj_obj I.subschemeι M) |>.app ⊤ g)
-  refine ⟨z, ?_⟩
-  have h := I.subschemeι.nonvanishingLocus_pullbackSectionsLE (M := M.obj)
-    I.subschemeι.preimage_top.ge z
-  rw [top_inf_eq] at h
-  rw [← nonvanishingLocus_hom_app (eqToIso (pullback_obj_obj I.subschemeι M)) g]
-  -- `(toFiniteLocallyFree X).obj M` has underlying sheaf `M.obj` by definition.
-  exact h.symm.trans (congrArg _ hz)
+  -- Both hvan and the resulting surjectivity statement use that
+  -- ((toFiniteLocallyFree X).obj M).obj is definitionally M.obj.
+  exact I.subschemeι.exists_preimage_nonvanishingLocus_eq_of_surjective_pullbackSectionsLE M
+    (I.surjective_pullbackSectionsLE_of_subsingleton_cohomology_one
+      ((toFiniteLocallyFree X).obj M) hvan) g
 
 /-- **Sections nonvanishing along an affine closed subscheme.** Let `M` be a line bundle and `I` an
 ideal sheaf cutting out an affine closed subscheme. If `H¹(X, M ⊗ I) = 0`, then every point of

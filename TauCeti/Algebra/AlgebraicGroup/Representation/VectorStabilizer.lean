@@ -16,6 +16,7 @@ import TauCeti.Algebra.AlgebraicGroup.Tangent.Dimension
 import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Morphism
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Product
+import TauCeti.LinearAlgebra.TensorProduct.Prod
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 
 /-!
@@ -198,9 +199,8 @@ private theorem endOfPoint_prodTrivial_eq_iff (v : M) {A : Type*} [CommRing A] [
   -- The two projections jointly detect equality, through `A ⊗ (M × k) ≃ (A ⊗ M) × (A ⊗ k)`.
   have hprod (x : A ⊗[k] (M × k)) : TensorProduct.prodRight k k A M k x =
       ((LinearMap.fst k M k).baseChange A x, (LinearMap.snd k M k).baseChange A x) := by
-    induction x using TensorProduct.inductionOn with
-    | tmul a m => simp
-    | add x y hx hy => simp [hx, hy]
+    simpa [LinearMap.baseChange_eq_lTensor] using
+      TensorProduct.prodRight_lTensor_prod k (LinearMap.fst k M k) (LinearMap.snd k M k) x
   refine ⟨fun h ↦ by
       simpa using (baseChange_fst_endOfPoint g _).symm.trans
         congr((LinearMap.fst k M k).baseChange A $h),
@@ -407,13 +407,8 @@ theorem stabilizerHopfIdeal_eq_iSup_of_forall_eq_zero {ι : Type*} {N : ι → T
         Hom.coe_toLinearMap, sub_self]
     -- Over a field the family still detects zero after tensoring with `A`.
     have hx0 : TensorProduct.comm k A M x = 0 :=
-      tensor_eq_zero_of_forall_rTensor_eq_zero
-        (fun i ↦ (LinearMap.single k N i).comp (f i).toLinearMap)
-        (fun m hm ↦ hf m fun i ↦ by simpa using congrFun (hm i) i) _ fun i ↦ by
-          have hcomm := LinearMap.congr_fun (LinearMap.rTensor_comp_comm (N := A)
-            (f i).toLinearMap) x
-          simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hcomm
-          rw [LinearMap.rTensor_comp_apply, hcomm, hx i, map_zero, map_zero]
+      tensor_eq_zero_of_forall_rTensor_eq_zero (fun i ↦ (f i).toLinearMap) hf _ fun i ↦ by
+          rw [LinearMap.rTensor_comm, hx i, map_zero]
     have hv : endOfPoint M g.ofConv (1 ⊗ₜ[k] v) = 1 ⊗ₜ[k] v :=
       sub_eq_zero.mp ((TensorProduct.comm k A M).map_eq_zero_iff.mp hx0)
     rw [← HopfIdeal.toIdeal_le_toIdeal, ← hker]
