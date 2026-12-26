@@ -22,9 +22,6 @@ Lusztig's commutation formula in `U_R`, because its toral factors act on weight 
 
 ## Main results
 
-* `TauCeti.QuantizedEnvelopingAlgebra.specializedDividedE_smul_mem_toralWeightSpace`,
-  `TauCeti.QuantizedEnvelopingAlgebra.specializedDividedF_smul_mem_toralWeightSpace`: `Eᵢ^(n)` and
-  `Fᵢ^(n)` shift the weight by `nαᵢ` and `-nαᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.specializedDividedE_smul_specializedDividedF_smul`,
   `TauCeti.QuantizedEnvelopingAlgebra.specializedDividedF_smul_specializedDividedE_smul`: the two
   commutation formulas.
@@ -45,21 +42,6 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] {D 
   {R : Type*} [CommRing R] [Algebra ℤ[T;T⁻¹] R]
   {M : Type*} [AddCommGroup M] [Module R M] [Module (IntegralFormBaseChange D R) M]
   [IsScalarTower R (IntegralFormBaseChange D R) M]
-
-/-- `Eᵢ^(n)` maps vectors of weight `μ` to vectors of weight `μ + nαᵢ`. -/
-theorem specializedDividedE_smul_mem_toralWeightSpace {μ : X} {m : M}
-    (hm : m ∈ toralWeightSpace D R M μ) (i : ι) (n : ℕ) :
-    specializedDividedE D R i n • m ∈ toralWeightSpace D R M (μ + n • D.root i) := by
-  classical
-  exact smul_mem_toralWeightSpace (specializedDividedE_mem_specializedGrading i n) hm
-
-/-- `Fᵢ^(n)` maps vectors of weight `μ` to vectors of weight `μ - nαᵢ`. -/
-theorem specializedDividedF_smul_mem_toralWeightSpace {μ : X} {m : M}
-    (hm : m ∈ toralWeightSpace D R M μ) (i : ι) (n : ℕ) :
-    specializedDividedF D R i n • m ∈ toralWeightSpace D R M (μ - n • D.root i) := by
-  classical
-  rw [sub_eq_add_neg]
-  exact smul_mem_toralWeightSpace (specializedDividedF_mem_specializedGrading i n) hm
 
 /-- **Commutation of divided powers on a weight vector.** For `m` of weight `μ` and `n = ⟨μ, hᵢ⟩`,
 `Eᵢ^(a) Fᵢ^(b) m = ∑_{t ≤ min a b} [n + a - b choose t] Fᵢ^(b-t) Eᵢ^(a-t) m`, with Gaussian

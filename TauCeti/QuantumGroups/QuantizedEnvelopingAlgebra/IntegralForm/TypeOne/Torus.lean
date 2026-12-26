@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Character
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Specialization
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Space
 
@@ -72,9 +70,8 @@ theorem SatisfiesWeightLaws.toralBinomial_pow_smul (h : SatisfiesWeightLaws D M 
     specializedToralBinomialPow D k d y c t • m =
       laurentEval (R := ℤ) (laurentParameterUnit k ^ d)
         (signedLaurentQuantumBinomial (D.pairing μ y + c) t) • m := by
-  rw [← specializedTorusHom_toralBinomial_pow, h.torus_smul hm,
-    AddMonoidHom.integralToralCharacter_toralBinomial_pow _ hd,
-    algebraMap_laurentEval_genericUnit_pow, LinearMap.toAddMonoidHom_coe]
+  simpa only [algebraMap_laurentEval_genericUnit_pow] using
+    specializedToralBinomialPow_smul_of_mem_toralWeightSpace (h.le_toralWeightSpace μ hm) hd y c t
 
 end QuantizedEnvelopingAlgebra
 

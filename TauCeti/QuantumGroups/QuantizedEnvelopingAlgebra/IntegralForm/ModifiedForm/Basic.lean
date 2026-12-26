@@ -38,6 +38,10 @@ Lusztig's subalgebra of the modified form over `ℚ(v)` is not proved here.
 * `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.idem_mul`,
   `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.mul_idem`: left multiplication by `1_μ` is the
   projection to left weight `μ`, and right multiplication the projection to `U_R 1_μ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.smul_idem_mul_smul_idem`,
+  `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.smul_idem_mul_smul_idem_of_ne`: for homogeneous
+  `u'`, the product of `u 1_μ` and `u' 1_κ` is `(u u') 1_κ` if `u'` maps weight `κ` to weight `μ`,
+  and `0` otherwise.
 * `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.exists_finset_sum_idem_mul`: for each `x`, all
   large enough finite sums of the `1_μ` are two-sided units for `x`.
 * The instances `NonUnitalRing (ModifiedForm D R)` and `IsIdempotented (ModifiedForm D R)`.
@@ -185,6 +189,18 @@ theorem isWeightGrading_grading : IsWeightGrading D (grading D R) := by
   exact IsWeightGrading.directSum (N := fun μ => WeightQuotient D R μ)
     isWeightGrading_weightQuotientGrading
 
+variable (D R) in
+/-- `1_μ` is a vector of weight `μ` for the action of `U_R` on the modified form. -/
+theorem idem_mem_toralWeightSpace (μ : X) :
+    idem D R μ ∈ toralWeightSpace D R (ModifiedForm D R) μ :=
+  (isWeightGrading_grading D R).piece_le μ (idem_mem_grading μ)
+
+/-- If `u` has degree `ν`, then `u 1_μ` has left weight `μ + ν`. -/
+theorem smul_idem_mem_grading {u : IntegralFormBaseChange D R} {ν : X}
+    (hu : u ∈ (specializedGrading D R).piece ν) (μ : X) :
+    u • idem D R μ ∈ (grading D R).piece (μ + ν) :=
+  add_comm ν μ ▸ (isWeightGrading_grading D R).smul_mem hu (idem_mem_grading μ)
+
 end ModifiedForm
 
 /-! ### The action on a module with a weight grading -/
@@ -283,6 +299,25 @@ theorem idem_mul_idem_self (μ : X) : idem D R μ * idem D R μ = idem D R μ :=
 /-- The `1_μ` are orthogonal. -/
 theorem idem_mul_idem_of_ne {μ ν : X} (h : μ ≠ ν) : idem D R μ * idem D R ν = 0 := by
   rw [idem_mul, decompose_of_mem_ne _ (idem_mem_grading ν) h.symm]
+
+/-- `(u 1_μ) x = u x` if `x` has left weight `μ`. -/
+theorem smul_idem_mul_of_mem_grading (u : IntegralFormBaseChange D R) {μ : X}
+    {x : ModifiedForm D R} (hx : x ∈ (grading D R).piece μ) : (u • idem D R μ) * x = u • x := by
+  rw [smul_mul_assoc, mem_grading_piece_iff_idem_mul.1 hx]
+
+/-- **The product of the modified form on homogeneous elements.** If `u'` has degree `ν`, then
+`(u 1_(κ+ν)) (u' 1_κ) = (u u') 1_κ`. -/
+theorem smul_idem_mul_smul_idem (u : IntegralFormBaseChange D R) {u' : IntegralFormBaseChange D R}
+    {ν : X} (hu' : u' ∈ (specializedGrading D R).piece ν) (κ : X) :
+    (u • idem D R (κ + ν)) * (u' • idem D R κ) = (u * u') • idem D R κ := by
+  rw [smul_idem_mul_of_mem_grading u (smul_idem_mem_grading hu' κ), mul_smul]
+
+/-- If `u'` has degree `ν` and `μ ≠ κ + ν`, then `(u 1_μ) (u' 1_κ) = 0`. -/
+theorem smul_idem_mul_smul_idem_of_ne (u : IntegralFormBaseChange D R)
+    {u' : IntegralFormBaseChange D R} {ν : X} (hu' : u' ∈ (specializedGrading D R).piece ν)
+    {μ κ : X} (h : μ ≠ κ + ν) : (u • idem D R μ) * (u' • idem D R κ) = 0 := by
+  rw [← mem_grading_piece_iff_idem_mul.1 (smul_idem_mem_grading hu' κ), smul_mul_assoc,
+    ← mul_assoc, idem_mul_idem_of_ne h, zero_mul, smul_zero]
 
 /-- Right multiplication by `1_μ` is the projection to the summand `U_R 1_μ`. -/
 theorem mul_idem (x : ModifiedForm D R) (μ : X) : x * idem D R μ = of D R μ (proj D R μ x) := by

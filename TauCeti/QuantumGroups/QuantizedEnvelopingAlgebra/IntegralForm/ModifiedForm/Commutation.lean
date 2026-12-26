@@ -13,11 +13,11 @@ import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Divi
 # Products of divided powers in the modified form
 
 Let `R` be a commutative `ℤ[v, v⁻¹]`-algebra, `U_R` the specialization of Lusztig's integral form,
-and `⨁_μ U_R 1_μ` its modified form. This file computes the product of `u 1_λ` and `u' 1_κ` for
-homogeneous `u'`: it is `(u u') 1_κ` if `u'` maps weight `κ` to weight `λ`, and `0` otherwise. With
-the commutation formulas in `U_R` this gives the relations between the divided powers. In these,
-`Eᵢ^(a) 1_λ Fⱼ^(b)` is the product of `Eᵢ^(a) 1_λ` and `Fⱼ^(b) 1_(λ+bαⱼ)`, the only summand of the
-right factor that `1_λ` does not annihilate.
+and `⨁_μ U_R 1_μ` its modified form. This file proves relations between the divided powers in the
+modified form. They follow from the commutation formulas in `U_R` and the product of homogeneous
+elements (`ModifiedForm.smul_idem_mul_smul_idem`). In the relations, `Eᵢ^(a) 1_λ Fⱼ^(b)` is the
+product of `Eᵢ^(a) 1_λ` and `Fⱼ^(b) 1_(λ+bαⱼ)`. The right factor has left weight `λ`; the other
+`Fⱼ^(b) 1_κ` are annihilated by `1_λ`.
 * `Eᵢ^(n) 1_λ = 1_(λ+nαᵢ) Eᵢ^(n) 1_λ` and `Fᵢ^(n) 1_λ = 1_(λ-nαᵢ) Fᵢ^(n) 1_λ`;
 * `Eᵢ^(a) 1_λ Fⱼ^(b) = Fⱼ^(b) 1_(λ+aαᵢ+bαⱼ) Eᵢ^(a)` for `i ≠ j`;
 * `Eᵢ^(a) 1_λ Fᵢ^(b) = ∑_t [⟨λ, hᵢ⟩ + a + b choose t] Fᵢ^(b-t) 1_(λ+(a+b-t)αᵢ) Eᵢ^(a-t)`;
@@ -27,9 +27,6 @@ The coefficients are the images in `R` of the signed Gaussian binomials in `vᵢ
 
 ## Main results
 
-* `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.smul_idem_mul_smul_idem`,
-  `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.smul_idem_mul_smul_idem_of_ne`: the products of
-  the `u 1_μ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.idem_mul_specializedDividedE_smul_idem`,
   `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.idem_mul_specializedDividedF_smul_idem`: the
   left weights of `Eᵢ^(n) 1_λ` and `Fᵢ^(n) 1_λ`.
@@ -41,7 +38,9 @@ The coefficients are the images in `R` of the signed Gaussian binomials in `vᵢ
 
 ## References
 
-* G. Lusztig, *Introduction to Quantum Groups*, Birkhäuser, 1993, §23.1.
+* G. Lusztig, *Introduction to Quantum Groups*, Birkhäuser, 1993, §§23.1, 31.1.3.
+* K. McGerty, *Hall algebras and quantum Frobenius*, Duke Math. J. 154 (2010), Lemma 2.2, for the
+  relations in the form stated here.
 -/
 
 public section
@@ -52,41 +51,6 @@ namespace TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] [DecidableEq X]
   {D : CartanDatum ι X Y} {R : Type*} [CommRing R] [Algebra ℤ[T;T⁻¹] R]
-
-/-! ### Products of the `u 1_μ` -/
-
-variable (D R) in
-/-- `1_μ` is a vector of weight `μ` for the action of `U_R` on the modified form. -/
-theorem idem_mem_toralWeightSpace (μ : X) :
-    idem D R μ ∈ toralWeightSpace D R (ModifiedForm D R) μ :=
-  (isWeightGrading_grading D R).piece_le μ (idem_mem_grading μ)
-
-/-- If `u` has degree `ν`, then `u 1_μ` has left weight `μ + ν`. -/
-theorem smul_idem_mem_grading {u : IntegralFormBaseChange D R} {ν : X}
-    (hu : u ∈ (specializedGrading D R).piece ν) (μ : X) :
-    u • idem D R μ ∈ (grading D R).piece (μ + ν) :=
-  add_comm ν μ ▸ (isWeightGrading_grading D R).smul_mem hu (idem_mem_grading μ)
-
-/-- `(u 1_μ) x = u x` if `x` has left weight `μ`. -/
-theorem smul_idem_mul_of_mem_grading (u : IntegralFormBaseChange D R) {μ : X}
-    {x : ModifiedForm D R} (hx : x ∈ (grading D R).piece μ) : (u • idem D R μ) * x = u • x := by
-  rw [smul_mul_assoc, mem_grading_piece_iff_idem_mul.1 hx]
-
-/-- **The product of the modified form on homogeneous elements.** If `u'` has degree `ν`, then
-`(u 1_(κ+ν)) (u' 1_κ) = (u u') 1_κ`. -/
-theorem smul_idem_mul_smul_idem (u : IntegralFormBaseChange D R) {u' : IntegralFormBaseChange D R}
-    {ν : X} (hu' : u' ∈ (specializedGrading D R).piece ν) (κ : X) :
-    (u • idem D R (κ + ν)) * (u' • idem D R κ) = (u * u') • idem D R κ := by
-  rw [smul_idem_mul_of_mem_grading u (smul_idem_mem_grading hu' κ), mul_smul]
-
-/-- If `u'` has degree `ν` and `μ ≠ κ + ν`, then `(u 1_μ) (u' 1_κ) = 0`. -/
-theorem smul_idem_mul_smul_idem_of_ne (u : IntegralFormBaseChange D R)
-    {u' : IntegralFormBaseChange D R} {ν : X} (hu' : u' ∈ (specializedGrading D R).piece ν)
-    {μ κ : X} (h : μ ≠ κ + ν) : (u • idem D R μ) * (u' • idem D R κ) = 0 := by
-  rw [← mem_grading_piece_iff_idem_mul.1 (smul_idem_mem_grading hu' κ), smul_mul_assoc,
-    ← mul_assoc, idem_mul_idem_of_ne h, zero_mul, smul_zero]
-
-/-! ### Divided powers -/
 
 theorem specializedDividedE_smul_idem_mem_grading (i : ι) (n : ℕ) (μ : X) :
     specializedDividedE D R i n • idem D R μ ∈ (grading D R).piece (μ + n • D.root i) :=

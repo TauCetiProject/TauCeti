@@ -28,6 +28,8 @@ This fails for the conditions on the `K_y` alone, which do not depend on `μ` if
   independent, over every `R`.
 * `TauCeti.QuantizedEnvelopingAlgebra.smul_mem_toralWeightSpace`: an element of `U_R` of degree `ν`
   maps weight `μ` to weight `μ + ν`.
+* `specializedDividedE_smul_mem_toralWeightSpace`, `specializedDividedF_smul_mem_toralWeightSpace`
+  (same namespace): `Eᵢ^(n)` and `Fᵢ^(n)` shift the weight by `nαᵢ` and `-nαᵢ`.
 * `one_tmul_smul_of_mem_toralWeightSpace` (same namespace): toral elements act on vectors of weight
   `μ` by their values at the character `e_y ↦ v^⟨μ, y⟩`.
 * `specializedToralBinomialPow_smul_of_mem_toralWeightSpace` (same namespace): the value of
@@ -194,6 +196,21 @@ theorem smul_mem_toralWeightSpace {u : IntegralFormBaseChange D R} {ν : X}
   (specializedGrading_piece_le_iff (N := (toralWeightSpace D R M (μ + ν)).comap
     ((LinearMap.toSpanSingleton (IntegralFormBaseChange D R) M m).restrictScalars R))).2
       (fun _ _ hc hx => by subst hc; exact one_tmul_smul_mem_toralWeightSpace hx hm) hu
+
+/-- `Eᵢ^(n)` maps vectors of weight `μ` to vectors of weight `μ + nαᵢ`. -/
+theorem specializedDividedE_smul_mem_toralWeightSpace {μ : X} {m : M}
+    (hm : m ∈ toralWeightSpace D R M μ) (i : ι) (n : ℕ) :
+    specializedDividedE D R i n • m ∈ toralWeightSpace D R M (μ + n • D.root i) := by
+  classical
+  exact smul_mem_toralWeightSpace (specializedDividedE_mem_specializedGrading i n) hm
+
+/-- `Fᵢ^(n)` maps vectors of weight `μ` to vectors of weight `μ - nαᵢ`. -/
+theorem specializedDividedF_smul_mem_toralWeightSpace {μ : X} {m : M}
+    (hm : m ∈ toralWeightSpace D R M μ) (i : ι) (n : ℕ) :
+    specializedDividedF D R i n • m ∈ toralWeightSpace D R M (μ - n • D.root i) := by
+  classical
+  rw [sub_eq_add_neg]
+  exact smul_mem_toralWeightSpace (specializedDividedF_mem_specializedGrading i n) hm
 
 /-- A toral element of `U_A` acts on vectors of weight `μ` by its value at the character
 `e_y ↦ v^⟨μ, y⟩`: if `t ∈ U_A` is the image of `x` in the integral toral subalgebra under
