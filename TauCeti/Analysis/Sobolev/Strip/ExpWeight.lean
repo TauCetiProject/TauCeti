@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Strip.Jet
+import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import Mathlib.MeasureTheory.Function.LpSeminorm.Prod
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
@@ -27,7 +28,9 @@ window `|a| ≤ T` an `ε`-bound is a bound by `ε e^{κ T / 2} e^{-κ |a| / 2}`
 (`TauCeti.StripSobolev.le_mul_add_of_le_of_abs_le`), beyond it `e^{-κ a}` gains the factor
 `e^{-κ T / 2}` (`TauCeti.StripSobolev.exp_neg_mul_le_of_le`), and the window size `T` can be chosen
 so that this factor beats any constant
-(`TauCeti.StripSobolev.exists_le_and_mul_exp_neg_le`).
+(`TauCeti.StripSobolev.exists_le_and_mul_exp_neg_le`). A bound by a multiple of `e^{-κ |s|}` near
+the ends of the strip extends to the whole strip for a continuous function
+(`TauCeti.StripSobolev.exists_forall_le_mul_exp_of_le_abs`).
 -/
 
 public section
@@ -120,6 +123,26 @@ theorem mul_exp_neg_mul_sub_abs_le {C : ℝ} (hC : 0 ≤ C) (κ R s : ℝ) :
     linarith [mul_nonneg hC (exp_pos (-(κ * (s + R)))).le]
   · rw [hs, sub_neg_eq_add, add_comm R]
     linarith [mul_nonneg hC (exp_pos (-(κ * (R - s)))).le]
+
+/-- A continuous function on the plane that is at most `C e^{-κ |s|}` on the strip `ℝ × [0, 1]` for
+`|s| ≥ R` is at most `C' e^{-κ |s|}` on the whole strip, for some `C'`. -/
+theorem exists_forall_le_mul_exp_of_le_abs {f : ℝ × ℝ → ℝ} (hf : Continuous f) {κ C R : ℝ}
+    (h : ∀ s, R ≤ |s| → ∀ t ∈ Icc (0 : ℝ) 1, f (s, t) ≤ C * exp (-(κ * |s|))) :
+    ∃ C', ∀ s, ∀ t ∈ Icc (0 : ℝ) 1, f (s, t) ≤ C' * exp (-(κ * |s|)) := by
+  -- The supremum `g s` of `f (s, ·)` over `[0, 1]` is continuous and bounds `f (s, t)`.
+  set g : ℝ → ℝ := fun s ↦ sSup ((fun t ↦ f (s, t)) '' Icc 0 1)
+  have hg : Continuous g := isCompact_Icc.continuous_sSup (f := fun s t ↦ f (s, t)) hf
+  have hfg (s : ℝ) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) : f (s, t) ≤ g s :=
+    le_csSup (isCompact_Icc.bddAbove_image (hf.comp (.prodMk_right s)).continuousOn) ⟨t, ht, rfl⟩
+  have hev : ∀ᶠ s in cocompact ℝ, g s ≤ C * exp (-(κ * ‖s‖)) := by
+    filter_upwards [tendsto_norm_cocompact_atTop.eventually (eventually_ge_atTop R)] with s hs
+    rw [Real.norm_eq_abs] at hs ⊢
+    refine csSup_le ((nonempty_Icc.2 zero_le_one).image _) ?_
+    rintro _ ⟨t, ht, rfl⟩
+    exact h s hs t ht
+  obtain ⟨C', hC'⟩ := exists_forall_le_mul_exp_of_eventually_le hg hev
+  simp only [Real.norm_eq_abs] at hC'
+  exact ⟨C', fun s t ht ↦ (hfg s ht).trans (hC' s)⟩
 
 /-- **The weight bound on the windows.** If `J ≤ ε` and `|a| ≤ T` or `|b| ≤ T`, then `J` is at
 most `(ε e^{κ T / 2} + K e^{-κ T / 2}) (e^{-κ |a| / 2} + e^{-κ |b| / 2})` for `κ, ε, K ≥ 0`. -/

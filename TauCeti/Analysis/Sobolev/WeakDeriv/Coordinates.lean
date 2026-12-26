@@ -14,7 +14,7 @@ import Mathlib.Analysis.LocallyConvex.SeparatingDual
 # Finite-coordinate characterization of weak derivatives
 
 Weak differentiation of a function with finite-dimensional real normed codomain is equivalent
-to weak differentiation of its scalar coordinates in any finite basis. Each direction includes
+to weak differentiation of its scalar coordinates in any basis. Each direction includes
 local integrability and the distributional identity for every scalar coordinate, for any measure
 and open set, including a zero-dimensional codomain. For an arbitrary complete codomain, a locally
 integrable candidate is a weak derivative as soon as its images under a point-separating family of
@@ -44,7 +44,7 @@ open LineDeriv MeasureTheory TopologicalSpace
 variable {E F ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [MeasurableSpace E] [OpensMeasurableSpace E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  [Finite ι] {μ : Measure E} {Ω : Opens E}
+  {μ : Measure E} {Ω : Opens E}
 
 /-- Weak directional differentiation with finite-dimensional codomain is equivalent to
 weak differentiation of all scalar coordinates. -/
@@ -54,7 +54,7 @@ theorem hasWeakLineDerivOn_iff_coordinates (b : Module.Basis ι ℝ F)
       ∀ i, HasWeakLineDerivOn μ Ω (fun x ↦ b.coord i (u x))
         (fun x ↦ b.coord i (u' x)) v := by
   classical
-  let : Fintype ι := Fintype.ofFinite ι
+  let : Fintype ι := FiniteDimensional.fintypeBasisIndex b
   constructor
   · intro h i
     exact h.clm_comp (b.coord i).toContinuousLinearMap
@@ -70,7 +70,7 @@ theorem hasWeakLineDerivOn_iff_coordinates (b : Module.Basis ι ℝ F)
     simpa only [ContinuousLinearMap.toSpanSingleton_apply, hu, hu'] using hs
 
 /-- A finite-dimensional weak Fréchet derivative is detected by scalar coordinates in any
-finite basis of the codomain. -/
+basis of the codomain. -/
 theorem hasWeakFDerivOn_iff_coordinates (b : Module.Basis ι ℝ F)
     {u : E → F} {D : E → E →L[ℝ] F} :
     HasWeakFDerivOn μ Ω u D ↔

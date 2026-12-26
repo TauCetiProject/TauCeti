@@ -35,6 +35,8 @@ This is exactly the input of Mathlib's relative gluing on the small affine Zaris
   `AlgebraicGeometry.Scheme.AffineZariskiSite.isAffineHom_relativeGluingData_toBase`: for any
   presheaf of rings on the affine opens of `X` coequifibered over the structure presheaf, the glued
   scheme is affine over `X`, with chart `Spec F(U)` over each affine open `U`;
+* `AlgebraicGeometry.Scheme.AffineZariskiSite.relativeGluingDataMap`: the morphism of glued schemes
+  induced by a morphism of such presheaves;
 * `CategoryTheory.CommMon.relativeSpec A`: the relative spectrum of a quasi-coherent commutative
   `𝒪ₓ`-algebra, with structure morphism `CategoryTheory.CommMon.relativeSpecToBase A`, which is
   affine;
@@ -150,7 +152,8 @@ The relative spectrum of a quasi-coherent commutative `𝒪ₓ`-algebra, and its
 relative spectrum of an equalizer of such algebras, are all glued by Mathlib's
 `Scheme.AffineZariskiSite.relativeGluingData` from a presheaf of rings `F` on the affine opens of
 `X` under the structure presheaf, coequifibered over it. The lemmas below describe the glued scheme
-over the affine opens of `X` for an arbitrary such `F`. -/
+over the affine opens of `X` for an arbitrary such `F`, and the morphisms of glued schemes induced
+by morphisms of such presheaves. -/
 
 variable {F : X.AffineZariskiSiteᵒᵖ ⥤ CommRingCat.{u}}
   {α : (toOpensFunctor X).op ⋙ X.presheaf ⟶ F} (H : α.Coequifibered)
@@ -208,6 +211,68 @@ instance isAffineHom_relativeGluingData_toBase :
     infer_instance
   rw [relativeGluingData_toBase_preimage H V]
   exact isAffineOpen_opensRange _
+
+section Map
+
+variable {F G E : X.AffineZariskiSiteᵒᵖ ⥤ CommRingCat.{u}}
+  {α : (toOpensFunctor X).op ⋙ X.presheaf ⟶ F} (H : α.Coequifibered)
+  {β : (toOpensFunctor X).op ⋙ X.presheaf ⟶ G} (H' : β.Coequifibered)
+  {γ : (toOpensFunctor X).op ⋙ X.presheaf ⟶ E} (H'' : γ.Coequifibered)
+
+/-- The morphism of glued schemes induced by a morphism `φ : F ⟶ G` of coequifibered presheaves of
+rings on the affine opens of `X`, contravariant in `φ`. -/
+def relativeGluingDataMap (φ : F ⟶ G) :
+    (relativeGluingData H').glued ⟶ (relativeGluingData H).glued :=
+  colimMap (Functor.whiskerRight φ.rightOp Scheme.Spec)
+
+/-- On the chart over `U`, the morphism of glued schemes induced by `φ` is `Spec` of `φ`. -/
+-- Not a `simp` lemma, since `simp` unfolds the chart to a colimit inclusion by
+-- `Cover.RelativeGluingData.cover_f`.
+@[reassoc]
+lemma relativeGluingData_cover_f_relativeGluingDataMap (φ : F ⟶ G) (U : X.AffineZariskiSite) :
+    (relativeGluingData H').cover.f U ≫ relativeGluingDataMap H H' φ =
+      Spec.map (φ.app (op U)) ≫ (relativeGluingData H).cover.f U :=
+  ι_colimMap _ U
+
+/-- The morphism of glued schemes induced by a morphism of presheaves of rings under the structure
+presheaf lies over `X`. -/
+@[reassoc]
+lemma relativeGluingDataMap_toBase {φ : F ⟶ G} (h : α ≫ φ = β) :
+    relativeGluingDataMap H H' φ ≫ (relativeGluingData H).toBase =
+      (relativeGluingData H').toBase := by
+  subst h
+  refine colimit.hom_ext fun U ↦ ?_
+  -- Composed as terms, since the objects of the cover are the spectra `Spec (F.obj (op U))` only
+  -- after unfolding (`relativeGluingData_cover_X`), which `rw` does not do.
+  exact (relativeGluingData_cover_f_relativeGluingDataMap_assoc H H' φ U _).trans <|
+    (Category.assoc _ _ _).trans <|
+    (congrArg (Spec.map (φ.app (op U)) ≫ ·) (relativeGluingData_cover_f_toBase H U)).trans <|
+    (Spec.map_comp_assoc _ _ _).symm.trans (relativeGluingData_cover_f_toBase H' U).symm
+
+/-- The morphisms of glued schemes induced by morphisms of presheaves of rings compose. -/
+@[reassoc (attr := simp)]
+lemma relativeGluingDataMap_comp (φ : F ⟶ G) (ψ : G ⟶ E) :
+    relativeGluingDataMap H' H'' ψ ≫ relativeGluingDataMap H H' φ =
+      relativeGluingDataMap H H'' (φ ≫ ψ) := by
+  refine colimit.hom_ext fun U ↦ ?_
+  -- Composed as terms for the same reason as in `relativeGluingDataMap_toBase`.
+  exact (relativeGluingData_cover_f_relativeGluingDataMap_assoc H' H'' ψ U _).trans <|
+    (Category.assoc _ _ _).trans <|
+    (congrArg (Spec.map (ψ.app (op U)) ≫ ·)
+      (relativeGluingData_cover_f_relativeGluingDataMap H H' φ U)).trans <|
+    (Spec.map_comp_assoc _ _ _).symm.trans
+      (relativeGluingData_cover_f_relativeGluingDataMap H H'' (φ ≫ ψ) U).symm
+
+/-- The morphism of glued schemes induced by the identity is the identity. -/
+@[simp]
+lemma relativeGluingDataMap_id :
+    relativeGluingDataMap H H (𝟙 F) = 𝟙 (relativeGluingData H).glued := by
+  refine colimit.hom_ext fun U ↦ ?_
+  refine (relativeGluingData_cover_f_relativeGluingDataMap H H (𝟙 F) U).trans ?_
+  rw [NatTrans.id_app, Spec.map_id]
+  exact (Category.id_comp _).trans (Category.comp_id _).symm
+
+end Map
 
 end RelativeGluingData
 

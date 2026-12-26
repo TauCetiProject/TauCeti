@@ -72,6 +72,8 @@ group of level `m` is cyclic, so every intermediate field of level `m` is the le
   to level `n`, for `n ∣ m`, along the power map `TauCeti.rootsOfUnityPowOfDvd`.
 * `TauCeti.puiseuxField.levelKummer_injective`: distinct roots of unity give distinct Kummer
   automorphisms.
+* `TauCeti.puiseuxField.levelKummer_apply_injective`: distinct roots of unity move a generator of
+  level `d` to distinct series.
 * `TauCeti.puiseuxField.levelKummer_mem_fixingSubgroup_restrict_iff`: the Kummer automorphism of
   level `m` attached to `η` fixes level `n` exactly when `η ^ (m / n) = 1`.
 * `TauCeti.puiseuxField.levelKummer_apply_eq_self_iff` and
@@ -79,6 +81,8 @@ group of level `m` is cyclic, so every intermediate field of level `m` is the le
   unity `ω`, the series of level `m` fixed by `ω` are those of level `n`.
 * `TauCeti.puiseuxField.fixingSubgroup_restrict_eq_zpowers_levelKummer`: the automorphisms of
   level `m` fixing level `n` are the powers of `ω`.
+* `TauCeti.puiseuxField.zpowers_levelKummer_eq_top`: a primitive `d`-th root of unity gives a
+  generator of the automorphism group of level `d`.
 * `TauCeti.puiseuxField.eq_restrict_level_of_finrank_eq`: with a primitive `d`-th root of unity in
   `K`, an intermediate field of level `d` of degree `e` is level `e`.
 -/
@@ -300,6 +304,18 @@ theorem levelKummer_injective : Function.Injective (levelKummer K d) := by
     ((algebraMap K⸨X⸩ (level K d)).injective (h.trans (map_one _).symm) |>.trans (map_one _).symm)
   exact Subtype.ext (Units.ext h')
 
+/-- If a series `x` of level `d` generates level `d` over `K⸨X⸩`, then distinct `d`-th roots of
+unity move `x` to distinct series under the Kummer automorphisms of level `d`: an automorphism of
+level `d` fixing a generator is the identity. -/
+theorem levelKummer_apply_injective {x : level K d}
+    (hx : IntermediateField.adjoin K⸨X⸩ {(x : puiseuxField K)} = level K d) :
+    Function.Injective fun η : rootsOfUnity d K ↦ levelKummer K d η x := by
+  intro η η' h
+  refine levelKummer_injective (AlgEquiv.coe_toAlgHom_injective <|
+    IntermediateField.algHom_ext_of_eq_adjoin K⸨X⸩ hx.symm ?_)
+  rintro y rfl
+  exact h
+
 /-- **Restriction of Kummer automorphisms.** For `n ∣ m`, the Kummer automorphism of level `m`
 attached to `η` restricts on level `n` to the Kummer automorphism attached to `η ^ (m / n)`. -/
 theorem levelKummer_inclusion {n m : ℕ+} (h : n ∣ m) (η : rootsOfUnity m K) (x : level K n) :
@@ -396,6 +412,21 @@ theorem fixingSubgroup_restrict_eq_zpowers_levelKummer (h : n ∣ m) {ω : roots
       Subgroup.zpowers (levelKummer K m ω) := by
   have : FiniteDimensional K⸨X⸩ (level K m) := (levelPowerBasis K m).finite
   rw [← fixedField_zpowers_levelKummer h hω, IntermediateField.fixingSubgroup_fixedField]
+
+/-- The Kummer automorphism attached to a primitive `d`-th root of unity generates the automorphism
+group of level `d` over `K⸨X⸩`. -/
+theorem zpowers_levelKummer_eq_top {ζ : rootsOfUnity d K} (hζ : IsPrimitiveRoot (ζ : Kˣ) d) :
+    Subgroup.zpowers (levelKummer K d ζ) = ⊤ := by
+  -- These are the automorphisms fixing level one, which is `K⸨X⸩`.
+  rw [← fixingSubgroup_restrict_eq_zpowers_levelKummer (one_dvd d) (by simpa using hζ), eq_top_iff]
+  intro σ _
+  rw [IntermediateField.mem_fixingSubgroup_iff]
+  intro x hx
+  rw [IntermediateField.mem_restrict, level_one, IntermediateField.mem_bot] at hx
+  obtain ⟨f, hf⟩ := hx
+  have hx' : algebraMap K⸨X⸩ (level K d) f = x :=
+    Subtype.ext ((IntermediateField.coe_algebraMap_apply _ f).trans hf)
+  rw [← hx', σ.commutes]
 
 end FixedField
 

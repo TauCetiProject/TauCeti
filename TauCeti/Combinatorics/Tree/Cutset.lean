@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tree.LocallyFinite
-import Mathlib.Order.KonigLemma
+import TauCeti.Order.KonigLemma
 
 /-!
 # Rays and cutsets of a locally finite plane tree
@@ -29,7 +29,7 @@ contains a finite one.
 ## Main statements
 
 * `TauCeti.LocallyFiniteTree.exists_isRay_forall_mem`: an infinite prefix-closed set of vertices
-  contains a ray, by Mathlib's König lemma for inverse systems.
+  contains a ray.
 * `TauCeti.LocallyFiniteTree.exists_isRay_apply_length_eq_iff`: a ray goes through the address `x`
   exactly when the subtree at `x` is infinite.
 * `TauCeti.LocallyFiniteTree.subsingleton_setOf_isRay_iff_forall_isFinite`: a tree has at most one
@@ -37,6 +37,8 @@ contains a finite one.
 * `TauCeti.LocallyFiniteTree.exists_isRay_iff`: König's lemma.
 * `TauCeti.LocallyFiniteTree.subsingleton_setOf_isRay_iff`: a tree has at most one ray exactly when
   it is finite or has exactly one ray.
+* `TauCeti.LocallyFiniteTree.IsCutset.child`: a cutset that does not contain a given child of the
+  root restricts to a cutset of the subtree at that child.
 * `TauCeti.LocallyFiniteTree.IsCutset.exists_level`: a cutset cuts off a whole generation.
 * `TauCeti.LocallyFiniteTree.IsCutset.exists_finite_subset`: a cutset contains a finite cutset.
 * `TauCeti.LocallyFiniteTree.isCutset_empty_iff`: the empty set is a cutset exactly when the tree
@@ -111,37 +113,40 @@ theorem IsRay.injective (hr : T.IsRay r) : Function.Injective r := fun m n h ↦
 
 variable (T) in
 /-- **König's lemma for prefix-closed sets.** An infinite set of vertices that is closed under
-prefixes contains a ray. This is Mathlib's König lemma for inverse systems
-(`exists_seq_forall_proj_of_forall_finite`), applied to the finite sets of elements of each
-length, with truncation as the projections. -/
+prefixes contains a ray. -/
 theorem exists_isRay_forall_mem {U : Set (List ℕ)} (hU : ∀ x ∈ U, T.IsVertex x)
     (hpre : ∀ ⦃x y⦄, x <+: y → y ∈ U → x ∈ U) (hinf : U.Infinite) :
     ∃ r, T.IsRay r ∧ ∀ n, r n ∈ U := by
-  -- the elements of `U` of length `i`: finitely many, and at least one since `U` is infinite
-  let α : ℕ → Type := fun i ↦ {x // x ∈ U ∧ x.length = i}
-  have hlev : ∀ i, {x | x ∈ U ∧ x.length = i}.Finite := fun i ↦
-    (T.finite_setOf_isVertex_length i).subset fun x hx ↦ ⟨hU x hx.1, hx.2⟩
-  have : ∀ i, Finite (α i) := fun i ↦ (hlev i).to_subtype
-  have : ∀ i, Nonempty (α i) := by
-    intro i
-    obtain ⟨y, hy, hyi⟩ : ∃ y ∈ U, i ≤ y.length := by
-      by_contra! h
-      exact hinf ((T.finite_setOf_isVertex_length_le i).subset fun y hy ↦ ⟨hU y hy, (h y hy).le⟩)
-    exact ⟨⟨y.take i, hpre (List.take_prefix i y) hy, by simp [hyi]⟩⟩
-  obtain ⟨f, hf⟩ := exists_seq_forall_proj_of_forall_finite (α := α)
-    (fun {i _} hij b ↦ ⟨b.val.take i, hpre (List.take_prefix i _) b.property.1,
-      by simp [b.property.2, hij]⟩)
-    (fun i a ↦ Subtype.ext (List.take_of_length_le a.property.2.le))
-    (fun i j k hij hjk a ↦ Subtype.ext (by simp [List.take_take, min_eq_left hij]))
-    (fun _ _ ↦ Set.toFinite _)
-  have hfn : ∀ n, (f (n + 1)).val.take n = (f n).val := fun n ↦
-    congrArg Subtype.val (hf (Nat.le_succ n))
-  refine ⟨fun n ↦ (f n).val, isRay_iff.2 ⟨List.length_eq_zero_iff.1 (f 0).property.2,
-    fun n ↦ ⟨hU _ (f (n + 1)).property.1, ?_⟩⟩, fun n ↦ (f n).property.1⟩
+  obtain ⟨g, hmem, hlen, htake⟩ := TauCeti.exists_seq_take_eq_of_prefix_closed hpre
+    (fun i ↦ (T.finite_setOf_isVertex_length i).subset fun x hx ↦ ⟨hU x hx.1, hx.2⟩) hinf
+  refine ⟨g, isRay_iff.2 ⟨List.length_eq_zero_iff.1 (hlen 0),
+    fun n ↦ ⟨hU _ (hmem (n + 1)), ?_⟩⟩, hmem⟩
   -- the term of length `n + 1` is the term of length `n` followed by its last letter
-  obtain ⟨j, hj⟩ : ∃ j, (f (n + 1)).val.drop n = [j] :=
-    List.length_eq_one_iff.1 (by simp [(f (n + 1)).property.2])
-  exact ⟨j, by rw [← hfn n, ← hj, List.take_append_drop]⟩
+  obtain ⟨j, hj⟩ : ∃ j, (g (n + 1)).drop n = [j] :=
+    List.length_eq_one_iff.1 (by simp [hlen (n + 1)])
+  exact ⟨j, by rw [← htake (Nat.le_succ n), ← hj, List.take_append_drop]⟩
+
+/-- A ray of the subtree at a child `[j]` of the root gives a ray of the tree through `[j]`: put the
+letter `j` in front of every term, and start at the root. -/
+theorem IsRay.cons {j : ℕ} (hr : (T.child j).IsRay r) :
+    T.IsRay fun n ↦ (j :: r n).take n := by
+  have htake (n : ℕ) : (j :: r (n + 1)).take (n + 1) = j :: r n := by
+    rw [List.take_succ_cons, hr.take_apply n.le_succ]
+  -- The first letter of the ray is a child of the root of the subtree, so `[j]` is a vertex.
+  have hj : T.IsVertex [j] := by
+    obtain ⟨k, hk⟩ := hr.exists_apply_succ 0
+    have h := hr.isVertex (0 + 1)
+    rw [hk, hr.apply_zero, List.nil_append, isVertex_singleton, rootDegree_child] at h
+    exact isVertex_of_val_ne_zero (by omega)
+  obtain ⟨hj1, hj2⟩ := isVertex_singleton.1 hj
+  refine isRay_iff.2 ⟨List.take_zero, fun n ↦ ?_⟩
+  rw [htake]
+  refine ⟨isVertex_cons.2 ⟨hj1, hj2, hr.isVertex n⟩, ?_⟩
+  cases n with
+  | zero => exact ⟨j, by simp [hr.apply_zero]⟩
+  | succ n =>
+    obtain ⟨k, hk⟩ := hr.exists_apply_succ n
+    exact ⟨k, by rw [htake, hk, List.cons_append]⟩
 
 /-- If only finitely many vertices of `T` do not extend `x`, then every ray of `T` goes through
 `x`. -/
@@ -269,6 +274,17 @@ variable (T) in
 theorem isCutset_empty_iff : T.IsCutset ∅ ↔ T.IsFinite := by
   rw [isCutset_iff, ← not_not (a := T.IsFinite), ← exists_isRay_iff]
   simp
+
+/-- A cutset `C` that does not contain the child `[j]` of the root restricts to a cutset of the
+subtree at `[j]`. -/
+theorem IsCutset.child (hC : T.IsCutset C) {j : ℕ} (hj : [j] ∉ C) :
+    (T.child j).IsCutset {u | j :: u ∈ C} := by
+  refine isCutset_iff.2 ⟨fun u hu ↦ ⟨(isVertex_cons.1 (hC.isVertex hu)).2.2, ?_⟩, fun r hr ↦ ?_⟩
+  · rintro rfl
+    exact hj hu
+  · obtain ⟨n, hn0, hn⟩ := hC.exists_pos_apply_mem hr.cons
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn0.ne'
+    exact ⟨n, by rwa [List.take_succ_cons, hr.take_apply n.le_succ] at hn⟩
 
 /-- **A cutset cuts off a whole generation.** For a cutset `C` there is a depth `N` such that every
 vertex of depth `N` has a non-root prefix of length at most `N` in `C`. This is the compactness of

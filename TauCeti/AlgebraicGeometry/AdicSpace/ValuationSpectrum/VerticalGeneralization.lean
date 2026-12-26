@@ -64,6 +64,8 @@ archimedean.
   `W ⊆ O` of a field, the point of `O` is a generization of the point of `W`.
 * `TauCeti.ValuationSpectrum.ofValuation_valuation_specializes_iff`: conversely, over a field
   this is the only way one such point specializes to another.
+* `TauCeti.ValuationSpectrum.specializes_iff_valuationSubring_le`: over a field, `v ⤳ w` if and
+  only if the valuation subring of `w` is contained in that of `v`.
 * `TauCeti.ValuationSpectrum.comap_ofValuation_coarsenByUnits_eq`: a vertical generization of the
   pullback of `ofValuation w` is the pullback of a coarsening of `w`.
 * `TauCeti.ValuationSpectrum.exists_specializes_comap_eq`: vertical generizations lift along ring
@@ -121,6 +123,15 @@ theorem ofValuation_valuation_specializes_iff {K : Type*} [Field K] {O W : Valua
     (by rw [vle_ofValuation, map_one, W.valuation_le_one_iff]; exact ha)
     (by simp)
   rwa [vle_ofValuation, map_one, O.valuation_le_one_iff] at hle
+
+/-- **Specialization over a field is reverse inclusion of valuation subrings.** A point `v` of
+`Spv K` specializes to `w`, that is, `w` lies in the closure of `v`, if and only if the valuation
+subring of `w` is contained in that of `v`. -/
+theorem specializes_iff_valuationSubring_le {K : Type*} [Field K] {v w : Spv K} :
+    v ⤳ w ↔ w.valuation.valuationSubring ≤ v.valuation.valuationSubring := by
+  have h := ofValuation_valuation_specializes_iff (O := v.valuation.valuationSubring)
+    (W := w.valuation.valuationSubring)
+  rwa [ofValuation_valuationSubring_valuation, ofValuation_valuationSubring_valuation] at h
 
 /-! ### The vertical generizations of a single point -/
 
