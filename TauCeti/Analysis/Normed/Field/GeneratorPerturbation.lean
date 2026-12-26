@@ -399,9 +399,16 @@ algebraically independent set. -/
 theorem isTopAlgIndependent_range_of_norm_sub_lt {K L ι : Type*} [Field K] [NormedField L]
     [IsUltrametricDist L] [IsAlgClosed L] [Algebra K L] {x y : ι → L}
     (h : ∀ i, ‖y i - x i‖ < algebraicRadius (adjoin K (x '' {i}ᶜ)) (x i)) :
-    IsTopAlgIndependent K (Set.range y) :=
-  (isTopAlgIndependent_range_iff_forall_algebraicRadius_pos
-    (injective_of_norm_sub_lt_algebraicRadius (M := L) h)).mpr (radius_pos_right (M := L) h)
+    IsTopAlgIndependent K (Set.range y) := by
+  -- The lemmas below are stated for `L` inside an ambient field `M`; here `M = L`.
+  have h' : ∀ i, ‖y i - x i‖ <
+      algebraicRadius (adjoin K (x '' {i}ᶜ)) (algebraMap L L (x i)) := by
+    simpa only [Algebra.algebraMap_self_apply] using h
+  have hpos : ∀ i, 0 < algebraicRadius (adjoin K (y '' {i}ᶜ)) (algebraMap L L (y i)) :=
+    radius_pos_right h'
+  simp only [Algebra.algebraMap_self_apply] at hpos
+  exact (isTopAlgIndependent_range_iff_forall_algebraicRadius_pos
+    (injective_of_norm_sub_lt_algebraicRadius h')).mpr hpos
 
 end TopAlgIndependent
 
