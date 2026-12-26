@@ -13,9 +13,9 @@ import TauCeti.Analysis.Sobolev.LipschitzDomain.RellichKondrachov
 # The Fredholm alternative for the mixed problem
 
 Let `Ω` be an open set, `Γ` a set, typically a part of the boundary, and
-`L u = -∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` a divergence-form operator with bounded energy form `B`
-(`TauCeti.PDE.energyFormH1`). The weak mixed problem asks, for `g ∈ H¹(Ω)` and
-`ℓ ∈ (H¹_Γ(Ω))*`, for `u ∈ H¹(Ω)` with
+`L u = -∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` a divergence-form operator whose energy density is
+essentially bounded, with energy form `B` (`TauCeti.PDE.energyFormH1`). The weak mixed problem asks,
+for `g ∈ H¹(Ω)` and `ℓ ∈ (H¹_Γ(Ω))*`, for `u ∈ H¹(Ω)` with
 
 `u - g ∈ H¹_Γ(Ω)` and `B(u, v) = ℓ v` for every `v ∈ H¹_Γ(Ω)`,
 

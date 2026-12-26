@@ -14,9 +14,9 @@ public import TauCeti.Analysis.Sobolev.RellichKondrachov
 /-!
 # The Fredholm alternative for the Dirichlet problem
 
-Let `B` be the bounded energy form of a divergence-form operator on `H¹₀(Ω)`, and first suppose
-that `B` is coercive.  Shifting its mass coefficient by a constant `-κ` changes the weak
-equation to
+Let `B` be the energy form on `H¹₀(Ω)` of a divergence-form operator whose energy density is
+essentially bounded, and first suppose that `B` is coercive.  Shifting its mass
+coefficient by a constant `-κ` changes the weak equation to
 
 `B(u, v) - κ ⟪u, v⟫_{L²} = ⟪f, v⟫_{L²}`.
 

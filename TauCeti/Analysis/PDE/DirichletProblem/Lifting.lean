@@ -11,10 +11,11 @@ import TauCeti.Analysis.InnerProductSpace.Variational.Lifting
 /-!
 # The Dirichlet solution operator with boundary liftings
 
-For a bounded energy form coercive on `H¹₀(Ω)`, `dirichletSolutionWithLiftingL` sends a pair
-`(g, ℓ)` to the weak solution with boundary lifting `g ∈ H¹(Ω)` and forcing `ℓ ∈ H⁻¹(Ω)`.
-It is a continuous linear map, with bounds in terms of the coercivity constant and the norm
-of the energy form. No boundedness or boundary regularity of the open domain is needed.
+For an essentially bounded energy density whose energy form is coercive on `H¹₀(Ω)`,
+`dirichletSolutionWithLiftingL` sends a pair `(g, ℓ)` to the weak solution with boundary lifting
+`g ∈ H¹(Ω)` and forcing `ℓ ∈ H⁻¹(Ω)`. It is a continuous linear map,
+with bounds in terms of the coercivity constant and the norm of the energy form. No boundedness or
+boundary regularity of the open domain is needed.
 
 The boundary condition is `u - g ∈ H¹₀(Ω)`. In particular, the solution depends only on the
 class of the lifting modulo `H¹₀(Ω)`, not on its values in the interior. The characterization

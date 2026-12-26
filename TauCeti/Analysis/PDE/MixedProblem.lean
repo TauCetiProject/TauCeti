@@ -244,10 +244,10 @@ private theorem add_coe_sub_mem_w1pVanishingOnSubmodule_and_forall_energyFormH1_
   · rw [energyFormH1_add_left hcoeff, ← energyFormH1LVanishingOn_apply hcoeff, hw v,
       add_sub_cancel]
 
-/-- **The mixed problem with datum `g` as a problem in `H¹_Γ(Ω)`.** For `g ∈ H¹(Ω)` and
-`ℓ ∈ (H¹_Γ(Ω))*`, the problem `B(u, ·) = ℓ` on `H¹_Γ(Ω)` with `u - g ∈ H¹_Γ(Ω)` has a solution `u`
-exactly when the problem `B(w, ·) = ℓ - B(g, ·)` has a solution `w ∈ H¹_Γ(Ω)`; the two are related
-by `u = g + w`. -/
+/-- **The mixed problem with datum `g` as a problem in `H¹_Γ(Ω)`.** Let the energy density be
+essentially bounded. For `g ∈ H¹(Ω)` and `ℓ ∈ (H¹_Γ(Ω))*`, the problem `B(u, ·) = ℓ` on `H¹_Γ(Ω)`
+with `u - g ∈ H¹_Γ(Ω)` has a solution `u` exactly when the problem `B(w, ·) = ℓ - B(g, ·)` has a
+solution `w ∈ H¹_Γ(Ω)`; the two are related by `u = g + w`. -/
 theorem exists_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_iff_exists_w1pVanishingOn
     (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (g : W1p mu Omega 2) (ℓ : StrongDual ℝ (W1pVanishingOn mu Omega 2 Γ)) :
@@ -260,10 +260,10 @@ theorem exists_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_iff_exists
     fun ⟨w, hw⟩ => ⟨g + w,
       add_coe_sub_mem_w1pVanishingOnSubmodule_and_forall_energyFormH1_eq hcoeff w hw⟩⟩
 
-/-- **Unique solvability with datum `g`, reduced to `H¹_Γ(Ω)`.** For `g ∈ H¹(Ω)` and
-`ℓ ∈ (H¹_Γ(Ω))*`, the problem `B(u, ·) = ℓ` on `H¹_Γ(Ω)` with `u - g ∈ H¹_Γ(Ω)` has exactly one
-solution `u` exactly when the problem `B(w, ·) = ℓ - B(g, ·)` has exactly one solution
-`w ∈ H¹_Γ(Ω)`. -/
+/-- **Unique solvability with datum `g`, reduced to `H¹_Γ(Ω)`.** Let the energy density be
+essentially bounded. For `g ∈ H¹(Ω)` and `ℓ ∈ (H¹_Γ(Ω))*`, the problem `B(u, ·) = ℓ` on `H¹_Γ(Ω)`
+with `u - g ∈ H¹_Γ(Ω)` has exactly one solution `u` exactly when the problem
+`B(w, ·) = ℓ - B(g, ·)` has exactly one solution `w ∈ H¹_Γ(Ω)`. -/
 theorem existsUnique_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_iff_existsUnique
     (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (g : W1p mu Omega 2) (ℓ : StrongDual ℝ (W1pVanishingOn mu Omega 2 Γ)) :

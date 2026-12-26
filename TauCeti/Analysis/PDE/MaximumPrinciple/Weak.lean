@@ -235,7 +235,8 @@ theorem IsWeakSolutionDirichlet.value_nonpos_of_energy_bound
     mul_nonpos_of_nonpos_of_nonneg hx.1 hx.2)
 
 /-- Homogeneous weak Dirichlet solutions with ordered forcing are ordered almost everywhere
-when the energy form is bounded and has a positive quadratic lower bound on `W^{1,2}_0(Ω)`. -/
+when the energy density is essentially bounded and the energy form has a positive quadratic lower
+bound on `W^{1,2}_0(Ω)`. -/
 theorem IsWeakSolutionDirichlet.value_le_of_energy_bound
     {f g : Lp ℝ 2 (mu.restrict Omega)} {u v : W1p0 mu Omega 2}
     (hu : IsWeakSolutionDirichlet a b c f u) (hv : IsWeakSolutionDirichlet a b c g v)
