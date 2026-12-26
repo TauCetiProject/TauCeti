@@ -12,6 +12,7 @@ public import TauCeti.Statistics.Estimation.HuberScore
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Local
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
@@ -341,17 +342,14 @@ theorem integrable_huberLeastFavorableDensity (ε : ℝ) {k : ℝ} (hk : 0 < k) 
   have hIoi : IntegrableOn (huberLeastFavorableDensity ε k) (Ioi k) :=
     IntegrableOn.congr_fun ((integrableOn_exp_mul_Ioi (neg_lt_zero.2 hk) k).const_mul _)
       (huberLeastFavorableDensity_eqOn_Ioi ε hk).symm measurableSet_Ioi
-  have hIio : IntegrableOn (huberLeastFavorableDensity ε k) (Iio (-k)) := by
-    have h := ((Measure.measurePreserving_neg volume).integrableOn_comp_preimage
-      (Homeomorph.neg ℝ).measurableEmbedding).2 hIoi
-    simpa [Function.comp_def, huberLeastFavorableDensity_neg] using h
-  have hIcc : IntegrableOn (huberLeastFavorableDensity ε k) (Icc (-k) k) :=
+  have hIcc : IntegrableOn (huberLeastFavorableDensity ε k) (Icc 0 k) :=
     (continuous_huberLeastFavorableDensity ε hk.le).continuousOn.integrableOn_Icc
-  have hIic : IntegrableOn (huberLeastFavorableDensity ε k) (Iic k) := by
-    rw [← Iio_union_Icc_eq_Iic (by linarith : -k ≤ k)]
-    exact hIio.union hIcc
-  rw [← integrableOn_univ, ← Iic_union_Ioi (a := k)]
-  exact hIic.union hIoi
+  have hpos : IntegrableOn (huberLeastFavorableDensity ε k) (Ioi 0) :=
+    (hIcc.union hIoi).mono_set (Ioi_subset_Ici_self.trans Ici_subset_Icc_union_Ioi)
+  have heven : (fun x ↦ huberLeastFavorableDensity ε k |x|) = huberLeastFavorableDensity ε k :=
+    funext fun x ↦ by
+      rcases abs_choice x with h | h <;> simp [h]
+  exact heven ▸ TauCeti.MeasureTheory.integrable_comp_abs hpos
 
 /-- For `k > 0`, the total integral of Huber's least favourable density is
 `(1 - ε) (1 - 2 Φ(-k) + 2 φ(k) / k)`. -/

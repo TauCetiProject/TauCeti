@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuo
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 import TauCeti.MeasureTheory.Function.MetricDerivative.Basic
+import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.DivergenceTheorem
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Analysis.Calculus.ContDiff.Basic
@@ -374,16 +375,10 @@ theorem integral_mul_deriv_eq_neg_integral_deriv_mul {A : Type*} [NormedRing A]
     exact h.congr fun a ↦ by simp only [id_eq]; rw [← hsub a 0, sub_sub_cancel]
   have htop0 : f 0 * g 0 + ∫ x in Ioi 0, (f x * g' x + f' x * g x) = 0 :=
     IntegrableAtFilter.eq_zero_of_tendsto ⟨Ioi 0, Ioi_mem_atTop 0, hfg.integrableOn⟩
-      (fun s hs ↦ by
-        rcases mem_atTop_sets.1 hs with ⟨b, hb⟩
-        exact eq_top_mono (measure_mono (show Ici b ⊆ s from hb)) Real.volume_Ici)
-      htop
+      (fun _ ↦ volume_eq_top_of_mem_atTop) htop
   have hbot0 : f 0 * g 0 - ∫ x in Iic 0, (f x * g' x + f' x * g x) = 0 :=
     IntegrableAtFilter.eq_zero_of_tendsto ⟨Iic 0, Iic_mem_atBot 0, hfg.integrableOn⟩
-      (fun s hs ↦ by
-        rcases mem_atBot_sets.1 hs with ⟨a, ha⟩
-        exact eq_top_mono (measure_mono (show Iic a ⊆ s from ha)) Real.volume_Iic)
-      hbot
+      (fun _ ↦ volume_eq_top_of_mem_atBot) hbot
   have htot : ∫ x, (f x * g' x + f' x * g x) = 0 := by
     rw [← intervalIntegral.integral_Iic_add_Ioi (b := 0) hsum.integrableOn hsum.integrableOn,
       (sub_eq_zero.1 hbot0).symm, eq_neg_of_add_eq_zero_right htop0, add_neg_cancel]
