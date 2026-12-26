@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.HomogeneousCoordinates
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Coordinate.FieldPoint
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Coordinate.Section
 public import TauCeti.NumberTheory.Height.LineBundle.WeilHeight
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.TensorProduct
@@ -30,7 +31,7 @@ over `K` computes the Weil height of `f^* 𝒪(d)`
 
 public section
 
-open CategoryTheory AlgebraicGeometry MonoidalCategory
+open CategoryTheory AlgebraicGeometry
 
 universe u
 
@@ -76,46 +77,6 @@ theorem projectiveSpaceHeight_eq_sectionsHeight {X : Scheme.{u}} (L : Invertible
   rw [hy]
   exact L.isHomogeneousCoordinates_comp_projectiveMap c hs hv
 
-omit [Finite ι] in
-/-- The functions on `Spec Ω` given by the coordinates of a nonzero vector have no common zero. -/
-private theorem iSup_nonvanishingLocus_ΓSpecIso_inv_eq_top {v : ι → Ω} (hv : v ≠ 0) :
-    ⨆ i, (𝟙_ (InvertibleSheaf (Spec (.of Ω)))).obj.nonvanishingLocus
-      ((Scheme.ΓSpecIso (.of Ω)).inv (v i)) = ⊤ := by
-  obtain ⟨i, hi⟩ := Function.ne_iff.mp hv
-  refine InvertibleSheaf.iSup_nonvanishingLocus_tensorUnit_eq_top (top_unique (le_iSup_of_le i ?_))
-  exact ((Spec (.of Ω)).basicOpen_of_isUnit
-    ((IsUnit.mk0 _ hi).map (Scheme.ΓSpecIso (.of Ω)).inv.hom)).ge
-
-/-- **The point `[v]` of projective space.** For a nonzero vector `v` over `Ω`, the point of
-`Proj K[X_i | i ∈ ι]` over `K` with values in `Ω` and homogeneous coordinates `v`
-(`TauCeti.AlgebraicGeometry.isHomogeneousCoordinates_projectiveSpacePoint`). -/
-noncomputable def projectiveSpacePoint (v : ι → Ω) (hv : v ≠ 0) : SpecPoints K ℙ Ω :=
-  Over.homMk ((𝟙_ (InvertibleSheaf (Spec (.of Ω)))).projectiveMap
-      (fun i ↦ (Scheme.ΓSpecIso (.of Ω)).inv (v i))
-      ((Scheme.ΓSpecIso (.of K)).inv ≫
-        (Spec.map (CommRingCat.ofHom (algebraMap K Ω))).appTop).hom
-      (iSup_nonvanishingLocus_ΓSpecIso_inv_eq_top Ω hv))
-    (InvertibleSheaf.projectiveMap_appTop_toSpecCoeff _ _ _ _)
-
-omit [Finite ι] [Height.GeneralizedGlobalField K] [Algebra.IsAlgebraic K Ω] in
-/-- The coordinates of `v` are homogeneous coordinates of the point `[v]`. -/
-theorem isHomogeneousCoordinates_projectiveSpacePoint (v : ι → Ω) (hv : v ≠ 0) :
-    (projectiveSpacePoint K Ω v hv).toHom.IsHomogeneousCoordinates
-      (Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule ι K) 1)
-      (Proj.polynomialCoordinateSection ⊤) fun i ↦ (Scheme.ΓSpecIso (.of Ω)).inv (v i) := by
-  have h := (𝟙_ (InvertibleSheaf (Spec (.of Ω)))).isHomogeneousCoordinates_comp_projectiveMap
-    ((Scheme.ΓSpecIso (.of K)).inv ≫ (Spec.map (CommRingCat.ofHom (algebraMap K Ω))).appTop).hom
-    (iSup_nonvanishingLocus_ΓSpecIso_inv_eq_top Ω hv)
-    (Scheme.Hom.isHomogeneousCoordinates_appTop (𝟙 (Spec (.of Ω)))
-      fun i ↦ (Scheme.ΓSpecIso (.of Ω)).inv (v i))
-  rw [Category.id_comp] at h
-  convert h using 1
-  -- The point `[v]` is defined as this projective map.
-  · rfl
-  · funext i
-    exact (congrArg (fun g : Γ(Spec (.of Ω), ⊤) ⟶ Γ(Spec (.of Ω), ⊤) ↦ g _)
-      Scheme.Hom.id_appTop).symm
-
 /-- The height of the point `[v]` is the normalized height of the vector `v`. -/
 @[simp]
 theorem projectiveSpaceHeight_projectiveSpacePoint (v : ι → Ω) (hv : v ≠ 0) :
@@ -135,11 +96,10 @@ theorem weilHeight_twistingSheaf (d : ℤ) :
     MvPolynomial.X_mem_homogeneousSubmodule (Proj.iSup_basicOpen_X_eq_top K ι) d
   rw [h, ofMul_zpow, map_zsmul]
   congr 1
-  refine weilHeight_mk K Ω
+  exact weilHeight_mk K Ω
     ⟨Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule ι K) 1, inferInstance⟩
-    (s := Proj.polynomialCoordinateSection ⊤) ?_
-  simp only [Proj.nonvanishingLocus_polynomialCoordinateSection, top_inf_eq]
-  exact Proj.iSup_basicOpen_X_eq_top K ι
+    (s := Proj.polynomialCoordinateSection ⊤)
+    Proj.iSup_nonvanishingLocus_polynomialCoordinateSection_eq_top
 
 /-- **The Weil height of a line bundle pulled back from projective space.** For a morphism
 `f : X ⟶ ℙ` over `K` from a projective scheme over `K`, the Weil height of `f^* 𝒪(d)` is the class
@@ -151,7 +111,7 @@ theorem weilHeight_pullback_twistingSheaf {X : Scheme.{u}} [X.Over (Spec (.of K)
         ⟨Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule ι K) d, inferInstance⟩))) =
       d • HeightClass.mk fun x : SpecPoints K X Ω ↦
         projectiveSpaceHeight K Ω (x ≫ f.asOver (Spec (.of K))) := by
-  rw [weilHeight_pullback, weilHeight_twistingSheaf, map_zsmul, HeightClass.pullback_mk]
-  rfl
+  rw [weilHeight_pullback, weilHeight_twistingSheaf, map_zsmul, HeightClass.pullback_mk,
+    Function.comp_def]
 
 end TauCeti.AlgebraicGeometry

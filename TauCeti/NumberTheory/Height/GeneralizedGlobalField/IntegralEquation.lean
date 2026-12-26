@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.NormalizedHeigh
 import TauCeti.FieldTheory.IntermediateField.Algebraic
 import TauCeti.NumberTheory.Height.Basic
 import TauCeti.NumberTheory.Height.GeneralizedGlobalField.BaseChange
+import TauCeti.RingTheory.MvPolynomial.Abv.Eval
 import TauCeti.RingTheory.Polynomial.Abv.Root
 
 /-!
@@ -48,40 +49,6 @@ public section
 open Polynomial Finset
 
 namespace TauCeti
-
-/-- The value of a polynomial over `K` at a point whose coordinates have absolute value at most one
-is at most the number of monomials times a bound for the coefficients. -/
-private theorem apply_aeval_le_card_mul {σ K F : Type*} [Field K] [Field F] [Algebra K F]
-    (w : AbsoluteValue F ℝ) (p : MvPolynomial σ K) {a : σ → F} (ha : ∀ l, w (a l) ≤ 1) {A : ℝ}
-    (hA : ∀ m ∈ p.support, w (algebraMap K F (p.coeff m)) ≤ A) :
-    w (MvPolynomial.aeval a p) ≤ #p.support * A := by
-  rw [MvPolynomial.aeval_def, MvPolynomial.eval₂_eq, ← nsmul_eq_mul]
-  refine (w.sum_le _ _).trans (sum_le_card_nsmul _ _ _ fun m hm ↦ ?_)
-  rw [w.map_mul, map_prod]
-  refine (mul_le_of_le_one_right (w.nonneg _)
-    (prod_le_one₀ (fun l _ ↦ w.nonneg _) fun l _ ↦ ?_)).trans (hA m hm)
-  rw [w.map_pow]
-  exact pow_le_one₀ (w.nonneg _) (ha l)
-
-/-- The value of a polynomial over `K` at a point whose coordinates have nonarchimedean absolute
-value at most one is bounded by the coefficients. -/
-private theorem apply_aeval_le_of_isNonarchimedean {σ K F : Type*} [Field K] [Field F]
-    [Algebra K F] {w : AbsoluteValue F ℝ} (hw : IsNonarchimedean w) (p : MvPolynomial σ K)
-    {a : σ → F} (ha : ∀ l, w (a l) ≤ 1) {A : ℝ} (h0 : 0 ≤ A)
-    (hA : ∀ m ∈ p.support, w (algebraMap K F (p.coeff m)) ≤ A) :
-    w (MvPolynomial.aeval a p) ≤ A := by
-  rcases eq_or_ne p 0 with rfl | hp
-  · simpa using h0
-  rw [MvPolynomial.aeval_def, MvPolynomial.eval₂_eq]
-  obtain ⟨m, hm, hle⟩ := hw.finset_image_add_of_nonempty
-    (fun m ↦ algebraMap K F (p.coeff m) * ∏ i ∈ m.support, a i ^ m i)
-    (MvPolynomial.support_nonempty.mpr hp)
-  refine hle.trans ?_
-  rw [w.map_mul, map_prod]
-  refine (mul_le_of_le_one_right (w.nonneg _)
-    (prod_le_one₀ (fun l _ ↦ w.nonneg _) fun l _ ↦ ?_)).trans (hA m hm)
-  rw [w.map_pow]
-  exact pow_le_one₀ (w.nonneg _) (ha l)
 
 /-- **Uniform local comparison from integral equations.** Let `P i j` be finitely many monic
 polynomials over the polynomial ring `K[X_l : l ∈ ι]`. There are a finite set `S` of elements of `K`
@@ -132,7 +99,7 @@ theorem exists_iSup_abv_le_of_monic {K ι κ : Type*} [Field K] [Finite ι] [Fin
   · have hsum : ∑ k ∈ range (P i j).natDegree,
         w ((MvPolynomial.aeval fun l ↦ x l / x i : _ →ₐ[K] F).toRingHom ((P i j).coeff k)) ≤
           N * (G / w (x i)) := by
-      refine (sum_le_sum fun k hk ↦ apply_aeval_le_card_mul w ((P i j).coeff k) ha
+      refine (sum_le_sum fun k hk ↦ w.apply_aeval_le_card_support_mul ha
         (hcoeff j k (mem_range.mp hk))).trans ?_
       rw [← sum_mul, ← Nat.cast_sum]
       refine mul_le_mul_of_nonneg_right (Nat.cast_le.mpr ?_) (zero_le_one.trans hA)
@@ -144,7 +111,7 @@ theorem exists_iSup_abv_le_of_monic {K ι κ : Type*} [Field K] [Finite ι] [Fin
     have := w.apply_le_of_monic_of_eval₂_eq_zero (hP i j) (h i j hxi0) hN hsum
     rwa [map_div₀, ← mul_div_assoc, div_le_div_iff_of_pos_right hxi] at this
   · have := hw.apply_le_of_monic_of_eval₂_eq_zero (hP i j) (h i j hxi0) hA fun k hk ↦
-      apply_aeval_le_of_isNonarchimedean hw _ ha (zero_le_one.trans hA) (hcoeff j k hk)
+      hw.apply_aeval_le_of_forall_apply_le_one ha (zero_le_one.trans hA) (hcoeff j k hk)
     rwa [map_div₀, div_le_div_iff_of_pos_right hxi] at this
 
 end TauCeti

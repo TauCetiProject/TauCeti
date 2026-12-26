@@ -64,10 +64,11 @@ the quotient of a section by `s i`, times `v i`.
   coordinate `v i` is not zero.
 * `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.span_range_eq_top`,
   `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.exists_isUnit`,
-  `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.exists_isUnit_of_isLocalRing`: for
+  `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.exists_isUnit_of_isLocalRing`,
+  `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.ΓSpecIso_hom_comp_ne_zero`: for
   sections without common zero, the coordinates of a point on an affine scheme generate the unit
   ideal, and one of them is a unit when the ring of functions is local, in particular for a point
-  with values in a local ring.
+  with values in a local ring; so the vector of the coordinates in the local ring is not zero.
 * `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.exists_normalized_of_field`: for sections
   without common zero, a point with values in a field has coordinates that are each zero or a unit,
   one of them `1`, using `AlgebraicGeometry.Scheme.ΓSpec_eq_zero_or_isUnit` (every global function
@@ -378,6 +379,15 @@ theorem exists_isUnit_of_isLocalRing {R : Type u} [CommRing R] [IsLocalRing R]
   have : IsLocalRing Γ(Spec (.of R), ⊤) :=
     .of_surjective' _ (Scheme.ΓSpecIso (.of R)).commRingCatIsoToRingEquiv.symm.surjective
   h.exists_isUnit hs
+
+/-- If the sections have no common zero, the homogeneous coordinates of a point with values in a
+local ring `R`, for instance a field, are not all zero in `R`. -/
+theorem ΓSpecIso_hom_comp_ne_zero {R : Type u} [CommRing R] [IsLocalRing R]
+    {x : Spec (.of R) ⟶ X} {v : ι → Γ(Spec (.of R), ⊤)} (h : x.IsHomogeneousCoordinates M s v)
+    (hs : ⨆ i, M.nonvanishingLocus (s i) = ⊤) :
+    (fun i ↦ (Scheme.ΓSpecIso (.of R)).hom (v i)) ≠ 0 := by
+  obtain ⟨i, hi⟩ := h.exists_isUnit_of_isLocalRing hs
+  exact fun h0 ↦ (hi.map (Scheme.ΓSpecIso (.of R)).hom.hom).ne_zero (congrFun h0 i)
 
 /-- **Normalized coordinates at a point with values in a field.** If the sections have no common
 zero, a point with values in a field has homogeneous coordinates that are each zero or a unit,

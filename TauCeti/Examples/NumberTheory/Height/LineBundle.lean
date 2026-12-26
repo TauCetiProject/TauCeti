@@ -7,14 +7,15 @@ module
 
 public import Mathlib.NumberTheory.Height.NumberField
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Presentation
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Coordinate.Point
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Ample
+public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 public import TauCeti.NumberTheory.Height.LineBundle.ProjectiveSpace
 
 /-!
 # Tests of Weil heights of line bundles
 
-* Over `ℚ`, the Weil height of `𝒪(2)` on the projective line has a representative whose value at
-  `[1 : 2]` is `2 log 2`.
+* Over `ℚ`, twice the height `h_ℚ` on the projective line represents the Weil height of `𝒪(2)`, and
+  its value at `[1 : 2]` is `2 log 2`.
 * On points of projective space with coordinates in `K`, the height is the height of `K`.
 * Scaling the coordinates by `2` does not change the height of a point.
 * The line bundle `𝒪(-1)` on projective space has a presentation as a quotient of globally generated
@@ -64,16 +65,16 @@ example : weilHeight K Ω (Additive.ofMul (LineBundleClass.mk
     -HeightClass.mk (projectiveSpaceHeight K Ω (ι := ι)) := by
   rw [weilHeight_twistingSheaf, neg_one_zsmul]
 
-/-- **Check.** Over `ℚ`, the Weil height of `𝒪(2)` on the projective line has a representative whose
-value at the point `[1 : 2]` is `2 log 2`. -/
+/-- **Check.** Over `ℚ`, the function `2 h_ℚ` on the points of the projective line represents the
+Weil height of `𝒪(2)`, and its value at the point `[1 : 2]` is `2 log 2`. -/
 example :
-    ∃ h : SpecPoints ℚ (Proj (MvPolynomial.homogeneousSubmodule (Fin 2) ℚ)) (AlgebraicClosure ℚ) →
-        ℝ,
-      HeightClass.mk h = weilHeight ℚ (AlgebraicClosure ℚ) (Additive.ofMul (LineBundleClass.mk
-        ⟨Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule (Fin 2) ℚ) 2, inferInstance⟩)) ∧
-      h (projectiveSpacePoint ℚ (AlgebraicClosure ℚ) ![1, 2]
-        fun h ↦ one_ne_zero (congrFun h 0)) = 2 * Real.log 2 := by
-  refine ⟨(2 : ℝ) • projectiveSpaceHeight ℚ (AlgebraicClosure ℚ), ?_, ?_⟩
+    HeightClass.mk ((2 : ℝ) • projectiveSpaceHeight ℚ (AlgebraicClosure ℚ)) =
+        weilHeight ℚ (AlgebraicClosure ℚ) (Additive.ofMul (LineBundleClass.mk
+          ⟨Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule (Fin 2) ℚ) 2, inferInstance⟩)) ∧
+      ((2 : ℝ) • projectiveSpaceHeight ℚ (AlgebraicClosure ℚ))
+        (projectiveSpacePoint ℚ (AlgebraicClosure ℚ) ![1, 2]
+          fun h ↦ one_ne_zero (congrFun h 0)) = 2 * Real.log 2 := by
+  constructor
   · rw [weilHeight_twistingSheaf, ← Int.cast_smul_eq_zsmul ℝ, ← Submodule.Quotient.mk_smul,
       Int.cast_ofNat]
   · have h : (![1, 2] : Fin 2 → AlgebraicClosure ℚ) =
@@ -93,16 +94,6 @@ section Trivial
 
 variable (K : Type u) [Field K]
 
-/-- The structure morphism of `Spec K` over `K` is the identity. -/
-theorem spec_over_self : (Spec (.of K) ↘ Spec (.of K)) = 𝟙 _ :=
-  Spec.map_id _
-
-/-- `Spec K` is projective over `K`: it is a coordinate point of a projective space. -/
-instance isProjectiveOver_spec : (Spec (.of K)).IsProjectiveOver K :=
-  have : (Proj.coordinatePoint (R := K) (PUnit.unit : PUnit.{u + 1})).IsOver (Spec (.of K)) :=
-    ⟨(Proj.coordinatePoint_toSpecCoeff _).trans (spec_over_self K).symm⟩
-  .of_isClosedImmersion K (Proj.coordinatePoint (R := K) (PUnit.unit : PUnit.{u + 1}))
-
 variable [GeneralizedGlobalField K] (Ω : Type u) [Field Ω] [Algebra K Ω] [Algebra.IsAlgebraic K Ω]
 
 /-- **Check.** The structure sheaf has Weil height zero. -/
@@ -114,7 +105,7 @@ example (X : Scheme.{u}) [X.Over (Spec (.of K))] [X.IsProjectiveOver K] :
 example (a : LineBundleClass (Spec (.of K))) : weilHeight K Ω (Additive.ofMul a) = 0 := by
   have : Subsingleton (SpecPoints K (Spec (.of K)) Ω) := ⟨fun x y ↦ by
     have h : x.toHom = y.toHom := by
-      simpa [spec_over_self] using x.toHom_over.trans y.toHom_over.symm
+      simpa [specOverSpec_over, Spec.map_algebraMap_self] using x.toHom_over.trans y.toHom_over.symm
     exact Over.OverMorphism.ext h⟩
   exact Subsingleton.elim _ _
 

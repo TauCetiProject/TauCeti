@@ -7,8 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.HomogeneousCoordinates
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.UniversalProperty
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
-import TauCeti.CategoryTheory.Thin
 
 /-!
 # Homogeneous coordinates and the morphism to projective space
@@ -23,11 +23,17 @@ homogeneous coordinates separate the points.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.exists_isSectionLift_projectiveMap`: the projective
+  map of the `s i` has a lift to sections from `𝒪(1)` to `L` that sends the coordinates to the
+  `s i`.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.isHomogeneousCoordinates_comp_projectiveMap`:
   homogeneous coordinates of a point are homogeneous coordinates of its image in projective space.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.comp_projectiveMap_eq_of_isHomogeneousCoordinates`:
   two points with a common vector of homogeneous coordinates, possibly of two schemes with a line
   bundle and sections each, have the same image under the projective maps.
+* `AlgebraicGeometry.Proj.eq_of_isHomogeneousCoordinates_polynomialCoordinateSection`: two points of
+  projective space over the same point of the base with a common vector of homogeneous coordinates
+  for the coordinate sections of `𝒪(1)` are equal.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.eq_of_isHomogeneousCoordinates`: if the projective
   map is a monomorphism, two points with a common vector of homogeneous coordinates are equal.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.eq_of_isHomogeneousCoordinates_of_comp_eq`: the same
@@ -60,6 +66,17 @@ variable {X T : Scheme.{u}} (L : InvertibleSheaf X) {R I : Type u} [CommRing R]
   {s : I → Γ(L.obj, ⊤)} (c : R →+* Γ(X, ⊤)) (hcover : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤)
   {x y : T ⟶ X} {v : I → Γ(T, ⊤)}
 
+/-- The projective map of the sections `s i` of `L` has a lift to sections, from `𝒪(1)` to `L`,
+that sends the `i`-th coordinate to `s i`. -/
+theorem exists_isSectionLift_projectiveMap :
+    ∃ Φ, (L.projectiveMap s c hcover).IsSectionLift
+        (Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule I R) 1) L.obj Φ ∧
+      ∀ i, Φ (Proj.polynomialCoordinateSection (R := R) (I := I) ⊤ i) = s i :=
+  ⟨_, Scheme.Hom.isSectionLift_of_iso _ (L.projectiveMapPullbackTwistingSheafIso s c hcover),
+    fun i ↦ by
+      rw [Scheme.Hom.pullbackSectionsLE_top]
+      exact L.projectiveMapPullbackTwistingSheafIso_hom_coordinate_top s c hcover i⟩
+
 /-- **Homogeneous coordinates in projective space.** Homogeneous coordinates of a point `x` of `X`
 for the sections `s i` of `L` are homogeneous coordinates of its image under the projective map of
 the `s i`, for the coordinate sections of `𝒪(1)`. -/
@@ -67,14 +84,35 @@ theorem isHomogeneousCoordinates_comp_projectiveMap (hx : x.IsHomogeneousCoordin
     (x ≫ L.projectiveMap s c hcover).IsHomogeneousCoordinates
       (Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule I R) 1)
       (Proj.polynomialCoordinateSection ⊤) v := by
-  have hΦ := (L.projectiveMap s c hcover).isSectionLift_of_iso
-    (L.projectiveMapPullbackTwistingSheafIso s c hcover)
-  refine .of_isSectionLift hΦ ?_
-  convert hx using 1
-  funext i
-  exact (L.projectiveMapPullbackTwistingSheafIso_hom_coordinate s c hcover ⊤
-    (L.projectiveMap s c hcover).preimage_top.ge i).trans
-      (Functor.map_apply_eq_self _ _ _)
+  obtain ⟨Φ, hΦ, hΦs⟩ := L.exists_isSectionLift_projectiveMap c hcover
+  obtain rfl : Φ ∘ Proj.polynomialCoordinateSection ⊤ = s := funext hΦs
+  exact .of_isSectionLift hΦ hx
+
+/-- **Homogeneous coordinates determine the points of projective space.** Two points of
+`Proj R[X_i]` over the same point of `Spec R` with a common vector of homogeneous coordinates for
+the coordinate sections of `𝒪(1)` are equal. -/
+theorem _root_.AlgebraicGeometry.Proj.eq_of_isHomogeneousCoordinates_polynomialCoordinateSection
+    {x y : T ⟶ Proj (MvPolynomial.homogeneousSubmodule I R)}
+    (hxy : x ≫ Proj.toSpecCoeff _ = y ≫ Proj.toSpecCoeff _)
+    (hx : x.IsHomogeneousCoordinates
+      (Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule I R) 1)
+      (Proj.polynomialCoordinateSection ⊤) v)
+    (hy : y.IsHomogeneousCoordinates
+      (Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule I R) 1)
+      (Proj.polynomialCoordinateSection ⊤) v) : x = y := by
+  obtain ⟨Φ, hΦ, hΦv⟩ := Scheme.Hom.isHomogeneousCoordinates_iff.1 hx
+  obtain ⟨Ψ, hΨ, hΨv⟩ := Scheme.Hom.isHomogeneousCoordinates_iff.1 hy
+  obtain ⟨ex, hex⟩ := Scheme.Hom.isSectionLift_iff.1 hΦ
+  obtain ⟨ey, hey⟩ := Scheme.Hom.isSectionLift_iff.1 hΨ
+  -- Both points are the projective map of the functions `v i`, as sections of the unit line bundle,
+  -- whose underlying sheaf is the structure sheaf by definition.
+  let c' := ((Scheme.ΓSpecIso (.of R)).inv ≫ (x ≫ Proj.toSpecCoeff _).appTop).hom
+  have hc : x ≫ Proj.toSpecCoeff _ = T.toSpecΓ ≫ Spec.map (CommRingCat.ofHom c') :=
+    (Scheme.toSpecΓ_SpecMap_eq_iff.mpr (CommRingCat.ofHom_hom _)).symm
+  exact ((𝟙_ (InvertibleSheaf T)).eq_projectiveMap_of_pullback v c' x hc ex
+      fun i ↦ (hex _).symm.trans (hΦv i)).trans
+    ((𝟙_ (InvertibleSheaf T)).eq_projectiveMap_of_pullback v c' y (hxy.symm.trans hc) ey
+      fun i ↦ (hey _).symm.trans (hΨv i)).symm
 
 /-- A point `x` of `X` and a point `y'` of `Y` with a common vector of homogeneous coordinates, for
 the sections `s i` of `L` on `X` and for the sections `s' i` of `L'` on `Y`, and with the same

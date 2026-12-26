@@ -44,7 +44,7 @@ elements of `K` and on a natural number, which matters only for archimedean abso
 points and the absolute values are arbitrary, so the comparison holds uniformly over all
 extensions of a place of `K`, for instance over completed algebraic closures. In logarithmic form,
 for two families without common zero,
-`TauCeti.AlgebraicGeometry.InvertibleSheaf.exists_abs_log_iSup_abv_sub_le` gives one constant
+`TauCeti.AlgebraicGeometry.InvertibleSheaf.exists_abs_log_iSup_abv_div_le` gives one constant
 `c v ≥ 0` for each absolute value `v` of `K`, zero at almost all nonarchimedean places of `K`.
 
 The finiteness of the nonarchimedean places with `c v ≠ 0` uses the `private` Mathlib lemma
@@ -132,6 +132,7 @@ theorem sectionsHeight_comp_le (L : InvertibleSheaf X) (s : ι → Γ(L.obj, ⊤
   exact normalizedHeight_comp_le K e fun i ↦ (Scheme.ΓSpecIso (.of Ω)).hom (v i)
 
 /-- Reindexing the sections does not change the height. -/
+@[simp]
 theorem sectionsHeight_comp_equiv (L : InvertibleSheaf X) (s : ι → Γ(L.obj, ⊤)) (e : κ ≃ ι)
     (x : Spec (.of Ω) ⟶ X) : L.sectionsHeight K (s ∘ e) x = L.sectionsHeight K s x := by
   refine (sectionsHeight_comp_le K L s e x).antisymm ?_
@@ -161,16 +162,6 @@ theorem sectionsHeight_extend (K' : Type*) [Field K'] [Algebra K K'] [FiniteDime
       Module.finrank K K' * L.sectionsHeight K s x :=
   normalizedHeight_extend K K' _
 
-/-- For sections without common zero, some coordinate of a point with values in a field is not
-zero. -/
-theorem _root_.AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.ΓSpecIso_hom_comp_ne_zero
-    {ι : Type*} {s : ι → Γ(L.obj, ⊤)} {v : ι → Γ(Spec (.of Ω), ⊤)}
-    (h : x.IsHomogeneousCoordinates L.obj s v)
-    (hs : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤) :
-    (fun i ↦ (Scheme.ΓSpecIso (.of Ω)).hom (v i)) ≠ 0 := by
-  obtain ⟨i, hi⟩ := h.exists_isUnit_of_isLocalRing hs
-  exact fun h0 ↦ (hi.map (Scheme.ΓSpecIso (.of Ω)).hom.hom).ne_zero (congrFun h0 i)
-
 /-- **Heights for products of sections.** Let the sections `s i` of `L` have no common zero, and
 also the sections `t j` of `M`. The height of a point for the products `s i ⊗ t j`, which are
 sections of `L ⊗ M`, is the sum of the heights for the `s i` and for the `t j`. -/
@@ -199,14 +190,11 @@ variable (K : Type u) [Field K] {X : Scheme.{u}} [X.Over (Spec (.of K))]
 
 section Local
 
-variable {I J : Type u} [Finite I] [Finite J] {s : I → Γ(L.obj, ⊤)}
-  (hs : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤) (t : J → Γ(L.obj, ⊤))
-
-omit [Finite I] [Finite J] in
-include hs in
 /-- For points of `X` over `K` with values in a field, the integral equations of the ratios
-`t j / s i` over the ratios `s l / s i` as equations for homogeneous coordinates. -/
-private theorem exists_monic_eval₂_eq_zero_of_field :
+`t j / s i` over the ratios `s l / s i` as equations for homogeneous coordinates, for families
+indexed by types in the universe of `X`. -/
+private theorem exists_monic_eval₂_eq_zero_of_field_aux {I J : Type u} {s : I → Γ(L.obj, ⊤)}
+    (hs : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤) (t : J → Γ(L.obj, ⊤)) :
     ∃ P : I → J → Polynomial (MvPolynomial I K), (∀ i j, (P i j).Monic) ∧
       ∀ {F : Type u} [Field F] [Algebra K F] (x : SpecPoints K X F)
         {v : I → Γ(Spec (.of F), ⊤)} {w : J → Γ(Spec (.of F), ⊤)},
@@ -240,6 +228,50 @@ private theorem exists_monic_eval₂_eq_zero_of_field :
     · simp
   · simp
 
+/-- For sections without common zero the largest absolute value of the homogeneous coordinates of a
+point is positive. -/
+private theorem iSup_abv_pos {ι : Type*} [Finite ι] {s : ι → Γ(L.obj, ⊤)} {F : Type u} [Field F]
+    (w : AbsoluteValue F ℝ) {x : Spec (.of F) ⟶ X} {v : ι → Γ(Spec (.of F), ⊤)}
+    (hs : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤) (h : x.IsHomogeneousCoordinates L.obj s v) :
+    0 < ⨆ i, w ((Scheme.ΓSpecIso (.of F)).hom (v i)) := by
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp (h.ΓSpecIso_hom_comp_ne_zero hs)
+  exact (w.pos hi).trans_le
+    (Finite.le_ciSup (fun i ↦ w ((Scheme.ΓSpecIso (.of F)).hom (v i))) i)
+
+variable {ι κ : Type*} [Finite ι] [Finite κ] {s : ι → Γ(L.obj, ⊤)}
+  (hs : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤) (t : κ → Γ(L.obj, ⊤))
+
+include hs in
+/-- For points of `X` over `K` with values in a field, the integral equations of the ratios
+`t j / s i` over the ratios `s l / s i` as equations for homogeneous coordinates, for finite
+families. -/
+private theorem exists_monic_eval₂_eq_zero_of_field :
+    ∃ P : ι → κ → Polynomial (MvPolynomial ι K), (∀ i j, (P i j).Monic) ∧
+      ∀ {F : Type u} [Field F] [Algebra K F] (x : SpecPoints K X F)
+        {v : ι → Γ(Spec (.of F), ⊤)} {w : κ → Γ(Spec (.of F), ⊤)},
+        x.toHom.IsHomogeneousCoordinates L.obj (Sum.elim s t) (Sum.elim v w) →
+        ∀ i j, (Scheme.ΓSpecIso (.of F)).hom (v i) ≠ 0 →
+          (P i j).eval₂ (MvPolynomial.aeval fun l ↦ (Scheme.ΓSpecIso (.of F)).hom (v l) /
+              (Scheme.ΓSpecIso (.of F)).hom (v i) : _ →ₐ[K] F).toRingHom
+            ((Scheme.ΓSpecIso (.of F)).hom (w j) / (Scheme.ΓSpecIso (.of F)).hom (v i)) = 0 := by
+  -- Index both families by types in the universe of `X`, and rename the variables.
+  obtain ⟨m, ⟨e⟩⟩ := Finite.exists_equiv_fin ι
+  obtain ⟨n, ⟨e'⟩⟩ := Finite.exists_equiv_fin κ
+  let f : ULift.{u} (Fin m) ≃ ι := Equiv.ulift.trans e.symm
+  let g : ULift.{u} (Fin n) ≃ κ := Equiv.ulift.trans e'.symm
+  obtain ⟨P, hP, h⟩ := L.exists_monic_eval₂_eq_zero_of_field_aux K (s := s ∘ f)
+    ((f.iSup_comp (g := fun l ↦ L.obj.nonvanishingLocus (s l))).trans hs) (t ∘ g)
+  refine ⟨fun i j ↦ (P (f.symm i) (g.symm j)).map (MvPolynomial.rename f).toRingHom,
+    fun i j ↦ (hP _ _).map _, fun {F} _ _ x {v w} hx i j hi ↦ ?_⟩
+  have hx' : x.toHom.IsHomogeneousCoordinates L.obj (Sum.elim (s ∘ f) (t ∘ g))
+      (Sum.elim (v ∘ f) (w ∘ g)) := by
+    simpa only [Sum.elim_comp_map] using hx.comp_sections (Sum.map f g)
+  have key := h x hx' (f.symm i) (g.symm j) (by simpa using hi)
+  rw [Polynomial.eval₂_map]
+  convert key using 2
+  · exact MvPolynomial.ringHom_ext (fun a ↦ by simp) fun l ↦ by simp
+  · simp
+
 include hs in
 /-- **Uniform local comparison of two families of sections.** Let `X` be proper over a field `K`,
 let the sections `s i` of `L` have no common zero, and let `t j` be finitely many sections of `L`.
@@ -253,25 +285,25 @@ the largest `w (a i)`. -/
 theorem exists_iSup_abv_le_of_isHomogeneousCoordinates :
     ∃ (S : Finset K) (N : ℕ), 1 ∈ S ∧ 1 ≤ N ∧
       ∀ {F : Type u} [Field F] [Algebra K F] (w : AbsoluteValue F ℝ) (x : SpecPoints K X F)
-        {a : I → Γ(Spec (.of F), ⊤)} {b : J → Γ(Spec (.of F), ⊤)},
+        {a : ι → Γ(Spec (.of F), ⊤)} {b : κ → Γ(Spec (.of F), ⊤)},
         x.toHom.IsHomogeneousCoordinates L.obj (Sum.elim s t) (Sum.elim a b) →
         (⨆ j, w ((Scheme.ΓSpecIso (.of F)).hom (b j)) ≤
-          N * ⨆ p : S × I, w (algebraMap K F p.1 * (Scheme.ΓSpecIso (.of F)).hom (a p.2))) ∧
+          N * ⨆ p : S × ι, w (algebraMap K F p.1 * (Scheme.ΓSpecIso (.of F)).hom (a p.2))) ∧
         (IsNonarchimedean w → ⨆ j, w ((Scheme.ΓSpecIso (.of F)).hom (b j)) ≤
-          ⨆ p : S × I, w (algebraMap K F p.1 * (Scheme.ΓSpecIso (.of F)).hom (a p.2))) := by
+          ⨆ p : S × ι, w (algebraMap K F p.1 * (Scheme.ΓSpecIso (.of F)).hom (a p.2))) := by
   obtain ⟨P, hP, h⟩ := L.exists_monic_eval₂_eq_zero_of_field K hs t
   obtain ⟨S, N, h1, hN, hloc⟩ := TauCeti.exists_iSup_abv_le_of_monic P hP
   exact ⟨S, N, h1, hN, fun {F} _ _ w x {a b} hx ↦ hloc w
     ((hx.comp_sections Sum.inl).ΓSpecIso_hom_comp_ne_zero hs) (h x hx)⟩
 
-/-- One direction of `exists_abs_log_iSup_abv_sub_le`. -/
+/-- One direction of `exists_abs_log_iSup_abv_div_le`. -/
 private theorem exists_iSup_abv_le_exp_mul [Height.AdmissibleAbsValues K]
-    (hs : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤) (t : J → Γ(L.obj, ⊤)) :
+    (hs : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤) (t : κ → Γ(L.obj, ⊤)) :
     ∃ c : AbsoluteValue K ℝ → ℝ, (∀ v, 0 ≤ c v) ∧
       {v ∈ Height.AdmissibleAbsValues.nonarchAbsVal | c v ≠ 0}.Finite ∧
       ∀ {F : Type u} [Field F] [Algebra K F] (v : AbsoluteValue K ℝ) (w : AbsoluteValue F ℝ)
         [w.LiesOver v] (x : SpecPoints K X F)
-        {a : I → Γ(Spec (.of F), ⊤)} {b : J → Γ(Spec (.of F), ⊤)},
+        {a : ι → Γ(Spec (.of F), ⊤)} {b : κ → Γ(Spec (.of F), ⊤)},
         x.toHom.IsHomogeneousCoordinates L.obj (Sum.elim s t) (Sum.elim a b) →
         ⨆ j, w ((Scheme.ΓSpecIso (.of F)).hom (b j)) ≤
           Real.exp (c v) * ⨆ i, w ((Scheme.ΓSpecIso (.of F)).hom (a i)) := by
@@ -295,7 +327,7 @@ private theorem exists_iSup_abv_le_exp_mul [Height.AdmissibleAbsValues K]
   · set A := ⨆ i, w ((Scheme.ΓSpecIso (.of F)).hom (a i))
     have hA : 0 ≤ A := Real.iSup_nonneg fun _ ↦ w.nonneg _
     have hm0 : 0 < m v := zero_lt_one.trans_le (hm v)
-    have hle : ⨆ p : S × I, w (algebraMap K F p.1 * (Scheme.ΓSpecIso (.of F)).hom (a p.2)) ≤
+    have hle : ⨆ p : S × ι, w (algebraMap K F p.1 * (Scheme.ΓSpecIso (.of F)).hom (a p.2)) ≤
         m v * A := by
       refine Real.iSup_le (fun p ↦ ?_) (mul_nonneg hm0.le hA)
       rw [map_mul, AbsoluteValue.LiesOver.apply_algebraMap v]
@@ -320,14 +352,14 @@ such that for every point `x` of `X` over `K` with values in a field `F`, and ev
 
 The values of the sections at `x` are taken in one trivialization: they are homogeneous coordinates
 of `x` for the combined family. The quotient does not depend on the trivialization. -/
-theorem exists_abs_log_iSup_abv_sub_le [Height.AdmissibleAbsValues K] {t : J → Γ(L.obj, ⊤)}
+theorem exists_abs_log_iSup_abv_div_le [Height.AdmissibleAbsValues K] {t : κ → Γ(L.obj, ⊤)}
     (hs : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤)
     (ht : ⨆ j, L.obj.nonvanishingLocus (t j) = ⊤) :
     ∃ c : AbsoluteValue K ℝ → ℝ, (∀ v, 0 ≤ c v) ∧
       {v ∈ Height.AdmissibleAbsValues.nonarchAbsVal | c v ≠ 0}.Finite ∧
       ∀ {F : Type u} [Field F] [Algebra K F] (v : AbsoluteValue K ℝ) (w : AbsoluteValue F ℝ)
         [w.LiesOver v] (x : SpecPoints K X F)
-        {a : I → Γ(Spec (.of F), ⊤)} {b : J → Γ(Spec (.of F), ⊤)},
+        {a : ι → Γ(Spec (.of F), ⊤)} {b : κ → Γ(Spec (.of F), ⊤)},
         x.toHom.IsHomogeneousCoordinates L.obj (Sum.elim s t) (Sum.elim a b) →
         |Real.log ((⨆ i, w ((Scheme.ΓSpecIso (.of F)).hom (a i))) /
             ⨆ j, w ((Scheme.ΓSpecIso (.of F)).hom (b j)))| ≤ c v := by
@@ -339,17 +371,9 @@ theorem exists_abs_log_iSup_abv_sub_le [Height.AdmissibleAbsValues K] {t : J →
     by_cases h : c₁ v = 0
     · exact .inr ⟨hv, fun h' ↦ hvc (by simp [h, h'])⟩
     · exact .inl ⟨hv, h⟩
-  · have hpos {κ : Type u} [Finite κ] {r : κ → Γ(L.obj, ⊤)} {d : κ → Γ(Spec (.of F), ⊤)}
-        (hr : ⨆ i, L.obj.nonvanishingLocus (r i) = ⊤)
-        (hd : x.toHom.IsHomogeneousCoordinates L.obj r d) :
-        0 < ⨆ i, w ((Scheme.ΓSpecIso (.of F)).hom (d i)) := by
-      obtain ⟨i, hi⟩ := Function.ne_iff.mp (hd.ΓSpecIso_hom_comp_ne_zero hr)
-      exact (w.pos hi).trans_le
-        (Finite.le_ciSup (fun i ↦ w ((Scheme.ΓSpecIso (.of F)).hom (d i))) i)
-    have ha : 0 < ⨆ i, w ((Scheme.ΓSpecIso (.of F)).hom (a i)) :=
-      hpos hs (hx.comp_sections Sum.inl)
-    have hb : 0 < ⨆ j, w ((Scheme.ΓSpecIso (.of F)).hom (b j)) :=
-      hpos ht (hx.comp_sections Sum.inr)
+  · have ha := L.iSup_abv_pos w hs (hx.comp_sections Sum.inl)
+    have hb := L.iSup_abv_pos w ht (hx.comp_sections Sum.inr)
+    simp only [Sum.elim_inl, Sum.elim_inr, Function.comp_apply] at ha hb
     have hx' : x.toHom.IsHomogeneousCoordinates L.obj (Sum.elim t s) (Sum.elim b a) := by
       convert hx.comp_sections Sum.swap using 1 <;> ext (_ | _) <;> rfl
     have k₁ := Real.log_le_log hb (hc₁ v w x hx)
@@ -358,23 +382,6 @@ theorem exists_abs_log_iSup_abv_sub_le [Height.AdmissibleAbsValues K] {t : J →
     rw [Real.log_mul (Real.exp_ne_zero _) hb.ne', Real.log_exp] at k₂
     rw [Real.log_div ha.ne' hb.ne', abs_le]
     constructor <;> linarith [h₁ v, h₂ v]
-
-variable [Height.GeneralizedGlobalField K] (Ω : Type u) [Field Ω] [Algebra K Ω]
-  [Algebra.IsAlgebraic K Ω]
-
-include hs in
-private theorem exists_sectionsHeight_le_add_aux :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ x : SpecPoints K X Ω,
-      L.sectionsHeight K t x.toHom ≤ L.sectionsHeight K s x.toHom + C := by
-  obtain ⟨P, hP, h⟩ := L.exists_monic_eval₂_eq_zero_of_field K hs t
-  obtain ⟨C, hC, hle⟩ := exists_normalizedHeight_le_add_of_monic (Ω := Ω) P hP
-  refine ⟨C, hC, fun x ↦ ?_⟩
-  obtain ⟨v, hv⟩ := x.toHom.exists_isHomogeneousCoordinates_of_isLocalRing L (Sum.elim s t)
-  obtain ⟨a, b, rfl⟩ : ∃ a b, v = Sum.elim a b := ⟨_, _, (Sum.elim_comp_inl_inr v).symm⟩
-  have ha : x.toHom.IsHomogeneousCoordinates L.obj s a := hv.comp_sections Sum.inl
-  have hb : x.toHom.IsHomogeneousCoordinates L.obj t b := hv.comp_sections Sum.inr
-  rw [sectionsHeight_eq K ha, sectionsHeight_eq K hb]
-  exact hle (ha.ΓSpecIso_hom_comp_ne_zero hs) (h x hv)
 
 end Local
 
@@ -390,17 +397,15 @@ at all points of `X` over `K` with values in the algebraic extension `Ω` of `K`
 theorem exists_sectionsHeight_le_add :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ x : SpecPoints K X Ω,
       L.sectionsHeight K t x.toHom ≤ L.sectionsHeight K s x.toHom + C := by
-  -- Index both families by types in the universe of `X`.
-  obtain ⟨m, ⟨e⟩⟩ := Finite.exists_equiv_fin ι
-  obtain ⟨n, ⟨e'⟩⟩ := Finite.exists_equiv_fin κ
-  let i : ULift.{u} (Fin m) ≃ ι := Equiv.ulift.trans e.symm
-  let j : ULift.{u} (Fin n) ≃ κ := Equiv.ulift.trans e'.symm
-  have hs' : ⨆ l, L.obj.nonvanishingLocus ((s ∘ i) l) = ⊤ :=
-    (i.iSup_comp (g := fun l ↦ L.obj.nonvanishingLocus (s l))).trans hs
-  obtain ⟨C, hC, h⟩ := L.exists_sectionsHeight_le_add_aux K hs' (t ∘ j) Ω
+  obtain ⟨P, hP, h⟩ := L.exists_monic_eval₂_eq_zero_of_field K hs t
+  obtain ⟨C, hC, hle⟩ := exists_normalizedHeight_le_add_of_monic (Ω := Ω) P hP
   refine ⟨C, hC, fun x ↦ ?_⟩
-  have h' := h x
-  rwa [sectionsHeight_comp_equiv, sectionsHeight_comp_equiv] at h'
+  obtain ⟨v, hv⟩ := x.toHom.exists_isHomogeneousCoordinates_of_isLocalRing L (Sum.elim s t)
+  obtain ⟨a, b, rfl⟩ : ∃ a b, v = Sum.elim a b := ⟨_, _, (Sum.elim_comp_inl_inr v).symm⟩
+  have ha : x.toHom.IsHomogeneousCoordinates L.obj s a := hv.comp_sections Sum.inl
+  have hb : x.toHom.IsHomogeneousCoordinates L.obj t b := hv.comp_sections Sum.inr
+  rw [sectionsHeight_eq K ha, sectionsHeight_eq K hb]
+  exact hle (ha.ΓSpecIso_hom_comp_ne_zero hs) (h x hv)
 
 variable {t}
 

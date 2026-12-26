@@ -16,7 +16,7 @@ is the type of morphisms `Spec F ⟶ X` over `Spec K`, that is the set `X(F)`.
 A morphism `f : X' ⟶ X` over `Spec K' ⟶ Spec K`, for a `K`-algebra `K'`, defines a map
 `X'(F) → X(F)` for every `K'`-algebra `F`
 (`TauCeti.AlgebraicGeometry.SpecPoints.mapOfAlgebra`). If `X'` is the base change of `X` to
-`K'`, this map is bijective (`TauCeti.AlgebraicGeometry.SpecPoints.bijective_mapOfAlgebra`).
+`K'`, this map is bijective (`TauCeti.AlgebraicGeometry.SpecPoints.mapOfAlgebra_bijective`).
 -/
 
 public section
@@ -56,6 +56,7 @@ noncomputable def SpecPoints.mapOfAlgebra {K K' : Type u} [CommRing K] [CommRing
       (X' ↘ Spec (.of K')) ≫ Spec.map (CommRingCat.ofHom (algebraMap K K')))
     (x : SpecPoints K' X' F) : SpecPoints K X F :=
   Over.homMk (x.toHom ≫ f) <| by
+    -- The structure morphisms of `Over.mk` and of `asOver` are by definition the given ones.
     change (x.toHom ≫ f) ≫ (X ↘ Spec (.of K)) = Spec.map (CommRingCat.ofHom (algebraMap K F))
     rw [Category.assoc, hf, x.toHom_over_assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
       ← IsScalarTower.algebraMap_eq]
@@ -74,7 +75,7 @@ theorem SpecPoints.toHom_mapOfAlgebra (hf : f ≫ (X ↘ Spec (.of K)) =
 
 /-- If `X'` is the base change of `X` to `K'`, the points of `X'` over `K'` are the points of `X`
 over `K`, with values in any `K'`-algebra `F`. -/
-theorem SpecPoints.bijective_mapOfAlgebra (h : IsPullback f (X' ↘ Spec (.of K'))
+theorem SpecPoints.mapOfAlgebra_bijective (h : IsPullback f (X' ↘ Spec (.of K'))
     (X ↘ Spec (.of K)) (Spec.map (CommRingCat.ofHom (algebraMap K K')))) :
     Function.Bijective (SpecPoints.mapOfAlgebra (F := F) f h.w) := by
   refine ⟨fun x y hxy ↦ Over.OverMorphism.ext (h.hom_ext ?_ ?_), fun x ↦ ?_⟩
