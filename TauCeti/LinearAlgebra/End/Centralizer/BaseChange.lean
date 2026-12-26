@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.RingTheory.TensorProduct.Maps
-import Mathlib.LinearAlgebra.TensorProduct.Basis
+import TauCeti.RepresentationTheory.AsAlgebraHom
+import TauCeti.RepresentationTheory.BaseChange.Intertwiner
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Base change of the centralizer of a set of endomorphisms
@@ -22,129 +24,100 @@ lies in no proper `S`-stable submodule. The module `V` need not be finite over `
 can be a finite-dimensional vector space over an infinite field extension of `F`, if `S` contains
 the scalars of this extension.
 
-## Main results
+The free monoid on `S` acts on `V`, and `Z` is the algebra of the endomorphisms of this
+representation. So the result is a case of `Representation.intertwiningMapBaseChangeEquivOfFree`.
+
+## Main definitions
 
 * `Subalgebra.centralizerBaseChange`: the algebra homomorphism `R ⊗[F] Z →ₐ[R] Z_R`.
-* `Subalgebra.centralizerBaseChange_injective`: it is injective if `R` is free over `F`.
-* `Subalgebra.centralizerBaseChangeEquiv`: it is an isomorphism if also `V` is finitely generated
-  over `S`.
+* `Subalgebra.centralizerBaseChangeEquiv`: it is an isomorphism if `R` is free over `F` and `V` is
+  finitely generated over `S`.
 -/
 
 public section
 
 open TensorProduct
 
+open scoped MonoidAlgebra
+
 namespace Subalgebra
 
 variable {F V : Type*} [CommRing F] [AddCommGroup V] [Module F V] (R : Type*) [CommRing R]
   [Algebra F R] (S : Set (Module.End F V))
 
-/-- The homomorphism `r ⊗ f ↦ r • (1 ⊗ f)` on the base change of the centralizer of `S`, with values
-in all endomorphisms. -/
-private noncomputable def centralizerBaseChangeAux :
-    R ⊗[F] centralizer F S →ₐ[R] Module.End R (R ⊗[F] V) :=
-  Algebra.TensorProduct.lift (Algebra.ofId R _)
-    ((Module.End.baseChangeHom F R V).comp (centralizer F S).val) fun r _ ↦ Algebra.commutes r _
-
-private theorem centralizerBaseChangeAux_tmul (r : R) (f : centralizer F S) :
-    centralizerBaseChangeAux R S (r ⊗ₜ f) = r • (f : Module.End F V).baseChange R :=
-  (Algebra.TensorProduct.lift_tmul ..).trans (Algebra.smul_def r _).symm
-
-private theorem centralizerBaseChangeAux_mem (t : R ⊗[F] centralizer F S) :
-    centralizerBaseChangeAux R S t ∈ centralizer R (LinearMap.baseChange R '' S) := by
-  rw [mem_centralizer_iff]
-  rintro _ ⟨a, ha, rfl⟩
-  induction t with
-  | tmul r f =>
-    have h := (mem_centralizer_iff F).1 f.property a ha
-    rw [centralizerBaseChangeAux_tmul, mul_smul_comm, smul_mul_assoc, ← LinearMap.baseChange_mul,
-      ← LinearMap.baseChange_mul, h]
-  | add x y hx hy => rw [map_add, mul_add, add_mul, hx, hy]
-
 /-- The homomorphism `r ⊗ f ↦ r • (1 ⊗ f)` from the base change of the centralizer of `S` to the
 centralizer of the base change of `S`. -/
 noncomputable def centralizerBaseChange :
     R ⊗[F] centralizer F S →ₐ[R] centralizer R (LinearMap.baseChange R '' S) :=
-  (centralizerBaseChangeAux R S).codRestrict _ (centralizerBaseChangeAux_mem R S)
+  ((LinearMap.tensorProductEnd F R V).comp
+    (Algebra.TensorProduct.map (.id R R) (centralizer F S).val)).codRestrict _ fun t ↦ by
+      rw [mem_centralizer_iff]
+      rintro _ ⟨a, ha, rfl⟩
+      induction t with
+      | tmul r f =>
+        have h := (mem_centralizer_iff F).1 f.property a ha
+        simp [← LinearMap.baseChange_mul, h]
+      | add x y hx hy => rw [map_add, mul_add, add_mul, hx, hy]
 
 variable {R S}
 
 @[simp]
 theorem coe_centralizerBaseChange_tmul (r : R) (f : centralizer F S) :
     (centralizerBaseChange R S (r ⊗ₜ f) : Module.End R (R ⊗[F] V)) =
-      r • (f : Module.End F V).baseChange R :=
-  centralizerBaseChangeAux_tmul R S r f
+      r • (f : Module.End F V).baseChange R := by
+  simp [centralizerBaseChange]
 
-section Basis
+/-- To commute with a representation of a free monoid is to commute with the generators. -/
+private theorem centralizer_range_asAlgebraHom {A W ι : Type*} [CommRing A] [AddCommGroup W]
+    [Module A W] (τ : Representation A (FreeMonoid ι) W) {T : Set (Module.End A W)}
+    (hT : Set.range (fun i ↦ τ (.of i)) = T) :
+    centralizer A (Set.range τ.asAlgebraHom) = centralizer A T := by
+  subst hT
+  ext x
+  rw [τ.mem_centralizer_range_asAlgebraHom_iff, mem_centralizer_iff, Set.forall_mem_range]
+  refine ⟨fun h i ↦ (h _).symm, fun h g ↦ ?_⟩
+  induction g using FreeMonoid.inductionOn with
+  | one => simp
+  | of i => exact (h i).symm
+  | mul a b ha hb => simpa using ha.mul_right hb
 
-variable {ι : Type*} [DecidableEq ι] (b : Module.Basis ι F R)
-
-/-- In a basis of `R`, the image of `t` acts on `1 ⊗ v` by the coordinates of `t`. -/
-private theorem equivFinsupp_centralizerBaseChange (t : R ⊗[F] centralizer F S) (v : V) (i : ι) :
-    TensorProduct.equivFinsuppOfBasisLeft b
-        ((centralizerBaseChange R S t : Module.End R (R ⊗[F] V)) (1 ⊗ₜ v)) i =
-      (TensorProduct.equivFinsuppOfBasisLeft b t i : Module.End F V) v := by
-  induction t with
-  | tmul r f => simp [TensorProduct.smul_tmul']
-  | add x y hx hy => simp [hx, hy]
-
-/-- The coordinates in a basis of `R` commute with the base change of an endomorphism of `V`. -/
-private theorem equivFinsupp_baseChange (f : Module.End F V) (x : R ⊗[F] V) (i : ι) :
-    TensorProduct.equivFinsuppOfBasisLeft b (f.baseChange R x) i =
-      f (TensorProduct.equivFinsuppOfBasisLeft b x i) := by
-  induction x with
-  | tmul r v => simp
-  | add x y hx hy => simp [hx, hy]
-
-end Basis
+/-- A subset of `V` that lies in no proper `S`-stable submodule generates `V` over the free monoid
+on `S`. -/
+private theorem finite_asModule_lift {s : Set V} (hs : s.Finite)
+    (h : ∀ P : Submodule F V, s ⊆ P → (∀ a ∈ S, ∀ x ∈ P, a x ∈ P) → P = ⊤) :
+    Module.Finite F[FreeMonoid S]
+      (Representation.asModule (FreeMonoid.lift ((↑) : S → Module.End F V))) := by
+  let ρ : Representation F (FreeMonoid S) V := FreeMonoid.lift (↑)
+  let N := Submodule.span F[FreeMonoid S] (ρ.asModuleEquiv.symm '' s)
+  have hN := h ((N.restrictScalars F).comap ρ.asModuleEquiv.symm.toLinearMap)
+    (fun v hv ↦ show ρ.asModuleEquiv.symm v ∈ N from Submodule.subset_span ⟨v, hv, rfl⟩)
+    fun a ha x hx ↦ by
+      have hax : ρ (.of ⟨a, ha⟩) x = a x := by simp [ρ]
+      change ρ.asModuleEquiv.symm (a x) ∈ N
+      rw [← hax, ρ.asModuleEquiv_symm_map_rho]
+      exact N.smul_mem _ hx
+  exact ⟨Submodule.fg_def.2 ⟨_, hs.image _, Submodule.eq_top_iff'.2 fun x ↦
+    (hN ▸ Submodule.mem_top : ρ.asModuleEquiv x ∈ _)⟩⟩
 
 variable [Module.Free F R]
 
-/-- Base change of the centralizer is injective along a free algebra. -/
-theorem centralizerBaseChange_injective : Function.Injective (centralizerBaseChange R S) := by
-  classical
-  let b := Module.Free.chooseBasis F R
-  refine (injective_iff_map_eq_zero _).2 fun t ht ↦ ?_
-  refine (TensorProduct.equivFinsuppOfBasisLeft b).map_eq_zero_iff.1 (Finsupp.ext fun i ↦ ?_)
-  refine Subtype.ext (LinearMap.ext fun v ↦ ?_)
-  simpa [ht] using (equivFinsupp_centralizerBaseChange b t v i).symm
-
-/-- Base change of the centralizer of `S` is surjective along a free algebra if a finite subset `s`
-of `V` lies in no proper `S`-stable submodule. -/
-theorem centralizerBaseChange_surjective {s : Set V} (hs : s.Finite)
+private theorem centralizerBaseChange_bijective {s : Set V} (hs : s.Finite)
     (h : ∀ P : Submodule F V, s ⊆ P → (∀ a ∈ S, ∀ x ∈ P, a x ∈ P) → P = ⊤) :
-    Function.Surjective (centralizerBaseChange R S) := by
-  classical
-  intro g
-  let ι := Module.Free.ChooseBasisIndex F R
-  let b : Module.Basis ι F R := Module.Free.chooseBasis F R
-  let e := TensorProduct.equivFinsuppOfBasisLeft (N := V) b
-  -- the coordinates `g i` of `v ↦ g (1 ⊗ v)` commute with `S`
-  let c (i) : V →ₗ[F] V :=
-    FunLike.evalLinearMap F (ι →₀ V) i ∘ₗ e.toLinearMap ∘ₗ (g.val.restrictScalars F) ∘ₗ
-      TensorProduct.mk F R V 1
-  have hc (i v) : c i v = e (g.val (1 ⊗ₜ v)) i := rfl
-  have hcS (i) (a) (ha : a ∈ S) (v) : a (c i v) = c i (a v) := by
-    have hg := LinearMap.congr_fun ((mem_centralizer_iff R).1 g.property _ ⟨a, ha, rfl⟩) (1 ⊗ₜ v)
-    rw [hc, hc, ← equivFinsupp_baseChange]
-    exact congr(e $hg i)
-  -- almost all of them vanish on the finite set `s`, and so on `V`
-  let J : Finset _ := hs.toFinset.biUnion fun v ↦ (e (g.val (1 ⊗ₜ v))).support
-  have hJ (i) (hi : i ∉ J) : c i = 0 := by
-    refine LinearMap.ker_eq_top.1 (h _ (fun v hv ↦ ?_) fun a ha x hx ↦ ?_)
-    · by_contra hne
-      exact hi (Finset.mem_biUnion.2 ⟨v, hs.mem_toFinset.2 hv, Finsupp.mem_support_iff.2 hne⟩)
-    · rw [LinearMap.mem_ker, ← hcS i a ha, LinearMap.mem_ker.1 hx, map_zero]
-  let z (i) : centralizer F S :=
-    ⟨c i, (mem_centralizer_iff F).2 fun a ha ↦ LinearMap.ext fun v ↦ hcS i a ha v⟩
-  let t := (TensorProduct.equivFinsuppOfBasisLeft b).symm
-    (Finsupp.onFinset J z fun i hi ↦ by_contra fun hiJ ↦ hi (Subtype.ext (hJ i hiJ)))
-  refine ⟨t, Subtype.ext (TensorProduct.AlgebraTensorModule.curry_injective
-    (LinearMap.ext_ring (LinearMap.ext fun v ↦ e.injective (Finsupp.ext fun i ↦ ?_))))⟩
-  have ht : TensorProduct.equivFinsuppOfBasisLeft b t = Finsupp.onFinset J z _ :=
-    LinearEquiv.apply_symm_apply _ _
-  exact (equivFinsupp_centralizerBaseChange b t v i).trans <|
-    (congrArg (fun q ↦ ((q i : centralizer F S) : Module.End F V) v) ht).trans (hc i v)
+    Function.Bijective (centralizerBaseChange R S) := by
+  let ρ : Representation F (FreeMonoid S) V := FreeMonoid.lift (↑)
+  have : Module.Finite F[FreeMonoid S] ρ.asModule := finite_asModule_lift hs h
+  let e₁ := ρ.intertwiningMapEquivCentralizer.trans
+    (equivOfEq _ _ (centralizer_range_asAlgebraHom ρ (T := S) (by simp [ρ])))
+  let e₂ := (ρ.baseChange R).intertwiningMapEquivCentralizer.trans
+    (equivOfEq _ _ (centralizer_range_asAlgebraHom (ρ.baseChange R)
+      (T := LinearMap.baseChange R '' S) (by ext; simp [ρ])))
+  let e := (e₁.symm.toLinearEquiv.baseChange F R _ _).trans
+    ((ρ.intertwiningMapBaseChangeEquivOfFree ρ).trans e₂.toLinearEquiv)
+  have he : (centralizerBaseChange R S).toLinearMap = e.toLinearMap := by
+    refine TensorProduct.AlgebraTensorModule.ext fun r f ↦ Subtype.ext ?_
+    simp [e, e₁, e₂]
+  have he' : ⇑(centralizerBaseChange R S) = e := funext (DFunLike.congr_fun he)
+  exact he' ▸ e.bijective
 
 /-- **The centralizer commutes with base change.** Let `R` be free over `F`, and let a finite subset
 `s` of `V` lie in no proper `S`-stable submodule. Then `r ⊗ f ↦ r • (1 ⊗ f)` is an isomorphism from
@@ -152,8 +125,7 @@ the base change of the centralizer of `S` to the centralizer of the base change 
 noncomputable def centralizerBaseChangeEquiv {s : Set V} (hs : s.Finite)
     (h : ∀ P : Submodule F V, s ⊆ P → (∀ a ∈ S, ∀ x ∈ P, a x ∈ P) → P = ⊤) :
     R ⊗[F] centralizer F S ≃ₐ[R] centralizer R (LinearMap.baseChange R '' S) :=
-  .ofBijective (centralizerBaseChange R S)
-    ⟨centralizerBaseChange_injective, centralizerBaseChange_surjective hs h⟩
+  .ofBijective (centralizerBaseChange R S) (centralizerBaseChange_bijective hs h)
 
 @[simp]
 theorem centralizerBaseChangeEquiv_apply {s : Set V} (hs : s.Finite)

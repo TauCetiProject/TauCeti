@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.End.Centralizer.BaseChange
 public import TauCeti.RingTheory.Isocrystal.PhiNGModule
 import TauCeti.Algebra.Algebra.SMulDistribClass
+import TauCeti.Algebra.Module.LinearMap.CompHom
 
 /-!
 # Endomorphisms and automorphisms of a `(φ, N, G)`-module over an algebra
@@ -67,11 +68,10 @@ theorem mem_centralizer_operators_iff {f : Module.End F D} :
     have key {T : Module.End F D} (hT : T ∈ M.operators) (x : D) : f (T x) = T (f x) :=
       (LinearMap.congr_fun (h T hT) x).symm
     have := MulSemiringAction.smulCommClass_of_smulDistribClass F L G D
-    have hφ (r : F) (x : D) : M.frobenius (r • x) = r • M.frobenius x := by
-      rw [← algebraMap_smul L r x, M.frobenius.map_smulₛₗ, ← algebraMap_smul L r (M.frobenius x)]
-      simp
     exact ⟨fun a ↦ key (T := Algebra.lsmul F F D a) (.inl ⟨a, fun _ ↦ rfl⟩),
-      key (T := { M.frobenius with map_smul' := hφ }) (.inr (.inl fun _ ↦ rfl)),
+      fun x ↦ by
+        simpa using key (T := M.frobenius.toLinearMapOfMapAlgebraMap (F := F) (by simp))
+          (.inr (.inl fun _ ↦ by simp)) x,
       key (T := M.monodromy.restrictScalars F) (.inr (.inr (.inl fun _ ↦ rfl))),
       fun g ↦ key (T := DistribSMul.toLinearMap F D g) (.inr (.inr (.inr ⟨g, fun _ ↦ rfl⟩)))⟩
   · rintro ⟨hL, hφ, hN, hG⟩ T hT
