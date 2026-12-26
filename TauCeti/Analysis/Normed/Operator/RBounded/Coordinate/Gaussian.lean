@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Operator.RBounded.Coordinate
+public import TauCeti.Analysis.Normed.Operator.RBounded.Coordinate.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.TwoAdd
 import TauCeti.Probability.RandomSums.Gaussian.Maximum
 

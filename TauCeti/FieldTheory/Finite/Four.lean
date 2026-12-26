@@ -13,6 +13,7 @@ public import Mathlib.Data.Fin.VecNotation
 
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.FieldTheory.Finite.Trace.Basic
 
 /-!
 # The four elements of a field of order four
@@ -205,13 +206,8 @@ omit [Finite F] in
 theorem algebraMap_trace_eq_add_sq_of_natCard_eq_four [Algebra (ZMod 2) F] (hF : Nat.card F = 4)
     (z : F) :
     algebraMap (ZMod 2) F (Algebra.trace (ZMod 2) F z) = z + z ^ 2 := by
-  have : Finite F := Nat.finite_of_card_ne_zero (by omega)
-  let := Fintype.ofFinite F
-  have hfinrank : Module.finrank (ZMod 2) F = 2 := by
-    have hcard := Module.card_eq_pow_finrank (K := ZMod 2) (V := F)
-    rw [ZMod.card, ← Nat.card_eq_fintype_card, hF] at hcard
-    exact Nat.pow_right_injective le_rfl (hcard.symm.trans (by norm_num))
-  rw [FiniteField.algebraMap_trace_eq_sum_pow, hfinrank, Nat.card_zmod]
+  rw [TauCeti.FiniteField.algebraMap_trace_eq_sum_pow_pow (p := 2) (m := 2)
+    (hF.trans (by norm_num))]
   simp [Finset.sum_range_succ]
 
 end TauCeti
