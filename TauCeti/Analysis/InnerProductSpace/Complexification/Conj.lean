@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Complexification
+public import TauCeti.LinearAlgebra.Complex.Conjugation
 
 /-!
 # Complex conjugation on the Hilbert-space complexification
@@ -21,8 +22,13 @@ fixed by it is the complexification of its real part.
 
 * `TauCeti.complexificationConj X : X_ℂ →L⋆[ℂ] X_ℂ`, with `TauCeti.norm_complexificationConj`,
   `TauCeti.complexificationConj_complexificationConj` and `TauCeti.inner_complexificationConj`.
+* `TauCeti.complexificationConjₗᵢ`: conjugation as an antiunitary operator `X_ℂ ≃ₗᵢ⋆[ℂ] X_ℂ`.
 * `TauCeti.complexificationOfRealₗᵢ_complexificationReCLM_of_complexificationConj_eq`: a vector
   fixed by conjugation is real.
+* `TauCeti.realPoints_complexificationConj`: the real points of conjugation are the real vectors
+  `x + i 0`. The real and imaginary parts of a vector relative to conjugation are its two
+  components (`TauCeti.conjRealPart_complexificationConj`,
+  `TauCeti.conjImaginaryPart_complexificationConj`).
 -/
 
 public section
@@ -103,5 +109,61 @@ theorem complexificationOfRealₗᵢ_complexificationReCLM_of_complexificationCo
   rw [complexificationOfRealₗᵢ_apply, complexificationReCLM_apply]
   refine ofLp_injective 2 ?_
   ext <;> simp [him]
+
+variable (X) in
+/-- The vectors of the complexification fixed by conjugation are the real vectors. -/
+theorem realPoints_complexificationConj :
+    realPoints (complexificationConj X).toLinearMap =
+      LinearMap.range (complexificationOfRealₗᵢ X).toLinearMap := by
+  ext z
+  rw [mem_realPoints]
+  constructor
+  · exact fun h ↦ ⟨_, complexificationOfRealₗᵢ_complexificationReCLM_of_complexificationConj_eq h⟩
+  · rintro ⟨x, rfl⟩
+    rw [LinearIsometry.coe_toLinearMap, complexificationOfRealₗᵢ_apply]
+    exact complexificationConj_toLp_ofReal x
+
+/-- The real part of a vector relative to conjugation is its first component. -/
+@[simp]
+theorem conjRealPart_complexificationConj (z : WithLp 2 (Complexification X)) :
+    conjRealPart (complexificationConj X).toLinearMap z =
+      complexificationOfRealₗᵢ X z.ofLp.re := by
+  rw [conjRealPart_def]
+  apply ofLp_injective 2
+  ext
+  · simp [complexificationConj_apply]
+    module
+  · simp [complexificationConj_apply]
+
+/-- The imaginary part of a vector relative to conjugation is its second component. -/
+@[simp]
+theorem conjImaginaryPart_complexificationConj (z : WithLp 2 (Complexification X)) :
+    conjImaginaryPart (complexificationConj X).toLinearMap z =
+      complexificationOfRealₗᵢ X z.ofLp.im := by
+  rw [conjImaginaryPart_def]
+  apply ofLp_injective 2
+  ext
+  · simp [complexificationConj_apply, Complexification.smul_re]
+    module
+  · simp [complexificationConj_apply, Complexification.smul_im]
+
+variable (X) in
+/-- Complex conjugation on the Hilbert-space complexification, as an antiunitary operator: the
+equivalence underlying `TauCeti.complexificationConj`. -/
+def complexificationConjₗᵢ :
+    WithLp 2 (Complexification X) ≃ₗᵢ⋆[ℂ] WithLp 2 (Complexification X) where
+  toLinearEquiv := .ofInvolutive (complexificationConj X).toLinearMap
+    complexificationConj_complexificationConj
+  norm_map' := norm_complexificationConj
+
+@[simp]
+theorem complexificationConjₗᵢ_apply (z : WithLp 2 (Complexification X)) :
+    complexificationConjₗᵢ X z = complexificationConj X z :=
+  (rfl)
+
+@[simp]
+theorem complexificationConjₗᵢ_symm_apply (z : WithLp 2 (Complexification X)) :
+    (complexificationConjₗᵢ X).symm z = complexificationConj X z :=
+  (rfl)
 
 end TauCeti
