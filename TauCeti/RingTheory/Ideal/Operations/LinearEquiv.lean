@@ -40,6 +40,6 @@ by `c` if and only if every element of `N ⧸ I N` killed by `a` is killed by `c
 theorem forall_smul_mem_smul_top_imp_iff (e : M ≃ₗ[R] N) {I : Ideal R} {a c : R} :
     (∀ x : M, a • x ∈ I • (⊤ : Submodule R M) → c • x ∈ I • (⊤ : Submodule R M)) ↔
       ∀ x : N, a • x ∈ I • (⊤ : Submodule R N) → c • x ∈ I • (⊤ : Submodule R N) := by
-  simp only [← e.surjective.forall, ← map_smul, apply_mem_smul_top_iff, e.surjective.forall]
+  simp only [← map_smul, apply_mem_smul_top_iff, e.surjective.forall]
 
 end LinearEquiv
