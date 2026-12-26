@@ -85,11 +85,10 @@ theorem setIntegral_translatedModelCell (x : simplexTangent (Fin q)) (i : Fin q)
 theorem modelProfile_modelMeasureMap_eq_sum_setIntegral (x : simplexTangent (Fin q)) :
     modelProfile q (modelMeasureMap q x) = (√2)⁻¹ *
       ∑ i, ∫ z in translatedModelCell x i, z.val i ∂stdGaussian (simplexTangent (Fin q)) := by
-  have h2 : (√2)⁻¹ * (√2)⁻¹ * 2 = (1 : ℝ) := by
-    rw [← mul_inv, Real.mul_self_sqrt two_pos.le, inv_mul_cancel₀ two_ne_zero]
   rw [Finset.sum_congr rfl fun i _ => setIntegral_translatedModelCell x i, ← Finset.mul_sum,
     Finset.sum_sum_erase_univ_eq_two_nsmul_sum_sum_Ioi _ fun i j => by rw [modelInterfaceArea_comm],
-    modelProfile_modelMeasureMap, nsmul_eq_mul, Nat.cast_ofNat, ← mul_assoc, ← mul_assoc, h2,
-    one_mul]
+    modelProfile_modelMeasureMap]
+  field_simp
+  simp [Real.sq_sqrt, mul_comm]
 
 end TauCeti

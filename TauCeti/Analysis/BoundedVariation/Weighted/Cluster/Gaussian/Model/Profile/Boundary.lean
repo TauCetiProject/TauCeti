@@ -22,8 +22,8 @@ The model profile `I_m` (`TauCeti.modelProfile`) lives on the open simplex. This
 the closed simplex: the extension `TauCeti.closedModelProfile` has at a vector `v` the value of the
 model profile of the positive entries of `v`, so that a face of the simplex carries the model
 profile of fewer cells. The extension is continuous on the closed simplex, agrees with `I_m`
-on the open simplex, and bounds the Gaussian isoperimetric profile from above on the whole closed
-simplex.
+on the open simplex, and, for `q ≤ dim E + 1`, bounds the Gaussian isoperimetric profile of `q`
+cells in `E` from above on the whole closed simplex.
 
 ## Main statements
 
@@ -124,7 +124,7 @@ theorem closedModelProfile_comp {v : EuclideanSpace ℝ (Fin q)} {f : Fin k → 
   rw [closedModelProfile_eq_modelProfile_comp (v := WithLp.toLp 2 fun a => v (f a))
       (J.orderEmbOfFin rfl).injective fun i => by simp [hJ],
     closedModelProfile_eq_modelProfile_comp (hf.comp (J.orderEmbOfFin rfl).injective) fun i => ?_]
-  · rfl
+  · simp only [comp_apply]
   · rw [range_comp, hJ]
     refine ⟨fun hi => ?_, fun ⟨_, ha, hai⟩ => hai ▸ ha⟩
     obtain ⟨a, rfl⟩ := not_imp_comm.1 (h i) (not_le.2 hi)
@@ -133,9 +133,10 @@ theorem closedModelProfile_comp {v : EuclideanSpace ℝ (Fin q)} {f : Fin k → 
 /-- **Permutation invariance of the extended model profile.** -/
 @[simp]
 theorem _root_.Equiv.Perm.closedModelProfile_comp_perm (σ : Equiv.Perm (Fin q)) (v : Fin q → ℝ) :
-    closedModelProfile q (WithLp.toLp 2 (v ∘ σ)) = closedModelProfile q (WithLp.toLp 2 v) :=
-  closedModelProfile_comp (v := WithLp.toLp 2 v) σ.injective fun i hi =>
-    (hi (σ.surjective i)).elim
+    closedModelProfile q (WithLp.toLp 2 (v ∘ σ)) = closedModelProfile q (WithLp.toLp 2 v) := by
+  rw [← closedModelProfile_comp (v := WithLp.toLp 2 v) σ.injective fun i hi =>
+    (hi (σ.surjective i)).elim]
+  simp only [comp_def]
 
 /-- The extended model profile vanishes at the vertices of the simplex. -/
 @[simp]
@@ -187,8 +188,12 @@ private theorem measurableSet_weightCell (u : Fin q → ℝ) (i : Fin q) :
 private def tangentProj (q : ℕ) (g : Fin q → ℝ) : simplexTangent (Fin q) :=
   (simplexTangent (Fin q)).orthogonalProjectionOnto (WithLp.toLp 2 g)
 
-private theorem measurable_tangentProj : Measurable (tangentProj q) :=
-  (simplexTangent (Fin q)).orthogonalProjectionOnto.continuous.measurable.comp
+private theorem tangentProj_eq_comp (q : ℕ) :
+    tangentProj q = (simplexTangent (Fin q)).orthogonalProjectionOnto ∘ WithLp.toLp 2 := rfl
+
+private theorem measurable_tangentProj : Measurable (tangentProj q) := by
+  rw [tangentProj_eq_comp]
+  exact (simplexTangent (Fin q)).orthogonalProjectionOnto.continuous.measurable.comp
     (WithLp.measurable_toLp 2 _)
 
 private theorem map_tangentProj :
@@ -196,8 +201,7 @@ private theorem map_tangentProj :
   rw [← (simplexTangent (Fin q)).map_orthogonalProjectionOnto_stdGaussian,
     ← map_pi_eq_stdGaussian, Measure.map_map
       (simplexTangent (Fin q)).orthogonalProjectionOnto.continuous.measurable
-      (WithLp.measurable_toLp 2 _)]
-  rfl
+      (WithLp.measurable_toLp 2 _), tangentProj_eq_comp]
 
 private theorem tangentProj_sub (g : Fin q → ℝ) (i j : Fin q) :
     (tangentProj q g).val j - (tangentProj q g).val i = g j - g i := by
@@ -310,6 +314,10 @@ private theorem disjoint_weightCell (u : Fin q → ℝ) :
 private def weightMeasure (q : ℕ) (u : Fin q → ℝ) : EuclideanSpace ℝ (Fin q) :=
   WithLp.toLp 2 fun i => (gaussianPi q).real (weightCell u i)
 
+private theorem weightMeasure_apply (u : Fin q → ℝ) (i : Fin q) :
+    weightMeasure q u i = (gaussianPi q).real (weightCell u i) := by
+  rw [weightMeasure, PiLp.toLp_apply]
+
 /-- The sum of the first moments of the cells of the weighted maximum. -/
 private def weightMoment (q : ℕ) (u : Fin q → ℝ) : ℝ :=
   (√2)⁻¹ * ∑ i, ∫ g in weightCell u i, g i ∂gaussianPi q
@@ -319,9 +327,9 @@ private theorem weightMeasure_eq_modelMeasureMap {u : Fin q → ℝ} (hu : ∀ i
     (hx : ∀ i j, x.val j - x.val i = Real.log (u i) - Real.log (u j)) :
     weightMeasure q u = modelMeasureMap q x := by
   ext i
-  rw [modelMeasureMap_apply, ← map_tangentProj, Measure.map_apply measurable_tangentProj
-    (isOpen_translatedModelCell x i).measurableSet, ← weightCell_eq_preimage hu hx i]
-  rfl
+  rw [weightMeasure_apply, measureReal_def, modelMeasureMap_apply, ← map_tangentProj,
+    Measure.map_apply measurable_tangentProj (isOpen_translatedModelCell x i).measurableSet,
+    ← weightCell_eq_preimage hu hx i]
 
 private theorem weightMoment_eq_modelProfile {u : Fin q → ℝ} (hu : ∀ i, 0 < u i)
     {x : simplexTangent (Fin q)}
@@ -353,7 +361,7 @@ private theorem weightMoment_eq_modelProfile {u : Fin q → ℝ} (hu : ∀ i, 0 
   have hone : (gaussianPi q).real (⋃ i, weightCell u i) = 1 := by
     rw [measureReal_iUnion_fintype (disjoint_weightCell u) fun i => measurableSet_weightCell u i,
       ← sum_modelMeasureMap hq x, ← weightMeasure_eq_modelMeasureMap hu hx]
-    rfl
+    simp only [weightMeasure_apply]
   have hU : MeasurableSet (⋃ i, weightCell u i) :=
     MeasurableSet.iUnion fun i => measurableSet_weightCell u i
   have hae : ∀ᵐ g ∂gaussianPi q, g ∈ ⋃ i, weightCell u i :=
@@ -389,13 +397,13 @@ private theorem measurePreserving_comp {f : Fin k → Fin q} (hf : Injective f) 
 private theorem weightMeasure_comp {u : Fin q → ℝ} {f : Fin k → Fin q} (hf : Injective f)
     (hu : ∀ a, 0 < u (f a)) (h0 : ∀ i, i ∉ range f → u i = 0) (a : Fin k) :
     weightMeasure q u (f a) = weightMeasure k (fun b => u (f b)) a := by
-  simp only [weightMeasure, weightCell_comp hf hu h0 a]
+  rw [weightMeasure_apply, weightMeasure_apply, weightCell_comp hf hu h0 a]
   exact (measurePreserving_comp hf).measureReal_preimage
     (measurableSet_weightCell _ a).nullMeasurableSet
 
 private theorem weightMeasure_eq_zero {u : Fin q → ℝ} {l : Fin q} (hl : 0 < u l) {i : Fin q}
     (hi : u i = 0) : weightMeasure q u i = 0 := by
-  simp [weightMeasure, weightCell_eq_empty hl hi]
+  simp [weightMeasure_apply, weightCell_eq_empty hl hi]
 
 private theorem weightMoment_comp {u : Fin q → ℝ} {f : Fin k → Fin q} (hf : Injective f)
     (hu : ∀ a, 0 < u (f a)) (h0 : ∀ i, i ∉ range f → u i = 0) {l : Fin q} (hl : 0 < u l) :
@@ -426,7 +434,7 @@ private theorem closedModelProfile_weightMeasure {u : Fin q → ℝ} (h0 : ∀ i
     rw [weightMeasure_comp hf hu hz, weightMeasure_eq_modelMeasureMap hu hx]
   have hmeas0 (i : Fin q) (hi : i ∉ range f) : weightMeasure q u i = 0 :=
     weightMeasure_eq_zero hl (hz i hi)
-  refine ⟨?_, fun i => measureReal_nonneg, ?_⟩
+  refine ⟨?_, fun i => weightMeasure_apply u i ▸ measureReal_nonneg, ?_⟩
   · rw [closedModelProfile_eq_modelProfile_comp hf fun i => ?_, weightMoment_comp hf hu hz hl,
       weightMoment_eq_modelProfile hu hx]
     · congr 1

@@ -11,8 +11,8 @@ public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.
 # Checks for the Gaussian model profile on the boundary of the simplex
 
 * At `(1/2, 1/2, 0)` the extended three-cell profile has the two-cell value `φ(0)`, whereas the
-  model profile, which is `0` off the open simplex, has the value `0`. Hence the model profile is
-  not continuous on the closed simplex, and the extension is a different function.
+  model profile, which is `0` off the open simplex, has the value `0`. Hence the two functions
+  differ on the boundary.
 * In dimension at least `2`, the Gaussian isoperimetric profile at `(1/2, 1/2, 0)` is at most
   `φ(0)`.
 * The extended two-cell profile vanishes at `(1, 0)`: it does not have the value `φ(0)` there.

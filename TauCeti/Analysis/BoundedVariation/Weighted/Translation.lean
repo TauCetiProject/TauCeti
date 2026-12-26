@@ -152,6 +152,15 @@ private theorem hasDerivAt_setIntegral_exp (s : Set E) (w : E) :
         RCLike.conj_to_real])
   simpa using hd.2
 
+/-- A set integral against the standard Gaussian measure, as an integral against the density
+`e^{−W}` and Lebesgue measure. The set need not be measurable. -/
+private theorem setIntegral_stdGaussian_eq (s : Set E) (f : E → ℝ) :
+    ∫ y in s, f y ∂stdGaussian E = ∫ y in s, f y * Real.exp (-gaussianWeight E y) := by
+  rw [← withDensity_exp_neg_gaussianWeight, restrict_withDensity' s,
+    MeasureTheory.integral_withDensity_ofReal
+      continuous_exp_neg_gaussianWeight.aemeasurable (ae_of_all _ fun _ => (Real.exp_pos _).le)]
+  simp only [smul_eq_mul, mul_comm]
+
 /-- The Gaussian measure of a translate of `s` is that of the translate of a measurable hull
 of `s`. -/
 private theorem measureReal_stdGaussian_vadd_toMeasurable (s : Set E) (x : E) :
@@ -179,11 +188,7 @@ theorem hasDerivAt_measureReal_stdGaussian_smul_vadd_setIntegral (s : Set E) (w 
     simp only [inner_smul_right, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
   rw [hFeq]
   convert hasDerivAt_setIntegral_exp s w using 1
-  rw [← withDensity_exp_neg_gaussianWeight, restrict_withDensity' s,
-    MeasureTheory.integral_withDensity_ofReal
-      continuous_exp_neg_gaussianWeight.aemeasurable (ae_of_all _ fun _ => (Real.exp_pos _).le),
-    ← integral_neg]
-  exact integral_congr_ae (ae_of_all _ fun y => by simp only [smul_eq_mul]; ring)
+  simp only [setIntegral_stdGaussian_eq, ← integral_neg, neg_mul]
 
 /-- **The derivative of the Gaussian measure of a translate.** In dimension `n ≥ 2`, for a
 Lebesgue-measurable set `s` of finite Gaussian perimeter and a vector `w`, the function
@@ -196,10 +201,7 @@ theorem hasDerivAt_measureReal_stdGaussian_smul_vadd (hn : 2 ≤ finrank ℝ E) 
         ⟪w, outerNormal volume ⊤ s x⟫ * Real.exp (-gaussianWeight E x)
           ∂μHE[finrank ℝ E - 1]) 0 := by
   convert hasDerivAt_measureReal_stdGaussian_smul_vadd_setIntegral s w using 1
-  rw [← withDensity_exp_neg_gaussianWeight, restrict_withDensity' s,
-    MeasureTheory.integral_withDensity_ofReal
-      continuous_exp_neg_gaussianWeight.aemeasurable (ae_of_all _ fun _ => (Real.exp_pos _).le),
-    ← integral_neg]
+  rw [setIntegral_stdGaussian_eq, ← integral_neg]
   -- identify the derivative with the weighted Gauss–Green flux of the constant field `w`
   have hWX : Integrable fun x =>
       fderiv ℝ (gaussianWeight E) x w * Real.exp (-gaussianWeight E x) := by
