@@ -13,6 +13,7 @@ import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import TauCeti.RingTheory.Ideal.GoingDown
 import TauCeti.RingTheory.Ideal.LiesOver
 import TauCeti.RingTheory.KrullDimension.FiniteType
+import TauCeti.RingTheory.KrullDimension.Quotient
 import TauCeti.RingTheory.LocalRing.Quotient
 import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
 
@@ -73,9 +74,11 @@ Mathlib's `PrimeSpectrum.preimageOrderIsoFiber` identifies that fibre with `Spec
   a homomorphism of local rings satisfying `dim S = dim R + dim S ⧸ 𝔪_R S` is local.
 * `TauCeti.ringKrullDim_eq_ringKrullDim_add_ringKrullDim_quotient_map_maximalIdeal`: equality
   holds when the homomorphism satisfies going down, for instance when it is flat.
-* `TauCeti.ringKrullDim_eq_of_hasGoingDown_of_map_maximalIdeal_eq`: a local homomorphism with
-  going down, for instance a flat one, whose closed fibre is a field, such as the completion of a
-  Noetherian local ring, preserves the Krull dimension.
+* `TauCeti.ringKrullDim_eq_of_hasGoingDown_of_radical_map_maximalIdeal_eq` and
+  `TauCeti.ringKrullDim_eq_of_hasGoingDown_of_map_maximalIdeal_eq`: a local homomorphism with
+  going down, for instance a flat one, whose closed fibre has dimension zero, in particular one
+  whose closed fibre is a field, such as the completion of a Noetherian local ring, preserves the
+  Krull dimension.
 * `TauCeti.ringKrullDim_quotient_map_maximalIdeal_quotient`: dividing the base by an ideal `J`
   with `R ⧸ J` local does not change the closed fibre.
 * `TauCeti.ringKrullDim_eq_ringKrullDim_quotient_map_add_of_hasGoingDown`: a local homomorphism
@@ -434,17 +437,35 @@ theorem ringKrullDim_eq_ringKrullDim_add_ringKrullDim_quotient_map_maximalIdeal 
 
 open _root_.IsLocalRing in
 /-- Along a homomorphism of local rings satisfying going down, for instance a flat one, with `S`
+Noetherian, under which the maximal ideal of `R` generates an `𝔪_S`-primary ideal, so that the
+closed fibre has dimension zero, the Krull dimensions of `R` and `S` agree. -/
+theorem ringKrullDim_eq_of_hasGoingDown_of_radical_map_maximalIdeal_eq [IsLocalRing R]
+    [IsLocalRing S] [IsNoetherianRing S] [Algebra.HasGoingDown R S]
+    (h : ((maximalIdeal R).map (algebraMap R S)).radical = maximalIdeal S) :
+    ringKrullDim S = ringKrullDim R := by
+  set I := (maximalIdeal R).map (algebraMap R S)
+  have hI : I ≤ maximalIdeal S := h ▸ Ideal.le_radical
+  have : IsLocalHom (algebraMap R S) := ((local_hom_tfae (algebraMap R S)).out 1 3).mpr hI
+  have : Nontrivial (S ⧸ I) :=
+    Ideal.Quotient.nontrivial_iff.mpr (ne_top_of_le_ne_top Ideal.IsPrime.ne_top' hI)
+  -- The closed fibre `S ⧸ I` has at most the dimension of the residue field `S ⧸ √I = S ⧸ 𝔪_S`.
+  have hfib : ringKrullDim (S ⧸ I) = 0 := by
+    refine le_antisymm ?_ ringKrullDim_nonneg_of_nontrivial
+    refine (ringKrullDim_quotient_le_of_le_radical h.ge).trans_eq ?_
+    exact ringKrullDim_eq_zero_of_isField
+      ((Ideal.Quotient.maximal_ideal_iff_isField_quotient _).mp (maximalIdeal.isMaximal S))
+  rw [ringKrullDim_eq_ringKrullDim_add_ringKrullDim_quotient_map_maximalIdeal R, hfib, add_zero]
+
+open _root_.IsLocalRing in
+/-- Along a homomorphism of local rings satisfying going down, for instance a flat one, with `S`
 Noetherian, under which the maximal ideal of `R` generates the maximal ideal of `S`, so that the
 closed fibre is a field, the Krull dimensions of `R` and `S` agree. -/
 theorem ringKrullDim_eq_of_hasGoingDown_of_map_maximalIdeal_eq [IsLocalRing R] [IsLocalRing S]
     [IsNoetherianRing S] [Algebra.HasGoingDown R S]
     (h : (maximalIdeal R).map (algebraMap R S) = maximalIdeal S) :
-    ringKrullDim S = ringKrullDim R := by
-  have : IsLocalHom (algebraMap R S) :=
-    ((IsLocalRing.local_hom_tfae (algebraMap R S)).out 1 3).mpr h.le
-  rw [ringKrullDim_eq_ringKrullDim_add_ringKrullDim_quotient_map_maximalIdeal R, h,
-    ringKrullDim_eq_zero_of_isField ((Ideal.Quotient.maximal_ideal_iff_isField_quotient _).mp
-      (maximalIdeal.isMaximal S)), add_zero]
+    ringKrullDim S = ringKrullDim R :=
+  ringKrullDim_eq_of_hasGoingDown_of_radical_map_maximalIdeal_eq
+    (h ▸ (maximalIdeal.isMaximal S).isPrime.radical)
 
 open _root_.IsLocalRing in
 /-- Dividing the base of a local `R`-algebra `S` by an ideal `J`, with `R ⧸ J` local, does not
