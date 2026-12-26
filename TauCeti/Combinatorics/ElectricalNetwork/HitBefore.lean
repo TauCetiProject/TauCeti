@@ -96,11 +96,15 @@ theorem hitBefore_def (A B : Set V) (x : V) :
 
 variable {N}
 
+/-- A walk cannot enter a subset of `B` strictly before it enters `B`. -/
+theorem hitBefore_eq_zero_of_subset {A B : Set V} (h : A ⊆ B) : N.hitBefore A B = 0 := by
+  ext x
+  simp [hitBefore_def, (Function.hittingAfter_set_antitone _ 0 h).not_gt]
+
 /-- A walk cannot enter a set strictly before it enters the same set. -/
 @[simp]
-theorem hitBefore_self (A : Set V) : N.hitBefore A A = 0 := by
-  ext x
-  simp [hitBefore_def]
+theorem hitBefore_self (A : Set V) : N.hitBefore A A = 0 :=
+  hitBefore_eq_zero_of_subset Set.Subset.rfl
 
 /-- A walk never enters the empty set, so it does not enter it strictly before another set. -/
 @[simp]

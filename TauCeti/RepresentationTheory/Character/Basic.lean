@@ -68,9 +68,13 @@ invariants of a subgroup `S` whose order is finite and nonzero in the field is t
 
 Over a field of characteristic zero, a finite-dimensional representation of a finite group whose
 character sums to `0` has norm `∑ g, σ g = 0`
-(`Representation.norm_eq_zero_of_sum_character_eq_zero`). Applied to `Hom(W, V)`, this shows that
-the character sum `∑ g, χ_τ(g⁻¹) • ρ g` of `τ` acting in a finite-dimensional `ρ` vanishes exactly
-when the characters are orthogonal (`Representation.sum_character_inv_smul_eq_zero_iff`), as in
+(`Representation.norm_eq_zero_of_sum_character_eq_zero`). Applied to a space of linear maps, this
+shows that, for a homomorphism `i : G →* H` from a finite group and `s ∈ H`, the twisted character
+sum `∑ g, χ_τ(i g * s) • ρ g` vanishes when `∑ g, χ_τ(i g) χ_ρ(g) = 0`
+(`Representation.sum_character_mul_smul_eq_zero`). Hence the character sum
+`∑ g, χ_τ(g⁻¹) • ρ g` of `τ` acting in a finite-dimensional `ρ` vanishes exactly when the
+characters are orthogonal, that is `∑ g, χ_τ(g⁻¹) χ_ρ(g) = 0`
+(`Representation.sum_character_inv_smul_eq_zero_iff`), as in
 `New.IsChar.asAlgebraHom_groupAlgElem_eq_zero_iff` in
 `src/Lib/General/Groups/CharacterTheory.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
@@ -149,7 +153,7 @@ theorem finiteDimensional_of_character_ne_zero {k G V : Type*} [Field k] [Monoid
 
 /-- The character of the restriction of `ρ` along `f : H →* G` is `ρ.character ∘ f`. -/
 @[simp]
-theorem character_comp {k G H V : Type*} [Field k] [Monoid G] [Monoid H] [AddCommGroup V]
+theorem character_comp {k G H V : Type*} [CommRing k] [Monoid G] [Monoid H] [AddCommGroup V]
     [Module k V] (ρ : Representation k G V) (f : H →* G) :
     character (ρ.comp f) = ρ.character ∘ f :=
   rfl
@@ -324,6 +328,37 @@ theorem norm_eq_zero_of_sum_character_eq_zero [FiniteDimensional k V]
   have hv : σ.norm v ∈ σ.invariants := fun g ↦ σ.self_norm_apply g v
   simpa [hbot] using hv
 
+open Module in
+/-- **A twisted character sum vanishes on orthogonal representations.** Over a field of
+characteristic zero, let `i : G →* H` with `G` finite, `τ` a representation of `H` and `s ∈ H`. If
+`χ_τ ∘ i` is orthogonal to the character of a finite-dimensional representation `ρ` of `G`, in the
+sense `∑ g, χ_τ(i g) χ_ρ(g) = 0`, then `∑ g, χ_τ(i g * s) • ρ g = 0`. The representation `τ` need
+not be finite-dimensional; if it is not, its character is `0`. -/
+theorem sum_character_mul_smul_eq_zero {H : Type*} [Monoid H] [FiniteDimensional k V]
+    (ρ : Representation k G V) (τ : Representation k H W) (i : G →* H) (s : H)
+    (h : ∑ g, τ.character (i g) * ρ.character g = 0) :
+    ∑ g, τ.character (i g * s) • ρ g = 0 := by
+  by_cases hW : FiniteDimensional k W
+  swap
+  · simp [τ.character_eq_zero_of_not_finite hW]
+  -- `Hom((τ ∘ i)^*, V)` has character `g ↦ χ_τ(i g) χ_ρ(g)`, so its norm vanishes.
+  let σ := linHom (dual (τ.comp i)) ρ
+  have hnorm := norm_eq_zero_of_sum_character_eq_zero σ (by simpa [σ, character_comp] using h)
+  -- Applied to `φ ↦ φ w • v` and evaluated at `φ`, the norm gives `∑ g, φ (τ (i g) w) • ρ g v`.
+  have key (w : W) (φ : Dual k W) (v : V) : ∑ g, φ (τ (i g) w) • ρ g v = 0 := by
+    have := LinearMap.congr_fun (LinearMap.congr_fun hnorm ((Dual.eval k W w).smulRight v)) φ
+    simpa [σ, norm, linHom_apply, dual_apply, LinearMap.sum_apply, Dual.transpose_apply] using this
+  -- Contracting that sum against a basis of `W` gives the character sum.
+  let b := Module.finBasis k W
+  have htr (g : G) : τ.character (i g * s) = ∑ j, b.coord j (τ (i g) (τ s (b j))) := by
+    rw [character, map_mul, LinearMap.trace_eq_matrix_trace k b, Matrix.trace]
+    simp [LinearMap.toMatrix_apply]
+  ext v
+  simp only [LinearMap.sum_apply, LinearMap.smul_apply, htr, Finset.sum_smul,
+    LinearMap.zero_apply]
+  rw [Finset.sum_comm]
+  exact Finset.sum_eq_zero fun j _ ↦ key _ _ v
+
 /-- **The character sum vanishes iff the characters are orthogonal.** Over a field of
 characteristic zero, for a finite-dimensional representation `ρ` of a finite group, the character
 sum `∑ g, χ_τ(g⁻¹) • ρ g` of `τ` acting in `ρ` vanishes exactly when
@@ -334,27 +369,8 @@ theorem sum_character_inv_smul_eq_zero_iff [FiniteDimensional k V] (ρ : Represe
     ∑ g, τ.character g⁻¹ • ρ g = 0 ↔ ∑ g, τ.character g⁻¹ * ρ.character g = 0 := by
   refine ⟨fun h ↦ ?_, fun hpair ↦ ?_⟩
   · simpa [map_sum, map_smul, character] using congrArg (LinearMap.trace k V) h
-  by_cases hW : FiniteDimensional k W
-  swap
-  · simp [τ.character_eq_zero_of_not_finite hW]
-  -- `Hom(W, V)` has character `g ↦ χ_τ(g⁻¹) χ_ρ(g)`, so its norm vanishes.
-  let σ : Representation k G (W →ₗ[k] V) := linHom τ ρ
-  have hnorm (f : W →ₗ[k] V) : ∑ g, σ g f = 0 := by
-    simpa [norm, LinearMap.sum_apply] using LinearMap.congr_fun
-      (norm_eq_zero_of_sum_character_eq_zero σ (by simpa only [σ, character_linHom] using hpair)) f
-  -- Contracting that sum against a basis of `W` gives the character sum.
-  let b := Module.finBasis k W
-  ext v
-  have htr (g : G) : τ.character g⁻¹ = ∑ i, b.coord i (τ g⁻¹ (b i)) := by
-    rw [character, LinearMap.trace_eq_matrix_trace k b, Matrix.trace]
-    simp [LinearMap.toMatrix_apply]
-  calc (∑ g, τ.character g⁻¹ • ρ g) v
-      = ∑ i, (∑ g, σ g ((b.coord i).smulRight v)) (b i) := by
-        simp only [LinearMap.sum_apply, LinearMap.smul_apply, htr, Finset.sum_smul]
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun g _ ↦ ?_
-        simp [σ, linHom_apply]
-    _ = 0 := by simp [hnorm]
+  -- This is the untwisted sum for the dual of `τ`, whose character is `g ↦ χ_τ(g⁻¹)`.
+  · simpa using sum_character_mul_smul_eq_zero ρ (dual τ) (MonoidHom.id G) 1 (by simpa using hpair)
 
 end CharZero
 

@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.AbsolutelyContinuous
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
+import Mathlib.MeasureTheory.Function.Floor
+import Mathlib.MeasureTheory.Group.Arithmetic
 import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
 
 /-!
@@ -20,7 +24,10 @@ that the other measure charges, since a set is then a countable union of its poi
 
 If `f` pushes `μ` forward to a measure absolutely continuous with respect to `ν`, then every
 property holding `ν`-almost everywhere holds at `f x` for `μ`-almost every `x`. Mathlib's
-`MeasureTheory.ae_eq_comp'` records the special case of an almost-everywhere equality.
+`MeasureTheory.ae_eq_comp'` records the special case of an almost-everywhere equality. In
+particular, the law of a variable that almost surely takes values in a countable set is not
+absolutely continuous with respect to a measure without atoms, such as Lebesgue measure; this
+applies to any function of a finite sum of almost surely integer-valued real variables.
 
 If a finite measure `ν` is absolutely continuous with respect to `μ`, then `ν s` is uniformly
 small whenever `μ s` is small. This quantitative form of `ν ≪ μ` holds for an arbitrary
@@ -41,6 +48,10 @@ is a common dominating measure for `μ` and `ν`.
   every point null for `ν` is null for `μ`.
 * `MeasureTheory.ae_comp_of_map_absolutelyContinuous`: a `ν`-almost-everywhere property holds
   along `f` `μ`-almost everywhere.
+* `MeasureTheory.not_absolutelyContinuous_map_of_ae_mem_countable`: a law carried by a countable
+  set is not absolutely continuous with respect to a measure without atoms.
+* `MeasureTheory.not_absolutelyContinuous_map_comp_sum_of_ae_int`: the same for the law of any
+  function of a finite sum of almost surely integer-valued real variables.
 * `MeasureTheory.Measure.AbsolutelyContinuous.exists_pos_measure_lt_of_measure_lt`: the `ε`–`δ`
   form of absolute continuity of a finite measure.
 * `MeasureTheory.Measure.absolutelyContinuous_iff_forall_exists_pos_measure_lt`: absolute
@@ -94,6 +105,39 @@ theorem ae_comp_of_map_absolutelyContinuous {α β : Type*} [MeasurableSpace α]
     {μ : Measure α} {ν : Measure β} {f : α → β} (hf : AEMeasurable f μ) (hmap : μ.map f ≪ ν)
     {P : β → Prop} (h : ∀ᵐ y ∂ν, P y) : ∀ᵐ x ∂μ, P (f x) :=
   ae_of_ae_map hf (hmap.ae_le h)
+
+/-- If `f` almost surely takes values in a countable set, then `μ.map f` is not absolutely
+continuous with respect to a measure `ν` that vanishes on singletons, unless `μ = 0`. -/
+theorem not_absolutelyContinuous_map_of_ae_mem_countable {α β : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] {μ : Measure α} [NeZero μ] {ν : Measure β} [NullSingletonClass ν]
+    {f : α → β} (hf : AEMeasurable f μ) {s : Set β} (hs : s.Countable)
+    (h : ∀ᵐ x ∂μ, f x ∈ s) : ¬ μ.map f ≪ ν := fun hmap ↦ by
+  obtain ⟨x, hx, hx'⟩ := ((ae_comp_of_map_absolutelyContinuous hf hmap
+    (measure_eq_zero_iff_ae_notMem.1 (hs.measure_zero ν))).and h).exists
+  exact hx hx'
+
+/-- Any function of a finite sum of almost surely integer-valued real variables almost surely takes
+values in a countable set, so its law is not absolutely continuous with respect to a measure that
+vanishes on singletons, such as Lebesgue measure. No independence is needed, and `f` need not be
+measurable: on the integers it agrees with the measurable function `y ↦ f ⌊y⌋`. -/
+theorem not_absolutelyContinuous_map_comp_sum_of_ae_int {α β ι : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] {μ : Measure α} [NeZero μ] {ν : Measure β} [NullSingletonClass ν]
+    {X : ι → α → ℝ} {s : Finset ι} (hX : ∀ i ∈ s, AEMeasurable (X i) μ)
+    (hint : ∀ i ∈ s, ∀ᵐ x ∂μ, ∃ k : ℤ, X i x = k) (f : ℝ → β) :
+    ¬ μ.map (fun x ↦ f (∑ i ∈ s, X i x)) ≪ ν := by
+  have hS : ∀ᵐ x ∂μ, ∃ k : ℤ, ∑ i ∈ s, X i x = k := by
+    filter_upwards [(eventually_all_finset s).2 hint] with x hx
+    choose! k hk using hx
+    exact ⟨∑ i ∈ s, k i, by push_cast; exact Finset.sum_congr rfl hk⟩
+  have hm : AEMeasurable (fun x ↦ f (∑ i ∈ s, X i x)) μ := by
+    refine (((Measurable.of_discrete (f := fun k : ℤ ↦ f k)).comp
+      Int.measurable_floor).comp_aemeasurable (Finset.aemeasurable_fun_sum s hX)).congr ?_
+    filter_upwards [hS] with x ⟨k, hk⟩
+    simp [hk]
+  refine not_absolutelyContinuous_map_of_ae_mem_countable hm
+    ((countable_range (Int.cast : ℤ → ℝ)).image f) ?_
+  filter_upwards [hS] with x ⟨k, hk⟩
+  exact ⟨k, ⟨k, rfl⟩, by rw [hk]⟩
 
 namespace Measure
 

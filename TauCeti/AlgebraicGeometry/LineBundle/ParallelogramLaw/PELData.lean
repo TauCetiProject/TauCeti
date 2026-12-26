@@ -14,8 +14,8 @@ public import TauCeti.NumberTheory.NumberField.CMField.PELData
 
 Let `D` be PEL data over a CM field `E` (`TauCeti.PELData`), with its integer `β` satisfying
 `conj β = 1 - β`, and let `G` be a commutative group scheme over `S` with an action
-`ρ : 𝓞 E →+* End (CommGrp.mk G)` of `𝓞_E`, as for abelian schemes with `𝓞_E`-action (see
-`TauCeti.AlgebraicGeometry.AbelianScheme.endBaseChange`). The endomorphism `ρ a` acts on
+`ρ : 𝓞 E →+* End (CommGrp.mk G)` of `𝓞_E`, as for abelian schemes with `𝓞_E`-action (base changes
+of such actions are given by `TauCeti.GroupScheme.endBaseChange`). The endomorphism `ρ a` acts on
 `T`-points by `x ↦ x ≫ (ρ a).asHom.hom.hom.hom`, written `a x` below. A class `c` of line bundles
 on `G` (for instance the class of the line bundle of a projective embedding by theta coordinates)
 *has the class laws for `D`* (`TauCeti.PELData.HasClassLaws`) if

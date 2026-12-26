@@ -12,11 +12,12 @@ public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
-import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.RingTheory.DedekindDomain.Basic
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.Module.Torsion.Int
-import TauCeti.Algebra.Module.Torsion.PrimaryComponent
+import TauCeti.LinearAlgebra.TensorProduct.Basis
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # Torsion in tensor products
@@ -36,8 +37,16 @@ product vanishes. This is how modules killed by an idempotent ideal `m` are seen
 
 For an ideal `I` of `R` and an `R`-algebra `S`, scalar extension sends `I`-power torsion to
 `IS`-power torsion, where `IS` is the extended ideal `I.map (algebraMap R S)`: if `J` kills `m`,
-then `JS` kills `1 ⊗ m`. Conversely, for finitely generated `I`, flat scalar extension of a module
-without `I`-power torsion has no `IS`-power torsion.
+then `JS` kills `1 ⊗ m`. The same holds for every module exhibited as a base change by
+`IsBaseChange` (`IsBaseChange.primaryComponent_map_eq_top`). Conversely, for finitely generated `I`,
+flat scalar extension of a module without `I`-power torsion has no `IS`-power torsion.
+
+More generally, let the `T`-module `N'` be the base change of the `S`-module `N`, and let a ring `B`
+act on `N` compatibly with the action of a ring `B'` on `N'` along `φ : B → B'`. If `T` is
+projective over `S`, the `I.map φ`-primary component of `N'` is the extension of scalars of the
+`I`-primary component of `N`, for every ideal `I` of `B`
+(`IsBaseChange.restrictScalars_primaryComponent_map_of_projective`). If `T` is only flat over `S`,
+this holds for finitely generated `I` (`IsBaseChange.restrictScalars_primaryComponent_map_of_flat`).
 
 Extending the scalars of an abelian group `G` to a `ℚ`-vector space `A`, for instance a division
 ring of characteristic zero, kills its elements of finite additive order
@@ -179,7 +188,7 @@ end TauCeti
 
 namespace TauCeti
 
-open TensorProduct _root_.Submodule Function
+open TensorProduct _root_.Submodule
 
 section Semiring
 
@@ -215,37 +224,16 @@ theorem primaryComponent_map_tensorProduct_eq_top (hM : I.primaryComponent M = �
   rw [← mul_one s, ← smul_eq_mul, ← smul_tmul']
   exact smul_mem _ s (one_tmul_mem_primaryComponent_map (hM ▸ mem_top))
 
-/-- Flat base change of a module without `I`-power torsion has no `IS`-power torsion, for
-finitely generated `I`. -/
-theorem primaryComponent_map_tensorProduct_eq_bot [Module.Flat R S] (hI : I.FG)
-    (hM : I.primaryComponent M = ⊥) :
-    (I.map (algebraMap R S)).primaryComponent (S ⊗[R] M) = ⊥ := by
-  classical
-  obtain ⟨G, rfl⟩ := hI
-  refine eq_bot_iff.mpr fun y hy ↦ ?_
-  rw [Ideal.map_span, ← Finset.coe_image, Ideal.mem_primaryComponent_span_iff] at hy
-  choose! n hn using fun g (hg : g ∈ G) ↦ hy _ (Finset.mem_image_of_mem _ hg)
-  -- A single power `N` of every generator kills `y`.
-  set N := G.sup n
-  have hN (g : G) : (g.val ^ N) • y = 0 := by
-    rw [← algebraMap_smul S, map_pow, ← pow_mul_pow_sub _ (Finset.le_sup g.property), mul_comm,
-      mul_smul, hn _ g.property, smul_zero]
-  -- Multiplication by the powers `g ^ N` is jointly injective on `M`, hence on `S ⊗[R] M`.
-  let φ : M →ₗ[R] G → M := LinearMap.pi fun g ↦ g.val ^ N • LinearMap.id
-  have hφ : Injective φ := by
-    refine (injective_iff_map_eq_zero _).mpr fun m hm ↦ ?_
-    have : m ∈ (Ideal.span (G : Set R)).primaryComponent M :=
-      (Ideal.mem_primaryComponent_span_iff G).mpr fun g hg ↦ ⟨N, congr_fun hm ⟨g, hg⟩⟩
-    rwa [hM, mem_bot] at this
-  have key (x : S ⊗[R] M) :
-      piRight R R S (fun _ : G ↦ M) (φ.lTensor S x) = fun g ↦ g.val ^ N • x := by
-    induction x using TensorProduct.inductionOn with
-    | tmul s m => ext g; simp [φ, piRightHom_tmul, tmul_smul]
-    | add x y hx hy => ext g; simp_all [smul_add]
-  refine (mem_bot S).mpr (Module.Flat.lTensor_preserves_injective_linearMap φ hφ ?_)
-  apply (piRight R R S fun _ : G ↦ M).injective
-  rw [key, map_zero, map_zero]
-  exact funext hN
+/-- If `N` is the base change to `S` of an `I`-power torsion `R`-module `M`, then `N` is `IS`-power
+torsion. -/
+theorem _root_.IsBaseChange.primaryComponent_map_eq_top {S N : Type*} [CommRing S]
+    [Algebra R S] [AddCommMonoid N] [Module R N] [Module S N] [IsScalarTower R S N]
+    {l : M →ₗ[R] N} (hl : IsBaseChange S l) (hM : I.primaryComponent M = ⊤) :
+    (I.map (algebraMap R S)).primaryComponent N = ⊤ := by
+  refine eq_top_iff'.mpr fun y ↦ ?_
+  obtain ⟨t, rfl⟩ := hl.equiv.surjective y
+  exact Ideal.primaryComponent_map_mem _ hl.equiv.toLinearMap
+    ⟨t, primaryComponent_map_tensorProduct_eq_top (S := S) hM ▸ mem_top⟩
 
 /-- An element of finite additive order of an abelian group dies after extending scalars to a
 `ℚ`-vector space, for instance a division ring of characteristic zero: if `n • m = 0` with `n > 0`,
@@ -352,6 +340,145 @@ theorem nontrivial_tensorProduct_of_flat_left_of_isTorsionFree
   let ⟨_, hm₀⟩ := exists_ne (0 : M)
   TensorProduct.nontrivial_of_linearMap_injective_of_flat_left R P M
     (LinearMap.toSpanSingleton R M _) (smul_left_injective R hm₀)
+
+end TauCeti
+
+namespace IsBaseChange
+
+/-! ### Torsion submodules and primary components under base change -/
+
+open Submodule TensorProduct
+
+section Torsion
+
+variable {S T B B' N N' : Type*} [CommSemiring S] [CommSemiring T] [Algebra S T] [CommSemiring B]
+  [Algebra S B] [CommSemiring B'] [Algebra T B'] [AddCommMonoid N] [Module S N] [Module B N]
+  [IsScalarTower S B N] [AddCommMonoid N'] [Module S N'] [Module T N'] [IsScalarTower S T N']
+  [Module B' N'] [IsScalarTower T B' N'] {f : N →ₗ[S] N'}
+
+/-- Torsion submodules commute with the base change along `S → T` as soon as the common kernel of
+the multiplications by the generators does. -/
+private theorem restrictScalars_torsionBySet_map_aux (hf : IsBaseChange T f) {φ : B →+* B'}
+    (hφ : ∀ b n, f (b • n) = φ b • f n) (s : Set B)
+    (H : ∀ y : T ⊗[S] N, (∀ b : s, (Algebra.lsmul S S N b.val).baseChange T y = 0) →
+      y ∈ (⨅ b : s, LinearMap.ker (Algebra.lsmul S S N b.val)).baseChange T) :
+    (torsionBySet B' N' ((Ideal.span s).map φ)).restrictScalars T =
+      span T (f '' torsionBySet B N (Ideal.span s)) := by
+  have hinf : (torsionBySet B N (Ideal.span s)).restrictScalars S =
+      ⨅ b : s, LinearMap.ker (Algebra.lsmul S S N b.val) := by
+    ext n
+    -- The ideal spanned by `s` and `s` itself kill the same vectors.
+    simp [← Submodule.torsionBySet_eq_torsionBySet_span]
+  refine le_antisymm (fun x hx ↦ ?_) (span_le.mpr ?_)
+  · obtain ⟨y, rfl⟩ := hf.equiv.surjective x
+    rw [← coe_restrictScalars S (torsionBySet B N _), hf.span_image_eq_map_baseChange, hinf]
+    refine mem_map_of_mem (H y fun b ↦ hf.equiv.injective ?_)
+    rw [hf.equiv_baseChange_lsmul (hφ b), map_zero]
+    exact (mem_torsionBySet_iff _ _).mp ((restrictScalars_mem T _ _).mp hx)
+      ⟨φ b, Ideal.mem_map_of_mem φ (Ideal.subset_span b.property)⟩
+  · rintro _ ⟨n, hn, rfl⟩
+    rw [Ideal.map_span, SetLike.mem_coe, restrictScalars_mem,
+      ← Submodule.torsionBySet_eq_torsionBySet_span]
+    refine (mem_torsionBySet_iff _ _).mpr ?_
+    rintro ⟨_, b, hb, rfl⟩
+    rw [← hφ, (mem_torsionBySet_iff _ _).mp hn ⟨b, Ideal.subset_span hb⟩, map_zero]
+
+/-- **Torsion submodules commute with a projective base change.** Let `f : N → N'` exhibit the
+`T`-module `N'` as the base change of the `S`-module `N`, and let the action of `b : B` on `N`
+correspond to that of `φ b : B'` on `N'`. If `T` is projective over `S`, for instance if `S` is a
+field, then for every ideal `I` of `B` the elements of `N'` killed by the extended ideal `I.map φ`
+are spanned over `T` by the images of the elements of `N` killed by `I`. For finitely generated `I`
+flatness is enough (`IsBaseChange.restrictScalars_torsionBySet_map_of_flat`). -/
+theorem restrictScalars_torsionBySet_map_of_projective [Module.Projective S T]
+    (hf : IsBaseChange T f) {φ : B →+* B'} (hφ : ∀ b n, f (b • n) = φ b • f n) (I : Ideal B) :
+    (torsionBySet B' N' (I.map φ)).restrictScalars T = span T (f '' torsionBySet B N I) := by
+  rw [← I.span_eq]
+  refine restrictScalars_torsionBySet_map_aux hf hφ _ fun y hy ↦ ?_
+  simp only [LinearMap.baseChange_eq_lTensor] at hy
+  rw [Submodule.baseChange, LinearMap.mem_range, LinearMap.baseChange_eq_lTensor]
+  exact (forall_lTensor_eq_zero_iff_mem_range _ y).mp hy
+
+/-- Torsion submodules for a finitely generated ideal commute with flat base change. See
+`IsBaseChange.restrictScalars_torsionBySet_map_of_projective` for arbitrary ideals. -/
+theorem restrictScalars_torsionBySet_map_of_flat {S T N N' : Type*} [CommRing S] [CommRing T]
+    [Algebra S T] [Algebra S B] [Algebra T B'] [AddCommGroup N] [Module S N] [Module B N]
+    [IsScalarTower S B N] [AddCommGroup N'] [Module S N'] [Module T N'] [IsScalarTower S T N']
+    [Module B' N'] [IsScalarTower T B' N'] {f : N →ₗ[S] N'} [Module.Flat S T]
+    (hf : IsBaseChange T f) {φ : B →+* B'} (hφ : ∀ b n, f (b • n) = φ b • f n) {I : Ideal B}
+    (hI : I.FG) :
+    (torsionBySet B' N' (I.map φ)).restrictScalars T = span T (f '' torsionBySet B N I) := by
+  obtain ⟨s, rfl⟩ := hI
+  refine restrictScalars_torsionBySet_map_aux hf hφ _ fun y hy ↦ ?_
+  simpa only [baseChange_iInf_of_flat, ← LinearMap.ker_baseChange_of_flat, mem_iInf,
+    LinearMap.mem_ker] using hy
+
+end Torsion
+
+section PrimaryComponent
+
+variable {S T B B' N N' : Type*} [CommSemiring S] [CommSemiring T] [Algebra S T] [CommRing B]
+  [Algebra S B] [CommRing B'] [Algebra T B'] [AddCommMonoid N] [Module S N] [Module B N]
+  [IsScalarTower S B N] [AddCommMonoid N'] [Module S N'] [Module T N'] [IsScalarTower S T N']
+  [Module B' N'] [IsScalarTower T B' N'] {f : N →ₗ[S] N'}
+
+omit [Algebra S T] [Algebra S B] [IsScalarTower S B N] [IsScalarTower S T N'] in
+/-- Primary components commute with a base change if the torsion submodules of all powers do. -/
+private theorem restrictScalars_primaryComponent_map_aux {φ : B →+* B'} {I : Ideal B}
+    (H : ∀ n : ℕ, (torsionBySet B' N' ((I ^ n).map φ)).restrictScalars T =
+      span T (f '' torsionBySet B N ↑(I ^ n))) :
+    ((I.map φ).primaryComponent N').restrictScalars T = span T (f '' I.primaryComponent N) := by
+  refine le_antisymm (fun x hx ↦ ?_) (span_le.mpr ?_)
+  · obtain ⟨n, hn⟩ := (Ideal.primaryComponent_mem _ _ _).mp ((restrictScalars_mem T _ _).mp hx)
+    rw [← Ideal.map_pow, ← restrictScalars_mem T, H] at hn
+    exact span_mono (Set.image_mono fun y hy ↦ (Ideal.primaryComponent_mem _ _ _).mpr ⟨n, hy⟩) hn
+  · rintro _ ⟨y, hy, rfl⟩
+    obtain ⟨n, hn⟩ := (Ideal.primaryComponent_mem _ _ _).mp hy
+    rw [SetLike.mem_coe, restrictScalars_mem]
+    refine (Ideal.primaryComponent_mem _ _ _).mpr ⟨n, ?_⟩
+    rw [← Ideal.map_pow, ← restrictScalars_mem T, H]
+    exact subset_span ⟨y, hn, rfl⟩
+
+/-- **Primary components commute with a projective base change.** Let `f : N → N'` exhibit the
+`T`-module `N'` as the base change of the `S`-module `N`, and let the action of `b : B` on `N`
+correspond to that of `φ b : B'` on `N'`. If `T` is projective over `S`, for instance if `S` is a
+field, then for every ideal `I` of `B` the `I.map φ`-primary component of `N'` is spanned over `T`
+by the image of the `I`-primary component of `N`. For finitely generated `I` flatness is enough
+(`IsBaseChange.restrictScalars_primaryComponent_map_of_flat`). -/
+theorem restrictScalars_primaryComponent_map_of_projective [Module.Projective S T]
+    (hf : IsBaseChange T f) {φ : B →+* B'} (hφ : ∀ b n, f (b • n) = φ b • f n) (I : Ideal B) :
+    ((I.map φ).primaryComponent N').restrictScalars T = span T (f '' I.primaryComponent N) :=
+  restrictScalars_primaryComponent_map_aux fun n ↦
+    hf.restrictScalars_torsionBySet_map_of_projective hφ (I ^ n)
+
+/-- Primary components for a finitely generated ideal commute with flat base change. See
+`IsBaseChange.restrictScalars_primaryComponent_map_of_projective` for arbitrary ideals. -/
+theorem restrictScalars_primaryComponent_map_of_flat {S T N N' : Type*} [CommRing S] [CommRing T]
+    [Algebra S T] [Algebra S B] [Algebra T B'] [AddCommGroup N] [Module S N] [Module B N]
+    [IsScalarTower S B N] [AddCommGroup N'] [Module S N'] [Module T N'] [IsScalarTower S T N']
+    [Module B' N'] [IsScalarTower T B' N'] {f : N →ₗ[S] N'} [Module.Flat S T]
+    (hf : IsBaseChange T f) {φ : B →+* B'} (hφ : ∀ b n, f (b • n) = φ b • f n) {I : Ideal B}
+    (hI : I.FG) :
+    ((I.map φ).primaryComponent N').restrictScalars T = span T (f '' I.primaryComponent N) :=
+  restrictScalars_primaryComponent_map_aux fun _ ↦
+    hf.restrictScalars_torsionBySet_map_of_flat hφ hI.pow
+
+end PrimaryComponent
+
+end IsBaseChange
+
+namespace TauCeti
+
+open TensorProduct
+
+/-- Flat base change of a module without `I`-power torsion has no `IS`-power torsion, for
+finitely generated `I`. -/
+theorem primaryComponent_map_tensorProduct_eq_bot {R S M : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] {I : Ideal R} [AddCommGroup M] [Module R M] [Module.Flat R S] (hI : I.FG)
+    (hM : I.primaryComponent M = ⊥) :
+    (I.map (algebraMap R S)).primaryComponent (S ⊗[R] M) = ⊥ := by
+  have h := (TensorProduct.isBaseChange R M S).restrictScalars_primaryComponent_map_of_flat
+    (φ := algebraMap R S) (fun r m ↦ by simp) hI
+  simpa [hM] using h
 
 end TauCeti
 

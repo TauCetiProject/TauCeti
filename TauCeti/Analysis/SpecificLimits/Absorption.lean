@@ -31,6 +31,8 @@ subsolution into an `Lᵖ` bound with `p < 2`.
 ## Main declarations
 
 * `TauCeti.exists_le_mul_mul_rpow_add_of_le_mul_add`: the absorption lemma.
+* `TauCeti.exists_le_mul_mul_ofReal_rpow_add_of_le_mul_add`: the absorption lemma for functions with
+  values in `ℝ≥0∞`.
 * `TauCeti.sq_mul_le_of_forall_le`: a coupled form for two quantities `k` and `h` on concentric
   balls, where `k` is bounded by `h` and `h` by an arbitrarily small multiple of `k`. It absorbs
   the weighted suprema `sup (R - σ) h(σ)` and `sup (R - σ)² k(σ)`, as in the interior `W^{2,p}`
@@ -56,6 +58,7 @@ public section
 namespace TauCeti
 
 open Filter Set Topology
+open scoped ENNReal NNReal
 
 /-- The radii iteration behind `TauCeti.exists_le_mul_mul_rpow_add_of_le_mul_add`. Applying the
 step estimate `f s ≤ θ f t + A (t - s)^{-β} + B` along the radii `sᵢ = r₁ - τⁱ (r₁ - r₀)`
@@ -160,6 +163,45 @@ theorem exists_le_mul_mul_rpow_add_of_le_mul_add {θ : ℝ} (hθ0 : 0 ≤ θ) (h
       _ = _ := by ring
   · rw [div_eq_mul_inv, mul_comm]
     exact mul_le_mul_of_nonneg_right (le_max_right _ _) hB
+
+/-- **The absorption lemma in `ℝ≥0∞`.** Fix `θ < 1` and an exponent `β`. There is a finite constant
+`C > 0`, depending only on `θ` and `β`, such that the following holds. Let `f` be bounded on
+`[r₀, r₁]` by a finite `M`, with `r₀ < r₁`, and suppose that
+
+`f s ≤ θ f t + A (t - s)^{-β} + B` whenever `r₀ ≤ s < t ≤ r₁`.
+
+Then `f r₀ ≤ C (A (r₁ - r₀)^{-β} + B)`. The coefficients `A` and `B` may be infinite. -/
+theorem exists_le_mul_mul_ofReal_rpow_add_of_le_mul_add {θ : ℝ≥0∞} (hθ : θ < 1) (β : ℝ) :
+    ∃ C : ℝ≥0, 0 < C ∧ ∀ {f : ℝ → ℝ≥0∞} {r₀ r₁ : ℝ} {A B M : ℝ≥0∞}, r₀ < r₁ → M ≠ ∞ →
+      (∀ r ∈ Icc r₀ r₁, f r ≤ M) →
+      (∀ s t, r₀ ≤ s → s < t → t ≤ r₁ →
+        f s ≤ θ * f t + A * ENNReal.ofReal ((t - s) ^ (-β)) + B) →
+      f r₀ ≤ C * (A * ENNReal.ofReal ((r₁ - r₀) ^ (-β)) + B) := by
+  have hθ' : θ ≠ ∞ := hθ.ne_top
+  obtain ⟨C, hC, habs⟩ := exists_le_mul_mul_rpow_add_of_le_mul_add ENNReal.toReal_nonneg
+    (ENNReal.toReal_lt_of_lt_ofReal (by simpa using hθ)) β
+  have hC0 : (C.toNNReal : ℝ≥0∞) ≠ 0 := by simpa using hC
+  refine ⟨C.toNNReal, Real.toNNReal_pos.2 hC, fun {f r₀ r₁ A B M} hr hM hfM hf ↦ ?_⟩
+  have hd : 0 < (r₁ - r₀) ^ (-β) := Real.rpow_pos_of_pos (sub_pos.2 hr) _
+  rcases eq_or_ne A ∞ with rfl | hA
+  · rw [ENNReal.top_mul (ENNReal.ofReal_pos.2 hd).ne', top_add, ENNReal.mul_top hC0]
+    exact le_top
+  rcases eq_or_ne B ∞ with rfl | hB
+  · rw [add_top, ENNReal.mul_top hC0]
+    exact le_top
+  have hfin : ∀ r ∈ Icc r₀ r₁, f r ≠ ∞ := fun r hr' ↦ ne_top_of_le_ne_top hM (hfM r hr')
+  have key := habs (f := fun r ↦ (f r).toReal) hr A.toReal_nonneg B.toReal_nonneg
+    ⟨M.toReal, by rintro _ ⟨r, hr', rfl⟩; exact ENNReal.toReal_mono hM (hfM r hr')⟩
+    fun s t hs hst ht ↦ by
+      have hft := hfin t ⟨hs.trans hst.le, ht⟩
+      have hle := ENNReal.toReal_mono (by finiteness) (hf s t hs hst ht)
+      have hts : 0 ≤ (t - s) ^ (-β) := Real.rpow_nonneg (sub_nonneg.2 hst.le) _
+      simpa (disch := first | assumption | finiteness) only [ENNReal.toReal_add,
+        ENNReal.toReal_mul, ENNReal.toReal_ofReal] using hle
+  rw [← ENNReal.ofReal_toReal (hfin r₀ (left_mem_Icc.2 hr.le)), ← ENNReal.ofReal_toReal hA,
+    ← ENNReal.ofReal_toReal hB, ENNReal.ofNNReal_toNNReal]
+  simpa (disch := positivity) only [ENNReal.ofReal_mul, ENNReal.ofReal_add]
+    using ENNReal.ofReal_le_ofReal key
 
 /-- The arithmetic of the absorption. If `θ (16 K c_A + 4 c_B + 1) = 1` and the weighted
 suprema satisfy `Φ₂ ≤ P + 4 K c_A (Φ₁ + z)` and

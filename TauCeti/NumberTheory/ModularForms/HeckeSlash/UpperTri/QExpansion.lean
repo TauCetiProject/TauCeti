@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.ModularForms.HeckeSlash.UpperTri.Holomorphic
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.UpperTri.Infty
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.UpperTri.Periodic
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
 # The `q`-expansion of the upper-triangular Hecke sum
@@ -84,6 +85,20 @@ open scoped ModularForm Manifold
 local notation "𝕢" => Function.Periodic.qParam
 
 namespace HeckeRing.GL2
+
+/-- The normalized finite translation sum selects exactly the indices divisible by the
+determinant, including signed indices of a Laurent series. -/
+private lemma sum_qParam_zpow_eq_ite {p : ℕ} (hp : 0 < p) (a q : ℂ) (m : ℤ) :
+    (∑ c : Fin p, (p : ℂ)⁻¹ * (a * (q ^ m * Periodic.qParam p (c : ℂ) ^ m))) =
+      if (p : ℤ) ∣ m then a * q ^ m else 0 := by
+  have hfac : ∀ c : Fin p, (p : ℂ)⁻¹ * (a * (q ^ m * Periodic.qParam p (c : ℂ) ^ m)) =
+      ((p : ℂ)⁻¹ * (a * q ^ m)) * Periodic.qParam p (c : ℂ) ^ m := fun c ↦ by ring
+  rw [Finset.sum_congr rfl fun c _ ↦ hfac c, ← Finset.mul_sum,
+    Fin.sum_univ_eq_sum_range (fun c ↦ Periodic.qParam p (c : ℂ) ^ m),
+    TauCeti.Periodic.sum_qParam_natCast_zpow (p := p) m]
+  split_ifs
+  · field_simp
+  · ring
 
 variable (k : ℤ) (p : ℕ)
 
@@ -192,29 +207,14 @@ theorem hasSum_qExpansion_sum_slash_of_coe_eq_upperTri {N : ℕ} (hp : 0 < p) (h
       (𝕢 (p * N : ℝ) (τ : ℂ) ^ m * 𝕢 (p : ℝ) (c : ℂ) ^ m))) =
         if p ∣ m then (qExpansion N f).coeff m * 𝕢 (p * N : ℝ) (τ : ℂ) ^ m else 0 := by
     intro m
-    have hfac : ∀ c : Fin p, (p : ℂ)⁻¹ * ((qExpansion N f).coeff m *
-        (𝕢 (p * N : ℝ) (τ : ℂ) ^ m * 𝕢 (p : ℝ) (c : ℂ) ^ m)) =
-          ((p : ℂ)⁻¹ * ((qExpansion N f).coeff m * 𝕢 (p * N : ℝ) (τ : ℂ) ^ m)) *
-            𝕢 (p : ℝ) (c : ℂ) ^ m := fun c ↦ by ring
-    have horth := TauCeti.Periodic.sum_qParam_natCast_zpow (p := p) (m : ℤ)
-    simp only [zpow_natCast, Int.natCast_dvd_natCast] at horth
-    rw [Finset.sum_congr rfl fun c _ ↦ hfac c, ← Finset.mul_sum,
-      Fin.sum_univ_eq_sum_range (fun c ↦ 𝕢 (p : ℝ) (c : ℂ) ^ m), horth]
-    split_ifs
-    · field_simp
-    · ring
+    simpa only [zpow_natCast, Int.natCast_dvd_natCast] using
+      sum_qParam_zpow_eq_ite hp ((qExpansion N f).coeff m) (𝕢 (p * N : ℝ) (τ : ℂ)) (m : ℤ)
   rw [funext hcollapse] at hsum
   -- Reindex along `j ↦ p * j`: the discarded indices are exactly the vanishing terms.
-  have hinj : Injective fun j : ℕ ↦ p * j := fun _ _ h ↦ Nat.eq_of_mul_eq_mul_left hp h
-  have hzero : ∀ x ∉ Set.range fun j : ℕ ↦ p * j,
-      (if p ∣ x then (qExpansion N f).coeff x * 𝕢 (p * N : ℝ) (τ : ℂ) ^ x else 0) = 0 := by
-    intro x hx
-    have hnd : ¬p ∣ x := fun ⟨j, hj⟩ ↦ hx ⟨j, hj.symm⟩
-    simp [hnd]
   have hbase : 𝕢 (p * N : ℝ) (τ : ℂ) ^ p = 𝕢 N (τ : ℂ) :=
     TauCeti.Periodic.qParam_nat_mul_pow hp.ne' (τ : ℂ)
-  refine ((hinj.hasSum_iff hzero).mpr hsum).congr_fun fun j ↦ ?_
-  simp [Dvd.intro j rfl, pow_mul, hbase]
+  refine ((TauCeti.hasSum_ite_dvd_iff hp.ne' _ _).mpr hsum).congr_fun fun j ↦ ?_
+  simp only [pow_mul, hbase, smul_eq_mul]
 
 /-- **The upper-triangular Hecke sum has the `q`-expansion of `f` along the progression `p ℕ`.**
 This is the case `N = 1` of `hasSum_qExpansion_sum_slash_of_coe_eq_upperTri`. -/

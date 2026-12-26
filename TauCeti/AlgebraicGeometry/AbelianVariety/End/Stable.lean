@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.TangentSpace
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Equivariant
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Image
 import TauCeti.AlgebraicGeometry.AbelianVariety.Simple
 import TauCeti.LinearAlgebra.Dimension.DivisionRing
 
@@ -36,6 +37,8 @@ of an abelian variety of `GL₂(E)`-type stable under `E` is the whole variety.
 * `AbelianVariety.IsStable f ι`: the homomorphism `f : B ⟶ A` is stable under the action `ι`.
 * `AbelianVariety.isStable_iff_exists_comp_eq`: for rational coefficients, stability is the
   integral condition with a common nonzero denominator.
+* `AbelianVariety.isStable_imageι_of_commute`: the image of an endomorphism commuting with a
+  rational action is stable under it.
 * `AbelianVariety.IsStable.finrank_dvd_finrank_tangentSpace`: the degree of a division algebra
   under which a closed abelian subvariety `B` is stable divides `dim B`.
 * `AbelianVariety.IsStable.isIso`: a closed abelian subvariety of positive dimension, stable under
@@ -101,6 +104,24 @@ theorem isStable_iff_exists_comp_eq {E : Type w} [Semiring E] [Algebra ℚ E] {f
       ⟨n, hn, b, a, ?_, ha, hab⟩⟩
     rw [← Int.cast_smul_eq_zsmul ℚ, smul_smul, mul_inv_cancel₀ (Int.cast_ne_zero.mpr hn),
       one_smul]
+
+/-- The image of an endomorphism `a` of `A` whose rational image `1 ⊗ a` commutes with an action
+`ι` with rational coefficients is stable under `ι`. -/
+theorem isStable_imageι_of_commute {E : Type w} [Semiring E] [Algebra ℚ E] {a : A ⟶ A}
+    {ι : E →ₐ[ℚ] End0 A} (h : ∀ x : E, Commute ((1 : ℚ) ⊗ₜ[ℤ] End.ofHom a) (ι x)) :
+    IsStable (imageι a) ι := by
+  -- For each `x`, some nonzero integer multiple `n • ι x` is an integral endomorphism that `a`
+  -- intertwines with itself, so it restricts to the image of `a`.
+  refine isStable_iff_exists_comp_eq.mpr fun x ↦ ?_
+  have hx : Intertwines (ofHom ℚ a) (ι x) (ι x) := by
+    rw [intertwines_iff]
+    apply (endEquiv ℚ A).injective
+    rw [endEquiv_comp, endEquiv_comp, LinearEquiv.apply_symm_apply, endEquiv_ofHom,
+      Algebra.TensorProduct.includeRight_apply]
+    exact h x
+  obtain ⟨n, hn, c, d, -, hd, hcd⟩ := intertwines_ofHom_iff.mp hx
+  obtain ⟨e, he⟩ := exists_comp_imageι_eq a hcd
+  exact ⟨n, hn, d, e, hd, he⟩
 
 variable {D : Type v} [DivisionRing D] [Algebra K D]
 

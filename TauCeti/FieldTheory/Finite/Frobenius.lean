@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Finite.Basic
 public import Mathlib.FieldTheory.PurelyInseparable.Basic
 import Mathlib.Algebra.Algebra.ZMod
+import TauCeti.Algebra.Algebra.Hom.ZMod
 import TauCeti.Algebra.CharP.Frobenius.Fixed
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Algebra.GroupWithZero.Units.Finite
@@ -376,13 +377,12 @@ theorem RingHom.exists_eq_iterateFrobenius [_root_.Finite K] (f : K →+* K) :
   have := Fact.mk hp
   let _ : Fintype K := Fintype.ofFinite K
   let _ : Algebra (ZMod p) K := ZMod.algebra K p
-  let g : K →ₐ[ZMod p] K :=
-    { f with commutes' := fun r ↦ DFunLike.congr_fun (Subsingleton.elim
-        (f.comp (algebraMap (ZMod p) K)) (algebraMap (ZMod p) K)) r }
-  obtain ⟨n, hn⟩ := (FiniteField.bijective_frobeniusAlgHom_pow (ZMod p) K).2 g
+  obtain ⟨n, hn⟩ := (FiniteField.bijective_frobeniusAlgHom_pow (ZMod p) K).2
+    (RingHom.equivZModAlgHom p K K f)
   refine ⟨n, RingHom.ext fun x ↦ ?_⟩
   have hx := congr($hn x)
-  simp only [AlgHom.coe_pow, FiniteField.coe_frobeniusAlgHom, pow_iterate, ZMod.card] at hx
+  simp only [AlgHom.coe_pow, FiniteField.coe_frobeniusAlgHom, pow_iterate, ZMod.card,
+    RingHom.equivZModAlgHom_apply_apply] at hx
   rw [iterateFrobenius_def]
   exact hx.symm
 

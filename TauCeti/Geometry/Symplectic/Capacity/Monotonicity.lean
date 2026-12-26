@@ -253,8 +253,7 @@ theorem ae_forall_exists_hasContractibleClosedCharacteristicOfPeriodLE (hσ : σ
   obtain ⟨G, hG, hGsup⟩ := exists_isRelContractibleHZAdmissible_lt_iSup (σ := σ) (W := W)
     (V := {x | F x < s}) (Z := Z)
     ⟨{x | F x < s}, isOpen_lt hFc continuous_const,
-      ⟨x₁, by rw [mem_ofPred_eq, hx₁]; linarith [hsI.1]⟩, subset_rfl⟩
-    (by rw [hφeq _ hsI.2.le]; exact ENNReal.ofReal_ne_top) hη0
+      ⟨x₁, by rw [mem_ofPred_eq, hx₁]; linarith [hsI.1]⟩, subset_rfl⟩ hη0
   rw [hφeq _ hsI.2.le, ENNReal.toReal_ofReal (hφ0 _)] at hGsup
   -- The cutoff `f`, stepping down from `A = (|L| + 2) η` to `0` across `[s, s + η / 2]`.
   set A := (|L| + 2) * η with hA
