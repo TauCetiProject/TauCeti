@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.Fibers.Integral
-import TauCeti.AlgebraicGeometry.Morphisms.Proper
+import TauCeti.AlgebraicGeometry.Morphisms.Proper.Basic
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.Topology.NoetherianSpace.ClosedPoints
 

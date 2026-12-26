@@ -17,6 +17,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Modification.IsoLocus
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Lift
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Defs
+import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 import TauCeti.Topology.KrullDimension.Basic
 
 /-!

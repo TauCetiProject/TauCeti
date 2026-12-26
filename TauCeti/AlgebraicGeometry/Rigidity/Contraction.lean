@@ -11,7 +11,7 @@ import TauCeti.AlgebraicGeometry.Curves.Lift
 import TauCeti.AlgebraicGeometry.Fibers.MorphismProperties
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.ContractedCurve
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
-import TauCeti.AlgebraicGeometry.Morphisms.Proper
+import TauCeti.AlgebraicGeometry.Morphisms.Proper.Basic
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 
 /-!

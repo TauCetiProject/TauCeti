@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Cohomology.ConnectedComponents.Basic
 public import TauCeti.AlgebraicGeometry.Curves.Cohomology.Basic
 import TauCeti.AlgebraicGeometry.Modules.Restriction.FiniteType
-import TauCeti.AlgebraicGeometry.Morphisms.Proper
+import TauCeti.AlgebraicGeometry.Morphisms.Proper.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Restrict
 import TauCeti.AlgebraicGeometry.Noetherian
 
