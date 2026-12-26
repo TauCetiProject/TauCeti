@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.QuantumGroups.QuantumInteger.Binomial
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 public import TauCeti.RingTheory.LocalRing.LeadingZPow
@@ -28,8 +29,12 @@ crystal lattices, for example in the tensor product rule for crystal bases.
 
 ## Main results
 
+* `TauCeti.isGenericQuantumParameter_iff_not_isOfFinOrder`: generic means nonzero and not a root of
+  unity.
 * `TauCeti.isGenericQuantumParameter_map_of_mem_maximalIdeal`: under any homomorphism from `O` to a
   semiring, the image of an element of `𝔪` is a generic quantum parameter if it is nonzero.
+* `TauCeti.not_isOfFinOrder_map_of_mem_maximalIdeal`: under any homomorphism from `O` to a
+  nontrivial semiring, the image of an element of `𝔪` is not a root of unity; it may be zero.
 * `TauCeti.hasLeadingZPow_quantumInteger`, `TauCeti.hasLeadingZPow_quantumFactorial`,
   `TauCeti.hasLeadingZPow_quantumBinomial`: the leading terms above.
 
@@ -47,15 +52,27 @@ open IsLocalRing
 
 namespace TauCeti
 
+/-- An element is a generic quantum parameter exactly when it is nonzero and not a root of unity. -/
+theorem isGenericQuantumParameter_iff_not_isOfFinOrder {M₀ : Type*} [MonoidWithZero M₀] {q : M₀} :
+    IsGenericQuantumParameter q ↔ q ≠ 0 ∧ ¬IsOfFinOrder q := by
+  simp [isGenericQuantumParameter_iff, isOfFinOrder_iff_pow_eq_one]
+
 variable {O K : Type*} [CommRing O] [IsLocalRing O] [Field K] [Algebra O K] {t : O}
+
+/-- The image of an element of `𝔪` under a homomorphism from `O` to a nontrivial semiring is not a
+root of unity. -/
+theorem not_isOfFinOrder_map_of_mem_maximalIdeal {S : Type*} [Semiring S] [Nontrivial S]
+    {f : O →+* S} (htm : t ∈ maximalIdeal O) : ¬IsOfFinOrder (f t) := fun h => by
+  obtain ⟨n, hn, h⟩ := isOfFinOrder_iff_pow_eq_one.1 h
+  exact f.map_ne_one_of_mem_maximalIdeal (Ideal.pow_mem_of_mem _ htm n hn) (by rw [map_pow, h])
 
 /-- The image of an element of `𝔪` under a homomorphism from `O` to a semiring is a generic quantum
 parameter if it is nonzero. -/
 theorem isGenericQuantumParameter_map_of_mem_maximalIdeal {S : Type*} [Semiring S] {f : O →+* S}
     (ht : f t ≠ 0) (htm : t ∈ maximalIdeal O) : IsGenericQuantumParameter (f t) :=
   have : Nontrivial S := nontrivial_of_ne _ _ ht
-  isGenericQuantumParameter_iff.mpr ⟨ht, fun n hn h =>
-    f.map_ne_one_of_mem_maximalIdeal (Ideal.pow_mem_of_mem _ htm n hn) (by rw [map_pow, h])⟩
+  isGenericQuantumParameter_iff_not_isOfFinOrder.2
+    ⟨ht, not_isOfFinOrder_map_of_mem_maximalIdeal htm⟩
 
 section Quantum
 

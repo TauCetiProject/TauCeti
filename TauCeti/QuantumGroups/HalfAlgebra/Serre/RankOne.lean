@@ -83,7 +83,8 @@ theorem halfSerreRemove_halfSerreAd_iterate_succ {i : I} {s : K} {x : HalfSerre 
   exact lower_iterate_succ (A := (halfSerreAd D q i).toLinearMap)
     (L := (halfSerreRemove D q hfac i).toLinearMap)
     (S := (halfSerreScale D q (cartanBraiding D q i)).toLinearMap)
-    (halfSerreRemove_halfSerreAd hfac i) (halfSerreScale_halfSerreAd _ i) hL hσ n
+    (halfSerreRemove_halfSerreAd hfac i) (halfSerreScale_halfSerreAd _ i)
+    (by simp [hL]) hσ n
 
 /-- **The rank-one bound.** Let `t = qᵢ` not be a root of unity, let `Lᵢ x = 0` and
 `σᵢ x = t^m x`, and let `r` be maximal with `eᵢ^r x ≠ 0`. Then `m = -r`; in particular `m ≤ 0`. -/
