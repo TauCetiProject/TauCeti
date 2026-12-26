@@ -532,7 +532,7 @@ theorem abs_pow_mul_norm_fourierCoeffOn_le {w : ℝ} (hw : 0 < w)
     |(n : ℝ)| ^ k * ‖AddCircle.fourierCoeffOn hw p n‖ =
         w ^ k / (2 * π) ^ k *
           ((2 * π) ^ k * |(n : ℝ)| ^ k / w ^ k *
-            ‖AddCircle.fourierCoeffOn hw p n‖) := by field_simp [hw.ne', pi_ne_zero]
+            ‖AddCircle.fourierCoeffOn hw p n‖) := by field_simp [hw.ne', Real.pi_ne_zero]
     _ ≤ w ^ k / (2 * π) ^ k * S := by gcongr
     _ = (w / (2 * π)) ^ k * S := by rw [div_pow]
 
