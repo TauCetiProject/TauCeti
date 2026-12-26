@@ -161,7 +161,7 @@ private theorem kochHi_le_kochLo {i j : Fin 4} (hij : i < j) : kochHi i ≤ koch
 `1` and `1/2 + i √3 / 6`. -/
 private theorem openSetCondition_kochIFS : kochIFS.OpenSetCondition := by
   refine IFS.openSetCondition_iff.2 ⟨kochTriangle, ?_, ⟨1 / 2 + 1 / 10 * I, ?_⟩,
-    mapsTo_kochIFS_kochTriangle, fun i j hij ↦ ?_⟩
+    mapsTo_kochIFS_kochTriangle, (pairwise_disjoint_on _).2 fun i j hij ↦ disjoint_left.2 ?_⟩
   · have hc : Continuous fun z : ℂ ↦ √3 * z.im := continuous_const.mul continuous_im
     simp only [kochTriangle, ofPred_and]
     exact (isOpen_lt continuous_const continuous_im).inter
@@ -173,16 +173,11 @@ private theorem openSetCondition_kochIFS : kochIFS.OpenSetCondition := by
     norm_num
     linarith
   · -- The real parts of the two images lie in disjoint intervals.
-    have key : ∀ {i j : Fin 4}, i < j → Disjoint (kochIFS i '' kochTriangle)
-        (kochIFS j '' kochTriangle) := fun {i j} hij ↦ by
-      rw [disjoint_left]
-      rintro _ ⟨x, hx, rfl⟩ ⟨y, hy, hxy⟩
-      have h₁ := (re_kochIFS_mem_Ioo i hx).2
-      have h₂ := (re_kochIFS_mem_Ioo j hy).1
-      rw [hxy] at h₂
-      linarith [kochHi_le_kochLo hij]
-    rcases lt_or_gt_of_ne hij with h | h
-    exacts [key h, (key h).symm]
+    rintro _ ⟨x, hx, rfl⟩ ⟨y, hy, hxy⟩
+    have h₁ := (re_kochIFS_mem_Ioo i hx).2
+    have h₂ := (re_kochIFS_mem_Ioo j hy).1
+    rw [hxy] at h₂
+    linarith [kochHi_le_kochLo hij]
 
 /-- The exponent `log 4 / log 3` solves the Moran equation `4 · 3 ^ (-s) = 1` of the von Koch
 system. -/
