@@ -14,6 +14,9 @@ public import TauCeti.AlgebraicTopology.UniversalCover.Deck.Quotient.ActingGroup
 
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.RingTheory.RootsOfUnity.Complex
+import Mathlib.Analysis.Complex.Convex
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.GroupTheory.GroupAction.Transitive
 import TauCeti.GroupTheory.Perm.PermCongr
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
@@ -44,6 +47,10 @@ unique, but only unique up to the rotations of `𝔻*` by `e`-th roots of unity.
 * `TauCeti.pow_mem_ball_zero_one_diff_singleton_iff`: for `e ≠ 0`, `z ^ e` lies in the punctured
   unit ball exactly when `z` does.
 * `TauCeti.puncturedDiscPow`: the map `z ↦ z ^ e` from `𝔻*` to itself, for `e ≠ 0`.
+* `TauCeti.mul_mem_puncturedDisc_of_norm_eq_one`: multiplication by a number of norm `1` maps
+  `𝔻*` to itself.
+* `TauCeti.exists_path_pow_im_neg`: a point of `𝔻*` whose `e`-th power lies in the lower
+  half-plane is joined over that half-plane to an `e`-th root of a given point.
 * `TauCeti.puncturedDiscPow_mul`: the power maps compose, `z ^ (e * f) = (z ^ f) ^ e`.
 * `TauCeti.isCoveringMap_puncturedDiscPow`: it is a covering map.
 * `TauCeti.isQuotientCoveringMap_puncturedDiscPow`: it is the quotient covering by the rotations
@@ -441,5 +448,57 @@ theorem _root_.IsCoveringMap.existsUnique_homeomorph_puncturedDiscPow_comp_eq
   apply Homeomorph.ext
   exact fun x => congr_fun ((isCoveringMap_puncturedDiscPow he).eq_of_comp_eq h.continuous
     k.continuous (hcomp.trans kcomp.symm) y₀ (by rw [hy, ky])) x |>.symm
+
+/-- Multiplication by a complex number of norm `1` maps the punctured unit disc to itself. -/
+theorem mul_mem_puncturedDisc_of_norm_eq_one {ζ : ℂ} (hζ : ‖ζ‖ = 1) (w : ↥(ball (0 : ℂ) 1 \ {0})) :
+    ζ * w ∈ ball (0 : ℂ) 1 \ {0} := by
+  refine ⟨mem_ball_zero_iff.2 ?_, mul_ne_zero (norm_ne_zero_iff.1 (by simp [hζ])) w.property.2⟩
+  rw [norm_mul, hζ, one_mul]
+  exact mem_ball_zero_iff.1 w.property.1
+
+/-- **A sector over the lower half-plane joins `w` to an `e`-th root.** If `w` in the punctured unit
+disc `𝔻*` has its `e`-th power in the lower half-plane, and `c` is a point of the lower half-plane
+in the unit disc, then `w` is joined to an `e`-th root of `c` by a path of `𝔻*` along which the
+`e`-th power stays in the lower half-plane. -/
+theorem exists_path_pow_im_neg {e : ℕ} (w : ↥(ball (0 : ℂ) 1 \ {0})) (hw : ((w : ℂ) ^ e).im < 0)
+    {c : ℂ} (hc : c.im < 0) (hc1 : ‖c‖ < 1) :
+    ∃ (v : ↥(ball (0 : ℂ) 1 \ {0})) (_ : (v : ℂ) ^ e = c) (γ : Path w v),
+      ∀ t, (((γ t : ↥(ball (0 : ℂ) 1 \ {0})) : ℂ) ^ e).im < 0 := by
+  have he : e ≠ 0 := by
+    rintro rfl
+    simp at hw
+  set a := (w : ℂ) ^ e with ha
+  have ha0 : a ≠ 0 := fun h ↦ by simp [h] at hw
+  have ha1 : ‖a‖ < 1 := by
+    rw [ha, norm_pow]
+    exact pow_lt_one₀ (norm_nonneg _) (mem_ball_zero_iff.1 w.property.1) he
+  -- The segment `s` from `a` to `c` stays in the lower half-plane and in the unit disc.
+  let s : unitInterval → ℂ := fun t ↦ (1 - (t : ℝ)) • a + (t : ℝ) • c
+  have hs_im (t : unitInterval) : (s t).im < 0 :=
+    convex_halfSpace_im_lt 0 hw hc (sub_nonneg.2 t.property.2) t.property.1 (by ring)
+  have hs_norm (t : unitInterval) : ‖s t‖ < 1 :=
+    mem_ball_zero_iff.1 (convex_ball (0 : ℂ) 1 (mem_ball_zero_iff.2 ha1) (mem_ball_zero_iff.2 hc1)
+      (sub_nonneg.2 t.property.2) t.property.1 (by ring))
+  -- Its quotients by `a` avoid the closed negative real axis, so they have continuous `e`-th roots.
+  have hslit (t : unitInterval) : s t / a ∈ Complex.slitPlane :=
+    div_mem_slitPlane_of_im_neg hw (hs_im t)
+  let u : unitInterval → ℂ := fun t ↦ w * (s t / a) ^ ((e : ℂ)⁻¹)
+  have hu_pow (t : unitInterval) : u t ^ e = s t := by
+    simp only [u]
+    rw [mul_pow, Complex.cpow_nat_inv_pow _ he, ← ha, mul_div_cancel₀ _ ha0]
+  have hu_mem (t : unitInterval) : u t ∈ ball (0 : ℂ) 1 \ {0} := by
+    refine ⟨mem_ball_zero_iff.2 ?_, fun h ↦ ?_⟩
+    · have h := hs_norm t
+      rw [← hu_pow t, norm_pow] at h
+      exact (pow_lt_one_iff_of_nonneg (norm_nonneg _) he).1 h
+    · have h' := hu_pow t
+      rw [show u t = 0 from h, zero_pow he] at h'
+      simpa [← h'] using hs_im t
+  have hu_cont : Continuous u :=
+    continuous_const.mul (((by fun_prop : Continuous s).div_const a).cpow continuous_const hslit)
+  have hu0 : u 0 = w := by simp [u, s, ha0]
+  refine ⟨⟨u 1, hu_mem 1⟩, by rw [hu_pow]; simp [s],
+    ⟨⟨fun t ↦ ⟨u t, hu_mem t⟩, hu_cont.subtype_mk _⟩, Subtype.ext hu0, rfl⟩, fun t ↦ ?_⟩
+  simpa [hu_pow] using hs_im t
 
 end TauCeti
