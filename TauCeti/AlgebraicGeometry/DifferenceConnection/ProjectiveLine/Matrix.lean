@@ -83,28 +83,13 @@ theorem qSystemMatrix_modify
     (hG : (LinearMap.toMatrix b c g.hom.hom.hom).map (functionFieldEquiv K) = G.val) :
     (A.modify g).qSystemMatrix c =
       GeneralLinearGroup.map (RatFunc.rescale q).toRingHom G * A.qSystemMatrix b * G⁻¹ := by
-  let M := GeneralLinearGroup.map (functionFieldEquiv K).symm.toRingHom G
-  have hM : LinearMap.toMatrix b c g.hom.hom.hom = M.val := by
-    ext i j
-    simp only [M, GeneralLinearGroup.map_apply]
-    apply (functionFieldEquiv K).injective
-    exact (congrArg (fun N ↦ N i j) hG).trans
-      ((functionFieldEquiv K).apply_symm_apply (G.val i j)).symm
-  have hmap : GeneralLinearGroup.map (functionFieldEquiv K).toRingHom M = G := by
-    apply Units.ext
-    ext i j
-    simp only [M, GeneralLinearGroup.map_apply]
-    exact (functionFieldEquiv K).apply_symm_apply (G.val i j)
-  have hshift : GeneralLinearGroup.map (functionFieldEquiv K).toRingHom
-      (GeneralLinearGroup.map (qShift K q).hom.functionFieldMap.hom M) =
-        GeneralLinearGroup.map (RatFunc.rescale q).toRingHom G := by
-    rw [← hmap]
-    apply Units.ext
-    ext i j
-    simp only [GeneralLinearGroup.map_apply]
-    exact functionFieldEquiv_qShift_functionFieldMap K q _
-  unfold qSystemMatrix
-  rw [systemMatrix_modify A g b c M hM, map_mul, map_mul, map_inv, hshift, hmap]
+  have h := WithRationalHom.fiberMap_toMatrix_map_mul_qSystemMatrix (A.modifyIso g).hom b c
+  rw [fiberMap_modifyIso_hom] at h
+  apply eq_mul_inv_iff_mul_eq.mpr
+  apply Units.ext
+  simp only [Units.val_mul, GeneralLinearGroup.val_map_apply, ← hG]
+  -- The functor toWithRationalHom is definitionally the identity on objects.
+  exact h.symm
 
 /-- In a frame where the generic map multiplies the `j`-th basis vector by `(z - a)^s`
 and preserves the other basis vectors, the modified system is the elementary gauge transform.
