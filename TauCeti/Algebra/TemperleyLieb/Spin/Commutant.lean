@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.TemperleyLieb.MarkovTrace
 public import TauCeti.Algebra.TemperleyLieb.Spin.HighestWeight
-public import TauCeti.Algebra.TemperleyLieb.Spin.Symmetrizer
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Algebra.TemperleyLieb.Spin.CupDet
 import TauCeti.Algebra.TemperleyLieb.Spin.Faithful
+import TauCeti.Algebra.TemperleyLieb.Spin.Symmetrizer
 import TauCeti.Algebra.TemperleyLieb.Spin.WeightZero
 import TauCeti.Data.List.Tuple
 
