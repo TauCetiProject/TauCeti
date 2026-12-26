@@ -9,6 +9,8 @@ public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Order.Interval.Set.Defs
 public import TauCeti.Combinatorics.NoncrossingPartition.Basic
 
+import TauCeti.Order.Partition.Interval
+
 /-!
 # Intervals of the lattice of noncrossing partitions
 
@@ -66,40 +68,27 @@ to the product of the lattices of noncrossing partitions of the parts of `π`: a
 partition `σ ≤ π` corresponds to its restrictions to the parts of `π`, and a family of noncrossing
 partitions of the parts corresponds to their juxtaposition. -/
 noncomputable def iicOrderIso (π : NoncrossingPartition s) :
-    Set.Iic π ≃o ((B : π.val.parts) → NoncrossingPartition B.val) where
-  toFun σ B := σ.val.restrict (π.val.le B.property)
-  invFun Q := ⟨⟨π.val.bind fun B hB => (Q ⟨B, hB⟩).val, π.property.bind fun B hB => (Q ⟨B,
-      hB⟩).property⟩,
-    Finpartition.bind_le _ _⟩
-  left_inv σ := Subtype.ext <| Subtype.ext <| by
-    simpa only [coe_restrict] using Finpartition.bind_restrict (coe_le_of_mem_Iic σ)
-  right_inv Q := funext fun B => Subtype.ext <|
-    (coe_restrict _ _).trans (Finpartition.restrict_bind B.property)
-  map_rel_iff' {σ σ'} := by
-    refine ⟨fun h => ?_, fun h B => restrict_mono (π.val.le B.property) h⟩
-    have := Finpartition.bind_mono (P := π.val)
-      (Q := fun B hB => (σ.val.restrict (π.val.le hB)).val)
-      (Q' := fun B hB => (σ'.val.restrict (π.val.le hB)).val) fun B hB => h ⟨B, hB⟩
-    simp only [coe_restrict] at this
-    rwa [Finpartition.bind_restrict (coe_le_of_mem_Iic σ),
-      Finpartition.bind_restrict (coe_le_of_mem_Iic σ')] at this
-
-@[simp]
-theorem iicOrderIso_apply (π : NoncrossingPartition s) (σ : Set.Iic π) (B : π.val.parts) :
-    π.iicOrderIso σ B = σ.val.restrict (π.val.le B.property) :=
-  (rfl)
+    Set.Iic π ≃o ((B : π.val.parts) → NoncrossingPartition B.val) :=
+  π.val.iicSubtypeOrderIso (p := fun _ P => P.IsNoncrossing) π.property fun R =>
+    ⟨fun h B hB => by simpa only [Finpartition.restrict_bind hB] using h.restrict (π.val.le hB),
+      π.property.bind⟩
 
 theorem coe_iicOrderIso_apply (π : NoncrossingPartition s) (σ : Set.Iic π) (B : π.val.parts) :
     ((π.iicOrderIso σ B : NoncrossingPartition B.val) : Finpartition B.val) =
       (σ.val : Finpartition s).restrict (π.val.le B.property) :=
-  coe_restrict _ _
+  π.val.coe_iicSubtypeOrderIso_apply _ _ σ B
+
+@[simp]
+theorem iicOrderIso_apply (π : NoncrossingPartition s) (σ : Set.Iic π) (B : π.val.parts) :
+    π.iicOrderIso σ B = σ.val.restrict (π.val.le B.property) :=
+  Subtype.ext <| by rw [coe_iicOrderIso_apply, coe_restrict]
 
 @[simp]
 theorem coe_iicOrderIso_symm_apply (π : NoncrossingPartition s)
     (Q : (B : π.val.parts) → NoncrossingPartition B.val) :
     (((π.iicOrderIso.symm Q).val : NoncrossingPartition s) : Finpartition s) =
       (π.val : Finpartition s).bind fun B hB => (Q ⟨B, hB⟩).val :=
-  (rfl)
+  π.val.coe_iicSubtypeOrderIso_symm_apply _ _ Q
 
 /-- Summing a multiplicative function of the noncrossing partitions over the lower interval of a
 noncrossing partition `π` factors over the parts of `π`:
@@ -122,23 +111,24 @@ product over the parts `B` of `π` of the upper intervals `[σ|_B, 1_B]` of the 
 noncrossing partition `τ` with `σ ≤ τ ≤ π` corresponds to its restrictions to the parts of `π`. -/
 noncomputable def iccOrderIso {σ π : NoncrossingPartition s} (h : σ ≤ π) :
     Set.Icc σ π ≃o ((B : π.val.parts) → Set.Ici (σ.restrict (π.val.le B.property))) where
-  toFun τ B := ⟨τ.val.restrict (π.val.le B.property), restrict_mono _ τ.property.1⟩
+  toFun τ B := ⟨π.iicOrderIso ⟨τ.val, τ.property.2⟩ B, by
+    rw [iicOrderIso_apply]
+    exact restrict_mono _ τ.property.1⟩
   invFun Q := ⟨π.iicOrderIso.symm (fun B => (Q B).val),
-    Subtype.coe_le_coe.2 ((π.iicOrderIso.le_symm_apply (x := ⟨σ, h⟩)).2 fun B => (Q B).property),
+    Subtype.coe_le_coe.2 ((π.iicOrderIso.le_symm_apply (x := ⟨σ, h⟩)).2 fun B => by
+      rw [iicOrderIso_apply]
+      exact (Q B).property),
     (π.iicOrderIso.symm _).property⟩
   left_inv τ := Subtype.ext
     (congrArg (fun x : Set.Iic π => x.val) (π.iicOrderIso.symm_apply_apply ⟨τ.val, τ.property.2⟩))
   right_inv Q := funext fun B => Subtype.ext <|
     congrFun (π.iicOrderIso.apply_symm_apply fun B => (Q B).val) B
-  map_rel_iff' {τ τ'} := by
-    have := π.iicOrderIso.le_iff_le (x := ⟨τ.val, τ.property.2⟩) (y := ⟨τ'.val, τ'.property.2⟩)
-    simp only [Pi.le_def, iicOrderIso_apply, Subtype.mk_le_mk] at this
-    simpa only [Equiv.coe_fn_mk, Pi.le_def, Subtype.mk_le_mk, ← Subtype.coe_le_coe] using this
+  map_rel_iff' := π.iicOrderIso.le_iff_le
 
 @[simp]
 theorem coe_iccOrderIso_apply {σ π : NoncrossingPartition s} (h : σ ≤ π) (τ : Set.Icc σ π)
     (B : π.val.parts) : (iccOrderIso h τ B).val = τ.val.restrict (π.val.le B.property) :=
-  (rfl)
+  π.iicOrderIso_apply ⟨τ.val, τ.property.2⟩ B
 
 @[simp]
 theorem coe_iccOrderIso_symm_apply {σ π : NoncrossingPartition s} (h : σ ≤ π)
@@ -160,6 +150,7 @@ theorem sum_Icc_prod_restrict_eq_prod_sum {M : Type*} [CommSemiring M]
       (Ici (σ.restrict (π.val.le B.property))) (p := (· ∈ Set.Ici _))
       (fun _ => mem_Ici.trans Set.mem_Ici.symm) (g B),
     Fintype.prod_sum]
-  exact Fintype.sum_equiv (iccOrderIso h).toEquiv _ _ fun _ => rfl
+  exact Fintype.sum_equiv (iccOrderIso h).toEquiv _ _ fun τ => prod_congr rfl fun B _ => by
+    rw [OrderIso.coe_toEquiv, coe_iccOrderIso_apply]
 
 end TauCeti.NoncrossingPartition

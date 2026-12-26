@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Data.Finset.ProdSlice
+public import TauCeti.Order.Partition.Equiv
 public import TauCeti.Order.Partition.Interval
+
+import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
 # Balanced partitions of a finite set of pairs
@@ -184,11 +187,6 @@ theorem isBalanced_bind_iff {R : ∀ B ∈ P.parts, Finpartition B} :
     obtain ⟨B, hB, hC⟩ := mem_bind.1 hC
     exact h B hB C hC⟩
 
-/-- A refinement `Q` of `P` is balanced exactly when its restrictions to the parts of `P` are. -/
-theorem isBalanced_iff_forall_restrict (h : Q ≤ P) :
-    Q.IsBalanced ↔ ∀ B (hB : B ∈ P.parts), (Q.restrict (P.le hB)).IsBalanced := by
-  rw [← isBalanced_bind_iff, bind_restrict h]
-
 /-- Pulling back along a map that is injective on `s` and preserves first coordinates preserves and
 reflects being balanced. -/
 theorem isBalanced_comap_iff {β : Type*} [DecidableEq β] {f : ι × α → ι × β}
@@ -201,33 +199,31 @@ theorem isBalanced_comap_iff {β : Type*} [DecidableEq β] {f : ι × α → ι 
   rw [isBalanced_def, isBalanced_def, parts_comap, forall_mem_image]
   exact forall₂_congr fun C hC => forall₂_congr fun i j => by rw [key C hC, key C hC]
 
-/-- Pulling back along a map `f` that is injective on `s` and preserves first coordinates is an
-isomorphism, for the refinement order, from the balanced partitions of `f '' s` onto those of
-`s`. -/
-def balancedComapOrderIso {β : Type*} [DecidableEq β] (f : ι × α → ι × β) (hf : Set.InjOn f s)
-    (hfst : ∀ p ∈ s, (f p).1 = p.1) :
-    {R : Finpartition (s.image f) // R.IsBalanced} ≃o {Q : Finpartition s // Q.IsBalanced} where
-  toFun R := ⟨R.val.comap f, (isBalanced_comap_iff hf hfst).2 R.property⟩
-  invFun Q := ⟨Q.val.pushforward f ((comap_bot_eq_bot_iff.2 hf).trans_le bot_le),
-    (isBalanced_comap_iff hf hfst).1 (by rw [comap_pushforward]; exact Q.property)⟩
-  left_inv _ := Subtype.ext <| pushforward_comap _ _
-  right_inv _ := Subtype.ext <| comap_pushforward _
-  map_rel_iff' := comap_le_comap_iff
+/-- Pulling back along a map `f` that is injective on `s`, has image `t` and preserves first
+coordinates is an isomorphism, for the refinement order, from the balanced partitions of `t` onto
+those of `s`. It is the restriction of `Finpartition.comapOrderIso`. -/
+def balancedComapOrderIso {β : Type*} [DecidableEq β] {t : Finset (ι × β)} (f : ι × α → ι × β)
+    (hf : Set.InjOn f s) (ht : s.image f = t) (hfst : ∀ p ∈ s, (f p).1 = p.1) :
+    {R : Finpartition t // R.IsBalanced} ≃o {Q : Finpartition s // Q.IsBalanced} where
+  toEquiv := (comapOrderIso f hf ht).toEquiv.subtypeEquiv fun R => by
+    subst ht
+    rw [OrderIso.coe_toEquiv, comapOrderIso_apply, copy_rfl, isBalanced_comap_iff hf hfst]
+  map_rel_iff' := (comapOrderIso f hf ht).le_iff_le
 
 @[simp]
-theorem coe_balancedComapOrderIso_apply {β : Type*} [DecidableEq β] (f : ι × α → ι × β)
-    (hf : Set.InjOn f s) (hfst : ∀ p ∈ s, (f p).1 = p.1)
-    (R : {R : Finpartition (s.image f) // R.IsBalanced}) :
-    (balancedComapOrderIso f hf hfst R : Finpartition s) = R.val.comap f :=
-  (rfl)
+theorem coe_balancedComapOrderIso_apply {β : Type*} [DecidableEq β] {t : Finset (ι × β)}
+    (f : ι × α → ι × β) (hf : Set.InjOn f s) (ht : s.image f = t) (hfst : ∀ p ∈ s, (f p).1 = p.1)
+    (R : {R : Finpartition t // R.IsBalanced}) :
+    (balancedComapOrderIso f hf ht hfst R : Finpartition s) = (R.val.copy ht.symm).comap f :=
+  comapOrderIso_apply f hf ht R.val
 
 @[simp]
-theorem coe_balancedComapOrderIso_symm_apply {β : Type*} [DecidableEq β] (f : ι × α → ι × β)
-    (hf : Set.InjOn f s) (hfst : ∀ p ∈ s, (f p).1 = p.1)
+theorem coe_balancedComapOrderIso_symm_apply {β : Type*} [DecidableEq β] {t : Finset (ι × β)}
+    (f : ι × α → ι × β) (hf : Set.InjOn f s) (ht : s.image f = t) (hfst : ∀ p ∈ s, (f p).1 = p.1)
     (Q : {Q : Finpartition s // Q.IsBalanced}) :
-    ((balancedComapOrderIso f hf hfst).symm Q : Finpartition (s.image f)) =
-      Q.val.pushforward f ((comap_bot_eq_bot_iff.2 hf).trans_le bot_le) :=
-  (rfl)
+    ((balancedComapOrderIso f hf ht hfst).symm Q : Finpartition t) =
+      (Q.val.pushforward f ((comap_bot_eq_bot_iff.2 hf).trans_le bot_le)).copy ht :=
+  comapOrderIso_symm_apply f hf ht Q.val
 
 /-- If every slice of `s` has as many elements as `β`, then the balanced partitions of `s`, ordered
 by refinement, are isomorphic to those of `ι × β`. -/
@@ -235,19 +231,16 @@ theorem nonempty_orderIso_isBalanced_of_card_prodSlice_eq {β : Type*} [Fintype 
     [DecidableEq β] (hs : ∀ i, #(s.prodSlice i) = Fintype.card β) :
     Nonempty ({P : Finpartition s // P.IsBalanced} ≃o
       {Q : Finpartition (univ : Finset (ι × β)) // Q.IsBalanced}) := by
-  have hcard (i : ι) :
-      Fintype.card {p : ι × β // p.1 = i} = Fintype.card {p : s // p.val.1 = i} := by
-    rw [Fintype.card_subtype, Fintype.card_subtype, ← card_prodSlice, prodSlice_univ, card_univ,
-      ← hs i, card_prodSlice, univ_eq_attach, filter_attach (fun p : ι × α => p.1 = i),
-      card_map, card_attach]
-  obtain ⟨e, hfst⟩ : ∃ e : ι × β ≃ s, ∀ p, (e p).val.1 = p.1 :=
-    ⟨Equiv.ofFiberEquiv fun i => Fintype.equivOfCardEq (hcard i),
-      Equiv.ofFiberEquiv_map (g := fun p : s => p.val.1) _⟩
-  have he : univ.image (Subtype.val ∘ e) = s := by
-    rw [← image_image, image_univ_equiv, univ_eq_attach, attach_image_val]
-  rw [← he]
-  exact ⟨balancedComapOrderIso _ (Subtype.val_injective.comp e.injective).injOn
-    fun p _ => hfst p⟩
+  have hprod (i : ι) : Function.occCount (Prod.fst : ι × β → ι) i = Fintype.card β := by
+    rw [Function.occCount_eq_card_filter, ← card_prodSlice, prodSlice_univ, card_univ]
+  have hsub (i : ι) : Function.occCount (fun p : s => p.val.1) i = #(s.prodSlice i) := by
+    rw [Function.occCount_eq_card_filter, card_prodSlice, univ_eq_attach,
+      filter_attach (fun p : ι × α => p.1 = i), card_map, card_attach]
+  obtain ⟨e, he⟩ := Function.exists_equiv_of_occCount_eq fun i =>
+    (hprod i).trans ((hs i).symm.trans (hsub i).symm)
+  exact ⟨balancedComapOrderIso (Subtype.val ∘ e) (Subtype.val_injective.comp e.injective).injOn
+    (by rw [← image_image, image_univ_equiv, univ_eq_attach, attach_image_val])
+    fun p _ => congrFun he p⟩
 
 namespace IsBalanced
 
@@ -302,19 +295,8 @@ partitions of the parts of `P`: a refinement goes to its restrictions to the par
 family goes to the juxtaposition of its members. -/
 def iicOrderIso (hP : P.IsBalanced) :
     Set.Iic (⟨P, hP⟩ : {Q : Finpartition s // Q.IsBalanced}) ≃o
-      ((B : P.parts) → {R : Finpartition B.val // R.IsBalanced}) where
-  toFun Q B := ⟨P.iicOrderIso ⟨Q.val.val, Q.property⟩ B, by
-    rw [iicOrderIso_apply]
-    exact (isBalanced_iff_forall_restrict Q.property).1 Q.val.property B B.property⟩
-  invFun R := ⟨⟨(P.iicOrderIso.symm fun B => (R B).val).val, by
-    rw [coe_iicOrderIso_symm_apply, isBalanced_bind_iff]
-    exact fun B hB => (R ⟨B, hB⟩).property⟩, (P.iicOrderIso.symm fun B => (R B).val).property⟩
-  left_inv Q := by
-    have h := congrArg Subtype.val (P.iicOrderIso.symm_apply_apply ⟨Q.val.val, Q.property⟩)
-    exact Subtype.ext (Subtype.ext h)
-  right_inv R := funext fun B => Subtype.ext <|
-    congrFun (P.iicOrderIso.apply_symm_apply fun B => (R B).val) B
-  map_rel_iff' := P.iicOrderIso.le_iff_le
+      ((B : P.parts) → {R : Finpartition B.val // R.IsBalanced}) :=
+  P.iicSubtypeOrderIso (p := fun _ Q => Q.IsBalanced) hP fun _ => isBalanced_bind_iff
 
 /-- A balanced refinement of `P` corresponds to the family of its restrictions to the parts of
 `P`. -/
@@ -322,14 +304,14 @@ def iicOrderIso (hP : P.IsBalanced) :
 theorem coe_iicOrderIso_apply (hP : P.IsBalanced)
     (Q : Set.Iic (⟨P, hP⟩ : {Q : Finpartition s // Q.IsBalanced})) (B : P.parts) :
     (hP.iicOrderIso Q B : Finpartition B.val) = Q.val.val.restrict (P.le B.property) :=
-  P.iicOrderIso_apply ⟨Q.val.val, Q.property⟩ B
+  P.coe_iicSubtypeOrderIso_apply _ _ Q B
 
 /-- A family of balanced partitions of the parts of `P` corresponds to its juxtaposition. -/
 @[simp]
 theorem coe_iicOrderIso_symm_apply (hP : P.IsBalanced)
     (R : (B : P.parts) → {R : Finpartition B.val // R.IsBalanced}) :
     ((hP.iicOrderIso.symm R).val : Finpartition s) = P.bind fun B hB => (R ⟨B, hB⟩).val :=
-  P.coe_iicOrderIso_symm_apply fun B => (R B).val
+  P.coe_iicSubtypeOrderIso_symm_apply _ _ R
 
 end IsBalanced
 

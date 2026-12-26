@@ -27,6 +27,8 @@ distributive lattice with a least element.
 
 * `Finpartition.iicOrderIso`: the order isomorphism
   `Set.Iic P ≃o ((b : P.parts) → Finpartition b.val)`.
+* `Finpartition.iicSubtypeOrderIso`: the same isomorphism between the partitions satisfying a
+  predicate that holds for a juxtaposition exactly when it holds for all its members.
 * `Finpartition.iciOrderIso`: the order isomorphism
   `Set.Ici P ≃o Finpartition (univ : Finset P.parts)`.
 * `Finpartition.mem_part_iciOrderIso_iff`: `Q` puts two parts of `P` together when one part of `Q`
@@ -71,6 +73,49 @@ theorem iicOrderIso_apply (P : Finpartition a) (Q : Set.Iic P) (b : P.parts) :
 theorem coe_iicOrderIso_symm_apply (P : Finpartition a) (R : (b : P.parts) → Finpartition b.val) :
     (P.iicOrderIso.symm R).val = P.bind fun b hb => R ⟨b, hb⟩ :=
   (rfl)
+
+/-- Let `p` be a predicate on finite partitions that holds for `P`, and that holds for a
+juxtaposition of finite partitions of the parts of `P` exactly when it holds for all of them. Then
+the refinements of `P` satisfying `p` correspond to the families of finite partitions of the parts
+of `P` satisfying `p`, as in `Finpartition.iicOrderIso`. -/
+def iicSubtypeOrderIso (P : Finpartition a) {p : ∀ ⦃b : α⦄, Finpartition b → Prop} (hP : p P)
+    (h : ∀ R : ∀ b ∈ P.parts, Finpartition b, p (P.bind R) ↔ ∀ b hb, p (R b hb)) :
+    Set.Iic (⟨P, hP⟩ : {Q : Finpartition a // p Q}) ≃o
+      ((b : P.parts) → {R : Finpartition b.val // p R}) where
+  toFun Q b := ⟨P.iicOrderIso ⟨Q.val.val, Q.property⟩ b, by
+    rw [iicOrderIso_apply]
+    exact (h fun b hb => Q.val.val.restrict (P.le hb)).1
+      (by rw [bind_restrict Q.property]; exact Q.val.property) b b.property⟩
+  invFun R := ⟨⟨(P.iicOrderIso.symm fun b => (R b).val).val, by
+    rw [coe_iicOrderIso_symm_apply, h]
+    exact fun b hb => (R ⟨b, hb⟩).property⟩, (P.iicOrderIso.symm fun b => (R b).val).property⟩
+  left_inv Q := by
+    have h := congrArg Subtype.val (P.iicOrderIso.symm_apply_apply ⟨Q.val.val, Q.property⟩)
+    exact Subtype.ext (Subtype.ext h)
+  right_inv R := funext fun b => Subtype.ext <|
+    congrFun (P.iicOrderIso.apply_symm_apply fun b => (R b).val) b
+  map_rel_iff' := P.iicOrderIso.le_iff_le
+
+/-- A refinement of `P` satisfying `p` corresponds to the family of its restrictions to the parts
+of `P`. -/
+@[simp]
+theorem coe_iicSubtypeOrderIso_apply (P : Finpartition a)
+    {p : ∀ ⦃b : α⦄, Finpartition b → Prop} (hP : p P)
+    (h : ∀ R : ∀ b ∈ P.parts, Finpartition b, p (P.bind R) ↔ ∀ b hb, p (R b hb))
+    (Q : Set.Iic (⟨P, hP⟩ : {Q : Finpartition a // p Q})) (b : P.parts) :
+    (P.iicSubtypeOrderIso hP h Q b : Finpartition b.val) = Q.val.val.restrict (P.le b.property) :=
+  P.iicOrderIso_apply ⟨Q.val.val, Q.property⟩ b
+
+/-- A family of finite partitions of the parts of `P` satisfying `p` corresponds to its
+juxtaposition. -/
+@[simp]
+theorem coe_iicSubtypeOrderIso_symm_apply (P : Finpartition a)
+    {p : ∀ ⦃b : α⦄, Finpartition b → Prop} (hP : p P)
+    (h : ∀ R : ∀ b ∈ P.parts, Finpartition b, p (P.bind R) ↔ ∀ b hb, p (R b hb))
+    (R : (b : P.parts) → {R : Finpartition b.val // p R}) :
+    (((P.iicSubtypeOrderIso hP h).symm R).val : Finpartition a) =
+      P.bind fun b hb => (R ⟨b, hb⟩).val :=
+  P.coe_iicOrderIso_symm_apply fun b => (R b).val
 
 /-- The restriction of a refinement `Q` of `P` to a part `b` of `P` consists of the parts of `Q`
 below `b`. -/
