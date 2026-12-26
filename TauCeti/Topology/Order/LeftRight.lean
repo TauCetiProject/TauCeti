@@ -62,6 +62,8 @@ generated when `s` is countable, even if the space is not first countable.
   every `s ∈ 𝓝[>] a` contains a countable `S ⊆ s ∩ Ioi a` with `(𝓝[S] a).NeBot ↔ (𝓝[>] a).NeBot`
   along which convergence of any eventually right-continuous function is equivalent to convergence
   along `𝓝[>] a`.
+* `Dense.exists_countable_dense_subset_of_nhdsGT_eq_bot`: in a second countable space, a dense set
+  containing the points isolated on the right has a countable subset with the same two properties.
 * `Dense.mem_closure_inter_Ici_iff`: a point `t` is a limit of points of a dense set `D` in
   `[t, ∞)` if and only if `t` belongs to `D` or is not isolated on its right.
 * `Dense.exists_mem_Ioo_apply_mem`: right-continuity at `u` pushes membership in a neighbourhood of
@@ -291,6 +293,16 @@ theorem TopologicalSpace.exists_countable_subset_tendsto_nhdsGT_iff [SecondCount
 
 end RegularSpace
 
+open scoped Topology in
+/-- In a second countable linear order with the order topology, a dense set containing every point
+isolated on the right has a countable dense subset which still contains all these points. -/
+theorem Dense.exists_countable_dense_subset_of_nhdsGT_eq_bot [SecondCountableTopology ι]
+    {D : Set ι} (hD : Dense D) (hDi : ∀ t, 𝓝[>] t = ⊥ → t ∈ D) :
+    ∃ E ⊆ D, E.Countable ∧ Dense E ∧ ∀ t, 𝓝[>] t = ⊥ → t ∈ E :=
+  let ⟨E, hED, hEc, hE⟩ := hD.exists_countable_dense_subset
+  ⟨E ∪ {t | 𝓝[>] t = ⊥}, union_subset hED hDi, hEc.union countable_setOfPred_isolated_right,
+    hE.mono subset_union_left, fun _ ht ↦ .inr ht⟩
+
 end OrderTopology
 
 section OpenTarget
@@ -395,9 +407,9 @@ every point isolated on the right, in particular the greatest element if there i
 theorem TopologicalSpace.exists_countable_dense_forall_nhdsGT_eq_bot_mem (ι : Type*)
     [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] :
     ∃ D : Set ι, D.Countable ∧ Dense D ∧ ∀ t, 𝓝[>] t = ⊥ → t ∈ D :=
-  let ⟨D, hDc, hD⟩ := exists_countable_dense ι
-  ⟨D ∪ {t | 𝓝[>] t = ⊥}, hDc.union countable_setOfPred_isolated_right,
-    hD.mono subset_union_left, fun _ ht ↦ Or.inr ht⟩
+  let ⟨D, _, hDc, hD, hDi⟩ :=
+    (dense_univ (X := ι)).exists_countable_dense_subset_of_nhdsGT_eq_bot fun t _ ↦ mem_univ t
+  ⟨D, hDc, hD, hDi⟩
 
 end OpenTarget
 
