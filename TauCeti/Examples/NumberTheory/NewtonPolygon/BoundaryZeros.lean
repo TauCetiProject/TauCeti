@@ -321,7 +321,7 @@ theorem card_zeroMultiset_boundaryZeroSeries :
     ((boundaryZeroSeries p).zeroMultiset 1 L).card = 1 := by
   obtain ⟨e, P, he, hP, hf, hs⟩ :=
     exists_isUnit_isMonicOfDegree_one_mul_eq_boundaryZeroSeries (p := p) (L := L)
-  exact isDistinguished_boundaryZeroSeries.card_zeroMultiset_eq_of_splits one_pos he hP hf hs
+  exact isDistinguished_boundaryZeroSeries.card_zeroMultiset_eq_of_splits zero_le_one he hP hf hs
 
 /-- **No zeros in the open unit disc.** In every complete normed field extension `L` of `ℚ_[p]`,
 the series `1 + X + ∑_{n ≥ 2} p ^ ⌈√n⌉ Xⁿ` has no zeros of norm less than `1`. -/
@@ -339,7 +339,7 @@ theorem card_filter_zeroMultiset_norm_eq_boundaryZeroSeries :
   obtain ⟨e, P, he, hP, hf, hs⟩ :=
     exists_isUnit_isMonicOfDegree_one_mul_eq_boundaryZeroSeries (p := p) (L := L)
   exact card_filter_zeroMultiset_norm_eq_eq_of_splits isDistinguished_boundaryZeroSeries
-    isLowestDominant_boundaryZeroSeries one_pos he hP hf hs
+    isLowestDominant_boundaryZeroSeries zero_le_one he hP hf hs
 
 /-- In every complete normed field extension `L` of `ℚ_[p]`, the zeros of
 `1 + X + ∑_{n ≥ 2} p ^ ⌈√n⌉ Xⁿ` in the closed unit disc consist of a single simple zero, of

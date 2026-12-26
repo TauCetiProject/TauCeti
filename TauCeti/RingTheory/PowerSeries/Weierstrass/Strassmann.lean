@@ -57,7 +57,7 @@ extensions of `K`: each `φⱼ` turns such a series into a restricted series ove
 * `TauCeti.PowerSeries.IsDistinguished.norm_le_of_mem_roots_of_isUnit_mul`: the prepared
   polynomial has its roots in the closed disc.
 * `TauCeti.PowerSeries.IsDistinguished.exists_card_eq_isGoodZero`: over an algebraically closed
-  field, a series distinguished of degree `s` at `c > 0` has exactly `s` zeros in the closed disc,
+  field, a series distinguished of degree `s` at `c ≥ 0` has exactly `s` zeros in the closed disc,
   counted with multiplicity.
 * `PowerSeries.IsRestricted.finite_setOf_norm_le_and_evalAt_eq_zero`: a nonzero restricted
   series has finitely many zeros in the closed disc.
@@ -195,13 +195,17 @@ theorem IsDistinguished.sum_le_of_isGoodZero (hfd : IsDistinguished c s f)
     _ ≤ P.natDegree := Polynomial.card_roots' P
 
 /-- **Zeros in a closed disc, with multiplicity.** Over an algebraically closed field, the zeros
-of a series `f` restricted at `c > 0` and distinguished of degree `s` there, in the closed disc of
+of a series `f` restricted at `c ≥ 0` and distinguished of degree `s` there, in the closed disc of
 radius `c` and counted with multiplicity, form a multiset `Z` with exactly `s` elements: `f` has a
 good zero of order `Z.count a` at every `a` of norm at most `c`. -/
 theorem IsDistinguished.exists_card_eq_isGoodZero [IsAlgClosed K] [DecidableEq K]
-    (hfd : IsDistinguished c s f) (hc : 0 < c) (hfr : f.IsRestricted c) :
+    (hfd : IsDistinguished c s f) (hc : 0 ≤ c) (hfr : f.IsRestricted c) :
     ∃ Z : Multiset K, Multiset.card Z = s ∧ (∀ a ∈ Z, ‖a‖ ≤ c) ∧
       ∀ a, ‖a‖ ≤ c → f.IsGoodZero a (Z.count a) := by
+  rcases hc.eq_or_lt with rfl | hc
+  · obtain rfl := hfd.eq_zero_of_radius_eq_zero
+    exact ⟨0, rfl, by simp, fun a ha ↦ _root_.PowerSeries.isGoodZero_zero_iff.mpr
+      (hfd.evalAt_ne_zero_of_nonpos le_rfl ha).isUnit⟩
   obtain ⟨u, P, hu, hP, hmul⟩ :=
     hfd.exists_isUnit_isMonicOfDegree_mul_eq hfd.coeff_ne_zero.isUnit hc hfr
   refine ⟨P.roots, ?_, fun a ha ↦ (IsDistinguished.of_isUnit_mul (hmul ▸ hfd) hc hu

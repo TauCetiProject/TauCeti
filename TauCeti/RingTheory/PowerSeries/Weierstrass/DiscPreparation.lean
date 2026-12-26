@@ -135,8 +135,7 @@ theorem map {L : Type*} [NormedField L] (h : IsDiscPreparation r d f P U) (φ : 
   isRestricted := _root_.MvPowerSeries.isRestricted_map (C := 1) _ φ
     (fun a ↦ by rw [hφ, one_mul]) h.isRestricted
   constantCoeff_eq_one := by
-    rw [← _root_.PowerSeries.coeff_zero_eq_constantCoeff_apply, _root_.PowerSeries.coeff_map,
-      _root_.PowerSeries.coeff_zero_eq_constantCoeff_apply, h.constantCoeff_eq_one, map_one]
+    rw [_root_.PowerSeries.constantCoeff_map, h.constantCoeff_eq_one, map_one]
   gaussNorm_sub_one_lt := by
     rw [← map_one (_root_.PowerSeries.map φ), ← map_sub,
       _root_.PowerSeries.gaussNorm_map_of_norm_eq φ hφ]

@@ -510,6 +510,11 @@ theorem IsLowestDominant.coeff_ne_zero (hf : IsLowestDominant c s f) : f.coeff s
 theorem IsLowestDominant.ne_zero (hf : IsLowestDominant c s f) : f ≠ 0 :=
   fun h ↦ hf.coeff_ne_zero (by rw [h, map_zero])
 
+/-- At the radius `0` only the constant term counts, so the lowest dominant degree is `0`. -/
+theorem IsLowestDominant.eq_zero_of_radius_eq_zero (hf : IsLowestDominant 0 s f) : s = 0 := by
+  by_contra hs
+  simpa [← hf.norm_coeff_mul_pow_eq, zero_pow hs] using hf.gaussNorm_pos
+
 /-- The lowest dominant degree is unique. -/
 theorem IsLowestDominant.unique (hf : IsLowestDominant c s f) (hf' : IsLowestDominant c t f) :
     s = t := by

@@ -231,11 +231,13 @@ theorem evalAt_exp_ne_zero {x : L} (hx : ‖x‖ < amiceRadius p 0) :
   rw [evalAt_exp hx, ← norm_ne_zero_iff, norm_exp_of_norm_lt hx]
   exact one_ne_zero
 
-/-- For every radius `0 < r < p ^ (-1 / (p - 1))`, the zero multiset of the exponential series on
+/-- For every radius `r < p ^ (-1 / (p - 1))`, the zero multiset of the exponential series on
 the closed disc of radius `r` of a complete normed field over `ℚ_[p]` is empty. -/
-theorem zeroMultiset_exp {r : ℝ} (hr0 : 0 < r) (hr : r < amiceRadius p 0) :
+theorem zeroMultiset_exp {r : ℝ} (hr : r < amiceRadius p 0) :
     (exp ℚ_[p]).zeroMultiset r L = 0 := by
-  have hres : (exp ℚ_[p]).IsRestricted r := isRestricted_exp_iff.mpr (by rwa [abs_of_pos hr0])
+  rcases lt_or_ge r 0 with hr0 | hr0
+  · exact zeroMultiset_eq_zero_of_neg hr0
+  have hres : (exp ℚ_[p]).IsRestricted r := isRestricted_exp_iff.mpr (by rwa [abs_of_nonneg hr0])
   have hne : exp ℚ_[p] ≠ 0 := fun h ↦ by simpa using congrArg (constantCoeff ·) h
   refine Multiset.eq_zero_of_forall_notMem fun x hx ↦ ?_
   obtain ⟨hxr, hx0⟩ := (hres.mem_zeroMultiset_iff hne).mp hx

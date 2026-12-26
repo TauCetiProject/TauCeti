@@ -171,7 +171,7 @@ private theorem exists_isDiscPreparation_prod_zeroMultiset (hf : f.IsEntire)
   have hex (r : ℝ) : ∃ (D : ℕ) (U : PowerSeries K), 0 < r → IsDiscPreparation r D f
       ((f.zeroMultiset r K).map fun α ↦ 1 - Polynomial.C α⁻¹ * Polynomial.X).prod U := by
     by_cases hr : 0 < r
-    · obtain ⟨D, U, h⟩ := (hf.isRestricted r).exists_isDiscPreparation_prod_zeroMultiset hr h0
+    · obtain ⟨D, U, h⟩ := (hf.isRestricted r).exists_isDiscPreparation_prod_zeroMultiset hr.le h0
       exact ⟨D, U, fun _ ↦ h⟩
     · exact ⟨0, 0, fun h ↦ absurd h hr⟩
   choose D U hDU using hex
