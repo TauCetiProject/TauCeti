@@ -115,6 +115,8 @@ The class sizes are read off the centralizer orders by orbit-stabilizer
   `TauCeti.GL2NonSplitTorus.ncard_carrier_mk_gl2NonSplitTorusHom`: the centralizer of an element of
   the non-split torus not coming from `F` — an elliptic element, over a finite field — is that
   whole torus, of order `q² - 1`, and its conjugacy class has `q (q - 1)` elements.
+* `TauCeti.GL2NonSplitTorus.centralizer_eq` shows that the unit group of any quadratic field
+  extension `E/F` is self-centralizing in `GL₂(F)`.
 * `TauCeti.centralizer_jordanGL`, `TauCeti.natCard_centralizer_jordanGL`,
   `TauCeti.ncard_carrier_mk_jordanGL`: the centralizer of a Jordan block `!![a, b; 0, a]` with
   `b ≠ 0` — a non-semisimple element — is the scalar-unipotent subgroup, of order `q (q - 1)`, and
@@ -269,8 +271,8 @@ theorem centralizer_gl2NonSplitTorusHom (hx : (x : E) ∉ Set.range (algebraMap 
     exact Commute.units_val_iff.mpr ((Commute.all x z).map (GL2NonSplitTorusHom F E))
 
 open _root_.Subgroup in
-/-- The non-split Cartan is self-centralizing, even for an inseparable quadratic
-extension. -/
+/-- The unit group of a quadratic extension `E/F`, acting by multiplication on `E`, is its own
+centralizer in `GL₂(F)`. When `E/F` is separable, this group is the non-split Cartan. -/
 theorem centralizer_eq :
     centralizer (GL2NonSplitTorus F E : Set (GL (Fin 2) F)) = GL2NonSplitTorus F E := by
   obtain ⟨x, hx⟩ := Algebra.IsQuadraticExtension.exists_notMem_range_algebraMap F E

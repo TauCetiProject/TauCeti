@@ -23,10 +23,9 @@ and its normalizer is all of `GLₙ(𝔽₂)`, while the monomial subgroup is th
 matrices.
 
 Over a nontrivial semiring the factorization `g = GeneralLinearGroup.diagonal d * permutationGL σ`
-is unique
-(`TauCeti.diagGL_mul_permutationGL_injective`), so over a division semiring with `q` elements the
-monomial subgroup has `n! (q - 1)ⁿ` elements (`TauCeti.natCard_monomialGL`) and contains the
-diagonal torus with index `n!` (`TauCeti.relIndex_diagonalTorus_monomialGL`).
+is unique (`TauCeti.diagGL_mul_permutationGL_injective`), so the diagonal torus has index `n!`
+in the monomial subgroup (`TauCeti.relIndex_diagonalTorus_monomialGL`). Over a division semiring
+with `q` elements the monomial subgroup has `n! (q - 1)ⁿ` elements (`TauCeti.natCard_monomialGL`).
 
 In rank two the diagonal torus is the split Cartan subgroup `C_s` of `GL₂(𝔽_q)` and the monomial
 subgroup, the matrices that are diagonal or antidiagonal, is the subgroup `C_s⁺` stabilizing the
@@ -47,6 +46,8 @@ and the determinant is surjective on both (`TauCeti.map_det_diagonalTorus`,
   as elements of the monomial subgroup, and the identification of the monomial subgroup modulo the
   diagonal torus with the symmetric group over a nontrivial semiring.
 * `TauCeti.natCard_monomialGL`, `TauCeti.relIndex_diagonalTorus_monomialGL`.
+* `TauCeti.relIndex_diagonalTorus_normalizer` gives the same index `n!` in the normalizer when
+  `k` is a commutative semiring with cancellation by nonzero elements and `kˣ` is nontrivial.
 * `TauCeti.index_diagonalTorus_two`, `TauCeti.two_mul_index_monomialGL_two`,
   `TauCeti.neg_one_mem_monomialGL`,
   `TauCeti.map_det_monomialGL`.

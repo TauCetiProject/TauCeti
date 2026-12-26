@@ -40,8 +40,8 @@ projective image of the determinant kernel in that same exceptional branch.
 
 ## Main results
 
-* `Matrix.ProjGenLinGroup.trace_eq_zero_of_mk_sq_eq_one`: a lift of a nontrivial involution of
-  `PGL(2, K)` is traceless.
+* `Matrix.ProjGenLinGroup.trace_eq_zero_of_mk_sq_eq_one` shows that over a commutative ring `R`
+  without zero divisors, every lift of a nontrivial involution of `PGL(2, R)` is traceless.
 * `Matrix.ProjGenLinGroup.mk_sq_eq_one_of_trace_eq_zero`,
   `Matrix.ProjGenLinGroup.mk_ne_one_of_trace_eq_zero`,
   `Matrix.ProjGenLinGroup.orderOf_mk_eq_two_iff_trace_eq_zero`: conversely a traceless matrix maps
