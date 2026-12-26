@@ -52,16 +52,19 @@ The dimension, section and completeness results use a finite-dimensional model f
   back to `M`, form an involutive family with independent differentials;
 * each solution stays in the initial fibre on any preconnected time set
   (`IsLagrangianFibration.apply_eq_of_isMIntegralCurveOn_hamiltonianVectorField_comp`).
-  The value selected by `maximalIntegralCurve` lies in that fibre at every time
+  The value selected by `maximalIntegralCurve` lies in the initial connected component of that
+  fibre at every time by
+  `IsLagrangianFibration.maximalIntegralCurve_hamiltonianVectorField_comp_mem_connectedComponentIn`
+  and therefore projects to the initial base point
   (`IsLagrangianFibration.apply_maximalIntegralCurve_hamiltonianVectorField_comp`).
-* If `M` is finite-dimensional, Hausdorff and boundaryless and the fibres are compact, the
-  Hamiltonian vector field of every `C²` pullback is complete
+* If `M` is finite-dimensional, Hausdorff and boundaryless, the Hamiltonian field of a `C²`
+  pullback is complete if each fibre component where the field is nonzero somewhere is compact
   (`IsLagrangianFibration.isCompleteVectorField_hamiltonianVectorField_comp`).
 * If `M` is finite-dimensional and Hausdorff and `g` is differentiable at `π x`, the flow of
   `g ∘ π` moves `x` in a way that depends only on the differential of `g` at `π x`
   (`IsLagrangianFibration.flowOf_hamiltonianVectorField_comp_eq`). Along the fibre through
   `x` the Hamiltonian field is determined by `d(g ∘ π) = dg_(π x) ∘ dπ`. On a Hausdorff manifold
-  it suffices that the flat maps be invertible along that fibre
+  it suffices that the flat maps be invertible on the initial component of that fibre
   (`IsLagrangianFibration.flowOf_hamiltonianVectorField_comp_eq_of_isInvertible`).
 * If the source model has no boundary and `mvfderiv J g (π x) = 0`, the flow fixes `x` at
   every time, including when `g` is not differentiable there
@@ -214,28 +217,55 @@ theorem apply_eq_of_isMIntegralCurveOn_hamiltonianVectorField_comp {g : B → �
     (fun _ _ ↦ (h.isSubmersion.isSubmersionAt _).of_le (by simp))
     (fun _ _ ↦ LinearMap.mem_ker.mp (h.hamiltonianVectorField_comp_mem_ker_mfderiv g _)) ht₀ ht
 
+/-- A solution through `x` stays in its connected component of the fibre on any preconnected
+set of times. -/
+theorem mem_connectedComponentIn_of_isMIntegralCurveOn_hamiltonianVectorField_comp {g : B → ℝ}
+    {γ : ℝ → M} {s : Set ℝ} (hγ : IsMIntegralCurveOn γ (σ.hamiltonianVectorField (g ∘ π)) s)
+    (hs : IsPreconnected s) {t₀ t : ℝ} (ht₀ : t₀ ∈ s) {x : M} (hx : γ t₀ = x) (ht : t ∈ s) :
+    γ t ∈ connectedComponentIn (π ⁻¹' {π x}) x := by
+  refine (hs.image γ hγ.continuousOn).subset_connectedComponentIn ⟨t₀, ht₀, hx⟩ ?_ ⟨t, ht, rfl⟩
+  rintro _ ⟨u, hu, rfl⟩
+  exact (h.apply_eq_of_isMIntegralCurveOn_hamiltonianVectorField_comp hγ hs ht₀ hu).trans
+    (congrArg π hx)
+
+/-- The maximal curve for the Hamiltonian of any pullback stays in the initial connected
+component of its fibre at every time. Outside the maximal interval its value is `x`. -/
+theorem maximalIntegralCurve_hamiltonianVectorField_comp_mem_connectedComponentIn
+    (g : B → ℝ) (x : M) (t : ℝ) :
+    maximalIntegralCurve (σ.hamiltonianVectorField (g ∘ π)) x t ∈
+      connectedComponentIn (π ⁻¹' {π x}) x := by
+  by_cases ht : t ∈ maximalIntegralCurveInterval (σ.hamiltonianVectorField (g ∘ π)) x
+  · obtain ⟨γ, a, b, hγ, hx, h0, ht', he⟩ :=
+      exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
+    rw [he]
+    exact h.mem_connectedComponentIn_of_isMIntegralCurveOn_hamiltonianVectorField_comp hγ
+      isPreconnected_Ioo h0 hx ht'
+  · rw [maximalIntegralCurve_eq_of_not_mem ht]
+    exact mem_connectedComponentIn rfl
+
 /-- **Vertical Hamiltonian flows stay in their fibre.** For any base function `g` and time `t`,
 the value selected by `maximalIntegralCurve` projects to `π x`. Outside the maximal interval
 that value is `x` by definition. -/
 theorem apply_maximalIntegralCurve_hamiltonianVectorField_comp (g : B → ℝ) (x : M) (t : ℝ) :
-    π (maximalIntegralCurve (σ.hamiltonianVectorField (g ∘ π)) x t) = π x := by
-  by_cases ht : t ∈ maximalIntegralCurveInterval (σ.hamiltonianVectorField (g ∘ π)) x
-  · obtain ⟨γ, a, b, hγ, hx, h0, ht', he⟩ :=
-      exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
-    rw [he, ← hx]
-    exact h.apply_eq_of_isMIntegralCurveOn_hamiltonianVectorField_comp hγ isPreconnected_Ioo h0 ht'
-  · rw [maximalIntegralCurve_eq_of_not_mem ht]
+    π (maximalIntegralCurve (σ.hamiltonianVectorField (g ∘ π)) x t) = π x :=
+  connectedComponentIn_subset _ _
+    (h.maximalIntegralCurve_hamiltonianVectorField_comp_mem_connectedComponentIn g x t)
 
-/-- On a finite-dimensional Hausdorff manifold without boundary, the Hamiltonian vector field
-of every `C²` pullback `g ∘ π` is complete if the fibres of `π` are compact. Only the composite
-needs to be `C²`. -/
+/-- On a finite-dimensional Hausdorff manifold without boundary, the Hamiltonian field of a
+`C²` pullback `g ∘ π` is complete if the connected component of each point in its fibre is
+compact whenever the field there is nonzero. Only the composite needs to be `C²`. -/
 theorem isCompleteVectorField_hamiltonianVectorField_comp [FiniteDimensional ℝ E] [T2Space M]
-    [BoundarylessManifold I M] (hπ : ∀ x, IsCompact (π ⁻¹' {π x})) {g : B → ℝ}
+    [BoundarylessManifold I M] {g : B → ℝ} (hπ : ∀ x, σ.hamiltonianVectorField (g ∘ π) x ≠ 0 →
+      IsCompact (connectedComponentIn (π ⁻¹' {π x}) x))
     (hg : ContMDiff I 𝓘(ℝ) 2 (g ∘ π)) :
-    IsCompleteVectorField (σ.hamiltonianVectorField (g ∘ π)) :=
-  isCompleteVectorField_of_isCompact_preimage_singleton
-    (hσ.contMDiff_hamiltonianVectorField (by simp) (by rwa [one_add_one_eq_two])) hπ
-    fun x t _ ↦ h.apply_maximalIntegralCurve_hamiltonianVectorField_comp g x t
+    IsCompleteVectorField (σ.hamiltonianVectorField (g ∘ π)) := by
+  rw [isCompleteVectorField_iff_maximalIntegralCurveInterval]
+  intro x
+  by_cases hx : σ.hamiltonianVectorField (g ∘ π) x = 0
+  · exact (isMIntegralCurve_const hx).maximalIntegralCurveInterval_eq_univ rfl
+  exact maximalIntegralCurveInterval_eq_univ_of_isCompact_of_mapsTo
+    (hσ.contMDiff_hamiltonianVectorField (by simp) (by rwa [one_add_one_eq_two])) (hπ x hx)
+    fun t _ ↦ h.maximalIntegralCurve_hamiltonianVectorField_comp_mem_connectedComponentIn g x t
 
 /-- If the source model is boundaryless and the base differential vanishes at `π x`, the
 pullback flow fixes `x` at every time. This includes the case where `g` is not differentiable
@@ -264,14 +294,15 @@ theorem flowOf_hamiltonianVectorField_comp_eq_self_of_mvfderiv_eq_zero [I.Bounda
 
 open Set in
 private theorem flowOf_comp_eq_of_contMDiffAt [T2Space M]
-    {g k : B → ℝ} {x : M} (hflat : ∀ y, π y = π x → (σ.flat y).IsInvertible)
+    {g k : B → ℝ} {x : M}
+    (hflat : ∀ y ∈ connectedComponentIn (π ⁻¹' {π x}) x, (σ.flat y).IsInvertible)
     (hg : ContMDiffAt J 𝓘(ℝ) 2 g (π x))
     (hk : MDifferentiableAt J 𝓘(ℝ) k (π x)) (he : mvfderiv J g (π x) = mvfderiv J k (π x))
     (t : ℝ) :
     flowOf (σ.hamiltonianVectorField (g ∘ π)) t x =
       flowOf (σ.hamiltonianVectorField (k ∘ π)) t x := by
   have : CompleteSpace E := ContinuousLinearMap.completeSpace_of_isInvertible
-    (E := E) (F := E →L[ℝ] ℝ) (f := σ.flat x) (hflat x rfl)
+    (E := E) (F := E →L[ℝ] ℝ) (f := σ.flat x) (hflat x (mem_connectedComponentIn rfl))
   -- Every solution through x transfers in either direction, even on a bounded interval.
   have transfer {f f' : B → ℝ}
       (heq : ∀ y, π y = π x →
@@ -296,9 +327,10 @@ private theorem flowOf_comp_eq_of_contMDiffAt [T2Space M]
     refine hγ'.eqOn_maximalIntegralCurve_of_contMDiffAt isPreconnected_Ioo ?_ h0 hx
       ⟨ht', hγ'.subset_maximalIntegralCurveInterval h0 hx ht'⟩
     intro u hu
-    have hy : π (γ u) = π x := (h.apply_eq_of_isMIntegralCurveOn_hamiltonianVectorField_comp hγ
-      isPreconnected_Ioo h0 hu.1).trans (congrArg π hx)
-    refine σ.contMDiffAt_hamiltonianVectorField_of_isInvertible (by simp) (hflat _ hy)
+    have hmem := h.mem_connectedComponentIn_of_isMIntegralCurveOn_hamiltonianVectorField_comp
+      hγ isPreconnected_Ioo h0 hx hu.1
+    have hy : π (γ u) = π x := connectedComponentIn_subset _ _ hmem
+    refine σ.contMDiffAt_hamiltonianVectorField_of_isInvertible (by simp) (hflat _ hmem)
       (ContMDiffAt.comp _ ?_ (h.contMDiff.contMDiffAt.of_le (by simp)))
     rw [hy, one_add_one_eq_two]
     exact hg
@@ -308,12 +340,13 @@ private theorem flowOf_comp_eq_of_contMDiffAt [T2Space M]
       exact ht ((transfer heq hγ hx h0).subset_maximalIntegralCurveInterval h0 hx ht'')
     rw [maximalIntegralCurve_eq_of_not_mem ht, maximalIntegralCurve_eq_of_not_mem ht']
 
-/-- On a Hausdorff manifold, suppose the flat map is invertible along the fibre through `x`.
-If two base functions are differentiable at `π x` with the same differential there, the
-Hamiltonian flows of their pullbacks agree at `x` for every time. Invertibility at `x`
-identifies the model space with its continuous dual, so the model space is complete. -/
+/-- On a Hausdorff manifold, suppose the flat map is invertible on the connected component of
+`x` in its fibre. If two base functions are differentiable at `π x` with the same differential
+there, the Hamiltonian flows of their pullbacks agree at `x` for every time. Invertibility at
+`x` identifies the model space with its continuous dual, so the model space is complete. -/
 theorem flowOf_hamiltonianVectorField_comp_eq_of_isInvertible [T2Space M]
-    {g g' : B → ℝ} {x : M} (hflat : ∀ y, π y = π x → (σ.flat y).IsInvertible)
+    {g g' : B → ℝ} {x : M}
+    (hflat : ∀ y ∈ connectedComponentIn (π ⁻¹' {π x}) x, (σ.flat y).IsInvertible)
     (hg : MDifferentiableAt J 𝓘(ℝ) g (π x))
     (hg' : MDifferentiableAt J 𝓘(ℝ) g' (π x))
     (hgg' : mvfderiv J g (π x) = mvfderiv J g' (π x)) (t : ℝ) :

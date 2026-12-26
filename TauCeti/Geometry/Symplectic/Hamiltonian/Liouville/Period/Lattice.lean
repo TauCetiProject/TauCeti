@@ -10,6 +10,7 @@ public import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 import Mathlib.LinearAlgebra.Matrix.Dual
 import TauCeti.Geometry.Manifold.ContMDiff.Pi
 import TauCeti.Geometry.Symplectic.Hamiltonian.LiouvilleArnold.Torus
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # The period lattice of a regular Lagrangian torus fibration
@@ -135,7 +136,7 @@ theorem isCompleteVectorField_hamiltonianVectorField_comp_apply [BoundarylessMan
     (h : hσ.IsLagrangianTorusFibration J π) (hκ : ContMDiff J 𝓘(ℝ, ι → ℝ) 2 κ) (i : ι) :
     IsCompleteVectorField (σ.hamiltonianVectorField ((κ ∘ π) · i)) :=
   h.isCompleteVectorField_hamiltonianVectorField_comp (g := fun b ↦ κ b i)
-    (fun x ↦ h.isCompact_preimage_singleton (π x))
+    (fun x _ ↦ (h.isCompact_preimage_singleton (π x)).connectedComponentIn x)
     ((contMDiff_pi_module_iff.1 hκ i).comp (h.contMDiff.of_le (by simp)))
 
 variable [I.Boundaryless] (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed)
