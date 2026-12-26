@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Group.WordMetric.Basic
 import Mathlib.Data.Fintype.Order
+import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
 # Quasiconvex subgroups for a generating family
@@ -178,31 +179,31 @@ theorem IsQuasiconvex.fg [Finite ι] (hH : P.IsQuasiconvex H K) : H.FG := by
 def IsQuasiconvex.generators (hH : P.IsQuasiconvex H K) :
     Group.Generators H {h : H | (P.wordLength h : ℝ) ≤ 2 * K + 1} :=
   Group.Generators.ofSet (by
-    apply Subgroup.map_injective H.subtype_injective
-    rw [MonoidHom.map_closure, Subgroup.map_top, Subgroup.range_subtype]
-    convert hH.closure_eq using 2
-    ext g
-    exact ⟨fun ⟨h, hh, he⟩ ↦ he ▸ ⟨h.property, hh⟩,
-      fun hg ↦ ⟨⟨g, hg.1⟩, hg.2, rfl⟩⟩)
+    have hc := H.subtype.closure_preimage_eq_of_injective H.subtype_injective
+      (s := {g | g ∈ H ∧ (P.wordLength g : ℝ) ≤ 2 * K + 1})
+      (fun g hg ↦ ⟨⟨g, hg.1⟩, rfl⟩)
+    rw [hH.closure_eq] at hc
+    simpa [Set.preimage] using hc)
 
-/-- Factoring an ambient geodesic into short subgroup elements bounds the intrinsic length
-by the ambient length. -/
+/-- Each short subgroup element represents itself in the quasiconvex generating family. -/
+@[simp]
+theorem IsQuasiconvex.generators_val (hH : P.IsQuasiconvex H K) :
+    hH.generators.val = Subtype.val :=
+  Group.Generators.ofSet_val _
+
+/-- Word length in the subgroup elements of ambient length at most `2 * K + 1`
+is bounded above by ambient word length. -/
 theorem IsQuasiconvex.wordLength_le_wordLength_coe (hH : P.IsQuasiconvex H K) (h : H) :
     hH.generators.wordLength h ≤ P.wordLength h := by
   obtain ⟨l, hl, hprod, hlen⟩ := hH.exists_prod_eq h.property
-  let f : {g // g ∈ l} → H := fun g ↦ ⟨g.val, (hl g.val g.property).1⟩
-  have he : (l.attach.map f).prod = h := by
-    apply H.subtype_injective
-    rw [map_list_prod, List.map_map]
-    simpa [f, Function.comp_def] using hprod
+  lift l to List H using fun x hx ↦ (hl x hx).1
+  have he : l.prod = h := Subtype.ext (by rw [Subgroup.val_list_prod]; exact hprod)
   calc
-    hH.generators.wordLength h = hH.generators.wordLength (l.attach.map f).prod :=
-      congrArg _ he.symm
-    _ ≤ 1 * (l.attach.map f).length := by
+    hH.generators.wordLength h = hH.generators.wordLength l.prod := congrArg _ he.symm
+    _ ≤ 1 * l.length := by
       apply hH.generators.wordLength_prod_le
       intro x hx
-      obtain ⟨g, _, rfl⟩ := List.mem_map.mp hx
-      exact hH.generators.wordLength_val_le_one ⟨f g, (hl g.val g.property).2⟩
+      simpa using hH.generators.wordLength_val_le_one ⟨x, (hl x (List.mem_map_of_mem hx)).2⟩
     _ ≤ P.wordLength h := by simpa using hlen
 
 /-- Inclusion of a quasiconvex subgroup with its short generators expands word lengths
@@ -210,6 +211,9 @@ by at most a factor of `2 * K + 1`. -/
 theorem IsQuasiconvex.wordLength_coe_le_mul_wordLength (hH : P.IsQuasiconvex H K) (h : H) :
     (P.wordLength h : ℝ) ≤ (2 * K + 1) * hH.generators.wordLength h := by
   let := P.normedGroup
-  exact hH.generators.norm_map_le_mul_wordLength H.subtype (fun i ↦ i.property) h
+  have hnorm (g : G) : ‖g‖ = P.wordLength g := rfl -- the norm comes from P.groupNorm
+  simpa only [hnorm, Subgroup.coe_subtype] using
+    hH.generators.norm_map_le_mul_wordLength (M := 2 * K + 1) H.subtype
+      (fun i ↦ by rw [hnorm, hH.generators_val]; exact i.property) h
 
 end Group.Generators
