@@ -60,6 +60,8 @@ filtration, that is, if some complement of `U` is comparable with every `Filⁱ`
   form a filtration of any given type.
 * `Module.Basis.hasFiltrationType_span`: the basis vectors of weight at least `i`, for given
   integral weights `w`, span the members of a filtration of type `w`.
+* `Module.Basis.hodgeNumber_comap_span_le`: an upper bound for the Hodge number of the filtration
+  induced on a subspace by the weights of a basis.
 * `TauCeti.hodgeNumber_comap_linearEquiv`, `TauCeti.HasFiltrationType.comap_linearEquiv`: the
   Hodge number and the type are invariant under linear equivalences.
 * `TauCeti.HasFiltrationType.sum_sub_prefixSum_le_hodgeNumber_comap`,
@@ -263,6 +265,33 @@ theorem hodgeNumber_eq (h : HasFiltrationType Fil w) : hodgeNumber Fil = ∑ j, 
   simp [mul_comm]
 
 end
+
+omit [FiniteDimensional K V] in
+/-- **Upper bound for the Hodge number of an induced filtration.** Let `V` be filtered by the
+weights `w` of a basis `e`, let `U` be finite-dimensional and let `f : U → V` be linear. If the
+coordinates of `x` in some basis of `U` are the `e`-coordinates of `f x` at the indices `g j`, then
+the Hodge number of the filtration induced on `U` is at most the sum of the weights `w (g j)`. -/
+theorem _root_.Module.Basis.hodgeNumber_comap_span_le {ι κ U : Type*} [Fintype κ]
+    [AddCommGroup U] [Module K U] {f : U →ₗ[K] V} {g : κ → ι} (e : Basis ι K V) (b : Basis κ K U)
+    (hb : ∀ x j, b.repr x j = e.repr (f x) (g j)) (w : ι → ℤ) :
+    hodgeNumber (fun i ↦ (Submodule.span K (e '' {j | i ≤ w j})).comap f) ≤ ∑ j, w (g j) := by
+  have := Module.Finite.of_basis b
+  have hT := b.hasFiltrationType_span fun j ↦ w (g j)
+  rw [← hT.hodgeNumber_eq]
+  refine hodgeNumber_mono (fun i i' h ↦ Submodule.comap_mono <| Submodule.span_mono <|
+    Set.image_mono fun _ ↦ h.trans) hT.antitone (fun i x hx ↦ ?_) ?_ ?_
+  · rw [Submodule.mem_comap, Basis.mem_span_image] at hx
+    refine (Basis.mem_span_image _).2 fun j hj ↦ hx ?_
+    rwa [SetLike.mem_coe, Finsupp.mem_support_iff, ← hb, ← Finsupp.mem_support_iff]
+  · -- The images of the basis vectors of `U` involve only finitely many members of `e`.
+    obtain ⟨a, ha⟩ := ((Set.finite_iUnion fun j ↦
+      (e.repr (f (b j))).support.finite_toSet).image w).bddBelow
+    refine ⟨a, top_le_iff.1 ?_⟩
+    rw [← b.span_eq, Submodule.span_le]
+    rintro _ ⟨j, rfl⟩
+    exact e.mem_span_image.2 fun i hi ↦ ha ⟨i, Set.mem_iUnion.2 ⟨j, hi⟩, rfl⟩
+  · obtain ⟨c, hc⟩ := (Set.finite_range fun j ↦ w (g j)).bddAbove
+    exact ⟨c + 1, hT.eq_bot fun j ↦ Int.lt_add_one_of_le (hc ⟨j, rfl⟩)⟩
 
 section Comap
 

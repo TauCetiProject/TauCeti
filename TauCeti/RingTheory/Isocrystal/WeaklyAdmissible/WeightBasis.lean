@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.Isocrystal.WeaklyAdmissible.Basic
 import Mathlib.RingTheory.Flat.Basic
+import TauCeti.Algebra.Module.LinearMap.Iterate
+import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.LinearAlgebra.Basis.LinearMap
 import TauCeti.LinearAlgebra.LinearMap.Semiconj
 import TauCeti.LinearAlgebra.Matrix.Valuation.TwistedDet
@@ -53,32 +55,6 @@ namespace LinearMap
 
 variable {L N ι : Type*} [Field L] [AddCommGroup N] [Module L N] {σ : L →+* L} {Φ : N →ₛₗ[σ] N}
 
-/-- Let `Φ ^ r`, with `r ≠ 0`, act on a basis `e` by nonzero scalars, and by the same scalars on a
-basis `b` of a `Φ`-stable subspace `W` whose coordinate functionals are the `e`-coordinates at `s`.
-For every `m` the vectors `Φ ^ m (e i)` form a basis, and `W` has a basis whose coordinate
-functionals are the coordinates at `s` in that basis. -/
-private theorem exists_basis_iterate_apply_eq {W : Submodule L N} (hW : ∀ x ∈ W, Φ x ∈ W)
-    {s : Set ι} {r : ℕ} (hr : r ≠ 0) (m : ℕ) (e : Basis ι L N) (b : Basis s L W)
-    (hb : ∀ (x : W) (j : s), b.repr x j = e.repr x j) (c : ι → L) (hc : ∀ i, c i ≠ 0)
-    (he : ∀ i, Φ^[r] (e i) = c i • e i) (hbr : ∀ j : s, (Φ.restrict hW)^[r] (b j) = c j • b j) :
-    ∃ (e' : Basis ι L N) (b' : Basis s L W), (∀ i, e' i = Φ^[m] (e i)) ∧
-      ∀ (x : W) (j : s), b'.repr x j = e'.repr x j := by
-  induction m generalizing e b c with
-  | zero => exact ⟨e, b, fun _ ↦ rfl, hb⟩
-  | succ m ih =>
-    obtain ⟨e₁, he₁⟩ := exists_basis_apply_eq_of_iterate_eq_smul e hr hc he
-    obtain ⟨b₁, hb₁⟩ := exists_basis_apply_eq_of_iterate_eq_smul b hr (fun j ↦ hc j) hbr
-    have hcoord (j : s) : b₁.coord j = e₁.coord j ∘ₗ W.subtype := b₁.ext fun k ↦ by
-      have h₁ := repr_apply_of_forall_eq he₁ (b k : N) j
-      have h₂ := repr_apply_of_forall_eq hb₁ (b k) j
-      rw [hb, ← h₁, ← hb₁] at h₂
-      simpa [hb₁] using h₂
-    obtain ⟨e', b', he', hb'⟩ := ih e₁ b₁ (fun x j ↦ LinearMap.congr_fun (hcoord j) x)
-      (fun i ↦ σ (c i)) (fun i ↦ (map_ne_zero σ).2 (hc i))
-      (fun i ↦ by rw [he₁, ← iterate_succ_apply, iterate_succ_apply', he, map_smulₛₗ])
-      fun j ↦ by rw [hb₁, ← iterate_succ_apply, iterate_succ_apply', hbr, map_smulₛₗ]
-    exact ⟨e', b', fun i ↦ by rw [he', he₁, iterate_succ_apply], hb'⟩
-
 variable {v : Valuation L ℤᵐ⁰} {K : Type*} [Field K] [Algebra L K]
 
 /-- **Weights on a cyclic subspace.** Let `σ` preserve the valuation `v`, let the decreasing
@@ -105,10 +81,6 @@ theorem IsWeaklyAdmissible.sum_range_le_of_iterate_eq_smul [FiniteDimensional L 
     · rw [hi, hx]
       exact W.smul_mem _ (hxW 0 (Nat.pos_of_ne_zero hp))
   -- `Φ ^ p` acts on `Φ ^ i x` by `σ ^ i d`, so the Newton number of `W` is the valuation of `d`.
-  have hiter (i : ℕ) : Φ^[i] (d • x) = σ^[i] d • Φ^[i] x := by
-    induction i with
-    | zero => rfl
-    | succ i ih => simp only [iterate_succ_apply', ih, map_smulₛₗ]
   have hvσ (i : ℕ) : v (σ^[i] d) = v d := by
     induction i with
     | zero => rfl
@@ -117,7 +89,7 @@ theorem IsWeaklyAdmissible.sum_range_le_of_iterate_eq_smul [FiniteDimensional L 
     (d := fun i ↦ σ^[i] d) fun i ↦ Subtype.ext <| by
       refine ((semiconj_subtype_restrict hW).iterate_right p (b i)).trans ?_
       rw [Submodule.subtype_apply, Submodule.coe_smul, hb, ← iterate_add_apply, add_comm,
-        iterate_add_apply, hx, hiter]
+        iterate_add_apply, hx, iterate_map_smulₛₗ]
   simp only [hvσ, prod_const, card_univ, Fintype.card_fin] at hdet
   have hN : (Φ.restrict hW).newtonNumber v = -WithZero.log (v d) := by
     rw [newtonNumber_eq_neg_log hv _ b, (pow_left_inj₀ zero_le zero_le hp).1 hdet]
@@ -137,34 +109,29 @@ theorem IsWeaklyAdmissible.sum_range_le_of_iterate_eq_smul [FiniteDimensional L 
     rw [hc, Submodule.comap_bot, LinearMap.ker_eq_bot]
     exact Module.Flat.lTensor_preserves_injective_linearMap _ W.injective_subtype
 
-/-- The Hodge number of a subspace `W`, for a filtration by the weights `w` of a basis `e`, is at
-most the sum of the weights `w j` for `j ∈ s`, if the coordinate functionals of some basis of `W`
-are the `e`-coordinates at `s`. -/
-private theorem hodgeNumber_comap_subtype_le [Finite ι] {W : Submodule L N} {s : Set ι} [Fintype s]
-    {e : Basis ι L N} {b : Basis s L W} (hb : ∀ (x : W) (j : s), b.repr x j = e.repr x j)
-    (w : ι → ℤ) {Fil : ℤ → Submodule K (K ⊗[L] N)}
-    (hFil : ∀ i, Fil i = Submodule.span K (e.baseChange K '' {j | i ≤ w j})) :
-    hodgeNumber (fun i ↦ (Fil i).comap (W.subtype.baseChange K)) ≤ ∑ j : s, w j := by
-  have := Fintype.ofFinite ι
-  have hT : HasFiltrationType Fil w := funext hFil ▸ (e.baseChange K).hasFiltrationType_span w
-  have hT' := (b.baseChange K).hasFiltrationType_span fun j : s ↦ w j
-  have := Module.Finite.of_basis (e.baseChange K)
-  have := Module.Finite.of_basis (b.baseChange K)
+/-- Let the coordinate functionals of a basis `b` of a `Φ`-stable subspace `W` be the coordinates at
+`s` in a basis `e`, and let `Φ ^ m` carry `e` and `b` to bases `e'` and `b'`. For the filtration by
+the weights `w` of `e'`, the Hodge number of `W` is at most the sum of the `w j` for `j ∈ s`. -/
+private theorem hodgeNumber_comap_le_of_iterate {W : Submodule L N} (hW : ∀ x ∈ W, Φ x ∈ W)
+    {s : Set ι} [Fintype s] {e e' : Basis ι L N} {b b' : Basis s L W}
+    (hb : ∀ (x : W) (j : s), b.repr x j = e.repr x j) {m : ℕ} (he' : ∀ j, e' j = Φ^[m] (e j))
+    (hb' : ∀ j, b' j = (Φ.restrict hW)^[m] (b j)) (w : ι → ℤ) :
+    hodgeNumber (fun i ↦ (Submodule.span K (e'.baseChange K '' {j | i ≤ w j})).comap
+      (W.subtype.baseChange K)) ≤ ∑ j : s, w j := by
+  have hσ : (σ : L → L)^[m] = (σ ^ m : L →+* L) := (RingHom.coe_pow σ m).symm
+  have hrepr := repr_eq_repr_apply_of_forall_eq (Φ := Φ.semilinearIterate hσ)
+    (Ψ := (Φ.restrict hW).semilinearIterate hσ) (f := W.subtype) (e := e) (e' := e') (b := b)
+    (b' := b') (fun x ↦ by
+      simpa only [coe_semilinearIterate] using
+        ((semiconj_subtype_restrict hW).iterate_right m).eq x)
+    (by simpa only [coe_semilinearIterate] using he')
+    (by simpa only [coe_semilinearIterate] using hb') hb
   have hcoord (j : s) :
-      (b.baseChange K).coord j = (e.baseChange K).coord j ∘ₗ W.subtype.baseChange K := by
+      (b'.baseChange K).coord j = (e'.baseChange K).coord j ∘ₗ W.subtype.baseChange K := by
     ext x
-    simp [hb]
-  rw [← hT'.hodgeNumber_eq]
-  refine hodgeNumber_mono (fun i i' h ↦ Submodule.comap_mono (hT.antitone h)) hT'.antitone
-    (fun i x hx ↦ ?_) ?_ ?_
-  · rw [Submodule.mem_comap, hFil, Basis.mem_span_image] at hx
-    refine (Basis.mem_span_image _).2 fun j hj ↦ hx ?_
-    rw [SetLike.mem_coe, Finsupp.mem_support_iff] at hj ⊢
-    rwa [← Basis.coord_apply, ← LinearMap.comp_apply, ← hcoord]
-  · obtain ⟨a, ha⟩ := (Set.finite_range w).bddBelow
-    exact ⟨a, by rw [hT.eq_top fun j ↦ ha ⟨j, rfl⟩, Submodule.comap_top]⟩
-  · obtain ⟨c, hc⟩ := (Set.finite_range w).bddAbove
-    exact ⟨c + 1, hT'.eq_bot fun j ↦ Int.lt_add_one_of_le (hc ⟨j, rfl⟩)⟩
+    simp [hrepr]
+  exact (e'.baseChange K).hodgeNumber_comap_span_le (b'.baseChange K)
+    (fun x j ↦ LinearMap.congr_fun (hcoord j) x) w
 
 /-- **Weak admissibility from weights on an eigenbasis of an iterate.** Let `σ` preserve the
 valuation `v`, and let `Φ ^ r (e j) = d j • e j` for a finite basis `e` and nonzero scalars `d j`,
@@ -185,9 +152,6 @@ theorem isWeaklyAdmissible_of_forall_eq_span [FiniteDimensional L N] (hv : ∀ x
   have := Fintype.ofFinite ι
   have hM' : (0 : ℚ) < M := by positivity
   have hr' : (0 : ℚ) < r := by positivity
-  have hbasis (m) (hm : m < M) (e' : Basis ι L N) (he' : ∀ j, e' j = Φ^[m] (e j)) (i : ℤ) :
-      Fil i = Submodule.span K (e'.baseChange K '' {j | i ≤ w m j}) := by
-    simp only [hFil m hm, Basis.baseChange_apply, he']
   -- Up to the factors `r` and `M`, the sum of the weights over `m < M` is that of the valuations.
   have hsum {κ : Type _} [Fintype κ] (f : κ → ι) :
       r * ∑ m ∈ Finset.range M, ∑ k, w m (f k) = M * ∑ k, -WithZero.log (v (d (f k))) := by
@@ -201,9 +165,10 @@ theorem isWeaklyAdmissible_of_forall_eq_span [FiniteDimensional L N] (hv : ∀ x
     have hH : ∑ _ ∈ Finset.range M, hodgeNumber Fil = ∑ m ∈ Finset.range M, ∑ j, w m j :=
       sum_congr rfl fun m hm ↦ by
         obtain ⟨e', he'⟩ := exists_basis_iterate_apply_eq_of_iterate_eq_smul e hr.ne' hd he m
-        have hT : HasFiltrationType Fil (w m) :=
-          funext (hbasis m (Finset.mem_range.1 hm) e' he') ▸
-            (e'.baseChange K).hasFiltrationType_span _
+        have hT : HasFiltrationType Fil (w m) := by
+          rw [funext (hFil m (Finset.mem_range.1 hm))]
+          simpa only [Basis.baseChange_apply, he'] using
+            (e'.baseChange K).hasFiltrationType_span (w m)
         have := Module.Finite.of_basis (e.baseChange K)
         exact hT.hodgeNumber_eq
     rw [sum_const, Finset.card_range, nsmul_eq_mul] at hH
@@ -212,8 +177,11 @@ theorem isWeaklyAdmissible_of_forall_eq_span [FiniteDimensional L N] (hv : ∀ x
     exact mul_left_cancel₀ (by positivity) (mul_left_cancel₀ (by positivity) h)
   · obtain ⟨s, b, hb, hbr⟩ := exists_basis_restrict_iterate_eq hW he
     have hle := sum_le_sum fun m (hm : m ∈ Finset.range M) ↦ by
-      obtain ⟨e', b', he', hb'⟩ := exists_basis_iterate_apply_eq hW hr.ne' m e b hb d hd he hbr
-      exact hodgeNumber_comap_subtype_le hb' (w m) (hbasis m (Finset.mem_range.1 hm) e' he')
+      obtain ⟨e', he'⟩ := exists_basis_iterate_apply_eq_of_iterate_eq_smul e hr.ne' hd he m
+      obtain ⟨b', hb'⟩ :=
+        exists_basis_iterate_apply_eq_of_iterate_eq_smul b hr.ne' (fun j ↦ hd j) hbr m
+      have h := hodgeNumber_comap_le_of_iterate (K := K) hW hb he' hb' (w m)
+      simpa only [Basis.baseChange_apply, he', ← hFil m (Finset.mem_range.1 hm)] using h
     rw [sum_const, Finset.card_range, nsmul_eq_mul] at hle
     have h := mul_le_mul_of_nonneg_left hle (Int.natCast_nonneg r)
     rw [hsum fun j : s ↦ j, ← mul_newtonNumber_eq_sum hv (fun j : s ↦ hd j) hbr,

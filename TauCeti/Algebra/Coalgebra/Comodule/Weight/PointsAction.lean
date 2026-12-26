@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Decomposition
+public import TauCeti.Algebra.Coalgebra.Comodule.Weight.ScalarAut
 public import TauCeti.Algebra.Coalgebra.GroupLike.ScalarAut
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
@@ -49,6 +50,9 @@ lie in `L`.
   coaction followed by the extended point on the coefficient factor.
 * `TauCeti.Comodule.endOfPoint_eq_smul_of_mem_weightSpace`: a point acts on the `χ`-weight space
   by the value of `χ`.
+* `TauCeti.Comodule.iterate_endOfPoint_semilinearMap_mem_groupLikeWeightSpace`: the `m`-th iterate
+  of `f ∘ (σ ⊗ id)`, for an automorphism `σ` of `K`, maps the weight space of `χ` into that of
+  `σᵐ χ`.
 * `TauCeti.Comodule.exists_liftEquiv_eq_of_hasEigenvalue_endOfPoint`: over a group-like-spanned
   base change, every eigenvalue of a point is a character value.
 * `TauCeti.Comodule.exists_finite_subcomodule_mem_groupLikeWeightSpace`: every group-like element
@@ -103,6 +107,25 @@ theorem endOfPoint_eq_smul_of_mem_weightSpace (f : H →ₐ[k] K) {χ : GroupLik
   rw [GroupLike.mem_weightSpace, baseChange_coact] at hv
   rw [endOfPoint_eq_comp_baseChangeCoact, LinearMap.comp_apply, LinearMap.comp_apply, hv]
   simp
+
+/-- Let `Φ = f ∘ (σ ⊗ id)` be the `σ`-semilinear endomorphism of `K ⊗[k] M` given by a `K`-point `f`
+and an automorphism `σ` of `K` over `k`. Then `Φ ^ m` maps the weight space of `χ` into the weight
+space of `σᵐ χ`. -/
+theorem iterate_endOfPoint_semilinearMap_mem_groupLikeWeightSpace (σ : K ≃ₐ[k] K) (f : H →ₐ[k] K)
+    {χ : GroupLike K (K ⊗[k] H)} {v : K ⊗[k] M}
+    (hv : letI := baseChange (R := k) (H := H) (M := M) K
+      v ∈ GroupLike.weightSpace (M := K ⊗[k] M) χ) (m : ℕ) :
+    letI := baseChange (R := k) (H := H) (M := M) K
+    (endOfPoint M f ∘ₛₗ ScalarAut.semilinearMap σ)^[m] v ∈
+      GroupLike.weightSpace (M := K ⊗[k] M) (σ ^ m • χ) := by
+  let _ := baseChange (R := k) (H := H) (M := M) K
+  induction m with
+  | zero => simpa using hv
+  | succ m ih =>
+    have h := smul_mem_groupLikeWeightSpace σ ih
+    rw [Function.iterate_succ_apply', LinearMap.comp_apply, ScalarAut.semilinearMap_apply,
+      endOfPoint_eq_smul_of_mem_weightSpace _ h, pow_succ', mul_smul]
+    exact Submodule.smul_mem _ _ h
 
 end CommSemiring
 

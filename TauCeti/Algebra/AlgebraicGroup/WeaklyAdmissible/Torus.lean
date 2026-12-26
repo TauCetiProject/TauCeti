@@ -125,7 +125,8 @@ theorem isWeaklyAdmissible_of_cocharacterAverage_eq
   · obtain ⟨e', he'⟩ := LinearMap.exists_basis_iterate_apply_eq_of_iterate_eq_smul e hn
       (fun j ↦ (N j).ne_zero) hΦ' m
     rw [l.towerWeightFiltration_eq_span e' fun j ↦ rTensor_mem_cocharacterWeightSpace <|
-      (he' j).symm ▸ iterate_endOfPoint_semilinearMap_mem_groupLikeWeightSpace σ b (he j).1 m]
+      (he' j).symm ▸
+        Comodule.iterate_endOfPoint_semilinearMap_mem_groupLikeWeightSpace σ b.ofConv (he j).1 m]
     simp only [hfun, Basis.baseChange_apply, he']
 
 omit [Group.FG (CharacterGroup E L H)] in
@@ -143,7 +144,8 @@ private theorem sum_cocharacterOfBialgHom_le (h : IsWeaklyAdmissiblePair v (σ :
     (comp_unitsMap_eq hv ho) b χ p
   replace hΦ := hΦ y hy
   rw [hσy, ← Comodule.coe_semilinearEndOfPoint] at hΦ
-  have hmem (i : ℕ) := iterate_endOfPoint_semilinearMap_mem_groupLikeWeightSpace σ b hy i
+  have hmem (i : ℕ) :=
+    Comodule.iterate_endOfPoint_semilinearMap_mem_groupLikeWeightSpace σ b.ofConv hy i
   simp only [← Comodule.coe_semilinearEndOfPoint] at hmem
   have hli : LinearIndependent L fun i : Fin p ↦
       (Comodule.semilinearEndOfPoint N (σ : L →ₐ[E] L) b)^[i] y :=

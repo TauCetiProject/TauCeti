@@ -27,6 +27,8 @@ the elementary maps between them.
   `σ`-semilinear `H` with `H f (Φ x) = Ψ (f x)`.
 * `LinearMap.repr_apply_of_forall_eq`: if `Φ` maps a basis to a basis, it acts on coordinates by
   `σ`.
+* `LinearMap.repr_eq_repr_apply_of_forall_eq`: if coordinates on a space `U` with a map `U → V` are
+  coordinates on `V`, this remains true after applying compatible semilinear maps to both bases.
 * `LinearMap.exists_basis_apply_eq_of_iterate_eq_smul`: if a positive iterate of `Φ` acts on a
   basis by nonzero scalars, then `Φ` maps this basis to a basis;
   `LinearMap.exists_basis_iterate_apply_eq_of_iterate_eq_smul`: so do all iterates of `Φ`.
@@ -38,6 +40,33 @@ public section
 open Function Module
 
 namespace LinearMap
+
+section Semiring
+
+variable {R V ι : Type*} [Semiring R] [AddCommMonoid V] [Module R V] {σ : R →+* R}
+
+/-- If a `σ`-semilinear map `Φ` carries a basis `e` to a basis `e'`, the coordinates of `Φ x` in
+`e'` are the images under `σ` of the coordinates of `x` in `e`. -/
+theorem repr_apply_of_forall_eq {Φ : V →ₛₗ[σ] V} {e e' : Basis ι R V} (he : ∀ i, e' i = Φ (e i))
+    (x : V) (i : ι) : e'.repr (Φ x) i = σ (e.repr x i) := by
+  have h : (e'.coord i).comp Φ = σ.toSemilinearMap.comp (e.coord i) := e.ext fun j ↦ by
+    classical simp [← he, Finsupp.single_apply, apply_ite σ]
+  simpa using LinearMap.congr_fun h x
+
+/-- Let `f : U → V` intertwine the `σ`-semilinear maps `Ψ` and `Φ`, let `Φ` carry a basis `e` to a
+basis `e'`, and let `Ψ` carry a basis `b` to a basis `b'`. If the coordinates of `x` in `b` are the
+coordinates of `f x` in `e` at the indices `g j`, the same holds for `b'` and `e'`. -/
+theorem repr_eq_repr_apply_of_forall_eq {U κ : Type*} [AddCommMonoid U] [Module R U]
+    {Φ : V →ₛₗ[σ] V} {Ψ : U →ₛₗ[σ] U} {f : U →ₗ[R] V} (hf : ∀ x, f (Ψ x) = Φ (f x))
+    {e e' : Basis ι R V} (he : ∀ i, e' i = Φ (e i)) {b b' : Basis κ R U}
+    (hb : ∀ j, b' j = Ψ (b j)) {g : κ → ι} (h : ∀ x j, b.repr x j = e.repr (f x) (g j)) (x : U)
+    (j : κ) : b'.repr x j = e'.repr (f x) (g j) := by
+  have hcoord : b'.coord j = e'.coord (g j) ∘ₗ f := b'.ext fun k ↦ by
+    rw [comp_apply, Basis.coord_apply, Basis.coord_apply, hb, hf, repr_apply_of_forall_eq hb,
+      repr_apply_of_forall_eq he, h]
+  exact LinearMap.congr_fun hcoord x
+
+end Semiring
 
 section CommSemiring
 
@@ -58,14 +87,6 @@ theorem exists_forall_apply_apply_eq (Φ : V →ₛₗ[σ] V) (Ψ : W →ₛₗ[
   have h : (H f).comp Φ = Ψ.comp f := e.ext fun i ↦ by
     simp [he, H, Basis.constr_basis]
   exact LinearMap.congr_fun h x
-
-/-- If a `σ`-semilinear map `Φ` carries a basis `e` to a basis `e'`, the coordinates of `Φ x` in
-`e'` are the images under `σ` of the coordinates of `x` in `e`. -/
-theorem repr_apply_of_forall_eq {Φ : V →ₛₗ[σ] V} {e e' : Basis ι R V} (he : ∀ i, e' i = Φ (e i))
-    (x : V) (i : ι) : e'.repr (Φ x) i = σ (e.repr x i) := by
-  have h : (e'.coord i).comp Φ = σ.toSemilinearMap.comp (e.coord i) := e.ext fun j ↦ by
-    classical simp [← he, Finsupp.single_apply, apply_ite σ]
-  simpa using LinearMap.congr_fun h x
 
 end CommSemiring
 
