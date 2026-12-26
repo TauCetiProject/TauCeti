@@ -9,6 +9,7 @@ public import TauCeti.Topology.ContinuousMap.CompactConvergence.Postcomp
 public import TauCeti.Topology.Homotopy.OfPath
 public import TauCeti.Topology.Homotopy.TimeReparam
 import TauCeti.Analysis.SpecialFunctions.Sigmoid
+import TauCeti.Topology.CompactOpen
 
 /-!
 # The free homotopy of loops swept out by a cylinder
@@ -113,16 +114,8 @@ theorem tendsto_cylinderLoops_of_forall_tendsto (hu : Continuous u) {l : Filter 
     {γ : C(unitInterval, M)}
     (h : ∀ t : unitInterval, Tendsto (fun z : ℝ × unitInterval ↦ u (z.1, z.2)) (l ×ˢ 𝓝 t)
       (𝓝 (γ t))) :
-    Tendsto (cylinderLoops u hu) l (𝓝 γ) := by
-  refine tendsto_nhds_compactOpen.2 fun K hK U hU hKU ↦ ?_
-  have h' : ∀ᶠ z : ℝ × unitInterval in l ×ˢ 𝓝ˢ K, u (z.1, z.2) ∈ U := by
-    rw [hK.prod_nhdsSet_eq_biSup]
-    simp only [eventually_iSup]
-    exact fun t ht ↦ (h t).eventually (hU.mem_nhds (hKU ht))
-  obtain ⟨p, hp, q, hq, hpq⟩ := eventually_prod_iff.1 h'
-  refine hp.mono fun s hs t ht ↦ ?_
-  rw [cylinderLoops_apply]
-  exact hpq hs (hq.self_of_nhdsSet t ht)
+    Tendsto (cylinderLoops u hu) l (𝓝 γ) :=
+  tendsto_nhds_of_forall_tendsto_prod fun t ↦ by simpa using h t
 
 /-- **The free homotopy of loops swept out by a cylinder.** Let `u : ℝ × ℝ → M` be continuous with
 `u(s, 0) = u(s, 1)` for every `s`, whose loops `t ↦ u(s, t)` converge in `C(I, M)` to a loop `γ₀` as

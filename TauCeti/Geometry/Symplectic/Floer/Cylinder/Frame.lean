@@ -15,11 +15,11 @@ import TauCeti.Topology.FiberBundle.Separation
 Let `(M, σ)` be a symplectic manifold and `u : ℝ × ℝ → M` a map with `u(s, 0) = u(s, 1)`, such as a
 map of the cylinder read on its universal cover, whose loops `t ↦ u(s, t)` converge to loops `γ₀` as
 `s → -∞` and `γ₁` as `s → ∞`. A symplectic frame along `u` with asymptotic frames
-(`TauCeti.Floer.IsCylinderFrame`) is a continuous family of isomorphisms `F z : W ≃ T_(u z) M`
-carrying a symplectic form `ω₀` of the model to `σ`, which agrees on the two edges `t = 0` and
-`t = 1` and converges at the two ends to symplectic frames `ρ₀` along `γ₀` and `ρ₁` along `γ₁`.
-Cauchy–Riemann operators along `u` are read in such frames, and their indices are expressed through
-Conley–Zehnder indices read in `ρ₀` and `ρ₁`.
+(`TauCeti.Floer.IsAsymptoticCylinderFrame`) is a continuous family of isomorphisms
+`F z : W ≃ T_(u z) M` carrying a symplectic form `ω₀` of the model to `σ`, which agrees on the two
+edges `t = 0` and `t = 1` and converges at the two ends to symplectic frames `ρ₀` along `γ₀` and
+`ρ₁` along `γ₁`. Cauchy–Riemann operators along `u` are read in such frames, and their indices are
+expressed through Conley–Zehnder indices read in `ρ₀` and `ρ₁`.
 
 This file gives the basic consequences of the definition: the asymptotic frames are periodic, and
 the loops of `u` converge to the asymptotic loops in `C(I, M)`, so that `u` sweeps out a free
@@ -29,12 +29,13 @@ the loops of asymptotic frames.
 
 ## Main definitions and results
 
-* `TauCeti.Floer.IsCylinderFrame`: symplectic frames along a cylinder with asymptotic frames.
-* `TauCeti.Floer.IsCylinderFrame.tendsto_cylinderLoops_atBot`,
-  `TauCeti.Floer.IsCylinderFrame.tendsto_cylinderLoops_atTop`: the loops of the cylinder converge to
-  the asymptotic loops.
-* `TauCeti.Floer.IsCylinderFrame.exists_symplecticFrameSpace_lift`: such a frame as a lift to the
-  space of symplectic frames.
+* `TauCeti.Floer.IsAsymptoticCylinderFrame`: symplectic frames along a cylinder with asymptotic
+  frames.
+* `TauCeti.Floer.IsAsymptoticCylinderFrame.tendsto_cylinderLoops_atBot`,
+  `TauCeti.Floer.IsAsymptoticCylinderFrame.tendsto_cylinderLoops_atTop`: the loops of the
+  cylinder converge to the asymptotic loops.
+* `TauCeti.Floer.IsAsymptoticCylinderFrame.exists_symplecticFrameSpace_lift`: such a frame as a
+  lift to the space of symplectic frames.
 -/
 
 public section
@@ -62,7 +63,7 @@ asymptotic loops `γ₀` at `-∞` and `γ₁` at `∞`, this is a symplectic fr
 along `u` which agrees on the edges `t = 0` and `t = 1` and whose values at every vector converge,
 jointly with the angle `t` in the unit interval, to those of a symplectic frame `ρ₀` along `γ₀` as
 `s → -∞` and of a symplectic frame `ρ₁` along `γ₁` as `s → ∞`. -/
-structure IsCylinderFrame (F : ∀ z, W ≃L[ℝ] TangentSpace I (u z))
+structure IsAsymptoticCylinderFrame (F : ∀ z, W ≃L[ℝ] TangentSpace I (u z))
     (ρ₀ : ∀ t, W ≃L[ℝ] TangentSpace I (γ₀ t)) (ρ₁ : ∀ t, W ≃L[ℝ] TangentSpace I (γ₁ t)) :
     Prop where
   /-- The frame is a symplectic frame along the map. -/
@@ -83,24 +84,24 @@ structure IsCylinderFrame (F : ∀ z, W ≃L[ℝ] TangentSpace I (u z))
     Tendsto (fun z : ℝ × 𝕀 ↦ (⟨u (z.1, z.2), F (z.1, z.2) v⟩ : TangentBundle I M))
       (atTop ×ˢ 𝓝 t) (𝓝 ⟨γ₁ t, ρ₁ t v⟩)
 
-namespace IsCylinderFrame
+namespace IsAsymptoticCylinderFrame
 
 variable {F : ∀ z, W ≃L[ℝ] TangentSpace I (u z)} {ρ₀ : ∀ t, W ≃L[ℝ] TangentSpace I (γ₀ t)}
   {ρ₁ : ∀ t, W ≃L[ℝ] TangentSpace I (γ₁ t)}
 
 /-- A map which carries a frame along a cylinder is continuous. -/
-theorem continuous_map (hF : IsCylinderFrame σ ω₀ u γ₀ γ₁ F ρ₀ ρ₁) : Continuous u :=
+theorem continuous_map (hF : IsAsymptoticCylinderFrame σ ω₀ u γ₀ γ₁ F ρ₀ ρ₁) : Continuous u :=
   (FiberBundle.continuous_proj E (TangentSpace I : M → Type _)).comp
     (hF.isSymplecticFrame.continuous.comp (Continuous.prodMk_left (0 : W)))
 
 /-- A map which carries a frame along a cylinder agrees on the edges `t = 0` and `t = 1`. -/
-theorem map_zero_eq_map_one (hF : IsCylinderFrame σ ω₀ u γ₀ γ₁ F ρ₀ ρ₁) (s : ℝ) :
+theorem map_zero_eq_map_one (hF : IsAsymptoticCylinderFrame σ ω₀ u γ₀ γ₁ F ρ₀ ρ₁) (s : ℝ) :
     u (s, 0) = u (s, 1) :=
   congrArg TotalSpace.proj (hF.apply_zero_eq_apply_one s 0)
 
 /-- The loops of a map which carries a frame along a cylinder converge to the asymptotic loop at
 `-∞`. -/
-theorem tendsto_cylinderLoops_atBot (hF : IsCylinderFrame σ ω₀ u γ₀ γ₁ F ρ₀ ρ₁) :
+theorem tendsto_cylinderLoops_atBot (hF : IsAsymptoticCylinderFrame σ ω₀ u γ₀ γ₁ F ρ₀ ρ₁) :
     Tendsto (cylinderLoops u hF.continuous_map) atBot (𝓝 γ₀.toContinuousMap) :=
   tendsto_cylinderLoops_of_forall_tendsto _ fun t ↦
     ((FiberBundle.continuous_proj E (TangentSpace I : M → Type _)).tendsto _).comp
@@ -108,7 +109,7 @@ theorem tendsto_cylinderLoops_atBot (hF : IsCylinderFrame σ ω₀ u γ₀ γ₁
 
 /-- The loops of a map which carries a frame along a cylinder converge to the asymptotic loop at
 `∞`. -/
-theorem tendsto_cylinderLoops_atTop (hF : IsCylinderFrame σ ω₀ u γ₀ γ₁ F ρ₀ ρ₁) :
+theorem tendsto_cylinderLoops_atTop (hF : IsAsymptoticCylinderFrame σ ω₀ u γ₀ γ₁ F ρ₀ ρ₁) :
     Tendsto (cylinderLoops u hF.continuous_map) atTop (𝓝 γ₁.toContinuousMap) :=
   tendsto_cylinderLoops_of_forall_tendsto _ fun t ↦
     ((FiberBundle.continuous_proj E (TangentSpace I : M → Type _)).tendsto _).comp
@@ -116,7 +117,7 @@ theorem tendsto_cylinderLoops_atTop (hF : IsCylinderFrame σ ω₀ u γ₀ γ₁
 
 /-- Limits of a frame along a cylinder at the angles `0` and `1` agree. -/
 private theorem totalSpaceMk_eq_of_tendsto [T2Space M]
-    (hF : IsCylinderFrame σ ω₀ u γ₀ γ₁ F ρ₀ ρ₁) {l : Filter ℝ} [l.NeBot] {v : W}
+    (hF : IsAsymptoticCylinderFrame σ ω₀ u γ₀ γ₁ F ρ₀ ρ₁) {l : Filter ℝ} [l.NeBot] {v : W}
     {p : 𝕀 → TangentBundle I M}
     (h : ∀ t : 𝕀, Tendsto (fun z : ℝ × 𝕀 ↦ (⟨u (z.1, z.2), F (z.1, z.2) v⟩ : TangentBundle I M))
       (l ×ˢ 𝓝 t) (𝓝 (p t))) : p 0 = p 1 := by
@@ -129,13 +130,15 @@ private theorem totalSpaceMk_eq_of_tendsto [T2Space M]
 
 variable [T2Space M] in
 /-- The asymptotic frame at `-∞` of a frame along a cylinder is periodic. -/
-theorem totalSpaceMk_atBot_zero_eq_one (hF : IsCylinderFrame σ ω₀ u γ₀ γ₁ F ρ₀ ρ₁) (v : W) :
+theorem totalSpaceMk_apply_zero_eq_apply_one_atBot
+    (hF : IsAsymptoticCylinderFrame σ ω₀ u γ₀ γ₁ F ρ₀ ρ₁) (v : W) :
     (⟨γ₀ 0, ρ₀ 0 v⟩ : TangentBundle I M) = ⟨γ₀ 1, ρ₀ 1 v⟩ :=
   hF.totalSpaceMk_eq_of_tendsto (p := fun t ↦ ⟨γ₀ t, ρ₀ t v⟩) fun t ↦ hF.tendsto_atBot t v
 
 variable [T2Space M] in
 /-- The asymptotic frame at `∞` of a frame along a cylinder is periodic. -/
-theorem totalSpaceMk_atTop_zero_eq_one (hF : IsCylinderFrame σ ω₀ u γ₀ γ₁ F ρ₀ ρ₁) (v : W) :
+theorem totalSpaceMk_apply_zero_eq_apply_one_atTop
+    (hF : IsAsymptoticCylinderFrame σ ω₀ u γ₀ γ₁ F ρ₀ ρ₁) (v : W) :
     (⟨γ₁ 0, ρ₁ 0 v⟩ : TangentBundle I M) = ⟨γ₁ 1, ρ₁ 1 v⟩ :=
   hF.totalSpaceMk_eq_of_tendsto (p := fun t ↦ ⟨γ₁ t, ρ₁ t v⟩) fun t ↦ hF.tendsto_atTop t v
 
@@ -144,7 +147,7 @@ variable [T2Space M] in
 along a cylinder `u` with asymptotic frames `ρ₀`, `ρ₁` gives a continuous lift `u'` of `u` to the
 space of symplectic frames, with `u'(s, 0) = u'(s, 1)`, whose loops converge at the two ends to the
 loops of frames `R₀`, `R₁` given by `ρ₀` and `ρ₁`. -/
-theorem exists_symplecticFrameSpace_lift (hF : IsCylinderFrame σ ω₀ u γ₀ γ₁ F ρ₀ ρ₁) :
+theorem exists_symplecticFrameSpace_lift (hF : IsAsymptoticCylinderFrame σ ω₀ u γ₀ γ₁ F ρ₀ ρ₁) :
     ∃ (u' : ℝ × ℝ → SymplecticFrameSpace σ ω₀) (r₀ r₁ : SymplecticFrameSpace σ ω₀)
       (R₀ : Path r₀ r₀) (R₁ : Path r₁ r₁), (∀ z, u z = (u' z).point) ∧ Continuous u' ∧
       (∀ s, u' (s, 0) = u' (s, 1)) ∧
@@ -156,16 +159,18 @@ theorem exists_symplecticFrameSpace_lift (hF : IsCylinderFrame σ ω₀ u γ₀ 
     { toFun t := ⟨γ₀ t, ρ₀ t, hF.isSymplecticFrame_atBot.apply_apply t⟩
       continuous_toFun := hF.isSymplecticFrame_atBot.continuous_mk
       source' := rfl
-      target' := SymplecticFrameSpace.ext fun v ↦ (hF.totalSpaceMk_atBot_zero_eq_one v).symm },
+      target' := SymplecticFrameSpace.ext fun v ↦
+        (hF.totalSpaceMk_apply_zero_eq_apply_one_atBot v).symm },
     { toFun t := ⟨γ₁ t, ρ₁ t, hF.isSymplecticFrame_atTop.apply_apply t⟩
       continuous_toFun := hF.isSymplecticFrame_atTop.continuous_mk
       source' := rfl
-      target' := SymplecticFrameSpace.ext fun v ↦ (hF.totalSpaceMk_atTop_zero_eq_one v).symm },
+      target' := SymplecticFrameSpace.ext fun v ↦
+        (hF.totalSpaceMk_apply_zero_eq_apply_one_atTop v).symm },
     fun _ ↦ rfl, hF.isSymplecticFrame.continuous_mk,
     fun s ↦ SymplecticFrameSpace.ext (hF.apply_zero_eq_apply_one s), fun _ ↦ rfl, fun _ ↦ rfl,
     fun t ↦ SymplecticFrameSpace.tendsto_nhds_iff.2 (hF.tendsto_atBot t),
     fun t ↦ SymplecticFrameSpace.tendsto_nhds_iff.2 (hF.tendsto_atTop t)⟩
 
-end IsCylinderFrame
+end IsAsymptoticCylinderFrame
 
 end TauCeti.Floer

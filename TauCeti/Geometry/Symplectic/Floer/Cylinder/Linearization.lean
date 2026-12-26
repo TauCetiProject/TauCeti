@@ -14,6 +14,8 @@ import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.Periodic
 import TauCeti.Geometry.Symplectic.Floer.Cylinder.FrameIndex
 import TauCeti.Geometry.Symplectic.Floer.EndLinearization.PropagatorIndex
 import TauCeti.Topology.Instances.AddCircle.Coe
+import TauCeti.Topology.Instances.AddCircle.Coe.Uniform
+import TauCeti.Topology.Order.AtTopInterior
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
@@ -50,7 +52,8 @@ asymptotic frames carry to the linearized flows
 index theorem for paths of loops (`TauCeti.Geometry.Symplectic.Floer.Sobolev.PathOfLoops`) gives the
 Fredholm property and the index as the difference of the Conley–Zehnder indices of the linearized
 flows in the asymptotic frames, and
-`TauCeti.Floer.IsCylinderFrame.two_mul_chern_add_grading_sub_eq` converts these to gradings.
+`TauCeti.Floer.IsAsymptoticCylinderFrame.two_mul_chern_add_grading_sub_eq` converts these to
+gradings.
 
 ## Main results
 
@@ -86,21 +89,6 @@ open SmoothTwoForm
 local notation "𝕀" => unitInterval
 
 attribute [local instance] InnerProductSpace.complexToReal
-
-/-! ### Uniform convergence of loops on a period -/
-
-/-- A family of loops which converges uniformly on one period `[0, 1]` converges in the space of
-loops. -/
-private theorem tendsto_loop_of_tendstoUniformlyOn {V : Type*} [NormedAddCommGroup V]
-    {S : ℝ → C(AddCircle (1 : ℝ), V)} {S' : C(AddCircle (1 : ℝ), V)} {l : Filter ℝ}
-    (h : TendstoUniformlyOn (fun s (t : ℝ) ↦ S s t) (fun t : ℝ ↦ S' t) l (Icc 0 1)) :
-    Tendsto S l (𝓝 S') := by
-  have : Fact ((0 : ℝ) < 1) := ⟨one_pos⟩
-  rw [ContinuousMap.tendsto_iff_tendstoUniformly, Metric.tendstoUniformly_iff]
-  intro ε hε
-  filter_upwards [Metric.tendstoUniformlyOn_iff.1 h ε hε] with s hs θ
-  obtain ⟨t, ht, rfl⟩ := (AddCircle.coe_image_Icc_eq (1 : ℝ) 0).ge (mem_univ θ)
-  exact hs t (by simpa using ht)
 
 /-! ### The coefficients -/
 
@@ -215,7 +203,8 @@ private theorem tendsto_path_floerFrameCoeff
         u (fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z))) (s, t))
     {S' : C(AddCircle (1 : ℝ), F →L[ℝ] F)}
     (hS' : (fun t : ℝ ↦ S' t) = trivializedCoeff Ψ (fun _ ↦ 0)) : Tendsto S l (𝓝 S') := by
-  refine tendsto_loop_of_tendstoUniformlyOn ?_
+  refine _root_.AddCircle.tendsto_of_tendstoUniformlyOn_Icc one_pos 0 ?_
+  rw [zero_add]
   have hlim := TendstoUniformlyOn.const_smul
     (h.tendstoUniformlyOn_floerFrameCoeff hl cov htor hX hu) Complex.I
   refine (hlim.congr (.of_forall fun s t _ ↦ (hS s t).symm)).congr_right fun t _ ↦ ?_
@@ -290,21 +279,19 @@ private theorem exists_path_forall_apply_eq :
       ContMDiff I 𝓘(ℝ) 2 (H t) :=
     (hH.comp (contMDiff_const (c := t) |>.prodMk contMDiff_id)).of_le (by norm_num)
   obtain ⟨S, hS⟩ := exists_path_floerFrameCoeff hσ.isNondegenerate cov hJ hKs hKt hJp hKsp hKtp hχ
-  obtain ⟨S₀, hS₀⟩ := exists_loop_trivializedCoeff hσ (periodic_of_eventually_eq hKtp h₀.snd_eq)
-    (hHam hH₀) (hX hH₀) hx₀ h₀.isUnitaryOrbitFrame
-  obtain ⟨S₁, hS₁⟩ := exists_loop_trivializedCoeff hσ (periodic_of_eventually_eq hKtp h₁.snd_eq)
-    (hHam hH₁) (hX hH₁) hx₁ h₁.isUnitaryOrbitFrame
+  obtain ⟨S₀, hS₀⟩ := exists_loop_trivializedCoeff hσ
+    (periodic_of_eventually_eq hKtp h₀.perturbation_snd_eq) (hHam hH₀) (hX hH₀) hx₀
+    h₀.isUnitaryOrbitFrame
+  obtain ⟨S₁, hS₁⟩ := exists_loop_trivializedCoeff hσ
+    (periodic_of_eventually_eq hKtp h₁.perturbation_snd_eq) (hHam hH₁) (hX hH₁) hx₁
+    h₁.isUnitaryOrbitFrame
   have hu : MDifferentiable 𝓘(ℝ, ℝ × ℝ) I u := hχ.contMDiff_map.mdifferentiable one_ne_zero
   refine ⟨S, S₀, S₁, S.continuous,
-    tendsto_path_floerFrameCoeff cov htor (fun s hs ↦ ?_) h₀ hu (hX hH₀) hS hS₀.1,
-    tendsto_path_floerFrameCoeff cov htor (fun s hs ↦ ?_) h₁ hu (hX hH₁) hS hS₁.1,
+    tendsto_path_floerFrameCoeff cov htor (fun _ ↦ interior_mem_atBot.2) h₀ hu (hX hH₀) hS hS₀.1,
+    tendsto_path_floerFrameCoeff cov htor (fun _ ↦ interior_mem_atTop.2) h₁ hu (hX hH₁) hS hS₁.1,
     hS₀, hS₁, fun z v ↦ ?_⟩
-  · obtain ⟨a, ha⟩ := mem_atBot_sets.1 hs
-    exact mem_of_superset (Iio_mem_atBot a) (interior_maximal (fun b hb ↦ ha b hb.le) isOpen_Iio)
-  · obtain ⟨a, ha⟩ := mem_atTop_sets.1 hs
-    exact mem_of_superset (Ioi_mem_atTop a) (interior_maximal (fun b hb ↦ ha b hb.le) isOpen_Ioi)
-  · rw [floerFrameConformalJetCoeff_apply, hS]
-    simp [smul_sub, smul_smul, add_assoc]
+  rw [floerFrameConformalJetCoeff_apply, hS]
+  simp [smul_sub, smul_smul, add_assoc]
 
 /-- **The linearized Floer operator along a cylinder is Fredholm.** Let `(M, σ)` be a symplectic
 manifold, let the almost complex structures `J` and the perturbation `Ks ds + Kt dt` on the cylinder
@@ -362,8 +349,8 @@ private theorem index_eq_frameConleyZehnderIndex_sub
   have : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
   obtain ⟨S, S₀, S₁, hSc, hbot, htop, ⟨hS₀, hSω₀, hev₀⟩, ⟨hS₁, hSω₁, hev₁⟩, hM⟩ :=
     hχ.exists_path_forall_apply_eq hσ cov htor hJ hKs hKt hJp hKsp hKtp hH₀ hH₁ hx₀ hx₁ h₀ h₁
-  have hc₀ : Continuous fun t : ℝ ↦ S₀ t := S₀.continuous.comp (AddCircle.continuous_mk' 1)
-  have hc₁ : Continuous fun t : ℝ ↦ S₁ t := S₁.continuous.comp (AddCircle.continuous_mk' 1)
+  have hc₀ : Continuous fun t : ℝ ↦ S₀ t := TauCeti.AddCircle.continuous_comp_coe S₀
+  have hc₁ : Continuous fun t : ℝ ↦ S₁ t := TauCeti.AddCircle.continuous_comp_coe S₁
   rw [index_jetOperator_comp_subtypeL_eq_conleyZehnderIndex_sub hSc hbot htop hSω₀ hSω₁ hev₀ hev₁
     (.of_forall hM) (propagatorPath hc₀) (propagatorPath hc₁)
     (imInnerSymplecticForm_propagatorPath_apply hc₀ fun t ↦ hSω₀ t)
@@ -467,7 +454,8 @@ theorem index_jetOperator_floerFrameConformalJetCoeff
     (fun _ ↦ hω.isHamiltonianVectorField_hamiltonianVectorField _) hHam₀ (hX₀.of_le (by simp)) x₀
   have hσ₁ := eval₂_orbitLinearizedFlow hσ.isClosed
     (fun _ ↦ hω.isHamiltonianVectorField_hamiltonianVectorField _) hHam₁ (hX₁.of_le (by simp)) x₁
-  have hF := hχ.isCylinderFrame h₀ h₁ (hX₀.of_le (by simp)) (hX₁.of_le (by simp)) hρ₀ hρ₁ hρΨ₀ hρΨ₁
+  have hF := hχ.isAsymptoticCylinderFrame h₀ h₁ (hX₀.of_le (by simp)) (hX₁.of_le (by simp)) hρ₀ hρ₁
+    hρΨ₀ hρΨ₁
   have hidx := hχ.index_eq_frameConleyZehnderIndex_sub hσ cov htor hJ hKs hKt hJp hKsp hKtp
     (hH₀.of_le (by simp)) (hH₁.of_le (by simp)) hx₀ hx₁ h₀ h₁ hρ₀ hρ₁ hρΨ₀ hρΨ₁ hσ₀ hσ₁
   have hgr := hF.two_mul_chern_add_grading_sub_eq hω (hc _) (hc _)

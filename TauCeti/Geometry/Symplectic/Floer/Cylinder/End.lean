@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Cylinder.Frame
 public import TauCeti.Geometry.Symplectic.Floer.EndLinearization.Frame
 public import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
-import TauCeti.Geometry.Manifold.Flow.TimeDependent.LocalDiffeomorph
 
 /-!
 # Ends of cylinders converging to Hamiltonian orbits, in unitary frames
@@ -38,7 +37,7 @@ At such an end
 
 The file also defines unitary frames along a cylinder (`TauCeti.Floer.IsUnitaryCylinderFrame`). Such
 a frame with two ends of this kind is a symplectic frame along the cylinder with asymptotic frames
-(`TauCeti.Floer.IsUnitaryCylinderFrame.isCylinderFrame`).
+(`TauCeti.Floer.IsUnitaryCylinderFrame.isAsymptoticCylinderFrame`).
 
 ## Main definitions
 
@@ -145,9 +144,9 @@ structure IsUnitaryOrbitEnd (l : Filter ℝ) (H : ℝ → M → ℝ)
         (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) p.2
           (J' p.1 p.2).toLinearMap.toContinuousLinearMap) (t, x t)
   /-- Far out the perturbation has no `ds` component. -/
-  fst_eq_zero : ∀ᶠ s in l, ∀ t, Ks (s, t) = 0
+  perturbation_fst_eq_zero : ∀ᶠ s in l, ∀ t, Ks (s, t) = 0
   /-- Far out the `dt` component of the perturbation is the Hamiltonian `H`. -/
-  snd_eq : ∀ᶠ s in l, ∀ t, Kt (s, t) = H t
+  perturbation_snd_eq : ∀ᶠ s in l, ∀ t, Kt (s, t) = H t
   /-- The velocities in the direction `s` converge to `0` over the orbit. -/
   tendsto_curveVelocity_fst : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto
     (fun z : ℝ × ℝ ↦ (⟨u z, curveVelocity I (fun s ↦ u (s, z.2)) z.1⟩ : TangentBundle I M))
@@ -194,8 +193,8 @@ theorem of_floer {x : ℝ → M}
     IsUnitaryOrbitEnd σ J Ks Kt u χ l H J' x Θ Ψ where
   almostComplex_eq := hJ
   contMDiffAt_almostComplex := hJ'
-  fst_eq_zero := hKs
-  snd_eq := hKt
+  perturbation_fst_eq_zero := hKs
+  perturbation_snd_eq := hKt
   tendsto_curveVelocity_fst := hus
   tendsto_curveVelocity_snd t ht := by
     refine σ.tendsto_curveVelocity_snd_of_floer (J := J') (hJ' t ht).continuousAt hX.continuousAt
@@ -256,10 +255,10 @@ theorem tendsto_frame (h : IsUnitaryOrbitEnd σ J Ks Kt u χ l H J' x.val Θ Ψ)
       (congrArg (TotalSpace.mk' E (orbitLoop x t)) (orbitLinearizedFlow_apply hX x t _).symm)
 
 /-- **The coefficient at an end converging to an orbit.** At an end converging to an orbit, along a
-filter `l` which contains the interiors of its sets, such as `atTop` and `atBot`, the zeroth-order
-coefficient of the linearized Floer operator in the frame converges, uniformly in `t ∈ [0, 1]`, to
-`-i S_t` with `S_t = -Ψ_t⁻¹ Ψ'_t`, the coefficient of the stationary operator
-`∂s + i (∂t - S_t)` of the orbit. -/
+filter `l` which contains the interiors of its sets, such as `atTop` and `atBot`
+(`TauCeti.interior_mem_atTop`, `TauCeti.interior_mem_atBot`), the zeroth-order coefficient of the
+linearized Floer operator in the frame converges, uniformly in `t ∈ [0, 1]`, to `-i S_t` with
+`S_t = -Ψ_t⁻¹ Ψ'_t`, the coefficient of the stationary operator `∂s + i (∂t - S_t)` of the orbit. -/
 theorem tendstoUniformlyOn_floerFrameCoeff [FiniteDimensional ℂ F]
     (h : IsUnitaryOrbitEnd σ J Ks Kt u χ l H J' x.val Θ Ψ) (hl : ∀ s ∈ l, interior s ∈ l)
     (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
@@ -283,8 +282,8 @@ theorem tendstoUniformlyOn_floerFrameCoeff [FiniteDimensional ℂ F]
     (fun t ht ↦ by rw [hx]; exact h.tendsto_curveVelocity_fst t ht)
     (fun t ht ↦ by rw [hx]; exact h.tendsto_curveVelocity_snd t ht)
   refine hlim.congr ?_
-  filter_upwards [h.almostComplex_eq, h.fst_eq_zero, h.snd_eq, hl _ h.frame_eq] with s hJ hKs hKt hχ
-    t _
+  filter_upwards [h.almostComplex_eq, h.perturbation_fst_eq_zero, h.perturbation_snd_eq,
+    hl _ h.frame_eq] with s hJ hKs hKt hχ t _
   refine (σ.floerFrameCoeff_congr cov _ _ _ u ?_ (hKs t) (hKt t) ?_).symm
   · funext y
     rw [hJ]
@@ -301,7 +300,7 @@ end IsUnitaryOrbitEnd
 frame along a cylinder converges at the end `s → -∞` to the orbit `x₀` and at the end `s → ∞` to the
 orbit `x₁`, it is a symplectic frame along the cylinder with asymptotic frames along the loops of
 the orbits, for all frames `ρ₀`, `ρ₁` which are `dφ_{0,t}(x(0)) ∘ Ψ_t` at the respective orbit. -/
-theorem IsUnitaryCylinderFrame.isCylinderFrame [FiniteDimensional ℂ F]
+theorem IsUnitaryCylinderFrame.isAsymptoticCylinderFrame [FiniteDimensional ℂ F]
     (hχ : IsUnitaryCylinderFrame σ J u χ) {H₀ H₁ : ℝ → M → ℝ}
     {J₀ J₁ : ℝ → ∀ y : M, AlmostComplexStructure (TangentSpace I y)}
     {Θ₀ Θ₁ : ℝ → ∀ y : M, F →L[ℝ] TangentSpace I y} {Ψ₀ Ψ₁ : ℝ → F →L[ℝ] E}
@@ -319,7 +318,8 @@ theorem IsUnitaryCylinderFrame.isCylinderFrame [FiniteDimensional ℂ F]
     (hρ₁ : IsSymplecticFrame σ (imInnerSymplecticForm F) (orbitLoop x₁) ρ₁)
     (hρΨ₀ : ∀ t v, ρ₀ t v = orbitLinearizedFlow hX₀ x₀ t (Ψ₀ t v))
     (hρΨ₁ : ∀ t v, ρ₁ t v = orbitLinearizedFlow hX₁ x₁ t (Ψ₁ t v)) :
-    IsCylinderFrame σ (imInnerSymplecticForm F) u (orbitLoop x₀) (orbitLoop x₁) χ ρ₀ ρ₁ where
+    IsAsymptoticCylinderFrame σ (imInnerSymplecticForm F) u (orbitLoop x₀) (orbitLoop x₁) χ
+      ρ₀ ρ₁ where
   isSymplecticFrame := hχ.isSymplecticFrame
   apply_zero_eq_apply_one s v := (hχ.add_period (s, 0) v).symm.trans <|
     congrArg (fun z ↦ (⟨u z, χ z v⟩ : TangentBundle I M)) (by simp)

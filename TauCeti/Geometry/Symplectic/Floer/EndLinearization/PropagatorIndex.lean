@@ -107,7 +107,7 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
   {E H' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H'] {I : ModelWithCorners ℝ E H'}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
-  [T2Space M] [I.Boundaryless] {σ : SmoothTwoForm I M} {H : ℝ → M → ℝ}
+  [T2Space M] {σ : SmoothTwoForm I M} {H : ℝ → M → ℝ}
   {J : ℝ → ∀ y : M, TangentSpace I y →L[ℝ] TangentSpace I y}
   {Θ : ℝ → ∀ y : M, F →L[ℝ] TangentSpace I y} {Ψ : ℝ → F →L[ℝ] E}
   {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1}
@@ -115,7 +115,7 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
 /-- **The frame along an orbit.** For a unitary frame near a contractible one-periodic orbit `x`,
 with the family `Ψ`, the maps `dφ_{0,t}(x(0)) ∘ Ψ_t` form a symplectic frame along the loop of
 `x`, where `φ` is the Hamiltonian flow. -/
-theorem exists_isSymplecticFrame_orbitLoop (hσ : σ.IsSymplectic)
+theorem exists_isSymplecticFrame_orbitLoop [I.Boundaryless] (hσ : σ.IsSymplectic)
     (hΘ : σ.IsUnitaryOrbitFrame J H (x.val 0) Θ Ψ) (hH : ∀ t, ContMDiff I 𝓘(ℝ) 2 (H t))
     (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 2
       (fun p : ℝ × M ↦ (⟨p.2, σ.hamiltonianVectorField (H p.1) p.2⟩ : TangentBundle I M))) :
@@ -139,9 +139,9 @@ theorem exists_isSymplecticFrame_orbitLoop (hσ : σ.IsSymplectic)
     have h := hΘ.eval₂_apply t v w
     rw [← he', ← he'] at h
     rw [imInnerSymplecticForm_apply, ← h]
-    exact congrArg (fun y ↦ σ.eval₂ y (e t v : E) (e t w : E)) (orbitLoop x).source
+    exact σ.eval₂_congr_basePoint (orbitLoop x).source _ _
 
-variable {hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
+variable [BoundarylessManifold I M] {hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
     (fun p : ℝ × M ↦ (⟨p.2, σ.hamiltonianVectorField (H p.1) p.2⟩ : TangentBundle I M))}
   {ρ : ∀ t, F ≃L[ℝ] TangentSpace I (orbitLoop x t)}
 

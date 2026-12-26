@@ -40,19 +40,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I (⊤ : ℕ∞) M]
 
-/-- Translating the parameter translates the covariant derivative along a curve, without regularity
-assumptions on the curve or field: it is the composite of two reflections. -/
-private theorem alongCurve_comp_add_const
-    (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
-    (γ : ℝ → M) (V : ∀ t, TangentSpace I (γ t)) (c t : ℝ) :
-    alongCurve cov (fun r ↦ γ (r + c)) (fun r ↦ V (r + c)) t = alongCurve cov γ V (t + c) := by
-  have h₁ := alongCurve_comp_const_sub cov (fun r ↦ γ (c - r)) (fun r ↦ V (c - r)) 0 t
-  rw [alongCurve_comp_const_sub cov γ V c (0 - t), neg_neg] at h₁
-  have hφ : (fun r : ℝ ↦ c - (0 - r)) = fun r ↦ r + c := funext fun r ↦ by ring
-  exact (congrArg (fun φ : ℝ → ℝ ↦
-      (alongCurve cov (fun r ↦ γ (φ r)) (fun r ↦ V (φ r)) t : E)) hφ).symm.trans
-    (h₁.trans (congrArg (fun r ↦ (alongCurve cov γ V r : E)) (by ring)))
-
 variable (ω : SmoothTwoForm I M) (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
   (J : ℝ × ℝ → ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x)
   (Ks Kt : ℝ × ℝ → M → ℝ) (u : ℝ × ℝ → M)

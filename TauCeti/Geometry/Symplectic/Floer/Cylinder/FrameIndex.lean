@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Cap.FramedCap
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Transport
 public import TauCeti.Geometry.Symplectic.Floer.Cylinder.Frame
+import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.Cylinder.Basic
 
 /-!
 # The indices of the ends of a cylinder in a frame over it
@@ -24,15 +25,16 @@ Hamiltonian orbits, then for all cap classes `κ₀` of `γ₀` and `κ₁` of `
 
 where `A = κ₁ # u - κ₀` is the class of the sphere made of `u` and the caps: the difference in the
 period group between the cap class of `γ₀` obtained by following `κ₁` along `u` and `κ₀`
-(`TauCeti.Floer.IsCylinderFrame.two_mul_chern_add_conleyZehnderIndex_sub_eq`), and `c₁` is the first
-Chern number of `σ`: a homomorphism `c` on `H₂(M; ℤ)` which agrees with the first Chern class of `σ`
-on spherical classes. When the `Φ₀`, `Φ₁` start at the identity and their ends fix no nonzero
-vector, as at nondegenerate orbits, the indices on the left are the integer gradings `μ` of the cap
-classes (`TauCeti.Floer.IsCylinderFrame.two_mul_chern_add_grading_sub_eq`).
+(`TauCeti.Floer.IsAsymptoticCylinderFrame.two_mul_chern_add_conleyZehnderIndex_sub_eq`), and `c₁`
+is the first Chern number of `σ`: a homomorphism `c` on `H₂(M; ℤ)` which agrees with the first Chern
+class of `σ` on spherical classes. When the `Φ₀`, `Φ₁` start at the identity and their ends fix no
+nonzero vector, as at nondegenerate orbits, the indices on the left are the integer gradings `μ` of
+the cap classes
+(`TauCeti.Floer.IsAsymptoticCylinderFrame.two_mul_chern_add_grading_sub_eq`).
 
 For raw caps the formula says that following a cap along `u` preserves its defect `CZ(κ) - CZ^ρ(Φ)`
 against the frame over the cylinder
-(`TauCeti.Floer.IsCylinderFrame.conleyZehnderIndex_transportAlong_sub`).
+(`TauCeti.Floer.IsAsymptoticCylinderFrame.conleyZehnderIndex_transportAlong_sub`).
 
 The corresponding formula for the pair of pants is
 `TauCeti.Floer.IsPairOfPantsFrame.two_mul_chern_add_conleyZehnderIndex_add_sub_eq`.
@@ -49,13 +51,11 @@ bounding `γ₀`. The twist changes the index at both ends by twice the Maslov i
 
 ## Main results
 
-* `TauCeti.Floer.RawCap.exists_path_transportAlong_cylinderLoopHomotopy_eq`: following discs along
-  the image of a cylinder.
-* `TauCeti.Floer.IsCylinderFrame.conleyZehnderIndex_transportAlong_sub`: invariance of the defect
-  for raw caps.
-* `TauCeti.Floer.IsCylinderFrame.two_mul_chern_add_conleyZehnderIndex_sub_eq`,
-  `TauCeti.Floer.IsCylinderFrame.two_mul_chern_add_grading_sub_eq`: the formula for cap classes,
-  for the indices and for the gradings.
+* `TauCeti.Floer.IsAsymptoticCylinderFrame.conleyZehnderIndex_transportAlong_sub`: invariance of the
+  defect for raw caps.
+* `TauCeti.Floer.IsAsymptoticCylinderFrame.two_mul_chern_add_conleyZehnderIndex_sub_eq`,
+  `TauCeti.Floer.IsAsymptoticCylinderFrame.two_mul_chern_add_grading_sub_eq`: the formula for cap
+  classes, for the indices and for the gradings.
 
 ## References
 
@@ -77,33 +77,6 @@ namespace TauCeti.Floer
 open SmoothTwoForm
 
 local notation "𝕀" => unitInterval
-
-/-! ### Following discs along a cylinder commutes with images -/
-
-/-- **Discs followed along the image of a cylinder.** Let `u = v ∘ u'` be a cylinder with asymptotic
-loops the images under `v` of those of `u'`, and let the disc `d₁` be the image of a disc `D₁`
-bounding the loop of `u'` at `∞`. Then the raw cap obtained by following `d₁` along `u` is the class
-of the image `d` of a disc `D` bounding the loop of `u'` at `-∞`. -/
-theorem RawCap.exists_path_transportAlong_cylinderLoopHomotopy_eq {X Z : Type*}
-    [TopologicalSpace X] [TopologicalSpace Z] (v : C(Z, X)) {u : ℝ × ℝ → X} {u' : ℝ × ℝ → Z}
-    (h : ∀ z, u z = v (u' z)) (hu : Continuous u) (hu' : Continuous u')
-    (hper : ∀ s, u (s, 0) = u (s, 1)) (hper' : ∀ s, u' (s, 0) = u' (s, 1)) {y₀ y₁ : X} {z₀ z₁ : Z}
-    {γ₀ : Path y₀ y₀} {γ₁ : Path y₁ y₁} {Γ₀ : Path z₀ z₀} {Γ₁ : Path z₁ z₁}
-    (h₀ : Tendsto (cylinderLoops u hu) atBot (𝓝 γ₀.toContinuousMap))
-    (h₁ : Tendsto (cylinderLoops u hu) atTop (𝓝 γ₁.toContinuousMap))
-    (h₀' : Tendsto (cylinderLoops u' hu') atBot (𝓝 Γ₀.toContinuousMap))
-    (h₁' : Tendsto (cylinderLoops u' hu') atTop (𝓝 Γ₁.toContinuousMap))
-    (hγΓ : ∀ t, γ₀ t = v (Γ₀ t)) {d₁ : Path γ₁ (Path.refl y₁)} {D₁ : Path Γ₁ (Path.refl z₁)}
-    (hd₁ : ∀ r t, d₁ r t = v (D₁ r t)) :
-    ∃ (d : Path γ₀ (Path.refl y₀)) (D : Path Γ₀ (Path.refl z₀)), (∀ r t, d r t = v (D r t)) ∧
-      transportAlong (cylinderLoopHomotopy hu hper h₀ h₁)
-        (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk d₁)) =
-          FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk d) :=
-  ⟨transportPath (cylinderLoopHomotopy hu hper h₀ h₁) d₁,
-    transportPath (cylinderLoopHomotopy hu' hper' h₀' h₁') D₁,
-    transportPath_apply_of_apply v (cylinderLoopHomotopy_apply_of_apply v h hu hu' hper hper'
-      h₀ h₁ h₀' h₁' hγΓ fun t ↦ by simpa using hd₁ 0 t) hd₁,
-    transportAlong_fromPath_mk_eq_transportPath _ _⟩
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
@@ -137,6 +110,30 @@ private theorem exists_twisted_lift {u' : ℝ × ℝ → SymplecticFrameSpace σ
     ((L.continuous.comp unitToCircle.continuous).tendsto t).comp
       (tendsto_snd (f := l) (g := 𝓝 t))
 
+/-- **The index of an end in a twisted frame.** Let `R` be the loop of frames `ρ` along `γ`, and `Γ`
+the loop `R` twisted by a loop `L` of linear symplectic maps of the model. The index of a family `Φ`
+along `γ` read in `Γ` is its index read in `ρ` plus twice the Maslov index of `L`. -/
+private theorem frameConleyZehnderIndex_eq_add_maslovIndex_toBasedLoopAt {y : M} {γ : Path y y}
+    {ρ : ∀ t, W ≃L[ℝ] TangentSpace I (γ t)} (hρ : IsSymplecticFrame σ ω₀ γ ρ)
+    {R Γ : 𝕀 → SymplecticFrameSpace σ ω₀} (hRc : Continuous R) (hΓc : Continuous Γ)
+    (hR : ∀ t, R t = ⟨γ t, ρ t, hρ.apply_apply t⟩) (hγΓ : ∀ t, γ t = (Γ t).point)
+    {L : C(Circle, W →L[ℝ] W)} (hL : ∀ w u v, ω₀ (L w u) (L w v) = ω₀ u v)
+    (hΓ : ∀ t, Γ t = (R t).twist (L (unitToCircle t)) (hL _))
+    {Φ : ∀ t, TangentSpace I (γ 0) ≃L[ℝ] TangentSpace I (γ t)}
+    (hΦ : Continuous fun p : 𝕀 × TangentSpace I (γ 0) ↦ (⟨γ p.1, Φ p.1 p.2⟩ : TangentBundle I M))
+    (hΦσ : ∀ t u v, σ.eval₂ (γ t) (Φ t u) (Φ t v) = σ.eval₂ (γ 0) u v) :
+    frameConleyZehnderIndex ω₀
+        (SymplecticFrameSpace.isSymplecticFrame_of_point_eq (g := γ) hΓc hγΓ) hΦ hΦσ =
+      frameConleyZehnderIndex ω₀ hρ hΦ hΦσ +
+        2 * ω₀.maslovIndex (L.toBasedLoopAt 1) (ω₀.apply_toBasedLoopAt_apply L hL 1) := by
+  have hγR (t : 𝕀) : γ t = (R t).point := by rw [hR]
+  rw [frameConleyZehnderIndex_eq_add_maslovIndex_of_twist hRc hΓc hγR hγΓ (L.toBasedLoopAt 1)
+    (ω₀.apply_toBasedLoopAt_apply L hL 1)
+    (fun t ↦ by simpa [ContinuousMap.toBasedLoopAt_apply] using hΓ t) hΦ hΦσ,
+    frameConleyZehnderIndex_reparam hρ hΦ hΦσ continuous_id rfl rfl
+      (SymplecticFrameSpace.isSymplecticFrame_of_point_eq (g := γ) hRc hγR) hΦ hΦσ
+      (fun t v ↦ SymplecticFrameSpace.frame_apply_congr (hR t) v) fun _ _ ↦ rfl]
+
 variable [T2Space M] [SigmaCompactSpace M] [I.Boundaryless] {u : ℝ × ℝ → M} {y₀ y₁ : M}
   {γ₀ : Path y₀ y₀} {γ₁ : Path y₁ y₁}
 
@@ -146,9 +143,9 @@ be a symplectic frame along `u` with asymptotic frames `ρ₀`, `ρ₁`, and let
 families of linear symplectic maps along `γ₀`, `γ₁`. For every raw cap `κ` of `γ₁`, the index of
 `Φ₀` at the raw cap obtained by following `κ` along `u`, minus its index in the frame `ρ₀`, is the
 index of `Φ₁` at `κ` minus its index in the frame `ρ₁`. -/
-theorem IsCylinderFrame.conleyZehnderIndex_transportAlong_sub (hσ : σ.IsNondegenerate)
+theorem IsAsymptoticCylinderFrame.conleyZehnderIndex_transportAlong_sub (hσ : σ.IsNondegenerate)
     {F : ∀ z, W ≃L[ℝ] TangentSpace I (u z)} {ρ₀ : ∀ t, W ≃L[ℝ] TangentSpace I (γ₀ t)}
-    {ρ₁ : ∀ t, W ≃L[ℝ] TangentSpace I (γ₁ t)} (hF : IsCylinderFrame σ ω₀ u γ₀ γ₁ F ρ₀ ρ₁)
+    {ρ₁ : ∀ t, W ≃L[ℝ] TangentSpace I (γ₁ t)} (hF : IsAsymptoticCylinderFrame σ ω₀ u γ₀ γ₁ F ρ₀ ρ₁)
     (hcap₀ : ∃ w, IsSmoothBasedCap I γ₀ w) (hcap₁ : ∃ w, IsSmoothBasedCap I γ₁ w)
     {Φ₀ : ∀ t, TangentSpace I (γ₀ 0) ≃L[ℝ] TangentSpace I (γ₀ t)}
     {Φ₁ : ∀ t, TangentSpace I (γ₁ 0) ≃L[ℝ] TangentSpace I (γ₁ t)}
@@ -199,24 +196,16 @@ theorem IsCylinderFrame.conleyZehnderIndex_transportAlong_sub (hσ : σ.IsNondeg
   have h₀ := RawCap.conleyZehnderIndex_fromPath_mk_eq hσ hcap₀ D' hd'D' hγΓ₀ hΦ₀ hΦ₀σ
   have h₁ := RawCap.conleyZehnderIndex_fromPath_mk_eq hσ hcap₁ D hD hγΓ₁ hΦ₁ hΦ₁σ
   -- The twist changes both indices by twice the Maslov index of `L`.
-  have m₀ := frameConleyZehnderIndex_eq_add_maslovIndex_of_twist R₀.continuous Γ₀.continuous
-    hγR₀ hγΓ₀ (L.toBasedLoopAt 1) (ω₀.apply_toBasedLoopAt_apply L hL 1)
-    (fun t ↦ by simp [Γ₀, ContinuousMap.toBasedLoopAt_apply]) hΦ₀ hΦ₀σ
-  have m₁ := frameConleyZehnderIndex_eq_add_maslovIndex_of_twist R₁.continuous Γ₁.continuous
-    hγR₁ hγΓ₁ (L.toBasedLoopAt 1) (ω₀.apply_toBasedLoopAt_apply L hL 1)
-    (fun t ↦ by simpa [ContinuousMap.toBasedLoopAt_apply] using hRΓ t) hΦ₁ hΦ₁σ
-  have i₀ := frameConleyZehnderIndex_reparam hF.isSymplecticFrame_atBot hΦ₀ hΦ₀σ continuous_id rfl
-    rfl (SymplecticFrameSpace.isSymplecticFrame_of_point_eq (g := γ₀) R₀.continuous hγR₀) hΦ₀ hΦ₀σ
-    (fun t v ↦ SymplecticFrameSpace.frame_apply_congr (hR₀ t) v) fun _ _ ↦ rfl
-  have i₁ := frameConleyZehnderIndex_reparam hF.isSymplecticFrame_atTop hΦ₁ hΦ₁σ continuous_id rfl
-    rfl (SymplecticFrameSpace.isSymplecticFrame_of_point_eq (g := γ₁) R₁.continuous hγR₁) hΦ₁ hΦ₁σ
-    (fun t v ↦ SymplecticFrameSpace.frame_apply_congr (hR₁ t) v) fun _ _ ↦ rfl
+  have m₀ := frameConleyZehnderIndex_eq_add_maslovIndex_toBasedLoopAt hF.isSymplecticFrame_atBot
+    R₀.continuous Γ₀.continuous hR₀ hγΓ₀ hL (fun _ ↦ rfl) hΦ₀ hΦ₀σ
+  have m₁ := frameConleyZehnderIndex_eq_add_maslovIndex_toBasedLoopAt hF.isSymplecticFrame_atTop
+    R₁.continuous Γ₁.continuous hR₁ hγΓ₁ hL hRΓ hΦ₁ hΦ₁σ
   linear_combination congrArg (RawCap.conleyZehnderIndex hσ hcap₀ hΦ₀ hΦ₀σ) htr +
-    h₀ - h₁ + m₀ - m₁ + i₀ - i₁
+    h₀ - h₁ + m₀ - m₁
 
 end TauCeti.Floer
 
-namespace TauCeti.Floer.IsCylinderFrame
+namespace TauCeti.Floer.IsAsymptoticCylinderFrame
 
 open SmoothTwoForm HomotopyGroup SphericalCapClass
 
@@ -254,7 +243,7 @@ classes (the hypotheses `hc₀`, `hc₁`). -/
 theorem two_mul_chern_add_conleyZehnderIndex_sub_eq (hσ : σ.IsNondegenerate)
     (hc₀ : ∀ a, c (hurewiczIntHom M y₀ 1 a) = hσ.firstChernHom y₀ a)
     (hc₁ : ∀ a, c (hurewiczIntHom M y₁ 1 a) = hσ.firstChernHom y₁ a)
-    (hF : IsCylinderFrame σ ω₀ u γ₀ γ₁ F ρ₀ ρ₁)
+    (hF : IsAsymptoticCylinderFrame σ ω₀ u γ₀ γ₁ F ρ₀ ρ₁)
     (hcap₀ : ∃ w, IsSmoothBasedCap I γ₀ w) (hcap₁ : ∃ w, IsSmoothBasedCap I γ₁ w)
     (hΦ₀ : Continuous fun p : 𝕀 × TangentSpace I (γ₀ 0) ↦
       (⟨γ₀ p.1, Φ₀ p.1 p.2⟩ : TangentBundle I M))
@@ -286,15 +275,15 @@ theorem two_mul_chern_add_conleyZehnderIndex_sub_eq (hσ : σ.IsNondegenerate)
   linear_combination h - h'
 
 /-- **The gradings of capped ends in a frame over a cylinder.** In the situation of
-`TauCeti.Floer.IsCylinderFrame.two_mul_chern_add_conleyZehnderIndex_sub_eq`, suppose that the
-families `Φ₀`, `Φ₁` start at the identity and that neither `Φ₀(1)` nor `Φ₁(1)` fixes a nonzero
+`TauCeti.Floer.IsAsymptoticCylinderFrame.two_mul_chern_add_conleyZehnderIndex_sub_eq`, suppose that
+the families `Φ₀`, `Φ₁` start at the identity and that neither `Φ₀(1)` nor `Φ₁(1)` fixes a nonzero
 vector, as for the linearized flows along nondegenerate orbits. Then the integer
 `2 c₁(A) + μ(κ₁) - μ(κ₀)` formed from the gradings of the cap classes is
 `CZ^{ρ₁}(Φ₁) - CZ^{ρ₀}(Φ₀)`. -/
 theorem two_mul_chern_add_grading_sub_eq (hσ : σ.IsNondegenerate)
     (hc₀ : ∀ a, c (hurewiczIntHom M y₀ 1 a) = hσ.firstChernHom y₀ a)
     (hc₁ : ∀ a, c (hurewiczIntHom M y₁ 1 a) = hσ.firstChernHom y₁ a)
-    (hF : IsCylinderFrame σ ω₀ u γ₀ γ₁ F ρ₀ ρ₁)
+    (hF : IsAsymptoticCylinderFrame σ ω₀ u γ₀ γ₁ F ρ₀ ρ₁)
     (hcap₀ : ∃ w, IsSmoothBasedCap I γ₀ w) (hcap₁ : ∃ w, IsSmoothBasedCap I γ₁ w)
     (hΦ₀ : Continuous fun p : 𝕀 × TangentSpace I (γ₀ 0) ↦
       (⟨γ₀ p.1, Φ₀ p.1 p.2⟩ : TangentBundle I M))
@@ -316,4 +305,4 @@ theorem two_mul_chern_add_grading_sub_eq (hσ : σ.IsNondegenerate)
   exact hF.two_mul_chern_add_conleyZehnderIndex_sub_eq hσ hc₀ hc₁ hcap₀ hcap₁ hΦ₀ hΦ₁ hΦ₀σ hΦ₁σ
     κ₀ κ₁
 
-end TauCeti.Floer.IsCylinderFrame
+end TauCeti.Floer.IsAsymptoticCylinderFrame
