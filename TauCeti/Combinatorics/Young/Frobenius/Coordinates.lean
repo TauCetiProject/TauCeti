@@ -203,6 +203,14 @@ theorem frobeniusCoordinates_transpose :
     μ.transpose.frobeniusCoordinates = μ.frobeniusCoordinates.map Prod.swap := by
   simp [frobeniusCoordinates, Function.comp_def, armLength_transpose, legLength_transpose]
 
+/-- **The size of a diagram as a sum over its list of Frobenius coordinates**: the diagonal cell
+with arm `a` and leg `b` contributes its hook, of `a + b + 1` cells. -/
+theorem card_eq_sum_map_frobeniusCoordinates :
+    μ.card = (μ.frobeniusCoordinates.map fun p ↦ p.1 + p.2 + 1).sum := by
+  rw [card_eq_sum_hookLength_diag, ← List.toFinset_range, List.sum_toFinset _ List.nodup_range,
+    frobeniusCoordinates, List.map_map]
+  simp only [Function.comp_def, hookLength_def]
+
 /-- **The Frobenius coordinates determine the diagram.** -/
 theorem frobeniusCoordinates_injective : Function.Injective frobeniusCoordinates := by
   intro μ ν h

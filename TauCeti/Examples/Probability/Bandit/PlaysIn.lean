@@ -5,16 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.FactorsThrough
+public import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
+public import TauCeti.MeasureTheory.Measure.Dirac
 public import TauCeti.Probability.Bandit.Policy
 
 /-!
-# Examples: the hypotheses of `ae_forall_mem_of_playsIn`
+# Checks for bandit policies, their sets of play and the congruence of their laws
+
+Every policy plays in the full sets and none plays in the empty sets.
+
+The law of the interaction sees the kernels of a policy only at the histories it reaches. If the
+first arm is `a₀` almost surely, two policies with the same first law and the same later kernels,
+whose kernels of round `1` differ only at histories with another first arm, have the same law. If
+instead their kernels of round `1` differ at the history with first arm `a₀` and reward `x`, agree
+at almost every other history with first arm `a₀`, and the environment gives `x` positive mass at
+`a₀`, the laws of the arm of round `1` differ.
 
 If a bandit policy `π` plays in the sets `S` (`TauCeti.Bandit.Policy.PlaysIn`), then for a
 countable arm space with measurable singletons the arm of every round lies in its set almost
-surely (`TauCeti.Bandit.ae_forall_mem_of_playsIn`). These examples show that neither hypothesis on
-the arm space can be dropped.
+surely (`TauCeti.Bandit.ae_forall_mem_of_playsIn`). Neither hypothesis on the arm space can be
+dropped.
 
 * *Countability.* If the law of the first arm gives mass zero to every singleton, for instance
   the uniform law on `[0, 1] ⊆ ℝ`, then the policy plays in the sets `S` whose round-`0` set is
@@ -35,6 +45,117 @@ the arm space can be dropped.
 public section
 
 noncomputable section
+
+section Congruence
+
+open Finset MeasureTheory Preorder ProbabilityTheory
+open scoped ENNReal
+
+namespace TauCeti.Examples.BanditPlaysIn
+
+open TauCeti.Bandit
+
+section PlaysIn
+
+variable {ι : Type*} [MeasurableSpace ι]
+
+/-- Every policy plays in the full sets. -/
+example (π : Policy ι) : π.PlaysIn fun _ _ ↦ Set.univ :=
+  Policy.playsIn_iff.2 ⟨fun _ ↦ measure_univ, fun _ _ ↦ measure_univ⟩
+
+/-- No policy plays in the empty sets, because its first law gives `∅` mass `0`. -/
+example (π : Policy ι) : ¬ π.PlaysIn fun _ _ ↦ ∅ := by
+  obtain ⟨a⟩ := nonempty_of_isProbabilityMeasure π.first
+  intro h
+  simpa using (Policy.playsIn_iff.1 h).1 fun _ ↦ (a, 0)
+
+end PlaysIn
+
+section Congr
+
+variable {ι : Type*} [MeasurableSpace ι] (ρ : ℕ → Kernel ι ℝ) [∀ t, IsMarkovKernel (ρ t)]
+
+/-- The history through round `0` with arm `a` and reward `x`. -/
+abbrev historyZero (a : ι) (x : ℝ) : (_ : Iic 0) → ι × ℝ := fun _ ↦ (a, x)
+
+/-- If the first arm is `a₀`, two policies whose kernels of round `1` agree at every history with
+first arm `a₀`, and whose later kernels agree, have the same law of the interaction. -/
+theorem envLaw_eq_of_first_eq_dirac {π π' : Policy ι} {a₀ : ι} (ha₀ : MeasurableSet {a₀})
+    (hfirst : π.first = π'.first) (hπ : π.first = Measure.dirac a₀)
+    (hzero : ∀ h : (_ : Iic 0) → ι × ℝ, (h ⟨0, mem_Iic.2 le_rfl⟩).1 = a₀ →
+      π.next 0 h = π'.next 0 h)
+    (hsucc : ∀ n, π.next (n + 1) = π'.next (n + 1)) :
+    envLaw ρ π = envLaw ρ π' := by
+  refine envLaw_congr ρ hfirst fun n ↦ ?_
+  cases n with
+  | succ n => exact .of_forall fun h ↦ by rw [hsucc]
+  | zero =>
+    have hA : ∀ᵐ ω ∂envLaw ρ π, (ω 0).1 = a₀ := by
+      have h : ∀ᵐ a ∂(envLaw ρ π).map (fun ω ↦ (ω 0).1), a = a₀ := by
+        rw [envLaw_map_arm_zero, hπ, ae_dirac_eq' ha₀]
+        exact Filter.eventually_pure.2 rfl
+      exact ae_of_ae_map (measurable_fst.comp (measurable_pi_apply 0)).aemeasurable h
+    have hmeas : MeasurableSet {h : (_ : Iic 0) → ι × ℝ | (h ⟨0, mem_Iic.2 le_rfl⟩).1 = a₀} :=
+      (measurable_fst.comp (measurable_pi_apply _)) ha₀
+    filter_upwards [(ae_map_iff (by fun_prop) hmeas).2 (by simpa only [frestrictLe_apply] using hA)]
+      with h hh
+    exact hzero h hh
+
+/-- If the first arm is `a₀`, the law of the arm of round `1` is the average over the reward `x`
+of round `0` of the policy's kernel at the history `historyZero a₀ x`. -/
+theorem envLaw_map_arm_one_apply {π : Policy ι} {a₀ : ι} (hπ : π.first = Measure.dirac a₀)
+    {s : Set ι} (hs : MeasurableSet s) :
+    (envLaw ρ π).map (fun ω ↦ (ω 1).1) s = ∫⁻ x, π.next 0 (historyZero a₀ x) s ∂ρ 0 a₀ := by
+  have hind : Measurable fun p : ι × ℝ ↦ s.indicator (1 : ι → ℝ≥0∞) p.1 :=
+    (measurable_one.indicator hs).comp measurable_fst
+  have hhist (ω : ℕ → ι × ℝ) : frestrictLe 0 ω = fun _ ↦ ω 0 := by
+    rw [eq_const_of_subsingleton (frestrictLe 0 ω) ⟨0, mem_Iic.2 le_rfl⟩, frestrictLe_apply]
+    rfl
+  have hker : Measurable fun p : ι × ℝ ↦ π.next 0 (fun _ ↦ p) s :=
+    (Kernel.measurable_coe _ hs).comp (by fun_prop)
+  calc (envLaw ρ π).map (fun ω ↦ (ω 1).1) s
+      = ∫⁻ ω, s.indicator 1 (ω (0 + 1)).1 ∂envLaw ρ π := by
+        rw [← lintegral_indicator_one hs, lintegral_map (measurable_one.indicator hs) (by fun_prop)]
+    _ = ∫⁻ ω, π.next 0 (fun _ ↦ ω 0) s ∂envLaw ρ π := by
+        rw [lintegral_envLaw_succ ρ π 0 (f := fun _ p ↦ s.indicator 1 p.1)
+          (hind.comp measurable_snd)]
+        simp [lintegral_indicator_one hs, hhist]
+    _ = ∫⁻ x, π.next 0 (historyZero a₀ x) s ∂ρ 0 a₀ := by
+        rw [lintegral_envLaw_zero ρ π hker, hπ,
+          lintegral_dirac' _ hker.lintegral_kernel_prod_right']
+
+/-- If the first arm is `a₀`, and two policies' kernels of round `1` differ at the history with
+first arm `a₀` and reward `x` but agree at the history with first arm `a₀` and reward `y` for
+almost every other reward `y`, then the laws of the arm of round `1` differ as soon as the reward
+of round `0` at `a₀` takes the value `x` with positive probability. -/
+theorem envLaw_map_arm_one_ne {π π' : Policy ι} {a₀ : ι} {x : ℝ} (hfirst : π.first = π'.first)
+    (hπ : π.first = Measure.dirac a₀)
+    (hne : π.next 0 (historyZero a₀ x) ≠ π'.next 0 (historyZero a₀ x))
+    (heq : ∀ᵐ y ∂ρ 0 a₀, y ≠ x → π.next 0 (historyZero a₀ y) = π'.next 0 (historyZero a₀ y))
+    (hx : ρ 0 a₀ {x} ≠ 0) :
+    (envLaw ρ π).map (fun ω ↦ (ω 1).1) ≠ (envLaw ρ π').map (fun ω ↦ (ω 1).1) := by
+  intro hlaw
+  refine hne (Measure.ext fun s hs ↦ ?_)
+  have hint := congrArg (· s) hlaw
+  simp only [envLaw_map_arm_one_apply ρ hπ hs, envLaw_map_arm_one_apply ρ (hfirst ▸ hπ) hs] at hint
+  -- Split both integrals into the atom `{x}` and its complement, where the kernels agree.
+  have hoff : ∫⁻ y in {x}ᶜ, π.next 0 (historyZero a₀ y) s ∂ρ 0 a₀ =
+      ∫⁻ y in {x}ᶜ, π'.next 0 (historyZero a₀ y) s ∂ρ 0 a₀ :=
+    setLIntegral_congr_fun_ae (measurableSet_singleton x).compl <|
+      heq.mono fun y hy hyx ↦ by rw [hy hyx]
+  have hfin : ∫⁻ y in {x}ᶜ, π.next 0 (historyZero a₀ y) s ∂ρ 0 a₀ ≠ ∞ :=
+    ((setLIntegral_mono measurable_const fun _ _ ↦ prob_le_one).trans_lt
+      (by simp)).ne
+  rw [← lintegral_add_compl _ (measurableSet_singleton x),
+    ← lintegral_add_compl (fun y ↦ π'.next 0 (historyZero a₀ y) s) (measurableSet_singleton x),
+    hoff, ENNReal.add_left_inj (hoff ▸ hfin), lintegral_singleton, lintegral_singleton] at hint
+  exact (ENNReal.mul_left_inj hx (measure_ne_top _ _)).1 hint
+
+end Congr
+
+end TauCeti.Examples.BanditPlaysIn
+
+end Congruence
 
 open MeasureTheory ProbabilityTheory Preorder Set
 open scoped ENNReal
@@ -116,11 +237,9 @@ variable [m : MeasurableSpace ι]
 
 /-- For the trivial σ-algebra on the arms there is at most one policy: its laws are probability
 measures, and these agree on the only measurable sets `∅` and `univ`. -/
-theorem subsingleton_policy (hm : m = ⊥) : Subsingleton (Policy ι) := by
-  have h (μ ν : Measure ι) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] : μ = ν :=
-    Measure.ext fun s hs ↦ by
-      rcases MeasurableSpace.measurableSet_bot_iff.1 (hm ▸ hs) with rfl | rfl <;> simp
-  exact ⟨fun π π' ↦ Policy.ext (h _ _) fun n ↦ Kernel.ext fun x ↦ h _ _⟩
+theorem subsingleton_policy (hm : m = ⊥) : Subsingleton (Policy ι) :=
+  ⟨fun _ _ ↦ Policy.ext (Measure.ext_of_measurableSpace_eq_bot hm (by simp)) fun _ ↦
+    Kernel.ext fun _ ↦ Measure.ext_of_measurableSpace_eq_bot hm (by simp)⟩
 
 /-- For the trivial σ-algebra on the arms, every policy plays in the constant sets `{a}`: there is
 only one policy, so it is the deterministic policy that always plays `a`. -/
@@ -135,18 +254,13 @@ trajectories with the same rewards. -/
 theorem mem_of_measurableSet_of_forall_snd_eq (hm : m = ⊥) {T : Set (ℕ → ι × ℝ)}
     (hT : MeasurableSet T) {ω ω' : ℕ → ι × ℝ} (h : ∀ n, (ω n).2 = (ω' n).2) (hω : ω ∈ T) :
     ω' ∈ T := by
-  -- Measurable sets of trajectories are preimages of sets of reward sequences.
-  set R : (ℕ → ι × ℝ) → ℕ → ℝ := fun ω n ↦ (ω n).2
-  have hle : (MeasurableSpace.pi : MeasurableSpace (ℕ → ι × ℝ)) ≤
-      MeasurableSpace.comap R MeasurableSpace.pi := by
-    refine iSup_le fun n ↦ measurable_iff_comap_le.1 ?_
-    refine Measurable.prodMk (f := fun ω ↦ (ω n).1) (measurable_iff_comap_le.2 ?_)
-      ((measurable_pi_apply n).comp (comap_measurable R))
-    rw [hm, MeasurableSpace.comap_bot]
-    exact bot_le
-  have hT' : Measurable[MeasurableSpace.comap R MeasurableSpace.pi] (· ∈ T) :=
-    @MeasurableSet.mem _ _ (MeasurableSpace.comap R MeasurableSpace.pi) (hle T hT)
-  exact (hT'.factorsThrough (funext h)).mp hω
+  refine (mem_measurableSet_pi_iff_of_forall_mem_iff (fun n s hs ↦ ?_) hT).1 hω
+  -- The section of `s` at a reward is measurable for `⊥`, hence empty or everything.
+  have hsec (r : ℝ) (a b : ι) : (a, r) ∈ s ↔ (b, r) ∈ s := by
+    have hs' := hs.preimage (measurable_prodMk_right (y := r))
+    rw [hm] at hs'
+    rcases MeasurableSpace.measurableSet_bot_iff.1 hs' with h | h <;> simp_all [Set.ext_iff]
+  exact (hsec (ω n).2 (ω n).1 (ω' n).1).trans (by rw [h n])
 
 /-- For the trivial σ-algebra on the arms, the event that the arm of round `t` is `b` has the mass
 of the whole space for every measure on trajectories: its only measurable superset is
@@ -161,17 +275,24 @@ theorem measure_arm_eq_of_eq_bot (hm : m = ⊥) (μ : Measure (ℕ → ι × ℝ
     · simp
   rw [← measure_toMeasurable, huniv]
 
+/-- For the trivial σ-algebra on the arms and two distinct arms `a ≠ b`, the first arm of any
+policy is not almost surely `a`. -/
+theorem not_ae_arm_zero_eq_of_eq_bot (hm : m = ⊥) (ρ : ℕ → Kernel ι ℝ)
+    [∀ t, IsMarkovKernel (ρ t)] (π : Policy ι) {a b : ι} (hab : a ≠ b) :
+    ¬ ∀ᵐ ω ∂(envLaw ρ π), (ω 0).1 = a := by
+  intro h
+  have hsub : {ω : ℕ → ι × ℝ | (ω 0).1 = b} ⊆ {ω | ¬ (ω 0).1 = a} :=
+    fun ω hω h' ↦ hab (h'.symm.trans hω)
+  have h0 : envLaw ρ π {ω | (ω 0).1 = b} = 0 := measure_mono_null hsub (ae_iff.1 h)
+  simp [measure_arm_eq_of_eq_bot hm] at h0
+
 /-- For the trivial σ-algebra on the arms and two distinct arms `a ≠ b`, the arms of the
 interaction of any policy with any environment are not almost surely equal to `a`, although
 every policy plays in the sets `{a}`. -/
 theorem not_ae_forall_mem_singleton_of_eq_bot (hm : m = ⊥) (ρ : ℕ → Kernel ι ℝ)
     [∀ t, IsMarkovKernel (ρ t)] (π : Policy ι) {a b : ι} (hab : a ≠ b) :
-    ¬ ∀ᵐ ω ∂(envLaw ρ π), ∀ t, (ω t).1 ∈ ({a} : Set ι) := by
-  intro h
-  have hsub : {ω : ℕ → ι × ℝ | (ω 0).1 = b} ⊆ {ω | ¬ ∀ t, (ω t).1 ∈ ({a} : Set ι)} :=
-    fun ω hω h' ↦ hab ((h' 0).symm.trans hω)
-  have h0 : envLaw ρ π {ω | (ω 0).1 = b} = 0 := measure_mono_null hsub (ae_iff.1 h)
-  simp [measure_arm_eq_of_eq_bot hm] at h0
+    ¬ ∀ᵐ ω ∂(envLaw ρ π), ∀ t, (ω t).1 ∈ ({a} : Set ι) := fun h ↦
+  not_ae_arm_zero_eq_of_eq_bot hm ρ π hab (h.mono fun _ hω ↦ hω 0)
 
 -- Two arms with the trivial σ-algebra: there is exactly one policy, every policy plays in the
 -- sets `S t ω = {false}`, and yet the arm of round `0` is not almost surely `false`:

@@ -243,9 +243,7 @@ theorem equivariantIndex_evenToOddIntertwiningMap_gradedTensorSum_of_hermitianDi
       (ContinuousLinearMap.involutive_of_mul_self_eq_one (mapLCompletion_mul_self_eq_one
         ContinuousLinearMap.withLpProdMap_id_neg_mul_self
         ContinuousLinearMap.withLpProdMap_id_neg_mul_self))
-      (isSelfAdjoint_gradedTensorSum ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg
-        ContinuousLinearMap.withLpProdMap_id_neg_mul_self
-        (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb)) hR hF
+      (isSelfAdjoint_gradedTensorSum_of_hermitianDilation hAd hb) hR hF
       (continuous_externalTensorCompletion_withLpProd_apply hπ₀ hπ₁ hρ₀ hρ₁ hπ₀u hπ₁u hρ₀u hρ₁u)
       _ _
       (continuous_prod _ _ (continuous_externalTensor _ _ hkA hkB)
@@ -258,8 +256,8 @@ theorem equivariantIndex_evenToOddIntertwiningMap_gradedTensorSum_of_hermitianDi
       (gradedTensorSumKerOddEquivOfHermitianDilation hA hAd hB hBd hb hc)
       (gradedTensorSumKerOddEquivOfHermitianDilation_externalTensor_prod_apply hA hAd hB hBd hb hc
         hAπ hBρ hπ₀u hπ₁u hρ₀u hρ₁u),
-    equivariantIndex_graphSndIntertwiningMap hAπ hA hAd hπ₀u hπ₁u hFA hπ₀ hπ₁,
-    equivariantIndex_graphSndIntertwiningMap hBρ hB hBd hρ₀u hρ₁u hFB hρ₀ hρ₁,
+    equivariantIndex_graphSndIntertwiningMap hAπ hAd hπ₀u hπ₁u hFA hπ₀ hπ₁,
+    equivariantIndex_graphSndIntertwiningMap hBρ hBd hρ₀u hρ₁u hFB hρ₀ hρ₁,
     contRepRing_of_prod, contRepRing_of_prod]
   simp only [_root_.map_sub, _root_.sub_apply]
   rw [contRepRingExternalTensor_of_ofContRepresentation _ _ hkA hkB,
@@ -352,9 +350,7 @@ theorem equivariantIndex_graphSndIntertwiningMap_of_eq_arrowCongr_externalProduc
     (LinearIsometryEquiv.trans_withLpProdCongr_apply_eq_toLp_neg
       evenOddIsometryCompletion_mapLCompletion_withLpProdMap_id_neg U U')
     (fun _ _ ↦ mapLCompletion_mem_graph_gradedTensorSum_of_hermitianDilation hAd hBd hb hc) _ _ _
-    (isSelfAdjoint_gradedTensorSum ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg
-      ContinuousLinearMap.withLpProdMap_id_neg_mul_self
-      (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb)) hF _ hσ hτ
+    (isSelfAdjoint_gradedTensorSum_of_hermitianDilation hAd hb) hF _ hσ hτ
     (((hπ₀u.externalTensorCompletion hρ₀u).withLpProd
       (hπ₁u.externalTensorCompletion hρ₁u)).of_linearIsometryEquiv_apply_eq U hU)
     (((hπ₁u.externalTensorCompletion hρ₀u).withLpProd

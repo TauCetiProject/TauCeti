@@ -174,6 +174,16 @@ theorem _root_.BialgHom.map_augmentationIdeal_le {k H K : Type*} [CommRing k] [C
     (TauCeti.Bialgebra.AugmentationIdeal k H).map f ≤ TauCeti.Bialgebra.AugmentationIdeal k K :=
   Ideal.map_le_iff_le_comap.2 f.comap_augmentationIdeal.ge
 
+/-- A surjective morphism of bialgebras maps the augmentation ideal onto the augmentation
+ideal. -/
+theorem _root_.BialgHom.map_augmentationIdeal_of_surjective {k H K : Type*} [CommRing k]
+    [CommRing H] [CommRing K] [Bialgebra k H] [Bialgebra k K] {f : H →ₐc[k] K}
+    (hf : Function.Surjective f) :
+    (TauCeti.Bialgebra.AugmentationIdeal k H).map (f : H →+* K) =
+      TauCeti.Bialgebra.AugmentationIdeal k K := by
+  rw [← f.comap_augmentationIdeal]
+  exact Ideal.map_comap_of_surjective (f : H →+* K) hf _
+
 /-- A morphism of algebras `f : H → K` between bialgebras that commutes with the counits maps
 each power of the augmentation ideal into the same power of the augmentation ideal. Besides
 morphisms of bialgebras, this applies to the antipode of a commutative Hopf algebra. -/

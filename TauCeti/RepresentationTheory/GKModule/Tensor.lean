@@ -84,6 +84,7 @@ theorem Hom.toLinearMap_tensor (q : M.Hom M') (r : N.Hom N') :
 theorem Hom.tensor_bijective {q : M.Hom M'} {r : N.Hom N'} (hq : Function.Bijective q)
     (hr : Function.Bijective r) : Function.Bijective (q.tensor r) := by
   rw [← Hom.coe_toLieModuleHom, ← LieModuleHom.coe_toLinearMap, Hom.toLinearMap_tensor]
+  rw [← Hom.coe_toLieModuleHom, ← LieModuleHom.coe_toLinearMap] at hq hr
   exact TensorProduct.map_bijective hq hr
 
 @[simp]
