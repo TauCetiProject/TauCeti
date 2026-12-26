@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.HyperplaneArrangement.Basic
-import Mathlib.Data.Nat.Choose.Sum
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 import TauCeti.Data.Finset.Basic
 
