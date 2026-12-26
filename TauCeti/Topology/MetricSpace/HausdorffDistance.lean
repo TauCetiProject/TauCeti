@@ -95,6 +95,13 @@ open scoped ENNReal NNReal
 
 namespace Metric
 
+/-- Distance to a preimage under a surjective isometry equals distance to the original set
+from the image point. -/
+theorem infDist_preimage {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
+    {f : X → Y} (hf : Isometry f) (hs : Function.Surjective f) {z : X} {s : Set Y} :
+    infDist z (f ⁻¹' s) = infDist (f z) s := by
+  rw [← infDist_image (x := z) (t := f ⁻¹' s) hf, Set.image_preimage_eq _ hs]
+
 /-- The distance from the center to a nonempty sphere is its radius. -/
 @[simp]
 theorem infDist_center_sphere {X : Type*} [PseudoMetricSpace X] {c : X} {r : ℝ}
