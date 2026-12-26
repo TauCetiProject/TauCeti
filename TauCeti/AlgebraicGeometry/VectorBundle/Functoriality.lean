@@ -455,6 +455,7 @@ theorem pullbackBaseChangeMapId_def (T : Over B) :
 
 /-- The components of `pullbackBaseChangeMapId` are the transport along `id_T × id_X = id` followed
 by those of the identity comparison of pullback. -/
+@[simp]
 theorem pullbackBaseChangeMapId_hom_app (E : FiniteLocallyFreeSheaf (Limits.pullback T.hom f)) :
     (pullbackBaseChangeMapId f T).hom.app E =
       eqToHom (congrArg (fun g ↦ (pullback g).obj E) (baseChangeMap_id f T)) ≫
@@ -463,6 +464,7 @@ theorem pullbackBaseChangeMapId_hom_app (E : FiniteLocallyFreeSheaf (Limits.pull
 
 /-- The inverse components of `pullbackBaseChangeMapId` are those of the inverse identity comparison
 of pullback, followed by the transport along `id = id_T × id_X`. -/
+@[simp]
 theorem pullbackBaseChangeMapId_inv_app (E : FiniteLocallyFreeSheaf (Limits.pullback T.hom f)) :
     (pullbackBaseChangeMapId f T).inv.app E =
       (pullbackId (Limits.pullback T.hom f)).inv.app E ≫
