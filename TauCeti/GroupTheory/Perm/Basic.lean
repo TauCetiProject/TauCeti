@@ -16,6 +16,7 @@ import Mathlib.GroupTheory.Perm.Fin
 import Mathlib.GroupTheory.Perm.ViaEmbedding
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FinCases
+import TauCeti.Algebra.BigOperators.Module
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
 /-!
@@ -863,12 +864,13 @@ theorem sum_sign_smul_sum_sign_smul_eq_card_nsmul {β M : Type*} [Fintype β] [D
     (T : Perm α → M) :
     ∑ σ : Perm α, sign σ • ∑ τ : Perm β, sign τ • T (σ * ext τ) =
       Fintype.card (Perm β) • ∑ σ : Perm α, sign σ • T σ := by
-  rw [← Finset.card_univ, ← Finset.sum_const]
-  simp_rw [Finset.smul_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun τ _ => ?_
-  refine Fintype.sum_equiv (Equiv.mulRight (ext τ)) _ _ fun σ => ?_
-  rw [Equiv.coe_mulRight, sign_mul, hext, mul_smul, smul_comm]
+  have h (τ : Perm β) : (Units.coeHom ℤ).comp sign (ext τ)⁻¹ * (sign τ : ℤ) = 1 := by
+    simp [hext, ← Units.val_mul]
+  refine (sum_map_smul_sum_smul_mul_right ((Units.coeHom ℤ).comp sign) .univ ext
+    (fun τ ↦ (sign τ : ℤ)) T fun _ ↦ .all _ _).trans ?_
+  rw [Finset.sum_congr rfl fun τ _ ↦ h τ, Finset.sum_const, Finset.card_univ, nsmul_one,
+    natCast_zsmul]
+  rfl
 
 /-- Expansion of a signed sum over the permutations of `Fin (n + 1)` along the slot that receives
 the first entry: rearranging `Fin.cons x w` by all permutations is the same as inserting `x` at
