@@ -425,10 +425,10 @@ private lemma tendsto_inv_mul_sum_Icc_re_of_nonneg {u : ℕ → ℂ} {U : ℂ �
   simp [a, Nat.one_le_iff_ne_zero.mp (Finset.mem_Icc.mp hn).1]
 
 /-- If `(∑_{1 ≤ n ≤ x} f n) / x → A` as `x → ∞`, then
-`(S_f (b * x) - S_f (a * x)) / x → A * (b - a)` for all `0 ≤ a ≤ b`. -/
+`(S_f (b * x) - S_f (a * x)) / x → A * (b - a)` for all `0 ≤ a` and `0 ≤ b`. -/
 private lemma tendsto_summatory_sub_div_of_tendsto_sum_Icc_div {f : ℕ → ℂ} {A : ℂ} {a b : ℝ}
     (h : Tendsto (fun x : ℝ ↦ (∑ n ∈ Finset.Icc 1 ⌊x⌋₊, f n) / x) atTop (𝓝 A))
-    (ha : 0 ≤ a) (hab : a ≤ b) :
+    (ha : 0 ≤ a) (hb : 0 ≤ b) :
     Tendsto (fun x : ℝ ↦
       (TauCeti.summatory (fun n : ℕ ↦ n) (fun n ↦ if n = 0 then 0 else f n) (b * x) -
         TauCeti.summatory (fun n : ℕ ↦ n) (fun n ↦ if n = 0 then 0 else f n) (a * x)) / x)
@@ -452,7 +452,7 @@ private lemma tendsto_summatory_sub_div_of_tendsto_sum_Icc_div {f : ℕ → ℂ}
         mul_div_mul_right _ _ hc0]
   have hsub : A * ((b - a : ℝ) : ℂ) = A * (b : ℂ) - A * (a : ℂ) := by push_cast; ring
   rw [hsub]
-  exact ((hscale (ha.trans hab)).sub (hscale ha)).congr fun x ↦ (sub_div _ _ _).symm
+  exact ((hscale hb).sub (hscale ha)).congr fun x ↦ (sub_div _ _ _).symm
 
 /-- **Sharp-cutoff Wiener--Ikehara theorem for complex coefficients under a majorant.** Let
 `‖f n‖ ≤ g n` for all `n ≠ 0` and a majorant `g : ℕ → ℝ` whose Dirichlet series is summable on
@@ -536,7 +536,7 @@ theorem wienerIkehara_interval {f : ℕ → ℂ} {g : ℕ → ℝ} {G H : ℂ �
         TauCeti.summatory (fun n : ℕ ↦ n) (fun n ↦ if n = 0 then 0 else f n) (a * x)) / x)
       atTop (𝓝 (A * ((b - a : ℝ) : ℂ))) :=
   tendsto_summatory_sub_div_of_tendsto_sum_Icc_div
-    (wienerIkehara_of_norm_le hfg hgsum hH hH' hG hG') ha hab
+    (wienerIkehara_of_norm_le hfg hgsum hH hH' hG hG') ha (ha.trans hab)
 
 /-- **Sharp-cutoff Wiener--Ikehara theorem for bounded complex coefficients.** If `‖f n‖ ≤ M` for
 all `n ≠ 0` and `G s = LSeries f s - A / (s - 1)` is continuous on `Re s ≥ 1`, then
@@ -558,18 +558,18 @@ theorem wienerIkehara_of_norm_le_const {f : ℕ → ℂ} {G : ℂ → ℂ} {A : 
 
 /-- **Interval Wiener--Ikehara theorem for bounded complex coefficients.** If `‖f n‖ ≤ M` for all
 `n ≠ 0` and `G` is continuous on `Re s ≥ 1` with `G s = LSeries f s - A / (s - 1)` on `Re s > 1`,
-then for all `0 ≤ a ≤ b`, `(S_f (b x) - S_f (a x)) / x → A (b - a)` as `x → ∞`. -/
+then for all `0 ≤ a` and `0 ≤ b`, `(S_f (b x) - S_f (a x)) / x → A (b - a)` as `x → ∞`. -/
 theorem wienerIkehara_interval_of_norm_le_const {f : ℕ → ℂ} {G : ℂ → ℂ} {A : ℂ} {M a b : ℝ}
     (hM : ∀ n ≠ 0, ‖f n‖ ≤ M)
     (hG : ContinuousOn G {s : ℂ | 1 ≤ s.re})
     (hG' : ∀ s : ℂ, 1 < s.re → G s = LSeries f s - A / (s - 1))
-    (ha : 0 ≤ a) (hab : a ≤ b) :
+    (ha : 0 ≤ a) (hb : 0 ≤ b) :
     Tendsto (fun x : ℝ ↦
       (TauCeti.summatory (fun n : ℕ ↦ n) (fun n ↦ if n = 0 then 0 else f n) (b * x) -
         TauCeti.summatory (fun n : ℕ ↦ n) (fun n ↦ if n = 0 then 0 else f n) (a * x)) / x)
       atTop (𝓝 (A * ((b - a : ℝ) : ℂ))) :=
   tendsto_summatory_sub_div_of_tendsto_sum_Icc_div
-    (wienerIkehara_of_norm_le_const hM hG hG') ha hab
+    (wienerIkehara_of_norm_le_const hM hG hG') ha hb
 
 end Interval
 
