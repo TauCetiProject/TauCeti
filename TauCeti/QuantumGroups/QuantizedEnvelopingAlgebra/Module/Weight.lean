@@ -66,6 +66,10 @@ these classes are closed under quotients and direct sums, and under submodules.
 * `TauCeti.QuantizedEnvelopingAlgebra.list_prod_f_smul_mem_weightSpace`,
   `TauCeti.QuantizedEnvelopingAlgebra.list_prod_quantumDividedPower_f_smul_mem_weightSpace`: a word
   in the `Fᵢ`, or in their divided powers, lowers the weight by the weight of the word.
+* `TauCeti.QuantizedEnvelopingAlgebra.f_smul_quantumDividedPower_f_smul`,
+  `TauCeti.QuantizedEnvelopingAlgebra.simpleK_smul_quantumDividedPower_f_smul`:
+  `Fᵢ Fᵢ^(n) m = [n + 1] Fᵢ^(n+1) m` for every `m`, when `[n + 1] ≠ 0`, and
+  `Kᵢ Fᵢ^(n) m = qᵢ^(⟨λ, hᵢ⟩ - 2n) Fᵢ^(n) m` for `m ∈ M_λ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_smul_f_pow_succ_smul`: `EᵢFᵢⁿ⁺¹` on `M_λ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.iSupIndep_weightSpace`: for generic `q` the weight spaces
   are independent; `IsTypeOneWeightModule.isInternal_weightSpace`: a type-1 weight module is their
@@ -353,6 +357,25 @@ theorem simpleKInv_smul_of_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightS
     simpleKInv D q i • m = (q ^ D.symmetrizer i) ^ (-D.pairing lam (D.coroot i)) • m := by
   rw [simpleKInv_def, mem_weightSpace.mp hm, D.simpleTorus_def, map_neg, map_nsmul, nsmul_eq_mul,
     ← zpow_natCast, ← zpow_mul, mul_neg]
+
+/-- `Fᵢ Fᵢ^(n) m = [n + 1]_d Fᵢ^(n+1) m` for every vector `m` of a module, where the divided powers
+are those for a parameter `d` with `[n + 1]_d ≠ 0`. -/
+theorem f_smul_quantumDividedPower_f_smul (i : ι) {d : K} {n : ℕ}
+    (hn : quantumInteger d ((n : ℤ) + 1) ≠ 0) (m : M) :
+    f D q i • quantumDividedPower d (f D q i) n • m =
+      quantumInteger d ((n : ℤ) + 1) • quantumDividedPower d (f D q i) (n + 1) • m := by
+  rw [quantumDividedPower_succ, smul_assoc, smul_inv_smul₀ hn, mul_smul]
+
+/-- `Kᵢ` acts on `Fᵢ^(n) m`, for `m ∈ M_λ`, by `qᵢ^(⟨λ, hᵢ⟩ - 2n)`. The divided powers may be those
+for any parameter `d`. -/
+theorem simpleK_smul_quantumDividedPower_f_smul {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam)
+    (i : ι) (n : ℕ) (d : K) :
+    simpleK D q i • quantumDividedPower d (f D q i) n • m =
+      (q ^ D.symmetrizer i) ^ (D.pairing lam (D.coroot i) - 2 * n) •
+        quantumDividedPower d (f D q i) n • m := by
+  rw [simpleK_smul_of_mem_weightSpace (quantumDividedPower_f_smul_mem_weightSpace hm i n d) i]
+  congr 2
+  simp [mul_comm]
 
 /-- When `⟨λ, hᵢ⟩ = 0`, the simple-coroot binomial `[Kᵢ; 0 choose n + 1]` kills `M_λ`. -/
 theorem simpleToralBinomial_succ_smul_eq_zero_of_coweight_eq_zero {lam : X} {m : M}
