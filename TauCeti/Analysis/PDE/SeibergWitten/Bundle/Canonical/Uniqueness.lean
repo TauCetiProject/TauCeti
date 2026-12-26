@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Solution
 import TauCeti.Analysis.InnerProductSpace.UnitVector
-import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Dirac
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CliffordProjection
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.ProjectedCurvature
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.Rigidity
@@ -433,8 +432,7 @@ private theorem inner_kahlerTwoForm_neg_mextDeriv_div_two_eq (hA₀ : IsConnecti
 
 /-- On a compact manifold the curvature of a connection and the scalar curvature are bounded. -/
 private theorem exists_norm_curvature_le (hA₀ : IsConnectionForm A') :
-    ∃ K, 0 ≤ K ∧ ∀ x : B, ‖F♯[hA₀, x]‖ ≤ K ∧
-      |(leviCivitaConnection IB B).scalarCurvature x| ≤ K := by
+    ∃ K, ∀ x : B, ‖F♯[hA₀, x]‖ ≤ K ∧ |(leviCivitaConnection IB B).scalarCurvature x| ≤ K := by
   have : IsManifold IB (∞ + 1) B := by simpa using (inferInstance : IsManifold IB ∞ B)
   have h₁ : Continuous fun x : B ↦ ‖F♯[hA₀, x]‖ := by
     simp only [← ContinuousAlternatingMap.sqrt_alternatingFormInner_self]
@@ -446,9 +444,8 @@ private theorem exists_norm_curvature_le (hA₀ : IsConnectionForm A') :
     hS.continuous.abs
   obtain ⟨K₁, hK₁⟩ := (isCompact_range h₁).bddAbove
   obtain ⟨K₂, hK₂⟩ := (isCompact_range h₂).bddAbove
-  exact ⟨max (max K₁ K₂) 0, le_max_right _ _, fun x ↦
-    ⟨(hK₁ ⟨x, rfl⟩).trans ((le_max_left _ _).trans (le_max_left _ _)),
-      (hK₂ ⟨x, rfl⟩).trans ((le_max_right _ _).trans (le_max_left _ _))⟩⟩
+  exact ⟨max K₁ K₂, fun x ↦
+    ⟨(hK₁ ⟨x, rfl⟩).trans (le_max_left _ _), (hK₂ ⟨x, rfl⟩).trans (le_max_right _ _)⟩⟩
 
 omit [CompactSpace B] in
 /-- A bound for the curvatures bounds the zeroth-order term `R`. -/
@@ -477,7 +474,7 @@ private theorem norm_sq_le_of_isSolution (hA₀ : IsConnectionForm A')
       (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
         (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂).P))
       (EuclideanSpace ℝ (Fin 1)) 1}
-    (hA₁ : IsConnectionForm A₁) {t K : ℝ} (ht : 0 < t) (hK₀ : 0 ≤ K)
+    (hA₁ : IsConnectionForm A₁) {t K : ℝ} (ht : 0 < t)
     (hK : ∀ x : B, ‖F♯[hA₀, x]‖ ≤ K ∧ |(leviCivitaConnection IB B).scalarCurvature x| ≤ K)
     {χ : ∀ y, W⁺ y}
     (hχ : ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
@@ -487,6 +484,7 @@ private theorem norm_sq_le_of_isSolution (hA₀ : IsConnectionForm A')
       SpinCStructure.quadraticTwoForm o hQ b ρ hρ 𝔰 x (t • χ x) +
         canonicalPerturbation hj hJ₀ hF e h₀ h₂ o b hA₀ (t ^ 2) x) (x : B) :
     ‖χ x‖ ^ 2 ≤ 1 + 4 * K / t ^ 2 := by
+  have hK₀ : 0 ≤ K := (norm_nonneg _).trans (hK x).1
   have hη (y : B) : 2 * √2 * ‖canonicalPerturbation hj hJ₀ hF e h₀ h₂ o b hA₀ (t ^ 2) y‖ -
       (leviCivitaConnection IB B).scalarCurvature y ≤ t ^ 2 + 4 * K := by
     have hJx (v : TangentSpace IB y) :
@@ -524,12 +522,10 @@ include hJV hu hu₁ hA hW he in
 `dα + i θ α = 0`, for `α = ⟪u₀, χ⟫`. -/
 private theorem eq_inner_smul_and_norm_inner_eq_one_of_isSolution
     (hω : (j.kahlerTwoForm hj).IsClosed) (θ : SmoothForm IB B ℝ 1) {t K c₀ c : ℝ} (ht : 0 < t)
-    (hK₀ : 0 ≤ K)
     (hK : ∀ x : B, ‖F♯[hA.isConnectionForm, x]‖ ≤ K ∧
       |(leviCivitaConnection IB B).scalarCurvature x| ≤ K)
     (hc₀ : ∀ x, ‖∇⁺[A'] 𝔲[u] x‖ ≤ c₀) (hc : 4 * finrank ℝ EB * c₀ + K ≤ c)
-    (hcE : finrank ℝ EB ≤ c) (hr8 : 8 ≤ t ^ 2) (hcr : 16 * c ≤ t ^ 2)
-    (hrK : 2 * c ^ 2 * (16 * c ^ 2 + 4 * K) ≤ t ^ 2) {χ : ∀ y, W⁺ y}
+    (hcE : finrank ℝ EB ≤ c) (hrK : 2 * c ^ 2 * (16 * c ^ 2 + 4 * K) ≤ t ^ 2) {χ : ∀ y, W⁺ y}
     (hχ : ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
       (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (χ y)))
     (hA₁ : IsConnectionForm (A' +ᵢ ((2 : ℝ) • θ)))
@@ -572,19 +568,19 @@ private theorem eq_inner_smul_and_norm_inner_eq_one_of_isSolution
     (fun y ↦ by simp [zerothOrder, smul_comm Complex.I])
     (roughLaplacian_canonicalSpinor_add_eq_zero hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hA hW he
       hω) hc₀ (fun y ↦ norm_zerothOrder_le hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hA.isConnectionForm
-        (hK y).1 (hK y).2) hc hcE hr8 hcr (by positivity) hrK
+        (hK y).1 (hK y).2) hc hcE (by linarith [(norm_nonneg _).trans (hK x).1]) hrK
     (Complex.reCLM.contDiff.contMDiff.comp hα) (Complex.imCLM.contDiff.contMDiff.comp hα) hβ
-    (fun y ↦ (hαβ y).1) (fun y ↦ (hαβ y).2)
-    (fun y ↦ (hαs y).trans_le (norm_inner_sq_le (hun y) (norm_sq_le_of_isSolution hj hJ₀ hF e h₀ h₂
-      o hQ b ρ hρ hW hA.isConnectionForm hA₁ ht hK₀ hK hχ hD hcurv y)))
-    (fun y ↦ ?_) (fun y ↦ ?_) (fun y ↦ ?_) x
+    (fun y ↦ (hαβ y).1) (fun y ↦ (hαβ y).2) (fun y ↦ (hαs y).trans_le (norm_inner_sq_le (hun y)
+      (norm_sq_le_of_isSolution hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hW hA.isConnectionForm hA₁ ht hK hχ hD
+        hcurv y))) (fun y ↦ ?_) (fun y ↦ ?_) (fun y ↦ ?_) x
   · exact ⟨sub_eq_zero.1 hvac.1, (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1
       ((hαs x).symm.trans hvac.2.1), hvac.2.2⟩
   · rw [hsp', hsp]
     exact roughLaplacian_add_eq_zero_of_isSolution hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hA hW he
       θ ht hχ hA₁ hD (hcurv y)
   · rw [← covariantDerivative_translate hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ (hs := hs) (A' := A') θ]
-    exact hA.norm_covariantDBar_le hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hW he hω θ hα hβ
+    exact hA.norm_covariantDBar_le hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hW he hω θ
+      ((hα y).mdifferentiableAt (by simp)) ((hβ y).mdifferentiableAt (by simp))
       (fun y ↦ re_smul_add_im_smul_add_sub (α y) (χ y) (𝔲[u] y))
       ((smul_eq_zero.1 ((SpinCStructure.halfSpinorDiracOperator_const_smul _ _ _ _ _ _ t
         ((hχ y).mdifferentiableAt (by simp))).symm.trans (hD y))).resolve_left ht.ne')
@@ -606,12 +602,10 @@ include hJV hu hu₁ hA hW he in
 /-- A solution `(A₀ + 2 i θ, t χ)` at large `t²` is a gauge transform of `(A₀, t u₀)`. -/
 private theorem exists_gauge_of_isSolution
     (hω : (j.kahlerTwoForm hj).IsClosed) (θ : SmoothForm IB B ℝ 1) {t K c₀ c : ℝ} (ht : 0 < t)
-    (hK₀ : 0 ≤ K)
     (hK : ∀ x : B, ‖F♯[hA.isConnectionForm, x]‖ ≤ K ∧
       |(leviCivitaConnection IB B).scalarCurvature x| ≤ K)
     (hc₀ : ∀ x, ‖∇⁺[A'] 𝔲[u] x‖ ≤ c₀) (hc : 4 * finrank ℝ EB * c₀ + K ≤ c)
-    (hcE : finrank ℝ EB ≤ c) (hr8 : 8 ≤ t ^ 2) (hcr : 16 * c ≤ t ^ 2)
-    (hrK : 2 * c ^ 2 * (16 * c ^ 2 + 4 * K) ≤ t ^ 2) {χ : ∀ y, W⁺ y}
+    (hcE : finrank ℝ EB ≤ c) (hrK : 2 * c ^ 2 * (16 * c ^ 2 + 4 * K) ≤ t ^ 2) {χ : ∀ y, W⁺ y}
     (hχ : ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
       (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (χ y)))
     (hA₁ : IsConnectionForm (A' +ᵢ ((2 : ℝ) • θ)))
@@ -622,7 +616,7 @@ private theorem exists_gauge_of_isSolution
     ∃ v : C^∞⟮IB, B; 𝓡 1, Circle⟯, (2 : ℝ) • θ = (-2 : ℝ) • v.circleLogDeriv ∧
       ∀ x, χ x = (v x : ℂ) • 𝔲[u] x := by
   have hvac := eq_inner_smul_and_norm_inner_eq_one_of_isSolution hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV
-    hu hu₁ hA hW he hω θ ht hK₀ hK hc₀ hc hcE hr8 hcr hrK hχ hA₁ hD hcurv
+    hu hu₁ hA hW he hω θ ht hK hc₀ hc hcE hrK hχ hA₁ hD hcurv
   -- The coefficient `α = ⟪u₀, χ⟫` is the gauge transformation.
   obtain ⟨v, hv, hθv⟩ :=
     CovariantDerivative.exists_coe_eq_and_circleLogDeriv_eq_neg_of_trivial_addOneForm_eq_zero
@@ -657,13 +651,12 @@ theorem IsCanonicalConnection.exists_forall_ge_exists_gauge_eq
           canonicalPerturbation hj hJ₀ hF e h₀ h₂ o b hA.isConnectionForm r x) →
       ∃ v : C^∞⟮IB, B; 𝓡 1, Circle⟯, A₁ = A' +ᵢ ((-2 : ℝ) • v.circleLogDeriv) ∧
         ∀ x, ψ x = (v x : ℂ) • ((√r : ℝ) : ℂ) • 𝔲[u] x := by
-  obtain ⟨K, hK₀, hK⟩ := exists_norm_curvature_le hj hJ₀ hF e h₀ h₂ hA.isConnectionForm
+  obtain ⟨K, hK⟩ := exists_norm_curvature_le hj hJ₀ hF e h₀ h₂ hA.isConnectionForm
   obtain ⟨c₀, hc₀⟩ :=
     exists_norm_covariantDerivative_canonicalSpinor_le hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hA
   set c : ℝ := max (4 * finrank ℝ EB * c₀ + K) (finrank ℝ EB)
-  refine ⟨max (max 8 (16 * c)) (2 * c ^ 2 * (16 * c ^ 2 + 4 * K)),
-    fun r hr A₁ hA₁ ψ hψ hD hcurv ↦ ?_⟩
-  obtain ⟨⟨hr8, hcr⟩, hrK⟩ := (max_le_iff.trans (and_congr_left' max_le_iff)).1 hr
+  refine ⟨max 1 (2 * c ^ 2 * (16 * c ^ 2 + 4 * K)), fun r hr A₁ hA₁ ψ hψ hD hcurv ↦ ?_⟩
+  obtain ⟨hr1, hrK⟩ := max_le_iff.1 hr
   -- Normalize: `r = t²`, `A₁ = A₀ + 2 i θ` and `ψ = t χ`.
   obtain ⟨t, ht, rfl⟩ : ∃ t : ℝ, 0 < t ∧ t ^ 2 = r :=
     ⟨√r, Real.sqrt_pos.2 (by linarith), Real.sq_sqrt (by linarith)⟩
@@ -675,7 +668,7 @@ theorem IsCanonicalConnection.exists_forall_ge_exists_gauge_eq
   have hχ := hψ.const_smul_section (a := t⁻¹)
   rw [inv_smul_smul₀ ht.ne'] at hχ
   obtain ⟨v, hθv, hv⟩ := exists_gauge_of_isSolution hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hA hW
-    he hω θ ht hK₀ hK hc₀ (le_max_left _ _) (le_max_right _ _) hr8 hcr hrK hχ hA₁ hD hcurv
+    he hω θ ht hK hc₀ (le_max_left _ _) (le_max_right _ _) hrK hχ hA₁ hD hcurv
   refine ⟨v, by rw [hθv], fun x ↦ ?_⟩
   rw [Real.sqrt_sq ht.le, smul_comm, ← hv, Pi.smul_apply, RCLike.real_smul_eq_coe_smul (K := ℂ),
     RCLike.ofReal_eq_complex_ofReal]

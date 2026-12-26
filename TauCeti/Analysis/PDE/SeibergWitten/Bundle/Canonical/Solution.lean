@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvatu
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Pairing
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.UnitSection
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Dirac
-import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CliffordProjection
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Circle
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Metric
 import TauCeti.Geometry.Manifold.VectorBundle.Complexification
@@ -343,19 +342,19 @@ omit [IB.Boundaryless] in
 include hJV hu hu₁ in
 /-- **The projected Dirac equation of the canonical connection**: `|∂bar_θ α| ≤ |∇_A β|`. Let the
 Kähler form of `(B, j)` be closed, `A₀` the canonical connection and `A = A₀ + 2 i θ` for a real
-one-form `θ`. If `χ = α u₀ + β` solves `D⁺_A χ = 0` at `x`, for a smooth `α : B → ℂ` and a smooth
-section `β` of `W⁺`, then the antiholomorphic derivative of `α` for the connection `d + i θ` on the
-trivial line is bounded at `x` by the covariant derivative of `β` for the `Spinᶜ` connection of
-`A`. -/
+one-form `θ`. If `χ = α u₀ + β` solves `D⁺_A χ = 0` at `x`, for a function `α : B → ℂ` and a section
+`β` of `W⁺` that are differentiable at `x`, then the antiholomorphic derivative of `α` for the
+connection `d + i θ` on the trivial line is bounded at `x` by the covariant derivative of `β` for
+the `Spinᶜ` connection of `A`. -/
 theorem IsCanonicalConnection.norm_covariantDBar_le
     (hA : IsCanonicalConnection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ u hs A')
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (he : (e.map b.repr.symm).toBasis.orientation = o)
     (hω : (j.kahlerTwoForm hj).IsClosed) (θ : SmoothForm IB B ℝ 1)
-    {α : B → ℂ} (hα : ContMDiff IB 𝓘(ℝ, ℂ) ∞ α) {β : ∀ y, W⁺ y}
-    (hβ : ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
-      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (β y))) {χ : ∀ y, W⁺ y}
-    (hχ : ∀ y, (α y).re • 𝔲[u] y + (α y).im • Complex.I • 𝔲[u] y + β y = χ y) {x : B}
+    {x : B} {α : B → ℂ} (hα : MDifferentiableAt IB 𝓘(ℝ, ℂ) α x) {β : ∀ y, W⁺ y}
+    (hβ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1))
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (β y)) x) {χ : ∀ y, W⁺ y}
+    (hχ : ∀ y, (α y).re • 𝔲[u] y + (α y).im • Complex.I • 𝔲[u] y + β y = χ y)
     (hD : D⁺[A' +ᵢ ((2 : ℝ) • θ)] χ x = 0) :
     ‖(CovariantDerivative.addOneForm (CovariantDerivative.trivial (I := IB) (M := B) ℂ)
       (CovariantDerivative.smulRightOneForm θ (Trivial.complexStructure B))).covariantDBar
@@ -375,12 +374,11 @@ theorem IsCanonicalConnection.norm_covariantDBar_le
     ρ hρ hJV hu hs A' (leviCivitaConnection IB B) hW he hu₁
     (isMetricCompatible_leviCivitaConnection IB) hA.isConnectionForm htor hJT hφ hφJ hdφ
     (hA.phaseForm_eq_zero x) θ (f := fun y ↦ (α y).re) (g := fun y ↦ (α y).im)
-    (Complex.reCLM.contDiff.contMDiff.comp hα x |>.mdifferentiableAt (by simp))
-    (Complex.imCLM.contDiff.contMDiff.comp hα x |>.mdifferentiableAt (by simp))
-    ((hβ x).mdifferentiableAt (by simp)) hD (L := L) (fun w ↦ ?_) (fun w ↦ ?_) e').trans
-      (le_of_eq ?_)
+    (Complex.reCLM.differentiableAt.mdifferentiableAt.comp x hα)
+    (Complex.imCLM.differentiableAt.mdifferentiableAt.comp x hα) hβ hD (L := L)
+    (fun w ↦ ?_) (fun w ↦ ?_) e').trans (le_of_eq ?_)
   · exact CovariantDerivative.trivial_addOneForm_smulRightOneForm_complexStructure_apply_eq_mk θ
-      ((hα x).mdifferentiableAt (by simp)) w
+      hα w
   · rw [CovariantDerivative.covariantDBar_trivial_addOneForm_smulRightOneForm_apply, hL, hL]
     simp
   · rw [CovariantDerivative.innerCovariantDerivative_eq_sum _ _ _ _ e']

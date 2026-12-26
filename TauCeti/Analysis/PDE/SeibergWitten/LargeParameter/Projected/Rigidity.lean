@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.CanonicalPair
 public import TauCeti.Analysis.PDE.SeibergWitten.VacuumRigidity
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.Trivial
-import TauCeti.Geometry.Manifold.Riemannian.Codifferential.AlmostKahler
 
 /-!
 # Rigidity of the projected Seiberg–Witten equations on the trivial line
@@ -35,10 +34,9 @@ and the dimension, then the solution is the vacuum: `β = 0`, `|α| = 1` and `�
 The curvature `-dθ` of the trivial line is exact, so its pairing with `[ω]` vanishes, and the
 rigidity theorem
 `TauCeti.SeibergWitten.`
-`norm_eq_zero_and_norm_eq_one_and_poincarePairing_eq_zero_of_poincarePairing_nonpos`
-applies. Its hypotheses are the differential inequality for `|β|²`, which is
-`neg_laplaceBeltrami_norm_sq_div_two_add_le_complement_of_roughLaplacian_add_eq_zero`, and the
-Kähler identity `∫ |∇_θ α|² = 2 ∫ |∂bar_θ α|² + ∫ ⟨ω, -dθ⟩ |α|²`.
+`cov_eq_zero_and_norm_eq_one_of_poincarePairing_kahlerTwoForm_nonpos`
+applies to it. The differential inequality for `|β|²` among its hypotheses is
+`neg_laplaceBeltrami_norm_sq_div_two_add_le_complement_of_roughLaplacian_add_eq_zero`.
 
 ## References
 
@@ -82,7 +80,7 @@ private theorem norm_eq_zero_and_norm_eq_one_of_trivial
     (o : Manifold.Orientation I M (Fin (2 + 2))) {j : SmoothAlmostComplexStructure I M}
     (hjo : j.IsCompatibleOrientation o)
     (hω : (j.kahlerTwoForm hjo.inner_apply_apply).IsClosed)
-    (hcE : finrank ℝ E ≤ c) (hr8 : 8 ≤ r) (hcr : 16 * c ≤ r) (hK₁ : 0 ≤ K₁)
+    (hcE : finrank ℝ E ≤ c) (hK₁ : 0 ≤ K₁)
     (hrK : 2 * c ^ 2 * (16 * c ^ 2 + K₁) ≤ r) {α : M → ℂ} (hα : ContMDiff I 𝓘(ℝ, ℂ) ∞ α)
     (hβ : ContMDiff I 𝓘(ℝ) 2 fun x ↦ ‖β x‖ ^ 2) {Dβ : M → ℝ} (hDβ : Continuous Dβ)
     (hsup : ∀ x, ‖α x‖ ^ 2 ≤ 1 + K₁ / r)
@@ -96,54 +94,44 @@ private theorem norm_eq_zero_and_norm_eq_one_of_trivial
     ‖β x‖ = 0 ∧ ‖α x‖ = 1 ∧ (∇ₗ[θ]) α x = 0 := by
   let _ : MeasurableSpace M := borel M
   have : BorelSpace M := ⟨rfl⟩
-  have hαs : ContMDiff I (I.prod 𝓘(ℝ, ℂ)) ∞
-      (fun y ↦ TotalSpace.mk' ℂ (E := Trivial M ℂ) y (α y)) :=
-    Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, hα⟩
-  have hc0 : 0 ≤ c := (Nat.cast_nonneg _).trans hcE
-  have hω' := (SmoothForm.isClosed_def _).1 hω
+  -- `c ≥ dim M = 4`, so the bound on `r` gives `r ≥ 32 c⁴`, above `8` and `16 c`.
+  have hc4 : 4 ≤ c := by
+    have h : finrank ℝ E = 4 := by simpa using o.card_eq.symm
+    rw [h] at hcE
+    exact_mod_cast hcE
+  have hc3 : 64 ≤ c ^ 3 := by nlinarith [pow_le_pow_left₀ (by norm_num) hc4 3]
+  have hr4 : 2048 * c ≤ r := by nlinarith [mul_nonneg (sq_nonneg c) hK₁]
   -- `F = -dθ` is exact, so its pairing with `[ω]` vanishes.
   set G : SmoothForm I M ℝ 2 := mextDerivₗ I 1 (-θ)
   have hGe : G ∈ exactForms I M 2 := by rw [exactForms_succ]; exact ⟨_, rfl⟩
-  have hG : G ∈ closedForms I M 2 := exactForms_le_closedForms I 2 hGe
-  have hGv (y : M) : G.val y = -mextDeriv θ.val y := by simp [G, mextDerivₗ_apply]
-  have hG₀ : deRhamCohomology.mk I 2 ⟨G, hG⟩ = 0 := (deRhamCohomology.mk_eq_zero_iff I 2 _).2 hGe
-  -- The Kähler identity `∫ |∇_θ α|² = 2 ∫ |∂bar_θ α|² + ∫ ⟨ω, -dθ⟩ |α|²`.
-  have hkahler := (isHermitianLine_trivial_addOneForm_smulRightOneForm θ
-    ).integral_innerCovariantDerivative_add_integral_eq_two_mul_integral o hjo
-      (Subtype.ext (by rw [mextDerivₗ_apply]; exact hω')) hαs
-  rw [lineCurvatureForm_trivial_addOneForm_smulRightOneForm] at hkahler
-  have hsq {a : ℝ} (ha : 0 ≤ a) : ‖√a‖ ^ 2 = a := by
-    rw [Real.norm_eq_abs, sq_abs, Real.sq_sqrt ha]
-  have key := norm_eq_zero_and_norm_eq_one_and_poincarePairing_eq_zero_of_poincarePairing_nonpos
-    (α := α) (β := β) (Dα := fun x ↦ √((∇ₗ[θ]).innerCovariantDerivative α α x)) (Dβ := Dβ)
-    (Dbar := fun x ↦ √(((∇ₗ[θ]).covariantDBar (Trivial.complexStructure M) j α x
-      ).hilbertSchmidtInner ((∇ₗ[θ]).covariantDBar (Trivial.complexStructure M) j α x)))
-    (F := G) (c := c) o hr8 hcr hK₁ hrK (hα.continuous.norm.pow 2) hβ ?_ (hDβ.norm.pow 2) hsup
-    (fun y ↦ ?_) (fun y ↦ ?_) ((mem_compactlySupportedClosedForms I).2
-      ⟨(mem_compactlySupportedForms I).2 (HasCompactSupport.of_compactSpace _),
-        (mem_closedForms I _).2 hω'⟩)
-    (SmoothForm.mem_selfDualForms.2 hjo.hodgeStar_kahlerTwoForm) hG
-    (fun y ↦ by rw [hGv]; exact hcurv y) ?_ (by rw [hG₀]; simp)
-  · obtain ⟨h₁, -, h₂, h₃⟩ := key.1 x
-    rw [norm_eq_zero, Real.sqrt_eq_zero (innerCovariantDerivative_self_nonneg _ α x)] at h₁
-    exact ⟨h₂, h₃, (innerCovariantDerivative_self_eq_zero_iff _ α x).1 h₁⟩
-  · simp only [norm_sqrt_innerCovariantDerivative_self_sq]
-    exact ((∇ₗ[θ]).contMDiff_innerCovariantDerivative hαs hαs).continuous
-  · rw [Real.norm_eq_abs, sq_abs, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
+  have hGv : G.val = -mextDeriv θ.val := by ext1 y; simp [G, mextDerivₗ_apply]
+  -- The hypotheses bound operator norms, and the rigidity theorem reads Hilbert–Schmidt norms.
+  have hW' (y : M) : -laplaceBeltrami I (fun y ↦ ‖β y‖ ^ 2) y / 2 + ‖Dβ y‖ ^ 2 +
+      r / 4 * (‖α y‖ ^ 2 + ‖β y‖ ^ 2 + 1) * ‖β y‖ ^ 2 ≤
+        c * ‖β y‖ * (√((∇ₗ[θ]).innerCovariantDerivative α α y) + ‖β y‖) := by
+    rw [Real.norm_eq_abs, sq_abs]
     refine (hW y).trans ?_
     gcongr
     exact norm_le_sqrt_innerCovariantDerivative _ _ _
-  · rw [Real.norm_of_nonneg (Real.sqrt_nonneg _),
-      ContinuousLinearMap.hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm,
+  have hdirac' (y : M) : √(((∇ₗ[θ]).covariantDBar (Trivial.complexStructure M) j α y
+      ).hilbertSchmidtInner ((∇ₗ[θ]).covariantDBar (Trivial.complexStructure M) j α y)) ≤
+        c * (‖Dβ y‖ + ‖β y‖) := by
+    rw [ContinuousLinearMap.hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm,
       Real.sqrt_sq (ContinuousLinearMap.hilbertSchmidtNorm_nonneg _)]
     refine (ContinuousLinearMap.hilbertSchmidtNorm_le_sqrt_finrank_mul_norm
-      (E := TangentSpace I y) _).trans (mul_le_mul ?_ ?_ (norm_nonneg _) hc0)
+      (E := TangentSpace I y) _).trans (mul_le_mul ?_ ?_ (norm_nonneg _) (by linarith))
     · exact (Real.sqrt_le_self_iff.2 (by exact_mod_cast Nat.eq_zero_or_pos _)).trans hcE
     · exact (hdirac y).trans ((le_abs_self _).trans (le_add_of_nonneg_right (norm_nonneg _)))
-  · simp only [norm_sqrt_innerCovariantDerivative_self_sq,
-      hsq (ContinuousLinearMap.hilbertSchmidtInner_self_nonneg _), hGv, map_neg, neg_mul,
-      MeasureTheory.integral_neg]
-    linarith
+  obtain ⟨h₁, h₂, -, h₃⟩ := cov_eq_zero_and_norm_eq_one_of_poincarePairing_kahlerTwoForm_nonpos
+    (F := G) o hjo (isHermitianLine_trivial_addOneForm_smulRightOneForm θ) (by linarith)
+    (by linarith) hK₁ hrK (Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, hα⟩) hβ (hDβ.norm.pow 2) hsup
+    hW' hdirac' ((mem_compactlySupportedClosedForms I).2
+      ⟨(mem_compactlySupportedForms I).2 (HasCompactSupport.of_compactSpace _),
+        (mem_closedForms I _).2 ((SmoothForm.isClosed_def _).1 hω)⟩)
+    (by rw [lineCurvatureForm_trivial_addOneForm_smulRightOneForm, hGv])
+    (fun y ↦ by rw [hGv]; exact hcurv y)
+    (by rw [(deRhamCohomology.mk_eq_zero_iff I 2 _).2 hGe]; simp) x
+  exact ⟨h₃, h₂, h₁⟩
 
 /-- **Rigidity of the projected Seiberg–Witten equations on the trivial line.** Let `(M, g, j)` be a
 compact Riemannian four-manifold with an orthogonal almost complex structure, compatible with the
@@ -176,7 +164,7 @@ theorem eq_zero_and_norm_eq_one_of_roughLaplacian_add_eq_zero
     (hcan : ∀ x, cov.roughLaplacian (leviCivitaConnection I M) u x + R x (u x) = 0)
     (hc₀ : ∀ x, ‖cov u x‖ ≤ c₀) (hR : ∀ x, ‖R x‖ ≤ K)
     (hc : 4 * finrank ℝ E * c₀ + K ≤ c) (hcE : finrank ℝ E ≤ c)
-    (hr8 : 8 ≤ r) (hcr : 16 * c ≤ r) (hK₁ : 0 ≤ K₁) (hrK : 2 * c ^ 2 * (16 * c ^ 2 + K₁) ≤ r)
+    (hK₁ : 0 ≤ K₁) (hrK : 2 * c ^ 2 * (16 * c ^ 2 + K₁) ≤ r)
     (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hg : ContMDiff I 𝓘(ℝ) ∞ g) (hβ : CMDiff ∞ (T% β))
     (huβ : ∀ x, ⟪u x, β x⟫ = 0) (hJuβ : ∀ x, ⟪J x (u x), β x⟫ = 0)
     (hsup : ∀ x, f x ^ 2 + g x ^ 2 ≤ 1 + K₁ / r)
@@ -210,7 +198,7 @@ theorem eq_zero_and_norm_eq_one_of_roughLaplacian_add_eq_zero
       θ hcov hJs hJpar hJskew hu hf hg hβ (hJJ y) (hRJ y) (hu₁ y) (huβ y) (hJuβ y) (hc₀ y) (hR y)
       (hcan y) (heq y) (hL y)).trans
       (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hc (norm_nonneg _)) (by positivity))
-  obtain ⟨h₁, h₂, h₃⟩ := norm_eq_zero_and_norm_eq_one_of_trivial θ o hjo hω hcE hr8 hcr hK₁ hrK hα
+  obtain ⟨h₁, h₂, h₃⟩ := norm_eq_zero_and_norm_eq_one_of_trivial θ o hjo hω hcE hK₁ hrK hα
     (β := β) (by simpa only [real_inner_self_eq_norm_sq] using
       (ContMDiff.inner_bundle hβ hβ).of_le (by simp))
     (contMDiff_innerCovariantDerivative (cov.addOneForm (smulRightOneForm θ J)) hβ hβ
