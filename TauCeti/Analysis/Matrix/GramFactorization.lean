@@ -31,7 +31,8 @@ Gram matrix is the dimension of the span of its vectors (`Matrix.rank_gram`).
 * `Matrix.posSemidef_and_rank_le_iff_eq_conjTranspose_mul_self`: `B` is positive semidefinite of
   rank at most `Fintype.card m` iff `B = Aᴴ * A` for some `A` with rows indexed by `m`.
 * `Matrix.conjTranspose_mul_self_eq_gram`: `Aᴴ * A` is the Gram matrix `Matrix.gram` of the
-  columns of `A`, as vectors of `EuclideanSpace 𝕜 m`.
+  columns of `A`, as vectors of `EuclideanSpace 𝕜 m`;
+  `Matrix.map_intCast_transpose_mul_self_eq_gram` is the version for an integer matrix.
 * `Matrix.posSemidef_iff_exists_eq_gram`: `B` is positive semidefinite iff it is the Gram matrix
   of a family of vectors in a Euclidean space.
 * `Matrix.posSemidef_and_rank_eq_iff_eq_gram_and_span_eq_top`: `B` is positive semidefinite of
@@ -105,6 +106,16 @@ theorem conjTranspose_mul_self_eq_gram (A : Matrix m n 𝕜) :
   ext i j
   rw [Matrix.mul_apply, gram_apply, EuclideanSpace.inner_toLp_toLp]
   simp [dotProduct, mul_comm]
+
+variable (𝕜) in
+omit [Fintype n] in
+/-- For an integer matrix `A`, the integer matrix `Aᵀ * A` is the Gram matrix of the columns of `A`,
+viewed as vectors of `EuclideanSpace 𝕜 m`. -/
+theorem map_intCast_transpose_mul_self_eq_gram (A : Matrix m n ℤ) :
+    (Aᵀ * A).map (Int.cast : ℤ → 𝕜) = gram 𝕜 fun j ↦ WithLp.toLp 2 fun k ↦ (A k j : 𝕜) := by
+  refine Eq.trans ?_ (conjTranspose_mul_self_eq_gram (A.map (Int.cast : ℤ → 𝕜)))
+  ext i j
+  simp [Matrix.mul_apply]
 
 omit [Fintype n] in
 /-- A square matrix is positive semidefinite of rank at most `Fintype.card m` exactly when it
