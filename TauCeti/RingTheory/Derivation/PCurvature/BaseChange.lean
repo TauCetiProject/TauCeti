@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Connection.BaseChange
 public import TauCeti.RingTheory.Derivation.PCurvature.Basic
-import TauCeti.LinearAlgebra.LinearMap.BaseChange
+import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 
 /-!
 # Base change of `p`-curvature
@@ -126,13 +126,8 @@ theorem pCurvature_baseChange_eq_zero_iff (c : ModuleConnection (KaehlerDifferen
     (c.baseChange (KaehlerDifferential.D S B)
       ((KaehlerDifferential.map R S A B).liftBaseChange B)
       (fun a ↦ by simp)).pCurvature p D_B = 0 ↔ c.pCurvature p D_A = 0 :=
-  pCurvature_baseChange_eq_zero_iff_of_injective c p D_A D_B hD fun m₁ m₂ h ↦ by
-    have h0 : LinearMap.baseChange B (LinearMap.toSpanSingleton A M (m₁ - m₂)) = 0 := by
-      ext
-      simpa [TensorProduct.mk_apply, tmul_sub, sub_eq_zero] using h
-    have h1 : LinearMap.toSpanSingleton A M (m₁ - m₂) = 0 :=
-      LinearMap.baseChange_injective (A := B) (h0.trans LinearMap.baseChange_zero.symm)
-    simpa [sub_eq_zero] using LinearMap.congr_fun h1 1
+  pCurvature_baseChange_eq_zero_iff_of_injective c p D_A D_B hD
+    (Module.FaithfullyFlat.tensorProduct_mk_injective (A := A) (B := B) M)
 
 end PCurvatureBaseChange
 
