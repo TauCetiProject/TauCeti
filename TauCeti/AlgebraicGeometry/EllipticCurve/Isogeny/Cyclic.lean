@@ -88,12 +88,14 @@ def HasCyclicIsogeny (n : ℕ) : Prop :=
   ∃ (E' : WeierstrassCurve F) (_ : E'.IsElliptic) (φ : Isogeny E.toAffine E'.toAffine),
     φ.degree = n ∧ IsAddCyclic (φ.map (algebraMap F (AlgebraicClosure F))).ker
 
-open scoped Classical in
-theorem hasCyclicIsogeny_def (n : ℕ) :
+theorem hasCyclicIsogeny_def [DecidableEq (AlgebraicClosure F)] (n : ℕ) :
     E.HasCyclicIsogeny n ↔
       ∃ (E' : WeierstrassCurve F) (_ : E'.IsElliptic) (φ : Isogeny E.toAffine E'.toAffine),
-        φ.degree = n ∧ IsAddCyclic (φ.map (algebraMap F (AlgebraicClosure F))).ker :=
-  Iff.rfl
+        φ.degree = n ∧ IsAddCyclic (φ.map (algebraMap F (AlgebraicClosure F))).ker := by
+  -- The definition uses the classical instance, which equals the given one.
+  obtain rfl : ‹DecidableEq (AlgebraicClosure F)› = fun _ _ ↦ Classical.propDecidable _ :=
+    Subsingleton.elim _ _
+  rfl
 
 /-- **There is no cyclic isogeny of degree zero**: every isogeny has positive degree. -/
 @[simp]
@@ -161,17 +163,17 @@ section CharZero
 
 variable [CharZero F]
 
-open scoped Classical in
 /-- **Rational cyclic isogenies are Galois-stable cyclic subgroups**, in characteristic zero: `E`
 has a rational cyclic `n`-isogeny exactly when `E(F^alg)` has a finite cyclic subgroup of order
 `n` mapped into itself by every automorphism of `F^alg/F`. -/
-theorem hasCyclicIsogeny_iff_exists_addSubgroup {n : ℕ} :
+theorem hasCyclicIsogeny_iff_exists_addSubgroup [DecidableEq (AlgebraicClosure F)] {n : ℕ} :
     E.HasCyclicIsogeny n ↔ ∃ C : AddSubgroup (E⁄(AlgebraicClosure F)).toAffine.Point,
       (∀ σ : AlgebraicClosure F ≃ₐ[F] AlgebraicClosure F, ∀ P ∈ C,
         Multiplicative.toAdd (E.pointGaloisAction σ) P ∈ C) ∧
       Finite C ∧ IsAddCyclic C ∧ Nat.card C = n := by
   have : CharZero (AlgebraicClosure F) :=
     charZero_of_injective_algebraMap (algebraMap F (AlgebraicClosure F)).injective
+  rw [hasCyclicIsogeny_def]
   constructor
   · rintro ⟨E', _, φ, hφ, hcyc⟩
     -- The kernel on `F^alg`-points of the base change of `φ` is stable: `φ` is defined over `F`.
@@ -209,11 +211,10 @@ theorem hasCyclicIsogeny_iff_exists_addSubgroup {n : ℕ} :
     · rw [hker]
       exact (C.equivMapOfInjective _ e.injective).isAddCyclic.mp hcyc
 
-open scoped Classical in
 /-- **Rational cyclic isogenies are Galois-stable cyclic subgroups, by generators**, in
 characteristic zero: `E` has a rational cyclic `n`-isogeny exactly when `n > 0` and some point of
 `E(F^alg)` of order `n` is sent by every automorphism of `F^alg/F` to a multiple of itself. -/
-theorem hasCyclicIsogeny_iff_exists_point {n : ℕ} :
+theorem hasCyclicIsogeny_iff_exists_point [DecidableEq (AlgebraicClosure F)] {n : ℕ} :
     E.HasCyclicIsogeny n ↔ ∃ P : (E⁄(AlgebraicClosure F)).toAffine.Point, 0 < n ∧
       addOrderOf P = n ∧ ∀ σ : AlgebraicClosure F ≃ₐ[F] AlgebraicClosure F,
         Multiplicative.toAdd (E.pointGaloisAction σ) P ∈ AddSubgroup.zmultiples P := by
