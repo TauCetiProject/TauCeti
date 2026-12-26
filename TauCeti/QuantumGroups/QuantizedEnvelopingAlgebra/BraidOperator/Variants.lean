@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.Saito
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Kashiwara.Bar
 public import TauCeti.GroupTheory.Coxeter.Artin
+import TauCeti.GroupTheory.Coxeter.Liftable
 
 /-!
 # Lusztig's other braid operators
@@ -18,7 +19,8 @@ inversion. This file shows that each such family satisfies the braid relations i
 `Tᵢ` do.
 
 The first two are cases of one construction. For units `cᵢ`, let `Rᵢ` be the rescaling
-`Eⱼ ↦ cᵢ^(aᵢⱼ) Eⱼ`, `Fⱼ ↦ cᵢ^(-aᵢⱼ) Fⱼ`; so `cᵢ = qᵢ` gives `Ad(Kᵢ)` and `cᵢ = -1` gives the signs.
+`Eⱼ ↦ cᵢ^(aᵢⱼ) Eⱼ`, `Fⱼ ↦ cᵢ^(-aᵢⱼ) Fⱼ`; so `cᵢ = qᵢ` gives `Ad(Kᵢ)`
+(`conjK_simpleTorus`) and `cᵢ = -1` gives the signs.
 Let `R` be the rescaling `Eⱼ ↦ cⱼ Eⱼ`, `Fⱼ ↦ cⱼ⁻¹ Fⱼ`. If an automorphism `S` maps every weight
 space `U_β` into `U_(sᵢβ)`, then
 
@@ -68,34 +70,12 @@ local notation "U" => QuantizedEnvelopingAlgebra D q
 /-! ### Rescalings and reflections of the weights -/
 
 omit [DecidableEq ι] in
-private theorem rescaleChar_zpow_cartan (u : Kˣ) (i : ι) (β : ι →₀ ℤ) :
-    GradedAlgebra.rescaleChar (fun j ↦ u ^ D.cartan i j) β =
-      (u : K) ^ Finsupp.linearCombination ℤ (D.cartan i) β := by
-  induction β using Finsupp.induction_linear with
-  | zero => simp
-  | add a b ha hb => rw [AddChar.map_add_eq_mul, ha, hb, map_add, zpow_add₀ u.ne_zero]
-  | single j n =>
-    rw [← mul_one n, ← smul_eq_mul, ← Finsupp.smul_single, AddChar.map_zsmul_eq_zpow,
-      GradedAlgebra.rescaleChar_single, map_smul, Finsupp.linearCombination_single, one_smul,
-      smul_eq_mul, mul_comm, zpow_mul, Units.val_zpow_eq_zpow_val]
-
-omit [DecidableEq ι] in
 private theorem rescaleChar_rootLatticeReflection (c : ι → Kˣ) (i : ι) (β : ι →₀ ℤ) :
     GradedAlgebra.rescaleChar c (D.rootLatticeReflection i β) =
       GradedAlgebra.rescaleChar c β *
         (c i : K) ^ (-Finsupp.linearCombination ℤ (D.cartan i) β) := by
   rw [D.rootLatticeReflection_apply, sub_eq_add_neg, ← neg_smul, AddChar.map_add_eq_mul,
     AddChar.map_zsmul_eq_zpow, GradedAlgebra.rescaleChar_single]
-
-private theorem rescale_eq_smul (c : ι → Kˣ) {β : ι →₀ ℤ} {x : U} (hx : x ∈ gradedPiece D q β) :
-    rescale D q c x = GradedAlgebra.rescaleChar c β • x := by
-  rw [← gradedAlgebraRescale_apply, GradedAlgebra.rescale_of_mem _ _ hx]
-
-/-- Two automorphisms which agree on every weight space are equal. -/
-private theorem algEquiv_ext_of_gradedPiece {S T : U ≃ₐ[K] U}
-    (h : ∀ β, ∀ x ∈ gradedPiece D q β, S x = T x) : S = T :=
-  AlgEquiv.coe_toAlgHom_injective <| hom_ext (fun i ↦ h _ _ (e_mem_gradedPiece i))
-    (fun i ↦ h _ _ (f_mem_gradedPiece i)) fun y ↦ h _ _ (k_mem_gradedPiece y)
 
 section Reflection
 
@@ -109,9 +89,10 @@ Then `S` composed with the rescaling `Eⱼ ↦ cᵢ^(aᵢⱼ) Eⱼ` is `R⁻¹ S
 theorem mul_rescale_eq_conj (c : ι → Kˣ) :
     S * rescale D q (fun j ↦ c i ^ D.cartan i j) = (rescale D q c)⁻¹ * S * rescale D q c := by
   rw [mul_assoc, eq_inv_mul_iff_mul_eq]
-  refine algEquiv_ext_of_gradedPiece fun β x hx ↦ ?_
-  simp only [AlgEquiv.mul_apply, rescale_eq_smul _ hx, map_smul, rescale_eq_smul c (hS β x hx),
-    smul_smul, rescaleChar_zpow_cartan, rescaleChar_rootLatticeReflection]
+  refine AlgEquiv.coe_toAlgHom_injective (algHom_ext_of_gradedPiece fun β x hx ↦ ?_)
+  simp only [AlgEquiv.toAlgHom_apply, AlgEquiv.mul_apply, rescale_eq_rescaleChar_smul _ hx,
+    map_smul, rescale_eq_rescaleChar_smul c (hS β x hx), smul_smul,
+    GradedAlgebra.rescaleChar_zpow, Units.val_zpow_eq_zpow_val, rescaleChar_rootLatticeReflection]
   rw [mul_left_comm, ← zpow_add₀ (c i).ne_zero, add_neg_cancel, zpow_zero, mul_one]
 
 /-- Let `S` be an automorphism of `U` with `S(U_β) ⊆ U_(sᵢβ)` for every `β`, and let `cⱼ` be units.
@@ -120,9 +101,11 @@ Then the rescaling `Eⱼ ↦ cᵢ^(aᵢⱼ) Eⱼ` composed with `S` is `R S R⁻
 theorem rescale_mul_eq_conj (c : ι → Kˣ) :
     rescale D q (fun j ↦ c i ^ D.cartan i j) * S = rescale D q c * S * (rescale D q c)⁻¹ := by
   rw [eq_mul_inv_iff_mul_eq]
-  refine algEquiv_ext_of_gradedPiece fun β x hx ↦ ?_
-  simp only [AlgEquiv.mul_apply, rescale_eq_smul _ hx, map_smul, rescale_eq_smul _ (hS β x hx),
-    smul_smul, rescaleChar_zpow_cartan (c i), D.linearCombination_cartan_rootLatticeReflection]
+  refine AlgEquiv.coe_toAlgHom_injective (algHom_ext_of_gradedPiece fun β x hx ↦ ?_)
+  simp only [AlgEquiv.toAlgHom_apply, AlgEquiv.mul_apply, rescale_eq_rescaleChar_smul _ hx,
+    map_smul, rescale_eq_rescaleChar_smul _ (hS β x hx), smul_smul,
+    GradedAlgebra.rescaleChar_zpow (c i), Units.val_zpow_eq_zpow_val,
+    D.linearCombination_cartan_rootLatticeReflection]
   rw [rescaleChar_rootLatticeReflection]
 
 end Reflection
@@ -142,12 +125,10 @@ theorem prod_map_mul_rescale_eq_iff (c : ι → Kˣ) (ω ω' : List ι) :
     (ω.map fun i ↦ S i * rescale D q (fun j ↦ c i ^ D.cartan i j)).prod =
         (ω'.map fun i ↦ S i * rescale D q (fun j ↦ c i ^ D.cartan i j)).prod ↔
       (ω.map S).prod = (ω'.map S).prod := by
-  have h (ω : List ι) : (ω.map fun i ↦ S i * rescale D q (fun j ↦ c i ^ D.cartan i j)).prod =
-      MulAut.conj (rescale D q c)⁻¹ (ω.map S).prod := by
-    rw [map_list_prod, List.map_map]
-    exact congrArg List.prod <| List.map_congr_left fun i _ ↦ by
-      rw [mul_rescale_eq_conj (hS i), Function.comp_apply, MulAut.conj_apply, inv_inv]
-  rw [h, h, EmbeddingLike.apply_eq_iff_eq]
+  simp only [mul_rescale_eq_conj (hS _)]
+  simpa only [MulEquiv.coe_toMonoidHom, MulAut.conj_apply, inv_inv] using
+    prod_map_monoidHom_comp_eq_iff (φ := (MulAut.conj (rescale D q c)⁻¹).toMonoidHom)
+      (MulAut.conj _).injective S ω ω'
 
 /-- Let `Sᵢ` be automorphisms of `U` with `Sᵢ(U_β) ⊆ U_(sᵢβ)`, and let `Rᵢ` be the rescaling
 `Eⱼ ↦ cᵢ^(aᵢⱼ) Eⱼ` for units `cᵢ`. Two words in the `Rᵢ Sᵢ` agree if and only if the same words in
@@ -156,12 +137,10 @@ theorem prod_map_rescale_mul_eq_iff (c : ι → Kˣ) (ω ω' : List ι) :
     (ω.map fun i ↦ rescale D q (fun j ↦ c i ^ D.cartan i j) * S i).prod =
         (ω'.map fun i ↦ rescale D q (fun j ↦ c i ^ D.cartan i j) * S i).prod ↔
       (ω.map S).prod = (ω'.map S).prod := by
-  have h (ω : List ι) : (ω.map fun i ↦ rescale D q (fun j ↦ c i ^ D.cartan i j) * S i).prod =
-      MulAut.conj (rescale D q c) (ω.map S).prod := by
-    rw [map_list_prod, List.map_map]
-    exact congrArg List.prod <| List.map_congr_left fun i _ ↦ by
-      rw [rescale_mul_eq_conj (hS i), Function.comp_apply, MulAut.conj_apply]
-  rw [h, h, EmbeddingLike.apply_eq_iff_eq]
+  simp only [rescale_mul_eq_conj (hS _)]
+  simpa only [MulEquiv.coe_toMonoidHom, MulAut.conj_apply] using
+    prod_map_monoidHom_comp_eq_iff (φ := (MulAut.conj (rescale D q c)).toMonoidHom)
+      (MulAut.conj _).injective S ω ω'
 
 /-- Let `Sᵢ` be automorphisms of `U` with `Sᵢ(U_β) ⊆ U_(sᵢβ)`, and let `Rᵢ` be the rescaling
 `Eⱼ ↦ cᵢ^(aᵢⱼ) Eⱼ` for units `cᵢ`. The `Sᵢ Rᵢ` satisfy the braid relations of a Coxeter matrix if
@@ -201,11 +180,9 @@ theorem prod_map_braidOperator_symm_eq_iff (ω ω' : List ι) :
       (ω.map (braidOperator hgen)).prod = (ω'.map (braidOperator hgen)).prod := by
   have h (ω : List ι) (x : U) : (ω.map fun i ↦ (braidOperator hgen i).symm).prod x =
       reverse D q ((ω.map (braidOperator hgen)).prod (reverse D q x)) := by
-    induction ω generalizing x with
-    | nil => simp
-    | cons i ω ih =>
-      simp only [List.map_cons, List.prod_cons, AlgEquiv.mul_apply, ih, braidOperator_symm_apply,
-        reverse_reverse]
+    rw [← list_prod_map_reverse_braidOperator_symm_apply, List.map_reverse, ← AlgEquiv.aut_inv,
+      List.prod_reverse_noncomm, inv_inv, List.map_map]
+    simp only [Function.comp_def, AlgEquiv.aut_inv]
   refine ⟨fun H ↦ AlgEquiv.ext fun x ↦ ?_, fun H ↦ AlgEquiv.ext fun x ↦ by rw [h, h, H]⟩
   have hx := congrArg (reverse D q) (DFunLike.congr_fun H (reverse D q x))
   simpa only [h, reverse_reverse] using hx
@@ -215,20 +192,10 @@ if the `Tᵢ` do. -/
 theorem isLiftable_braidOperator_symm_iff (M : CoxeterMatrix ι) :
     ArtinGroup.IsLiftable M (fun i ↦ (braidOperator hgen i).symm) ↔
       ArtinGroup.IsLiftable M (braidOperator hgen) := by
-  simp only [ArtinGroup.isLiftable_iff, prod_map_braidOperator_symm_eq_iff]
+  simpa only [AlgEquiv.aut_inv] using ArtinGroup.isLiftable_inv_iff (M := M)
+    (f := braidOperator hgen)
 
 /-! ### Conjugation by the bar involution -/
-
-/-- `Ad(Kᵢ)` followed by the signs `Eⱼ ↦ (-1)^(aᵢⱼ) Eⱼ` is the rescaling `Eⱼ ↦ (-qᵢ)^(aᵢⱼ) Eⱼ`. -/
-theorem rescale_mul_conjK_simpleTorus (hq : q ≠ 0) (i : ι) :
-    rescale D q (fun j ↦ (-1) ^ D.cartan i j) * conjK D q (D.simpleTorus i) =
-      rescale D q (fun j ↦ (-Units.mk0 q hq ^ D.symmetrizer i) ^ D.cartan i j) := by
-  have hz (n : ℤ) : (-q ^ D.symmetrizer i) ^ n = (-1) ^ n * (q ^ D.symmetrizer i) ^ n := by
-    rw [← mul_zpow, neg_one_mul]
-  refine AlgEquiv.coe_toAlgHom_injective (hom_ext (fun j ↦ ?_) (fun j ↦ ?_) fun y ↦ ?_)
-  · simp [AlgEquiv.mul_apply, k_mul_e_mul_k_neg, zpow_pairing_simpleTorus, smul_smul, hz, mul_comm]
-  · simp [AlgEquiv.mul_apply, k_mul_f_mul_k_neg, zpow_pairing_simpleTorus, smul_smul, hz, mul_comm]
-  · simp [AlgEquiv.mul_apply]
 
 /-- For every `qᵢ` generic, the operators `Sᵢ Ad(Kᵢ) Tᵢ⁻¹`, with `Sᵢ` the sign automorphism
 `Eⱼ ↦ (-1)^(aᵢⱼ) Eⱼ`, satisfy the braid relations of a Coxeter matrix if and only if the `Tᵢ` do. -/
@@ -238,8 +205,8 @@ theorem isLiftable_rescale_mul_conjK_mul_braidOperator_symm_iff (M : CoxeterMatr
       ArtinGroup.IsLiftable M (braidOperator hgen) := by
   rcases isEmpty_or_nonempty ι with _ | ⟨⟨i₀⟩⟩
   · simp [ArtinGroup.isLiftable_iff]
-  have hq : q ≠ 0 := fun h ↦ (hgen i₀).ne_zero <| by rw [h, zero_pow (D.symmetrizer_pos i₀).ne']
-  simp only [rescale_mul_conjK_simpleTorus hq]
+  have hq : q ≠ 0 := (pow_ne_zero_iff (D.symmetrizer_pos i₀).ne').mp (hgen i₀).ne_zero
+  simp only [rescale_mul_conjK_simpleTorus D q hq]
   rw [isLiftable_rescale_mul_iff (fun i _ _ hx ↦ braidOperator_symm_mem_gradedPiece hgen i hx) M
     fun i ↦ -Units.mk0 q hq ^ D.symmetrizer i, isLiftable_braidOperator_symm_iff]
 
@@ -247,7 +214,6 @@ section Bar
 
 variable {σ : K →+* K} (hq : q ≠ 0) (hσ : σ q = q⁻¹) (hσ₂ : Function.Involutive σ)
 
-include hq in
 /-- `Sᵢ Ad(Kᵢ) Tᵢ⁻¹` is `(-qᵢ)^(-⟨β, hᵢ⟩) Tᵢ⁻¹` on `U_β`. -/
 private theorem rescale_conjK_braidOperator_symm (i : ι) {β : ι →₀ ℤ} {x : U}
     (hx : x ∈ gradedPiece D q β) :
@@ -255,8 +221,10 @@ private theorem rescale_conjK_braidOperator_symm (i : ι) {β : ι →₀ ℤ} {
         (conjK D q (D.simpleTorus i) ((braidOperator hgen i).symm x)) =
       (-q ^ D.symmetrizer i) ^ (-Finsupp.linearCombination ℤ (D.cartan i) β) •
         (braidOperator hgen i).symm x := by
-  rw [← AlgEquiv.mul_apply, rescale_mul_conjK_simpleTorus hq,
-    rescale_eq_smul _ (braidOperator_symm_mem_gradedPiece hgen i hx), rescaleChar_zpow_cartan,
+  have hq : q ≠ 0 := (pow_ne_zero_iff (D.symmetrizer_pos i).ne').mp (hgen i).ne_zero
+  rw [← AlgEquiv.mul_apply, rescale_mul_conjK_simpleTorus D q hq,
+    rescale_eq_rescaleChar_smul _ (braidOperator_symm_mem_gradedPiece hgen i hx),
+    GradedAlgebra.rescaleChar_zpow, Units.val_zpow_eq_zpow_val,
     D.linearCombination_cartan_rootLatticeReflection]
   simp
 
@@ -265,7 +233,7 @@ private theorem lusztigBar_braidOperator_e_of_ne {i j : ι} (hij : i ≠ j) :
       rescale D q (fun j ↦ (-1) ^ D.cartan i j)
         (conjK D q (D.simpleTorus i) ((braidOperator hgen i).symm (e D q j))) := by
   have hqi : q ^ D.symmetrizer i ≠ 0 := pow_ne_zero _ hq
-  rw [rescale_conjK_braidOperator_symm hgen hq i (e_mem_gradedPiece j),
+  rw [rescale_conjK_braidOperator_symm hgen i (e_mem_gradedPiece j),
     braidOperator_symm_e_of_ne hgen hij, braidOperator_e_of_ne hgen hij, adStringE_def,
     qCommString_def, map_sum, smul_sum, ← sum_range_reflect]
   refine sum_congr rfl fun r hr ↦ ?_
@@ -294,7 +262,7 @@ private theorem lusztigBar_braidOperator_f_of_ne {i j : ι} (hij : i ≠ j) :
       rescale D q (fun j ↦ (-1) ^ D.cartan i j)
         (conjK D q (D.simpleTorus i) ((braidOperator hgen i).symm (f D q j))) := by
   have hn := D.natCast_toNat_neg_cartan hij
-  rw [rescale_conjK_braidOperator_symm hgen hq i (f_mem_gradedPiece j),
+  rw [rescale_conjK_braidOperator_symm hgen i (f_mem_gradedPiece j),
     braidOperator_symm_f_of_ne hgen hij, braidOperator_f_of_ne hgen hij, adStringF_def,
     qCommString_def, lusztigBar_smul, map_sum, smul_sum, smul_sum]
   refine sum_congr rfl fun r _ ↦ ?_
@@ -346,7 +314,7 @@ theorem kashiwaraBar_saitoBraidOperator_kashiwaraBar (i : ι) (x : U) :
         conjK D q (D.simpleTorus i)) =
       rescale D q (fun j ↦ (-1) ^ D.cartan i j) * conjK D q (D.simpleTorus i) *
         kashiwaraEquiv D q := by
-    rw [rescale_mul_conjK_simpleTorus hq]
+    rw [rescale_mul_conjK_simpleTorus D q hq]
     refine AlgEquiv.coe_toAlgHom_injective (hom_ext (fun j ↦ ?_) (fun j ↦ ?_) fun y ↦ ?_)
     · simp [AlgEquiv.mul_apply, normalizedE_def, simpleKInv_def]
     · simp [AlgEquiv.mul_apply, normalizedF_def, simpleK_def]
