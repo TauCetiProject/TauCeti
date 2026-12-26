@@ -50,7 +50,7 @@ noncomputable section
 
 namespace TauCeti
 
-open InnerProductSpace Laplacian _root_.LinearPMap MeasureTheory Module Set
+open InnerProductSpace Laplacian _root_.LinearPMap MeasureTheory Module
   TemperedDistribution TopologicalSpace
 open scoped ContDiff Distributions ENNReal FourierTransform SchwartzMap
 
@@ -267,28 +267,8 @@ theorem isSelfAdjoint_closure_neg_laplacian_add_potential (hd : finrank ℝ E < 
       (u : Lp F 2 (volume : Measure E)) =ᵐ[volume] f →
         T u =ᵐ[volume] fun x ↦ -(Δ f) x + ((V₂ x + Vb x : ℝ) : ℂ) • f x) :
     IsSelfAdjoint T.closure := by
-  have hcore := hasCore_schrodingerOperator_add_testFunction (F := F) hd h₂ hb
-  -- `T` is the restriction of the self-adjoint operator `-Δ + V₂ + V_b` to test functions.
-  have hT : T = (schrodingerOperator F (V₂ + Vb)).domRestrict
-      (LinearMap.range (TestFunction.ambientToLp ℂ 2 (volume : Measure E) :
-        𝓓((⊤ : Opens E), F) →L[ℂ] Lp F 2 (volume : Measure E)).toLinearMap) := by
-    refine LinearPMap.ext (SetLike.ext fun u ↦ ?_) fun u hu hu' ↦ ?_
-    · rw [hdom, domRestrict_domain, inf_eq_left.2 hcore.le_domain]
-      constructor
-      · rintro ⟨f, hf, hfc, huf⟩
-        exact ⟨⟨f, hf, hfc, fun _ _ ↦ mem_univ _⟩,
-          Lp.ext ((TestFunction.coeFn_ambientToLp _).trans huf.symm)⟩
-      · rintro ⟨φ, rfl⟩
-        exact ⟨φ, φ.contDiff, φ.hasCompactSupport, TestFunction.coeFn_ambientToLp _⟩
-    · obtain ⟨φ, rfl⟩ := (Submodule.mem_inf.1 hu').1
-      have hφ := hcore.le_domain ⟨φ, rfl⟩
-      have hr : (schrodingerOperator F (V₂ + Vb)).domRestrict _ ⟨_, hu'⟩ =
-          schrodingerOperator F (V₂ + Vb) ⟨_, hφ⟩ := domRestrict_apply rfl
-      rw [hr]
-      refine Lp.ext ((hact _ φ φ.contDiff φ.hasCompactSupport
-        (TestFunction.coeFn_ambientToLp _)).trans ?_)
-      exact (coeFn_schrodingerOperator_ambientToLp φ hφ).symm
-  rw [hT, hcore.closure_eq]
+  rw [closure_eq_schrodingerOperator (hasCore_schrodingerOperator_add_testFunction hd h₂ hb) hdom
+    hact]
   exact isSelfAdjoint_schrodingerOperator_add hd h₂ hb
 
 end TauCeti

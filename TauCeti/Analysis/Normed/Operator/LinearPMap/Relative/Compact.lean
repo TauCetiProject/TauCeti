@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.Relative.Bound
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Basic
+import TauCeti.Topology.UniformSpace.Cauchy
 
 /-!
 # Relatively compact partial linear maps
@@ -203,30 +204,25 @@ theorem isRelativelyCompact_of_forall_exists_isRelativelyBounded_sub {G : Type*}
   refine ⟨hle, fun C ↦ ?_⟩
   set s : Set G := {y | ∃ x : A.domain, ‖(x : E)‖ + ‖A x‖ ≤ C ∧ V ⟨x, hle x.property⟩ = y}
   refine ⟨closure s, ?_, fun x hx ↦ subset_closure ⟨x, hx, rfl⟩⟩
-  refine isCompact_iff_totallyBounded_isComplete.2 ⟨TotallyBounded.closure ?_,
-    isClosed_closure.isComplete⟩
-  refine Metric.totallyBounded_iff.2 fun ε hε ↦ ?_
-  -- A finite `ε / 2`-net for the values of a map `W` close to `V` is an `ε`-net for those of `V`.
+  refine (TotallyBounded.closure ?_).isCompact_of_isClosed isClosed_closure
+  -- The values of `V` are approximated by those of a map `W` close to `V`.
+  refine TauCeti.totallyBounded_of_forall_exists_totallyBounded fun U hU ↦ ?_
+  obtain ⟨ε, hε, hεU⟩ := Metric.mem_uniformity_dist.1 hU
   have hδ : 0 < ε / (2 * (|C| + 1)) := by positivity
   obtain ⟨W, hW, hVW⟩ := h _ hδ
   obtain ⟨K, hK, hKW⟩ := hW.exists_isCompact C
-  obtain ⟨t, ht, hKt⟩ := Metric.totallyBounded_iff.1 hK.totallyBounded (ε / 2) (half_pos hε)
-  refine ⟨t, ht, ?_⟩
+  refine ⟨K, hK.totallyBounded, ?_⟩
   rintro _ ⟨x, hx, rfl⟩
-  obtain ⟨y, hy, hxy⟩ := Set.mem_iUnion₂.1 (hKt (hKW x hx))
-  refine Set.mem_iUnion₂.2 ⟨y, hy, ?_⟩
-  have hsub : ‖V ⟨x, hle x.property⟩ - W ⟨x, hW.domain_le x.property⟩‖ ≤ ε / 2 := by
-    calc ‖V ⟨x, hle x.property⟩ - W ⟨x, hW.domain_le x.property⟩‖
-        ≤ ε / (2 * (|C| + 1)) * (‖(x : E)‖ + ‖A x‖) := by
-          rw [mul_add]
-          exact hVW.norm_apply_le x
-      _ ≤ ε / (2 * (|C| + 1)) * (|C| + 1) := by
-          exact mul_le_mul_of_nonneg_left (by linarith [le_abs_self C]) hδ.le
-      _ = ε / 2 := by field_simp
-  rw [Metric.mem_ball, dist_eq_norm] at hxy ⊢
-  calc ‖V ⟨x, hle x.property⟩ - y‖ ≤ ‖V ⟨x, hle x.property⟩ - W ⟨x, hW.domain_le x.property⟩‖ +
-        ‖W ⟨x, hW.domain_le x.property⟩ - y‖ := norm_sub_le_norm_sub_add_norm_sub ..
-    _ < ε := by linarith
+  refine ⟨_, hKW x hx, hεU ?_⟩
+  rw [dist_eq_norm]
+  calc ‖V ⟨x, hle x.property⟩ - W ⟨x, hW.domain_le x.property⟩‖
+      ≤ ε / (2 * (|C| + 1)) * (‖(x : E)‖ + ‖A x‖) := by
+        rw [mul_add]
+        exact hVW.norm_apply_le x
+    _ ≤ ε / (2 * (|C| + 1)) * (|C| + 1) :=
+        mul_le_mul_of_nonneg_left (by linarith [le_abs_self C]) hδ.le
+    _ = ε / 2 := by field_simp
+    _ < ε := half_lt_self hε
 
 /-- Negating `V` does not change relative compactness. -/
 @[simp]

@@ -6,22 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Schrodinger.FreeHamiltonian.Basic
-import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
 import TauCeti.Analysis.Sobolev.GagliardoNirenberg.Laplacian
 
 /-!
 # The supremum norm on the domain of the free Hamiltonian
 
 Let `E` be a real inner product space of dimension `d < 4` and `F` a complex Hilbert space. A
-function `u` in `H²(E; F)`, the domain of `-Δ`, has an integrable Fourier transform and is
-essentially bounded. The bounds of its supremum norm by `‖u‖₂` and `‖Δu‖₂` are those of
+function `u` in `H²(E; F)`, the domain of `-Δ`, is essentially bounded. The bounds of its supremum
+norm by `‖u‖₂` and `‖Δu‖₂` are those of
 `TauCeti/Analysis/Sobolev/GagliardoNirenberg/Laplacian.lean`, stated here for the operator `-Δ`,
 which is `TauCeti.freeHamiltonian` at mass `1/2`.
 
 ## Main results
 
-* `TauCeti.integrable_fourier_of_mem_domain_freeHamiltonian`: `𝓕 u` is integrable for
-  `u ∈ H²(E; F)`.
 * `TauCeti.exists_eLpNorm_top_le_of_mem_domain_freeHamiltonian`: the bound
   `‖u‖∞ ≤ K R^(d/2) (‖u‖₂ + ‖Δu‖₂ / (4π²R²))` for every `R > 0`.
 * `TauCeti.memLp_top_of_mem_domain_freeHamiltonian`: functions in `H²(E; F)` are essentially
@@ -46,13 +43,6 @@ open scoped ENNReal FourierTransform SchwartzMap
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
   [CompleteSpace F] {m : ℝ}
-
-/-- **The Fourier transform of a function in `H²` is integrable** in dimension less than four. -/
-theorem integrable_fourier_of_mem_domain_freeHamiltonian (hd : finrank ℝ E < 4)
-    (hm : m ≠ 0) {u : Lp F 2 (volume : Measure E)} (hu : u ∈ (freeHamiltonian F m).domain) :
-    Integrable (𝓕 u : Lp F 2 (volume : Measure E)) :=
-  ((mem_domain_freeHamiltonian_iff_memSobolev hm).1 hu).integrable_fourier
-    (by norm_num; exact_mod_cast hd)
 
 /-- At mass `1/2` the free Hamiltonian is `-Δ`. -/
 private theorem laplacian_eq_neg_freeHamiltonian

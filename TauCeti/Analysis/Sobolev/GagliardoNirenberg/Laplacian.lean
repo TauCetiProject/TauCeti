@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.LpSpace
-import TauCeti.Analysis.Fourier.Laplacian.Symbol
+import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
+import TauCeti.Analysis.Fourier.Laplacian.Resolvent
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Lp
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
@@ -17,9 +18,9 @@ Let `E` be a real inner product space of dimension `d < 4` and `F` a complex Hil
 function `u ∈ L²(E; F)` whose distributional Laplacian is in `L²` is essentially bounded, and this
 file bounds its supremum norm by `‖u‖₂` and `‖Δu‖₂`.
 
-On the Fourier side `(1 + ‖ξ‖² / R²) 𝓕 u` is `𝓕 (u - Δu / (4π²R²))`, which is square integrable,
-and for `d < 4` the function `(1 + ‖ξ‖² / R²)⁻¹` is square integrable with `L²` norm `K R^(d/2)`.
-By the Cauchy–Schwarz inequality `𝓕 u` is integrable, and Fourier inversion gives
+For `c = 4π²R²` the function `u` is `(c - Δ)⁻¹ (c u - Δu)`, and `(c - Δ)⁻¹` is the Fourier
+multiplier with symbol `c⁻¹ (1 + ‖ξ‖² / R²)⁻¹`. For `d < 4` this symbol is square integrable with
+`L²` norm `K R^(d/2) / c`, so the multiplier maps `L²` to `L^∞` with that norm, which gives
 `‖u‖∞ ≤ K R^(d/2) (‖u‖₂ + ‖Δu‖₂ / (4π²R²))` for every `R > 0`. For large `R` the coefficient of
 `‖Δu‖₂` is as small as one likes. The choice `R² = ‖Δu‖₂ / ‖u‖₂` gives the
 Gagliardo–Nirenberg inequality `‖u‖∞ ≤ C ‖u‖₂^(1 - d/4) ‖Δu‖₂^(d/4)`.
@@ -62,64 +63,35 @@ private def weightNorm : ℝ := (eLpNorm (fun ξ : E ↦ (1 + ‖ξ‖ ^ 2)⁻¹
 
 private theorem weightNorm_nonneg : 0 ≤ weightNorm E := ENNReal.toReal_nonneg
 
-/-- The `L²` norm of `(1 + ‖ξ / R‖²)⁻¹` is `R^(d/2)` times that of `(1 + ‖ξ‖²)⁻¹`. -/
-private theorem eLpNorm_weight (hd : finrank ℝ E < 4) {R : ℝ} (hR : 0 < R) :
-    eLpNorm (fun ξ : E ↦ (1 + ‖R⁻¹ • ξ‖ ^ 2)⁻¹) 2 volume =
-      ENNReal.ofReal (weightNorm E * R ^ ((finrank ℝ E : ℝ) / 2)) := by
-  rw [Measure.eLpNorm_comp_inv_smul volume (fun ξ : E ↦ (1 + ‖ξ‖ ^ 2)⁻¹) hR.ne' 2, abs_of_pos hR,
+/-- For `c = 4π²R²` the symbol of `(c - Δ)⁻¹` has `L²` norm `K R^(d/2) / c`, where `K` is the `L²`
+norm of `(1 + ‖ξ‖²)⁻¹`. -/
+private theorem eLpNorm_laplacianResolventSymbol (hd : finrank ℝ E < 4) {R : ℝ} (hR : 0 < R) :
+    eLpNorm (fun ξ : E ↦ (laplacianResolventSymbol (4 * Real.pi ^ 2 * R ^ 2) ξ : ℂ)) 2 volume =
+      ENNReal.ofReal ((4 * Real.pi ^ 2 * R ^ 2)⁻¹ *
+        (weightNorm E * R ^ ((finrank ℝ E : ℝ) / 2))) := by
+  -- The symbol is `c⁻¹ (1 + ‖ξ / R‖²)⁻¹`.
+  have hsymb : (fun ξ : E ↦ (laplacianResolventSymbol (4 * Real.pi ^ 2 * R ^ 2) ξ : ℂ)) =
+      ((4 * Real.pi ^ 2 * R ^ 2 : ℝ) : ℂ)⁻¹ •
+        fun ξ : E ↦ (((1 + ‖R⁻¹ • ξ‖ ^ 2)⁻¹ : ℝ) : ℂ) := by
+    ext ξ
+    rw [Pi.smul_apply, smul_eq_mul, laplacianResolventSymbol_apply, norm_smul,
+      Real.norm_of_nonneg (inv_nonneg.2 hR.le), ← Complex.ofReal_inv, ← Complex.ofReal_mul,
+      ← mul_inv]
+    congr 2
+    field_simp
+  have hcont : Continuous fun ξ : E ↦ (1 + ‖R⁻¹ • ξ‖ ^ 2)⁻¹ :=
+    Continuous.inv₀ (by fun_prop) fun ξ ↦ by positivity
+  rw [hsymb, eLpNorm_const_smul, ← ofReal_norm, norm_inv,
+    Complex.norm_real, Real.norm_of_nonneg (by positivity),
+    ENNReal.ofReal_mul (p := (4 * Real.pi ^ 2 * R ^ 2)⁻¹) (by positivity)]
+  congr 1
+  rw [eLpNorm_congr_norm_ae (f := fun ξ : E ↦ (((1 + ‖R⁻¹ • ξ‖ ^ 2)⁻¹ : ℝ) : ℂ))
+      (g := fun ξ : E ↦ (1 + ‖R⁻¹ • ξ‖ ^ 2)⁻¹)
+      (Complex.continuous_ofReal.comp hcont).aestronglyMeasurable hcont.aestronglyMeasurable
+      (.of_forall fun ξ ↦ Complex.norm_real _),
+    Measure.eLpNorm_comp_inv_smul volume (fun ξ : E ↦ (1 + ‖ξ‖ ^ 2)⁻¹) hR.ne' 2, abs_of_pos hR,
     ENNReal.toReal_ofNat, mul_comm, ENNReal.ofReal_mul weightNorm_nonneg, weightNorm,
     ENNReal.ofReal_toReal (memLp_inv_one_add_norm_sq hd).eLpNorm_ne_top]
-
-/-- The Fourier transform of `u - Δu / (4π²R²)` is `(1 + ‖ξ / R‖²) 𝓕 u`, so `𝓕 u` is the product
-of `(1 + ‖ξ / R‖²)⁻¹` and of a function in `L²`. -/
-private theorem fourier_ae_eq_weight_smul {R : ℝ} (hR : 0 < R)
-    {u h : Lp F 2 (volume : Measure E)} (hu : Δ (u : 𝓢'(E, F)) = (h : 𝓢'(E, F))) :
-    ⇑(𝓕 u : Lp F 2 (volume : Measure E)) =ᵐ[volume]
-      (fun ξ : E ↦ (1 + ‖R⁻¹ • ξ‖ ^ 2)⁻¹) •
-        ⇑(𝓕 u - ((4 * Real.pi ^ 2 * R ^ 2 : ℝ) : ℂ)⁻¹ • 𝓕 h : Lp F 2 (volume : Measure E)) := by
-  filter_upwards [(Lp.laplacian_toTemperedDistribution_eq_iff u h).1 hu,
-    Lp.coeFn_sub (𝓕 u : Lp F 2 (volume : Measure E))
-      (((4 * Real.pi ^ 2 * R ^ 2 : ℝ) : ℂ)⁻¹ • 𝓕 h),
-    Lp.coeFn_smul (((4 * Real.pi ^ 2 * R ^ 2 : ℝ) : ℂ)⁻¹)
-      (𝓕 h : Lp F 2 (volume : Measure E))] with ξ h₁ h₂ h₃
-  set g : F := (𝓕 u : Lp F 2 (volume : Measure E)) ξ
-  have hw : (0 : ℝ) < 1 + ‖R⁻¹ • ξ‖ ^ 2 := by positivity
-  have hs : ((4 * Real.pi ^ 2 * R ^ 2 : ℝ) : ℂ)⁻¹ * (laplacianSymbol ξ : ℂ) =
-      ((-‖R⁻¹ • ξ‖ ^ 2 : ℝ) : ℂ) := by
-    rw [laplacianSymbol_apply, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hR.le),
-      ← Complex.ofReal_inv, ← Complex.ofReal_mul]
-    congr 1
-    have := Real.pi_ne_zero
-    field_simp
-  rw [Pi.smul_apply', h₂, Pi.sub_apply, h₃, Pi.smul_apply, h₁, smul_smul, hs, Complex.coe_smul,
-    neg_smul, sub_neg_eq_add]
-  rw [show g + ‖R⁻¹ • ξ‖ ^ 2 • g = (1 + ‖R⁻¹ • ξ‖ ^ 2) • g by rw [add_smul, one_smul],
-    inv_smul_smul₀ hw.ne']
-
-/-- The `L¹` norm of the Fourier transform of a function in `L²` with Laplacian in `L²`. -/
-private theorem eLpNorm_one_fourier_le (hd : finrank ℝ E < 4) {R : ℝ} (hR : 0 < R)
-    {u h : Lp F 2 (volume : Measure E)} (hu : Δ (u : 𝓢'(E, F)) = (h : 𝓢'(E, F))) :
-    eLpNorm (𝓕 u : Lp F 2 (volume : Measure E)) 1 volume ≤
-      ENNReal.ofReal (weightNorm E * R ^ ((finrank ℝ E : ℝ) / 2) *
-        (‖u‖ + ‖h‖ / (4 * Real.pi ^ 2 * R ^ 2))) := by
-  set G : Lp F 2 (volume : Measure E) := 𝓕 u - ((4 * Real.pi ^ 2 * R ^ 2 : ℝ) : ℂ)⁻¹ • 𝓕 h
-  have hG : ‖G‖ ≤ ‖u‖ + ‖h‖ / (4 * Real.pi ^ 2 * R ^ 2) := by
-    refine (norm_sub_le _ _).trans (le_of_eq ?_)
-    rw [norm_smul, Lp.norm_fourier_eq, Lp.norm_fourier_eq, norm_inv, Complex.norm_real,
-      Real.norm_of_nonneg (by positivity), inv_mul_eq_div]
-  have hK : 0 ≤ weightNorm E * R ^ ((finrank ℝ E : ℝ) / 2) :=
-    mul_nonneg weightNorm_nonneg (Real.rpow_nonneg hR.le _)
-  have hw : Continuous fun ξ : E ↦ (1 + ‖R⁻¹ • ξ‖ ^ 2)⁻¹ :=
-    Continuous.inv₀ (by fun_prop) fun ξ ↦ by positivity
-  calc eLpNorm (𝓕 u : Lp F 2 (volume : Measure E)) 1 volume
-      = eLpNorm ((fun ξ : E ↦ (1 + ‖R⁻¹ • ξ‖ ^ 2)⁻¹) • ⇑G) 1 volume :=
-        eLpNorm_congr_ae (fourier_ae_eq_weight_smul hR hu)
-    _ ≤ eLpNorm (fun ξ : E ↦ (1 + ‖R⁻¹ • ξ‖ ^ 2)⁻¹) 2 volume * eLpNorm G 2 volume :=
-        eLpNorm_smul_le_mul_eLpNorm hw.aestronglyMeasurable (Lp.aestronglyMeasurable G)
-    _ = ENNReal.ofReal (weightNorm E * R ^ ((finrank ℝ E : ℝ) / 2) * ‖G‖) := by
-        rw [eLpNorm_weight hd hR, ENNReal.ofReal_mul hK, Lp.norm_def,
-          ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top G)]
-    _ ≤ _ := ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left hG hK)
 
 /-- **The supremum norm of a function with Laplacian in `L²`, with a parameter.** In dimension
 `d < 4` there is a constant `K` with `‖u‖∞ ≤ K R^(d/2) (‖u‖₂ + ‖Δu‖₂ / (4π²R²))` for every `R > 0`
@@ -130,7 +102,28 @@ theorem exists_eLpNorm_top_le_of_laplacian_eq (hd : finrank ℝ E < 4) :
         eLpNorm u ∞ volume ≤ ENNReal.ofReal (K * R ^ ((finrank ℝ E : ℝ) / 2) *
           (‖u‖ + ‖h‖ / (4 * Real.pi ^ 2 * R ^ 2))) := by
   refine ⟨weightNorm E, weightNorm_nonneg, fun R hR u h hu ↦ ?_⟩
-  exact (Lp.eLpNorm_top_le_eLpNorm_one_fourier u).trans (eLpNorm_one_fourier_le hd hR hu)
+  have hc : 0 < 4 * Real.pi ^ 2 * R ^ 2 := by positivity
+  have hS := eLpNorm_laplacianResolventSymbol hd hR
+  have hψ : MemLp (fun ξ : E ↦ (laplacianResolventSymbol (4 * Real.pi ^ 2 * R ^ 2) ξ : ℂ)) 2
+      volume :=
+    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 (hS.trans_lt ENNReal.ofReal_lt_top)
+  have hle := Lp.eLpNorm_fourierMultiplierCLM_top_le_of_memLp_two
+    (memLp_laplacianResolventSymbol hc).coeFn_toLp hψ
+    (((4 * Real.pi ^ 2 * R ^ 2 : ℝ) : ℂ) • u - h)
+  have hK : 0 ≤ (4 * Real.pi ^ 2 * R ^ 2)⁻¹ * (weightNorm E * R ^ ((finrank ℝ E : ℝ) / 2)) :=
+    mul_nonneg (inv_nonneg.2 hc.le) (mul_nonneg weightNorm_nonneg (Real.rpow_nonneg hR.le _))
+  rw [← Lp.laplacianResolventCLM_eq_fourierMultiplierCLM hc,
+    Lp.laplacianResolventCLM_smul_sub hc hu, hS, ← Lp.eNorm_def, ← ofReal_norm,
+    ← ENNReal.ofReal_mul hK] at hle
+  refine hle.trans (ENNReal.ofReal_le_ofReal ?_)
+  have hn : ‖((4 * Real.pi ^ 2 * R ^ 2 : ℝ) : ℂ) • u - h‖ ≤
+      4 * Real.pi ^ 2 * R ^ 2 * ‖u‖ + ‖h‖ := by
+    refine (norm_sub_le _ _).trans (le_of_eq ?_)
+    rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg hc.le]
+  calc _ ≤ (4 * Real.pi ^ 2 * R ^ 2)⁻¹ * (weightNorm E * R ^ ((finrank ℝ E : ℝ) / 2)) *
+        (4 * Real.pi ^ 2 * R ^ 2 * ‖u‖ + ‖h‖) :=
+        mul_le_mul_of_nonneg_left hn hK
+    _ = _ := by field_simp
 
 /-- A quantity bounded by `K R^s a` for every `R > 0`, with `s > 0`, is zero. -/
 private theorem eq_zero_of_forall_le_ofReal_mul_rpow {x : ℝ≥0∞} {K a s : ℝ} (hs : 0 < s)

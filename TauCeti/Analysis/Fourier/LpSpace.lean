@@ -64,7 +64,6 @@ transform of an `L²` dilation: the `L²` Fourier transform turns the normalized
 * `MeasureTheory.Lp.coeFn_fourier_fourier`: `𝓕 (𝓕 f) ξ = f (-ξ)` almost everywhere, for `f ∈ L²`.
 * `MeasureTheory.Lp.ae_eq_fourierInv_fourier`: Fourier inversion, `f = 𝓕⁻ (𝓕 f)` almost
   everywhere with the inverse Fourier integral, for `f ∈ L²` with `𝓕 f` integrable.
-* `MeasureTheory.Lp.eLpNorm_top_le_eLpNorm_one_fourier`: `‖f‖_∞ ≤ ‖𝓕 f‖₁` for `f ∈ L²`.
 * `MeasureTheory.Lp.eLpNorm_fourier_eq`: Plancherel, `‖𝓕 f‖_{L²} = ‖f‖_{L²}` for the
   representative of `𝓕 f`.
 * `MeasureTheory.Integrable.eLpNorm_fourier_sub_fourier_toLp`: `‖𝓕 g − 𝓕 f‖₂ = ‖g − f‖₂` for
@@ -268,18 +267,6 @@ theorem ae_eq_fourierInv_fourier {f : Lp F 2 (volume : Measure E)}
     ⇑f =ᵐ[volume] 𝓕⁻ ⇑(𝓕 f : Lp F 2 (volume : Measure E)) := by
   have h := hf.coeFn_fourierInv_toLp (Lp.memLp _)
   rwa [Lp.toLp_coeFn, FourierTransform.fourierInv_fourier_eq] at h
-
-/-- The supremum norm of `f ∈ L²` is at most the `L¹` norm of its Fourier transform, which is `∞`
-if the Fourier transform is not integrable. -/
-theorem eLpNorm_top_le_eLpNorm_one_fourier (f : Lp F 2 (volume : Measure E)) :
-    eLpNorm f ∞ volume ≤ eLpNorm (𝓕 f : Lp F 2 (volume : Measure E)) 1 volume := by
-  by_cases hf : Integrable (𝓕 f : Lp F 2 (volume : Measure E))
-  swap
-  · rw [← memLp_one_iff_integrable, memLp_iff_eLpNorm_of_ne_zero one_ne_zero, not_lt_top_iff] at hf
-    exact le_top.trans_eq hf.symm
-  rw [eLpNorm_congr_ae (ae_eq_fourierInv_fourier hf), Real.fourierInv_eq_fourier_comp_neg]
-  exact (TauCeti.eLpNorm_fourier_top_le _).trans_eq (eLpNorm_comp_measurePreserving
-    (Lp.aestronglyMeasurable _) (Measure.measurePreserving_neg volume))
 
 /-- **Plancherel's theorem** for the `L²` seminorm of the representative of `𝓕 f`:
 `‖𝓕 f‖_{L²} = ‖f‖_{L²}`. -/
