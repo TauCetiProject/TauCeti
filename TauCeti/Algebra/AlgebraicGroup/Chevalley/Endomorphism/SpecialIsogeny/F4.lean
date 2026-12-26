@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.SimplyConnected
 public import TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.QuotientSpecialIsogeny
@@ -17,6 +18,7 @@ import Mathlib.Algebra.Algebra.ZMod
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.Perfect
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Comparison
 import TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.CharacterMap
+import TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.Generation
 import TauCeti.Algebra.Lie.F4.ShortRoot.Realization
 
 /-!
@@ -60,11 +62,19 @@ and it intertwines `τ` with the carrier's exceptional endomorphism. This relate
 explicit carriers of the Ree groups `²F₄(2^(2m+1))`, whose Steinberg endomorphisms are the odd
 iterates of that carrier endomorphism.
 
+Over an algebraically closed field of characteristic two the signed simple root subgroups generate
+the points of the carrier, so there the comparison is also surjective. It is then an isomorphism
+`TauCeti.DynkinType.f4ShortRootComparisonEquiv` of `E(K)` with the points of the carrier, which
+matches the signed simple root elements and the torus points in both directions and carries `τ`
+to the carrier's exceptional endomorphism.
+
 ## Main definitions
 
 * `TauCeti.DynkinType.f4ShortRootComparison`: the injective comparison of `E(K)` with the
   short-root carrier over `𝔽₂`.
 * `TauCeti.DynkinType.f4ChevalleySpecialIsogeny`: the exceptional isogeny `τ` of `E(K)`.
+* `TauCeti.DynkinType.f4ShortRootComparisonEquiv`: over an algebraically closed field, the
+  comparison as an isomorphism of `E(K)` with the points of the short-root carrier over `𝔽₂`.
 
 ## Main results
 
@@ -90,6 +100,15 @@ iterates of that carrier endomorphism.
   and matches the signed simple root elements and the torus points with the same parameters.
 * `TauCeti.DynkinType.f4ShortRootComparison_f4ChevalleySpecialIsogeny`: the comparison carries
   `τ` to the carrier's exceptional endomorphism `TauCeti.F4ShortRoot.PrimeField.specialIsogeny`.
+* `TauCeti.DynkinType.f4ShortRootComparison_surjective`: over an algebraically closed field the
+  comparison is surjective.
+* `TauCeti.DynkinType.f4ShortRootComparisonEquiv_symm_rootSubgroupPoints_inl`,
+  `TauCeti.DynkinType.f4ShortRootComparisonEquiv_symm_rootSubgroupPoints_inr` and
+  `TauCeti.DynkinType.f4ShortRootComparisonEquiv_symm_weightTorusPoints`: the inverse isomorphism
+  on the carrier's signed simple root elements and weight torus points.
+* `TauCeti.DynkinType.f4ShortRootComparisonEquiv_comp_f4ChevalleySpecialIsogeny` and
+  `TauCeti.DynkinType.f4ShortRootComparisonEquiv_symm_specialIsogeny`: the isomorphism and its
+  inverse intertwine `τ` with the carrier's exceptional endomorphism.
 
 ## Implementation notes
 
@@ -546,6 +565,112 @@ theorem f4ShortRootComparison_f4ChevalleySpecialIsogeny
   exact f4ShortRootComparison_f4SpecialIsogenyAux g
 
 end Comparison
+
+/-! ### The comparison over an algebraically closed field -/
+
+section AlgClosed
+
+variable {ht : F4.Valid} {K : Type} [Field K] [IsAlgClosed K] [Algebra (ZMod 2) K]
+
+/-- **Over an algebraically closed field the comparison of `E(K)` with the short-root carrier is
+surjective.** For an algebraically closed field `K` of characteristic two, every `K`-point of the
+twenty-six-dimensional short-root carrier over `𝔽₂` is the image of an element of the elementary
+subgroup of `G_sc(F₄)`. -/
+theorem f4ShortRootComparison_surjective : Function.Surjective (f4ShortRootComparison ht K) := by
+  rw [← MonoidHom.range_eq_top, eq_top_iff,
+    ← F4ShortRoot.PrimeField.closure_rootSubgroupPoints_eq_top K, Subgroup.closure_le]
+  intro g hg
+  obtain ⟨k, u, rfl⟩ := Set.mem_iUnion.mp hg
+  rcases k with i | i
+  · exact ⟨_, f4ShortRootComparison_rootSubgroupPoints_simpleIndex i u⟩
+  · exact ⟨_, f4ShortRootComparison_rootSubgroupPoints_reflectionPerm_simpleIndex i u⟩
+
+variable (ht K) in
+/-- **The comparison of `E(K)` with the short-root carrier, as an isomorphism.** For an
+algebraically closed field `K` of characteristic two, this is the isomorphism from the elementary
+subgroup of `G_sc(F₄)` onto the group of `K`-points of the twenty-six-dimensional short-root
+carrier over `𝔽₂` whose underlying homomorphism is `TauCeti.DynkinType.f4ShortRootComparison`. -/
+def f4ShortRootComparisonEquiv :
+    (F4.scChevalleyDatum ht).elementarySubgroup K ≃* F4ShortRoot.PrimeField.points K :=
+  MulEquiv.ofBijective (f4ShortRootComparison ht K)
+    ⟨f4ShortRootComparison_injective, f4ShortRootComparison_surjective⟩
+
+/-- The isomorphism `TauCeti.DynkinType.f4ShortRootComparisonEquiv` is the comparison
+`TauCeti.DynkinType.f4ShortRootComparison` as a homomorphism. -/
+@[simp]
+theorem coe_f4ShortRootComparisonEquiv :
+    (f4ShortRootComparisonEquiv ht K :
+        (F4.scChevalleyDatum ht).elementarySubgroup K →* F4ShortRoot.PrimeField.points K) =
+      f4ShortRootComparison ht K :=
+  (rfl)
+
+/-- The isomorphism `TauCeti.DynkinType.f4ShortRootComparisonEquiv` takes the values of the
+comparison `TauCeti.DynkinType.f4ShortRootComparison`. -/
+@[simp]
+theorem f4ShortRootComparisonEquiv_apply (g : (F4.scChevalleyDatum ht).elementarySubgroup K) :
+    f4ShortRootComparisonEquiv ht K g = f4ShortRootComparison ht K g :=
+  (rfl)
+
+/-- **The inverse comparison on a positive simple root element**: the carrier's positive simple
+root element at the node `i` comes from `x_{α_i}(u)` with the same parameter. -/
+@[simp]
+theorem f4ShortRootComparisonEquiv_symm_rootSubgroupPoints_inl (i : Fin 4)
+    (u : Multiplicative K) :
+    (f4ShortRootComparisonEquiv ht K).symm
+        (F4ShortRoot.PrimeField.rootSubgroupPoints (.inl i) K u) =
+      ⟨(F4.scChevalleyDatum ht).rootSubgroupPoints (F4.simpleIndex ht i) K u,
+        (F4.scChevalleyDatum ht).rootSubgroupPoints_mem_elementarySubgroup K _ u⟩ :=
+  (MulEquiv.symm_apply_eq _).mpr (f4ShortRootComparison_rootSubgroupPoints_simpleIndex i u).symm
+
+/-- **The inverse comparison on a negative simple root element**: the carrier's negative simple
+root element at the node `i` comes from `x_{-α_i}(u)` with the same parameter. -/
+@[simp]
+theorem f4ShortRootComparisonEquiv_symm_rootSubgroupPoints_inr (i : Fin 4)
+    (u : Multiplicative K) :
+    (f4ShortRootComparisonEquiv ht K).symm
+        (F4ShortRoot.PrimeField.rootSubgroupPoints (.inr i) K u) =
+      ⟨(F4.scChevalleyDatum ht).rootSubgroupPoints
+          ((F4.simplyConnectedRootDatum ht).reflectionPerm (F4.simpleIndex ht i)
+            (F4.simpleIndex ht i)) K u,
+        (F4.scChevalleyDatum ht).rootSubgroupPoints_mem_elementarySubgroup K _ u⟩ :=
+  (MulEquiv.symm_apply_eq _).mpr
+    (f4ShortRootComparison_rootSubgroupPoints_reflectionPerm_simpleIndex i u).symm
+
+/-- **The inverse comparison on the torus**: the carrier's weight torus point with
+fundamental-weight coordinates `s` comes from the point of the torus of `E(K)` with the same
+coordinates. -/
+@[simp]
+theorem f4ShortRootComparisonEquiv_symm_weightTorusPoints (s : Fin F4.rank → Kˣ) :
+    (f4ShortRootComparisonEquiv ht K).symm (F4ShortRoot.PrimeField.weightTorusPoints K s) =
+      F4.scElementaryTorusPoints ht K s :=
+  (MulEquiv.symm_apply_eq _).mpr (f4ShortRootComparison_scElementaryTorusPoints s).symm
+
+variable [CharP K 2]
+
+/-- **The comparison isomorphism intertwines the exceptional isogenies**: following the
+exceptional isogeny `τ` of `E(K)` by the comparison is the comparison followed by the carrier's
+exceptional endomorphism `TauCeti.F4ShortRoot.PrimeField.specialIsogeny`. -/
+theorem f4ShortRootComparisonEquiv_comp_f4ChevalleySpecialIsogeny :
+    (f4ShortRootComparisonEquiv ht K :
+          (F4.scChevalleyDatum ht).elementarySubgroup K →* F4ShortRoot.PrimeField.points K).comp
+        (f4ChevalleySpecialIsogeny ht K) =
+      (F4ShortRoot.PrimeField.specialIsogeny K).comp
+        (f4ShortRootComparisonEquiv ht K :
+          (F4.scChevalleyDatum ht).elementarySubgroup K →* F4ShortRoot.PrimeField.points K) := by
+  rw [coe_f4ShortRootComparisonEquiv]
+  exact MonoidHom.ext f4ShortRootComparison_f4ChevalleySpecialIsogeny
+
+/-- **The inverse comparison intertwines the exceptional isogenies**: the carrier's exceptional
+endomorphism `TauCeti.F4ShortRoot.PrimeField.specialIsogeny` corresponds to the exceptional
+isogeny `τ` of `E(K)`. -/
+@[simp]
+theorem f4ShortRootComparisonEquiv_symm_specialIsogeny (g : F4ShortRoot.PrimeField.points K) :
+    (f4ShortRootComparisonEquiv ht K).symm (F4ShortRoot.PrimeField.specialIsogeny K g) =
+      f4ChevalleySpecialIsogeny ht K ((f4ShortRootComparisonEquiv ht K).symm g) :=
+  DFunLike.congr_fun ((f4ShortRootComparisonEquiv ht K).symm_comp_eq_comp_symm_iff.mpr
+    f4ShortRootComparisonEquiv_comp_f4ChevalleySpecialIsogeny) g
+
+end AlgClosed
 
 end
 
