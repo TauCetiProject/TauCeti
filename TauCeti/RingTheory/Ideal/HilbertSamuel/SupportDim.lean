@@ -125,7 +125,7 @@ theorem natDegree_hilbertSamuelPoly_le_of_supportDim_le [IsNoetherianRing R] [Is
   have hQM : IsFiniteLength R (M ⧸ (ofList qs • (⊤ : Submodule R M))) :=
     isFiniteLength_iff_supportDim_le_zero.mpr hqs0.le
   -- Some power of `𝔪`, hence of `Q ≤ 𝔪`, maps `M` into `IM`.
-  obtain ⟨c, hc⟩ := TauCeti.exists_maximalIdeal_pow_smul_top_eq_bot hM
+  obtain ⟨c, hc⟩ := hM.exists_maximalIdeal_pow_smul_top_eq_bot
   have hQc : ofList qs ^ c • (⊤ : Submodule R M) ≤ I • ⊤ := by
     have hQm : ofList qs ≤ maximalIdeal R := span_le.mpr fun x hx ↦ hqs.mem_maximalIdeal x hx
     refine (Submodule.smul_mono_left (pow_right_mono hQm c)).trans fun x hx ↦ ?_

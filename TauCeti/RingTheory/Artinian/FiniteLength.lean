@@ -27,7 +27,7 @@ finite length over `A` (`TauCeti.isFiniteLength_of_isTorsionBySet`). Conversely,
 a finite-length module `N` over a commutative ring `A`, the quotient `A ⧸ Module.annihilator A N` is
 an Artinian ring (`TauCeti.isArtinianRing_quotient_annihilator`); over a local ring it is
 therefore killed by a power of the maximal ideal
-(`TauCeti.exists_maximalIdeal_pow_smul_top_eq_bot`).
+(`IsFiniteLength.exists_maximalIdeal_pow_smul_top_eq_bot`).
 -/
 
 public section
@@ -100,14 +100,18 @@ theorem isArtinianRing_quotient_annihilator {A N : Type*} [CommRing A] [AddCommG
   have : IsArtinian A (A ⧸ Module.annihilator A N) := isArtinian_of_injective _ hinj
   exact isArtinian_of_tower A (M := A ⧸ Module.annihilator A N) this
 
+end TauCeti
+
+namespace IsFiniteLength
+
 /-- A finite-length module over a local ring is killed by a power of the maximal ideal: the
 quotient of the ring by its annihilator is Artinian, so its maximal ideal is nilpotent. -/
 theorem exists_maximalIdeal_pow_smul_top_eq_bot {A N : Type*} [CommRing A] [IsLocalRing A]
     [AddCommGroup N] [Module A N] (hfl : IsFiniteLength A N) :
     ∃ n : ℕ, IsLocalRing.maximalIdeal A ^ n • (⊤ : Submodule A N) = ⊥ := by
-  have := isArtinianRing_quotient_annihilator hfl
+  have := TauCeti.isArtinianRing_quotient_annihilator hfl
   obtain ⟨n, hn⟩ :=
     IsLocalRing.exists_maximalIdeal_pow_le_of_isArtinianRing_quotient (Module.annihilator A N)
   exact ⟨n, Submodule.le_annihilator_iff.mp (Submodule.annihilator_top (R := A) (M := N) ▸ hn)⟩
 
-end TauCeti
+end IsFiniteLength
