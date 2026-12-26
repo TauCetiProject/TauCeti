@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 public import Mathlib.RingTheory.WittVector.Isocrystal
+import TauCeti.Algebra.GroupWithZero.Range.Zpow
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.Localization.FractionRing
@@ -31,6 +32,10 @@ preserves. These are the hypotheses under which the Newton slopes of a semilinea
 unique (`TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic`) and form a Newton vector
 (`TauCeti.RingTheory.Isocrystal.DecentBasis`).
 
+The image of `W(k)` in `K(p, k)` is the standard lattice of a rank-one module. The iterate
+`(p ^ m * φ) ^ d` followed by multiplication by `p ^ c` maps this lattice onto itself exactly when
+`c + m * d = 0`.
+
 When `k` is algebraically closed, the Frobenius of `K(p, k)` has elements of every minimal period
 `n ≥ 1`, and elements that are not periodic: it acts on the Witt coordinates by `x ↦ x ^ p`, so it
 suffices to choose these among the roots of unity of `k`.
@@ -46,6 +51,11 @@ Frobenius.
 * `WittVector.FractionRing.frobenius_algebraMap`: `φ(p, k)` extends the Witt vector Frobenius.
 * `WittVector.FractionRing.eq_zero_of_frobenius_mul_p_pow_eq`: in `K(p, k)`,
   `φ(a) p ^ n = a` with `n ≥ 1` forces `a = 0`.
+* `WittVector.FractionRing.image_iterate_frobenius_range_algebraMap`: every iterate of `φ(p, k)`
+  maps the image of `W(k)` onto itself.
+* `WittVector.FractionRing.image_zpow_mul_iterate_range_algebraMap_eq_iff`: the map
+  `x ↦ p ^ c * (p ^ m * φ) ^ d (x)` sends the image of `W(k)` onto itself exactly when
+  `c + m * d = 0`.
 * `WittVector.FractionRing.isLocalizationAway_p`,
   `WittVector.FractionRing.isFractionRing_localizationAway_p`: for a field `k`, inverting `p` gives
   the fraction field of `W(k)`.
@@ -131,6 +141,41 @@ theorem eq_zero_of_frobenius_mul_p_pow_eq {a : K(p, k)} {n : ℕ} (hn : n ≠ 0)
   simp only [map_mul, map_pow, map_natCast, CharP.cast_eq_zero, zero_pow hn, mul_zero, zero_mul,
     WittVector.constantCoeff_apply, coeff_frobenius_charP] at h0
   exact mul_ne_zero hu (pow_ne_zero _ hw) h0.symm
+
+omit [IsDomain k] in
+/-- Every iterate of the Frobenius `φ(p, k)` maps the image of `W(k)` in `K(p, k)` onto itself. -/
+theorem image_iterate_frobenius_range_algebraMap (d : ℕ) :
+    φ(p, k)^[d] '' Set.range (algebraMap (WittVector p k) K(p, k)) =
+      Set.range (algebraMap (WittVector p k) K(p, k)) := by
+  have h : φ(p, k)^[d] ∘ algebraMap (WittVector p k) K(p, k) =
+      algebraMap (WittVector p k) K(p, k) ∘ WittVector.frobenius^[d] :=
+    funext (iterate_frobenius_algebraMap d)
+  rw [← Set.range_comp, h, ((frobenius_bijective p k).surjective.iterate d).range_comp]
+
+/-- For the rank-one Frobenius `x ↦ p ^ m * φ(x)` on `K(p, k)`, multiplication by `p ^ c` after
+its `d`-th iterate maps the standard lattice `W(k)` onto itself exactly when `c + m * d = 0`. -/
+theorem image_zpow_mul_iterate_range_algebraMap_eq_iff (m c : ℤ) (d : ℕ) :
+    (fun x : K(p, k) => (p : K(p, k)) ^ c *
+        (fun y : K(p, k) => (p : K(p, k)) ^ m * φ(p, k) y)^[d] x) ''
+        Set.range (algebraMap (WittVector p k) K(p, k)) =
+      Set.range (algebraMap (WittVector p k) K(p, k)) ↔ c + m * d = 0 := by
+  have hcomm : Function.Commute (fun y : K(p, k) => (p : K(p, k)) ^ m * y) φ(p, k) := fun y => by
+    simp only [map_mul, map_zpow₀, map_natCast]
+  have hcomp : (fun x : K(p, k) => (p : K(p, k)) ^ c *
+      (fun y : K(p, k) => (p : K(p, k)) ^ m * φ(p, k) y)^[d] x) =
+        (fun y : K(p, k) => (p : K(p, k)) ^ (c + m * d) * y) ∘ φ(p, k)^[d] := by
+    funext x
+    have h := congrFun (hcomm.comp_iterate d) x
+    simp only [Function.comp_def, mul_left_iterate] at h
+    rw [Function.comp_apply, h, zpow_add₀ (WittVector.FractionRing.p_ne_zero p k)]
+    simp only [zpow_mul, zpow_natCast, mul_assoc]
+  have hu : ¬IsUnit (p : WittVector p k) := fun h => by
+    simpa using h.map (WittVector.constantCoeff (p := p) (R := k))
+  rw [hcomp, Set.image_comp, image_iterate_frobenius_range_algebraMap]
+  simpa using MonoidWithZeroHom.image_zpow_mul_range_eq_iff
+    (f := (algebraMap (WittVector p k) K(p, k) : WittVector p k →*₀ K(p, k)))
+    (IsFractionRing.injective (WittVector p k) K(p, k)) (WittVector.p_ne_zero p k) hu
+    (n := c + m * d)
 
 end Domain
 
