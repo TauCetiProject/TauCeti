@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Space
 import Mathlib.Topology.Maps.Proper.CompactlyGenerated
+import TauCeti.MeasureTheory.Measure.Tight.ProperMap
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Compactness
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Continuity
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.TotallyBounded
@@ -14,7 +15,7 @@ import TauCeti.Topology.Maps.Proper.CompactClosure
 import TauCeti.Topology.UniformSpace.Complete
 
 /-!
-# Compactness for the rooted Gromov–Hausdorff–Prokhorov distance
+# Compactness and tightness for the rooted Gromov–Hausdorff–Prokhorov distance
 
 The compactness properties of the rooted Gromov–Hausdorff–Prokhorov distance follow from those of
 the unrooted one, because the roots range over compact spaces. When measured spaces `(X n, μ n)`
@@ -29,8 +30,10 @@ The first statements are about sequences and indexed families of spaces, with
 On the space `TauCeti.RootedGHPSpace` of rooted classes, compactness says that the map to
 `TauCeti.GHPSpace` that forgets the root is proper. So a set of rooted classes has compact closure
 exactly when its set of unrooted classes has (`IsProperMap.isCompact_closure_image_iff`), and the
-space of rooted classes is complete because `TauCeti.GHPSpace` is. Forgetting the measure as well,
-compactness is read on the carriers, in Mathlib's Gromov–Hausdorff space.
+space of rooted classes is complete because `TauCeti.GHPSpace` is. Forgetting the measure as well
+is again a proper map, to Mathlib's Gromov–Hausdorff space. So compactness is read on the carriers,
+and, for the Borel σ-algebras, a set of laws of random rooted compact metric probability spaces is
+tight exactly when the laws of the carriers are.
 
 ## Main results
 
@@ -48,12 +51,15 @@ compactness is read on the carriers, in Mathlib's Gromov–Hausdorff space.
   total boundedness.
 * `TauCeti.RootedGHPSpace.isProperMap_forgetRoot`: forgetting the root is a proper map. In
   particular the preimage of a compact set of classes is compact (`IsCompact.preimage_forgetRoot`).
-* `IsCompact.preimage_toGHSpace_forgetRoot`: the rooted classes whose carrier lies in a compact
-  subset of the Gromov–Hausdorff space form a compact set.
+* `TauCeti.RootedGHPSpace.isProperMap_toGHSpace_forgetRoot`: forgetting the root and the measure is
+  a proper map. In particular the rooted classes whose carrier lies in a compact subset of the
+  Gromov–Hausdorff space form a compact set (`IsCompact.preimage_toGHSpace_forgetRoot`).
 * `TauCeti.isCompact_closure_range_toRootedGHPSpace_of_uniform_finite_cover`: the classes of a
   family of rooted compact metric probability spaces with uniformly bounded diameters and uniform
   finite covers form a set with compact closure, whatever the roots and the measures.
 * `TauCeti.RootedGHPSpace.completeSpace`: the space of rooted classes is complete.
+* `TauCeti.RootedGHPSpace.isTightMeasureSet_iff`: a set of measures on the space of rooted classes
+  is tight if and only if the set of their images on the Gromov–Hausdorff space is.
 
 ## References
 
@@ -65,6 +71,9 @@ compactness is read on the carriers, in Mathlib's Gromov–Hausdorff space.
   re-grafting*, Probab. Theory Related Fields 134 (2006), 81–126; arXiv:math/0402293v2, Lemma 2.5,
   p. 13, for the compactness criterion for rooted compact real trees and the rooted
   Gromov–Hausdorff distance.
+* H. He and M. Winkel, *Gromov–Hausdorff–Prokhorov convergence of vertex cut-trees of n-leaf
+  Galton–Watson trees*, arXiv:1704.00044v1, proof of Theorem 1.5, §2.4, p. 10, for tightness read on
+  the carriers.
 * See also random-trees-lean v1.0.1, `BGW/MetricMeasure/RootedGHPCompleteness.lean`, for the
   completeness of the rooted class space.
 -/
@@ -236,6 +245,13 @@ theorem _root_.IsCompact.preimage_toGHSpace_forgetRoot {A : Set GromovHausdorff.
     (hA : IsCompact A) : IsCompact ((fun p : RootedGHPSpace ↦ p.forgetRoot.toGHSpace) ⁻¹' A) :=
   hA.preimage_toGHSpace.preimage_forgetRoot
 
+/-- **Forgetting the root and the measure is a proper map** to the Gromov–Hausdorff space. In
+particular, a set of rooted classes has compact closure exactly when its set of carriers has
+(`IsProperMap.isCompact_closure_image_iff`). -/
+theorem RootedGHPSpace.isProperMap_toGHSpace_forgetRoot :
+    IsProperMap fun p : RootedGHPSpace ↦ p.forgetRoot.toGHSpace :=
+  GHPSpace.isProperMap_toGHSpace.comp RootedGHPSpace.isProperMap_forgetRoot
+
 /-- **The compactness criterion for rooted classes.** The classes of a family of rooted compact
 metric probability spaces have compact closure in the rooted Gromov–Hausdorff–Prokhorov space if the
 diameters are uniformly bounded and the carriers have uniform finite covers by balls at each radius
@@ -256,6 +272,17 @@ theorem isCompact_closure_range_toRootedGHPSpace_of_uniform_finite_cover {ι : T
 instance RootedGHPSpace.completeSpace : CompleteSpace RootedGHPSpace :=
   RootedGHPSpace.isProperMap_forgetRoot.completeSpace_of_uniformContinuous
     RootedGHPSpace.lipschitzWith_forgetRoot.uniformContinuous
+
+/-- **Tightness is read on the carriers.** Let the Gromov–Hausdorff space carry its Borel σ-algebra.
+A set of measures on the rooted Gromov–Hausdorff–Prokhorov space, for instance of laws of random
+rooted compact metric probability spaces, is tight if and only if the set of their images on the
+Gromov–Hausdorff space, the laws of the carriers, is tight. There is no condition on the roots and
+the probability measures of these spaces. -/
+theorem RootedGHPSpace.isTightMeasureSet_iff {_ : MeasurableSpace GromovHausdorff.GHSpace}
+    [BorelSpace GromovHausdorff.GHSpace] {S : Set (Measure RootedGHPSpace)} :
+    IsTightMeasureSet S ↔
+      IsTightMeasureSet (Measure.map (fun p ↦ p.forgetRoot.toGHSpace) '' S) :=
+  RootedGHPSpace.isProperMap_toGHSpace_forgetRoot.isTightMeasureSet_image_map_iff.symm
 
 end Classes
 

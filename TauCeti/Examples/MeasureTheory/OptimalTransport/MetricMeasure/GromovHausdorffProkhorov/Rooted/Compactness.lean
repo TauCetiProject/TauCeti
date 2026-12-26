@@ -8,9 +8,10 @@ module
 public import TauCeti.Examples.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.TotallyBounded
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Compactness
 import Mathlib.MeasureTheory.Measure.Prokhorov
+import TauCeti.MeasureTheory.Measure.Tight.Basic
 
 /-!
-# Examples: limits of roots
+# Examples: limits of roots, and tight laws of rooted spaces
 
 Checks of the comparison between the rooted and the unrooted Gromov–Hausdorff–Prokhorov distances:
 the factor `2` lost when a root is chosen in the second space is attained, and roots may converge
@@ -20,6 +21,11 @@ whatever their roots.
 
 In the space of rooted classes, those with one unrooted class form a compact set. The compactness
 criterion applies to any set of rooted classes, and its covering hypothesis is needed.
+
+For laws on this space, tightness depends on the carriers only: the Dirac masses at all rooted
+classes with one carrier are tight, and those at the spaces of `n + 1` points at mutual distances
+`1` are not, whatever the roots and the measures. Laws whose carriers have tight laws have compact
+closure for weak convergence.
 -/
 
 public section
@@ -141,20 +147,65 @@ example {t : Set RootedGHPSpace} {D : ℝ} {r : ℕ → ℝ} {N : ℕ → ℕ} (
     (fun p : t ↦ p.val.root) (fun p ↦ p.val.measure) hr (fun p ↦ hdiam p p.property)
     fun p ↦ hcover p p.property
 
+/-- The closure of the set of rooted classes of `n + 1` points at mutual distances `1`, for all `n`,
+is not compact, whatever the roots and the probability measures. -/
+theorem TauCeti.Examples.GromovHausdorffProkhorov.not_isCompact_closure_toRootedGHPSpace_vertices
+    (x : ∀ n, Vertices (n + 1)) (μ : ∀ n, ProbabilityMeasure (Vertices (n + 1))) :
+    ¬ IsCompact (closure (range fun n ↦ toRootedGHPSpace (Vertices (n + 1)) (x n) (μ n))) := by
+  intro h
+  obtain ⟨p, -, φ, hφ, hlim⟩ := h.tendsto_subseq fun n ↦ subset_closure (mem_range_self n)
+  refine not_tendsto_rootedGHPEDist_vertices x (fun n ↦ (μ n : Measure (Vertices (n + 1)))) hφ
+    (p.measure : Measure p.Rep) p.root ?_
+  simpa only [← edist_toRootedGHPSpace, RootedGHPSpace.toRootedGHPSpace_rep, Function.comp_apply]
+    using tendsto_iff_edist_tendsto_0.1 hlim
+
 /-- The covering hypothesis is needed: the rooted classes of `n + 1` points at mutual distances `1`
 have diameters at most `1`, but their closure is not compact, whatever the roots and the
 probability measures. -/
 example (x : ∀ n, Vertices (n + 1)) (μ : ∀ n, ProbabilityMeasure (Vertices (n + 1))) :
     (∀ n, Metric.diam (univ : Set (Vertices (n + 1))) ≤ 1) ∧
       ¬ IsCompact (closure (range fun n ↦ toRootedGHPSpace (Vertices (n + 1)) (x n) (μ n))) := by
-  refine ⟨fun n ↦ Metric.diam_le_of_forall_dist_le zero_le_one fun u _ v _ ↦ ?_, fun h ↦ ?_⟩
-  · obtain rfl | hne := eq_or_ne u v
-    · simp
-    · exact (pairwise_dist_vertices hne).le
-  obtain ⟨p, -, φ, hφ, hlim⟩ := h.tendsto_subseq fun n ↦ subset_closure (mem_range_self n)
-  refine not_tendsto_rootedGHPEDist_vertices x (fun n ↦ (μ n : Measure (Vertices (n + 1)))) hφ
-    (p.measure : Measure p.Rep) p.root ?_
-  simpa only [← edist_toRootedGHPSpace, RootedGHPSpace.toRootedGHPSpace_rep, Function.comp_apply]
-    using tendsto_iff_edist_tendsto_0.1 hlim
+  refine ⟨fun n ↦ Metric.diam_le_of_forall_dist_le zero_le_one fun u _ v _ ↦ ?_,
+    not_isCompact_closure_toRootedGHPSpace_vertices x μ⟩
+  obtain rfl | hne := eq_or_ne u v
+  · simp
+  · exact (pairwise_dist_vertices hne).le
+
+/-- The Dirac masses at the classes of `X`, with all roots and all probability measures, are tight:
+the images of all of them on the Gromov–Hausdorff space are one Dirac mass. If `X` is empty, there
+are none. -/
+example {X : Type*} [MetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X] :
+    IsTightMeasureSet
+      (range fun z : X × ProbabilityMeasure X ↦ Measure.dirac (toRootedGHPSpace X z.1 z.2)) := by
+  borelize GromovHausdorff.GHSpace
+  rw [RootedGHPSpace.isTightMeasureSet_iff, ← range_comp]
+  obtain _ | _ := isEmpty_or_nonempty X
+  · rw [range_eq_empty]
+    exact (isTightMeasureSet_singleton (μ := 0)).subset (empty_subset _)
+  refine (isTightMeasureSet_singleton (μ := Measure.dirac (GromovHausdorff.toGHSpace X))).subset ?_
+  rintro _ ⟨z, rfl⟩
+  simp [Measure.map_dirac' RootedGHPSpace.isProperMap_toGHSpace_forgetRoot.continuous.measurable]
+
+/-- The Dirac masses at the spaces of `n + 1` points at mutual distances `1` are not tight, whatever
+the roots and the probability measures: the classes do not lie in a compact set. -/
+example (x : ∀ n, Vertices (n + 1)) (μ : ∀ n, ProbabilityMeasure (Vertices (n + 1))) :
+    ¬ IsTightMeasureSet
+      (range fun n ↦ Measure.dirac (toRootedGHPSpace (Vertices (n + 1)) (x n) (μ n))) := by
+  intro h
+  obtain ⟨K, hK, hxK⟩ := h.exists_isCompact_forall_mem_of_dirac
+  exact not_isCompact_closure_toRootedGHPSpace_vertices x μ
+    (hK.closure_of_subset (range_subset_iff.2 hxK))
+
+/-- If the laws of the carriers of random rooted compact metric probability spaces are tight, then
+the laws of these rooted spaces have compact closure for weak convergence. -/
+example {_ : MeasurableSpace GromovHausdorff.GHSpace} [BorelSpace GromovHausdorff.GHSpace]
+    {ι : Type*} {P : ι → ProbabilityMeasure RootedGHPSpace}
+    (h : IsTightMeasureSet
+      (range fun i ↦ (P i : Measure RootedGHPSpace).map fun p ↦ p.forgetRoot.toGHSpace)) :
+    IsCompact (closure (range P)) := by
+  refine isCompact_closure_of_isTightMeasureSet
+    (RootedGHPSpace.isTightMeasureSet_iff.2 (h.subset ?_))
+  rintro _ ⟨_, ⟨_, ⟨i, rfl⟩, rfl⟩, rfl⟩
+  exact mem_range_self i
 
 end Classes
