@@ -9,9 +9,8 @@ public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
 public import TauCeti.RepresentationTheory.Weyl.Reflections
-import Mathlib.LinearAlgebra.Charpoly.ToMatrix
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import Mathlib.LinearAlgebra.RootSystem.BaseExists
+import TauCeti.LinearAlgebra.RootSystem.Coxeter.Element.ActsBy
 
 /-!
 # Pseudoreflections and reflecting hyperplanes of the Weyl group: complements
@@ -43,8 +42,7 @@ coefficients.
 
 ## Main results
 
-* `RootPairing.exists_map_int_eq_charpoly_weylGroupRootRep_of_base` and
-  `RootPairing.exists_map_int_eq_charpoly_weylGroupRootRep`: integrality of characteristic
+* `RootPairing.exists_map_int_eq_charpoly_weylGroupRootRep`: integrality of characteristic
   polynomials on a crystallographic root system.
 * `RootPairing.pseudoreflectionSubgroup_weylGroupRootRep_dual`: the pseudoreflections of the dual
   representation generate `P.weylGroup`.
@@ -77,54 +75,6 @@ public section
 open Module Set TauCeti
 
 namespace RootPairing
-
-section CommRing
-
-variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-  [AddCommGroup N] [Module R N] (P : RootPairing ι R M N)
-
-/-- On a root system with a base `b`, the characteristic polynomial of any Weyl-group element on
-`M` is the scalar extension of an integer polynomial: the simple roots form an `R`-basis
-`b.toWeightBasis` of `M`, and `w` expands each simple root as an integer combination of simple
-roots. -/
-theorem exists_map_int_eq_charpoly_weylGroupRootRep_of_base [CharZero R] [P.IsRootSystem]
-    (b : P.Base) (w : P.weylGroup) :
-    letI := Module.Free.of_basis b.toWeightBasis
-    letI := Module.Finite.of_basis b.toWeightBasis
-    ∃ p : Polynomial ℤ, p.map (algebraMap ℤ R) = (P.weylGroupRootRep w).charpoly := by
-  classical
-  let := Module.Free.of_basis b.toWeightBasis
-  let := Module.Finite.of_basis b.toWeightBasis
-  choose c _ _ hc using fun j : b.support ↦ b.exists_root_eq_sum_int (P.weylGroupToPerm w j)
-  let A : Matrix b.support b.support ℤ := fun i j ↦ c j i
-  have hmat : LinearMap.toMatrix b.toWeightBasis b.toWeightBasis (P.weylGroupRootRep w) =
-      A.map (algebraMap ℤ R) := by
-    ext i j
-    have hw : P.weylGroupRootRep w (b.toWeightBasis j) =
-        ∑ k : b.support, (algebraMap ℤ R (A k j)) • b.toWeightBasis k := by
-      rw [weylGroupRootRep_apply, Base.toWeightBasis_apply, P.weylGroup_apply_root, hc j,
-        ← Finset.sum_attach b.support]
-      refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [Base.toWeightBasis_apply, eq_intCast, Int.cast_smul_eq_zsmul]
-    rw [LinearMap.toMatrix_apply, ← Basis.equivFun_apply, hw, map_sum, Finset.sum_apply]
-    simp [A, Finsupp.single_apply]
-    rfl
-  refine ⟨A.charpoly, ?_⟩
-  rw [← (P.weylGroupRootRep w).charpoly_toMatrix b.toWeightBasis, hmat, Matrix.charpoly_map]
-
-/-- On a root system with a base over a `ℚ`-algebra of characteristic zero, the characteristic
-polynomial of any Weyl-group element on `M` is the scalar extension of a rational polynomial. -/
-theorem exists_map_rat_eq_charpoly_weylGroupRootRep_of_base [CharZero R] [Algebra ℚ R]
-    [P.IsRootSystem] (b : P.Base) (w : P.weylGroup) :
-    letI := Module.Free.of_basis b.toWeightBasis
-    letI := Module.Finite.of_basis b.toWeightBasis
-    ∃ p : Polynomial ℚ, p.map (algebraMap ℚ R) = (P.weylGroupRootRep w).charpoly := by
-  obtain ⟨p, hp⟩ := P.exists_map_int_eq_charpoly_weylGroupRootRep_of_base b w
-  refine ⟨p.map (algebraMap ℤ ℚ), ?_⟩
-  rwa [Polynomial.map_map,
-    Subsingleton.elim ((algebraMap ℚ R).comp (algebraMap ℤ ℚ)) (algebraMap ℤ R)]
-
-end CommRing
 
 section Field
 
@@ -278,16 +228,18 @@ polynomial of any Weyl-group element on `M` is the scalar extension of an intege
 theorem exists_map_int_eq_charpoly_weylGroupRootRep (w : P.weylGroup) :
     letI := P.finite_weight_of_isRootSystem
     ∃ p : Polynomial ℤ, p.map (algebraMap ℤ K) = (P.weylGroupRootRep w).charpoly := by
+  let := P.finite_weight_of_isRootSystem
   obtain ⟨b⟩ := P.nonempty_base
-  exact P.exists_map_int_eq_charpoly_weylGroupRootRep_of_base b w
+  exact b.exists_charpoly_weylGroupRootRep_eq_map w
 
 /-- On a finite reduced crystallographic root system in characteristic zero, the characteristic
 polynomial of any Weyl-group element on `M` is the scalar extension of a rational polynomial. -/
 theorem exists_map_rat_eq_charpoly_weylGroupRootRep (w : P.weylGroup) :
     letI := P.finite_weight_of_isRootSystem
     ∃ p : Polynomial ℚ, p.map (algebraMap ℚ K) = (P.weylGroupRootRep w).charpoly := by
+  let := P.finite_weight_of_isRootSystem
   obtain ⟨b⟩ := P.nonempty_base
-  exact P.exists_map_rat_eq_charpoly_weylGroupRootRep_of_base b w
+  exact b.exists_charpoly_weylGroupRootRep_eq_map_rat w
 
 end IsRootSystem
 
