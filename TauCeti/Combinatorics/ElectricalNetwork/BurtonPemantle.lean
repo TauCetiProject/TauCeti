@@ -10,7 +10,6 @@ public import TauCeti.Combinatorics.ElectricalNetwork.UniformSpanningTree
 import TauCeti.Combinatorics.ElectricalNetwork.GroundedIncMatrix
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.MatrixTree
 import TauCeti.LinearAlgebra.ExteriorPower.Plucker.Determinantal
-import TauCeti.Probability.Determinantal.Kernel.Matrix
 
 /-!
 # The transfer-current theorem
@@ -145,32 +144,29 @@ private theorem integral_ust_prod_add_eq_det_of_adj (hN : N.graph.Connected) {e 
   have hinj : Function.Injective f := fun i j h => he <| by
     simpa only [hf] using congrArg (fun d : O.carrier => d.val.edge) h
   -- `e i` is the chosen dart `f i` or its reversal; `ε i` is the corresponding sign.
-  have hε (i : ι) : ∃ ε : ℝ, ε ≠ 0 ∧ ε = ε⁻¹ ∧
+  have hε (i : ι) : ∃ ε : ℝ, ε * ε = 1 ∧
       (∀ g, N.transferCurrent (e i) g = ε * N.transferCurrent (f i).val.toProd g) ∧
       ∀ g, N.transferCurrent g (e i) = ε * N.transferCurrent g (f i).val.toProd := by
     rcases Sym2.mk_eq_mk_iff.1 (hf i) with h | h
-    · exact ⟨1, one_ne_zero, inv_one.symm, by simp [h], by simp [h]⟩
-    · refine ⟨-1, by simp, by norm_num, fun g => ?_, fun g => ?_⟩
+    · exact ⟨1, one_mul 1, by simp [h], by simp [h]⟩
+    · refine ⟨-1, by norm_num, fun g => ?_, fun g => ?_⟩
       · rw [h, transferCurrent_swap_left, neg_one_mul, neg_neg]
       · rw [h, transferCurrent_swap_right, neg_one_mul, neg_neg]
-  choose ε hε0 hεinv hleft hright using hε
-  have hdet := det_submatrix_gauge
-    (Matrix.of (fun i j => N.transferCurrent (f i).val.toProd (f j).val.toProd) + diagonal t)
-    hε0 id
+  choose ε hsq hleft hright using hε
+  have hmat : Matrix.of (fun i j => N.transferCurrent (e i) (e j)) + diagonal t =
+      diagonal ε * (Matrix.of (fun i j =>
+        N.transferCurrent (f i).val.toProd (f j).val.toProd) + diagonal t) * diagonal ε := by
+    ext i j
+    rw [mul_diagonal, diagonal_mul, Matrix.add_apply, Matrix.add_apply, of_apply, of_apply,
+      hleft, hright]
+    rcases eq_or_ne i j with rfl | hij
+    · rw [diagonal_apply_eq]
+      linear_combination -t i * hsq i
+    · rw [diagonal_apply_ne _ hij]
+      ring
   simp only [← hf]
-  rw [N.integral_ust_prod_add_eq_det_dart hN O hinj]
-  refine hdet.symm.trans (congrArg det ?_)
-  ext i j
-  rw [submatrix_apply, id_eq, id_eq, of_apply, ← hεinv, Matrix.add_apply, Matrix.add_apply,
-    of_apply, of_apply, hleft, hright]
-  rcases eq_or_ne i j with rfl | hij
-  · have hsq : ε i * ε i = 1 := by
-      nth_rw 2 [hεinv]
-      exact mul_inv_cancel₀ (hε0 i)
-    rw [diagonal_apply_eq]
-    linear_combination t i * hsq
-  · rw [diagonal_apply_ne _ hij]
-    ring
+  rw [N.integral_ust_prod_add_eq_det_dart hN O hinj, hmat, det_mul, det_mul, det_diagonal,
+    mul_right_comm, ← prod_mul_distrib, prod_congr rfl fun i _ => hsq i, prod_const_one, one_mul]
 
 /-- **The transfer-current theorem in generating form.** On a connected network, for ordered pairs
 `e i` with distinct underlying unordered pairs and every `t : ι → ℝ`, the expectation of

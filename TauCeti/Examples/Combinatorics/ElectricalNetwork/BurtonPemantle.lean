@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.LinearAlgebra.Matrix.Notation
-import Mathlib.Tactic.FinCases
 public import TauCeti.Combinatorics.ElectricalNetwork.BurtonPemantle
 public import TauCeti.Examples.Combinatorics.ElectricalNetwork.TransferCurrent
 
