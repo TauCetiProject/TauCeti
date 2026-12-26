@@ -79,7 +79,12 @@ lemma SheafOfModules.pullbackObjUnitToUnit_val_app_unit_app (U : Cᵒᵖ) (r : S
   -- sections.
   have h := congrArg (fun g ↦ g.val.app U r)
     (SheafOfModules.pullbackPushforwardAdjunction_homEquiv_pullbackObjUnitToUnit φ)
-  rw [Adjunction.homEquiv_unit] at h
+  rw [Adjunction.homEquiv_unit, SheafOfModules.comp_val, PresheafOfModules.comp_app,
+    SheafOfModules.unitToPushforwardObjUnit_val_app_apply, SheafOfModules.pushforward_map_val] at h
+  -- `h` evaluates the composite of the unit with the presheaf pushforward of
+  -- `pullbackObjUnitToUnit φ`, which over `U` is that map over `F U`; `ModuleCat.comp_apply` and
+  -- `PresheafOfModules.pushforward_map_app_apply` cannot be rewritten in `h`, because the sections
+  -- of `unit S` and those of `S` agree only after unfolding.
   exact h
 
 end Unit

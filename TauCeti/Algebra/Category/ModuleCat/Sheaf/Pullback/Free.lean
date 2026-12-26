@@ -74,10 +74,10 @@ theorem pullbackObjFreeIso_hom_val_app_unit_app_freeSection {I : Type u} (U : C�
     (pullbackObjFreeIso φ I).hom.val.app (F.op.obj U)
         (((pullbackPushforwardAdjunction φ).unit.app (free I)).val.app U
           ((freeSection (R := S) i).eval U)) =
-      (freeSection (R := R) i).eval (F.op.obj U) :=
-  -- `freeSection i` over an object is by definition the image of `1` under `ιFree i`.
-  (pullbackObjFreeIso_hom_val_app_unit_app_ιFree φ U i 1).trans
-    (congrArg ((ιFree (R := R) i).val.app (F.op.obj U)) (map_one (φ.hom.app U).hom))
+      (freeSection (R := R) i).eval (F.op.obj U) := by
+  rw [TauCeti.SheafOfModules.freeSection_eval, TauCeti.SheafOfModules.freeSection_eval,
+    pullbackObjFreeIso_hom_val_app_unit_app_ιFree]
+  exact congrArg ((ιFree (R := R) i).val.app (F.op.obj U)) (map_one (φ.hom.app U).hom)
 
 end SheafOfModules
 
@@ -108,7 +108,7 @@ theorem freeBasis_repr_pullbackObjFreeIso_hom_val_app_unit_app {I : Type u} [Fin
   have := Fintype.ofFinite I
   have ht : t = ∑ j, (ιFree (R := ringCatSheaf S) j).val.app U
       ((freeBasis (R := S) I U).repr t j) := by
-    simp only [ιFree_val_app_apply]
+    simp only [ιFree_val_app, ← freeBasis_apply]
     exact ((freeBasis (R := S) I U).sum_repr t).symm
   -- The composite of the unit with `pullbackObjFreeIso φ I`, as an additive map; its source
   -- `((pushforward φ).obj _).val.obj U` and the domain of the second map agree only after
@@ -124,8 +124,8 @@ theorem freeBasis_repr_pullbackObjFreeIso_hom_val_app_unit_app {I : Type u} [Fin
   let a (j : I) : R.obj.obj (F.op.obj U) := φ.hom.app U ((freeBasis (R := S) I U).repr t j)
   have hterm (j : I) : g ((ιFree (R := ringCatSheaf S) j).val.app U
       ((freeBasis (R := S) I U).repr t j)) = a j • freeBasis (R := R) I (F.op.obj U) j :=
-    (pullbackObjFreeIso_hom_val_app_unit_app_ιFree φ U j _).trans
-      (ιFree_val_app_apply (F.op.obj U) j _)
+    ((pullbackObjFreeIso_hom_val_app_unit_app_ιFree φ U j _).trans
+      (ιFree_val_app j (F.op.obj U) _)).trans (by rw [freeBasis_apply])
   conv_lhs => rw [hg, ht, map_sum]
   simp only [hterm]
   exact congrFun ((freeBasis (R := R) I (F.op.obj U)).repr_sum_self a) i
