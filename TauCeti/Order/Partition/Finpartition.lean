@@ -65,10 +65,8 @@ the order hierarchy:
   `Finpartition.splitPartition`, `Finpartition.atomise` refinements, pullback `Finpartition.comap`
   and pushforward `Finpartition.pushforward`, and the partition of `α × β` into fibres of
   `Prod.fst` (`Finpartition.ofSetoid_ker_fst_parts`). Pullback along an injective map preserves
-  part sizes (`Finpartition.map_card_parts_comap`), so a sum or product over the partitions of a
-  finset of a function of the part sizes depends only on its size
-  (`Finset.sum_finpartition_eq_of_card_eq`, `Finset.prod_finpartition_eq_of_card_eq`). Such a sum
-  or product can be grouped by the number of parts
+  part sizes (`Finpartition.map_card_parts_comap`). A sum or product over the partitions of a finset
+  can be grouped by the number of parts
   (`Finset.sum_finpartition_eq_sum_range_card_parts`,
   `Finset.prod_finpartition_eq_prod_range_card_parts`).
 -/
@@ -82,6 +80,11 @@ open Finset
 section Lattice
 
 variable {α : Type*} [Lattice α] [OrderBot α] {a : α} {P Q : Finpartition a}
+
+/-- Copying a partition along the identity equality changes nothing. -/
+@[simp]
+theorem copy_rfl (P : Finpartition a) : P.copy rfl = P :=
+  Finpartition.ext (copy_parts P rfl)
 
 /-- Unfolding of the refinement order: `P ≤ Q` when each part of `P` lies below a part of `Q`. -/
 theorem le_def : P ≤ Q ↔ ∀ b ∈ P.parts, ∃ c ∈ Q.parts, b ≤ c :=
@@ -1232,28 +1235,35 @@ theorem prod_parts_comap {M : Type*} [CommMonoid M] (P : Finpartition (s.image f
     ∏ X ∈ (P.comap f).parts, g X = ∏ C ∈ P.parts, g {x ∈ s | f x ∈ C} := by
   rw [parts_comap, prod_image fun _ hC _ hD hCD => P.filter_mem_injOn_parts hC hD hCD]
 
-/-- Pulling back a finite partition `P` of `univ` along an equivalence `g`, after identifying
-`univ` with its image under `g`, moves each part of `P` along `g.symm`. -/
-theorem parts_comap_copy_equiv [Fintype α] [Fintype β] (P : Finpartition (univ : Finset β))
-    (g : α ≃ β) :
-    ((P.copy (image_univ_equiv g).symm).comap g).parts =
-      P.parts.image fun B => B.map g.symm.toEmbedding := by
+/-- Pulling back a finite partition `P` of `t` along an equivalence `g`, where `t` is the image of
+`s` under `g`, moves each part of `P` along `g.symm`. For `s = univ` and `t = univ` the equality `h`
+is `(image_univ_equiv g).symm`. -/
+theorem parts_comap_copy_equiv {t : Finset β} (P : Finpartition t) (g : α ≃ β)
+    {h : t = s.image g} :
+    ((P.copy h).comap g).parts = P.parts.image fun B => B.map g.symm.toEmbedding := by
   rw [parts_comap, copy_parts]
-  refine image_congr fun B _ => ?_
+  refine image_congr fun B hB => ?_
   ext x
-  simp [mem_map_equiv]
+  rw [mem_filter, mem_map_equiv, Equiv.symm_symm, and_iff_right_of_imp]
+  intro hx
+  rw [← g.injective.mem_finset_image, ← h]
+  exact P.le hB hx
 
-/-- Pulling back a finite partition `P` of `univ` along an equivalence `g`, after identifying
-`univ` with its image under `g`, sends the part through `x` to the image under `g.symm` of the
-part of `P` through `g x`. -/
+/-- Pulling back a finite partition `P` of `t` along an equivalence `g`, where `t` is the image of
+`s` under `g`, sends the part through `x` to the image under `g.symm` of the part of `P` through
+`g x`. -/
 @[simp]
-theorem part_comap_copy_equiv [Fintype α] [Fintype β] (P : Finpartition (univ : Finset β))
-    (g : α ≃ β) (x : α) :
-    ((P.copy (image_univ_equiv g).symm).comap g).part x =
-      (P.part (g x)).map g.symm.toEmbedding := by
-  ext y
-  rw [part_comap (mem_univ _), mem_filter, part_copy, mem_map_equiv]
-  simp
+theorem part_comap_copy_equiv {t : Finset β} (P : Finpartition t) (g : α ≃ β)
+    {h : t = s.image g} (x : α) :
+    ((P.copy h).comap g).part x = (P.part (g x)).map g.symm.toEmbedding := by
+  have hx : x ∈ s ↔ g x ∈ t := by rw [h, g.injective.mem_finset_image]
+  by_cases hxs : x ∈ s
+  · refine part_eq_of_mem _ ?_ ?_
+    · rw [parts_comap_copy_equiv]
+      exact mem_image_of_mem _ (P.part_mem.2 (hx.1 hxs))
+    · rw [mem_map_equiv, Equiv.symm_symm]
+      exact P.mem_part (hx.1 hxs)
+  · rw [(part_eq_empty _).2 hxs, (part_eq_empty _).2 (mt hx.2 hxs), map_empty]
 
 /-- Pulling back along `f` reflects and preserves refinement. -/
 @[simp]
@@ -1378,12 +1388,6 @@ theorem exists_comap_eq_iff {Q : Finpartition s} :
       (⊥ : Finpartition (s.image f)).comap f ≤ Q :=
   ⟨fun ⟨_, hP⟩ => hP ▸ comap_mono bot_le, fun h => ⟨_, comap_pushforward h⟩⟩
 
-/-- Pulling back along a map `f` that is injective on `s` is a bijection from the finite
-partitions of `f '' s` onto those of `s`. -/
-theorem comap_bijective_of_injOn (hf : Set.InjOn f s) :
-    Function.Bijective (comap f : Finpartition (s.image f) → Finpartition s) :=
-  ⟨comap_injective, fun _ => exists_comap_eq_iff.2 ((comap_bot_eq_bot_iff.2 hf).trans_le bot_le)⟩
-
 /-- Pulling back along a map `f` that is injective on `s` preserves the multiset of part sizes. -/
 theorem map_card_parts_comap (hf : Set.InjOn f s) (P : Finpartition (s.image f)) :
     (P.comap f).parts.val.map card = P.parts.val.map card := by
@@ -1391,33 +1395,6 @@ theorem map_card_parts_comap (hf : Set.InjOn f s) (P : Finpartition (s.image f))
   refine Multiset.map_congr rfl fun C hC => ?_
   rw [Function.comp_apply, ← card_image_of_injOn (hf.mono (coe_subset.2 (filter_subset _ s))),
     image_filter_mem_of_mem_parts (mem_def.2 hC)]
-
-/-- A product over the finite partitions of `s` of a function of the multiset of part sizes is
-the same product over the partitions of `Fin #s`: pull partitions back along an enumeration of
-`s`. -/
-@[to_additive /-- A sum over the finite partitions of `s` of a function of the multiset of part
-sizes is the same sum over the partitions of `Fin #s`: pull partitions back along an enumeration of
-`s`. -/]
-private theorem prod_finpartition_eq_prod_finpartition_fin {M : Type*} [CommMonoid M]
-    (s : Finset α) (φ : Multiset ℕ → M) :
-    ∏ P : Finpartition s, φ (P.parts.val.map card) =
-      ∏ P : Finpartition (univ : Finset (Fin #s)), φ (P.parts.val.map card) := by
-  obtain ⟨g, hg, hgs⟩ : ∃ g : Fin #s → α, Function.Injective g ∧ univ.image g = s :=
-    ⟨_, Subtype.val_injective.comp s.equivFin.symm.injective, by
-      rw [← image_image, image_univ_equiv, univ_eq_attach, attach_image_val]⟩
-  conv_lhs => rw [← hgs]
-  exact Fintype.prod_bijective _ (comap_bijective_of_injOn hg.injOn) _ _ fun P => by
-    rw [map_card_parts_comap hg.injOn]
-
-/-- **Relabelling partitions.** A product over the finite partitions of `s` of a function of the
-multiset of part sizes depends only on `#s`. -/
-@[to_additive /-- **Relabelling partitions.** A sum over the finite partitions of `s` of a function
-of the multiset of part sizes depends only on `#s`. -/]
-theorem _root_.Finset.prod_finpartition_eq_of_card_eq {M : Type*} [CommMonoid M]
-    {t : Finset β} (h : #s = #t) (φ : Multiset ℕ → M) :
-    ∏ P : Finpartition s, φ (P.parts.val.map card) =
-      ∏ P : Finpartition t, φ (P.parts.val.map card) := by
-  rw [prod_finpartition_eq_prod_finpartition_fin s, prod_finpartition_eq_prod_finpartition_fin t, h]
 
 /-- A product over the finite partitions of `s`, grouped by the number of parts, which is at most
 `#s`. -/

@@ -169,29 +169,22 @@ section Lift
 variable {L : Type*} [NormedField L] (φ : R →+* L) (hφ : ∀ a, ‖φ a‖ = p a)
 
 include hφ in
-private theorem map_eq_zero_of_mem_ker : ∀ a ∈ p.ker, φ a = 0 := fun a ha ↦ by
-  simpa [← norm_eq_zero (a := φ a), hφ] using ha
+private theorem apply_eq_zero_iff_map_eq_zero (a : R) : p a = 0 ↔ φ a = 0 := by
+  rw [← hφ, norm_eq_zero]
 
-/-- The ring homomorphism `R ⧸ p.ker →+* L` induced by `φ`. -/
-private noncomputable def quotientLift : R ⧸ p.ker →+* L :=
-  Ideal.Quotient.lift p.ker φ (p.map_eq_zero_of_mem_ker φ hφ)
-
-private theorem norm_quotientLift (u : R ⧸ p.ker) : ‖p.quotientLift φ hφ u‖ = p.kerLift u := by
+private theorem norm_kerLiftHom (u : R ⧸ p.ker) :
+    ‖p.kerLiftHom φ (p.apply_eq_zero_iff_map_eq_zero φ hφ) u‖ = p.kerLift u := by
   obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective u
-  rw [quotientLift, Ideal.Quotient.lift_mk, hφ, kerLift_mk]
-
-private theorem injective_quotientLift : Function.Injective (p.quotientLift φ hφ) :=
-  (injective_iff_map_eq_zero _).mpr fun u hu ↦
-    p.kerLift.eq_zero.mp <| by rw [← p.norm_quotientLift φ hφ, hu, norm_zero]
+  rw [kerLiftHom_mk, hφ, kerLift_mk]
 
 /-- The field embedding of the fraction field of `R ⧸ p.ker` into `L` induced by `φ`. -/
 private noncomputable def fractionLift : FractionRing (R ⧸ p.ker) →+* L :=
-  IsFractionRing.lift (p.injective_quotientLift φ hφ)
+  IsFractionRing.lift (p.kerLiftHom_injective φ (p.apply_eq_zero_iff_map_eq_zero φ hφ))
 
 private theorem norm_fractionLift (z : FractionRing (R ⧸ p.ker)) :
     ‖p.fractionLift φ hφ z‖ = fractionAbs p z := by
   obtain ⟨u, v, -, rfl⟩ := IsFractionRing.div_surjective (A := R ⧸ p.ker) z
-  simp [fractionLift, fractionAbs, norm_quotientLift]
+  simp [fractionLift, fractionAbs, p.norm_kerLiftHom φ hφ]
 
 variable [CompleteSpace L]
 
@@ -208,7 +201,7 @@ theorem residueFieldLift_residueMap (a : R) :
     p.residueFieldLift φ hφ (p.residueMap a) = φ a := by
   rw [residueMap_apply]
   exact (AbsoluteValue.Completion.lift_algebraMap _ _ _).trans <| by
-    simp [fractionLift, quotientLift]
+    simp [fractionLift]
 
 theorem isometry_residueFieldLift : Isometry (p.residueFieldLift φ hφ) :=
   AbsoluteValue.Completion.isometry_lift _ _
