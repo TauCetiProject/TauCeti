@@ -408,6 +408,7 @@ theorem degreeZeroClassGroupEquiv_apply (c : (degreeClass hF).ker) :
 
 /-- The inverse sends the class of a prime to the class of its place minus as many
 copies of the unique rational place at infinity as its residue degree. -/
+@[simp]
 theorem coe_degreeZeroClassGroupEquiv_symm_classGroupMk (v : HeightOneSpectrum R) :
     ((degreeZeroClassGroupEquiv R hF hP hdeg).symm (Additive.ofMul v.classGroupMk)).val =
       (Place.orderSystem hF).divisorClass

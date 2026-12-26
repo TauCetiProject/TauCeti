@@ -89,6 +89,7 @@ theorem equivOfRingEquiv_symm_pointPlace (σ : 𝓡 ≃ₐ[K[X]] 𝓡)
 variable [NeZero n]
 
 /-- The place of an affine rational point does not lie above infinity. -/
+@[simp]
 theorem restrict_pointPlace_ne_infty (h : b ^ n = f.eval a) :
     (pointPlace h).restrict K (RatFunc K) ≠ Place.infty K := by
   rw [← forall_algebraMap_mem_integers_iff, pointPlace_def]
