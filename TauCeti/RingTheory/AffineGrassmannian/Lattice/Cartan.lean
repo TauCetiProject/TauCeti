@@ -130,6 +130,23 @@ theorem diagGL_smul_diagonal (a b : n → ℤ) (hξ : IsUnit (algebraMap B K ξ)
   funext i
   simp [_root_.zpow_add]
 
+/-- If `ξ'` is a unit multiple of `ξ ^ d`, then `diag(ξ'^k) Bⁿ = diag(ξ^(d k)) Bⁿ`. In particular
+the lattice `diag(ξ^k) Bⁿ` does not change when `ξ` is multiplied by a unit of `B`. -/
+theorem diagonal_eq_diagonal_nsmul_of_associated_pow {ξ' : B} {d : ℕ}
+    (h : Associated ξ' (ξ ^ d)) (a : n → ℤ) (hξ' : IsUnit (algebraMap B K ξ'))
+    (hξ : IsUnit (algebraMap B K ξ)) :
+    diagonal a hξ' = diagonal (d • a) hξ := by
+  obtain ⟨u, hu⟩ := h.symm
+  have hu' : hξ'.unit = hξ.unit ^ d * Units.map (algebraMap B K : B →* K) u := by
+    ext
+    simp [← hu]
+  have hdiag : (GeneralLinearGroup.diagonal fun i ↦ hξ'.unit ^ a i) =
+      (GeneralLinearGroup.diagonal fun i ↦ hξ.unit ^ (d • a) i) *
+        GeneralLinearGroup.map (algebraMap B K) (GeneralLinearGroup.diagonal fun i ↦ u ^ a i) := by
+    simp only [hu', map_diagGL, ← map_mul, map_zpow, mul_zpow, Pi.smul_apply, nsmul_eq_mul,
+      _root_.zpow_mul, zpow_natCast, Pi.mul_def]
+  rw [← diagGL_smul_standard, hdiag, mul_smul, map_smul_standard, diagGL_smul_standard]
+
 /-- The image of `GLₙ(B)` fixes the lattice `ξ^m Bⁿ` of a constant cocharacter. -/
 @[simp]
 theorem map_smul_diagonal_const (A : GL n B) (m : ℤ) (hξ : IsUnit (algebraMap B K ξ)) :
