@@ -241,8 +241,12 @@ theorem polarForm_add (f g : MvPolynomial σ R) (m : ℕ) (j : σ) :
 @[simp]
 theorem polarForm_smul (c : R) (f : MvPolynomial σ R) (m : ℕ) (j : σ) :
     polarForm (c • f) m j = c • polarForm f m j := by
-  rw [polarForm, polarForm, Derivation.map_smul, smul_eq_C_mul, map_mul, map_C, ← smul_eq_C_mul,
-    map_smul, smul_eq_C_mul, map_mul, constantCoeff_C, smul_eq_C_mul]
+  -- The coefficient map `C` turns the scalar `c` into the scalar `C c`.
+  have hC : map (C : R →+* MvPolynomial (Fin m × σ) R) (c • pderiv j f) =
+      (C c : MvPolynomial (Fin m × σ) R) • map (C : R →+* MvPolynomial (Fin m × σ) R)
+        (pderiv j f) := by
+    simp only [smul_eq_C_mul, map_mul, map_C]
+  simp only [polarForm, Derivation.map_smul, hC, map_smul, constantCoeff_smul, smul_eq_mul, C_mul']
 
 /-- The polar forms of the zero polynomial vanish. -/
 @[simp]
