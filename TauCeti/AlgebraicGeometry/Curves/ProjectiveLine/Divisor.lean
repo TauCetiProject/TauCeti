@@ -7,11 +7,8 @@ module
 
 public import TauCeti.Algebra.Polynomial.XPow.SubC
 public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.ClosedPoints
-public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Degree.Basic
-public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Principal
-public import TauCeti.FieldTheory.FunctionField.Divisor.Principal
-import TauCeti.AlgebraicGeometry.WeilDivisor.Principal.Congr
-import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Place
+public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.FunctionField
+import TauCeti.FieldTheory.FunctionField.Divisor.Equiv
 import TauCeti.FieldTheory.FunctionField.Divisor.RatFunc
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.XSqAddOne
 
@@ -82,6 +79,25 @@ noncomputable def equivDivisor : SchemeWeilDivisor (projectiveLine k) ≃+ Divis
 /-- `equivDivisor` is reindexing along `equivPlace`. -/
 theorem equivDivisor_eq_domCongr : equivDivisor k = Finsupp.domCongr (equivPlace k) :=
   (rfl)
+
+/-- `equivDivisor` factors through divisors of the scheme's function field, followed by transport
+along `functionFieldEquiv`. -/
+theorem equivDivisor_eq_trans :
+    equivDivisor k =
+      (SchemeWeilDivisor.equivFunctionFieldDivisor
+        (Scheme.IsCurveOver.valuativeCriterion_existence (k := k) (X := projectiveLine k))
+        (Scheme.IsCurveOver.coheight_le_one (k := k))).trans
+        (Finsupp.domCongr (Place.mapEquiv (functionFieldEquiv k))) := by
+  have heq : equivPlace k =
+      (CodimensionOnePoint.equivPlace
+        (Scheme.IsCurveOver.valuativeCriterion_existence (k := k) (X := projectiveLine k))
+        (Scheme.IsCurveOver.coheight_le_one (k := k))).trans
+        (Place.mapEquiv (functionFieldEquiv k)) :=
+    Equiv.ext fun p ↦ by
+      rw [equivPlace_apply, Equiv.trans_apply, CodimensionOnePoint.equivPlace_apply,
+        Place.mapEquiv_apply]
+  rw [equivDivisor_eq_domCongr, heq, ← Finsupp.domCongr_trans,
+    ← SchemeWeilDivisor.equivFunctionFieldDivisor_eq_domCongr]
 
 /-- The coefficient of `equivDivisor k D` at a place `P` is the coefficient of `D` at the closed
 point of `P`. -/
@@ -156,30 +172,6 @@ theorem relativeDegree_equivDivisor_symm (D : Divisor k (RatFunc k)) :
       Divisor.degree D := by
   rw [← degree_equivDivisor, AddEquiv.apply_symm_apply]
 
-/-- Rational functions on `ℙ¹_k`, as the additive group of units of `k(X)`. -/
-private noncomputable def unitsEquiv :
-    Additive (projectiveLine k).functionFieldˣ ≃+ Additive (RatFunc k)ˣ :=
-  (Units.mapEquiv (functionFieldEquiv k).toMulEquiv).toAdditive
-
-private theorem unitsEquiv_ofMul (z : (projectiveLine k).functionFieldˣ) :
-    unitsEquiv k (Additive.ofMul z) = Additive.ofMul (Units.map (functionFieldEquiv k) z) :=
-  congrArg Additive.ofMul (Units.ext rfl)
-
-private theorem ord_equivPlace_unitsEquiv (x : CodimensionOnePoint (projectiveLine k))
-    (g : Additive (projectiveLine k).functionFieldˣ) :
-    (Place.orderSystem (IsFunctionField.ratFunc k)).ord (equivPlace k x) (unitsEquiv k g) =
-      (WeilDivisor.OrderSystem.ofScheme (projectiveLine k)).ord x g := by
-  rw [← ofMul_toMul g, unitsEquiv_ofMul, Place.orderSystem_ord, Units.coe_map,
-    MonoidHom.coe_ofClass, ord_equivPlace, WeilDivisor.OrderSystem.ofScheme_ord,
-    SchemeWeilDivisor.orderAt_apply, toMul_ofMul]
-
-private theorem domCongr_principalDivisor (g : Additive (projectiveLine k).functionFieldˣ) :
-    Finsupp.domCongr (equivPlace k)
-        ((WeilDivisor.OrderSystem.ofScheme (projectiveLine k)).principalDivisor g) =
-      (Place.orderSystem (IsFunctionField.ratFunc k)).principalDivisor (unitsEquiv k g) :=
-  WeilDivisor.OrderSystem.domCongr_principalDivisor (equivPlace k) (unitsEquiv k).toAddMonoidHom
-    (ord_equivPlace_unitsEquiv k) g
-
 /-- **Principal divisors on `ℙ¹_k` are principal divisors of `k(X)`**: the divisor of a rational
 function `z` on `ℙ¹_k` goes to the divisor of its image under `functionFieldEquiv`. -/
 @[simp]
@@ -187,8 +179,12 @@ theorem equivDivisor_principal (z : (projectiveLine k).functionFieldˣ) :
     equivDivisor k ((WeilDivisor.OrderSystem.ofScheme (projectiveLine k)).principalDivisor
         (Additive.ofMul z)) =
       Divisor.principal (IsFunctionField.ratFunc k) (Units.map (functionFieldEquiv k) z) := by
-  rw [equivDivisor_eq_domCongr, domCongr_principalDivisor, unitsEquiv_ofMul,
-    Divisor.principalDivisor_eq, toMul_ofMul]
+  rw [equivDivisor_eq_trans, AddEquiv.trans_apply,
+    SchemeWeilDivisor.equivFunctionFieldDivisor_principal _ _
+      (Scheme.IsCurveOver.isFunctionField (k := k)),
+    Place.mapEquiv_eq_equivOfRingEquiv,
+    Divisor.domCongr_equivOfRingEquiv_principal _ _ _ _ (IsFunctionField.ratFunc k)]
+  exact congrArg _ (Units.ext (by simp))
 
 /-- Pulling back the principal divisor of `z ∈ k(X)ˣ` gives the principal divisor on `ℙ¹_k` of
 its preimage under `functionFieldEquiv`. -/
@@ -206,11 +202,16 @@ theorem linearlyEquivalent_equivDivisor_iff {D E : SchemeWeilDivisor (projective
     (Place.orderSystem (IsFunctionField.ratFunc k)).LinearlyEquivalent (equivDivisor k D)
         (equivDivisor k E) ↔
       (WeilDivisor.OrderSystem.ofScheme (projectiveLine k)).LinearlyEquivalent D E := by
-  rw [← WeilDivisor.OrderSystem.divisorClass_eq_iff, ← WeilDivisor.OrderSystem.divisorClass_eq_iff,
-    equivDivisor_eq_domCongr,
-    ← WeilDivisor.OrderSystem.classGroupCongr_divisorClass _ _ (domCongr_principalDivisor k),
-    ← WeilDivisor.OrderSystem.classGroupCongr_divisorClass _ _ (domCongr_principalDivisor k),
-    EmbeddingLike.apply_eq_iff_eq]
+  rw [← SchemeWeilDivisor.linearlyEquivalent_equivFunctionFieldDivisor_iff
+      (Scheme.IsCurveOver.valuativeCriterion_existence (k := k) (X := projectiveLine k))
+      (Scheme.IsCurveOver.coheight_le_one (k := k)) (Scheme.IsCurveOver.isFunctionField (k := k)),
+    ← WeilDivisor.OrderSystem.divisorClass_eq_iff, ← WeilDivisor.OrderSystem.divisorClass_eq_iff,
+    ← (Divisor.classGroupEquivOfRingEquiv (RingEquiv.refl k) (functionFieldEquiv k).toRingEquiv
+      (id (functionFieldEquiv k).commutes) (Scheme.IsCurveOver.isFunctionField (k := k))
+      (IsFunctionField.ratFunc k)).injective.eq_iff,
+    Divisor.classGroupEquivOfRingEquiv_divisorClass,
+    Divisor.classGroupEquivOfRingEquiv_divisorClass]
+  simp only [equivDivisor_eq_trans, AddEquiv.trans_apply, Place.mapEquiv_eq_equivOfRingEquiv]
 
 /-- Pulling back divisors along `equivDivisor` preserves and reflects linear equivalence. -/
 @[simp]

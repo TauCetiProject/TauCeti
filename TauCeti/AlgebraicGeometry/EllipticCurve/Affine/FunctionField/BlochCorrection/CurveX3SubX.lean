@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.BlochCorrection.Class
-public import TauCeti.AlgebraicGeometry.EllipticCurve.CurveX3SubX
+public import TauCeti.AlgebraicGeometry.EllipticCurve.CurveX3SubX.Divisor
 import Mathlib.Data.Rat.Lemmas
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Divisor.Line
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.GenericPoint.Reduction
@@ -34,14 +34,15 @@ This does not say that the class of `T₀` is nonzero: Bloch's classes for `C = 
 
 ## Main definitions
 
-* `TauCeti.CurveX3SubX.unitX`, `TauCeti.CurveX3SubX.unitY`, `TauCeti.CurveX3SubX.unitXAddOne`: the
-  functions `x`, `y` and `x + 1`, as units of the function field.
+* `TauCeti.CurveX3SubX.unitY`, `TauCeti.CurveX3SubX.unitXAddOne`: the functions `y` and `x + 1`,
+  as units of the function field. The unit `TauCeti.CurveX3SubX.unitX` is imported from the
+  divisor computations.
 * `TauCeti.CurveX3SubX.correctedSymbol`: the candidate `2 {1/y, x} + {x, -1} + {x + 1, -1}`.
 
 ## Main results
 
-* `TauCeti.CurveX3SubX.principal_unitX` and `TauCeti.CurveX3SubX.principal_unitY_inv`: the divisors
-  of `x` and `1/y`.
+* `TauCeti.CurveX3SubX.principal_unitY_inv`: the divisor of `1/y`, using the imported divisor
+  computation `TauCeti.CurveX3SubX.principal_unitX` for `x`.
 * `TauCeti.CurveX3SubX.tameValue_eq_ite`: the tame values of `{1/y, x}`.
 * `TauCeti.CurveX3SubX.toK2_single_notMem_tameCorrectable`: the symbol `{1/y, x}` cannot be
   corrected over a field in which `2` is not a square and which has a character with values `±1`
@@ -67,10 +68,6 @@ namespace TauCeti.CurveX3SubX
 
 variable (K : Type*) [Field K]
 
-/-- The coordinate function `x` of `y² = x³ - x`, as a unit of the function field. -/
-noncomputable def unitX : (curve K).toAffine.FunctionFieldˣ :=
-  .mk0 (genericX _) (by simpa using genericX_ne_algebraMap (curve K).toAffine 0)
-
 /-- The coordinate function `y` of `y² = x³ - x`, as a unit of the function field. -/
 noncomputable def unitY : (curve K).toAffine.FunctionFieldˣ :=
   .mk0 (genericY _) (genericY_ne_zero _)
@@ -79,9 +76,6 @@ noncomputable def unitY : (curve K).toAffine.FunctionFieldˣ :=
 noncomputable def unitXAddOne : (curve K).toAffine.FunctionFieldˣ :=
   .mk0 (genericX _ + 1) (by
     simpa [← sub_neg_eq_add, sub_eq_zero] using genericX_ne_algebraMap (curve K).toAffine (-1))
-
-@[simp]
-theorem coe_unitX : (unitX K : (curve K).toAffine.FunctionField) = genericX _ := (rfl)
 
 @[simp]
 theorem coe_unitY : (unitY K : (curve K).toAffine.FunctionField) = genericY _ := (rfl)
@@ -109,16 +103,8 @@ private theorem principal_eq_of_eq_sub {e : K} (he : e ^ 3 - e = 0)
         WeilDivisor.ofPoint (Place.infinity _)) := by
   have h : (curve K).toAffine.Nonsingular e 0 :=
     equation_iff_nonsingular.1 ((equation_iff e 0).2 (by simp [he]))
-  rw [principal_eq_of_eq_genericX_sub_algebraMap _ h hz, smul_sub, two_zsmul, two_zsmul,
-    Point.neg_some]
-  simp [negY]
-
-/-- **The divisor of `x`** on `y² = x³ - x` is `2(T₀) - 2(O)`. -/
-theorem principal_unitX :
-    Divisor.principal (isFunctionField _) (unitX K) =
-      (2 : ℤ) • (WeilDivisor.ofPoint (pointEquivDegreeOnePlace _ (pointZero K)).val -
-        WeilDivisor.ofPoint (Place.infinity _)) := by
-  rw [principal_eq_of_eq_sub K (e := 0) (by simp) (by simp), pointZero_eq_some]
+  exact (curve K).toAffine.principal_eq_two_zsmul_of_eq_genericX_sub_algebraMap h
+    (by simp [Point.neg_some, negY]) hz
 
 /-- **The divisor of `x + 1`** on `y² = x³ - x` is `2(T₋₁) - 2(O)`. -/
 theorem principal_unitXAddOne :
@@ -205,9 +191,9 @@ private theorem tameValue_eq_of_ord_eq {Q : Place K (curve K).toAffine.FunctionF
     Q.tameValue (unitY K)⁻¹ (unitX K) =
       Units.map (algebraMap K Q.ResidueField : K →* Q.ResidueField) c := by
   have hX : Q.ord (unitX K : (curve K).toAffine.FunctionField) = 0 :=
-    Q.ord_eq_zero_of_valuation_sub_algebraMap_lt_one c hc
+    Q.ord_eq_zero_of_valuation_sub_algebraMap_lt_one c (by simpa only [coe_unitX] using hc)
   rw [Q.tameValue_of_ord_eq_zero_right _ hX, hY, neg_neg, zpow_one]
-  exact (Q.residueUnit_eq_map_algebraMap_iff hX c).2 hc
+  exact (Q.residueUnit_eq_map_algebraMap_iff hX c).2 (by simpa only [coe_unitX] using hc)
 
 /-- The tame value of `{1/y, x}` at `T₁ = (1, 0)` is `1`. -/
 @[simp]

@@ -310,31 +310,6 @@ end GlobalSections
 
 variable [IsNoetherian X]
 
-/-- The point-to-place divisor equivalence intertwines the two order systems. -/
-theorem equivFunctionFieldDivisor_comp_principalDivisor
-    (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)))
-    (hdim : ∀ x : X, coheight x ≤ 1) (hF : IsFunctionField k X.functionField) :
-    (equivFunctionFieldDivisor hex hdim).toAddMonoidHom.comp
-        (WeilDivisor.OrderSystem.ofScheme X).principalDivisor =
-      (Place.orderSystem hF).principalDivisor := by
-  apply AddMonoidHom.ext
-  intro g
-  apply WeilDivisor.ext
-  intro P
-  obtain ⟨x, hx⟩ := (CodimensionOnePoint.equivPlace hex hdim).surjective P
-  have he : CodimensionOnePoint.equivPlace (k := k) hex hdim x =
-      X.toPlace (k := k) (x : X) :=
-    CodimensionOnePoint.equivPlace_apply (k := k) hex hdim x
-  simp only [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom]
-  subst P
-  rw [he, coeff_equivFunctionFieldDivisor_toPlace,
-    WeilDivisor.OrderSystem.coeff_principalDivisor,
-    WeilDivisor.OrderSystem.coeff_principalDivisor,
-    WeilDivisor.OrderSystem.ofScheme_ord, ← ofMul_toMul g, Place.orderSystem_ord]
-  simpa only [Place.ordAddMonoidHom_apply, toMul_ofMul] using
-    DFunLike.congr_fun (CodimensionOnePoint.toPlace_ordAddMonoidHom (k := k) x).symm
-      (Additive.ofMul (Additive.toMul g))
-
 /-- Scheme-theoretic principal divisors become the corresponding place-order principal divisors
 under the point-to-place equivalence. -/
 theorem equivFunctionFieldDivisor_principalDivisor
@@ -343,8 +318,23 @@ theorem equivFunctionFieldDivisor_principalDivisor
     (g : Additive X.functionFieldˣ) :
     equivFunctionFieldDivisor hex hdim
         ((WeilDivisor.OrderSystem.ofScheme X).principalDivisor g) =
-      (Place.orderSystem hF).principalDivisor g :=
-  DFunLike.congr_fun (equivFunctionFieldDivisor_comp_principalDivisor hex hdim hF) g
+      (Place.orderSystem hF).principalDivisor g := by
+  rw [equivFunctionFieldDivisor_eq_domCongr]
+  apply WeilDivisor.OrderSystem.domCongr_principalDivisor
+    (CodimensionOnePoint.equivPlace hex hdim) (AddMonoidHom.id _)
+  intro x f
+  rw [CodimensionOnePoint.equivPlace_apply, AddMonoidHom.id_apply,
+    WeilDivisor.OrderSystem.ofScheme_ord, ← CodimensionOnePoint.toPlace_ordAddMonoidHom (k := k)]
+  rw [← ofMul_toMul f, Place.orderSystem_ord, Place.ordAddMonoidHom_apply]
+
+/-- The point-to-place divisor equivalence intertwines the two order systems. -/
+theorem equivFunctionFieldDivisor_comp_principalDivisor
+    (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)))
+    (hdim : ∀ x : X, coheight x ≤ 1) (hF : IsFunctionField k X.functionField) :
+    (equivFunctionFieldDivisor hex hdim).toAddMonoidHom.comp
+        (WeilDivisor.OrderSystem.ofScheme X).principalDivisor =
+      (Place.orderSystem hF).principalDivisor :=
+  AddMonoidHom.ext (equivFunctionFieldDivisor_principalDivisor hex hdim hF)
 
 /-- Pulling back a place-order principal divisor gives the corresponding scheme-theoretic
 principal divisor. -/
