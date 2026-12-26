@@ -173,8 +173,13 @@ theorem isRowCompact_of_norm_matrixCoeff_le {u : C₀(J, R) →L[R] C₀(I, R)} 
 `(i, k)` of a map `C₀(J, R) →L[R] C₀(I × ℕ, R)`, for a finite `I`, has norm at most `s ^ k`, then
 the map is row compact, since each block `I × {k}` of rows is finite. -/
 theorem isRowCompact_of_norm_matrixCoeff_le_pow_snd [Finite I] {s : ℝ}
-    {u : C₀(J, R) →L[R] C₀(I × ℕ, R)} (hs₀ : 0 ≤ s) (hs₁ : s < 1)
+    {u : C₀(J, R) →L[R] C₀(I × ℕ, R)} (hs₁ : s < 1)
     (hA : ∀ i j, ‖u.matrixCoeff i j‖ ≤ s ^ i.2) : u.IsRowCompact := by
+  -- The row bound at weight `1` gives `0 ≤ s` unless the matrix is empty.
+  by_cases hs₀ : 0 ≤ s
+  swap
+  · exact isRowCompact_of_norm_matrixCoeff_le tendsto_const_nhds fun i j ↦
+      (hs₀ (by simpa using (norm_nonneg _).trans (hA (i.1, 1) j))).elim
   refine isRowCompact_of_norm_matrixCoeff_le ((tendsto_pow_atTop_nhds_zero_of_lt_one hs₀ hs₁).comp
     ?_) hA
   rw [← Nat.cofinite_eq_atTop]
