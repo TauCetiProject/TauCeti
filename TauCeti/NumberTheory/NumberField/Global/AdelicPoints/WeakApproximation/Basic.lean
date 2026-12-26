@@ -40,16 +40,17 @@ places.
 
 ## Main definitions
 
-* `TauCeti.AdelicPoints.SemilocalRing R K S_∞ S_f`: the product `K_S` of the completions of `K` at
+* `TauCeti.AdelicPoints.CompletionsProd R K S_∞ S_f`: the product `K_S` of the completions of `K` at
   the places of `S`.
-* `TauCeti.AdelicPoints.SemilocalPoints R K H S_∞ S_f`: the points `G(K_S)`.
-* `TauCeti.AdelicPoints.semilocalDiagonal R K H S_∞ S_f`: the rational diagonal `G(K) → G(K_S)`.
+* `TauCeti.AdelicPoints.CompletionsProdPoints R K H S_∞ S_f`: the points `G(K_S)`.
+* `TauCeti.AdelicPoints.completionsProdDiagonal R K H S_∞ S_f`: the rational diagonal
+  `G(K) → G(K_S)`.
 * `TauCeti.AdelicPoints.HasWeakApproximation R K H S_∞ S_f`: weak approximation with respect to
   `S`.
 
 ## Main results
 
-* `TauCeti.AdelicPoints.semilocalPointsContinuousMulEquiv`:
+* `TauCeti.AdelicPoints.completionsProdPointsContinuousMulEquiv`:
   `G(K_S) ≃ₜ* ∏_{w ∈ S_∞} G(K_w) × ∏_{v ∈ S_f} G(K_v)`.
 * `TauCeti.AdelicPoints.hasWeakApproximation_iff_denseRange_pi`: weak approximation is the density
   of `G(K)` in the product of the local groups at the places of `S`.
@@ -84,7 +85,7 @@ variable (R K : Type*) [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
 /-- The product `K_S = ∏_{w ∈ S_∞} K_w × ∏_{v ∈ S_f} K_v` of the completions of `K` at a finite set
 `S_∞` of infinite places and a finite set `S_f` of height one primes of `R`, with the product
 topology. -/
-abbrev SemilocalRing (Sinf : Finset (InfinitePlace K)) (Sf : Finset (HeightOneSpectrum R)) :=
+abbrev CompletionsProd (Sinf : Finset (InfinitePlace K)) (Sf : Finset (HeightOneSpectrum R)) :=
   (∀ w : Sinf, w.val.Completion) × (∀ v : Sf, v.val.adicCompletion K)
 
 variable (H : Type*) [Semiring H] [Bialgebra K H]
@@ -93,42 +94,43 @@ variable (H : Type*) [Semiring H] [Bialgebra K H]
 /-- The points `G(K_S) = WithConv (H →ₐ[K] K_S)` of `G = Spec H` over the product `K_S` of the
 completions at the places of `S`, with the convolution product and the point topology. For a Hopf
 algebra `H` they form a topological group, isomorphic to `∏_{w ∈ S_∞} G(K_w) × ∏_{v ∈ S_f} G(K_v)`
-by `TauCeti.AdelicPoints.semilocalPointsContinuousMulEquiv`. -/
-abbrev SemilocalPoints := WithConv (H →ₐ[K] SemilocalRing R K Sinf Sf)
+by `TauCeti.AdelicPoints.completionsProdPointsContinuousMulEquiv`. -/
+abbrev CompletionsProdPoints := WithConv (H →ₐ[K] CompletionsProd R K Sinf Sf)
 
 /-- The rational diagonal `G(K) → G(K_S)`: a rational point composed with the diagonal embedding
 `K → K_S`. -/
-noncomputable def semilocalDiagonal : WithConv (H →ₐ[K] K) →* SemilocalPoints R K H Sinf Sf :=
+noncomputable def completionsProdDiagonal :
+    WithConv (H →ₐ[K] K) →* CompletionsProdPoints R K H Sinf Sf :=
   AlgHom.mapValue (Algebra.ofId K _)
 
 /-- An affine group `G = Spec H` has **weak approximation** with respect to the finite set of places
 `S = S_∞ ∪ S_f` when its rational points `G(K)` are dense in `G(K_S)`. -/
 def HasWeakApproximation : Prop :=
-  DenseRange (semilocalDiagonal R K H Sinf Sf)
+  DenseRange (completionsProdDiagonal R K H Sinf Sf)
 
 variable {R K H Sinf Sf}
 
-theorem semilocalDiagonal_def :
-    semilocalDiagonal R K H Sinf Sf = AlgHom.mapValue (Algebra.ofId K _) :=
+theorem completionsProdDiagonal_def :
+    completionsProdDiagonal R K H Sinf Sf = AlgHom.mapValue (Algebra.ofId K _) :=
   (rfl)
 
 @[simp]
-theorem semilocalDiagonal_apply_apply (g : WithConv (H →ₐ[K] K)) (h : H) :
-    (semilocalDiagonal R K H Sinf Sf g).ofConv h =
-      algebraMap K (SemilocalRing R K Sinf Sf) (g.ofConv h) := by
-  simp [semilocalDiagonal_def]
+theorem completionsProdDiagonal_apply_apply (g : WithConv (H →ₐ[K] K)) (h : H) :
+    (completionsProdDiagonal R K H Sinf Sf g).ofConv h =
+      algebraMap K (CompletionsProd R K Sinf Sf) (g.ofConv h) := by
+  simp [completionsProdDiagonal_def]
 
 /-- The diagonal `G(K) → G(K_S)` is natural in `G`: it commutes with the maps on points induced by
 a homomorphism of affine groups with coordinate map `φ`. -/
-theorem mapDomain_semilocalDiagonal {H' : Type*} [Semiring H'] [Bialgebra K H'] (φ : H →ₐc[K] H')
-    (g : WithConv (H' →ₐ[K] K)) :
-    BialgHom.mapDomain φ (semilocalDiagonal R K H' Sinf Sf g) =
-      semilocalDiagonal R K H Sinf Sf (BialgHom.mapDomain φ g) :=
+theorem mapDomain_completionsProdDiagonal {H' : Type*} [Semiring H'] [Bialgebra K H']
+    (φ : H →ₐc[K] H') (g : WithConv (H' →ₐ[K] K)) :
+    BialgHom.mapDomain φ (completionsProdDiagonal R K H' Sinf Sf g) =
+      completionsProdDiagonal R K H Sinf Sf (BialgHom.mapDomain φ g) :=
   BialgHom.mapDomain_mapValue_apply φ _ g
 
 /-- Weak approximation is the density of `G(K)` in `G(K_S)`. -/
 theorem hasWeakApproximation_def :
-    HasWeakApproximation R K H Sinf Sf ↔ DenseRange (semilocalDiagonal R K H Sinf Sf) :=
+    HasWeakApproximation R K H Sinf Sf ↔ DenseRange (completionsProdDiagonal R K H Sinf Sf) :=
   Iff.rfl
 
 /-! ### The points over `K_S` as a product of local groups -/
@@ -136,8 +138,8 @@ theorem hasWeakApproximation_def :
 variable (R K H Sinf Sf) in
 /-- The isomorphism of topological groups `G(K_S) ≃ ∏_{w ∈ S_∞} G(K_w) × ∏_{v ∈ S_f} G(K_v)`,
 sending a point to its local components at the places of `S`. -/
-noncomputable def semilocalPointsContinuousMulEquiv :
-    SemilocalPoints R K H Sinf Sf ≃ₜ*
+noncomputable def completionsProdPointsContinuousMulEquiv :
+    CompletionsProdPoints R K H Sinf Sf ≃ₜ*
       (∀ w : Sinf, WithConv (H →ₐ[K] w.val.Completion)) × (∀ v : Sf, LocalPoints R K H v.val) :=
   (PointTopology.prodContinuousMulEquiv K H _ _).trans
     ((PointTopology.piContinuousMulEquiv K H _).prodCongr
@@ -145,32 +147,34 @@ noncomputable def semilocalPointsContinuousMulEquiv :
 
 /-- The component at an infinite place `w ∈ S_∞` of a point of `G(K_S)`. -/
 @[simp]
-theorem semilocalPointsContinuousMulEquiv_apply_fst (x : SemilocalPoints R K H Sinf Sf) (w : Sinf)
-    (h : H) : ((semilocalPointsContinuousMulEquiv R K H Sinf Sf x).1 w).ofConv h =
+theorem completionsProdPointsContinuousMulEquiv_apply_fst (x : CompletionsProdPoints R K H Sinf Sf)
+    (w : Sinf) (h : H) : ((completionsProdPointsContinuousMulEquiv R K H Sinf Sf x).1 w).ofConv h =
       (x.ofConv h).1 w := by
-  simp [semilocalPointsContinuousMulEquiv]
+  simp [completionsProdPointsContinuousMulEquiv]
 
 /-- The component at a finite place `v ∈ S_f` of a point of `G(K_S)`. -/
 @[simp]
-theorem semilocalPointsContinuousMulEquiv_apply_snd (x : SemilocalPoints R K H Sinf Sf) (v : Sf)
-    (h : H) : ((semilocalPointsContinuousMulEquiv R K H Sinf Sf x).2 v).ofConv h =
+theorem completionsProdPointsContinuousMulEquiv_apply_snd (x : CompletionsProdPoints R K H Sinf Sf)
+    (v : Sf) (h : H) : ((completionsProdPointsContinuousMulEquiv R K H Sinf Sf x).2 v).ofConv h =
       (x.ofConv h).2 v := by
-  simp [semilocalPointsContinuousMulEquiv]
+  simp [completionsProdPointsContinuousMulEquiv]
 
 /-- The point of `G(K_S)` assembled from local points at the places of `S`. -/
 @[simp]
-theorem semilocalPointsContinuousMulEquiv_symm_apply_apply
+theorem completionsProdPointsContinuousMulEquiv_symm_apply_apply
     (p : (∀ w : Sinf, WithConv (H →ₐ[K] w.val.Completion)) × (∀ v : Sf, LocalPoints R K H v.val))
-    (h : H) : ((semilocalPointsContinuousMulEquiv R K H Sinf Sf).symm p).ofConv h =
+    (h : H) : ((completionsProdPointsContinuousMulEquiv R K H Sinf Sf).symm p).ofConv h =
       (fun w ↦ (p.1 w).ofConv h, fun v ↦ (p.2 v).ofConv h) := by
-  obtain ⟨x, rfl⟩ := (semilocalPointsContinuousMulEquiv R K H Sinf Sf).surjective p
+  obtain ⟨x, rfl⟩ := (completionsProdPointsContinuousMulEquiv R K H Sinf Sf).surjective p
   ext <;> simp
 
 /-- The local components of the diagonal image of a rational point are its images in the local
 groups. -/
 @[simp]
-theorem semilocalPointsContinuousMulEquiv_semilocalDiagonal (g : WithConv (H →ₐ[K] K)) :
-    semilocalPointsContinuousMulEquiv R K H Sinf Sf (semilocalDiagonal R K H Sinf Sf g) =
+theorem completionsProdPointsContinuousMulEquiv_completionsProdDiagonal
+    (g : WithConv (H →ₐ[K] K)) :
+    completionsProdPointsContinuousMulEquiv R K H Sinf Sf
+        (completionsProdDiagonal R K H Sinf Sf g) =
       (fun w : Sinf ↦ AlgHom.mapValue (Algebra.ofId K w.val.Completion) g,
         fun v : Sf ↦ AlgHom.mapValue (Algebra.ofId K (v.val.adicCompletion K)) g) := by
   ext <;> simp
@@ -183,8 +187,9 @@ theorem hasWeakApproximation_iff_denseRange_pi :
         ((fun w : Sinf ↦ AlgHom.mapValue (Algebra.ofId K w.val.Completion) g),
           fun v : Sf ↦ AlgHom.mapValue (Algebra.ofId K (v.val.adicCompletion K)) g) := by
   rw [hasWeakApproximation_def,
-    ← HomeomorphClass.comp_denseRange_iff (semilocalPointsContinuousMulEquiv R K H Sinf Sf)]
-  exact iff_of_eq (congrArg DenseRange (funext semilocalPointsContinuousMulEquiv_semilocalDiagonal))
+    ← HomeomorphClass.comp_denseRange_iff (completionsProdPointsContinuousMulEquiv R K H Sinf Sf)]
+  exact iff_of_eq
+    (congrArg DenseRange (funext completionsProdPointsContinuousMulEquiv_completionsProdDiagonal))
 
 /-! ### Changing the set of places -/
 
@@ -204,7 +209,7 @@ variable (R K H) in
 /-- **Weak approximation for the empty set of places.** Here `K_S` is the zero ring, so `G(K_S)` is
 a point. -/
 theorem hasWeakApproximation_empty : HasWeakApproximation R K H ∅ ∅ := by
-  have : Subsingleton (SemilocalPoints R K H ∅ ∅) :=
+  have : Subsingleton (CompletionsProdPoints R K H ∅ ∅) :=
     ⟨fun x y ↦ ofConv_injective (AlgHom.ext fun _ ↦ Subsingleton.elim _ _)⟩
   rw [hasWeakApproximation_def]
   exact Function.Surjective.denseRange fun _ ↦ ⟨1, Subsingleton.elim _ _⟩
@@ -219,12 +224,12 @@ variable {H' : Type*} [Semiring H'] [Bialgebra K H']
 dense. If `G'` has weak approximation with respect to `S`, then so does `G`. -/
 theorem of_denseRange_mapDomain (φ : H →ₐc[K] H')
     (hφ : DenseRange (BialgHom.mapDomain φ :
-      SemilocalPoints R K H' Sinf Sf →* SemilocalPoints R K H Sinf Sf))
+      CompletionsProdPoints R K H' Sinf Sf →* CompletionsProdPoints R K H Sinf Sf))
     (h : HasWeakApproximation R K H' Sinf Sf) : HasWeakApproximation R K H Sinf Sf := by
   rw [hasWeakApproximation_def] at h ⊢
   refine (hφ.comp h (BialgHom.continuous_mapDomain φ)).mono ?_
   rintro _ ⟨g, rfl⟩
-  exact ⟨BialgHom.mapDomain φ g, (mapDomain_semilocalDiagonal φ g).symm⟩
+  exact ⟨BialgHom.mapDomain φ g, (mapDomain_completionsProdDiagonal φ g).symm⟩
 
 end HasWeakApproximation
 
@@ -233,10 +238,10 @@ theorem hasWeakApproximation_congr {H' : Type*} [Semiring H'] [Bialgebra K H']
     (e : H ≃ₐc[K] H') :
     HasWeakApproximation R K H Sinf Sf ↔ HasWeakApproximation R K H' Sinf Sf :=
   ⟨.of_denseRange_mapDomain e.symm.toBialgHom
-      (e.symm.coe_mapDomainContinuousMulEquiv (R := SemilocalRing R K Sinf Sf) ▸
+      (e.symm.coe_mapDomainContinuousMulEquiv (R := CompletionsProd R K Sinf Sf) ▸
         e.symm.mapDomainContinuousMulEquiv.surjective.denseRange),
     .of_denseRange_mapDomain e.toBialgHom
-      (e.coe_mapDomainContinuousMulEquiv (R := SemilocalRing R K Sinf Sf) ▸
+      (e.coe_mapDomainContinuousMulEquiv (R := CompletionsProd R K Sinf Sf) ▸
         e.mapDomainContinuousMulEquiv.surjective.denseRange)⟩
 
 /-- **Weak approximation for a product.** The product `G₁ × G₂` of two affine groups, with
@@ -246,15 +251,15 @@ theorem hasWeakApproximation_tensorProduct_iff {H₁ H₂ : Type*} [Semiring H�
     [Semiring H₂] [Bialgebra K H₂] :
     HasWeakApproximation R K (H₁ ⊗[K] H₂) Sinf Sf ↔
       HasWeakApproximation R K H₁ Sinf Sf ∧ HasWeakApproximation R K H₂ Sinf Sf := by
-  let e := AffineGroup.Product.pointsContinuousMulEquiv K H₁ H₂ (SemilocalRing R K Sinf Sf)
+  let e := AffineGroup.Product.pointsContinuousMulEquiv K H₁ H₂ (CompletionsProd R K Sinf Sf)
   -- Under `G₁ × G₂ (K_S) ≃ G₁(K_S) × G₂(K_S)`, the diagonal is the product of the diagonals,
   -- precomposed with the bijection `(G₁ × G₂)(K) ≃ G₁(K) × G₂(K)`.
-  have he : ⇑e ∘ semilocalDiagonal R K (H₁ ⊗[K] H₂) Sinf Sf =
-      Prod.map (semilocalDiagonal R K H₁ Sinf Sf) (semilocalDiagonal R K H₂ Sinf Sf) ∘
+  have he : ⇑e ∘ completionsProdDiagonal R K (H₁ ⊗[K] H₂) Sinf Sf =
+      Prod.map (completionsProdDiagonal R K H₁ Sinf Sf) (completionsProdDiagonal R K H₂ Sinf Sf) ∘
         AffineGroup.Product.pointsMulEquiv := by
     funext g
     simp only [Function.comp_apply, e, AffineGroup.Product.pointsContinuousMulEquiv_apply,
-      mapDomain_semilocalDiagonal, AffineGroup.Product.pointsMulEquiv_apply,
+      mapDomain_completionsProdDiagonal, AffineGroup.Product.pointsMulEquiv_apply,
       Prod.map_apply]
   -- Transfer along `e`, rewrite by `he`, drop the bijection of rational points, and split the
   -- product.

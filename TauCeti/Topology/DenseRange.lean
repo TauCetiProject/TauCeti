@@ -21,7 +21,7 @@ Mathlib's `DenseRange.prodMap`.
   homeomorphism `e`.
 * `Function.Surjective.denseRange_comp_iff`: `f ∘ e` has dense range exactly when `f` has, for a
   surjection `e`.
-* `denseRange_prodMap_iff`: `Prod.map f g` has dense range exactly when `f` and `g` have.
+* `TauCeti.denseRange_prodMap_iff`: `Prod.map f g` has dense range exactly when `f` and `g` have.
 -/
 
 public section
@@ -39,6 +39,8 @@ theorem Function.Surjective.denseRange_comp_iff {X Y Z : Type*} [TopologicalSpac
     (he : Function.Surjective e) (f : Y → Z) : DenseRange (f ∘ e) ↔ DenseRange f := by
   rw [DenseRange, DenseRange, he.range_comp]
 
+namespace TauCeti
+
 /-- A product map into a product of nonempty spaces has dense range exactly when both factors
 have. -/
 theorem denseRange_prodMap_iff {X Y X' Y' : Type*} [TopologicalSpace X'] [TopologicalSpace Y']
@@ -47,3 +49,5 @@ theorem denseRange_prodMap_iff {X Y X' Y' : Type*} [TopologicalSpace X'] [Topolo
   refine ⟨fun h ↦ ?_, fun h ↦ h.1.prodMap h.2⟩
   rw [DenseRange, Set.range_prodMap, dense_iff_closure_eq, closure_prod_eq, Set.prod_eq_univ] at h
   exact ⟨dense_iff_closure_eq.2 h.1, dense_iff_closure_eq.2 h.2⟩
+
+end TauCeti
