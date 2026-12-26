@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.CyclicAutomorphism
+public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
+public import TauCeti.RepresentationTheory.Rep.TrivialTensor
 public import TauCeti.RingTheory.Norm.Quadratic
 import TauCeti.Algebra.Group.Units.Basic
 
 /-!
-# The first cohomology of the quadratic norm-one torus
+# The first cohomology of the quadratic norm-one torus and of its products
 
 Let `E/F` be a quadratic extension with a nontrivial automorphism `σ`. The norm-one torus
 `S = R^1_{E/F} G_m` has the points `S(E) = Eˣ`, on which `σ` acts by `x ↦ σ(x)⁻¹`: its
@@ -28,18 +30,34 @@ of `a ∈ Fˣ` (`AlgEquiv.unitsInvClass`) gives the isomorphism above
 (`AlgEquiv.unitsInvNormQuotientEquiv`). For a nonarchimedean local field `F` the quotient has
 order `2` (`AlgEquiv.natCard_groupCohomology_unitsInvRep`).
 
+More generally, let `T` be a torus over `F` that splits over `E`, such that `σ` acts by `-1` on its
+cocharacter lattice `Λ`. An example is a torus over a totally real field `F` that splits over a CM
+extension `E` and is compact at all real places. Then `T(E) = Λ ⊗ Eˣ`, where `σ` sends `l ⊗ x` to
+`(-l) ⊗ σ(x) = l ⊗ σ(x)⁻¹` (`AlgEquiv.unitsInvTorusRep`), and
+
+`H¹(C₂, T(E)) ≃ Λ ⊗ (Fˣ / N_{E/F}(Eˣ))`,
+
+naturally in `Λ` (`AlgEquiv.unitsInvTorusNormQuotientEquiv`). A basis of `Λ` with `r` elements
+writes `T` as a product of `r` copies of `S`, and the right side as `(Fˣ / N_{E/F}(Eˣ)) ^ r`.
+
 ## Main definitions
 
 * `AlgEquiv.unitsInvAddEquiv`: the involution `x ↦ σ(x)⁻¹` of `Eˣ`, written additively.
 * `AlgEquiv.unitsInvRep`: its cyclic representation of `C₂`.
 * `AlgEquiv.unitsInvClass`: the odd-degree class of an element of `Fˣ`.
 * `AlgEquiv.unitsInvNormQuotientEquiv`: `Fˣ / N_{E/F}(Eˣ) ≃ H^i(C₂, Eˣ)` for odd `i`.
+* `AlgEquiv.unitsInvTorusRep`: the points `Λ ⊗ Eˣ` of the torus with cocharacter lattice `Λ` on
+  which `σ` acts by `-1`.
+* `AlgEquiv.unitsInvTorusNormQuotientEquiv`: `Λ ⊗ (Fˣ / N_{E/F}(Eˣ)) ≃ H^i(C₂, Λ ⊗ Eˣ)` for odd
+  `i`.
 
 ## Main results
 
 * `AlgEquiv.unitsInvClass_surjective`: every odd-degree class is the class of an element of `Fˣ`.
 * `AlgEquiv.unitsInvClass_eq_zero_iff`: the class of `a` vanishes exactly when `a` is a norm.
 * `AlgEquiv.unitsInvClass_eq_iff`: the classes of `a` and `b` agree exactly when `a / b` is a norm.
+* `AlgEquiv.unitsInvTorusNormQuotientEquiv_naturality`: the isomorphism for a torus is natural in
+  the cocharacter lattice.
 
 ## References
 
@@ -47,6 +65,9 @@ order `2` (`AlgEquiv.natCard_groupCohomology_unitsInvRep`).
   §4 (the cohomology of cyclic groups).
 * T. Kaletha, *Rigid inner forms of real and p-adic groups*, arXiv:1304.3292v5, §4 (the
   cohomology of tori).
+* J. S. Milne, *The action of an automorphism of ℂ on a Shimura variety and its special points*,
+  in: Arithmetic and Geometry I, Progress in Mathematics 35 (1983), 239–265 (the tori that split
+  over a quadratic extension).
 -/
 
 public section
@@ -181,6 +202,91 @@ theorem unitsInvNormQuotientEquiv_mk (hσ : σ ≠ 1) (i : ℕ) (hi : Odd i) (a 
   -- `rw [QuotientGroup.liftEquiv_coe]` does not find the coercion of `liftEquiv` here; the value
   -- `toAdd (toMultiplicativeRight f (ofMul a))` is `f (ofMul a)` by definition.
   exact congrArg Multiplicative.toAdd (QuotientGroup.liftEquiv_coe _ _ _ a)
+
+section Torus
+
+open MonoidalCategory TensorProduct
+
+variable (σ) (Λ : Type) [AddCommGroup Λ]
+
+/-- The points `Λ ⊗ Eˣ` of the torus over `F` that splits over `E` and has the cocharacter lattice
+`Λ`, on which `σ` acts by `-1`. -/
+-- An `abbrev`, so that the lemmas about the tensor product of representations apply to it.
+abbrev unitsInvTorusRep : Rep ℤ (Multiplicative (ZMod 2)) :=
+  Rep.trivial ℤ (Multiplicative (ZMod 2)) Λ ⊗ σ.unitsInvRep
+
+variable {Λ} in
+/-- The generator of `C₂` acts on `Λ ⊗ Eˣ` by `-1` on `Λ` and by `σ` on `Eˣ`. -/
+theorem unitsInvTorusRep_ρ_ofAdd_one_tmul (l : Λ) (x : Additive Eˣ) :
+    (σ.unitsInvTorusRep Λ).ρ (.ofAdd 1) (l ⊗ₜ[ℤ] x) =
+      (-l) ⊗ₜ[ℤ] MulEquiv.toAdditive (Units.mapEquiv (σ : E ≃* E)) x := by
+  have h : σ.unitsInvRep.ρ (.ofAdd 1) x =
+      -MulEquiv.toAdditive (Units.mapEquiv (σ : E ≃* E)) x :=
+    AddEquiv.cyclicRepresentation_ofAdd_one_apply σ.unitsInvAddEquiv _ x
+  rw [TensorProduct.neg_tmul, ← TensorProduct.tmul_neg, ← h]
+  rfl
+
+/-- The `ℤ`-module structure of the additive group `Fˣ / N_{E/F}(Eˣ)`. Instance search does not
+find it by itself, because it does not unify the two forms of the group structure on `Fˣ`. -/
+local instance : Module ℤ (Additive (Fˣ ⧸ normGroup F E)) :=
+  AddCommGroup.toIntModule (Additive (Fˣ ⧸ normGroup F E))
+
+variable [Module.Finite ℤ Λ] [Module.Free ℤ Λ]
+
+/-- **`H¹` of a torus on whose cocharacters `σ` acts by `-1`.** For a quadratic extension `E/F` with
+nontrivial automorphism `σ`, a finite free abelian group `Λ` and odd `i`,
+`Λ ⊗ (Fˣ / N_{E/F}(Eˣ)) ≃ H^i(C₂, Λ ⊗ Eˣ)`. It sends `l ⊗ a` to the image of the class of `a` under
+the cocharacter `l` (`AlgEquiv.unitsInvTorusNormQuotientEquiv_tmul`). -/
+def unitsInvTorusNormQuotientEquiv (hσ : σ ≠ 1) (i : ℕ) (hi : Odd i) :
+    Λ ⊗[ℤ] Additive (Fˣ ⧸ normGroup F E) ≃+ groupCohomology (σ.unitsInvTorusRep Λ) i :=
+  let e := σ.unitsInvNormQuotientEquiv hσ i hi
+  -- The `ℤ`-module structure of `H^i` is not the default one of its additive group.
+  let e' : Additive (Fˣ ⧸ normGroup F E) ≃ₗ[ℤ] (groupCohomology.functor ℤ _ i).obj σ.unitsInvRep :=
+    e.toLinearEquiv fun n x ↦ (map_zsmul e n x).trans (int_smul_eq_zsmul _ n (e x)).symm
+  ((e'.lTensor Λ).trans
+    (Rep.trivialTensorEquiv Λ σ.unitsInvRep (groupCohomology.functor ℤ _ i))).toAddEquiv
+
+variable {Λ}
+
+private theorem unitsInvTorusNormQuotientEquiv_tmul_eq (hσ : σ ≠ 1) (i : ℕ) (hi : Odd i) (l : Λ)
+    (y : Additive (Fˣ ⧸ normGroup F E)) :
+    σ.unitsInvTorusNormQuotientEquiv Λ hσ i hi (l ⊗ₜ y) =
+      groupCohomology.map (MonoidHom.id _) (Rep.trivialTensorMk Λ σ.unitsInvRep l) i
+        (σ.unitsInvNormQuotientEquiv hσ i hi y) :=
+  (Rep.trivialTensorEquiv_apply _ _).trans (Rep.trivialTensorComparison_tmul _ l _)
+
+/-- `unitsInvTorusNormQuotientEquiv` sends `l ⊗ a` to the image of the class of `a` under the map
+`Eˣ → Λ ⊗ Eˣ` of the cocharacter `l`. -/
+@[simp]
+theorem unitsInvTorusNormQuotientEquiv_tmul (hσ : σ ≠ 1) (i : ℕ) (hi : Odd i) (l : Λ) (a : Fˣ) :
+    σ.unitsInvTorusNormQuotientEquiv Λ hσ i hi
+        (l ⊗ₜ Additive.ofMul (a : Fˣ ⧸ normGroup F E)) =
+      groupCohomology.map (MonoidHom.id _) (Rep.trivialTensorMk Λ σ.unitsInvRep l) i
+        (σ.unitsInvClass i hi (Additive.ofMul a)) := by
+  rw [unitsInvTorusNormQuotientEquiv_tmul_eq, unitsInvNormQuotientEquiv_mk]
+
+/-- The isomorphism `unitsInvTorusNormQuotientEquiv` is natural in the cocharacter lattice. So it
+is compatible with the homomorphisms of such tori, for example with the inclusion of a root
+torus. -/
+theorem unitsInvTorusNormQuotientEquiv_naturality {Λ' : Type} [AddCommGroup Λ']
+    [Module.Finite ℤ Λ'] [Module.Free ℤ Λ'] (hσ : σ ≠ 1) (i : ℕ) (hi : Odd i) (f : Λ →ₗ[ℤ] Λ')
+    (x : Λ ⊗[ℤ] Additive (Fˣ ⧸ normGroup F E)) :
+    σ.unitsInvTorusNormQuotientEquiv Λ' hσ i hi (f.rTensor _ x) =
+      groupCohomology.map (MonoidHom.id _)
+        ((Rep.trivialFunctor ℤ _).map (ModuleCat.ofHom f) ▷ σ.unitsInvRep) i
+        (σ.unitsInvTorusNormQuotientEquiv Λ hσ i hi x) := by
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul l a =>
+    have h := Rep.trivialTensorComparison_naturality_left (groupCohomology.functor ℤ _ i) f
+      (l ⊗ₜ σ.unitsInvNormQuotientEquiv hσ i hi a)
+    rw [LinearMap.rTensor_tmul, Rep.trivialTensorComparison_tmul,
+      Rep.trivialTensorComparison_tmul] at h
+    rw [LinearMap.rTensor_tmul, unitsInvTorusNormQuotientEquiv_tmul_eq,
+      unitsInvTorusNormQuotientEquiv_tmul_eq]
+    exact h
+
+end Torus
 
 end AlgEquiv
 
