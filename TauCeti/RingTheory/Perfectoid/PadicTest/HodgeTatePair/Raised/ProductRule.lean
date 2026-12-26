@@ -30,7 +30,7 @@ so the wedge product and the multiplication are raised through it. For `N = N₀
 (`mk₀_comp_raisedHodgeTateMap`) along `Functor.uliftCoeffTensorIso N₀ N₀'`.
 
 The proof applies the abstract product rule
-`CategoryTheory.Functor.weightedExtComparison_mk₀_comp_externalProduct`: the class of the raised
+`CategoryTheory.Functor.weightedExtComparison_externalProduct_whiskerRight`: the class of the raised
 contraction cocycle (`raisedContractionCocycle`) is a graded derivation of the raised wedge product
 (`TauCeti.FunctorCocycle.externalProduct_comp_extClass`), and the
 comparison map from Hodge pairs is multiplicative
@@ -216,25 +216,13 @@ theorem raisedHodgeTateMap_mk₀_comp_externalProduct [Algebra ℚ k]
           (raisedHodgeTateMap.{t', w', s} ψ toSqZero N i q x)
           (raisedHodgeTateMap.{t', w', s} ψ toSqZero N' (l - i) q' y))
           (TotalExt.mk₀ (raisedGenericMulPairing.{s, u} p R)) := by
-  -- `objectwiseTensor.comp_obj_obj` holds by `rfl`: its `eqToHom` on Hodge pairs is the identity by
-  -- definition, and on Hodge–Tate pairs `B ⋙ (N ⊗ N')` is `(B ⋙ N) ⊗ (B ⋙ N')`, so `τ'` below is
-  -- an identity
-  have hα : Functor.whiskerRight toSqZero (((objectwiseTensor _).obj N).obj N') ≫
-        (toHodgePair p R ψ).whiskerLeft (eqToHom
-          (objectwiseTensor.comp_obj_obj TauCeti.CommAlgCat.HodgePair.sqZeroExt N N')) =
-      𝟙 (((T).obj (B ⋙ N)).obj (B ⋙ N')) ≫
-        ((T).map (Functor.whiskerRight toSqZero N)).app (B ⋙ N') ≫
-          ((T).obj _).map (Functor.whiskerRight toSqZero N') :=
-    (Category.comp_id _).trans ((objectwiseTensor.whiskerRight_obj_obj toSqZero N N').trans
-      (Category.id_comp _).symm)
-  have key := Functor.weightedExtComparison_mk₀_comp_externalProduct
+  simp only [raisedHodgeTateMap_def]
+  exact Functor.weightedExtComparison_externalProduct_whiskerRight
     (F := (Functor.uliftCoeff.{s, u} _).obj TauCeti.CommAlgCat.HodgePair.exteriorAddCommGrp)
     (F' := raisedExteriorAlg.{s, u} p R) (S := raisedGenericAddCommGrp.{s, u} p R)
     (toHodgePair p R ψ) ((Functor.uliftCoeff.{s, u} _).map (toHodgePairExteriorHom p R ψ))
     TauCeti.CommAlgCat.HodgePair.raisedExteriorMulPairing.{s, u} (raisedWedgePairing.{s, u} p R)
-    (eqToHom (objectwiseTensor.comp_obj_obj TauCeti.CommAlgCat.HodgePair.sqZeroExt N N')) (𝟙 _)
-    (Functor.whiskerRight toSqZero N) (Functor.whiskerRight toSqZero N') _
-    (raisedContractionCocycle.{s, u} p R).extClass
+    toSqZero (raisedContractionCocycle.{s, u} p R).extClass
     (raisedExteriorProj.{s, u} p R) (raisedGenericMulPairing.{s, u} p R)
     (raisedGradeInvolution.{s, u} p R)
     (raisedWedgePairing_comp_raisedExteriorProj p R)
@@ -242,10 +230,7 @@ theorem raisedHodgeTateMap_mk₀_comp_externalProduct [Algebra ℚ k]
     (raisedGradeInvolution_comp_raisedExteriorProj p R)
     (fun x y ↦ externalProduct_comp_raisedWedgePairing_comp_contraction
       (M := B ⋙ N) (L := B ⋙ N') p R x y)
-    (whiskerLeft_raisedExteriorMulPairing_comp_toHodgePairExteriorHom ψ) hα hq l x y
-  simp only [TotalExt.mk₀_id_comp] at key
-  simp only [raisedHodgeTateMap_def]
-  exact key
+    (whiskerLeft_raisedExteriorMulPairing_comp_toHodgePairExteriorHom ψ) hq l x y
 
 end Comparison
 
