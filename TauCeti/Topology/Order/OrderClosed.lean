@@ -8,11 +8,13 @@ module
 public import Mathlib.Topology.Algebra.Monoid.Defs
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Order.Filter.Cofinite
+public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Topology.Order.OrderClosed
 public import Mathlib.Order.UpperLower.Closure
 public import Mathlib.Topology.Algebra.MulAction
 import Mathlib.Topology.Maps.Proper.Basic
 import Mathlib.Order.Cofinal
+import Mathlib.Order.SuccPred.LinearLocallyFinite
 import Mathlib.Topology.Order.LiminfLimsup
 
 /-!
@@ -30,10 +32,14 @@ unchanged, since the escaping branch is eventually dominated by the convergent o
 
 The upper closure of a compact set is closed when the order relation is closed.
 
+The only order-closed topology on a locally finite linear order is the discrete one.
+
 ## Main results
 
 * `IsCompact.isClosed_upperClosure`: the upper closure of a compact set is closed when the
   order relation is closed.
+* `DiscreteTopology.of_locallyFiniteOrder`: an order-closed topology on a locally finite linear
+  order is discrete.
 * `Filter.Tendsto.le_of_eventually_le_add`: if `v ≤ K + e i` eventually along `l` and `e` tends to
   `0` along `l`, then `v ≤ K`.
 * `TauCeti.le_of_forall_pos_le_add_smul`: `a ≤ u + δ • z` for every scalar `δ > 0` forces
@@ -78,6 +84,17 @@ The upper closure of a compact set is closed when the order relation is closed.
 public section
 
 open Filter Topology
+
+/-- The only order-closed topology on a locally finite linear order, for example `ℕ` or `ℤ`, is the
+discrete topology.
+
+Like Mathlib's `DiscreteTopology.of_predOrder_succOrder`, from which it is derived, this theorem is
+not an instance, so that searches for `DiscreteTopology` do not look for order structures. -/
+theorem DiscreteTopology.of_locallyFiniteOrder {α : Type*} [LinearOrder α] [LocallyFiniteOrder α]
+    [TopologicalSpace α] [OrderClosedTopology α] : DiscreteTopology α :=
+  let := LinearLocallyFiniteOrder.succOrder α
+  let := LinearLocallyFiniteOrder.predOrder α
+  .of_predOrder_succOrder
 
 /-- **A bound holding up to a vanishing correction holds outright.**  If `v ≤ K + e i` for all `i`
 in some set of the filter `l`, and `e` tends to `0` along `l`, then `v ≤ K`.

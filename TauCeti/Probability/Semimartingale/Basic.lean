@@ -16,6 +16,7 @@ import TauCeti.Probability.Process.LocalProperty.Path
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 import TauCeti.Topology.EMetricSpace.BoundedVariation.Domination
 import TauCeti.Topology.EMetricSpace.BoundedVariation.RightContinuous
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # Semimartingales
@@ -207,20 +208,12 @@ theorem isSemimartingale_const {ξ : Ω → F} (hξ : StronglyMeasurable[𝓕 �
   isSemimartingale_of_isCadlag_of_locallyBoundedVariationOn (fun _ ↦ hξ.mono (𝓕.mono bot_le))
     (fun _ ↦ .const) fun _ ↦ .const _ _
 
-omit [OrderBot ι] in
-/-- The order topology of a locally finite linear order is discrete. -/
-private theorem discreteTopology_of_locallyFiniteOrder [LocallyFiniteOrder ι] :
-    DiscreteTopology ι :=
-  let := LinearLocallyFiniteOrder.succOrder ι
-  let := LinearLocallyFiniteOrder.predOrder ι
-  .of_predOrder_succOrder
-
 /-- If the time set is locally finite, for example `ℕ`, every adapted process `X` has the
 semimartingale decomposition `X = X ⊥ + 0 + (X - X ⊥)`, whose local martingale part is zero. -/
 theorem isSemimartingaleDecomposition_of_locallyFiniteOrder [LocallyFiniteOrder ι]
     (hX : StronglyAdapted 𝓕 X) :
     IsSemimartingaleDecomposition X 0 (X - fun _ ↦ X ⊥) 𝓕 P := by
-  have := discreteTopology_of_locallyFiniteOrder (ι := ι)
+  have := DiscreteTopology.of_locallyFiniteOrder (α := ι)
   refine isSemimartingaleDecomposition_of_locallyBoundedVariationOn hX
     (fun _ ↦ continuous_of_discreteTopology.isRightContinuous) fun _ a b _ _ ↦ ?_
   have : Finite (univ ∩ Icc a b : Set ι) := ((finite_Icc a b).inter_of_right univ).to_subtype
@@ -231,7 +224,7 @@ adapted process is a semimartingale. Its decomposition with zero local martingal
 `TauCeti.isSemimartingaleDecomposition_of_locallyFiniteOrder`. -/
 theorem isSemimartingale_of_locallyFiniteOrder [LocallyFiniteOrder ι] (hX : StronglyAdapted 𝓕 X) :
     IsSemimartingale X 𝓕 P :=
-  have := discreteTopology_of_locallyFiniteOrder (ι := ι)
+  have := DiscreteTopology.of_locallyFiniteOrder (α := ι)
   ⟨hX, fun _ ↦ continuous_of_discreteTopology.isCadlag, _, _,
     isSemimartingaleDecomposition_of_locallyFiniteOrder hX⟩
 
