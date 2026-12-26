@@ -24,10 +24,18 @@ bundled space this gives the **realisation**
 `TauCeti.HomogeneousBesovSpace.realization : \dot B^s_{p,q} →ₗ[ℂ] 𝓢'(E, F)`, a linear map that
 takes values in `𝓢'_h` and, for `1 ≤ q`, vanishes exactly on the null space of the seminorm.
 
+The space `𝓢'_h` is defined through a bump function `φ`, here the one from which the Besov space is
+built. The realisation lies in the space `𝓢'_h` of every bump function
+(`TauCeti.HomogeneousBesovSpace.realization_mem`), because below the critical regularity the
+low-frequency blocks are summable in `L^∞`.
+
 ## Main declarations
 
 * `TemperedDistribution.MemHomogeneousBesov.existsUnique_mem_vanishingAtLowFrequencies`: the
   unique representative in `𝓢'_h` below the critical regularity.
+* `TemperedDistribution.MemHomogeneousBesov.mem_vanishingAtLowFrequencies_of_bump`: below the
+  critical regularity, an element of `\dot B^s_{p,q}` in the space `𝓢'_h` of one bump function lies
+  in that of every other.
 * `TauCeti.HomogeneousBesovSpace.realization`: the realisation as a linear map, with
   `realization_mem`, `isVanishingOn_fourier_toDistr_sub_realization`, `tendsto_sum_realization`
   and `realization_eq_zero_iff`.
@@ -55,7 +63,7 @@ variable {φ : ContDiffBump (0 : E)} {s : ℝ} {p q : ℝ≥0∞} [Fact (1 ≤ p
 
 /-- **The realisation of a homogeneous Besov class.** Let `u ∈ \dot B^s_{p,q}` with `s < n / p`, or
 `s = n / p` and `q ≤ 1`, where `n` is the dimension of `E` and `1/∞ = 0`. Then there is exactly one
-`v ∈ 𝓢'_h` such that `u - v` has spectrum at the origin. On the bundled space,
+`v` in the space `𝓢'_h` of `φ` such that `u - v` has spectrum at the origin. On the bundled space,
 `TauCeti.HomogeneousBesovSpace.tendsto_sum_realization` shows that `v` is the sum `∑_{j ∈ ℤ} Pⱼ u`
 of the homogeneous blocks of `u`, and
 `TauCeti.HomogeneousBesovSpace.memHomogeneousBesov_realization` that `v` lies in
@@ -71,6 +79,17 @@ theorem MemHomogeneousBesov.existsUnique_mem_vanishingAtLowFrequencies {u : 𝓢
     (mem_vanishingAtLowFrequencies_of_tendsto_sum φ hlim) ?_
   rw [← sub_sub_sub_cancel_left v w u, fourier_sub]
   exact hv.sub hw'
+
+/-- **Independence of the bump function, below the critical regularity.** Let `u ∈ \dot B^s_{p,q}`
+with `s < n / p`, or `s = n / p` and `q ≤ 1`. If `u` lies in the space `𝓢'_h` of the bump function
+`φ`, then it lies in the space `𝓢'_h` of every bump function `φ'`. -/
+theorem MemHomogeneousBesov.mem_vanishingAtLowFrequencies_of_bump {u : 𝓢'(E, F)}
+    (hu : u.MemHomogeneousBesov φ s p q)
+    (hs : s < Module.finrank ℝ E * p.toReal⁻¹ ∨ (s = Module.finrank ℝ E * p.toReal⁻¹ ∧ q ≤ 1))
+    (hu' : u ∈ vanishingAtLowFrequencies F φ) (φ' : ContDiffBump (0 : E)) :
+    u ∈ vanishingAtLowFrequencies F φ' :=
+  let ⟨_, hg, hsum⟩ := hu.exists_eq_and_summable_norm hs
+  mem_vanishingAtLowFrequencies_of_summable_norm hu' hg hsum φ'
 
 end TemperedDistribution
 
@@ -137,24 +156,32 @@ noncomputable def realization (hs : RealizationCondition E s p q) :
 
 variable (hs : RealizationCondition E s p q)
 
-/-- The realisation lies in `𝓢'_h`. -/
-@[simp]
-theorem realization_mem (u : HomogeneousBesovSpace F φ s p q) :
-    realization hs u ∈ vanishingAtLowFrequencies F φ :=
-  (realizationFun_spec hs u).1
-
 /-- The realisation differs from the distribution of `u` by a distribution with spectrum at the
 origin. -/
 theorem isVanishingOn_fourier_toDistr_sub_realization (u : HomogeneousBesovSpace F φ s p q) :
     IsVanishingOn (𝓕 (u.toDistr - realization hs u) : 𝓢'(E, F)) {0}ᶜ :=
   (realizationFun_spec hs u).2
 
+/-- The realisation of `u` lies in `\dot B^s_{p,q}`. -/
+theorem memHomogeneousBesov_realization (u : HomogeneousBesovSpace F φ s p q) :
+    (realization hs u).MemHomogeneousBesov φ s p q :=
+  (memHomogeneousBesov_toDistr u).of_isVanishingOn_fourier_sub
+    (isVanishingOn_fourier_toDistr_sub_realization hs u)
+
+/-- The realisation lies in the space `𝓢'_h` of every bump function `φ'`, not only of the bump
+function `φ` from which the Besov space is built. -/
+@[simp]
+theorem realization_mem (u : HomogeneousBesovSpace F φ s p q) (φ' : ContDiffBump (0 : E)) :
+    realization hs u ∈ vanishingAtLowFrequencies F φ' :=
+  (memHomogeneousBesov_realization hs u).mem_vanishingAtLowFrequencies_of_bump hs
+    (realizationFun_spec hs u).1 φ'
+
 /-- The realisation is characterised by the two properties `realization_mem` and
 `isVanishingOn_fourier_toDistr_sub_realization`. -/
 theorem realization_eq_iff (u : HomogeneousBesovSpace F φ s p q) (v : 𝓢'(E, F)) :
     realization hs u = v ↔ v ∈ vanishingAtLowFrequencies F φ ∧
       IsVanishingOn (𝓕 (u.toDistr - v) : 𝓢'(E, F)) {0}ᶜ :=
-  ⟨fun h ↦ h ▸ ⟨realization_mem hs u, isVanishingOn_fourier_toDistr_sub_realization hs u⟩,
+  ⟨fun h ↦ h ▸ ⟨realization_mem hs u φ, isVanishingOn_fourier_toDistr_sub_realization hs u⟩,
     fun h ↦ realizationFun_eq hs u h.1 h.2⟩
 
 /-- The realisation of `u` is the sum `∑_{j ∈ ℤ} Pⱼ u` of the homogeneous blocks of `u`. -/
@@ -165,13 +192,7 @@ theorem tendsto_sum_realization (u : HomogeneousBesovSpace F φ s p q) :
   have hb := homogeneousLittlewoodPaleyBlock_eq_of_isVanishingOn_fourier_sub φ
     (isVanishingOn_fourier_toDistr_sub_realization hs u)
   simpa only [hb] using
-    (mem_vanishingAtLowFrequencies_iff_tendsto_sum φ).1 (realization_mem hs u)
-
-/-- The realisation of `u` lies in `\dot B^s_{p,q}`. -/
-theorem memHomogeneousBesov_realization (u : HomogeneousBesovSpace F φ s p q) :
-    (realization hs u).MemHomogeneousBesov φ s p q :=
-  (memHomogeneousBesov_toDistr u).of_isVanishingOn_fourier_sub
-    (isVanishingOn_fourier_toDistr_sub_realization hs u)
+    (mem_vanishingAtLowFrequencies_iff_tendsto_sum φ).1 (realization_mem hs u φ)
 
 /-- The realisation of an element of `𝓢'_h` is its distribution. -/
 theorem realization_eq_toDistr (u : HomogeneousBesovSpace F φ s p q)

@@ -11,6 +11,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.SpecificLimits.ZPow
+import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # Tempered distributions vanishing at low frequencies
@@ -23,7 +24,10 @@ blocks (`TemperedDistribution.tendsto_sum_homogeneousLittlewoodPaleyBlock_iff`).
 
 This is the variant of the space `𝓢'_h` of Bahouri–Chemin–Danchin defined by convergence in `𝓢'`.
 Their Definition 1.26 asks for the stronger convergence `‖θ(λD) u‖_{L^∞} → 0` as `λ → ∞` for
-every test function `θ`, so their space is contained in the one defined here.
+every test function `θ`, so their space is contained in the one defined here. Their space does not
+involve a choice of cutoff, whereas the one here is defined through `φ`, and its independence of
+`φ` is not claimed. It is unchanged under dyadic dilations of `φ`
+(`TemperedDistribution.vanishingAtLowFrequencies_eq_of_two_zpow_smul`).
 
 A distribution in `𝓢'_h` whose Fourier transform vanishes on `E \ {0}` is zero: all its blocks
 vanish, so it is the sum of zero blocks. Hence `𝓢'_h` meets each class modulo distributions with
@@ -55,6 +59,8 @@ truncations are all equal to itself, does not lie in `𝓢'_h`.
 * `TemperedDistribution.mem_vanishingAtLowFrequencies_of_tendsto_Lp`: if the low-pass truncations
   tend to `0` in `Lᵖ`, `1 ≤ p ≤ ∞`, then `u` lies in `𝓢'_h` for every bump function. For `p = ∞`
   this is the convergence that Bahouri, Chemin and Danchin ask for.
+* `TemperedDistribution.mem_vanishingAtLowFrequencies_of_summable_norm`: an element of `𝓢'_h`
+  whose low-frequency blocks are summable in `Lᵖ` lies in `𝓢'_h` for every bump function.
 * `TemperedDistribution.toTemperedDistribution_mem_vanishingAtLowFrequencies_of_ae_eq_fourierInv`:
   on a nontrivial space, an `Lᵖ` function, `p ≤ ∞`, that is the inverse Fourier transform of an
   integrable function lies in `𝓢'_h`.
@@ -82,7 +88,8 @@ variable (F) in
 /-- The space `𝓢'_h` of tempered distributions **vanishing at low frequencies**: the `u` whose
 low-pass truncations `𝓕⁻ (φ (2^{-a} ·) • 𝓕 u)` tend to `0` in `𝓢'` as `a → -∞`. This is the
 `𝓢'`-convergence variant of the space of Bahouri–Chemin–Danchin (Definition 1.26), who ask for
-convergence in `L^∞`; it contains their space. -/
+convergence in `L^∞` for every cutoff; it contains their space. It is defined through the bump
+function `φ`, and its independence of `φ` is not claimed. -/
 noncomputable def vanishingAtLowFrequencies (φ : ContDiffBump (0 : E)) :
     Submodule ℂ 𝓢'(E, F) where
   carrier := {u | Tendsto
@@ -347,6 +354,51 @@ theorem mem_vanishingAtLowFrequencies_of_tendsto_Lp [CompleteSpace F]
   simp only [hfac, hg]
   simpa [Function.comp_def] using
     ((Lp.toTemperedDistributionCLM F (volume : Measure E) p).continuous.tendsto 0).comp hg0
+
+/-- **Low-frequency blocks summable in `Lᵖ`.** If `u` lies in the space `𝓢'_h` of `φ` and its
+homogeneous blocks `Pⱼ u` built from `φ` are `Lᵖ` functions `g j`, `1 ≤ p ≤ ∞`, with
+`∑_{k ≥ 0} ‖g (-k)‖_p < ∞`, then `u` lies in the space `𝓢'_h` of every bump function `φ'`: the
+low-pass truncations of `u` are the sums `∑_{j ≤ a} g j`, which tend to `0` in `Lᵖ`. -/
+theorem mem_vanishingAtLowFrequencies_of_summable_norm [CompleteSpace F]
+    {φ : ContDiffBump (0 : E)} {p : ℝ≥0∞} [Fact (1 ≤ p)] {u : 𝓢'(E, F)}
+    (hu : u ∈ vanishingAtLowFrequencies F φ) {g : ℤ → Lp F p (volume : Measure E)}
+    (hg : ∀ j, homogeneousLittlewoodPaleyBlock F φ j u = g j)
+    (hsum : Summable fun k : ℕ ↦ ‖g (-k)‖) (φ' : ContDiffBump (0 : E)) :
+    u ∈ vanishingAtLowFrequencies F φ' := by
+  have hs (a : ℤ) : Summable fun k : ℕ ↦ ‖g (a - k)‖ := by
+    refine (summable_nat_add_iff a.toNat).1 (((summable_nat_add_iff (-a).toNat).2 hsum).congr
+      fun k ↦ ?_)
+    congr 2
+    push_cast
+    omega
+  refine mem_vanishingAtLowFrequencies_of_tendsto_Lp (φ := φ) (w := fun a ↦ ∑' k : ℕ, g (a - k))
+    (fun a ↦ ?_) ?_ φ'
+  · -- Both sides are the limit of `∑_{b < j ≤ a} Pⱼ u = S_a u - S_b u` as `b → -∞`.
+    have h₁ : HasSum (fun k : ℕ ↦ homogeneousLittlewoodPaleyBlock F φ (a - k) u)
+        ((∑' k : ℕ, g (a - k) : Lp F p (volume : Measure E)) : 𝓢'(E, F)) := by
+      simpa only [Function.comp_def, Lp.toTemperedDistributionCLM_apply, hg] using
+        (hs a).of_norm.hasSum.map (Lp.toTemperedDistributionCLM F volume p)
+          (Lp.toTemperedDistributionCLM F volume p).continuous
+    have h₂ : Tendsto
+        (fun b : ℤ ↦ ∑ j ∈ Finset.Ioc b a, homogeneousLittlewoodPaleyBlock F φ j u) atBot
+        (𝓝 (fourierMultiplierCLM F (fun ξ ↦ (φ (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ)) u - 0)) := by
+      refine (((mem_vanishingAtLowFrequencies_iff φ).1 hu).const_sub _).congr' ?_
+      filter_upwards [eventually_le_atBot a] with b hb
+      rw [← _root_.sum_apply, sum_homogeneousLittlewoodPaleyBlock_Ioc φ hb, _root_.sub_apply]
+    rw [← sub_zero (fourierMultiplierCLM F _ u)]
+    exact tendsto_nhds_unique h₂ h₁.tendsto_sum_Ioc_atBot
+  · -- The norms are at most the tails `∑_{k ≥ -a} ‖g₋ₖ‖` of a convergent series.
+    refine squeeze_zero_norm (fun a ↦ norm_tsum_le_tsum_norm (hs a)) ?_
+    have h := (tendsto_sum_nat_add fun k : ℕ ↦ ‖g (-k)‖).comp
+      ((tendsto_natCast_atTop_iff (R := ℤ)).1
+        (tendsto_atTop_mono (fun a : ℤ ↦ Int.self_le_toNat (-a)) tendsto_neg_atBot_atTop))
+    refine h.congr' ?_
+    filter_upwards [eventually_le_atBot 0] with a ha
+    refine tsum_congr fun k ↦ ?_
+    dsimp only
+    congr 2
+    push_cast
+    omega
 
 end ChangeBump
 
