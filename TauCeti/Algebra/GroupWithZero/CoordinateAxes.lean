@@ -59,10 +59,13 @@ instance : Zero (CoordinateAxesMonoid ι) := ⟨zero⟩
 
 instance : One (CoordinateAxesMonoid ι) := ⟨one⟩
 
--- The next lemmas unfold the definitions of `0`, `1` and `*` once and for all.
-private theorem zero_eq : (zero : CoordinateAxesMonoid ι) = 0 := rfl
+/-- The constructor `zero` is the zero element. -/
+@[simp]
+theorem zero_eq : (zero : CoordinateAxesMonoid ι) = 0 := (rfl)
 
-private theorem one_eq : (one : CoordinateAxesMonoid ι) = 1 := rfl
+/-- The constructor `one` is the unit. -/
+@[simp]
+theorem one_eq : (one : CoordinateAxesMonoid ι) = 1 := (rfl)
 
 private theorem powSucc_ne_zero (i : ι) (n : ℕ) : powSucc i n ≠ 0 := nofun
 
@@ -129,11 +132,13 @@ instance : CommMonoidWithZero (CoordinateAxesMonoid ι) where
     case powSucc.powSucc.powSucc =>
       split_ifs <;> grind [powSucc_mul_powSucc, zero_mul, mul_zero]
 
-private theorem X_pow_succ (i : ι) (n : ℕ) : X i ^ (n + 1) = powSucc i n := by
+/-- The constructor `powSucc i n` is a positive power of a coordinate. -/
+@[simp]
+theorem powSucc_eq (i : ι) (n : ℕ) : powSucc i n = X i ^ (n + 1) := by
   induction n with
   | zero => rw [zero_add, pow_one, X]
   | succ n ih =>
-    rw [pow_succ, ih, X, powSucc_mul_powSucc, ite_eq_left rfl, add_zero]
+    rw [pow_succ, ← ih, X, powSucc_mul_powSucc, ite_eq_left rfl, add_zero]
 
 /-- Every element of `Π_ι` is `0`, `1` or a positive power of a coordinate. -/
 @[elab_as_elim, induction_eliminator, cases_eliminator]
@@ -142,19 +147,19 @@ theorem ind {motive : CoordinateAxesMonoid ι → Prop} (zero : motive 0) (one :
   rcases a with _ | _ | ⟨i, n⟩
   · exact zero
   · exact one
-  · rw [← CoordinateAxesMonoid.X_pow_succ]
+  · rw [powSucc_eq]
     exact X_pow_succ i n
 
 /-- Positive powers of coordinates are equal only if the coordinates and the exponents are. -/
 @[simp]
 theorem X_pow_succ_eq_X_pow_succ_iff {i j : ι} {m n : ℕ} :
     X i ^ (m + 1) = X j ^ (n + 1) ↔ i = j ∧ m = n := by
-  rw [X_pow_succ, X_pow_succ, powSucc.injEq]
+  rw [← powSucc_eq, ← powSucc_eq, powSucc.injEq]
 
 /-- A positive power of a coordinate is not `1`. -/
 @[simp]
 theorem X_pow_succ_ne_one (i : ι) (n : ℕ) : X i ^ (n + 1) ≠ 1 := by
-  rw [X_pow_succ]
+  rw [← powSucc_eq]
   exact nofun
 
 /-- The product of two different coordinates is zero. -/
@@ -167,7 +172,7 @@ theorem X_mul_X_of_ne {i j : ι} (h : i ≠ j) : X i * X j = 0 := by
 theorem X_pow_ne_zero (i : ι) (n : ℕ) : X i ^ n ≠ 0 := by
   cases n with
   | zero => rw [pow_zero]; exact one_ne_zero
-  | succ n => rw [X_pow_succ]; exact powSucc_ne_zero i n
+  | succ n => rw [← powSucc_eq]; exact powSucc_ne_zero i n
 
 section Lift
 
@@ -249,7 +254,7 @@ theorem word_X_pow (i : ι) (n : ℕ) : word (X i ^ n) = n • FreeAddMonoid.of 
   | zero => simp
   | succ n =>
     -- This is the definition of `word` on normal forms.
-    rw [X_pow_succ]
+    rw [← powSucc_eq]
     rfl
 
 /-- The word of a coordinate. -/

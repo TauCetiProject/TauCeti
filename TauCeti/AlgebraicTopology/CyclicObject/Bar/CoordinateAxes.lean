@@ -100,7 +100,7 @@ theorem coe_tupleWord_barMap {a b : ParacyclicCategory} (f : a ⟶ b)
     (x : Fin (b.len + 1) → CoordinateAxesMonoid ι) (h : ∀ j, ParacyclicCategory.barMap f x j ≠ 0) :
     (tupleWord (ParacyclicCategory.barMap f x) : Cycle ι) = tupleWord x := by
   simpa only [toList_sum_ofFn_word] using
-    word.apply_sum_ofFn_barMap (t := fun w : FreeAddMonoid ι ↦ (w.toList : Cycle ι))
+    word.apply_sum_ofFn_barMap (fun w : FreeAddMonoid ι ↦ (w.toList : Cycle ι))
       FreeAddMonoid.coe_toList_add_comm f x h
 
 /-- The word of a tuple of coordinates `(x_{v 0}, x_{v 1}, …)` is `v`. -/
@@ -174,12 +174,12 @@ variable (ω : Cycle ι)
 basepoint and the tuples of nonzero elements with cyclic word `ω`. It is an abbreviation, so that
 the lemmas on `Pointed.wedgeSummand` and `Pointed.wedgeSummandι` apply. -/
 abbrev wordPart : ConnesCyclicObject Pointed.{u} :=
-  traceWeightPart word (t := fun w : FreeAddMonoid ι ↦ (w.toList : Cycle ι))
+  traceWeightPart word (fun w : FreeAddMonoid ι ↦ (w.toList : Cycle ι))
     FreeAddMonoid.coe_toList_add_comm ω
 
 /-- The inclusion of `B(ω)` into the reduced cyclic bar construction of `Π_ι`. -/
 abbrev wordPartι : wordPart ω ⟶ reducedCyclicBar (CoordinateAxesMonoid ι) :=
-  traceWeightPartι word (t := fun w : FreeAddMonoid ι ↦ (w.toList : Cycle ι))
+  traceWeightPartι word (fun w : FreeAddMonoid ι ↦ (w.toList : Cycle ι))
     FreeAddMonoid.coe_toList_add_comm ω
 
 variable (ι) in
@@ -187,7 +187,7 @@ variable (ι) in
 parts `B(ω)` over all cyclic words `ω` in cyclic pointed sets, that is, their wedge. -/
 def isColimitWordPart :
     IsColimit (Cofan.mk (reducedCyclicBar (CoordinateAxesMonoid ι)) wordPartι) :=
-  isColimitTraceWeightPart word (t := fun w : FreeAddMonoid ι ↦ (w.toList : Cycle ι))
+  isColimitTraceWeightPart word (fun w : FreeAddMonoid ι ↦ (w.toList : Cycle ι))
     FreeAddMonoid.coe_toList_add_comm
 
 variable {ω}
@@ -266,7 +266,7 @@ variable (ι)
 set with two elements. -/
 def constIsoWordPartNil :
     (Functor.const _).obj (typeToPointed.obj PUnit.{u + 1}) ≅ wordPart (Cycle.nil : Cycle ι) :=
-  constIsoTraceWeightPart word (t := fun w : FreeAddMonoid ι ↦ (w.toList : Cycle ι))
+  constIsoTraceWeightPart word (fun w : FreeAddMonoid ι ↦ (w.toList : Cycle ι))
     FreeAddMonoid.coe_toList_add_comm (by rw [FreeAddMonoid.toList_zero, Cycle.coe_nil])
     eq_one_of_word_eq_nil
 
@@ -282,7 +282,7 @@ theorem constIsoWordPartNil_inv_app_of_ne_point {a : CyclicCategory}
     {z : (wordPart (Cycle.nil : Cycle ι)).obj (op a)}
     (hz : z ≠ ((wordPart (Cycle.nil : Cycle ι)).obj (op a)).point) :
     ((constIsoWordPartNil ι).inv.app (op a)).toFun z = some PUnit.unit := by
-  rw [constIsoWordPartNil, constIsoTraceWeightPart_inv_app_of_ne_point _ _ _ _ hz]
+  rw [constIsoWordPartNil, constIsoTraceWeightPart_inv_app_of_ne_point _ _ _ _ _ hz]
 
 end Nil
 

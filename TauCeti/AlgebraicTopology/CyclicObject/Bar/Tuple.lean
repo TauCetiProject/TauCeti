@@ -245,7 +245,7 @@ lemma barMap_fromSimplex_map_σ (i : Fin (n + 1)) (x : Fin (n + 1) → M) :
 /-- **The action of `Λ_∞` on tuples preserves the cyclic product.** If `t (a * b) = t (b * a)` for
 all `a` and `b`, for example for the projection of a free monoid to cyclic words, then the action
 preserves the value of `t` at the ordered product of the entries. -/
-lemma apply_prod_ofFn_barMap {T : Type*} {t : M → T} (ht : ∀ a b, t (a * b) = t (b * a))
+lemma apply_prod_ofFn_barMap {T : Type*} (t : M → T) (ht : ∀ a b, t (a * b) = t (b * a))
     (f : a ⟶ b) (x : Fin (b.len + 1) → M) :
     t (List.ofFn (barMap f x)).prod = t (List.ofFn x).prod := by
   -- Both sides are values of `t` at products of a periodic extension over the length of a period.
@@ -266,7 +266,7 @@ variable [CommMonoid M]
 /-- In a commutative monoid, the action of `Λ_∞` on tuples preserves the product of the entries. -/
 @[simp]
 lemma prod_barMap (f : a ⟶ b) (x : Fin (b.len + 1) → M) : ∏ j, barMap f x j = ∏ i, x i := by
-  simpa only [List.prod_ofFn, id] using apply_prod_ofFn_barMap (t := id) mul_comm f x
+  simpa only [List.prod_ofFn, id] using apply_prod_ofFn_barMap id mul_comm f x
 
 end CommMonoid
 
