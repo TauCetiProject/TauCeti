@@ -28,11 +28,6 @@ subdivided further along these arcs. In the end the grid in `D` contains the par
 frontiers. So the interior of a piece of `D` lies either inside or outside of every other disc `D'`
 of the covering. The pieces for the whole surface are selected by going through the covering: from
 each disc we take the pieces that lie outside the previous discs.
-
-## Main results
-
-* `TauCeti.IsLocallyPlanar.exists_isDiscSubdivision_univ`: a subdivision of a compact surface into
-  tame discs.
 -/
 
 public section

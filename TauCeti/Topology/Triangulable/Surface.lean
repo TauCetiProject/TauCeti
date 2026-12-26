@@ -24,15 +24,14 @@ is triangulated by the chains of its cells
 (`TauCeti.RegularCellDecomposition.realizationHomeomorph`).
 
 The triangulation is by a finite simplicial complex of dimension at most two
-(`TauCeti.exists_finite_realization_homeomorph_of_finrank_eq_two_of_chartedSpace`). The theorem does
-not record that every edge lies in exactly two triangles, or that the links of the vertices are
-circles; and surfaces with boundary are not treated.
+(`TauCeti.exists_finite_triangulation_of_finrank_eq_two_of_chartedSpace`). The theorem does not
+record that every edge lies in exactly two triangles, or that the links of the vertices are circles;
+and surfaces with boundary are not treated.
 
 ## Main results
 
-* `TauCeti.exists_finite_realization_homeomorph_of_finrank_eq_two_of_chartedSpace`: a compact
-  surface is homeomorphic to the realization of a finite simplicial complex of dimension at most
-  two.
+* `TauCeti.exists_finite_triangulation_of_finrank_eq_two_of_chartedSpace`: a compact surface is
+  homeomorphic to the realization of a finite simplicial complex of dimension at most two.
 * `TauCeti.isTriangulable_of_finrank_eq_two_of_chartedSpace`: **compact surfaces without boundary
   are triangulable**.
 
@@ -54,8 +53,7 @@ variable {X : Type u} [TopologicalSpace X] [T2Space X]
 
 /-- A compact Hausdorff space that is locally planar is homeomorphic to the geometric realization of
 a finite simplicial complex, all of whose simplices have at most three vertices. -/
-theorem IsLocallyPlanar.exists_finite_realization_homeomorph [CompactSpace X]
-    (hX : IsLocallyPlanar X) :
+theorem IsLocallyPlanar.exists_finite_triangulation [CompactSpace X] (hX : IsLocallyPlanar X) :
     ∃ (ι : Type u) (_ : Finite ι) (K : AbstractSimplicialComplex ι),
       (∀ s ∈ K, s.card ≤ 3) ∧ Nonempty (AbstractSimplicialComplex.Realization K ≃ₜ X) := by
   obtain ⟨ι, hι, n, _, D, hmono, hn, -⟩ := hX.exists_regularCellDecomposition
@@ -79,12 +77,12 @@ theorem IsLocallyPlanar.isTriangulable [CompactSpace X] (hX : IsLocallyPlanar X)
 /-- **Compact surfaces have finite triangulations** (Radó): a compact Hausdorff space charted on a
 two-dimensional real normed space is homeomorphic to the geometric realization of a finite
 simplicial complex, all of whose simplices have at most three vertices. -/
-theorem exists_finite_realization_homeomorph_of_finrank_eq_two_of_chartedSpace [CompactSpace X]
+theorem exists_finite_triangulation_of_finrank_eq_two_of_chartedSpace [CompactSpace X]
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (hE : Module.finrank ℝ E = 2)
     [ChartedSpace E X] :
     ∃ (ι : Type u) (_ : Finite ι) (K : AbstractSimplicialComplex ι),
       (∀ s ∈ K, s.card ≤ 3) ∧ Nonempty (AbstractSimplicialComplex.Realization K ≃ₜ X) :=
-  (isLocallyPlanar_of_chartedSpace hE X).exists_finite_realization_homeomorph
+  (isLocallyPlanar_of_chartedSpace hE X).exists_finite_triangulation
 
 /-- **Compact surfaces without boundary are triangulable** (Radó): a compact Hausdorff space charted
 on a two-dimensional real normed space, for instance a compact Riemann surface, is homeomorphic to

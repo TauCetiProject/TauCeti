@@ -11,12 +11,8 @@ public import Mathlib.Analysis.Complex.Basic
 # Points on circles in the complex plane
 
 A circle of positive radius in the complex plane has infinitely many points whose real part lies in
-a given open interval, as soon as the interval contains the real part of a point inside the circle.
-
-## Main results
-
-* `TauCeti.infinite_sphere_re_mem_Ioo`: infinitely many points of a circle have real part in a given
-  interval.
+a given open interval, as soon as the interval contains the real part of a point inside the circle
+(`TauCeti.infinite_sphere_re_mem_Ioo`).
 -/
 
 public section

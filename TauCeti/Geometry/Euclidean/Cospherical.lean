@@ -11,12 +11,8 @@ public import Mathlib.Geometry.Euclidean.Sphere.Basic
 # Collinear points on a sphere
 
 A collinear set of points on a sphere is finite, since any three points of a sphere are affinely
-independent. In particular a line segment meets a sphere in finitely many points.
-
-## Main results
-
-* `EuclideanGeometry.Cospherical.finite_of_collinear`: collinear cospherical sets are finite.
-* `TauCeti.finite_segment_inter_sphere`: a segment meets a sphere in finitely many points.
+independent (`EuclideanGeometry.Cospherical.finite_of_collinear`). In particular a line segment
+meets a sphere in finitely many points (`TauCeti.finite_segment_inter_sphere`).
 -/
 
 public section

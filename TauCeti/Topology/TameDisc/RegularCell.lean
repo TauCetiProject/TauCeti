@@ -9,7 +9,6 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Geometry.Manifold.LocallyPlanar
 public import TauCeti.Topology.CWComplex.Regular.OfCells
 public import TauCeti.Topology.TameDisc.Subdivision
-import TauCeti.Topology.Path.Arc
 import TauCeti.Topology.TameDisc.Surface
 
 /-!
@@ -31,8 +30,6 @@ decomposition (`TauCeti.IsDiscSubdivision.exists_regularCellDecomposition`).
 
 ## Main results
 
-* `TauCeti.IsArcBetween.isClosedCell`, `TauCeti.IsTameDisc.isClosedCell`: arcs and tame discs are
-  closed cells of dimensions one and two.
 * `TauCeti.IsDiscSubdivision.exists_regularCellDecomposition`: a subdivision of the whole space into
   discs, whose frontiers are relatively open in a common set `G` apart from finitely many points, is
   refined to a finite regular cell decomposition with the same discs as two-dimensional cells.
@@ -42,42 +39,11 @@ decomposition (`TauCeti.IsDiscSubdivision.exists_regularCellDecomposition`).
 
 public section
 
-open Function Metric Set Topology
+open Function Set Topology
 
 universe u
 
 namespace TauCeti
-
-section
-
-variable {X : Type*} [TopologicalSpace X] [T2Space X] {D σ : Set X} {a b : X}
-
-/-- An arc is a closed cell with boundary its two endpoints, modelled on any one-dimensional real
-normed space. -/
-theorem IsArcBetween.isClosedCell {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (h : IsArcBetween a b σ) (hE : Module.finrank ℝ E = 1) : IsClosedCell E σ {a, b} := by
-  obtain ⟨γ, hγ, rfl⟩ := isArcBetween_iff.1 h
-  obtain ⟨e, he⟩ := Path.exists_homeomorph_range_closedBall hγ hE
-  refine isClosedCell_iff.2 ⟨fun v ↦ e.symm v, continuous_subtypeVal.comp e.symm.continuous,
-    Subtype.val_injective.comp e.symm.injective, ?_, ?_⟩
-  · exact (e.symm.surjective.range_comp Subtype.val).trans Subtype.range_val
-  · refine Subset.antisymm ?_ fun x hx ↦ ?_
-    · rintro _ ⟨v, hv, rfl⟩
-      exact (he (e.symm v)).2 (by rwa [e.apply_symm_apply])
-    · have hxγ : x ∈ range γ := (isArcBetween_range hγ).pair_subset hx
-      exact ⟨e ⟨x, hxγ⟩, (he ⟨x, hxγ⟩).1 hx, congrArg Subtype.val (e.symm_apply_apply ⟨x, hxγ⟩)⟩
-
-/-- A tame disc is a closed cell with boundary its frontier, modelled on the plane. -/
-theorem IsTameDisc.isClosedCell (hD : IsTameDisc D) : IsClosedCell ℂ D (frontier D) := by
-  obtain ⟨e, he, rfl⟩ := isTameDisc_iff.1 hD
-  refine isClosedCell_iff.2 ⟨fun v ↦ e v, he.continuous.comp continuous_subtypeVal,
-    he.injective.comp Subtype.val_injective, (image_eq_range e _).symm, ?_⟩
-  have hs : Subtype.val '' {v : closedBall (0 : ℂ) 1 | ‖v.val‖ = 1} = sphere 0 1 := by
-    ext v
-    simpa using le_of_eq
-  rw [he.frontier_image_closedBall 0 one_ne_zero, ← hs, image_image]
-
-end
 
 variable {X : Type u} [TopologicalSpace X] [T2Space X]
 

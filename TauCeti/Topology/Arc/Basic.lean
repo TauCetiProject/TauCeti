@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.Topology.Path
+public import TauCeti.Topology.CWComplex.Regular.OfCells
 public import TauCeti.Topology.JordanCurve.Basic
 import Mathlib.Topology.Separation.Connected
 import Mathlib.Topology.Subpath
@@ -34,6 +36,7 @@ arcs to a Jordan curve. The proofs translate the corresponding facts about injec
   `y` to `z ≠ x` contains an arc from `x` to `z`.
 * `TauCeti.IsArcBetween.isJordanCurve_union`: two arcs with the same endpoints and no other common
   point form a Jordan curve.
+* `TauCeti.IsArcBetween.isClosedCell`: an arc is a closed cell of dimension one.
 * `TauCeti.IsJordanCurve.exists_isArcBetween`: two points of a Jordan curve cut it into two arcs.
 -/
 
@@ -112,6 +115,21 @@ theorem isConnected (h : IsArcBetween x y σ) : IsConnected σ := by
 /-- An arc in a T1 space has infinitely many points. -/
 theorem infinite [T1Space X] (h : IsArcBetween x y σ) : σ.Infinite :=
   h.isConnected.isPreconnected.infinite_of_nontrivial ⟨x, h.left_mem, y, h.right_mem, h.ne⟩
+
+/-- An arc is a closed cell with boundary its two endpoints, modelled on any one-dimensional real
+normed space. -/
+theorem isClosedCell [T2Space X] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (h : IsArcBetween x y σ) (hE : Module.finrank ℝ E = 1) : IsClosedCell E σ {x, y} := by
+  obtain ⟨γ, hγ, rfl⟩ := isArcBetween_iff.1 h
+  obtain ⟨e, he⟩ := Path.exists_homeomorph_range_closedBall hγ hE
+  refine isClosedCell_iff.2 ⟨fun v ↦ e.symm v, continuous_subtypeVal.comp e.symm.continuous,
+    Subtype.val_injective.comp e.symm.injective, ?_, ?_⟩
+  · exact (e.symm.surjective.range_comp Subtype.val).trans Subtype.range_val
+  · refine Subset.antisymm ?_ fun p hp ↦ ?_
+    · rintro _ ⟨v, hv, rfl⟩
+      exact (he (e.symm v)).2 (by rwa [e.apply_symm_apply])
+    · have hpγ : p ∈ range γ := (isArcBetween_range hγ).pair_subset hp
+      exact ⟨e ⟨p, hpγ⟩, (he ⟨p, hpγ⟩).1 hp, congrArg Subtype.val (e.symm_apply_apply ⟨p, hpγ⟩)⟩
 
 /-- A map that is continuous and injective on an arc carries it to an arc. -/
 theorem image (h : IsArcBetween x y σ) {f : X → Y} (hf : ContinuousOn f σ) (hfi : InjOn f σ) :

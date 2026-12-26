@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Arc.Basic
+public import TauCeti.Topology.CWComplex.Regular.OfCells
 public import TauCeti.Topology.FilledHull
-public import TauCeti.Topology.Maps.IsOpenEmbedding
 public import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 import TauCeti.Analysis.Complex.Conformal.Jordan.Schoenflies
 import TauCeti.Analysis.Complex.Conformal.PrimeEnd.Crosscut.Decomposition
+import TauCeti.Analysis.Normed.Module.Ball.OpenEmbedding
 import TauCeti.Topology.Path.Basic
 
 /-!
@@ -35,6 +36,7 @@ a surface.
 ## Main results
 
 * `TauCeti.IsTameDisc.isJordanCurve_frontier`: the frontier of a tame disc is a Jordan curve.
+* `TauCeti.IsTameDisc.isClosedCell`: a tame disc is a closed cell with boundary its frontier.
 * `Topology.IsOpenEmbedding.isTameDisc_image_filledHull`: a Jordan curve in a chart bounds a tame
   disc.
 * `TauCeti.IsTameDisc.exists_split`: a crosscut divides a tame disc into two tame discs.
@@ -95,6 +97,16 @@ theorem isJordanCurve_frontier [T2Space X] (hD : IsTameDisc D) : IsJordanCurve (
   obtain ⟨e, he, rfl⟩ := hD
   rw [he.frontier_image_closedBall 0 one_ne_zero]
   exact (isJordanCurve_sphere 0 one_pos).image he.continuous.continuousOn he.injective.injOn
+
+/-- A tame disc is a closed cell with boundary its frontier, modelled on the plane. -/
+theorem isClosedCell [T2Space X] (hD : IsTameDisc D) : IsClosedCell ℂ D (frontier D) := by
+  obtain ⟨e, he, rfl⟩ := hD
+  refine isClosedCell_iff.2 ⟨fun v ↦ e v, he.continuous.comp continuous_subtypeVal,
+    he.injective.comp Subtype.val_injective, (image_eq_range e _).symm, ?_⟩
+  have hs : Subtype.val '' {v : closedBall (0 : ℂ) 1 | ‖v.val‖ = 1} = sphere 0 1 := by
+    ext v
+    simpa using le_of_eq
+  rw [he.frontier_image_closedBall 0 one_ne_zero, ← hs, image_image]
 
 end IsTameDisc
 

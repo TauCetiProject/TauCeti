@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.LocallyPlanar
 public import TauCeti.Topology.Arc.FiniteCrossing
 public import TauCeti.Topology.TameDisc.Basic
 import TauCeti.Analysis.Complex.PlaneSeparation.FiniteCrossing
+import TauCeti.Analysis.Normed.Module.Ball.OpenEmbedding
 
 /-!
 # Covering a compact surface by discs whose boundaries meet finitely often

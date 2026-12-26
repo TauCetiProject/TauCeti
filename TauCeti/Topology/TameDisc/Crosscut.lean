@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.TameDisc.Cover
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Complex.Sphere
+import TauCeti.Analysis.Normed.Module.Ball.OpenEmbedding
 import TauCeti.Topology.Algebra.Module.AddSMul
 import TauCeti.Topology.Frontier
 import TauCeti.Topology.JordanCurve.Separation
@@ -36,11 +37,6 @@ the frontier of `D'`, and they have only `q` in common.
 For a finite family of tame discs with finite pairwise intersections of their frontiers, we collect
 crosscuts for all pairs of discs for which they are needed
 (`TauCeti.IsLocallyPlanar.exists_crosscuts`).
-
-## Main results
-
-* `TauCeti.IsTameDisc.exists_crosscut`: the crosscut for a pair of discs.
-* `TauCeti.IsLocallyPlanar.exists_crosscuts`: crosscuts for all pairs of discs of a finite family.
 -/
 
 public section
