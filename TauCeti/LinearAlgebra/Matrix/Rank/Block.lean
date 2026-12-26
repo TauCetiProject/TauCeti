@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
+import Mathlib.Data.ENat.BigOperators
 import Mathlib.LinearAlgebra.Dimension.Localization
-import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.Matrix.Rank.ERank
 
 /-!
@@ -22,10 +22,10 @@ of `A` (for the product `L A`). For the ranks in `ℕ`, also the column index `q
 A permutation of the column blocks gives the off-diagonal formula
 `rank [[0, B], [C, 0]] = rank B + rank C`.
 
-More generally, over a field, a sum of finitely many matrices with pairwise disjoint sets of
-nonzero rows and pairwise disjoint sets of nonzero columns is block diagonal up to permutations of
-the rows and of the columns. When the matrices have finitely many columns, the rank of the sum is
-the sum of their ranks.
+A sum of finitely many matrices with pairwise disjoint sets of nonzero rows and pairwise disjoint
+sets of nonzero columns is block diagonal up to permutations of the rows and of the columns. Its
+rank in `ℕ∞` is the sum of their ranks, for index types of any size; for the ranks in `ℕ`, the
+column index type is finite.
 
 ## Main statements
 
@@ -38,9 +38,12 @@ the sum of their ranks.
   when `L A = C`.
 * `Matrix.rank_fromBlocks_zero₁₂_of_mul_eq`: `rank [[A, 0], [C, D]] = rank A + rank D` when
   `L A = C`.
-* `Matrix.rank_sum_of_pairwise_disjoint`: over a field, the rank of a sum of finitely many
-  matrices with finitely many columns, pairwise disjoint nonzero rows and pairwise disjoint nonzero
-  columns is the sum of their ranks.
+* `Matrix.eRank_add_of_disjoint`: `eRank (A + B) = eRank A + eRank B` when `A` and `B` have
+  disjoint nonzero rows and disjoint nonzero columns.
+* `Matrix.eRank_sum_of_pairwise_disjoint`: the rank in `ℕ∞` of a sum of finitely many matrices with
+  pairwise disjoint nonzero rows and pairwise disjoint nonzero columns is the sum of their ranks.
+* `Matrix.rank_sum_of_pairwise_disjoint`: the same for the ranks in `ℕ`, for a finite column index
+  type.
 -/
 
 public section
@@ -127,57 +130,81 @@ theorem rank_fromBlocks_zero₁₂_of_mul_eq [IsDomain R] [Fintype m] [Finite q]
     ENat.toNat_add (eRank_ne_top_of_finite_height A) (eRank_ne_top_of_finite_width D),
     eRank_toNat_eq_rank, eRank_toNat_eq_rank]
 
-open Function in
-/-- **Rank of a sum of matrices with disjoint supports.** Over a field, if the members of a finite
-family of matrices with finitely many columns have pairwise disjoint sets of nonzero rows and
-pairwise disjoint sets of nonzero columns, the rank of their sum is the sum of their ranks: up to
-permutations of the rows and of the columns, the sum is block diagonal with the members as blocks. -/
-theorem rank_sum_of_pairwise_disjoint {K ι : Type*} [Field K] [Finite n] [Fintype ι]
-    {M : ι → Matrix m n K} (hrow : Pairwise (Disjoint on fun i => Function.support (M i).row))
+section DisjointSupport
+
+open Function
+
+variable [IsDomain R]
+
+/-- Over a commutative domain, if `A` and `B` have disjoint sets of nonzero rows and disjoint sets
+of nonzero columns, the rank in `ℕ∞` of `A + B` is `eRank A + eRank B`, for index types of any
+size. -/
+theorem eRank_add_of_disjoint {A B : Matrix m n R}
+    (hrow : Disjoint (Function.support A.row) (Function.support B.row))
+    (hcol : Disjoint (Function.support A.col) (Function.support B.col)) :
+    (A + B).eRank = A.eRank + B.eRank := by
+  classical
+  have hr {C : Matrix m n R} {i : m} (hi : i ∉ Function.support C.row) (j : n) : C i j = 0 := by
+    rw [← C.row_apply, notMem_support.1 hi, Pi.zero_apply]
+  have hc {C : Matrix m n R} {j : n} (hj : j ∉ Function.support C.col) (i : m) : C i j = 0 := by
+    rw [← C.col_apply, notMem_support.1 hj, Pi.zero_apply]
+  -- List the nonzero rows and columns of `A` first: `A` is `[[A', 0], [0, 0]]` and `B` is
+  -- `[[0, 0], [0, B']]`.
+  let r := Equiv.Set.sumCompl (Function.support A.row)
+  let c := Equiv.Set.sumCompl (Function.support A.col)
+  have hA : A.submatrix r c = fromBlocks (A.submatrix (↑) (↑)) 0 0 0 := by
+    ext (i | i) (j | j)
+    · simp [r, c]
+    · simpa [r, c] using hc j.property i
+    · simpa [r, c] using hr i.property j
+    · simpa [r, c] using hr i.property j
+  have hB : B.submatrix r c = fromBlocks 0 0 0 (B.submatrix (↑) (↑)) := by
+    ext (i | i) (j | j)
+    · simpa [r, c] using hr (hrow.notMem_of_mem_left i.property) j
+    · simpa [r, c] using hr (hrow.notMem_of_mem_left i.property) j
+    · simpa [r, c] using hc (hcol.notMem_of_mem_left j.property) i
+    · simp [r, c]
+  rw [← eRank_submatrix (A + B) r c, ← eRank_submatrix A r c, ← eRank_submatrix B r c,
+    submatrix_add, Pi.add_apply, Pi.add_apply, hA, hB, fromBlocks_add]
+  simp only [add_zero, zero_add, eRank_fromBlocks_zero₁₂_zero₂₁, eRank_zero]
+
+variable {ι : Type*} [Fintype ι] {M : ι → Matrix m n R}
+
+/-- **Rank of a sum of matrices with disjoint supports.** Over a commutative domain, if the members
+of a finite family of matrices have pairwise disjoint sets of nonzero rows and pairwise disjoint
+sets of nonzero columns, the rank in `ℕ∞` of their sum is the sum of their ranks: up to permutations
+of the rows and of the columns, the sum is block diagonal with the members as blocks. The row and
+column index types can have any size. -/
+theorem eRank_sum_of_pairwise_disjoint
+    (hrow : Pairwise (Disjoint on fun i => Function.support (M i).row))
+    (hcol : Pairwise (Disjoint on fun i => Function.support (M i).col)) :
+    (∑ i, M i).eRank = ∑ i, (M i).eRank := by
+  classical
+  induction (Finset.univ : Finset ι) using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih =>
+    rw [Finset.sum_insert hi, Finset.sum_insert hi, ← ih]
+    -- A nonzero row or column of `M i` vanishes in every other member, so also in their sum.
+    refine eRank_add_of_disjoint (Set.disjoint_left.2 fun a ha h => h ?_)
+      (Set.disjoint_left.2 fun b hb h => h ?_)
+    · rw [row_sum, Finset.sum_apply]
+      exact Finset.sum_eq_zero fun j hj => notMem_support.1 <|
+        (hrow (ne_of_mem_of_not_mem hj hi).symm).notMem_of_mem_left ha
+    · rw [col_sum, Finset.sum_apply]
+      exact Finset.sum_eq_zero fun j hj => notMem_support.1 <|
+        (hcol (ne_of_mem_of_not_mem hj hi).symm).notMem_of_mem_left hb
+
+/-- Over a commutative domain, if the members of a finite family of matrices with finitely many
+columns have pairwise disjoint sets of nonzero rows and pairwise disjoint sets of nonzero columns,
+the rank of their sum is the sum of their ranks. -/
+theorem rank_sum_of_pairwise_disjoint [Finite n]
+    (hrow : Pairwise (Disjoint on fun i => Function.support (M i).row))
     (hcol : Pairwise (Disjoint on fun i => Function.support (M i).col)) :
     (∑ i, M i).rank = ∑ i, (M i).rank := by
-  classical
-  have := Fintype.ofFinite n
-  simp only [← finrank_range_mulVecLin]
-  -- A vector in the range of `M i` vanishes off the nonzero rows of `M i`.
-  have hzero {i : ι} {a : m} (ha : a ∉ Function.support (M i).row) {w : m → K}
-      (hw : w ∈ LinearMap.range (M i).mulVecLin) : w a = 0 := by
-    obtain ⟨v, rfl⟩ := hw
-    rw [Function.notMem_support] at ha
-    simp [mulVec, dotProduct, show M i a = 0 from ha]
-  -- The range of the sum is the supremum of the ranges: `M i *ᵥ v` is the image under the sum of
-  -- `v` cut down to the nonzero columns of `M i`.
-  have hrange : LinearMap.range (∑ i, M i).mulVecLin = ⨆ i, LinearMap.range (M i).mulVecLin := by
-    refine le_antisymm ?_ (iSup_le fun i => ?_)
-    · rintro _ ⟨v, rfl⟩
-      rw [mulVecLin_apply, sum_mulVec]
-      exact Submodule.sum_mem _ fun i _ => Submodule.mem_iSup_of_mem i ⟨v, rfl⟩
-    · rintro _ ⟨v, rfl⟩
-      refine ⟨fun b => if b ∈ Function.support (M i).col then v b else 0, ?_⟩
-      rw [mulVecLin_apply, mulVecLin_apply, sum_mulVec, Finset.sum_eq_single i]
-      · ext a
-        refine Finset.sum_congr rfl fun b _ => ?_
-        by_cases hb : b ∈ Function.support (M i).col
-        · simp [hb]
-        · rw [Function.notMem_support] at hb
-          simp [show M i a b = 0 from congrFun hb a]
-      · intro j _ hji
-        ext a
-        refine Finset.sum_eq_zero fun b _ => ?_
-        by_cases hb : b ∈ Function.support (M i).col
-        · have hb' : b ∉ Function.support (M j).col := fun h => (hcol hji).le_bot ⟨h, hb⟩
-          rw [Function.notMem_support] at hb'
-          simp [show M j a b = 0 from congrFun hb' a]
-        · simp [hb]
-      · simp
-  rw [hrange, TauCeti.finrank_iSup_eq_sum_finrank_of_iSupIndep]
-  rw [iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero]
-  intro s w hw hsum i hi
-  ext a
-  by_cases ha : a ∈ Function.support (M i).row
-  · have h := congrFun hsum a
-    rwa [Finset.sum_apply, Finset.sum_eq_single_of_mem i hi fun j hj hji =>
-      hzero (fun h => (hrow hji).le_bot ⟨h, ha⟩) (hw j hj)] at h
-  · exact hzero ha (hw i hi)
+  simp only [← eRank_toNat_eq_rank]
+  rw [eRank_sum_of_pairwise_disjoint hrow hcol,
+    ENat.toNat_sum fun i _ => eRank_ne_top_of_finite_width (M i)]
+
+end DisjointSupport
 
 end Matrix

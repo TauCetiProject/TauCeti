@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.CoordTensor.Flattening.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank.Block
+import TauCeti.LinearAlgebra.Matrix.Rank.ERank
 
 /-!
 # Block families of coordinate tensors
@@ -23,11 +24,12 @@ vanishes only when every member does (`TauCeti.CoordTensor.IsBlockFamily.sum_eq_
 
 Block families are the families on which a price of tensors over a valued field is asked to obey
 an exact direct-sum law, the value of the sum being a soft maximum of the values of the members.
-With finitely many sites, this law reads as follows for the flattening rank across a cut `S`.
+For the flattening rank across a cut `S`, over a commutative domain, this law reads as follows.
 
-* If `S` contains some site and misses another, the members have disjoint nonzero rows and disjoint
-  nonzero columns in the flattening at `S`, so the flattening rank of the sum is the sum of the
-  flattening ranks of the members (`TauCeti.CoordTensor.IsBlockFamily.flatRank_sum`).
+* With finitely many sites, if `S` contains some site and misses another, the members have disjoint
+  nonzero rows and disjoint nonzero columns in the flattening at `S`, so the flattening rank of the
+  sum is the sum of the flattening ranks of the members
+  (`TauCeti.CoordTensor.IsBlockFamily.flatRank_sum`).
 * With at least one site, if every site lies on one side of `S`, all these ranks are at most `1`,
   and the flattening rank of the sum is the largest flattening rank of a member
   (`TauCeti.CoordTensor.IsBlockFamily.flatRank_sum_eq_sup`).
@@ -191,15 +193,16 @@ theorem IsBlockFamily.sum_eq_zero_iff [Nonempty ι] (h : IsBlockFamily f) :
 
 end AddCommMonoid
 
-section Field
+section FlatRank
 
-variable [Field K] [Finite ι] [Fintype κ] {f : κ → (∀ s, Fin (d s)) → K} {S : Finset ι}
+variable [Fintype κ] {f : κ → (∀ s, Fin (d s)) → K} {S : Finset ι}
   [DecidablePred (· ∈ S)]
 
-/-- **Flattening ranks add on block families.** With finitely many sites, if the cut `S` contains
-a site and misses another, the flattening rank at `S` of the sum of a block family is the sum of
-the flattening ranks of its members. -/
-theorem IsBlockFamily.flatRank_sum (h : IsBlockFamily f) {a b : ι} (ha : a ∈ S) (hb : b ∉ S) :
+/-- **Flattening ranks add on block families.** Over a commutative domain and with finitely many
+sites, if the cut `S` contains a site and misses another, the flattening rank at `S` of the sum of a
+block family is the sum of the flattening ranks of its members. -/
+theorem IsBlockFamily.flatRank_sum [CommRing K] [IsDomain K] [Finite ι] (h : IsBlockFamily f)
+    {a b : ι} (ha : a ∈ S) (hb : b ∉ S) :
     (⟨d, ∑ i, f i⟩ : CoordTensor K ι).flatRank S =
       ∑ i, (⟨d, f i⟩ : CoordTensor K ι).flatRank S := by
   -- The flattenings of the members, all with the rows and columns of the format `d`.
@@ -230,22 +233,33 @@ theorem IsBlockFamily.flatRank_sum (h : IsBlockFamily f) {a b : ι} (ha : a ∈ 
     rw [Matrix.col_apply, hM, Pi.zero_apply] at hx hx'
     exact h.apply_ne hij hx hx' b (by simp [hb])
 
-/-- **Flattening ranks on one side of a cut.** With finitely many sites and at least one, if every
-site lies in `S` or none does, the flattening rank at `S` of the sum of a block family is the
-largest flattening rank of a member; all these ranks are at most `1`. -/
-theorem IsBlockFamily.flatRank_sum_eq_sup [Nonempty ι] (h : IsBlockFamily f)
-    (hS : (∀ s, s ∈ S) ∨ ∀ s, s ∉ S) :
+/-- **Flattening ranks on one side of a cut.** Over a domain with the strong rank condition,
+such as a commutative domain or a field, and with at least one site, if every site lies in `S` or
+none does, the flattening rank at `S` of the sum of a block family is the largest flattening rank of
+a member; all these ranks are at most `1`. -/
+theorem IsBlockFamily.flatRank_sum_eq_sup [Ring K] [IsDomain K] [StrongRankCondition K]
+    [Nonempty ι] (h : IsBlockFamily f) (hS : (∀ s, s ∈ S) ∨ ∀ s, s ∉ S) :
     (⟨d, ∑ i, f i⟩ : CoordTensor K ι).flatRank S =
       Finset.univ.sup fun i => (⟨d, f i⟩ : CoordTensor K ι).flatRank S := by
   classical
-  -- On one side of a cut, the flattening rank is `0` at zero arrays and `1` elsewhere.
+  -- On one side of a cut, the flattening has a single column or a single row, so its rank in `ℕ∞`
+  -- is finite, and the flattening rank is `0` at zero arrays and `1` elsewhere.
+  have hzero (g : (∀ s, Fin (d s)) → K) : (⟨d, g⟩ : CoordTensor K ι).flatRank S = 0 ↔ g = 0 := by
+    have htop : ((⟨d, g⟩ : CoordTensor K ι).flattening S).eRank ≠ ⊤ := by
+      rcases hS with hS | hS
+      · have : IsEmpty {s // s ∉ S} := ⟨fun s => s.property (hS s)⟩
+        exact Matrix.eRank_ne_top_of_finite_width _
+      · have : IsEmpty {s // s ∈ S} := ⟨fun s => hS s s.property⟩
+        exact Matrix.eRank_ne_top_of_finite_height _
+    rw [flatRank_def, ← Matrix.eRank_toNat_eq_rank, ENat.toNat_eq_zero, or_iff_left htop,
+      Matrix.eRank_eq_zero_iff, flattening_eq_zero_iff]
   have key (g : (∀ s, Fin (d s)) → K) :
       (⟨d, g⟩ : CoordTensor K ι).flatRank S = if g = 0 then 0 else 1 := by
     split_ifs with hg
-    · exact flatRank_eq_zero_iff.2 hg
+    · exact (hzero g).2 hg
     · exact le_antisymm
         (hS.elim (flatRank_le_one_of_forall_mem _) (flatRank_le_one_of_forall_notMem _))
-        (Nat.one_le_iff_ne_zero.2 (mt flatRank_eq_zero_iff.1 hg))
+        (Nat.one_le_iff_ne_zero.2 (mt (hzero g).1 hg))
   simp only [key, h.sum_eq_zero_iff]
   by_cases hf : ∀ i, f i = 0
   · simpa [hf] using (Finset.sup_bot (α := ℕ) Finset.univ).symm
@@ -254,6 +268,6 @@ theorem IsBlockFamily.flatRank_sum_eq_sup [Nonempty ι] (h : IsBlockFamily f)
       (Finset.sup_le fun j _ => ?_)
     split_ifs <;> simp
 
-end Field
+end FlatRank
 
 end TauCeti.CoordTensor

@@ -20,6 +20,7 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 import TauCeti.LinearAlgebra.Matrix.Determinant.SeparatingRows
 import TauCeti.LinearAlgebra.Matrix.Rank.Block
+import TauCeti.LinearAlgebra.Matrix.Rank.ERank
 import TauCeti.LinearAlgebra.Matrix.RowCol
 
 /-!
@@ -128,7 +129,8 @@ self-adjoint for the Hermitian form making the basis orthonormal.
 * `Matrix.rank_conjTranspose_of_field` and
   `Matrix.rank_mul_conjTranspose_self_sub_mul_conjTranspose_self_le`: over a field with a star ring
   structure, the conjugate transpose preserves the rank and `rank (X Xᴴ - Y Yᴴ) ≤ 2 * rank (X - Y)`.
-* `Matrix.rank_eq_zero_iff`: over a field, a matrix has rank zero exactly when it is zero.
+* `Matrix.rank_eq_zero_iff`: over a commutative domain, a matrix with finitely many columns has rank
+  zero exactly when it is zero.
 * `Matrix.exists_eq_mul_fin_rank`: a rectangular matrix factors through `Fin A.rank`.
 * `Matrix.exists_eq_mul_of_rank_le` and `Matrix.rank_le_iff_exists_eq_mul`: a matrix has rank at
   most `r` exactly when it factors through `Fin r`.
@@ -864,6 +866,14 @@ theorem finrank_range_mulVecLin_sub_mulVecLin {n R : Type*} [Fintype n] [Decidab
 
 end Conjugation
 
+/-- Over a domain with the strong rank condition, such as a commutative domain or a field, a matrix
+with finitely many columns has rank zero exactly when it is zero. -/
+@[simp]
+theorem rank_eq_zero_iff {R m n : Type*} [Ring R] [IsDomain R] [StrongRankCondition R] [Finite n]
+    {A : Matrix m n R} : A.rank = 0 ↔ A = 0 := by
+  rw [← eRank_toNat_eq_rank, ENat.toNat_eq_zero, or_iff_left (eRank_ne_top_of_finite_width A),
+    eRank_eq_zero_iff]
+
 variable {K : Type*} [Field K] {m n : Type*} [Finite n]
 
 section
@@ -887,13 +897,6 @@ theorem rank_add_le (A B : Matrix m n K) : (A + B).rank ≤ A.rank + B.rank := b
     (Submodule.finrank_add_le_finrank_add_finrank (LinearMap.range A.mulVecLin)
       (LinearMap.range B.mulVecLin))
   exact LinearMap.range_add_le A.mulVecLin B.mulVecLin
-
-/-- Over a field, a matrix has rank zero exactly when it is zero. -/
-@[simp]
-theorem rank_eq_zero_iff {A : Matrix m n K} : A.rank = 0 ↔ A = 0 := by
-  have := Fintype.ofFinite n
-  rw [← finrank_range_mulVecLin, Submodule.finrank_eq_zero, LinearMap.range_eq_bot,
-    ← mulVecLin_zero, mulVecLin_inj]
 
 /-- Over a field, if `P + e + Q = 1` then the ranks of `P`, `e` and `Q` add up to at least the
 size of the matrices. -/

@@ -19,10 +19,10 @@ semiring is `t.flatRank S`.
 `TauCeti.CoordTensor.submatrix_flattening` describes the square submatrix selected by a
 family of full index tuples. Each tuple selects a row on `S` and a column off `S`.
 
-Over a field and with finitely many parties, the flattening rank vanishes exactly at tensors
-with zero coordinates (`TauCeti.CoordTensor.flatRank_eq_zero_iff`). When every party lies in `S`,
-or none does, the flattening has a single column or a single row, so the flattening rank is at
-most `1` (`TauCeti.CoordTensor.flatRank_le_one_of_forall_mem`,
+Over a commutative domain and with finitely many parties, the flattening rank vanishes exactly at
+tensors with zero coordinates (`TauCeti.CoordTensor.flatRank_eq_zero_iff`). When every party lies
+in `S`, or none does, the flattening has a single column or a single row, so the flattening rank is
+at most `1` (`TauCeti.CoordTensor.flatRank_le_one_of_forall_mem`,
 `TauCeti.CoordTensor.flatRank_le_one_of_forall_notMem`).
 -/
 
@@ -47,6 +47,21 @@ theorem flattening_apply (t : CoordTensor F ι) (S : Finset ι) [DecidablePred (
       t.coeff ((Equiv.piEquivPiSubtypeProd (· ∈ S) (fun p => Fin (t.dim p))).symm (x, y)) := by
   rw [flattening, Matrix.of_apply]
 
+/-- The flattening of `t` at `S` is zero exactly when all the coordinates of `t` vanish. -/
+@[simp]
+theorem flattening_eq_zero_iff [Zero F] {t : CoordTensor F ι} {S : Finset ι}
+    [DecidablePred (· ∈ S)] : t.flattening S = 0 ↔ t.coeff = 0 := by
+  constructor
+  · intro h
+    funext x
+    have hx := congrFun (congrFun h
+      (Equiv.piEquivPiSubtypeProd (· ∈ S) (fun p => Fin (t.dim p)) x).1)
+      (Equiv.piEquivPiSubtypeProd (· ∈ S) (fun p => Fin (t.dim p)) x).2
+    rwa [flattening_apply, Prod.mk.eta, Equiv.symm_apply_apply] at hx
+  · intro h
+    ext x y
+    rw [flattening_apply, h, Pi.zero_apply, Matrix.zero_apply]
+
 /-- Restricting the rows and columns to the two parts of each tuple in `x` gives the
 matrix whose `(i, j)` entry takes its indices from `x i` on `S` and from `x j` elsewhere. -/
 theorem submatrix_flattening {κ : Type*} (t : CoordTensor F ι) (S : Finset ι)
@@ -70,22 +85,14 @@ theorem flatRank_def [Semiring F] (t : CoordTensor F ι) (S : Finset ι)
     t.flatRank S = (t.flattening S).rank :=
   (rfl)
 
-/-- Over a field and with finitely many parties, the flattening rank of `t` at `S` is `0` exactly
-when all the coordinates of `t` vanish. -/
+/-- Over a domain with the strong rank condition, such as a commutative domain or a field, and with
+finitely many parties, the flattening rank of `t` at `S` is `0` exactly when all the coordinates of
+`t` vanish. -/
 @[simp]
-theorem flatRank_eq_zero_iff [Field F] [Finite ι] {t : CoordTensor F ι} {S : Finset ι}
-    [DecidablePred (· ∈ S)] : t.flatRank S = 0 ↔ t.coeff = 0 := by
-  rw [flatRank_def, Matrix.rank_eq_zero_iff]
-  constructor
-  · intro h
-    funext x
-    have hx := congrFun (congrFun h
-      (Equiv.piEquivPiSubtypeProd (· ∈ S) (fun p => Fin (t.dim p)) x).1)
-      (Equiv.piEquivPiSubtypeProd (· ∈ S) (fun p => Fin (t.dim p)) x).2
-    rwa [flattening_apply, Prod.mk.eta, Equiv.symm_apply_apply] at hx
-  · intro h
-    ext x y
-    rw [flattening_apply, h, Pi.zero_apply, Matrix.zero_apply]
+theorem flatRank_eq_zero_iff [Ring F] [IsDomain F] [StrongRankCondition F] [Finite ι]
+    {t : CoordTensor F ι} {S : Finset ι} [DecidablePred (· ∈ S)] :
+    t.flatRank S = 0 ↔ t.coeff = 0 := by
+  rw [flatRank_def, Matrix.rank_eq_zero_iff, flattening_eq_zero_iff]
 
 /-- When every party lies in `S`, the flattening of `t` at `S` has a single column, so its rank is
 at most `1`. -/
