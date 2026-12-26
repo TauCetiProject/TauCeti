@@ -47,7 +47,8 @@ theorem aestronglyMeasurable_iteratedFDeriv_of_ae_contDiff {𝕜 α E F : Type*}
   induction k generalizing x with
   | zero =>
     simp_rw [iteratedFDeriv_zero_eq_comp, Function.comp_apply]
-    exact (continuousMultilinearCurryFin0 𝕜 E F).symm.continuous.comp_aestronglyMeasurable hf.self_of_nhds
+    exact (continuousMultilinearCurryFin0 𝕜 E F).symm.continuous.comp_aestronglyMeasurable
+      hf.self_of_nhds
   | succ k ih =>
     have hlt : (k : WithTop ℕ∞) < N :=
       lt_of_lt_of_le (by exact_mod_cast Nat.lt_succ_self k) hk

@@ -73,6 +73,17 @@ strongly measurable.
 * `LipschitzOnWith.ae_norm_fderiv_le` and `LipschitzOnWith.ae_norm_fderiv_apply_le`: a Lipschitz
   constant bounds the derivative and its evaluation in a fixed direction almost everywhere
   on an open set.
+
+## References
+
+`TauCeti.aestronglyMeasurable_deriv_of_ae_differentiableAt` and
+`TauCeti.aestronglyMeasurable_fderiv_of_ae_differentiableAt` need measurability only near the
+point, as in LML (https://github.com/anhhuyalex/LML at commit
+93778672ff3007b90105bd134be23350752feb30, Apache 2.0), file
+`LeanMachineLearning/ForMathlib/MeasureTheory/Function/AEStronglyMeasurableDeriv.lean`
+(`MeasureTheory.aestronglyMeasurable_of_hasDerivAt_param_of_eventually`,
+`MeasureTheory.aestronglyMeasurable_of_hasFDerivAt_param_of_eventually`); the first one asks for
+it only at parameters arbitrarily close to the point.
 -/
 
 public section
