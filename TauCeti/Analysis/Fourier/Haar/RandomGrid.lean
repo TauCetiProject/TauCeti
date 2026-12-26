@@ -87,17 +87,11 @@ theorem eq_randomDyadicOffset_of_add_one (a : ℤ → ℝ) (ω : ℤ → Fin 2)
     (ha : ∀ k, a k ∈ Icc 0 ((2 : ℝ) ^ k))
     (hstep : ∀ k, a (k + 1) = a k + (2 : ℝ) ^ k * (ω k : ℕ)) (k : ℤ) :
     a k = randomDyadicOffset ω k := by
+  have hper : Function.Periodic (fun j ↦ a j - randomDyadicOffset ω j) 1 := fun j ↦ by
+    simp only [hstep, randomDyadicOffset_add_one, add_sub_add_right_eq_sub]
   have hdiff (n : ℕ) :
       a k - randomDyadicOffset ω k = a (k - n) - randomDyadicOffset ω (k - n) := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      have h := hstep (k - (n + 1 : ℕ))
-      have h' := randomDyadicOffset_add_one ω (k - (n + 1 : ℕ))
-      have he : k - (n + 1 : ℕ) + 1 = k - n := by omega
-      rw [he] at h h'
-      rw [ih, h, h']
-      ring
+    simpa only [mul_one] using (hper.sub_nat_mul_eq (x := k) n).symm
   have hbound (n : ℕ) : |a k - randomDyadicOffset ω k| ≤
       (2 : ℝ) ^ k * (2⁻¹ : ℝ) ^ n := by
     rw [hdiff n]
