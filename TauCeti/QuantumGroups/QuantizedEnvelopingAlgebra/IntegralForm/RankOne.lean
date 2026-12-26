@@ -12,11 +12,16 @@ import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 /-!
 # The halves of the integral form in rank one
 
-Let `A = ℤ[v, v⁻¹]`, and let `D` be a Cartan datum with at most one simple root. If there is one,
-`i`, then the divided powers `Eᵢ^(n)`, `n ≥ 0`, are a basis of the positive half `U_A⁺` of Lusztig's
-integral form over `A`: they are independent, and `Eᵢ^(a) Eᵢ^(b) = [a + b choose a] Eᵢ^(a + b)`.
-Without simple roots `U_A⁺ = A`. So `U_A⁺` is free over `A`. The Chevalley involution carries this
-to the negative half `U_A⁻` and the `Fᵢ^(n)`.
+Let `A = ℤ[v, v⁻¹]`, let `K` be a field in which `A` embeds, for instance `ℚ(v)`, and let `D` be a
+Cartan datum with at most one simple root. Lusztig's integral form is an `A`-subalgebra of the
+quantized enveloping algebra of `D` over `K`. If there is a simple root `i`, then the divided powers
+`Eᵢ^(n)`, `n ≥ 0`, are a basis over `A` of the positive half `U_A⁺` of the integral form: they are
+independent, and `Eᵢ^(a) Eᵢ^(b) = [a + b choose a] Eᵢ^(a + b)`. Without simple roots `U_A⁺ = A`. So
+`U_A⁺` is free over `A`. The Chevalley involution carries this to the negative half `U_A⁻` and the
+`Fᵢ^(n)`.
+
+The hypothesis that `A` embeds in `K` is needed: for `K = ℚ` with `v = 1`, the halves are not zero
+and are killed by `v - 1`, so they are not free over `A`.
 
 ## Main definitions
 
@@ -49,7 +54,8 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι]
 /-! ### The positive half -/
 
 variable (D K) in
-/-- The divided powers `Eᵢ^(n)`, `n ≥ 0`, are linearly independent over `A` in `U_A⁺`. -/
+/-- The divided powers `Eᵢ^(n)`, `n ≥ 0`, are linearly independent over `A` in `U_A⁺`, if `A` embeds
+in `K`. -/
 theorem linearIndependent_quantumDividedPower_e (i : ι) :
     LinearIndependent ℤ[T;T⁻¹] fun n : ℕ => (⟨_, quantumDividedPower_e_mem_integralFormPositive i n⟩
       : integralFormPositive D K) := by
@@ -69,7 +75,8 @@ theorem linearIndependent_quantumDividedPower_e (i : ι) :
   refine LinearIndependent.of_comp (integralFormPositive D K).val.toLinearMap ?_
   exact hdiv.restrict_scalars' ℤ[T;T⁻¹]
 
-/-- If `i` is the only simple root, `U_A⁺` is spanned over `A` by the `Eᵢ^(n)`. -/
+/-- If `i` is the only simple root and `A` embeds in `K`, `U_A⁺` is spanned over `A` by the
+`Eᵢ^(n)`. -/
 private theorem mem_span_quantumDividedPower_e [Subsingleton ι] (i : ι)
     {x : QuantizedEnvelopingAlgebra D (laurentParameter K)} (hx : x ∈ integralFormPositive D K) :
     x ∈ Submodule.span ℤ[T;T⁻¹] (Set.range fun n : ℕ => quantumDividedPower
@@ -92,7 +99,8 @@ private theorem mem_span_quantumDividedPower_e [Subsingleton ι] (i : ι)
     exact quantumDividedPower_mul_quantumDividedPower _ (quantumFactorial_ne_zero hi _)
 
 variable (D K) in
-/-- The basis `Eᵢ^(n)`, `n ≥ 0`, of `U_A⁺` over `A`, if `i` is the only simple root. -/
+/-- The basis `Eᵢ^(n)`, `n ≥ 0`, of `U_A⁺` over `A`, if `i` is the only simple root and `A` embeds
+in `K`. -/
 noncomputable def integralFormPositiveBasis [Subsingleton ι] (i : ι) :
     Module.Basis ℕ ℤ[T;T⁻¹] (integralFormPositive D K) :=
   .mk (linearIndependent_quantumDividedPower_e D K i) fun x _ => by
@@ -108,7 +116,7 @@ theorem integralFormPositiveBasis_apply [Subsingleton ι] (i : ι) (n : ℕ) :
     integralFormPositiveBasis D K i n = ⟨_, quantumDividedPower_e_mem_integralFormPositive i n⟩ :=
   Module.Basis.mk_apply ..
 
-/-- `U_A⁺` is free over `A` for a datum with at most one simple root. -/
+/-- `U_A⁺` is free over `A` for a datum with at most one simple root, if `A` embeds in `K`. -/
 instance free_integralFormPositive_of_subsingleton [Subsingleton ι] :
     Module.Free ℤ[T;T⁻¹] (integralFormPositive D K) := by
   rcases isEmpty_or_nonempty ι with _ | ⟨⟨i⟩⟩
@@ -147,7 +155,8 @@ private theorem chevalleyHalfEquiv_quantumDividedPower (i : ι) (n : ℕ) :
   Subtype.ext ((coe_chevalleyHalfEquiv _).trans (by simp))
 
 variable (D K) in
-/-- The divided powers `Fᵢ^(n)`, `n ≥ 0`, are linearly independent over `A` in `U_A⁻`. -/
+/-- The divided powers `Fᵢ^(n)`, `n ≥ 0`, are linearly independent over `A` in `U_A⁻`, if `A` embeds
+in `K`. -/
 theorem linearIndependent_quantumDividedPower_f (i : ι) :
     LinearIndependent ℤ[T;T⁻¹] fun n : ℕ => (⟨_, quantumDividedPower_f_mem_integralFormNegative i n⟩
       : integralFormNegative D K) := by
@@ -157,7 +166,8 @@ theorem linearIndependent_quantumDividedPower_f (i : ι) :
         (LinearMap.ker_eq_bot.2 (chevalleyHalfEquiv D K).injective)
 
 variable (D K) in
-/-- The basis `Fᵢ^(n)`, `n ≥ 0`, of `U_A⁻` over `A`, if `i` is the only simple root. -/
+/-- The basis `Fᵢ^(n)`, `n ≥ 0`, of `U_A⁻` over `A`, if `i` is the only simple root and `A` embeds
+in `K`. -/
 noncomputable def integralFormNegativeBasis [Subsingleton ι] (i : ι) :
     Module.Basis ℕ ℤ[T;T⁻¹] (integralFormNegative D K) :=
   (integralFormPositiveBasis D K i).map (chevalleyHalfEquiv D K).toLinearEquiv
@@ -169,7 +179,7 @@ theorem integralFormNegativeBasis_apply [Subsingleton ι] (i : ι) (n : ℕ) :
   rw [integralFormNegativeBasis, Module.Basis.map_apply, integralFormPositiveBasis_apply,
     AlgEquiv.toLinearEquiv_apply, chevalleyHalfEquiv_quantumDividedPower]
 
-/-- `U_A⁻` is free over `A` for a datum with at most one simple root. -/
+/-- `U_A⁻` is free over `A` for a datum with at most one simple root, if `A` embeds in `K`. -/
 instance free_integralFormNegative_of_subsingleton [Subsingleton ι] :
     Module.Free ℤ[T;T⁻¹] (integralFormNegative D K) :=
   .of_equiv (chevalleyHalfEquiv D K).toLinearEquiv

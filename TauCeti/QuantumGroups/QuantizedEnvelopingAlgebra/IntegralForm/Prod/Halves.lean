@@ -13,12 +13,16 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Prod
 /-!
 # The halves of the integral form of a product of Cartan data
 
-Let `D` and `D'` be Cartan data, and let `U_A⁺(D)` and `U_A⁻(D)` be the halves of Lusztig's integral
-form, over `A = ℤ[v, v⁻¹]`. The divided powers for `D` and those for `D'` commute in the quantized
-enveloping algebra of `D × D'`, and together they are the divided powers for `D × D'`. So
-multiplication is a surjective homomorphism `U_A^±(D) ⊗ U_A^±(D') → U_A^±(D × D')`. If
-`U_A^±(D)` is flat over `A`, it is an isomorphism, by comparison with the field of fractions of `A`.
-The isomorphism is preserved by every base change `A → R`.
+Let `A = ℤ[v, v⁻¹]`, and let `K` be a field with an `A`-algebra structure. Let `D` and `D'` be
+Cartan data, and let `U_A⁺(D)` and `U_A⁻(D)` be the halves of Lusztig's integral form, which is an
+`A`-subalgebra of the quantized enveloping algebra of `D` over `K`. The divided powers for `D` and
+those for `D'` commute in the quantized enveloping algebra of `D × D'`, and together they are the
+divided powers for `D × D'`. So multiplication is a surjective homomorphism
+`U_A^±(D) ⊗ U_A^±(D') → U_A^±(D × D')`, for every `K`.
+
+For the other results `K` is a field of fractions of `A`. Then the homomorphism is an isomorphism if
+`U_A^±(D)` is flat over `A`, by comparison with the algebras over `K`. The isomorphism is preserved
+by every base change `A → R`.
 
 The flatness hypothesis holds if `D` has at most one simple root, by `IntegralForm/RankOne.lean`,
 and then for products of such data. It is not proved here for other data.
@@ -28,11 +32,11 @@ and then for products of such data. It is not proved here for other data.
 * `TauCeti.QuantizedEnvelopingAlgebra.integralFormPositiveProdHom`,
   `TauCeti.QuantizedEnvelopingAlgebra.integralFormNegativeProdHom`: multiplication.
 * `TauCeti.QuantizedEnvelopingAlgebra.integralFormPositiveProdEquiv`,
-  `TauCeti.QuantizedEnvelopingAlgebra.integralFormNegativeProdEquiv`: the isomorphisms, if the half
-  for `D` is flat.
+  `TauCeti.QuantizedEnvelopingAlgebra.integralFormNegativeProdEquiv`: the isomorphisms, if `K` is a
+  field of fractions of `A` and the half for `D` is flat.
 * `TauCeti.QuantizedEnvelopingAlgebra.baseChangeIntegralFormPositiveProdEquiv`,
   `TauCeti.QuantizedEnvelopingAlgebra.baseChangeIntegralFormNegativeProdEquiv`: their base changes
-  to a commutative `A`-algebra `R`.
+  to a commutative `A`-algebra `R`, under the same hypotheses.
 
 ## Main results
 
@@ -41,7 +45,7 @@ and then for products of such data. It is not proved here for other data.
   by the images of the halves for `D` and `D'`.
 * `TauCeti.QuantizedEnvelopingAlgebra.flat_integralFormPositive_prod`,
   `TauCeti.QuantizedEnvelopingAlgebra.flat_integralFormNegative_prod`: the half for `D × D'` is flat
-  if those for `D` and `D'` are.
+  if those for `D` and `D'` are and `K` is a field of fractions of `A`.
 
 ## References
 
@@ -117,16 +121,17 @@ section Equiv
 
 variable [IsFractionRing ℤ[T;T⁻¹] K] [Module.Flat ℤ[T;T⁻¹] (integralFormPositive D K)]
 
-/-- Multiplication `U_A⁺(D) ⊗ U_A⁺(D') → U_A⁺(D × D')` is injective if `U_A⁺(D)` is flat over
-`A`. -/
+/-- Multiplication `U_A⁺(D) ⊗ U_A⁺(D') → U_A⁺(D × D')` is injective if `K` is a field of fractions
+of `A` and `U_A⁺(D)` is flat over `A`. -/
 theorem integralFormPositiveProdHom_injective :
     Function.Injective (integralFormPositiveProdHom D D' K) :=
   (Subalgebra.equivOfEq _ _ (integralFormPositive_prod D D' K).symm).injective.comp
     (Subalgebra.mulHomOfCommute_injective ℤ[T;T⁻¹]⁰ _ (prodEquiv D D' 𝕧).symm.toLinearMap
       (prodEquiv_symm_tmul D D' 𝕧) (prodEquiv D D' 𝕧).symm.injective)
 
-/-- **The positive half of the integral form of a product**, if `U_A⁺(D)` is flat over `A`:
-multiplication is an isomorphism `U_A⁺(D) ⊗ U_A⁺(D') ≃ U_A⁺(D × D')`. -/
+/-- **The positive half of the integral form of a product**: multiplication is an isomorphism
+`U_A⁺(D) ⊗ U_A⁺(D') ≃ U_A⁺(D × D')`, if `K` is a field of fractions of `A` and `U_A⁺(D)` is flat
+over `A`. -/
 noncomputable def integralFormPositiveProdEquiv :
     integralFormPositive D K ⊗[ℤ[T;T⁻¹]] integralFormPositive D' K ≃ₐ[ℤ[T;T⁻¹]]
       integralFormPositive (D.prod D') K :=
@@ -153,7 +158,8 @@ theorem integralFormPositiveProdEquiv_symm_quantumDividedPower_inr (j : κ) (n :
   rw [AlgEquiv.symm_apply_eq, integralFormPositiveProdEquiv_apply,
     integralFormPositiveProdHom_one_tmul_quantumDividedPower]
 
-/-- `U_A⁺(D × D')` is flat over `A` if `U_A⁺(D)` and `U_A⁺(D')` are. -/
+/-- `U_A⁺(D × D')` is flat over `A` if `U_A⁺(D)` and `U_A⁺(D')` are and `K` is a field of fractions
+of `A`. -/
 instance flat_integralFormPositive_prod [Module.Flat ℤ[T;T⁻¹] (integralFormPositive D' K)] :
     Module.Flat ℤ[T;T⁻¹] (integralFormPositive (D.prod D') K) :=
   Module.Flat.of_linearEquiv (integralFormPositiveProdEquiv D D' K).symm.toLinearEquiv
@@ -161,7 +167,8 @@ instance flat_integralFormPositive_prod [Module.Flat ℤ[T;T⁻¹] (integralForm
 variable (R : Type*) [CommRing R] [Algebra ℤ[T;T⁻¹] R]
 
 /-- **The positive half of a product after base change**: `U_R⁺(D × D')` is the tensor product over
-`R` of `U_R⁺(D)` and `U_R⁺(D')`, where `U_R⁺ = R ⊗ U_A⁺`, if `U_A⁺(D)` is flat over `A`. -/
+`R` of `U_R⁺(D)` and `U_R⁺(D')`, where `U_R⁺ = R ⊗ U_A⁺`, if `K` is a field of fractions of `A` and
+`U_A⁺(D)` is flat over `A`. -/
 noncomputable def baseChangeIntegralFormPositiveProdEquiv :
     (R ⊗[ℤ[T;T⁻¹]] integralFormPositive D K) ⊗[R] (R ⊗[ℤ[T;T⁻¹]] integralFormPositive D' K) ≃ₐ[R]
       R ⊗[ℤ[T;T⁻¹]] integralFormPositive (D.prod D') K :=
@@ -248,16 +255,17 @@ section Equiv
 
 variable [IsFractionRing ℤ[T;T⁻¹] K] [Module.Flat ℤ[T;T⁻¹] (integralFormNegative D K)]
 
-/-- Multiplication `U_A⁻(D) ⊗ U_A⁻(D') → U_A⁻(D × D')` is injective if `U_A⁻(D)` is flat over
-`A`. -/
+/-- Multiplication `U_A⁻(D) ⊗ U_A⁻(D') → U_A⁻(D × D')` is injective if `K` is a field of fractions
+of `A` and `U_A⁻(D)` is flat over `A`. -/
 theorem integralFormNegativeProdHom_injective :
     Function.Injective (integralFormNegativeProdHom D D' K) :=
   (Subalgebra.equivOfEq _ _ (integralFormNegative_prod D D' K).symm).injective.comp
     (Subalgebra.mulHomOfCommute_injective ℤ[T;T⁻¹]⁰ _ (prodEquiv D D' 𝕧).symm.toLinearMap
       (prodEquiv_symm_tmul D D' 𝕧) (prodEquiv D D' 𝕧).symm.injective)
 
-/-- **The negative half of the integral form of a product**, if `U_A⁻(D)` is flat over `A`:
-multiplication is an isomorphism `U_A⁻(D) ⊗ U_A⁻(D') ≃ U_A⁻(D × D')`. -/
+/-- **The negative half of the integral form of a product**: multiplication is an isomorphism
+`U_A⁻(D) ⊗ U_A⁻(D') ≃ U_A⁻(D × D')`, if `K` is a field of fractions of `A` and `U_A⁻(D)` is flat
+over `A`. -/
 noncomputable def integralFormNegativeProdEquiv :
     integralFormNegative D K ⊗[ℤ[T;T⁻¹]] integralFormNegative D' K ≃ₐ[ℤ[T;T⁻¹]]
       integralFormNegative (D.prod D') K :=
@@ -284,7 +292,8 @@ theorem integralFormNegativeProdEquiv_symm_quantumDividedPower_inr (j : κ) (n :
   rw [AlgEquiv.symm_apply_eq, integralFormNegativeProdEquiv_apply,
     integralFormNegativeProdHom_one_tmul_quantumDividedPower]
 
-/-- `U_A⁻(D × D')` is flat over `A` if `U_A⁻(D)` and `U_A⁻(D')` are. -/
+/-- `U_A⁻(D × D')` is flat over `A` if `U_A⁻(D)` and `U_A⁻(D')` are and `K` is a field of fractions
+of `A`. -/
 instance flat_integralFormNegative_prod [Module.Flat ℤ[T;T⁻¹] (integralFormNegative D' K)] :
     Module.Flat ℤ[T;T⁻¹] (integralFormNegative (D.prod D') K) :=
   Module.Flat.of_linearEquiv (integralFormNegativeProdEquiv D D' K).symm.toLinearEquiv
@@ -292,7 +301,8 @@ instance flat_integralFormNegative_prod [Module.Flat ℤ[T;T⁻¹] (integralForm
 variable (R : Type*) [CommRing R] [Algebra ℤ[T;T⁻¹] R]
 
 /-- **The negative half of a product after base change**: `U_R⁻(D × D')` is the tensor product over
-`R` of `U_R⁻(D)` and `U_R⁻(D')`, where `U_R⁻ = R ⊗ U_A⁻`, if `U_A⁻(D)` is flat over `A`. -/
+`R` of `U_R⁻(D)` and `U_R⁻(D')`, where `U_R⁻ = R ⊗ U_A⁻`, if `K` is a field of fractions of `A` and
+`U_A⁻(D)` is flat over `A`. -/
 noncomputable def baseChangeIntegralFormNegativeProdEquiv :
     (R ⊗[ℤ[T;T⁻¹]] integralFormNegative D K) ⊗[R] (R ⊗[ℤ[T;T⁻¹]] integralFormNegative D' K) ≃ₐ[R]
       R ⊗[ℤ[T;T⁻¹]] integralFormNegative (D.prod D') K :=

@@ -15,10 +15,11 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Symm
 Let `A = ℤ[v, v⁻¹]`, and let `D` be a Cartan datum whose simple roots fall into two parts that are
 orthogonal to each other. Let `D₁` and `D₂` be Cartan data with the Cartan matrices of the two
 parts, and suppose the symmetrizer of `D` is `c₁ · d₁` on the first part and `c₂ · d₂` on the
-second, where `d₁` and `d₂` are the symmetrizers of `D₁` and `D₂`. Let `R` be a commutative
-`A`-algebra in which `v` acts by `ζ`. This file proves that `R ⊗ U_A⁺(D)` is the tensor product over
-`R` of the specialization of `U_A⁺(D₁)` at `v = ζ^c₁` and that of `U_A⁺(D₂)` at `v = ζ^c₂`, and the
-same for the negative halves. The isomorphism preserves the divided powers of the generators.
+second, where `d₁` and `d₂` are the symmetrizers of `D₁` and `D₂` and `c₁, c₂ ≠ 0`. Let `R` be a
+commutative `A`-algebra in which `v` acts by `ζ`. This file proves that `R ⊗ U_A⁺(D)` is the tensor
+product over `R` of the specialization of `U_A⁺(D₁)` at `v = ζ^c₁` and that of `U_A⁺(D₂)` at
+`v = ζ^c₂`, and the same for the negative halves. The isomorphism preserves the divided powers of
+the generators.
 
 In general there is no reduction with one factor `c` for all simple roots: the greatest common
 divisors of the symmetrizers of the two parts can differ. The lattices of `D`, `D₁` and `D₂` are
@@ -29,8 +30,9 @@ with the symmetrizers divided by their greatest common divisors
 The specializations at `ζ^c₁` and `ζ^c₂` are taken in `A`-algebras `R₁` and `R₂` with isomorphisms
 to `R` that send `v` to `v^c₁` and `v^c₂`. This keeps the actions of `A` on one ring apart.
 
-The hypothesis is that the half for the first part of `D` is flat over `A`. It holds if this part is
-one simple root (`IntegralForm/RankOne.lean`).
+The integral forms of `D₁` and `D₂` are taken over a field of fractions `K₀` of `A`, and that of `D`
+over any field `K` in which `A` embeds. The half for the first part of `D`, taken over `K₀`, has to
+be flat over `A`. This holds if the first part is one simple root (`IntegralForm/RankOne.lean`).
 
 ## Main definitions
 
@@ -146,9 +148,11 @@ variable [Module.Flat ℤ[T;T⁻¹] (integralFormPositive (D.restrict .inl) K₀
 variable (K₀ K) in
 /-- **Componentwise reduction of the symmetrizer for `U_A⁺`.** Let the simple roots of `D` fall into
 two orthogonal parts with the Cartan matrices of `D₁` and `D₂`, on which the symmetrizer of `D` is
-`c₁ · d₁` and `c₂ · d₂`. If `v` acts on `R` by `ζ`, on `R₁ ≃ R` by `ζ^c₁` and on `R₂ ≃ R` by
-`ζ^c₂`, and the positive half for the first part of `D` is flat over `A`, then `R ⊗ U_A⁺(D)` is the
-tensor product over `R` of `R₁ ⊗ U_A⁺(D₁)` and `R₂ ⊗ U_A⁺(D₂)`. -/
+`c₁ · d₁` and `c₂ · d₂`, with `c₁, c₂ ≠ 0`. If `v` acts on `R` by `ζ`, on `R₁ ≃ R` by `ζ^c₁` and on
+`R₂ ≃ R` by `ζ^c₂`, and the positive half for the first part of `D`, taken over `K₀`, is flat over
+`A`, then `R ⊗ U_A⁺(D)` is the tensor product over `R` of `R₁ ⊗ U_A⁺(D₁)` and `R₂ ⊗ U_A⁺(D₂)`. Here
+`U_A⁺(D₁)` and `U_A⁺(D₂)` are taken over a field of fractions `K₀` of `A`, and `U_A⁺(D)` over a
+field `K` in which `A` embeds. -/
 noncomputable def integralFormPositiveProdRescaleEquiv :
     (R₁ ⊗[ℤ[T;T⁻¹]] integralFormPositive D₁ K₀) ⊗[R]
       (R₂ ⊗[ℤ[T;T⁻¹]] integralFormPositive D₂ K₀) ≃ₐ[R] R ⊗[ℤ[T;T⁻¹]] integralFormPositive D K :=
@@ -235,9 +239,11 @@ variable [Module.Flat ℤ[T;T⁻¹] (integralFormNegative (D.restrict .inl) K₀
 variable (K₀ K) in
 /-- **Componentwise reduction of the symmetrizer for `U_A⁻`.** Let the simple roots of `D` fall into
 two orthogonal parts with the Cartan matrices of `D₁` and `D₂`, on which the symmetrizer of `D` is
-`c₁ · d₁` and `c₂ · d₂`. If `v` acts on `R` by `ζ`, on `R₁ ≃ R` by `ζ^c₁` and on `R₂ ≃ R` by
-`ζ^c₂`, and the negative half for the first part of `D` is flat over `A`, then `R ⊗ U_A⁻(D)` is the
-tensor product over `R` of `R₁ ⊗ U_A⁻(D₁)` and `R₂ ⊗ U_A⁻(D₂)`. -/
+`c₁ · d₁` and `c₂ · d₂`, with `c₁, c₂ ≠ 0`. If `v` acts on `R` by `ζ`, on `R₁ ≃ R` by `ζ^c₁` and on
+`R₂ ≃ R` by `ζ^c₂`, and the negative half for the first part of `D`, taken over `K₀`, is flat over
+`A`, then `R ⊗ U_A⁻(D)` is the tensor product over `R` of `R₁ ⊗ U_A⁻(D₁)` and `R₂ ⊗ U_A⁻(D₂)`. Here
+`U_A⁻(D₁)` and `U_A⁻(D₂)` are taken over a field of fractions `K₀` of `A`, and `U_A⁻(D)` over a
+field `K` in which `A` embeds. -/
 noncomputable def integralFormNegativeProdRescaleEquiv :
     (R₁ ⊗[ℤ[T;T⁻¹]] integralFormNegative D₁ K₀) ⊗[R]
       (R₂ ⊗[ℤ[T;T⁻¹]] integralFormNegative D₂ K₀) ≃ₐ[R] R ⊗[ℤ[T;T⁻¹]] integralFormNegative D K :=
