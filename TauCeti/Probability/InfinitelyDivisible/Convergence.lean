@@ -68,6 +68,8 @@ preserve convergence away from the origin.
 * `TauCeti.LevyTriplet.tendsto_sincFiniteMeasure_iff`: when `ν₀ {|x| = 1} = 0`, weak convergence
   of the sinc measures is convergence of the Lévy measures away from the origin together with
   convergence of the truncated second moments.
+* `TauCeti.tendsto_of_tendsto_levyTriplet`: the conditions are sufficient without the hypothesis
+  on `{|x| = 1}`, if the Lévy masses of `(1, ∞)` and `(-∞, -1)` converge.
 * `TauCeti.tendsto_iff_levyTriplet`: weak convergence of infinitely divisible laws through their
   triplets.
 * `TauCeti.tendstoAwayFromZero_levyMeasure_of_tendsto`: weak convergence of laws with triplets
@@ -538,18 +540,19 @@ private theorem tendsto_levyMeasure_real_one_lt_abs
     ((frontier_lt_subset_eq continuous_const continuous_abs).trans
       fun x hx ↦ (mem_ofPred.1 hx).symm)
 
-private theorem tendsto_integral_max_neg_min_sub_truncate_one
+private theorem tendsto_levyMeasure_real_Ioi_one
     (hT : TendstoAwayFromZero (fun n ↦ (T n).levyMeasure) T₀.levyMeasure)
     (h1 : T₀.levyMeasure {x | |x| = 1} = 0) :
-    Tendsto (fun n ↦ ∫ x, (max (-1) (min x 1) - Real.truncate 1 x) ∂(T n).levyMeasure) atTop
-      (𝓝 (∫ x, (max (-1) (min x 1) - Real.truncate 1 x) ∂T₀.levyMeasure)) := by
-  simp only [integral_max_neg_min_sub_truncate_one]
-  exact (tendsto_levyMeasure_real hT h1 measurableSet_Ioi
-    (fun _ hx ↦ (lt_abs.2 (.inl hx)).le) (by simp)).sub
-    (tendsto_levyMeasure_real hT h1 measurableSet_Iio
-      (fun _ hx ↦
-        (lt_abs.2 (.inr (lt_neg.1 (mem_Iio.1 hx)))).le)
-      (by simp))
+    Tendsto (fun n ↦ (T n).levyMeasure.real (Ioi 1)) atTop (𝓝 (T₀.levyMeasure.real (Ioi 1))) :=
+  tendsto_levyMeasure_real hT h1 measurableSet_Ioi (fun _ hx ↦ (lt_abs.2 (.inl hx)).le) (by simp)
+
+private theorem tendsto_levyMeasure_real_Iio_neg_one
+    (hT : TendstoAwayFromZero (fun n ↦ (T n).levyMeasure) T₀.levyMeasure)
+    (h1 : T₀.levyMeasure {x | |x| = 1} = 0) :
+    Tendsto (fun n ↦ (T n).levyMeasure.real (Iio (-1))) atTop
+      (𝓝 (T₀.levyMeasure.real (Iio (-1)))) :=
+  tendsto_levyMeasure_real hT h1 measurableSet_Iio
+    (fun _ hx ↦ (lt_abs.2 (.inr (lt_neg.1 (mem_Iio.1 hx)))).le) (by simp)
 
 /-- Weak convergence of the sinc measures gives convergence of the Lévy measures away from the
 origin. -/
@@ -580,9 +583,10 @@ private theorem tendsto_truncVar_of_tendsto_sincFiniteMeasure
 private theorem tendsto_gaussVar_add_integral_sq_mul
     (hT : TendstoAwayFromZero (fun n ↦ (T n).levyMeasure) T₀.levyMeasure)
     (hv : Tendsto (fun n ↦ (T n).truncVar) atTop (𝓝 T₀.truncVar))
-    (h1 : T₀.levyMeasure {x | |x| = 1} = 0) {χ : ℝ → ℝ} (hχ : Continuous χ)
-    (hχ0 : ∀ x, 0 ≤ χ x) (hχ1 : ∀ x, χ x ≤ 1) (hχs : ∀ x, 1 ≤ |x| → χ x = 0) {ε : ℝ}
-    (hε : 0 < ε) (hχε : ∀ x, |x| < ε → χ x = 1) :
+    (h1 : Tendsto (fun n ↦ (T n).levyMeasure.real {x | 1 < |x|}) atTop
+      (𝓝 (T₀.levyMeasure.real {x | 1 < |x|})))
+    {χ : ℝ → ℝ} (hχ : Continuous χ) (hχ0 : ∀ x, 0 ≤ χ x) (hχ1 : ∀ x, χ x ≤ 1)
+    (hχs : ∀ x, 1 ≤ |x| → χ x = 0) {ε : ℝ} (hε : 0 < ε) (hχε : ∀ x, |x| < ε → χ x = 1) :
     Tendsto (fun n ↦ ((T n).gaussVar : ℝ) + ∫ x, x ^ 2 * χ x ∂(T n).levyMeasure) atTop
       (𝓝 (T₀.gaussVar + ∫ x, x ^ 2 * χ x ∂T₀.levyMeasure)) := by
   have key (S : LevyTriplet) : (S.gaussVar : ℝ) + ∫ x, x ^ 2 * χ x ∂S.levyMeasure =
@@ -592,7 +596,7 @@ private theorem tendsto_gaussVar_add_integral_sq_mul
       (integrable_sq_mul hχ0 hχ1 hχs hχ S)]
     ring
   simp only [key]
-  refine (hv.add (tendsto_levyMeasure_real_one_lt_abs hT h1)).sub
+  refine (hv.add h1).sub
     (hT.tendsto_integral (C := 1) (by fun_prop) (fun x ↦ ?_) (lt_min hε one_pos) fun x hx ↦ ?_)
   · have h := abs_sq_mul_le hχ0 hχ1 hχs x
     rw [abs_le] at h ⊢
@@ -603,7 +607,8 @@ private theorem tendsto_gaussVar_add_integral_sq_mul
 private theorem tendsto_sincFiniteMeasure_of_tendstoAwayFromZero
     (hT : TendstoAwayFromZero (fun n ↦ (T n).levyMeasure) T₀.levyMeasure)
     (hv : Tendsto (fun n ↦ (T n).truncVar) atTop (𝓝 T₀.truncVar))
-    (h1 : T₀.levyMeasure {x | |x| = 1} = 0) :
+    (h1 : Tendsto (fun n ↦ (T n).levyMeasure.real {x | 1 < |x|}) atTop
+      (𝓝 (T₀.levyMeasure.real {x | 1 < |x|}))) :
     Tendsto (fun n ↦ (T n).sincFiniteMeasure) atTop (𝓝 T₀.sincFiniteMeasure) := by
   refine FiniteMeasure.tendsto_iff_forall_integral_tendsto.2 fun φ ↦ ?_
   simp only [toMeasure_sincFiniteMeasure]
@@ -663,7 +668,8 @@ theorem tendsto_sincFiniteMeasure_iff (h1 : T₀.levyMeasure {x | |x| = 1} = 0) 
         Tendsto (fun n ↦ (T n).truncVar) atTop (𝓝 T₀.truncVar) :=
   ⟨fun h ↦ ⟨tendstoAwayFromZero_of_tendsto_sincFiniteMeasure h,
       tendsto_truncVar_of_tendsto_sincFiniteMeasure h h1⟩,
-    fun h ↦ tendsto_sincFiniteMeasure_of_tendstoAwayFromZero h.1 h.2 h1⟩
+    fun h ↦ tendsto_sincFiniteMeasure_of_tendstoAwayFromZero h.1 h.2
+      (tendsto_levyMeasure_real_one_lt_abs h.1 h1)⟩
 
 /-- Locally uniform convergence of the exponents gives weak convergence of the sinc measures,
 whose characteristic functions are averaged second differences of the exponents. -/
@@ -681,6 +687,34 @@ private theorem tendsto_sincFiniteMeasure_of_tendstoLocallyUniformly
 end Sequence
 
 end LevyTriplet
+
+/-- **Sufficient conditions for convergence of infinitely divisible laws.** Let the laws `μ n` and
+`μ₀` on `ℝ` have triplets `T n` and `T₀`. If the Lévy measures converge away from the origin, the
+Lévy masses of `(1, ∞)` and of `(-∞, -1)` converge, and the truncated second moments and the drifts
+converge, then `μ n → μ₀` weakly. The limiting Lévy measure may charge `{|x| = 1}`; when it does
+not, the convergence of the two masses follows from that away from the origin, and the conditions
+are also necessary (`TauCeti.tendsto_iff_levyTriplet`). -/
+theorem tendsto_of_tendsto_levyTriplet {μ : ℕ → ProbabilityMeasure ℝ} {μ₀ : ProbabilityMeasure ℝ}
+    {T : ℕ → LevyTriplet} {T₀ : LevyTriplet} (hT : ∀ n, HasLevyTriplet (μ n) (T n))
+    (hT₀ : HasLevyTriplet μ₀ T₀)
+    (hν : TendstoAwayFromZero (fun n ↦ (T n).levyMeasure) T₀.levyMeasure)
+    (hright : Tendsto (fun n ↦ (T n).levyMeasure.real (Ioi 1)) atTop
+      (𝓝 (T₀.levyMeasure.real (Ioi 1))))
+    (hleft : Tendsto (fun n ↦ (T n).levyMeasure.real (Iio (-1))) atTop
+      (𝓝 (T₀.levyMeasure.real (Iio (-1)))))
+    (hv : Tendsto (fun n ↦ (T n).truncVar) atTop (𝓝 T₀.truncVar))
+    (hb : Tendsto (fun n ↦ (T n).drift) atTop (𝓝 T₀.drift)) :
+    Tendsto μ atTop (𝓝 μ₀) := by
+  have hκ := LevyTriplet.tendsto_sincFiniteMeasure_of_tendstoAwayFromZero hν hv
+    (by simpa only [LevyTriplet.measureReal_abs_gt_eq_add _ one_pos] using hright.add hleft)
+  refine ProbabilityMeasure.tendsto_iff_tendsto_charFun.2 fun t ↦ ?_
+  simp only [(hT _).charFun_eq t, hT₀.charFun_eq t]
+  apply (continuous_exp.tendsto _).comp
+  have hc := hright.sub hleft
+  simp only [← LevyTriplet.integral_max_neg_min_sub_truncate_one] at hc
+  simpa only [LevyTriplet.toMeasure_sincFiniteMeasure, ofReal_add,
+    LevyTriplet.exponent_eq_integral_sincLevyKernel] using
+    LevyTriplet.tendsto_exponent_of_tendsto_sincFiniteMeasure hκ (hb.add hc) t
 
 /-- **Convergence of infinitely divisible laws.** Let the laws `μ n` and `μ₀` on `ℝ` have triplets
 `T n` and `T₀`, where the Lévy measure of `T₀` does not charge `{|x| = 1}`. Then `μ n → μ₀` weakly
@@ -706,19 +740,16 @@ theorem tendsto_iff_levyTriplet {μ : ℕ → ProbabilityMeasure ℝ} {μ₀ : P
     have hκ := LevyTriplet.tendsto_sincFiniteMeasure_of_tendstoLocallyUniformly hψ
     obtain ⟨hν, hv⟩ := (LevyTriplet.tendsto_sincFiniteMeasure_iff h1).1 hκ
     refine ⟨hν, hv, ?_⟩
-    have hb := (LevyTriplet.tendsto_drift_add_of_tendstoLocallyUniformly hψ hκ).sub
-      (LevyTriplet.tendsto_integral_max_neg_min_sub_truncate_one hν h1)
+    have hc := (LevyTriplet.tendsto_levyMeasure_real_Ioi_one hν h1).sub
+      (LevyTriplet.tendsto_levyMeasure_real_Iio_neg_one hν h1)
+    simp only [← LevyTriplet.integral_max_neg_min_sub_truncate_one] at hc
+    have hb := (LevyTriplet.tendsto_drift_add_of_tendstoLocallyUniformly hψ hκ).sub hc
     simpa only [LevyTriplet.toMeasure_sincFiniteMeasure,
       LevyTriplet.im_exponent_one_sub_integral_sincLevyKernel, add_sub_cancel_right] using hb
   · rintro ⟨hν, hv, hb⟩
-    have hκ := (LevyTriplet.tendsto_sincFiniteMeasure_iff h1).2 ⟨hν, hv⟩
-    refine ProbabilityMeasure.tendsto_iff_tendsto_charFun.2 fun t ↦ ?_
-    simp only [(hT _).charFun_eq t, hT₀.charFun_eq t]
-    apply (continuous_exp.tendsto _).comp
-    simpa only [LevyTriplet.toMeasure_sincFiniteMeasure, ofReal_add,
-      LevyTriplet.exponent_eq_integral_sincLevyKernel] using
-      LevyTriplet.tendsto_exponent_of_tendsto_sincFiniteMeasure hκ
-        (hb.add (LevyTriplet.tendsto_integral_max_neg_min_sub_truncate_one hν h1)) t
+    exact tendsto_of_tendsto_levyTriplet hT hT₀ hν
+      (LevyTriplet.tendsto_levyMeasure_real_Ioi_one hν h1)
+      (LevyTriplet.tendsto_levyMeasure_real_Iio_neg_one hν h1) hv hb
 
 /-- **Convergence of Lévy measures.** Let the laws `μ n` and `μ₀` on `ℝ` have triplets `T n` and
 `T₀`. If `μ n → μ₀` weakly, then the Lévy measures of `T n` converge to that of `T₀` away from the
