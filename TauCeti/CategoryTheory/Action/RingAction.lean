@@ -59,10 +59,8 @@ theorem isAdditive_iff {X : Action C B} :
     isAdditive C B X ↔ ∀ a b, X.ρ (a + b) = X.ρ a + X.ρ b := (Iff.rfl)
 
 /-- The ring homomorphism of an additive action. -/
-def ringHom (X : Action C B) (hX : isAdditive C B X) : B →+* End X.V where
-  __ := X.ρ
-  map_zero' := by simpa using hX 0 0
-  map_add' := hX
+def ringHom (X : Action C B) (hX : isAdditive C B X) : B →+* End X.V :=
+  .mk' X.ρ hX
 
 @[simp]
 theorem ringHom_apply (X : Action C B) (hX : isAdditive C B X) (b : B) :
